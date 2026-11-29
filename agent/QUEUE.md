@@ -395,6 +395,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-325 | code | Civilité capitalisée devant un mot en minuscules : signaler les 7 mots pleins de P2-322 (`doit, fait, va, vient, demain, matin, soir`) ; les 67 mots-outils restent une limite écrite | P2-322 | fusionnée |
 | P2-326 | mesure | Témoin sans donnée personnelle (480 documents) relu comme par un OCR (O/0, l/I/1, ligne vide, coupure à 60 colonnes, barres de tableau perdues, accents perdus) : masquages à tort, avertissements et refus par dégradation ; rien corrigé | — | fusionnée |
 | P2-327 | spec | Routage on-device / cloud selon la sensibilité : entrées de la décision, options, comportement par défaut, API proposée sans code, questions numérotées pour le mainteneur | — | fusionnée |
+| P2-328 | code | Mots génériques des établissements (P2-301) comparés sans accents et avec la confusion 1/l : les 6 masquages à tort de P2-326 → 0, coût mesuré (décision du 29 novembre, point 4) | P2-326 | à faire |
+| P2-329 | code | Export AIPD : rendu par case du gabarit CNIL (Markdown et texte brut) et textes types, chacun avec « à valider par le responsable de traitement » (décision du 29 novembre, points 1 et 2) | P2-202 | à faire |
+| P2-330 | mesure | Témoin abîmé de P2-326 : défauts d'OCR cumulés (deux et trois conditions à la fois) ; masquages à tort, avertissements et refus ; rien corrigé | P2-328 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2142,3 +2145,53 @@ limite de `LIMITES.md` citée, ou est présenté comme une proposition ; aucune
 décision déjà tranchée n'est rouverte ; les questions au mainteneur sont
 numérotées, chacune avec l'avis argumenté de l'agent ; aucun chiffre sans le
 chemin qui le mesure ; aucun nom réel.
+
+### P2-328 — Mots génériques comparés sans accents et avec 1/l (code)
+
+P2-326 (`agent/specs/P2-326.md`, chemin `Ecluse.redact`) : sur le témoin de 480
+documents abîmé comme par un OCR, 6 masquages à tort sur 2 880, tous de type
+`etablissement`, tous dus à la liste fermée des mots génériques de P2-301
+(`etablissement_detector.dart`), qui compare des formes accentuées exactes
+(« Medicalise », « Médica1isé » ne sont pas reconnus). Décision du 29 novembre
+(`DECISIONS.md`, point 4) : comparer sans accents et avec la confusion 1/l,
+sans élargir la liste. Test d'abord (les variantes minimales de P2-326 §
+« Preuve de la cause »). **Fini quand** : sur les six conditions de P2-326,
+0 masquage à tort ; les variantes minimales de P2-326 donnent toutes « non
+masqué » ; coût mesuré : nombre d'établissements réels du corpus flou et des
+corpus du tableau de bord qui cesseraient d'être masqués (attendu : 0), et s'il y
+en a, la PR s'arrête et le dit ; prédictions identiques ailleurs
+(`bench/equivalence_predictions.sh`) ; `controle_etat.py` conforme ; le principe
+0 (une garde ne rend jamais une donnée silencieuse) est vérifié pour les formes
+nouvellement reconnues.
+
+### P2-329 — Export AIPD : rendu par case et textes types (code)
+
+`agent/specs/P2-97.md` § 3 et § 4 ; décision du 29 novembre (`DECISIONS.md`,
+points 1 et 2). Dans `ecluse_audit`, à partir d'`AuditExport` : un rendu par case
+du gabarit (sections 1.2 données, 1.2 processus, 2.1 minimisation, 2.1 qualité,
+2.1 conservation des traces, 3.1 pseudonymisation, 3.1 cloisonnement, 3.1
+traçabilité, 3.1 intégrité, 3.2 accès illégitime, 3.2 modification, 4.1 plan
+d'action), en Markdown et en texte brut ; les cases **T** reçoivent les textes
+types du § 3, versionnés, chacun suivi de « à valider par le responsable de
+traitement » ; les cases **R** sont rendues vides avec « au responsable de
+traitement » ; la liste des limites est reprise de `LIMITES.md` (l'essentiel).
+Aucune valeur tirée d'un texte, seulement des comptes, types et versions (comme
+`AuditExport`). L'import JSON de l'outil PIA n'est pas visé. **Fini quand** :
+tests sur un export synthétique fixe (rendu attendu figé, cases E, T et R) ; un
+export vide (aucune entrée) est rendu avec ses cases E marquées « aucune donnée
+sur la période » et non omises (règle 4) ; aucune valeur hors comptes
+(test de non-fuite comme ceux d'`ecluse_audit`) ; `format`, `analyze`, `test`
+verts ; prédictions inchangées.
+
+### P2-330 — Témoin abîmé : défauts d'OCR cumulés (mesure)
+
+P2-326 mesure chaque condition seule ; un vrai texte relu par OCR cumule les
+défauts. Après P2-328, rejouer le témoin de 480 documents avec les combinaisons
+de deux conditions (15) et trois combinaisons de trois choisies pour être
+réalistes (dont `ocr_un` + `sans_accents` + `coupure_60`), même générateur, même
+graine, chemin `Ecluse.redact`. Rien n'est corrigé. **Fini quand** :
+`agent/specs/P2-330.md` donne pour chaque combinaison les documents avec au moins
+un masquage, par type, les avertissements et les refus avec leur motif ; chaque
+masquage à tort est classé par cause (au plus 20 exemples synthétiques) ; le
+générateur de P2-326 gagne au besoin une option de cumul, avec ses tests ; rien
+n'est ajouté à `etat.sh`.
