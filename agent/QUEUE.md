@@ -399,8 +399,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-329 | code | Export AIPD : rendu par case du gabarit CNIL (Markdown et texte brut) et textes types, chacun avec « à valider par le responsable de traitement » (décision du 29 novembre, points 1 et 2) | P2-202 | fusionnée |
 | P2-330 | mesure | Témoin abîmé de P2-326 : défauts d'OCR cumulés (deux et trois conditions à la fois) ; masquages à tort, avertissements et refus ; rien corrigé | P2-328 | fusionnée |
 | P2-331 | code | « 1' » lu comme élision de « l' » devant une majuscule ou un sigle, dans le traitement du texte en casse de phrase : le masquage à tort de P2-330 (« 1'EHPAD le mardi ») → 0, coût mesuré (décision du 29 novembre au soir, point 14) | P2-330 | bloquée |
-| P2-332 | mesure | Fuite silencieuse « l' + capitale » (#609) : corpus synthétique en casse de phrase avec noms en minuscules et élisions devant un sigle ou une capitale (l', d', 1', qu', jusqu') ; part des noms en clair sur main, sans avertissement ; rien corrigé | — | PR ouverte |
+| P2-332 | mesure | Fuite silencieuse « l' + capitale » (#609) : corpus synthétique en casse de phrase avec noms en minuscules et élisions devant un sigle ou une capitale (l', d', 1', qu', jusqu') ; part des noms en clair sur main, sans avertissement ; rien corrigé | — | fusionnée |
 | P2-333 | code | `casseDuTexte` : une capitale collée à une élision (« l'EHPAD », « d'IME ») ne fait plus basculer le texte en casse ordinaire ; 0 nom en clair sur le corpus de P2-332 ; défaut de P2-330 rejoué (graines 42 à 46) | P2-332 | à faire |
+| P2-334 | mesure | Nom en minuscules et autre mot à capitale dans la même phrase (« à Hôpital », lieux, jours, mois, établissements écrits normalement) : part des noms en clair sans avertissement sur main, par forme ; rien corrigé | P2-332 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2271,3 +2272,23 @@ corrigée dans cette tâche ; tableau de bord complet rejoué, chaque chiffre qu
 change est expliqué ; témoin de 480 documents toujours à 0 ; `LIMITES.md`
 § 5.2.4 mis à jour ; prédictions des autres corpus identiques ou écarts
 expliqués (`bench/equivalence_predictions.sh`).
+
+### P2-334 — Nom en minuscules à côté d'un mot à capitale (mesure)
+
+P2-332 (`agent/specs/P2-332.md`, chemin `Ecluse.redact`) a montré, en plus du
+défaut d'élision corrigé par P2-333, une limite plus générale : dans une phrase en
+casse de phrase, un nom de personne écrit en minuscules reste **entièrement en
+clair, sans avertissement**, dès qu'un autre mot porte une capitale hors début de
+phrase (« à Hôpital » : 100 % en clair, élision ou non), parce que
+`casseDuTexte` rend alors `ordinaire`. Travail : étendre le générateur de P2-332
+(ou un générateur voisin, testé, graine fixe) à des phrases où le seul mot à
+capitale est : un nom de commune, un jour ou un mois écrit avec capitale, un nom
+d'établissement écrit normalement (« Centre hospitalier », « Résidence Les
+Tilleuls »), un titre (« Dr », « Mme ») suivi du nom en minuscules, un sigle
+seul ; plus un groupe témoin sans aucune capitale. Mesure sur `Ecluse.redact`.
+Rien n'est corrigé. **Fini quand** : `agent/specs/P2-334.md` donne, par forme,
+la part des noms entièrement en clair, la fuite au caractère, les avertissements
+et la casse rendue ; il dit quelles formes relèvent du même mécanisme ; il propose
+au plus trois pistes de correction avec leur risque (faux positifs attendus sur
+le témoin de 480 documents), sans en choisir une ; le chemin mesuré est écrit ;
+rien n'est ajouté à `etat.sh` ; aucun chiffre de `ETAT.md` ne change.
