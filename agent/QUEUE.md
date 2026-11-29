@@ -398,7 +398,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-328 | code | Mots génériques des établissements (P2-301) comparés sans accents et avec la confusion 1/l : les 6 masquages à tort de P2-326 → 0, coût mesuré (décision du 29 novembre, point 4) | P2-326 | fusionnée |
 | P2-329 | code | Export AIPD : rendu par case du gabarit CNIL (Markdown et texte brut) et textes types, chacun avec « à valider par le responsable de traitement » (décision du 29 novembre, points 1 et 2) | P2-202 | fusionnée |
 | P2-330 | mesure | Témoin abîmé de P2-326 : défauts d'OCR cumulés (deux et trois conditions à la fois) ; masquages à tort, avertissements et refus ; rien corrigé | P2-328 | fusionnée |
-| P2-331 | code | « 1' » lu comme élision de « l' » devant une majuscule ou un sigle, dans le traitement du texte en casse de phrase : le masquage à tort de P2-330 (« 1'EHPAD le mardi ») → 0, coût mesuré (décision du 29 novembre au soir, point 14) | P2-330 | PR ouverte |
+| P2-331 | code | « 1' » lu comme élision de « l' » devant une majuscule ou un sigle, dans le traitement du texte en casse de phrase : le masquage à tort de P2-330 (« 1'EHPAD le mardi ») → 0, coût mesuré (décision du 29 novembre au soir, point 14) | P2-330 | bloquée |
+| P2-332 | mesure | Fuite silencieuse « l' + capitale » (#609) : corpus synthétique en casse de phrase avec noms en minuscules et élisions devant un sigle ou une capitale (l', d', 1', qu', jusqu') ; part des noms en clair sur main, sans avertissement ; rien corrigé | — | à faire |
+| P2-333 | code | `casseDuTexte` : une capitale collée à une élision (« l'EHPAD », « d'IME ») ne fait plus basculer le texte en casse ordinaire ; 0 nom en clair sur le corpus de P2-332 ; défaut de P2-330 rejoué (graines 42 à 46) | P2-332 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2235,3 +2237,37 @@ mesurées, ou la PR dit lesquelles restent et pourquoi ; `etat.sh` : aucun chiff
 ne change sans être prévu et expliqué ; aucune valeur tirée d'un texte dans un
 message, un `toString` ou une sortie de `lib/` ; `ETAT.md` mis à jour pour les
 lignes qui changent.
+
+### P2-332 — Fuite « l' + capitale » en casse de phrase (mesure)
+
+Trouvée par P2-331 (#609, `LIMITES.md` § 5.2.4) : sur `main`, dans un texte
+en casse de phrase, un mot comme « l'EHPAD » contient une minuscule et une
+capitale, `casseDuTexte` (`ecluse_redact`, `lib/src/heuristics/casse.dart`) rend
+`ordinaire`, et les détecteurs des textes sans majuscule ne s'appliquent plus :
+« Rdv avec m. julien chevrier à l'EHPAD lundi. » laisse le nom en clair, sans
+avertissement (règle 4). Travail : un générateur synthétique versionné et testé
+(graine fixe, aucune dépendance nouvelle) de textes en casse de phrase avec des
+noms en minuscules (patronymes et prénoms des listes déjà utilisées par le banc)
+et une élision devant un sigle ou un mot en capitale (`l'`, `d'`, `1'`, `qu'`,
+`jusqu'`, avec et sans espace insécable, apostrophe droite et typographique),
+plus un groupe témoin identique sans élision. Mesure sur `Ecluse.redact`. Rien
+n'est corrigé. **Fini quand** : `agent/specs/P2-332.md` donne, par forme
+d'élision, la part des noms entièrement en clair, la fuite au caractère, les
+avertissements émis et la casse rendue par `casseDuTexte` ; le groupe témoin
+sans élision est mesuré dans les mêmes conditions ; le générateur a ses tests ;
+le chemin mesuré est écrit ; rien n'est ajouté à `etat.sh`.
+
+### P2-333 — Élision devant une capitale : pas de bascule en casse ordinaire (code)
+
+Après P2-332. Une capitale qui suit une élision (`l'`, `d'`, `1'` devant une
+capitale ou un sigle, `qu'`, `jusqu'`) ne suffit plus à classer le texte en casse
+ordinaire : le mot est jugé sans son élision, comme le fait déjà la règle des
+sigles neutres. Test d'abord (les cas de #609 et de P2-332). **Fini quand** :
+0 nom entièrement en clair sur le corpus de P2-332 ; les tests de
+`elision_un_ocr_test.dart` mis de côté par #609 passent ou sont expliqués ; le
+défaut de P2-330 (« 1'EHPAD le mardi ») est rejoué sur les graines 42 à 46 du
+témoin abîmé, et s'il reste un masquage à tort, sa cause est écrite sans être
+corrigée dans cette tâche ; tableau de bord complet rejoué, chaque chiffre qui
+change est expliqué ; témoin de 480 documents toujours à 0 ; `LIMITES.md`
+§ 5.2.4 mis à jour ; prédictions des autres corpus identiques ou écarts
+expliqués (`bench/equivalence_predictions.sh`).
