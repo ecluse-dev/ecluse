@@ -393,6 +393,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-323 | code | SIRET (clé juste) et TVA (clé fausse) sans libellé : masqués comme `siren`, avertissement « à vérifier » conservé (décision du 27 novembre) | P2-311 | fusionnée |
 | P2-324 | code | SIRET groupé recouvert par une adresse : 13 / 40 de la sonde gardent leurs neuf premiers chiffres en clair (signalés) ; le SIRET de clé juste l'emporte sur l'adresse qui le recouvre (décision du 27 novembre) | P2-323 | fusionnée |
 | P2-325 | code | Civilité capitalisée devant un mot en minuscules : signaler les 7 mots pleins de P2-322 (`doit, fait, va, vient, demain, matin, soir`) ; les 67 mots-outils restent une limite écrite | P2-322 | fusionnée |
+| P2-326 | mesure | Témoin sans donnée personnelle (480 documents) relu comme par un OCR (O/0, l/I/1, ligne vide, coupure à 60 colonnes, barres de tableau perdues, accents perdus) : masquages à tort, avertissements et refus par dégradation ; rien corrigé | — | à faire |
+| P2-327 | spec | Routage on-device / cloud selon la sensibilité : entrées de la décision, options, comportement par défaut, API proposée sans code, questions numérotées pour le mainteneur | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2095,3 +2097,48 @@ pleins signalés (28 / 28), les 67 mots-outils inchangés et écrits dans
 `LIMITES.md` comme limite assumée ; bruit sur les témoins propres suivi par le
 tableau de bord de P2-320 sous 5 % ; aucun masquage changé
 (`bench/equivalence_predictions.sh`).
+
+### P2-326 — Témoin sans donnée personnelle relu comme par un OCR (mesure)
+
+Le critère GO/STOP de l'OCR (planning, jalon du 18 janvier) demande « 100 %
+rattrapés, 0 faux positif ». La partie « rattrapés » est mesurée (P2-264, témoin
+durci de P2-268 pour les identifiants) ; les **masquages à tort sur un texte
+naturel sans donnée personnelle, une fois abîmé par un OCR**, ne le sont pas. Le
+témoin de 480 documents (`bench/generate_corpus_temoin_sans_pii.py`, graine 42)
+donne 0 / 480 sur texte propre. Travail : un générateur versionné et testé
+(`bench/`, graine fixe, aucune dépendance nouvelle) qui produit, à partir de ce
+témoin, six conditions de 480 documents chacune : `ocr_zero` (0 lu « O » et
+l'inverse dans les mots qui contiennent chiffres ou capitales), `ocr_un` (1 lu
+« l » ou « I » et l'inverse), `ligne_vide` (ligne vide insérée entre deux lignes
+d'un même paragraphe), `coupure_60` (texte recoupé à 60 colonnes),
+`tableau_sans_barres` (barres et séparateurs de tableau remplacés par des
+espaces), `sans_accents`. Puis `Ecluse.redact` sur chaque condition. Rien n'est
+corrigé. **Fini quand** : `agent/specs/P2-326.md` donne, par condition, le
+nombre de documents avec au moins un masquage, le détail par type, les
+avertissements « à vérifier » par type et les refus avec leur motif ; chaque
+masquage à tort est classé par cause probable (au plus 20 exemples, textes
+synthétiques) ; le chemin mesuré est écrit (`Ecluse.redact`) ; le générateur a
+ses tests Python ; aucune prédiction changée ailleurs
+(`bench/equivalence_predictions.sh`) ; le générateur n'est pas ajouté à
+`etat.sh` (décision du mainteneur ensuite). Image, scan et moteur d'OCR restent
+hors périmètre (règle 7) : seul du texte abîmé est mesuré.
+
+### P2-327 — Routage on-device / cloud selon la sensibilité (spec)
+
+Dernier item de la phase 2 sans spec (`ROADMAP.md`, `DECISIONS.md` du
+5 novembre : la phase 2 se termine avec le routage on-device / cloud). Travail :
+`agent/specs/P2-327.md`, sans aucune ligne de code de production. Contenu
+attendu : (1) les entrées dont dispose l'application après `Ecluse.redact`
+(types masqués, avertissements « à vérifier » selon la politique P2-321, refus,
+rapport de ré-identification d'`ecluse_reid` s'il est branché) ; (2) les sorties
+possibles (envoyer au LLM tiers, traiter avec un modèle local, demander une
+validation avant envoi en lien avec l'aperçu, refuser) ; (3) un comportement par
+défaut prudent et la façon dont l'application hôte le règle ; (4) une API
+proposée en pseudo-code, compatible avec la session de dossier et le journal
+d'audit ; (5) ce que le routage ne promet pas, écrit pour `LIMITES.md` ;
+(6) deux scénarios synthétiques (un compte rendu de soins, un planning).
+**Fini quand** : chaque point s'appuie sur une décision de `DECISIONS.md` ou une
+limite de `LIMITES.md` citée, ou est présenté comme une proposition ; aucune
+décision déjà tranchée n'est rouverte ; les questions au mainteneur sont
+numérotées, chacune avec l'avis argumenté de l'agent ; aucun chiffre sans le
+chemin qui le mesure ; aucun nom réel.
