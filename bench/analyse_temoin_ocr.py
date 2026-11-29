@@ -7,7 +7,7 @@ Chemin mesuré : les sorties de `bin/run_temoin_ocr.dart`, qui appelle
 `Ecluse.redact` (chemin du produit), pas le moteur seul.
 
 Usage :
-    python3 bench/analyse_temoin_ocr.py DOSSIER   # contient <cond>.jsonl et <cond>.out.jsonl
+    python3 bench/analyse_temoin_ocr.py DOSSIER [--cumul]   # contient <cond>.jsonl et <cond>.out.jsonl
 """
 
 import collections
@@ -16,7 +16,7 @@ import re
 import sys
 from pathlib import Path
 
-from generate_corpus_temoin_ocr import CONDITIONS
+from generate_corpus_temoin_ocr import COMBINAISONS, CONDITIONS
 
 
 def type_avertissement(w):
@@ -64,7 +64,8 @@ def resume_condition(docs, sorties):
 
 def main():
     dossier = Path(sys.argv[1])
-    for c in CONDITIONS:
+    noms = COMBINAISONS if "--cumul" in sys.argv[2:] else CONDITIONS
+    for c in noms:
         r = resume_condition(lit(dossier / f"{c}.jsonl"), lit(dossier / f"{c}.out.jsonl"))
         print(f"{c} : {r['documents']} documents, {r['modifies']} modifiés ; "
               f"avec masquage {r['docs_masques']} {r['masques_par_type']} ; "

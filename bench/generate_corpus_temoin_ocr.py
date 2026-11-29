@@ -31,6 +31,16 @@ Chaque document garde `id`, `famille`, `entities: []` et reçoit `modifie`
 n'est lisible qu'avec le nombre de documents réellement touchés. Graine fixe :
 même sortie à chaque lancement. Aucune dépendance.
 
+Cumul (P2-330) : un vrai texte relu par OCR cumule les défauts. L'option
+`--cumul` écrit, en plus, les 15 paires de conditions et trois triplets
+réalistes (`COMBINAISONS`), fichiers `a+b.jsonl`. Les transformations sont
+appliquées dans un ordre fixe (`ORDRE_CUMUL`), quel que soit l'ordre demandé :
+d'abord la structure (le tableau perd ses barres : sa reconnaissance veut les
+accents), puis les caractères (« 0 »/« O », « 1 »/« l », accents perdus), puis
+la mise en page (coupure à 60 colonnes, ligne vide). Un seul générateur
+aléatoire par combinaison, dérivé de la graine : les conditions seules ne
+changent pas.
+
 Usage :
     python3 bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42 \\
         --out /tmp/temoin.jsonl
@@ -39,6 +49,7 @@ Usage :
 """
 
 import argparse
+import itertools
 import json
 import random
 import re
@@ -176,12 +187,61 @@ def abime(documents, condition, seed):
     return sortie
 
 
+ORDRE_CUMUL = ("tableau_sans_barres", "ocr_zero", "ocr_un", "sans_accents",
+               "coupure_60", "ligne_vide")
+
+# Trois triplets choisis pour leur réalisme : (1) le cas décrit par la fiche
+# P2-330, un texte sans accents, avec « l » lus « 1 » et recoupé à 60 colonnes ;
+# (2) tous les défauts de caractères ensemble ; (3) un planning dont la grille
+# est perdue, sans accents et recoupé.
+TRIPLETS = (("ocr_un", "sans_accents", "coupure_60"),
+            ("ocr_zero", "ocr_un", "sans_accents"),
+            ("tableau_sans_barres", "sans_accents", "coupure_60"))
+
+
+def ordonne(conditions):
+    """Conditions rangées dans l'ordre fixe d'application ; refuse une
+    condition inconnue ou répétée."""
+    if len(set(conditions)) != len(conditions):
+        raise ValueError("condition répétée dans le cumul")
+    inconnues = [c for c in conditions if c not in ORDRE_CUMUL]
+    if inconnues:
+        raise ValueError("condition inconnue : " + ", ".join(inconnues))
+    return tuple(c for c in ORDRE_CUMUL if c in conditions)
+
+
+COMBINAISONS = tuple(
+    ["+".join(ordonne(p)) for p in itertools.combinations(CONDITIONS, 2)]
+    + ["+".join(ordonne(t)) for t in TRIPLETS])
+
+
+def abime_cumul(documents, conditions, seed):
+    """Documents abîmés par plusieurs conditions appliquées l'une après
+    l'autre, dans l'ordre fixe `ORDRE_CUMUL`."""
+    ordre = ordonne(tuple(conditions))
+    nom = "+".join(ordre)
+    rng = random.Random(f"{seed}-{nom}")
+    sortie = []
+    for d in documents:
+        texte = d["text"]
+        for c in ordre:
+            texte = TRANSFORMATIONS[c](texte, rng)
+        sortie.append({
+            "id": d["id"], "text": texte, "entities": [],
+            "famille": d.get("famille"), "source": f"temoin_ocr_{nom}",
+            "modifie": texte != d["text"],
+        })
+    return sortie
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--temoin", required=True,
                     help="JSONL du témoin propre (P2-246)")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out-dir", required=True)
+    ap.add_argument("--cumul", action="store_true",
+                    help="écrit aussi les 15 paires et 3 triplets (P2-330)")
     a = ap.parse_args()
     documents = [json.loads(l) for l in
                  Path(a.temoin).read_text(encoding="utf-8").splitlines()
@@ -198,6 +258,14 @@ def main():
                 f.write(json.dumps(d, ensure_ascii=False) + "\n")
         print(f"{c} : {len(docs)} documents, "
               f"{sum(d['modifie'] for d in docs)} modifiés")
+    if a.cumul:
+        for nom in COMBINAISONS:
+            docs = abime_cumul(documents, nom.split("+"), a.seed)
+            with open(out / f"{nom}.jsonl", "w", encoding="utf-8") as f:
+                for d in docs:
+                    f.write(json.dumps(d, ensure_ascii=False) + "\n")
+            print(f"{nom} : {len(docs)} documents, "
+                  f"{sum(d['modifie'] for d in docs)} modifiés")
 
 
 if __name__ == "__main__":
