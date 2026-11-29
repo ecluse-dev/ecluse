@@ -400,8 +400,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-330 | mesure | Témoin abîmé de P2-326 : défauts d'OCR cumulés (deux et trois conditions à la fois) ; masquages à tort, avertissements et refus ; rien corrigé | P2-328 | fusionnée |
 | P2-331 | code | « 1' » lu comme élision de « l' » devant une majuscule ou un sigle, dans le traitement du texte en casse de phrase : le masquage à tort de P2-330 (« 1'EHPAD le mardi ») → 0, coût mesuré (décision du 29 novembre au soir, point 14) | P2-330 | bloquée |
 | P2-332 | mesure | Fuite silencieuse « l' + capitale » (#609) : corpus synthétique en casse de phrase avec noms en minuscules et élisions devant un sigle ou une capitale (l', d', 1', qu', jusqu') ; part des noms en clair sur main, sans avertissement ; rien corrigé | — | fusionnée |
-| P2-333 | code | `casseDuTexte` : une capitale collée à une élision (« l'EHPAD », « d'IME ») ne fait plus basculer le texte en casse ordinaire ; 0 nom en clair sur le corpus de P2-332 ; défaut de P2-330 rejoué (graines 42 à 46) | P2-332 | PR ouverte |
-| P2-334 | mesure | Nom en minuscules et autre mot à capitale dans la même phrase (« à Hôpital », lieux, jours, mois, établissements écrits normalement) : part des noms en clair sans avertissement sur main, par forme ; rien corrigé | P2-332 | PR ouverte |
+| P2-333 | code | `casseDuTexte` : une capitale collée à une élision (« l'EHPAD », « d'IME ») ne fait plus basculer le texte en casse ordinaire ; 0 nom en clair sur le corpus de P2-332 ; défaut de P2-330 rejoué (graines 42 à 46) | P2-332 | fusionnée |
+| P2-334 | mesure | Nom en minuscules et autre mot à capitale dans la même phrase (« à Hôpital », lieux, jours, mois, établissements écrits normalement) : part des noms en clair sans avertissement sur main, par forme ; rien corrigé | P2-332 | fusionnée |
+| P2-335 | code | Piste A de P2-334 : jours, mois et titres (« Dr », « Dr. », « Mme », « M. ») neutres pour `casseDuTexte` ; 5 formes sur 8 fermées (0 nom en clair sur 600 documents), coût mesuré nul sur le prototype | P2-334 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2292,3 +2293,21 @@ et la casse rendue ; il dit quelles formes relèvent du même mécanisme ; il pr
 au plus trois pistes de correction avec leur risque (faux positifs attendus sur
 le témoin de 480 documents), sans en choisir une ; le chemin mesuré est écrit ;
 rien n'est ajouté à `etat.sh` ; aucun chiffre de `ETAT.md` ne change.
+
+### P2-335 — Jours, mois et titres neutres pour la casse (code)
+
+Piste A de `agent/specs/P2-334.md` (chemin `Ecluse.redact`). Dans un texte en
+casse de phrase, un jour, un mois ou un titre écrit avec sa capitale (« lundi »
+écrit « Lundi », « Dr », « Dr. », « Mme », « M. ») fait rendre `ordinaire` à
+`casseDuTexte`, et un nom écrit en minuscules reste entièrement en clair, sans
+avertissement (P2-334 : 120 sur 120 pour chacune de ces 5 formes). Ces mots ne
+sont pas des noms propres : ils deviennent neutres, comme un sigle, pour le seul
+calcul de la casse. Correction d'une fuite silencieuse (règle 4), sans choix
+nouveau : les pistes B et C de P2-334 (communes et établissements) attendent la
+décision du mainteneur et ne font pas partie de cette tâche. Test d'abord.
+**Fini quand** : 0 nom entièrement en clair sur les 5 formes visées du corpus de
+P2-334 (graines 42 à 44) ; les 3 autres formes (commune, type et nom
+d'établissement) sont mesurées et inchangées ; témoin de 480 documents toujours
+à 0 ; tableau de bord complet rejoué, identique à `main` ou chaque écart
+expliqué ; 77 fichiers de prédictions identiques ou écarts expliqués ;
+`LIMITES.md` § 5.2.4 mis à jour (ce qui est fermé, ce qui reste ouvert).
