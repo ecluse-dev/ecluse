@@ -78,7 +78,20 @@ void main() {
       const t = 'Suivi à l\'EHPAD\nBELLEVUE depuis mars.';
       final r = await Ecluse.redact(t);
       expect(r.maskedText, isNot(contains('BELLEVUE')), reason: r.maskedText);
-      expect(r.maskedText, contains('depuis mars.'));
+      // P2-333 : « l'EHPAD » ne fait plus passer le texte en casse ordinaire.
+      // Il suit le chemin de la casse de phrase, dont l'étendue va jusqu'à la
+      // fin de la phrase (« Suivi à EHPAD⏎BELLEVUE depuis mars. » en fait
+      // autant sans élision, sur main avant P2-333) : « depuis mars » est
+      // masqué à tort, avec l'avertissement de casse de phrase. Coût connu,
+      // écrit dans LIMITES.md § 5.2.4.
+      expect(r.warnings.join(), contains('ne portent pas de majuscule'));
+    });
+
+    test('le même nom coupé, sans élision, garde son étendue au nom', () async {
+      const t = 'Suivi à la Résidence\nBELLEVUE depuis mars.';
+      final r = await Ecluse.redact(t);
+      expect(r.maskedText, isNot(contains('BELLEVUE')), reason: r.maskedText);
+      expect(r.maskedText, contains('depuis mars.'), reason: r.maskedText);
     });
 
     test('la casse de titre garde son comportement', () async {

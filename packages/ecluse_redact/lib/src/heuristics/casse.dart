@@ -44,12 +44,31 @@ final RegExp _apresAbreviation = RegExp(
     unicode: true,
     caseSensitive: false);
 
+/// Élision collée à une capitale (« l'EHPAD », « d'IME », « qu'Hôpital ») :
+/// la capitale qui suit est celle du mot, pas celle d'un nom propre dont
+/// l'apostrophe ferait partie (P2-333). Sans cette lecture, « l'EHPAD »
+/// (minuscule + capitales) passait pour un nom propre, le texte basculait en
+/// casse ordinaire et un nom écrit en minuscules restait en clair, sans
+/// avertissement (P2-332 : 100 % des noms pour `l'`, `d'`, `qu'`, `jusqu'`).
+/// Seules ces quatre élisions sont lues, et seulement devant une capitale :
+/// « 1' » (confusion d'OCR) reste un chiffre (P2-331 n'est pas faite), et
+/// « O'Brien » ou « d'Artagnan » ne sont pas touchés, le préfixe devant être
+/// le mot entier avant l'apostrophe. Un mot à initiale capitale derrière
+/// l'élision (« l'Hôpital ») reste, hors début de phrase, un nom propre :
+/// casse ordinaire, comme sans élision.
+final RegExp _elision = RegExp(r"^(?:l|d|qu|jusqu)['’](?=\p{Lu})",
+    unicode: true, caseSensitive: false);
+
 /// Casse de [text].
 CasseTexte casseDuTexte(String text) {
   if (!_majuscule.hasMatch(text)) return CasseTexte.minuscules;
   if (!_minuscule.hasMatch(text)) return CasseTexte.capitales;
   for (final m in _mot.allMatches(text)) {
-    final mot = m.group(0)!;
+    var mot = m.group(0)!;
+    // Le mot est jugé sans son élision ; `debut` (début de phrase) reste
+    // mesuré à l'élision, qui ouvre le mot.
+    final elision = _elision.firstMatch(mot);
+    if (elision != null) mot = mot.substring(elision.end);
     if (!_majuscule.hasMatch(mot)) continue;
     // Sigle tout en capitales (deux lettres au moins) : neutre.
     if (!_minuscule.hasMatch(mot) &&
