@@ -1058,3 +1058,40 @@ et un numéro de TVA intracommunautaire à clé fausse sans libellé, sont **mas
   le premier client.
 - Tâche : P2-323.
 
+
+## 2026-11 — Réponses du 29 novembre (P2-97, P2-326, P2-327)
+
+Réponses du mainteneur aux questions de `agent/specs/P2-97.md` § 5, de
+`agent/specs/P2-326.md` et de `agent/specs/P2-327.md` § 8, toutes conformes à
+l'avis proposé.
+
+**Export AIPD (P2-97)**
+1. Le **rendu par case du gabarit** CNIL (§ 4, point 1) est la prochaine tâche de
+   code de l'export AIPD.
+2. Les **textes types** (cases T du § 3) sont écrits comme base, chacun avec la
+   mention « à valider par le responsable de traitement ». Pas d'attente d'un avis
+   de DPO (décision du 7 novembre inchangée).
+
+**Critère OCR (P2-326)**
+3. La partie « 0 faux positif » du critère GO/STOP de l'OCR porte aussi sur le
+   témoin de 480 documents abîmé comme par un OCR (six conditions de P2-326).
+   Mesure du 29 novembre : 6 masquages à tort sur 2 880, pas 0.
+4. **Correctif accepté** : la liste fermée des mots génériques (décision du
+   26 novembre, point 5) est comparée sans accents et avec la confusion d'OCR
+   1/l, test d'abord, coût mesuré (règle 5). La décision du 26 novembre ne
+   change pas de portée : elle couvre les mêmes mots, abîmés.
+
+**Routage on-device / cloud (P2-327)**
+5. Une **étiquette de sensibilité de la source**, fournie par l'application,
+   minimale, à trois valeurs. Écluse ne la vérifie pas et ne prétend pas détecter
+   la sensibilité d'un contenu.
+6. Écluse **n'embarque pas de modèle local** ; l'application branche le sien.
+7. Sans modèle local, le défaut est `valider`, qui devient `refuser` sans
+   interface.
+8. Le routage décide **par document**.
+9. **Aucun code du routage avant que la politique des avertissements (P2-321)
+   soit tranchée** : le routage dépend de ses niveaux.
+10. Journal d'audit : opération `routage` au schéma 3, codes de motif seulement.
+11. L'assouplissement d'une garde est une **option nommée et journalisée**, jamais
+    un paramètre silencieux.
+12. Le routage **n'entre pas dans l'offre** tant qu'aucun pilote ne le demande.
