@@ -397,7 +397,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-327 | spec | Routage on-device / cloud selon la sensibilité : entrées de la décision, options, comportement par défaut, API proposée sans code, questions numérotées pour le mainteneur | — | fusionnée |
 | P2-328 | code | Mots génériques des établissements (P2-301) comparés sans accents et avec la confusion 1/l : les 6 masquages à tort de P2-326 → 0, coût mesuré (décision du 29 novembre, point 4) | P2-326 | fusionnée |
 | P2-329 | code | Export AIPD : rendu par case du gabarit CNIL (Markdown et texte brut) et textes types, chacun avec « à valider par le responsable de traitement » (décision du 29 novembre, points 1 et 2) | P2-202 | fusionnée |
-| P2-330 | mesure | Témoin abîmé de P2-326 : défauts d'OCR cumulés (deux et trois conditions à la fois) ; masquages à tort, avertissements et refus ; rien corrigé | P2-328 | à faire |
+| P2-330 | mesure | Témoin abîmé de P2-326 : défauts d'OCR cumulés (deux et trois conditions à la fois) ; masquages à tort, avertissements et refus ; rien corrigé | P2-328 | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 

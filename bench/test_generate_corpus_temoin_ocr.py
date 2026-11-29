@@ -73,6 +73,52 @@ class ConditionsTest(unittest.TestCase):
         self.assertEqual(len(g.CONDITIONS), 6)
 
 
+class CumulTest(unittest.TestCase):
+    def test_ordre_canonique_independant_de_l_ordre_demande(self):
+        # tableau d'abord (la regex de créneau veut les accents), puis les
+        # caractères, puis la mise en page.
+        self.assertEqual(g.ordonne(("coupure_60", "sans_accents", "ocr_un")),
+                         ("ocr_un", "sans_accents", "coupure_60"))
+        self.assertEqual(g.ordonne(("sans_accents", "tableau_sans_barres")),
+                         ("tableau_sans_barres", "sans_accents"))
+
+    def test_combinaisons_15_paires_et_3_triplets(self):
+        paires = [c for c in g.COMBINAISONS if c.count("+") == 1]
+        triplets = [c for c in g.COMBINAISONS if c.count("+") == 2]
+        self.assertEqual((len(paires), len(triplets)), (15, 3))
+        self.assertIn("ocr_un+sans_accents+coupure_60", triplets)
+        self.assertEqual(len(set(g.COMBINAISONS)), 18)
+
+    def test_cumul_applique_les_deux_conditions(self):
+        docs = [doc(PLANNING, 0)]
+        d = g.abime_cumul(docs, ("tableau_sans_barres", "sans_accents"), 42)[0]
+        self.assertNotIn("|", d["text"])
+        self.assertNotIn("é", d["text"])
+        self.assertIn("Jour   Lieu   Debut   Fin   Objet", d["text"])
+        self.assertTrue(d["modifie"])
+        self.assertEqual(d["source"], "temoin_ocr_tableau_sans_barres+sans_accents")
+
+    def test_cumul_determinisme_et_entites_vides(self):
+        docs = [doc(PLANNING, 0), doc(COMPTE, 1)]
+        c = ("ocr_un", "sans_accents", "coupure_60")
+        a = g.abime_cumul(docs, c, 42)
+        self.assertEqual(a, g.abime_cumul(docs, tuple(reversed(c)), 42))
+        self.assertTrue(all(d["entities"] == [] for d in a))
+
+    def test_cumul_refuse_condition_inconnue_ou_doublon(self):
+        with self.assertRaises(ValueError):
+            g.abime_cumul([doc(COMPTE)], ("ocr_un", "inconnue"), 42)
+        with self.assertRaises(ValueError):
+            g.abime_cumul([doc(COMPTE)], ("ocr_un", "ocr_un"), 42)
+
+    def test_cumul_ne_change_pas_les_conditions_seules(self):
+        docs = [doc(PLANNING, 0), doc(COMPTE, 1)]
+        for c in g.CONDITIONS:
+            self.assertEqual(g.abime(docs, c, 42), g.abime(docs, c, 42))
+        self.assertEqual(g.abime_cumul(docs, ("sans_accents",), 42)[0]["text"],
+                         g.abime(docs, "sans_accents", 42)[0]["text"])
+
+
 class AnalyseTest(unittest.TestCase):
     def test_type_avertissement_regroupe_les_nombres(self):
         self.assertEqual(type_avertissement("ligne 3 : tableau"), type_avertissement("ligne 12 : tableau"))
