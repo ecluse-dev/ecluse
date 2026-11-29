@@ -2741,6 +2741,21 @@ Ces règles couvrent les sommes que l'export publie lui-même ; elles ne protèg
 contre un attaquant qui connaît d'autres comptes (autres exports, journaux de
 l'application) : le seuil reste provisoire.
 
+**Rendu par case du gabarit AIPD (P2-329, spec P2-97, décision du 29 novembre,
+points 1 et 2).** `AipdRendu.markdown` et `AipdRendu.texte` rendent un `AuditExport`
+case par case du gabarit de la CNIL (« PIA, les modèles », 2018). Trois sortes de
+cases : **E** (faits de l'export : comptes, types, versions, période, chaîne), **T**
+(textes types, versionnés par `versionTextesAipd`, chacun suivi de « à valider par le
+responsable de traitement ») et **R** (rendues vides, « au responsable de
+traitement » : finalité, destinataires, durées, droits, sous-traitance…). Un journal
+vide rend les cases E avec « aucune donnée sur la période », sans les omettre. Les
+limites de `LIMITES.md` sont reprises en fin de rendu (liste `limitesAipd`, à relire
+à chaque version : le détail de ce fichier fait foi). **Ce n'est pas une AIPD** : Écluse
+est une mesure d'un traitement ; les textes types sont une base écrite sans avis d'un
+DPO (décision du 7 novembre) et ne valent que relus par le responsable de traitement.
+L'import JSON de l'outil PIA de la CNIL n'est pas visé (format non lu). Le rendu ne
+contient que ce que l'export contient déjà : aucune valeur tirée d'un texte.
+
 **Changement de moteur dans un journal (P2-202, spec P2-198).** `engine`
 (version et détecteurs) reste dans l'empreinte chaînée ; un journal qui mêle
 deux versions est valide, `AuditVerifier.verify` n'y change rien. C'est

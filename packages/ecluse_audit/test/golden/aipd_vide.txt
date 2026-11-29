@@ -1,0 +1,130 @@
+Matière première pour l'AIPD : mesures d'Écluse
+
+Textes types : version 1. Gabarit : CNIL, « PIA, les modèles » (2018).
+
+Mentions
+
+  - Cet export n'atteste pas la conformité au RGPD et ne remplace ni un registre des activités de traitement ni une analyse d'impact.
+  - Les comptes sont ceux des entités détectées, pas des données présentes : un type jamais détecté n'apparaît pas, ce qui ne signifie pas qu'il n'a pas été traité.
+  - Il ne dit rien du traitement après Écluse (fournisseur du LLM, conservation chez lui).
+  - La vérification de chaîne ne détecte ni la troncature en fin de journal ni une réécriture complète ; l'horodatage vient de l'horloge de l'appareil.
+  - Un changement de version du moteur ne change pas les garanties du journal, mais les détections avant et après ne sont pas comparables.
+  - La nature juridique de ce journal n'est pas établie (avis d'un DPO attendu) : ne pas le publier comme une preuve.
+
+Légende : E = fait mesuré dans le journal ; T = texte type ; R = case laissée vide.
+
+1.1 Description, finalités, enjeux, responsable [R]
+
+  Case vide : au responsable de traitement.
+
+1.1 Référentiels applicables [T]
+
+  Protection des données dès la conception et sécurité du traitement (RGPD, articles 25 et 32). Écluse n'affirme aucun référentiel sectoriel (à valider par le responsable de traitement).
+
+1.2 Données [E]
+
+  - aucune donnée sur la période
+
+1.2 Destinataires [R]
+
+  Case vide : au responsable de traitement.
+
+1.2 Durées de conservation [R]
+
+  Case vide : au responsable de traitement.
+
+1.2 Processus et supports [T]
+
+  Écluse s'exécute dans l'application : la détection et la pseudonymisation se font sur l'appareil, seul le texte masqué part vers le LLM, et la réponse est restaurée sur l'appareil. La table de correspondance reste en mémoire et n'est jamais sérialisée par Écluse (à valider par le responsable de traitement).
+
+2.1 Finalités, fondement [R]
+
+  Case vide : au responsable de traitement.
+
+2.1 Minimisation des données [E+T]
+
+  - aucune donnée sur la période
+
+  Les identifiants et les noms détectés sont remplacés par des pseudonymes avant l'envoi ; ce qui n'est pas détecté part en clair. Des généralisations (âge, lieu, pathologie) sont proposées mais ne sont appliquées que si l'application les demande ; les maladies rares ne sont masquées que si le catalogue est fourni. Un format illisible, ambigu ou hors périmètre est refusé avec un motif, jamais lu à moitié (à valider par le responsable de traitement).
+
+2.1 Qualité des données [T]
+
+  Aucun modèle n'écrit dans le texte d'origine : Écluse annote, il ne réécrit pas. La restauration est exacte, à une entorse documentée près : une personne nommée de deux façons est harmonisée sur la forme la plus complète ; voir LIMITES.md, § 5.3 (à valider par le responsable de traitement).
+
+2.1 Durées de conservation (traces, journaux) [E+R]
+
+  - aucune donnée sur la période
+
+  Durée de conservation : case vide, au responsable de traitement.
+
+2.2 Information, consentement, droits [R]
+
+  Case vide : au responsable de traitement.
+
+2.2 Sous-traitance, transferts hors UE [R]
+
+  Case vide : au responsable de traitement.
+
+3.1 Chiffrement [T]
+
+  Sans objet pour Écluse : la table de correspondance ne quitte pas l'application et n'est pas écrite sur disque par Écluse. Le chiffrement du journal et des échanges relève de l'application (à valider par le responsable de traitement).
+
+3.1 Pseudonymisation [E+T]
+
+  - aucune donnée sur la période
+
+  Écluse pseudonymise : les entités détectées sont remplacées par des étiquettes (par exemple [NOM_1]) et la table de correspondance est gardée côté application. Le risque est réduit, il n'est pas annulé ; voir les limites connues ci-dessous (à valider par le responsable de traitement).
+
+3.1 Cloisonnement [T]
+
+  Un état par dossier, effacé à la fermeture ; les pseudonymes d'un dossier ne servent pas dans un autre (à valider par le responsable de traitement).
+
+3.1 Traçabilité (journalisation) [E]
+
+  - aucune donnée sur la période
+
+3.1 Contrôle d'intégrité [E]
+
+  - aucune donnée sur la période
+
+3.1 Autres mesures générales et organisationnelles [R]
+
+  Case vide : au responsable de traitement.
+
+3.2 Accès illégitime à des données [T]
+
+  Écluse réduit la gravité d'un accès au texte chez le fournisseur du LLM (identifiants et noms masqués). Risque résiduel : la fuite résiduelle des détecteurs (leurs taux ont été mesurés sur des corpus synthétiques seulement et ne se transposent pas à des documents réels), les quasi-identifiants et les pathologies fréquentes restés en clair (à valider par le responsable de traitement).
+
+3.2 Modification non désirée de données [T]
+
+  Le texte d'origine n'est jamais réécrit (annotation, pas réécriture) ; une restauration qui ne serait pas identique à l'original est signalée par un avertissement (à valider par le responsable de traitement).
+
+3.2 Disparition de données [R]
+
+  Case vide : au responsable de traitement.
+
+4.1 Plan d'action [T]
+
+  Relire avant envoi les textes en minuscules, en capitales ou en casse de phrase (détection moins fiable) ; fournir le catalogue des maladies rares ; brancher le journal d'audit ; décider des généralisations à appliquer (à valider par le responsable de traitement).
+
+4.1 Avis du DPO, des personnes concernées [R]
+
+  Case vide : au responsable de traitement.
+
+4.2 Validation formelle [R]
+
+  Case vide : au responsable de traitement.
+
+Limites connues
+
+Reprises de LIMITES.md (version 1) ; le détail de LIMITES.md fait foi.
+
+  - Écluse réduit le risque, il ne l'annule pas : aucune garantie qu'une personne ne puisse plus être identifiée.
+  - Deux niveaux de confiance : un identifiant à clé de contrôle vérifiée (NIR, RPPS, IBAN français) est une quasi-certitude ; un nom, une adresse ou un établissement est une estimation par heuristique.
+  - Non détectés : le BIC, les IBAN non français, les secrets sans préfixe reconnaissable, les lieux isolés sans structure d'adresse.
+  - Les pathologies fréquentes restent en clair ; les maladies rares ne sont masquées que si l'application fournit le catalogue.
+  - Une généralisation (âge, lieu, pathologie) n'est appliquée que si l'application la demande, et elle est irréversible.
+  - Les images, les scans, les PDF-image et le manuscrit sont refusés explicitement ; les en-têtes, pieds de page, notes et commentaires des fichiers .docx et .odt ne sont pas lus.
+  - Refuser une détection dans l'aperçu envoie la valeur en clair.
+  - Le journal d'audit n'est pas une signature : une troncature en fin de journal n'est pas détectée ; sans journal branché, rien n'est tracé.
+  - Les taux de détection ont été mesurés sur des corpus synthétiques seulement ; ils ne se transposent pas à des documents réels.

@@ -6,6 +6,7 @@
 /// et `LIMITES.md`.
 library;
 
+export 'src/aipd_rendu.dart';
 export 'src/audit_chain.dart';
 export 'src/audit_export.dart';
 export 'src/audit_entry.dart';

@@ -1,0 +1,293 @@
+import 'audit_export.dart';
+import 'audit_verifier.dart';
+
+/// Version des textes types de l'export AIPD (cases **T**). À incrémenter à
+/// chaque changement d'un texte : un rendu cite la version qui l'a produit,
+/// pour que le responsable de traitement sache quel texte il a relu.
+const int versionTextesAipd = 1;
+
+/// Mention qui suit chaque texte type : Écluse est une *mesure* d'un
+/// traitement mené par l'application, pas le traitement lui-même
+/// (`agent/specs/P2-97.md` § 2). Le texte n'engage donc pas Écluse tant que le
+/// responsable de traitement ne l'a pas relu.
+const String mentionAValider = 'à valider par le responsable de traitement';
+
+/// Ce que dit une case **R** : Écluse ne sait pas, le journal non plus.
+const String mentionAuResponsable = 'au responsable de traitement';
+
+/// Ce que dit une case **E** quand le journal ne contient aucune entrée :
+/// la case est rendue, jamais omise (règle 4 de `CLAUDE.md`).
+const String mentionAucuneDonnee = 'aucune donnée sur la période';
+
+/// Limites reprises de `LIMITES.md` (« L'essentiel » et § 7, § 8), pour que le
+/// risque résiduel figure dans l'AIPD et pas seulement dans le dépôt.
+/// Rédigées une fois, versionnées avec [versionTextesAipd] ; le détail de
+/// `LIMITES.md` fait foi.
+const List<String> limitesAipd = [
+  'Écluse réduit le risque, il ne l\'annule pas : aucune garantie qu\'une '
+      'personne ne puisse plus être identifiée.',
+  'Deux niveaux de confiance : un identifiant à clé de contrôle vérifiée '
+      '(NIR, RPPS, IBAN français) est une quasi-certitude ; un nom, une '
+      'adresse ou un établissement est une estimation par heuristique.',
+  'Non détectés : le BIC, les IBAN non français, les secrets sans préfixe '
+      'reconnaissable, les lieux isolés sans structure d\'adresse.',
+  'Les pathologies fréquentes restent en clair ; les maladies rares ne sont '
+      'masquées que si l\'application fournit le catalogue.',
+  'Une généralisation (âge, lieu, pathologie) n\'est appliquée que si '
+      'l\'application la demande, et elle est irréversible.',
+  'Les images, les scans, les PDF-image et le manuscrit sont refusés '
+      'explicitement ; les en-têtes, pieds de page, notes et commentaires des '
+      'fichiers .docx et .odt ne sont pas lus.',
+  'Refuser une détection dans l\'aperçu envoie la valeur en clair.',
+  'Le journal d\'audit n\'est pas une signature : une troncature en fin de '
+      'journal n\'est pas détectée ; sans journal branché, rien n\'est tracé.',
+  'Les taux de détection ont été mesurés sur des corpus synthétiques '
+      'seulement ; ils ne se transposent pas à des documents réels.',
+];
+
+enum _Origine {
+  e('E'),
+  t('T'),
+  r('R'),
+  eT('E+T'),
+  eR('E+R');
+
+  const _Origine(this.etiquette);
+  final String etiquette;
+
+  bool get aDesFaits => this == e || this == eT || this == eR;
+  bool get aUnTexteType => this == t || this == eT;
+  bool get auResponsable => this == r || this == eR;
+}
+
+/// Une case du gabarit de la CNIL (« PIA, les modèles », 2018), telle que
+/// `agent/specs/P2-97.md` § 3 la relie à Écluse.
+final class _Case {
+  const _Case(this.section, this.titre, this.origine,
+      {this.faits = const [], this.texteType});
+
+  final String section;
+  final String titre;
+  final _Origine origine;
+
+  /// Faits tirés de l'export (comptes, types, versions, période).
+  final List<String> faits;
+
+  /// Texte type, sans la mention [mentionAValider] (ajoutée au rendu).
+  final String? texteType;
+}
+
+/// Rendu par case du gabarit AIPD de la CNIL à partir d'un [AuditExport]
+/// (P2-329, spec P2-97 § 3 et § 4).
+///
+/// Trois sortes de cases : **E** (fait mesuré, tiré de l'export), **T** (texte
+/// type, suivi de « à valider par le responsable de traitement ») et **R**
+/// (rendue vide, « au responsable de traitement »). Écluse est une mesure d'un
+/// traitement, pas le traitement : il ne remplit pas ce qui relève du
+/// responsable (finalité, destinataires, durées, droits, sous-traitance).
+///
+/// Aucune valeur tirée d'un texte n'entre ici : seulement les comptes, types,
+/// versions et dates que contient déjà l'[AuditExport]. Le mot
+/// « anonymisation » n'est jamais employé : Écluse pseudonymise.
+abstract final class AipdRendu {
+  /// Rendu Markdown (titres `###`, listes à tirets).
+  static String markdown(AuditExport export) => _rend(export, markdown: true);
+
+  /// Rendu en texte brut, pour l'export texte de l'outil PIA de la CNIL : même
+  /// contenu, sans syntaxe Markdown.
+  static String texte(AuditExport export) => _rend(export, markdown: false);
+
+  static String _rend(AuditExport x, {required bool markdown}) {
+    final b = StringBuffer();
+    final titre = 'Matière première pour l\'AIPD : mesures d\'Écluse';
+    b.writeln(markdown ? '# $titre' : titre);
+    b.writeln();
+    b.writeln('Textes types : version $versionTextesAipd. '
+        'Gabarit : CNIL, « PIA, les modèles » (2018).');
+    b.writeln();
+    b.writeln(markdown ? '## Mentions' : 'Mentions');
+    b.writeln();
+    for (final m in x.mentions) {
+      b.writeln(markdown ? '- $m' : '  - $m');
+    }
+    b.writeln();
+    b.writeln('Légende : E = fait mesuré dans le journal ; T = texte type ; '
+        'R = case laissée vide.');
+    for (final c in _cases(x)) {
+      b.writeln();
+      b.writeln(markdown
+          ? '### ${c.section} ${c.titre} [${c.origine.etiquette}]'
+          : '${c.section} ${c.titre} [${c.origine.etiquette}]');
+      b.writeln();
+      if (c.origine.aDesFaits) {
+        for (final f in c.faits) {
+          // Une ligne qui commence par deux espaces est un sous-élément.
+          final sous = f.startsWith('  ');
+          final texte = f.trim();
+          b.writeln(markdown
+              ? (sous ? '  - $texte' : '- $texte')
+              : (sous ? '      - $texte' : '  - $texte'));
+        }
+        if (c.origine != _Origine.e) b.writeln();
+      }
+      final marge = markdown ? '' : '  ';
+      if (c.origine.aUnTexteType) {
+        b.writeln('$marge${c.texteType} ($mentionAValider).');
+      }
+      if (c.origine.auResponsable) {
+        b.writeln(c.origine == _Origine.eR
+            ? '${marge}Durée de conservation : case vide, '
+                '$mentionAuResponsable.'
+            : '${marge}Case vide : $mentionAuResponsable.');
+      }
+    }
+    b.writeln();
+    b.writeln(markdown ? '## Limites connues' : 'Limites connues');
+    b.writeln();
+    b.writeln('Reprises de LIMITES.md (version $versionTextesAipd) ; '
+        'le détail de LIMITES.md fait foi.');
+    b.writeln();
+    for (final l in limitesAipd) {
+      b.writeln(markdown ? '- $l' : '  - $l');
+    }
+    return b.toString();
+  }
+
+  static List<String> _liste(Map<String, Object> m) =>
+      [for (final k in m.keys.toList()..sort()) '$k : ${m[k]}'];
+
+  static List<_Case> _cases(AuditExport x) {
+    final vide = x.premiere == null;
+    List<String> faits(List<String> Function() f) =>
+        vide ? const [mentionAucuneDonnee] : f();
+
+    final periode = '${x.premiere}'
+        '${x.derniere != null && x.derniere != x.premiere ? ' à ${x.derniere}' : ''}'
+        '${x.periodeAuJour ? ' (au jour : faible effectif)' : ''}';
+
+    final entites = faits(() => x.entites.isEmpty
+        ? ['Aucune entité détectée sur la période.']
+        : [
+            'Entités détectées par type (les comptes sont ceux des détections, '
+                'pas des données présentes ; un compte inférieur à ${x.seuil} '
+                'est donné « moins de ${x.seuil} ») :',
+            ..._liste(x.entites).map((l) => '  $l'),
+          ]);
+
+    final moteurs = faits(() => [
+          if (x.entites.isNotEmpty)
+            'Types détectés : ${(x.entites.keys.toList()..sort()).join(', ')}.',
+          for (final m in x.moteurs)
+            'Moteur ${m.rang} : ${m.moteur} (depuis le ${m.depuis}).',
+          if (x.changementsDeMoteur >= 1)
+            'Le moteur a changé ${x.changementsDeMoteur} fois pendant la '
+                'période : les détections avant et après ne sont pas '
+                'comparables.',
+        ]);
+
+    return [
+      const _Case(
+          '1.1', 'Description, finalités, enjeux, responsable', _Origine.r),
+      const _Case('1.1', 'Référentiels applicables', _Origine.t,
+          texteType: 'Protection des données dès la conception et sécurité du '
+              'traitement (RGPD, articles 25 et 32). Écluse n\'affirme aucun '
+              'référentiel sectoriel'),
+      _Case('1.2', 'Données', _Origine.e, faits: entites),
+      const _Case('1.2', 'Destinataires', _Origine.r),
+      const _Case('1.2', 'Durées de conservation', _Origine.r),
+      const _Case('1.2', 'Processus et supports', _Origine.t,
+          texteType: 'Écluse s\'exécute dans l\'application : la détection et '
+              'la pseudonymisation se font sur l\'appareil, seul le texte '
+              'masqué part vers le LLM, et la réponse est restaurée sur '
+              'l\'appareil. La table de correspondance reste en mémoire et '
+              'n\'est jamais sérialisée par Écluse'),
+      const _Case('2.1', 'Finalités, fondement', _Origine.r),
+      _Case('2.1', 'Minimisation des données', _Origine.eT,
+          faits: faits(() => [
+                ...entites,
+                'Refus par code de motif :',
+                if (x.refus.isEmpty)
+                  '  (aucun)'
+                else
+                  ..._liste(x.refus).map((l) => '  $l'),
+              ]),
+          texteType: 'Les identifiants et les noms détectés sont remplacés par '
+              'des pseudonymes avant l\'envoi ; ce qui n\'est pas détecté part '
+              'en clair. Des généralisations (âge, lieu, pathologie) sont '
+              'proposées mais ne sont appliquées que si l\'application les '
+              'demande ; les maladies rares ne sont masquées que si le '
+              'catalogue est fourni. Un format illisible, ambigu ou hors '
+              'périmètre est refusé avec un motif, jamais lu à moitié'),
+      const _Case('2.1', 'Qualité des données', _Origine.t,
+          texteType: 'Aucun modèle n\'écrit dans le texte d\'origine : Écluse '
+              'annote, il ne réécrit pas. La restauration est exacte, à une '
+              'entorse documentée près : une personne nommée de deux façons '
+              'est harmonisée sur la forme la plus complète ; voir LIMITES.md, '
+              '§ 5.3'),
+      _Case('2.1', 'Durées de conservation (traces, journaux)', _Origine.eR,
+          faits: faits(() => [
+                'Le journal ne contient aucune valeur tirée d\'un texte : des '
+                    'comptes, des types, des versions et une empreinte chaînée.',
+                'Entrées sur la période : ${x.operations}.',
+              ])),
+      const _Case('2.2', 'Information, consentement, droits', _Origine.r),
+      const _Case('2.2', 'Sous-traitance, transferts hors UE', _Origine.r),
+      const _Case('3.1', 'Chiffrement', _Origine.t,
+          texteType: 'Sans objet pour Écluse : la table de correspondance ne '
+              'quitte pas l\'application et n\'est pas écrite sur disque par '
+              'Écluse. Le chiffrement du journal et des échanges relève de '
+              'l\'application'),
+      _Case('3.1', 'Pseudonymisation', _Origine.eT,
+          faits: moteurs,
+          texteType: 'Écluse pseudonymise : les entités détectées sont '
+              'remplacées par des étiquettes (par exemple [NOM_1]) et la table '
+              'de correspondance est gardée côté application. Le risque est '
+              'réduit, il n\'est pas annulé ; voir les limites connues ci-dessous'),
+      const _Case('3.1', 'Cloisonnement', _Origine.t,
+          texteType: 'Un état par dossier, effacé à la fermeture ; '
+              'les pseudonymes d\'un dossier ne servent pas dans un autre'),
+      _Case('3.1', 'Traçabilité (journalisation)', _Origine.e,
+          faits: faits(() => [
+                'Période couverte : $periode.',
+                'Entrées : ${x.operations} (une par appel, sans donnée '
+                    'personnelle).',
+                'Entrées par opération :',
+                if (x.parOperation.isEmpty)
+                  '  (aucune)'
+                else
+                  ..._liste(x.parOperation).map((l) => '  $l'),
+              ])),
+      _Case('3.1', 'Contrôle d\'intégrité', _Origine.e,
+          faits: faits(() => [
+                switch (x.verification) {
+                  AuditIntact() => 'Chaîne : intacte sur ${x.operations} '
+                      'entrée(s) ; la troncature en fin de journal n\'est pas '
+                      'détectée.',
+                  AuditBroken(:final index, :final kind) =>
+                    'Chaîne : rompue à l\'entrée $index (${kind.name}).',
+                },
+              ])),
+      const _Case(
+          '3.1', 'Autres mesures générales et organisationnelles', _Origine.r),
+      const _Case('3.2', 'Accès illégitime à des données', _Origine.t,
+          texteType: 'Écluse réduit la gravité d\'un accès au texte chez le '
+              'fournisseur du LLM (identifiants et noms masqués). Risque '
+              'résiduel : la fuite résiduelle des détecteurs (leurs taux ont '
+              'été mesurés sur des corpus synthétiques seulement et ne se '
+              'transposent pas à des documents réels), les quasi-identifiants '
+              'et les pathologies fréquentes restés en clair'),
+      const _Case('3.2', 'Modification non désirée de données', _Origine.t,
+          texteType: 'Le texte d\'origine n\'est jamais réécrit (annotation, '
+              'pas réécriture) ; une restauration qui ne serait pas identique '
+              'à l\'original est signalée par un avertissement'),
+      const _Case('3.2', 'Disparition de données', _Origine.r),
+      const _Case('4.1', 'Plan d\'action', _Origine.t,
+          texteType: 'Relire avant envoi les textes en minuscules, en '
+              'capitales ou en casse de phrase (détection moins fiable) ; '
+              'fournir le catalogue des maladies rares ; brancher le journal '
+              'd\'audit ; décider des généralisations à appliquer'),
+      const _Case('4.1', 'Avis du DPO, des personnes concernées', _Origine.r),
+      const _Case('4.2', 'Validation formelle', _Origine.r),
+    ];
+  }
+}
