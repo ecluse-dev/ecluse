@@ -1108,6 +1108,19 @@ fontaine ») sont couverts après un champ ou un mot qui introduit une personne 
 adversarial en minuscules, fuite des noms 27 % → 5,9 %. Un prénom absent du
 gazetteer n'est pas reconnu.
 
+**Une capitale après « l' » fait passer le texte en casse ordinaire : un nom en
+minuscules reste en clair (mesuré le 29 novembre, tâche P2-331 bloquée).** Dans
+`casseDuTexte`, « l'EHPAD » est lu comme un seul mot qui porte une majuscule après
+l'apostrophe : le texte est classé « ordinaire », et les détecteurs des textes sans
+majuscule ne s'appliquent plus. Sur `main`, par `Ecluse.redact` : « Rdv avec m. julien
+chevrier à l'EHPAD lundi. » sort **inchangé, sans avertissement** (le nom est en
+clair) ; sans la capitale (« à l'ehpad »), le nom et l'établissement sont masqués. Le
+même texte avec « 1'EHPAD » (OCR) masque le nom sur `main`, parce que « EHPAD » y est
+lu seul, comme un sigle neutre. Corriger le masquage à tort de P2-330 en lisant
+« 1' » comme « l' » étendrait cette fuite à « 1'EHPAD » : la tâche s'est arrêtée là.
+Aucun corpus du tableau de bord ne contient « l' » + capitale dans un texte dont
+toutes les autres capitales ouvrent une phrase : l'ampleur réelle est **inconnue**.
+
 **Initiale et patronyme après un libellé (P2-147).** En casse ordinaire,
 « Présent : T. Lefèvre » ou « Présents : S. Verdier, K. Perrot » sont masqués
 quand le libellé annonce une personne (présent, excusé, absent, rédacteur,
