@@ -1095,3 +1095,28 @@ l'avis proposé.
 11. L'assouplissement d'une garde est une **option nommée et journalisée**, jamais
     un paramètre silencieux.
 12. Le routage **n'entre pas dans l'offre** tant qu'aucun pilote ne le demande.
+
+
+## 2026-11 — Réponses du 29 novembre au soir (P2-321, P2-327, P2-330)
+
+Réponses du mainteneur aux questions 15 à 18 du compte rendu du 29 novembre,
+toutes conformes à l'avis proposé. La numérotation continue celle des réponses du
+29 novembre (points 1 à 12).
+
+13. **Critère OCR (P2-330)** : un mot masqué à tort et accompagné de son
+    avertissement **compte comme faux positif** dans la partie « 0 faux positif »
+    du critère GO/STOP de l'OCR. L'avertissement de casse de phrase n'explique pas
+    ce masquage au lecteur.
+14. **Correctif accepté** : « 1' » est lu comme l'élision de « l' » seulement devant
+    une majuscule ou un sigle, test d'abord, mesure sur les graines 42 à 46,
+    coût mesuré (règle 5). Tâche : P2-331.
+15. **Politique des avertissements (P2-321) validée** : trois niveaux, « avertir ou
+    taire », seuil de 5 %, un message par type et par document, une ligne
+    obligatoire au tableau de bord pour chaque nouvel avertissement. Elle lève le
+    préalable du point 9 du 29 novembre ; elle ne crée pas de tâche de code du
+    routage (point 12 : le routage n'entre pas dans l'offre tant qu'aucun pilote
+    ne le demande, et l'avis 8 de la spec P2-327 attend un cas client).
+16. **Avertissement « pressant »** : il demande une confirmation de l'utilisateur
+    avant tout envoi. Principe pour le routage et l'aperçu, à appliquer quand ce
+    code existera.
+

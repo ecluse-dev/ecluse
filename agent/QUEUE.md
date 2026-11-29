@@ -398,6 +398,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-328 | code | Mots génériques des établissements (P2-301) comparés sans accents et avec la confusion 1/l : les 6 masquages à tort de P2-326 → 0, coût mesuré (décision du 29 novembre, point 4) | P2-326 | fusionnée |
 | P2-329 | code | Export AIPD : rendu par case du gabarit CNIL (Markdown et texte brut) et textes types, chacun avec « à valider par le responsable de traitement » (décision du 29 novembre, points 1 et 2) | P2-202 | fusionnée |
 | P2-330 | mesure | Témoin abîmé de P2-326 : défauts d'OCR cumulés (deux et trois conditions à la fois) ; masquages à tort, avertissements et refus ; rien corrigé | P2-328 | fusionnée |
+| P2-331 | code | « 1' » lu comme élision de « l' » devant une majuscule ou un sigle, dans le traitement du texte en casse de phrase : le masquage à tort de P2-330 (« 1'EHPAD le mardi ») → 0, coût mesuré (décision du 29 novembre au soir, point 14) | P2-330 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2195,3 +2196,42 @@ un masquage, par type, les avertissements et les refus avec leur motif ; chaque
 masquage à tort est classé par cause (au plus 20 exemples synthétiques) ; le
 générateur de P2-326 gagne au besoin une option de cumul, avec ses tests ; rien
 n'est ajouté à `etat.sh`.
+
+### P2-331 — « 1' » lu comme élision (code)
+
+Mesure de départ : `agent/specs/P2-330.md`. Sur le témoin abîmé (480 documents),
+« Ikea » devient « 1kea » et « 14 h » devient « l4 h » : le texte n'a plus de
+capitale hors début de phrase, `casseDuTexte` (`ecluse_redact`,
+`lib/src/heuristics/casse.dart`) le classe en casse de phrase, et le détecteur
+des textes sans majuscule lit « 1'EHPAD le mardi » comme un établissement, parce
+que « 1' » n'est pas reconnu comme l'élision de « l' » (avec « l'EHPAD », le même
+texte n'est pas masqué). L'avertissement de casse de phrase est émis : le
+masquage n'est pas silencieux, mais c'est un masquage à tort (décision du
+29 novembre au soir, point 13).
+
+À faire, dans cet ordre (règle 5) :
+
+1. **Test d'abord** : cas du document 313 de P2-330 (texte synthétique de la
+   spec), plus les variantes minimales de la spec (« I4 h », « 14 h », « l4 h »,
+   « l'EHPAD »). Il échoue sur `main`.
+2. **Correction bornée** : « 1' » (chiffre un devant une apostrophe) est lu comme
+   l'élision de « l' » **seulement devant une majuscule ou un sigle**, jamais
+   devant un chiffre ni une minuscule (pour ne pas toucher aux nombres : « 1'000 »,
+   « 1'500 euros »). Rien d'autre que cette lecture n'est ajouté ; la garde reste
+   dans le chemin `Ecluse.redact`.
+3. **Mesure avant/après**, chemin `Ecluse.redact`, témoin de 480 documents, graines
+   42 à 46 : `ocr_un` seul et les combinaisons de P2-330 qui contiennent `ocr_un`
+   (option `--cumul` du générateur), documents masqués avant et après.
+4. **Coût** : tableau de bord complet rejoué (`bench/etat.sh`) ; toute ligne qui
+   change est expliquée dans la PR (précision, rappel, budget de faux positifs et
+   de fuites des corpus en minuscules et casse de phrase). Une fuite nouvelle sur
+   un corpus de fuite est un défaut à corriger, pas un coût à accepter.
+5. `LIMITES.md` : écrire ce qui reste non couvert (autres confusions d'OCR devant
+   l'apostrophe, « l' » sans capitale derrière, etc.).
+
+**Fini quand** : le test du point 1 échoue avant et passe après ; les graines 42 à
+46 donnent 0 document masqué à tort sur `ocr_un` seul et sur les combinaisons
+mesurées, ou la PR dit lesquelles restent et pourquoi ; `etat.sh` : aucun chiffre
+ne change sans être prévu et expliqué ; aucune valeur tirée d'un texte dans un
+message, un `toString` ou une sortie de `lib/` ; `ETAT.md` mis à jour pour les
+lignes qui changent.
