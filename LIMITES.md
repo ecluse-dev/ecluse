@@ -1137,6 +1137,28 @@ test `elision_un_ocr_test.dart` garde ses trois cas mis de côté pour cette rai
 élisions (« j' », « m' », « t' », « s' », « n' », « c' », « lorsqu' »…) : non lues, donc
 inchangées. La fréquence de ces tournures dans des textes réels reste **inconnue**.
 
+**Un jour, un mois ou un titre écrit avec sa capitale ne fait plus passer le texte en casse
+ordinaire (P2-335) ; une commune ou un établissement, eux, le font encore.** Avant, « Lundi »,
+« en Mars », « Dr », « Dr. », « Mme » ou « M. » devant un nom en minuscules classaient le texte
+en casse ordinaire : « Rdv avec Dr julien chevrier demain. » sortait **inchangé, sans
+avertissement**. Mesuré (P2-334, `agent/specs/P2-334.md`, chemin `Ecluse.redact`, corpus
+synthétique de 2 160 documents, graines 42 à 44) : 120 documents sur 120 avec le nom entièrement
+en clair, pour chacune de ces cinq formes. **Après P2-335** (ces mots sont neutres pour le seul
+calcul de la casse, comme un sigle ; un titre ne l'est que suivi d'un mot en minuscules) : **0
+sur 120 pour chacune des cinq formes, sur les trois graines**, avec l'avertissement de casse de
+phrase sur chaque document ; les trois autres formes (`commune`, `etab_mot`, `etab_nom`)
+restent à **120 sur 120 en clair**, inchangées. Témoin de 480 documents sans entité annotée : 0
+masqué avant, 0 après. **Ce qui reste ouvert.** (1) Une commune (« à Dijon »), un type
+d'établissement (« au Centre hospitalier ») ou un nom d'établissement (« à la Résidence Les
+Tilleuls ») à capitale font toujours passer le texte en casse ordinaire : décision du
+mainteneur sur les pistes B et C de P2-334. (2) « Mars » ou « Mai » employé comme prénom ou
+patronyme, seul mot à capitale du texte, n'est plus lu comme un nom propre par ce calcul : les
+détecteurs des textes sans majuscule s'appliquent alors ; non mesuré. (3) Un titre suivi
+d'un mot en minuscules est neutre aussi quand il n'introduit pas un nom (« M. est venu »
+pour une initiale) : non mesuré. (4) Seuls m, mme, mlle, mr, dr, pr sont lus ; « Me »,
+« Mgr », « Prof. » ne le sont pas. La fréquence de ces tournures dans des textes réels
+reste **inconnue**.
+
 **Initiale et patronyme après un libellé (P2-147).** En casse ordinaire,
 « Présent : T. Lefèvre » ou « Présents : S. Verdier, K. Perrot » sont masqués
 quand le libellé annonce une personne (présent, excusé, absent, rédacteur,
