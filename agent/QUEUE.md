@@ -393,7 +393,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-323 | code | SIRET (clé juste) et TVA (clé fausse) sans libellé : masqués comme `siren`, avertissement « à vérifier » conservé (décision du 27 novembre) | P2-311 | fusionnée |
 | P2-324 | code | SIRET groupé recouvert par une adresse : 13 / 40 de la sonde gardent leurs neuf premiers chiffres en clair (signalés) ; le SIRET de clé juste l'emporte sur l'adresse qui le recouvre (décision du 27 novembre) | P2-323 | fusionnée |
 | P2-325 | code | Civilité capitalisée devant un mot en minuscules : signaler les 7 mots pleins de P2-322 (`doit, fait, va, vient, demain, matin, soir`) ; les 67 mots-outils restent une limite écrite | P2-322 | fusionnée |
-| P2-326 | mesure | Témoin sans donnée personnelle (480 documents) relu comme par un OCR (O/0, l/I/1, ligne vide, coupure à 60 colonnes, barres de tableau perdues, accents perdus) : masquages à tort, avertissements et refus par dégradation ; rien corrigé | — | à faire |
+| P2-326 | mesure | Témoin sans donnée personnelle (480 documents) relu comme par un OCR (O/0, l/I/1, ligne vide, coupure à 60 colonnes, barres de tableau perdues, accents perdus) : masquages à tort, avertissements et refus par dégradation ; rien corrigé | — | PR ouverte |
 | P2-327 | spec | Routage on-device / cloud selon la sensibilité : entrées de la décision, options, comportement par défaut, API proposée sans code, questions numérotées pour le mainteneur | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
