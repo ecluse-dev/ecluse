@@ -395,7 +395,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-325 | code | Civilité capitalisée devant un mot en minuscules : signaler les 7 mots pleins de P2-322 (`doit, fait, va, vient, demain, matin, soir`) ; les 67 mots-outils restent une limite écrite | P2-322 | fusionnée |
 | P2-326 | mesure | Témoin sans donnée personnelle (480 documents) relu comme par un OCR (O/0, l/I/1, ligne vide, coupure à 60 colonnes, barres de tableau perdues, accents perdus) : masquages à tort, avertissements et refus par dégradation ; rien corrigé | — | fusionnée |
 | P2-327 | spec | Routage on-device / cloud selon la sensibilité : entrées de la décision, options, comportement par défaut, API proposée sans code, questions numérotées pour le mainteneur | — | fusionnée |
-| P2-328 | code | Mots génériques des établissements (P2-301) comparés sans accents et avec la confusion 1/l : les 6 masquages à tort de P2-326 → 0, coût mesuré (décision du 29 novembre, point 4) | P2-326 | à faire |
+| P2-328 | code | Mots génériques des établissements (P2-301) comparés sans accents et avec la confusion 1/l : les 6 masquages à tort de P2-326 → 0, coût mesuré (décision du 29 novembre, point 4) | P2-326 | PR ouverte |
 | P2-329 | code | Export AIPD : rendu par case du gabarit CNIL (Markdown et texte brut) et textes types, chacun avec « à valider par le responsable de traitement » (décision du 29 novembre, points 1 et 2) | P2-202 | à faire |
 | P2-330 | mesure | Témoin abîmé de P2-326 : défauts d'OCR cumulés (deux et trois conditions à la fois) ; masquages à tort, avertissements et refus ; rien corrigé | P2-328 | à faire |
 
