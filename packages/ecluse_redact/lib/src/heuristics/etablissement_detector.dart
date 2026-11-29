@@ -40,6 +40,14 @@ import 'etablissement_keywords.dart';
 /// est masqué en entier). **Limite assumée** : la liste ne connaît que ce
 /// qu'elle contient ; un établissement réellement nommé « Résidence
 /// Autonomie » ne serait pas masqué (voir `LIMITES.md`, 5.2).
+///
+/// **Texte abîmé (P2-328, décision du 29 novembre, point 4).** La comparaison
+/// se fait sans accents et avec la confusion d'OCR « 1 » lu pour « l » :
+/// « Medicalise » et « Médica1isé » sont le même mot générique que
+/// « Médicalisé ». Sans cela, un texte relu par OCR ou saisi sans accents
+/// voyait son foyer d'accueil masqué à tort (6 sur 2 880 documents abîmés,
+/// P2-326). La liste ne s'élargit pas : une forme n'est reconnue que si sa
+/// forme normalisée est exactement celle d'un mot de [motsGeneriques].
 final class EtablissementDetector implements EntityDetector {
   const EtablissementDetector();
 
@@ -58,6 +66,33 @@ final class EtablissementDetector implements EntityDetector {
     'social',
     'agricole',
   };
+
+  /// Formes normalisées de [motsGeneriques] (voir [_normalise]), calculées une
+  /// fois : la liste publique reste celle des formes accentuées.
+  static final Set<String> _motsGeneriquesNormalises =
+      motsGeneriques.map(_normalise).toSet();
+
+  static const String _accentuees = 'àâäáãåçéèêëíìîïñóòôöõúùûüýÿœ';
+  static const String _sansAccent = 'aaaaaaceeeeiiiinooooouuuuyyo';
+
+  /// Minuscules, sans accents, « 1 » lu « l » (confusion d'OCR). Ne change ni
+  /// l'apostrophe ni la longueur utile : « d'accuei1 » devient « d'accueil ».
+  /// « œ » devient « o » (et non « oe ») : aucun mot de la liste n'en contient,
+  /// la forme n'a donc aucun effet sur la liste actuelle.
+  static String _normalise(String mot) {
+    final b = StringBuffer();
+    for (final c in mot.toLowerCase().split('')) {
+      final i = _accentuees.indexOf(c);
+      if (i >= 0) {
+        b.write(_sansAccent[i]);
+      } else if (c == '1') {
+        b.write('l');
+      } else {
+        b.write(c);
+      }
+    }
+    return b.toString();
+  }
 
   @override
   EntityType get type => EntityType.etablissement;
@@ -115,7 +150,7 @@ final class EtablissementDetector implements EntityDetector {
         .where((m) => m.isNotEmpty)
         .toList();
     return mots.isNotEmpty &&
-        mots.every((m) => motsGeneriques.contains(m.toLowerCase()));
+        mots.every((m) => _motsGeneriquesNormalises.contains(_normalise(m)));
   }
 
   @override

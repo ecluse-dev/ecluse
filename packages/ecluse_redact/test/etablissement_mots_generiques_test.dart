@@ -86,4 +86,60 @@ void main() {
     expect(EtablissementDetector.motsGeneriques, contains('social'));
     expect(EtablissementDetector.motsGeneriques, contains('agricole'));
   });
+
+  // P2-328 (décision du 29 novembre, point 4) : la liste est comparée sans
+  // accents et avec la confusion d'OCR 1/l. Les formes ci-dessous sont les
+  // variantes minimales de `agent/specs/P2-326.md` (« Preuve de la cause »).
+  group('mots de la liste abîmés (accents perdus, 1 lu pour l) : non masqués',
+      () {
+    for (final t in [
+      'Note Logistique Le Foyer D\'accueil Medicalisé',
+      'Note Logistique Le Foyer D\'accueil Médicalise',
+      'Note Logistique Le Foyer D\'accueil Medicalise',
+      'Note Logistique Le Foyer D\'accueil Médica1isé',
+      'Note Logistique Le Foyer D\'accuei1 Médica1isé',
+      'Note Logistique Le Foyer D\'accuei1 Medica1ise',
+      'Le Foyer D’accuei1 Médica1isée ferme.',
+      'La Residence Autonomie est ouverte.',
+      'Le Centre Socia1 est fermé.',
+      'Le Lycée Agrico1e est fermé.',
+      'LE FOYER D\'ACCUEIL MEDICALISE FERME.',
+    ]) {
+      test('aucun établissement dans « $t »', () {
+        expect(detector.detect(t), isEmpty);
+      });
+    }
+  });
+
+  group('l\'abîmement n\'élargit pas la liste', () {
+    test('un nom propre abîmé reste masqué', () {
+      expect(detector.detect('Le Foyer Les Li1as ferme.'), hasLength(1));
+      expect(detector.detect('La Clinique Pasteur ouvre.'), hasLength(1));
+    });
+
+    test('un mot proche mais hors liste reste masqué', () {
+      // « Sociale », « Servants », « Autonomies » ne sont pas dans la liste.
+      expect(detector.detect('Le Centre Sociale ferme.'), hasLength(1));
+      expect(detector.detect('Le Centre Servants ferme.'), hasLength(1));
+      expect(detector.detect('Le Foyer Autonomies ferme.'), hasLength(1));
+    });
+
+    test('un mot de la liste suivi d\'un mot hors liste reste masqué', () {
+      final e = detector.detect('La Residence Autonomie Horizon ouvre.');
+      expect(e.single.value, 'Residence Autonomie Horizon');
+    });
+
+    test('un sigle suivi d\'un mot abîmé de la liste reste masqué', () {
+      expect(detector.detect('Le CH Socia1 ouvre.').single.value, 'CH Socia1');
+    });
+
+    test('un nom entre guillemets abîmé reste masqué', () {
+      expect(
+          detector.detect('La Résidence « Autonomie » ouvre.'), hasLength(1));
+    });
+
+    test('la liste elle-même est inchangée (formes accentuées)', () {
+      expect(EtablissementDetector.motsGeneriques, hasLength(8));
+    });
+  });
 }

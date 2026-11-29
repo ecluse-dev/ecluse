@@ -883,6 +883,16 @@ Services » reste masqué), un nom entre guillemets, un nom qui contient un mot 
 d'après le corpus et quelques ajouts du mainteneur, pas d'après un annuaire. Le retrait
 est silencieux (pas d'avertissement) : à rapprocher de l'inventaire P2-303.
 
+**Mots de la liste abîmés (P2-328, décision du 29 novembre, point 4).** La liste est
+comparée sans accents et avec la confusion d'OCR « 1 » lu pour « l » (« Medicalise »,
+« Médica1isé », « D'accuei1 » comptent comme les mots de la liste). Elle ne s'élargit
+pas : seule la forme normalisée exacte d'un mot de la liste est reconnue. Ce qui n'est
+pas couvert : les autres confusions d'OCR (« i » lu « 1 », « I » lu « l », « O » lu
+« 0 ») et les lettres perdues ; un mot abîmé autrement reste masqué (jamais l'inverse).
+Le retrait reste silencieux, comme celui de la liste elle-même. Mesuré par
+`Ecluse.redact`, graine 42 : témoin de 480 documents abîmés comme par un OCR (six
+conditions de P2-326, 2 880 documents) 6 masquages à tort → 0.
+
 #### IBAN en paires : masquages à tort assumés (décision du 26 novembre)
 
 Une référence qui a la forme d'un IBAN français écrit en paires (« FR + clé +
