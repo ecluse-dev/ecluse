@@ -1108,27 +1108,34 @@ fontaine ») sont couverts après un champ ou un mot qui introduit une personne 
 adversarial en minuscules, fuite des noms 27 % → 5,9 %. Un prénom absent du
 gazetteer n'est pas reconnu.
 
-**Une capitale après « l' » fait passer le texte en casse ordinaire : un nom en
-minuscules reste en clair (mesuré le 29 novembre, tâche P2-331 bloquée).** Dans
-`casseDuTexte`, « l'EHPAD » est lu comme un seul mot qui porte une majuscule après
-l'apostrophe : le texte est classé « ordinaire », et les détecteurs des textes sans
-majuscule ne s'appliquent plus. Sur `main`, par `Ecluse.redact` : « Rdv avec m. julien
-chevrier à l'EHPAD lundi. » sort **inchangé, sans avertissement** (le nom est en
-clair) ; sans la capitale (« à l'ehpad »), le nom et l'établissement sont masqués. Le
-même texte avec « 1'EHPAD » (OCR) masque le nom sur `main`, parce que « EHPAD » y est
-lu seul, comme un sigle neutre. Corriger le masquage à tort de P2-330 en lisant
-« 1' » comme « l' » étendrait cette fuite à « 1'EHPAD » : la tâche s'est arrêtée là.
-Aucun corpus du tableau de bord ne contient « l' » + capitale dans un texte dont
-toutes les autres capitales ouvrent une phrase. **Mesuré (P2-332, `agent/specs/P2-332.md`,
-`Ecluse.redact`, corpus synthétique de 2 700 phrases, graine 42)** : « l' », « d' »,
-« qu' » et « jusqu' » devant un sigle laissent **100 % des noms en minuscules en clair
-(960 documents sur 960), sans entité ni avertissement**, apostrophe droite ou
-typographique, espace ordinaire ou insécable ; sans l'élision, 0 % (sauf un témoin
-« jusqu' » à 6,7 %). « 1' » devant un sigle ne fuit pas (0 sur 240 : nom masqué, avec
-avertissement). Un mot à initiale capitale (« l'Hôpital ») laisse aussi 100 % des noms en
-clair, mais **sans** élision également (« à Hôpital ») : c'est la limite générale d'un nom
-en minuscules dans un texte qui porte une autre capitale. La fréquence de ces tournures
-dans des textes réels reste **inconnue**.
+**Une capitale après une élision (« l'EHPAD ») ne fait plus passer le texte en casse
+ordinaire (P2-333, corrigé le 29 novembre) ; un mot à capitale, lui, le fait encore.**
+Avant, `casseDuTexte` lisait « l'EHPAD » comme un mot portant une capitale après
+l'apostrophe : texte « ordinaire », détecteurs des textes sans majuscule coupés, et « Rdv
+avec m. julien chevrier à l'EHPAD lundi. » sortait **inchangé, sans avertissement**.
+Mesuré (P2-332, `agent/specs/P2-332.md`, `Ecluse.redact`, corpus synthétique de 2 700
+phrases, graine 42) : « l' », « d' », « qu' », « jusqu' » devant un sigle laissaient 100 %
+des noms en minuscules en clair (960 documents sur 960). **Après P2-333** (mot jugé sans
+son élision, pour ces quatre formes devant une capitale), même corpus, même chemin : **0 sur
+960**, avec l'avertissement de casse de phrase sur chaque document ; « 1' » (0 sur 240) et les
+témoins sans élision sont inchangés (le témoin « jusqu' » garde ses 8 documents sur 120,
+cause non explorée). Témoin abîmé de P2-330 (480 documents, graines 42 à 46, toutes les
+combinaisons) : identique avant et après.
+**Ce qui reste.** (1) Un mot à initiale capitale hors début de phrase (« à l'Hôpital », mais
+aussi « à Hôpital » sans élision) classe toujours le texte en casse ordinaire : 100 % des noms
+en minuscules en clair, sans avertissement, élision ou non (P2-332, groupe « mot », 900
+documents) ; c'est la limite générale d'un nom en minuscules dans un texte qui porte une autre
+capitale, mesurée plus largement par P2-334. (2) **Coût de P2-333** : « l'EHPAD le mardi » en casse
+de phrase est maintenant masqué comme un établissement, avec avertissement, comme l'était déjà
+« 1'EHPAD le mardi » (masquage à tort de P2-330) ; avant, il sortait inchangé. L'étendue
+du masquage suit aussi celle de la casse de phrase : « Suivi à l'EHPAD⏎BELLEVUE depuis mars. »
+masque maintenant jusqu'à la fin de la phrase (« depuis mars » compris), comme le fait déjà,
+sur `main`, le même texte sans élision ; le nom reste masqué, avec avertissement. P2-331 (lire
+« 1' » comme « l' » devant une capitale) n'est pas faite, et sa cause est la même : en casse de
+phrase, le détecteur lit « EHPAD le mardi » comme un établissement, avec ou sans élision. Le
+test `elision_un_ocr_test.dart` garde ses trois cas mis de côté pour cette raison. (3) Autres
+élisions (« j' », « m' », « t' », « s' », « n' », « c' », « lorsqu' »…) : non lues, donc
+inchangées. La fréquence de ces tournures dans des textes réels reste **inconnue**.
 
 **Initiale et patronyme après un libellé (P2-147).** En casse ordinaire,
 « Présent : T. Lefèvre » ou « Présents : S. Verdier, K. Perrot » sont masqués

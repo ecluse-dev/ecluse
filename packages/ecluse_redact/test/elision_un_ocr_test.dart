@@ -9,14 +9,18 @@ import 'package:test/test.dart';
 /// phrase, et « EHPAD le mardi » (après « 1' ») est masqué comme un
 /// établissement, alors qu'avec « l'EHPAD » il ne l'est pas.
 ///
-/// Pourquoi la tâche est bloquée : « l'EHPAD » n'échappe au masquage que parce
-/// qu'une majuscule après l'apostrophe fait classer tout le texte en casse
-/// ordinaire (`casseDuTexte`) ; les détecteurs des textes sans majuscule ne
-/// s'appliquent alors plus, et **un nom écrit en minuscules reste en clair**.
-/// La correction décrite par la fiche (lire « 1' » comme « l' ») étendrait
-/// cette fuite à « 1'EHPAD ». Le test de garde ci-dessous passe sur `main` et
-/// doit continuer de passer ; les trois tests du défaut sont mis de côté
-/// (`skip`) en attendant la décision du mainteneur. Chemin : `Ecluse.redact`.
+/// État après P2-333 : une capitale collée à « l' », « d' », « qu' » ou
+/// « jusqu' » ne fait plus basculer le texte en casse ordinaire
+/// (`casseDuTexte`). Un nom en minuscules reste donc masqué avec « l'EHPAD »
+/// (test `elision_capitale_casse_test.dart`), et la fuite que redoutait
+/// P2-331 est fermée.
+///
+/// Les trois tests du défaut restent mis de côté, et pour une autre raison :
+/// P2-331 (lire « 1' » comme « l' ») n'est pas faite, et la cause du masquage
+/// à tort est maintenant écrite : en casse de phrase, le détecteur des textes
+/// sans majuscule lit « EHPAD le mardi » comme un établissement, **avec ou
+/// sans** élision (« l'EHPAD le mardi » est masqué comme « 1'EHPAD le mardi »).
+/// Corriger cela est la tâche P2-331, pas P2-333. Chemin : `Ecluse.redact`.
 ///
 /// Textes synthétiques, écrits pour ce test.
 void main() {
@@ -24,8 +28,9 @@ void main() {
 
   const doc313 = 'Ouvrir les consignes dans 1\'EHPAD le mardi. '
       'Passage à l4 h devant 1kea.';
-  const raison = 'P2-331 bloquée : lire « 1\' » comme « l\' » ferait fuiter '
-      'un nom en minuscules (voir la PR et LIMITES.md § 5.2.4)';
+  const raison = 'P2-331 pas faite : « EHPAD le mardi » est lu comme un '
+      'établissement en casse de phrase, avec ou sans élision (LIMITES.md '
+      '§ 5.2.4)';
 
   test('garde : un nom en minuscules reste masqué avec « 1\'EHPAD »', () async {
     final r = await masque('Rdv avec m. julien chevrier à 1\'EHPAD lundi.');
