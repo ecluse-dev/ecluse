@@ -1119,7 +1119,16 @@ même texte avec « 1'EHPAD » (OCR) masque le nom sur `main`, parce que « EHPA
 lu seul, comme un sigle neutre. Corriger le masquage à tort de P2-330 en lisant
 « 1' » comme « l' » étendrait cette fuite à « 1'EHPAD » : la tâche s'est arrêtée là.
 Aucun corpus du tableau de bord ne contient « l' » + capitale dans un texte dont
-toutes les autres capitales ouvrent une phrase : l'ampleur réelle est **inconnue**.
+toutes les autres capitales ouvrent une phrase. **Mesuré (P2-332, `agent/specs/P2-332.md`,
+`Ecluse.redact`, corpus synthétique de 2 700 phrases, graine 42)** : « l' », « d' »,
+« qu' » et « jusqu' » devant un sigle laissent **100 % des noms en minuscules en clair
+(960 documents sur 960), sans entité ni avertissement**, apostrophe droite ou
+typographique, espace ordinaire ou insécable ; sans l'élision, 0 % (sauf un témoin
+« jusqu' » à 6,7 %). « 1' » devant un sigle ne fuit pas (0 sur 240 : nom masqué, avec
+avertissement). Un mot à initiale capitale (« l'Hôpital ») laisse aussi 100 % des noms en
+clair, mais **sans** élision également (« à Hôpital ») : c'est la limite générale d'un nom
+en minuscules dans un texte qui porte une autre capitale. La fréquence de ces tournures
+dans des textes réels reste **inconnue**.
 
 **Initiale et patronyme après un libellé (P2-147).** En casse ordinaire,
 « Présent : T. Lefèvre » ou « Présents : S. Verdier, K. Perrot » sont masqués
