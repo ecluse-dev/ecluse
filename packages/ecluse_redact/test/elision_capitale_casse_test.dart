@@ -69,18 +69,14 @@ void main() {
     }
   });
 
-  group('coût connu (P2-333)', () {
-    test(
-        '« l\'EHPAD le mardi » : masqué comme établissement, avec avertissement',
-        () async {
-      // Avant P2-333, ce texte passait en casse ordinaire et sortait inchangé.
-      // Il est maintenant traité comme « 1'EHPAD le mardi » (P2-330) : masqué à
-      // tort, mais avec l'avertissement de casse de phrase, et sans fuite de nom.
-      // Le corriger est la tâche P2-331, pas celle-ci.
+  group('coût de P2-333 levé par P2-336', () {
+    test('« l\'EHPAD le mardi » : rien n\'est masqué', () async {
+      // Avant P2-333, ce texte sortait inchangé ; P2-333 l'a fait masquer à
+      // tort comme « 1'EHPAD le mardi » (P2-330). P2-336 borne l'étendue d'un
+      // établissement en casse de phrase : « le mardi » n'est pas un nom.
       final r =
           await Ecluse.redact("Ouvrir les consignes dans l'EHPAD le mardi.");
-      expect(r.entities, hasLength(1));
-      expect(r.warnings.join(), contains('ne portent pas de majuscule'));
+      expect(r.entities, isEmpty);
     });
   });
 }

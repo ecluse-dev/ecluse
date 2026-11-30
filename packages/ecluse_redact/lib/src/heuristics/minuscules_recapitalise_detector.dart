@@ -30,7 +30,13 @@ import 'mots_neutres.dart';
 /// détecteur dédié, `NomMinusculesDetector` (P2-119).
 final class MinusculesRecapitaliseDetector implements EntityDetector {
   const MinusculesRecapitaliseDetector(this.interne,
-      {this.communesSeules = false, this.capitales = true});
+      {this.communesSeules = false,
+      this.capitales = true,
+      this.bornerFin = false});
+
+  /// Arrêter l'étendue d'un établissement avant ce qui n'est pas un nom
+  /// (P2-336) : voir [borneEtablissement]. Faux pour les adresses.
+  final bool bornerFin;
 
   /// Traiter aussi un texte sans aucune minuscule. Faux pour les adresses :
   /// `AdresseDetector` lit déjà un texte en capitales (1,9 % de fuite sur
@@ -136,6 +142,88 @@ final class MinusculesRecapitaliseDetector implements EntityDetector {
     return u.length == text.length ? u : null;
   }
 
+  static final RegExp _blancs = RegExp(r'[ \t]+');
+
+  /// Jours et mois : une date, pas un nom d'établissement (P2-336).
+  static const Set<String> _joursEtMois = {
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', //
+    'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août',
+    'septembre', 'octobre', 'novembre', 'décembre',
+  };
+
+  /// Connecteurs qui, devant un jour ou un mois, annoncent une date (« le
+  /// mardi », « en mars »). « de », « du » et « d' » en sont exclus quand il
+  /// ne reste que le type : « EHPAD de Mars » peut être une commune.
+  static const Set<String> _connecteursDate = {
+    'le', 'la', 'les', 'en', 'au', 'aux', 'sur', //
+  };
+
+  static const Set<String> _connecteursNom = {
+    'de',
+    'du',
+    'des',
+    "d'",
+    'd’',
+    "l'",
+    'l’',
+  };
+
+  /// Étendue de [valeur] (un établissement lu dans le texte d'ombre) une fois
+  /// rognés, à la fin, les mots qui ne peuvent pas faire partie d'un nom :
+  /// « depuis », un jour ou un mois (avec son article ou sa préposition). Rend
+  /// la longueur gardée, ou 0 s'il ne reste que le type (« EHPAD le mardi »).
+  ///
+  /// Prudence (principe 0) : un jour ou un mois placé *tout de suite* après le
+  /// type (« EHPAD Mars ») reste dans le nom, et « de », « du » ne suffisent
+  /// pas à écarter une commune (« EHPAD de Mars »). Dans le doute, le
+  /// masquage est gardé. Ne lit que la forme, n'imprime aucune valeur.
+  static int borneEtablissement(String valeur) {
+    var motCle = 0;
+    final bas = valeur.toLowerCase();
+    for (final k in [
+      ...etablissementKeywords,
+      ...etablissementKeywordsMinuscules
+    ]) {
+      final kb = k.toLowerCase();
+      if (bas.startsWith(kb) && kb.length > motCle) motCle = kb.length;
+    }
+    if (motCle == 0) return valeur.length;
+    // Mots après le type : (début, fin) dans [valeur].
+    final mots = <(int, int)>[];
+    var i = motCle;
+    for (final m in _blancs.allMatches(valeur.substring(motCle))) {
+      final d = motCle + m.start;
+      final f = motCle + m.end;
+      if (d > i) mots.add((i, d));
+      i = f;
+    }
+    if (i < valeur.length) mots.add((i, valeur.length));
+    // Retirer le type seul et ses blancs de tête.
+    if (mots.isNotEmpty && mots.first.$1 == motCle) mots.removeAt(0);
+    var garde = mots.length;
+    String mot(int k) => valeur.substring(mots[k].$1, mots[k].$2).toLowerCase();
+    while (garde > 0) {
+      final dernier = mot(garde - 1);
+      if (dernier == 'depuis') {
+        garde--;
+        continue;
+      }
+      if (!_joursEtMois.contains(dernier)) break;
+      if (garde == 1) break; // « EHPAD Mars » : reste le nom.
+      final avant = mot(garde - 2);
+      if (_connecteursDate.contains(avant)) {
+        garde -= 2;
+      } else if (_connecteursNom.contains(avant)) {
+        // « EHPAD Bellevue de Mars » : on garde (commune possible).
+        break;
+      } else {
+        garde--;
+      }
+    }
+    if (garde == mots.length) return valeur.length;
+    return garde == 0 ? 0 : mots[garde - 1].$2;
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
     // Sans majuscule ou en casse de phrase (P2-138, `casse.dart`) : mode
@@ -151,17 +239,24 @@ final class MinusculesRecapitaliseDetector implements EntityDetector {
     final t = ombre(base,
         seulementCommunes: communesSeules && casse == CasseTexte.minuscules);
     if (t == null) return const [];
-    return [
-      for (final e in interne.detect(t))
-        DetectedEntity(
-          type: e.type,
-          start: e.start,
-          end: e.end,
-          value: text.substring(e.start, e.end),
-          confidence: e.confidence,
-          tier: e.tier,
-          provenance: e.provenance,
-        ),
-    ];
+    final rendu = <DetectedEntity>[];
+    for (final e in interne.detect(t)) {
+      var fin = e.end;
+      if (bornerFin) {
+        final garde = borneEtablissement(text.substring(e.start, e.end));
+        if (garde == 0) continue;
+        fin = e.start + garde;
+      }
+      rendu.add(DetectedEntity(
+        type: e.type,
+        start: e.start,
+        end: fin,
+        value: text.substring(e.start, fin),
+        confidence: e.confidence,
+        tier: e.tier,
+        provenance: e.provenance,
+      ));
+    }
+    return rendu;
   }
 }

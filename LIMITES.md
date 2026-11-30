@@ -1125,15 +1125,21 @@ combinaisons) : identique avant et après.
 aussi « à Hôpital » sans élision) classe toujours le texte en casse ordinaire : 100 % des noms
 en minuscules en clair, sans avertissement, élision ou non (P2-332, groupe « mot », 900
 documents) ; c'est la limite générale d'un nom en minuscules dans un texte qui porte une autre
-capitale, mesurée plus largement par P2-334. (2) **Coût de P2-333** : « l'EHPAD le mardi » en casse
-de phrase est maintenant masqué comme un établissement, avec avertissement, comme l'était déjà
-« 1'EHPAD le mardi » (masquage à tort de P2-330) ; avant, il sortait inchangé. L'étendue
-du masquage suit aussi celle de la casse de phrase : « Suivi à l'EHPAD⏎BELLEVUE depuis mars. »
-masque maintenant jusqu'à la fin de la phrase (« depuis mars » compris), comme le fait déjà,
-sur `main`, le même texte sans élision ; le nom reste masqué, avec avertissement. P2-331 (lire
-« 1' » comme « l' » devant une capitale) n'est pas faite, et sa cause est la même : en casse de
-phrase, le détecteur lit « EHPAD le mardi » comme un établissement, avec ou sans élision. Le
-test `elision_un_ocr_test.dart` garde ses trois cas mis de côté pour cette raison. (3) Autres
+capitale, mesurée plus largement par P2-334. (2) **Coût de P2-333, levé par P2-336.** « l'EHPAD le mardi » en casse
+de phrase était masqué comme un établissement (comme « 1'EHPAD le mardi », P2-330), et
+« Suivi à l'EHPAD⏎BELLEVUE depuis mars. » masquait « depuis mars » avec le nom : en casse de
+phrase, le texte d'ombre capitalise « Mardi » et « Mars » et le détecteur d'établissement les
+lisait comme la suite du nom. P2-336 borne l'étendue (`MinusculesRecapitaliseDetector
+.borneEtablissement`) : en fin de nom, « depuis », un jour ou un mois (avec son « le », « en »,
+« au »…) ne sont plus masqués, et « EHPAD le mardi » ne l'est plus du tout. **Ce qui reste
+masqué par prudence** : un jour ou un mois juste après le type (« EHPAD Mars »), derrière « de »
+ou « du » (« EHPAD de Mars », « EHPAD Bellevue de Mars » : une commune est possible) ou
+accroché par un trait d'union (« Saint-Mars »). **Coût accepté** : un établissement dont le nom se
+termine réellement par un jour, un mois ou « depuis » (« Résidence Bellevue Mai ») serait écrit
+sans ce dernier mot dans le masquage (le début du nom reste masqué, avertissement de casse de
+phrase inchangé). P2-331 (lire « 1' » comme « l' » devant une capitale) n'est pas faite ; les
+trois tests de `elision_un_ocr_test.dart` ne sont plus mis de côté et passent sans elle.
+(3) Autres
 élisions (« j' », « m' », « t' », « s' », « n' », « c' », « lorsqu' »…) : non lues, donc
 inchangées. La fréquence de ces tournures dans des textes réels reste **inconnue**.
 

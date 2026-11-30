@@ -15,12 +15,12 @@ import 'package:test/test.dart';
 /// (test `elision_capitale_casse_test.dart`), et la fuite que redoutait
 /// P2-331 est fermée.
 ///
-/// Les trois tests du défaut restent mis de côté, et pour une autre raison :
-/// P2-331 (lire « 1' » comme « l' ») n'est pas faite, et la cause du masquage
-/// à tort est maintenant écrite : en casse de phrase, le détecteur des textes
-/// sans majuscule lit « EHPAD le mardi » comme un établissement, **avec ou
-/// sans** élision (« l'EHPAD le mardi » est masqué comme « 1'EHPAD le mardi »).
-/// Corriger cela est la tâche P2-331, pas P2-333. Chemin : `Ecluse.redact`.
+/// P2-336 : les trois tests du défaut ne sont plus mis de côté. La cause
+/// était l'étendue du masquage d'établissement en casse de phrase (« EHPAD le
+/// Mardi » lu comme un nom, avec ou sans élision) ; elle est bornée dans
+/// `MinusculesRecapitaliseDetector.borneEtablissement`. P2-331 (lire « 1' »
+/// comme « l' ») reste bloquée : ces tests passent sans elle. Chemin :
+/// `Ecluse.redact`.
 ///
 /// Textes synthétiques, écrits pour ce test.
 void main() {
@@ -28,10 +28,6 @@ void main() {
 
   const doc313 = 'Ouvrir les consignes dans 1\'EHPAD le mardi. '
       'Passage à l4 h devant 1kea.';
-  const raison = 'P2-331 pas faite : « EHPAD le mardi » est lu comme un '
-      'établissement en casse de phrase, avec ou sans élision (LIMITES.md '
-      '§ 5.2.4)';
-
   test('garde : un nom en minuscules reste masqué avec « 1\'EHPAD »', () async {
     final r = await masque('Rdv avec m. julien chevrier à 1\'EHPAD lundi.');
     expect(r.maskedText, isNot(contains('chevrier')));
@@ -54,16 +50,16 @@ void main() {
   test('document 313 de P2-330 : rien n\'est masqué', () async {
     final r = await masque(doc313);
     expect(r.entities, isEmpty);
-  }, skip: raison);
+  });
 
   test('la seule ligne « …1\'EHPAD le mardi. » : rien n\'est masqué', () async {
     final r = await masque('Ouvrir les consignes dans 1\'EHPAD le mardi.');
     expect(r.entities, isEmpty);
-  }, skip: raison);
+  });
 
   test('« 14 h » au lieu de « l4 h » : rien n\'est masqué', () async {
     final r = await masque(
         'Ouvrir les consignes dans 1\'EHPAD le mardi. Passage à 14 h devant 1kea.');
     expect(r.entities, isEmpty);
-  }, skip: raison);
+  });
 }

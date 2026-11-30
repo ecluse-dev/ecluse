@@ -96,7 +96,8 @@ abstract final class Ecluse {
         DetectorTier.pattern,
         name: 'adresse_minuscules'),
     LegacyDetectorAdapter(
-        MinusculesRecapitaliseDetector(EtablissementDetector()),
+        MinusculesRecapitaliseDetector(EtablissementDetector(),
+            bornerFin: true),
         DetectorTier.pattern,
         name: 'etablissement_minuscules'),
     LegacyDetectorAdapter(IdentifiantDetector(), DetectorTier.pattern,
