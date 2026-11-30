@@ -1120,3 +1120,29 @@ toutes conformes à l'avis proposé. La numérotation continue celle des répons
     avant tout envoi. Principe pour le routage et l'aperçu, à appliquer quand ce
     code existera.
 
+
+## 2026-11 — Réponses du 30 novembre (P2-333, P2-334, P2-335, P2-329)
+
+Réponses du mainteneur aux questions 19 à 23 du 30 novembre. La numérotation
+continue celle des réponses du 29 novembre (points 1 à 16).
+
+17. **Étendue en casse de phrase (P2-333)** : le débordement d'un masquage
+    d'établissement en casse de phrase (« depuis mars » après « l'EHPAD
+    BELLEVUE », « l'EHPAD le mardi » sans nom) est à corriger par une tâche.
+    C'est aussi la cause du défaut de P2-330 et du blocage de P2-331. Tâche :
+    P2-336.
+18. **Nom en minuscules à côté d'une commune ou d'un établissement (P2-334)** :
+    **piste B retenue**, contre l'avis du pilote (qui proposait C, avertir sans
+    masquer). Le détecteur des noms en minuscules s'applique aussi quand le texte
+    est en casse ordinaire. Le coût mesuré par le prototype de P2-334 est
+    accepté (F1 strict des noms du corpus adversarial ordinaire 72,3 → 61,2 %,
+    3 pathologies sur 300 masquées à tort, 3 fichiers de prédictions changés) ;
+    il est remesuré sur le code final et écrit dans `LIMITES.md`. Tâche : P2-337.
+19. **Titres (P2-335)** : « Me », « Mgr » et « Prof. » rejoignent la liste des
+    titres neutres pour la casse. Tâche : P2-338.
+20. **« Mars », « Mai » prénom ou patronyme (P2-335)** : accepté comme limite,
+    écrite dans `LIMITES.md` (P2-338).
+21. **Export AIPD (P2-329)** : la mention « avis d'un DPO attendu » est remplacée
+    par « à valider par le responsable de traitement », cohérente avec la
+    décision du 7 novembre de ne pas solliciter de DPO. Le mainteneur relit les
+    textes types. Tâche : P2-339.
