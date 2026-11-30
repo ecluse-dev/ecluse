@@ -2442,10 +2442,10 @@ bord rejoué, chaque chiffre qui change expliqué.
 ### P2-343 — Civilité masquée avec le nom (code)
 
 Décision du 30 novembre, point 24 (revient sur P2-145 du 7 novembre). « M. Julien
-Chevrier » est masqué en entier, civilité comprise (« Monsieur », « Madame »,
-« Mme », « Mlle », « M. », « Dr » restent à trancher dans la spec de la PR :
-les titres professionnels « Dr », « Pr », « Me » sont-ils des civilités ? Par
-défaut, oui, car ils renseignent sur la personne). `Ecluse.restore` redonne la
+Chevrier » est masqué en entier, civilité comprise : « M. », « Mme », « Mlle », « Monsieur », « Madame »,
+« Mademoiselle ». Les titres professionnels (« Dr », « Pr », « Me », « Mgr »,
+« Prof. ») restent **en clair**, hors du masque (décision du 30 novembre,
+point 24, précision de 12 h 33) ; un test le vérifie. `Ecluse.restore` redonne la
 civilité d'origine à l'octet près. Test d'abord. **Fini quand** :
 `civilite_hors_mention` à 0 sur les corpus de base (carte de P2-341 rejouée) ;
 restauration exacte sur tous les corpus du tableau de bord (aller-retour
