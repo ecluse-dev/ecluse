@@ -402,7 +402,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-332 | mesure | Fuite silencieuse « l' + capitale » (#609) : corpus synthétique en casse de phrase avec noms en minuscules et élisions devant un sigle ou une capitale (l', d', 1', qu', jusqu') ; part des noms en clair sur main, sans avertissement ; rien corrigé | — | fusionnée |
 | P2-333 | code | `casseDuTexte` : une capitale collée à une élision (« l'EHPAD », « d'IME ») ne fait plus basculer le texte en casse ordinaire ; 0 nom en clair sur le corpus de P2-332 ; défaut de P2-330 rejoué (graines 42 à 46) | P2-332 | fusionnée |
 | P2-334 | mesure | Nom en minuscules et autre mot à capitale dans la même phrase (« à Hôpital », lieux, jours, mois, établissements écrits normalement) : part des noms en clair sans avertissement sur main, par forme ; rien corrigé | P2-332 | fusionnée |
-| P2-335 | code | Piste A de P2-334 : jours, mois et titres (« Dr », « Dr. », « Mme », « M. ») neutres pour `casseDuTexte` ; 5 formes sur 8 fermées (0 nom en clair sur 600 documents), coût mesuré nul sur le prototype | P2-334 | PR ouverte |
+| P2-335 | code | Piste A de P2-334 : jours, mois et titres (« Dr », « Dr. », « Mme », « M. ») neutres pour `casseDuTexte` ; 5 formes sur 8 fermées (0 nom en clair sur 600 documents), coût mesuré nul sur le prototype | P2-334 | fusionnée |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
