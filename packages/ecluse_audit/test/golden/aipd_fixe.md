@@ -9,7 +9,7 @@ Textes types : version 1. Gabarit : CNIL, « PIA, les modèles » (2018).
 - Il ne dit rien du traitement après Écluse (fournisseur du LLM, conservation chez lui).
 - La vérification de chaîne ne détecte ni la troncature en fin de journal ni une réécriture complète ; l'horodatage vient de l'horloge de l'appareil.
 - Un changement de version du moteur ne change pas les garanties du journal, mais les détections avant et après ne sont pas comparables.
-- La nature juridique de ce journal n'est pas établie (avis d'un DPO attendu) : ne pas le publier comme une preuve.
+- La nature juridique de ce journal n'est pas établie (à valider par le responsable de traitement) : ne pas le publier comme une preuve.
 
 Légende : E = fait mesuré dans le journal ; T = texte type ; R = case laissée vide.
 

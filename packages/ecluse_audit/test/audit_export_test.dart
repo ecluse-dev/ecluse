@@ -254,7 +254,11 @@ void main() {
       }
       expect(e.toJson()['mentions'], e.mentions);
       expect(texte, contains('détectées'));
-      expect(texte, contains('DPO'));
+      // P2-339 : la validation revient au responsable de traitement ; la
+      // mention n'attend plus l'avis d'une personne désignée (décision du 30
+      // novembre, point 21).
+      expect(texte, contains('à valider par le responsable de traitement'));
+      expect(texte, isNot(contains('avis d\'un DPO')));
     });
 
     test('reproductible : même journal, mêmes sorties', () {
