@@ -407,7 +407,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-339 | code | Export AIPD : « avis d'un DPO attendu » remplacé par « à valider par le responsable de traitement » (décision du 30 novembre, point 21) | P2-329 | PR ouverte |
 | P2-336 | code | Casse de phrase : borner l'étendue d'un masquage d'établissement (« l'EHPAD le mardi », « depuis mars ») ; tests mis de côté par P2-331 rejoués (décision du 30 novembre, point 17) | P2-338 | à faire |
 | P2-337 | code | Piste B de P2-334 : détecteur des noms en minuscules actif aussi en casse ordinaire ; communes et établissements à 0 nom en clair ; coût remesuré et écrit (décision du 30 novembre, point 18) | P2-336 | à faire |
-| P2-341 | mesure | Carte de la précision d'Écluse : par corpus et par type d'entité, F1 strict et souple, masquages à tort, bornes trop larges ou trop courtes ; les 10 causes qui coûtent le plus, chiffrées ; rien corrigé (décision du 30 novembre, point 22) | — | à faire |
+| P2-341 | mesure | Carte de la précision d'Écluse : par corpus et par type d'entité, F1 strict et souple, masquages à tort, bornes trop larges ou trop courtes ; les 10 causes qui coûtent le plus, chiffrées ; rien corrigé (décision du 30 novembre, point 22) | — | PR ouverte |
 | P2-340 | mesure | Après la piste B : d'où vient la baisse de précision des noms (F1 strict, pathologies masquées à tort, dossiers) ; causes classées et chiffrées, corrections proposées avec leur gain attendu ; rien corrigé (décision du 30 novembre, point 22) | P2-337 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
