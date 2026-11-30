@@ -79,7 +79,20 @@ const Set<String> _joursEtMois = {
 /// le suit (« Dr julien chevrier », « M. julien chevrier ») : devant un mot à
 /// capitale (« M. Chevrier »), le nom propre qui suit décide de la casse,
 /// comme avant. Les initiales (« M. J. est venu ») ne sont donc pas touchées.
-const Set<String> _titres = {'m', 'mme', 'mlle', 'mr', 'dr', 'pr'};
+///
+/// P2-338 : « Me » (avocat), « Mgr » et « Prof » (« Prof. », point facultatif
+/// lu par [_suiteDeTitre]) rejoignent la liste, avec la même condition. « me »
+/// est aussi un pronom (« il me dit ») : en minuscules il n'a pas de capitale
+/// et ne joue pas sur la casse ; seul « Me » à capitale, suivi d'un mot en
+/// minuscules, est neutre (« Me julien chevrier » ; « Me Dupont » reste lu
+/// comme un nom propre). Coût connu : un « Me » à capitale hors début de
+/// phrase, devant un mot en minuscules et sans être un titre, est lu comme un
+/// titre ; le texte reste en casse de phrase, ce qui est le côté prudent (les
+/// détecteurs des textes sans majuscule s'appliquent en plus).
+const Set<String> _titres = {
+  'm', 'mme', 'mlle', 'mr', 'dr', 'pr', //
+  'me', 'mgr', 'prof',
+};
 
 /// Après un titre : point facultatif, blancs, puis un mot en minuscules.
 final RegExp _suiteDeTitre =

@@ -1152,12 +1152,25 @@ masqué avant, 0 après. **Ce qui reste ouvert.** (1) Une commune (« à Dijon �
 d'établissement (« au Centre hospitalier ») ou un nom d'établissement (« à la Résidence Les
 Tilleuls ») à capitale font toujours passer le texte en casse ordinaire : décision du
 mainteneur sur les pistes B et C de P2-334. (2) « Mars » ou « Mai » employé comme prénom ou
-patronyme, seul mot à capitale du texte, n'est plus lu comme un nom propre par ce calcul : les
-détecteurs des textes sans majuscule s'appliquent alors ; non mesuré. (3) Un titre suivi
-d'un mot en minuscules est neutre aussi quand il n'introduit pas un nom (« M. est venu »
-pour une initiale) : non mesuré. (4) Seuls m, mme, mlle, mr, dr, pr sont lus ; « Me »,
-« Mgr », « Prof. » ne le sont pas. La fréquence de ces tournures dans des textes réels
-reste **inconnue**.
+patronyme, seul mot à capitale du texte, **n'est plus lu comme un nom propre** par ce calcul
+(décision du 30 novembre, point 20) : les détecteurs des textes sans majuscule s'appliquent alors.
+Non mesuré. (3) Un titre suivi d'un mot en minuscules est neutre aussi quand il n'introduit pas un
+nom (« M. est venu » pour une initiale) : non mesuré. (4) **P2-338** : « Me », « Mgr » et « Prof »
+(« Prof. », point facultatif) rejoignent m, mme, mlle, mr, dr, pr, avec la même condition (neutres
+seulement si un mot en minuscules suit : « Me Dupont » et « Mgr Durand » restent en casse
+ordinaire, comme « M. Chevrier »). Mesuré (chemin `Ecluse.redact`, corpus de P2-334 étendu des
+formes `titre_me`, `titre_mgr`, `titre_prof`, 120 documents par forme et par graine, graines 42 à
+44) : nom **entièrement en clair 120 sur 120 avant, 0 sur 120 après**, pour les trois formes, avec
+l'avertissement de casse de phrase sur chaque document. **Ce qui reste ouvert pour « Me »,
+« Mgr » et « Prof » sans point :** le détecteur des noms en minuscules ne les connaît pas comme civilités (liste propre à
+`nom_minuscules_detector.dart`) : « Rdv avec Me julien chevrier demain. » sort
+« Rdv avec [NOM_1] chevrier demain. », le **patronyme reste en clair** (34 à 44 % des caractères du
+nom, sur les trois graines ; même niveau pour le témoin écrit en minuscules, « me julien
+chevrier », donc ce n'est pas un effet de la casse). Pour « Prof. » (avec point, seule forme du corpus), le nom est masqué
+en entier ; « Prof julien chevrier » (sans point) se comporte comme « Me » (test
+`titres_me_mgr_prof_casse_test.dart`, non mesuré sur corpus). « me » est aussi un pronom (« il me dit ») : l'ajouter à ce détecteur demande une mesure
+de faux positifs, non faite ici. (5) La fréquence de ces tournures dans des textes réels reste
+**inconnue**.
 
 **Initiale et patronyme après un libellé (P2-147).** En casse ordinaire,
 « Présent : T. Lefèvre » ou « Présents : S. Verdier, K. Perrot » sont masqués

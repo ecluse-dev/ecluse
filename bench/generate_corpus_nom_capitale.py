@@ -18,7 +18,8 @@ quand le **seul** mot à capitale (hors initiale du texte) est :
   (« à la Résidence Les Tilleuls ») ;
 - `sigle` : un sigle seul, sans élision (« au SSIAD ») ;
 - `titre_dr`, `titre_dr_point`, `titre_civ` : un titre à capitale juste
-  avant le nom en minuscules (« Dr julien chevrier », « Dr. », « Mme »).
+  avant le nom en minuscules (« Dr julien chevrier », « Dr. », « Mme ») ;
+- `titre_me`, `titre_mgr`, `titre_prof` (P2-338) : « Me », « Mgr », « Prof. ».
 
 Le groupe `temoin` écrit le **même** élément **en minuscules** (« à dijon »,
 « lundi », « dr ») : le texte n'a alors aucune capitale hors initiale. Il
@@ -58,7 +59,10 @@ ELEMENTS = {
     "sigle": ["au SSIAD", "au CMP", "au CHU", "au SAMSAH"],
 }
 TITRES = {"titre_dr": ["Dr"], "titre_dr_point": ["Dr."],
-          "titre_civ": ["Mme", "M."]}
+          "titre_civ": ["Mme", "M."],
+          # P2-338 : titres ajoutés en fin de liste, pour que les documents des
+          # formes précédentes (P2-334) restent identiques à graine égale.
+          "titre_me": ["Me"], "titre_mgr": ["Mgr"], "titre_prof": ["Prof."]}
 
 # Gabarits : « {el} » est l'élément, « {civ} » la civilité ou le titre.
 GABARITS_ELEMENT = [
