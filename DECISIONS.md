@@ -1146,3 +1146,9 @@ continue celle des réponses du 29 novembre (points 1 à 16).
     par « à valider par le responsable de traitement », cohérente avec la
     décision du 7 novembre de ne pas solliciter de DPO. Le mainteneur relit les
     textes types. Tâche : P2-339.
+
+22. **Précision (complément du point 18, 30 novembre, 8 h)** : la piste B reste
+    retenue (plus aucun nom en clair en silence), et le mainteneur veut
+    **améliorer drastiquement la précision**, pour les noms après B et pour
+    Écluse en général. L'objectif chiffré n'est pas encore fixé : il le sera
+    après une mesure qui dit où la précision se perd (P2-340, P2-341).

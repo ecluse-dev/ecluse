@@ -407,6 +407,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-339 | code | Export AIPD : « avis d'un DPO attendu » remplacé par « à valider par le responsable de traitement » (décision du 30 novembre, point 21) | P2-329 | à faire |
 | P2-336 | code | Casse de phrase : borner l'étendue d'un masquage d'établissement (« l'EHPAD le mardi », « depuis mars ») ; tests mis de côté par P2-331 rejoués (décision du 30 novembre, point 17) | P2-338 | à faire |
 | P2-337 | code | Piste B de P2-334 : détecteur des noms en minuscules actif aussi en casse ordinaire ; communes et établissements à 0 nom en clair ; coût remesuré et écrit (décision du 30 novembre, point 18) | P2-336 | à faire |
+| P2-341 | mesure | Carte de la précision d'Écluse : par corpus et par type d'entité, F1 strict et souple, masquages à tort, bornes trop larges ou trop courtes ; les 10 causes qui coûtent le plus, chiffrées ; rien corrigé (décision du 30 novembre, point 22) | — | à faire |
+| P2-340 | mesure | Après la piste B : d'où vient la baisse de précision des noms (F1 strict, pathologies masquées à tort, dossiers) ; causes classées et chiffrées, corrections proposées avec leur gain attendu ; rien corrigé (décision du 30 novembre, point 22) | P2-337 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2373,3 +2375,34 @@ PR ; témoin de 480 documents mesuré (0 attendu ; sinon chaque cas listé) ;
 `LIMITES.md` § 5.2.4 réécrit (ce qui est fermé, le coût accepté) ; si le coût
 mesuré dépasse nettement celui du prototype (F1 strict sous 55 %, ou plus de
 10 pathologies sur 300), la PR s'arrête et le dit.
+
+### P2-341 — Carte de la précision d'Écluse (mesure)
+
+Décision du 30 novembre, point 22 : améliorer drastiquement la précision ;
+l'objectif chiffré sera fixé après cette mesure. Chemin mesuré :
+`Ecluse.redact`. Sur tous les corpus du tableau de bord (`bench/etat.sh`) et les
+témoins sans donnée personnelle (480 documents, témoins durcis), donner par
+corpus et par type d'entité : précision, rappel et F1 en mode strict et en mode
+souple, nombre de masquages à tort, nombre de bornes trop larges et trop courtes
+(écart strict/souple). Classer les erreurs de précision par cause (au plus 10
+causes, chacune chiffrée, avec au plus 3 exemples synthétiques) et estimer pour
+chacune le gain possible en F1 strict. Rien n'est corrigé. **Fini quand** :
+`agent/specs/P2-341.md` contient ces tableaux, la liste des 10 causes classées
+par coût, et une proposition d'objectifs chiffrés (au plus trois niveaux, avec
+ce que chacun demande) pour que le mainteneur en choisisse un ; le script qui
+produit la carte est versionné et testé ; rien n'est ajouté à `etat.sh` ; aucun
+chiffre d'`ETAT.md` ne change.
+
+### P2-340 — D'où vient la baisse de précision après la piste B (mesure)
+
+Après P2-337. Décision du 30 novembre, point 22. Le prototype de P2-334 prévoyait
+une baisse du F1 strict des noms (corpus adversarial ordinaire 72,3 → 61,2 %),
+3 pathologies sur 300 masquées à tort et 118 → 105 suggestions de dossier.
+Mesurer, sur le code fusionné, chaque cas qui a changé avec P2-337 : bornes
+(nom prolongé ou coupé), faux noms (mot courant pris pour un nom), pathologies,
+dossiers. Classer les causes, chiffrer chacune, proposer une correction par
+cause avec son gain attendu et son risque de fuite (aucune correction ne doit
+rendre un nom silencieux, principe 0). Rien n'est corrigé. **Fini quand** :
+`agent/specs/P2-340.md` donne la décomposition (somme des causes = baisse
+mesurée), les corrections proposées classées par gain, et les intègre à la carte
+de P2-341 si elle est fusionnée.
