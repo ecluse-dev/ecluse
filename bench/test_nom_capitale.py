@@ -54,7 +54,16 @@ class Generateur(unittest.TestCase):
         for d in self.docs:
             if d["lieu"] in g.TITRES and d["groupe"] == "capitale":
                 avant = d["text"][:d["nom"]["start"]].split()[-1]
-                self.assertIn(avant, {"Dr", "Dr.", "Mme", "M."})
+                self.assertIn(avant, {"Dr", "Dr.", "Mme", "M.", "Me", "Mgr",
+                                      "Prof."})
+
+    def test_formes_de_p2_334_inchangees_par_p2_338(self):
+        # Les titres de P2-338 sont ajoutés en fin de liste : les 2 160
+        # premiers documents (9 formes de P2-334) ne changent pas.
+        self.assertEqual(g.FORMES[:9], [
+            "commune", "jour", "mois", "etab_mot", "etab_nom", "sigle",
+            "titre_dr", "titre_dr_point", "titre_civ"])
+        self.assertEqual(g.FORMES[9:], ["titre_me", "titre_mgr", "titre_prof"])
 
     def test_civilite_accordee(self):
         for d in self.docs:
