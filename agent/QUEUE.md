@@ -403,6 +403,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-333 | code | `casseDuTexte` : une capitale collée à une élision (« l'EHPAD », « d'IME ») ne fait plus basculer le texte en casse ordinaire ; 0 nom en clair sur le corpus de P2-332 ; défaut de P2-330 rejoué (graines 42 à 46) | P2-332 | fusionnée |
 | P2-334 | mesure | Nom en minuscules et autre mot à capitale dans la même phrase (« à Hôpital », lieux, jours, mois, établissements écrits normalement) : part des noms en clair sans avertissement sur main, par forme ; rien corrigé | P2-332 | fusionnée |
 | P2-335 | code | Piste A de P2-334 : jours, mois et titres (« Dr », « Dr. », « Mme », « M. ») neutres pour `casseDuTexte` ; 5 formes sur 8 fermées (0 nom en clair sur 600 documents), coût mesuré nul sur le prototype | P2-334 | fusionnée |
+| P2-338 | code | Titres « Me », « Mgr », « Prof. » neutres pour la casse (décision du 30 novembre, point 19) ; limite « Mars »/« Mai » prénom écrite dans `LIMITES.md` (point 20) | P2-335 | à faire |
+| P2-339 | code | Export AIPD : « avis d'un DPO attendu » remplacé par « à valider par le responsable de traitement » (décision du 30 novembre, point 21) | P2-329 | à faire |
+| P2-336 | code | Casse de phrase : borner l'étendue d'un masquage d'établissement (« l'EHPAD le mardi », « depuis mars ») ; tests mis de côté par P2-331 rejoués (décision du 30 novembre, point 17) | P2-338 | à faire |
+| P2-337 | code | Piste B de P2-334 : détecteur des noms en minuscules actif aussi en casse ordinaire ; communes et établissements à 0 nom en clair ; coût remesuré et écrit (décision du 30 novembre, point 18) | P2-336 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2311,3 +2315,61 @@ d'établissement) sont mesurées et inchangées ; témoin de 480 documents toujo
 à 0 ; tableau de bord complet rejoué, identique à `main` ou chaque écart
 expliqué ; 77 fichiers de prédictions identiques ou écarts expliqués ;
 `LIMITES.md` § 5.2.4 mis à jour (ce qui est fermé, ce qui reste ouvert).
+
+### P2-338 — Titres « Me », « Mgr », « Prof. » et limite « Mars »/« Mai » (code)
+
+Décision du 30 novembre, points 19 et 20. Ajouter « me », « mgr » et « prof »
+(point facultatif) à la liste des titres que P2-335 rend neutres pour
+`casseDuTexte`, avec la même condition (neutres seulement si un mot en minuscules
+suit). Attention à « me » : c'est aussi un pronom (« il me dit ») ; en minuscules
+il n'a pas de capitale et ne joue donc pas sur la casse, mais un test le vérifie.
+Écrire dans `LIMITES.md` § 5.2.4 que « Mars » ou « Mai » employé comme prénom ou
+patronyme, seul mot à capitale, n'est plus lu comme nom propre pour la casse.
+Test d'abord. **Fini quand** : les trois titres neutres sur le corpus de P2-334
+(gabarit titre étendu, graines 42 à 44 : 0 nom en clair) ; « Me Dupont »,
+« Mgr Durand » (capitale après le titre) restent en casse ordinaire comme
+« M. Chevrier » ; témoin de 480 à 0 ; tableau de bord identique ou écarts
+expliqués ; 77 prédictions identiques ou écarts expliqués.
+
+### P2-339 — Export AIPD : mention « à valider par le responsable de traitement » (code)
+
+Décision du 30 novembre, point 21. Dans `ecluse_audit` (export et rendu par case
+de P2-329), remplacer toute mention « avis d'un DPO attendu » (ou équivalente)
+par « à valider par le responsable de traitement ». **Fini quand** : plus
+aucune occurrence de l'ancienne mention dans `lib/` et les fichiers attendus des
+tests ; fichiers attendus (`test/golden/`) mis à jour ; tests de non-fuite
+toujours verts ; aucun autre texte type modifié (le mainteneur les relit).
+
+### P2-336 — Casse de phrase : borner l'étendue d'un masquage d'établissement (code)
+
+Décision du 30 novembre, point 17. Mesures de départ : P2-330 (« 1'EHPAD le
+mardi » masqué comme établissement), P2-331 (#609, trois tests mis de côté dans
+`elision_un_ocr_test.dart`), P2-333 (#613 : « Suivi à l'EHPAD⏎BELLEVUE depuis
+mars. » masque « depuis mars » ; « Ouvrir les consignes dans l'EHPAD le mardi. »
+masqué). En casse de phrase, le détecteur d'établissement prolonge l'étendue
+jusqu'à la fin de la phrase. Travail : arrêter l'étendue sur les mots qui ne
+peuvent pas appartenir à un nom d'établissement (articles et prépositions suivis
+d'un jour ou d'un mois, « depuis », « le » + jour…), sans rendre silencieux un nom
+d'établissement réel (principe 0 : ce qui est écarté reste signalé). Test
+d'abord. **Fini quand** : les trois tests mis de côté par #609 passent ou sont
+expliqués ; « depuis mars » et « le mardi » ne sont plus masqués dans les
+exemples ci-dessus ; « EHPAD BELLEVUE » reste masqué ; témoin abîmé de P2-330
+(graines 42 à 46, `--cumul`) : 0 masquage à tort ou chaque cas restant expliqué ;
+témoin de 480 à 0 ; tableau de bord rejoué, chaque chiffre qui change expliqué ;
+corpus de P2-332 et P2-334 : aucun nom en clair de plus.
+
+### P2-337 — Piste B : détecteur des noms en minuscules aussi en casse ordinaire (code)
+
+Décision du 30 novembre, point 18 (piste B de `agent/specs/P2-334.md`, retenue
+par le mainteneur). Le détecteur des noms écrits en minuscules s'applique aussi
+quand `casseDuTexte` rend `ordinaire`. Test d'abord (formes commune, type et nom
+d'établissement du corpus de P2-334). **Fini quand** : 0 nom entièrement en clair
+sur les 3 formes restantes de P2-334 (graines 42 à 44) et sur le corpus de P2-332 ;
+le coût est remesuré sur le code final et comparé à celui du prototype (F1 strict
+des noms, pathologies masquées à tort, prédictions qui changent, dossiers),
+chaque écart avec le prototype expliqué ; `bench/ETAT.md` régénéré
+(`controle_etat.py --propose`) avec chaque chiffre qui change expliqué dans la
+PR ; témoin de 480 documents mesuré (0 attendu ; sinon chaque cas listé) ;
+`LIMITES.md` § 5.2.4 réécrit (ce qui est fermé, le coût accepté) ; si le coût
+mesuré dépasse nettement celui du prototype (F1 strict sous 55 %, ou plus de
+10 pathologies sur 300), la PR s'arrête et le dit.
