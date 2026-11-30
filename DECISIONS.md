@@ -1167,6 +1167,10 @@ continue celle des réponses du 29 novembre (points 1 à 16).
     indice de ré-identification. Le coût (texte envoyé moins naturel) est
     accepté ; il est mesuré sur la restauration (le texte restauré redonne la
     civilité d'origine).
+    **Précision du 30 novembre, 12 h 33** : les titres professionnels (« Dr »,
+    « Pr », « Me », « Mgr », « Prof. ») restent **en clair** ; seules les
+    civilités (« M. », « Mme », « Mlle », « Monsieur », « Madame »,
+    « Mademoiselle ») sont masquées avec le nom.
 25. **Civilités dans le détecteur des noms en minuscules (P2-338)** : « me »,
     « mgr », « prof » y sont ajoutés, avec mesure des masquages à tort (« me »
     est aussi un pronom).
