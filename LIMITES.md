@@ -1125,7 +1125,9 @@ combinaisons) : identique avant et après.
 aussi « à Hôpital » sans élision) classe toujours le texte en casse ordinaire : 100 % des noms
 en minuscules en clair, sans avertissement, élision ou non (P2-332, groupe « mot », 900
 documents) ; c'est la limite générale d'un nom en minuscules dans un texte qui porte une autre
-capitale, mesurée plus largement par P2-334. (2) **Coût de P2-333, levé par P2-336.** « l'EHPAD le mardi » en casse
+capitale, mesurée plus largement par P2-334. **Fermé par P2-337** (voir plus bas) : 0 sur les
+600 documents « élision / mot » ; le texte reste en casse ordinaire, mais le détecteur des noms
+en minuscules s'y applique aussi. (2) **Coût de P2-333, levé par P2-336.** « l'EHPAD le mardi » en casse
 de phrase était masqué comme un établissement (comme « 1'EHPAD le mardi », P2-330), et
 « Suivi à l'EHPAD⏎BELLEVUE depuis mars. » masquait « depuis mars » avec le nom : en casse de
 phrase, le texte d'ombre capitalise « Mardi » et « Mars » et le détecteur d'établissement les
@@ -1156,8 +1158,8 @@ phrase sur chaque document ; les trois autres formes (`commune`, `etab_mot`, `et
 restent à **120 sur 120 en clair**, inchangées. Témoin de 480 documents sans entité annotée : 0
 masqué avant, 0 après. **Ce qui reste ouvert.** (1) Une commune (« à Dijon »), un type
 d'établissement (« au Centre hospitalier ») ou un nom d'établissement (« à la Résidence Les
-Tilleuls ») à capitale font toujours passer le texte en casse ordinaire : décision du
-mainteneur sur les pistes B et C de P2-334. (2) « Mars » ou « Mai » employé comme prénom ou
+Tilleuls ») à capitale font toujours passer le texte en casse ordinaire ; **piste B retenue et
+faite par P2-337** (voir plus bas) : le nom en minuscules n'y reste plus en clair. (2) « Mars » ou « Mai » employé comme prénom ou
 patronyme, seul mot à capitale du texte, **n'est plus lu comme un nom propre** par ce calcul
 (décision du 30 novembre, point 20) : les détecteurs des textes sans majuscule s'appliquent alors.
 Non mesuré. (3) Un titre suivi d'un mot en minuscules est neutre aussi quand il n'introduit pas un
@@ -1177,6 +1179,45 @@ en entier ; « Prof julien chevrier » (sans point) se comporte comme « Me » (
 `titres_me_mgr_prof_casse_test.dart`, non mesuré sur corpus). « me » est aussi un pronom (« il me dit ») : l'ajouter à ce détecteur demande une mesure
 de faux positifs, non faite ici. (5) La fréquence de ces tournures dans des textes réels reste
 **inconnue**.
+
+**Un nom écrit en minuscules reste masqué même quand le texte porte une autre capitale
+(P2-337, piste B de P2-334, décision du 30 novembre, point 18).** Avant, une commune (« à
+Dijon »), un type d'établissement (« au Centre hospitalier »), un nom d'établissement (« à la
+Résidence Les Tilleuls ») ou tout autre mot à capitale faisait rendre `ordinaire` à
+`casseDuTexte` ; `NameDetector` cherche des noms à capitale, `NomMinusculesDetector` se taisait,
+et « Rdv avec m. julien chevrier à Dijon lundi. » sortait **inchangé, sans avertissement**.
+Mesuré (chemin `Ecluse.redact`, P2-334, 3 formes × 120 documents × graines 42 à 44) : **120 sur
+120 en clair avant, 0 sur 120 après**, pour `commune`, `etab_mot`, `etab_nom`, sur les trois
+graines ; corpus de P2-332 (2 700 documents) : groupe « élision / mot » 600 sur 600 en clair
+avant, **0 après** ; témoin de 480 documents sans entité annotée : 0 masqué avant, 0 après.
+**Ce que fait le code.** Le détecteur analyse aussi le texte ordinaire, mais ne **garde** que les
+noms écrits en minuscules (la civilité ou le titre en tête, « Dr », « M. », est écarté du test) :
+capitale sur le premier ou le deuxième mot du nom (« Julien chevrier », « julien Chevrier ») :
+laissé à `NameDetector`, aucune entité en double ; capitale plus loin (« mme sofia benali
+Établissement ») : le nom est tronqué devant le mot à capitale, qui reste en clair ; une capitale collée à une élision
+(« jusqu'Atelier ») n'est pas comptée, comme dans `casseDuTexte`. Un « m » collé à un chiffre
+(« Syndrome 3M proposée ») n'est pas lu comme la civilité de monsieur **en casse ordinaire
+seulement**. Le prototype de P2-334 gardait toutes les entités : il faisait passer le F1 strict
+des noms du corpus flou adversarial de 72,3 à 61,2 % et 3 pathologies sur 300 étaient masquées
+à tort ; cette forme filtrée ne touche pas ce corpus (voir `bench/ETAT.md` pour chaque écart).
+**Coût accepté, mesuré** (`Ecluse.redact`) : voir le tableau de P2-337 dans `bench/ETAT.md`.
+**Ce qui reste ouvert.** (0) **Un prénom en minuscules suivi d'un patronyme capitalisé**
+(« m. julien Chevrier », « julien Chevrier ») reste **en clair**, sur `main` comme après P2-337 :
+le garder entier (essai de P2-337) masquait « habite Saint-Martin » (13 documents sur 400 du
+corpus QI adversarial) et « Suivi : 51943 a. Rapport » (7 sur 31 200, corpus « mots neutres »), et
+la commune masquée comme nom échappait au score de ré-identification. Non mesuré : la part de
+ces graphies dans des textes réels. (1) **Aucun avertissement** n'est émis pour ces noms : l'avertissement
+de casse de phrase n'existe qu'en casse de phrase, le texte reste ici « ordinaire » ; le nom est
+masqué, mais l'utilisateur n'est pas informé qu'il aurait pu ne pas l'être. (2) Un patronyme
+établi par `NameDetector` dans le même texte n'amorce pas le détecteur en minuscules : « DUBREUIL
+Thomas ouvre la séance. dubreuil thomas clôt la séance. » masque maintenant le prénom de la
+seconde mention (jeton propre, « thomas » étant suivi d'un verbe), mais « dubreuil » reste en
+clair ; avant, les deux mots l'étaient. (3) « 3M » collé à un mot : la même confusion existe en
+casse de phrase, non corrigée ici (« Formation sur syndrome 3M proposée… » masque « proposée »).
+(4) Le gazetteer de prénoms reste la limite : un prénom hors liste n'est pas reconnu. (5) Corpus
+synthétique, un nom par phrase : la fréquence de ces tournures dans des textes réels reste
+**inconnue**. (6) La forme « jusqu' » du témoin en minuscules garde ses 8 documents sur 120
+(cause non explorée avant P2-337, inchangée).
 
 **Initiale et patronyme après un libellé (P2-147).** En casse ordinaire,
 « Présent : T. Lefèvre » ou « Présents : S. Verdier, K. Perrot » sont masqués

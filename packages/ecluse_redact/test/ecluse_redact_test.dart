@@ -128,7 +128,17 @@ void main() {
             'clôt la séance.';
         final result = await Ecluse.redact(text);
 
-        expect(result.mapping.length, 1);
+        // P2-337 : avant, la 2e mention (« dubreuil thomas », en minuscules
+        // dans un texte en casse ordinaire) restait ENTIÈREMENT en clair :
+        // le test passait parce qu'il n'y avait qu'une entité. Le détecteur
+        // des noms en minuscules s'applique maintenant : le prénom est masqué
+        // (jeton propre, car seul), le patronyme « dubreuil » reste en clair
+        // (limite connue, `LIMITES.md` § 5.2.4 : un patronyme établi par
+        // `NameDetector` n'amorce pas le détecteur en minuscules dans le même
+        // texte). Ce que le test garde : une seule identité pour la mention
+        // en capitales, et plus de prénom en clair.
+        expect(result.maskedText, isNot(contains('thomas')));
+        expect(result.mapping.length, lessThanOrEqualTo(2));
       });
 
       test(

@@ -2442,6 +2442,46 @@ Le tableau de bord complet (`bench/etat.sh`) rejoué : `bench/controle_etat.py` 
 déclare conforme au bloc courant ; aucun chiffre ne bouge. La liste est dans
 `EtablissementDetector.motsGeneriques` ; sa limite est dans `LIMITES.md` § 5.1.
 
+## Noms en minuscules dans un texte à capitales ordinaires (P2-337, 30 novembre 2026)
+
+Le détecteur des noms écrits en minuscules s'applique aussi en casse ordinaire
+(piste B de `agent/specs/P2-334.md`), en ne gardant que les noms écrits sans
+capitale (`LIMITES.md` § 5.2.4). Chemin mesuré : **`Ecluse.redact`** (ce que reçoit
+le LLM), sauf mention. Tableau de bord complet rejoué sur `main` (worktree séparé)
+et sur la branche, graine 42 ; un seul écart, 77 fichiers `pred*.jsonl` et 19
+fichiers `etat_*.jsonl` comparés octet pour octet.
+
+| mesure | `main` | P2-337 | prototype de P2-334 (toutes entités gardées) |
+|---|---:|---:|---:|
+| P2-334, formes `commune`, `etab_mot`, `etab_nom` : nom entièrement en clair (3 × 120, graines 42 à 44) | 360 / 360 par graine | **0** | 0 |
+| P2-332, groupe « élision / mot » : nom entièrement en clair (600 documents) | 600 | **0** | non rejoué |
+| témoin de 480 documents sans entité annotée : documents avec un masquage | 0 | **0** | 0 |
+| flou adversarial en casse de phrase, `nom` : strict P / R / F1 | 66,7 / 61,3 / 63,9 % | 66,4 / 62,1 / 64,2 % | — / — / 64,8 % |
+| même corpus, `nom` : souple / fuite | 95,8 / 16,8 % | 96,7 / **14,5 %** | — / 14,1 % |
+| flou adversarial en casse ordinaire, `nom` : strict F1 | 72,3 % | **72,3 % (inchangé)** | 61,2 % |
+| pathologies : « niées ou générales masquées » (300) | 0 | **0** | 3 |
+| dossiers : documents avec suggestion de généralisation | 118 | **118** | 105 |
+| prédictions `pred*` qui changent (77 fichiers) | — | **0** | 3 |
+
+**Ce qui explique l'écart avec le prototype.** Le prototype gardait toutes les entités du
+détecteur en minuscules sur le texte ordinaire : un nom écrit avec ses capitales était alors
+trouvé deux fois, avec des bornes différentes (F1 strict 72,3 → 61,2 %). Ici ne sont gardés
+que les noms sans capitale : « Julien chevrier » et « julien Chevrier » restent à
+`NameDetector`. Pathologies : le premier essai de P2-337 masquait 1 phrase sur 300 sans
+personne (« Syndrome 3M proposée… » : le « m » de « 3M » lu comme civilité) ; garde posée, en
+casse ordinaire seulement (le prototype en masquait 3 ; leur cause n'a pas été rejouée). Dossiers :
+le premier essai de P2-337, qui gardait « julien Chevrier » entier, faisait passer les
+suggestions de 118 à 105, comme le prototype ; il masquait « habite Saint-Martin » comme un
+nom (13 documents sur 400 au corpus QI adversarial ; 7 sur 31 200 au corpus « mots neutres » avec
+« Suivi : 51943 a. Rapport »). La commune masquée comme nom n'entre plus dans le score de
+ré-identification : c'est la cause **probable** du changement des dossiers, non vérifiée document
+par document. Ce n'est pas un gain ; la règle a été retirée et l'écart a disparu.
+
+**Seul écart du tableau de bord** : `adversarial_phrase`, `nom` (chemin `Ecluse.redact`) : 5
+documents où « jean de la fontaine » et un nom composé en minuscules, restés en clair, sont
+maintenant masqués (strict P 66,7 → 66,4 % : bornes différentes de l'annotation sur ces
+entités ; rappel 61,3 → 62,1 % ; fuite 16,8 → 14,5 %). `GLOBAL` : fuite 8,1 → 7,0 %.
+
 ## Valeurs courantes contrôlées (P2-265, 23 novembre 2026)
 
 Tout ce qui précède est de l'**historique daté** : des tableaux écrits section
@@ -2634,9 +2674,9 @@ entites predites 1656
 restaurations non identiques (harmonisation, LIMITES 5.3) : 61
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 546 66.7% 61.3% 63.9% 95.8% 16.8%
-GLOBAL 1082 1034 82.4% 78.7% 80.5% 97.7% 8.1%
-entites predites 1034
+nom 594 556 66.4% 62.1% 64.2% 96.7% 14.5%
+GLOBAL 1082 1044 82.1% 79.2% 80.6% 98.2% 7.0%
+entites predites 1044
 # temoin_phrase
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 entites predites 0
