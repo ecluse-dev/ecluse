@@ -284,20 +284,86 @@ final class NomMinusculesDetector implements EntityDetector {
   static String _plie(String mot) =>
       mot.split('').map((c) => _accents[c] ?? c).join();
 
-  /// Texte analysé, en minuscules, s'il est sans majuscule ou en casse de
+  /// Texte analysé, en minuscules. Les textes sans majuscule, en casse de
   /// phrase (P2-138, voir `casse.dart`) ou sans minuscule (P2-123 :
-  /// « M. JULIEN CHEVRIER » fuyait à 35,6 %, mesure P2-121) ; `null` en casse
-  /// ordinaire, laissée à `NameDetector`. Même longueur exigée : les
-  /// positions valent pour l'original.
+  /// « M. JULIEN CHEVRIER » fuyait à 35,6 %, mesure P2-121) sont les siens.
+  ///
+  /// P2-337 : en **casse ordinaire** aussi. Un mot à capitale hors début de
+  /// phrase (« à Dijon », « au Centre hospitalier ») fait rendre `ordinaire` à
+  /// `casseDuTexte` ; `NameDetector` cherche des noms à capitale et un nom écrit
+  /// en minuscules restait entièrement en clair, sans avertissement (P2-334 :
+  /// 100 % de fuite sur ces formes, règle 4). Dans ce cas seuls sont **gardés**
+  /// les noms écrits entièrement en minuscules ([_enMinuscules]) : un nom
+  /// qui porte une capitale reste à `NameDetector`, comme avant, sans doublon
+  /// ni bornes concurrentes (le prototype de P2-334, qui gardait tout, faisait
+  /// passer le F1 strict des noms du corpus flou adversarial de 72,3 à
+  /// 61,2 %). Même longueur exigée : les positions valent pour l'original.
   static String? _base(String text) => switch (casseDuTexte(text)) {
-        CasseTexte.ordinaire => null,
-        CasseTexte.minuscules || CasseTexte.capitales => enMinuscules(text),
+        CasseTexte.ordinaire ||
+        CasseTexte.minuscules ||
+        CasseTexte.capitales =>
+          enMinuscules(text),
       };
+
+  static final RegExp _debutCivilite =
+      RegExp(r'^(\p{L}+)\.?[ \t\u00A0\u202F]+', unicode: true);
+  static final RegExp _motLettres = RegExp(r"\p{L}[\p{L}'’-]*", unicode: true);
+
+  /// Capitale qui n'est pas collée à une apostrophe : une capitale après une
+  /// élision (« jusqu'Atelier ») est celle du mot, pas celle du nom. Même
+  /// lecture que `casseDuTexte` (P2-333) ; pour ce détecteur « jusqu'atelier »
+  /// est un seul mot (l'apostrophe en fait partie), que le nom peut absorber.
+  static final RegExp _capitaleDeNom =
+      RegExp(r"(?<!['’])\p{Lu}", unicode: true);
+
+  /// Ce qu'un nom écrit en minuscules garde en casse ordinaire (P2-337), ou
+  /// `null` s'il est laissé à `NameDetector`.
+  ///
+  /// Une civilité ou un titre en tête (« Dr julien chevrier ») est écarté du
+  /// test : il porte sa capitale dans un texte soigné, ce n'est pas lui qui
+  /// ferait un nom capitalisé. Pour les mots du nom qui suivent :
+  /// - aucune capitale : l'entité est gardée telle quelle ;
+  /// - une capitale sur le **premier ou le deuxième** mot (« Julien chevrier »,
+  ///   « julien Chevrier ») : laissé à `NameDetector`, rien n'est gardé ici
+  ///   (pas de doublon, pas de bornes concurrentes). Garder « julien
+  ///   Chevrier » entier (essai de P2-337) masquait « habite Saint-Martin »
+  ///   (lu comme nom + prénom : 13 documents sur 400 du corpus QI
+  ///   adversarial, commune cachée au score de ré-identification) et « Suivi :
+  ///   51943 a. Rapport » (7 sur 31 200, corpus « mots neutres »). Le prénom
+  ///   en minuscules suivi d'un patronyme capitalisé reste donc en clair,
+  ///   comme sur `main` (`LIMITES.md` § 5.2.4) ;
+  /// - une capitale plus loin (« sofia benali Établissement ») : le détecteur a
+  ///   prolongé le nom sur un mot voisin ; l'entité est **tronquée** devant ce
+  ///   mot, qui reste en clair. Rejeter l'entité entière laissait le nom en
+  ///   clair, sans avertissement (mesure P2-332, groupe « témoin »).
+  static DetectedEntity? _enMinuscules(DetectedEntity e) {
+    final valeur = e.value;
+    final debut = _debutCivilite.firstMatch(valeur);
+    final depart =
+        debut != null && _civilites.contains(debut.group(1)!.toLowerCase())
+            ? debut.end
+            : 0;
+    final mots = _motLettres.allMatches(valeur, depart).toList();
+    for (var i = 0; i < mots.length; i++) {
+      if (!_capitaleDeNom.hasMatch(mots[i].group(0)!)) continue;
+      if (i < 2) return null;
+      final fin = mots[i - 1].end;
+      return DetectedEntity(
+        type: e.type,
+        start: e.start,
+        end: e.start + fin,
+        value: valeur.substring(0, fin),
+        confidence: e.confidence,
+      );
+    }
+    return e;
+  }
 
   @override
   List<DetectedEntity> detect(String original) {
     final text = _base(original);
     if (text == null) return const [];
+    final ordinaire = casseDuTexte(original) == CasseTexte.ordinaire;
     final mots = _mot.allMatches(text).toList();
     final trouves = <DetectedEntity>[];
 
@@ -334,7 +400,15 @@ final class NomMinusculesDetector implements EntityDetector {
     var i = 0;
     while (i < mots.length) {
       final mot = mots[i].group(0)!;
-      if (_civilites.contains(mot) &&
+      // En casse ordinaire (P2-337), « m » collé à un chiffre (« 3M », « 5m »)
+      // n'est pas la civilité de monsieur : « Syndrome 3M proposée » masquait
+      // « proposée » (mesure des maladies rares, 0 -> 1 sur 300). Les autres
+      // casses gardent leur comportement d'avant.
+      final colleAChiffre = ordinaire &&
+          mots[i].start > 0 &&
+          RegExp(r'\d').hasMatch(text[mots[i].start - 1]);
+      if (!colleAChiffre &&
+          _civilites.contains(mot) &&
           contigu(i, i + 1, pointAdmis: _abregees.contains(mot)) &&
           !_outil(mots[i + 1].group(0)!)) {
         var fin = i + 1;
@@ -446,7 +520,7 @@ final class NomMinusculesDetector implements EntityDetector {
       for (final e in trouves)
         if (patronymeEtabli(e.value, e.confidence) case final p?) p,
     };
-    if (connus.isEmpty) return trouves;
+    if (connus.isEmpty) return _retenus(trouves, ordinaire);
     final pris = [for (final e in trouves) (e.start, e.end)];
     for (var k = 0; k < mots.length; k++) {
       final mot = mots[k].group(0)!;
@@ -462,6 +536,19 @@ final class NomMinusculesDetector implements EntityDetector {
       ));
     }
     trouves.sort((a, b) => a.start - b.start);
-    return trouves;
+    return _retenus(trouves, ordinaire);
   }
+
+  /// En casse ordinaire, seuls les noms écrits sans capitale (P2-337), voir
+  /// [_enMinuscules] ; sinon tout. Le patronyme repris seul est jugé comme les
+  /// autres : « verdier » repris seul reste à ce détecteur, « Verdier » à
+  /// `NameDetector`.
+  static List<DetectedEntity> _retenus(
+          List<DetectedEntity> trouves, bool ordinaire) =>
+      ordinaire
+          ? [
+              for (final e in trouves)
+                if (_enMinuscules(e) case final gardee?) gardee
+            ]
+          : trouves;
 }
