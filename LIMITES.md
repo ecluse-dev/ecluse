@@ -1169,15 +1169,22 @@ seulement si un mot en minuscules suit : « Me Dupont » et « Mgr Durand » res
 ordinaire, comme « M. Chevrier »). Mesuré (chemin `Ecluse.redact`, corpus de P2-334 étendu des
 formes `titre_me`, `titre_mgr`, `titre_prof`, 120 documents par forme et par graine, graines 42 à
 44) : nom **entièrement en clair 120 sur 120 avant, 0 sur 120 après**, pour les trois formes, avec
-l'avertissement de casse de phrase sur chaque document. **Ce qui reste ouvert pour « Me »,
-« Mgr » et « Prof » sans point :** le détecteur des noms en minuscules ne les connaît pas comme civilités (liste propre à
-`nom_minuscules_detector.dart`) : « Rdv avec Me julien chevrier demain. » sort
-« Rdv avec [NOM_1] chevrier demain. », le **patronyme reste en clair** (34 à 44 % des caractères du
-nom, sur les trois graines ; même niveau pour le témoin écrit en minuscules, « me julien
-chevrier », donc ce n'est pas un effet de la casse). Pour « Prof. » (avec point, seule forme du corpus), le nom est masqué
-en entier ; « Prof julien chevrier » (sans point) se comporte comme « Me » (test
-`titres_me_mgr_prof_casse_test.dart`, non mesuré sur corpus). « me » est aussi un pronom (« il me dit ») : l'ajouter à ce détecteur demande une mesure
-de faux positifs, non faite ici. (5) La fréquence de ces tournures dans des textes réels reste
+l'avertissement de casse de phrase sur chaque document. **Fermé par P2-345 (décision du 30 novembre, point 25) :** « me », « mgr » et « prof » sont
+des civilités du détecteur des noms en minuscules. Avant, « Rdv avec Me julien chevrier demain. »
+sortait « Rdv avec [NOM_1] chevrier demain. » : le **patronyme restait en clair** (34 à 40 % des
+caractères du nom sur les graines 42 à 44, formes `titre_me` et `titre_mgr`) ; après, fuite au
+caractère **0** sur les trois formes et les trois graines (chemin `Ecluse.redact`). **Gardes, parce
+que « me » est le pronom et « prof » un mot courant :** « me » vaut civilité seulement devant un
+prénom connu suivi d'un patronyme qui n'est pas un mot outil (« me julien chevrier » oui ; « il me
+dit », « il me semble fatigué » non) ; « prof » seulement devant un prénom connu ou avec son point
+(« prof. chevrier » ; « le prof principal » non). **Ce que ça coûte, mesuré** (corpus
+`generate_corpus_pronom_me.py`, 360 phrases sans personne, graine 42) : 41 documents masqués à tort
+avant (le couple prénom + mot, « me lucie ordonnance » → « lucie ordonnance », défaut antérieur,
+non corrigé ici), 43 après : **2 nouveaux masquages à tort (0,6 %)**, « me » suivi d'un mot qui est
+aussi un prénom (« claire », « rose ») et d'un mot sans valeur d'outil (« difficulté »). Limite
+connue : « me » + un mot qui est aussi un prénom + un mot sans valeur d'outil est masqué en entier,
+« me » compris (« il me marie lundi »). Témoin de 480 documents : inchangé, 0.
+(5) La fréquence de ces tournures dans des textes réels reste
 **inconnue**.
 
 **Un nom écrit en minuscules reste masqué même quand le texte porte une autre capitale
