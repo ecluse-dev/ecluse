@@ -1152,3 +1152,21 @@ continue celle des réponses du 29 novembre (points 1 à 16).
     **améliorer drastiquement la précision**, pour les noms après B et pour
     Écluse en général. L'objectif chiffré n'est pas encore fixé : il le sera
     après une mesure qui dit où la précision se perd (P2-340, P2-341).
+
+## 2026-11 — Réponses du 30 novembre à midi (P2-341, P2-338)
+
+23. **Objectif de précision (P2-341)** : niveau **N1 maintenant, N2 ensuite**.
+    N1 : F1 strict ≥ 99 % sur `etat_realiste` et ≥ 98 % sur `etat_adversarial`,
+    `adresse_prolongee` et `adresse_tronquee` à 0 sur les corpus de base, sans
+    aucune concession de protection. N2 : confusions SIREN / FINESS / véhicule
+    réduites de moitié, le nombre restant toujours masqué. N3 (masquages à tort
+    des corpus d'attaque, principe 0) n'est pas engagé.
+24. **Civilité (P2-341, cause `civilite_hors_mention`)** : la civilité
+    (« M. », « Mme », « Monsieur »…) est **masquée avec le nom**, contre le choix
+    du 7 novembre (P2-145) qui la laissait hors mention. Raison : le genre est un
+    indice de ré-identification. Le coût (texte envoyé moins naturel) est
+    accepté ; il est mesuré sur la restauration (le texte restauré redonne la
+    civilité d'origine).
+25. **Civilités dans le détecteur des noms en minuscules (P2-338)** : « me »,
+    « mgr », « prof » y sont ajoutés, avec mesure des masquages à tort (« me »
+    est aussi un pronom).

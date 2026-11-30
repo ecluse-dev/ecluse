@@ -409,6 +409,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-337 | code | Piste B de P2-334 : détecteur des noms en minuscules actif aussi en casse ordinaire ; communes et établissements à 0 nom en clair ; coût remesuré et écrit (décision du 30 novembre, point 18) | P2-336 | à faire |
 | P2-341 | mesure | Carte de la précision d'Écluse : par corpus et par type d'entité, F1 strict et souple, masquages à tort, bornes trop larges ou trop courtes ; les 10 causes qui coûtent le plus, chiffrées ; rien corrigé (décision du 30 novembre, point 22) | — | fusionnée |
 | P2-340 | mesure | Après la piste B : d'où vient la baisse de précision des noms (F1 strict, pathologies masquées à tort, dossiers) ; causes classées et chiffrées, corrections proposées avec leur gain attendu ; rien corrigé (décision du 30 novembre, point 22) | P2-337 | à faire |
+| P2-344 | code | N1 : bornes des adresses — `adresse_prolongee` (389) et `adresse_tronquee` (345, fuites partielles) à 0 sur les corpus de base (décision du 30 novembre, point 23) | — | à faire |
+| P2-345 | code | Civilités « me », « mgr », « prof » dans le détecteur des noms en minuscules ; masquages à tort mesurés (décision du 30 novembre, point 25) | P2-337 | à faire |
+| P2-343 | code | Civilité masquée avec le nom (« M. Julien Chevrier ») ; restauration exacte de la civilité d'origine ; `civilite_hors_mention` à 0 (décision du 30 novembre, point 24) | P2-345 | à faire |
+| P2-342 | code | N1 : bornes des noms — `nom_prolonge` (850 : le nom emporte un verbe ou un mot voisin) à 0, sans rendre un nom silencieux ; F1 strict ≥ 99 % `etat_realiste`, ≥ 98 % `etat_adversarial` (décision du 30 novembre, point 23) | P2-343 | à faire |
+| P2-346 | code | N2 : confusions SIREN / FINESS / véhicule (`siren_confondu`, 150) divisées par deux par le libellé et le voisinage ; le nombre reste masqué (décision du 30 novembre, point 23) | P2-342 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2406,3 +2411,67 @@ rendre un nom silencieux, principe 0). Rien n'est corrigé. **Fini quand** :
 `agent/specs/P2-340.md` donne la décomposition (somme des causes = baisse
 mesurée), les corrections proposées classées par gain, et les intègre à la carte
 de P2-341 si elle est fusionnée.
+
+### P2-344 — N1 : bornes des adresses (code)
+
+Décision du 30 novembre, point 23. Carte de précision (`agent/specs/P2-341.md`,
+chemin `Ecluse.redact`) : 389 adresses trop prolongées (« 84014 PORT SUR SAONE
+ACCUEIL DU PUBLIC », ligne suivante emportée) et 345 trop courtes (« 02442
+FLAVIBNY LE GRAND ET » sans « BEAURAIN » ; commune après la voie restée hors
+masque). Les trop courtes sont des **fuites partielles** : les corriger élargit
+le masquage. Test d'abord (exemples de P2-341). **Fini quand** : sur les corpus
+de base de la carte, `adresse_prolongee` et `adresse_tronquee` à 0, ou chaque
+cas restant expliqué ; aucune adresse annotée moins couverte qu'avant (fuite au
+caractère des adresses ≤ `main` sur chaque corpus) ; témoin de 480 à 0 ;
+tableau de bord rejoué et `bench/ETAT.md` régénéré, chaque chiffre qui change
+expliqué ; carte de P2-341 rejouée avant / après.
+
+### P2-345 — Civilités « me », « mgr », « prof » dans le détecteur des noms en minuscules (code)
+
+Décision du 30 novembre, point 25. P2-338 (#620) : « Rdv avec Me julien chevrier
+demain » laisse « chevrier » en clair (34 à 44 % des caractères du nom), parce
+que `nom_minuscules_detector.dart` ne connaît ni « me », ni « mgr », ni « prof ».
+Les ajouter à ses civilités. « me » est aussi un pronom (« il me dit ») : test
+d'abord, dont des phrases avec le pronom « me » suivi d'un verbe. **Fini quand** :
+formes `titre_me`, `titre_mgr`, `titre_prof` du corpus de P2-334 (graines 42 à
+44) : fuite au caractère du nom 0 ; masquages à tort mesurés sur le témoin de 480
+et sur un corpus synthétique de phrases avec le pronom « me » (au moins 300) :
+0 attendu, sinon chaque cas listé et la PR s'arrête au-delà de 1 % ; tableau de
+bord rejoué, chaque chiffre qui change expliqué.
+
+### P2-343 — Civilité masquée avec le nom (code)
+
+Décision du 30 novembre, point 24 (revient sur P2-145 du 7 novembre). « M. Julien
+Chevrier » est masqué en entier, civilité comprise (« Monsieur », « Madame »,
+« Mme », « Mlle », « M. », « Dr » restent à trancher dans la spec de la PR :
+les titres professionnels « Dr », « Pr », « Me » sont-ils des civilités ? Par
+défaut, oui, car ils renseignent sur la personne). `Ecluse.restore` redonne la
+civilité d'origine à l'octet près. Test d'abord. **Fini quand** :
+`civilite_hors_mention` à 0 sur les corpus de base (carte de P2-341 rejouée) ;
+restauration exacte sur tous les corpus du tableau de bord (aller-retour
+identique) ; F1 strict des noms de `etat_realiste` et `etat_adversarial` avant →
+après ; tableau de bord et `bench/ETAT.md` régénérés, chaque chiffre expliqué ;
+`LIMITES.md` et la documentation du jeton mis à jour (un jeton de nom porte
+désormais la civilité).
+
+### P2-342 — N1 : bornes des noms (code)
+
+Décision du 30 novembre, point 23. Carte de précision : 850 noms trop prolongés
+(« Thomas stérilise », « Contacter Mei-Ling Aubry », « EST »). Couper le masque à
+la borne du nom, sans jamais rendre un nom silencieux (principe 0) : le nom
+reste masqué, seul le mot voisin est rendu. Test d'abord. **Fini quand** :
+`nom_prolonge` à 0 sur les corpus de base ou chaque cas restant expliqué ; F1
+strict des noms ≥ 99 % sur `etat_realiste` et ≥ 98 % sur `etat_adversarial`
+(objectif N1, après P2-343) ou l'écart expliqué ; aucun nom annoté moins couvert
+qu'avant (fuite au caractère des noms ≤ `main`) ; témoin de 480 à 0 ; tableau de
+bord et `ETAT.md` régénérés, chaque chiffre expliqué.
+
+### P2-346 — N2 : confusions SIREN / FINESS / véhicule (code)
+
+Décision du 30 novembre, point 23 (N2). Carte de précision : 150 confusions
+(SIREN masqué comme FINESS, FINESS posé sur un nombre qui n'en est pas un, SIREN
+lu comme véhicule). Départager par le libellé et le voisinage ; le nombre reste
+toujours masqué, seul son type change. Test d'abord. **Fini quand** :
+`siren_confondu` divisé par deux au moins sur les corpus de base ; aucun nombre
+de 9 chiffres moins masqué qu'avant ; témoin SIREN et témoin de 480 inchangés ;
+tableau de bord et `ETAT.md` régénérés, chaque chiffre expliqué.
