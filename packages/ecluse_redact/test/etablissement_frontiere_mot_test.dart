@@ -79,11 +79,10 @@ void main() {
       final r = await Ecluse.redact(t);
       expect(r.maskedText, isNot(contains('BELLEVUE')), reason: r.maskedText);
       // P2-333 : « l'EHPAD » ne fait plus passer le texte en casse ordinaire.
-      // Il suit le chemin de la casse de phrase, dont l'étendue va jusqu'à la
-      // fin de la phrase (« Suivi à EHPAD⏎BELLEVUE depuis mars. » en fait
-      // autant sans élision, sur main avant P2-333) : « depuis mars » est
-      // masqué à tort, avec l'avertissement de casse de phrase. Coût connu,
-      // écrit dans LIMITES.md § 5.2.4.
+      // Il suit le chemin de la casse de phrase, dont l'étendue allait jusqu'à
+      // la fin de la phrase ; P2-336 la borne : « depuis mars » n'est plus
+      // masqué. L'avertissement de casse de phrase reste.
+      expect(r.maskedText, contains('depuis mars.'), reason: r.maskedText);
       expect(r.warnings.join(), contains('ne portent pas de majuscule'));
     });
 
