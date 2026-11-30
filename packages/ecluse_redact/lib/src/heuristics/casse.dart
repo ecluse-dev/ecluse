@@ -59,6 +59,32 @@ final RegExp _apresAbreviation = RegExp(
 final RegExp _elision = RegExp(r"^(?:l|d|qu|jusqu)['’](?=\p{Lu})",
     unicode: true, caseSensitive: false);
 
+/// Jours et mois : écrits avec une capitale (« Lundi », « en Mars »), ce ne
+/// sont pas des noms propres en français, mais une saisie rapide ou un
+/// correcteur les capitalise. Neutres pour le seul calcul de la casse, comme
+/// un sigle (P2-335). Sans cela, le texte passait en casse ordinaire et un nom
+/// écrit en minuscules restait entièrement en clair, sans avertissement
+/// (P2-334 : 120 documents sur 120 pour les jours, 120 sur 120 pour les mois).
+/// Coût connu : « Mars » ou « Mai » employé comme prénom ou patronyme isolé,
+/// seul mot à capitale du texte, n'est plus lu comme un nom propre par ce
+/// calcul ; les détecteurs des textes sans majuscule s'appliquent alors.
+const Set<String> _joursEtMois = {
+  'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', //
+  'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août',
+  'septembre', 'octobre', 'novembre', 'décembre',
+};
+
+/// Titres de civilité ou de fonction (« Dr », « Pr », « Mme », « M. ») : même
+/// raison que [_joursEtMois]. Neutre **seulement** quand un mot en minuscules
+/// le suit (« Dr julien chevrier », « M. julien chevrier ») : devant un mot à
+/// capitale (« M. Chevrier »), le nom propre qui suit décide de la casse,
+/// comme avant. Les initiales (« M. J. est venu ») ne sont donc pas touchées.
+const Set<String> _titres = {'m', 'mme', 'mlle', 'mr', 'dr', 'pr'};
+
+/// Après un titre : point facultatif, blancs, puis un mot en minuscules.
+final RegExp _suiteDeTitre =
+    RegExp(r'^\.?[ \t\u00A0\u202F]+\p{Ll}', unicode: true);
+
 /// Casse de [text].
 CasseTexte casseDuTexte(String text) {
   if (!_majuscule.hasMatch(text)) return CasseTexte.minuscules;
@@ -73,6 +99,15 @@ CasseTexte casseDuTexte(String text) {
     // Sigle tout en capitales (deux lettres au moins) : neutre.
     if (!_minuscule.hasMatch(mot) &&
         mot.replaceAll(RegExp(r"['’-]"), '').length >= 2) {
+      continue;
+    }
+    // Jour, mois ou titre écrit avec sa capitale : neutre (P2-335). Le mot
+    // n'a que son initiale en capitale (le cas « tout en capitales » est un
+    // sigle, traité plus haut).
+    final bas = mot.toLowerCase();
+    if (_joursEtMois.contains(bas)) continue;
+    if (_titres.contains(bas) &&
+        _suiteDeTitre.hasMatch(text.substring(m.end))) {
       continue;
     }
     // Seule l'initiale est en capitale, et le mot ouvre une phrase.
