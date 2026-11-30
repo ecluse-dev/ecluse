@@ -193,8 +193,8 @@ const List<String> mentionsAudit = [
       'l\'appareil.',
   'Un changement de version du moteur ne change pas les garanties du journal, '
       'mais les détections avant et après ne sont pas comparables.',
-  'La nature juridique de ce journal n\'est pas établie (avis d\'un DPO '
-      'attendu) : ne pas le publier comme une preuve.',
+  'La nature juridique de ce journal n\'est pas établie (à valider par le '
+      'responsable de traitement) : ne pas le publier comme une preuve.',
 ];
 
 /// Construit un [AuditExport].

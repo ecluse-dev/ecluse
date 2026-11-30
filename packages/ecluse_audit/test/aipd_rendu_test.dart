@@ -105,7 +105,10 @@ void main() {
             .allMatches(rendu)
             .length;
         expect(tCases, greaterThan(0));
-        expect(mentions, tCases);
+        // Une mention par case T, plus celle de la mention d'honnêteté de
+        // l'export, en tête (« La nature juridique de ce journal n'est pas
+        // établie (à valider par le responsable de traitement) », P2-339).
+        expect(mentions, tCases + 1);
       }
     });
 
