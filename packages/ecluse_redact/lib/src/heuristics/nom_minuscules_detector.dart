@@ -19,8 +19,10 @@ import 'verbes_conjugues.dart';
 /// 1. Une **civilité** (`m.`, `mme`, `mlle`, `monsieur`, `madame`,
 ///    `mademoiselle`, `dr`, `docteur`, `pr`, `professeur`) suivie d'un
 ///    prénom connu et d'un ou deux mots, ou d'un seul mot (le patronyme) →
-///    confiance 0.7. « me » (maître) est exclu : en minuscules, c'est le
-///    pronom (« il me dit »).
+///    confiance 0.7. « me » (maître), « mgr » et « prof » (P2-345) en font
+///    partie, sous garde : « me » est aussi le pronom (« il me dit ») et
+///    « prof » un mot courant ; « me » exige un prénom connu puis un
+///    patronyme, « prof » un prénom connu (ou son point : « prof. »).
 /// 2. Un **prénom connu** suivi d'un mot → confiance 0.5.
 ///
 /// Dans les deux cas, un mot outil (« le », « est », « de »…) arrête le nom :
@@ -98,7 +100,11 @@ final class NomMinusculesDetector implements EntityDetector {
 
   static const Set<String> _civilites = {
     'm', 'mme', 'mlle', 'monsieur', 'madame', 'mademoiselle', //
-    'dr', 'docteur', 'pr', 'professeur',
+    'dr', 'docteur', 'pr', 'professeur', //
+    // P2-345 : titres de maître, d'évêque et de professeur. « me » est aussi
+    // le pronom et « prof » un mot courant : ils ne valent civilité que
+    // sous la garde `titreAdmis` de `detect`.
+    'me', 'mgr', 'prof',
   };
 
   /// Civilités de genre : laissées hors de la mention (P2-145).
@@ -107,7 +113,9 @@ final class NomMinusculesDetector implements EntityDetector {
   };
 
   /// Civilités abrégées qu'un point peut suivre (« m. », « dr. »).
-  static const Set<String> _abregees = {'m', 'mme', 'mlle', 'dr', 'pr'};
+  static const Set<String> _abregees = {
+    'm', 'mme', 'mlle', 'dr', 'pr', 'mgr', 'prof', //
+  };
 
   /// Mots outils et verbes très courants : jamais un patronyme ici.
   static const Set<String> _motsOutils = {
@@ -376,6 +384,27 @@ final class NomMinusculesDetector implements EntityDetector {
       return _blancs.hasMatch(entre);
     }
 
+    /// Un titre ambigu vaut civilité seulement s'il est suivi d'un indice de
+    /// nom (P2-345). « me » (pronom : « il me dit ») exige un prénom connu
+    /// puis un patronyme contigu qui n'est pas un mot outil (« me julien
+    /// chevrier » oui, « il me marie demain » et « me claire de la visite »
+    /// non) ; « prof » (« le prof principal ») exige un prénom connu, ou son
+    /// point d'abréviation (« prof. chevrier »). Les autres civilités n'ont
+    /// pas de garde. Un cas refusé retombe sur les règles d'avant (couple
+    /// prénom + mot) : jamais moins masqué qu'avant.
+    bool titreAdmis(int i) {
+      final suivant = mots[i + 1].group(0)!;
+      return switch (mots[i].group(0)!) {
+        'me' => _prenom(suivant) &&
+            contigu(i + 1, i + 2) &&
+            !_outil(mots[i + 2].group(0)!),
+        'prof' =>
+          text.substring(mots[i].end, mots[i + 1].start).startsWith('.') ||
+              _prenom(suivant),
+        _ => true,
+      };
+    }
+
     /// Le mot [i] suit-il un champ (« : », « , ») ou un mot qui introduit
     /// une personne (« par », « avec »…), sur la même ligne ?
     bool apresIndice(int i) {
@@ -410,7 +439,8 @@ final class NomMinusculesDetector implements EntityDetector {
       if (!colleAChiffre &&
           _civilites.contains(mot) &&
           contigu(i, i + 1, pointAdmis: _abregees.contains(mot)) &&
-          !_outil(mots[i + 1].group(0)!)) {
+          !_outil(mots[i + 1].group(0)!) &&
+          titreAdmis(i)) {
         var fin = i + 1;
         if (_prenom(mots[fin].group(0)!)) {
           for (var k = 0; k < 2; k++) {

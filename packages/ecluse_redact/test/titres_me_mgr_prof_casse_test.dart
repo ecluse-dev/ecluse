@@ -77,17 +77,14 @@ void main() {
     }
   });
 
-  group(
-      'Ecluse.redact : « Me », « Mgr », « Prof » : casse rendue, reste ouvert',
+  group('Ecluse.redact : « Me », « Mgr », « Prof » : casse rendue, nom entier',
       () {
     // Avant P2-338 : texte en casse ordinaire, nom entièrement en clair, sans
-    // avertissement. Après : casse de phrase, avertissement, prénom masqué.
-    // **Reste ouvert** : le détecteur des noms en minuscules ne connaît ni
-    // « me », ni « mgr », ni « prof » sans point comme civilité (liste propre, `nom_minuscules_
-    // detector.dart`) ; le patronyme reste en clair (mesuré : 34 à 40 % des
-    // caractères du nom, groupe témoin en minuscules compris). Documenté dans
-    // `LIMITES.md` § 5.2.4 ; ce test fige l'état pour qu'une correction le
-    // fasse changer exprès.
+    // avertissement. Après P2-338 : casse de phrase, avertissement, prénom
+    // masqué, patronyme en clair (le détecteur des noms en minuscules ne
+    // connaissait pas ces civilités). Fermé par P2-345 : « me », « mgr » et
+    // « prof » en sont des civilités ; ce test fixait le défaut, il fixe
+    // maintenant la correction (`LIMITES.md` § 5.2.4).
     const textes = [
       'Rdv avec Me julien chevrier demain.',
       'Rdv avec Mgr julien chevrier demain.',
@@ -99,7 +96,7 @@ void main() {
         expect(r.warnings.join(), contains('ne portent pas de majuscule'),
             reason: t);
         expect(r.maskedText, isNot(contains('julien')), reason: t);
-        expect(r.maskedText, contains('chevrier'), reason: 'reste ouvert: $t');
+        expect(r.maskedText, isNot(contains('chevrier')), reason: t);
       });
     }
   });
