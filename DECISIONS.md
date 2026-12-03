@@ -1174,3 +1174,20 @@ continue celle des réponses du 29 novembre (points 1 à 16).
 25. **Civilités dans le détecteur des noms en minuscules (P2-338)** : « me »,
     « mgr », « prof » y sont ajoutés, avec mesure des masquages à tort (« me »
     est aussi un pronom).
+
+## 2026-12 — Décisions du 3 décembre (déléguées au pilote)
+
+Le mainteneur a demandé de ne plus attendre ses réponses sauf à 15 questions en
+attente. Les points ci-dessous sont tranchés par le pilote selon son avis ; ils
+restent révisables par le mainteneur.
+
+26. **Bornes des adresses (Q27, P2-344)** : (b) pour les adresses tronquées
+    (prolonger le masquage sur une liste courte de mots de liaison, test épinglé
+    « MORIN EN ATTENTE » modifié), (c) pour les prolongées (limite écrite dans
+    `LIMITES.md`, bornes sûres seulement). Raison : une tronquée est une fuite
+    partielle, une prolongée un surplus de masquage.
+27. **Restauration de la civilité (Q28, P2-343)** : (a) acceptée maintenant, la
+    limite est dans `LIMITES.md` (#635 fusionnée). Suites : P2-347 (règle de la
+    carte, les titres professionnels ne sont pas des civilités) et P2-348 (spec
+    du marqueur de civilité dans le jeton, option c, à mesurer avant tout code).
+
