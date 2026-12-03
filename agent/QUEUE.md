@@ -418,7 +418,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-348 | spec | Restauration exacte de la civilité : marqueur dans le jeton (option c), robustesse mesurée face à un LLM (décision du 3 décembre, point 27) | P2-343 | PR ouverte |
 | P2-349 | mesure | Verbes en minuscules après un prénom : coût réel du lexique optionnel (`ecluse_lexique`, 810 → 0 mesuré) comme chemin par défaut : licence, taille, temps, dépendance, effet sur le F1 (décision du 3 décembre, point 28) | P2-342 | PR ouverte |
 | P2-350 | code | Corpus adversarial : annotation des civilités alignée sur la décision du 30 novembre (65 annotations excluent la civilité, 118 l'incluent) ; générateur et corpus régénérés (décision du 3 décembre, point 28) | P2-343 | à faire |
-| P2-351 | code | N1 : adresses tronquées restantes (116, dont 85 où le plafond tombe sur un mot de commune coupé par une faute de frappe) : réduire sans rendre une adresse moins couverte (décision du 3 décembre, point 28) | P2-344 | à faire |
+| P2-351 | code | N1 : adresses tronquées restantes (116, dont 85 où le plafond tombe sur un mot de commune coupé par une faute de frappe) : réduire sans rendre une adresse moins couverte (décision du 3 décembre, point 28) | P2-344 | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 

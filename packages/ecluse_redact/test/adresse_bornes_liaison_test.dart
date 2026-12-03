@@ -62,9 +62,13 @@ void main() {
       // Le plafond tombe sur un mot qui n'est pas de liaison : sans lexique des
       // communes, rien ne dit que la suite fait partie du nom (limite connue,
       // `LIMITES.md`).
-      '07591 SAINT LAURENT LES BAINS LAVAL D AURELLEX':
-          '[ADRESSE_1] D AURELLEX',
-      '02638 LA VILKE AUX BOIS LES DIZY': '[ADRESSE_1] LES DIZY',
+      //
+      // P2-351 : un nom qui a atteint le plafond de quatre mots **et** que
+      // suit une liaison puis un mot à majuscule initiale est prolongé
+      // (`adresse_commune_au_plafond_test.dart`). Ce n'est plus « inchangé » :
+      // « D AURELLEX » et « LES DIZY » sont désormais masqués avec l'adresse.
+      // Le coût (texte ordinaire derrière un nom de quatre mots) est chiffré
+      // dans `bench/ETAT.md`.
       // « DU », « DE », « DES », « AU », « AUX » ne prolongent pas (pinned par
       // `adresse_commune_longue_cedex_test.dart`).
       '25000 BESANÇON ET ENVIRONS DU GRAND EST': '[ADRESSE_1] GRAND EST',
@@ -79,6 +83,13 @@ void main() {
         expect(await masque(ligne), attendu);
       });
     }
+
+    test('P2-351 : liaison après le plafond, mot de commune à majuscule',
+        () async {
+      expect(await masque('07591 SAINT LAURENT LES BAINS LAVAL D AURELLEX'),
+          '[ADRESSE_1]');
+      expect(await masque('02638 LA VILKE AUX BOIS LES DIZY'), '[ADRESSE_1]');
+    });
 
     test('le mot de liaison suivi d\'un saut de ligne ne prend pas la ligne',
         () async {

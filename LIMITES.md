@@ -1620,6 +1620,32 @@ après (carte de P2-341).
   référentiel. Les 7 de `cedex_balayage` ont un mot en minuscules devant
   « CEDEX » (« plages », « ses environs », « sans Avoir ») ou un titre
   (« Bourg Madame »).
+- *Prolongation au plafond (P2-351, 3 décembre 2026).* Quand le nom a atteint le plafond
+  de quatre mots et que le mot suivant est une liaison (« ET », « EN », « SUR », « SOUS »,
+  « LES », « LE », « LA », « L », « D », « DE », « DU », « DES », « AU », « AUX ») suivie d'un
+  mot à majuscule initiale, le nom est prolongé (« SAINT FELIX DE EILLAC [ET MORTEMART] »).
+  `adresse_tronquee` : **116 → 73** ; adresses en partie en clair du corpus « écritures hors
+  référentiel » (1 007) : **95 → 52** ; aucun document moins masqué (comparaison document
+  par document). **Coût** : un mot ordinaire derrière un nom de quatre mots est pris pour
+  la suite du nom (« 12345 LA CHAPELLE ST MARTIN [EN ATTENTE] », devenu masqué ; épinglé
+  jusqu'ici comme lisible) : `commune_suivie` +14 documents sur 480, +594 caractères de suite
+  masqués sur 6 659 (3 855 → 4 449), `adresse_prolongee` 297 → 311. **Garde** : refusée si un
+  détecteur de noms ou d'établissements trouve une entité qui chevauche les mots à
+  avaler ; sans elle, « … ET Sophie Verdier » devenait « [ADRESSE_1] Verdier » (4 fuites sur
+  6 textes éprouvés).
+- *Ce qui reste trop court (73) après P2-351.* 31 : un mot de commune sans liaison après le
+  plafond (« … EN TOURNE [A FUY] ») ; 12 : complément entre parenthèses hors CEDEX (« (CANTON
+  DE …) ») ; 10 : nom coupé sur un « DE » final (« … ET MONT DE [JEUX] ») ; 9 : « au », « de »
+  derrière un nom court (« Villeneuve [au Chemin] ») ; 6 : liaison derrière un nom court ou
+  voisin refusé par la garde ; 4 : mot en minuscules devant CEDEX (« plages », « sans
+  Avoir ») ; 1 : titre devant CEDEX (« Bourg Madame »). Sans lexique des communes, aucune
+  de ces classes n'a de borne sûre : « EN TOURNE A FUY » et « EN ATTENDANT A FUY » ont la
+  même forme.
+- *Défaut connu, avant P2-351 (constat, non corrigé ici).* La prolongation d'un nom qui
+  **finit** sur une liaison (P2-344) n'a pas la garde de P2-351 : « 12000 LA CHAPELLE SUR
+  Sophie Verdier » devient « [ADRESSE_1] Verdier » sur `main` (« Sophie » avalé, le nom
+  écarté au chevauchement, « Verdier » en clair), de même « SAINT ERME OUTRE ET Jean
+  Moulin ». Reproduit sur `main` au commit `b2d1db2`, aucun corpus du dépôt ne le couvre.
 - *Adresse trop longue.* Sans référentiel, la suite d'une commune sur la même
   ligne (« 84014 PORT SUR SAONE ACCUEIL DU PUBLIC », « 54916 BESANCON Secteur
   Nord ») ne se coupe pas : rien ne la distingue d'un nom de commune de plusieurs

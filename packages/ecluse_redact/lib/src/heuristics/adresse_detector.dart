@@ -2,6 +2,8 @@ import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
 import 'communes_nom_exact.dart';
+import 'etablissement_detector.dart';
+import 'name_detector.dart';
 import 'mots_neutres.dart';
 
 /// Détecteur heuristique d'adresses postales simples — **v0 de
@@ -694,12 +696,73 @@ final class AdresseDetector implements EntityDetector {
       RegExp('[ \\u00A0\\u202F\'’-]{1,3}(?!$_titres$_finDeTitre)'
           '($_motCommune)');
 
+  /// Liaison qui suit le plafond, avant un mot de commune (P2-351).
+  static final RegExp _liaisonApresPlafond = RegExp(
+      '[ \\u00A0\\u202F]+(?:et|en|sur|sous|les|le|la|l|d|de|du|des|au|aux)'
+      "(?=[ \\u00A0\\u202F'’-])",
+      caseSensitive: false);
+
+  static final RegExp _codePostalEnFinDeLigne =
+      RegExp('(?<!\\d)\\d{5}$_h+(?=[^\\n]*\$)');
+  static final RegExp _motDeCommune =
+      RegExp(r"[\p{L}\p{N}][\p{L}\p{N}'’]*", unicode: true);
+
+  /// Vrai si le texte entre le dernier code postal de la ligne et [fin] compte
+  /// quatre mots ou plus : le motif de commune prend un mot puis trois au plus
+  /// (`_codePostalCommune`), le nom a donc touché son plafond (P2-351).
+  static bool _communeAuPlafond(String text, int fin) {
+    final ligne = text.lastIndexOf('\n', fin > 0 ? fin - 1 : 0) + 1;
+    final debut = fin - ligne > 160 ? fin - 160 : ligne;
+    final segment = text.substring(debut, fin);
+    Match? dernier;
+    for (final m in _codePostalEnFinDeLigne.allMatches(segment)) {
+      dernier = m;
+    }
+    if (dernier == null) return false;
+    return _motDeCommune.allMatches(segment.substring(dernier.end)).length >= 4;
+  }
+
+  static const List<EntityDetector> _detecteursVoisins = [
+    NameDetector(),
+    EtablissementDetector(),
+  ];
+
+  /// Vrai si un détecteur de noms ou d'établissements trouve, sur la ligne de
+  /// `[debut, fin)`, une entité qui chevauche cet intervalle (P2-351). Appelée
+  /// seulement quand la prolongation au plafond se déclenche : le coût reste
+  /// celui d'une ligne.
+  static bool _entiteVoisine(String text, int debut, int fin) {
+    final ligneDebut = text.lastIndexOf('\n', debut > 0 ? debut - 1 : 0) + 1;
+    var ligneFin = text.indexOf('\n', fin);
+    if (ligneFin < 0) ligneFin = text.length;
+    final ligne = text.substring(ligneDebut, ligneFin);
+    for (final d in _detecteursVoisins) {
+      for (final e in d.detect(ligne)) {
+        if (e.start + ligneDebut < fin && e.end + ligneDebut > debut) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   /// Fin de l'adresse prolongée sur la **même ligne** tant qu'elle finit sur
   /// un mot de liaison suivi d'un mot de commune à majuscule initiale (au plus
   /// [_prolongationMax] mots). Jamais au-delà d'un saut de ligne, d'une
   /// ponctuation ou d'un mot en minuscules : « 70000 Vesoul et Besançon »
   /// reste « [ADRESSE_1] et Besançon ». Le masquage ne peut que s'élargir.
+  ///
+  /// P2-351 : quand le nom a déjà atteint le plafond de quatre mots
+  /// ([_communeAuPlafond]), la prolongation se poursuit aussi devant un mot de
+  /// liaison qui **suit** le dernier mot (« SAINT FELIX DE EILLAC [ET
+  /// MORTEMART] », « ESCUEILLENS ET IAINT JUST [DE BELENGARD] »). « DE », « DU »,
+  /// « DES », « AU », « AUX » ne comptent que dans cette position, après le
+  /// plafond : un nom qui **finit** sur l'un d'eux garde son comportement
+  /// (« BESANÇON ET ENVIRONS DU GRAND EST », épinglé). Un mot qui n'est pas une
+  /// liaison après le plafond (« LAVAL D AURELLE ») n'est jamais pris : sans
+  /// référentiel des communes, ce serait un pari.
   static int _prolongeLiaison(String text, int fin) {
+    final auPlafond = _communeAuPlafond(text, fin);
     var f = fin;
     for (var i = 0; i < _prolongationMax; i++) {
       final debut = f > 24 ? f - 24 : 0;
@@ -711,7 +774,22 @@ final class AdresseDetector implements EntityDetector {
           RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(text[avantMot - 1])) {
         return f;
       }
-      if (!_motsDeLiaison.contains(dernier.group(0)!.toLowerCase())) return f;
+      final mot = dernier.group(0)!.toLowerCase();
+      if (!_motsDeLiaison.contains(mot)) {
+        // Dernier mot sans liaison : seul un nom au plafond se poursuit, devant
+        // une liaison suivie d'un mot de commune.
+        if (!auPlafond) return f;
+        final liaison = _liaisonApresPlafond.matchAsPrefix(text, f);
+        if (liaison == null) return f;
+        final suite = _motApresLiaison.matchAsPrefix(text, liaison.end);
+        if (suite == null) return f;
+        // Garde (P2-351, principe 0) : jamais avaler le début d'un nom ou d'un
+        // établissement voisin. L'adresse plus longue l'emporterait au
+        // chevauchement et la fin de l'entité resterait en clair.
+        if (_entiteVoisine(text, f, suite.end)) return f;
+        f = suite.end;
+        continue;
+      }
       final suite = _motApresLiaison.matchAsPrefix(text, f);
       if (suite == null) return f;
       f = suite.end;
