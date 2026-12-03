@@ -1196,3 +1196,15 @@ restent révisables par le mainteneur.
     est alignée sur la décision 24 (P2-350) ; les 116 adresses tronquées restantes
     sont traitées par classe (P2-351). Décisions du pilote par délégation,
     révisables.
+29. **Suites du 3 décembre (après P2-346, P2-348, P2-349, P2-350, P2-351
+    fusionnées)** : (1) P2-352 est prioritaire : une fuite silencieuse introduite
+    par P2-344 (nom finissant sur une liaison) est corrigée avant tout le reste ;
+    (2) le lexique de formes verbales reste **désactivé par défaut** (P2-349 :
+    4 165 patronymes homographes en clair en minuscules, soit 3,75 % des
+    naissances, contre 810 verbes masqués en trop) ; aucune tâche de code pour
+    l'option filtrée tant que le mainteneur ne la demande pas ; (3) le marqueur de
+    civilité (P2-348) ne devient du code qu'après mesure : P2-353 (corpus), puis
+    P2-354 (LLM réel, humain) ; (4) P2-355 aligne l'annotation des titres
+    professionnels du corpus réaliste, pour que le F1 de `etat_realiste` mesure le
+    moteur et non l'annotation. Décisions du pilote par délégation, révisables.
+
