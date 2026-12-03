@@ -409,11 +409,13 @@ tâches copiées ici sont prises par l'agent.
 | P2-337 | code | Piste B de P2-334 : détecteur des noms en minuscules actif aussi en casse ordinaire ; communes et établissements à 0 nom en clair ; coût remesuré et écrit (décision du 30 novembre, point 18) | P2-336 | fusionnée |
 | P2-341 | mesure | Carte de la précision d'Écluse : par corpus et par type d'entité, F1 strict et souple, masquages à tort, bornes trop larges ou trop courtes ; les 10 causes qui coûtent le plus, chiffrées ; rien corrigé (décision du 30 novembre, point 22) | — | fusionnée |
 | P2-340 | mesure | Après la piste B : d'où vient la baisse de précision des noms (F1 strict, pathologies masquées à tort, dossiers) ; causes classées et chiffrées, corrections proposées avec leur gain attendu ; rien corrigé (décision du 30 novembre, point 22) | P2-337 | fusionnée |
-| P2-344 | code | N1 : bornes des adresses — `adresse_prolongee` (389) et `adresse_tronquee` (345, fuites partielles) à 0 sur les corpus de base (décision du 30 novembre, point 23) | — | bloquée |
+| P2-344 | code | N1 : bornes des adresses — `adresse_prolongee` (389) et `adresse_tronquee` (345, fuites partielles) à 0 sur les corpus de base (décision du 30 novembre, point 23 ; Q27 tranchée par délégation, point 26) | — | à faire |
 | P2-345 | code | Civilités « me », « mgr », « prof » dans le détecteur des noms en minuscules ; masquages à tort mesurés (décision du 30 novembre, point 25) | P2-337 | fusionnée |
-| P2-343 | code | Civilité masquée avec le nom (« M. Julien Chevrier ») ; restauration exacte de la civilité d'origine ; `civilite_hors_mention` à 0 (décision du 30 novembre, point 24) | P2-345 | PR ouverte |
+| P2-343 | code | Civilité masquée avec le nom (« M. Julien Chevrier ») ; restauration exacte de la civilité d'origine ; `civilite_hors_mention` à 0 (décision du 30 novembre, point 24) | P2-345 | fusionnée |
 | P2-342 | code | N1 : bornes des noms — `nom_prolonge` (850 : le nom emporte un verbe ou un mot voisin) à 0, sans rendre un nom silencieux ; F1 strict ≥ 99 % `etat_realiste`, ≥ 98 % `etat_adversarial` (décision du 30 novembre, point 23) | P2-343 | à faire |
 | P2-346 | code | N2 : confusions SIREN / FINESS / véhicule (`siren_confondu`, 150) divisées par deux par le libellé et le voisinage ; le nombre reste masqué (décision du 30 novembre, point 23) | P2-342 | à faire |
+| P2-347 | code | Règle de la carte de précision : les titres professionnels (Dr, Pr, Me, Mgr, Prof.) ne comptent plus comme `civilite_hors_mention` (décision du 3 décembre, point 27) | P2-343 | à faire |
+| P2-348 | spec | Restauration exacte de la civilité : marqueur dans le jeton (option c), robustesse mesurée face à un LLM (décision du 3 décembre, point 27) | P2-343 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2414,17 +2416,28 @@ de P2-341 si elle est fusionnée.
 
 ### P2-344 — N1 : bornes des adresses (code)
 
-Décision du 30 novembre, point 23. Carte de précision (`agent/specs/P2-341.md`,
-chemin `Ecluse.redact`) : 389 adresses trop prolongées (« 84014 PORT SUR SAONE
-ACCUEIL DU PUBLIC », ligne suivante emportée) et 345 trop courtes (« 02442
-FLAVIBNY LE GRAND ET » sans « BEAURAIN » ; commune après la voie restée hors
-masque). Les trop courtes sont des **fuites partielles** : les corriger élargit
-le masquage. Test d'abord (exemples de P2-341). **Fini quand** : sur les corpus
-de base de la carte, `adresse_prolongee` et `adresse_tronquee` à 0, ou chaque
-cas restant expliqué ; aucune adresse annotée moins couverte qu'avant (fuite au
-caractère des adresses ≤ `main` sur chaque corpus) ; témoin de 480 à 0 ;
-tableau de bord rejoué et `bench/ETAT.md` régénéré, chaque chiffre qui change
-expliqué ; carte de P2-341 rejouée avant / après.
+Décisions du 30 novembre (point 23) et du 3 décembre (point 26, Q27). Carte de
+précision (`agent/specs/P2-341.md`, chemin `Ecluse.redact`) : 389 adresses trop
+prolongées (« 84014 PORT SUR SAONE ACCUEIL DU PUBLIC », ligne suivante emportée)
+et 345 trop courtes (« 02442 FLAVIBNY LE GRAND ET » sans « BEAURAIN » ; commune
+après la voie restée hors masque).
+**Adresses trop courtes (fuites partielles)** : prolonger le masquage sur une
+liste courte de mots de liaison de communes (ET, EN, LE, LA, L, D, SAINT, MONT,
+SUR, SOUS…) ; cela change le test épinglé « MORIN EN ATTENTE » (assumé : une
+commune dont le nom se prolonge masquée de trop vaut mieux qu'une fuite) ;
+chaque effet sur les masquages à tort est mesuré et listé.
+**Adresses trop prolongées** : le référentiel des communes n'est pas disponible ;
+ne pas tenter de les couper à l'aveugle (risque de fuite). Écrire la limite dans
+`LIMITES.md` avec la mesure, et ne couper que les cas où une borne sûre existe
+(retour à la ligne, ponctuation forte), sans jamais rendre une adresse moins
+couverte.
+Test d'abord (exemples de P2-341). **Fini quand** : `adresse_tronquee` à 0 sur les
+corpus de base ou chaque cas restant expliqué ; `adresse_prolongee` réduite par
+les bornes sûres, le reste expliqué et inscrit dans `LIMITES.md` ; aucune adresse
+annotée moins couverte qu'avant (fuite au caractère des adresses ≤ `main` sur
+chaque corpus) ; témoin de 480 inchangé ou expliqué ; tableau de bord rejoué et
+`bench/ETAT.md` régénéré, chaque chiffre qui change expliqué ; carte de P2-341
+rejouée avant / après.
 
 ### P2-345 — Civilités « me », « mgr », « prof » dans le détecteur des noms en minuscules (code)
 
@@ -2475,3 +2488,25 @@ toujours masqué, seul son type change. Test d'abord. **Fini quand** :
 `siren_confondu` divisé par deux au moins sur les corpus de base ; aucun nombre
 de 9 chiffres moins masqué qu'avant ; témoin SIREN et témoin de 480 inchangés ;
 tableau de bord et `ETAT.md` régénérés, chaque chiffre expliqué.
+
+### P2-347 — Règle de la carte : titres professionnels hors civilité (code)
+
+Décision du 3 décembre, point 27. P2-343 (#635) : `civilite_hors_mention` reste à
+78 parce que la carte (`bench/carte_precision.py`) compte « Pr », « Dr », « Me »
+comme civilités alors que la décision du 30 novembre les laisse en clair. Corriger
+la règle de la carte, pas le code d'Écluse. Test d'abord (cas « Dr Lefèvre » :
+ni défaut ni civilité). **Fini quand** : `civilite_hors_mention` à 0 sur les corpus
+de base, ou chaque cas restant listé (vraie civilité de genre hors masque) ; aucun
+autre chiffre de la carte ne change sans explication ; tests du banc verts.
+
+### P2-348 — Restauration exacte de la civilité (spec)
+
+Décision du 3 décembre, point 27. P2-343 laisse 93 dossiers réalistes où la
+seconde mention d'une personne (« Sophie Verdier ») est restaurée avec la civilité
+de la première (« Mme »). Concevoir (option c) un marqueur de civilité porté par le
+jeton, pour une restauration exacte à l'octet près, sans réintroduire le genre en
+clair. Document dans `agent/specs/P2-348.md` : format du marqueur, effet sur la
+cohérence d'identité et sur `Dossier`, protocole de mesure de robustesse (le
+marqueur survit-il à la réponse d'un LLM ?) avec corpus synthétique, coût et
+risque de fuite. Aucune ligne de code de production. **Fini quand** : la spec
+contient la décision recommandée, le protocole chiffré et les cas d'échec connus.
