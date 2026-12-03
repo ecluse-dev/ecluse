@@ -2968,6 +2968,30 @@ famille=liaison : 19 / 160 documents à la suite masquée, 110 / 1808 caractère
 famille=majuscule : 145 / 160 documents à la suite masquée, 2067 / 2354 caractères ; 0 adresse(s) en clair
 ecriture=libelle : 171 / 240 documents à la suite masquée, 2391 / 3294 caractères ; 0 adresse(s) en clair
 ecriture=postale : 151 / 240 documents à la suite masquée, 2058 / 3365 caractères ; 0 adresse(s) en clair
+## liaison finale suivie d'un nom (P2-352) : Ecluse.redact (chemin du produit), voisin à masquer
+liaison finale : 480 documents, 0 à voisin en partie en clair (0 caractères), 0 adresse(s) en partie en clair, 0 refus (Ecluse.redact)
+famille=civilite : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+famille=etablissement : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+famille=nom_complet : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+famille=prenom_seul : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+famille=titre : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+ecriture=libelle : 0 / 240 documents à voisin en clair, 0 adresse(s) en clair
+ecriture=postale : 0 / 240 documents à voisin en clair, 0 adresse(s) en clair
+liaison=en : 0 / 112 documents à voisin en clair, 0 adresse(s) en clair
+liaison=et : 0 / 47 documents à voisin en clair, 0 adresse(s) en clair
+liaison=les : 0 / 120 documents à voisin en clair, 0 adresse(s) en clair
+liaison=sous : 0 / 50 documents à voisin en clair, 0 adresse(s) en clair
+liaison=sur : 0 / 151 documents à voisin en clair, 0 adresse(s) en clair
+cadre=libelle : 0 / 160 documents à voisin en clair, 0 adresse(s) en clair
+cadre=ligne : 0 / 160 documents à voisin en clair, 0 adresse(s) en clair
+cadre=phrase : 0 / 160 documents à voisin en clair, 0 adresse(s) en clair
+## liaison finale, témoin sans commune (P2-352) : Ecluse.redact (chemin du produit)
+liaison finale : 480 documents, 0 à voisin en partie en clair (0 caractères), 0 adresse(s) en partie en clair, 0 refus (Ecluse.redact)
+famille=civilite : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+famille=etablissement : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+famille=nom_complet : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+famille=prenom_seul : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+famille=titre : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
 ## communes en capitales : nom en partie en clair après CEDEX (P2-183, P2-185) : Ecluse.redact (chemin du produit)
 cedex commune longue : 139500 adresses, 0 avec au moins un caractère en clair, 0 refus (Ecluse.redact)
 cedex=CEDEX n : 0 / 139500 en défaut, fuite au caractère 0.0 % (0 / 3117758) ; commune 0, mot CEDEX 0, numéro 0
@@ -3005,10 +3029,10 @@ commune suivie, règles candidates (toute ligne, sans condition de casse) : 480 
 règle=exact_prefixe : 4449 / 6659 caractères de suite masqués (+0), 322 documents (+0), 0 adresse(s) en partie en clair
 règle=exact_ligne : 4449 / 6659 caractères de suite masqués (+0), 322 documents (+0), 0 adresse(s) en partie en clair
 règle=fin_de_ligne : 5144 / 6659 caractères de suite masqués (+695), 373 documents (+51), 0 adresse(s) en partie en clair
-commune suivie, règles candidates (texte sans aucune minuscule seulement) : 480 documents, 6155 / 6659 caractères de suite masqués avec Ecluse.redact seul (470 documents), 0 adresse(s) en partie en clair
-règle=exact_prefixe : 6155 / 6659 caractères de suite masqués (+0), 470 documents (+0), 0 adresse(s) en partie en clair
-règle=exact_ligne : 6155 / 6659 caractères de suite masqués (+0), 470 documents (+0), 0 adresse(s) en partie en clair
-règle=fin_de_ligne : 6631 / 6659 caractères de suite masqués (+476), 476 documents (+6), 0 adresse(s) en partie en clair
+commune suivie, règles candidates (texte sans aucune minuscule seulement) : 480 documents, 6167 / 6659 caractères de suite masqués avec Ecluse.redact seul (470 documents), 0 adresse(s) en partie en clair
+règle=exact_prefixe : 6167 / 6659 caractères de suite masqués (+0), 470 documents (+0), 0 adresse(s) en partie en clair
+règle=exact_ligne : 6167 / 6659 caractères de suite masqués (+0), 470 documents (+0), 0 adresse(s) en partie en clair
+règle=fin_de_ligne : 6631 / 6659 caractères de suite masqués (+464), 476 documents (+6), 0 adresse(s) en partie en clair
 # coût sur les témoins sans adresse annotée : noms de communes de forme neutre (P2-206), puis témoins P2-167 et P2-187
 # témoin commune neutre (P2-206)
 témoin sans adresse annotée, règles candidates : 400 phrases, 110 avec une adresse prédite par Ecluse.redact, aucune adresse annotée
@@ -3058,18 +3082,18 @@ variante=accents : 80 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; d
 variante=st : 170 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=apostrophe_collee : 69 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=tiret_colle : 246 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
-variante=lettre_fautive : 261 adresses, Ecluse.redact seul 27 ; exact 27 ; normalise 27 ; distance1 0
-variante=lettre_omise : 261 adresses, Ecluse.redact seul 25 ; exact 25 ; normalise 25 ; distance1 0
-écritures hors référentiel (cinq variantes) : 1007 adresses, Ecluse.redact seul 52 ; exact 52 ; normalise 52 ; distance1 0
+variante=lettre_fautive : 261 adresses, Ecluse.redact seul 25 ; exact 25 ; normalise 25 ; distance1 0
+variante=lettre_omise : 261 adresses, Ecluse.redact seul 24 ; exact 24 ; normalise 24 ; distance1 0
+écritures hors référentiel (cinq variantes) : 1007 adresses, Ecluse.redact seul 49 ; exact 49 ; normalise 49 ; distance1 0
 # table reduite (261 noms)
 variante=reference : 261 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=accents : 80 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=st : 170 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=apostrophe_collee : 69 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=tiret_colle : 246 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
-variante=lettre_fautive : 261 adresses, Ecluse.redact seul 27 ; exact 27 ; normalise 27 ; distance1 0
-variante=lettre_omise : 261 adresses, Ecluse.redact seul 25 ; exact 25 ; normalise 25 ; distance1 0
-écritures hors référentiel (cinq variantes) : 1007 adresses, Ecluse.redact seul 52 ; exact 52 ; normalise 52 ; distance1 0
+variante=lettre_fautive : 261 adresses, Ecluse.redact seul 25 ; exact 25 ; normalise 25 ; distance1 0
+variante=lettre_omise : 261 adresses, Ecluse.redact seul 24 ; exact 24 ; normalise 24 ; distance1 0
+écritures hors référentiel (cinq variantes) : 1007 adresses, Ecluse.redact seul 49 ; exact 49 ; normalise 49 ; distance1 0
 ## courriers en capitales (P2-210) : Ecluse.redact (chemin du produit), masquage en trop et adresses annotées
 courriers : 400 courriers, 3185 lignes, 970 adresses annotées, 0 courrier(s) à adresse en partie en clair (Ecluse.redact)
 masquage en trop : 0 courriers / 400, 0 lignes / 3185
@@ -3354,7 +3378,7 @@ colonne de 10 nombres de 11 chiffres (tirage uniforme) : 0 détection(s) travers
 colonne de 2 nombres de 13 chiffres (tirage uniforme) : 0 détection(s) traversant une coupure sur 2000 colonnes
 colonne de 10 nombres de 13 chiffres (tirage uniforme) : 0 détection(s) traversant une coupure sur 2000 colonnes
 ## avertissements homonymes sur les témoins (P2-320) : Ecluse.redact (chemin du produit)
-avertissements homonymes, casse ordinaire : 42 corpus, 81296 documents, 0 avertis, pire 0.00 %
+avertissements homonymes, casse ordinaire : 44 corpus, 82256 documents, 0 avertis, pire 0.00 %
 avertissements homonymes, minuscules, mixte, phrase et transcrit : 27 corpus, 14613 documents, 28 avertis, pire 2.25 % (corpus_flou_realiste_minuscules)
 avertissements homonymes, tournures sans nom : 8 / 400 (2.00 %)
 avertissements homonymes, tournures de personne (corpus fait de ces tournures, sans seuil) : 36 / 480 (7.50 %)
@@ -3794,3 +3818,44 @@ aussi (comparées document par document).
 
 Aucun autre corpus ne change : `realiste` et `temoin` du générateur ont la même
 empreinte qu'avant (test `bench/test_civilites_adversarial.py`). Non rejoué : Presidio.
+
+## Liaison finale suivie d'un nom (P2-352, 3 décembre 2026)
+
+Rejeu complet de `bash bench/etat.sh` sur `main` (`0e1a582`) puis sur la branche de P2-352,
+graine 42, corpus du dépôt. **Chemin mesuré : `Ecluse.redact`** (ce que reçoit le LLM) ; ni le
+moteur seul (`ecluse_core`) ni `run_ecluse.dart` ne sont en jeu. Le bloc « Valeurs courantes
+contrôlées » était conforme avant la tâche (`controle_etat.py` : conforme) ; il l'est de nouveau
+après, avec deux sections ajoutées.
+
+Défaut (constat de P2-351) : « 12000 LA CHAPELLE SUR Sophie Verdier » → « [ADRESSE_1] Verdier ».
+Le motif de commune (un mot puis trois au plus) prend « Sophie » comme quatrième mot ; l'adresse,
+plus longue, l'emporte au chevauchement sur le nom, et la fin du nom reste en clair. Aucun corpus
+ne le couvrait. Nouveau balayage `generate_corpus_liaison_finale.py` (480 documents, cinq familles
+de voisin, deux écritures, trois cadres) et son témoin sans commune (mêmes voisins, 480 documents).
+Correction, dans `AdresseDetector._finRetenue` : quand la commune contient une liaison et qu'un
+nom ou un établissement **dépasse** la fin de l'adresse en commençant dans ses mots de commune
+(après le premier), l'adresse s'arrête avant lui ; l'entité voisine est masquée en entier. La garde
+de P2-351 est aussi posée sur la prolongation derrière une liaison finale.
+
+| Ligne | Avant | Après | Cause |
+|---|---|---|---|
+| liaison finale, documents à voisin en partie en clair | **46 / 480** (348 caractères) | **0 / 480** | corrigé ; avant : `civilite` 14, `etablissement` 21, `nom_complet` 11, `prenom_seul` 0, `titre` 0 |
+| liaison finale, adresses en partie en clair | 0 | 0 | garde-fou : aucune adresse moins couverte |
+| témoin sans commune, voisins en partie en clair | 0 / 480 | 0 / 480 | les 46 fuites venaient de la cause corrigée, pas d'un voisin non détecté |
+| écritures hors référentiel, adresses en partie en clair (1 007) | 52 | 49 | **effet non prévu, favorable** : 7 documents où une fin de commune mal orthographiée (« SAYNT MARTIN DE », « SQINT PAUL ») est lue comme un nom ; elle est désormais masquée sous `nom` au lieu de rester sous `adresse` ou en clair |
+| commune suivie (capitales), caractères de suite masqués | 6 155 / 6 659 | 6 167 / 6 659 | **coût mesuré, sur-masquage** : 2 documents où « ENTRE NOËL ET » (faux nom du détecteur de noms en capitales) n'est plus avalé par l'adresse mais masqué lui-même : +12 caractères ordinaires masqués |
+| commune suivie (casse ordinaire), carte, F1 de tous les corpus, identifiants, noms | inchangés | inchangés | |
+| avertissements homonymes, casse ordinaire | 42 corpus, 81 296 documents | 44 corpus, 82 256 documents | les deux corpus ajoutés (2 × 480), 0 avertissement |
+
+Coût : la première version relisait la ligne entière avec les détecteurs de noms à chaque
+adresse (quadratique : `cout_casse_test` ne terminait plus sur une ligne de 300 répétitions).
+La lecture est bornée à une fenêtre de 40 caractères avant et 120 après l'adresse, sur la
+ligne ; test de coût linéaire ajouté (`adresse_liaison_finale_nom_voisin_test.dart`). Les
+chiffres ci-dessus sont ceux du code à fenêtre, rejoués en entier.
+
+Document par document (tous les `pred_*.jsonl` de `flou/`, `qi/`, `dossiers/`, `patho/`,
+`transcrit/`, avant sur `main` puis après ; `bench/comparaison_couverture.py`) : **0 document
+moins masqué**, 9 documents plus masqués (2 de `commune_suivie` capitales, 7 des écritures hors
+référentiel), 489 583 identiques, 0 refus. Non vérifié : une phrase dont la commune finit sur une
+liaison suivie d'un nom que **aucun** détecteur ne reconnaît (un nom inconnu du lexique, en
+minuscules) reste prolongée comme avant : la garde ne devine pas. Non rejoué : Presidio.

@@ -691,6 +691,30 @@ mots neutres : 78 mots, 31200 phrases, 218 nombre(s) masqué(s) en adresse, 0 so
   mot=vers : capitales 0 / 200, ordinaire 0 / 200
   mot=à : capitales 0 / 100, ordinaire 0 / 100 ; sans accent : capitales 0 / 100, ordinaire 0 / 100
   types sur le nombre : adresse 218
+## liaison finale suivie d'un nom (P2-352) : Ecluse.redact (chemin du produit), voisin à masquer
+liaison finale : 480 documents, 0 à voisin en partie en clair (0 caractères), 0 adresse(s) en partie en clair, 0 refus (Ecluse.redact)
+  famille=civilite : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+  famille=etablissement : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+  famille=nom_complet : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+  famille=prenom_seul : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+  famille=titre : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+  ecriture=libelle : 0 / 240 documents à voisin en clair, 0 adresse(s) en clair
+  ecriture=postale : 0 / 240 documents à voisin en clair, 0 adresse(s) en clair
+  liaison=en : 0 / 112 documents à voisin en clair, 0 adresse(s) en clair
+  liaison=et : 0 / 47 documents à voisin en clair, 0 adresse(s) en clair
+  liaison=les : 0 / 120 documents à voisin en clair, 0 adresse(s) en clair
+  liaison=sous : 0 / 50 documents à voisin en clair, 0 adresse(s) en clair
+  liaison=sur : 0 / 151 documents à voisin en clair, 0 adresse(s) en clair
+  cadre=libelle : 0 / 160 documents à voisin en clair, 0 adresse(s) en clair
+  cadre=ligne : 0 / 160 documents à voisin en clair, 0 adresse(s) en clair
+  cadre=phrase : 0 / 160 documents à voisin en clair, 0 adresse(s) en clair
+## liaison finale, témoin sans commune (P2-352) : Ecluse.redact (chemin du produit)
+liaison finale : 480 documents, 0 à voisin en partie en clair (0 caractères), 0 adresse(s) en partie en clair, 0 refus (Ecluse.redact)
+  famille=civilite : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+  famille=etablissement : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+  famille=nom_complet : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+  famille=prenom_seul : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+  famille=titre : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
 ## identifiant suivi d'un nombre (P2-174) : Ecluse.redact (chemin du produit)
 identifiant suivi : 4800 documents, 1 identifiant(s) non couvert(s), 2 type(s) faux, 2 suite(s) avalée(s), 2 document(s) en défaut
   type_id=finess : 1 / 1200 en défaut, 1 non couvert(s)
