@@ -2616,8 +2616,8 @@ aucun détecteur : 0 / 5600 documents (IC 95 % [0.000 ; 0.0686] %)
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 159 159 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 400 400 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 479 479 83.7% 83.7% 83.7% 100.0% 2.5%
-GLOBAL 1677 1677 95.3% 95.3% 95.3% 100.0% 0.7%
+nom 479 479 100.0% 100.0% 100.0% 100.0% 0.0%
+GLOBAL 1677 1677 100.0% 100.0% 100.0% 100.0% 0.0%
 entites predites 1677
 # adversarial
 restaurations non identiques (harmonisation, LIMITES 5.3) : 62
@@ -2633,8 +2633,8 @@ entites predites 0
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 159 159 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 400 400 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 479 458 87.6% 83.7% 85.6% 97.8% 4.1%
-GLOBAL 1677 1656 96.6% 95.3% 95.9% 99.4% 1.1%
+nom 479 458 100.0% 95.6% 97.8% 97.8% 1.6%
+GLOBAL 1677 1656 100.0% 98.7% 99.4% 99.4% 0.4%
 entites predites 1656
 # adversarial_minuscules
 restaurations non identiques (harmonisation, LIMITES 5.3) : 61
@@ -2650,8 +2650,8 @@ entites predites 0
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 159 159 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 400 331 82.8% 68.5% 75.0% 90.6% 0.0%
-nom 479 527 76.1% 83.7% 79.7% 91.1% 3.9%
-GLOBAL 1677 1656 88.9% 87.8% 88.4% 95.2% 1.1%
+nom 479 527 86.0% 94.6% 90.1% 91.1% 1.6%
+GLOBAL 1677 1656 92.1% 90.9% 91.5% 95.2% 0.4%
 entites predites 1656
 # adversarial_majuscules
 restaurations non identiques (harmonisation, LIMITES 5.3) : 55
@@ -2667,8 +2667,8 @@ entites predites 0
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 159 159 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 400 400 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 479 458 87.6% 83.7% 85.6% 97.8% 4.1%
-GLOBAL 1677 1656 96.6% 95.3% 95.9% 99.4% 1.1%
+nom 479 458 100.0% 95.6% 97.8% 97.8% 1.6%
+GLOBAL 1677 1656 100.0% 98.7% 99.4% 99.4% 0.4%
 entites predites 1656
 # adversarial_phrase
 restaurations non identiques (harmonisation, LIMITES 5.3) : 61
@@ -3315,8 +3315,8 @@ exception P2-204 (ADELI clé fausse, confiance 0.6, avec avertissement) : positi
 # realiste largeur 60 : 3 refus
 adresse 156 156 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 397 397 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 476 476 83.6% 83.6% 83.6% 100.0% 2.6%
-GLOBAL 1662 1646 95.3% 94.3% 94.8% 99.5% 1.4%
+nom 476 476 100.0% 100.0% 100.0% 100.0% 0.0%
+GLOBAL 1662 1646 100.0% 99.0% 99.5% 99.5% 0.7%
 entités coupées par une fin de ligne : adresse 95 coupées (95 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.) ; etablissement 4 coupées (4 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.)
 # adversarial largeur 60 : 0 refus
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
@@ -3339,8 +3339,8 @@ finess 129/129 iban 262/262 nir 314/314 rpps 166/166 siren 72/72 TOTAL 943/943 (
 # realiste largeur 90 : 0 refus
 adresse 159 159 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 400 400 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 479 479 83.7% 83.7% 83.7% 100.0% 2.5%
-GLOBAL 1677 1677 95.3% 95.3% 95.3% 100.0% 0.7%
+nom 479 479 100.0% 100.0% 100.0% 100.0% 0.0%
+GLOBAL 1677 1677 100.0% 100.0% 100.0% 100.0% 0.0%
 entités coupées par une fin de ligne : adresse 83 coupées (83 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.) ; etablissement 44 coupées (44 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.)
 # adversarial largeur 90 : 0 refus
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
@@ -3912,3 +3912,24 @@ deux personnes, 0 fausse silencieuse), `temoin` 100 / 100 (le suffixe ne change 
   de variante et aucune transformation ne l'a touché (il n'est pas dans le jeton).
 - Corpus et civilités synthétiques ; une personne est une femme (« Mme », « Madame ») ou un homme
   (« M. »), les couples ont même patronyme. Non rejoué : Presidio. Aucun appel à un LLM.
+
+## Titres professionnels hors annotation, corpus réaliste (P2-355, 3 décembre 2026)
+
+Rejeu complet de `bash bench/etat.sh` sur `main` (`0e1a582`) puis sur la branche de P2-355, graine 42.
+Chemin mesuré : `Ecluse.redact` (ce que reçoit le LLM). Le gabarit « note de transmission » du générateur
+annotait « Dr Nom », « Pr Nom », « Me Nom » **avec** le titre (78 cas : 32 « Pr », 25 « Dr », 21 « Me »),
+alors que la décision du 30 novembre les laisse en clair. Test d'abord (`test_titres_realiste.py`, 78 annotations
+fautives), puis correction : le titre précède l'annotation. Texte et prédictions inchangés (même empreinte du
+texte, mêmes nombres de prédictions) ; seule la borne de début recule.
+
+| Ligne (F1 strict, noms) | Avant | Après | Cause |
+|---|---|---|---|
+| réaliste | 83,7 % | **100,0 %** | les 78 « nom » comptés faux étaient correctement masqués ; objectif N1 ≥ 99 % atteint |
+| réaliste, minuscules | 85,6 % | 97,8 % | corpus dérivé ; le reste est l'écart de casse (précision 100,0 %, rappel 95,6 %, 458 / 479 prédits) |
+| réaliste, majuscules | 79,7 % | 90,1 % | idem (précision 86,0 %, rappel 94,6 %) |
+| réaliste, phrase | 85,6 % | 97,8 % | idem |
+| mise en page, largeur 60 puis 90 (dérivé du réaliste) | 83,6 % | 100,0 % | même cause |
+| adversarial, témoin, autres corpus, carte, identifiants | inchangés | inchangés | aucun autre corpus indépendant ne change |
+
+Rappel : ces F1 sont ceux de `score.py` (annotation stricte) ; ils ne disent rien d'une fuite. Non rejoué : Presidio.
+

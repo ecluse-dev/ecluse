@@ -79,7 +79,9 @@ class CivilitesAdversarial(unittest.TestCase):
 
     def test_les_autres_corpus_du_generateur_ne_changent_pas(self):
         # realiste et temoin : mêmes empreintes qu'avant la correction.
-        attendu = {"realiste": "6a272488e53c0f34", "temoin": "9666acd3e4ed1f33"}
+        # realiste : 46c9... depuis P2-355 (titres professionnels sortis de
+        # l'annotation, texte inchange : `test_titres_realiste.py`).
+        attendu = {"realiste": "46c9dbd63244a0ff", "temoin": "9666acd3e4ed1f33"}
         for nom, usine in (("realiste", g.doc_realiste),
                            ("temoin", g.doc_temoin)):
             rng = random.Random(f"42:{nom}")
