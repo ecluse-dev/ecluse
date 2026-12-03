@@ -2623,8 +2623,8 @@ entites predites 1677
 restaurations non identiques (harmonisation, LIMITES 5.3) : 62
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 579 81.2% 79.1% 80.1% 98.7% 2.8%
-GLOBAL 1082 1067 89.8% 88.5% 89.2% 99.3% 1.3%
+nom 594 579 88.1% 85.9% 87.0% 98.7% 2.8%
+GLOBAL 1082 1067 93.5% 92.2% 92.9% 99.3% 1.3%
 entites predites 1067
 # temoin
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
@@ -2657,8 +2657,8 @@ entites predites 1656
 restaurations non identiques (harmonisation, LIMITES 5.3) : 55
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 16 100.0% 14.0% 24.6% 24.6% 0.0%
-nom 594 658 43.6% 48.3% 45.8% 89.5% 5.7%
-GLOBAL 1082 1048 64.6% 62.6% 63.6% 89.2% 2.7%
+nom 594 658 49.7% 55.1% 52.2% 89.5% 5.7%
+GLOBAL 1082 1048 68.4% 66.3% 67.3% 89.2% 2.7%
 entites predites 1048
 # temoin_majuscules
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
@@ -3297,8 +3297,8 @@ entités coupées par une fin de ligne : adresse 95 coupées (95 couvertes, 0 en
 # adversarial largeur 60 : 0 refus
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 579 81.2% 79.1% 80.1% 98.7% 2.8%
-GLOBAL 1082 1067 89.8% 88.5% 89.2% 99.3% 1.3%
+nom 594 579 88.1% 85.9% 87.0% 98.7% 2.8%
+GLOBAL 1082 1067 93.5% 92.2% 92.9% 99.3% 1.3%
 entités coupées par une fin de ligne : adresse 106 coupées (106 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.) ; etablissement 0 coupées (0 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.)
 # temoin largeur 60 : 0 refus
 entites predites 0
@@ -3321,8 +3321,8 @@ entités coupées par une fin de ligne : adresse 83 coupées (83 couvertes, 0 en
 # adversarial largeur 90 : 0 refus
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 579 81.2% 79.1% 80.1% 98.7% 2.8%
-GLOBAL 1082 1067 89.8% 88.5% 89.2% 99.3% 1.3%
+nom 594 579 88.1% 85.9% 87.0% 98.7% 2.8%
+GLOBAL 1082 1067 93.5% 92.2% 92.9% 99.3% 1.3%
 entités coupées par une fin de ligne : adresse 106 coupées (106 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.) ; etablissement 0 coupées (0 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.)
 # temoin largeur 90 : 0 refus
 entites predites 0
@@ -3680,3 +3680,26 @@ documents, 0 en défaut) ne change : seules les lignes d'adresse ci-dessus. Fuit
 caractère des adresses, corpus « écritures hors référentiel » : 2 262 → 1 053 sur 42 182 ;
 `commune_voie` : 276 → 144 sur 150 201 ; aucun document moins couvert (comparaison
 document par document, avant / après). Non rejoué : Presidio.
+
+## Bornes des noms (P2-342, 3 décembre 2026)
+
+Rejeu complet de `bash bench/etat.sh` sur `main` (`e7e571e`) puis sur la branche de
+P2-342, graine 42, corpus du dépôt. Chemin mesuré : `Ecluse.redact` (ce que reçoit le
+LLM). Le bloc « Valeurs courantes contrôlées » ci-dessus est **régénéré en entier** : il
+était en retard sur `main` depuis P2-343 (voir la section de P2-343), et les seules
+lignes qui changent à cause de P2-342 sont celles du tableau ci-dessous.
+
+| Ligne | Avant | Après | Cause |
+|---|---|---|---|
+| flou adversarial, `nom`, F1 strict (précision / rappel) | 80,1 % (81,2 / 79,1) | 87,0 % (88,1 / 85,9) | « Contacter » (et les verbes de consigne de `verbesDeConsigne`) n'est plus masqué avec le prénom et le patronyme : 40 noms trop larges en moins |
+| flou adversarial, `GLOBAL`, F1 strict | 89,2 % | 92,9 % | idem |
+| flou adversarial, `nom`, rappel souple / fuite au caractère | 98,7 % / 2,8 % | inchangés | rien n'est moins masqué |
+| flou adversarial, variantes (minuscules, majuscules, phrase) | | | mêmes deux lignes, même sens |
+| carte, `nom_prolonge` | 915 | 875 | les 40 « Contacter … » ; restent 810 (« prénom + verbe », sans lexique) et 65 (civilité hors annotation) |
+| prénom + verbe, avec `--formes-verbales` (lexique optionnel, **hors tableau de bord**) | 810 verbes masqués sur 1 280 | 0 | mesure unique de cette tâche, chemin `Ecluse.redact` + lexique ; 0 prénom en clair |
+
+Aucune autre ligne du tableau de bord ne change (identifiants, adresses, téléphones,
+établissements, QI, dossiers, transcrits, balayages CEDEX). Fuite au caractère des noms,
+document par document, adversarial et réaliste : inchangée (298 et 234 caractères), 0
+document moins couvert ; caractères de nom masqués en trop sur l'adversarial : 858 → 458.
+Non rejoué : Presidio.

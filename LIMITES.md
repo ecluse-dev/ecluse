@@ -2289,6 +2289,39 @@ tests. **Non traité** : les noms dans les noms de fichiers, URL, logins et chem
 `pierre.dupont`, `@pierre_dupont`, `C:\Users\Zorglub`) restent en clair — le séparateur `_`, `-`, `.` ou l'absence de séparation
 (`BilanPierreDupont`) fait un seul mot ; « Bilan-Pierre-Dupont.pdf » masque le prénom mais pas le reste.
 
+**Bornes des noms (P2-342, N1, décision du 30 novembre 2026, point 23).** Mesure : chemin
+`Ecluse.redact`, carte de P2-341 rejouée avant / après. `nom_prolonge` : **915 → 875** (F1 strict des noms de l'adversarial 80,1 → 87,0 %). Ce qui est
+corrigé : un **verbe de consigne** à l'infinitif ou à l'impératif qui ouvre la ligne (« Contacter
+Mei-Ling Aubry », « Appeler Pierre Dupont ») n'est plus pris pour un voisin du prénom (liste fermée
+`verbesDeConsigne`, 36 formes) : le prénom et le patronyme restent masqués, seul le verbe est rendu
+(40 cas du corpus adversarial, 858 → 458 caractères masqués en trop sur ce corpus, fuite au
+caractère des noms inchangée : 298 sur l'adversarial, 234 sur le réaliste). Le mot capitalisé qui
+n'est **pas** dans la liste (« Bilan », « Patient », « Merci », « Mardi », un verbe hors liste) reste
+couvert comme avant : la règle de P2-70 (« on ne sait pas lequel est le patronyme ») est tenue.
+**Ce qui n'est pas corrigé, et pourquoi** (les 875 restants) :
+
+- *« Thomas stérilise » (810, corpus `prenom_verbe`).* Sans casse, un prénom suivi d'un mot ne se
+  distingue pas d'un prénom suivi d'un patronyme en minuscules (« julien chevrier ») : couper sans
+  savoir que le mot est un verbe rendrait un patronyme silencieux (principe 0). La liste fermée des
+  verbes courants (P2-240, P2-242) ne couvre que ce qu'elle nomme ; **le remède est le lexique
+  optionnel** (`ecluse_lexique`, Morphalou, LGPL-LR, décision du 22 novembre) : mesuré avec
+  `--formes-verbales`, chemin `Ecluse.redact` + lexique, **810 → 0 verbe masqué, 0 prénom en
+  clair** sur les 1 280 phrases. Il reste hors du chemin par défaut (licence, cœur Apache 2.0) :
+  c'est une décision du mainteneur, pas une correction de détecteur.
+- *Civilité hors annotation (65, corpus adversarial).* « M. », « Monsieur », « Madame »,
+  « Mademoiselle », « Mme » sont masqués avec le nom depuis P2-343 ; **65 annotations du corpus
+  adversarial excluent encore la civilité** (118 l'incluent) : défaut d'annotation du générateur,
+  pas de masquage. Si ces 65 annotations incluaient la civilité, le F1 strict des noms de
+  l'adversarial passerait de 87,0 % à **98,0 %** (calcul sur les comptes de la carte : 65 de plus
+  en appariement strict, 510 + 65 sur 579 masqués et 594 annotés).
+- *Titres professionnels annotés dans le nom (78, corpus réaliste).* « Dr », « Pr », « Me »
+  restent en clair (décision du 30 novembre) alors que l'annotation les inclut : règle de la
+  carte, tâche P2-347.
+
+Les objectifs « F1 strict ≥ 99 % (réaliste) et ≥ 98 % (adversarial) » ne sont donc **pas atteints**
+par le code seul : le réaliste est à 83,7 % tant que P2-347 (règle de la carte) n'est pas fusionnée, l'adversarial
+à 87,0 % tant que les 65 annotations ne sont pas corrigées.
+
 **Restauration d'un chemin Windows (P2-72).** Trouvé en sondant des noms dans des chemins (1ᵉʳ novembre 2026), sur un défaut introduit par P2-31
 et documenté alors comme « effet de bord assumé » : `C:\Users\Jean Dupont\Documents` devient `C:\Users\[NOM_1]\Documents`, et
 `Ecluse.restore` rendait `C:\UsersJean Dupont\Documents` : la tolérance à l'échappement Markdown consommait la barre oblique devant le jeton.
