@@ -1641,11 +1641,21 @@ après (carte de P2-341).
   Avoir ») ; 1 : titre devant CEDEX (« Bourg Madame »). Sans lexique des communes, aucune
   de ces classes n'a de borne sûre : « EN TOURNE A FUY » et « EN ATTENDANT A FUY » ont la
   même forme.
-- *Défaut connu, avant P2-351 (constat, non corrigé ici).* La prolongation d'un nom qui
-  **finit** sur une liaison (P2-344) n'a pas la garde de P2-351 : « 12000 LA CHAPELLE SUR
-  Sophie Verdier » devient « [ADRESSE_1] Verdier » sur `main` (« Sophie » avalé, le nom
-  écarté au chevauchement, « Verdier » en clair), de même « SAINT ERME OUTRE ET Jean
-  Moulin ». Reproduit sur `main` au commit `b2d1db2`, aucun corpus du dépôt ne le couvre.
+- *Nom voisin après une liaison finale (P2-352, 3 décembre 2026).* Une commune qui
+  **finit** sur une liaison (« 12000 LA CHAPELLE SUR », « SAINT ERME OUTRE ET ») prenait le
+  mot suivant comme dernier mot de commune ; devant « Sophie Verdier », l'adresse plus longue
+  l'emportait au chevauchement et « Verdier » restait **en clair** (constat de P2-351). Balayage
+  `generate_corpus_liaison_finale.py` (480 documents) : **46 documents à voisin en partie en
+  clair → 0** (348 caractères), 0 adresse moins couverte, 0 document moins masqué sur
+  489 583 (comparaison document par document). Règle : quand la commune contient une liaison
+  et qu'un nom ou un établissement détecté **dépasse** la fin de l'adresse en commençant dans
+  ses mots de commune, l'adresse s'arrête avant lui. **Limites** : (1) un nom qu'aucun détecteur
+  ne reconnaît (inconnu du lexique, en minuscules) reste avalé comme avant ; (2) **coût** :
+  une fin de commune lue comme un nom (« SAYNT MARTIN DE ») est masquée sous `nom` et non
+  `adresse` (7 documents des écritures hors référentiel, qui en gagnent : 52 → 49 en partie
+  en clair), et un faux nom (« ENTRE NOËL ET », capitales) n'est plus avalé par l'adresse mais
+  masqué seul : +12 caractères ordinaires sur le témoin `commune_suivie` en capitales. Le
+  masquage ne peut que s'élargir : c'est du sur-masquage, pas une fuite.
 - *Adresse trop longue.* Sans référentiel, la suite d'une commune sur la même
   ligne (« 84014 PORT SUR SAONE ACCUEIL DU PUBLIC », « 54916 BESANCON Secteur
   Nord ») ne se coupe pas : rien ne la distingue d'un nom de commune de plusieurs

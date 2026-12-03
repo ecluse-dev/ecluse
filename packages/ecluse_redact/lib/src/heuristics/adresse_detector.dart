@@ -665,9 +665,57 @@ final class AdresseDetector implements EntityDetector {
   /// fin, le reste de la ligne n'est pas masqué.
   static int _finRetenue(
       String text, RegExpMatch match, int? exact, bool neutre) {
-    if (exact == null) return _prolongeLiaison(text, match.end);
-    if (neutre) return exact;
-    return _prolongeLiaison(text, exact > match.end ? exact : match.end);
+    final int fin;
+    if (exact == null) {
+      fin = _prolongeLiaison(text, match.end);
+    } else if (neutre) {
+      fin = exact;
+    } else {
+      fin = _prolongeLiaison(text, exact > match.end ? exact : match.end);
+    }
+    return _avantVoisinQuiDepasse(text, match.start, fin);
+  }
+
+  static final RegExp _premierMotDeCommune =
+      RegExp('(?<!\\d)\\d{5}$_h+$_motCommune');
+
+  /// P2-352 (principe 0) : un nom de commune qui contient une liaison (« LA
+  /// CHAPELLE SUR », « SAINT ERME OUTRE ET ») prend le mot suivant comme
+  /// dernier mot de commune même quand ce mot ouvre un nom de personne ou un
+  /// établissement (« 12000 LA CHAPELLE SUR Sophie Verdier »). L'adresse plus
+  /// longue l'emporte au chevauchement et la fin du nom reste en clair
+  /// (« [ADRESSE_1] Verdier »). Quand un nom ou un établissement **dépasse** la
+  /// fin de l'adresse en commençant dans ses mots de commune (après le
+  /// premier), l'adresse s'arrête avant lui : l'entité voisine est alors
+  /// masquée en entier. Sans liaison dans la commune, ou quand l'entité tient
+  /// dans l'adresse, rien ne change (l'adresse la masque déjà).
+  static int _avantVoisinQuiDepasse(String text, int debut, int fin) {
+    final dernier = _premierMotDeCommune.allMatches(text.substring(debut, fin));
+    if (dernier.isEmpty) return fin;
+    final plancher = debut + dernier.last.end;
+    final suite = text.substring(plancher, fin);
+    var liaison = false;
+    for (final m in _motDeCommune.allMatches(suite)) {
+      if (_motsDeLiaison.contains(m.group(0)!.toLowerCase())) {
+        liaison = true;
+        break;
+      }
+    }
+    if (!liaison) return fin;
+    var coupe = fin;
+    for (final e in _entitesVoisines(text, debut, fin)) {
+      if (e.end > fin &&
+          e.start < fin &&
+          e.start >= plancher &&
+          e.start < coupe) {
+        coupe = e.start;
+      }
+    }
+    if (coupe == fin) return fin;
+    while (coupe > plancher && RegExp(r'\s').hasMatch(text[coupe - 1])) {
+      coupe--;
+    }
+    return coupe;
   }
 
   /// Mots de liaison qu'un nom de commune ne termine jamais (P2-344, décision
@@ -727,21 +775,40 @@ final class AdresseDetector implements EntityDetector {
     EtablissementDetector(),
   ];
 
-  /// Vrai si un détecteur de noms ou d'établissements trouve, sur la ligne de
-  /// `[debut, fin)`, une entité qui chevauche cet intervalle (P2-351). Appelée
-  /// seulement quand la prolongation au plafond se déclenche : le coût reste
-  /// celui d'une ligne.
-  static bool _entiteVoisine(String text, int debut, int fin) {
+  /// Entités de noms ou d'établissements d'une fenêtre autour de `[debut, fin)`,
+  /// avec leurs positions dans [text] (P2-351, P2-352). La fenêtre reste sur la
+  /// ligne et ne déborde que de [_fenetreAvant] caractères avant et de
+  /// [_fenetreApres] après : lire la ligne entière à chaque adresse rendait le
+  /// coût quadratique sur une ligne très longue (`cout_casse_test`). Une entité
+  /// qui chevauche `[debut, fin)` y est entière à la coupe près de sa fin, ce
+  /// qui suffit : seul le chevauchement et le début comptent.
+  static const int _fenetreAvant = 40;
+  static const int _fenetreApres = 120;
+
+  static List<({int start, int end})> _entitesVoisines(
+      String text, int debut, int fin) {
     final ligneDebut = text.lastIndexOf('\n', debut > 0 ? debut - 1 : 0) + 1;
     var ligneFin = text.indexOf('\n', fin);
     if (ligneFin < 0) ligneFin = text.length;
-    final ligne = text.substring(ligneDebut, ligneFin);
+    final a =
+        debut - _fenetreAvant > ligneDebut ? debut - _fenetreAvant : ligneDebut;
+    final b = fin + _fenetreApres < ligneFin ? fin + _fenetreApres : ligneFin;
+    final fenetre = text.substring(a, b);
+    final res = <({int start, int end})>[];
     for (final d in _detecteursVoisins) {
-      for (final e in d.detect(ligne)) {
-        if (e.start + ligneDebut < fin && e.end + ligneDebut > debut) {
-          return true;
-        }
+      for (final e in d.detect(fenetre)) {
+        res.add((start: e.start + a, end: e.end + a));
       }
+    }
+    return res;
+  }
+
+  /// Vrai si un détecteur de noms ou d'établissements trouve une entité qui
+  /// chevauche `[debut, fin)` (P2-351). Appelée seulement quand la prolongation
+  /// se déclenche ; la lecture est bornée à une fenêtre ([_entitesVoisines]).
+  static bool _entiteVoisine(String text, int debut, int fin) {
+    for (final e in _entitesVoisines(text, debut, fin)) {
+      if (e.start < fin && e.end > debut) return true;
     }
     return false;
   }
@@ -792,6 +859,12 @@ final class AdresseDetector implements EntityDetector {
       }
       final suite = _motApresLiaison.matchAsPrefix(text, f);
       if (suite == null) return f;
+      // Garde (P2-352, principe 0), la même que pour la liaison après le
+      // plafond : un nom qui finit sur une liaison (« LA CHAPELLE SUR ») ne
+      // doit pas prendre le début d'un nom ou d'un établissement voisin
+      // (« Sophie Verdier »). L'adresse plus longue l'emporterait au
+      // chevauchement et « Verdier » resterait en clair. On s'arrête avant.
+      if (_entiteVoisine(text, f, suite.end)) return f;
       f = suite.end;
     }
     return f;

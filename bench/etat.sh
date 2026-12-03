@@ -424,6 +424,24 @@ if produit "commune suivie, générateur" "$B/flou/corpus_flou_commune_suivie.js
     montre "commune suivie, score" -E "^commune suivie :|^  (famille|ecriture)=" 0 non dans_B python3 score_commune_suivie.py --corpus flou/corpus_flou_commune_suivie.jsonl --pred flou/pred_commune_suivie.jsonl || true
   fi
 fi
+# Liaison finale suivie d'un nom (P2-352, principe 0) : une adresse dont la
+# commune finit sur une liaison (« 12000 LA CHAPELLE SUR ») suivie d'un nom ou
+# d'un établissement ; le voisin ne doit pas rester en clair et l'adresse non
+# plus. Chemin mesuré : Ecluse.redact (ce que reçoit le LLM).
+echo "## liaison finale suivie d'un nom (P2-352) : Ecluse.redact (chemin du produit), voisin à masquer"
+if produit "liaison finale, générateur" "$B/flou/corpus_flou_liaison_finale.jsonl" python3 "$B/generate_corpus_liaison_finale.py" --n 480 --seed 42 --out "$B/flou/corpus_flou_liaison_finale.jsonl"; then
+  if produit "liaison finale, Ecluse.redact" "$B/flou/pred_liaison_finale.jsonl" redact run_redact_bench.dart ../../bench/flou/corpus_flou_liaison_finale.jsonl ../../bench/flou/pred_liaison_finale.jsonl; then
+    montre "liaison finale, score" -E "^liaison finale :|^  (famille|ecriture|liaison|cadre)=" 0 non dans_B python3 score_liaison_finale.py --corpus flou/corpus_flou_liaison_finale.jsonl --pred flou/pred_liaison_finale.jsonl || true
+  fi
+fi
+# Témoin : les mêmes voisins sans la commune (non-détection du voisin seul, à
+# retrancher pour isoler la fuite due à la liaison finale).
+echo "## liaison finale, témoin sans commune (P2-352) : Ecluse.redact (chemin du produit)"
+if produit "liaison finale témoin, générateur" "$B/flou/corpus_flou_liaison_finale_temoin.jsonl" python3 "$B/generate_corpus_liaison_finale.py" --n 480 --seed 42 --temoin --out "$B/flou/corpus_flou_liaison_finale_temoin.jsonl"; then
+  if produit "liaison finale témoin, Ecluse.redact" "$B/flou/pred_liaison_finale_temoin.jsonl" redact run_redact_bench.dart ../../bench/flou/corpus_flou_liaison_finale_temoin.jsonl ../../bench/flou/pred_liaison_finale_temoin.jsonl; then
+    montre "liaison finale témoin, score" -E "^liaison finale :|^  (famille)=" 0 non dans_B python3 score_liaison_finale.py --corpus flou/corpus_flou_liaison_finale_temoin.jsonl --pred flou/pred_liaison_finale_temoin.jsonl || true
+  fi
+fi
 # Même balayage, document tout en capitales (P2-183, P2-185) : texte « sans
 # aucune minuscule », branche `capitales` d'`AdresseDetector`. Chiffre de départ
 # de P2-185 ; la cause « déterminant initial » (« 01097 LA BOISSE ») doit y

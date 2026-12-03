@@ -331,6 +331,24 @@ ATTENDU = [
         (r"^  ecriture=(libelle|postale) : \d+ / \d+ documents", 2,
          "par écriture"),
     ]),
+    ("## liaison finale suivie d'un nom", [
+        (r"^liaison finale : \d+ documents, \d+ à voisin en partie en clair "
+         r"\(\d+ caractères\), \d+ adresse\(s\) en partie en clair", 1,
+         "balayage de fuite (P2-352)"),
+        (r"^  famille=(nom_complet|prenom_seul|civilite|titre|etablissement)"
+         r" : \d+ / \d+ documents", 5, "par famille de voisin"),
+        (r"^  ecriture=(libelle|postale) : \d+ / \d+ documents", 2,
+         "par écriture"),
+        (r"^  cadre=(ligne|libelle|phrase) : \d+ / \d+ documents", 3,
+         "par cadre"),
+    ]),
+    ("## liaison finale, témoin sans commune", [
+        (r"^liaison finale : \d+ documents, \d+ à voisin en partie en clair "
+         r"\(\d+ caractères\), 0 adresse\(s\) en partie en clair", 1,
+         "non-détection du voisin seul (P2-352)"),
+        (r"^  famille=(nom_complet|prenom_seul|civilite|titre|etablissement)"
+         r" : \d+ / \d+ documents", 5, "par famille de voisin"),
+    ]),
     ("## identifiant suivi d'un nombre", [
         (r"^identifiant suivi : \d+ documents, \d+ identifiant\(s\) non "
          r"couvert\(s\)", 1, "témoin identifiant suivi (P2-174)"),
