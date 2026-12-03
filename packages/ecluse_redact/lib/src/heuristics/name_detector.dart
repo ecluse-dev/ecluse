@@ -1556,7 +1556,12 @@ final class NameDetector implements EntityDetector {
           _matchPrevVirgule(text, match.start, match.end);
       final hasFreeLastNameBefore = before != null &&
           !claimed.overlaps(before.start, before.end) &&
-          !_mApresSaint(text, before);
+          !_mApresSaint(text, before) &&
+          // Verbe de consigne en tête de ligne (P2-342) : « Contacter Mei-Ling
+          // Aubry ». Le prénom garde son voisin de droite : rien ne devient
+          // silencieux, seul le verbe est rendu.
+          !verbesDeConsigne
+              .contains(text.substring(before.start, before.end).toLowerCase());
 
       final after = _matchNextCapitalizedWord(text, match.end);
       final hasFreeLastNameAfter =

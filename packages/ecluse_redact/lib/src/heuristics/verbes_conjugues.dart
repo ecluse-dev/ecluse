@@ -157,3 +157,59 @@ bool estVerbeConjugue(String mot) {
   }
   return false;
 }
+
+/// Verbes de consigne à l'infinitif ou à l'impératif (P2-342, N1), tels qu'ils
+/// ouvrent une ligne de planning ou de courrier : « Contacter Mei-Ling Aubry »,
+/// « Appeler Pierre Dupont demain ». En majuscule initiale parce qu'ils ouvrent
+/// la ligne, ils étaient pris, avec le nom qui suit, pour un nom de trois mots
+/// (règle bidirectionnelle de `NameDetector`, P2-70 : « on ne sait pas lequel
+/// est le patronyme »). Un verbe de cette liste n'est **jamais** le voisin d'un
+/// prénom qu'on couvre : le prénom et le patronyme restent masqués, le verbe est
+/// rendu (40 noms trop prolongés du corpus adversarial, carte de P2-341).
+///
+/// Liste fermée, écrite par le projet pour les consignes de contact, de
+/// convocation et de transmission ; aucun de ces mots n'est un patronyme ni un
+/// prénom du fichier de l'INSEE. Un verbe qui n'y figure pas garde le
+/// comportement d'avant (il est masqué avec le nom : sur-masquage, pas une
+/// fuite) ; un test contrôle que « Bilan », « Patient », « Merci » restent
+/// couverts. Formes en minuscules, avec accents.
+const Set<String> verbesDeConsigne = {
+  'contacter',
+  'contactez',
+  'appeler',
+  'appelez',
+  'rappeler',
+  'rappelez',
+  'joindre',
+  'joignez',
+  'prévenir',
+  'prévenez',
+  'informer',
+  'informez',
+  'avertir',
+  'avertissez',
+  'convoquer',
+  'convoquez',
+  'recevoir',
+  'recevez',
+  'rencontrer',
+  'rencontrez',
+  'relancer',
+  'relancez',
+  'solliciter',
+  'sollicitez',
+  'envoyer',
+  'envoyez',
+  'transmettre',
+  'transmettez',
+  'téléphoner',
+  'téléphonez',
+  'inviter',
+  'invitez',
+  'remercier',
+  'remerciez',
+  'demander',
+  'demandez',
+  'écrire',
+  'écrivez',
+};
