@@ -61,13 +61,21 @@ void main() {
     });
   });
 
+  test('P2-351 : « EN ATTENTE » derrière un nom de quatre mots est masqué',
+      () async {
+    expect(
+        await masque('12345 LA CHAPELLE ST MARTIN EN ATTENTE'), '[ADRESSE_1]');
+  });
+
   group('inchangé', () {
     const lignes = {
       // Texte ordinaire derrière une commune : pas un nom du référentiel.
       '70000 VESOUL - SERVICE DES ADMISSIONS':
           '[ADRESSE_1] - SERVICE DES ADMISSIONS',
       // Un début de nom long sans sa fin n'est pas un nom, avec ou sans « ST ».
-      '12345 LA CHAPELLE ST MARTIN EN ATTENTE': '[ADRESSE_1] EN ATTENTE',
+      // P2-351 : derrière un nom de quatre mots, « EN » + un mot à majuscule
+      // est pris pour la suite du nom (coût accepté, chiffré dans ETAT.md) ;
+      // la ligne d'avant, « EN ATTENTE » laissé lisible, n'est plus la règle.
       // Mot neutre en tête : la règle de la forme B reste.
       '70000 EUROS HORS TAXES': '70000 EUROS HORS TAXES',
     };
