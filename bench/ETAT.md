@@ -2623,8 +2623,8 @@ entites predites 1677
 restaurations non identiques (harmonisation, LIMITES 5.3) : 62
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 579 81.2% 79.1% 80.1% 98.7% 2.8%
-GLOBAL 1082 1067 89.8% 88.5% 89.2% 99.3% 1.3%
+nom 594 579 88.1% 85.9% 87.0% 98.7% 2.8%
+GLOBAL 1082 1067 93.5% 92.2% 92.9% 99.3% 1.3%
 entites predites 1067
 # temoin
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
@@ -2657,8 +2657,8 @@ entites predites 1656
 restaurations non identiques (harmonisation, LIMITES 5.3) : 55
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 16 100.0% 14.0% 24.6% 24.6% 0.0%
-nom 594 658 43.6% 48.3% 45.8% 89.5% 5.7%
-GLOBAL 1082 1048 64.6% 62.6% 63.6% 89.2% 2.7%
+nom 594 658 49.7% 55.1% 52.2% 89.5% 5.7%
+GLOBAL 1082 1048 68.4% 66.3% 67.3% 89.2% 2.7%
 entites predites 1048
 # temoin_majuscules
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
@@ -3297,8 +3297,8 @@ entités coupées par une fin de ligne : adresse 95 coupées (95 couvertes, 0 en
 # adversarial largeur 60 : 0 refus
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 579 81.2% 79.1% 80.1% 98.7% 2.8%
-GLOBAL 1082 1067 89.8% 88.5% 89.2% 99.3% 1.3%
+nom 594 579 88.1% 85.9% 87.0% 98.7% 2.8%
+GLOBAL 1082 1067 93.5% 92.2% 92.9% 99.3% 1.3%
 entités coupées par une fin de ligne : adresse 106 coupées (106 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.) ; etablissement 0 coupées (0 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.)
 # temoin largeur 60 : 0 refus
 entites predites 0
@@ -3321,8 +3321,8 @@ entités coupées par une fin de ligne : adresse 83 coupées (83 couvertes, 0 en
 # adversarial largeur 90 : 0 refus
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 579 81.2% 79.1% 80.1% 98.7% 2.8%
-GLOBAL 1082 1067 89.8% 88.5% 89.2% 99.3% 1.3%
+nom 594 579 88.1% 85.9% 87.0% 98.7% 2.8%
+GLOBAL 1082 1067 93.5% 92.2% 92.9% 99.3% 1.3%
 entités coupées par une fin de ligne : adresse 106 coupées (106 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.) ; etablissement 0 coupées (0 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.)
 # temoin largeur 90 : 0 refus
 entites predites 0
