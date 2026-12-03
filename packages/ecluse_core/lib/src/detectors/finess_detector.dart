@@ -34,10 +34,11 @@ import '../luhn.dart';
 /// après), l'entité est de type [EntityType.siren], à confiance haute : le
 /// mot lève l'ambiguïté que la structure ne peut pas lever, et le SIREN d'un
 /// entrepreneur individuel désigne une personne, donc il reste **masqué**. Si
-/// le mot « FINESS » est aussi dans la fenêtre, le FINESS l'emporte (deux mots
-/// contradictoires : la lecture « établissement de santé » garde son type
-/// d'avant). Sans aucun des deux mots, rien ne change : FINESS à confiance
-/// basse.
+/// le mot « FINESS » est aussi dans la fenêtre (deux mots contradictoires), le
+/// mot le plus **proche** du nombre décide, à égalité la lecture « établissement
+/// de santé » (P2-346). « RCS », « Kbis », « registre du commerce », « société »
+/// et « entreprise » nomment aussi un SIREN (P2-346).
+/// Sans aucun de ces mots, rien ne change : FINESS à confiance basse.
 ///
 /// **SIRET nommé (P2-259).** Quatorze chiffres (collés, ou groupés « 3 3 3 5 »)
 /// à moins de 40 caractères du mot « SIRET » sont masqués en entier, type
@@ -130,8 +131,21 @@ final class FinessDetector implements Detector {
   /// casse — pas besoin de pliage d'accents ici.
   static const String _contextKeyword = 'finess';
 
-  /// Mots qui nomment un SIREN (« SIRET » : son préfixe de neuf chiffres).
-  static final RegExp _sirenKeyword = RegExp('siren|siret');
+  /// Mots qui nomment un SIREN (« SIRET » : son préfixe de neuf chiffres), et
+  /// ceux qui désignent un registre d'entreprises ou une entreprise (P2-346) :
+  /// « RCS », « Kbis », « registre du commerce », « société », « entreprise ».
+  /// Un FINESS identifie un établissement de santé, jamais une société : un
+  /// nombre de neuf chiffres d'une clé juste à côté d'un de ces mots est
+  /// l'identifiant de l'entreprise. Le type change (SIREN, confiance haute),
+  /// **le nombre reste masqué** : un FINESS qu'on lirait à tort comme un SIREN
+  /// serait masqué tout autant. Le mot décide par sa **distance** au nombre
+  /// quand le mot « FINESS » est aussi dans la fenêtre (voir [_lectureDuNombre]).
+  static final RegExp _sirenKeyword = RegExp(
+    // Pas de `\b` : Dart ne compte pas « é » parmi les lettres d'un mot.
+    r'siren|siret|(?<![a-zà-ÿ])rcs(?![a-zà-ÿ])|(?<![a-zà-ÿ])kbis(?![a-zà-ÿ])|'
+    r'registre du commerce|(?<![a-zà-ÿ])soci[ée]t[ée]s?(?![a-zà-ÿ])|'
+    r'(?<![a-zà-ÿ])entreprises?(?![a-zà-ÿ])',
+  );
 
   /// Quatorze chiffres d'un SIRET, collés après compaction (P2-259).
   static final RegExp _siretCandidate = RegExp(r'(?<![0-9])[0-9]{14}(?![0-9])');
@@ -250,9 +264,7 @@ final class FinessDetector implements Detector {
       final start = match.start;
       final end = match.end;
       if (!vus.add((start, end))) continue;
-      final fenetre = _fenetre(raw, start, end);
-      final hasContext = fenetre.contains(_contextKeyword);
-      final siren = !hasContext && _sirenKeyword.hasMatch(fenetre);
+      final (hasContext, siren) = _lectureDuNombre(raw, start, end);
       // Sans contexte, neuf chiffres suivis d'un groupe court à lettre de
       // confusion d'OCR (« 697 296 556 I1 ») sont un identifiant plus long
       // (P2-276). Avec contexte ou mot SIREN, la suite ne compte pas.
@@ -341,6 +353,40 @@ final class FinessDetector implements Detector {
       );
     }
     return results;
+  }
+
+  /// Lecture d'un nombre de neuf chiffres de clé juste : `(contexte, siren)`.
+  ///
+  /// `contexte` : un mot de contexte (« FINESS » ou un mot du SIREN) est dans la
+  /// fenêtre de [_contextWindow] caractères. `siren` : le nombre est un SIREN.
+  /// Un seul des deux mots dans la fenêtre : il décide, comme avant. **Les deux
+  /// mots** (P2-346) : le plus **proche** du nombre décide, à égalité le FINESS
+  /// (la lecture d'avant). Avant, « FINESS » l'emportait toujours, et le SIREN
+  /// voisin d'un FINESS (« la société 732829320 exploite la structure FINESS
+  /// 570000125 ») était lu FINESS : 50 cas sur 100 du pendant FINESS. Le type
+  /// seul change : le nombre est masqué dans les deux lectures.
+  static (bool, bool) _lectureDuNombre(String raw, int start, int end) {
+    final debut = (start - _contextWindow).clamp(0, raw.length);
+    final fin = (end + _contextWindow).clamp(0, raw.length);
+    final fenetre = raw.substring(debut, fin).toLowerCase();
+    final a = start - debut;
+    final b = end - debut;
+    final distanceFiness = _distance(fenetre, _contextKeyword, a, b);
+    final distanceSiren = _distance(fenetre, _sirenKeyword, a, b);
+    final siren = distanceSiren != null &&
+        (distanceFiness == null || distanceSiren < distanceFiness);
+    return (distanceFiness != null || distanceSiren != null, siren);
+  }
+
+  /// Plus petit écart, en caractères, entre le nombre `[a, b)` et une
+  /// occurrence de [motif] dans [fenetre] ; `null` sans occurrence.
+  static int? _distance(String fenetre, Pattern motif, int a, int b) {
+    int? meilleure;
+    for (final m in motif.allMatches(fenetre)) {
+      final ecart = m.end <= a ? a - m.end : (m.start >= b ? m.start - b : 0);
+      if (meilleure == null || ecart < meilleure) meilleure = ecart;
+    }
+    return meilleure;
   }
 
   /// Texte en minuscules dans une fenêtre de [_contextWindow] caractères autour

@@ -173,10 +173,13 @@ réel.
 > « SIRET » (fenêtre de 40 caractères avant ou après), l'entité est de type
 > `siren` (jeton `[SIREN_n]`), toujours masquée : le SIREN d'un entrepreneur
 > individuel désigne une personne. Si le mot « FINESS » est aussi dans la
-> fenêtre, le FINESS l'emporte. Un SIREN écrit sans ce mot (« RCS », « Kbis »,
-> « numéro d'entreprise ») reste lu comme FINESS à confiance 0,5, et un
-> vrai FINESS voisin du mot « SIREN » sans le mot « FINESS » serait typé `siren` :
-> dans les deux cas le nombre est masqué, seule l'étiquette change.
+> fenêtre, c'est le mot le plus **proche** du nombre qui décide (à égalité, le
+> FINESS ; P2-346, avant : le FINESS l'emportait toujours). Les mots « RCS »,
+> « Kbis », « registre du commerce », « société » et « entreprise » nomment aussi
+> un SIREN (P2-346). Un SIREN écrit sans aucun de ces mots (« numéro
+> d'identification 732 829 320 ») reste lu comme FINESS à confiance 0,5, et un
+> vrai FINESS voisin d'un de ces mots sans le mot « FINESS » est typé `siren` :
+> dans tous les cas le nombre est masqué, seule l'étiquette change.
 
 **Heuristiques v0** (nom, adresse, date de naissance, téléphone, email,
 établissement) : aucune structure vérifiable n'existe pour ces types. La
