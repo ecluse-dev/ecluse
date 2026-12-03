@@ -489,6 +489,42 @@ final class AdresseDetector implements EntityDetector {
 
   static bool _estChiffre(int c) => c >= 0x30 && c <= 0x39;
 
+  /// Borne sûre : le début d'un autre « code postal + commune » (P2-344,
+  /// décision du 3 décembre, point 26). Quand le « type de voie » est un mot de
+  /// la commune (« 38567 LE PASSAGE CEDEX 8 », « 21320 CHEMIN D AISEY ») et que
+  /// l'adresse est étendue jusqu'au vrai code postal ([_debutDepuisCodePostal]),
+  /// le motif de voie emporte aussi **la ligne suivante** : « 38567 LE PASSAGE
+  /// CEDEX 8⏎78726 AIGREMONT » ne faisait qu'un masquage (92 adresses de
+  /// `commune_voie`, carte de P2-341). La vue de détection recolle « 8⏎78726 »
+  /// (coupure d'identifiant, `_coupuresDeLigne`) : ici le saut de ligne n'est
+  /// parfois plus visible, d'où une borne qui ne dépend pas de lui.
+  ///
+  /// L'adresse s'arrête alors devant le dernier « code postal + commune » **si
+  /// et seulement si** celui-ci couvre tout le reste du motif et que le dernier
+  /// passage de [_detecte] le retiendra de toute façon (ni la garde des unités
+  /// ou des quantités, ni celle des confusions d'OCR ne l'écarte) : rien ne
+  /// repasse en clair, il est masqué à part. Sinon le motif est gardé tel quel,
+  /// au caractère près : sans référentiel des communes, une borne ailleurs qu'à
+  /// un code postal serait un pari (`LIMITES.md`).
+  static int _finAvantDernierCodePostal(
+      String text, int debut, int fin, List<_Range> retenus) {
+    _Range? dernier;
+    for (final r in retenus) {
+      if (r.start >= fin) break;
+      if (r.end >= fin && r.start > debut) dernier = r;
+    }
+    if (dernier == null) return fin;
+    if (_communeFaiteDeConfusables(
+        text.substring(dernier.start, dernier.end))) {
+      return fin;
+    }
+    var f = dernier.start;
+    while (f > debut && _estSeparateur(text.codeUnitAt(f - 1))) {
+      f--;
+    }
+    return f > debut ? f : fin;
+  }
+
   /// Blancs, virgule et fin de ligne : ce qui peut séparer deux adresses
   /// sans être une valeur à masquer.
   static bool _estSeparateur(int c) =>
@@ -625,10 +661,62 @@ final class AdresseDetector implements EntityDetector {
   /// commune commence par un mot neutre ([neutre], « 70000 LES PLACES
   /// RESTANTES »), seul le nom exact justifie l'adresse : elle s'arrête à sa
   /// fin, le reste de la ligne n'est pas masqué.
-  static int _finRetenue(RegExpMatch match, int? exact, bool neutre) {
-    if (exact == null) return match.end;
+  static int _finRetenue(
+      String text, RegExpMatch match, int? exact, bool neutre) {
+    if (exact == null) return _prolongeLiaison(text, match.end);
     if (neutre) return exact;
-    return exact > match.end ? exact : match.end;
+    return _prolongeLiaison(text, exact > match.end ? exact : match.end);
+  }
+
+  /// Mots de liaison qu'un nom de commune ne termine jamais (P2-344, décision
+  /// du 3 décembre, point 26) : « BHUYS ET MORIN EN [BRIE] », « SAINT ERME
+  /// OUTRE ET [RAMECOURT] », « LA CHAPELLE SUR MONT [BLANC] », « L [ILE] ». Le
+  /// motif s'arrête au plafond de mots ; quand il tombe sur l'un de ceux-ci,
+  /// la fin du nom est restée en clair (fuite partielle : 288 adresses du
+  /// corpus des écritures hors référentiel, carte de P2-341). Le signal est
+  /// structurel (aucun lexique de communes) : un nom ne finit pas sur « ET ».
+  ///
+  /// « DE », « DU », « DES », « AU » et « AUX » n'en font pas partie : ils
+  /// ouvrent aussi du texte ordinaire (« BESANÇON ET ENVIRONS DU GRAND EST »,
+  /// épinglé par `adresse_commune_longue_cedex_test.dart`). Leur cas reste une
+  /// limite (`LIMITES.md`).
+  static const Set<String> _motsDeLiaison = {
+    'et', 'en', 'le', 'la', 'les', 'l', 'd', 'sur', 'sous', //
+    'saint', 'sainte', 'st', 'ste', 'mont',
+  };
+
+  /// Mots de commune pris au plus après un mot de liaison (« L ILE » : un mot
+  /// suffit ; deux liaisons de suite en demandent davantage).
+  static const int _prolongationMax = 3;
+
+  static final RegExp _motFinal = RegExp(r'\p{L}+$', unicode: true);
+  static final RegExp _motApresLiaison =
+      RegExp('[ \\u00A0\\u202F\'’-]{1,3}(?!$_titres$_finDeTitre)'
+          '($_motCommune)');
+
+  /// Fin de l'adresse prolongée sur la **même ligne** tant qu'elle finit sur
+  /// un mot de liaison suivi d'un mot de commune à majuscule initiale (au plus
+  /// [_prolongationMax] mots). Jamais au-delà d'un saut de ligne, d'une
+  /// ponctuation ou d'un mot en minuscules : « 70000 Vesoul et Besançon »
+  /// reste « [ADRESSE_1] et Besançon ». Le masquage ne peut que s'élargir.
+  static int _prolongeLiaison(String text, int fin) {
+    var f = fin;
+    for (var i = 0; i < _prolongationMax; i++) {
+      final debut = f > 24 ? f - 24 : 0;
+      final dernier = _motFinal.firstMatch(text.substring(debut, f));
+      if (dernier == null) return f;
+      final avantMot = debut + dernier.start;
+      // Le mot final doit être un mot entier (précédé d'un non-lettre).
+      if (avantMot > 0 &&
+          RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(text[avantMot - 1])) {
+        return f;
+      }
+      if (!_motsDeLiaison.contains(dernier.group(0)!.toLowerCase())) return f;
+      final suite = _motApresLiaison.matchAsPrefix(text, f);
+      if (suite == null) return f;
+      f = suite.end;
+    }
+    return f;
   }
 
   /// Position du code postal dans une adresse reconnue par un motif de voie :
@@ -718,9 +806,13 @@ final class AdresseDetector implements EntityDetector {
       final exact = _nomExact(text, match, capitales, seul: false);
       final neutre = capitales && _communeNeutre(match);
       if (neutre && exact == null) continue;
-      final end = _finRetenue(match, exact, neutre);
+      var end = _finRetenue(text, match, exact, neutre);
       final start = debutReel(match, numerote: true);
       if (start == null) continue;
+      if (start != match.start) {
+        end =
+            _finAvantDernierCodePostal(text, start, end, codesPostauxRetenus());
+      }
       results.add(
         DetectedEntity(
           type: EntityType.adresse,
@@ -742,9 +834,13 @@ final class AdresseDetector implements EntityDetector {
       final exact = _nomExact(text, match, capitales, seul: false);
       final neutre = capitales && _communeNeutre(match);
       if (neutre && exact == null) continue;
-      final end = _finRetenue(match, exact, neutre);
+      var end = _finRetenue(text, match, exact, neutre);
       final start = debutReel(match, numerote: false);
       if (start == null) continue;
+      if (start != match.start) {
+        end =
+            _finAvantDernierCodePostal(text, start, end, codesPostauxRetenus());
+      }
       if (claimed.chevauche(start, end)) continue;
       results.add(
         DetectedEntity(
@@ -785,7 +881,7 @@ final class AdresseDetector implements EntityDetector {
       final neutre = capitales && _communeNeutre(match);
       if (neutre && exact == null) continue;
       final start = match.start;
-      final end = _finRetenue(match, exact, neutre);
+      final end = _finRetenue(text, match, exact, neutre);
       if (_estIntroduitParQuantite(text, start)) continue;
       // Mot de commune fait seulement de chiffres et de confusions d'OCR,
       // avec au moins un chiffre (« 05214 oo1l », « 43751 o8669 ») : un code

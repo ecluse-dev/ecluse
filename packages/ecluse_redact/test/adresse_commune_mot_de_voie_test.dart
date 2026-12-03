@@ -48,14 +48,16 @@ void main() {
     });
 
     test('mot de voie au milieu du nom, sans CEDEX, en capitales', () async {
-      // Rien en clair, mais un seul jeton pour les deux lignes : en capitales,
-      // le texte d'ombre écrit « la Chaussee » (déterminant en minuscules),
-      // n'y voit pas un « code postal + commune » et étend la voie jusqu'au
-      // code postal. Limite écrite dans `LIMITES.md`.
+      // Avant P2-344, un seul jeton pour les deux lignes : en capitales, le
+      // texte d'ombre écrit « la Chaussee » (déterminant en minuscules), n'y
+      // voit pas un « code postal + commune » et étendait la voie jusqu'au
+      // code postal suivant. L'adresse s'arrête maintenant devant ce code
+      // postal, retenu à part : une adresse par ligne, rien de moins masqué.
       await attend(
           'COURRIER À ADRESSER À :\n80691 LA CHAUSSEE TIRANCOURT\n'
               '80000 AMIENS\nMERCI DE VOTRE RETOUR.',
-          'COURRIER À ADRESSER À :\n[ADRESSE_1]\nMERCI DE VOTRE RETOUR.');
+          'COURRIER À ADRESSER À :\n[ADRESSE_1]\n[ADRESSE_2]\n'
+              'MERCI DE VOTRE RETOUR.');
     });
 
     test('le même sans déterminant : une adresse par ligne', () async {

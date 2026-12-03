@@ -2616,15 +2616,15 @@ aucun détecteur : 0 / 5600 documents (IC 95 % [0.000 ; 0.0686] %)
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 159 159 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 400 400 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 479 479 16.3% 16.3% 16.3% 100.0% 27.7%
-GLOBAL 1677 1677 76.1% 76.1% 76.1% 100.0% 7.5%
+nom 479 479 83.7% 83.7% 83.7% 100.0% 2.5%
+GLOBAL 1677 1677 95.3% 95.3% 95.3% 100.0% 0.7%
 entites predites 1677
 # adversarial
 restaurations non identiques (harmonisation, LIMITES 5.3) : 62
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 579 73.2% 71.4% 72.3% 98.7% 11.0%
-GLOBAL 1082 1067 85.5% 84.3% 84.9% 99.3% 5.3%
+nom 594 579 81.2% 79.1% 80.1% 98.7% 2.8%
+GLOBAL 1082 1067 89.8% 88.5% 89.2% 99.3% 1.3%
 entites predites 1067
 # temoin
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
@@ -2633,15 +2633,15 @@ entites predites 0
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 159 159 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 400 400 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 479 458 12.4% 11.9% 12.2% 97.8% 30.0%
-GLOBAL 1677 1656 75.8% 74.8% 75.3% 99.4% 8.1%
+nom 479 458 87.6% 83.7% 85.6% 97.8% 4.1%
+GLOBAL 1677 1656 96.6% 95.3% 95.9% 99.4% 1.1%
 entites predites 1656
 # adversarial_minuscules
 restaurations non identiques (harmonisation, LIMITES 5.3) : 61
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 560 66.8% 63.0% 64.8% 97.1% 14.1%
-GLOBAL 1082 1048 82.3% 79.7% 80.9% 98.4% 6.8%
+nom 594 560 87.9% 82.8% 85.3% 97.1% 5.7%
+GLOBAL 1082 1048 93.5% 90.6% 92.0% 98.4% 2.7%
 entites predites 1048
 # temoin_minuscules
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
@@ -2650,15 +2650,15 @@ entites predites 0
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 159 159 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 400 331 82.8% 68.5% 75.0% 90.6% 0.0%
-nom 479 527 9.9% 10.9% 10.3% 91.1% 30.0%
-GLOBAL 1677 1656 67.9% 67.0% 67.4% 95.2% 8.1%
+nom 479 527 76.1% 83.7% 79.7% 91.1% 3.9%
+GLOBAL 1677 1656 88.9% 87.8% 88.4% 95.2% 1.1%
 entites predites 1656
 # adversarial_majuscules
 restaurations non identiques (harmonisation, LIMITES 5.3) : 55
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 16 100.0% 14.0% 24.6% 24.6% 0.0%
-nom 594 658 25.7% 28.5% 27.0% 89.5% 14.1%
-GLOBAL 1082 1048 53.3% 51.7% 52.5% 89.2% 6.8%
+nom 594 658 43.6% 48.3% 45.8% 89.5% 5.7%
+GLOBAL 1082 1048 64.6% 62.6% 63.6% 89.2% 2.7%
 entites predites 1048
 # temoin_majuscules
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
@@ -2667,15 +2667,15 @@ entites predites 0
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 159 159 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 400 400 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 479 458 12.4% 11.9% 12.2% 97.8% 30.0%
-GLOBAL 1677 1656 75.8% 74.8% 75.3% 99.4% 8.1%
+nom 479 458 87.6% 83.7% 85.6% 97.8% 4.1%
+GLOBAL 1677 1656 96.6% 95.3% 95.9% 99.4% 1.1%
 entites predites 1656
 # adversarial_phrase
 restaurations non identiques (harmonisation, LIMITES 5.3) : 61
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 556 66.4% 62.1% 64.2% 96.7% 14.5%
-GLOBAL 1082 1044 82.1% 79.2% 80.6% 98.2% 7.0%
+nom 594 556 87.6% 82.0% 84.7% 96.7% 6.1%
+GLOBAL 1082 1044 93.4% 90.1% 91.7% 98.2% 2.9%
 entites predites 1044
 # temoin_phrase
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
@@ -2736,14 +2736,14 @@ Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
 nom 28 / 161 17.4 %
 Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 557 jetons 0.0 %
 Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 935 0.0 %
-Restaurations non identiques : 0 / 397 documents 0.0 %
+Restaurations non identiques : 93 / 397 documents 23.4 %
 Mentions annotées non détectées (exclues) : aucune
 # adversarial
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
 nom 36 / 128 28.1 %
 Collisions (jeton désignant plusieurs identités dans un dossier) : 7 / 455 jetons 1.5 %
 Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 7 / 606 1.2 %
-Restaurations non identiques : 52 / 398 documents 13.1 %
+Restaurations non identiques : 73 / 398 documents 18.3 %
 Mentions annotées non détectées (exclues) : aucune
 # temoin
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
@@ -2757,35 +2757,35 @@ Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
 nom 30 / 160 18.8 %
 Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 553 jetons 0.0 %
 Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 931 0.0 %
-Restaurations non identiques : 0 / 397 documents 0.0 %
+Restaurations non identiques : 93 / 397 documents 23.4 %
 Mentions annotées non détectées (exclues) : nom 4
 # realiste_majuscules
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
 nom 8 / 154 5.2 %
 Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 657 jetons 0.0 %
 Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 907 0.0 %
-Restaurations non identiques : 0 / 397 documents 0.0 %
+Restaurations non identiques : 13 / 397 documents 3.3 %
 Mentions annotées non détectées (exclues) : nom 28
 # realiste_mixte
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
 nom 18 / 161 11.2 %
 Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 628 jetons 0.0 %
 Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 935 0.0 %
-Restaurations non identiques : 95 / 397 documents 23.9 %
+Restaurations non identiques : 119 / 397 documents 30.0 %
 Mentions annotées non détectées (exclues) : aucune
 # adversarial_minuscules
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
 nom 36 / 128 28.1 %
 Collisions (jeton désignant plusieurs identités dans un dossier) : 7 / 445 jetons 1.6 %
 Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 7 / 596 1.2 %
-Restaurations non identiques : 52 / 398 documents 13.1 %
+Restaurations non identiques : 73 / 398 documents 18.3 %
 Mentions annotées non détectées (exclues) : nom 10
 # adversarial_mixte
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
 nom 24 / 128 18.8 %
 Collisions (jeton désignant plusieurs identités dans un dossier) : 6 / 480 jetons 1.2 %
 Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 6 / 599 1.0 %
-Restaurations non identiques : 94 / 398 documents 23.6 %
+Restaurations non identiques : 101 / 398 documents 25.4 %
 Mentions annotées non détectées (exclues) : nom 8
 # temoin_mixte
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
@@ -2959,15 +2959,15 @@ suite=minuscule : 108 / 108 perdue(s)
 cedex commune longue : 139500 adresses, 7 avec au moins un caractère en clair, 0 refus (Ecluse.redact)
 ecriture=libelle : 1 / 34875 en défaut, fuite au caractère 0.0 % (19 / 792263) ; commune 1, mot CEDEX 1, numéro 1
 ecriture=postale : 0 / 34875 en défaut, fuite au caractère 0.0 % (0 / 766136) ; commune 0, mot CEDEX 0, numéro 0
-ecriture=libelle_espaces : 6 / 34875 en défaut, fuite au caractère 0.0 % (79 / 767096) ; commune 6, mot CEDEX 5, numéro 6
+ecriture=libelle_espaces : 6 / 34875 en défaut, fuite au caractère 0.0 % (73 / 767096) ; commune 5, mot CEDEX 5, numéro 6
 ecriture=capitales_tirets : 0 / 34875 en défaut, fuite au caractère 0.0 % (0 / 792263) ; commune 0, mot CEDEX 0, numéro 0
 ## commune suivie de mots ordinaires (P2-181) : Ecluse.redact (chemin du produit), suite à ne pas masquer
-commune suivie : 480 documents, 308 à la suite masquée en partie, 3739 / 6659 caractères de suite masqués (56.1 %), 0 adresse(s) en partie en clair, 0 refus (Ecluse.redact)
-famille=capitales : 152 / 160 documents à la suite masquée, 1797 / 2497 caractères ; 0 adresse(s) en clair
+commune suivie : 480 documents, 308 à la suite masquée en partie, 3855 / 6659 caractères de suite masqués (57.9 %), 0 adresse(s) en partie en clair, 0 refus (Ecluse.redact)
+famille=capitales : 152 / 160 documents à la suite masquée, 1913 / 2497 caractères ; 0 adresse(s) en clair
 famille=liaison : 11 / 160 documents à la suite masquée, 44 / 1808 caractères ; 0 adresse(s) en clair
 famille=majuscule : 145 / 160 documents à la suite masquée, 1898 / 2354 caractères ; 0 adresse(s) en clair
-ecriture=libelle : 165 / 240 documents à la suite masquée, 2142 / 3294 caractères ; 0 adresse(s) en clair
-ecriture=postale : 143 / 240 documents à la suite masquée, 1597 / 3365 caractères ; 0 adresse(s) en clair
+ecriture=libelle : 165 / 240 documents à la suite masquée, 2212 / 3294 caractères ; 0 adresse(s) en clair
+ecriture=postale : 143 / 240 documents à la suite masquée, 1643 / 3365 caractères ; 0 adresse(s) en clair
 ## communes en capitales : nom en partie en clair après CEDEX (P2-183, P2-185) : Ecluse.redact (chemin du produit)
 cedex commune longue : 139500 adresses, 0 avec au moins un caractère en clair, 0 refus (Ecluse.redact)
 cedex=CEDEX n : 0 / 139500 en défaut, fuite au caractère 0.0 % (0 / 3117758) ; commune 0, mot CEDEX 0, numéro 0
@@ -3001,14 +3001,14 @@ règle=exact_ligne : 57 → 0 en partie en clair (formes A à D) ; par forme : B
 règle=fin_de_ligne : 57 → 57 en partie en clair (formes A à D) ; par forme : B 57 → 57
 forme E : 0 adresses, non simulable (autre détecteur, EtablissementDetector) ; la même pour toute règle
 # coût sur le témoin commune suivie (P2-181) : règle appliquée à toute ligne, puis aux seuls textes en capitales
-commune suivie, règles candidates (toute ligne, sans condition de casse) : 480 documents, 3739 / 6659 caractères de suite masqués avec Ecluse.redact seul (308 documents), 0 adresse(s) en partie en clair
-règle=exact_prefixe : 3739 / 6659 caractères de suite masqués (+0), 308 documents (+0), 0 adresse(s) en partie en clair
-règle=exact_ligne : 3739 / 6659 caractères de suite masqués (+0), 308 documents (+0), 0 adresse(s) en partie en clair
-règle=fin_de_ligne : 4808 / 6659 caractères de suite masqués (+1069), 363 documents (+55), 0 adresse(s) en partie en clair
-commune suivie, règles candidates (texte sans aucune minuscule seulement) : 480 documents, 5376 / 6659 caractères de suite masqués avec Ecluse.redact seul (462 documents), 0 adresse(s) en partie en clair
-règle=exact_prefixe : 5376 / 6659 caractères de suite masqués (+0), 462 documents (+0), 0 adresse(s) en partie en clair
-règle=exact_ligne : 5376 / 6659 caractères de suite masqués (+0), 462 documents (+0), 0 adresse(s) en partie en clair
-règle=fin_de_ligne : 6631 / 6659 caractères de suite masqués (+1255), 476 documents (+14), 0 adresse(s) en partie en clair
+commune suivie, règles candidates (toute ligne, sans condition de casse) : 480 documents, 3855 / 6659 caractères de suite masqués avec Ecluse.redact seul (308 documents), 0 adresse(s) en partie en clair
+règle=exact_prefixe : 3855 / 6659 caractères de suite masqués (+0), 308 documents (+0), 0 adresse(s) en partie en clair
+règle=exact_ligne : 3855 / 6659 caractères de suite masqués (+0), 308 documents (+0), 0 adresse(s) en partie en clair
+règle=fin_de_ligne : 4854 / 6659 caractères de suite masqués (+999), 363 documents (+55), 0 adresse(s) en partie en clair
+commune suivie, règles candidates (texte sans aucune minuscule seulement) : 480 documents, 5646 / 6659 caractères de suite masqués avec Ecluse.redact seul (462 documents), 0 adresse(s) en partie en clair
+règle=exact_prefixe : 5646 / 6659 caractères de suite masqués (+0), 462 documents (+0), 0 adresse(s) en partie en clair
+règle=exact_ligne : 5646 / 6659 caractères de suite masqués (+0), 462 documents (+0), 0 adresse(s) en partie en clair
+règle=fin_de_ligne : 6631 / 6659 caractères de suite masqués (+985), 476 documents (+14), 0 adresse(s) en partie en clair
 # coût sur les témoins sans adresse annotée : noms de communes de forme neutre (P2-206), puis témoins P2-167 et P2-187
 # témoin commune neutre (P2-206)
 témoin sans adresse annotée, règles candidates : 400 phrases, 110 avec une adresse prédite par Ecluse.redact, aucune adresse annotée
@@ -3020,35 +3020,35 @@ casse=ordinaire : 49 / 244 phrases à adresse prédite avec Ecluse.redact seul ;
 casse=phrase : 25 / 156 phrases à adresse prédite avec Ecluse.redact seul ; exact_prefixe +0 ; exact_ligne +0 ; fin_de_ligne +0
 # témoin determinant (P2-167, P2-187)
 témoin sans adresse annotée, règles candidates : 400 phrases, 220 avec une adresse prédite par Ecluse.redact, aucune adresse annotée
-casse=capitales : 107 / 200 phrases à adresse prédite avec Ecluse.redact seul ; exact_prefixe +1 ; exact_ligne +0 ; fin_de_ligne +96
+casse=capitales : 107 / 200 phrases à adresse prédite avec Ecluse.redact seul ; exact_prefixe +1 ; exact_ligne +0 ; fin_de_ligne +79
 casse=ordinaire : 113 / 200 phrases à adresse prédite avec Ecluse.redact seul ; exact_prefixe +0 ; exact_ligne +0 ; fin_de_ligne +0
 ## commune à mot de voie (P2-213) : Ecluse.redact (chemin du produit), adresses en partie en clair
-commune à mot de voie : 3744 documents, 52 communes, 22 document(s) à adresse en partie en clair (4 commune(s)), 0 refus (Ecluse.redact)
-casse=ordinaire : 22 / 2496 en défaut
+commune à mot de voie : 3744 documents, 52 communes, 10 document(s) à adresse en partie en clair (2 commune(s)), 0 refus (Ecluse.redact)
+casse=ordinaire : 10 / 2496 en défaut
 casse=capitales : 0 / 1248 en défaut
-ecriture=postale : 12 / 1248 en défaut
+ecriture=postale : 0 / 1248 en défaut
 ecriture=libelle : 0 / 624 en défaut
 ecriture=libelle_espaces : 10 / 624 en défaut
 ecriture=capitales_tirets : 0 / 1248 en défaut
 cedex=avec : 0 / 1872 en défaut
-cedex=sans : 22 / 1872 en défaut
-suite=sans : 8 / 1248 en défaut
-suite=mot : 8 / 1248 en défaut
-suite=adresse : 6 / 1248 en défaut
-voie=sans : 7 / 1872 en défaut
-voie=avec : 15 / 1872 en défaut
+cedex=sans : 10 / 1872 en défaut
+suite=sans : 4 / 1248 en défaut
+suite=mot : 3 / 1248 en défaut
+suite=adresse : 3 / 1248 en défaut
+voie=sans : 4 / 1872 en défaut
+voie=avec : 6 / 1872 en défaut
 mot de voie=AVE : 0 / 72 en défaut
 mot de voie=CHAUSSEE : 0 / 1080 en défaut
-mot de voie=CHEMIN : 14 / 504 en défaut
+mot de voie=CHEMIN : 10 / 504 en défaut
 mot de voie=CLOS : 0 / 216 en défaut
 mot de voie=COURS : 0 / 792 en défaut
 mot de voie=HAMEAU : 0 / 72 en défaut
 mot de voie=PASSAGE : 0 / 144 en défaut
-mot de voie=PLACE : 4 / 216 en défaut
+mot de voie=PLACE : 0 / 216 en défaut
 mot de voie=RUE : 0 / 504 en défaut
-mot de voie=RUELLE : 4 / 144 en défaut
-en clair : vraie voie 0, code postal 0, commune 22, seconde adresse 0
-début en clair (code postal ou premier mot de la commune) : 0 document(s) ; fin du nom seule en clair : 22
+mot de voie=RUELLE : 0 / 144 en défaut
+en clair : vraie voie 0, code postal 0, commune 10, seconde adresse 0
+début en clair (code postal ou premier mot de la commune) : 0 document(s) ; fin du nom seule en clair : 10
 ligne « code postal + mot » masquée (en trop, pas une fuite) : 1248 / 1248
 ## communes en capitales hors référentiel : « ST », séparateurs collés, fautes (P2-244) : Ecluse.redact (chemin du produit), règles simulées hors lib/
 écritures hors référentiel : 1348 adresses, 261 communes des formes A, C et D, tout en capitales, sans CEDEX ; adresses en partie en clair (Ecluse.redact + règle simulée, hors lib/ ; distance 1 pour un nom d'au moins 8 lettres)
@@ -3058,18 +3058,18 @@ variante=accents : 80 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; d
 variante=st : 170 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=apostrophe_collee : 69 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=tiret_colle : 246 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
-variante=lettre_fautive : 261 adresses, Ecluse.redact seul 143 ; exact 143 ; normalise 143 ; distance1 0
-variante=lettre_omise : 261 adresses, Ecluse.redact seul 141 ; exact 141 ; normalise 141 ; distance1 0
-écritures hors référentiel (cinq variantes) : 1007 adresses, Ecluse.redact seul 284 ; exact 284 ; normalise 284 ; distance1 0
+variante=lettre_fautive : 261 adresses, Ecluse.redact seul 48 ; exact 48 ; normalise 48 ; distance1 0
+variante=lettre_omise : 261 adresses, Ecluse.redact seul 47 ; exact 47 ; normalise 47 ; distance1 0
+écritures hors référentiel (cinq variantes) : 1007 adresses, Ecluse.redact seul 95 ; exact 95 ; normalise 95 ; distance1 0
 # table reduite (261 noms)
 variante=reference : 261 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=accents : 80 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=st : 170 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=apostrophe_collee : 69 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=tiret_colle : 246 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
-variante=lettre_fautive : 261 adresses, Ecluse.redact seul 143 ; exact 143 ; normalise 143 ; distance1 0
-variante=lettre_omise : 261 adresses, Ecluse.redact seul 141 ; exact 141 ; normalise 141 ; distance1 0
-écritures hors référentiel (cinq variantes) : 1007 adresses, Ecluse.redact seul 284 ; exact 284 ; normalise 284 ; distance1 0
+variante=lettre_fautive : 261 adresses, Ecluse.redact seul 48 ; exact 48 ; normalise 48 ; distance1 0
+variante=lettre_omise : 261 adresses, Ecluse.redact seul 47 ; exact 47 ; normalise 47 ; distance1 0
+écritures hors référentiel (cinq variantes) : 1007 adresses, Ecluse.redact seul 95 ; exact 95 ; normalise 95 ; distance1 0
 ## courriers en capitales (P2-210) : Ecluse.redact (chemin du produit), masquage en trop et adresses annotées
 courriers : 400 courriers, 3185 lignes, 970 adresses annotées, 0 courrier(s) à adresse en partie en clair (Ecluse.redact)
 masquage en trop : 0 courriers / 400, 0 lignes / 3185
@@ -3291,14 +3291,14 @@ exception P2-204 (ADELI clé fausse, confiance 0.6, avec avertissement) : positi
 # realiste largeur 60 : 3 refus
 adresse 156 156 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 397 397 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 476 476 16.4% 16.4% 16.4% 100.0% 27.6%
-GLOBAL 1662 1646 75.8% 75.1% 75.5% 99.5% 8.2%
+nom 476 476 83.6% 83.6% 83.6% 100.0% 2.6%
+GLOBAL 1662 1646 95.3% 94.3% 94.8% 99.5% 1.4%
 entités coupées par une fin de ligne : adresse 95 coupées (95 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.) ; etablissement 4 coupées (4 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.)
 # adversarial largeur 60 : 0 refus
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 579 73.2% 71.4% 72.3% 98.7% 11.0%
-GLOBAL 1082 1067 85.5% 84.3% 84.9% 99.3% 5.3%
+nom 594 579 81.2% 79.1% 80.1% 98.7% 2.8%
+GLOBAL 1082 1067 89.8% 88.5% 89.2% 99.3% 1.3%
 entités coupées par une fin de ligne : adresse 106 coupées (106 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.) ; etablissement 0 coupées (0 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.)
 # temoin largeur 60 : 0 refus
 entites predites 0
@@ -3315,14 +3315,14 @@ finess 129/129 iban 262/262 nir 314/314 rpps 166/166 siren 72/72 TOTAL 943/943 (
 # realiste largeur 90 : 0 refus
 adresse 159 159 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 400 400 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 479 479 16.3% 16.3% 16.3% 100.0% 27.7%
-GLOBAL 1677 1677 76.1% 76.1% 76.1% 100.0% 7.5%
+nom 479 479 83.7% 83.7% 83.7% 100.0% 2.5%
+GLOBAL 1677 1677 95.3% 95.3% 95.3% 100.0% 0.7%
 entités coupées par une fin de ligne : adresse 83 coupées (83 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.) ; etablissement 44 coupées (44 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.)
 # adversarial largeur 90 : 0 refus
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 579 73.2% 71.4% 72.3% 98.7% 11.0%
-GLOBAL 1082 1067 85.5% 84.3% 84.9% 99.3% 5.3%
+nom 594 579 81.2% 79.1% 80.1% 98.7% 2.8%
+GLOBAL 1082 1067 89.8% 88.5% 89.2% 99.3% 1.3%
 entités coupées par une fin de ligne : adresse 106 coupées (106 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.) ; etablissement 0 coupées (0 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.)
 # temoin largeur 90 : 0 refus
 entites predites 0
@@ -3355,7 +3355,7 @@ colonne de 2 nombres de 13 chiffres (tirage uniforme) : 0 détection(s) traversa
 colonne de 10 nombres de 13 chiffres (tirage uniforme) : 0 détection(s) traversant une coupure sur 2000 colonnes
 ## avertissements homonymes sur les témoins (P2-320) : Ecluse.redact (chemin du produit)
 avertissements homonymes, casse ordinaire : 42 corpus, 81296 documents, 0 avertis, pire 0.00 %
-avertissements homonymes, minuscules, mixte, phrase et transcrit : 27 corpus, 14613 documents, 36 avertis, pire 2.25 % (corpus_flou_realiste_minuscules)
+avertissements homonymes, minuscules, mixte, phrase et transcrit : 27 corpus, 14613 documents, 28 avertis, pire 2.25 % (corpus_flou_realiste_minuscules)
 avertissements homonymes, tournures sans nom : 8 / 400 (2.00 %)
 avertissements homonymes, tournures de personne (corpus fait de ces tournures, sans seuil) : 36 / 480 (7.50 %)
 ```
@@ -3652,3 +3652,31 @@ le nom seul masqué est donc exact. Seules « M. », « Mme », « Mlle », « M
 Rien d'autre ne change : le JSON de la carte ne diffère que sur `nom` de `etat_realiste` et de
 ses variantes (`courts` et `tp_strict`) ; les 4 « trop courtes » restantes de l'adversarial
 (« autres ») n'ont pas de titre.
+
+## Bornes des adresses (P2-344, 3 décembre 2026)
+
+Rejeu complet de `bash bench/etat.sh` sur `main` (`e7e571e`) puis sur la branche de
+P2-344, graine 42, corpus du dépôt. Chemin mesuré : `Ecluse.redact` (ce que reçoit le
+LLM). Le bloc « Valeurs courantes contrôlées » ci-dessus est **régénéré en entier** :
+il était en retard sur `main` depuis P2-343 (33 lignes `nom` / `GLOBAL`, restaurations
+de dossiers et avertissements d'homonymes, déjà expliquées dans la section de P2-343 ;
+les deux seules lignes qui changent à cause de P2-344 sont celles du tableau ci-dessous).
+
+| Ligne | Avant | Après | Cause |
+|---|---|---|---|
+| carte, `adresse_tronquee` (corpus de base) | 345 | 116 | le motif prend le mot de commune qui suit un mot de liaison (« ET », « EN », « L », « D », « MONT »…) quand le plafond de mots tombe dessus |
+| carte, `adresse_prolongee` | 389 | 297 | borne sûre : l'adresse s'arrête devant un « code postal + commune » retenu à part (92 de `commune_voie` à 0) ; restent 297, `commune_suivie`, sans référentiel |
+| carte, `adresse` à tort | 1 845 | 1 878 | +33 : la ligne « code postal + mot » non annotée, jadis dans un masquage trop large, est maintenant un masquage à part (même texte masqué) |
+| carte, `adresse` F1 strict / P / R | 98,9 / 98,3 / 99,5 % | 99,1 / 98,5 / 99,7 % | idem |
+| écritures hors référentiel, adresses en partie en clair (1 007) | 284 | 95 | mot de liaison au plafond |
+| commune à mot de voie, adresses en partie en clair (3 744) | 22 | 10 | idem (« Villeneuve au Chemin » : mot en minuscules, hors liste) |
+| commune suivie, caractères de suite masqués | 3 739 / 6 659 | 3 855 / 6 659 | **coût accepté** : 13 documents sur 480 masquent un mot de plus (« DOSSIER EN COURS », « PORT SUR SAONE ET COMMUNES ») ; 0 adresse en partie en clair avant et après |
+| communes en capitales, règles candidates `commune suivie` (`fin_de_ligne`) | +1 069 / +1 255 | +999 / +985 | même cause (la base `Ecluse.redact` seule a monté) |
+| capitales, phrases à adresse (`fin_de_ligne`) | +96 | +79 | idem |
+
+Aucune ligne des identifiants structurels, des noms, des téléphones, des courriels, des
+établissements, des QI, des dossiers, des transcrits ni des balayages CEDEX (139 500
+documents, 0 en défaut) ne change : seules les lignes d'adresse ci-dessus. Fuite au
+caractère des adresses, corpus « écritures hors référentiel » : 2 262 → 1 053 sur 42 182 ;
+`commune_voie` : 276 → 144 sur 150 201 ; aucun document moins couvert (comparaison
+document par document, avant / après). Non rejoué : Presidio.
