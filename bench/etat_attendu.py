@@ -349,6 +349,22 @@ ATTENDU = [
         (r"^  famille=(nom_complet|prenom_seul|civilite|titre|etablissement)"
          r" : \d+ / \d+ documents", 5, "par famille de voisin"),
     ]),
+    ("## civilité, suffixe simulé", [
+        (r"^civilité, moteur réel \(Ecluse.redact puis restore\) : \d+ / \d+ "
+         r"dossiers restaurés de façon non identique", 1,
+         "défaut d'aujourd'hui sur le chemin du produit (P2-353)"),
+        (r"^civilité : \d+ dossiers \(\d+ variantes, \d+ couples, \d+ "
+         r"témoins\), \d+ mentions ; simulation sans suffixe", 1,
+         "corpus et simulation sans suffixe"),
+        (r"^  famille=(variantes|couple|temoin) sans suffixe : \d+ / \d+ "
+         r"dossiers", 3, "défaut simulé par famille"),
+        (r"^  ecriture=[ABC] transformation=\w+ : mentions exactes \d+ / \d+, "
+         r"repli \d+, non résolues \d+, fausses silencieuses \d+ ; dossiers "
+         r"exacts \d+ / \d+", 27, "3 écritures × 9 transformations"),
+        (r"^  famille=(variantes|couple|temoin) ecriture=[ABC] "
+         r"transformation=copie : dossiers exacts", 9,
+         "par famille, transformation neutre"),
+    ]),
     ("## identifiant suivi d'un nombre", [
         (r"^identifiant suivi : \d+ documents, \d+ identifiant\(s\) non "
          r"couvert\(s\)", 1, "témoin identifiant suivi (P2-174)"),
