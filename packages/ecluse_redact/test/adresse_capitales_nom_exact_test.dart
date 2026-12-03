@@ -67,8 +67,13 @@ void main() {
       '70000 VESOUL - SERVICE DES ADMISSIONS':
           '[ADRESSE_1] - SERVICE DES ADMISSIONS',
       '70000 VESOUL (VOIR PAGE 3)': '[ADRESSE_1] (VOIR PAGE 3)',
-      // Un début de nom long sans sa fin n'est pas un nom exact.
-      '02213 DHUYS ET MORIN EN ATTENTE': '[ADRESSE_1] ATTENTE',
+      // Un début de nom long sans sa fin n'est pas un nom exact : ici, le
+      // plafond tombe sur « EN », mot de liaison que ne finit aucune commune.
+      // Depuis P2-344 (décision du 3 décembre, point 26) le mot suivant est
+      // masqué aussi : « ATTENTE » est masqué de trop, assumé, car « BRIE »
+      // (même forme) resterait sinon en clair. Un mot de plus masqué vaut mieux
+      // qu'une fin de commune en clair (principe 0).
+      '02213 DHUYS ET MORIN EN ATTENTE': '[ADRESSE_1]',
       // Déterminant puis mot neutre qui n'est pas « LES PLACES ».
       '70000 LES DOSSIERS': '70000 LES DOSSIERS',
     };

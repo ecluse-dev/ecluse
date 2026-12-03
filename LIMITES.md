@@ -1572,17 +1572,61 @@ plus de quatre mots (« SAINT JEAN DE LA RUELLE » derrière une vraie voie,
 « VILLERS CHEMIN ET MONT LES ETRELLES ») ou lié par « au », « et »
 (« Villeneuve au Chemin »), la limite des communes longues sans CEDEX décrite
 dans ce document (P2-181, P2-205) ; ces 26 documents étaient déjà en défaut avant, à l'identique.
-**Jetons fusionnés.** Quand les deux lignes sont chacune un « code postal +
-commune » reconnu, elles gardent un jeton chacune. Sinon l'adresse est étendue
-jusqu'au vrai code postal et **les deux lignes partagent un seul jeton** : c'est
-le cas en capitales quand la commune commence par un déterminant (« 80691 LA
-CHAUSSEE TIRANCOURT » puis « 80000 AMIENS »), ou quand le code postal suit une
-tournure de référence (« Lot 52417 GRAFFIGNY CHEMIN CEDEX 7 » : le nombre, qui
-seul resterait en clair, est masqué avec l'adresse). Rien ne fuit, la
-restauration est exacte, mais le LLM voit une adresse là où il y en a deux. La
-ligne « code postal + mot » qui suit reste masquée en trop (1 248 / 1 248 au
-balayage, 1 246 avant) : ce n'est pas l'objet de cette correction. Le balayage
-ne couvre ni un texte tout en minuscules, ni une commune hors référentiel.
+**Jetons fusionnés (levé en grande partie par P2-344, 3 décembre 2026).** Quand les
+deux lignes sont chacune un « code postal + commune » reconnu, elles gardent un
+jeton chacune. Sinon l'adresse était étendue jusqu'au vrai code postal et **les
+deux lignes partageaient un seul jeton** : c'était le cas en capitales quand la
+commune commence par un déterminant (« 80691 LA CHAUSSEE TIRANCOURT » puis
+« 80000 AMIENS »). Depuis P2-344 l'adresse s'arrête devant le dernier « code
+postal + commune » **quand celui-ci est retenu à part** (voir « Bornes des
+adresses » plus bas) : 92 adresses trop larges à 0 au balayage `commune_voie`.
+Reste fusionné : quand le code postal suit une tournure de référence (« Lot
+52417 GRAFFIGNY CHEMIN CEDEX 7 » : le nombre, qui seul resterait en clair, est
+masqué avec l'adresse) ou quand la ligne qui suit n'est pas retenue seule (une
+posologie « 10000 UI »). Rien ne fuit, la restauration est exacte, mais le LLM voit
+une adresse là où il y en a deux. La ligne « code postal + mot » qui suit reste
+masquée en trop (1 248 / 1 248 au balayage) : sans référentiel des communes, rien
+ne la distingue d'une commune. Le balayage ne couvre ni un texte tout en
+minuscules, ni une commune hors référentiel.
+
+**Bornes des adresses (P2-344, décision du 3 décembre 2026, point 26).** Mesure :
+chemin `Ecluse.redact`, corpus de base, `bench/carte_precision.py` rejoué avant /
+après (carte de P2-341).
+
+- *Adresse trop courte (fuite partielle).* Un nom de commune ne finit jamais sur
+  un mot de liaison. Quand le motif s'arrête au plafond de mots sur « ET », « EN »,
+  « LE », « LA », « LES », « L », « D », « SUR », « SOUS », « SAINT(E) », « ST(E) » ou
+  « MONT », le ou les mots de commune qui suivent sur la **même ligne** sont pris
+  (au plus trois, majuscule initiale, jamais un titre). `adresse_tronquee` :
+  **345 → 116**, adresses en partie en clair du corpus « écritures hors
+  référentiel » (variantes fautives, 1 007) : **284 → 95**, fuite au caractère de
+  ce corpus : 2 262 → 1 053 caractères sur les 42 182 annotés, aucun document moins
+  couvert. **Coût** : un mot de plus masqué quand le plafond tombe sur un mot de
+  liaison dans un texte qui n'est pas une commune (« 02213 DHUYS ET MORIN EN
+  ATTENTE » : « ATTENTE » est masqué, épinglé jusqu'ici comme « un début de nom
+  sans sa fin ») ; mesuré sur le corpus `commune_suivie` : 13 documents sur 480
+  prolongés d'un mot (« DOSSIER EN COURS »), 3 739 → 3 855 caractères de suite
+  masqués sur 6 659.
+- *Ce qui reste trop court (116).* **99** du corpus « écritures hors référentiel »
+  (+ 10 « Villeneuve au Chemin » de `commune_voie`, + 7 de `cedex_balayage`) :
+  85 fois le plafond tombe sur un mot qui n'est pas de liaison (« … LA VILKE AUX
+  BOIS [LES DIZY] », nom coupé par la faute de frappe), 14 fois sur « DE », « DU »,
+  « DES », « AU » ou « A » (laissés de côté exprès : « BESANÇON ET ENVIRONS DU
+  [GRAND EST] » est un texte ordinaire, épinglé). Sans lexique des communes, « …EN [BRIE] » et
+  « …EN [ATTENTE] » ont la même forme ; ces cas ne se corrigent pas sans le
+  référentiel. Les 7 de `cedex_balayage` ont un mot en minuscules devant
+  « CEDEX » (« plages », « ses environs », « sans Avoir ») ou un titre
+  (« Bourg Madame »).
+- *Adresse trop longue.* Sans référentiel, la suite d'une commune sur la même
+  ligne (« 84014 PORT SUR SAONE ACCUEIL DU PUBLIC », « 54916 BESANCON Secteur
+  Nord ») ne se coupe pas : rien ne la distingue d'un nom de commune de plusieurs
+  mots. **297 adresses trop larges** restent (corpus `commune_suivie`, 0 %
+  coupé) ; le masquage est plus large que l'annotation, jamais plus étroit. Borne
+  sûre posée : devant un « code postal + commune » retenu à part (voir plus haut),
+  `adresse_prolongee` : **389 → 297** (les 92 du balayage `commune_voie` à 0).
+- *Rien n'est coupé à l'aveugle.* La coupe ne se fait que devant un code postal
+  suivi d'une commune que le dernier passage retient de toute façon ; sinon le
+  motif est celui d'avant, au caractère près.
 
 #### 5.2.5 Variantes d'écriture : noms, dates, civilités, voies, CEDEX
 
