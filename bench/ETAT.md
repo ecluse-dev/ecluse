@@ -2623,8 +2623,8 @@ entites predites 1677
 restaurations non identiques (harmonisation, LIMITES 5.3) : 62
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 579 88.1% 85.9% 87.0% 98.7% 2.8%
-GLOBAL 1082 1067 93.5% 92.2% 92.9% 99.3% 1.3%
+nom 594 579 99.3% 96.8% 98.0% 98.7% 2.7%
+GLOBAL 1082 1067 99.6% 98.2% 98.9% 99.3% 1.3%
 entites predites 1067
 # temoin
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
@@ -2640,7 +2640,7 @@ entites predites 1656
 restaurations non identiques (harmonisation, LIMITES 5.3) : 61
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 560 87.9% 82.8% 85.3% 97.1% 5.7%
+nom 594 560 87.9% 82.8% 85.3% 97.1% 5.4%
 GLOBAL 1082 1048 93.5% 90.6% 92.0% 98.4% 2.7%
 entites predites 1048
 # temoin_minuscules
@@ -2657,7 +2657,7 @@ entites predites 1656
 restaurations non identiques (harmonisation, LIMITES 5.3) : 55
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 16 100.0% 14.0% 24.6% 24.6% 0.0%
-nom 594 658 49.7% 55.1% 52.2% 89.5% 5.7%
+nom 594 658 49.7% 55.1% 52.2% 89.5% 5.4%
 GLOBAL 1082 1048 68.4% 66.3% 67.3% 89.2% 2.7%
 entites predites 1048
 # temoin_majuscules
@@ -2674,7 +2674,7 @@ entites predites 1656
 restaurations non identiques (harmonisation, LIMITES 5.3) : 61
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 556 87.6% 82.0% 84.7% 96.7% 6.1%
+nom 594 556 87.6% 82.0% 84.7% 96.7% 5.8%
 GLOBAL 1082 1044 93.4% 90.1% 91.7% 98.2% 2.9%
 entites predites 1044
 # temoin_phrase
@@ -3297,8 +3297,8 @@ entités coupées par une fin de ligne : adresse 95 coupées (95 couvertes, 0 en
 # adversarial largeur 60 : 0 refus
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 579 88.1% 85.9% 87.0% 98.7% 2.8%
-GLOBAL 1082 1067 93.5% 92.2% 92.9% 99.3% 1.3%
+nom 594 579 99.3% 96.8% 98.0% 98.7% 2.7%
+GLOBAL 1082 1067 99.6% 98.2% 98.9% 99.3% 1.3%
 entités coupées par une fin de ligne : adresse 106 coupées (106 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.) ; etablissement 0 coupées (0 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.)
 # temoin largeur 60 : 0 refus
 entites predites 0
@@ -3321,8 +3321,8 @@ entités coupées par une fin de ligne : adresse 83 coupées (83 couvertes, 0 en
 # adversarial largeur 90 : 0 refus
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 579 88.1% 85.9% 87.0% 98.7% 2.8%
-GLOBAL 1082 1067 93.5% 92.2% 92.9% 99.3% 1.3%
+nom 594 579 99.3% 96.8% 98.0% 98.7% 2.7%
+GLOBAL 1082 1067 99.6% 98.2% 98.9% 99.3% 1.3%
 entités coupées par une fin de ligne : adresse 106 coupées (106 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.) ; etablissement 0 coupées (0 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.)
 # temoin largeur 90 : 0 refus
 entites predites 0
@@ -3770,3 +3770,27 @@ sur un « DE » final (« … ET MONT DE [JEUX] ») ; 9 « au », « de » derri
 (« Villeneuve [au Chemin] ») ; 6 liaison derrière un nom court ou refus de la garde ; 4 mot
 en minuscules devant CEDEX (« plages », « sans Avoir ») ; 1 titre devant CEDEX. Non rejoué :
 Presidio.
+
+## Civilités dans l'annotation du corpus adversarial (P2-350, 3 décembre 2026)
+
+Rejeu complet de `bash bench/etat.sh` sur `main` (`b2d1db2`) puis sur la branche de
+P2-350, graine 42, corpus du dépôt. Chemin mesuré : `Ecluse.redact` (ce que reçoit le
+LLM). Le bloc « Valeurs courantes contrôlées » était conforme avant la tâche ; ses neuf
+lignes qui changent sont celles du tableau ci-dessous. Seul le **générateur** change :
+la variante 1 de `doc_adversarial` annote « Madame Prénom Nom » en entier (civilité de
+genre comprise, décision du 30 novembre, point 24), comme les autres gabarits. Le texte
+des documents est identique (même empreinte SHA-256), les prédictions d'`Ecluse.redact`
+aussi (comparées document par document).
+
+| Ligne | Avant | Après | Cause |
+|---|---|---|---|
+| `etat_adversarial`, `nom`, F1 strict (précision / rappel) | 87,0 % (88,1 / 85,9) | **98,0 % (99,3 / 96,8)** | 65 annotations incluent la civilité : 65 appariements stricts de plus |
+| `etat_adversarial`, `GLOBAL`, F1 strict | 92,9 % | 98,9 % | idem |
+| `etat_adversarial`, `nom`, fuite au caractère | 2,8 % (298 / 10 774) | 2,7 % (298 / 11 232) | **même numérateur** (298 caractères en clair), dénominateur +458 (civilités annotées) |
+| variantes minuscules, majuscules, phrase, `nom`, fuite au caractère | 5,7 %, 5,7 %, 6,1 % | 5,4 %, 5,4 %, 5,8 % | idem ; F1, précision et rappel de ces trois variantes inchangés (cause non analysée) |
+| `adversarial` largeurs 60 et 90, `nom` et `GLOBAL`, F1 strict | 87,0 % et 92,9 % | 98,0 % et 98,9 % | même corpus remis en colonnes |
+| carte, `nom_prolonge` (corpus de base) | 875 | 810 | les 65 « trop larges » étaient la civilité masquée hors annotation |
+| carte, `civilite_hors_mention` | 0 | 0 | inchangé |
+
+Aucun autre corpus ne change : `realiste` et `temoin` du générateur ont la même
+empreinte qu'avant (test `bench/test_civilites_adversarial.py`). Non rejoué : Presidio.
