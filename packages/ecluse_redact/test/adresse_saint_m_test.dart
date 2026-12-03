@@ -44,10 +44,11 @@ void main() {
   });
 
   group('une vraie civilité « M » reste une civilité', () {
-    test('« M DUPONT » : le nom est masqué, la civilité reste', () async {
+    test('« M DUPONT » : le nom est masqué, civilité comprise (P2-343)',
+        () async {
       final r = await Ecluse.redact('RDV AVEC M DUPONT');
       expect(r.maskedText, isNot(contains('DUPONT')));
-      expect(r.maskedText, contains('M '));
+      expect(r.maskedText, 'RDV AVEC [NOM_1]');
     });
 
     test('« M HERVE » hors SAINT : toujours un nom', () {

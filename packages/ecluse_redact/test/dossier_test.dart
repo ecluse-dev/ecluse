@@ -45,16 +45,16 @@ void main() {
       final r1 = await Ecluse.redact('Mme Sophie Verdier arrive.', dossier: d);
       final r2 =
           await Ecluse.redact('Rappeler Mme Sophie Verdier.', dossier: d);
-      expect(r1.maskedText, 'Mme [NOM_1] arrive.');
-      expect(r2.maskedText, 'Rappeler Mme [NOM_1].');
+      expect(r1.maskedText, '[NOM_1] arrive.');
+      expect(r2.maskedText, 'Rappeler [NOM_1].');
     });
 
     test('deux personnes ne partagent jamais un jeton', () async {
       final d = Dossier();
       final r1 = await Ecluse.redact('Mme Sophie Verdier arrive.', dossier: d);
       final r2 = await Ecluse.redact('M. Thomas Fabrier arrive.', dossier: d);
-      expect(r1.maskedText, 'Mme [NOM_1] arrive.');
-      expect(r2.maskedText, 'M. [NOM_2] arrive.');
+      expect(r1.maskedText, '[NOM_1] arrive.');
+      expect(r2.maskedText, '[NOM_2] arrive.');
     });
 
     test('ordre d\'apparition différent : mêmes jetons', () async {
@@ -64,7 +64,7 @@ void main() {
       final r = await Ecluse.redact(
           'M. Thomas Fabrier puis Mme Sophie Verdier.',
           dossier: d);
-      expect(r.maskedText, 'M. [NOM_2] puis Mme [NOM_1].');
+      expect(r.maskedText, '[NOM_2] puis [NOM_1].');
     });
 
     test('e-mail et téléphone répétés : même jeton', () async {
@@ -86,16 +86,16 @@ void main() {
       await Ecluse.redact('Mme Sophie Loyer arrive.', dossier: d);
       final r2 = await Ecluse.redact('Mme Loyer rappelle.', dossier: d);
       final r3 = await Ecluse.redact('Mme Laure Loyer rappelle.', dossier: d);
-      expect(r2.maskedText, 'Mme [NOM_2] rappelle.');
-      expect(r3.maskedText, 'Mme [NOM_3] rappelle.');
-      expect(r2.mapping.entrees, unorderedEquals([('[NOM_2]', 'Loyer')]));
+      expect(r2.maskedText, '[NOM_2] rappelle.');
+      expect(r3.maskedText, '[NOM_3] rappelle.');
+      expect(r2.mapping.entrees, unorderedEquals([('[NOM_2]', 'Mme Loyer')]));
     });
 
     test('dans un document, la règle d\'inclusion est inchangée', () async {
       final d = Dossier();
       final r =
           await Ecluse.redact('M. Jean Dupont puis M. Dupont.', dossier: d);
-      expect(r.maskedText, 'M. [NOM_1] puis M. [NOM_1].');
+      expect(r.maskedText, '[NOM_1] puis [NOM_1].');
     });
   });
 
@@ -105,7 +105,7 @@ void main() {
       await Ecluse.redact('Mme Sophie Verdier arrive.', dossier: d);
       await Ecluse.redact('M. Thomas Fabrier arrive.', dossier: d);
       expect(d.restore('Bonjour [NOM_1], voyez avec [NOM_2].'),
-          'Bonjour Sophie Verdier, voyez avec Thomas Fabrier.');
+          'Bonjour Mme Sophie Verdier, voyez avec M. Thomas Fabrier.');
     });
 
     test('deux dossiers sont cloisonnés : chacun restaure sa carte', () async {
@@ -113,8 +113,8 @@ void main() {
       final b = Dossier();
       await Ecluse.redact('Mme Sophie Verdier arrive.', dossier: a);
       await Ecluse.redact('M. Thomas Fabrier arrive.', dossier: b);
-      expect(a.restore('[NOM_1]'), 'Sophie Verdier');
-      expect(b.restore('[NOM_1]'), 'Thomas Fabrier');
+      expect(a.restore('[NOM_1]'), 'Mme Sophie Verdier');
+      expect(b.restore('[NOM_1]'), 'M. Thomas Fabrier');
     });
 
     test('restoreAvecRapport signale les jetons restés, sans valeur (P2-192)',
@@ -122,7 +122,7 @@ void main() {
       final d = Dossier();
       await Ecluse.redact('Mme Sophie Verdier arrive.', dossier: d);
       final (texte, restes) = d.restoreAvecRapport('[NOM_1], [NOM_3], NOM_1');
-      expect(texte, 'Sophie Verdier, [NOM_3], NOM_1');
+      expect(texte, 'Mme Sophie Verdier, [NOM_3], NOM_1');
       expect(restes, [
         const JetonNonRestaure('NOM', '3'),
         const JetonNonRestaure('NOM', '1'),
@@ -136,15 +136,15 @@ void main() {
     test('un jeton inconnu du dossier est laissé tel quel', () async {
       final d = Dossier();
       await Ecluse.redact('Mme Sophie Verdier arrive.', dossier: d);
-      expect(d.restore('[NOM_7] et [NOM_1]'), '[NOM_7] et Sophie Verdier');
+      expect(d.restore('[NOM_7] et [NOM_1]'), '[NOM_7] et Mme Sophie Verdier');
     });
 
     test('la carte d\'un appel ne contient que ses propres jetons', () async {
       final d = Dossier();
       await Ecluse.redact('Mme Sophie Verdier arrive.', dossier: d);
       final r = await Ecluse.redact('M. Thomas Fabrier arrive.', dossier: d);
-      expect(
-          r.mapping.entrees, unorderedEquals([('[NOM_2]', 'Thomas Fabrier')]));
+      expect(r.mapping.entrees,
+          unorderedEquals([('[NOM_2]', 'M. Thomas Fabrier')]));
     });
   });
 
@@ -178,7 +178,7 @@ void main() {
               refuseSecrets: true, dossier: d),
           throwsA(isA<SecretsRefusedException>()));
       final r = await Ecluse.redact('Mme Sophie Verdier arrive.', dossier: d);
-      expect(r.maskedText, 'Mme [NOM_1] arrive.');
+      expect(r.maskedText, '[NOM_1] arrive.');
     });
   });
 
@@ -201,7 +201,7 @@ void main() {
       final r = await Ecluse.redact('Cité : [NOM_1]. Mme Sophie Verdier.',
           dossier: d);
       expect(r.warnings, isEmpty);
-      expect(r.maskedText, 'Cité : [NOM_1]. Mme [NOM_2].');
+      expect(r.maskedText, 'Cité : [NOM_1]. [NOM_2].');
     });
   });
 
@@ -225,7 +225,7 @@ void main() {
       final resultats = await Future.wait(futurs);
       for (var i = 0; i < personnes.length; i++) {
         expect(resultats[i].mapping.entrees,
-            [('[NOM_${i + 1}]', personnes[i].split(' ').skip(1).join(' '))]);
+            [('[NOM_${i + 1}]', personnes[i])]); // civilité comprise (P2-343)
       }
     });
   });
@@ -239,7 +239,7 @@ void main() {
       final d = Dossier();
       final a = await Ecluse.redact('Mme Sophie Verdier, 66 ans, à Dole.',
           dossier: d, riskReference: ref);
-      expect(a.maskedText, 'Mme [NOM_1], 66 ans, à Dole.');
+      expect(a.maskedText, '[NOM_1], 66 ans, à Dole.');
       expect(a.risque, isNotNull);
     });
   });

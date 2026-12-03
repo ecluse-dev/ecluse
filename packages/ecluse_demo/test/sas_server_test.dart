@@ -31,7 +31,7 @@ void main() {
       final body = await _json(response);
 
       expect(response.statusCode, 200);
-      expect(body['text'], 'M. [NOM_1] est présent.');
+      expect(body['text'], '[NOM_1] est présent.');
       expect(body['entities'], 1);
       expect(body.keys, unorderedEquals(['text', 'entities']));
       expect(jsonEncode(body), isNot(contains('Dupont')));
@@ -43,10 +43,10 @@ void main() {
               _post('v1/redact', {'session': 's1', 'text': text}))))['text']
           as String;
 
-      expect(await redact('M. Jean Dupont arrive.'), 'M. [NOM_1] arrive.');
+      expect(await redact('M. Jean Dupont arrive.'), '[NOM_1] arrive.');
       // Sans la table de session, Ecluse.redact aurait renvoyé [NOM_1].
-      expect(await redact('Mme Alice Martin part.'), 'Mme [NOM_2] part.');
-      expect(await redact('M. Jean Dupont revient.'), 'M. [NOM_1] revient.');
+      expect(await redact('Mme Alice Martin part.'), '[NOM_2] part.');
+      expect(await redact('M. Jean Dupont revient.'), '[NOM_1] revient.');
     });
 
     test('restaure avec la table de la session', () async {
@@ -56,7 +56,7 @@ void main() {
       final body = await _json(await handler(_post('v1/restore',
           {'session': 's1', 'text': '[NOM_2] remplace [NOM_1].'})));
 
-      expect(body['text'], 'Alice Martin remplace Jean Dupont.');
+      expect(body['text'], 'Mme Alice Martin remplace M. Jean Dupont.');
     });
 
     test('signale les jetons non restaurés, sans valeur (P2-192)', () async {
@@ -70,7 +70,7 @@ void main() {
       })));
 
       // Les champs existants ne changent pas pour les clients actuels.
-      expect(body['text'], 'Jean Dupont voit [NOM_3], NOM_1 et [NAME_1].');
+      expect(body['text'], 'M. Jean Dupont voit [NOM_3], NOM_1 et [NAME_1].');
       expect(body['nonRestaures'], [
         {'type': 'NOM', 'numero': '3'},
         {'type': 'NAME', 'numero': '1'},
@@ -85,7 +85,7 @@ void main() {
           'v1/redact', {'session': 's1', 'text': 'M. Jean Dupont arrive.'}));
       final body = await _json(await handler(
           _post('v1/restore', {'session': 's1', 'text': '[NOM_1] part.'})));
-      expect(body['text'], 'Jean Dupont part.');
+      expect(body['text'], 'M. Jean Dupont part.');
       expect(body['nonRestaures'], isEmpty);
     });
 

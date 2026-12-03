@@ -35,9 +35,11 @@ void main() {
 
   const commeAvant = {
     // Initiale seule : comportement d'avant (l'initiale est le nom connu).
-    'Mme B. a refusé': 'Mme [NOM_1]. a refusé',
-    'M. J. est venu': 'M. [NOM_1]. est venu',
-    'Dr Faure a prescrit': '[NOM_1] a prescrit',
+    // P2-343 : la civilité de genre est masquée avec le nom ; le titre
+    // professionnel (« Dr ») reste en clair.
+    'Mme B. a refusé': '[NOM_1]. a refusé',
+    'M. J. est venu': '[NOM_1]. est venu',
+    'Dr Faure a prescrit': 'Dr [NOM_1] a prescrit',
   };
   for (final MapEntry(key: texte, value: attendu) in commeAvant.entries) {
     test('inchangé : $texte', () async {

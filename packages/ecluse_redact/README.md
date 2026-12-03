@@ -83,6 +83,16 @@ références. Le jeton est de la forme `[TYPE_N]` (`[NOM_1]`, `[NIR_1]`,
 `[DATE_NAISSANCE_1]`, …), `N` étant l'ordre d'apparition dans le
 document.
 
+**Un jeton de nom porte la civilité (P2-343).** Pour une personne, le jeton
+remplace la mention entière, **civilité de genre comprise** (« M. », « Mme »,
+« Mlle », « Monsieur », « Madame », « Mademoiselle ») : « M. Jean Dupont »
+devient `[NOM_1]`, et la table de correspondance garde « M. Jean Dupont ». Le
+genre est un indice de ré-identification. Un **titre professionnel** (« Dr »,
+« Pr », « Me », « Mgr », « Prof. ») reste en clair, hors du masque : « Dr Martin »
+devient « Dr `[NOM_1]` ». Conséquence pour la restauration : une même personne
+citée plus loin sans civilité (« Dupont ») reçoit le même jeton et est restaurée
+sous la forme la plus complète, civilité comprise (`LIMITES.md`, § 5.3).
+
 ## Restauration tolérante mais jamais approximative
 
 `Ecluse.restore` tolère une déformation raisonnable du jeton par le LLM

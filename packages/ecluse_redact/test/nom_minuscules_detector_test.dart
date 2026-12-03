@@ -11,14 +11,16 @@ List<String> _noms(String texte) => [
 
 void main() {
   group('détectés', () {
-    test('civilité + prénom + nom, civilité de genre en clair (P2-145)', () {
+    test('civilité + prénom + nom, civilité de genre masquée (P2-343)', () {
       expect(_noms('rdv avec m. julien chevrier au ssiad de gray'),
-          ['julien chevrier']);
+          ['m. julien chevrier']);
     });
 
     test('civilité + patronyme seul', () {
-      expect(_noms('vu ce jour par le dr lefèvre'), ['dr lefèvre']);
-      expect(_noms('appeler madame vasseur demain'), ['vasseur']);
+      // Le titre professionnel (« dr ») reste en clair, la civilité de genre
+      // (« madame ») est masquée avec le nom (P2-343).
+      expect(_noms('vu ce jour par le dr lefèvre'), ['lefèvre']);
+      expect(_noms('appeler madame vasseur demain'), ['madame vasseur']);
     });
 
     test('prénom connu + nom, sans civilité', () {
@@ -33,9 +35,9 @@ void main() {
     test('positions exactes', () {
       const texte = 'note : mme karine vasseur, admise';
       final e = const NomMinusculesDetector().detect(texte).single;
-      expect(texte.substring(e.start, e.end), 'karine vasseur');
+      expect(texte.substring(e.start, e.end), 'mme karine vasseur');
       expect(e.type, EntityType.nom);
-      expect(e.value, 'karine vasseur');
+      expect(e.value, 'mme karine vasseur');
     });
   });
 
@@ -45,7 +47,7 @@ void main() {
     });
 
     test('casse de phrase (P2-138) : comme un texte en minuscules', () {
-      expect(_noms('Rdv avec m. julien chevrier'), ['julien chevrier']);
+      expect(_noms('Rdv avec m. julien chevrier'), ['m. julien chevrier']);
     });
 
     test('civilité suivie d\'un mot outil', () {
@@ -88,7 +90,7 @@ void main() {
     });
 
     test('faux ami avec civilité : toujours un nom', () {
-      expect(_noms('vu mme rose vasseur hier'), ['rose vasseur']);
+      expect(_noms('vu mme rose vasseur hier'), ['mme rose vasseur']);
     });
   });
 
@@ -114,8 +116,9 @@ void main() {
 
     test('particules après le prénom', () {
       expect(_noms('excusé : monsieur jean de la fontaine, retenu'),
-          ['jean de la fontaine']);
-      expect(_noms('vu monsieur jean de la part du service'), ['jean']);
+          ['monsieur jean de la fontaine']);
+      expect(
+          _noms('vu monsieur jean de la part du service'), ['monsieur jean']);
     });
   });
 
@@ -123,8 +126,8 @@ void main() {
     test('civilité + prénom + nom, valeur relue dans l\'original', () {
       const texte = 'RDV AVEC M. JULIEN CHEVRIER AU SSIAD DE GRAY';
       final e = const NomMinusculesDetector().detect(texte).single;
-      expect(texte.substring(e.start, e.end), 'JULIEN CHEVRIER');
-      expect(e.value, 'JULIEN CHEVRIER');
+      expect(texte.substring(e.start, e.end), 'M. JULIEN CHEVRIER');
+      expect(e.value, 'M. JULIEN CHEVRIER');
     });
 
     test('mots outils et sigle de soin : rien', () {
@@ -136,6 +139,6 @@ void main() {
   test('Ecluse.redact masque le nom d\'un texte en minuscules', () async {
     final r = await Ecluse.redact('rdv avec m. julien chevrier demain matin');
     expect(r.maskedText, isNot(contains('chevrier')));
-    expect(r.mapping.entrees.map((e) => e.$2), contains('julien chevrier'));
+    expect(r.mapping.entrees.map((e) => e.$2), contains('m. julien chevrier'));
   });
 }

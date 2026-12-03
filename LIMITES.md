@@ -121,8 +121,10 @@ contient sont couverts par ce renvoi.
 4. **Sur-masquage possible** : en cas de doute, Écluse masque. Un mot
    capitalisé adjacent à un prénom connu, ou un SIREN pris pour un FINESS,
    peuvent être masqués à tort. C'est un choix, pas un défaut. À l'inverse,
-   le titre professionnel (Dr, Pr, Me) est masqué avec le nom ; la civilité
-   de genre (Monsieur, Mme) reste en clair, donc le genre reste visible.
+   depuis P2-343 (décision du 30 novembre 2026, point 24), la civilité de
+   genre (Monsieur, Mme) est masquée avec le nom, donc le genre ne part plus
+   au LLM ; le titre professionnel (Dr, Pr, Me, Mgr, Prof.) reste **en clair**,
+   hors du masque : la profession reste visible (voir § 5.2.2).
 5. **Une seule entorse à la fidélité** : quand une même personne est nommée
    de deux façons, la re-mention est harmonisée sur la forme la plus
    complète à la restauration. Aucun caractère n'est perdu.
@@ -1028,7 +1030,14 @@ phase 2.
 même `Dossier` est désormais masqué ; le patronyme seul en première mention
 reste non couvert. Mesures et coût : voir § 5.4.
 
-**Titres professionnels masqués, civilités de genre en clair.** Le
+> **Remplacé par P2-343 (décision du 30 novembre 2026, point 24, précision de
+> 12 h 33).** Les paragraphes ci-dessous décrivent l'état d'avant : c'est
+> aujourd'hui l'inverse. La **civilité de genre est masquée avec le nom** ; le
+> **titre professionnel reste en clair**, hors du masque (« Dr Martin » devient
+> « Dr [NOM_1] », « M. Martin » devient « [NOM_1] »). Voir « Civilité masquée
+> avec le nom (P2-343) » plus bas dans ce paragraphe.
+
+**Titres professionnels masqués, civilités de genre en clair (état d'avant P2-343).** Le
 détecteur distingue désormais deux familles. Les **titres professionnels**
 (`Dr`, `Docteur`, `Pr`, `Professeur`, `Me`) sont masqués AVEC le nom qu'ils
 introduisent : « Dr Martin » devient « [NOM_1] », le titre ne fuit plus.
@@ -1041,6 +1050,43 @@ l'accord grammatical, et le masquer dégraderait la réponse du modèle
 (« [NOM_1] est venue » deviendrait irrécupérable). Un DPO doit savoir que
 le genre, lui, n'est pas retenu par l'écluse en v0. Son masquage optionnel
 est un arbitrage prévu en phase 2.
+
+**Civilité masquée avec le nom, titre professionnel en clair (P2-343, décision
+du 30 novembre 2026, point 24, précision de 12 h 33 ; contraire de P2-145 et du
+paragraphe précédent).** « M. Julien Chevrier » devient `[NOM_1]` en entier,
+civilité comprise (« M. », « Mme », « Mlle », « Monsieur », « Madame »,
+« Mademoiselle » et leurs variantes) ; la table de correspondance garde
+« M. Julien Chevrier », et `Ecluse.restore` redonne la civilité d'origine. En
+revanche « Dr », « Pr », « Me », « Mgr », « Prof. », « abbé » restent **en
+clair**, hors du masque : « Dr Martin » devient « Dr [NOM_1] ». Conséquence à
+connaître : **la profession d'une personne nommée reste visible du LLM** (c'est
+le choix du mainteneur ; avant P2-343 elle était masquée). Chemin mesuré :
+`Ecluse.redact` (`bench/etat.sh`, graine 42), corpus synthétiques.
+- *Fuite au caractère des noms* (corpus flou) : réaliste **27,7 % → 2,5 %**,
+  adversarial **11,0 % → 2,8 %** (même chemin) ; il reste des caractères en clair
+  uniquement là où le corpus annote le titre professionnel dans le nom
+  (« Pr Perrot » : « Pr » reste visible, 78 cas du réaliste). F1 strict des noms :
+  réaliste 16,3 % → 83,7 %, adversarial 72,3 % → 80,1 % ; l'annotation de
+  l'adversarial est mixte (civilité comprise dans certains noms, 105 « trop
+  larges » sur des noms annotés sans civilité).
+- *Restauration non exacte quand une même personne est citée avec puis sans
+  civilité* : un jeton ne porte qu'une forme (la plus complète, § 5.3). « Mme
+  Sophie Verdier » puis, dans un autre document du dossier, « Sophie Verdier »
+  seul : les deux reçoivent le même jeton et la seconde mention est restaurée
+  **avec** « Mme ». Dossiers (`Dossier`, `RegleNoms.identiteComplete`) :
+  documents restaurés non identiques réaliste **0 / 397 → 93 / 397**, adversarial
+  52 → 73 / 398, mixte 95 → 119 / 397, majuscules 0 → 13 / 397 ; sur le réaliste,
+  les 93 écarts sont tous une civilité ajoutée (vérifié par comparaison après
+  retrait des civilités). Ce n'est ni une fuite ni un caractère perdu, mais une
+  civilité qui apparaît à la restauration : l'invariant « restauration exacte »
+  de la fiche n'est pas tenu sur ces corpus (voir la PR de P2-343).
+- *Texte envoyé moins naturel* : « [NOM_1] est venue » ne dit plus le genre, le
+  LLM peut mal accorder (coût accepté le 30 novembre).
+- *Mot composé* : une civilité collée par un trait d'union (« BOURG-MADAME ») n'est
+  pas absorbée, sans quoi le nom absorbé écrasait l'adresse voisine (mesuré sur le
+  balayage des communes avant correction : « 66930 BOURG- » restait en clair).
+- Une initiale ou un mot resté en clair avant le nom (« S. Reynaud ») se restaure
+  à côté de la forme complète, civilité comprise (« S. Mme Sandra Reynaud »).
 
 Sondage de robustesse (26 octobre 2026, graine 42, script jetable) : 3 000 textes
 synthétiques assemblés au hasard à partir de civilités, noms, téléphones, courriels,

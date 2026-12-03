@@ -153,7 +153,7 @@ void main() {
       final service = RedactService(_JetonsAbimesClient());
       final r = await service.process('M. Jean Dupont est arrivé.',
           instruction: 'Résume.');
-      expect(r.restoredText, 'Jean Dupont a vu [NOM_3] et NOM_1.');
+      expect(r.restoredText, 'M. Jean Dupont a vu [NOM_3] et NOM_1.');
       expect([for (final j in r.nonRestaures) '$j'], ['NOM_3', 'NOM_1']);
       // Jamais de valeur dans le rapport.
       expect(r.nonRestaures.join(), isNot(contains('Dupont')));

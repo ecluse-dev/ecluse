@@ -12,7 +12,7 @@ import 'package:test/test.dart';
 void main() {
   late TableDeCorrespondance carte;
   setUp(() async {
-    final r = await Ecluse.redact('M. Jean Dupont a appelé le 01 99 00 12 34.');
+    final r = await Ecluse.redact('Jean Dupont a appelé le 01 99 00 12 34.');
     carte = r.mapping;
   });
 

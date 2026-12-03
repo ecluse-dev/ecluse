@@ -16,7 +16,8 @@ void main() {
       final (r, restaure) = await aller(
         'Costa arrive. Dr Nadia Costa part. Nadia Costa revient.',
       );
-      expect(r.mapping.entrees.map((e) => e.$2).toSet(), {'Dr Nadia Costa'});
+      // P2-343 : le titre « Dr » reste en clair, hors de la forme restaurée.
+      expect(r.mapping.entrees.map((e) => e.$2).toSet(), {'Nadia Costa'});
       // Aucune mention ne perd le prénom ni le titre à la restauration.
       expect(restaure, contains('Nadia'));
       expect(restaure.contains('Dr Nadia Costa part'), isTrue);
@@ -27,7 +28,7 @@ void main() {
       final (r, restaure) = await aller(
         'Dr Costa arrive. Plus tard Dr Nadia Costa part.',
       );
-      expect(r.mapping.entrees.map((e) => e.$2).toSet(), {'Dr Nadia Costa'});
+      expect(r.mapping.entrees.map((e) => e.$2).toSet(), {'Nadia Costa'});
       expect(restaure, isNot(contains('Dr Costa')));
     });
 
@@ -35,7 +36,8 @@ void main() {
       final (r, restaure) = await aller(
         'Mme Alice Martin est là. Mme Martin part.',
       );
-      expect(r.mapping.entrees.map((e) => e.$2).toSet(), {'Alice Martin'});
+      // P2-343 : la civilité fait partie de la forme restaurée.
+      expect(r.mapping.entrees.map((e) => e.$2).toSet(), {'Mme Alice Martin'});
       expect(restaure, 'Mme Alice Martin est là. Mme Alice Martin part.');
     });
   });
