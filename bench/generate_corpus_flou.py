@@ -309,7 +309,9 @@ def doc_adversarial(rng):
     elif variante == 1:  # patronymes ambigus + eponymes en leurre
         nom = rng.choice(NOMS_AMBIGUS)
         civ, prenom, _, _ = personne(rng)
-        d.add(civ + " ").ent(f"{prenom} {nom}", "nom")
+        # P2-350 : la civilité de genre est dans l'annotation (décision du
+        # 30 novembre, point 24), comme dans les autres gabarits.
+        d.ent(f"{civ} {prenom} {nom}", "nom")
         d.add(" présente une ").add(rng.choice(EPONYMES_MEDICAUX))
         d.add(".\nLe bilan a été réalisé à l'")
         d.ent(rng.choice(ETABLISSEMENTS_EPONYMES), "etablissement")

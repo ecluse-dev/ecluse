@@ -2337,19 +2337,19 @@ couvert comme avant : la règle de P2-70 (« on ne sait pas lequel est le patron
   `--formes-verbales`, chemin `Ecluse.redact` + lexique, **810 → 0 verbe masqué, 0 prénom en
   clair** sur les 1 280 phrases. Il reste hors du chemin par défaut (licence, cœur Apache 2.0) :
   c'est une décision du mainteneur, pas une correction de détecteur.
-- *Civilité hors annotation (65, corpus adversarial).* « M. », « Monsieur », « Madame »,
-  « Mademoiselle », « Mme » sont masqués avec le nom depuis P2-343 ; **65 annotations du corpus
-  adversarial excluent encore la civilité** (118 l'incluent) : défaut d'annotation du générateur,
-  pas de masquage. Si ces 65 annotations incluaient la civilité, le F1 strict des noms de
-  l'adversarial passerait de 87,0 % à **98,0 %** (calcul sur les comptes de la carte : 65 de plus
-  en appariement strict, 510 + 65 sur 579 masqués et 594 annotés).
+- *Civilité hors annotation (65, corpus adversarial) : corrigée (P2-350, 3 décembre 2026).*
+  « M. », « Monsieur », « Madame », « Mademoiselle », « Mme » sont masqués avec le nom depuis
+  P2-343 ; 65 annotations du corpus adversarial excluaient encore la civilité (118 l'incluaient) :
+  défaut d'annotation du générateur, pas de masquage. Générateur corrigé, texte des documents et
+  prédictions inchangés : F1 strict des noms de l'adversarial **87,0 → 98,0 %** (précision 99,3 %,
+  rappel 96,8 %), global 92,9 → 98,9 %, conforme au calcul annoncé.
 - *Titres professionnels annotés dans le nom (78, corpus réaliste).* « Dr », « Pr », « Me »
   restent en clair (décision du 30 novembre) alors que l'annotation les inclut : règle de la
   carte, tâche P2-347.
 
-Les objectifs « F1 strict ≥ 99 % (réaliste) et ≥ 98 % (adversarial) » ne sont donc **pas atteints**
-par le code seul : le réaliste est à 83,7 % tant que P2-347 (règle de la carte) n'est pas fusionnée, l'adversarial
-à 87,0 % tant que les 65 annotations ne sont pas corrigées.
+Les objectifs « F1 strict ≥ 99 % (réaliste) et ≥ 98 % (adversarial) » : l'adversarial est à
+98,0 % depuis P2-350 (annotations corrigées) ; le réaliste est à 83,7 % tant que P2-347
+(règle de la carte) n'est pas prise en compte par ce tableau.
 
 **Restauration d'un chemin Windows (P2-72).** Trouvé en sondant des noms dans des chemins (1ᵉʳ novembre 2026), sur un défaut introduit par P2-31
 et documenté alors comme « effet de bord assumé » : `C:\Users\Jean Dupont\Documents` devient `C:\Users\[NOM_1]\Documents`, et
