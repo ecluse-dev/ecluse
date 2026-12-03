@@ -260,6 +260,7 @@ def score_paire(corpus, pred, erreurs=None, gold_champ=None,
         corpus = {i: {**d, "entities": d.get("entities", []) + (
             [{"type": type_, **d[champ]}] if champ in d else [])}
             for i, d in corpus.items()}
+    corpus = titres_hors_masque(corpus)
     c = compteurs()
     annotes = None if nom_tout_a_tort else {
         g["type"] for d in corpus.values() for g in d.get("entities", [])}
@@ -312,9 +313,39 @@ def calcule(bench=ICI, erreurs=None):
 
 import re
 
+# Civilités de genre : masquées avec le nom (décision du 30 novembre, point 24).
 CIVILITE = re.compile(
-    r"^(m\.|mme|mlle|mademoiselle|monsieur|madame|dr\.?|docteur|pr\.?|"
-    r"professeur|prof\.?|me|mgr)\s+", re.IGNORECASE)
+    r"^(m\.|mme|mlle|mademoiselle|monsieur|madame)\s+", re.IGNORECASE)
+# Titres professionnels : laissés **en clair**, hors du masque (même décision,
+# précision de 12 h 33 ; `NameDetector`, P2-343). Une annotation qui les inclut
+# est lue sans eux (P2-347) : le nom seul masqué est exact, ni défaut ni
+# civilité. Un mot qui commence par ces lettres (« Mei-Ling », « Meunier ») n'en
+# est pas un : le titre est suivi d'un blanc.
+TITRE_PRO = re.compile(
+    r"^(dr\.?|dre\.?|docteure?|pr\.?|professeure?|prof\.?|me|ma[iî]tre|mgr)"
+    r"[ \t\u00a0]+", re.IGNORECASE)
+
+
+def titres_hors_masque(corpus):
+    """Copie de [corpus] où chaque annotation `nom` qui commence par un titre
+    professionnel commence après lui (P2-347). Sans `text` ni annotation `nom`,
+    le document est rendu tel quel."""
+    sortie = {}
+    for i, d in corpus.items():
+        texte = d.get("text")
+        if texte is None or not any(
+                g["type"] == "nom" for g in d.get("entities", [])):
+            sortie[i] = d
+            continue
+        ents = []
+        for g in d["entities"]:
+            if g["type"] == "nom":
+                m = TITRE_PRO.match(texte[g["start"]:g["end"]])
+                if m and g["start"] + m.end() < g["end"]:
+                    g = {**g, "start": g["start"] + m.end()}
+            ents.append(g)
+        sortie[i] = {**d, "entities": ents}
+    return sortie
 
 CAUSES = [
     "adresse_a_tort", "nom_prolonge", "nom_a_tort", "civilite_hors_mention",

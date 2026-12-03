@@ -3627,3 +3627,28 @@ de 3 à 7 (plus d'avertissements). Cause **non élucidée en détail** : le masq
 commence désormais à la civilité, ce qui change la position que
 `homonymesEcartes` compare aux entités ; à vérifier par le mainteneur (le
 nombre d'avertissements ne change aucun masquage).
+
+## Règle de la carte : titres professionnels hors civilité (P2-347, 3 décembre 2026)
+
+Correction de `bench/carte_precision.py` seule (aucun code d'Écluse). Chemin mesuré :
+`Ecluse.redact`. Rejeu complet de `bash bench/etat.sh` sur `main` (`e7e571e`) puis sur la
+branche : **sortie identique, ligne pour ligne** (la carte n'est pas dans `etat.sh`). Le bloc
+« Valeurs courantes contrôlées » n'est donc pas touché ici ; il reste en retard sur `main`
+depuis P2-343, voir les sections de P2-343, P2-344 et P2-342.
+
+Une annotation `nom` qui commence par « Dr », « Pr », « Me », « Mgr », « Prof. » (ou leur forme
+longue) est lue sans le titre : le titre est laissé en clair par décision (30 novembre, point 24),
+le nom seul masqué est donc exact. Seules « M. », « Mme », « Mlle », « Monsieur », « Madame »,
+« Mademoiselle » restent des civilités de genre.
+
+| Ligne de la carte | Avant | Après |
+|---|---|---|
+| `civilite_hors_mention` (corpus de base) | 78 | **0** |
+| `etat_realiste`, `nom`, F1 strict (P / R) | 83,7 % (83,7 / 83,7) | **100,0 %** |
+| corpus de base, `nom`, P / R / F1 strict | 48,9 / 60,2 / 54,0 % | 51,4 / 63,3 / 56,7 % |
+| corpus de base, `nom`, trop courtes | 82 | 4 |
+| `etat_realiste` et ses cinq variantes (`l60`, `l90`, majuscules, minuscules, phrase), `nom` | 78, 78, 78, 52, 57, 57 trop courtes | 0 |
+
+Rien d'autre ne change : le JSON de la carte ne diffère que sur `nom` de `etat_realiste` et de
+ses variantes (`courts` et `tp_strict`) ; les 4 « trop courtes » restantes de l'adversarial
+(« autres ») n'ont pas de titre.

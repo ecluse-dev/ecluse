@@ -108,6 +108,69 @@ class Synthese(unittest.TestCase):
         self.assertEqual(c.synthese_par_type(res)["nom"]["gold"], 2)
 
 
+class TitresProfessionnels(unittest.TestCase):
+    """P2-347 : « Dr », « Pr », « Me », « Mgr », « Prof. » restent en clair
+    (décision du 30 novembre 2026, point 24). Une annotation qui les inclut est
+    lue sans eux : le nom seul masqué est exact, ni défaut ni civilité."""
+
+    def corpus(self, texte, debut, fin):
+        return {1: {"id": 1, "text": texte,
+                    "entities": [e("nom", debut, fin)]}}
+
+    def compte(self, texte, gold, pred):
+        d, f = gold
+        corpus = self.corpus(texte, d, f)
+        erreurs = []
+        res = c.score_paire(corpus, {1: {"entities": [e("nom", *pred)]}},
+                            erreurs)
+        return res["nom"], erreurs
+
+    def test_titre_en_clair_est_exact(self):
+        texte = "Rdv avec Dr Lefèvre demain."
+        v, erreurs = self.compte(texte, (9, 19), (12, 19))
+        self.assertEqual((v["tp_strict"], v.get("courts", 0)), (1, 0))
+        self.assertEqual(erreurs, [])
+
+    def test_chaque_titre(self):
+        for titre in ("Dr", "Dr.", "Pr", "Pr.", "Me", "Mgr", "Prof.",
+                      "Docteur", "Professeur", "Maître"):
+            texte = f"Avec {titre} Lefèvre."
+            debut = len("Avec ")
+            fin = len(texte) - 1
+            v, erreurs = self.compte(texte, (debut, fin),
+                                     (debut + len(titre) + 1, fin))
+            self.assertEqual(v["tp_strict"], 1, titre)
+            self.assertEqual(erreurs, [], titre)
+
+    def test_titre_masque_est_un_masquage_trop_large(self):
+        # Le titre est en clair par décision : le masquer en même temps que le
+        # nom est un excès, pas une réussite.
+        texte = "Rdv avec Dr Lefèvre demain."
+        v, erreurs = self.compte(texte, (9, 19), (9, 19))
+        self.assertEqual((v.get("tp_strict", 0), v["larges"]), (0, 1))
+
+    def test_vraie_civilite_reste_un_defaut(self):
+        texte = "Rdv avec M. Julien Chevrier demain."
+        v, erreurs = self.compte(texte, (9, 27), (12, 27))
+        self.assertEqual((v.get("tp_strict", 0), v["courts"]), (0, 1))
+        self.assertEqual(c.cause("nom", "courts", "Julien Chevrier",
+                                 "M. Julien Chevrier"),
+                         "civilite_hors_mention")
+
+    def test_titre_pris_dans_un_nom_n_est_pas_retire(self):
+        # « Mei-Ling », « Meunier », « Prune » ne sont pas des titres.
+        for nom in ("Mei-Ling Aubry", "Meunier Jean", "Prune Dupont",
+                    "Medhi Karim", "Drouet Paul"):
+            texte = f"Rdv avec {nom} demain."
+            v, erreurs = self.compte(texte, (9, 9 + len(nom)),
+                                     (9, 9 + len(nom)))
+            self.assertEqual(v["tp_strict"], 1, nom)
+
+    def test_titre_pro_n_est_pas_une_civilite(self):
+        self.assertNotEqual(c.cause("nom", "courts", "Lefèvre", "Dr Lefèvre"),
+                            "civilite_hors_mention")
+
+
 class Causes(unittest.TestCase):
     def test_civilite_hors_mention(self):
         self.assertEqual(c.cause("nom", "courts", "Julien Chevrier",
