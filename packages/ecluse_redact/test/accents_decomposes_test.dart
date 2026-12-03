@@ -19,8 +19,7 @@ void main() {
     test(nom, () async {
       final t = 'Rendez-vous avec $personne demain.';
       final r = await Ecluse.redact(t);
-      expect(r.maskedText,
-          matches(RegExp(r'^Rendez-vous avec (Mme |M\. )\[NOM_1\] demain\.$')),
+      expect(r.maskedText, equals('Rendez-vous avec [NOM_1] demain.'),
           reason: 'nom coupé : "${r.maskedText}"');
       expect(Ecluse.restore(r.maskedText, r.mapping), t);
       final es = await Ecluse.detect(t);
@@ -33,7 +32,7 @@ void main() {
   test('la forme composée (NFC) est détectée comme avant', () async {
     const t = 'Rendez-vous avec Mme Élodie Lefèvre demain.';
     final r = await Ecluse.redact(t);
-    expect(r.maskedText, 'Rendez-vous avec Mme [NOM_1] demain.');
+    expect(r.maskedText, 'Rendez-vous avec [NOM_1] demain.');
   });
 
   test('un diacritique combinant hors nom ne crée aucune entité', () async {

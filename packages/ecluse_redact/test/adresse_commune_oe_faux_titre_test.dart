@@ -39,12 +39,13 @@ void main() {
   // Contre-exemples : une vraie civilité devant un nom, séparée par un
   // espace ou un point, reste détectée à part de la commune — la commune
   // (« Vesoul ») s'arrête avant la civilité, qui annonce un nom masqué par
-  // ailleurs.
+  // ailleurs. P2-343 : une civilité de genre est masquée avec le nom, un
+  // titre professionnel (« Dr », « Me ») reste en clair.
   const civilitesIntactes = {
-    '70000 Vesoul Mme Durand': '[ADRESSE_1] Mme [NOM_1]',
-    '70000 Vesoul M. Durand': '[ADRESSE_1] M. [NOM_1]',
-    '70000 Vesoul Dr Faure': '[ADRESSE_1] [NOM_1]',
-    '70000 Vesoul Me Blanc': '[ADRESSE_1] [NOM_1]',
+    '70000 Vesoul Mme Durand': '[ADRESSE_1] [NOM_1]',
+    '70000 Vesoul M. Durand': '[ADRESSE_1] [NOM_1]',
+    '70000 Vesoul Dr Faure': '[ADRESSE_1] Dr [NOM_1]',
+    '70000 Vesoul Me Blanc': '[ADRESSE_1] Me [NOM_1]',
   };
   for (final MapEntry(key: texte, value: attendu)
       in civilitesIntactes.entries) {

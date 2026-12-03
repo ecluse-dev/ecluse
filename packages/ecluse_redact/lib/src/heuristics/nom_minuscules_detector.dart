@@ -68,8 +68,8 @@ final class NomMinusculesDetector implements EntityDetector {
     ];
     String? candidat;
     if (confidence == 0.7) {
-      // Mention après une civilité de genre (laissée hors de la mention) ou
-      // titre compris (« dr verdier »).
+      // Mention précédée d'une civilité de genre (comprise dans la mention,
+      // P2-343) ; un titre en tête (« dr verdier ») est écarté de même.
       final nom = _civilites.contains(mots.first) ? mots.sublist(1) : mots;
       if (nom.isNotEmpty && (nom.length == 1 || !_prenom(nom.last))) {
         candidat = nom.last;
@@ -107,7 +107,8 @@ final class NomMinusculesDetector implements EntityDetector {
     'me', 'mgr', 'prof',
   };
 
-  /// Civilités de genre : laissées hors de la mention (P2-145).
+  /// Civilités de genre : masquées avec la mention (P2-343 ; hors de la mention
+  /// avant, P2-145).
   static const Set<String> _genre = {
     'm', 'mme', 'mlle', 'monsieur', 'madame', 'mademoiselle', //
   };
@@ -473,12 +474,13 @@ final class NomMinusculesDetector implements EntityDetector {
             break; // un seul groupe de particules
           }
         }
-        // La civilité de genre reste en clair, comme avec `NameDetector`
-        // (`LIMITES.md`, l'essentiel, point 4) ; un titre (« dr ») est masqué
-        // avec le nom. Sans cela, « m. antoine lacombe » et « M. Antoine
-        // Lacombe » n'avaient pas la même valeur : deux jetons dans un
-        // dossier, ou une civilité ajoutée à la restauration (P2-145).
-        ajoute(_genre.contains(mot) ? i + 1 : i, fin, 0.7);
+        // P2-343 (décision du 30 novembre, point 24) : la civilité de genre est
+        // masquée avec le nom, comme avec `NameDetector` ; un titre (« dr »,
+        // « me », « mgr », « prof ») reste en clair, hors du masque. Avant
+        // (P2-145) : l'inverse. « m. antoine lacombe » et « M. Antoine
+        // Lacombe » gardent la même identité : `_nameSegments` écarte la
+        // civilité de tête.
+        ajoute(_genre.contains(mot) ? i : i + 1, fin, 0.7);
         i = fin + 1;
         continue;
       }

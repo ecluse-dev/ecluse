@@ -57,7 +57,7 @@ void main() {
         '[ADRESSE_1] part au tri de Besançon Cedex 9',
     // Une civilité annonce toujours un nom, même devant « CEDEX » (sortie
     // d'avant P2-181, « CEDEX » compris dans le nom : inchangée).
-    '70000 VESOUL A B C D Mme Durand CEDEX 9': '[ADRESSE_1] D Mme [NOM_1] 9',
+    '70000 VESOUL A B C D Mme Durand CEDEX 9': '[ADRESSE_1] D [NOM_1] 9',
   };
   for (final MapEntry(key: texte, value: attendu) in inchanges.entries) {
     test('inchangé sans CEDEX accolé : ${texte.replaceAll('\n', '⏎')}',

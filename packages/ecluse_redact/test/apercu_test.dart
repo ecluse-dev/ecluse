@@ -68,7 +68,7 @@ void main() {
         await Apercu.propose(_texte, dossier: d);
       }
       final r = await Ecluse.redact('Mme Sophie Verdier arrive.', dossier: d);
-      expect(r.maskedText, 'Mme [NOM_1] arrive.');
+      expect(r.maskedText, '[NOM_1] arrive.');
     });
 
     test('refuseSecrets refuse avant toute proposition', () async {
@@ -98,7 +98,7 @@ void main() {
       await Apercu.applique(p, DecisionApercu(refusees: noms),
           texteAEnvoyer: _texte, dossier: d);
       final r = await Ecluse.redact('Mme Sophie Verdier arrive.', dossier: d);
-      expect(r.maskedText, 'Mme [NOM_1] arrive.');
+      expect(r.maskedText, '[NOM_1] arrive.');
     });
 
     test('un identifiant inconnu est une erreur explicite', () async {
@@ -334,7 +334,7 @@ void main() {
               texteAEnvoyer: _texte, dossier: d),
           throwsA(isA<ApercuException>()));
       final r = await Ecluse.redact('Mme Sophie Verdier arrive.', dossier: d);
-      expect(r.maskedText, 'Mme [NOM_1] arrive.');
+      expect(r.maskedText, '[NOM_1] arrive.');
     });
 
     test('un dossier fermé refuse la proposition et l\'application', () async {

@@ -74,12 +74,12 @@ void main() {
 
       expect(result.maskedText, contains('[NOM_1]'));
       expect(result.maskedText, contains('[NOM_2]'));
-      expect(result.mapping['[NOM_1]'], 'Jean Dupont');
-      expect(result.mapping['[NOM_2]'], 'Alice Martin');
-      // La civilité est un indice de genre, pas un identifiant : elle reste
-      // visible à côté du jeton plutôt que d'être masquée avec le nom.
-      expect(result.maskedText, contains('M. [NOM_1]'));
-      expect(result.maskedText, contains('Mme [NOM_2]'));
+      expect(result.mapping['[NOM_1]'], 'M. Jean Dupont');
+      expect(result.mapping['[NOM_2]'], 'Mme Alice Martin');
+      // P2-343 (décision du 30 novembre, point 24) : la civilité est un indice
+      // de genre, donc de ré-identification : elle est masquée avec le nom.
+      expect(result.maskedText, isNot(contains('M. [NOM_1]')));
+      expect(result.maskedText, isNot(contains('Mme [NOM_2]')));
     });
 
     test('restore tolère une déformation raisonnable du jeton par le LLM',
@@ -188,13 +188,12 @@ void main() {
         // lors de la restauration.
         final restored = Ecluse.restore(result.maskedText, result.mapping);
         expect(restored, isNot(equals(text)));
-        // Le titre "Dr" fait désormais partie de la forme canonique
-        // harmonisée (span étendu au titre professionnel) : la re-mention
-        // partielle restaure donc avec le titre inclus, pas seulement le
-        // prénom + patronyme.
+        // P2-343 : le titre « Dr » reste en clair, hors du masque, donc hors de
+        // la forme canonique harmonisée : la re-mention partielle (« Costa »)
+        // restaure le prénom et le patronyme, sans titre.
         expect(
           restored,
-          'Dr Nadia Costa examine le patient. Dr Nadia Costa confirme le '
+          'Dr Nadia Costa examine le patient. Nadia Costa confirme le '
           'diagnostic la semaine suivante.',
         );
       });
@@ -211,15 +210,16 @@ void main() {
         expect(result.maskedText, isNot(contains('Reynaud')));
         // Même conséquence assumée : la re-mention partielle ("Reynaud",
         // le seul segment masqué) est harmonisée sur la forme complète.
-        // L'initiale "S." reste visible (jamais masquée, comme une
-        // civilité) : elle se retrouve donc, une fois restaurée, à côté
-        // du prénom complet — effet cosmétique, pas une fuite ni une
-        // perte de caractère.
+        // L'initiale "S." reste visible (jamais masquée) : elle se retrouve
+        // donc, une fois restaurée, à côté de la forme complète, civilité
+        // comprise depuis P2-343 (« S. Mme Sandra Reynaud ») — effet
+        // cosmétique, pas une fuite ni une perte de caractère
+        // (`LIMITES.md`, civilité masquée avec le nom).
         final restored = Ecluse.restore(result.maskedText, result.mapping);
         expect(restored, isNot(equals(text)));
         expect(
           restored,
-          'Mme Sandra Reynaud dirige le service. S. Sandra Reynaud a '
+          'Mme Sandra Reynaud dirige le service. S. Mme Sandra Reynaud a '
           'signé le rapport.',
         );
       });

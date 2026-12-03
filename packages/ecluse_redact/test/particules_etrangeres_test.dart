@@ -26,8 +26,8 @@ void main() {
   for (final texte in masques) {
     test('masqué en entier : $texte', () async {
       final r = await Ecluse.redact(texte);
-      final civilite = texte.split(' ').first;
-      expect(r.maskedText, '$civilite [NOM_1]', reason: r.maskedText);
+      // P2-343 : la civilité de genre est masquée avec le nom.
+      expect(r.maskedText, '[NOM_1]', reason: r.maskedText);
       expect(Ecluse.restore(r.maskedText, r.mapping), texte);
     });
   }

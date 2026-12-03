@@ -411,7 +411,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-340 | mesure | Après la piste B : d'où vient la baisse de précision des noms (F1 strict, pathologies masquées à tort, dossiers) ; causes classées et chiffrées, corrections proposées avec leur gain attendu ; rien corrigé (décision du 30 novembre, point 22) | P2-337 | fusionnée |
 | P2-344 | code | N1 : bornes des adresses — `adresse_prolongee` (389) et `adresse_tronquee` (345, fuites partielles) à 0 sur les corpus de base (décision du 30 novembre, point 23) | — | bloquée |
 | P2-345 | code | Civilités « me », « mgr », « prof » dans le détecteur des noms en minuscules ; masquages à tort mesurés (décision du 30 novembre, point 25) | P2-337 | fusionnée |
-| P2-343 | code | Civilité masquée avec le nom (« M. Julien Chevrier ») ; restauration exacte de la civilité d'origine ; `civilite_hors_mention` à 0 (décision du 30 novembre, point 24) | P2-345 | à faire |
+| P2-343 | code | Civilité masquée avec le nom (« M. Julien Chevrier ») ; restauration exacte de la civilité d'origine ; `civilite_hors_mention` à 0 (décision du 30 novembre, point 24) | P2-345 | PR ouverte |
 | P2-342 | code | N1 : bornes des noms — `nom_prolonge` (850 : le nom emporte un verbe ou un mot voisin) à 0, sans rendre un nom silencieux ; F1 strict ≥ 99 % `etat_realiste`, ≥ 98 % `etat_adversarial` (décision du 30 novembre, point 23) | P2-343 | à faire |
 | P2-346 | code | N2 : confusions SIREN / FINESS / véhicule (`siren_confondu`, 150) divisées par deux par le libellé et le voisinage ; le nombre reste masqué (décision du 30 novembre, point 23) | P2-342 | à faire |
 

@@ -98,8 +98,10 @@ void main() {
       () async {
     // Mesuré (P2-345, LIMITES.md) : 2 documents sur 360 du corpus
     // `generate_corpus_pronom_me.py`. Ce test fixe la limite, il ne la
-    // juge pas : si elle disparaît, mettre à jour LIMITES.md.
+    // juge pas : si elle disparaît, mettre à jour LIMITES.md. Depuis P2-343,
+    // « me » (titre) reste en clair, hors du masque : le pronom reste lisible,
+    // seul le mot nu qui suit est masqué.
     final r = await Ecluse.redact('il me marie lundi');
-    expect(r.maskedText, 'il [NOM_1]');
+    expect(r.maskedText, 'il me [NOM_1]');
   });
 }

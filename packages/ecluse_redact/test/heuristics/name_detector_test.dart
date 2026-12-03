@@ -6,21 +6,22 @@ void main() {
   const detector = NameDetector();
 
   group('NameDetector', () {
-    test('civilité + prénom + nom -> confiance haute, civilité préservée', () {
+    test(
+        'civilité + prénom + nom -> confiance haute, civilité masquée (P2-343)',
+        () {
       final entities = detector.detect('M. Jean Dupont est arrivé.');
       expect(entities, hasLength(1));
-      expect(entities.single.value, 'Jean Dupont');
-      expect(entities.single.start, 'M. '.length);
+      expect(entities.single.value, 'M. Jean Dupont');
+      expect(entities.single.start, 0);
       expect(entities.single.confidence, 0.9);
     });
 
-    test('civilité + un seul mot capitalisé -> détecté, civilité préservée',
-        () {
-      // Civilité de genre : reste en clair, contrairement au titre
-      // professionnel (voir le groupe dédié plus bas).
+    test('civilité + un seul mot capitalisé -> détecté, civilité masquée', () {
+      // P2-343 : la civilité de genre est masquée avec le nom, contrairement
+      // au titre professionnel, laissé en clair (voir le groupe dédié plus bas).
       final entities = detector.detect('M. Martin recevra le patient.');
       expect(entities, hasLength(1));
-      expect(entities.single.value, 'Martin');
+      expect(entities.single.value, 'M. Martin');
     });
 
     test('prénom connu + mot capitalisé -> confiance moyenne', () {
@@ -95,10 +96,10 @@ void main() {
 
     test(
         'civilité + NOM en majuscules + prénom -> bloc complet, civilité '
-        'préservée', () {
+        'masquée', () {
       final entities = detector.detect('Mme HOUSER Lorette est présente.');
       expect(entities, hasLength(1));
-      expect(entities.single.value, 'HOUSER Lorette');
+      expect(entities.single.value, 'Mme HOUSER Lorette');
       expect(entities.single.confidence, 0.9);
     });
 
@@ -156,7 +157,7 @@ void main() {
         final entities = detector.detect('Mme Anne-Sophie Perrin est '
             'arrivée.');
         expect(entities, hasLength(1));
-        expect(entities.single.value, 'Anne-Sophie Perrin');
+        expect(entities.single.value, 'Mme Anne-Sophie Perrin');
       });
 
       test('un mot composé qui n\'est pas un prénom connu reste ignoré', () {
@@ -244,7 +245,7 @@ void main() {
       // professionnel (voir le groupe dédié plus bas).
       final entities = detector.detect('Monsieur Vasseur recevra le patient.');
       expect(entities, hasLength(1));
-      expect(entities.single.value, 'Vasseur');
+      expect(entities.single.value, 'Monsieur Vasseur');
       expect(entities.single.confidence, 0.9);
     });
 
@@ -254,29 +255,30 @@ void main() {
       // Dr/Docteur. Trou réel en contexte hospitalier (professeur de
       // médecine en compte rendu).
       //
-      // Valeurs mises à jour : "Pr"/"Professeur" sont des titres
-      // professionnels, absorbés dans le span (voir le groupe dédié plus
-      // bas) — la civilité n'est donc plus préservée ici, contrairement à
-      // "M."/"Monsieur" ci-dessus.
-      test('"Pr" + nom seul -> détecté, titre absorbé', () {
+      // Valeurs mises à jour (P2-343) : "Pr"/"Professeur" sont des titres
+      // professionnels, laissés en clair hors du masque (voir le groupe
+      // dédié plus bas), contrairement à "M."/"Monsieur" ci-dessus, masqués
+      // avec le nom.
+      test('"Pr" + nom seul -> détecté, titre en clair', () {
         final entities = detector.detect('Pr Dupont recevra le patient.');
         expect(entities, hasLength(1));
-        expect(entities.single.value, 'Pr Dupont');
+        expect(entities.single.value, 'Dupont');
+        expect(entities.single.start, 'Pr '.length);
         expect(entities.single.confidence, 0.9);
       });
 
-      test('"Professeur" + nom seul -> détecté, titre absorbé', () {
+      test('"Professeur" + nom seul -> détecté, titre en clair', () {
         final entities =
             detector.detect('Professeur Dupont recevra le patient.');
         expect(entities, hasLength(1));
-        expect(entities.single.value, 'Professeur Dupont');
+        expect(entities.single.value, 'Dupont');
         expect(entities.single.confidence, 0.9);
       });
 
-      test('"Pr" + prénom + patronyme -> bloc complet, titre inclus', () {
+      test('"Pr" + prénom + patronyme -> bloc complet, titre en clair', () {
         final entities = detector.detect('Pr Nadia Costa examine le patient.');
         expect(entities, hasLength(1));
-        expect(entities.single.value, 'Pr Nadia Costa');
+        expect(entities.single.value, 'Nadia Costa');
         expect(entities.single.confidence, 0.9);
       });
     });
@@ -285,16 +287,15 @@ void main() {
         'mentions partielles rattrapées via un patronyme déjà connu — '
         'bug corrigé', () {
       // Cas 1 : nom de famille seul, après une mention complète. Le titre
-      // "Dr" est désormais inclus dans l'entité complète, mais
-      // _extractSurname doit continuer à isoler "Costa" pour que le
-      // rattrapage fonctionne (voir le groupe dédié plus bas).
+      // "Dr" reste en clair, hors de l'entité (P2-343) ; "Costa" doit être
+      // isolé pour que le rattrapage fonctionne.
       test('"Costa" seul, après "Dr Nadia Costa", est rattrapé', () {
         final entities = detector.detect(
           'Dr Nadia Costa examine le patient. Costa confirme le '
           'diagnostic la semaine suivante.',
         );
         expect(entities, hasLength(2));
-        expect(entities[0].value, 'Dr Nadia Costa');
+        expect(entities[0].value, 'Nadia Costa');
         expect(entities[1].value, 'Costa');
       });
 
@@ -309,7 +310,7 @@ void main() {
           'rapport.',
         );
         expect(entities, hasLength(2));
-        expect(entities[0].value, 'Sandra Reynaud');
+        expect(entities[0].value, 'Mme Sandra Reynaud');
         expect(entities[1].value, 'Reynaud');
       });
 
@@ -325,7 +326,7 @@ void main() {
           'confiance.',
         );
         expect(entities, hasLength(2));
-        expect(entities[0].value, 'MOREL Antoine');
+        expect(entities[0].value, 'M. MOREL Antoine');
         expect(entities[1].value, 'Morel Hélène');
       });
 
@@ -364,7 +365,7 @@ void main() {
           'CPTS, MDPH, CCAS, ALD, BPCO, EVA, IPS, MMSE, PTH, IDE, IDEL, '
           'UDAF, CVS, ESAT.',
         );
-        expect(entities.map((e) => e.value), ['Dr Nadia Costa', 'Costa']);
+        expect(entities.map((e) => e.value), ['Nadia Costa', 'Costa']);
       });
     });
 
@@ -373,66 +374,65 @@ void main() {
     });
 
     // -------------------------------------------------------------------------
-    // Titre professionnel absorbé dans le span (bug à corriger).
-    //
-    // Périmètre strict : Dr, Docteur, Pr, Professeur, Me. Les civilités de
-    // genre (M., Mme, Mademoiselle, Monsieur, Madame) restent en clair —
-    // arbitrage volontairement non tranché, voir LIMITES.md. Un seul jeton,
-    // type NOM existant — pas de nouveau type TITRE.
+    // Titre professionnel (P2-343, décision du 30 novembre, point 24, précision
+    // de 12 h 33) : le titre reste EN CLAIR, hors du masque ; seul le nom est
+    // masqué. À l'inverse, la civilité de genre (M., Mme, Mademoiselle,
+    // Monsieur, Madame) est masquée avec le nom. Avant P2-343 : l'inverse
+    // (titre absorbé, civilité en clair). Un seul jeton, type NOM existant.
     // -------------------------------------------------------------------------
-    group('titre professionnel absorbé dans le span (bug à corriger)', () {
-      test('"Dr Martin" -> un seul jeton couvrant le titre et le nom',
+    group('titre professionnel en clair, civilité de genre masquée (P2-343)',
+        () {
+      test('"Dr Martin" -> le titre reste en clair, le nom est masqué',
           () async {
         final entities = detector.detect('Dr Martin recevra le patient.');
         expect(entities, hasLength(1));
-        expect(entities.single.value, 'Dr Martin');
-        expect(entities.single.start, 0);
+        expect(entities.single.value, 'Martin');
+        expect(entities.single.start, 'Dr '.length);
         expect(entities.single.type, EntityType.nom);
 
         final r = await Ecluse.redact('Dr Martin recevra le patient.');
-        expect(r.maskedText, '[NOM_1] recevra le patient.');
+        expect(r.maskedText, 'Dr [NOM_1] recevra le patient.');
         expect(
           Ecluse.restore(r.maskedText, r.mapping),
           'Dr Martin recevra le patient.',
         );
       });
 
-      test('"Pr Nadia Costa" -> nom composé absorbé avec le titre', () async {
+      test('"Pr Nadia Costa" -> nom composé masqué, titre en clair', () async {
         final entities = detector.detect('Pr Nadia Costa examine le dossier.');
         expect(entities, hasLength(1));
-        expect(entities.single.value, 'Pr Nadia Costa');
+        expect(entities.single.value, 'Nadia Costa');
 
         final r = await Ecluse.redact('Pr Nadia Costa examine le dossier.');
-        expect(r.maskedText, '[NOM_1] examine le dossier.');
+        expect(r.maskedText, 'Pr [NOM_1] examine le dossier.');
         expect(
           Ecluse.restore(r.maskedText, r.mapping),
           'Pr Nadia Costa examine le dossier.',
         );
       });
 
-      test('"Me Dubois" -> titre absorbé', () async {
+      test('"Me Dubois" -> titre en clair', () async {
         final entities = detector.detect('Me Dubois a signé l\'acte.');
         expect(entities, hasLength(1));
-        expect(entities.single.value, 'Me Dubois');
+        expect(entities.single.value, 'Dubois');
 
         final r = await Ecluse.redact('Me Dubois a signé l\'acte.');
-        expect(r.maskedText, '[NOM_1] a signé l\'acte.');
+        expect(r.maskedText, 'Me [NOM_1] a signé l\'acte.');
         expect(
           Ecluse.restore(r.maskedText, r.mapping),
           'Me Dubois a signé l\'acte.',
         );
       });
 
-      test(
-          '"Monsieur Martin" -> INCHANGÉ, la civilité de genre reste en '
-          'clair', () async {
+      test('"Monsieur Martin" -> la civilité de genre est masquée avec le nom',
+          () async {
         final entities = detector.detect('Monsieur Martin recevra le '
             'patient.');
         expect(entities, hasLength(1));
-        expect(entities.single.value, 'Martin');
+        expect(entities.single.value, 'Monsieur Martin');
 
         final r = await Ecluse.redact('Monsieur Martin recevra le patient.');
-        expect(r.maskedText, 'Monsieur [NOM_1] recevra le patient.');
+        expect(r.maskedText, '[NOM_1] recevra le patient.');
         expect(
           Ecluse.restore(r.maskedText, r.mapping),
           'Monsieur Martin recevra le patient.',
@@ -445,19 +445,15 @@ void main() {
         const texte = 'Dr Martin\nSecretaire de séance.';
         final entities = detector.detect(texte);
         expect(entities, hasLength(1));
-        expect(entities.single.value, 'Dr Martin');
+        expect(entities.single.value, 'Martin');
 
         final r = await Ecluse.redact(texte);
-        expect(r.maskedText, '[NOM_1]\nSecretaire de séance.');
+        expect(r.maskedText, 'Dr [NOM_1]\nSecretaire de séance.');
         expect(Ecluse.restore(r.maskedText, r.mapping), texte);
       });
 
-      // _extractSurname doit ignorer le titre en tête avant de splitter :
-      // sinon "Pr Nadia Costa" (3 mots) ne produit plus aucun patronyme
-      // extrait, et le rattrapage d'une mention partielle plus loin dans
-      // le document ("Costa" seul, sans titre ni prénom) ne fonctionne
-      // plus. L'entité complète, elle, doit rester "Pr Nadia Costa" pour
-      // le masquage.
+      // Le titre étant hors de l'entité, le patronyme d'une mention complète
+      // reste isolé sans l'écarter : « Costa » seul, plus loin, est rattrapé.
       test(
           'rattrapage : "Costa" seul est toujours rattrapé quand la '
           'mention complète porte un titre professionnel', () async {
@@ -465,17 +461,19 @@ void main() {
             'diagnostic la semaine suivante.';
         final entities = detector.detect(texte);
         expect(entities, hasLength(2));
-        expect(entities[0].value, 'Pr Nadia Costa');
+        expect(entities[0].value, 'Nadia Costa');
         expect(entities[1].value, 'Costa');
 
         final r = await Ecluse.redact(texte);
         expect(r.mapping.length, 1, reason: 'même identité, même jeton');
 
+        // Le jeton garde la forme la plus complète (`LIMITES.md` § 5.3) ; le
+        // titre, resté en clair, n'y figure pas.
         final restored = Ecluse.restore(r.maskedText, r.mapping);
         expect(restored, isNot(equals(texte)));
         expect(
           restored,
-          'Pr Nadia Costa examine le patient. Pr Nadia Costa confirme le '
+          'Pr Nadia Costa examine le patient. Nadia Costa confirme le '
           'diagnostic la semaine suivante.',
         );
       });

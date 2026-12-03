@@ -107,7 +107,7 @@ void main() {
       ));
       final body =
           jsonDecode(await response.readAsString()) as Map<String, dynamic>;
-      expect(body['restoredText'], 'Jean Dupont a vu [NOM_3] et NOM_1.');
+      expect(body['restoredText'], 'M. Jean Dupont a vu [NOM_3] et NOM_1.');
       expect(body['nonRestaures'], [
         {'type': 'NOM', 'numero': '3'},
         {'type': 'NOM', 'numero': '1'},

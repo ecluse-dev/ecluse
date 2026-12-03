@@ -16,8 +16,7 @@ void main() {
     test(nom, () async {
       final t = 'Rendez-vous avec $personne demain.';
       final r = await Ecluse.redact(t);
-      expect(r.maskedText,
-          matches(RegExp(r'^Rendez-vous avec (Mme |M\. )\[NOM_1\] demain\.$')),
+      expect(r.maskedText, equals('Rendez-vous avec [NOM_1] demain.'),
           reason: 'nom rare non masqué : "${r.maskedText}"');
       expect(Ecluse.restore(r.maskedText, r.mapping), t);
       final es = await Ecluse.detect(t);

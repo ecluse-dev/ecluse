@@ -41,8 +41,9 @@ void main() {
   group('inchangé : un mot qui n\'est pas un verbe courant', () {
     test('civilité', () {
       final e = detecteur.detect('mme odile verdier ce matin.');
-      // Civilité de genre laissée hors de la mention (P2-145).
-      expect(e.single.value, 'odile verdier');
+      // Civilité de genre masquée avec la mention (P2-343 ; hors mention avant,
+      // P2-145).
+      expect(e.single.value, 'mme odile verdier');
     });
 
     test('prénom + patronyme (non verbe) en minuscules', () {

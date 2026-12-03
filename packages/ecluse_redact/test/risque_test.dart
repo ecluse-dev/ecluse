@@ -15,14 +15,14 @@ void main() {
       'Mme Sophie Verdier, née le 12/03/1950, joignable au 01 99 00 12 34, '
           'habite à Thionville. Le Dr Martin, pneumologue, la suit depuis ses '
           '74 ans. Contact : sophie.verdier@example.fr',
-      'Mme [NOM_1], née le [DATE_NAISSANCE_1], joignable au [TELEPHONE_1], '
-          'habite à Thionville. Le [NOM_2], pneumologue, la suit depuis ses '
+      '[NOM_1], née le [DATE_NAISSANCE_1], joignable au [TELEPHONE_1], '
+          'habite à Thionville. Le Dr [NOM_2], pneumologue, la suit depuis ses '
           '74 ans. Contact : [EMAIL_1]',
       {
-        '[NOM_1]': 'Sophie Verdier',
+        '[NOM_1]': 'Mme Sophie Verdier',
         '[DATE_NAISSANCE_1]': '12/03/1950',
         '[TELEPHONE_1]': '01 99 00 12 34',
-        '[NOM_2]': 'Dr Martin',
+        '[NOM_2]': 'Martin',
         '[EMAIL_1]': 'sophie.verdier@example.fr',
       }
     ),
@@ -34,8 +34,8 @@ void main() {
     ('', '', {}),
     (
       'M. Jean Dupont puis M. Dupont ; Mme Dupont rappelle.',
-      'M. [NOM_1] puis M. [NOM_1] ; Mme [NOM_2] rappelle.',
-      {'[NOM_1]': 'Jean Dupont', '[NOM_2]': 'Dupont'}
+      '[NOM_1] puis [NOM_1] ; [NOM_2] rappelle.',
+      {'[NOM_1]': 'M. Jean Dupont', '[NOM_2]': 'Mme Dupont'}
     ),
   ];
 

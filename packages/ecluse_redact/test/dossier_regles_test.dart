@@ -18,7 +18,7 @@ void main() {
       for (final d in [Dossier(), Dossier(regle: RegleNoms.identiteComplete)]) {
         await Ecluse.redact('Mme Sophie Verdier arrive.', dossier: d);
         final r = await Ecluse.redact('Mme Verdier rappelle.', dossier: d);
-        expect(r.maskedText, 'Mme [NOM_2] rappelle.');
+        expect(r.maskedText, '[NOM_2] rappelle.');
       }
     });
 
@@ -56,9 +56,9 @@ void main() {
       final d = Dossier(regle: RegleNoms.inclusion);
       await Ecluse.redact('Mme Sophie Verdier arrive.', dossier: d);
       final r = await Ecluse.redact('Mme Verdier rappelle.', dossier: d);
-      expect(r.maskedText, 'Mme [NOM_1] rappelle.');
-      expect(
-          r.mapping.entrees, unorderedEquals([('[NOM_1]', 'Sophie Verdier')]));
+      expect(r.maskedText, '[NOM_1] rappelle.');
+      expect(r.mapping.entrees,
+          unorderedEquals([('[NOM_1]', 'Mme Sophie Verdier')]));
     });
 
     test('une mention complète enrichit une identité partielle antérieure',
@@ -66,11 +66,11 @@ void main() {
       final d = Dossier(regle: RegleNoms.inclusion);
       await Ecluse.redact('Mme Verdier arrive.', dossier: d);
       final r = await Ecluse.redact('Mme Sophie Verdier rappelle.', dossier: d);
-      expect(r.maskedText, 'Mme [NOM_1] rappelle.');
+      expect(r.maskedText, '[NOM_1] rappelle.');
       // La carte du dossier reprend la forme la plus complète : une réponse
       // qui cite le jeton pour le premier document est restaurée en forme
       // complète (limite assumée, LIMITES.md § 5.3).
-      expect(d.restore('[NOM_1]'), 'Sophie Verdier');
+      expect(d.restore('[NOM_1]'), 'Mme Sophie Verdier');
     });
 
     test(
@@ -80,16 +80,16 @@ void main() {
       final r1 = await Ecluse.redact('Mme Sophie Loyer arrive.', dossier: d);
       final r2 = await Ecluse.redact('Mme Laure Loyer arrive.', dossier: d);
       final r3 = await Ecluse.redact('Mme Loyer rappelle.', dossier: d);
-      expect(r1.maskedText, 'Mme [NOM_1] arrive.');
-      expect(r2.maskedText, 'Mme [NOM_2] arrive.');
-      expect(r3.maskedText, 'Mme [NOM_3] rappelle.');
+      expect(r1.maskedText, '[NOM_1] arrive.');
+      expect(r2.maskedText, '[NOM_2] arrive.');
+      expect(r3.maskedText, '[NOM_3] rappelle.');
     });
 
     test('un couple (civilités de sexe différent) garde deux jetons', () async {
       final d = Dossier(regle: RegleNoms.inclusion);
       await Ecluse.redact('M. Thomas Verdier arrive.', dossier: d);
       final r = await Ecluse.redact('Mme Verdier rappelle.', dossier: d);
-      expect(r.maskedText, 'Mme [NOM_2] rappelle.');
+      expect(r.maskedText, '[NOM_2] rappelle.');
     });
 
     test('e-mail et téléphone ne dépendent pas de la règle de noms', () async {
@@ -110,8 +110,8 @@ void main() {
       }
       final r1 = await Ecluse.redact('Mme Verdier rappelle.', dossier: n1);
       final r2 = await Ecluse.redact('Mme Verdier rappelle.', dossier: n2);
-      expect(r1.maskedText, 'Mme [NOM_2] rappelle.');
-      expect(r2.maskedText, 'Mme [NOM_1] rappelle.');
+      expect(r1.maskedText, '[NOM_2] rappelle.');
+      expect(r2.maskedText, '[NOM_1] rappelle.');
     });
   });
 }

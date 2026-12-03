@@ -1068,28 +1068,36 @@ final class NameDetector implements EntityDetector {
   static bool estSigleExclu(String mot) =>
       _isExcludedAcronym(mot.toUpperCase());
 
-  /// Titres professionnels : révèlent une profession, un quasi-identifiant
-  /// de premier ordre en contexte hospitalier — le span masqué les inclut
-  /// désormais (voir `LIMITES.md`). Périmètre strict et volontairement
-  /// distinct des civilités de genre (`M.`, `Mme`, `Mademoiselle`,
-  /// `Monsieur`, `Madame`), qui restent en clair : ce choix-là n'est pas
-  /// tranché, celui-ci l'est. Comparaison sur le texte de civilité déjà
-  /// matché (trim, sans l'espace de séparation), pas sur une nouvelle
-  /// regex — la liste doit rester synchronisée avec l'alternation de
+  /// Civilités de genre, telles que `_civility` les reconnaît (P2-343) : seules
+  /// elles sont masquées avec le nom. Les titres professionnels (« Dr », « Pr »,
+  /// « Me », « Mgr », « Prof. », « abbé »…) restent en clair, hors du masque
+  /// (décision du 30 novembre, point 24, précision de 12 h 33). Comparaison sur
+  /// le texte de civilité déjà reconnu (sans blanc final), pas sur une nouvelle
+  /// expression : la liste doit rester synchronisée avec l'alternation de
   /// [_civility].
-  static const _professionalTitles = {
-    'Dr', 'Dr.', 'Dre', 'Dre.', 'Docteur', 'Docteure', 'Pr', 'Pr.',
-    'Professeur',
-    'Professeure', 'Me', 'Maître', 'Maitre', //
-    // P2-69
-    'DOCTEUR', 'PROFESSEUR', 'docteur', 'docteure', 'doctoresse', 'professeur',
+  static const _civilitesDeGenre = {
+    'M.', 'Mrs', 'Mrs.', 'Mr', 'Mr.', 'Ms', 'Ms.', 'Mme', 'Mme.', 'Mlle', //
+    'Mlle.', 'Mademoiselle', 'Monsieur', 'Madame', 'Mdme', 'Mdme.', 'Melle', //
+    'Melle.', 'MME', 'MLLE', 'MR', 'MONSIEUR', 'MADAME', 'MADEMOISELLE', //
+    'monsieur', 'madame', 'mademoiselle', //
+  };
+
+  /// Titres professionnels, laissés en clair (P2-343). Ils ne figurent plus
+  /// dans une valeur détectée ; [patronymeEtabli] les écarte encore d'une
+  /// valeur reçue d'un appelant (une carte ou un dossier écrits avant P2-343).
+  static const _titresProfessionnels = {
+    'Dr', 'Dr.', 'Dre', 'Dre.', 'Docteur', 'Docteure', 'Pr', 'Pr.', //
+    'Professeur', 'Professeure', 'Me', 'Maître', 'Maitre', 'DOCTEUR', //
+    'PROFESSEUR', 'docteur', 'docteure', 'doctoresse', 'professeur', //
     'professeure', //
   };
 
-  static bool _motDeLiaison(String s) => s == 'et' || s == 'ou';
+  /// [civilite] (avec ou sans blanc final) est-elle une civilité de genre,
+  /// masquée avec le nom, et non un titre professionnel (P2-343) ?
+  static bool estCiviliteDeGenre(String civilite) =>
+      _civilitesDeGenre.contains(civilite.trim());
 
-  static bool _isProfessionalTitle(String civility) =>
-      _professionalTitles.contains(civility.trim());
+  static bool _motDeLiaison(String s) => s == 'et' || s == 'ou';
 
   /// Séparateurs de mots d'un nom de fichier ou d'un identifiant (P2-71) :
   /// `_` entre deux caractères alphanumériques, et `.` entre deux mots à initiale
@@ -1316,13 +1324,23 @@ final class NameDetector implements EntityDetector {
       final nameStart =
           match.end - name.length; // groupe 1 ancré en fin de match
       final civility = text.substring(match.start, nameStart);
-      final includeTitle = _isProfessionalTitle(civility);
+      // P2-343 (décision du 30 novembre, point 24) : la civilité de genre est
+      // masquée avec le nom (le genre est un indice de ré-identification) ; un
+      // titre professionnel (« Dr », « Pr », « Me »…) reste en clair, hors du
+      // masque. Avant : l'inverse (P2-145).
+      // Une civilité collée par un trait d'union à ce qui précède fait partie
+      // d'un mot composé (« BOURG-MADAME », commune des Pyrénées-Orientales) :
+      // l'absorber dans le masque ferait perdre l'adresse voisine (balayage des
+      // communes du tableau de bord, P2-343). Le nom qui suit reste masqué.
+      final includeCivility = estCiviliteDeGenre(civility) &&
+          (match.start == 0 || text[match.start - 1] != '-');
       results.add(
         DetectedEntity(
           type: EntityType.nom,
-          start: includeTitle ? match.start : nameStart,
+          start: includeCivility ? match.start : nameStart,
           end: match.end,
-          value: includeTitle ? text.substring(match.start, match.end) : name,
+          value:
+              includeCivility ? text.substring(match.start, match.end) : name,
           confidence: 0.9,
         ),
       );
@@ -1717,14 +1735,16 @@ final class NameDetector implements EntityDetector {
 
   /// Patronyme (casse d'origine) qu'une entité `nom` déjà détectée établit
   /// sans ambiguïté, ou `null` (P2-14). Sert à amorcer les documents suivants
-  /// d'un dossier. [value] peut commencer par un titre professionnel
-  /// (« Dr Nadia Costa »), qui est écarté. Retient : un mot après une civilité
+  /// d'un dossier. [value] peut commencer par une civilité de genre
+  /// (« Mme Nadia Costa », P2-343), qui est écartée. Retient : un mot après une civilité
   /// (confiance 0.9) et un couple de deux mots dont **un seul** est un prénom
   /// connu (confiance 0.6). Un prénom seul, un mot isolé ou un couple dont
   /// aucun ou les deux mots sont des prénoms n'établissent rien.
   static String? patronymeEtabli(String value, double confidence) {
     var words = value.trim().split(RegExp(r'\s+'));
-    if (words.length > 1 && _professionalTitles.contains(words.first)) {
+    if (words.length > 1 &&
+        (estCiviliteDeGenre(words.first) ||
+            _titresProfessionnels.contains(words.first))) {
       words = words.sublist(1);
     }
     final name = words.join(' ');

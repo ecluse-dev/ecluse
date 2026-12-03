@@ -3595,3 +3595,35 @@ phrase, le pire est 9 / 400 (2,25 %) : surtout « est », « pour », « au » o
 un prénom connu seul (« monsieur gauthier est »), qu'on ne peut pas distinguer de
 « sophie porte » sans rendre un homonyme silencieux. Non rejoué : les balayages de CEDEX
 (139 500 documents chacun), les copies l60/l90.
+
+## Civilité masquée avec le nom (P2-343, 3 décembre 2026)
+
+Rejeu complet de `bash bench/etat.sh` sur `main` (`2bc9f99`) puis sur la branche
+de P2-343, graine 42, corpus du dépôt. Chemin mesuré : `Ecluse.redact` (ce que reçoit
+le LLM), sauf mention contraire. Seules lignes qui changent, avec leur cause :
+
+| Ligne | Avant | Après | Cause |
+|---|---|---|---|
+| flou réaliste, `nom`, F1 strict | 16,3 % | 83,7 % | la civilité est dans le masque |
+| flou réaliste, `nom`, fuite au caractère | 27,7 % | 2,5 % | idem ; reste : titres professionnels (« Pr », « Dr », « Me ») annotés dans le nom et laissés en clair (décision) |
+| flou adversarial, `nom`, F1 strict | 72,3 % | 80,1 % | idem ; l'annotation de l'adversarial est mixte |
+| flou adversarial, `nom`, fuite au caractère | 11,0 % | 2,8 % | idem |
+| variantes de casse (minuscules, majuscules, phrase), `nom` et `GLOBAL` | | | même cause, même sens : 48 lignes `nom` / `GLOBAL` changent au total sur l'ensemble du tableau de bord (diff de `etat.sh`) |
+| dossiers, restaurations non identiques (réaliste, avec `Dossier`) | 0 / 397 | 93 / 397 | une même personne citée avec puis sans civilité : jeton unique, forme la plus complète (civilité ajoutée à la restauration) ; 93 écarts sur 93 = civilité seule |
+| dossiers adversarial / mixte / majuscules | 52 / 95 / 0 | 73 / 119 / 13 | idem |
+| communes balayage, `libelle_espaces` | 6 en défaut (79 caractères) | 5 en défaut (73) | « Madame » de « Bourg Madame » désormais masqué avec le nom suivant |
+
+Aucune ligne des identifiants structurels, des adresses, des téléphones, des QI ni
+des transcrits ne change. Corrigé en cours de tâche : « BOURG-MADAME » lu comme
+civilité faisait perdre l'adresse (le balayage des communes passait de 57 à 59 en
+défaut) ; une civilité collée par un trait d'union n'est plus absorbée.
+
+Avertissements « mot pris pour un nom commun » (`Ecluse.redact`, 27 corpus,
+14 613 documents) : **36 → 28 documents avertis** ; pire corpus inchangé (2,25 %).
+Détail : les trois témoins de dossiers en minuscules, casse mixte et phrase passent
+de 5, 3 et 5 documents avertis à 0 (moins d'avertissements à tort sur des témoins
+sans nom) ; `corpus_flou_realiste_mixte` passe de 5 à 6 et `corpus_flou_realiste_phrase`
+de 3 à 7 (plus d'avertissements). Cause **non élucidée en détail** : le masque
+commence désormais à la civilité, ce qui change la position que
+`homonymesEcartes` compare aux entités ; à vérifier par le mainteneur (le
+nombre d'avertissements ne change aucun masquage).

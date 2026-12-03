@@ -45,7 +45,7 @@ void main() {
         await Ecluse.detect('Mme Sophie Verdier arrive.', dossier: d);
       }
       final r = await Ecluse.redact('Mme Sophie Verdier arrive.', dossier: d);
-      expect(r.maskedText, 'Mme [NOM_1] arrive.');
+      expect(r.maskedText, '[NOM_1] arrive.');
     });
 
     test('aucun patronyme n\'est établi dans le dossier', () async {
