@@ -3859,3 +3859,56 @@ moins masqué**, 9 documents plus masqués (2 de `commune_suivie` capitales, 7 d
 référentiel), 489 583 identiques, 0 refus. Non vérifié : une phrase dont la commune finit sur une
 liaison suivie d'un nom que **aucun** détecteur ne reconnaît (un nom inconnu du lexique, en
 minuscules) reste prolongée comme avant : la garde ne devine pas. Non rejoué : Presidio.
+
+
+## Civilité : corpus et suffixe simulé (P2-353, 3 décembre 2026)
+
+Rejeu complet de `bash bench/etat.sh` sur `main` (`0e1a582`) puis sur la branche de P2-353,
+graine 42. Aucune ligne de code de production modifiée : seules les deux sections ci-dessous
+s'ajoutent au tableau de bord, plus un corpus de plus (600 documents) dans le décompte des
+avertissements homonymes (42 → 43 corpus, 81 296 → 81 896 documents, 0 avertissement). Tout le
+reste du rejeu est identique ligne à ligne ; le bloc « Valeurs courantes contrôlées » est conforme
+(`controle_etat.py`).
+
+**Deux chemins à ne pas confondre.**
+
+1. **Chemin du produit, défaut d'aujourd'hui** : `Ecluse.redact` puis `Ecluse.restore` sur le
+   `text` des 600 dossiers. **500 / 600 dossiers restaurés de façon non identique** (400
+   `variantes`, 100 `couple`, 0 `temoin`) : la seconde mention d'une personne récupère la
+   civilité de la plus complète.
+2. **Prototype du banc, hors moteur** (`banc_civilite.py`) : le suffixe `[NOM_1b]` n'existe pas
+   dans le moteur ; le banc le **simule** (forme de référence = mention la plus longue, suffixe
+   par rang d'apparition, restauration exacte puis repli, suffixe inconnu refusé). Ses chiffres
+   mesurent ce prototype et sa tolérance aux transformations, **pas** un comportement de
+   `Ecluse.redact` ni d'un LLM. Contrôle de la simulation : sans suffixe elle donne les mêmes
+   500 / 600 (400 / 100 / 0) que le moteur réel.
+
+| Mesure (3 écritures A `[NOM_1b]`, B `[NOM_1_b]`, C `[NOM_1~b]`, résultats identiques) | Mentions exactes | Repli | Non résolues | Fausses silencieuses | Dossiers exacts |
+|---|---:|---:|---:|---:|---:|
+| copie, minuscules, ponctuation collée, échappement markdown, crochets supprimés, doublement d'espace, gras (7 transformations) | 1 943 / 1 943 | 0 | 0 | 0 | 600 / 600 |
+| suffixe supprimé | 1 078 / 1 943 | 865 | 0 | 0 | 100 / 600 |
+| permutation de deux suffixes | 369 / 1 943 | 773 | 0 | 801 | 100 / 600 (500 à civilité fausse silencieuse) |
+| pour mémoire, sans suffixe (aujourd'hui, simulé et moteur réel) | — | — | — | — | 100 / 600 |
+
+Par famille, transformation neutre : `variantes` 400 / 400, `couple` 100 / 100 (aucune fusion de
+deux personnes, 0 fausse silencieuse), `temoin` 100 / 100 (le suffixe ne change rien).
+
+**Ce que ces chiffres disent, et ne disent pas.**
+- Les sept premières transformations ne cassent rien, mais c'est attendu : le restaurateur du
+  banc les tolère par construction (jeton insensible à la casse, crochets facultatifs, échappement,
+  suffixe collé). Elles mesurent la tolérance du motif, pas le comportement d'un LLM : le taux de
+  survie réel du suffixe est l'objet de P2-354 (mainteneur).
+- Les trois écritures sont **indiscernables** sur ces neuf transformations. Le choix A / B / C ne
+  se tranche pas ici (la spec le renvoie au § 5.3, réponses de LLM).
+- Le repli (suffixe perdu) redonne exactement le défaut d'aujourd'hui : 865 mentions sur 1 943,
+  jamais une erreur nouvelle. Un jeton de base qui restaure une forme autre que l'origine est compté
+  en repli même quand une permutation l'y a placé (indiscernable d'un suffixe perdu).
+- La **permutation** est le cas dur de la spec (§ 6, cas n° 3) : 500 / 600 dossiers à civilité
+  fausse silencieuse, la seule erreur grave. Elle est ici appliquée à **tous** les dossiers à
+  variantes et aux deux premiers jetons : c'est une borne haute, pas une fréquence. La fréquence
+  réelle dépend du LLM (P2-354). Le critère GO de la spec (civilité fausse silencieuse ≤ 2 % des
+  dossiers) ne peut donc se juger qu'avec ces réponses.
+- Le titre « Dr » reste en clair, devant la mention, par décision du 30 novembre : il ne crée pas
+  de variante et aucune transformation ne l'a touché (il n'est pas dans le jeton).
+- Corpus et civilités synthétiques ; une personne est une femme (« Mme », « Madame ») ou un homme
+  (« M. »), les couples ont même patronyme. Non rejoué : Presidio. Aucun appel à un LLM.

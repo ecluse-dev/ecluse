@@ -442,6 +442,20 @@ if produit "liaison finale témoin, générateur" "$B/flou/corpus_flou_liaison_f
     montre "liaison finale témoin, score" -E "^liaison finale :|^  (famille)=" 0 non dans_B python3 score_liaison_finale.py --corpus flou/corpus_flou_liaison_finale_temoin.jsonl --pred flou/pred_liaison_finale_temoin.jsonl || true
   fi
 fi
+# Civilité (P2-353, spec P2-348 § 5.1 et § 5.2) : 600 dossiers de mentions d'une
+# même personne, civilités différentes. Deux chemins, à ne pas confondre : (1) le
+# défaut d'AUJOURD'HUI sur `Ecluse.redact` puis `Ecluse.restore` (la ligne
+# « moteur réel ») ; (2) un PROTOTYPE du suffixe `[NOM_1b]` écrit dans le banc,
+# qui n'existe pas dans le moteur : « banc_civilite.py » mesure ce prototype
+# face à neuf transformations déterministes, pas le produit.
+echo "## civilité, suffixe simulé (P2-353) : défaut sur Ecluse.redact + prototype du banc (hors moteur)"
+if produit "civilité, générateur" "$B/flou/corpus_civilite.jsonl" python3 "$B/generate_corpus_civilite.py" --seed 42 --out "$B/flou/corpus_civilite.jsonl"; then
+  if produit "civilité, Ecluse.redact" "$B/flou/pred_civilite.jsonl" redact run_redact_bench.dart ../../bench/flou/corpus_civilite.jsonl ../../bench/flou/pred_civilite.jsonl; then
+    n=$(grep -c ALERTE "$ERR" || true)
+    echo "civilité, moteur réel (Ecluse.redact puis restore) : $n / $(grep -c . "$B/flou/corpus_civilite.jsonl") dossiers restaurés de façon non identique"
+  fi
+  montre "civilité, banc du suffixe" -E "^civilité :|^  (famille|ecriture)=" 0 non dans_B python3 banc_civilite.py --corpus flou/corpus_civilite.jsonl || true
+fi
 # Même balayage, document tout en capitales (P2-183, P2-185) : texte « sans
 # aucune minuscule », branche `capitales` d'`AdresseDetector`. Chiffre de départ
 # de P2-185 ; la cause « déterminant initial » (« 01097 LA BOISSE ») doit y
