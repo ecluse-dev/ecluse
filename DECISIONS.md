@@ -1190,4 +1190,9 @@ restent révisables par le mainteneur.
     limite est dans `LIMITES.md` (#635 fusionnée). Suites : P2-347 (règle de la
     carte, les titres professionnels ne sont pas des civilités) et P2-348 (spec
     du marqueur de civilité dans le jeton, option c, à mesurer avant tout code).
-
+28. **Suites de P2-342, P2-344 et P2-347 (fusionnées le 3 décembre)** : le lexique
+    optionnel n'entre pas dans le chemin par défaut sans mesure de son coût
+    (P2-349, mesure d'abord) ; l'annotation des civilités du corpus adversarial
+    est alignée sur la décision 24 (P2-350) ; les 116 adresses tronquées restantes
+    sont traitées par classe (P2-351). Décisions du pilote par délégation,
+    révisables.

@@ -409,13 +409,16 @@ tâches copiées ici sont prises par l'agent.
 | P2-337 | code | Piste B de P2-334 : détecteur des noms en minuscules actif aussi en casse ordinaire ; communes et établissements à 0 nom en clair ; coût remesuré et écrit (décision du 30 novembre, point 18) | P2-336 | fusionnée |
 | P2-341 | mesure | Carte de la précision d'Écluse : par corpus et par type d'entité, F1 strict et souple, masquages à tort, bornes trop larges ou trop courtes ; les 10 causes qui coûtent le plus, chiffrées ; rien corrigé (décision du 30 novembre, point 22) | — | fusionnée |
 | P2-340 | mesure | Après la piste B : d'où vient la baisse de précision des noms (F1 strict, pathologies masquées à tort, dossiers) ; causes classées et chiffrées, corrections proposées avec leur gain attendu ; rien corrigé (décision du 30 novembre, point 22) | P2-337 | fusionnée |
-| P2-344 | code | N1 : bornes des adresses — `adresse_prolongee` (389) et `adresse_tronquee` (345, fuites partielles) à 0 sur les corpus de base (décision du 30 novembre, point 23 ; Q27 tranchée par délégation, point 26) | — | PR ouverte |
+| P2-344 | code | N1 : bornes des adresses — `adresse_prolongee` (389) et `adresse_tronquee` (345, fuites partielles) à 0 sur les corpus de base (décision du 30 novembre, point 23 ; Q27 tranchée par délégation, point 26) | — | fusionnée |
 | P2-345 | code | Civilités « me », « mgr », « prof » dans le détecteur des noms en minuscules ; masquages à tort mesurés (décision du 30 novembre, point 25) | P2-337 | fusionnée |
 | P2-343 | code | Civilité masquée avec le nom (« M. Julien Chevrier ») ; restauration exacte de la civilité d'origine ; `civilite_hors_mention` à 0 (décision du 30 novembre, point 24) | P2-345 | fusionnée |
-| P2-342 | code | N1 : bornes des noms — `nom_prolonge` (850 : le nom emporte un verbe ou un mot voisin) à 0, sans rendre un nom silencieux ; F1 strict ≥ 99 % `etat_realiste`, ≥ 98 % `etat_adversarial` (décision du 30 novembre, point 23) | P2-343 | PR ouverte |
+| P2-342 | code | N1 : bornes des noms — `nom_prolonge` (850 : le nom emporte un verbe ou un mot voisin) à 0, sans rendre un nom silencieux ; F1 strict ≥ 99 % `etat_realiste`, ≥ 98 % `etat_adversarial` (décision du 30 novembre, point 23) | P2-343 | fusionnée |
 | P2-346 | code | N2 : confusions SIREN / FINESS / véhicule (`siren_confondu`, 150) divisées par deux par le libellé et le voisinage ; le nombre reste masqué (décision du 30 novembre, point 23) | P2-342 | à faire |
-| P2-347 | code | Règle de la carte de précision : les titres professionnels (Dr, Pr, Me, Mgr, Prof.) ne comptent plus comme `civilite_hors_mention` (décision du 3 décembre, point 27) | P2-343 | PR ouverte |
+| P2-347 | code | Règle de la carte de précision : les titres professionnels (Dr, Pr, Me, Mgr, Prof.) ne comptent plus comme `civilite_hors_mention` (décision du 3 décembre, point 27) | P2-343 | fusionnée |
 | P2-348 | spec | Restauration exacte de la civilité : marqueur dans le jeton (option c), robustesse mesurée face à un LLM (décision du 3 décembre, point 27) | P2-343 | à faire |
+| P2-349 | mesure | Verbes en minuscules après un prénom : coût réel du lexique optionnel (`ecluse_lexique`, 810 → 0 mesuré) comme chemin par défaut : licence, taille, temps, dépendance, effet sur le F1 (décision du 3 décembre, point 28) | P2-342 | à faire |
+| P2-350 | code | Corpus adversarial : annotation des civilités alignée sur la décision du 30 novembre (65 annotations excluent la civilité, 118 l'incluent) ; générateur et corpus régénérés (décision du 3 décembre, point 28) | P2-343 | à faire |
+| P2-351 | code | N1 : adresses tronquées restantes (116, dont 85 où le plafond tombe sur un mot de commune coupé par une faute de frappe) : réduire sans rendre une adresse moins couverte (décision du 3 décembre, point 28) | P2-344 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2510,3 +2513,39 @@ cohérence d'identité et sur `Dossier`, protocole de mesure de robustesse (le
 marqueur survit-il à la réponse d'un LLM ?) avec corpus synthétique, coût et
 risque de fuite. Aucune ligne de code de production. **Fini quand** : la spec
 contient la décision recommandée, le protocole chiffré et les cas d'échec connus.
+
+### P2-349 — Lexique optionnel dans le chemin par défaut : coût réel (mesure)
+
+Décision du 3 décembre, point 28. P2-342 (#638) : « Thomas stérilise » garde le
+mot voisin masqué (810 cas du corpus `prenom_verbe`) parce que sans lexique un
+prénom suivi d'un mot ne se distingue pas d'un prénom suivi d'un patronyme en
+minuscules. Avec `ecluse_lexique` (Morphalou, LGPL-LR), `Ecluse.redact` donne
+810 → 0, sans prénom en clair. Mesurer ce que coûterait d'en faire le chemin par
+défaut : licence et obligations (Apache 2.0 du dépôt), taille du paquet, temps de
+chargement et de traitement, mémoire, effet sur le F1 et sur les masquages à tort
+de tout le tableau de bord, comportement hors lexique. Rien n'est changé dans le
+chemin par défaut (règle 6 : aucune dépendance sans décision). **Fini quand** :
+`agent/specs/P2-349.md` donne les chiffres, les risques et une recommandation.
+
+### P2-350 — Corpus adversarial : annotation des civilités (code)
+
+Décision du 3 décembre, point 28. P2-342 : 65 annotations `nom` du corpus
+adversarial excluent la civilité (« M. », « Madame »…) alors que 118 l'incluent,
+et que la décision du 30 novembre (point 24) la masque avec le nom. Aligner le
+générateur (`bench/generate_corpus.py` ou le générateur de l'adversarial) sur la
+règle : civilité de genre incluse, titres professionnels exclus. Test d'abord.
+**Fini quand** : les 65 annotations corrigées, corpus régénérés à graine égale ;
+F1 strict de `etat_adversarial` avant → après (attendu proche de 98 % selon la PR
+de P2-342, à mesurer) ; aucun autre corpus ne change ; tableau de bord et
+`ETAT.md` régénérés, chaque chiffre expliqué.
+
+### P2-351 — N1 : adresses tronquées restantes (code)
+
+Décision du 3 décembre, point 28. P2-344 (#637) laisse 116 `adresse_tronquee` :
+85 où le plafond de mots tombe sur un mot de commune coupé par une faute de
+frappe, 14 « DE/DU/DES/AU », 10 mots en minuscules (« Villeneuve au Chemin »),
+7 titre devant CEDEX. Mesurer chaque classe, proposer et appliquer les bornes sûres
+(jamais une adresse moins couverte, principe 0). Test d'abord. **Fini quand** :
+`adresse_tronquee` réduite avec chaque classe restante chiffrée dans `LIMITES.md` ;
+documents où une adresse est moins couverte : 0 (comparaison document par
+document) ; sur-masquage mesuré ; tableau de bord et `ETAT.md` régénérés.
