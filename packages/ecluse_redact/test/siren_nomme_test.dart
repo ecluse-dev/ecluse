@@ -23,9 +23,25 @@ void main() {
   });
 
   test('sans le mot : FINESS inchangé, toujours masqué', () async {
-    final r = await Ecluse.redact('Société 732829320 immatriculée.');
+    final r = await Ecluse.redact('Numéro 732829320 enregistré.');
     expect(r.entities.single.type, EntityType.finess);
     expect(r.maskedText, contains('[FINESS_1]'));
+  });
+
+  // P2-346 : « société », « entreprise », « RCS », « Kbis » nomment un SIREN ;
+  // le nombre est masqué dans tous les cas, seul le jeton change.
+  test('mot du registre ou de l\'entreprise : SIREN, toujours masqué',
+      () async {
+    for (final texte in [
+      'Société 732829320 immatriculée.',
+      'Extrait Kbis : immatriculation 732829320.',
+      'Inscrite au RCS de Metz sous 732829320.',
+    ]) {
+      final r = await Ecluse.redact(texte);
+      expect(r.entities.single.type, EntityType.siren, reason: texte);
+      expect(r.maskedText, contains('[SIREN_1]'));
+      expect(r.maskedText, isNot(contains('732829320')));
+    }
   });
 
   test('aucune valeur du texte dans les avertissements', () async {

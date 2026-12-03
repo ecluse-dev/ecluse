@@ -93,7 +93,9 @@ void main() {
     test(
         'un nombre sans aucun mot de contexte reste un FINESS à confiance basse',
         () async {
-      final entities = await detect('Société 732829320 immatriculée.');
+      // Sans « FINESS », sans « SIREN », sans mot du registre ni d'entreprise
+      // (P2-346 : « société », « RCS », « Kbis » nomment un SIREN).
+      final entities = await detect('Numéro 732829320 enregistré.');
       expect(entities.single.type, EntityType.finess);
       expect(entities.single.confidence, 0.5);
     });

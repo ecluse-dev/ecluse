@@ -3081,19 +3081,19 @@ famille=adresse : 0 / 837 lignes masquées en trop
 famille=montant_adresse : 0 / 133 lignes masquées en trop
 types en trop : aucun
 ## SIREN masqués comme FINESS (P2-223) : Ecluse.redact (chemin du produit)
-SIREN masqués comme FINESS : corpus v3 entier 0 / 42 nombres à clé valide non annotés, témoin SIREN 83 / 400, SIREN voisins du pendant FINESS 50 / 100
+SIREN masqués comme FINESS : corpus v3 entier 0 / 42 nombres à clé valide non annotés, témoin SIREN 0 / 400, SIREN voisins du pendant FINESS 0 / 100
 vrais FINESS en clair sans option : corpus v3 0 / 129, pendant FINESS 0 / 400
-témoin libelle=sans_mot : 83 / 100 masqués comme FINESS
+témoin libelle=sans_mot : 0 / 100 masqués comme FINESS
 témoin libelle=siren_apres : 0 / 100 masqués comme FINESS
 témoin libelle=siren_immediat : 0 / 100 masqués comme FINESS
 témoin libelle=siren_phrase : 0 / 100 masqués comme FINESS
-témoin ecriture=compact : 33 / 200 masqués comme FINESS
-témoin ecriture=groupe : 50 / 200 masqués comme FINESS
-option=libelle_immediat : SIREN masqués v3 0 / 42, témoin 83 / 400, voisins 24 / 100 ; vrais FINESS perdus en plus (en clair) v3 0 / 129, pendant 0 / 400
-option=libelle_40 : SIREN masqués v3 0 / 42, témoin 83 / 400, voisins 24 / 100 ; vrais FINESS perdus en plus (en clair) v3 0 / 129, pendant 26 / 400
-option=libelle_40_sans_mot_finess : SIREN masqués v3 0 / 42, témoin 83 / 400, voisins 50 / 100 ; vrais FINESS perdus en plus (en clair) v3 0 / 129, pendant 0 / 400
-option=contexte_exige : SIREN masqués v3 0 / 42, témoin 0 / 400, voisins 50 / 100 ; vrais FINESS perdus en plus (en clair) v3 43 / 129, pendant 100 / 400
-option=prefixe : SIREN masqués v3 0 / 42, témoin 81 / 400, voisins 50 / 100 ; vrais FINESS perdus en plus (en clair) v3 0 / 129, pendant 0 / 400
+témoin ecriture=compact : 0 / 200 masqués comme FINESS
+témoin ecriture=groupe : 0 / 200 masqués comme FINESS
+option=libelle_immediat : SIREN masqués v3 0 / 42, témoin 0 / 400, voisins 0 / 100 ; vrais FINESS perdus en plus (en clair) v3 0 / 129, pendant 0 / 400
+option=libelle_40 : SIREN masqués v3 0 / 42, témoin 0 / 400, voisins 0 / 100 ; vrais FINESS perdus en plus (en clair) v3 0 / 129, pendant 26 / 400
+option=libelle_40_sans_mot_finess : SIREN masqués v3 0 / 42, témoin 0 / 400, voisins 0 / 100 ; vrais FINESS perdus en plus (en clair) v3 0 / 129, pendant 0 / 400
+option=contexte_exige : SIREN masqués v3 0 / 42, témoin 0 / 400, voisins 0 / 100 ; vrais FINESS perdus en plus (en clair) v3 43 / 129, pendant 100 / 400
+option=prefixe : SIREN masqués v3 0 / 42, témoin 0 / 400, voisins 0 / 100 ; vrais FINESS perdus en plus (en clair) v3 0 / 129, pendant 0 / 400
 témoin : SIREN sous une détection de n'importe quel type 400 / 400 (le reste est lu comme FINESS ou comme un autre type, p. ex. une plaque après « immatriculation »)
 option=luhn : SIREN du témoin valides à la clé du FINESS 400 / 400 : aucune distinction possible
 ## mots neutres, un mot à la fois (P2-211) : Ecluse.redact (chemin du produit), nombres masqués en adresse
@@ -3703,3 +3703,32 @@ Aucune autre ligne du tableau de bord ne change (identifiants, adresses, télép
 document par document, adversarial et réaliste : inchangée (298 et 234 caractères), 0
 document moins couvert ; caractères de nom masqués en trop sur l'adversarial : 858 → 458.
 Non rejoué : Presidio.
+
+## Confusions SIREN / FINESS / véhicule (P2-346, 3 décembre 2026)
+
+Rejeu complet de `bash bench/etat.sh` sur `main` (`b2d1db2`) puis sur la branche de
+P2-346, graine 42, corpus du dépôt. Chemin mesuré : `Ecluse.redact` (ce que reçoit le
+LLM). Le bloc « Valeurs courantes contrôlées » ci-dessus était conforme avant la tâche ;
+seules ses neuf lignes de la section « SIREN masqués comme FINESS » changent.
+
+| Ligne | Avant | Après | Cause |
+|---|---|---|---|
+| carte, `siren_confondu` (corpus de base) | 150 | 0 | le mot le plus proche du nombre décide du type ; « RCS », « Kbis », « registre du commerce », « société », « entreprise » nomment un SIREN |
+| témoin SIREN, lu comme FINESS ou comme véhicule | 83 + 17 = 100 / 400 | 0 / 400 | `libelle=sans_mot` : 83 → 0 ; les 17 « immatriculation » du Kbis ne sont plus lus comme plaque (SIREN à 0,9 contre véhicule à 0,7) |
+| SIREN voisins d'un FINESS (pendant) lus FINESS | 50 / 100 | 0 / 100 | avant, « FINESS » dans la fenêtre l'emportait toujours |
+| vrais FINESS en clair, corpus v3 / pendant | 0 / 129, 0 / 400 | 0 / 129, 0 / 400 | inchangé |
+
+Variante sans « société » ni « entreprise » (RCS, Kbis et registre seulement), mesurée
+puis écartée : témoin 32 / 400 et voisins 24 / 100 encore mal typés ; la correction
+retenue les inclut, ce que le mainteneur peut défaire en une ligne (expression
+`_sirenKeyword` de `finess_detector.dart`).
+
+Non corrigé, mesuré : 24 vrais FINESS sur 400 du pendant restent lus `siren` (« Structure
+F, gérée par la société SIREN S » : aucun mot « FINESS », un mot SIREN dans la fenêtre) ;
+c'est le comportement d'avant, et le nombre est masqué. Un SIREN sans aucun mot (« numéro
+d'identification 732 829 320 ») reste lu FINESS à 0,5 : aucune structure ne les sépare.
+
+Document par document (77 fichiers de prédictions, 516 574 documents, avant / après) :
+0 document moins masqué, 0 document plus masqué ; 150 documents ne changent que de type
+(100 du témoin, 50 du pendant). Les lignes `option=…` ne sont plus informatives : elles
+filtrent des prédictions déjà corrigées. Non rejoué : Presidio.
