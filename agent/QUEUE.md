@@ -416,7 +416,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-346 | code | N2 : confusions SIREN / FINESS / véhicule (`siren_confondu`, 150) divisées par deux par le libellé et le voisinage ; le nombre reste masqué (décision du 30 novembre, point 23) | P2-342 | à faire |
 | P2-347 | code | Règle de la carte de précision : les titres professionnels (Dr, Pr, Me, Mgr, Prof.) ne comptent plus comme `civilite_hors_mention` (décision du 3 décembre, point 27) | P2-343 | fusionnée |
 | P2-348 | spec | Restauration exacte de la civilité : marqueur dans le jeton (option c), robustesse mesurée face à un LLM (décision du 3 décembre, point 27) | P2-343 | à faire |
-| P2-349 | mesure | Verbes en minuscules après un prénom : coût réel du lexique optionnel (`ecluse_lexique`, 810 → 0 mesuré) comme chemin par défaut : licence, taille, temps, dépendance, effet sur le F1 (décision du 3 décembre, point 28) | P2-342 | à faire |
+| P2-349 | mesure | Verbes en minuscules après un prénom : coût réel du lexique optionnel (`ecluse_lexique`, 810 → 0 mesuré) comme chemin par défaut : licence, taille, temps, dépendance, effet sur le F1 (décision du 3 décembre, point 28) | P2-342 | PR ouverte |
 | P2-350 | code | Corpus adversarial : annotation des civilités alignée sur la décision du 30 novembre (65 annotations excluent la civilité, 118 l'incluent) ; générateur et corpus régénérés (décision du 3 décembre, point 28) | P2-343 | à faire |
 | P2-351 | code | N1 : adresses tronquées restantes (116, dont 85 où le plafond tombe sur un mot de commune coupé par une faute de frappe) : réduire sans rendre une adresse moins couverte (décision du 3 décembre, point 28) | P2-344 | à faire |
 
