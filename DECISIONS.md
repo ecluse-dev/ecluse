@@ -1334,3 +1334,16 @@ restent révisables par le mainteneur.
     établissement, nom, courriel), placé avant et après l'empan, sur la même ligne et à la
     ligne voisine. Un défaut de ce type trouvé par la sonde reste bloquant (décisions 35 et
     38).
+
+42. **#665 (P2-367 + P2-374) fusionnée malgré 17 régressions étroites ; P2-375 en dernière
+    reprise (5 décembre, décision du pilote, révisable).** Au 3e passage, la sonde ne trouve
+    plus que des patronymes écrits comme une civilité derrière « Monsieur » ou « Madame »
+    (« Monsieur Me Paul.Me@… »), 0 restauration fausse nouvelle, et les familles des passages
+    précédents tenues. La PR corrige en échange des fuites et des restaurations fausses
+    fréquentes (domaine en clair derrière « Chapelle-sur Marie.Garnier », prénom en clair dans
+    « Paul Paul.Martin@… »), vérifiées par le pilote. La régression, rare et sans restauration
+    fausse, est inscrite avant fusion (P2-378), comme le veut la décision 35. #669 (P2-375) :
+    trois tentatives montrent qu'une liste de ce qui annonce une adresse ne sera jamais
+    complète ; la dernière reprise n'admet l'exception qu'après un libellé connu non postal
+    (liste fermée, sens sûr). Si elle échoue, P2-375 est abandonnée et `main` gardé avec ses
+    faux positifs.
