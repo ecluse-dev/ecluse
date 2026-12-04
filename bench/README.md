@@ -975,6 +975,41 @@ bash bench/etat.sh > etat.log 2>&1   # corpus et prédictions dans bench/{flou,q
 avec un code non nul au premier « ÉCHEC ». Sur la machine neuve : 8 min 35 s,
 857 lignes, 0 échec (P2-317 ; 857 lignes confirmées par P2-319). Il ne rejoue pas Presidio.
 
+### Garde de couverture (`garde_couverture.sh`, P2-356) : environ 10 minutes
+
+```bash
+bash bench/garde_couverture.sh origin/main HEAD   # avant, après (toute révision git)
+```
+
+Dit, document par document, si la révision *après* masque moins que la révision
+*avant* : un caractère non blanc masqué avant et en clair après rend le document
+« moins masqué » (le contrat de `comparaison_couverture.py`, P2-352). Le script
+crée deux arbres de travail temporaires, génère les corpus synthétiques (graine
+42) **une seule fois** avec les générateurs de la révision *après*, les rejoue
+à l'identique sur les deux arbres par `Ecluse.redact` (chemin du produit : ce
+que reçoit le LLM, pas le moteur seul) puis compare. Une soixantaine de jeux
+(identifiants, flou, dossiers, quasi-identifiants, pathologies, dictée, OCR,
+balayages de communes). Un générateur absent de la révision *après* ignore le
+jeu, et le dit ; un générateur présent qui échoue est un échec.
+
+N'imprime que des comptes et des identifiants de document, jamais un texte.
+Code de sortie : **0** aucun document moins masqué ; **1** au moins un ;
+**2** si une génération, un rejeu ou la comparaison échoue, ou si un document
+n'a pas de prédiction (jamais 0 sur un échec). `--arbres AVANT APRES` compare
+deux arbres de prédictions déjà produits (c'est le mode des tests,
+`python3 -m unittest test_garde_couverture`).
+
+**Limite : la garde ne voit que ce que les corpus contiennent.** Un défaut qu'aucun
+corpus ne provoque lui échappe, et un changement qui masque moins *seulement*
+sur une forme absente des corpus sort « 0 moins masqué ». Exemple mesuré :
+rejouée entre `7022a8b^` et `7022a8b` (P2-344, #637, qui a laissé un nom en clair
+à côté d'une adresse prolongée, trouvé ensuite par P2-352), elle rapporte
+**0 document moins masqué, 285 plus masqués, 490 273 identiques, code 0** : le
+corpus « liaison finale », qui contient le cas, n'a été écrit qu'avec P2-352 et
+son générateur n'existe pas à cette révision, donc la garde ne pouvait pas le voir.
+Chaque défaut trouvé à la main doit
+donc devenir un corpus du script (la liste est dans `garde_couverture.sh`).
+
 ### C. Comparatif (Presidio, spaCy, EDS-Pseudo) : environ 5 minutes
 
 À lancer **après** B : `comparatif.py` lit les corpus flou et dossiers générés
