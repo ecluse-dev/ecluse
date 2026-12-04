@@ -60,6 +60,32 @@ void main() {
     });
   }
 
+  // P2-365 : liaison lue dans le premier mot (« Bourg-en », « Villeneuve-la »).
+  // Le 2ᵉ mot de commune ne reste jamais en clair quand un courriel suit :
+  // le candidat nom (« Bresse⇥Marie ») perd contre le courriel, l'adresse ne
+  // doit donc pas être coupée devant lui. Cas du rapport de la sonde sur #659.
+  const sonde = {
+    '12000 Bourg-en Bresse, Marie.Garnier@exemple.fr': ['Bresse', 'Garnier'],
+    '12000 Bourg-en Bresse\tMarie.Duprat@exemple.fr': ['Bresse', 'Duprat'],
+    '12000 Villeneuve-la Garenne, Marie.Garnier@exemple.fr': ['Garenne'],
+    'Adresse : 12000 Villeneuve-la Garenne, MARIE.GARNIER@EXEMPLE.FR rappelle':
+        ['Garenne', 'GARNIER', 'EXEMPLE'],
+    '12000 Châlons-en Champagne\tMarie.Garnier@exemple.fr': ['Champagne'],
+    '12000 BOURG-EN BRESSE, Marie.Garnier@exemple.fr': ['BRESSE'],
+    '12000 Pont-l’Evêque Calvados, Marie.Garnier@exemple.fr': ['Calvados'],
+    '12000 Saint-Denis-les Bourg\tMarie.Garnier@exemple.fr': ['Bourg'],
+    '12000 Bourg-en Bresse Marie.Duprat@exemple.fr': ['Bresse', 'Duprat'],
+  };
+  sonde.forEach((entree, fragments) {
+    test('sonde #659 : ${entree.replaceAll('\t', '⇥')}', () async {
+      final r = await Ecluse.redact('$entree\nMerci.');
+      for (final f in fragments) {
+        expect(r.maskedText, isNot(contains(f)), reason: r.maskedText);
+      }
+      expect(Ecluse.restore(r.maskedText, r.mapping), '$entree\nMerci.');
+    });
+  });
+
   // Une prolongation légitime n'est pas perdue (garde non excessive).
   const prolonges = [
     '02494 BHUYS ET MORIN EN BRIE',

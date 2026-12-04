@@ -719,7 +719,17 @@ final class AdresseDetector implements EntityDetector {
     }
     if (!liaison) return fin;
     var coupe = fin;
-    for (final e in _entitesVoisines(text, debut, fin)) {
+    final voisines = _entitesVoisines(text, debut, fin);
+    for (final e in voisines) {
+      // P2-365 : un candidat nom ou établissement qui chevauche un candidat
+      // à format sûr (courriel, téléphone…) perd contre lui au chevauchement ;
+      // couper devant lui laisserait le mot de commune sans entité
+      // (« 12000 Bourg-en Bresse, Marie.Garnier@… »). L'adresse le garde.
+      if (!e.structurel &&
+          voisines
+              .any((s) => s.structurel && s.start < e.end && s.end > e.start)) {
+        continue;
+      }
       if (e.end > fin &&
           e.start < fin &&
           e.start >= plancher &&
@@ -811,7 +821,7 @@ final class AdresseDetector implements EntityDetector {
   static const int _fenetreAvant = 40;
   static const int _fenetreApres = 120;
 
-  static List<({int start, int end})> _entitesVoisines(
+  static List<({int start, int end, bool structurel})> _entitesVoisines(
       String text, int debut, int fin) {
     final ligneDebut = text.lastIndexOf('\n', debut > 0 ? debut - 1 : 0) + 1;
     var ligneFin = text.indexOf('\n', fin);
@@ -820,10 +830,12 @@ final class AdresseDetector implements EntityDetector {
         debut - _fenetreAvant > ligneDebut ? debut - _fenetreAvant : ligneDebut;
     final b = fin + _fenetreApres < ligneFin ? fin + _fenetreApres : ligneFin;
     final fenetre = text.substring(a, b);
-    final res = <({int start, int end})>[];
-    for (final d in _detecteursVoisins) {
-      for (final e in d.detect(fenetre)) {
-        res.add((start: e.start + a, end: e.end + a));
+    final res = <({int start, int end, bool structurel})>[];
+    for (var i = 0; i < _detecteursVoisins.length; i++) {
+      // Les deux premiers détecteurs (noms, établissements) sont souples ;
+      // les suivants lisent un format sûr.
+      for (final e in _detecteursVoisins[i].detect(fenetre)) {
+        res.add((start: e.start + a, end: e.end + a, structurel: i >= 2));
       }
     }
     return res;

@@ -1686,6 +1686,12 @@ après (carte de P2-341).
   adresse arrêtée avant son dernier mot de liaison (« 73421 SAINT ERME OUTRE » + « ET » en clair, 2
   à 3 caractères, aucun voisin concerné) ; (3) « NOM, Prénom » sans civilité n'est pas toujours lu
   comme un nom, avec ou sans commune devant (16 documents sur 48, identiques au témoin).
+  *Correction P2-365 (4 décembre 2026, régression trouvée par la sonde sur #659).* La liaison lue
+  dans le premier mot coupait « 12000 Bourg-en Bresse, Marie.Garnier@exemple.fr » devant un
+  candidat nom (« Bresse, Marie ») qui perdait ensuite contre le courriel : « Bresse » restait en
+  clair. L'adresse ne se coupe plus devant un nom ou un établissement qui chevauche un candidat à
+  format sûr. Le défaut de fond (un candidat écarté laisse un morceau non couvert) reste celui de
+  P2-362 / P2-366.
 - *Adresse trop longue.* Sans référentiel, la suite d'une commune sur la même
   ligne (« 84014 PORT SUR SAONE ACCUEIL DU PUBLIC », « 54916 BESANCON Secteur
   Nord ») ne se coupe pas : rien ne la distingue d'un nom de commune de plusieurs
