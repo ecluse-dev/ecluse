@@ -1310,3 +1310,13 @@ restent révisables par le mainteneur.
     après P2-374. #664 (P2-366 + P2-371) fusionnée : plus aucune ligne de `lib/` ne diffère
     de `main`, tests et témoin seulement ; le gain sur le sur-masquage de P2-366 est
     abandonné (la règle de l'unité demanderait de toucher les appelants du résolveur).
+
+40. **#672 (P2-372) et #674 (P2-370) fusionnées ; P2-377 inscrite (4 décembre, décision
+    du pilote, révisable).** #672 : la sonde ne trouve rien de bloquant sur 52 cas, et le
+    pilote a vérifié que `main` levait une `RangeError` sur un texte aussi courant que « Rue
+    des Lilas, 70000 Vesoul » (règle 4) ; corrigé. #674 (mesure) : 97,7 % des paires
+    d'écritures différentes d'une même personne sont restaurées fausses sur son corpus
+    dédié ; la correction recommandée (suffixe d'écriture) rejoint P2-348 et attend son
+    GO / STOP par le mainteneur : aucune tâche de code inscrite. Fuite vue par B pendant la
+    mesure et vérifiée par le pilote : « NOM, Prénom » en capitales suivi d'une phrase qui
+    continue → P2-377.
