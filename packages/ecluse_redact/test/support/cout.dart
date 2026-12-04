@@ -25,16 +25,16 @@ import 'package:test/test.dart';
 /// paquets en parallèle, CI partagée), un seul tour de mesure peut être faussé
 /// par un à-coup qui frappe la grande taille et pas la petite : trois tests de
 /// coût ont échoué ainsi sans régression, puis passé rejoués seuls. Un rapport
-/// sous le seuil au premier tour passe comme avant, sans coût en plus. Au-dessus
-/// du seuil, le rapport est REMESURÉ : jusqu'à [tours] tours au total (les deux
+/// sous les trois quarts du seuil au premier tour passe sans coût en plus.
+/// Au-delà, le rapport est REMESURÉ : jusqu'à [tours] tours au total (les deux
 /// tailles alternées, le meilleur de [essais] par taille), et le verdict suit la
 /// majorité : échec dès que la moitié plus un des tours dépasse le seuil, succès
 /// dès que la moitié plus un le respecte. Un à-coup isolé ne fait donc plus
 /// échouer un coût linéaire ; une croissance quadratique, dont chaque tour
 /// donne environ 16, échoue au troisième tour. Le seuil, le plancher et la
-/// taille de départ ne changent pas. Limite conservée de l'ancien assistant :
-/// un premier tour où la PETITE taille est gonflée peut laisser passer un coût
-/// quadratique ; `cout_helper_test.dart` garde une fonction quadratique que
+/// taille de départ ne changent pas. Limite : un premier
+/// tour où la PETITE taille est gonflée de plus de 2,7 fois peut encore laisser
+/// passer un coût quadratique ; `cout_helper_test.dart` garde une fonction quadratique que
 /// l'assistant doit toujours refuser.
 Future<void> expectCroissanceLineaire(
   FutureOr<void> Function(int n) f, {
@@ -56,8 +56,11 @@ Future<void> expectCroissanceLineaire(
     // croissance : le rapport, dominé par le bruit, n'est pas évalué.
     if (grand < plancherMs * 1000) return;
     final rapport = grand / max(petit, 1);
-    // Premier tour sous le seuil : comme avant, sans mesure de plus.
-    if (rapports.isEmpty && rapport < seuil) return;
+    // Premier tour nettement sous le seuil (aux trois quarts) : sans mesure de
+    // plus. Entre les trois quarts du seuil et le seuil, un rapport peut être
+    // un coût quadratique dont la petite taille a été gonflée par la charge :
+    // il est confirmé par les tours suivants (échec observé en CI, P2-358).
+    if (rapports.isEmpty && rapport < seuil * 0.75) return;
     rapports.add(rapport);
     final bons = rapports.where((r) => r < seuil).length;
     if (bons >= majorite) return;
