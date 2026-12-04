@@ -425,13 +425,16 @@ tâches copiées ici sont prises par l'agent.
 | P2-355 | code | Corpus réaliste : annotation des titres professionnels (Dr, Pr, Me, Mgr, Prof.) alignée sur la décision du 30 novembre, comme P2-350 l'a fait pour les civilités ; le F1 strict de `etat_realiste` (83,7 %) mesure aujourd'hui la divergence d'annotation (décision du 3 décembre, point 29) | P2-350 | fusionnée |
 | P2-356 | code | Garde de couverture : `bench/garde_couverture.sh <avant> <après>` rejoue les corpus sur deux révisions et dit, document par document, si l'une masque moins que l'autre ; code de sortie non nul si un document est moins masqué ou si un rejeu échoue (décision du 4 décembre, point 30) | — | fusionnée |
 | P2-357 | mesure | Chevauchements qui écrasent : caractères d'une entité écartée à la résolution des chevauchements que plus aucune autre ne couvre, par paire de types et par corpus ; rien corrigé (décision du 4 décembre, point 30) | — | fusionnée |
-| P2-358 | code | Tests de coût robustes à la charge : `expectCroissanceLineaire` ne casse plus sur une machine chargée, et détecte toujours une croissance quadratique (décision du 4 décembre, point 30) | — | PR ouverte |
+| P2-358 | code | Tests de coût robustes à la charge : `expectCroissanceLineaire` ne casse plus sur une machine chargée, et détecte toujours une croissance quadratique (décision du 4 décembre, point 30) | — | fusionnée |
 | P2-359 | mesure | Noms en capitales bornés par un mot grammatical (« ENTRE NOËL ET », « SAINT MARTIN DE ») : fréquence, caractères en trop ou en moins, correction proposée avec son gain ; rien corrigé (décision du 4 décembre, point 30) | — | fusionnée |
 | P2-360 | mesure | Code postal seul devant une civilité ou un nom (« 75001 M. JEAN DUPONT » → « 75001 [NOM_1] ») et nom masqué comme adresse (« 75001 Madame Durand » → un seul jeton d'adresse) : fréquence par forme ; rien corrigé (décision du 4 décembre, point 30) | — | fusionnée |
 | P2-361 | code | Fuite : courriel voisin d'une adresse finissant sur un mot de liaison (« 02494 BHUYS ET MORIN EN Brie.Duprat@exemple.fr » → « [ADRESSE_1].Duprat@exemple.fr » sur `main`) ; même garde que P2-352 étendue à tout candidat voisin écarté (décision du 4 décembre, point 32) | — | à faire |
-| P2-362 | code | Fuite : candidat structurel écarté au chevauchement dont un morceau reste non couvert (« N° FINESS : 12 785 847 0 1250 jours » → « 12 [RPPS_1] jours ») ; mesure P2-357 (décision du 4 décembre, point 32) | — | PR ouverte |
+| P2-362 | code | Fuite : candidat structurel écarté au chevauchement dont un morceau reste non couvert (« N° FINESS : 12 785 847 0 1250 jours » → « 12 [RPPS_1] jours ») ; mesure P2-357 (décision du 4 décembre, point 32) | — | fusionnée |
 | P2-363 | code | Fuite : « code postal ⏎ commune » sur deux lignes non masqué (« 75001⏎Paris ») et code postal seul en clair devant une civilité ou un nom (« 75001 [NOM_1] ») ; mesure P2-360 (décision du 4 décembre, point 32) | P2-361 | à faire |
 | P2-364 | mesure | Coût du rattachement de CEDEX : « 70000 VESOUL CEDEX » répété croît en ≈ n^1,4 (rapport 7,4 pour 4× plus de lignes, seuil 8) ; trouver la cause, rien corrigé (constat de P2-358, #657) | — | à faire |
+| P2-365 | code | Reprendre #659 (P2-361) : la liaison lue dans le premier mot (« Bourg-en Bresse », « Villeneuve-la Garenne ») fait passer en clair le 2e mot de commune quand un courriel suit ; régression trouvée par la sonde, vérifiée par le pilote (décision du 4 décembre, point 34) | — | à faire |
+| P2-366 | code | Resserrer P2-362 : le morceau d'un candidat écarté ne doit pas masquer un nombre ordinaire (« RPPS : 3.82.11.67.34.21 829 euros » → « [RPPS_2] euros ») ; et FINESS sans libellé encore à moitié en clair (« 93 [RPPS_1] ») (décision du 4 décembre, point 34) | — | à faire |
+| P2-367 | code | Fuite : un nom qui l'emporte sur un courriel au chevauchement laisse le domaine en clair (« Chapelle-sur Marie.Garnier@exemple.fr » → « [NOM_1]@exemple.fr ») (décision du 4 décembre, point 34) | P2-366 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2753,4 +2756,51 @@ Ne pas relever le seuil du test.
 **Fini quand** : courbe temps / taille (5 tailles au moins, médiane de 3 essais), exposant
 estimé, fonction responsable nommée avec la preuve (profil ou mesure isolée), correction
 proposée avec son gain attendu ; rien corrigé.
+
+### P2-365 — Reprendre #659 (P2-361) après la sonde (code)
+
+Décision du 4 décembre, point 34. La sonde a trouvé une régression dans #659, vérifiée par
+le pilote sur `c28dbba` / `4aa2cdf` : « 12000 Bourg-en Bresse, Marie.Garnier@exemple.fr » →
+« [ADRESSE_1], [EMAIL_1] » sur la base, « [ADRESSE_1] Bresse, [EMAIL_1] » sur la tête ;
+idem « Villeneuve-la Garenne », « BOURG-EN BRESSE », « Châlons-en Champagne ». Cause (rapport
+de la sonde sur #659) : la règle « liaison lue dans le premier mot après un trait d'union »
+coupe l'adresse devant un candidat nom qui perd ensuite contre le courriel. Travailler sur la
+branche existante `claude/P2-361-courriel-voisin-liaison` (même PR #659, rebasée sur `main`) :
+garder ce qui est bon (courriel, téléphone, NIR, IBAN après une liaison finale), corriger la
+règle du premier mot. Test d'abord avec les cas du rapport de la sonde.
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/adresse_detector.dart`,
+`packages/ecluse_redact/test/adresse_liaison_voisin_non_nom_test.dart`, `LIMITES.md`.
+**Fini quand** : les cas non OK du rapport de la sonde sur #659 ne sont plus des
+régressions (exécutés sur `main` et sur la branche, tableau dans la PR) ; garde de
+couverture : 0 moins masqué non justifié ; la sonde sera relancée par le pilote.
+
+### P2-366 — Resserrer le morceau d'un candidat écarté (code)
+
+Décision du 4 décembre, point 34 ; rapport de la sonde sur #661, vérifié par le pilote :
+« RPPS : 3.82.11.67.34.21 829 euros. » → « RPPS : [RPPS_1] [RPPS_2] euros. » ;
+« NIR : 2 59 11 75 951 680 18 463 euros » (clé fausse) → « [NIR_1] [RPPS_1] euros ».
+Cause : le morceau est gardé quand le gagnant n'est pas *strictement* plus sûr (NIR à clé
+fausse 0,3, SIRET sans libellé 0,5, RPPS contre RPPS 0,9). Resserrer sans rouvrir la fuite
+de P2-362 (« N° FINESS : 12 785 847 0 1250 jours » doit rester entièrement masqué). Traiter
+aussi le FINESS sans libellé (« DURAND, Paul⏎93 726 167 5 3645 jours » → « 93 » en clair) si
+c'est possible sans faux positif ; sinon l'écrire dans `LIMITES.md`. Test d'abord, corpus de
+témoins (identifiant suivi d'un montant, d'une durée, d'un âge, d'une quantité) d'au moins
+500 documents.
+**Fichiers prévus** : `packages/ecluse_core/lib/src/resolver.dart`,
+`packages/ecluse_core/test/resolver_morceau_ecarte_test.dart`, un générateur de témoins sous
+`bench/`, `agent/specs/P2-357.md` (section suite), `LIMITES.md`.
+**Fini quand** : nombres ordinaires masqués à tort sur les témoins : chiffre avant / après,
+cible 0 ; P2-362 tenue (document 4539) ; garde de couverture : 0 moins masqué.
+
+### P2-367 — Domaine de courriel laissé en clair après un nom (code)
+
+Décision du 4 décembre, point 34 ; constat de l'agent B (#659), reproduit sans adresse :
+« Chapelle-sur Marie.Garnier@exemple.fr » → « [NOM_1]@exemple.fr ». Le détecteur de noms lit
+« Chapelle-sur Marie » comme un nom qui chevauche le courriel ; le nom l'emporte et
+« @exemple.fr » reste en clair. Un courriel (format sûr) ne doit jamais perdre une partie de
+lui-même contre un nom. Test d'abord.
+**Fichiers prévus** : `packages/ecluse_core/lib/src/resolver.dart` ou la règle de priorité
+des types, un test nouveau. Dépend de P2-366 (même fichier).
+**Fini quand** : 0 caractère de courriel en clair sur un balayage « nom collé à un courriel »
+(au moins 400 documents, graine 42) ; garde de couverture : 0 moins masqué.
 

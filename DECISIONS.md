@@ -1253,3 +1253,18 @@ restent révisables par le mainteneur.
     exactement ses sorties. Elle est donc utilisée sur toute PR qui touche la détection.
     Elle a aussi trouvé un courriel voisin encore en clair sur `main` (P2-361). Priorité
     du cycle 2 aux trois fuites mesurées : P2-361, P2-362, P2-363.
+
+33. **P2-358 fusionnée sans le critère « 10 rejeux sous charge » (4 décembre, décision
+    du pilote, révisable).** 9 rejeux sur 10 passent ; le seul échec vient d'un test
+    (`adresse_cedex_test`) déjà proche du seuil sans charge : coût réel du produit,
+    mesuré par P2-364, seuil non relevé. Le test de garde refuse une fonction quadratique
+    simple au moins 2 fois sur 3 (faille déjà présente dans l'ancien assistant : petite
+    taille ralentie au premier tour) ; cubique et quadratique avec à-coup toujours refusés.
+
+34. **Arbitrages de la sonde, cycle 2 (4 décembre, décision du pilote, révisable).**
+    #659 (P2-361) non fusionnée : régression confirmée sur le 2e mot des communes à trait
+    d'union (P2-365). #661 (P2-362) fusionnée : 0 régression, 0 restauration fausse sur
+    plus de 26 000 cas de la sonde, fuite du FINESS corrigée ; elle ajoute du masquage en
+    trop sur des nombres ordinaires collés à un identifiant (31 cas, 102 caractères), jugé
+    moins grave qu'une fuite (principe 0) et corrigé par P2-366. Nouvelle fuite : domaine
+    de courriel après un nom (P2-367).
