@@ -425,12 +425,13 @@ tâches copiées ici sont prises par l'agent.
 | P2-355 | code | Corpus réaliste : annotation des titres professionnels (Dr, Pr, Me, Mgr, Prof.) alignée sur la décision du 30 novembre, comme P2-350 l'a fait pour les civilités ; le F1 strict de `etat_realiste` (83,7 %) mesure aujourd'hui la divergence d'annotation (décision du 3 décembre, point 29) | P2-350 | fusionnée |
 | P2-356 | code | Garde de couverture : `bench/garde_couverture.sh <avant> <après>` rejoue les corpus sur deux révisions et dit, document par document, si l'une masque moins que l'autre ; code de sortie non nul si un document est moins masqué ou si un rejeu échoue (décision du 4 décembre, point 30) | — | fusionnée |
 | P2-357 | mesure | Chevauchements qui écrasent : caractères d'une entité écartée à la résolution des chevauchements que plus aucune autre ne couvre, par paire de types et par corpus ; rien corrigé (décision du 4 décembre, point 30) | — | fusionnée |
-| P2-358 | code | Tests de coût robustes à la charge : `expectCroissanceLineaire` ne casse plus sur une machine chargée, et détecte toujours une croissance quadratique (décision du 4 décembre, point 30) | — | à faire |
+| P2-358 | code | Tests de coût robustes à la charge : `expectCroissanceLineaire` ne casse plus sur une machine chargée, et détecte toujours une croissance quadratique (décision du 4 décembre, point 30) | — | PR ouverte |
 | P2-359 | mesure | Noms en capitales bornés par un mot grammatical (« ENTRE NOËL ET », « SAINT MARTIN DE ») : fréquence, caractères en trop ou en moins, correction proposée avec son gain ; rien corrigé (décision du 4 décembre, point 30) | — | fusionnée |
 | P2-360 | mesure | Code postal seul devant une civilité ou un nom (« 75001 M. JEAN DUPONT » → « 75001 [NOM_1] ») et nom masqué comme adresse (« 75001 Madame Durand » → un seul jeton d'adresse) : fréquence par forme ; rien corrigé (décision du 4 décembre, point 30) | — | fusionnée |
 | P2-361 | code | Fuite : courriel voisin d'une adresse finissant sur un mot de liaison (« 02494 BHUYS ET MORIN EN Brie.Duprat@exemple.fr » → « [ADRESSE_1].Duprat@exemple.fr » sur `main`) ; même garde que P2-352 étendue à tout candidat voisin écarté (décision du 4 décembre, point 32) | — | à faire |
 | P2-362 | code | Fuite : candidat structurel écarté au chevauchement dont un morceau reste non couvert (« N° FINESS : 12 785 847 0 1250 jours » → « 12 [RPPS_1] jours ») ; mesure P2-357 (décision du 4 décembre, point 32) | — | à faire |
 | P2-363 | code | Fuite : « code postal ⏎ commune » sur deux lignes non masqué (« 75001⏎Paris ») et code postal seul en clair devant une civilité ou un nom (« 75001 [NOM_1] ») ; mesure P2-360 (décision du 4 décembre, point 32) | P2-361 | à faire |
+| P2-364 | mesure | Coût du rattachement de CEDEX : « 70000 VESOUL CEDEX » répété croît en ≈ n^1,4 (rapport 7,4 pour 4× plus de lignes, seuil 8) ; trouver la cause, rien corrigé (constat de P2-358, #657) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2736,4 +2737,20 @@ un test nouveau sous `packages/ecluse_redact/test/`, `agent/specs/P2-360.md` (se
 **Fini quand** : scoreur de P2-360 : code postal en clair 354 → 0 ou chaque reste expliqué ;
 « 75001⏎Paris » masqué ; témoins `temoin_sans_cp` et `temoin_adresse` sans faux positif
 nouveau ; garde de couverture : 0 document moins masqué.
+
+### P2-364 — Coût du rattachement de CEDEX (mesure)
+
+Constat de P2-358 (#657) : le test de coût
+`adresse_cedex_test.dart` (« 70000 VESOUL CEDEX » répété, 1 250 → 5 000 lignes) donne
+un rapport de 6,3 à 7,7 sans aucune charge, pour un seuil de 8 (≈ n^1,4) : il échoue sous
+charge, et un texte réel plus long pourrait coûter cher. Mesurer la croissance sur des tailles
+plus grandes (jusqu'à 40 000 lignes), profiler le chemin `AdresseDetector` (rattachement du
+CEDEX, numéro de CEDEX, recherche du code postal suivant), nommer la fonction responsable.
+Ne pas relever le seuil du test.
+**Fichiers prévus** : un outil de mesure nouveau sous `packages/ecluse_redact/tool/` ou
+`bench/`, `agent/specs/P2-364.md` (nouveau). Aucune ligne de `lib/`. Ne pas modifier
+`bench/ETAT.md`.
+**Fini quand** : courbe temps / taille (5 tailles au moins, médiane de 3 essais), exposant
+estimé, fonction responsable nommée avec la preuve (profil ou mesure isolée), correction
+proposée avec son gain attendu ; rien corrigé.
 
