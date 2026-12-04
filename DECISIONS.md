@@ -1268,3 +1268,12 @@ restent révisables par le mainteneur.
     trop sur des nombres ordinaires collés à un identifiant (31 cas, 102 caractères), jugé
     moins grave qu'une fuite (principe 0) et corrigé par P2-366. Nouvelle fuite : domaine
     de courriel après un nom (P2-367).
+
+35. **#660 (P2-363) fusionnée malgré des faux positifs (4 décembre, décision du pilote,
+    révisable).** Sonde : 0 régression, 0 restauration fausse sur 197 cas ; fuites
+    corrigées (« 75001⏎Paris », code postal devant une civilité : 354 → 79 en clair au
+    scoreur de P2-360). Mais 13 témoins sur 28 sont masqués à tort (« Résultat :⏎12345⏎
+    Patient Stable »), ce qui retire au LLM une information utile. Fusionnée parce qu'une
+    fuite corrigée pèse plus qu'un masquage en trop (principe 0) ; correction prioritaire
+    P2-368. À l'avenir, une PR dont les faux positifs touchent plus de 10 % des témoins de
+    la sonde n'est fusionnée qu'avec une tâche de correction déjà inscrite.
