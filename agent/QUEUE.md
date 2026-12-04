@@ -438,6 +438,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-368 | code | Faux positifs de P2-363 : un nombre de cinq chiffres seul sur sa ligne puis un mot à majuscule est masqué comme adresse (« Résultat :⏎12345⏎Patient Stable » → « [ADRESSE_1] » ; 13 témoins sur 28 de la sonde) (décision du 4 décembre, point 35) | P2-365 | à faire |
 | P2-369 | code | Fuite : courriel dont la partie avant @ contient une lettre accentuée, coupé à l'accent (« léa.morel@exemple.fr » → « lé[EMAIL_1] », « LEFÈVRE.anne@… » → « LEFÈ[EMAIL_1] ») ; 188 cas sur 600 fuites relevées par la sonde (décision du 4 décembre, point 36) | — | à faire |
 | P2-370 | mesure | Restaurations fausses par jeton de nom partagé (limite 5.3) : « Madame Duprat, … DUPRAT, Jean » restauré avec la mauvaise forme ; fréquence par forme et options de correction ; rien corrigé (décision du 4 décembre, point 36) | — | à faire |
+| P2-371 | code | Reprendre #664 (P2-366) : « tête seulement » rouvre une fuite (« Finess : 03/09/2026 66 625 276 2 » → « [TELEPHONE_1] 625 276 2 », 44/400 FINESS libellés précédés d'une date) ; garder la queue sauf si suivie d'une unité (décision du 4 décembre, point 37) | — | à faire |
+| P2-372 | code | Exception au lieu d'un refus : `Ecluse.redact` lève une `RangeError` sur « Ch. 829 508 521 899 50960 noté. » (`AdresseDetector._debutDepuisCodePostal`, `lastIndexOf` à -1) ; règle 4 (décision du 4 décembre, point 37) | — | à faire |
+| P2-373 | code | Coût quadratique de `AdresseDetector._communeAuPlafond` (mesure P2-364 : 40 000 lignes en 122 s, ≈ n^1,9) et des cinq autres `lastIndexOf('\n')` / `indexOf('\n')` non bornés du même fichier (décision du 4 décembre, point 37) | P2-368 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2857,4 +2860,53 @@ leur coût pour le LLM (un jeton par personne reste-t-il compréhensible ?).
 Aucune ligne de `lib/`. Ne pas modifier `bench/ETAT.md`.
 **Fini quand** : fréquence par forme, avant toute correction ; options chiffrées avec une
 recommandation ; rien corrigé.
+
+### P2-371 — Reprendre #664 (P2-366) après la sonde (code)
+
+Décision du 4 décembre, point 37. La sonde a trouvé 51 régressions sur #664, vérifiées par le
+pilote : « Finess : 03/09/2026 66 625 276 2 » → base « [TELEPHONE_1] [FINESS_1] », tête
+« [TELEPHONE_1] 625 276 2 » ; « FINESS 07/06/2003⏎45 755 131 5 » idem ; RPPS groupé
+1-2-2-2-2-2 précédé d'un nombre (2 derniers chiffres en clair) ; et 22 faux positifs nouveaux
+(« Patient 9770 1 92 06 35 181 522 87 » → « [RPPS_1] [NIR_1] »). Cause : « tête seulement »
+lâche la queue quand le gagnant est devant l'identifiant, et la condition sur la confiance du
+gagnant a été retirée. Travailler sur la branche existante `claude/P2-366-resserrer-morceau-
+ecarte` (même PR #664, rebasée sur `main`). Piste : garder le morceau des deux côtés comme
+P2-362, sauf la partie qui précède immédiatement une unité (« euros », « € », « jours »,
+« ans », « lits », « mg »…) ; rétablir « gagnant plus sûr → pas de morceau ». Test d'abord
+avec les cas du rapport de la sonde sur #664.
+**Fichiers prévus** : `packages/ecluse_core/lib/src/resolver.dart`,
+`packages/ecluse_core/test/resolver_morceau_ecarte_test.dart`,
+`bench/generate_corpus_morceau_ecarte.py` (ajouter la famille « date + identifiant
+libellé »), `LIMITES.md`.
+**Fini quand** : 0 régression sur les cas non OK de la sonde (exécutés sur `main` et la
+branche, tableau dans la PR) ; témoin des nombres ordinaires masqués à tort ≤ 27 (valeur de
+`main`) ; garde : 0 moins masqué ; la sonde sera relancée.
+
+### P2-372 — Exception RangeError dans l'adresse (code)
+
+Décision du 4 décembre, point 37 ; trouvée par la sonde (#664), vérifiée par le pilote sur
+`main` : `Ecluse.redact("Ch. 829 508 521 899 50960 noté.")` lève une `RangeError`
+(`AdresseDetector._debutDepuisCodePostal`, `lastIndexOf` appelé avec -1). Règle 4 : jamais un
+échec non motivé. Corriger la borne ; chercher par un balayage aléatoire (au moins 20 000
+textes synthétiques de chiffres, espaces, points, sauts de ligne et mots courts, graine 42)
+toute autre exception levée par `Ecluse.redact` ; chacune devient un test.
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/adresse_detector.dart`, un
+test nouveau, un outil de balayage sous `packages/ecluse_redact/tool/`.
+**Fini quand** : 0 exception sur le balayage ; le texte ci-dessus est masqué ou rendu
+intact, sans exception ; garde : 0 moins masqué.
+
+### P2-373 — Coût quadratique de l'adresse (code)
+
+Décision du 4 décembre, point 37 ; mesure P2-364 (#667) : `_communeAuPlafond` remonte avec
+`lastIndexOf('\n')` jusqu'au début du texte quand la vue de détection a recollé les lignes :
+40 000 lignes en 122 s (≈ n^1,9). Correctif mesuré dans `agent/specs/P2-364.md` (borner la
+remontée) : 8,5 s. Appliquer, puis traiter les cinq autres appels non bornés du même fichier
+(`_debutDepuisCodePostal`, `_entitesVoisines`, `_finNomEn`, `_contexteAdresse`,
+`_finCommuneLigneSuivante`), chacun avec un test de coût sur un texte d'une seule ligne.
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/adresse_detector.dart`,
+`packages/ecluse_redact/test/adresse_cedex_test.dart` (sans relever le seuil), tests de coût
+nouveaux. Dépend de P2-368 (même fichier).
+**Fini quand** : courbe de P2-364 rejouée : exposant ≤ 1,2 jusqu'à 40 000 lignes ; aucun test
+de coût affaibli ; garde : 0 moins masqué, 0 plus masqué (une correction de coût ne doit rien
+changer au masquage).
 

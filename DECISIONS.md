@@ -1286,3 +1286,10 @@ restent révisables par le mainteneur.
     mieux et révèle la limite. Une fuite corrigée passe avant (principe 0) ; la limite
     est mesurée par P2-370. Nouvelle fuite trouvée par la sonde : courriel à partie
     locale accentuée (P2-369).
+
+37. **#664 (P2-366) bloquée ; trois tâches nouvelles (4 décembre, décision du pilote,
+    révisable).** La sonde a confirmé l'objection du pilote : « tête seulement » laisse
+    7 chiffres sur 9 d'un FINESS libellé précédé d'une date (44/400), régression vérifiée
+    par le pilote ; le gain sur les faux positifs ne compense pas une fuite (principe 0) →
+    P2-371. Exception `RangeError` trouvée sur `main` (règle 4) → P2-372, prioritaire.
+    Coût quadratique de l'adresse mesuré par P2-364 (40 000 lignes en 122 s) → P2-373.
