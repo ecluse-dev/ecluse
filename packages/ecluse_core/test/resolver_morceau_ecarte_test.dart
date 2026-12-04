@@ -43,10 +43,22 @@ void main() {
     test('le morceau débordant à droite est gardé aussi', () {
       const t = 'x 1250 785 847 0 12 y';
       final long = ent(t, '1250 785 847 0', EntityType.rpps);
-      final court = ent(t, '785 847 0 12', EntityType.finess, confiance: 0.9);
+      final court = ent(t, '785 847 0 12', EntityType.finess);
       final r = resolveOverlaps([long, court]);
       expect(r.map((e) => e.value), ['1250 785 847 0', '12']);
       expect(r.last.type, EntityType.finess);
+    });
+
+    test('un gagnant plus sûr que le candidat écarté ne laisse pas de morceau',
+        () {
+      // NIR à 1,0 suivi de « 150 euros » : la fenêtre RPPS à 0,9 qui déborde
+      // est un hasard, « 150 » est un montant.
+      const t = 'NIR 2 37 07 12 228 991 35 150 euros';
+      final nir = ent(t, '2 37 07 12 228 991 35', EntityType.nir);
+      final fenetre =
+          ent(t, '07 12 228 991 35 150', EntityType.rpps, confiance: 0.9);
+      final r = resolveOverlaps([nir, fenetre]);
+      expect(r.map((e) => e.type), [EntityType.nir]);
     });
 
     test('un morceau d\'un seul chiffre n\'est pas gardé', () {

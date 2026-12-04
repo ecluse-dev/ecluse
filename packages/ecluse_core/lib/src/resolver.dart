@@ -23,8 +23,13 @@ import 'entity.dart';
 /// conditions : le candidat est structurel (un candidat de forme, comme un
 /// téléphone ou un établissement, a un reste qui est souvent du texte ordinaire,
 /// et le garder sur-masquerait) et le morceau garde au moins deux chiffres
-/// consécutifs (un chiffre isolé n'est pas une valeur à masquer). Les entités
-/// sans `tier` (appel historique) ne sont jamais rognées.
+/// consécutifs (un chiffre isolé n'est pas une valeur à masquer). Une troisième
+/// condition vient de la mesure : si un gagnant qui le recouvre est **plus
+/// sûr** que le candidat (confiance strictement plus haute), c'est lui qui
+/// dit ce qu'est le nombre, et le débordement du candidat est un hasard de
+/// fenêtre (un NIR à 1,0 suivi de « 150 euros » écartait une fenêtre RPPS à
+/// 0,9 dont le « 150 » ne doit pas être masqué). Les entités sans `tier`
+/// (appel historique) ne sont jamais rognées.
 ///
 /// Retourne une liste triée par position de début, sans chevauchements.
 /// Ce comportement a été ajouté après que le harnais de benchmark a mis
@@ -91,6 +96,9 @@ List<DetectedEntity> _morceauxDebordants(
     cle = kept.lastKeyBefore(cle);
   }
   couvertes.sort((a, b) => a.$1 - b.$1);
+  for (final (debut, _) in couvertes) {
+    if (kept[debut]!.confidence > ecarte.confidence) return const [];
+  }
   final morceaux = <DetectedEntity>[];
   var curseur = ecarte.start;
   void morceau(int a, int b) {
