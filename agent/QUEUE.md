@@ -422,12 +422,15 @@ tâches copiées ici sont prises par l'agent.
 | P2-351 | code | N1 : adresses tronquées restantes (116, dont 85 où le plafond tombe sur un mot de commune coupé par une faute de frappe) : réduire sans rendre une adresse moins couverte (décision du 3 décembre, point 28) | P2-344 | fusionnée |
 | P2-353 | mesure | Corpus de civilité synthétique et transformations déterministes (spec P2-348 § 5.1 et § 5.2), sans changer le moteur : mesure du repli et du bruit (décision du 3 décembre, point 29) | P2-348 | fusionnée |
 | P2-354 | mesure | Réponses de LLM à des jetons à suffixe (spec P2-348 § 5.3 et § 5.4) : le suffixe survit-il, y a-t-il une fuite ? Nécessite des appels à un LLM réel avec des données synthétiques (décision du 3 décembre, point 29) | P2-353 | humain |
-| P2-355 | code | Corpus réaliste : annotation des titres professionnels (Dr, Pr, Me, Mgr, Prof.) alignée sur la décision du 30 novembre, comme P2-350 l'a fait pour les civilités ; le F1 strict de `etat_realiste` (83,7 %) mesure aujourd'hui la divergence d'annotation (décision du 3 décembre, point 29) | P2-350 | PR ouverte |
-| P2-356 | code | Garde de couverture : `bench/garde_couverture.sh <avant> <après>` rejoue les corpus sur deux révisions et dit, document par document, si l'une masque moins que l'autre ; code de sortie non nul si un document est moins masqué ou si un rejeu échoue (décision du 4 décembre, point 30) | — | à faire |
-| P2-357 | mesure | Chevauchements qui écrasent : caractères d'une entité écartée à la résolution des chevauchements que plus aucune autre ne couvre, par paire de types et par corpus ; rien corrigé (décision du 4 décembre, point 30) | — | à faire |
+| P2-355 | code | Corpus réaliste : annotation des titres professionnels (Dr, Pr, Me, Mgr, Prof.) alignée sur la décision du 30 novembre, comme P2-350 l'a fait pour les civilités ; le F1 strict de `etat_realiste` (83,7 %) mesure aujourd'hui la divergence d'annotation (décision du 3 décembre, point 29) | P2-350 | fusionnée |
+| P2-356 | code | Garde de couverture : `bench/garde_couverture.sh <avant> <après>` rejoue les corpus sur deux révisions et dit, document par document, si l'une masque moins que l'autre ; code de sortie non nul si un document est moins masqué ou si un rejeu échoue (décision du 4 décembre, point 30) | — | fusionnée |
+| P2-357 | mesure | Chevauchements qui écrasent : caractères d'une entité écartée à la résolution des chevauchements que plus aucune autre ne couvre, par paire de types et par corpus ; rien corrigé (décision du 4 décembre, point 30) | — | fusionnée |
 | P2-358 | code | Tests de coût robustes à la charge : `expectCroissanceLineaire` ne casse plus sur une machine chargée, et détecte toujours une croissance quadratique (décision du 4 décembre, point 30) | — | PR ouverte |
-| P2-359 | mesure | Noms en capitales bornés par un mot grammatical (« ENTRE NOËL ET », « SAINT MARTIN DE ») : fréquence, caractères en trop ou en moins, correction proposée avec son gain ; rien corrigé (décision du 4 décembre, point 30) | — | à faire |
-| P2-360 | mesure | Code postal seul devant une civilité ou un nom (« 75001 M. JEAN DUPONT » → « 75001 [NOM_1] ») et nom masqué comme adresse (« 75001 Madame Durand » → un seul jeton d'adresse) : fréquence par forme ; rien corrigé (décision du 4 décembre, point 30) | — | à faire |
+| P2-359 | mesure | Noms en capitales bornés par un mot grammatical (« ENTRE NOËL ET », « SAINT MARTIN DE ») : fréquence, caractères en trop ou en moins, correction proposée avec son gain ; rien corrigé (décision du 4 décembre, point 30) | — | fusionnée |
+| P2-360 | mesure | Code postal seul devant une civilité ou un nom (« 75001 M. JEAN DUPONT » → « 75001 [NOM_1] ») et nom masqué comme adresse (« 75001 Madame Durand » → un seul jeton d'adresse) : fréquence par forme ; rien corrigé (décision du 4 décembre, point 30) | — | fusionnée |
+| P2-361 | code | Fuite : courriel voisin d'une adresse finissant sur un mot de liaison (« 02494 BHUYS ET MORIN EN Brie.Duprat@exemple.fr » → « [ADRESSE_1].Duprat@exemple.fr » sur `main`) ; même garde que P2-352 étendue à tout candidat voisin écarté (décision du 4 décembre, point 32) | — | à faire |
+| P2-362 | code | Fuite : candidat structurel écarté au chevauchement dont un morceau reste non couvert (« N° FINESS : 12 785 847 0 1250 jours » → « 12 [RPPS_1] jours ») ; mesure P2-357 (décision du 4 décembre, point 32) | — | à faire |
+| P2-363 | code | Fuite : « code postal ⏎ commune » sur deux lignes non masqué (« 75001⏎Paris ») et code postal seul en clair devant une civilité ou un nom (« 75001 [NOM_1] ») ; mesure P2-360 (décision du 4 décembre, point 32) | P2-361 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2684,3 +2687,53 @@ adresse.
 `bench/ETAT.md` ni `bench/etat.sh`.
 **Fini quand** : chiffres par forme, avec le témoin ; lien avec la décision 24 (civilité
 masquée avec le nom) ; correction proposée avec son gain attendu ; rien corrigé.
+
+### P2-361 — Courriel voisin d'une adresse à liaison (code)
+
+Décision du 4 décembre, point 32. Trouvé par la sonde (calibrage sur #637) et vérifié par
+le pilote sur `main` (`Ecluse.redact`) : « 02494 BHUYS ET MORIN EN Brie.Duprat@exemple.fr »
+→ « [ADRESSE_1].Duprat@exemple.fr ». La garde de P2-352 arrête l'adresse devant un nom ou
+un établissement voisin, pas devant un courriel (ni, à vérifier, un téléphone, un
+identifiant). Généraliser : la prolongation sur un mot de liaison ne prend jamais un mot
+qui appartient à un candidat d'un autre type qui la dépasse. Test d'abord : courriel,
+téléphone, NIR, nom « NOM, Prénom » collés après une commune finissant sur ET, EN, LE, LA,
+LES, L, D, SUR, SOUS, SAINT, MONT, en capitales et casse mixte.
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/adresse_detector.dart`,
+un test nouveau sous `packages/ecluse_redact/test/`, `bench/generate_corpus_liaison_finale.py`
+(nouvelles formes de voisin, graine 42), `LIMITES.md` si une limite reste. Ne pas modifier
+`bench/ETAT.md`.
+**Fini quand** : 0 caractère de voisin en clair au balayage « liaison finale » étendu ;
+témoin inchangé ; garde de couverture (`bench/garde_couverture.sh`) : 0 document moins
+masqué ; chiffres dans la PR.
+
+### P2-362 — Morceau d'un candidat écarté laissé en clair (code)
+
+Décision du 4 décembre, point 32 ; mesure P2-357 (#651) : « N° FINESS : 12 785 847 0 1250
+jours » → « N° FINESS : 12 [RPPS_1] jours », vérifié par le pilote sur `main`. Le FINESS
+écarté au profit d'un RPPS laisse « 12 » non couvert. Correction proposée par P2-357 :
+quand un candidat structurel est écarté, rogner sa partie couverte et garder sa partie
+débordante (comme P2-271), à condition qu'elle reste une valeur à masquer. Test d'abord ;
+corpus de témoins avant d'agir (risque de sur-masquage).
+**Fichiers prévus** : `packages/ecluse_core/lib/src/resolver.dart`, un test nouveau sous
+`packages/ecluse_core/test/`, `agent/specs/P2-357.md` (section « suite »). Ne pas modifier
+`bench/ETAT.md`.
+**Fini quand** : outil de P2-357 rejoué : les cases non nulles de la mesure tombent à 0
+caractère de donnée en clair, ou chacune expliquée ; garde de couverture : 0 document moins
+masqué ; faux positifs nouveaux comptés sur les témoins.
+
+### P2-363 — Code postal et commune sur deux lignes, code postal seul (code)
+
+Décision du 4 décembre, point 32 ; mesure P2-360 (#653), vérifiée par le pilote sur `main` :
+« Adresse :⏎75001⏎Paris » n'est pas masqué ; « 75001 M. Jean Dupont » → « 75001 [NOM_1] »
+(34/80 sur la même ligne, 320/320 à la ligne suivante). Corriger les deux : reconnaître
+« code postal seul sur sa ligne » suivi d'une commune reconnue sur la ligne suivante, et
+ne pas laisser un code postal en clair devant un nom masqué. Correction 1 de la spec P2-360
+(refuser comme commune une civilité, un titre ou un prénom) à mesurer avec. Test d'abord ;
+générateur de P2-360 rejoué avant / après.
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/adresse_detector.dart`,
+un test nouveau sous `packages/ecluse_redact/test/`, `agent/specs/P2-360.md` (section
+« suite »), `LIMITES.md`. Dépend de P2-361 (même fichier). Ne pas modifier `bench/ETAT.md`.
+**Fini quand** : scoreur de P2-360 : code postal en clair 354 → 0 ou chaque reste expliqué ;
+« 75001⏎Paris » masqué ; témoins `temoin_sans_cp` et `temoin_adresse` sans faux positif
+nouveau ; garde de couverture : 0 document moins masqué.
+
