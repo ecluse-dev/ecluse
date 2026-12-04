@@ -73,6 +73,11 @@ void main() {
     '35000\nRennes',
     '90000\nBelfort',
     '  75001  \n  Paris',
+    // Commune connue par sa forme, derrière un libellé, une voie ou un début de
+    // texte.
+    'Courrier :\n90000\nBelfort',
+    '12 rue des Lilas\n90000\nBelfort',
+    '90000\nBelfort',
   ];
   for (final texte in surDeuxLignes) {
     test('${texte.replaceAll('\n', '⏎')} : adresse masquée', () async {
@@ -106,6 +111,8 @@ void main() {
     'Commande 54321 Madame Durand': null,
     // Un nombre seul sur sa ligne, puis un nom sans civilité : non masqué.
     'Chambre\n54321\nJean Dupont': null,
+    // Un mot ordinaire sous un nombre seul, sans contexte d'adresse (P2-363).
+    'Total\n54321\nRemarques\nà revoir': null,
     // Un nombre à cinq chiffres devant un mot ordinaire.
     '70000 euros HT': null,
   };

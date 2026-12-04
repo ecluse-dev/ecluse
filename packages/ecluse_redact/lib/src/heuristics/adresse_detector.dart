@@ -1076,7 +1076,8 @@ final class AdresseDetector implements EntityDetector {
       final cp = m.start + m.group(0)!.indexOf(m.group(1)!);
       final debutSuite = m.end;
       if (claimed.chevauche(cp, cp + 5)) continue;
-      final finCommune = _finCommuneLigneSuivante(text, debutSuite);
+      final finCommune = _finCommuneLigneSuivante(text, debutSuite,
+          contexteAdresse: _contexteAdresse(text, m.start));
       if (finCommune != null) {
         if (claimed.chevauche(cp, finCommune)) continue;
         results.add(DetectedEntity(
@@ -1205,6 +1206,21 @@ final class AdresseDetector implements EntityDetector {
         confidence: 0.5,
       );
 
+  /// Ce qui précède la ligne du code postal seul (début en [ligne]) : le début
+  /// du texte, une ligne vide, une ligne qui finit par « : » (« Adresse : ») ou
+  /// qui contient un chiffre (« 12 rue des Lilas »). Sans l'un de ces contextes,
+  /// une commune qui n'est reconnue que par sa forme n'est pas prise (« Total⏎
+  /// 54321⏎Remarques ») ; un nom du référentiel l'est toujours.
+  static bool _contexteAdresse(String text, int ligne) {
+    if (ligne == 0) return true;
+    var fin = ligne - 1;
+    if (fin > 0 && text.codeUnitAt(fin - 1) == 0x0D) fin--;
+    final debut = text.lastIndexOf('\n', fin > 0 ? fin - 1 : 0) + 1;
+    final avant = text.substring(debut < fin ? debut : fin, fin).trim();
+    if (avant.isEmpty || avant.endsWith(':')) return true;
+    return RegExp(r'\d').hasMatch(avant);
+  }
+
   /// Ligne faite seulement d'une commune : un à trois mots de commune
   /// (majuscule initiale, liaisons en minuscules), rien d'autre.
   static final RegExp _ligneDeCommune = RegExp(
@@ -1219,7 +1235,8 @@ final class AdresseDetector implements EntityDetector {
   /// retenu**. Aucun référentiel complet des communes n'est chargé dans le
   /// détecteur : la forme remplace la liste, au prix d'un mot ordinaire isolé
   /// sous un nombre à cinq chiffres seul (`LIMITES.md`).
-  static int? _finCommuneLigneSuivante(String text, int debut) {
+  static int? _finCommuneLigneSuivante(String text, int debut,
+      {required bool contexteAdresse}) {
     if (debut >= text.length) return null;
     if (!_uppercaseFirstLetter.hasMatch(text[debut])) return null;
     var limite = debut;
@@ -1242,6 +1259,7 @@ final class AdresseDetector implements EntityDetector {
       return fin;
     }
     if (!_ligneDeCommune.hasMatch(ligne)) return null;
+    if (!contexteAdresse) return null;
     if (_commenceParTitre.hasMatch(ligne)) return null;
     final premier = RegExp(r"^[^ \t\u00A0\u202F'’-]+").stringMatch(ligne)!;
     if (estMotNeutre(premier.toLowerCase())) return null;
