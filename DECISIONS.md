@@ -1246,3 +1246,10 @@ restent révisables par le mainteneur.
     - À trancher avant le code : le moyen local de produire la description
       (modèle embarqué, dépendance native : garde-fous de `CLAUDE.md`), et une
       mesure montrant qu'une description ne ré-identifie pas (règle 5).
+
+32. **Sonde calibrée, file du cycle 2 (4 décembre, décision du pilote, révisable).**
+    Calibrée à l'aveugle sur #637, la sonde a trouvé la fuite corrigée par P2-352 et son
+    mécanisme (13 régressions sur 93 cas) ; les 8 cas rejoués par le pilote donnent
+    exactement ses sorties. Elle est donc utilisée sur toute PR qui touche la détection.
+    Elle a aussi trouvé un courriel voisin encore en clair sur `main` (P2-361). Priorité
+    du cycle 2 aux trois fuites mesurées : P2-361, P2-362, P2-363.
