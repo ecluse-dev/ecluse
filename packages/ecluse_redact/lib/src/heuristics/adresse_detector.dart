@@ -1246,50 +1246,186 @@ final class AdresseDetector implements EntityDetector {
         confidence: 0.5,
       );
 
-  /// Ce qui précède la ligne du code postal seul (début en [ligne]) : la ligne
-  /// d'avant **annonce une adresse** (P2-368). Trois signaux : un mot
-  /// d'adresse (« Adresse », « domicilié », « demeurant », « chez »), une ligne
-  /// de voie (« 12 rue des Lilas », « Avenue de la Gare »), une civilité ou un
-  /// titre suivi d'un nom retenu (« Mme Durand »). Une ligne vide avant, une
-  /// ligne qui finit par « : » ou qui contient un chiffre ne suffisent plus : « Score :⏎12345⏎Bon » ou « Résultat :⏎12345⏎Patient
-  /// Stable » prenaient un nombre et un mot de tableau pour une adresse et
-  /// cachaient une information au LLM (sonde sur #660, 13 témoins sur 28). Un
-  /// nom du référentiel reste pris sans contexte (« 75001⏎Paris »). **Coût
-  /// accepté** : quand la ligne du code postal est la toute première du texte
-  /// ([ligne] à 0), le contexte est prudemment accordé (en-tête de courrier) ;
-  /// « 12345⏎Bon » en première ligne reste donc un faux positif connu
-  /// (`LIMITES.md`), faute de pouvoir le distinguer de « 21000⏎PETIT ».
+  /// Ce qui précède la ligne du code postal seul (début en [ligne]) : le début
+  /// du texte, une ligne vide, une ligne qui finit par « : » (« Adresse : ») ou
+  /// qui contient un chiffre (« 12 rue des Lilas »). Sans l'un de ces contextes,
+  /// une commune qui n'est reconnue que par sa forme n'est pas prise (« Total⏎
+  /// 54321⏎Remarques ») ; un nom du référentiel l'est toujours.
   static bool _contexteAdresse(String text, int ligne) {
     if (ligne == 0) return true;
     var fin = ligne - 1;
     if (fin > 0 && text.codeUnitAt(fin - 1) == 0x0D) fin--;
     final debut = text.lastIndexOf('\n', fin > 0 ? fin - 1 : 0) + 1;
     final avant = text.substring(debut < fin ? debut : fin, fin).trim();
-    if (avant.isEmpty) return false;
-    if (_motAdresse.hasMatch(avant)) return true;
-    if (_ligneDeVoie.hasMatch(avant)) return true;
-    return _personneLigneSuivante(avant, 0);
+    if (avant.isEmpty || avant.endsWith(':')) return true;
+    return RegExp(r'\d').hasMatch(avant);
   }
 
-  /// Mots qui annoncent une adresse, n'importe où sur la ligne d'avant.
-  static final RegExp _motAdresse = RegExp(
-    r'(?:^|[^A-Za-zÀ-ÿ])(?:adresses?|adr\.|domicili[ée]e?s?|demeur(?:e|ant|ante)|'
-    r'courrier|destinataire|envoy(?:er|é|ée)|exp[ée]di(?:er|é|ée|teur)|adress[ée]e?s?|'
-    r'r[ée]sid(?:e|ant|ante|ence)|habit(?:e|ant|ante)|lieu[- ]dit|chez)'
-    r'(?![A-Za-zÀ-ÿ])',
-    caseSensitive: false,
-  );
+  /// Mots courants de tableau, d'état, de jour et de réponse, en forme du
+  /// référentiel (`normName` : capitales, sans accent). Une ligne faite
+  /// **uniquement** de ces mots (et de mots neutres) sous un nombre à cinq
+  /// chiffres seul n'est pas une commune : « Score :⏎12345⏎Bon », « Résultat :⏎
+  /// 12345⏎Patient Stable » (P2-368, P2-375). Liste volontairement courte,
+  /// vérifiée contre le référentiel (34 875 communes) : aucun nom de commune
+  /// entier n'est fait de ces seuls mots. Un mot hors de la liste garde le
+  /// comportement de `main` (masqué) : un faux positif plutôt qu'une fuite.
+  static const Set<String> _motsCourantsDeLigne = {
+    'BON',
+    'BIEN',
+    'FIN',
+    'OUI',
+    'NON',
+    'OK',
+    'STABLE',
+    'TOTAL',
+    'TOTALE',
+    'VALIDE',
+    'INVALIDE',
+    'REMARQUE',
+    'REMARQUES',
+    'LUNDI',
+    'MARDI',
+    'MERCREDI',
+    'JEUDI',
+    'VENDREDI',
+    'SAMEDI',
+    'DIMANCHE',
+    'ACCEPTE',
+    'ACCEPTEE',
+    'REFUSE',
+    'REFUSEE',
+    'RECU',
+    'RECUE',
+    'INCONNU',
+    'INCONNUE',
+    'HAUSSE',
+    'BAISSE',
+    'MERCI',
+    'VOIR',
+    'ANNEXE',
+    'ANNEXES',
+    'LIVRAISON',
+    'RAPIDE',
+    'HORS',
+    'TAXE',
+    'TAXES',
+    'TTC',
+    'HT',
+    'PATIENT',
+    'PATIENTE',
+    'NORMAL',
+    'NORMALE',
+    'ANORMAL',
+    'FAIT',
+    'FAITE',
+    'TERMINE',
+    'TERMINEE',
+    'ARCHIVE',
+    'ARCHIVEE',
+    'RESULTAT',
+    'RESULTATS',
+    'SCORE',
+    'NOTE',
+    'MONTANT',
+    'SOLDE',
+    'MOYENNE',
+    'FAIBLE',
+    'ELEVE',
+    'ELEVEE',
+    'POSITIF',
+    'POSITIVE',
+    'NEGATIF',
+    'NEGATIVE',
+    'NUL',
+    'NEANT',
+    'AUCUNE',
+    'TOUS',
+    'TOUTES',
+    'TOUT',
+    'SIGNATURE',
+    'CORDIALEMENT',
+    'BONJOUR',
+    'BONSOIR',
+    'NIVEAU',
+    'DATE',
+    'LIMITE',
+    'SUITE',
+    'TRES',
+    'URGENT',
+    'URGENTE',
+    'NEUTRE',
+    'ANNUEL',
+    'ANNUELLE',
+    'MENSUEL',
+    'MENSUELLE',
+    'SUIVI',
+    'PREVU',
+    'PREVUE',
+    'BILAN',
+    'MOIS',
+    'RESTE',
+    'DU',
+    'CONTROLE',
+    'QUALITE',
+    'MISE',
+    'JOUR',
+    'PREMIER',
+    'PREMIERE',
+    'TRIMESTRE',
+    'SEMESTRE',
+    'ATTENTE',
+    'VALIDEE',
+    'VALIDES',
+    'REUSSI',
+    'ECHEC',
+    'ERREUR',
+    'ERREURS',
+    'OBLIGATOIRE',
+    'FACULTATIF',
+    'CONFIRME',
+    'CONFIRMEE',
+    'DISPONIBLE',
+    'LIBRE',
+    'OCCUPE',
+    'COMPLET',
+    'COMPLETE',
+    'VIDE',
+    'PLEIN',
+    'PLEINE',
+    'EXACT',
+    'EXACTE',
+  };
 
-  /// Ligne de voie : numéro facultatif, puis un type de voie suivi d'un mot
-  /// (« 12 bis rue des Lilas », « Avenue de la Gare »). Le type de voie doit
-  /// ouvrir la ligne : « En cours : » ou « Place : » n'en sont pas.
-  static final RegExp _ligneDeVoie = RegExp(
-    r'^(?:\d{1,4}\s*(?:bis|ter|quater)?[ ,\u00A0\u202F]+)?'
-    r'(?:rue|avenue|av\.|boulevard|bd|chemin|impasse|all[ée]e|route|quai|place|'
-    r'cours|square|voie|passage|cit[ée]|hameau|r[ée]sidence|lotissement)'
-    r"[ \u00A0\u202F]+[A-Za-zÀ-ÿ'’]",
-    caseSensitive: false,
-  );
+  /// Mots courants qui sont aussi, **seuls**, un nom de commune (« Moyen »,
+  /// « Charge », « Cours », « Aucun », « Bonne ») : ils ne comptent comme
+  /// courants que **dans une ligne qui contient déjà** un mot de
+  /// [_motsCourantsDeLigne] (« Reste À Charge »). Seuls, ils restent masqués.
+  static const Set<String> _motsCourantsEnCompagnie = {
+    'CHARGE',
+    'COURS',
+    'MOYEN',
+    'AUCUN',
+    'BONNE',
+  };
+
+  /// Vrai quand tous les mots de [ligne] sont des mots neutres ou des mots
+  /// courants, et que l'un au moins est dans [_motsCourantsDeLigne] : la ligne
+  /// n'est alors pas une commune (P2-375).
+  static bool _ligneDeMotsCourants(String ligne) {
+    var courant = false;
+    for (final mot in ligne.split(RegExp(r"[ \t\u00A0\u202F'’-]+"))) {
+      if (mot.isEmpty) continue;
+      final forme = normName(mot);
+      if (_motsCourantsDeLigne.contains(forme)) {
+        courant = true;
+      } else if (_motsCourantsEnCompagnie.contains(forme)) {
+        continue;
+      } else if (!estMotNeutre(mot.toLowerCase())) {
+        return false;
+      }
+    }
+    return courant;
+  }
 
   /// Ligne faite seulement d'une commune : un à trois mots de commune
   /// (majuscule initiale, liaisons en minuscules), rien d'autre.
@@ -1330,6 +1466,7 @@ final class AdresseDetector implements EntityDetector {
     }
     if (!_ligneDeCommune.hasMatch(ligne)) return null;
     if (!contexteAdresse) return null;
+    if (_ligneDeMotsCourants(ligne)) return null;
     if (_commenceParTitre.hasMatch(ligne)) return null;
     final premier = RegExp(r"^[^ \t\u00A0\u202F'’-]+").stringMatch(ligne)!;
     if (estMotNeutre(premier.toLowerCase())) return null;

@@ -1672,20 +1672,7 @@ après (carte de P2-341).
   (jeton faux, aucune fuite) ; (4) « titre professionnel + nom seul » en capitales (« DR WEBER ») :
   le code postal de la ligne d'avant reste en clair si le détecteur de noms ne retient pas le nom
   (19 documents).
-- *Code postal seul sur sa ligne : faux positifs resserrés (P2-368, 4 décembre 2026).* La sonde
-  sur #660 : « Score :⏎12345⏎Bon », « Résultat :⏎12345⏎Patient Stable » → « [ADRESSE_1] » (une
-  information clinique disparaissait pour le LLM ; 13 témoins sur 28). Une commune connue par sa
-  seule forme n'est plus prise que si la ligne d'avant **annonce une adresse** (« Adresse »,
-  « domicilié », « courrier », « destinataire », une ligne de voie, une civilité ou un titre suivi
-  d'un nom) ; une ligne qui finit par « : » ou contient un chiffre, ou une ligne vide, ne suffit
-  plus. Un nom du référentiel (« 75001⏎Paris ») reste pris sans contexte. Témoin de 480 documents
-  (`bench/generate_corpus_cp_seul_temoins.py`, graine 42, `Ecluse.redact`) : adresse prédite à
-  tort **374 → 0**. Corpus de P2-360 : code postal en clair **79 → 79 sur 640**. **Limites** :
-  (1) la **toute première ligne** du texte garde valeur de contexte (en-tête de courrier) : « 12345⏎Bon »
-  en première ligne est encore masqué à tort ; la retirer laissait 11 codes postaux de plus en
-  clair (« 21000⏎PETIT ») sur le corpus de P2-360, faute de distinguer un nom d'un mot ordinaire ;
-  (2) « 90000⏎Belfort » sous un libellé qui n'annonce pas d'adresse (« Réf : ») n'est plus masqué :
-  la commune n'est reconnue que par sa forme.
+- *Code postal seul sur sa ligne : faux positifs resserrés par une liste de mots courants (P2-368, reprise P2-375, 4 décembre 2026).* La sonde sur #660 : « Score :⏎12345⏎Bon », « Résultat :⏎12345⏎Patient Stable » → « [ADRESSE_1] » (une information clinique disparaissait pour le LLM). Première version (#669) : exiger une annonce d'adresse sur la ligne d'avant ; la sonde y a trouvé 17 régressions (« Adresse :⏎⏎25290⏎Montfaucon », « Domicile :⏎25290⏎Montfaucon » repassaient en clair) : une liste de contextes n'est jamais complète. **Règle retenue** : comportement de `main` (le code postal seul et la commune de forme sont masqués), sauf quand la ligne qui suit le nombre n'est faite **que** de mots courants connus (« Bon », « Fin », « Stable », « Total », « Lundi », « Hors Taxes », « Reste Dû »…) et de mots neutres. Une fuite de commune pèse plus qu'un nombre masqué en trop. **Limites** : (1) la liste est courte et finie : un mot ordinaire hors liste (« 12345⏎Brouillon ») reste masqué à tort, comme sur `main` ; (2) quelques mots courants sont aussi, seuls, un nom de commune (« Moyen », « Cours », « Charge », « Aucun », « Bonne ») : seuls sous un nombre, ils restent masqués (faux positif accepté), ils ne comptent comme courants qu'avec un autre mot de la liste (« Reste À Charge ») ; (3) un nom de famille nu sous un nombre (« 54321⏎Durand ») reste masqué comme sur `main` : le détecteur ne le distingue pas d'une commune ; (4) un nom de commune dont le premier mot est un mot neutre (« Les Fins ») n'est pas masqué par cette règle (inchangé).
 - *Courriel, téléphone ou identifiant voisin d'une adresse à liaison (P2-361, 4 décembre 2026).*
   La garde de P2-352 ne regardait que les noms et les établissements : « 02494 BHUYS ET MORIN EN
   Brie.Duprat@exemple.fr » donnait « [ADRESSE_1].Duprat@exemple.fr ». Elle couvre maintenant aussi

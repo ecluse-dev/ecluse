@@ -13,14 +13,14 @@ chiffre, ou quand le nombre ouvrait le texte (rapport de la sonde sur #660 :
 
 Axes (champs du document) :
 - `contexte` : `deux_points` (« Score : »), `chiffre` (une ligne qui contient
-  un chiffre), `debut` (une ligne vide ouvre le texte ; le nombre en toute premiere ligne
-  est un cout accepte, `LIMITES.md`), `vide` (ligne vide avant),
+  un chiffre), `debut` (une ligne vide ouvre le texte), `vide` (ligne vide avant),
   `libelle` (un libelle sans « : ») ;
 - `suite` : mot isole a majuscule (« Bon »), deux mots (« Patient Stable »),
   trois mots (« Hors Taxes Annuel »).
 
-Les 14 cas « faux positif nouveau » du rapport de la sonde figurent en tete
-(`fixe: true`). Les mots de suite viennent d'un lexique general (mots de
+Les 14 cas « faux positif nouveau » du rapport de la sonde sur #660 figurent
+en tete (`fixe: true`) ; « Durand » (nom possible) et les communes qui sont
+aussi un mot courant (« Moyen ») restent des faux positifs connus (`LIMITES.md`). Les mots de suite viennent d'un lexique general (mots de
 tableau, d'etat, de jour, de reponse), jamais choisis d'apres ce que le
 detecteur connait. Donnees entierement synthetiques, graine fixe.
 
@@ -95,8 +95,7 @@ def construit_document(rng, contexte, suite):
     elif contexte == "chiffre":
         avant = f"{rng.choice(LIBELLES_CHIFFRE)} :\n"
     elif contexte == "debut":
-        # ligne vide en tete (forme de la sonde) ; le nombre en toute premiere
-        # ligne est un cout accepte (LIMITES.md), pas un temoin
+        # ligne vide en tete (forme de la sonde)
         avant = "\n"
     elif contexte == "vide":
         avant = f"{rng.choice(LIBELLES_DEUX_POINTS)} soumis.\n\n"

@@ -1,0 +1,118 @@
+import 'package:ecluse_core/ecluse_core.dart' show EntityType;
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:test/test.dart';
+
+/// Code postal seul sur sa ligne, reprise de #669 (P2-375, décision du
+/// 4 décembre, point 39).
+///
+/// La première version de P2-368 exigeait une « annonce d'adresse » sur la
+/// ligne d'avant : la sonde y a trouvé 17 régressions (une commune réelle
+/// repassait en clair) et 11 faux positifs nouveaux. Une liste de contextes
+/// n'est jamais complète ; la règle est inversée : comportement de `main`
+/// (masquer), sauf si la « commune » n'est faite que de mots courants.
+/// Chaque entrée ci-dessous est un cas du rapport de la sonde ; « ⏎ » y est un
+/// saut de ligne, « ⇥ » une tabulation. Textes synthétiques.
+String _brut(String s) => s.replaceAll('⏎', '\n').replaceAll('⇥', '\t');
+
+void main() {
+  // Régressions 1 à 17 de la sonde : masquées sur `main`, elles doivent le
+  // rester. (code postal, commune) attendus absents du texte masqué.
+  const regressions = <String, List<String>>{
+    'Adresse :⏎⏎25290⏎Montfaucon': ['25290', 'Montfaucon'],
+    'Adresse :⏎⇥⏎25290⏎Montfaucon': ['25290', 'Montfaucon'],
+    'Adresse :⏎Mme Durand⏎⏎25290⏎Montfaucon': ['25290', 'Montfaucon'],
+    'Adresse :⏎12 rue des Lilas⏎⏎25290⏎Montfaucon': ['25290', 'Montfaucon'],
+    'Inès Schmitt⏎⏎25290⏎Montfaucon': ['25290', 'Montfaucon'],
+    'Patient : Hugo Roux⏎⏎25120⏎Saint-Hippolyte⏎Tél 06 12 34 56 78': [
+      '25120',
+      'Saint-Hippolyte'
+    ],
+    'Domicile :⏎25290⏎Montfaucon': ['25290', 'Montfaucon'],
+    'Adr :⏎25290⏎Montfaucon': ['25290', 'Montfaucon'],
+    'Coordonnées :⏎25290⏎Montfaucon': ['25290', 'Montfaucon'],
+    'Lieu de vie :⏎25290⏎Montfaucon': ['25290', 'Montfaucon'],
+    'Vit à :⏎25290⏎Montfaucon': ['25290', 'Montfaucon'],
+    'Personne de confiance :⏎25290⏎Montfaucon': ['25290', 'Montfaucon'],
+    'Contact :⏎25500⏎Morteau⏎Mme Léa Petit': ['25500', 'Morteau', 'Petit'],
+    'Suivi :⏎12 Grande Rue⏎25290⏎Montfaucon': ['25290', 'Montfaucon'],
+    'Suivi :⏎3 r. des Lilas⏎25290⏎Montfaucon': ['25290', 'Montfaucon'],
+    'Suivi :⏎3 Rte de Besançon⏎25290⏎Montfaucon': ['25290', 'Montfaucon'],
+    'Réf :⏎90000⏎Belfort': ['90000', 'Belfort'],
+  };
+  regressions.forEach((texte, absents) {
+    test('${texte.replaceAll('\n', '⏎')} : masqué comme sur main', () async {
+      final entree = _brut(texte);
+      final r = await Ecluse.redact(entree);
+      for (final v in absents) {
+        expect(r.maskedText, isNot(contains(v)), reason: r.maskedText);
+      }
+      expect(Ecluse.restore(r.maskedText, r.mapping), entree);
+    });
+  });
+
+  // Témoins : un nombre de cinq chiffres seul sur sa ligne puis des mots
+  // courants n'est pas une adresse (faux positifs 30 à 41 de la sonde, et les
+  // 13 témoins de #660). Le nombre reste lisible pour le LLM.
+  const temoins = <String>[
+    'Cours de l\'action⏎12345⏎Hausse',
+    'Place libre⏎12345⏎Oui',
+    'Route nationale fermée⏎12345⏎Fin',
+    'Square des mots⏎12345⏎Fin',
+    'Voie orale⏎12345⏎Stable',
+    'Passage en revue⏎12345⏎Total',
+    'Cours du jour⏎12345⏎Bon',
+    'Cité dans le rapport⏎12345⏎Bon',
+    'Chez le patient : agitation⏎12345⏎Fin',
+    'Expédié hier⏎12345⏎Reçu',
+    'Résidence secondaire : non⏎12345⏎Fin',
+    'Courrier :⏎12345⏎Bon',
+    'Adresse IP :⏎12345⏎Valide',
+    'Destinataire :⏎12345⏎Inconnu',
+    'Chez nous :⏎12345⏎Total',
+    'Envoyé le 3 mars⏎12345⏎Reçu',
+    '12345⏎Bon',
+    // Les 13 témoins de #660 (hors « Durand », nom possible).
+    'Total :⏎54321⏎Remarques',
+    '⏎12000⏎Livraison Rapide',
+    'Montant :⏎25000⏎Hors Taxes',
+    'Score :⏎12345⏎Bon',
+    'Note :⏎12345⏎Voir Annexe',
+    '⏎99999⏎Fin',
+    'Dossier :⏎12345⏎Lundi',
+    'Question 2 :⏎10000⏎Oui',
+    'Compteur :⏎12345⏎Ok',
+    'Réunion :⏎10000⏎Merci',
+    'Budget 2025 :⏎30000⏎Accepté',
+    'Résultat :⏎12345⏎Patient Stable',
+    'Code :⏎54321⏎Valide',
+  ];
+  for (final texte in temoins) {
+    test('${texte.replaceAll('\n', '⏎')} : pas une adresse', () async {
+      final entree = _brut(texte);
+      final r = await Ecluse.redact(entree);
+      expect(r.entities.where((e) => e.type == EntityType.adresse), isEmpty,
+          reason: r.maskedText);
+      expect(r.maskedText, contains(RegExp(r'\d{5}')), reason: r.maskedText);
+      expect(Ecluse.restore(r.maskedText, r.mapping), entree);
+    });
+  }
+
+  // Une commune qui contient un mot courant reste masquée : seule une ligne
+  // faite UNIQUEMENT de mots courants est écartée.
+  const communesAvecMotCourant = [
+    'Adresse :⏎25000⏎Bon Secours',
+    'Domicile :⏎25000⏎Fins',
+    'Contact :⏎25000⏎Total Montfaucon',
+    '75001⏎Paris',
+    'Adresse :⏎75001⏎Paris',
+  ];
+  for (final texte in communesAvecMotCourant) {
+    test('${texte.replaceAll('\n', '⏎')} : adresse masquée', () async {
+      final entree = _brut(texte);
+      final r = await Ecluse.redact(entree);
+      expect(r.maskedText, isNot(contains(RegExp(r'\d{5}'))),
+          reason: r.maskedText);
+      expect(Ecluse.restore(r.maskedText, r.mapping), entree);
+    });
+  }
+}
