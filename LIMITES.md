@@ -2358,8 +2358,9 @@ couvert comme avant : la règle de P2-70 (« on ne sait pas lequel est le patron
   carte, tâche P2-347.
 
 Les objectifs « F1 strict ≥ 99 % (réaliste) et ≥ 98 % (adversarial) » : l'adversarial est à
-98,0 % depuis P2-350 (annotations corrigées) ; le réaliste est à 83,7 % tant que P2-347
-(règle de la carte) n'est pas prise en compte par ce tableau.
+98,0 % depuis P2-350 (annotations corrigées) ; le réaliste est à **100,0 %** depuis P2-355
+(les 78 titres professionnels « Dr », « Pr », « Me » sortis de l'annotation du générateur ;
+83,7 % avant).
 
 **Restauration d'un chemin Windows (P2-72).** Trouvé en sondant des noms dans des chemins (1ᵉʳ novembre 2026), sur un défaut introduit par P2-31
 et documenté alors comme « effet de bord assumé » : `C:\Users\Jean Dupont\Documents` devient `C:\Users\[NOM_1]\Documents`, et

@@ -257,7 +257,9 @@ def doc_realiste(rng):
     elif variante == 2:  # note de transmission
         d.add("Transmission du ").add(f"{rng.randint(1, 28):02d}/07/2026")
         d.add(" — équipe de nuit\n\nVisite de ")
-        d.ent(f"{rng.choice(TITRES)} {nom}", "nom")
+        # P2-355 : le titre professionnel reste en clair (decision du 30
+        # novembre) : il precede l'annotation, il n'en fait pas partie.
+        d.add(f"{rng.choice(TITRES)} ").ent(nom, "nom")
         d.add(" ce matin. Bilan ").add(rng.choice(EPONYMES_MEDICAUX))
         d.add(" stable.\nLa famille (").ent(tel(rng, "point"), "telephone")
         d.add(") a été prévenue.\nTransfert prévu vers l'")
