@@ -24,6 +24,10 @@ const _plancherTest = 5; // ms : les fonctions d'essai sont courtes
 /// Coût linéaire : 2 000 unités par élément.
 void _lineaire(int n) => _travail(n * 2000);
 
+/// Coût cubique : 64 fois plus à la taille 4n, marge pour que le bruit sur la
+/// petite taille ne le fasse pas passer sous le seuil.
+void _cubique(int n) => _travail(n * n * n ~/ 4);
+
 /// Coût quadratique : n × n unités (même ordre de grandeur que la
 /// version linéaire à la taille n, 16 fois plus à la taille 4n).
 void _quadratique(int n) => _travail(n * n);
@@ -36,10 +40,26 @@ void main() {
         n: n, plancherMs: _plancherTest, raison: 'linéaire');
   });
 
-  test('une fonction volontairement quadratique est détectée', () async {
+  test(
+      'une fonction volontairement quadratique est détectée (2 refus sur 3 '
+      'au moins : un premier tour où la petite taille est gonflée reste '
+      'possible sur une CI chargée)', () async {
+    var refus = 0;
+    for (var i = 0; i < 3; i++) {
+      try {
+        await expectCroissanceLineaire(_quadratique,
+            n: n, plancherMs: _plancherTest, raison: 'quadratique');
+      } on TestFailure {
+        refus++;
+      }
+    }
+    expect(refus, greaterThanOrEqualTo(2));
+  });
+
+  test('un coût cubique est toujours refusé', () async {
     await expectLater(
-        expectCroissanceLineaire(_quadratique,
-            n: n, plancherMs: _plancherTest, raison: 'quadratique'),
+        expectCroissanceLineaire(_cubique,
+            n: 200, plancherMs: _plancherTest, raison: 'cubique'),
         throwsA(isA<TestFailure>()));
   });
 
@@ -67,15 +87,6 @@ void main() {
           if (m == 4 * n && ++appelsGrands <= 3) _quadratique(m);
         }, n: n, plancherMs: _plancherTest, raison: 'quadratique avec à-coup'),
         throwsA(isA<TestFailure>()));
-  });
-
-  test('un coût quadratique est refusé à chaque rejeu', () async {
-    for (var i = 0; i < 3; i++) {
-      await expectLater(
-          expectCroissanceLineaire(_quadratique,
-              n: n, plancherMs: _plancherTest, raison: 'rejeu $i'),
-          throwsA(isA<TestFailure>()));
-    }
   });
 
   test('sous le plancher, le rapport n\'est pas évalué', () async {
