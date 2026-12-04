@@ -433,15 +433,17 @@ tâches copiées ici sont prises par l'agent.
 | P2-363 | code | Fuite : « code postal ⏎ commune » sur deux lignes non masqué (« 75001⏎Paris ») et code postal seul en clair devant une civilité ou un nom (« 75001 [NOM_1] ») ; mesure P2-360 (décision du 4 décembre, point 32) | P2-361 | fusionnée |
 | P2-364 | mesure | Coût du rattachement de CEDEX : « 70000 VESOUL CEDEX » répété croît en ≈ n^1,4 (rapport 7,4 pour 4× plus de lignes, seuil 8) ; trouver la cause, rien corrigé (constat de P2-358, #657) | — | fusionnée |
 | P2-365 | code | Reprendre #659 (P2-361) : la liaison lue dans le premier mot (« Bourg-en Bresse », « Villeneuve-la Garenne ») fait passer en clair le 2e mot de commune quand un courriel suit ; régression trouvée par la sonde, vérifiée par le pilote (décision du 4 décembre, point 34) | — | fusionnée |
-| P2-366 | code | Resserrer P2-362 : le morceau d'un candidat écarté ne doit pas masquer un nombre ordinaire (« RPPS : 3.82.11.67.34.21 829 euros » → « [RPPS_2] euros ») ; et FINESS sans libellé encore à moitié en clair (« 93 [RPPS_1] ») (décision du 4 décembre, point 34) | — | PR ouverte |
+| P2-366 | code | Resserrer P2-362 : le morceau d'un candidat écarté ne doit pas masquer un nombre ordinaire (« RPPS : 3.82.11.67.34.21 829 euros » → « [RPPS_2] euros ») ; et FINESS sans libellé encore à moitié en clair (« 93 [RPPS_1] ») (décision du 4 décembre, point 34) | — | fusionnée |
 | P2-367 | code | Fuite : un nom qui l'emporte sur un courriel au chevauchement laisse le domaine en clair (« Chapelle-sur Marie.Garnier@exemple.fr » → « [NOM_1]@exemple.fr ») (décision du 4 décembre, point 34) | P2-366 | à faire |
 | P2-368 | code | Faux positifs de P2-363 : un nombre de cinq chiffres seul sur sa ligne puis un mot à majuscule est masqué comme adresse (« Résultat :⏎12345⏎Patient Stable » → « [ADRESSE_1] » ; 13 témoins sur 28 de la sonde) (décision du 4 décembre, point 35) | P2-365 | à faire |
 | P2-369 | code | Fuite : courriel dont la partie avant @ contient une lettre accentuée, coupé à l'accent (« léa.morel@exemple.fr » → « lé[EMAIL_1] », « LEFÈVRE.anne@… » → « LEFÈ[EMAIL_1] ») ; 188 cas sur 600 fuites relevées par la sonde (décision du 4 décembre, point 36) | — | à faire |
 | P2-370 | mesure | Restaurations fausses par jeton de nom partagé (limite 5.3) : « Madame Duprat, … DUPRAT, Jean » restauré avec la mauvaise forme ; fréquence par forme et options de correction ; rien corrigé (décision du 4 décembre, point 36) | — | à faire |
-| P2-371 | code | Reprendre #664 (P2-366) : « tête seulement » rouvre une fuite (« Finess : 03/09/2026 66 625 276 2 » → « [TELEPHONE_1] 625 276 2 », 44/400 FINESS libellés précédés d'une date) ; garder la queue sauf si suivie d'une unité (décision du 4 décembre, point 37) | — | PR ouverte |
+| P2-371 | code | Reprendre #664 (P2-366) : « tête seulement » rouvre une fuite (« Finess : 03/09/2026 66 625 276 2 » → « [TELEPHONE_1] 625 276 2 », 44/400 FINESS libellés précédés d'une date) ; garder la queue sauf si suivie d'une unité (décision du 4 décembre, point 37) | — | fusionnée |
 | P2-372 | code | Exception au lieu d'un refus : `Ecluse.redact` lève une `RangeError` sur « Ch. 829 508 521 899 50960 noté. » (`AdresseDetector._debutDepuisCodePostal`, `lastIndexOf` à -1) ; règle 4 (décision du 4 décembre, point 37) | — | à faire |
-| P2-373 | code | Coût quadratique de `AdresseDetector._communeAuPlafond` (mesure P2-364 : 40 000 lignes en 122 s, ≈ n^1,9) et des cinq autres `lastIndexOf('\n')` / `indexOf('\n')` non bornés du même fichier (décision du 4 décembre, point 37) | P2-368 | à faire |
+| P2-373 | code | Coût quadratique de `AdresseDetector._communeAuPlafond` (mesure P2-364 : 40 000 lignes en 122 s, ≈ n^1,9) et des cinq autres `lastIndexOf('\n')` / `indexOf('\n')` non bornés du même fichier (décision du 4 décembre, point 37) | P2-375 | à faire |
 | P2-374 | code | Reprendre #665 (P2-367) : le fragment de nom rogné autour d'un courriel prend le jeton d'un nom plus long et la restauration est fausse (« Paul Paul.Martin@exemple.fr ; Paul Martin viendra. » restauré « Paul Martin Paul.Martin@… ») ; « Mme » seul masqué comme nom (décision du 4 décembre, point 38) | P2-371 | à faire |
+| P2-375 | code | Reprendre #669 (P2-368) : exiger une annonce d'adresse sur la ligne d'avant rouvre 17 fuites de commune (« Adresse :⏎⏎25290⏎Montfaucon », « Domicile :⏎25290⏎Montfaucon ») et crée 11 faux positifs ; inverser : masquer comme `main`, ne refuser que si la « commune » est un mot courant connu (décision du 4 décembre, point 39) | P2-372 | à faire |
+| P2-376 | code | Reprendre #671 (P2-369) : la partie locale accentuée est juste, mais le chevauchement nom/courriel sacrifie l'un des deux (148 régressions, 14 restaurations fausses : « Pr LEFÈVRE Hélène@exemple.fr » → « Pr LEFÈVRE [EMAIL_1] ») (décision du 4 décembre, point 39) | P2-374 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2931,3 +2933,37 @@ d'abord avec les cas du rapport de la sonde sur #665.
 et la branche) ; balayage de P2-367 : 0 courriel en partie en clair ; garde : 0 moins
 masqué ; la sonde sera relancée.
 
+### P2-375 — Reprendre #669 (P2-368) après la sonde (code)
+
+Décision du 4 décembre, point 39. La sonde a trouvé 17 régressions sur #669, vérifiées par
+le pilote : « Adresse :⏎⏎25290⏎Montfaucon » et « Domicile :⏎25290⏎Montfaucon » masqués sur
+`main`, en clair avec la PR ; 11 faux positifs nouveaux (« Voie orale⏎12345⏎Stable »). Une
+liste de contextes d'annonce (ligne vide, « Domicile », « Contact », « Coordonnées », voie
+abrégée…) ne sera jamais complète. Travailler sur la branche existante de #669, rebasée sur
+`main` après P2-372 (même fichier). Inverser la logique : garder le comportement de `main`
+(masquer le code postal et la commune de forme) et ne refuser que si la « commune » est un
+mot courant connu (mots neutres existants, plus ceux des témoins : Bon, Fin, Oui, Stable,
+Total, Valide, Hausse, Reçu, Inconnu…). Test d'abord avec les cas du rapport de la sonde
+sur #669 (régressions et témoins).
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/adresse_detector.dart`,
+ses tests, le témoin de #669 sous `bench/`. Dépend de P2-372 (même fichier).
+**Fini quand** : 0 régression sur les cas de la sonde (exécutés sur `main` et la branche) ;
+témoins de la sonde : au plus les faux positifs de `main` ; garde : 0 moins masqué ; la
+sonde sera relancée.
+
+### P2-376 — Reprendre #671 (P2-369) après la sonde (code)
+
+Décision du 4 décembre, point 39. L'élargissement de la partie locale aux lettres accentuées
+est juste (« Contact : léa.morel@exemple.fr » → « [EMAIL_1] »), mais le courriel chevauche
+alors le nom détecté juste avant et la résolution sacrifie l'un des deux en entier : 148
+régressions et 14 restaurations fausses relevées par la sonde, vérifiées par le pilote
+(« Pr LEFÈVRE Hélène@exemple.fr » → « Pr LEFÈVRE [EMAIL_1] » ; « Mme GÉRARD
+Françoise Françoise.Gérard@exemple.fr » → « [NOM_1].[NOM_1]@exemple.fr », restauration
+fausse). C'est le chantier de P2-374 : reprendre la branche de #671 une fois P2-374
+fusionnée, rebasée sur `main`, et rejouer les cas du rapport de la sonde sur #671.
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/email_detector.dart`, ses
+tests ; aucun changement du résolveur hors de ce que P2-374 aura livré (s'il en faut un,
+s'arrêter et le signaler). Dépend de P2-374.
+**Fini quand** : 0 régression et 0 restauration fausse nouvelle sur les cas de la sonde ;
+balayage de P2-369 : 0 partie locale accentuée coupée ; garde : 0 moins masqué ; la sonde
+sera relancée.

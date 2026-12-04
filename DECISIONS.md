@@ -1300,3 +1300,13 @@ restent révisables par le mainteneur.
     limite 5.3 n'était que révélée par un meilleur masquage), la PR crée ici le partage
     de jeton : le texte rendu à l'utilisateur deviendrait faux là où il était juste. →
     P2-374.
+
+39. **#669 (P2-368) et #671 (P2-369) bloquées ; P2-371 fusionnée (4 décembre, décision
+    du pilote, révisable).** #669 : 17 régressions vérifiées (commune en clair quand la
+    ligne d'avant n'« annonce » pas l'adresse) ; une liste blanche de contextes laisse
+    fuir tout contexte oublié, on garde le masquage par défaut et on resserre par une
+    liste de mots courants (principe 0) → P2-375. #671 : partie locale accentuée juste,
+    mais 148 régressions et 14 restaurations fausses au chevauchement nom/courriel → P2-376,
+    après P2-374. #664 (P2-366 + P2-371) fusionnée : plus aucune ligne de `lib/` ne diffère
+    de `main`, tests et témoin seulement ; le gain sur le sur-masquage de P2-366 est
+    abandonné (la règle de l'unité demanderait de toucher les appelants du résolveur).
