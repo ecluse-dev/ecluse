@@ -1440,11 +1440,12 @@ final class AdresseDetector implements EntityDetector {
     caseSensitive: false,
   );
 
-  /// Type de voie, entier ou abrégé.
+  /// Type de voie, entier ou abrégé. « Lot » n'y est pas : « Lot 7 :⏎74885⏎… »
+  /// est un libellé de tableau (4 faux positifs du témoin de 480 documents).
   static final RegExp _typeDeVoie = RegExp(
     r'(?<![A-Za-zÀ-ÿ])(?:rue|r|avenue|av|ave|boulevard|bd|bld|chemin|ch|'
     r'impasse|imp|allée|allee|place|pl|route|rte|rt|chaussée|chaussee|quai|'
-    r'cours|square|sq|passage|pass|voie|lotissement|lot|résidence|residence|'
+    r'cours|square|sq|passage|pass|voie|lotissement|résidence|residence|'
     r'cité|cite|hameau|lieu-dit|sentier|promenade|faubourg|fbg|grande)'
     r'(?![A-Za-zÀ-ÿ])',
     caseSensitive: false,

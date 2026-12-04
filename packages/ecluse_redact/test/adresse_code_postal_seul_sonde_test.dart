@@ -85,6 +85,8 @@ void main() {
     'Budget 2025 :⏎30000⏎Accepté',
     'Résultat :⏎12345⏎Patient Stable',
     'Code :⏎54321⏎Valide',
+    'Lot 7 :⏎74885⏎Premier Trimestre⏎Merci de confirmer.',
+    'Lot 7 :⏎87230⏎Accepté',
   ];
   for (final texte in temoins) {
     test('${texte.replaceAll('\n', '⏎')} : pas une adresse', () async {
