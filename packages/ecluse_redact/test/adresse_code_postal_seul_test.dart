@@ -1,3 +1,4 @@
+import 'package:ecluse_core/ecluse_core.dart' show EntityType;
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
@@ -71,13 +72,13 @@ void main() {
     '75001\nPARIS',
     '69001\nLyon',
     '35000\nRennes',
-    '90000\nBelfort',
     '  75001  \n  Paris',
-    // Commune connue par sa forme, derrière un libellé, une voie ou un début de
-    // texte.
-    'Courrier :\n90000\nBelfort',
+    // Commune connue par sa seule forme : la ligne d'avant annonce une adresse
+    // (P2-368).
+    'Adresse :\n90000\nBelfort',
+    'Domicilié à\n90000\nBelfort',
     '12 rue des Lilas\n90000\nBelfort',
-    '90000\nBelfort',
+    'Mme Durand\n90000\nBelfort',
   ];
   for (final texte in surDeuxLignes) {
     test('${texte.replaceAll('\n', '⏎')} : adresse masquée', () async {
@@ -125,6 +126,81 @@ void main() {
         expect(r.maskedText, contains(RegExp(r'\d{5}')), reason: r.maskedText);
       }
     });
+  });
+
+  // P2-368 : un nombre à cinq chiffres seul sur sa ligne, puis un mot à
+  // majuscule, n'est pas une adresse quand la ligne d'avant n'en annonce pas
+  // (les 14 cas « faux positif nouveau » de la sonde sur #660).
+  const sansAdresse = [
+    'Total :\n54321\nRemarques',
+    '\n12000\nLivraison Rapide',
+    'Montant :\n25000\nHors Taxes',
+    'Score :\n12345\nBon',
+    'Note :\n12345\nVoir Annexe',
+    '\n99999\nFin',
+    'Dossier :\n12345\nLundi',
+    'Question 2 :\n10000\nOui',
+    'Compteur :\n12345\nOk',
+    'Réunion :\n10000\nMerci',
+    'Budget 2025 :\n30000\nAccepté',
+    'Résultat :\n12345\nPatient Stable',
+    'Code :\n54321\nValide',
+    'Total :\n54321\nDurand',
+    // Libellés avec un chiffre, ligne vide, début de texte : plus un contexte.
+    'Ligne 3\n12345\nBon',
+    'Solde soumis.\n\n12345\nStable',
+    // « Place » ou « cours » hors début de ligne de voie ne sont pas une voie.
+    'En cours :\n12345\nBon',
+    'Place :\n12345\nBon',
+    'Total des places\n12345\nBon',
+  ];
+  for (final texte in sansAdresse) {
+    test('${texte.replaceAll('\n', '⏎')} : pas une adresse', () async {
+      final r = await Ecluse.redact(texte);
+      expect(r.entities.where((e) => e.type == EntityType.adresse), isEmpty,
+          reason: r.maskedText);
+      expect(r.maskedText, contains(RegExp(r'\d{5}')), reason: r.maskedText);
+    });
+  }
+
+  // Ce qui reste masqué : la ligne d'avant annonce une adresse, ou la commune
+  // est dans le référentiel embarqué.
+  const avecAdresse = [
+    'Adresse :\n75001\nParis',
+    'Adresse :\n12345\nSaint Rémy',
+    'domicilié à\n54321\nBon Secours',
+    '12 rue des Lilas\n54321\nVilleneuve',
+    'Avenue de la Gare\n54321\nVilleneuve',
+    'Mme Durand\n54321\nVilleneuve',
+    '75001\nParis',
+  ];
+  for (final texte in avecAdresse) {
+    test('${texte.replaceAll('\n', '⏎')} : adresse masquée', () async {
+      final r = await Ecluse.redact(texte);
+      expect(r.maskedText, isNot(contains(RegExp(r'\d{5}'))),
+          reason: r.maskedText);
+    });
+  }
+
+  // Limite documentée (LIMITES.md) : une commune connue par sa seule forme,
+  // sans ligne d'avant qui annonce une adresse, reste en clair.
+  // Coût accepté (LIMITES.md) : la toute première ligne du texte vaut contexte.
+  test('21000⏎PETIT en tête de texte : masqué (prudent)', () async {
+    final r = await Ecluse.redact('21000\nPETIT');
+    expect(r.maskedText, isNot(contains('21000')), reason: r.maskedText);
+  });
+  test('12345⏎Bon en tête de texte : faux positif connu', () async {
+    final r = await Ecluse.redact('12345\nBon');
+    expect(r.maskedText, isNot(contains('12345')), reason: r.maskedText);
+  });
+  test('Courrier à envoyer à :⏎33000⏎MARCHAL : masqué', () async {
+    final r = await Ecluse.redact('Courrier à envoyer à :\n33000\nMARCHAL');
+    expect(r.maskedText, isNot(contains('33000')), reason: r.maskedText);
+  });
+
+  test('90000⏎Belfort sans contexte : limite connue, non masqué', () async {
+    final r = await Ecluse.redact('Réf :\n90000\nBelfort');
+    expect(r.maskedText, contains('90000'), reason: r.maskedText);
   });
 
   test('coût linéaire : des codes postaux seuls devant des noms', () async {

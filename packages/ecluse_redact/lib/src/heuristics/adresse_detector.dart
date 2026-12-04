@@ -1246,20 +1246,50 @@ final class AdresseDetector implements EntityDetector {
         confidence: 0.5,
       );
 
-  /// Ce qui précède la ligne du code postal seul (début en [ligne]) : le début
-  /// du texte, une ligne vide, une ligne qui finit par « : » (« Adresse : ») ou
-  /// qui contient un chiffre (« 12 rue des Lilas »). Sans l'un de ces contextes,
-  /// une commune qui n'est reconnue que par sa forme n'est pas prise (« Total⏎
-  /// 54321⏎Remarques ») ; un nom du référentiel l'est toujours.
+  /// Ce qui précède la ligne du code postal seul (début en [ligne]) : la ligne
+  /// d'avant **annonce une adresse** (P2-368). Trois signaux : un mot
+  /// d'adresse (« Adresse », « domicilié », « demeurant », « chez »), une ligne
+  /// de voie (« 12 rue des Lilas », « Avenue de la Gare »), une civilité ou un
+  /// titre suivi d'un nom retenu (« Mme Durand »). Une ligne vide avant, une
+  /// ligne qui finit par « : » ou qui contient un chiffre ne suffisent plus : « Score :⏎12345⏎Bon » ou « Résultat :⏎12345⏎Patient
+  /// Stable » prenaient un nombre et un mot de tableau pour une adresse et
+  /// cachaient une information au LLM (sonde sur #660, 13 témoins sur 28). Un
+  /// nom du référentiel reste pris sans contexte (« 75001⏎Paris »). **Coût
+  /// accepté** : quand la ligne du code postal est la toute première du texte
+  /// ([ligne] à 0), le contexte est prudemment accordé (en-tête de courrier) ;
+  /// « 12345⏎Bon » en première ligne reste donc un faux positif connu
+  /// (`LIMITES.md`), faute de pouvoir le distinguer de « 21000⏎PETIT ».
   static bool _contexteAdresse(String text, int ligne) {
     if (ligne == 0) return true;
     var fin = ligne - 1;
     if (fin > 0 && text.codeUnitAt(fin - 1) == 0x0D) fin--;
     final debut = text.lastIndexOf('\n', fin > 0 ? fin - 1 : 0) + 1;
     final avant = text.substring(debut < fin ? debut : fin, fin).trim();
-    if (avant.isEmpty || avant.endsWith(':')) return true;
-    return RegExp(r'\d').hasMatch(avant);
+    if (avant.isEmpty) return false;
+    if (_motAdresse.hasMatch(avant)) return true;
+    if (_ligneDeVoie.hasMatch(avant)) return true;
+    return _personneLigneSuivante(avant, 0);
   }
+
+  /// Mots qui annoncent une adresse, n'importe où sur la ligne d'avant.
+  static final RegExp _motAdresse = RegExp(
+    r'(?:^|[^A-Za-zÀ-ÿ])(?:adresses?|adr\.|domicili[ée]e?s?|demeur(?:e|ant|ante)|'
+    r'courrier|destinataire|envoy(?:er|é|ée)|exp[ée]di(?:er|é|ée|teur)|adress[ée]e?s?|'
+    r'r[ée]sid(?:e|ant|ante|ence)|habit(?:e|ant|ante)|lieu[- ]dit|chez)'
+    r'(?![A-Za-zÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  /// Ligne de voie : numéro facultatif, puis un type de voie suivi d'un mot
+  /// (« 12 bis rue des Lilas », « Avenue de la Gare »). Le type de voie doit
+  /// ouvrir la ligne : « En cours : » ou « Place : » n'en sont pas.
+  static final RegExp _ligneDeVoie = RegExp(
+    r'^(?:\d{1,4}\s*(?:bis|ter|quater)?[ ,\u00A0\u202F]+)?'
+    r'(?:rue|avenue|av\.|boulevard|bd|chemin|impasse|all[ée]e|route|quai|place|'
+    r'cours|square|voie|passage|cit[ée]|hameau|r[ée]sidence|lotissement)'
+    r"[ \u00A0\u202F]+[A-Za-zÀ-ÿ'’]",
+    caseSensitive: false,
+  );
 
   /// Ligne faite seulement d'une commune : un à trois mots de commune
   /// (majuscule initiale, liaisons en minuscules), rien d'autre.

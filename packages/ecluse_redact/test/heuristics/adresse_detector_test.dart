@@ -106,10 +106,13 @@ void main() {
       test(
           'code postal seul sur sa ligne puis commune sur la ligne suivante '
           '-> une adresse (P2-363)', () {
-        final entities = detector.detect('70160\nSaint Rémy en Comté');
+        // P2-368 : une commune connue par sa seule forme demande une ligne
+        // d'avant qui annonce une adresse.
+        const texte = 'Adresse :\n70160\nSaint Rémy en Comté';
+        final entities = detector.detect(texte);
         expect(entities, hasLength(1));
-        expect(entities.single.start, 0);
-        expect(entities.single.end, '70160\nSaint Rémy en Comté'.length);
+        expect(entities.single.start, texte.indexOf('70160'));
+        expect(entities.single.end, texte.length);
       });
 
       test(
