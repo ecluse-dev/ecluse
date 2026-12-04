@@ -1293,3 +1293,10 @@ restent révisables par le mainteneur.
     par le pilote ; le gain sur les faux positifs ne compense pas une fuite (principe 0) →
     P2-371. Exception `RangeError` trouvée sur `main` (règle 4) → P2-372, prioritaire.
     Coût quadratique de l'adresse mesuré par P2-364 (40 000 lignes en 122 s) → P2-373.
+
+38. **#665 (P2-367) bloquée ; une restauration fausse créée par une PR est bloquante
+    (4 décembre, décision du pilote, révisable).** 0 régression, mais 10 restaurations
+    fausses que `main` n'avait pas, vérifiées par le pilote. Contrairement à #659 (où la
+    limite 5.3 n'était que révélée par un meilleur masquage), la PR crée ici le partage
+    de jeton : le texte rendu à l'utilisateur deviendrait faux là où il était juste. →
+    P2-374.

@@ -431,7 +431,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-361 | code | Fuite : courriel voisin d'une adresse finissant sur un mot de liaison (« 02494 BHUYS ET MORIN EN Brie.Duprat@exemple.fr » → « [ADRESSE_1].Duprat@exemple.fr » sur `main`) ; même garde que P2-352 étendue à tout candidat voisin écarté (décision du 4 décembre, point 32) | — | fusionnée |
 | P2-362 | code | Fuite : candidat structurel écarté au chevauchement dont un morceau reste non couvert (« N° FINESS : 12 785 847 0 1250 jours » → « 12 [RPPS_1] jours ») ; mesure P2-357 (décision du 4 décembre, point 32) | — | fusionnée |
 | P2-363 | code | Fuite : « code postal ⏎ commune » sur deux lignes non masqué (« 75001⏎Paris ») et code postal seul en clair devant une civilité ou un nom (« 75001 [NOM_1] ») ; mesure P2-360 (décision du 4 décembre, point 32) | P2-361 | fusionnée |
-| P2-364 | mesure | Coût du rattachement de CEDEX : « 70000 VESOUL CEDEX » répété croît en ≈ n^1,4 (rapport 7,4 pour 4× plus de lignes, seuil 8) ; trouver la cause, rien corrigé (constat de P2-358, #657) | — | PR ouverte |
+| P2-364 | mesure | Coût du rattachement de CEDEX : « 70000 VESOUL CEDEX » répété croît en ≈ n^1,4 (rapport 7,4 pour 4× plus de lignes, seuil 8) ; trouver la cause, rien corrigé (constat de P2-358, #657) | — | fusionnée |
 | P2-365 | code | Reprendre #659 (P2-361) : la liaison lue dans le premier mot (« Bourg-en Bresse », « Villeneuve-la Garenne ») fait passer en clair le 2e mot de commune quand un courriel suit ; régression trouvée par la sonde, vérifiée par le pilote (décision du 4 décembre, point 34) | — | fusionnée |
 | P2-366 | code | Resserrer P2-362 : le morceau d'un candidat écarté ne doit pas masquer un nombre ordinaire (« RPPS : 3.82.11.67.34.21 829 euros » → « [RPPS_2] euros ») ; et FINESS sans libellé encore à moitié en clair (« 93 [RPPS_1] ») (décision du 4 décembre, point 34) | — | à faire |
 | P2-367 | code | Fuite : un nom qui l'emporte sur un courriel au chevauchement laisse le domaine en clair (« Chapelle-sur Marie.Garnier@exemple.fr » → « [NOM_1]@exemple.fr ») (décision du 4 décembre, point 34) | P2-366 | à faire |
@@ -441,6 +441,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-371 | code | Reprendre #664 (P2-366) : « tête seulement » rouvre une fuite (« Finess : 03/09/2026 66 625 276 2 » → « [TELEPHONE_1] 625 276 2 », 44/400 FINESS libellés précédés d'une date) ; garder la queue sauf si suivie d'une unité (décision du 4 décembre, point 37) | — | à faire |
 | P2-372 | code | Exception au lieu d'un refus : `Ecluse.redact` lève une `RangeError` sur « Ch. 829 508 521 899 50960 noté. » (`AdresseDetector._debutDepuisCodePostal`, `lastIndexOf` à -1) ; règle 4 (décision du 4 décembre, point 37) | — | à faire |
 | P2-373 | code | Coût quadratique de `AdresseDetector._communeAuPlafond` (mesure P2-364 : 40 000 lignes en 122 s, ≈ n^1,9) et des cinq autres `lastIndexOf('\n')` / `indexOf('\n')` non bornés du même fichier (décision du 4 décembre, point 37) | P2-368 | à faire |
+| P2-374 | code | Reprendre #665 (P2-367) : le fragment de nom rogné autour d'un courriel prend le jeton d'un nom plus long et la restauration est fausse (« Paul Paul.Martin@exemple.fr ; Paul Martin viendra. » restauré « Paul Martin Paul.Martin@… ») ; « Mme » seul masqué comme nom (décision du 4 décembre, point 38) | P2-371 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2909,4 +2910,24 @@ nouveaux. Dépend de P2-368 (même fichier).
 **Fini quand** : courbe de P2-364 rejouée : exposant ≤ 1,2 jusqu'à 40 000 lignes ; aucun test
 de coût affaibli ; garde : 0 moins masqué, 0 plus masqué (une correction de coût ne doit rien
 changer au masquage).
+
+### P2-374 — Reprendre #665 (P2-367) après la sonde (code)
+
+Décision du 4 décembre, point 38. La sonde a trouvé 10 restaurations fausses créées par #665,
+vérifiées par le pilote : « Paul Paul.Martin@exemple.fr ; Paul Martin viendra. » →
+« [NOM_1] [EMAIL_1] ; [NOM_1] viendra. », restauré « Paul Martin Paul.Martin@exemple.fr ;
+… » (juste sur `main`) ; « Courriel Marie.Garnier@… ; Courriel Martin » idem ; « Mme
+Contact.Rh@exemple.fr » → « [NOM_1] [EMAIL_1] » (civilité masquée comme nom). Cause : le
+fragment rogné devient un nom à part entière et partage le jeton d'un nom plus long.
+Travailler sur la branche existante de #665 (rebasée sur `main` après P2-371). Ne garder un
+fragment que s'il a lui-même la forme d'un nom (jamais une civilité, un mot de liaison, une
+lettre seule) et ne jamais lui donner le jeton d'une autre forme ; garder la correction du
+cas de la fiche (« Chapelle-sur Marie.Garnier@exemple.fr » sans domaine en clair). Test
+d'abord avec les cas du rapport de la sonde sur #665.
+**Fichiers prévus** : `packages/ecluse_core/lib/src/resolver.dart`,
+`packages/ecluse_core/test/resolver_courriel_nom_test.dart`,
+`packages/ecluse_redact/test/courriel_nom_colle_test.dart`. Dépend de P2-371 (même fichier).
+**Fini quand** : 0 restauration fausse nouvelle sur les cas de la sonde (exécutés sur `main`
+et la branche) ; balayage de P2-367 : 0 courriel en partie en clair ; garde : 0 moins
+masqué ; la sonde sera relancée.
 
