@@ -1656,6 +1656,22 @@ après (carte de P2-341).
   en clair), et un faux nom (« ENTRE NOËL ET », capitales) n'est plus avalé par l'adresse mais
   masqué seul : +12 caractères ordinaires sur le témoin `commune_suivie` en capitales. Le
   masquage ne peut que s'élargir : c'est du sur-masquage, pas une fuite.
+- *Code postal seul : devant une civilité, sur sa ligne (P2-363, 4 décembre 2026).* Mesure P2-360 :
+  « 75001 M. JEAN DUPONT » → « 75001 [NOM_1] » et « 75001⏎Paris » non masqué. Corrigé : après un
+  code postal, une civilité ou un titre suivi d'un nom retenu ne fait plus une « commune » (le code
+  postal est masqué seul) ; un code postal seul sur sa ligne est masqué quand la ligne suivante est
+  une commune ou ouvre par une civilité ou un titre. Corpus de P2-360 (`Ecluse.redact`) : **code
+  postal en clair 354 → 79 sur 640**, « 75001⏎Paris » 80 → 0 sur 160. **Limites** : (1) « code
+  postal seul sur sa ligne, puis un nom nu » (sans civilité ni titre : 60 documents) reste en clair :
+  un nombre seul au-dessus d'un nom est souvent un numéro ; (2) la « commune » de la ligne suivante
+  est reconnue par un nom du référentiel embarqué (grandes communes, noms longs) **ou par sa forme**
+  (un à trois mots à majuscule initiale, ni mot neutre, ni titre, ni nom retenu) : aucun référentiel
+  complet n'est chargé dans le détecteur, donc un mot ordinaire isolé à majuscule sous un nombre à
+  cinq chiffres seul (« 54321⏎Remarques ») est masqué à tort si ce n'est pas un mot neutre ; (3) un
+  nom **sans civilité** derrière un code postal (« 75001 Jean Dupont ») reste masqué comme adresse
+  (jeton faux, aucune fuite) ; (4) « titre professionnel + nom seul » en capitales (« DR WEBER ») :
+  le code postal de la ligne d'avant reste en clair si le détecteur de noms ne retient pas le nom
+  (19 documents).
 - *Adresse trop longue.* Sans référentiel, la suite d'une commune sur la même
   ligne (« 84014 PORT SUR SAONE ACCUEIL DU PUBLIC », « 54916 BESANCON Secteur
   Nord ») ne se coupe pas : rien ne la distingue d'un nom de commune de plusieurs

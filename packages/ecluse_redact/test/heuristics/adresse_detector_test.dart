@@ -104,9 +104,18 @@ void main() {
       });
 
       test(
-          'code postal et commune sur deux lignes séparées -> non '
-          'détecté (contrairement à la même ligne)', () {
+          'code postal seul sur sa ligne puis commune sur la ligne suivante '
+          '-> une adresse (P2-363)', () {
         final entities = detector.detect('70160\nSaint Rémy en Comté');
+        expect(entities, hasLength(1));
+        expect(entities.single.start, 0);
+        expect(entities.single.end, '70160\nSaint Rémy en Comté'.length);
+      });
+
+      test(
+          'code postal et commune sur deux lignes, le code postal suivi de '
+          'texte sur sa ligne -> non détecté (inchangé)', () {
+        final entities = detector.detect('70160 reçu\nSaint Rémy en Comté');
         expect(entities, isEmpty);
       });
 
