@@ -1223,3 +1223,26 @@ restent révisables par le mainteneur.
     lui-même chaque cas signalé avant d'en tenir compte. Le relecteur Gemini automatisé
     (option B) est abandonné (4 décembre, 0 h 44). Tâches créées : P2-356 (garde),
     P2-357 à P2-360 (mesures).
+
+31. **Scans : le texte passe par Écluse, les images restent en local (4 décembre,
+    décision du mainteneur).** Quand le traitement des scans sera autorisé (règle 7 :
+    hors périmètre sur `main` tant que le critère GO/STOP de l'OCR n'est pas validé),
+    il suivra ces règles :
+    - **Est une image** : toute zone qui n'est pas du texte lu par l'OCR (photos,
+      logos, signatures, tampons, schémas, graphiques, zones illisibles). Elle ne
+      quitte jamais la machine.
+    - **Le texte écrit dans une image** (texte d'un tampon, légende d'une photo)
+      reste local avec elle : il n'est ni transcrit ni envoyé.
+    - **Le LLM reçoit un jeton et une description locale** (`[IMAGE_1 : …]`). La
+      description est produite sur la machine, sans service externe, et passe par
+      la détection d'Écluse comme le reste du texte avant envoi. Elle reste
+      générique (nature de l'image, jamais son contenu identifiant : pas de
+      visage, d'âge, de lieu, ni de texte recopié). Sans moyen local de décrire,
+      le jeton part seul, avec son type si celui-ci est connu.
+    - **Réintégration** : à la restauration, chaque jeton `[IMAGE_n]` que le LLM a
+      recopié dans sa réponse est remplacé par l'image d'origine, à cet endroit ;
+      la table de correspondance garde la référence de l'image, en local, comme
+      pour les autres jetons. Un jeton absent de la réponse n'est pas réintégré.
+    - À trancher avant le code : le moyen local de produire la description
+      (modèle embarqué, dépendance native : garde-fous de `CLAUDE.md`), et une
+      mesure montrant qu'une description ne ré-identifie pas (règle 5).
