@@ -40,16 +40,49 @@ void main() {
       expect(r.last.value, '785 847 0 1250');
     });
 
-    test('le morceau débordant à droite est gardé aussi', () {
+    test('le morceau qui dépasse à droite du gagnant n\'est pas gardé (P2-366)',
+        () {
+      // Une fenêtre qui commence dans le gagnant et finit après lui lit le
+      // nombre voisin (montant, durée) : « 829 » de « RPPS : 3.82.11.67.34.21
+      // 829 euros » n'est pas un reste d'identifiant.
       const t = 'x 1250 785 847 0 12 y';
       final long = ent(t, '1250 785 847 0', EntityType.rpps);
       final court = ent(t, '785 847 0 12', EntityType.finess);
       final r = resolveOverlaps([long, court]);
-      expect(r.map((e) => e.value), ['1250 785 847 0', '12']);
-      expect(r.last.type, EntityType.finess);
+      expect(r.map((e) => e.value), ['1250 785 847 0']);
     });
 
-    test('un gagnant plus sûr que le candidat écarté ne laisse pas de morceau',
+    test('RPPS contre RPPS à confiance égale : pas de morceau à droite', () {
+      const t = 'RPPS : 3.82.11.67.34.21 829 euros';
+      final plein = ent(t, '3.82.11.67.34.21', EntityType.rpps, confiance: 0.9);
+      final fenetre =
+          ent(t, '11.67.34.21 829', EntityType.rpps, confiance: 0.9);
+      final r = resolveOverlaps([plein, fenetre]);
+      expect(r.map((e) => e.value), ['3.82.11.67.34.21']);
+    });
+
+    test('NIR à clé fausse (0,3) devant une fenêtre RPPS : « 463 » reste', () {
+      const t = 'NIR : 2 59 11 75 951 680 18 463 euros';
+      final nir =
+          ent(t, '2 59 11 75 951 680 18', EntityType.nir, confiance: 0.3);
+      final fenetre = ent(t, '951 680 18 463', EntityType.rpps, confiance: 0.9);
+      final r = resolveOverlaps([nir, fenetre]);
+      expect(r.map((e) => e.value), ['2 59 11 75 951 680 18']);
+    });
+
+    test('FINESS sans libellé (0,5) : la tête « 93 » est gardée', () {
+      // Le gagnant RPPS est plus sûr, mais il commence au milieu du FINESS :
+      // la tête « 93 » n'est lue par personne, et c'est une fuite.
+      const t = 'Paul\n93 726 167 5 3645 jours';
+      final finess = ent(t, '93 726 167 5', EntityType.finess, confiance: 0.5);
+      final fenetre = ent(t, '726 167 5 3645', EntityType.rpps, confiance: 0.9);
+      final r = resolveOverlaps([finess, fenetre]);
+      expect(r.map((e) => e.value), ['93', '726 167 5 3645']);
+      expect(r.first.type, EntityType.finess);
+    });
+
+    test(
+        'un gagnant plus sûr, dont le candidat déborde à droite, ne laisse pas de morceau',
         () {
       // NIR à 1,0 suivi de « 150 euros » : la fenêtre RPPS à 0,9 qui déborde
       // est un hasard, « 150 » est un montant.

@@ -3317,6 +3317,27 @@ mots-nombres durci élargi 5 600, « commune suivie » 480, v3 1 000, libellé f
 3 000). Les 200 000 phrases sans personne n'ont pas été rejouées. L'ADELI, qui
 passe aussi par la compaction, n'est pas couvert (hors fiche).
 
+### Reste d'un identifiant écarté au chevauchement (P2-366, 4 décembre 2026)
+
+`resolveOverlaps` garde la **tête** d'un identifiant structurel écarté (« 12 » de
+« N° FINESS : 12 785 847 0 1250 jours », P2-362), et plus rien de ce qui dépasse
+à sa droite : c'est le nombre voisin que la fenêtre a lu (montant, durée, âge).
+Deux restes connus, mesurés sur le témoin « morceau écarté »
+(`bench/generate_corpus_morceau_ecarte.py`, 720 documents, `Ecluse.redact`) :
+
+- **Identifiant précédé d'un nombre collé** (« 1250 785 847 0 12 », sans mot entre
+  les deux, par exemple deux cellules de tableau mises bout à bout) : si une
+  fenêtre plus longue englobe le nombre et le début de l'identifiant, la **fin**
+  de l'identifiant (ici « 12 », deux à trois chiffres) reste en clair. Choix
+  assumé : l'inverse (identifiant suivi d'un nombre) est de loin le cas courant.
+- **Une fenêtre RPPS plus longue qu'un FINESS valide avale le nombre qui le
+  suit** (« N° FINESS : 11 267 969 1 8444 lits » → « [FINESS_1] [RPPS_1] lits ») :
+  le FINESS est masqué, le nombre voisin l'est aussi à tort (14 documents sur 720
+  du témoin, familles FINESS libellé et FINESS sans libellé). Ce n'est pas un
+  morceau gardé, c'est le gagnant du chevauchement ; rien ne fuit. Corriger
+  demanderait de préférer le FINESS valide à une fenêtre qui passe Luhn par
+  hasard, une règle de priorité à part (non traitée ici).
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**
