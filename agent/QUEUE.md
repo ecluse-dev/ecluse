@@ -428,14 +428,16 @@ tâches copiées ici sont prises par l'agent.
 | P2-358 | code | Tests de coût robustes à la charge : `expectCroissanceLineaire` ne casse plus sur une machine chargée, et détecte toujours une croissance quadratique (décision du 4 décembre, point 30) | — | fusionnée |
 | P2-359 | mesure | Noms en capitales bornés par un mot grammatical (« ENTRE NOËL ET », « SAINT MARTIN DE ») : fréquence, caractères en trop ou en moins, correction proposée avec son gain ; rien corrigé (décision du 4 décembre, point 30) | — | fusionnée |
 | P2-360 | mesure | Code postal seul devant une civilité ou un nom (« 75001 M. JEAN DUPONT » → « 75001 [NOM_1] ») et nom masqué comme adresse (« 75001 Madame Durand » → un seul jeton d'adresse) : fréquence par forme ; rien corrigé (décision du 4 décembre, point 30) | — | fusionnée |
-| P2-361 | code | Fuite : courriel voisin d'une adresse finissant sur un mot de liaison (« 02494 BHUYS ET MORIN EN Brie.Duprat@exemple.fr » → « [ADRESSE_1].Duprat@exemple.fr » sur `main`) ; même garde que P2-352 étendue à tout candidat voisin écarté (décision du 4 décembre, point 32) | — | PR ouverte |
+| P2-361 | code | Fuite : courriel voisin d'une adresse finissant sur un mot de liaison (« 02494 BHUYS ET MORIN EN Brie.Duprat@exemple.fr » → « [ADRESSE_1].Duprat@exemple.fr » sur `main`) ; même garde que P2-352 étendue à tout candidat voisin écarté (décision du 4 décembre, point 32) | — | fusionnée |
 | P2-362 | code | Fuite : candidat structurel écarté au chevauchement dont un morceau reste non couvert (« N° FINESS : 12 785 847 0 1250 jours » → « 12 [RPPS_1] jours ») ; mesure P2-357 (décision du 4 décembre, point 32) | — | fusionnée |
 | P2-363 | code | Fuite : « code postal ⏎ commune » sur deux lignes non masqué (« 75001⏎Paris ») et code postal seul en clair devant une civilité ou un nom (« 75001 [NOM_1] ») ; mesure P2-360 (décision du 4 décembre, point 32) | P2-361 | fusionnée |
 | P2-364 | mesure | Coût du rattachement de CEDEX : « 70000 VESOUL CEDEX » répété croît en ≈ n^1,4 (rapport 7,4 pour 4× plus de lignes, seuil 8) ; trouver la cause, rien corrigé (constat de P2-358, #657) | — | à faire |
-| P2-365 | code | Reprendre #659 (P2-361) : la liaison lue dans le premier mot (« Bourg-en Bresse », « Villeneuve-la Garenne ») fait passer en clair le 2e mot de commune quand un courriel suit ; régression trouvée par la sonde, vérifiée par le pilote (décision du 4 décembre, point 34) | — | PR ouverte |
+| P2-365 | code | Reprendre #659 (P2-361) : la liaison lue dans le premier mot (« Bourg-en Bresse », « Villeneuve-la Garenne ») fait passer en clair le 2e mot de commune quand un courriel suit ; régression trouvée par la sonde, vérifiée par le pilote (décision du 4 décembre, point 34) | — | fusionnée |
 | P2-366 | code | Resserrer P2-362 : le morceau d'un candidat écarté ne doit pas masquer un nombre ordinaire (« RPPS : 3.82.11.67.34.21 829 euros » → « [RPPS_2] euros ») ; et FINESS sans libellé encore à moitié en clair (« 93 [RPPS_1] ») (décision du 4 décembre, point 34) | — | à faire |
 | P2-367 | code | Fuite : un nom qui l'emporte sur un courriel au chevauchement laisse le domaine en clair (« Chapelle-sur Marie.Garnier@exemple.fr » → « [NOM_1]@exemple.fr ») (décision du 4 décembre, point 34) | P2-366 | à faire |
 | P2-368 | code | Faux positifs de P2-363 : un nombre de cinq chiffres seul sur sa ligne puis un mot à majuscule est masqué comme adresse (« Résultat :⏎12345⏎Patient Stable » → « [ADRESSE_1] » ; 13 témoins sur 28 de la sonde) (décision du 4 décembre, point 35) | P2-365 | à faire |
+| P2-369 | code | Fuite : courriel dont la partie avant @ contient une lettre accentuée, coupé à l'accent (« léa.morel@exemple.fr » → « lé[EMAIL_1] », « LEFÈVRE.anne@… » → « LEFÈ[EMAIL_1] ») ; 188 cas sur 600 fuites relevées par la sonde (décision du 4 décembre, point 36) | — | à faire |
+| P2-370 | mesure | Restaurations fausses par jeton de nom partagé (limite 5.3) : « Madame Duprat, … DUPRAT, Jean » restauré avec la mauvaise forme ; fréquence par forme et options de correction ; rien corrigé (décision du 4 décembre, point 36) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2824,4 +2826,35 @@ sous `bench/`, `LIMITES.md`. Dépend de P2-365 (même fichier).
 **Fini quand** : témoins : faux positifs avant / après, cible 0 ; scoreur de P2-360 : code
 postal en clair ne remonte pas au-dessus de 79 ; « 75001⏎Paris » toujours masqué ; garde de
 couverture : 0 moins masqué non justifié.
+
+### P2-369 — Courriel à partie locale accentuée (code)
+
+Décision du 4 décembre, point 36 ; rapport de la sonde sur #659 (deuxième passage), vérifié
+par le pilote sur `main` : « Contact : léa.morel@exemple.fr » → « Contact : lé[EMAIL_1] » ;
+« Écrire à LEFÈVRE.anne@exemple.fr demain » → « LEFÈ[EMAIL_1] ». Le détecteur de courriel
+s'arrête au caractère accentué : le début du prénom ou du nom part en clair. 188 des 600
+fuites anciennes de la sonde. Accepter les lettres accentuées (et la ligature œ) dans la
+partie locale, sans avaler la ponctuation ou le mot qui précède. Test d'abord : partie
+locale accentuée en début, milieu, fin, en capitales, collée à un nom, à une adresse.
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/email_detector.dart`, un
+test nouveau sous `packages/ecluse_redact/test/`, `LIMITES.md` si une limite reste.
+**Fini quand** : 0 caractère de courriel en clair sur un balayage de courriels accentués
+(au moins 400 documents, graine 42, avec témoins sans courriel) ; garde de couverture :
+0 moins masqué ; la sonde attaquera la PR.
+
+### P2-370 — Restaurations fausses par jeton de nom partagé (mesure)
+
+Décision du 4 décembre, point 36. Limite 5.3 de `LIMITES.md`, révélée deux fois par la
+sonde le 4 décembre : deux formes différentes d'un même nom (« Madame Duprat » et
+« DUPRAT, Jean ») reçoivent le même jeton `[NOM_1]` ; à la restauration, une forme remplace
+l'autre (« Madame Duprat, 51000 Châlons-en-Champagne DUPRAT, Jean » restauré faux). Le
+texte rendu à l'utilisateur est alors faux. Mesurer : fréquence par paire de formes
+(civilité + nom, NOM Prénom, Prénom NOM, initiale, capitales) sur les corpus existants et
+un corpus dédié (graine 42, au moins 400 documents) ; options de correction (jeton par
+forme, table des formes par jeton, restauration à la forme d'origine par position) avec
+leur coût pour le LLM (un jeton par personne reste-t-il compréhensible ?).
+**Fichiers prévus** : un générateur et un scoreur sous `bench/`, `agent/specs/P2-370.md`.
+Aucune ligne de `lib/`. Ne pas modifier `bench/ETAT.md`.
+**Fini quand** : fréquence par forme, avant toute correction ; options chiffrées avec une
+recommandation ; rien corrigé.
 
