@@ -1320,3 +1320,17 @@ restent révisables par le mainteneur.
     GO / STOP par le mainteneur : aucune tâche de code inscrite. Fuite vue par B pendant la
     mesure et vérifiée par le pilote : « NOM, Prénom » en capitales suivi d'une phrase qui
     continue → P2-377.
+
+41. **Un empan élargi doit être testé contre ses voisins d'un autre type (4 décembre,
+    décision du pilote, révisable).** Trois PR de la journée ont créé des fuites par le
+    même mécanisme, alors que la CI était verte et la garde à 0 : #665 (courriel élargi
+    à un fragment de nom), #677 (« NOM, Prénom » élargi au mot en capitales d'avant),
+    #669 (exception lue sur la seule ligne d'après le code postal). L'empan élargi
+    chevauche une adresse, un établissement ou un code postal voisin, et la résolution
+    des chevauchements écarte l'un des deux **en entier** : le prénom, le courriel, le
+    numéro de voie ou le code postal passe en clair. Règle : toute PR qui élargit un
+    empan, ou qui ajoute une exception à un masquage, teste dans la même PR au moins une
+    phrase par voisin d'un autre type (adresse avec numéro, code postal + commune,
+    établissement, nom, courriel), placé avant et après l'empan, sur la même ligne et à la
+    ligne voisine. Un défaut de ce type trouvé par la sonde reste bloquant (décisions 35 et
+    38).
