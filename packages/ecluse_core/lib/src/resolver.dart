@@ -18,23 +18,17 @@ import 'entity.dart';
 /// Un candidat **structurel** écarté (clé de contrôle vérifiée) peut dépasser
 /// de son gagnant : « N° FINESS : 12 785 847 0 1250 jours » donne un FINESS
 /// (« 12 785 847 0 ») et un RPPS plus long (« 785 847 0 1250 »), et le RPPS
-/// l'emporte en laissant « 12 » en clair (P2-362, mesure P2-357). La **tête**
-/// du candidat (ce qui précède le premier gagnant qui le recouvre) est donc
-/// gardée comme entité de même type, à deux conditions : le candidat est
-/// structurel (un candidat de forme, comme un téléphone ou un établissement, a
-/// un reste qui est souvent du texte ordinaire) et la tête garde au moins deux
-/// chiffres consécutifs (un chiffre isolé n'est pas une valeur à masquer).
-///
-/// Seule la tête est gardée (P2-366). Ce qui dépasse **à droite** du gagnant
-/// est le nombre voisin que la fenêtre a lu (un montant, une durée, un âge :
-/// « RPPS : 3.82.11.67.34.21 829 euros » ne doit pas masquer « 829 ») ; la
-/// mesure des témoins (`bench/generate_corpus_morceau_ecarte.py`) l'a montré
-/// pour un RPPS contre RPPS (0,9), un NIR à clé fausse (0,3) et un SIRET sans
-/// libellé. En contrepartie, un identifiant **précédé** d'un nombre collé
-/// (« 1250 785 847 0 12 ») laisse sa fin en clair (voir `LIMITES.md`). La
-/// confiance du gagnant ne compte plus : seule la position décide, ce qui
-/// garde aussi la tête d'un FINESS sans libellé (0,5) devant une fenêtre RPPS
-/// plus sûre (« 93 » de « 93 726 167 5 3645 jours »). Les entités sans `tier`
+/// l'emporte en laissant « 12 » en clair (P2-362, mesure P2-357). Ce qui
+/// dépasse du gagnant est donc gardé comme entité de même type, à deux
+/// conditions : le candidat est structurel (un candidat de forme, comme un
+/// téléphone ou un établissement, a un reste qui est souvent du texte ordinaire,
+/// et le garder sur-masquerait) et le morceau garde au moins deux chiffres
+/// consécutifs (un chiffre isolé n'est pas une valeur à masquer). Une troisième
+/// condition vient de la mesure : si un gagnant qui le recouvre est **plus
+/// sûr** que le candidat (confiance strictement plus haute), c'est lui qui
+/// dit ce qu'est le nombre, et le débordement du candidat est un hasard de
+/// fenêtre (un NIR à 1,0 suivi de « 150 euros » écartait une fenêtre RPPS à
+/// 0,9 dont le « 150 » ne doit pas être masqué). Les entités sans `tier`
 /// (appel historique) ne sont jamais rognées.
 ///
 /// Retourne une liste triée par position de début, sans chevauchements.
@@ -84,9 +78,9 @@ List<DetectedEntity> resolveOverlaps(List<DetectedEntity> entities) {
 
 final RegExp _deuxChiffres = RegExp(r'\d\d');
 
-/// La tête de [ecarte] qu'aucune entité de [kept] ne couvre, rognée de ses
-/// blancs de bord, si elle garde deux chiffres consécutifs (au plus un morceau,
-/// P2-366). Ne lit que `value` : aucune valeur n'est copiée ailleurs.
+/// Les morceaux de [ecarte] qu'aucune entité de [kept] ne couvre, rognés de
+/// leurs blancs de bord, et seulement ceux qui gardent deux chiffres
+/// consécutifs. Ne lit que `value` : aucune valeur n'est copiée ailleurs.
 List<DetectedEntity> _morceauxDebordants(
   DetectedEntity ecarte,
   SplayTreeMap<int, DetectedEntity> kept,
@@ -102,7 +96,11 @@ List<DetectedEntity> _morceauxDebordants(
     cle = kept.lastKeyBefore(cle);
   }
   couvertes.sort((a, b) => a.$1 - b.$1);
+  for (final (debut, _) in couvertes) {
+    if (kept[debut]!.confidence > ecarte.confidence) return const [];
+  }
   final morceaux = <DetectedEntity>[];
+  var curseur = ecarte.start;
   void morceau(int a, int b) {
     while (a < b && ecarte.value[a - ecarte.start].trim().isEmpty) {
       a++;
@@ -124,10 +122,12 @@ List<DetectedEntity> _morceauxDebordants(
     ));
   }
 
-  // Seule la tête du candidat est gardée : ce qui précède le premier gagnant.
-  if (couvertes.isNotEmpty && couvertes.first.$1 > ecarte.start) {
-    morceau(ecarte.start,
-        couvertes.first.$1 < ecarte.end ? couvertes.first.$1 : ecarte.end);
+  for (final (debut, fin) in couvertes) {
+    if (debut > curseur) {
+      morceau(curseur, debut < ecarte.end ? debut : ecarte.end);
+    }
+    if (fin > curseur) curseur = fin;
   }
+  if (curseur < ecarte.end) morceau(curseur, ecarte.end);
   return morceaux;
 }

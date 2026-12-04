@@ -25,8 +25,8 @@ def juge(doc, pred):
         couverts.update(range(p["start"], p["end"]))
     e = doc["entities"][0]
     s = doc["suite"]
-    chiffres_suite = [i for i in range(s["start"], s["end"])
-                      if texte[i].isdigit()]
+    chiffres_suite = [] if s is None else [
+        i for i in range(s["start"], s["end"]) if texte[i].isdigit()]
     return {
         "suite_masquee": any(i in couverts for i in chiffres_suite),
         "id_en_clair": any(i not in couverts

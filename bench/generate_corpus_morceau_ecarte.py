@@ -78,6 +78,36 @@ FAMILLES = {
     "finess_nu": finess_nu,
     "siret_nu": siret_nu,
 }
+
+def _date(rng):
+    return f"{rng.randrange(1, 29):02d}/{rng.randrange(1, 13):02d}/{rng.randrange(1990, 2027)}"
+
+
+def finess_date(rng):
+    """FINESS libellé précédé d'une date collée (P2-371) : la date est lue
+    comme un téléphone, le FINESS écarté doit garder sa queue."""
+    f = make_finess(rng)
+    return ("Finess : " + _date(rng) + " ",
+            f"{f[:2]} {f[2:5]} {f[5:8]} {f[8]}", "finess")
+
+
+def rpps_groupe_nombre(rng):
+    """RPPS libellé groupé 1-2-2-2-2-2 précédé d'un nombre (P2-371)."""
+    r = make_rpps(rng)
+    return (f"RPPS : {rng.randrange(10, 100)} ",
+            f"{r[0]} {r[1:3]} {r[3:5]} {r[5:7]} {r[7:9]} {r[9:11]}", "rpps")
+
+
+# Familles « date ou nombre AVANT l'identifiant », sans nombre voisin après :
+# le scoreur ne mesure que l'identifiant resté en clair. Séparateurs propres,
+# ajoutés après les autres familles pour ne pas déplacer leur flux aléatoire.
+FAMILLES_AVANT = {
+    "finess_date": finess_date,
+    "rpps_groupe_nombre": rpps_groupe_nombre,
+}
+SEPARATEURS_AVANT = {"espace": " ", "insecable": "\u00a0", "tabulation": "\t",
+                     "ligne": "\n"}
+
 # Les familles où le nombre voisin est un témoin ordinaire à ne pas masquer ;
 # `finess_libelle` est la fuite de P2-362 : l'identifiant doit rester couvert.
 
@@ -106,6 +136,23 @@ def construit(n, seed):
                     "text": texte,
                     "entities": [{"type": type_id, "start": start, "end": end}],
                     "suite": {"start": s_start, "end": s_start + len(s)},
+                    "type_id": type_id,
+                    "famille": famille,
+                    "separateur": nom_sep,
+                })
+    for famille, fabrique in FAMILLES_AVANT.items():
+        for nom_sep, sep in SEPARATEURS_AVANT.items():
+            for _ in range(n):
+                debut_phrase, valeur, type_id = fabrique(rng)
+                # Le séparateur remplace l'espace final du préfixe.
+                prefixe = debut_phrase[:-1] + sep
+                start = len(prefixe)
+                end = start + len(valeur)
+                docs.append({
+                    "id": len(docs),
+                    "text": f"{prefixe}{valeur} noté au dossier.",
+                    "entities": [{"type": type_id, "start": start, "end": end}],
+                    "suite": None,
                     "type_id": type_id,
                     "famille": famille,
                     "separateur": nom_sep,
