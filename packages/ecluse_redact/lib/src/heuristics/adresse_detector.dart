@@ -1128,7 +1128,8 @@ final class AdresseDetector implements EntityDetector {
           confidence: 0.55,
         ));
         claimed.add(_Range(cp, finCommune));
-      } else if (_personneLigneSuivante(text, debutSuite)) {
+      } else if (_personneLigneSuivante(text, debutSuite) ||
+          _motsCourantsSousAnnonce(text, m.start, debutSuite)) {
         results.add(_codePostalSeul(text, cp));
         claimed.add(_Range(cp, cp + 5));
       }
@@ -1425,6 +1426,77 @@ final class AdresseDetector implements EntityDetector {
       }
     }
     return courant;
+  }
+
+  /// Mot d'adresse qui annonce un code postal sur la ligne d'après (« Adresse »,
+  /// « Domicile », « Coordonnées », « Habite »…). « Adresse IP » et
+  /// « Destinataire » n'y sont pas : « Adresse IP :⏎12345⏎Valide » et
+  /// « Destinataire :⏎12345⏎Inconnu » sont des témoins de #660.
+  static final RegExp _motAnnonceAdresse = RegExp(
+    r'(?<![A-Za-zÀ-ÿ])(?:adresse(?![ \u00A0]+(?:ip|mac|mail|e-mail|web|url|'
+    r'électronique|electronique|courriel))|adr|domicile|domicilié|domiciliée|'
+    r'coordonnées|coordonnees|habite|réside|reside|demeure|lieu[ \u00A0]de'
+    r'[ \u00A0]vie|vit[ \u00A0]à)(?![A-Za-zÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  /// Type de voie, entier ou abrégé.
+  static final RegExp _typeDeVoie = RegExp(
+    r'(?<![A-Za-zÀ-ÿ])(?:rue|r|avenue|av|ave|boulevard|bd|bld|chemin|ch|'
+    r'impasse|imp|allée|allee|place|pl|route|rte|rt|chaussée|chaussee|quai|'
+    r'cours|square|sq|passage|pass|voie|lotissement|lot|résidence|residence|'
+    r'cité|cite|hameau|lieu-dit|sentier|promenade|faubourg|fbg|grande)'
+    r'(?![A-Za-zÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  /// Vrai quand une adresse est annoncée **avant** le code postal seul de la
+  /// ligne qui commence en [ligne], sur l'une des deux lignes précédentes
+  /// (ligne vide comprise) : une ligne de voie (un nombre et un type de voie,
+  /// même abrégé : « 12 rue », « 3 r. », « 12 Grande Rue » ; « Voie orale »,
+  /// sans nombre, n'en est pas une), un mot d'adresse, ou une civilité ou un
+  /// titre que le détecteur de noms retient (P2-375).
+  static bool _annonceAdresseAvant(String text, int ligne) {
+    var fin = ligne;
+    for (var i = 0; i < 2; i++) {
+      if (fin <= 0) return false;
+      // [fin] est le début d'une ligne : la ligne d'avant finit juste avant
+      // le saut de ligne qui précède.
+      var finLigne = fin - 1;
+      final debut = finLigne > 0 ? text.lastIndexOf('\n', finLigne - 1) + 1 : 0;
+      if (finLigne > debut && text.codeUnitAt(finLigne - 1) == 0x0D) {
+        finLigne--;
+      }
+      final avant = text.substring(debut, finLigne);
+      if (_motAnnonceAdresse.hasMatch(avant)) return true;
+      if (RegExp(r'\d').hasMatch(avant) && _typeDeVoie.hasMatch(avant)) {
+        return true;
+      }
+      var p = debut;
+      while (p < finLigne && _estBlancHorizontal(text.codeUnitAt(p))) {
+        p++;
+      }
+      if (p < finLigne && _personneLigneSuivante(text, p)) return true;
+      fin = debut;
+    }
+    return false;
+  }
+
+  /// Ligne d'après faite seulement de mots courants (donc pas une commune)
+  /// alors qu'une adresse est annoncée avant : le code postal reste masqué
+  /// seul, comme sur `main` ; le mot qui suit peut rester en clair (P2-375).
+  static bool _motsCourantsSousAnnonce(String text, int ligne, int debut) {
+    var limite = debut;
+    final borne = text.length - debut > _fenetreNomExact
+        ? debut + _fenetreNomExact
+        : text.length;
+    while (limite < borne && text.codeUnitAt(limite) != 0x0A) {
+      limite++;
+    }
+    if (limite >= borne && limite < text.length) return false;
+    final suite = text.substring(debut, limite).trim();
+    if (suite.isEmpty || !_ligneDeMotsCourants(suite)) return false;
+    return _annonceAdresseAvant(text, ligne);
   }
 
   /// Ligne faite seulement d'une commune : un à trois mots de commune

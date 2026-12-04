@@ -115,4 +115,38 @@ void main() {
       expect(Ecluse.restore(r.maskedText, r.mapping), entree);
     });
   }
+
+  // 3e passage de la sonde (P2-375, reprise) : une ligne de mots courants sous
+  // le code postal n'est pas une commune, mais quand une adresse est annoncée
+  // avant (voie, mot d'adresse, civilité sur l'une des deux lignes d'avant), le
+  // code postal reste masqué comme sur `main`. Le mot qui suit peut rester.
+  const annonces = <String>[
+    '12 rue des Lilas⏎25290⏎Oui',
+    'M. Hugo Roux\r⏎12 rue des Lilas\r⏎25290\r⏎BONJOUR',
+    'Mme Inès Schmitt⏎12 rue des Lilas⏎25290⏎Bonjour',
+    'Mme Inès Schmitt⏎12\u00A0rue des Lilas⏎25290\u00A0⏎Merci',
+    'Adresse :⏎12 rue des Lilas⏎25290⏎Suite',
+    'Adresse : 12 rue des Lilas⏎25290⏎Cordialement⏎Mme Léa Petit',
+    'Destinataire :⏎Mme Léa Petit⏎3 avenue de la Gare⏎25500⏎Urgent',
+    'Domicile :⏎25290⏎Signature⏎M. Hugo Roux',
+    'Patient : Hugo Roux⏎Adresse :⏎25290⏎Suivi',
+    'Adresse :⏎25290⏎Lundi⏎Mme Durand',
+    'Domicile :⇥⏎25290⏎Néant',
+    'Adresse :⏎25290⏎Merci',
+    'Adresse :⏎25290⏎Voir Annexe',
+    'Adresse :⏎25290⏎Moyen Bon',
+    'Adresse :⏎25290⏎Tous\u2019Libre',
+    'Mme Durand⏎⏎25290⏎Merci',
+    'Domicile :⏎⏎25290⏎Merci',
+    'Suivi :⏎3 r. des Lilas⏎25290⏎Merci',
+  ];
+  for (final texte in annonces) {
+    test('${texte.replaceAll('\n', '⏎')} : code postal masqué', () async {
+      final entree = _brut(texte);
+      final r = await Ecluse.redact(entree);
+      expect(r.maskedText, isNot(contains(RegExp(r'\d{5}'))),
+          reason: r.maskedText);
+      expect(Ecluse.restore(r.maskedText, r.mapping), entree);
+    });
+  }
 }
