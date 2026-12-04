@@ -1208,3 +1208,18 @@ restent révisables par le mainteneur.
     professionnels du corpus réaliste, pour que le F1 de `etat_realiste` mesure le
     moteur et non l'annotation. Décisions du pilote par délégation, révisables.
 
+## 2026-12 — Organisation du travail des agents (4 décembre, décision du mainteneur)
+
+30. **Deux agents de développement, une sonde, une garde.** Le mainteneur a demandé
+    (4 décembre, 7 h 53) : un second agent de développement avec la même mission que le
+    premier, la garde de couverture (« D ») et la sonde qui exécute des attaques
+    (« C »), le pilote orchestrant l'ensemble et vérifiant que les deux agents ne font pas
+    le même travail. Règles : le pilote attribue à chaque agent un lot de tâches disjoint
+    (au plus 3, aucun fichier de production commun, un seul lot par cycle sur les fichiers
+    du tableau de bord) ; un agent ne prend jamais une tâche hors de son lot ;
+    `bench/ETAT.md` est régénéré par le pilote seul, après fusion ; toute PR qui touche
+    `lib/` passe la garde de couverture (aucun document moins masqué sans justification) ;
+    toute PR qui touche la détection est attaquée par la sonde, et le pilote exécute
+    lui-même chaque cas signalé avant d'en tenir compte. Le relecteur Gemini automatisé
+    (option B) est abandonné (4 décembre, 0 h 44). Tâches créées : P2-356 (garde),
+    P2-357 à P2-360 (mesures).
