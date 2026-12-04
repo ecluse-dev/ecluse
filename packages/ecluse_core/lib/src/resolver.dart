@@ -15,6 +15,17 @@ import 'entity.dart';
 ///    > motif > statistique — voir `DetectorTier`) ;
 /// 4. à tier égal (ou absent des deux côtés), la plus à **gauche**.
 ///
+/// Un candidat **structurel** écarté (clé de contrôle vérifiée) peut dépasser
+/// de son gagnant : « N° FINESS : 12 785 847 0 1250 jours » donne un FINESS
+/// (« 12 785 847 0 ») et un RPPS plus long (« 785 847 0 1250 »), et le RPPS
+/// l'emporte en laissant « 12 » en clair (P2-362, mesure P2-357). Ce qui
+/// dépasse du gagnant est donc gardé comme entité de même type, à deux
+/// conditions : le candidat est structurel (un candidat de forme, comme un
+/// téléphone ou un établissement, a un reste qui est souvent du texte ordinaire,
+/// et le garder sur-masquerait) et le morceau garde au moins deux chiffres
+/// consécutifs (un chiffre isolé n'est pas une valeur à masquer). Les entités
+/// sans `tier` (appel historique) ne sont jamais rognées.
+///
 /// Retourne une liste triée par position de début, sans chevauchements.
 /// Ce comportement a été ajouté après que le harnais de benchmark a mis
 /// en évidence des faux positifs RPPS enchâssés dans des IBAN (voir
@@ -40,11 +51,75 @@ List<DetectedEntity> resolveOverlaps(List<DetectedEntity> entities) {
   // triée par début donne cette entité en O(log n) au lieu de comparer le candidat
   // à toutes les retenues (80 000 entités : 18 s, P2-66).
   final kept = SplayTreeMap<int, DetectedEntity>();
+  final ecartesStructurels = <DetectedEntity>[];
   for (final candidate in byPriority) {
     final avant = kept.lastKeyBefore(candidate.end);
     final overlaps = avant != null && kept[avant]!.end > candidate.start;
-    if (!overlaps) kept[candidate.start] = candidate;
+    if (!overlaps) {
+      kept[candidate.start] = candidate;
+    } else if (candidate.tier == DetectorTier.structural) {
+      ecartesStructurels.add(candidate);
+    }
+  }
+
+  for (final ecarte in ecartesStructurels) {
+    for (final morceau in _morceauxDebordants(ecarte, kept)) {
+      kept[morceau.start] = morceau;
+    }
   }
 
   return kept.values.toList();
+}
+
+final RegExp _deuxChiffres = RegExp(r'\d\d');
+
+/// Les morceaux de [ecarte] qu'aucune entité de [kept] ne couvre, rognés de
+/// leurs blancs de bord, et seulement ceux qui gardent deux chiffres
+/// consécutifs. Ne lit que `value` : aucune valeur n'est copiée ailleurs.
+List<DetectedEntity> _morceauxDebordants(
+  DetectedEntity ecarte,
+  SplayTreeMap<int, DetectedEntity> kept,
+) {
+  // Une valeur qui n'a pas la longueur de son étendue n'est pas découpable
+  // sans risque : on ne devine pas.
+  if (ecarte.value.length != ecarte.end - ecarte.start) return const [];
+  // Étendues déjà couvertes qui touchent le candidat, de gauche à droite.
+  final couvertes = <(int, int)>[];
+  int? cle = kept.lastKeyBefore(ecarte.end);
+  while (cle != null && kept[cle]!.end > ecarte.start) {
+    couvertes.add((cle, kept[cle]!.end));
+    cle = kept.lastKeyBefore(cle);
+  }
+  couvertes.sort((a, b) => a.$1 - b.$1);
+  final morceaux = <DetectedEntity>[];
+  var curseur = ecarte.start;
+  void morceau(int a, int b) {
+    while (a < b && ecarte.value[a - ecarte.start].trim().isEmpty) {
+      a++;
+    }
+    while (b > a && ecarte.value[b - 1 - ecarte.start].trim().isEmpty) {
+      b--;
+    }
+    if (a >= b) return;
+    final valeur = ecarte.value.substring(a - ecarte.start, b - ecarte.start);
+    if (!_deuxChiffres.hasMatch(valeur)) return;
+    morceaux.add(DetectedEntity(
+      type: ecarte.type,
+      start: a,
+      end: b,
+      value: valeur,
+      confidence: ecarte.confidence,
+      tier: ecarte.tier,
+      provenance: ecarte.provenance,
+    ));
+  }
+
+  for (final (debut, fin) in couvertes) {
+    if (debut > curseur) {
+      morceau(curseur, debut < ecarte.end ? debut : ecarte.end);
+    }
+    if (fin > curseur) curseur = fin;
+  }
+  if (curseur < ecarte.end) morceau(curseur, ecarte.end);
+  return morceaux;
 }
