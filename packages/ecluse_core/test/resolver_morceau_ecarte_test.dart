@@ -110,4 +110,44 @@ void main() {
       expect(f.end, 11);
     });
   });
+
+  group(
+      'resolveOverlaps : la queue d\'un identifiant écarté reste masquée (P2-371)',
+      () {
+    // Cas de la sonde sur #664 (P2-366) : garder seulement la tête d'un
+    // candidat écarté laissait la queue de l'identifiant en clair quand le
+    // gagnant le précède (une date lue comme un téléphone, un nombre lu
+    // comme début d'une fenêtre).
+    test('FINESS libellé précédé d\'une date : la queue reste un FINESS', () {
+      const t = 'Finess : 03/09/2026 66 625 276 2';
+      final date = ent(t, '03/09/2026 66', EntityType.telephone,
+          confiance: 0.7, tier: DetectorTier.pattern);
+      final finess = ent(t, '66 625 276 2', EntityType.finess, confiance: 0.9);
+      final r = resolveOverlaps([date, finess]);
+      expect(r.map((e) => e.value), ['03/09/2026 66', '625 276 2']);
+      expect(r.last.type, EntityType.finess);
+    });
+
+    test('RPPS groupé précédé d\'un nombre : la queue « 95 » reste masquée',
+        () {
+      const t = 'RPPS : 78 1 52 21 70 77 95';
+      final fenetre =
+          ent(t, '78 1 52 21 70 77', EntityType.rpps, confiance: 0.9);
+      final vrai = ent(t, '1 52 21 70 77 95', EntityType.rpps, confiance: 0.9);
+      final r = resolveOverlaps([fenetre, vrai]);
+      expect(r.map((e) => e.value), ['78 1 52 21 70 77', '95']);
+    });
+
+    test(
+        'NIR valide précédé d\'un nombre : la tête de la fenêtre n\'est pas gardée',
+        () {
+      // Faux positif nouveau de #664 : « 9770 » est un nombre ordinaire.
+      const t = 'Patient 9770 1 92 06 35 181 522 87';
+      final nir = ent(t, '1 92 06 35 181 522 87', EntityType.nir);
+      final fenetre =
+          ent(t, '9770 1 92 06 35', EntityType.rpps, confiance: 0.9);
+      final r = resolveOverlaps([nir, fenetre]);
+      expect(r.map((e) => e.type), [EntityType.nir]);
+    });
+  });
 }

@@ -3317,6 +3317,30 @@ mots-nombres durci élargi 5 600, « commune suivie » 480, v3 1 000, libellé f
 3 000). Les 200 000 phrases sans personne n'ont pas été rejouées. L'ADELI, qui
 passe aussi par la compaction, n'est pas couvert (hors fiche).
 
+### Reste d'un identifiant écarté au chevauchement (P2-366, P2-371, 4 décembre 2026)
+
+`resolveOverlaps` garde, comme avant P2-366, le morceau d'un identifiant structurel écarté
+des deux côtés de son gagnant (« 12 » de « N° FINESS : 12 785 847 0 1250 jours », P2-362),
+sauf si le gagnant est plus sûr que lui. P2-366 avait essayé de ne garder que la **tête** ;
+la sonde a montré que cela laisse en clair la queue d'un FINESS précédé d'une date lue
+comme un téléphone (« Finess : 03/09/2026 66 625 276 2 », 7 chiffres sur 9, 44 documents
+sur 400) et masque à tort un nombre ordinaire devant un NIR valide. Le choix est annulé
+(P2-371) : une fuite pèse plus qu'un masquage en trop (principe 0).
+
+Restes connus, mesurés sur le témoin « morceau écarté »
+(`bench/generate_corpus_morceau_ecarte.py`, graine 42, chemin `Ecluse.redact`) :
+
+- **Un nombre ordinaire collé après un identifiant est parfois masqué à tort** :
+  27 documents sur 720 (RPPS pointé, NIR à clé fausse, FINESS libellé, FINESS sans libellé).
+  La piste (ne pas garder la partie qui précède une unité : « euros », « jours », « ans »,
+  « lits », « mg ») demande le texte au résolveur, qui ne reçoit que des entités : elle
+  touche les appelants de `resolveOverlaps` hors du périmètre de P2-371.
+- **FINESS sans libellé devant une fenêtre RPPS plus sûre** : la tête (« 93 » de
+  « 93 726 167 5 3645 jours ») reste en clair, 9 documents sur 720.
+- **RPPS libellé groupé 1-2-2-2-2-2 précédé d'un nombre séparé par une espace ou un saut
+  de ligne** (« RPPS : 78 1 52 21 70 77 95 ») : identifiant resté en clair, fuite ancienne
+  (identique sur `main`), non traitée ici.
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**
