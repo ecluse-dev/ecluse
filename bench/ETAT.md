@@ -2992,6 +2992,48 @@ famille=etablissement : 0 / 96 documents à voisin en clair, 0 adresse(s) en cla
 famille=nom_complet : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
 famille=prenom_seul : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
 famille=titre : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
+## civilité, suffixe simulé (P2-353) : défaut sur Ecluse.redact + prototype du banc (hors moteur)
+civilité, moteur réel (Ecluse.redact puis restore) : 500 / 600 dossiers restaurés de façon non identique
+civilité : 600 dossiers (400 variantes, 100 couples, 100 témoins), 1943 mentions ; simulation sans suffixe (aujourd'hui) : 500 / 600 dossiers restaurés de façon non identique
+famille=variantes sans suffixe : 400 / 400 dossiers
+famille=couple sans suffixe : 100 / 100 dossiers
+famille=temoin sans suffixe : 0 / 100 dossiers
+ecriture=A transformation=copie : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=A transformation=minuscules : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=A transformation=ponctuation : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=A transformation=echappement : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=A transformation=sans_crochets : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=A transformation=double_espace : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=A transformation=gras : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=A transformation=sans_suffixe : mentions exactes 1078 / 1943, repli 865, non résolues 0, fausses silencieuses 0 ; dossiers exacts 100 / 600, à civilité fausse silencieuse 0
+ecriture=A transformation=permutation : mentions exactes 369 / 1943, repli 773, non résolues 0, fausses silencieuses 801 ; dossiers exacts 100 / 600, à civilité fausse silencieuse 500
+ecriture=B transformation=copie : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=B transformation=minuscules : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=B transformation=ponctuation : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=B transformation=echappement : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=B transformation=sans_crochets : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=B transformation=double_espace : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=B transformation=gras : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=B transformation=sans_suffixe : mentions exactes 1078 / 1943, repli 865, non résolues 0, fausses silencieuses 0 ; dossiers exacts 100 / 600, à civilité fausse silencieuse 0
+ecriture=B transformation=permutation : mentions exactes 369 / 1943, repli 773, non résolues 0, fausses silencieuses 801 ; dossiers exacts 100 / 600, à civilité fausse silencieuse 500
+ecriture=C transformation=copie : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=C transformation=minuscules : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=C transformation=ponctuation : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=C transformation=echappement : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=C transformation=sans_crochets : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=C transformation=double_espace : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=C transformation=gras : mentions exactes 1943 / 1943, repli 0, non résolues 0, fausses silencieuses 0 ; dossiers exacts 600 / 600, à civilité fausse silencieuse 0
+ecriture=C transformation=sans_suffixe : mentions exactes 1078 / 1943, repli 865, non résolues 0, fausses silencieuses 0 ; dossiers exacts 100 / 600, à civilité fausse silencieuse 0
+ecriture=C transformation=permutation : mentions exactes 369 / 1943, repli 773, non résolues 0, fausses silencieuses 801 ; dossiers exacts 100 / 600, à civilité fausse silencieuse 500
+famille=variantes ecriture=A transformation=copie : dossiers exacts 400 / 400, fausses silencieuses 0
+famille=variantes ecriture=B transformation=copie : dossiers exacts 400 / 400, fausses silencieuses 0
+famille=variantes ecriture=C transformation=copie : dossiers exacts 400 / 400, fausses silencieuses 0
+famille=couple ecriture=A transformation=copie : dossiers exacts 100 / 100, fausses silencieuses 0
+famille=couple ecriture=B transformation=copie : dossiers exacts 100 / 100, fausses silencieuses 0
+famille=couple ecriture=C transformation=copie : dossiers exacts 100 / 100, fausses silencieuses 0
+famille=temoin ecriture=A transformation=copie : dossiers exacts 100 / 100, fausses silencieuses 0
+famille=temoin ecriture=B transformation=copie : dossiers exacts 100 / 100, fausses silencieuses 0
+famille=temoin ecriture=C transformation=copie : dossiers exacts 100 / 100, fausses silencieuses 0
 ## communes en capitales : nom en partie en clair après CEDEX (P2-183, P2-185) : Ecluse.redact (chemin du produit)
 cedex commune longue : 139500 adresses, 0 avec au moins un caractère en clair, 0 refus (Ecluse.redact)
 cedex=CEDEX n : 0 / 139500 en défaut, fuite au caractère 0.0 % (0 / 3117758) ; commune 0, mot CEDEX 0, numéro 0
@@ -3214,19 +3256,19 @@ mot=vers : capitales 0 / 200, ordinaire 0 / 200
 mot=à : capitales 0 / 100, ordinaire 0 / 100 ; sans accent : capitales 0 / 100, ordinaire 0 / 100
 types sur le nombre : adresse 218
 ## identifiant suivi d'un nombre (P2-174) : Ecluse.redact (chemin du produit)
-identifiant suivi : 4800 documents, 1 identifiant(s) non couvert(s), 42 type(s) faux, 42 suite(s) avalée(s), 42 document(s) en défaut
-type_id=finess : 41 / 1200 en défaut, 1 non couvert(s)
+identifiant suivi : 4800 documents, 0 identifiant(s) non couvert(s), 42 type(s) faux, 42 suite(s) avalée(s), 42 document(s) en défaut
+type_id=finess : 41 / 1200 en défaut, 0 non couvert(s)
 type_id=iban : 0 / 1200 en défaut, 0 non couvert(s)
 type_id=nir : 0 / 1200 en défaut, 0 non couvert(s)
 type_id=rpps : 1 / 1200 en défaut, 0 non couvert(s)
-separateur=espace : 24 / 1600 en défaut, 1 non couvert(s)
+separateur=espace : 24 / 1600 en défaut, 0 non couvert(s)
 separateur=ligne : 18 / 1600 en défaut, 0 non couvert(s)
 separateur=virgule : 0 / 1600 en défaut, 0 non couvert(s)
 défaut : finess lu « rpps », age, espace : 16
 défaut : finess lu « rpps », age, ligne : 11
 défaut : finess lu « rpps », date_lettres, espace : 7
 défaut : finess lu « rpps », date_lettres, ligne : 6
-défaut : finess lu « rpps », nombre, espace : 1
+défaut : finess lu « finess+rpps », nombre, espace : 1
 défaut : rpps lu « nir », nombre, ligne : 1
 ## identifiant derrière un libellé fort (P2-194) : Ecluse.redact (chemin du produit)
 libellé fort : 2000 identifiants positifs, 0 en clair, 0 au type faux ; 1000 documents témoins, 2 masqués à tort (2 prédiction(s))
@@ -3378,7 +3420,7 @@ colonne de 10 nombres de 11 chiffres (tirage uniforme) : 0 détection(s) travers
 colonne de 2 nombres de 13 chiffres (tirage uniforme) : 0 détection(s) traversant une coupure sur 2000 colonnes
 colonne de 10 nombres de 13 chiffres (tirage uniforme) : 0 détection(s) traversant une coupure sur 2000 colonnes
 ## avertissements homonymes sur les témoins (P2-320) : Ecluse.redact (chemin du produit)
-avertissements homonymes, casse ordinaire : 44 corpus, 82256 documents, 0 avertis, pire 0.00 %
+avertissements homonymes, casse ordinaire : 45 corpus, 82856 documents, 0 avertis, pire 0.00 %
 avertissements homonymes, minuscules, mixte, phrase et transcrit : 27 corpus, 14613 documents, 28 avertis, pire 2.25 % (corpus_flou_realiste_minuscules)
 avertissements homonymes, tournures sans nom : 8 / 400 (2.00 %)
 avertissements homonymes, tournures de personne (corpus fait de ces tournures, sans seuil) : 36 / 480 (7.50 %)
