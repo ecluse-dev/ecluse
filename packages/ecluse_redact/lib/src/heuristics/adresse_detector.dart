@@ -487,6 +487,9 @@ final class AdresseDetector implements EntityDetector {
           : debut - 1;
     }
     var depart = debut > _fenetreCommune ? debut - _fenetreCommune : 0;
+    // `debut` peut valoir 0 (le type de voie ouvre le texte) : rien ne le
+    // précède, et `lastIndexOf` refuse un départ négatif (P2-372).
+    if (debut < 1) return null;
     final ligne = text.lastIndexOf('\n', debut - 1);
     if (ligne >= depart) depart = ligne + 1;
     final m = _codePostalAvantVoie.firstMatch(text.substring(depart, debut));
