@@ -430,11 +430,12 @@ tâches copiées ici sont prises par l'agent.
 | P2-360 | mesure | Code postal seul devant une civilité ou un nom (« 75001 M. JEAN DUPONT » → « 75001 [NOM_1] ») et nom masqué comme adresse (« 75001 Madame Durand » → un seul jeton d'adresse) : fréquence par forme ; rien corrigé (décision du 4 décembre, point 30) | — | fusionnée |
 | P2-361 | code | Fuite : courriel voisin d'une adresse finissant sur un mot de liaison (« 02494 BHUYS ET MORIN EN Brie.Duprat@exemple.fr » → « [ADRESSE_1].Duprat@exemple.fr » sur `main`) ; même garde que P2-352 étendue à tout candidat voisin écarté (décision du 4 décembre, point 32) | — | à faire |
 | P2-362 | code | Fuite : candidat structurel écarté au chevauchement dont un morceau reste non couvert (« N° FINESS : 12 785 847 0 1250 jours » → « 12 [RPPS_1] jours ») ; mesure P2-357 (décision du 4 décembre, point 32) | — | fusionnée |
-| P2-363 | code | Fuite : « code postal ⏎ commune » sur deux lignes non masqué (« 75001⏎Paris ») et code postal seul en clair devant une civilité ou un nom (« 75001 [NOM_1] ») ; mesure P2-360 (décision du 4 décembre, point 32) | P2-361 | PR ouverte |
+| P2-363 | code | Fuite : « code postal ⏎ commune » sur deux lignes non masqué (« 75001⏎Paris ») et code postal seul en clair devant une civilité ou un nom (« 75001 [NOM_1] ») ; mesure P2-360 (décision du 4 décembre, point 32) | P2-361 | fusionnée |
 | P2-364 | mesure | Coût du rattachement de CEDEX : « 70000 VESOUL CEDEX » répété croît en ≈ n^1,4 (rapport 7,4 pour 4× plus de lignes, seuil 8) ; trouver la cause, rien corrigé (constat de P2-358, #657) | — | à faire |
 | P2-365 | code | Reprendre #659 (P2-361) : la liaison lue dans le premier mot (« Bourg-en Bresse », « Villeneuve-la Garenne ») fait passer en clair le 2e mot de commune quand un courriel suit ; régression trouvée par la sonde, vérifiée par le pilote (décision du 4 décembre, point 34) | — | à faire |
 | P2-366 | code | Resserrer P2-362 : le morceau d'un candidat écarté ne doit pas masquer un nombre ordinaire (« RPPS : 3.82.11.67.34.21 829 euros » → « [RPPS_2] euros ») ; et FINESS sans libellé encore à moitié en clair (« 93 [RPPS_1] ») (décision du 4 décembre, point 34) | — | à faire |
 | P2-367 | code | Fuite : un nom qui l'emporte sur un courriel au chevauchement laisse le domaine en clair (« Chapelle-sur Marie.Garnier@exemple.fr » → « [NOM_1]@exemple.fr ») (décision du 4 décembre, point 34) | P2-366 | à faire |
+| P2-368 | code | Faux positifs de P2-363 : un nombre de cinq chiffres seul sur sa ligne puis un mot à majuscule est masqué comme adresse (« Résultat :⏎12345⏎Patient Stable » → « [ADRESSE_1] » ; 13 témoins sur 28 de la sonde) (décision du 4 décembre, point 35) | P2-365 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2803,4 +2804,24 @@ lui-même contre un nom. Test d'abord.
 des types, un test nouveau. Dépend de P2-366 (même fichier).
 **Fini quand** : 0 caractère de courriel en clair sur un balayage « nom collé à un courriel »
 (au moins 400 documents, graine 42) ; garde de couverture : 0 moins masqué.
+
+### P2-368 — Faux positifs du code postal seul sur sa ligne (code)
+
+Décision du 4 décembre, point 35 ; rapport de la sonde sur #660, vérifié par le pilote :
+« Score :⏎12345⏎Bon » → « Score :⏎[ADRESSE_1] » ; « Résultat :⏎12345⏎Patient Stable » →
+« Résultat :⏎[ADRESSE_1] » (une information clinique disparaît pour le LLM). 13 témoins
+sur 28 de la sonde. Cause : la règle « code postal seul sur sa ligne, puis forme de commune
+(un à trois mots à majuscule) dans un contexte d'adresse » accepte une ligne finissant par
+« : » ou contenant un chiffre comme contexte d'adresse. Resserrer : forme de commune
+seulement si la ligne précédente annonce une adresse (« Adresse », « domicilié », une rue,
+un nom avec civilité) ou si la commune est dans le référentiel embarqué ; garder
+« Adresse :⏎75001⏎Paris » masqué. Test d'abord : les 14 cas « faux positif nouveau » du
+rapport de la sonde sur #660 et un corpus de témoins (tableaux, scores, montants, numéros
+de dossier sur leur ligne) d'au moins 400 documents, graine 42.
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/adresse_detector.dart`,
+`packages/ecluse_redact/test/adresse_code_postal_seul_test.dart`, un générateur de témoins
+sous `bench/`, `LIMITES.md`. Dépend de P2-365 (même fichier).
+**Fini quand** : témoins : faux positifs avant / après, cible 0 ; scoreur de P2-360 : code
+postal en clair ne remonte pas au-dessus de 79 ; « 75001⏎Paris » toujours masqué ; garde de
+couverture : 0 moins masqué non justifié.
 
