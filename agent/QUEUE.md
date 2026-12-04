@@ -410,7 +410,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-341 | mesure | Carte de la précision d'Écluse : par corpus et par type d'entité, F1 strict et souple, masquages à tort, bornes trop larges ou trop courtes ; les 10 causes qui coûtent le plus, chiffrées ; rien corrigé (décision du 30 novembre, point 22) | — | fusionnée |
 | P2-340 | mesure | Après la piste B : d'où vient la baisse de précision des noms (F1 strict, pathologies masquées à tort, dossiers) ; causes classées et chiffrées, corrections proposées avec leur gain attendu ; rien corrigé (décision du 30 novembre, point 22) | P2-337 | fusionnée |
 | P2-344 | code | N1 : bornes des adresses — `adresse_prolongee` (389) et `adresse_tronquee` (345, fuites partielles) à 0 sur les corpus de base (décision du 30 novembre, point 23 ; Q27 tranchée par délégation, point 26) | — | fusionnée |
-| P2-352 | code | **Fuite silencieuse sur `main`** : un nom qui finit sur une liaison avale le début d'un nom voisin (« 12000 LA CHAPELLE SUR Sophie Verdier » → « [ADRESSE_1] Verdier »). Test d'abord, garde comme celle de P2-351 (décision du 3 décembre, point 29) | P2-351 | PR ouverte |
+| P2-352 | code | **Fuite silencieuse sur `main`** : un nom qui finit sur une liaison avale le début d'un nom voisin (« 12000 LA CHAPELLE SUR Sophie Verdier » → « [ADRESSE_1] Verdier »). Test d'abord, garde comme celle de P2-351 (décision du 3 décembre, point 29) | P2-351 | fusionnée |
 | P2-345 | code | Civilités « me », « mgr », « prof » dans le détecteur des noms en minuscules ; masquages à tort mesurés (décision du 30 novembre, point 25) | P2-337 | fusionnée |
 | P2-343 | code | Civilité masquée avec le nom (« M. Julien Chevrier ») ; restauration exacte de la civilité d'origine ; `civilite_hors_mention` à 0 (décision du 30 novembre, point 24) | P2-345 | fusionnée |
 | P2-342 | code | N1 : bornes des noms — `nom_prolonge` (850 : le nom emporte un verbe ou un mot voisin) à 0, sans rendre un nom silencieux ; F1 strict ≥ 99 % `etat_realiste`, ≥ 98 % `etat_adversarial` (décision du 30 novembre, point 23) | P2-343 | fusionnée |
@@ -420,9 +420,14 @@ tâches copiées ici sont prises par l'agent.
 | P2-349 | mesure | Verbes en minuscules après un prénom : coût réel du lexique optionnel (`ecluse_lexique`, 810 → 0 mesuré) comme chemin par défaut : licence, taille, temps, dépendance, effet sur le F1 (décision du 3 décembre, point 28) | P2-342 | fusionnée |
 | P2-350 | code | Corpus adversarial : annotation des civilités alignée sur la décision du 30 novembre (65 annotations excluent la civilité, 118 l'incluent) ; générateur et corpus régénérés (décision du 3 décembre, point 28) | P2-343 | fusionnée |
 | P2-351 | code | N1 : adresses tronquées restantes (116, dont 85 où le plafond tombe sur un mot de commune coupé par une faute de frappe) : réduire sans rendre une adresse moins couverte (décision du 3 décembre, point 28) | P2-344 | fusionnée |
-| P2-353 | mesure | Corpus de civilité synthétique et transformations déterministes (spec P2-348 § 5.1 et § 5.2), sans changer le moteur : mesure du repli et du bruit (décision du 3 décembre, point 29) | P2-348 | PR ouverte |
+| P2-353 | mesure | Corpus de civilité synthétique et transformations déterministes (spec P2-348 § 5.1 et § 5.2), sans changer le moteur : mesure du repli et du bruit (décision du 3 décembre, point 29) | P2-348 | fusionnée |
 | P2-354 | mesure | Réponses de LLM à des jetons à suffixe (spec P2-348 § 5.3 et § 5.4) : le suffixe survit-il, y a-t-il une fuite ? Nécessite des appels à un LLM réel avec des données synthétiques (décision du 3 décembre, point 29) | P2-353 | humain |
 | P2-355 | code | Corpus réaliste : annotation des titres professionnels (Dr, Pr, Me, Mgr, Prof.) alignée sur la décision du 30 novembre, comme P2-350 l'a fait pour les civilités ; le F1 strict de `etat_realiste` (83,7 %) mesure aujourd'hui la divergence d'annotation (décision du 3 décembre, point 29) | P2-350 | à faire |
+| P2-356 | code | Garde de couverture : `bench/garde_couverture.sh <avant> <après>` rejoue les corpus sur deux révisions et dit, document par document, si l'une masque moins que l'autre ; code de sortie non nul si un document est moins masqué ou si un rejeu échoue (décision du 4 décembre, point 30) | — | à faire |
+| P2-357 | mesure | Chevauchements qui écrasent : caractères d'une entité écartée à la résolution des chevauchements que plus aucune autre ne couvre, par paire de types et par corpus ; rien corrigé (décision du 4 décembre, point 30) | — | à faire |
+| P2-358 | code | Tests de coût robustes à la charge : `expectCroissanceLineaire` ne casse plus sur une machine chargée, et détecte toujours une croissance quadratique (décision du 4 décembre, point 30) | — | à faire |
+| P2-359 | mesure | Noms en capitales bornés par un mot grammatical (« ENTRE NOËL ET », « SAINT MARTIN DE ») : fréquence, caractères en trop ou en moins, correction proposée avec son gain ; rien corrigé (décision du 4 décembre, point 30) | — | à faire |
+| P2-360 | mesure | Code postal seul devant une civilité ou un nom (« 75001 M. JEAN DUPONT » → « 75001 [NOM_1] ») et nom masqué comme adresse (« 75001 Madame Durand » → un seul jeton d'adresse) : fréquence par forme ; rien corrigé (décision du 4 décembre, point 30) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -2600,3 +2605,82 @@ quand** : annotations corrigées à graine égale ; F1 strict de `etat_realiste`
 avant → après (objectif N1 ≥ 99 %, sinon l'écart expliqué) ; aucun autre corpus
 indépendant ne change ; tableau de bord et `ETAT.md` régénérés, chaque chiffre
 expliqué.
+
+### P2-356 — Garde de couverture (code)
+
+Décision du 4 décembre, point 30 (garde « D » de l'étude du relecteur). Aujourd'hui la
+comparaison document par document (`bench/comparaison_couverture.py`, P2-352) se fait à la
+main, quand on y pense. Écrire `bench/garde_couverture.sh <révision avant> <révision après>` :
+deux arbres de travail temporaires (`git worktree`), corpus générés à graine 42 s'ils
+manquent, rejeu `Ecluse.redact` (`run_redact_bench.dart`) des corpus que lit
+`comparaison_couverture.py --arbres` plus le balayage « liaison finale », puis la
+comparaison. N'imprime que des comptes et des identifiants de document, jamais un texte.
+Code de sortie : 0 si aucun document moins masqué, 1 sinon, 2 si un rejeu ou une génération
+échoue (règle 4 : jamais 0 sur un échec). Test d'abord (`unittest`, arbres de prédictions
+fabriqués) : codes de sortie, aucune sortie de texte.
+**Fichiers prévus** : `bench/garde_couverture.sh` (nouveau), `bench/test_garde_couverture.py`
+(nouveau), `bench/README.md` (une section). Ne pas modifier `bench/ETAT.md` ni `bench/etat.sh`.
+**Fini quand** : rejouée entre `0e1a582` et `c394a54` (#647), 0 document moins masqué et les
+documents plus masqués comparés à ceux publiés dans #647 (tout écart expliqué par la liste
+des corpus) ; rejouée entre `7022a8b^` et `7022a8b` (#637), résultat rapporté tel quel et
+limite écrite dans `bench/README.md` (la garde ne voit que ce que les corpus contiennent) ;
+durée mesurée ; chiffres dans la PR.
+
+### P2-357 — Chevauchements qui écrasent (mesure)
+
+Décision du 4 décembre, point 30 ; proposition de l'agent du 3 décembre. P2-351 et P2-352 ont
+été trouvées par hasard : une entité écartée à la résolution des chevauchements laissait des
+caractères que plus rien ne couvrait. Compter, sur tous les corpus du tableau de bord, chemin
+`Ecluse.redact`, les caractères d'une entité candidate écartée qui ne sont couverts par
+aucune entité retenue, par paire (type retenu, type écarté) et par corpus. Si les candidates
+avant résolution ne sont pas accessibles sans toucher à `lib/`, s'arrêter et ouvrir la PR
+« bloqué » en décrivant le point d'accès qu'il faudrait (aucune ligne de `lib/` modifiée).
+**Fichiers prévus** : un outil de mesure nouveau sous `packages/ecluse_bench/bin/` ou `bench/`,
+`agent/specs/P2-357.md` (nouveau). Ne pas modifier `bench/ETAT.md` ni `bench/etat.sh`.
+**Fini quand** : tableau par paire de types et par corpus (entités écartées, caractères
+devenus non couverts) ; chaque case non nulle illustrée par une phrase synthétique exécutée ;
+corrections proposées avec leur gain attendu ; rien corrigé.
+
+### P2-358 — Tests de coût robustes à la charge (code)
+
+Décision du 4 décembre, point 30 ; constat de l'agent du 3 décembre : trois tests de coût
+ont échoué sur une machine chargée et passé rejoués seuls. Rendre `expectCroissanceLineaire`
+robuste (par exemple plusieurs mesures et la médiane, ou un rapport de temps entre deux
+tailles plutôt qu'un seuil absolu), sans masquer une vraie croissance quadratique. Test
+d'abord : une fonction volontairement quadratique, dans les tests, doit rester détectée.
+**Fichiers prévus** : `packages/ecluse_core/test/support/cout.dart`,
+`packages/ecluse_redact/test/support/cout.dart`, `packages/ecluse_reid/test/support/cout.dart`,
+`packages/ecluse_ingest/test/support/cout.dart`, un test nouveau par paquet si besoin. Aucune
+ligne de `lib/` modifiée ; aucun test de coût supprimé ni affaibli sans le dire.
+**Fini quand** : 10 rejeux de `melos run test` sous charge (processus parallèles qui occupent
+tous les cœurs, commande décrite dans la PR) sans échec de coût ; la fonction quadratique de
+test détectée à chaque rejeu ; durée totale des tests avant → après.
+
+### P2-359 — Noms en capitales bornés par un mot grammatical (mesure)
+
+Décision du 4 décembre, point 30 ; proposition de l'agent du 3 décembre (« ENTRE NOËL ET »
+masqué comme nom par P2-352, « SAINT MARTIN DE »). Corpus synthétique (graine 42, au moins
+400 documents et un témoin sans nom) où un nom en capitales est précédé ou suivi d'un mot
+grammatical (et, de, du, des, en, sur, entre, saint). Mesure `Ecluse.redact` : caractères de
+nom en clair, caractères de texte ordinaire masqués en trop, par forme.
+**Fichiers prévus** : `bench/generate_corpus_capitales_grammaticales.py` (nouveau),
+`bench/score_capitales_grammaticales.py` (nouveau), `agent/specs/P2-359.md` (nouveau). Ne pas
+modifier `bench/ETAT.md` ni `bench/etat.sh`.
+**Fini quand** : chiffres par forme, avec le témoin ; correction proposée avec son gain et son
+coût attendus ; rien corrigé.
+
+### P2-360 — Code postal seul devant une civilité ou un nom (mesure)
+
+Décision du 4 décembre, point 30. Constat du pilote sur `main` (`1630dd9`), chemin
+`Ecluse.redact` : « 75001 M. JEAN DUPONT » → « 75001 [NOM_1] » (le code postal reste en
+clair) ; « 75001 Madame Durand » → « [ADRESSE_1] » (le nom est masqué comme une adresse :
+pas de fuite, mais le jeton est faux). Corpus synthétique (graine 42, au moins 400 documents
+et un témoin) : code postal suivi d'une civilité abrégée ou longue, d'un titre
+professionnel, d'un prénom et nom, en capitales et en casse mixte, sur la même ligne et à la
+ligne suivante. Mesurer par forme : code postal en clair, nom en clair, nom masqué comme
+adresse.
+**Fichiers prévus** : `bench/generate_corpus_cp_civilite.py` (nouveau),
+`bench/score_cp_civilite.py` (nouveau), `agent/specs/P2-360.md` (nouveau). Ne pas modifier
+`bench/ETAT.md` ni `bench/etat.sh`.
+**Fini quand** : chiffres par forme, avec le témoin ; lien avec la décision 24 (civilité
+masquée avec le nom) ; correction proposée avec son gain attendu ; rien corrigé.
