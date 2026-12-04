@@ -3,9 +3,12 @@ import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
 import 'communes_grandes.dart';
 import 'communes_nom_exact.dart';
+import 'email_detector.dart';
 import 'etablissement_detector.dart';
+import 'identifiant_detector.dart';
 import 'name_detector.dart';
 import 'mots_neutres.dart';
+import 'telephone_detector.dart';
 
 /// Détecteur heuristique d'adresses postales simples — **v0 de
 /// démonstration**.
@@ -696,7 +699,19 @@ final class AdresseDetector implements EntityDetector {
     final plancher = debut + dernier.last.end;
     final suite = text.substring(plancher, fin);
     var liaison = false;
+    // Le premier mot peut porter lui-même la liaison derrière un trait
+    // d'union (« Bourg-en », « Villeneuve-les ») : P2-361.
+    final premier = dernier.last.group(0)!;
+    final cp = premier.indexOf(RegExp(r'[\p{L}]', unicode: true));
+    if (cp >= 0) {
+      final segments = RegExp(r'\p{L}+', unicode: true)
+          .allMatches(premier.substring(cp))
+          .map((m) => m.group(0)!.toLowerCase())
+          .skip(1);
+      liaison = segments.any(_motsDeLiaison.contains);
+    }
     for (final m in _motDeCommune.allMatches(suite)) {
+      if (liaison) break;
       if (_motsDeLiaison.contains(m.group(0)!.toLowerCase())) {
         liaison = true;
         break;
@@ -704,7 +719,17 @@ final class AdresseDetector implements EntityDetector {
     }
     if (!liaison) return fin;
     var coupe = fin;
-    for (final e in _entitesVoisines(text, debut, fin)) {
+    final voisines = _entitesVoisines(text, debut, fin);
+    for (final e in voisines) {
+      // P2-365 : un candidat nom ou établissement qui chevauche un candidat
+      // à format sûr (courriel, téléphone…) perd contre lui au chevauchement ;
+      // couper devant lui laisserait le mot de commune sans entité
+      // (« 12000 Bourg-en Bresse, Marie.Garnier@… »). L'adresse le garde.
+      if (!e.structurel &&
+          voisines
+              .any((s) => s.structurel && s.start < e.end && s.end > e.start)) {
+        continue;
+      }
       if (e.end > fin &&
           e.start < fin &&
           e.start >= plancher &&
@@ -771,9 +796,19 @@ final class AdresseDetector implements EntityDetector {
     return _motDeCommune.allMatches(segment.substring(dernier.end)).length >= 4;
   }
 
+  /// Candidats d'un autre type dont l'adresse ne coupe jamais un mot
+  /// (P2-361) : noms et établissements (P2-351, P2-352), puis courriel,
+  /// téléphone, identifiants et NIR/IBAN. Sans eux, « 02494 BHUYS ET MORIN EN
+  /// Brie.Duprat@exemple.fr » prenait « Brie » comme mot de commune et le
+  /// reste du courriel restait en clair.
   static const List<EntityDetector> _detecteursVoisins = [
     NameDetector(),
     EtablissementDetector(),
+    EmailDetector(),
+    TelephoneDetector(),
+    IdentifiantDetector(),
+    NirDetector(),
+    IbanDetector(),
   ];
 
   /// Entités de noms ou d'établissements d'une fenêtre autour de `[debut, fin)`,
@@ -786,7 +821,7 @@ final class AdresseDetector implements EntityDetector {
   static const int _fenetreAvant = 40;
   static const int _fenetreApres = 120;
 
-  static List<({int start, int end})> _entitesVoisines(
+  static List<({int start, int end, bool structurel})> _entitesVoisines(
       String text, int debut, int fin) {
     final ligneDebut = text.lastIndexOf('\n', debut > 0 ? debut - 1 : 0) + 1;
     var ligneFin = text.indexOf('\n', fin);
@@ -795,10 +830,12 @@ final class AdresseDetector implements EntityDetector {
         debut - _fenetreAvant > ligneDebut ? debut - _fenetreAvant : ligneDebut;
     final b = fin + _fenetreApres < ligneFin ? fin + _fenetreApres : ligneFin;
     final fenetre = text.substring(a, b);
-    final res = <({int start, int end})>[];
-    for (final d in _detecteursVoisins) {
-      for (final e in d.detect(fenetre)) {
-        res.add((start: e.start + a, end: e.end + a));
+    final res = <({int start, int end, bool structurel})>[];
+    for (var i = 0; i < _detecteursVoisins.length; i++) {
+      // Les deux premiers détecteurs (noms, établissements) sont souples ;
+      // les suivants lisent un format sûr.
+      for (final e in _detecteursVoisins[i].detect(fenetre)) {
+        res.add((start: e.start + a, end: e.end + a, structurel: i >= 2));
       }
     }
     return res;
