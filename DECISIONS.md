@@ -1277,3 +1277,12 @@ restent révisables par le mainteneur.
     fuite corrigée pèse plus qu'un masquage en trop (principe 0) ; correction prioritaire
     P2-368. À l'avenir, une PR dont les faux positifs touchent plus de 10 % des témoins de
     la sonde n'est fusionnée qu'avec une tâche de correction déjà inscrite.
+
+36. **#659 (P2-361 + P2-365) fusionnée malgré 2 restaurations fausses (4 décembre,
+    décision du pilote, révisable).** Deuxième passage de la sonde : 0 régression sur
+    2 043 cas, les 9 régressions du premier passage corrigées, aucune interaction avec
+    #660. Les 2 restaurations fausses nouvelles viennent de la limite 5.3 (jeton de nom
+    partagé) : sur `main`, ces mêmes phrases laissaient un prénom en clair ; la PR masque
+    mieux et révèle la limite. Une fuite corrigée passe avant (principe 0) ; la limite
+    est mesurée par P2-370. Nouvelle fuite trouvée par la sonde : courriel à partie
+    locale accentuée (P2-369).
