@@ -58,6 +58,10 @@ ETABLISSEMENTS = ["Clinique du Parc", "Résidence Les Tilleuls",
                   "EHPAD Les Lilas", "Foyer Saint Joseph",
                   "Centre Hospitalier de Plaine"]
 FAMILLES = ("nom_complet", "prenom_seul", "civilite", "titre", "etablissement")
+# P2-361 : voisins d'un autre type qu'un nom (option --etendu). Le defaut reste
+# celui de P2-352, pour que ses chiffres se rejouent a l'identique.
+FAMILLES_ETENDUES = FAMILLES + ("courriel", "courriel_prenom", "telephone",
+                                "nir", "nom_virgule")
 CADRES = [("ligne", "{}"), ("libelle", "Adresse :\n{}\nMerci."),
           ("phrase", "Dépôt : {} rappelle demain.")]
 
@@ -74,7 +78,32 @@ def voisin(famille, rng):
         # Le titre professionnel reste en clair (decision du 30 novembre) :
         # il n'est pas dans le champ `voisin`.
         return f"{rng.choice(['Dr', 'Pr', 'Me'])} {prenom} {nom}"
+    if famille == "courriel":
+        return f"{rng.choice(COMMUNES_COURRIEL)}.{nom}@exemple.fr"
+    if famille == "courriel_prenom":
+        return f"{prenom}@exemple.fr"
+    if famille == "telephone":
+        return "0%d %02d %02d %02d %02d" % (
+            rng.choice([1, 2, 3, 4, 5, 6, 7, 9]), rng.randrange(100),
+            rng.randrange(100), rng.randrange(100), rng.randrange(100))
+    if famille == "nir":
+        return nir_fabrique(rng)
+    if famille == "nom_virgule":
+        return f"{nom.upper()}, {prenom}"
     return rng.choice(ETABLISSEMENTS)
+
+
+COMMUNES_COURRIEL = ["Brie", "Marie", "Jean", "Anne", "Paul"]
+
+
+def nir_fabrique(rng):
+    """NIR fabrique a cle valide (aucun numero reel)."""
+    corps = "%d%02d%02d%02d%03d%03d" % (
+        rng.choice([1, 2]), rng.randrange(50, 99), rng.randrange(1, 13),
+        rng.randrange(1, 96), rng.randrange(1, 999), rng.randrange(1, 999))
+    cle = 97 - int(corps) % 97
+    return f"{corps[0]} {corps[1:3]} {corps[3:5]} {corps[5:7]} " \
+           f"{corps[7:10]} {corps[10:13]} {cle:02d}"
 
 
 def code_postal(rng):
@@ -82,15 +111,16 @@ def code_postal(rng):
         "00000", "70000")
 
 
-def construit(n, seed, temoin=False):
+def construit(n, seed, temoin=False, etendu=False):
     """Documents du balayage. `temoin` : memes voisins, sans la commune (le
     taux de non-detection du voisin seul, hors de la cause mesuree)."""
     rng = random.Random(f"{seed}-liaison-finale")
     docs = []
+    familles = FAMILLES_ETENDUES if etendu else FAMILLES
     for i in range(n):
-        famille = FAMILLES[i % len(FAMILLES)]
-        ecriture = "postale" if (i // len(FAMILLES)) % 2 == 0 else "libelle"
-        cadre, modele = CADRES[(i // (2 * len(FAMILLES))) % len(CADRES)]
+        famille = familles[i % len(familles)]
+        ecriture = "postale" if (i // len(familles)) % 2 == 0 else "libelle"
+        cadre, modele = CADRES[(i // (2 * len(familles))) % len(CADRES)]
         postale, libelle, liaison = rng.choice(COMMUNES)
         commune = postale if ecriture == "postale" else libelle
         nom = voisin(famille, rng)
@@ -121,10 +151,13 @@ def main():
     p.add_argument("--n", type=int, default=480)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--out", default="corpus_flou_liaison_finale.jsonl")
+    p.add_argument("--etendu", action="store_true",
+                   help="ajoute les voisins courriel, telephone, NIR, "
+                        "NOM, Prenom (P2-361)")
     p.add_argument("--temoin", action="store_true",
                    help="memes voisins, sans la commune")
     a = p.parse_args()
-    docs = construit(a.n, a.seed, a.temoin)
+    docs = construit(a.n, a.seed, a.temoin, a.etendu)
     with open(a.out, "w", encoding="utf-8") as f:
         for d in docs:
             f.write(json.dumps(d, ensure_ascii=False) + "\n")

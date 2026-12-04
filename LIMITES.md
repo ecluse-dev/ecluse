@@ -1672,6 +1672,20 @@ après (carte de P2-341).
   (jeton faux, aucune fuite) ; (4) « titre professionnel + nom seul » en capitales (« DR WEBER ») :
   le code postal de la ligne d'avant reste en clair si le détecteur de noms ne retient pas le nom
   (19 documents).
+- *Courriel, téléphone ou identifiant voisin d'une adresse à liaison (P2-361, 4 décembre 2026).*
+  La garde de P2-352 ne regardait que les noms et les établissements : « 02494 BHUYS ET MORIN EN
+  Brie.Duprat@exemple.fr » donnait « [ADRESSE_1].Duprat@exemple.fr ». Elle couvre maintenant aussi
+  le courriel, le téléphone, l'identifiant, le NIR et l'IBAN, et reconnaît la liaison portée par le
+  premier mot (« Bourg-en », « Villeneuve-les »). Balayage `generate_corpus_liaison_finale.py
+  --etendu` (480 documents, mesuré sur `Ecluse.redact`) : **95 → 39 documents à voisin en partie en
+  clair** ; le témoin sans commune en donne 35 : il en reste donc 4 dus à la liaison. **Limites** :
+  (1) un détecteur de **noms** qui lit « Chapelle-sur Marie.Garnier » comme un nom l'emporte sur le
+  courriel au chevauchement : le nom est masqué, le domaine « @exemple.fr » reste en clair (même
+  sans adresse devant : « Chapelle-sur Marie.Garnier@exemple.fr » → « [NOM_1]@exemple.fr ») ; le
+  défaut est dans la résolution des chevauchements, pas dans l'adresse (P2-362) ; (2) une
+  adresse arrêtée avant son dernier mot de liaison (« 73421 SAINT ERME OUTRE » + « ET » en clair, 2
+  à 3 caractères, aucun voisin concerné) ; (3) « NOM, Prénom » sans civilité n'est pas toujours lu
+  comme un nom, avec ou sans commune devant (16 documents sur 48, identiques au témoin).
 - *Adresse trop longue.* Sans référentiel, la suite d'une commune sur la même
   ligne (« 84014 PORT SUR SAONE ACCUEIL DU PUBLIC », « 54916 BESANCON Secteur
   Nord ») ne se coupe pas : rien ne la distingue d'un nom de commune de plusieurs
