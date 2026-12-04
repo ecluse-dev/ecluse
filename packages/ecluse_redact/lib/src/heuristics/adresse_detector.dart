@@ -1,6 +1,7 @@
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
+import 'communes_grandes.dart';
 import 'communes_nom_exact.dart';
 import 'etablissement_detector.dart';
 import 'name_detector.dart';
@@ -1034,6 +1035,16 @@ final class AdresseDetector implements EntityDetector {
       final start = match.start;
       final end = _finRetenue(text, match, exact, neutre);
       if (_estIntroduitParQuantite(text, start)) continue;
+      // P2-363 : « 75001 M. JEAN DUPONT », « 75001 Madame Durand » : ce qui suit
+      // le code postal est un nom, pas une commune. Le code postal est masqué
+      // seul ; le nom l'est par son détecteur.
+      if (_nomDerriereCodePostal(text, start)) {
+        if (!claimed.chevauche(start, start + 5)) {
+          results.add(_codePostalSeul(text, start));
+          claimed.add(_Range(start, start + 5));
+        }
+        continue;
+      }
       // Mot de commune fait seulement de chiffres et de confusions d'OCR,
       // avec au moins un chiffre (« 05214 oo1l », « 43751 o8669 ») : un code
       // de pièce, pas une commune (P2-276). Sans chiffre, le mot peut être un
@@ -1057,6 +1068,29 @@ final class AdresseDetector implements EntityDetector {
         ),
       );
       claimed.add(_Range(start, end));
+    }
+
+    // P2-363 : code postal seul sur sa ligne (« 75001⏎Paris »).
+    claimed.fige();
+    for (final m in _codePostalSurSaLigne.allMatches(text)) {
+      final cp = m.start + m.group(0)!.indexOf(m.group(1)!);
+      final debutSuite = m.end;
+      if (claimed.chevauche(cp, cp + 5)) continue;
+      final finCommune = _finCommuneLigneSuivante(text, debutSuite);
+      if (finCommune != null) {
+        if (claimed.chevauche(cp, finCommune)) continue;
+        results.add(DetectedEntity(
+          type: EntityType.adresse,
+          start: cp,
+          end: finCommune,
+          value: text.substring(cp, finCommune),
+          confidence: 0.55,
+        ));
+        claimed.add(_Range(cp, finCommune));
+      } else if (_personneLigneSuivante(text, debutSuite)) {
+        results.add(_codePostalSeul(text, cp));
+        claimed.add(_Range(cp, cp + 5));
+      }
     }
 
     // Arrondissement de Paris, Lyon ou Marseille (P2-277) : « 69003 Lyon 3e ».
@@ -1090,6 +1124,144 @@ final class AdresseDetector implements EntityDetector {
 
     results.sort((a, b) => a.start - b.start);
     return results;
+  }
+
+  /// Titre professionnel qui reste en clair (décision du 30 novembre) : il peut
+  /// séparer le code postal du nom.
+  static final RegExp _titrePro = RegExp(
+      '(?:Dr|Pr|Me|Prof\\.?|Docteur|Professeur|Maître)(?=[ \\u00A0\\u202F.])'
+      '\\.?$_h+',
+      caseSensitive: false);
+
+  static final RegExp _commenceParTitre =
+      RegExp('^(?:$_titres)$_finDeTitre', caseSensitive: false);
+
+  /// Code postal seul sur sa ligne (blancs autour), suivi d'une fin de ligne et
+  /// de la ligne suivante : [m.end] est le début du texte de cette ligne.
+  static final RegExp _codePostalSurSaLigne = RegExp(
+    '^$_h*(?<!\\d)(\\d{5})(?!\\d)$_h*\\r?\\n$_h*',
+    multiLine: true,
+  );
+
+  /// Entité de nom de `[debut, fin)` (fenêtre bornée sur la ligne, comme
+  /// [_entitesVoisines]) qui commence à [position] ; sa fin, ou `null`.
+  static int? _finNomEn(String text, int position) {
+    final ligneDebut =
+        text.lastIndexOf('\n', position > 0 ? position - 1 : 0) + 1;
+    var ligneFin = text.indexOf('\n', position);
+    if (ligneFin < 0) ligneFin = text.length;
+    final a = position - _fenetreAvant > ligneDebut
+        ? position - _fenetreAvant
+        : ligneDebut;
+    final b = position + _fenetreApres < ligneFin
+        ? position + _fenetreApres
+        : ligneFin;
+    for (final e in const NameDetector().detect(text.substring(a, b))) {
+      if (e.start + a == position) return e.end + a;
+    }
+    return null;
+  }
+
+  /// Fin du nom qui commence en [position], ou après un titre professionnel
+  /// placé là (« Dr Léa Petit » : le nom commence à « Léa »).
+  static int? _finNomApresTitre(String text, int position) {
+    final direct = _finNomEn(text, position);
+    if (direct != null) return direct;
+    final titre = _titrePro.matchAsPrefix(text, position);
+    return titre == null ? null : _finNomEn(text, titre.end);
+  }
+
+  /// Le texte derrière un code postal [cp] (adresse candidate `[cp, fin)`) est un
+  /// **nom** et non une commune (P2-363) : il commence par une civilité ou un
+  /// titre (« M. », « Madame », « Dr ») que le détecteur de noms retient.
+  /// Le code postal seul est alors masqué à part ; sans nom retenu, rien ne
+  /// change (« 75001 Dr » seul reste une adresse comme avant). Un nom sans
+  /// civilité (« 75001 Jean Dupont ») n'est pas jugé ici : un nom retenu y
+  /// couvrait aussi des communes (« SARROUX-SAINT JULIEN »), le jeton serait
+  /// faux (`LIMITES.md`).
+  static bool _nomDerriereCodePostal(String text, int cp) {
+    var p = cp + 5;
+    while (p < text.length && _estBlancHorizontal(text.codeUnitAt(p))) {
+      p++;
+    }
+    if (p == cp + 5 || p >= text.length) return false;
+    final bout = p + 12 > text.length ? text.length : p + 12;
+    if (!_commenceParTitre.hasMatch(text.substring(p, bout)) &&
+        _titrePro.matchAsPrefix(text, p) == null) {
+      return false;
+    }
+    return _finNomApresTitre(text, p) != null;
+  }
+
+  static bool _estBlancHorizontal(int c) =>
+      c == 0x20 || c == 0x09 || c == 0xA0 || c == 0x202F;
+
+  static DetectedEntity _codePostalSeul(String text, int debut) =>
+      DetectedEntity(
+        type: EntityType.adresse,
+        start: debut,
+        end: debut + 5,
+        value: text.substring(debut, debut + 5),
+        confidence: 0.5,
+      );
+
+  /// Ligne faite seulement d'une commune : un à trois mots de commune
+  /// (majuscule initiale, liaisons en minuscules), rien d'autre.
+  static final RegExp _ligneDeCommune = RegExp(
+    '^$_motCommune(?:[ \\u00A0\\u202F-]+(?:$_connecteurs)*$_motCommune){0,2}\$',
+  );
+
+  /// Fin de la commune qui occupe, seule, la ligne qui commence en [debut]
+  /// (P2-363, « 75001⏎Paris ») ; `null` sinon. Trois signaux, dans cet ordre :
+  /// un nom du référentiel (grandes communes, noms longs), sinon la forme
+  /// d'une commune (un à trois mots à majuscule initiale, rien d'autre sur la
+  /// ligne) **qui n'est ni un mot neutre, ni un titre, ni un nom de personne
+  /// retenu**. Aucun référentiel complet des communes n'est chargé dans le
+  /// détecteur : la forme remplace la liste, au prix d'un mot ordinaire isolé
+  /// sous un nombre à cinq chiffres seul (`LIMITES.md`).
+  static int? _finCommuneLigneSuivante(String text, int debut) {
+    if (debut >= text.length) return null;
+    if (!_uppercaseFirstLetter.hasMatch(text[debut])) return null;
+    var limite = debut;
+    final borne = text.length - debut > _fenetreNomExact
+        ? debut + _fenetreNomExact
+        : text.length;
+    while (limite < borne && text.codeUnitAt(limite) != 0x0A) {
+      limite++;
+    }
+    if (limite >= borne && limite < text.length) return null;
+    var fin = limite;
+    while (fin > debut &&
+        (_estBlancHorizontal(text.codeUnitAt(fin - 1)) ||
+            text.codeUnitAt(fin - 1) == 0x0D)) {
+      fin--;
+    }
+    final ligne = text.substring(debut, fin);
+    if (ligne.isEmpty) return null;
+    if (communesGrandes.contains(normName(ligne).replaceAll('-', ' '))) {
+      return fin;
+    }
+    if (!_ligneDeCommune.hasMatch(ligne)) return null;
+    if (_commenceParTitre.hasMatch(ligne)) return null;
+    final premier = RegExp(r"^[^ \t\u00A0\u202F'’-]+").stringMatch(ligne)!;
+    if (estMotNeutre(premier.toLowerCase())) return null;
+    final nom = _finNomEn(text, debut);
+    if (nom != null && nom >= fin) return null;
+    return fin;
+  }
+
+  /// La ligne qui commence en [debut] ouvre par une civilité ou un titre que le
+  /// détecteur de noms retient (P2-363) : signature d'un bloc d'adresse, qui
+  /// autorise à masquer le code postal seul de la ligne d'avant. Un nom nu
+  /// (« 54321⏎Jean Dupont ») ne suffit pas : un nombre seul au-dessus d'un
+  /// nom est trop souvent un numéro.
+  static bool _personneLigneSuivante(String text, int debut) {
+    if (debut >= text.length) return false;
+    final fin = debut + 12 > text.length ? text.length : debut + 12;
+    final titre = _commenceParTitre.hasMatch(text.substring(debut, fin));
+    final pro = _titrePro.matchAsPrefix(text, debut) != null;
+    if (!titre && !pro) return false;
+    return _finNomApresTitre(text, debut) != null;
   }
 
   /// Nombre d'arrondissements des trois communes qui en ont, par nom en
