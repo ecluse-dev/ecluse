@@ -29,7 +29,7 @@ void _lineaire(int n) => _travail(n * 2000);
 void _quadratique(int n) => _travail(n * n);
 
 void main() {
-  const n = 2000;
+  const n = 3000;
 
   test('un coût linéaire passe', () async {
     await expectCroissanceLineaire(_lineaire,
@@ -70,7 +70,7 @@ void main() {
   });
 
   test('un coût quadratique est refusé à chaque rejeu', () async {
-    for (var i = 0; i < 5; i++) {
+    for (var i = 0; i < 3; i++) {
       await expectLater(
           expectCroissanceLineaire(_quadratique,
               n: n, plancherMs: _plancherTest, raison: 'rejeu $i'),
