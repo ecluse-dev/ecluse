@@ -3,6 +3,269 @@ import 'dart:collection';
 import 'detection/detector_tier.dart';
 import 'entity.dart';
 
+final RegExp _uneLettre = RegExp(r'\p{L}', unicode: true);
+
+/// Mots qui ne font pas, seuls, un fragment de nom : civilités et titres,
+/// mots de liaison. Un tel mot devant un courriel reste en clair, il ne reçoit
+/// jamais de jeton de nom (P2-374 : « Mme Contact.Rh@exemple.fr » masquait
+/// « Mme » comme un nom).
+const Set<String> _motsSansNom = {
+  'm', 'mr', 'mme', 'mlle', 'monsieur', 'madame', 'mademoiselle', 'dr', //
+  'docteur', 'pr', 'professeur', 'me', 'maître', 'maitre', //
+  'de', 'du', 'des', 'la', 'le', 'les', 'et', 'sur', 'sous', 'en', 'à', 'au', //
+  'aux', 'chez', 'd', 'l', 'von', 'van', 'ou', 'pour', 'par', 'a',
+};
+
+/// Civilités et titres. Un fragment qui les suit est un nom, même court ou
+/// fait d'un mot de liaison (« Monsieur Le Van.Minh@… » : « Le » est un
+/// patronyme), alors que la civilité seule n'en est pas un (P2-374).
+const Set<String> _civilites = {
+  'm', 'mr', 'mme', 'mlle', 'monsieur', 'madame', 'mademoiselle', 'dr', //
+  'docteur', 'pr', 'professeur', 'me', 'maître', 'maitre',
+};
+
+bool _estCivilite(String mot) =>
+    _civilites.contains(mot.toLowerCase().replaceAll(RegExp(r"[.'’]"), ''));
+
+/// Mots (suites de lettres, apostrophes et traits d'union) de [valeur].
+Iterable<RegExpMatch> _motsDe(String valeur) =>
+    RegExp(r"[\p{L}][\p{L}'’\-]*|\d+", unicode: true).allMatches(valeur);
+
+bool _estMotSansNom(String mot) {
+  final m = mot.toLowerCase().replaceAll(RegExp(r"[.'’]"), '');
+  return _motsSansNom.contains(m) || m.length < 2;
+}
+
+/// Courriel dont l'étendue peut grandir pour absorber un fragment de nom.
+final class _Courriel {
+  _Courriel(this.entite)
+      : debut = entite.start,
+        fin = entite.end,
+        caracteres = {
+          for (var i = 0; i < entite.value.length; i++)
+            entite.start + i: entite.value[i]
+        };
+  final DetectedEntity entite;
+  int debut, fin;
+  bool etendu = false;
+  final Map<int, String> caracteres;
+
+  /// Étend le courriel jusqu'à [a, b) avec les caractères de [nom] ; faux (et
+  /// rien de changé) si le résultat ne serait pas d'un seul tenant.
+  bool absorbe(DetectedEntity nom, int a, int b) {
+    final nd = a < debut ? a : debut;
+    final nf = b > fin ? b : fin;
+    final ajouts = <int, String>{};
+    for (var i = nd; i < nf; i++) {
+      if (caracteres.containsKey(i)) continue;
+      if (i < nom.start || i >= nom.end) return false;
+      ajouts[i] = nom.value[i - nom.start];
+    }
+    caracteres.addAll(ajouts);
+    debut = nd;
+    fin = nf;
+    etendu = true;
+    return true;
+  }
+
+  DetectedEntity resultat() {
+    if (!etendu) return entite;
+    return DetectedEntity(
+      type: entite.type,
+      start: debut,
+      end: fin,
+      value: [for (var i = debut; i < fin; i++) caracteres[i]!].join(),
+      confidence: entite.confidence,
+      tier: entite.tier,
+      provenance: entite.provenance,
+    );
+  }
+}
+
+/// Un **courriel** (format sûr) ne perd jamais une partie de lui-même contre un
+/// **nom** qui le chevauche (P2-367). Le détecteur de noms lit parfois un mot
+/// qui précède le courriel comme un nom qui le déborde (« Chapelle-sur
+/// Marie.Garnier@exemple.fr » : « Chapelle-sur Marie.Garnier »), et ce nom,
+/// plus long, l'emportait en laissant « @exemple.fr » en clair.
+///
+/// Chaque nom qui touche un courriel est donc découpé : la partie dans le
+/// courriel disparaît, et ce qui reste autour (rogné de ses blancs) est traité
+/// ainsi (P2-374) :
+/// - sans lettre, ou fait seulement de civilités, de mots de liaison et de
+///   lettres seules : laissé en clair, il ne reçoit aucun jeton de nom ;
+/// - sinon : **absorbé par le courriel**, qui s'étend jusqu'à lui. Le texte
+///   d'origine est restauré à l'identique (le jeton `[EMAIL_n]` porte tout), et
+///   le fragment ne devient jamais un nom à part : un nom à part se fusionnait
+///   par inclusion avec un nom plus long de même début (« Paul » avec
+///   « Paul Martin ») et la restauration rendait la forme longue à la place du
+///   fragment (« Paul Paul.Martin@… » → « Paul Martin Paul.Martin@… »).
+/// - derrière une civilité (« Monsieur Le », « Madame Du »), tout ce qui reste
+///   est un nom : un mot court ou de liaison y est un patronyme.
+///
+/// Si une entité d'un **autre type** (adresse, établissement, date…) chevauche
+/// le nom ou l'un des courriels qu'il touche, rien n'est changé : le nom garde
+/// son empan comme sur `main` (P2-374). Un courriel élargi serait en effet
+/// départagé par la longueur contre cette adresse : tantôt écarté en entier,
+/// tantôt vainqueur et laissant le début de l'adresse en clair. Rien n'est lu
+/// en dehors de `value`.
+List<DetectedEntity> _nomsRognesParCourriel(List<DetectedEntity> entities) {
+  final courriels = [
+    for (final e in entities)
+      if (e.type == EntityType.email && e.value.length == e.end - e.start)
+        _Courriel(e)
+  ]..sort((a, b) => a.debut - b.debut);
+  if (courriels.isEmpty) return entities;
+  // Fin maximale des courriels jusqu'à chaque rang : borne la remontée quand
+  // deux courriels se chevauchent.
+  final finMax = <int>[];
+  for (final c in courriels) {
+    final prec = finMax.isEmpty ? c.fin : finMax.last;
+    finMax.add(c.fin > prec ? c.fin : prec);
+  }
+  // Rang du dernier courriel qui commence avant [fin].
+  int dernierAvant(int fin) {
+    var bas = 0, haut = courriels.length;
+    while (bas < haut) {
+      final milieu = (bas + haut) ~/ 2;
+      if (courriels[milieu].debut < fin) {
+        bas = milieu + 1;
+      } else {
+        haut = milieu;
+      }
+    }
+    return bas - 1;
+  }
+
+  // Entités d'un autre type que nom et courriel, triées par début, avec la fin
+  // maximale jusqu'à chaque rang (même technique que pour les courriels).
+  final autres = [
+    for (final e in entities)
+      if (e.type != EntityType.nom && e.type != EntityType.email) e
+  ]..sort((a, b) => a.start - b.start);
+  final autresFinMax = <int>[];
+  for (final o in autres) {
+    final prec = autresFinMax.isEmpty ? o.end : autresFinMax.last;
+    autresFinMax.add(o.end > prec ? o.end : prec);
+  }
+  // Vrai si une de ces entités chevauche [debut, fin).
+  bool chevaucheUnAutre(int debut, int fin) {
+    var bas = 0, haut = autres.length;
+    while (bas < haut) {
+      final milieu = (bas + haut) ~/ 2;
+      if (autres[milieu].start < fin) {
+        bas = milieu + 1;
+      } else {
+        haut = milieu;
+      }
+    }
+    for (var i = bas - 1; i >= 0 && autresFinMax[i] > debut; i--) {
+      if (autres[i].end > debut) return true;
+    }
+    return false;
+  }
+
+  final parEntite = Map<DetectedEntity, _Courriel>.identity()
+    ..addEntries([for (final c in courriels) MapEntry(c.entite, c)]);
+  final resultat = <DetectedEntity>[];
+  for (final e in entities) {
+    final mail = parEntite[e];
+    if (mail != null) {
+      resultat.add(e); // remplacé par sa version étendue à la fin
+      continue;
+    }
+    if (e.type != EntityType.nom || e.value.length != e.end - e.start) {
+      resultat.add(e);
+      continue;
+    }
+    final touchants = <_Courriel>[];
+    for (var i = dernierAvant(e.end); i >= 0 && finMax[i] > e.start; i--) {
+      if (courriels[i].fin > e.start) touchants.add(courriels[i]);
+    }
+    if (touchants.isEmpty) {
+      resultat.add(e);
+      continue;
+    }
+    touchants.sort((a, b) => a.debut - b.debut);
+    // Un autre type sur le nom ou sur les courriels touchés : comportement de
+    // `main`, le nom garde son empan.
+    final spanDebut =
+        touchants.first.debut < e.start ? touchants.first.debut : e.start;
+    var spanFin = e.end;
+    for (final c in touchants) {
+      if (c.fin > spanFin) spanFin = c.fin;
+    }
+    if (chevaucheUnAutre(spanDebut, spanFin)) {
+      resultat.add(e);
+      continue;
+    }
+    var curseur = e.start;
+    final fragments = <(int, int, _Courriel)>[];
+    void garde(int a, int b, _Courriel cible) {
+      while (a < b && e.value[a - e.start].trim().isEmpty) {
+        a++;
+      }
+      while (b > a && e.value[b - 1 - e.start].trim().isEmpty) {
+        b--;
+      }
+      if (a >= b) return;
+      final valeur = e.value.substring(a - e.start, b - e.start);
+      if (!_uneLettre.hasMatch(valeur)) return;
+      final mots = _motsDe(valeur).toList();
+      var civ = 0;
+      while (civ < mots.length && _estCivilite(mots[civ][0]!)) {
+        civ++;
+      }
+      if (civ > 0) {
+        // Derrière une civilité, le reste est un nom ; la civilité seule reste
+        // en clair.
+        if (civ == mots.length) return;
+        a += mots[civ].start;
+        fragments.add((a, b, cible));
+        return;
+      }
+      // Les mots de liaison en tête restent en clair.
+      var k = 0;
+      while (k < mots.length && _estMotSansNom(mots[k][0]!)) {
+        k++;
+      }
+      if (k == mots.length) return;
+      if (k > 0) a += mots[k].start;
+      // Forme d'un nom : au moins un mot de deux lettres qui n'est ni
+      // civilité ni liaison.
+      if (!mots.skip(k).any((m) => !_estMotSansNom(m[0]!))) return;
+      fragments.add((a, b, cible));
+    }
+
+    for (var i = 0; i < touchants.length; i++) {
+      final c = touchants[i];
+      if (c.debut > curseur) {
+        garde(curseur, c.debut < e.end ? c.debut : e.end,
+            i == 0 ? c : touchants[i - 1]);
+      }
+      if (c.fin > curseur) curseur = c.fin;
+    }
+    if (curseur < e.end) garde(curseur, e.end, touchants.last);
+    for (final (a, b, cible) in fragments) {
+      if (cible.absorbe(e, a, b)) continue;
+      // Repli (étendue non contiguë, jamais vu avec un seul courriel) : le
+      // fragment reste un nom plutôt que de repasser en clair.
+      resultat.add(DetectedEntity(
+        type: e.type,
+        start: a,
+        end: b,
+        value: e.value.substring(a - e.start, b - e.start),
+        confidence: e.confidence,
+        tier: e.tier,
+        provenance: e.provenance,
+      ));
+    }
+  }
+  return [
+    for (final e in resultat)
+      if (parEntite[e] != null) parEntite[e]!.resultat() else e
+  ];
+}
+
 /// Résout les chevauchements entre entités issues de plusieurs détecteurs.
 ///
 /// Quand deux détections se chevauchent (ex. une fenêtre de 11 chiffres
@@ -38,7 +301,7 @@ import 'entity.dart';
 /// n'a d'effet qu'à partir du moment où plusieurs tiers coexistent au même
 /// endroit — un seul tier par position aujourd'hui, donc sortie inchangée.
 List<DetectedEntity> resolveOverlaps(List<DetectedEntity> entities) {
-  final byPriority = [...entities]..sort((a, b) {
+  final byPriority = [..._nomsRognesParCourriel(entities)]..sort((a, b) {
       final lengthA = a.end - a.start;
       final lengthB = b.end - b.start;
       if (lengthA != lengthB) return lengthB - lengthA;
