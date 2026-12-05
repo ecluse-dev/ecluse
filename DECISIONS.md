@@ -1430,3 +1430,12 @@ restent révisables par le mainteneur.
     en clair 261/640 → 0/640 (corpus de P2-382), témoin 0/280, 0 régression sur 586 phrases et
     69 750 cas du référentiel (vérifié par le pilote sur quatre cas). Les faux positifs relevés par
     la sonde sont inscrits avant fusion (décision 35) : P2-390 et P2-391. #697 : mesure, fusionnée.
+
+52. **Tableau de bord rejoué ; #698 (P2-389) fusionnée ; #671 bloquée au 4e passage (5
+    décembre, décision du pilote, révisable).** `etat.sh` sur `main` (`3f3eea8`) : 0 ÉCHEC,
+    `ETAT.md` conforme, aucun écart. Mais les corpus de P2-381 et P2-382 n'y sont pas : les gains
+    de #692 et #696 ne sont pas suivis → P2-392. #698 : tests de coût sur horloge virtuelle,
+    50/50 sous charge, un coût quadratique simulé échoue toujours. #671 (P2-376) : 115 régressions,
+    un identifiant collé avant la partie locale (RPPS, NIR, IBAN) est avalé puis laissé en clair ;
+    dernière reprise sur cinq : n'élargir que sur des lettres, après une espace, un début de ligne ou
+    une ponctuation ouvrante.

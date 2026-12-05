@@ -456,9 +456,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-386 | code | Reprendre P2-385 avec une table de toutes les communes par département (générée depuis `ecluse_reference`) : masquer « code postal seul⏎commune » quand la commune appartient au département du code postal, quelle que soit la ligne d'avant (décision du 5 décembre, point 48) | P2-385 | fusionnée |
 | P2-387 | mesure | « BP 42⏎25000⏎Besançon » et « Né le …⏎25000⏎Besançon » : `AdresseDetector.detect` trouve l'adresse mais `Ecluse.redact` la laisse en clair (40/40 par famille, spec P2-385-bloque) ; localiser l'étape qui la perd, rien corriger (décision du 5 décembre, point 48) | — | fusionnée |
 | P2-388 | mesure | Mise à jour Dependabot #633 (pdf_document, pdf_cos, pdf_graphics 10 → 16) : changelog, code natif ou téléchargement au build (règle FFI), texte extrait identique sur les PDF de test ; fusion seulement si tout est identique (décision du 5 décembre, point 50) | — | à faire |
-| P2-389 | code | Test de coût instable `cout_helper_test.dart` (« un à-coup de charge isolé… ») : deux échecs isolés en CI sur des PR sans code (#678, `ecluse_ingest` ; #691, `ecluse_core`), verts à la relance ; le rendre robuste sans affaiblir la détection d'un coût non linéaire (décision du 5 décembre, point 50) | — | PR ouverte |
+| P2-389 | code | Test de coût instable `cout_helper_test.dart` (« un à-coup de charge isolé… ») : deux échecs isolés en CI sur des PR sans code (#678, `ecluse_ingest` ; #691, `ecluse_core`), verts à la relance ; le rendre robuste sans affaiblir la détection d'un coût non linéaire (décision du 5 décembre, point 50) | — | fusionnée |
 | P2-390 | code | Faux positifs de P2-383 (#692) : un montant ou un numéro groupé pris pour un FINESS (« Facture : 1 234 567 890 124 euros. » → « 1 234 [FINESS_1] euros », « 0 800 850 547 ») ; rapport de la sonde sur #692 (décision du 5 décembre, point 51) | P2-383 | à faire |
 | P2-391 | code | Faux positifs de P2-386 (#696) : commune homonyme d'un mot courant sous un nombre du bon département (« Total 3⏎37000⏎Tours », « ⏎84100⏎Orange », 62 cas) et grande commune après un nombre sans contrôle du département (« RIB 30006 00001⏎Paris ») ; 109 communes à « œ » absentes de la table (décision du 5 décembre, point 51) | P2-386 | à faire |
+| P2-392 | code | Brancher dans `bench/etat.sh` et `bench/etat_attendu.py` les corpus de P2-381 (identifiants groupés) et P2-382 (code postal sous une ligne) : les gains de #692 et #696 ne sont suivis par aucune ligne du tableau de bord (décision du 5 décembre, point 52) | P2-386 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3214,3 +3215,16 @@ Aucun code postal + commune réel ne doit repasser en clair.
 générée et son script, leurs tests.
 **Fini quand** : faux positifs du rapport de la sonde divisés au moins par deux ; corpus de P2-382 :
 code postal + commune en clair toujours 0/640 ; garde : 0 moins masqué ; la sonde sera relancée.
+
+### P2-392 — Suivre au tableau de bord les fuites corrigées le 5 décembre (code)
+
+Décision 52. Le tableau de bord rejoué sur `main` (`3f3eea8`) est conforme à `ETAT.md`, mais
+il ne contient aucune ligne pour les deux plus grosses fuites corrigées ce jour : FINESS 3-3-3
+précédé d'un nombre (769/840 → 0/840, #692) et code postal + commune sous une ligne (261/640 →
+0/640, #696). Une régression future y passerait inaperçue, la garde de couverture ne voyant pas ces
+schémas. Ajouter à `bench/etat.sh` les deux corpus (graine 42), leurs lignes de synthèse et leurs
+témoins de faux positifs, et les lignes attendues dans `bench/etat_attendu.py`. `bench/ETAT.md` est
+régénéré par le pilote.
+**Fichiers prévus** : `bench/etat.sh`, `bench/etat_attendu.py`, leurs tests sous `bench/`.
+**Fini quand** : `etat.sh` imprime les deux familles par type et format, 0 ÉCHEC ; les tests de
+`bench/` sont verts ; le temps total de `etat.sh` n'augmente pas de plus de 10 %.
