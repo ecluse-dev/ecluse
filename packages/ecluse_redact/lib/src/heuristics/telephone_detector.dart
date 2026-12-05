@@ -71,10 +71,22 @@ final class TelephoneDetector implements EntityDetector {
     ')(?![0-9])',
   );
 
+  /// Date en chiffres au début d'une fenêtre : « 05/01/1999 », « 08 03 2006 »,
+  /// « 08.03.06 » ou « 01/1999 » (P2-404). Jour, mois et année sont lus large :
+  /// la lecture ajoutée ne fait que **masquer davantage**.
+  static final RegExp _dateEnTete =
+      RegExp(r'^(?:[0-9]{1,2}[ .\-/]){1,2}[0-9]{2,4}(?![0-9])');
+
+  /// Blancs (espaces, retours, tabulation, insécables) entre une date et le
+  /// numéro qui la suit.
+  static final RegExp _blancs = RegExp(r'[\s\u00A0\u202F]+');
+
   @override
   List<DetectedEntity> detect(String text) {
     final results = <DetectedEntity>[];
-    for (final match in _pattern.allMatches(text)) {
+    final vus = <(int, int)>{};
+    void ajoute(Match match) {
+      if (!vus.add((match.start, match.end))) return;
       results.add(
         DetectedEntity(
           type: EntityType.telephone,
@@ -85,6 +97,30 @@ final class TelephoneDetector implements EntityDetector {
         ),
       );
     }
+
+    final fenetres = _pattern.allMatches(text).toList();
+    for (final match in fenetres) {
+      ajoute(match);
+    }
+    // P2-404 : « Vu le 05/01/1999⏎04 54 56 28 41 » ou « 08/03/2006⍽03 11 08 25
+    // 55 » : les séparateurs d'un numéro admettent la barre et l'espace, la
+    // fenêtre commence donc dans la date (« 08/03/2006 03 ») et avale le
+    // début du vrai numéro ; ses derniers chiffres partaient en clair. Quand
+    // une fenêtre commence par une date, le numéro qui **suit** la date est
+    // lu aussi, en plus de la fenêtre (qui reste : elle n'est jamais retirée).
+    // Un nombre ordinaire après une date (« 12/03/2024 150 patients ») n'a pas
+    // la forme d'un numéro : rien n'est ajouté.
+    for (final match in fenetres) {
+      final date = _dateEnTete.firstMatch(match.group(0)!);
+      if (date == null) continue;
+      var pos = match.start + date.end;
+      final blancs = _blancs.matchAsPrefix(text, pos);
+      if (blancs == null) continue;
+      pos = blancs.end;
+      final reel = _pattern.matchAsPrefix(text, pos);
+      if (reel != null) ajoute(reel);
+    }
+    results.sort((a, b) => a.start - b.start);
     return results;
   }
 }
