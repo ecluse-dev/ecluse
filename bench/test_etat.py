@@ -86,6 +86,27 @@ class VerificationTest(unittest.TestCase):
         self.assertGreaterEqual(
             len(re.findall(r"(?m)^  entites predites \d+$", mise_en_page)), 2)
 
+    def test_les_corpus_de_p2_381_et_p2_382_sont_suivis(self):
+        # P2-392 : les gains de #692 (FINESS groupé) et #696 (code postal sous
+        # une ligne) doivent avoir leurs lignes au tableau de bord, et le script
+        # doit rejouer les deux générateurs sur Ecluse.redact (graine 42).
+        script = open(os.path.join(ICI, "etat.sh"), encoding="utf-8").read()
+        for generateur in ("generate_corpus_identifiant_groupe.py",
+                           "generate_corpus_cp_sous_ligne.py"):
+            with self.subTest(generateur=generateur):
+                self.assertIn(generateur, script)
+        for score in ("score_identifiant_groupe.py", "score_cp_sous_ligne.py"):
+            with self.subTest(score=score):
+                self.assertIn(score, script)
+        prefixes = [p for p, _ in etat_attendu.ATTENDU]
+        self.assertIn("## identifiants groupés précédés d'un nombre", prefixes)
+        self.assertIn("## code postal sous une ligne de nom ou d'établissement",
+                      prefixes)
+        # Les deux générateurs tournent avec la graine 42 dans etat.sh.
+        self.assertEqual(
+            len(re.findall(r"generate_corpus_(identifiant_groupe|cp_sous_ligne)"
+                           r"\.py\"? [^\n]*--seed 42", script)), 2)
+
 
 class LigneDeCommandeTest(unittest.TestCase):
     def lance(self, contenu):

@@ -459,7 +459,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-389 | code | Test de coût instable `cout_helper_test.dart` (« un à-coup de charge isolé… ») : deux échecs isolés en CI sur des PR sans code (#678, `ecluse_ingest` ; #691, `ecluse_core`), verts à la relance ; le rendre robuste sans affaiblir la détection d'un coût non linéaire (décision du 5 décembre, point 50) | — | fusionnée |
 | P2-390 | code | Faux positifs de P2-383 (#692) : un montant ou un numéro groupé pris pour un FINESS (« Facture : 1 234 567 890 124 euros. » → « 1 234 [FINESS_1] euros », « 0 800 850 547 ») ; rapport de la sonde sur #692 (décision du 5 décembre, point 51) | P2-383 | à faire |
 | P2-391 | code | Faux positifs de P2-386 (#696) : commune homonyme d'un mot courant sous un nombre du bon département (« Total 3⏎37000⏎Tours », « ⏎84100⏎Orange », 62 cas) et grande commune après un nombre sans contrôle du département (« RIB 30006 00001⏎Paris ») ; 109 communes à « œ » absentes de la table (décision du 5 décembre, point 51) | P2-386 | à faire |
-| P2-392 | code | Brancher dans `bench/etat.sh` et `bench/etat_attendu.py` les corpus de P2-381 (identifiants groupés) et P2-382 (code postal sous une ligne) : les gains de #692 et #696 ne sont suivis par aucune ligne du tableau de bord (décision du 5 décembre, point 52) | P2-386 | à faire |
+| P2-392 | code | Brancher dans `bench/etat.sh` et `bench/etat_attendu.py` les corpus de P2-381 (identifiants groupés) et P2-382 (code postal sous une ligne) : les gains de #692 et #696 ne sont suivis par aucune ligne du tableau de bord (décision du 5 décembre, point 52) | P2-386 | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
