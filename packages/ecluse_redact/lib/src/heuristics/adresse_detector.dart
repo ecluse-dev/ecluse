@@ -1307,6 +1307,14 @@ final class AdresseDetector implements EntityDetector {
     '^$_motCommune(?:[ \\u00A0\\u202F-]+(?:$_connecteurs)*$_motCommune){0,2}\$',
   );
 
+  /// Ligne qui finit par « Cedex » et son numéro facultatif (P2-396), toutes
+  /// casses ; le groupe 1 est ce qui précède (la commune, sans virgule ni blanc
+  /// final).
+  static final RegExp _cedexFinDeLigne = RegExp(
+    '^(.+?),?$_h+$_cedex(?:$_h+\\d{1,2})?\$',
+    caseSensitive: false,
+  );
+
   /// Fin de la commune qui occupe, seule, la ligne qui commence en [debut]
   /// (P2-363, « 75001⏎Paris ») ; `null` sinon. Trois signaux, dans cet ordre :
   /// un nom du référentiel (grandes communes, noms longs), sinon la forme
@@ -1339,6 +1347,21 @@ final class AdresseDetector implements EntityDetector {
     if (ligne.isEmpty) return null;
     if (communesGrandes.contains(normName(ligne).replaceAll('-', ' '))) {
       return fin;
+    }
+    // P2-396 : « Paris Cedex », « Lyon CEDEX 03 » : la ligne n'est plus le nom
+    // d'une commune, mais ce qui précède « Cedex » l'est. La ligne entière est prise, « Cedex » et son numéro
+    // compris. Seules les communes connues (grandes communes, table du
+    // département) comptent, pas la forme : « Quantité⏎73519⏎Total Cedex 3 »
+    // reste en clair (témoin). Sens « masquer davantage » : on n'arrive ici que
+    // si la ligne entière n'a pas été reconnue plus haut.
+    final cedex = _cedexFinDeLigne.firstMatch(ligne);
+    if (cedex != null) {
+      final base = cedex.group(1)!;
+      if (communesGrandes.contains(normName(base).replaceAll('-', ' ')) ||
+          (departement != null &&
+              _estCommuneDuDepartement(base, departement))) {
+        return fin;
+      }
     }
     // P2-386 : la ligne est exactement une commune du département du code
     // postal, quelle que soit la ligne d'avant. Le département est ce qui rend
