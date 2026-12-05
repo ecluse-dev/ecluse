@@ -459,7 +459,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-389 | code | Test de coût instable `cout_helper_test.dart` (« un à-coup de charge isolé… ») : deux échecs isolés en CI sur des PR sans code (#678, `ecluse_ingest` ; #691, `ecluse_core`), verts à la relance ; le rendre robuste sans affaiblir la détection d'un coût non linéaire (décision du 5 décembre, point 50) | — | fusionnée |
 | P2-390 | code | Faux positifs de P2-383 (#692) : un montant ou un numéro groupé pris pour un FINESS (« Facture : 1 234 567 890 124 euros. » → « 1 234 [FINESS_1] euros », « 0 800 850 547 ») ; rapport de la sonde sur #692 (décision du 5 décembre, point 51) | P2-383 | abandonnée |
 | P2-391 | code | Faux positifs de P2-386 (#696) : commune homonyme d'un mot courant sous un nombre du bon département (« Total 3⏎37000⏎Tours », « ⏎84100⏎Orange », 62 cas) et grande commune après un nombre sans contrôle du département (« RIB 30006 00001⏎Paris ») ; 109 communes à « œ » absentes de la table (décision du 5 décembre, point 51) | P2-386 | à faire |
-| P2-392 | code | Brancher dans `bench/etat.sh` et `bench/etat_attendu.py` les corpus de P2-381 (identifiants groupés) et P2-382 (code postal sous une ligne) : les gains de #692 et #696 ne sont suivis par aucune ligne du tableau de bord (décision du 5 décembre, point 52) | P2-386 | PR ouverte |
+| P2-392 | code | Brancher dans `bench/etat.sh` et `bench/etat_attendu.py` les corpus de P2-381 (identifiants groupés) et P2-382 (code postal sous une ligne) : les gains de #692 et #696 ne sont suivis par aucune ligne du tableau de bord (décision du 5 décembre, point 52) | P2-386 | fusionnée |
+| P2-393 | mesure | « NOM, Prénom » : variantes en clair sur `main` relevées par la sonde sur #684 (espace insécable avant la virgule, homoglyphe cyrillique, particules « DE LA » / « DU », nom à chiffre, mot de lieu + nom) (décision du 5 décembre, point 56) | — | à faire |
+| P2-394 | mesure | Restauration fausse quand un même patronyme revient sous deux formes (« VERDIER, Sophie est suivie. Mme VERDIER sortira. ») : mesure sur `Ecluse.restore` (décision du 5 décembre, point 56) | — | à faire |
+| P2-395 | mesure | FINESS groupé laissé en partie en clair après une date (2-3-3-1 : 21/840 ; 3-3-3 : 5/840, ligne de #706) : quels chiffres restent et pourquoi (décision du 5 décembre, point 56) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3228,3 +3231,46 @@ régénéré par le pilote.
 **Fichiers prévus** : `bench/etat.sh`, `bench/etat_attendu.py`, leurs tests sous `bench/`.
 **Fini quand** : `etat.sh` imprime les deux familles par type et format, 0 ÉCHEC ; les tests de
 `bench/` sont verts ; le temps total de `etat.sh` n'augmente pas de plus de 10 %.
+
+### P2-393 — Variantes de « NOM, Prénom » en clair : mesure (mesure)
+
+Décision 56. Au 5e passage de la sonde sur #684, 74 fuites anciennes, identiques sur `main` et
+sur la PR : un homonyme suivi d'une espace insécable avant la virgule (« GARDE⍽, Hélène… »), un
+nom avec un homoglyphe cyrillique (« MАS, Pierre »), les particules « DE LA » et « DU » laissées
+devant le jeton, un nom abîmé par un chiffre (« 0LIVIER », « DUPONT 2 », « LE B0N »), un nom
+précédé de « Bâtiment », « Secteur » ou « Unité ». Générer un corpus synthétique (graine fixe)
+par famille × séparateur × contexte et mesurer sur `Ecluse.redact` : patronymes en clair (en
+tout, en partie), par famille, avec un témoin de faux positifs par famille. Rien corriger.
+Proposer une tâche de code par famille dans le sens « masquer davantage » (piste prioritaire :
+normalisation avant détection, espaces et homoglyphes), triée par fréquence attendue.
+**Fichiers prévus** : un générateur et un scoreur sous `bench/`, leurs tests, `agent/specs/P2-393.md`.
+**Fini quand** : chiffres par famille sur `Ecluse.redact`, reproductibles (graine), et liste de
+tâches de code proposées, chacune avec son témoin.
+
+### P2-394 — Restauration fausse d'un patronyme répété : mesure (mesure)
+
+Décision 56. La sonde relève deux restaurations fausses identiques sur `main` : « VERDIER,
+Sophie est suivie. Mme VERDIER sortira. » et « Fille : Claire MAS, 06 12 34 56 78.⏎MAS, Pierre
+est suivi. ». `Ecluse.restore(r.maskedText, r.mapping)` ne rend pas le texte d'origine : c'est
+une atteinte à l'invariant de traçabilité (règle 3), plus grave qu'un faux positif. Générer un
+corpus synthétique (graine fixe) où un même patronyme revient sous plusieurs formes (« NOM,
+Prénom », civilité + NOM, Prénom NOM, liste), et mesurer le taux de restauration fausse et la
+forme de l'écart (jeton laissé, mot doublé, mot perdu). Rien corriger ; localiser l'étape en
+cause (détection, résolution des chevauchements, pseudonymes cohérents, restauration) et
+proposer une tâche de code.
+**Fichiers prévus** : un générateur et un scoreur sous `bench/`, leurs tests, `agent/specs/P2-394.md`.
+**Fini quand** : taux de restauration fausse par forme sur `Ecluse.redact` + `Ecluse.restore`,
+reproductible, étape en cause identifiée et tâche de code proposée.
+
+### P2-395 — FINESS groupé en partie en clair après une date : mesure (mesure)
+
+Décision 56. Le tableau de bord (#706, `Ecluse.redact`, graine 42) compte 26 identifiants en
+partie en clair sur 8 400 : FINESS 2-3-3-1 après une date (21/840) et 3-3-3 après une date
+(5/840). Pour chacun, dire quels chiffres restent en clair, quelle entité l'emporte (date,
+téléphone, autre) et pourquoi au résolveur. Rien corriger. Rappel : P2-390 a montré qu'une règle
+qui libère un nombre groupé libère aussi un vrai FINESS ; la tâche de code proposée ne peut aller
+que dans le sens « masquer davantage ».
+**Fichiers prévus** : un script d'analyse sous `bench/`, son test, `agent/specs/P2-395.md`.
+**Fini quand** : les 26 documents expliqués un par un (identifiant de document, jamais le
+texte), et une tâche de code proposée avec son témoin de faux positifs.
+
