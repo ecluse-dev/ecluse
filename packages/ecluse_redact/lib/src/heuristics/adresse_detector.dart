@@ -486,17 +486,46 @@ final class AdresseDetector implements EntityDetector {
           ? null
           : debut - 1;
     }
-    var depart = debut > _fenetreCommune ? debut - _fenetreCommune : 0;
     // `debut` peut valoir 0 (le type de voie ouvre le texte) : rien ne le
-    // précède, et `lastIndexOf` refuse un départ négatif (P2-372).
+    // précède (P2-372).
     if (debut < 1) return null;
-    final ligne = text.lastIndexOf('\n', debut - 1);
-    if (ligne >= depart) depart = ligne + 1;
+    // Remontée bornée à la fenêtre (P2-373) : sur un texte d'une seule ligne
+    // (la vue de détection recolle les fins de ligne), `lastIndexOf` remontait
+    // jusqu'au début du texte à chaque adresse.
+    final depart = _debutDeLigneBorne(text, debut, _fenetreCommune);
     final m = _codePostalAvantVoie.firstMatch(text.substring(depart, debut));
     return m == null ? null : depart + m.start;
   }
 
   static bool _estChiffre(int c) => c >= 0x30 && c <= 0x39;
+
+  /// Début de la ligne qui contient [pos], sans remonter de plus de [max]
+  /// caractères : `max(début de ligne, pos - max)` (P2-373).
+  ///
+  /// Pourquoi pas `lastIndexOf('\n', …)` : la vue de détection recolle les
+  /// fins de ligne qui suivent un chiffre (« CEDEX 9⏎70000 » → « CEDEX 9
+  /// 70000 »), si bien qu'une liste d'adresses devient une seule ligne ;
+  /// `lastIndexOf` remonte alors jusqu'au début du texte à chaque adresse, et
+  /// le coût devient quadratique (40 000 lignes en 122 s, P2-364). Chaque
+  /// appelant n'utilise de toute façon que les [max] derniers caractères.
+  static int _debutDeLigneBorne(String text, int pos, int max) {
+    final plancher = pos > max ? pos - max : 0;
+    for (var k = pos - 1; k >= plancher; k--) {
+      if (text.codeUnitAt(k) == 0x0A) return k + 1;
+    }
+    return plancher;
+  }
+
+  /// Fin de la ligne qui contient [pos] (index du saut de ligne, ou fin du
+  /// texte), sans avancer de plus de [max] caractères : `min(fin de ligne,
+  /// pos + max)`. Pendant de [_debutDeLigneBorne] (P2-373).
+  static int _finDeLigneBornee(String text, int pos, int max) {
+    final plafond = text.length - pos > max ? pos + max : text.length;
+    for (var k = pos; k < plafond; k++) {
+      if (text.codeUnitAt(k) == 0x0A) return k;
+    }
+    return plafond;
+  }
 
   /// Borne sûre : le début d'un autre « code postal + commune » (P2-344,
   /// décision du 3 décembre, point 26). Quand le « type de voie » est un mot de
@@ -788,8 +817,7 @@ final class AdresseDetector implements EntityDetector {
   /// quatre mots ou plus : le motif de commune prend un mot puis trois au plus
   /// (`_codePostalCommune`), le nom a donc touché son plafond (P2-351).
   static bool _communeAuPlafond(String text, int fin) {
-    final ligne = text.lastIndexOf('\n', fin > 0 ? fin - 1 : 0) + 1;
-    final debut = fin - ligne > 160 ? fin - 160 : ligne;
+    final debut = _debutDeLigneBorne(text, fin, 160);
     final segment = text.substring(debut, fin);
     Match? dernier;
     for (final m in _codePostalEnFinDeLigne.allMatches(segment)) {
@@ -826,12 +854,10 @@ final class AdresseDetector implements EntityDetector {
 
   static List<({int start, int end, bool structurel})> _entitesVoisines(
       String text, int debut, int fin) {
-    final ligneDebut = text.lastIndexOf('\n', debut > 0 ? debut - 1 : 0) + 1;
-    var ligneFin = text.indexOf('\n', fin);
-    if (ligneFin < 0) ligneFin = text.length;
-    final a =
-        debut - _fenetreAvant > ligneDebut ? debut - _fenetreAvant : ligneDebut;
-    final b = fin + _fenetreApres < ligneFin ? fin + _fenetreApres : ligneFin;
+    // Recherches bornées aux fenêtres (P2-373) : la ligne entière n'est jamais
+    // lue, ce qui rendait le coût quadratique sur un texte d'une seule ligne.
+    final a = _debutDeLigneBorne(text, debut, _fenetreAvant);
+    final b = _finDeLigneBornee(text, fin, _fenetreApres);
     final fenetre = text.substring(a, b);
     final res = <({int start, int end, bool structurel})>[];
     for (var i = 0; i < _detecteursVoisins.length; i++) {
@@ -1187,16 +1213,8 @@ final class AdresseDetector implements EntityDetector {
   /// Entité de nom de `[debut, fin)` (fenêtre bornée sur la ligne, comme
   /// [_entitesVoisines]) qui commence à [position] ; sa fin, ou `null`.
   static int? _finNomEn(String text, int position) {
-    final ligneDebut =
-        text.lastIndexOf('\n', position > 0 ? position - 1 : 0) + 1;
-    var ligneFin = text.indexOf('\n', position);
-    if (ligneFin < 0) ligneFin = text.length;
-    final a = position - _fenetreAvant > ligneDebut
-        ? position - _fenetreAvant
-        : ligneDebut;
-    final b = position + _fenetreApres < ligneFin
-        ? position + _fenetreApres
-        : ligneFin;
+    final a = _debutDeLigneBorne(text, position, _fenetreAvant);
+    final b = _finDeLigneBornee(text, position, _fenetreApres);
     for (final e in const NameDetector().detect(text.substring(a, b))) {
       if (e.start + a == position) return e.end + a;
     }
@@ -1255,10 +1273,21 @@ final class AdresseDetector implements EntityDetector {
     if (ligne == 0) return true;
     var fin = ligne - 1;
     if (fin > 0 && text.codeUnitAt(fin - 1) == 0x0D) fin--;
-    final debut = text.lastIndexOf('\n', fin > 0 ? fin - 1 : 0) + 1;
-    final avant = text.substring(debut < fin ? debut : fin, fin).trim();
-    if (avant.isEmpty || avant.endsWith(':')) return true;
-    return RegExp(r'\d').hasMatch(avant);
+    // Le résultat est vrai si la ligne d'avant, une fois ses blancs retirés, est
+    // vide, finit par « : » ou contient un chiffre. Un chiffre, où qu'il soit
+    // sur la ligne, suffit : la remontée s'arrête au premier trouvé (P2-373).
+    // La ligne entière reste lue sinon (sa longueur compte dans le verdict),
+    // mais chaque ligne n'est lue que pour l'appel de la ligne qui la suit :
+    // le coût total reste linéaire.
+    var debut = fin;
+    while (debut > 0) {
+      final c = text.codeUnitAt(debut - 1);
+      if (c == 0x0A) break;
+      if (_estChiffre(c)) return true;
+      debut--;
+    }
+    final avant = text.substring(debut, fin).trim();
+    return avant.isEmpty || avant.endsWith(':');
   }
 
   /// Ligne faite seulement d'une commune : un à trois mots de commune
