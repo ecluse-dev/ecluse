@@ -150,6 +150,28 @@ ATTENDU = [
         (r"^  adresses annotées : \d+ perdue\(s\) sur \d+", 1,
          "règle candidate simulée, adresses perdues"),
     ]),
+    ("## identifiants groupés précédés d'un nombre", [
+        (r"^identifiant groupé : \d+ documents, \d+ identifiant\(s\) entièrement en clair, "
+         r"\d+ en partie, \d+ refus", 1, "synthèse (P2-381, P2-392)"),
+        (r"^  type_id=(finess|rpps|nir) : \d+ en clair, \d+ en partie / \d+", 3,
+         "par type : FINESS, RPPS, NIR"),
+        (r"^  format=(brut|g333|g2331|g551|g122222|g122222_point|g_nir_espace|g_nir_point) : "
+         r"\d+ en clair, \d+ en partie / \d+", 8, "par format"),
+        (r"^  avant=(aucun|nombre|nombre_court|date_chiffres|date_lettres|ch_nombre) : "
+         r"\d+ en clair, \d+ en partie / \d+", 6, "par ce qui précède"),
+    ]),
+    ("## code postal sous une ligne de nom ou d'établissement", [
+        (r"^cp-sous-ligne cp_sous_ligne TOTAL=tous  docs \d+  code postal en clair \d+/\d+  "
+         r"commune en clair \d+/\d+  code postal ET commune en clair \d+/\d+", 1,
+         "synthèse du groupe cp_sous_ligne (P2-382, P2-392)"),
+        (r"^cp-sous-ligne cp_sous_ligne forme=(cp_commune|cp_seul)  docs \d+", 2,
+         "par forme : cp_commune (cible de #696), cp_seul"),
+        (r"^cp-sous-ligne cp_sous_ligne famille=\w+  docs \d+", 8, "par famille de ligne précédente"),
+        (r"^cp-sous-ligne temoin_nombre TOTAL=tous  docs \d+  nombre masqué à tort \d+/\d+", 1,
+         "témoin de faux positifs : nombre à cinq chiffres masqué à tort"),
+        (r"^cp-sous-ligne temoin_nombre famille=\w+  docs \d+  nombre masqué à tort", 8,
+         "témoin, par famille de ligne précédente"),
+    ]),
     ("## communes : nom en partie en clair après CEDEX", [
         (r"^cedex commune longue : \d+ adresses, \d+ avec au moins un "
          r"caractère en clair", 1, "balayage des communes (P2-178)"),

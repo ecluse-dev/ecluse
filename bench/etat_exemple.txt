@@ -457,6 +457,48 @@ règle candidate « nom suivi d'un mot en minuscules » (simulée dans le banc, 
     position=debut_ligne : 36 / 144 perdue(s)
     position=debut_texte : 36 / 144 perdue(s)
     suite=minuscule : 108 / 108 perdue(s)
+## identifiants groupés précédés d'un nombre (P2-381, P2-392) : Ecluse.redact (chemin du produit)
+identifiant groupé : 8400 documents, 0 identifiant(s) entièrement en clair, 26 en partie, 0 refus, 370 type(s) faux ou non couvert(s)
+  type_id=finess : 0 en clair, 26 en partie / 2520 (1.0 %)
+  type_id=nir : 0 en clair, 0 en partie / 2520 (0.0 %)
+  type_id=rpps : 0 en clair, 0 en partie / 3360 (0.0 %)
+  format=brut : 0 en clair, 0 en partie / 2520 (0.0 %)
+  format=g122222 : 0 en clair, 0 en partie / 840 (0.0 %)
+  format=g122222_point : 0 en clair, 0 en partie / 840 (0.0 %)
+  format=g2331 : 0 en clair, 21 en partie / 840 (2.5 %)
+  format=g333 : 0 en clair, 5 en partie / 840 (0.6 %)
+  format=g551 : 0 en clair, 0 en partie / 840 (0.0 %)
+  format=g_nir_espace : 0 en clair, 0 en partie / 840 (0.0 %)
+  format=g_nir_point : 0 en clair, 0 en partie / 840 (0.0 %)
+  avant=aucun : 0 en clair, 0 en partie / 400 (0.0 %)
+  avant=ch_nombre : 0 en clair, 0 en partie / 1600 (0.0 %)
+  avant=date_chiffres : 0 en clair, 26 en partie / 1600 (1.6 %)
+  avant=date_lettres : 0 en clair, 0 en partie / 1600 (0.0 %)
+  avant=nombre : 0 en clair, 0 en partie / 1600 (0.0 %)
+  avant=nombre_court : 0 en clair, 0 en partie / 1600 (0.0 %)
+    finess/g2331/date_chiffres : 0 en clair, 21 en partie / 160
+    finess/g333/date_chiffres : 0 en clair, 5 en partie / 160
+## code postal sous une ligne de nom ou d'établissement (P2-382, P2-392) : Ecluse.redact (chemin du produit)
+cp-sous-ligne cp_sous_ligne TOTAL=tous  docs 1280  code postal en clair 640/1280  commune en clair 0/640  code postal ET commune en clair 0/640  ligne précédente en clair 10/640  refus 0
+cp-sous-ligne cp_sous_ligne famille=nom  docs 160  code postal en clair 80/160  commune en clair 0/80  code postal ET commune en clair 0/80  ligne précédente en clair 0/160  refus 0
+cp-sous-ligne cp_sous_ligne forme=cp_commune  docs 640  code postal en clair 0/640  commune en clair 0/640  code postal ET commune en clair 0/640  ligne précédente en clair 3/320  refus 0
+cp-sous-ligne cp_sous_ligne forme=cp_seul  docs 640  code postal en clair 640/640  commune en clair 0/0  code postal ET commune en clair 0/0  ligne précédente en clair 7/320  refus 0
+cp-sous-ligne cp_sous_ligne famille=civilite_nom  docs 160  code postal en clair 80/160  commune en clair 0/80  code postal ET commune en clair 0/80  ligne précédente en clair 0/160  refus 0
+cp-sous-ligne cp_sous_ligne famille=etablissement  docs 160  code postal en clair 80/160  commune en clair 0/80  code postal ET commune en clair 0/80  ligne précédente en clair 10/160  refus 0
+cp-sous-ligne cp_sous_ligne famille=bp  docs 160  code postal en clair 80/160  commune en clair 0/80  code postal ET commune en clair 0/80  ligne précédente en clair 0/0  refus 0
+cp-sous-ligne cp_sous_ligne famille=complement  docs 160  code postal en clair 80/160  commune en clair 0/80  code postal ET commune en clair 0/80  ligne précédente en clair 0/0  refus 0
+cp-sous-ligne cp_sous_ligne famille=date  docs 160  code postal en clair 80/160  commune en clair 0/80  code postal ET commune en clair 0/80  ligne précédente en clair 0/0  refus 0
+cp-sous-ligne cp_sous_ligne famille=libelle  docs 160  code postal en clair 80/160  commune en clair 0/80  code postal ET commune en clair 0/80  ligne précédente en clair 0/0  refus 0
+cp-sous-ligne cp_sous_ligne famille=libelle_nom  docs 160  code postal en clair 80/160  commune en clair 0/80  code postal ET commune en clair 0/80  ligne précédente en clair 0/160  refus 0
+cp-sous-ligne temoin_nombre TOTAL=tous  docs 640  nombre masqué à tort 360/640  (adresse=360)  refus 0
+cp-sous-ligne temoin_nombre famille=nom  docs 80  nombre masqué à tort 40/80  (adresse=40)  refus 0
+cp-sous-ligne temoin_nombre famille=civilite_nom  docs 80  nombre masqué à tort 40/80  (adresse=40)  refus 0
+cp-sous-ligne temoin_nombre famille=etablissement  docs 80  nombre masqué à tort 40/80  (adresse=40)  refus 0
+cp-sous-ligne temoin_nombre famille=bp  docs 80  nombre masqué à tort 40/80  (adresse=40)  refus 0
+cp-sous-ligne temoin_nombre famille=complement  docs 80  nombre masqué à tort 40/80  (adresse=40)  refus 0
+cp-sous-ligne temoin_nombre famille=date  docs 80  nombre masqué à tort 40/80  (adresse=40)  refus 0
+cp-sous-ligne temoin_nombre famille=libelle  docs 80  nombre masqué à tort 80/80  (adresse=80)  refus 0
+cp-sous-ligne temoin_nombre famille=libelle_nom  docs 80  nombre masqué à tort 40/80  (adresse=40)  refus 0
 ## communes : nom en partie en clair après CEDEX (P2-178, P2-180) : Ecluse.redact (chemin du produit)
 cedex commune longue : 139500 adresses, 7 avec au moins un caractère en clair, 0 refus (Ecluse.redact)
   ecriture=libelle : 1 / 34875 en défaut, fuite au caractère 0.0 % (19 / 792263) ; commune 1, mot CEDEX 1, numéro 1

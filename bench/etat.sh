@@ -402,6 +402,32 @@ if produit "code postal en tête, générateur" "$B/flou/corpus_flou_cp_tete.jso
   montre "code postal en tête, Ecluse.redact" -E . 0 non redact run_cp_tete_bench.dart ../../bench/flou/corpus_flou_cp_tete.jsonl --regle-candidate ../../bench/flou/corpus_flou_cinq_chiffres.jsonl || true
 fi
 
+# Identifiants groupés précédés d'un nombre ou d'une date (P2-381, mesure ;
+# P2-383 et P2-384, corrections #692 et suivantes ; P2-392, suivi). FINESS
+# 3-3-3 et 2-3-3-1, RPPS 5-5-1, 1-2-2-2-2-2 espacé et pointé, NIR espacé et
+# pointé, 8 400 phrases. Sans cette ligne, une régression de ces schémas
+# passerait inaperçue : la garde de couverture ne les voit pas. Un identifiant
+# en clair (en tout ou en partie) est une fuite ; un refus n'en est pas une.
+echo "## identifiants groupés précédés d'un nombre (P2-381, P2-392) : Ecluse.redact (chemin du produit)"
+if produit "identifiants groupés, générateur" "$B/flou/corpus_identifiant_groupe.jsonl" python3 "$B/generate_corpus_identifiant_groupe.py" --n 20 --seed 42 --out "$B/flou/corpus_identifiant_groupe.jsonl"; then
+  if produit "identifiants groupés, Ecluse.redact" "$B/flou/pred_identifiant_groupe.jsonl" redact run_redact_bench.dart ../../bench/flou/corpus_identifiant_groupe.jsonl ../../bench/flou/pred_identifiant_groupe.jsonl; then
+    montre "identifiants groupés, score" -E "^identifiant groupé :|^  (type_id|format|avant)=|^    " 0 non dans_B python3 score_identifiant_groupe.py --corpus flou/corpus_identifiant_groupe.jsonl --pred flou/pred_identifiant_groupe.jsonl || true
+  fi
+fi
+
+# Code postal et commune sous une ligne de nom, d'établissement, de BP, de
+# complément, de date ou de libellé (P2-382, mesure ; P2-385 abandonnée, P2-386,
+# correction #696 ; P2-392, suivi). Groupe cp_sous_ligne : code postal laissé en
+# clair par forme (cp_commune : cible de la correction, cp_seul : hors cible) ;
+# groupe temoin_nombre : le témoin de faux positifs (nombre à cinq chiffres qui
+# n'est pas un code postal, masqué à tort).
+echo "## code postal sous une ligne de nom ou d'établissement (P2-382, P2-392) : Ecluse.redact (chemin du produit)"
+if produit "code postal sous une ligne, générateur" "$B/flou/corpus_cp_sous_ligne.jsonl" python3 "$B/generate_corpus_cp_sous_ligne.py" --par-forme 10 --seed 42 --out "$B/flou/corpus_cp_sous_ligne.jsonl"; then
+  if produit "code postal sous une ligne, Ecluse.redact" "$B/flou/pred_cp_sous_ligne.jsonl" redact run_redact_bench.dart ../../bench/flou/corpus_cp_sous_ligne.jsonl ../../bench/flou/pred_cp_sous_ligne.jsonl; then
+    montre "code postal sous une ligne, score" -E "^cp-sous-ligne (cp_sous_ligne|temoin_nombre) (TOTAL|famille|forme)=" 0 non dans_B python3 score_cp_sous_ligne.py flou/corpus_cp_sous_ligne.jsonl flou/pred_cp_sous_ligne.jsonl || true
+  fi
+fi
+
 # Balayage des communes (P2-178, mesure de départ ; P2-180, correction
 # « œ »/faux titre). Les 34 875 communes du référentiel, une fois par
 # écriture (libelle, postale, libelle_espaces, capitales_tirets), avec
