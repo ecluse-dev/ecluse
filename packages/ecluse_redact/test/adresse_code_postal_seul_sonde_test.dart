@@ -3,15 +3,19 @@ import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
 /// Code postal seul sur sa ligne, reprise de #669 (P2-375, décision du
-/// 4 décembre, point 39).
+/// 4 décembre, point 39, et décision 42 du 5 décembre).
 ///
-/// La première version de P2-368 exigeait une « annonce d'adresse » sur la
-/// ligne d'avant : la sonde y a trouvé 17 régressions (une commune réelle
-/// repassait en clair) et 11 faux positifs nouveaux. Une liste de contextes
-/// n'est jamais complète ; la règle est inversée : comportement de `main`
-/// (masquer), sauf si la « commune » n'est faite que de mots courants.
-/// Chaque entrée ci-dessous est un cas du rapport de la sonde ; « ⏎ » y est un
-/// saut de ligne, « ⇥ » une tabulation. Textes synthétiques.
+/// Trois versions successives listaient ce qui ANNONCE une adresse ; la sonde
+/// a trouvé à chaque fois des libellés oubliés (17, 15 puis 45 régressions :
+/// « Code postal : », « CP : », « 12 Clos des Vignes », « Famille Roux »…).
+/// Règle finale, dans le sens sûr : comportement de `main` (le code postal
+/// seul est masqué), SAUF si la dernière ligne non vide avant lui est un
+/// libellé d'une liste fermée de libellés non postaux (« Score : »,
+/// « Résultat : », « Total : », « Lot 7 : »…) ET si la ligne d'après n'est
+/// faite que de mots courants. Un libellé hors liste garde le masquage : faux
+/// positif accepté (principe 0).
+/// Chaque entrée ci-dessous est un cas des rapports de la sonde ; « ⏎ » y est
+/// un saut de ligne, « ⇥ » une tabulation. Textes synthétiques.
 String _brut(String s) => s.replaceAll('⏎', '\n').replaceAll('⇥', '\t');
 
 void main() {
@@ -59,25 +63,20 @@ void main() {
     'Route nationale fermée⏎12345⏎Fin',
     'Square des mots⏎12345⏎Fin',
     'Voie orale⏎12345⏎Stable',
+    'Il habite seul⏎Bilan⏎12345⏎Stable',
+    'Voie 2 fermée⏎Trafic⏎12345⏎Fin',
+    'Mme Durand appelle⏎Résultat du test⏎12345⏎Bon',
+    'Cours de l\'action : 3 hausses⏎Bilan du jour⏎12345⏎Bon',
     'Passage en revue⏎12345⏎Total',
     'Cours du jour⏎12345⏎Bon',
     'Cité dans le rapport⏎12345⏎Bon',
     'Chez le patient : agitation⏎12345⏎Fin',
     'Expédié hier⏎12345⏎Reçu',
-    'Résidence secondaire : non⏎12345⏎Fin',
-    'Courrier :⏎12345⏎Bon',
-    'Adresse IP :⏎12345⏎Valide',
-    'Destinataire :⏎12345⏎Inconnu',
-    'Chez nous :⏎12345⏎Total',
-    'Envoyé le 3 mars⏎12345⏎Reçu',
-    '12345⏎Bon',
     // Les 13 témoins de #660 (hors « Durand », nom possible).
     'Total :⏎54321⏎Remarques',
-    '⏎12000⏎Livraison Rapide',
     'Montant :⏎25000⏎Hors Taxes',
     'Score :⏎12345⏎Bon',
     'Note :⏎12345⏎Voir Annexe',
-    '⏎99999⏎Fin',
     'Dossier :⏎12345⏎Lundi',
     'Question 2 :⏎10000⏎Oui',
     'Compteur :⏎12345⏎Ok',
@@ -118,10 +117,10 @@ void main() {
     });
   }
 
-  // 3e passage de la sonde (P2-375, reprise) : une ligne de mots courants sous
-  // le code postal n'est pas une commune, mais quand une adresse est annoncée
-  // avant (voie, mot d'adresse, civilité sur l'une des deux lignes d'avant), le
-  // code postal reste masqué comme sur `main`. Le mot qui suit peut rester.
+  // 3e et 4e passages de la sonde : ligne de mots courants sous le code
+  // postal, libellé ou voie de toute forme avant. Le libellé n'est pas dans la
+  // liste fermée : le code postal reste masqué comme sur `main` (le mot qui
+  // suit peut rester en clair).
   const annonces = <String>[
     '12 rue des Lilas⏎25290⏎Oui',
     'M. Hugo Roux\r⏎12 rue des Lilas\r⏎25290\r⏎BONJOUR',
@@ -141,6 +140,56 @@ void main() {
     'Mme Durand⏎⏎25290⏎Merci',
     'Domicile :⏎⏎25290⏎Merci',
     'Suivi :⏎3 r. des Lilas⏎25290⏎Merci',
+    // 4e passage : annonce hors liste, hors fenêtre ou non reconnue.
+    'Adresse :⏎⏎⏎25290⏎Merci',
+    'Mme Durand⏎Bât B⏎⏎25290⏎Merci',
+    'Hospitalisé à la Clinique Les Acacias :⏎25290⏎Merci',
+    '12 bis⏎25290⏎Merci',
+    'Patient : Hugo Roux, 54 ans⏎25290⏎Suivi',
+    'Mme Durand⏎⏎⏎25290⏎Merci',
+    '12 ZA des Prés⏎25290⏎Merci',
+    '12 Clos des Vignes⏎25290⏎Merci',
+    '12 Montée du Moulin⏎25290⏎Merci',
+    '4 Rés. Les Pins⏎25290⏎Merci',
+    'Lieu dit 3 Les Prés⏎25290⏎Merci',
+    '2 Rond-Point de l\'Europe⏎25290⏎Merci',
+    '5 Esplanade du Lac⏎25290⏎Merci',
+    '7 Mail des Tilleuls⏎25290⏎Merci',
+    '9 Villa des Roses⏎25290⏎Merci',
+    '3 Domaine du Parc⏎25290⏎Merci',
+    '8 Traverse des Écoles⏎25290⏎Merci',
+    '1 Quartier Saint-Pierre⏎25290⏎Merci',
+    '2 Parvis de l\'Église⏎25290⏎Merci',
+    '4 Côte du Lac⏎25290⏎Merci',
+    '4 Cour des Miracles⏎25290⏎Merci',
+    'Demeurant :⏎25290⏎Merci',
+    'Habitant à :⏎25290⏎Merci',
+    'Résidant :⏎25290⏎Merci',
+    'Code postal :⏎25290⏎Merci',
+    'CP :⏎25290⏎Merci',
+    'Ville :⏎25290⏎Merci',
+    'Expéditeur :⏎25290⏎Merci',
+    'Livraison :⏎25290⏎Merci',
+    'Facturation :⏎25290⏎Merci',
+    'À l\'attention de :⏎25290⏎Merci',
+    'Contact :⏎25290⏎Merci',
+    'Personne de confiance :⏎25290⏎Merci',
+    'Envoyer à :⏎25290⏎Merci',
+    'Domiciliés :⏎25290⏎Merci',
+    'Adresse mail :⏎25290⏎Merci',
+    'Commune :⏎25290⏎Merci',
+    'Lieu de résidence :⏎25290⏎Merci',
+    'Hugo Roux :⏎25290⏎Merci',
+    'DURAND Inès :⏎25290⏎Merci',
+    'Durand, Inès :⏎25290⏎Merci',
+    'DR WEBER⏎⏎25290⏎Merci',
+    'Monsieur et Madame Roux⏎⏎25290⏎Merci',
+    'Famille Roux⏎⏎25290⏎Merci',
+    'Patient : Hugo Roux, 12 ans⏎25290⏎Merci',
+    // Libellés « non postaux » qui ne sont pas seuls sur leur ligne, ou sans
+    // « : » seul sur la ligne : pas dans l'exception.
+    'Mme Durand, Score :⏎25290⏎Merci',
+    'Adresse du lot :⏎25290⏎Merci',
   ];
   for (final texte in annonces) {
     test('${texte.replaceAll('\n', '⏎')} : code postal masqué', () async {
@@ -148,6 +197,30 @@ void main() {
       final r = await Ecluse.redact(entree);
       expect(r.maskedText, isNot(contains(RegExp(r'\d{5}'))),
           reason: r.maskedText);
+      expect(Ecluse.restore(r.maskedText, r.mapping), entree);
+    });
+  }
+
+  // Témoins hors de la liste fermée : faux positifs ACCEPTÉS (comportement de
+  // `main`, décision 42) ; ce test fixe la limite pour qu'elle ne bouge pas en
+  // silence. Le nombre est masqué, rien ne fuit.
+  const fauxPositifsAcceptes = <String>[
+    'Courrier :⏎12345⏎Bon',
+    'Adresse IP :⏎12345⏎Valide',
+    'Destinataire :⏎12345⏎Inconnu',
+    'Chez nous :⏎12345⏎Total',
+    // Sans libellé de la liste : main les masquait déjà.
+    'Envoyé le 3 mars⏎12345⏎Reçu',
+    '12345⏎Bon',
+    '⏎12000⏎Livraison Rapide',
+    '⏎99999⏎Fin',
+  ];
+  for (final texte in fauxPositifsAcceptes) {
+    test('${texte.replaceAll('\n', '⏎')} : faux positif accepté (main)',
+        () async {
+      final entree = _brut(texte);
+      final r = await Ecluse.redact(entree);
+      expect(r.maskedText, isNot(contains('12345')), reason: r.maskedText);
       expect(Ecluse.restore(r.maskedText, r.mapping), entree);
     });
   }
