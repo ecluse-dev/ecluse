@@ -95,7 +95,7 @@ void main() {
       final d = Dossier();
       final r =
           await Ecluse.redact('M. Jean Dupont puis M. Dupont.', dossier: d);
-      expect(r.maskedText, '[NOM_1] puis [NOM_1].');
+      expect(r.maskedText, '[NOM_1] puis [NOM_1.2].');
     });
   });
 
@@ -183,25 +183,43 @@ void main() {
   });
 
   group('jeton littéral dans un texte ultérieur', () {
-    test('avertir, sans modifier le texte', () async {
+    test('protégé par un jeton neuf, restauré à l\'identique', () async {
       final d = Dossier();
       await Ecluse.redact('Mme Sophie Verdier arrive.', dossier: d);
-      final r = await Ecluse.redact('Brouillon : « [NOM_1] a confirmé ».',
-          dossier: d);
-      expect(r.maskedText, 'Brouillon : « [NOM_1] a confirmé ».');
+      const texte = 'Brouillon : « [NOM_1] a confirmé ».';
+      final r = await Ecluse.redact(texte, dossier: d);
+      expect(r.maskedText, 'Brouillon : « [LITTERAL_1] a confirmé ».');
       expect(r.warnings, hasLength(1));
-      expect(r.warnings.single, contains('[NOM_1]'));
-      expect(r.warnings.single, contains('littéral'));
+      expect(r.warnings.single, contains('LITTERAL'));
+      expect(r.warnings.single, isNot(contains('[NOM_1]')));
+      expect(d.restore(r.maskedText), texte);
     });
 
-    test(
-        'un jeton littéral jamais attribué ne déclenche pas d\'avertissement '
-        'et reste évité', () async {
+    test('un littéral dans la valeur d\'une entité est encore signalé',
+        () async {
+      // Le littéral fait partie de la valeur du secret : il n'est pas
+      // remplaçable, la protection des numéros et l'avertissement restent.
+      final d = Dossier();
+      await Ecluse.redact('Mme Sophie Verdier arrive.', dossier: d);
+      final r = await Ecluse.redact(
+          'Connexion : postgres://admin:mot[NOM_1]passe@db.example.fr/base',
+          dossier: d,
+          restoreSecrets: true);
+      expect(r.warnings.any((w) => w.contains('en clair [NOM_1] (littéral)')),
+          isTrue,
+          reason: r.warnings.join(' | '));
+      expect(d.restore(r.maskedText),
+          'Connexion : postgres://admin:mot[NOM_1]passe@db.example.fr/base');
+    });
+
+    test('un jeton littéral jamais attribué est protégé comme les autres',
+        () async {
       final d = Dossier();
       final r = await Ecluse.redact('Cité : [NOM_1]. Mme Sophie Verdier.',
           dossier: d);
-      expect(r.warnings, isEmpty);
-      expect(r.maskedText, 'Cité : [NOM_1]. [NOM_2].');
+      expect(r.warnings, hasLength(1));
+      expect(r.warnings.single, contains('LITTERAL'));
+      expect(r.maskedText, 'Cité : [LITTERAL_1]. [NOM_1].');
     });
   });
 

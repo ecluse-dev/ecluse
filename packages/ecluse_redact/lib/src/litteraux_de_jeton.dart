@@ -1,0 +1,72 @@
+part of 'ecluse.dart';
+
+/// Libellé du jeton qui protège un littéral de forme jeton du texte d'entrée
+/// (P2-400, reprise 1).
+const String _libelleLitteral = 'LITTERAL';
+
+/// Un jeton de cette famille sort de la restauration sans être relu : sa valeur
+/// est le passage du texte d'origine, pas une donnée à retrouver.
+bool _estJetonDeLitteral(String jeton) =>
+    jeton.startsWith('[$_libelleLitteral');
+
+/// Forme d'un jeton dans le texte d'entrée, **tous types** : `[LIBELLE_n]` ou
+/// `[LIBELLE_n.k]`, avec la tolérance de [tolerantTokenPattern] (casse, blancs
+/// autour du libellé, soulignement facultatif ou échappé, crochets échappés à
+/// la Markdown) et **aucune** autour du point, comme la restauration. Les deux
+/// crochets échappés, ou aucun : une barre oblique devant le seul crochet
+/// ouvrant n'est pas prise (elle reste devant le jeton de protection).
+///
+/// Pourquoi tous les types et toute variante, et pas seulement les jetons
+/// attribués : la restauration remplace tout ce qu'elle reconnaît, et un
+/// jeton que ce texte n'a pas encore reçu (document suivant d'un dossier,
+/// numérotation de session, repli d'une variante sur sa base) le serait aussi.
+/// Un passage de cette forme n'est jamais laissé tel quel dans le texte envoyé.
+final RegExp _formeLitterale = () {
+  final sep = r'(?:\\?[ _])*';
+  final libelles = [
+    for (final t in EntityType.values) entityTypeLabel(t),
+    _libelleLitteral,
+  ].map((l) => RegExp.escape(l).replaceAll('_', sep)).join('|');
+  final interieur = '\\s*(?:$libelles)$sep[0-9]+(?:\\.[0-9]+)?\\s*';
+  return RegExp(
+    '\\\\\\[$interieur\\\\\\]|\\[$interieur\\\\?\\]',
+    caseSensitive: false,
+  );
+}();
+
+/// Passages de [text] qui ont la forme d'un jeton et qu'aucune entité de
+/// [entites] (triées, sans chevauchement) ne touche. Un passage qui recouvre
+/// une entité, même en partie, est écarté : il fait alors partie de la valeur
+/// masquée (c'est le cas d'un littéral dans une adresse), que la protection
+/// des numéros (`_freshToken`) couvre.
+List<({int start, int end})> _litterauxHorsEntites(
+    String text, List<DetectedEntity> entites) {
+  if (!text.contains('[')) return const [];
+  final trouves = <({int start, int end})>[];
+  var i = 0;
+  for (final m in _formeLitterale.allMatches(text)) {
+    while (i < entites.length && entites[i].end <= m.start) {
+      i++;
+    }
+    if (i < entites.length && entites[i].start < m.end) continue;
+    trouves.add((start: m.start, end: m.end));
+  }
+  return trouves;
+}
+
+/// Jeton `[LITTERAL_n]` du passage [valeur] : un par passage distinct, même
+/// jeton à chaque occurrence. Il est attribué comme tout jeton (carte, jetons
+/// du dossier) pour que la restauration, le dossier et la session le traitent
+/// comme un jeton émis.
+String _jetonDeLitteral(String valeur, _Etat etat) {
+  final cle = '\u0000litteral\u0000$valeur';
+  var jeton = etat.tokenByIdentity[cle];
+  if (jeton == null) {
+    etat.litteraux++;
+    jeton = '[${_libelleLitteral}_${etat.litteraux}]';
+    etat.tokenByIdentity[cle] = jeton;
+    etat.attribues.add(jeton);
+  }
+  etat.mapping[jeton] = valeur;
+  return jeton;
+}

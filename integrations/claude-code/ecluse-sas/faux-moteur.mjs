@@ -33,7 +33,7 @@ function redact(session, text) {
 function restore(session, text) {
   const table = tables.get(session) ?? new Map()
   const nonRestaures = []
-  const restaure = text.replace(/\[([A-Z_]+)_(\d+)\]/g, (t, type, numero) => {
+  const restaure = text.replace(/\[([A-Z_]+)_(\d+(?:\.\d+)?)\]/g, (t, type, numero) => {
     if (table.has(t)) return table.get(t)
     nonRestaures.push({ type, numero: Number(numero) })
     return t

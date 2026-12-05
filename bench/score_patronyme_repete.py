@@ -37,7 +37,9 @@ import re
 import sys
 from collections import Counter, defaultdict
 
-JETON = re.compile(r"\[[A-ZÉ_]+_\d+\]")
+# P2-400 : `[NOM_1]` ou `[NOM_1.2]` (même numéro, écriture distincte).
+JETON = re.compile(r"\[[A-ZÉ_]+_\d+(?:\.\d+)?\]")
+BASE = re.compile(r"^\[([A-ZÉ_]+_\d+)(?:\.\d+)?\]$")
 
 
 def lire(chemin):
@@ -95,6 +97,23 @@ def jetons_de(doc, sortie, mention):
             if e.get("jeton")}
 
 
+def base_du_jeton(jeton):
+    """`[NOM_1.2]` -> `NOM_1` ; `None` si ce n'est pas un jeton."""
+    m = BASE.match(jeton)
+    return m.group(1) if m else None
+
+
+def lecture_fusionnee(doc, sortie):
+    """Vrai si les deux mentions ont le même numéro de base mais des jetons
+    différents : le texte restauré est exact, mais le LLM lit une seule
+    personne (limite de lecture, spec P2-399 § 1.3)."""
+    m1, m2 = doc["mentions"]
+    j1, j2 = jetons_de(doc, sortie, m1), jetons_de(doc, sortie, m2)
+    b1 = {base_du_jeton(j) for j in j1} - {None}
+    b2 = {base_du_jeton(j) for j in j2} - {None}
+    return bool(b1 & b2) and not (j1 & j2)
+
+
 def etape(doc, sortie):
     m1, m2 = doc["mentions"]
     if not (nom_couvert(doc, sortie, m1) and nom_couvert(doc, sortie, m2)):
@@ -144,6 +163,15 @@ def synthese(docs, sorties):
         n = sum(cl.values())
         print(f"- {g} / {f} : {n} documents ; restauration fausse {cl['faux']} = "
               f"{pct(cl['faux'], n)} ; exacte {cl['exact']} ; refusés {cl['refuse']}")
+    print("\n## Limite de lecture : même numéro de base, jetons distincts "
+          "(restauration exacte, le LLM lit une seule personne)")
+    for g in sorted({d["groupe"] for d in docs}):
+        n = sum(1 for d in docs if d["groupe"] == g
+                and not sorties[d["id"]].get("refuse"))
+        k = sum(1 for d in docs if d["groupe"] == g
+                and not sorties[d["id"]].get("refuse")
+                and lecture_fusionnee(d, sorties[d["id"]]))
+        print(f"- {g} : {k} / {n} = {pct(k, n)}")
     print("\n## Par groupe : étape en cause (documents à restauration fausse)")
     for g in sorted(ret):
         print(f"- {g} : " + ", ".join(f"{k} {v}" for k, v in ret[g].most_common()))

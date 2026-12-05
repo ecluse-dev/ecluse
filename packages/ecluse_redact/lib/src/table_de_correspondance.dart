@@ -29,7 +29,8 @@ final class TableDeCorrespondance {
 
   final Map<String, String> _carte;
 
-  /// Nombre de jetons de la table.
+  /// Nombre de jetons de la table, **variantes comprises** : `[NOM_1]` et
+  /// `[NOM_1.2]` comptent pour deux (P2-400).
   int get length => _carte.length;
 
   bool get isEmpty => _carte.isEmpty;
