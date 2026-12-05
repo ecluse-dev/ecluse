@@ -18,7 +18,7 @@ void main() {
     'AMBULANCE', //
     'COVID', 'COVID-19', 'CAF', 'CPAM', 'DOLIPRANE', //
     'AES', 'SAVS', 'IME', 'SESSAD', //
-    'B12', 'A3', 'C204', //
+    'B12', 'A3', 'C204', 'H24', 'B7', //
   ];
 
   for (final mot in motsDuSoin) {
@@ -97,4 +97,29 @@ void main() {
       expect(r.maskedText, e.value, reason: r.maskedText);
     });
   }
+
+  // 3e reprise : un mot de type nom avec un chiffre glissé (saisie, OCR, numéro
+  // accolé) reste un patronyme possible : masqué. Seule la forme d'un code
+  // (lettre(s) puis chiffres, sigle-chiffres, plus de chiffres que de lettres)
+  // est écartée (B12, A3, C204, COVID-19 ci-dessus).
+  const patronymesAChiffre = [
+    'DUP0NT', 'G1RARD', 'VERD1ER', 'MARTIN2', 'BRUN0', 'R0USSEAU', 'B0N', //
+    'PET1T', 'MAS2', 'GARDE1', //
+  ];
+  for (final mot in patronymesAChiffre) {
+    test('patronyme à chiffre masqué : $mot, Pierre', () async {
+      final r =
+          await Ecluse.redact('$mot, Pierre est suivi par le Dr Lambert.');
+      expect(r.maskedText, startsWith('[NOM_1], [NOM_2] est suivi'),
+          reason: r.maskedText);
+    });
+  }
+
+  test('patronyme à chiffre : le voisin reste masqué', () async {
+    final r = await Ecluse.redact(
+        'DUP0NT, Marie habite 12 rue des Lilas 25000 Besançon. Tél. 06 12 34 56 78.');
+    expect(r.maskedText,
+        '[NOM_1], [NOM_2] habite [ADRESSE_1]. Tél. [TELEPHONE_1].',
+        reason: r.maskedText);
+  });
 }
