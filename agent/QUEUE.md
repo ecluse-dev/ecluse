@@ -466,7 +466,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-396 | code | « Cedex » après une grande commune : « BP 42 75001⏎Paris Cedex » laisse la commune en clair (30/30 au rejeu de l'agent B sur #702, identique sur `main`) (décision du 5 décembre, point 57) | — | à faire |
 | P2-397 | code | Reste d'un FINESS écarté par une lecture qui commence par une date (26/8 400 en partie en clair, mesure P2-395) : le rendre masqué au résolveur (décision du 5 décembre, point 58) | P2-395 | à faire |
 | P2-398 | code | « NOM, Prénom » avec une espace (ordinaire, insécable, fine) avant la virgule laissé en clair (37/40, mesure P2-393) : normaliser les espaces avant lecture, positions d'origine gardées (décision du 5 décembre, point 58) | P2-393 | à faire |
-| P2-399 | code | Restauration fausse d'un patronyme répété (301/360 et 56/108, mesure P2-394) : un jeton par écriture exacte (tâche A de `agent/specs/P2-394.md`) ; arbitrage du mainteneur attendu sur le coût (le LLM ne voit plus que deux écritures désignent la même personne) (décision du 5 décembre, point 58) | P2-394 | humain |
+| P2-399 | spec | Format de jeton « même numéro + variante » (`[NOM_1]` / `[NOM_1.2]`) pour restaurer exactement un patronyme écrit de plusieurs façons (mesure P2-394) : effets sur l'aperçu, le journal d'audit, l'export AIPD et la restauration d'une variante inconnue (décision du 5 décembre, point 59, arbitrage du mainteneur) | P2-394 | à faire |
+| P2-400 | code | Mettre en œuvre le format de jeton de la spec P2-399 dans `identites_de_noms.dart` et la restauration (décision du 5 décembre, point 59) | P2-399 | à faire |
+| P2-401 | code | « NOM, Prénom » suivi d'un verbe lu en une seule entité (tâche B de `agent/specs/P2-394.md`) : évite que « MAS » seul fusionne avec « Claire MAS » (décision du 5 décembre, point 59) | P2-398 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3318,13 +3320,43 @@ du texte d'origine (règle 3). Sens « masquer davantage » seulement.
 U+200B inchangé ; témoins à 0 masqué à tort ; test d'offsets ; garde de couverture 0 moins masqué ;
 voisins testés (décision 41).
 
-### P2-399 — Un jeton par écriture exacte d'un patronyme (code, arbitrage du mainteneur)
+### P2-399 — Format de jeton « même numéro + variante » (spec)
 
-Décision 58. Mesure P2-394 : quand une même personne est écrite de deux façons (« VERDIER,
-Sophie » puis « Mme VERDIER »), la restauration est fausse dans 301 documents sur 360, et dans 56
-sur 108 quand deux personnes partagent un patronyme (le prénom de l'une est rendu à l'autre).
-Cause : `_resolveNomToken` (`identites_de_noms.dart`) donne le même jeton aux deux écritures et
-le `mapping` ne garde qu'une valeur. Tâche A de la spec : un jeton par écriture exacte. Coût : le
-LLM ne voit plus que deux écritures désignent la même personne (limite 5.3). Ce compromis touche
-le produit : la tâche reste `humain` tant que le mainteneur n'a pas tranché.
+Décision 59 (arbitrage du mainteneur, 5 décembre). Mesure P2-394 : quand une même personne est
+écrite de deux façons (« VERDIER, Sophie » puis « Mme VERDIER »), la restauration est fausse dans
+301 documents sur 360, parce que `_resolveNomToken` (`identites_de_noms.dart`) donne un seul
+jeton aux deux écritures et que le `mapping` ne garde qu'une valeur. Le mainteneur a choisi
+l'option « même numéro + variante » : `[NOM_1]` pour la première écriture, `[NOM_1.2]` pour la
+suivante. La restauration redevient exacte et le LLM garde l'indice qu'il s'agit de la même
+personne. Concevoir, sans code de production :
+- la syntaxe exacte du jeton et de la variante, et sa compatibilité avec les autres types
+  (`[ADRESSE_1]`…) et avec le format de sortie actuel ;
+- la structure du `mapping` (une valeur par variante) et sa sérialisation chiffrée ;
+- la restauration d'une variante inconnue écrite par le LLM (`[NOM_1.3]`) : écriture principale
+  et signalement, jamais d'échec silencieux (règle 4) ;
+- les effets sur l'aperçu à trois états, le journal d'audit (`ecluse_audit`), l'export AIPD et
+  `ecluse_demo` ;
+- le protocole de mesure, à exécuter par le mainteneur s'il faut un vrai LLM : le LLM
+  recopie-t-il fidèlement `[NOM_1.2]` ? Aucun appel réseau depuis le dépôt ;
+- les tests de non-régression (corpus de P2-394 : 0 / 360 et 0 / 108 visés ; témoins à 0).
+**Fichiers prévus** : `agent/specs/P2-399.md`.
+**Fini quand** : la spec répond à chaque point ci-dessus et propose le « Fini quand » de P2-400.
 
+### P2-400 — Format de jeton « même numéro + variante » (code)
+
+Décision 59. Mettre en œuvre la spec P2-399, telle que fusionnée.
+**Fichiers prévus** : ceux que la spec P2-399 désigne.
+**Fini quand** : celui que la spec P2-399 fixe ; garde de couverture 0 moins masqué ; corpus de
+P2-394 rejoué.
+
+### P2-401 — « NOM, Prénom » suivi d'un verbe lu en une seule entité (code)
+
+Décision 59. Tâche B de `agent/specs/P2-394.md` : « MAS, Pierre est suivi. » est lu comme deux
+entités (« MAS » puis « Pierre ») ; la mention « MAS » seule fusionne alors avec « Claire MAS »
+et le prénom de l'une est rendu à l'autre. Lire « NOM, Prénom » suivi d'un verbe comme une seule
+entité. Sens « masquer davantage » seulement. Écrire d'abord le test qui montre la fusion et le
+témoin de faux positifs (« Merci, Marie », virgule + mot courant).
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/name_detector.dart`, ses tests.
+**Fini quand** : les 4 documents « homonymes virgule » à fusion fausse du corpus de P2-394 à 0 ;
+les 12 « deux_noms virgule mixte verbe » en clair masqués ; témoin à 0 masqué à tort ; garde de
+couverture 0 moins masqué ; voisins testés (décision 41).

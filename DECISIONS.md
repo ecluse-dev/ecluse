@@ -1497,3 +1497,18 @@ restent révisables par le mainteneur.
     restauration juste) attend le mainteneur : le gain sur la règle 3 se paie d'une perte de
     coréférence pour le LLM.
 
+59. **Arbitrages du mainteneur (5 décembre, 17 h 50).**
+    - **P2-399 :** option « même numéro + variante » (`[NOM_1]` / `[NOM_1.2]`) pour restaurer
+      exactement un patronyme écrit de plusieurs façons, sans retirer au LLM l'indice qu'il
+      s'agit de la même personne ; spec courte d'abord (aperçu, audit, export AIPD), puis code
+      (P2-400). La tâche B de la spec P2-394 est lancée (P2-401).
+    - **P2-379 :** pas de nouvelle tentative pour l'instant ; `main` est conservé.
+    - **Règle permanente pour les faux positifs.** Une tâche dont l'objet est un faux positif ne
+      retire un masquage qu'avec **0 régression mesurée sur un corpus de voisins** (nom, adresse,
+      identifiant, établissement, sur la même ligne et les lignes voisines) **écrit avant la
+      correction** et versé dans la PR. Sinon, le faux positif est accepté et noté dans
+      `LIMITES.md`. Origine : P2-375, P2-390 et P2-391, dont chaque exception fondée sur un indice
+      de contexte a laissé passer de vraies données.
+    - **Connecteurs :** le mainteneur retire des trois tâches planifiées tous les connecteurs sauf
+      Claude_Code_Remote (et Context7 pour l'agent A).
+
