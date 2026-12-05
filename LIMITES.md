@@ -153,6 +153,17 @@ contient sont couverts par ce renvoi.
 
 Le détail de chaque point suit.
 
+### « NOM, Prénom » en capitales : un code de chambre est masqué (P2-379)
+
+Un mot en capitales qui contient un chiffre devant « , Prénom » est traité comme un patronyme
+possible et masqué : « Chambre B12, Marc est admis. » → « Chambre [NOM_1], [NOM_2] est admis. »,
+de même « Lit A3, … » et « COVID-19, … ». C'est un sur-masquage, jamais une fuite. Aucune règle
+sur la forme du mot ou sur le mot de lieu qui le précède ne sépare sûrement un code d'un nom abîmé
+par l'OCR (« Chambre DUP0NT, Marie », « Ch. G1RARD, Thomas » : « Ch. » est aussi l'initiale d'un
+prénom) ; quatre essais ont échoué sous la sonde (#684). Seuls les mots du soin et les sigles qui
+ne sont pas des patronymes du fichier INSEE (« CAF », « SAVS », « PLANNING »…) restent lisibles.
+
+
 ---
 
 ## 1. Deux familles de détecteurs, deux niveaux de confiance

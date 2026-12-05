@@ -2041,19 +2041,14 @@ final class NameDetector implements EntityDetector {
   /// l'adresse qui reste en clair (sonde sur #677).
   static bool _patronymeEnCapitalesAdmis(String word, String avant) {
     if (!_estEnCapitales(word)) return false;
-    // Un mot qui contient un chiffre n'est écarté que par le **contexte** :
-    // il suit immédiatement un mot de lieu de soin (« Chambre B12, Marc… »), ou
-    // il figure dans la liste fermée des sigles chiffrés (« COVID-19 »).
-    // Partout ailleurs il reste un patronyme possible, donc masqué comme sur
-    // `main` : l'OCR et la saisie abîment les noms courts (« L1 », « B0 »,
-    // « DUP0NT », « DUPONT-1 ») et leur forme ne se distingue pas d'un code.
-    // Deviner par la forme du mot a échoué trois fois (sonde sur #684). Une
-    // erreur de ce côté-ci coûte un sur-masquage (« B12, Marc » seul), jamais
-    // une fuite. P2-379.
-    if (_chiffre.hasMatch(word) &&
-        (_sigleChiffreAdmis(word) || _suitUnLieuDeSoin(avant))) {
-      return false;
-    }
+    // Aucune exclusion ne repose sur un chiffre : un mot à chiffre devant
+    // « , Prénom » reste un patronyme possible, donc masqué comme sur `main`.
+    // L'OCR et la saisie abîment les noms (« L1 », « B0 », « DUP0NT »,
+    // « DUPONT-1 ») et aucune règle sur la forme ou le contexte (« Chambre »,
+    // « Ch. » est aussi l'initiale d'un prénom) ne sépare sûrement un code
+    // d'un nom mal lu : quatre essais ont échoué (sonde sur #684). Le prix est
+    // un sur-masquage (« Chambre B12, Marc » → « Chambre [NOM_1], … »), jamais
+    // une fuite ; il est noté dans LIMITES.md. P2-379.
     // Mot du soin ou sigle : écarté seulement s'il n'est pas un patronyme connu
     // (INSEE) ; sinon il reste masqué comme avant P2-379.
     if (_motsCadreSoinNormalises.contains(_cleCadre(word)) &&
@@ -2214,27 +2209,6 @@ final class NameDetector implements EntityDetector {
     'HEURE', 'NOTA', 'REF', 'APPEL', 'REUNION', 'STAFF', 'PSY', 'KINE', //
     'AIDE', 'PROTOCOLE', 'CONTROLE', //
   };
-
-  static final RegExp _chiffre = RegExp(r'\d');
-
-  /// Liste fermée des sigles chiffrés qui ne sont jamais un patronyme.
-  static const Set<String> _siglesChiffres = {'COVID-19', 'SARS-COV-2'};
-
-  static bool _sigleChiffreAdmis(String word) =>
-      _siglesChiffres.contains(_foldAccents(word.toLowerCase())
-          .toUpperCase()
-          .replaceAll(RegExp('[\u2010-\u2015]'), '-'));
-
-  /// Mot de lieu de soin, juste avant un code (« Chambre », « Ch. », « Lit »…),
-  /// en fin de [avant], séparé du code par des espaces ou tabulations seuls.
-  static final RegExp _motDeLieuDeSoinFinal =
-      RegExp(r'(?:^|[^a-z])(?:chambre|ch|lit|salle|box|bureau|piece|porte|bat|'
-          r'batiment|etage|secteur|unite)\.?[ \t\u00a0\u202f]+$');
-
-  static bool _suitUnLieuDeSoin(String avant) {
-    final fin = avant.length > 24 ? avant.substring(avant.length - 24) : avant;
-    return _motDeLieuDeSoinFinal.hasMatch(_foldAccents(fin.toLowerCase()));
-  }
 
   /// Mots du soin, sigles d'organismes et de structures, médicaments qui
   /// ouvrent un « MOT, Prénom » sans être un patronyme (3e rapport de la sonde

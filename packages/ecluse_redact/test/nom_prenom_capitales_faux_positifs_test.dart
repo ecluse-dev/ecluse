@@ -16,7 +16,7 @@ void main() {
     'REMPLAÇANT', 'ÉTAGE', 'LIT', 'DIRECTION', 'SECRÉTARIAT', //
     'ASTREINTE', 'PHARMACIE', 'LABO', 'BIOLOGIE', 'TRANSPORT', //
     'AMBULANCE', //
-    'COVID', 'COVID-19', 'CAF', 'CPAM', 'DOLIPRANE', //
+    'COVID', 'CAF', 'CPAM', 'DOLIPRANE', //
     'AES', 'SAVS', 'IME', 'SESSAD', //
   ];
 
@@ -25,31 +25,6 @@ void main() {
       final r = await Ecluse.redact('$mot, Marc doit rappeler la famille.');
       expect(r.maskedText, '$mot, [NOM_1] doit rappeler la famille.',
           reason: r.maskedText);
-    });
-  }
-
-  const codes = <String, String>{
-    'Chambre B12, Marc est admis.': 'Chambre B12, [NOM_1] est admis.',
-    'Lit A3, Marc est admis.': 'Lit A3, [NOM_1] est admis.',
-    'Salle C204, Marc attend.': 'Salle C204, [NOM_1] attend.',
-    'Ch. B7, Marc attend.': 'Ch. B7, [NOM_1] attend.',
-    'Box H24, Marc attend.': 'Box H24, [NOM_1] attend.',
-    'CHAMBRE B12, Marc est admis.': 'CHAMBRE B12, [NOM_1] est admis.',
-    'Bât. A3, Marc est admis.': 'Bât. A3, [NOM_1] est admis.',
-    'Bâtiment C2, Marc est admis.': 'Bâtiment C2, [NOM_1] est admis.',
-    'Étage B2, Marc est admis.': 'Étage B2, [NOM_1] est admis.',
-    'Unité B3, Marc est admis.': 'Unité B3, [NOM_1] est admis.',
-    'Secteur Z9, Marc est admis.': 'Secteur Z9, [NOM_1] est admis.',
-    'Pièce B12, Marc est admis.': 'Pièce B12, [NOM_1] est admis.',
-    'Porte C4, Marc est admis.': 'Porte C4, [NOM_1] est admis.',
-    'Bureau D12, Marc est admis.': 'Bureau D12, [NOM_1] est admis.',
-    'Le patient en chambre B12, Marc est admis.':
-        'Le patient en chambre B12, [NOM_1] est admis.',
-  };
-  for (final e in codes.entries) {
-    test('code à chiffres lisible : ${e.key}', () async {
-      final r = await Ecluse.redact(e.key);
-      expect(r.maskedText, e.value, reason: r.maskedText);
     });
   }
 
@@ -110,11 +85,10 @@ void main() {
     });
   }
 
-  // 4e reprise : un mot contenant un chiffre n'est écarté que par le
-  // contexte (il suit immédiatement un mot de lieu de soin) ou s'il est dans
-  // la liste fermée COVID-19 / SARS-CoV-2. Ailleurs il reste un patronyme
-  // possible : masqué, comme sur `main`. Ce sont les cas des 2e et 3e rapports
-  // de la sonde sur #684 (noms à chiffre glissé, noms courts, nom-tiret-numéro).
+  // 5e reprise : aucune exclusion ne repose sur un chiffre. Un mot à chiffre
+  // devant « , Prénom » est masqué comme sur `main`, quel que soit son
+  // contexte (mot de lieu, sigle). Cas des 2e, 3e et 4e rapports de la sonde
+  // sur #684 (noms à chiffre glissé, noms courts, nom-tiret-numéro, codes).
   const patronymesAChiffre = [
     'DUP0NT', 'G1RARD', 'VERD1ER', 'MARTIN2', 'BRUN0', 'R0USSEAU', 'B0N', //
     'PET1T', 'MAS2', 'GARDE1', 'L1', 'LI2', 'LY1', 'NG1', 'MA2', 'H0', //
@@ -123,6 +97,7 @@ void main() {
     'MAS-2', 'GARDE-1', 'LE-2', 'LE-12', 'LY-3', //
     // Codes sans mot de lieu devant : masqués (sur-masquage sans fuite).
     'B12', 'A3', 'C204', 'H24', 'B7', 'T2A', 'SSR2', 'COVID19', //
+    'COVID-19', 'SARS-COV-2', //
   ];
   for (final mot in patronymesAChiffre) {
     test('mot à chiffre sans mot de lieu masqué : $mot, Pierre', () async {
@@ -148,13 +123,70 @@ void main() {
         '1. [NOM_1], [NOM_2] est suivie.\n2. [NOM_3], [NOM_4] est suivi.',
     'DUP0NT, Marie habite 12 rue des Lilas 25000 Besançon. Tél. 06 12 34 56 78.':
         '[NOM_1], [NOM_2] habite [ADRESSE_1]. Tél. [TELEPHONE_1].',
-    'Chambre B12, Marc DUPONT est admis.': 'Chambre B12, [NOM_1] est admis.',
+    'Chambre B12, Marc DUPONT est admis.':
+        'Chambre [NOM_1], [NOM_2] est admis.',
   };
   for (final e in voisinsDuMotAChiffre.entries) {
     test('mot à chiffre : voisins gardés : ${e.key.replaceAll('\n', '⏎')}',
         () async {
       final r = await Ecluse.redact(e.key);
       expect(r.maskedText, e.value, reason: r.maskedText);
+    });
+  }
+
+  // Accepté et noté dans LIMITES.md : un code de chambre devant « , Prénom »
+  // est masqué comme un patronyme (sur-masquage, jamais une fuite). Le prénom
+  // reste masqué aussi.
+  const codesDeLieuMasques = <String, String>{
+    'Chambre B12, Marc est admis.': 'Chambre [NOM_1], [NOM_2] est admis.',
+    'Lit A3, Marc est admis.': 'Lit [NOM_1], [NOM_2] est admis.',
+    'Salle C204, Marc attend.': 'Salle [NOM_1], [NOM_2] attend.',
+    'Ch. B7, Marc attend.': 'Ch. [NOM_1], [NOM_2] attend.',
+    'Box H24, Marc attend.': 'Box [NOM_1], [NOM_2] attend.',
+    'COVID-19, Marc est isolé.': '[NOM_1], [NOM_2] est isolé.',
+  };
+  for (final e in codesDeLieuMasques.entries) {
+    test('code de lieu masqué (sur-masquage accepté) : ${e.key}', () async {
+      final r = await Ecluse.redact(e.key);
+      expect(r.maskedText, e.value, reason: r.maskedText);
+    });
+  }
+
+  // 4e rapport de la sonde : 25 régressions « mot de lieu + patronyme à
+  // chiffre » ; plus aucune ne doit laisser le mot à chiffre en clair.
+  final apresMotDeLieu = <String, String>{
+    'Dr Ch. DUP0NT, Marie est suivie.': 'DUP0NT',
+    'Signé : Ch. G1RARD, Thomas est d\'accord.': 'G1RARD',
+    'Vu au bureau G1RARD, Thomas pour un bilan.': 'G1RARD',
+    'Transfert en chambre DUP0NT, Marie est installée.': 'DUP0NT',
+    'Chambre DUP0NT, Marie est suivi.': 'DUP0NT',
+    'chambre L1, Pierre est suivi.': 'L1',
+    'CHAMBRE G1RARD, Thomas est suivi.': 'G1RARD',
+    'Ch. LE1, Sophie est suivi.': 'LE1',
+    'ch. MAS2, Pierre est suivi.': 'MAS2',
+    'Ch L1, Pierre est suivi.': 'L1',
+    'Lit B0, Jean est suivi.': 'B0',
+    'lit DUPONT-1, Marie est suivi.': 'DUPONT-1',
+    'Salle DUP0NT, Marie est suivi.': 'DUP0NT',
+    'Box L1, Pierre est suivi.': 'L1',
+    'Bureau G1RARD, Thomas est suivi.': 'G1RARD',
+    'Pièce LE1, Sophie est suivi.': 'LE1',
+    'Porte MAS2, Pierre est suivi.': 'MAS2',
+    'Bât. B0, Jean est suivi.': 'B0',
+    'Bat DUPONT-1, Marie est suivi.': 'DUPONT-1',
+    'Étage L1, Pierre est suivi.': 'L1',
+    'Chambre\u00a0DUP0NT, Marie est suivie.': 'DUP0NT',
+    'Chambre\u202fL1, Pierre est suivi.': 'L1',
+    'Chambre\tLE1, Sophie est suivie.': 'LE1',
+    'Dossier comporte${' ' * 19}L1, Pierre est suivi.': 'L1',
+    'Dossier comporte${'\t' * 19}DUP0NT, Marie est suivie.': 'DUP0NT',
+  };
+  for (final e in apresMotDeLieu.entries) {
+    test(
+        'patronyme à chiffre après un mot de lieu masqué : '
+        '${e.key.replaceAll('\n', '⏎').replaceAll('\t', '⇥')}', () async {
+      final r = await Ecluse.redact(e.key);
+      expect(r.maskedText, isNot(contains(e.value)), reason: r.maskedText);
     });
   }
 }
