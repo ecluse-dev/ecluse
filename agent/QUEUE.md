@@ -452,7 +452,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-382 | mesure | Code postal et commune en clair sous une ligne de nom ou d'établissement sans annonce (« Mme Durand⏎25290⏎Montfaucon », « EHPAD Les Tilleuls⏎25290⏎Montfaucon », « BP 42⏎… », « Né le …⏎… ») : 27 fuites anciennes relevées par la sonde sur #669 ; mesurer sur `Ecluse.redact`, rien corriger (décision 46) | — | fusionnée |
 | P2-383 | code | FINESS groupé 3-3-3 précédé d'un nombre ou d'une date laissé en clair (92,6 % de fuite au corpus de P2-381, « FINESS 03/09/2026 031 051 832 ») ; et chiffres restants d'un FINESS 2-3-3-1 après une date (décision du 5 décembre, point 47) | P2-381 | à faire |
 | P2-384 | code | RPPS groupé 1-2-2-2-2-2, espacé (37,9 %) ou pointé (47,6 %), précédé d'un nombre ou d'une date laissé en clair en tout ou partie (corpus de P2-381) ; et chiffres restants d'un RPPS 5-5-1 après une date (décision du 5 décembre, point 47) | P2-383 | à faire |
-| P2-385 | code | Code postal et commune en clair sous une ligne de nom, d'établissement, de BP, de complément ou de date (261/640 au corpus de P2-382) : règle de forme sur les deux lignes, sans liste de libellés, témoin à 10 % au plus (décision du 5 décembre, point 47) | P2-382 | à faire |
+| P2-385 | code | Code postal et commune en clair sous une ligne de nom, d'établissement, de BP, de complément ou de date (261/640 au corpus de P2-382) : règle de forme sur les deux lignes, sans liste de libellés, témoin à 10 % au plus (décision du 5 décembre, point 47) | P2-382 | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
