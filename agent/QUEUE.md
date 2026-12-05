@@ -455,6 +455,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-385 | code | Code postal et commune en clair sous une ligne de nom, d'établissement, de BP, de complément ou de date (261/640 au corpus de P2-382) : règle de forme sur les deux lignes, sans liste de libellés, témoin à 10 % au plus (décision du 5 décembre, point 47) | P2-382 | abandonnée |
 | P2-386 | code | Reprendre P2-385 avec une table de toutes les communes par département (générée depuis `ecluse_reference`) : masquer « code postal seul⏎commune » quand la commune appartient au département du code postal, quelle que soit la ligne d'avant (décision du 5 décembre, point 48) | P2-385 | à faire |
 | P2-387 | mesure | « BP 42⏎25000⏎Besançon » et « Né le …⏎25000⏎Besançon » : `AdresseDetector.detect` trouve l'adresse mais `Ecluse.redact` la laisse en clair (40/40 par famille, spec P2-385-bloque) ; localiser l'étape qui la perd, rien corriger (décision du 5 décembre, point 48) | — | à faire |
+| P2-388 | mesure | Mise à jour Dependabot #633 (pdf_document, pdf_cos, pdf_graphics 10 → 16) : changelog, code natif ou téléchargement au build (règle FFI), texte extrait identique sur les PDF de test ; fusion seulement si tout est identique (décision du 5 décembre, point 50) | — | à faire |
+| P2-389 | code | Test de coût instable `cout_helper_test.dart` (« un à-coup de charge isolé… ») : deux échecs isolés en CI sur des PR sans code (#678, `ecluse_ingest` ; #691, `ecluse_core`), verts à la relance ; le rendre robuste sans affaiblir la détection d'un coût non linéaire (décision du 5 décembre, point 50) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3155,3 +3157,31 @@ empan de `main`. Lire d'abord la spec P2-380 si elle existe. Branche de #671 (ro
 branche. **Fini quand** : 0 régression sur tous les cas des trois rapports de la sonde sur #671 ;
 balayage de P2-369 : parties locales accentuées sans voisin entièrement masquées ; garde : 0 moins
 masqué.
+
+### P2-388 — Mise à jour des bibliothèques PDF de #633 : mesure (mesure)
+
+Décision 50 (demande du mainteneur). #633 (Dependabot) fait passer `pdf_document`, `pdf_cos` et
+`pdf_graphics` de 10 à 16 dans `packages/ecluse_ingest/pubspec.yaml` ; la CI est verte, mais six
+versions majeures sont sautées. Sans modifier `#633` ni `pubspec.yaml` sur `main` : (1) lire les
+changelogs 10 → 16 et relever tout changement d'API ou de comportement d'extraction de texte ;
+(2) vérifier qu'aucune des trois bibliothèques n'apporte de code natif, de hook de build ni de
+téléchargement (règle de CLAUDE.md sur les bibliothèques natives) ; (3) extraire le texte de tous
+les PDF de test du dépôt avec la version actuelle et avec la version de #633 (sur la branche de
+#633, dans un arbre de travail), puis comparer octet par octet, y compris les refus.
+**Fichiers prévus** : un script de comparaison hors `lib/` (sous `tool/` ou `bench/`),
+`agent/specs/P2-388.md`.
+**Fini quand** : la spec dit, preuves à l'appui, « identique, fusion possible » ou liste chaque
+différence ; aucune fusion par l'agent.
+
+### P2-389 — Test de coût instable (code)
+
+Décision 50. `cout_helper_test.dart` (« un à-coup de charge isolé sur la grande taille ne fait pas
+échouer un coût linéaire ») a échoué seul en CI deux fois sur des PR sans code (#678 dans
+`ecluse_ingest`, #691 dans `ecluse_core`), vert à la relance. Rendre le test déterministe ou
+robuste (par exemple médiane de plusieurs mesures, ou comptage d'opérations au lieu du temps)
+**sans** qu'un coût réellement quadratique puisse passer : garder un test qui échoue sur un coût
+n^2 simulé.
+**Fichiers prévus** : les `cout_helper_test.dart` concernés et l'utilitaire de coût qu'ils
+partagent (sous `test/`).
+**Fini quand** : 50 exécutions locales du test sans échec, sous charge simulée ; le test du coût
+n^2 simulé échoue toujours.
