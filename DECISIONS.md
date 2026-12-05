@@ -1450,3 +1450,14 @@ restent révisables par le mainteneur.
     téléchargement) ; fusion après CI rejouée sur `main` à jour. #684 (P2-379) : quatre règles sur les
     mots à chiffre ont toutes laissé passer un patronyme abîmé ; dernière tentative sans aucune
     exclusion fondée sur les chiffres (« Chambre B12, Marc » reste un faux positif accepté).
+
+54. **#706 (P2-392) fusionnée ; P2-390 abandonnée ; #702 (P2-391) en reprise partielle (5
+    décembre, décision du pilote, révisable).** #706 : `etat.sh` suit désormais les corpus de
+    P2-381 et P2-382 sur `Ecluse.redact`. #703 (P2-390) : la sonde montre que chaque règle qui
+    libère un nombre groupé à clé FINESS valide par coïncidence (un « 0 » devant, une unité
+    derrière) libère aussi, ailleurs, un vrai FINESS (« Lits libres : 0 676 130 453 … »,
+    « Le 12.03.2026⇥013 096 441 € ») : PR fermée, faux positifs acceptés (principe 0) et notés
+    dans `LIMITES.md`. #702 (P2-391) : le contrôle du département et les communes à « œ » sont
+    sûrs ; le filtre « libellé chiffré » sur la ligne d'avant remet en clair 720 adresses sous
+    une commune homonyme (« Mme Inès Durand⏎Lot 3⏎37000⏎Tours ») : il est retiré, le reste est
+    repris par l'agent B.
