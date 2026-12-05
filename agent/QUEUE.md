@@ -447,6 +447,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-377 | code | Fuite : « NOM, Prénom » en capitales suivi d'une phrase qui continue laisse le patronyme en clair (« VERDIER, Sophie est suivie par… » → « VERDIER, [NOM_1] est suivie… » ; « Reçu DUPRAT, Marc ce matin. ») ; trouvé par B dans P2-370 et par la sonde sur #664 (nom seul en capitales) (décision du 4 décembre, point 40) | — | fusionnée |
 | P2-378 | code | Patronyme écrit comme une civilité derrière « Monsieur » / « Madame » laissé en clair devant un courriel depuis #665 (« Monsieur Me Paul.Me@exemple.fr » → « Monsieur Me [EMAIL_1] » ; 17 cas de la sonde : Me, Mr, Pr, Dr, Mme, Mlle) (décision du 5 décembre, point 42) | — | fusionnée |
 | P2-379 | code | Faux positifs de P2-377 : un mot en capitales devant « , Prénom » est masqué comme patronyme quand c'est un mot du soin, un sigle, un médicament ou un code à chiffres (« SAVS, Marc… », « Chambre B12, Marc… » → « Chambre [NOM_1], [NOM_2]… ») ; 40 témoins sur 68 au 3e rapport de la sonde sur #677 (décision du 5 décembre, point 44) | — | à faire |
+| P2-380 | spec | Courriel à partie locale accentuée : concevoir une détection qui ne coupe plus à l'accent sans rien faire perdre aux voisins (adresse, établissement, IBAN, secret, date), après l'abandon de P2-376 (décision 45) ; aucun code de production | — | à faire |
+| P2-381 | mesure | Identifiants groupés précédés d'un nombre ou d'une date : FINESS 3-3-3, RPPS 1-2-2-2-2-2 ou pointé, NIR, laissés en clair en tout ou partie (173 identifiants entièrement en clair sur 2 110 phrases au 2e rapport de la sonde sur #664) ; mesurer par famille sur `Ecluse.redact`, rien corriger (décision 46) | — | à faire |
+| P2-382 | mesure | Code postal et commune en clair sous une ligne de nom ou d'établissement sans annonce (« Mme Durand⏎25290⏎Montfaucon », « EHPAD Les Tilleuls⏎25290⏎Montfaucon », « BP 42⏎… », « Né le …⏎… ») : 27 fuites anciennes relevées par la sonde sur #669 ; mesurer sur `Ecluse.redact`, rien corriger (décision 46) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3016,3 +3019,43 @@ la sonde. Ne pas toucher au mécanisme d'entité distincte (décision 41). Test 
 **Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/name_detector.dart`, ses tests.
 **Fini quand** : 0/40 témoins masqués ; tous les cas positifs des rapports restent masqués ;
 garde : 0 moins masqué ; la sonde sera relancée.
+
+### P2-380 — Courriel à partie locale accentuée : spécification (spec)
+
+Décision 45. Trois reprises de P2-369/P2-376 ont échoué : élargir la partie locale vers la
+gauche fait perdre un voisin d'un autre type (adresse, établissement, IBAN pris pour un nom,
+secret de chaîne de connexion, date). Écrire `agent/specs/P2-380.md` : où la coupure se
+produit (classe de caractères du détecteur), quelles entités voisines peuvent se trouver collées
+à gauche d'une partie locale (relevé à partir des rapports de la sonde sur #671), et au moins deux
+conceptions possibles, chacune avec son comportement sur **tous** les cas non OK des trois
+rapports (tableau). Critère imposé : aucune conception ne fait perdre un caractère masqué par
+`main`. Aucun code de production.
+**Fichiers prévus** : `agent/specs/P2-380.md`.
+**Fini quand** : la spec existe, chaque conception est évaluée sur les cas des trois rapports,
+et une recommandation est faite (ou « aucune conception sûre », avec la raison).
+
+### P2-381 — Identifiants groupés précédés d'un nombre : mesure (mesure)
+
+Décision 46. Au 2e passage de la sonde sur #664, 173 identifiants sont restés entièrement en
+clair et 53 en partie, sur 2 110 phrases, de façon identique sur `main` : FINESS libellé groupé
+3-3-3 précédé d'une date, RPPS précédé d'un nombre et d'un saut de ligne, RPPS pointé, « Ch. 7085
+1.89.10.97.79.76 ». Générer un corpus synthétique (clés calculées, graine fixe) par famille
+(identifiant × séparateur × ce qui précède) et mesurer sur `Ecluse.redact` : identifiants en
+clair (en tout, en partie), par famille. Rien corriger ; proposer une tâche de code par famille
+dans la spec, triée par fréquence attendue dans un écrit de soin.
+**Fichiers prévus** : un générateur et un scoreur sous `bench/`, leurs tests, `agent/specs/P2-381.md`.
+**Fini quand** : chiffres par famille sur `Ecluse.redact`, reproductibles (graine), et liste
+de tâches de code proposées.
+
+### P2-382 — Code postal et commune sous une ligne de nom ou d'établissement : mesure (mesure)
+
+Décision 46. Fuites anciennes relevées par la sonde sur #669, en clair sur `main` : « Mme
+Durand⏎25290⏎Montfaucon », « EHPAD Les Tilleuls⏎25290⏎Montfaucon », « BP 42⏎25290⏎Montfaucon »,
+« Né le 12/03/1950⏎25290⏎Montfaucon », « Adresse :⏎Hugo Roux⏎25290⏎Montfaucon ». Mesurer sur
+`Ecluse.redact` par famille de ligne précédente (nom, civilité + nom, établissement, BP,
+complément d'adresse, date, libellé), avec et sans ligne vide, en distinguant code postal seul
+et code postal + commune en clair. Rien corriger. Rappel : l'exception inverse (laisser en
+clair) a été abandonnée (décision 43) ; ici on ne cherche qu'à masquer davantage.
+**Fichiers prévus** : un générateur et un scoreur sous `bench/`, leurs tests, `agent/specs/P2-382.md`.
+**Fini quand** : chiffres par famille sur `Ecluse.redact`, reproductibles, et une tâche de code
+proposée dans le sens « masquer davantage », avec son témoin de faux positifs.
