@@ -452,7 +452,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-382 | mesure | Code postal et commune en clair sous une ligne de nom ou d'établissement sans annonce (« Mme Durand⏎25290⏎Montfaucon », « EHPAD Les Tilleuls⏎25290⏎Montfaucon », « BP 42⏎… », « Né le …⏎… ») : 27 fuites anciennes relevées par la sonde sur #669 ; mesurer sur `Ecluse.redact`, rien corriger (décision 46) | — | fusionnée |
 | P2-383 | code | FINESS groupé 3-3-3 précédé d'un nombre ou d'une date laissé en clair (92,6 % de fuite au corpus de P2-381, « FINESS 03/09/2026 031 051 832 ») ; et chiffres restants d'un FINESS 2-3-3-1 après une date (décision du 5 décembre, point 47) | P2-381 | à faire |
 | P2-384 | code | RPPS groupé 1-2-2-2-2-2, espacé (37,9 %) ou pointé (47,6 %), précédé d'un nombre ou d'une date laissé en clair en tout ou partie (corpus de P2-381) ; et chiffres restants d'un RPPS 5-5-1 après une date (décision du 5 décembre, point 47) | P2-383 | à faire |
-| P2-385 | code | Code postal et commune en clair sous une ligne de nom, d'établissement, de BP, de complément ou de date (261/640 au corpus de P2-382) : règle de forme sur les deux lignes, sans liste de libellés, témoin à 10 % au plus (décision du 5 décembre, point 47) | P2-382 | PR ouverte |
+| P2-385 | code | Code postal et commune en clair sous une ligne de nom, d'établissement, de BP, de complément ou de date (261/640 au corpus de P2-382) : règle de forme sur les deux lignes, sans liste de libellés, témoin à 10 % au plus (décision du 5 décembre, point 47) | P2-382 | abandonnée |
+| P2-386 | code | Reprendre P2-385 avec une table de toutes les communes par département (générée depuis `ecluse_reference`) : masquer « code postal seul⏎commune » quand la commune appartient au département du code postal, quelle que soit la ligne d'avant (décision du 5 décembre, point 48) | P2-385 | à faire |
+| P2-387 | mesure | « BP 42⏎25000⏎Besançon » et « Né le …⏎25000⏎Besançon » : `AdresseDetector.detect` trouve l'adresse mais `Ecluse.redact` la laisse en clair (40/40 par famille, spec P2-385-bloque) ; localiser l'étape qui la perd, rien corriger (décision du 5 décembre, point 48) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3103,3 +3105,33 @@ périmètre.
 `bench/` (rejeu du corpus de P2-382).
 **Fini quand** : code postal et commune en clair sous 64/640 au corpus de P2-382 ; témoin dans son
 budget ; garde : 0 moins masqué ; la sonde sera relancée.
+
+### P2-386 — Code postal et commune sous une ligne de nom, par la table des communes (code)
+
+Décision 48. P2-385 a été arrêtée à bon droit (`agent/specs/P2-385-bloque.md`) : sans table des
+communes, la règle de forme masque à tort 182 témoins sur 280 (« 12345⏎Bon »). Nouvelle approche,
+dans le sens « masquer davantage » : une table **générée** de toutes les communes, regroupées par
+département, tirée de `packages/ecluse_reference/assets/geo_communes.csv.gz` (34 875 communes, colonnes
+`DEP` et `NORM`/`LIBELLE`) par un script de `tools/` versionné, produisant un fichier Dart `const`
+dans `ecluse_redact` (le détecteur reste pur et synchrone, sans dépendance nouvelle). Règle : un code
+postal valide seul sur sa ligne, suivi d'une ligne qui est **exactement** le nom d'une commune du
+**département de ce code postal** (comparaison après normalisation : casse, accents, tirets, « St »/
+« Saint », article), est masqué avec la commune, quelle que soit la ligne d'avant. Rien d'autre ne
+change. Mesurer la taille du fichier généré et le temps de chargement (test de coût).
+**Fichiers prévus** : `tools/` (script de génération, reproductible), le fichier Dart généré sous
+`packages/ecluse_redact/lib/src/heuristics/`, `adresse_detector.dart`, ses tests (y compris
+`adresse_cp_sous_ligne_test.dart` de #690) ; `bench/` (rejeu du corpus de P2-382).
+**Fini quand** : code postal + commune en clair sous 64/640 au corpus de P2-382 ; témoin
+`temoin_nombre` sans ligne vide hors libellé ≤ 28/280 ; voisins (décision 41) ; garde : 0 moins
+masqué ; fichier généré reproductible (le script le régénère à l'identique) ; la sonde sera relancée.
+
+### P2-387 — Adresse trouvée par le détecteur mais perdue par Ecluse.redact (mesure)
+
+Décision 48. Spec P2-385-bloque : pour « BP 42⏎25000⏎Besançon » et « Né le 12/03/1950⏎25000⏎Besançon »,
+`AdresseDetector.detect` rend une adresse, mais la sortie de `Ecluse.redact` la laisse en clair
+(40/40 par famille). Localiser l'étape qui la perd (vue de détection, recollage des lignes,
+résolution des chevauchements avec une date ou un numéro, filtre après détection) en traçant les
+entités à chaque étape sur les cas de la spec. Rien corriger ; proposer une tâche de code.
+**Fichiers prévus** : un script de traçage hors `lib/` (sous `tool/` ou `bench/`), `agent/specs/P2-387.md`.
+**Fini quand** : l'étape fautive est nommée, preuve à l'appui (entités avant/après), et une tâche de
+code est proposée avec son témoin.
