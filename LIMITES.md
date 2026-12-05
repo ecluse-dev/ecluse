@@ -1672,6 +1672,14 @@ après (carte de P2-341).
   (jeton faux, aucune fuite) ; (4) « titre professionnel + nom seul » en capitales (« DR WEBER ») :
   le code postal de la ligne d'avant reste en clair si le détecteur de noms ne retient pas le nom
   (19 documents).
+  *Faux positifs gardés (P2-368 → P2-375 abandonnée, 5 décembre 2026, décision 43).* Le témoin de
+  #669 (480 documents sans adresse, `Ecluse.redact`) masque 374 fois à tort un nombre de cinq
+  chiffres seul sur sa ligne suivi d'un mot à majuscule (« Score :⏎12345⏎Bon » → « Score :⏎
+  [ADRESSE_1] »). Quatre règles successives ont été essayées pour l'éviter (annonce d'adresse,
+  mots courants, annonce sur deux lignes, libellé non postal) ; chacune a fait repasser en clair un
+  code postal que `main` masquait (17 à 81 régressions selon la sonde). Ces faux positifs sont donc
+  assumés : un nombre masqué en trop vaut mieux qu'un code postal qui fuit (principe 0). Un critère
+  sûr (référentiel des codes postaux réellement attribués, par exemple) permettrait d'y revenir.
 - *Courriel, téléphone ou identifiant voisin d'une adresse à liaison (P2-361, 4 décembre 2026).*
   La garde de P2-352 ne regardait que les noms et les établissements : « 02494 BHUYS ET MORIN EN
   Brie.Duprat@exemple.fr » donnait « [ADRESSE_1].Duprat@exemple.fr ». Elle couvre maintenant aussi

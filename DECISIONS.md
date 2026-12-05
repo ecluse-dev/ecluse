@@ -1347,3 +1347,13 @@ restent révisables par le mainteneur.
     complète ; la dernière reprise n'admet l'exception qu'après un libellé connu non postal
     (liste fermée, sens sûr). Si elle échoue, P2-375 est abandonnée et `main` gardé avec ses
     faux positifs.
+
+43. **P2-375 abandonnée, #669 fermée sans fusion (5 décembre, décision du pilote,
+    révisable).** Comme annoncé par la décision 42 : le 5e passage de la sonde trouve encore 81
+    régressions (code postal seul en clair derrière un libellé de la liste fermée, y compris sous
+    un bloc d'adresse complet), vérifiées par le pilote. `main` est gardé avec ses faux positifs
+    (nombre de cinq chiffres seul sur sa ligne suivi d'un mot à majuscule), notés dans
+    `LIMITES.md`. P2-368 et P2-375 passent à « abandonnée » ; P2-373 ne dépend plus de P2-375.
+    Leçon : quand une exception à un masquage rouvre une fuite à chaque reprise, au bout de
+    trois reprises on garde le masquage et on documente le faux positif, plutôt que d'allonger
+    une liste qui ne sera jamais complète.
