@@ -1469,3 +1469,11 @@ restent révisables par le mainteneur.
     du soin retire tiret et apostrophe alors que le contrôle des homonymes les garde (rejoué par le
     pilote). `main` est conservé ; une éventuelle nouvelle tâche partant de cette cause unique
     revient au mainteneur.
+
+56. **File : trois mesures sur des fuites anciennes (5 décembre, décision du pilote,
+    révisable).** La file de code est presque vide. Les fuites anciennes relevées par la sonde
+    (identiques sur `main`) deviennent d'abord des mesures, comme P2-381 et P2-382 : variantes de
+    « NOM, Prénom » (P2-393), restauration fausse d'un patronyme répété (P2-394, atteinte à
+    l'invariant de traçabilité), FINESS en partie en clair après une date (P2-395). P2-392 passe
+    à « fusionnée » (#706).
+
