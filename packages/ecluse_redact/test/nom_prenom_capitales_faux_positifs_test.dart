@@ -18,7 +18,6 @@ void main() {
     'AMBULANCE', //
     'COVID', 'COVID-19', 'CAF', 'CPAM', 'DOLIPRANE', //
     'AES', 'SAVS', 'IME', 'SESSAD', //
-    'B12', 'A3', 'C204', 'H24', 'B7', //
   ];
 
   for (final mot in motsDuSoin) {
@@ -33,6 +32,19 @@ void main() {
     'Chambre B12, Marc est admis.': 'Chambre B12, [NOM_1] est admis.',
     'Lit A3, Marc est admis.': 'Lit A3, [NOM_1] est admis.',
     'Salle C204, Marc attend.': 'Salle C204, [NOM_1] attend.',
+    'Ch. B7, Marc attend.': 'Ch. B7, [NOM_1] attend.',
+    'Box H24, Marc attend.': 'Box H24, [NOM_1] attend.',
+    'CHAMBRE B12, Marc est admis.': 'CHAMBRE B12, [NOM_1] est admis.',
+    'Bât. A3, Marc est admis.': 'Bât. A3, [NOM_1] est admis.',
+    'Bâtiment C2, Marc est admis.': 'Bâtiment C2, [NOM_1] est admis.',
+    'Étage B2, Marc est admis.': 'Étage B2, [NOM_1] est admis.',
+    'Unité B3, Marc est admis.': 'Unité B3, [NOM_1] est admis.',
+    'Secteur Z9, Marc est admis.': 'Secteur Z9, [NOM_1] est admis.',
+    'Pièce B12, Marc est admis.': 'Pièce B12, [NOM_1] est admis.',
+    'Porte C4, Marc est admis.': 'Porte C4, [NOM_1] est admis.',
+    'Bureau D12, Marc est admis.': 'Bureau D12, [NOM_1] est admis.',
+    'Le patient en chambre B12, Marc est admis.':
+        'Le patient en chambre B12, [NOM_1] est admis.',
   };
   for (final e in codes.entries) {
     test('code à chiffres lisible : ${e.key}', () async {
@@ -98,16 +110,22 @@ void main() {
     });
   }
 
-  // 3e reprise : un mot de type nom avec un chiffre glissé (saisie, OCR, numéro
-  // accolé) reste un patronyme possible : masqué. Seule la forme d'un code
-  // (lettre(s) puis chiffres, sigle-chiffres, plus de chiffres que de lettres)
-  // est écartée (B12, A3, C204, COVID-19 ci-dessus).
+  // 4e reprise : un mot contenant un chiffre n'est écarté que par le
+  // contexte (il suit immédiatement un mot de lieu de soin) ou s'il est dans
+  // la liste fermée COVID-19 / SARS-CoV-2. Ailleurs il reste un patronyme
+  // possible : masqué, comme sur `main`. Ce sont les cas des 2e et 3e rapports
+  // de la sonde sur #684 (noms à chiffre glissé, noms courts, nom-tiret-numéro).
   const patronymesAChiffre = [
     'DUP0NT', 'G1RARD', 'VERD1ER', 'MARTIN2', 'BRUN0', 'R0USSEAU', 'B0N', //
-    'PET1T', 'MAS2', 'GARDE1', //
+    'PET1T', 'MAS2', 'GARDE1', 'L1', 'LI2', 'LY1', 'NG1', 'MA2', 'H0', //
+    'LE1', 'DA3', 'B0', 'L0', 'TA1', 'WU2', 'XU1', 'HA2', 'L00', 'L１', //
+    'DUPONT-1', 'DUPONT\u20112', 'GIRARD\u20133', 'DUPONT-10', 'ROUX-2', //
+    'MAS-2', 'GARDE-1', 'LE-2', 'LE-12', 'LY-3', //
+    // Codes sans mot de lieu devant : masqués (sur-masquage sans fuite).
+    'B12', 'A3', 'C204', 'H24', 'B7', 'T2A', 'SSR2', 'COVID19', //
   ];
   for (final mot in patronymesAChiffre) {
-    test('patronyme à chiffre masqué : $mot, Pierre', () async {
+    test('mot à chiffre sans mot de lieu masqué : $mot, Pierre', () async {
       final r =
           await Ecluse.redact('$mot, Pierre est suivi par le Dr Lambert.');
       expect(r.maskedText, startsWith('[NOM_1], [NOM_2] est suivi'),
@@ -115,11 +133,28 @@ void main() {
     });
   }
 
-  test('patronyme à chiffre : le voisin reste masqué', () async {
-    final r = await Ecluse.redact(
-        'DUP0NT, Marie habite 12 rue des Lilas 25000 Besançon. Tél. 06 12 34 56 78.');
-    expect(r.maskedText,
+  const voisinsDuMotAChiffre = <String, String>{
+    'L1, Pierre habite 12 rue des Lilas 25000 Besançon.':
+        '[NOM_1], [NOM_2] habite [ADRESSE_1].',
+    'Tél. 06 12 34 56 78\nL1, Pierre est suivi.':
+        'Tél. [TELEPHONE_1]\n[NOM_1], [NOM_2] est suivi.',
+    'GIRARD, Thomas et L1, Pierre sont arrivés.':
+        '[NOM_1], [NOM_2] et [NOM_3], [NOM_4] sont arrivés.',
+    'MA2, Julie habite 12 rue des Lilas 25000 Besançon.':
+        '[NOM_1], [NOM_2] habite [ADRESSE_1].',
+    'LY2, Anne est suivie à l\'EHPAD Les Tilleuls, 25290 Ornans.':
+        '[NOM_1], [NOM_2] est suivie à l\'[ETABLISSEMENT_1], [ADRESSE_1].',
+    '1. DUPONT-1, Marie est suivie.\n2. DUPONT-2, Paul est suivi.':
+        '1. [NOM_1], [NOM_2] est suivie.\n2. [NOM_3], [NOM_4] est suivi.',
+    'DUP0NT, Marie habite 12 rue des Lilas 25000 Besançon. Tél. 06 12 34 56 78.':
         '[NOM_1], [NOM_2] habite [ADRESSE_1]. Tél. [TELEPHONE_1].',
-        reason: r.maskedText);
-  });
+    'Chambre B12, Marc DUPONT est admis.': 'Chambre B12, [NOM_1] est admis.',
+  };
+  for (final e in voisinsDuMotAChiffre.entries) {
+    test('mot à chiffre : voisins gardés : ${e.key.replaceAll('\n', '⏎')}',
+        () async {
+      final r = await Ecluse.redact(e.key);
+      expect(r.maskedText, e.value, reason: r.maskedText);
+    });
+  }
 }
