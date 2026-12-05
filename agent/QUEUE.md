@@ -449,7 +449,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-379 | code | Faux positifs de P2-377 : un mot en capitales devant « , Prénom » est masqué comme patronyme quand c'est un mot du soin, un sigle, un médicament ou un code à chiffres (« SAVS, Marc… », « Chambre B12, Marc… » → « Chambre [NOM_1], [NOM_2]… ») ; 40 témoins sur 68 au 3e rapport de la sonde sur #677 (décision du 5 décembre, point 44) | — | à faire |
 | P2-380 | spec | Courriel à partie locale accentuée : concevoir une détection qui ne coupe plus à l'accent sans rien faire perdre aux voisins (adresse, établissement, IBAN, secret, date), après l'abandon de P2-376 (décision 45) ; aucun code de production | — | à faire |
 | P2-381 | mesure | Identifiants groupés précédés d'un nombre ou d'une date : FINESS 3-3-3, RPPS 1-2-2-2-2-2 ou pointé, NIR, laissés en clair en tout ou partie (173 identifiants entièrement en clair sur 2 110 phrases au 2e rapport de la sonde sur #664) ; mesurer par famille sur `Ecluse.redact`, rien corriger (décision 46) | — | PR ouverte |
-| P2-382 | mesure | Code postal et commune en clair sous une ligne de nom ou d'établissement sans annonce (« Mme Durand⏎25290⏎Montfaucon », « EHPAD Les Tilleuls⏎25290⏎Montfaucon », « BP 42⏎… », « Né le …⏎… ») : 27 fuites anciennes relevées par la sonde sur #669 ; mesurer sur `Ecluse.redact`, rien corriger (décision 46) | — | à faire |
+| P2-382 | mesure | Code postal et commune en clair sous une ligne de nom ou d'établissement sans annonce (« Mme Durand⏎25290⏎Montfaucon », « EHPAD Les Tilleuls⏎25290⏎Montfaucon », « BP 42⏎… », « Né le …⏎… ») : 27 fuites anciennes relevées par la sonde sur #669 ; mesurer sur `Ecluse.redact`, rien corriger (décision 46) | — | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
