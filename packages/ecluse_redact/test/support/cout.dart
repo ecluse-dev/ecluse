@@ -38,6 +38,16 @@ import 'package:test/test.dart';
 /// ne jamais le durcir sans mesurer `adresse_cedex_test`, déjà à 6 à 8,6 sans
 /// charge ; `cout_helper_test.dart` garde une fonction quadratique que
 /// l'assistant doit toujours refuser.
+///
+/// Mesure injectable (P2-389). [chrono] remplace l'horloge réelle : il exécute
+/// la fonction et rend un coût en microsecondes. `cout_helper_test.dart` s'en
+/// sert pour rejouer la logique de verdict (majorité, à-coup isolé) sur des
+/// coûts SIMULÉS, donc sans aucune dépendance à la charge de la machine : le
+/// test « un à-coup isolé ne fait pas échouer un coût linéaire » mesurait de
+/// vraies millisecondes et échouait seul en CI (rapports de 8,4 et 9,4 sur des
+/// tours linéaires, tailles de 4 ms). Les tests qui exigent un REFUS restent
+/// en temps réel : le bruit ne peut les faire échouer que si un coût
+/// quadratique passe sous le seuil, ce qu'ils gardent.
 Future<void> expectCroissanceLineaire(
   FutureOr<void> Function(int n) f, {
   required int n,
@@ -46,14 +56,16 @@ Future<void> expectCroissanceLineaire(
   int plancherMs = 250,
   int tours = 5,
   String raison = '',
+  Future<int> Function(FutureOr<void> Function())? chrono,
 }) async {
+  final mesure = chrono ?? _chronoReel;
   final rapports = <double>[];
   final majorite = tours ~/ 2 + 1;
   var petit = 0;
   var grand = 0;
   while (rapports.length < tours) {
-    petit = await _meilleurTemps(() => f(n), essais);
-    grand = await _meilleurTemps(() => f(4 * n), essais);
+    petit = await _meilleurTemps(() => f(n), essais, mesure);
+    grand = await _meilleurTemps(() => f(4 * n), essais, mesure);
     // Sous le plancher, la grande taille est négligeable quelle que soit sa
     // croissance : le rapport, dominé par le bruit, n'est pas évalué.
     if (grand < plancherMs * 1000) return;
@@ -72,12 +84,17 @@ Future<void> expectCroissanceLineaire(
       .trim());
 }
 
-Future<int> _meilleurTemps(FutureOr<void> Function() f, int essais) async {
+Future<int> _chronoReel(FutureOr<void> Function() f) async {
+  final sw = Stopwatch()..start();
+  await f();
+  return sw.elapsedMicroseconds;
+}
+
+Future<int> _meilleurTemps(FutureOr<void> Function() f, int essais,
+    Future<int> Function(FutureOr<void> Function()) mesure) async {
   var meilleur = -1;
   for (var essai = 0; essai < essais; essai++) {
-    final sw = Stopwatch()..start();
-    await f();
-    final us = sw.elapsedMicroseconds;
+    final us = await mesure(f);
     if (meilleur < 0 || us < meilleur) meilleur = us;
   }
   return meilleur;
