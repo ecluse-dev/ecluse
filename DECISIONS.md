@@ -1526,3 +1526,13 @@ restent révisables par le mainteneur.
     positifs « Total 3 51190⏎Cœur de la vallée » acceptés, car ils étendent aux communes à
     « œ » un comportement de `main` (`Total 3 46100⏎Figeac`).
 
+61. **#719 (P2-397) fusionnée ; #720 (P2-398) en attente de P2-400 ; P2-402 et P2-403 inscrites
+    (5 décembre, décision du pilote, révisable).** #719 : 0 régression sur 807 cas, 84 cas plus
+    masqués ; 7 faux positifs nouveaux (« Commande 03/11/2006 55 542 356 5 pièces » : le reste
+    d'un nombre à clé FINESS valide après une date est masqué), acceptés (principe 0 : la
+    règle ne fait que masquer davantage). #720 : 10 restaurations fausses quand une même
+    personne est écrite « NOM , Prénom » avec des séparateurs différents ; c'est le défaut que
+    corrige P2-400 (un jeton par écriture exacte) : la PR attend P2-400 plutôt que d'enfreindre
+    la règle 3 ou de laisser le patronyme en clair. Les fuites anciennes relevées pendant cette
+    sonde deviennent P2-402 et P2-403.
+
