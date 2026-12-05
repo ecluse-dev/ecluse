@@ -1536,3 +1536,15 @@ restent révisables par le mainteneur.
     la règle 3 ou de laisser le patronyme en clair. Les fuites anciennes relevées pendant cette
     sonde deviennent P2-402 et P2-403.
 
+62. **#722 (P2-396) et #726 (P2-402, en partie) fusionnées ; #725 (P2-400) en reprise ;
+    P2-404 à P2-406 inscrites (5 décembre, décision du pilote, révisable).** #722 : rien de
+    bloquant, « Cedex » sous un code postal masqué. #726 : date à espaces et année sur deux
+    chiffres couvertes ; la partie « reste d'un vrai téléphone après une date » est bloquée côté
+    résolveur (il ne voit pas le texte) et passe au détecteur de téléphone (P2-404). #725 : le
+    cœur tient (0 / 360 et 0 / 108 restaurations fausses), mais un **littéral de forme jeton
+    déjà présent dans le texte** (« Gabarit [NOM_1.7] ») est restauré en nom de personne quand sa
+    base a été attribuée ailleurs ; reprise : tout littéral à syntaxe de jeton est protégé dès
+    `redact` par un jeton dont la valeur est le littéral, ce qui corrige aussi le défaut ancien
+    pour `[NOM_1]`. Les fuites anciennes relevées par la sonde deviennent deux mesures (P2-405,
+    P2-406).
+
