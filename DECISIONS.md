@@ -1404,3 +1404,13 @@ restent révisables par le mainteneur.
     Dart `const`, aucune dépendance nouvelle, détecteur toujours pur), et n'accepter la commune que si
     elle appartient au département du code postal → P2-386. Fuite distincte relevée par B : adresse
     trouvée par le détecteur mais perdue en aval (BP, date de naissance) → P2-387 (mesure).
+
+49. **Arbitrages du mainteneur sur les décisions du pilote (5 décembre).** Validées : 41
+    (élargissement d'empan testé contre ses voisins) et 48 (table générée des communes par
+    département). **Refusée : 43**, remplacée par un plafond de **cinq reprises** par tâche ;
+    au-delà, on garde `main` et on documente la limite. En conséquence, **P2-375 et P2-376 sont
+    rouvertes** (une et deux reprises restantes) avec des consignes dans le sens sûr ; la phrase
+    de la décision 45 qui imposait une spécification avant toute 4e reprise de P2-376 est levée
+    (P2-380 reste utile). P1-12 (article de benchmark) : pas encore. P2-354 et #633 : en attente
+    de décision. `agent/PROMPTS.md` : le mainteneur a demandé au pilote de le mettre à jour
+    (PR #693, à fusionner par le mainteneur).
