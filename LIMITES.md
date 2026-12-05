@@ -3353,6 +3353,14 @@ Restes connus, mesurés sur le témoin « morceau écarté »
   de ligne** (« RPPS : 78 1 52 21 70 77 95 ») : identifiant resté en clair, fuite ancienne
   (identique sur `main`), non traitée ici.
 
+### Nombre groupé pris pour un FINESS (P2-383, P2-390, 5 décembre 2026)
+
+Un nombre écrit en groupes 3-3-3 (montant, numéro vert, référence) dont les neuf chiffres
+forment par coïncidence un FINESS à clé valide est masqué, même sans le mot « FINESS »
+(« Facture : 1 234 567 890 124 euros. », « 0 800 850 547 »). Deux filtres ont été essayés
+(un « 0 » isolé devant, une unité derrière) : chacun laissait en clair, dans un autre
+contexte, un vrai FINESS. Le masquage en trop est donc conservé (principe 0).
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**
