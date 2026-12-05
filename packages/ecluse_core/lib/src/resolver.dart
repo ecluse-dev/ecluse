@@ -100,7 +100,8 @@ final class _Courriel {
 ///   « Paul Martin ») et la restauration rendait la forme longue à la place du
 ///   fragment (« Paul Paul.Martin@… » → « Paul Martin Paul.Martin@… »).
 /// - derrière une civilité (« Monsieur Le », « Madame Du »), tout ce qui reste
-///   est un nom : un mot court ou de liaison y est un patronyme.
+///   est un nom : un mot court, de liaison ou lui-même écrit comme une
+///   civilité (« Monsieur Me ») y est un patronyme (P2-378).
 ///
 /// Si une entité d'un **autre type** (adresse, établissement, date…) chevauche
 /// le nom ou l'un des courriels qu'il touche, rien n'est changé : le nom garde
@@ -211,10 +212,11 @@ List<DetectedEntity> _nomsRognesParCourriel(List<DetectedEntity> entities) {
       final valeur = e.value.substring(a - e.start, b - e.start);
       if (!_uneLettre.hasMatch(valeur)) return;
       final mots = _motsDe(valeur).toList();
-      var civ = 0;
-      while (civ < mots.length && _estCivilite(mots[civ][0]!)) {
-        civ++;
-      }
+      // Seul le **premier** mot est la civilité : un second mot qui en est une
+      // aussi (« Monsieur Me », « Madame Mlle ») est un patronyme, pas une
+      // deuxième civilité (P2-378). Le laisser en clair devant un courriel
+      // était une régression de #665 (la base masquait le tout en nom).
+      final civ = mots.isNotEmpty && _estCivilite(mots[0][0]!) ? 1 : 0;
       if (civ > 0) {
         // Derrière une civilité, le reste est un nom ; la civilité seule reste
         // en clair.

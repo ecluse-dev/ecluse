@@ -204,5 +204,18 @@ void main() {
       ]);
       expect(r.single.value, 'Contact.Rh@exemple.fr');
     });
+
+    // P2-378 : un second mot qui est une civilité est un patronyme.
+    for (final mot in ['Me', 'Mr', 'Pr', 'Dr', 'Mme', 'Mlle']) {
+      test('« Monsieur $mot » : $mot est absorbé, pas laissé en clair', () {
+        final t = 'Monsieur $mot Paul.$mot@exemple.fr';
+        final r = resolveOverlaps([
+          ent(t, 'Monsieur $mot Paul.$mot', EntityType.nom),
+          ent(t, 'Paul.$mot@exemple.fr', EntityType.email, confiance: 0.85),
+        ]);
+        expect(r.map((e) => e.type), [EntityType.email]);
+        expect(r.single.value, '$mot Paul.$mot@exemple.fr');
+      });
+    }
   });
 }
