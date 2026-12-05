@@ -280,10 +280,12 @@ final class FinessDetector implements Detector {
     final compaction = DigitCompaction(raw, ecarteDevantDate: ecarteDevantDate);
     final results = <DetectedEntity>[];
     final vus = <(int, int)>{};
+    final candidats333 = compaction.candidates(_candidateGroupe333).toList();
+    final empans333 = {for (final m in candidats333) (m.start, m.end)};
     final candidats = [
       ...compaction.candidates(_candidate),
       ...compaction.candidates(_candidateGroupe),
-      ...compaction.candidates(_candidateGroupe333),
+      ...candidats333,
     ]..sort((a, b) => a.start - b.start);
     for (final match in candidats) {
       final digits = match.text.replaceAll(' ', '');
@@ -293,6 +295,17 @@ final class FinessDetector implements Detector {
       final end = match.end;
       if (!vus.add((start, end))) continue;
       final (hasContext, siren) = _lectureDuNombre(raw, start, end);
+      // P2-390 : trois groupes de trois chiffres, sans mot de contexte, qui
+      // sont la fin d'un montant ou d'un numéro vert ne sont pas un FINESS.
+      // Réservé à l'écriture 3-3-3 de P2-383 (les autres écritures gardent
+      // leur comportement) et levé par le moindre mot de contexte.
+      if (!hasContext &&
+          !siren &&
+          empans333.contains((start, end)) &&
+          (_suiviDUneUniteMonetaire(raw, end) ||
+              _precedeDUnZeroIsole(raw, start))) {
+        continue;
+      }
       // Sans contexte, neuf chiffres suivis d'un groupe court à lettre de
       // confusion d'OCR (« 697 296 556 I1 ») sont un identifiant plus long
       // (P2-276). Avec contexte ou mot SIREN, la suite ne compte pas.
@@ -381,6 +394,31 @@ final class FinessDetector implements Detector {
       );
     }
     return results;
+  }
+
+  /// Unité monétaire juste après le nombre (P2-390) : « € », « euro(s) »,
+  /// « EUR », sur la même ligne, après des blancs simples. Un mot qui commence
+  /// par ces lettres (« europeen ») n'est pas une unité.
+  static final RegExp _uniteMonetaire = RegExp(
+    r'[ \u00A0\u202F]*(?:€|(?:euros?|eur)(?![a-zà-ÿ0-9]))',
+    caseSensitive: false,
+  );
+
+  static bool _suiviDUneUniteMonetaire(String raw, int end) =>
+      _uniteMonetaire.matchAsPrefix(raw, end) != null;
+
+  /// Un « 0 » seul (pas la fin d'un nombre) et un blanc juste avant le
+  /// nombre : tête d'un numéro de téléphone ou vert, « 0 800 850 547 » (P2-390).
+  /// Lu caractère par caractère : pas de copie du texte à chaque candidat.
+  static bool _precedeDUnZeroIsole(String raw, int start) {
+    bool blanc(int c) => c == 0x20 || c == 0xA0 || c == 0x202F;
+    if (start < 2 || !blanc(raw.codeUnitAt(start - 1))) return false;
+    if (raw.codeUnitAt(start - 2) != 0x30) return false;
+    if (start < 3) return true;
+    final avant = raw.codeUnitAt(start - 3);
+    final chiffre = avant >= 0x30 && avant <= 0x39;
+    // « 10 », « 2,0 », « 1.0 », « 1/0 », « 3-0 » : le zéro termine un nombre.
+    return !chiffre && !'.,/-'.contains(String.fromCharCode(avant));
   }
 
   /// Lecture d'un nombre de neuf chiffres de clé juste : `(contexte, siren)`.
