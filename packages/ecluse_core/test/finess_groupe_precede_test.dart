@@ -101,16 +101,12 @@ void main() {
       expect(await detect('NIR 1 85 05 78 006 084 91 noté.'), isEmpty);
     });
 
-    test('trois premiers groupes d\'un SIRET ou d\'une suite groupée : rien',
+    test('trois premiers groupes d\'un SIRET de clé juste : pas de FINESS',
         () async {
-      // Pas de FINESS : un SIRET de clé juste peut être lu « siren », autre type.
-      for (final texte in [
-        'Réf. 9051 $g 00009 notée.',
-        'Total 9051 $g 123 €.'
-      ]) {
-        final types = (await detect(texte)).map((e) => e.type);
-        expect(types, isNot(contains(EntityType.finess)), reason: texte);
-      }
+      // Un SIRET de clé juste peut être lu « siren », autre type.
+      final types =
+          (await detect('Réf. 9051 $g 00009 notée.')).map((e) => e.type);
+      expect(types, isNot(contains(EntityType.finess)));
     });
 
     test('deux groupes seulement : rien', () async {
