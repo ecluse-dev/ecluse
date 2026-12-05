@@ -1676,14 +1676,21 @@ après (carte de P2-341).
   (jeton faux, aucune fuite) ; (4) « titre professionnel + nom seul » en capitales (« DR WEBER ») :
   le code postal de la ligne d'avant reste en clair si le détecteur de noms ne retient pas le nom
   (19 documents).
-  *Faux positifs gardés (P2-368 → P2-375 abandonnée, 5 décembre 2026, décision 43).* Le témoin de
-  #669 (480 documents sans adresse, `Ecluse.redact`) masque 374 fois à tort un nombre de cinq
-  chiffres seul sur sa ligne suivi d'un mot à majuscule (« Score :⏎12345⏎Bon » → « Score :⏎
-  [ADRESSE_1] »). Quatre règles successives ont été essayées pour l'éviter (annonce d'adresse,
-  mots courants, annonce sur deux lignes, libellé non postal) ; chacune a fait repasser en clair un
-  code postal que `main` masquait (17 à 81 régressions selon la sonde). Ces faux positifs sont donc
-  assumés : un nombre masqué en trop vaut mieux qu'un code postal qui fuit (principe 0). Un critère
-  sûr (référentiel des codes postaux réellement attribués, par exemple) permettrait d'y revenir.
+  *Nombre à cinq chiffres seul, mot courant dessous (P2-375, 5 décembre 2026, décision 49).* Le
+  témoin de #669 (480 documents sans adresse) montrait un nombre de cinq chiffres seul sur sa
+  ligne, suivi d'un mot à majuscule (« Score :⏎12345⏎Bon »), masqué avec le mot. Quatre règles
+  fondées sur le contexte (annonce d'adresse, mots courants, annonce sur deux lignes, libellé non
+  postal) ont chacune remis en clair des codes postaux que `main` masquait (17 à 81 régressions
+  selon la sonde). Règle retenue, **sans aucune liste de libellés** : le code postal seul reste
+  masqué dans tous les cas où `main` le masquait ; la ligne d'après n'est absorbée dans l'adresse
+  que si c'est une commune connue (grande commune, commune du département du code postal, table de
+  P2-386). Sinon elle reste lisible (« Adresse :⏎25290⏎Merci » → « Adresse :⏎[ADRESSE_1]⏎Merci »).
+  **Limites assumées** : (1) le nombre lui-même reste masqué à tort (« Score :⏎12345⏎Bon » →
+  « Score :⏎[ADRESSE_1]⏎Bon ») : faux positif de `main`, conservé (principe 0) ; (2) une commune
+  qui n'est pas du département de son code postal (communes limitrophes, faute de frappe) et qui
+  n'est pas une grande commune n'est plus masquée avec lui : le code postal l'est, la commune reste
+  lisible, ce que `main` masquait par sa forme quand la ligne d'avant annonçait une adresse ; (3) une
+  commune homonyme d'un mot courant reste masquée sous un nombre de son département (P2-391).
 - *Courriel, téléphone ou identifiant voisin d'une adresse à liaison (P2-361, 4 décembre 2026).*
   La garde de P2-352 ne regardait que les noms et les établissements : « 02494 BHUYS ET MORIN EN
   Brie.Duprat@exemple.fr » donnait « [ADRESSE_1].Duprat@exemple.fr ». Elle couvre maintenant aussi

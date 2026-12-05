@@ -1153,16 +1153,23 @@ final class AdresseDetector implements EntityDetector {
           contexteAdresse: !apresChiffre && _contexteAdresse(text, m.start),
           formeSeule: !apresChiffre,
           departement: _departementDuCodePostal(text.substring(cp, cp + 5)));
-      if (finCommune != null) {
-        if (claimed.chevauche(cp, finCommune)) continue;
+      if (finCommune != null && !finCommune.reconnue) {
+        // P2-375 : la ligne d'après a la forme d'une commune, dans un contexte
+        // d'adresse, sans être une commune connue du département : le code
+        // postal reste masqué (comme sur `main`), la ligne reste lisible.
+        results.add(_codePostalSeul(text, cp));
+        claimed.add(_Range(cp, cp + 5));
+      } else if (finCommune != null) {
+        final fin = finCommune.fin;
+        if (claimed.chevauche(cp, fin)) continue;
         results.add(DetectedEntity(
           type: EntityType.adresse,
           start: cp,
-          end: finCommune,
-          value: text.substring(cp, finCommune),
+          end: fin,
+          value: text.substring(cp, fin),
           confidence: 0.55,
         ));
-        claimed.add(_Range(cp, finCommune));
+        claimed.add(_Range(cp, fin));
       } else if (!apresChiffre && _personneLigneSuivante(text, debutSuite)) {
         results.add(_codePostalSeul(text, cp));
         claimed.add(_Range(cp, cp + 5));
@@ -1320,10 +1327,20 @@ final class AdresseDetector implements EntityDetector {
   /// un nom du référentiel (grandes communes, noms longs), sinon la forme
   /// d'une commune (un à trois mots à majuscule initiale, rien d'autre sur la
   /// ligne) **qui n'est ni un mot neutre, ni un titre, ni un nom de personne
-  /// retenu**. Aucun référentiel complet des communes n'est chargé dans le
-  /// détecteur : la forme remplace la liste, au prix d'un mot ordinaire isolé
-  /// sous un nombre à cinq chiffres seul (`LIMITES.md`).
-  static int? _finCommuneLigneSuivante(String text, int debut,
+  /// retenu**.
+  ///
+  /// P2-375 : `reconnue` dit si la ligne est une commune CONNUE (grande
+  /// commune, « Cedex » après une commune connue, commune du département du
+  /// code postal). Seule une commune connue est absorbée dans l'adresse. Une
+  /// ligne qui n'a que la forme (« Merci », « Bon ») n'est pas une commune :
+  /// le code postal seul est masqué comme sur `main` (une fuite de nombre pèse
+  /// plus qu'un nombre masqué en trop), la ligne reste lisible. Aucune liste
+  /// de libellés d'annonce : trois versions en ont essayé une, la sonde a
+  /// trouvé à chaque fois des libellés oubliés (17, 15 puis 45 régressions).
+  /// Limite : une commune d'un autre département que celui de son code postal
+  /// n'est plus lue que si elle est une grande commune (`LIMITES.md`).
+  static ({int fin, bool reconnue})? _finCommuneLigneSuivante(
+      String text, int debut,
       {required bool contexteAdresse,
       bool formeSeule = true,
       String? departement}) {
@@ -1346,7 +1363,7 @@ final class AdresseDetector implements EntityDetector {
     final ligne = text.substring(debut, fin);
     if (ligne.isEmpty) return null;
     if (communesGrandes.contains(normName(ligne).replaceAll('-', ' '))) {
-      return fin;
+      return (fin: fin, reconnue: true);
     }
     // P2-396 : « Paris Cedex », « Lyon CEDEX 03 » : la ligne n'est plus le nom
     // d'une commune, mais ce qui précède « Cedex » l'est. La ligne entière est prise, « Cedex » et son numéro
@@ -1360,14 +1377,14 @@ final class AdresseDetector implements EntityDetector {
       if (communesGrandes.contains(normName(base).replaceAll('-', ' ')) ||
           (departement != null &&
               _estCommuneDuDepartement(base, departement))) {
-        return fin;
+        return (fin: fin, reconnue: true);
       }
     }
     // P2-386 : la ligne est exactement une commune du département du code
     // postal, quelle que soit la ligne d'avant. Le département est ce qui rend
     // la table assez sélective : « 12345⏎Bon » n'est pas une commune du 12.
     if (departement != null && _estCommuneDuDepartement(ligne, departement)) {
-      return fin;
+      return (fin: fin, reconnue: true);
     }
     if (!formeSeule || !_ligneDeCommune.hasMatch(ligne)) return null;
     if (!contexteAdresse) return null;
@@ -1376,7 +1393,8 @@ final class AdresseDetector implements EntityDetector {
     if (estMotNeutre(premier.toLowerCase())) return null;
     final nom = _finNomEn(text, debut);
     if (nom != null && nom >= fin) return null;
-    return fin;
+    // Forme seule : ce n'est pas une commune connue (P2-375).
+    return (fin: fin, reconnue: false);
   }
 
   /// Département d'un code postal à cinq chiffres, dans la forme des clés de
