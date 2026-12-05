@@ -469,6 +469,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-399 | spec | Format de jeton « même numéro + variante » (`[NOM_1]` / `[NOM_1.2]`) pour restaurer exactement un patronyme écrit de plusieurs façons (mesure P2-394) : effets sur l'aperçu, le journal d'audit, l'export AIPD et la restauration d'une variante inconnue (décision du 5 décembre, point 59, arbitrage du mainteneur) | P2-394 | fusionnée |
 | P2-400 | code | Mettre en œuvre le format de jeton de la spec P2-399 dans `identites_de_noms.dart` et la restauration (décision du 5 décembre, point 59) | P2-399 | à faire |
 | P2-401 | code | « NOM, Prénom » suivi d'un verbe lu en une seule entité (tâche B de `agent/specs/P2-394.md`) : évite que « MAS » seul fusionne avec « Claire MAS » (décision du 5 décembre, point 59) | P2-398 | à faire |
+| P2-402 | code | Reste d'un identifiant après une date écrite autrement : date séparée par des espaces (« 08 05 1995 »), année sur deux chiffres (« 08.11.94 ») ; et reste d'un vrai téléphone après une date (« Vu le 05/01/1999⏎04 54 56 28 41 ») — fuites anciennes, sonde sur #719 (décision du 5 décembre, point 61) | P2-397 | à faire |
+| P2-403 | code | FINESS groupé 3-3-3 suivi d'un groupe de 3 ou 5 chiffres (« 137 535 563 25000 », « 400 206 793 150 euros ») : premier groupe ou FINESS entier en clair (≈ 29 cas) — fuite ancienne, sonde sur #719 (décision du 5 décembre, point 61) | P2-402 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3367,3 +3369,32 @@ témoin de faux positifs (« Merci, Marie », virgule + mot courant).
 **Fini quand** : les 4 documents « homonymes virgule » à fusion fausse du corpus de P2-394 à 0 ;
 les 12 « deux_noms virgule mixte verbe » en clair masqués ; témoin à 0 masqué à tort ; garde de
 couverture 0 moins masqué ; voisins testés (décision 41).
+
+### P2-402 — Reste d'un identifiant après une date écrite autrement (code)
+
+Décision 61. Fuites anciennes relevées par la sonde sur #719, identiques sur `main` avant et
+après P2-397 (`Ecluse.redact`) : la règle de P2-397 ne reconnaît une date en tête du gagnant
+que sous la forme `jj/mm/aaaa` (ou `.` `-`). Restent en clair : le reste d'un FINESS ou d'un
+RPPS après une date séparée par des espaces (« Patient Jean DUPONT 08 05 1995⏎40 352 056 2 »)
+ou à année sur deux chiffres (« 08.11.94 34 333 776 2 ») ; et le reste d'un **vrai téléphone**
+après une date (« Vu le 05/01/1999⏎04 54 56 28 41 150 euros », 10 cas ; « Vu le
+08/03/2006⍽03 11 08 25 55, Jeanne Morel »). Commencer par les tests qui montrent ces fuites
+(familles : séparateur de date espace, point, tiret ; année 2 ou 4 chiffres ; FINESS, RPPS,
+téléphone ; voisins nom et montant). Sens « masquer davantage » seulement : la règle ajoute un
+morceau masqué, elle n'en retire aucun. Les faux positifs de même nature que ceux acceptés pour
+P2-397 (« Commande 03/11/2006 55 542 356 5 pièces ») sont chiffrés avant et après.
+**Fichiers prévus** : `packages/ecluse_core/lib/src/resolver.dart`, ses tests.
+**Fini quand** : les cas listés masqués entièrement ; garde de couverture 0 moins masqué ;
+NIR suivi de « 150 euros » inchangé ; faux positifs chiffrés ; voisins testés (décision 41).
+
+### P2-403 — FINESS groupé suivi d'un groupe de 3 ou 5 chiffres (code)
+
+Décision 61. Fuite ancienne relevée par la sonde sur #719 (≈ 29 cas) : un FINESS 3-3-3 suivi
+d'un code postal ou d'un nombre de trois chiffres (« ÉTABLISSEMENT 13/10/2005⍽137 535 563 25000
+BESANÇON », « 01/02/2021⇥400 206 793 150 euros ») : la fenêtre de lecture glisse, le FINESS est
+refusé ou son premier groupe part en clair. Commencer par le test qui le montre (avec et sans
+date avant, code postal ou montant après). Sens « masquer davantage » seulement.
+**Fichiers prévus** : détecteur FINESS de `ecluse_core` et/ou `resolver.dart`, leurs tests.
+**Fini quand** : les cas masqués entièrement ; garde de couverture 0 moins masqué ; code postal
+et commune qui suivent toujours masqués (adresse) ; faux positifs chiffrés.
+
