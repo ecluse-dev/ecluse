@@ -1357,3 +1357,14 @@ restent révisables par le mainteneur.
     Leçon : quand une exception à un masquage rouvre une fuite à chaque reprise, au bout de
     trois reprises on garde le masquage et on documente le faux positif, plutôt que d'allonger
     une liste qui ne sera jamais complète.
+
+44. **#680 (P2-378) et #677 (P2-377) fusionnées ; P2-379 inscrite (5 décembre, décision du
+    pilote, révisable).** #680 : la sonde ne trouve rien de bloquant ; « Monsieur Me Paul.Me@… »
+    est de nouveau masqué (vérifié). Faux positifs sur 4 témoins seulement (civilité doublée
+    absorbée dans le jeton du courriel). #677, à sa dernière reprise (entité NOM distincte, sans
+    aucun élargissement, décision 41) : 0 régression, 0 restauration fausse nouvelle ; « VERDIER,
+    Sophie est suivie… » n'a plus le patronyme en clair (vérifié). Elle masque à tort 40 témoins
+    sur 68 (mots du soin, sigles, codes à chiffres) : au-delà de 10 %, la fusion n'est permise
+    qu'avec une tâche de correction déjà inscrite (décision 35) → P2-379. Un faux positif ne fait
+    rien fuir, une fuite de patronyme en capitales est fréquente dans les écrits de soin
+    (principe 0).
