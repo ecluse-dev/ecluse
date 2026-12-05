@@ -34,6 +34,7 @@ DetectedEntity finess(String t, String v) =>
     ent(t, v, EntityType.finess, confiance: 0.5, tier: DetectorTier.structural);
 
 void main() {
+  mainP2402();
   group('reste d\'un FINESS écarté par une lecture qui commence par une date',
       () {
     for (final sep in {
@@ -132,6 +133,62 @@ void main() {
       const t = 'Rendez-vous le 12/03/2024 150 patients.';
       final r = resolveOverlaps([tel(t, '12/03/2024 150')]);
       expect(r.map((e) => e.value), ['12/03/2024 150']);
+    });
+  });
+}
+
+/// P2-402 (décision 61, sonde sur #719) : la règle de P2-397 ne reconnaissait
+/// que `jj/mm/aaaa`. Elle reconnaît aussi la date séparée par des espaces et
+/// l'année sur deux chiffres. Textes synthétiques.
+void mainP2402() {
+  group('P2-402 : date écrite autrement', () {
+    test('date séparée par des espaces, téléphone gagnant', () {
+      const t = 'Patient Jean DUPONT 08 05 1995\n40 352 056 2 noté.';
+      final r = resolveOverlaps([
+        tel(t, '08 05 1995\n40'),
+        finess(t, '40 352 056 2'),
+      ]);
+      expect(r.map((e) => e.value), ['08 05 1995\n40', '352 056 2']);
+      expect(r.last.type, EntityType.finess);
+    });
+
+    for (final sep in ['.', '-', '/']) {
+      test('année sur deux chiffres, séparateur « $sep », RPPS gagnant', () {
+        final t = 'Patient 08${sep}11${sep}94 34 333 776 2 noté.';
+        final r = resolveOverlaps([
+          rpps(t, '08${sep}11${sep}94 34 333'),
+          finess(t, '34 333 776 2'),
+        ]);
+        expect(r.map((e) => e.value), ['08${sep}11${sep}94 34 333', '776 2']);
+      });
+    }
+
+    test('un téléphone à points n\'est pas une date (reste inchangé)', () {
+      const t = 'Tél 04.12.34.56.78 puis 150 000 018 fin';
+      final r = resolveOverlaps([
+        tel(t, '04.12.34.56.78'),
+        finess(t, '34.56.78'),
+      ]);
+      expect(r.map((e) => e.value), ['04.12.34.56.78']);
+    });
+
+    test('un téléphone à espaces n\'est pas une date', () {
+      const t = 'Tél 01 23 45 67 89 150';
+      final r = resolveOverlaps([
+        tel(t, '01 23 45 67 89 15'),
+        rpps(t, '45 67 89 150'),
+      ]);
+      expect(r.map((e) => e.value), ['01 23 45 67 89 15']);
+    });
+
+    test('NIR suivi de « 150 euros » inchangé', () {
+      const t = 'NIR 2 37 07 12 228 991 35 150 euros';
+      final nir = ent(t, '2 37 07 12 228 991 35', EntityType.nir,
+          confiance: 1.0, tier: DetectorTier.structural);
+      final fenetre = ent(t, '07 12 228 991 35 150', EntityType.rpps,
+          confiance: 0.9, tier: DetectorTier.structural);
+      expect(
+          resolveOverlaps([nir, fenetre]).map((e) => e.type), [EntityType.nir]);
     });
   });
 }
