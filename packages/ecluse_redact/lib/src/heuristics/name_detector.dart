@@ -1904,8 +1904,16 @@ final class NameDetector implements EntityDetector {
       'Oui|Non|Voilà|Voila|Allô|Allo|Hello|Hi|Dear|Madame|Monsieur|Docteur|Dr|'
       'Mme|Mlle|Ensuite|Puis|Enfin|Aussi|Ainsi|Pourtant|Pardon|Désolé|Bravo|Ok|OK';
 
+  /// Le patronyme, puis une virgule, puis le prénom. Les espaces avant la
+  /// virgule (ordinaire, insécable, fine : « GARDE , Hélène » d'un traitement
+  /// de texte ou d'un PDF) sont admises (P2-398, mesure P2-393) : sans elles,
+  /// le patronyme restait en clair dans 37 cas sur 40. Le texte n'est pas
+  /// réécrit : le groupe 1 reste le mot seul, donc les positions rendues sont
+  /// celles du texte d'origine. U+202F et U+2009 sont déjà ramenées à une
+  /// espace dans la vue des détecteurs ; `_h` couvre U+00A0 et U+202F pour
+  /// les appels sur le texte brut.
   static final RegExp _nomVirgule = RegExp(
-    '($_cap),$_h+\$',
+    '($_cap)$_h*,$_h+\$',
   );
 
   static final RegExp _apresPrenomVirgule = RegExp(
