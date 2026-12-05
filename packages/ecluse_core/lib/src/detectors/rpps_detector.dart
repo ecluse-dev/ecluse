@@ -31,6 +31,32 @@ final class RppsDetector implements EntityDetector {
     r'(?<![0-9])[0-9](?:[ .\-]?[0-9]){10}(?![0-9])',
   );
 
+  /// Écritures groupées d'un RPPS, groupement **strict** (P2-384) : 1-2-2-2-2-2
+  /// espacé « 1 97 66 10 54 15 », pointé « 1.97.66.10.54.15 », et 5-5-1
+  /// « 19766 10541 5 ».
+  ///
+  /// Pourquoi : précédé d'un nombre ou d'une date (« 6282 1 97 66 10 54 15 »,
+  /// « 12/03/2026 19766 10541 5 »), la fenêtre de onze chiffres de [_candidate]
+  /// démarre dans le nombre voisin, prend les premiers groupes de
+  /// l'identifiant, et le vrai RPPS, déjà passé, n'est plus lu : la clé de
+  /// Luhn rejette la fenêtre (en clair) ou, une fois sur dix, l'accepte (masqué
+  /// en partie, nombre avalé). Mesure P2-381 (`Ecluse.redact`, graine 42) :
+  /// 206 + 112 documents sur 840 en clair ou en partie pour l'espacé, 297 +
+  /// 103 pour le pointé, 22 + 4 pour le 5-5-1 après une date. Ces motifs ne
+  /// prennent que les onze chiffres de l'identifiant : le nombre qui précède
+  /// n'est jamais avalé. La clé de Luhn s'applique comme partout.
+  ///
+  /// Garde de bord : le premier chiffre n'est pas collé à un chiffre ; pour le
+  /// pointé, il n'est pas non plus précédé de « chiffre. » ni suivi de
+  /// « .chiffre » (une date pointée « 3.11.22 » suivie d'un téléphone « 06.12… »
+  /// ne doit pas livrer onze chiffres). Un téléphone en cinq groupes de deux
+  /// n'a pas la forme (un chiffre isolé puis cinq groupes de deux).
+  static final List<RegExp> _candidatesGroupes = [
+    RegExp(r'(?<![0-9])[0-9](?: [0-9]{2}){5}(?![0-9])'),
+    RegExp(r'(?<![0-9])(?<![0-9]\.)[0-9](?:\.[0-9]{2}){5}(?![0-9])(?!\.[0-9])'),
+    RegExp(r'(?<![0-9])[0-9]{5} [0-9]{5} [0-9](?![0-9])'),
+  ];
+
   /// Forme syntaxique d'un IBAN FR (mêmes tolérances que
   /// `IbanFrDetector._candidate`), **sans validation de la clé de
   /// contrôle**.
@@ -81,16 +107,34 @@ final class RppsDetector implements EntityDetector {
       for (final m in compaction.candidates(_ibanShapedContext))
         (m.start, m.end),
     ];
+    bool recevable(int start, int end, String digits) {
+      if (!isLuhnValid(digits)) return false;
+      return !ibanShapedRanges.any((r) => start < r.$2 && r.$1 < end);
+    }
+
+    // Écritures groupées d'abord (P2-384) : un candidat du motif général qui
+    // recouvre l'une d'elles est la fenêtre de onze chiffres décalée sur le
+    // nombre voisin, pas un autre identifiant ; il est écarté.
+    final groupes = <(int, int)>[];
+    for (final motif in _candidatesGroupes) {
+      for (final match in compaction.candidates(motif)) {
+        final digits = match.text.replaceAll(RegExp(r'[ .\-]'), '');
+        if (!recevable(match.start, match.end, digits)) continue;
+        if (groupes.contains((match.start, match.end))) continue;
+        groupes.add((match.start, match.end));
+      }
+    }
     for (final match in compaction.candidates(_candidate)) {
       // Positions déjà dans le texte d'origine (invariant d'offsets).
       final start = match.start;
       final end = match.end;
       final digits = match.text.replaceAll(RegExp(r'[ .\-]'), '');
-      if (!isLuhnValid(digits)) continue;
-      final embeddedInIban = ibanShapedRanges.any(
-        (r) => start < r.$2 && r.$1 < end,
+      if (!recevable(start, end, digits)) continue;
+      final decale = groupes.any(
+        (g) => start < g.$2 && g.$1 < end && (start, end) != g,
       );
-      if (embeddedInIban) continue;
+      if (decale) continue;
+      if (groupes.contains((start, end))) continue; // déjà pris ci-dessus
       results.add(
         DetectedEntity(
           type: EntityType.rpps,
@@ -101,6 +145,18 @@ final class RppsDetector implements EntityDetector {
         ),
       );
     }
+    for (final g in groupes) {
+      results.add(
+        DetectedEntity(
+          type: EntityType.rpps,
+          start: g.$1,
+          end: g.$2,
+          value: text.substring(g.$1, g.$2),
+          confidence: 0.9,
+        ),
+      );
+    }
+    results.sort((a, b) => a.start - b.start);
     return results;
   }
 }
