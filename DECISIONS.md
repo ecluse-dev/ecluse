@@ -1368,3 +1368,13 @@ restent révisables par le mainteneur.
     qu'avec une tâche de correction déjà inscrite (décision 35) → P2-379. Un faux positif ne fait
     rien fuir, une fuite de patronyme en capitales est fréquente dans les écrits de soin
     (principe 0).
+
+45. **P2-376 abandonnée, #671 fermée sans fusion (5 décembre, décision du pilote,
+    révisable).** Troisième reprise bloquée (décision 43) : en n'élargissant la partie locale
+    accentuée que sans chevauchement d'un autre type, la sonde trouve encore 136 régressions,
+    car un IBAN pris pour un nom, un secret de chaîne de connexion ou une date collés font
+    passer le courriel ou l'identifiant en clair. Le pilote a vérifié deux de ces cas :
+    `postgres://jérôme:…@db…` → `postgres://jérôme:[EMAIL_1]`. On garde `main` et sa fuite
+    ancienne (lettres avant le premier accent en clair), notée dans `LIMITES.md`. P2-369 et
+    P2-376 passent à « abandonnée ». Toute nouvelle tentative commence par une spécification
+    (type `spec`) et non par une 4e reprise.
