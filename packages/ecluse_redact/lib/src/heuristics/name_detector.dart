@@ -2,7 +2,14 @@ import 'dart:typed_data';
 
 import 'package:ecluse_core/ecluse_core.dart';
 
+import 'adresse_detector.dart';
 import 'communes_grandes.dart';
+import 'date_naissance_detector.dart';
+import 'email_detector.dart';
+import 'identifiant_detector.dart';
+import 'minuscules_recapitalise_detector.dart';
+import 'telephone_detector.dart';
+import 'etablissement_detector.dart';
 import 'etablissement_keywords.dart';
 import 'homonymes_patronymes.dart';
 import 'french_first_names.dart';
@@ -1536,6 +1543,7 @@ final class NameDetector implements EntityDetector {
       claimed.add(start, match.end);
     }
 
+    List<(int, int)>? voisins;
     for (final match in _capitalizedWord.allMatches(text)) {
       final word = match.group(0)!;
       if (_isExcludedAcronym(word)) continue;
@@ -1601,6 +1609,30 @@ final class NameDetector implements EntityDetector {
       );
       surnameSources.add(text.substring(start, end));
       claimed.add(start, end);
+
+      // « VERDIER, Sophie est suivie… » (P2-377) : le prénom vient d'être
+      // posé comme sur `main` ; le patronyme en capitales qui le précède est
+      // un candidat distinct, jamais un élargissement.
+      if (before == null && !_enVerification) {
+        final patro =
+            _matchPrevVirguleEnCapitales(text, match.start, match.end);
+        if (patro != null &&
+            !claimed.overlaps(patro.start, patro.end) &&
+            !_touche(voisins ??= _candidatsVoisins(text), patro)) {
+          final valeur = text.substring(patro.start, patro.end);
+          results.add(
+            DetectedEntity(
+              type: EntityType.nom,
+              start: patro.start,
+              end: patro.end,
+              value: valeur,
+              confidence: 0.5,
+            ),
+          );
+          surnameSources.add(valeur);
+          claimed.add(patro.start, patro.end);
+        }
+      }
     }
 
     // Patronyme seul derrière une tournure de personne (P2-220). Après les
@@ -1904,6 +1936,265 @@ final class NameDetector implements EntityDetector {
     }
     return _WordSpan(debut + match.start, debut + match.start + word.length);
   }
+
+  /// Patronyme en capitales avant « , Prénom » quand la phrase **continue**
+  /// après le prénom (« VERDIER, Sophie est suivie… », P2-377), ou `null`.
+  ///
+  /// Pourquoi une entité à part et non un élargissement de celle du prénom :
+  /// un nom élargi chevauche le courriel, l'adresse ou le code postal voisin,
+  /// et la résolution des chevauchements sacrifie l'un des deux en entier
+  /// (sonde sur #677, deux passages : 17 puis 27 régressions). Ici l'entité du
+  /// prénom reste exactement celle de `main` ; le mot en capitales est un
+  /// candidat de plus, retenu seulement s'il ne touche aucun autre candidat
+  /// (voir [detect]). Le pire cas est donc « comme `main` ».
+  static _WordSpan? _matchPrevVirguleEnCapitales(
+      String text, int prenomDebut, int prenomFin) {
+    final fin = prenomFin + 40 < text.length ? prenomFin + 40 : text.length;
+    // Phrase qui se termine : cas de [_matchPrevVirgule], inchangé.
+    if (_apresPrenomVirgule.hasMatch(text.substring(prenomFin, fin))) {
+      return null;
+    }
+    final debut = prenomDebut > _fenetreMotPrecedent
+        ? prenomDebut - _fenetreMotPrecedent
+        : 0;
+    final head = text.substring(debut, prenomDebut);
+    final match = _nomVirgule.firstMatch(head);
+    if (match == null) return null;
+    final word = match.group(1)!;
+    if (_isExcludedAcronym(word) ||
+        RegExp('^(?:$_avantVirgule)\$').hasMatch(word)) {
+      return null;
+    }
+    // Le mot doit commencer un mot : ni la fin d'un courriel ou d'un domaine
+    // (« …@EXEMPLE.FR, Sophie »), ni la suite d'une élision ou d'un nom collé
+    // (« rue d'ALSACE », « CP25290 »).
+    if (match.start > 0) {
+      final avantMot = head[match.start - 1];
+      if (!RegExp(r'[ \t\n\r  (\[:;"«]').hasMatch(avantMot)) {
+        return null;
+      }
+    }
+    if (!_patronymeEnCapitalesAdmis(word, head.substring(0, match.start))) {
+      return null;
+    }
+    return _WordSpan(debut + match.start, debut + match.start + word.length);
+  }
+
+  /// Vrai pendant que [_candidatsVoisins] interroge d'autres détecteurs : le
+  /// détecteur d'adresses rappelle [NameDetector] sur des fenêtres du texte, et
+  /// ce rappel ne doit ni boucler ni voir le patronyme de P2-377 (il garde la
+  /// vue de `main`). Drapeau de réentrance, sans effet hors de l'appel :
+  /// la détection est synchrone.
+  static bool _enVerification = false;
+
+  /// Plages que les autres détecteurs de texte retiendraient sur [text] :
+  /// adresse, établissement, courriel, téléphone, identifiants, date de
+  /// naissance, numéros à clé. Sert à ne jamais poser le patronyme de P2-377
+  /// sur un autre candidat, quel que soit son type.
+  static List<(int, int)> _candidatsVoisins(String text) {
+    const detecteurs = <EntityDetector>[
+      AdresseDetector(),
+      EtablissementDetector(),
+      EmailDetector(),
+      TelephoneDetector(),
+      IdentifiantDetector(),
+      DateNaissanceDetector(),
+      MinusculesRecapitaliseDetector(AdresseDetector(), communesSeules: true),
+      MinusculesRecapitaliseDetector(EtablissementDetector(), bornerFin: true),
+      NirDetector(),
+      RppsDetector(),
+      IbanDetector(),
+      InsDetector(),
+    ];
+    final plages = <(int, int)>[];
+    _enVerification = true;
+    try {
+      for (final d in detecteurs) {
+        for (final e in d.detect(text)) {
+          plages.add((e.start, e.end));
+        }
+      }
+    } finally {
+      _enVerification = false;
+    }
+    return plages;
+  }
+
+  static bool _touche(List<(int, int)> plages, _WordSpan mot) {
+    for (final (a, b) in plages) {
+      if (a < mot.end && mot.start < b) return true;
+    }
+    return false;
+  }
+
+  /// Vrai si [word], en capitales et suivi d'une phrase qui continue, se lit
+  /// comme un patronyme (P2-377). [avant] est le texte qui précède [word].
+  ///
+  /// Trois refus, qui rendent le comportement de `main` : un mot courant, un
+  /// sigle ou une commune de grande ville (« SAMU, Marc doit… »,
+  /// « BESANÇON, Marc est arrivé ») ; la fin d'une adresse (« 12 RUE DES
+  /// LILAS, Marc… », « 25000 BESANÇON, Marc… ») ; la fin d'un établissement ou
+  /// d'un service (« EHPAD LES TILLEULS, Marie… », « Service GÉRIATRIE, … »).
+  /// Pourquoi : le détecteur d'adresses ou d'établissements couvre déjà ces
+  /// mots ; un nom qui les chevauche fait perdre l'une des deux entités à la
+  /// résolution des chevauchements, et c'est le prénom ou le début de
+  /// l'adresse qui reste en clair (sonde sur #677).
+  static bool _patronymeEnCapitalesAdmis(String word, String avant) {
+    if (!_estEnCapitales(word)) return false;
+    if (_motsCadreNormalises.contains(_cleCadre(word)) ||
+        estMotNeutre(word.toLowerCase()) ||
+        communesGrandes.contains(_cleCommune(word))) {
+      return false;
+    }
+    final fin = avant.length > _fenetreFinAdresse
+        ? avant.substring(avant.length - _fenetreFinAdresse)
+        : avant;
+    return !_finDAdresseOuDEtablissement.hasMatch(fin);
+  }
+
+  /// Forme de comparaison des mots-cadres : sans accent, en capitales, sans
+  /// apostrophe ni tiret (« AUJOURD'HUI », « APRÈS-MIDI », « WEEK-END »).
+  static String _cleCadre(String mot) => _foldAccents(mot.toLowerCase())
+      .toUpperCase()
+      .replaceAll(RegExp("['’\\-]"), '');
+
+  static final Set<String> _motsCadreNormalises = {
+    for (final m in _motsCadreCapitales) _cleCadre(m),
+    for (final m in _motsVoisinsNeutres) _cleCadre(m),
+  };
+
+  /// Fenêtre (en caractères) examinée avant le mot pour y chercher le début
+  /// d'une adresse ou d'un établissement.
+  static const int _fenetreFinAdresse = 120;
+
+  static String _variantesDeCasse(Iterable<String> mots) {
+    final vus = <String>{};
+    for (final m in mots) {
+      vus
+        ..add(m)
+        ..add(m.toUpperCase())
+        ..add(m[0].toUpperCase() + m.substring(1));
+    }
+    return vus.map(RegExp.escape).join('|');
+  }
+
+  static const List<String> _typesDeVoie = [
+    'rue', 'avenue', 'boulevard', 'chemin', 'impasse', 'allée', 'allee', //
+    'place', 'route', 'quai', 'square', 'passage', 'cours', 'lotissement', //
+    'chaussée', 'chaussee', 'faubourg', 'esplanade', 'villa', 'hameau', //
+    'cité', 'cite', 'av', 'ave', 'bd', 'bvd', 'rte', 'fbg', 'imp', //
+    'sentier', 'ruelle', 'traverse', 'venelle', 'parvis', 'promenade', //
+    'montée', 'montee', 'clos', 'lieu-dit', 'lieudit', //
+  ];
+
+  /// Mots qui ouvrent un établissement ou un service (« Service GÉRIATRIE »)
+  /// en plus de [etablissementKeywords].
+  static const List<String> _motsDeStructure = [
+    'service', 'pôle', 'pole', 'unité', 'unite', 'secteur', 'département', //
+    'departement', 'bâtiment', 'batiment', 'cabinet', 'pharmacie', //
+    'collège', 'college', 'école', 'ecole', 'mairie', 'association', //
+    'hôtel', 'hotel', 'ville', 'commune', //
+  ];
+
+  /// Mot, particule ou mot en casse de titre qui peut continuer un nom de rue,
+  /// de commune ou d'établissement.
+  static final String _suiteDeNomDeLieu =
+      "(?:(?:de|du|des|la|le|les|sur|sous|en|aux|au|et|l['’]|d['’])|$_cap)";
+
+  /// Fin d'une adresse ou d'un établissement juste avant le mot examiné :
+  /// - un code postal puis, au plus, quelques mots (« 25000 LE HAVRE ») ;
+  /// - un numéro puis un type de voie, ou un type de voie en capitales ou en
+  ///   casse de titre (« Rue », « AVENUE »), puis le nom de la voie ;
+  /// - un mot d'établissement ou de structure, puis son nom. Un mot en
+  ///   minuscules seul (« au cours de ») ne suffit pas pour une voie.
+  static final RegExp _finDAdresseOuDEtablissement = RegExp(
+    '(?:'
+    '(?:^|[^\\w])\\d{5}$_h+(?:$_suiteDeNomDeLieu$_h+){0,4}'
+    '|'
+    '(?:^|[^\\w])(?:\\d{1,4}(?:bis|ter|quater|[a-dA-D])?$_h+'
+    '(?:${_variantesDeCasse(_typesDeVoie)})'
+    '|(?:${_variantesDeCasse(_typesDeVoie).split('|').where((v) => v[0] != v[0].toLowerCase()).join('|')}))'
+    '\\.?$_h+(?:$_suiteDeNomDeLieu$_h+){0,5}'
+    '|'
+    '(?:^|[^\\w])(?:${_variantesDeCasse([
+          ...etablissementKeywords,
+          ..._motsDeStructure
+        ])})$_h+(?:$_suiteDeNomDeLieu$_h+){0,5}'
+    ')\$',
+  );
+
+  /// Mot de 2 lettres ou plus entièrement en capitales (tirets admis).
+  static bool _estEnCapitales(String word) =>
+      word.length >= 2 &&
+      word == word.toUpperCase() &&
+      word != word.toLowerCase();
+
+  /// Mots en capitales qui ouvrent une phrase sans être un patronyme
+  /// (« URGENT, Marc doit rappeler ») : refusés quand la phrase continue.
+  static const Set<String> _motsCadreCapitales = {
+    'URGENT',
+    'URGENCE',
+    'ATTENTION',
+    'IMPORTANT',
+    'RAPPEL',
+    'NB',
+    'PS',
+    'INFO',
+    'INFORMATION',
+    'NOTE',
+    'ALERTE',
+    'AVIS',
+    'MERCI',
+    'BONJOUR',
+    'BONSOIR',
+    'OK',
+    'OUI',
+    'NON',
+    'DONC',
+    'ENSUITE',
+    'PUIS',
+    'ENFIN',
+    'AUJOURD',
+    'HIER',
+    'DEMAIN',
+    'LUNDI',
+    'MARDI',
+    'MERCREDI',
+    'JEUDI',
+    'VENDREDI',
+    'SAMEDI',
+    'DIMANCHE',
+    'MATIN',
+    'SOIR',
+    'CONFIDENTIEL',
+    // Mots du soin et mots courants (sonde sur #677) : sigles, moments,
+    // documents, services. Refusés quand la phrase continue.
+    'SAMU', 'SMUR', 'RAS', 'VU', 'FAIT', 'RDV', 'TEL', 'CR', 'TODO', 'RV', //
+    'AUJOURDHUI', 'APRES-MIDI', 'MIDI', 'NUIT', 'MATINEE', 'SOIREE', //
+    'WEEK-END', 'WEEKEND', 'JOUR', 'SEMAINE', 'MOIS', 'ANNEE', //
+    'JANVIER', 'FEVRIER', 'MARS', 'AVRIL', 'MAI', 'JUIN', 'JUILLET', //
+    'AOUT', 'SEPTEMBRE', 'OCTOBRE', 'NOVEMBRE', 'DECEMBRE', //
+    'SORTIE', 'ENTREE', 'ADMISSION', 'ACCUEIL', 'TRANSFERT', 'RETOUR', //
+    'OBJET', 'CONSIGNE', 'CONSIGNES', 'TRANSMISSION', 'TRANSMISSIONS', //
+    'SUITE', 'BILAN', 'VISITE', 'REPAS', 'TRAITEMENT', 'SOINS', 'SOIN', //
+    'MEDECIN', 'EQUIPE', 'BLOC', 'FAMILLE', 'CHUTE', 'PRIORITE', //
+    'DOSSIER', 'COMPTE', 'RENDU', 'OBSERVATION', 'EVOLUTION', 'SYNTHESE', //
+    'ORDONNANCE', 'COURRIER', 'MESSAGE', 'REMARQUE', 'RESUME', 'MOTIF', //
+    'GERIATRIE', 'PSYCHIATRIE', 'CARDIOLOGIE', 'PEDIATRIE', 'NEUROLOGIE', //
+    'URGENCES', 'REANIMATION', 'CHIRURGIE', 'MEDECINE', 'RADIOLOGIE', //
+    'ONCOLOGIE', 'SERVICE', 'POLE', 'UNITE', 'SECTEUR', //
+    // Titres de rubrique, sigles de structure et communes proches (2e rapport
+    // de la sonde sur #677) : un mot du texte de soin devant « , Prénom » reste
+    // lisible, comme sur `main`.
+    'DIAGNOSTIC', 'CONCLUSION', 'ANTECEDENTS', 'EXAMEN', 'PLAN', 'CADRE', //
+    'INTERNE', 'PATIENT', 'RESIDENT', 'USAGER', 'CONTEXTE', 'DEMANDE', //
+    'PROJET', 'COMPORTEMENT', 'SOMMEIL', 'DOULEUR', 'TOILETTE', //
+    'DESTINATAIRE', 'COPIE', 'PJ', 'CMP', 'CATTP', 'HDJ', 'SSR', 'USLD', //
+    'EMG', 'DOLE', 'VESOUL', 'PONTARLIER', 'FRANCE', 'HUMEUR', //
+    'ALIMENTATION', 'HYGIENE', 'PRESENTS', 'ORDRE', 'DATE', 'LIEU', //
+    'HEURE', 'NOTA', 'REF', 'APPEL', 'REUNION', 'STAFF', 'PSY', 'KINE', //
+    'AIDE', 'PROTOCOLE', 'CONTROLE', //
+  };
 
   static const int _fenetreMotPrecedent = 400;
 
