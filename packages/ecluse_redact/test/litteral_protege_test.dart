@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
+import 'support/cout.dart';
+
 /// P2-400, reprise 1 : tout littéral du texte d'entrée qui a la syntaxe d'un
 /// jeton (`[LIBELLE_n]` ou `[LIBELLE_n.k]`, tous types) est protégé dès
 /// `redact` : il reçoit un jeton neuf `[LITTERAL_n]` dont la valeur est le
@@ -153,6 +155,26 @@ void main() {
         await _aller(texte);
       }
     });
+  });
+
+  group('coût', () {
+    // Le motif de forme de jeton ne doit pas avoir de retour arrière
+    // quadratique : crochets nombreux, blancs et soulignements répétés.
+    for (final marque in [
+      '[NOM_1] ',
+      '[ ',
+      '[NOM ',
+      '[NOM_ _ _ ',
+      '[NOM_1 ',
+      '\\[NOM_1.2 ',
+      '[x] ',
+    ]) {
+      test('« $marque » répété : coût linéaire', () async {
+        await expectCroissanceLineaire((n) async {
+          await Ecluse.redact(marque * n);
+        }, n: 6000, raison: marque);
+      });
+    }
   });
 
   group('Dossier (cas de la sonde sur #725)', () {

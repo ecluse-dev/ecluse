@@ -90,6 +90,7 @@ void main() {
 
       test('une écriture, littéral de variante', () async {
         await echo(['Gabarit [NOM_1.3]. Mme Albane Querlin arrive.']);
+        await echo(['Gabarit [NOM_1]. Mme Albane Querlin arrive.']);
       });
 
       test('deux prompts, littéral au second', () async {
