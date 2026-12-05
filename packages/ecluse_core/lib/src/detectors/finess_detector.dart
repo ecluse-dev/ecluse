@@ -121,6 +121,33 @@ final class FinessDetector implements Detector {
   static final RegExp _candidateGroupe =
       RegExp(r'(?<![0-9])[0-9]{2} [0-9]{3} [0-9]{3} [0-9](?![0-9])');
 
+  /// Écriture groupée « 031 051 832 » (3-3-3), espace simple entre les groupes
+  /// (P2-383).
+  ///
+  /// Pourquoi : précédé d'un nombre ou d'une date (« 9051 031 051 832 »,
+  /// « 12/03/2026 031 051 832 »), la compaction soude le nombre voisin et les
+  /// trois groupes en une suite de douze chiffres ou plus, que [_candidate]
+  /// rejette (garde de bord) ; aucun autre motif ne lisait cette écriture. La
+  /// mesure P2-381 (`Ecluse.redact`, graine 42) : 769 documents sur 840 en
+  /// clair, quel que soit le séparateur. Le motif ne prend que les trois
+  /// groupes : le nombre qui précède n'est jamais avalé (restauration et
+  /// entités voisines intactes, décision 41). Comme [_candidateGroupe],
+  /// groupement **strict** et espace seule, et la clé de Luhn s'applique : un
+  /// nombre à neuf chiffres en trois groupes dont la clé est fausse
+  /// (téléphone, montant) n'est pas masqué. Un montant dont les trois derniers
+  /// groupes passent Luhn (un cas sur dix) est masqué à confiance basse :
+  /// sur-masquage assumé, comme pour neuf chiffres collés.
+  ///
+  /// Refusé quand un quatrième groupe de trois ou de cinq chiffres suit : ce
+  /// sont les trois premiers groupes d'un SIRET « 732 829 320 00009 » (le SIREN
+  /// y est déjà masqué avec lui, test `finess_siret_test`), d'un IBAN groupé
+  /// ou d'un montant « 1 234 567 890 123 », pas un FINESS. Un nombre voisin
+  /// de un, deux ou quatre chiffres (âge, date, année) n'écarte rien.
+  static final RegExp _candidateGroupe333 = RegExp(
+    r'(?<![0-9])[0-9]{3} [0-9]{3} [0-9]{3}(?![0-9])'
+    r'(?!(?: [0-9]{3}| [0-9]{5})(?![0-9]))',
+  );
+
   /// Fenêtre de recherche du mot-clé de contexte, en caractères de chaque
   /// côté du match (sur le texte brut).
   static const int _contextWindow = 40;
@@ -256,6 +283,7 @@ final class FinessDetector implements Detector {
     final candidats = [
       ...compaction.candidates(_candidate),
       ...compaction.candidates(_candidateGroupe),
+      ...compaction.candidates(_candidateGroupe333),
     ]..sort((a, b) => a.start - b.start);
     for (final match in candidats) {
       final digits = match.text.replaceAll(' ', '');
