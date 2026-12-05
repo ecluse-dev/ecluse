@@ -1393,8 +1393,36 @@ final class AdresseDetector implements EntityDetector {
     if (estMotNeutre(premier.toLowerCase())) return null;
     final nom = _finNomEn(text, debut);
     if (nom != null && nom >= fin) return null;
+    // P2-375 : la ligne n'est pas une commune connue en entier, mais elle en
+    // contient une (« Montfaucon Merci », « Bon Montfaucon », « Montfaucon
+    // Mme Durand ») : `main` la masquait en entier, par sa forme. Elle le reste
+    // (une commune lisible serait une fuite, un mot masqué en trop non).
+    if (departement != null && _contientCommuneConnue(ligne, departement)) {
+      return (fin: fin, reconnue: true);
+    }
     // Forme seule : ce n'est pas une commune connue (P2-375).
     return (fin: fin, reconnue: false);
+  }
+
+  /// Un à trois mots consécutifs de [ligne] (séparés par des blancs) forment
+  /// une grande commune ou une commune du [departement]. La ligne a déjà la
+  /// forme d'au plus trois mots (`_ligneDeCommune`) : au plus six fenêtres.
+  static bool _contientCommuneConnue(String ligne, String departement) {
+    final mots = ligne
+        .split(RegExp('[ \\u00A0\\u202F\\t]+'))
+        .where((m) => m.isNotEmpty)
+        .toList();
+    for (var i = 0; i < mots.length; i++) {
+      for (var j = i + 1; j <= mots.length && j - i <= 3; j++) {
+        final candidate = mots.sublist(i, j).join(' ');
+        if (communesGrandes
+                .contains(normName(candidate).replaceAll('-', ' ')) ||
+            _estCommuneDuDepartement(candidate, departement)) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   /// Département d'un code postal à cinq chiffres, dans la forme des clés de

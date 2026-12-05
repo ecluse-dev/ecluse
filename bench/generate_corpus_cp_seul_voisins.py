@@ -112,7 +112,9 @@ def construire(rng: random.Random, i: int):
     # Trois formes de la ligne sous le code postal : vraie commune, mot
     # courant, ou vraie commune suivie d'un voisin sur la MÊME ligne.
     forme = rng.choice(["commune", "commune", "mot", "commune_meme_ligne",
-                        "mot_meme_ligne", "cp_seul_fin"])
+                        "mot_meme_ligne", "cp_seul_fin", "commune_puis_mot",
+                        "mot_puis_commune", "commune_puis_nom",
+                        "nom_puis_commune"])
     annonce = rng.choice(ANNONCES)
     vide = rng.choice(VIDES)
     avant, apres = [], []
@@ -145,6 +147,22 @@ def construire(rng: random.Random, i: int):
         lignes.append(f"{commune}, {extra[1]}")
         sensibles.append(("commune", commune))
         sensibles.append((extra[0], extra[2]))
+    elif forme == "commune_puis_mot":  # « Montfaucon Merci »
+        lignes.append(f"{commune} {mot}")
+        sensibles.append(("commune", commune))
+        mots.append(mot)
+    elif forme == "mot_puis_commune":  # « Bon Montfaucon »
+        lignes.append(f"{mot} {commune}")
+        sensibles.append(("commune", commune))
+        mots.append(mot)
+    elif forme == "commune_puis_nom":  # « Montfaucon Mme Durand »
+        lignes.append(f"{commune} {rng.choice(['Mme Durand', 'Durand', 'M. Roux'])}")
+        sensibles.append(("commune", commune))
+        sensibles.append(("nom", "Durand" if "Durand" in lignes[-1] else "Roux"))
+    elif forme == "nom_puis_commune":  # « Mme Durand Montfaucon »
+        lignes.append(f"{rng.choice(['Mme Durand', 'Hugo Roux'])} {commune}")
+        sensibles.append(("commune", commune))
+        sensibles.append(("nom", "Durand" if "Durand" in lignes[-1] else "Roux"))
     elif forme == "mot_meme_ligne":
         extra = rng.choice(["Mme Durand", f"Tél {TEL}"])
         lignes.append(f"{mot} {extra}")

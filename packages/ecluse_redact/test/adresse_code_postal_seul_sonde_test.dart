@@ -113,6 +113,31 @@ void main() {
     });
   });
 
+  // Une commune connue suivie ou précédée d'un mot ou d'un nom sur la MÊME
+  // ligne reste masquée avec lui, comme sur `main` (corpus de voisins,
+  // décision 59 : « Montfaucon Mme Durand » laissait la commune en clair
+  // quand seule la ligne exactement égale à une commune était absorbée).
+  const communeEtVoisin = <String, List<String>>{
+    'Adresse :⏎25290⏎Montfaucon Mme Durand⏎IBAN FR7630006000011234567890189': [
+      '25290',
+      'Montfaucon'
+    ],
+    'Adresse :⏎25290⏎Montfaucon Merci': ['25290', 'Montfaucon'],
+    'Adresse :⏎25290⏎Bon Montfaucon': ['25290', 'Montfaucon'],
+    'Domicile :⏎25500⏎Hugo Roux Morteau': ['25500', 'Morteau'],
+  };
+  communeEtVoisin.forEach((texte, absents) {
+    test('${texte.replaceAll('\n', '⏎')} : commune et voisin masqués',
+        () async {
+      final entree = _brut(texte);
+      final r = await Ecluse.redact(entree);
+      for (final v in absents) {
+        expect(r.maskedText, isNot(contains(v)), reason: r.maskedText);
+      }
+      expect(Ecluse.restore(r.maskedText, r.mapping), entree);
+    });
+  });
+
   // Une commune qui contient un mot courant reste masquée : seule une ligne
   // faite UNIQUEMENT de mots courants est écartée.
   const communesAvecMotCourant = [
