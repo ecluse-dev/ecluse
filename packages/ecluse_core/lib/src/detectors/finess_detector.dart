@@ -138,13 +138,24 @@ final class FinessDetector implements Detector {
   /// groupes passent Luhn (un cas sur dix) est masqué à confiance basse :
   /// sur-masquage assumé, comme pour neuf chiffres collés.
   ///
-  /// Un quatrième groupe de trois ou cinq chiffres (code postal, montant) ne
-  /// l'écarte plus depuis P2-403 : seul un SIRET de clé juste, que le motif
-  /// SIRET masque en entier, reste écarté (voir [_debutDunSiretJuste]). Un
-  /// nombre voisin de un, deux ou quatre chiffres (âge, date, année) n'écarte
-  /// rien.
+  /// Un quatrième groupe de trois ou cinq chiffres (code postal, montant) est
+  /// lu par [_candidateGroupe333Suivi] depuis P2-403, dans un second passage :
+  /// un seul `allMatches` ne rend pas de matchs qui se chevauchent, et
+  /// « 961 744 518 705 » masquait « 744 518 705 » (un FINESS lu aujourd'hui)
+  /// derrière « 961 744 518 », de clé fausse. Un nombre voisin de un, deux ou
+  /// quatre chiffres (âge, date, année) n'écarte rien.
   static final RegExp _candidateGroupe333 = RegExp(
-    r'(?<![0-9])[0-9]{3} [0-9]{3} [0-9]{3}(?![0-9])',
+    r'(?<![0-9])[0-9]{3} [0-9]{3} [0-9]{3}(?![0-9])'
+    r'(?!(?: [0-9]{3}| [0-9]{5})(?![0-9]))',
+  );
+
+  /// Les mêmes trois groupes quand un quatrième groupe de trois ou cinq
+  /// chiffres les suit (P2-403) : « 137 535 563 25000 » (code postal),
+  /// « 400 206 793 150 euros » (montant). Seul le SIRET de clé juste, que le
+  /// motif SIRET masque en entier, est écarté (voir [_debutDunSiretJuste]).
+  static final RegExp _candidateGroupe333Suivi = RegExp(
+    r'(?<![0-9])[0-9]{3} [0-9]{3} [0-9]{3}(?![0-9])'
+    r'(?=(?: [0-9]{3}| [0-9]{5})(?![0-9]))',
   );
 
   /// Vrai si les neuf chiffres groupés « 732 829 320 » de [start, end) sont
@@ -304,6 +315,7 @@ final class FinessDetector implements Detector {
       ...compaction.candidates(_candidate),
       ...compaction.candidates(_candidateGroupe),
       ...compaction.candidates(_candidateGroupe333),
+      ...compaction.candidates(_candidateGroupe333Suivi),
     ]..sort((a, b) => a.start - b.start);
     for (final match in candidats) {
       final digits = match.text.replaceAll(' ', '');
