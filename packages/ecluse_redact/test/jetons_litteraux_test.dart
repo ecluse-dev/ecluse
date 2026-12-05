@@ -14,8 +14,9 @@ void main() {
   test('jeton littéral de même type', () async {
     const texte = 'Voir [NOM_1] et M. Jean Dupont.';
     final r = await Ecluse.redact(texte);
-    expect(r.maskedText, contains('[NOM_1]')); // le littéral reste tel quel
-    expect(r.mapping.jetons, isNot(contains('[NOM_1]')));
+    // Le littéral est masqué par un jeton neuf (P2-400, reprise 1).
+    expect(r.maskedText, 'Voir [LITTERAL_1] et [NOM_1].');
+    expect(r.mapping['[LITTERAL_1]'], '[NOM_1]');
     await aller(texte);
   });
 
@@ -27,11 +28,12 @@ void main() {
     await aller('Voir [ nom_1 ] et M. Jean Dupont.');
   });
 
-  test('jetons littéraux 1 et 2 : numérotation sans trou ni collision',
-      () async {
+  test('jetons littéraux 1 et 2 : numérotation inchangée', () async {
     const texte = '[NOM_1] [NOM_2] M. Jean Dupont et Mme Alice Martin';
     final r = await Ecluse.redact(texte);
-    expect(r.mapping.jetons.toSet(), {'[NOM_3]', '[NOM_4]'});
+    // Les littéraux ne décalent plus la numérotation des jetons émis.
+    expect(r.mapping.jetons.toSet(),
+        {'[LITTERAL_1]', '[LITTERAL_2]', '[NOM_1]', '[NOM_2]'});
     await aller(texte);
   });
 

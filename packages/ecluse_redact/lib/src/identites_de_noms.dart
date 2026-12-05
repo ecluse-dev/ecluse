@@ -164,7 +164,7 @@ String _resolveNomToken(
       identity.segments = segments;
       etat.reindexe(identity, anciens);
     }
-    return _jetonDeSurface(identity, entity.value, etat, text);
+    return _jetonDeSurface(identity, entity.value, etat);
   }
 
   // Entre documents d'un dossier (N1, `agent/specs/P2-05.md` § 5) : seule une
@@ -185,11 +185,12 @@ String _resolveNomToken(
       final identity = anterieures.single;
       identity.doc = docId;
       identity.gender ??= gender;
-      return _jetonDeSurface(identity, entity.value, etat, text);
+      return _jetonDeSurface(identity, entity.value, etat);
     }
   }
 
-  final token = _freshToken(EntityType.nom, etat.counterByType, text);
+  final token =
+      _freshToken(EntityType.nom, etat.counterByType, etat.zoneValeurs);
   etat.attribues.add(token);
   etat.mapping[token] = entity.value;
   etat.ajouteIdentite(_NomIdentity(segments, token, gender, docId,
@@ -205,7 +206,6 @@ String _jetonDeSurface(
   _NomIdentity identity,
   String valeur,
   _Etat etat,
-  String text,
 ) {
   final existant = identity.surfaces[valeur];
   if (existant != null) return existant;
@@ -215,7 +215,8 @@ String _jetonDeSurface(
   do {
     k++;
     token = '$base.$k]';
-  } while (tolerantTokenPattern(token).hasMatch(_zoneCrochets(text)));
+  } while (
+      tolerantTokenPattern(token).hasMatch(_zoneCrochets(etat.zoneValeurs)));
   identity.variantes = k;
   identity.surfaces[valeur] = token;
   etat.attribues.add(token);

@@ -45,6 +45,13 @@ final class _Etat {
 
   final Map<EntityType, int> counterByType = {};
 
+  /// Nombre de jetons `[LITTERAL_n]` attribués (P2-400, reprise 1).
+  int litteraux = 0;
+
+  /// Valeurs des entités du texte en cours de masquage : seul endroit où un
+  /// passage de forme jeton reste tel quel dans la table (voir `_appliquer`).
+  String zoneValeurs = '';
+
   void ajouteIdentite(_NomIdentity identite) {
     nomIdentities.add(identite);
     indexe(identite);
@@ -148,7 +155,9 @@ final class _Etat {
   /// Copie profonde, pour simuler un masquage (rapport de risque de l'aperçu)
   /// sans toucher à l'état réel du dossier.
   _Etat copie() {
-    final c = _Etat(regle)..documents = documents;
+    final c = _Etat(regle)
+      ..documents = documents
+      ..litteraux = litteraux;
     c.mapping.addAll(mapping);
     c.tokenByIdentity.addAll(tokenByIdentity);
     for (final n in nomIdentities) {
@@ -171,6 +180,8 @@ final class _Etat {
     _parEnsemble.clear();
     _sansSegment.clear();
     counterByType.clear();
+    litteraux = 0;
+    zoneValeurs = '';
     patronymes.clear();
     fournis.vider();
     attribues.clear();

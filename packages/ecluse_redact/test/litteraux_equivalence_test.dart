@@ -4,12 +4,13 @@ import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:ecluse_redact/src/tokenizer.dart' show tolerantTokenPattern;
 import 'package:test/test.dart';
 
-/// Les avertissements « jeton littéral » d'un dossier (P2-25) doivent rester
-/// ceux de la définition de référence : un jeton déjà attribué est signalé si
-/// et seulement si `tolerantTokenPattern` le retrouve dans le texte. Le test
-/// compare à cet oracle sur des variantes choisies et sur des textes tirés au
-/// hasard (graine 42), pour pouvoir optimiser la recherche sans changer le
-/// résultat.
+/// Tout passage du texte que `tolerantTokenPattern` apparie à un jeton déjà
+/// attribué dans le dossier est **protégé** (P2-400, reprise 1) : masqué par un
+/// `[LITTERAL_n]`, jamais laissé en clair, et le texte se restaure à l'octet
+/// près. Le test compare à cet oracle (la définition de référence de la
+/// tolérance) sur des variantes choisies et sur des textes tirés au hasard
+/// (graine 42). L'avertissement « en clair $jeton (littéral) » ne vaut plus que
+/// pour un passage dans la valeur d'une entité (voir `dossier_test.dart`).
 const _tokens = ['[NOM_1]', '[NOM_2]', '[TELEPHONE_1]', '[EMAIL_1]'];
 
 Future<Dossier> _dossierAvecJetons() async {
@@ -21,11 +22,16 @@ Future<Dossier> _dossierAvecJetons() async {
   return d;
 }
 
-Set<String> _signales(RedactResult r) => {
-      for (final w in r.warnings)
-        for (final t in _tokens)
-          if (w.contains('en clair $t (')) t
-    };
+/// Vrai si le masqué ne laisse plus aucun passage que l'oracle apparierait à un
+/// jeton attribué au dossier : le texte du dossier ne s'y trouve plus qu'à
+/// travers des `[LITTERAL_n]` ou des jetons émis.
+void _verifie(RedactResult r, Dossier d, String texte) {
+  final oracle = _oracle(texte);
+  expect(r.maskedText.contains('[LITTERAL_'), oracle.isNotEmpty,
+      reason: 'texte : $texte → ${r.maskedText}');
+  expect(r.warnings.any((w) => w.contains('en clair')), isFalse);
+  expect(d.restore(r.maskedText), texte);
+}
 
 Set<String> _oracle(String texte) => {
       for (final t in _tokens)
@@ -53,7 +59,7 @@ void main() {
     test('variante « ${texte.replaceAll('\n', '⏎')} »', () async {
       final d = await _dossierAvecJetons();
       final r = await Ecluse.redact(texte, dossier: d);
-      expect(_signales(r), _oracle(texte));
+      _verifie(r, d, texte);
     });
   }
 
@@ -86,7 +92,7 @@ void main() {
           morceaux[rng.nextInt(morceaux.length)]
       ].join();
       final r = await Ecluse.redact(texte, dossier: d);
-      expect(_signales(r), _oracle(texte), reason: 'texte : $texte');
+      _verifie(r, d, texte);
     }
   });
 }

@@ -29,6 +29,7 @@ import 'tokenizer.dart';
 part 'apercu.dart';
 part 'dossier.dart';
 part 'identites_de_noms.dart';
+part 'litteraux_de_jeton.dart';
 part 'patronymes_connus.dart';
 part 'nombres_dictes.dart';
 part 'normalisation_du_texte.dart';
@@ -546,7 +547,12 @@ abstract final class Ecluse {
     // Jetons déjà attribués dans le dossier qui figurent en clair dans ce
     // texte : ils seront remplacés à la restauration (relevé avant tout
     // changement d'état).
-    final litteraux = etat.jetonsLitteraux(text);
+    // Le passage d'un jeton attribué dans la valeur d'une entité (un littéral
+    // dans une adresse) reste dans la valeur masquée : seul celui-là est encore
+    // en clair dans la table. Les autres sont protégés plus bas (P2-400).
+    etat.zoneValeurs = [for (final e in resolved) e.value].join('\n');
+    final litteraux = etat.jetonsLitteraux(etat.zoneValeurs);
+    final protegesDuTexte = _litterauxHorsEntites(text, resolved);
     final docId = etat.documents++;
     // Sans casse ordinaire, les noms viennent de `NomMinusculesDetector`, qui
     // a ses propres confiances (P2-144).
@@ -565,7 +571,22 @@ abstract final class Ecluse {
     final buffer = StringBuffer();
     var cursor = 0;
 
+    var suivantLitteral = 0;
+    // Les passages protégés et les entités sont disjoints : deux files triées.
+    void ecritLitteraux(int jusqua) {
+      while (suivantLitteral < protegesDuTexte.length &&
+          protegesDuTexte[suivantLitteral].start < jusqua) {
+        final l = protegesDuTexte[suivantLitteral++];
+        buffer.write(text.substring(cursor, l.start));
+        final jeton = _jetonDeLitteral(text.substring(l.start, l.end), etat);
+        utilises.add(jeton);
+        buffer.write(jeton);
+        cursor = l.end;
+      }
+    }
+
     for (final entity in resolved) {
+      ecritLitteraux(entity.start);
       buffer.write(text.substring(cursor, entity.start));
       final String token;
       if (entity.type == EntityType.nom) {
@@ -574,7 +595,8 @@ abstract final class Ecluse {
         final key = _identityKey(entity);
         var existant = etat.tokenByIdentity[key];
         if (existant == null) {
-          existant = _freshToken(entity.type, etat.counterByType, text);
+          existant =
+              _freshToken(entity.type, etat.counterByType, etat.zoneValeurs);
           etat.tokenByIdentity[key] = existant;
           etat.attribues.add(existant);
         }
@@ -587,6 +609,7 @@ abstract final class Ecluse {
       buffer.write(token);
       cursor = entity.end;
     }
+    ecritLitteraux(text.length + 1);
     buffer.write(text.substring(cursor));
 
     final maskedText = buffer.toString();
@@ -619,6 +642,13 @@ abstract final class Ecluse {
           _avertissementSansMajuscule
         else if (_casseDePhrase(text, resolved))
           _avertissementCasseDePhrase,
+        if (protegesDuTexte.isNotEmpty)
+          '${protegesDuTexte.length} passage'
+              '${protegesDuTexte.length > 1 ? "s" : ""} du texte '
+              '${protegesDuTexte.length > 1 ? "ont" : "a"} la forme d\'un '
+              'jeton : masqué${protegesDuTexte.length > 1 ? "s" : ""} par '
+              '[${_libelleLitteral}_n] et rendu${protegesDuTexte.length > 1 ? "s" : ""} '
+              'à l\'identique à la restauration.',
         for (final token in litteraux)
           'Le texte contient en clair $token (littéral), jeton déjà attribué '
               'dans ce dossier : il sera remplacé à la restauration, qui ne '

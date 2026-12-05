@@ -42,7 +42,6 @@ void main() {
     'Calcul : 3 * 4 = 12': '3 * 4',
     'Une **phrase** en gras': '**phrase**',
     'Voir __init__ et snake_case_name': '__init__',
-    '[NOM_1] puis [TELEPHONE_1]': '[NOM_1]',
   };
   for (final MapEntry(key: texte, value: reste) in intacts.entries) {
     test('inchangé : $texte', () async {
@@ -50,6 +49,14 @@ void main() {
       expect(r.maskedText, contains(reste), reason: r.maskedText);
     });
   }
+
+  test('un texte de forme jeton est protégé et restauré à l\'identique',
+      () async {
+    const texte = '[NOM_1] puis [TELEPHONE_1]';
+    final r = await Ecluse.redact(texte);
+    expect(r.maskedText, '[LITTERAL_1] puis [LITTERAL_2]');
+    expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+  });
 
   // Une première version de l'expression (alternatives `\*\*|\*` répétées) avait un
   // retour arrière exponentiel : 50 000 étoiles prenaient 51 s (0,1 s sans la

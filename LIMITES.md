@@ -2642,10 +2642,18 @@ mais **restaurations non identiques** 25 % (réaliste), 40–42 % (adversarial) 
 qu'une graphie : « Mme Verdier » est restaurée « Mme Sophie Verdier ». Le corpus
 ne contient pas de vrais homonymes inconnus du dossier ; le risque de fausse
 fusion entre documents, non mesuré hors ce corpus, reste entier.
-Un **jeton littéral** déjà attribué dans le dossier et retrouvé en clair dans
-un texte ultérieur est signalé par un avertissement, le texte n'est pas
-modifié, mais sa restauration n'est alors **pas identique** : c'est un
-deuxième cas connu de restauration non octet-pour-octet. Le dossier ne protège
+Un **passage du texte qui a la forme d'un jeton** (`[NOM_1]`, `[NOM_1.2]`,
+`[ADRESSE_1.2]`, `[ nom_1 ]`…, tous types, avec la tolérance de la restauration) est
+protégé dès `redact` (P2-400, reprise 1) : il reçoit un jeton neuf `[LITTERAL_n]`
+dont la valeur est le passage lui-même, jamais confondu avec un jeton émis, et la
+restauration le rend à l'octet près (`Ecluse.redact`, `Dossier`, `SasSession`). Le
+passage n'est pas une donnée personnelle : ce masquage en plus est accepté, et un
+avertissement en donne le nombre, jamais la valeur. **Reste** : un passage de forme
+jeton qui fait **partie de la valeur** d'une entité masquée (un mot de passe contenant
+`[NOM_1]`) ne peut pas être remplacé à part ; la numérotation évite alors son numéro, et,
+dans un dossier, un avertissement signale le jeton déjà attribué. Le rapport
+`restoreAvecRapport` signale un littéral restauré comme un jeton resté dans le texte
+(fausse alerte sans conséquence sur le texte rendu). Le dossier ne protège
 pas du contenu en clair, des quasi-identifiants ni des métadonnées de requête,
 et la menace de recoupement entre dossiers (T1) reste une hypothèse non
 confirmée : le cloisonnement retenu (C0) ne rend pas les numérotations

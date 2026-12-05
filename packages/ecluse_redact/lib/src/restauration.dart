@@ -81,7 +81,12 @@ String _restoreCarte(
   // segments donne le même résultat que les remplacements successifs, sans
   // le coût « jetons × taille du texte » (P2-64). Sinon, ancien parcours.
   final clesDeJetons = {for (final k in mapping.keys) _cleLache(k)};
-  if (mapping.values.any((v) => _peutRecreerUnJeton(v, clesDeJetons))) {
+  // La valeur d'un jeton `[LITTERAL_n]` est un passage du texte d'origine : le
+  // parcours des segments ne la relit jamais, elle ne peut donc ni recréer ni
+  // défaire un jeton (P2-400, reprise 1).
+  if (mapping.entries.any((e) =>
+      !_estJetonDeLitteral(e.key) &&
+      _peutRecreerUnJeton(e.value, clesDeJetons))) {
     return _restoreSequentiel(text, mapping, replis);
   }
   final parNom = <String, List<MapEntry<String, RegExp>>>{};
@@ -210,8 +215,13 @@ String _restoreSequentiel(
     }
     return segment;
   });
-  for (final entry in mapping.entries) {
-    result = result.replaceAll(tolerantTokenPattern(entry.key), entry.value);
+  // Les littéraux en dernier : leur valeur est un jeton d'apparence que les
+  // remplacements des jetons émis ne doivent pas relire (P2-400, reprise 1).
+  for (final litteraux in [false, true]) {
+    for (final entry in mapping.entries) {
+      if (_estJetonDeLitteral(entry.key) != litteraux) continue;
+      result = result.replaceAll(tolerantTokenPattern(entry.key), entry.value);
+    }
   }
   return result;
 }

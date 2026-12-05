@@ -172,22 +172,28 @@ void main() {
         final texte = 'Brouillon : « $litteral ». Mme Sophie Verdier arrive. '
             'Mme Verdier part. M. Hugo Roux aussi.';
         final r = await Ecluse.redact(texte);
-        for (final j in r.mapping.jetons) {
-          expect(j, isNot(litteral));
-        }
+        // Le littéral est masqué par un jeton neuf dont la valeur est le
+        // littéral (P2-400, reprise 1) : un jeton émis peut porter le même
+        // nom que lui sans qu'ils se confondent.
+        expect(r.mapping['[LITTERAL_1]'], litteral);
+        expect(r.maskedText, startsWith('Brouillon : « [LITTERAL_1] ».'));
         // Le littéral du texte n'est restauré par la valeur de personne.
         final restaure = Ecluse.restore(r.maskedText, r.mapping);
         expect(restaure, texte);
       });
     }
 
-    test('un littéral déjà attribué dans un dossier est avertissement',
-        () async {
+    test(
+        'un littéral déjà attribué dans un dossier : protégé, restauré à '
+        'l\'identique', () async {
       final d = Dossier();
       await Ecluse.redact('Mme Sophie Verdier arrive. Mme Verdier part.',
           dossier: d);
-      final r = await Ecluse.redact('Rappel : [NOM_1.2] a écrit.', dossier: d);
-      expect(r.warnings.any((w) => w.contains('[NOM_1.2]')), isTrue);
+      const texte = 'Rappel : [NOM_1.2] a écrit.';
+      final r = await Ecluse.redact(texte, dossier: d);
+      expect(r.maskedText, 'Rappel : [LITTERAL_1] a écrit.');
+      expect(d.restore(r.maskedText), texte);
+      expect(r.warnings.any((w) => w.contains('NOM_1.2')), isFalse);
     });
   });
 
