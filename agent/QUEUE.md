@@ -471,6 +471,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-401 | code | « NOM, Prénom » suivi d'un verbe lu en une seule entité (tâche B de `agent/specs/P2-394.md`) : évite que « MAS » seul fusionne avec « Claire MAS » (décision du 5 décembre, point 59) | P2-398 | à faire |
 | P2-402 | code | Reste d'un identifiant après une date écrite autrement : date séparée par des espaces (« 08 05 1995 »), année sur deux chiffres (« 08.11.94 ») ; et reste d'un vrai téléphone après une date (« Vu le 05/01/1999⏎04 54 56 28 41 ») — fuites anciennes, sonde sur #719 (décision du 5 décembre, point 61) | P2-397 | fusionnée |
 | P2-403 | code | FINESS groupé 3-3-3 suivi d'un groupe de 3 ou 5 chiffres (« 137 535 563 25000 », « 400 206 793 150 euros ») : premier groupe ou FINESS entier en clair (≈ 29 cas) — fuite ancienne, sonde sur #719 (décision du 5 décembre, point 61) | P2-402 | à faire |
+| P2-404 | code | Reste d'un vrai téléphone après une date (« Vu le 05/01/1999⏎04 54 56 28 41 150 euros » : seule la fenêtre « date + 04 » est lue, le reste du numéro part en clair) : produire la lecture du vrai numéro au détecteur de téléphone (partie bloquée de P2-402, décision du 5 décembre, point 62) | P2-402 | à faire |
+| P2-405 | mesure | Variantes de « Cedex » encore en clair après P2-396 (« Cédex », minuscules, « Paris-Cedex », arrondissement écrit, ligne vide, nom ou téléphone sur la même ligne) : taux par variante (sonde sur #722, décision du 5 décembre, point 62) | P2-396 | à faire |
+| P2-406 | mesure | Prénom laissé en clair devant un patronyme masqué (« Albane [NOM_1] », « QUERLIN, Albane » tout en clair) : taux par forme (sonde sur #725, décision du 5 décembre, point 62) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3397,4 +3400,41 @@ date avant, code postal ou montant après). Sens « masquer davantage » seuleme
 **Fichiers prévus** : détecteur FINESS de `ecluse_core` et/ou `resolver.dart`, leurs tests.
 **Fini quand** : les cas masqués entièrement ; garde de couverture 0 moins masqué ; code postal
 et commune qui suivent toujours masqués (adresse) ; faux positifs chiffrés.
+
+### P2-404 — Reste d'un vrai téléphone après une date (code)
+
+Décision 62. Partie de P2-402 bloquée par l'agent A (#726) : dans « Vu le 05/01/1999⏎04 54 56
+28 41 150 euros » ou « Vu le 08/03/2006⍽03 11 08 25 55, Jeanne Morel », le détecteur de
+téléphone ne produit que la fenêtre « date + 04 » ; aucune lecture du vrai numéro n'existe, et
+le résolveur, qui ne voit pas le texte, ne peut pas la reconstruire. Produire au détecteur une
+lecture du numéro qui commence après la date (en plus de la fenêtre actuelle, sans la retirer).
+Sens « masquer davantage » seulement. Commencer par les tests qui montrent la fuite.
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/telephone_detector.dart`, ses tests.
+**Fini quand** : les deux formes et leurs variantes (séparateurs ⏎, espace, ⍽, tabulation ;
+date à `/`, `.`, `-`, espaces) entièrement masquées ; garde de couverture 0 moins masqué ;
+voisins testés (décision 41) ; faux positifs chiffrés (date suivie d'un nombre ordinaire).
+
+### P2-405 — Variantes de « Cedex » encore en clair : mesure (mesure)
+
+Décision 62. Fuites anciennes relevées par la sonde sur #722, identiques avant et après P2-396 :
+« Cédex » accentué, commune et « cedex » en minuscules, « Paris-Cedex », « PARIS-CEDEX 08 »,
+« Cedex 123 », ligne vide entre le code postal et la commune, arrondissement écrit (« Paris 1er
+Cedex »), téléphone ou nom sur la même ligne, nom sur la ligne du code postal. Générer un corpus
+synthétique (graine fixe) par variante × ligne d'avant (BP, CS, TSA, nom, établissement) et
+mesurer sur `Ecluse.redact`. Rien corriger ; proposer des tâches de code dans le sens « masquer
+davantage », chacune avec son témoin.
+**Fichiers prévus** : un générateur et un scoreur sous `bench/`, leurs tests, `agent/specs/P2-405.md`.
+**Fini quand** : taux par variante, reproductible ; tâches de code proposées.
+
+### P2-406 — Prénom laissé en clair devant un patronyme masqué : mesure (mesure)
+
+Décision 62. Fuites anciennes relevées par la sonde sur #725, identiques sur la base : « Albane
+Querlin, NIR …, puis Mme Querlin » → « Albane [NOM_1] » ; « QUERLIN, Albane est arrivée. Albane
+Querlin a dormi. » tout en clair ; listes de membres d'une même famille ; casse minuscule.
+Générer un corpus synthétique (graine fixe) par forme (Prénom NOM, NOM Prénom, « NOM, Prénom »,
+civilité, listes, casse, voisin identifiant) et mesurer sur `Ecluse.redact` : prénom en clair,
+patronyme en clair, les deux. Rien corriger ; proposer des tâches de code, chacune avec son
+témoin (prénoms courants employés comme mots : « Rose », « Pierre », « Olive »).
+**Fichiers prévus** : un générateur et un scoreur sous `bench/`, leurs tests, `agent/specs/P2-406.md`.
+**Fini quand** : taux par forme, reproductible ; tâches de code proposées.
 
