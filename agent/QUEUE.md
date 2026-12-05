@@ -442,7 +442,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-372 | code | Exception au lieu d'un refus : `Ecluse.redact` lève une `RangeError` sur « Ch. 829 508 521 899 50960 noté. » (`AdresseDetector._debutDepuisCodePostal`, `lastIndexOf` à -1) ; règle 4 (décision du 4 décembre, point 37) | — | fusionnée |
 | P2-373 | code | Coût quadratique de `AdresseDetector._communeAuPlafond` (mesure P2-364 : 40 000 lignes en 122 s, ≈ n^1,9) et des cinq autres `lastIndexOf('\n')` / `indexOf('\n')` non bornés du même fichier (décision du 4 décembre, point 37) | — | fusionnée |
 | P2-374 | code | Reprendre #665 (P2-367) : le fragment de nom rogné autour d'un courriel prend le jeton d'un nom plus long et la restauration est fausse (« Paul Paul.Martin@exemple.fr ; Paul Martin viendra. » restauré « Paul Martin Paul.Martin@… ») ; « Mme » seul masqué comme nom (décision du 4 décembre, point 38) | P2-371 | fusionnée |
-| P2-375 | code | Reprendre #669 (P2-368) : exiger une annonce d'adresse sur la ligne d'avant rouvre 17 fuites de commune (« Adresse :⏎⏎25290⏎Montfaucon », « Domicile :⏎25290⏎Montfaucon ») et crée 11 faux positifs ; inverser : masquer comme `main`, ne refuser que si la « commune » est un mot courant connu (décision du 4 décembre, point 39) | P2-386 | à faire |
+| P2-375 | code | Reprendre #669 (P2-368) : exiger une annonce d'adresse sur la ligne d'avant rouvre 17 fuites de commune (« Adresse :⏎⏎25290⏎Montfaucon », « Domicile :⏎25290⏎Montfaucon ») et crée 11 faux positifs ; inverser : masquer comme `main`, ne refuser que si la « commune » est un mot courant connu (décision du 4 décembre, point 39) | P2-386 | abandonnée |
 | P2-376 | code | Reprendre #671 (P2-369) : la partie locale accentuée est juste, mais le chevauchement nom/courriel sacrifie l'un des deux (148 régressions, 14 restaurations fausses : « Pr LEFÈVRE Hélène@exemple.fr » → « Pr LEFÈVRE [EMAIL_1] ») (décision du 4 décembre, point 39) | P2-374 | abandonnée |
 | P2-377 | code | Fuite : « NOM, Prénom » en capitales suivi d'une phrase qui continue laisse le patronyme en clair (« VERDIER, Sophie est suivie par… » → « VERDIER, [NOM_1] est suivie… » ; « Reçu DUPRAT, Marc ce matin. ») ; trouvé par B dans P2-370 et par la sonde sur #664 (nom seul en capitales) (décision du 4 décembre, point 40) | — | fusionnée |
 | P2-378 | code | Patronyme écrit comme une civilité derrière « Monsieur » / « Madame » laissé en clair devant un courriel depuis #665 (« Monsieur Me Paul.Me@exemple.fr » → « Monsieur Me [EMAIL_1] » ; 17 cas de la sonde : Me, Mr, Pr, Dr, Mme, Mlle) (décision du 5 décembre, point 42) | — | fusionnée |
@@ -474,6 +474,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-404 | code | Reste d'un vrai téléphone après une date (« Vu le 05/01/1999⏎04 54 56 28 41 150 euros » : seule la fenêtre « date + 04 » est lue, le reste du numéro part en clair) : produire la lecture du vrai numéro au détecteur de téléphone (partie bloquée de P2-402, décision du 5 décembre, point 62) | P2-402 | à faire |
 | P2-405 | mesure | Variantes de « Cedex » encore en clair après P2-396 (« Cédex », minuscules, « Paris-Cedex », arrondissement écrit, ligne vide, nom ou téléphone sur la même ligne) : taux par variante (sonde sur #722, décision du 5 décembre, point 62) | P2-396 | à faire |
 | P2-406 | mesure | Prénom laissé en clair devant un patronyme masqué (« Albane [NOM_1] », « QUERLIN, Albane » tout en clair) : taux par forme (sonde sur #725, décision du 5 décembre, point 62) | — | à faire |
+| P2-407 | code | Code postal et commune en clair sous une ligne de nom ou d'établissement sans « : » ni chiffre (« Mme Durand⏎25290⏎Montfaucon », « Hospitalisé à la Clinique Les Acacias⏎25290⏎Montfaucon ») — fuite ancienne relevée par l'agent A sur #728 ; vérifier d'abord l'écart avec la mesure P2-382 (décision du 5 décembre, point 63) | — | à faire |
+| P2-408 | mesure | Restaurations fausses résiduelles après P2-400 sur le corpus de voisins de #728 (62 / 6 000 sur `main` le 5 décembre ; « Hugo Roux » et « Famille Roux ») : chiffrer ce qui reste et localiser l'étape (décision du 5 décembre, point 63) | P2-400 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3437,4 +3439,29 @@ patronyme en clair, les deux. Rien corriger ; proposer des tâches de code, chac
 témoin (prénoms courants employés comme mots : « Rose », « Pierre », « Olive »).
 **Fichiers prévus** : un générateur et un scoreur sous `bench/`, leurs tests, `agent/specs/P2-406.md`.
 **Fini quand** : taux par forme, reproductible ; tâches de code proposées.
+
+### P2-407 — Code postal et commune en clair sous une ligne sans annonce (code)
+
+Décision 63. Fuite ancienne relevée par l'agent A pendant P2-375 (#728), identique sur `main` :
+« Mme Durand⏎25290⏎Montfaucon » et « Hospitalisé à la Clinique Les Acacias⏎25290⏎Montfaucon »
+laissent le code postal et la commune en clair quand la ligne d'avant n'a ni « : » ni chiffre.
+La mesure P2-382 donnait pourtant 0 / 640 pour la forme « code postal + commune » après #696 :
+commencer par établir l'écart (quelles lignes d'avant ne sont pas dans le corpus de P2-382), écrire
+le test qui montre la fuite, puis corriger dans le sens « masquer davantage » seulement.
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/adresse_detector.dart`, ses tests ;
+au besoin le générateur de P2-382 (nouvelles familles de ligne d'avant).
+**Fini quand** : les formes relevées masquées ; garde de couverture 0 moins masqué ; témoin de
+faux positifs de P2-382 chiffré avant et après ; voisins testés (décision 41).
+
+### P2-408 — Restaurations fausses résiduelles après P2-400 : mesure (mesure)
+
+Décision 63. Sur le corpus de voisins écrit pour P2-375 (#728, `tool/mesure_cp_seul_voisins.dart`,
+champ `restore_ok`), `Ecluse.restore` ne rend pas le texte d'origine dans 62 documents sur 6 000
+sur `main` (exemple de cause : « Hugo Roux » et « Famille Roux » partagent un jeton). Après la
+fusion de P2-400, rejouer la mesure sur `main`, chiffrer ce qui reste par forme et localiser
+l'étape en cause. Rien corriger ; proposer une tâche de code.
+**Fichiers prévus** : le script de mesure (repris de l'historique de #728) sous `bench/`, son test,
+`agent/specs/P2-408.md`.
+**Fini quand** : restaurations fausses résiduelles chiffrées par forme, reproductibles ; étape
+identifiée ; tâche de code proposée.
 

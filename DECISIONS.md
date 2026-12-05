@@ -1548,3 +1548,12 @@ restent révisables par le mainteneur.
     pour `[NOM_1]`. Les fuites anciennes relevées par la sonde deviennent deux mesures (P2-405,
     P2-406).
 
+63. **#728 fermée, P2-375 abandonnée au 5e essai (5 décembre, décision du pilote,
+    application des décisions 49 et 59).** La PR remettait en clair une commune dont le code
+    postal relève d'un autre département (cas réel), ce que `main` masque. Faute de référentiel
+    des codes postaux, impossible de prouver 0 régression ; c'est aussi le piège « département »
+    déjà vu sur P2-391. Le corpus de voisins montrait en outre une restauration fausse de plus que
+    `main`. `main` est conservé avec son faux positif accepté. Les constats de l'agent deviennent
+    P2-407 (fuite ancienne, masquer davantage) et P2-408 (restaurations fausses résiduelles, après
+    P2-400).
+
