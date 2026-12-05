@@ -3344,10 +3344,17 @@ personne. Concevoir, sans code de production :
 
 ### P2-400 — Format de jeton « même numéro + variante » (code)
 
-Décision 59. Mettre en œuvre la spec P2-399, telle que fusionnée.
-**Fichiers prévus** : ceux que la spec P2-399 désigne.
-**Fini quand** : celui que la spec P2-399 fixe ; garde de couverture 0 moins masqué ; corpus de
-P2-394 rejoué.
+Décision 59 et 60. Mettre en œuvre `agent/specs/P2-399.md` (fusionnée), avec les arbitrages de
+la décision 60 : variante = surface exacte (§ 10, question 1) ; variante inconnue d'un nom
+restaurée par l'écriture principale **et** signalée (§ 3.2) ; le hook TypeScript de
+l'intégration Claude Code est corrigé dans la même PR (§ 4.5), pour qu'aucune version de `main`
+n'écrive un jeton à variante sur le disque.
+**Fichiers prévus** : ceux du § 9 de la spec, y compris
+`integrations/claude-code/ecluse-sas/hooks/register.ts` et `tests/ecluse-sas.test.ts` ; aucun
+détecteur (`heuristics/`) n'est touché.
+**Fini quand** : les huit points du § 9 de la spec ; tests TypeScript de l'intégration verts
+(commande du `package.json` de l'intégration) ; le nombre de documents dont la forme du
+masquage change (§ 7) chiffré dans la PR.
 
 ### P2-401 — « NOM, Prénom » suivi d'un verbe lu en une seule entité (code)
 
