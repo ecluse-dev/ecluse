@@ -2041,6 +2041,9 @@ final class NameDetector implements EntityDetector {
   /// l'adresse qui reste en clair (sonde sur #677).
   static bool _patronymeEnCapitalesAdmis(String word, String avant) {
     if (!_estEnCapitales(word)) return false;
+    // Un mot qui contient un chiffre n'est jamais un patronyme : code de
+    // chambre ou de lit (« B12 », « C204 »), maladie (« COVID-19 »). P2-379.
+    if (RegExp(r'\d').hasMatch(word)) return false;
     if (_motsCadreNormalises.contains(_cleCadre(word)) ||
         estMotNeutre(word.toLowerCase()) ||
         communesGrandes.contains(_cleCommune(word))) {
@@ -2194,6 +2197,13 @@ final class NameDetector implements EntityDetector {
     'ALIMENTATION', 'HYGIENE', 'PRESENTS', 'ORDRE', 'DATE', 'LIEU', //
     'HEURE', 'NOTA', 'REF', 'APPEL', 'REUNION', 'STAFF', 'PSY', 'KINE', //
     'AIDE', 'PROTOCOLE', 'CONTROLE', //
+    // Faux positifs de P2-377 (3e rapport de la sonde sur #677, P2-379) :
+    // mots du soin, sigles d'organismes et de structures, médicaments.
+    'CONVOCATION', 'PLANNING', 'ECHEANCE', 'AGENDA', 'ABSENT', 'STAGIAIRE', //
+    'REMPLACANT', 'ETAGE', 'CHAMBRE', 'LIT', 'DIRECTION', 'SECRETARIAT', //
+    'ASTREINTE', 'GARDE', 'PHARMACIE', 'LABO', 'BIOLOGIE', 'TRANSPORT', //
+    'AMBULANCE', 'TAXI', 'COVID', 'TA', 'CAF', 'CPAM', 'ARS', 'HAS', //
+    'DOLIPRANE', 'AES', 'SAVS', 'FAM', 'MAS', 'IME', 'SESSAD', //
   };
 
   static const int _fenetreMotPrecedent = 400;
