@@ -1378,3 +1378,10 @@ restent révisables par le mainteneur.
     ancienne (lettres avant le premier accent en clair), notée dans `LIMITES.md`. P2-369 et
     P2-376 passent à « abandonnée ». Toute nouvelle tentative commence par une spécification
     (type `spec`) et non par une 4e reprise.
+
+46. **Trois tâches nouvelles tirées des fuites anciennes vues par la sonde (5 décembre,
+    décision du pilote, révisable).** La file est presque vide ; les rapports de la sonde ont
+    relevé, identiques sur `main`, des fuites plus fréquentes que celles corrigées cette nuit.
+    On commence par mesurer (règle 5) : P2-381 (identifiants groupés précédés d'un nombre ou
+    d'une date), P2-382 (code postal et commune sous une ligne de nom ou d'établissement), et
+    une spécification pour le courriel accentué (P2-380) au lieu d'une 4e reprise (décision 45).
