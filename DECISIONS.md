@@ -1439,3 +1439,14 @@ restent révisables par le mainteneur.
     un identifiant collé avant la partie locale (RPPS, NIR, IBAN) est avalé puis laissé en clair ;
     dernière reprise sur cinq : n'élargir que sur des lettres, après une espace, un début de ligne ou
     une ponctuation ouvrante.
+
+53. **#700 (P2-384), #704 (P2-388) et #633 (Dependabot, bibliothèques PDF 10 → 16) fusionnées ;
+    #684 en dernière tentative (5 décembre, décision du pilote sur instruction du mainteneur).**
+    #700 : RPPS groupé précédé d'un nombre ou d'une date, 0 régression à la sonde, garde 0 moins
+    masqué ; faux positif résiduel : un nombre groupé 1-2-2-2-2-2 dont la clé de Luhn est valide par
+    coïncidence (« Réf. 2026 1 82 63 76 19 36 »), accepté (principe 0). #633 : le mainteneur avait
+    posé la condition « on fusionne seulement si tout est identique » (décision 50) ; la mesure P2-388
+    la remplit (texte extrait identique octet pour octet sur 259 PDF, aucun code natif ni
+    téléchargement) ; fusion après CI rejouée sur `main` à jour. #684 (P2-379) : quatre règles sur les
+    mots à chiffre ont toutes laissé passer un patronyme abîmé ; dernière tentative sans aucune
+    exclusion fondée sur les chiffres (« Chambre B12, Marc » reste un faux positif accepté).
