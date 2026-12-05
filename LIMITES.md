@@ -3361,6 +3361,13 @@ forment par coïncidence un FINESS à clé valide est masqué, même sans le mot
 (un « 0 » isolé devant, une unité derrière) : chacun laissait en clair, dans un autre
 contexte, un vrai FINESS. Le masquage en trop est donc conservé (principe 0).
 
+### Mot du soin en capitales pris pour « NOM, Prénom » (P2-377, P2-379, 5 décembre 2026)
+
+Un mot du soin ou un sigle écrit en capitales devant « , Prénom » (« CAF, Pierre… »,
+« PLANNING, Marie… ») est masqué comme un patronyme. Cinq tentatives de l'écarter ont
+chacune laissé passer un vrai patronyme (homonyme INSEE, nom abîmé par un chiffre, nom écrit
+avec un tiret). Le masquage en trop est conservé (principe 0).
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**

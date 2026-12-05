@@ -1461,3 +1461,11 @@ restent révisables par le mainteneur.
     sûrs ; le filtre « libellé chiffré » sur la ligne d'avant remet en clair 720 adresses sous
     une commune homonyme (« Mme Inès Durand⏎Lot 3⏎37000⏎Tours ») : il est retiré, le reste est
     repris par l'agent B.
+
+55. **#684 fermée, P2-379 abandonnée après cinq tentatives (5 décembre, décision du pilote,
+    application de la décision 49).** Les 72 régressions « chiffre » des passages 2 à 4 sont
+    corrigées, mais il en reste 21 au 5e : un homonyme de patronyme écrit avec un tiret ou une
+    apostrophe à l'intérieur (« GAR-DE, Hélène ») passe en clair, car la clé de la liste des mots
+    du soin retire tiret et apostrophe alors que le contrôle des homonymes les garde (rejoué par le
+    pilote). `main` est conservé ; une éventuelle nouvelle tâche partant de cette cause unique
+    revient au mainteneur.
