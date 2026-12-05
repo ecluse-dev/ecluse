@@ -1512,3 +1512,17 @@ restent révisables par le mainteneur.
     - **Connecteurs :** le mainteneur retire des trois tâches planifiées tous les connecteurs sauf
       Claude_Code_Remote (et Context7 pour l'agent A).
 
+60. **Spec P2-399 fusionnée ; arbitrages techniques du pilote pour P2-400 (5 décembre,
+    décision du pilote, révisable par le mainteneur).** Les trois questions du § 10 de la spec
+    sont tranchées selon ses recommandations : (1) une variante est une **surface exacte**,
+    casse et blancs compris, puisque c'est la seule façon de restaurer chaque caractère
+    (règle 3) ; le nombre de textes qui gagnent un `.2` est chiffré dans la PR (§ 7) ;
+    (2) une variante inconnue d'un nom (`[NOM_1.3]` écrit par le LLM) est restaurée par
+    l'écriture principale et **signalée** dans le rapport, jamais en silence (règle 4) ;
+    un type sans variante (`[ADRESSE_1.2]`) est laissé et signalé ; (3) le hook TypeScript
+    de l'intégration Claude Code est corrigé dans P2-400 même, pour qu'aucune version de
+    `main` n'écrive un jeton à variante sur le disque. #702 (P2-391, communes à « œ ») est
+    fusionnée au 3e passage : 0 régression sur 5 277 cas, 1 122 cas corrigés ; 10 faux
+    positifs « Total 3 51190⏎Cœur de la vallée » acceptés, car ils étendent aux communes à
+    « œ » un comportement de `main` (`Total 3 46100⏎Figeac`).
+
