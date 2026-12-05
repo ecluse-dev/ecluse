@@ -464,6 +464,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-394 | mesure | Restauration fausse quand un même patronyme revient sous deux formes (« VERDIER, Sophie est suivie. Mme VERDIER sortira. ») : mesure sur `Ecluse.restore` (décision du 5 décembre, point 56) | — | fusionnée |
 | P2-395 | mesure | FINESS groupé laissé en partie en clair après une date (2-3-3-1 : 21/840 ; 3-3-3 : 5/840, ligne de #706) : quels chiffres restent et pourquoi (décision du 5 décembre, point 56) | — | fusionnée |
 | P2-396 | code | « Cedex » après une grande commune : « BP 42 75001⏎Paris Cedex » laisse la commune en clair (30/30 au rejeu de l'agent B sur #702, identique sur `main`) (décision du 5 décembre, point 57) | — | à faire |
+| P2-397 | code | Reste d'un FINESS écarté par une lecture qui commence par une date (26/8 400 en partie en clair, mesure P2-395) : le rendre masqué au résolveur (décision du 5 décembre, point 58) | P2-395 | à faire |
+| P2-398 | code | « NOM, Prénom » avec une espace (ordinaire, insécable, fine) avant la virgule laissé en clair (37/40, mesure P2-393) : normaliser les espaces avant lecture, positions d'origine gardées (décision du 5 décembre, point 58) | P2-393 | à faire |
+| P2-399 | code | Restauration fausse d'un patronyme répété (301/360 et 56/108, mesure P2-394) : un jeton par écriture exacte (tâche A de `agent/specs/P2-394.md`) ; arbitrage du mainteneur attendu sur le coût (le LLM ne voit plus que deux écritures désignent la même personne) (décision du 5 décembre, point 58) | P2-394 | humain |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3287,4 +3290,41 @@ masque. Témoin de faux positifs : « Paris » seul dans une phrase sans code po
 **Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/adresse_detector.dart`, ses tests.
 **Fini quand** : les 30 cas masqués sur `Ecluse.redact` ; garde de couverture 0 moins masqué ;
 témoin de faux positifs inchangé ; voisins (décision 41) testés.
+
+### P2-397 — Reste d'un FINESS écarté par une lecture qui commence par une date (code)
+
+Décision 58. Mesure P2-395 (`agent/specs/P2-395.md`, `Ecluse.redact`, graine 42) : 26 FINESS
+groupés sur 8 400 restent en partie en clair après une date en chiffres, parce que la date et le
+début du FINESS se lisent comme un téléphone et que la garde de confiance de `_morceauxDebordants`
+jette le reste du FINESS. Appliquer la tâche proposée au § « Tâche de code proposée » de la spec :
+le reste du candidat structurel écarté est rendu masqué quand le gagnant recouvrant commence par
+une date complète en chiffres. La règle ajoute un morceau masqué et n'en retire aucun. Écrire
+d'abord le témoin de faux positifs (date + nombre de neuf chiffres à clé valide qui n'est pas un
+FINESS) et le test qui montre la fuite.
+**Fichiers prévus** : `packages/ecluse_core/lib/src/resolver.dart`, ses tests.
+**Fini quand** : les 26 documents sans chiffre en clair sur `Ecluse.redact` ; garde de
+couverture 0 moins masqué ; NIR suivi de « 150 euros » inchangé ; aucun chiffre du tableau de
+bord ne bouge hors de la ligne visée ; faux positifs du témoin chiffrés avant et après.
+
+### P2-398 — Espace avant la virgule dans « NOM, Prénom » (code)
+
+Décision 58. Mesure P2-393 (`agent/specs/P2-393.md`, § 3, tâche 2) : « GARDE⍽, Hélène… » et
+les mêmes formes avec une espace ordinaire, insécable (U+00A0) ou fine (U+202F, U+2009) devant
+la virgule laissent le patronyme en clair dans 37 cas sur 40. Normaliser ces espaces pour la
+lecture du motif « NOM, Prénom », sans toucher au texte : les positions rendues restent celles
+du texte d'origine (règle 3). Sens « masquer davantage » seulement.
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/name_detector.dart`, ses tests.
+**Fini quand** : 0 / 40 en clair sur cette famille de `bench/generate_corpus_nom_prenom_variantes.py` ;
+U+200B inchangé ; témoins à 0 masqué à tort ; test d'offsets ; garde de couverture 0 moins masqué ;
+voisins testés (décision 41).
+
+### P2-399 — Un jeton par écriture exacte d'un patronyme (code, arbitrage du mainteneur)
+
+Décision 58. Mesure P2-394 : quand une même personne est écrite de deux façons (« VERDIER,
+Sophie » puis « Mme VERDIER »), la restauration est fausse dans 301 documents sur 360, et dans 56
+sur 108 quand deux personnes partagent un patronyme (le prénom de l'une est rendu à l'autre).
+Cause : `_resolveNomToken` (`identites_de_noms.dart`) donne le même jeton aux deux écritures et
+le `mapping` ne garde qu'une valeur. Tâche A de la spec : un jeton par écriture exacte. Coût : le
+LLM ne voit plus que deux écritures désignent la même personne (limite 5.3). Ce compromis touche
+le produit : la tâche reste `humain` tant que le mainteneur n'a pas tranché.
 

@@ -1486,3 +1486,14 @@ restent révisables par le mainteneur.
     P2-380. `main` est conservé, la limite de `LIMITES.md` reste valable. P2-396 (« Cedex »)
     vient d'une fuite ancienne mesurée par l'agent B.
 
+58. **Mesures P2-393, P2-394, P2-395 et spec P2-380 fusionnées ; P2-391 en 3e tentative ;
+    P2-397 à P2-399 inscrites (5 décembre, décision du pilote, révisable).** #702 au 2e
+    passage : le contrôle du département remet en clair 696 adresses sous un nom (rejoué par le
+    pilote : « Mme Inès Durand⏎BP 42 17100⏎Aix-en-Provence »). Un code postal qui ne correspond
+    pas à la commune est d'abord une faute de frappe dans une vraie adresse : le volet est retiré,
+    seules les communes à « œ » restent (révision de mon jugement du premier passage). Tâches
+    inscrites depuis les mesures : P2-397 (reste d'un FINESS après une date, résolveur), P2-398
+    (espace avant la virgule de « NOM, Prénom »). P2-399 (un jeton par écriture exacte, pour une
+    restauration juste) attend le mainteneur : le gain sur la règle 3 se paie d'une perte de
+    coréférence pour le LLM.
+
