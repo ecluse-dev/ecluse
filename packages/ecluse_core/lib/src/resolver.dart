@@ -293,8 +293,14 @@ List<DetectedEntity> _nomsRognesParCourriel(List<DetectedEntity> entities) {
 /// sûr** que le candidat (confiance strictement plus haute), c'est lui qui
 /// dit ce qu'est le nombre, et le débordement du candidat est un hasard de
 /// fenêtre (un NIR à 1,0 suivi de « 150 euros » écartait une fenêtre RPPS à
-/// 0,9 dont le « 150 » ne doit pas être masqué). Les entités sans `tier`
-/// (appel historique) ne sont jamais rognées.
+/// 0,9 dont le « 150 » ne doit pas être masqué). Exception (P2-397, mesure
+/// P2-395) : un gagnant téléphone ou RPPS qui **commence par une date en
+/// chiffres** ne dit pas ce qu'est le nombre qui suit, il a seulement avalé le début d'un FINESS
+/// groupé sans libellé (0,5) pour former un téléphone (0,8) ou un RPPS (0,9)
+/// plus long ; le reste du FINESS est alors gardé, sans quoi ses derniers
+/// chiffres partaient en clair. La règle ajoute un morceau masqué et n'en
+/// retire aucun. Les entités sans `tier` (appel historique) ne sont jamais
+/// rognées.
 ///
 /// Retourne une liste triée par position de début, sans chevauchements.
 /// Ce comportement a été ajouté après que le harnais de benchmark a mis
@@ -343,6 +349,21 @@ List<DetectedEntity> resolveOverlaps(List<DetectedEntity> entities) {
 
 final RegExp _deuxChiffres = RegExp(r'\d\d');
 
+/// Vrai si [gagnant] est une lecture de téléphone ou de RPPS qui commence par
+/// une date en chiffres : la fenêtre a avalé la date et le début d'un
+/// identifiant (P2-397). Un gagnant d'un autre type (une date de naissance
+/// reconnue, par exemple) dit bien ce qu'est la date : son voisin n'est pas
+/// rendu par cette règle, pour ne rien changer hors de la famille mesurée.
+bool _lectureAvaleeParUneDate(DetectedEntity gagnant) =>
+    (gagnant.type == EntityType.telephone || gagnant.type == EntityType.rpps) &&
+    _commenceParUneDate.hasMatch(gagnant.value);
+
+/// Début d'une date en chiffres : « 09/04/2019 », « 08.05.2026 », ou son
+/// mois et son année seuls (« 07.2023 ») quand la fenêtre du gagnant a
+/// commencé après le jour. L'année a quatre chiffres : « 1.25 » (un prix) ne
+/// compte pas.
+final RegExp _commenceParUneDate = RegExp(r'^(?:\d{1,2}[./-]){1,2}\d{4}(?!\d)');
+
 /// Les morceaux de [ecarte] qu'aucune entité de [kept] ne couvre, rognés de
 /// leurs blancs de bord, et seulement ceux qui gardent deux chiffres
 /// consécutifs. Ne lit que `value` : aucune valeur n'est copiée ailleurs.
@@ -362,7 +383,11 @@ List<DetectedEntity> _morceauxDebordants(
   }
   couvertes.sort((a, b) => a.$1 - b.$1);
   for (final (debut, _) in couvertes) {
-    if (kept[debut]!.confidence > ecarte.confidence) return const [];
+    final gagnant = kept[debut]!;
+    if (gagnant.confidence > ecarte.confidence &&
+        !_lectureAvaleeParUneDate(gagnant)) {
+      return const [];
+    }
   }
   final morceaux = <DetectedEntity>[];
   var curseur = ecarte.start;
