@@ -443,7 +443,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-373 | code | Coût quadratique de `AdresseDetector._communeAuPlafond` (mesure P2-364 : 40 000 lignes en 122 s, ≈ n^1,9) et des cinq autres `lastIndexOf('\n')` / `indexOf('\n')` non bornés du même fichier (décision du 4 décembre, point 37) | — | fusionnée |
 | P2-374 | code | Reprendre #665 (P2-367) : le fragment de nom rogné autour d'un courriel prend le jeton d'un nom plus long et la restauration est fausse (« Paul Paul.Martin@exemple.fr ; Paul Martin viendra. » restauré « Paul Martin Paul.Martin@… ») ; « Mme » seul masqué comme nom (décision du 4 décembre, point 38) | P2-371 | fusionnée |
 | P2-375 | code | Reprendre #669 (P2-368) : exiger une annonce d'adresse sur la ligne d'avant rouvre 17 fuites de commune (« Adresse :⏎⏎25290⏎Montfaucon », « Domicile :⏎25290⏎Montfaucon ») et crée 11 faux positifs ; inverser : masquer comme `main`, ne refuser que si la « commune » est un mot courant connu (décision du 4 décembre, point 39) | P2-386 | à faire |
-| P2-376 | code | Reprendre #671 (P2-369) : la partie locale accentuée est juste, mais le chevauchement nom/courriel sacrifie l'un des deux (148 régressions, 14 restaurations fausses : « Pr LEFÈVRE Hélène@exemple.fr » → « Pr LEFÈVRE [EMAIL_1] ») (décision du 4 décembre, point 39) | P2-374 | à faire |
+| P2-376 | code | Reprendre #671 (P2-369) : la partie locale accentuée est juste, mais le chevauchement nom/courriel sacrifie l'un des deux (148 régressions, 14 restaurations fausses : « Pr LEFÈVRE Hélène@exemple.fr » → « Pr LEFÈVRE [EMAIL_1] ») (décision du 4 décembre, point 39) | P2-374 | abandonnée |
 | P2-377 | code | Fuite : « NOM, Prénom » en capitales suivi d'une phrase qui continue laisse le patronyme en clair (« VERDIER, Sophie est suivie par… » → « VERDIER, [NOM_1] est suivie… » ; « Reçu DUPRAT, Marc ce matin. ») ; trouvé par B dans P2-370 et par la sonde sur #664 (nom seul en capitales) (décision du 4 décembre, point 40) | — | fusionnée |
 | P2-378 | code | Patronyme écrit comme une civilité derrière « Monsieur » / « Madame » laissé en clair devant un courriel depuis #665 (« Monsieur Me Paul.Me@exemple.fr » → « Monsieur Me [EMAIL_1] » ; 17 cas de la sonde : Me, Mr, Pr, Dr, Mme, Mlle) (décision du 5 décembre, point 42) | — | fusionnée |
 | P2-379 | code | Faux positifs de P2-377 : un mot en capitales devant « , Prénom » est masqué comme patronyme quand c'est un mot du soin, un sigle, un médicament ou un code à chiffres (« SAVS, Marc… », « Chambre B12, Marc… » → « Chambre [NOM_1], [NOM_2]… ») ; 40 témoins sur 68 au 3e rapport de la sonde sur #677 (décision du 5 décembre, point 44) | — | abandonnée |
@@ -463,6 +463,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-393 | mesure | « NOM, Prénom » : variantes en clair sur `main` relevées par la sonde sur #684 (espace insécable avant la virgule, homoglyphe cyrillique, particules « DE LA » / « DU », nom à chiffre, mot de lieu + nom) (décision du 5 décembre, point 56) | — | à faire |
 | P2-394 | mesure | Restauration fausse quand un même patronyme revient sous deux formes (« VERDIER, Sophie est suivie. Mme VERDIER sortira. ») : mesure sur `Ecluse.restore` (décision du 5 décembre, point 56) | — | à faire |
 | P2-395 | mesure | FINESS groupé laissé en partie en clair après une date (2-3-3-1 : 21/840 ; 3-3-3 : 5/840, ligne de #706) : quels chiffres restent et pourquoi (décision du 5 décembre, point 56) | — | à faire |
+| P2-396 | code | « Cedex » après une grande commune : « BP 42 75001⏎Paris Cedex » laisse la commune en clair (30/30 au rejeu de l'agent B sur #702, identique sur `main`) (décision du 5 décembre, point 57) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3273,4 +3274,17 @@ que dans le sens « masquer davantage ».
 **Fichiers prévus** : un script d'analyse sous `bench/`, son test, `agent/specs/P2-395.md`.
 **Fini quand** : les 26 documents expliqués un par un (identifiant de document, jamais le
 texte), et une tâche de code proposée avec son témoin de faux positifs.
+
+### P2-396 — « Cedex » après une grande commune (code)
+
+Décision 57. Fuite ancienne relevée par la sonde sur #702 et rejouée par l'agent B : quand une
+grande commune est suivie de « Cedex » sur la ligne sous le code postal (« BP 42 75001⏎Paris
+Cedex »), la commune reste en clair dans 30 cas sur 30, sur `main` comme sur la PR. Commencer par
+un test qui montre la fuite (familles : BP, nom, établissement sur la ligne d'avant ; « Cedex »,
+« CEDEX », « Cedex 01 » ; arrondissement ou non), puis masquer la commune **et** « Cedex ».
+Sens « masquer davantage » seulement : aucune règle qui fasse repasser en clair ce que `main`
+masque. Témoin de faux positifs : « Paris » seul dans une phrase sans code postal.
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/adresse_detector.dart`, ses tests.
+**Fini quand** : les 30 cas masqués sur `Ecluse.redact` ; garde de couverture 0 moins masqué ;
+témoin de faux positifs inchangé ; voisins (décision 41) testés.
 

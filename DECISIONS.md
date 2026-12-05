@@ -1477,3 +1477,12 @@ restent révisables par le mainteneur.
     l'invariant de traçabilité), FINESS en partie en clair après une date (P2-395). P2-392 passe
     à « fusionnée » (#706).
 
+57. **#671 fermée, P2-376 abandonnée après cinq tentatives ; P2-396 inscrite (5 décembre,
+    décision du pilote, application de la décision 49).** La partie locale accentuée était bien
+    masquée en entier, mais la sonde compte 86 régressions au 5e passage (rejouées en partie par
+    le pilote) : un identifiant dicté ou lu par l'OCR, qui finit par des lettres, est avalé par le
+    courriel élargi puis laissé en clair ; un mot de passe de chaîne de connexion contenant « ; »
+    est cédé au courriel. Une règle lexicale en bordure ne suffit pas : le sujet revient à la spec
+    P2-380. `main` est conservé, la limite de `LIMITES.md` reste valable. P2-396 (« Cedex »)
+    vient d'une fuite ancienne mesurée par l'agent B.
+
