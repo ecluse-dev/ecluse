@@ -197,13 +197,26 @@ sous-domaines, TLD longs, majuscules, et les obfuscations entre crochets ou
 parenthèses `[at]`, `(at)`, `[arobase]`, `(arobase)` suivies d'un domaine.
 **Non détectés** : `jean at example.fr` et `jean arobase example.fr` en
 clair (trop proche du texte courant), `[dot]`/`(point)` à la place du point,
-adresses avec caractères accentués dans la partie locale : le courriel commence
-après la dernière lettre accentuée, et ce qui précède reste en clair
-(`léa.morel@exemple.fr` → `lé[EMAIL_1]`, P2-369 → P2-376 abandonnée le 5 décembre
-2026 après trois reprises : élargir la partie locale faisait perdre l'adresse,
-l'établissement, l'IBAN ou le secret voisin, décision 45),
 domaines internationalisés (IDN), et toute adresse coupée par un saut de
 ligne ou un trait d'union de césure.
+
+*Courriel à partie locale accentuée (P2-369, P2-376, 5 décembre 2026).* La partie locale
+est élargie vers la gauche **sur des lettres seulement** (accentuées comprises ; points,
+tirets et soulignés placés entre deux lettres), et **seulement si** le caractère juste avant
+est un début de texte, une espace, un saut de ligne ou l'un de `< ( [ ; , « "` (un deux-points
+collé n'est admis que derrière `mailto` ou une espace). Dans tous les autres cas (chiffre,
+`+`, `%`, `_`, `-`, `.` ou `:` collés devant), le courriel garde l'empan d'avant P2-369, coupé
+à l'accent, et le début de la partie locale reste en clair devant le jeton
+(`1+léa.morel@exemple.fr` → `1+léa.morel@…` coupé à `a.morel@…`). L'élargissement est aussi
+refusé s'il chevauche un candidat de la liste brute des autres détecteurs (adresse,
+établissement, téléphone, date, identifiant, NIR, RPPS, IBAN, FINESS/SIREN, nom ; un nom
+entièrement contenu dans la partie locale n'est pas un voisin). Raison : un courriel plus long
+l'emporte sur son voisin dans le résolveur et le fait passer en clair ; trois reprises fondées
+sur les seuls autres détecteurs ont laissé 115 identifiants collés (RPPS, NIR, FINESS lu en
+lettres) en clair, que la règle sur le caractère voisin ferme. Restes : un secret `utilisateur:mot`
+n'est pas lu par ce détecteur (la règle sur `:` l'écarte) ; une partie locale à `+`, `%` ou
+chiffre en son milieu (`jean+rdv.léa@…`) garde l'empan de `main`. La fuite d'avant P2-369
+demeure dans ces cas ; la spec P2-380 les traite.
 
 **Fichiers : contenus non lus.** `.docx` et `.odt` ne sont lus que dans leur
 corps (`word/document.xml`, `content.xml`). Les **en-têtes, pieds de page,
