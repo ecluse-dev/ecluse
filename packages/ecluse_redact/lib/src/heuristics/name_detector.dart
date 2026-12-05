@@ -2044,6 +2044,12 @@ final class NameDetector implements EntityDetector {
     // Un mot qui contient un chiffre n'est jamais un patronyme : code de
     // chambre ou de lit (« B12 », « C204 »), maladie (« COVID-19 »). P2-379.
     if (RegExp(r'\d').hasMatch(word)) return false;
+    // Mot du soin ou sigle : écarté seulement s'il n'est pas un patronyme connu
+    // (INSEE) ; sinon il reste masqué comme avant P2-379.
+    if (_motsCadreSoinNormalises.contains(_cleCadre(word)) &&
+        !_estHomonymeDePatronyme(word)) {
+      return false;
+    }
     if (_motsCadreNormalises.contains(_cleCadre(word)) ||
         estMotNeutre(word.toLowerCase()) ||
         communesGrandes.contains(_cleCommune(word))) {
@@ -2197,13 +2203,29 @@ final class NameDetector implements EntityDetector {
     'ALIMENTATION', 'HYGIENE', 'PRESENTS', 'ORDRE', 'DATE', 'LIEU', //
     'HEURE', 'NOTA', 'REF', 'APPEL', 'REUNION', 'STAFF', 'PSY', 'KINE', //
     'AIDE', 'PROTOCOLE', 'CONTROLE', //
-    // Faux positifs de P2-377 (3e rapport de la sonde sur #677, P2-379) :
-    // mots du soin, sigles d'organismes et de structures, médicaments.
+  };
+
+  /// Mots du soin, sigles d'organismes et de structures, médicaments qui
+  /// ouvrent un « MOT, Prénom » sans être un patronyme (3e rapport de la sonde
+  /// sur #677, P2-379).
+  ///
+  /// Pourquoi une liste à part de [_motsCadreCapitales] : un mot de cette
+  /// liste n'est écarté que **s'il n'est pas un patronyme** du fichier INSEE
+  /// (`motsHomonymesDePatronymes`, généré). « MAS, Pierre est suivi » ou
+  /// « GARDE, Hélène… » sont des patronymes réels : les laisser en clair serait
+  /// une fuite, alors qu'un mot du soin en trop est un sur-masquage sans
+  /// conséquence (sonde sur #684 : 26 régressions de ce type). Les autres mots
+  /// (« CAF », « SAVS », « PLANNING »…) restent lisibles.
+  static const Set<String> _motsCadreSoin = {
     'CONVOCATION', 'PLANNING', 'ECHEANCE', 'AGENDA', 'ABSENT', 'STAGIAIRE', //
     'REMPLACANT', 'ETAGE', 'CHAMBRE', 'LIT', 'DIRECTION', 'SECRETARIAT', //
     'ASTREINTE', 'GARDE', 'PHARMACIE', 'LABO', 'BIOLOGIE', 'TRANSPORT', //
     'AMBULANCE', 'TAXI', 'COVID', 'TA', 'CAF', 'CPAM', 'ARS', 'HAS', //
     'DOLIPRANE', 'AES', 'SAVS', 'FAM', 'MAS', 'IME', 'SESSAD', //
+  };
+
+  static final Set<String> _motsCadreSoinNormalises = {
+    for (final m in _motsCadreSoin) _cleCadre(m),
   };
 
   static const int _fenetreMotPrecedent = 400;

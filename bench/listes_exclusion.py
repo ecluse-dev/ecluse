@@ -153,6 +153,12 @@ LISTES_NEUF = ["non_noms", "mots_structure", "sigles_organismes", "mots_contexte
                "articles_capitalises", "sigles_exclus", "prenoms_insee_exclus", "mots_neutres",
                "outils_initiale"]
 LISTES_SIGNALEES = LISTES_COUTEUSES + LISTES_NEUF
+# Liste hors sonde (P2-379) : ses homonymes de patronymes entrent dans le
+# fichier généré, car le détecteur ne l'écarte que si le mot n'est pas un
+# patronyme ; la sonde de P2-308 et le signalement ne la voient pas.
+LISTES_HOMONYMES_SEULES = [
+    ("name_detector.dart", "_motsCadreSoin"),
+]
 FICHIER_HOMONYMES = os.path.join(H, "homonymes_patronymes.dart")
 
 
@@ -165,6 +171,9 @@ def mots_homonymes():
         if ident in LISTES_SIGNALEES:
             for e, _n in homonymes(entrees(fichier, nom), eff):
                 mots.add(plie(e).lower())
+    for fichier, nom in LISTES_HOMONYMES_SEULES:
+        for e, _n in homonymes(entrees(fichier, nom), eff):
+            mots.add(plie(e).lower())
     return sorted(mots)
 
 
