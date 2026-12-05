@@ -462,7 +462,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-392 | code | Brancher dans `bench/etat.sh` et `bench/etat_attendu.py` les corpus de P2-381 (identifiants groupés) et P2-382 (code postal sous une ligne) : les gains de #692 et #696 ne sont suivis par aucune ligne du tableau de bord (décision du 5 décembre, point 52) | P2-386 | fusionnée |
 | P2-393 | mesure | « NOM, Prénom » : variantes en clair sur `main` relevées par la sonde sur #684 (espace insécable avant la virgule, homoglyphe cyrillique, particules « DE LA » / « DU », nom à chiffre, mot de lieu + nom) (décision du 5 décembre, point 56) | — | à faire |
 | P2-394 | mesure | Restauration fausse quand un même patronyme revient sous deux formes (« VERDIER, Sophie est suivie. Mme VERDIER sortira. ») : mesure sur `Ecluse.restore` (décision du 5 décembre, point 56) | — | à faire |
-| P2-395 | mesure | FINESS groupé laissé en partie en clair après une date (2-3-3-1 : 21/840 ; 3-3-3 : 5/840, ligne de #706) : quels chiffres restent et pourquoi (décision du 5 décembre, point 56) | — | à faire |
+| P2-395 | mesure | FINESS groupé laissé en partie en clair après une date (2-3-3-1 : 21/840 ; 3-3-3 : 5/840, ligne de #706) : quels chiffres restent et pourquoi (décision du 5 décembre, point 56) | — | fusionnée |
 | P2-396 | code | « Cedex » après une grande commune : « BP 42 75001⏎Paris Cedex » laisse la commune en clair (30/30 au rejeu de l'agent B sur #702, identique sur `main`) (décision du 5 décembre, point 57) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
