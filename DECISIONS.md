@@ -1414,3 +1414,11 @@ restent révisables par le mainteneur.
     (P2-380 reste utile). P1-12 (article de benchmark) : pas encore. P2-354 et #633 : en attente
     de décision. `agent/PROMPTS.md` : le mainteneur a demandé au pilote de le mettre à jour
     (PR #693, à fusionner par le mainteneur).
+
+50. **Arbitrages du mainteneur, suite (5 décembre).** P2-354 : la mesure sur un LLM réel est faite
+    d'abord par le mainteneur, puis GO / STOP selon le § 5.5 de la spec P2-348. #633 : tâche de
+    mesure P2-388 (changelog, code natif, texte extrait identique) ; fusion seulement si tout est
+    identique. `agent/PROMPTS.md` : #693 fusionnée à la demande du mainteneur. Connecteurs des
+    tâches planifiées : le mainteneur demande de retirer Gmail ; le pilote ne peut pas modifier les
+    connecteurs d'une tâche planifiée, le mainteneur le fait dans claude.ai/code. Test de coût
+    instable, deux échecs isolés en CI : P2-389.
