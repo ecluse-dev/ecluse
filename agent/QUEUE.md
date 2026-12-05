@@ -445,7 +445,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-375 | code | Reprendre #669 (P2-368) : exiger une annonce d'adresse sur la ligne d'avant rouvre 17 fuites de commune (« Adresse :⏎⏎25290⏎Montfaucon », « Domicile :⏎25290⏎Montfaucon ») et crée 11 faux positifs ; inverser : masquer comme `main`, ne refuser que si la « commune » est un mot courant connu (décision du 4 décembre, point 39) | P2-372 | abandonnée |
 | P2-376 | code | Reprendre #671 (P2-369) : la partie locale accentuée est juste, mais le chevauchement nom/courriel sacrifie l'un des deux (148 régressions, 14 restaurations fausses : « Pr LEFÈVRE Hélène@exemple.fr » → « Pr LEFÈVRE [EMAIL_1] ») (décision du 4 décembre, point 39) | P2-374 | à faire |
 | P2-377 | code | Fuite : « NOM, Prénom » en capitales suivi d'une phrase qui continue laisse le patronyme en clair (« VERDIER, Sophie est suivie par… » → « VERDIER, [NOM_1] est suivie… » ; « Reçu DUPRAT, Marc ce matin. ») ; trouvé par B dans P2-370 et par la sonde sur #664 (nom seul en capitales) (décision du 4 décembre, point 40) | — | à faire |
-| P2-378 | code | Patronyme écrit comme une civilité derrière « Monsieur » / « Madame » laissé en clair devant un courriel depuis #665 (« Monsieur Me Paul.Me@exemple.fr » → « Monsieur Me [EMAIL_1] » ; 17 cas de la sonde : Me, Mr, Pr, Dr, Mme, Mlle) (décision du 5 décembre, point 42) | — | à faire |
+| P2-378 | code | Patronyme écrit comme une civilité derrière « Monsieur » / « Madame » laissé en clair devant un courriel depuis #665 (« Monsieur Me Paul.Me@exemple.fr » → « Monsieur Me [EMAIL_1] » ; 17 cas de la sonde : Me, Mr, Pr, Dr, Mme, Mlle) (décision du 5 décembre, point 42) | — | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
