@@ -450,13 +450,15 @@ tâches copiées ici sont prises par l'agent.
 | P2-380 | spec | Courriel à partie locale accentuée : concevoir une détection qui ne coupe plus à l'accent sans rien faire perdre aux voisins (adresse, établissement, IBAN, secret, date), après l'abandon de P2-376 (décision 45) ; aucun code de production | — | à faire |
 | P2-381 | mesure | Identifiants groupés précédés d'un nombre ou d'une date : FINESS 3-3-3, RPPS 1-2-2-2-2-2 ou pointé, NIR, laissés en clair en tout ou partie (173 identifiants entièrement en clair sur 2 110 phrases au 2e rapport de la sonde sur #664) ; mesurer par famille sur `Ecluse.redact`, rien corriger (décision 46) | — | fusionnée |
 | P2-382 | mesure | Code postal et commune en clair sous une ligne de nom ou d'établissement sans annonce (« Mme Durand⏎25290⏎Montfaucon », « EHPAD Les Tilleuls⏎25290⏎Montfaucon », « BP 42⏎… », « Né le …⏎… ») : 27 fuites anciennes relevées par la sonde sur #669 ; mesurer sur `Ecluse.redact`, rien corriger (décision 46) | — | fusionnée |
-| P2-383 | code | FINESS groupé 3-3-3 précédé d'un nombre ou d'une date laissé en clair (92,6 % de fuite au corpus de P2-381, « FINESS 03/09/2026 031 051 832 ») ; et chiffres restants d'un FINESS 2-3-3-1 après une date (décision du 5 décembre, point 47) | P2-381 | PR ouverte |
+| P2-383 | code | FINESS groupé 3-3-3 précédé d'un nombre ou d'une date laissé en clair (92,6 % de fuite au corpus de P2-381, « FINESS 03/09/2026 031 051 832 ») ; et chiffres restants d'un FINESS 2-3-3-1 après une date (décision du 5 décembre, point 47) | P2-381 | fusionnée |
 | P2-384 | code | RPPS groupé 1-2-2-2-2-2, espacé (37,9 %) ou pointé (47,6 %), précédé d'un nombre ou d'une date laissé en clair en tout ou partie (corpus de P2-381) ; et chiffres restants d'un RPPS 5-5-1 après une date (décision du 5 décembre, point 47) | P2-383 | à faire |
 | P2-385 | code | Code postal et commune en clair sous une ligne de nom, d'établissement, de BP, de complément ou de date (261/640 au corpus de P2-382) : règle de forme sur les deux lignes, sans liste de libellés, témoin à 10 % au plus (décision du 5 décembre, point 47) | P2-382 | abandonnée |
-| P2-386 | code | Reprendre P2-385 avec une table de toutes les communes par département (générée depuis `ecluse_reference`) : masquer « code postal seul⏎commune » quand la commune appartient au département du code postal, quelle que soit la ligne d'avant (décision du 5 décembre, point 48) | P2-385 | PR ouverte |
-| P2-387 | mesure | « BP 42⏎25000⏎Besançon » et « Né le …⏎25000⏎Besançon » : `AdresseDetector.detect` trouve l'adresse mais `Ecluse.redact` la laisse en clair (40/40 par famille, spec P2-385-bloque) ; localiser l'étape qui la perd, rien corriger (décision du 5 décembre, point 48) | — | PR ouverte |
+| P2-386 | code | Reprendre P2-385 avec une table de toutes les communes par département (générée depuis `ecluse_reference`) : masquer « code postal seul⏎commune » quand la commune appartient au département du code postal, quelle que soit la ligne d'avant (décision du 5 décembre, point 48) | P2-385 | fusionnée |
+| P2-387 | mesure | « BP 42⏎25000⏎Besançon » et « Né le …⏎25000⏎Besançon » : `AdresseDetector.detect` trouve l'adresse mais `Ecluse.redact` la laisse en clair (40/40 par famille, spec P2-385-bloque) ; localiser l'étape qui la perd, rien corriger (décision du 5 décembre, point 48) | — | fusionnée |
 | P2-388 | mesure | Mise à jour Dependabot #633 (pdf_document, pdf_cos, pdf_graphics 10 → 16) : changelog, code natif ou téléchargement au build (règle FFI), texte extrait identique sur les PDF de test ; fusion seulement si tout est identique (décision du 5 décembre, point 50) | — | à faire |
 | P2-389 | code | Test de coût instable `cout_helper_test.dart` (« un à-coup de charge isolé… ») : deux échecs isolés en CI sur des PR sans code (#678, `ecluse_ingest` ; #691, `ecluse_core`), verts à la relance ; le rendre robuste sans affaiblir la détection d'un coût non linéaire (décision du 5 décembre, point 50) | — | à faire |
+| P2-390 | code | Faux positifs de P2-383 (#692) : un montant ou un numéro groupé pris pour un FINESS (« Facture : 1 234 567 890 124 euros. » → « 1 234 [FINESS_1] euros », « 0 800 850 547 ») ; rapport de la sonde sur #692 (décision du 5 décembre, point 51) | P2-383 | à faire |
+| P2-391 | code | Faux positifs de P2-386 (#696) : commune homonyme d'un mot courant sous un nombre du bon département (« Total 3⏎37000⏎Tours », « ⏎84100⏎Orange », 62 cas) et grande commune après un nombre sans contrôle du département (« RIB 30006 00001⏎Paris ») ; 109 communes à « œ » absentes de la table (décision du 5 décembre, point 51) | P2-386 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3185,3 +3187,30 @@ n^2 simulé.
 partagent (sous `test/`).
 **Fini quand** : 50 exécutions locales du test sans échec, sous charge simulée ; le test du coût
 n^2 simulé échoue toujours.
+
+### P2-390 — Faux positifs FINESS de P2-383 (code)
+
+Décision 51. Rapport de la sonde sur #692 : montants et numéros groupés pris pour un FINESS
+(« Facture : 1 234 567 890 124 euros. », « Lot 11/08/2004 975 718 903 005 569 € », « Appelez le
+0 800 850 547 (gratuit). »). Exiger que les neuf chiffres forment un FINESS **dont la clé est
+valide** et qui n'est ni suivi d'une unité monétaire (€, euros, EUR) ni précédé de « 0 » isolé en
+tête de numéro de téléphone. Sens sûr : aucun FINESS à clé valide ne doit cesser d'être masqué.
+**Fichiers prévus** : le détecteur FINESS de `packages/ecluse_core/lib/` et son test.
+**Fini quand** : témoins de la sonde lisibles ; corpus de P2-381 : FINESS 3-3-3 toujours sous
+1 % de fuite ; garde : 0 moins masqué ; la sonde sera relancée.
+
+### P2-391 — Faux positifs de la table des communes (code)
+
+Décision 51. Rapport de la sonde sur #696 : 62 faux positifs quand une commune homonyme d'un mot
+courant (Mer, Eu, Y, Bourg, Tours, Orange, Sens, Pont, Château, Hôpital, École…) suit un nombre
+seul qui commence par le bon département ; 3 quand une grande commune suit un nombre en fin de
+ligne sans contrôle du département (« RIB 30006 00001⏎Paris »). Sens sûr : (1) contrôler le
+département aussi pour la forme « après un chiffre » ; (2) pour une commune homonyme d'un mot
+courant (liste générée par croisement table des communes × lexique), n'accepter que si la ligne
+d'avant ne se termine pas par un libellé chiffré (« Total 3 », « Score », « Lot n° ») — sinon
+garder le comportement de `main` ; (3) ajouter les 109 communes à « œ » (clé `NORM` du référentiel).
+Aucun code postal + commune réel ne doit repasser en clair.
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/adresse_detector.dart`, la table
+générée et son script, leurs tests.
+**Fini quand** : faux positifs du rapport de la sonde divisés au moins par deux ; corpus de P2-382 :
+code postal + commune en clair toujours 0/640 ; garde : 0 moins masqué ; la sonde sera relancée.
