@@ -3,6 +3,7 @@ import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
 import 'communes_grandes.dart';
 import 'communes_nom_exact.dart';
+import 'communes_par_departement.dart';
 import 'email_detector.dart';
 import 'etablissement_detector.dart';
 import 'identifiant_detector.dart';
@@ -1142,8 +1143,16 @@ final class AdresseDetector implements EntityDetector {
       final cp = m.start + m.group(0)!.indexOf(m.group(1)!);
       final debutSuite = m.end;
       if (claimed.chevauche(cp, cp + 5)) continue;
+      // Seconde forme du motif : le code postal ferme une ligne que la vue de
+      // détection a recollée à celle d'avant (fin de ligne après un chiffre :
+      // « BP 62⏎25290 » devient « BP 62 25290 »). Il n'est alors pas seul sur
+      // sa ligne : seuls une grande commune et une commune du département le
+      // suivent, jamais la forme (pas de contexte), ni un nom de personne.
+      final apresChiffre = m.start > 0 && text.codeUnitAt(m.start - 1) != 0x0A;
       final finCommune = _finCommuneLigneSuivante(text, debutSuite,
-          contexteAdresse: _contexteAdresse(text, m.start));
+          contexteAdresse: !apresChiffre && _contexteAdresse(text, m.start),
+          formeSeule: !apresChiffre,
+          departement: _departementDuCodePostal(text.substring(cp, cp + 5)));
       if (finCommune != null) {
         if (claimed.chevauche(cp, finCommune)) continue;
         results.add(DetectedEntity(
@@ -1154,7 +1163,7 @@ final class AdresseDetector implements EntityDetector {
           confidence: 0.55,
         ));
         claimed.add(_Range(cp, finCommune));
-      } else if (_personneLigneSuivante(text, debutSuite)) {
+      } else if (!apresChiffre && _personneLigneSuivante(text, debutSuite)) {
         results.add(_codePostalSeul(text, cp));
         claimed.add(_Range(cp, cp + 5));
       }
@@ -1204,9 +1213,11 @@ final class AdresseDetector implements EntityDetector {
       RegExp('^(?:$_titres)$_finDeTitre', caseSensitive: false);
 
   /// Code postal seul sur sa ligne (blancs autour), suivi d'une fin de ligne et
-  /// de la ligne suivante : [m.end] est le début du texte de cette ligne.
+  /// de la ligne suivante : [m.end] est le début du texte de cette ligne. Ou
+  /// (P2-386) code postal qui ferme une ligne après un chiffre et une espace :
+  /// c'est ce que devient « BP 62⏎25290 » dans la vue de détection.
   static final RegExp _codePostalSurSaLigne = RegExp(
-    '^$_h*(?<!\\d)(\\d{5})(?!\\d)$_h*\\r?\\n$_h*',
+    '(?:^$_h*|(?<=[0-9] ))(?<!\\d)(\\d{5})(?!\\d)$_h*\\r?\\n$_h*',
     multiLine: true,
   );
 
@@ -1305,7 +1316,9 @@ final class AdresseDetector implements EntityDetector {
   /// détecteur : la forme remplace la liste, au prix d'un mot ordinaire isolé
   /// sous un nombre à cinq chiffres seul (`LIMITES.md`).
   static int? _finCommuneLigneSuivante(String text, int debut,
-      {required bool contexteAdresse}) {
+      {required bool contexteAdresse,
+      bool formeSeule = true,
+      String? departement}) {
     if (debut >= text.length) return null;
     if (!_uppercaseFirstLetter.hasMatch(text[debut])) return null;
     var limite = debut;
@@ -1327,7 +1340,13 @@ final class AdresseDetector implements EntityDetector {
     if (communesGrandes.contains(normName(ligne).replaceAll('-', ' '))) {
       return fin;
     }
-    if (!_ligneDeCommune.hasMatch(ligne)) return null;
+    // P2-386 : la ligne est exactement une commune du département du code
+    // postal, quelle que soit la ligne d'avant. Le département est ce qui rend
+    // la table assez sélective : « 12345⏎Bon » n'est pas une commune du 12.
+    if (departement != null && _estCommuneDuDepartement(ligne, departement)) {
+      return fin;
+    }
+    if (!formeSeule || !_ligneDeCommune.hasMatch(ligne)) return null;
     if (!contexteAdresse) return null;
     if (_commenceParTitre.hasMatch(ligne)) return null;
     final premier = RegExp(r"^[^ \t\u00A0\u202F'’-]+").stringMatch(ligne)!;
@@ -1335,6 +1354,56 @@ final class AdresseDetector implements EntityDetector {
     final nom = _finNomEn(text, debut);
     if (nom != null && nom >= fin) return null;
     return fin;
+  }
+
+  /// Département d'un code postal à cinq chiffres, dans la forme des clés de
+  /// [communesParDepartement] ; `null` si le code ne désigne aucun
+  /// département de la table (00, 96, 99, 977 et suivants). Corse : 200 et 201
+  /// pour la Corse-du-Sud, 202 et au-delà pour la Haute-Corse. Un code postal
+  /// ne suit pas toujours la limite communale (quelques communes frontalières) :
+  /// la commune d'un autre département reste alors lisible, ce qui est le
+  /// comportement d'avant, pas un nouveau défaut.
+  static String? _departementDuCodePostal(String cp) {
+    final d2 = cp.substring(0, 2);
+    if (d2 == '20') return int.parse(cp.substring(0, 3)) <= 201 ? '2A' : '2B';
+    if (d2 == '97') {
+      final d3 = cp.substring(0, 3);
+      return communesParDepartement.containsKey(d3) ? d3 : null;
+    }
+    return communesParDepartement.containsKey(d2) ? d2 : null;
+  }
+
+  /// Clés de chaque département, lues dans [communesParDepartement] à la
+  /// première demande : la chaîne d'un département est découpée une fois.
+  static final Map<String, Set<String>> _communesLues = {};
+
+  static final RegExp _horsClef = RegExp(r'[^A-Z0-9]+');
+
+  /// Clé d'une ligne lue : la même normalisation que
+  /// `tools/build_communes_par_departement.py` (`cle`) : capitales sans
+  /// accent, ponctuation en espace, « ST » / « STE » lus « SAINT » /
+  /// « SAINTE », article initial retiré quand le nom a un autre mot.
+  static String _cleCommune(String ligne) {
+    final mots = normName(ligne)
+        .replaceAll(_horsClef, ' ')
+        .split(' ')
+        .where((m) => m.isNotEmpty)
+        .map((m) => switch (m) { 'ST' => 'SAINT', 'STE' => 'SAINTE', _ => m })
+        .toList();
+    if (mots.length > 1 && const {'LE', 'LA', 'LES', 'L'}.contains(mots[0])) {
+      mots.removeAt(0);
+    }
+    return mots.join(' ');
+  }
+
+  /// La ligne est exactement une commune du [departement] (comparaison après
+  /// [_cleCommune]).
+  static bool _estCommuneDuDepartement(String ligne, String departement) {
+    final lues = _communesLues[departement] ??= {
+      for (final k in (communesParDepartement[departement] ?? '').split('\n'))
+        if (k.isNotEmpty) k,
+    };
+    return lues.contains(_cleCommune(ligne));
   }
 
   /// La ligne qui commence en [debut] ouvre par une civilité ou un titre que le
