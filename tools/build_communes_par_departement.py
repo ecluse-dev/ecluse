@@ -11,7 +11,8 @@ forme seule d'un mot a majuscule ne distingue pas « Besancon » de « Bon »
 (P2-385, 182 temoins sur 280 masques a tort). Le departement du code postal
 est le filtre qui rend la table assez selective.
 
-Cle d'une commune : la colonne `NORM`, toute ponctuation remplacee par une
+Cle d'une commune : la colonne `NORM` (ou, pour un libelle a ligature, `LIBELLE` ;
+voir `cle_libelle`), toute ponctuation remplacee par une
 espace, « ST » / « STE » lus « SAINT » / « SAINTE », article initial (LE, LA,
 LES, L) retire quand le nom compte un autre mot. `AdresseDetector` applique
 la meme normalisation a la ligne lue (`cleCommune`).
@@ -32,6 +33,7 @@ import gzip
 import os
 import re
 import sys
+import unicodedata
 
 RACINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 COMMUNES = os.path.join(RACINE, "packages", "ecluse_reference", "assets",
@@ -51,6 +53,21 @@ def cle(norm):
     return " ".join(mots)
 
 
+def cle_libelle(libelle):
+    """Cle d'une commune dont le libelle porte une ligature (« Œuilly »).
+
+    La colonne `NORM` du referentiel perd la ligature (« UILLY ») alors que
+    `normName` cote Dart la lit « OE » (« OEUILLY ») : 109 communes n'etaient
+    jamais retrouvees (sonde sur #696, P2-391). La cle est donc calculee depuis
+    `LIBELLE` : ligatures developpees, accents retires, puis `cle`.
+    """
+    t = libelle.replace("œ", "oe").replace("Œ", "OE")
+    t = t.replace("æ", "ae").replace("Æ", "AE")
+    t = unicodedata.normalize("NFD", t)
+    t = "".join(c for c in t if not unicodedata.combining(c))
+    return cle(t)
+
+
 def par_departement(lignes):
     """{departement: [cles triees]} pour des lignes `COM;DEP;REG;PMUN;NORM;...`."""
     table = {}
@@ -58,7 +75,8 @@ def par_departement(lignes):
         champs = ligne.rstrip("\n").split(";")
         if len(champs) < 6 or not champs[1] or not champs[4]:
             continue
-        k = cle(champs[4])
+        ligature = any(c in champs[5] for c in "œŒæÆ")
+        k = cle_libelle(champs[5]) if ligature else cle(champs[4])
         if k:
             table.setdefault(champs[1], set()).add(k)
     return {d: sorted(table[d]) for d in sorted(table)}
