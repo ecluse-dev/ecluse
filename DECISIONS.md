@@ -1395,3 +1395,12 @@ restent révisables par le mainteneur.
     qui a été corrigé cette nuit, sur `Ecluse.redact` : FINESS 3-3-3 précédé d'un nombre ou d'une
     date en clair à 92,6 %, RPPS groupé à 38-48 %, code postal + commune sous une ligne de nom
     à 41 % → P2-383, P2-384, P2-385, chacune avec témoin de faux positifs fixé d'avance.
+
+48. **P2-385 arrêtée à bon droit, reprise par une table des communes (5 décembre, décision du
+    pilote, révisable).** L'agent B a mesuré avant de corriger et s'est arrêté : la règle de forme
+    seule masque à tort 182 témoins sur 280, six fois le budget fixé d'avance. Sans table des
+    communes, « 12345⏎Bon » est indiscernable de « 25290⏎Montfaucon ». Décision : autoriser une
+    table **générée** de toutes les communes par département (script de `tools/` versionné, fichier
+    Dart `const`, aucune dépendance nouvelle, détecteur toujours pur), et n'accepter la commune que si
+    elle appartient au département du code postal → P2-386. Fuite distincte relevée par B : adresse
+    trouvée par le détecteur mais perdue en aval (BP, date de naissance) → P2-387 (mesure).
