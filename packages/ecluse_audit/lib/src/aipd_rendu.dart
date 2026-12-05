@@ -220,9 +220,10 @@ abstract final class AipdRendu {
               'périmètre est refusé avec un motif, jamais lu à moitié'),
       const _Case('2.1', 'Qualité des données', _Origine.t,
           texteType: 'Aucun modèle n\'écrit dans le texte d\'origine : Écluse '
-              'annote, il ne réécrit pas. La restauration est exacte, à une '
-              'entorse documentée près : une personne nommée de deux façons '
-              'est harmonisée sur la forme la plus complète ; voir LIMITES.md, '
+              'annote, il ne réécrit pas. La restauration est exacte : chaque '
+              'écriture d\'un nom reçoit son propre jeton ([NOM_1], [NOM_1.2]). '
+              'Limite de lecture : deux personnes de même patronyme peuvent '
+              'recevoir des variantes d\'un même numéro ; voir LIMITES.md, '
               '§ 5.3'),
       _Case('2.1', 'Durées de conservation (traces, journaux)', _Origine.eR,
           faits: faits(() => [
@@ -240,7 +241,9 @@ abstract final class AipdRendu {
       _Case('3.1', 'Pseudonymisation', _Origine.eT,
           faits: moteurs,
           texteType: 'Écluse pseudonymise : les entités détectées sont '
-              'remplacées par des étiquettes (par exemple [NOM_1]) et la table '
+              'remplacées par des étiquettes (par exemple [NOM_1] ; une même '
+              'personne écrite de plusieurs façons garde le même numéro et un '
+              'indice de variante, [NOM_1.2]) et la table '
               'de correspondance est gardée côté application. Le risque est '
               'réduit, il n\'est pas annulé ; voir les limites connues ci-dessous'),
       const _Case('3.1', 'Cloisonnement', _Origine.t,

@@ -95,7 +95,7 @@ void main() {
       final d = Dossier();
       final r =
           await Ecluse.redact('M. Jean Dupont puis M. Dupont.', dossier: d);
-      expect(r.maskedText, '[NOM_1] puis [NOM_1].');
+      expect(r.maskedText, '[NOM_1] puis [NOM_1.2].');
     });
   });
 

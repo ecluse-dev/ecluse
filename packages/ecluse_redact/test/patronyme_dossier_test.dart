@@ -52,7 +52,7 @@ void main() {
       final d = Dossier(regle: RegleNoms.inclusion);
       await Ecluse.redact('Mme Sophie Verdier arrive.', dossier: d);
       final r = await Ecluse.redact('Courrier adressé à Verdier.', dossier: d);
-      expect(r.maskedText, 'Courrier adressé à [NOM_1].');
+      expect(r.maskedText, 'Courrier adressé à [NOM_1.2].');
     });
 
     test('un titre professionnel établit aussi le patronyme', () async {

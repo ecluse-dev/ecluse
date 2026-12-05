@@ -49,6 +49,31 @@ void main() {
       expect(await redact('M. Jean Dupont revient.'), '[NOM_1] revient.');
     });
 
+    test(
+        'une personne écrite de deux façons : variante de session, restauration '
+        'exacte, plus de StateError (P2-400)', () async {
+      final handler = buildSasHandler();
+      Future<String> redact(String text) async => (await _json(await handler(
+              _post('v1/redact', {'session': 's1', 'text': text}))))['text']
+          as String;
+
+      expect(await redact('Mme Sophie Verdier arrive. Mme Verdier part.'),
+          '[NOM_1] arrive. [NOM_1.2] part.');
+      // Prompt suivant : autre personne, puis la même écriture que la
+      // variante, puis une troisième écriture de la première personne.
+      expect(await redact('M. Hugo Roux arrive. Mme Verdier part.'),
+          '[NOM_2] arrive. [NOM_1.2] part.');
+      expect(await redact('Mme Sophie Verdier arrive. Sophie Verdier part.'),
+          '[NOM_1] arrive. [NOM_1.3] part.');
+      final body = await _json(await handler(_post('v1/restore', {
+        'session': 's1',
+        'text': '[NOM_1] voit [NOM_1.2], [NOM_1.3] et [NOM_2].'
+      })));
+      expect(body['text'],
+          'Mme Sophie Verdier voit Mme Verdier, Sophie Verdier et M. Hugo Roux.');
+      expect(body['nonRestaures'], isEmpty);
+    });
+
     test('restaure avec la table de la session', () async {
       final handler = buildSasHandler();
       await handler(_post('v1/redact',

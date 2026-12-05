@@ -152,8 +152,9 @@ final class _Etat {
     c.mapping.addAll(mapping);
     c.tokenByIdentity.addAll(tokenByIdentity);
     for (final n in nomIdentities) {
-      c.ajouteIdentite(
-          _NomIdentity(Set.of(n.segments), n.token, n.gender, n.doc));
+      c.ajouteIdentite(_NomIdentity(
+          Set.of(n.segments), n.token, n.gender, n.doc,
+          surfaces: Map.of(n.surfaces), variantes: n.variantes));
     }
     c.counterByType.addAll(counterByType);
     c.patronymes.addAll(patronymes);

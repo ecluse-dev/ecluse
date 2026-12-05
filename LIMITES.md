@@ -73,8 +73,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 
 ### Restauration
 
-- **Une graphie par jeton** : une re-mention partielle est restaurée sous la
-  forme la plus complète. Voir [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
+- **Une graphie par jeton** : chaque écriture distincte d'un nom reçoit son
+  propre jeton (`[NOM_1]`, `[NOM_1.2]`), donc la restauration est exacte
+  (P2-400). Limite restante : une variante que le LLM invente est restaurée par
+  l'écriture principale et signalée. Voir [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
 - **Deux personnes de même patronyme** : peuvent partager un jeton. Voir
   [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
 - **Jeton déformé par le LLM** : seules certaines déformations sont restaurées.
@@ -125,9 +127,11 @@ contient sont couverts par ce renvoi.
    genre (Monsieur, Mme) est masquée avec le nom, donc le genre ne part plus
    au LLM ; le titre professionnel (Dr, Pr, Me, Mgr, Prof.) reste **en clair**,
    hors du masque : la profession reste visible (voir § 5.2.2).
-5. **Une seule entorse à la fidélité** : quand une même personne est nommée
-   de deux façons, la re-mention est harmonisée sur la forme la plus
-   complète à la restauration. Aucun caractère n'est perdu.
+5. **Plus d'entorse à la fidélité pour les noms** (P2-400) : quand une même
+   personne est nommée de deux façons, chaque écriture reçoit son jeton
+   (`[NOM_1]`, `[NOM_1.2]`) et la restauration rend le texte d'origine.
+   Avant P2-400, la re-mention était harmonisée sur la forme la plus
+   complète (mesure P2-394 : 301 documents sur 360 restaurés faux).
 6. **Hors périmètre v0** : dictée vocale. Le journal d'audit (`ecluse_audit`,
    § 8) se branche **en option** sur `Ecluse.redact` (`journal:`, P2-96) ;
    sans journal, rien n'est tracé. L'estimation de ré-identification produit
@@ -2553,7 +2557,7 @@ positif sur « (ex-Marseille) », parenthèse rare, jugé acceptable.
 
 ### 5.3 Cohérence des pseudonymes et fidélité de la restauration
 
-Deux mentions reconnues comme la même personne reçoivent le **même jeton**,
+Deux mentions reconnues comme la même personne reçoivent le **même numéro**,
 pour que le LLM ne croie pas à deux personnes distinctes. Cas couverts :
 
 - ordre nom/prénom inversé (« Dubreuil Thomas » / « Thomas Dubreuil ») ;
@@ -2562,24 +2566,39 @@ pour que le LLM ne croie pas à deux personnes distinctes. Cas couverts :
 - initiale + nom (« S. Reynaud » après « Mme Sandra Reynaud ») ;
 - prénom seul après une mention complète.
 
-**Conséquence sur la restauration.** Un jeton ne peut restituer qu'une seule
-graphie (remplacement global dans la réponse du LLM, sans notion de
-position) : la re-mention partielle est donc harmonisée sur la forme la plus
-complète déjà rencontrée. Aucun caractère n'est perdu ni déplacé ailleurs
-dans le document — seul le libellé de cette re-mention change, parfois de
-façon un peu artificielle (ex. « S. » suivi du prénom complet restauré).
+**Format de jeton (P2-400, décisions 59 et 60, `agent/specs/P2-399.md`).** La
+première écriture d'une personne reçoit `[NOM_1]` ; une écriture **distincte**
+de la même personne reçoit `[NOM_1.2]`, la suivante `[NOM_1.3]`. Une écriture
+est la suite exacte de caractères détectée (casse, blancs et ponctuation
+compris) : « VERDIER » puis « Verdier » donnent deux jetons. Un jeton n'a
+qu'une valeur : la restauration est exacte, y compris l'ordre nom/prénom, la
+civilité masquée avec le nom et la casse. Seul le type `nom` a des variantes ;
+`length` d'une table compte les variantes. **L'harmonisation sur la forme la
+plus complète n'existe plus** (elle faisait restaurer « Dr Costa » en « Nadia
+Costa »).
+
+**Variante inconnue.** Si le LLM écrit `[NOM_1.3]` alors que la table n'a pas ce
+jeton mais a `[NOM_1]`, il est remplacé par l'écriture principale (celle de
+`[NOM_1]`) et **signalé** (`JetonNonRestaure.parRepli`). Sans `[NOM_1]` dans la
+table, le jeton reste dans le texte et est signalé comme tout jeton inconnu. Un
+espace autour du point (`[NOM_1. 2]`) n'est pas toléré : le jeton reste et est
+signalé. Un LLM qui supprime ou déforme le point (`[NOM_12]`, `[NOM_1,2]`) produit
+un jeton inconnu, jamais une autre valeur devinée. Le comportement avec un vrai
+LLM n'est pas mesuré par le dépôt (protocole du § 5 de la spec, à exécuter par le
+mainteneur).
 
 **Deux personnes, un patronyme.** Deux civilités de sexe différent
 (« M. Jean Dupont », « Mme Dupont ») ne sont jamais fusionnées : un couple
-garde deux jetons. Deux personnes **de même sexe** (ou sans civilité) qui
+garde deux numéros. Deux personnes **de même sexe** (ou sans civilité) qui
 partagent un patronyme sont en revanche fusionnées (« M. Jean Dupont » et
-« M. Dupont » peuvent désigner deux frères) : mieux vaut un jeton partagé
-qu'un patronyme en clair.
+« M. Dupont » peuvent désigner deux frères) : mieux vaut un numéro partagé
+qu'un patronyme en clair. **Limite de lecture** : la restauration reste exacte
+(chaque écriture a son jeton, `[NOM_1]` et `[NOM_1.2]`), mais le LLM voit le
+même numéro et croit à une seule personne. P2-401 réduit le cas « NOM, Prénom »
+suivi d'un verbe ; le reste est assumé.
 
-C'est le **seul cas connu** où le texte restauré n'est pas octet-pour-octet
-identique à l'original, **hors dossier** (voir ci-dessous pour les dossiers).
-Choix assumé : cohérence d'identité pour le LLM > fidélité mot-à-mot d'une
-re-mention.
+Le texte restauré est donc octet-pour-octet identique à l'original pour les
+noms, **hors dossier** comme dans un dossier (voir ci-dessous).
 
 **La table de correspondance : opaque, non chiffrée, non conservée (P2-193).**
 `RedactResult.mapping` est une `TableDeCorrespondance` (plus un
@@ -3175,8 +3194,8 @@ l'application déclenche en la fournissant :
   liste l'accepte, jusqu'à quatre mots) ; un pluriel, une faute ou une variante
   d'accent ne sont pas rattrapés.
 - **Deux noms de la liste côte à côte** (« Verdier Lenoir a confirmé ») donnent
-  **un seul** jeton : à la restauration, c'est la forme la plus complète qui est
-  écrite.
+  **un seul** jeton (une seule entité) ; une re-mention par un seul des deux noms
+  reçoit une variante (`[NOM_1.2]`) et se restaure telle qu'écrite (P2-400).
 - **Entrées refusées à la construction**, avec un motif et un nombre, jamais la
   valeur : vide, un seul mot d'une lettre, un sigle exclu du détecteur de noms
   **écrit en capitales** (« EVA », « HTA »), plus de quatre mots. Tout ou rien : une

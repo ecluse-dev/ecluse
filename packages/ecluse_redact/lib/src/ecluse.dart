@@ -984,6 +984,11 @@ abstract final class Ecluse {
   /// restauré, donc qu'une information pseudonymisée restait affichée telle
   /// quelle — risque de fuite résiduelle silencieuse.
   ///
+  /// Une variante de nom inconnue de la table (`[NOM_1.3]`) dont la base
+  /// (`[NOM_1]`) y figure est remplacée par la valeur de la base et signalée
+  /// avec `parRepli` à `true` ; sans base, elle reste dans le texte et est
+  /// signalée comme tout jeton inconnu (P2-400).
+  ///
   /// Ne change rien au texte rendu par [restore] ni à sa signature : cette
   /// fonction l'appelle et analyse seulement son résultat. Un jeton
   /// correctement restauré (y compris `\[NOM_1]`, où la barre oblique est un
@@ -1000,8 +1005,10 @@ abstract final class Ecluse {
     String text,
     TableDeCorrespondance table,
   ) {
-    final texteRestaure = restore(text, table);
-    return (texteRestaure, _jetonsNonRestaures(texteRestaure));
+    final replis = <JetonNonRestaure>[];
+    final texteRestaure = _restoreCarte(text,
+        {for (final (jeton, valeur) in table.entrees) jeton: valeur}, replis);
+    return (texteRestaure, [...replis, ..._jetonsNonRestaures(texteRestaure)]);
   }
 }
 

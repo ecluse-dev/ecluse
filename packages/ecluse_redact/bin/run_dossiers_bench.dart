@@ -6,7 +6,7 @@ import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:ecluse_reference/ecluse_reference.dart';
 
 /// Forme d'un jeton produit par `Ecluse.redact` : `[NOM_1]`, `[EMAIL_2]`…
-final RegExp _jeton = RegExp(r'\[[A-Z_]+_\d+\]');
+final RegExp _jeton = RegExp(r'\[[A-Z_]+_\d+(?:\.\d+)?\]');
 
 /// Associe chaque entité au jeton qui la remplace dans [masque].
 ///

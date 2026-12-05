@@ -467,7 +467,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-397 | code | Reste d'un FINESS écarté par une lecture qui commence par une date (26/8 400 en partie en clair, mesure P2-395) : le rendre masqué au résolveur (décision du 5 décembre, point 58) | P2-395 | à faire |
 | P2-398 | code | « NOM, Prénom » avec une espace (ordinaire, insécable, fine) avant la virgule laissé en clair (37/40, mesure P2-393) : normaliser les espaces avant lecture, positions d'origine gardées (décision du 5 décembre, point 58) | P2-393 | à faire |
 | P2-399 | spec | Format de jeton « même numéro + variante » (`[NOM_1]` / `[NOM_1.2]`) pour restaurer exactement un patronyme écrit de plusieurs façons (mesure P2-394) : effets sur l'aperçu, le journal d'audit, l'export AIPD et la restauration d'une variante inconnue (décision du 5 décembre, point 59, arbitrage du mainteneur) | P2-394 | fusionnée |
-| P2-400 | code | Mettre en œuvre le format de jeton de la spec P2-399 dans `identites_de_noms.dart` et la restauration (décision du 5 décembre, point 59) | P2-399 | à faire |
+| P2-400 | code | Mettre en œuvre le format de jeton de la spec P2-399 dans `identites_de_noms.dart` et la restauration (décision du 5 décembre, point 59) | P2-399 | PR ouverte |
 | P2-401 | code | « NOM, Prénom » suivi d'un verbe lu en une seule entité (tâche B de `agent/specs/P2-394.md`) : évite que « MAS » seul fusionne avec « Claire MAS » (décision du 5 décembre, point 59) | P2-398 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
