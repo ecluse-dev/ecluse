@@ -3368,6 +3368,24 @@ Un mot du soin ou un sigle écrit en capitales devant « , Prénom » (« CAF, P
 chacune laissé passer un vrai patronyme (homonyme INSEE, nom abîmé par un chiffre, nom écrit
 avec un tiret). Le masquage en trop est conservé (principe 0).
 
+### Commune homonyme et grande commune sous un nombre (P2-391, 5 décembre 2026)
+
+Deux faux positifs sont **assumés** (principe 0) :
+
+- Une commune qui est aussi un mot courant (« Mer », « Eu », « Y », « Tours », « Orange »,
+  « Sens »…) est masquée quand elle suit un code postal de son département, même sous une
+  ligne qui n'a rien d'une adresse (« Total 3⏎37000⏎Tours », « Score⏎84100⏎Orange »).
+- Une grande commune est masquée après un nombre même si ce nombre n'est pas un code de son
+  département (« RIB 30006 00001⏎Paris » est masqué).
+
+Deux exceptions ont été essayées puis retirées, chacune remettant de vraies adresses en clair
+(même échec que P2-375) : lire la ligne d'avant pour exclure un « libellé chiffré » (720 vraies
+adresses, « Lot 3 », « PAGE Inès » au-dessus d'un homonyme) et contrôler le département d'une
+grande commune après un nombre (696 cas, dont « Mme Inès Durand⏎BP 42 17100⏎Aix-en-Provence » :
+un code qui ne correspond pas à la commune est d'abord une faute de frappe dans une vraie
+adresse). Seul reste corrigé : les 109 communes à « œ », absentes de la table (la clé vient du
+libellé, ligature développée), ce qui masque davantage.
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**
