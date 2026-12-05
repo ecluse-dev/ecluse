@@ -1422,3 +1422,11 @@ restent révisables par le mainteneur.
     tâches planifiées : le mainteneur demande de retirer Gmail ; le pilote ne peut pas modifier les
     connecteurs d'une tâche planifiée, le mainteneur le fait dans claude.ai/code. Test de coût
     instable, deux échecs isolés en CI : P2-389.
+
+51. **#692 (P2-383), #696 (P2-386) et #697 (P2-387) fusionnées (5 décembre, décision du pilote,
+    révisable).** #692 : FINESS 3-3-3 précédé d'un nombre ou d'une date entièrement en clair
+    769/840 → 0/840 (corpus de P2-381, `Ecluse.redact`), 0 régression à la sonde, garde 0 moins
+    masqué. #696 : code postal + commune sous une ligne de nom, d'établissement, de BP ou de date
+    en clair 261/640 → 0/640 (corpus de P2-382), témoin 0/280, 0 régression sur 586 phrases et
+    69 750 cas du référentiel (vérifié par le pilote sur quatre cas). Les faux positifs relevés par
+    la sonde sont inscrits avant fusion (décision 35) : P2-390 et P2-391. #697 : mesure, fusionnée.
