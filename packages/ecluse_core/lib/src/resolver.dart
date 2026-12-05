@@ -360,9 +360,22 @@ bool _lectureAvaleeParUneDate(DetectedEntity gagnant) =>
 
 /// Début d'une date en chiffres : « 09/04/2019 », « 08.05.2026 », ou son
 /// mois et son année seuls (« 07.2023 ») quand la fenêtre du gagnant a
-/// commencé après le jour. L'année a quatre chiffres : « 1.25 » (un prix) ne
-/// compte pas.
-final RegExp _commenceParUneDate = RegExp(r'^(?:\d{1,2}[./-]){1,2}\d{4}(?!\d)');
+/// commencé après le jour ; depuis P2-402, aussi « 08 05 1995 » (espaces) et
+/// « 08.11.94 » (année sur deux chiffres). Quatre chiffres d'année, sauf avec
+/// point ou tiret : « 1.25 » (un prix) ne compte pas.
+final RegExp _commenceParUneDate = RegExp(
+  r'^(?:'
+  // Forme de P2-397 : « 09/04/2019 », « 08.05.2026 », « 07.2023 ».
+  r'(?:\d{1,2}[./-]){1,2}\d{4}(?!\d)'
+  // P2-402 : séparée par des espaces (« 08 05 1995 »). Jour et mois bornés
+  // et année à quatre chiffres : « 01 23 45 67 89 » (un téléphone) ne passe pas.
+  r'|(?:0?[1-9]|[12]\d|3[01])[  \t](?:0?[1-9]|1[0-2])[  \t]\d{4}(?!\d)'
+  // P2-402 : année sur deux chiffres (« 08.11.94 »), séparateurs points ou
+  // tirets seulement, et pas suivie d'un autre groupe collé (« 04.12.34.56.78 »
+  // est un téléphone, pas une date).
+  r'|(?:0?[1-9]|[12]\d|3[01])[./-](?:0?[1-9]|1[0-2])[./-]\d{2}(?!\d|[./-]\d)'
+  r')',
+);
 
 /// Les morceaux de [ecarte] qu'aucune entité de [kept] ne couvre, rognés de
 /// leurs blancs de bord, et seulement ceux qui gardent deux chiffres
