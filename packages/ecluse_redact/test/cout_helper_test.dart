@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:test/test.dart';
 
 import 'support/cout.dart';
@@ -21,9 +23,6 @@ void _travail(int unites) {
 
 const _plancherTest = 5; // ms : les fonctions d'essai sont courtes
 
-/// Coût linéaire : 2 000 unités par élément.
-void _lineaire(int n) => _travail(n * 2000);
-
 /// Coût cubique : 64 fois plus à la taille 4n, marge pour que le bruit sur la
 /// petite taille ne le fasse pas passer sous le seuil.
 void _cubique(int n) => _travail(n * n * n ~/ 4);
@@ -32,12 +31,29 @@ void _cubique(int n) => _travail(n * n * n ~/ 4);
 /// version linéaire à la taille n, 16 fois plus à la taille 4n).
 void _quadratique(int n) => _travail(n * n);
 
+/// Horloge virtuelle : le « temps » est un compteur d'unités que les fonctions
+/// simulées incrémentent, 1 unité = 1 µs. Même rapports que le temps réel
+/// (linéaire : ×4, quadratique : ×16), sans bruit.
+class _Horloge {
+  int us = 0;
+
+  void lineaire(int m) => us += m;
+  void quadratique(int m) => us += m * m ~/ 100;
+
+  Future<int> mesure(FutureOr<void> Function() f) async {
+    final avant = us;
+    await f();
+    return us - avant;
+  }
+}
+
 void main() {
   const n = 3000;
 
   test('un coût linéaire passe', () async {
-    await expectCroissanceLineaire(_lineaire,
-        n: n, plancherMs: _plancherTest, raison: 'linéaire');
+    final h = _Horloge();
+    await expectCroissanceLineaire(h.lineaire,
+        n: n, plancherMs: _plancherTest, raison: 'linéaire', chrono: h.mesure);
   });
 
   test(
@@ -63,29 +79,53 @@ void main() {
         throwsA(isA<TestFailure>()));
   });
 
+  // Les deux tests suivants rejouent le verdict sur un coût SIMULÉ (horloge
+  // virtuelle, voir `_Horloge`) : aucun temps réel, donc aucun échec possible
+  // sous charge (P2-389).
   test(
       'un à-coup de charge isolé sur la grande taille ne fait pas échouer '
       'un coût linéaire', () async {
+    final h = _Horloge();
     var appelsGrands = 0;
     await expectCroissanceLineaire((m) {
-      _lineaire(m);
+      h.lineaire(m);
       // Les 3 essais du premier tour sur la grande taille sont ralentis ×4,
       // comme par un voisin qui occupe le processeur pendant ce tour.
-      if (m == 4 * n && ++appelsGrands <= 3) _lineaire(m * 3);
-    }, n: n, plancherMs: _plancherTest, raison: 'linéaire avec à-coup');
+      if (m == 4 * n && ++appelsGrands <= 3) h.lineaire(m * 3);
+    },
+        n: n,
+        plancherMs: _plancherTest,
+        raison: 'linéaire avec à-coup',
+        chrono: h.mesure);
     expect(appelsGrands, greaterThan(3),
         reason: 'les tours suivants ont eu lieu');
+  });
+
+  test('un coût quadratique simulé est refusé, sans aucun bruit', () async {
+    final h = _Horloge();
+    await expectLater(
+        expectCroissanceLineaire(h.quadratique,
+            n: n,
+            plancherMs: _plancherTest,
+            raison: 'quadratique simulé',
+            chrono: h.mesure),
+        throwsA(isA<TestFailure>()));
   });
 
   test(
       'un coût quadratique reste refusé quand un à-coup gonfle un tour '
       'de la grande taille', () async {
+    final h = _Horloge();
     var appelsGrands = 0;
     await expectLater(
         expectCroissanceLineaire((m) {
-          _quadratique(m);
-          if (m == 4 * n && ++appelsGrands <= 3) _quadratique(m);
-        }, n: n, plancherMs: _plancherTest, raison: 'quadratique avec à-coup'),
+          h.quadratique(m);
+          if (m == 4 * n && ++appelsGrands <= 3) h.quadratique(m);
+        },
+            n: n,
+            plancherMs: _plancherTest,
+            raison: 'quadratique avec à-coup',
+            chrono: h.mesure),
         throwsA(isA<TestFailure>()));
   });
 
