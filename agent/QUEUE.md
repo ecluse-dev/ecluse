@@ -442,8 +442,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-372 | code | Exception au lieu d'un refus : `Ecluse.redact` lève une `RangeError` sur « Ch. 829 508 521 899 50960 noté. » (`AdresseDetector._debutDepuisCodePostal`, `lastIndexOf` à -1) ; règle 4 (décision du 4 décembre, point 37) | — | fusionnée |
 | P2-373 | code | Coût quadratique de `AdresseDetector._communeAuPlafond` (mesure P2-364 : 40 000 lignes en 122 s, ≈ n^1,9) et des cinq autres `lastIndexOf('\n')` / `indexOf('\n')` non bornés du même fichier (décision du 4 décembre, point 37) | — | fusionnée |
 | P2-374 | code | Reprendre #665 (P2-367) : le fragment de nom rogné autour d'un courriel prend le jeton d'un nom plus long et la restauration est fausse (« Paul Paul.Martin@exemple.fr ; Paul Martin viendra. » restauré « Paul Martin Paul.Martin@… ») ; « Mme » seul masqué comme nom (décision du 4 décembre, point 38) | P2-371 | fusionnée |
-| P2-375 | code | Reprendre #669 (P2-368) : exiger une annonce d'adresse sur la ligne d'avant rouvre 17 fuites de commune (« Adresse :⏎⏎25290⏎Montfaucon », « Domicile :⏎25290⏎Montfaucon ») et crée 11 faux positifs ; inverser : masquer comme `main`, ne refuser que si la « commune » est un mot courant connu (décision du 4 décembre, point 39) | P2-372 | abandonnée |
-| P2-376 | code | Reprendre #671 (P2-369) : la partie locale accentuée est juste, mais le chevauchement nom/courriel sacrifie l'un des deux (148 régressions, 14 restaurations fausses : « Pr LEFÈVRE Hélène@exemple.fr » → « Pr LEFÈVRE [EMAIL_1] ») (décision du 4 décembre, point 39) | P2-374 | abandonnée |
+| P2-375 | code | Reprendre #669 (P2-368) : exiger une annonce d'adresse sur la ligne d'avant rouvre 17 fuites de commune (« Adresse :⏎⏎25290⏎Montfaucon », « Domicile :⏎25290⏎Montfaucon ») et crée 11 faux positifs ; inverser : masquer comme `main`, ne refuser que si la « commune » est un mot courant connu (décision du 4 décembre, point 39) | P2-386 | à faire |
+| P2-376 | code | Reprendre #671 (P2-369) : la partie locale accentuée est juste, mais le chevauchement nom/courriel sacrifie l'un des deux (148 régressions, 14 restaurations fausses : « Pr LEFÈVRE Hélène@exemple.fr » → « Pr LEFÈVRE [EMAIL_1] ») (décision du 4 décembre, point 39) | P2-374 | à faire |
 | P2-377 | code | Fuite : « NOM, Prénom » en capitales suivi d'une phrase qui continue laisse le patronyme en clair (« VERDIER, Sophie est suivie par… » → « VERDIER, [NOM_1] est suivie… » ; « Reçu DUPRAT, Marc ce matin. ») ; trouvé par B dans P2-370 et par la sonde sur #664 (nom seul en capitales) (décision du 4 décembre, point 40) | — | fusionnée |
 | P2-378 | code | Patronyme écrit comme une civilité derrière « Monsieur » / « Madame » laissé en clair devant un courriel depuis #665 (« Monsieur Me Paul.Me@exemple.fr » → « Monsieur Me [EMAIL_1] » ; 17 cas de la sonde : Me, Mr, Pr, Dr, Mme, Mlle) (décision du 5 décembre, point 42) | — | fusionnée |
 | P2-379 | code | Faux positifs de P2-377 : un mot en capitales devant « , Prénom » est masqué comme patronyme quand c'est un mot du soin, un sigle, un médicament ou un code à chiffres (« SAVS, Marc… », « Chambre B12, Marc… » → « Chambre [NOM_1], [NOM_2]… ») ; 40 témoins sur 68 au 3e rapport de la sonde sur #677 (décision du 5 décembre, point 44) | — | à faire |
@@ -3135,3 +3135,23 @@ entités à chaque étape sur les cas de la spec. Rien corriger ; proposer une t
 **Fichiers prévus** : un script de traçage hors `lib/` (sous `tool/` ou `bench/`), `agent/specs/P2-387.md`.
 **Fini quand** : l'étape fautive est nommée, preuve à l'appui (entités avant/après), et une tâche de
 code est proposée avec son témoin.
+
+### P2-375 et P2-376 — rouvertes par le mainteneur (décision 49)
+
+**P2-375** (4 tentatives faites, plafond 5 : une reprise reste), après P2-386. Sens sûr, avec la
+table des communes de P2-386 : un code postal seul sur sa ligne **reste toujours masqué**, comme
+sur `main` ; seule la ligne suivante change de sort. Elle est absorbée dans l'adresse si elle est une
+commune du département du code postal (table de P2-386) ; sinon elle reste en clair (« 12345⏎Bon »
+→ « [ADRESSE_1]⏎Bon »). Aucune liste de libellés. Le faux positif sur le nombre lui-même demeure,
+accepté (principe 0). Repartir de `main`, nouvelle branche ; les tests et le témoin de #669 sont
+repris de son historique. **Fini quand** : 0 régression sur tous les cas des cinq rapports de la
+sonde sur #669 ; mots courants sous un nombre seul : en clair ; garde : 0 moins masqué.
+
+**P2-376** (3 tentatives faites, plafond 5 : deux reprises restent). Consigne : n'élargir la
+partie locale accentuée vers la gauche que si l'élargissement ne chevauche **aucun candidat, de
+quelque type qu'il soit**, y compris NOM, SECRET, IBAN, DATE et les candidats écartés plus tard
+par la résolution (vérification sur la liste brute des candidats, avant `resolver.dart`). Sinon,
+empan de `main`. Lire d'abord la spec P2-380 si elle existe. Branche de #671 (rouverte) ou nouvelle
+branche. **Fini quand** : 0 régression sur tous les cas des trois rapports de la sonde sur #671 ;
+balayage de P2-369 : parties locales accentuées sans voisin entièrement masquées ; garde : 0 moins
+masqué.
