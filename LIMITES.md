@@ -197,7 +197,11 @@ sous-domaines, TLD longs, majuscules, et les obfuscations entre crochets ou
 parenthèses `[at]`, `(at)`, `[arobase]`, `(arobase)` suivies d'un domaine.
 **Non détectés** : `jean at example.fr` et `jean arobase example.fr` en
 clair (trop proche du texte courant), `[dot]`/`(point)` à la place du point,
-adresses avec caractères accentués dans la partie locale (`é@…`),
+adresses avec caractères accentués dans la partie locale : le courriel commence
+après la dernière lettre accentuée, et ce qui précède reste en clair
+(`léa.morel@exemple.fr` → `lé[EMAIL_1]`, P2-369 → P2-376 abandonnée le 5 décembre
+2026 après trois reprises : élargir la partie locale faisait perdre l'adresse,
+l'établissement, l'IBAN ou le secret voisin, décision 45),
 domaines internationalisés (IDN), et toute adresse coupée par un saut de
 ligne ou un trait d'union de césure.
 
