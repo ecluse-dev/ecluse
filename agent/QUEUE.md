@@ -440,7 +440,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-370 | mesure | Restaurations fausses par jeton de nom partagé (limite 5.3) : « Madame Duprat, … DUPRAT, Jean » restauré avec la mauvaise forme ; fréquence par forme et options de correction ; rien corrigé (décision du 4 décembre, point 36) | — | fusionnée |
 | P2-371 | code | Reprendre #664 (P2-366) : « tête seulement » rouvre une fuite (« Finess : 03/09/2026 66 625 276 2 » → « [TELEPHONE_1] 625 276 2 », 44/400 FINESS libellés précédés d'une date) ; garder la queue sauf si suivie d'une unité (décision du 4 décembre, point 37) | — | fusionnée |
 | P2-372 | code | Exception au lieu d'un refus : `Ecluse.redact` lève une `RangeError` sur « Ch. 829 508 521 899 50960 noté. » (`AdresseDetector._debutDepuisCodePostal`, `lastIndexOf` à -1) ; règle 4 (décision du 4 décembre, point 37) | — | fusionnée |
-| P2-373 | code | Coût quadratique de `AdresseDetector._communeAuPlafond` (mesure P2-364 : 40 000 lignes en 122 s, ≈ n^1,9) et des cinq autres `lastIndexOf('\n')` / `indexOf('\n')` non bornés du même fichier (décision du 4 décembre, point 37) | — | PR ouverte |
+| P2-373 | code | Coût quadratique de `AdresseDetector._communeAuPlafond` (mesure P2-364 : 40 000 lignes en 122 s, ≈ n^1,9) et des cinq autres `lastIndexOf('\n')` / `indexOf('\n')` non bornés du même fichier (décision du 4 décembre, point 37) | — | fusionnée |
 | P2-374 | code | Reprendre #665 (P2-367) : le fragment de nom rogné autour d'un courriel prend le jeton d'un nom plus long et la restauration est fausse (« Paul Paul.Martin@exemple.fr ; Paul Martin viendra. » restauré « Paul Martin Paul.Martin@… ») ; « Mme » seul masqué comme nom (décision du 4 décembre, point 38) | P2-371 | fusionnée |
 | P2-375 | code | Reprendre #669 (P2-368) : exiger une annonce d'adresse sur la ligne d'avant rouvre 17 fuites de commune (« Adresse :⏎⏎25290⏎Montfaucon », « Domicile :⏎25290⏎Montfaucon ») et crée 11 faux positifs ; inverser : masquer comme `main`, ne refuser que si la « commune » est un mot courant connu (décision du 4 décembre, point 39) | P2-372 | abandonnée |
 | P2-376 | code | Reprendre #671 (P2-369) : la partie locale accentuée est juste, mais le chevauchement nom/courriel sacrifie l'un des deux (148 régressions, 14 restaurations fausses : « Pr LEFÈVRE Hélène@exemple.fr » → « Pr LEFÈVRE [EMAIL_1] ») (décision du 4 décembre, point 39) | P2-374 | abandonnée |
@@ -448,8 +448,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-378 | code | Patronyme écrit comme une civilité derrière « Monsieur » / « Madame » laissé en clair devant un courriel depuis #665 (« Monsieur Me Paul.Me@exemple.fr » → « Monsieur Me [EMAIL_1] » ; 17 cas de la sonde : Me, Mr, Pr, Dr, Mme, Mlle) (décision du 5 décembre, point 42) | — | fusionnée |
 | P2-379 | code | Faux positifs de P2-377 : un mot en capitales devant « , Prénom » est masqué comme patronyme quand c'est un mot du soin, un sigle, un médicament ou un code à chiffres (« SAVS, Marc… », « Chambre B12, Marc… » → « Chambre [NOM_1], [NOM_2]… ») ; 40 témoins sur 68 au 3e rapport de la sonde sur #677 (décision du 5 décembre, point 44) | — | à faire |
 | P2-380 | spec | Courriel à partie locale accentuée : concevoir une détection qui ne coupe plus à l'accent sans rien faire perdre aux voisins (adresse, établissement, IBAN, secret, date), après l'abandon de P2-376 (décision 45) ; aucun code de production | — | à faire |
-| P2-381 | mesure | Identifiants groupés précédés d'un nombre ou d'une date : FINESS 3-3-3, RPPS 1-2-2-2-2-2 ou pointé, NIR, laissés en clair en tout ou partie (173 identifiants entièrement en clair sur 2 110 phrases au 2e rapport de la sonde sur #664) ; mesurer par famille sur `Ecluse.redact`, rien corriger (décision 46) | — | PR ouverte |
-| P2-382 | mesure | Code postal et commune en clair sous une ligne de nom ou d'établissement sans annonce (« Mme Durand⏎25290⏎Montfaucon », « EHPAD Les Tilleuls⏎25290⏎Montfaucon », « BP 42⏎… », « Né le …⏎… ») : 27 fuites anciennes relevées par la sonde sur #669 ; mesurer sur `Ecluse.redact`, rien corriger (décision 46) | — | PR ouverte |
+| P2-381 | mesure | Identifiants groupés précédés d'un nombre ou d'une date : FINESS 3-3-3, RPPS 1-2-2-2-2-2 ou pointé, NIR, laissés en clair en tout ou partie (173 identifiants entièrement en clair sur 2 110 phrases au 2e rapport de la sonde sur #664) ; mesurer par famille sur `Ecluse.redact`, rien corriger (décision 46) | — | fusionnée |
+| P2-382 | mesure | Code postal et commune en clair sous une ligne de nom ou d'établissement sans annonce (« Mme Durand⏎25290⏎Montfaucon », « EHPAD Les Tilleuls⏎25290⏎Montfaucon », « BP 42⏎… », « Né le …⏎… ») : 27 fuites anciennes relevées par la sonde sur #669 ; mesurer sur `Ecluse.redact`, rien corriger (décision 46) | — | fusionnée |
+| P2-383 | code | FINESS groupé 3-3-3 précédé d'un nombre ou d'une date laissé en clair (92,6 % de fuite au corpus de P2-381, « FINESS 03/09/2026 031 051 832 ») ; et chiffres restants d'un FINESS 2-3-3-1 après une date (décision du 5 décembre, point 47) | P2-381 | à faire |
+| P2-384 | code | RPPS groupé 1-2-2-2-2-2, espacé (37,9 %) ou pointé (47,6 %), précédé d'un nombre ou d'une date laissé en clair en tout ou partie (corpus de P2-381) ; et chiffres restants d'un RPPS 5-5-1 après une date (décision du 5 décembre, point 47) | P2-383 | à faire |
+| P2-385 | code | Code postal et commune en clair sous une ligne de nom, d'établissement, de BP, de complément ou de date (261/640 au corpus de P2-382) : règle de forme sur les deux lignes, sans liste de libellés, témoin à 10 % au plus (décision du 5 décembre, point 47) | P2-382 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3059,3 +3062,44 @@ clair) a été abandonnée (décision 43) ; ici on ne cherche qu'à masquer dava
 **Fichiers prévus** : un générateur et un scoreur sous `bench/`, leurs tests, `agent/specs/P2-382.md`.
 **Fini quand** : chiffres par famille sur `Ecluse.redact`, reproductibles, et une tâche de code
 proposée dans le sens « masquer davantage », avec son témoin de faux positifs.
+
+### P2-383 — FINESS groupé précédé d'un nombre ou d'une date (code)
+
+Décision 47. Mesure P2-381 (`agent/specs/P2-381.md`, `Ecluse.redact`, graine 42) : FINESS 3-3-3
+précédé d'un nombre ou d'une date entièrement en clair dans 769 documents sur 840 (92,6 %), quel
+que soit le séparateur ; FINESS 2-3-3-1 après une date : 21 documents à chiffres restants. Suivre la
+tâche 1 (et 3 pour le FINESS) de la spec. Test d'abord : les cellules du corpus de P2-381, rejouées
+avant et après. **Témoin de faux positifs** : un nombre à 9 chiffres en trois groupes dont la clé ne
+vérifie pas l'algorithme du FINESS (téléphone, montant) n'est pas masqué en FINESS. Décision 41 :
+aucune entité voisine (date, nombre, nom, adresse) ne doit perdre de couverture ; aucun chiffre du
+nombre qui précède n'est avalé si le résultat change la restauration.
+**Fichiers prévus** : le détecteur FINESS de `packages/ecluse_core/lib/` et son test ; `bench/`
+(rejeu du corpus de P2-381). Pas `resolver.dart` sans le signaler.
+**Fini quand** : FINESS 3-3-3 sous 1 % de fuite (en clair et en partie) au corpus de P2-381 ;
+témoin : 0 faux positif nouveau ; garde : 0 moins masqué ; la sonde sera relancée.
+
+### P2-384 — RPPS groupé précédé d'un nombre ou d'une date (code)
+
+Décision 47. Mesure P2-381 : RPPS 1-2-2-2-2-2 espacé (206 en clair, 112 en partie sur 840) et pointé
+(297 et 103 sur 840), seulement avec espace ou saut de ligne ; RPPS 5-5-1 après une date : 26
+documents. Suivre la tâche 2 (et 3 pour le RPPS) de la spec. Témoin : une date suivie d'un téléphone à
+10 chiffres groupés par deux reste un téléphone ; aucun chiffre du nombre qui précède n'est avalé.
+Décision 41 pour les voisins.
+**Fichiers prévus** : le détecteur RPPS de `packages/ecluse_core/lib/` et son test ; `bench/`.
+**Fini quand** : les deux formats groupés sous 1 % de fuite au corpus de P2-381 ; témoin téléphone
+intact ; garde : 0 moins masqué ; la sonde sera relancée.
+
+### P2-385 — Code postal et commune sous une ligne de nom ou d'établissement (code)
+
+Décision 47. Mesure P2-382 (`agent/specs/P2-382.md`) : code postal + commune en clair 261/640 sans
+ligne vide, sous une ligne de nom, civilité + nom, établissement, BP, complément d'adresse ou date.
+Suivre la tâche proposée de la spec, **dans le sens « masquer davantage » seulement** : règle de forme
+sur les deux lignes (code postal valide seul sur sa ligne + ligne suivante réduite à un nom propre),
+quelle que soit la ligne précédente, sans aucune liste de libellés (décisions 42 et 43). Témoin fixé à
+l'avance : `temoin_nombre` sans ligne vide hors libellé, au plus 28/280 ; au-delà, réduire au code
+postal suivi d'une commune du référentiel embarqué. Le code postal seul (sans commune) est hors
+périmètre.
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/adresse_detector.dart`, ses tests ;
+`bench/` (rejeu du corpus de P2-382).
+**Fini quand** : code postal et commune en clair sous 64/640 au corpus de P2-382 ; témoin dans son
+budget ; garde : 0 moins masqué ; la sonde sera relancée.

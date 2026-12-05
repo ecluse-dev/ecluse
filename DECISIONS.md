@@ -1385,3 +1385,13 @@ restent révisables par le mainteneur.
     On commence par mesurer (règle 5) : P2-381 (identifiants groupés précédés d'un nombre ou
     d'une date), P2-382 (code postal et commune sous une ligne de nom ou d'établissement), et
     une spécification pour le courriel accentué (P2-380) au lieu d'une 4e reprise (décision 45).
+
+47. **#683 (P2-373), #687 (P2-382) et #688 (P2-381) fusionnées ; #684 (P2-379) bloquée ;
+    trois tâches de code (5 décembre, décision du pilote, révisable).** #683 : sorties
+    identiques sur 6 576 cas et à la garde, et 40 000 lignes à CEDEX en 10,8 s au lieu de
+    145 s (sonde). #684 : la liste d'exclusion contient de vrais patronymes (MAS, GARDE…),
+    33 régressions ; reprise dans le sens sûr (exclure seulement ce qui n'est pas un patronyme
+    connu, et les mots à chiffres). Les mesures montrent des fuites plus fréquentes que tout ce
+    qui a été corrigé cette nuit, sur `Ecluse.redact` : FINESS 3-3-3 précédé d'un nombre ou d'une
+    date en clair à 92,6 %, RPPS groupé à 38-48 %, code postal + commune sous une ligne de nom
+    à 41 % → P2-383, P2-384, P2-385, chacune avec témoin de faux positifs fixé d'avance.
