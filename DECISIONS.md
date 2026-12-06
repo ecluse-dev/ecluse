@@ -1669,3 +1669,17 @@ restent révisables par le mainteneur.
     patronymes d'une énumération et séparait une même personne quand la détection coupait la
     première mention ; une correction de coréférence qui introduit des erreurs de coréférence
     n'est pas fusionnée, même sans fuite.
+
+74. **P2-423 fusionnée ; P2-416 suspendue ; P2-425 avancée (6 décembre, décision du pilote,
+    révisable par le mainteneur).** #760 est fusionnée après sa reprise : `ner` et les détecteurs
+    d'`ecluse_core` sont connus du journal (un journal normal sort identique à `main` hors la
+    nouvelle mention), et la mention exacte de la décision 73 remplace « aucune valeur ». La
+    dépendance de développement `ecluse_ner` ajoutée à `ecluse_redact` (chemin du dépôt, aucun
+    paquet pub nouveau, seulement pour les tests) est acceptée. P2-416 (#758) reste ouverte mais
+    sans agent : au second passage, la sonde garde 25 des 28 liaisons corrigées mais relève 14
+    liaisons ou séparations à tort par rapport à `main` (« Mme NOM » relié au prénom d'une autre
+    personne, même personne séparée quand le prénom perd son accent, énumérations), sans fuite ni
+    restauration fausse. Une correction de coréférence qui en ajoute autant qu'elle en retire
+    n'est pas fusionnée ; la suite est soumise au mainteneur. Comme P2-416 ne ferme pas de fuite
+    (la fuite « Prénom Nom sans civilité » est fermée par `prenomsInsee`, mesure P2-424), la
+    seule tâche de détection active devient P2-425 (clé d'API non reconnue, fuite réelle).
