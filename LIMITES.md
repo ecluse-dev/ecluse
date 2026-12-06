@@ -3444,6 +3444,27 @@ horloge (même export, mêmes octets). Ce qu'elle ne dit pas, et que la page ré
 - les légendes et l'ordre des sections n'ont pas été relus par une référente RGPD ; la mise en page à
   l'impression (Chrome, Firefox, A4) n'a pas été vérifiée à la main.
 
+### Canaux numériques composables du journal d'audit (P2-423, décision 73, 6 décembre 2026)
+
+Les sorties du journal (export texte et JSON, AIPD, rapport DPO) ne recopient **aucune valeur tirée
+d'un texte traité** : types connus seulement, moteur de forme stricte dont les noms de détecteurs sont
+connus, horodatage relu, comptes bornés. Ce que ces bornes **ne garantissent pas** : les nombres
+affichés (comptes, versions, nombre de détecteurs) sont ceux que l'application a écrits dans le journal.
+Une application qui détourne délibérément l'API (`enregistrerMasquage`, `enregistrerRefusIngestion`,
+moteur à la main) peut y composer des chiffres arbitraires, donc y faire passer un identifiant
+découpé : plusieurs moteurs successifs dont les versions mises bout à bout forment un NIR, plusieurs
+types dont les comptes se concatènent, une somme de comptes, un nombre de détecteurs accolé à une
+version. Les cas de la sonde sont dans les commentaires de la PR #760 (rapports du 6 décembre,
+« Cas non OK »).
+
+Choix : **ne pas ajouter de nouvelles bornes** (chaque borne fermée a laissé une composition voisine
+ouverte). Écluse n'écrit jamais ces nombres elle-même à partir d'un texte ; `Ecluse.redact` ne produit
+que des comptes et une description de moteur issus de ses propres détecteurs. Le risque ne concerne
+qu'une application qui écrit dans le journal un nombre qu'elle a tiré d'un texte, c'est-à-dire un
+code d'application malveillant ou fautif, contre lequel le journal ne protège pas. Les sorties le
+disent (pied du rapport DPO, case 2.1 de l'AIPD). Un journal destiné à être transmis hors de
+l'organisation doit être produit par `Ecluse.redact` seul.
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**

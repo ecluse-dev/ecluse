@@ -1,6 +1,5 @@
-import 'package:ecluse_core/ecluse_core.dart';
-
 import 'aipd_rendu.dart';
+import 'audit_entry.dart' show FormesAudit;
 import 'audit_export.dart';
 import 'audit_verifier.dart';
 
@@ -71,8 +70,9 @@ const List<String> _limitesRapport = [
 /// d'un [AuditExport] (P2-422, `agent/specs/P2-421.md`).
 ///
 /// **Un seul canal d'entrée** : seul l'export (déjà agrégé et masqué au seuil)
-/// entre ici. Aucune valeur tirée d'un texte ne peut donc apparaître : ce que
-/// l'export ne contient pas n'existe pas pour ce module. Le rapport ne
+/// entre ici. Aucune valeur tirée d'un texte n'est recopiée par ce module : ce que
+/// l'export ne contient pas n'existe pas pour lui (les nombres, eux, sont
+/// ceux que l'application a écrits ; LIMITES.md § 8, décision 73). Le rapport ne
 /// recalcule rien (aucun total, aucune moyenne, aucun pourcentage : un nombre
 /// dérivé permettrait de retrouver par soustraction un compte masqué, P2-26),
 /// n'a aucune horloge (même export, mêmes octets), aucune entrée-sortie, aucun
@@ -165,23 +165,21 @@ abstract final class RapportDpo {
     b.writeln('<section>\n<h2>2. Types de données masquées</h2>');
     if (vide) {
       b.writeln('<p>$mentionAucuneDonnee.</p>');
-    } else if (x.entites.isEmpty) {
+    } else if (x.entites.isEmpty && x.typesNonReconnus == 0) {
       b.writeln('<p>Aucune entité détectée sur la période.</p>');
     } else {
       b.writeln('<table><thead><tr><th scope="col">Type</th>'
           '<th scope="col">Légende</th><th scope="col">Quantité</th></tr>'
           '</thead><tbody>');
-      for (final k in x.entites.keys.where(_typesConnus.contains).toList()
-        ..sort()) {
+      for (final k in x.entites.keys.toList()..sort()) {
         final legende = _legendesTypes[k] ?? 'type non documenté';
         b.writeln('<tr><td>${_e(k)}</td><td>${_e(legende)}</td>'
             '<td>${_e('${x.entites[k]}')}</td></tr>');
       }
       // Types inconnus : ni nom ni quantité (un nom libre peut être une
       // valeur, et une somme serait un nombre dérivé, P2-26).
-      final inconnus = x.entites.keys.where((k) => !_typesConnus.contains(k));
-      if (inconnus.isNotEmpty) {
-        b.writeln('<tr><td>type non reconnu (${inconnus.length})</td>'
+      if (x.typesNonReconnus > 0) {
+        b.writeln('<tr><td>type non reconnu (${x.typesNonReconnus})</td>'
             '<td>nom non affiché : absent de la liste des types d\'Écluse</td>'
             '<td>non affichée</td></tr>');
       }
@@ -292,45 +290,30 @@ abstract final class RapportDpo {
       ..writeln('</section>')
       ..writeln('</main>')
       ..writeln('<footer><p>Généré localement par Écluse. Aucun appel réseau. '
-          'Aucune valeur n\'est contenue.</p></footer>')
+          'Écluse n\'y recopie aucune valeur tirée des textes traités. Les '
+          'nombres affichés (comptes, versions) sont ceux que l\'application '
+          'a écrits dans le journal : une application qui détourne l\'API '
+          'peut y écrire des nombres arbitraires. Voir LIMITES.md, '
+          '« canaux numériques composables du journal d\'audit ».</p></footer>')
       ..writeln('</body>')
       ..writeln('</html>');
     return b.toString();
   }
 
-  /// Types d'entité connus d'Écluse (`EntityType.name`).
-  static final Set<String> _typesConnus = {
-    for (final t in EntityType.values) t.name,
-  };
-
-  static final RegExp _jourShape = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
-  static final RegExp _minuteShape =
-      RegExp(r'^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d:[0-5]\dZ$');
-
   /// Vrai si [h] est un jour ou un horodatage UTC d'une date qui existe.
-  static bool _horodatageLisible(String h) {
-    final m = _minuteShape.firstMatch(h);
-    final jour = m != null ? m[1]! : h;
-    final j = _jourShape.firstMatch(jour);
-    if (j == null) return false;
-    final an = int.parse(j[1]!), mois = int.parse(j[2]!), d = int.parse(j[3]!);
-    final t = DateTime.utc(an, mois, d);
-    return t.year == an && t.month == mois && t.day == d;
-  }
+  static bool _horodatageLisible(String h) =>
+      FormesAudit.horodatageValide(h) || FormesAudit.jourValide(h);
 
-  /// Forme stricte de `engine` : version du moteur, puis liste des détecteurs
-  /// ou leur nombre. Les noms de détecteurs ne sont jamais affichés : un nom
-  /// fourni par l'application est un texte libre (décision 71).
-  static final RegExp _moteurShape = RegExp(r'^(ecluse_redact|ecluse_core) '
-      r'(\d{1,4}\.\d{1,4}\.\d{1,4}) '
-      r'\[(?:(\d{1,4}) detecteurs|([A-Za-z0-9_.+\-]{1,40}'
-      r'(?:,[A-Za-z0-9_.+\-]{1,40})*)?)\]$');
-
+  /// Moteur affiché : version et nombre de détecteurs, jamais leurs noms. Le
+  /// moteur vient de l'export, qui a déjà écarté les formes inconnues
+  /// ([FormesAudit.moteurAffichable]) ; la forme stricte est celle de
+  /// [FormesAudit.moteurAnalyse] (version de 1 à 3 chiffres, 1 à 999
+  /// détecteurs), commune avec l'AIPD.
   static String _moteurAffiche(String moteur) {
-    final m = _moteurShape.firstMatch(moteur);
-    if (m == null) return 'moteur non standard';
-    final n = m[3] != null ? int.parse(m[3]!) : (m[4]?.split(',').length ?? 0);
-    return '${m[1]} ${m[2]}, $n détecteur${n > 1 ? 's' : ''}';
+    final a = FormesAudit.moteurAnalyse(moteur);
+    if (a == null) return FormesAudit.moteurNonStandard;
+    final n = a.detecteurs;
+    return '${a.paquet} ${a.version}, $n détecteur${n > 1 ? 's' : ''}';
   }
 
   static String _ligne(String libelle, Object valeur) =>

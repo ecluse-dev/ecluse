@@ -61,7 +61,7 @@ Aucun modèle n'écrit dans le texte d'origine : Écluse annote, il ne réécrit
 
 ### 2.1 Durées de conservation (traces, journaux) [E+R]
 
-- Le journal ne contient aucune valeur tirée d'un texte : des comptes, des types, des versions et une empreinte chaînée.
+- Écluse n'y recopie aucune valeur tirée des textes traités : des comptes, des types, des versions et une empreinte chaînée. Les nombres affichés (comptes, versions) sont ceux que l'application a écrits dans le journal : une application qui détourne l'API peut y écrire des nombres arbitraires (LIMITES.md, « canaux numériques composables du journal d'audit »).
 - Entrées sur la période : 12.
 
 Durée de conservation : case vide, au responsable de traitement.

@@ -490,7 +490,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-420 | spec | Export AIPD : aligner `aipd_rendu.dart` sur les rubriques du modèle CNIL déposé (P2-419), en gardant « matière première, pas un registre » et les mentions d'honnêteté (décision du 6 décembre, point 69) | P2-419 | à faire |
 | P2-421 | spec | Rapport DPO : page HTML générée localement, sans réseau, à partir du journal d'audit (textes traités, types masqués et quantités, refus et motifs, limites connues), aucune valeur (décision du 6 décembre, point 69) | — | fusionnée |
 | P2-422 | code | Rapport DPO : mise en œuvre de la spec P2-421 (décision du 6 décembre, point 69) | P2-421 | fusionnée |
-| P2-423 | code | Journal d'audit : champs libres et numériques bornés dans l'export AIPD et le rapport DPO (moteur, types, horodatage, valeur des comptes) (décision du 6 décembre, point 72) | P2-422 | à faire |
+| P2-423 | code | Journal d'audit : champs libres et numériques bornés dans l'export AIPD et le rapport DPO (moteur, types, horodatage, valeur des comptes) (décision du 6 décembre, point 72) | P2-422 | fusionnée |
 | P2-424 | mesure | Prénom + patronyme sans civilité laissé en clair (« ref Prénom Nom », nom en capitales après un courriel, nom entre balises HTML), avec et sans `prenomsInsee` (décision du 6 décembre, point 72) | — | fusionnée |
 | P2-425 | code | Secret : clé d'API au format `sk-ant-…` non reconnue (un téléphone détecté au milieu) ; tâche de détection, attend la fin de P2-416 (décision du 6 décembre, point 72) | P2-416 | à faire |
 

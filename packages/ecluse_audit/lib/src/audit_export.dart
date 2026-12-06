@@ -1,3 +1,5 @@
+import 'package:ecluse_core/ecluse_core.dart' show EntityType;
+
 import 'audit_entry.dart';
 import 'audit_verifier.dart';
 
@@ -52,6 +54,7 @@ final class AuditExport {
     required this.operations,
     required this.parOperation,
     required this.entites,
+    required this.typesNonReconnus,
     required this.refus,
     required this.moteurs,
     required this.changementsDeMoteur,
@@ -70,14 +73,23 @@ final class AuditExport {
   /// Entrées par opération (`redact`, `ingest_refused`).
   final Map<String, Object> parOperation;
 
-  /// Entités détectées par type (`EntityType.name`).
+  /// Entités détectées par type (`EntityType.name`). **Types connus
+  /// seulement** (P2-423) : une clé de `counts` qui n'est pas un type d'entité
+  /// est un texte libre, qui peut être un nom ou un identifiant.
   final Map<String, Object> entites;
+
+  /// Nombre de clés distinctes de `counts` qui ne sont pas un type connu. Ni
+  /// nom ni quantité : un nom libre peut être une valeur, et une somme serait
+  /// un nombre dérivé (P2-26).
+  final int typesNonReconnus;
 
   /// Refus par code de motif.
   final Map<String, Object> refus;
 
   /// Valeurs distinctes de `engine` rencontrées, **dans l'ordre de première
   /// apparition** (pas alphabétique : `0.10.0` suit `0.2.0`), avec rang et jour.
+  /// Chaque valeur est celle de [FormesAudit.moteurAffichable] : le contenu
+  /// d'un moteur de forme inconnue n'entre jamais dans l'export (P2-423).
   final List<MoteurExport> moteurs;
 
   /// Nombre de fois où `engine` diffère de celui de l'entrée précédente. La
@@ -104,6 +116,7 @@ final class AuditExport {
         'operations': operations,
         'par_operation': parOperation,
         'entites': entites,
+        if (typesNonReconnus > 0) 'types_non_reconnus': typesNonReconnus,
         'refus': refus,
         'moteurs': [for (final m in moteurs) m.toJson()],
         'changements_de_moteur': changementsDeMoteur,
@@ -139,7 +152,8 @@ final class AuditExport {
           '${derniere != null && derniere != premiere ? ' à $derniere' : ''}'
           '${periodeAuJour ? ' (au jour : faible effectif)' : ''}');
     _liste(b, 'Opérations', parOperation);
-    _liste(b, 'Entités détectées par type', entites);
+    _liste(b, 'Entités détectées par type', entites,
+        horsListe: typesNonReconnus);
     _liste(b, 'Refus par code de motif', refus);
     if (moteurs.isEmpty) {
       b.writeln('Moteurs : aucun');
@@ -163,14 +177,19 @@ final class AuditExport {
     return b.toString();
   }
 
-  static void _liste(StringBuffer b, String titre, Map<String, Object> m) {
+  static void _liste(StringBuffer b, String titre, Map<String, Object> m,
+      {int horsListe = 0}) {
     b.writeln('$titre :');
-    if (m.isEmpty) {
+    if (m.isEmpty && horsListe == 0) {
       b.writeln('  (aucun)');
       return;
     }
     for (final k in m.keys.toList()..sort()) {
       b.writeln('  $k : ${m[k]}');
+    }
+    if (horsListe > 0) {
+      b.writeln('  types non reconnus : $horsListe (nom et quantité non '
+          'affichés)');
     }
   }
 }
@@ -204,6 +223,12 @@ abstract final class AuditExporter {
   static AuditExport agrege(Iterable<AuditEntry> entries, {int seuil = 5}) {
     if (seuil < 1) throw ArgumentError.value(seuil, 'seuil', 'au moins 1');
     final liste = entries.toList();
+    // Refus avant toute agrégation (règle 4) : un horodatage qui n'a pas la
+    // forme que le journal écrit est un texte libre, au milieu de la chaîne
+    // comme en première ou en dernière position, et en mode « au jour ».
+    if (liste.any((e) => !FormesAudit.horodatageValide(e.ts))) {
+      throw const FormatException('horodatage du journal illisible');
+    }
     final verification = AuditVerifier.verify(liste);
 
     final parOperation = <String, int>{};
@@ -219,13 +244,13 @@ abstract final class AuditExporter {
       }
       final r = e.reason;
       if (r != null) refus[r.wire] = (refus[r.wire] ?? 0) + 1;
-      moteurs.putIfAbsent(e.engine, () => _jourDe(e.ts));
+      moteurs.putIfAbsent(e.engine, () => e.ts.substring(0, 10));
       if (precedent != null && precedent != e.engine) changements++;
       precedent = e.engine;
     }
 
     final auJour = liste.isNotEmpty && liste.length < seuil;
-    String? jour(String ts) => auJour ? _jourDe(ts) : ts;
+    String? jour(String ts) => auJour ? ts.substring(0, 10) : ts;
     final opsMasquees = _masqueTout(parOperation, seuil);
     // Le total des opérations n'est exact que si aucune opération n'est
     // masquée : sinon `total - autres` redonnerait le compte masqué.
@@ -248,11 +273,19 @@ abstract final class AuditExporter {
       seuil: seuil,
       operations: operations,
       parOperation: opsMasquees,
-      entites: _masqueTout(entites, seuil),
+      entites: _masqueTout({
+        for (final e in entites.entries)
+          if (_typesConnus.contains(e.key)) e.key: e.value,
+      }, seuil),
+      typesNonReconnus:
+          entites.keys.where((k) => !_typesConnus.contains(k)).length,
       refus: refusMasques,
       moteurs: [
         for (final (i, m) in moteurs.entries.indexed)
-          MoteurExport(rang: i + 1, moteur: m.key, depuis: m.value),
+          MoteurExport(
+              rang: i + 1,
+              moteur: FormesAudit.moteurAffichable(m.key),
+              depuis: m.value),
       ],
       changementsDeMoteur: changements,
       premiere: liste.isEmpty ? null : jour(liste.first.ts),
@@ -262,15 +295,10 @@ abstract final class AuditExporter {
     );
   }
 
-  /// Les dix premiers caractères d'un horodatage. Un `ts` plus court est
-  /// refusé par une [FormatException] au motif fixe (et non un [RangeError]) ;
-  /// la valeur lue n'est jamais recopiée dans le message.
-  static String _jourDe(String ts) {
-    if (ts.length < 10) {
-      throw const FormatException('horodatage du journal illisible');
-    }
-    return ts.substring(0, 10);
-  }
+  /// Types d'entité connus d'Écluse (`EntityType.name`).
+  static final Set<String> _typesConnus = {
+    for (final t in EntityType.values) t.name,
+  };
 
   static Object _masque(int n, int seuil) =>
       n > 0 && n < seuil ? 'moins de $seuil' : n;
