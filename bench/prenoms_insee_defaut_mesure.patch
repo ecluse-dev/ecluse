@@ -1,0 +1,77 @@
+diff --git a/packages/ecluse_redact/lib/src/ecluse.dart b/packages/ecluse_redact/lib/src/ecluse.dart
+index f83c997..0112fa9 100644
+--- a/packages/ecluse_redact/lib/src/ecluse.dart
++++ b/packages/ecluse_redact/lib/src/ecluse.dart
+@@ -1,9 +1,10 @@
+ import 'dart:async';
++import 'dart:io' show Platform;
+ 
+ import 'package:ecluse_audit/ecluse_audit.dart' show AuditChain, JournalAudit;
+ import 'package:ecluse_core/ecluse_core.dart';
+ import 'package:ecluse_reference/ecluse_reference.dart'
+-    show EcluseReference, RareDiseaseCatalog;
++    show EcluseReference, RareDiseaseCatalog, fileAssets;
+ 
+ import 'heuristics/adresse_detector.dart';
+ import 'heuristics/date_naissance_detector.dart';
+@@ -184,7 +185,8 @@ abstract final class Ecluse {
+     RareDiseaseCatalog? maladiesRares,
+     PrenomsInsee? prenomsInsee,
+     Set<String>? formesVerbales,
+-  }) {
++  }) async {
++    prenomsInsee ??= await _prenomsParDefautDeMesure();
+     final options = _Options(
+         detectors,
+         restoreSecrets,
+@@ -193,8 +195,8 @@ abstract final class Ecluse {
+         journal,
+         _supplementaires(maladiesRares, prenomsInsee),
+         formesVerbales ?? const {});
+-    if (dossier == null) return _redact(text, _Etat(), options);
+-    return dossier._serialise(() {
++    if (dossier == null) return await _redact(text, _Etat(), options);
++    return await dossier._serialise(() {
+       final etat = dossier._etat;
+       if (etat == null) throw const DossierFermeException();
+       return _redact(text, etat, options);
+@@ -239,19 +241,36 @@ abstract final class Ecluse {
+     RareDiseaseCatalog? maladiesRares,
+     PrenomsInsee? prenomsInsee,
+     Set<String>? formesVerbales,
+-  }) {
++  }) async {
++    prenomsInsee ??= await _prenomsParDefautDeMesure();
+     final extra = _supplementaires(maladiesRares, prenomsInsee);
+     final formes = formesVerbales ?? const <String>{};
+     if (dossier == null) {
+-      return _detecter(text, _Etat(), detectors, extra, formes);
++      return await _detecter(text, _Etat(), detectors, extra, formes);
+     }
+-    return dossier._serialise(() {
++    return await dossier._serialise(() {
+       final etat = dossier._etat;
+       if (etat == null) throw const DossierFermeException();
+       return _detecter(text, etat, detectors, extra, formes);
+     });
+   }
+ 
++  static PrenomsInsee? _prenomsMesure;
++
++  /// MESURE P2-413 seulement (arbre de travail jetable, jamais fusionné) :
++  /// avec `ECLUSE_PRENOMS_INSEE_DEFAUT=<dossier assets de ecluse_reference>`,
++  /// l'option `prenomsInsee` est active par défaut, au seuil par défaut.
++  static Future<PrenomsInsee?> _prenomsParDefautDeMesure() async {
++    final assets = Platform.environment['ECLUSE_PRENOMS_INSEE_DEFAUT'];
++    if (assets == null || assets.isEmpty) return null;
++    final deja = _prenomsMesure;
++    if (deja != null) return deja;
++    final effectifs =
++        EcluseReference(fileAssets(assetsDir: assets)).firstNameFrequencies;
++    await effectifs.load();
++    return _prenomsMesure = PrenomsInsee(effectifs);
++  }
++
+   /// Détecteurs ajoutés par les options (P2-143, P2-149). Construits à
+   /// l'appel, pour qu'un catalogue ou des effectifs non chargés soient
+   /// refusés avant toute détection.

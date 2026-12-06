@@ -480,7 +480,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-410 | code | Numéro après « Cédex » / « Cedex 123 », ligne vide entre code postal et commune, « Cedex » après un arrondissement écrit (tâches C et D de `agent/specs/P2-405.md` : 120 + 159 documents) (décision du 6 décembre, point 64) | P2-409 | à faire |
 | P2-411 | code | Prénoms d'une liste devant un patronyme masqué (« Albane, Joris et Maëlle Querlin », tâche A de `agent/specs/P2-406.md` : 51/144 et 32/96 prénoms en clair) (décision du 6 décembre, point 64) | P2-401 | à faire |
 | P2-412 | code | Prénom en clair devant un patronyme masqué par répétition (« Albane Querlin … puis Mme Querlin », tâche B de `agent/specs/P2-406.md` : 16/48) (décision du 6 décembre, point 64) | P2-400 | à faire |
-| P2-413 | mesure | Activer `prenomsInsee` par défaut : effet sur le tableau de bord complet (fuites, faux positifs, témoins) pour la décision C de `agent/specs/P2-406.md`, à trancher par le mainteneur (décision du 6 décembre, point 64) | — | à faire |
+| P2-413 | mesure | Activer `prenomsInsee` par défaut : effet sur le tableau de bord complet (fuites, faux positifs, témoins) pour la décision C de `agent/specs/P2-406.md`, à trancher par le mainteneur (décision du 6 décembre, point 64) | — | fusionnée |
 | P2-414 | code | Téléphone après une date encore en partie en clair : date à espaces insécables (« Vu le 08⍽03⍽2006⏎04 54 56 28 41 »), numéro à tirets (« 03-11-08-25-55 »), groupes 4-3-3 (« 0311 082 555 ») — note 2 de la sonde sur #733 (décision du 6 décembre, point 65) | P2-404 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
