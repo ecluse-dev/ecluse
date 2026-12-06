@@ -589,12 +589,13 @@ abstract final class Ecluse {
       }
     }
 
-    for (final entity in resolved) {
+    for (final (i, entity) in resolved.indexed) {
       ecritLitteraux(entity.start);
       buffer.write(text.substring(cursor, entity.start));
       final String token;
       if (entity.type == EntityType.nom) {
-        token = _resolveNomToken(entity, etat, docId, text);
+        token = _resolveNomToken(entity, etat, docId, text,
+            suivante: i + 1 < resolved.length ? resolved[i + 1] : null);
       } else {
         final key = _identityKey(entity);
         var existant = etat.tokenByIdentity[key];

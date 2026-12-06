@@ -2577,6 +2577,19 @@ civilité masquée avec le nom et la casse. Seul le type `nom` a des variantes ;
 plus complète n'existe plus** (elle faisait restaurer « Dr Costa » en « Nadia
 Costa »).
 
+**Deux personnes de même patronyme (P2-416, décision 68).** Quand un patronyme seul
+est suivi de « , Prénom » (« MAS, Pierre ») et qu'une autre personne du même
+patronyme est déjà établie (« Claire MAS »), les deux reçoivent des numéros de base
+différents : le LLM lit deux personnes. Mesure (corpus de P2-394, graine 42, 108
+documents « deux personnes, même patronyme », chemin `Ecluse.redact` puis
+`Ecluse.restore`, écho) : 56 / 108 documents lus comme une seule personne avant,
+48 / 108 après ; restauration fausse 0 / 648 avant et après. **Limite résiduelle,
+non traitée** : les 48 restants sont tous des paires dont une mention est une
+civilité sans prénom (« Mme MAS ») face à « MAS, Pierre » ou « Pierre MAS » : rien dans
+le texte ne dit si « Mme MAS » est la première ou la seconde personne, et le
+moteur les relie (masquer au moins autant ; la restauration reste exacte). Le LLM
+peut donc lire une seule personne là où il y en a deux.
+
 **Variante inconnue.** Si le LLM écrit `[NOM_1.3]` alors que la table n'a pas ce
 jeton mais a `[NOM_1]`, il est remplacé par l'écriture principale (celle de
 `[NOM_1]`) et **signalé** (`JetonNonRestaure.parRepli`). Sans `[NOM_1]` dans la

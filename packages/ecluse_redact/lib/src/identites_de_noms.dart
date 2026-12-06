@@ -128,9 +128,16 @@ String _resolveNomToken(
   DetectedEntity entity,
   _Etat etat,
   int docId,
-  String text,
-) {
+  String text, {
+  DetectedEntity? suivante,
+}) {
   final segments = _nameSegments(entity.value);
+  // « MAS, Pierre » rendu en deux entités (P2-416) : le patronyme seul porte
+  // aussi le prénom qui le suit, sinon il rejoindrait par inclusion une autre
+  // personne du même patronyme (« Claire MAS ») ou serait rejoint par elle
+  // (« Bastien MAS ») : le LLM lirait une seule personne.
+  final prenomSuivant = _prenomDerrierePatronyme(entity, suivante, text, etat);
+  if (prenomSuivant != null) segments.add(prenomSuivant);
   final gender =
       _genderBefore(text, entity.start) ?? _genreEnTete(entity.value);
   // Deux civilités de sexe différent désignent deux personnes, même avec un
@@ -196,6 +203,32 @@ String _resolveNomToken(
   etat.ajouteIdentite(_NomIdentity(segments, token, gender, docId,
       surfaces: {entity.value: token}));
   return token;
+}
+
+/// Prénom (minuscules) écrit juste derrière [entity] après une virgule
+/// (« MAS, Pierre »), ou `null`. Ne s'applique qu'à un patronyme **seul** déjà
+/// établi comme patronyme dans le texte (`etat.patronymes`, établi par
+/// « Claire MAS » ou « Mme MAS ») : une liste de prénoms (« Marie, Pierre »)
+/// n'est pas un « NOM, Prénom » et garde sa résolution d'avant. Même ligne,
+/// virgule et blancs simples seulement. Sens « masquer au moins autant » :
+/// séparer deux personnes ne démasque rien.
+String? _prenomDerrierePatronyme(
+  DetectedEntity entity,
+  DetectedEntity? suivante,
+  String text,
+  _Etat etat,
+) {
+  if (suivante == null || suivante.type != EntityType.nom) return null;
+  final seul = entity.value.trim();
+  if (seul.contains(RegExp(r'[\s,]')) ||
+      !etat.patronymes.contains(seul.toLowerCase())) {
+    return null;
+  }
+  final prenom = suivante.value.trim();
+  if (prenom.isEmpty || prenom.contains(RegExp(r'[\s,]'))) return null;
+  final entre = text.substring(entity.end, suivante.start);
+  if (!RegExp(r'^,[ \t\u00A0]?$').hasMatch(entre)) return null;
+  return prenom.toLowerCase();
 }
 
 /// Jeton de l'écriture [valeur] d'une identité déjà établie (P2-400) : celui
