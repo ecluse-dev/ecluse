@@ -3624,3 +3624,19 @@ Décision 69. Mettre en œuvre la spec P2-421 (probablement dans `ecluse_audit`)
 **Fini quand** : celui que fixe la spec ; test qui échoue si une valeur ou une ressource externe
 apparaît dans le HTML.
 
+### P2-418 et P2-422 — arbitrages des questions des specs (décision 70)
+
+**P2-418 (démo, `agent/specs/P2-417.md` § 9)** : Q1 NIR, RPPS et IBAN valides **non décochables**
+dans l'aperçu de la démo ; Q2 récapitulatif AIPD avec **seuil 1 étiqueté « démonstration »** en
+tête du fichier (données synthétiques seulement) ; Q3 mode répétition **par variable explicite**
+(`ECLUSE_DEMO_REPETITION=1`), jamais de bascule automatique quand la clé manque ; Q4 scénario
+« jeton altéré » dans le simulé : **oui, hors défaut** (choisi explicitement) ; Q5 dépendance
+`ecluse_audit` autorisée pour `packages/ecluse_demo/pubspec.yaml`. « Fini quand » : celui du § « Fini
+quand proposé pour P2-418 » de la spec.
+
+**P2-422 (rapport DPO, `agent/specs/P2-421.md` § 6)** : 1. pas d'ajout des avertissements au journal
+(pas de schéma v3) ; la section le dit (« non journalisés ») ; 2. le rapport parle d'« appels »,
+pas de documents ; 3. la mention sous « 0 refus » est obligatoire ; 4. la vérification d'impression
+(Chrome, Firefox, A4) revient au mainteneur ; 5. relecture par une référente RGPD en rendez-vous.
+« Fini quand » : celui du § 8 de la spec.
+
