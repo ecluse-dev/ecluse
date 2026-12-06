@@ -3459,6 +3459,9 @@ colonne de 2 nombres de 11 chiffres (tirage uniforme) : 0 détection(s) traversa
 colonne de 10 nombres de 11 chiffres (tirage uniforme) : 0 détection(s) traversant une coupure sur 2000 colonnes
 colonne de 2 nombres de 13 chiffres (tirage uniforme) : 0 détection(s) traversant une coupure sur 2000 colonnes
 colonne de 10 nombres de 13 chiffres (tirage uniforme) : 0 détection(s) traversant une coupure sur 2000 colonnes
+## prose et option prenomsInsee (P2-415)
+TOTAL nouvelles détections : 2
+par premier mot : Yaroslav 1, France 1
 ## avertissements homonymes sur les témoins (P2-320) : Ecluse.redact (chemin du produit)
 avertissements homonymes, casse ordinaire : 47 corpus, 93176 documents, 0 avertis, pire 0.00 %
 avertissements homonymes, minuscules, mixte, phrase et transcrit : 27 corpus, 14613 documents, 28 avertis, pire 2.25 % (corpus_flou_realiste_minuscules)
