@@ -1655,3 +1655,17 @@ restent révisables par le mainteneur.
     AIPD dans une seule tâche (P2-423). Les fuites anciennes du moteur relevées par la sonde sont
     d'abord mesurées (P2-424) avant toute correction ; la clé d'API non reconnue (P2-425) attend la
     fin de P2-416, une seule tâche de détection à la fois (décision 69).
+
+73. **Journal d'audit : fin de la course aux canaux numériques ; reprises de P2-416 et P2-423 (6
+    décembre, décision du pilote, révisable par le mainteneur).** La sonde sur #760 montre qu'une
+    application qui détourne délibérément l'API du journal peut toujours composer un identifiant
+    avec plusieurs nombres légitimes (versions de plusieurs moteurs, comptes de plusieurs types,
+    sommes de comptes). Borner chaque nombre ne ferme pas la composition. On n'ajoute donc plus de
+    bornes : les sorties (export AIPD, rapport DPO) disent exactement ce qu'elles garantissent
+    (« aucune valeur tirée des textes traités ») et que les nombres sont ceux écrits par
+    l'application ; la limite va dans `LIMITES.md`. Reprise de P2-423 demandée aussi parce qu'un
+    journal normal utilisant `NerDetector` ne sortait plus identique à `main` (`ner` absent des
+    détecteurs connus). P2-416 (#758) est reprise une première fois : la règle reliait à tort deux
+    patronymes d'une énumération et séparait une même personne quand la détection coupait la
+    première mention ; une correction de coréférence qui introduit des erreurs de coréférence
+    n'est pas fusionnée, même sans fuite.
