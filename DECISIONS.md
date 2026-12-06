@@ -1567,3 +1567,10 @@ restent révisables par le mainteneur.
     reprise 2 : restauration en une seule passe, numéros émis évitant tout numéro du texte
     d'entrée.
 
+65. **#730 (P2-403) et #733 (P2-404) fusionnées (6 décembre, décision du pilote, révisable).**
+    #730 : rien de bloquant (« ÉTABLISSEMENT 13/10/2005 137 535 563 25000 » : le FINESS est masqué).
+    #733 : le vrai numéro de téléphone après une date est masqué en entier ; la sonde relève comme
+    régression au sens strict un **chiffre isolé** après le numéro, que la base masquait par une
+    lecture RPPS ou NIR fortuite. Un chiffre seul n'identifie personne : accepté, noté dans
+    `LIMITES.md` (rejoué par le pilote). Les formes encore en clair (note 2) deviennent P2-414.
+

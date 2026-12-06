@@ -3386,6 +3386,13 @@ un code qui ne correspond pas à la commune est d'abord une faute de frappe dans
 adresse). Seul reste corrigé : les 109 communes à « œ », absentes de la table (la clé vient du
 libellé, ligature développée), ce qui masque davantage.
 
+### Chiffre isolé après un téléphone daté (P2-404, 6 décembre 2026)
+
+Dans « Vu le 05/01/1999 03 11 08 25 55 5 fin », le numéro de téléphone est masqué, mais le chiffre
+seul qui le suit reste en clair. Avant P2-404, ces onze chiffres étaient masqués ensemble par une
+lecture RPPS ou NIR fortuite (clé valide par coïncidence), et huit chiffres du vrai numéro restaient
+en clair dans d'autres formes. Un chiffre seul n'identifie personne : on accepte ce compromis.
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**

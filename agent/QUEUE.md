@@ -481,6 +481,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-411 | code | Prénoms d'une liste devant un patronyme masqué (« Albane, Joris et Maëlle Querlin », tâche A de `agent/specs/P2-406.md` : 51/144 et 32/96 prénoms en clair) (décision du 6 décembre, point 64) | P2-401 | à faire |
 | P2-412 | code | Prénom en clair devant un patronyme masqué par répétition (« Albane Querlin … puis Mme Querlin », tâche B de `agent/specs/P2-406.md` : 16/48) (décision du 6 décembre, point 64) | P2-400 | à faire |
 | P2-413 | mesure | Activer `prenomsInsee` par défaut : effet sur le tableau de bord complet (fuites, faux positifs, témoins) pour la décision C de `agent/specs/P2-406.md`, à trancher par le mainteneur (décision du 6 décembre, point 64) | — | à faire |
+| P2-414 | code | Téléphone après une date encore en partie en clair : date à espaces insécables (« Vu le 08⍽03⍽2006⏎04 54 56 28 41 »), numéro à tirets (« 03-11-08-25-55 »), groupes 4-3-3 (« 0311 082 555 ») — note 2 de la sonde sur #733 (décision du 6 décembre, point 65) | P2-404 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3511,4 +3512,15 @@ et faux positifs, et le temps total. Rien corriger.
 **Fichiers prévus** : un script ou une option de rejeu sous `bench/`, `agent/specs/P2-413.md`.
 **Fini quand** : tableau avant/après de toutes les lignes qui changent, coût en temps, et une
 recommandation argumentée pour le mainteneur.
+
+### P2-414 — Téléphone après une date : formes encore en clair (code)
+
+Décision 65. Note 2 du rapport de la sonde sur #733, identique avant et après P2-404 : la lecture du
+vrai numéro après une date ne couvre pas une date à espaces insécables (« Vu le 08⍽03⍽2006⏎04 54 56
+28 41 150 euros »), un numéro à tirets (« Vu le 08⍽03⍽2006 03-11-08-25-55 ») ni un numéro groupé
+4-3-3 (« Vu le 08⍽03⍽2006 0311 082 555 »). Commencer par les tests qui montrent la fuite ; sens
+« masquer davantage » seulement.
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/telephone_detector.dart`, ses tests.
+**Fini quand** : ces formes et leurs variantes masquées en entier ; garde 0 moins masqué ; témoins
+de P2-404 (date suivie d'un nombre ordinaire, d'une heure) chiffrés avant et après.
 
