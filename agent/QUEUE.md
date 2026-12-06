@@ -482,6 +482,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-412 | code | Prénom en clair devant un patronyme masqué par répétition (« Albane Querlin … puis Mme Querlin », tâche B de `agent/specs/P2-406.md` : 16/48) (décision du 6 décembre, point 64) | P2-400 | à faire |
 | P2-413 | mesure | Activer `prenomsInsee` par défaut : effet sur le tableau de bord complet (fuites, faux positifs, témoins) pour la décision C de `agent/specs/P2-406.md`, à trancher par le mainteneur (décision du 6 décembre, point 64) | — | fusionnée |
 | P2-414 | code | Téléphone après une date encore en partie en clair : date à espaces insécables (« Vu le 08⍽03⍽2006⏎04 54 56 28 41 »), numéro à tirets (« 03-11-08-25-55 »), groupes 4-3-3 (« 0311 082 555 ») — note 2 de la sonde sur #733 (décision du 6 décembre, point 65) | P2-404 | à faire |
+| P2-415 | code | Exclusions de paires pour `prenomsInsee` (« Paris Cedex », « Patient Stable » : 10 faux positifs sur 25 détections nouvelles en prose, mesure P2-413) et tableau de bord de prose, préalable à toute activation par défaut (décision du 6 décembre, point 66) | P2-398 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3523,4 +3524,19 @@ vrai numéro après une date ne couvre pas une date à espaces insécables (« V
 **Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/telephone_detector.dart`, ses tests.
 **Fini quand** : ces formes et leurs variantes masquées en entier ; garde 0 moins masqué ; témoins
 de P2-404 (date suivie d'un nombre ordinaire, d'une heure) chiffrés avant et après.
+
+### P2-415 — Exclusions de paires pour `prenomsInsee` (code)
+
+Décision 66. Mesure P2-413 (`agent/specs/P2-413.md`) : avec `prenomsInsee` actif, le tableau de
+bord gagne 15 noms (rappel des noms de l'adversarial 96,8 % → 100 %) sans rien perdre, mais la prose
+du dépôt donne 25 détections nouvelles dont 10 faux positifs (« Paris Cedex » ×7, « Patient
+Stable » ×3). Ajouter les exclusions de paires (sur le modèle de P2-150) et une ligne de tableau
+de bord qui mesure les détections de `prenomsInsee` en prose, **sans changer la valeur par défaut**
+(décision réservée au mainteneur). Sens : retirer ces faux positifs seulement quand `prenomsInsee`
+est actif ; décision 59 : corpus de voisins écrit avant (un vrai « Prénom Nom » à côté de ces
+paires reste masqué).
+**Fichiers prévus** : le détecteur de noms et la liste d'exclusion de `prenomsInsee`, leurs tests,
+`bench/etat.sh` et `bench/etat_attendu.py` pour la ligne de prose.
+**Fini quand** : 0 des 10 faux positifs avec l'option ; aucun nom de l'adversarial perdu avec
+l'option ; défaut inchangé octet pour octet ; garde 0 moins masqué.
 

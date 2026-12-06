@@ -1574,3 +1574,12 @@ restent révisables par le mainteneur.
     lecture RPPS ou NIR fortuite. Un chiffre seul n'identifie personne : accepté, noté dans
     `LIMITES.md` (rejoué par le pilote). Les formes encore en clair (note 2) deviennent P2-414.
 
+66. **#725 (P2-400) et mesure #737 (P2-413) fusionnées ; #720 recomposée après P2-400 ; P2-415
+    inscrite (6 décembre, décision du pilote, révisable).** P2-400 : format `[NOM_1]` /
+    `[NOM_1.2]` fusionné au 3e passage de la sonde (rien de bloquant), restauration exacte
+    rejouée par le pilote sur « VERDIER, Sophie … Mme VERDIER », « Claire MAS … MAS, Pierre » et
+    un littéral « [NOM_1.7] » ; reste la limite de coréférence (« MAS » seul lié à « Claire MAS »),
+    objet de P2-401. P2-413 : `prenomsInsee` actif fait passer le rappel des noms de l'adversarial
+    de 96,8 % à 100 % sans autre changement au tableau de bord, mais crée 10 faux positifs en prose ;
+    l'activation par défaut reste au mainteneur, après P2-415 (exclusions de paires).
+
