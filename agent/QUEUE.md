@@ -465,7 +465,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-395 | mesure | FINESS groupé laissé en partie en clair après une date (2-3-3-1 : 21/840 ; 3-3-3 : 5/840, ligne de #706) : quels chiffres restent et pourquoi (décision du 5 décembre, point 56) | — | fusionnée |
 | P2-396 | code | « Cedex » après une grande commune : « BP 42 75001⏎Paris Cedex » laisse la commune en clair (30/30 au rejeu de l'agent B sur #702, identique sur `main`) (décision du 5 décembre, point 57) | — | fusionnée |
 | P2-397 | code | Reste d'un FINESS écarté par une lecture qui commence par une date (26/8 400 en partie en clair, mesure P2-395) : le rendre masqué au résolveur (décision du 5 décembre, point 58) | P2-395 | fusionnée |
-| P2-398 | code | « NOM, Prénom » avec une espace (ordinaire, insécable, fine) avant la virgule laissé en clair (37/40, mesure P2-393) : normaliser les espaces avant lecture, positions d'origine gardées (décision du 5 décembre, point 58) | P2-393 | à faire |
+| P2-398 | code | « NOM, Prénom » avec une espace (ordinaire, insécable, fine) avant la virgule laissé en clair (37/40, mesure P2-393) : normaliser les espaces avant lecture, positions d'origine gardées (décision du 5 décembre, point 58) | P2-393 | fusionnée |
 | P2-399 | spec | Format de jeton « même numéro + variante » (`[NOM_1]` / `[NOM_1.2]`) pour restaurer exactement un patronyme écrit de plusieurs façons (mesure P2-394) : effets sur l'aperçu, le journal d'audit, l'export AIPD et la restauration d'une variante inconnue (décision du 5 décembre, point 59, arbitrage du mainteneur) | P2-394 | fusionnée |
 | P2-400 | code | Mettre en œuvre le format de jeton de la spec P2-399 dans `identites_de_noms.dart` et la restauration (décision du 5 décembre, point 59) | P2-399 | fusionnée |
 | P2-401 | code | « NOM, Prénom » suivi d'un verbe lu en une seule entité (tâche B de `agent/specs/P2-394.md`) : évite que « MAS » seul fusionne avec « Claire MAS » (décision du 5 décembre, point 59) | P2-398 | à faire |
@@ -479,9 +479,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-409 | code | « Commune Cedex » et variantes d'écriture de « Cedex » en fin de bloc postal (tâches A et B de `agent/specs/P2-405.md` : 24/60 et 315 documents en clair) (décision du 6 décembre, point 64) | P2-407 | fusionnée |
 | P2-410 | code | Numéro après « Cédex » / « Cedex 123 », ligne vide entre code postal et commune, « Cedex » après un arrondissement écrit (tâches C et D de `agent/specs/P2-405.md` : 120 + 159 documents) (décision du 6 décembre, point 64) | P2-409 | PR ouverte |
 | P2-411 | code | Prénoms d'une liste devant un patronyme masqué (« Albane, Joris et Maëlle Querlin », tâche A de `agent/specs/P2-406.md` : 51/144 et 32/96 prénoms en clair) (décision du 6 décembre, point 64) | P2-401 | à faire |
-| P2-412 | code | Prénom en clair devant un patronyme masqué par répétition (« Albane Querlin … puis Mme Querlin », tâche B de `agent/specs/P2-406.md` : 16/48) (décision du 6 décembre, point 64) | P2-400 | à faire |
+| P2-412 | code | Prénom en clair devant un patronyme masqué par répétition (« Albane Querlin … puis Mme Querlin », tâche B de `agent/specs/P2-406.md` : 16/48) (décision du 6 décembre, point 64) | P2-398 | à faire |
 | P2-413 | mesure | Activer `prenomsInsee` par défaut : effet sur le tableau de bord complet (fuites, faux positifs, témoins) pour la décision C de `agent/specs/P2-406.md`, à trancher par le mainteneur (décision du 6 décembre, point 64) | — | fusionnée |
-| P2-414 | code | Téléphone après une date encore en partie en clair : date à espaces insécables (« Vu le 08⍽03⍽2006⏎04 54 56 28 41 »), numéro à tirets (« 03-11-08-25-55 »), groupes 4-3-3 (« 0311 082 555 ») — note 2 de la sonde sur #733 (décision du 6 décembre, point 65) | P2-404 | à faire |
+| P2-414 | code | Téléphone après une date encore en partie en clair : date à espaces insécables (« Vu le 08⍽03⍽2006⏎04 54 56 28 41 »), numéro à tirets (« 03-11-08-25-55 »), groupes 4-3-3 (« 0311 082 555 ») — note 2 de la sonde sur #733 (décision du 6 décembre, point 65) | P2-404 | fusionnée |
 | P2-415 | code | Exclusions de paires pour `prenomsInsee` (« Paris Cedex », « Patient Stable » : 10 faux positifs sur 25 détections nouvelles en prose, mesure P2-413) et tableau de bord de prose, préalable à toute activation par défaut (décision du 6 décembre, point 66) | P2-398 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
@@ -3539,4 +3539,11 @@ paires reste masqué).
 `bench/etat.sh` et `bench/etat_attendu.py` pour la ligne de prose.
 **Fini quand** : 0 des 10 faux positifs avec l'option ; aucun nom de l'adversarial perdu avec
 l'option ; défaut inchangé octet pour octet ; garde 0 moins masqué.
+
+### P2-412 — précision (décision 67)
+
+L'agent B a établi (`agent/specs/P2-412-bloque.md`, #744 fermée) que la correction se situe dans la
+deuxième passe de `packages/ecluse_redact/lib/src/heuristics/name_detector.dart` (mesure sur `main` :
+`repetee` 16 / 48 documents avec prénom en clair). La tâche dépend donc de P2-398 (même fichier) et
+revient à l'agent qui détient ce fichier.
 
