@@ -165,13 +165,16 @@ abstract final class AipdRendu {
         '${x.derniere != null && x.derniere != x.premiere ? ' à ${x.derniere}' : ''}'
         '${x.periodeAuJour ? ' (au jour : faible effectif)' : ''}';
 
-    final entites = faits(() => x.entites.isEmpty
+    final entites = faits(() => x.entites.isEmpty && x.typesNonReconnus == 0
         ? ['Aucune entité détectée sur la période.']
         : [
             'Entités détectées par type (les comptes sont ceux des détections, '
                 'pas des données présentes ; un compte inférieur à ${x.seuil} '
                 'est donné « moins de ${x.seuil} ») :',
             ..._liste(x.entites).map((l) => '  $l'),
+            if (x.typesNonReconnus > 0)
+              '  types non reconnus : ${x.typesNonReconnus} (nom et quantité '
+                  'non affichés)',
           ]);
 
     final moteurs = faits(() => [
@@ -227,8 +230,13 @@ abstract final class AipdRendu {
               '§ 5.3'),
       _Case('2.1', 'Durées de conservation (traces, journaux)', _Origine.eR,
           faits: faits(() => [
-                'Le journal ne contient aucune valeur tirée d\'un texte : des '
-                    'comptes, des types, des versions et une empreinte chaînée.',
+                'Écluse n\'y recopie aucune valeur tirée des textes traités : des '
+                    'comptes, des types, des versions et une empreinte chaînée. '
+                    'Les nombres affichés (comptes, versions) sont ceux que '
+                    'l\'application a écrits dans le journal : une application '
+                    'qui détourne l\'API peut y écrire des nombres arbitraires '
+                    '(LIMITES.md, « canaux numériques composables du journal '
+                    'd\'audit »).',
                 'Entrées sur la période : ${x.operations}.',
               ])),
       const _Case('2.2', 'Information, consentement, droits', _Origine.r),

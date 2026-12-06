@@ -12,11 +12,14 @@ abstract final class AuditChain {
   /// seulement la longueur).
   static final RegExp _engineShape = RegExp(r'^[A-Za-z0-9_.,+\- \[\]]{1,200}$');
 
+  /// Borne haute d'un compte par entrée (voir [auditCompteMaximal]).
+  static const int compteMaximal = auditCompteMaximal;
+
   /// Entrée suivant [previous] (`null` pour la première).
   ///
   /// [at] est converti en UTC et tronqué à la minute. Lève [ArgumentError]
-  /// si [engine] est mal formé, si [counts] contient un type inconnu ou un
-  /// compte négatif, si [reason] est incohérent avec [op] (obligatoire pour
+  /// si [engine] est mal formé, si [counts] contient un type inconnu, un
+  /// compte négatif ou un compte au-dessus de [compteMaximal], si [reason] est incohérent avec [op] (obligatoire pour
   /// `ingestRefused`, interdit sinon), ou si un `secretsRefused` porte
   /// autre chose qu'un compte de `secret` d'au moins 1.
   static AuditEntry next({
@@ -28,15 +31,18 @@ abstract final class AuditChain {
     AuditReason? reason,
   }) {
     if (!_engineShape.hasMatch(engine)) {
-      throw ArgumentError.value(engine, 'engine', 'forme non admise');
+      // Aucun message ne reprend une valeur reçue (P2-423) : ArgumentError.value
+      // l'écrirait dans son toString.
+      throw ArgumentError('engine : forme non admise');
     }
     final knownTypes = EntityType.values.map((t) => t.name).toSet();
     for (final e in counts.entries) {
       if (!knownTypes.contains(e.key)) {
-        throw ArgumentError.value(e.key, 'counts', 'type d\'entité inconnu');
+        throw ArgumentError('counts : type d\'entité inconnu');
       }
-      if (e.value < 0) {
-        throw ArgumentError.value(e.value, 'counts', 'compte négatif');
+      if (e.value < 0) throw ArgumentError('counts : compte négatif');
+      if (e.value > compteMaximal) {
+        throw ArgumentError('counts : compte au-dessus de la borne');
       }
     }
     if (op == AuditOp.ingestRefused && reason == null) {
@@ -54,7 +60,7 @@ abstract final class AuditChain {
     final secretSeul =
         cleaned.length == 1 && cleaned.containsKey(EntityType.secret.name);
     if (op == AuditOp.secretsRefused && !secretSeul) {
-      throw ArgumentError.value(counts, 'counts', 'un compte de secret requis');
+      throw ArgumentError('counts : un compte de secret requis');
     }
     final hashable = AuditEntry(
       seq: previous == null ? 0 : previous.seq + 1,

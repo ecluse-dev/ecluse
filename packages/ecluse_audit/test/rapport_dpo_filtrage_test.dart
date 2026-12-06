@@ -140,16 +140,15 @@ void main() {
           contains('2026-11-02T08:14:00Z'));
     });
 
-    test('moins de 5 entrées : seul le jour est lu, la suite est ignorée', () {
-      // Le reste du texte n'est jamais affiché : aucune valeur ne passe.
-      final html = _page([_forge(ts: '2026-11-02 Nadège Fargeaud $_iban')]);
-      _aucuneValeur(html);
-      expect(html, contains('2026-11-02 (au jour'));
+    // P2-423 (point 4) : ces deux cas étaient acceptés en silence (seul le jour,
+    // ou seules la première et la dernière entrée étaient lus). Ils sont
+    // désormais refusés à motif fixe, comme les autres.
+    test('moins de 5 entrées : horodatage mal formé refusé', () {
+      expect(() => _page([_forge(ts: '2026-11-02 Nadège Fargeaud $_iban')]),
+          throwsA(isA<FormatException>()));
     });
 
-    test('ts d\'une entrée du milieu : non recopié', () {
-      // Seules la première, la dernière et le jour de première apparition d'un
-      // moteur sont lus ; les autres ne sont jamais affichés.
+    test('ts d\'une entrée du milieu : refusé', () {
       final es = [
         for (var i = 0; i < 6; i++)
           _forge(
@@ -157,7 +156,7 @@ void main() {
                   ? 'Odile Vautrin 2026-11-02'
                   : '2026-11-02T08:1$i:00Z'),
       ];
-      _aucuneValeur(_page(es));
+      expect(() => _page(es), throwsA(isA<FormatException>()));
     });
   });
 
