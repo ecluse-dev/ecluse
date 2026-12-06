@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>Rapport d'activité d'Écluse</title>
+<style>@page { size: A4; margin: 15mm }
+body { font: 10.5pt/1.4 system-ui, sans-serif; color: #000; background: #fff; max-width: 190mm; margin: 0 auto }
+h1 { font-size: 15pt }
+h2 { font-size: 12pt; margin: 1em 0 .3em }
+table { border-collapse: collapse; width: 100% }
+th, td { border: 1px solid #000; padding: 2px 6px; text-align: left }
+tr { break-inside: avoid }
+section { break-inside: avoid-page }
+.alerte { border: 2px solid #000; padding: 4px 8px }
+footer { margin-top: 1em; border-top: 1px solid #000; font-size: 9pt }
+@media print { body { color: #000; background: #fff } }</style>
+</head>
+<body>
+<header>
+<h1>Rapport d'activité d'Écluse : état des lieux pour le DPO</h1>
+<p>Période : 2026-11-02T08:14:00Z à 2026-11-02T20:14:00Z. Textes types : version 2.</p>
+<p class="alerte"><strong>⚠ Ce rapport décrit ce qu'Écluse a détecté et masqué. Il ne prouve pas qu'aucune donnée n'a fui, n'atteste pas la conformité au RGPD et ne remplace ni registre ni analyse d'impact.</strong></p>
+</header>
+<main>
+<section>
+<h2>1. Textes traités</h2>
+<table><thead><tr><th scope="col">Opération</th><th scope="col">Quantité</th></tr></thead><tbody>
+<tr><td>Appels à Écluse (opération « redact »)</td><td>7</td></tr>
+<tr><td>Envois refusés pour secret détecté (« secrets_refused »)</td><td>0</td></tr>
+<tr><td>Refus de lecture d&#39;un fichier (« ingest_refused »)</td><td>6</td></tr>
+</tbody></table>
+<p>« Appels » : une entrée du journal par appel, pas un document ni une personne. Les refus de fichier ne figurent que si l'application les a écrits dans le journal : « 0 » ne veut pas dire que rien n'a été refusé.</p>
+</section>
+<section>
+<h2>2. Types de données masquées</h2>
+<table><thead><tr><th scope="col">Type</th><th scope="col">Légende</th><th scope="col">Quantité</th></tr></thead><tbody>
+<tr><td>adeli</td><td>numéro ADELI</td><td>49</td></tr>
+<tr><td>adresse</td><td>adresse (estimation heuristique)</td><td>49</td></tr>
+<tr><td>dateNaissance</td><td>date de naissance</td><td>49</td></tr>
+<tr><td>email</td><td>adresse électronique</td><td>49</td></tr>
+<tr><td>etablissement</td><td>nom d&#39;établissement (estimation heuristique)</td><td>49</td></tr>
+<tr><td>finess</td><td>numéro FINESS d&#39;établissement</td><td>49</td></tr>
+<tr><td>iban</td><td>IBAN français</td><td>49</td></tr>
+<tr><td>nir</td><td>numéro de sécurité sociale (NIR)</td><td>49</td></tr>
+<tr><td>nom</td><td>nom de personne (estimation heuristique)</td><td>49</td></tr>
+<tr><td>rpps</td><td>numéro RPPS de professionnel de santé</td><td>49</td></tr>
+<tr><td>secret</td><td>secret technique (clé, jeton, mot de passe)</td><td>49</td></tr>
+<tr><td>telephone</td><td>numéro de téléphone</td><td>49</td></tr>
+</tbody></table>
+<p>Quantités = détections, pas personnes. Un type absent n'a pas été détecté ; il a pu être présent. « moins de 5 » : effectif trop faible pour être donné.</p>
+</section>
+<section>
+<h2>3. Refus et motifs</h2>
+<table><thead><tr><th scope="col">Code</th><th scope="col">Légende</th><th scope="col">Quantité</th></tr></thead><tbody>
+<tr><td>pdf_image</td><td>PDF sans texte (image), refusé</td><td>6</td></tr>
+</tbody></table>
+<p>Un refus est un document non lu, donc non protégé : il ne part pas, ou l'application l'a traité autrement. Écluse ne le sait pas.</p>
+</section>
+<section>
+<h2>4. Signaux à relire</h2>
+<ul>
+<li>Chaîne du journal : intacte</li>
+<li>Changements de moteur : 0</li>
+<li>Période au jour : non</li>
+<li>Envois refusés pour secret : aucun</li>
+<li>Avertissements du moteur : non journalisés (voir la section suivante)</li>
+</ul>
+</section>
+<section>
+<h2>5. Avertissements du moteur</h2>
+<p>Écluse émet des avertissements à l'exécution (restauration non identique, casse peu fiable, etc.) ; le journal ne les enregistre pas. Ce rapport ne peut donc ni les compter ni dire qu'il n'y en a pas eu.</p>
+</section>
+<section>
+<h2>6. Moteur et intégrité</h2>
+<p>Moteurs rencontrés, dans l'ordre de première apparition :</p>
+<ul>
+<li>1. ecluse_core 0.1.0, 2 détecteurs (depuis le 2026-11-02)</li>
+</ul>
+<p>Chaîne : intacte. Nombre d'entrées : 13. La troncature en fin de journal n'est pas détectée ; l'horodatage vient de l'horloge de l'appareil.</p>
+</section>
+<section>
+<h2>7. Ce que ce rapport ne dit pas</h2>
+<ul>
+<li>Cet export n&#39;atteste pas la conformité au RGPD et ne remplace ni un registre des activités de traitement ni une analyse d&#39;impact.</li>
+<li>Les comptes sont ceux des entités détectées, pas des données présentes : un type jamais détecté n&#39;apparaît pas, ce qui ne signifie pas qu&#39;il n&#39;a pas été traité.</li>
+<li>Il ne dit rien du traitement après Écluse (fournisseur du LLM, conservation chez lui).</li>
+<li>La vérification de chaîne ne détecte ni la troncature en fin de journal ni une réécriture complète ; l&#39;horodatage vient de l&#39;horloge de l&#39;appareil.</li>
+<li>Un changement de version du moteur ne change pas les garanties du journal, mais les détections avant et après ne sont pas comparables.</li>
+<li>La nature juridique de ce journal n&#39;est pas établie (à valider par le responsable de traitement) : ne pas le publier comme une preuve.</li>
+</ul>
+</section>
+<section>
+<h2>8. Limites connues d'Écluse</h2>
+<ul>
+<li>Écluse réduit le risque, il ne l&#39;annule pas : aucune garantie qu&#39;une personne ne puisse plus être identifiée.</li>
+<li>Deux niveaux de confiance : un identifiant à clé de contrôle vérifiée (NIR, RPPS, IBAN français) est une quasi-certitude ; un nom, une adresse ou un établissement est une estimation par heuristique.</li>
+<li>Non détectés : le BIC, les IBAN non français, les secrets sans préfixe reconnaissable, les lieux isolés sans structure d&#39;adresse.</li>
+<li>Les pathologies fréquentes restent en clair ; les maladies rares ne sont masquées que si l&#39;application fournit le catalogue.</li>
+<li>Une généralisation (âge, lieu, pathologie) n&#39;est appliquée que si l&#39;application la demande, et elle est irréversible.</li>
+<li>Les images, les scans, les PDF-image et le manuscrit sont refusés explicitement ; les en-têtes, pieds de page, notes et commentaires des fichiers .docx et .odt ne sont pas lus.</li>
+<li>Refuser une détection dans l&#39;aperçu envoie la valeur en clair.</li>
+<li>Le journal d&#39;audit n&#39;est pas une signature : une troncature en fin de journal n&#39;est pas détectée ; sans journal branché, rien n&#39;est tracé.</li>
+<li>Les taux de détection ont été mesurés sur des corpus synthétiques seulement ; ils ne se transposent pas à des documents réels.</li>
+<li>Les quantités sont des appels et des détections, pas des documents ni des personnes.</li>
+<li>Les avertissements du moteur ne sont pas journalisés : ce rapport ne peut ni les compter ni dire qu&#39;il n&#39;y en a pas eu.</li>
+<li>Les refus de lecture d&#39;un fichier n&#39;apparaissent que si l&#39;application les a écrits dans le journal : « 0 » ne veut pas dire que rien n&#39;a été refusé.</li>
+<li>Le seuil « moins de N » est provisoire.</li>
+</ul>
+<p><strong>Écluse réduit le risque, il ne l'annule pas.</strong> Le détail fait foi dans LIMITES.md du dépôt.</p>
+</section>
+</main>
+<footer><p>Généré localement par Écluse. Aucun appel réseau. Aucune valeur n'est contenue.</p></footer>
+</body>
+</html>

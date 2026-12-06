@@ -219,13 +219,13 @@ abstract final class AuditExporter {
       }
       final r = e.reason;
       if (r != null) refus[r.wire] = (refus[r.wire] ?? 0) + 1;
-      moteurs.putIfAbsent(e.engine, () => e.ts.substring(0, 10));
+      moteurs.putIfAbsent(e.engine, () => _jourDe(e.ts));
       if (precedent != null && precedent != e.engine) changements++;
       precedent = e.engine;
     }
 
     final auJour = liste.isNotEmpty && liste.length < seuil;
-    String? jour(String ts) => auJour ? ts.substring(0, 10) : ts;
+    String? jour(String ts) => auJour ? _jourDe(ts) : ts;
     final opsMasquees = _masqueTout(parOperation, seuil);
     // Le total des opérations n'est exact que si aucune opération n'est
     // masquée : sinon `total - autres` redonnerait le compte masqué.
@@ -260,6 +260,16 @@ abstract final class AuditExporter {
       periodeAuJour: auJour,
       verification: verification,
     );
+  }
+
+  /// Les dix premiers caractères d'un horodatage. Un `ts` plus court est
+  /// refusé par une [FormatException] au motif fixe (et non un [RangeError]) ;
+  /// la valeur lue n'est jamais recopiée dans le message.
+  static String _jourDe(String ts) {
+    if (ts.length < 10) {
+      throw const FormatException('horodatage du journal illisible');
+    }
+    return ts.substring(0, 10);
   }
 
   static Object _masque(int n, int seuil) =>

@@ -489,7 +489,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-419 | humain | Déposer dans le dépôt le modèle public d'AIPD de la CNIL, après vérification de sa licence ; sinon, noter la référence (décision du 6 décembre, point 69) | — | humain |
 | P2-420 | spec | Export AIPD : aligner `aipd_rendu.dart` sur les rubriques du modèle CNIL déposé (P2-419), en gardant « matière première, pas un registre » et les mentions d'honnêteté (décision du 6 décembre, point 69) | P2-419 | à faire |
 | P2-421 | spec | Rapport DPO : page HTML générée localement, sans réseau, à partir du journal d'audit (textes traités, types masqués et quantités, refus et motifs, limites connues), aucune valeur (décision du 6 décembre, point 69) | — | fusionnée |
-| P2-422 | code | Rapport DPO : mise en œuvre de la spec P2-421 (décision du 6 décembre, point 69) | P2-421 | à faire |
+| P2-422 | code | Rapport DPO : mise en œuvre de la spec P2-421 (décision du 6 décembre, point 69) | P2-421 | fusionnée |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
