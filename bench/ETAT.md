@@ -2556,7 +2556,7 @@ TOTAL iban sans_libelle couverts 120/120 fuite 0.0 %
 TOTAL finess sans_libelle couverts 0/120 fuite 100.0 %
 TOTAL siren sans_libelle couverts 0/120 fuite 99.1 %
 témoin négatif temoin : 0 / 400 documents avec une prédiction (aucun type)
-témoin négatif temoin_dur : 2 / 450 documents avec une prédiction (iban 1, telephone 1)
+témoin négatif temoin_dur : 3 / 450 documents avec une prédiction (finess 1, iban 1, telephone 1)
 ## OCR derrière un libellé, clé fausse (P2-275) : Ecluse.redact (chemin du produit)
 TOTAL nir libelle_cle_fausse couverts 120/120 fuite 0.0 %
 TOTAL rpps libelle_cle_fausse couverts 120/120 fuite 0.0 %
@@ -2600,14 +2600,14 @@ nir n= 1570 masqués= 1253 (dont signalés 0) signalés seulement= 317 rien= 0
 iban n= 850 masqués= 781 (dont signalés 0) signalés seulement= 69 rien= 0
 TOTAL n= 2420 masqués= 2034 (dont signalés 0) signalés seulement= 386 rien= 0
 ## faux accords par détecteur (P2-279, P2-284) : Ecluse.redact (chemin du produit)
-faux accords : témoin durci de P2-268, élargi : 5000 documents, 58 avec au moins une entité
+faux accords : témoin durci de P2-268, élargi : 5000 documents, 59 avec au moins une entité
 NIR à clé fausse (P2-258) : 14 / 5000 documents (0.280 %, IC 95 % [0.167 ; 0.469] %), 14 entité(s)
 IBAN à clé fausse (P2-252) : 13 / 5000 documents (0.260 %, IC 95 % [0.152 ; 0.444] %), 13 entité(s)
 autre : rpps : 9 / 5000 documents (0.180 %, IC 95 % [0.095 ; 0.342] %), 9 entité(s)
 adresse : 8 / 5000 documents (0.160 %, IC 95 % [0.081 ; 0.315] %), 8 entité(s)
 autre : telephone : 6 / 5000 documents (0.120 %, IC 95 % [0.055 ; 0.262] %), 6 entité(s)
 OCR (P2-268) : 5 / 5000 documents (0.100 %, IC 95 % [0.043 ; 0.234] %), 5 entité(s)
-finess : 2 / 5000 documents (0.040 %, IC 95 % [0.011 ; 0.146] %), 2 entité(s)
+finess : 3 / 5000 documents (0.060 %, IC 95 % [0.020 ; 0.176] %), 3 entité(s)
 IBAN à clé juste par hasard (P2-252 absent, 1 chance sur 97) : 1 / 5000 documents (0.020 %, IC 95 % [0.004 ; 0.113] %), 1 entité(s)
 faux accords : mots-nombres durci, élargi : 5600 documents, 0 avec au moins une entité
 aucun détecteur : 0 / 5600 documents (IC 95 % [0.000 ; 0.0686] %)
