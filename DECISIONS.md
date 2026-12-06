@@ -1594,3 +1594,13 @@ restent révisables par le mainteneur.
     « NOM , Prénom ») ; reprise : lecture élargie seulement sans chevauchement. P2-412 dépend de
     P2-398 (même fichier).
 
+68. **#740 (P2-414), #747 (P2-401, en partie) et #748 (P2-415) fusionnées ; #746 (P2-410) en
+    reprise 2 ; P2-416 inscrite (6 décembre, décision du pilote, révisable).** #740 : téléphone
+    après une date à insécables, tirets, 4-3-3 masqué. #747 : patronyme laissé en clair devant
+    « , Prénom » corrigé ; la coréférence « MAS » / « Claire MAS » ne l'est pas → P2-416. #748 :
+    exclusions de paires pour `prenomsInsee` (option seulement, défaut inchangé) ; la sonde relève 5
+    cas où un patronyme « Cedex » ou « Stable » ne serait plus masqué avec l'option : accepté, noté
+    dans `LIMITES.md` ; aucun voisin touché (décision 59). Les fichiers parasites `adv_t415_*.txt`
+    de la branche n'ont pas été fusionnés. Activation par défaut de `prenomsInsee` : toujours au
+    mainteneur.
+

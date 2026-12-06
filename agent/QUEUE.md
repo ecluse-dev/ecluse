@@ -483,6 +483,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-413 | mesure | Activer `prenomsInsee` par défaut : effet sur le tableau de bord complet (fuites, faux positifs, témoins) pour la décision C de `agent/specs/P2-406.md`, à trancher par le mainteneur (décision du 6 décembre, point 64) | — | fusionnée |
 | P2-414 | code | Téléphone après une date encore en partie en clair : date à espaces insécables (« Vu le 08⍽03⍽2006⏎04 54 56 28 41 »), numéro à tirets (« 03-11-08-25-55 »), groupes 4-3-3 (« 0311 082 555 ») — note 2 de la sonde sur #733 (décision du 6 décembre, point 65) | P2-404 | fusionnée |
 | P2-415 | code | Exclusions de paires pour `prenomsInsee` (« Paris Cedex », « Patient Stable » : 10 faux positifs sur 25 détections nouvelles en prose, mesure P2-413) et tableau de bord de prose, préalable à toute activation par défaut (décision du 6 décembre, point 66) | P2-398 | fusionnée |
+| P2-416 | code | Coréférence : « MAS » seul (de « MAS, Pierre ») encore relié à « Claire MAS » comme une variante de la même personne (`[NOM_1]` / `[NOM_1.2]`) ; partie de P2-401 non traitée (décision du 6 décembre, point 68) | P2-412 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3546,4 +3547,17 @@ L'agent B a établi (`agent/specs/P2-412-bloque.md`, #744 fermée) que la correc
 deuxième passe de `packages/ecluse_redact/lib/src/heuristics/name_detector.dart` (mesure sur `main` :
 `repetee` 16 / 48 documents avec prénom en clair). La tâche dépend donc de P2-398 (même fichier) et
 revient à l'agent qui détient ce fichier.
+
+### P2-416 — Coréférence de deux personnes au même patronyme (code)
+
+Décision 68. P2-401 (#747) a corrigé le patronyme laissé en clair dans « Nom, Prénom » suivi
+d'une phrase, mais pas son premier objectif : dans « Fille : Claire MAS, 06 … ⏎MAS, Pierre est
+suivi. », « MAS » est encore relié à « Claire MAS » (`[NOM_1]` puis `[NOM_1.2]`, rejoué par le
+pilote) ; le LLM croit qu'il s'agit d'une seule personne. La restauration reste exacte. Piste à
+écrire d'abord en test : une mention suivie de « , Prénom » (prénom différent de celui déjà lié)
+ouvre une nouvelle identité au lieu d'une variante. Sens « masquer au moins autant ».
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/identites_de_noms.dart` (ou le détecteur de
+noms si la cause y est), leurs tests.
+**Fini quand** : « homonymes » du corpus de P2-394 : 0 / 108 en limite de lecture pour cette forme ;
+restauration exacte inchangée (0 / 648) ; garde 0 moins masqué ; voisins testés.
 
