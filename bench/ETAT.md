@@ -2620,7 +2620,7 @@ nom 479 479 100.0% 100.0% 100.0% 100.0% 0.0%
 GLOBAL 1677 1677 100.0% 100.0% 100.0% 100.0% 0.0%
 entites predites 1677
 # adversarial
-restaurations non identiques (harmonisation, LIMITES 5.3) : 62
+restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
 nom 594 579 99.3% 96.8% 98.0% 98.7% 2.7%
@@ -2637,7 +2637,7 @@ nom 479 458 100.0% 95.6% 97.8% 97.8% 1.6%
 GLOBAL 1677 1656 100.0% 98.7% 99.4% 99.4% 0.4%
 entites predites 1656
 # adversarial_minuscules
-restaurations non identiques (harmonisation, LIMITES 5.3) : 61
+restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
 nom 594 560 87.9% 82.8% 85.3% 97.1% 5.4%
@@ -2654,7 +2654,7 @@ nom 479 527 86.0% 94.6% 90.1% 91.1% 1.6%
 GLOBAL 1677 1656 92.1% 90.9% 91.5% 95.2% 0.4%
 entites predites 1656
 # adversarial_majuscules
-restaurations non identiques (harmonisation, LIMITES 5.3) : 55
+restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 16 100.0% 14.0% 24.6% 24.6% 0.0%
 nom 594 658 49.7% 55.1% 52.2% 89.5% 5.4%
@@ -2671,7 +2671,7 @@ nom 479 458 100.0% 95.6% 97.8% 97.8% 1.6%
 GLOBAL 1677 1656 100.0% 98.7% 99.4% 99.4% 0.4%
 entites predites 1656
 # adversarial_phrase
-restaurations non identiques (harmonisation, LIMITES 5.3) : 61
+restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
 nom 594 556 87.6% 82.0% 84.7% 96.7% 5.8%
@@ -2733,17 +2733,17 @@ F recalculé vs F simulé : F recalculé = F simulé=24
 ## dossiers (avec Dossier)
 # realiste
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
-nom 28 / 161 17.4 %
-Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 557 jetons 0.0 %
+nom 9 / 161 5.6 %
+Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 634 jetons 0.0 %
 Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 935 0.0 %
-Restaurations non identiques : 93 / 397 documents 23.4 %
+Restaurations non identiques : 0 / 397 documents 0.0 %
 Mentions annotées non détectées (exclues) : aucune
 # adversarial
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
-nom 36 / 128 28.1 %
-Collisions (jeton désignant plusieurs identités dans un dossier) : 7 / 455 jetons 1.5 %
-Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 7 / 606 1.2 %
-Restaurations non identiques : 73 / 398 documents 18.3 %
+nom 25 / 128 19.5 %
+Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 473 jetons 0.0 %
+Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 613 0.0 %
+Restaurations non identiques : 0 / 398 documents 0.0 %
 Mentions annotées non détectées (exclues) : aucune
 # temoin
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
@@ -2754,38 +2754,38 @@ Restaurations non identiques : 0 / 396 documents 0.0 %
 Mentions annotées non détectées (exclues) : aucune
 # realiste_minuscules
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
-nom 30 / 160 18.8 %
-Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 553 jetons 0.0 %
+nom 10 / 160 6.2 %
+Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 630 jetons 0.0 %
 Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 931 0.0 %
-Restaurations non identiques : 93 / 397 documents 23.4 %
+Restaurations non identiques : 0 / 397 documents 0.0 %
 Mentions annotées non détectées (exclues) : nom 4
 # realiste_majuscules
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
-nom 8 / 154 5.2 %
-Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 657 jetons 0.0 %
+nom 5 / 154 3.2 %
+Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 670 jetons 0.0 %
 Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 907 0.0 %
-Restaurations non identiques : 13 / 397 documents 3.3 %
+Restaurations non identiques : 0 / 397 documents 0.0 %
 Mentions annotées non détectées (exclues) : nom 28
 # realiste_mixte
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
-nom 18 / 161 11.2 %
-Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 628 jetons 0.0 %
+nom 1 / 161 0.6 %
+Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 751 jetons 0.0 %
 Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 935 0.0 %
-Restaurations non identiques : 119 / 397 documents 30.0 %
+Restaurations non identiques : 0 / 397 documents 0.0 %
 Mentions annotées non détectées (exclues) : aucune
 # adversarial_minuscules
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
-nom 36 / 128 28.1 %
-Collisions (jeton désignant plusieurs identités dans un dossier) : 7 / 445 jetons 1.6 %
-Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 7 / 596 1.2 %
-Restaurations non identiques : 73 / 398 documents 18.3 %
+nom 25 / 128 19.5 %
+Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 463 jetons 0.0 %
+Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 603 0.0 %
+Restaurations non identiques : 0 / 398 documents 0.0 %
 Mentions annotées non détectées (exclues) : nom 10
 # adversarial_mixte
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
-nom 24 / 128 18.8 %
-Collisions (jeton désignant plusieurs identités dans un dossier) : 6 / 480 jetons 1.2 %
-Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 6 / 599 1.0 %
-Restaurations non identiques : 101 / 398 documents 25.4 %
+nom 0 / 128 0.0 %
+Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 539 jetons 0.0 %
+Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 605 0.0 %
+Restaurations non identiques : 0 / 398 documents 0.0 %
 Mentions annotées non détectées (exclues) : nom 8
 # temoin_mixte
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
@@ -3033,7 +3033,7 @@ famille=nom_complet : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
 famille=prenom_seul : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
 famille=titre : 0 / 96 documents à voisin en clair, 0 adresse(s) en clair
 ## civilité, suffixe simulé (P2-353) : défaut sur Ecluse.redact + prototype du banc (hors moteur)
-civilité, moteur réel (Ecluse.redact puis restore) : 500 / 600 dossiers restaurés de façon non identique
+civilité, moteur réel (Ecluse.redact puis restore) : 0 / 600 dossiers restaurés de façon non identique
 civilité : 600 dossiers (400 variantes, 100 couples, 100 témoins), 1943 mentions ; simulation sans suffixe (aujourd'hui) : 500 / 600 dossiers restaurés de façon non identique
 famille=variantes sans suffixe : 400 / 400 dossiers
 famille=couple sans suffixe : 100 / 100 dossiers
