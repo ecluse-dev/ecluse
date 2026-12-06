@@ -483,7 +483,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-413 | mesure | Activer `prenomsInsee` par défaut : effet sur le tableau de bord complet (fuites, faux positifs, témoins) pour la décision C de `agent/specs/P2-406.md`, à trancher par le mainteneur (décision du 6 décembre, point 64) | — | fusionnée |
 | P2-414 | code | Téléphone après une date encore en partie en clair : date à espaces insécables (« Vu le 08⍽03⍽2006⏎04 54 56 28 41 »), numéro à tirets (« 03-11-08-25-55 »), groupes 4-3-3 (« 0311 082 555 ») — note 2 de la sonde sur #733 (décision du 6 décembre, point 65) | P2-404 | fusionnée |
 | P2-415 | code | Exclusions de paires pour `prenomsInsee` (« Paris Cedex », « Patient Stable » : 10 faux positifs sur 25 détections nouvelles en prose, mesure P2-413) et tableau de bord de prose, préalable à toute activation par défaut (décision du 6 décembre, point 66) | P2-398 | fusionnée |
-| P2-416 | code | Coréférence : « MAS » seul (de « MAS, Pierre ») encore relié à « Claire MAS » comme une variante de la même personne (`[NOM_1]` / `[NOM_1.2]`) ; partie de P2-401 non traitée (décision du 6 décembre, point 68) | P2-412 | à faire |
+| P2-416 | code | Coréférence : « MAS » seul (de « MAS, Pierre ») encore relié à « Claire MAS » comme une variante de la même personne (`[NOM_1]` / `[NOM_1.2]`) ; partie de P2-401 non traitée (décision du 6 décembre, point 68) | P2-400 | à faire |
 | P2-417 | spec | Démo pour rendez-vous : parcours de bout en bout montrable en 5 minutes dans `ecluse_demo` (aperçu en option, `prenomsInsee` actif, mode répétition sans clé d'API, documents d'exemple synthétiques, export de la session) (décision du 6 décembre, point 69) | — | fusionnée |
 | P2-418 | code | Démo pour rendez-vous : mise en œuvre de la spec P2-417 (décision du 6 décembre, point 69) | P2-417 | fusionnée |
 | P2-419 | humain | Déposer dans le dépôt le modèle public d'AIPD de la CNIL, après vérification de sa licence ; sinon, noter la référence (décision du 6 décembre, point 69) | — | humain |
@@ -3566,6 +3566,17 @@ ouvre une nouvelle identité au lieu d'une variante. Sens « masquer au moins au
 noms si la cause y est), leurs tests.
 **Fini quand** : « homonymes » du corpus de P2-394 : 0 / 108 en limite de lecture pour cette forme ;
 restauration exacte inchangée (0 / 648) ; garde 0 moins masqué ; voisins testés.
+
+
+### P2-416 — dépendance levée (décision 71)
+
+La dépendance à P2-412 (file dormante) est levée : les fichiers ne se recoupent pas
+(`ecluse.dart`, `identites_de_noms.dart` contre `name_detector.dart`). Point de départ : le
+correctif proposé par l'agent B dans son compte rendu sur #756 (patronyme seul suivi de
+« , Prénom » porté dans les segments d'identité). À faire en plus de ce qui a été mesuré :
+garde de couverture, table de voisins écrite avant la correction (décision 59), rejeu d'`etat.sh`,
+restauration exacte sur le corpus P2-394. Les 48 homonymes restants en « Mme NOM » sont hors
+périmètre et vont dans `LIMITES.md`.
 
 ### P2-417 — Démo pour rendez-vous (spec)
 

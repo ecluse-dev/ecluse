@@ -1630,3 +1630,17 @@ restent révisables par le mainteneur.
     est fermée au 3e passage (25 régressions) et la tâche passe en file dormante, conformément à la
     décision 69.
 
+71. **P2-418 fusionnée ; reprise de P2-422 ; dépendance de P2-416 levée (6 décembre, décision du
+    pilote, révisable par le mainteneur).** La démo (#755) est fusionnée : sonde sans rien de
+    bloquant, garde de couverture à zéro. Le rapport DPO (#756) n'est pas fusionné en l'état :
+    la sonde montre que la page recopie trois champs libres du journal (`engine`, les clés de
+    `counts`, `ts`), si bien qu'un nom ou un NIR peut y apparaître, y compris par l'API publique
+    et avec une chaîne intacte, alors que le pied de page affirme qu'aucune valeur n'est
+    contenue. Ce canal existe déjà dans l'export AIPD de `main`, mais une page faite pour être
+    imprimée et transmise ne doit pas promettre ce qu'elle ne tient pas (règle 4, principe 0).
+    Reprise demandée : la page n'affiche que ce qui a une forme connue (types d'entité connus,
+    horodatage relu comme date, moteur conforme à une forme de version stricte) et remplace le
+    reste par une mention sans le contenu ; un journal vide ne se dit pas « intact ». Le même
+    filtrage pour l'export AIPD est une tâche séparée. La dépendance de P2-416 à P2-412 (file
+    dormante) est levée : fichiers disjoints, et c'est la seule tâche de détection retenue par la
+    décision 69.
