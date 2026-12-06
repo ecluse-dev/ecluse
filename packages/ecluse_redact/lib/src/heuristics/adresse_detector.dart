@@ -1149,9 +1149,13 @@ final class AdresseDetector implements EntityDetector {
       // sa ligne : seuls une grande commune et une commune du département le
       // suivent, jamais la forme (pas de contexte), ni un nom de personne.
       final apresChiffre = m.start > 0 && text.codeUnitAt(m.start - 1) != 0x0A;
+      // P2-409 : derrière un mot (et non un chiffre), seule une ligne
+      // « commune connue + Cedex » compte.
+      final apresMot = apresChiffre && !_estChiffre(text.codeUnitAt(cp - 2));
       final finCommune = _finCommuneLigneSuivante(text, debutSuite,
           contexteAdresse: !apresChiffre && _contexteAdresse(text, m.start),
           formeSeule: !apresChiffre,
+          seulementCedex: apresMot,
           departement: _departementDuCodePostal(text.substring(cp, cp + 5)));
       if (finCommune != null) {
         if (claimed.chevauche(cp, finCommune)) continue;
@@ -1216,8 +1220,13 @@ final class AdresseDetector implements EntityDetector {
   /// de la ligne suivante : [m.end] est le début du texte de cette ligne. Ou
   /// (P2-386) code postal qui ferme une ligne après un chiffre et une espace :
   /// c'est ce que devient « BP 62⏎25290 » dans la vue de détection.
+  ///
+  /// P2-409 : le code postal peut aussi fermer une ligne après un mot
+  /// (« Albane Marchetti 75830⏎Paris Cedex 09 ») ; [_finCommuneLigneSuivante]
+  /// n'y lit alors qu'une ligne « commune connue + Cedex » (`apresMot`).
   static final RegExp _codePostalSurSaLigne = RegExp(
-    '(?:^$_h*|(?<=[0-9] ))(?<!\\d)(\\d{5})(?!\\d)$_h*\\r?\\n$_h*',
+    '(?:^$_h*|(?<=[^\\s][ \\u00A0\\u202F]))(?<!\\d)(\\d{5})(?!\\d)'
+    '$_h*\\r?\\n$_h*',
     multiLine: true,
   );
 
@@ -1310,8 +1319,21 @@ final class AdresseDetector implements EntityDetector {
   /// Ligne qui finit par « Cedex » et son numéro facultatif (P2-396), toutes
   /// casses ; le groupe 1 est ce qui précède (la commune, sans virgule ni blanc
   /// final).
+  ///
+  /// P2-409 : « Cédex » (accent), « Paris-Cedex » (trait d'union au lieu de
+  /// l'espace) et un numéro de un à trois chiffres (« Cedex 123 ») sont lus
+  /// comme « Cedex » (mesure P2-405).
   static final RegExp _cedexFinDeLigne = RegExp(
-    '^(.+?),?$_h+$_cedex(?:$_h+\\d{1,2})?\$',
+    '^(.+?)(?:,?$_h+|$_h*-$_h*)$_cedexAccentue(?:$_h+\\d{1,3})?\$',
+    caseSensitive: false,
+  );
+
+  static const _cedexAccentue = '[Cc][EeÉé][Dd][EeÉé][Xx](?![A-Za-zÀ-ÿ])';
+
+  /// Arrondissement écrit derrière une grande commune (« Paris 6e », « Lyon
+  /// 3ème », « Marseille 1er ») : retiré avant de chercher la commune.
+  static final RegExp _arrondissementEcrit = RegExp(
+    '$_h+\\d{1,2}(?:er|e|ème|eme|è)\$',
     caseSensitive: false,
   );
 
@@ -1337,9 +1359,12 @@ final class AdresseDetector implements EntityDetector {
   static int? _finCommuneLigneSuivante(String text, int debut,
       {required bool contexteAdresse,
       bool formeSeule = true,
+      bool seulementCedex = false,
       String? departement}) {
     if (debut >= text.length) return null;
-    if (!_uppercaseFirstLetter.hasMatch(text[debut])) return null;
+    // P2-409 : une ligne en minuscules n'est lue que si elle finit par
+    // « Cedex » (« paris cedex 09 ») ; sans lui, la majuscule reste exigée.
+    final minuscule = !_uppercaseFirstLetter.hasMatch(text[debut]);
     var limite = debut;
     final borne = text.length - debut > _fenetreNomExact
         ? debut + _fenetreNomExact
@@ -1356,6 +1381,11 @@ final class AdresseDetector implements EntityDetector {
     }
     final ligne = text.substring(debut, fin);
     if (ligne.isEmpty) return null;
+    final cedex = _cedexFinDeLigne.firstMatch(ligne);
+    if (minuscule && cedex == null) return null;
+    if (seulementCedex) {
+      return cedex == null ? null : _finSiCommuneCedex(cedex, fin, departement);
+    }
     if (communesGrandes.contains(normName(ligne).replaceAll('-', ' '))) {
       return fin;
     }
@@ -1365,14 +1395,9 @@ final class AdresseDetector implements EntityDetector {
     // département) comptent, pas la forme : « Quantité⏎73519⏎Total Cedex 3 »
     // reste en clair (témoin). Sens « masquer davantage » : on n'arrive ici que
     // si la ligne entière n'a pas été reconnue plus haut.
-    final cedex = _cedexFinDeLigne.firstMatch(ligne);
     if (cedex != null) {
-      final base = cedex.group(1)!;
-      if (communesGrandes.contains(normName(base).replaceAll('-', ' ')) ||
-          (departement != null &&
-              _estCommuneDuDepartement(base, departement))) {
-        return fin;
-      }
+      final f = _finSiCommuneCedex(cedex, fin, departement);
+      if (f != null) return f;
     }
     // P2-386 : la ligne est exactement une commune du département du code
     // postal, quelle que soit la ligne d'avant. Le département est ce qui rend
@@ -1406,6 +1431,23 @@ final class AdresseDetector implements EntityDetector {
     final nom = _finNomEn(text, debut);
     if (nom != null && nom >= fin) return null;
     return fin;
+  }
+
+  /// Fin de ligne [fin] si ce qui précède « Cedex » (groupe 1 de
+  /// [_cedexFinDeLigne]) est une grande commune ou une commune du
+  /// [departement], éventuellement suivie d'un arrondissement écrit ; `null`
+  /// sinon.
+  static int? _finSiCommuneCedex(
+      RegExpMatch cedex, int fin, String? departement) {
+    final base = cedex.group(1)!;
+    final sansArrondissement = base.replaceFirst(_arrondissementEcrit, '');
+    for (final b in {base, sansArrondissement}) {
+      if (communesGrandes.contains(normName(b).replaceAll('-', ' ')) ||
+          (departement != null && _estCommuneDuDepartement(b, departement))) {
+        return fin;
+      }
+    }
+    return null;
   }
 
   /// Département d'un code postal à cinq chiffres, dans la forme des clés de
