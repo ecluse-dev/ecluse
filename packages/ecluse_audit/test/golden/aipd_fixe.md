@@ -57,7 +57,7 @@ Les identifiants et les noms détectés sont remplacés par des pseudonymes avan
 
 ### 2.1 Qualité des données [T]
 
-Aucun modèle n'écrit dans le texte d'origine : Écluse annote, il ne réécrit pas. La restauration est exacte, à une entorse documentée près : une personne nommée de deux façons est harmonisée sur la forme la plus complète ; voir LIMITES.md, § 5.3 (à valider par le responsable de traitement).
+Aucun modèle n'écrit dans le texte d'origine : Écluse annote, il ne réécrit pas. La restauration est exacte : chaque écriture d'un nom reçoit son propre jeton ([NOM_1], [NOM_1.2]). Limite de lecture : deux personnes de même patronyme peuvent recevoir des variantes d'un même numéro ; voir LIMITES.md, § 5.3 (à valider par le responsable de traitement).
 
 ### 2.1 Durées de conservation (traces, journaux) [E+R]
 
@@ -85,7 +85,7 @@ Sans objet pour Écluse : la table de correspondance ne quitte pas l'application
 - Moteur 2 : ecluse_core 0.2.0 [nir,iban,nom] (depuis le 2026-10-25).
 - Le moteur a changé 2 fois pendant la période : les détections avant et après ne sont pas comparables.
 
-Écluse pseudonymise : les entités détectées sont remplacées par des étiquettes (par exemple [NOM_1]) et la table de correspondance est gardée côté application. Le risque est réduit, il n'est pas annulé ; voir les limites connues ci-dessous (à valider par le responsable de traitement).
+Écluse pseudonymise : les entités détectées sont remplacées par des étiquettes (par exemple [NOM_1] ; une même personne écrite de plusieurs façons garde le même numéro et un indice de variante, [NOM_1.2]) et la table de correspondance est gardée côté application. Le risque est réduit, il n'est pas annulé ; voir les limites connues ci-dessous (à valider par le responsable de traitement).
 
 ### 3.1 Cloisonnement [T]
 

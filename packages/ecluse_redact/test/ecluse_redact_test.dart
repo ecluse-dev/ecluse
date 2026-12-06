@@ -46,14 +46,11 @@ void main() {
       expect(result.maskedText, contains('[RPPS_1]'));
       expect(result.maskedText, contains('[IBAN_1]'));
 
-      // "Dr Costa" (re-mention par patronyme seul, plus loin dans le
-      // document) réutilise désormais le jeton de "Dr Nadia Costa" — la
-      // restauration harmonise donc cette re-mention sur la forme
-      // complète (conséquence assumée et documentée, voir le groupe de
-      // tests dédié plus bas et `LIMITES.md`).
+      // "Dr Costa" (re-mention par patronyme seul) garde le numéro de
+      // "Dr Nadia Costa" avec une variante (P2-400) : la restauration est
+      // exacte, plus d'harmonisation sur la forme complète.
       final restored = Ecluse.restore(result.maskedText, result.mapping);
-      expect(restored, isNot(equals(sample.text)));
-      expect(restored, contains('Dr Nadia Costa ajuste'));
+      expect(restored, equals(sample.text));
     });
 
     test('une même valeur détectée reçoit toujours le même jeton', () async {
@@ -112,15 +109,18 @@ void main() {
       // Même personne, ordre nom/prénom inversé d'une mention à l'autre :
       // un LLM qui voit deux jetons différents pour la même personne
       // conclut à tort qu'il s'agit de deux professionnels distincts.
-      test('"Dubreuil Thomas" et "Thomas Dubreuil" reçoivent le même jeton',
+      test('"Dubreuil Thomas" et "Thomas Dubreuil" reçoivent le même numéro',
           () async {
         const text = 'Dubreuil Thomas anime la réunion. Plus tard, Thomas '
             'Dubreuil confirme le compte rendu.';
         final result = await Ecluse.redact(text);
 
+        // Même numéro (le LLM voit une seule personne), écritures distinctes
+        // = variantes (P2-400) : un jeton, une valeur.
         expect(result.maskedText, contains('[NOM_1]'));
+        expect(result.maskedText, contains('[NOM_1.2]'));
         expect(result.maskedText, isNot(contains('[NOM_2]')));
-        expect(result.mapping.length, 1);
+        expect(result.mapping.length, 2);
       });
 
       test('la casse seule ne crée pas non plus deux identités', () async {
@@ -150,78 +150,50 @@ void main() {
         expect(result.mapping.length, 2);
       });
 
-      // Conséquence assumée et documentée (voir LIMITES.md) : un même
-      // jeton ne peut restituer qu'UNE seule graphie au moment de la
-      // restauration (elle fonctionne par remplacement global du jeton
-      // dans la réponse du LLM, pas par position dans le texte d'origine).
-      // La cohérence d'identité pour le LLM est jugée plus importante que
-      // la fidélité mot-à-mot de l'ordre nom/prénom d'une re-mention —
-      // aucun caractère n'est perdu ni déplacé, seul l'ORDRE de la
-      // deuxième mention est harmonisé sur la première.
-      test(
-          'conséquence documentée : la restauration harmonise l\'ordre sur '
-          'la première mention', () async {
+      // P2-400 : plus d'harmonisation. Chaque écriture a son jeton
+      // (`[NOM_1]`, `[NOM_1.2]`), donc la restauration rend le texte
+      // d'origine à l'octet près, ordre nom/prénom compris.
+      test('la restauration rend l\'ordre nom/prénom de chaque mention',
+          () async {
         const text = 'Dubreuil Thomas anime la réunion. Plus tard, Thomas '
             'Dubreuil confirme le compte rendu.';
         final result = await Ecluse.redact(text);
         final restored = Ecluse.restore(result.maskedText, result.mapping);
 
-        expect(restored, isNot(equals(text)));
-        expect(restored, contains('Dubreuil Thomas anime'));
-        expect(restored, contains('Plus tard, Dubreuil Thomas confirme'));
+        expect(restored, equals(text));
       });
     });
 
     group(
         'mentions partielles — même identité que la mention complète, '
         'bug corrigé', () {
-      test('Cas 1 : "Dr Costa" réutilise le jeton de "Dr Nadia Costa"',
+      test('Cas 1 : "Dr Costa" reprend le numéro de "Dr Nadia Costa"',
           () async {
         const text = 'Dr Nadia Costa examine le patient. Costa confirme '
             'le diagnostic la semaine suivante.';
         final result = await Ecluse.redact(text);
 
-        expect(result.mapping.length, 1);
+        // Même numéro, deux écritures : `[NOM_1]` et `[NOM_1.2]` (P2-400).
+        expect(result.mapping.length, 2);
+        expect(result.maskedText, contains('[NOM_1.2]'));
         expect(result.maskedText, isNot(contains('Costa')));
-        // Même conséquence assumée que pour l'ordre nom/prénom inversé :
-        // la re-mention partielle est harmonisée sur la forme complète
-        // lors de la restauration.
         final restored = Ecluse.restore(result.maskedText, result.mapping);
-        expect(restored, isNot(equals(text)));
-        // P2-343 : le titre « Dr » reste en clair, hors du masque, donc hors de
-        // la forme canonique harmonisée : la re-mention partielle (« Costa »)
-        // restaure le prénom et le patronyme, sans titre.
-        expect(
-          restored,
-          'Dr Nadia Costa examine le patient. Nadia Costa confirme le '
-          'diagnostic la semaine suivante.',
-        );
+        expect(restored, equals(text));
       });
 
       test(
-          'Cas 2 : "S. Reynaud" réutilise le jeton de "Mme Sandra '
+          'Cas 2 : "S. Reynaud" reprend le numéro de "Mme Sandra '
           'Reynaud" ; l\'initiale reste visible', () async {
         const text = 'Mme Sandra Reynaud dirige le service. S. Reynaud a '
             'signé le rapport.';
         final result = await Ecluse.redact(text);
 
-        expect(result.mapping.length, 1);
+        expect(result.mapping.length, 2);
         expect(result.maskedText, contains('S. ['));
         expect(result.maskedText, isNot(contains('Reynaud')));
-        // Même conséquence assumée : la re-mention partielle ("Reynaud",
-        // le seul segment masqué) est harmonisée sur la forme complète.
-        // L'initiale "S." reste visible (jamais masquée) : elle se retrouve
-        // donc, une fois restaurée, à côté de la forme complète, civilité
-        // comprise depuis P2-343 (« S. Mme Sandra Reynaud ») — effet
-        // cosmétique, pas une fuite ni une perte de caractère
-        // (`LIMITES.md`, civilité masquée avec le nom).
+        // P2-400 : restauration exacte, plus de « S. Mme Sandra Reynaud ».
         final restored = Ecluse.restore(result.maskedText, result.mapping);
-        expect(restored, isNot(equals(text)));
-        expect(
-          restored,
-          'Mme Sandra Reynaud dirige le service. S. Mme Sandra Reynaud a '
-          'signé le rapport.',
-        );
+        expect(restored, equals(text));
       });
 
       test(
@@ -329,31 +301,25 @@ void main() {
     });
 
     test(
-        'comptes rendus RCP/HAD, ESAT, EHPAD : harmonisation attendue et '
-        'documentée (Cas 1 — chaque document re-mentionne son médecin par '
-        'civilité + patronyme seul)', () async {
+        'comptes rendus RCP/HAD, ESAT, EHPAD : restauration exacte malgré la '
+        'ré-mention du médecin par civilité + patronyme seul (P2-400)',
+        () async {
       // Ces trois documents contiennent, de façon parfaitement réaliste,
       // une re-mention "Dr <Nom>" après une présentation complète
-      // "Dr <Prénom> <Nom>" — exactement le cas d'usage que ce chantier
-      // corrige. La restauration harmonise la re-mention sur la forme
-      // complète (même conséquence assumée que pour l'ordre nom/prénom
-      // inversé, voir LIMITES.md) : le patronyme n'est jamais dupliqué en
-      // clair, mais le texte restauré n'est plus, à cet endroit précis, un
-      // octet-pour-octet du texte d'origine.
+      // "Dr <Prénom> <Nom>". Depuis P2-400 chaque écriture a son jeton
+      // (`[NOM_n]`, `[NOM_n.k]`) : le texte restauré est identique à
+      // l'octet près, et le patronyme n'est jamais en clair dans le masque.
       final cases = [
         (
           sample: compteRenduSample,
-          expectedRestored: 'Dr Nadia Costa ajuste',
           surname: 'Costa',
         ),
         (
           sample: compteRenduEsatSample,
-          expectedRestored: 'Le Dr Paul Ricard signale',
           surname: 'Ricard',
         ),
         (
           sample: compteRenduEhpadSample,
-          expectedRestored: 'Le Dr Camille Vidal présente',
           surname: 'Vidal',
         ),
       ];
@@ -363,9 +329,7 @@ void main() {
         final result = await Ecluse.redact(sample.text);
         final restored = Ecluse.restore(result.maskedText, result.mapping);
 
-        expect(restored, isNot(equals(sample.text)), reason: sample.title);
-        expect(restored, contains(testCase.expectedRestored),
-            reason: sample.title);
+        expect(restored, equals(sample.text), reason: sample.title);
         // Aucune fuite : le patronyme complet n'apparaît nulle part dans
         // le texte masqué envoyé au LLM.
         expect(result.maskedText, isNot(contains(testCase.surname)),

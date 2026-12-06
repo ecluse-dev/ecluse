@@ -56,7 +56,7 @@ void main() {
 /// « M. Antoine Lacombe » puis « m. antoine lacombe » recevaient deux jetons,
 /// la civilité de genre comptant comme un segment du nom en minuscules.
 void casseMixte() {
-  test('même identité, casses différentes : un seul jeton', () async {
+  test('même identité, casses différentes : un seul numéro', () async {
     final dossier = Dossier();
     final a = await Ecluse.redact('Rendez-vous avec M. Antoine Lacombe.',
         dossier: dossier);
@@ -64,11 +64,13 @@ void casseMixte() {
         dossier: dossier);
     final c = await Ecluse.redact('RENDEZ-VOUS AVEC M. ANTOINE LACOMBE.',
         dossier: dossier);
-    final jeton = RegExp(r'\[NOM_\d+\]');
-    final ja = jeton.firstMatch(a.maskedText)?.group(0);
+    // Même numéro de personne ; chaque écriture distincte a sa variante
+    // (P2-400) : seul le numéro de base est comparé.
+    final jeton = RegExp(r'\[NOM_(\d+)(?:\.\d+)?\]');
+    final ja = jeton.firstMatch(a.maskedText)?.group(1);
     expect(ja, isNotNull);
-    expect(jeton.firstMatch(b.maskedText)?.group(0), ja, reason: b.maskedText);
-    expect(jeton.firstMatch(c.maskedText)?.group(0), ja, reason: c.maskedText);
+    expect(jeton.firstMatch(b.maskedText)?.group(1), ja, reason: b.maskedText);
+    expect(jeton.firstMatch(c.maskedText)?.group(1), ja, reason: c.maskedText);
   });
 
   test('civilités de sexe différent : toujours deux jetons', () async {

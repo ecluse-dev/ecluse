@@ -90,8 +90,9 @@ devient `[NOM_1]`, et la table de correspondance garde « M. Jean Dupont ». Le
 genre est un indice de ré-identification. Un **titre professionnel** (« Dr »,
 « Pr », « Me », « Mgr », « Prof. ») reste en clair, hors du masque : « Dr Martin »
 devient « Dr `[NOM_1]` ». Conséquence pour la restauration : une même personne
-citée plus loin sans civilité (« Dupont ») reçoit le même jeton et est restaurée
-sous la forme la plus complète, civilité comprise (`LIMITES.md`, § 5.3).
+citée plus loin sans civilité (« Dupont ») reçoit le même numéro et une variante
+(`[NOM_1.2]`) : chaque écriture est restaurée telle qu'elle était écrite, civilité
+comprise (`LIMITES.md`, § 5.3).
 
 ## Restauration tolérante mais jamais approximative
 

@@ -82,11 +82,14 @@ void main() {
   });
 
   group('une même personne, un seul jeton', () {
-    test('« M. Julien Chevrier » puis « Chevrier » : même jeton', () async {
+    // P2-400 : même personne, même numéro ; l'écriture distincte reçoit une
+    // variante, la restauration est exacte.
+    test('« M. Julien Chevrier » puis « Chevrier » : même numéro', () async {
       const texte = 'M. Julien Chevrier est venu. Chevrier repart.';
       final r = await Ecluse.redact(texte);
-      expect(r.maskedText, equals('[NOM_1] est venu. [NOM_1] repart.'),
+      expect(r.maskedText, equals('[NOM_1] est venu. [NOM_1.2] repart.'),
           reason: r.maskedText);
+      expect(Ecluse.restore(r.maskedText, r.mapping), equals(texte));
     });
 
     test('un couple reste deux personnes', () async {
@@ -97,10 +100,14 @@ void main() {
       expect(Ecluse.restore(r.maskedText, r.mapping), equals(texte));
     });
 
-    test('casse différente, même personne, même jeton', () async {
+    test('casse différente, même personne, même numéro', () async {
       const texte = 'M. Antoine Lacombe. Plus tard : m. antoine lacombe.';
       final r = await Ecluse.redact(texte);
-      expect(r.mapping.length, equals(1), reason: r.maskedText);
+      // Une écriture par jeton (P2-400) : deux jetons, un seul numéro.
+      expect(r.mapping.length, equals(2), reason: r.maskedText);
+      expect(r.mapping.jetons.every((j) => j.startsWith('[NOM_1')), isTrue,
+          reason: r.maskedText);
+      expect(Ecluse.restore(r.maskedText, r.mapping), equals(texte));
     });
   });
 

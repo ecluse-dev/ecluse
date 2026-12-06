@@ -1,44 +1,42 @@
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
-/// Relecture d'octobre 2026 (P1-26) : la carte de restauration doit suivre
-/// ce que dit `LIMITES.md` §5.3 (forme la plus complète, aucun caractère
-/// perdu), et deux personnes de sexes différents ne doivent pas être
-/// fusionnées sur un patronyme commun.
+/// Relecture d'octobre 2026 (P1-26), reprise par P2-400 : la restauration est
+/// exacte (chaque écriture d'un nom a son jeton, `[NOM_1]`, `[NOM_1.2]`),
+/// plus d'harmonisation sur la forme la plus complète ; deux personnes de
+/// sexes différents ne sont pas fusionnées sur un patronyme commun.
 void main() {
   Future<(RedactResult, String)> aller(String texte) async {
     final r = await Ecluse.redact(texte);
     return (r, Ecluse.restore(r.maskedText, r.mapping));
   }
 
-  group('forme la plus complète', () {
+  group('une valeur par jeton, restauration exacte (P2-400)', () {
     test('patronyme seul puis titre + prénom + nom', () async {
-      final (r, restaure) = await aller(
-        'Costa arrive. Dr Nadia Costa part. Nadia Costa revient.',
-      );
-      // P2-343 : le titre « Dr » reste en clair, hors de la forme restaurée.
-      expect(r.mapping.entrees.map((e) => e.$2).toSet(), {'Nadia Costa'});
-      // Aucune mention ne perd le prénom ni le titre à la restauration.
-      expect(restaure, contains('Nadia'));
-      expect(restaure.contains('Dr Nadia Costa part'), isTrue);
-      expect(restaure.split('Costa').length - 1, 3);
+      const texte = 'Costa arrive. Dr Nadia Costa part. Nadia Costa revient.';
+      final (r, restaure) = await aller(texte);
+      // Trois écritures, un seul numéro : « Nadia Costa » (hors titre) est la
+      // même surface aux deux dernières mentions.
+      expect(
+          r.mapping.entrees.map((e) => e.$2).toSet(), {'Costa', 'Nadia Costa'});
+      expect(r.mapping.jetons.every((j) => j.startsWith('[NOM_1')), isTrue);
+      expect(restaure, texte);
     });
 
     test('titre + patronyme puis titre + prénom + nom', () async {
-      final (r, restaure) = await aller(
-        'Dr Costa arrive. Plus tard Dr Nadia Costa part.',
-      );
-      expect(r.mapping.entrees.map((e) => e.$2).toSet(), {'Nadia Costa'});
-      expect(restaure, isNot(contains('Dr Costa')));
+      const texte = 'Dr Costa arrive. Plus tard Dr Nadia Costa part.';
+      final (r, restaure) = await aller(texte);
+      expect(
+          r.mapping.entrees.map((e) => e.$2).toSet(), {'Costa', 'Nadia Costa'});
+      expect(restaure, texte);
     });
 
-    test('mention complète en premier : inchangé', () async {
-      final (r, restaure) = await aller(
-        'Mme Alice Martin est là. Mme Martin part.',
-      );
-      // P2-343 : la civilité fait partie de la forme restaurée.
-      expect(r.mapping.entrees.map((e) => e.$2).toSet(), {'Mme Alice Martin'});
-      expect(restaure, 'Mme Alice Martin est là. Mme Alice Martin part.');
+    test('mention complète en premier : une variante pour la courte', () async {
+      const texte = 'Mme Alice Martin est là. Mme Martin part.';
+      final (r, restaure) = await aller(texte);
+      expect(r.mapping.entrees.map((e) => e.$2).toSet(),
+          {'Mme Alice Martin', 'Mme Martin'});
+      expect(restaure, texte);
     });
   });
 
@@ -58,14 +56,18 @@ void main() {
       expect(restaure, texte);
     });
 
-    test('même sexe, même patronyme : toujours fusionnés', () async {
-      final (r, _) = await aller('M. Jean Dupont est là. M. Dupont part.');
-      expect(r.mapping.length, 1);
+    test('même sexe, même patronyme : toujours le même numéro', () async {
+      const texte = 'M. Jean Dupont est là. M. Dupont part.';
+      final (r, restaure) = await aller(texte);
+      expect(r.maskedText, '[NOM_1] est là. [NOM_1.2] part.');
+      expect(restaure, texte);
     });
 
-    test('sans civilité : fusion inchangée', () async {
-      final (r, _) = await aller('Dr Nadia Costa part. Costa revient.');
-      expect(r.mapping.length, 1);
+    test('sans civilité : même numéro, une variante', () async {
+      const texte = 'Dr Nadia Costa part. Costa revient.';
+      final (r, restaure) = await aller(texte);
+      expect(r.maskedText, 'Dr [NOM_1] part. [NOM_1.2] revient.');
+      expect(restaure, texte);
     });
   });
 }

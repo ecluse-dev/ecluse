@@ -4,8 +4,9 @@ import 'dart:io';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:shelf/shelf.dart';
 
-/// Jeton typé tel que produit par `Ecluse.redact` : `[NOM_1]`, `[NIR_2]`…
-final _tokenPattern = RegExp(r'\[([A-Z_]+)_(\d+)\]');
+/// Jeton typé tel que produit par `Ecluse.redact` : `[NOM_1]`, `[NIR_2]`…, ou
+/// variante d'écriture d'un nom `[NOM_1.2]` (P2-400, groupe 3).
+final _tokenPattern = RegExp(r'\[([A-Z_]+)_(\d+)(?:\.(\d+))?\]');
 
 /// Table de correspondance d'une session du sas.
 ///
@@ -23,6 +24,9 @@ final class SasSession {
   final Map<String, String> _valueByToken = {};
   final Map<String, String> _tokenByIdentity = {};
   final Map<String, int> _counterByLabel = {};
+
+  /// Dernier numéro de variante attribué par jeton de base de session.
+  final Map<String, int> _variantesParBase = {};
   DateTime lastUse = DateTime.now();
 
   /// Masque [text] et renvoie le texte masqué avec des jetons de session,
@@ -32,7 +36,13 @@ final class SasSession {
     final result = await Ecluse.redact(text);
 
     final sessionTokenByLocal = <String, String>{};
-    for (final (jeton, valeur) in result.mapping.entrees) {
+    // Les jetons de base d'abord : une variante locale `[NOM_n.k]` se rattache
+    // au jeton de session de sa base locale `[NOM_n]`.
+    final entrees = [...result.mapping.entrees];
+    entrees.sort((a, b) =>
+        (_tokenPattern.matchAsPrefix(a.$1)?.group(3) == null ? 0 : 1) -
+        (_tokenPattern.matchAsPrefix(b.$1)?.group(3) == null ? 0 : 1));
+    for (final (jeton, valeur) in entrees) {
       final match = _tokenPattern.matchAsPrefix(jeton);
       if (match == null || match.end != jeton.length) {
         // Jeton de forme inattendue : on refuse plutôt que de laisser
@@ -41,10 +51,28 @@ final class SasSession {
       }
       final label = match.group(1)!;
       final identity = '$label:$valeur';
+      if (match.group(3) == null) {
+        sessionTokenByLocal[jeton] = _tokenByIdentity.putIfAbsent(identity, () {
+          final next = (_counterByLabel[label] ?? 0) + 1;
+          _counterByLabel[label] = next;
+          final token = '[${label}_$next]';
+          _valueByToken[token] = valeur;
+          return token;
+        });
+        continue;
+      }
+      // Variante : sa base locale est toujours dans la même table (sans
+      // `Dossier`, la variante naît dans le même texte que sa base). Sans elle,
+      // refus : jamais de renumérotation au hasard.
+      final baseLocale = '[${label}_${match.group(2)}]';
+      final baseSession = sessionTokenByLocal[baseLocale];
+      if (baseSession == null) {
+        throw StateError('Variante de jeton sans base.');
+      }
       sessionTokenByLocal[jeton] = _tokenByIdentity.putIfAbsent(identity, () {
-        final next = (_counterByLabel[label] ?? 0) + 1;
-        _counterByLabel[label] = next;
-        final token = '[${label}_$next]';
+        final j = (_variantesParBase[baseSession] ?? 1) + 1;
+        _variantesParBase[baseSession] = j;
+        final token = '${baseSession.substring(0, baseSession.length - 1)}.$j]';
         _valueByToken[token] = valeur;
         return token;
       });

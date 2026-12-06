@@ -6,7 +6,12 @@ import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:ecluse_reference/ecluse_reference.dart';
 
 /// Forme d'un jeton produit par `Ecluse.redact` : `[NOM_1]`, `[EMAIL_2]`…
-final RegExp _jeton = RegExp(r'\[[A-Z_]+_\d+\]');
+final RegExp _jeton = RegExp(r'\[[A-Z_]+_\d+(?:\.\d+)?\]');
+
+/// Jeton qui protège un passage de forme jeton du texte d'origine (P2-400,
+/// reprise 1) : il remplace un passage plus court ou plus long, donc il décale
+/// les positions comme une entité.
+final RegExp _jetonDeLitteral = RegExp(r'\[LITTERAL_\d+\]');
 
 /// Associe chaque entité au jeton qui la remplace dans [masque].
 ///
@@ -14,17 +19,43 @@ final RegExp _jeton = RegExp(r'\[[A-Z_]+_\d+\]');
 /// chevauchement) est remplacée par un jeton : le jeton de l'entité i commence
 /// à (position d'origine - décalage cumulé) dans le texte masqué, ce qui évite
 /// de les retrouver par recherche (un jeton littéral du texte d'origine ne
-/// peut pas être pris pour un jeton produit). Une entité dont le jeton n'est
-/// pas retrouvé est omise : l'appelant compare les longueurs.
+/// peut pas être pris pour un jeton produit). Avec [texte] et [table], les
+/// passages de forme jeton remplacés par `[LITTERAL_n]` entrent dans le
+/// décalage : la valeur du jeton dans [table] dit ce qu'il a remplacé. Une
+/// entité dont le jeton n'est pas retrouvé est omise : l'appelant compare les
+/// longueurs.
 List<Map<String, dynamic>> mentionsAvecJeton(
   String masque,
-  List<DetectedEntity> entites,
-) {
+  List<DetectedEntity> entites, {
+  String? texte,
+  TableDeCorrespondance? table,
+}) {
   final sortie = <Map<String, dynamic>>[];
   var curseur = 0;
   var position = 0;
+  final avecLitteraux = texte != null &&
+      table != null &&
+      table.jetons.any((j) => j.startsWith('[LITTERAL_'));
   for (final e in entites) {
-    position += e.start - curseur;
+    if (avecLitteraux) {
+      // Parcours simultané de l'intervalle d'origine et du masqué.
+      var o = curseur;
+      while (o < e.start) {
+        final l = _jetonDeLitteral.matchAsPrefix(masque, position);
+        final valeur = l == null ? null : table[l.group(0)!];
+        if (valeur != null &&
+            o + valeur.length <= e.start &&
+            texte.startsWith(valeur, o)) {
+          o += valeur.length;
+          position = l!.end;
+        } else {
+          o++;
+          position++;
+        }
+      }
+    } else {
+      position += e.start - curseur;
+    }
     final m = _jeton.matchAsPrefix(masque, position);
     if (m != null) {
       position = m.end;
@@ -144,7 +175,8 @@ Future<void> main(List<String> arguments) async {
     final identique = restaure == texte;
     if (!identique) nonRestaures++;
 
-    final sortie = mentionsAvecJeton(resultat.maskedText, resultat.entities);
+    final sortie = mentionsAvecJeton(resultat.maskedText, resultat.entities,
+        texte: texte, table: resultat.mapping);
     if (sortie.length != resultat.entities.length) {
       sansJeton += resultat.entities.length - sortie.length;
       stderr.writeln('ALERTE : jeton introuvable (document ${doc['id']})');

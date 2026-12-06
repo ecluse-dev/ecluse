@@ -34,8 +34,12 @@ void main() {
     ('', '', {}),
     (
       'M. Jean Dupont puis M. Dupont ; Mme Dupont rappelle.',
-      '[NOM_1] puis [NOM_1] ; [NOM_2] rappelle.',
-      {'[NOM_1]': 'M. Jean Dupont', '[NOM_2]': 'Mme Dupont'}
+      '[NOM_1] puis [NOM_1.2] ; [NOM_2] rappelle.',
+      {
+        '[NOM_1]': 'M. Jean Dupont',
+        '[NOM_1.2]': 'M. Dupont',
+        '[NOM_2]': 'Mme Dupont'
+      }
     ),
   ];
 
@@ -72,8 +76,7 @@ void main() {
         expect(avec.warnings, sans.warnings);
         expect(avec.entities.length, sans.entities.length);
         expect(avec.risque, isNotNull);
-        // La restauration est celle d'avant (la fusion « Dupont » reste le
-        // cas connu de LIMITES.md § 5.3), pas nécessairement le texte d'origine.
+        // La restauration est celle d'avant ; exacte depuis P2-400.
         expect(Ecluse.restore(avec.maskedText, avec.mapping),
             Ecluse.restore(sans.maskedText, sans.mapping));
       });

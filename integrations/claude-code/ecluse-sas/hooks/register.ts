@@ -11,7 +11,7 @@ import type { Register } from 'claude-code'
 // Écluse local (Dart), indexée par l'id de session.
 
 const LOOPBACK = /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/
-const TOKEN = /\[[A-Z_]+_\d+\]/
+const TOKEN = /\[[A-Z_]+_\d+(?:\.\d+)?\]/
 
 // Restaurations déjà calculées, pour ne pas rappeler le moteur à chaque redessin.
 const restored = new Map<string, string>()

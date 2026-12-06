@@ -33,7 +33,9 @@ abstract interface class LlmClient {
 const String tokenPreservationSystemPrompt =
     'Le texte contient des identifiants entre crochets, par exemple '
     "[NOM_1]. Conserve-les strictement à l'identique dans ta réponse, sans "
-    'jamais les reformuler ni les remplacer.';
+    'jamais les reformuler ni les remplacer. Un identifiant tel que [NOM_1.2] '
+    'désigne la même personne que [NOM_1], écrite autrement : recopie-le tel '
+    'quel, point compris.';
 
 /// Client pour l'API Messages d'Anthropic (Claude).
 ///
