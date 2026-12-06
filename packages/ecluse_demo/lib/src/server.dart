@@ -6,6 +6,7 @@ import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:shelf/shelf.dart';
 
+import 'exemples_medico_social.dart';
 import 'llm_client.dart';
 import 'redact_service.dart';
 
@@ -28,6 +29,21 @@ Handler buildHandler({
     }
     if (request.method == 'GET' && path == 'api/samples') {
       return _handleSamples();
+    }
+    if (request.method == 'GET' && path == 'api/etat') {
+      return _jsonResponse({
+        ...redactService.etat.toJson(),
+        'rapportDpo': false,
+      });
+    }
+    if (request.method == 'GET' && path == 'api/export') {
+      return _handleExport(request, redactService);
+    }
+    if (request.method == 'POST' && path == 'api/apercu') {
+      return _handleApercu(request, redactService);
+    }
+    if (request.method == 'POST' && path == 'api/apercu/risque') {
+      return _handleApercuRisque(request, redactService);
     }
     if (request.method == 'POST' && path == 'api/process') {
       return _handleProcess(request, redactService);
@@ -119,7 +135,7 @@ Future<Response> _serveIndex(Directory webDirectory) async {
 
 Response _handleSamples() {
   final payload = [
-    for (final sample in demoSamples)
+    for (final sample in [...demoSamples, ...exemplesMedicoSocial])
       {
         'title': sample.title,
         'text': sample.text,
@@ -155,8 +171,24 @@ Future<Response> _handleProcess(
 
   stdout.writeln('Écluse démo : requête reçue (${text.length} caractères).');
 
+  final apercuId = body['apercuId'];
   try {
-    final result = await redactService.process(text, instruction: instruction);
+    final ProcessResult result;
+    if (apercuId == null) {
+      result = await redactService.process(text, instruction: instruction);
+    } else {
+      final DecisionApercu decision;
+      try {
+        decision = _lireDecision(body);
+      } on FormatException catch (e) {
+        return _jsonResponse({'error': e.message});
+      }
+      if (apercuId is! String) {
+        return _jsonResponse({'error': 'Identifiant d\'aperçu illisible.'});
+      }
+      result = await redactService.processApercu(apercuId, decision,
+          text: text, instruction: instruction);
+    }
     stdout.writeln(
       'Écluse démo : trajet complet effectué '
       '(${result.entities.length} entités masquées).',
@@ -176,11 +208,174 @@ Future<Response> _handleProcess(
       ],
       'warnings': result.warnings,
       'risque': _encodeRisque(result.risque),
+      'simule': result.simule,
     });
   } on LlmError catch (error) {
     stdout.writeln("Écluse démo : erreur LLM ('${error.message}').");
     return _jsonResponse({'error': error.message});
+  } on ApercuException catch (error) {
+    stdout.writeln('Écluse démo : aperçu refusé.');
+    return _jsonResponse({'error': 'Aperçu refusé : ${error.message}'});
+  } on DossierFermeException {
+    return _jsonResponse({'error': 'Aperçu refusé : dossier fermé.'});
   }
+}
+
+/// Types qu'un ajout manuel peut porter : jamais `secret` (refusé par
+/// `Apercu`), ni les identifiants à clé de contrôle (un ajout à la main n'a
+/// pas de clé à valider).
+const Map<String, EntityType> _typesAjoutables = {
+  'nom': EntityType.nom,
+  'adresse': EntityType.adresse,
+  'telephone': EntityType.telephone,
+  'email': EntityType.email,
+  'dateNaissance': EntityType.dateNaissance,
+  'etablissement': EntityType.etablissement,
+  'maladieRare': EntityType.maladieRare,
+};
+
+/// Décision de l'utilisateur : `refusees` (entiers) et `ajouts`
+/// (`{start, end, type}`). Toute forme inattendue est un refus explicite.
+DecisionApercu _lireDecision(Map<String, dynamic> body) {
+  final refusees = <int>{};
+  final r = body['refusees'] ?? const <Object?>[];
+  if (r is! List) throw const FormatException('Décision illisible (refusees).');
+  for (final id in r) {
+    if (id is! int) {
+      throw const FormatException('Décision illisible (refusees).');
+    }
+    refusees.add(id);
+  }
+  final ajouts = <AjoutManuel>[];
+  final a = body['ajouts'] ?? const <Object?>[];
+  if (a is! List) throw const FormatException('Décision illisible (ajouts).');
+  for (final item in a) {
+    if (item is! Map<String, dynamic>) {
+      throw const FormatException('Décision illisible (ajouts).');
+    }
+    final start = item['start'];
+    final end = item['end'];
+    final type = _typesAjoutables[item['type']];
+    if (start is! int || end is! int || type == null) {
+      throw const FormatException(
+          'Ajout illisible ou de type non autorisé (le type secret '
+          'ne peut pas être ajouté).');
+    }
+    ajouts.add(AjoutManuel(start, end, type));
+  }
+  return DecisionApercu(refusees: refusees, ajouts: ajouts);
+}
+
+/// Premier temps du mode « Vérifier avant d'envoyer » : détecte sans masquer
+/// ni appeler le LLM. La réponse porte les valeurs (elles vont au navigateur
+/// local, comme dans `/api/process`), jamais la table de correspondance.
+Future<Response> _handleApercu(
+  Request request,
+  RedactService redactService,
+) async {
+  final parsed = await _readJsonObject(request, _maxProcessBodyBytes);
+  if (parsed is Response) return parsed;
+  final body = parsed as Map<String, dynamic>;
+  final text = body['text'];
+  final instruction = body['instruction'];
+  if (text is! String || text.trim().isEmpty) {
+    return _jsonResponse({'error': 'Aucun texte à traiter.'});
+  }
+  if (instruction is! String || instruction.trim().isEmpty) {
+    return _jsonResponse({'error': 'Aucune consigne fournie pour le LLM.'});
+  }
+  try {
+    final r = await redactService.propose(text, instruction: instruction);
+    final p = r.proposition;
+    stdout.writeln('Écluse démo : aperçu : ${p.entites.length} entités '
+        'proposées.');
+    return _jsonResponse({
+      'apercuId': r.apercuId,
+      'expireDans': r.expireDansSecondes,
+      'entites': [
+        for (final e in p.entites)
+          {
+            'id': e.id,
+            'type': e.type.name,
+            'start': e.start,
+            'end': e.end,
+            'value': e.valeur,
+            'confidence': e.confiance,
+            'aVerifier': e.aVerifier,
+            ..._refusabilite(e),
+          },
+      ],
+      'risque': _encodeRisque(p.risque),
+    });
+  } on LlmError catch (error) {
+    return _jsonResponse({'error': error.message});
+  }
+}
+
+/// Ce que l'utilisateur ne peut jamais décocher dans la démo, avec le motif
+/// affiché dans la page (décision 70, Q1).
+Map<String, Object> _refusabilite(EntiteProposee e) {
+  if (e.type == EntityType.secret) {
+    return {'refusable': false, 'motif': 'secret : toujours masqué'};
+  }
+  if (e.tier == DetectorTier.structural) {
+    return {
+      'refusable': false,
+      'motif': 'clé de contrôle valide : toujours masqué',
+    };
+  }
+  return {'refusable': true};
+}
+
+/// Recalcule le rapport de risque pour une décision, sans consommer
+/// l'aperçu ni rien modifier.
+Future<Response> _handleApercuRisque(
+  Request request,
+  RedactService redactService,
+) async {
+  final parsed = await _readJsonObject(request, _maxProcessBodyBytes);
+  if (parsed is Response) return parsed;
+  final body = parsed as Map<String, dynamic>;
+  final id = body['apercuId'];
+  if (id is! String) {
+    return _jsonResponse({'error': 'Identifiant d\'aperçu illisible.'});
+  }
+  try {
+    final decision = _lireDecision(body);
+    final risque = await redactService.risqueApercu(id, decision);
+    return _jsonResponse({'risque': _encodeRisque(risque)});
+  } on FormatException catch (e) {
+    return _jsonResponse({'error': e.message});
+  } on ApercuException catch (e) {
+    return _jsonResponse({'error': 'Aperçu refusé : ${e.message}'});
+  } on DossierFermeException {
+    return _jsonResponse({'error': 'Aperçu refusé : dossier fermé.'});
+  }
+}
+
+/// Récapitulatif AIPD de la session (`format=md|txt`) : comptes par type,
+/// jamais une valeur. Seuil abaissé et « session de démonstration » dans
+/// l'en-tête (décision 70, Q2).
+Response _handleExport(Request request, RedactService redactService) {
+  final audit = redactService.audit;
+  if (audit == null) {
+    return _errorResponse(404, 'Aucun journal pour cette session.');
+  }
+  final format = request.url.queryParameters['format'] ?? 'md';
+  if (format != 'md' && format != 'txt') {
+    return _errorResponse(400, 'Format inconnu (md ou txt).');
+  }
+  final md = format == 'md';
+  return Response.ok(
+    md ? audit.markdown() : audit.texte(),
+    headers: {
+      'content-type':
+          md ? 'text/markdown; charset=utf-8' : 'text/plain; charset=utf-8',
+      'content-disposition':
+          'attachment; filename="${audit.nomFichierBase}.$format"',
+      'cache-control': 'no-store',
+    },
+  );
 }
 
 /// Reçoit un fichier déposé (`{filename, bytes}`, `bytes` en base64) et

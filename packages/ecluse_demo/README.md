@@ -19,20 +19,27 @@ Variables d'environnement :
 
 | Variable | Requise | Défaut | Rôle |
 |---|---|---|---|
-| `ANTHROPIC_API_KEY` | oui | — | Clé API Anthropic, jamais en dur dans le code. |
+| `ANTHROPIC_API_KEY` | oui, sauf mode répétition | — | Clé API Anthropic, lue dans l'environnement seulement : jamais en dur, ni dans une réponse, une page, un export ou un journal. |
+| `ECLUSE_DEMO_REPETITION` | non | — | `1` (ou l'option `--repetition`) : **mode répétition**, réponse simulée localement, sans IA et sans aucun appel réseau. `jeton-altere` ajoute le scénario d'un jeton rendu sans crochets. Jamais activé automatiquement : sans clé et sans cette variable, la démo refuse de démarrer. |
 | `ECLUSE_LLM_MODEL` | non | `claude-sonnet-5` | Modèle Claude utilisé. |
 | `PORT` | non | `8080` | Port d'écoute local. |
-| `ECLUSE_REFERENCE` | non | `../ecluse_reference/assets` | Dossier des données publiques (communes, professions, Orphanet, prénoms de l'INSEE). Présent : la démo affiche le rapport de risque, masque les maladies rares et les prénoms INSEE suivis d'un patronyme (P2-151) ; absent : la démo tourne sans. |
+| `ECLUSE_REFERENCE` | non | `ecluse_reference/assets` à côté du paquet (résolu depuis le script) | Dossier des données publiques (communes, professions, Orphanet, prénoms de l'INSEE). Présent : la démo affiche le rapport de risque, masque les maladies rares et les prénoms INSEE suivis d'un patronyme (P2-151). Absent : la page l'affiche en avertissement et le démarrage le dit ; **ne pas montrer la démo dans cet état**. |
 
 Si vous préférez un fichier `.env`, il est déjà couvert par le
 `.gitignore` racine (`.env*`) — ne jamais le committer.
 
 ## Ce que fait la démo
 
-1. Vous collez un texte (ou chargez un des deux documents d'exemple).
+1. Vous collez un texte (ou chargez un des sept documents d'exemple, dont
+   trois du secteur médico-social, tous synthétiques).
 2. Un seul bouton, « Envoyer à l'IA » : aucune étape manuelle de
    préparation, conformément au principe « embarqué et transparent » de
-   la démo.
+   la démo. En option, l'interrupteur **« Vérifier avant d'envoyer »**
+   (désactivé à chaque chargement de la page) ajoute un aperçu : chaque passage
+   détecté est une case cochée, on peut en décocher ou en ajouter à la main.
+   *Décocher, c'est envoyer ce passage en clair à l'IA.* Les secrets et les
+   identifiants à clé de contrôle valide (NIR, RPPS, IBAN) ne se décochent pas
+   dans la démo.
 3. Le serveur masque le texte localement (`Ecluse.redact`, package
    `ecluse_redact`), envoie **uniquement le texte masqué** à Claude avec
    une consigne système lui demandant explicitement de préserver les
@@ -50,6 +57,31 @@ Si vous préférez un fichier `.env`, il est déjà couvert par le
    (entités surlignées), texte envoyé à l'IA (jetons + compteur), réponse
    brute de l'IA, résultat final restauré.
 
+## Mode répétition
+
+`ECLUSE_DEMO_REPETITION=1 dart run bin/serve.dart` répète la démo hors ligne.
+La réponse est un gabarit qui recopie les jetons reçus (`ClientSimule`, qui
+n'importe aucun client réseau : un test le vérifie). Elle est étiquetée en
+permanence : bandeau « MODE RÉPÉTITION », panneau « Réponse simulée », champ
+JSON `simule`, nom et en-tête de l'export. **Ce n'est pas une IA** : ne pas
+commenter cette réponse comme une analyse.
+
+## Export de la session
+
+Deux liens sous les panneaux : récapitulatif AIPD en Markdown ou en texte
+(`GET /api/export?format=md|txt`), tiré d'un journal d'audit en mémoire (deux
+entrées par envoi : texte et consigne), perdu à l'arrêt. Comptes par type,
+jamais une valeur. Le seuil d'agrégation est **abaissé à 1** pour la démo
+(5 par défaut dans `ecluse_audit`) : l'en-tête le dit, ainsi que « session de
+démonstration » (et « simulée »). Ce n'est pas un registre ni une attestation.
+Le rapport DPO est annoncé « bientôt » et inactif tant que P2-422 n'est pas
+fusionnée.
+
+## Déroulé et liste de vérification
+
+Voir [DEROULE.md](DEROULE.md) : parcours de 5 minutes, ce qu'il ne faut pas
+promettre, liste de vérification avant rendez-vous.
+
 ## Garanties
 
 - La table de correspondance jeton ↔ valeur réelle (`RedactResult.mapping`, une
@@ -60,18 +92,21 @@ Si vous préférez un fichier `.env`, il est déjà couvert par le
   — jamais le texte original.
 - Les logs serveur (stdout) n'affichent que des événements de haut
   niveau (nombre de caractères, nombre d'entités masquées) — jamais de
-  contenu.
+  contenu, de position ni de valeur.
+- Aperçu : le dossier (donc la table) est gardé en mémoire entre les deux
+  requêtes, à usage unique, 10 minutes au plus, 8 aperçus au plus ; il est
+  fermé à l'expiration, à l'éviction, après l'envoi et après tout refus.
 - Toute erreur réseau ou d'API est interceptée et renvoyée comme message
   clair à l'interface (`{"error": "..."}`), jamais comme plantage du
   serveur.
 
 ## Hors périmètre de cette démo
 
-Pas d'OCR, pas de score de ré-identification, pas de journal d'audit
-chaîné, pas de chiffrement de la table de correspondance (elle reste en
-mémoire process), pas de mode « aperçu + validation » — le mode par
-défaut est automatique et transparent de bout en bout. Voir
-`BRIEF_DEMO.md` à la racine du monorepo.
+Pas d'OCR, pas de chiffrement de la table de correspondance (elle reste en
+mémoire process), pas de journal d'audit écrit sur disque (celui de la
+session est en mémoire). Le mode par défaut est automatique et transparent de
+bout en bout ; l'aperçu est une option. La spec de cette démo est
+`agent/specs/P2-417.md`.
 
 ## Sas pour Claude Code
 

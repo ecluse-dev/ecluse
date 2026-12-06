@@ -62,11 +62,11 @@ void main() {
     expect(html, contains('synthétiques'));
   });
 
-  test('un bouton par exemple proposé par la démo', () {
-    for (var i = 0; i < demoSamples.length; i++) {
-      expect(html, contains('id="sample-$i-btn"'), reason: '$i');
-      expect(html, contains('loadSample($i)'), reason: '$i');
-    }
+  test('les boutons d\'exemple sont générés depuis /api/samples (P2-418)', () {
+    // Plus de bouton codé en dur : la page lit la liste du serveur.
+    expect(html, contains("fetch('/api/samples')"));
+    expect(html, contains('id="samples-btns"'));
+    expect(html, isNot(contains('id="sample-0-btn"')));
   });
 
   test('le gras de l\'IA est rendu sur les panneaux 3 et 4', () {

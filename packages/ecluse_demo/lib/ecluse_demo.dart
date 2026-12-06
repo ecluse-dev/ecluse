@@ -2,7 +2,12 @@
 /// restore, servi localement dans le navigateur.
 library;
 
+export 'src/apercu_store.dart';
+export 'src/client_simule.dart';
+export 'src/demarrage.dart';
+export 'src/exemples_medico_social.dart';
 export 'src/llm_client.dart';
 export 'src/redact_service.dart';
 export 'src/sas_server.dart';
 export 'src/server.dart';
+export 'src/session_audit.dart';

@@ -11,6 +11,8 @@ environment:
 resolution: workspace
 
 dependencies:
+  ecluse_audit:
+    path: ../ecluse_audit
   ecluse_core:
     path: ../ecluse_core
   ecluse_ingest:
