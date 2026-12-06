@@ -138,15 +138,46 @@ final class FinessDetector implements Detector {
   /// groupes passent Luhn (un cas sur dix) est masqué à confiance basse :
   /// sur-masquage assumé, comme pour neuf chiffres collés.
   ///
-  /// Refusé quand un quatrième groupe de trois ou de cinq chiffres suit : ce
-  /// sont les trois premiers groupes d'un SIRET « 732 829 320 00009 » (le SIREN
-  /// y est déjà masqué avec lui, test `finess_siret_test`), d'un IBAN groupé
-  /// ou d'un montant « 1 234 567 890 123 », pas un FINESS. Un nombre voisin
-  /// de un, deux ou quatre chiffres (âge, date, année) n'écarte rien.
+  /// Un quatrième groupe de trois ou cinq chiffres (code postal, montant) est
+  /// lu par [_candidateGroupe333Suivi] depuis P2-403, dans un second passage :
+  /// un seul `allMatches` ne rend pas de matchs qui se chevauchent, et
+  /// « 961 744 518 705 » masquait « 744 518 705 » (un FINESS lu aujourd'hui)
+  /// derrière « 961 744 518 », de clé fausse. Un nombre voisin de un, deux ou
+  /// quatre chiffres (âge, date, année) n'écarte rien.
   static final RegExp _candidateGroupe333 = RegExp(
     r'(?<![0-9])[0-9]{3} [0-9]{3} [0-9]{3}(?![0-9])'
     r'(?!(?: [0-9]{3}| [0-9]{5})(?![0-9]))',
   );
+
+  /// Les mêmes trois groupes quand un quatrième groupe de trois ou cinq
+  /// chiffres les suit (P2-403) : « 137 535 563 25000 » (code postal),
+  /// « 400 206 793 150 euros » (montant). Seul le SIRET de clé juste, que le
+  /// motif SIRET masque en entier, est écarté (voir [_debutDunSiretJuste]).
+  static final RegExp _candidateGroupe333Suivi = RegExp(
+    r'(?<![0-9])[0-9]{3} [0-9]{3} [0-9]{3}(?![0-9])'
+    r'(?=(?: [0-9]{3}| [0-9]{5})(?![0-9]))',
+  );
+
+  /// Vrai si les neuf chiffres groupés « 732 829 320 » de [start, end) sont
+  /// suivis d'un cinquième groupe qui fait, avec eux, un SIRET écrit en 3-3-3-5
+  /// de clé de Luhn juste (P2-403).
+  ///
+  /// Avant P2-403, le motif 3-3-3 refusait tout nombre suivi d'un groupe de
+  /// trois ou cinq chiffres : un FINESS suivi d'un code postal ou d'un montant
+  /// (« 137 535 563 25000 », « 400 206 793 150 euros ») partait en clair. Seul
+  /// le SIRET de clé juste, que le motif SIRET masque en entier, reste écarté
+  /// ici. Un IBAN groupé ou un montant « 1 234 567 890 123 » dont les trois
+  /// premiers groupes passent Luhn (un cas sur dix) est désormais masqué à
+  /// confiance basse : sur-masquage assumé, jamais une fuite.
+  static bool _debutDunSiretJuste(String raw, int start, int end) {
+    if (end - start != 11 || end + 6 > raw.length) return false;
+    final suite = raw.substring(end, end + 6);
+    if (!RegExp(r'^ [0-9]{5}$').hasMatch(suite)) return false;
+    if (end + 6 < raw.length && RegExp(r'[0-9]').hasMatch(raw[end + 6])) {
+      return false;
+    }
+    return isLuhnValid(raw.substring(start, end + 6).replaceAll(' ', ''));
+  }
 
   /// Fenêtre de recherche du mot-clé de contexte, en caractères de chaque
   /// côté du match (sur le texte brut).
@@ -284,6 +315,7 @@ final class FinessDetector implements Detector {
       ...compaction.candidates(_candidate),
       ...compaction.candidates(_candidateGroupe),
       ...compaction.candidates(_candidateGroupe333),
+      ...compaction.candidates(_candidateGroupe333Suivi),
     ]..sort((a, b) => a.start - b.start);
     for (final match in candidats) {
       final digits = match.text.replaceAll(' ', '');
@@ -292,6 +324,9 @@ final class FinessDetector implements Detector {
       final start = match.start;
       final end = match.end;
       if (!vus.add((start, end))) continue;
+      // Les trois premiers groupes d'un SIRET de clé juste sont son SIREN, que
+      // l'entité SIRET (plus longue) masque déjà : pas de FINESS en double.
+      if (_debutDunSiretJuste(raw, start, end)) continue;
       final (hasContext, siren) = _lectureDuNombre(raw, start, end);
       // Sans contexte, neuf chiffres suivis d'un groupe court à lettre de
       // confusion d'OCR (« 697 296 556 I1 ») sont un identifiant plus long

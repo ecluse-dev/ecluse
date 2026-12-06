@@ -49,9 +49,12 @@ void main() {
   test('même avec un libellé (« IBAN : »), le passage reste signalé', () async {
     // Limite écrite dans `LIMITES.md` : la garde ne regarde pas le libellé. Un
     // IBAN à clé fausse en groupes de trois derrière « IBAN : » n'est plus masqué
-    // en entier ; l'avertissement est ce qui reste.
+    // en entier ; l'avertissement est ce qui reste. Depuis P2-403, trois
+    // groupes de trois chiffres suivis d'un groupe de trois ou cinq chiffres
+    // sont lus aussi comme un FINESS quand leur clé passe : des morceaux de ce
+    // faux IBAN sont masqués en plus (jamais moins), le passage reste signalé.
     final r = await Ecluse.redact('IBAN : $trois');
-    expect(r.maskedText, contains(trois.substring(0, 8)));
+    expect(r.maskedText, isNot('IBAN : $trois'));
     expect(avertissements(r), hasLength(1));
   });
 }
