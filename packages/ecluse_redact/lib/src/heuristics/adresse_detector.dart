@@ -152,16 +152,23 @@ final class AdresseDetector implements EntityDetector {
   /// le numéro qui suit (« CEDEX 9 », « Cedex 09 ») restait en clair, comme
   /// « cedex » en minuscules ou après une virgule (mesure P2-157 : 53
   /// adresses sur 155 du corpus flou adversarial). Le numéro n'est lu
-  /// qu'**après le mot « CEDEX »** et sur la même ligne, 1 ou 2 chiffres
-  /// (1 à 99 ; « CEDEX 2026 dossiers », « CEDEX 9e étage » : le nombre reste
+  /// qu'**après le mot « CEDEX »** et sur la même ligne, 1 à 3 chiffres
+  /// (1 à 999 ; « CEDEX 2026 dossiers », « CEDEX 9e étage » : le nombre reste
   /// en clair) : un nombre qui suit une commune sans CEDEX n'est jamais
   /// absorbé (« 70000 VESOUL 3 agents »).
+  ///
+  /// P2-410 : le numéro peut avoir trois chiffres (« Cedex 123 ») et le mot
+  /// peut s'écrire « Cédex » ([_cedex]) ; sans cela le numéro restait en clair
+  /// derrière une adresse masquée (« [ADRESSE] 01 ») : mesure P2-405, 120
+  /// documents sur 120 des deux écritures en mise en page `cp_ligne`. Le
+  /// numéro ne franchit jamais une fin de ligne ([_h] n'en contient pas).
   static const _suffixeCedex = '(?:(?:,?$_h*$_cedex)?(?<=$_cedex)'
-      '(?:$_h+\\d{1,2}(?![\\dA-Za-zÀ-ÿ]))?)?';
+      '(?:$_h+\\d{1,3}(?![\\dA-Za-zÀ-ÿ]))?)?';
 
-  /// « cedex » dans toutes les casses (le motif d'adresse est sensible à la
-  /// casse), jamais collé à une lettre qui suit.
-  static const _cedex = '[Cc][Ee][Dd][Ee][Xx](?![A-Za-zÀ-ÿ])';
+  /// « cedex » dans toutes les casses et avec l'accent (« Cédex », P2-410), le
+  /// motif d'adresse étant sensible à la casse ; jamais collé à une lettre qui
+  /// suit.
+  static const _cedex = '[Cc][EeÉé][Dd][EeÉé][Xx](?![A-Za-zÀ-ÿ])';
 
   /// Blanc horizontal : espace, tabulation, espace insécable (U+00A0), espace
   /// fine insécable (U+202F). Jamais un saut de ligne.
@@ -330,7 +337,7 @@ final class AdresseDetector implements EntityDetector {
   /// pièce du motif).
   static final RegExp _finitParCedex = RegExp(
     '(?<![A-Za-zÀ-ÿ0-9])$_cedex'
-    '(?:$_h+\\d{1,2})?\$',
+    '(?:$_h+\\d{1,3})?\$',
     caseSensitive: false,
   );
 
@@ -499,6 +506,13 @@ final class AdresseDetector implements EntityDetector {
   }
 
   static bool _estChiffre(int c) => c >= 0x30 && c <= 0x39;
+
+  /// Le texte [s] contient au moins deux sauts de ligne (une ligne vide entre
+  /// deux lignes, P2-410).
+  static bool _contientDeuxSautsDeLigne(String s) {
+    final premier = s.indexOf('\n');
+    return premier >= 0 && s.indexOf('\n', premier + 1) >= 0;
+  }
 
   /// Début de la ligne qui contient [pos], sans remonter de plus de [max]
   /// caractères : `max(début de ligne, pos - max)` (P2-373).
@@ -1152,10 +1166,13 @@ final class AdresseDetector implements EntityDetector {
       // P2-409 : derrière un mot (et non un chiffre), seule une ligne
       // « commune connue + Cedex » compte.
       final apresMot = apresChiffre && !_estChiffre(text.codeUnitAt(cp - 2));
+      // P2-410 : une ligne vide entre le code postal et la ligne suivante.
+      final ligneVide = _contientDeuxSautsDeLigne(m.group(0)!);
       final finCommune = _finCommuneLigneSuivante(text, debutSuite,
-          contexteAdresse: !apresChiffre && _contexteAdresse(text, m.start),
-          formeSeule: !apresChiffre,
-          seulementCedex: apresMot,
+          contexteAdresse:
+              !apresChiffre && !ligneVide && _contexteAdresse(text, m.start),
+          formeSeule: !apresChiffre && !ligneVide,
+          seulementCedex: apresMot || ligneVide,
           departement: _departementDuCodePostal(text.substring(cp, cp + 5)));
       if (finCommune != null) {
         if (claimed.chevauche(cp, finCommune)) continue;
@@ -1167,18 +1184,53 @@ final class AdresseDetector implements EntityDetector {
           confidence: 0.55,
         ));
         claimed.add(_Range(cp, finCommune));
-      } else if (!apresChiffre && _personneLigneSuivante(text, debutSuite)) {
+      } else if (!apresChiffre &&
+          !ligneVide &&
+          _personneLigneSuivante(text, debutSuite)) {
         results.add(_codePostalSeul(text, cp));
         claimed.add(_Range(cp, cp + 5));
       }
+    }
+
+    // P2-410 : « 75148 paris cedex 01 » en minuscules, code postal et commune
+    // sur la même ligne, dans un texte qui n'est pas tout en minuscules (la
+    // recapitalisation de `MinusculesRecapitaliseDetector` ne s'y applique
+    // pas : « Mme Durand⏎75148 paris cedex 01 » restait en clair, mesure
+    // P2-405, 24 documents sur 60). Même exigence que derrière un mot (P2-409) :
+    // la ligne est lue seulement si elle finit par « Cedex » et que ce qui le
+    // précède est une grande commune ou une commune du département du code
+    // postal ; sans « Cedex », ou avec une commune inconnue, rien ne change.
+    claimed.fige();
+    for (final m in _codePostalMinusculeCedex.allMatches(text)) {
+      final cp = m.start;
+      final debutLigne = m.start + m.group(0)!.indexOf(m.group(2)!);
+      final ligne = m.group(2)!.trimRight();
+      final cedex = _cedexFinDeLigne.firstMatch(ligne);
+      if (cedex == null) continue;
+      final fin = _finSiCommuneCedex(cedex, debutLigne + ligne.length,
+          _departementDuCodePostal(m.group(1)!));
+      if (fin == null || claimed.chevauche(cp, fin)) continue;
+      results.add(DetectedEntity(
+        type: EntityType.adresse,
+        start: cp,
+        end: fin,
+        value: text.substring(cp, fin),
+        confidence: 0.55,
+      ));
+      claimed.add(_Range(cp, fin));
     }
 
     // Arrondissement de Paris, Lyon ou Marseille (P2-277) : « 69003 Lyon 3e ».
     for (var i = 0; i < results.length; i++) {
       final e = results[i];
       if (e.type != EntityType.adresse) continue;
-      final fin = _finAvecArrondissement(text, e.end);
+      var fin = _finAvecArrondissement(text, e.end);
       if (fin == e.end) continue;
+      // P2-410 : « 75003 Paris 19e Cedex » : « Cedex » (et son numéro) derrière
+      // l'arrondissement écrit font partie de l'adresse ; la commune seule en
+      // était la fin avant, « Cedex » restait en clair (mesure P2-405).
+      final cedexApres = _cedexApresArrondissement.matchAsPrefix(text, fin);
+      if (cedexApres != null) fin = cedexApres.end;
       results[i] = DetectedEntity(
         type: e.type,
         start: e.start,
@@ -1224,10 +1276,24 @@ final class AdresseDetector implements EntityDetector {
   /// P2-409 : le code postal peut aussi fermer une ligne après un mot
   /// (« Albane Marchetti 75830⏎Paris Cedex 09 ») ; [_finCommuneLigneSuivante]
   /// n'y lit alors qu'une ligne « commune connue + Cedex » (`apresMot`).
+  ///
+  /// P2-410 : une ligne vide peut séparer le code postal de la commune
+  /// (« 75579⏎⏎Paris Cedex 03 », mesure P2-405). Avec elle, seule une ligne
+  /// « commune connue + Cedex » est lue, comme derrière un mot : deux
+  /// paragraphes dont le second commence par un nom de ville restent séparés.
   static final RegExp _codePostalSurSaLigne = RegExp(
     '(?:^$_h*|(?<=[^\\s][ \\u00A0\\u202F]))(?<!\\d)(\\d{5})(?!\\d)'
-    '$_h*\\r?\\n$_h*',
+    '$_h*\\r?\\n(?:$_h*\\r?\\n)?$_h*',
     multiLine: true,
+  );
+
+  /// Code postal suivi, sur la même ligne, d'un texte qui commence par une
+  /// minuscule (P2-410) ; la ligne, 120 caractères au plus, va jusqu'à sa fin.
+  /// Le jugement (« finit par Cedex », commune connue) est fait à part.
+  static final RegExp _codePostalMinusculeCedex = RegExp(
+    '(?<!\\d)(\\d{5})$_h+(\\p{Ll}[^\\n\\r]{0,120})(?=\\r?\$)',
+    multiLine: true,
+    unicode: true,
   );
 
   /// Entité de nom de `[debut, fin)` (fenêtre bornée sur la ligne, comme
@@ -1329,6 +1395,12 @@ final class AdresseDetector implements EntityDetector {
   );
 
   static const _cedexAccentue = '[Cc][EeÉé][Dd][EeÉé][Xx](?![A-Za-zÀ-ÿ])';
+
+  /// « Cedex » et son numéro facultatif (1 à 3 chiffres), derrière un
+  /// arrondissement écrit, sur la même ligne (P2-410).
+  static final RegExp _cedexApresArrondissement = RegExp(
+    '(?:,?$_h+|$_h*-$_h*)$_cedex(?:$_h+\\d{1,3}(?![\\dA-Za-zÀ-ÿ]))?',
+  );
 
   /// Arrondissement écrit derrière une grande commune (« Paris 6e », « Lyon
   /// 3ème », « Marseille 1er ») : retiré avant de chercher la commune.
