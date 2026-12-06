@@ -71,15 +71,54 @@ final class TelephoneDetector implements EntityDetector {
     ')(?![0-9])',
   );
 
-  /// Date en chiffres au début d'une fenêtre : « 05/01/1999 », « 08 03 2006 »,
-  /// « 08.03.06 » ou « 01/1999 » (P2-404). Jour, mois et année sont lus large :
-  /// la lecture ajoutée ne fait que **masquer davantage**.
+  /// Date en chiffres : « 05/01/1999 », « 08 03 2006 », « 08.03.06 »,
+  /// « 01/1999 » ou à espaces insécables (« 08⍽03⍽2006 », NBSP et U+202F, P2-414).
+  /// Jour, mois et année sont lus large : la lecture ajoutée ne fait que
+  /// **masquer davantage**. Cherchée dans le texte entier, parce que la fenêtre
+  /// du numéro peut commencer **au milieu** de la date (P2-414 : « 08/03/2006
+  /// 0311 082 555 » donne la fenêtre « 03/2006 0311 », le jour est avant).
+  static final RegExp _date =
+      RegExp(r'(?:[0-9]{1,2}[ .\-/\u00A0\u202F]){1,2}[0-9]{2,4}(?![0-9])');
+
+  /// Jour (un ou deux chiffres et son séparateur) juste avant une fenêtre qui
+  /// commence au mois, non précédé d'un chiffre.
+  static final RegExp _jourAvant =
+      RegExp(r'(?<![0-9])[0-9]{1,2}[ .\-/\u00A0\u202F]$');
+
+  /// Début d'une date en chiffres à l'intérieur d'une fenêtre (P2-404).
   static final RegExp _dateEnTete =
       RegExp(r'^(?:[0-9]{1,2}[ .\-/]){1,2}[0-9]{2,4}(?![0-9])');
 
   /// Blancs (espaces, retours, tabulation, insécables) entre une date et le
   /// numéro qui la suit.
   static final RegExp _blancs = RegExp(r'[\s\u00A0\u202F]+');
+
+  /// Appelle [ajoute] sur chaque morceau de [debut, fin) que les lectures
+  /// [posees] (triées par début) ne couvrent pas, sans blancs de rive.
+  static void _ajouteNonCouvert(String texte, int debut, int fin,
+      List<(int, int)> posees, void Function(int, int) ajoute) {
+    void morceau(int a, int b) {
+      while (a < b && _bord.hasMatch(texte[a])) {
+        a++;
+      }
+      while (b > a && _bord.hasMatch(texte[b - 1])) {
+        b--;
+      }
+      if (b > a && _unChiffre.hasMatch(texte.substring(a, b))) ajoute(a, b);
+    }
+
+    var courant = debut;
+    for (final (a, b) in posees) {
+      if (b <= courant) continue;
+      if (a >= fin) break;
+      if (a > courant) morceau(courant, a);
+      if (b > courant) courant = b;
+    }
+    if (courant < fin) morceau(courant, fin);
+  }
+
+  static final RegExp _bord = RegExp(r'[\s.\-/\u00A0\u202F]');
+  static final RegExp _unChiffre = RegExp(r'[0-9]');
 
   @override
   List<DetectedEntity> detect(String text) {
@@ -124,6 +163,32 @@ final class TelephoneDetector implements EntityDetector {
       if (reel == null) continue;
       ajoute(reel.start, reel.end);
       ajoute(match.start, reel.end);
+    }
+
+    // P2-414 : formes que la lecture de P2-404 ne couvre pas (date à espaces
+    // insécables, fenêtre qui commence au milieu de la date, numéro à tirets
+    // ou 4-3-3). Cette lecture **ne remplace jamais** une lecture ci-dessus
+    // (première reprise : une lecture plus large écartait celle de `main` et
+    // laissait la fin d'un numéro en clair quand un nombre court précédait
+    // la date). Elle n'est retenue que sur les caractères qu'aucun autre
+    // candidat ne couvre : chaque candidat est découpé autour des lectures
+    // déjà posées, sans jamais en retirer ni en raccourcir une.
+    final posees = [for (final r in results) (r.start, r.end)]
+      ..sort((a, b) => a.$1 - b.$1);
+    for (final match in fenetres) {
+      // Date qui commence à la fenêtre (« 08⍽03⍽2006 04 », « 03/2006 0311 »).
+      final date = _date.matchAsPrefix(text, match.start);
+      if (date == null) continue;
+      final blancs = _blancs.matchAsPrefix(text, date.end);
+      if (blancs == null) continue;
+      final reel = _pattern.matchAsPrefix(text, blancs.end);
+      if (reel == null) continue;
+      // Fenêtre commencée au mois : le jour qui précède fait partie de la date.
+      var debut = match.start;
+      final jour = _jourAvant
+          .firstMatch(text.substring(debut < 4 ? 0 : debut - 4, debut));
+      if (jour != null) debut -= jour.group(0)!.length;
+      _ajouteNonCouvert(text, debut, reel.end, posees, ajoute);
     }
     results.sort((a, b) => a.start - b.start);
     return results;
