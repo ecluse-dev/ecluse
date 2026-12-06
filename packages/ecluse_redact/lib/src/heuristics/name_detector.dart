@@ -1616,7 +1616,8 @@ final class NameDetector implements EntityDetector {
       if (before == null && !_enVerification) {
         final patro =
             _matchPrevVirguleEnCapitales(text, match.start, match.end) ??
-                _matchPrevVirguleEspacee(text, match.start, match.end);
+                _matchPrevVirguleEspacee(text, match.start, match.end) ??
+                _matchPrevVirguleMixte(text, match.start, match.end);
         if (patro != null &&
             !claimed.overlaps(patro.start, patro.end) &&
             !_touche(voisins ??= _candidatsVoisins(text), patro)) {
@@ -1989,6 +1990,92 @@ final class NameDetector implements EntityDetector {
     if (!_patronymeEnCapitalesAdmis(word, head.substring(0, match.start))) {
       return null;
     }
+    return _WordSpan(debut + match.start, debut + match.start + word.length);
+  }
+
+  /// Mots en casse de titre qui ouvrent une phrase devant « , Prénom » sans être
+  /// un patronyme (« Demain, Paul arrive », « Lundi, Marie sort ») : refusés par
+  /// [_matchPrevVirguleMixte]. Formes comparées sans accent, en minuscules.
+  /// Liste fermée : un mot courant absent d'ici est masqué en trop (sens
+  /// « masquer davantage »), jamais un nom laissé en clair (P2-401).
+  static const Set<String> _motsDePhraseMixtes = {
+    'demain', 'hier', 'aujourdhui', 'ensuite', 'alors', 'puis', 'enfin', //
+    'finalement', 'malheureusement', 'heureusement', 'normalement', //
+    'apparemment', 'evidemment', 'ici', 'la', 'voici', 'voila', 'bref', //
+    'sinon', 'cependant', 'toutefois', 'neanmoins', 'pourtant', 'ainsi', //
+    'donc', 'or', 'car', 'mais', 'bien', 'sur', 'bonjour', 'bonsoir', //
+    'merci', 'cordialement', 'attention', 'urgent', 'note', 'rappel', //
+    'info', 'ps', 'nb', 'oui', 'non', 'peutetre', 'avant', 'apres', //
+    'matin', 'soir', 'midi', 'minuit', 'cette', 'ce', 'cet', 'tout', //
+    'tous', 'toutes', 'chaque', 'comme', 'quand', 'lorsque', 'pendant', //
+    'depuis', 'selon', 'suite', 'vu', 'recu', 'lundi', 'mardi', //
+    'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', 'janvier', //
+    'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', //
+    'septembre', 'octobre', 'novembre', 'decembre', 'printemps', 'ete', //
+    'automne', 'hiver', 'noel', 'pacques', 'madame', 'monsieur', //
+    'mademoiselle', 'docteur', 'professeur', 'maitre', 'soeur', //
+    'frere', 'pere', 'mere', 'fille', 'fils', 'epoux', 'epouse', 'mari', //
+    'femme', 'patient', 'patiente', 'residents', 'resident', 'residente', //
+  };
+
+  /// Patronyme en **casse de titre** avant « , Prénom » quand la phrase
+  /// **continue** après le prénom (« Costa, Thomas arrive demain »), ou `null`
+  /// (P2-401).
+  ///
+  /// Pourquoi : [_matchPrevVirguleEnCapitales] ne lit que les capitales (un mot
+  /// en casse de titre en tête de phrase est trop souvent un mot courant), si
+  /// bien que « Costa, Thomas arrive » masquait le prénom et laissait le
+  /// patronyme en clair (mesure P2-394 § 5 : 10 / 108 documents « deux noms »).
+  /// Garde-fous, qui rendent le comportement de `main` quand ils refusent : le
+  /// prénom est suivi d'un mot **en minuscules** (la phrase continue vraiment) ;
+  /// le mot n'est pas une formule d'adresse, un mot-cadre, un mot de liaison,
+  /// un jour, un mois ou un terme de parenté ([_motsDePhraseMixtes]) ; ni une
+  /// grande commune, ni la fin d'une adresse ou d'un établissement. Entité à
+  /// part, comme [_matchPrevVirguleEnCapitales] : l'entité du prénom reste celle
+  /// de `main`, le patronyme n'est retenu que s'il ne touche aucun candidat.
+  static _WordSpan? _matchPrevVirguleMixte(
+      String text, int prenomDebut, int prenomFin) {
+    final fin = prenomFin + 40 < text.length ? prenomFin + 40 : text.length;
+    final suite = text.substring(prenomFin, fin);
+    if (_apresPrenomVirgule.hasMatch(suite)) return null;
+    if (!RegExp(r'^[ \t  ]+\p{Ll}', unicode: true).hasMatch(suite)) {
+      return null;
+    }
+    final debut = prenomDebut > _fenetreMotPrecedent
+        ? prenomDebut - _fenetreMotPrecedent
+        : 0;
+    final head = text.substring(debut, prenomDebut);
+    final match = _nomVirgule.firstMatch(head);
+    if (match == null) return null;
+    final word = match.group(1)!;
+    if (word.length < 3 ||
+        _estEnCapitales(word) ||
+        _isExcludedAcronym(word) ||
+        RegExp('^(?:$_avantVirgule)\$').hasMatch(word)) {
+      return null;
+    }
+    final cle =
+        _foldAccents(word.toLowerCase()).replaceAll(RegExp("['’\\-]"), '');
+    if (_motsDePhraseMixtes.contains(cle) ||
+        _motsCadreNormalises.contains(_cleCadre(word)) ||
+        estMotNeutre(word.toLowerCase()) ||
+        _estStatut(word) ||
+        _estToponymeSaint(word) ||
+        verbesDeConsigne.contains(word.toLowerCase()) ||
+        communesGrandes.contains(_cleCommune(word))) {
+      return null;
+    }
+    if (match.start > 0) {
+      final avantMot = head[match.start - 1];
+      if (!RegExp(r'[ \t\n\r  (\[:;"«]').hasMatch(avantMot)) {
+        return null;
+      }
+    }
+    final avant = head.substring(0, match.start);
+    final finAvant = avant.length > _fenetreFinAdresse
+        ? avant.substring(avant.length - _fenetreFinAdresse)
+        : avant;
+    if (_finDAdresseOuDEtablissement.hasMatch(finAvant)) return null;
     return _WordSpan(debut + match.start, debut + match.start + word.length);
   }
 
