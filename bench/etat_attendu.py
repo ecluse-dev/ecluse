@@ -460,6 +460,11 @@ ATTENDU = [
         (r"^colonne de \d+ nombres de \d+ chiffres", 6,
          "colonnes de 9, 11 et 13 chiffres"),
     ]),
+    ("## prose et option prenomsInsee", [
+        (r"^TOTAL nouvelles détections : \d+$", 1,
+         "nouvelles détections de nom avec l'option, sur la prose (P2-415)"),
+        (r"^par premier mot : ", 1, "premiers mots des nouvelles détections"),
+    ]),
 ]
 
 # Identifiant derrière un libellé fort (P2-194) : plafond de documents
