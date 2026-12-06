@@ -1240,6 +1240,27 @@ final class AdresseDetector implements EntityDetector {
       );
     }
 
+    // P2-410 (reprise) : le numéro de « Cedex » n'est absorbé que s'il ne
+    // chevauche aucun autre candidat. Lu comme numéro, le début d'un
+    // téléphone (« Cedex 06 12 34 56 78 ») ou d'une date (« Cedex 12/03/1980 »)
+    // faisait chevaucher l'adresse et l'autre entité ; la résolution gardait
+    // l'adresse et les chiffres suivants partaient en clair (sonde sur #746,
+    // 15 cas). « Cedex » reste dans l'adresse, le numéro revient à l'autre
+    // détecteur : le résultat n'est jamais moins masqué que celui de `main`.
+    for (var i = 0; i < results.length; i++) {
+      final e = results[i];
+      if (e.type != EntityType.adresse) continue;
+      final fin = _finSansNumeroCedexChevauchant(text, e);
+      if (fin == e.end) continue;
+      results[i] = DetectedEntity(
+        type: e.type,
+        start: e.start,
+        end: fin,
+        value: text.substring(e.start, fin),
+        confidence: e.confidence,
+      );
+    }
+
     // P2-324 : cinq chiffres qui terminent un SIRET de clé juste, suivis d'un
     // mot (« 732 829 320 33565 puis »), ne sont pas un code postal : le SIRET
     // reste entier, sans quoi l'« adresse », plus longue, lui faisait perdre le
@@ -1257,6 +1278,37 @@ final class AdresseDetector implements EntityDetector {
     results.sort((a, b) => a.start - b.start);
     return results;
   }
+
+  /// Fin d'une adresse qui finit par « Cedex » et son numéro (1 à 3 chiffres) :
+  /// la fin de « Cedex » si le numéro chevauche un téléphone, un identifiant,
+  /// un courriel, un NIR ou un IBAN voisin, ou s'il est collé à une suite
+  /// « /chiffre », « .chiffre » ou « -chiffre » (date, numéro à séparateurs) ;
+  /// sinon la fin de l'adresse, inchangée (P2-410).
+  static int _finSansNumeroCedexChevauchant(String text, DetectedEntity e) {
+    final m = _cedexNumeroFinal.firstMatch(e.value);
+    if (m == null) return e.end;
+    final numero = m.group(2)!;
+    final debutNumero = e.end - numero.length;
+    final collee = e.end < text.length &&
+        RegExp('^[/.\\-]\\d').hasMatch(text.substring(
+            e.end, e.end + 2 > text.length ? text.length : e.end + 2));
+    var chevauche = collee;
+    if (!chevauche) {
+      for (final v in _entitesVoisines(text, debutNumero, e.end)) {
+        if (v.structurel && v.start < e.end && v.end > debutNumero) {
+          chevauche = true;
+          break;
+        }
+      }
+    }
+    return chevauche ? e.start + m.start + m.group(1)!.length : e.end;
+  }
+
+  /// « Cedex » (groupe 1) suivi de blancs et de son numéro (groupe 2) en fin
+  /// d'adresse (P2-410).
+  static final RegExp _cedexNumeroFinal = RegExp(
+    '(?<![A-Za-zÀ-ÿ])($_cedex)$_h+(\\d{1,3})\$',
+  );
 
   /// Titre professionnel qui reste en clair (décision du 30 novembre) : il peut
   /// séparer le code postal du nom.
@@ -1291,7 +1343,7 @@ final class AdresseDetector implements EntityDetector {
   /// minuscule (P2-410) ; la ligne, 120 caractères au plus, va jusqu'à sa fin.
   /// Le jugement (« finit par Cedex », commune connue) est fait à part.
   static final RegExp _codePostalMinusculeCedex = RegExp(
-    '(?<!\\d)(\\d{5})$_h+(\\p{Ll}[^\\n\\r]{0,120})(?=\\r?\$)',
+    '(?<![\\dA-Za-zÀ-ÿ])(\\d{5})$_h+(\\p{Ll}[^\\n\\r]{0,120})(?=\\r?\$)',
     multiLine: true,
     unicode: true,
   );
