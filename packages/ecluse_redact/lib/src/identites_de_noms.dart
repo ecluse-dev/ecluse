@@ -131,13 +131,14 @@ String _resolveNomToken(
   String text, {
   DetectedEntity? suivante,
 }) {
-  final segments = _nameSegments(entity.value);
+  final segmentsSeuls = _nameSegments(entity.value);
   // « MAS, Pierre » rendu en deux entités (P2-416) : le patronyme seul porte
   // aussi le prénom qui le suit, sinon il rejoindrait par inclusion une autre
   // personne du même patronyme (« Claire MAS ») ou serait rejoint par elle
   // (« Bastien MAS ») : le LLM lirait une seule personne.
   final prenomSuivant = _prenomDerrierePatronyme(entity, suivante, text, etat);
-  if (prenomSuivant != null) segments.add(prenomSuivant);
+  var segments = segmentsSeuls;
+  if (prenomSuivant != null) segments = {...segmentsSeuls, prenomSuivant};
   final gender =
       _genderBefore(text, entity.start) ?? _genreEnTete(entity.value);
   // Deux civilités de sexe différent désignent deux personnes, même avec un
@@ -148,16 +149,25 @@ String _resolveNomToken(
   // Seules les identités qui partagent au moins un segment avec la mention
   // peuvent correspondre (les deux sens de l'inclusion l'exigent) : l'index
   // évite de comparer chaque mention à toutes les identités du dossier (P2-64).
-  final matches = etat
-      .candidats(segments)
+  List<_NomIdentity> rattachables(Set<String> segs) => etat
+      .candidats(segs)
       .where(
         (identity) =>
             (etat.regle == RegleNoms.inclusion || identity.doc == docId) &&
             compatible(identity) &&
-            (segments.every(identity.segments.contains) ||
-                identity.segments.every(segments.contains)),
+            (segs.every(identity.segments.contains) ||
+                identity.segments.every(segs.contains)),
       )
       .toList();
+  var matches = rattachables(segments);
+  // Le prénom porté ne doit jamais créer d'ambiguïté (reprise 1) : si, avec
+  // lui, la mention correspond à plusieurs identités (« M. Pierre MAS » coupé
+  // en « Pierre » et « MAS » : deux identités pour une personne), on revient à
+  // la résolution du patronyme seul, celle d'avant P2-416.
+  if (prenomSuivant != null && matches.length > 1) {
+    segments = segmentsSeuls;
+    matches = rattachables(segments);
+  }
 
   if (matches.length == 1) {
     final identity = matches.single;
@@ -226,9 +236,30 @@ String? _prenomDerrierePatronyme(
   }
   final prenom = suivante.value.trim();
   if (prenom.isEmpty || prenom.contains(RegExp(r'[\s,]'))) return null;
+  // Reprise 1 : le mot suivant n'est porté que s'il est un prénom (casse
+  // « Prénom », connu de la liste des prénoms) et ni un patronyme établi ni un
+  // mot en capitales : « MAS, DUPONT » ou « MAS, Martin » (avec « Mme MARTIN »
+  // plus loin) est une énumération de patronymes, pas un « NOM, Prénom ».
+  final bas = prenom.toLowerCase();
+  final casseTitre = prenom == bas.replaceRange(0, 1, bas[0].toUpperCase());
+  if (!casseTitre || etat.patronymes.contains(bas) || !_estPrenomConnu(bas)) {
+    return null;
+  }
   final entre = text.substring(entity.end, suivante.start);
   if (!RegExp(r'^,[ \t\u00A0]?$').hasMatch(entre)) return null;
   return prenom.toLowerCase();
+}
+
+/// [mot] (minuscules) est-il dans la liste des prénoms français, avec ou sans
+/// accents ?
+bool _estPrenomConnu(String mot) {
+  const accents = {
+    'à': 'a', 'â': 'a', 'ä': 'a', 'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', //
+    'î': 'i', 'ï': 'i', 'ô': 'o', 'ö': 'o', 'ù': 'u', 'û': 'u', 'ü': 'u', //
+    'ÿ': 'y', 'ç': 'c', 'œ': 'oe', 'æ': 'ae', 'ñ': 'n', //
+  };
+  final plie = mot.split('').map((c) => accents[c] ?? c).join();
+  return frenchFirstNames.contains(mot) || frenchFirstNames.contains(plie);
 }
 
 /// Jeton de l'écriture [valeur] d'une identité déjà établie (P2-400) : celui

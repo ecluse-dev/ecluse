@@ -8,6 +8,7 @@ import 'package:ecluse_reference/ecluse_reference.dart'
 import 'heuristics/adresse_detector.dart';
 import 'heuristics/date_naissance_detector.dart';
 import 'heuristics/email_detector.dart';
+import 'heuristics/french_first_names.dart';
 import 'heuristics/etablissement_detector.dart';
 import 'heuristics/identifiant_cle_invalide_detector.dart';
 import 'heuristics/identifiant_detector.dart';
