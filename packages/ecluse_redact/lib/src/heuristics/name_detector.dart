@@ -1615,7 +1615,8 @@ final class NameDetector implements EntityDetector {
       // un candidat distinct, jamais un élargissement.
       if (before == null && !_enVerification) {
         final patro =
-            _matchPrevVirguleEnCapitales(text, match.start, match.end);
+            _matchPrevVirguleEnCapitales(text, match.start, match.end) ??
+                _matchPrevVirguleEspacee(text, match.start, match.end);
         if (patro != null &&
             !claimed.overlaps(patro.start, patro.end) &&
             !_touche(voisins ??= _candidatsVoisins(text), patro)) {
@@ -1904,8 +1905,19 @@ final class NameDetector implements EntityDetector {
       'Oui|Non|Voilà|Voila|Allô|Allo|Hello|Hi|Dear|Madame|Monsieur|Docteur|Dr|'
       'Mme|Mlle|Ensuite|Puis|Enfin|Aussi|Ainsi|Pourtant|Pardon|Désolé|Bravo|Ok|OK';
 
+  /// Le patronyme, puis une virgule, puis le prénom, sans espace avant la
+  /// virgule : la forme lue depuis toujours, inchangée (P2-398).
   static final RegExp _nomVirgule = RegExp(
     '($_cap),$_h+\$',
+  );
+
+  /// Même forme avec au moins une espace avant la virgule (ordinaire,
+  /// insécable, fine : « GARDE , Hélène » d'un traitement de texte ou d'un
+  /// PDF ; P2-398, mesure P2-393 : 37 cas sur 40 en clair). Lue à part de
+  /// [_nomVirgule] et jamais comme un élargissement de l'entité du prénom :
+  /// voir [_matchPrevVirguleEspacee].
+  static final RegExp _nomVirguleEspace = RegExp(
+    '($_cap)$_h+,$_h+\$',
   );
 
   static final RegExp _apresPrenomVirgule = RegExp(
@@ -1975,6 +1987,45 @@ final class NameDetector implements EntityDetector {
       }
     }
     if (!_patronymeEnCapitalesAdmis(word, head.substring(0, match.start))) {
+      return null;
+    }
+    return _WordSpan(debut + match.start, debut + match.start + word.length);
+  }
+
+  /// Patronyme avant « NOM , Prénom » (espace avant la virgule), ou `null`
+  /// (P2-398).
+  ///
+  /// Pourquoi une entité à part : la sonde sur #720 (140 régressions) a montré
+  /// qu'un nom élargi jusqu'au prénom chevauche l'établissement ou l'adresse
+  /// voisine (« Clinique des Lilas⏎GARDE , Hélène »), et la résolution des
+  /// chevauchements écarte l'ensemble, prénom compris. Ici l'entité du prénom
+  /// reste celle de `main` ; le patronyme est un candidat de plus, retenu
+  /// seulement s'il ne touche aucun autre candidat (voir [detect]). Le pire cas
+  /// est « comme `main` » : le prénom n'est jamais retiré.
+  static _WordSpan? _matchPrevVirguleEspacee(
+      String text, int prenomDebut, int prenomFin) {
+    final fin = prenomFin + 40 < text.length ? prenomFin + 40 : text.length;
+    final phraseContinue =
+        !_apresPrenomVirgule.hasMatch(text.substring(prenomFin, fin));
+    final debut = prenomDebut > _fenetreMotPrecedent
+        ? prenomDebut - _fenetreMotPrecedent
+        : 0;
+    final head = text.substring(debut, prenomDebut);
+    final match = _nomVirguleEspace.firstMatch(head);
+    if (match == null) return null;
+    final word = match.group(1)!;
+    if (_isExcludedAcronym(word) ||
+        RegExp('^(?:$_avantVirgule)\$').hasMatch(word)) {
+      return null;
+    }
+    if (match.start > 0) {
+      final avantMot = head[match.start - 1];
+      if (!RegExp(r'[ \t\n\r\u00A0\u202F(\[:;"«]').hasMatch(avantMot)) {
+        return null;
+      }
+    }
+    if (phraseContinue &&
+        !_patronymeEnCapitalesAdmis(word, head.substring(0, match.start))) {
       return null;
     }
     return _WordSpan(debut + match.start, debut + match.start + word.length);
