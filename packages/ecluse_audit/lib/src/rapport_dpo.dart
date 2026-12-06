@@ -1,0 +1,359 @@
+import 'package:ecluse_core/ecluse_core.dart';
+
+import 'aipd_rendu.dart';
+import 'audit_export.dart';
+import 'audit_verifier.dart';
+
+/// Version des textes du rapport DPO (titres, légendes, phrases fixes). À
+/// incrémenter à chaque changement d'un texte : la page cite la version qui l'a
+/// produite et le test d'or la compare. Distincte de [versionTextesAipd], dont
+/// la liste de limites est reprise telle quelle (une seule source).
+const int versionTextesDpo = 2;
+
+/// Contenu de la balise de politique de sécurité : défense en profondeur si la
+/// page était un jour modifiée puis ouverte dans un navigateur.
+const String politiqueSecuriteRapportDpo =
+    "default-src 'none'; style-src 'unsafe-inline'";
+
+/// Libellés en clair des types d'entité (`EntityType.name`). Liste fermée : un
+/// type qui n'est pas un `EntityType` connu n'est jamais affiché (décision 71) ;
+/// un type connu mais absent d'ici s'affiche avec « type non documenté ».
+const Map<String, String> _legendesTypes = {
+  'nir': 'numéro de sécurité sociale (NIR)',
+  'rpps': 'numéro RPPS de professionnel de santé',
+  'iban': 'IBAN français',
+  'finess': 'numéro FINESS d\'établissement',
+  'secret': 'secret technique (clé, jeton, mot de passe)',
+  'adeli': 'numéro ADELI',
+  'nom': 'nom de personne (estimation heuristique)',
+  'dateNaissance': 'date de naissance',
+  'adresse': 'adresse (estimation heuristique)',
+  'telephone': 'numéro de téléphone',
+  'email': 'adresse électronique',
+  'etablissement': 'nom d\'établissement (estimation heuristique)',
+  'ins': 'identité nationale de santé (INS)',
+  'identifiant': 'identifiant administratif étiqueté',
+  'pieceIdentite': 'numéro de pièce d\'identité',
+  'vehicule': 'plaque d\'immatriculation',
+  'reseau': 'adresse IP étiquetée',
+  'maladieRare': 'maladie rare rattachée à une personne',
+  'siren': 'numéro SIREN ou SIRET nommé',
+};
+
+/// Libellés en clair des codes de refus (`AuditReason.wire`). Liste fermée.
+const Map<String, String> _legendesRefus = {
+  'pdf_image': 'PDF sans texte (image), refusé',
+  'encrypted': 'fichier chiffré, refusé',
+  'unsupported_format': 'format non pris en charge, refusé',
+  'unreadable': 'fichier illisible, refusé',
+  'too_large': 'fichier trop volumineux, refusé',
+  'other': 'autre motif, refusé',
+};
+
+/// Phrase du rapport quand le journal est vide : une chaîne sans entrée n'a
+/// rien à vérifier, elle ne peut pas être dite « intacte ».
+const String mentionIntegriteNonVerifiable =
+    'intégrité non vérifiable sans entrée';
+
+/// Limites propres au rapport, ajoutées à [limitesAipd].
+const List<String> _limitesRapport = [
+  'Les quantités sont des appels et des détections, pas des documents ni des '
+      'personnes.',
+  'Les avertissements du moteur ne sont pas journalisés : ce rapport ne peut '
+      'ni les compter ni dire qu\'il n\'y en a pas eu.',
+  'Les refus de lecture d\'un fichier n\'apparaissent que si l\'application '
+      'les a écrits dans le journal : « 0 » ne veut pas dire que rien n\'a été '
+      'refusé.',
+  'Le seuil « moins de N » est provisoire.',
+];
+
+/// Rapport d'activité pour le DPO : une page HTML locale, imprimable, tirée
+/// d'un [AuditExport] (P2-422, `agent/specs/P2-421.md`).
+///
+/// **Un seul canal d'entrée** : seul l'export (déjà agrégé et masqué au seuil)
+/// entre ici. Aucune valeur tirée d'un texte ne peut donc apparaître : ce que
+/// l'export ne contient pas n'existe pas pour ce module. Le rapport ne
+/// recalcule rien (aucun total, aucune moyenne, aucun pourcentage : un nombre
+/// dérivé permettrait de retrouver par soustraction un compte masqué, P2-26),
+/// n'a aucune horloge (même export, mêmes octets), aucune entrée-sortie, aucun
+/// script, aucun lien et aucune ressource externe.
+abstract final class RapportDpo {
+  /// Nombre maximal de moteurs listés ; au-delà, « et N autres ».
+  static const int moteursAffiches = 20;
+
+  /// Rend la page.
+  ///
+  /// Lève une [FormatException] au motif fixe (jamais la valeur lue) si un
+  /// horodatage de l'export n'a pas la forme `AAAA-MM-JJ` ou
+  /// `AAAA-MM-JJTHH:MM:SSZ` d'une date réelle (décision 71) : mieux vaut un
+  /// refus qu'une page imprimée qui recopierait un texte libre.
+  static String html(AuditExport x) {
+    // Refus avant toute écriture : une page à moitié produite n'existe pas.
+    for (final h in [
+      if (x.premiere != null) x.premiere!,
+      if (x.derniere != null) x.derniere!,
+      for (final m in x.moteurs) m.depuis,
+    ]) {
+      if (!_horodatageLisible(h)) {
+        throw const FormatException(
+            'rapport DPO refusé : horodatage du journal illisible');
+      }
+    }
+    final b = StringBuffer();
+    final vide = x.premiere == null;
+    final rompue = x.verification is AuditBroken;
+
+    b
+      ..writeln('<!doctype html>')
+      ..writeln('<html lang="fr">')
+      ..writeln('<head>')
+      ..writeln('<meta charset="utf-8">')
+      ..writeln('<meta http-equiv="Content-Security-Policy" '
+          'content="$politiqueSecuriteRapportDpo">')
+      ..writeln('<title>Rapport d\'activité d\'Écluse</title>')
+      ..writeln('<style>$_css</style>')
+      ..writeln('</head>')
+      ..writeln('<body>')
+      ..writeln('<header>')
+      ..writeln('<h1>Rapport d\'activité d\'Écluse : état des lieux pour le '
+          'DPO</h1>');
+    final periode = vide
+        ? mentionAucuneDonnee
+        : '${_e(x.premiere!)}'
+            '${x.derniere != null && x.derniere != x.premiere ? ' à ${_e(x.derniere!)}' : ''}'
+            '${x.periodeAuJour ? ' (au jour : faible effectif)' : ''}';
+    b.writeln('<p>Période : $periode. Textes types : version '
+        '$versionTextesDpo.</p>');
+    if (rompue) {
+      final v = x.verification as AuditBroken;
+      b.writeln('<p class="alerte"><strong>⚠ À relire : chaîne du journal '
+          'rompue à l\'entrée ${v.index} (${_e(v.kind.name)}). Les chiffres '
+          'ci-dessous ne sont pas fiables.</strong></p>');
+    }
+    b
+      ..writeln('<p class="alerte"><strong>⚠ Ce rapport décrit ce qu\'Écluse a '
+          'détecté et masqué. Il ne prouve pas qu\'aucune donnée n\'a fui, '
+          'n\'atteste pas la conformité au RGPD et ne remplace ni registre ni '
+          'analyse d\'impact.</strong></p>')
+      ..writeln('</header>')
+      ..writeln('<main>');
+
+    // 1. Textes traités
+    b.writeln('<section>\n<h2>1. Textes traités</h2>');
+    if (vide) {
+      b.writeln('<p>$mentionAucuneDonnee.</p>');
+    }
+    b
+      ..writeln('<table><thead><tr><th scope="col">Opération</th>'
+          '<th scope="col">Quantité</th></tr></thead><tbody>')
+      ..writeln(_ligne('Appels à Écluse (opération « redact »)',
+          x.parOperation['redact'] ?? 0))
+      ..writeln(_ligne(
+          'Envois refusés pour secret détecté '
+          '(« secrets_refused »)',
+          x.parOperation['secrets_refused'] ?? 0))
+      ..writeln(_ligne('Refus de lecture d\'un fichier (« ingest_refused »)',
+          x.parOperation['ingest_refused'] ?? 0))
+      ..writeln('</tbody></table>')
+      ..writeln('<p>« Appels » : une entrée du journal par appel, pas un '
+          'document ni une personne. Les refus de fichier ne figurent que si '
+          'l\'application les a écrits dans le journal : « 0 » ne veut pas '
+          'dire que rien n\'a été refusé.</p>')
+      ..writeln('</section>');
+
+    // 2. Types de données masquées
+    b.writeln('<section>\n<h2>2. Types de données masquées</h2>');
+    if (vide) {
+      b.writeln('<p>$mentionAucuneDonnee.</p>');
+    } else if (x.entites.isEmpty) {
+      b.writeln('<p>Aucune entité détectée sur la période.</p>');
+    } else {
+      b.writeln('<table><thead><tr><th scope="col">Type</th>'
+          '<th scope="col">Légende</th><th scope="col">Quantité</th></tr>'
+          '</thead><tbody>');
+      for (final k in x.entites.keys.where(_typesConnus.contains).toList()
+        ..sort()) {
+        final legende = _legendesTypes[k] ?? 'type non documenté';
+        b.writeln('<tr><td>${_e(k)}</td><td>${_e(legende)}</td>'
+            '<td>${_e('${x.entites[k]}')}</td></tr>');
+      }
+      // Types inconnus : ni nom ni quantité (un nom libre peut être une
+      // valeur, et une somme serait un nombre dérivé, P2-26).
+      final inconnus = x.entites.keys.where((k) => !_typesConnus.contains(k));
+      if (inconnus.isNotEmpty) {
+        b.writeln('<tr><td>type non reconnu (${inconnus.length})</td>'
+            '<td>nom non affiché : absent de la liste des types d\'Écluse</td>'
+            '<td>non affichée</td></tr>');
+      }
+      b.writeln('</tbody></table>');
+    }
+    b
+      ..writeln('<p>Quantités = détections, pas personnes. Un type absent n\'a '
+          'pas été détecté ; il a pu être présent. « moins de ${x.seuil} » : '
+          'effectif trop faible pour être donné.</p>')
+      ..writeln('</section>');
+
+    // 3. Refus et motifs
+    b.writeln('<section>\n<h2>3. Refus et motifs</h2>');
+    if (vide) {
+      b.writeln('<p>$mentionAucuneDonnee.</p>');
+    } else if (x.refus.isEmpty) {
+      b.writeln('<p>Aucun refus de lecture journalisé sur la période.</p>');
+    } else {
+      b.writeln('<table><thead><tr><th scope="col">Code</th>'
+          '<th scope="col">Légende</th><th scope="col">Quantité</th></tr>'
+          '</thead><tbody>');
+      for (final k in x.refus.keys.toList()..sort()) {
+        final legende = _legendesRefus[k] ?? 'motif non documenté';
+        b.writeln('<tr><td>${_e(k)}</td><td>${_e(legende)}</td>'
+            '<td>${_e('${x.refus[k]}')}</td></tr>');
+      }
+      b.writeln('</tbody></table>');
+    }
+    b
+      ..writeln('<p>Un refus est un document non lu, donc non protégé : il ne '
+          'part pas, ou l\'application l\'a traité autrement. Écluse ne le '
+          'sait pas.</p>')
+      ..writeln('</section>');
+
+    // 4. Signaux à relire : cinq lignes, toujours présentes, dans cet ordre.
+    final secrets = x.parOperation['secrets_refused'];
+    b
+      ..writeln('<section>\n<h2>4. Signaux à relire</h2>')
+      ..writeln('<ul>')
+      ..writeln('<li>Chaîne du journal : ${switch (x.verification) {
+        AuditIntact() when vide => mentionIntegriteNonVerifiable,
+        AuditIntact() => 'intacte',
+        AuditBroken(:final index, :final kind) =>
+          'rompue à l\'entrée $index (${_e(kind.name)}) : à relire',
+      }}</li>')
+      ..writeln('<li>Changements de moteur : ${x.changementsDeMoteur}'
+          '${x.changementsDeMoteur >= 1 ? ' (détections avant et après non comparables : à relire)' : ''}'
+          '</li>')
+      ..writeln(
+          '<li>Période au jour : ${x.periodeAuJour ? 'oui (faible effectif)' : 'non'}</li>')
+      ..writeln('<li>Envois refusés pour secret : '
+          '${secrets == null ? 'aucun' : 'présents : à relire'}</li>')
+      ..writeln('<li>Avertissements du moteur : non journalisés (voir la '
+          'section suivante)</li>')
+      ..writeln('</ul>')
+      ..writeln('</section>');
+
+    // 5. Avertissements du moteur
+    b
+      ..writeln('<section>\n<h2>5. Avertissements du moteur</h2>')
+      ..writeln('<p>Écluse émet des avertissements à l\'exécution '
+          '(restauration non identique, casse peu fiable, etc.) ; le journal '
+          'ne les enregistre pas. Ce rapport ne peut donc ni les compter ni '
+          'dire qu\'il n\'y en a pas eu.</p>')
+      ..writeln('</section>');
+
+    // 6. Moteur et intégrité
+    b.writeln('<section>\n<h2>6. Moteur et intégrité</h2>');
+    if (vide) {
+      b.writeln('<p>$mentionAucuneDonnee.</p>');
+    } else {
+      b.writeln('<p>Moteurs rencontrés, dans l\'ordre de première '
+          'apparition :</p>\n<ul>');
+      for (final m in x.moteurs.take(moteursAffiches)) {
+        b.writeln('<li>${m.rang}. ${_e(_moteurAffiche(m.moteur))} (depuis le '
+            '${_e(m.depuis)})</li>');
+      }
+      final reste = x.moteurs.length - moteursAffiches;
+      if (reste > 0) b.writeln('<li>et $reste autres</li>');
+      b.writeln('</ul>');
+    }
+    b.writeln('<p>${switch (x.verification) {
+      AuditIntact() when vide => 'Chaîne : $mentionIntegriteNonVerifiable.',
+      AuditIntact() =>
+        'Chaîne : intacte.${vide ? '' : ' Nombre d\'entrées : ${_e('${x.operations}')}.'}',
+      AuditBroken(:final index, :final kind) =>
+        'Chaîne : rompue à l\'entrée $index (${_e(kind.name)}).',
+    }} La troncature en fin de journal n\'est pas détectée ; l\'horodatage '
+        'vient de l\'horloge de l\'appareil.</p>');
+    b.writeln('</section>');
+
+    // 7. Ce que ce rapport ne dit pas
+    b.writeln('<section>\n<h2>7. Ce que ce rapport ne dit pas</h2>\n<ul>');
+    for (final m in x.mentions) {
+      b.writeln('<li>${_e(m)}</li>');
+    }
+    b.writeln('</ul>\n</section>');
+
+    // 8. Limites connues
+    b.writeln('<section>\n<h2>8. Limites connues d\'Écluse</h2>\n<ul>');
+    for (final l in [...limitesAipd, ..._limitesRapport]) {
+      b.writeln('<li>${_e(l)}</li>');
+    }
+    b
+      ..writeln('</ul>')
+      ..writeln('<p><strong>Écluse réduit le risque, il ne l\'annule '
+          'pas.</strong> Le détail fait foi dans LIMITES.md du dépôt.</p>')
+      ..writeln('</section>')
+      ..writeln('</main>')
+      ..writeln('<footer><p>Généré localement par Écluse. Aucun appel réseau. '
+          'Aucune valeur n\'est contenue.</p></footer>')
+      ..writeln('</body>')
+      ..writeln('</html>');
+    return b.toString();
+  }
+
+  /// Types d'entité connus d'Écluse (`EntityType.name`).
+  static final Set<String> _typesConnus = {
+    for (final t in EntityType.values) t.name,
+  };
+
+  static final RegExp _jourShape = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$');
+  static final RegExp _minuteShape =
+      RegExp(r'^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d:[0-5]\dZ$');
+
+  /// Vrai si [h] est un jour ou un horodatage UTC d'une date qui existe.
+  static bool _horodatageLisible(String h) {
+    final m = _minuteShape.firstMatch(h);
+    final jour = m != null ? m[1]! : h;
+    final j = _jourShape.firstMatch(jour);
+    if (j == null) return false;
+    final an = int.parse(j[1]!), mois = int.parse(j[2]!), d = int.parse(j[3]!);
+    final t = DateTime.utc(an, mois, d);
+    return t.year == an && t.month == mois && t.day == d;
+  }
+
+  /// Forme stricte de `engine` : version du moteur, puis liste des détecteurs
+  /// ou leur nombre. Les noms de détecteurs ne sont jamais affichés : un nom
+  /// fourni par l'application est un texte libre (décision 71).
+  static final RegExp _moteurShape = RegExp(r'^(ecluse_redact|ecluse_core) '
+      r'(\d{1,4}\.\d{1,4}\.\d{1,4}) '
+      r'\[(?:(\d{1,4}) detecteurs|([A-Za-z0-9_.+\-]{1,40}'
+      r'(?:,[A-Za-z0-9_.+\-]{1,40})*)?)\]$');
+
+  static String _moteurAffiche(String moteur) {
+    final m = _moteurShape.firstMatch(moteur);
+    if (m == null) return 'moteur non standard';
+    final n = m[3] != null ? int.parse(m[3]!) : (m[4]?.split(',').length ?? 0);
+    return '${m[1]} ${m[2]}, $n détecteur${n > 1 ? 's' : ''}';
+  }
+
+  static String _ligne(String libelle, Object valeur) =>
+      '<tr><td>${_e(libelle)}</td><td>${_e('$valeur')}</td></tr>';
+
+  /// Échappement unique de tout texte variable : `& < > " '`.
+  static String _e(String s) => s
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+
+  static const String _css = '''
+@page { size: A4; margin: 15mm }
+body { font: 10.5pt/1.4 system-ui, sans-serif; color: #000; background: #fff; max-width: 190mm; margin: 0 auto }
+h1 { font-size: 15pt }
+h2 { font-size: 12pt; margin: 1em 0 .3em }
+table { border-collapse: collapse; width: 100% }
+th, td { border: 1px solid #000; padding: 2px 6px; text-align: left }
+tr { break-inside: avoid }
+section { break-inside: avoid-page }
+.alerte { border: 2px solid #000; padding: 4px 8px }
+footer { margin-top: 1em; border-top: 1px solid #000; font-size: 9pt }
+@media print { body { color: #000; background: #fff } }''';
+}

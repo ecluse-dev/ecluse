@@ -3427,6 +3427,23 @@ et « Patient Stable » ne sont plus prises pour un « Prénom Nom ». Conséque
 personne qui porterait le patronyme « Cedex » ou « Stable » après un prénom ne serait pas masquée
 par cette option (sonde sur #748, 5 cas). La configuration par défaut est inchangée.
 
+### Rapport d'activité pour le DPO (`RapportDpo`, P2-422, 6 décembre 2026)
+
+`ecluse_audit` rend une page HTML locale (une feuille A4, deux au plus) à partir d'un `AuditExport`
+seulement : aucune valeur, aucun jeton, aucun script, aucun lien, aucune ressource externe, aucune
+horloge (même export, mêmes octets). Ce qu'elle ne dit pas, et que la page répète elle-même :
+
+- ses quantités sont des **appels** à `Ecluse.redact` et des détections, pas des documents ni des
+  personnes ;
+- les **avertissements du moteur ne sont pas journalisés** (le schéma d'audit n'en contient pas) : le
+  rapport ne peut ni les compter ni dire qu'il n'y en a pas eu ;
+- les **refus de lecture d'un fichier** n'y figurent que si l'application les a écrits dans le journal :
+  « 0 » ne veut pas dire que rien n'a été refusé ;
+- aucun total, aucune moyenne, aucun pourcentage (un nombre dérivé permettrait de retrouver un compte
+  masqué) ; le seuil « moins de N » est celui, provisoire, de l'export ;
+- les légendes et l'ordre des sections n'ont pas été relus par une référente RGPD ; la mise en page à
+  l'impression (Chrome, Firefox, A4) n'a pas été vérifiée à la main.
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**
