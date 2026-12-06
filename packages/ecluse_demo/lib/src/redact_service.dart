@@ -1,8 +1,12 @@
+import 'package:ecluse_audit/ecluse_audit.dart';
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:ecluse_reference/ecluse_reference.dart';
 
+import 'apercu_store.dart';
+import 'client_simule.dart';
 import 'llm_client.dart';
+import 'session_audit.dart';
 
 /// Résultat complet d'un trajet redact → LLM → restore, tel qu'affiché
 /// dans les 4 panneaux de la démo.
@@ -17,6 +21,7 @@ final class ProcessResult {
     this.nonRestaures = const [],
     this.warnings = const [],
     this.risque,
+    this.simule = false,
   });
 
   final String originalText;
@@ -41,13 +46,63 @@ final class ProcessResult {
 
   /// Rapport de risque du texte masqué, si la démo a une référence (P2-141).
   final RiskReport? risque;
+
+  /// La réponse vient du mode répétition (`ClientSimule`), pas d'une IA.
+  final bool simule;
+}
+
+/// État des briques de la démo, pour la page et le démarrage : des booléens
+/// seulement (P2-418, spec P2-417 § 2). Une référence absente ne doit jamais
+/// dégrader la démo en silence.
+final class EtatDemo {
+  const EtatDemo({
+    required this.referenceChargee,
+    required this.prenomsInsee,
+    required this.maladiesRares,
+    required this.risque,
+    required this.simule,
+  });
+
+  final bool referenceChargee;
+  final bool prenomsInsee;
+  final bool maladiesRares;
+  final bool risque;
+
+  /// Le LLM est le `ClientSimule` (mode répétition).
+  final bool simule;
+
+  Map<String, Object> toJson() => {
+        'referenceChargee': referenceChargee,
+        'prenomsInsee': prenomsInsee,
+        'maladiesRares': maladiesRares,
+        'risque': risque,
+        'simule': simule,
+      };
+}
+
+/// Aperçu proposé : ce qu'Écluse masquerait, avant tout masquage.
+final class ApercuPropose {
+  const ApercuPropose({
+    required this.apercuId,
+    required this.proposition,
+    required this.expireDansSecondes,
+  });
+
+  final String apercuId;
+  final Proposition proposition;
+  final int expireDansSecondes;
 }
 
 /// Orchestre le trajet complet : masquage local, appel LLM, restauration
 /// locale. La table de correspondance jeton ↔ valeur réelle (`mapping`)
 /// ne sort jamais de cette méthode.
 final class RedactService {
-  const RedactService(this._llmClient, {this.reference});
+  RedactService(
+    this._llmClient, {
+    this.reference,
+    this.audit,
+    ApercuStore? apercus,
+  }) : apercus = apercus ?? ApercuStore();
 
   final LlmClient _llmClient;
 
@@ -56,6 +111,57 @@ final class RedactService {
   /// la démo affiche le rapport de risque de ré-identification et les
   /// pathologies signalées (P2-141) ; sans elle, rien n'est évalué.
   final EcluseReference? reference;
+
+  /// Journal d'audit de la session (P2-418) ; sans lui, rien n'est journalisé.
+  final SessionAudit? audit;
+
+  /// Aperçus en attente de décision (mode « Vérifier avant d'envoyer »).
+  final ApercuStore apercus;
+
+  RareDiseaseCatalog? get _rares {
+    final c = reference?.rareDiseases;
+    return c != null && c.isLoaded ? c : null;
+  }
+
+  PrenomsInsee? get _prenoms {
+    final e = reference?.firstNameFrequencies;
+    return e != null && e.isLoaded ? PrenomsInsee(e) : null;
+  }
+
+  EtatDemo get etat => EtatDemo(
+        referenceChargee: reference != null,
+        prenomsInsee: _prenoms != null,
+        maladiesRares: _rares != null,
+        risque: reference != null,
+        simule: _llmClient is ClientSimule,
+      );
+
+  static const String _separateur = '\u0000';
+
+  void _refuseNul(String text, String instruction) {
+    // Le texte et la consigne sont masqués séparément : un NUL dans l'un
+    // casserait l'hypothèse de séparation des documents (P2-137).
+    if (text.contains(_separateur) || instruction.contains(_separateur)) {
+      throw const LlmError(
+        'Texte ou consigne contenant un caractère NUL : requête refusée.',
+      );
+    }
+  }
+
+  /// Description du moteur écrite dans le journal, identique à celle de
+  /// `Ecluse.redact` avec les mêmes options (détecteurs par défaut et
+  /// supplémentaires actifs).
+  String _moteur() => Ecluse.descriptionMoteur([
+        ...Ecluse.defaultDetectors,
+        if (_rares != null)
+          LegacyDetectorAdapter(
+              MaladieRareDetector(_rares!), DetectorTier.reference,
+              name: 'maladie_rare'),
+        if (_prenoms != null)
+          LegacyDetectorAdapter(
+              PrenomInseeDetector(_prenoms!), DetectorTier.reference,
+              name: 'prenom_insee'),
+      ]);
 
   Future<ProcessResult> process(
     String text, {
@@ -68,56 +174,151 @@ final class RedactService {
     // concaténés : un texte en minuscules suivi de la consigne « Résume. »
     // n'était plus « sans majuscule », les détecteurs dédiés (P2-119,
     // P2-120) restaient muets et les noms partaient en clair.
-    const separator = '\u0000';
-    if (text.contains(separator) || instruction.contains(separator)) {
-      throw const LlmError(
-        'Texte ou consigne contenant un caractère NUL : requête refusée.',
-      );
-    }
+    _refuseNul(text, instruction);
     final dossier = Dossier(regle: RegleNoms.inclusion);
-    // Maladies rares masquées dès que le catalogue Orphanet est chargé
-    // (P2-143) ; sans lui, la démo se comporte comme avant.
-    final catalogue = reference?.rareDiseases;
-    final rares = catalogue != null && catalogue.isLoaded ? catalogue : null;
-    // Prénoms de l'INSEE + patronyme (P2-149, activés dans la démo par
-    // P2-151) dès que les effectifs sont chargés ; sinon, comme avant.
-    final effectifs = reference?.firstNameFrequencies;
-    final prenoms = effectifs != null && effectifs.isLoaded
-        ? PrenomsInsee(effectifs)
-        : null;
     try {
       final redacted = await Ecluse.redact(text,
           dossier: dossier,
           riskReference: reference,
-          maladiesRares: rares,
-          prenomsInsee: prenoms);
-      final consigne = await Ecluse.redact(instruction,
-          dossier: dossier, maladiesRares: rares, prenomsInsee: prenoms);
-      final maskedText = redacted.maskedText;
-      final maskedInstruction = consigne.maskedText;
-
-      final llmResponse = await _llmClient.complete(
-        maskedText,
-        instruction: maskedInstruction,
-      );
-
-      final (restoredText, nonRestaures) =
-          dossier.restoreAvecRapport(llmResponse);
-      final warnings = {...redacted.warnings, ...consigne.warnings}.toList();
-
-      return ProcessResult(
-        originalText: text,
-        entities: redacted.entities,
-        maskedText: maskedText,
-        maskedInstruction: maskedInstruction,
-        llmResponse: llmResponse,
-        restoredText: restoredText,
-        nonRestaures: nonRestaures,
-        warnings: warnings,
-        risque: redacted.risque,
-      );
+          journal: audit?.journal,
+          maladiesRares: _rares,
+          prenomsInsee: _prenoms);
+      return await _suite(dossier, text, instruction, redacted);
     } finally {
       // La table de correspondance ne survit pas à la requête.
+      dossier.fermer();
+    }
+  }
+
+  /// Masque la consigne dans le même dossier, appelle le LLM et restaure.
+  Future<ProcessResult> _suite(
+    Dossier dossier,
+    String text,
+    String instruction,
+    RedactResult redacted,
+  ) async {
+    final consigne = await Ecluse.redact(instruction,
+        dossier: dossier,
+        journal: audit?.journal,
+        maladiesRares: _rares,
+        prenomsInsee: _prenoms);
+    final maskedText = redacted.maskedText;
+    final maskedInstruction = consigne.maskedText;
+
+    final llmResponse = await _llmClient.complete(
+      maskedText,
+      instruction: maskedInstruction,
+    );
+
+    final (restoredText, nonRestaures) =
+        dossier.restoreAvecRapport(llmResponse);
+    final warnings = {...redacted.warnings, ...consigne.warnings}.toList();
+
+    return ProcessResult(
+      originalText: text,
+      entities: redacted.entities,
+      maskedText: maskedText,
+      maskedInstruction: maskedInstruction,
+      llmResponse: llmResponse,
+      restoredText: restoredText,
+      nonRestaures: nonRestaures,
+      warnings: warnings,
+      risque: redacted.risque,
+      simule: _llmClient is ClientSimule,
+    );
+  }
+
+  /// Premier temps du mode « Vérifier avant d'envoyer » : détecte sans rien
+  /// masquer ni appeler le LLM, et garde le dossier pour le second temps.
+  Future<ApercuPropose> propose(
+    String text, {
+    required String instruction,
+  }) async {
+    _refuseNul(text, instruction);
+    final dossier = Dossier(regle: RegleNoms.inclusion);
+    try {
+      final proposition = await Apercu.propose(text,
+          dossier: dossier,
+          riskReference: reference,
+          maladiesRares: _rares,
+          prenomsInsee: _prenoms);
+      final id = apercus.ajoute(proposition, dossier);
+      return ApercuPropose(
+        apercuId: id,
+        proposition: proposition,
+        expireDansSecondes: apercus.duree.inSeconds,
+      );
+    } catch (_) {
+      dossier.fermer();
+      rethrow;
+    }
+  }
+
+  /// Rapport de risque de la décision [decision], sans rien consommer ni
+  /// modifier. `null` sans référence.
+  Future<RiskReport?> risqueApercu(
+    String apercuId,
+    DecisionApercu decision,
+  ) async {
+    final ref = reference;
+    final e = apercus.consulte(apercuId);
+    if (e == null) throw const ApercuException(_apercuInconnu);
+    _verifieDecision(e.proposition, decision);
+    if (ref == null) return null;
+    return Apercu.risque(e.proposition,
+        decision: decision, riskReference: ref, dossier: e.dossier);
+  }
+
+  static const String _apercuInconnu =
+      'aperçu inconnu, expiré ou déjà utilisé : refaire l\'aperçu';
+
+  /// Refus propres à la démo, avant ceux du composant : un secret et un
+  /// identifiant à clé de contrôle valide ne se laissent jamais en clair
+  /// (décision 70, Q1). Les messages ne portent ni valeur ni position.
+  void _verifieDecision(Proposition p, DecisionApercu decision) {
+    for (final id in decision.refusees) {
+      if (id < 0 || id >= p.entites.length) {
+        throw ApercuException('identifiant d\'entité inconnu : $id');
+      }
+      final e = p.entites[id];
+      if (e.type == EntityType.secret) {
+        throw ApercuException(
+            'un secret est toujours masqué (entité $id) : refus impossible');
+      }
+      if (e.tier == DetectorTier.structural) {
+        throw ApercuException('clé de contrôle valide : toujours masqué dans '
+            'la démo (entité $id)');
+      }
+    }
+  }
+
+  /// Second temps : masque selon [decision], appelle le LLM, restaure.
+  ///
+  /// Usage unique : l'aperçu est retiré du magasin dès l'entrée, et son
+  /// dossier fermé à la fin, **y compris en cas de refus** (texte modifié,
+  /// décision invalide) : jamais d'application partielle, on refait l'aperçu.
+  /// Ordre imposé par `Apercu.applique` : texte, puis consigne dans le même
+  /// dossier (masquer la consigne avant rendrait la proposition périmée).
+  Future<ProcessResult> processApercu(
+    String apercuId,
+    DecisionApercu decision, {
+    required String text,
+    required String instruction,
+  }) async {
+    final e = apercus.prend(apercuId);
+    if (e == null) throw const ApercuException(_apercuInconnu);
+    final dossier = e.dossier;
+    try {
+      _refuseNul(text, instruction);
+      _verifieDecision(e.proposition, decision);
+      final redacted = await Apercu.applique(e.proposition, decision,
+          texteAEnvoyer: text, riskReference: reference, dossier: dossier);
+      // Écrit après le masquage réussi (`Apercu.applique` n'a pas de
+      // journal) : les comptes sont ceux des entités réellement masquées.
+      await audit?.journal.enregistrerMasquage(
+          moteur: _moteur(), comptes: AuditChain.countsOf(redacted.entities));
+      return await _suite(dossier, text, instruction, redacted);
+    } finally {
       dossier.fermer();
     }
   }

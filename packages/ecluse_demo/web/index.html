@@ -554,6 +554,41 @@
   @media (min-width: 1101px) {
     .mesures-grille { grid-template-columns: repeat(3, 1fr); }
   }
+
+  /* Démo pour rendez-vous (P2-418) */
+  .repetition-banner {
+    position: sticky; top: 0; z-index: 10;
+    background: #8a3b00; color: #fff; text-align: center;
+    padding: 0.55rem 1rem; font-weight: 700; letter-spacing: 0.02em;
+  }
+  .repetition-banner[hidden] { display: none; }
+  .verif { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; }
+  .apercu {
+    border: 2px solid var(--teal); border-radius: 10px; background: var(--panel-bg);
+    padding: 0.9rem 1rem; margin: 0.8rem 0;
+  }
+  .apercu[hidden] { display: none; }
+  .apercu h2 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+  .apercu-alerte { margin: 0 0 0.6rem; font-weight: 700; }
+  .apercu-texte { white-space: pre-wrap; line-height: 1.55; margin: 0.6rem 0; }
+  .apercu mark.clair {
+    background: transparent !important; color: inherit;
+    border-bottom: 2px dashed #b3261e;
+  }
+  .apercu ul { list-style: none; padding: 0; margin: 0.4rem 0; }
+  .apercu li { padding: 0.15rem 0; font-size: 0.9rem; }
+  .apercu li.fixe { color: var(--muted); }
+  .apercu .etiquette {
+    font-size: 0.75rem; border: 1px solid var(--muted); border-radius: 4px;
+    padding: 0 0.3rem; margin-left: 0.3rem;
+  }
+  .apercu .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.6rem; }
+  .export-session { margin: 1rem 0; font-size: 0.9rem; }
+  .export-session a, .export-session span.bientot {
+    display: inline-block; margin-right: 0.8rem; padding: 0.35rem 0.7rem;
+    border: 1px solid var(--teal); border-radius: 6px; text-decoration: none; color: var(--text);
+  }
+  .export-session span.bientot { border-style: dashed; color: var(--muted); }
 </style>
 
 <header class="site-header">
@@ -584,12 +619,13 @@
   </div>
 </header>
 
+<div class="repetition-banner" id="bandeau-repetition" role="status" hidden>
+  MODE RÉPÉTITION — réponse simulée localement, ce n'est pas une IA
+</div>
+
 <main class="container">
-  <div class="controls">
-    <button id="sample-0-btn" type="button">Charger : contrat de travail</button>
-    <button id="sample-1-btn" type="button">Charger : compte rendu de réunion</button>
-    <button id="sample-2-btn" type="button">Charger : compte rendu ESAT</button>
-    <button id="sample-3-btn" type="button">Charger : note de liaison (pièges)</button>
+  <div class="warnings" id="etat-reference" role="status"></div>
+  <div class="controls" id="samples-btns">
   </div>
 
   <div class="dropzone" id="dropzone">
@@ -610,10 +646,40 @@
   </div>
 
   <div class="controls">
+    <label class="verif" for="verif-toggle">
+      <input type="checkbox" id="verif-toggle" autocomplete="off" />
+      Vérifier avant d'envoyer
+    </label>
     <button id="send-btn" type="button">Envoyer à l'IA</button>
   </div>
 
   <div id="status"></div>
+
+  <section class="apercu" id="apercu" aria-labelledby="apercu-titre" hidden>
+    <h2 id="apercu-titre">Vérifier avant d'envoyer</h2>
+    <p class="apercu-alerte">Décocher, c'est envoyer ce passage en clair à l'IA.</p>
+    <div class="counter" id="apercu-resume"></div>
+    <div class="warnings" id="apercu-risque" role="status" hidden></div>
+    <div class="apercu-texte" id="apercu-texte"></div>
+    <ul id="apercu-liste"></ul>
+    <div class="actions">
+      <label for="ajout-type">Masquer la sélection comme</label>
+      <select id="ajout-type">
+        <option value="nom">nom</option>
+        <option value="adresse">adresse</option>
+        <option value="telephone">téléphone</option>
+        <option value="email">email</option>
+        <option value="dateNaissance">date de naissance</option>
+        <option value="etablissement">établissement</option>
+        <option value="maladieRare">maladie rare</option>
+      </select>
+      <button id="ajout-btn" type="button">Ajouter</button>
+    </div>
+    <div class="actions">
+      <button id="apercu-envoyer" type="button">Envoyer à l'IA avec ces choix</button>
+      <button id="apercu-annuler" type="button">Annuler</button>
+    </div>
+  </section>
 
   <div class="legend" id="legend"></div>
 
@@ -654,7 +720,7 @@
     <section class="panel">
       <div class="panel-head">
         <span class="step-badge">3</span>
-        <h2>Réponse de l'IA</h2>
+        <h2 id="titre-llm">Réponse de l'IA</h2>
       </div>
       <div class="panel-content empty" id="panel-llm">
         La réponse brute du LLM (jetons visibles) apparaîtra ici.
@@ -674,6 +740,14 @@
       </div>
     </section>
   </div>
+
+  <section class="export-session" id="export-session" aria-label="Export de la session">
+    <p><strong>Session de démonstration</strong> (données synthétiques, seuil d'agrégation abaissé à 1 pour la démonstration).
+    Matière première pour une analyse d'impact, à relire par le responsable de traitement : ni registre ni attestation.</p>
+    <a href="/api/export?format=md" download>Récapitulatif AIPD (Markdown)</a>
+    <a href="/api/export?format=txt" download>Récapitulatif AIPD (texte)</a>
+    <span class="bientot" aria-disabled="true">Rapport DPO : bientôt</span>
+  </section>
 
   <section class="mesures" id="mesures" aria-labelledby="mesures-titre">
     <h2 id="mesures-titre">Ce que disent les mesures</h2>
@@ -796,10 +870,8 @@
 
   function setBusy(busy) {
     document.getElementById('send-btn').disabled = busy;
-    document.getElementById('sample-0-btn').disabled = busy;
-    document.getElementById('sample-1-btn').disabled = busy;
-    document.getElementById('sample-2-btn').disabled = busy;
-    document.getElementById('sample-3-btn').disabled = busy;
+    document.querySelectorAll('#samples-btns button').forEach((b) => { b.disabled = busy; });
+    document.getElementById('apercu-envoyer').disabled = busy;
     document.getElementById('browse-btn').disabled = busy;
   }
 
@@ -914,6 +986,9 @@
     warnings.innerHTML = lignes.join('');
     warnings.hidden = lignes.length === 0;
     renderRisque(data.risque);
+    if (data.simule) {
+      document.getElementById('titre-llm').textContent = 'Réponse simulée (ce n\'est pas une IA)';
+    }
   }
 
   // Rapport de risque de ré-identification (P2-141). Tout vient du texte
@@ -954,6 +1029,15 @@
     try {
       const res = await fetch('/api/samples');
       samples = await res.json();
+      const zone = document.getElementById('samples-btns');
+      zone.innerHTML = '';
+      samples.forEach((sample, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = 'Charger : ' + sample.title;
+        b.addEventListener('click', () => loadSample(i));
+        zone.appendChild(b);
+      });
     } catch (e) {
       setStatus("Impossible de charger les documents d'exemple.", true);
     }
@@ -965,6 +1049,251 @@
     document.getElementById('free-text').value = sample.text;
     document.getElementById('instruction').value = sample.instruction;
     setStatus('');
+  }
+
+  // --- Démo pour rendez-vous (P2-418) ---------------------------------------
+  let apercu = null; // { id, texte, entites, ajouts: [] , decochees: Set }
+
+  function majLibelleEnvoi() {
+    const v = document.getElementById('verif-toggle').checked;
+    document.getElementById('send-btn').textContent = v ? 'Vérifier, puis envoyer' : "Envoyer à l'IA";
+  }
+
+  function onSendClick() {
+    if (document.getElementById('verif-toggle').checked) return ouvrirApercu();
+    return sendToAi();
+  }
+
+  async function chargerEtat() {
+    const zone = document.getElementById('etat-reference');
+    try {
+      const etat = await (await fetch('/api/etat')).json();
+      if (etat.referenceChargee) {
+        zone.textContent = 'Référence chargée : prénoms INSEE, maladies rares, risque.';
+      } else {
+        zone.innerHTML = '<strong>⚠ Référence absente : prénoms INSEE, maladies rares et rapport de risque désactivés.</strong>';
+      }
+      document.getElementById('bandeau-repetition').hidden = !etat.simule;
+      if (etat.simule) {
+        document.getElementById('titre-llm').textContent = 'Réponse simulée (ce n\'est pas une IA)';
+      }
+    } catch (e) {
+      zone.textContent = 'État de la démo illisible.';
+    }
+  }
+
+  function fermerApercu() {
+    apercu = null;
+    document.getElementById('apercu').hidden = true;
+  }
+
+  async function ouvrirApercu() {
+    const text = document.getElementById('free-text').value;
+    const instruction = document.getElementById('instruction').value;
+    if (!text.trim()) {
+      setStatus('Collez un texte ou chargez un exemple avant de continuer.', true);
+      return;
+    }
+    setBusy(true);
+    setStatus('Analyse en cours…');
+    try {
+      const res = await fetch('/api/apercu', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text, instruction }),
+      });
+      const data = await res.json();
+      if (data.error) { setStatus(data.error, true); return; }
+      apercu = { id: data.apercuId, texte: text, entites: data.entites, ajouts: [], decochees: new Set() };
+      setStatus('');
+      renderApercu();
+      renderApercuRisque(data.risque);
+    } catch (e) {
+      setStatus('Erreur réseau : impossible de contacter le serveur local.', true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function segmentsApercu() {
+    const segs = apercu.entites.map((e) => ({ start: e.start, end: e.end, type: e.type, id: e.id, clair: apercu.decochees.has(e.id) }));
+    apercu.ajouts.forEach((a, i) => segs.push({ start: a.start, end: a.end, type: a.type, ajout: i, clair: false }));
+    // Un ajout qui recouvre des détections les remplace (comme Apercu).
+    const finals = segs.filter((s) => s.ajout !== undefined ||
+      !apercu.ajouts.some((a) => a.start <= s.start && s.end <= a.end));
+    return finals.sort((a, b) => a.start - b.start);
+  }
+
+  function renderApercu() {
+    const t = apercu.texte;
+    let html = '';
+    let cur = 0;
+    for (const s of segmentsApercu()) {
+      if (s.start < cur) continue;
+      html += `<span data-start="${cur}">${escapeHtml(t.slice(cur, s.start))}</span>`;
+      const cls = 'tag-' + normalizeType(s.type) + (s.clair ? ' clair' : '');
+      html += `<mark class="${cls}" data-start="${s.start}">${escapeHtml(t.slice(s.start, s.end))}</mark>`;
+      cur = s.end;
+    }
+    html += `<span data-start="${cur}">${escapeHtml(t.slice(cur))}</span>`;
+    document.getElementById('apercu-texte').innerHTML = html;
+
+    const liste = document.getElementById('apercu-liste');
+    liste.innerHTML = '';
+    for (const e of apercu.entites) {
+      const li = document.createElement('li');
+      const remplace = apercu.ajouts.some((a) => a.start <= e.start && e.end <= a.end);
+      if (remplace) continue;
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !apercu.decochees.has(e.id);
+      const libelle = TYPE_LABELS_UN[e.type] || e.type;
+      const label = document.createElement('label');
+      label.append(cb, ' ' + libelle + ' « ' + e.value + ' »');
+      if (e.aVerifier) {
+        const tag = document.createElement('span');
+        tag.className = 'etiquette';
+        tag.textContent = 'à vérifier';
+        tag.title = '« À vérifier » ne veut pas dire « probablement faux » : le nom reste masqué par défaut.';
+        label.append(tag);
+      }
+      li.appendChild(label);
+      if (!e.refusable) {
+        cb.disabled = true;
+        cb.checked = true;
+        li.classList.add('fixe');
+        const m = document.createElement('span');
+        m.className = 'etiquette';
+        m.textContent = e.motif;
+        li.appendChild(m);
+      } else {
+        cb.addEventListener('change', () => basculer(e.id, cb.checked));
+      }
+      liste.appendChild(li);
+    }
+    apercu.ajouts.forEach((a, i) => {
+      const li = document.createElement('li');
+      li.textContent = 'ajout manuel : ' + (TYPE_LABELS_UN[a.type] || a.type) + ' « ' + apercu.texte.slice(a.start, a.end) + ' » ';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = 'Retirer';
+      b.addEventListener('click', () => retirerAjout(i));
+      li.appendChild(b);
+      liste.appendChild(li);
+    });
+
+    const masquees = apercu.entites.filter((e) => !apercu.decochees.has(e.id));
+    const total = masquees.length + apercu.ajouts.length;
+    document.getElementById('apercu-resume').textContent =
+      total > 0 ? countsSentence(masquees.concat(apercu.ajouts)) : 'Rien ne sera masqué.';
+    document.getElementById('apercu').hidden = false;
+  }
+
+  function decisionApercu() {
+    return { refusees: [...apercu.decochees], ajouts: apercu.ajouts };
+  }
+
+  function renderApercuRisque(r) {
+    const el = document.getElementById('apercu-risque');
+    if (!r) { el.hidden = true; el.textContent = ''; return; }
+    if (r.statut === 'evalue' && r.bande) {
+      el.textContent = 'Risque de ré-identification (estimation, pas une garantie) : ' + (BANDES[r.bande] || r.bande) + '.';
+    } else if (r.statut === 'aucunQi') {
+      el.textContent = 'Risque de ré-identification : aucun indice repéré (ce n\'est pas une garantie).';
+    } else {
+      el.textContent = 'Risque de ré-identification : non évaluable.';
+    }
+    el.hidden = false;
+  }
+
+  async function recalculerRisque() {
+    try {
+      const res = await fetch('/api/apercu/risque', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ apercuId: apercu.id, ...decisionApercu() }),
+      });
+      const data = await res.json();
+      if (data.error) { setStatus(data.error, true); return false; }
+      renderApercuRisque(data.risque);
+      setStatus('');
+      return true;
+    } catch (e) {
+      setStatus('Erreur réseau : impossible de contacter le serveur local.', true);
+      return false;
+    }
+  }
+
+  async function basculer(id, masque) {
+    if (masque) apercu.decochees.delete(id); else apercu.decochees.add(id);
+    renderApercu();
+    if (!(await recalculerRisque())) {
+      if (masque) apercu.decochees.add(id); else apercu.decochees.delete(id);
+      renderApercu();
+    }
+  }
+
+  async function retirerAjout(i) {
+    const retire = apercu.ajouts.splice(i, 1)[0];
+    renderApercu();
+    if (!(await recalculerRisque())) { apercu.ajouts.splice(i, 0, retire); renderApercu(); }
+  }
+
+  function positionDansTexte(noeud, decalage) {
+    const el = noeud.nodeType === 3 ? noeud.parentElement : noeud;
+    const seg = el && el.closest('[data-start]');
+    if (!seg) return null;
+    return Number(seg.dataset.start) + decalage;
+  }
+
+  async function ajouterSelection() {
+    const sel = window.getSelection();
+    if (!apercu || !sel || sel.rangeCount === 0 || sel.isCollapsed) {
+      setStatus('Sélectionnez d\'abord un passage dans le texte ci-dessus.', true);
+      return;
+    }
+    const r = sel.getRangeAt(0);
+    const zone = document.getElementById('apercu-texte');
+    if (!zone.contains(r.startContainer) || !zone.contains(r.endContainer)) {
+      setStatus('La sélection doit être dans le texte de l\'aperçu.', true);
+      return;
+    }
+    const start = positionDansTexte(r.startContainer, r.startOffset);
+    const end = positionDansTexte(r.endContainer, r.endOffset);
+    if (start === null || end === null || start >= end) {
+      setStatus('Sélection illisible.', true);
+      return;
+    }
+    const ajout = { start, end, type: document.getElementById('ajout-type').value };
+    apercu.ajouts.push(ajout);
+    renderApercu();
+    if (!(await recalculerRisque())) { apercu.ajouts.pop(); renderApercu(); }
+    sel.removeAllRanges();
+  }
+
+  async function envoyerApercu() {
+    const text = document.getElementById('free-text').value;
+    const instruction = document.getElementById('instruction').value;
+    if (!apercu) return;
+    setBusy(true);
+    setStatus('Traitement en cours…');
+    try {
+      const res = await fetch('/api/process', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text, instruction, apercuId: apercu.id, ...decisionApercu() }),
+      });
+      const data = await res.json();
+      // L'aperçu est à usage unique : il est consommé, accepté ou refusé.
+      fermerApercu();
+      if (data.error) { setStatus(data.error, true); return; }
+      renderResult(data);
+      setStatus('');
+    } catch (e) {
+      setStatus('Erreur réseau : impossible de contacter le serveur local.', true);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function sendToAi() {
@@ -1067,11 +1396,15 @@
     });
   }
 
-  document.getElementById('sample-0-btn').addEventListener('click', () => loadSample(0));
-  document.getElementById('sample-1-btn').addEventListener('click', () => loadSample(1));
-  document.getElementById('sample-2-btn').addEventListener('click', () => loadSample(2));
-  document.getElementById('sample-3-btn').addEventListener('click', () => loadSample(3));
-  document.getElementById('send-btn').addEventListener('click', sendToAi);
+  document.getElementById('send-btn').addEventListener('click', onSendClick);
+  document.getElementById('verif-toggle').addEventListener('change', majLibelleEnvoi);
+  document.getElementById('apercu-envoyer').addEventListener('click', envoyerApercu);
+  document.getElementById('apercu-annuler').addEventListener('click', fermerApercu);
+  document.getElementById('ajout-btn').addEventListener('click', ajouterSelection);
+  document.getElementById('free-text').addEventListener('input', () => {
+    if (apercu) { fermerApercu(); setStatus('Texte modifié : refaire l\'aperçu.'); }
+  });
+  chargerEtat();
   setupDropzone();
 
   renderLegend();

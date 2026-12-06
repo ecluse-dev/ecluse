@@ -50,7 +50,8 @@ void main() {
       expect(await response.readAsString(), contains('<title>ok</title>'));
     });
 
-    test('GET /api/samples renvoie les quatre documents d\'exemple', () async {
+    test('GET /api/samples renvoie les sept documents d\'exemple (4 + 3)',
+        () async {
       final handler = buildHandler(
         redactService: RedactService(_EchoClient()),
         webDirectory: tempWebDir,
@@ -60,7 +61,7 @@ void main() {
       final body = jsonDecode(await response.readAsString()) as List<dynamic>;
 
       expect(response.statusCode, 200);
-      expect(body, hasLength(4));
+      expect(body, hasLength(7));
       expect((body[0] as Map<String, dynamic>)['title'], isNotEmpty);
     });
 
