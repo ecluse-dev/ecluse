@@ -484,6 +484,12 @@ tâches copiées ici sont prises par l'agent.
 | P2-414 | code | Téléphone après une date encore en partie en clair : date à espaces insécables (« Vu le 08⍽03⍽2006⏎04 54 56 28 41 »), numéro à tirets (« 03-11-08-25-55 »), groupes 4-3-3 (« 0311 082 555 ») — note 2 de la sonde sur #733 (décision du 6 décembre, point 65) | P2-404 | fusionnée |
 | P2-415 | code | Exclusions de paires pour `prenomsInsee` (« Paris Cedex », « Patient Stable » : 10 faux positifs sur 25 détections nouvelles en prose, mesure P2-413) et tableau de bord de prose, préalable à toute activation par défaut (décision du 6 décembre, point 66) | P2-398 | fusionnée |
 | P2-416 | code | Coréférence : « MAS » seul (de « MAS, Pierre ») encore relié à « Claire MAS » comme une variante de la même personne (`[NOM_1]` / `[NOM_1.2]`) ; partie de P2-401 non traitée (décision du 6 décembre, point 68) | P2-412 | à faire |
+| P2-417 | spec | Démo pour rendez-vous : parcours de bout en bout montrable en 5 minutes dans `ecluse_demo` (aperçu en option, `prenomsInsee` actif, mode répétition sans clé d'API, documents d'exemple synthétiques, export de la session) (décision du 6 décembre, point 69) | — | à faire |
+| P2-418 | code | Démo pour rendez-vous : mise en œuvre de la spec P2-417 (décision du 6 décembre, point 69) | P2-417 | à faire |
+| P2-419 | humain | Déposer dans le dépôt le modèle public d'AIPD de la CNIL, après vérification de sa licence ; sinon, noter la référence (décision du 6 décembre, point 69) | — | humain |
+| P2-420 | spec | Export AIPD : aligner `aipd_rendu.dart` sur les rubriques du modèle CNIL déposé (P2-419), en gardant « matière première, pas un registre » et les mentions d'honnêteté (décision du 6 décembre, point 69) | P2-419 | à faire |
+| P2-421 | spec | Rapport DPO : page HTML générée localement, sans réseau, à partir du journal d'audit (textes traités, types masqués et quantités, refus et motifs, limites connues), aucune valeur (décision du 6 décembre, point 69) | — | à faire |
+| P2-422 | code | Rapport DPO : mise en œuvre de la spec P2-421 (décision du 6 décembre, point 69) | P2-421 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3560,4 +3566,61 @@ ouvre une nouvelle identité au lieu d'une variante. Sens « masquer au moins au
 noms si la cause y est), leurs tests.
 **Fini quand** : « homonymes » du corpus de P2-394 : 0 / 108 en limite de lecture pour cette forme ;
 restauration exacte inchangée (0 / 648) ; garde 0 moins masqué ; voisins testés.
+
+### P2-417 — Démo pour rendez-vous (spec)
+
+Décision 69 (arbitrage du mainteneur, 6 décembre). Priorité aux briques qu'un premier client
+voit. `ecluse_demo` fait déjà redact → LLM → restore dans le navigateur (README). Concevoir, sans
+code de production, ce qui manque pour une démonstration de 5 minutes devant une référente RGPD
+du secteur médico-social :
+- **aperçu en option** (composant `Apercu` déjà livré) : un interrupteur « Vérifier avant
+  d'envoyer », désactivé par défaut (entretien #2 : le défaut reste invisible et automatique) ;
+  ce que l'utilisateur voit, ce qu'il peut décocher, et ce qu'il ne peut **jamais** décocher ;
+- **`prenomsInsee` actif dans la démo** (décision 69, point 7), avec la référence chargée ;
+  vérifier ce que fait déjà `ECLUSE_REFERENCE` ;
+- **mode répétition sans clé d'API** : un LLM simulé local, étiqueté comme tel à l'écran, qui
+  renvoie une réponse plausible avec les jetons (pour répéter hors ligne) ; jamais présenté
+  comme une vraie IA ;
+- **documents d'exemple** synthétiques du médico-social (compte rendu d'atelier, note de
+  transmission, courrier à une famille), sans aucune donnée réelle ni nom de structure ;
+- **export de la session** : le récapitulatif AIPD (`aipd_rendu.dart`) et, plus tard, le rapport
+  DPO (P2-421), téléchargeables depuis la démo, sans valeur ;
+- un **déroulé de démonstration** (étapes, phrases clés, ce qu'il ne faut pas promettre : voir
+  `LIMITES.md`) et une **liste de vérification** avant rendez-vous.
+**Fichiers prévus** : `agent/specs/P2-417.md`.
+**Fini quand** : chaque point a une proposition concrète (écrans, comportements, tests), les
+risques de sur-promesse sont listés, et le « Fini quand » de P2-418 est proposé.
+
+### P2-418 — Démo pour rendez-vous (code)
+
+Décision 69. Mettre en œuvre la spec P2-417 telle que fusionnée.
+**Fichiers prévus** : `packages/ecluse_demo/` (lib, web, test, README), sans toucher aux détecteurs.
+**Fini quand** : celui que fixe la spec ; tests de la démo verts ; aucune valeur dans les journaux ;
+la clé d'API reste lue dans l'environnement seulement.
+
+### P2-420 — Export AIPD aligné sur le modèle CNIL (spec)
+
+Décision 69. Après le dépôt du modèle par le mainteneur (P2-419) : faire correspondre chaque rubrique
+du modèle à ce que l'export sait remplir (agrégat du journal d'audit), à ce qu'il ne sait pas
+remplir (à la main du responsable de traitement), et à ce qu'il ne doit jamais prétendre. L'export
+reste « matière première, pas un registre ». L'export sera relu par une référente RGPD en rendez-vous.
+**Fichiers prévus** : `agent/specs/P2-420.md`.
+**Fini quand** : table rubrique par rubrique et proposition de tâche de code.
+
+### P2-421 — Rapport DPO (spec)
+
+Décision 69. Une page HTML **générée localement, sans aucun appel réseau** (pas de police, script ni
+image externes), à partir du journal d'audit : nombre de textes traités, types de données masquées
+et quantités, refus et motifs, avertissements, limites connues (extraits de `LIMITES.md`). **Aucune
+valeur**, aucun jeton relié à une valeur. Concevoir le contenu, le seuil d'agrégation (cohérent avec
+« moins de 5 » de l'AIPD), la forme (une page imprimable) et les tests (aucune valeur, aucun appel
+externe dans le HTML).
+**Fichiers prévus** : `agent/specs/P2-421.md`.
+**Fini quand** : maquette du contenu, règles de non-fuite testables, « Fini quand » de P2-422.
+
+### P2-422 — Rapport DPO (code)
+
+Décision 69. Mettre en œuvre la spec P2-421 (probablement dans `ecluse_audit`).
+**Fini quand** : celui que fixe la spec ; test qui échoue si une valeur ou une ressource externe
+apparaît dans le HTML.
 

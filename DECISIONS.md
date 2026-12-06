@@ -1604,3 +1604,20 @@ restent révisables par le mainteneur.
     de la branche n'ont pas été fusionnés. Activation par défaut de `prenomsInsee` : toujours au
     mainteneur.
 
+69. **Réorientation vers ce qu'un premier client voit (6 décembre, 13 h 46, arbitrages du
+    mainteneur).**
+    1. **Détection** : priorité aux briques visibles ; **une seule tâche de détection à la fois**,
+       réservée aux fuites fréquentes et mesurées (P2-416, prénom sans civilité) ; les variantes
+       rares restent en file, sans agent (« file dormante »). Les tâches en cours (P2-410, P2-412)
+       sont menées à leur terme.
+    2. **Ordre** : démo de bout en bout montrable en rendez-vous (P2-417, P2-418), puis export AIPD
+       (P2-420), puis rapport DPO (P2-421, P2-422).
+    3. **Aperçu** : reste une option (entretien #2), activée dans la démo.
+    4. **AIPD** : le mainteneur dépose le modèle CNIL si sa licence le permet (P2-419) et fait relire
+       l'export par une référente RGPD en rendez-vous.
+    5. **Rapport DPO** : page HTML locale sans réseau tirée du journal d'audit, aucune valeur ; spec
+       d'abord.
+    6. **Agents** : deux agents et la sonde pendant la construction des briques ; point dans 2 à 3
+       jours.
+    7. **`prenomsInsee`** : actif dans la démo maintenant ; par défaut après le rendez-vous.
+
