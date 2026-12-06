@@ -3420,6 +3420,13 @@ seul qui le suit reste en clair. Avant P2-404, ces onze chiffres étaient masqu�
 lecture RPPS ou NIR fortuite (clé valide par coïncidence), et huit chiffres du vrai numéro restaient
 en clair dans d'autres formes. Un chiffre seul n'identifie personne : on accepte ce compromis.
 
+### Exclusions de paires de `prenomsInsee` (P2-415, 6 décembre 2026)
+
+Quand l'option `prenomsInsee` est active (elle ne l'est pas par défaut), les paires « Paris Cedex »
+et « Patient Stable » ne sont plus prises pour un « Prénom Nom ». Conséquence assumée : une vraie
+personne qui porterait le patronyme « Cedex » ou « Stable » après un prénom ne serait pas masquée
+par cette option (sonde sur #748, 5 cas). La configuration par défaut est inchangée.
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**
