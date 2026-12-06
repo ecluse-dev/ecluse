@@ -1315,6 +1315,17 @@ final class AdresseDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// Suffixe d'une ligne de commune (P2-407), en fin de ligne : un pays
+  /// (« , France », « - France », « FRANCE ») ou un numéro de département
+  /// (« (25) », « 25 », « (2A) » ; groupe 1, à comparer au département du code
+  /// postal).
+  static final RegExp _suffixeDeCommune = RegExp(
+    '(?:$_h*[,-]$_h*|$_h+)france\\s*\$'
+    '|$_h*\\(\\s*(\\d{2,3}|2[ab])\\s*\\)\\s*\$'
+    '|$_h+(\\d{2,3}|2[ab])\\s*\$',
+    caseSensitive: false,
+  );
+
   /// Fin de la commune qui occupe, seule, la ligne qui commence en [debut]
   /// (P2-363, « 75001⏎Paris ») ; `null` sinon. Trois signaux, dans cet ordre :
   /// un nom du référentiel (grandes communes, noms longs), sinon la forme
@@ -1368,6 +1379,24 @@ final class AdresseDetector implements EntityDetector {
     // la table assez sélective : « 12345⏎Bon » n'est pas une commune du 12.
     if (departement != null && _estCommuneDuDepartement(ligne, departement)) {
       return fin;
+    }
+    // P2-407 : la même commune suivie d'un suffixe d'adresse (« Montfaucon
+    // (25) », « Montfaucon, France », « Montfaucon 25 »). Ce qui précède le
+    // suffixe doit rester exactement une commune du département du code
+    // postal, et un numéro de département n'est admis que s'il est celui du
+    // code : le suffixe ne rend aucune ligne plus lisible comme commune, il
+    // évite seulement qu'une commune connue échappe à la table parce qu'elle
+    // n'est plus « exactement » la ligne. Sens « masquer davantage » seulement.
+    if (departement != null) {
+      final suffixe = _suffixeDeCommune.firstMatch(ligne);
+      if (suffixe != null) {
+        final numero = suffixe.group(1) ?? suffixe.group(2);
+        if ((numero == null || numero.toUpperCase() == departement) &&
+            _estCommuneDuDepartement(
+                ligne.substring(0, suffixe.start), departement)) {
+          return fin;
+        }
+      }
     }
     if (!formeSeule || !_ligneDeCommune.hasMatch(ligne)) return null;
     if (!contexteAdresse) return null;
