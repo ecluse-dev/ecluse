@@ -1,8 +1,8 @@
 import 'package:ecluse_redact/ecluse_redact.dart';
-import 'package:ecluse_redact/src/tokenizer.dart';
 import 'package:test/test.dart';
 
 import 'support/cout.dart';
+import 'support/restauration_une_passe.dart';
 
 /// `restore` retombait sur l'ancien algorithme (un remplacement par jeton)
 /// dès qu'une valeur contenait un crochet, donc pour le courriel obfusqué
@@ -28,15 +28,7 @@ void main() {
     expect(Ecluse.restore(r.maskedText, r.mapping), telephones(10000));
   });
 
-  test('valeurs piégées : même résultat que l\'ancien algorithme', () {
-    String ancien(String t, Map<String, String> m) {
-      var r = t;
-      for (final e in m.entries) {
-        r = r.replaceAll(tolerantTokenPattern(e.key), e.value);
-      }
-      return r;
-    }
-
+  test('valeurs piégées : même résultat que la référence en une passe', () {
     final cas = <Map<String, String>>[
       {'[NOM_1]': 'a[at]b.fr', '[NOM_2]': 'Zed'},
       {'[NOM_1]': '[at]', '[NOM_2]': 'x'},
@@ -56,7 +48,8 @@ void main() {
     ];
     for (final m in cas) {
       for (final t in textes) {
-        expect(Ecluse.restore(t, TableDeCorrespondance.depuis(m)), ancien(t, m),
+        expect(Ecluse.restore(t, TableDeCorrespondance.depuis(m)),
+            restaurationUnePasse(t, m),
             reason: '$m sur $t');
       }
     }

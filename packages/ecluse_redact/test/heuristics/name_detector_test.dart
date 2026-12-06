@@ -465,17 +465,13 @@ void main() {
         expect(entities[1].value, 'Costa');
 
         final r = await Ecluse.redact(texte);
-        expect(r.mapping.length, 1, reason: 'même identité, même jeton');
+        // Même identité, même numéro : `[NOM_1]` et `[NOM_1.2]` (P2-400).
+        expect(r.mapping.length, 2, reason: 'même identité, même numéro');
+        expect(r.maskedText, contains('[NOM_1.2]'));
 
-        // Le jeton garde la forme la plus complète (`LIMITES.md` § 5.3) ; le
-        // titre, resté en clair, n'y figure pas.
+        // Restauration exacte : le titre, resté en clair, n'y figure pas.
         final restored = Ecluse.restore(r.maskedText, r.mapping);
-        expect(restored, isNot(equals(texte)));
-        expect(
-          restored,
-          'Pr Nadia Costa examine le patient. Nadia Costa confirme le '
-          'diagnostic la semaine suivante.',
-        );
+        expect(restored, equals(texte));
       });
     });
   });

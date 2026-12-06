@@ -32,7 +32,11 @@ void main() {
       () async {
     final r = await Ecluse.redact(
         'Marchetti, Odette (83 ans). Odette Marchetti a signé.');
-    expect(r.mapping.length, 1, reason: r.maskedText);
+    // Même numéro, deux écritures : une variante (P2-400).
+    expect(r.maskedText, contains('[NOM_1]'), reason: r.maskedText);
+    expect(r.maskedText, contains('[NOM_1.2]'), reason: r.maskedText);
+    expect(r.maskedText, isNot(contains('[NOM_2]')), reason: r.maskedText);
+    expect(r.mapping.length, 2, reason: r.maskedText);
   });
 
   const intacts = {

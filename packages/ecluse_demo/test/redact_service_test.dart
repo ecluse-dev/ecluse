@@ -81,7 +81,20 @@ void main() {
       await service.process('M. Jean Dupont est arrivé.',
           instruction: 'Résume le cas de M. Dupont.');
       expect(client.lastReceivedInstruction, isNot(contains('Dupont')));
-      expect(client.lastReceivedInstruction, contains('[NOM_1]'));
+      // Même personne, autre écriture : même numéro et variante (P2-400).
+      expect(client.lastReceivedInstruction, contains('[NOM_1.2]'));
+    });
+
+    test(
+        'une personne écrite de deux façons, une par le texte et une par la '
+        'consigne : restaurée exactement (P2-400)', () async {
+      final client = _EchoClient();
+      final service = RedactService(client);
+      final result = await service.process('M. Jean Dupont est arrivé.',
+          instruction: 'Résume le cas de M. Dupont.');
+      expect(client.lastReceivedText, contains('[NOM_1]'));
+      expect(client.lastReceivedInstruction, contains('[NOM_1.2]'));
+      expect(result.restoredText, 'M. Jean Dupont est arrivé.');
     });
 
     test('avec référence : rapport de risque, maladie rare masquée (P2-143)',

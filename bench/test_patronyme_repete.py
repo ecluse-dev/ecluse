@@ -68,6 +68,26 @@ class Etapes(unittest.TestCase):
         self.assertEqual(sc.classe(d, s), "exact")
         self.assertEqual(sc.etape(d, s), "detection")
 
+    def test_jeton_a_variante_reconnu(self):
+        """P2-400 : `[NOM_1.2]` est un jeton ; sans cela l'étape et la lecture
+        seraient comptées sur un texte sans jeton."""
+        self.assertTrue(sc.JETON.search("a [NOM_1.2] b"))
+        self.assertEqual(sc.base_du_jeton("[NOM_1.2]"), "NOM_1")
+        self.assertEqual(sc.base_du_jeton("[NOM_1]"), "NOM_1")
+        self.assertIsNone(sc.base_du_jeton("NOM_1.2"))
+        d = doc("VERDIER", "Mme VERDIER")
+        s = sortie(d, "[NOM_1]. Puis [NOM_1.2].", d["text"],
+                   ["[NOM_1]", "[NOM_1.2]"])
+        self.assertEqual(sc.classe(d, s), "exact")
+        self.assertTrue(sc.lecture_fusionnee(d, s))
+        self.assertEqual(sc.etape(d, s), "autre")
+
+    def test_deux_numeros_pas_de_lecture_fusionnee(self):
+        d = doc("Claire MAS", "Pierre MAS", groupe="homonymes", noms=("Mas",))
+        s = sortie(d, "[NOM_1]. Puis [NOM_2].", d["text"],
+                   ["[NOM_1]", "[NOM_2]"])
+        self.assertFalse(sc.lecture_fusionnee(d, s))
+
     def test_refuse_compte_a_part(self):
         d = doc("VERDIER", "VERDIER")
         self.assertEqual(sc.classe(d, {"id": "x", "refuse": True}), "refuse")

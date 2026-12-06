@@ -103,9 +103,9 @@ enum RegleNoms {
   /// segments, civilités de sexe compatibles) ; avec plusieurs identités
   /// possibles, elle reçoit un nouveau jeton. **Risque** : deux personnes
   /// différentes de documents différents peuvent être fusionnées (homonymes,
-  /// patronyme répandu), et comme un jeton ne restitue qu'une graphie, la
-  /// restauration écrit la forme la plus complète rencontrée, y compris pour
-  /// une réponse qui cite un jeton d'un document antérieur.
+  /// patronyme répandu) : elles partagent alors un numéro (`[NOM_1]`,
+  /// `[NOM_1.2]`), le LLM les lit comme une seule personne, mais chaque
+  /// écriture garde son jeton et se restaure exactement (P2-400).
   inclusion,
 }
 

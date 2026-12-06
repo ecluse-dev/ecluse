@@ -5,6 +5,7 @@ import 'package:ecluse_redact/src/tokenizer.dart';
 import 'package:test/test.dart';
 
 import 'support/cout.dart';
+import 'support/restauration_une_passe.dart';
 
 /// Ancien algorithme de `Ecluse.restore` (un `replaceAll` par jeton) : la
 /// référence du test différentiel de P2-64. Le nouveau parcours en un seul
@@ -73,7 +74,8 @@ void main() {
     }
   });
 
-  test('restore ≡ ancien algorithme quand une valeur contient un jeton', () {
+  test('restore ≡ référence en une passe quand une valeur contient un jeton',
+      () {
     final pieges = {
       '[NOM_1]': 'voir [NOM_2]',
       '[NOM_2]': 'Bob',
@@ -87,7 +89,7 @@ void main() {
           _formes[r.nextInt(_formes.length)]
       ].join(' ');
       expect(Ecluse.restore(texte, TableDeCorrespondance.depuis(pieges)),
-          _reference(texte, pieges),
+          restaurationUnePasse(texte, pieges),
           reason: 'graine $seed : $texte');
     }
   });

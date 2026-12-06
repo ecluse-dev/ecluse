@@ -33,12 +33,14 @@ void main() {
     const texte = 'Brouillon : « [NOM_1] a confirmé ». Mme Sophie Verdier '
         'confirme.';
     final r = await Ecluse.redact(texte);
-    final mentions = mentionsAvecJeton(r.maskedText, r.entities);
+    final mentions = mentionsAvecJeton(r.maskedText, r.entities,
+        texte: texte, table: r.mapping);
     expect(mentions, hasLength(r.entities.length));
     for (final m in mentions) {
-      expect(m['jeton'], isNot('[NOM_1]'),
-          reason: 'le jeton littéral est évité par le moteur');
+      expect(m['jeton'], '[NOM_1]');
+      expect(r.mapping['[NOM_1]'], 'Mme Sophie Verdier');
     }
+    expect(r.mapping['[LITTERAL_1]'], '[NOM_1]');
   });
 
   test('texte sans entité', () async {

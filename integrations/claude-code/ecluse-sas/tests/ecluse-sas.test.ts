@@ -211,6 +211,26 @@ test('Edit : les jetons sont restaurés avant l\'écriture sur disque', async ($
   expect(JSON.stringify(out)).not.toContain('Dupont')
 })
 
+// P2-400 : une écriture distincte d'un nom reçoit une variante (`[NOM_1.2]`).
+// Un texte qui ne contient que la variante doit encore être restauré : sinon un
+// outil `Write` écrirait le jeton sur le disque au lieu du vrai nom.
+const moteurVariante = ($, e) => {
+  const { text } = JSON.parse(e.init.body)
+  return ok({ text: text.split('[NOM_1.2]').join('Mme Dupont') })
+}
+
+test('Write : un jeton à variante seul est restauré avant l\'écriture sur disque', async ($, on) => {
+  engine(on, moteurVariante)
+  const received: unknown[] = []
+  on('tool.call', ($, e) => {
+    received.push(e)
+    return { result: { filePath: e.file_path } }
+  })
+  await $.tool.call({ tool: 'Write', file_path: 'C:/plannings/s45.md', content: 'Garde : [NOM_1.2]' })
+  expect(received[0]).toMatchObject({ content: 'Garde : Mme Dupont' })
+  expect(JSON.stringify(received[0])).not.toContain('[NOM_1.2]')
+})
+
 test('WebFetch : les jetons ne sont JAMAIS restaurés vers l\'extérieur', async ($, on) => {
   engine(on, fakeEngine)
   const received: unknown[] = []

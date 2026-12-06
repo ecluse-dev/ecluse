@@ -10,14 +10,28 @@ String _identityKey(DetectedEntity entity) =>
 
 /// Ensemble de segments (minuscules) déjà associés à un jeton `nom`.
 final class _NomIdentity {
-  _NomIdentity(this.segments, this.token, this.gender, this.doc);
+  _NomIdentity(this.segments, this.token, this.gender, this.doc,
+      {Map<String, String>? surfaces, this.variantes = 1})
+      : surfaces = surfaces ?? {};
 
   /// Dernier document (numéro d'appel dans le dossier) où l'identité a été
   /// vue : la règle d'inclusion ne s'applique qu'au sein d'un document.
   int doc;
 
   Set<String> segments;
+
+  /// Jeton de base (`[NOM_1]`) : celui de la première écriture de l'identité.
   final String token;
+
+  /// Écritures déjà vues de l'identité (P2-400) : la surface exacte
+  /// (`DetectedEntity.value`, casse et blancs compris) et son jeton. Une
+  /// surface nouvelle reçoit le jeton suivant de l'identité (`[NOM_1.2]`),
+  /// pour que chaque jeton ait une seule valeur et que la restauration rende
+  /// exactement ce qui était écrit.
+  final Map<String, String> surfaces;
+
+  /// Dernier numéro de variante attribué (1 = seule l'écriture de base).
+  int variantes;
 
   /// `'m'`, `'f'` ou `null` : sexe indiqué par la civilité qui précède la
   /// mention (« M. », « Mme »…), quand il y en a une.
@@ -100,7 +114,10 @@ String? _genreEnTete(String value) {
 /// même patronyme partagé). Quand une mention plus complète rejoint une
 /// identité déjà établie sous une forme partielle, l'identité est mise à
 /// jour vers la forme la plus riche, pour que les mentions suivantes
-/// continuent de s'y rattacher correctement.
+/// continuent de s'y rattacher correctement. **Valeur restaurée** (P2-400) :
+/// plus d'harmonisation. Chaque écriture exacte reçoit son jeton, `[NOM_1]` pour
+/// la première, `[NOM_1.2]`, `[NOM_1.3]`… pour les suivantes ([_jetonDeSurface]),
+/// donc un jeton n'a qu'une valeur et la restauration est exacte.
 ///
 /// **Ambiguïté assumée** : si la mention correspond à *plusieurs*
 /// identités déjà établies et distinctes (deux personnes homonymes déjà
@@ -140,16 +157,14 @@ String _resolveNomToken(
     identity.doc = docId;
     identity.gender ??= gender;
     if (segments.length > identity.segments.length) {
-      // Forme la plus complète rencontrée : la carte de restauration la
-      // reprend (« Dr Nadia Costa » plutôt que le « Costa » de la première
-      // mention), comme le promet `LIMITES.md` §5.3 — sans cela, les
-      // mentions complètes perdaient prénom et titre à la restauration.
+      // Forme la plus complète rencontrée : l'identité la reprend pour que les
+      // mentions suivantes s'y rattachent. La **valeur** restaurée, elle, n'est
+      // plus harmonisée (P2-400) : chaque écriture a son propre jeton.
       final anciens = identity.segments;
       identity.segments = segments;
       etat.reindexe(identity, anciens);
-      etat.mapping[identity.token] = entity.value;
     }
-    return identity.token;
+    return _jetonDeSurface(identity, entity.value, etat);
   }
 
   // Entre documents d'un dossier (N1, `agent/specs/P2-05.md` § 5) : seule une
@@ -170,16 +185,55 @@ String _resolveNomToken(
       final identity = anterieures.single;
       identity.doc = docId;
       identity.gender ??= gender;
-      return identity.token;
+      return _jetonDeSurface(identity, entity.value, etat);
     }
   }
 
-  final token = _freshToken(EntityType.nom, etat.counterByType, text);
+  final token =
+      _freshToken(EntityType.nom, etat.counterByType, etat.zoneValeurs);
   etat.attribues.add(token);
   etat.mapping[token] = entity.value;
-  etat.ajouteIdentite(_NomIdentity(segments, token, gender, docId));
+  etat.ajouteIdentite(_NomIdentity(segments, token, gender, docId,
+      surfaces: {entity.value: token}));
   return token;
 }
+
+/// Jeton de l'écriture [valeur] d'une identité déjà établie (P2-400) : celui
+/// qu'elle a déjà reçu, sinon la variante suivante (`[NOM_1.2]`, `[NOM_1.3]`…).
+/// Le numéro de variante saute tout jeton déjà présent dans le texte
+/// d'origine, comme [_freshToken] pour le numéro de base.
+String _jetonDeSurface(
+  _NomIdentity identity,
+  String valeur,
+  _Etat etat,
+) {
+  final existant = identity.surfaces[valeur];
+  if (existant != null) return existant;
+  final base = identity.token.substring(0, identity.token.length - 1);
+  var k = identity.variantes;
+  String token;
+  do {
+    k++;
+    token = '$base.$k]';
+  } while (
+      tolerantTokenPattern(token).hasMatch(_zoneCrochets(etat.zoneValeurs)));
+  identity.variantes = k;
+  identity.surfaces[valeur] = token;
+  etat.attribues.add(token);
+  etat.mapping[token] = valeur;
+  return token;
+}
+
+/// `[NOM_n.k]`, `k` quelconque, avec la même tolérance que
+/// [tolerantTokenPattern] : un texte qui contient une variante du numéro [n]
+/// interdit ce numéro de base (P2-400), sinon une restauration remplacerait
+/// ce passage par la valeur d'une personne.
+RegExp _variantesDuNumero(int n) => RegExp(
+      r'\[\s*NOM(?:\\?[ _])*'
+      '$n'
+      r'\.[0-9]+\s*\\?\]',
+      caseSensitive: false,
+    );
 
 /// Prochain jeton libre pour [type] : saute tout numéro dont le jeton figure
 /// déjà dans le texte d'origine (comparaison tolérante, la même que celle de
@@ -196,7 +250,9 @@ String _freshToken(
   do {
     next++;
     token = '[${entityTypeLabel(type)}_$next]';
-  } while (tolerantTokenPattern(token).hasMatch(_zoneCrochets(text)));
+  } while (tolerantTokenPattern(token).hasMatch(_zoneCrochets(text)) ||
+      (type == EntityType.nom &&
+          _variantesDuNumero(next).hasMatch(_zoneCrochets(text))));
   counterByType[type] = next;
   return token;
 }
