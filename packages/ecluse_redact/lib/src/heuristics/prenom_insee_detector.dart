@@ -99,7 +99,23 @@ final class PrenomInseeDetector implements EntityDetector {
   /// premier mot est aussi un vrai prénom. On exclut la **paire**, pas le
   /// prénom : « France Dupuis » reste masquée. Formes en minuscules sans
   /// accents.
-  static const Set<String> pairesExclues = {'france travail', 'ange gardien'};
+  ///
+  /// P2-415 (mesure P2-413, prose du dépôt, 10 faux positifs sur 25 détections
+  /// nouvelles) : « Patient Stable » (état d'un patient, 3 fois) ; « Paris
+  /// Cedex » (7 fois) et ses semblables relèvent de [patronymesExclus].
+  static const Set<String> pairesExclues = {
+    'france travail',
+    'ange gardien',
+    'patient stable',
+  };
+
+  /// Mots qui ne sont jamais un patronyme derrière un prénom du fichier de
+  /// l'INSEE (P2-415) : « Cedex » ferme une adresse (« Paris Cedex », « Lyon
+  /// Cedex » : « Paris » et « Lyon » sont au fichier des prénoms), nom d'une
+  /// commune, jamais d'une personne. Comme les paires, ce filtre ne touche que
+  /// l'option `prenomsInsee` ; « Paris Dupont » reste masqué. Minuscules sans
+  /// accents.
+  static const Set<String> patronymesExclus = {'cedex'};
 
   static final RegExp _qualificatif = RegExp(r'(?:ée|ées|é|és)$');
 
@@ -116,7 +132,8 @@ final class PrenomInseeDetector implements EntityDetector {
       final fin = m.end + m.group(2)!.length + patronyme.length;
       if (!_prenomRetenu(prenom)) continue;
       if (!_patronymePlausible(patronyme)) continue;
-      if (pairesExclues.contains('${_plie(prenom)} ${_plie(patronyme)}')) {
+      if (patronymesExclus.contains(_plie(patronyme)) ||
+          pairesExclues.contains('${_plie(prenom)} ${_plie(patronyme)}')) {
         continue;
       }
       sortie.add(DetectedEntity(

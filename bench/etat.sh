@@ -706,6 +706,15 @@ echo "## collage de fin de ligne hors du cœur (P2-166)"
 montre "collage, corpus recoupés" -E . 0 non bench_pkg run_collage_fp.dart ../../bench/flou/structurel_l60.jsonl ../../bench/flou/structurel_l90.jsonl ../../bench/flou/corpus_flou_temoin_l60.jsonl ../../bench/flou/corpus_flou_temoin_l90.jsonl || true
 montre "collage, prose et cas ciblés" -E . 0 non bench_pkg run_collage_fp.dart || true
 
+# Option `prenomsInsee` sur de la prose (P2-415) : nouvelles détections de nom
+# que l'option ajoute sur un texte de prose synthétique (`bench/prose_prenoms_insee.txt`),
+# où seuls deux noms inventés sont voulus (« Yaroslav Brunet », « France
+# Dupuis »). Tout autre nom (« Paris Cedex », « Patient Stable ») est un faux
+# positif. Chemin mesuré : `Ecluse.detect` avec et sans l'option, détecteurs
+# du produit ; la valeur par défaut de l'option n'est pas changée.
+echo "## prose et option prenomsInsee (P2-415)"
+montre "prose prenomsInsee" -E '^(TOTAL nouvelles|par premier mot)' 0 non redact run_prenoms_insee_prose.dart ../../bench/prose_prenoms_insee.txt || true
+
 # Bruit de l'avertissement « mot pris pour un nom commun » (P2-320) : documents
 # avertis sur les témoins propres, par groupe. P2-310, P2-315 et P2-318 l'ont
 # mesuré à la main sur environ 74 corpus ; une règle de non-signalement qui
