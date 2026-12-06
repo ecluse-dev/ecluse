@@ -2590,6 +2590,23 @@ le texte ne dit si « Mme MAS » est la première ou la seconde personne, et le
 moteur les relie (masquer au moins autant ; la restauration reste exacte). Le LLM
 peut donc lire une seule personne là où il y en a deux.
 
+**« NOM, Prénom » : ce que la règle ne porte pas (reprise 1 de P2-416).** Le mot après
+la virgule n'est lié au patronyme que s'il est en casse « Prénom », connu de la liste
+des prénoms, et ni un patronyme établi dans le texte ni écrit en capitales : une
+énumération (« MAS, DUPONT », « MAS, Martin » avec « Mme MARTIN » plus loin) n'est pas
+un « NOM, Prénom ». Quand le prénom porté rendrait la mention ambiguë (la détection a
+coupé « Mme Claire MAS » en deux entités), on revient à la résolution du patronyme
+seul, celle d'avant. Hors de ces formes, **fuites anciennes, non traitées par cette
+règle** (sonde sur #758, chemin `Ecluse.redact`, textes synthétiques) : un patronyme
+qui est aussi un sigle (« Mme Claire MAS » : « MAS » reste en clair) ; une particule en
+capitales qui coupe la mention (« Claire DE FABRE », « Claire LE GALL » : le dernier
+mot reste en clair) ; un prénom en minuscules après la virgule (« mas, pierre ») ;
+une énumération de patronymes en casse de titre (« MAS, Durand et Leroy »). Les
+formes « MAS,⏎Pierre » (saut de ligne), « MAS,  Pierre » (deux espaces), « MAS , Pierre »,
+« MAS, P. » (initiale) et « MAS, Anne Marie » (prénom en deux mots) gardent la
+résolution d'avant P2-416 : une autre personne du même patronyme peut y être lue
+comme la même.
+
 **Variante inconnue.** Si le LLM écrit `[NOM_1.3]` alors que la table n'a pas ce
 jeton mais a `[NOM_1]`, il est remplacé par l'écriture principale (celle de
 `[NOM_1]`) et **signalé** (`JetonNonRestaure.parRepli`). Sans `[NOM_1]` dans la
