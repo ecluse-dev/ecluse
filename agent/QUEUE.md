@@ -476,6 +476,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-406 | mesure | Prénom laissé en clair devant un patronyme masqué (« Albane [NOM_1] », « QUERLIN, Albane » tout en clair) : taux par forme (sonde sur #725, décision du 5 décembre, point 62) | — | fusionnée |
 | P2-407 | code | Code postal et commune en clair sous une ligne de nom ou d'établissement sans « : » ni chiffre (« Mme Durand⏎25290⏎Montfaucon », « Hospitalisé à la Clinique Les Acacias⏎25290⏎Montfaucon ») — fuite ancienne relevée par l'agent A sur #728 ; vérifier d'abord l'écart avec la mesure P2-382 (décision du 5 décembre, point 63) | — | à faire |
 | P2-408 | mesure | Restaurations fausses résiduelles après P2-400 sur le corpus de voisins de #728 (62 / 6 000 sur `main` le 5 décembre ; « Hugo Roux » et « Famille Roux ») : chiffrer ce qui reste et localiser l'étape (décision du 5 décembre, point 63) | P2-400 | à faire |
+| P2-409 | code | « Commune Cedex » et variantes d'écriture de « Cedex » en fin de bloc postal (tâches A et B de `agent/specs/P2-405.md` : 24/60 et 315 documents en clair) (décision du 6 décembre, point 64) | P2-407 | à faire |
+| P2-410 | code | Numéro après « Cédex » / « Cedex 123 », ligne vide entre code postal et commune, « Cedex » après un arrondissement écrit (tâches C et D de `agent/specs/P2-405.md` : 120 + 159 documents) (décision du 6 décembre, point 64) | P2-409 | à faire |
+| P2-411 | code | Prénoms d'une liste devant un patronyme masqué (« Albane, Joris et Maëlle Querlin », tâche A de `agent/specs/P2-406.md` : 51/144 et 32/96 prénoms en clair) (décision du 6 décembre, point 64) | P2-401 | à faire |
+| P2-412 | code | Prénom en clair devant un patronyme masqué par répétition (« Albane Querlin … puis Mme Querlin », tâche B de `agent/specs/P2-406.md` : 16/48) (décision du 6 décembre, point 64) | P2-400 | à faire |
+| P2-413 | mesure | Activer `prenomsInsee` par défaut : effet sur le tableau de bord complet (fuites, faux positifs, témoins) pour la décision C de `agent/specs/P2-406.md`, à trancher par le mainteneur (décision du 6 décembre, point 64) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3464,4 +3469,46 @@ l'étape en cause. Rien corriger ; proposer une tâche de code.
 `agent/specs/P2-408.md`.
 **Fini quand** : restaurations fausses résiduelles chiffrées par forme, reproductibles ; étape
 identifiée ; tâche de code proposée.
+
+### P2-409 — « Commune Cedex » et variantes d'écriture de « Cedex » (code)
+
+Décision 64. Tâches A et B de `agent/specs/P2-405.md` (mesure fusionnée) : reprendre telles quelles
+leur mesure, leur « Fini quand » et leurs témoins. Sens « masquer davantage » seulement.
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/adresse_detector.dart`, ses tests.
+**Fini quand** : celui des tâches A et B de la spec ; garde de couverture 0 moins masqué ; voisins
+testés (décision 41).
+
+### P2-410 — Numéro après « Cédex », ligne vide, arrondissement écrit (code)
+
+Décision 64. Tâches C et D de `agent/specs/P2-405.md`, même règle que P2-409.
+**Fichiers prévus** : `adresse_detector.dart`, ses tests.
+**Fini quand** : celui des tâches C et D de la spec ; garde 0 moins masqué ; voisins testés.
+
+### P2-411 — Prénoms d'une liste devant un patronyme masqué (code)
+
+Décision 64. Tâche A de `agent/specs/P2-406.md` : reprendre sa mesure, son « Fini quand » et ses
+témoins (« Rose, Pierre et Olive » sans patronyme ; « Lundi, mardi et mercredi Martin » ; témoin de
+8 phrases du corpus, 4/8 masquées avant, pas plus après). Sens « masquer davantage » seulement.
+**Fichiers prévus** : `packages/ecluse_redact/lib/src/heuristics/name_detector.dart`, ses tests.
+**Fini quand** : celui de la tâche A de la spec ; garde 0 moins masqué ; voisins testés.
+
+### P2-412 — Prénom en clair devant un patronyme masqué par répétition (code)
+
+Décision 64. Tâche B de `agent/specs/P2-406.md`, après P2-400 (même zone : identités de noms).
+**Fichiers prévus** : ceux que la tâche B désigne (détecteur de noms ou `identites_de_noms.dart`),
+leurs tests.
+**Fini quand** : `repetee` 0/48 ; témoins de la tâche B inchangés ; garde 0 moins masqué.
+
+### P2-413 — Activer `prenomsInsee` par défaut : mesure (mesure)
+
+Décision 64. La mesure P2-406 montre que, sans civilité, « Albane Querlin » reste entièrement en
+clair dans 11 à 16 documents sur 48 selon la forme (`les_deux` 132 / 624) dans la configuration par
+défaut ; avec l'option `prenomsInsee`, `les_deux` tombe à 79 et `prenom_seul` de 53 à 30, sans
+masquage de plus sur le témoin de 8 phrases. Avant que le mainteneur décide de l'activer par
+défaut, mesurer sur le **tableau de bord complet** (`bench/etat.sh` avec l'option activée, dans un
+arbre de travail, sans changer la valeur par défaut sur `main`) : chaque chiffre qui bouge, fuites
+et faux positifs, et le temps total. Rien corriger.
+**Fichiers prévus** : un script ou une option de rejeu sous `bench/`, `agent/specs/P2-413.md`.
+**Fini quand** : tableau avant/après de toutes les lignes qui changent, coût en temps, et une
+recommandation argumentée pour le mainteneur.
 

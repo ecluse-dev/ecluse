@@ -1557,3 +1557,13 @@ restent révisables par le mainteneur.
     P2-407 (fuite ancienne, masquer davantage) et P2-408 (restaurations fausses résiduelles, après
     P2-400).
 
+64. **Mesures P2-405 et P2-406 fusionnées ; P2-400 en reprise 2 ; P2-409 à P2-413 inscrites
+    (6 décembre, décision du pilote, révisable).** P2-406 relève une fuite de fond : sans
+    civilité, un « Prénom Nom » reste entièrement en clair dans environ un document sur quatre de
+    son corpus (configuration par défaut). L'option `prenomsInsee` la réduit nettement ; son
+    activation par défaut revient au mainteneur, après la mesure P2-413 sur le tableau de bord
+    complet. #725 (P2-400) : la sonde trouve au 2e passage une restauration qui relit une valeur
+    déjà insérée et des numéros de jetons qui ne contournent pas ceux d'une valeur d'entité ;
+    reprise 2 : restauration en une seule passe, numéros émis évitant tout numéro du texte
+    d'entrée.
+
