@@ -490,6 +490,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-420 | spec | Export AIPD : aligner `aipd_rendu.dart` sur les rubriques du modèle CNIL déposé (P2-419), en gardant « matière première, pas un registre » et les mentions d'honnêteté (décision du 6 décembre, point 69) | P2-419 | à faire |
 | P2-421 | spec | Rapport DPO : page HTML générée localement, sans réseau, à partir du journal d'audit (textes traités, types masqués et quantités, refus et motifs, limites connues), aucune valeur (décision du 6 décembre, point 69) | — | fusionnée |
 | P2-422 | code | Rapport DPO : mise en œuvre de la spec P2-421 (décision du 6 décembre, point 69) | P2-421 | fusionnée |
+| P2-423 | code | Journal d'audit : champs libres et numériques bornés dans l'export AIPD et le rapport DPO (moteur, types, horodatage, valeur des comptes) (décision du 6 décembre, point 72) | P2-422 | à faire |
+| P2-424 | mesure | Prénom + patronyme sans civilité laissé en clair (« ref Prénom Nom », nom en capitales après un courriel, nom entre balises HTML), avec et sans `prenomsInsee` (décision du 6 décembre, point 72) | — | à faire |
+| P2-425 | code | Secret : clé d'API au format `sk-ant-…` non reconnue (un téléphone détecté au milieu) ; tâche de détection, attend la fin de P2-416 (décision du 6 décembre, point 72) | P2-416 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3650,4 +3653,50 @@ quand proposé pour P2-418 » de la spec.
 pas de documents ; 3. la mention sous « 0 refus » est obligatoire ; 4. la vérification d'impression
 (Chrome, Firefox, A4) revient au mainteneur ; 5. relecture par une référente RGPD en rendez-vous.
 « Fini quand » : celui du § 8 de la spec.
+
+### P2-423 — Champs libres et numériques bornés dans le journal d'audit (code)
+
+Constat : les deux passages de la sonde sur #756. Dans l'export AIPD de `main` (`AipdRendu`,
+`AuditExport.toTexte()`), `engine`, les clés de `counts` et `ts` sont recopiés tels quels ; un nom ou
+un NIR y passe par l'API publique avec une chaîne intacte. Dans le rapport DPO (fusionné), il reste
+deux canaux numériques : la « version » du moteur (jusqu'à 12 chiffres) avec le nombre de
+détecteurs, et la valeur d'un compte (entier positif quelconque admis par `AuditChain.next`) ; un
+NIR complet y passe, alors que le pied de page dit « aucune valeur ».
+
+À faire :
+1. export AIPD (Markdown et texte) : même filtrage que le rapport DPO (types connus seulement, moteur
+   de forme stricte sinon « moteur non standard », horodatage relu comme date ou refus à motif fixe) ;
+2. forme stricte du moteur resserrée dans les deux sorties : segments de version de 1 à 3 chiffres,
+   nombre de détecteurs borné (par exemple 1 à 999) ;
+3. comptes : borne haute par entrée (proposer une valeur raisonnable, par exemple 1 000 000) refusée
+   à l'écriture (`AuditChain.next`) et à la relecture (`fromJson`), avec motif fixe sans la valeur ;
+4. horodatage malformé au milieu de la chaîne ou en mode « au jour » : refus à motif fixe, plus
+   d'acceptation silencieuse.
+
+Fichiers prévus : `packages/ecluse_audit/lib/src/` (`audit_export.dart`, `aipd_rendu.dart`,
+`audit_chain.dart`, `audit_entry.dart`, `rapport_dpo.dart`), leurs tests et fichiers d'or.
+Fini quand : chaque cas non OK des deux rapports de la sonde sur #756 ne laisse aucune valeur dans
+`toTexte()`, `markdown()` et `RapportDpo.html()` ; un journal produit normalement par `JournalAudit`
+donne exactement la même sortie qu'avant (octet pour octet, hors cas refusés) ; aucun message
+d'erreur ne contient de valeur.
+
+### P2-424 — Prénom + patronyme sans civilité laissé en clair (mesure)
+
+Constat : tables de voisins de l'agent B (#756, #758) et de la sonde : « ref Basile Delmotte »,
+« suivie par Basile Delmotte à Besançon 25000 », « Armelle LAMBALLE, née le … » sur la ligne qui suit
+un courriel, « Basile <b>Delmotte</b> ». Mesurer seulement, ne rien corriger.
+
+Fichiers prévus : un script `bench/mesure_prenom_nom_sans_cue.sh` (ou `.py`) et une note de résultats
+dans la description de la PR. Fini quand : fréquence mesurée par forme sur les corpus existants,
+chemin `Ecluse.redact`, avec et sans `prenomsInsee` ; chaque forme classée « fréquente » ou « rare »
+avec son chiffre, pour décider de la prochaine tâche de détection (décision 69).
+
+### P2-425 — Clé d'API `sk-ant-…` non reconnue comme secret (code)
+
+Constat : sonde sur #756 : « Clé API sk-ant-api03-<46 caractères> pour … » sort avec un
+`[TELEPHONE_1]` au milieu de la clé, le reste en clair. Tâche de détection : n'est lancée qu'après
+P2-416 (une seule tâche de détection à la fois, décision 69). Clés de test fabriquées, jamais une
+vraie clé. Fini quand : test qui échoue sur `main`, clé masquée en entier comme `secret`, aucun
+téléphone détecté à l'intérieur, voisins (texte avant et après, clé tronquée, autre préfixe) sans
+régression, garde de couverture à zéro.
 
