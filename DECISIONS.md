@@ -1644,3 +1644,14 @@ restent révisables par le mainteneur.
     filtrage pour l'export AIPD est une tâche séparée. La dépendance de P2-416 à P2-412 (file
     dormante) est levée : fichiers disjoints, et c'est la seule tâche de détection retenue par la
     décision 69.
+
+72. **P2-422 fusionnée ; P2-423 à P2-425 inscrites (6 décembre, décision du pilote, révisable par
+    le mainteneur).** Au second passage, la sonde confirme que tous les cas de son premier rapport
+    sont levés sur le rapport DPO (#756) ; elle n'y trouve aucune régression, et l'export AIPD est
+    identique octet pour octet sur des journaux normaux. Il reste deux canaux numériques (la
+    « version » du moteur et la valeur d'un compte) par lesquels une application qui le veut peut
+    faire passer un NIR. Ils supposent un appel délibérément détourné de l'API et existent déjà dans
+    l'export AIPD : la PR est fusionnée, et ces canaux sont traités avec le filtrage de l'export
+    AIPD dans une seule tâche (P2-423). Les fuites anciennes du moteur relevées par la sonde sont
+    d'abord mesurées (P2-424) avant toute correction ; la clé d'API non reconnue (P2-425) attend la
+    fin de P2-416, une seule tâche de détection à la fois (décision 69).
