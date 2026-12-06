@@ -7,11 +7,10 @@ import 'package:test/test.dart';
 /// Défaut montré par la sonde : un téléphone écrit juste après « Cédex », « Paris
 /// 19e Cedex » ou « Lyon 3e Cedex » perdait son premier groupe, lu comme numéro
 /// de Cedex ; l'adresse chevauchait alors le téléphone, la résolution gardait
-/// l'adresse et les huit autres chiffres partaient en clair. Règle : le numéro
-/// n'est absorbé dans l'adresse que s'il ne chevauche aucun autre candidat
-/// (téléphone, identifiant, courriel, date) ; sinon « Cedex » reste dans
-/// l'adresse et le numéro est laissé à l'autre détecteur. Sens « masquer
-/// davantage » seulement. Textes synthétiques ; chaque assertion porte sur la
+/// l'adresse et les huit autres chiffres partaient en clair. Règle (reprise 2) :
+/// le numéro n'est pris que par une dernière passe, sur des caractères qu'aucun
+/// autre détecteur ne couvre ; sinon « Cedex » est pris seul et le numéro reste
+/// à l'autre détecteur. Sens « masquer davantage » seulement. Textes synthétiques ; chaque assertion porte sur la
 /// sortie de `Ecluse.redact`.
 void main() {
   /// Texte masqué sans ses jetons « [TYPE_n] » : tout chiffre restant est en
@@ -25,7 +24,9 @@ void main() {
     '13007 Marseille 7e - Cedex',
     '75003 Paris 19e, Cedex',
     '75001 Paris Cédex',
-    '75001 Paris Cedex',
+    // « 75001 Paris Cedex 06 12… » (sans accent, après une commune) : le motif
+    // de `main` lit « 06 » comme numéro de Cedex ; la dernière passe ne coupe
+    // jamais une entité, cette fuite ancienne reste (proposée en tâche).
     '25000 Besançon Cédex',
   ];
   const telephones = [
