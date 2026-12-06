@@ -85,14 +85,14 @@ final class TelephoneDetector implements EntityDetector {
   List<DetectedEntity> detect(String text) {
     final results = <DetectedEntity>[];
     final vus = <(int, int)>{};
-    void ajoute(Match match) {
-      if (!vus.add((match.start, match.end))) return;
+    void ajoute(int debut, int fin) {
+      if (!vus.add((debut, fin))) return;
       results.add(
         DetectedEntity(
           type: EntityType.telephone,
-          start: match.start,
-          end: match.end,
-          value: match.group(0)!,
+          start: debut,
+          end: fin,
+          value: text.substring(debut, fin),
           confidence: 0.8,
         ),
       );
@@ -100,16 +100,19 @@ final class TelephoneDetector implements EntityDetector {
 
     final fenetres = _pattern.allMatches(text).toList();
     for (final match in fenetres) {
-      ajoute(match);
+      ajoute(match.start, match.end);
     }
     // P2-404 : « Vu le 05/01/1999⏎04 54 56 28 41 » ou « 08/03/2006⍽03 11 08 25
     // 55 » : les séparateurs d'un numéro admettent la barre et l'espace, la
     // fenêtre commence donc dans la date (« 08/03/2006 03 ») et avale le
     // début du vrai numéro ; ses derniers chiffres partaient en clair. Quand
     // une fenêtre commence par une date, le numéro qui **suit** la date est
-    // lu aussi, en plus de la fenêtre (qui reste : elle n'est jamais retirée).
-    // Un nombre ordinaire après une date (« 12/03/2024 150 patients ») n'a pas
-    // la forme d'un numéro : rien n'est ajouté.
+    // lu aussi, en plus de la fenêtre (qui reste : elle n'est jamais retirée),
+    // ainsi que l'ensemble date + numéro : la date que la fenêtre masquait
+    // reste masquée (le numéro seul, plus court que la fenêtre et la date,
+    // la laissait en clair). Un nombre ordinaire après une date
+    // (« 12/03/2024 150 patients ») n'a pas la forme d'un numéro : rien
+    // n'est ajouté.
     for (final match in fenetres) {
       final date = _dateEnTete.firstMatch(match.group(0)!);
       if (date == null) continue;
@@ -118,7 +121,9 @@ final class TelephoneDetector implements EntityDetector {
       if (blancs == null) continue;
       pos = blancs.end;
       final reel = _pattern.matchAsPrefix(text, pos);
-      if (reel != null) ajoute(reel);
+      if (reel == null) continue;
+      ajoute(reel.start, reel.end);
+      ajoute(match.start, reel.end);
     }
     results.sort((a, b) => a.start - b.start);
     return results;

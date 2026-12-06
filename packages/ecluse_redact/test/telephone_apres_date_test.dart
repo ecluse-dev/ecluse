@@ -43,6 +43,12 @@ void main() {
     expect(e.map((x) => x.value), contains('03 11 08 25 55'));
   });
 
+  test('la date que la fenêtre masquait reste masquée (rien de moins)',
+      () async {
+    expect(await masque('Vu le 08/03/2006\u00a003 11 08 25 55, ok'),
+        'Vu le [TELEPHONE_1], ok');
+  });
+
   test('restauration à l\'octet près', () async {
     for (final t in [
       'Vu le 05/01/1999\n04 54 56 28 41 150 euros',
