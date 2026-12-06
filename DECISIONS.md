@@ -1621,3 +1621,12 @@ restent révisables par le mainteneur.
        jours.
     7. **`prenomsInsee`** : actif dans la démo maintenant ; par défaut après le rendez-vous.
 
+70. **Specs P2-417 (démo) et P2-421 (rapport DPO) fusionnées ; arbitrages de leurs questions ; P2-410
+    en file dormante (6 décembre, décision du pilote, révisable par le mainteneur).** Les questions
+    des deux specs sont tranchées selon leurs propositions (détail dans `agent/QUEUE.md`, section
+    « P2-418 et P2-422 ») : dans la démo, identifiants structurels non décochables, seuil 1 étiqueté
+    « démonstration », mode répétition par variable explicite ; dans le rapport DPO, pas de nouveau
+    schéma de journal, vocabulaire « appels », mention obligatoire sous « 0 refus ». #746 (P2-410)
+    est fermée au 3e passage (25 régressions) et la tâche passe en file dormante, conformément à la
+    décision 69.
+
