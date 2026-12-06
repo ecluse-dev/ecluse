@@ -1583,3 +1583,14 @@ restent révisables par le mainteneur.
     de 96,8 % à 100 % sans autre changement au tableau de bord, mais crée 10 faux positifs en prose ;
     l'activation par défaut reste au mainteneur, après P2-415 (exclusions de paires).
 
+67. **#738 (P2-407), #741 (P2-409) et mesure #743 (P2-408) fusionnées ; #740 (P2-414) et #720
+    (P2-398) en reprise ; #744 fermée (6 décembre, décision du pilote, révisable).** #738 : commune
+    suivie d'un suffixe (« Montfaucon (25) ») masquée ; les 6 restaurations fausses relevées par la
+    sonde existaient sur la base d'avant P2-400 et sont exactes sur `main` (rejoué par le pilote).
+    #741 : « Mme Durand 75001⏎Paris Cedex 01 » et « Cédex » masqués, rien de bloquant. P2-408 : 0
+    restauration fausse résiduelle sur 79 676 documents après P2-400, aucune tâche de code. #740 :
+    85 régressions (la nouvelle lecture du téléphone l'emportait sur des lectures de `main`) ;
+    reprise : ne jamais remplacer une lecture de `main`. #720 : 140 régressions (établissement avant
+    « NOM , Prénom ») ; reprise : lecture élargie seulement sans chevauchement. P2-412 dépend de
+    P2-398 (même fichier).
+
