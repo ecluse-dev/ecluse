@@ -483,7 +483,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-413 | mesure | Activer `prenomsInsee` par défaut : effet sur le tableau de bord complet (fuites, faux positifs, témoins) pour la décision C de `agent/specs/P2-406.md`, à trancher par le mainteneur (décision du 6 décembre, point 64) | — | fusionnée |
 | P2-414 | code | Téléphone après une date encore en partie en clair : date à espaces insécables (« Vu le 08⍽03⍽2006⏎04 54 56 28 41 »), numéro à tirets (« 03-11-08-25-55 »), groupes 4-3-3 (« 0311 082 555 ») — note 2 de la sonde sur #733 (décision du 6 décembre, point 65) | P2-404 | fusionnée |
 | P2-415 | code | Exclusions de paires pour `prenomsInsee` (« Paris Cedex », « Patient Stable » : 10 faux positifs sur 25 détections nouvelles en prose, mesure P2-413) et tableau de bord de prose, préalable à toute activation par défaut (décision du 6 décembre, point 66) | P2-398 | fusionnée |
-| P2-416 | code | Coréférence : « MAS » seul (de « MAS, Pierre ») encore relié à « Claire MAS » comme une variante de la même personne (`[NOM_1]` / `[NOM_1.2]`) ; partie de P2-401 non traitée (décision du 6 décembre, point 68) | P2-400 | à faire |
+| P2-416 | code | Coréférence : « MAS » seul (de « MAS, Pierre ») encore relié à « Claire MAS » comme une variante de la même personne (`[NOM_1]` / `[NOM_1.2]`) ; partie de P2-401 non traitée (décision du 6 décembre, point 68 ; reprise après P2-426, point 75) | P2-426 | à faire |
 | P2-417 | spec | Démo pour rendez-vous : parcours de bout en bout montrable en 5 minutes dans `ecluse_demo` (aperçu en option, `prenomsInsee` actif, mode répétition sans clé d'API, documents d'exemple synthétiques, export de la session) (décision du 6 décembre, point 69) | — | fusionnée |
 | P2-418 | code | Démo pour rendez-vous : mise en œuvre de la spec P2-417 (décision du 6 décembre, point 69) | P2-417 | fusionnée |
 | P2-419 | humain | Déposer dans le dépôt le modèle public d'AIPD de la CNIL, après vérification de sa licence ; sinon, noter la référence (décision du 6 décembre, point 69) | — | humain |
@@ -493,6 +493,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-423 | code | Journal d'audit : champs libres et numériques bornés dans l'export AIPD et le rapport DPO (moteur, types, horodatage, valeur des comptes) (décision du 6 décembre, point 72) | P2-422 | fusionnée |
 | P2-424 | mesure | Prénom + patronyme sans civilité laissé en clair (« ref Prénom Nom », nom en capitales après un courriel, nom entre balises HTML), avec et sans `prenomsInsee` (décision du 6 décembre, point 72) | — | fusionnée |
 | P2-425 | code | Secret : clé d'API au format `sk-ant-…` non reconnue (un téléphone détecté au milieu) ; tâche de détection, attend la fin de P2-416 (décision du 6 décembre, point 72 ; dépendance levée, point 74) | P2-422 | à faire |
+| P2-426 | mesure | Corpus P2-394 étendu aux formes attaquées par la sonde sur #758 (énumérations de patronymes, « Mme NOM », mention coupée par un sigle, prénom sans accent, prénom composé ou en capitales), avec mesure de `main` et de la tête de #758 (décision du 7 décembre, point 75) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3699,4 +3700,28 @@ P2-416 (une seule tâche de détection à la fois, décision 69). Clés de test 
 vraie clé. Fini quand : test qui échoue sur `main`, clé masquée en entier comme `secret`, aucun
 téléphone détecté à l'intérieur, voisins (texte avant et après, clé tronquée, autre préfixe) sans
 régression, garde de couverture à zéro.
+
+### P2-426 — Corpus de coréférence étendu aux formes attaquées (mesure)
+
+Décision du mainteneur (option B sur P2-416) : le corpus devient juge avant toute reprise de la
+règle. Les deux rapports de la sonde sur #758 (18 h 54 et 21 h 03 UTC le 6 décembre) donnent les
+formes qui ont régressé de façon invisible au corpus P2-394.
+
+À faire, sans toucher à `packages/*/lib/` :
+1. ajouter au générateur `bench/generate_corpus_patronyme_repete.py` des familles nouvelles,
+   chacune étiquetée (même personne / deux personnes) : énumération de patronymes après un
+   patronyme établi (« MAS, DUPONT sont venus »), énumération mixte (« MAS, Pierre, DUPONT,
+   Paul »), « Mme NOM » face à « NOM, Prénom » d'une autre personne, même personne dont la
+   première mention est coupée par la détection (patronyme-sigle, particule en capitales),
+   prénom écrit sans accent (Élodie / Elodie), prénom composé à trait d'union, prénom en
+   capitales, patronyme venant d'une forme « Prénom NOM » puis « NOM, Prénom » ;
+2. étendre `bench/score_patronyme_repete.py` : par famille, liaisons à tort (deux personnes,
+   même base de jeton), séparations à tort (même personne, bases différentes), restauration
+   fausse, patronyme en clair ;
+3. mesurer `main` et la tête de #758 (`claude/P2-416-patronyme-virgule`) sur ce corpus, graine 42.
+
+Fichiers prévus : les deux scripts ci-dessus, leurs tests (`bench/test_patronyme_repete.py`), la
+description de la PR. Fini quand : chaque cas « liaison dégradée » des deux rapports de la sonde
+a un équivalent généré et compté ; tableau par famille pour `main` et pour #758 ; aucune
+correction de détection ; sortie sans aucun texte (comptes et identifiants seulement).
 

@@ -1683,3 +1683,14 @@ restent révisables par le mainteneur.
     n'est pas fusionnée ; la suite est soumise au mainteneur. Comme P2-416 ne ferme pas de fuite
     (la fuite « Prénom Nom sans civilité » est fermée par `prenomsInsee`, mesure P2-424), la
     seule tâche de détection active devient P2-425 (clé d'API non reconnue, fuite réelle).
+
+75. **P2-416 : corpus d'abord (option B du mainteneur, 7 décembre) ; P2-425 élargie (décision du
+    pilote, révisable).** Le mainteneur choisit l'option B : avant toute nouvelle reprise de
+    P2-416, le corpus P2-394 est étendu aux formes que la sonde a attaquées (P2-426, mesure), et
+    c'est ce corpus qui juge la règle de #758. P2-416 dépend désormais de P2-426 ; #758 reste
+    ouverte sans agent jusque-là. Par ailleurs, la sonde sur #764 (P2-425) a montré qu'un
+    « Prénom Nom » écrit juste après une clé d'API passait en clair quand la clé est reconnue
+    (la détection du nom, qui chevauchait la clé, était écartée en entier) : ce défaut voisin,
+    déjà présent sur `main` pour les clés longues, est intégré à P2-425 plutôt que laissé en
+    file. Les préfixes `sk-proj-` sans marqueur, `sk-ant-sid01` et `sk-ant-oat01` restent hors
+    périmètre (LIMITES.md).
