@@ -1327,9 +1327,15 @@ final class NameDetector implements EntityDetector {
     final claimed = _Reserve(text.length);
 
     for (final match in _civility.allMatches(text)) {
-      final name = match.group(1)!;
+      var name = match.group(1)!;
       final nameStart =
           match.end - name.length; // groupe 1 ancré en fin de match
+      // P2-427 : « Mme Claire MAS » — le sigle d'établissement qui est ici le
+      // patronyme n'est pas absorbé par l'expression (un mot-clé n'est jamais
+      // un patronyme) ; il l'est quand un prénom connu le précède.
+      final finSigle = _finSigleApresPrenom(text, match.end, name);
+      final finMatch = finSigle ?? match.end;
+      if (finSigle != null) name = text.substring(nameStart, finSigle);
       final civility = text.substring(match.start, nameStart);
       // P2-343 (décision du 30 novembre, point 24) : la civilité de genre est
       // masquée avec le nom (le genre est un indice de ré-identification) ; un
@@ -1345,14 +1351,13 @@ final class NameDetector implements EntityDetector {
         DetectedEntity(
           type: EntityType.nom,
           start: includeCivility ? match.start : nameStart,
-          end: match.end,
-          value:
-              includeCivility ? text.substring(match.start, match.end) : name,
+          end: finMatch,
+          value: includeCivility ? text.substring(match.start, finMatch) : name,
           confidence: 0.9,
         ),
       );
       surnameSources.add(name.replaceFirst(RegExp('^(?:$_initiales)+'), ''));
-      claimed.add(match.start, match.end); // réserve civilité + nom
+      claimed.add(match.start, finMatch); // réserve civilité + nom
     }
 
     for (final match in _champNom.allMatches(text)) {
@@ -1574,6 +1579,9 @@ final class NameDetector implements EntityDetector {
       final after = _matchNextCapitalizedWord(text, match.end);
       final hasFreeLastNameAfter =
           after != null && !claimed.overlaps(after.start, after.end);
+      // P2-427 : particule en capitales et prénom composé prolongent le nom.
+      final finApres =
+          hasFreeLastNameAfter ? _finApresPrenom(text, after, claimed) : 0;
 
       final int start;
       final int end;
@@ -1583,7 +1591,7 @@ final class NameDetector implements EntityDetector {
         // Pierre Dupont ») : on ne sait pas lequel est le patronyme. Les deux sont
         // couverts (P2-70) ; en prendre un seul laissait l'autre en clair.
         start = before.start;
-        end = after.end;
+        end = finApres;
         confidence = 0.6;
       } else if (hasFreeLastNameBefore) {
         start = before.start;
@@ -1591,7 +1599,7 @@ final class NameDetector implements EntityDetector {
         confidence = 0.6;
       } else if (hasFreeLastNameAfter) {
         start = match.start;
-        end = after.end;
+        end = finApres;
         confidence = 0.6;
       } else {
         start = match.start;
@@ -1747,7 +1755,7 @@ final class NameDetector implements EntityDetector {
         final int end;
         if (hasFreeWordAfter) {
           start = match.start;
-          end = after.end;
+          end = _finDeNom(text, after);
         } else {
           start = match.start;
           end = match.end;
@@ -1765,6 +1773,12 @@ final class NameDetector implements EntityDetector {
           ),
         );
         claimed.add(start, end);
+        // P2-427 : « MAS, BRUNET et VERDIER sont venus » — un patronyme établi
+        // seul (sans mot capitalisé libre après lui) ouvre une énumération.
+        if (!hasFreeWordAfter &&
+            !_enTeteDeListeDEtablissements(text, start, word)) {
+          _enumeration(text, end, claimed, results, surnameSources);
+        }
       }
     }
 
@@ -1826,6 +1840,14 @@ final class NameDetector implements EntityDetector {
       // -> le second mot est retenu comme patronyme.
       return second;
     }
+    // Prénom composé sans trait d'union (« Pierre Yves Aubry », P2-427) : deux
+    // prénoms connus puis un mot qui n'en est pas un.
+    if (words.length == 3 &&
+        _looksLikeKnownFirstName(words[0]) &&
+        _looksLikeKnownFirstName(words[1]) &&
+        !_looksLikeKnownFirstName(words[2])) {
+      return words[2];
+    }
     return null;
   }
 
@@ -1873,6 +1895,170 @@ final class NameDetector implements EntityDetector {
       return null;
     }
     return wordMatch;
+  }
+
+  /// Le patronyme [mot], en [debut], est un mot-clé d'établissement posé au
+  /// milieu d'une liste (« ESAT, Foyer, MAS, SAVS ») : la liste est une liste
+  /// de structures, pas de personnes (P2-427, décision 59).
+  static bool _enTeteDeListeDEtablissements(
+      String text, int debut, String mot) {
+    if (!_estMotDEtablissement(mot)) return false;
+    final avant = text.substring(debut > 12 ? debut - 12 : 0, debut);
+    return RegExp('(?:,|\\bet|\\bou)$_h*\$').hasMatch(avant);
+  }
+
+  static final RegExp _virguleDeListe = RegExp('$_h*,$_h*');
+  static final RegExp _liaisonDeListe = RegExp('$_h+(?:et|ou)$_h+');
+
+  /// Énumération derrière un patronyme établi (P2-427) : « MAS, BRUNET sont
+  /// venus », « MAS, LEFÈVRE et LEROUX sont cités ». Le premier séparateur est
+  /// une virgule (« Martin et Associés » n'est pas une liste de personnes) ;
+  /// ensuite virgule, « et » ou « ou ». Chaque élément doit être un mot
+  /// capitalisé que ni un prénom, ni un établissement, ni un mot de rôle ou de
+  /// statut, ni une grande commune, ni un mot neutre n'écarte, et qu'un autre
+  /// mot capitalisé ne suit pas (nom d'établissement, titre). La liste
+  /// s'arrête au premier élément refusé : « MAS, SAVS » ou « Martin, Paris et
+  /// Lyon » ne masquent rien de plus.
+  static void _enumeration(
+    String text,
+    int fin,
+    _Reserve claimed,
+    List<DetectedEntity> results,
+    List<String> surnameSources,
+  ) {
+    var premier = true;
+    for (var i = 0; i < 6; i++) {
+      final sep = _virguleDeListe.matchAsPrefix(text, fin) ??
+          (premier ? null : _liaisonDeListe.matchAsPrefix(text, fin));
+      if (sep == null) return;
+      final mot = _uniteAt.matchAsPrefix(text, sep.end);
+      if (mot == null) return;
+      final valeur = mot.group(0)!;
+      if (claimed.overlaps(mot.start, mot.end) ||
+          valeur.runes.length < 2 ||
+          _isExcludedAcronym(valeur) ||
+          _looksLikeKnownFirstName(valeur) ||
+          RegExp('^(?:$_debutsDePhrase|$_avantVirgule)\$').hasMatch(valeur) ||
+          !_motDeContexteEstUnNom(valeur, exclureCommunes: true)) {
+        return;
+      }
+      final apres = _ecart.matchAsPrefix(text, mot.end);
+      if (apres != null && _uniteAt.matchAsPrefix(text, apres.end) != null) {
+        return;
+      }
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: mot.start,
+          end: mot.end,
+          value: valeur,
+          confidence: 0.5,
+        ),
+      );
+      surnameSources.add(valeur);
+      claimed.add(mot.start, mot.end);
+      fin = mot.end;
+      premier = false;
+    }
+  }
+
+  /// Sigles d'établissement écrits en capitales (« MAS », « ESAT »…) : seuls
+  /// mots-clés qu'un patronyme peut copier (P2-427).
+  static final RegExp _sigleEtablissement = RegExp(
+    '(?:${etablissementKeywords.where((k) => k.length >= 2 && k == k.toUpperCase()).join('|')})'
+    "(?![\\wÀ-ÿ'’-])",
+  );
+
+  /// [mot], quelle que soit sa casse (« MAS », « Mas »), est un sigle
+  /// d'établissement de la liste.
+  static bool _estSigleEtablissement(String mot) => etablissementKeywords.any(
+        (k) =>
+            k.length >= 2 &&
+            k == k.toUpperCase() &&
+            k.toLowerCase() == mot.toLowerCase(),
+      );
+
+  /// Ce qui, après un sigle, en fait le début d'un nom d'établissement
+  /// (« MAS Pierre angulaire », « MAS des Tilleuls ») : un mot capitalisé ou un
+  /// mot de liaison en minuscules.
+  static final RegExp _suiteDEtablissement = RegExp(
+    '$_h+(?:[A-ZÀ-Þ]|(?:de|du|des|la|le|les|au|aux|à|pour|sur)(?![\\wÀ-ÿ])|d[\'’])',
+  );
+
+  /// Fin du sigle d'établissement qui suit [fin] et qui est, derrière un prénom
+  /// connu ([name] se termine par un prénom), le patronyme (« Mme Claire MAS
+  /// est venue », P2-427) ; `null` sinon. Jamais quand le sigle ouvre un nom
+  /// d'établissement : un mot capitalisé ou une liaison le suit (décision 59).
+  static int? _finSigleApresPrenom(String text, int fin, String name) {
+    if (!_looksLikeKnownFirstName(name.split(_ecart).last)) return null;
+    return _finSigleDeNomApres(text, fin);
+  }
+
+  static int? _finSigleDeNomApres(String text, int fin) {
+    final gap = _ecart.matchAsPrefix(text, fin);
+    if (gap == null) return null;
+    final sigle = _sigleEtablissement.matchAsPrefix(text, gap.end);
+    if (sigle == null) return null;
+    if (_suiteDEtablissement.matchAsPrefix(text, sigle.end) != null) {
+      return null;
+    }
+    return sigle.end;
+  }
+
+  /// Particules écrites en capitales (« DE FABRE », « LE GALL »), que la
+  /// particule de [_unite] (minuscules ou titre) ne reconnaît pas (P2-427).
+  static const Set<String> _particulesCapitales = {
+    'DE', 'DU', 'DES', 'LE', 'LA', 'LES', 'VAN', 'VON', 'DER', 'DEN', 'DA', //
+    'DO', 'DI', 'DEL', 'DELLA', 'BEN', 'BIN', 'TER', 'TEN', 'EL', 'AL', //
+  };
+
+  /// Fin du nom commençant par [unite] : si [unite] est une particule en
+  /// capitales, le mot capitalisé qui la suit en fait partie (P2-427 :
+  /// « Claire DE FABRE » laissait « FABRE » en clair).
+  static int _finDeNom(String text, Match unite) {
+    var fin = unite.end;
+    var mot = unite.group(0)!;
+    for (var i = 0; i < 3 && _particulesCapitales.contains(mot); i++) {
+      final suivant = _matchNextCapitalizedWord(text, fin);
+      if (suivant == null) break;
+      fin = suivant.end;
+      mot = suivant.group(0)!;
+    }
+    return fin;
+  }
+
+  /// Fin du patronyme qui suit un prénom connu, dont [after] est le premier
+  /// mot capitalisé libre. Prolonge sur une particule en capitales
+  /// ([_finDeNom]) et sur un prénom composé sans trait d'union (« Anne Marie
+  /// MAS », « Jean Pierre Delorme ») : quand le mot est lui-même un prénom
+  /// connu, le mot capitalisé libre qui suit est le patronyme (P2-427).
+  static int _finApresPrenom(String text, Match after, _Reserve claimed) {
+    var courant = after;
+    var fin = _finDeNom(text, courant);
+    for (var i = 0; i < 2; i++) {
+      final mot = courant.group(0)!;
+      if (!_looksLikeKnownFirstName(mot) || _estStatut(mot)) break;
+      final suivant = _matchNextCapitalizedWord(text, fin);
+      if (suivant == null || claimed.overlaps(suivant.start, suivant.end)) {
+        break;
+      }
+      final s = suivant.group(0)!;
+      final bas = s.toLowerCase();
+      final sigle = _estSigleEtablissement(s) &&
+          _suiteDEtablissement.matchAsPrefix(text, suivant.end) == null;
+      if (!sigle &&
+          (_estMotDEtablissement(s) ||
+              _estStatut(s) ||
+              _estMotDeRole(s) ||
+              estMotNeutre(bas) ||
+              _motsDeContexteNonNoms.contains(bas) ||
+              _motsVoisinsNeutres.contains(bas))) {
+        break;
+      }
+      courant = suivant;
+      fin = _finDeNom(text, courant);
+    }
+    return fin;
   }
 
   /// Cherche un mot capitalisé (majuscules ou casse normale) séparé
