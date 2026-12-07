@@ -1705,3 +1705,14 @@ restent révisables par le mainteneur.
     fuite, elle passe avant la coréférence (principe 0) et devient la tâche de détection active
     (P2-427). P2-416 reprend ensuite avec un critère chiffré (0 dégradé ou mixte). Les secrets
     dont la garde échoue quand un caractère est collé (P2-428) suivent P2-427.
+
+77. **#769 (P2-427) fermée sans fusion et redécoupée (7 décembre, décision du pilote, révisable
+    par le mainteneur).** Une PR regroupait quatre règles de détection des noms de famille
+    (énumération, sigle, particule, prénom composé). Chaque reprise a fermé les régressions
+    signalées et la sonde en a trouvé de nouvelles ailleurs : 29, 31, 202, 136, puis 760 au
+    cinquième passage (seconde mention d'un nom à particule écrit avant le prénom, sigle-patronyme
+    avec civilité, établissement), sans jamais de restauration fausse. Conformément à la décision
+    49, on garde le comportement de `main` et on redécoupe en tâches d'une seule règle (P2-429
+    énumérations, P2-430 sigle, P2-431 particule), qui partent des tests de la branche fermée et
+    des rapports de la sonde. La prolongation du prénom composé sans trait d'union n'est pas
+    reprise. P2-429 devient la tâche de détection active ; P2-428 (secret collé) la suit.
