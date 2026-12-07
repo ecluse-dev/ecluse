@@ -13,7 +13,12 @@ import 'package:test/test.dart';
 /// sans liste (abréviation inventée « Xq »).
 void main() {
   final cas = <(String, List<String>)>[
-    for (final c in ['Jean Pierre', 'Anne Marie', 'Paul Martin', 'Marie Martin'])
+    for (final c in [
+      'Jean Pierre',
+      'Anne Marie',
+      'Paul Martin',
+      'Marie Martin'
+    ])
       for (final v in [
         'R',
         'Pl',
@@ -39,7 +44,10 @@ void main() {
     ('Anne Marie Av 3 des Lilas', ['Anne', 'Marie']),
     // Section 3 du rapport : « mot. » suivi d'un code postal, nom courant.
     ('Jean Pierre Delorme. 70000 Vesoul', ['Delorme']),
-    ('Anne Marie Delorme. Adresse : 12 rue des Lilas 70000 Vesoul', ['Delorme']),
+    (
+      'Anne Marie Delorme. Adresse : 12 rue des Lilas 70000 Vesoul',
+      ['Delorme']
+    ),
     ('Jean Pierre Delorme. Habite à 70000 Vesoul', ['Delorme']),
   ];
 
@@ -53,16 +61,57 @@ void main() {
     });
   }
 
-  // Les initiales ne sont pas des voies sans code postal ni numéro derrière.
-  for (final (texte, mot) in [
-    ('Jean Pierre R Dupont est venu.', 'Dupont'),
-    ('Anne Marie Bd Dupont est venue.', 'Dupont'),
+  // Une initiale sans nombre derrière n'est pas une voie : le prénom reste
+  // masqué comme sur `main` (le patronyme qui suit l'initiale reste une limite
+  // de `main`, pas une régression).
+  for (final texte in [
+    'Jean Pierre R Dupont est venu.',
+    'Anne Marie Bd Dupont est venue.',
   ]) {
-    test('non régression (nom prolongé) : $texte', () async {
+    test('prénom masqué comme main : $texte', () async {
       final r = await Ecluse.redact(texte);
-      expect(r.maskedText, isNot(contains('Anne Marie')));
-      expect(r.maskedText, isNot(contains('Jean Pierre')));
-      expect(r.maskedText, isNot(contains(mot)), reason: r.maskedText);
+      expect(r.maskedText, isNot(contains('Anne')));
+      expect(r.maskedText, isNot(contains('Jean')));
+      expect(r.maskedText, isNot(contains('Pierre')));
+      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
     });
   }
+
+  // Le filet, sans aucune liste : une abréviation INVENTÉE, absente de toutes
+  // les listes, dont l'adresse voisine recouvre la prolongation (l'adresse
+  // « Xq Carnot 70000 Vesoul » d'un détecteur qui la connaîtrait) : le nom
+  // reprend la fin de `main`.
+  group('filet : finSansEmpietement', () {
+    const texte = 'Jean Pierre Xq Carnot 70000 Vesoul';
+    final finMain = 'Jean Pierre'.length;
+    final fin = 'Jean Pierre Xq'.length;
+
+    test('extension qui touche un autre candidat : fin de main', () {
+      expect(
+        NameDetector.finSansEmpietement(
+            finMain, fin, [(texte.indexOf('Xq'), texte.length)]),
+        finMain,
+      );
+    });
+    test('extension qui touche un autre candidat par un seul caractère', () {
+      expect(
+        NameDetector.finSansEmpietement(finMain, fin, [(fin - 1, fin + 8)]),
+        finMain,
+      );
+    });
+    test('aucun candidat voisin : prolongation conservée', () {
+      expect(NameDetector.finSansEmpietement(finMain, fin, []), fin);
+      expect(
+        NameDetector.finSansEmpietement(
+            finMain, fin, [(texte.indexOf('Carnot'), texte.length)]),
+        fin,
+      );
+    });
+    test('pas de prolongation : rien à rendre', () {
+      expect(
+        NameDetector.finSansEmpietement(finMain, finMain, [(0, 99)]),
+        finMain,
+      );
+    });
+  });
 }

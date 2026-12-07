@@ -1585,11 +1585,20 @@ final class NameDetector implements EntityDetector {
       // P2-427 : particule en capitales et prénom composé prolongent le nom.
       // Pas après « SAINT » : « 45311 SAINT JEAN DE LA RUELLE » est une
       // commune, le nom ne doit pas déborder sur son adresse.
-      final finApres = !hasFreeLastNameAfter
+      var finApres = !hasFreeLastNameAfter
           ? 0
           : _precedeParSaint(text, match.start)
               ? after.end
               : _finApresPrenom(text, after, claimed);
+      // Filet (reprise 3) : une prolongation qui touche un autre candidat
+      // (adresse, commune, établissement) rend au nom la fin de `main`.
+      if (hasFreeLastNameAfter && finApres > after.end && !_enVerification) {
+        finApres = finSansEmpietement(
+          after.end,
+          finApres,
+          voisins ??= _candidatsVoisins(text),
+        );
+      }
 
       final int start;
       final int end;
@@ -1787,7 +1796,14 @@ final class NameDetector implements EntityDetector {
         final debutNom = _debutAvecParticule(text, match.start);
         if (hasFreeWordAfter) {
           start = debutNom;
-          end = _finDeNom(text, after);
+          final fin = _finDeNom(text, after);
+          end = fin > after.end && !_enVerification
+              ? finSansEmpietement(
+                  after.end,
+                  fin,
+                  voisins ??= _candidatsVoisins(text),
+                )
+              : fin;
         } else {
           start = debutNom;
           end = match.end;
@@ -1985,6 +2001,7 @@ final class NameDetector implements EntityDetector {
           _looksLikeKnownFirstName(valeur) ||
           RegExp('^(?:$_debutsDePhrase|$_avantVirgule)\$').hasMatch(valeur) ||
           !_motProlongeable(valeur) ||
+          _ouvreUneAdresse(text, valeur, mot.end) ||
           !_motDeContexteEstUnNom(valeur, exclureCommunes: true)) {
         return;
       }
@@ -2116,7 +2133,7 @@ final class NameDetector implements EntityDetector {
           !_particulesDeStructure.contains(precedente) &&
           !_motsDUsage.contains(_foldAccents(mot.toLowerCase())) &&
           _suiteDEtablissement.matchAsPrefix(text, suivant.end) == null;
-      if (_abregeSuiviDUnCodePostal(text, suivant.end)) return unite.end;
+      if (_ouvreUneAdresse(text, mot, suivant.end)) return unite.end;
       return _motProlongeable(mot) || sigleNom ? suivant.end : unite.end;
     }
     return unite.end;
@@ -2128,25 +2145,63 @@ final class NameDetector implements EntityDetector {
   static final Set<String> _motsOuvrantUneAdresse = {
     // Les types de voie du détecteur d'adresses (P2-427, reprise 2 : une liste
     // à la main oubliait « Imp. », « All. », « Crs »), sauf les abréviations de
-    // une ou deux lettres (« R », « Pl », « Ch », « Sq »), reconnues par le
-    // point qui les suit ([_abregeSuiviDUnCodePostal]).
+    // une ou deux lettres (« R », « Pl », « Bd »), qui sont aussi des initiales
+    // et ne bornent qu'avec un code postal ou un numéro derrière
+    // ([_voiesCourtes]).
     for (final v in AdresseDetector.typesDeVoie)
       if (v.length >= 3) _foldAccents(v),
     'chaussee', 'cite', 'chez', 'bp', 'residence', 'batiment', 'bat', //
     'appartement', 'appt', 'cedex', 'chem', 'fg', 'lieu', 'lieu-dit', //
-    'lieudit', 'ld', 'zone', 'za', 'zi', 'zac', //
+    'lieudit', 'ld', 'zone', 'za', 'zi', 'zac', 'lot', 'res', //
   };
 
-  /// [mot] est suivi d'un point et d'un code postal sur la même ligne ou la suivante : une
-  /// abréviation de voie (« R. des Lilas 70000 Vesoul », « Lot. Les Pins »)
-  /// quel que soit le mot, jamais l'extension d'un nom (P2-427, reprise 2).
-  static bool _abregeSuiviDUnCodePostal(String text, int fin) {
-    if (fin >= text.length || text[fin] != '.') return false;
-    return _codePostalSurLaLigne.hasMatch(text.substring(fin));
+  /// Abréviations de voie d'une ou deux lettres (« R », « Pl », « Av », « Bd »,
+  /// « Ch », « Sq »), prises du détecteur d'adresses. Reprise 3 : elles
+  /// manquaient à la borne, et « Jean Pierre Bd Carnot 70000 Vesoul » perdait
+  /// son prénom (202 régressions de la sonde). Une initiale s'écrit pareil
+  /// (« Jean Pierre R Dupont ») : elles ne bornent que si un nombre suit sur la
+  /// ligne ou sur la suivante ([_chiffresSurLaLigne]).
+  static final Set<String> _voiesCourtes = {
+    for (final v in AdresseDetector.typesDeVoie)
+      if (v.length < 3) _foldAccents(v),
+  };
+
+  /// Un nombre (numéro de voie, code postal) sur la fin de la ligne ou sur la
+  /// suivante, après l'éventuel point de l'abréviation.
+  static final RegExp _chiffresSurLaLigne =
+      RegExp(r'\.?[^\n\r]*(?:\r?\n[^\n\r]*)?(?<!\d)\d{1,5}(?!\d)');
+
+  /// [mot], qui finit en [fin], ouvre une adresse : un type de voie en toutes
+  /// lettres ou abrégé, ou une abréviation courte devant un nombre. Borne de
+  /// toute prolongation de nom (P2-427). Pas de règle « mot suivi d'un point
+  /// et d'un code postal » : elle coupait « Jean Pierre Delorme. 70000 Vesoul »
+  /// (reprise 3, section 3 du rapport) ; le filet [finSansEmpietement] couvre
+  /// les abréviations qu'aucune liste ne connaît.
+  static bool _ouvreUneAdresse(String text, String mot, int fin) {
+    final f = _foldAccents(mot.toLowerCase());
+    if (_motsOuvrantUneAdresse.contains(f)) return true;
+    return _voiesCourtes.contains(f) &&
+        _chiffresSurLaLigne.matchAsPrefix(text, fin) != null;
   }
 
-  static final RegExp _codePostalSurLaLigne =
-      RegExp(r'^[^\n\r]*(?:\r?\n[^\n\r]*)?(?<!\d)\d{5}(?!\d)');
+  /// Filet de sécurité de la prolongation du nom (P2-427, reprise 3). Le même
+  /// mécanisme était revenu trois fois sous une autre forme : le nom prolongé
+  /// chevauche une adresse, la résolution des chevauchements garde l'adresse et
+  /// le prénom part en clair. Une liste de mots ne le ferme pas. Ici : si
+  /// l'extension `[finMain, fin)` touche un autre candidat ([voisins] :
+  /// adresse, commune, établissement…), le nom reprend la fin que `main` lui
+  /// donnait, [finMain]. Le pire cas est « comme `main` » ; jamais moins.
+  static int finSansEmpietement(
+    int finMain,
+    int fin,
+    List<(int, int)> voisins,
+  ) {
+    if (fin <= finMain) return fin;
+    for (final (a, b) in voisins) {
+      if (a < fin && finMain < b) return finMain;
+    }
+    return fin;
+  }
 
   /// Particules devant lesquelles un sigle est une structure (« DU CMP »).
   static const Set<String> _particulesDeStructure = {'DU', 'DES', 'LA', 'LES'};
@@ -2212,8 +2267,7 @@ final class NameDetector implements EntityDetector {
       // Une prolongation ne franchit ni mot de voie, ni grande commune, ni
       // mot d'usage (sonde de #769) : le nom reste celui de `main`.
       final f = _foldAccents(bas);
-      if (_motsOuvrantUneAdresse.contains(f) ||
-          _abregeSuiviDUnCodePostal(text, suivant.end) ||
+      if (_ouvreUneAdresse(text, s, suivant.end) ||
           _motsDUsage.contains(f) ||
           communesGrandes.contains(_cleCommune(s))) {
         break;
