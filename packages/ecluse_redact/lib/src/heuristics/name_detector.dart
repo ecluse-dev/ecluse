@@ -1580,8 +1580,13 @@ final class NameDetector implements EntityDetector {
       final hasFreeLastNameAfter =
           after != null && !claimed.overlaps(after.start, after.end);
       // P2-427 : particule en capitales et prénom composé prolongent le nom.
-      final finApres =
-          hasFreeLastNameAfter ? _finApresPrenom(text, after, claimed) : 0;
+      // Pas après « SAINT » : « 45311 SAINT JEAN DE LA RUELLE » est une
+      // commune, le nom ne doit pas déborder sur son adresse.
+      final finApres = !hasFreeLastNameAfter
+          ? 0
+          : _precedeParSaint(text, match.start)
+              ? after.end
+              : _finApresPrenom(text, after, claimed);
 
       final int start;
       final int end;
@@ -1968,6 +1973,16 @@ final class NameDetector implements EntityDetector {
     '(?:${etablissementKeywords.where((k) => k.length >= 2 && k == k.toUpperCase()).join('|')})'
     "(?![\\wÀ-ÿ'’-])",
   );
+
+  static final RegExp _finParSaint = RegExp(
+      '(?:^|[^\\wÀ-ÿ])(?:saint|sainte|st|ste)\\.?[ \\t-]*\$',
+      caseSensitive: false);
+
+  /// Le mot en [debut] suit « Saint », « Ste »… : un toponyme, pas un prénom.
+  static bool _precedeParSaint(String text, int debut) {
+    final avant = text.substring(debut > 8 ? debut - 8 : 0, debut);
+    return _finParSaint.hasMatch(avant);
+  }
 
   /// [mot], quelle que soit sa casse (« MAS », « Mas »), est un sigle
   /// d'établissement de la liste.

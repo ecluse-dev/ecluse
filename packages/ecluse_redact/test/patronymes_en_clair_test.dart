@@ -86,6 +86,16 @@ void main() {
       'Claire est venue de la ville du Mans avec le Gall.',
       ['de la ville du Mans']
     ),
+    // Commune « SAINT JEAN DE LA RUELLE » : l'adresse reste entière (garde de
+    // couverture de P2-427).
+    (
+      'Courrier à adresser à :\n45294 SAINT JEAN DE LA RUELLE\nMerci.',
+      ['[ADRESSE_1]']
+    ),
+    (
+      'Courrier à adresser à :\n12 chemin des Vignes\n45311 SAINT JEAN DE LA RUELLE\nMerci.',
+      ['[ADRESSE_1]\nMerci']
+    ),
     // Communes, mots courants et organismes voisins d'une énumération.
     (
       'Claire Martin et Paul sont venus. Martin, Paris et Lyon sont cités.',
