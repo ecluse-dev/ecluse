@@ -1758,11 +1758,12 @@ final class NameDetector implements EntityDetector {
 
         final int start;
         final int end;
+        final debutNom = _debutAvecParticule(text, match.start);
         if (hasFreeWordAfter) {
-          start = match.start;
+          start = debutNom;
           end = _finDeNom(text, after);
         } else {
-          start = match.start;
+          start = debutNom;
           end = match.end;
         }
         results.add(
@@ -1844,6 +1845,19 @@ final class NameDetector implements EntityDetector {
       // convention la plus fréquente en français courant, « Prénom Nom »
       // -> le second mot est retenu comme patronyme.
       return second;
+    }
+    // Nom à particule en capitales (« Claire LE GALL », « Marie VAN DER BERG »,
+    // P2-427) : le patronyme est le dernier mot ; la particule qui le précède
+    // est rattachée à la seconde mention (voir [_debutAvecParticule]).
+    if (words.length >= 3 &&
+        words.length <= 4 &&
+        _looksLikeKnownFirstName(words[0]) &&
+        _particulesCapitales.contains(words[1]) &&
+        words
+            .sublist(1, words.length - 1)
+            .every(_particulesCapitales.contains) &&
+        !_particulesCapitales.contains(words.last)) {
+      return words.last;
     }
     // Prénom composé sans trait d'union (« Pierre Yves Aubry », P2-427) : deux
     // prénoms connus puis un mot qui n'en est pas un.
@@ -1944,6 +1958,7 @@ final class NameDetector implements EntityDetector {
           _isExcludedAcronym(valeur) ||
           _looksLikeKnownFirstName(valeur) ||
           RegExp('^(?:$_debutsDePhrase|$_avantVirgule)\$').hasMatch(valeur) ||
+          !_motProlongeable(valeur) ||
           !_motDeContexteEstUnNom(valeur, exclureCommunes: true)) {
         return;
       }
@@ -2027,20 +2042,98 @@ final class NameDetector implements EntityDetector {
     'DO', 'DI', 'DEL', 'DELLA', 'BEN', 'BIN', 'TER', 'TEN', 'EL', 'AL', //
   };
 
+  /// Début d'une seconde mention : les particules en capitales qui précèdent le
+  /// patronyme en [debut] en font partie (« LE GALL est revenue », P2-427).
+  static int _debutAvecParticule(String text, int debut) {
+    var d = debut;
+    for (var i = 0; i < 3; i++) {
+      final base = d > 12 ? d - 12 : 0;
+      final m = _particuleAvant.firstMatch(text.substring(base, d));
+      if (m == null || !_particulesCapitales.contains(m.group(1)!)) break;
+      final p = base + m.start + m.group(0)!.indexOf(m.group(1)!);
+      // Le mot doit commencer au début de la tranche lue ou après un non-mot.
+      if (p > 0 && RegExp('[\\wÀ-ÿ]').hasMatch(text[p - 1])) break;
+      d = p;
+    }
+    return d;
+  }
+
+  static final RegExp _particuleAvant =
+      RegExp('(?:^|[^\\wÀ-ÿ])([A-ZÀ-Þ]{2,5})$_h+\$');
+
   /// Fin du nom commençant par [unite] : si [unite] est une particule en
   /// capitales, le mot capitalisé qui la suit en fait partie (P2-427 :
-  /// « Claire DE FABRE » laissait « FABRE » en clair).
+  /// « Claire DE FABRE » laissait « FABRE » en clair). Le mot qui suit la ou
+  /// les particules doit être prolongeable ([_motProlongeable]) : « DE GARDE »,
+  /// « DU SERVICE », « DE LA PHARMACIE » ne sont pas des noms, et « DE RUE
+  /// Haute » ouvre une adresse. Sinon le nom s'arrête à [unite], comme sur
+  /// `main` (la sonde de #769 : jamais perdre ce que `main` masquait).
   static int _finDeNom(String text, Match unite) {
     var fin = unite.end;
     var mot = unite.group(0)!;
     for (var i = 0; i < 3 && _particulesCapitales.contains(mot); i++) {
       final suivant = _matchNextCapitalizedWord(text, fin);
       if (suivant == null) break;
-      fin = suivant.end;
       mot = suivant.group(0)!;
+      if (_particulesCapitales.contains(mot)) {
+        fin = suivant.end;
+        continue;
+      }
+      return _motProlongeable(mot) ? suivant.end : unite.end;
     }
-    return fin;
+    return unite.end;
   }
+
+  /// Types de voie (sans accent, en minuscules) et mots qui ouvrent une adresse
+  /// ou une ligne d'adresse : une prolongation de nom ne les franchit jamais
+  /// (P2-427, sonde de #769 : « Jean Pierre Chemin des Vignes 70000 Vesoul »).
+  static const Set<String> _motsOuvrantUneAdresse = {
+    'rue', 'avenue', 'boulevard', 'chemin', 'impasse', 'allee', 'place',
+    'route', 'quai', 'square', 'passage', 'cours', 'lotissement', 'chaussee',
+    'faubourg', 'esplanade', 'villa', 'hameau', 'cite', 'av', 'bd', 'bvd',
+    'rte', 'fbg', 'sentier', 'ruelle', 'traverse', 'venelle', 'parvis',
+    'promenade', 'montee', 'clos', 'chez', 'bp', 'residence', 'batiment',
+    'bat', 'appartement', 'appt', 'cedex', //
+  };
+
+  /// Mots de service ou d'usage (sans accent, en minuscules) qu'un nom ne
+  /// prolonge jamais : en tête de ligne ou après un prénom, ils sont des mots
+  /// du document (P2-427, 44 faux positifs de la sonde de #769).
+  static const Set<String> _motsDUsage = {
+    'urgent', 'urgente', 'urgents', 'rappeler', 'rappel', 'vu', 'vue',
+    'confidentiel', 'confidentielle', 'important', 'importante', 'mutuelle',
+    'entree', 'sortie', 'ras', 'nb', 'pdf', 'todo', 'objet', 'note', 'notes',
+    'compagnie', 'psychiatrie', 'geriatrie', 'cardiologie', 'pharmacie',
+    'accueil', 'urgences', 'service', 'services', 'diabete', 'ref',
+    'reference', 'presente', 'present', 'lit', 'chambre', 'secretariat',
+    'direction', 'garde', 'nuit', 'permanence', 'retour', 'astreinte', //
+  };
+
+  /// [mot] peut prolonger un nom (après un prénom ou une particule en
+  /// capitales) : ni mot de voie ou d'adresse, ni grande commune, ni mot
+  /// d'usage, ni sigle de structure, ni mot que les listes de contexte
+  /// écartent déjà (neutre, statut, rôle, établissement).
+  static bool _motProlongeable(String mot) {
+    final bas = _foldAccents(mot.toLowerCase());
+    if (_motsOuvrantUneAdresse.contains(bas) ||
+        _motsDUsage.contains(bas) ||
+        _sigleDeStructure(mot) ||
+        communesGrandes.contains(_cleCommune(mot))) {
+      return false;
+    }
+    return _motDeContexteEstUnNom(mot, exclureCommunes: false);
+  }
+
+  /// Sigles de structure et d'organisme en capitales, que [_isExcludedAcronym]
+  /// ne connaît pas toujours (P2-427 : « MAS, SAVS, SESSAD », « CMP », « ARS »).
+  static const Set<String> _siglesDeStructure = {
+    'CMP', 'CATTP', 'SAVS', 'SAMSAH', 'SESSAD', 'ARS', 'CPAM', 'SAMU', 'SMUR',
+    'ESAT', 'MAS', 'FAM', 'EHPAD', 'IME', 'ITEP', 'MDPH', 'CAF', 'CHU', 'CH',
+    'HDJ', 'UMD', 'USIC', 'SSR', 'SSIAD', 'CMPP', 'CAMSP', 'CRP', 'UHCD', //
+  };
+
+  static bool _sigleDeStructure(String mot) =>
+      _siglesDeStructure.contains(mot.toUpperCase());
 
   /// Fin du patronyme qui suit un prénom connu, dont [after] est le premier
   /// mot capitalisé libre. Prolonge sur une particule en capitales
@@ -2061,6 +2154,14 @@ final class NameDetector implements EntityDetector {
       final bas = s.toLowerCase();
       final sigle = _estSigleEtablissement(s) &&
           _suiteDEtablissement.matchAsPrefix(text, suivant.end) == null;
+      // Une prolongation ne franchit ni mot de voie, ni grande commune, ni
+      // mot d'usage (sonde de #769) : le nom reste celui de `main`.
+      final f = _foldAccents(bas);
+      if (_motsOuvrantUneAdresse.contains(f) ||
+          _motsDUsage.contains(f) ||
+          communesGrandes.contains(_cleCommune(s))) {
+        break;
+      }
       if (!sigle &&
           (_estMotDEtablissement(s) ||
               _estStatut(s) ||

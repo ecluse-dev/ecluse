@@ -68,11 +68,28 @@ void main() {
       'Service', 'Objet', 'Note', 'Rappel', 'Chambre', 'Direction', //
     ])
       ('Claire Martin est venue. Martin, $x sont cités.', x),
+    // Le nom commun derrière la particule reste lisible (sur `main` la seule
+    // particule était masquée : le mot qui la suit n'est pas un nom).
     for (final x in [
-      'DE GARDE', 'DE NUIT', 'DU SERVICE', 'DES URGENCES', 'DE RETOUR',
-      'DE PERMANENCE', 'DU CMP', 'DU SAMU', 'DE LA PHARMACIE', //
+      'GARDE', 'NUIT', 'SERVICE', 'URGENCES', 'RETOUR', 'PERMANENCE', 'CMP',
+      'SAMU', 'PHARMACIE', //
     ])
-      ('Claire $x est notée.', x),
+      (
+        'Claire ${x == 'SERVICE' || x == 'CMP' || x == 'SAMU' ? 'DU' : x == 'URGENCES' ? 'DES' : 'DE'} $x est notée.',
+        x
+      ),
+    ('Claire DE LA PHARMACIE est notée.', 'PHARMACIE'),
+    ('Claire DE LA NUIT est notée.', 'NUIT'),
+    for (final x in [
+      'SAVS', 'SESSAD', 'CMP', 'CATTP', 'ARS', 'CPAM', 'SAMU', 'URGENT', 'RAS',
+      'NB', 'PDF', 'Pharmacie', 'Urgences', 'Objet', 'Rappel', 'Direction', //
+    ])
+      ('Claire MAS est venue. MAS, $x sont cités.', x),
+    for (final x in [
+      'Urgent', 'Rappeler', 'Vu', 'Confidentiel', 'Important', 'Mutuelle',
+      'Entrée', 'Sortie', //
+    ])
+      ('Claire Martin est venue. Martin, $x sont cités.', x),
     for (final x in [
       'Urgent', 'Rappeler', 'Vu', 'Confidentiel', 'Important', 'Mutuelle',
       'Entrée', 'Sortie', //
