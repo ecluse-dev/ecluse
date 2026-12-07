@@ -1,0 +1,402 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+
+import 'llm_catalogue.dart';
+import 'llm_client.dart';
+
+/// Familles d'API que la démo sait appeler. `openai` couvre tout service
+/// au format « chat completions » (OpenAI et les fournisseurs compatibles).
+enum LlmProvider { anthropic, openai, gemini, ollama }
+
+/// Variable d'environnement lue par défaut pour la clé de chaque famille.
+/// Ollama tourne en local et n'en demande pas.
+const Map<LlmProvider, String?> defaultKeyEnv = {
+  LlmProvider.anthropic: 'ANTHROPIC_API_KEY',
+  LlmProvider.openai: 'OPENAI_API_KEY',
+  LlmProvider.gemini: 'GEMINI_API_KEY',
+  LlmProvider.ollama: null,
+};
+
+/// Adresse par défaut des familles dont l'adresse se règle.
+const Map<LlmProvider, String> defaultBaseUrl = {
+  LlmProvider.openai: 'https://api.openai.com/v1',
+  LlmProvider.ollama: 'http://localhost:11434/v1',
+};
+
+final RegExp _idPattern = RegExp(r'^[a-z0-9][a-z0-9_-]{0,39}$');
+
+/// Seuls des noms en `…_API_KEY` sont acceptés : l'écran Paramètres ne doit
+/// pas pouvoir faire envoyer n'importe quelle variable d'environnement
+/// (chemin, jeton système…) à une adresse choisie dans la page.
+final RegExp _keyEnvPattern = RegExp(r'^[A-Z][A-Z0-9_]{0,60}_API_KEY$');
+
+/// Un modèle défini dans les paramètres d'Écluse.
+///
+/// Ne contient jamais de clé : seulement, au besoin, le **nom** de la
+/// variable d'environnement qui la porte ([apiKeyEnv]). Le fichier de
+/// paramètres peut donc être lu sans rien révéler.
+final class LlmDefinition {
+  const LlmDefinition({
+    required this.id,
+    required this.label,
+    required this.provider,
+    required this.model,
+    this.baseUrl,
+    this.apiKeyEnv,
+    this.onDial = true,
+  });
+
+  final String id;
+  final String label;
+  final LlmProvider provider;
+  final String model;
+
+  /// Racine de l'API pour `openai` et `ollama` ; `null` = adresse par défaut.
+  final String? baseUrl;
+
+  /// Variable qui porte la clé ; `null` = celle de la famille.
+  final String? apiKeyEnv;
+
+  /// Présent sur la molette de la page.
+  final bool onDial;
+
+  String? get keyEnv => apiKeyEnv ?? defaultKeyEnv[provider];
+
+  Uri? get endpoint {
+    final raw = baseUrl ?? defaultBaseUrl[provider];
+    return raw == null ? null : Uri.parse(raw);
+  }
+
+  /// `true` quand le modèle est servi par une boucle locale.
+  bool get local {
+    final uri = endpoint;
+    return uri != null && isLoopback(uri);
+  }
+
+  Map<String, Object?> toJson() => {
+        'id': id,
+        'label': label,
+        'provider': provider.name,
+        'model': model,
+        if (baseUrl != null) 'baseUrl': baseUrl,
+        if (apiKeyEnv != null) 'apiKeyEnv': apiKeyEnv,
+        'onDial': onDial,
+      };
+
+  /// Lit une définition venue de la page ou du fichier. Toute valeur
+  /// illisible lève une [FormatException] au motif lisible, affiché tel
+  /// quel dans l'écran Paramètres.
+  factory LlmDefinition.fromJson(Object? json) {
+    if (json is! Map<String, dynamic>) {
+      throw const FormatException('Modèle illisible.');
+    }
+    String text(String field, {int max = 120}) {
+      final value = json[field];
+      if (value is! String || value.trim().isEmpty) {
+        throw FormatException('Champ « $field » manquant.');
+      }
+      final trimmed = value.trim();
+      if (trimmed.length > max) {
+        throw FormatException('Champ « $field » trop long.');
+      }
+      return trimmed;
+    }
+
+    String? optional(String field) {
+      final value = json[field];
+      if (value == null) return null;
+      if (value is! String) {
+        throw FormatException('Champ « $field » illisible.');
+      }
+      final trimmed = value.trim();
+      return trimmed.isEmpty ? null : trimmed;
+    }
+
+    final id = text('id', max: 40);
+    if (!_idPattern.hasMatch(id)) {
+      throw FormatException('Identifiant « $id » invalide : minuscules, '
+          'chiffres, « - » et « _ » seulement.');
+    }
+    final providerName = text('provider', max: 20);
+    final provider =
+        LlmProvider.values.where((p) => p.name == providerName).firstOrNull;
+    if (provider == null) {
+      throw FormatException('Fournisseur inconnu pour « $id ».');
+    }
+
+    final baseUrl = optional('baseUrl');
+    if (baseUrl != null) {
+      if (!defaultBaseUrl.containsKey(provider)) {
+        throw FormatException('« $id » : adresse non réglable pour ce '
+            'fournisseur.');
+      }
+      final uri = Uri.tryParse(baseUrl);
+      if (uri == null ||
+          !(uri.isScheme('http') || uri.isScheme('https')) ||
+          uri.host.isEmpty) {
+        throw FormatException('« $id » : adresse invalide (http ou https).');
+      }
+    }
+
+    final apiKeyEnv = optional('apiKeyEnv');
+    if (apiKeyEnv != null && !_keyEnvPattern.hasMatch(apiKeyEnv)) {
+      throw FormatException('« $id » : nom de variable de clé invalide '
+          '(majuscules, se terminant par _API_KEY).');
+    }
+
+    final onDial = json['onDial'] ?? true;
+    if (onDial is! bool) {
+      throw FormatException('« $id » : champ « onDial » illisible.');
+    }
+
+    return LlmDefinition(
+      id: id,
+      label: text('label', max: 60),
+      provider: provider,
+      model: text('model'),
+      baseUrl: baseUrl,
+      apiKeyEnv: apiKeyEnv,
+      onDial: onDial,
+    );
+  }
+}
+
+/// Paramètres des LLM cibles : tous les modèles définis, ceux de la
+/// molette, et la présélection.
+final class LlmSettings {
+  LlmSettings(List<LlmDefinition> models, {this.defaultId})
+      : models = List.unmodifiable(models);
+
+  /// Au-delà, la molette devient illisible.
+  static const int maxOnDial = 8;
+
+  /// Garde-fou contre un fichier ou une requête démesurés.
+  static const int maxModels = 40;
+
+  final List<LlmDefinition> models;
+  final String? defaultId;
+
+  Map<String, Object?> toJson() => {
+        'default': defaultId,
+        'models': [for (final m in models) m.toJson()],
+      };
+
+  /// Lit et valide des paramètres complets. Lève une [FormatException] au
+  /// motif lisible si quoi que ce soit cloche : rien n'est enregistré à
+  /// moitié.
+  factory LlmSettings.fromJson(Object? json) {
+    if (json is! Map<String, dynamic>) {
+      throw const FormatException('Paramètres illisibles.');
+    }
+    final raw = json['models'];
+    if (raw is! List) {
+      throw const FormatException('Liste des modèles absente.');
+    }
+    if (raw.length > maxModels) {
+      throw const FormatException(
+          'Trop de modèles définis ($maxModels au plus).');
+    }
+    final models = [for (final m in raw) LlmDefinition.fromJson(m)];
+
+    final ids = <String>{};
+    for (final m in models) {
+      if (!ids.add(m.id)) {
+        throw FormatException('Identifiant « ${m.id} » en double.');
+      }
+    }
+    if (models.where((m) => m.onDial).length > maxOnDial) {
+      throw const FormatException(
+          'Trop de modèles sur la molette ($maxOnDial au plus).');
+    }
+
+    final wanted = json['default'];
+    if (wanted != null && wanted is! String) {
+      throw const FormatException('Présélection illisible.');
+    }
+    if (wanted is String && !models.any((m) => m.id == wanted && m.onDial)) {
+      throw const FormatException(
+          'La présélection doit être un modèle de la molette.');
+    }
+    return LlmSettings(models, defaultId: wanted as String?);
+  }
+
+  /// Paramètres de départ quand aucun fichier n'existe encore : les
+  /// fournisseurs déjà configurés par variables d'environnement (même
+  /// convention que la version précédente de la démo).
+  factory LlmSettings.fromEnvironment(Map<String, String> env) {
+    String? get(String name) {
+      final value = env[name]?.trim();
+      return value == null || value.isEmpty ? null : value;
+    }
+
+    final models = <LlmDefinition>[];
+    if (get('ANTHROPIC_API_KEY') != null) {
+      models.add(LlmDefinition(
+        id: 'anthropic',
+        label: 'Claude',
+        provider: LlmProvider.anthropic,
+        model: get('ECLUSE_ANTHROPIC_MODEL') ??
+            get('ECLUSE_LLM_MODEL') ??
+            'claude-sonnet-5',
+      ));
+    }
+    final openAiModel = get('ECLUSE_OPENAI_MODEL');
+    if (openAiModel != null) {
+      models.add(LlmDefinition(
+        id: 'openai',
+        label: get('ECLUSE_OPENAI_LABEL') ?? 'Compatible OpenAI',
+        provider: LlmProvider.openai,
+        model: openAiModel,
+        baseUrl: get('ECLUSE_OPENAI_BASE_URL'),
+      ));
+    }
+    final geminiModel = get('ECLUSE_GEMINI_MODEL');
+    if (geminiModel != null) {
+      models.add(LlmDefinition(
+        id: 'gemini',
+        label: 'Gemini',
+        provider: LlmProvider.gemini,
+        model: geminiModel,
+      ));
+    }
+    final ollamaModel = get('ECLUSE_OLLAMA_MODEL');
+    if (ollamaModel != null) {
+      models.add(LlmDefinition(
+        id: 'ollama',
+        label: 'Ollama',
+        provider: LlmProvider.ollama,
+        model: ollamaModel,
+        baseUrl: get('ECLUSE_OLLAMA_URL'),
+      ));
+    }
+    final wanted = get('ECLUSE_LLM_DEFAULT');
+    return LlmSettings(
+      models,
+      defaultId: models.any((m) => m.id == wanted) ? wanted : null,
+    );
+  }
+
+  /// État de la clé d'un modèle : `presente`, `absente`, ou `inutile`
+  /// (modèle local sans clé). Jamais la valeur.
+  static String keyStatus(LlmDefinition m, Map<String, String> env) {
+    final name = m.keyEnv;
+    if (name == null) return 'inutile';
+    final value = env[name]?.trim() ?? '';
+    if (value.isNotEmpty) return 'presente';
+    return m.local ? 'inutile' : 'absente';
+  }
+
+  /// Catalogue de la molette : modèles cochés et utilisables (clé présente
+  /// ou modèle local). Un modèle coché sans sa clé est écarté avec un
+  /// avertissement plutôt que d'échouer au premier envoi.
+  LlmCatalogue toCatalogue(Map<String, String> env, {http.Client? httpClient}) {
+    final choices = <LlmChoice>[];
+    final warnings = <String>[];
+    for (final m in models.where((m) => m.onDial)) {
+      final status = keyStatus(m, env);
+      if (status == 'absente') {
+        warnings.add('« ${m.label} » retiré de la molette : variable '
+            '${m.keyEnv} absente.');
+        continue;
+      }
+      final key = m.keyEnv == null ? null : env[m.keyEnv]?.trim();
+      final LlmClient client = switch (m.provider) {
+        LlmProvider.anthropic =>
+          AnthropicClient(apiKey: key!, model: m.model, httpClient: httpClient),
+        LlmProvider.gemini =>
+          GeminiClient(apiKey: key!, model: m.model, httpClient: httpClient),
+        LlmProvider.openai || LlmProvider.ollama => OpenAiCompatibleClient(
+            baseUrl: m.endpoint!,
+            model: m.model,
+            apiKey: key == null || key.isEmpty ? null : key,
+            httpClient: httpClient,
+          ),
+      };
+      choices.add(LlmChoice(
+        id: m.id,
+        label: m.label,
+        model: m.model,
+        local: m.local,
+        client: client,
+      ));
+    }
+    return LlmCatalogue(choices, defaultId: defaultId, warnings: warnings);
+  }
+}
+
+/// Paramètres en vigueur, lus et enregistrés dans un fichier local.
+///
+/// Le fichier ne contient aucune clé, mais il décrit l'outillage personnel
+/// de l'utilisateur : il reste hors du dépôt (`.gitignore`).
+final class LlmSettingsStore {
+  LlmSettingsStore({
+    required this.file,
+    required this.env,
+    this.httpClient,
+  });
+
+  final File file;
+  final Map<String, String> env;
+  final http.Client? httpClient;
+
+  late LlmSettings _settings;
+  late LlmCatalogue _catalogue;
+
+  LlmSettings get settings => _settings;
+  LlmCatalogue get catalogue => _catalogue;
+
+  /// Charge le fichier s'il existe, sinon part des variables
+  /// d'environnement. Un fichier illisible n'est pas écrasé : la démo part
+  /// des variables d'environnement et le signale dans [loadWarning].
+  String? loadWarning;
+
+  void load() {
+    loadWarning = null;
+    if (file.existsSync()) {
+      try {
+        _apply(LlmSettings.fromJson(jsonDecode(file.readAsStringSync())));
+        return;
+      } on FormatException catch (e) {
+        loadWarning = 'Paramètres LLM illisibles (${file.path}) : '
+            '${e.message} Valeurs des variables d\'environnement utilisées.';
+      }
+    }
+    _apply(LlmSettings.fromEnvironment(env));
+  }
+
+  /// Enregistre de nouveaux paramètres (déjà validés) puis reconstruit la
+  /// molette. Écriture dans un fichier temporaire puis renommage : un arrêt
+  /// en pleine écriture ne laisse pas un fichier à moitié écrit.
+  void save(LlmSettings settings) {
+    final tmp = File('${file.path}.tmp');
+    tmp.writeAsStringSync(
+        const JsonEncoder.withIndent('  ').convert(settings.toJson()));
+    tmp.renameSync(file.path);
+    _apply(settings);
+  }
+
+  void _apply(LlmSettings settings) {
+    _settings = settings;
+    _catalogue = settings.toCatalogue(env, httpClient: httpClient);
+  }
+
+  /// Vue de l'écran Paramètres : définitions, état des clés (jamais leur
+  /// valeur) et limites.
+  Map<String, Object?> toJson() => {
+        'default': _settings.defaultId,
+        'maxOnDial': LlmSettings.maxOnDial,
+        'providers': [for (final p in LlmProvider.values) p.name],
+        'models': [
+          for (final m in _settings.models)
+            {
+              ...m.toJson(),
+              'keyEnv': m.keyEnv,
+              'keyStatus': LlmSettings.keyStatus(m, env),
+              'local': m.local,
+            },
+        ],
+        'warnings': _catalogue.warnings,
+      };
+}

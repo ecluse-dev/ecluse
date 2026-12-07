@@ -19,14 +19,40 @@ Variables d'environnement :
 
 | Variable | Requise | Défaut | Rôle |
 |---|---|---|---|
-| `ANTHROPIC_API_KEY` | oui, sauf mode répétition | — | Clé API Anthropic, lue dans l'environnement seulement : jamais en dur, ni dans une réponse, une page, un export ou un journal. |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `…_API_KEY` | au moins un modèle utilisable, sauf mode répétition | — | Clés des fournisseurs, lues dans l'environnement seulement : jamais en dur, ni dans une réponse, une page, un export, un journal ou le fichier des paramètres. |
 | `ECLUSE_DEMO_REPETITION` | non | — | `1` (ou l'option `--repetition`) : **mode répétition**, réponse simulée localement, sans IA et sans aucun appel réseau. `jeton-altere` ajoute le scénario d'un jeton rendu sans crochets. Jamais activé automatiquement : sans clé et sans cette variable, la démo refuse de démarrer. |
-| `ECLUSE_LLM_MODEL` | non | `claude-sonnet-5` | Modèle Claude utilisé. |
+| `ECLUSE_LLM_SETTINGS` | non | `ecluse_llms.local.json` | Fichier des paramètres LLM (voir ci-dessous). |
+| `ECLUSE_LLM_MODEL` (ou `ECLUSE_ANTHROPIC_MODEL`), `ECLUSE_OPENAI_MODEL`, `ECLUSE_OPENAI_BASE_URL`, `ECLUSE_OPENAI_LABEL`, `ECLUSE_GEMINI_MODEL`, `ECLUSE_OLLAMA_MODEL`, `ECLUSE_OLLAMA_URL`, `ECLUSE_LLM_DEFAULT` | non | Claude : `claude-sonnet-5` | Pré-remplissent les paramètres **seulement** tant que le fichier n'existe pas. |
 | `PORT` | non | `8080` | Port d'écoute local. |
 | `ECLUSE_REFERENCE` | non | `ecluse_reference/assets` à côté du paquet (résolu depuis le script) | Dossier des données publiques (communes, professions, Orphanet, prénoms de l'INSEE). Présent : la démo affiche le rapport de risque, masque les maladies rares et les prénoms INSEE suivis d'un patronyme (P2-151). Absent : la page l'affiche en avertissement et le démarrage le dit ; **ne pas montrer la démo dans cet état**. |
 
 Si vous préférez un fichier `.env`, il est déjà couvert par le
 `.gitignore` racine (`.env*`) — ne jamais le committer.
+
+## Choisir le LLM cible : la molette et l'écran Paramètres
+
+Au-dessus du bouton « Envoyer à l'IA », une molette porte les modèles
+retenus (8 au plus) : on la tourne à la souris ou au doigt, on clique un
+nom, ou on utilise les flèches du clavier. Un point vert signale un modèle
+local : le texte masqué ne quitte pas la machine. En mode répétition, la
+molette n'a qu'une position, « Répétition », et l'écran Paramètres est
+absent.
+
+Le bouton « ⚙ Paramètres » ouvre la liste de **tous** les modèles définis :
+nom affiché, fournisseur (Anthropic, compatible OpenAI, Gemini, Ollama),
+nom exact du modèle, adresse de l'API le cas échéant, case « Sur la
+molette » et présélection. Plusieurs modèles d'un même fournisseur sont
+possibles. Les paramètres sont enregistrés dans `ecluse_llms.local.json`
+(ignoré par git).
+
+**Les clés ne se saisissent jamais dans la page.** Chaque modèle indique
+seulement le *nom* de la variable d'environnement qui porte sa clé
+(`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` par défaut, ou un
+autre nom en `…_API_KEY`, par exemple `MISTRAL_API_KEY` pour un service
+compatible OpenAI). Un modèle distant dont la clé manque reste défini mais
+sort de la molette, avec un avertissement. Si aucun modèle n'est
+utilisable, la démo refuse de démarrer (le mode répétition n'est jamais
+une bascule automatique).
 
 ## Ce que fait la démo
 
@@ -41,7 +67,8 @@ Si vous préférez un fichier `.env`, il est déjà couvert par le
    identifiants à clé de contrôle valide (NIR, RPPS, IBAN) ne se décochent pas
    dans la démo.
 3. Le serveur masque le texte localement (`Ecluse.redact`, package
-   `ecluse_redact`), envoie **uniquement le texte masqué** à Claude avec
+   `ecluse_redact`), envoie **uniquement le texte masqué** au LLM choisi sur
+   la molette, avec
    une consigne système lui demandant explicitement de préserver les
    jetons tels quels, puis restaure les vraies valeurs dans la réponse
    (`Ecluse.restore`) — toujours localement.

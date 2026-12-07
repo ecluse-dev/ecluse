@@ -7,17 +7,29 @@ import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:shelf/shelf.dart';
 
 import 'exemples_medico_social.dart';
+import 'llm_catalogue.dart';
 import 'llm_client.dart';
+import 'llm_settings.dart';
 import 'redact_service.dart';
 
 /// Construit le handler shelf de la démo : page unique, liste des
 /// documents d'exemple, et traitement d'un texte.
 ///
 /// [webDirectory] doit contenir `index.html`.
+///
+/// [settings] porte les paramètres d'Écluse : tous les modèles définis
+/// (`GET`/`POST /api/settings`) et ceux de la molette (`GET /api/llms`),
+/// parmi lesquels `/api/process` accepte un champ `llm`. [llms] fixe une
+/// molette sans écran Paramètres (mode répétition, tests). Sans l'un ni
+/// l'autre, la démo utilise le seul client passé à [redactService].
 Handler buildHandler({
   required RedactService redactService,
   required Directory webDirectory,
+  LlmCatalogue? llms,
+  LlmSettingsStore? settings,
 }) {
+  LlmCatalogue? currentLlms() => settings?.catalogue ?? llms;
+
   return (Request request) async {
     final blocked = _guard(request);
     if (blocked != null) return blocked;
@@ -45,8 +57,19 @@ Handler buildHandler({
     if (request.method == 'POST' && path == 'api/apercu/risque') {
       return _handleApercuRisque(request, redactService);
     }
+    if (request.method == 'GET' && path == 'api/llms') {
+      return _jsonResponse({
+        ...currentLlms()?.toJson() ??
+            const {'default': null, 'choices': <Object>[]},
+        'parametrable': settings != null,
+      });
+    }
+    if (path == 'api/settings' && settings != null) {
+      if (request.method == 'GET') return _jsonResponse(settings.toJson());
+      if (request.method == 'POST') return _handleSettings(request, settings);
+    }
     if (request.method == 'POST' && path == 'api/process') {
-      return _handleProcess(request, redactService);
+      return _handleProcess(request, redactService, currentLlms());
     }
     if (request.method == 'POST' && path == 'api/ingest') {
       return _handleIngest(request);
@@ -60,6 +83,7 @@ Handler buildHandler({
 /// pour qu'une seule requête ne puisse pas geler ce serveur monothread.
 const int _maxProcessBodyBytes = 2 * 1024 * 1024;
 const int _maxIngestBodyBytes = 20 * 1024 * 1024;
+const int _maxSettingsBodyBytes = 64 * 1024;
 
 /// Hôtes de boucle locale acceptés dans l'en-tête `Host`. Tout autre hôte
 /// (`evil.example` résolu vers 127.0.0.1) est refusé : c'est la parade au
@@ -155,6 +179,7 @@ Response _handleSamples() {
 Future<Response> _handleProcess(
   Request request,
   RedactService redactService,
+  LlmCatalogue? llms,
 ) async {
   final parsed = await _readJsonObject(request, _maxProcessBodyBytes);
   if (parsed is Response) return parsed;
@@ -169,13 +194,37 @@ Future<Response> _handleProcess(
     return _jsonResponse({'error': 'Aucune consigne fournie pour le LLM.'});
   }
 
-  stdout.writeln('Écluse démo : requête reçue (${text.length} caractères).');
+  // LLM cible : celui demandé par la page, sinon la présélection. Un
+  // identifiant inconnu est refusé plutôt que remplacé en silence : le
+  // texte masqué ne doit pas partir chez un autre fournisseur que celui
+  // affiché.
+  LlmChoice? choice;
+  if (llms != null) {
+    final requested = body['llm'];
+    if (requested == null) {
+      choice = llms.defaultChoice;
+      if (choice == null) {
+        return _errorResponse(400, 'Aucun LLM cible configuré sur ce serveur.');
+      }
+    } else if (requested is String) {
+      choice = llms.byId(requested);
+      if (choice == null) {
+        return _errorResponse(400, 'LLM cible inconnu sur ce serveur.');
+      }
+    } else {
+      return _errorResponse(400, 'Champ « llm » illisible.');
+    }
+  }
+
+  stdout.writeln('Écluse démo : requête reçue (${text.length} caractères'
+      '${choice == null ? '' : ', LLM ${choice.id}'}).');
 
   final apercuId = body['apercuId'];
   try {
     final ProcessResult result;
     if (apercuId == null) {
-      result = await redactService.process(text, instruction: instruction);
+      result = await redactService.process(text,
+          instruction: instruction, llm: choice?.client);
     } else {
       final DecisionApercu decision;
       try {
@@ -187,7 +236,7 @@ Future<Response> _handleProcess(
         return _jsonResponse({'error': 'Identifiant d\'aperçu illisible.'});
       }
       result = await redactService.processApercu(apercuId, decision,
-          text: text, instruction: instruction);
+          text: text, instruction: instruction, llm: choice?.client);
     }
     stdout.writeln(
       'Écluse démo : trajet complet effectué '
@@ -209,6 +258,7 @@ Future<Response> _handleProcess(
       'warnings': result.warnings,
       'risque': _encodeRisque(result.risque),
       'simule': result.simule,
+      if (choice != null) 'llm': choice.toJson(),
     });
   } on LlmError catch (error) {
     stdout.writeln("Écluse démo : erreur LLM ('${error.message}').");
@@ -219,6 +269,33 @@ Future<Response> _handleProcess(
   } on DossierFermeException {
     return _jsonResponse({'error': 'Aperçu refusé : dossier fermé.'});
   }
+}
+
+/// Enregistre les paramètres des LLM cibles envoyés par l'écran
+/// Paramètres. Tout est validé avant écriture ; un refus renvoie le motif
+/// et laisse le fichier intact.
+Future<Response> _handleSettings(
+  Request request,
+  LlmSettingsStore store,
+) async {
+  final parsed = await _readJsonObject(request, _maxSettingsBodyBytes);
+  if (parsed is Response) return parsed;
+  final LlmSettings next;
+  try {
+    next = LlmSettings.fromJson(parsed);
+  } on FormatException catch (e) {
+    return _errorResponse(400, e.message);
+  }
+  try {
+    store.save(next);
+  } on FileSystemException {
+    return _errorResponse(
+        500, 'Impossible d\'enregistrer les paramètres sur le disque.');
+  }
+  stdout.writeln('Écluse démo : paramètres LLM enregistrés '
+      '(${next.models.length} modèles, '
+      '${store.catalogue.choices.length} sur la molette).');
+  return _jsonResponse(store.toJson());
 }
 
 /// Types qu'un ajout manuel peut porter : jamais `secret` (refusé par

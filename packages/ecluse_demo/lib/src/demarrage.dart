@@ -38,9 +38,7 @@ ChoixLlm choisirLlm(
   required LlmClient Function(String cle, String modele) creerAnthropic,
 }) {
   final demande = env['ECLUSE_DEMO_REPETITION'] ?? '';
-  final repetition = args.contains('--repetition') ||
-      demande == '1' ||
-      demande == 'jeton-altere';
+  final repetition = repetitionDemandee(env, args);
   final cle = env['ANTHROPIC_API_KEY'] ?? '';
   if (repetition) {
     final altere = demande == 'jeton-altere';
@@ -71,6 +69,31 @@ ChoixLlm choisirLlm(
     'Écluse démo : LLM réel (modèle $modele), clé lue dans l\'environnement.',
   ]);
 }
+
+/// `true` quand le mode répétition est **demandé** (option ou variable) :
+/// jamais déduit de l'absence de clé (décision 70 Q3).
+bool repetitionDemandee(Map<String, String> env, List<String> args) {
+  final demande = env['ECLUSE_DEMO_REPETITION'] ?? '';
+  return args.contains('--repetition') ||
+      demande == '1' ||
+      demande == 'jeton-altere';
+}
+
+/// Refus de démarrer en mode réel quand la molette serait vide : aucun
+/// modèle défini dans les paramètres n'est utilisable (clé absente).
+/// Comme pour [choisirLlm], le mode répétition n'est jamais une bascule
+/// automatique : le message dit comment le demander.
+const String messageAucunLlm =
+    'Aucun LLM cible utilisable. Définissez au moins une clé avant de lancer '
+    'la démo, par exemple :\n'
+    r'  $env:ANTHROPIC_API_KEY = "sk-ant-..."'
+    '\nou un modèle local servi par Ollama :\n'
+    r'  $env:ECLUSE_OLLAMA_MODEL = "<modèle installé>"'
+    '\npuis relancez `dart run bin/serve.dart`. Les autres modèles se '
+    'définissent ensuite dans « Paramètres ».\n'
+    'Pour répéter la démo SANS IA (réponse simulée, hors ligne), '
+    'demandez-le explicitement : ECLUSE_DEMO_REPETITION=1 '
+    '(ou l\'option --repetition).';
 
 /// Dossier des données publiques : `ECLUSE_REFERENCE` s'il est défini, sinon
 /// `ecluse_reference/assets` à côté du paquet de la démo, **résolu depuis

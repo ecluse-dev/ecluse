@@ -75,3 +75,8 @@ __pycache__/
 ner_*.txt
 
 .agents/
+
+# Paramètres locaux de la démo (modèles LLM cibles ; jamais de clé, mais
+# propres au poste)
+ecluse_llms.local.json
+ecluse_llms.local.json.tmp
