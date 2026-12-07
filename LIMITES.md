@@ -2898,6 +2898,18 @@ contient un. `Apercu.risque`, qui copie l'état du dossier, coûte environ 3 ms 
   n'entre ni dans le journal d'audit (aucun compte « à vérifier »), ni dans
   `descriptionMoteur`, ni dans la version du moteur ; `Ecluse.redact` ne change
   pas d'un octet.
+- Poste partagé : le serveur de démo (`ecluse_demo`, `bin/serve.dart`) et le
+  serveur sas (`bin/sas.dart`, utilisé par le mod `ecluse-sas`) écoutent sur
+  l'adresse locale de la machine, **sans authentification**. Ils supposent
+  **un seul utilisateur par poste**. Sur un poste partagé ou un serveur de
+  bureau à distance, où plusieurs sessions d'utilisateurs partagent la même
+  adresse locale, un autre utilisateur pourrait modifier les réglages LLM de
+  la démo, ou évincer les sessions du sas. Il ne peut pas lire une table de
+  correspondance du sas sans l'identifiant de session, et aucune clé ne part
+  vers une adresse saisie dans la page (#767). Un secret partagé par
+  lancement entre le mod et le sas est un **préalable** à tout déploiement
+  sur un tel poste ; il n'est pas fait (décision sur P2-433, audit de
+  sécurité run-1, 7 décembre 2026).
 
 Voir `ROADMAP.md` pour le calendrier de ces briques.
 

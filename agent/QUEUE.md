@@ -3763,8 +3763,9 @@ corrigés, 0 restauration fausse, patronyme en clair inchangé ou meilleur.
 Audit `security-audit` (profil `quick`, lecture seule, aucune exécution) sur `ecluse_demo`,
 `ecluse_redact/lib` et `ecluse_ingest/lib`, avant la fusion de #767. La piste « clé liée à une
 adresse saisie dans la page » est corrigée dans #767 ; les tâches ci-dessous couvrent le reste.
-Le rapport complet reste hors dépôt. Deux options sont à trancher par le mainteneur avant que
-l'agent prenne la tâche concernée : P2-431 (plages link-local) et P2-433 (secret partagé sas).
+Le rapport complet reste hors dépôt. Les deux options ont été tranchées le
+7 décembre : plages link-local refusées (P2-431, point 4) ; secret partagé du sas reporté, préalable
+à tout déploiement sur un poste partagé (P2-433, `LIMITES.md` § 6).
 
 ### P2-429 — Ingest DOCX/ODT : expressions régulières superlinéaires (code)
 
@@ -3801,7 +3802,7 @@ calibration existants.
 
 ### P2-431 — Démo : appels sortants vers le fournisseur LLM (code)
 
-Trois points restés ouverts après #767 :
+Quatre points restés ouverts après #767 :
 
 1. `_postJson` (`llm_client.dart`) charge toute la réponse en mémoire sans plafond : borner la
    taille lue et refuser au-delà.
@@ -3812,8 +3813,10 @@ Trois points restés ouverts après #767 :
    `LlmDefinition.fromJson` (schéma http/https, identifiant dans l'URL), et `LlmSettingsStore.load`
    n'intercepte que `FormatException`. Faire passer les deux chemins par la même validation.
 
-Option, à trancher par le mainteneur : refuser les plages link-local et de métadonnées
-(169.254.0.0/16, fe80::/10) pour une adresse saisie.
+4. Refuser les plages link-local et de métadonnées (169.254.0.0/16, fe80::/10) pour une
+   adresse saisie, y compris écrite autrement (IPv4 abrégée, décimale, IPv6 qui contient une
+   IPv4) ; message de refus explicite. Décidé par le mainteneur le 7 décembre (défense en
+   profondeur, utile si la démo tourne un jour sur une machine virtuelle).
 
 Fini quand : un test par point (MockClient, clés factices `sk-FACTICE-0000`, aucun réseau).
 
@@ -3848,9 +3851,10 @@ serveurs et ferment des voies pour un processus local.
 6. `LlmSettingsStore.save` écrit un `<fichier>.tmp` au nom prévisible : nom temporaire aléatoire
    ou création exclusive.
 
-Option, à trancher : un secret partagé par lancement entre le mod `ecluse-sas` et le serveur sas,
-pour lier les sessions à leur propriétaire (aujourd'hui, tout processus local peut évincer les 64
-sessions).
+Hors de cette tâche, décidé par le mainteneur le 7 décembre : le secret partagé par lancement
+entre le mod `ecluse-sas` et le serveur sas n'est pas fait maintenant. Les deux serveurs supposent
+un seul utilisateur par poste ; le secret est un préalable à tout déploiement sur un poste partagé
+ou un serveur de bureau à distance (`LIMITES.md` § 6).
 
 ### P2-434 — Ingest : messages de refus sans texte d'exception (code)
 
