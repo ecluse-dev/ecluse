@@ -503,6 +503,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-433 | code | Démo et sas : durcissements des serveurs locaux (Host absent, corps du sas, en-têtes de page, chemin dans une erreur 500, tampon de corps, fichier temporaire) (audit de sécurité run-1, 7 décembre) | — | à faire |
 | P2-434 | code | Ingest : messages de refus sans texte d'exception de bibliothèque (audit de sécurité run-1, 7 décembre) | — | à faire |
 | P2-435 | mesure | Coût des expressions régulières des détecteurs `ecluse_redact` sur entrée hostile, et exceptions non interceptées des routes de traitement (audit de sécurité run-1, 7 décembre) | — | à faire |
+| P2-436 | code | Démo : un modèle cloud d'Ollama (`…:cloud`, `…-cloud`) servi par l'adresse locale est affiché « local » alors que le texte masqué part chez Ollama ; marquer ces modèles comme distants et le documenter (essai de la molette, 7 décembre) | — | à faire |
+| P2-437 | mesure | Établissements absents de la liste de mots-clés laissés en clair : « Antenne HAD Nantes Nord » dans l'exemple RCP/HAD de la démo ; inventaire des types du soin et du médico-social non couverts et mesure de leur fuite (essai de la molette, 7 décembre) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3877,3 +3879,34 @@ Unités reportées par le critique final de l'audit, à mesurer sans rien corrig
 
 Rapport : motifs à risque avec mesure, exceptions possibles avec leur message ; tickets `code` à
 créer par le mainteneur.
+
+### P2-436 — Démo : modèles cloud d'Ollama affichés « local » (code)
+
+Constat (essai de la molette, 7 décembre) : le caractère « local » d'un modèle est déduit de
+l'adresse seule (`isLoopback`, `llm_catalogue.dart`). Or Ollama sert aussi des modèles « cloud »
+(nom en `:cloud` ou `-cloud`, par exemple `gpt-oss:120b-cloud`) par la même adresse locale
+`http://localhost:11434/v1` : l'inférence se fait alors sur les serveurs d'Ollama. La molette
+afficherait le point vert et « le texte masqué ne quitte pas cette machine », ce qui est faux.
+
+À faire : test d'abord (définition Ollama sur `localhost` avec un modèle `…:cloud` et un modèle
+`…-cloud` : `local` doit être faux ; un modèle ordinaire reste local). Puis : un modèle dont le
+nom désigne un modèle cloud n'est jamais `local`, quelle que soit l'adresse ; la page l'affiche
+comme fournisseur distant. Documenter dans le README de la démo et `LIMITES.md` que « local »
+repose sur l'adresse et le nom du modèle, et qu'un serveur local peut relayer ailleurs ;
+recommander de désactiver les fonctions cloud d'Ollama pour une démo. Fini quand : les tests
+ci-dessus passent ; aucun changement pour les autres familles.
+
+### P2-437 — Établissements absents de la liste de mots-clés : mesure (mesure)
+
+Constat (essai de la molette, 7 décembre, exemple « Compte rendu de réunion de coordination
+(RCP/HAD) » de la démo) : « Lieu : Antenne HAD Nantes Nord » part en clair ; le compteur annonce
+0 établissement et le rapport de risque ne retient que « Nantes ». Ni « HAD » ni « Antenne » ne
+figurent dans `etablissementKeywords` ; `LIMITES.md` § 5.1 dit déjà que la liste ne connaît que
+ce qu'elle contient, sans ce cas.
+
+À faire, sans rien corriger : inventaire des types de structures du soin et du médico-social
+absents de la liste (par exemple HAD, antenne, pôle, plateforme, SAVS, SAMSAH, CMP, CMPP, CAMSP,
+USLD), avec pour chacun le risque de faux positif d'un mot courant ; phrases synthétiques
+(graine fixe) et mesure, chemin `Ecluse.redact`, de la part laissée en clair. Rapport : tableau
+par type, témoins sans établissement, et proposition chiffrée de tâche `code` (une seule tâche
+de détection à la fois, décision 69).
