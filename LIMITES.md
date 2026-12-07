@@ -327,6 +327,20 @@ une coupure au milieu d'un groupe ne l'est pas.
   (`RedactResult.warnings`) demande de le révoquer. Les secrets ne sont
   **pas restaurés** par défaut (`restoreSecrets: false`) ; le mode strict
   (`refuseSecrets: true`) refuse le texte au lieu de le masquer.
+  **Clé Anthropic** (`sk-ant-api03-…`, P2-425) : reconnue dès 20 caractères
+  après le préfixe (les clés émises en font environ 95), pour couvrir une
+  clé abrégée ou tronquée. Une clé coupée à moins de 20 caractères reste
+  lue en clair, de même qu'un préfixe cité seul : ce n'est pas une clé
+  utilisable. Le préfixe `sk-ant-` ne commence pas au milieu d'un mot
+  (`mask-ant-…` n'est pas une clé). Un nom collé à la clé (`<clé> Marie
+  Leroy`) est masqué : le nom que le détecteur lit à cheval sur la clé est
+  rogné à la partie hors de la clé (reprise de P2-425). **Non traité** :
+  une clé `sk-proj-…` sans le marqueur `T3BlbkFJ`, `sk-ant-sid01-…` et
+  `sk-ant-oat01-…` ne sont pas reconnues (un téléphone détecté à l'intérieur
+  peut alors les couper) ; un gabarit de documentation de 20 caractères ou
+  plus (`sk-ant-api03-REMPLACEZ_PAR_VOTRE_CLE`) est masqué, ce qui est
+  voulu ; le tiret et le souligné font partie de l'alphabet d'une clé : un mot
+  collé à la clé par l'un d'eux est absorbé par elle (masqué avec elle).
   Mesure : 0 détection sur 5 000 documents synthétiques sans secret
   (corpus v3, étendu et trois corpus flous, seed 42).
 - **ADELI.** `AdeliDetector` n'émet qu'avec le mot « ADELI » à moins de
