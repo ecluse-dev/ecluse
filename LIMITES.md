@@ -2045,6 +2045,8 @@ caractères n'est plus reconnu en entier derrière un prénom ; un coût superli
 de ~10 000 mentions identiques d'un même texte (hors du détecteur de noms : la résolution des jetons), à
 traiter si un cas réel l'exige.
 
+**Patronymes prolongés après un prénom ou une particule en capitales (P2-427).** Le nom ne se prolonge jamais sur un mot de voie, une grande commune (100 000 habitants et plus), un mot d'usage ou un sigle de structure : dans ces cas il garde l'étendue qu'il avait sur `main`. Deux conséquences assumées (dans le doute on masque) : une commune de moins de 100 000 habitants derrière un prénom composé est masquée comme un nom (« Jean Pierre Vesoul ») ; et « Mme Anne Marie Rue Haute, 70000 Vesoul » laisse « Anne Marie » en clair, comme sur `main` (l'adresse l'emporte sur le nom qui la chevauche, défaut ancien non traité ici). Une énumération de patronymes sans patronyme déjà établi dans le document (« Durand, Leroy sont venus » seul) reste en clair.
+
 #### 5.2.8 Types de voie, balisage, courriels, signatures, rôles
 
 **Types de voie et abréviations (P2-49).** Sonde de 26 adresses : « 25 R. de la Paix, 75002 Paris »,
