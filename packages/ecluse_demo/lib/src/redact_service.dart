@@ -163,9 +163,13 @@ final class RedactService {
               name: 'prenom_insee'),
       ]);
 
+  /// [llm] remplace, pour cet appel seulement, le client passé au
+  /// constructeur : c'est le LLM cible choisi sur la molette de la page.
+  /// Le masquage et la restauration ne changent pas selon le fournisseur.
   Future<ProcessResult> process(
     String text, {
     required String instruction,
+    LlmClient? llm,
   }) async {
     // Le texte et la consigne sont masqués séparément, dans un même
     // `Dossier` : une personne citée dans la consigne (« résume le cas de
@@ -183,7 +187,7 @@ final class RedactService {
           journal: audit?.journal,
           maladiesRares: _rares,
           prenomsInsee: _prenoms);
-      return await _suite(dossier, text, instruction, redacted);
+      return await _suite(dossier, text, instruction, redacted, llm);
     } finally {
       // La table de correspondance ne survit pas à la requête.
       dossier.fermer();
@@ -196,7 +200,9 @@ final class RedactService {
     String text,
     String instruction,
     RedactResult redacted,
+    LlmClient? llm,
   ) async {
+    final client = llm ?? _llmClient;
     final consigne = await Ecluse.redact(instruction,
         dossier: dossier,
         journal: audit?.journal,
@@ -205,7 +211,7 @@ final class RedactService {
     final maskedText = redacted.maskedText;
     final maskedInstruction = consigne.maskedText;
 
-    final llmResponse = await _llmClient.complete(
+    final llmResponse = await client.complete(
       maskedText,
       instruction: maskedInstruction,
     );
@@ -224,7 +230,7 @@ final class RedactService {
       nonRestaures: nonRestaures,
       warnings: warnings,
       risque: redacted.risque,
-      simule: _llmClient is ClientSimule,
+      simule: client is ClientSimule,
     );
   }
 
@@ -304,6 +310,7 @@ final class RedactService {
     DecisionApercu decision, {
     required String text,
     required String instruction,
+    LlmClient? llm,
   }) async {
     final e = apercus.prend(apercuId);
     if (e == null) throw const ApercuException(_apercuInconnu);
@@ -317,7 +324,7 @@ final class RedactService {
       // journal) : les comptes sont ceux des entités réellement masquées.
       await audit?.journal.enregistrerMasquage(
           moteur: _moteur(), comptes: AuditChain.countsOf(redacted.entities));
-      return await _suite(dossier, text, instruction, redacted);
+      return await _suite(dossier, text, instruction, redacted, llm);
     } finally {
       dossier.fermer();
     }

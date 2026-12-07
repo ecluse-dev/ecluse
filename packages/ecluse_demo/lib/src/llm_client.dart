@@ -37,12 +37,64 @@ const String tokenPreservationSystemPrompt =
     'désigne la même personne que [NOM_1], écrite autrement : recopie-le tel '
     'quel, point compris.';
 
-/// Client pour l'API Messages d'Anthropic (Claude).
+/// Envoie [body] en POST JSON et renvoie le corps décodé, ou lève une
+/// [LlmError] lisible. Commun aux trois clients : la démo doit réagir de la
+/// même façon à une panne, quel que soit le fournisseur choisi.
 ///
-/// Fournisseur unique retenu pour cette démonstration, derrière
-/// l'interface [LlmClient] : ajouter un autre fournisseur ne demande
-/// qu'une nouvelle implémentation, sans toucher au reste du pipeline
-/// (voir principe de neutralité entre providers du README racine).
+/// Les messages d'erreur ne reprennent jamais le corps de la réponse : un
+/// fournisseur peut y renvoyer une partie du prompt, et l'interface les
+/// affiche tels quels.
+Future<Map<String, dynamic>> _postJson(
+  http.Client client,
+  Uri endpoint, {
+  required Map<String, String> headers,
+  required Map<String, Object?> body,
+  required Duration timeout,
+}) async {
+  final http.Response response;
+  try {
+    response = await client
+        .post(
+          endpoint,
+          headers: {...headers, 'content-type': 'application/json'},
+          body: jsonEncode(body),
+        )
+        .timeout(timeout);
+  } on TimeoutException {
+    throw const LlmError(
+      "Le fournisseur LLM n'a pas répondu à temps (délai dépassé).",
+    );
+  } catch (_) {
+    // Le texte brut de l'erreur n'est jamais repris : il peut contenir
+    // l'adresse complète, voire un en-tête (audit run-1, durcissement).
+    throw const LlmError(
+      'Impossible de joindre le fournisseur LLM (pas de réseau ou '
+      'service indisponible).',
+    );
+  }
+
+  if (response.statusCode != 200) {
+    throw LlmError(
+      'Le fournisseur LLM a renvoyé une erreur '
+      '(HTTP ${response.statusCode}).',
+    );
+  }
+
+  try {
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    if (decoded is Map<String, dynamic>) return decoded;
+  } on FormatException {
+    // Traité juste en dessous, comme un objet absent.
+  }
+  throw const LlmError(
+    'Réponse du fournisseur LLM illisible (format inattendu).',
+  );
+}
+
+const LlmError _contenuAbsent =
+    LlmError('Réponse du fournisseur LLM illisible (contenu absent).');
+
+/// Client pour l'API Messages d'Anthropic (Claude).
 final class AnthropicClient implements LlmClient {
   AnthropicClient({
     required this.apiKey,
@@ -64,64 +116,151 @@ final class AnthropicClient implements LlmClient {
     String maskedText, {
     required String instruction,
   }) async {
-    final http.Response response;
-    try {
-      response = await _httpClient
-          .post(
-            _endpoint,
-            headers: {
-              'x-api-key': apiKey,
-              'anthropic-version': '2023-06-01',
-              'content-type': 'application/json',
-            },
-            body: jsonEncode({
-              'model': model,
-              'max_tokens': 1024,
-              'system': tokenPreservationSystemPrompt,
-              'messages': [
-                {'role': 'user', 'content': '$instruction\n\n$maskedText'},
-              ],
-            }),
-          )
-          .timeout(timeout);
-    } on TimeoutException {
-      throw const LlmError(
-        "Le fournisseur LLM n'a pas répondu à temps (délai dépassé).",
-      );
-    } catch (error) {
-      throw LlmError(
-        'Impossible de joindre le fournisseur LLM (pas de réseau ou '
-        'service indisponible) : $error',
-      );
-    }
-
-    if (response.statusCode != 200) {
-      throw LlmError(
-        'Le fournisseur LLM a renvoyé une erreur '
-        '(HTTP ${response.statusCode}).',
-      );
-    }
-
-    final Map<String, dynamic> decoded;
-    try {
-      decoded = jsonDecode(response.body) as Map<String, dynamic>;
-    } on FormatException {
-      throw const LlmError(
-        'Réponse du fournisseur LLM illisible (format inattendu).',
-      );
-    }
+    final decoded = await _postJson(
+      _httpClient,
+      _endpoint,
+      headers: {'x-api-key': apiKey, 'anthropic-version': '2023-06-01'},
+      body: {
+        'model': model,
+        'max_tokens': 1024,
+        'system': tokenPreservationSystemPrompt,
+        'messages': [
+          {'role': 'user', 'content': '$instruction\n\n$maskedText'},
+        ],
+      },
+      timeout: timeout,
+    );
 
     final content = decoded['content'];
-    if (content is! List) {
-      throw const LlmError(
-        'Réponse du fournisseur LLM illisible (contenu absent).',
-      );
-    }
-
+    if (content is! List) throw _contenuAbsent;
     final buffer = StringBuffer();
     for (final block in content) {
       if (block is Map<String, dynamic> && block['type'] == 'text') {
         buffer.write(block['text'] as String? ?? '');
+      }
+    }
+    return buffer.toString();
+  }
+}
+
+/// Client pour toute API au format « chat completions » d'OpenAI.
+///
+/// Un seul adaptateur couvre OpenAI et les fournisseurs qui reprennent ce
+/// format (dont Ollama en local, via `http://localhost:11434/v1`) : seuls
+/// [baseUrl], [model] et la clé changent. Sans [apiKey] (cas d'Ollama),
+/// aucun en-tête `Authorization` n'est envoyé.
+final class OpenAiCompatibleClient implements LlmClient {
+  OpenAiCompatibleClient({
+    required this.baseUrl,
+    required this.model,
+    this.apiKey,
+    this.timeout = const Duration(seconds: 60),
+    http.Client? httpClient,
+  }) : _httpClient = httpClient ?? http.Client();
+
+  /// Racine de l'API, sans `/chat/completions` (ex. `https://api.openai.com/v1`).
+  final Uri baseUrl;
+  final String model;
+  final String? apiKey;
+  final Duration timeout;
+  final http.Client _httpClient;
+
+  Uri get _endpoint {
+    final racine = baseUrl.toString().replaceFirst(RegExp(r'/+$'), '');
+    return Uri.parse('$racine/chat/completions');
+  }
+
+  @override
+  Future<String> complete(
+    String maskedText, {
+    required String instruction,
+  }) async {
+    final key = apiKey;
+    final decoded = await _postJson(
+      _httpClient,
+      _endpoint,
+      headers: {
+        if (key != null && key.isNotEmpty) 'authorization': 'Bearer $key',
+      },
+      body: {
+        'model': model,
+        'messages': [
+          {'role': 'system', 'content': tokenPreservationSystemPrompt},
+          {'role': 'user', 'content': '$instruction\n\n$maskedText'},
+        ],
+      },
+      timeout: timeout,
+    );
+
+    final choices = decoded['choices'];
+    if (choices is! List || choices.isEmpty) throw _contenuAbsent;
+    final first = choices.first;
+    final message = first is Map<String, dynamic> ? first['message'] : null;
+    final content = message is Map<String, dynamic> ? message['content'] : null;
+    if (content is! String) throw _contenuAbsent;
+    return content;
+  }
+}
+
+/// Client pour l'API `generateContent` de Gemini (Google).
+///
+/// La clé part dans l'en-tête `x-goog-api-key`, jamais dans l'URL : une URL
+/// finit volontiers dans un journal (proxy, message d'erreur).
+final class GeminiClient implements LlmClient {
+  GeminiClient({
+    required this.apiKey,
+    required this.model,
+    this.timeout = const Duration(seconds: 60),
+    http.Client? httpClient,
+  }) : _httpClient = httpClient ?? http.Client();
+
+  final String apiKey;
+  final String model;
+  final Duration timeout;
+  final http.Client _httpClient;
+
+  Uri get _endpoint => Uri.https(
+        'generativelanguage.googleapis.com',
+        '/v1beta/models/$model:generateContent',
+      );
+
+  @override
+  Future<String> complete(
+    String maskedText, {
+    required String instruction,
+  }) async {
+    final decoded = await _postJson(
+      _httpClient,
+      _endpoint,
+      headers: {'x-goog-api-key': apiKey},
+      body: {
+        'systemInstruction': {
+          'parts': [
+            {'text': tokenPreservationSystemPrompt},
+          ],
+        },
+        'contents': [
+          {
+            'role': 'user',
+            'parts': [
+              {'text': '$instruction\n\n$maskedText'},
+            ],
+          },
+        ],
+      },
+      timeout: timeout,
+    );
+
+    final candidates = decoded['candidates'];
+    if (candidates is! List || candidates.isEmpty) throw _contenuAbsent;
+    final first = candidates.first;
+    final content = first is Map<String, dynamic> ? first['content'] : null;
+    final parts = content is Map<String, dynamic> ? content['parts'] : null;
+    if (parts is! List) throw _contenuAbsent;
+    final buffer = StringBuffer();
+    for (final part in parts) {
+      if (part is Map<String, dynamic>) {
+        buffer.write(part['text'] as String? ?? '');
       }
     }
     return buffer.toString();

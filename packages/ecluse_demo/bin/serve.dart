@@ -4,32 +4,70 @@ import 'package:ecluse_demo/ecluse_demo.dart';
 import 'package:ecluse_reference/ecluse_reference.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 
-/// Lance la démo Écluse. Variables d'environnement :
-/// - `ANTHROPIC_API_KEY` : clé API Anthropic (requise, sauf en mode
-///   répétition). Lue dans l'environnement seulement.
+/// Lance la démo Écluse. LLM cibles : définis dans l'écran « Paramètres »
+/// de la page, enregistrés dans `ecluse_llms.local.json` (ou
+/// `ECLUSE_LLM_SETTINGS`) ; sans ce fichier, pré-remplis depuis les
+/// variables d'environnement (voir README). La molette de la page propose
+/// ceux qui sont cochés et utilisables. Variables d'environnement :
+/// - `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `…_API_KEY` :
+///   clés des fournisseurs, lues dans l'environnement seulement. Au moins un
+///   modèle doit être utilisable, sauf en mode répétition.
 /// - `ECLUSE_DEMO_REPETITION` (optionnelle) : `1` (ou l'option
 ///   `--repetition`) pour répéter la démo sans IA, avec une réponse simulée
 ///   localement et aucun appel réseau ; `jeton-altere` ajoute le scénario
 ///   d'un jeton rendu sans crochets. Jamais activée automatiquement.
-/// - `ECLUSE_LLM_MODEL` (optionnelle) : modèle Claude, défaut
-///   `claude-sonnet-5`.
+/// - `ECLUSE_LLM_MODEL` (optionnelle) : modèle Claude du pré-remplissage,
+///   défaut `claude-sonnet-5`.
 /// - `PORT` (optionnelle) : port d'écoute local, défaut `8080`.
 /// - `ECLUSE_REFERENCE` (optionnelle) : dossier des données publiques.
 Future<void> main(List<String> args) async {
-  final choix = choisirLlm(
-    Platform.environment,
-    args,
-    creerAnthropic: (cle, modele) =>
-        AnthropicClient(apiKey: cle, model: modele),
-  );
-  if (choix is LlmRefuse) {
-    stderr.writeln(choix.message);
-    exitCode = 1;
-    return;
-  }
-  final llm = choix as LlmChoisi;
-  for (final ligne in llm.messages) {
-    stdout.writeln(ligne);
+  final env = Platform.environment;
+  final LlmClient client;
+  LlmCatalogue? molette;
+  LlmSettingsStore? parametres;
+
+  if (repetitionDemandee(env, args)) {
+    // Répétition : une seule position sur la molette, nommée comme telle,
+    // et pas d'écran Paramètres. Aucun client réseau n'est construit.
+    final choix = choisirLlm(env, args,
+        creerAnthropic: (_, __) => throw StateError('jamais appelé'));
+    final llm = choix as LlmChoisi;
+    for (final ligne in llm.messages) {
+      stdout.writeln(ligne);
+    }
+    client = llm.client;
+    molette = LlmCatalogue([
+      LlmChoice(
+        id: 'repetition',
+        label: 'Répétition',
+        model: 'réponse simulée, pas une IA',
+        local: true,
+        simule: true,
+        client: client,
+      ),
+    ]);
+  } else {
+    final store = LlmSettingsStore(
+      file: File(env['ECLUSE_LLM_SETTINGS'] ??
+          '${Directory.current.path}/ecluse_llms.local.json'),
+      env: env,
+    )..load();
+    final avertissement = store.loadWarning;
+    if (avertissement != null) stdout.writeln('Écluse démo : $avertissement');
+    for (final a in store.catalogue.warnings) {
+      stdout.writeln('Écluse démo : $a');
+    }
+    final defaut = store.catalogue.defaultChoice;
+    if (defaut == null) {
+      stderr.writeln(messageAucunLlm);
+      exitCode = 1;
+      return;
+    }
+    stdout.writeln('Écluse démo : LLM réels sur la molette : '
+        '${store.catalogue.choices.map((c) => '${c.label} (${c.model})').join(', ')}'
+        ' ; clés lues dans l\'environnement.');
+    client = defaut.client;
+    parametres = store;
   }
 
   final port = int.tryParse(Platform.environment['PORT'] ?? '') ?? 8080;
@@ -49,9 +87,9 @@ Future<void> main(List<String> args) async {
     await reference.firstNameFrequencies.load();
   }
 
-  final audit = SessionAudit(simulee: llm.client is ClientSimule);
+  final audit = SessionAudit(simulee: client is ClientSimule);
   final redactService =
-      RedactService(llm.client, reference: reference, audit: audit);
+      RedactService(client, reference: reference, audit: audit);
 
   // État de chaque brique, pour la liste de vérification avant rendez-vous.
   final etat = redactService.etat;
@@ -78,6 +116,8 @@ Future<void> main(List<String> args) async {
     webDirectory: webDirectory.existsSync()
         ? webDirectory
         : Directory('${Directory.current.path}/web'),
+    llms: molette,
+    settings: parametres,
   );
 
   final server =
