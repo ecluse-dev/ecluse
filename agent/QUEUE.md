@@ -483,7 +483,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-413 | mesure | Activer `prenomsInsee` par défaut : effet sur le tableau de bord complet (fuites, faux positifs, témoins) pour la décision C de `agent/specs/P2-406.md`, à trancher par le mainteneur (décision du 6 décembre, point 64) | — | fusionnée |
 | P2-414 | code | Téléphone après une date encore en partie en clair : date à espaces insécables (« Vu le 08⍽03⍽2006⏎04 54 56 28 41 »), numéro à tirets (« 03-11-08-25-55 »), groupes 4-3-3 (« 0311 082 555 ») — note 2 de la sonde sur #733 (décision du 6 décembre, point 65) | P2-404 | fusionnée |
 | P2-415 | code | Exclusions de paires pour `prenomsInsee` (« Paris Cedex », « Patient Stable » : 10 faux positifs sur 25 détections nouvelles en prose, mesure P2-413) et tableau de bord de prose, préalable à toute activation par défaut (décision du 6 décembre, point 66) | P2-398 | fusionnée |
-| P2-416 | code | Coréférence : « MAS » seul (de « MAS, Pierre ») encore relié à « Claire MAS » comme une variante de la même personne (`[NOM_1]` / `[NOM_1.2]`) ; partie de P2-401 non traitée (décision du 6 décembre, point 68 ; reprise après P2-426, point 75) | P2-426 | à faire |
+| P2-416 | code | Coréférence : « MAS » seul (de « MAS, Pierre ») encore relié à « Claire MAS » comme une variante de la même personne (`[NOM_1]` / `[NOM_1.2]`) ; partie de P2-401 non traitée (décision du 6 décembre, point 68 ; reprise après P2-426 et P2-427, points 75 et 76) | P2-427 | à faire |
 | P2-417 | spec | Démo pour rendez-vous : parcours de bout en bout montrable en 5 minutes dans `ecluse_demo` (aperçu en option, `prenomsInsee` actif, mode répétition sans clé d'API, documents d'exemple synthétiques, export de la session) (décision du 6 décembre, point 69) | — | fusionnée |
 | P2-418 | code | Démo pour rendez-vous : mise en œuvre de la spec P2-417 (décision du 6 décembre, point 69) | P2-417 | fusionnée |
 | P2-419 | humain | Déposer dans le dépôt le modèle public d'AIPD de la CNIL, après vérification de sa licence ; sinon, noter la référence (décision du 6 décembre, point 69) | — | humain |
@@ -494,6 +494,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-424 | mesure | Prénom + patronyme sans civilité laissé en clair (« ref Prénom Nom », nom en capitales après un courriel, nom entre balises HTML), avec et sans `prenomsInsee` (décision du 6 décembre, point 72) | — | fusionnée |
 | P2-425 | code | Secret : clé d'API au format `sk-ant-…` non reconnue (un téléphone détecté au milieu) ; tâche de détection, attend la fin de P2-416 (décision du 6 décembre, point 72 ; dépendance levée, point 74) | P2-422 | fusionnée |
 | P2-426 | mesure | Corpus P2-394 étendu aux formes attaquées par la sonde sur #758 (énumérations de patronymes, « Mme NOM », mention coupée par un sigle, prénom sans accent, prénom composé ou en capitales), avec mesure de `main` et de la tête de #758 (décision du 7 décembre, point 75) | — | fusionnée |
+| P2-427 | code | Patronyme en clair sur `main` : énumération de patronymes (« MAS, DUPONT sont venus »), mention coupée par un sigle ou une particule en capitales (« Mme Claire MAS », « Claire DE FABRE », « LE GALL »), prénom composé ; mesuré par P2-426 (décision du 7 décembre, point 76) | P2-426 | à faire |
+| P2-428 | code | Secret collé à un caractère : un chiffre ou une lettre devant `sk-ant-`, un nom collé derrière `ghp_`, `AKIA`, `sk-`, `AIza` fait échouer la garde et la clé part en entier en clair (sonde, 2e passage sur #764) ; tâche de détection, après P2-427 (décision du 7 décembre, point 76) | P2-427 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3724,4 +3726,28 @@ Fichiers prévus : les deux scripts ci-dessus, leurs tests (`bench/test_patronym
 description de la PR. Fini quand : chaque cas « liaison dégradée » des deux rapports de la sonde
 a un équivalent généré et compté ; tableau par famille pour `main` et pour #758 ; aucune
 correction de détection ; sortie sans aucun texte (comptes et identifiants seulement).
+
+### P2-427 — Patronymes en clair : énumérations, sigle, particule, prénom composé (code)
+
+Mesure P2-426 (#766), corpus étendu `bench/generate_corpus_patronyme_repete.py --etendu`, graine 42,
+chemin `Ecluse.redact`, sur `main` : patronyme en clair dans 18 documents sur 24 de la famille
+`enum_patronymes`, 10 sur 36 de `mention_coupee`, 6 sur 30 de `prenom_compose`. Exemples de la sonde
+sur #758 : « Claire MAS est venue. MAS, Durand et Leroy sont venus. » (Durand, Leroy en clair) ;
+« Mme Claire MAS est venue. » (MAS en clair, confondu avec le sigle) ; « Claire DE FABRE » et
+« Claire LE GALL » (FABRE, GALL en clair).
+
+À faire : test et mesure d'abord (familles ci-dessus, rouges sur `main`), voisins écrits avant la
+correction (décision 59, en particulier le sigle MAS d'un établissement, « la MAS, Pierre
+angulaire », « ESAT, Foyer, MAS, SAVS », particules en minuscules dans une phrase ordinaire), puis
+la correction. Fini quand : patronyme en clair à 0 sur ces trois familles du corpus étendu (ou
+chaque reste justifié par identifiant de document) ; aucun faux positif nouveau sur les témoins
+« établissement » ; garde de couverture à 0 document moins masqué ; liaisons sur le corpus étendu
+au moins aussi bonnes que sur `main` (`score_patronyme_repete.py --comparer`) ; restauration exacte.
+
+### P2-416 — critère de reprise (décision 76)
+
+La règle de #758 est jugée sur le corpus étendu (P2-426) : sur `main` → d71c774, 36 documents
+dégradés, 12 mixtes, 24 corrigés. Reprise après P2-427, sur une branche rebasée, avec ce « Fini
+quand » : 0 document dégradé ou mixte sur le corpus étendu par rapport à `main`, au moins 24
+corrigés, 0 restauration fausse, patronyme en clair inchangé ou meilleur.
 
