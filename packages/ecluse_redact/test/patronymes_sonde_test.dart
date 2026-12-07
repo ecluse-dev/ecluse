@@ -44,6 +44,8 @@ void main() {
       ['BERG', 'DER']
     ),
     ('Claire LE GALL est venue.\nLE GALL', ['GALL']),
+    ('Camille DE MAS est venue. DE MAS, Hugo est suivie.', ['MAS']),
+    ('Juliette LE MAS est venue. LE MAS, Hugo est suivie.', ['MAS']),
     ('Claire LE GALL est venue. LE GALL, COSTA sont revenus.', ['GALL']),
   ];
 

@@ -2074,12 +2074,20 @@ final class NameDetector implements EntityDetector {
     for (var i = 0; i < 3 && _particulesCapitales.contains(mot); i++) {
       final suivant = _matchNextCapitalizedWord(text, fin);
       if (suivant == null) break;
+      final precedente = mot;
       mot = suivant.group(0)!;
       if (_particulesCapitales.contains(mot)) {
         fin = suivant.end;
         continue;
       }
-      return _motProlongeable(mot) ? suivant.end : unite.end;
+      // Sigle d'établissement qui est aussi un patronyme (« Camille DE MAS ») :
+      // accepté derrière « DE », « LE », « VAN »… ; jamais derrière « DU »,
+      // « DES », « LA » (« DU CMP », « DE LA MAS » : la structure).
+      final sigleNom = _estSigleEtablissement(mot) &&
+          !_particulesDeStructure.contains(precedente) &&
+          !_motsDUsage.contains(_foldAccents(mot.toLowerCase())) &&
+          _suiteDEtablissement.matchAsPrefix(text, suivant.end) == null;
+      return _motProlongeable(mot) || sigleNom ? suivant.end : unite.end;
     }
     return unite.end;
   }
@@ -2095,6 +2103,9 @@ final class NameDetector implements EntityDetector {
     'promenade', 'montee', 'clos', 'chez', 'bp', 'residence', 'batiment',
     'bat', 'appartement', 'appt', 'cedex', //
   };
+
+  /// Particules devant lesquelles un sigle est une structure (« DU CMP »).
+  static const Set<String> _particulesDeStructure = {'DU', 'DES', 'LA', 'LES'};
 
   /// Mots de service ou d'usage (sans accent, en minuscules) qu'un nom ne
   /// prolonge jamais : en tête de ligne ou après un prénom, ils sont des mots
