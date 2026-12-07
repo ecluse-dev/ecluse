@@ -496,6 +496,13 @@ tâches copiées ici sont prises par l'agent.
 | P2-426 | mesure | Corpus P2-394 étendu aux formes attaquées par la sonde sur #758 (énumérations de patronymes, « Mme NOM », mention coupée par un sigle, prénom sans accent, prénom composé ou en capitales), avec mesure de `main` et de la tête de #758 (décision du 7 décembre, point 75) | — | fusionnée |
 | P2-427 | code | Patronyme en clair sur `main` : énumération de patronymes (« MAS, DUPONT sont venus »), mention coupée par un sigle ou une particule en capitales (« Mme Claire MAS », « Claire DE FABRE », « LE GALL »), prénom composé ; mesuré par P2-426 (décision du 7 décembre, point 76) | P2-426 | à faire |
 | P2-428 | code | Secret collé à un caractère : un chiffre ou une lettre devant `sk-ant-`, un nom collé derrière `ghp_`, `AKIA`, `sk-`, `AIza` fait échouer la garde et la clé part en entier en clair (sonde, 2e passage sur #764) ; tâche de détection, après P2-427 (décision du 7 décembre, point 76) | P2-427 | à faire |
+| P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | à faire |
+| P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | à faire |
+| P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | à faire |
+| P2-432 | code | Redact : rapport des jetons non restaurés calculé avant restauration ; ajout manuel recouvrant un secret refusé (audit de sécurité run-1, 7 décembre) | — | à faire |
+| P2-433 | code | Démo et sas : durcissements des serveurs locaux (Host absent, corps du sas, en-têtes de page, chemin dans une erreur 500, tampon de corps, fichier temporaire) (audit de sécurité run-1, 7 décembre) | — | à faire |
+| P2-434 | code | Ingest : messages de refus sans texte d'exception de bibliothèque (audit de sécurité run-1, 7 décembre) | — | à faire |
+| P2-435 | mesure | Coût des expressions régulières des détecteurs `ecluse_redact` sur entrée hostile, et exceptions non interceptées des routes de traitement (audit de sécurité run-1, 7 décembre) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -3751,3 +3758,118 @@ dégradés, 12 mixtes, 24 corrigés. Reprise après P2-427, sur une branche reba
 quand » : 0 document dégradé ou mixte sur le corpus étendu par rapport à `main`, au moins 24
 corrigés, 0 restauration fausse, patronyme en clair inchangé ou meilleur.
 
+### Audit de sécurité run-1 (7 décembre) — contexte de P2-429 à P2-435
+
+Audit `security-audit` (profil `quick`, lecture seule, aucune exécution) sur `ecluse_demo`,
+`ecluse_redact/lib` et `ecluse_ingest/lib`, avant la fusion de #767. La piste « clé liée à une
+adresse saisie dans la page » est corrigée dans #767 ; les tâches ci-dessous couvrent le reste.
+Le rapport complet reste hors dépôt. Deux options sont à trancher par le mainteneur avant que
+l'agent prenne la tâche concernée : P2-431 (plages link-local) et P2-433 (secret partagé sas).
+
+### P2-429 — Ingest DOCX/ODT : expressions régulières superlinéaires (code)
+
+Après l'extraction réussie du corps, `ingestDocx` et `ingestOdt` calculent l'avertissement
+`ignored_parts` en appliquant des expressions régulières aux autres parties de l'archive (jusqu'à
+50 MiB décompressés chacune). Deux motifs peuvent coûter un temps quadratique :
+`_nonEmptyRun` (`docx_extractor.dart:129`, deux `[^<]*` autour de `[^<\s]`, sur un `<w:t>` non
+fermé suivi d'un long texte) et `_headerFooterBlock` (`odt_extractor.dart:164-167`, `[\s\S]*?`
+paresseux dans `allMatches`, sur des `<style:header>` non fermés répétés). La démo appelle
+`ingestFile` de façon synchrone dans son unique isolate : toutes les routes seraient figées.
+
+À faire : test chronométré d'abord, à côté de `contenus_non_lus_test.dart` (n = 2 000, 4 000,
+8 000, 16 000 caractères ; témoin avec balise fermée ; jamais d'entrée de 50 MiB), pour observer si
+la VM Dart montre bien la croissance quadratique. Si oui : remplacer les deux motifs par un
+balayage linéaire des balises (même principe que l'analyse existante `<[^<>]*>`), ou plafonner le
+préfixe examiné et signaler `ignored_parts` au-delà. Fini quand : test de non-régression à
+n = 1 000 000 sous un budget de temps fixe ; l'avertissement `ignored_parts` reste levé sur les
+fixtures existantes.
+
+### P2-430 — Ingest PDF : plafond des octets décodés (code)
+
+`ingestPdf` borne la taille compressée (50 MiB), le nombre de pages (200) et un minuteur vérifié
+seulement entre les pages. Les flux de contenu FlateDecode sont décodés sans plafond
+(`pdf_graphics_source.dart:79-89`), et `pdf_cos` 16.2.0 n'en pose pas non plus. Un flux de
+quelques Mo peut gonfler à plusieurs Go ; le décodage est recopié en `String` jusqu'à trois fois ;
+`extras` reparcourt toutes les pages après la boucle, sans minuteur (`pdf_graphics_source.dart:50-62`,
+appelé depuis `pdf_guard.dart:207`).
+
+À faire : test d'abord, avec un PDF synthétique généré dans le test (jamais versionné en binaire),
+gonflant à 64 puis 256 MiB, sous une limite mémoire. Puis plafond des octets décodés par page et
+au total (refus `plafond_taille`), et vérification du minuteur dans `extras`. Fini quand : refus
+explicite sur la fixture de 256 MiB avant décodage complet ; aucune régression sur les PDF de
+calibration existants.
+
+### P2-431 — Démo : appels sortants vers le fournisseur LLM (code)
+
+Trois points restés ouverts après #767 :
+
+1. `_postJson` (`llm_client.dart`) charge toute la réponse en mémoire sans plafond : borner la
+   taille lue et refuser au-delà.
+2. Comportement du `http.Client` par défaut sur une redirection : vérifier par test qu'aucun
+   en-tête de clé (`authorization`, `x-api-key`, `x-goog-api-key`) ne suit une redirection vers un
+   autre hôte ; à défaut, désactiver le suivi des redirections pour ces appels.
+3. `LlmSettings.fromEnvironment` construit des définitions sans la validation de
+   `LlmDefinition.fromJson` (schéma http/https, identifiant dans l'URL), et `LlmSettingsStore.load`
+   n'intercepte que `FormatException`. Faire passer les deux chemins par la même validation.
+
+Option, à trancher par le mainteneur : refuser les plages link-local et de métadonnées
+(169.254.0.0/16, fe80::/10) pour une adresse saisie.
+
+Fini quand : un test par point (MockClient, clés factices `sk-FACTICE-0000`, aucun réseau).
+
+### P2-432 — Redact : rapport des jetons non restaurés et ajout recouvrant un secret (code)
+
+1. `restauration.dart:146-160` et `ecluse.dart:1038-1046` calculent le rapport des jetons non
+   restaurés sur le texte **déjà restauré**. Une sortie du modèle `[[NOM_1]_3]` produit un
+   `JetonNonRestaure` dont le `type` contient la valeur réelle, ce qui contredit l'invariant écrit
+   en `restauration.dart:5-8`. Calculer le rapport sur les segments avant restauration.
+   Test : `[[NOM_1]_3]` avec une table `{[NOM_1]: 'Nom Factice'}` ne produit aucun `type` contenant
+   `Nom Factice`.
+2. `apercu.dart:328-346` : un ajout manuel non secret qui recouvre entièrement une détection
+   `secret` la remplace. Le secret reste masqué vers le LLM mais il est restauré localement alors
+   que `restoreSecrets` vaut `false`. Refuser cet ajout (même refus explicite que pour un ajout de
+   type `secret`).
+
+### P2-433 — Démo et sas : durcissements des serveurs locaux (code)
+
+Aucun de ces points n'est atteignable par une page d'une autre origine ; ils alignent les deux
+serveurs et ferment des voies pour un processus local.
+
+1. `server.dart:100` accepte une requête sans en-tête `Host` : la refuser, comme `sas_server.dart`.
+2. `sas_server.dart:163` lit le corps par `readAsString()` sans plafond : lecture bornée en flux,
+   comme `_readJsonObject`.
+3. `index.html` est servi sans `X-Frame-Options: DENY` ni CSP (`frame-ancestors 'none'`, et
+   `script-src` si les gestionnaires en ligne sont retirés) : défense en profondeur contre une
+   future régression d'échappement.
+4. `server.dart:151-153` renvoie le chemin absolu du dossier web dans une erreur 500 : message
+   générique.
+5. `_readJsonObject` (`server.dart:124-130`) accumule le corps dans une `List<int>` extensible :
+   `BytesBuilder`.
+6. `LlmSettingsStore.save` écrit un `<fichier>.tmp` au nom prévisible : nom temporaire aléatoire
+   ou création exclusive.
+
+Option, à trancher : un secret partagé par lancement entre le mod `ecluse-sas` et le serveur sas,
+pour lier les sessions à leur propriétaire (aujourd'hui, tout processus local peut évincer les 64
+sessions).
+
+### P2-434 — Ingest : messages de refus sans texte d'exception (code)
+
+Les messages de refus interpolent l'exception de bibliothèque (`docx_extractor.dart:32,78` ;
+`odt_extractor.dart:42,78,120`), contrairement à la règle de `ingest_file.dart:20-21`. Message
+fixe par cas, et test : une exception dont le texte contient une valeur factice ne la fait pas
+apparaître dans le refus.
+
+### P2-435 — Mesure : détecteurs sur entrée hostile et exceptions non interceptées (mesure)
+
+Unités reportées par le critique final de l'audit, à mesurer sans rien corriger :
+
+1. Coût des quelque 130 expressions régulières des détecteurs (`name_detector.dart`,
+   `adresse_detector.dart`, `identifiant_*`), appliquées en synchrone à des textes de 2 MiB (démo)
+   ou non plafonnés (sas) : chercher une croissance superlinéaire, motif par motif.
+2. Exceptions non interceptées des routes `api/process`, `api/apercu`, `api/apercu/risque` :
+   `shelf_io` écrit `toString` et la pile sur stderr. Vérifier qu'aucune exception levée par un
+   détecteur (notamment `int.parse` sur des fragments, `identifiant_ocr_detector.dart:197-204`,
+   `identifiant_detector.dart:133`, `adresse_detector.dart:1462,1546`) ne cite de texte en clair.
+
+Rapport : motifs à risque avec mesure, exceptions possibles avec leur message ; tickets `code` à
+créer par le mainteneur.
