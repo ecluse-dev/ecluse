@@ -82,6 +82,100 @@ final class _Courriel {
   }
 }
 
+/// Un **secret** (clé d'API, jeton) ne perd jamais une partie de lui-même
+/// contre un **nom** qui le chevauche, et le nom ne perd pas la partie qui
+/// est hors du secret (P2-425, sonde sur #764).
+///
+/// Le détecteur de noms lit parfois la fin d'une clé comme un mot à majuscule
+/// et l'enchaîne avec le nom qui la suit (« clé sk-ant-…RGbE Marie Leroy » :
+/// « RGbE Marie Leroy »). Au tri des chevauchements, le plus long gagnait :
+/// tantôt le nom (le début de la clé partait en clair), tantôt la clé, et le
+/// nom, écarté en entier, partait en clair avec elle. Chaque nom qui touche un
+/// secret est donc rogné : la partie dans le secret disparaît (le secret la
+/// porte), et ce qui reste de part et d'autre, rogné de ses blancs, reste un
+/// nom s'il contient au moins une lettre. Un reste sans lettre (ponctuation,
+/// chiffres) n'est pas un nom : il n'est pas gardé.
+///
+/// La règle ne retire jamais de masquage : le secret garde son empan, et tout
+/// ce que le nom couvrait hors du secret reste couvert. Un nom qui ne touche
+/// aucun secret n'est pas modifié (même objet). Rien n'est lu en dehors de
+/// `value`, et les valeurs ne sont copiées nulle part ailleurs.
+List<DetectedEntity> _nomsRognesParSecret(List<DetectedEntity> entities) {
+  final secrets = [
+    for (final e in entities)
+      if (e.type == EntityType.secret) e
+  ];
+  if (secrets.isEmpty) return entities;
+  secrets.sort((a, b) => a.start - b.start);
+  final finMax = <int>[];
+  for (final s in secrets) {
+    final prec = finMax.isEmpty ? s.end : finMax.last;
+    finMax.add(s.end > prec ? s.end : prec);
+  }
+  // Rang du dernier secret qui commence avant [fin].
+  int dernierAvant(int fin) {
+    var bas = 0, haut = secrets.length;
+    while (bas < haut) {
+      final milieu = (bas + haut) >> 1;
+      if (secrets[milieu].start < fin) {
+        bas = milieu + 1;
+      } else {
+        haut = milieu;
+      }
+    }
+    return bas - 1;
+  }
+
+  final resultat = <DetectedEntity>[];
+  for (final e in entities) {
+    // Une valeur qui n'a pas la longueur de son étendue n'est pas découpable
+    // sans risque : on ne devine pas.
+    if (e.type != EntityType.nom || e.value.length != e.end - e.start) {
+      resultat.add(e);
+      continue;
+    }
+    final touchants = <(int, int)>[];
+    for (var i = dernierAvant(e.end); i >= 0 && finMax[i] > e.start; i--) {
+      if (secrets[i].end > e.start) {
+        touchants.add((secrets[i].start, secrets[i].end));
+      }
+    }
+    if (touchants.isEmpty) {
+      resultat.add(e);
+      continue;
+    }
+    touchants.sort((a, b) => a.$1 - b.$1);
+    var curseur = e.start;
+    void reste(int a, int b) {
+      while (a < b && e.value[a - e.start].trim().isEmpty) {
+        a++;
+      }
+      while (b > a && e.value[b - 1 - e.start].trim().isEmpty) {
+        b--;
+      }
+      if (a >= b) return;
+      final valeur = e.value.substring(a - e.start, b - e.start);
+      if (!_uneLettre.hasMatch(valeur)) return;
+      resultat.add(DetectedEntity(
+        type: e.type,
+        start: a,
+        end: b,
+        value: valeur,
+        confidence: e.confidence,
+        tier: e.tier,
+        provenance: e.provenance,
+      ));
+    }
+
+    for (final (debut, fin) in touchants) {
+      if (debut > curseur) reste(curseur, debut < e.end ? debut : e.end);
+      if (fin > curseur) curseur = fin;
+    }
+    if (curseur < e.end) reste(curseur, e.end);
+  }
+  return resultat;
+}
+
 /// Un **courriel** (format sûr) ne perd jamais une partie de lui-même contre un
 /// **nom** qui le chevauche (P2-367). Le détecteur de noms lit parfois un mot
 /// qui précède le courriel comme un nom qui le déborde (« Chapelle-sur
@@ -309,7 +403,8 @@ List<DetectedEntity> _nomsRognesParCourriel(List<DetectedEntity> entities) {
 /// n'a d'effet qu'à partir du moment où plusieurs tiers coexistent au même
 /// endroit — un seul tier par position aujourd'hui, donc sortie inchangée.
 List<DetectedEntity> resolveOverlaps(List<DetectedEntity> entities) {
-  final byPriority = [..._nomsRognesParCourriel(entities)]..sort((a, b) {
+  final byPriority = [..._nomsRognesParCourriel(_nomsRognesParSecret(entities))]
+    ..sort((a, b) {
       final lengthA = a.end - a.start;
       final lengthB = b.end - b.start;
       if (lengthA != lengthB) return lengthB - lengthA;

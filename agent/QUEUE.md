@@ -492,7 +492,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-422 | code | Rapport DPO : mise en œuvre de la spec P2-421 (décision du 6 décembre, point 69) | P2-421 | fusionnée |
 | P2-423 | code | Journal d'audit : champs libres et numériques bornés dans l'export AIPD et le rapport DPO (moteur, types, horodatage, valeur des comptes) (décision du 6 décembre, point 72) | P2-422 | fusionnée |
 | P2-424 | mesure | Prénom + patronyme sans civilité laissé en clair (« ref Prénom Nom », nom en capitales après un courriel, nom entre balises HTML), avec et sans `prenomsInsee` (décision du 6 décembre, point 72) | — | fusionnée |
-| P2-425 | code | Secret : clé d'API au format `sk-ant-…` non reconnue (un téléphone détecté au milieu) ; tâche de détection, attend la fin de P2-416 (décision du 6 décembre, point 72 ; dépendance levée, point 74) | P2-422 | à faire |
+| P2-425 | code | Secret : clé d'API au format `sk-ant-…` non reconnue (un téléphone détecté au milieu) ; tâche de détection, attend la fin de P2-416 (décision du 6 décembre, point 72 ; dépendance levée, point 74) | P2-422 | fusionnée |
 | P2-426 | mesure | Corpus P2-394 étendu aux formes attaquées par la sonde sur #758 (énumérations de patronymes, « Mme NOM », mention coupée par un sigle, prénom sans accent, prénom composé ou en capitales), avec mesure de `main` et de la tête de #758 (décision du 7 décembre, point 75) | — | fusionnée |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.

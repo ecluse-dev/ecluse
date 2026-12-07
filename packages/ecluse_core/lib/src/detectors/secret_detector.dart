@@ -68,6 +68,29 @@ final class SecretDetector implements Detector {
   static const String _before = r'(?<![A-Za-z0-9_])';
   static const String _after = r'(?![A-Za-z0-9_])';
 
+  /// Clé Anthropic : `sk-ant-api03-` ou `sk-ant-admin01-` + au moins 20
+  /// caractères (P2-425).
+  ///
+  /// Les clés émises font environ 95 caractères après le préfixe, mais la
+  /// sonde sur #756 a montré qu'une clé de 46 caractères, copiée ou abrégée
+  /// dans un message, échappait au minimum de 80 d'origine : un numéro de
+  /// téléphone était alors détecté au milieu et le reste partait en clair.
+  /// Le préfixe `sk-ant-api03-` est à lui seul très discriminant (aucun mot
+  /// ni référence courante ne le contient) ; 20 caractères de l'alphabet de
+  /// clé le distinguent d'un préfixe cité seul, d'un `…` ou d'un `xxxx` de
+  /// documentation. Une clé tronquée à moins de 20 caractères reste lue en
+  /// clair : elle n'est pas exploitable (voir `LIMITES.md`).
+  ///
+  /// Garde `_before` (rétablie à la reprise de P2-425, sonde sur #764) :
+  /// `sk-ant-` ne commence pas au milieu d'un mot (`mask-ant-…`, `risk-ant-…`,
+  /// `kiosk-ant-…` ne sont pas des clés ; le faux positif laissait un
+  /// fragment du mot devant le jeton). Une lettre accentuée avant le préfixe
+  /// (`clé` + clé) n'est pas dans la garde : la clé est masquée. Pas de garde
+  /// `_after` : l'alphabet de la clé est glouton, les lettres collées après la
+  /// clé sont absorbées (le masque couvre tout le mot, jamais moins).
+  static final RegExp _anthropic =
+      RegExp('${_before}sk-ant-(?:api|admin)[0-9]{2}-[A-Za-z0-9_\\-]{20,}');
+
   static final List<RegExp> _prefixed = [
     // GitHub : jetons classiques et à granularité fine.
     RegExp('${_before}gh[pousr]_[A-Za-z0-9]{36}$_after'),
@@ -80,9 +103,8 @@ final class SecretDetector implements Detector {
     RegExp('$_before(?:sk|rk)_live_[A-Za-z0-9]{10,99}$_after'),
     // Slack.
     RegExp('${_before}xox[abprs]-[0-9]{8,}-[A-Za-z0-9\\-]{8,}$_after'),
-    // Anthropic.
-    RegExp(
-        '${_before}sk-ant-(?:api|admin)[0-9]{2}-[A-Za-z0-9_\\-]{80,}$_after'),
+    // Anthropic (voir [_anthropic]).
+    _anthropic,
     // OpenAI : format récent (marqueur fixe), puis ancien format.
     RegExp('${_before}sk-(?:(?:proj|svcacct|admin)-)?'
         '[A-Za-z0-9_\\-]{20,512}T3BlbkFJ[A-Za-z0-9_\\-]{20,}$_after'),
