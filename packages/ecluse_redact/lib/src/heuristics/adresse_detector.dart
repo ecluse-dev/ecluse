@@ -36,6 +36,12 @@ final class AdresseDetector implements EntityDetector {
   @override
   EntityType get type => EntityType.adresse;
 
+  /// Types de voie reconnus par ce détecteur (en toutes lettres et abrégés,
+  /// sans point). Exposé pour que le détecteur de noms n'ait pas sa propre
+  /// liste : un mot qui ouvre une adresse n'est jamais l'extension d'un nom
+  /// (P2-427, sonde de #769 : « Jean Pierre Imp. du Moulin 70000 Vesoul »).
+  static List<String> get typesDeVoie => _voies;
+
   static const _voies = [
     'rue',
     'avenue',

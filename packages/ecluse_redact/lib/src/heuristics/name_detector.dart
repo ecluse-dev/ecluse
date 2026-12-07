@@ -1324,6 +1324,9 @@ final class NameDetector implements EntityDetector {
     // désormais le titre pour une entité issue d'un titre professionnel,
     // ce qui casserait l'extraction du patronyme si on la lisait dessus.
     final surnameSources = <String>[];
+    // Patronymes que `main` établissait et que l'extension de P2-427 ne laisse
+    // plus établis tels quels (voir plus bas).
+    final patronymesDeMain = <String>{};
     final claimed = _Reserve(text.length);
 
     for (final match in _civility.allMatches(text)) {
@@ -1591,15 +1594,19 @@ final class NameDetector implements EntityDetector {
       final int start;
       final int end;
       final double confidence;
+      // P2-427 : « LE GALL, Pierre » — la particule en capitales fait partie du
+      // patronyme qui précède le prénom.
+      final debutAvant =
+          before == null ? 0 : _debutAvecParticule(text, before.start);
       if (hasFreeLastNameBefore && hasFreeLastNameAfter) {
         // Un mot capitalisé de chaque côté (« Appeler Pierre Dupont », « Patient
         // Pierre Dupont ») : on ne sait pas lequel est le patronyme. Les deux sont
         // couverts (P2-70) ; en prendre un seul laissait l'autre en clair.
-        start = before.start;
+        start = debutAvant;
         end = finApres;
         confidence = 0.6;
       } else if (hasFreeLastNameBefore) {
-        start = before.start;
+        start = debutAvant;
         end = match.end;
         confidence = 0.6;
       } else if (hasFreeLastNameAfter) {
@@ -1621,6 +1628,20 @@ final class NameDetector implements EntityDetector {
         ),
       );
       surnameSources.add(text.substring(start, end));
+      // P2-427, reprise 2 : ce que `main` retenait (jusqu'au premier mot libre,
+      // « PIERRE DE » devant « BRESSE ») reste une source de patronyme. `main`
+      // masquait alors « DE FABRE » plus loin par coïncidence ; on ne libère pas
+      // un masquage de `main` (décision 59). Le faux positif qui en résulte
+      // (« DE VOTRE » après une telle commune) est dans LIMITES.md.
+      if (hasFreeLastNameAfter && end > after.end && after.end > start) {
+        final deMain = _extractSurname(
+          confidence,
+          text.substring(start, after.end),
+        );
+        if (deMain != null && !_isExcludedAcronym(deMain)) {
+          patronymesDeMain.add(deMain.toLowerCase());
+        }
+      }
       claimed.add(start, end);
 
       // « VERDIER, Sophie est suivie… » (P2-377) : le prénom vient d'être
@@ -1634,18 +1655,19 @@ final class NameDetector implements EntityDetector {
         if (patro != null &&
             !claimed.overlaps(patro.start, patro.end) &&
             !_touche(voisins ??= _candidatsVoisins(text), patro)) {
-          final valeur = text.substring(patro.start, patro.end);
+          final debutPatro = _debutAvecParticule(text, patro.start);
+          final valeur = text.substring(debutPatro, patro.end);
           results.add(
             DetectedEntity(
               type: EntityType.nom,
-              start: patro.start,
+              start: debutPatro,
               end: patro.end,
               value: valeur,
               confidence: 0.5,
             ),
           );
           surnameSources.add(valeur);
-          claimed.add(patro.start, patro.end);
+          claimed.add(debutPatro, patro.end);
         }
       }
     }
@@ -1730,7 +1752,11 @@ final class NameDetector implements EntityDetector {
     // d'un titre professionnel, `value` inclut le titre (« Pr Nadia
     // Costa »), ce qui ferait échouer `_extractSurname` (borné à 1 ou 2
     // mots). `surnameSources[i]` reste le nom seul dans tous les cas.
-    final knownSurnames = <String>{...this.knownSurnames, ...contexteEtablis};
+    final knownSurnames = <String>{
+      ...this.knownSurnames,
+      ...contexteEtablis,
+      ...patronymesDeMain,
+    };
     for (var i = 0; i < results.length; i++) {
       final surname = _extractSurname(results[i].confidence, surnameSources[i]);
       if (surname == null || _isExcludedAcronym(surname)) continue;
@@ -2049,7 +2075,10 @@ final class NameDetector implements EntityDetector {
     for (var i = 0; i < 3; i++) {
       final base = d > 12 ? d - 12 : 0;
       final m = _particuleAvant.firstMatch(text.substring(base, d));
-      if (m == null || !_particulesCapitales.contains(m.group(1)!)) break;
+      if (m == null ||
+          !_particulesCapitales.contains(m.group(1)!.toUpperCase())) {
+        break;
+      }
       final p = base + m.start + m.group(0)!.indexOf(m.group(1)!);
       // Le mot doit commencer au début de la tranche lue ou après un non-mot.
       if (p > 0 && RegExp('[\\wÀ-ÿ]').hasMatch(text[p - 1])) break;
@@ -2059,7 +2088,7 @@ final class NameDetector implements EntityDetector {
   }
 
   static final RegExp _particuleAvant =
-      RegExp('(?:^|[^\\wÀ-ÿ])([A-ZÀ-Þ]{2,5})$_h+\$');
+      RegExp('(?:^|[^\\wÀ-ÿ])([A-ZÀ-Þ][A-ZÀ-Þa-zà-ÿ]{1,4})$_h+\$');
 
   /// Fin du nom commençant par [unite] : si [unite] est une particule en
   /// capitales, le mot capitalisé qui la suit en fait partie (P2-427 :
@@ -2087,6 +2116,7 @@ final class NameDetector implements EntityDetector {
           !_particulesDeStructure.contains(precedente) &&
           !_motsDUsage.contains(_foldAccents(mot.toLowerCase())) &&
           _suiteDEtablissement.matchAsPrefix(text, suivant.end) == null;
+      if (_abregeSuiviDUnCodePostal(text, suivant.end)) return unite.end;
       return _motProlongeable(mot) || sigleNom ? suivant.end : unite.end;
     }
     return unite.end;
@@ -2095,14 +2125,28 @@ final class NameDetector implements EntityDetector {
   /// Types de voie (sans accent, en minuscules) et mots qui ouvrent une adresse
   /// ou une ligne d'adresse : une prolongation de nom ne les franchit jamais
   /// (P2-427, sonde de #769 : « Jean Pierre Chemin des Vignes 70000 Vesoul »).
-  static const Set<String> _motsOuvrantUneAdresse = {
-    'rue', 'avenue', 'boulevard', 'chemin', 'impasse', 'allee', 'place',
-    'route', 'quai', 'square', 'passage', 'cours', 'lotissement', 'chaussee',
-    'faubourg', 'esplanade', 'villa', 'hameau', 'cite', 'av', 'bd', 'bvd',
-    'rte', 'fbg', 'sentier', 'ruelle', 'traverse', 'venelle', 'parvis',
-    'promenade', 'montee', 'clos', 'chez', 'bp', 'residence', 'batiment',
-    'bat', 'appartement', 'appt', 'cedex', //
+  static final Set<String> _motsOuvrantUneAdresse = {
+    // Les types de voie du détecteur d'adresses (P2-427, reprise 2 : une liste
+    // à la main oubliait « Imp. », « All. », « Crs »), sauf les abréviations de
+    // une ou deux lettres (« R », « Pl », « Ch », « Sq »), reconnues par le
+    // point qui les suit ([_abregeSuiviDUnCodePostal]).
+    for (final v in AdresseDetector.typesDeVoie)
+      if (v.length >= 3) _foldAccents(v),
+    'chaussee', 'cite', 'chez', 'bp', 'residence', 'batiment', 'bat', //
+    'appartement', 'appt', 'cedex', 'chem', 'fg', 'lieu', 'lieu-dit', //
+    'lieudit', 'ld', 'zone', 'za', 'zi', 'zac', //
   };
+
+  /// [mot] est suivi d'un point et d'un code postal sur la même ligne ou la suivante : une
+  /// abréviation de voie (« R. des Lilas 70000 Vesoul », « Lot. Les Pins »)
+  /// quel que soit le mot, jamais l'extension d'un nom (P2-427, reprise 2).
+  static bool _abregeSuiviDUnCodePostal(String text, int fin) {
+    if (fin >= text.length || text[fin] != '.') return false;
+    return _codePostalSurLaLigne.hasMatch(text.substring(fin));
+  }
+
+  static final RegExp _codePostalSurLaLigne =
+      RegExp(r'^[^\n\r]*(?:\r?\n[^\n\r]*)?(?<!\d)\d{5}(?!\d)');
 
   /// Particules devant lesquelles un sigle est une structure (« DU CMP »).
   static const Set<String> _particulesDeStructure = {'DU', 'DES', 'LA', 'LES'};
@@ -2169,6 +2213,7 @@ final class NameDetector implements EntityDetector {
       // mot d'usage (sonde de #769) : le nom reste celui de `main`.
       final f = _foldAccents(bas);
       if (_motsOuvrantUneAdresse.contains(f) ||
+          _abregeSuiviDUnCodePostal(text, suivant.end) ||
           _motsDUsage.contains(f) ||
           communesGrandes.contains(_cleCommune(s))) {
         break;
