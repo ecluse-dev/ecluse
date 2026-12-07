@@ -2,10 +2,12 @@ import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
 /// P2-427 (décision 76) : patronymes envoyés en clair par `Ecluse.redact`,
-/// mesurés par P2-426 sur le corpus étendu. Trois familles : énumération
+/// mesurés par P2-426 sur le corpus étendu. Deux familles : énumération
 /// (« MAS, BRUNET sont venus »), mention coupée par un sigle d'établissement
-/// ou une particule en capitales (« Mme Claire MAS », « Claire DE FABRE »),
-/// prénom composé sans trait d'union (« Anne Marie MAS »). Textes
+/// ou une particule en capitales (« Mme Claire MAS », « Claire DE FABRE »).
+/// La famille « prénom composé sans trait d'union » (« Anne Marie MAS ») est
+/// retirée à la reprise 4 : elle repassait en clair des communes que `main`
+/// masquait (LIMITES.md). Textes
 /// synthétiques. Les témoins du bas fixent ce qui ne doit pas bouger : un
 /// établissement, un mot courant ou une commune voisine d'un patronyme reste
 /// lisible (décision 59).
@@ -35,10 +37,6 @@ void main() {
       'Camille DE FABRE est venue. DE FABRE, Antoine est suivie.',
       ['FABRE', 'Camille', 'Antoine']
     ),
-    // Prénom composé sans trait d'union.
-    ('Anne Marie MAS est venue. MAS, Anne Marie est suivie.', ['MAS']),
-    ('Jean Pierre Delorme est venue.', ['Delorme', 'Jean', 'Pierre']),
-    ('Pierre Yves Aubry est venue. Aubry, Pierre Yves est suivie.', ['Aubry']),
   ];
 
   for (final (texte, mots) in fuites) {
@@ -113,6 +111,31 @@ void main() {
       for (final g in gardes) {
         expect(r.maskedText, contains(g), reason: r.maskedText);
       }
+      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+    });
+  }
+
+  // Reprise 4 : le prénom composé sans trait d'union garde le comportement de
+  // `main` (le second prénom ou le patronyme peut rester en clair : limite
+  // assumée, LIMITES.md). On fixe ce comportement pour qu'il ne bouge pas
+  // sans mesure.
+  const commeMain = <(String, String)>[
+    (
+      'Anne Marie MAS est venue. MAS, Anne Marie est suivie.',
+      '[NOM_1] MAS est venue. [NOM_2], [NOM_1] est suivie.'
+    ),
+    ('Jean Pierre Delorme est venue.', '[NOM_1] Delorme est venue.'),
+    ('Jean Pierre MARTIN Besançon', '[NOM_1] [NOM_2]'),
+    (
+      'Jean Pierre MARTIN Chem des Prés 70000 Vesoul',
+      '[NOM_1] [NOM_2] des Prés [ADRESSE_1]'
+    ),
+    ('Jean Pierre MARTIN Ehpad Les Tilleuls', '[NOM_1] [NOM_2] Les Tilleuls'),
+  ];
+  for (final (texte, attendu) in commeMain) {
+    test('prénom composé, comme main : $texte', () async {
+      final r = await Ecluse.redact(texte);
+      expect(r.maskedText, attendu);
       expect(Ecluse.restore(r.maskedText, r.mapping), texte);
     });
   }

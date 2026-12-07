@@ -42,13 +42,15 @@ void main() {
     // Numéro de voie au lieu du code postal sur la même ligne.
     ('Jean Pierre Bd 12 Foch', ['Jean', 'Pierre']),
     ('Anne Marie Av 3 des Lilas', ['Anne', 'Marie']),
-    // Section 3 du rapport : « mot. » suivi d'un code postal, nom courant.
-    ('Jean Pierre Delorme. 70000 Vesoul', ['Delorme']),
+    // Section 3 du rapport : « mot. » suivi d'un code postal, nom courant. La
+    // prolongation du prénom composé est retirée (reprise 4) : seuls les
+    // prénoms, masqués comme sur `main`, sont vérifiés.
+    ('Jean Pierre Delorme. 70000 Vesoul', ['Jean', 'Pierre', 'Vesoul']),
     (
       'Anne Marie Delorme. Adresse : 12 rue des Lilas 70000 Vesoul',
-      ['Delorme']
+      ['Anne', 'Lilas']
     ),
-    ('Jean Pierre Delorme. Habite à 70000 Vesoul', ['Delorme']),
+    ('Jean Pierre Delorme. Habite à 70000 Vesoul', ['Jean', '70000']),
   ];
 
   for (final (texte, mots) in cas) {

@@ -1582,14 +1582,14 @@ final class NameDetector implements EntityDetector {
       final after = _matchNextCapitalizedWord(text, match.end);
       final hasFreeLastNameAfter =
           after != null && !claimed.overlaps(after.start, after.end);
-      // P2-427 : particule en capitales et prénom composé prolongent le nom.
+      // P2-427 : la particule en capitales prolonge le nom (pas le prénom composé, reprise 4).
       // Pas après « SAINT » : « 45311 SAINT JEAN DE LA RUELLE » est une
       // commune, le nom ne doit pas déborder sur son adresse.
       var finApres = !hasFreeLastNameAfter
           ? 0
           : _precedeParSaint(text, match.start)
               ? after.end
-              : _finApresPrenom(text, after, claimed);
+              : _finApresPrenom(text, after);
       // Filet (reprise 3) : une prolongation qui touche un autre candidat
       // (adresse, commune, établissement) rend au nom la fin de `main`.
       if (hasFreeLastNameAfter && finApres > after.end && !_enVerification) {
@@ -1900,14 +1900,6 @@ final class NameDetector implements EntityDetector {
             .every(_particulesCapitales.contains) &&
         !_particulesCapitales.contains(words.last)) {
       return words.last;
-    }
-    // Prénom composé sans trait d'union (« Pierre Yves Aubry », P2-427) : deux
-    // prénoms connus puis un mot qui n'en est pas un.
-    if (words.length == 3 &&
-        _looksLikeKnownFirstName(words[0]) &&
-        _looksLikeKnownFirstName(words[1]) &&
-        !_looksLikeKnownFirstName(words[2])) {
-      return words[2];
     }
     return null;
   }
@@ -2246,46 +2238,16 @@ final class NameDetector implements EntityDetector {
       _siglesDeStructure.contains(mot.toUpperCase());
 
   /// Fin du patronyme qui suit un prénom connu, dont [after] est le premier
-  /// mot capitalisé libre. Prolonge sur une particule en capitales
-  /// ([_finDeNom]) et sur un prénom composé sans trait d'union (« Anne Marie
-  /// MAS », « Jean Pierre Delorme ») : quand le mot est lui-même un prénom
-  /// connu, le mot capitalisé libre qui suit est le patronyme (P2-427).
-  static int _finApresPrenom(String text, Match after, _Reserve claimed) {
-    var courant = after;
-    var fin = _finDeNom(text, courant);
-    for (var i = 0; i < 2; i++) {
-      final mot = courant.group(0)!;
-      if (!_looksLikeKnownFirstName(mot) || _estStatut(mot)) break;
-      final suivant = _matchNextCapitalizedWord(text, fin);
-      if (suivant == null || claimed.overlaps(suivant.start, suivant.end)) {
-        break;
-      }
-      final s = suivant.group(0)!;
-      final bas = s.toLowerCase();
-      final sigle = _estSigleEtablissement(s) &&
-          _suiteDEtablissement.matchAsPrefix(text, suivant.end) == null;
-      // Une prolongation ne franchit ni mot de voie, ni grande commune, ni
-      // mot d'usage (sonde de #769) : le nom reste celui de `main`.
-      final f = _foldAccents(bas);
-      if (_ouvreUneAdresse(text, s, suivant.end) ||
-          _motsDUsage.contains(f) ||
-          communesGrandes.contains(_cleCommune(s))) {
-        break;
-      }
-      if (!sigle &&
-          (_estMotDEtablissement(s) ||
-              _estStatut(s) ||
-              _estMotDeRole(s) ||
-              estMotNeutre(bas) ||
-              _motsDeContexteNonNoms.contains(bas) ||
-              _motsVoisinsNeutres.contains(bas))) {
-        break;
-      }
-      courant = suivant;
-      fin = _finDeNom(text, courant);
-    }
-    return fin;
-  }
+  /// mot capitalisé libre : prolonge sur une particule en capitales
+  /// ([_finDeNom], « Claire DE FABRE »).
+  ///
+  /// Pas de prolongation du prénom composé sans trait d'union (« Anne Marie
+  /// MAS », « Pierre Yves Aubry ») : tentée aux reprises 1 à 3, elle faisait
+  /// repasser en clair une grande commune ou un second patronyme que `main`
+  /// masquait (« Jean Pierre MARTIN Besançon », sonde de #769, 4e passage).
+  /// Décision du pilote : le second prénom peut rester en clair (LIMITES.md).
+  static int _finApresPrenom(String text, Match after) =>
+      _finDeNom(text, after);
 
   /// Cherche un mot capitalisé (majuscules ou casse normale) séparé
   /// uniquement par des espaces de la position [before]. Retourne `null`
