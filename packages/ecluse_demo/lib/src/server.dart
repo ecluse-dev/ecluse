@@ -286,6 +286,12 @@ Future<Response> _handleSettings(
   } on FormatException catch (e) {
     return _errorResponse(400, e.message);
   }
+  // Une clé ne suit jamais une adresse saisie dans la page : refus de tout
+  // le lot, fichier intact.
+  final liaisons = next.keyBindingErrors(store.env);
+  if (liaisons.isNotEmpty) {
+    return _errorResponse(400, liaisons.join(' '));
+  }
   try {
     store.save(next);
   } on FileSystemException {

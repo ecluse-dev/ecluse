@@ -64,10 +64,12 @@ Future<Map<String, dynamic>> _postJson(
     throw const LlmError(
       "Le fournisseur LLM n'a pas répondu à temps (délai dépassé).",
     );
-  } catch (error) {
-    throw LlmError(
+  } catch (_) {
+    // Le texte brut de l'erreur n'est jamais repris : il peut contenir
+    // l'adresse complète, voire un en-tête (audit run-1, durcissement).
+    throw const LlmError(
       'Impossible de joindre le fournisseur LLM (pas de réseau ou '
-      'service indisponible) : $error',
+      'service indisponible).',
     );
   }
 

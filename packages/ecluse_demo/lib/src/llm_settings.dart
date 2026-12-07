@@ -19,6 +19,29 @@ const Map<LlmProvider, String?> defaultKeyEnv = {
   LlmProvider.ollama: null,
 };
 
+/// Hôte vers lequel chaque clé connue a le droit de partir. Une clé ne
+/// suit **jamais** une adresse saisie dans la page : sans ce lien, un
+/// réglage `{openai, http://autre-hote/v1, ANTHROPIC_API_KEY}` enverrait la
+/// clé Anthropic et le texte masqué à cet hôte (audit run-1, piste 1).
+const Map<String, String> knownKeyHosts = {
+  'ANTHROPIC_API_KEY': 'api.anthropic.com',
+  'OPENAI_API_KEY': 'api.openai.com',
+  'GEMINI_API_KEY': 'generativelanguage.googleapis.com',
+};
+
+/// Hôte autorisé pour la clé [keyEnv] : celui de [knownKeyHosts], sinon
+/// celui déclaré **côté serveur** dans `<PRÉFIXE>_API_HOST` (par exemple
+/// `MISTRAL_API_HOST` pour `MISTRAL_API_KEY`). `null` : la clé ne part
+/// nulle part.
+String? allowedHostFor(String keyEnv, Map<String, String> env) {
+  final known = knownKeyHosts[keyEnv];
+  if (known != null) return known;
+  if (!keyEnv.endsWith('_API_KEY')) return null;
+  final prefix = keyEnv.substring(0, keyEnv.length - '_API_KEY'.length);
+  final declared = env['${prefix}_API_HOST']?.trim().toLowerCase();
+  return declared == null || declared.isEmpty ? null : declared;
+}
+
 /// Adresse par défaut des familles dont l'adresse se règle.
 const Map<LlmProvider, String> defaultBaseUrl = {
   LlmProvider.openai: 'https://api.openai.com/v1',
@@ -68,6 +91,14 @@ final class LlmDefinition {
     final raw = baseUrl ?? defaultBaseUrl[provider];
     return raw == null ? null : Uri.parse(raw);
   }
+
+  /// Adresse effectivement appelée, y compris pour les familles à adresse
+  /// fixe (Anthropic, Gemini).
+  Uri get target => switch (provider) {
+        LlmProvider.anthropic => Uri.https('api.anthropic.com'),
+        LlmProvider.gemini => Uri.https('generativelanguage.googleapis.com'),
+        _ => endpoint!,
+      };
 
   /// `true` quand le modèle est servi par une boucle locale.
   bool get local {
@@ -137,6 +168,11 @@ final class LlmDefinition {
           !(uri.isScheme('http') || uri.isScheme('https')) ||
           uri.host.isEmpty) {
         throw FormatException('« $id » : adresse invalide (http ou https).');
+      }
+      if (uri.userInfo.isNotEmpty) {
+        // Un identifiant dans l'URL finirait dans les journaux et les
+        // messages d'erreur.
+        throw FormatException('« $id » : adresse avec identifiant refusée.');
       }
     }
 
@@ -278,15 +314,59 @@ final class LlmSettings {
     );
   }
 
-  /// État de la clé d'un modèle : `presente`, `absente`, ou `inutile`
-  /// (modèle local sans clé). Jamais la valeur.
+  /// `true` quand la clé de [m] a le droit de partir vers l'adresse de
+  /// [m] : même hôte que celui lié à la clé, et HTTPS hors boucle locale.
+  static bool keyBound(LlmDefinition m, Map<String, String> env) {
+    final name = m.keyEnv;
+    if (name == null) return false;
+    final allowed = allowedHostFor(name, env);
+    final uri = m.target;
+    return allowed != null &&
+        uri.host.toLowerCase() == allowed &&
+        (uri.isScheme('https') || isLoopback(uri));
+  }
+
+  /// État de la clé d'un modèle, jamais sa valeur :
+  /// - `presente` : clé liée à cette adresse et définie ;
+  /// - `absente` : clé liée à cette adresse mais non définie ;
+  /// - `inutile` : modèle local appelé sans clé ;
+  /// - `non_autorisee` : la clé n'est pas liée à cette adresse. Sa
+  ///   présence n'est alors pas consultée, pour que l'écran Paramètres ne
+  ///   permette pas de sonder les variables du poste.
   static String keyStatus(LlmDefinition m, Map<String, String> env) {
     final name = m.keyEnv;
     if (name == null) return 'inutile';
+    if (!keyBound(m, env)) return m.local ? 'inutile' : 'non_autorisee';
     final value = env[name]?.trim() ?? '';
     if (value.isNotEmpty) return 'presente';
     return m.local ? 'inutile' : 'absente';
   }
+
+  /// Motif de refus, ou `null`, pour un modèle dont la clé n'est pas liée
+  /// à son adresse. Sert au refus d'enregistrement de l'écran Paramètres.
+  static String? keyBindingError(LlmDefinition m, Map<String, String> env) {
+    if (keyStatus(m, env) != 'non_autorisee') return null;
+    final name = m.keyEnv!;
+    final allowed = allowedHostFor(name, env);
+    final uri = m.target;
+    if (allowed == null) {
+      final prefix = name.substring(0, name.length - '_API_KEY'.length);
+      return '« ${m.label} » : aucune adresse autorisée pour $name. '
+          'Déclarez son hôte côté serveur dans ${prefix}_API_HOST.';
+    }
+    if (uri.host.toLowerCase() != allowed) {
+      return '« ${m.label} » : la clé $name ne part que vers $allowed, '
+          'pas vers ${uri.host}.';
+    }
+    return '« ${m.label} » : une clé ne part qu\'en HTTPS hors de cette '
+        'machine.';
+  }
+
+  /// Tous les motifs de refus de liaison clé/adresse.
+  List<String> keyBindingErrors(Map<String, String> env) => [
+        for (final m in models)
+          if (keyBindingError(m, env) case final e?) e,
+      ];
 
   /// Catalogue de la molette : modèles cochés et utilisables (clé présente
   /// ou modèle local). Un modèle coché sans sa clé est écarté avec un
@@ -301,7 +381,14 @@ final class LlmSettings {
             '${m.keyEnv} absente.');
         continue;
       }
-      final key = m.keyEnv == null ? null : env[m.keyEnv]?.trim();
+      if (status == 'non_autorisee') {
+        // Fichier modifié à la main, ou liaison retirée de
+        // l'environnement depuis l'enregistrement.
+        warnings.add('${keyBindingError(m, env)} Retiré de la molette.');
+        continue;
+      }
+      // La clé n'est lue que si elle est liée à cette adresse.
+      final key = status == 'presente' ? env[m.keyEnv]!.trim() : null;
       final LlmClient client = switch (m.provider) {
         LlmProvider.anthropic =>
           AnthropicClient(apiKey: key!, model: m.model, httpClient: httpClient),

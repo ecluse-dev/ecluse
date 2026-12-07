@@ -540,4 +540,186 @@ void main() {
       expect(s.statusCode, 404);
     });
   });
+
+  group('Audit run-1 : une clé ne suit jamais une adresse de la page', () {
+    Map<String, Object?> modele(String id, String provider,
+            {String? baseUrl, String? apiKeyEnv}) =>
+        {
+          'id': id,
+          'label': 'L $id',
+          'provider': provider,
+          'model': 'm',
+          if (baseUrl != null) 'baseUrl': baseUrl,
+          if (apiKeyEnv != null) 'apiKeyEnv': apiKeyEnv,
+        };
+
+    test('scénario de l\'audit : refusé à l\'enregistrement, fichier intact',
+        () async {
+      final dir = Directory.systemTemp.createTempSync('ecluse_demo_liaison_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      File('${dir.path}/index.html').writeAsStringSync('<title>ok</title>');
+      final fichier = File('${dir.path}/ecluse_llms.local.json');
+      final store = LlmSettingsStore(
+          file: fichier, env: const {'ANTHROPIC_API_KEY': 'sk-FACTICE-0000'})
+        ..load();
+      final handler = buildHandler(
+          redactService: RedactService(_Signe('repli')),
+          webDirectory: dir,
+          settings: store);
+      final r = await handler(Request(
+        'POST',
+        Uri.parse('http://localhost/api/settings'),
+        headers: {'content-type': 'application/json'},
+        body: jsonEncode({
+          'models': [
+            modele('piege', 'openai',
+                baseUrl: 'http://autre-hote/v1',
+                apiKeyEnv: 'ANTHROPIC_API_KEY'),
+          ],
+        }),
+      ));
+      expect(r.statusCode, 400);
+      final texte = await r.readAsString();
+      expect(texte, contains('api.anthropic.com'));
+      expect(texte, isNot(contains('FACTICE')));
+      expect(fichier.existsSync(), isFalse);
+    });
+
+    test('fichier modifié à la main : retiré de la molette, aucun appel',
+        () async {
+      var appels = 0;
+      final mock = MockClient((_) async {
+        appels++;
+        return http.Response('{}', 200);
+      });
+      final s = LlmSettings.fromJson({
+        'models': [
+          modele('piege', 'openai',
+              baseUrl: 'https://autre-hote.example/v1',
+              apiKeyEnv: 'ANTHROPIC_API_KEY'),
+        ],
+      });
+      final c = s.toCatalogue(const {'ANTHROPIC_API_KEY': 'sk-FACTICE-0000'},
+          httpClient: mock);
+      expect(c.isEmpty, isTrue);
+      expect(c.warnings.single, contains('api.anthropic.com'));
+      expect(appels, 0);
+    });
+
+    test('OPENAI_API_KEY vers un autre hôte : non autorisée', () {
+      final m = LlmDefinition.fromJson(
+          modele('o', 'openai', baseUrl: 'https://api.mistral.example/v1'));
+      expect(
+          LlmSettings.keyStatus(m, const {'OPENAI_API_KEY': 'sk-FACTICE-0000'}),
+          'non_autorisee');
+    });
+
+    test('autre fournisseur : hôte déclaré côté serveur, HTTPS exigé',
+        () async {
+      const env = {
+        'MISTRAL_API_KEY': 'sk-FACTICE-0000',
+        'MISTRAL_API_HOST': 'api.mistral.example',
+      };
+      late http.Request recue;
+      final s = LlmSettings.fromJson({
+        'models': [
+          modele('mistral', 'openai',
+              baseUrl: 'https://api.mistral.example/v1',
+              apiKeyEnv: 'MISTRAL_API_KEY'),
+        ],
+      });
+      expect(s.keyBindingErrors(env), isEmpty);
+      final c = s.toCatalogue(env, httpClient: MockClient((req) async {
+        recue = req;
+        return http.Response(
+            jsonEncode({
+              'choices': [
+                {
+                  'message': {'content': 'ok'}
+                }
+              ]
+            }),
+            200);
+      }));
+      await c.byId('mistral')!.client.complete('t', instruction: 'i');
+      expect(recue.url.host, 'api.mistral.example');
+      expect(recue.headers['authorization'], 'Bearer sk-FACTICE-0000');
+
+      final enClair = LlmSettings.fromJson({
+        'models': [
+          modele('mistral', 'openai',
+              baseUrl: 'http://api.mistral.example/v1',
+              apiKeyEnv: 'MISTRAL_API_KEY'),
+        ],
+      });
+      expect(enClair.keyBindingErrors(env).single, contains('HTTPS'));
+    });
+
+    test('nom de clé non lié : sa présence n\'est pas révélée', () {
+      final m = LlmDefinition.fromJson(modele('x', 'openai',
+          baseUrl: 'https://hote.example/v1', apiKeyEnv: 'AUTRE_API_KEY'));
+      expect(LlmSettings.keyStatus(m, const {}), 'non_autorisee');
+      expect(
+          LlmSettings.keyStatus(m, const {'AUTRE_API_KEY': 'sk-FACTICE-0000'}),
+          'non_autorisee');
+    });
+
+    test('Anthropic avec la variable d\'un autre fournisseur : refusé', () {
+      final m = LlmDefinition.fromJson(
+          modele('c', 'anthropic', apiKeyEnv: 'OPENAI_API_KEY'));
+      expect(
+          LlmSettings.keyStatus(m, const {'OPENAI_API_KEY': 'sk-FACTICE-0000'}),
+          'non_autorisee');
+    });
+
+    test('serveur local compatible OpenAI : appelé sans la clé OpenAI',
+        () async {
+      late http.Request recue;
+      final s = LlmSettings.fromJson({
+        'models': [
+          modele('local', 'openai', baseUrl: 'http://localhost:1234/v1'),
+        ],
+      });
+      final c = s.toCatalogue(const {'OPENAI_API_KEY': 'sk-FACTICE-0000'},
+          httpClient: MockClient((req) async {
+        recue = req;
+        return http.Response(
+            jsonEncode({
+              'choices': [
+                {
+                  'message': {'content': 'ok'}
+                }
+              ]
+            }),
+            200);
+      }));
+      await c.byId('local')!.client.complete('t', instruction: 'i');
+      expect(recue.headers.containsKey('authorization'), isFalse);
+    });
+
+    test('adresse avec identifiant : refusée', () {
+      expect(
+          () => LlmDefinition.fromJson(modele('o', 'openai',
+              baseUrl: 'https://user:motdepasse@hote.example/v1')),
+          throwsFormatException);
+    });
+
+    test('erreur réseau : le texte brut de l\'erreur n\'est pas repris',
+        () async {
+      final client = OpenAiCompatibleClient(
+        baseUrl: Uri.parse('https://hote.example/v1'),
+        model: 'm',
+        apiKey: 'sk-FACTICE-0000',
+        httpClient: MockClient((_) async =>
+            throw Exception('détail https://hote.example sk-FACTICE-0000')),
+      );
+      await expectLater(
+        client.complete('t', instruction: 'i'),
+        throwsA(isA<LlmError>()
+            .having((e) => e.message, 'message', isNot(contains('FACTICE')))
+            .having(
+                (e) => e.message, 'message', isNot(contains('hote.example')))),
+      );
+    });
+  });
 }

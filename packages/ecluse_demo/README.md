@@ -50,7 +50,20 @@ seulement le *nom* de la variable d'environnement qui porte sa clé
 (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` par défaut, ou un
 autre nom en `…_API_KEY`, par exemple `MISTRAL_API_KEY` pour un service
 compatible OpenAI). Un modèle distant dont la clé manque reste défini mais
-sort de la molette, avec un avertissement. Si aucun modèle n'est
+sort de la molette, avec un avertissement.
+
+**Une clé ne part que vers l'hôte qui lui est lié, réglé côté serveur.**
+`ANTHROPIC_API_KEY` ne part que vers `api.anthropic.com`, `OPENAI_API_KEY`
+vers `api.openai.com`, `GEMINI_API_KEY` vers
+`generativelanguage.googleapis.com`. Pour toute autre clé, l'hôte se
+déclare dans la variable d'environnement correspondante en `…_API_HOST`
+(par exemple `MISTRAL_API_HOST = api.mistral.ai` pour `MISTRAL_API_KEY`),
+jamais depuis la page. Hors de la machine, la clé ne part qu'en HTTPS. Un
+réglage qui enverrait une clé ailleurs est refusé à l'enregistrement ; un
+serveur local (Ollama, compatible OpenAI sur `localhost`) est appelé sans
+clé, sauf si son hôte est déclaré de la même façon. L'écran Paramètres
+n'indique la présence d'une clé que si elle est liée à l'adresse du
+modèle. Si aucun modèle n'est
 utilisable, la démo refuse de démarrer (le mode répétition n'est jamais
 une bascule automatique).
 

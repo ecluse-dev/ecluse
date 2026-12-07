@@ -1365,6 +1365,7 @@
       if (row.keyStatus === 'presente') { status.textContent = '● clé trouvée'; status.classList.add('ok'); }
       else if (row.keyStatus === 'absente') { status.textContent = '● clé absente : variable à définir'; status.classList.add('ko'); }
       else if (row.keyStatus === 'inutile') { status.textContent = '● local, sans clé'; status.classList.add('ok'); }
+      else if (row.keyStatus === 'non_autorisee') { status.textContent = '● clé non autorisée vers cette adresse'; status.classList.add('ko'); }
       else { status.textContent = 'état de la clé vérifié à l\'enregistrement'; }
 
       const remove = el('button', { type: 'button', textContent: 'Supprimer' });
