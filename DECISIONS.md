@@ -1694,3 +1694,14 @@ restent révisables par le mainteneur.
     déjà présent sur `main` pour les clés longues, est intégré à P2-425 plutôt que laissé en
     file. Les préfixes `sk-proj-` sans marqueur, `sk-ant-sid01` et `sk-ant-oat01` restent hors
     périmètre (LIMITES.md).
+
+76. **P2-425 fusionnée ; fuite de patronymes mesurée prioritaire (P2-427) ; critère de reprise de
+    P2-416 (7 décembre, décision du pilote, révisable par le mainteneur).** Au second passage de la
+    sonde sur #764 : 0 régression, 0 restauration fausse sur 263 cas ; le nom collé à une clé est
+    désormais masqué, y compris avec une clé longue (fuite ancienne fermée). Le corpus étendu de
+    P2-426 juge la règle de #758 : 36 documents dégradés, 12 mixtes, 24 corrigés ; elle n'est pas
+    fusionnable en l'état. Le même corpus montre sur `main` des patronymes envoyés en clair
+    (énumérations, mention coupée par un sigle ou une particule, prénom composé) : c'est une
+    fuite, elle passe avant la coréférence (principe 0) et devient la tâche de détection active
+    (P2-427). P2-416 reprend ensuite avec un critère chiffré (0 dégradé ou mixte). Les secrets
+    dont la garde échoue quand un caractère est collé (P2-428) suivent P2-427.
