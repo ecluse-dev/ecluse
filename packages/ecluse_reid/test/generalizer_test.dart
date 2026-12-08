@@ -16,8 +16,14 @@ void main() {
       expect(rung, const Qi(QiType.lieu, '57', level: 1));
     });
 
-    test('nextRung lieu : département -> France', () {
+    test('nextRung lieu : département -> région (P2-448) -> France', () {
       final rung = nextRung(ref, const Qi(QiType.lieu, '57', level: 1));
+      expect(rung, const Qi(QiType.lieu, '44', level: 2));
+      expect(nextRung(ref, rung!), const Qi(QiType.lieu, lieuFrance, level: 4));
+    });
+
+    test('nextRung lieu : département d\'une région incomplète -> France', () {
+      final rung = nextRung(ref, const Qi(QiType.lieu, '92', level: 1));
       expect(rung, const Qi(QiType.lieu, lieuFrance, level: 4));
     });
 

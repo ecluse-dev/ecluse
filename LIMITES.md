@@ -2975,10 +2975,12 @@ pas une garantie d'anonymat. Limites connues :
   « professionnel de santé » ne somme que les médecins et quatre professions
   (pharmacien, chirurgien-dentiste, sage-femme, pédicure-podologue) :
   infirmiers, kinésithérapeutes et autres sont absents.
-- **Lieux** : les niveaux région et grande zone ne sont pas calculables ;
-  Paris, Lyon, Marseille (agrégés) et Mayotte n'ont pas de population
-  complète dans les données, leur département est **refusé** (`ArgumentError` de
-  `estimate` ; le rapport de `Ecluse.redact` le restitue en « non évaluable »).
+- **Lieux** : le niveau grande zone n'est pas calculable. Le niveau région l'est
+  pour 14 régions sur 18 (P2-447, somme des départements) ; les régions 06, 11,
+  84 et 93 sont **refusées** (`ArgumentError`) ; Paris, Lyon, Marseille
+  (agrégés) et Mayotte n'ont pas de population complète dans les données, leur
+  département est **refusé** (`ArgumentError` de `estimate` ; le rapport de
+  `Ecluse.redact` le restitue en « non évaluable »).
   Les arrondissements ne sont pas modélisés.
 - **Communes homonymes** (« Saint-Denis », ~3 700 communes concernées) :
   `extractLieu` retient la **plus petite** commune de ce nom (cas le plus
@@ -3095,8 +3097,21 @@ son outil de suivi d'erreurs. Depuis P2-170 :
   depuis P2-116 : sur les 24 cas mesurés, F recalculé = F simulé. Depuis P2-132,
   la préposition qui précède est réécrite avec le lieu (« habite à Rioz » →
   « habite dans le département 70 », « vient de Rioz » → « vient du
-  département 70 ») ; une autre tournure garde le libellé seul. **Reste** : le
-  palier France n'est pas relu, ce qui revient à l'absence de lieu.
+  département 70 ») ; une autre tournure garde le libellé seul. **Palier région
+  (P2-448)** : l'échelle du lieu est commune → département → **région** →
+  France quand la région est calculable et plus peuplée que le département, et
+  reste commune → département → France sinon (régions 06, 11, 84, 93 ;
+  régions d'un seul département, 971 à 974). Le texte se réécrit « dans la
+  région Bretagne », « de la région Bretagne » (un « dans le département 35 »
+  déjà réécrit devient « dans la région … ») et se relit au palier 2 : sur les
+  départements à palier région (70 sur 102 codes testés), F relu = F simulé.
+  Une région écrite par l'utilisateur (« région Île-de-France ») est maintenant
+  lue comme un lieu ; si sa population n'est pas calculable, le document est
+  « non évaluable » au lieu d'ignorer ce lieu. Le palier région n'est pas
+  combinable avec une profession (le cas A exige un département) : la
+  simulation l'écarte, comme déjà pour France. **Reste** : le palier France
+  n'est pas relu, ce qui revient à l'absence de lieu ; « grande zone » n'existe
+  pas.
 - **Rien n'est signalé dans `warnings`** : c'est l'application qui sait
   qu'elle a généralisé.
 - **Journal des généralisations (P2-446)** : `appliquerGeneralisationsJournalisees`

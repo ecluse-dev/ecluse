@@ -29,9 +29,16 @@ void main() {
       );
     });
 
-    test('populationForLieu niveau 2 (région) lève ArgumentError', () {
+    test('populationForLieu niveau 2 (région 44) == populationOfRegion', () {
       expect(
-        () => populationForLieu(ref, const Qi(QiType.lieu, '44', level: 2)),
+        populationForLieu(ref, const Qi(QiType.lieu, '44', level: 2)),
+        ref.geo.populationOfRegion('44'),
+      );
+    });
+
+    test('populationForLieu niveau 3 (grande zone) lève ArgumentError', () {
+      expect(
+        () => populationForLieu(ref, const Qi(QiType.lieu, '44', level: 3)),
         throwsArgumentError,
       );
     });

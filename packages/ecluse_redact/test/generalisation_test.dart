@@ -57,6 +57,83 @@ void main() {
     });
   });
 
+  group('palier région (P2-448)', () {
+    // « département 2A » : bande élevée, la région Corse (2A + 2B) double la
+    // population : le candidat département → région est proposé.
+    Future<RedactResult> versRegion(String texte) async {
+      final r = await Ecluse.redact(texte, riskReference: ref);
+      final s = r.risque!.suggestions.firstWhere((s) =>
+          s.candidat.to?.type == QiType.lieu && s.candidat.to!.level == 2);
+      return appliquerGeneralisations(r, [s], reference: ref);
+    }
+
+    test('« à département 2A » → « dans la région Corse »', () async {
+      final g = await versRegion('Elle a 103 ans et habite à département 2A.');
+      expect(g.maskedText, 'Elle a 103 ans et habite dans la région Corse.');
+    });
+
+    test('« de département 2A » → « de la région Corse »', () async {
+      final g = await versRegion('Elle a 103 ans et vient de département 2A.');
+      expect(g.maskedText, 'Elle a 103 ans et vient de la région Corse.');
+    });
+
+    test('« dans le département 2A » → « dans la région Corse »', () async {
+      final g =
+          await versRegion('Elle a 103 ans et habite dans le département 2A.');
+      expect(g.maskedText, 'Elle a 103 ans et habite dans la région Corse.');
+    });
+
+    test('« du département 2A » → « de la région Corse »', () async {
+      final g = await versRegion('Elle a 103 ans et vient du département 2A.');
+      expect(g.maskedText, 'Elle a 103 ans et vient de la région Corse.');
+    });
+
+    test('sans préposition : le libellé seul', () async {
+      final g = await versRegion('Elle a 103 ans. Lieu : département 2A.');
+      expect(g.maskedText, 'Elle a 103 ans. Lieu : région Corse.');
+    });
+
+    test('région relue : le rapport recalculé la voit au palier 2', () async {
+      final g = await versRegion('Elle a 103 ans et habite à département 2A.');
+      final lieux = g.risque!.evaluation.spans
+          .where((s) => s.type == QiType.lieu)
+          .toList();
+      expect(lieux, hasLength(1));
+      expect(lieux.single.qi, const Qi(QiType.lieu, '94', level: 2));
+      expect(g.risque!.evaluation.statut, EvaluationStatut.evalue);
+    });
+
+    test('commune → département → région → France, sans bouclage', () async {
+      var r = await Ecluse.redact('Elle a 103 ans et habite à Rioz.',
+          riskReference: ref);
+      final etapes = <int>[];
+      for (var i = 0; i < 8 && r.risque!.suggestions.isNotEmpty; i++) {
+        final s = r.risque!.suggestions.firstWhere(
+            (s) => s.candidat.to?.type == QiType.lieu,
+            orElse: () => r.risque!.suggestions.first);
+        if (s.candidat.to?.type == QiType.lieu) {
+          etapes.add(s.candidat.to!.level);
+        }
+        r = appliquerGeneralisations(r, [s], reference: ref);
+      }
+      expect(etapes.take(2), [1, 2].take(etapes.length));
+      expect(r.maskedText, isNot(contains('Rioz')));
+    });
+
+    test('Paris, Lyon, Marseille, Mamoudzou : jamais de région proposée',
+        () async {
+      for (final ville in ['Paris', 'Lyon', 'Marseille', 'Mamoudzou']) {
+        final r = await Ecluse.redact('Elle a 103 ans et habite à $ville.',
+            riskReference: ref);
+        for (final s in r.risque!.suggestions) {
+          expect(s.candidat.to?.level, isNot(2), reason: ville);
+        }
+        expect(r.risque!.evaluation.statut, EvaluationStatut.nonEvaluable,
+            reason: ville);
+      }
+    });
+  });
+
   test('sans rapport de risque : refus explicite', () async {
     final r = await Ecluse.redact(_texte);
     expect(() => appliquerGeneralisations(r, const [], reference: ref),

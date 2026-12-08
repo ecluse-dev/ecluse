@@ -275,6 +275,67 @@ List<(RegExpMatch, Qi)> _departements(EcluseReference ref, String text) => [
           (m, Qi(QiType.lieu, m.group(1)!.toUpperCase(), level: 1)),
     ];
 
+/// Codes départements, pour retrouver les régions sans itérateur public dans
+/// `GeoHierarchy` (même liste que les assets : 01 à 95, 2A, 2B, 971 à 976).
+final List<String> _codesDepartements = [
+  for (var i = 1; i <= 95; i++) i.toString().padLeft(2, '0'),
+  '2A',
+  '2B',
+  '971',
+  '972',
+  '973',
+  '974',
+  '975',
+  '976',
+];
+
+/// Libellé de région (minuscules, apostrophe droite) → code, par référence.
+final Expando<Map<String, String>> _regionsParLibelle = Expando();
+
+String _cleLibelle(String s) =>
+    s.toLowerCase().replaceAll('’', "'").replaceAll(RegExp(r'\s+'), ' ');
+
+Map<String, String> _libellesRegions(EcluseReference ref) =>
+    _regionsParLibelle[ref] ??= () {
+      final m = <String, String>{};
+      for (final dep in _codesDepartements) {
+        final code = ref.geo.regionOfDep(dep);
+        final libelle = code == null ? null : ref.geo.regionLabel(code);
+        if (code != null && libelle != null) m[_cleLibelle(libelle)] = code;
+      }
+      return m;
+    }();
+
+/// Région telle que l'écrit `qiValueLabel` après généralisation du lieu
+/// (« région Bretagne », « région Provence-Alpes-Côte d'Azur »), relue au
+/// palier 2 (P2-448). Même raison que pour le département (P2-116) : sans ce
+/// motif, le lieu généralisé disparaîtrait de l'estimation et le rapport
+/// rassurerait à tort alors que la région reste dans le texte envoyé. Le mot
+/// « région » seul, un nom partiel (« région Centre ») ou inconnu ne sont pas
+/// relus. Une région dont la population n'est pas calculable (06, 11, 84, 93)
+/// est relue quand même : l'évaluation devient « non évaluable », jamais un
+/// lieu absent.
+List<(RegExpMatch, Qi)> _regions(EcluseReference ref, String text) {
+  final libelles = _libellesRegions(ref);
+  if (libelles.isEmpty) return const [];
+  final noms = libelles.keys.toList()
+    ..sort((a, b) => b.length.compareTo(a.length));
+  final alternatives = [
+    for (final n in noms)
+      RegExp.escape(n).replaceAll(r'\ ', r'\s+').replaceAll("'", "['’]"),
+  ].join('|');
+  final motif = RegExp(
+    '(?<![\\p{L}\\p{N}])région\\s+($alternatives)(?![\\p{L}\\p{N}])',
+    unicode: true,
+    caseSensitive: false,
+  );
+  return [
+    for (final m in motif.allMatches(text))
+      if (libelles[_cleLibelle(m.group(1)!)] case final code?)
+        (m, Qi(QiType.lieu, code, level: 2)),
+  ];
+}
+
 /// Gazetteer des communes (spec §2) : scanne des séquences de 1 à 3 tokens
 /// capitalisés et teste chacune contre `GeoHierarchy.communesByName`.
 ///
@@ -283,10 +344,19 @@ List<(RegExpMatch, Qi)> _departements(EcluseReference ref, String text) => [
 /// [LieuAmbigu.plusPetite]) et est listé par [extractLieuAmbigu]. L'entrée
 /// structurée reste recommandée quand l'ambiguïté compte.
 List<Qi> extractLieu(EcluseReference ref, String text) {
+  final regions = _regions(ref, text);
   final qis = <Qi>[
     for (final (_, qi) in _departements(ref, text)) qi,
+    for (final (_, qi) in regions) qi,
   ];
-  for (final found in _scanCommunes(ref, text)) {
+  // Un nom de région peut contenir un nom de commune (« Côte d'Azur » :
+  // Azur, Landes) : on le blanchit avant de chercher les communes, sinon le
+  // même lieu serait compté deux fois.
+  var restant = text;
+  for (final (m, _) in regions) {
+    restant = restant.replaceRange(m.start, m.end, ' ' * (m.end - m.start));
+  }
+  for (final found in _scanCommunes(ref, restant)) {
     if (found.length == 1) {
       qis.add(Qi(QiType.lieu, found.single.code));
     } else {
@@ -765,6 +835,14 @@ QiSpanExtraction extractQiSpans(EcluseReference ref, String text) {
   final lieux = _sansChevauchement([
     ..._lieuSpans(ref, text),
     for (final (m, qi) in _departements(ref, text))
+      QiSpan(
+        type: QiType.lieu,
+        start: m.start,
+        end: m.end,
+        text: m.group(0)!,
+        qi: qi,
+      ),
+    for (final (m, qi) in _regions(ref, text))
       QiSpan(
         type: QiType.lieu,
         start: m.start,

@@ -6,13 +6,11 @@ import 'qi.dart';
 /// (convention : niveau lieu = niveau `GeoHierarchy.generalize` — 0=commune,
 /// 1=département, 2=région, 3=grande zone, 4=France).
 ///
-/// **Limitation documentée** : les niveaux 2 (région) et 3 (grande zone) ne
-/// sont pas calculables ce jalon — `GeoHierarchy` n'expose aucune
-/// agrégation de population par région/grande zone (pas d'itérateur public
-/// de communes/départements), et l'ajouter dépasserait les extensions
-/// pré-approuvées pour ce jalon (seule `populationOfDep` a été ajoutée).
-/// Ces niveaux lèvent [ArgumentError] plutôt que de deviner silencieusement
-/// une population.
+/// Le niveau 2 (région) est la somme des départements de la région
+/// (`populationOfRegion`, P2-447) : il **refuse** (`ArgumentError`) les
+/// régions dont un département a une population incomplète dans les données
+/// (06, 11, 84, 93). Le niveau 3 (grande zone) n'est pas calculable : il lève
+/// [ArgumentError] plutôt que de deviner silencieusement une population.
 int populationForLieu(EcluseReference ref, Qi lieu) {
   if (lieu.level < 0) {
     throw ArgumentError('lieu: niveau ${lieu.level} invalide.');
@@ -30,11 +28,12 @@ int populationForLieu(EcluseReference ref, Qi lieu) {
     case 1:
       return ref.geo.populationOfDep(lieu.value);
     case 2:
+      // Motif fixe côté `populationOfRegion` : le code vient du texte.
+      return ref.geo.populationOfRegion(lieu.value);
     case 3:
       throw ArgumentError(
-        'lieu: niveau ${lieu.level} (région/grande zone) non calculable ce '
-        "jalon (pas d'agrégation de population disponible dans "
-        'ecluse_reference).',
+        'lieu: niveau 3 (grande zone) non calculable : pas de population '
+        'agrégée disponible.',
       );
     default:
       return ref.age.totalPopulation; // niveau 4 (France) et au-delà

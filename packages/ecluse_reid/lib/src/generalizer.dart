@@ -89,9 +89,14 @@ Qi? nextRung(EcluseReference ref, Qi qi) {
   }
 }
 
-/// Échelle lieu : commune(0) -> département(1) -> France(4). Les niveaux
-/// région(2)/grande zone(3) sont sautés — non agrégeables ce jalon (voir
-/// `lieu_population.dart`).
+/// Échelle lieu : commune(0) -> département(1) -> région(2) -> France(4).
+///
+/// Le palier région n'est proposé que si la région est **calculable**
+/// (P2-447 : somme des départements, refusée quand l'un d'eux a une population
+/// incomplète : 06, 11, 84, 93) et **apporte quelque chose** : une région d'un
+/// seul département (971 à 974) a la même population que lui, l'étape serait
+/// vide. Dans les deux cas l'échelle reste commune -> département -> France,
+/// comme avant. La grande zone(3) reste sautée (non agrégeable).
 Qi? _nextLieuRung(EcluseReference ref, Qi qi) {
   switch (qi.level) {
     case 0:
@@ -99,10 +104,29 @@ Qi? _nextLieuRung(EcluseReference ref, Qi qi) {
       if (commune == null) return null;
       return Qi(QiType.lieu, commune.dep, level: 1);
     case 1:
+      final region = _regionAvecGain(ref, qi.value);
+      if (region != null) return Qi(QiType.lieu, region, level: 2);
+      return Qi(QiType.lieu, lieuFrance, level: 4);
+    case 2:
       return Qi(QiType.lieu, lieuFrance, level: 4);
     default:
       return null;
   }
+}
+
+/// Code de la région du département [dep] si sa population se calcule et
+/// dépasse celle du département ; `null` sinon.
+String? _regionAvecGain(EcluseReference ref, String dep) {
+  final region = ref.geo.regionOfDep(dep);
+  if (region == null) return null;
+  try {
+    if (ref.geo.populationOfRegion(region) <= ref.geo.populationOfDep(dep)) {
+      return null;
+    }
+  } on ArgumentError {
+    return null;
+  }
+  return region;
 }
 
 /// Échelle âge : exact(0) -> tranche 5 ans(1) -> tranche 10 ans(2) ->
