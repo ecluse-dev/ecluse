@@ -231,7 +231,8 @@ abstract final class Apercu {
   ///
   /// Refuser une entité `structural` exige [autoriserRefusStructurel] ;
   /// refuser un secret est toujours interdit. Un ajout qui recouvre
-  /// entièrement des détections les remplace ; un recouvrement partiel, une
+  /// entièrement des détections les remplace, sauf un secret (refus,
+  /// P2-432) ; un recouvrement partiel, une
   /// inclusion dans une détection conservée ou un chevauchement entre ajouts
   /// est une erreur.
   ///
@@ -327,6 +328,14 @@ abstract final class Apercu {
       }
       for (final e in gardees) {
         final recouvert = a.start <= e.start && e.end <= a.end;
+        // Un ajout qui recouvre un secret le remplacerait : le secret,
+        // toujours masqué vers le LLM, deviendrait restaurable localement
+        // malgré `restoreSecrets: false` (P2-432). Même refus qu'un ajout de
+        // type secret ; positions seulement, jamais la valeur.
+        if (recouvert && e.type == EntityType.secret) {
+          throw ApercuException('un ajout ne peut pas recouvrir un secret : '
+              '$a recouvre (${e.start}-${e.end})');
+        }
         if (!recouvert && a.start < e.end && e.start < a.end) {
           throw ApercuException(
               'ajout $a en chevauchement partiel ou redondant avec une '
