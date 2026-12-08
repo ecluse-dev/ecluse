@@ -161,10 +161,78 @@ IngestResult ingestOdt(List<int> bytes,
 const String _odtTextNamespace =
     'urn:oasis:names:tc:opendocument:xmlns:text:1.0';
 
-final RegExp _headerFooterBlock = RegExp(
-  r'<style:(?:header|footer)(?:-left|-first)?\b[^>]*>([\s\S]*?)'
-  r'</style:(?:header|footer)(?:-left|-first)?>',
-);
+/// Noms des blocs d'en-tête et de pied de page ODT (`style:header`,
+/// `style:footer-left`…), dans l'ordre où l'ancien motif les essayait.
+const List<String> _headerFooterNames = [
+  'header-left',
+  'header-first',
+  'header',
+  'footer-left',
+  'footer-first',
+  'footer',
+];
+
+final RegExp _wordChar = RegExp(r'[A-Za-z0-9_]');
+
+/// Contenus des blocs `<style:header…>…</style:header…>` de [xml], dans
+/// l'ordre.
+///
+/// Balayage linéaire (P2-429). L'ancien motif
+/// `<style:(header|footer)(-left|-first)?\b[^>]*>([\s\S]*?)</style:…>`,
+/// appliqué par `allMatches`, reprenait la recherche paresseuse du fermant
+/// à chaque ouverture : des `<style:header>` non fermés répétés coûtaient un
+/// temps quadratique (15,7 s pour 16 000 ouvertures). Même définition ici :
+/// nom suivi d'un caractère hors `[A-Za-z0-9_]`, ouverture jusqu'au premier
+/// `>`, contenu jusqu'au premier fermant de l'un des six noms ; la recherche
+/// reprend après ce fermant. Les positions du prochain `>` et du prochain
+/// fermant ne reculent jamais : chaque caractère est relu un nombre borné de
+/// fois.
+Iterable<String> _headerFooterContents(String xml) sync* {
+  const ouverture = '<style:';
+  const fermeture = '</style:';
+  var i = 0;
+  var gt = -1; // premier `>` connu à partir de la position courante
+  while (true) {
+    final open = xml.indexOf(ouverture, i);
+    if (open < 0) return;
+    final nameStart = open + ouverture.length;
+    final isBlock = (xml.startsWith('header', nameStart) ||
+            xml.startsWith('footer', nameStart)) &&
+        (nameStart + 6 >= xml.length ||
+            !_wordChar.hasMatch(xml[nameStart + 6]));
+    if (!isBlock) {
+      i = nameStart;
+      continue;
+    }
+    if (gt < nameStart) gt = xml.indexOf('>', nameStart);
+    if (gt < 0) return; // aucun `>` plus loin : plus aucune ouverture.
+    final contentStart = gt + 1;
+    final end = _firstClosing(xml, contentStart, fermeture);
+    if (end == null) return; // aucun fermant plus loin.
+    yield xml.substring(contentStart, end.$1);
+    i = end.$2;
+  }
+}
+
+/// Premier fermant `</style:header…>` ou `</style:footer…>` à partir de
+/// [from] : (début, fin), ou `null`.
+(int, int)? _firstClosing(String xml, int from, String fermeture) {
+  var j = from;
+  while (true) {
+    final c = xml.indexOf(fermeture, j);
+    if (c < 0) return null;
+    final nameStart = c + fermeture.length;
+    for (final name in _headerFooterNames) {
+      final tagEnd = nameStart + name.length;
+      if (xml.startsWith(name, nameStart) &&
+          tagEnd < xml.length &&
+          xml.codeUnitAt(tagEnd) == 0x3e /* > */) {
+        return (c, tagEnd + 1);
+      }
+    }
+    j = nameStart;
+  }
+}
 
 /// En-têtes et pieds de page ODT : ils vivent dans `styles.xml`, que
 /// l'extracteur ne lit pas. Signalés quand ils contiennent du texte.
@@ -175,8 +243,8 @@ bool _hasHeaderFooterText(Archive archive, int maxEntryBytes) {
   try {
     final xml = utf8.decode(decompressBounded(styles, maxEntryBytes),
         allowMalformed: true);
-    for (final block in _headerFooterBlock.allMatches(xml)) {
-      if (extractOdtPlainText(block.group(1)!).trim().isNotEmpty) return true;
+    for (final contenu in _headerFooterContents(xml)) {
+      if (extractOdtPlainText(contenu).trim().isNotEmpty) return true;
     }
     return false;
   } catch (_) {

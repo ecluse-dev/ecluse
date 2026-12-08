@@ -500,7 +500,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-439 | code | Patronymes en clair, partie 2 : sigle porté comme patronyme derrière un prénom (« Mme Claire MAS ») ; une seule règle, après P2-438 (point 77) | P2-438 | à faire |
 | P2-440 | code | Patronymes en clair, partie 3 : particule en capitales (« Claire DE FABRE », « LE GALL Claire »), première et seconde mention ; une seule règle, après P2-439 (point 77) | P2-439 | à faire |
 | P2-441 | code | Export AIPD : rubriques CNIL, mention de la décision 73 en constante unique, reformulations prudentes (mise en œuvre de la spec P2-420, décision du 8 décembre, point 80) | P2-420 | fusionnée |
-| P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | à faire |
+| P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | à faire |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | à faire |
 | P2-432 | code | Redact : rapport des jetons non restaurés calculé avant restauration ; ajout manuel recouvrant un secret refusé (audit de sécurité run-1, 7 décembre) | — | à faire |
