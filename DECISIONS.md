@@ -1742,3 +1742,10 @@ restent révisables par le mainteneur.
     sous CC BY-ND (zéro risque possible : libellés propres à Écluse + numéro seul) et la revue par
     la référente RGPD (lui remettre l'export de la démo et lui demander quelles cases elle veut voir
     pré-remplies). La mise en œuvre est P2-441 (agent A).
+
+81. **Fusions du 8 décembre et P2-442 prioritaire (décision du pilote, révisable).** #786 (P2-441,
+    export AIPD sous les rubriques CNIL), #785 (P2-429), #783 (P2-431) et #784 (P2-433) sont
+    fusionnées, chacune sans rien de bloquant au rapport de la sonde. La sonde sur #784 a montré une
+    fuite ancienne sérieuse : le contrôle d'hôte du sas se contourne par `X-Forwarded-Host`, et
+    `/v1/restore` peut alors rendre en clair les valeurs d'une session à une page de « DNS
+    rebinding ». Elle devient P2-442, première tâche de l'agent C, avant P2-430 et P2-434.
