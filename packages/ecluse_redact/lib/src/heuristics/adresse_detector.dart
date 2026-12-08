@@ -1148,7 +1148,13 @@ final class AdresseDetector implements EntityDetector {
       // « BP 62⏎25290 » devient « BP 62 25290 »). Il n'est alors pas seul sur
       // sa ligne : seuls une grande commune et une commune du département le
       // suivent, jamais la forme (pas de contexte), ni un nom de personne.
-      final apresChiffre = m.start > 0 && text.codeUnitAt(m.start - 1) != 0x0A;
+      // P2-453 : le `^` multiligne vaut après toute fin de ligne au sens des
+      // expressions régulières (`\n`, `\r`, U+2028, U+2029), pas seulement
+      // `\n` ; sinon `"\r75001\nParis"` passait ici et `cp - 2` sortait du
+      // texte (RangeError).
+      final apresChiffre = m.start > 0 &&
+          !const [0x0A, 0x0D, 0x2028, 0x2029]
+              .contains(text.codeUnitAt(m.start - 1));
       // P2-409 : derrière un mot (et non un chiffre), seule une ligne
       // « commune connue + Cedex » compte.
       final apresMot = apresChiffre && !_estChiffre(text.codeUnitAt(cp - 2));
