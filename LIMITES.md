@@ -2909,7 +2909,12 @@ contient un. `Apercu.risque`, qui copie l'état du dossier, coûte environ 3 ms 
   vers une adresse saisie dans la page (#767). Un secret partagé par
   lancement entre le mod et le sas est un **préalable** à tout déploiement
   sur un tel poste ; il n'est pas fait (décision sur P2-433, audit de
-  sécurité run-1, 7 décembre 2026).
+  sécurité run-1, 7 décembre 2026). Le sas ne décide que sur l'en-tête
+  `Host` brut (boucle locale, port d'écoute) et ignore `X-Forwarded-*` et
+  `Forwarded` (P2-442) : il n'est pas fait pour tourner derrière un relais.
+  Quand une requête porte plusieurs `Host`, `dart:io` ne transmet que le
+  dernier ; un navigateur ne peut pas en poser, seul un processus local le
+  peut, et il atteint déjà le sas directement.
 - « Local » sur la molette de la démo (point vert, « le texte masqué ne
   quitte pas cette machine ») repose sur **l'adresse et le nom du modèle**,
   rien d'autre : adresse de boucle locale (`localhost`, `127.0.0.1`, `::1`)

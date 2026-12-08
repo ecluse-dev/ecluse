@@ -125,10 +125,47 @@ final class SasStore {
   SasSession? existing(String id) => _sessions[id];
 }
 
-/// Hôtes acceptés : le sas n'écoute que la boucle locale, et refuse une
-/// requête dont l'en-tête Host ne désigne pas la machine elle-même
-/// (protection contre le « DNS rebinding » depuis une page web).
-const _loopbackHosts = {'127.0.0.1', 'localhost', '::1', '[::1]'};
+/// En-tête `Host` accepté : un nom de boucle locale, suivi d'un port
+/// facultatif, et rien d'autre (protection contre le « DNS rebinding » depuis
+/// une page web).
+///
+/// Forme stricte, comparée au texte brut de l'en-tête : un `Host` doublé
+/// (shelf joint les valeurs par une virgule), une userinfo
+/// (`localhost:80@evil`), un fragment ou un suffixe de domaine ne passent
+/// pas.
+final _hoteBoucleLocale = RegExp(
+    r'^(localhost|127\.0\.0\.1|\[::1\])(?::(\d{1,5}))?$',
+    caseSensitive: false);
+
+/// Vrai si [request] vise le sas par la boucle locale (P2-442).
+///
+/// Seul l'en-tête `Host` **brut** décide. `request.requestedUri` ne convient
+/// pas : `dart:io` le construit à partir de `X-Forwarded-Host` quand cet
+/// en-tête est présent, ou de la ligne de requête quand elle porte une
+/// adresse absolue. Une page de « DNS rebinding », de même origine une fois
+/// rebindée, pose `X-Forwarded-Host` sans requête CORS préalable : sur ce
+/// chemin, le sas acceptait `Host: evil.example` et `/v1/restore` rendait
+/// en clair les valeurs d'une session connue (cas 11 de la sonde sur #784).
+/// `X-Forwarded-*` et `Forwarded` ne sont donc jamais lus : le sas n'est
+/// pas fait pour tourner derrière un relais.
+///
+/// Le port de `Host` (80 s'il est absent) doit être celui sur lequel la
+/// connexion est arrivée, connu de `shelf_io` par
+/// `shelf.io.connection_info`. Sans cette information (requête construite
+/// hors d'un serveur, dans un test unitaire), seule la forme est vérifiée.
+bool _hoteAutorise(Request request) {
+  final host = request.headers['host'];
+  if (host == null) return false;
+  final m = _hoteBoucleLocale.firstMatch(host);
+  if (m == null) return false;
+  final port = m.group(2) == null ? 80 : int.parse(m.group(2)!);
+  if (port < 1 || port > 65535) return false;
+  final connexion = request.context['shelf.io.connection_info'];
+  if (connexion is HttpConnectionInfo && connexion.localPort != port) {
+    return false;
+  }
+  return true;
+}
 
 /// Taille maximale du corps d'une requête au sas (8 Mio). Un prompt de
 /// Claude Code, même avec des fichiers collés, tient très en dessous ; un
@@ -150,11 +187,9 @@ const int maxSasBodyBytes = 8 << 20;
 Handler buildSasHandler({SasStore? store}) {
   final sessions = store ?? SasStore();
   return (Request request) async {
-    // L'en-tête Host est exigé (P2-433) : sans lui, `dart:io` reconstruit
-    // l'adresse demandée à partir de l'adresse d'écoute, et le contrôle
-    // ci-dessous passerait toujours.
-    if (request.headers['host'] == null ||
-        !_loopbackHosts.contains(request.requestedUri.host)) {
+    // En-tête Host exigé (P2-433) et lu brut (P2-442) : motif fixe, sans
+    // écho de l'hôte reçu ni de quoi que ce soit de la requête.
+    if (!_hoteAutorise(request)) {
       return Response.forbidden('Hôte refusé.');
     }
     final path = request.url.path;
