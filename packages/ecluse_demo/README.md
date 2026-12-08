@@ -180,5 +180,8 @@ valeur ; P2-192). La page de démo l'affiche en une ligne (« 2 jetons non
 restaurés ») et la sortie console ne porte que le nombre. La table de
 correspondance reste en mémoire, par session, avec des jetons stables sur
 toute la conversation ; elle n'est jamais renvoyée, journalisée ni écrite
-sur disque. Un hôte autre que la machine locale ou un corps non JSON est
-refusé.
+sur disque. Un hôte autre que la machine locale, une requête sans en-tête
+`Host`, un corps non JSON ou de plus de 8 Mio est refusé. Le serveur de la
+démo refuse lui aussi une requête sans `Host`, et sert sa page avec
+`X-Frame-Options: DENY` et `Content-Security-Policy: frame-ancestors
+'none'` : elle ne peut pas être encadrée par un autre site.

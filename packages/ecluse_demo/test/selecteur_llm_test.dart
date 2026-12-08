@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ecluse_demo/ecluse_demo.dart';
+import 'package:ecluse_demo/ecluse_demo.dart' hide buildHandler;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
+
+import 'hote_test_utils.dart';
 
 /// Client factice qui signe sa réponse : on voit quel LLM a répondu.
 final class _Signe implements LlmClient {

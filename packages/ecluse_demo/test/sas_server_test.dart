@@ -14,7 +14,7 @@ Request _post(
       'POST',
       Uri.parse('http://$host/$path'),
       body: body is String ? body : jsonEncode(body),
-      headers: {'content-type': contentType},
+      headers: {'content-type': contentType, 'host': host},
     );
 
 Future<Map<String, dynamic>> _json(Response response) async =>
@@ -233,8 +233,9 @@ void main() {
       final handler = buildSasHandler();
       expect((await handler(_post('api/process', {}))).statusCode, 404);
       expect(
-          (await handler(
-                  Request('GET', Uri.parse('http://127.0.0.1:8787/v1/redact'))))
+          (await handler(Request(
+                  'GET', Uri.parse('http://127.0.0.1:8787/v1/redact'),
+                  headers: {'host': '127.0.0.1:8787'})))
               .statusCode,
           404);
     });

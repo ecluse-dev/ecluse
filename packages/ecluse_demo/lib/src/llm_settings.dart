@@ -516,11 +516,22 @@ final class LlmSettingsStore {
   /// Enregistre de nouveaux paramètres (déjà validés) puis reconstruit la
   /// molette. Écriture dans un fichier temporaire puis renommage : un arrêt
   /// en pleine écriture ne laisse pas un fichier à moitié écrit.
+  ///
+  /// Le fichier temporaire est créé dans un dossier au nom aléatoire, créé
+  /// de façon exclusive (`createTempSync`), à côté du fichier : un autre
+  /// processus ne peut ni prévoir son nom, ni y placer d'avance un lien qui
+  /// détournerait l'écriture (P2-433). Le renommage reste sur le même
+  /// système de fichiers, donc atomique.
   void save(LlmSettings settings) {
-    final tmp = File('${file.path}.tmp');
-    tmp.writeAsStringSync(
-        const JsonEncoder.withIndent('  ').convert(settings.toJson()));
-    tmp.renameSync(file.path);
+    final dossier = file.parent.createTempSync('.ecluse_llms_');
+    try {
+      final tmp = File('${dossier.path}${Platform.pathSeparator}parametres');
+      tmp.writeAsStringSync(
+          const JsonEncoder.withIndent('  ').convert(settings.toJson()));
+      tmp.renameSync(file.path);
+    } finally {
+      dossier.deleteSync(recursive: true);
+    }
     _apply(settings);
   }
 
