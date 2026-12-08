@@ -503,7 +503,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-442 | code | Sas : contrôle d'hôte contournable par `X-Forwarded-Host` (DNS rebinding) ; `/v1/restore` peut rendre en clair les valeurs d'une session (sonde sur #784, 8 décembre ; décision 81) | — | fusionnée |
 | P2-443 | spec | Bilan des chantiers 🟡 et ⚪ des phases 2 et 3 de `ROADMAP.md` confronté au code de `main` : ce qui est livré, ce qui manque pour passer au vert, découpage en tâches d'une règle ou d'une brique chacune, et ce qui exige l'avis du mainteneur (dépendance native, nouveau langage, périmètre) (décision 82) | — | fusionnée |
 | P2-444 | mesure | Ce que le rapport de risque voit et ne voit pas sur les exemples médico-sociaux de la démo (T1 de `agent/specs/P2-443.md`) (décision 83) | — | fusionnée |
-| P2-445 | code | Date de naissance → année ou tranche d'âge, sur demande de l'application, date de référence injectée (T2 de `agent/specs/P2-443.md`) (décision 83) | — | à faire |
+| P2-445 | code | Date de naissance → année ou tranche d'âge, sur demande de l'application, date de référence injectée (T2 de `agent/specs/P2-443.md`) (décision 83) | — | fusionnée |
 | P2-446 | code | Journal d'audit des généralisations appliquées : dimension et palier, jamais la valeur (T3 de `agent/specs/P2-443.md`) (décision 83) | P2-445 | fusionnée |
 | P2-447 | code | Population d'une région : somme des départements pour les 14 régions complètes, refus motivé pour 06, 11, 84, 93 (T4 de `agent/specs/P2-443.md`) (décision 83) | — | fusionnée |
 | P2-448 | code | Palier « région » dans l'échelle du lieu, relu au même palier, mesuré (T5 de `agent/specs/P2-443.md`) (décision 83) | P2-447 | fusionnée |
