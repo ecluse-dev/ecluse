@@ -509,15 +509,20 @@ tâches copiées ici sont prises par l'agent.
 | P2-448 | code | Palier « région » dans l'échelle du lieu, relu au même palier, mesuré (T5 de `agent/specs/P2-443.md`) (décision 83) | P2-447 | à faire |
 | P2-449 | code | Sas : deux en-têtes `Host` (l'étranger en premier) acceptés ; refuser tout `Host` multiple (sonde sur #788, cas 28, fuite ancienne) (décision 83) | P2-442 | à faire |
 | P2-450 | code | Civilité abrégée absorbée par une adresse ou un établissement : « 12 rue du M. Paul MAS » laisse « Paul MAS » en clair (proposition de B, compte rendu sur #777) ; une seule règle (décision 83) | P2-440 | à faire |
+| P2-451 | code | Coût quadratique de `casse.dart` (ligne 123 : `hasMatch(text.substring(m.end))` à chaque titre ; « Mme et » répété : `Ecluse.redact` 83 s à 512 Kio) → `matchAsPrefix` ; mesure P2-435 (décision 84) | — | à faire |
+| P2-452 | code | Coût superlinéaire de `NameDetector` sur le sigle porté comme patronyme introduit par P2-439 (« Mme Claire MAS » répété : 32 s à 1 Mio ; lignes 1894, 976, 1968) ; mesure P2-435 (décision 84) | P2-440 | à faire |
+| P2-453 | code | `RangeError` dans `adresse_detector.dart` (ligne 1154, `codeUnitAt(cp - 2)`) sur un code postal précédé de `\r` seul en tête de texte ; la démo laisse passer l'exception jusqu'à `shelf_io` ; mesure P2-435 (décision 84) | — | à faire |
+| P2-454 | code | Établissements du soin et du médico-social absents : ajouter les sigles sans sens courant (HAD, SAVS, SAMSAH, CMP, CMPP, CAMSP, USLD, SMR, SSR, CATTP, PASA, UHR, SPASAD, SAAD, CSAPA, CHRS, MECS, IEM, EEAP) avec témoins ; « Hôpital de jour <commune> » ; mesure P2-437 : 432/432 phrases en clair (décision 84) | P2-450 | à faire |
+| P2-455 | code | PDF, suites de P2-430 (sonde sur #797) : `/Contents` qui répète le même flux compté une fois mais concaténé N fois ; `CCITTFaxDecode` non borné (taille décodée non estimée) ; seuil LZW de 8 Kio bruts qui refuse un PDF de texte ordinaire ; ressources partagées comptées pour chaque page (décision 84) | P2-430 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-432 | code | Redact : rapport des jetons non restaurés calculé avant restauration ; ajout manuel recouvrant un secret refusé (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-433 | code | Démo et sas : durcissements des serveurs locaux (Host absent, corps du sas, en-têtes de page, chemin dans une erreur 500, tampon de corps, fichier temporaire) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-434 | code | Ingest : messages de refus sans texte d'exception de bibliothèque (audit de sécurité run-1, 7 décembre) | — | à faire |
-| P2-435 | mesure | Coût des expressions régulières des détecteurs `ecluse_redact` sur entrée hostile, et exceptions non interceptées des routes de traitement (audit de sécurité run-1, 7 décembre) | — | à faire |
+| P2-435 | mesure | Coût des expressions régulières des détecteurs `ecluse_redact` sur entrée hostile, et exceptions non interceptées des routes de traitement (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-436 | code | Démo : un modèle cloud d'Ollama (`…:cloud`, `…-cloud`) servi par l'adresse locale est affiché « local » alors que le texte masqué part chez Ollama ; marquer ces modèles comme distants et le documenter (essai de la molette, 7 décembre) | — | fusionnée |
-| P2-437 | mesure | Établissements absents de la liste de mots-clés laissés en clair : « Antenne HAD Nantes Nord » dans l'exemple RCP/HAD de la démo ; inventaire des types du soin et du médico-social non couverts et mesure de leur fuite (essai de la molette, 7 décembre) | — | à faire |
+| P2-437 | mesure | Établissements absents de la liste de mots-clés laissés en clair : « Antenne HAD Nantes Nord » dans l'exemple RCP/HAD de la démo ; inventaire des types du soin et du médico-social non couverts et mesure de leur fuite (essai de la molette, 7 décembre) | — | fusionnée |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4042,4 +4047,49 @@ masqué (ou l'empan s'arrête avant la civilité), sans rien démasquer ailleurs
 `packages/ecluse_redact/lib/src/heuristics/{adresse_detector,etablissement_detector}.dart` et tests.
 Fini quand : la famille reconstruite par la sonde n'a plus de nom en clair ; garde de couverture à 0
 document moins masqué ; filet sur l'empan complet (leçon #769, #777).
+
+### P2-451 — Coût quadratique de `casse.dart` (code)
+
+Mesure P2-435 (agent C, compte rendu sur #797) : `casse.dart:123` recopie tout le reste du texte à
+chaque titre à capitale. Test chronométré déterministe d'abord (« Mme et » répété, 64 à 512 Kio :
+le temps doit croître linéairement), puis `matchAsPrefix(text, m.end)` ou équivalent. Fichiers
+prévus : `packages/ecluse_redact/lib/src/heuristics/casse.dart` et ses tests. Fini quand : sortie de
+`Ecluse.redact` identique octet pour octet (garde de couverture : 0 document changé), croissance
+linéaire mesurée avant/après.
+
+### P2-452 — Coût du sigle porté comme patronyme (code)
+
+Mesure P2-435 : « Mme Claire MAS » répété, `NameDetector` 8,3 s à 512 Kio, 32 s à 1 Mio, depuis P2-439.
+Même méthode que P2-451 (test chronométré d'abord, lignes 1894, 976, 1968 de `name_detector.dart`).
+Fini quand : linéaire, sortie identique (garde de couverture : 0 changé). Agent B, après P2-440.
+
+### P2-453 — `RangeError` sur `\r` avant un code postal (code)
+
+Mesure P2-435 : `"\r75001\nParis"` lève `RangeError` (`adresse_detector.dart:1154`). Le message ne
+contient que des longueurs. Test rouge d'abord sur `\r`, U+2028, U+2029, U+0085, `\f`, `\v` en tête
+et après un code postal ; correction de la borne. Fichiers prévus : `adresse_detector.dart` et tests
+(une seule ligne de borne : coordination avec P2-450 de B, qui n'est pas commencée). Fini quand : aucune
+exception sur le balayage des fins de ligne, garde de couverture à 0 document moins masqué.
+
+### P2-454 — Sigles d'établissements absents (code)
+
+Mesure P2-437 (agent C, compte rendu sur #797) : 36 types absents, 432 phrases sur 432 en clair,
+commune comprise. Une seule règle (décision 77) : les 19 sigles sans sens courant ; les mots courants
+(Antenne, Pôle, Service) et les homonymes (PMI, CMS, GEM, MDPH) sont hors tâche. Témoins d'emploi
+générique (« le SSR », « un CMP »). Fichiers prévus : `etablissement_detector.dart` et tests. Fini
+quand : 228/228 phrases des 19 sigles masquées, budget de faux positifs tenu, garde de couverture
+sans document moins masqué. Agent B, après P2-450.
+
+### P2-455 — PDF : contournements du plafond (code)
+
+Sonde sur #797 (cas H08, H21 à H23, L10, L16), aucun n'étant une régression de P2-430 :
+`/Contents [4 0 R 4 0 R …]` concatène 40 fois un flux compté une fois (2,7 Go) ; `CCITTFaxDecode`
+passe par `default: return data.length` alors que `pdf_cos` décode jusqu'à `/Rows` (jusqu'à 3,9 Go,
+ou allocation de 8 Gio) ; une page LZW de 28,9 Kio bruts est refusée (seuil effectif 8 Kio) ; des
+XObjects déclarés mais non dessinés sont comptés pour chaque page. Test d'abord (fixtures de la sonde
+reconstruites), puis : compter les octets effectivement concaténés, estimer CCITT par `/Columns` ×
+`/Rows` (ou refuser CCITT dans un flux de contenu), relever le seuil LZW avec une estimation bornée,
+ne compter que les ressources utilisées. Fichiers prévus : `packages/ecluse_ingest/lib/src/pdf*` et
+tests. Fini quand : les six cas de la sonde sous le plafond annoncé ou refusés avec motif, les PDF
+légitimes de la sonde lus, garde de couverture à 0.
 

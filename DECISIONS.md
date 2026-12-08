@@ -1772,3 +1772,18 @@ restent révisables par le mainteneur.
     (civilité abrégée absorbée par une adresse ou un établissement, proposition de B ; agent B, après
     P2-440). #788 (P2-442) est fusionnée : la sonde n'a trouvé rien de bloquant sur 65 cas réels.
 
+84. **Fusions de l'après-midi du 8 décembre, mesures de C closes, cinq suites (décision du pilote,
+    révisable).** Fusionnées : #798 (P2-447, population des régions), #796 (P2-446, journal des
+    généralisations ; la date de naissance y sera journalisée après P2-445), #797 (P2-430, plafond
+    des PDF : pointe de 1 644 à 303 Mo sur la bombe de référence). La sonde sur #797 a déclaré
+    « bloquant » quatre contournements (`/Contents` répété, CCITT) qui existaient déjà sur `main`, et
+    deux refus de PDF légitimes, explicites et annoncés : la PR est une amélioration stricte et les
+    cas deviennent P2-455. P2-435 et P2-437 (mesures) sont closes sur le compte rendu de l'agent C
+    publié sur #797 : les commits locaux sont perdus, les chiffres et la méthode sont dans le
+    compte rendu, et les défauts deviennent P2-451 (casse.dart quadratique), P2-452 (sigle P2-439
+    superlinéaire), P2-453 (`RangeError` sur `\r`), P2-454 (19 sigles d'établissements). P2-449
+    est bloquée par `dart:io`, qui ne garde que le dernier `Host` ; un navigateur ne peut pas poser
+    `Host` et le JSON impose un prévol : la branche (documentation corrigée et tests) est fusionnable
+    telle quelle, et le secret partagé entre le mod et le sas, seule mesure qui distingue le mod d'un
+    autre processus local, est une question pour le mainteneur. #795 (P2-445) repart en reprise 1.
+
