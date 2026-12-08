@@ -1341,18 +1341,28 @@ final class NameDetector implements EntityDetector {
       // communes du tableau de bord, P2-343). Le nom qui suit reste masqué.
       final includeCivility = estCiviliteDeGenre(civility) &&
           (match.start == 0 || text[match.start - 1] != '-');
+      // P2-439 : « Mme Claire MAS » — le sigle de structure derrière le prénom
+      // est le patronyme, non un établissement.
+      final finSigle =
+          _finSigleCommePatronyme(text, name, match.start, match.end);
+      final fin = finSigle ?? match.end;
       results.add(
         DetectedEntity(
           type: EntityType.nom,
           start: includeCivility ? match.start : nameStart,
-          end: match.end,
-          value:
-              includeCivility ? text.substring(match.start, match.end) : name,
+          end: fin,
+          value: includeCivility
+              ? text.substring(match.start, fin)
+              : text.substring(nameStart, fin),
           confidence: 0.9,
         ),
       );
-      surnameSources.add(name.replaceFirst(RegExp('^(?:$_initiales)+'), ''));
-      claimed.add(match.start, match.end); // réserve civilité + nom
+      surnameSources.add(
+        text
+            .substring(nameStart, fin)
+            .replaceFirst(RegExp('^(?:$_initiales)+'), ''),
+      );
+      claimed.add(match.start, fin); // réserve civilité + nom
     }
 
     for (final match in _champNom.allMatches(text)) {
@@ -1775,6 +1785,117 @@ final class NameDetector implements EntityDetector {
 
     results.sort((a, b) => a.start - b.start);
     return results;
+  }
+
+  /// Sigles de structure qu'un patronyme peut porter (« Mas », « Fam »),
+  /// reconnus en capitales seulement : les mots-clés d'établissement qui sont
+  /// eux-mêmes des sigles (P2-439).
+  static final Set<String> _siglesPortables = {
+    for (final k in etablissementKeywords)
+      if (k == k.toUpperCase() && RegExp(r'^[A-Z]{2,5}$').hasMatch(k)) k,
+  };
+
+  /// Ce qui, derrière un sigle, en fait le début d'un nom d'établissement (« MAS
+  /// Les Tilleuls », « MAS des Tilleuls », « MAS de la Roche », « MAS au Bois
+  /// Joli », « MAS sur Ognon », « MAS « Les Tilleuls » ») et non un patronyme :
+  /// un mot capitalisé (chiffres romains compris), un article de nom propre, un
+  /// trait d'union, une apostrophe d'élision (« d'Ognon », « l'Étang »), un
+  /// connecteur de lieu suivi d'un mot capitalisé, ou un guillemet ouvrant.
+  /// Reprise 1 (sonde #777) : la première version ne connaissait que la
+  /// majuscule, les articles et le trait d'union ; l'établissement que `main`
+  /// reconnaissait derrière « au / aux / en / sur » ou des guillemets chevauchait
+  /// alors le nom et faisait repasser en clair civilité et prénom, ou la fin de
+  /// l'établissement. La liste suit la grammaire de `EtablissementDetector`
+  /// (connecteurs, guillemets) ; le filet de [_sigleTouchePar] couvre ce
+  /// que cette liste oublierait.
+  static final RegExp _suiteDEtablissement = RegExp(
+    '^(?:-'
+    '|$_h*["\u00AB\u201C\u2018\u2039\u201E]'
+    '|$_h+(?:'
+    '(?:de|du|des|la|le|les)(?![\\wÀ-ÿ])'
+    '|[dl][\'\u2019]'
+    '|(?:au|aux|en|sur|sous|l\u00E8s|lez)$_h+[A-ZÀ-Þ]'
+    '|[\'\u2019][A-ZÀ-Þ]'
+    '|[A-ZÀ-Þ]))',
+  );
+
+  /// Détecteurs dont une entité sur le sigle change la résolution des
+  /// chevauchements : établissement (« MAS sur Ognon »), adresse (« CH » est
+  /// aussi « chemin » : « CH en congé⏎70000 Vesoul » est une adresse pour
+  /// `AdresseDetector`), puis les formes à valeur propre.
+  static const List<EntityDetector> _voisinsDuSigle = [
+    EtablissementDetector(),
+    AdresseDetector(),
+    EmailDetector(),
+    TelephoneDetector(),
+    IdentifiantDetector(),
+  ];
+
+  /// Vrai pendant le filet : `AdresseDetector` relit les noms de sa fenêtre avec
+  /// `NameDetector`, qui rejouerait le filet sans fin.
+  static bool _filetEnCours = false;
+
+  /// Filet (reprise 1, décision du pilote ; étendu en reprise 2) : vrai si une
+  /// entité d'un autre détecteur ([_voisinsDuSigle]) touche l'empan COMPLET que
+  /// la règle produirait `[debut, fin)` (civilité + prénom + sigle) sur le même
+  /// texte. Reprise 2 (sonde #777, 2e passage) : la première version ne
+  /// regardait que le sigle ; or « 12 rue du M » (adresse) ou « Clinique M »
+  /// (établissement) finissent sur la civilité abrégée « M. » : sur `main` cette
+  /// entité l'emporte sur « M. Paul », et le nom allongé jusqu'au sigle, plus
+  /// long, l'emportait à son tour et laissait en clair le DÉBUT de l'adresse ou
+  /// de l'établissement. Toute entité voisine sur l'empan entier : sortie de
+  /// `main`. La règle du sigle ne s'applique alors pas : la sortie reste celle de
+  /// `main`, plutôt que de laisser le chevauchement faire perdre un caractère
+  /// que `main` masquait (le nom allongé jusqu'au sigle gagne ou perd contre
+  /// l'entité voisine selon sa longueur). Corriger le mécanisme (le
+  /// chevauchement) et non la liste des suites (la garde) : toute suite que la
+  /// garde ignorerait encore tombe ici. Sans cet appel, aucune lecture de plus :
+  /// il n'a lieu que lorsque la règle du sigle allait s'appliquer.
+  static bool _sigleTouchePar(String text, int debut, int fin) {
+    if (_filetEnCours) return false;
+    _filetEnCours = true;
+    try {
+      for (final d in _voisinsDuSigle) {
+        for (final e in d.detect(text)) {
+          if (e.start < fin && debut < e.end) return true;
+        }
+      }
+    } finally {
+      _filetEnCours = false;
+    }
+    return false;
+  }
+
+  /// P2-439 (décision 77) : fin du sigle de structure qui suit immédiatement un
+  /// prénom connu [prenom] (un seul mot, déjà reconnu derrière une civilité),
+  /// ou `null`. Une seule règle : prénom connu + sigle en capitales, collés par
+  /// des blancs sans saut de ligne, et rien derrière qui ouvre un nom
+  /// d'établissement. Sur `main` le sigle restait en clair : le motif de
+  /// civilité refuse tout mot-clé d'établissement comme patronyme. Un sigle
+  /// sans prénom devant (« Mme MAS ») ou derrière une virgule n'est pas touché.
+  /// Réservé aux tests (prouver le filet seul) : jamais à `false` en production.
+  static bool gardeSuiteActive = true;
+
+  static int? _finSigleCommePatronyme(
+    String text,
+    String prenom,
+    int debut,
+    int fin,
+  ) {
+    if (prenom.contains(_ecart) || !_looksLikeKnownFirstName(prenom)) {
+      return null;
+    }
+    final ecart = _ecart.matchAsPrefix(text, fin);
+    if (ecart == null) return null;
+    final mot =
+        RegExp('[A-Z]{2,5}(?![\\wÀ-ÿ-])').matchAsPrefix(text, ecart.end);
+    if (mot == null || !_siglesPortables.contains(mot.group(0)!)) return null;
+    if (gardeSuiteActive &&
+        _suiteDEtablissement.hasMatch(text.substring(mot.end))) {
+      return null;
+    }
+    if (_sigleTouchePar(text, debut, mot.end)) return null;
+    return mot.end;
   }
 
   /// Mots de service ou d'usage (sans accent, en minuscules) qu'une liste de
