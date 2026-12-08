@@ -1731,3 +1731,14 @@ restent révisables par le mainteneur.
     `name_detector.dart` (agent B) ni `ecluse_audit` (agent A). Le plafond de six PR ouvertes
     `claude/` est partagé entre les trois agents. La sonde attaque aussi les PR de C, avec des
     consignes propres à chaque tâche (entrées hostiles, réseau, en-têtes, messages d'erreur).
+
+80. **Spec P2-420 fusionnée, questions tranchées, P2-441 inscrite (8 décembre, décision du pilote,
+    révisable par le mainteneur).** Les neuf questions de la spec sont tranchées selon l'avis de
+    l'agent : pas de millésime dans le rendu (le mainteneur peut relire la couverture du PDF et le
+    rétablir), libellés courts des cases gardés comme repères sans description, quatrième bloc au
+    titre propre à Écluse, « appels » partout, mention de la décision 73 en constante unique (y
+    compris dans `toJson`, version incrémentée), `toTexte()` court, texte type au conditionnel,
+    limites en fin. Deux points restent au mainteneur : le risque juridique des libellés courts
+    sous CC BY-ND (zéro risque possible : libellés propres à Écluse + numéro seul) et la revue par
+    la référente RGPD (lui remettre l'export de la démo et lui demander quelles cases elle veut voir
+    pré-remplies). La mise en œuvre est P2-441 (agent A).

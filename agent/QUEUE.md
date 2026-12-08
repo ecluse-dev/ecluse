@@ -499,6 +499,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-438 | code | Patronymes en clair, partie 1 : énumération derrière un patronyme établi (« MAS, DUPONT et COSTA sont venus ») ; une seule règle (décision du 7 décembre, point 77) | P2-426 | fusionnée |
 | P2-439 | code | Patronymes en clair, partie 2 : sigle porté comme patronyme derrière un prénom (« Mme Claire MAS ») ; une seule règle, après P2-438 (point 77) | P2-438 | à faire |
 | P2-440 | code | Patronymes en clair, partie 3 : particule en capitales (« Claire DE FABRE », « LE GALL Claire »), première et seconde mention ; une seule règle, après P2-439 (point 77) | P2-439 | à faire |
+| P2-441 | code | Export AIPD : rubriques CNIL, mention de la décision 73 en constante unique, reformulations prudentes (mise en œuvre de la spec P2-420, décision du 8 décembre, point 80) | P2-420 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | à faire |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | à faire |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | à faire |
@@ -3933,4 +3934,17 @@ retenu pour ses mentions suivantes.
   du prénom (« LE GALL Claire … GALL rappelle ») ; aucune régression sur les 638 entrées publiées par
   la sonde sur #769.
 La prolongation du prénom composé sans trait d'union n'est pas reprise (LIMITES.md).
+
+### P2-441 — Export AIPD aligné sur les rubriques CNIL (code)
+
+Mise en œuvre de `agent/specs/P2-420.md` : fichiers prévus et « Fini quand » = § 7 de la spec, points
+1 à 8, avec les arbitrages de la décision 80 :
+- pas de millésime « (2018) » dans le rendu tant que le mainteneur n'a pas relu la couverture du PDF ;
+- libellés courts des cases gardés comme « libellés de repérage », sans aucune description de case ;
+- quatrième bloc titré « Compléments à la charge du responsable » (titre propre à Écluse) ;
+- « appels » partout, avec « une entrée du journal = un appel » en légende ;
+- mention de la décision 73 dans `mentionsAudit` (version de `toJson` incrémentée) ;
+- `toTexte()` gardé court et aligné ;
+- texte type au conditionnel sur ce que fait le sas ;
+- limites en fin de document, mentions d'honnêteté en tête, sans répétition par rubrique.
 
