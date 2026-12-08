@@ -517,6 +517,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-456 | code | Mot capitalisé collé derrière un patronyme à particule laissé en clair (« Claire LE FORT Dupont », « VAN DER BERG Dubois »), identique sur main ; proposition de B (#793) ; une règle (décision 85) | P2-440 | à faire |
 | P2-457 | code | Patronyme homonyme d'un mot de `_lieuxEtServicesApresParticule` laissé en clair sur main (« DES ROSIERS Julien », « DU VAL Sophie ») ; proposition de B (#793) ; une règle (décision 85) | P2-440 | à faire |
 | P2-458 | code | Commune suivie de son code postal sans voie laissée en clair (« né le … à Dole (39100) ») ; constat de A sur #795 ; une règle (décision 85) | — | à faire |
+| P2-459 | code | PDF : prédicteur TIFF dans un flux `/ToUnicode` qui boucle sans fin (cas P1 de la sonde sur #803, fuite ancienne hors de la mesure P2-455) (décision 86) | — | à faire |
+| P2-460 | code | PDF : paramètre de filtre non pris en charge (11 prédicteurs hors norme, /Colors, /BitsPerComponent, /Columns) refusé sous le motif inexact `plafond_taille` ; motif fixe dédié (sonde sur #803) (décision 86) | — | à faire |
+| P2-461 | code | Coût quadratique du contrôle des occurrences de jetons de date (P2-445) : 1 000 dates sur 1 Mio → 74 s pour proposer, 49 s pour appliquer (sonde sur #795, 3e passage) (décision 86) | — | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4116,4 +4119,29 @@ Constat de l'agent A (compte rendu sur #795) : « né le … à Dole (39100), Ma
 code postal (entre parenthèses ou non) est masquée comme lieu, même sans voie. Témoins : code postal
 seul dans un tableau de chiffres, commune seule. Fichiers prévus : `adresse_detector.dart` (ou le
 détecteur de lieu existant) et tests. Fini quand : famille masquée, témoins inchangés, garde à 0.
+
+### P2-459 — Boucle sans fin du prédicteur TIFF dans `/ToUnicode` (code)
+
+Sonde sur #803 (2e passage), cas P1 : un prédicteur TIFF porté par un flux `/ToUnicode` fait boucler la
+lecture sans fin, sur `main` avant et après P2-455. Test rouge d'abord, déterministe, avec délai borné
+(le test échoue par dépassement, jamais en bloquant la CI) ; puis appliquer à `/ToUnicode` les mêmes
+bornes et la même liste de paramètres acceptés que pour les flux de contenu. Fichiers prévus :
+`packages/ecluse_ingest/lib/src/pdf*` et tests. Fini quand : P1 refusé avec motif en moins d'une
+seconde, PDF légitimes des rapports de la sonde inchangés, garde de couverture à 0.
+
+### P2-460 — Motif de refus exact pour un paramètre de filtre non pris en charge (code)
+
+Sonde sur #803 : les paramètres non bornables sont refusés sous `plafond_taille`, ce qui est inexact.
+Ajouter un motif fixe dédié (par exemple `filtre_non_pris_en_charge`), sans valeur ni nom de
+paramètre lu dans le fichier, et le documenter dans `LIMITES.md`. Fichiers prévus : idem P2-459.
+Fini quand : les 11 prédicteurs hors norme et les autres paramètres refusés portent le nouveau motif.
+
+### P2-461 — Coût du contrôle des jetons de date (code)
+
+Sonde sur #795 (3e passage) : `_occurrencesRestaurables` appelle `Ecluse.restore` une fois par jeton,
+sur tout le texte. À 1 000 dates sur 1 Mio : 74 s (proposer), 49 s (appliquer). Test chronométré
+déterministe d'abord (10, 100, 1 000 dates), puis un seul parcours de restauration qui compte toutes
+les occurrences de tous les jetons de date, sans modifier `restauration.dart`. Fichiers prévus :
+`packages/ecluse_redact/lib/src/generalisation*` et tests. Fini quand : croissance linéaire, le
+balayage des 6 632 formes de la sonde donne le même résultat qu'avant.
 
