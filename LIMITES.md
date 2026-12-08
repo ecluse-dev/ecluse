@@ -3114,6 +3114,21 @@ son outil de suivi d'erreurs. Depuis P2-170 :
   pas.
 - **Rien n'est signalé dans `warnings`** : c'est l'application qui sait
   qu'elle a généralisé.
+- **Date de naissance relâchée sur demande (P2-445)** :
+  `proposerGeneralisationsDates` puis `appliquerGeneralisationsDates` remplacent
+  `[DATE_NAISSANCE_n]` par « mars 1958 », « 1958 », « 65-69 ans » (« 85 ans et
+  plus » dès 85 ans) ou « années 1950 », à la **date de référence fournie par
+  l'appelant** (aucune horloge). Option explicite, **jamais par défaut**,
+  irréversible : la restauration rend la forme généralisée. « née le » devient
+  « née en 1958 » ; sans « le », le libellé seul. Les formes numériques se lisent
+  jour avant mois. Une année sur deux chiffres, une date inexistante ou
+  postérieure à la référence sont **refusées avec un motif** et le jeton reste. Un résultat dont
+  les occurrences du jeton choisi ne sont plus celles de la proposition (ajoutée,
+  retirée, déplacée, dupliquée) est **refusé** (`GeneralisationException`).
+  **Limite** : seule la tranche d'âge est relue par le rapport de risque ; si le
+  texte contient déjà un âge, le rapport devient « non évaluable » (deux QI de
+  même type, § 7 plus haut), et mois-année, année et décennie ne sont pas lus par
+  le rapport : un F inchangé n'y veut pas dire « sans risque ».
 - **Journal des généralisations (P2-446)** : `appliquerGeneralisationsJournalisees`
   (et `…PathologieJournalisees`) écrivent une entrée `generalisation` (schéma 3
   du journal) avant de rendre le texte : comptes par **dimension et palier**
@@ -3123,8 +3138,9 @@ son outil de suivi d'erreurs. Depuis P2-170 :
   **Limites** : l'application qui appelle `appliquerGeneralisations` (sans
   « Journalisees ») ne laisse aucune trace, et rien ne l'en empêche ; le palier
   est un numéro d'échelle, pas un libellé ; la date de naissance relâchée
-  (P2-445) n'est pas encore journalisée par une fonction dédiée, sa clé
-  (`date_naissance.N`) est réservée.
+  (P2-445) se journalise par `appliquerGeneralisationsDatesJournalisees` (clé
+  `date_naissance.N`, N = rang du palier), et par elle seule : l'appel direct
+  d'`appliquerGeneralisationsDates` ne laisse aucune trace.
 
 ## 8. Journal d'audit (`ecluse_audit` v0)
 
