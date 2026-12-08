@@ -100,11 +100,19 @@ final class LlmDefinition {
         _ => endpoint!,
       };
 
-  /// `true` quand le modèle est servi par une boucle locale.
-  bool get local {
+  /// `true` quand l'adresse appelée est une boucle locale. Sert à la
+  /// politique des clés (un service local est appelé sans clé), pas à dire
+  /// que le texte reste sur la machine : voir [local].
+  bool get loopback {
     final uri = endpoint;
     return uri != null && isLoopback(uri);
   }
+
+  /// `true` quand le texte masqué ne quitte pas la machine : boucle locale
+  /// **et** modèle qui n'est pas relayé dans le nuage. Un modèle « cloud »
+  /// d'Ollama (`…:cloud`, `…-cloud`) passe par `localhost` mais part chez
+  /// Ollama (P2-436) : il n'est jamais `local`, quelle que soit l'adresse.
+  bool get local => loopback && !isRelayedCloudModel(model);
 
   Map<String, Object?> toJson() => {
         'id': id,
@@ -329,17 +337,19 @@ final class LlmSettings {
   /// État de la clé d'un modèle, jamais sa valeur :
   /// - `presente` : clé liée à cette adresse et définie ;
   /// - `absente` : clé liée à cette adresse mais non définie ;
-  /// - `inutile` : modèle local appelé sans clé ;
+  /// - `inutile` : service à l'adresse locale, appelé sans clé ;
   /// - `non_autorisee` : la clé n'est pas liée à cette adresse. Sa
   ///   présence n'est alors pas consultée, pour que l'écran Paramètres ne
   ///   permette pas de sonder les variables du poste.
   static String keyStatus(LlmDefinition m, Map<String, String> env) {
     final name = m.keyEnv;
     if (name == null) return 'inutile';
-    if (!keyBound(m, env)) return m.local ? 'inutile' : 'non_autorisee';
+    // Adresse locale : le service local s'authentifie lui-même (y compris
+    // pour un modèle qu'il relaie dans le nuage), aucune clé ne part.
+    if (!keyBound(m, env)) return m.loopback ? 'inutile' : 'non_autorisee';
     final value = env[name]?.trim() ?? '';
     if (value.isNotEmpty) return 'presente';
-    return m.local ? 'inutile' : 'absente';
+    return m.loopback ? 'inutile' : 'absente';
   }
 
   /// Motif de refus, ou `null`, pour un modèle dont la clé n'est pas liée

@@ -34,7 +34,14 @@ Si vous préférez un fichier `.env`, il est déjà couvert par le
 Au-dessus du bouton « Envoyer à l'IA », une molette porte les modèles
 retenus (8 au plus) : on la tourne à la souris ou au doigt, on clique un
 nom, ou on utilise les flèches du clavier. Un point vert signale un modèle
-local : le texte masqué ne quitte pas la machine. En mode répétition, la
+local : le texte masqué ne quitte pas la machine. « Local » se déduit de
+l'adresse (boucle locale) **et** du nom du modèle : un modèle « cloud »
+d'Ollama (`gpt-oss:120b-cloud`, `glm-4.6:cloud`, tout nom avec un segment
+`cloud`) passe par `localhost` mais tourne chez Ollama ; il est affiché
+comme fournisseur distant, sans point vert. La démo ne voit pas ce que fait
+le serveur local : un service sur `localhost` qui relaie ailleurs sous un
+autre nom resterait affiché « local ». Pour une démonstration, désactivez
+les fonctions cloud d'Ollama (`LIMITES.md` § 6). En mode répétition, la
 molette n'a qu'une position, « Répétition », et l'écran Paramètres est
 absent.
 
