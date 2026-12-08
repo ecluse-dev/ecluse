@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:pdf_cos/pdf_cos.dart';
@@ -140,62 +141,114 @@ final class _Open implements PdfOpenDocument {
   }
 
   /// Lève [PdfDecodedTooLarge] si les flux que la bibliothèque va décoder
-  /// pour [page] (contenu, XObjects de formulaire des ressources, sur huit
+  /// pour [page] (contenu, XObjects de formulaire **dessinés**, sur huit
   /// niveaux) dépassent le plafond de la page, ou portent le document
   /// au-delà du plafond total.
   ///
-  /// Mesure, pas extraction : chaque flux est décodé ici sous plafond, puis
-  /// relâché ; la bibliothèque le décode ensuite elle-même. Un XObject
-  /// déclaré mais jamais dessiné est compté aussi : excès de prudence, pas
-  /// de manque.
+  /// Mesure, pas extraction : chaque flux est décodé ici sous plafond, gardé
+  /// le temps de la mesure de la page (pour y relever les formulaires
+  /// dessinés : au plus le plafond de la page), puis relâché ; la
+  /// bibliothèque le décode ensuite elle-même.
+  ///
+  /// - Un flux cité plusieurs fois dans `/Contents` est compté à chaque
+  ///   citation pour la page : `contentBytes()` le concatène autant de fois
+  ///   (P2-455, cas H08). Pour le document, il est compté une fois
+  ///   (`pdf_cos` garde le flux décodé en cache).
+  /// - Seuls les formulaires dont le nom apparaît dans le contenu qui les
+  ///   cite sont comptés (P2-455, cas L10 : 40 formulaires déclarés dans des
+  ///   ressources partagées étaient comptés pour chaque page qui n'en dessine
+  ///   qu'un). Le relevé est large (tout jeton `/Nom`, pas seulement ceux
+  ///   suivis de `Do`) : un nom pris à tort fait compter un flux de trop,
+  ///   jamais de moins. Si un contenu n'a pas pu être décodé ici, tous les
+  ///   formulaires déclarés sont comptés, comme avant P2-455.
   void _checkDecodedSize(PdfPage page) {
     final cos = _doc.cos;
-    final seenOnPage = Set<CosStream>.identity();
+    final sizes = Map<CosStream, int>.identity();
+    // Formulaires déjà parcourus, par dictionnaire de ressources de résolution
+    // (un formulaire sans `/Resources` hérite de celles de son appelant).
+    final walked = Map<CosStream, Set<CosDictionary>>.identity();
+    final formBytes = Map<CosStream, Uint8List?>.identity();
     var pageBytes = 0;
     var newForDocument = 0;
 
-    void count(CosStream stream) {
-      if (!seenOnPage.add(stream)) return;
+    Uint8List? measure(CosStream stream) {
       final firstTime = !_countedForDocument.contains(stream);
       final budget = _maxPerPage - pageBytes;
       final totalBudget =
           firstTime ? _maxTotal - _decodedTotal - newForDocument : budget;
-      final size = decodedSizeBounded(
+      final measured = decodeBounded(
         stream,
         budget < totalBudget ? budget : totalBudget,
         resolve: cos.resolve,
       );
-      pageBytes += size;
+      sizes[stream] = measured.size;
+      pageBytes += measured.size;
       if (firstTime) {
         _countedForDocument.add(stream);
-        newForDocument += size;
+        newForDocument += measured.size;
+      }
+      return measured.bytes;
+    }
+
+    void forms(List<Uint8List>? content, CosDictionary resources, int depth) {
+      if (depth > 8) return;
+      final xObjects = cos.resolve(resources['XObject']);
+      if (xObjects is! CosDictionary) return;
+      final keys = xObjects.entries.keys;
+      final drawn = content == null ? keys : namesUsedIn(content, keys);
+      for (final name in drawn) {
+        final object = cos.resolve(xObjects[name]);
+        if (object is! CosStream) continue;
+        final subtype = object.dictionary['Subtype'];
+        if (subtype is! CosName || subtype.value != 'Form') continue;
+        final own = cos.resolve(object.dictionary['Resources']);
+        final inner = own is CosDictionary ? own : resources;
+        final seenWith = walked.putIfAbsent(object, Set.identity);
+        if (!seenWith.add(inner)) continue;
+        // Mesuré une fois par page (la bibliothèque garde le contenu analysé
+        // d'un formulaire dessiné plusieurs fois) ; ses octets sont gardés le
+        // temps de la mesure de la page, pour un formulaire sans
+        // `/Resources` atteint depuis d'autres ressources.
+        final Uint8List? bytes = sizes.containsKey(object)
+            ? formBytes[object]
+            : (formBytes[object] = measure(object));
+        // Formulaire illisible ici : ses formulaires imbriqués sont tous
+        // comptés (prudence).
+        forms(bytes == null ? null : [bytes], inner, depth + 1);
       }
     }
 
-    void forms(CosObject? resources, int depth) {
-      final dict = cos.resolve(resources);
-      if (depth > 8 || dict is! CosDictionary) return;
-      final xObjects = cos.resolve(dict['XObject']);
-      if (xObjects is! CosDictionary) return;
-      for (final entry in xObjects.entries.values) {
-        final object = cos.resolve(entry);
-        if (object is! CosStream || seenOnPage.contains(object)) continue;
-        final subtype = object.dictionary['Subtype'];
-        if (subtype is! CosName || subtype.value != 'Form') continue;
-        count(object);
-        forms(object.dictionary['Resources'], depth + 1);
+    final parts = <Uint8List>[];
+    var opaque = false;
+    void part(CosStream stream) {
+      final known = sizes[stream];
+      if (known != null) {
+        // Nouvelle citation du même flux : concaténé une fois de plus, avec
+        // son séparateur.
+        pageBytes += known + 1;
+        if (pageBytes > _maxPerPage) throw const PdfDecodedTooLarge();
+        return;
+      }
+      final bytes = measure(stream);
+      if (bytes == null) {
+        opaque = true;
+      } else {
+        parts.add(bytes);
       }
     }
 
     final contents = cos.resolve(page.dict['Contents']);
-    if (contents is CosStream) count(contents);
+    if (contents is CosStream) part(contents);
     if (contents is CosArray) {
       for (final item in contents.items) {
         final stream = cos.resolve(item);
-        if (stream is CosStream) count(stream);
+        if (stream is CosStream) part(stream);
       }
     }
-    forms(page.resources, 0);
+    final resources = cos.resolve(page.resources);
+    if (resources is CosDictionary) {
+      forms(opaque ? null : parts, resources, 0);
+    }
     _decodedTotal += newForDocument;
   }
 
@@ -215,24 +268,54 @@ final class _Open implements PdfOpenDocument {
   }
 }
 
-/// Taille décodée de [stream], en appliquant sa chaîne de filtres sous le
-/// plafond [maxBytes] : lève [PdfDecodedTooLarge] au dépassement, pendant
-/// le décodage et non après (P2-430).
+/// Taille décodée de [stream] sous le plafond [maxBytes] : voir
+/// [decodeBounded].
+int decodedSizeBounded(CosStream stream, int maxBytes,
+        {CosObject Function(CosObject?)? resolve}) =>
+    decodeBounded(stream, maxBytes, resolve: resolve).size;
+
+/// Décode [stream] en appliquant sa chaîne de filtres sous le plafond
+/// [maxBytes] : lève [PdfDecodedTooLarge] au dépassement, pendant le
+/// décodage et non après (P2-430).
+///
+/// Renvoie la taille décodée et, quand la chaîne a été suivie jusqu'au bout
+/// comme la suivra la bibliothèque, les octets décodés (sinon `null`) :
 ///
 /// - `FlateDecode` : décompression bornée ([inflateZlibBounded]) ;
 /// - `ASCIIHexDecode`, `ASCII85Decode` : la sortie est plus courte que
 ///   l'entrée, décodée par `pdf_cos` ;
-/// - `LZWDecode`, `RunLengthDecode` : pas de décodeur borné ici ; décodés
-///   par `pdf_cos` seulement si le pire gonflement possible (4 096 et 64
-///   fois) tient sous le plafond, refus sinon. Un vieux PDF à contenu LZW
-///   volumineux est donc refusé : refus explicite plutôt que mémoire non
-///   bornée ;
+/// - `LZWDecode` : taille exacte calculée d'abord sans rien produire
+///   ([lzwDecodedLength], linéaire en entrée), décodage par `pdf_cos`
+///   ensuite si elle tient sous le plafond (P2-455, cas L16 : l'ancien
+///   critère du pire gonflement, 4 096 × la taille brute, refusait toute
+///   page LZW de plus de 8 Kio bruts) ;
+/// - `RunLengthDecode` : décodé par `pdf_cos` si le pire gonflement (64
+///   fois) tient sous le plafond, refus sinon ;
+/// - `CCITTFaxDecode` : **refus**. `pdf_cos` le décode, remplit jusqu'à
+///   `/Rows` et, sans `/Rows`, produit une ligne par bit d'entrée (P2-455,
+///   cas H21 à H23 : 672 octets décodés en 1,5 Go). Ce filtre d'image en
+///   noir et blanc n'a pas de sens dans un flux de contenu ou de
+///   formulaire : refus explicite plutôt qu'estimation ;
 /// - tout autre filtre (images, chiffrement) : la bibliothèque ne le décode
-///   pas pour le texte ; la chaîne s'arrête là.
+///   pas et traite le flux comme vide ; la mesure s'arrête là.
+///
+/// Chaque filtre est appliqué avec **les mêmes paramètres** que ceux que
+/// lira la bibliothèque (sonde sur #803, cas H25) : `/EarlyChange` pour
+/// LZW, et le prédicteur (`/Predictor`, `/Colors`, `/BitsPerComponent`,
+/// `/Columns`) après Flate et LZW, par la fonction même de `pdf_cos`
+/// ([applyPredictor]). Les octets mesurés sont donc ceux que la bibliothèque
+/// passera au filtre suivant, prédicteur compris. Avant, un prédicteur
+/// faisait décoder LZW sans paramètres (`/EarlyChange 1`) : un flux construit
+/// pour se lire en 32 Kio avec `/EarlyChange 0` et en bombe de 2 Go avec
+/// `/EarlyChange 1` était estimé sur la première lecture et décodé sur la
+/// seconde, sans borne. Un prédicteur porté par un filtre antérieur faisait
+/// aussi mesurer LZW sur des octets qui n'étaient pas ceux de la
+/// bibliothèque. Les paramètres de prédicteur que la mesure ne sait pas
+/// borner sont refusés : voir [checkPredictorParams].
 ///
 /// Un flux illisible compte pour ce qui a été décodé : la bibliothèque le
 /// traitera comme vide.
-int decodedSizeBounded(CosStream stream, int maxBytes,
+({int size, Uint8List? bytes}) decodeBounded(CosStream stream, int maxBytes,
     {CosObject Function(CosObject?)? resolve}) {
   CosObject? deref(CosObject? o) => resolve == null ? o : resolve(o);
   if (maxBytes < 0) throw const PdfDecodedTooLarge();
@@ -243,36 +326,193 @@ int decodedSizeBounded(CosStream stream, int maxBytes,
       for (final f in filter.items)
         if (deref(f) case final CosName n) n.value,
   ];
+  final paramsObject =
+      deref(stream.dictionary['DecodeParms'] ?? stream.dictionary['DP']);
+  final params = <CosDictionary?>[
+    if (paramsObject is CosDictionary) paramsObject,
+    if (paramsObject is CosArray)
+      for (final p in paramsObject.items)
+        if (deref(p) case final CosDictionary d) d else null,
+  ];
   var data = stream.rawBytes;
   if (data.length > maxBytes && names.isEmpty) {
     throw const PdfDecodedTooLarge();
   }
-  for (final name in names) {
+  for (var i = 0; i < names.length; i++) {
+    final param = i < params.length ? params[i] : null;
     try {
-      switch (name) {
+      switch (names[i]) {
         case 'FlateDecode' || 'Fl':
+          checkPredictorParams(param, maxBytes);
           data = inflateZlibBounded(data, maxBytes);
+          data = applyPredictor(data, param);
         case 'ASCIIHexDecode' || 'AHx':
           data = const AsciiHexFilter().decode(data, null);
         case 'ASCII85Decode' || 'A85':
           data = const Ascii85Filter().decode(data, null);
         case 'LZWDecode' || 'LZW':
-          if (data.length * 4096 > maxBytes) throw const PdfDecodedTooLarge();
-          data = const LzwFilter().decode(data, null);
+          checkPredictorParams(param, maxBytes);
+          // `/EarlyChange` lu comme `LzwFilter` le lit (entier 0, sinon 1),
+          // pour l'estimation comme pour le décodage.
+          final early = param?['EarlyChange'];
+          final earlyChange = early is CosInteger && early.value == 0 ? 0 : 1;
+          final size = lzwDecodedLength(data, earlyChange: earlyChange);
+          if (size > maxBytes) throw const PdfDecodedTooLarge();
+          // Décodage avec le seul `/EarlyChange` de l'estimation (le
+          // prédicteur est appliqué ensuite, une fois ses paramètres
+          // vérifiés) : il produit exactement [size] octets.
+          data = const LzwFilter().decode(
+              data, CosDictionary({'EarlyChange': CosInteger(earlyChange)}));
+          if (data.length != size) throw const PdfDecodedTooLarge();
+          data = applyPredictor(data, param);
         case 'RunLengthDecode' || 'RL':
           if (data.length * 64 > maxBytes) throw const PdfDecodedTooLarge();
           data = const RunLengthFilter().decode(data, null);
+        case 'CCITTFaxDecode' || 'CCF':
+          throw const PdfDecodedTooLarge();
         default:
-          return data.length;
+          return (size: data.length, bytes: null);
       }
     } on ZipBombDetected {
       throw const PdfDecodedTooLarge();
     } on PdfDecodedTooLarge {
       rethrow;
     } catch (_) {
-      return data.length; // flux abîmé : la bibliothèque le lira vide
+      // flux abîmé : la bibliothèque le lira vide
+      return (size: data.length, bytes: null);
     }
     if (data.length > maxBytes) throw const PdfDecodedTooLarge();
   }
-  return data.length;
+  return (size: data.length, bytes: data);
+}
+
+/// Bornes des paramètres de prédicteur que la mesure accepte : ceux de la
+/// norme (ISO 32000-1, § 7.4.4.4). `/Colors` va jusqu'à 32 (nombre maximal
+/// de composantes d'un espace `DeviceN`).
+const int _maxPredictorColors = 32;
+
+/// Vérifie que le prédicteur de [params] (s'il y en a un) est de ceux que
+/// [applyPredictor] traite en temps et en mémoire bornés par la taille de
+/// ses données ; lève [PdfDecodedTooLarge] sinon, avant tout décodage.
+///
+/// Les valeurs sont lues comme les lit `pdf_cos` : une valeur qui n'est pas
+/// un entier direct (référence, réel) prend la valeur par défaut. Refusés :
+///
+/// - `/Predictor` autre que 1 (ou moins : aucun prédicteur), 2 et 10 à 15 :
+///   `pdf_cos` traiterait 3 à 9 et 16 et plus comme un prédicteur PNG ;
+/// - `/Colors` hors de 1 à 32, `/BitsPerComponent` hors de 1, 2, 4, 8, 16
+///   (8 ou 16 seulement pour le prédicteur TIFF 2, que `pdf_cos` ne traite
+///   pas autrement), `/Columns` inférieur à 1 : avec une ligne de 0 octet ou
+///   moins, le prédicteur TIFF de `pdf_cos` boucle sans fin et le
+///   prédicteur PNG échoue ;
+/// - une ligne de plus de [maxBytes] octets : le prédicteur PNG alloue une
+///   ligne entière avant de lire la moindre donnée.
+///
+/// Le motif reste celui du plafond : un flux que la mesure ne peut pas
+/// borner est traité comme un flux qui le dépasse.
+void checkPredictorParams(CosDictionary? params, int maxBytes) {
+  int read(String key, int fallback) {
+    final v = params?[key];
+    return v is CosInteger ? v.value : fallback;
+  }
+
+  final predictor = read('Predictor', 1);
+  if (predictor <= 1) return;
+  if (predictor != 2 && (predictor < 10 || predictor > 15)) {
+    throw const PdfDecodedTooLarge();
+  }
+  final colors = read('Colors', 1);
+  final bitsPerComponent = read('BitsPerComponent', 8);
+  final columns = read('Columns', 1);
+  final bitsOk = predictor == 2
+      ? bitsPerComponent == 8 || bitsPerComponent == 16
+      : const [1, 2, 4, 8, 16].contains(bitsPerComponent);
+  if (colors < 1 || colors > _maxPredictorColors || !bitsOk || columns < 1) {
+    throw const PdfDecodedTooLarge();
+  }
+  // colors × bitsPerComponent ≤ 512 : le produit par columns ne déborde pas
+  // tant que columns reste sous 2^50.
+  if (columns > (maxBytes + 1) * 8) throw const PdfDecodedTooLarge();
+  final bytesPerRow = (colors * bitsPerComponent * columns + 7) ~/ 8;
+  if (bytesPerRow > maxBytes) throw const PdfDecodedTooLarge();
+}
+
+/// Nombre d'octets que produit le décodage LZW de [data] par `pdf_cos`
+/// (`LzwFilter`, 16.2.0 : codes de 9 à 12 bits, MSB d'abord, table remise
+/// à zéro par le code 256, fin au code 257), sans prédicteur.
+///
+/// Seules les longueurs des entrées de la table sont tenues : temps linéaire
+/// en la taille de [data], mémoire bornée (4 096 entiers), quelle que soit
+/// la taille décodée. Lève [FormatException] là où `pdf_cos` échouerait
+/// (code cité avant d'être défini) : la bibliothèque lirait le flux vide.
+int lzwDecodedLength(Uint8List data, {int earlyChange = 1}) {
+  const clearCode = 256, eodCode = 257, firstFree = 258, maxCode = 4095;
+  final lengths = <int>[];
+  var codeWidth = 9;
+  var previous = 0; // longueur de la séquence précédente, 0 si aucune
+  var buffer = 0;
+  var bitsInBuffer = 0;
+  var position = 0;
+  var total = 0;
+  while (true) {
+    while (bitsInBuffer < codeWidth && position < data.length) {
+      buffer = ((buffer << 8) | data[position++]) & 0xFFFFFF;
+      bitsInBuffer += 8;
+    }
+    if (bitsInBuffer < codeWidth) break;
+    bitsInBuffer -= codeWidth;
+    final code = (buffer >> bitsInBuffer) & ((1 << codeWidth) - 1);
+    if (code == eodCode) break;
+    if (code == clearCode) {
+      lengths.clear();
+      codeWidth = 9;
+      previous = 0;
+      continue;
+    }
+    final int length;
+    if (code - firstFree == lengths.length && previous > 0) {
+      length = previous + 1;
+    } else if (code < 256) {
+      length = 1;
+    } else if (code - firstFree < lengths.length && code >= firstFree) {
+      length = lengths[code - firstFree];
+    } else {
+      throw const FormatException('LZW');
+    }
+    total += length;
+    if (previous > 0 && firstFree + lengths.length <= maxCode) {
+      lengths.add(previous + 1);
+    }
+    previous = length;
+    final next = firstFree + lengths.length;
+    if (codeWidth < 12 && next + earlyChange > (1 << codeWidth)) {
+      codeWidth++;
+    }
+  }
+  return total;
+}
+
+/// Caractères qui terminent un nom PDF : blancs et délimiteurs du lexique
+/// de `pdf_cos` (`CosLexer.isWhitespace`, `isDelimiter`).
+final RegExp _nameToken = RegExp(r'/([^\x00\t\n\x0C\r ()<>\[\]{}/%]*)');
+final RegExp _nameEscape = RegExp(r'#([0-9A-Fa-f]{2})');
+
+/// Parmi [keys], les noms qui apparaissent comme jeton `/Nom` dans l'un des
+/// flux [content], décodés comme le fait `pdf_cos` (`#xx`, octets en
+/// Latin-1). Relevé large : un nom cité ailleurs qu'avant `Do` (police,
+/// chaîne de texte) est pris aussi.
+Set<String> namesUsedIn(List<Uint8List> content, Iterable<String> keys) {
+  final wanted = keys.toSet();
+  final found = <String>{};
+  for (final part in content) {
+    for (final m in _nameToken.allMatches(latin1.decode(part))) {
+      var name = m.group(1)!;
+      if (name.contains('#')) {
+        name = name.replaceAllMapped(_nameEscape,
+            (e) => String.fromCharCode(int.parse(e.group(1)!, radix: 16)));
+      }
+      if (wanted.contains(name)) found.add(name);
+    }
+  }
+  return found;
 }
