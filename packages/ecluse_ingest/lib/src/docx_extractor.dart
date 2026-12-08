@@ -126,7 +126,55 @@ final RegExp _ignoredPartName = RegExp(
   r'^word/(?:header\d*|footer\d*|footnotes|endnotes|comments)\.xml$',
 );
 
-final RegExp _nonEmptyRun = RegExp(r'<w:t(?:\s[^<>]*)?>[^<]*[^<\s][^<]*</w:t>');
+/// Un caractère autre qu'un blanc (même jeu que `\s` des expressions
+/// régulières de Dart).
+final RegExp _nonBlank = RegExp(r'[^\s]');
+final RegExp _blank = RegExp(r'\s');
+
+/// `true` si [xml] contient un run `<w:t …>texte</w:t>` dont le texte n'est
+/// pas fait que de blancs.
+///
+/// Balayage linéaire (P2-429). L'ancien motif
+/// `<w:t(?:\s[^<>]*)?>[^<]*[^<\s][^<]*</w:t>` revenait en arrière sur
+/// chaque caractère d'un `<w:t>` non fermé suivi d'un long texte sans `<` :
+/// coût quadratique (1,8 s pour 16 000 caractères, des heures pour une
+/// partie de 50 Mio), dans l'isolate unique de la démo. Le balayage garde la
+/// même définition : ouverture `<w:t>` ou `<w:t` + blanc + attributs sans
+/// `<` ni `>` ; texte jusqu'au premier `<`, qui doit ouvrir `</w:t>`. Il ne
+/// saute jamais un `<` : chaque début possible est examiné une fois, et la
+/// position du prochain `>` ne recule jamais.
+bool _hasNonEmptyRun(String xml) {
+  var i = 0;
+  var gt = -1; // premier `>` connu à partir de la position courante
+  while (true) {
+    final open = xml.indexOf('<w:t', i);
+    if (open < 0) return false;
+    final after = open + 4;
+    if (after >= xml.length) return false;
+    final c = xml[after];
+    if (c != '>' && !_blank.hasMatch(c)) {
+      i = after; // `<w:tab/>`, `<w:tbl>`… : pas un run de texte.
+      continue;
+    }
+    // Mis en cache : sans cela, `<w:t <w:t <w:t … >` relirait la fin du
+    // texte à chaque ouverture.
+    if (gt < after) gt = xml.indexOf('>', after);
+    final close = gt;
+    if (close < 0) return false;
+    final lt = xml.indexOf('<', after);
+    if (lt >= 0 && lt < close) {
+      i = lt; // ouverture coupée par un `<` : on repart de lui.
+      continue;
+    }
+    final textEnd = xml.indexOf('<', close + 1);
+    if (textEnd < 0) return false;
+    if (xml.startsWith('</w:t>', textEnd) &&
+        _nonBlank.hasMatch(xml.substring(close + 1, textEnd))) {
+      return true;
+    }
+    i = textEnd;
+  }
+}
 
 bool _hasIgnoredText(Archive archive, int maxEntryBytes) {
   for (final file in archive.files) {
@@ -135,7 +183,7 @@ bool _hasIgnoredText(Archive archive, int maxEntryBytes) {
     try {
       final xml = utf8.decode(decompressBounded(file, maxEntryBytes),
           allowMalformed: true);
-      if (_nonEmptyRun.hasMatch(xml)) return true;
+      if (_hasNonEmptyRun(xml)) return true;
     } catch (_) {
       return true; // illisible : par prudence, on signale
     }
