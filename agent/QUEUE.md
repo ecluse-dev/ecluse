@@ -494,11 +494,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-424 | mesure | Prénom + patronyme sans civilité laissé en clair (« ref Prénom Nom », nom en capitales après un courriel, nom entre balises HTML), avec et sans `prenomsInsee` (décision du 6 décembre, point 72) | — | fusionnée |
 | P2-425 | code | Secret : clé d'API au format `sk-ant-…` non reconnue (un téléphone détecté au milieu) ; tâche de détection, attend la fin de P2-416 (décision du 6 décembre, point 72 ; dépendance levée, point 74) | P2-422 | fusionnée |
 | P2-426 | mesure | Corpus P2-394 étendu aux formes attaquées par la sonde sur #758 (énumérations de patronymes, « Mme NOM », mention coupée par un sigle, prénom sans accent, prénom composé ou en capitales), avec mesure de `main` et de la tête de #758 (décision du 7 décembre, point 75) | — | fusionnée |
-| P2-427 | code | Patronyme en clair sur `main` : énumération de patronymes (« MAS, DUPONT sont venus »), mention coupée par un sigle ou une particule en capitales (« Mme Claire MAS », « Claire DE FABRE », « LE GALL »), prénom composé ; mesuré par P2-426 (décision du 7 décembre, point 76 ; #769 fermée et redécoupée en P2-429 à P2-431, point 77) | P2-426 | abandonnée |
+| P2-427 | code | Patronyme en clair sur `main` : énumération de patronymes (« MAS, DUPONT sont venus »), mention coupée par un sigle ou une particule en capitales (« Mme Claire MAS », « Claire DE FABRE », « LE GALL »), prénom composé ; mesuré par P2-426 (décision du 7 décembre, point 76 ; #769 fermée et redécoupée en P2-438 à P2-440, points 77 et 78) | P2-426 | abandonnée |
 | P2-428 | code | Secret collé à un caractère : un chiffre ou une lettre devant `sk-ant-`, un nom collé derrière `ghp_`, `AKIA`, `sk-`, `AIza` fait échouer la garde et la clé part en entier en clair (sonde, 2e passage sur #764) ; tâche de détection, après P2-427 (décision du 7 décembre, point 76) | P2-427 | à faire |
-| P2-429 | code | Patronymes en clair, partie 1 : énumération derrière un patronyme établi (« MAS, DUPONT et COSTA sont venus ») ; une seule règle (décision du 7 décembre, point 77) | P2-426 | à faire |
-| P2-430 | code | Patronymes en clair, partie 2 : sigle porté comme patronyme derrière un prénom (« Mme Claire MAS ») ; une seule règle, après P2-429 (point 77) | P2-429 | à faire |
-| P2-431 | code | Patronymes en clair, partie 3 : particule en capitales (« Claire DE FABRE », « LE GALL Claire »), première et seconde mention ; une seule règle, après P2-430 (point 77) | P2-430 | à faire |
+| P2-438 | code | Patronymes en clair, partie 1 : énumération derrière un patronyme établi (« MAS, DUPONT et COSTA sont venus ») ; une seule règle (décision du 7 décembre, point 77) | P2-426 | à faire |
+| P2-439 | code | Patronymes en clair, partie 2 : sigle porté comme patronyme derrière un prénom (« Mme Claire MAS ») ; une seule règle, après P2-438 (point 77) | P2-438 | à faire |
+| P2-440 | code | Patronymes en clair, partie 3 : particule en capitales (« Claire DE FABRE », « LE GALL Claire »), première et seconde mention ; une seule règle, après P2-439 (point 77) | P2-439 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | à faire |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | à faire |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | à faire |
@@ -3914,7 +3914,7 @@ USLD), avec pour chacun le risque de faux positif d'un mot courant ; phrases syn
 par type, témoins sans établissement, et proposition chiffrée de tâche `code` (une seule tâche
 de détection à la fois, décision 69).
 
-### P2-429 à P2-431 — redécoupage de P2-427 (décision 77)
+### P2-438 à P2-440 — redécoupage de P2-427 (décision 77 ; numéros corrigés, décision 78)
 
 Une règle par PR. Chaque tâche part de `main` et reprend, en tests, les cas qui concernent sa règle
 dans la branche `claude/P2-427-patronymes-en-clair` (fichiers `packages/ecluse_redact/test/patronymes_*`,
@@ -3925,11 +3925,11 @@ sortie moins masquée que `main`, sur ces entrées et sur la garde de couverture
 d'une commune, d'un établissement, d'un sigle de structure ou d'un mot d'usage ; ne pas retirer un
 masquage de `main`, même fortuit (« DE x » après « PIERRE DE … ») ; un patronyme reconnu doit rester
 retenu pour ses mentions suivantes.
-- P2-429 (énumérations) — Fini quand : famille `enum_patronymes` du corpus étendu à 0 en clair ;
+- P2-438 (énumérations) — Fini quand : famille `enum_patronymes` du corpus étendu à 0 en clair ;
   sigles de structure et mots d'usage jamais avalés ; garde 0 moins masqué ; --comparer sans dégradé.
-- P2-430 (sigle) — Fini quand : « Mme Claire MAS » masqué ; « Mme Claire DE MAS … Mme De Mas »,
+- P2-439 (sigle) — Fini quand : « Mme Claire MAS » masqué ; « Mme Claire DE MAS … Mme De Mas »,
   établissements derrière un prénom, « la MAS Les Tilleuls » comme `main` ou mieux.
-- P2-431 (particule) — Fini quand : première ET seconde mention masquées, quelle que soit la place
+- P2-440 (particule) — Fini quand : première ET seconde mention masquées, quelle que soit la place
   du prénom (« LE GALL Claire … GALL rappelle ») ; aucune régression sur les 638 entrées publiées par
   la sonde sur #769.
 La prolongation du prénom composé sans trait d'union n'est pas reprise (LIMITES.md).
