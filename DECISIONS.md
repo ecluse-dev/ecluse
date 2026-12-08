@@ -1787,3 +1787,14 @@ restent révisables par le mainteneur.
     telle quelle, et le secret partagé entre le mod et le sas, seule mesure qui distingue le mod d'un
     autre processus local, est une question pour le mainteneur. #795 (P2-445) repart en reprise 1.
 
+85. **Fusions du soir du 8 décembre, P2-449 bloquée, reprises et plafond (décision du pilote,
+    révisable).** Fusionnées : #800 (P2-434), #801 (P2-449 : documentation corrigée et tests du `Host`
+    à virgule ; la tâche reste **bloquée** par `dart:io`, la question du secret partagé entre le mod et
+    le sas est posée au mainteneur), #802 (P2-448, palier région), #804 (P2-451, `casse.dart`
+    linéaire), #805 (P2-453, `RangeError` sur une fin de ligne). Le plafond de six PR ouvertes ne
+    s'applique pas à une reprise demandée par le pilote sur une PR existante : elle n'ouvre aucune PR.
+    Sur #793 (P2-440), la règle est rendue additive par construction (union de la lecture de `main` et
+    de la lecture avec règle, état de dossier compris) ; l'instruction ajoutée dans `ecluse.dart` pour
+    l'état de dossier des minuscules est acceptée. Trois suites inscrites : P2-456 et P2-457
+    (propositions de B), P2-458 (constat de A).
+

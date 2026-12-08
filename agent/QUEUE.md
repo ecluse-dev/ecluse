@@ -507,13 +507,16 @@ tâches copiées ici sont prises par l'agent.
 | P2-446 | code | Journal d'audit des généralisations appliquées : dimension et palier, jamais la valeur (T3 de `agent/specs/P2-443.md`) (décision 83) | P2-445 | fusionnée |
 | P2-447 | code | Population d'une région : somme des départements pour les 14 régions complètes, refus motivé pour 06, 11, 84, 93 (T4 de `agent/specs/P2-443.md`) (décision 83) | — | fusionnée |
 | P2-448 | code | Palier « région » dans l'échelle du lieu, relu au même palier, mesuré (T5 de `agent/specs/P2-443.md`) (décision 83) | P2-447 | fusionnée |
-| P2-449 | code | Sas : deux en-têtes `Host` (l'étranger en premier) acceptés ; refuser tout `Host` multiple (sonde sur #788, cas 28, fuite ancienne) (décision 83) | P2-442 | fusionnée |
+| P2-449 | code | Sas : deux en-têtes `Host` (l'étranger en premier) acceptés ; refuser tout `Host` multiple (sonde sur #788, cas 28, fuite ancienne) (décision 83) | P2-442 | bloquée |
 | P2-450 | code | Civilité abrégée absorbée par une adresse ou un établissement : « 12 rue du M. Paul MAS » laisse « Paul MAS » en clair (proposition de B, compte rendu sur #777) ; une seule règle (décision 83) | P2-440 | à faire |
 | P2-451 | code | Coût quadratique de `casse.dart` (ligne 123 : `hasMatch(text.substring(m.end))` à chaque titre ; « Mme et » répété : `Ecluse.redact` 83 s à 512 Kio) → `matchAsPrefix` ; mesure P2-435 (décision 84) | — | fusionnée |
 | P2-452 | code | Coût superlinéaire de `NameDetector` sur le sigle porté comme patronyme introduit par P2-439 (« Mme Claire MAS » répété : 32 s à 1 Mio ; lignes 1894, 976, 1968) ; mesure P2-435 (décision 84) | P2-440 | à faire |
 | P2-453 | code | `RangeError` dans `adresse_detector.dart` (ligne 1154, `codeUnitAt(cp - 2)`) sur un code postal précédé de `\r` seul en tête de texte ; la démo laisse passer l'exception jusqu'à `shelf_io` ; mesure P2-435 (décision 84) | — | fusionnée |
 | P2-454 | code | Établissements du soin et du médico-social absents : ajouter les sigles sans sens courant (HAD, SAVS, SAMSAH, CMP, CMPP, CAMSP, USLD, SMR, SSR, CATTP, PASA, UHR, SPASAD, SAAD, CSAPA, CHRS, MECS, IEM, EEAP) avec témoins ; « Hôpital de jour <commune> » ; mesure P2-437 : 432/432 phrases en clair (décision 84) | P2-450 | à faire |
 | P2-455 | code | PDF, suites de P2-430 (sonde sur #797) : `/Contents` qui répète le même flux compté une fois mais concaténé N fois ; `CCITTFaxDecode` non borné (taille décodée non estimée) ; seuil LZW de 8 Kio bruts qui refuse un PDF de texte ordinaire ; ressources partagées comptées pour chaque page (décision 84) | P2-430 | à faire |
+| P2-456 | code | Mot capitalisé collé derrière un patronyme à particule laissé en clair (« Claire LE FORT Dupont », « VAN DER BERG Dubois »), identique sur main ; proposition de B (#793) ; une règle (décision 85) | P2-440 | à faire |
+| P2-457 | code | Patronyme homonyme d'un mot de `_lieuxEtServicesApresParticule` laissé en clair sur main (« DES ROSIERS Julien », « DU VAL Sophie ») ; proposition de B (#793) ; une règle (décision 85) | P2-440 | à faire |
+| P2-458 | code | Commune suivie de son code postal sans voie laissée en clair (« né le … à Dole (39100) ») ; constat de A sur #795 ; une règle (décision 85) | — | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4092,4 +4095,25 @@ reconstruites), puis : compter les octets effectivement concaténés, estimer CC
 ne compter que les ressources utilisées. Fichiers prévus : `packages/ecluse_ingest/lib/src/pdf*` et
 tests. Fini quand : les six cas de la sonde sous le plafond annoncé ou refusés avec motif, les PDF
 légitimes de la sonde lus, garde de couverture à 0.
+
+### P2-456 — Mot capitalisé derrière un patronyme à particule (code)
+
+Proposition de l'agent B (compte rendu sur #793) : « Claire LE FORT Dupont » laisse « Dupont » en clair,
+sur `main` comme sur la tête. Une règle (décision 77), additive (leçon de #793 : ne jamais retirer un
+masquage de `main`). Fichiers prévus : `name_detector.dart` et tests. Fini quand : 0 en clair sur la
+famille, garde de couverture à 0 document moins masqué, coût ≤ 2 × `main` à 64 Kio.
+
+### P2-457 — Patronyme homonyme d'un lieu ou d'un service après particule (code)
+
+Proposition de l'agent B : « DES ROSIERS Julien », « DU VAL Sophie » en clair sur `main`. Une règle,
+additive. Témoins : « Résidence DES ROSIERS », « EHPAD DU VAL ». Fichiers prévus : `name_detector.dart`
+et tests. Fini quand : masqués quand un prénom suit, témoins inchangés, garde à 0 moins masqué.
+
+### P2-458 — Commune et code postal sans voie (code)
+
+Constat de l'agent A (compte rendu sur #795) : « né le … à Dole (39100), Marcel Dupré » laisse
+« Dole (39100) » en clair sur `main`. Une règle : une commune du référentiel immédiatement suivie de son
+code postal (entre parenthèses ou non) est masquée comme lieu, même sans voie. Témoins : code postal
+seul dans un tableau de chiffres, commune seule. Fichiers prévus : `adresse_detector.dart` (ou le
+détecteur de lieu existant) et tests. Fini quand : famille masquée, témoins inchangés, garde à 0.
 
