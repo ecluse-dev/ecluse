@@ -129,10 +129,18 @@ final class SasStore {
 /// facultatif, et rien d'autre (protection contre le « DNS rebinding » depuis
 /// une page web).
 ///
-/// Forme stricte, comparée au texte brut de l'en-tête : un `Host` doublé
-/// (shelf joint les valeurs par une virgule), une userinfo
-/// (`localhost:80@evil`), un fragment ou un suffixe de domaine ne passent
-/// pas.
+/// Forme stricte, comparée au texte brut de l'en-tête : une virgule (deux
+/// valeurs jointes dans un seul `Host`), une userinfo (`localhost:80@evil`),
+/// un fragment ou un suffixe de domaine ne passent pas.
+///
+/// Limite (P2-449) : un `Host` **doublé** (deux lignes d'en-tête) n'arrive
+/// jamais ici sous forme jointe. `dart:io` remplace la valeur de `Host` à
+/// chaque ligne (`_HttpHeaders._addHost`, qui appelle `_set`) : ni
+/// `HttpRequest`, ni shelf, ni ce contrôle ne voient la première.
+/// `Host: 127.0.0.1:<port>` suivi de `Host: evil.example` est refusé (403) ;
+/// l'ordre inverse est accepté comme une requête légitime. Un navigateur ne
+/// peut pas poser `Host` (en-tête interdit à `fetch`) ; seul un processus
+/// local le peut, et il atteint déjà le sas par la boucle locale.
 final _hoteBoucleLocale = RegExp(
     r'^(localhost|127\.0\.0\.1|\[::1\])(?::(\d{1,5}))?$',
     caseSensitive: false);

@@ -233,6 +233,28 @@ void main() {
       });
     }
 
+    // P2-449 : un `Host` unique portant une virgule (deux valeurs jointes,
+    // dans les deux ordres) est refusé, sans écho. Quand la partie après le
+    // dernier « : » n'est pas un port, `dart:io` ne sait pas construire
+    // `requestedUri` et shelf_io répond 500 avant d'appeler le sas (même cas
+    // que ci-dessous) ; sinon la forme stricte du sas répond 403.
+    for (final hote in [
+      '127.0.0.1:PORT, evil.example',
+      'evil.example, 127.0.0.1:PORT',
+      '127.0.0.1:PORT,127.0.0.1:PORT',
+    ]) {
+      test('P2-449 : Host: $hote (virgule) -> 403', () async {
+        final (statut, corps) = await _brut(
+          _post('redact', ['Host: ${hote.replaceAll('PORT', '$_port')}']),
+          corps: _json('$_nom.'),
+        );
+        expect(statut, anyOf(403, 500));
+        if (statut == 403) expect(corps, 'Hôte refusé.');
+        _sansFuite(corps);
+        expect(corps, isNot(contains('127.0.0.1')));
+      });
+    }
+
     for (final hote in ['evil.example#127.0.0.1', '127.0.0.1:abc']) {
       test('Host: $hote -> refusé avant le sas, sans écho', () async {
         // `dart:io` ne sait pas construire `requestedUri` (FormatException) :
