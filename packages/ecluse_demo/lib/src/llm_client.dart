@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -37,6 +38,11 @@ const String tokenPreservationSystemPrompt =
     'désigne la même personne que [NOM_1], écrite autrement : recopie-le tel '
     'quel, point compris.';
 
+/// Taille maximale lue d'une réponse du fournisseur (4 Mio). Une réponse
+/// d'IA à une consigne de démo tient en quelques kilo-octets ; au-delà, le
+/// corps est refusé avant d'être entièrement chargé en mémoire (P2-431).
+const int maxLlmResponseBytes = 4 << 20;
+
 /// Envoie [body] en POST JSON et renvoie le corps décodé, ou lève une
 /// [LlmError] lisible. Commun aux trois clients : la démo doit réagir de la
 /// même façon à une panne, quel que soit le fournisseur choisi.
@@ -44,6 +50,13 @@ const String tokenPreservationSystemPrompt =
 /// Les messages d'erreur ne reprennent jamais le corps de la réponse : un
 /// fournisseur peut y renvoyer une partie du prompt, et l'interface les
 /// affiche tels quels.
+///
+/// Les redirections ne sont **jamais** suivies (P2-431) : `dart:io` suit un
+/// « 303 See Other » reçu sur un POST et recopie alors les en-têtes vers la
+/// nouvelle adresse, même sur un autre hôte, sauf une courte liste
+/// (`authorization`, `cookie`…) qui ne contient ni `x-api-key` (Anthropic)
+/// ni `x-goog-api-key` (Gemini). Une réponse 3xx est donc une erreur, sans
+/// l'adresse proposée dans le message.
 Future<Map<String, dynamic>> _postJson(
   http.Client client,
   Uri endpoint, {
@@ -51,15 +64,16 @@ Future<Map<String, dynamic>> _postJson(
   required Map<String, Object?> body,
   required Duration timeout,
 }) async {
-  final http.Response response;
+  final request = http.Request('POST', endpoint)
+    ..followRedirects = false
+    ..headers.addAll({...headers, 'content-type': 'application/json'})
+    ..body = jsonEncode(body);
+
+  final List<int> bytes;
   try {
-    response = await client
-        .post(
-          endpoint,
-          headers: {...headers, 'content-type': 'application/json'},
-          body: jsonEncode(body),
-        )
-        .timeout(timeout);
+    bytes = await _sendBounded(client, request).timeout(timeout);
+  } on LlmError {
+    rethrow;
   } on TimeoutException {
     throw const LlmError(
       "Le fournisseur LLM n'a pas répondu à temps (délai dépassé).",
@@ -73,15 +87,8 @@ Future<Map<String, dynamic>> _postJson(
     );
   }
 
-  if (response.statusCode != 200) {
-    throw LlmError(
-      'Le fournisseur LLM a renvoyé une erreur '
-      '(HTTP ${response.statusCode}).',
-    );
-  }
-
   try {
-    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    final decoded = jsonDecode(utf8.decode(bytes));
     if (decoded is Map<String, dynamic>) return decoded;
   } on FormatException {
     // Traité juste en dessous, comme un objet absent.
@@ -90,6 +97,46 @@ Future<Map<String, dynamic>> _postJson(
     'Réponse du fournisseur LLM illisible (format inattendu).',
   );
 }
+
+/// Envoie [request] et lit au plus [maxLlmResponseBytes] octets du corps.
+/// Le flux est abandonné dès que le plafond est dépassé : une réponse
+/// démesurée n'est jamais chargée en entier.
+Future<List<int>> _sendBounded(
+    http.Client client, http.BaseRequest request) async {
+  final response = await client.send(request);
+  final status = response.statusCode;
+  if (status != 200) {
+    // Le corps n'est pas lu : on libère la connexion sans l'attendre.
+    unawaited(response.stream.listen(null).cancel());
+    if (status >= 300 && status < 400) {
+      throw LlmError(
+        'Le fournisseur LLM a demandé une redirection, refusée '
+        '(HTTP $status) : vérifiez l\'adresse de l\'API.',
+      );
+    }
+    throw LlmError(
+      'Le fournisseur LLM a renvoyé une erreur (HTTP $status).',
+    );
+  }
+  final declared = response.contentLength;
+  if (declared != null && declared > maxLlmResponseBytes) {
+    unawaited(response.stream.listen(null).cancel());
+    throw _tropVolumineuse;
+  }
+  final builder = BytesBuilder(copy: false);
+  await for (final chunk in response.stream) {
+    if (builder.length + chunk.length > maxLlmResponseBytes) {
+      // Sortir de la boucle annule l'abonnement au flux.
+      throw _tropVolumineuse;
+    }
+    builder.add(chunk);
+  }
+  return builder.takeBytes();
+}
+
+const LlmError _tropVolumineuse = LlmError(
+  'Réponse du fournisseur LLM trop volumineuse (plus de 4 Mio), refusée.',
+);
 
 const LlmError _contenuAbsent =
     LlmError('Réponse du fournisseur LLM illisible (contenu absent).');

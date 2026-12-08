@@ -70,7 +70,13 @@ réglage qui enverrait une clé ailleurs est refusé à l'enregistrement ; un
 serveur local (Ollama, compatible OpenAI sur `localhost`) est appelé sans
 clé, sauf si son hôte est déclaré de la même façon. L'écran Paramètres
 n'indique la présence d'une clé que si elle est liée à l'adresse du
-modèle. Si aucun modèle n'est
+modèle. Une adresse link-local ou de métadonnées (169.254.0.0/16,
+fe80::/10, y compris écrite en décimal, en hexadécimal ou dans une IPv6)
+est refusée, qu'elle vienne de la page, du fichier ou des variables
+d'environnement ; une variable invalide écarte son modèle avec un
+avertissement au lancement. Les appels au fournisseur ne suivent jamais une
+redirection (une clé ne part pas vers l'hôte proposé) et une réponse de
+plus de 4 Mio est refusée. Si aucun modèle n'est
 utilisable, la démo refuse de démarrer (le mode répétition n'est jamais
 une bascule automatique).
 

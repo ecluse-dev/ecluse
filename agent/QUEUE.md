@@ -502,7 +502,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-441 | code | Export AIPD : rubriques CNIL, mention de la décision 73 en constante unique, reformulations prudentes (mise en œuvre de la spec P2-420, décision du 8 décembre, point 80) | P2-420 | fusionnée |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | à faire |
-| P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | à faire |
+| P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-432 | code | Redact : rapport des jetons non restaurés calculé avant restauration ; ajout manuel recouvrant un secret refusé (audit de sécurité run-1, 7 décembre) | — | à faire |
 | P2-433 | code | Démo et sas : durcissements des serveurs locaux (Host absent, corps du sas, en-têtes de page, chemin dans une erreur 500, tampon de corps, fichier temporaire) (audit de sécurité run-1, 7 décembre) | — | à faire |
 | P2-434 | code | Ingest : messages de refus sans texte d'exception de bibliothèque (audit de sécurité run-1, 7 décembre) | — | à faire |

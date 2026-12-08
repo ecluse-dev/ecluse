@@ -182,6 +182,10 @@ final class LlmDefinition {
         // messages d'erreur.
         throw FormatException('« $id » : adresse avec identifiant refusée.');
       }
+      if (isLinkLocalHost(uri.host)) {
+        throw FormatException('« $id » : adresse link-local ou de '
+            'métadonnées refusée (169.254.0.0/16, fe80::/10).');
+      }
     }
 
     final apiKeyEnv = optional('apiKeyEnv');
@@ -269,51 +273,78 @@ final class LlmSettings {
   /// Paramètres de départ quand aucun fichier n'existe encore : les
   /// fournisseurs déjà configurés par variables d'environnement (même
   /// convention que la version précédente de la démo).
-  factory LlmSettings.fromEnvironment(Map<String, String> env) {
+  ///
+  /// Chaque définition passe par [LlmDefinition.fromJson], comme celles de
+  /// la page et du fichier (P2-431) : une adresse en `ftp:`, avec
+  /// identifiant ou link-local est écartée, et le motif est ajouté à
+  /// [warnings] avec le nom de la variable, jamais sa valeur.
+  factory LlmSettings.fromEnvironment(Map<String, String> env,
+      {List<String>? warnings}) {
     String? get(String name) {
       final value = env[name]?.trim();
       return value == null || value.isEmpty ? null : value;
     }
 
     final models = <LlmDefinition>[];
+    void add(Map<String, Object?> json, List<String> variables) {
+      try {
+        models.add(LlmDefinition.fromJson(json));
+      } on FormatException catch (e) {
+        warnings?.add('Réglage ignoré (${variables.join(', ')}) : '
+            '${e.message}');
+      }
+    }
+
     if (get('ANTHROPIC_API_KEY') != null) {
-      models.add(LlmDefinition(
-        id: 'anthropic',
-        label: 'Claude',
-        provider: LlmProvider.anthropic,
-        model: get('ECLUSE_ANTHROPIC_MODEL') ??
+      add({
+        'id': 'anthropic',
+        'label': 'Claude',
+        'provider': LlmProvider.anthropic.name,
+        'model': get('ECLUSE_ANTHROPIC_MODEL') ??
             get('ECLUSE_LLM_MODEL') ??
             'claude-sonnet-5',
-      ));
+      }, const [
+        'ECLUSE_ANTHROPIC_MODEL',
+        'ECLUSE_LLM_MODEL'
+      ]);
     }
     final openAiModel = get('ECLUSE_OPENAI_MODEL');
     if (openAiModel != null) {
-      models.add(LlmDefinition(
-        id: 'openai',
-        label: get('ECLUSE_OPENAI_LABEL') ?? 'Compatible OpenAI',
-        provider: LlmProvider.openai,
-        model: openAiModel,
-        baseUrl: get('ECLUSE_OPENAI_BASE_URL'),
-      ));
+      add({
+        'id': 'openai',
+        'label': get('ECLUSE_OPENAI_LABEL') ?? 'Compatible OpenAI',
+        'provider': LlmProvider.openai.name,
+        'model': openAiModel,
+        'baseUrl': get('ECLUSE_OPENAI_BASE_URL'),
+      }, const [
+        'ECLUSE_OPENAI_MODEL',
+        'ECLUSE_OPENAI_LABEL',
+        'ECLUSE_OPENAI_BASE_URL'
+      ]);
     }
     final geminiModel = get('ECLUSE_GEMINI_MODEL');
     if (geminiModel != null) {
-      models.add(LlmDefinition(
-        id: 'gemini',
-        label: 'Gemini',
-        provider: LlmProvider.gemini,
-        model: geminiModel,
-      ));
+      add({
+        'id': 'gemini',
+        'label': 'Gemini',
+        'provider': LlmProvider.gemini.name,
+        'model': geminiModel,
+      }, const [
+        'ECLUSE_GEMINI_MODEL'
+      ]);
     }
     final ollamaModel = get('ECLUSE_OLLAMA_MODEL');
     if (ollamaModel != null) {
-      models.add(LlmDefinition(
-        id: 'ollama',
-        label: 'Ollama',
-        provider: LlmProvider.ollama,
-        model: ollamaModel,
-        baseUrl: get('ECLUSE_OLLAMA_URL'),
-      ));
+      add({
+        'id': 'ollama',
+        'label': 'Ollama',
+        'provider': LlmProvider.ollama.name,
+        'model': ollamaModel,
+        'baseUrl': get('ECLUSE_OLLAMA_URL'),
+      }, const [
+        'ECLUSE_OLLAMA_MODEL',
+        'ECLUSE_OLLAMA_URL'
+      ]);
     }
     final wanted = get('ECLUSE_LLM_DEFAULT');
     return LlmSettings(
@@ -451,16 +482,35 @@ final class LlmSettingsStore {
 
   void load() {
     loadWarning = null;
+    final warnings = <String>[];
     if (file.existsSync()) {
+      // Seul le nom du fichier est cité : ni son chemin complet, ni un
+      // extrait de son contenu (le texte d'une exception de lecture ou de
+      // décodage peut reprendre l'un ou l'autre).
+      final nom = file.uri.pathSegments
+          .lastWhere((s) => s.isNotEmpty, orElse: () => 'paramètres');
+      Object? json;
+      var lu = false;
       try {
-        _apply(LlmSettings.fromJson(jsonDecode(file.readAsStringSync())));
-        return;
-      } on FormatException catch (e) {
-        loadWarning = 'Paramètres LLM illisibles (${file.path}) : '
-            '${e.message} Valeurs des variables d\'environnement utilisées.';
+        json = jsonDecode(file.readAsStringSync());
+        lu = true;
+      } catch (_) {
+        warnings.add('Paramètres LLM illisibles ($nom) : fichier non lu '
+            '(JSON UTF-8 attendu).');
       }
+      if (lu) {
+        try {
+          _apply(LlmSettings.fromJson(json));
+          return;
+        } on FormatException catch (e) {
+          // Motifs écrits par [LlmSettings.fromJson], sans valeur de clé.
+          warnings.add('Paramètres LLM illisibles ($nom) : ${e.message}');
+        }
+      }
+      warnings.add('Valeurs des variables d\'environnement utilisées.');
     }
-    _apply(LlmSettings.fromEnvironment(env));
+    _apply(LlmSettings.fromEnvironment(env, warnings: warnings));
+    loadWarning = warnings.isEmpty ? null : warnings.join(' ');
   }
 
   /// Enregistre de nouveaux paramètres (déjà validés) puis reconstruit la
@@ -496,4 +546,85 @@ final class LlmSettingsStore {
         ],
         'warnings': _catalogue.warnings,
       };
+}
+
+/// `true` quand [host] désigne une adresse link-local (169.254.0.0/16,
+/// fe80::/10), où se trouvent les services de métadonnées des machines
+/// virtuelles (P2-431, défense en profondeur).
+///
+/// Les écritures détournées sont reconnues : IPv4 abrégée (`169.254.43518`),
+/// décimale (`2852039166`), hexadécimale ou octale, avec un point final, et
+/// IPv6 qui embarque une IPv4 (`::ffff:a9fe:a9fe`, `::169.254.169.254`,
+/// `64:ff9b::…`). Un nom d'hôte qui *résout* vers ces plages n'est pas vu
+/// ici : la résolution DNS n'a lieu qu'à l'appel.
+bool isLinkLocalHost(String host) {
+  var h = host.toLowerCase();
+  if (h.startsWith('[') && h.endsWith(']')) h = h.substring(1, h.length - 1);
+  while (h.endsWith('.')) {
+    h = h.substring(0, h.length - 1);
+  }
+  if (h.isEmpty) return false;
+  if (h.contains(':')) {
+    final zone = h.indexOf('%');
+    if (zone >= 0) h = h.substring(0, zone);
+    final List<int> b;
+    try {
+      b = Uri.parseIPv6Address(h);
+    } on FormatException {
+      return false;
+    }
+    // fe80::/10
+    if (b[0] == 0xfe && (b[1] & 0xc0) == 0x80) return true;
+    final prefix = b.sublist(0, 12);
+    bool zeros(List<int> l) => l.every((x) => x == 0);
+    final embedsV4 =
+        // ::a.b.c.d (compatible IPv4, obsolète mais encore accepté)
+        zeros(prefix) ||
+            // ::ffff:a.b.c.d (IPv4 projetée)
+            (zeros(prefix.sublist(0, 10)) &&
+                prefix[10] == 0xff &&
+                prefix[11] == 0xff) ||
+            // 64:ff9b::a.b.c.d (NAT64)
+            (prefix[0] == 0x00 &&
+                prefix[1] == 0x64 &&
+                prefix[2] == 0xff &&
+                prefix[3] == 0x9b &&
+                zeros(prefix.sublist(4)));
+    return embedsV4 && b[12] == 169 && b[13] == 254;
+  }
+  final v4 = _parseIpv4Loose(h);
+  return v4 != null && (v4 >> 16) == 0xa9fe;
+}
+
+/// Lit une IPv4 comme `inet_aton` (ce que fait la résolution de noms du
+/// système) : 1 à 4 parties décimales, octales (`0…`) ou hexadécimales
+/// (`0x…`), la dernière remplissant les octets restants. `null` si [h]
+/// n'est pas une adresse IPv4 sous l'une de ces formes.
+int? _parseIpv4Loose(String h) {
+  final parts = h.split('.');
+  if (parts.length > 4) return null;
+  final values = <int>[];
+  for (final p in parts) {
+    final int? v;
+    if (p.startsWith('0x')) {
+      v = p.length > 2 && RegExp(r'^[0-9a-f]+$').hasMatch(p.substring(2))
+          ? int.tryParse(p.substring(2), radix: 16)
+          : null;
+    } else if (p.length > 1 && p.startsWith('0')) {
+      v = RegExp(r'^[0-7]+$').hasMatch(p) ? int.tryParse(p, radix: 8) : null;
+    } else {
+      v = RegExp(r'^[0-9]+$').hasMatch(p) ? int.tryParse(p) : null;
+    }
+    if (v == null) return null;
+    values.add(v);
+  }
+  var result = 0;
+  for (var i = 0; i < values.length - 1; i++) {
+    if (values[i] > 0xff) return null;
+    result = (result << 8) | values[i];
+  }
+  final lastBits = 8 * (4 - (values.length - 1));
+  final last = values.last;
+  if (last >= (1 << lastBits)) return null;
+  return (result << lastBits) | last;
 }
