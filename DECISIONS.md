@@ -1716,3 +1716,9 @@ restent révisables par le mainteneur.
     énumérations, P2-430 sigle, P2-431 particule), qui partent des tests de la branche fermée et
     des rapports de la sonde. La prolongation du prénom composé sans trait d'union n'est pas
     reprise. P2-429 devient la tâche de détection active ; P2-428 (secret collé) la suit.
+
+78. **Correction de numérotation (8 décembre, pilote).** La décision 77 a inscrit P2-429 à P2-431
+    alors que ces numéros venaient d'être pris par les tâches de l'audit de sécurité (run-1, #771).
+    Les tâches du redécoupage deviennent P2-438 (énumérations, PR #775), P2-439 (sigle) et P2-440
+    (particule) ; P2-429 à P2-431 restent celles de l'audit de sécurité. Avant d'inscrire une tâche,
+    le pilote lit la dernière ligne de la file sur `main` à jour.
