@@ -1759,3 +1759,16 @@ restent révisables par le mainteneur.
     réseau ou la réouverture du NER restent soumises au critère GO/STOP du mainteneur. Les lots de B
     (détection) et de C (sécurité) ne changent pas.
 
+83. **Spec P2-443 fusionnée, premières tâches de A, deux suites (8 décembre, décision du pilote,
+    révisable).** La spec P2-443 (#791) confronte les phases 2 et 3 au code et range chaque chantier
+    en « faisable par A » ou « avis du mainteneur ». Sont inscrites pour A, dans l'ordre de la spec :
+    P2-444 (mesure du rapport de risque sur les exemples médico-sociaux), P2-445 (date de naissance
+    généralisée sur demande ; la restauration rend la forme généralisée, question 4 de la spec),
+    P2-446 (journal des généralisations), P2-447 et P2-448 (palier région). T6 à T13 attendent la
+    fin de ce lot ; T11 à T13 (identifiants européens) restent en bas de liste, sans signal client.
+    Les questions 1, 2, 3 et 5 à 8 de la spec (définition du vert, mise à jour de `ROADMAP.md` dont
+    l'écart E6, routage, vocal, autres langages, populations manquantes) sont posées au mainteneur.
+    Deux suites : P2-449 (sas, `Host` multiple, cas 28 de la sonde sur #788 ; agent C) et P2-450
+    (civilité abrégée absorbée par une adresse ou un établissement, proposition de B ; agent B, après
+    P2-440). #788 (P2-442) est fusionnée : la sonde n'a trouvé rien de bloquant sur 65 cas réels.
+
