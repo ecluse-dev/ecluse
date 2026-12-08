@@ -1,10 +1,13 @@
+import 'aipd_rubriques.dart';
 import 'audit_export.dart';
 import 'audit_verifier.dart';
 
 /// Version des textes types de l'export AIPD (cases **T**). À incrémenter à
 /// chaque changement d'un texte : un rendu cite la version qui l'a produit,
 /// pour que le responsable de traitement sache quel texte il a relu.
-const int versionTextesAipd = 1;
+/// Version 2 (P2-441) : trois rubriques de la CNIL, textes au conditionnel sur
+/// ce que fait le sas, « appels » pour « entrées ».
+const int versionTextesAipd = 2;
 
 /// Mention qui suit chaque texte type : Écluse est une *mesure* d'un
 /// traitement mené par l'application, pas le traitement lui-même
@@ -60,14 +63,23 @@ enum _Origine {
   bool get auResponsable => this == r || this == eR;
 }
 
-/// Une case du gabarit de la CNIL (« PIA, les modèles », 2018), telle que
-/// `agent/specs/P2-97.md` § 3 la relie à Écluse.
+/// Une case du modèle d'AIPD de la CNIL, telle que `agent/specs/P2-97.md` § 3
+/// la relie à Écluse. Le numéro et l'intitulé court sont des *libellés de
+/// repérage* : ils servent à retrouver la case dans l'outil de la CNIL, aucune
+/// description de case n'est reprise (décision 80).
 final class _Case {
   const _Case(this.section, this.titre, this.origine,
       {this.faits = const [], this.texteType});
 
   final String section;
   final String titre;
+
+  /// Rubrique de rattachement : 0 à 2 pour les trois rubriques de la CNIL, 3
+  /// pour le bloc « compléments » (titre propre à Écluse, sans numéro).
+  int get rubrique => int.parse(section.substring(0, 1)) - 1;
+
+  /// Titre affiché : le bloc des compléments n'a pas de numéro de case.
+  String get libelle => rubrique == 3 ? titre : '$section $titre';
   final _Origine origine;
 
   /// Faits tirés de l'export (comptes, types, versions, période).
@@ -77,8 +89,9 @@ final class _Case {
   final String? texteType;
 }
 
-/// Rendu par case du gabarit AIPD de la CNIL à partir d'un [AuditExport]
-/// (P2-329, spec P2-97 § 3 et § 4).
+/// Rendu de l'export sous les trois rubriques du modèle d'AIPD de la CNIL, case
+/// par case, à partir d'un [AuditExport] (P2-329, spec P2-97 § 3 et § 4 ;
+/// P2-441, spec P2-420).
 ///
 /// Trois sortes de cases : **E** (fait mesuré, tiré de l'export), **T** (texte
 /// type, suivi de « à valider par le responsable de traitement ») et **R**
@@ -103,21 +116,29 @@ abstract final class AipdRendu {
     b.writeln(markdown ? '# $titre' : titre);
     b.writeln();
     b.writeln('Textes types : version $versionTextesAipd. '
-        'Gabarit : CNIL, « PIA, les modèles » (2018).');
+        '$referenceModeleCnil');
     b.writeln();
     b.writeln(markdown ? '## Mentions' : 'Mentions');
     b.writeln();
-    for (final m in x.mentions) {
+    for (final m in [...x.mentions, mentionAlignement]) {
       b.writeln(markdown ? '- $m' : '  - $m');
     }
     b.writeln();
-    b.writeln('Légende : E = fait mesuré dans le journal ; T = texte type ; '
-        'R = case laissée vide.');
+    b.writeln(legendeAipd);
+    // Les mentions et la légende sont avant le premier titre de rubrique : un
+    // rendu à trois rubriques ressemble à une AIPD (spec P2-420 § 6.1).
+    final rubriques = [...titresRubriques, titreComplements];
+    var courante = -1;
     for (final c in _cases(x)) {
+      if (c.rubrique != courante) {
+        courante = c.rubrique;
+        b.writeln();
+        b.writeln(markdown ? '## ${rubriques[courante]}' : rubriques[courante]);
+      }
       b.writeln();
       b.writeln(markdown
-          ? '### ${c.section} ${c.titre} [${c.origine.etiquette}]'
-          : '${c.section} ${c.titre} [${c.origine.etiquette}]');
+          ? '### ${c.libelle} [${c.origine.etiquette}]'
+          : '${c.libelle} [${c.origine.etiquette}]');
       b.writeln();
       if (c.origine.aDesFaits) {
         for (final f in c.faits) {
@@ -199,24 +220,32 @@ abstract final class AipdRendu {
       const _Case('1.2', 'Destinataires', _Origine.r),
       const _Case('1.2', 'Durées de conservation', _Origine.r),
       const _Case('1.2', 'Processus et supports', _Origine.t,
-          texteType: 'Écluse s\'exécute dans l\'application : la détection et '
-              'la pseudonymisation se font sur l\'appareil, seul le texte '
-              'masqué part vers le LLM, et la réponse est restaurée sur '
+          texteType: 'Écluse s\'exécute dans l\'application : lorsque '
+              'l\'application passe ses textes par Écluse, la détection et la '
+              'pseudonymisation se font sur l\'appareil, le texte masqué est '
+              'le seul destiné au LLM, et la réponse est restaurée sur '
               'l\'appareil. La table de correspondance reste en mémoire et '
-              'n\'est jamais sérialisée par Écluse'),
+              'n\'est jamais sérialisée par Écluse. Le journal enregistre des '
+              'appels à Écluse, pas des envois au LLM'),
       const _Case('2.1', 'Finalités, fondement', _Origine.r),
       _Case('2.1', 'Minimisation des données', _Origine.eT,
-          faits: faits(() => [
-                ...entites,
-                'Refus par code de motif :',
-                if (x.refus.isEmpty)
-                  '  (aucun)'
-                else
-                  ..._liste(x.refus).map((l) => '  $l'),
-              ]),
+          faits: [
+            // La limite avant les comptes : ils ne doivent pas se lire comme
+            // une couverture (spec P2-420 § 3, § 6.4).
+            'Ce que le journal ne voit pas : ce qui n\'est pas détecté part en '
+                'clair. Les comptes ci-dessous sont des détections, pas un '
+                'taux de couverture.',
+            ...faits(() => [
+                  ...entites,
+                  'Refus par code de motif :',
+                  if (x.refus.isEmpty)
+                    '  (aucun)'
+                  else
+                    ..._liste(x.refus).map((l) => '  $l'),
+                ]),
+          ],
           texteType: 'Les identifiants et les noms détectés sont remplacés par '
-              'des pseudonymes avant l\'envoi ; ce qui n\'est pas détecté part '
-              'en clair. Des généralisations (âge, lieu, pathologie) sont '
+              'des pseudonymes avant l\'envoi. Des généralisations (âge, lieu, pathologie) sont '
               'proposées mais ne sont appliquées que si l\'application les '
               'demande ; les maladies rares ne sont masquées que si le '
               'catalogue est fourni. Un format illisible, ambigu ou hors '
@@ -229,20 +258,13 @@ abstract final class AipdRendu {
               'recevoir des variantes d\'un même numéro ; voir LIMITES.md, '
               '§ 5.3'),
       _Case('2.1', 'Durées de conservation (traces, journaux)', _Origine.eR,
-          faits: faits(() => [
-                'Écluse n\'y recopie aucune valeur tirée des textes traités : des '
-                    'comptes, des types, des versions et une empreinte chaînée. '
-                    'Les nombres affichés (comptes, versions) sont ceux que '
-                    'l\'application a écrits dans le journal : une application '
-                    'qui détourne l\'API peut y écrire des nombres arbitraires '
-                    '(LIMITES.md, « canaux numériques composables du journal '
-                    'd\'audit »).',
-                'Entrées sur la période : ${x.operations}.',
-              ])),
+          // La mention de la décision 73 n'est plus ici : elle est en tête, dans
+          // les mentions (`mentionValeursEtNombres`).
+          faits: faits(() => ['Appels sur la période : ${x.operations}.'])),
       const _Case('2.2', 'Information, consentement, droits', _Origine.r),
       const _Case('2.2', 'Sous-traitance, transferts hors UE', _Origine.r),
       const _Case('3.1', 'Chiffrement', _Origine.t,
-          texteType: 'Sans objet pour Écluse : la table de correspondance ne '
+          texteType: 'Non fourni par Écluse : la table de correspondance ne '
               'quitte pas l\'application et n\'est pas écrite sur disque par '
               'Écluse. Le chiffrement du journal et des échanges relève de '
               'l\'application'),
@@ -255,14 +277,17 @@ abstract final class AipdRendu {
               'de correspondance est gardée côté application. Le risque est '
               'réduit, il n\'est pas annulé ; voir les limites connues ci-dessous'),
       const _Case('3.1', 'Cloisonnement', _Origine.t,
-          texteType: 'Un état par dossier, effacé à la fermeture ; '
-              'les pseudonymes d\'un dossier ne servent pas dans un autre'),
+          texteType: 'Lorsque l\'application utilise un état par dossier, il '
+              'est effacé à la fermeture et les pseudonymes d\'un dossier ne '
+              'servent pas dans un autre'),
       _Case('3.1', 'Traçabilité (journalisation)', _Origine.e,
           faits: faits(() => [
                 'Période couverte : $periode.',
-                'Entrées : ${x.operations} (une par appel, sans donnée '
-                    'personnelle).',
-                'Entrées par opération :',
+                'Appels : ${x.operations} (une entrée du journal par appel, '
+                    'sans donnée personnelle).',
+                'Seuls les appels journalisés sont comptés : sans journal '
+                    'branché, rien n\'est tracé.',
+                'Appels par opération :',
                 if (x.parOperation.isEmpty)
                   '  (aucune)'
                 else
@@ -272,7 +297,7 @@ abstract final class AipdRendu {
           faits: faits(() => [
                 switch (x.verification) {
                   AuditIntact() => 'Chaîne : intacte sur ${x.operations} '
-                      'entrée(s) ; la troncature en fin de journal n\'est pas '
+                      'appel(s) ; la troncature en fin de journal n\'est pas '
                       'détectée.',
                   AuditBroken(:final index, :final kind) =>
                     'Chaîne : rompue à l\'entrée $index (${kind.name}).',
@@ -281,8 +306,10 @@ abstract final class AipdRendu {
       const _Case(
           '3.1', 'Autres mesures générales et organisationnelles', _Origine.r),
       const _Case('3.2', 'Accès illégitime à des données', _Origine.t,
-          texteType: 'Écluse réduit la gravité d\'un accès au texte chez le '
-              'fournisseur du LLM (identifiants et noms masqués). Risque '
+          texteType:
+              'Écluse réduit ce qu\'un accès au texte envoyé révèle, pour '
+              'les seules données détectées (identifiants et noms masqués chez '
+              'le fournisseur du LLM). Risque '
               'résiduel : la fuite résiduelle des détecteurs (leurs taux ont '
               'été mesurés sur des corpus synthétiques seulement et ne se '
               'transposent pas à des documents réels), les quasi-identifiants '
@@ -290,7 +317,8 @@ abstract final class AipdRendu {
       const _Case('3.2', 'Modification non désirée de données', _Origine.t,
           texteType: 'Le texte d\'origine n\'est jamais réécrit (annotation, '
               'pas réécriture) ; une restauration qui ne serait pas identique '
-              'à l\'original est signalée par un avertissement'),
+              'à l\'original est signalée par un avertissement, que le journal '
+              'n\'enregistre pas'),
       const _Case('3.2', 'Disparition de données', _Origine.r),
       const _Case('4.1', 'Plan d\'action', _Origine.t,
           texteType: 'Relire avant envoi les textes en minuscules, en '

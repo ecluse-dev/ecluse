@@ -3136,7 +3136,10 @@ l'application) : le seuil reste provisoire.
 
 **Rendu par case du gabarit AIPD (P2-329, spec P2-97, décision du 29 novembre,
 points 1 et 2).** `AipdRendu.markdown` et `AipdRendu.texte` rendent un `AuditExport`
-case par case du gabarit de la CNIL (« PIA, les modèles », 2018). Trois sortes de
+case par case, sous les trois rubriques du modèle d'AIPD de la CNIL (« Étude du
+contexte », « Étude des principes fondamentaux », « Étude des risques liés à la
+sécurité des données » ; aucun texte du modèle n'est repris, P2-441, spec P2-420).
+Trois sortes de
 cases : **E** (faits de l'export : comptes, types, versions, période, chaîne), **T**
 (textes types, versionnés par `versionTextesAipd`, chacun suivi de « à valider par le
 responsable de traitement ») et **R** (rendues vides, « au responsable de

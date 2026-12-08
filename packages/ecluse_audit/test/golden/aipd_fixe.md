@@ -1,6 +1,6 @@
 # Matière première pour l'AIPD : mesures d'Écluse
 
-Textes types : version 1. Gabarit : CNIL, « PIA, les modèles » (2018).
+Textes types : version 2. Modèle suivi : CNIL, « Analyse d'impact relative à la protection des données (AIPD) 2 : les modèles », consulté le 08/12/2026 (référence : agent/specs/P2-419-reference-cnil.md).
 
 ## Mentions
 
@@ -10,8 +10,12 @@ Textes types : version 1. Gabarit : CNIL, « PIA, les modèles » (2018).
 - La vérification de chaîne ne détecte ni la troncature en fin de journal ni une réécriture complète ; l'horodatage vient de l'horloge de l'appareil.
 - Un changement de version du moteur ne change pas les garanties du journal, mais les détections avant et après ne sont pas comparables.
 - La nature juridique de ce journal n'est pas établie (à valider par le responsable de traitement) : ne pas le publier comme une preuve.
+- Aucune valeur tirée des textes traités n'est recopiée dans le journal : des comptes, des types, des versions et une empreinte chaînée. Les nombres affichés (comptes, versions) sont ceux que l'application a écrits dans le journal ; une application qui détourne l'API peut y écrire des nombres arbitraires. Voir LIMITES.md, « canaux numériques composables du journal d'audit ».
+- Ce document suit les rubriques du modèle de la CNIL ; il ne reprend pas son texte et n'a pas été validé par elle.
 
-Légende : E = fait mesuré dans le journal ; T = texte type ; R = case laissée vide.
+Légende : E = fait mesuré dans le journal ; T = texte type ; R = case laissée vide. Une entrée du journal = un appel à Écluse (pas un envoi au LLM). Les numéros et intitulés courts des cases (1.2, 2.1, 3.2…) sont des libellés de repérage.
+
+## Étude du contexte
 
 ### 1.1 Description, finalités, enjeux, responsable [R]
 
@@ -38,7 +42,9 @@ Case vide : au responsable de traitement.
 
 ### 1.2 Processus et supports [T]
 
-Écluse s'exécute dans l'application : la détection et la pseudonymisation se font sur l'appareil, seul le texte masqué part vers le LLM, et la réponse est restaurée sur l'appareil. La table de correspondance reste en mémoire et n'est jamais sérialisée par Écluse (à valider par le responsable de traitement).
+Écluse s'exécute dans l'application : lorsque l'application passe ses textes par Écluse, la détection et la pseudonymisation se font sur l'appareil, le texte masqué est le seul destiné au LLM, et la réponse est restaurée sur l'appareil. La table de correspondance reste en mémoire et n'est jamais sérialisée par Écluse. Le journal enregistre des appels à Écluse, pas des envois au LLM (à valider par le responsable de traitement).
+
+## Étude des principes fondamentaux
 
 ### 2.1 Finalités, fondement [R]
 
@@ -46,6 +52,7 @@ Case vide : au responsable de traitement.
 
 ### 2.1 Minimisation des données [E+T]
 
+- Ce que le journal ne voit pas : ce qui n'est pas détecté part en clair. Les comptes ci-dessous sont des détections, pas un taux de couverture.
 - Entités détectées par type (les comptes sont ceux des détections, pas des données présentes ; un compte inférieur à 5 est donné « moins de 5 ») :
   - iban : 6
   - nir : 12
@@ -53,7 +60,7 @@ Case vide : au responsable de traitement.
 - Refus par code de motif :
   - pdf_image : 5
 
-Les identifiants et les noms détectés sont remplacés par des pseudonymes avant l'envoi ; ce qui n'est pas détecté part en clair. Des généralisations (âge, lieu, pathologie) sont proposées mais ne sont appliquées que si l'application les demande ; les maladies rares ne sont masquées que si le catalogue est fourni. Un format illisible, ambigu ou hors périmètre est refusé avec un motif, jamais lu à moitié (à valider par le responsable de traitement).
+Les identifiants et les noms détectés sont remplacés par des pseudonymes avant l'envoi. Des généralisations (âge, lieu, pathologie) sont proposées mais ne sont appliquées que si l'application les demande ; les maladies rares ne sont masquées que si le catalogue est fourni. Un format illisible, ambigu ou hors périmètre est refusé avec un motif, jamais lu à moitié (à valider par le responsable de traitement).
 
 ### 2.1 Qualité des données [T]
 
@@ -61,8 +68,7 @@ Aucun modèle n'écrit dans le texte d'origine : Écluse annote, il ne réécrit
 
 ### 2.1 Durées de conservation (traces, journaux) [E+R]
 
-- Écluse n'y recopie aucune valeur tirée des textes traités : des comptes, des types, des versions et une empreinte chaînée. Les nombres affichés (comptes, versions) sont ceux que l'application a écrits dans le journal : une application qui détourne l'API peut y écrire des nombres arbitraires (LIMITES.md, « canaux numériques composables du journal d'audit »).
-- Entrées sur la période : 12.
+- Appels sur la période : 12.
 
 Durée de conservation : case vide, au responsable de traitement.
 
@@ -74,9 +80,11 @@ Case vide : au responsable de traitement.
 
 Case vide : au responsable de traitement.
 
+## Étude des risques liés à la sécurité des données
+
 ### 3.1 Chiffrement [T]
 
-Sans objet pour Écluse : la table de correspondance ne quitte pas l'application et n'est pas écrite sur disque par Écluse. Le chiffrement du journal et des échanges relève de l'application (à valider par le responsable de traitement).
+Non fourni par Écluse : la table de correspondance ne quitte pas l'application et n'est pas écrite sur disque par Écluse. Le chiffrement du journal et des échanges relève de l'application (à valider par le responsable de traitement).
 
 ### 3.1 Pseudonymisation [E+T]
 
@@ -89,19 +97,20 @@ Sans objet pour Écluse : la table de correspondance ne quitte pas l'application
 
 ### 3.1 Cloisonnement [T]
 
-Un état par dossier, effacé à la fermeture ; les pseudonymes d'un dossier ne servent pas dans un autre (à valider par le responsable de traitement).
+Lorsque l'application utilise un état par dossier, il est effacé à la fermeture et les pseudonymes d'un dossier ne servent pas dans un autre (à valider par le responsable de traitement).
 
 ### 3.1 Traçabilité (journalisation) [E]
 
 - Période couverte : 2026-10-25T16:59:00Z à 2026-10-26T03:59:00Z.
-- Entrées : 12 (une par appel, sans donnée personnelle).
-- Entrées par opération :
+- Appels : 12 (une entrée du journal par appel, sans donnée personnelle).
+- Seuls les appels journalisés sont comptés : sans journal branché, rien n'est tracé.
+- Appels par opération :
   - ingest_refused : 5
   - redact : 7
 
 ### 3.1 Contrôle d'intégrité [E]
 
-- Chaîne : intacte sur 12 entrée(s) ; la troncature en fin de journal n'est pas détectée.
+- Chaîne : intacte sur 12 appel(s) ; la troncature en fin de journal n'est pas détectée.
 
 ### 3.1 Autres mesures générales et organisationnelles [R]
 
@@ -109,31 +118,33 @@ Case vide : au responsable de traitement.
 
 ### 3.2 Accès illégitime à des données [T]
 
-Écluse réduit la gravité d'un accès au texte chez le fournisseur du LLM (identifiants et noms masqués). Risque résiduel : la fuite résiduelle des détecteurs (leurs taux ont été mesurés sur des corpus synthétiques seulement et ne se transposent pas à des documents réels), les quasi-identifiants et les pathologies fréquentes restés en clair (à valider par le responsable de traitement).
+Écluse réduit ce qu'un accès au texte envoyé révèle, pour les seules données détectées (identifiants et noms masqués chez le fournisseur du LLM). Risque résiduel : la fuite résiduelle des détecteurs (leurs taux ont été mesurés sur des corpus synthétiques seulement et ne se transposent pas à des documents réels), les quasi-identifiants et les pathologies fréquentes restés en clair (à valider par le responsable de traitement).
 
 ### 3.2 Modification non désirée de données [T]
 
-Le texte d'origine n'est jamais réécrit (annotation, pas réécriture) ; une restauration qui ne serait pas identique à l'original est signalée par un avertissement (à valider par le responsable de traitement).
+Le texte d'origine n'est jamais réécrit (annotation, pas réécriture) ; une restauration qui ne serait pas identique à l'original est signalée par un avertissement, que le journal n'enregistre pas (à valider par le responsable de traitement).
 
 ### 3.2 Disparition de données [R]
 
 Case vide : au responsable de traitement.
 
-### 4.1 Plan d'action [T]
+## Compléments à la charge du responsable
+
+### Plan d'action [T]
 
 Relire avant envoi les textes en minuscules, en capitales ou en casse de phrase (détection moins fiable) ; fournir le catalogue des maladies rares ; brancher le journal d'audit ; décider des généralisations à appliquer (à valider par le responsable de traitement).
 
-### 4.1 Avis du DPO, des personnes concernées [R]
+### Avis du DPO, des personnes concernées [R]
 
 Case vide : au responsable de traitement.
 
-### 4.2 Validation formelle [R]
+### Validation formelle [R]
 
 Case vide : au responsable de traitement.
 
 ## Limites connues
 
-Reprises de LIMITES.md (version 1) ; le détail de LIMITES.md fait foi.
+Reprises de LIMITES.md (version 2) ; le détail de LIMITES.md fait foi.
 
 - Écluse réduit le risque, il ne l'annule pas : aucune garantie qu'une personne ne puisse plus être identifiée.
 - Deux niveaux de confiance : un identifiant à clé de contrôle vérifiée (NIR, RPPS, IBAN français) est une quasi-certitude ; un nom, une adresse ou un établissement est une estimation par heuristique.

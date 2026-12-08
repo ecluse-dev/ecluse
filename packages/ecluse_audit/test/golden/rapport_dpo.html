@@ -88,6 +88,7 @@ footer { margin-top: 1em; border-top: 1px solid #000; font-size: 9pt }
 <li>La vérification de chaîne ne détecte ni la troncature en fin de journal ni une réécriture complète ; l&#39;horodatage vient de l&#39;horloge de l&#39;appareil.</li>
 <li>Un changement de version du moteur ne change pas les garanties du journal, mais les détections avant et après ne sont pas comparables.</li>
 <li>La nature juridique de ce journal n&#39;est pas établie (à valider par le responsable de traitement) : ne pas le publier comme une preuve.</li>
+<li>Aucune valeur tirée des textes traités n&#39;est recopiée dans le journal : des comptes, des types, des versions et une empreinte chaînée. Les nombres affichés (comptes, versions) sont ceux que l&#39;application a écrits dans le journal ; une application qui détourne l&#39;API peut y écrire des nombres arbitraires. Voir LIMITES.md, « canaux numériques composables du journal d&#39;audit ».</li>
 </ul>
 </section>
 <section>
@@ -110,6 +111,6 @@ footer { margin-top: 1em; border-top: 1px solid #000; font-size: 9pt }
 <p><strong>Écluse réduit le risque, il ne l'annule pas.</strong> Le détail fait foi dans LIMITES.md du dépôt.</p>
 </section>
 </main>
-<footer><p>Généré localement par Écluse. Aucun appel réseau. Écluse n'y recopie aucune valeur tirée des textes traités. Les nombres affichés (comptes, versions) sont ceux que l'application a écrits dans le journal : une application qui détourne l'API peut y écrire des nombres arbitraires. Voir LIMITES.md, « canaux numériques composables du journal d'audit ».</p></footer>
+<footer><p>Généré localement par Écluse. Aucun appel réseau. Aucune valeur tirée des textes traités n&#39;est recopiée dans le journal : des comptes, des types, des versions et une empreinte chaînée. Les nombres affichés (comptes, versions) sont ceux que l&#39;application a écrits dans le journal ; une application qui détourne l&#39;API peut y écrire des nombres arbitraires. Voir LIMITES.md, « canaux numériques composables du journal d&#39;audit ».</p></footer>
 </body>
 </html>
