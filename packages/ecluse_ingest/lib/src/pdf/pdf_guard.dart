@@ -123,16 +123,16 @@ IngestResult ingestPdf(
   var blankPages = 0;
 
   for (var i = 0; i < pageCount; i++) {
-    if (watch.elapsed > limits.timeout) {
-      return _refuse(
-        pdfRefusalTooSlow,
-        'Lecture du PDF trop longue (plafond : ${limits.timeout.inSeconds} s) '
-        ': document refusé.',
-      );
-    }
+    if (watch.elapsed > limits.timeout) return _tooSlow(limits);
     final PdfPageInfo page;
     try {
       page = doc.page(i);
+    } on PdfDecodedTooLarge {
+      return _refuse(
+        pdfRefusalTooLarge,
+        'Contenu du PDF trop volumineux une fois décompressé (protection '
+        'contre les bombes de décompression) : document refusé.',
+      );
     } catch (_) {
       return _malformed();
     }
@@ -204,7 +204,16 @@ IngestResult ingestPdf(
     );
   }
 
-  final extras = doc.extras;
+  // Le minuteur vaut aussi pour les éléments hors texte, qui reparcourent
+  // toutes les pages (P2-430).
+  bool expired() => watch.elapsed > limits.timeout;
+  if (expired()) return _tooSlow(limits);
+  final PdfExtras extras;
+  try {
+    extras = doc.extras(expired);
+  } on PdfReadTooSlow {
+    return _tooSlow(limits);
+  }
   return IngestedText(
     text: texts.join('\n\n'),
     format: IngestFormat.pdf,
@@ -219,6 +228,12 @@ IngestResult ingestPdf(
     ],
   );
 }
+
+IngestRefused _tooSlow(PdfLimits limits) => _refuse(
+      pdfRefusalTooSlow,
+      'Lecture du PDF trop longue (plafond : ${limits.timeout.inSeconds} s) '
+      ': document refusé.',
+    );
 
 IngestRefused _encrypted() =>
     _refuse(pdfRefusalEncrypted, 'PDF chiffré : document refusé.');

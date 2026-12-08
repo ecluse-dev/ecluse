@@ -57,6 +57,16 @@ Uint8List decompressBounded(ArchiveFile file, int maxBytes) {
   return bytes;
 }
 
+/// Décompresse un flux zlib (en-tête RFC 1950, celui de `FlateDecode` des
+/// PDF) en bornant les octets produits à [maxBytes] : [ZipBombDetected] dès
+/// le dépassement, pendant l'écriture (P2-430). Les erreurs de flux sont
+/// levées telles quelles ; l'appelant ne reprend jamais leur texte.
+Uint8List inflateZlibBounded(Uint8List data, int maxBytes) {
+  final output = _BoundedOutputStream(maxBytes);
+  ZLibDecoder().decodeStream(InputMemoryStream(data), output);
+  return output.getBytes();
+}
+
 /// [OutputStream] qui refuse d'accumuler plus de [maxBytes] octets — le
 /// dépassement est détecté au fil de l'écriture, pas en relisant le
 /// résultat final, pour ne jamais laisser la mémoire gonfler au-delà du
