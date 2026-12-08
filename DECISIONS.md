@@ -1722,3 +1722,12 @@ restent révisables par le mainteneur.
     Les tâches du redécoupage deviennent P2-438 (énumérations, PR #775), P2-439 (sigle) et P2-440
     (particule) ; P2-429 à P2-431 restent celles de l'audit de sécurité. Avant d'inscrire une tâche,
     le pilote lit la dernière ligne de la file sur `main` à jour.
+
+79. **Configuration après le point du 8 décembre (arbitrage du mainteneur, 8 décembre).** On garde
+    l'agent B (détection, une règle par PR) et la sonde ; on garde l'agent A (briques visibles :
+    P2-420 dès que P2-419 est fusionnée) ; un **agent C** est ajouté pour l'audit de sécurité
+    (P2-429 à P2-437). Lots disjoints : C travaille dans `ecluse_demo`, `ecluse_ingest`, la
+    restauration de `ecluse_redact` (P2-432) et les mesures P2-435, P2-437, sans toucher
+    `name_detector.dart` (agent B) ni `ecluse_audit` (agent A). Le plafond de six PR ouvertes
+    `claude/` est partagé entre les trois agents. La sonde attaque aussi les PR de C, avec des
+    consignes propres à chaque tâche (entrées hostiles, réseau, en-têtes, messages d'erreur).
