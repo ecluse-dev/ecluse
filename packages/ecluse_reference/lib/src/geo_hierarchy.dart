@@ -178,6 +178,38 @@ class GeoHierarchy {
     return total;
   }
 
+  /// Population totale d'une région : somme de [populationOfDep] de ses
+  /// départements (P2-447, T4 de `agent/specs/P2-443.md`).
+  ///
+  /// **Refuse** (`ArgumentError`, motif fixe sans code ni nom) une région
+  /// inconnue et toute région dont un département a une population incomplète
+  /// dans les données : Mayotte (06), l'Île-de-France (11), Auvergne-Rhône-Alpes
+  /// (84) et PACA (93), à cause de Paris, Lyon, Marseille et Mayotte. Un total
+  /// partiel donnerait un F trop petit, donc un faux « risque élevé » (même
+  /// raison que [populationOfDep]). Les 14 autres régions sont calculées.
+  int populationOfRegion(String reg) {
+    _checkLoaded();
+    final deps = [
+      for (final e in _depReg!.entries)
+        if (e.value == reg) e.key,
+    ];
+    if (deps.isEmpty) {
+      throw ArgumentError('région inconnue.');
+    }
+    var total = 0;
+    for (final dep in deps) {
+      final pop = _depPopulation![dep];
+      if (pop == null || _depIncomplete!.contains(dep)) {
+        throw ArgumentError(
+          'population de la région incomplète dans les données '
+          '(département sans population complète) : estimation refusée.',
+        );
+      }
+      total += pop;
+    }
+    return total;
+  }
+
   String? regionOfDep(String dep) {
     _checkLoaded();
     return _depReg![dep];
