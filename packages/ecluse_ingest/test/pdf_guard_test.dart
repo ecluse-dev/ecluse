@@ -10,13 +10,14 @@ import 'package:test/test.dart';
 /// Source factice : le garde-fou se teste sans bibliothèque PDF.
 final class _FakeDoc implements PdfOpenDocument {
   _FakeDoc(this.pages,
-      {this.encrypted = false, this.extras = const PdfExtras()});
+      {this.encrypted = false, this.extrasValue = const PdfExtras()});
 
   final List<PdfPageInfo> pages;
   final bool encrypted;
+  final PdfExtras extrasValue;
 
   @override
-  final PdfExtras extras;
+  PdfExtras extras(bool Function() expired) => extrasValue;
 
   @override
   bool get isEncrypted => encrypted;
@@ -78,8 +79,8 @@ IngestResult _run(List<PdfPageInfo> pages,
         PdfExtras extras = const PdfExtras(),
         Stopwatch? clock}) =>
     ingestPdf(_wellFormed,
-        source:
-            _FakeSource(_FakeDoc(pages, encrypted: encrypted, extras: extras)),
+        source: _FakeSource(
+            _FakeDoc(pages, encrypted: encrypted, extrasValue: extras)),
         limits: limits,
         clock: clock);
 

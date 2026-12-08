@@ -773,7 +773,7 @@ avec un motif stable (`IngestRefused.code`) :
 | `texte_illisible` | police sans table `ToUnicode`, caractères de zone privée / U+FFFD, bruit hors du jeu de caractères d'un texte français |
 | `chiffre` | PDF chiffré, **même ouvrable sans mot de passe** |
 | `malforme` | pas d'en-tête, pas de `%%EOF`, `startxref` qui ne pointe pas sur une table de références, bibliothèque en échec |
-| `plafond_taille`, `plafond_pages`, `plafond_duree` | plus de 50 Mo, plus de 200 pages, plus de 30 s |
+| `plafond_taille`, `plafond_pages`, `plafond_duree` | plus de 50 Mo de fichier, ou flux décompressés de plus de 32 Mio pour une page ou 128 Mio pour le document (P2-430) ; plus de 200 pages ; plus de 30 s |
 
 Le refus d'un PDF tronqué, à table `xref` cassée ou chiffré sans mot de passe
 est une **politique** d'Écluse, pas la conséquence d'un échec de lecture : la
@@ -797,8 +797,16 @@ Limites propres au PDF :
   (pas d'avertissement `images_non_traitees`). Une page de texte avec une
   image qui porte du texte (texte incrusté dans une image) est acceptée avec
   avertissement ; le texte de l'image n'est pas lu.
-- Le plafond de durée est vérifié **entre** les pages ; une seule page
+- Le plafond de durée est vérifié **entre** les pages, et entre les pages
+  relues pour les éléments hors texte (P2-430) ; une seule page
   pathologique ne peut pas être interrompue.
+- Plafond des flux décompressés (P2-430) : il couvre les flux de contenu
+  des pages et les XObjects de formulaire de leurs ressources (huit
+  niveaux), mesurés avant le décodage par la bibliothèque. Il ne couvre pas
+  les autres flux que la bibliothèque décode (tables `ToUnicode` des
+  polices, apparences d'annotations). Un flux `LZWDecode` ou
+  `RunLengthDecode` dont le pire gonflement dépasse le plafond est refusé
+  sans être décodé : un vieux PDF à gros contenu LZW est refusé.
 - Seuils de départ non calibrés sur des documents réels (aucun n'est
   utilisé) : 20 caractères alphanumériques pour qu'une page « ait du texte »,
   5 % de caractères parasites, 50 % de lettres/chiffres. Mesure sur le jeu

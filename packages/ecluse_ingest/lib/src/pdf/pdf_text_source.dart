@@ -57,8 +57,26 @@ final class PdfExtras {
 abstract interface class PdfOpenDocument {
   bool get isEncrypted;
   int get pageCount;
-  PdfExtras get extras;
+
+  /// Éléments hors texte. [expired] est consulté entre deux pages : quand
+  /// il vaut `true`, l'implémentation lève [PdfReadTooSlow] (P2-430, le
+  /// minuteur ne s'arrêtait qu'entre les pages de texte).
+  PdfExtras extras(bool Function() expired);
+
+  /// Lève [PdfDecodedTooLarge] quand les flux décodés de la page, ou du
+  /// document jusque-là, dépassent le plafond de l'implémentation.
   PdfPageInfo page(int index);
+}
+
+/// Les flux décodés d'une page, ou du document, dépassent le plafond
+/// (P2-430) : protection contre les bombes de décompression.
+final class PdfDecodedTooLarge implements Exception {
+  const PdfDecodedTooLarge();
+}
+
+/// Le délai de lecture est dépassé hors de la boucle des pages.
+final class PdfReadTooSlow implements Exception {
+  const PdfReadTooSlow();
 }
 
 /// Le PDF est illisible (structure invalide, mot de passe requis…).
