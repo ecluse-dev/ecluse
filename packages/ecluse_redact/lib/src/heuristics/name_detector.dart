@@ -4,6 +4,7 @@ import 'package:ecluse_core/ecluse_core.dart';
 
 import 'adresse_detector.dart';
 import 'communes_grandes.dart';
+import 'communes_par_departement.dart';
 import 'date_naissance_detector.dart';
 import 'email_detector.dart';
 import 'identifiant_detector.dart';
@@ -1253,8 +1254,211 @@ final class NameDetector implements EntityDetector {
     return ajouts;
   }
 
+  /// P2-440 (3e reprise de #793) : interrupteur de la règle « particule en
+  /// capitales ». Éteint, tout le code de la règle est neutre et la lecture est
+  /// celle de `main`. Lu seulement pendant l'exécution synchrone de [detect].
+  static bool _regleParticuleActive = true;
+
+  /// Une particule en capitales, mot entier : sans elle, la règle de P2-440
+  /// n'a aucune prise et sa lecture est identique à celle de `main`.
+  static final RegExp _uneParticuleCapitales = RegExp(
+    '(?<![\\wÀ-ÿ\'’-])(?:DE|DU|DES|LE|LA|LES|VAN|VON|DER|DEN|DEL|DELLA|DI|DA|TER|TEN|EL|AL|BEN|BIN)'
+    '(?![\\wÀ-ÿ\'’-])',
+  );
+
+  /// Additif par construction (3e reprise de #793, consigne du pilote) : la
+  /// lecture de `main` (règle éteinte) est le plancher, la lecture avec la règle
+  /// ne fait qu'ajouter. Aucun caractère masqué par `main` ne redevient lisible,
+  /// quelles que soient les coïncidences avec une commune ou un lieu : le
+  /// garde-fou des communes ne sert qu'à ne pas AJOUTER un masquage.
+  /// Séparateur des clés composées de l'état d'un dossier (voir
+  /// [patronymeEtabli]) : un caractère qu'aucun nom ne contient.
+  static const String _sepEtat = '\u0000';
+
+  /// Décompose [connus] (patronymes établis, dont les clés composées de
+  /// [patronymeEtabli]) en deux états : celui de la lecture avec la règle
+  /// (`tete`, tous les patronymes) et celui qu'aurait produit `main`
+  /// (`plancher`, sans la règle). Sans clé composée, les deux sont [connus].
+  static ({Set<String> tete, Set<String> plancher, bool compose})
+      etatsDePatronymes(
+    Set<String> connus,
+  ) {
+    if (!connus.any((k) => k.contains(_sepEtat))) {
+      return (tete: connus, plancher: connus, compose: false);
+    }
+    final tete = <String>{};
+    final plancher = <String>{};
+    for (final k in connus) {
+      if (!k.contains(_sepEtat)) {
+        tete.add(k);
+        plancher.add(k);
+        continue;
+      }
+      final parties = k.split(_sepEtat);
+      tete.add(parties.first);
+      tete.addAll(parties.skip(1));
+      plancher.addAll(parties.skip(1));
+    }
+    return (tete: tete, plancher: plancher, compose: true);
+  }
+
+  /// 3e reprise de #793 : la règle de P2-440 est **additive par construction**.
+  /// Deux lectures : le plancher (règle éteinte, état de dossier tel que `main`
+  /// l'aurait produit) et la lecture avec la règle (état de dossier complet).
+  /// Aucun caractère masqué par le plancher ne redevient lisible ; la règle ne
+  /// fait qu'ajouter des caractères et ne remplace un empan du plancher que par
+  /// un empan qui le recouvre. Le coût reste linéaire : voir [_sigleTouchePar].
   @override
   List<DetectedEntity> detect(String text) {
+    try {
+      final etats = etatsDePatronymes(knownSurnames);
+      if (!etats.compose && !_uneParticuleCapitales.hasMatch(text)) {
+        return _detectLecture(text);
+      }
+      final principale =
+          NameDetector(knownSurnames: etats.tete)._detectLecture(text);
+      final avant = _regleParticuleActive;
+      List<DetectedEntity> plancher;
+      // Les voisins relisent les noms avec la règle : leurs empans ne valent pas
+      // pour la lecture sans règle.
+      _empansVoisins = null;
+      _empansVoisinsTexte = null;
+      try {
+        _regleParticuleActive = false;
+        plancher =
+            NameDetector(knownSurnames: etats.plancher)._detectLecture(text);
+      } finally {
+        _regleParticuleActive = avant;
+      }
+      return _unionAdditive(text, plancher, principale);
+    } finally {
+      _empansVoisins = null;
+      _empansVoisinsTexte = null;
+      _communeTexte = null;
+      _communeMemo.clear();
+    }
+  }
+
+  /// Union de [plancher] (sortie de `main`) et [ajouts] (sortie avec la règle),
+  /// en O((n + m) log n). Un empan de la règle contenu dans un empan du plancher
+  /// est écarté. Un empan de la règle retenu **remplace** les parties du
+  /// plancher qu'il recouvre : un empan du plancher qui le dépasse n'est pas
+  /// fusionné avec lui (deux personnes voisines ne forment jamais une seule
+  /// entité) mais réduit à ce qui dépasse, de sorte que chaque caractère masqué
+  /// par le plancher le reste. Seuls des empans qui se chevauchent (un
+  /// caractère commun au moins) interagissent : deux empans contigus ou séparés
+  /// d'un blanc restent deux entités.
+  static List<DetectedEntity> _unionAdditive(
+    String text,
+    List<DetectedEntity> plancher,
+    List<DetectedEntity> ajouts,
+  ) {
+    final p = [...plancher]..sort((a, b) => a.start - b.start);
+    // Fin maximale des empans du plancher jusqu'à l'indice i (arrêt du balayage
+    // arrière sans supposer les empans disjoints).
+    final finMax = List<int>.filled(p.length, 0);
+    for (var i = 0; i < p.length; i++) {
+      finMax[i] = i == 0
+          ? p[i].end
+          : (p[i].end > finMax[i - 1] ? p[i].end : finMax[i - 1]);
+    }
+    // Premier indice dont l'empan commence à [pos] ou après.
+    int premierDebutApres(int pos) {
+      var lo = 0;
+      var hi = p.length;
+      while (lo < hi) {
+        final mid = (lo + hi) >> 1;
+        if (p[mid].start < pos) {
+          lo = mid + 1;
+        } else {
+          hi = mid;
+        }
+      }
+      return lo;
+    }
+
+    bool contenuDansPlancher(DetectedEntity t) {
+      for (var i = premierDebutApres(t.end) - 1; i >= 0; i--) {
+        if (finMax[i] <= t.start) break;
+        if (p[i].start <= t.start && t.end <= p[i].end) return true;
+      }
+      return false;
+    }
+
+    final retenus = <DetectedEntity>[];
+    var finRetenus = 0;
+    final tries = [...ajouts]..sort((a, b) => a.start - b.start);
+    for (final t in tries) {
+      if (contenuDansPlancher(t)) continue;
+      if (t.start >= finRetenus) {
+        retenus.add(t);
+        finRetenus = t.end;
+      } else if (t.end > finRetenus) {
+        // Deux empans de la règle qui se chevauchent : le second est réduit à ce
+        // qui dépasse (jamais fusionné).
+        final reste = _entiteReduite(text, t, finRetenus, t.end);
+        if (reste != null) {
+          retenus.add(reste);
+          finRetenus = t.end;
+        }
+      }
+    }
+
+    final res = [...retenus];
+    var k = 0; // premier retenu qui finit après le début de l'empan courant
+    for (final e in p) {
+      while (k < retenus.length && retenus[k].end <= e.start) {
+        k++;
+      }
+      var curseur = e.start;
+      var touche = false;
+      for (var j = k; j < retenus.length && retenus[j].start < e.end; j++) {
+        touche = true;
+        final r = retenus[j];
+        if (r.start > curseur) {
+          final reste = _entiteReduite(text, e, curseur, r.start);
+          if (reste != null) res.add(reste);
+        }
+        if (r.end > curseur) curseur = r.end;
+      }
+      if (!touche) {
+        res.add(e);
+      } else if (curseur < e.end) {
+        final reste = _entiteReduite(text, e, curseur, e.end);
+        if (reste != null) res.add(reste);
+      }
+    }
+    return res..sort((a, b) => a.start - b.start);
+  }
+
+  /// [e] réduite à `[debut, fin)` (blancs de bord retirés), ou `null` si rien
+  /// de lisible ne reste (aucune lettre ni chiffre).
+  static DetectedEntity? _entiteReduite(
+    String text,
+    DetectedEntity e,
+    int debut,
+    int fin,
+  ) {
+    while (debut < fin && text.codeUnitAt(debut) <= 0x20) {
+      debut++;
+    }
+    while (fin > debut && text.codeUnitAt(fin - 1) <= 0x20) {
+      fin--;
+    }
+    final v = text.substring(debut, fin);
+    if (!RegExp(r'[\wÀ-ÿ]').hasMatch(v)) return null;
+    return DetectedEntity(
+      type: e.type,
+      start: debut,
+      end: fin,
+      value: v,
+      confidence: e.confidence,
+      tier: e.tier,
+      provenance: e.provenance,
+    );
+  }
+
+  List<DetectedEntity> _detectLecture(String text) {
     final base = _detecter(text);
     var resultats = base;
     // Deuxième lecture sur la copie où `_` et `.` séparent des mots (P2-71) : ses
@@ -1345,7 +1549,22 @@ final class NameDetector implements EntityDetector {
       // est le patronyme, non un établissement.
       final finSigle =
           _finSigleCommePatronyme(text, name, match.start, match.end);
-      final fin = finSigle ?? match.end;
+      // P2-440 : « Dr Pierre DUBOIS Claire DE FABRE » — le nom reconnu finit sur
+      // un prénom suivi d'une particule en capitales : le patronyme en fait
+      // partie.
+      var finParticule = match.end;
+      if (finSigle == null &&
+          _looksLikeKnownFirstName(name.split(_ecart).last)) {
+        final ecart = _ecart.matchAsPrefix(text, match.end);
+        final f =
+            ecart == null ? null : _finParticuleCapitales(text, ecart.end);
+        if (f != null &&
+            !claimed.overlaps(match.end, f) &&
+            !_sigleTouchePar(text, match.start, f)) {
+          finParticule = f;
+        }
+      }
+      final fin = finSigle ?? finParticule;
       results.add(
         DetectedEntity(
           type: EntityType.nom,
@@ -1553,6 +1772,24 @@ final class NameDetector implements EntityDetector {
       claimed.add(start, match.end);
     }
 
+    // P2-440 (reprise de #793) : patronymes établis par une première mention à
+    // particule en capitales (« Claire DE FABRE » : fabre → [de]), lus au fil
+    // des noms déjà retenus, pour que leurs mentions suivantes en casse de
+    // titre (« De Fabre Pierre ») gardent leur particule.
+    final particulesEtablies = <String, List<String>>{};
+    var sourcesVues = 0;
+    List<String>? particulesDe(String mot) {
+      for (; sourcesVues < surnameSources.length; sourcesVues++) {
+        final n = _nomAParticuleCapitales(
+          surnameSources[sourcesVues].trim().split(RegExp(r'\s+')),
+        );
+        if (n != null) {
+          particulesEtablies.putIfAbsent(n.$1.toLowerCase(), () => n.$2);
+        }
+      }
+      return particulesEtablies[mot.toLowerCase()];
+    }
+
     List<(int, int)>? voisins;
     for (final match in _capitalizedWord.allMatches(text)) {
       final word = match.group(0)!;
@@ -1585,8 +1822,8 @@ final class NameDetector implements EntityDetector {
       final hasFreeLastNameAfter =
           after != null && !claimed.overlaps(after.start, after.end);
 
-      final int start;
-      final int end;
+      int start;
+      int end;
       final double confidence;
       if (hasFreeLastNameBefore && hasFreeLastNameAfter) {
         // Un mot capitalisé de chaque côté (« Appeler Pierre Dupont », « Patient
@@ -1607,6 +1844,31 @@ final class NameDetector implements EntityDetector {
         start = match.start;
         end = match.end;
         confidence = 0.5;
+      }
+      // P2-440 : « Claire DE FABRE », « LE GALL Claire » — la particule en
+      // capitales rattache le patronyme au prénom (décision 77).
+      var debutNom = start;
+      var finNom = end;
+      if (hasFreeLastNameAfter && end == after.end) {
+        final f = _finParticuleCapitales(text, after.start);
+        if (f != null && !claimed.overlaps(after.start, f)) finNom = f;
+      }
+      if (hasFreeLastNameBefore && start == before.start) {
+        final motAvant = text.substring(before.start, before.end);
+        final d = _debutParticuleCapitales(
+          text,
+          before.start,
+          before.end,
+          titreParticules: motAvant == motAvant.toUpperCase()
+              ? null
+              : particulesDe(motAvant),
+        );
+        if (d != null && !claimed.overlaps(d, before.start)) debutNom = d;
+      }
+      if ((debutNom != start || finNom != end) &&
+          !_sigleTouchePar(text, debutNom, finNom)) {
+        start = debutNom;
+        end = finNom;
       }
       results.add(
         DetectedEntity(
@@ -1631,18 +1893,35 @@ final class NameDetector implements EntityDetector {
         if (patro != null &&
             !claimed.overlaps(patro.start, patro.end) &&
             !_touche(voisins ??= _candidatsVoisins(text), patro)) {
-          final valeur = text.substring(patro.start, patro.end);
+          // P2-440 : « LE GALL, Pierre » — la particule en capitales fait partie
+          // du patronyme.
+          var debutPatro = patro.start;
+          final motPatro = text.substring(patro.start, patro.end);
+          final dp = _debutParticuleCapitales(
+            text,
+            patro.start,
+            patro.end,
+            titreParticules: motPatro == motPatro.toUpperCase()
+                ? null
+                : particulesDe(motPatro),
+          );
+          if (dp != null &&
+              !claimed.overlaps(dp, patro.start) &&
+              !_sigleTouchePar(text, dp, patro.end)) {
+            debutPatro = dp;
+          }
+          final valeur = text.substring(debutPatro, patro.end);
           results.add(
             DetectedEntity(
               type: EntityType.nom,
-              start: patro.start,
+              start: debutPatro,
               end: patro.end,
               value: valeur,
               confidence: 0.5,
             ),
           );
           surnameSources.add(valeur);
-          claimed.add(patro.start, patro.end);
+          claimed.add(debutPatro, patro.end);
         }
       }
     }
@@ -1762,19 +2041,33 @@ final class NameDetector implements EntityDetector {
           start = match.start;
           end = match.end;
         }
+        // P2-440 : la particule en capitales qui précède le patronyme établi
+        // (« LE GALL rappelle ») fait partie du nom.
+        var debutMention = start;
+        final d = _debutParticuleCapitales(
+          text,
+          match.start,
+          match.end,
+          titreParticules: particulesDe(word),
+        );
+        if (d != null &&
+            !claimed.overlaps(d, match.start) &&
+            !_sigleTouchePar(text, d, end)) {
+          debutMention = d;
+        }
         results.add(
           DetectedEntity(
             type: EntityType.nom,
-            start: start,
+            start: debutMention,
             end: end,
-            value: text.substring(start, end),
+            value: text.substring(debutMention, end),
             confidence: 0.6,
             provenance: tournureSeule.contains(word.toLowerCase())
                 ? Provenance.tournure
                 : null,
           ),
         );
-        claimed.add(start, end);
+        claimed.add(debutMention, end);
         // P2-429 : un patronyme établi, seul (aucun mot capitalisé libre
         // derrière lui), ouvre une énumération (« FABRE, COSTA sont venus »).
         if (!hasFreeWordAfter) {
@@ -1785,6 +2078,262 @@ final class NameDetector implements EntityDetector {
 
     results.sort((a, b) => a.start - b.start);
     return results;
+  }
+
+  /// Particules écrites en capitales (« DE FABRE », « LE GALL »), que la
+  /// particule de [_unite] (minuscules ou casse de titre) ne reconnaît pas
+  /// (P2-440). Les formes élidées (« D'ANGELO ») sont déjà un seul mot.
+  static const Set<String> _particulesCapitales = {
+    'DE', 'DU', 'DES', 'LE', 'LA', 'LES', 'VAN', 'VON', 'DER', 'DEN', 'DEL',
+    'DELLA', 'DI', 'DA', 'TER', 'TEN', 'EL', 'AL', 'BEN', 'BIN', //
+  };
+
+  static final RegExp _motDebutDePhrase = RegExp('^(?:$_debutsDePhrase)\$');
+
+  /// Mot tout en capitales (deux lettres au moins) qui peut être un patronyme :
+  /// ni particule, ni sigle exclu ou de structure, ni mot de cadre, d'usage ou
+  /// d'établissement, ni mot écarté des noms, ni type de voie, ni commune (mêmes
+  /// refus que l'énumération de P2-429 : « Claire DE RETOUR », « Claire DE
+  /// PARIS » ne sont pas prolongés).
+  static bool _motCapitalesPatronyme(String mot) {
+    // Fonction pure d'un mot : mémorisée (mémoire bornée) car chaque nom à
+    // particule la rappelle (3e reprise de #793, coût).
+    final connu = _motsPatronymes[mot];
+    if (connu != null) return connu;
+    if (_motsPatronymes.length >= 4096) _motsPatronymes.clear();
+    return _motsPatronymes[mot] = _lireMotCapitalesPatronyme(mot);
+  }
+
+  static final Map<String, bool> _motsPatronymes = {};
+
+  static bool _lireMotCapitalesPatronyme(String mot) {
+    if (mot.runes.length < 2 ||
+        mot != mot.toUpperCase() ||
+        mot == mot.toLowerCase() ||
+        _particulesCapitales.contains(mot) ||
+        _isExcludedAcronym(mot) ||
+        _siglesDeStructure.contains(mot) ||
+        _motsCadreCapitales.contains(mot) ||
+        _estMotDEtablissement(mot) ||
+        _estMotEcarte(mot) ||
+        _lieuxEtServicesApresParticule.contains(_cleCommune(mot))) {
+      return false;
+    }
+    final bas = mot.toLowerCase();
+    return !_typesDeVoie.contains(bas) &&
+        !_motsDeStructure.contains(bas) &&
+        !_motsDUsage.contains(_foldAccents(bas)) &&
+        !_motDebutDePhrase.hasMatch(mot) &&
+        _motDeContexteEstUnNom(mot, exclureCommunes: true);
+  }
+
+  static final RegExp _particuleCapitalesMot = RegExp(
+    '(?:${_particulesCapitales.join('|')})(?![\\wÀ-ÿ\'’-])',
+  );
+
+  /// Lieux, établissements et services qui s'écrivent avec un article ou une
+  /// particule en capitales (« LE CREUSOT », « LA POSTE », « DE LA SOURCE »)
+  /// et que la règle de P2-440 ne prend pas pour un patronyme (reprise de #793 :
+  /// sans cette liste, « Claire LA ROCHELLE » perdait « ROCHELLE » au LLM).
+  /// Clés au format de [_cleCommune]. Ne contient **aucun** mot qui soit aussi un
+  /// patronyme courant (« LE BLANC », « LE ROUX », « LE MAIRE », « LA FONTAINE »,
+  /// « DU BOIS » restent des noms : dans le doute on masque, `LIMITES.md`), même
+  /// si le référentiel des communes les connaît. Liste courte et assumée : un
+  /// lieu absent d'ici est masqué comme un nom, jamais l'inverse.
+  static const Set<String> _lieuxEtServicesApresParticule = {
+    // Communes à article ou grandes villes que le référentiel n'écrit pas en
+    // plusieurs mots (les communes composées sont lues par
+    // [_commenceParUneCommune]).
+    'CREUSOT', 'CANNET', 'CIOTAT', 'ULIS', 'ROCHELLE', 'HAVRE', 'MANS',
+    'BAULE', 'TOUQUET', 'BOUSCAT', 'LILAS', 'COURNEUVE', 'DEFENSE', 'TAMPON',
+    'TRONCHE', 'RICAMARIE', 'LONDRES', 'BRUXELLES', 'GENEVE', 'MADRID',
+    'BERLIN', 'LISBONNE', 'MONTREAL',
+    // Services et noms d'établissements « Les Tilleuls », « La Poste ».
+    'POSTE', 'GARE', 'MAIRIE', 'ECOLE', 'SOURCE', 'VAL', 'VALLEE', 'PLAGE',
+    'FORET', 'COLLINE', 'TILLEULS', 'ATELIERS', 'CHENES', 'PEUPLIERS',
+    'ACACIAS', 'CHARMILLES', 'BRUYERES', 'ROSIERS', 'MARRONNIERS', 'MIMOSAS',
+    'GLYCINES', 'HIRONDELLES', 'MOUETTES', 'ORMEAUX', 'CERISIERS', 'OLIVIERS',
+  };
+
+  /// Toutes les communes du référentiel écrites en plusieurs mots (article
+  /// initial retiré) : « PUY EN VELAY », « ROCHE SUR YON », « BLANC MESNIL ».
+  static final Set<String> _communesComposees = {
+    for (final lot in communesParDepartement.values)
+      for (final k in lot.split('\n'))
+        if (k.contains(' ')) k,
+  };
+
+  static final RegExp _motBrut = RegExp("[\\wÀ-ÿ'’-]+");
+
+  /// P2-440 : vrai si les mots qui commencent en [debut] forment, en les prenant
+  /// deux à six, le nom d'une grande commune (« LE HAVRE ») ou d'une commune
+  /// composée du référentiel (« LE PUY EN VELAY », « LA ROCHE-SUR-YON »), avec
+  /// ou sans les particules du début : la particule en fait alors partie, le
+  /// nom n'est pas prolongé (repris de #793 : le garde-fou ne couvrait que les
+  /// communes de 100 000 habitants). Les communes d'un seul mot sont lues par
+  /// [_lieuxEtServicesApresParticule], car beaucoup sont aussi des patronymes
+  /// (« LE BLANC »).
+  static bool _commenceParUneCommune(String text, int debut) {
+    // Mémorisé par texte et par position : la même position est relue par les
+    // quatre branches de la règle (coût, 3e reprise de #793).
+    if (!identical(_communeTexte, text)) {
+      _communeTexte = text;
+      _communeMemo.clear();
+    }
+    return _communeMemo[debut] ??= _lireCommune(text, debut);
+  }
+
+  static String? _communeTexte;
+  static final Map<int, bool> _communeMemo = {};
+
+  /// Premiers mots de toutes les communes lues par [_lireCommune] (articles
+  /// compris) : un début de fenêtre absent d'ici ne peut pas ouvrir une commune,
+  /// ce qui évite de composer et normaliser les fenêtres de six mots.
+  static final Set<String> _premiersMotsCommunes = {
+    'LE', 'LA', 'LES', 'L', //
+    for (final k in communesGrandes) k.split(' ').first,
+    for (final k in _communesComposees) k.split(' ').first,
+  };
+
+  static bool _lireCommune(String text, int debut) {
+    final mots = <String>[];
+    var i = debut;
+    for (var n = 0; n < 6; n++) {
+      final m = _motBrut.matchAsPrefix(text, i);
+      if (m == null) break;
+      mots.add(m.group(0)!);
+      final e = _ecart.matchAsPrefix(text, m.end);
+      if (e == null) break;
+      i = e.end;
+    }
+    for (var k = 0; k < mots.length; k++) {
+      if (k > 0 && !_particulesCapitales.contains(mots[k - 1])) break;
+      if (!_premiersMotsCommunes
+          .contains(_cleCommune(mots[k]).split(' ').first)) {
+        continue;
+      }
+      for (var n = k + 1; n <= mots.length; n++) {
+        final cle = _cleCommune(mots.sublist(k, n).join(' '));
+        if (n - k >= 2 && communesGrandes.contains(cle)) return true;
+        final jetons = cle.split(' ');
+        final sansArticle = jetons.length > 1 &&
+                const {'LE', 'LA', 'LES', 'L'}.contains(jetons.first)
+            ? jetons.sublist(1)
+            : jetons;
+        if (sansArticle.length >= 2 &&
+            _communesComposees.contains(sansArticle.join(' '))) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /// P2-440 : fin du nom qui commence en [debut] par une à trois particules en
+  /// capitales (« DE FABRE », « DE LA ROCHE ») suivies d'un mot en capitales
+  /// qui peut être un patronyme, ou `null`. Blancs horizontaux seulement.
+  static int? _finParticuleCapitales(String text, int debut) {
+    if (!_regleParticuleActive) return null;
+    var i = debut;
+    var nb = 0;
+    while (nb < 3) {
+      final p = _particuleCapitalesMot.matchAsPrefix(text, i);
+      if (p == null) break;
+      final ecart = _ecart.matchAsPrefix(text, p.end);
+      if (ecart == null) return null;
+      i = ecart.end;
+      nb++;
+    }
+    if (nb == 0 || _commenceParUneCommune(text, debut)) return null;
+    final mot = _capitalizedWord.matchAsPrefix(text, i);
+    if (mot == null || !_motCapitalesPatronyme(mot.group(0)!)) return null;
+    return mot.end;
+  }
+
+  /// Motifs « particules juste avant » déjà compilés (clé : les formes).
+  static final Map<String, RegExp> _avantParticule = {};
+
+  /// P2-440 : début du nom quand le patronyme [debut, fin) est précédé d'une à
+  /// trois particules en capitales (« LE GALL »), ou `null`. [titreParticules] :
+  /// les particules (en minuscules, dans l'ordre) de la première mention en
+  /// capitales qui a établi ce patronyme (« Claire DE FABRE » : `['de']`) ; ses
+  /// mentions suivantes (« De Fabre », « Van Der Berg ») portent alors aussi leur
+  /// particule en casse de titre, que `main` masquait par accident (la
+  /// particule était prise pour le patronyme établi). Seules sont lues celles
+  /// qui terminent la liste établie, dans l'ordre : l'article d'une phrase
+  /// (« Le FABRE rappelle » après « DE FABRE ») n'est pas une particule
+  /// (reprise de #793).
+  static int? _debutParticuleCapitales(
+    String text,
+    int debut,
+    int fin, {
+    List<String>? titreParticules,
+  }) {
+    if (!_regleParticuleActive) return null;
+    if (titreParticules == null &&
+        !_motCapitalesPatronyme(text.substring(debut, fin))) {
+      return null;
+    }
+    var d = debut;
+    for (var nb = 0; nb < 3; nb++) {
+      final String formes;
+      if (titreParticules == null) {
+        formes = _particulesCapitales.join('|');
+      } else {
+        // La particule attendue est la plus proche du patronyme qui reste dans
+        // la liste établie ; une particule qui n'y est pas arrête la lecture.
+        final restant = titreParticules.length - nb;
+        if (restant <= 0) break;
+        final p = titreParticules[restant - 1];
+        formes = '${p.toUpperCase()}|${p[0].toUpperCase()}${p.substring(1)}';
+      }
+      final re = _avantParticule.putIfAbsent(
+        formes,
+        () => RegExp("(?<![\\wÀ-ÿ'’-])(?:$formes)$_h+\$"),
+      );
+      final fen = d > 16 ? d - 16 : 0;
+      final m = re.firstMatch(text.substring(fen, d));
+      if (m == null) break;
+      d = fen + m.start;
+    }
+    if (d == debut || _commenceParUneCommune(text, d)) return null;
+    return d;
+  }
+
+  /// P2-440 : patronyme d'un nom à particule en capitales lu en mots : prénom
+  /// connu, particules, patronyme (« Claire DE FABRE ») ou particules, patronyme,
+  /// prénom connu (« LE GALL Claire »). Le patronyme est le mot qui n'est pas une
+  /// particule ; `null` sinon (les noms à deux mots gardent leur règle).
+  static String? _patronymeAParticuleCapitales(List<String> mots) =>
+      _nomAParticuleCapitales(mots)?.$1;
+
+  /// Comme [_patronymeAParticuleCapitales], avec les particules (en
+  /// minuscules, dans l'ordre) qui le précèdent dans cette première mention.
+  static (String, List<String>)? _nomAParticuleCapitales(List<String> mots) {
+    if (!_regleParticuleActive) return null;
+    if (mots.length < 3) return null;
+    final premier = mots.first;
+    final dernier = mots.last;
+    if (_looksLikeKnownFirstName(premier) &&
+        !_particulesCapitales.contains(premier) &&
+        mots.sublist(1, mots.length - 1).every(_particulesCapitales.contains) &&
+        _motCapitalesPatronyme(dernier)) {
+      return (
+        dernier,
+        [for (final p in mots.sublist(1, mots.length - 1)) p.toLowerCase()],
+      );
+    }
+    if (_looksLikeKnownFirstName(dernier) &&
+        !_particulesCapitales.contains(dernier) &&
+        _particulesCapitales.contains(premier) &&
+        mots.sublist(0, mots.length - 2).every(_particulesCapitales.contains) &&
+        _motCapitalesPatronyme(mots[mots.length - 2])) {
+      return (
+        mots[mots.length - 2],
+        [for (final p in mots.sublist(0, mots.length - 2)) p.toLowerCase()],
+      );
+    }
+    return null;
   }
 
   /// Sigles de structure qu'un patronyme peut porter (« Mas », « Fam »),
@@ -1853,18 +2402,34 @@ final class NameDetector implements EntityDetector {
   /// il n'a lieu que lorsque la règle du sigle allait s'appliquer.
   static bool _sigleTouchePar(String text, int debut, int fin) {
     if (_filetEnCours) return false;
-    _filetEnCours = true;
-    try {
-      for (final d in _voisinsDuSigle) {
-        for (final e in d.detect(text)) {
-          if (e.start < fin && debut < e.end) return true;
-        }
+    // Les voisins relisent le texte ENTIER à chaque appel : sur un long texte
+    // plein de noms à particule, cela coûtait un temps quadratique (3e reprise
+    // de #793 : × 72 à 16 Kio). Ils sont purs : leurs empans sont calculés une
+    // fois par texte (même objet) et relus ensuite.
+    var empans = _empansVoisins;
+    if (empans == null || !identical(_empansVoisinsTexte, text)) {
+      _filetEnCours = true;
+      try {
+        empans = [
+          for (final d in _voisinsDuSigle)
+            for (final e in d.detect(text)) (e.start, e.end),
+        ];
+      } finally {
+        _filetEnCours = false;
       }
-    } finally {
-      _filetEnCours = false;
+      _empansVoisins = empans;
+      _empansVoisinsTexte = text;
+    }
+    for (final (s, e) in empans) {
+      if (s < fin && debut < e) return true;
     }
     return false;
   }
+
+  /// Empans des voisins du sigle pour [_empansVoisinsTexte], vidés à la fin de
+  /// [detect] (aucun texte conservé entre deux appels).
+  static List<(int, int)>? _empansVoisins;
+  static String? _empansVoisinsTexte;
 
   /// P2-439 (décision 77) : fin du sigle de structure qui suit immédiatement un
   /// prénom connu [prenom] (un seul mot, déjà reconnu derrière une civilité),
@@ -2009,6 +2574,10 @@ final class NameDetector implements EntityDetector {
     }
     final name = words.join(' ');
     if (confidence == 0.9) return _extractSurname(confidence, name);
+    if (confidence == 0.6) {
+      final aParticule = _patronymeAParticuleCapitales(words);
+      if (aParticule != null) return _cleDEtat(aParticule, value);
+    }
     if (confidence == 0.6 && words.length == 2) {
       final firstIsFirstName = _looksLikeKnownFirstName(words[0]);
       final secondIsFirstName = _looksLikeKnownFirstName(words[1]);
@@ -2016,6 +2585,31 @@ final class NameDetector implements EntityDetector {
       return firstIsFirstName ? words[1] : words[0];
     }
     return null;
+  }
+
+  /// Clé d'état de dossier d'un nom à particule en capitales : le patronyme que
+  /// lit la règle de P2-440 (« FABRE »), suivi de ceux que `main` aurait établis
+  /// avec la même mention (« DE » pour « Claire DE FABRE », lu comme « Claire
+  /// DE ») : sans eux, la lecture sans règle du message suivant d'un dossier
+  /// (« De Fabre rappelle. ») n'est plus celle de `main` et masque moins
+  /// (3e reprise de #793). Voir [etatsDePatronymes]. Un nom que `main` lisait
+  /// pareil (« LE GALL Claire ») garde une clé simple.
+  static String _cleDEtat(String patronyme, String value) {
+    final anciens = <String>{};
+    final avant = _regleParticuleActive;
+    try {
+      _regleParticuleActive = false;
+      for (final e in const NameDetector()._detectLecture(value)) {
+        if (e.type != EntityType.nom) continue;
+        final a = patronymeEtabli(e.value, e.confidence);
+        if (a != null) anciens.add(a);
+      }
+    } finally {
+      _regleParticuleActive = avant;
+    }
+    anciens.remove(patronyme);
+    if (anciens.isEmpty) return patronyme;
+    return [patronyme, ...anciens].join(_sepEtat);
   }
 
   /// Patronyme extrait d'une mention **certaine** (civilité, ou couple
@@ -2029,6 +2623,8 @@ final class NameDetector implements EntityDetector {
   /// gonfler le nombre de mots et empêcherait toute extraction.
   static String? _extractSurname(double confidence, String value) {
     final words = value.trim().split(RegExp(r'\s+'));
+    final aParticule = _patronymeAParticuleCapitales(words);
+    if (aParticule != null) return aParticule;
     if (words.length == 1) {
       // Un seul mot : fiable uniquement depuis la civilité (confiance
       // 0.9), où le mot qui suit « Dr »/« Mme »/etc. est conventionnellement

@@ -1068,7 +1068,10 @@ List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
             detecteur.name == 'nom_minuscules')
           LegacyDetectorAdapter(
             NomMinusculesDetector(
-              knownSurnames: Set.of(patronymes),
+              // Clés composées de P2-440 : décomposées, comme pour `NameDetector`.
+              knownSurnames: Set.of(
+                NameDetector.etatsDePatronymes(patronymes).tete,
+              ),
               formesVerbales: formesVerbales,
             ),
             DetectorTier.reference,
