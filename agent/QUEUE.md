@@ -501,6 +501,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-440 | code | Patronymes en clair, partie 3 : particule en capitales (« Claire DE FABRE », « LE GALL Claire »), première et seconde mention ; une seule règle, après P2-439 (point 77) | P2-439 | à faire |
 | P2-441 | code | Export AIPD : rubriques CNIL, mention de la décision 73 en constante unique, reformulations prudentes (mise en œuvre de la spec P2-420, décision du 8 décembre, point 80) | P2-420 | fusionnée |
 | P2-442 | code | Sas : contrôle d'hôte contournable par `X-Forwarded-Host` (DNS rebinding) ; `/v1/restore` peut rendre en clair les valeurs d'une session (sonde sur #784, 8 décembre ; décision 81) | — | à faire |
+| P2-443 | spec | Bilan des chantiers 🟡 et ⚪ des phases 2 et 3 de `ROADMAP.md` confronté au code de `main` : ce qui est livré, ce qui manque pour passer au vert, découpage en tâches d'une règle ou d'une brique chacune, et ce qui exige l'avis du mainteneur (dépendance native, nouveau langage, périmètre) (décision 82) | — | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | à faire |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -3966,3 +3967,25 @@ Fini quand : les cas 11 et 12 du rapport de la sonde refusés (403) ; un appel l
 aucune valeur ni identifiant de session dans la réponse d'erreur ; `LIMITES.md` mis à jour si la
 limite y figurait.
 
+### P2-443 — Bilan des phases 2 et 3 et découpage (spec)
+
+Le mainteneur veut que l'agent A poursuive le développement des phases de `ROADMAP.md`
+(8 décembre). Plusieurs puces 🟡 ont peut-être avancé sans que la feuille de route suive (par
+exemple « régions non calculées » alors que `GeoHierarchy.regionOfDep` existe ; échelle de dates
+« non branchée dans le pipeline »). Avant d'écrire du code, faire le point sur pièces.
+
+À faire, dans `agent/specs/P2-443.md`, sans aucune ligne de code de production :
+1. Pour chaque puce 🟡 et ⚪ des phases 2 et 3 : état réel sur `main` (fichiers, tests, API
+   publique, branchement dans `Ecluse.redact` ou non), avec le chemin des fichiers lus.
+2. Ce qui manque pour la passer au vert, découpé en tâches d'une seule brique chacune
+   (type, fichiers prévus, critère « fini quand », mesure avant/après si détection).
+3. Classer chaque tâche : **faisable par A** (Dart pur, sans dépendance nouvelle, hors
+   `name_detector.dart` et hors périmètre de C) ou **avis du mainteneur requis** (dépendance pub ou
+   pip, bibliothèque native, nouveau langage — SDK Python, JS/TS —, réseau, image/son, offre
+   payante, chantier gelé comme le NER).
+4. Proposer un ordre pour les tâches faisables par A, en commençant par ce qui sert un premier
+   client (rapport de risque, généralisation sur demande, aperçu).
+5. Lister les écarts entre `ROADMAP.md`/`LIMITES.md` et le code (sans les corriger).
+
+Fini quand : la spec couvre toutes les puces non vertes des phases 2 et 3, chaque tâche proposée
+a ses fichiers et son critère de fin, et la PR dit ce que le mainteneur doit trancher.

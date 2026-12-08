@@ -1749,3 +1749,13 @@ restent révisables par le mainteneur.
     fuite ancienne sérieuse : le contrôle d'hôte du sas se contourne par `X-Forwarded-Host`, et
     `/v1/restore` peut alors rendre en clair les valeurs d'une session à une page de « DNS
     rebinding ». Elle devient P2-442, première tâche de l'agent C, avant P2-430 et P2-434.
+
+82. **Agent A sur la suite des phases (arbitrage du mainteneur, 8 décembre ; découpage décidé par
+    le pilote, révisable).** Le mainteneur demande que l'agent A poursuive le développement des
+    phases de `ROADMAP.md`. Première tâche : P2-443, une spec qui confronte les puces 🟡 et ⚪ des
+    phases 2 et 3 au code de `main` et les découpe en tâches. Les tâches Dart pur, sans dépendance
+    nouvelle, sont ensuite inscrites pour A dans l'ordre proposé ; celles qui exigent une dépendance,
+    une bibliothèque native (transcription vocale), un nouveau langage (SDK Python, JS/TS), le
+    réseau ou la réouverture du NER restent soumises au critère GO/STOP du mainteneur. Les lots de B
+    (détection) et de C (sécurité) ne changent pas.
+
