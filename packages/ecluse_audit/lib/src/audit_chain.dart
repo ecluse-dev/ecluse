@@ -35,10 +35,14 @@ abstract final class AuditChain {
       // l'écrirait dans son toString.
       throw ArgumentError('engine : forme non admise');
     }
-    final knownTypes = EntityType.values.map((t) => t.name).toSet();
+    final knownTypes = op == AuditOp.generalisation
+        ? FormesAudit.generalisationsConnues
+        : EntityType.values.map((t) => t.name).toSet();
     for (final e in counts.entries) {
       if (!knownTypes.contains(e.key)) {
-        throw ArgumentError('counts : type d\'entité inconnu');
+        throw ArgumentError(op == AuditOp.generalisation
+            ? 'counts : généralisation inconnue'
+            : 'counts : type d\'entité inconnu');
       }
       if (e.value < 0) throw ArgumentError('counts : compte négatif');
       if (e.value > compteMaximal) {
@@ -62,7 +66,14 @@ abstract final class AuditChain {
     if (op == AuditOp.secretsRefused && !secretSeul) {
       throw ArgumentError('counts : un compte de secret requis');
     }
+    if (op == AuditOp.generalisation && cleaned.isEmpty) {
+      throw ArgumentError('counts : au moins une généralisation requise');
+    }
+    final version = op == AuditOp.generalisation
+        ? auditSchemaVersion
+        : auditSchemaVersionBase;
     final hashable = AuditEntry(
+      version: version,
       seq: previous == null ? 0 : previous.seq + 1,
       ts: _minuteStamp(at),
       engine: engine,
@@ -73,6 +84,7 @@ abstract final class AuditChain {
       hash: '',
     );
     return AuditEntry(
+      version: version,
       seq: hashable.seq,
       ts: hashable.ts,
       engine: engine,

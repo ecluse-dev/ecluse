@@ -11,7 +11,13 @@ enum AuditOp {
   /// Envoi refusé parce que le texte contenait au moins un secret
   /// (`Ecluse.redact(refuseSecrets: true)`). Ajouté au schéma version 2
   /// (décision P2-96a n° 3) ; seul compte admis : `secret`.
-  secretsRefused('secrets_refused');
+  secretsRefused('secrets_refused'),
+
+  /// Généralisations appliquées sur demande de l'application (âge, lieu,
+  /// profession, pathologie, date de naissance), P2-446. Ajouté au schéma
+  /// version 3 ; ses comptes sont par **dimension et palier**
+  /// ([FormesAudit.cleGeneralisation]), jamais par valeur.
+  generalisation('generalisation');
 
   const AuditOp(this.wire);
 
@@ -41,7 +47,19 @@ enum AuditReason {
 /// Version 2 (P2-96) : opération `secrets_refused`. La forme canonique ne
 /// change pas ; une entrée de version 1 reste vérifiable telle quelle, car sa
 /// version fait partie de ce qui est haché.
-const int auditSchemaVersion = 2;
+///
+/// Version 3 (P2-446) : opération `generalisation`. La forme canonique ne
+/// change pas non plus : les entrées des versions 1 et 2 restent vérifiables.
+///
+/// [auditSchemaVersion] est la plus haute version **lue**. Une entrée est
+/// écrite à la plus basse version qui la décrit ([auditSchemaVersionBase], 2,
+/// sauf `generalisation`, 3) : les entrées `redact`, `ingest_refused` et
+/// `secrets_refused` gardent donc exactement les octets, et les hachages,
+/// qu'elles avaient avant le schéma 3.
+const int auditSchemaVersion = 3;
+
+/// Version d'écriture des opérations d'avant le schéma 3.
+const int auditSchemaVersionBase = 2;
 
 /// Valeur de `prev` de la première entrée (`seq` 0) : 64 zéros hexadécimaux.
 final String auditGenesisHash = '0' * 64;
@@ -118,6 +136,9 @@ final class AuditEntry {
     }
     if (op.single == AuditOp.secretsRefused && version < 2) {
       throw const FormatException('secrets_refused avant le schéma 2');
+    }
+    if (op.single == AuditOp.generalisation && version < 3) {
+      throw const FormatException('generalisation avant le schéma 3');
     }
     return AuditEntry(
       version: version,
@@ -222,6 +243,37 @@ const int auditCompteMaximal = 1000000;
 abstract final class FormesAudit {
   /// Mention affichée à la place d'un moteur de forme inconnue.
   static const String moteurNonStandard = 'moteur non standard';
+
+  /// Dimensions généralisables et nombre de paliers de chacune (P2-446). Les
+  /// paliers sont ceux des échelles d'`ecluse_reid` : lieu 1 à 4 (département,
+  /// région, grande zone, France), âge 1 à 4 (tranche de 5 ans, de 10 ans,
+  /// seuil des grands âges, retrait), profession 1 à 3, pathologie 1 à 2,
+  /// date de naissance 1 à 4 (mois-année, année, tranche d'âge, décennie).
+  static const Map<String, int> dimensionsGeneralisables = {
+    'lieu': 4,
+    'age': 4,
+    'profession': 3,
+    'pathologie': 2,
+    'date_naissance': 4,
+  };
+
+  /// Clés admises dans les comptes d'une entrée `generalisation` :
+  /// `dimension.palier`. Liste fermée : une clé libre pourrait être une valeur.
+  static final Set<String> generalisationsConnues = {
+    for (final d in dimensionsGeneralisables.entries)
+      for (var p = 1; p <= d.value; p++) '${d.key}.$p',
+  };
+
+  /// Clé de compte pour [dimension] au [palier] (`lieu.1`). Lève
+  /// [ArgumentError] (message fixe) si le couple n'est pas dans la liste
+  /// fermée.
+  static String cleGeneralisation(String dimension, int palier) {
+    final cle = '$dimension.$palier';
+    if (!generalisationsConnues.contains(cle)) {
+      throw ArgumentError('généralisation : dimension ou palier inconnu');
+    }
+    return cle;
+  }
 
   /// Noms de détecteurs qu'une sortie peut recopier : les types d'entité et
   /// les variantes livrées avec Écluse. Un nom fourni par l'application est un

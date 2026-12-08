@@ -198,6 +198,15 @@ abstract final class AipdRendu {
                   'non affichés)',
           ]);
 
+    final generalisations = x.generalisations.isEmpty
+        ? const <String>[]
+        : [
+            'Généralisations appliquées sur demande de l\'application, par '
+                'dimension et palier (jamais la valeur ; un compte inférieur à '
+                '${x.seuil} est donné « moins de ${x.seuil} ») :',
+            ..._liste(x.generalisations).map((l) => '  $l'),
+          ];
+
     final moteurs = faits(() => [
           if (x.entites.isNotEmpty)
             'Types détectés : ${(x.entites.keys.toList()..sort()).join(', ')}.',
@@ -237,6 +246,7 @@ abstract final class AipdRendu {
                 'taux de couverture.',
             ...faits(() => [
                   ...entites,
+                  ...generalisations,
                   'Refus par code de motif :',
                   if (x.refus.isEmpty)
                     '  (aucun)'
