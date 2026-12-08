@@ -500,6 +500,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-439 | code | Patronymes en clair, partie 2 : sigle porté comme patronyme derrière un prénom (« Mme Claire MAS ») ; une seule règle, après P2-438 (point 77) | P2-438 | à faire |
 | P2-440 | code | Patronymes en clair, partie 3 : particule en capitales (« Claire DE FABRE », « LE GALL Claire »), première et seconde mention ; une seule règle, après P2-439 (point 77) | P2-439 | à faire |
 | P2-441 | code | Export AIPD : rubriques CNIL, mention de la décision 73 en constante unique, reformulations prudentes (mise en œuvre de la spec P2-420, décision du 8 décembre, point 80) | P2-420 | fusionnée |
+| P2-442 | code | Sas : contrôle d'hôte contournable par `X-Forwarded-Host` (DNS rebinding) ; `/v1/restore` peut rendre en clair les valeurs d'une session (sonde sur #784, 8 décembre ; décision 81) | — | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | à faire |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -3947,4 +3948,21 @@ Mise en œuvre de `agent/specs/P2-420.md` : fichiers prévus et « Fini quand »
 - `toTexte()` gardé court et aligné ;
 - texte type au conditionnel sur ce que fait le sas ;
 - limites en fin de document, mentions d'honnêteté en tête, sans répétition par rubrique.
+
+### P2-442 — Sas : contrôle d'hôte contournable par `X-Forwarded-Host` (code)
+
+Constat de la sonde sur #784 (8 décembre, cas 11 et 12, fuite ancienne) : le sas contrôle
+`request.requestedUri.host`, que `dart:io` construit à partir de `X-Forwarded-Host` quand cet en-tête
+est présent. Une page de « DNS rebinding » (même origine une fois rebindée) peut poser cet en-tête
+sans requête CORS préalable, passer le contrôle, et obtenir de `POST /v1/restore` les valeurs en
+clair d'une session dont elle connaît l'identifiant. La démo lit l'en-tête `Host` brut et refuse (403).
+
+À faire : le sas lit l'en-tête `Host` brut (comme la démo) et ignore `X-Forwarded-Host`,
+`Forwarded` et `X-Forwarded-*` pour toute décision ; refus explicite (403, motif fixe) si `Host`
+est absent ou n'est pas une boucle locale avec le port attendu. Test d'abord (requête réelle sur
+127.0.0.1 avec `Host: evil.example` et `X-Forwarded-Host: 127.0.0.1`, rouge sur `main`).
+Fichiers prévus : `packages/ecluse_demo/lib/src/sas_server.dart` et ses tests.
+Fini quand : les cas 11 et 12 du rapport de la sonde refusés (403) ; un appel légitime inchangé ;
+aucune valeur ni identifiant de session dans la réponse d'erreur ; `LIMITES.md` mis à jour si la
+limite y figurait.
 
