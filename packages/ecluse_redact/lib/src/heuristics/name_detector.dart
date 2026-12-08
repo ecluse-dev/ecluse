@@ -1765,11 +1765,111 @@ final class NameDetector implements EntityDetector {
           ),
         );
         claimed.add(start, end);
+        // P2-429 : un patronyme établi, seul (aucun mot capitalisé libre
+        // derrière lui), ouvre une énumération (« FABRE, COSTA sont venus »).
+        if (!hasFreeWordAfter) {
+          _enumeration(text, end, claimed, results, knownSurnames);
+        }
       }
     }
 
     results.sort((a, b) => a.start - b.start);
     return results;
+  }
+
+  /// Mots de service ou d'usage (sans accent, en minuscules) qu'une liste de
+  /// patronymes ne contient jamais : ils sont des mots du document (« FABRE,
+  /// Chambre 12 », « FABRE, URGENT »), pas des noms de personnes (P2-429).
+  static const Set<String> _motsDUsage = {
+    'urgent', 'urgente', 'urgents', 'rappeler', 'rappel', 'vu', 'vue',
+    'confidentiel', 'confidentielle', 'important', 'importante', 'mutuelle',
+    'entree', 'sortie', 'ras', 'nb', 'pdf', 'todo', 'objet', 'note', 'notes',
+    'compagnie', 'psychiatrie', 'geriatrie', 'cardiologie', 'pharmacie',
+    'accueil', 'urgences', 'service', 'services', 'diabete', 'ref',
+    'reference', 'presente', 'present', 'lit', 'chambre', 'secretariat',
+    'direction', 'garde', 'nuit', 'permanence', 'retour', 'astreinte',
+    'dossier', 'suivi', 'famille', 'cordialement', 'bonjour', //
+  };
+
+  /// Sigles de structure et d'organisme en capitales que [_isExcludedAcronym]
+  /// ne connaît pas toujours (« FABRE, SAVS, SESSAD », « CMP », « ARS »).
+  static const Set<String> _siglesDeStructure = {
+    'CMP', 'CATTP', 'SAVS', 'SAMSAH', 'SESSAD', 'ARS', 'CPAM', 'SAMU', 'SMUR',
+    'ESAT', 'MAS', 'FAM', 'EHPAD', 'IME', 'ITEP', 'MDPH', 'CAF', 'CHU', 'CH',
+    'HDJ', 'UMD', 'USIC', 'SSR', 'SSIAD', 'CMPP', 'CAMSP', 'CRP', 'UHCD', //
+  };
+
+  static final RegExp _virguleDeListe = RegExp('$_h*,$_h*');
+  static final RegExp _liaisonDeListe = RegExp('$_h+(?:et|ou)$_h+');
+  static final RegExp _nombreDevant = RegExp('^$_h*\\.?$_h*\\d');
+
+  /// Énumération derrière un patronyme établi (P2-429, décision 77) :
+  /// « FABRE, COSTA sont venus », « FABRE, COSTA et VERDIER sont cités ».
+  ///
+  /// Une seule règle : après une mention seule d'un patronyme déjà établi, une
+  /// virgule introduit la liste (« Martin et Associés » n'en est pas une), puis
+  /// virgule, « et » ou « ou ». Chaque élément est un mot capitalisé que rien
+  /// ne désigne comme autre chose : ni prénom, ni sigle ou mot d'établissement
+  /// ou de structure, ni type de voie (« Martin, Rue de Paris »), ni grande
+  /// commune, ni mot d'usage, de statut ou de cadre (« Merci », « URGENT »),
+  /// ni mot suivi d'un nombre (abréviation de voie) ou d'un autre mot
+  /// capitalisé (nom d'établissement, titre). La liste s'arrête au premier
+  /// élément refusé, sans rien retirer de ce que `main` masquait. Un élément
+  /// retenu devient un patronyme établi pour les mentions qui le suivent.
+  /// Confiance 0.5 : la preuve est la seule position dans la liste.
+  static void _enumeration(
+    String text,
+    int fin,
+    _Reserve claimed,
+    List<DetectedEntity> results,
+    Set<String> knownSurnames,
+  ) {
+    var premier = true;
+    for (var i = 0; i < 6; i++) {
+      final sep = _virguleDeListe.matchAsPrefix(text, fin) ??
+          (premier ? null : _liaisonDeListe.matchAsPrefix(text, fin));
+      if (sep == null) return;
+      final mot = _capitalizedWord.matchAsPrefix(text, sep.end);
+      if (mot == null) return;
+      final valeur = mot.group(0)!;
+      final bas = valeur.toLowerCase();
+      if (claimed.overlaps(mot.start, mot.end) ||
+          valeur.runes.length < 2 ||
+          _isExcludedAcronym(valeur) ||
+          _looksLikeKnownFirstName(valeur) ||
+          RegExp('^(?:$_debutsDePhrase|$_avantVirgule)\$').hasMatch(valeur) ||
+          _motsCadreCapitales.contains(valeur.toUpperCase()) ||
+          _typesDeVoie.contains(bas) ||
+          _motsDeStructure.contains(bas) ||
+          _motsDUsage.contains(_foldAccents(bas)) ||
+          _siglesDeStructure.contains(valeur.toUpperCase()) ||
+          !_motDeContexteEstUnNom(valeur, exclureCommunes: true) ||
+          _nombreDevant.hasMatch(text.substring(mot.end)) ||
+          _suiteCapitalisee(text, mot.end)) {
+        return;
+      }
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: mot.start,
+          end: mot.end,
+          value: valeur,
+          confidence: 0.5,
+        ),
+      );
+      claimed.add(mot.start, mot.end);
+      knownSurnames.add(bas);
+      fin = mot.end;
+      premier = false;
+    }
+  }
+
+  /// Un mot capitalisé ou une particule suit [fin] après des blancs : le mot
+  /// précédent est le début d'un nom plus long (établissement, titre).
+  static bool _suiteCapitalisee(String text, int fin) {
+    final ecart = RegExp('$_h+').matchAsPrefix(text, fin);
+    if (ecart == null) return false;
+    return _uniteAt.matchAsPrefix(text, ecart.end) != null;
   }
 
   /// Patronyme (casse d'origine) qu'une entité `nom` déjà détectée établit
