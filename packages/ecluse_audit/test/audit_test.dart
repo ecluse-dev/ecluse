@@ -290,7 +290,7 @@ void main() {
         op: AuditOp.secretsRefused,
         counts: {'secret': 1},
       );
-      for (final v in [0, 1, 3]) {
+      for (final v in [0, 1, 4]) {
         final json = {...e.toJson(), 'v': v};
         expect(() => AuditEntry.fromJson(json), throwsFormatException,
             reason: 'v = $v');

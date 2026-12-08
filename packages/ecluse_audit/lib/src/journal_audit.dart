@@ -57,6 +57,15 @@ final class JournalAudit {
     return _enregistrer(AuditOp.secretsRefused, moteur, comptes, null);
   }
 
+  /// Des généralisations appliquées (P2-446) : [comptes] par `dimension.palier`
+  /// ([FormesAudit.cleGeneralisation]), jamais de valeur, de position ni de
+  /// texte. Écrite **avant** que l'application rende le texte généralisé.
+  Future<AuditEntry> enregistrerGeneralisations({
+    required String moteur,
+    required Map<String, int> comptes,
+  }) =>
+      _enregistrer(AuditOp.generalisation, moteur, comptes, null);
+
   /// Un fichier refusé à l'ingestion, avec son code de motif.
   Future<AuditEntry> enregistrerRefusIngestion({
     required String moteur,

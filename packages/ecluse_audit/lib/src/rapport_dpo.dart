@@ -154,7 +154,12 @@ abstract final class RapportDpo {
           '(« secrets_refused »)',
           x.parOperation['secrets_refused'] ?? 0))
       ..writeln(_ligne('Refus de lecture d\'un fichier (« ingest_refused »)',
-          x.parOperation['ingest_refused'] ?? 0))
+          x.parOperation['ingest_refused'] ?? 0));
+    if (x.parOperation.containsKey('generalisation')) {
+      b.writeln(_ligne('Généralisations appliquées (« generalisation »)',
+          x.parOperation['generalisation']!));
+    }
+    b
       ..writeln('</tbody></table>')
       ..writeln('<p>« Appels » : une entrée du journal par appel, pas un '
           'document ni une personne. Les refus de fichier ne figurent que si '
@@ -185,6 +190,19 @@ abstract final class RapportDpo {
             '<td>non affichée</td></tr>');
       }
       b.writeln('</tbody></table>');
+    }
+    if (x.generalisations.isNotEmpty) {
+      b.writeln('<h3>Généralisations appliquées</h3>');
+      b.writeln('<table><thead><tr><th scope="col">Dimension et palier</th>'
+          '<th scope="col">Quantité</th></tr></thead><tbody>');
+      for (final k in x.generalisations.keys.toList()..sort()) {
+        b.writeln('<tr><td>${_e(k)}</td>'
+            '<td>${_e('${x.generalisations[k]}')}</td></tr>');
+      }
+      b.writeln('</tbody></table>');
+      b.writeln('<p>Le journal dit quelle dimension et quel palier ont été '
+          'appliqués, jamais la valeur : cette information est irréversible '
+          'et ne figure plus dans le texte envoyé.</p>');
     }
     b
       ..writeln('<p>Quantités = détections, pas personnes. Un type absent n\'a '

@@ -1,6 +1,8 @@
+import 'package:ecluse_audit/ecluse_audit.dart';
 import 'package:ecluse_reference/ecluse_reference.dart';
 import 'package:ecluse_reid/ecluse_reid.dart';
 
+import 'ecluse.dart';
 import 'redact_result.dart';
 import 'risque.dart';
 
@@ -196,4 +198,64 @@ RedactResult appliquerGeneralisationsPathologie(
     risque: evaluerRisque(reference, generalise),
     manuelles: resultat.manuelles,
   );
+}
+
+/// Comme [appliquerGeneralisations], avec une trace dans [journal] (P2-446) :
+/// une entrée `generalisation` (schéma 3) compte les QI remplacés **par
+/// dimension et par palier** (`lieu.1`, `age.2`…), jamais la valeur, le texte
+/// ni la position.
+///
+/// L'entrée est écrite **avant** que le texte généralisé soit rendu : si
+/// l'écriture échoue, l'exception du journal remonte et l'appelant n'obtient
+/// pas le texte (même règle que `Ecluse.redact` avec `journal`). Les refus de
+/// [appliquerGeneralisations] ([GeneralisationException]) interviennent avant
+/// toute écriture : un refus ne laisse aucune trace. Sans suggestion choisie,
+/// rien n'est écrit.
+///
+/// Une fonction à part, et non un paramètre de [appliquerGeneralisations] :
+/// l'écriture du journal est asynchrone, et changer le type de retour de
+/// l'existante casserait ses appelants. Sans cet appel, rien ne change.
+Future<RedactResult> appliquerGeneralisationsJournalisees(
+  RedactResult resultat,
+  List<SuggestionPositionnee> choisies, {
+  required EcluseReference reference,
+  required JournalAudit journal,
+}) async {
+  final rendu =
+      appliquerGeneralisations(resultat, choisies, reference: reference);
+  if (choisies.isEmpty) return rendu;
+  final comptes = <String, int>{};
+  for (final s in choisies) {
+    final cible = s.candidat.to;
+    if (cible == null) continue; // déjà refusé plus haut
+    final cle = FormesAudit.cleGeneralisation(cible.type.name, cible.level);
+    comptes[cle] = (comptes[cle] ?? 0) + s.positions.length;
+  }
+  if (comptes.isEmpty) return rendu;
+  await journal.enregistrerGeneralisations(
+      moteur: Ecluse.descriptionMoteur(), comptes: comptes);
+  return rendu;
+}
+
+/// Comme [appliquerGeneralisationsPathologie], avec une trace dans [journal]
+/// (dimension `pathologie`, palier 1 ou 2). Mêmes garanties que
+/// [appliquerGeneralisationsJournalisees] : écrite avant que le texte soit
+/// rendu, refus sans trace, jamais la mention d'origine ni son libellé.
+Future<RedactResult> appliquerGeneralisationsPathologieJournalisees(
+  RedactResult resultat,
+  List<SuggestionPathologie> choisies, {
+  required EcluseReference reference,
+  required JournalAudit journal,
+}) async {
+  final rendu = appliquerGeneralisationsPathologie(resultat, choisies,
+      reference: reference);
+  if (choisies.isEmpty) return rendu;
+  final comptes = <String, int>{};
+  for (final s in choisies) {
+    final cle = FormesAudit.cleGeneralisation('pathologie', s.palier);
+    comptes[cle] = (comptes[cle] ?? 0) + 1;
+  }
+  await journal.enregistrerGeneralisations(
+      moteur: Ecluse.descriptionMoteur(), comptes: comptes);
+  return rendu;
 }

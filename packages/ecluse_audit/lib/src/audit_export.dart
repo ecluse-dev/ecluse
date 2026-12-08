@@ -55,6 +55,7 @@ final class AuditExport {
     required this.operations,
     required this.parOperation,
     required this.entites,
+    required this.generalisations,
     required this.typesNonReconnus,
     required this.refus,
     required this.moteurs,
@@ -78,6 +79,12 @@ final class AuditExport {
   /// seulement** (P2-423) : une clé de `counts` qui n'est pas un type d'entité
   /// est un texte libre, qui peut être un nom ou un identifiant.
   final Map<String, Object> entites;
+
+  /// Généralisations appliquées par `dimension.palier` (P2-446), comptes de
+  /// l'opération `generalisation` seulement, masqués sous le seuil comme les
+  /// entités. Vide pour un journal sans généralisation : les sorties ne
+  /// mentionnent alors rien, et restent identiques à celles d'avant.
+  final Map<String, Object> generalisations;
 
   /// Nombre de clés distinctes de `counts` qui ne sont pas un type connu. Ni
   /// nom ni quantité : un nom libre peut être une valeur, et une somme serait
@@ -117,6 +124,7 @@ final class AuditExport {
         'operations': operations,
         'par_operation': parOperation,
         'entites': entites,
+        if (generalisations.isNotEmpty) 'generalisations': generalisations,
         if (typesNonReconnus > 0) 'types_non_reconnus': typesNonReconnus,
         'refus': refus,
         'moteurs': [for (final m in moteurs) m.toJson()],
@@ -168,6 +176,10 @@ final class AuditExport {
     _liste(b, 'Appels par opération', parOperation);
     _liste(b, 'Entités détectées par type', entites,
         horsListe: typesNonReconnus);
+    if (generalisations.isNotEmpty) {
+      _liste(
+          b, 'Généralisations appliquées (dimension.palier)', generalisations);
+    }
     horsJournalDe(titreRubriqueContexte);
 
     b.writeln();
@@ -257,14 +269,18 @@ abstract final class AuditExporter {
 
     final parOperation = <String, int>{};
     final entites = <String, int>{};
+    final generalisations = <String, int>{};
     final refus = <String, int>{};
     final moteurs = <String, String>{}; // moteur -> jour de première entrée
     var changements = 0;
     String? precedent;
     for (final e in liste) {
       parOperation[e.op.wire] = (parOperation[e.op.wire] ?? 0) + 1;
+      // Les comptes d'une généralisation sont des `dimension.palier`, pas des
+      // types d'entité : ils ne se mélangent pas aux entités détectées.
+      final cible = e.op == AuditOp.generalisation ? generalisations : entites;
       for (final c in e.counts.entries) {
-        entites[c.key] = (entites[c.key] ?? 0) + c.value;
+        cible[c.key] = (cible[c.key] ?? 0) + c.value;
       }
       final r = e.reason;
       if (r != null) refus[r.wire] = (refus[r.wire] ?? 0) + 1;
@@ -300,6 +316,11 @@ abstract final class AuditExporter {
       entites: _masqueTout({
         for (final e in entites.entries)
           if (_typesConnus.contains(e.key)) e.key: e.value,
+      }, seuil),
+      generalisations: _masqueTout({
+        for (final e in generalisations.entries)
+          if (FormesAudit.generalisationsConnues.contains(e.key))
+            e.key: e.value,
       }, seuil),
       typesNonReconnus:
           entites.keys.where((k) => !_typesConnus.contains(k)).length,

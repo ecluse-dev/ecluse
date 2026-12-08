@@ -3091,6 +3091,17 @@ son outil de suivi d'erreurs. Depuis P2-170 :
   palier France n'est pas relu, ce qui revient à l'absence de lieu.
 - **Rien n'est signalé dans `warnings`** : c'est l'application qui sait
   qu'elle a généralisé.
+- **Journal des généralisations (P2-446)** : `appliquerGeneralisationsJournalisees`
+  (et `…PathologieJournalisees`) écrivent une entrée `generalisation` (schéma 3
+  du journal) avant de rendre le texte : comptes par **dimension et palier**
+  (`lieu.1`, `age.2`, `profession.1`, `pathologie.1`), jamais la valeur, le
+  texte ni la position. Les quatre sorties (JSON, texte, AIPD, rapport DPO)
+  montrent ces comptes, avec le même seuil de faible effectif que les entités.
+  **Limites** : l'application qui appelle `appliquerGeneralisations` (sans
+  « Journalisees ») ne laisse aucune trace, et rien ne l'en empêche ; le palier
+  est un numéro d'échelle, pas un libellé ; la date de naissance relâchée
+  (P2-445) n'est pas encore journalisée par une fonction dédiée, sa clé
+  (`date_naissance.N`) est réservée.
 
 ## 8. Journal d'audit (`ecluse_audit` v0)
 
