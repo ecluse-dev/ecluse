@@ -507,7 +507,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-446 | code | Journal d'audit des généralisations appliquées : dimension et palier, jamais la valeur (T3 de `agent/specs/P2-443.md`) (décision 83) | P2-445 | fusionnée |
 | P2-447 | code | Population d'une région : somme des départements pour les 14 régions complètes, refus motivé pour 06, 11, 84, 93 (T4 de `agent/specs/P2-443.md`) (décision 83) | — | fusionnée |
 | P2-448 | code | Palier « région » dans l'échelle du lieu, relu au même palier, mesuré (T5 de `agent/specs/P2-443.md`) (décision 83) | P2-447 | à faire |
-| P2-449 | code | Sas : deux en-têtes `Host` (l'étranger en premier) acceptés ; refuser tout `Host` multiple (sonde sur #788, cas 28, fuite ancienne) (décision 83) | P2-442 | à faire |
+| P2-449 | code | Sas : deux en-têtes `Host` (l'étranger en premier) acceptés ; refuser tout `Host` multiple (sonde sur #788, cas 28, fuite ancienne) (décision 83) | P2-442 | fusionnée |
 | P2-450 | code | Civilité abrégée absorbée par une adresse ou un établissement : « 12 rue du M. Paul MAS » laisse « Paul MAS » en clair (proposition de B, compte rendu sur #777) ; une seule règle (décision 83) | P2-440 | à faire |
 | P2-451 | code | Coût quadratique de `casse.dart` (ligne 123 : `hasMatch(text.substring(m.end))` à chaque titre ; « Mme et » répété : `Ecluse.redact` 83 s à 512 Kio) → `matchAsPrefix` ; mesure P2-435 (décision 84) | — | à faire |
 | P2-452 | code | Coût superlinéaire de `NameDetector` sur le sigle porté comme patronyme introduit par P2-439 (« Mme Claire MAS » répété : 32 s à 1 Mio ; lignes 1894, 976, 1968) ; mesure P2-435 (décision 84) | P2-440 | à faire |
