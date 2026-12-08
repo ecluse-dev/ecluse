@@ -95,8 +95,14 @@ const Set<String> _titres = {
 };
 
 /// Après un titre : point facultatif, blancs, puis un mot en minuscules.
+///
+/// Lu par `matchAsPrefix` à la fin du titre, sans ancre `^` (qui, hors mode
+/// multiligne, ne vaut qu'au début du texte) : la lecture sur une copie de
+/// tout le reste du texte (`text.substring(m.end)`) rendait le coût
+/// quadratique en le nombre de titres (P2-451 : « Mme et » répété, 12,5 s à
+/// 512 Kio pour `casseDuTexte`, 91 s pour `Ecluse.redact`).
 final RegExp _suiteDeTitre =
-    RegExp(r'^\.?[ \t\u00A0\u202F]+\p{Ll}', unicode: true);
+    RegExp(r'\.?[ \t\u00A0\u202F]+\p{Ll}', unicode: true);
 
 /// Casse de [text].
 CasseTexte casseDuTexte(String text) {
@@ -120,7 +126,7 @@ CasseTexte casseDuTexte(String text) {
     final bas = mot.toLowerCase();
     if (_joursEtMois.contains(bas)) continue;
     if (_titres.contains(bas) &&
-        _suiteDeTitre.hasMatch(text.substring(m.end))) {
+        _suiteDeTitre.matchAsPrefix(text, m.end) != null) {
       continue;
     }
     // Seule l'initiale est en capitale, et le mot ouvre une phrase.
