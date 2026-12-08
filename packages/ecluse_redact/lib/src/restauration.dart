@@ -74,6 +74,28 @@ String _restoreCarte(
   String text,
   Map<String, String> mapping, [
   List<JetonNonRestaure>? replis,
+]) =>
+    _restoreCarteEtSquelette(text, mapping, replis).$1;
+
+/// Remplace un segment restauré dans le squelette d'analyse : deux crochets
+/// vides ne prolongent aucune forme de jeton, ni entre crochets (un crochet
+/// n'est jamais à l'intérieur d'un segment) ni sans crochets (pas de lettre ni
+/// de chiffre).
+const _segmentRestaure = '[]';
+
+/// Restaure [text] et rend aussi son **squelette d'analyse** : le texte
+/// **avant** restauration, où chaque segment restauré (par la table ou par
+/// repli) est remplacé par [_segmentRestaure].
+///
+/// Le rapport des jetons non restaurés se calcule sur ce squelette, jamais sur
+/// le texte restauré (P2-432) : une valeur insérée n'y entre donc pas. Sur le
+/// texte restauré, `[[NOM_1]_3]` devenait `[Nom Factice_3]` et le rapport
+/// portait la valeur dans son `type` ; une valeur de la forme d'un jeton
+/// (`NIR_2`) était signalée comme jeton non restauré.
+(String, String) _restoreCarteEtSquelette(
+  String text,
+  Map<String, String> mapping, [
+  List<JetonNonRestaure>? replis,
 ]) {
   // Une seule passe sur le texte masqué, quelles que soient les valeurs : un
   // jeton ne peut se trouver que dans un segment `[...]` sans crochet, chaque
@@ -82,6 +104,37 @@ String _restoreCarte(
   // valeur qui avait la forme d'un autre jeton (`[LITTERAL_2]` rendu `[NOM_5]`)
   // ou la recollaient au texte voisin ; la passe unique n'a pas cet effet, et
   // coûte un seul parcours au lieu de « jetons × taille du texte » (P2-64).
+  final resoudre = _resolveurDeSegments(mapping, replis);
+  final restaure = StringBuffer();
+  final squelette = StringBuffer();
+  var fin = 0;
+  for (final m in _segment.allMatches(text)) {
+    final avant = text.substring(fin, m.start);
+    restaure.write(avant);
+    squelette.write(avant);
+    final segment = m[0]!;
+    final remplacement = resoudre(segment);
+    if (remplacement == null) {
+      restaure.write(segment);
+      squelette.write(segment);
+    } else {
+      restaure.write(remplacement);
+      squelette.write(_segmentRestaure);
+    }
+    fin = m.end;
+  }
+  final reste = text.substring(fin);
+  restaure.write(reste);
+  squelette.write(reste);
+  return (restaure.toString(), squelette.toString());
+}
+
+/// Valeur de remplacement de [segment] (`[...]`, échappé ou non), ou `null`
+/// s'il ne correspond à aucun jeton de la table ni à une variante par repli.
+String? Function(String segment) _resolveurDeSegments(
+  Map<String, String> mapping,
+  List<JetonNonRestaure>? replis,
+) {
   final parNom = <String, List<MapEntry<String, RegExp>>>{};
   for (final entry in mapping.entries) {
     parNom
@@ -93,8 +146,7 @@ String _restoreCarte(
     return m != null && m.end == s.length;
   }
 
-  return text.replaceAllMapped(_segment, (m) {
-    final segment = m[0]!;
+  return (segment) {
     for (final candidat in [
       segment,
       if (segment.startsWith('\\')) segment.substring(1),
@@ -120,8 +172,8 @@ String _restoreCarte(
             repli.valeur;
       }
     }
-    return segment;
-  });
+    return null;
+  };
 }
 
 /// Segment entre crochets, forme générique `[<libellé>_<numéro>]` ou
@@ -143,12 +195,14 @@ final RegExp _formeJetonSansCrochets = RegExp(
   '(?<![\\[\\w])(?:${EntityType.values.map((t) => RegExp.escape(entityTypeLabel(t))).join('|')})_[0-9]+(?:\\.[0-9]+)?(?!\\w)',
 );
 
-List<JetonNonRestaure> _jetonsNonRestaures(String texteRestaure) {
+/// Jetons de forme connue présents dans [squelette] (voir
+/// [_restoreCarteEtSquelette]) : jamais le texte restauré.
+List<JetonNonRestaure> _jetonsNonRestaures(String squelette) {
   final trouves = <JetonNonRestaure>[];
-  for (final m in _formeJetonCrochets.allMatches(texteRestaure)) {
+  for (final m in _formeJetonCrochets.allMatches(squelette)) {
     trouves.add(JetonNonRestaure(m[1]!, m[2]!));
   }
-  for (final m in _formeJetonSansCrochets.allMatches(texteRestaure)) {
+  for (final m in _formeJetonSansCrochets.allMatches(squelette)) {
     final sansCrochets = m[0]!;
     final coupure = sansCrochets.lastIndexOf('_');
     trouves.add(JetonNonRestaure(

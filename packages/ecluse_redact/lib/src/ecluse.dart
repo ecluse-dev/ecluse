@@ -1023,8 +1023,11 @@ abstract final class Ecluse {
   /// avec `parRepli` à `true` ; sans base, elle reste dans le texte et est
   /// signalée comme tout jeton inconnu (P2-400).
   ///
-  /// Ne change rien au texte rendu par [restore] ni à sa signature : cette
-  /// fonction l'appelle et analyse seulement son résultat. Un jeton
+  /// Ne change rien au texte rendu par [restore] ni à sa signature. La liste
+  /// est calculée sur le texte **avant** restauration, segments restaurés
+  /// retirés : une valeur insérée n'y entre jamais, même quand elle a la
+  /// forme d'un jeton ou qu'elle se recolle à un reste de jeton voisin
+  /// (`[[NOM_1]_3]`, P2-432). Un jeton
   /// correctement restauré (y compris `\[NOM_1]`, où la barre oblique est un
   /// séparateur de chemin conservé à dessein, P2-72) n'apparaît jamais dans
   /// la liste rendue.
@@ -1040,9 +1043,9 @@ abstract final class Ecluse {
     TableDeCorrespondance table,
   ) {
     final replis = <JetonNonRestaure>[];
-    final texteRestaure = _restoreCarte(text,
+    final (texteRestaure, squelette) = _restoreCarteEtSquelette(text,
         {for (final (jeton, valeur) in table.entrees) jeton: valeur}, replis);
-    return (texteRestaure, [...replis, ..._jetonsNonRestaures(texteRestaure)]);
+    return (texteRestaure, [...replis, ..._jetonsNonRestaures(squelette)]);
   }
 }
 
