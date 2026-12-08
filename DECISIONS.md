@@ -1798,3 +1798,13 @@ restent révisables par le mainteneur.
     l'état de dossier des minuscules est acceptée. Trois suites inscrites : P2-456 et P2-457
     (propositions de B), P2-458 (constat de A).
 
+86. **Fusions de la nuit du 8 au 9 décembre (décision du pilote, révisable).** Fusionnées après
+    rapport « rien de bloquant » de la sonde : #793 (P2-440, particule en capitales, règle additive par
+    construction, 4e passage), #795 (P2-445, date de naissance généralisée sur demande, 3e passage ;
+    `main` intégré par le pilote par un simple merge), #803 (P2-455, contournements du plafond PDF,
+    2e passage). Effet accepté de #793 : en mode dossier, un mot courant égal au patronyme d'un nom à
+    particule déjà vu (« fort », « pont », « roche ») est masqué dans les messages suivants (25 messages
+    sur la grille de la sonde) ; c'est un masquage en trop, du côté prudent (principe 0). Suites :
+    P2-459 (boucle sans fin dans `/ToUnicode`), P2-460 (motif de refus exact), P2-461 (coût du
+    contrôle des jetons de date).
+
