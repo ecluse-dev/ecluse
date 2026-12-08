@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_ingest/ecluse_ingest.dart';
@@ -95,15 +96,18 @@ const Set<String> _loopbackHosts = {'localhost', '127.0.0.1', '[::1]'};
 /// web d'un autre site à passer par une pré-requête CORS, que ce serveur ne
 /// satisfait jamais : sans cela, `text/plain` permettrait à n'importe quelle
 /// page ouverte dans le navigateur de déclencher un appel LLM facturé.
+///
+/// Une requête **sans** en-tête `Host` est refusée aussi (P2-433) : un
+/// navigateur l'envoie toujours, et l'accepter laisserait passer un client
+/// HTTP/1.0 dont on ne sait rien.
 Response? _guard(Request request) {
   final host = request.headers['host'];
-  if (host != null) {
-    final name = host.startsWith('[')
-        ? host.substring(0, host.indexOf(']') + 1)
-        : host.split(':').first;
-    if (!_loopbackHosts.contains(name.toLowerCase())) {
-      return _errorResponse(403, 'Hôte non autorisé.');
-    }
+  if (host == null) return _errorResponse(403, 'Hôte non autorisé.');
+  final name = host.startsWith('[')
+      ? host.substring(0, host.indexOf(']') + 1)
+      : host.split(':').first;
+  if (!_loopbackHosts.contains(name.toLowerCase())) {
+    return _errorResponse(403, 'Hôte non autorisé.');
   }
   if (request.method == 'POST') {
     final type = request.headers['content-type']?.toLowerCase() ?? '';
@@ -121,13 +125,8 @@ Future<Object> _readJsonObject(Request request, int maxBytes) async {
   if (declared != null && declared > maxBytes) {
     return _errorResponse(413, 'Requête trop volumineuse.');
   }
-  final bytes = <int>[];
-  await for (final chunk in request.read()) {
-    bytes.addAll(chunk);
-    if (bytes.length > maxBytes) {
-      return _errorResponse(413, 'Requête trop volumineuse.');
-    }
-  }
+  final bytes = await readBoundedBody(request, maxBytes);
+  if (bytes == null) return _errorResponse(413, 'Requête trop volumineuse.');
   try {
     final decoded = jsonDecode(utf8.decode(bytes));
     if (decoded is! Map<String, dynamic>) {
@@ -145,16 +144,44 @@ Response _errorResponse(int status, String message) => Response(
       headers: {'content-type': 'application/json; charset=utf-8'},
     );
 
+/// Lit le corps de [request] dans un tampon d'octets, sans dépasser
+/// [maxBytes] : `null` dès que la taille annoncée ou lue dépasse le
+/// plafond, et le flux est alors abandonné. Commun à la démo et au sas.
+Future<List<int>?> readBoundedBody(Request request, int maxBytes) async {
+  final declared = request.contentLength;
+  if (declared != null && declared > maxBytes) return null;
+  final builder = BytesBuilder(copy: false);
+  await for (final chunk in request.read()) {
+    if (builder.length + chunk.length > maxBytes) return null;
+    builder.add(chunk);
+  }
+  return builder.takeBytes();
+}
+
+/// En-têtes de la page (P2-433, défense en profondeur) : la page ne peut
+/// pas être encadrée par un autre site (`X-Frame-Options`, et
+/// `frame-ancestors` pour les navigateurs récents), ni son type deviné.
+/// `script-src` n'est pas posé : la page porte encore des scripts en ligne.
+const Map<String, String> _pageHeaders = {
+  'content-type': 'text/html; charset=utf-8',
+  'x-frame-options': 'DENY',
+  'content-security-policy': "frame-ancestors 'none'",
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+};
+
 Future<Response> _serveIndex(Directory webDirectory) async {
   final file = File('${webDirectory.path}/index.html');
   if (!file.existsSync()) {
+    // Message générique : le chemin absolu du dossier web n'a rien à faire
+    // dans une réponse HTTP (P2-433). Il est connu de qui a lancé la démo.
     return Response.internalServerError(
-      body: 'index.html introuvable dans ${webDirectory.path}.',
+      body: 'Page de la démo introuvable : relancez la démo depuis son '
+          'dossier (voir README).',
     );
   }
   final html = await file.readAsString();
-  return Response.ok(html,
-      headers: {'content-type': 'text/html; charset=utf-8'});
+  return Response.ok(html, headers: _pageHeaders);
 }
 
 Response _handleSamples() {

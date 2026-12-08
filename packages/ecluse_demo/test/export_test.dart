@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ecluse_demo/ecluse_demo.dart';
+import 'package:ecluse_demo/ecluse_demo.dart' hide buildHandler;
 import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
+
+import 'hote_test_utils.dart';
 
 /// Valeurs sensibles des trois documents d'exemple : aucune ne doit figurer
 /// dans l'export (comptes seulement).

@@ -1,11 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ecluse_demo/ecluse_demo.dart';
+import 'package:ecluse_demo/ecluse_demo.dart' hide buildHandler;
 import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
 
 import 'zip_test_utils.dart';
+
+import 'hote_test_utils.dart';
 
 final class _EchoClient implements LlmClient {
   @override

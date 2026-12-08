@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:shelf/shelf.dart';
 
+import 'server.dart' show readBoundedBody;
+
 /// Jeton typé tel que produit par `Ecluse.redact` : `[NOM_1]`, `[NIR_2]`…, ou
 /// variante d'écriture d'un nom `[NOM_1.2]` (P2-400, groupe 3).
 final _tokenPattern = RegExp(r'\[([A-Z_]+)_(\d+)(?:\.(\d+))?\]');
@@ -128,6 +130,12 @@ final class SasStore {
 /// (protection contre le « DNS rebinding » depuis une page web).
 const _loopbackHosts = {'127.0.0.1', 'localhost', '::1', '[::1]'};
 
+/// Taille maximale du corps d'une requête au sas (8 Mio). Un prompt de
+/// Claude Code, même avec des fichiers collés, tient très en dessous ; un
+/// corps lu sans plafond laisserait un processus local épuiser la mémoire
+/// du sas (P2-433). Au-delà : 413, et le mod bloque l'envoi du prompt.
+const int maxSasBodyBytes = 8 << 20;
+
 /// Handler du sas Écluse pour Claude Code (mod `ecluse-sas`).
 ///
 /// - `POST /v1/redact`  `{session, text}` → `{text, entities}`
@@ -142,7 +150,11 @@ const _loopbackHosts = {'127.0.0.1', 'localhost', '::1', '[::1]'};
 Handler buildSasHandler({SasStore? store}) {
   final sessions = store ?? SasStore();
   return (Request request) async {
-    if (!_loopbackHosts.contains(request.requestedUri.host)) {
+    // L'en-tête Host est exigé (P2-433) : sans lui, `dart:io` reconstruit
+    // l'adresse demandée à partir de l'adresse d'écoute, et le contrôle
+    // ci-dessous passerait toujours.
+    if (request.headers['host'] == null ||
+        !_loopbackHosts.contains(request.requestedUri.host)) {
       return Response.forbidden('Hôte refusé.');
     }
     final path = request.url.path;
@@ -160,7 +172,11 @@ Handler buildSasHandler({SasStore? store}) {
     final String session;
     final String text;
     try {
-      final body = jsonDecode(await request.readAsString());
+      final bytes = await readBoundedBody(request, maxSasBodyBytes);
+      if (bytes == null) {
+        return Response(413, body: 'Requête trop volumineuse.');
+      }
+      final body = jsonDecode(utf8.decode(bytes));
       if (body is! Map<String, dynamic> ||
           body['session'] is! String ||
           body['text'] is! String) {

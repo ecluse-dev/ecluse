@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ecluse_demo/ecluse_demo.dart';
+import 'package:ecluse_demo/ecluse_demo.dart' hide buildHandler;
 import 'package:ecluse_redact/ecluse_redact.dart' show DecisionApercu;
 import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
+
+import 'hote_test_utils.dart';
 
 final class _Espion implements LlmClient {
   String? texte;
