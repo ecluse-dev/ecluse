@@ -185,7 +185,7 @@ void main() {
         for (var i = 0; i < 9; i++) i < 7 ? _engine : 'ecluse_core 0.2.0 [nir]'
       ]));
       final json = e.toJson();
-      expect(json['version'], 2);
+      expect(json['version'], 3);
       final moteurs = json['moteurs'] as List;
       for (final m in moteurs) {
         expect((m as Map).keys.toSet(), {'rang', 'moteur', 'depuis'});

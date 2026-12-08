@@ -58,7 +58,9 @@ void main() {
     });
   });
 
-  // Les 12 cases de la fiche, dans l'ordre du gabarit, avec leur origine.
+  // Les cases de la fiche, dans l'ordre du modèle, avec leur origine. Le bloc
+  // « compléments » (plan d'action, avis, validation) n'a pas de numéro : il
+  // est vérifié par aipd_rubriques_test.dart.
   const attendues = <(String, String, String)>[
     ('1.2', 'Données', 'E'),
     ('1.2', 'Processus et supports', 'T'),
@@ -71,7 +73,6 @@ void main() {
     ('3.1', 'Contrôle d\'intégrité', 'E'),
     ('3.2', 'Accès illégitime à des données', 'T'),
     ('3.2', 'Modification non désirée de données', 'T'),
-    ('4.1', 'Plan d\'action', 'T'),
   ];
 
   /// Texte d'une case : de son titre au titre suivant.
@@ -128,7 +129,7 @@ void main() {
       expect(donnees, contains('iban : 6'));
       expect(donnees, contains('nom : moins de 5'));
       final trace = caseMd(md, '3.1', 'Traçabilité (journalisation)', 'E');
-      expect(trace, contains('Entrées : 12'));
+      expect(trace, contains('Appels : 12'));
       expect(trace, contains('ingest_refused : 5'));
       final integrite = caseMd(md, '3.1', 'Contrôle d\'intégrité', 'E');
       expect(integrite, contains('intacte sur 12'));
@@ -182,7 +183,7 @@ void main() {
       expect(donnees.trim().split('\n').last, '- $mentionAucuneDonnee');
       expect(donnees, isNot(contains(' : ')));
       final trace = caseMd(md, '3.1', 'Traçabilité (journalisation)', 'E');
-      expect(trace, isNot(contains('Entrées :')));
+      expect(trace, isNot(contains('Appels :')));
     });
   });
 

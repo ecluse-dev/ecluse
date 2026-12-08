@@ -1,4 +1,5 @@
 import 'aipd_rendu.dart';
+import 'aipd_rubriques.dart';
 import 'audit_entry.dart' show FormesAudit;
 import 'audit_export.dart';
 import 'audit_verifier.dart';
@@ -290,11 +291,7 @@ abstract final class RapportDpo {
       ..writeln('</section>')
       ..writeln('</main>')
       ..writeln('<footer><p>Généré localement par Écluse. Aucun appel réseau. '
-          'Écluse n\'y recopie aucune valeur tirée des textes traités. Les '
-          'nombres affichés (comptes, versions) sont ceux que l\'application '
-          'a écrits dans le journal : une application qui détourne l\'API '
-          'peut y écrire des nombres arbitraires. Voir LIMITES.md, '
-          '« canaux numériques composables du journal d\'audit ».</p></footer>')
+          '${_e(mentionValeursEtNombres)}</p></footer>')
       ..writeln('</body>')
       ..writeln('</html>');
     return b.toString();

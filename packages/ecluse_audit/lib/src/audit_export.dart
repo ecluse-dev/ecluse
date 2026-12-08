@@ -1,5 +1,6 @@
 import 'package:ecluse_core/ecluse_core.dart' show EntityType;
 
+import 'aipd_rubriques.dart';
 import 'audit_entry.dart';
 import 'audit_verifier.dart';
 
@@ -111,7 +112,7 @@ final class AuditExport {
   List<String> get mentions => mentionsAudit;
 
   Map<String, Object?> toJson() => {
-        'version': 2,
+        'version': 3,
         'seuil': seuil,
         'operations': operations,
         'par_operation': parOperation,
@@ -136,7 +137,11 @@ final class AuditExport {
         'mentions': mentions,
       };
 
-  /// Rendu lisible, mentions d'honnêteté en tête.
+  /// Rendu lisible court, mentions d'honnêteté en tête, **faits du journal
+  /// seulement**, regroupés sous les trois rubriques du modèle d'AIPD de la CNIL
+  /// (P2-441, spec P2-420 § 5). Chaque rubrique dit ce que le journal ne
+  /// contient pas : ce rendu ne se lit pas comme complet. Le rendu par case est
+  /// `AipdRendu`.
   String toTexte() {
     final b = StringBuffer()
       ..writeln('Export du journal d\'audit Écluse (matière première, '
@@ -147,14 +152,31 @@ final class AuditExport {
     }
     b
       ..writeln()
-      ..writeln('Entrées : $operations')
+      ..writeln('Vue brève des faits du journal, sous les trois rubriques du '
+          'modèle d\'AIPD de la CNIL. Le rendu complet, case par case, est '
+          'celui de AipdRendu.');
+    void horsJournalDe(String rubrique) =>
+        b.writeln('$horsJournal ${horsJournalParRubrique[rubrique]}');
+
+    b
+      ..writeln()
+      ..writeln(titreRubriqueContexte)
+      ..writeln('Appels : $operations (une entrée du journal par appel)')
       ..writeln('Période : ${premiere ?? 'aucune entrée'}'
           '${derniere != null && derniere != premiere ? ' à $derniere' : ''}'
           '${periodeAuJour ? ' (au jour : faible effectif)' : ''}');
-    _liste(b, 'Opérations', parOperation);
+    _liste(b, 'Appels par opération', parOperation);
     _liste(b, 'Entités détectées par type', entites,
         horsListe: typesNonReconnus);
+    horsJournalDe(titreRubriqueContexte);
+
+    b.writeln();
+    b.writeln(titreRubriquePrincipes);
     _liste(b, 'Refus par code de motif', refus);
+    horsJournalDe(titreRubriquePrincipes);
+
+    b.writeln();
+    b.writeln(titreRubriqueRisques);
     if (moteurs.isEmpty) {
       b.writeln('Moteurs : aucun');
     } else {
@@ -169,11 +191,12 @@ final class AuditExport {
     }
     switch (verification) {
       case AuditIntact():
-        b.writeln('Chaîne : intacte sur $operations entrée(s) ; la troncature '
+        b.writeln('Chaîne : intacte sur $operations appel(s) ; la troncature '
             'en fin de journal n\'est pas détectée.');
       case AuditBroken(:final index, :final kind):
         b.writeln('Chaîne : rompue à l\'entrée $index (${kind.name}).');
     }
+    horsJournalDe(titreRubriqueRisques);
     return b.toString();
   }
 
@@ -214,6 +237,7 @@ const List<String> mentionsAudit = [
       'mais les détections avant et après ne sont pas comparables.',
   'La nature juridique de ce journal n\'est pas établie (à valider par le '
       'responsable de traitement) : ne pas le publier comme une preuve.',
+  mentionValeursEtNombres,
 ];
 
 /// Construit un [AuditExport].
