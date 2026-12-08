@@ -13,6 +13,10 @@ String qiValueLabel(EcluseReference ref, Qi qi) {
         final commune = ref.geo.communeByCode(qi.value);
         return commune?.libelle ?? qi.value;
       }
+      if (qi.level == 2) {
+        // Relu par `extractQiSpans` au palier 2 (P2-448).
+        return 'région ${ref.geo.regionLabel(qi.value) ?? qi.value}';
+      }
       return 'département ${qi.value}'; // pas de libellé dép. dans les assets
     case QiType.age:
       if (qi.value == qiRetraitValue) return '(âge retiré)';

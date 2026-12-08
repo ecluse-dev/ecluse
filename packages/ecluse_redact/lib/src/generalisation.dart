@@ -106,25 +106,46 @@ RedactResult appliquerGeneralisations(
   );
 }
 
-/// Un lieu généralisé en département garde la préposition de la commune :
-/// « habite à Thionville » devenait « habite à département 57 » (P2-103,
-/// P2-116). La préposition qui précède immédiatement est réécrite avec lui
-/// (P2-132) : « à » → « dans le », « de » / « d' » → « du ». Rien d'autre
-/// n'est touché ; sans préposition reconnue, seul le QI est remplacé.
+/// Un lieu généralisé en département ou en région garde la préposition de la
+/// commune : « habite à Thionville » devenait « habite à département 57 »
+/// (P2-103, P2-116). La préposition qui précède immédiatement est réécrite
+/// avec lui (P2-132) : « à » → « dans le », « de » / « d' » → « du » devant un
+/// département ; « à » → « dans la », « de » / « d' » → « de la » devant une
+/// région (P2-448). Un département déjà réécrit (« dans le département 57 »,
+/// « du département 57 ») devient « dans la région … » / « de la région … ».
+/// Rien d'autre n'est touché ; sans préposition reconnue, seul le QI est
+/// remplacé.
 (int, int, String) _avecPreposition(
     String texte, int debut, int fin, Qi cible, String libelle) {
-  if (cible.type != QiType.lieu || !libelle.startsWith('département ')) {
+  if (cible.type != QiType.lieu) return (debut, fin, libelle);
+  final region = libelle.startsWith('région ');
+  if (!region && !libelle.startsWith('département ')) {
     return (debut, fin, libelle);
   }
   final avant = texte.substring(0, debut);
-  for (final (prep, remplacement) in const [
-    ('à ', 'dans le '),
-    ('À ', 'Dans le '),
-    ('de ', 'du '),
-    ('De ', 'Du '),
-    ("d'", 'du '),
-    ('d’', 'du '),
-  ]) {
+  final table = region
+      ? const [
+          // Les formes déjà réécrites d'abord (plus longues).
+          ('dans le ', 'dans la '),
+          ('Dans le ', 'Dans la '),
+          ('du ', 'de la '),
+          ('Du ', 'De la '),
+          ('à ', 'dans la '),
+          ('À ', 'Dans la '),
+          ('de ', 'de la '),
+          ('De ', 'De la '),
+          ("d'", 'de la '),
+          ('d’', 'de la '),
+        ]
+      : const [
+          ('à ', 'dans le '),
+          ('À ', 'Dans le '),
+          ('de ', 'du '),
+          ('De ', 'Du '),
+          ("d'", 'du '),
+          ('d’', 'du '),
+        ];
+  for (final (prep, remplacement) in table) {
     if (!avant.endsWith(prep)) continue;
     final d = debut - prep.length;
     final mot = d == 0 ||

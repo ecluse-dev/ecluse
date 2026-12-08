@@ -160,7 +160,8 @@ void main() {
       expect(doublon.statut, EvaluationStatut.nonEvaluable);
       final sansLieu = evaluateQis(ref, const [Qi(QiType.profession, '11')]);
       expect(sansLieu.statut, EvaluationStatut.nonEvaluable);
-      final region = evaluateQis(ref, const [Qi(QiType.lieu, '44', level: 2)]);
+      // Île-de-France : région incomplète dans les données (Paris), refusée.
+      final region = evaluateQis(ref, const [Qi(QiType.lieu, '11', level: 2)]);
       expect(region.statut, EvaluationStatut.nonEvaluable);
       final inconnu = evaluateQis(ref, const [
         Qi(QiType.profession, 'zzz'),
