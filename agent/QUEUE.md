@@ -519,7 +519,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-432 | code | Redact : rapport des jetons non restaurés calculé avant restauration ; ajout manuel recouvrant un secret refusé (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-433 | code | Démo et sas : durcissements des serveurs locaux (Host absent, corps du sas, en-têtes de page, chemin dans une erreur 500, tampon de corps, fichier temporaire) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
-| P2-434 | code | Ingest : messages de refus sans texte d'exception de bibliothèque (audit de sécurité run-1, 7 décembre) | — | à faire |
+| P2-434 | code | Ingest : messages de refus sans texte d'exception de bibliothèque (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-435 | mesure | Coût des expressions régulières des détecteurs `ecluse_redact` sur entrée hostile, et exceptions non interceptées des routes de traitement (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-436 | code | Démo : un modèle cloud d'Ollama (`…:cloud`, `…-cloud`) servi par l'adresse locale est affiché « local » alors que le texte masqué part chez Ollama ; marquer ces modèles comme distants et le documenter (essai de la molette, 7 décembre) | — | fusionnée |
 | P2-437 | mesure | Établissements absents de la liste de mots-clés laissés en clair : « Antenne HAD Nantes Nord » dans l'exemple RCP/HAD de la démo ; inventaire des types du soin et du médico-social non couverts et mesure de leur fuite (essai de la molette, 7 décembre) | — | fusionnée |

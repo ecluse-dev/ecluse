@@ -6,6 +6,7 @@ import 'package:archive/archive.dart';
 import 'docx_xml.dart';
 import 'ingest_result.dart';
 import 'magic_bytes.dart';
+import 'refus_archive.dart';
 import 'xml_guards.dart';
 import 'zip_guard.dart';
 
@@ -29,7 +30,7 @@ IngestResult ingestDocx(List<int> bytes,
   try {
     archive = ZipDecoder().decodeBytes(bytes);
   } catch (error) {
-    return IngestRefused('Archive .docx corrompue ou illisible : $error.');
+    return refusArchive('.docx', error);
   }
 
   // Selon la version du package `archive`, un répertoire central illisible
@@ -75,7 +76,7 @@ IngestResult ingestDocx(List<int> bytes,
       'maximale autorisée une fois décompressé (protection zip bomb).',
     );
   } catch (error) {
-    return IngestRefused('Archive .docx corrompue ou illisible : $error.');
+    return refusArchive('.docx', error, etape: 'word/document.xml');
   }
 
   final String xml;

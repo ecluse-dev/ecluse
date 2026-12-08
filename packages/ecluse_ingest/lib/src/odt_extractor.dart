@@ -6,6 +6,7 @@ import 'package:archive/archive.dart';
 import 'ingest_result.dart';
 import 'magic_bytes.dart';
 import 'odt_xml.dart';
+import 'refus_archive.dart';
 import 'xml_guards.dart';
 import 'zip_guard.dart';
 
@@ -39,7 +40,7 @@ IngestResult ingestOdt(List<int> bytes,
   try {
     archive = ZipDecoder().decodeBytes(bytes);
   } catch (error) {
-    return IngestRefused('Archive .odt corrompue ou illisible : $error.');
+    return refusArchive('.odt', error);
   }
 
   // Selon la version du package `archive`, un répertoire central illisible
@@ -75,7 +76,7 @@ IngestResult ingestOdt(List<int> bytes,
       'Fichier .odt invalide : entrée « mimetype » de taille inattendue.',
     );
   } catch (error) {
-    return IngestRefused('Archive .odt corrompue ou illisible : $error.');
+    return refusArchive('.odt', error, etape: 'mimetype');
   }
 
   if (utf8.decode(mimetypeBytes, allowMalformed: true) != _odtMimeType) {
@@ -117,7 +118,7 @@ IngestResult ingestOdt(List<int> bytes,
       'autorisée une fois décompressé (protection zip bomb).',
     );
   } catch (error) {
-    return IngestRefused('Archive .odt corrompue ou illisible : $error.');
+    return refusArchive('.odt', error, etape: 'content.xml');
   }
 
   final String xml;
