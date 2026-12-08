@@ -502,6 +502,13 @@ tâches copiées ici sont prises par l'agent.
 | P2-441 | code | Export AIPD : rubriques CNIL, mention de la décision 73 en constante unique, reformulations prudentes (mise en œuvre de la spec P2-420, décision du 8 décembre, point 80) | P2-420 | fusionnée |
 | P2-442 | code | Sas : contrôle d'hôte contournable par `X-Forwarded-Host` (DNS rebinding) ; `/v1/restore` peut rendre en clair les valeurs d'une session (sonde sur #784, 8 décembre ; décision 81) | — | fusionnée |
 | P2-443 | spec | Bilan des chantiers 🟡 et ⚪ des phases 2 et 3 de `ROADMAP.md` confronté au code de `main` : ce qui est livré, ce qui manque pour passer au vert, découpage en tâches d'une règle ou d'une brique chacune, et ce qui exige l'avis du mainteneur (dépendance native, nouveau langage, périmètre) (décision 82) | — | fusionnée |
+| P2-444 | mesure | Ce que le rapport de risque voit et ne voit pas sur les exemples médico-sociaux de la démo (T1 de `agent/specs/P2-443.md`) (décision 83) | — | à faire |
+| P2-445 | code | Date de naissance → année ou tranche d'âge, sur demande de l'application, date de référence injectée (T2 de `agent/specs/P2-443.md`) (décision 83) | — | à faire |
+| P2-446 | code | Journal d'audit des généralisations appliquées : dimension et palier, jamais la valeur (T3 de `agent/specs/P2-443.md`) (décision 83) | P2-445 | à faire |
+| P2-447 | code | Population d'une région : somme des départements pour les 14 régions complètes, refus motivé pour 06, 11, 84, 93 (T4 de `agent/specs/P2-443.md`) (décision 83) | — | à faire |
+| P2-448 | code | Palier « région » dans l'échelle du lieu, relu au même palier, mesuré (T5 de `agent/specs/P2-443.md`) (décision 83) | P2-447 | à faire |
+| P2-449 | code | Sas : deux en-têtes `Host` (l'étranger en premier) acceptés ; refuser tout `Host` multiple (sonde sur #788, cas 28, fuite ancienne) (décision 83) | P2-442 | à faire |
+| P2-450 | code | Civilité abrégée absorbée par une adresse ou un établissement : « 12 rue du M. Paul MAS » laisse « Paul MAS » en clair (proposition de B, compte rendu sur #777) ; une seule règle (décision 83) | P2-440 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | à faire |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -3989,3 +3996,50 @@ exemple « régions non calculées » alors que `GeoHierarchy.regionOfDep` exist
 
 Fini quand : la spec couvre toutes les puces non vertes des phases 2 et 3, chaque tâche proposée
 a ses fichiers et son critère de fin, et la PR dit ce que le mainteneur doit trancher.
+
+### P2-444 — Rapport de risque sur les exemples médico-sociaux (mesure)
+
+Fiche complète : T1 de `agent/specs/P2-443.md` § 2. Aucune modification de `lib/`.
+
+### P2-445 — Date de naissance généralisée sur demande (code)
+
+Fiche complète : T2 de `agent/specs/P2-443.md` § 2. Question 4 de la spec tranchée par le pilote
+(révisable) : `Ecluse.restore` rend la **forme généralisée**, comme `appliquerGeneralisations`.
+Ne pas toucher `restauration.dart` (périmètre de l'agent C) : si c'est nécessaire, s'arrêter et le dire.
+
+### P2-446 — Journal des généralisations appliquées (code)
+
+Fiche complète : T3 de `agent/specs/P2-443.md` § 2. P2-441 est déjà fusionnée (#786). N'incrémenter
+le schéma du journal qu'une fois (le routage P2-327 reste gelé).
+
+### P2-447 — Population d'une région (code)
+
+Fiche complète : T4 de `agent/specs/P2-443.md` § 2.
+
+### P2-448 — Palier « région » (code)
+
+Fiche complète : T5 de `agent/specs/P2-443.md` § 2. La « grande zone » reste hors tâche.
+
+### P2-449 — Sas : `Host` multiple refusé (code)
+
+Constat de la sonde sur #788 (cas 28) : `Host: evil.example` puis `Host: 127.0.0.1:<port>` obtient
+200 et les valeurs en clair de `/v1/restore`, sur `main` avant et après P2-442 ; dans l'ordre inverse,
+403. La documentation de `_hoteBoucleLocale` affirme le contraire. Un navigateur n'envoie pas deux
+`Host`, mais le sas doit refuser explicitement (règle 4). À faire : test rouge d'abord (requête brute
+sur socket avec deux `Host`, dans les deux ordres), puis refus 403 à motif fixe de toute requête
+portant plus d'un `Host`, ou un `Host` contenant une virgule. Fichiers prévus :
+`packages/ecluse_demo/lib/src/sas_server.dart` et ses tests. Fini quand : les deux ordres refusés,
+appels légitimes inchangés (`127.0.0.1:port`, `localhost:port`, `[::1]:port`), aucune valeur ni
+identifiant de session dans la réponse d'erreur, documentation de `_hoteBoucleLocale` exacte.
+
+### P2-450 — Civilité abrégée absorbée par une adresse ou un établissement (code)
+
+Proposition de l'agent B (compte rendu sur #777), confirmée par la sonde (3e passage, « fuite
+ancienne ») : `12 rue du M. Paul MAS` → `[ADRESSE_1]. Paul MAS`, `Clinique M. Paul MAS` →
+`[ETABLISSEMENT_1]. Paul MAS`, identiques sur `main`. Une seule règle (décision 77) : quand une
+adresse ou un établissement s'arrête sur une civilité abrégée suivie d'un prénom, le nom derrière est
+masqué (ou l'empan s'arrête avant la civilité), sans rien démasquer ailleurs. Fichiers prévus :
+`packages/ecluse_redact/lib/src/heuristics/{adresse_detector,etablissement_detector}.dart` et tests.
+Fini quand : la famille reconstruite par la sonde n'a plus de nom en clair ; garde de couverture à 0
+document moins masqué ; filet sur l'empan complet (leçon #769, #777).
+
