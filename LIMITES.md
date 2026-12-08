@@ -2910,6 +2910,17 @@ contient un. `Apercu.risque`, qui copie l'état du dossier, coûte environ 3 ms 
   lancement entre le mod et le sas est un **préalable** à tout déploiement
   sur un tel poste ; il n'est pas fait (décision sur P2-433, audit de
   sécurité run-1, 7 décembre 2026).
+- « Local » sur la molette de la démo (point vert, « le texte masqué ne
+  quitte pas cette machine ») repose sur **l'adresse et le nom du modèle**,
+  rien d'autre : adresse de boucle locale (`localhost`, `127.0.0.1`, `::1`)
+  et nom sans segment `cloud`. Les modèles « cloud » d'Ollama
+  (`gpt-oss:120b-cloud`, `glm-4.6:cloud`…) passent par `localhost` mais
+  l'inférence se fait chez Ollama : ils sont affichés comme fournisseur
+  distant (P2-436). Écluse ne voit pas ce que fait le serveur local : un
+  service sur `localhost` qui relaie ailleurs sous un autre nom (proxy,
+  passerelle, autre logiciel) serait encore affiché « local ». Pour une
+  démonstration, désactiver les fonctions cloud d'Ollama et vérifier
+  soi-même ce que relaie le service local.
 
 Voir `ROADMAP.md` pour le calendrier de ces briques.
 

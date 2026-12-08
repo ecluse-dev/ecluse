@@ -722,4 +722,97 @@ void main() {
       );
     });
   });
+
+  group('P2-436 : modèle cloud d\'Ollama servi par l\'adresse locale', () {
+    // Ollama relaie vers ses propres serveurs les modèles dont le nom porte
+    // « :cloud » ou « -cloud », par la même adresse locale : le texte masqué
+    // quitte alors la machine. « local » ne peut pas reposer sur l'adresse
+    // seule.
+    LlmDefinition ollama(String model,
+            {String provider = 'ollama', String? baseUrl}) =>
+        LlmDefinition.fromJson({
+          'id': 'o',
+          'label': 'L o',
+          'provider': provider,
+          'model': model,
+          if (baseUrl != null) 'baseUrl': baseUrl,
+          'onDial': true,
+        });
+
+    for (final model in [
+      'gpt-oss:120b-cloud',
+      'deepseek-v3.1:671b-cloud',
+      'glm-4.6:cloud',
+      'GPT-OSS:120B-CLOUD',
+      ' qwen3-coder:480b-cloud ',
+    ]) {
+      test('« $model » sur localhost : pas local', () {
+        expect(ollama(model).local, isFalse);
+        expect(isRelayedCloudModel(model), isTrue);
+      });
+    }
+
+    test('même règle sur 127.0.0.1 et [::1], et en famille compatible OpenAI',
+        () {
+      expect(
+          ollama('gpt-oss:120b-cloud', baseUrl: 'http://127.0.0.1:11434/v1')
+              .local,
+          isFalse);
+      expect(ollama('glm-4.6:cloud', baseUrl: 'http://[::1]:11434/v1').local,
+          isFalse);
+      expect(
+          ollama('gpt-oss:120b-cloud',
+                  provider: 'openai', baseUrl: 'http://localhost:11434/v1')
+              .local,
+          isFalse);
+    });
+
+    for (final model in [
+      'llama3.2',
+      'mistral:7b',
+      'qwen2.5:14b-instruct-q4_K_M',
+      'gpt-oss:20b',
+      'nuage:latest',
+      'cloudy-llama:7b',
+    ]) {
+      test('« $model » sur localhost : reste local', () {
+        expect(ollama(model).local, isTrue);
+        expect(isRelayedCloudModel(model), isFalse);
+      });
+    }
+
+    test('la molette et l\'écran Paramètres le montrent distant', () {
+      final s = LlmSettings.fromJson({
+        'models': [
+          {
+            'id': 'nuage',
+            'label': 'Nuage',
+            'provider': 'ollama',
+            'model': 'gpt-oss:120b-cloud',
+            'onDial': true,
+          },
+          {
+            'id': 'poste',
+            'label': 'Poste',
+            'provider': 'ollama',
+            'model': 'llama3.2',
+            'onDial': true,
+          },
+        ]
+      });
+      final c = s.toCatalogue(const {});
+      expect(c.byId('nuage')!.toJson()['local'], isFalse);
+      expect(c.byId('poste')!.toJson()['local'], isTrue);
+    });
+
+    test('appelé sans clé comme avant : c\'est le service local qui relaie',
+        () {
+      final m = ollama('gpt-oss:120b-cloud');
+      expect(LlmSettings.keyStatus(m, const {}), 'inutile');
+      final c = LlmSettings.fromJson({
+        'models': [m.toJson()]
+      }).toCatalogue(const {});
+      expect(c.choices.single.id, 'o');
+    });
+  });
 }

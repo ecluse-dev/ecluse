@@ -25,8 +25,12 @@ final class LlmChoice {
   /// Nom du modèle, affiché pour que l'interlocuteur sache à quoi il parle.
   final String model;
 
-  /// `true` quand l'adresse du fournisseur est une boucle locale : le texte
-  /// masqué ne quitte pas la machine. Déduit de l'URL, jamais déclaré.
+  /// `true` quand l'adresse du fournisseur est une boucle locale **et** que
+  /// le nom du modèle ne désigne pas un modèle relayé dans le nuage (voir
+  /// [isRelayedCloudModel]) : le texte masqué ne quitte pas la machine.
+  /// Déduit de l'adresse et du nom, jamais déclaré. Un serveur local qui
+  /// relaierait ailleurs sous un autre nom n'est pas détectable d'ici
+  /// (`LIMITES.md` § 6).
   final bool local;
 
   final LlmClient client;
@@ -101,3 +105,17 @@ bool isLoopback(Uri uri) {
       host == '::1' ||
       host == '[::1]';
 }
+
+/// `true` quand le nom du modèle désigne un modèle « cloud » d'Ollama
+/// (`gpt-oss:120b-cloud`, `glm-4.6:cloud`…).
+///
+/// Ollama sert ces modèles par la même adresse locale que les modèles
+/// installés (`http://localhost:11434/v1`), mais l'inférence se fait sur ses
+/// serveurs : le texte masqué quitte la machine. L'adresse seule ne suffit
+/// donc pas à dire « local » (P2-436). La règle est volontairement large :
+/// tout segment du nom égal à `cloud` (séparateurs `:`, `-`, `_`, `.`, `/`)
+/// suffit, car un modèle local affiché « distant » ne coûte qu'une
+/// précaution de trop, alors que l'inverse ferait croire que rien ne sort.
+/// Un mot qui contient seulement `cloud` (`cloudy-llama`) ne compte pas.
+bool isRelayedCloudModel(String model) =>
+    model.trim().toLowerCase().split(RegExp(r'[:\-_./]')).contains('cloud');

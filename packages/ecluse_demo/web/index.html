@@ -1364,7 +1364,10 @@
       const status = el('span', { className: 'key-status' });
       if (row.keyStatus === 'presente') { status.textContent = '● clé trouvée'; status.classList.add('ok'); }
       else if (row.keyStatus === 'absente') { status.textContent = '● clé absente : variable à définir'; status.classList.add('ko'); }
-      else if (row.keyStatus === 'inutile') { status.textContent = '● local, sans clé'; status.classList.add('ok'); }
+      else if (row.keyStatus === 'inutile' && row.local) { status.textContent = '● local, sans clé'; status.classList.add('ok'); }
+      // Adresse locale mais modèle relayé dans le nuage (« …:cloud » d'Ollama,
+      // P2-436) : pas de clé à fournir, mais le texte masqué quitte la machine.
+      else if (row.keyStatus === 'inutile') { status.textContent = '● sans clé, mais relayé hors de cette machine'; status.classList.add('ko'); }
       else if (row.keyStatus === 'non_autorisee') { status.textContent = '● clé non autorisée vers cette adresse'; status.classList.add('ko'); }
       else { status.textContent = 'état de la clé vérifié à l\'enregistrement'; }
 
