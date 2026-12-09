@@ -27,6 +27,7 @@ import 'table_de_correspondance.dart';
 import 'tokenizer.dart';
 
 part 'apercu.dart';
+part 'civilite_abregee.dart';
 part 'dossier.dart';
 part 'identites_de_noms.dart';
 part 'litteraux_de_jeton.dart';
@@ -271,7 +272,24 @@ abstract final class Ecluse {
   }
 
   /// Détection pure : lit [etat] (patronymes établis) sans jamais le modifier.
+  /// P2-450 : le résultat résolu reçoit, en plus, les noms qui suivent une
+  /// civilité abrégée en fin d'adresse ou d'établissement (voir
+  /// `civilite_abregee.dart`) ; rien de ce que la lecture de base masque n'est
+  /// modifié.
   static Future<List<DetectedEntity>> _detecter(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+  ]) async =>
+      _nomsApresCiviliteAbregee(
+        text,
+        await _detecterBase(
+            text, etat, detectors, supplementaires, formesVerbales),
+      );
+
+  static Future<List<DetectedEntity>> _detecterBase(
     String text,
     _Etat etat,
     List<Detector>? detectors, [
