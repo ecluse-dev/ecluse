@@ -841,8 +841,12 @@ final class NameDetector implements EntityDetector {
   };
 
   /// Un mot à majuscule juste derrière (même ligne), pour la règle 3.
+  ///
+  /// Sans `^` : lu avec `matchAsPrefix(text, fin)`, jamais sur une copie de la
+  /// fin du texte (P2-452 : `text.substring(fin)` à chaque occurrence coûtait
+  /// un temps quadratique).
   static final RegExp _motCapitaliseSuit =
-      RegExp(r'^[ \t\u00A0\u202F]+[A-ZÀ-ÖØ-Þ]');
+      RegExp(r'[ \t\u00A0\u202F]+[A-ZÀ-ÖØ-Þ]');
 
   /// Entrées d'un mot des neuf listes d'exclusion des noms que P2-310 ne
   /// signalait pas (P2-316, inventaire `agent/specs/P2-308.md`) : `non_noms`,
@@ -974,7 +978,7 @@ final class NameDetector implements EntityDetector {
       // demande de la Préfecture ») : « la » et « le » sont aussi des
       // patronymes, mais ici pas un nom (P2-318, règle 3, hors fiche).
       if (_articles.contains(mot) &&
-          _motCapitaliseSuit.hasMatch(text.substring(m.end))) {
+          _motCapitaliseSuit.matchAsPrefix(text, m.end) != null) {
         continue;
       }
       if (_estHomonymeDePatronyme(mot) && _estMotEcarte(mot)) {
@@ -1321,7 +1325,8 @@ final class NameDetector implements EntityDetector {
       List<DetectedEntity> plancher;
       // Les voisins relisent les noms avec la règle : leurs empans ne valent pas
       // pour la lecture sans règle.
-      _empansVoisins = null;
+      _debutsVoisins = null;
+      _finsMaxVoisins = null;
       _empansVoisinsTexte = null;
       try {
         _regleParticuleActive = false;
@@ -1332,7 +1337,8 @@ final class NameDetector implements EntityDetector {
       }
       return _unionAdditive(text, plancher, principale);
     } finally {
-      _empansVoisins = null;
+      _debutsVoisins = null;
+      _finsMaxVoisins = null;
       _empansVoisinsTexte = null;
       _communeTexte = null;
       _communeMemo.clear();
@@ -2357,8 +2363,11 @@ final class NameDetector implements EntityDetector {
   /// l'établissement. La liste suit la grammaire de `EtablissementDetector`
   /// (connecteurs, guillemets) ; le filet de [_sigleTouchePar] couvre ce
   /// que cette liste oublierait.
+  ///
+  /// Sans `^` : lu avec `matchAsPrefix(text, fin)` (P2-452, voir
+  /// [_motCapitaliseSuit]).
   static final RegExp _suiteDEtablissement = RegExp(
-    '^(?:-'
+    '(?:-'
     '|$_h*["\u00AB\u201C\u2018\u2039\u201E]'
     '|$_h+(?:'
     '(?:de|du|des|la|le|les)(?![\\wÀ-ÿ])'
@@ -2406,29 +2415,61 @@ final class NameDetector implements EntityDetector {
     // plein de noms à particule, cela coûtait un temps quadratique (3e reprise
     // de #793 : × 72 à 16 Kio). Ils sont purs : leurs empans sont calculés une
     // fois par texte (même objet) et relus ensuite.
-    var empans = _empansVoisins;
-    if (empans == null || !identical(_empansVoisinsTexte, text)) {
+    var debuts = _debutsVoisins;
+    var finsMax = _finsMaxVoisins;
+    if (debuts == null ||
+        finsMax == null ||
+        !identical(_empansVoisinsTexte, text)) {
+      final empans = <(int, int)>[];
       _filetEnCours = true;
       try {
-        empans = [
-          for (final d in _voisinsDuSigle)
-            for (final e in d.detect(text)) (e.start, e.end),
-        ];
+        for (final d in _voisinsDuSigle) {
+          for (final e in d.detect(text)) {
+            empans.add((e.start, e.end));
+          }
+        }
       } finally {
         _filetEnCours = false;
       }
-      _empansVoisins = empans;
+      // Coût linéaire en nombre d'occurrences (P2-452) : relire la liste
+      // entière à chaque appel coûtait un temps quadratique (« Mme Claire MAS »
+      // répété : 1 s à 256 Kio, 9 s à 512 Kio). Triée par début, avec la plus
+      // grande fin des empans qui précèdent : « un empan touche [debut, fin) »
+      // devient une recherche dichotomique et une comparaison.
+      empans.sort((a, b) => a.$1 - b.$1);
+      debuts = List<int>.filled(empans.length, 0);
+      finsMax = List<int>.filled(empans.length, 0);
+      var maxFin = -1;
+      for (var i = 0; i < empans.length; i++) {
+        debuts[i] = empans[i].$1;
+        if (empans[i].$2 > maxFin) maxFin = empans[i].$2;
+        finsMax[i] = maxFin;
+      }
+      _debutsVoisins = debuts;
+      _finsMaxVoisins = finsMax;
       _empansVoisinsTexte = text;
     }
-    for (final (s, e) in empans) {
-      if (s < fin && debut < e) return true;
+    // Nombre d'empans qui commencent avant `fin` : parmi eux, un seul qui finit
+    // après `debut` suffit, donc la plus grande fin du préfixe.
+    var bas = 0;
+    var haut = debuts.length;
+    while (bas < haut) {
+      final milieu = (bas + haut) >> 1;
+      if (debuts[milieu] < fin) {
+        bas = milieu + 1;
+      } else {
+        haut = milieu;
+      }
     }
-    return false;
+    return bas > 0 && finsMax[bas - 1] > debut;
   }
 
   /// Empans des voisins du sigle pour [_empansVoisinsTexte], vidés à la fin de
   /// [detect] (aucun texte conservé entre deux appels).
-  static List<(int, int)>? _empansVoisins;
+  static List<int>? _debutsVoisins;
+
+  /// Plus grande fin des empans de [_debutsVoisins] jusqu'à chaque rang.
+  static List<int>? _finsMaxVoisins;
   static String? _empansVoisinsTexte;
 
   /// P2-439 (décision 77) : fin du sigle de structure qui suit immédiatement un
@@ -2456,7 +2497,7 @@ final class NameDetector implements EntityDetector {
         RegExp('[A-Z]{2,5}(?![\\wÀ-ÿ-])').matchAsPrefix(text, ecart.end);
     if (mot == null || !_siglesPortables.contains(mot.group(0)!)) return null;
     if (gardeSuiteActive &&
-        _suiteDEtablissement.hasMatch(text.substring(mot.end))) {
+        _suiteDEtablissement.matchAsPrefix(text, mot.end) != null) {
       return null;
     }
     if (_sigleTouchePar(text, debut, mot.end)) return null;
@@ -2487,7 +2528,7 @@ final class NameDetector implements EntityDetector {
 
   static final RegExp _virguleDeListe = RegExp('$_h*,$_h*');
   static final RegExp _liaisonDeListe = RegExp('$_h+(?:et|ou)$_h+');
-  static final RegExp _nombreDevant = RegExp('^$_h*\\.?$_h*\\d');
+  static final RegExp _nombreDevant = RegExp('$_h*\\.?$_h*\\d');
 
   /// Énumération derrière un patronyme établi (P2-429, décision 77) :
   /// « FABRE, COSTA sont venus », « FABRE, COSTA et VERDIER sont cités ».
@@ -2530,7 +2571,7 @@ final class NameDetector implements EntityDetector {
           _motsDUsage.contains(_foldAccents(bas)) ||
           _siglesDeStructure.contains(valeur.toUpperCase()) ||
           !_motDeContexteEstUnNom(valeur, exclureCommunes: true) ||
-          _nombreDevant.hasMatch(text.substring(mot.end)) ||
+          _nombreDevant.matchAsPrefix(text, mot.end) != null ||
           _suiteCapitalisee(text, mot.end)) {
         return;
       }
