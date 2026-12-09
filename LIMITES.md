@@ -41,6 +41,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 - **Identifiants hors liste** : BIC, IBAN non français, secrets sans préfixe
   connu, autres identifiants professionnels, numéro INS lui-même. Voir
   [§ 2](#2-identifiants-non-couverts).
+- **Dates d'événement** (admission, rendez-vous, échéance, colonne « Date » nue
+  d'un tableau) : en clair, par choix ; dans une petite structure, elles peuvent
+  aider à ré-identifier une personne. Voir
+  [5.2.12](#5212-relecture-indépendante--sur-masquages-coûts-et-fuites) (colonne « Date » nue, P2-473).
 - **Lieux isolés, professions, pathologies fréquentes** : en clair ; seules
   les maladies rares d'un catalogue fourni sont masquées. Voir
   [§ 3](#3-lieux-et-quasi-identifiants).
@@ -2585,6 +2589,19 @@ lue. Le même refus explicite que pour les noms s'applique (`TableauAmbiguExcept
 **Analyse bénéfice / risque** : le bénéfice est la fermeture d'une fuite directe de la date de naissance complète ; le risque est un faux positif sur une colonne nommée
 « Naissance » qui contiendrait une autre date (négligeable : une colonne de ce nom contient la naissance). **Non traité** : en-tête sur une autre ligne que la première
 rangée, dates abrégées sur deux chiffres d'année dans une colonne sans contexte, colonnes de naissance dans une langue autre que le français ou l'anglais.
+
+**Colonne « Date » nue d'un tableau : en clair, par choix (P2-473, décision 90).** Une colonne intitulée seulement « Date »
+(`Date⇥Acte` / `12/03/2026⇥Pansement`) n'est **pas** lue comme une date de naissance : c'est une date d'événement (visite, admission, rendez-vous, échéance), et les dates
+d'événement sont **hors périmètre** (décision P2-07 n° 7), comme les colonnes « Date de visite », « Date d'entrée » ou « Date de péremption » de P2-78. Elle reste donc **en
+clair** dans le texte que reçoit le LLM. **Mesure (P2-470, rejouée pour P2-473, graine 42)** : 300 phrases synthétiques d'un CSV à colonne « Date » nue, une date plausible chacune,
+**300 sur 300 en clair (100 %, IC95 % 98,7 à 100)**. Chemin mesuré : `Ecluse.redact`, donc le texte masqué que reçoit le LLM, **sur du texte brut** (CSV passé tel quel, ni
+`ecluse_ingest` ni le chemin tableau). Le même 100 % vaut pour les événements de soin, les dates administratives et la date seule ; la naissance explicite (« née le ») est à
+0 % en clair. Les intervalles ne décrivent que le tirage des dates sur 4 à 6 gabarits écrits par l'agent : ils ne couvrent pas la diversité des documents réels.
+**Limite, surtout pour les petites structures** : une date d'entrée, d'admission, de sortie ou de rendez-vous n'identifie pas une personne seule, mais **dans une structure
+de quelques dizaines de personnes** (un établissement, une équipe, un atelier), elle peut suffire à la retrouver, seule ou recoupée avec une fonction, un lieu ou un âge, y compris
+quand le nom est masqué. **Écluse ne promet donc pas que les dates d'événement sont protégées** : le rapport de risque ne les compte pas non plus ([§ 7](#7-estimation-de-ré-identification-ecluse_reid-ecluse_reference)). **Pas de réglage
+aujourd'hui** : une option qui masquerait ou généraliserait les dates d'événements n'est ajoutée **que si un client la demande**, avec sa mesure avant/après et son coût en
+lisibilité (un planning sans date n'a plus de sens pour le LLM).
 
 **Signature avec initiale, nom de naissance « (ex-X) » (P2-81).** Deux fuites sûres signalées par la relecture indépendante (« sage » n° 1), reproduites avant correction : (1) la
 signature « N. Haddad » (ou « Haddad N. ») derrière une formule de clôture laissait le nom en clair, l'initiale empêchant la règle de P2-54 ; (2) « Mme Roux (ex-Garnier) » masquait
