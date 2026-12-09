@@ -126,7 +126,13 @@ final class EtablissementDetector implements EntityDetector {
   // et fusionnerait deux entités sans rapport (bug corrigé précédemment).
   static final RegExp _pattern = RegExp(
     r'(?<![\wÀ-ÿ])'
-    '(?:${[..._keywords, ...etablissementKeywordsMinuscules].join('|')})'
+    // Les types de P2-454 en dernier : un mot-clé déjà connu garde la main à
+    // la même position.
+    '(?:${[
+      ..._keywords,
+      ...etablissementKeywordsMinuscules,
+      ...etablissementTypesDuSoin
+    ].join('|')})'
     // Nom entre guillemets (« Les Tilleuls », "Les Tilleuls") ou nu.
     '[ \\t]+(?:["«“][ \\t]?$_segment(?:[ \\t]+$_segment)*[ \\t]?["»”]'
     '|$_segment(?:[ \\t]+$_segment)*)',
@@ -137,7 +143,11 @@ final class EtablissementDetector implements EntityDetector {
   /// valeur.
   static bool _typeEtMotsGeneriques(String nom) {
     var motCle = '';
-    for (final k in [..._keywords, ...etablissementKeywordsMinuscules]) {
+    for (final k in [
+      ..._keywords,
+      ...etablissementKeywordsMinuscules,
+      ...etablissementTypesDuSoin
+    ]) {
       if (nom.startsWith(k) && k.length > motCle.length) motCle = k;
     }
     if (motCle.isEmpty) return false;
@@ -153,11 +163,47 @@ final class EtablissementDetector implements EntityDetector {
         mots.every((m) => _motsGeneriquesNormalises.contains(_normalise(m)));
   }
 
+  /// Blanc horizontal puis mot qui commence par une majuscule, juste avant la
+  /// position (lu à rebours : jamais de copie du texte).
+  static final RegExp _motCapitaliseAvant =
+      RegExp(r"[A-ZÀ-ÖØ-ÞŒ][\wÀ-ÿ'’\-]*[ \t\u00A0\u202F]+$");
+
+  /// Vrai si [match] ouvre par l'un des types de P2-454 ET se lit derrière un
+  /// mot capitalisé de la même ligne (« Mme Claire Martin CMP », « Léa SAVS
+  /// Les Tilleuls »). Sur `main`, `NameDetector` lit alors le sigle comme un
+  /// patronyme et masque « Claire Martin CMP » ; une entité d'établissement qui
+  /// commencerait au sigle chevaucherait ce nom et, plus longue, le ferait
+  /// disparaître (le prénom repasserait en clair). Règle additive : le sigle
+  /// n'est pas lu ici, la sortie reste celle de `main`.
+  static bool _typeDuSoinDerriereUnMot(String text, RegExpMatch match) {
+    final nom = match.group(0)!;
+    var estDuSoin = false;
+    for (final k in etablissementTypesDuSoin) {
+      if (nom.startsWith(k)) {
+        estDuSoin = true;
+        break;
+      }
+    }
+    if (!estDuSoin) return false;
+    // Un mot-clé déjà connu qui commence ici (« Hôpital » devant « de Jour
+    // Vesoul ») garde sa lecture : seuls les nouveaux types sont gardés.
+    for (final k in _keywords) {
+      if (nom.startsWith(k) &&
+          !etablissementTypesDuSoin.any((t) => t.startsWith(k) && t != k)) {
+        return false;
+      }
+    }
+    final debut = match.start;
+    final gauche = text.substring(debut - 40 < 0 ? 0 : debut - 40, debut);
+    return _motCapitaliseAvant.hasMatch(gauche);
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
     final results = <DetectedEntity>[];
     for (final match in _pattern.allMatches(text)) {
       if (_typeEtMotsGeneriques(match.group(0)!)) continue;
+      if (_typeDuSoinDerriereUnMot(text, match)) continue;
       results.add(
         DetectedEntity(
           type: EntityType.etablissement,
