@@ -329,6 +329,26 @@ void main() {
     expect(duree, lessThan(const Duration(seconds: 5)));
   });
 
+  // Refusé d'emblée par la marche ordinaire : la lecture stricte ne doit pas
+  // en faire un document qui occupe la lecture (20 s sans borne, 6 Mo).
+  test('coût : 400 polices citées par 400 formulaires, refus rapide', () async {
+    final pdf = _Pdf();
+    final t = [for (var i = 0; i < 400; i++) pdf.type3(_trait)];
+    final fonts = [for (var i = 0; i < 400; i++) '/T$i ${t[i]} 0 R'].join(' ');
+    final dessin =
+        [for (var i = 0; i < 400; i++) 'BT /T$i 1 Tf (a) Tj ET\n'].join();
+    final f = [
+      for (var i = 0; i < 400; i++)
+        pdf.formulaire(dessin, '<< /Font << $fonts >> >>')
+    ];
+    pdf.pagePlate([for (var i = 0; i < 400; i++) '/X$i Do\n'].join(),
+        xobjets: [for (var i = 0; i < 400; i++) '/X$i ${f[i]} 0 R'].join(' '));
+    final (code, duree) = await ingestionSousDelai(pdf.octets(),
+        delai: const Duration(seconds: 30));
+    expect(code, _trop);
+    expect(duree, lessThan(const Duration(seconds: 5)));
+  });
+
   test('invariant : 200 PDF aléatoires à page plate, lus en entier ou refusés',
       () async {
     final alea = Random(484);

@@ -128,6 +128,17 @@ final class _Open implements PdfOpenDocument {
   /// n'est pas jugée (refus gardé), et le coût reste linéaire.
   static const int _maxDrawnNames = 64;
 
+  /// Citations de polices Type3 et de formulaires encore admises sous la
+  /// lecture stricte, pour tout le document : au-delà, le refus de la marche
+  /// ordinaire est gardé. Sans cette borne, 6 Mo de 400 polices citées par 400
+  /// formulaires, refusés en 0,1 s par la marche ordinaire, occupaient la
+  /// lecture 20 s.
+  int _strictVisitsLeft = 1 << 16;
+
+  void _countStrictVisit() {
+    if (--_strictVisitsLeft < 0) throw const PdfNestingTooDeep();
+  }
+
   @override
   bool get isEncrypted => _doc.cos.isEncrypted;
 
@@ -460,9 +471,11 @@ final class _Open implements PdfOpenDocument {
     // flux de trop, jamais de moins). Sans `/Resources` propres, la police
     // emprunte celles de son appelant.
     void type3(CosDictionary font, CosDictionary resources, int depth) {
-      if (!type3Walked.add(font) && !strict) return;
+      final isNew = type3Walked.add(font);
+      if (!isNew && !strict) return;
+      if (strict) _countStrictVisit();
       final procs = cos.resolve(font['CharProcs']);
-      if (procs is CosDictionary) {
+      if (isNew && procs is CosDictionary) {
         for (final proc in procs.entries.values) {
           fontStream(proc);
         }
@@ -530,6 +543,7 @@ final class _Open implements PdfOpenDocument {
     void nested(CosStream object, CosDictionary resources, int depth) {
       final own = cos.resolve(object.dictionary['Resources']);
       final inner = own is CosDictionary ? own : resources;
+      if (strict) _countStrictVisit();
       final seenWith = walked.putIfAbsent(object, Map.identity);
       final known = seenWith[inner];
       if (known != null && (!strict || known >= depth)) return;
