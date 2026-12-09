@@ -2,6 +2,7 @@ import 'package:ecluse_reference/ecluse_reference.dart';
 
 import 'estimator.dart';
 import 'honesty.dart';
+import 'indices_medico_social.dart';
 import 'labels.dart';
 import 'qi.dart';
 import 'qi_extraction.dart';
@@ -36,6 +37,7 @@ class Evaluation {
     this.estimate,
     this.motifs = const [],
     this.avertissements = const [],
+    this.indicesNonChiffres = const [],
   });
 
   final EvaluationStatut statut;
@@ -57,6 +59,13 @@ class Evaluation {
   /// Avertissements sur une évaluation faite (lieux ambigus).
   final List<String> avertissements;
 
+  /// Indices du médico-social (fonctions de la liste fermée, mesure de
+  /// protection) repérés dans le texte (P2-471). **Non chiffrés** : aucune
+  /// donnée d'effectifs, ils n'entrent ni dans [qis] ni dans [estimate] et ne
+  /// changent pas [statut] ; un texte « aucun QI » peut donc en porter. Type
+  /// et position seulement, jamais le texte. Vide pour [evaluateQis].
+  final List<IndiceMedicoSocial> indicesNonChiffres;
+
   /// Contrat d'honnêteté (spec §6), **toujours en premier**, quel que soit le
   /// statut.
   final List<String> notes;
@@ -75,6 +84,22 @@ String _libelles(EcluseReference ref, Iterable<Qi> qis) =>
 ///
 /// Ne lève jamais pour une entrée de l'utilisateur (texte quelconque).
 Evaluation evaluateText(EcluseReference ref, String text) {
+  final base = _evaluerTexte(ref, text);
+  final indices = extraireIndicesMedicoSocial(text);
+  if (indices.isEmpty) return base;
+  return Evaluation(
+    statut: base.statut,
+    qis: base.qis,
+    spans: base.spans,
+    estimate: base.estimate,
+    motifs: base.motifs,
+    avertissements: base.avertissements,
+    indicesNonChiffres: indices,
+    notes: [...base.notes, noteIndicesNonChiffres(indices)],
+  );
+}
+
+Evaluation _evaluerTexte(EcluseReference ref, String text) {
   final extraction = extractQiSpans(ref, text);
   final inutilisables = extraction.spans.where((s) => s.qi == null).toList();
   return _evaluer(
