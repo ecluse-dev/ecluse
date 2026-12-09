@@ -529,6 +529,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-468 | code | Corpus de la garde pour le mot derrière un patronyme à particule (générateur à graine fixe, `bench/` seulement) ; fiche S2 de la sonde acceptée par le mainteneur (décision 88) | P2-456 | à faire |
 | P2-469 | code | Balayage des formes tolérées du jeton de date versionné (test seulement, sans `lib/`) ; fiche 1 de l'agent A acceptée par le mainteneur (décision 88) | P2-461 | à faire |
 | P2-470 | mesure | Dates sans indice de naissance restées en clair : taux par type de contexte, chemin `Ecluse.redact` ; fiche 2 de l'agent A acceptée par le mainteneur (décision 88) | — | à faire |
+| P2-471 | code | Rapport de risque : signaler les fonctions du médico-social (liste fermée : moniteur d'atelier, éducateur spécialisé, référent éducatif, AES/AMP, mandataire judiciaire, tuteur, curateur…) et la mention d'une mesure de protection comme indices identifiants, sans calcul de rareté ; constat P2-444, arbitrage du mainteneur (décision 89) | P2-469, P2-470 | à faire |
+| P2-472 | code | `ROADMAP.md` aligné sur le code (écarts E1 à E10 de la spec P2-443), dont la promesse « aucun recoupement possible » entre dossiers ; vert = critère écrit rempli, limite restante documentée dans la puce ; arbitrage du mainteneur (décision 89) | P2-471 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4225,4 +4227,26 @@ intervalle de confiance, de dates plausibles laissées en clair par type de cont
 `Ecluse.redact` ; le compte rendu dit si le comportement est déjà tranché par une décision (lire
 `DECISIONS.md` et `LIMITES.md`) et propose sinon une fiche de correction qui commence par un cas de
 corpus.
+
+### P2-471 — Fonctions du médico-social dans le rapport de risque (code)
+
+Constat P2-444 : sur les trois exemples médico-sociaux de la démo, le rapport de risque rend « aucun
+quasi-identifiant ». Arbitrage du mainteneur (9 décembre) : une liste fermée de fonctions du
+médico-social et la mention d'une mesure de protection sont signalées par le rapport comme indices
+identifiants, **sans calcul de rareté** (aucune donnée d'effectifs). Le rapport dit explicitement que
+ces indices ne sont pas chiffrés. Aucune valeur tirée du texte dans le rapport (type d'indice seulement).
+Fichiers prévus : `packages/ecluse_reid/lib/` (extraction des quasi-identifiants et rapport) et tests ;
+`LIMITES.md` si la formulation du rapport change. Fini quand : les trois exemples de P2-444 rendent au
+moins un indice chacun ; témoins sans fonction inchangés ; le texte envoyé au LLM (`Ecluse.redact`) est
+identique octet pour octet (garde de couverture : 0 document changé) ; mesure P2-444 rejouée avant/après.
+
+### P2-472 — `ROADMAP.md` aligné sur le code (code, documentation)
+
+Arbitrages du mainteneur sur la spec P2-443 (9 décembre) : une puce passe au vert quand son critère écrit
+est rempli, la limite restante étant documentée dans la puce ; corriger les écarts E1 à E10, dont la
+promesse « aucun recoupement possible » entre dossiers (les jetons `[NOM_1]` se répètent d'un dossier à
+l'autre) ; NISS/AVS/Steuer-ID en bas de liste ; routage on-device/cloud, transcription vocale et autres
+langages gelés ; populations de Paris, Lyon, Marseille et Mayotte plus tard. Fichiers prévus :
+`ROADMAP.md` seulement. Fini quand : chaque écart E1 à E10 est corrigé ou explicitement laissé avec sa
+raison, aucune promesse au-delà de ce que le code fait.
 
