@@ -1829,3 +1829,14 @@ restent révisables par le mainteneur.
     chevauchements dans `ecluse.dart` ajoute des entités nom séparées derrière une civilité abrégée en
     fin d'adresse ou d'établissement, sans modifier les entités de `main`.
 
+89. **Arbitrages du mainteneur du 9 décembre au matin.** (1) Le mainteneur valide des fiches dans
+    n'importe quelle session ; seul le pilote les inscrit dans `agent/QUEUE.md` et les numérote.
+    (2) #814 reste fusionnée ; P2-468 puis P2-467 corrigent ses faux positifs. (3) R10 : une liste
+    fermée de fonctions du médico-social est signalée par le rapport de risque, sans calcul de rareté
+    (P2-471, agent A après P2-469 et P2-470). (4) Spec P2-443 : vert = critère écrit rempli, limite
+    documentée ; `ROADMAP.md` corrigé, dont la promesse « aucun recoupement possible » (P2-472) ;
+    identifiants européens en bas de liste ; routage, transcription vocale et autres langages gelés ;
+    populations de Paris, Lyon, Marseille et Mayotte plus tard. (5) P2-449 : le secret partagé entre le
+    mod et le sas attend un client qui utilise le sas sur un poste partagé. (6) Pas encore de date de
+    rendez-vous avec un prospect : l'ordre des lots ne change pas.
+
