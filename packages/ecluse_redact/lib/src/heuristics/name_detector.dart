@@ -2170,18 +2170,47 @@ final class NameDetector implements EntityDetector {
   /// d'établissement, ni mot écarté des noms, ni type de voie, ni commune (mêmes
   /// refus que l'énumération de P2-429 : « Claire DE RETOUR », « Claire DE
   /// PARIS » ne sont pas prolongés).
-  static bool _motCapitalesPatronyme(String mot) {
+  ///
+  /// [tolereHomonyme] (P2-457) : le mot peut être un des [_lieuxPatronymes]
+  /// (« VAL », « ROSIERS ») que la liste des lieux refuse ; l'appelant ne le
+  /// donne que si la particule qui touche le mot est DE, DU ou DES et qu'un
+  /// prénom est voisin (voir [_particuleOuvreHomonyme]).
+  static bool _motCapitalesPatronyme(String mot,
+      {bool tolereHomonyme = false}) {
     // Fonction pure d'un mot : mémorisée (mémoire bornée) car chaque nom à
     // particule la rappelle (3e reprise de #793, coût).
-    final connu = _motsPatronymes[mot];
+    final cle = tolereHomonyme ? '$mot\u0000' : mot;
+    final connu = _motsPatronymes[cle];
     if (connu != null) return connu;
     if (_motsPatronymes.length >= 4096) _motsPatronymes.clear();
-    return _motsPatronymes[mot] = _lireMotCapitalesPatronyme(mot);
+    return _motsPatronymes[cle] =
+        _lireMotCapitalesPatronyme(mot, tolereHomonyme);
   }
 
   static final Map<String, bool> _motsPatronymes = {};
 
-  static bool _lireMotCapitalesPatronyme(String mot) {
+  /// P2-457 : mots de [_lieuxEtServicesApresParticule] qui sont aussi des
+  /// patronymes (« DU VAL », « DES ROSIERS », « DES CHENES »), lus comme noms
+  /// derrière DE, DU ou DES quand un prénom est voisin. Ni commune (« LA
+  /// ROCHELLE »), ni service (« LA POSTE », « LA GARE », « LA MAIRIE »).
+  /// Une particule « LA » ou « LES » (« DE LA SOURCE », « LES TILLEULS ») ne
+  /// l'ouvre pas : c'est un lieu. Clés au format de [_cleCommune].
+  static const Set<String> _lieuxPatronymes = {
+    'VAL', 'VALLEE', 'FORET', 'ROSIERS', 'TILLEULS', 'CHENES', 'PEUPLIERS',
+    'ACACIAS', 'CHARMILLES', 'BRUYERES', 'MARRONNIERS', 'MIMOSAS', 'GLYCINES',
+    'HIRONDELLES', 'MOUETTES', 'ORMEAUX', 'CERISIERS', 'OLIVIERS', //
+  };
+
+  /// P2-457 : vrai si [particule] (la plus proche du mot) ouvre la lecture d'un
+  /// [_lieuxPatronymes] comme patronyme : DE, DU ou DES seulement.
+  static bool _particuleOuvreHomonyme(String particule) =>
+      const {'DE', 'DU', 'DES'}.contains(particule.toUpperCase());
+
+  /// Vrai si [mot] est un [_lieuxPatronymes] (clé de [_cleCommune]).
+  static bool _estLieuPatronyme(String mot) =>
+      _lieuxPatronymes.contains(_cleCommune(mot));
+
+  static bool _lireMotCapitalesPatronyme(String mot, bool tolereHomonyme) {
     if (mot.runes.length < 2 ||
         mot != mot.toUpperCase() ||
         mot == mot.toLowerCase() ||
@@ -2191,7 +2220,8 @@ final class NameDetector implements EntityDetector {
         _motsCadreCapitales.contains(mot) ||
         _estMotDEtablissement(mot) ||
         _estMotEcarte(mot) ||
-        _lieuxEtServicesApresParticule.contains(_cleCommune(mot))) {
+        (_lieuxEtServicesApresParticule.contains(_cleCommune(mot)) &&
+            !(tolereHomonyme && _estLieuPatronyme(mot)))) {
       return false;
     }
     final bas = mot.toLowerCase();
@@ -2311,9 +2341,11 @@ final class NameDetector implements EntityDetector {
     if (!_regleParticuleActive) return null;
     var i = debut;
     var nb = 0;
+    var derniere = '';
     while (nb < 3) {
       final p = _particuleCapitalesMot.matchAsPrefix(text, i);
       if (p == null) break;
+      derniere = p.group(0)!;
       final ecart = _ecart.matchAsPrefix(text, p.end);
       if (ecart == null) return null;
       i = ecart.end;
@@ -2321,7 +2353,12 @@ final class NameDetector implements EntityDetector {
     }
     if (nb == 0 || _commenceParUneCommune(text, debut)) return null;
     final mot = _capitalizedWord.matchAsPrefix(text, i);
-    if (mot == null || !_motCapitalesPatronyme(mot.group(0)!)) return null;
+    // P2-457 : la particule qui touche le mot décide de la tolérance.
+    if (mot == null ||
+        !_motCapitalesPatronyme(mot.group(0)!,
+            tolereHomonyme: _particuleOuvreHomonyme(derniere))) {
+      return null;
+    }
     return mot.end;
   }
 
@@ -2345,9 +2382,19 @@ final class NameDetector implements EntityDetector {
     List<String>? titreParticules,
   }) {
     if (!_regleParticuleActive) return null;
-    if (titreParticules == null &&
-        !_motCapitalesPatronyme(text.substring(debut, fin))) {
-      return null;
+    // P2-457 : un homonyme de lieu (« VAL ») n'est lu comme patronyme que si la
+    // particule qui le touche est DE, DU ou DES (vérifié après la lecture).
+    var homonyme = false;
+    var proche = '';
+    if (titreParticules == null) {
+      final mot = text.substring(debut, fin);
+      if (!_motCapitalesPatronyme(mot)) {
+        if (!_estLieuPatronyme(mot) ||
+            !_motCapitalesPatronyme(mot, tolereHomonyme: true)) {
+          return null;
+        }
+        homonyme = true;
+      }
     }
     var d = debut;
     for (var nb = 0; nb < 3; nb++) {
@@ -2369,9 +2416,11 @@ final class NameDetector implements EntityDetector {
       final fen = d > 16 ? d - 16 : 0;
       final m = re.firstMatch(text.substring(fen, d));
       if (m == null) break;
+      if (nb == 0) proche = m.group(0)!.trim();
       d = fen + m.start;
     }
     if (d == debut || _commenceParUneCommune(text, d)) return null;
+    if (homonyme && !_particuleOuvreHomonyme(proche)) return null;
     return d;
   }
 
@@ -2392,7 +2441,8 @@ final class NameDetector implements EntityDetector {
     if (_looksLikeKnownFirstName(premier) &&
         !_particulesCapitales.contains(premier) &&
         mots.sublist(1, mots.length - 1).every(_particulesCapitales.contains) &&
-        _motCapitalesPatronyme(dernier)) {
+        _motCapitalesPatronyme(dernier,
+            tolereHomonyme: _particuleOuvreHomonyme(mots[mots.length - 2]))) {
       return (
         dernier,
         [for (final p in mots.sublist(1, mots.length - 1)) p.toLowerCase()],
@@ -2402,7 +2452,8 @@ final class NameDetector implements EntityDetector {
         !_particulesCapitales.contains(dernier) &&
         _particulesCapitales.contains(premier) &&
         mots.sublist(0, mots.length - 2).every(_particulesCapitales.contains) &&
-        _motCapitalesPatronyme(mots[mots.length - 2])) {
+        _motCapitalesPatronyme(mots[mots.length - 2],
+            tolereHomonyme: _particuleOuvreHomonyme(mots[mots.length - 3]))) {
       return (
         mots[mots.length - 2],
         [for (final p in mots.sublist(0, mots.length - 2)) p.toLowerCase()],
