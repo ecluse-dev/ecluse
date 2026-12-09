@@ -74,6 +74,15 @@ final class PdfDecodedTooLarge implements Exception {
   const PdfDecodedTooLarge();
 }
 
+/// Un flux porte des paramètres de filtre que la mesure des octets décodés
+/// ne sait pas borner (P2-460) : prédicteur hors de la norme, nombre de
+/// composantes, de bits ou de colonnes hors des valeurs prises en charge.
+/// Distinct de [PdfDecodedTooLarge] : le flux n'a pas été décodé, il peut
+/// être minuscule ; « trop volumineux » serait un motif inexact.
+final class PdfUnsupportedFilterParams implements Exception {
+  const PdfUnsupportedFilterParams();
+}
+
 /// Le délai de lecture est dépassé hors de la boucle des pages.
 final class PdfReadTooSlow implements Exception {
   const PdfReadTooSlow();
