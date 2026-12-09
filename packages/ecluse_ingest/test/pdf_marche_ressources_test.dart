@@ -294,6 +294,154 @@ Uint8List _type3VersFormulaires(int niveaux) {
       '<< /Font << /F1 $f1 0 R /T3 $t 0 R >> /XObject << /Fm $suivant 0 R >> >>');
 }
 
+/// Chaîne de [n] polices Type3 (T0 dessine T1, …, la dernière affiche
+/// [_phraseImbriquee]), avec les variantes de la sonde sur #845.
+///
+/// - [communes] : les polices partagent un même `/Resources` propre ; sinon
+///   elles n'en ont pas et empruntent celles de leur appelant ;
+/// - [nommees] : polices que la page nomme, sans rien dessiner, avant de
+///   dessiner T0 (l'ordre dans lequel la marche les rencontre) ;
+/// - [dessinees] : la page dessine un glyphe de ces polices au lieu de T0 ;
+/// - [formulaire] : la chaîne est dessinée depuis un formulaire ;
+/// - [retour] : la dernière police cite aussi la police de ce rang (cycle) ;
+/// - [boucle] : cycle de deux polices, B0 et B1, dont chacune cite T0.
+Uint8List _chaineType3(int n,
+    {bool communes = false,
+    List<int> nommees = const [],
+    List<int> dessinees = const [0],
+    bool formulaire = false,
+    int? retour,
+    bool boucle = false}) {
+  final pdf = _nouveau();
+  final f1 = pdf.police();
+  final f9 = pdf.police();
+  final partagees = pdf.ajoute('');
+  final ressources = communes ? '$partagees 0 R' : null;
+  final polices = [
+    for (var i = 0; i < n; i++)
+      _policeType3(
+          pdf,
+          i == n - 1
+              ? 'BT /F9 1000 Tf ($_phraseImbriquee) Tj '
+                  '${retour == null ? '' : '/T$retour 1000 Tf (a) Tj '}ET'
+              : 'BT /T${i + 1} 1000 Tf (a) Tj ET',
+          ressources: ressources)
+  ];
+  final b = [
+    if (boucle)
+      for (var i = 0; i < 2; i++)
+        _policeType3(pdf, 'BT /B${1 - i} 1000 Tf (a) Tj /T0 1000 Tf (a) Tj ET',
+            ressources: ressources)
+  ];
+  final dict = '<< /Font << /F1 $f1 0 R /F9 $f9 0 R '
+      '${[for (var i = 0; i < n; i++) '/T$i ${polices[i]} 0 R'].join(' ')} '
+      '${[for (var i = 0; i < b.length; i++) '/B$i ${b[i]} 0 R'].join(' ')}'
+      ' >> >>';
+  pdf.objets[partagees - 1] = dict;
+  final dessin = 'BT ${[for (final i in nommees) '/T$i 1 Tf '].join()}ET\n'
+      '${boucle ? 'BT /B0 12 Tf (a) Tj /B1 12 Tf (a) Tj ET\n' : ''}'
+      '${[
+    for (final i in dessinees) 'BT /T$i 12 Tf 40 600 Td (a) Tj ET\n'
+  ].join()}';
+  if (!formulaire) {
+    return _page(pdf, 'BT /F1 12 Tf 40 800 Td ($_phrase) Tj ET\n$dessin',
+        '$partagees 0 R');
+  }
+  final fm = pdf.ajouteFlux(
+      '/Type /XObject /Subtype /Form /BBox [0 0 600 850] '
+      '/Resources $partagees 0 R',
+      latin1.encode(dessin));
+  return _page(pdf, 'BT /F1 12 Tf 40 800 Td ($_phrase) Tj ET\nq /Fm Do Q\n',
+      '<< /Font << /F1 $f1 0 R >> /XObject << /Fm $fm 0 R >> >>');
+}
+
+/// Chaîne de [n] formulaires, tous nommés par la page du plus profond au
+/// moins profond avant que le premier ne soit dessiné.
+Uint8List _formulairesNommesAlEnvers(int n) {
+  final pdf = _nouveau();
+  final f1 = pdf.police();
+  final refs = <int>[];
+  int? suivant;
+  for (var i = n; i >= 1; i--) {
+    suivant = pdf.ajouteFlux(
+        '/Type /XObject /Subtype /Form /BBox [0 0 600 850] /Resources << '
+        '/Font << /F9 $f1 0 R >> '
+        '${suivant == null ? '' : '/XObject << /Fm $suivant 0 R >>'} >>',
+        latin1.encode(suivant == null
+            ? 'BT /F9 12 Tf ($_phraseImbriquee) Tj ET\n'
+            : 'q /Fm Do Q\n'));
+    refs.add(suivant);
+  }
+  return _page(
+      pdf,
+      'BT /F1 12 Tf 40 800 Td ($_phrase) Tj ET\n'
+          '${[for (var i = 0; i < n - 1; i++) '/Fm$i /Perceptual ri\n'].join()}'
+          'q /Fm${n - 1} Do Q\n',
+      '<< /Font << /F1 $f1 0 R >> /XObject << '
+          '${[for (var i = 0; i < n; i++) '/Fm$i ${refs[i]} 0 R'].join(' ')}'
+          ' >> >>');
+}
+
+/// Témoin de coût de la sonde sur #845 : [pages] pages qui dessinent chacune
+/// [formulaires] formulaires, à ressources propres citant [polices] polices
+/// Type3 ; 200 glyphes communs, qui nomment chacun 100 noms distincts. Les
+/// polices ont un `/Resources` vide si [vides], aucun sinon.
+Uint8List _glyphesAuxNomsNombreux(
+    {int pages = 1,
+    int formulaires = 200,
+    required int polices,
+    bool vides = false}) {
+  final pdf = _nouveau();
+  final f1 = pdf.police();
+  final glyphes = [
+    for (var g = 0; g < 200; g++)
+      pdf.ajouteFlux(
+          '',
+          latin1.encode('1000 0 d0 $_trait '
+              '${[for (var k = 0; k < 100; k++) '/N${g * 100 + k}'].join()}'))
+  ];
+  final procs =
+      [for (var g = 0; g < 200; g++) '/g$g ${glyphes[g]} 0 R'].join(' ');
+  final ids = [
+    for (var i = 0; i < polices; i++)
+      pdf.ajoute('<< /Type /Font /Subtype /Type3 '
+          '/FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] '
+          '/CharProcs << $procs >> '
+          '/Encoding << /Type /Encoding /Differences [97 /g0] >> '
+          '/FirstChar 97 /LastChar 97 /Widths [1000] '
+          '${vides ? '/Resources << >> ' : ''}>>')
+  ];
+  final fonts =
+      [for (var i = 0; i < polices; i++) '/T$i ${ids[i]} 0 R'].join(' ');
+  final dessin =
+      [for (var i = 0; i < polices; i++) 'BT /T$i 1 Tf (a) Tj ET\n'].join();
+  final fms = [
+    for (var i = 0; i < formulaires; i++)
+      pdf.ajouteFlux(
+          '/Type /XObject /Subtype /Form /BBox [0 0 9 9] '
+          '/Resources << /Font << $fonts >> >>',
+          latin1.encode(dessin))
+  ];
+  final c = pdf.ajouteFlux(
+      '',
+      latin1.encode('BT /F1 12 Tf 40 800 Td ($_phrase) Tj ET\n$dessin'
+          '${[for (var i = 0; i < formulaires; i++) '/Fm$i Do\n'].join()}'));
+  final racine = pdf.objets.length + pages + 1;
+  final kids = [
+    for (var p = 0; p < pages; p++)
+      pdf.ajoute('<< /Type /Page /Parent $racine 0 R '
+          '/MediaBox [0 0 600 850] /Contents $c 0 R /Resources << '
+          '/Font << /F1 $f1 0 R $fonts >> /XObject << '
+          '${[
+        for (var i = 0; i < formulaires; i++) '/Fm$i ${fms[i]} 0 R'
+      ].join(' ')} >> >> >>')
+  ];
+  pdf.ajoute('<< /Type /Pages /Kids [${kids.map((k) => '$k 0 R').join(' ')}] '
+      '/Count $pages >>');
+  pdf.objets[0] = '<< /Type /Catalog /Pages $racine 0 R >>';
+  return pdfObjets(pdf.objets, pdf.flux);
+}
+
 void main() {
   const uneSeconde = Duration(seconds: 1);
 
@@ -462,6 +610,122 @@ void main() {
       test(nom, () async {
         final (code, _) = await ingestionSousDelai(pdf);
         expect(code, motif);
+      });
+    }
+  });
+
+  // Sonde sur #845 : le niveau d'une police dépendait de l'ordre dans lequel
+  // la marche rencontrait les noms, et la dernière police d'une chaîne ne
+  // comptait pas. Refusées sur la base, ces chaînes étaient lues sans leur
+  // texte profond, et sans avertissement.
+  group('P2-484 : chaîne de plus de huit Type3, refus quel que soit l\'ordre',
+      () {
+    List<int> envers(int n, [int pas = 1]) =>
+        [for (var i = n - 1; i >= 1; i -= pas) i];
+    for (final communes in [false, true]) {
+      final r = communes ? '/Resources commun' : 'sans /Resources';
+      for (final (nom, pdf) in [
+        for (final n in [9, 12, 17, 20]) ...[
+          ('$n polices, ordre normal', _chaineType3(n, communes: communes)),
+          (
+            '$n polices nommées à l\'envers',
+            _chaineType3(n, communes: communes, nommees: envers(n))
+          ),
+          (
+            '$n polices, une sur deux nommée à l\'envers',
+            _chaineType3(n, communes: communes, nommees: envers(n, 2))
+          ),
+          (
+            '$n polices dessinées à l\'envers',
+            _chaineType3(n, communes: communes, dessinees: [...envers(n), 0])
+          ),
+        ],
+        for (final n in [8, 12]) ...[
+          (
+            '$n polices depuis un formulaire',
+            _chaineType3(n, communes: communes, formulaire: true)
+          ),
+          (
+            '$n polices depuis un formulaire, nommées à l\'envers',
+            _chaineType3(n,
+                communes: communes, formulaire: true, nommees: envers(n))
+          ),
+        ],
+        (
+          'cycle de 9 polices',
+          _chaineType3(9, communes: communes, retour: 0, nommees: envers(9))
+        ),
+        (
+          'cycle de 2 polices, puis 7 en chaîne',
+          _chaineType3(7, communes: communes, boucle: true)
+        ),
+      ]) {
+        test('$r : $nom', () async {
+          final (code, duree) = await ingestionSousDelai(pdf);
+          expect(code, _motifImbrication);
+          expect(duree, lessThan(uneSeconde));
+        });
+      }
+    }
+    test('12 formulaires nommés à l\'envers', () async {
+      final (code, _) =
+          await ingestionSousDelai(_formulairesNommesAlEnvers(12));
+      expect(code, _motifImbrication);
+    });
+  });
+
+  group('P2-484 : huit niveaux au plus, lue quel que soit l\'ordre', () {
+    for (final (nom, pdf) in [
+      for (final n in [2, 8]) ...[
+        ('$n polices', _chaineType3(n, communes: true)),
+        (
+          '$n polices nommées à l\'envers',
+          _chaineType3(n,
+              communes: true, nommees: [for (var i = n - 1; i >= 1; i--) i])
+        ),
+      ],
+      (
+        '7 polices depuis un formulaire',
+        _chaineType3(7, communes: true, formulaire: true)
+      ),
+      ('cycle de 3 polices', _chaineType3(3, communes: true, retour: 0)),
+      (
+        'cycle de 2 polices, puis 6 en chaîne',
+        _chaineType3(6, communes: true, boucle: true)
+      ),
+      ('8 formulaires nommés à l\'envers', _formulairesNommesAlEnvers(8)),
+    ]) {
+      test(nom, () async {
+        final (code, _) = await ingestionSousDelai(pdf);
+        expect(code, startsWith('texte:$_phrase'));
+        // Dans un cercle de polices, la bibliothèque ne lit pas le texte
+        // profond, sur `main` comme ici : seul le refus est vérifié.
+        if (!nom.startsWith('cycle de 2')) {
+          expect(code, contains(_phraseImbriquee));
+        }
+      });
+    }
+  });
+
+  // Le relevé des noms des glyphes était recopié à chaque glyphe, pour
+  // chaque couple (police, ressources) et chaque page : 51 s pour 276 Ko.
+  group('P2-484 : coût du relevé des noms des glyphes', () {
+    for (final (nom, pdf) in [
+      ('200 formulaires, 6 polices', _glyphesAuxNomsNombreux(polices: 6)),
+      (
+        '50 pages, 20 polices à /Resources vide',
+        _glyphesAuxNomsNombreux(
+            pages: 50, formulaires: 0, polices: 20, vides: true)
+      ),
+      (
+        '50 pages, 7 polices sans /Resources',
+        _glyphesAuxNomsNombreux(pages: 50, formulaires: 0, polices: 7)
+      ),
+    ]) {
+      test(nom, () async {
+        final (code, duree) = await ingestionSousDelai(pdf);
+        expect(code, startsWith('texte:$_phrase'));
+        expect(duree, lessThan(const Duration(seconds: 2)));
       });
     }
   });
