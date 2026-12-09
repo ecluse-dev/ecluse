@@ -544,7 +544,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-483 | code | Sigle de fonction en capitales après « l' » absorbé dans le jeton de nom (« L'AMP Sophie Brunet ») : le sigle sort de l'empan du nom, le nom reste masqué ; mesure P2-477 (décision 92) | P2-477, P2-467 | à faire |
 | P2-484 | code | PDF : sur-refus de P2-466 (police Type3 sans `/Resources`, 9 refus sur 22 ; page plate refusée dès 9 polices Type3) ; une Type3 sans ressources ne compte pas comme un niveau d'imbrication (décision 92) | P2-466 | à faire |
 | P2-485 | code | Corpus de garde « sigle du soin + mot » (`bench/`) : la garde de couverture ne voit pas « CMP Mars », « CMP Lundi » ; proposition de B (décision 92) | P2-463 | fusionnée |
-| P2-486 | code | Garde de couverture : option qui liste tous les identifiants de documents moins ou plus masqués (comptes et identifiants seulement, jamais le texte) ; proposition de B (décision 93) | — | à faire |
+| P2-486 | code | Garde de couverture : option qui liste tous les identifiants de documents moins ou plus masqués (comptes et identifiants seulement, jamais le texte) ; proposition de B (décision 93) | — | fusionnée |
 | P2-487 | code | Espace insécable après un mot-clé d'établissement hors voie (« Foyer⍽Les Tilleuls », « Clinique⍽Pasteur » en clair) ; garde `_commenceDansUneVoie` de #824 ; proposition de B (décision 93) | P2-462 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |

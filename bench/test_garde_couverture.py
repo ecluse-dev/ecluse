@@ -55,9 +55,9 @@ class Arbres:
             if preds is not None:
                 ecrit(f"{racine}/bench/flou/pred_jeu.jsonl", preds)
 
-    def lance(self):
+    def lance(self, *options):
         return subprocess.run(
-            ["bash", SCRIPT, "--arbres", self.av, self.ap],
+            ["bash", SCRIPT, *options, "--arbres", self.av, self.ap],
             capture_output=True, text=True)
 
 
@@ -84,6 +84,38 @@ class TestGardeCouverture(unittest.TestCase):
         self.assertIn("1 documents moins masqués", r.stdout)
         self.assertIn("[1]", r.stdout)
         self.verifie_sans_texte(r)
+
+    def test_liste_donne_tous_les_identifiants_sans_texte(self):
+        # 12 documents moins masques : la sortie par defaut en tronque a dix,
+        # --liste les donne tous (P2-486), et le code de sortie reste 1.
+        n = 12
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        av, ap = os.path.join(t.name, "av"), os.path.join(t.name, "ap")
+        docs = [doc(i) for i in range(1, n + 1)]
+        for racine, preds in (
+                (av, [pred(i, 0, 6) for i in range(1, n + 1)]),
+                (ap, [pred(i) for i in range(1, n + 1)])):
+            ecrit(f"{racine}/bench/flou/corpus_jeu.jsonl", docs)
+            ecrit(f"{racine}/bench/flou/pred_jeu.jsonl", preds)
+        def lance(*options):
+            return subprocess.run(["bash", SCRIPT, *options, "--arbres", av, ap],
+                                  capture_output=True, text=True)
+        defaut, liste = lance(), lance("--liste")
+        self.assertEqual(defaut.returncode, 1)
+        self.assertEqual(liste.returncode, 1, liste.stdout + liste.stderr)
+        self.assertNotIn("11", defaut.stdout.replace("12 documents", ""))
+        self.assertIn(" ".join(str(i) for i in range(1, n + 1)), liste.stdout)
+        # la sortie par defaut est une sous-partie inchangee de la sortie --liste
+        sans_liste = [l for l in liste.stdout.splitlines()
+                      if "liste moins masqués" not in l]
+        self.assertEqual(sans_liste, defaut.stdout.splitlines())
+        self.verifie_sans_texte(liste)
+
+    def test_liste_sans_ecart_n_ajoute_rien(self):
+        p = [pred(1, 0, 6), pred(2)]
+        a = Arbres(self, p, p)
+        self.assertEqual(a.lance().stdout, a.lance("--liste").stdout)
 
     def test_prediction_absente_apres_rend_2(self):
         r = Arbres(self, [pred(1), pred(2)], None).lance()
