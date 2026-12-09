@@ -1208,8 +1208,335 @@ final class AdresseDetector implements EntityDetector {
       }
     }
 
+    _ajouteCommunesSuiviesDeLeurCodePostal(text, results);
+
     results.sort((a, b) => a.start - b.start);
     return results;
+  }
+
+  /// Code postal à cinq chiffres, nu ou entre parenthèses (« 39100 »,
+  /// « (39100) », « ( 39100 ) ») ; groupe 1 : la parenthèse ouvrante et ses
+  /// blancs, groupe 2 : les chiffres, groupe 3 : la parenthèse fermante.
+  static final RegExp _codePostalApresCommune =
+      RegExp('(\\($_h*)?(?<!\\d)(\\d{5})(?!\\d)($_h*\\))?');
+
+  /// Après un code postal nu : ni lettre collée, ni nombre qui suit (« Dole
+  /// 39100 39200 » est un tableau de chiffres, pas une adresse).
+  static final RegExp _suiteInterditeApresCodePostal =
+      RegExp('(?:[\\p{L}\\p{N}]|$_h+\\d)', unicode: true);
+
+  /// Mots de liaison en minuscules devant lesquels la règle ne s'applique pas :
+  /// ils lient la commune à ce qui précède (« Ime de Dole », « Foyer les
+  /// Tilleuls »), et ce qui précède peut être lu par un autre détecteur. « à »
+  /// n'en est pas : « né à Dole (39100) » est le cas visé.
+  static const Set<String> _liaisonsAvantCommune = {
+    'de', 'd', 'du', 'des', 'la', 'le', 'les', 'l', 'sur', 'sous', 'en', //
+    'lès', 'lez', 'et', 'au', 'aux',
+  };
+
+  /// Étiquettes de formulaire et de tableau qui sont aussi des communes d'un
+  /// département (« La Chambre » en Savoie, « Colonne » dans le Jura, « Ville »
+  /// dans le Bas-Rhin, « La Salle » dans les Vosges) : suivies d'un nombre à
+  /// cinq chiffres, elles sont une étiquette et sa donnée, que la règle P2-458
+  /// ne masque pas ensemble (décision 88), sauf après « à » (voir
+  /// [_motsDUsageHomonymes]). Liste fermée, en clés de
+  /// [_cleCommune] (capitales sans accent, article initial retiré) : celle de
+  /// P2-467, plus « Ligne » et « Colonne » (mesure de P2-458), plus « Salle »,
+  /// « Ville », « Côte » (sonde sur #823) et les étiquettes de lieu, de
+  /// tableau et de pagination courantes. Une clé qui n'est la commune d'aucun
+  /// département est sans effet.
+  static const Set<String> _etiquettesDeFormulaire = {
+    'ADRESSE', 'TEL', 'TELEPHONE', 'COURRIEL', 'MAIL', 'DATE', 'NE', 'NEE', //
+    'NIR', 'RPPS', 'FINESS', 'ADELI', 'IPP', 'SERVICE', 'LIT', 'CHAMBRE',
+    'LIGNE', 'COLONNE', 'SALLE', 'SALLES', 'VILLE', 'COTE', 'BUREAU', 'PORTE',
+    'POSTE', 'CASE', 'ZONE', 'SITE', 'LOCAL', 'NIVEAU', 'QUAI', 'BOX', //
+    'ETAGE', 'PAVILLON', 'UNITE', 'SECTEUR', 'CODE', 'TOTAL', 'LOT', 'PAGE',
+    'COMMUNE', 'DOMICILE', 'LIEU', 'PLACE', 'RANG', 'TABLE', 'TITRE', 'PLAN',
+    'BORNE', 'PASSAGE', 'RUE',
+  };
+
+  /// Mots d'usage capitalisés en début de phrase qui sont aussi une commune
+  /// d'un département (« Fontaine », « Charge », « Mont », « Blanc »,
+  /// « Échelle », sonde sur #823) : « Charge 37530 kg. » est une mesure, pas
+  /// un lieu. Liste fermée, en clés de [_cleCommune] : l'intersection d'une
+  /// liste de mots courants (noms, adjectifs, mois) avec les clés à un mot du
+  /// référentiel, dont on a retiré les villes que le mot désigne d'abord
+  /// (Mâcon, Sens, Orange, Villeneuve, Neuville).
+  ///
+  /// Pour les deux listes, le mot reste masqué après « à » (« né à Mont
+  /// (64300) », « né à La Salle (88470) ») : la préposition de lieu en fait
+  /// une commune, et la tête de P2-458 masquait déjà ces cas (aucun gain
+  /// retiré).
+  static const Set<String> _motsDUsageHomonymes = {
+    'ANSE', 'AVION', 'AVRIL', 'BARON', 'BLANC', 'BOIS', 'BONNE', 'BOURG', //
+    'BRAS', 'BUISSON', 'BUS', 'CAUSE', 'CENDRE', 'CHAMPS', 'CHAPELLE',
+    'CHARGE', 'CHARRON', 'CHATEAU', 'CHEMIN', 'CHENE', 'CHEVILLE', 'COMTE',
+    'CROIX', 'ECHELLE', 'EPINE', 'ESCALE', 'ETOILE', 'FILLE', 'FONTAINE',
+    'FONTAINES', 'FORGE', 'FOSSE', 'FOUR', 'GARDE', 'GIVRE', 'GRAND', //
+    'GRANGE', 'GRAS', 'HOPITAL', 'JARDIN', 'LONG', 'MARCHE', 'MARIN', 'MARS',
+    'MER', 'MERE', 'MONT', 'MONTAGNE', 'MONTS', 'MOUSSE', 'MURS', 'PARC', //
+    'PERE', 'PIERRE', 'PIERRES', 'PIN', 'PLAINE', 'PONT', 'PONTS', 'PORT', //
+    'PRINCE', 'PUITS', 'RIVIERE', 'ROCHE', 'ROCHER', 'ROUGE', 'SALON', 'SON',
+    'TACHE', 'TOUR', 'VAL', 'VALLEE', 'VALS', 'VERT', 'VIEUX', 'VIGNES', //
+    'VILLES', 'VUE',
+  };
+
+  /// Nombre de mots au plus d'une commune lue devant son code postal (au-delà,
+  /// le référentiel n'en compte presque pas, et le coût reste borné).
+  static const int _motsCommuneMax = 6;
+
+  static final RegExp _lettreMajuscule = RegExp(r'^\p{Lu}', unicode: true);
+  static final RegExp _caractereDeMot = RegExp(r"[\p{L}'’]", unicode: true);
+  static final RegExp _chiffre = RegExp(r'\p{N}', unicode: true);
+
+  /// Règle P2-458 (décision 85, une seule règle) : une commune
+  /// **immédiatement suivie de son code postal**, sans voie (« né le … à Dole
+  /// (39100) », « Domicile : Vesoul 70000 »), est masquée comme lieu.
+  ///
+  /// Pourquoi : les règles d'adresse lisent « code postal + commune » (l'ordre
+  /// postal), pas l'ordre inverse des actes et des comptes rendus ; « Dole
+  /// (39100) » restait en clair sur `main` (constat de l'agent A sur #795).
+  ///
+  /// Sélectivité : la commune doit être, au mot près, une commune du
+  /// **département du code postal** (table de P2-386, même normalisation que
+  /// [_estCommuneDuDepartement]) ; la plus longue suite de mots qui l'est est
+  /// retenue. « Dole (70000) », « Montant (39100) » ou un tableau « 39100
+  /// 39200 » restent lisibles. La commune commence par une majuscule.
+  ///
+  /// **Additive par construction** (leçon de #793, décision 88). Le lieu n'est
+  /// ajouté que s'il ne chevauche aucune entité que ce détecteur retenait déjà
+  /// (la lecture de `main` reste alors entière), et seulement en tête de
+  /// ligne, après une ponctuation ou après un mot en minuscules qui n'est pas
+  /// un mot de liaison : devant un mot à majuscule (« CH Dole », « Claire
+  /// Martin Dole ») ou une liaison (« Ime de Dole »), un autre détecteur peut
+  /// lire une entité plus courte qui inclut la commune, et l'ajout, plus long,
+  /// la ferait perdre au résolveur. Aucun empan n'est fusionné avec un
+  /// voisin. Limite : un texte entièrement en capitales n'est pris qu'après une
+  /// ponctuation (« NE A DOLE (39100) » reste lisible, comme sur `main`).
+  ///
+  /// Coût : un passage sur les codes postaux, chacun relu sur au plus
+  /// [_motsCommuneMax] mots à sa gauche, sur sa ligne.
+  void _ajouteCommunesSuiviesDeLeurCodePostal(
+      String text, List<DetectedEntity> results) {
+    final deja = _Retenues();
+    for (final e in results) {
+      deja.add(_Range(e.start, e.end));
+    }
+    deja.fige();
+    final ajouts = <DetectedEntity>[];
+    for (final m in _codePostalApresCommune.allMatches(text)) {
+      final ouvrante = m.group(1) != null;
+      final fermante = m.group(3) != null;
+      if (ouvrante != fermante) continue;
+      final cp = m.group(2)!;
+      final departement = _departementDuCodePostal(cp);
+      if (departement == null) continue;
+      final fin = m.end;
+      if (!ouvrante &&
+          _suiteInterditeApresCodePostal.matchAsPrefix(text, fin) != null) {
+        continue;
+      }
+      // Blancs entre la commune et le code (au moins un sans parenthèse).
+      var finCommune = m.start;
+      while (finCommune > 0 &&
+          _estBlancHorizontal(text.codeUnitAt(finCommune - 1))) {
+        finCommune--;
+      }
+      if (!ouvrante && finCommune == m.start) continue;
+      // Débuts des mots de la commune, de droite à gauche, sur la ligne.
+      final debuts = <int>[];
+      var i = finCommune;
+      while (debuts.length < _motsCommuneMax) {
+        var j = i;
+        while (j > 0 && _caractereDeMot.hasMatch(text[j - 1])) {
+          j--;
+        }
+        if (j == i) break;
+        debuts.add(j);
+        if (j == 0) break;
+        final sep = text.codeUnitAt(j - 1);
+        // Séparateurs internes d'un nom de commune : espace, trait d'union.
+        if (sep != 0x20 && sep != 0x2D && sep != 0xA0) break;
+        if (j - 1 == 0) break;
+        if (!_caractereDeMot.hasMatch(text[j - 2])) break;
+        i = j - 1;
+      }
+      int? debut;
+      for (final d in debuts.reversed) {
+        if (!_lettreMajuscule.hasMatch(text[d])) continue;
+        if (_estCommuneDuDepartement(
+            text.substring(d, finCommune), departement)) {
+          debut = d;
+          break;
+        }
+      }
+      if (debut == null) continue;
+      // Critère de forme (sonde sur #823, 2e passage) : des milliers de
+      // communes portent un nom commun (« Bastide », « Tonnerre », « Pas »),
+      // aucune liste ne les couvre. La règle ne s'applique donc que dans une
+      // forme qui désigne un lieu : indice de lieu devant la commune, position
+      // d'adresse (après une voie), ou code entre parenthèses hors des deux
+      // listes fermées d'homonymes (« Chambre (73000) » reste lisible).
+      final originaire = _apresOriginaireDe(text, debut);
+      final indice = originaire ||
+          _apresPrepositionA(text, debut) ||
+          _apresVerbeDeResidence(text, debut) ||
+          _apresEtiquetteDeLieu(text, debut);
+      if (!indice && !_apresUneVoie(text, debut, results)) {
+        if (!ouvrante) continue;
+        final cle = _cleCommune(text.substring(debut, finCommune));
+        if (_etiquettesDeFormulaire.contains(cle) ||
+            _motsDUsageHomonymes.contains(cle)) {
+          continue;
+        }
+      }
+      // « de » est un mot de liaison ; après « originaire », il ne lie la
+      // commune à aucune entité voisine.
+      if (!originaire && !_precedeAutorise(text, debut)) continue;
+      if (deja.chevauche(debut, fin)) continue;
+      ajouts.add(DetectedEntity(
+        type: EntityType.adresse,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: 0.55,
+      ));
+    }
+    results.addAll(ajouts);
+  }
+
+  /// Le mot qui précède [debut] (blancs horizontaux sautés) est la
+  /// préposition « à » : « né à Mont (64300) » désigne la commune.
+  static bool _apresPrepositionA(String text, int debut) {
+    var k = debut;
+    while (k > 0 && _estBlancHorizontal(text.codeUnitAt(k - 1))) {
+      k--;
+    }
+    if (k == debut || k == 0) return false;
+    final c = text[k - 1];
+    if (c != 'à' && c != 'À') return false;
+    return k == 1 || !_caractereDeMot.hasMatch(text[k - 2]);
+  }
+
+  /// Mot qui précède [debut] sur la ligne (blancs horizontaux sautés), avec sa
+  /// position de début ; `null` si ce n'est pas un mot.
+  static (String, int)? _motPrecedent(String text, int debut) {
+    var k = debut;
+    while (k > 0 && _estBlancHorizontal(text.codeUnitAt(k - 1))) {
+      k--;
+    }
+    if (k == debut || k == 0) return null;
+    var j = k;
+    while (j > 0 && _caractereDeMot.hasMatch(text[j - 1])) {
+      j--;
+    }
+    if (j == k) return null;
+    return (text.substring(j, k).toLowerCase(), j);
+  }
+
+  /// « originaire de Palais (56100) » : « de » précédé de « originaire(s) ».
+  static bool _apresOriginaireDe(String text, int debut) {
+    final de = _motPrecedent(text, debut);
+    if (de == null || de.$1 != 'de') return false;
+    final avant = _motPrecedent(text, de.$2);
+    return avant != null &&
+        (avant.$1 == 'originaire' || avant.$1 == 'originaires');
+  }
+
+  /// Verbes de résidence suivis directement de la commune (« il habite
+  /// Tonnerre 89100 ») ; avec « à », c'est [_apresPrepositionA].
+  static const Set<String> _verbesDeResidence = {
+    'habite', 'habitent', 'réside', 'résident', 'demeure', 'demeurent', //
+  };
+
+  static bool _apresVerbeDeResidence(String text, int debut) {
+    final mot = _motPrecedent(text, debut);
+    return mot != null && _verbesDeResidence.contains(mot.$1);
+  }
+
+  /// Étiquettes de lieu suivies de « : » (« Domicile : Vesoul 70000 »,
+  /// « Lieu de naissance : Dole 39100 »), en clés de [_cleCommune] ; une
+  /// étiquette quelconque (« Relevé : Bastide 66100 ») n'en est pas.
+  static const Set<String> _etiquettesDeLieu = {
+    'DOMICILE', 'ADRESSE', 'VILLE', 'COMMUNE', 'RESIDENCE', 'LIEU', //
+    'NAISSANCE', 'LIEU DE NAISSANCE', 'LIEU DE RESIDENCE', 'DOMICILIATION',
+    'VILLE DE NAISSANCE', 'COMMUNE DE NAISSANCE', 'COMMUNE DE RESIDENCE',
+  };
+
+  static bool _apresEtiquetteDeLieu(String text, int debut) {
+    var k = debut;
+    while (k > 0 && _estBlancHorizontal(text.codeUnitAt(k - 1))) {
+      k--;
+    }
+    if (k == 0 || text[k - 1] != ':') return false;
+    k--;
+    // L'étiquette : de la dernière ponctuation ou du début de ligne jusqu'au
+    // « : », au plus 40 caractères (coût borné).
+    var j = k;
+    while (j > 0 && k - j < 40) {
+      final c = text[j - 1];
+      if (c == '\n' || c == '\r' || c == '.' || c == ';' || c == ',') break;
+      if (c == '|' || c == ':' || c == '(' || c == ')') break;
+      j--;
+    }
+    if (k - j >= 40) return false;
+    return _etiquettesDeLieu.contains(_cleCommune(text.substring(j, k)));
+  }
+
+  /// Position d'adresse : la commune suit une entité d'adresse déjà retenue
+  /// (une voie), séparée d'elle par des blancs, au plus une virgule et au
+  /// plus un saut de ligne (« 12 rue des Lilas, Puy 25100 », « 12 rue des
+  /// Lilas⏎Puy 25100 »).
+  static bool _apresUneVoie(
+      String text, int debut, List<DetectedEntity> retenues) {
+    var k = debut;
+    while (k > 0 && _estBlancHorizontal(text.codeUnitAt(k - 1))) {
+      k--;
+    }
+    if (k > 0 && text[k - 1] == ',') k--;
+    while (k > 0 && _estBlancHorizontal(text.codeUnitAt(k - 1))) {
+      k--;
+    }
+    if (k > 0 && text[k - 1] == '\n') k--;
+    if (k > 0 && text[k - 1] == '\r') k--;
+    while (k > 0 && _estBlancHorizontal(text.codeUnitAt(k - 1))) {
+      k--;
+    }
+    if (k == debut || k == 0) return false;
+    for (final e in retenues) {
+      if (e.type == EntityType.adresse && e.end <= debut && e.end >= k) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Ce qui précède la commune en [debut] autorise la règle P2-458 : début de
+  /// texte ou de ligne, ponctuation, ou mot en minuscules hors
+  /// [_liaisonsAvantCommune] (voir la règle).
+  static bool _precedeAutorise(String text, int debut) {
+    var k = debut;
+    while (k > 0 && _estBlancHorizontal(text.codeUnitAt(k - 1))) {
+      k--;
+    }
+    if (k == 0) return true;
+    final c = text[k - 1];
+    if (c == '\n' || c == '\r') return true;
+    if (!_caractereDeMot.hasMatch(c)) {
+      // Ponctuation ou chiffre : un chiffre peut terminer une entité voisine
+      // (« 12 rue … 3 Dole 39100 ») ; seule la ponctuation autorise.
+      return !_chiffre.hasMatch(c);
+    }
+    if (k == debut) return false; // mot collé (impossible, garde)
+    var j = k;
+    while (j > 0 && _caractereDeMot.hasMatch(text[j - 1])) {
+      j--;
+    }
+    final mot = text.substring(j, k).replaceAll('’', "'");
+    final motSansApostrophe =
+        mot.endsWith("'") ? mot.substring(0, mot.length - 1) : mot;
+    if (_lettreMajuscule.hasMatch(mot)) return false;
+    return !_liaisonsAvantCommune.contains(motSansApostrophe);
   }
 
   /// Titre professionnel qui reste en clair (décision du 30 novembre) : il peut
