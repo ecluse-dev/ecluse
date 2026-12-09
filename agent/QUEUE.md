@@ -523,6 +523,12 @@ tâches copiées ici sont prises par l'agent.
 | P2-462 | code | Sigle d'établissement (P2-454) : fuites anciennes — guillemets français avec espaces insécables, espace insécable après le sigle, sigle derrière un mot capitalisé (« Au », « Le », « Rendez-vous ») ; sonde sur #813 ; une règle (décision 87) | P2-454 | à faire |
 | P2-463 | code | Sigle d'établissement (P2-454) : 30 faux positifs nouveaux (qualificatif ou jour capitalisé après le sigle absorbé comme lieu) ; sonde sur #813 ; ne rien démasquer de ce que main masquait (décision 87) | P2-454 | à faire |
 | P2-464 | code | PDF : au-delà de 4 096 tables /ToUnicode distinctes, une table partagée est de nouveau redécodée à chaque page (C4096, sonde sur #808 ; refus explicite d'un PDF valide) ; cache borné par octets plutôt que par nombre (décision 87) | P2-459 | à faire |
+| P2-465 | code | PDF : prédicteur TIFF (P1) dans les flux de police décodés hors mesure : `/FontFile`, `/FontFile2`, `/FontFile3`, `/CIDToGIDMap` (cas H12 à H15, sonde sur #808) ; fiche de l'agent C acceptée par le mainteneur (décision 88) | P2-464 | à faire |
+| P2-466 | code | PDF : P1 hors de la marche des ressources mesurées : motifs de pavage, `/CharProcs` Type3 ; refus avec motif au-delà de 8 niveaux de formulaires (cas H05b, H07, H09, H11, sonde sur #808) ; choix du mainteneur (décision 88) | P2-465 | à faire |
+| P2-467 | code | Faux positifs de P2-456 : étiquettes de formulaire, mots d'usage et communes masqués comme NOM derrière un patronyme à particule en capitales (73 faux positifs, sonde sur #814) ; fiche S1 de la sonde acceptée par le mainteneur (décision 88) | P2-456, P2-468 | à faire |
+| P2-468 | code | Corpus de la garde pour le mot derrière un patronyme à particule (générateur à graine fixe, `bench/` seulement) ; fiche S2 de la sonde acceptée par le mainteneur (décision 88) | P2-456 | à faire |
+| P2-469 | code | Balayage des formes tolérées du jeton de date versionné (test seulement, sans `lib/`) ; fiche 1 de l'agent A acceptée par le mainteneur (décision 88) | P2-461 | à faire |
+| P2-470 | mesure | Dates sans indice de naissance restées en clair : taux par type de contexte, chemin `Ecluse.redact` ; fiche 2 de l'agent A acceptée par le mainteneur (décision 88) | — | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4170,4 +4176,53 @@ réaliste mais refus d'un fichier valide. Borner le cache par octets décodés (
 que par nombre d'entrées, ou garder en priorité les tables partagées. Fichiers prévus :
 `packages/ecluse_ingest/lib/src/pdf*` et tests. Fini quand : C4096 lu, H22 et P1 toujours corrigés,
 mémoire de pointe sous le plafond.
+
+### P2-465 et P2-466 — PDF : P1 dans les polices et hors de la marche mesurée (code)
+
+Fiches complètes : `claude/fiches-proposees-agent-c-2026-12-09.md` dans les notes du mainteneur,
+recopiées ici dans leur partie normative. P2-465 : faire passer `/FontFile`, `/FontFile2`,
+`/FontFile3` et `/CIDToGIDMap` (polices descendantes comprises) par `decodeBounded`, mêmes filtres,
+motifs, plafonds et cache que `/ToUnicode` ; H12 à H15 refusés avec motif en moins d'une seconde ; une
+police légitime donne le même texte que sur `main` ; un flux de police partagé par 199 pages coûte au
+plus 2 × `main`. P2-466 : étendre la mesure aux motifs de pavage et aux `/CharProcs` Type3 ; au-delà
+de 8 niveaux de formulaires imbriqués, **refus avec un motif fixe** (décision du mainteneur), le motif
+`imbrication_excessive`, documenté dans `LIMITES.md` ; H05b, H07, H09, H11 refusés en moins d'une
+seconde ; un témoin à 8 niveaux lu comme sur `main`. Tests à délai borné, jamais bloquants pour la CI.
+Fichiers prévus : `packages/ecluse_ingest/lib/src/pdf*`, tests, `LIMITES.md`. Un seul agent, l'une
+après l'autre.
+
+### P2-467 — Faux positifs du mot ajouté derrière un patronyme à particule (code)
+
+Fiche S1 de la sonde. Le mot n'est pas ajouté s'il est une étiquette de formulaire (liste fermée :
+Adresse, Tél, Téléphone, Courriel, Mail, Date, Né, Née, Nir, Rpps, Finess, Adeli, Ipp, Service, Lit,
+Chambre), un mot d'usage ou une commune du référentiel, quelle que soit sa taille. L'entité du nom ne
+change pas (additivité de P2-440). Fichiers prévus : `name_detector.dart` et tests. Fini quand : les
+témoins masqués à tort par la sonde sur #814 sont en clair ; les gains de P2-456 restent masqués ;
+toute famille de témoins sous 10 % de faux positifs nouveaux et aucune étiquette suivie de sa donnée
+masquée par la règle ; garde à 0 moins masqué ; coût ≤ 2 × `main` à 64 Kio. Compromis accepté : un
+patronyme homonyme d'une commune (« Claire LE FORT Lure ») redevient lisible.
+
+### P2-468 — Corpus de la garde pour le mot derrière un patronyme à particule (code, `bench/`)
+
+Fiche S2 de la sonde. Générateur à graine 42 de phrases « Prénom + NOM À PARTICULE + mot » : moitié
+patronymes inventés, moitié témoins par famille (étiquettes suivies d'une donnée calculée, mots
+d'usage, jours et mois, communes, établissements, sigles), même ligne, ligne suivante, ponctuation ;
+déclaré dans la liste des jeux de la garde. Aucun fichier de `packages/*/lib/`. Fini quand : la garde
+entre 4f4b09d et e5557cd voit les gains de P2-456 ; un compte de faux positifs par famille ; tests du
+générateur verts ; génération déterministe. À faire avant P2-467.
+
+### P2-469 — Balayage des formes tolérées du jeton de date versionné (code, tests)
+
+Fiche 1 de l'agent A. Un test déterministe dans `packages/ecluse_redact/test/` compare, forme par forme,
+la décision du contrôle de `appliquerGeneralisationsDates` à ce que `Ecluse.restore` fait de la forme.
+Fini quand : jeu généré sans hasard, test vert sur `main` en moins de 10 s, aucune valeur dans les
+messages. Aucune modification de `lib/`.
+
+### P2-470 — Dates sans indice de naissance restées en clair (mesure)
+
+Fiche 2 de l'agent A. Script dans `bench/`, rien dans `lib/`. Fini quand : taux chiffré, avec
+intervalle de confiance, de dates plausibles laissées en clair par type de contexte, chemin
+`Ecluse.redact` ; le compte rendu dit si le comportement est déjà tranché par une décision (lire
+`DECISIONS.md` et `LIMITES.md`) et propose sinon une fiche de correction qui commence par un cas de
+corpus.
 
