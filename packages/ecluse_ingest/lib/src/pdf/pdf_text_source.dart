@@ -83,6 +83,15 @@ final class PdfUnsupportedFilterParams implements Exception {
   const PdfUnsupportedFilterParams();
 }
 
+/// Les ressources d'une page (formulaires, motifs de pavage, procédures de
+/// glyphe des polices Type3) s'imbriquent sur plus de huit niveaux (P2-466,
+/// décision du mainteneur du 9 décembre 2026). La bibliothèque ne lit pas le
+/// texte au-delà : il serait perdu en silence, et la mesure des octets
+/// décodés, bornée à cette profondeur, ne couvrirait pas ces flux.
+final class PdfNestingTooDeep implements Exception {
+  const PdfNestingTooDeep();
+}
+
 /// Le délai de lecture est dépassé hors de la boucle des pages.
 final class PdfReadTooSlow implements Exception {
   const PdfReadTooSlow();
