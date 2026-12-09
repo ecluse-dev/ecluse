@@ -539,6 +539,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-478 | mesure | Établissements médico-sociaux nommés sans sigle (« foyer Les Tilleuls », « clinique des Cerisiers ») laissés en clair, par type de structure ; proposition de A (décision 91) | — | à faire |
 | P2-479 | mesure | Colonne « Date » nue par le chemin tableau d'`ecluse_ingest` (CSV, DOCX à tableau), comparée au texte brut de P2-470 ; proposition de A (décision 91) | P2-473 | à faire |
 | P2-480 | mesure | T6 de `agent/specs/P2-443.md` : part des documents à plusieurs personnes rendus « non évaluables » par le rapport de risque, deux pistes chiffrées ; proposition de A (décision 91) | — | à faire |
+| P2-481 | code | Indices médico-sociaux : trait d'union (« moniteur-éducateur ») et exclusion des faux signalements (« tuteur de stage », « tutelle » d'une institution, sans toucher « sous tutelle ») ; mesure P2-476 (décision 92) | P2-476 | à faire |
+| P2-482 | code | Établissements médico-sociaux nommés avec le type en minuscules (« le foyer Les Tilleuls ») et formes longues MAS / ESAT ; dédoublonner les listes copiées entre #824, #826 et #828 ; mesure P2-478 (décision 92) | P2-478, P2-462, P2-463, P2-467 | à faire |
+| P2-483 | code | Sigle de fonction en capitales après « l' » absorbé dans le jeton de nom (« L'AMP Sophie Brunet ») : le sigle sort de l'empan du nom, le nom reste masqué ; mesure P2-477 (décision 92) | P2-477, P2-467 | à faire |
+| P2-484 | code | PDF : sur-refus de P2-466 (police Type3 sans `/Resources`, 9 refus sur 22 ; page plate refusée dès 9 polices Type3) ; une Type3 sans ressources ne compte pas comme un niveau d'imbrication (décision 92) | P2-466 | à faire |
+| P2-485 | code | Corpus de garde « sigle du soin + mot » (`bench/`) : la garde de couverture ne voit pas « CMP Mars », « CMP Lundi » ; proposition de B (décision 92) | P2-463 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4303,4 +4308,20 @@ rendu). Détail de chaque mesure dans le compte rendu de l'agent A sur #829 et #
   clinique, résidence), un cas de corpus par type ;
 - P2-479 : colonne « Date » nue par le chemin tableau d'`ecluse_ingest`, comparée au texte brut ;
 - P2-480 : T6 de la spec P2-443 (documents à plusieurs personnes « non évaluables »).
+
+### P2-481 à P2-485 — Suites des mesures et des sondes (décision 92)
+
+Chaque tâche commence par le corpus ou les témoins qui montrent le défaut (cas de corpus), garde de couverture
+à 0 document moins masqué, budget de faux positifs < 10 % par famille (décision 88).
+- P2-481 (`packages/ecluse_reid/lib/src/indices_medico_social.dart`, tests) : corpus P2-476 ; fini quand les faux
+  signalements tombent sous 20 % des gabarits, rappel de la liste 60/60 gardé, texte envoyé au LLM inchangé.
+  N'ajoute aucune fonction à la liste fermée (décision 89) : la liste des fonctions manquantes va au mainteneur.
+- P2-482 (`etablissement_detector.dart`, après fusion de #824, #826 et #828) : corpus P2-478 (210 + 60 fuites) ;
+  faux positifs mesurés d'abord sur « le foyer fiscal », « la résidence principale », « la clinique vétérinaire »,
+  « une maison d'accueil » ; listes dédoublonnées.
+- P2-483 (`name_detector.dart`, après fusion de #826) : corpus P2-477 (21 textes) ; le nom reste masqué.
+- P2-484 (`packages/ecluse_ingest`, PDF) : témoins de la sonde de #834 ; refus explicite gardé au-delà de 8 vrais
+  niveaux de formulaires ; aucune perte silencieuse.
+- P2-485 (`bench/`, générateur et scoreur, déclaration dans `garde_couverture.sh`) : fini quand la garde entre
+  la base et l'ancienne tête de #828 voit les témoins de la sonde en « moins masqués ».
 
