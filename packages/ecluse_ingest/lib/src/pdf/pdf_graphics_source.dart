@@ -63,8 +63,9 @@ final class _Open implements PdfOpenDocument {
   final Set<CosStream> _countedForDocument = Set.identity();
   int _decodedTotal = 0;
 
-  /// Taille décodée des tables `/ToUnicode` déjà mesurées et acceptées,
-  /// par objet (identité : `pdf_cos` rend le même objet pour une même
+  /// Taille décodée des flux de police déjà mesurés et acceptés : tables
+  /// `/ToUnicode` (P2-459), programmes de police `/FontFile`, `/FontFile2`,
+  /// `/FontFile3` et `/CIDToGIDMap` (P2-465), par objet (identité : `pdf_cos` rend le même objet pour une même
   /// référence). Sonde sur #808, cas H22 : une table de 26 Mio partagée par
   /// 60 pages était redécodée pour la mesure à chaque page, alors que la
   /// bibliothèque la garde en cache ; un PDF lu en 4,3 s était refusé en
@@ -73,7 +74,7 @@ final class _Open implements PdfOpenDocument {
   /// l'est une fois ([_countedForDocument]).
   ///
   /// Borné **par octets**, au plafond du document (P2-464) : chaque entrée
-  /// compte la taille décodée de sa table plus [_toUnicodeEntryCost], et la
+  /// compte la taille décodée de sa table plus [_fontStreamEntryCost], et la
   /// somme reste sous [_maxTotal]. Au-delà, une table nouvelle est mesurée à
   /// chaque page, comme avant ; la mesure n'est jamais relâchée, seul le
   /// temps en dépend.
@@ -91,15 +92,19 @@ final class _Open implements PdfOpenDocument {
   /// sous le plafond de taille de fichier (50 Mo, quelques dizaines d'octets
   /// au moins par objet).
   ///
+  /// Les programmes de police partagent ce cache et sa borne (P2-465) : un
+  /// programme de police partagé par toutes les pages, comme le sont
+  /// d'ordinaire les polices embarquées, n'est décodé qu'une fois.
+  ///
   /// Le cache ne garde que des entiers : la table décodée, elle, est gardée
   /// par `pdf_cos`, et elle est comptée une fois dans [_decodedTotal]. La
   /// mémoire du cache reste donc bien en deçà de sa borne.
-  final Map<CosStream, int> _toUnicodeSizes = Map.identity();
-  int _toUnicodeCachedBytes = 0;
+  final Map<CosStream, int> _fontStreamSizes = Map.identity();
+  int _fontStreamCachedBytes = 0;
 
   /// Coût fixe compté par entrée du cache : de l'ordre de ce qu'occupe une
   /// entrée d'une table de hachage (clé, valeur, chaînage).
-  static const int _toUnicodeEntryCost = 64;
+  static const int _fontStreamEntryCost = 64;
 
   @override
   bool get isEncrypted => _doc.cos.isEncrypted;
@@ -180,7 +185,8 @@ final class _Open implements PdfOpenDocument {
 
   /// Lève [PdfDecodedTooLarge] si les flux que la bibliothèque va décoder
   /// pour [page] (contenu, XObjects de formulaire **dessinés**, sur huit
-  /// niveaux, tables `/ToUnicode` des polices citées) dépassent le plafond
+  /// niveaux, tables `/ToUnicode`, programmes de police et `/CIDToGIDMap`
+  /// des polices citées) dépassent le plafond
   /// de la page, ou portent le document au-delà du plafond total.
   ///
   /// Mesure, pas extraction : chaque flux est décodé ici sous plafond, gardé
@@ -193,9 +199,11 @@ final class _Open implements PdfOpenDocument {
   ///   (P2-455, cas H08). Pour le document, il est compté une fois
   ///   (`pdf_cos` garde le flux décodé en cache).
   /// - Les tables `/ToUnicode` des polices citées par la page et par ses
-  ///   formulaires sont mesurées de même (P2-459), mais décodées une seule
-  ///   fois pour le document : une table déjà mesurée compte sa taille
-  ///   connue pour la page sans être redécodée (sonde sur #808, cas H22).
+  ///   formulaires sont mesurées de même (P2-459), ainsi que leurs
+  ///   programmes de police et la `/CIDToGIDMap` de leurs polices
+  ///   descendantes (P2-465), mais décodés une seule fois pour le document :
+  ///   un flux déjà mesuré compte sa taille connue pour la page sans être
+  ///   redécodé (sonde sur #808, cas H22).
   /// - Seuls les formulaires dont le nom apparaît dans le contenu qui les
   ///   cite sont comptés (P2-455, cas L10 : 40 formulaires déclarés dans des
   ///   ressources partagées étaient comptés pour chaque page qui n'en dessine
@@ -232,15 +240,51 @@ final class _Open implements PdfOpenDocument {
       return measured.bytes;
     }
 
-    // Tables `/ToUnicode` des polices citées par [content] dans [resources]
-    // (P2-459, cas P1 de la sonde sur #803) : la bibliothèque les décode en
-    // chargeant la police, hors de toute mesure jusque-là. Un prédicteur TIFF
-    // à ligne vide y tournait sans fin, et le minuteur, vérifié entre deux
-    // pages, n'y pouvait rien. Elles passent par la même mesure que les flux
-    // de contenu : mêmes filtres, mêmes paramètres acceptés, même plafond.
-    // Chaque table est comptée une fois par page, et décodée une fois pour
-    // tout le document ([_toUnicodeSizes]).
-    void toUnicode(List<Uint8List>? content, CosDictionary resources) {
+    // Taille d'un flux de police (table `/ToUnicode`, programme de police,
+    // `/CIDToGIDMap`) comptée pour la page : mesurée sous plafond la première
+    // fois, puis reprise du cache du document ([_fontStreamSizes]).
+    void fontStream(CosObject? entry) {
+      final stream = cos.resolve(entry);
+      if (stream is! CosStream || sizes.containsKey(stream)) return;
+      final known = _fontStreamSizes[stream];
+      if (known != null) {
+        // Déjà mesuré sur une page précédente, filtres et paramètres
+        // acceptés : compté pour cette page sans être redécodé.
+        sizes[stream] = known;
+        pageBytes += known;
+        if (pageBytes > _maxPerPage) throw const PdfDecodedTooLarge();
+        return;
+      }
+      measure(stream);
+      final size = sizes[stream]!;
+      final cost = size + _fontStreamEntryCost;
+      if (_fontStreamCachedBytes + cost <= _maxTotal) {
+        _fontStreamSizes[stream] = size;
+        _fontStreamCachedBytes += cost;
+      }
+    }
+
+    // Programmes de police d'un descripteur : `/FontFile` (Type1),
+    // `/FontFile2` (TrueType), `/FontFile3` (CFF, OpenType).
+    void descriptor(CosObject? entry) {
+      final d = cos.resolve(entry);
+      if (d is! CosDictionary) return;
+      for (final key in const ['FontFile', 'FontFile2', 'FontFile3']) {
+        fontStream(d[key]);
+      }
+    }
+
+    // Flux des polices citées par [content] dans [resources], que la
+    // bibliothèque décode en chargeant la police, hors de toute mesure
+    // jusque-là. Un prédicteur TIFF à ligne vide y tournait sans fin, et le
+    // minuteur, vérifié entre deux pages, n'y pouvait rien : P2-459 pour les
+    // tables `/ToUnicode` (cas P1 de la sonde sur #803), P2-465 pour les
+    // programmes de police et la `/CIDToGIDMap` des polices descendantes
+    // (cas H12 à H15 de la sonde sur #808). Ils passent par la même mesure
+    // que les flux de contenu : mêmes filtres, mêmes paramètres acceptés,
+    // même plafond. Chaque flux est compté une fois par page, et décodé une
+    // fois pour tout le document.
+    void fontStreams(List<Uint8List>? content, CosDictionary resources) {
       final fonts = cos.resolve(resources['Font']);
       if (fonts is! CosDictionary) return;
       final keys = fonts.entries.keys;
@@ -248,30 +292,28 @@ final class _Open implements PdfOpenDocument {
       for (final name in used) {
         final font = cos.resolve(fonts[name]);
         if (font is! CosDictionary) continue;
-        final map = cos.resolve(font['ToUnicode']);
-        if (map is! CosStream || sizes.containsKey(map)) continue;
-        final known = _toUnicodeSizes[map];
-        if (known != null) {
-          // Déjà mesurée sur une page précédente, filtres et paramètres
-          // acceptés : comptée pour cette page sans être redécodée.
-          sizes[map] = known;
-          pageBytes += known;
-          if (pageBytes > _maxPerPage) throw const PdfDecodedTooLarge();
-          continue;
-        }
-        measure(map);
-        final size = sizes[map]!;
-        final cost = size + _toUnicodeEntryCost;
-        if (_toUnicodeCachedBytes + cost <= _maxTotal) {
-          _toUnicodeSizes[map] = size;
-          _toUnicodeCachedBytes += cost;
+        fontStream(font['ToUnicode']);
+        descriptor(font['FontDescriptor']);
+        // Police composite (Type0) : la police descendante porte son propre
+        // descripteur et, pour une CIDFontType2, la `/CIDToGIDMap`.
+        final descendants = cos.resolve(font['DescendantFonts']);
+        final list = descendants is CosArray
+            ? descendants.items
+            : descendants is CosDictionary
+                ? [descendants]
+                : const <CosObject>[];
+        for (final item in list) {
+          final descendant = cos.resolve(item);
+          if (descendant is! CosDictionary) continue;
+          descriptor(descendant['FontDescriptor']);
+          fontStream(descendant['CIDToGIDMap']);
         }
       }
     }
 
     void forms(List<Uint8List>? content, CosDictionary resources, int depth) {
       if (depth > 8) return;
-      toUnicode(content, resources);
+      fontStreams(content, resources);
       final xObjects = cos.resolve(resources['XObject']);
       if (xObjects is! CosDictionary) return;
       final keys = xObjects.entries.keys;
