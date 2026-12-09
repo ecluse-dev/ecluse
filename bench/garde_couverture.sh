@@ -4,6 +4,12 @@
 #
 #   bash bench/garde_couverture.sh <révision avant> <révision après>
 #   bash bench/garde_couverture.sh --arbres <arbre avant> <arbre après>
+#   bash bench/garde_couverture.sh --liste <révision avant> <révision après>
+#   bash bench/garde_couverture.sh --liste --arbres <arbre avant> <arbre après>
+#
+# `--liste` (P2-486, en tête) ajoute, sous chaque jeu où un document change,
+# la liste COMPLÈTE des identifiants moins / plus masqués (la sortie par défaut
+# n'en montre que dix, et n'est pas modifiée). Toujours des identifiants.
 #
 # Pourquoi : P2-351 et P2-352 ont été trouvées par hasard, une correction ayant
 # fait passer en clair des caractères que l'ancienne version masquait. La
@@ -36,9 +42,16 @@ export PATH="$PATH:/opt/dart-sdk/bin:$HOME/.pub-cache/bin"
 
 echec() { echo "ÉCHEC : $*"; }
 usage() {
-  echo "usage : garde_couverture.sh <révision avant> <révision après>"
-  echo "        garde_couverture.sh --arbres <arbre avant> <arbre après>"
+  echo "usage : garde_couverture.sh [--liste] <révision avant> <révision après>"
+  echo "        garde_couverture.sh [--liste] --arbres <arbre avant> <arbre après>"
 }
+
+# Option `--liste` (P2-486) : seulement en tête ; vide = comportement inchangé.
+LISTE=""
+if [ "${1:-}" = "--liste" ]; then
+  LISTE=1
+  shift
+fi
 
 # comparer AV AP : vérifie la complétude puis compare. Rend 0, 1 ou 2.
 comparer() {
@@ -83,7 +96,7 @@ if jeux == 0 and erreurs == 0:
 print(f"jeux comparés : {jeux}")
 sys.exit(2 if erreurs else 0)
 PY
-  sortie=$(python3 -I "$ICI/comparaison_couverture.py" --arbres "$av" "$ap")
+  sortie=$(python3 -I "$ICI/comparaison_couverture.py" ${LISTE:+--liste} --arbres "$av" "$ap")
   code=$?
   printf '%s\n' "$sortie"
   case "$code" in 0|1) return "$code" ;; *) return 2 ;; esac

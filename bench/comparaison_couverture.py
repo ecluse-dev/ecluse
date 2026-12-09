@@ -13,6 +13,9 @@ Chemin mesure : les predictions de `run_redact_bench.dart` (donc
     python3 comparaison_couverture.py avant.jsonl apres.jsonl corpus.jsonl
 ou, pour deux arbres de rejeu :
     python3 comparaison_couverture.py --arbres RACINE_AVANT RACINE_APRES
+L'option `--liste` (P2-486), placee en tete, ajoute apres chaque ligne de jeu
+la liste COMPLETE des identifiants moins / plus masques (la sortie par defaut
+n'en montre que dix) ; toujours des identifiants, jamais un texte.
 (tous les `pred_*.jsonl` de `flou/`, `qi/`, `dossiers/`, `patho/`,
 `transcrit/` presents des deux cotes, avec le corpus du meme nom).
 """
@@ -67,7 +70,17 @@ def corpus_de(racine, chemin_pred):
     return next((c for c in candidats if os.path.exists(c)), None)
 
 
+def ligne_liste(etiquette, moins, plus):
+    """Liste complete des identifiants (option --liste) : jamais un texte."""
+    return (f"  {etiquette} liste moins masqués : "
+            f"{' '.join(str(i) for i in moins) or '-'} ; plus masqués : "
+            f"{' '.join(str(i) for i in plus) or '-'}")
+
+
 def main(argv):
+    liste = argv[:1] == ["--liste"]
+    if liste:
+        argv = argv[1:]
     if argv[:1] == ["--arbres"] and len(argv) == 3:
         av, ap = argv[1], argv[2]
         total = [0, 0, 0, 0]
@@ -84,6 +97,9 @@ def main(argv):
                     print(f"{dossier}/{os.path.basename(chemin)} : "
                           f"{len(m)} moins masqués {m[:10]}, {len(p)} plus "
                           f"masqués {p[:10]}")
+                    if liste:
+                        print(ligne_liste(
+                            f"{dossier}/{os.path.basename(chemin)}", m, p))
         print(f"TOTAL : {total[0]} documents moins masqués, {total[1]} plus "
               f"masqués, {total[2]} identiques, {total[3]} refus")
         return 1 if total[0] else 0
@@ -91,6 +107,8 @@ def main(argv):
         m, p, e, r = compare(lit(argv[2]), lit(argv[0]), lit(argv[1]))
         print(f"{len(m)} documents moins masqués {m[:10]}, {len(p)} plus "
               f"masqués {p[:10]}, {e} identiques, {r} refus")
+        if liste:
+            print(ligne_liste("jeu", m, p))
         return 1 if m else 0
     print(__doc__)
     return 2
