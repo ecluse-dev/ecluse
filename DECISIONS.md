@@ -1840,3 +1840,14 @@ restent révisables par le mainteneur.
     mod et le sas attend un client qui utilise le sas sur un poste partagé. (6) Pas encore de date de
     rendez-vous avec un prospect : l'ordre des lots ne change pas.
 
+90. **Fusions du 9 décembre au matin et arbitrages du mainteneur sur les dates (révisable).**
+    Fusionnées après la sonde : #816 (P2-457 ; « à arbitrer » accepté : prénoms homographes derrière
+    « DES ROSIERS », masquage prudent), #817 (P2-464 ; un PDF extrême de plus de 4 000 tables refusé
+    explicitement : limite acceptée, sans nouvelle tâche), #820 (P2-469), #821 (P2-470), #822 (P2-468),
+    #812 (P2-450 ; « à arbitrer » accepté : étiquettes « Né Le » derrière « 12 rue du M. », cas
+    artificiel, repris dans P2-467). #758 (P2-416, suspendue) est fermée pour libérer une place sous le
+    plafond ; sa branche est gardée. Le pilote ne lance plus un agent sur une tâche dont la dépendance
+    n'est pas fusionnée ou quand le plafond est atteint. Arbitrages du mainteneur : la colonne « Date »
+    nue reste en clair et est documentée (P2-473) ; la date de naissance implicite « date + âge »
+    (75 % en clair) est remontée en priorité et révise le choix P2-34 (P2-474).
+
