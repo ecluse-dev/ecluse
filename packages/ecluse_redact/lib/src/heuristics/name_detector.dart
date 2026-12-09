@@ -2082,9 +2082,78 @@ final class NameDetector implements EntityDetector {
       }
     }
 
+    if (_regleParticuleActive) _motApresParticule(text, claimed, results);
+
     results.sort((a, b) => a.start - b.start);
     return results;
   }
+
+  /// P2-456 (décision 85, une seule règle) : le mot capitalisé collé derrière un
+  /// patronyme à particule en capitales (« Claire LE FORT Dupont ») est masqué.
+  /// Sur `main`, « Dupont » restait lisible.
+  ///
+  /// Additive par construction, comme P2-440 : la règle ne tourne que sous
+  /// [_regleParticuleActive] (le plancher de [detect], règle éteinte, ne la
+  /// connaît pas) ; elle AJOUTE une entité séparée sur le seul mot, sans toucher
+  /// ni raccourcir ni fusionner l'entité du nom, donc sans changer l'état de
+  /// dossier que `main` établissait (`patronymeEtabli` lit l'entité du nom
+  /// seule). Le mot doit pouvoir être un nom (mêmes refus que
+  /// [_motCapitalesPatronyme] : mot d'usage, début de phrase, rôle, commune
+  /// importante), tenir sur la même ligne après des blancs horizontaux, ne
+  /// chevaucher aucune entité (`claimed`) ni aucune entité d'un détecteur voisin
+  /// ([_sigleTouchePar]). Coût : un motif ancré par nom à particule.
+  static void _motApresParticule(
+    String text,
+    _Reserve claimed,
+    List<DetectedEntity> results,
+  ) {
+    final ajouts = <DetectedEntity>[];
+    for (final e in results) {
+      if (e.type != EntityType.nom || e.end >= text.length) continue;
+      final dernier = _dernierMotCapitales.firstMatch(e.value);
+      if (dernier == null) continue;
+      final mot = dernier.group(0)!;
+      final debutMot = e.end - mot.length;
+      if (!_motCapitalesPatronyme(mot) ||
+          _debutParticuleCapitales(text, debutMot, e.end) == null) {
+        continue;
+      }
+      final ecart = _ecart.matchAsPrefix(text, e.end);
+      if (ecart == null) continue;
+      final suivant = _capitalizedWord.matchAsPrefix(text, ecart.end);
+      if (suivant == null) continue;
+      final w = suivant.group(0)!;
+      if (w.runes.length < 3 ||
+          w == w.toUpperCase() ||
+          _isExcludedAcronym(w) ||
+          _estMotEcarte(w) ||
+          _motDebutDePhrase.hasMatch(w) ||
+          _motsDUsage.contains(_foldAccents(w.toLowerCase())) ||
+          _lieuxEtServicesApresParticule.contains(_cleCommune(w)) ||
+          !_motDeContexteEstUnNom(w, exclureCommunes: true) ||
+          claimed.overlaps(suivant.start, suivant.end) ||
+          _sigleTouchePar(text, suivant.start, suivant.end)) {
+        continue;
+      }
+      ajouts.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: suivant.start,
+          end: suivant.end,
+          value: w,
+          confidence: 0.5,
+        ),
+      );
+    }
+    for (final a in ajouts) {
+      if (claimed.overlaps(a.start, a.end)) continue;
+      results.add(a);
+      claimed.add(a.start, a.end);
+    }
+  }
+
+  /// Dernier mot en capitales d'une valeur d'entité (P2-456).
+  static final RegExp _dernierMotCapitales = RegExp(r'[A-ZÀ-Þ][A-ZÀ-Þ\-]*$');
 
   /// Particules écrites en capitales (« DE FABRE », « LE GALL »), que la
   /// particule de [_unite] (minuscules ou casse de titre) ne reconnaît pas
