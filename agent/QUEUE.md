@@ -520,6 +520,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-459 | code | PDF : prédicteur TIFF dans un flux `/ToUnicode` qui boucle sans fin (cas P1 de la sonde sur #803, fuite ancienne hors de la mesure P2-455) (décision 86) | — | fusionnée |
 | P2-460 | code | PDF : paramètre de filtre non pris en charge (11 prédicteurs hors norme, /Colors, /BitsPerComponent, /Columns) refusé sous le motif inexact `plafond_taille` ; motif fixe dédié (sonde sur #803) (décision 86) | — | fusionnée |
 | P2-461 | code | Coût quadratique du contrôle des occurrences de jetons de date (P2-445) : 1 000 dates sur 1 Mio → 74 s pour proposer, 49 s pour appliquer (sonde sur #795, 3e passage) (décision 86) | — | fusionnée |
+| P2-462 | code | Sigle d'établissement (P2-454) : fuites anciennes — guillemets français avec espaces insécables, espace insécable après le sigle, sigle derrière un mot capitalisé (« Au », « Le », « Rendez-vous ») ; sonde sur #813 ; une règle (décision 87) | P2-454 | à faire |
+| P2-463 | code | Sigle d'établissement (P2-454) : 30 faux positifs nouveaux (qualificatif ou jour capitalisé après le sigle absorbé comme lieu) ; sonde sur #813 ; ne rien démasquer de ce que main masquait (décision 87) | P2-454 | à faire |
+| P2-464 | code | PDF : au-delà de 4 096 tables /ToUnicode distinctes, une table partagée est de nouveau redécodée à chaque page (C4096, sonde sur #808 ; refus explicite d'un PDF valide) ; cache borné par octets plutôt que par nombre (décision 87) | P2-459 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4144,4 +4147,27 @@ déterministe d'abord (10, 100, 1 000 dates), puis un seul parcours de restaurat
 les occurrences de tous les jetons de date, sans modifier `restauration.dart`. Fichiers prévus :
 `packages/ecluse_redact/lib/src/generalisation*` et tests. Fini quand : croissance linéaire, le
 balayage des 6 632 formes de la sonde donne le même résultat qu'avant.
+
+### P2-462 — Sigles d'établissement : fuites anciennes (code)
+
+Sonde sur #813 : un sigle de P2-454 entre guillemets français avec espaces insécables, suivi d'une
+espace insécable, ou placé derrière un mot capitalisé (« Au », « Le », « Rendez-vous ») laisse le lieu
+en clair. Une règle, additive (leçon de #793). Fichiers prévus : `etablissement_detector.dart` et
+tests. Fini quand : familles de la sonde masquées, garde à 0 moins masqué, coût ≤ 2 × `main`.
+
+### P2-463 — Sigles d'établissement : faux positifs (code)
+
+Sonde sur #813 : 30 faux positifs nouveaux (qualificatif ou jour capitalisé après le sigle absorbé
+comme lieu). Réduire sans démasquer quoi que ce soit que `main` masquait avant P2-454 (comparer à
+`main` avant #813 et après). Fichiers prévus : `etablissement_detector.dart` et tests. Fini quand :
+faux positifs de la sonde résorbés ou justifiés un par un, garde à 0 moins masqué.
+
+### P2-464 — PDF : cache /ToUnicode borné par octets (code)
+
+Sonde sur #808 (2e passage, C4096) : après 4 096 tables distinctes, une table partagée de 26 Mio est
+redécodée à chaque page ; un PDF valide lu en 3,0 s sur la base est refusé en `plafond_duree`. Cas peu
+réaliste mais refus d'un fichier valide. Borner le cache par octets décodés (plafond déjà connu) plutôt
+que par nombre d'entrées, ou garder en priorité les tables partagées. Fichiers prévus :
+`packages/ecluse_ingest/lib/src/pdf*` et tests. Fini quand : C4096 lu, H22 et P1 toujours corrigés,
+mémoire de pointe sous le plafond.
 

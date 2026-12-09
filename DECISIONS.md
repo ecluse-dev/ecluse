@@ -1808,3 +1808,11 @@ restent révisables par le mainteneur.
     P2-459 (boucle sans fin dans `/ToUnicode`), P2-460 (motif de refus exact), P2-461 (coût du
     contrôle des jetons de date).
 
+87. **Fusions de la nuit du 9 décembre (décision du pilote, révisable).** Fusionnées après rapport de
+    la sonde : #809 (P2-460), #810 (P2-461), #811 (P2-452), #813 (P2-454, 19 sigles d'établissements
+    du soin et du médico-social), #808 (P2-459, boucle `/ToUnicode` corrigée). #808 est fusionnée
+    malgré un verdict « bloquant » au 2e passage : le seul cas (C4096) demande plus de 4 096 tables
+    `/ToUnicode` distinctes dans un même fichier, le refus est explicite et sans fuite, et la PR corrige
+    une boucle sans fin réelle ; le cas devient P2-464. Suites de la sonde sur #813 : P2-462 (fuites
+    anciennes) et P2-463 (faux positifs).
+
