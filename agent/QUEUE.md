@@ -531,6 +531,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-470 | mesure | Dates sans indice de naissance restées en clair : taux par type de contexte, chemin `Ecluse.redact` ; fiche 2 de l'agent A acceptée par le mainteneur (décision 88) | — | fusionnée |
 | P2-471 | code | Rapport de risque : signaler les fonctions du médico-social (liste fermée : moniteur d'atelier, éducateur spécialisé, référent éducatif, AES/AMP, mandataire judiciaire, tuteur, curateur…) et la mention d'une mesure de protection comme indices identifiants, sans calcul de rareté ; constat P2-444, arbitrage du mainteneur (décision 89) | P2-469, P2-470 | à faire |
 | P2-472 | code | `ROADMAP.md` aligné sur le code (écarts E1 à E10 de la spec P2-443), dont la promesse « aucun recoupement possible » entre dossiers ; vert = critère écrit rempli, limite restante documentée dans la puce ; arbitrage du mainteneur (décision 89) | P2-471 | à faire |
+| P2-473 | code | `LIMITES.md` : la colonne « Date » nue d'un tableau reste en clair (dates d'événements, cohérent avec P2-07 n° 7), avec le risque des petites structures ; option de masquage seulement si un client la demande ; arbitrage du mainteneur (décision 90) | P2-472 | à faire |
+| P2-474 | code | Date de naissance implicite « date + âge » sans mot de naissance (« Le 14/03/1958, 68 ans ») : 75 % en clair (mesure P2-470) ; masquer la date quand un âge cohérent avec elle la suit ou la précède dans la même phrase ; révise le choix de périmètre P2-34 (LIMITES § 5.2.5) ; arbitrage du mainteneur (décision 90) | P2-470 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4249,4 +4251,27 @@ l'autre) ; NISS/AVS/Steuer-ID en bas de liste ; routage on-device/cloud, transcr
 langages gelés ; populations de Paris, Lyon, Marseille et Mayotte plus tard. Fichiers prévus :
 `ROADMAP.md` seulement. Fini quand : chaque écart E1 à E10 est corrigé ou explicitement laissé avec sa
 raison, aucune promesse au-delà de ce que le code fait.
+
+### P2-473 — Colonne « Date » nue d'un tableau (documentation)
+
+Arbitrage du mainteneur (9 décembre) : une colonne intitulée seulement « Date » reste en clair, comme
+les autres dates d'événements (P2-07 n° 7). `LIMITES.md` le dit, avec la limite : dans une petite
+structure, une date d'entrée ou de rendez-vous peut aider à ré-identifier une personne. Une option de
+masquage des dates d'événements ne sera ajoutée que si un client la demande. Fichiers prévus :
+`LIMITES.md` seulement. Fini quand : le paragraphe existe, cite la mesure P2-470 (100 % en clair,
+chemin `Ecluse.redact`, texte brut) et ne promet rien de plus.
+
+### P2-474 — Date de naissance implicite « date + âge » (code)
+
+Mesure P2-470 : « Le 14/03/1958, 68 ans », « 68 ans (14/03/1958) » et formes voisines laissent la date
+en clair dans 75 % des cas (IC95 % 69,5 à 79,3), alors que « Âgée de N ans (D) » est masqué. Le
+mainteneur relève la priorité de ce cas (9 décembre) : il révise le choix de périmètre P2-34
+(`LIMITES.md` § 5.2.5). Une règle : une date complète est masquée comme date de naissance quand un âge
+en années, dans la même phrase et à au plus 40 caractères, est cohérent avec elle (écart d'au plus un an
+avec l'âge calculé à la date de référence, injectée, jamais `DateTime.now`). Additive par construction
+(aucun masquage de `main` retiré). Témoins : dates d'événements suivies d'une durée (« depuis 3 ans »),
+âge sans date, date avec un âge incohérent. Fichiers prévus : le détecteur de dates de naissance de
+`ecluse_redact` et tests ; `LIMITES.md` § 5.2.5. Fini quand : mesure P2-470 rejouée (naissance implicite
+sous 10 % en clair), autres types inchangés, budget de faux positifs < 10 % par famille, garde à 0 moins
+masqué, coût ≤ 2 × `main` à 64 Kio.
 
