@@ -184,10 +184,12 @@ final class _Open implements PdfOpenDocument {
   }
 
   /// Lève [PdfDecodedTooLarge] si les flux que la bibliothèque va décoder
-  /// pour [page] (contenu, XObjects de formulaire **dessinés**, sur huit
-  /// niveaux, tables `/ToUnicode`, programmes de police et `/CIDToGIDMap`
-  /// des polices citées) dépassent le plafond
-  /// de la page, ou portent le document au-delà du plafond total.
+  /// pour [page] (contenu, XObjects de formulaire **dessinés**, motifs de
+  /// pavage cités, procédures de glyphe des polices Type3, tables
+  /// `/ToUnicode`, programmes de police et `/CIDToGIDMap` des polices
+  /// citées) dépassent le plafond de la page, ou portent le document
+  /// au-delà du plafond total. Lève [PdfNestingTooDeep] au-delà de huit
+  /// niveaux d'imbrication (P2-466).
   ///
   /// Mesure, pas extraction : chaque flux est décodé ici sous plafond, gardé
   /// le temps de la mesure de la page (pour y relever les formulaires
@@ -274,6 +276,50 @@ final class _Open implements PdfOpenDocument {
       }
     }
 
+    // Niveau d'imbrication au plus (P2-466) : la page est au niveau 0, un
+    // formulaire, un motif de pavage ou les procédures de glyphe d'une police
+    // Type3 qu'elle cite au niveau 1, et ainsi de suite. Au-delà, refus avec
+    // motif (décision du mainteneur du 9 décembre 2026) : la mesure
+    // s'arrêtait là en silence, et la bibliothèque, qui ne lit pas le texte
+    // plus profond, l'aurait perdu en silence (sonde sur #808, H05b et H07).
+    const maxDepth = 8;
+
+    // Polices Type3 déjà parcourues pour la page : une police citée par ses
+    // propres ressources ne fait pas boucler la marche.
+    final type3Walked = Set<CosDictionary>.identity();
+
+    late final void Function(List<Uint8List>?, CosDictionary, int) walk;
+
+    // Ressources qui citent quelque chose à parcourir plus profond.
+    bool hasNested(CosDictionary resources) =>
+        cos.resolve(resources['Font']) is CosDictionary ||
+        cos.resolve(resources['XObject']) is CosDictionary ||
+        cos.resolve(resources['Pattern']) is CosDictionary;
+
+    // Procédures de glyphe d'une police Type3 (`/CharProcs`), que la
+    // bibliothèque exécute comme du contenu, et polices, formulaires et motifs
+    // de ses ressources (sonde sur #808, H11 : une police en P1 citée par une
+    // procédure de glyphe faisait boucler la lecture). Les procédures sont
+    // des flux de police : mesurées une fois pour le document. Toutes sont
+    // mesurées (le relevé des glyphes dessinés n'est pas fait ici) ; leurs
+    // ressources sont parcourues en entier (contenu inconnu : prudence, un
+    // flux de trop, jamais de moins). Sans `/Resources` propres, la police
+    // emprunte celles de son appelant.
+    void type3(CosDictionary font, CosDictionary resources, int depth) {
+      if (!type3Walked.add(font)) return;
+      final procs = cos.resolve(font['CharProcs']);
+      if (procs is CosDictionary) {
+        for (final proc in procs.entries.values) {
+          fontStream(proc);
+        }
+      }
+      final own = cos.resolve(font['Resources']);
+      final inner = own is CosDictionary ? own : resources;
+      if (!hasNested(inner)) return;
+      if (depth >= maxDepth) throw const PdfNestingTooDeep();
+      walk(null, inner, depth + 1);
+    }
+
     // Flux des polices citées par [content] dans [resources], que la
     // bibliothèque décode en chargeant la police, hors de toute mesure
     // jusque-là. Un prédicteur TIFF à ligne vide y tournait sans fin, et le
@@ -284,7 +330,8 @@ final class _Open implements PdfOpenDocument {
     // que les flux de contenu : mêmes filtres, mêmes paramètres acceptés,
     // même plafond. Chaque flux est compté une fois par page, et décodé une
     // fois pour tout le document.
-    void fontStreams(List<Uint8List>? content, CosDictionary resources) {
+    void fontStreams(
+        List<Uint8List>? content, CosDictionary resources, int depth) {
       final fonts = cos.resolve(resources['Font']);
       if (fonts is! CosDictionary) return;
       final keys = fonts.entries.keys;
@@ -308,37 +355,60 @@ final class _Open implements PdfOpenDocument {
           descriptor(descendant['FontDescriptor']);
           fontStream(descendant['CIDToGIDMap']);
         }
+        final subtype = font['Subtype'];
+        if (subtype is CosName && subtype.value == 'Type3') {
+          type3(font, resources, depth);
+        }
       }
     }
 
-    void forms(List<Uint8List>? content, CosDictionary resources, int depth) {
-      if (depth > 8) return;
-      fontStreams(content, resources);
-      final xObjects = cos.resolve(resources['XObject']);
-      if (xObjects is! CosDictionary) return;
-      final keys = xObjects.entries.keys;
-      final drawn = content == null ? keys : namesUsedIn(content, keys);
-      for (final name in drawn) {
-        final object = cos.resolve(xObjects[name]);
-        if (object is! CosStream) continue;
-        final subtype = object.dictionary['Subtype'];
-        if (subtype is! CosName || subtype.value != 'Form') continue;
-        final own = cos.resolve(object.dictionary['Resources']);
-        final inner = own is CosDictionary ? own : resources;
-        final seenWith = walked.putIfAbsent(object, Set.identity);
-        if (!seenWith.add(inner)) continue;
-        // Mesuré une fois par page (la bibliothèque garde le contenu analysé
-        // d'un formulaire dessiné plusieurs fois) ; ses octets sont gardés le
-        // temps de la mesure de la page, pour un formulaire sans
-        // `/Resources` atteint depuis d'autres ressources.
-        final Uint8List? bytes = sizes.containsKey(object)
-            ? formBytes[object]
-            : (formBytes[object] = measure(object));
-        // Formulaire illisible ici : ses formulaires imbriqués sont tous
-        // comptés (prudence).
-        forms(bytes == null ? null : [bytes], inner, depth + 1);
-      }
+    // Formulaire ou motif de pavage [object], cité depuis [resources] au
+    // niveau [depth] : mesuré, puis parcouru au niveau suivant.
+    void nested(CosStream object, CosDictionary resources, int depth) {
+      final own = cos.resolve(object.dictionary['Resources']);
+      final inner = own is CosDictionary ? own : resources;
+      final seenWith = walked.putIfAbsent(object, Set.identity);
+      if (!seenWith.add(inner)) return;
+      if (depth >= maxDepth) throw const PdfNestingTooDeep();
+      // Mesuré une fois par page (la bibliothèque garde le contenu analysé
+      // d'un formulaire dessiné plusieurs fois) ; ses octets sont gardés le
+      // temps de la mesure de la page, pour un formulaire sans `/Resources`
+      // atteint depuis d'autres ressources.
+      final Uint8List? bytes = sizes.containsKey(object)
+          ? formBytes[object]
+          : (formBytes[object] = measure(object));
+      // Illisible ici : tout ce qu'il pourrait citer est compté (prudence).
+      walk(bytes == null ? null : [bytes], inner, depth + 1);
     }
+
+    walk = (List<Uint8List>? content, CosDictionary resources, int depth) {
+      fontStreams(content, resources, depth);
+      final xObjects = cos.resolve(resources['XObject']);
+      if (xObjects is CosDictionary) {
+        final keys = xObjects.entries.keys;
+        final drawn = content == null ? keys : namesUsedIn(content, keys);
+        for (final name in drawn) {
+          final object = cos.resolve(xObjects[name]);
+          if (object is! CosStream) continue;
+          final subtype = object.dictionary['Subtype'];
+          if (subtype is! CosName || subtype.value != 'Form') continue;
+          nested(object, resources, depth);
+        }
+      }
+      // Motifs de pavage (`/PatternType 1`) : un flux de contenu, avec ses
+      // ressources, que la bibliothèque exécute pour remplir une forme
+      // (sonde sur #808, H09 : une police en P1 citée par un motif faisait
+      // boucler la lecture). Un motif de dégradé n'est pas un flux.
+      final patterns = cos.resolve(resources['Pattern']);
+      if (patterns is CosDictionary) {
+        final keys = patterns.entries.keys;
+        final used = content == null ? keys : namesUsedIn(content, keys);
+        for (final name in used) {
+          final object = cos.resolve(patterns[name]);
+          if (object is CosStream) nested(object, resources, depth);
+        }
+      }
+    };
 
     final parts = <Uint8List>[];
     var opaque = false;
@@ -369,7 +439,7 @@ final class _Open implements PdfOpenDocument {
     }
     final resources = cos.resolve(page.resources);
     if (resources is CosDictionary) {
-      forms(opaque ? null : parts, resources, 0);
+      walk(opaque ? null : parts, resources, 0);
     }
     _decodedTotal += newForDocument;
   }
