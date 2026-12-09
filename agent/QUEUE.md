@@ -519,7 +519,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-458 | code | Commune suivie de son code postal sans voie laissée en clair (« né le … à Dole (39100) ») ; constat de A sur #795 ; une règle (décision 85) | — | à faire |
 | P2-459 | code | PDF : prédicteur TIFF dans un flux `/ToUnicode` qui boucle sans fin (cas P1 de la sonde sur #803, fuite ancienne hors de la mesure P2-455) (décision 86) | — | à faire |
 | P2-460 | code | PDF : paramètre de filtre non pris en charge (11 prédicteurs hors norme, /Colors, /BitsPerComponent, /Columns) refusé sous le motif inexact `plafond_taille` ; motif fixe dédié (sonde sur #803) (décision 86) | — | fusionnée |
-| P2-461 | code | Coût quadratique du contrôle des occurrences de jetons de date (P2-445) : 1 000 dates sur 1 Mio → 74 s pour proposer, 49 s pour appliquer (sonde sur #795, 3e passage) (décision 86) | — | à faire |
+| P2-461 | code | Coût quadratique du contrôle des occurrences de jetons de date (P2-445) : 1 000 dates sur 1 Mio → 74 s pour proposer, 49 s pour appliquer (sonde sur #795, 3e passage) (décision 86) | — | fusionnée |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |

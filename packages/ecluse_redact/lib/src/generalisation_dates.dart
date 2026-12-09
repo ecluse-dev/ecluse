@@ -126,13 +126,16 @@ PropositionDates proposerGeneralisationsDates(
   _verifieReference(reference);
   final suggestions = <SuggestionDate>[];
   final refusees = <DateRefusee>[];
-  for (final jeton in _jetonsDeDate(resultat)) {
-    final positions = _occurrences(resultat.maskedText, jeton);
+  final jetons = _jetonsDeDate(resultat);
+  // Un seul balayage du texte pour tous les jetons (P2-461) : positions
+  // exactes, et occurrences que la restauration reconnaît.
+  final balayage = _balaie(resultat.maskedText, jetons);
+  for (final jeton in _triParApparition(jetons, balayage)) {
+    final positions = balayage.positions[jeton] ?? const <(int, int)>[];
     // Une forme déformée du jeton (casse, blancs, échappements) que la
     // restauration reconnaîtrait ne peut pas être remplacée par position : le
     // jeton reste donc en place, avec un motif (jamais de silence).
-    if (_occurrencesRestaurables(resultat.maskedText, jeton) !=
-        positions.length) {
+    if ((balayage.restaurables[jeton] ?? 0) != positions.length) {
       refusees.add(DateRefusee(jeton: jeton, motif: _motifFormeDeformee));
       continue;
     }
@@ -194,6 +197,10 @@ RedactResult appliquerGeneralisationsDates(
   final texte = resultat.maskedText;
   final vus = <String>{};
   final remplacements = <(int, int, String)>[];
+  // Un seul balayage pour tous les jetons choisis (P2-461) : un balayage par
+  // choix rendait le coût quadratique (jetons × taille du texte).
+  final balayage =
+      _balaie(texte, {for (final c in choisis) c.suggestion.jeton});
   for (final choix in choisis) {
     final s = choix.suggestion;
     if (!vus.add(s.jeton)) {
@@ -217,9 +224,9 @@ RedactResult appliquerGeneralisationsDates(
     // proposition : une occurrence ajoutée après coup resterait en place et se
     // restaurerait en date exacte, alors que l'application croit le jeton
     // généralisé. Nombre et positions, sans rien citer du texte.
-    final actuelles = _occurrences(texte, s.jeton);
+    final actuelles = balayage.positions[s.jeton] ?? const <(int, int)>[];
     if (actuelles.length != s.positions.length ||
-        _occurrencesRestaurables(texte, s.jeton) != s.positions.length) {
+        (balayage.restaurables[s.jeton] ?? 0) != s.positions.length) {
       throw const GeneralisationException(
           'occurrences du jeton différentes de la proposition : le texte '
           'masqué a changé');
@@ -324,9 +331,21 @@ List<String> _jetonsDeDate(RedactResult r) {
     for (final j in r.mapping.jetons)
       if (j.startsWith(prefixe)) j,
   ];
-  jetons.sort(
-      (a, b) => r.maskedText.indexOf(a).compareTo(r.maskedText.indexOf(b)));
   return jetons;
+}
+
+/// [jetons] dans l'ordre de leur première occurrence exacte dans le texte
+/// masqué ; les absents (rang -1) en tête, dans l'ordre de la table. Rang
+/// calculé par le balayage (P2-461) : un `indexOf` par comparaison relisait
+/// tout le texte à chaque comparaison.
+List<String> _triParApparition(List<String> jetons, _Balayage b) {
+  int rang(String j) => b.positions[j]?.first.$1 ?? -1;
+  final indexes = List<int>.generate(jetons.length, (i) => i);
+  indexes.sort((x, y) {
+    final c = rang(jetons[x]).compareTo(rang(jetons[y]));
+    return c != 0 ? c : x.compareTo(y);
+  });
+  return [for (final i in indexes) jetons[i]];
 }
 
 /// Motif fixe du refus d'un jeton écrit sous une forme déformée.
@@ -334,32 +353,76 @@ const _motifFormeDeformee =
     'jeton écrit sous une forme déformée que la restauration reconnaît : il '
     'reste en place';
 
-/// Nombre d'occurrences de [jeton] dans [texte] **telles que la restauration
-/// les reconnaît** : casse, blancs, soulignements, échappements (voir
-/// [tolerantTokenPattern]). Le comptage passe par [Ecluse.restore] elle-même,
-/// sur une table réduite à ce seul jeton, et non par une copie de son motif :
-/// la reconnaissance ne peut donc pas diverger de celle de la restauration
-/// (sonde de #795, 2e passage). Le jeton est remplacé par un caractère que le
-/// texte ne contient pas ; la valeur réelle n'est pas lue.
-int _occurrencesRestaurables(String texte, String jeton) {
-  var marque = 0xE000; // zone d'usage privé
-  while (texte.contains(String.fromCharCode(marque))) {
-    marque++;
-  }
-  final c = String.fromCharCode(marque);
-  final restaure =
-      Ecluse.restore(texte, TableDeCorrespondance.depuis({jeton: c}));
-  return c.allMatches(restaure).length;
+/// Résultat d'un balayage du texte masqué pour un ensemble de jetons.
+final class _Balayage {
+  /// Occurrences **exactes** de chaque jeton, dans l'ordre du texte.
+  final Map<String, List<(int, int)>> positions;
+
+  /// Occurrences de chaque jeton **telles que la restauration les reconnaît**
+  /// (casse, blancs, soulignements, échappements : voir
+  /// [tolerantTokenPattern]).
+  final Map<String, int> restaurables;
+
+  const _Balayage(this.positions, this.restaurables);
 }
 
-List<(int, int)> _occurrences(String texte, String jeton) {
-  final positions = <(int, int)>[];
-  var i = texte.indexOf(jeton);
+/// Balaie [texte] **une seule fois** pour tous les [jetons] (P2-461).
+///
+/// Positions exactes : un `indexOf` du préfixe de date, puis le segment
+/// jusqu'au premier `]` est cherché dans l'ensemble des jetons (un jeton ne
+/// contient aucun `]`). Le balayage reprend un caractère plus loin, comme un
+/// `indexOf` successif le ferait pour chaque jeton.
+///
+/// Occurrences restaurables : le comptage passe par [Ecluse.restore] elle-même
+/// et non par une copie de son motif : la reconnaissance ne peut donc pas
+/// diverger de celle de la restauration (sonde de #795, 2e passage). Chaque
+/// jeton est remplacé par un marqueur propre `début + rang + fin`, fait de
+/// deux caractères d'usage privé que le texte ne contient pas ; la valeur
+/// réelle n'est pas lue. La restauration est en une passe et ne relit jamais
+/// une valeur insérée : un jeton ne peut être reconnu que par son propre
+/// segment, et deux jetons distincts ne reconnaissent jamais le même segment
+/// (les numéros sont comparés exactement, `[NOM_1]` ne vaut pas `[NOM_10]`).
+_Balayage _balaie(String texte, Iterable<String> jetons) {
+  final liste = jetons.toSet().toList();
+  final positions = <String, List<(int, int)>>{};
+  if (liste.isEmpty) return const _Balayage({}, {});
+  final connus = liste.toSet();
+  const prefixe = '[DATE_NAISSANCE_';
+  var i = texte.indexOf(prefixe);
   while (i >= 0) {
-    positions.add((i, i + jeton.length));
-    i = texte.indexOf(jeton, i + jeton.length);
+    final fermante = texte.indexOf(']', i);
+    if (fermante < 0) break;
+    final segment = texte.substring(i, fermante + 1);
+    if (connus.contains(segment)) {
+      (positions[segment] ??= []).add((i, fermante + 1));
+    }
+    i = texte.indexOf(prefixe, i + 1);
   }
-  return positions;
+  // Deux caractères d'usage privé absents du texte.
+  var code = 0xE000;
+  int libre() {
+    while (texte.contains(String.fromCharCode(code))) {
+      code++;
+    }
+    return code++;
+  }
+
+  final debut = String.fromCharCode(libre());
+  final fin = String.fromCharCode(libre());
+  final restaure = Ecluse.restore(
+    texte,
+    TableDeCorrespondance.depuis({
+      for (var k = 0; k < liste.length; k++) liste[k]: '$debut$k$fin',
+    }),
+  );
+  final restaurables = <String, int>{};
+  final marqueur =
+      RegExp('${RegExp.escape(debut)}([0-9]+)${RegExp.escape(fin)}');
+  for (final m in marqueur.allMatches(restaure)) {
+    final jeton = liste[int.parse(m[1]!)];
+    restaurables[jeton] = (restaurables[jeton] ?? 0) + 1;
+  }
+  return _Balayage(positions, restaurables);
 }
 
 bool _posterieure(BirthDate naissance, ReferenceDate reference) {
@@ -401,7 +464,13 @@ String _trancheAge(int age) => age >= oldestAgeThreshold
 /// libellé seul.
 (int, int, String) _avecLe(
     String texte, int debut, int fin, PalierDate palier, String libelle) {
-  final avant = texte.substring(0, debut);
+  // Fenêtre de 8 unités avant le jeton (P2-461) : le motif ne regarde que
+  // « le », une espace et le caractère qui précède (2 unités au plus). Relire
+  // tout le texte avant le jeton, pour chaque jeton, rendait le coût
+  // quadratique. Une coupure au début de la fenêtre ne peut ni créer ni
+  // masquer une correspondance : elle tombe loin des 5 unités qui comptent.
+  final decalage = debut > 8 ? debut - 8 : 0;
+  final avant = texte.substring(decalage, debut);
   final m = RegExp(r'(^|[^\p{L}\p{N}])([Ll]e)[   ]$', unicode: true)
       .firstMatch(avant);
   if (m == null) return (debut, fin, libelle);
@@ -411,7 +480,7 @@ String _trancheAge(int age) => age >= oldestAgeThreshold
     PalierDate.decennie => 'dans les ',
     PalierDate.trancheAge => 'il y a ',
   };
-  final debutLe = m.end - m.group(2)!.length - 1;
+  final debutLe = decalage + m.end - m.group(2)!.length - 1;
   return (
     debutLe,
     fin,
