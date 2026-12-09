@@ -198,11 +198,58 @@ final class EtablissementDetector implements EntityDetector {
     return _motCapitaliseAvant.hasMatch(gauche);
   }
 
+  /// Jours, mois et qualificatifs d'un service (formes normalisées par
+  /// [_normalise]) : P2-463, sonde sur #813. Derrière un sigle du soin, ils ne
+  /// nomment pas un établissement (« au CMP Lundi », « du SAMSAH Renforcé »).
+  /// Liste fermée, sans nom de lieu ni point cardinal (« SAVS Nord » reste
+  /// masqué : dans le doute on masque, `LIMITES.md`). « mars » et « avril »
+  /// en sont absents : ce sont aussi des communes (07, 23, 42 ; 54), et
+  /// « CMP Mars (07320) » nomme un lieu de domicile ; la sonde sur #828 a
+  /// montré que les lire comme des mois les faisait sortir du masquage.
+  /// Coût assumé : « CMP Mars prochain » reste masqué, comme avant P2-463.
+  static const Set<String> _jourOuQualificatif = {
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche',
+    'janvier', 'fevrier', 'mai', 'juin', 'juillet', 'aout',
+    'septembre', 'octobre', 'novembre', 'decembre', //
+    'mobile', 'adulte', 'adultes', 'enfant', 'enfants', 'adolescent',
+    'adolescents', 'specialise', 'specialisee', 'renforce', 'renforcee',
+    'polyvalent', 'polyvalente', 'geriatrique', 'psychiatrique',
+    'pediatrique', 'therapeutique', 'ambulatoire', 'territorial',
+    'territoriale', 'departemental', 'departementale', 'hivernal', //
+  };
+
+  /// Vrai si [nom] est un sigle de [etablissementTypesDuSoin] (en capitales)
+  /// suivi SEULEMENT de jours, de mois ou de qualificatifs de
+  /// [_jourOuQualificatif] (P2-463). Ne lit que la forme, jamais n'imprime la
+  /// valeur. Règle SOUSTRACTIVE sur le seul ajout de P2-454 : avant #813 aucun
+  /// de ces sigles n'était masqué, la lecture de `main` d'avant ne change pas.
+  static bool _sigleDuSoinEtQualificatif(String nom) {
+    var sigle = '';
+    for (final k in etablissementTypesDuSoin) {
+      if (k == k.toUpperCase() &&
+          nom.startsWith(k) &&
+          k.length > sigle.length &&
+          nom.length > k.length &&
+          (nom[k.length] == ' ' || nom[k.length] == '\t')) {
+        sigle = k;
+      }
+    }
+    if (sigle.isEmpty) return false;
+    final mots = nom
+        .substring(sigle.length)
+        .split(RegExp(r'[ \t]+'))
+        .where((m) => m.isNotEmpty)
+        .toList();
+    return mots.isNotEmpty &&
+        mots.every((m) => _jourOuQualificatif.contains(_normalise(m)));
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
     final results = <DetectedEntity>[];
     for (final match in _pattern.allMatches(text)) {
       if (_typeEtMotsGeneriques(match.group(0)!)) continue;
+      if (_sigleDuSoinEtQualificatif(match.group(0)!)) continue;
       if (_typeDuSoinDerriereUnMot(text, match)) continue;
       results.add(
         DetectedEntity(
