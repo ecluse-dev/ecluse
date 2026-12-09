@@ -1878,3 +1878,21 @@ restent révisables par le mainteneur.
     arbitrer » au 2e passage (deux mots capitalisés pris pour un nom, groupes de personnes) : reprise 2 de C,
     en réutilisant les empans du détecteur de noms. Les propositions de B deviennent P2-486 et P2-487.
 
+94. **Arbitrages du mainteneur du 9 décembre au soir (décision du mainteneur, révisable).** Le mainteneur
+    accepte les préconisations du pilote :
+    1. La règle « date + âge » (P2-474, P2-475) est SUR OPTION, désactivée par défaut, tant qu'une famille de
+       témoins dépasse 10 % de faux positifs (P2-488).
+    2. Une PR peut toucher `ecluse.dart` hors de ses fichiers prévus pour rendre une règle additive par
+       construction (union avec la lecture de `main`), comme #793 (décision 85) et #824.
+    3. Le rapport de risque porte sur le texte masqué, jamais sur le texte d'origine (P2-477 se corrige
+       côté détecteur de noms, P2-483).
+    4. L'évaluation par personne dans un document à plusieurs personnes (piste 1b de P2-480) attend un
+       client qui en a besoin ; « non évaluable » reste la réponse.
+    5. Liste fermée des fonctions médico-sociales : les variantes d'écriture d'une fonction de la liste
+       sont admises ; toute fonction nouvelle est validée par le mainteneur.
+    6. Le plafond de PR ouvertes des agents reste à 6.
+    7. Les cycles continuent la nuit, limités aux reprises et aux règles qui ajoutent du masquage.
+    Règle générale : une règle qui RETIRE du masquage (faux positifs) n'est acceptée que si elle est additive
+    par construction ou prouvée sans fuite ; pour #824 et #826, une fuite restante à la 4e reprise ferme la
+    PR (masquage de `main` gardé, limite documentée, décision 49). Proposition de B inscrite : P2-489.
+

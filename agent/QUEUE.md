@@ -546,6 +546,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-485 | code | Corpus de garde « sigle du soin + mot » (`bench/`) : la garde de couverture ne voit pas « CMP Mars », « CMP Lundi » ; proposition de B (décision 92) | P2-463 | fusionnée |
 | P2-486 | code | Garde de couverture : option qui liste tous les identifiants de documents moins ou plus masqués (comptes et identifiants seulement, jamais le texte) ; proposition de B (décision 93) | — | fusionnée |
 | P2-487 | code | Espace insécable après un mot-clé d'établissement hors voie (« Foyer⍽Les Tilleuls », « Clinique⍽Pasteur » en clair) ; garde `_commenceDansUneVoie` de #824 ; proposition de B (décision 93) | P2-462 | à faire |
+| P2-488 | code | Règle « date + âge » SUR OPTION dans la démo et le sas (désactivée par défaut, case visible « masquer les dates de naissance déduites d'un âge »), ligne dans `LIMITES.md` ; s'applique à #846 (décision 94) | P2-475 | à faire |
+| P2-489 | code | Nom à particule multiple coupé derrière une civilité ou un libellé (« Mme Anne VAN DER BERG » → `[NOM_1] BERG` sur main) ; proposition de B (décision 94) | P2-467 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4335,4 +4337,14 @@ Chaque tâche commence par le corpus ou les témoins qui montrent le défaut (ca
 - P2-487 (`etablissement_detector.dart`, tests, après fusion de #824) : insécable admise après tout mot-clé
   d'établissement SEULEMENT hors voie ; fini quand Q1 à Q10 de la sonde de #824 restent à l'état de `main`,
   « Foyer⍽Les Tilleuls » est masqué, garde à 0 moins masqué, coût ≤ 2 × `main` à 64 Kio.
+
+### P2-488 et P2-489 (décision 94)
+
+- P2-488 (démo, sas, `LIMITES.md`, tests ; peut se faire en reprise de #846) : la date de référence n'est
+  transmise à `Ecluse.redact` que si l'utilisateur coche l'option ; par défaut, sortie identique à `main`.
+  Fini quand : option visible et testée, désactivée par défaut, ligne de `LIMITES.md` qui dit ce qui reste en
+  clair sans l'option (mesure P2-470), activation par défaut renvoyée au jour où chaque famille de la sonde
+  passe sous 10 % de faux positifs.
+- P2-489 (`name_detector.dart`, tests, après fusion de #826) : cas de corpus d'abord ; fini quand un nom à
+  particule multiple n'est plus coupé derrière une civilité ou un libellé, garde à 0 moins masqué.
 
