@@ -1861,3 +1861,14 @@ restent révisables par le mainteneur.
     injectée : P2-475 l'ajoute à `Ecluse.redact`, fournie par l'application, jamais par le cœur. Les cinq
     mesures proposées par A deviennent P2-476 à P2-480.
 
+92. **Arbitrages de l'après-midi (décision du pilote, révisable).** #823 (P2-458, 3e sonde « à arbitrer ») est
+    fusionnée : ses faux positifs restants sont des mots d'usage homonymes d'une commune dans une forme de lieu
+    (« à », verbe de résidence, parenthèses avec code postal) ; principe 0, un sur-masquage dans une forme de lieu
+    vaut mieux qu'une commune en clair. #834 (P2-466, « à arbitrer ») est fusionnée : ses écarts sont des refus
+    explicites en plus, jamais une perte silencieuse (règle 4) ; le sur-refus devient P2-484. Pour #826 (P2-467),
+    un patronyme homonyme d'une commune laissé en clair est une fuite de nom, pas un compromis : reprise 2.
+    Les cinq mesures de A (P2-476 à P2-480) sont ouvertes par le pilote (plafond atteint pendant la session de A)
+    et fusionnées sans sonde (aucun fichier de `lib/`). Suites inscrites : P2-481 à P2-485. Restent au
+    mainteneur : faut-il que le rapport de risque lise le texte d'origine (P2-477), la piste 1b de P2-480
+    (attribution des QI par personne), les fonctions à ajouter à la liste fermée (P2-476).
+
