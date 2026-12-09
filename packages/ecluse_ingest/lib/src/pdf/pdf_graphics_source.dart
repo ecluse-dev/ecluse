@@ -72,11 +72,34 @@ final class _Open implements PdfOpenDocument {
   /// connue est comptée pour la page, comme avant ; pour le document, elle
   /// l'est une fois ([_countedForDocument]).
   ///
-  /// Borné à [_maxCachedToUnicode] entrées (un entier par table) : au-delà,
-  /// une table nouvelle est mesurée à chaque page, comme avant ; la mesure
-  /// n'est jamais relâchée, seul le temps en dépend.
+  /// Borné **par octets**, au plafond du document (P2-464) : chaque entrée
+  /// compte la taille décodée de sa table plus [_toUnicodeEntryCost], et la
+  /// somme reste sous [_maxTotal]. Au-delà, une table nouvelle est mesurée à
+  /// chaque page, comme avant ; la mesure n'est jamais relâchée, seul le
+  /// temps en dépend.
+  ///
+  /// Le cache était borné à 4 096 entrées. Sonde sur #808 (2e passage), cas
+  /// C4096 : 4 096 petites tables distinctes le remplissaient, puis une table
+  /// partagée de 26 Mio était redécodée à chaque page (H22) ; un PDF valide,
+  /// lu en 3,0 s sur la base, était refusé en `plafond_duree`. Une borne en
+  /// nombre d'entrées laisse toujours un tel préfixe évincer les tables
+  /// suivantes ; une borne en octets ne le peut pas : une table n'est mesurée
+  /// pour la première fois qu'à l'intérieur du plafond du document
+  /// ([_decodedTotal]), donc la somme des tailles en cache ne le dépasse
+  /// jamais. Seul le coût fixe par entrée peut épuiser la borne, au-delà de
+  /// deux millions d'entrées pour 128 Mio, plus que de tables dans un PDF
+  /// sous le plafond de taille de fichier (50 Mo, quelques dizaines d'octets
+  /// au moins par objet).
+  ///
+  /// Le cache ne garde que des entiers : la table décodée, elle, est gardée
+  /// par `pdf_cos`, et elle est comptée une fois dans [_decodedTotal]. La
+  /// mémoire du cache reste donc bien en deçà de sa borne.
   final Map<CosStream, int> _toUnicodeSizes = Map.identity();
-  static const int _maxCachedToUnicode = 4096;
+  int _toUnicodeCachedBytes = 0;
+
+  /// Coût fixe compté par entrée du cache : de l'ordre de ce qu'occupe une
+  /// entrée d'une table de hachage (clé, valeur, chaînage).
+  static const int _toUnicodeEntryCost = 64;
 
   @override
   bool get isEncrypted => _doc.cos.isEncrypted;
@@ -237,8 +260,11 @@ final class _Open implements PdfOpenDocument {
           continue;
         }
         measure(map);
-        if (_toUnicodeSizes.length < _maxCachedToUnicode) {
-          _toUnicodeSizes[map] = sizes[map]!;
+        final size = sizes[map]!;
+        final cost = size + _toUnicodeEntryCost;
+        if (_toUnicodeCachedBytes + cost <= _maxTotal) {
+          _toUnicodeSizes[map] = size;
+          _toUnicodeCachedBytes += cost;
         }
       }
     }
