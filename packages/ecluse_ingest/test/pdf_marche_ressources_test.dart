@@ -545,11 +545,6 @@ void main() {
       for (final n in [5, 6, 7, 8])
         ('une par niveau, $n niveaux', _formulairesType3(n), complet),
       (
-        'une par niveau, 8 niveaux, glyphes de texte (police empruntée)',
-        _formulairesType3(8, procedure: 'BT /F9 1 Tf (x) Tj ET'),
-        complet
-      ),
-      (
         '8 niveaux, la dernière avec une police inutilisée',
         _formulairesType3(8,
             parNiveau: false, ressources: '<< /Font << /F7 F1REF >> >>'),
@@ -598,6 +593,13 @@ void main() {
         // Niveaux réels : le glyphe (1), puis 8 formulaires.
         '8 niveaux dessinés par un glyphe',
         _type3VersFormulaires(8),
+        _motifImbrication
+      ),
+      (
+        // Texte affiché par un glyphe sans `/Resources` : la bibliothèque n'a
+        // pas la police qu'il cite, rien ne dit qu'elle le lit bien.
+        'une par niveau, 8 niveaux, glyphes de texte (police empruntée)',
+        _formulairesType3(8, procedure: 'BT /F9 1 Tf (x) Tj ET'),
         _motifImbrication
       ),
       ('12 polices en chaîne', _type3EnChaine(12), _motifImbrication),
@@ -668,10 +670,12 @@ void main() {
         });
       }
     }
-    test('12 formulaires nommés à l\'envers', () async {
+    // Lu en entier sur `main` (la bibliothèque lit jusqu'à 16 niveaux) : la
+    // reprise 1 le refusait, la reprise 2 le lit de nouveau.
+    test('12 formulaires nommés à l\'envers : lus, comme sur main', () async {
       final (code, _) =
           await ingestionSousDelai(_formulairesNommesAlEnvers(12));
-      expect(code, _motifImbrication);
+      expect(code, 'texte:$_phrase\n$_phraseImbriquee');
     });
   });
 

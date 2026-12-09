@@ -102,30 +102,31 @@ final class _Open implements PdfOpenDocument {
   final Map<CosStream, int> _fontStreamSizes = Map.identity();
   int _fontStreamCachedBytes = 0;
 
-  /// Noms cités par une procédure de glyphe déjà mesurée, pour les flux de
-  /// [_fontStreamSizes] (`null` : inconnus, voir [_namesIn]).
-  final Map<CosStream, Set<String>?> _procNames = Map.identity();
-
-  /// Noms encore admis dans [_procNames], pour tout le document : borne la
-  /// mémoire du relevé. Au-delà, une procédure nouvelle est « inconnue ».
-  ///
-  /// La borne était de 256 noms **par procédure** : six polices Type3 aux
-  /// glyphes de 300 noms passaient pour citer tout ce que déclare la page, et
-  /// un PDF plat était refusé pour imbrication (P2-484, reprise 1).
-  int _procNamesLeft = _maxGlyphNames;
-
-  /// Noms cités par l'ensemble des procédures de glyphe d'un `/CharProcs`,
-  /// gardés pour tout le document (voir [_GlyphNames]). Borné en nombre de
-  /// noms par [_maxGlyphNames] : au-delà, la réunion n'est pas construite, et
-  /// chaque procédure est interrogée à son tour. Le résultat est le même, seul
-  /// le temps en dépend.
-  final Map<CosDictionary, _GlyphNames> _glyphNames = Map.identity();
-  int _glyphNamesCount = 0;
-  static const int _maxGlyphNames = 1 << 20;
-
   /// Coût fixe compté par entrée du cache : de l'ordre de ce qu'occupe une
   /// entrée d'une table de hachage (clé, valeur, chaînage).
   static const int _fontStreamEntryCost = 64;
+
+  /// Page à partir de laquelle le document est lu sous la lecture stricte
+  /// (P2-484) ; `null` tant que la marche ordinaire accepte chaque page.
+  ///
+  /// La marche ordinaire compte trop de niveaux autour des polices Type3
+  /// (celles des PDF de TeX, par exemple : neuf sur une page plate suffisent).
+  /// Assouplir son compte laissait lire, à chaque essai, des PDF dont le texte
+  /// profond était perdu sans avertissement. La règle est donc additive : ce
+  /// que la marche ordinaire accepte n'est pas rejugé, et ce qu'elle refuse
+  /// n'est lu que si la lecture stricte montre, sur **toutes** les pages du
+  /// document, que rien n'en est perdu ([_checkNothingLost]).
+  int? _strictFrom;
+
+  /// Noms qu'un glyphe Type3 dessine (`Do`), pour l'ensemble des procédures
+  /// d'un `/CharProcs` et pour chacune ; `null` si une procédure peut afficher
+  /// du texte ou n'a pas pu être lue (voir [_drawnByGlyph]).
+  final Map<CosDictionary, Set<String>?> _drawnByFont = Map.identity();
+  final Map<CosStream, Set<String>?> _drawnByProc = Map.identity();
+
+  /// Noms dessinés au plus par les glyphes d'une police : au-delà, la police
+  /// n'est pas jugée (refus gardé), et le coût reste linéaire.
+  static const int _maxDrawnNames = 64;
 
   @override
   bool get isEncrypted => _doc.cos.isEncrypted;
@@ -135,6 +136,7 @@ final class _Open implements PdfOpenDocument {
 
   @override
   PdfExtras extras(bool Function() expired) {
+    _checkEarlierPages(expired);
     final cos = _doc.cos;
     final catalog = _doc.catalog;
     var annotations = false;
@@ -170,7 +172,7 @@ final class _Open implements PdfOpenDocument {
     final page = _doc.page(index);
     // Avant tout décodage par la bibliothèque : taille décodée mesurée avec
     // un plafond, flux par flux (P2-430).
-    _checkDecodedSize(page);
+    _checkPage(page, index);
     final content = page.contentBytes();
     return PdfPageInfo(
       text: PdfTextExtractor.extract(_doc, index).text,
@@ -179,6 +181,122 @@ final class _Open implements PdfOpenDocument {
       hasInvisibleText: _invisibleText.hasMatch(String.fromCharCodes(content)),
       hasTextOperators: _showText.hasMatch(String.fromCharCodes(content)),
     );
+  }
+
+  /// Mesure [page] ([_checkDecodedSize]) avant tout décodage. Une page refusée
+  /// pour imbrication est rejugée par la lecture stricte (P2-484), ainsi que
+  /// toutes les suivantes ; les précédentes le sont par [_checkEarlierPages].
+  void _checkPage(PdfPage page, int index) {
+    if (_strictFrom == null) {
+      try {
+        _checkDecodedSize(page);
+        return;
+      } on PdfNestingTooDeep {
+        _strictFrom = index;
+      }
+    }
+    _checkDecodedSize(page, strict: true);
+    _checkNothingLost(page);
+  }
+
+  /// Rejuge par la lecture stricte les pages lues avant la première page
+  /// refusée par la marche ordinaire : le document entier est lu sans perte,
+  /// ou il reste refusé. Fait à la fin, le minuteur consulté à chaque page.
+  void _checkEarlierPages(bool Function() expired) {
+    for (var i = 0; i < (_strictFrom ?? 0); i++) {
+      if (expired()) throw const PdfReadTooSlow();
+      try {
+        final page = _doc.page(i);
+        _checkDecodedSize(page, strict: true);
+        _checkNothingLost(page);
+      } catch (_) {
+        throw const PdfNestingTooDeep();
+      }
+    }
+  }
+
+  /// Lève [PdfNestingTooDeep] si un glyphe que [page] affiche n'a pas de
+  /// caractère connu : la bibliothèque l'omet du texte sans le dire (glyphe
+  /// Type3 de code inférieur à 32, par exemple une ligature de TeX).
+  ///
+  /// La page est interprétée une fois de plus, seulement sous la lecture
+  /// stricte. Les textes affichés par un glyphe ou par un motif y sont déjà
+  /// exclus : ceux de la page et de ses formulaires suffisent.
+  void _checkNothingLost(PdfPage page) {
+    final device = RecordingPdfDevice();
+    PdfInterpreter(cos: _doc.cos, device: device, resolveOverprint: false)
+        .drawPage(page);
+    for (final command in device.commands) {
+      if (command is! PdfDrawTextCommand) continue;
+      for (final glyph in command.run.glyphs ?? const <PdfGlyphPlacement>[]) {
+        if (glyph.text?.isEmpty ?? true) throw const PdfNestingTooDeep();
+      }
+    }
+  }
+
+  /// Noms que dessine (`Do`) la procédure de glyphe [proc], ou `null` si elle
+  /// peut afficher du texte, par elle-même ou par un motif, ou n'a pas pu être
+  /// lue. Le contenu est analysé comme le fera la bibliothèque : les données
+  /// d'une image en ligne n'y passent pas pour des opérateurs.
+  Set<String>? _drawnByGlyph(CosStream proc) {
+    if (_drawnByProc.containsKey(proc)) return _drawnByProc[proc];
+    Set<String>? read() {
+      final bytes =
+          decodeBounded(proc, _maxPerPage, resolve: _doc.cos.resolve).bytes;
+      if (bytes == null) return null;
+      final drawn = <String>{};
+      final cursor = ContentStreamParser.cursor(bytes);
+      while (true) {
+        final operation = cursor.nextOperation();
+        if (operation == null) return drawn;
+        switch (operation.operator) {
+          case 'Tj' || 'TJ' || "'" || '"' || 'gs':
+            return null;
+          case 'scn' || 'SCN':
+            if (operation.operands.any((o) => o is CosName)) return null;
+          case 'Do':
+            for (final o in operation.operands) {
+              if (o is CosName) drawn.add(o.value);
+            }
+            if (drawn.length > _maxDrawnNames) return null;
+        }
+      }
+    }
+
+    try {
+      return _drawnByProc[proc] = read();
+    } catch (_) {
+      return _drawnByProc[proc] = null;
+    }
+  }
+
+  /// Vrai si aucun glyphe de la police Type3 [font] ne peut afficher de texte
+  /// ni dessiner autre chose qu'une image, ses noms cherchés dans [resources].
+  bool _drawsOnlyShapes(CosDictionary font, CosDictionary resources) {
+    final cos = _doc.cos;
+    final procs = cos.resolve(font['CharProcs']);
+    if (procs is! CosDictionary) return true;
+    final drawn = _drawnByFont.putIfAbsent(procs, () {
+      final all = <String>{};
+      for (final entry in procs.entries.values) {
+        final proc = cos.resolve(entry);
+        if (proc is! CosStream) continue;
+        final names = _drawnByGlyph(proc);
+        if (names == null) return null;
+        all.addAll(names);
+        if (all.length > _maxDrawnNames) return null;
+      }
+      return all;
+    });
+    if (drawn == null) return false;
+    final xObjects = cos.resolve(resources['XObject']);
+    if (xObjects is! CosDictionary) return true;
+    return drawn.every((name) {
+      final object = cos.resolve(xObjects[name]);
+      if (object is! CosStream) return true;
+      final subtype = object.dictionary['Subtype'];
+      return subtype is CosName && subtype.value == 'Image';
+    });
   }
 
   /// La page **dessine** une image : un opérateur `Do` dont le nom désigne
@@ -234,15 +352,27 @@ final class _Open implements PdfOpenDocument {
   ///   suivis de `Do`) : un nom pris à tort fait compter un flux de trop,
   ///   jamais de moins. Si un contenu n'a pas pu être décodé ici, tous les
   ///   formulaires déclarés sont comptés, comme avant P2-455.
-  void _checkDecodedSize(PdfPage page) {
+  ///
+  /// Avec [strict] (P2-484), mêmes mesures, mais [PdfNestingTooDeep] est levée
+  /// dès qu'un texte pourrait être perdu ; en contrepartie, une police Type3
+  /// dont les glyphes ne sont que des tracés ne compte pas pour un niveau :
+  ///
+  /// - police Type3 dont un glyphe affiche du texte ou dessine un formulaire :
+  ///   refus (sans `/Resources`, la bibliothèque l'exécute avec des ressources
+  ///   vides, et ce qu'il cite est perdu) ;
+  /// - motif de pavage, masque souple, calque, police composite sans
+  ///   `/ToUnicode` : refus, leur texte n'est pas toujours lu ;
+  /// - niveau d'un formulaire : celui du plus long chemin, et non du premier
+  ///   rencontré, pour ne pas dépendre de l'ordre des noms.
+  void _checkDecodedSize(PdfPage page, {bool strict = false}) {
     final cos = _doc.cos;
     final sizes = Map<CosStream, int>.identity();
-    // Contenus déjà parcourus (formulaires, motifs, polices Type3), par
-    // dictionnaire de ressources de résolution (sans `/Resources`, un contenu
-    // emprunte celles de son appelant). Chacun est parcouru une fois ; les
-    // citations, elles, sont toutes retenues, pour [_checkNesting].
-    final walked = Map<CosObject, Map<CosDictionary, _Nested>>.identity();
-    final root = _Nested(isType3: false);
+    // Formulaires déjà parcourus, par dictionnaire de ressources de résolution
+    // (un formulaire sans `/Resources` hérite de celles de son appelant).
+    // La valeur est le niveau du plus long chemin vu : sous la lecture stricte,
+    // un formulaire atteint plus bas qu'avant est parcouru de nouveau (huit
+    // fois au plus).
+    final walked = Map<CosStream, Map<CosDictionary, int>>.identity();
     final formBytes = Map<CosStream, Uint8List?>.identity();
     var pageBytes = 0;
     var newForDocument = 0;
@@ -269,9 +399,9 @@ final class _Open implements PdfOpenDocument {
     // Taille d'un flux de police (table `/ToUnicode`, programme de police,
     // `/CIDToGIDMap`) comptée pour la page : mesurée sous plafond la première
     // fois, puis reprise du cache du document ([_fontStreamSizes]).
-    Uint8List? fontStream(CosObject? entry) {
+    void fontStream(CosObject? entry) {
       final stream = cos.resolve(entry);
-      if (stream is! CosStream || sizes.containsKey(stream)) return null;
+      if (stream is! CosStream || sizes.containsKey(stream)) return;
       final known = _fontStreamSizes[stream];
       if (known != null) {
         // Déjà mesuré sur une page précédente, filtres et paramètres
@@ -279,59 +409,16 @@ final class _Open implements PdfOpenDocument {
         sizes[stream] = known;
         pageBytes += known;
         if (pageBytes > _maxPerPage) throw const PdfDecodedTooLarge();
-        return null;
+        return;
       }
-      final bytes = measure(stream);
+      measure(stream);
       final size = sizes[stream]!;
       final cost = size + _fontStreamEntryCost;
       if (_fontStreamCachedBytes + cost <= _maxTotal) {
         _fontStreamSizes[stream] = size;
         _fontStreamCachedBytes += cost;
       }
-      return bytes;
     }
-
-    // Noms cités par la procédure de glyphe [entry], mesurée comme un flux
-    // de police ; `null` s'ils sont inconnus (tout est alors compté).
-    final procNames = Map<CosStream, Set<String>?>.identity();
-    Set<String>? namesOfProc(CosObject? entry) {
-      final stream = cos.resolve(entry);
-      if (stream is! CosStream) return const {};
-      final bytes = fontStream(stream);
-      if (procNames.containsKey(stream)) return procNames[stream];
-      if (bytes == null) return procNames[stream] = _procNames[stream];
-      final names = _namesIn(bytes, _procNamesLeft);
-      if (_fontStreamSizes.containsKey(stream)) {
-        _procNames[stream] = names;
-        _procNamesLeft -= names?.length ?? 0;
-      }
-      return procNames[stream] = names;
-    }
-
-    // Noms cités par les procédures de [procs] (un `/CharProcs`). Les
-    // procédures sont mesurées une fois par page, relevées une fois pour le
-    // document (sonde sur #845 : réunir les noms à chaque glyphe, pour chaque
-    // couple de police et de ressources et à chaque page, prenait 51 s pour
-    // un PDF de 276 Ko).
-    final pageGlyphNames = Map<CosDictionary, _GlyphNames>.identity();
-    _GlyphNames glyphNames(CosDictionary procs) =>
-        pageGlyphNames.putIfAbsent(procs, () {
-          final known = _glyphNames[procs];
-          if (known != null) {
-            for (final proc in procs.entries.values) {
-              fontStream(proc);
-            }
-            return known;
-          }
-          final names = _GlyphNames(
-              [for (final proc in procs.entries.values) namesOfProc(proc)]);
-          if (_glyphNamesCount + names.weight <= _maxGlyphNames) {
-            _glyphNamesCount += names.weight;
-            names.mergeable = true;
-            _glyphNames[procs] = names;
-          }
-          return names;
-        });
 
     // Programmes de police d'un descripteur : `/FontFile` (Type1),
     // `/FontFile2` (TrueType), `/FontFile3` (CFF, OpenType).
@@ -351,87 +438,47 @@ final class _Open implements PdfOpenDocument {
     // plus profond, l'aurait perdu en silence (sonde sur #808, H05b et H07).
     const maxDepth = 8;
 
-    // Le niveau [depth] est celui du premier chemin qui mène au contenu : il
-    // borne la récursion. Un contenu déjà parcouru ne l'est pas de nouveau ;
-    // un autre chemin, plus long, peut pourtant y mener, selon l'ordre des
-    // noms. C'est [_checkNesting], une fois la page parcourue, qui mesure le
-    // plus long (sonde sur #845).
-    late final void Function(_Cites?, CosDictionary, int, _Nested) walk;
+    // Polices Type3 déjà parcourues pour la page : une police citée par ses
+    // propres ressources ne fait pas boucler la marche.
+    final type3Walked = Set<CosDictionary>.identity();
 
-    // Contenu [object] cité par [from] avec les ressources [inner] : déjà
-    // parcouru, ou à parcourir ([isNew]). La citation est retenue.
-    ({_Nested node, bool isNew}) visit(
-        CosObject object, CosDictionary inner, _Nested from,
-        {required bool isType3}) {
-      final nodes = walked.putIfAbsent(object, Map.identity);
-      final known = nodes[inner];
-      final node = known ?? (nodes[inner] = _Nested(isType3: isType3));
-      from.cites.add(node);
-      return (node: node, isNew: known == null);
-    }
+    late final void Function(List<Uint8List>?, CosDictionary, int) walk;
 
-    // Vrai si [cites] désigne dans [resources] un formulaire, un motif de
-    // pavage ou une police Type3 : du contenu, exécuté un niveau plus bas.
-    // Avec [anyFont], une police ordinaire compte aussi.
-    bool hasNested(CosDictionary resources, _Cites? cites,
-        {required bool anyFont}) {
-      bool some(String category, bool Function(CosObject?) test) {
-        final entries = cos.resolve(resources[category]);
-        if (entries is! CosDictionary) return false;
-        final keys = entries.entries.keys;
-        return (cites == null ? keys : cites(keys))
-            .any((k) => test(cos.resolve(entries[k])));
-      }
-
-      bool subtype(CosObject? o, String name) =>
-          o is CosDictionary &&
-          switch (o['Subtype']) {
-            CosName(:final value) => value == name,
-            _ => false
-          };
-      return some('XObject',
-              (o) => o is CosStream && subtype(o.dictionary, 'Form')) ||
-          some('Pattern', (o) => o is CosStream) ||
-          some('Font', (o) => anyFont || subtype(o, 'Type3'));
-    }
+    // Ressources qui citent quelque chose à parcourir plus profond.
+    bool hasNested(CosDictionary resources) =>
+        cos.resolve(resources['Font']) is CosDictionary ||
+        cos.resolve(resources['XObject']) is CosDictionary ||
+        cos.resolve(resources['Pattern']) is CosDictionary;
 
     // Procédures de glyphe d'une police Type3 (`/CharProcs`), que la
-    // bibliothèque exécute comme du contenu, et polices, formulaires et
-    // motifs qu'elles citent (sonde sur #808, H11 : une police en P1 citée
-    // par une procédure de glyphe faisait boucler la lecture). Les
-    // procédures sont des flux de police : mesurées une fois pour le
-    // document, toutes (le relevé des glyphes dessinés n'est pas fait ici).
-    //
-    // Niveau d'imbrication (P2-484, sonde sur #834) : seules comptent les
-    // ressources que les procédures **citent**. Une police sans `/Resources`
-    // emprunte celles de son appelant ; les prendre toutes pour dessinées
-    // faisait de N polices sur une page plate N niveaux (les polices en
-    // points des PDF de TeX ne citent rien). Sans `/Resources`, la police ne
-    // compte donc pour un niveau que si un glyphe cite du contenu
-    // (formulaire, motif, autre Type3), ou si elle est elle-même citée par un
-    // glyphe, comme la dernière police d'une chaîne (sonde sur #845) : une
-    // imbrication réelle, refusée au-delà de huit comme les autres.
-    void type3(
-        CosDictionary font, CosDictionary resources, int depth, _Nested from) {
+    // bibliothèque exécute comme du contenu, et polices, formulaires et motifs
+    // de ses ressources (sonde sur #808, H11 : une police en P1 citée par une
+    // procédure de glyphe faisait boucler la lecture). Les procédures sont
+    // des flux de police : mesurées une fois pour le document. Toutes sont
+    // mesurées (le relevé des glyphes dessinés n'est pas fait ici) ; leurs
+    // ressources sont parcourues en entier (contenu inconnu : prudence, un
+    // flux de trop, jamais de moins). Sans `/Resources` propres, la police
+    // emprunte celles de son appelant.
+    void type3(CosDictionary font, CosDictionary resources, int depth) {
+      if (!type3Walked.add(font) && !strict) return;
+      final procs = cos.resolve(font['CharProcs']);
+      if (procs is CosDictionary) {
+        for (final proc in procs.entries.values) {
+          fontStream(proc);
+        }
+      }
       final own = cos.resolve(font['Resources']);
       final inner = own is CosDictionary ? own : resources;
-      final (:node, :isNew) = visit(font, inner, from, isType3: true);
-      if (!isNew) return;
-      final procs = cos.resolve(font['CharProcs']);
-      final cites = procs is CosDictionary
-          ? glyphNames(procs).cites
-          : (Iterable<String> keys) => const <String>[];
-      node.nests = hasNested(inner, cites, anyFont: own is CosDictionary);
-      if (node.countsUnder(from)) {
-        if (depth >= maxDepth) throw const PdfNestingTooDeep();
-        walk(cites, inner, depth + 1, node);
-      } else {
-        // Polices ordinaires empruntées : mesurées, sans niveau de plus.
-        walk(cites, inner, depth, node);
+      if (strict) {
+        if (!_drawsOnlyShapes(font, inner)) throw const PdfNestingTooDeep();
+        return;
       }
+      if (!hasNested(inner)) return;
+      if (depth >= maxDepth) throw const PdfNestingTooDeep();
+      walk(null, inner, depth + 1);
     }
 
-    // Flux des polices citées par [cites] dans [resources], que la
+    // Flux des polices citées par [content] dans [resources], que la
     // bibliothèque décode en chargeant la police, hors de toute mesure
     // jusque-là. Un prédicteur TIFF à ligne vide y tournait sans fin, et le
     // minuteur, vérifié entre deux pages, n'y pouvait rien : P2-459 pour les
@@ -442,15 +489,20 @@ final class _Open implements PdfOpenDocument {
     // même plafond. Chaque flux est compté une fois par page, et décodé une
     // fois pour tout le document.
     void fontStreams(
-        _Cites? cites, CosDictionary resources, int depth, _Nested from) {
+        List<Uint8List>? content, CosDictionary resources, int depth) {
       final fonts = cos.resolve(resources['Font']);
       if (fonts is! CosDictionary) return;
       final keys = fonts.entries.keys;
-      final used = cites == null ? keys : cites(keys);
+      final used = content == null ? keys : namesUsedIn(content, keys);
       for (final name in used) {
         final font = cos.resolve(fonts[name]);
         if (font is! CosDictionary) continue;
         fontStream(font['ToUnicode']);
+        if (strict &&
+            font.entries.containsKey('DescendantFonts') &&
+            cos.resolve(font['ToUnicode']) is! CosStream) {
+          throw const PdfNestingTooDeep();
+        }
         descriptor(font['FontDescriptor']);
         // Police composite (Type0) : la police descendante porte son propre
         // descripteur et, pour une CIDFontType2, la `/CIDToGIDMap`.
@@ -468,19 +520,23 @@ final class _Open implements PdfOpenDocument {
         }
         final subtype = font['Subtype'];
         if (subtype is CosName && subtype.value == 'Type3') {
-          type3(font, resources, depth, from);
+          type3(font, resources, depth);
         }
       }
     }
 
     // Formulaire ou motif de pavage [object], cité depuis [resources] au
     // niveau [depth] : mesuré, puis parcouru au niveau suivant.
-    void nested(
-        CosStream object, CosDictionary resources, int depth, _Nested from) {
+    void nested(CosStream object, CosDictionary resources, int depth) {
       final own = cos.resolve(object.dictionary['Resources']);
       final inner = own is CosDictionary ? own : resources;
-      final (:node, :isNew) = visit(object, inner, from, isType3: false);
-      if (!isNew) return;
+      final seenWith = walked.putIfAbsent(object, Map.identity);
+      final known = seenWith[inner];
+      if (known != null && (!strict || known >= depth)) return;
+      seenWith[inner] = depth;
+      if (strict && object.dictionary.containsKey('OC')) {
+        throw const PdfNestingTooDeep();
+      }
       if (depth >= maxDepth) throw const PdfNestingTooDeep();
       // Mesuré une fois par page (la bibliothèque garde le contenu analysé
       // d'un formulaire dessiné plusieurs fois) ; ses octets sont gardés le
@@ -490,22 +546,21 @@ final class _Open implements PdfOpenDocument {
           ? formBytes[object]
           : (formBytes[object] = measure(object));
       // Illisible ici : tout ce qu'il pourrait citer est compté (prudence).
-      walk(bytes == null ? null : (keys) => namesUsedIn([bytes], keys), inner,
-          depth + 1, node);
+      walk(bytes == null ? null : [bytes], inner, depth + 1);
     }
 
-    walk = (_Cites? cites, CosDictionary resources, int depth, _Nested from) {
-      fontStreams(cites, resources, depth, from);
+    walk = (List<Uint8List>? content, CosDictionary resources, int depth) {
+      fontStreams(content, resources, depth);
       final xObjects = cos.resolve(resources['XObject']);
       if (xObjects is CosDictionary) {
         final keys = xObjects.entries.keys;
-        final drawn = cites == null ? keys : cites(keys);
+        final drawn = content == null ? keys : namesUsedIn(content, keys);
         for (final name in drawn) {
           final object = cos.resolve(xObjects[name]);
           if (object is! CosStream) continue;
           final subtype = object.dictionary['Subtype'];
           if (subtype is! CosName || subtype.value != 'Form') continue;
-          nested(object, resources, depth, from);
+          nested(object, resources, depth);
         }
       }
       // Motifs de pavage (`/PatternType 1`) : un flux de contenu, avec ses
@@ -515,11 +570,39 @@ final class _Open implements PdfOpenDocument {
       final patterns = cos.resolve(resources['Pattern']);
       if (patterns is CosDictionary) {
         final keys = patterns.entries.keys;
-        final used = cites == null ? keys : cites(keys);
+        final used = content == null ? keys : namesUsedIn(content, keys);
         for (final name in used) {
           final object = cos.resolve(patterns[name]);
-          if (object is CosStream) nested(object, resources, depth, from);
+          if (object is! CosStream) continue;
+          if (strict) throw const PdfNestingTooDeep();
+          nested(object, resources, depth);
         }
+      }
+      if (strict) {
+        // Masque souple ou police posés par un état graphique, calque.
+        void refuse(String category, bool Function(CosDictionary) test) {
+          final entries = cos.resolve(resources[category]);
+          if (entries is! CosDictionary) return;
+          final keys = entries.entries.keys;
+          for (final name
+              in content == null ? keys : namesUsedIn(content, keys)) {
+            final object = cos.resolve(entries[name]);
+            if (object is CosDictionary && test(object)) {
+              throw const PdfNestingTooDeep();
+            }
+          }
+        }
+
+        refuse(
+            'ExtGState',
+            (d) =>
+                cos.resolve(d['SMask']) is CosDictionary ||
+                d.containsKey('Font'));
+        refuse('Properties', (d) {
+          final type = cos.resolve(d['Type']);
+          return type is CosName && type.value.startsWith('OC') ||
+              d.containsKey('OCGs');
+        });
       }
     };
 
@@ -552,9 +635,13 @@ final class _Open implements PdfOpenDocument {
     }
     final resources = cos.resolve(page.resources);
     if (resources is CosDictionary) {
-      walk(opaque ? null : (keys) => namesUsedIn(parts, keys), resources, 0,
-          root);
-      _checkNesting(root, maxDepth);
+      try {
+        walk(opaque ? null : parts, resources, 0);
+      } on PdfNestingTooDeep {
+        // Page rejugée ([_checkPage]) : ses flux restent comptés.
+        _decodedTotal += newForDocument;
+        rethrow;
+      }
     }
     _decodedTotal += newForDocument;
   }
@@ -812,157 +899,6 @@ int lzwDecodedLength(Uint8List data, {int earlyChange = 1}) {
 final RegExp _nameToken = RegExp(r'/([^\x00\t\n\x0C\r ()<>\[\]{}/%]*)');
 final RegExp _nameEscape = RegExp(r'#([0-9A-Fa-f]{2})');
 
-/// Relevé des noms cités par un contenu parmi des clés de ressources.
-typedef _Cites = Iterable<String> Function(Iterable<String> keys);
-
-/// Jetons `/Nom` de [content], décodés comme dans [namesUsedIn] ; `null`
-/// au-delà de [limit] noms distincts (tout est alors compté).
-Set<String>? _namesIn(Uint8List content, int limit) {
-  final names = <String>{};
-  for (final m in _nameToken.allMatches(latin1.decode(content))) {
-    names.add(_decodedName(m.group(1)!));
-    if (names.length > limit) return null;
-  }
-  return names;
-}
-
-String _decodedName(String name) => name.contains('#')
-    ? name.replaceAllMapped(_nameEscape,
-        (e) => String.fromCharCode(int.parse(e.group(1)!, radix: 16)))
-    : name;
-
-/// Noms cités par les procédures de glyphe d'une police Type3.
-final class _GlyphNames {
-  /// [perProc] : noms de chaque procédure, `null` s'ils sont inconnus.
-  _GlyphNames(List<Set<String>?> perProc)
-      : _unknown = perProc.contains(null),
-        _sets = [
-          for (final names in perProc)
-            if (names != null && names.isNotEmpty) names
-        ];
-
-  /// Une procédure au moins n'a pas pu être relevée : tout est compté.
-  final bool _unknown;
-  List<Set<String>> _sets;
-
-  /// Noms à garder si les ensembles sont réunis ([merge]), répétitions
-  /// comprises.
-  int get weight =>
-      _unknown ? 0 : _sets.fold(0, (total, names) => total + names.length);
-
-  /// Vrai si la réunion des ensembles peut être construite et gardée : elle
-  /// ne l'est qu'à la première recherche utile. La recherche d'un nom ne
-  /// dépend plus alors du nombre de procédures.
-  bool mergeable = false;
-
-  Iterable<String> cites(Iterable<String> keys) {
-    if (_unknown) return keys;
-    if (keys.isEmpty || _sets.isEmpty) return const [];
-    if (mergeable && _sets.length > 1) {
-      _sets = [
-        {for (final names in _sets) ...names}
-      ];
-    }
-    return [
-      for (final key in keys)
-        if (_sets.any((names) => names.contains(key))) key
-    ];
-  }
-}
-
-/// Contenu exécuté un niveau plus bas que celui qui le cite (formulaire,
-/// motif de pavage ou police Type3), avec les ressources où ses noms sont
-/// cherchés. La page elle-même est la racine.
-final class _Nested {
-  _Nested({required this.isType3});
-
-  final bool isType3;
-
-  /// Vrai si le contenu compte pour un niveau où qu'il soit cité. Faux pour
-  /// une police Type3 dont les glyphes ne citent pas de contenu.
-  bool nests = true;
-
-  /// Contenus cités, dans l'ordre de la marche.
-  final List<_Nested> cites = [];
-
-  /// Plus grand nombre de niveaux au-dessus du contenu (la page : -1, pour
-  /// que ce qu'elle cite soit à 0).
-  int level = -1;
-
-  // Parcours de [_checkNesting].
-  int order = -1;
-  int low = 0;
-  int group = -1;
-
-  /// Vrai si le contenu, cité par [from], compte pour un niveau : toujours,
-  /// sauf une Type3 sans contenu cité hors d'une chaîne de Type3 (P2-484).
-  bool countsUnder(_Nested from) => nests || from.isType3;
-}
-
-/// Lève [PdfNestingTooDeep] si un chemin de citations depuis [root] compte
-/// plus de [maxDepth] niveaux, quel que soit l'ordre dans lequel la marche a
-/// rencontré les contenus (sonde sur #845 : des polices Type3 nommées de la
-/// plus profonde à la moins profonde passaient chacune pour un niveau).
-///
-/// Des contenus qui se citent en cercle (composante fortement connexe,
-/// algorithme de Tarjan) n'ont pas de plus long chemin : un cercle de n
-/// contenus compte pour n niveaux, le plus qu'un chemin sans répétition
-/// puisse en compter. Un contenu qui se cite lui-même compte donc pour un,
-/// comme avant. Temps linéaire en nombre de citations.
-void _checkNesting(_Nested root, int maxDepth) {
-  final groups = <List<_Nested>>[];
-  final stack = <_Nested>[];
-  var order = 0;
-
-  // Récursion bornée : le parcours suit les citations dans l'ordre de la
-  // marche, qui refuse au-delà de [maxDepth].
-  void connect(_Nested node) {
-    node.order = node.low = order++;
-    stack.add(node);
-    for (final cited in node.cites) {
-      if (cited.order < 0) {
-        connect(cited);
-        if (cited.low < node.low) node.low = cited.low;
-      } else if (cited.group < 0 && cited.order < node.low) {
-        node.low = cited.order;
-      }
-    }
-    if (node.low != node.order) return;
-    final group = <_Nested>[];
-    _Nested member;
-    do {
-      member = stack.removeLast();
-      member.group = groups.length;
-      group.add(member);
-    } while (!identical(member, node));
-    groups.add(group);
-  }
-
-  connect(root);
-  // Au plus un niveau par contenu : rien à mesurer sur une page ordinaire.
-  if (order <= maxDepth + 1) return;
-
-  // Tarjan rend les groupes après ceux qu'ils citent : à rebours, les
-  // appelants d'abord.
-  for (final group in groups.reversed) {
-    var level = -1;
-    for (final member in group) {
-      if (member.level > level) level = member.level;
-    }
-    level += group.length - 1;
-    if (group.length > 1 && level >= maxDepth) throw const PdfNestingTooDeep();
-    for (final member in group) {
-      for (final cited in member.cites) {
-        if (cited.group == member.group) continue;
-        if (level + 1 >= maxDepth && cited.countsUnder(member)) {
-          throw const PdfNestingTooDeep();
-        }
-        if (level + 1 > cited.level) cited.level = level + 1;
-      }
-    }
-  }
-}
-
 /// Parmi [keys], les noms qui apparaissent comme jeton `/Nom` dans l'un des
 /// flux [content], décodés comme le fait `pdf_cos` (`#xx`, octets en
 /// Latin-1). Relevé large : un nom cité ailleurs qu'avant `Do` (police,
@@ -972,7 +908,11 @@ Set<String> namesUsedIn(List<Uint8List> content, Iterable<String> keys) {
   final found = <String>{};
   for (final part in content) {
     for (final m in _nameToken.allMatches(latin1.decode(part))) {
-      final name = _decodedName(m.group(1)!);
+      var name = m.group(1)!;
+      if (name.contains('#')) {
+        name = name.replaceAllMapped(_nameEscape,
+            (e) => String.fromCharCode(int.parse(e.group(1)!, radix: 16)));
+      }
       if (wanted.contains(name)) found.add(name);
     }
   }

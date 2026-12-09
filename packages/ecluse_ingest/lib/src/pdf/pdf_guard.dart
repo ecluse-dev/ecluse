@@ -144,13 +144,7 @@ IngestResult ingestPdf(
         'charge : document refusé.',
       );
     } on PdfNestingTooDeep {
-      // Message fixe : aucune valeur lue dans le fichier (P2-466).
-      return _refuse(
-        pdfRefusalTooDeep,
-        'PDF dont les éléments s\'imbriquent sur plus de huit niveaux : '
-        'Écluse ne peut pas affirmer en avoir lu tout le texte. Document '
-        'refusé.',
-      );
+      return _tooDeep();
     } catch (_) {
       return _malformed();
     }
@@ -231,6 +225,9 @@ IngestResult ingestPdf(
     extras = doc.extras(expired);
   } on PdfReadTooSlow {
     return _tooSlow(limits);
+  } on PdfNestingTooDeep {
+    // Page rejugée une fois le document parcouru (P2-484).
+    return _tooDeep();
   }
   return IngestedText(
     text: texts.join('\n\n'),
@@ -251,6 +248,14 @@ IngestRefused _tooSlow(PdfLimits limits) => _refuse(
       pdfRefusalTooSlow,
       'Lecture du PDF trop longue (plafond : ${limits.timeout.inSeconds} s) '
       ': document refusé.',
+    );
+
+// Message fixe : aucune valeur lue dans le fichier (P2-466).
+IngestRefused _tooDeep() => _refuse(
+      pdfRefusalTooDeep,
+      'PDF dont les éléments s\'imbriquent sur plus de huit niveaux : '
+      'Écluse ne peut pas affirmer en avoir lu tout le texte. Document '
+      'refusé.',
     );
 
 IngestRefused _encrypted() =>

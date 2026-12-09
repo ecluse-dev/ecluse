@@ -61,6 +61,8 @@ abstract interface class PdfOpenDocument {
   /// Éléments hors texte. [expired] est consulté entre deux pages : quand
   /// il vaut `true`, l'implémentation lève [PdfReadTooSlow] (P2-430, le
   /// minuteur ne s'arrêtait qu'entre les pages de texte).
+  /// Lève [PdfNestingTooDeep] quand une page déjà lue, rejugée, peut avoir
+  /// perdu du texte (P2-484).
   PdfExtras extras(bool Function() expired);
 
   /// Lève [PdfDecodedTooLarge] quand les flux décodés de la page, ou du
