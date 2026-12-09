@@ -169,6 +169,92 @@ Uint8List _pagesPartagees(
   return _pdf(objets, flux);
 }
 
+/// Construction C4096 de la sonde sur #808 (2e passage), reconstruite
+/// d'après sa description : une première page cite [petites] polices, chacune
+/// avec sa propre petite `/ToUnicode` non compressée (ce qui remplissait le
+/// cache de 4 096 entrées), puis [pages] pages ont chacune leur police `/F1`,
+/// toutes sur une même `/ToUnicode` de dictionnaire [dictToUnicode] et
+/// d'octets [toUnicode] (cas H22). Sans [policeParPage], les pages citent
+/// toutes les deux mêmes polices `/F1` et `/F2`, qui partagent la table : la
+/// bibliothèque la décode alors une fois, et seule la mesure peut la
+/// redécoder à chaque page (forme du cas L11).
+Uint8List _cachePuisPartagee(
+    {required int petites,
+    required int pages,
+    required String dictToUnicode,
+    required List<int> toUnicode,
+    bool policeParPage = true}) {
+  // 1 catalogue, 2 arbre des pages, 3 contenu partagé, 4 /ToUnicode partagée,
+  // 5 page 1, 6 son contenu, puis les polices de la page 1 et leur table,
+  // puis les pages suivantes et leur police.
+  final contenuPremiere = latin1.encode([
+    'BT',
+    for (var i = 0; i < petites; i++) '/G$i 12 Tf 40 800 Td ($_phrase) Tj',
+    'ET',
+    '',
+  ].join('\n'));
+  final contenu = policeParPage
+      ? _contenu
+      : latin1.encode('BT /F1 12 Tf 40 800 Td ($_phrase) Tj '
+          '/F2 12 Tf 0 -20 Td ($_phrase) Tj ET\n');
+  final objets = <String>[
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '', // arbre des pages, rempli à la fin
+    '<< /Length ${contenu.length} >>',
+    '<< /Length ${toUnicode.length} $dictToUnicode >>',
+    '', // page 1, remplie quand ses polices sont numérotées
+    '<< /Length ${contenuPremiere.length} >>',
+  ];
+  final flux = <List<int>?>[
+    null,
+    null,
+    contenu,
+    toUnicode,
+    null,
+    contenuPremiere,
+  ];
+  final polices = StringBuffer();
+  for (var i = 0; i < petites; i++) {
+    final police = objets.length + 1;
+    objets
+      ..add(_police(police + 1))
+      ..add('<< /Length ${_cmapIdentite.length} >>');
+    flux
+      ..add(null)
+      ..add(_cmapIdentite);
+    polices.write('/G$i $police 0 R ');
+  }
+  objets[4] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] '
+      '/Contents 6 0 R /Resources << /Font << $polices>> >> >>';
+  final kids = ['5 0 R'];
+  final partagees = objets.length + 1;
+  if (!policeParPage) {
+    objets
+      ..add(_police(4))
+      ..add(_police(4));
+    flux
+      ..add(null)
+      ..add(null);
+  }
+  for (var i = 0; i < pages; i++) {
+    final page = objets.length + 1;
+    kids.add('$page 0 R');
+    final polices = policeParPage
+        ? '/F1 ${page + 1} 0 R'
+        : '/F1 $partagees 0 R /F2 ${partagees + 1} 0 R';
+    objets.add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] '
+        '/Contents 3 0 R /Resources << /Font << $polices >> >> >>');
+    flux.add(null);
+    if (policeParPage) {
+      objets.add(_police(4));
+      flux.add(null);
+    }
+  }
+  objets[1] =
+      '<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${kids.length} >>';
+  return _pdf(objets, flux);
+}
+
 /// Exécute [ingestPdf] sur [pdf] dans un isolat tué après [delai]. Renvoie
 /// le code de refus (ou `'texte:<texte lu>'`) et la durée de l'ingestion
 /// mesurée dans l'isolat, ou `'délai dépassé'`.
@@ -313,6 +399,86 @@ void main() {
           toUnicode: _zlib(_cmapIdentite)));
       expect(code, pdfRefusalUnsupportedFilter);
       expect(duree, lessThan(const Duration(seconds: 1)));
+    }, timeout: const Timeout(Duration(seconds: 30)));
+  });
+
+  // P2-464, sonde sur #808 (2e passage), cas C4096 : le cache des tailles
+  // de /ToUnicode était borné à 4 096 entrées. Une fois rempli par 4 096
+  // petites tables distinctes, une table partagée de 26 Mio était de nouveau
+  // redécodée à chaque page (H22) : un PDF valide, lu en 3,0 s sur la base,
+  // était refusé en plafond_duree après 30 s.
+  group('P2-464 : cache /ToUnicode borné par octets', () {
+    final table = <int>[..._cmapIdentite, ...List.filled(26 << 20, 0x20)];
+
+    // Cas de la sonde, reconstruits. Sur la machine de la sonde (2 cœurs),
+    // C4096-40 et C4096-60 dépassaient tous deux le plafond de durée ; sur une
+    // machine plus rapide, C4096-60 seul : le test chronométré qui suit
+    // montre le défaut avec une marge qui ne dépend pas de la machine.
+    for (final (petites, pages) in [(4096, 40), (4096, 60)]) {
+      test(
+          'C$petites-$pages : $petites petites tables, puis /ToUnicode de '
+          '26 Mio partagée par $pages pages : texte lu', () async {
+        final (code, _) = await _sousDelai(
+            _cachePuisPartagee(
+                petites: petites,
+                pages: pages,
+                dictToUnicode: '/Filter /FlateDecode',
+                toUnicode: _zlib(table)),
+            delai: const Duration(seconds: 90));
+        expect(code, startsWith('texte:'));
+        expect(code, contains(_phrase));
+      }, timeout: const Timeout(Duration(seconds: 120)));
+    }
+
+    // 4 096 petites tables, puis 199 pages (plafond : 200 en tout) qui citent
+    // deux polices partagées sur une table de 16 Mio : la bibliothèque la
+    // décode une fois. Mesurée une fois, le document se lit en quelques
+    // secondes ; redécodée à chaque page pour la mesure, 3,2 Gio à
+    // décompresser (refus en plafond_duree avant P2-464).
+    test('C4096, 199 pages, deux polices sur une table de 16 Mio : < 8 s',
+        () async {
+      final seize = <int>[..._cmapIdentite, ...List.filled(16 << 20, 0x20)];
+      final (code, duree) = await _sousDelai(
+          _cachePuisPartagee(
+              petites: 4096,
+              pages: 199,
+              policeParPage: false,
+              dictToUnicode: '/Filter /FlateDecode',
+              toUnicode: _zlib(seize)),
+          delai: const Duration(seconds: 90));
+      expect(code, startsWith('texte:'));
+      expect(code, contains(_phrase));
+      expect(duree, lessThan(const Duration(seconds: 8)));
+    }, timeout: const Timeout(Duration(seconds: 120)));
+
+    // Le cache ne relâche pas la mesure, même après 5 000 tables : P1 sur la
+    // table partagée reste refusé, à la première page qui la cite.
+    test('C5000-P1 : P1 sur la table partagée après 5 000 tables : refus',
+        () async {
+      final (code, duree) = await _sousDelai(_cachePuisPartagee(
+          petites: 5000,
+          pages: 100,
+          dictToUnicode:
+              '/Filter /FlateDecode /DecodeParms << /Predictor 2 /Colors 0 >>',
+          toUnicode: _zlib(_cmapIdentite)));
+      expect(code, pdfRefusalUnsupportedFilter);
+      expect(duree, lessThan(const Duration(seconds: 3)));
+    }, timeout: const Timeout(Duration(seconds: 30)));
+
+    // Ni le plafond de page : une table partagée trop grande pour la page
+    // reste refusée après saturation de l'ancien cache.
+    test('C5000 : table partagée au-delà du plafond de page : refus', () async {
+      // 5 000 petites tables : environ 1,3 Mio sur la page 1, sous le
+      // plafond de 2 Mio ; la table partagée en fait 3.
+      final grande = <int>[..._cmapIdentite, ...List.filled(3 << 20, 0x20)];
+      final (code, _) = await _sousDelai(
+          _cachePuisPartagee(
+              petites: 5000,
+              pages: 20,
+              dictToUnicode: '/Filter /FlateDecode',
+              toUnicode: _zlib(grande)),
+          maxPerPage: 2 << 20);
+      expect(code, pdfRefusalTooLarge);
     }, timeout: const Timeout(Duration(seconds: 30)));
   });
 
