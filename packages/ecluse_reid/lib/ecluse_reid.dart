@@ -14,6 +14,7 @@ export 'src/estimator.dart';
 export 'src/evaluation.dart';
 export 'src/generalizer.dart';
 export 'src/honesty.dart';
+export 'src/indices_medico_social.dart';
 export 'src/labels.dart';
 export 'src/lieu_population.dart';
 export 'src/pathologie_extraction.dart';

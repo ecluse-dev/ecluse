@@ -684,6 +684,23 @@ chronique ») que l'application applique **sur demande**
 adjectivales (« diabétique ») n'en reçoivent pas. Les maladies rares
 ne sont repérées que si l'appelant a chargé `reference.rareDiseases`.
 
+**Fonctions du médico-social et mesure de protection : signalées, jamais
+chiffrées (P2-471, décision 89).** Le rapport de risque
+(`RiskReport.evaluation.indicesNonChiffres`, et une ligne dans `notes`) signale,
+dans le texte masqué, une **liste fermée** de fonctions (moniteur d'atelier,
+moniteur éducateur, éducateur spécialisé ou technique spécialisé, référent
+éducatif, AES, AMP, mandataire judiciaire, tuteur, curateur, et leurs
+féminins) et la mention d'une mesure de protection (tutelle, curatelle,
+sauvegarde de justice, habilitation familiale, « mesure de protection »). Le
+rapport donne le **type** et la position de chaque indice, jamais le texte.
+**Aucun calcul de rareté** (aucune donnée d'effectifs de ces fonctions) : ces
+indices n'entrent pas dans l'estimation, ne changent pas le statut (« aucun
+quasi-identifiant » reste dit tel quel, avec la note d'indices) et n'agissent
+pas sur le texte envoyé, qui reste identique octet pour octet. Une fonction
+absente de la liste n'est pas vue, et un mot de la liste hors sens médico-social
+(« tuteur de stage ») est signalé à tort : le signalement est une alerte, pas un
+verdict.
+
 **Maladies rares masquées (P2-143).** Avec `Ecluse.redact(…, maladiesRares:
 catalogue)` (catalogue **chargé**, sinon refus), une maladie rare non niée est masquée si
 elle est rattachée à une personne (« atteinte de »), ou si le texte nomme
