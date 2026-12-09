@@ -1872,3 +1872,9 @@ restent révisables par le mainteneur.
     mainteneur : faut-il que le rapport de risque lise le texte d'origine (P2-477), la piste 1b de P2-480
     (attribution des QI par personne), les fonctions à ajouter à la liste fermée (P2-476).
 
+93. **Fusions de fin d'après-midi (décision du pilote, révisable).** Fusionnées : #823 (P2-458), #834 (P2-466),
+    #828 (P2-463, 2e sonde « rien de bloquant »), les cinq mesures de A (#835, #836, #837, #839, #841), #838
+    (P2-485, corpus de garde « sigle du soin + mot ») et la décision 92 (#842). #832 (P2-474) reste « à
+    arbitrer » au 2e passage (deux mots capitalisés pris pour un nom, groupes de personnes) : reprise 2 de C,
+    en réutilisant les empans du détecteur de noms. Les propositions de B deviennent P2-486 et P2-487.
+

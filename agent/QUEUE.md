@@ -544,6 +544,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-483 | code | Sigle de fonction en capitales après « l' » absorbé dans le jeton de nom (« L'AMP Sophie Brunet ») : le sigle sort de l'empan du nom, le nom reste masqué ; mesure P2-477 (décision 92) | P2-477, P2-467 | à faire |
 | P2-484 | code | PDF : sur-refus de P2-466 (police Type3 sans `/Resources`, 9 refus sur 22 ; page plate refusée dès 9 polices Type3) ; une Type3 sans ressources ne compte pas comme un niveau d'imbrication (décision 92) | P2-466 | à faire |
 | P2-485 | code | Corpus de garde « sigle du soin + mot » (`bench/`) : la garde de couverture ne voit pas « CMP Mars », « CMP Lundi » ; proposition de B (décision 92) | P2-463 | fusionnée |
+| P2-486 | code | Garde de couverture : option qui liste tous les identifiants de documents moins ou plus masqués (comptes et identifiants seulement, jamais le texte) ; proposition de B (décision 93) | — | à faire |
+| P2-487 | code | Espace insécable après un mot-clé d'établissement hors voie (« Foyer⍽Les Tilleuls », « Clinique⍽Pasteur » en clair) ; garde `_commenceDansUneVoie` de #824 ; proposition de B (décision 93) | P2-462 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4324,4 +4326,13 @@ Chaque tâche commence par le corpus ou les témoins qui montrent le défaut (ca
   niveaux de formulaires ; aucune perte silencieuse.
 - P2-485 (`bench/`, générateur et scoreur, déclaration dans `garde_couverture.sh`) : fini quand la garde entre
   la base et l'ancienne tête de #828 voit les témoins de la sonde en « moins masqués ».
+
+### P2-486 et P2-487 — Propositions de B (décision 93)
+
+- P2-486 (`bench/garde_couverture.sh`, `bench/comparaison_couverture.py`, tests) : une option imprime la liste
+  complète des identifiants par jeu (jamais le texte) ; fini quand elle est testée et que la sortie par défaut
+  est inchangée.
+- P2-487 (`etablissement_detector.dart`, tests, après fusion de #824) : insécable admise après tout mot-clé
+  d'établissement SEULEMENT hors voie ; fini quand Q1 à Q10 de la sonde de #824 restent à l'état de `main`,
+  « Foyer⍽Les Tilleuls » est masqué, garde à 0 moins masqué, coût ≤ 2 × `main` à 64 Kio.
 
