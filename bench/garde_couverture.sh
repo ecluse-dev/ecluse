@@ -226,6 +226,8 @@ gen "commune suivie" $PY generate_corpus_commune_suivie.py --n 480 --seed 42 --o
   && jeu flou commune_suivie "$G/flou/cs.jsonl" \
   && gen "commune suivie, capitales" $PY variantes_casse.py "$G/flou/cs.jsonl" \
   && jeu flou commune_suivie_majuscules "$G/flou/cs_majuscules.jsonl"
+gen "sigle du soin + mot" $PY generate_corpus_sigle_soin.py --n 480 --seed 42 --out "$G/flou/ss.jsonl" \
+  && jeu flou sigle_soin "$G/flou/ss.jsonl"
 gen "mot après particule" $PY generate_corpus_mot_particule.py --n 480 --seed 42 --out "$G/flou/mp.jsonl" \
   && jeu flou mot_particule "$G/flou/mp.jsonl"
 gen "communes balayage sans CEDEX" $PY generate_corpus_cedex.py --balayage --cedex sans --communes "$COMMUNES" --out "$G/flou/cedex_sans.jsonl" \
