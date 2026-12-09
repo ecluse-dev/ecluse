@@ -63,6 +63,21 @@ final class _Open implements PdfOpenDocument {
   final Set<CosStream> _countedForDocument = Set.identity();
   int _decodedTotal = 0;
 
+  /// Taille décodée des tables `/ToUnicode` déjà mesurées et acceptées,
+  /// par objet (identité : `pdf_cos` rend le même objet pour une même
+  /// référence). Sonde sur #808, cas H22 : une table de 26 Mio partagée par
+  /// 60 pages était redécodée pour la mesure à chaque page, alors que la
+  /// bibliothèque la garde en cache ; un PDF lu en 4,3 s était refusé en
+  /// `plafond_duree`. Une table déjà mesurée n'est plus décodée : sa taille
+  /// connue est comptée pour la page, comme avant ; pour le document, elle
+  /// l'est une fois ([_countedForDocument]).
+  ///
+  /// Borné à [_maxCachedToUnicode] entrées (un entier par table) : au-delà,
+  /// une table nouvelle est mesurée à chaque page, comme avant ; la mesure
+  /// n'est jamais relâchée, seul le temps en dépend.
+  final Map<CosStream, int> _toUnicodeSizes = Map.identity();
+  static const int _maxCachedToUnicode = 4096;
+
   @override
   bool get isEncrypted => _doc.cos.isEncrypted;
 
@@ -142,8 +157,8 @@ final class _Open implements PdfOpenDocument {
 
   /// Lève [PdfDecodedTooLarge] si les flux que la bibliothèque va décoder
   /// pour [page] (contenu, XObjects de formulaire **dessinés**, sur huit
-  /// niveaux) dépassent le plafond de la page, ou portent le document
-  /// au-delà du plafond total.
+  /// niveaux, tables `/ToUnicode` des polices citées) dépassent le plafond
+  /// de la page, ou portent le document au-delà du plafond total.
   ///
   /// Mesure, pas extraction : chaque flux est décodé ici sous plafond, gardé
   /// le temps de la mesure de la page (pour y relever les formulaires
@@ -154,6 +169,10 @@ final class _Open implements PdfOpenDocument {
   ///   citation pour la page : `contentBytes()` le concatène autant de fois
   ///   (P2-455, cas H08). Pour le document, il est compté une fois
   ///   (`pdf_cos` garde le flux décodé en cache).
+  /// - Les tables `/ToUnicode` des polices citées par la page et par ses
+  ///   formulaires sont mesurées de même (P2-459), mais décodées une seule
+  ///   fois pour le document : une table déjà mesurée compte sa taille
+  ///   connue pour la page sans être redécodée (sonde sur #808, cas H22).
   /// - Seuls les formulaires dont le nom apparaît dans le contenu qui les
   ///   cite sont comptés (P2-455, cas L10 : 40 formulaires déclarés dans des
   ///   ressources partagées étaient comptés pour chaque page qui n'en dessine
@@ -190,8 +209,43 @@ final class _Open implements PdfOpenDocument {
       return measured.bytes;
     }
 
+    // Tables `/ToUnicode` des polices citées par [content] dans [resources]
+    // (P2-459, cas P1 de la sonde sur #803) : la bibliothèque les décode en
+    // chargeant la police, hors de toute mesure jusque-là. Un prédicteur TIFF
+    // à ligne vide y tournait sans fin, et le minuteur, vérifié entre deux
+    // pages, n'y pouvait rien. Elles passent par la même mesure que les flux
+    // de contenu : mêmes filtres, mêmes paramètres acceptés, même plafond.
+    // Chaque table est comptée une fois par page, et décodée une fois pour
+    // tout le document ([_toUnicodeSizes]).
+    void toUnicode(List<Uint8List>? content, CosDictionary resources) {
+      final fonts = cos.resolve(resources['Font']);
+      if (fonts is! CosDictionary) return;
+      final keys = fonts.entries.keys;
+      final used = content == null ? keys : namesUsedIn(content, keys);
+      for (final name in used) {
+        final font = cos.resolve(fonts[name]);
+        if (font is! CosDictionary) continue;
+        final map = cos.resolve(font['ToUnicode']);
+        if (map is! CosStream || sizes.containsKey(map)) continue;
+        final known = _toUnicodeSizes[map];
+        if (known != null) {
+          // Déjà mesurée sur une page précédente, filtres et paramètres
+          // acceptés : comptée pour cette page sans être redécodée.
+          sizes[map] = known;
+          pageBytes += known;
+          if (pageBytes > _maxPerPage) throw const PdfDecodedTooLarge();
+          continue;
+        }
+        measure(map);
+        if (_toUnicodeSizes.length < _maxCachedToUnicode) {
+          _toUnicodeSizes[map] = sizes[map]!;
+        }
+      }
+    }
+
     void forms(List<Uint8List>? content, CosDictionary resources, int depth) {
       if (depth > 8) return;
+      toUnicode(content, resources);
       final xObjects = cos.resolve(resources['XObject']);
       if (xObjects is! CosDictionary) return;
       final keys = xObjects.entries.keys;
