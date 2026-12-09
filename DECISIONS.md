@@ -1816,3 +1816,16 @@ restent révisables par le mainteneur.
     une boucle sans fin réelle ; le cas devient P2-464. Suites de la sonde sur #813 : P2-462 (fuites
     anciennes) et P2-463 (faux positifs).
 
+88. **Fiches acceptées par le mainteneur le 9 décembre, règles de détection et P2-450 (décision du
+    pilote, révisable).** Le mainteneur a accepté sur le principe les fiches proposées par l'agent C
+    (P2-465, P2-466, avec son choix : au-delà de 8 niveaux de formulaires imbriqués, refus avec motif),
+    par la sonde (P2-467, P2-468) et par l'agent A (P2-469, P2-470) ; elles sont inscrites. #814
+    (P2-456) est fusionnée : les fiches de la sonde en dépendent ; ses 73 faux positifs sont traités
+    par P2-467, précédée de P2-468 pour que la garde les voie. Désormais, toute fiche `code` qui touche
+    la détection porte dans son « Fini quand » soit « témoins inchangés », soit un budget chiffré de
+    faux positifs (moins de 10 % par famille de témoins, aucune étiquette de formulaire suivie de sa
+    donnée masquée par la règle) ; la sonde rend « à arbitrer » quand ce budget n'est pas tenu. Pour
+    P2-450 (#812), la conception de l'agent B est retenue : une étape après la résolution des
+    chevauchements dans `ecluse.dart` ajoute des entités nom séparées derrière une civilité abrégée en
+    fin d'adresse ou d'établissement, sans modifier les entités de `main`.
+
