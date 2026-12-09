@@ -1851,3 +1851,13 @@ restent révisables par le mainteneur.
     nue reste en clair et est documentée (P2-473) ; la date de naissance implicite « date + âge »
     (75 % en clair) est remontée en priorité et révise le choix P2-34 (P2-474).
 
+91. **Fusions de midi, sondes sévères, date de référence (décision du pilote, révisable).** Fusionnées :
+    #825 (P2-465), #829 (P2-471, indices médico-sociaux), #830 (P2-472, `ROADMAP.md` aligné, dont la promesse
+    « aucun recoupement possible » corrigée), #831 (P2-473). Les sondes de #826 (P2-467) et #828 (P2-463)
+    trouvent des régressions : une commune suivie de son code postal derrière un nom à particule (25 cas,
+    la sonde reclasse ces faux positifs de #814 en quasi-identifiants de domicile) et un sigle du soin suivi
+    d'un mois homonyme d'une commune (« CMP Mars ») : reprises de B. #823 (P2-458) change de critère
+    (forme de lieu au lieu d'une liste de mots). P2-474 (#832) n'est active qu'avec une date de référence
+    injectée : P2-475 l'ajoute à `Ecluse.redact`, fournie par l'application, jamais par le cœur. Les cinq
+    mesures proposées par A deviennent P2-476 à P2-480.
+

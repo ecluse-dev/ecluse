@@ -533,6 +533,12 @@ tâches copiées ici sont prises par l'agent.
 | P2-472 | code | `ROADMAP.md` aligné sur le code (écarts E1 à E10 de la spec P2-443), dont la promesse « aucun recoupement possible » entre dossiers ; vert = critère écrit rempli, limite restante documentée dans la puce ; arbitrage du mainteneur (décision 89) | P2-471 | fusionnée |
 | P2-473 | code | `LIMITES.md` : la colonne « Date » nue d'un tableau reste en clair (dates d'événements, cohérent avec P2-07 n° 7), avec le risque des petites structures ; option de masquage seulement si un client la demande ; arbitrage du mainteneur (décision 90) | P2-472 | fusionnée |
 | P2-474 | code | Date de naissance implicite « date + âge » sans mot de naissance (« Le 14/03/1958, 68 ans ») : 75 % en clair (mesure P2-470) ; masquer la date quand un âge cohérent avec elle la suit ou la précède dans la même phrase ; révise le choix de périmètre P2-34 (LIMITES § 5.2.5) ; arbitrage du mainteneur (décision 90) | P2-470 | à faire |
+| P2-475 | code | `Ecluse.redact` reçoit une date de référence optionnelle (`dateDeReference`) transmise au détecteur de dates de naissance ; l'application (démo, sas) la fournit à sa frontière, le cœur n'appelle jamais l'horloge ; branche P2-474 sur le chemin par défaut des applications (question de l'agent C sur #832) (décision 91) | P2-474 | à faire |
+| P2-476 | mesure | Rappel et faux signalements des indices médico-sociaux de P2-471 (corpus synthétique de 200 textes, fonctions de la liste, hors liste, « tuteur de stage »), chemin `Ecluse.redact(riskReference: …)` ; proposition de A (décision 91) | P2-471 | à faire |
+| P2-477 | mesure | Fonction absorbée dans le jeton de nom (« L'AMP Sophie Brunet » → `[NOM_1]`) : le rapport de risque ne la voit plus ; part des documents concernés ; proposition de A (décision 91) | P2-471 | à faire |
+| P2-478 | mesure | Établissements médico-sociaux nommés sans sigle (« foyer Les Tilleuls », « clinique des Cerisiers ») laissés en clair, par type de structure ; proposition de A (décision 91) | — | à faire |
+| P2-479 | mesure | Colonne « Date » nue par le chemin tableau d'`ecluse_ingest` (CSV, DOCX à tableau), comparée au texte brut de P2-470 ; proposition de A (décision 91) | P2-473 | à faire |
+| P2-480 | mesure | T6 de `agent/specs/P2-443.md` : part des documents à plusieurs personnes rendus « non évaluables » par le rapport de risque, deux pistes chiffrées ; proposition de A (décision 91) | — | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4274,4 +4280,27 @@ avec l'âge calculé à la date de référence, injectée, jamais `DateTime.now`
 `ecluse_redact` et tests ; `LIMITES.md` § 5.2.5. Fini quand : mesure P2-470 rejouée (naissance implicite
 sous 10 % en clair), autres types inchangés, budget de faux positifs < 10 % par famille, garde à 0 moins
 masqué, coût ≤ 2 × `main` à 64 Kio.
+
+### P2-475 — Date de référence passée à `Ecluse.redact` (code)
+
+Question de l'agent C sur #832 : P2-474 n'est active que si une date de référence est injectée dans le
+détecteur ; `Ecluse.redact` n'a pas de paramètre pour la recevoir. Décision du pilote (91) : ajouter un
+paramètre optionnel `dateDeReference` à `Ecluse.redact` (et au `Dossier`), transmis au détecteur de dates
+de naissance ; sans lui, comportement inchangé. Le cœur n'appelle jamais `DateTime.now` (règle 6) : la
+démo et le sas fournissent la date du jour à leur frontière. Fichiers prévus : `ecluse_redact/lib/src/ecluse.dart`,
+`dossier.dart` si nécessaire, la démo et le sas (un appel chacun), tests. Fini quand : mesure P2-470 rejouée
+par la démo (naissance implicite sous 10 % en clair), sortie de `Ecluse.redact` sans paramètre identique
+octet pour octet à `main`, garde à 0 moins masqué.
+
+### P2-476 à P2-480 — Mesures proposées par l'agent A (mesure)
+
+Scripts dans `bench/` seulement, aucun fichier de `packages/*/lib/`, graine fixe, chemin mesuré écrit,
+intervalles de confiance, aucune correction (une fiche de correction peut être proposée dans le compte
+rendu). Détail de chaque mesure dans le compte rendu de l'agent A sur #829 et #831 :
+- P2-476 : rappel et faux signalements des indices médico-sociaux, liste des fonctions courantes manquantes ;
+- P2-477 : fonction de la liste absorbée dans le jeton de nom, part des documents concernés ;
+- P2-478 : établissements nommés sans sigle laissés en clair, par type de structure (foyer, MAS, IME, ESAT,
+  clinique, résidence), un cas de corpus par type ;
+- P2-479 : colonne « Date » nue par le chemin tableau d'`ecluse_ingest`, comparée au texte brut ;
+- P2-480 : T6 de la spec P2-443 (documents à plusieurs personnes « non évaluables »).
 
