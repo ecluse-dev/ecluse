@@ -49,6 +49,7 @@ const String pdfRefusalTooLarge = 'plafond_taille';
 const String pdfRefusalTooSlow = 'plafond_duree';
 const String pdfRefusalOcrLayer = 'numerise_couche_ocr';
 const String pdfRefusalUnsupportedFilter = 'filtre_non_pris_en_charge';
+const String pdfRefusalTooDeep = 'imbrication_excessive';
 
 /// Refus d'un PDF : [code] est le motif stable, [reason] le message affiché.
 IngestRefused _refuse(String code, String message) =>
@@ -141,6 +142,14 @@ IngestResult ingestPdf(
         pdfRefusalUnsupportedFilter,
         'PDF compressé avec des paramètres de décompression non pris en '
         'charge : document refusé.',
+      );
+    } on PdfNestingTooDeep {
+      // Message fixe : aucune valeur lue dans le fichier (P2-466).
+      return _refuse(
+        pdfRefusalTooDeep,
+        'PDF dont les éléments s\'imbriquent sur plus de huit niveaux : '
+        'Écluse ne peut pas affirmer en avoir lu tout le texte. Document '
+        'refusé.',
       );
     } catch (_) {
       return _malformed();
