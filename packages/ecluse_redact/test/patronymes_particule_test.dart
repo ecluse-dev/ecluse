@@ -224,7 +224,8 @@ void main() {
     ('Claire DE LA SOURCE est venue.', ['SOURCE']),
     ('Dr Pierre DUBOIS Claire DE LA SOURCE', ['SOURCE']),
     ('Claire LE VAL', ['VAL']),
-    ('Claire DU VAL', ['VAL']),
+    // « Claire DU VAL » (prénom voisin, particule DU) n'est plus ici : P2-457
+    // le lit comme un nom (voir homonyme_apres_particule_test.dart).
     ('Claire LES TILLEULS', ['TILLEULS']),
     ('Claire LES ATELIERS', ['ATELIERS']),
     ('Claire LA GARE', ['GARE']),
