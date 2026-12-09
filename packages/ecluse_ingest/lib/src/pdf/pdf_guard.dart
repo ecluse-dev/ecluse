@@ -48,6 +48,7 @@ const String pdfRefusalTooManyPages = 'plafond_pages';
 const String pdfRefusalTooLarge = 'plafond_taille';
 const String pdfRefusalTooSlow = 'plafond_duree';
 const String pdfRefusalOcrLayer = 'numerise_couche_ocr';
+const String pdfRefusalUnsupportedFilter = 'filtre_non_pris_en_charge';
 
 /// Refus d'un PDF : [code] est le motif stable, [reason] le message affiché.
 IngestRefused _refuse(String code, String message) =>
@@ -132,6 +133,14 @@ IngestResult ingestPdf(
         pdfRefusalTooLarge,
         'Contenu du PDF trop volumineux une fois décompressé (protection '
         'contre les bombes de décompression) : document refusé.',
+      );
+    } on PdfUnsupportedFilterParams {
+      // Message fixe : ni le nom du paramètre ni sa valeur, lus dans le
+      // fichier, ne sont cités (P2-460).
+      return _refuse(
+        pdfRefusalUnsupportedFilter,
+        'PDF compressé avec des paramètres de décompression non pris en '
+        'charge : document refusé.',
       );
     } catch (_) {
       return _malformed();

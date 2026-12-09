@@ -311,7 +311,7 @@ int decodedSizeBounded(CosStream stream, int maxBytes,
 /// seconde, sans borne. Un prédicteur porté par un filtre antérieur faisait
 /// aussi mesurer LZW sur des octets qui n'étaient pas ceux de la
 /// bibliothèque. Les paramètres de prédicteur que la mesure ne sait pas
-/// borner sont refusés : voir [checkPredictorParams].
+/// borner sont refusés, sous un motif dédié : voir [checkPredictorParams].
 ///
 /// Un flux illisible compte pour ce qui a été décodé : la bibliothèque le
 /// traitera comme vide.
@@ -377,6 +377,8 @@ int decodedSizeBounded(CosStream stream, int maxBytes,
       throw const PdfDecodedTooLarge();
     } on PdfDecodedTooLarge {
       rethrow;
+    } on PdfUnsupportedFilterParams {
+      rethrow;
     } catch (_) {
       // flux abîmé : la bibliothèque le lira vide
       return (size: data.length, bytes: null);
@@ -393,10 +395,11 @@ const int _maxPredictorColors = 32;
 
 /// Vérifie que le prédicteur de [params] (s'il y en a un) est de ceux que
 /// [applyPredictor] traite en temps et en mémoire bornés par la taille de
-/// ses données ; lève [PdfDecodedTooLarge] sinon, avant tout décodage.
+/// ses données, avant tout décodage.
 ///
 /// Les valeurs sont lues comme les lit `pdf_cos` : une valeur qui n'est pas
-/// un entier direct (référence, réel) prend la valeur par défaut. Refusés :
+/// un entier direct (référence, réel) prend la valeur par défaut. Refusés
+/// par [PdfUnsupportedFilterParams] (paramètre non pris en charge) :
 ///
 /// - `/Predictor` autre que 1 (ou moins : aucun prédicteur), 2 et 10 à 15 :
 ///   `pdf_cos` traiterait 3 à 9 et 16 et plus comme un prédicteur PNG ;
@@ -404,12 +407,17 @@ const int _maxPredictorColors = 32;
 ///   (8 ou 16 seulement pour le prédicteur TIFF 2, que `pdf_cos` ne traite
 ///   pas autrement), `/Columns` inférieur à 1 : avec une ligne de 0 octet ou
 ///   moins, le prédicteur TIFF de `pdf_cos` boucle sans fin et le
-///   prédicteur PNG échoue ;
-/// - une ligne de plus de [maxBytes] octets : le prédicteur PNG alloue une
-///   ligne entière avant de lire la moindre donnée.
+///   prédicteur PNG échoue.
 ///
-/// Le motif reste celui du plafond : un flux que la mesure ne peut pas
-/// borner est traité comme un flux qui le dépasse.
+/// Refusée par [PdfDecodedTooLarge] (plafond) : une ligne de plus de
+/// [maxBytes] octets, le prédicteur PNG allouant une ligne entière avant de
+/// lire la moindre donnée. Ce cas reste un plafond : le paramètre est pris
+/// en charge, c'est la taille qui ne l'est pas, et [maxBytes] est le budget
+/// restant de la page (la même ligne passe sur une page moins chargée).
+///
+/// Le motif des premiers cas est dédié (P2-460) : jusque-là, ils étaient
+/// refusés comme un flux qui dépasse le plafond, ce qui induisait en erreur
+/// sur la cause (sonde sur #803).
 void checkPredictorParams(CosDictionary? params, int maxBytes) {
   int read(String key, int fallback) {
     final v = params?[key];
@@ -419,7 +427,7 @@ void checkPredictorParams(CosDictionary? params, int maxBytes) {
   final predictor = read('Predictor', 1);
   if (predictor <= 1) return;
   if (predictor != 2 && (predictor < 10 || predictor > 15)) {
-    throw const PdfDecodedTooLarge();
+    throw const PdfUnsupportedFilterParams();
   }
   final colors = read('Colors', 1);
   final bitsPerComponent = read('BitsPerComponent', 8);
@@ -428,7 +436,7 @@ void checkPredictorParams(CosDictionary? params, int maxBytes) {
       ? bitsPerComponent == 8 || bitsPerComponent == 16
       : const [1, 2, 4, 8, 16].contains(bitsPerComponent);
   if (colors < 1 || colors > _maxPredictorColors || !bitsOk || columns < 1) {
-    throw const PdfDecodedTooLarge();
+    throw const PdfUnsupportedFilterParams();
   }
   // colors × bitsPerComponent ≤ 512 : le produit par columns ne déborde pas
   // tant que columns reste sous 2^50.

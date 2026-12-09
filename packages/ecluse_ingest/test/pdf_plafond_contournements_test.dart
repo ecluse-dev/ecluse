@@ -628,18 +628,19 @@ void main() {
 
     // Paramètres que la mesure ne sait pas borner : refus à motif fixe,
     // jamais un décodage laissé à la bibliothèque (avec /Colors 0 ou
-    // /Columns ≤ 0, son prédicteur TIFF tourne sans fin).
-    for (final params in [
-      '/Predictor 2 /Colors 0',
-      '/Predictor 2 /Columns 0',
-      '/Predictor 2 /Columns -5',
-      '/Predictor 12 /Columns -5',
-      '/Predictor 7',
-      '/Predictor 16',
-      '/Predictor 12 /BitsPerComponent 3',
-      '/Predictor 2 /BitsPerComponent 4',
-      '/Predictor 12 /Colors 33',
-      '/Predictor 12 /Columns 1099511627776',
+    // /Columns ≤ 0, son prédicteur TIFF tourne sans fin). Motif dédié depuis
+    // P2-460 ; une ligne plus longue que le plafond reste `plafond_taille`.
+    for (final (params, motif) in [
+      ('/Predictor 2 /Colors 0', pdfRefusalUnsupportedFilter),
+      ('/Predictor 2 /Columns 0', pdfRefusalUnsupportedFilter),
+      ('/Predictor 2 /Columns -5', pdfRefusalUnsupportedFilter),
+      ('/Predictor 12 /Columns -5', pdfRefusalUnsupportedFilter),
+      ('/Predictor 7', pdfRefusalUnsupportedFilter),
+      ('/Predictor 16', pdfRefusalUnsupportedFilter),
+      ('/Predictor 12 /BitsPerComponent 3', pdfRefusalUnsupportedFilter),
+      ('/Predictor 2 /BitsPerComponent 4', pdfRefusalUnsupportedFilter),
+      ('/Predictor 12 /Colors 33', pdfRefusalUnsupportedFilter),
+      ('/Predictor 12 /Columns 1099511627776', pdfRefusalTooLarge),
     ]) {
       test('Flate et LZW, $params : refus à motif fixe', () async {
         for (final (filtre, brut) in [
@@ -648,7 +649,7 @@ void main() {
         ]) {
           final code = await _codeSousDelai(_pageUnique(brut,
               filtre: '/Filter $filtre', params: '/DecodeParms << $params >>'));
-          expect(code, pdfRefusalTooLarge, reason: filtre);
+          expect(code, motif, reason: filtre);
         }
       });
     }
