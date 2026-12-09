@@ -2762,7 +2762,7 @@ Mentions annotées non détectées (exclues) : nom 4
 # realiste_majuscules
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
 nom 5 / 154 3.2 %
-Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 670 jetons 0.0 %
+Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 669 jetons 0.0 %
 Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 907 0.0 %
 Restaurations non identiques : 0 / 397 documents 0.0 %
 Mentions annotées non détectées (exclues) : nom 28
@@ -3164,18 +3164,18 @@ variante=accents : 80 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; d
 variante=st : 170 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=apostrophe_collee : 69 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=tiret_colle : 246 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
-variante=lettre_fautive : 261 adresses, Ecluse.redact seul 25 ; exact 25 ; normalise 25 ; distance1 0
-variante=lettre_omise : 261 adresses, Ecluse.redact seul 24 ; exact 24 ; normalise 24 ; distance1 0
-écritures hors référentiel (cinq variantes) : 1007 adresses, Ecluse.redact seul 49 ; exact 49 ; normalise 49 ; distance1 0
+variante=lettre_fautive : 261 adresses, Ecluse.redact seul 23 ; exact 23 ; normalise 23 ; distance1 0
+variante=lettre_omise : 261 adresses, Ecluse.redact seul 22 ; exact 22 ; normalise 22 ; distance1 0
+écritures hors référentiel (cinq variantes) : 1007 adresses, Ecluse.redact seul 45 ; exact 45 ; normalise 45 ; distance1 0
 # table reduite (261 noms)
 variante=reference : 261 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=accents : 80 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=st : 170 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=apostrophe_collee : 69 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=tiret_colle : 246 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
-variante=lettre_fautive : 261 adresses, Ecluse.redact seul 25 ; exact 25 ; normalise 25 ; distance1 0
-variante=lettre_omise : 261 adresses, Ecluse.redact seul 24 ; exact 24 ; normalise 24 ; distance1 0
-écritures hors référentiel (cinq variantes) : 1007 adresses, Ecluse.redact seul 49 ; exact 49 ; normalise 49 ; distance1 0
+variante=lettre_fautive : 261 adresses, Ecluse.redact seul 23 ; exact 23 ; normalise 23 ; distance1 0
+variante=lettre_omise : 261 adresses, Ecluse.redact seul 22 ; exact 22 ; normalise 22 ; distance1 0
+écritures hors référentiel (cinq variantes) : 1007 adresses, Ecluse.redact seul 45 ; exact 45 ; normalise 45 ; distance1 0
 ## courriers en capitales (P2-210) : Ecluse.redact (chemin du produit), masquage en trop et adresses annotées
 courriers : 400 courriers, 3185 lignes, 970 adresses annotées, 0 courrier(s) à adresse en partie en clair (Ecluse.redact)
 masquage en trop : 0 courriers / 400, 0 lignes / 3185
