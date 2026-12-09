@@ -538,7 +538,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-477 | mesure | Fonction absorbée dans le jeton de nom (« L'AMP Sophie Brunet » → `[NOM_1]`) : le rapport de risque ne la voit plus ; part des documents concernés ; proposition de A (décision 91) | P2-471 | fusionnée |
 | P2-478 | mesure | Établissements médico-sociaux nommés sans sigle (« foyer Les Tilleuls », « clinique des Cerisiers ») laissés en clair, par type de structure ; proposition de A (décision 91) | — | fusionnée |
 | P2-479 | mesure | Colonne « Date » nue par le chemin tableau d'`ecluse_ingest` (CSV, DOCX à tableau), comparée au texte brut de P2-470 ; proposition de A (décision 91) | P2-473 | fusionnée |
-| P2-480 | mesure | T6 de `agent/specs/P2-443.md` : part des documents à plusieurs personnes rendus « non évaluables » par le rapport de risque, deux pistes chiffrées ; proposition de A (décision 91) | — | à faire |
+| P2-480 | mesure | T6 de `agent/specs/P2-443.md` : part des documents à plusieurs personnes rendus « non évaluables » par le rapport de risque, deux pistes chiffrées ; proposition de A (décision 91) | — | fusionnée |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
