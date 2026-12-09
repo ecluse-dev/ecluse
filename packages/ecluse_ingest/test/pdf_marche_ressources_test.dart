@@ -171,6 +171,129 @@ Uint8List _type3AutoCite() {
       '<< /Font << /F1 $f1 0 R /T3 $t3 0 R >> >>');
 }
 
+/// Police Type3 à un glyphe (« a ») de procédure [procedure], avec
+/// `/Resources` [ressources] (aucune si `null`).
+int _policeType3(_Pdf pdf, String procedure, {String? ressources}) {
+  final glyphe = pdf.ajouteFlux('', latin1.encode('1000 0 d0 $procedure\n'));
+  return pdf.ajoute('<< /Type /Font /Subtype /Type3 '
+      '/FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] '
+      '/CharProcs << /a $glyphe 0 R >> '
+      '/Encoding << /Type /Encoding /Differences [97 /a] >> '
+      '/FirstChar 97 /LastChar 97 /Widths [1000] '
+      '${ressources == null ? '' : '/Resources $ressources '}>>');
+}
+
+const _trait = '0 0 m 1 1 l S';
+
+/// Page **sans formulaire** qui dessine un glyphe de chacune de [n] polices
+/// Type3 sans `/Resources` (P2-484 : refusée dès 9 polices).
+Uint8List _type3Plates(int n, {int formulaires = 0}) {
+  final pdf = _nouveau();
+  final f1 = pdf.police();
+  final polices = [for (var i = 0; i < n; i++) _policeType3(pdf, _trait)];
+  final plats = [
+    for (var i = 0; i < formulaires; i++)
+      pdf.ajouteFlux('/Type /XObject /Subtype /Form /BBox [0 0 9 9]',
+          latin1.encode('q $_trait Q\n'))
+  ];
+  return _page(
+      pdf,
+      'BT /F1 12 Tf 40 800 Td ($_phrase) Tj ET\n'
+          '${[for (var i = 0; i < n; i++) 'BT /T$i 1 Tf (a) Tj ET\n'].join()}'
+          '${[for (var i = 0; i < formulaires; i++) '/Fm$i Do\n'].join()}',
+      '<< /Font << /F1 $f1 0 R '
+          '${[
+        for (var i = 0; i < n; i++) '/T$i ${polices[i]} 0 R'
+      ].join(' ')} >> '
+          '/XObject << '
+          '${[
+        for (var i = 0; i < formulaires; i++) '/Fm$i ${plats[i]} 0 R'
+      ].join(' ')}'
+          ' >> >>');
+}
+
+/// Chaîne de [niveaux] formulaires ; les niveaux [parNiveau] (tous si vrai,
+/// le dernier seulement sinon) dessinent un glyphe d'une Type3 de procédure
+/// [procedure], à ressources [ressources]. [surLaPage] : la page aussi.
+/// [dessinee] faux : la chaîne est déclarée par la page, jamais dessinée.
+Uint8List _formulairesType3(int niveaux,
+    {bool parNiveau = true,
+    bool dansFormulaires = true,
+    bool surLaPage = false,
+    bool dessinee = true,
+    String procedure = _trait,
+    String? ressources}) {
+  final pdf = _nouveau();
+  final f1 = pdf.police();
+  final r = ressources?.replaceAll('F1REF', '$f1 0 R');
+  int? suivant;
+  for (var n = niveaux; n >= 1; n--) {
+    final t = dansFormulaires && (parNiveau || n == niveaux)
+        ? _policeType3(pdf, procedure, ressources: r)
+        : null;
+    suivant = pdf.ajouteFlux(
+        '/Type /XObject /Subtype /Form /BBox [0 0 600 850] /Resources << '
+        '/Font << /F9 $f1 0 R ${t == null ? '' : '/T3 $t 0 R'} >> '
+        '${suivant == null ? '' : '/XObject << /Fm $suivant 0 R >>'} >>',
+        latin1.encode('${t == null ? '' : 'BT /T3 1 Tf (a) Tj ET\n'}'
+            '${suivant == null ? 'BT /F9 12 Tf 40 400 Td ($_phraseImbriquee) Tj ET\n' : 'q /Fm Do Q\n'}'));
+  }
+  final tp = surLaPage ? _policeType3(pdf, procedure) : null;
+  return _page(
+      pdf,
+      'BT /F1 12 Tf 40 800 Td ($_phrase) Tj ET\n'
+          '${tp == null ? '' : 'BT /T3 1 Tf (a) Tj ET\n'}'
+          '${dessinee ? 'q /Fm Do Q\n' : ''}',
+      '<< /Font << /F1 $f1 0 R ${tp == null ? '' : '/T3 $tp 0 R'} >> '
+          '/XObject << /Fm $suivant 0 R >> >>');
+}
+
+/// [n] polices Type3 sans `/Resources` qui se dessinent l'une l'autre (T0
+/// dessine T1, …) ; la dernière affiche du texte (police en P1 si [p1]).
+/// Une imbrication réelle : la bibliothèque ne lit pas au-delà de 16.
+Uint8List _type3EnChaine(int n, {bool p1 = false}) {
+  final pdf = _nouveau();
+  final f1 = pdf.police();
+  final f9 = pdf.police(p1: p1);
+  final polices = [
+    for (var i = 0; i < n; i++)
+      _policeType3(
+          pdf,
+          i == n - 1
+              ? 'BT /F9 1000 Tf ($_phraseImbriquee) Tj ET'
+              : 'BT /T${i + 1} 1000 Tf (a) Tj ET')
+  ];
+  return _page(
+      pdf,
+      'BT /F1 12 Tf 40 800 Td ($_phrase) Tj ET\nBT /T0 12 Tf 40 600 Td (a) Tj ET\n',
+      '<< /Font << /F1 $f1 0 R /F9 $f9 0 R '
+          '${[
+        for (var i = 0; i < n; i++) '/T$i ${polices[i]} 0 R'
+      ].join(' ')} >> >>');
+}
+
+/// Type3 sans `/Resources` dont la procédure dessine une chaîne de
+/// [niveaux] formulaires déclarée par la page.
+Uint8List _type3VersFormulaires(int niveaux) {
+  final pdf = _nouveau();
+  final f1 = pdf.police();
+  int? suivant;
+  for (var n = niveaux; n >= 1; n--) {
+    suivant = pdf.ajouteFlux(
+        '/Type /XObject /Subtype /Form /BBox [0 0 600 850] /Resources << '
+        '/Font << /F9 $f1 0 R >> '
+        '${suivant == null ? '' : '/XObject << /Fm $suivant 0 R >>'} >>',
+        latin1.encode(suivant == null
+            ? 'BT /F9 12 Tf ($_phraseImbriquee) Tj ET\n'
+            : 'q /Fm Do Q\n'));
+  }
+  final t = _policeType3(pdf, 'q /Fm Do Q');
+  return _page(
+      pdf,
+      'BT /F1 12 Tf 40 800 Td ($_phrase) Tj ET\nBT /T3 12 Tf 40 600 Td (a) Tj ET\n',
+      '<< /Font << /F1 $f1 0 R /T3 $t 0 R >> /XObject << /Fm $suivant 0 R >> >>');
+}
+
 void main() {
   const uneSeconde = Duration(seconds: 1);
 
@@ -248,6 +371,97 @@ void main() {
       test(nom, () async {
         final (code, _) = await ingestionSousDelai(pdf);
         expect(code, attendu);
+      });
+    }
+  });
+
+  // P2-484 (sonde sur #834) : une police Type3 sans `/Resources` emprunte
+  // celles de son appelant. La marche y prenait tout pour dessiné, un niveau
+  // plus bas : N polices sur une page plate comptaient pour N niveaux.
+  group('P2-484 : Type3 sans ressources, huit niveaux réels au plus : lue', () {
+    const complet = '$_phrase|$_phraseImbriquee';
+    for (final (nom, pdf, attendus) in [
+      for (final n in [8, 9, 12, 30])
+        ('$n polices sur une page plate', _type3Plates(n), _phrase),
+      (
+        '400 polices et 400 formulaires plats',
+        _type3Plates(400, formulaires: 400),
+        _phrase
+      ),
+      (
+        'sur la page, plus 8 niveaux de formulaires',
+        _formulairesType3(8, dansFormulaires: false, surLaPage: true),
+        complet
+      ),
+      for (final n in [5, 6, 7, 8])
+        ('une par niveau, $n niveaux', _formulairesType3(n), complet),
+      (
+        'une par niveau, 8 niveaux, glyphes de texte (police empruntée)',
+        _formulairesType3(8, procedure: 'BT /F9 1 Tf (x) Tj ET'),
+        complet
+      ),
+      (
+        '8 niveaux, la dernière avec une police inutilisée',
+        _formulairesType3(8,
+            parNiveau: false, ressources: '<< /Font << /F7 F1REF >> >>'),
+        complet
+      ),
+      (
+        'sur la page, 9 niveaux déclarés jamais dessinés',
+        _formulairesType3(9,
+            dansFormulaires: false, surLaPage: true, dessinee: false),
+        _phrase
+      ),
+      // La bibliothèque exécute les glyphes d'une Type3 sans `/Resources`
+      // avec des ressources vides : ce qu'ils citent chez leur appelant
+      // n'est pas lu, sur `main` comme ici. Seul le refus est vérifié.
+      ('7 niveaux dessinés par un glyphe', _type3VersFormulaires(7), _phrase),
+      ('3 polices en chaîne', _type3EnChaine(3), _phrase),
+    ]) {
+      test(nom, () async {
+        final (code, _) = await ingestionSousDelai(pdf);
+        expect(code, startsWith('texte:'));
+        for (final a in attendus.split('|')) {
+          expect(code, contains(a));
+        }
+      });
+    }
+  });
+
+  group('P2-484 : plus de huit niveaux réels, refus gardé', () {
+    for (final (nom, pdf, motif) in [
+      (
+        'Type3 sur la page et 9 niveaux de formulaires',
+        _formulairesType3(9, dansFormulaires: false, surLaPage: true),
+        _motifImbrication
+      ),
+      (
+        'une Type3 par niveau, 9 niveaux',
+        _formulairesType3(9),
+        _motifImbrication
+      ),
+      (
+        '9 niveaux dessinés par un glyphe',
+        _type3VersFormulaires(9),
+        _motifImbrication
+      ),
+      (
+        // Niveaux réels : le glyphe (1), puis 8 formulaires.
+        '8 niveaux dessinés par un glyphe',
+        _type3VersFormulaires(8),
+        _motifImbrication
+      ),
+      ('12 polices en chaîne', _type3EnChaine(12), _motifImbrication),
+      ('20 polices en chaîne', _type3EnChaine(20), _motifImbrication),
+      (
+        'P1 au bout de 3 polices en chaîne',
+        _type3EnChaine(3, p1: true),
+        pdfRefusalUnsupportedFilter
+      ),
+    ]) {
+      test(nom, () async {
+        final (code, _) = await ingestionSousDelai(pdf);
+        expect(code, motif);
       });
     }
   });
