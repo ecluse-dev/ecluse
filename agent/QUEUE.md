@@ -548,6 +548,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-487 | code | Espace insécable après un mot-clé d'établissement hors voie (« Foyer⍽Les Tilleuls », « Clinique⍽Pasteur » en clair) ; garde `_commenceDansUneVoie` de #824 ; proposition de B (décision 93) | P2-462 | à faire |
 | P2-488 | code | Règle « date + âge » SUR OPTION dans la démo et le sas (désactivée par défaut, case visible « masquer les dates de naissance déduites d'un âge »), ligne dans `LIMITES.md` ; s'applique à #846 (décision 94) | P2-475 | à faire |
 | P2-489 | code | Nom à particule multiple coupé derrière une civilité ou un libellé (« Mme Anne VAN DER BERG » → `[NOM_1] BERG` sur main) ; proposition de B (décision 94) | P2-467 | à faire |
+| P2-490 | mesure | Régénérer `bench/ETAT.md` sur `main` (7 écarts anciens relevés par A, B et la sonde : collisions 670 → 630 jetons, écritures hors référentiel…), sans aucun changement de `lib/` ; délégué par le pilote (décision 94) | — | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4347,4 +4348,12 @@ Chaque tâche commence par le corpus ou les témoins qui montrent le défaut (ca
   passe sous 10 % de faux positifs.
 - P2-489 (`name_detector.dart`, tests, après fusion de #826) : cas de corpus d'abord ; fini quand un nom à
   particule multiple n'est plus coupé derrière une civilité ou un libellé, garde à 0 moins masqué.
+
+### P2-490 — Régénérer `bench/ETAT.md` (mesure, déléguée par le pilote)
+
+La fiche demande expressément la modification de `bench/ETAT.md` (seul fichier prévu, avec la ligne de
+statut). Rejouer `bash bench/etat.sh` en entier sur `main`, puis `python3 bench/controle_etat.py` : chaque
+écart est reporté dans `ETAT.md` avec, dans la PR, la PR fusionnée qui l'explique (ou « origine non
+trouvée »). Fini quand `controle_etat.py` contre le nouveau `ETAT.md` donne 0 écart, et qu'aucun autre
+fichier n'est modifié.
 
