@@ -384,11 +384,12 @@ Uint8List _formulairesNommesAlEnvers(int n) {
 
 /// Témoin de coût de la sonde sur #845 : [pages] pages qui dessinent chacune
 /// [formulaires] formulaires, à ressources propres citant [polices] polices
-/// Type3 ; 200 glyphes communs, qui nomment chacun 100 noms distincts. Les
+/// Type3 ; 200 glyphes communs, qui nomment chacun [noms] noms distincts. Les
 /// polices ont un `/Resources` vide si [vides], aucun sinon.
 Uint8List _glyphesAuxNomsNombreux(
     {int pages = 1,
     int formulaires = 200,
+    int noms = 100,
     required int polices,
     bool vides = false}) {
   final pdf = _nouveau();
@@ -398,7 +399,7 @@ Uint8List _glyphesAuxNomsNombreux(
       pdf.ajouteFlux(
           '',
           latin1.encode('1000 0 d0 $_trait '
-              '${[for (var k = 0; k < 100; k++) '/N${g * 100 + k}'].join()}'))
+              '${[for (var k = 0; k < noms; k++) '/N${g * noms + k}'].join()}'))
   ];
   final procs =
       [for (var g = 0; g < 200; g++) '/g$g ${glyphes[g]} 0 R'].join(' ');
@@ -705,6 +706,13 @@ void main() {
         }
       });
     }
+  });
+
+  // Au-delà de 256 noms par glyphe, la police passait pour tout citer.
+  test('P2-484 : glyphes de 300 noms sur des contenus plats, lus', () async {
+    final (code, _) = await ingestionSousDelai(
+        _glyphesAuxNomsNombreux(polices: 6, formulaires: 20, noms: 300));
+    expect(code, startsWith('texte:$_phrase'));
   });
 
   // Le relevé des noms des glyphes était recopié à chaque glyphe, pour

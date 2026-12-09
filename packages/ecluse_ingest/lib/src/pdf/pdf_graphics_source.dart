@@ -106,6 +106,14 @@ final class _Open implements PdfOpenDocument {
   /// [_fontStreamSizes] (`null` : inconnus, voir [_namesIn]).
   final Map<CosStream, Set<String>?> _procNames = Map.identity();
 
+  /// Noms encore admis dans [_procNames], pour tout le document : borne la
+  /// mémoire du relevé. Au-delà, une procédure nouvelle est « inconnue ».
+  ///
+  /// La borne était de 256 noms **par procédure** : six polices Type3 aux
+  /// glyphes de 300 noms passaient pour citer tout ce que déclare la page, et
+  /// un PDF plat était refusé pour imbrication (P2-484, reprise 1).
+  int _procNamesLeft = _maxGlyphNames;
+
   /// Noms cités par l'ensemble des procédures de glyphe d'un `/CharProcs`,
   /// gardés pour tout le document (voir [_GlyphNames]). Borné en nombre de
   /// noms par [_maxGlyphNames] : au-delà, la réunion n'est pas construite, et
@@ -292,8 +300,11 @@ final class _Open implements PdfOpenDocument {
       final bytes = fontStream(stream);
       if (procNames.containsKey(stream)) return procNames[stream];
       if (bytes == null) return procNames[stream] = _procNames[stream];
-      final names = _namesIn(bytes);
-      if (_fontStreamSizes.containsKey(stream)) _procNames[stream] = names;
+      final names = _namesIn(bytes, _procNamesLeft);
+      if (_fontStreamSizes.containsKey(stream)) {
+        _procNames[stream] = names;
+        _procNamesLeft -= names?.length ?? 0;
+      }
       return procNames[stream] = names;
     }
 
@@ -305,15 +316,18 @@ final class _Open implements PdfOpenDocument {
     final pageGlyphNames = Map<CosDictionary, _GlyphNames>.identity();
     _GlyphNames glyphNames(CosDictionary procs) =>
         pageGlyphNames.putIfAbsent(procs, () {
-          final perProc = [
-            for (final proc in procs.entries.values) namesOfProc(proc)
-          ];
           final known = _glyphNames[procs];
-          if (known != null) return known;
-          final names = _GlyphNames(perProc);
+          if (known != null) {
+            for (final proc in procs.entries.values) {
+              fontStream(proc);
+            }
+            return known;
+          }
+          final names = _GlyphNames(
+              [for (final proc in procs.entries.values) namesOfProc(proc)]);
           if (_glyphNamesCount + names.weight <= _maxGlyphNames) {
             _glyphNamesCount += names.weight;
-            names.merge();
+            names.mergeable = true;
             _glyphNames[procs] = names;
           }
           return names;
@@ -801,17 +815,13 @@ final RegExp _nameEscape = RegExp(r'#([0-9A-Fa-f]{2})');
 /// Relevé des noms cités par un contenu parmi des clés de ressources.
 typedef _Cites = Iterable<String> Function(Iterable<String> keys);
 
-/// Au plus autant de noms distincts gardés pour une procédure de glyphe
-/// ([_namesIn]) : borne la mémoire du relevé.
-const int _maxProcNames = 256;
-
 /// Jetons `/Nom` de [content], décodés comme dans [namesUsedIn] ; `null`
-/// au-delà de [_maxProcNames] noms distincts (tout est alors compté).
-Set<String>? _namesIn(Uint8List content) {
+/// au-delà de [limit] noms distincts (tout est alors compté).
+Set<String>? _namesIn(Uint8List content, int limit) {
   final names = <String>{};
   for (final m in _nameToken.allMatches(latin1.decode(content))) {
     names.add(_decodedName(m.group(1)!));
-    if (names.length > _maxProcNames) return null;
+    if (names.length > limit) return null;
   }
   return names;
 }
@@ -840,24 +850,24 @@ final class _GlyphNames {
   int get weight =>
       _unknown ? 0 : _sets.fold(0, (total, names) => total + names.length);
 
-  /// Réunit les ensembles : la recherche d'un nom ne dépend plus du nombre de
-  /// procédures.
-  void merge() {
-    if (_unknown) {
-      _sets = const [];
-    } else if (_sets.length > 1) {
+  /// Vrai si la réunion des ensembles peut être construite et gardée : elle
+  /// ne l'est qu'à la première recherche utile. La recherche d'un nom ne
+  /// dépend plus alors du nombre de procédures.
+  bool mergeable = false;
+
+  Iterable<String> cites(Iterable<String> keys) {
+    if (_unknown) return keys;
+    if (keys.isEmpty || _sets.isEmpty) return const [];
+    if (mergeable && _sets.length > 1) {
       _sets = [
         {for (final names in _sets) ...names}
       ];
     }
+    return [
+      for (final key in keys)
+        if (_sets.any((names) => names.contains(key))) key
+    ];
   }
-
-  Iterable<String> cites(Iterable<String> keys) => _unknown
-      ? keys
-      : [
-          for (final key in keys)
-            if (_sets.any((names) => names.contains(key))) key
-        ];
 }
 
 /// Contenu exécuté un niveau plus bas que celui qui le cite (formulaire,
