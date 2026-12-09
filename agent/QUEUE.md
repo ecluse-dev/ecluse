@@ -508,7 +508,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-447 | code | Population d'une région : somme des départements pour les 14 régions complètes, refus motivé pour 06, 11, 84, 93 (T4 de `agent/specs/P2-443.md`) (décision 83) | — | fusionnée |
 | P2-448 | code | Palier « région » dans l'échelle du lieu, relu au même palier, mesuré (T5 de `agent/specs/P2-443.md`) (décision 83) | P2-447 | fusionnée |
 | P2-449 | code | Sas : deux en-têtes `Host` (l'étranger en premier) acceptés ; refuser tout `Host` multiple (sonde sur #788, cas 28, fuite ancienne) (décision 83) | P2-442 | bloquée |
-| P2-450 | code | Civilité abrégée absorbée par une adresse ou un établissement : « 12 rue du M. Paul MAS » laisse « Paul MAS » en clair (proposition de B, compte rendu sur #777) ; une seule règle (décision 83) | P2-440 | à faire |
+| P2-450 | code | Civilité abrégée absorbée par une adresse ou un établissement : « 12 rue du M. Paul MAS » laisse « Paul MAS » en clair (proposition de B, compte rendu sur #777) ; une seule règle (décision 83) | P2-440 | fusionnée |
 | P2-451 | code | Coût quadratique de `casse.dart` (ligne 123 : `hasMatch(text.substring(m.end))` à chaque titre ; « Mme et » répété : `Ecluse.redact` 83 s à 512 Kio) → `matchAsPrefix` ; mesure P2-435 (décision 84) | — | fusionnée |
 | P2-452 | code | Coût superlinéaire de `NameDetector` sur le sigle porté comme patronyme introduit par P2-439 (« Mme Claire MAS » répété : 32 s à 1 Mio ; lignes 1894, 976, 1968) ; mesure P2-435 (décision 84) | P2-440 | fusionnée |
 | P2-453 | code | `RangeError` dans `adresse_detector.dart` (ligne 1154, `codeUnitAt(cp - 2)`) sur un code postal précédé de `\r` seul en tête de texte ; la démo laisse passer l'exception jusqu'à `shelf_io` ; mesure P2-435 (décision 84) | — | fusionnée |
