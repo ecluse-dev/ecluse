@@ -1785,11 +1785,55 @@ séparateur (« née le 12 03 1950 »). Elles sont désormais détectées (11 te
 le », « DDN »… toujours obligatoire ; les négatifs restent non détectés : année sur 5 chiffres,
 jour sur 3 chiffres, date sans contexte) ; banc inchangé octet pour octet. **Restent non
 détectées, par choix de périmètre** (le détecteur exige un contexte de naissance et une date
-complète) : une année ou un mois et une année seuls (« née en 1950 », « né en mars 1950 »), une
-date suivie d'un âge sans mot de naissance (« 12/03/1950 (73 ans) »), un âge seul (« âgé de
-73 ans »). Ce sont des quasi-identifiants que le masquage ne retire pas ; le rapport de risque
-(`Ecluse.redact(riskReference: …)`) repère l'âge en chiffres, mais pas une année de naissance
-seule (rappel limité, § 7).
+complète) : une année ou un mois et une année seuls (« née en 1950 », « né en mars 1950 »), un
+âge seul (« âgé de 73 ans »). Ce sont des quasi-identifiants que le masquage ne retire pas ; le
+rapport de risque (`Ecluse.redact(riskReference: …)`) repère l'âge en chiffres, mais pas une
+année de naissance seule (rappel limité, § 7). La date suivie ou précédée d'un âge sans mot de
+naissance (« 12/03/1950 (73 ans) ») est révisée par P2-474, ci-dessous.
+
+**Date de naissance implicite « date + âge » (P2-474, révise P2-34 ; décision 90).** Mesure
+P2-470 rejouée (`Ecluse.redact`, 200 phrases par type, graine 42) : « Mme Quenelle, D, N ans »,
+« Le résident (D) a N ans » et formes voisines laissent, par défaut, la date en clair dans
+**71,5 %** des cas (IC95 % 64,9 à 77,3). Règle ajoutée au détecteur de dates de naissance, active seulement avec une
+**date de référence fournie par l'appelant** (`DateNaissanceDetector(reference: (a, m, j))`),
+jamais lue sur l'horloge. Une date complète (année sur 4 chiffres) est masquée comme date de
+naissance quand, à la fois :
+
+- un âge en années est à au plus 40 caractères, dans la même phrase (ni saut de ligne, ni `.`,
+  `!`, `?` suivi d'un blanc, ni `;`, ni points de suspension entre eux), et **cohérent** avec
+  elle : écart d'au plus un an avec l'âge calculé à la référence ;
+- l'âge et la date se rapportent à **une personne désignée** (reprise 2, deux sondes de #832) : un
+  nom trouvé par le détecteur de noms, ou une civilité au singulier suivie d'un nom, **accolé** à la
+  date (« Mme Quenelle, D, N ans », « Odile Brinquet (D) a N ans ») ou dans la même suite sans
+  autre mot (« Mme Quenelle, N ans, D », « D, N ans, Odile Brinquet »). Un mot entre le nom et la
+  date (« opérée D », « entrée le D ») en fait une date d'événement, sauf devant « âgé(e) de » ou
+  « âge : ». Ne comptent pas : un groupe (« les résidents », « M. et Mme X »), un nom commun (« le
+  patient »), deux mots capitalisés (« Projet Associatif »), un nom d'établissement, de lieu ou
+  de voie (« École Jules Ferry ») ;
+- aucune étiquette de durée, de contrat ou d'âge d'une chose ne précède l'âge (« ancienneté »,
+  « durée », « garantie », « terme », « délai », « bail », « anniversaire », « âge du »…).
+
+Avec la référence injectée, la naissance implicite de P2-470 reste en clair dans **50 %** des cas
+(100 sur 200, contre 143 par défaut). Les deux gabarits qui restent sont « Le résident (D) a N ans »
+(nom commun) et « Quenelle Zorglub - D - N ans » (deux mots inconnus du détecteur de noms). La
+version précédente de la règle les masquait, au prix de 48 à 100 % de faux positifs sur des titres,
+des établissements et des groupes. Faux positifs après reprise 2 : 0 sur 200 dans chacune de douze
+familles de témoins synthétiques adverses (la durée y vaut toujours le temps écoulé depuis la
+date). Dates d'événements, administratives, de tableau et seules inchangées. Règle additive :
+aucun masquage existant n'est retiré.
+
+**Limites.** (1) **Sans date de référence, la règle est inactive** : c'est le cas de
+`Ecluse.redact` par défaut tant que P2-475 n'a pas ajouté le paramètre ; seule une liste de
+détecteurs passée par `detectors:` l'active. (2) **Restent en clair, par prudence** : une date et
+un âge sans personne désignée (« Le 14/03/1958, 68 ans », « Patiente de 68 ans, D », « Elle a 81 ans
+(D) ») ; un nom que le détecteur de noms ne trouve pas, ou qu'il ne connaît que par le dossier ; la
+personne sur une autre ligne ou de l'autre côté d'un `;` (donc les lignes CSV `Nom;D;N ans`) ; un
+nom sans civilité collé derrière un mot (« Concernant Odile Brinquet, D ») ; l'année sur deux
+chiffres, l'âge en lettres ou en mois, l'âge à plus de 40 caractères. (3) « Mme X, D, N ans » où
+N est une durée cohérente par hasard est **toujours** masquée à tort : la forme ne se distingue
+pas d'une naissance (sur-masquage, jamais de fuite). (4) Les listes (étiquettes de durée, verbes de
+cumul, mots d'institution) sont fermées. Tous ces taux viennent de témoins synthétiques écrits par
+l'auteur de la règle : ils ne mesurent pas la fréquence dans des textes réels.
 
 **Civilités abrégées avec point (P2-35).** « Mme. » et « Mlle. » (avec point) ne déclenchaient
 pas la règle de civilité, seules les formes sans point étaient reconnues : un prénom inconnu ou

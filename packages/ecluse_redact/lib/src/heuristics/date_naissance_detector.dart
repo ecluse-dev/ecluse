@@ -1,5 +1,10 @@
 import 'package:ecluse_core/ecluse_core.dart';
+import 'package:ecluse_reid/ecluse_reid.dart' show ReferenceDate;
 
+import 'adresse_detector.dart';
+import 'etablissement_detector.dart';
+import 'name_detector.dart';
+import 'nom_minuscules_detector.dart';
 import 'tableau_csv.dart';
 
 /// Détecteur heuristique de dates de naissance — **v0 de démonstration**.
@@ -18,7 +23,184 @@ import 'tableau_csv.dart';
 /// étiquette après un `|` ou un `;`, ou sur la ligne suivante, ou derrière une
 /// clé de données (`"date_naissance": "…"`, `<naissance>…</naissance>`, `ddn=…`).
 final class DateNaissanceDetector implements EntityDetector {
-  const DateNaissanceDetector();
+  const DateNaissanceDetector({this.reference});
+
+  /// Date de référence injectée par l'appelant (P2-474), jamais l'horloge.
+  ///
+  /// Elle active une règle de plus : une date complète suivie ou précédée,
+  /// dans la même phrase et à au plus [_distanceAge] caractères, d'un âge en
+  /// années **cohérent** avec elle (écart d'au plus un an avec l'âge calculé à
+  /// cette date) est une date de naissance (« Le 14/03/1958, 68 ans »), sans
+  /// mot de naissance. Sans référence, la règle est inactive : un âge ne peut
+  /// être comparé à une date qu'à un instant donné, et lire l'horloge rendrait
+  /// le masquage irreproductible (décision « P2-07 » n° 3).
+  ///
+  /// Une durée comptée depuis une date est toujours cohérente avec elle
+  /// (« Mise en service le 12/03/2016, garantie 10 ans ») : la cohérence ne la
+  /// filtre pas. La règle exige donc que la date et l'âge se rapportent à
+  /// **une** personne désignée (reprise 2, deux sondes de #832) : un empan du
+  /// détecteur de noms, ou une civilité au singulier suivie d'un mot, accolé
+  /// à la date. Un nom commun (« les résidents », « le patient ») ou deux
+  /// mots capitalisés (« Projet Associatif ») n'en sont pas une : la règle ne
+  /// devine jamais un nom. Sans personne désignée, la date reste en clair.
+  final ReferenceDate? reference;
+
+  /// Distance maximale entre la date et l'âge (fiche P2-474).
+  static const int _distanceAge = 40;
+
+  /// Date complète à année sur 4 chiffres, sans contexte (P2-474). L'année
+  /// sur deux chiffres est exclue : son siècle est ambigu, la cohérence avec
+  /// l'âge ne peut pas être vérifiée sans deviner.
+  static final RegExp _dateComplete = RegExp(
+    '(?<![\\d/.\\-])(?:'
+    '(\\d{1,2})$_b*([/\\-.])$_b*(\\d{1,2})$_b*\\2$_b*(\\d{4})'
+    '|(\\d{4})-(\\d{2})-(\\d{2})'
+    '|(\\d{1,2})(?:er|ᵉʳ)?$_b+(${_moisFrancais.join('|')})$_b+(\\d{4})'
+    ')(?![\\d/\\-]|\\.\\d)',
+    caseSensitive: false,
+  );
+
+  /// Mois français en toutes lettres, dans l'ordre (index + 1 = numéro).
+  static const _moisFrancais = [
+    'janvier', 'f[ée]vrier', 'mars', 'avril', 'mai', 'juin', 'juillet',
+    'ao[ûu]t', 'septembre', 'octobre', 'novembre', 'd[ée]cembre', //
+  ];
+
+  static final List<RegExp> _moisLus = [
+    for (final m in _moisFrancais) RegExp('^$m\$', caseSensitive: false),
+  ];
+
+  /// Âge en années : « 68 ans », « 1 an », nombre isolé.
+  static final RegExp _age = RegExp(
+    '(?<![\\wÀ-ÿ.,/\\-])(\\d{1,3})$_b*ans?(?![\\wÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  /// Mot qui fait d'un « N ans » une durée et non un âge (« depuis 3 ans »,
+  /// « il y a 2 ans », « pour 3 ans »), juste avant le nombre.
+  static final RegExp _avantDuree = RegExp(
+    '(?<![\\wÀ-ÿ])(?:depuis|il$_b+y$_b+a|pendant|durant|dans|sous|pour|'
+    'apr[èe]s|avant|en|sur|à|de|d[\'’]|voil[àa]|environ|plus$_b+de|'
+    'moins$_b+de|tous$_b+les|chaque|(?:dur[ée]e|anciennet[ée]|d[ée]lai)$_b*:)$_b*\$',
+    caseSensitive: false,
+  );
+
+  /// Tournure qui ne peut introduire qu'un âge : « âgé(e) de », « âge : ».
+  /// Avec une personne désignée dans la phrase, elle l'emporte sur « le » ou
+  /// « du » devant la date (« Mme X, entrée le D, âgée de 67 ans »).
+  static final RegExp _avantAgeExplicite = RegExp(
+    '(?<![\\wÀ-ÿ])(?:[aâ]g[ée]e?$_b+de|[aâ]ge$_b*:)$_b*\$',
+    caseSensitive: false,
+  );
+
+  /// Civilité au singulier suivie d'un mot qui n'est ni un article ni « et »
+  /// (« Mme zorglub ») : « Madame la directrice » ne désigne pas un nom.
+  static final RegExp _civilite = RegExp(
+    '(?<![\\wÀ-ÿ])(?:(?:M|Dr|Pr)\\.|Mme|Mlle|Mr|Madame|Monsieur|Mademoiselle|'
+    'Docteur)$_b+(?!(?:le|la|les|un|une|de|du|des|et)(?![\\wÀ-ÿ])|l[\'’])'
+    '[A-Za-zÀ-ÖØ-öø-ÿ][\\wÀ-ÿ\'’\\-]+',
+    caseSensitive: false,
+  );
+
+  /// Civilité en tête d'un empan du détecteur de noms.
+  static final RegExp _civiliteEnTete = RegExp(
+    '^(?:(?:M|Dr|Pr)\\.|(?:Mme|Mlle|Mr|Madame|Monsieur|Mademoiselle|Docteur)'
+    '(?![\\wÀ-ÿ]))',
+    caseSensitive: false,
+  );
+
+  /// Pluriel ou groupe : en tête d'un empan (« Mmes X et Y »), ou juste avant
+  /// lui (« M. et Mme X »).
+  static final RegExp _groupeEnTete = RegExp(
+    '^(?:MM\\.|Mmes|Mlles|Messieurs|Mesdames|Mesdemoiselles)(?![\\wÀ-ÿ])|'
+    '$_b(?:et|&)$_b',
+    caseSensitive: false,
+  );
+  static final RegExp _groupeAvant = RegExp(
+    '(?:[^,\\s]$_b+(?:et|&)|(?<![\\wÀ-ÿ])(?:MM\\.|Mmes|Mlles|Messieurs|'
+    'Mesdames|Mesdemoiselles))$_b+\$',
+    caseSensitive: false,
+  );
+
+  /// Mot collé devant un nom sans civilité : « rue Jean Moulin », « Projet
+  /// Marie Quenelle » ne désignent pas une personne ; « la résidente Marie
+  /// Quenelle » si.
+  static final RegExp _motAvant = RegExp('[\\wÀ-ÿ\'’]$_b*\$');
+  static final RegExp _roleAvant = RegExp(
+    '(?<![\\wÀ-ÿ])(?:patiente?|r[ée]sidente?|usag(?:er|[èe]re)|'
+    'b[ée]n[ée]ficiaire|madame|monsieur)$_b+\$',
+    caseSensitive: false,
+  );
+
+  /// Institution ou lieu en tête d'un empan du détecteur de noms (« École
+  /// Jules Ferry », « Saint Claude ») : le nom propre n'y désigne pas une
+  /// personne. Liste fermée, en plus des empans du détecteur
+  /// d'établissements.
+  static final RegExp _institutionEnTete = RegExp(
+    '^(?:[ée]coles?|coll[èe]ge|lyc[ée]e|universit[ée]|institut|centre|maison|'
+    'foyer|r[ée]sidence|clinique|h[ôo]pital|fondation|association|soci[ée]t[ée]|'
+    'entreprise|atelier|service|p[ôo]le|unit[ée]|pavillon|b[âa]timent|salle|'
+    'espace|jardin|parc|stade|gymnase|cr[èe]che|mairie|commune|rue|avenue|'
+    'boulevard|place|square|impasse|all[ée]e|chemin|quai|pont|mont|saint|'
+    'sainte|st|ste|ch[âa]teau)(?![\\wÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  /// Séparateurs permis entre une personne, une date et un âge accolés :
+  /// blancs, ponctuation, parenthèses, cellules. Le `;` n'en est pas un.
+  static const String _sepAccole = '[ \\t\\u00A0\\u202F,:|()\\[\\]\\-–—]*';
+
+  static final RegExp _seulementSeparateurs = RegExp('^$_sepAccole\$');
+
+  /// Idem, devant un âge : « (D) a 68 ans », « D, âgée de 68 ans ».
+  static final RegExp _versAge = RegExp(
+    '^$_sepAccole(?:(?:(?:il|elle)$_b+)?a|soit|(?:est$_b+)?[aâ]g[ée]e?$_b+de|'
+    '[aâ]ge$_b*:)?$_sepAccole\$',
+    caseSensitive: false,
+  );
+
+  /// Étiquette de durée, de contrat ou d'âge d'une chose (reprise 1) : avant
+  /// l'âge, elle fait du « N ans » une durée (« Ancienneté 10 ans »,
+  /// « Bail signé le …, renouvelé, 10 ans », « Âge du dossier 10 ans »).
+  static final RegExp _etiquetteDuree = RegExp(
+    '(?<![\\wÀ-ÿ])(?:anciennet[ée]|dur[ée]e|validit[ée]|garantie|terme|'
+    'p[ée]riode|d[ée]lai|engagement|renouvel[\\wÀ-ÿ]*|anniversaire|noces|'
+    'bail|contrat|cdd|cdi|mandat|convention|agr[ée]ment|abonnement|'
+    'pr[ée]avis|amortissement|[aâ]ge$_b+(?:du|des|de$_b+la|de$_b+l)|'
+    'franchi[\\wÀ-ÿ]*|mari[ée]e?s|mariage|cr[ée][ée]e?s?|cr[ée]ation|'
+    'inaugur[\\wÀ-ÿ]*|ouverture|fond[ée]e?s?|fondation|mise$_b+en$_b+service|'
+    'acquis[\\wÀ-ÿ]*|construit[\\wÀ-ÿ]*|pose)(?![\\wÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  /// Verbe de cumul ou mot de suivi devant l'âge : « totalise 26 ans »,
+  /// « cumule 3 ans », « suivi 3 ans » (reprise 1).
+  static final RegExp _avantCumul = RegExp(
+    '(?<![\\wÀ-ÿ])(?:(?:totalis|cumul|compt|comptabilis|affich)'
+    '(?:e|es|ent|ait|aient|ant)|suivie?s?|recul|prise$_b+en$_b+charge)$_b*\$',
+    caseSensitive: false,
+  );
+
+  /// Distance, avant le premier des deux (date ou âge), où une étiquette de
+  /// durée est cherchée (« Mise en service le 12/03/2016 »).
+  static const int _distanceEtiquette = 30;
+
+  /// Portée maximale de la phrase autour de la date et de l'âge, de chaque
+  /// côté, pour chercher une personne : borne le coût.
+  static const int _porteePhrase = 120;
+
+  /// Suite qui fait d'un « N ans » une durée (« 2 ans plus tard »).
+  static final RegExp _apresDuree = RegExp(
+    '^$_b*(?:plus$_b+(?:tard|t[ôo]t)|apr[èe]s|auparavant|avant|de$_b|d[\'’])',
+    caseSensitive: false,
+  );
+
+  /// Fin de phrase ou de ligne. Un `;` en est une (reprise 2 : « Mme X ;
+  /// D ; programme 14 ans »), comme les points de suspension (U+2026) ; un
+  /// `.` collé au mot suivant ou celui d'une civilité abrégée, non.
+  static final RegExp _finDePhrase = RegExp(
+    '[\\n\\r;\\u2026]|(?<!(?<![\\wÀ-ÿ])(?:M|MM|Dr|Pr|Me))[.!?](?=\\s)',
+  );
 
   @override
   EntityType get type => EntityType.dateNaissance;
@@ -151,6 +333,246 @@ final class DateNaissanceDetector implements EntityDetector {
         ),
       );
     }
+    final ref = reference;
+    if (ref != null) _ajouteNaissancesImplicites(text, ref, results);
     return results;
+  }
+
+  /// Règle « date + âge » (P2-474). Additive : n'ajoute qu'une date qui ne
+  /// chevauche aucune entité déjà trouvée.
+  void _ajouteNaissancesImplicites(
+      String text, ReferenceDate ref, List<DetectedEntity> results) {
+    final ages = <(int, int, int, bool)>[];
+    for (final m in _age.allMatches(text)) {
+      final avant = text.substring(m.start < 24 ? 0 : m.start - 24, m.start);
+      final explicite = _avantAgeExplicite.hasMatch(avant);
+      if (!explicite &&
+          (_avantDuree.hasMatch(avant) || _avantCumul.hasMatch(avant))) {
+        continue;
+      }
+      final fin = m.end + 16 > text.length ? text.length : m.end + 16;
+      if (_apresDuree.hasMatch(text.substring(m.end, fin))) continue;
+      ages.add((m.start, m.end, int.parse(m.group(1)!), explicite));
+    }
+    if (ages.isEmpty) return;
+    final deja = [...results]..sort((a, b) => a.start.compareTo(b.start));
+    // Les noms ne sont cherchés qu'au premier couple date + âge cohérent.
+    List<(int, int)>? personnes;
+    for (final m in _dateComplete.allMatches(text)) {
+      final date = _lireDate(m);
+      if (date == null) continue;
+      final calcule = _ageA(date, ref);
+      if (calcule == null) continue;
+      if (_chevauche(deja, m.start, m.end)) continue;
+      for (final (aDebut, aFin, explicite)
+          in _agesCoherents(text, ages, m.start, m.end, calcule)) {
+        personnes ??= _personnesDesignees(text);
+        if (!_designe(
+            text, personnes, m.start, m.end, aDebut, aFin, explicite)) {
+          continue;
+        }
+        results.add(
+          DetectedEntity(
+            type: EntityType.dateNaissance,
+            start: m.start,
+            end: m.end,
+            value: m.group(0)!,
+            confidence: 0.6,
+          ),
+        );
+        break;
+      }
+    }
+  }
+
+  /// Les âges de [ages] (triés par début) cohérents avec [calcule], à au plus
+  /// [_distanceAge] caractères de `[debut, fin)`, dans la même phrase, sans
+  /// étiquette de durée devant eux.
+  static Iterable<(int, int, bool)> _agesCoherents(String text,
+      List<(int, int, int, bool)> ages, int debut, int fin, int calcule) sync* {
+    // Premier âge qui finit au plus tôt à `debut - _distanceAge`.
+    var lo = 0;
+    var hi = ages.length;
+    final borne = debut - _distanceAge;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (ages[mid].$1 < borne) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    for (var i = lo > 0 ? lo - 1 : 0; i < ages.length; i++) {
+      final (aDebut, aFin, age, explicite) = ages[i];
+      if (aDebut > fin + _distanceAge) break;
+      final String entre;
+      if (aDebut >= fin) {
+        entre = text.substring(fin, aDebut);
+      } else if (aFin <= debut) {
+        entre = text.substring(aFin, debut);
+      } else {
+        continue;
+      }
+      if (entre.length > _distanceAge) continue;
+      if (_finDePhrase.hasMatch(entre)) continue;
+      if ((age - calcule).abs() > 1) continue;
+      final premier = aDebut < debut ? aDebut : debut;
+      final (phraseDebut, _) = _phrase(text, premier, premier);
+      final etiquette = text.substring(
+          premier - _distanceEtiquette > phraseDebut
+              ? premier - _distanceEtiquette
+              : phraseDebut,
+          aDebut);
+      if (_etiquetteDuree.hasMatch(etiquette)) continue;
+      yield (aDebut, aFin, explicite);
+    }
+  }
+
+  /// Empans des personnes désignées dans [text], triés : ceux du détecteur de
+  /// noms et les civilités suivies d'un mot, hors établissements et adresses
+  /// (« Résidence Marie Curie »), groupes (« M. et Mme X ») et noms sans
+  /// civilité collés derrière un mot (« rue Jean Moulin »).
+  static List<(int, int)> _personnesDesignees(String text) {
+    final exclus = [
+      ...const EtablissementDetector().detect(text),
+      ...const AdresseDetector().detect(text),
+    ];
+    final candidats = [
+      for (final e in const NameDetector().detect(text))
+        if (e.type == EntityType.nom) (e.start, e.end),
+      for (final e in const NomMinusculesDetector().detect(text))
+        if (e.type == EntityType.nom) (e.start, e.end),
+      for (final m in _civilite.allMatches(text)) (m.start, m.end),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    final triees = [...exclus]..sort((a, b) => a.start.compareTo(b.start));
+    // Fins cumulées : les empans de deux détecteurs peuvent se chevaucher.
+    final gardees = <(int, int)>[];
+    var i = 0;
+    var finMax = 0;
+    for (final (d, f) in candidats) {
+      while (i < triees.length && triees[i].start <= d) {
+        if (triees[i].end > finMax) finMax = triees[i].end;
+        i++;
+      }
+      if (finMax > d) continue;
+      if (i < triees.length && triees[i].start < f) continue;
+      final empan = text.substring(d, f);
+      if (_groupeEnTete.hasMatch(empan)) continue;
+      if (_institutionEnTete.hasMatch(empan)) continue;
+      final avant = text.substring(d < 24 ? 0 : d - 24, d);
+      if (_groupeAvant.hasMatch(avant)) continue;
+      if (!_civiliteEnTete.hasMatch(empan) &&
+          _motAvant.hasMatch(avant) &&
+          !_roleAvant.hasMatch(avant)) {
+        continue;
+      }
+      gardees.add((d, f));
+    }
+    return gardees;
+  }
+
+  /// Vrai si la date `[dDebut, dFin)` et l'âge `[aDebut, aFin)` se rapportent
+  /// à une personne de [personnes].
+  ///
+  /// La date suit la personne (« Mme X, D, …, N ans »), ou les trois se
+  /// suivent sans autre mot, dans un autre ordre (« Mme X, N ans, D » ;
+  /// « D, N ans, X » et « N ans, X, D » en tête de phrase). « Mme X, opérée
+  /// D » est une date d'événement, quel que soit le mot entre les deux.
+  static bool _designe(String text, List<(int, int)> personnes, int dDebut,
+      int dFin, int aDebut, int aFin, bool explicite) {
+    final ageApres = aDebut >= dFin;
+    final lo = ageApres ? dDebut : aDebut;
+    final hi = ageApres ? aFin : dFin;
+    final (pDebut, pFin) = _phrase(text, lo, hi);
+    var i = 0;
+    var j = personnes.length;
+    while (i < j) {
+      final mid = (i + j) >> 1;
+      if (personnes[mid].$1 < pDebut) {
+        i = mid + 1;
+      } else {
+        j = mid;
+      }
+    }
+    bool separe(int a, int b) =>
+        a <= b && _seulementSeparateurs.hasMatch(text.substring(a, b));
+    bool versAge(int a, int b) =>
+        a <= b && _versAge.hasMatch(text.substring(a, b));
+    for (; i < personnes.length && personnes[i].$1 < pFin; i++) {
+      final (d, f) = personnes[i];
+      if (explicite) return true;
+      if (separe(f, dDebut)) return true; // X, D … N ans ; N ans, X, D
+      if (ageApres) {
+        if (!separe(pDebut, dDebut)) continue; // « le D » : un événement
+        if (versAge(dFin, aDebut) && separe(aFin, d)) return true;
+        if (separe(dFin, d) && versAge(f, aDebut)) return true;
+      } else if (separe(aFin, dDebut)) {
+        if (versAge(f, aDebut)) return true; // X, N ans, D
+        if (separe(pDebut, aDebut) && separe(dFin, d)) return true;
+      }
+    }
+    return false;
+  }
+
+  /// Bornes de la phrase qui contient `[lo, hi)`, limitées à [_porteePhrase]
+  /// caractères de chaque côté.
+  static (int, int) _phrase(String text, int lo, int hi) {
+    final debut = lo - _porteePhrase < 0 ? 0 : lo - _porteePhrase;
+    final fin =
+        hi + _porteePhrase > text.length ? text.length : hi + _porteePhrase;
+    var phraseDebut = debut;
+    var phraseFin = fin;
+    final fenetre = text.substring(debut, fin);
+    for (final f in _finDePhrase.allMatches(fenetre)) {
+      final s = debut + f.start;
+      final e = debut + f.end;
+      if (e <= lo) {
+        phraseDebut = e;
+      } else if (s >= hi) {
+        phraseFin = s;
+        break;
+      }
+    }
+    return (phraseDebut, phraseFin);
+  }
+
+  /// Lit la date de [m] en (année, mois, jour) ; `null` si elle n'existe pas.
+  static (int, int, int)? _lireDate(RegExpMatch m) {
+    final int a, mo, j;
+    if (m.group(4) != null) {
+      j = int.parse(m.group(1)!);
+      mo = int.parse(m.group(3)!);
+      a = int.parse(m.group(4)!);
+    } else if (m.group(5) != null) {
+      a = int.parse(m.group(5)!);
+      mo = int.parse(m.group(6)!);
+      j = int.parse(m.group(7)!);
+    } else {
+      j = int.parse(m.group(8)!);
+      final nom = m.group(9)!;
+      final i = _moisLus.indexWhere((r) => r.hasMatch(nom));
+      if (i < 0) return null;
+      mo = i + 1;
+      a = int.parse(m.group(10)!);
+    }
+    if (mo < 1 || mo > 12 || j < 1) return null;
+    const jours = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    if (j > jours[mo - 1]) return null;
+    if (mo == 2 && j == 29 && !_bissextile(a)) return null;
+    return (a, mo, j);
+  }
+
+  static bool _bissextile(int a) =>
+      a % 4 == 0 && (a % 100 != 0 || a % 400 == 0);
+
+  /// Âge révolu à [ref] d'une personne née à [date] ; `null` si la date est
+  /// postérieure à la référence.
+  static int? _ageA((int, int, int) date, ReferenceDate ref) {
+    final (a, m, j) = date;
+    final (ra, rm, rj) = ref;
+    if (a > ra || (a == ra && (m > rm || (m == rm && j > rj)))) return null;
+    var age = ra - a;
+    if (rm < m || (rm == m && rj < j)) age--;
+    return age;
   }
 }

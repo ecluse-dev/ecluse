@@ -999,6 +999,12 @@ n'a pas de prédiction (jamais 0 sur un échec). `--arbres AVANT APRES` compare
 deux arbres de prédictions déjà produits (c'est le mode des tests,
 `python3 -m unittest test_garde_couverture`).
 
+Option `--liste` (P2-486), en tête (`bash bench/garde_couverture.sh --liste
+origin/main HEAD`, ou `--liste --arbres AVANT APRÈS`) : sous chaque jeu où un
+document change, ajoute la liste **complète** des identifiants moins et plus
+masqués (la sortie par défaut n'en montre que dix). La sortie par défaut et les
+codes de sortie ne changent pas ; toujours des identifiants, jamais un texte.
+
 **Limite : la garde ne voit que ce que les corpus contiennent.** Un défaut qu'aucun
 corpus ne provoque lui échappe, et un changement qui masque moins *seulement*
 sur une forme absente des corpus sort « 0 moins masqué ». Exemple mesuré :

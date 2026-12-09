@@ -532,13 +532,20 @@ tâches copiées ici sont prises par l'agent.
 | P2-471 | code | Rapport de risque : signaler les fonctions du médico-social (liste fermée : moniteur d'atelier, éducateur spécialisé, référent éducatif, AES/AMP, mandataire judiciaire, tuteur, curateur…) et la mention d'une mesure de protection comme indices identifiants, sans calcul de rareté ; constat P2-444, arbitrage du mainteneur (décision 89) | P2-469, P2-470 | fusionnée |
 | P2-472 | code | `ROADMAP.md` aligné sur le code (écarts E1 à E10 de la spec P2-443), dont la promesse « aucun recoupement possible » entre dossiers ; vert = critère écrit rempli, limite restante documentée dans la puce ; arbitrage du mainteneur (décision 89) | P2-471 | fusionnée |
 | P2-473 | code | `LIMITES.md` : la colonne « Date » nue d'un tableau reste en clair (dates d'événements, cohérent avec P2-07 n° 7), avec le risque des petites structures ; option de masquage seulement si un client la demande ; arbitrage du mainteneur (décision 90) | P2-472 | fusionnée |
-| P2-474 | code | Date de naissance implicite « date + âge » sans mot de naissance (« Le 14/03/1958, 68 ans ») : 75 % en clair (mesure P2-470) ; masquer la date quand un âge cohérent avec elle la suit ou la précède dans la même phrase ; révise le choix de périmètre P2-34 (LIMITES § 5.2.5) ; arbitrage du mainteneur (décision 90) | P2-470 | à faire |
+| P2-474 | code | Date de naissance implicite « date + âge » sans mot de naissance (« Le 14/03/1958, 68 ans ») : 75 % en clair (mesure P2-470) ; masquer la date quand un âge cohérent avec elle la suit ou la précède dans la même phrase ; révise le choix de périmètre P2-34 (LIMITES § 5.2.5) ; arbitrage du mainteneur (décision 90) | P2-470 | fusionnée |
 | P2-475 | code | `Ecluse.redact` reçoit une date de référence optionnelle (`dateDeReference`) transmise au détecteur de dates de naissance ; l'application (démo, sas) la fournit à sa frontière, le cœur n'appelle jamais l'horloge ; branche P2-474 sur le chemin par défaut des applications (question de l'agent C sur #832) (décision 91) | P2-474 | à faire |
 | P2-476 | mesure | Rappel et faux signalements des indices médico-sociaux de P2-471 (corpus synthétique de 200 textes, fonctions de la liste, hors liste, « tuteur de stage »), chemin `Ecluse.redact(riskReference: …)` ; proposition de A (décision 91) | P2-471 | fusionnée |
 | P2-477 | mesure | Fonction absorbée dans le jeton de nom (« L'AMP Sophie Brunet » → `[NOM_1]`) : le rapport de risque ne la voit plus ; part des documents concernés ; proposition de A (décision 91) | P2-471 | fusionnée |
 | P2-478 | mesure | Établissements médico-sociaux nommés sans sigle (« foyer Les Tilleuls », « clinique des Cerisiers ») laissés en clair, par type de structure ; proposition de A (décision 91) | — | fusionnée |
 | P2-479 | mesure | Colonne « Date » nue par le chemin tableau d'`ecluse_ingest` (CSV, DOCX à tableau), comparée au texte brut de P2-470 ; proposition de A (décision 91) | P2-473 | fusionnée |
 | P2-480 | mesure | T6 de `agent/specs/P2-443.md` : part des documents à plusieurs personnes rendus « non évaluables » par le rapport de risque, deux pistes chiffrées ; proposition de A (décision 91) | — | fusionnée |
+| P2-481 | code | Indices médico-sociaux : trait d'union (« moniteur-éducateur ») et exclusion des faux signalements (« tuteur de stage », « tutelle » d'une institution, sans toucher « sous tutelle ») ; mesure P2-476 (décision 92) | P2-476 | à faire |
+| P2-482 | code | Établissements médico-sociaux nommés avec le type en minuscules (« le foyer Les Tilleuls ») et formes longues MAS / ESAT ; dédoublonner les listes copiées entre #824, #826 et #828 ; mesure P2-478 (décision 92) | P2-478, P2-462, P2-463, P2-467 | à faire |
+| P2-483 | code | Sigle de fonction en capitales après « l' » absorbé dans le jeton de nom (« L'AMP Sophie Brunet ») : le sigle sort de l'empan du nom, le nom reste masqué ; mesure P2-477 (décision 92) | P2-477, P2-467 | à faire |
+| P2-484 | code | PDF : sur-refus de P2-466 (police Type3 sans `/Resources`, 9 refus sur 22 ; page plate refusée dès 9 polices Type3) ; une Type3 sans ressources ne compte pas comme un niveau d'imbrication (décision 92) | P2-466 | à faire |
+| P2-485 | code | Corpus de garde « sigle du soin + mot » (`bench/`) : la garde de couverture ne voit pas « CMP Mars », « CMP Lundi » ; proposition de B (décision 92) | P2-463 | fusionnée |
+| P2-486 | code | Garde de couverture : option qui liste tous les identifiants de documents moins ou plus masqués (comptes et identifiants seulement, jamais le texte) ; proposition de B (décision 93) | — | fusionnée |
+| P2-487 | code | Espace insécable après un mot-clé d'établissement hors voie (« Foyer⍽Les Tilleuls », « Clinique⍽Pasteur » en clair) ; garde `_commenceDansUneVoie` de #824 ; proposition de B (décision 93) | P2-462 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4303,4 +4310,29 @@ rendu). Détail de chaque mesure dans le compte rendu de l'agent A sur #829 et #
   clinique, résidence), un cas de corpus par type ;
 - P2-479 : colonne « Date » nue par le chemin tableau d'`ecluse_ingest`, comparée au texte brut ;
 - P2-480 : T6 de la spec P2-443 (documents à plusieurs personnes « non évaluables »).
+
+### P2-481 à P2-485 — Suites des mesures et des sondes (décision 92)
+
+Chaque tâche commence par le corpus ou les témoins qui montrent le défaut (cas de corpus), garde de couverture
+à 0 document moins masqué, budget de faux positifs < 10 % par famille (décision 88).
+- P2-481 (`packages/ecluse_reid/lib/src/indices_medico_social.dart`, tests) : corpus P2-476 ; fini quand les faux
+  signalements tombent sous 20 % des gabarits, rappel de la liste 60/60 gardé, texte envoyé au LLM inchangé.
+  N'ajoute aucune fonction à la liste fermée (décision 89) : la liste des fonctions manquantes va au mainteneur.
+- P2-482 (`etablissement_detector.dart`, après fusion de #824, #826 et #828) : corpus P2-478 (210 + 60 fuites) ;
+  faux positifs mesurés d'abord sur « le foyer fiscal », « la résidence principale », « la clinique vétérinaire »,
+  « une maison d'accueil » ; listes dédoublonnées.
+- P2-483 (`name_detector.dart`, après fusion de #826) : corpus P2-477 (21 textes) ; le nom reste masqué.
+- P2-484 (`packages/ecluse_ingest`, PDF) : témoins de la sonde de #834 ; refus explicite gardé au-delà de 8 vrais
+  niveaux de formulaires ; aucune perte silencieuse.
+- P2-485 (`bench/`, générateur et scoreur, déclaration dans `garde_couverture.sh`) : fini quand la garde entre
+  la base et l'ancienne tête de #828 voit les témoins de la sonde en « moins masqués ».
+
+### P2-486 et P2-487 — Propositions de B (décision 93)
+
+- P2-486 (`bench/garde_couverture.sh`, `bench/comparaison_couverture.py`, tests) : une option imprime la liste
+  complète des identifiants par jeu (jamais le texte) ; fini quand elle est testée et que la sortie par défaut
+  est inchangée.
+- P2-487 (`etablissement_detector.dart`, tests, après fusion de #824) : insécable admise après tout mot-clé
+  d'établissement SEULEMENT hors voie ; fini quand Q1 à Q10 de la sonde de #824 restent à l'état de `main`,
+  « Foyer⍽Les Tilleuls » est masqué, garde à 0 moins masqué, coût ≤ 2 × `main` à 64 Kio.
 
