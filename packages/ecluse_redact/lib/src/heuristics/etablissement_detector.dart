@@ -1,6 +1,8 @@
 import 'package:ecluse_core/ecluse_core.dart';
 
+import 'communes_par_departement.dart';
 import 'etablissement_keywords.dart';
+import 'french_first_names.dart';
 
 /// Détecteur heuristique de noms d'établissements — **v0 de
 /// démonstration**.
@@ -49,7 +51,16 @@ import 'etablissement_keywords.dart';
 /// P2-326). La liste ne s'élargit pas : une forme n'est reconnue que si sa
 /// forme normalisée est exactement celle d'un mot de [motsGeneriques].
 final class EtablissementDetector implements EntityDetector {
-  const EtablissementDetector();
+  /// [lectureAjoutee] faux (défaut) : la lecture de `main`, octet pour octet
+  /// (même motif, mêmes filtres). Vrai : la lecture de P2-462 (insécables,
+  /// mot outil devant le sigle, garde des voies, mots qui ne sont pas des
+  /// lieux). `Ecluse.redact` en fait l'UNION avec la lecture de `main`
+  /// (additive par construction, reprise 3/5 de #824) : la seconde instance ne
+  /// retire jamais un caractère que la première ou un autre détecteur masque.
+  const EtablissementDetector({this.lectureAjoutee = false});
+
+  /// Voir le constructeur.
+  final bool lectureAjoutee;
 
   /// Mots génériques (en minuscules) qui, seuls derrière un type en toutes
   /// lettres, ne forment pas un nom d'établissement. Liste fermée et
@@ -124,7 +135,17 @@ final class EtablissementDetector implements EntityDetector {
   // segment du nom : un nom d'établissement ne traverse jamais un saut de
   // ligne dans un document réel — `\s` matcherait aussi le saut de ligne
   // et fusionnerait deux entités sans rapport (bug corrigé précédemment).
-  static final RegExp _pattern = RegExp(
+  /// Sigles du soin (types de P2-454 écrits en capitales) : seuls à tolérer une
+  /// espace insécable avant le nom.
+  static final List<String> _sigles = [
+    for (final k in etablissementTypesDuSoin)
+      if (k == k.toUpperCase()) k,
+  ];
+
+  /// Lecture de `main` (avant P2-462), **inchangée** : c'est la lecture par
+  /// défaut de toutes les instances, y compris celles que `NameDetector`,
+  /// `AdresseDetector` et `MinusculesRecapitaliseDetector` construisent.
+  static final RegExp _patternMain = RegExp(
     r'(?<![\wÀ-ÿ])'
     // Les types de P2-454 en dernier : un mot-clé déjà connu garde la main à
     // la même position.
@@ -135,6 +156,25 @@ final class EtablissementDetector implements EntityDetector {
     ].join('|')})'
     // Nom entre guillemets (« Les Tilleuls », "Les Tilleuls") ou nu.
     '[ \\t]+(?:["«“][ \\t]?$_segment(?:[ \\t]+$_segment)*[ \\t]?["»”]'
+    '|$_segment(?:[ \\t]+$_segment)*)',
+  );
+
+  /// Lecture ajoutée par P2-462 ([lectureAjoutee]). L'espace insécable
+  /// (U+00A0) et l'insécable fine (U+202F) sont tolérées entre un SIGLE du soin
+  /// et son nom, et à l'intérieur des guillemets français (« Les Tilleuls »).
+  /// Elles ne le sont PAS après les autres mots-clés (« Centre », « Clinique »,
+  /// « Foyer »…) : dans « 12 rue du Centre⍽Hospitalier » le mot-clé est un nom
+  /// de voie. Le blanc entre les segments du nom ne change pas.
+  static final RegExp _pattern = RegExp(
+    r'(?<![\wÀ-ÿ])'
+    '(?:${[
+      ..._keywords,
+      ...etablissementKeywordsMinuscules,
+      ...etablissementTypesDuSoin
+    ].join('|')})'
+    '(?:[ \\t]+|(?<=${_sigles.join('|')})[ \\t\u00A0\u202F]+)'
+    '(?:["«“][ \\t\u00A0\u202F]?$_segment(?:[ \\t]+$_segment)*'
+    '[ \\t\u00A0\u202F]?["»”]'
     '|$_segment(?:[ \\t]+$_segment)*)',
   );
 
@@ -166,7 +206,17 @@ final class EtablissementDetector implements EntityDetector {
   /// Blanc horizontal puis mot qui commence par une majuscule, juste avant la
   /// position (lu à rebours : jamais de copie du texte).
   static final RegExp _motCapitaliseAvant =
-      RegExp(r"[A-ZÀ-ÖØ-ÞŒ][\wÀ-ÿ'’\-]*[ \t\u00A0\u202F]+$");
+      RegExp(r"([A-ZÀ-ÖØ-ÞŒ][\wÀ-ÿ'’\-]*)[ \t\u00A0\u202F]+$");
+
+  /// Mots outils qui ouvrent une phrase ou un syntagme (« Au CMP de Lure »,
+  /// « Le CMP Vesoul », « Rendez-vous CMP Vesoul ») : un mot capitalisé de cette
+  /// liste n'est pas un prénom ni un nom, la garde de P2-454 ne s'y applique
+  /// pas (P2-462). Liste fermée, sans le moindre nom propre.
+  static const Set<String> _motsOutils = {
+    'au', 'aux', 'le', 'la', 'les', 'un', 'une', 'du', 'des', 'chez', 'vers', //
+    'dans', 'sur', 'par', 'pour', 'depuis', 'après', 'avant', 'via', 'en', //
+    'à', 'ce', 'cet', 'cette', 'notre', 'votre', 'rendez-vous', //
+  };
 
   /// Vrai si [match] ouvre par l'un des types de P2-454 ET se lit derrière un
   /// mot capitalisé de la même ligne (« Mme Claire Martin CMP », « Léa SAVS
@@ -175,7 +225,8 @@ final class EtablissementDetector implements EntityDetector {
   /// commencerait au sigle chevaucherait ce nom et, plus longue, le ferait
   /// disparaître (le prénom repasserait en clair). Règle additive : le sigle
   /// n'est pas lu ici, la sortie reste celle de `main`.
-  static bool _typeDuSoinDerriereUnMot(String text, RegExpMatch match) {
+  static bool _typeDuSoinDerriereUnMot(String text, RegExpMatch match,
+      {required bool lectureAjoutee}) {
     final nom = match.group(0)!;
     var estDuSoin = false;
     for (final k in etablissementTypesDuSoin) {
@@ -193,9 +244,255 @@ final class EtablissementDetector implements EntityDetector {
         return false;
       }
     }
+    return _motCapitaliseDevant(text, match) != null &&
+        (!lectureAjoutee || !_gardeLevee(text, match));
+  }
+
+  /// Mot capitalisé qui précède [match] sur la même ligne, ou `null`.
+  static String? _motCapitaliseDevant(String text, RegExpMatch match) {
     final debut = match.start;
     final gauche = text.substring(debut - 40 < 0 ? 0 : debut - 40, debut);
-    return _motCapitaliseAvant.hasMatch(gauche);
+    return _motCapitaliseAvant.firstMatch(gauche)?.group(1);
+  }
+
+  /// Vrai si la garde de P2-454 est levée parce que le mot capitalisé devant
+  /// le sigle est un mot outil (P2-462).
+  static bool _gardeLevee(String text, RegExpMatch match) {
+    final mot = _motCapitaliseDevant(text, match);
+    return mot != null && _motsOutils.contains(mot.toLowerCase());
+  }
+
+  /// Type du soin (sigle ou « Hôpital de jour ») qui ouvre [nom], le plus long
+  /// d'abord, ou chaîne vide.
+  static String _sigleDuSoin(String nom) {
+    var sigle = '';
+    for (final k in etablissementTypesDuSoin) {
+      if (nom.startsWith(k) && k.length > sigle.length) {
+        sigle = k;
+      }
+    }
+    return sigle;
+  }
+
+  /// Voies : un établissement ne commence jamais DANS un nom de voie
+  /// (« 12 rue du CMP⍽Vesoul » : l'adresse garde la main, sonde sur #824).
+  static final RegExp _devantVoie = RegExp(
+      '(?:rue|avenue|av|boulevard|bd|allée|allee|impasse|place|chemin|route|'
+      'quai|cours|square|passage|chaussée|chaussee|ruelle|sentier|esplanade|'
+      'voie|faubourg|rond-point|lotissement)\\.?[ \\t]+'
+      '(?:(?:du|de la|de l[\'’]|des|de|d[\'’]|aux|au|le|la|les|l[\'’])[ \\t]*)?\$',
+      caseSensitive: false);
+
+  static bool _commenceDansUneVoie(String text, RegExpMatch match) {
+    final debut = match.start;
+    final gauche = text.substring(debut - 40 < 0 ? 0 : debut - 40, debut);
+    return _devantVoie.hasMatch(gauche);
+  }
+
+  /// Vrai si [match] n'est lu que depuis P2-462 : sigle du soin derrière un mot
+  /// outil (garde levée) ou sigle suivi d'un nom nu après une espace
+  /// insécable. Sur `main` ces deux formes n'étaient pas masquées ; seules
+  /// elles passent par [_nonLieuApresSigle] et par la garde des voies.
+  static bool _lectureAjoutee(String text, RegExpMatch match) {
+    final nom = match.group(0)!;
+    final sigle = _sigleDuSoin(nom);
+    if (sigle.isEmpty || nom.length <= sigle.length) return false;
+    final c = nom[sigle.length];
+    if (c == '\u00A0' || c == '\u202F') {
+      // Nom entre guillemets : un nom entre guillemets est un nom (sonde #824,
+      // la forme nue est seule en cause).
+      final suite = nom
+          .substring(sigle.length)
+          .replaceFirst(RegExp('^[ \\t\u00A0\u202F]+'), '');
+      return !(suite.startsWith('"') ||
+          suite.startsWith('«') ||
+          suite.startsWith('“'));
+    }
+    return _gardeLevee(text, match);
+  }
+
+  /// Étiquettes de formulaire connues (sans accent, en minuscules). Elles ne
+  /// servent QU'À reconnaître un mot qui précède un nom propre (« Service
+  /// Durand » : le nom reste masqué) ; une étiquette inconnue suivie de sa
+  /// donnée est reconnue par la forme ([_donneeSuit]), pas par cette liste.
+  static const Set<String> _etiquettesDeFormulaire = {
+    'adresse', 'tel', 'telephone', 'fax', 'courriel', 'mail', 'email', 'mel',
+    'portable', 'mobile', 'secretariat', 'date', 'ne', 'nee', 'nir', 'rpps',
+    'finess', 'adeli', 'ipp', 'service', 'lit', 'chambre', 'contact',
+    'standard', 'poste', 'ligne', 'horaires', 'accueil', 'bureau', 'etage',
+    'salle', 'fixe', 'permanence', 'numero', 'entree', 'code', 'batiment',
+    'aile', 'niveau', 'secteur', 'unite', 'pole', 'antenne', //
+  };
+
+  /// Jours, mois, qualificatifs, spécialités, mots d'usage et mots de liaison
+  /// (sans accent, en minuscules). Liste fermée, sans nom de lieu : « Nord » et
+  /// « Sud » n'y sont pas (dans le doute on masque, `LIMITES.md`). Un mot de
+  /// cette liste qui est aussi une commune, un prénom (« Mars », « Avril ») ou
+  /// qui n'est pas le dernier mot avant une donnée reste masqué : voir
+  /// [_nonLieuApresSigle].
+  static const Set<String> _motsDUsageApresSigle = {
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche',
+    'lun', 'mer', 'jeu', 'ven', 'sam', 'dim', 'janv', 'fev', 'sept', 'oct',
+    'nov', 'dec', 'paques', 'noel', 'prochain', 'prochaine', 'matin', 'soir',
+    'midi', 'nuit', 'jour', 'semaine', 'mois', 'apres-midi', 'rose', //
+    'janvier', 'fevrier', 'mars', 'avril', 'juin', 'juillet', 'aout',
+    'septembre', 'octobre', 'novembre', 'decembre', //
+    'adulte', 'adultes', 'enfant', 'enfants', 'enfance', 'adolescent',
+    'adolescents', 'ados', 'jeunes', 'jeune', 'rural', 'rurale', 'senior',
+    'seniors', 'specialise', 'specialisee', 'renforce', 'renforcee',
+    'polyvalent', 'polyvalente', 'generaliste', 'territorial', 'territoriale',
+    'departemental', 'departementale', 'hivernal', 'universitaire',
+    'intersectoriel', 'intersectorielle', 'perinatal', 'perinatale',
+    'infanto-juvenile', 'locomoteur', 'ambulatoire', 'alzheimer', 'autisme',
+    'nutrition', 'insertion', 'accompagnement', 'equipe', 'bilan', 'courrier',
+    'rapport', 'synthese', 'dossier', 'suivi', 'compte', 'objet', 'motif',
+    'consultation', 'sortie', 'urgences', 'traitement', 'observation',
+    'evolution', 'resultat', 'resultats', 'diagnostic', 'conclusion',
+    'antecedents', 'allergies', 'atelier', 'ateliers', 'pneumologie',
+    'cardiologie', 'neurologie', 'pediatrie', 'geriatrie', 'psychiatrie',
+    'oncologie', 'rhumatologie', 'dermatologie', //
+    'ce', 'cet', 'cette', 'au', 'aux', 'le', 'la', 'les', 'un', 'une', 'du',
+    'des', 'de', 'chez', 'vers', 'dans', 'sur', 'par', 'pour', 'depuis',
+    'apres', 'avant', 'via', 'en', 'a', 'notre', 'votre', 'rendez-vous', //
+  };
+
+  /// Sigles d'administration et de soin, en capitales : jamais un lieu.
+  static const Set<String> _siglesDAdministration = {
+    'MDPH', 'ARS', 'CAF', 'CPAM', 'RQTH', 'PCH', 'AVC', 'RSA', 'IRM', 'APA',
+    'AAH', 'ALD', 'AEEH', 'CDAPH', 'CMU', 'PMI', 'ASE', 'SAU', 'SMUR', 'IDE',
+    'AES', 'AMP', 'PJJ', 'ASH', 'PAI', 'PPS', 'PAP', 'RGPD', 'CNIL', 'INSEE',
+    'ECG', 'EEG', 'TDM', 'TCC', 'CCAS', 'CIAS', 'CLIC', 'MAIA', 'DAC', //
+    'SAMU', 'MSA', 'URSSAF', 'HAS', 'CPTS', 'TSA', 'TDAH', 'RDV', 'GHT', 'DMP',
+    'TCA', 'CRA', //
+  };
+
+  /// Adjectifs en « -ique » (psychiatrique, thérapeutique, clinique…) et
+  /// spécialités en « -logie ». Ni « Dominique », « Véronique », « Frédérique »
+  /// ni « Martinique », « Armorique » : ces terminaisons-là ne sont pas lues.
+  static final RegExp _adjectifOuSpecialite =
+      RegExp(r'(?:tiques?|atriques?|logiques?|peutiques?|logies?)$');
+
+  /// Toutes les communes du référentiel en un seul mot (forme sans accent, en
+  /// minuscules) : un mot qui en est une peut être un lieu, la lecture est
+  /// gardée (« Rendez-vous SAVS Mars », « Le CMP Ligné »).
+  static final Set<String> _communesUnMot = {
+    for (final lot in communesParDepartement.values)
+      for (final k in lot.split('\n'))
+        if (k.isNotEmpty && !k.contains(' ')) k.toLowerCase(),
+  };
+
+  /// Mot qui peut désigner un lieu ou une personne : commune du référentiel ou
+  /// prénom. Garde la lecture (dans le doute on masque).
+  static bool _peutEtreUnLieuOuUnNom(String cle) =>
+      _communesUnMot.contains(cle) || frenchFirstNames.contains(cle);
+
+  /// Vrai si [mot] (sans espace) n'est pas un lieu, d'après les listes
+  /// fermées, la forme « -ique/-logie » ou, hors ligne en capitales, la forme
+  /// d'un sigle (2 à 4 capitales : « DURAND » n'en est pas un). Une donnée d'un caractère (« B », « 2 ») en
+  /// est une aussi.
+  static bool _estUnNonLieu(String mot, {required bool ligneEnCapitales}) {
+    final cle = _normalise(mot);
+    if (mot.length == 1) return true;
+    if (_motsDUsageApresSigle.contains(cle) ||
+        _etiquettesDeFormulaire.contains(cle)) {
+      return true;
+    }
+    if (mot == mot.toUpperCase() &&
+        (_siglesDAdministration.contains(mot) ||
+            etablissementTypesDuSoin.contains(mot))) {
+      return true;
+    }
+    // Forme d'un sigle : seulement dans une ligne qui n'est pas tout en
+    // capitales (un patronyme en capitales n'est pas un sigle).
+    if (!ligneEnCapitales &&
+        mot == mot.toUpperCase() &&
+        RegExp(r'^[A-ZÀ-ÖØ-ÞŒ]{2,4}$').hasMatch(mot)) {
+      return true;
+    }
+    return _adjectifOuSpecialite.hasMatch(cle);
+  }
+
+  /// Donnée en forme d'étiquette suivie de sa valeur : juste après [apres]
+  /// (blancs et « : » ignorés) vient un courriel, un téléphone, une heure, ou
+  /// un petit nombre isolé (« Étage 2 », « Code 1234 »). Un code postal (5
+  /// chiffres) ou un numéro de voie suivi d'un mot n'en est pas une.
+  static final RegExp _donnee =
+      RegExp(r'^[ \t\u00A0\u202F]*:?[ \t\u00A0\u202F]*(?:'
+          r'[\w.+\-]+@'
+          // Reprise 3/5 (sonde sur #824, 3e passage) : une donnée de toute
+          // forme. Tout chiffre (date, nombre, identifiant, numéro de voie,
+          // « 17 h »), un « + » (+33), une parenthèse ou un chevron ouvrant sur
+          // une donnée, une adresse web.
+          r'|\d'
+          r'|\+\d'
+          r'|[(<][ \t]*[+\w.\-]*[\d@]'
+          r'|(?:https?:|www\.)'
+          r')');
+
+  static bool _donneeSuit(String text, int fin) {
+    final f = fin + 40 > text.length ? text.length : fin + 40;
+    return _donnee.hasMatch(text.substring(fin, f));
+  }
+
+  /// Pour une lecture ajoutée par P2-462 ([_lectureAjoutee]) : vrai si ce qui
+  /// suit le sigle n'est pas un lieu et la lecture doit être abandonnée.
+  /// Critère de forme (reprise 2/5, sonde sur #824) :
+  ///  - le DERNIER mot capitalisé, suivi de sa donnée (téléphone, courriel,
+  ///    heure, petit nombre) est une étiquette, quel qu'il soit
+  ///    (« Horaires 9h-17h », « Bureau 3 », « Mél x@y ») ;
+  ///  - un mot qui peut être une commune ou un prénom (« Mars », « Ligné »)
+  ///    garde la lecture ;
+  ///  - les autres mots doivent être des non-lieux ([_estUnNonLieu]) ; un mot
+  ///    inconnu (patronyme, lieu) garde la lecture : « Service Durand » reste
+  ///    masqué en entier. Une étiquette suivie d'un nom n'est donc pas relâchée.
+  /// Ne lit que la forme, n'imprime rien.
+  static bool _nonLieuApresSigle(String text, RegExpMatch match) {
+    final nom = match.group(0)!;
+    final sigle = _sigleDuSoin(nom);
+    final mots = nom
+        .substring(sigle.length)
+        .split(RegExp('[ \\t\u00A0\u202F]+'))
+        .where((m) => m.isNotEmpty && m[0] == m[0].toUpperCase())
+        .where((m) => m[0] != m[0].toLowerCase())
+        .toList();
+    if (mots.isEmpty) return false;
+    // Ligne lue dans une fenêtre bornée autour de la lecture (coût linéaire :
+    // jamais de retour au début d'un texte d'une seule ligne).
+    final lo = match.start > 200 ? match.start - 200 : 0;
+    final hi = match.end + 200 < text.length ? match.end + 200 : text.length;
+    final fenetre = text.substring(lo, hi);
+    final dans = match.start - lo;
+    final debutLigne = fenetre.lastIndexOf('\n', dans > 0 ? dans - 1 : 0);
+    final finLigne = fenetre.indexOf('\n', match.end - lo);
+    final ligne = fenetre.substring(
+        debutLigne < 0 || dans == 0 ? 0 : debutLigne + 1,
+        finLigne < 0 ? fenetre.length : finLigne);
+    final ligneEnCapitales = ligne == ligne.toUpperCase();
+    final donnee = _donneeSuit(text, match.end);
+    for (var i = 0; i < mots.length; i++) {
+      final mot = mots[i];
+      final cle = _normalise(mot);
+      if (i == mots.length - 1 && donnee && mot.length > 1) {
+        // Dernier mot suivi de sa donnée : une étiquette, sauf un mot qui n'a
+        // aucune forme d'étiquette (patronyme connu comme prénom).
+        // Reprise 3/5 : une commune est un lieu AVANT d'être une étiquette
+        // (« Le SAVS Vesoul 03 84… », « CMP Lure 9h » : la commune garde la
+        // lecture). Une étiquette de la liste fermée reste une étiquette.
+        final etiquette = _etiquettesDeFormulaire.contains(cle);
+        if (!etiquette && _communesUnMot.contains(cle)) return false;
+        if (!frenchFirstNames.contains(cle) || etiquette) {
+          continue;
+        }
+      }
+      if (!ligneEnCapitales && _siglesDAdministration.contains(mot)) continue;
+      if (_peutEtreUnLieuOuUnNom(cle) &&
+          !(_etiquettesDeFormulaire.contains(cle) &&
+              mot == mot.toLowerCase())) {
+        return false;
+      }
+      if (!_estUnNonLieu(mot, ligneEnCapitales: ligneEnCapitales)) return false;
+    }
+    return true;
   }
 
   /// Jours, mois et qualificatifs d'un service (formes normalisées par
@@ -247,10 +544,21 @@ final class EtablissementDetector implements EntityDetector {
   @override
   List<DetectedEntity> detect(String text) {
     final results = <DetectedEntity>[];
-    for (final match in _pattern.allMatches(text)) {
+    for (final match
+        in (lectureAjoutee ? _pattern : _patternMain).allMatches(text)) {
       if (_typeEtMotsGeneriques(match.group(0)!)) continue;
       if (_sigleDuSoinEtQualificatif(match.group(0)!)) continue;
-      if (_typeDuSoinDerriereUnMot(text, match)) continue;
+      if (_typeDuSoinDerriereUnMot(text, match,
+          lectureAjoutee: lectureAjoutee)) {
+        continue;
+      }
+      // P2-462, reprise 1/5 : une lecture que `main` ne faisait pas et dont le
+      // « lieu » n'en est pas un (étiquette, jour, qualificatif, sigle) n'est
+      // pas masquée : l'emploi générique reste en clair.
+      if (lectureAjoutee && _lectureAjoutee(text, match)) {
+        if (_commenceDansUneVoie(text, match)) continue;
+        if (_nonLieuApresSigle(text, match)) continue;
+      }
       results.add(
         DetectedEntity(
           type: EntityType.etablissement,
