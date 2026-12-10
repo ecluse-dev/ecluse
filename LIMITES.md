@@ -881,6 +881,38 @@ tort : refus explicite, à mesurer sur de vrais fichiers ; (3) un octet modifié
 texte d'une page, sans effet sur la structure, n'est pas détecté (un PDF n'a pas de
 somme de contrôle) : 82 sur 1 500 copies sont lues avec un texte différent.
 
+### PDF à polices Type3 qui citent d'autres ressources : texte perdu sans refus (P2-497)
+
+Une police Type3 dessine chacun de ses caractères avec une petite procédure (`/CharProcs`),
+que la bibliothèque exécute comme un contenu. Quand cette procédure affiche du texte (`Tf`),
+dessine un formulaire (`Do`) ou cite une autre police Type3, **le texte qu'elle porte peut
+être perdu sans avertissement** : le PDF est accepté, la ligne de page est lue, le texte
+« profond » manque. Ce texte n'est pas envoyé en clair au tiers, il est absent ; mais
+l'utilisateur croit avoir traité tout le document (règle 4 : refus explicite plutôt
+qu'échec silencieux).
+
+Cas mesurés sur `main`, sur des PDF synthétiques :
+
+- **Type3 sans `/Resources`.** D'après la sonde, la bibliothèque exécute ses glyphes avec
+  des ressources vides, et non avec celles de la page qui l'appelle. Sonde sur #845 (P2-484, PR fermée
+  sans fusion) : chaînes de 2 à 8 Type3 sans `/Resources`, glyphe qui dessine 1, 2 ou
+  7 formulaires imbriqués, cycles de 2 ou 3 Type3, formulaires et Type3 alternés. Le
+  texte profond est perdu dans 23 cas au 1er passage et 35 au 2e.
+- **Type3 à `/Resources` propres.** Sur les témoins de P2-498, une Type3 dont le glyphe
+  affiche du texte en Helvetica sans `/ToUnicode` le perd aussi, tout comme un glyphe qui
+  choisit sa police par `gs` ou pose un motif par `sc`. Avec une `/ToUnicode`, le même
+  montage est lu (témoin de P2-466, « x a »). La cause n'est pas établie.
+- Une chaîne de plus de huit niveaux reste refusée (`imbrication_excessive`, P2-466). Seuls
+  les montages de huit niveaux au plus sont concernés.
+
+#845 (P2-484) cherchait à lire des Type3 sans `/Resources` que `main` refuse pour
+imbrication ; ses sondes ont relevé la perte décrite ici, qu'elle ne corrigeait pas. Elle
+a été fermée sans fusion (décision 96) : à sa 3e sonde, elle introduisait une boucle sans
+fin, un arrêt pour mémoire et 62 nouvelles pertes silencieuses. La perte décrite ici reste
+donc entière sur `main`. Une règle qui n'ajoute que des refus (P2-498 : refuser toute Type3
+dont un glyphe cite une autre ressource) est en cours de revue ; tant qu'elle n'est pas
+fusionnée, rien ne signale ces documents.
+
 ## 5. Limites résiduelles des heuristiques nom / adresse
 
 ### 5.1 Faux positifs assumés
