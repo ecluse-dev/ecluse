@@ -23,6 +23,18 @@ final _tokenPattern = RegExp(r'\[([A-Z_]+)_(\d+)(?:\.(\d+))?\]');
 /// précédent, reçoit un jeton distinct (la fusion des mentions partielles
 /// d'`Ecluse.redact` ne joue qu'à l'intérieur d'un même texte).
 final class SasSession {
+  SasSession({this.datesDeduites = false, DateTime Function()? horloge})
+      : _horloge = horloge ?? DateTime.now;
+
+  /// Masquer aussi les dates de naissance déduites d'un âge. Désactivé par
+  /// défaut : la règle masque trop de dates qui ne sont pas des naissances
+  /// (décision 94, P2-488).
+  final bool datesDeduites;
+
+  /// Date du jour, lue seulement avec [datesDeduites], à la frontière du sas et jamais dans le moteur
+  /// (P2-475) ; injectable pour des tests reproductibles.
+  final DateTime Function() _horloge;
+
   final Map<String, String> _valueByToken = {};
   final Map<String, String> _tokenByIdentity = {};
   final Map<String, int> _counterByLabel = {};
@@ -35,7 +47,10 @@ final class SasSession {
   /// ainsi que le nombre d'entités détectées.
   Future<({String text, int entities})> redact(String text) async {
     lastUse = DateTime.now();
-    final result = await Ecluse.redact(text);
+    final jour = datesDeduites ? _horloge() : null;
+    final result = await Ecluse.redact(text,
+        dateDeReference:
+            jour == null ? null : (jour.year, jour.month, jour.day));
 
     final sessionTokenByLocal = <String, String>{};
     // Les jetons de base d'abord : une variante locale `[NOM_n.k]` se rattache
@@ -105,14 +120,23 @@ final class SasSession {
 /// journalisé. Au-delà de [maxSessions], la session la moins récemment
 /// utilisée est oubliée (ses jetons ne sont alors plus restaurables).
 final class SasStore {
-  SasStore({this.maxSessions = 64});
+  SasStore({
+    this.maxSessions = 64,
+    this.datesDeduites = false,
+    DateTime Function()? horloge,
+  }) : _horloge = horloge;
 
   final int maxSessions;
+
+  /// Transmis à chaque session (voir [SasSession.datesDeduites]).
+  final bool datesDeduites;
+  final DateTime Function()? _horloge;
   final Map<String, SasSession> _sessions = {};
 
   SasSession sessionFor(String id) {
     final existing = _sessions.remove(id);
-    final session = existing ?? SasSession();
+    final session =
+        existing ?? SasSession(datesDeduites: datesDeduites, horloge: _horloge);
     _sessions[id] = session; // réinsertion = plus récente en fin de table
     while (_sessions.length > maxSessions) {
       _sessions.remove(_sessions.keys.first);
@@ -173,6 +197,18 @@ bool _hoteAutorise(Request request) {
     return false;
   }
   return true;
+}
+
+/// Lit les arguments de lancement du sas : vrai si `--dates-deduites` est
+/// présent. Tout autre argument est refusé : une option mal écrite, ignorée
+/// en silence, ferait croire à un masquage qui n'a pas lieu. Le message ne
+/// reprend pas l'argument reçu.
+bool optionDatesDeduites(List<String> args) {
+  if (args.any((a) => a != '--dates-deduites')) {
+    throw const FormatException(
+        'argument inconnu (seule option acceptée : --dates-deduites).');
+  }
+  return args.isNotEmpty;
 }
 
 /// Taille maximale du corps d'une requête au sas (8 Mio). Un prompt de

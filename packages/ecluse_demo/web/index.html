@@ -877,6 +877,11 @@
       <input type="checkbox" id="verif-toggle" autocomplete="off" />
       Vérifier avant d'envoyer
     </label>
+    <label class="verif" for="dates-toggle"
+        title="Exemple : « Mme X, 14/03/1958, 68 ans ». Peut aussi masquer des dates qui ne sont pas des naissances.">
+      <input type="checkbox" id="dates-toggle" autocomplete="off" />
+      Masquer les dates de naissance déduites d'un âge
+    </label>
     <button id="send-btn" type="button">Envoyer à l'IA</button>
   </div>
 
@@ -1100,6 +1105,7 @@
     document.getElementById('send-btn').disabled = busy;
     document.querySelectorAll('#samples-btns button').forEach((b) => { b.disabled = busy; });
     document.getElementById('apercu-envoyer').disabled = busy;
+    document.getElementById('dates-toggle').disabled = busy;
     document.getElementById('browse-btn').disabled = busy;
     document.getElementById('settings-btn').disabled = busy;
     document.getElementById('dial-knob').setAttribute('aria-disabled', String(busy));
@@ -1678,6 +1684,11 @@
     document.getElementById('apercu').hidden = true;
   }
 
+  // Option « date + âge » (P2-488) : transmise seulement si la case est cochée.
+  function optionDates() {
+    return document.getElementById('dates-toggle').checked ? { datesDeduites: true } : {};
+  }
+
   async function ouvrirApercu() {
     const text = document.getElementById('free-text').value;
     const instruction = document.getElementById('instruction').value;
@@ -1691,7 +1702,7 @@
       const res = await fetch('/api/apercu', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text, instruction }),
+        body: JSON.stringify({ text, instruction, ...optionDates() }),
       });
       const data = await res.json();
       if (data.error) { setStatus(data.error, true); return; }
@@ -1902,7 +1913,7 @@
       const res = await fetch('/api/process', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(Object.assign({ text, instruction },
+        body: JSON.stringify(Object.assign({ text, instruction, ...optionDates() },
           selectedLlm() ? { llm: selectedLlm().id } : {})),
       });
       const data = await res.json();
@@ -1991,6 +2002,10 @@
 
   document.getElementById('send-btn').addEventListener('click', onSendClick);
   document.getElementById('verif-toggle').addEventListener('change', majLibelleEnvoi);
+  // L'aperçu porte le choix fait à son ouverture : le changer oblige à le refaire.
+  document.getElementById('dates-toggle').addEventListener('change', () => {
+    if (apercu) { fermerApercu(); setStatus('Option modifiée : refaire l\'aperçu.'); }
+  });
   document.getElementById('apercu-envoyer').addEventListener('click', envoyerApercu);
   document.getElementById('apercu-annuler').addEventListener('click', fermerApercu);
   document.getElementById('ajout-btn').addEventListener('click', ajouterSelection);

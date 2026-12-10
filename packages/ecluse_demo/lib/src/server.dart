@@ -221,6 +221,18 @@ Future<Response> _handleProcess(
     return _jsonResponse({'error': 'Aucune consigne fournie pour le LLM.'});
   }
 
+  final apercuId = body['apercuId'];
+  final datesDeduites = _lireDatesDeduites(body);
+  if (datesDeduites == null) {
+    return _errorResponse(400, _datesDeduitesIllisible);
+  }
+  // L'aperçu porte déjà ce choix : l'accepter ici sans l'appliquer ferait
+  // croire à un masquage qui n'a pas lieu.
+  if (apercuId != null && body.containsKey('datesDeduites')) {
+    return _errorResponse(400,
+        'Le champ « datesDeduites » se choisit à l\'aperçu : refaire l\'aperçu.');
+  }
+
   // LLM cible : celui demandé par la page, sinon la présélection. Un
   // identifiant inconnu est refusé plutôt que remplacé en silence : le
   // texte masqué ne doit pas partir chez un autre fournisseur que celui
@@ -246,12 +258,13 @@ Future<Response> _handleProcess(
   stdout.writeln('Écluse démo : requête reçue (${text.length} caractères'
       '${choice == null ? '' : ', LLM ${choice.id}'}).');
 
-  final apercuId = body['apercuId'];
   try {
     final ProcessResult result;
     if (apercuId == null) {
       result = await redactService.process(text,
-          instruction: instruction, llm: choice?.client);
+          instruction: instruction,
+          llm: choice?.client,
+          datesDeduites: datesDeduites);
     } else {
       final DecisionApercu decision;
       try {
@@ -296,6 +309,17 @@ Future<Response> _handleProcess(
   } on DossierFermeException {
     return _jsonResponse({'error': 'Aperçu refusé : dossier fermé.'});
   }
+}
+
+const String _datesDeduitesIllisible =
+    'Champ « datesDeduites » illisible (vrai ou faux attendu).';
+
+/// Case « masquer les dates de naissance déduites d'un âge » (P2-488) :
+/// faux si le champ est absent, `null` s'il n'est pas un booléen (refus).
+bool? _lireDatesDeduites(Map<String, dynamic> body) {
+  if (!body.containsKey('datesDeduites')) return false;
+  final valeur = body['datesDeduites'];
+  return valeur is bool ? valeur : null;
 }
 
 /// Enregistre les paramètres des LLM cibles envoyés par l'écran
@@ -394,8 +418,13 @@ Future<Response> _handleApercu(
   if (instruction is! String || instruction.trim().isEmpty) {
     return _jsonResponse({'error': 'Aucune consigne fournie pour le LLM.'});
   }
+  final datesDeduites = _lireDatesDeduites(body);
+  if (datesDeduites == null) {
+    return _errorResponse(400, _datesDeduitesIllisible);
+  }
   try {
-    final r = await redactService.propose(text, instruction: instruction);
+    final r = await redactService.propose(text,
+        instruction: instruction, datesDeduites: datesDeduites);
     final p = r.proposition;
     stdout.writeln('Écluse démo : aperçu : ${p.entites.length} entités '
         'proposées.');
