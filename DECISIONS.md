@@ -1896,3 +1896,11 @@ restent révisables par le mainteneur.
     par construction ou prouvée sans fuite ; pour #824 et #826, une fuite restante à la 4e reprise ferme la
     PR (masquage de `main` gardé, limite documentée, décision 49). Proposition de B inscrite : P2-489.
 
+95. **Reprise du 10 décembre au soir (décision du pilote, révisable).** Le mainteneur relance les agents et les
+    cycles. Fusionnées après les sondes de la nuit : #824 (P2-462, 5e passage, plus aucune régression grâce à
+    l'additivité sur le résultat final), #826 (P2-467, 4e passage, plus aucune régression grâce au critère INSEE),
+    #846 (P2-475 et P2-488, règle « date + âge » sur option désactivée par défaut, « rien de bloquant »). Les
+    faux positifs restants de #824 et #826 (étiquettes et mots d'usage, au-delà de 10 % dans quelques familles)
+    sont acceptés au titre du principe 0 et de la décision 94. Inscrites : P2-491 (`LIMITES.md`), P2-492 (audit
+    des voies de fuite). #840 et #845 sont sous sonde.
+
