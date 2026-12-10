@@ -567,6 +567,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-506 | code | Mod `ecluse-sas` : retenir tout contenu binaire (`mimeType` non texte, `data`, `blob`) (fuite V5 de P2-500) (décision 97) | P2-500 | à faire |
 | P2-507 | code | Mod `ecluse-sas` : `.catch` après `next` (V7) et adresse refusée réaffichée en entier (V9) ; ne réafficher que schéma et hôte (décision 97) | P2-500 | à faire |
 | P2-508 | doc | README du mod `ecluse-sas` : retirer la promesse « aucune vraie valeur ne sort » pour Bash, décrire la sortie par fichier local (V10 de P2-500) (décision 97) | P2-500 | à faire |
+| P2-509 | code | Règle « date + âge » (option) étendue aux gabarits sans nom propre (« (D) a A ans ») et à séparateur tiret (« Nom - D - A ans ») : 43/43 et 57/57 en clair avec l'option (P2-494, #855) ; n'ajoute que du masquage, option désactivée par défaut inchangée (décision 98) | P2-494 | à faire |
+| P2-510 | code | Saisons (Été, Automne, Hiver, Printemps) masquées comme `nom` derrière un patronyme à particule : 53/200 (P2-495, #860) ; critère INSEE de #826 (jamais démasquer un prénom ou patronyme) et invariant additif hors ces mots (décision 98) | P2-495 | à faire |
+| P2-511 | code | Étiquette de formulaire masquée avec sa donnée derrière un patronyme (« Mail », « Nir ») : 21/200 (P2-495) ; l'étiquette sort de l'empan, la donnée qui suit reste masquée ; critère INSEE et invariant additif sur la donnée (décision 98) | P2-495 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4408,4 +4411,14 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 - P2-504 à P2-507 (`integrations/claude-code/ecluse-sas`, ses tests ; sonde `agent/specs/P2-500/`) : fini quand la
   voie correspondante de la sonde P2-500 passe de « fuite » à « saine », sans réseau nouveau.
 - P2-508 (doc) : fini quand le README ne promet rien que la sonde dément.
+
+### P2-509 à P2-511 — Propositions de l'agent A (décision 98)
+
+- P2-509 (`date_naissance_detector.dart`, tests) : fini quand les deux gabarits passent à 0 % en clair avec
+  l'option, sans faux positif nouveau au-delà de 10 % par famille (corpus de P2-494), et que la sortie sans
+  l'option reste identique à `main` octet pour octet.
+- P2-510 et P2-511 (`name_detector.dart`, tests) : règle qui retire du masquage, donc additive par construction
+  sur le résultat final hors des mots visés (décision 94) ; fini quand le corpus de P2-495 descend sous 10 % pour
+  la famille visée, sans aucun caractère d'une donnée personnelle démasqué (test d'invariant sur tous les
+  témoins des sondes de #826).
 

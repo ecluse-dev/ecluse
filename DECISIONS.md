@@ -1921,3 +1921,8 @@ restent révisables par le mainteneur.
     inscrites : P2-501 à P2-508, confiées à l'agent C dans l'ordre P2-504, P2-505, P2-506, P2-507, P2-501,
     P2-502, P2-503, P2-508.
 
+98. **Réserve de l'agent A et de l'agent B (décision du pilote, révisable).** #860 (P2-495) est fusionnée. Les
+    trois propositions de A deviennent P2-509 (agent A ou C, `date_naissance_detector.dart`) et P2-510, P2-511
+    (agent B, `name_detector.dart`, sous la règle d'additivité de la décision 94). Les agents A et C se sont
+    arrêtés au plafond de 6 PR cette nuit : le pilote fusionne désormais les PR de doc et de mesure dès leur CI.
+
