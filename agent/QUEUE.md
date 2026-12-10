@@ -546,9 +546,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-485 | code | Corpus de garde « sigle du soin + mot » (`bench/`) : la garde de couverture ne voit pas « CMP Mars », « CMP Lundi » ; proposition de B (décision 92) | P2-463 | fusionnée |
 | P2-486 | code | Garde de couverture : option qui liste tous les identifiants de documents moins ou plus masqués (comptes et identifiants seulement, jamais le texte) ; proposition de B (décision 93) | — | fusionnée |
 | P2-487 | code | Espace insécable après un mot-clé d'établissement hors voie (« Foyer⍽Les Tilleuls », « Clinique⍽Pasteur » en clair) ; garde `_commenceDansUneVoie` de #824 ; proposition de B (décision 93) | P2-462 | à faire |
-| P2-488 | code | Règle « date + âge » SUR OPTION dans la démo et le sas (désactivée par défaut, case visible « masquer les dates de naissance déduites d'un âge »), ligne dans `LIMITES.md` ; s'applique à #846 (décision 94) | P2-475 | à faire |
+| P2-488 | code | Règle « date + âge » SUR OPTION dans la démo et le sas (désactivée par défaut, case visible « masquer les dates de naissance déduites d'un âge »), ligne dans `LIMITES.md` ; s'applique à #846 (décision 94) | P2-475 | fusionnée |
 | P2-489 | code | Nom à particule multiple coupé derrière une civilité ou un libellé (« Mme Anne VAN DER BERG » → `[NOM_1] BERG` sur main) ; proposition de B (décision 94) | P2-467 | à faire |
 | P2-490 | mesure | Régénérer `bench/ETAT.md` sur `main` (7 écarts anciens relevés par A, B et la sonde : collisions 670 → 630 jetons, écritures hors référentiel…), sans aucun changement de `lib/` ; délégué par le pilote (décision 94) | — | fusionnée |
+| P2-491 | doc | `LIMITES.md` à jour des fusions du 9 et 10 décembre (#823, #828, #832, #834, #824, #826, #846, mesures P2-476 à P2-480) : chaque limite mesurée, chemin `Ecluse.redact`, sans promesse nouvelle (décision 95) | P2-462, P2-467, P2-475 | à faire |
+| P2-492 | mesure | Audit des voies de fuite (skill revue-fuites) sur le code fusionné les 9 et 10 décembre : `ecluse.dart` (union additive de #824), date de référence de la démo et du sas (#846), ingestion PDF (#834) ; aucune correction, fiches proposées (décision 95) | P2-475 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4356,4 +4358,13 @@ statut). Rejouer `bash bench/etat.sh` en entier sur `main`, puis `python3 bench/
 écart est reporté dans `ETAT.md` avec, dans la PR, la PR fusionnée qui l'explique (ou « origine non
 trouvée »). Fini quand `controle_etat.py` contre le nouveau `ETAT.md` donne 0 écart, et qu'aucun autre
 fichier n'est modifié.
+
+### P2-491 et P2-492 (décision 95)
+
+- P2-491 (doc ; `LIMITES.md` seul) : pour chaque fusion citée, ce qui reste en clair, mesuré et sourcé (PR, mesure),
+  en phrases courtes ; option « date + âge » désactivée par défaut et ce qu'elle laisse en clair ; aucun chiffre
+  sans sa mesure. Fini quand chaque ajout cite sa PR ou sa mesure et qu'aucune promesse n'excède `LIMITES.md`.
+- P2-492 (mesure ; scripts hors `lib/`, rapport dans la PR) : messages d'exception, `toString`, sorties console,
+  journal d'audit, réponses HTTP de la démo et du sas ; aucune valeur tirée d'un texte ne doit y apparaître.
+  Fini quand chaque voie est listée avec son verdict et une fiche de correction proposée pour chaque fuite.
 
