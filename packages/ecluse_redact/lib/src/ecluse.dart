@@ -4,6 +4,7 @@ import 'package:ecluse_audit/ecluse_audit.dart' show AuditChain, JournalAudit;
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart'
     show EcluseReference, RareDiseaseCatalog;
+import 'package:ecluse_reid/ecluse_reid.dart' show BirthDate, ReferenceDate;
 
 import 'heuristics/adresse_detector.dart';
 import 'heuristics/date_naissance_detector.dart';
@@ -175,6 +176,17 @@ abstract final class Ecluse {
   /// ces formes (« Sophie félicite ») est masqué **seul** : le verbe reste
   /// lisible. Ce paquet n'importe jamais le lexique. Sans [formesVerbales] (ou
   /// vide), la sortie est exactement celle d'avant.
+  ///
+  /// **Date de référence** (P2-475) : avec [dateDeReference] (année, mois,
+  /// jour), une date complète accolée à une personne nommée et à un âge
+  /// cohérent à ce jour (« Mme X, 14/03/1958, 68 ans ») est masquée comme date
+  /// de naissance (voir [DateNaissanceDetector.reference]). C'est à
+  /// l'application de la fournir, d'ordinaire la date du jour : Écluse ne lit
+  /// jamais l'horloge, sans quoi le même texte ne serait pas toujours masqué de
+  /// la même façon. Elle l'emporte sur celle du [dossier]. Sans l'une ni
+  /// l'autre, la sortie est exactement celle d'avant ; elle est sans effet sur
+  /// des [detectors] fournis, jamais modifiés. Une date inexistante lève
+  /// [ArgumentError].
   static Future<RedactResult> redact(
     String text, {
     List<Detector>? detectors,
@@ -186,7 +198,9 @@ abstract final class Ecluse {
     RareDiseaseCatalog? maladiesRares,
     PrenomsInsee? prenomsInsee,
     Set<String>? formesVerbales,
+    ReferenceDate? dateDeReference,
   }) {
+    _verifieDateDeReference(dateDeReference);
     final options = _Options(
         detectors,
         restoreSecrets,
@@ -195,11 +209,13 @@ abstract final class Ecluse {
         journal,
         _supplementaires(maladiesRares, prenomsInsee),
         formesVerbales ?? const {});
-    if (dossier == null) return _redact(text, _Etat(), options);
+    if (dossier == null) {
+      return _redact(text, _Etat(), options, dateDeReference);
+    }
     return dossier._serialise(() {
       final etat = dossier._etat;
       if (etat == null) throw const DossierFermeException();
-      return _redact(text, etat, options);
+      return _redact(text, etat, options, dateDeReference);
     });
   }
 
@@ -233,7 +249,7 @@ abstract final class Ecluse {
   /// détection est sérialisée après ses appels précédents et profite des
   /// patronymes qu'ils ont établis (P2-14) ; un dossier fermé lève
   /// [DossierFermeException]. [detectors] remplace les détecteurs par défaut,
-  /// sans être modifié.
+  /// sans être modifié. [dateDeReference] : comme pour [redact].
   static Future<List<DetectedEntity>> detect(
     String text, {
     List<Detector>? detectors,
@@ -241,16 +257,19 @@ abstract final class Ecluse {
     RareDiseaseCatalog? maladiesRares,
     PrenomsInsee? prenomsInsee,
     Set<String>? formesVerbales,
+    ReferenceDate? dateDeReference,
   }) {
+    _verifieDateDeReference(dateDeReference);
     final extra = _supplementaires(maladiesRares, prenomsInsee);
     final formes = formesVerbales ?? const <String>{};
     if (dossier == null) {
-      return _detecter(text, _Etat(), detectors, extra, formes);
+      return _detecter(
+          text, _Etat(), detectors, extra, formes, dateDeReference);
     }
     return dossier._serialise(() {
       final etat = dossier._etat;
       if (etat == null) throw const DossierFermeException();
-      return _detecter(text, etat, detectors, extra, formes);
+      return _detecter(text, etat, detectors, extra, formes, dateDeReference);
     });
   }
 
@@ -282,11 +301,12 @@ abstract final class Ecluse {
     List<Detector>? detectors, [
     List<Detector> supplementaires = const [],
     Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
   ]) async =>
       _nomsApresCiviliteAbregee(
         text,
-        await _detecterBase(
-            text, etat, detectors, supplementaires, formesVerbales),
+        await _detecterBase(text, etat, detectors, supplementaires,
+            formesVerbales, dateDeReference),
       );
 
   static Future<List<DetectedEntity>> _detecterBase(
@@ -295,6 +315,7 @@ abstract final class Ecluse {
     List<Detector>? detectors, [
     List<Detector> supplementaires = const [],
     Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
   ]) async {
     // Dans un dossier, les patronymes établis par les documents précédents
     // amorcent la détection de noms (P2-14) ; des détecteurs fournis par
@@ -306,8 +327,12 @@ abstract final class Ecluse {
             ? defaultDetectors
             : _detecteursAvecPatronymes(
                 etat.patronymes, etat.fournis._noms, formesVerbales));
+    // P2-475 : sans date, la liste reste celle de `base`, inchangée.
+    final reference =
+        detectors == null ? dateDeReference ?? _dateDuDossier(etat) : null;
+    final dates = reference == null ? base : _detecteursDates(base, reference);
     final engine = EcluseEngine(
-        supplementaires.isEmpty ? base : [...base, ...supplementaires]);
+        supplementaires.isEmpty ? dates : [...dates, ...supplementaires]);
     final (vue, positions) = _vueDeDetection(text);
     final entites = (await engine.run(vue)).entities;
     // Les positions et la valeur sont ramenées au texte d'origine : le texte
@@ -583,9 +608,10 @@ abstract final class Ecluse {
     String text,
     _Etat etat,
     _Options options,
+    ReferenceDate? dateDeReference,
   ) async {
     final resolved = await _detecter(text, etat, options.detectors,
-        options.supplementaires, options.formesVerbales);
+        options.supplementaires, options.formesVerbales, dateDeReference);
 
     final secretCount =
         resolved.where((e) => e.type == EntityType.secret).length;
@@ -1188,6 +1214,30 @@ List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
         else
           detecteur,
     ];
+
+/// [base] avec le détecteur de dates de naissance remplacé par sa version à
+/// date de référence (P2-475) ; les autres sont repris tels quels.
+List<Detector> _detecteursDates(List<Detector> base, ReferenceDate reference) =>
+    [
+      for (final detecteur in base)
+        if (detecteur is LegacyDetectorAdapter &&
+            detecteur.name == 'date_naissance')
+          LegacyDetectorAdapter(
+            DateNaissanceDetector(reference: reference),
+            DetectorTier.pattern,
+            name: 'date_naissance',
+          )
+        else
+          detecteur,
+    ];
+
+/// Refuse une date qui n'existe pas (P2-475) : mal formée, elle désactiverait
+/// la règle sans le dire (règle 4). Le message ne cite aucune composante.
+void _verifieDateDeReference(ReferenceDate? date) {
+  if (date == null) return;
+  final (annee, mois, jour) = date;
+  BirthDate(annee, mois, jour);
+}
 
 /// Levée par `Ecluse.redact(refuseSecrets: true)` quand le texte contient au
 /// moins un secret. Le message ne reproduit jamais le secret.

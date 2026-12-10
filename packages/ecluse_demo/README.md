@@ -169,7 +169,12 @@ bout en bout ; l'aperçu est une option. La spec de cette démo est
 ```sh
 cd packages/ecluse_demo
 dart run bin/sas.dart        # 127.0.0.1:8787, ECLUSE_SAS_PORT pour changer
+dart run bin/sas.dart --dates-deduites   # masque aussi les naissances déduites d'un âge
 ```
+
+Les dates de naissance déduites d'un âge (« Mme X, 14/03/1958, 68 ans ») ne
+sont masquées que sur option (décision 94) : `--dates-deduites` pour le sas,
+une case à cocher dans la page de la démo. Voir `LIMITES.md` § 5.2.5.
 
 Il n'appelle aucun LLM et ne demande aucune clé. Deux routes :
 `POST /v1/redact` et `POST /v1/restore`, corps `{session, text}`. La réponse

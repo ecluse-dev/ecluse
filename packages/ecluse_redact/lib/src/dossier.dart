@@ -19,10 +19,17 @@ final class Dossier {
   /// la première pièce. Le dossier en garde **sa propre copie**, effacée par
   /// [fermer] ; la liste passée n'est ni modifiée ni vidée. Voir
   /// [PatronymesConnus] pour ce que la liste masque et ne masque pas.
+  ///
+  /// [dateDeReference] (P2-475) : date (année, mois, jour) à laquelle les âges
+  /// du dossier se lisent, pour toutes ses pièces et pour l'aperçu ; voir
+  /// [Ecluse.redact]. Fixée à la création, jamais lue sur l'horloge. Une date
+  /// inexistante lève [ArgumentError].
   Dossier({
     RegleNoms regle = RegleNoms.identiteComplete,
     PatronymesConnus? patronymesConnus,
-  }) : _etat = _Etat(regle) {
+    ReferenceDate? dateDeReference,
+  }) : _etat = _EtatDeDossier(regle, dateDeReference) {
+    _verifieDateDeReference(dateDeReference);
     if (patronymesConnus != null) {
       _etat!.fournis._noms.addAll(patronymesConnus._noms);
     }
@@ -86,6 +93,19 @@ final class Dossier {
   @override
   String toString() => 'Dossier(${estFerme ? 'fermé' : 'ouvert'})';
 }
+
+/// État d'un dossier : celui d'un appel, plus la date de référence (P2-475).
+/// Portée par l'état, elle vaut aussi pour `Apercu.propose`, qui ne connaît que
+/// lui : l'aperçu montre ce que [Ecluse.redact] masquerait.
+final class _EtatDeDossier extends _Etat {
+  _EtatDeDossier(super.regle, this.dateDeReference);
+
+  final ReferenceDate? dateDeReference;
+}
+
+/// Date de référence portée par [etat], `null` hors d'un dossier.
+ReferenceDate? _dateDuDossier(_Etat etat) =>
+    etat is _EtatDeDossier ? etat.dateDeReference : null;
 
 /// Règle de rapprochement des noms **entre** les documents d'un dossier. Au sein
 /// d'un document, la règle d'inclusion et de civilité s'applique toujours.

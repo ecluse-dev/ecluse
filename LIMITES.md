@@ -1822,9 +1822,17 @@ familles de témoins synthétiques adverses (la durée y vaut toujours le temps 
 date). Dates d'événements, administratives, de tableau et seules inchangées. Règle additive :
 aucun masquage existant n'est retiré.
 
-**Limites.** (1) **Sans date de référence, la règle est inactive** : c'est le cas de
-`Ecluse.redact` par défaut tant que P2-475 n'a pas ajouté le paramètre ; seule une liste de
-détecteurs passée par `detectors:` l'active. (2) **Restent en clair, par prudence** : une date et
+**Sur option, désactivée par défaut (P2-488, décision 94).** Sans l'option, **71,5 %** des dates de
+naissance implicites de P2-470 (143 sur 200) partent en clair, dans `Ecluse.redact` comme dans la
+démo et le sas. L'option s'active par `dateDeReference` (`Ecluse.redact`, `Ecluse.detect`,
+`Dossier`), par la case « Masquer les dates de naissance déduites d'un âge » de la démo, ou par
+`--dates-deduites` au lancement du sas. Elle n'est pas active par défaut parce que la sonde de #846
+mesure plus de 10 % de faux positifs dans sept familles de témoins écrits pour la piéger (durées,
+étiquettes de contrat, groupes, mots d'usage, établissements, actes signés, âge d'une chose) ;
+l'activation par défaut attend que chaque famille passe sous 10 %.
+
+**Limites.** (1) **Sans date de référence, la règle est inactive**, et `dateDeReference` est sans
+effet quand l'appelant fournit sa propre liste `detectors:`. (2) **Restent en clair, par prudence** : une date et
 un âge sans personne désignée (« Le 14/03/1958, 68 ans », « Patiente de 68 ans, D », « Elle a 81 ans
 (D) ») ; un nom que le détecteur de noms ne trouve pas, ou qu'il ne connaît que par le dossier ; la
 personne sur une autre ligne ou de l'autre côté d'un `;` (donc les lignes CSV `Nom;D;N ans`) ; un

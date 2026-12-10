@@ -102,9 +102,29 @@ final class RedactService {
     this.reference,
     this.audit,
     ApercuStore? apercus,
-  }) : apercus = apercus ?? ApercuStore();
+    DateTime Function()? horloge,
+  })  : apercus = apercus ?? ApercuStore(),
+        _horloge = horloge ?? DateTime.now;
 
   final LlmClient _llmClient;
+
+  /// Date du jour, lue ici, à la frontière de l'application, et jamais dans
+  /// le moteur (P2-475) ; injectable pour des tests reproductibles.
+  final DateTime Function() _horloge;
+
+  /// Dossier d'une requête. Avec [datesDeduites], il porte la date du jour,
+  /// qui vaut pour le texte, la consigne et l'aperçu ; sans, l'horloge n'est
+  /// pas lue et la règle « date + âge » reste inactive. Désactivée par
+  /// défaut : elle masque trop de dates qui ne sont pas des naissances
+  /// (décision 94, P2-488).
+  Dossier _nouveauDossier({required bool datesDeduites}) {
+    if (!datesDeduites) return Dossier(regle: RegleNoms.inclusion);
+    final jour = _horloge();
+    return Dossier(
+      regle: RegleNoms.inclusion,
+      dateDeReference: (jour.year, jour.month, jour.day),
+    );
+  }
 
   /// Référence publique chargée (communes, professions, Orphanet, effectifs
   /// des prénoms). Avec elle,
@@ -166,10 +186,14 @@ final class RedactService {
   /// [llm] remplace, pour cet appel seulement, le client passé au
   /// constructeur : c'est le LLM cible choisi sur la molette de la page.
   /// Le masquage et la restauration ne changent pas selon le fournisseur.
+  ///
+  /// [datesDeduites] : masque aussi les dates de naissance déduites d'un âge
+  /// (« Mme X, 14/03/1958, 68 ans »), à la demande de l'utilisateur.
   Future<ProcessResult> process(
     String text, {
     required String instruction,
     LlmClient? llm,
+    bool datesDeduites = false,
   }) async {
     // Le texte et la consigne sont masqués séparément, dans un même
     // `Dossier` : une personne citée dans la consigne (« résume le cas de
@@ -179,7 +203,7 @@ final class RedactService {
     // n'était plus « sans majuscule », les détecteurs dédiés (P2-119,
     // P2-120) restaient muets et les noms partaient en clair.
     _refuseNul(text, instruction);
-    final dossier = Dossier(regle: RegleNoms.inclusion);
+    final dossier = _nouveauDossier(datesDeduites: datesDeduites);
     try {
       final redacted = await Ecluse.redact(text,
           dossier: dossier,
@@ -236,12 +260,14 @@ final class RedactService {
 
   /// Premier temps du mode « Vérifier avant d'envoyer » : détecte sans rien
   /// masquer ni appeler le LLM, et garde le dossier pour le second temps.
+  /// [datesDeduites] se choisit ici : le second temps reprend le dossier.
   Future<ApercuPropose> propose(
     String text, {
     required String instruction,
+    bool datesDeduites = false,
   }) async {
     _refuseNul(text, instruction);
-    final dossier = Dossier(regle: RegleNoms.inclusion);
+    final dossier = _nouveauDossier(datesDeduites: datesDeduites);
     try {
       final proposition = await Apercu.propose(text,
           dossier: dossier,
