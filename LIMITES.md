@@ -45,6 +45,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   d'un tableau) : en clair, par choix ; dans une petite structure, elles peuvent
   aider à ré-identifier une personne. Voir
   [5.2.12](#5212-relecture-indépendante--sur-masquages-coûts-et-fuites) (colonne « Date » nue, P2-473).
+- **Établissement médico-social écrit sans sigle** (« le foyer Les Tilleuls », « la clinique des Cerisiers »),
+  **sigle suivi d'un jour ou d'un qualificatif** (« CMP Lundi »), **commune homonyme d'un mot courant** : en clair
+  ou masqués à tort, mesurés. Voir
+  [fusions des 9 et 10 décembre](#fusions-des-9-et-10-décembre-2026--ce-qui-reste-en-clair-p2-491-décision-95).
 - **Lieux isolés, professions, pathologies fréquentes** : en clair ; seules
   les maladies rares d'un catalogue fourni sont masquées. Voir
   [§ 3](#3-lieux-et-quasi-identifiants).
@@ -2650,6 +2654,9 @@ clair** dans le texte que reçoit le LLM. **Mesure (P2-470, rejouée pour P2-473
 **300 sur 300 en clair (100 %, IC95 % 98,7 à 100)**. Chemin mesuré : `Ecluse.redact`, donc le texte masqué que reçoit le LLM, **sur du texte brut** (CSV passé tel quel, ni
 `ecluse_ingest` ni le chemin tableau). Le même 100 % vaut pour les événements de soin, les dates administratives et la date seule ; la naissance explicite (« née le ») est à
 0 % en clair. Les intervalles ne décrivent que le tirage des dates sur 4 à 6 gabarits écrits par l'agent : ils ne couvrent pas la diversité des documents réels.
+**Chemin fichier (P2-479)** : CSV, TSV et HTML sont lus comme du texte brut, donc le chiffre ci-dessus vaut pour eux. En CSV, TSV et DOCX,
+94,2 % des dates d'une colonne nue sont entièrement en clair ; pour les autres, un téléphone à dix chiffres lu à cheval sur deux lignes en masque une partie : voir
+[fusions des 9 et 10 décembre](#fusions-des-9-et-10-décembre-2026--ce-qui-reste-en-clair-p2-491-décision-95).
 **Limite, surtout pour les petites structures** : une date d'entrée, d'admission, de sortie ou de rendez-vous n'identifie pas une personne seule, mais **dans une structure
 de quelques dizaines de personnes** (un établissement, une équipe, un atelier), elle peut suffire à la retrouver, seule ou recoupée avec une fonction, un lieu ou un âge, y compris
 quand le nom est masqué. **Écluse ne promet donc pas que les dates d'événement sont protégées** : le rapport de risque ne les compte pas non plus ([§ 7](#7-estimation-de-ré-identification-ecluse_reid-ecluse_reference)). **Pas de réglage
@@ -3647,6 +3654,162 @@ qu'une application qui écrit dans le journal un nombre qu'elle a tiré d'un tex
 code d'application malveillant ou fautif, contre lequel le journal ne protège pas. Les sorties le
 disent (pied du rapport DPO, case 2.1 de l'AIPD). Un journal destiné à être transmis hors de
 l'organisation doit être produit par `Ecluse.redact` seul.
+
+### Fusions des 9 et 10 décembre 2026 : ce qui reste en clair (P2-491, décision 95)
+
+Cette section reprend, fusion par fusion, ce que chaque PR laisse en clair, avec sa mesure et son chemin.
+**Chemin par défaut : `Ecluse.redact`, donc le texte que reçoit le LLM**, sauf mention contraire. Tous les
+corpus et toutes les phrases sont synthétiques ; une mesure de forme ne donne pas une fréquence réelle.
+Les chiffres sont ceux des PR citées, non rejoués. Les comportements marqués « vérifié » ont été rejoués le
+10 décembre 2026 sur `main` (`532a581`, phrases synthétiques, `Ecluse.redact`). Aucune promesse nouvelle : ce qui
+n'est pas écrit ici comme masqué ne l'est pas.
+
+**Commune suivie de son code postal, sans voie (P2-458, #823).** « Né à Dole (39100) » et « Domicile : Vesoul
+70000 » sont masqués comme lieu (vérifié). Restent en clair :
+- un texte tout en capitales sans ponctuation devant (« NE A DOLE (39100) ») ;
+- une commune derrière un mot à majuscule ou une liaison (« Ime de Dole (39100) », « Claire Martin Dole (39100) ») ;
+- une commune frontalière dont le code postal relève d'un autre département (déjà écrit pour P2-386) ;
+- une commune écrite en minuscules (« dole (39100) »), non vérifiée par la PR.
+
+Faux positifs assumés : une vraie commune homonyme d'un mot courant, suivie d'un code de son département, est
+masquée (« Port », « Pont », « Bois », « Mont », « Val »). Mesure de #823, première version (témoins générés,
+`Ecluse.redact`) : mots d'usage 22 sur 6 060 (0,36 %), jours et mois 8 sur 5 454 (0,15 %) ; budget de 10 % tenu.
+Une liste fermée d'étiquettes et de mots d'usage écarte les cas relevés par la sonde (« Salle 88100 », « Mont
+64300 » en début de phrase restent lisibles, vérifié ; après « à », « né à Mont (64300) » est masqué). **Une liste fermée
+réduit ce risque sans l'annuler** : sur une seconde liste de 179 mots courants, 30 sont des clés de commune et 28
+d'entre eux sont absents des listes (« Barre », « Chaise », « Chaume », « Colombier », « Verger »…) ; chacun, en
+début de phrase et suivi d'un code de son département, **reste masqué à tort** (mesure de #823, reprise 1). La garde
+de couverture ne contient pas ce motif : elle ne prouve que l'absence de régression.
+
+**Sigles d'établissements du soin (P2-454 #813, P2-462 #824, P2-463 #828).** HAD, SAVS, SAMSAH, CMP, CMPP, SSR,
+CATTP, PASA, SAAD, SMR, CSAPA, CHRS et « Hôpital de jour » suivis d'un nom sont masqués comme établissements.
+P2-462 admet l'espace insécable (U+00A0, U+202F) entre le sigle et le nom, dans les guillemets français, et un
+sigle derrière un mot outil (liste fermée de 24 mots : « au », « le », « chez », « rendez-vous »…) ; une lecture
+ajoutée ne commence jamais dans une voie (« 12 rue du CMP⍽Vesoul »). Mesure de #824 : 155 cas, 114 en clair sur
+l'état précédent, 0 maintenant ; grille de 39 000 textes (additivité) : 0 moins masqué. Ce qui reste en clair :
+- **« Foyer⍽Les Tilleuls »** : l'espace insécable n'est admise qu'après un sigle du soin ; après « Foyer » ou
+  « Clinique », le nom reste en clair (vérifié ; fiche P2-487, à faire, non fusionnée) ;
+- **« 2 rue du CH⍽Nord »**, **« Mme Marie Dans CMP Vesoul »**, **« Le CMP⍽ᶠAdultes, Vesoul »** : fuites anciennes,
+  non traitées (#824, reprise 2) ;
+- **un sigle suivi d'un jour, d'un mois ou d'un qualificatif de la liste fermée de P2-463** (Lundi à Dimanche, mois,
+  « Mobile », « Adulte(s) », « Renforcé », « Spécialisé », « Territorial »…) n'est plus masqué : « au CMP Lundi »,
+  « le SAMSAH Renforcé » restent lisibles (vérifié). **Un établissement réellement nommé « SAVS Mobile » ou « CMP Adulte » n'est
+  donc pas masqué** (vérifié) : compromis de la fiche. Mesure de #828 (jeu reconstruit de 198 phrases, 12 sigles, non
+  versionné) : 132 phrases à jour, mois ou qualificatif, masquées avant et lisibles maintenant ; 66 phrases à nom de
+  lieu ou mot hors liste (Vesoul, « Les Tilleuls », « Domicile », « Hiver », « Alzheimer »…) masquées avant et après.
+  Ces 66 comprennent des faux positifs possibles non traités (« SAVS Domicile ») : liste volontairement fermée,
+  dans le doute on masque. La garde de couverture est aveugle à « sigle + jour » (aucun corpus ne le contient).
+
+Faux positifs connus après P2-462 : 2 sur les 73 témoins de la sonde, « UHR Mer » (« Mer » est une commune) et
+« IEM Octobre Rose » (« Rose » est un prénom). Un mot hors liste suivi d'aucune donnée ne se distingue pas d'un
+patronyme par sa forme : il est masqué. Un mois suivi d'un nom propre est absorbé avec le nom (« Au CMP Mars
+Claire Martin ») : masqué, sans fuite. Coût à 64 Kio (`Ecluse.redact`) : 958 ms sur `main`, 1 016 ms avec P2-462 (+6 %).
+
+**Mot capitalisé derrière un patronyme à particule en capitales (P2-456 #814, P2-467 #826).** P2-456 masque le
+mot qui suit « Prénom NOM À PARTICULE » (« Claire LE FORT Roux »). P2-467 le laisse lisible quand c'est : une
+étiquette de formulaire (liste fermée : « Adresse », « Tél », « Rpps », « Adeli », « Ipp »…), un mot d'usage du
+soin ou du courrier (« Prescription », « Synthèse », « Rapport », « Ordonnance », « Hospitalisation »), un type
+d'établissement (« Institut », « Préfecture », « Tribunal », « Gendarmerie », « Atelier ») ou un sigle en casse
+de titre (« Savs »). La donnée qui suit l'étiquette reste masquée (« Adresse » lisible, adresse masquée).
+- **Les mots homonymes d'une commune ou d'un prénom restent masqués** (« Claire LE FORT Lure »), par principe 0
+  (décision 49) : 21 patronymes-communes de la sonde sur 21 masqués. Le prix est que les 8 témoins « commune » sur
+  40 du corpus de P2-468 restent masqués à tort, comme sur `main`.
+- Mesure (`Ecluse.redact`, corpus de P2-468, 480 documents, graine 42) : 25 documents moins masqués que `main`, 0
+  plus masqué, tous des mots non personnels (aucun patronyme inventé, aucune donnée d'étiquette démasquée) ; sans
+  P2-467, 40 faux positifs de ce corpus, 2 après la première version de la PR.
+- Hors périmètre, donc encore masqués à tort : 16 mots relevés par la sonde (« Excusée », « Sortante »,
+  « Admission », « Domicile », « Projet »…) et les étiquettes de naissance en casse de titre ; toute étiquette,
+  tout mot d'usage ou type d'établissement absent des listes fermées.
+- Fuite connue, non traitée : 178 patronymes sur 240 du corpus de P2-468 (lignes suivantes et ponctuation)
+  restent en clair, sur `main` comme avant P2-467 (mesure de #826, première version).
+- **Nom à particule multiple coupé** : « Mme Anne VAN DER BERG » donne « [NOM_1] BERG » sur `main` (vérifié) : le dernier
+  élément reste en clair derrière une civilité (fiche P2-489, décision 94, à faire).
+
+**Fonctions du médico-social : rappel et faux signalements (P2-471, mesures P2-476 #835 et P2-477 #836).** Chemin :
+`Ecluse.redact(riskReference: …)`, rapport lu dans `indicesNonChiffres` ; corpus de 200 puis 231 textes, graine 42, rappel
+**de forme** (non une fréquence réelle).
+
+| Famille | Résultat | IC95 % (Wilson) |
+|---|---|---|
+| fonction de la liste fermée (60 textes) | 60 sur 60 signalées | 94,0 à 100 |
+| mesure de protection de la liste (20) | 20 sur 20 | 83,9 à 100 |
+| fonction courante **hors liste** (60 textes, 30 formes) | 2 sur 60 (3,3 %), par hasard | 0,9 à 11,4 |
+| mot de la liste dans un autre sens (40 textes, 12 gabarits) | 37 sur 40 signalés à tort | 80,1 à 97,4 |
+
+- **Non vues** : 29 fonctions sur 30 testées hors liste (psychologue, assistante sociale, AESH, éducateur de jeunes
+  enfants, veilleur de nuit, infirmière coordinatrice, ergothérapeute, TISF, personne de confiance…), et « moniteur-éducateur »
+  avec trait d'union (la liste porte « moniteur éducateur »). Les fonctions écrites en toutes lettres (« aide
+  médico-psychologique ») ne le sont pas : seuls les sigles AES et AMP sont lus.
+- **Signalées à tort** : « tuteur de stage », « tuteur » d'une plante, « curateur » d'un musée, « tutelle du
+  ministère », « mesure de protection des données », « AES » (accident d'exposition au sang), « AMP » (cyclique).
+  Le rapport dit que les indices sont non chiffrés ; il ne dit pas que le sens peut être autre. La correction
+  (P2-481, #840) est en cours de relecture et **n'est pas fusionnée** : rien ne l'annonce ici.
+- **Fonction absorbée dans le jeton de nom** : « L'AES Nora Hérisson a appelé » devient « l'[NOM_1] a appelé » ; le
+  rapport ne voit plus la fonction. 21 textes sur 231 (9,1 %, IC 6,0 à 13,5), **tous** des sigles AES ou AMP en
+  forme « article + sigle + prénom nom » (AES 14 sur 39, AMP 7 sur 39) ; 0 sur 153 pour les autres fonctions.
+  « AMP Sophie Brunet » sans « L' » donne « AMP [NOM_1] », signalé. Le texte envoyé au LLM n'y perd rien (la
+  fonction part avec le nom) : c'est le **rapport** qui perd l'indice, pas la protection.
+
+**Établissement médico-social écrit sans sigle (P2-478, #837).** Chemin : `Ecluse.redact` (sans rapport de risque) ; fuite = mot
+distinctif du nom visible. 510 textes, noms fictifs, graine 42.
+- Type **en minuscules** après un article (« le foyer Les Tilleuls », « la clinique des Cerisiers », vérifié) : en clair
+  **210 sur 210** (IC95 % 98,2 à 100), pour sept types (foyer, foyer de vie, institut médico-éducatif, clinique,
+  résidence, maison d'accueil spécialisée, ESAT en toutes lettres).
+- Type **capitalisé** : 60 sur 210 en clair (28,6 %, IC 22,9 à 35,0), soit 0 sur 30 pour foyer, foyer de vie, IME,
+  clinique et résidence ; **30 sur 30 pour « Maison d'Accueil Spécialisée » et « Établissement et Service d'Aide
+  par le Travail »** écrits en toutes lettres, qui ne sont pas des types connus du détecteur.
+- Témoin : les mêmes noms précédés du sigle (MAS, IME, ESAT, SESSAD), 0 sur 60 en clair.
+- Surmasquage constaté : le type seul sans nom (« le foyer ») pose un jeton d'établissement à tort 9 fois sur 30, et
+  le jeton avale parfois le mot suivant (« dans l'IME jeudi » donne « dans l'[ETABLISSEMENT_1]. »).
+- La mesure ne dit pas quelle part des dossiers réels écrit ainsi. Fiche de correction non écrite à ce jour.
+
+**Colonne « Date » nue par le chemin fichier (P2-479, #839 ; complète P2-473).** Chemin : `ingestFile` puis
+`Ecluse.redact`. `.csv`, `.tsv` et `.html` sont lus comme texte brut : le texte masqué est **identique octet pour
+octet** au texte brut de P2-470 (150 sur 150 et 50 sur 50 tableaux). Seul `.docx` a un chemin tableau (cellules
+séparées par des tabulations) et donne les mêmes chiffres que le CSV. Corpus de 200 tableaux, 3 dates chacun, graine 42 :
+
+| Groupe | Format | Dates entièrement en clair | IC95 % |
+|---|---|---|---|
+| colonne « Date » nue (450 dates) | csv, tsv, docx | 424 sur 450 (94,2 %) | 91,7 à 96,0 |
+| colonne « Date » nue | html | 450 sur 450 | 99,2 à 100 |
+| témoin « Date de naissance » (150 dates) | quatre formats | 0 sur 150 | 0 à 2,5 |
+
+Les trois dates d'un tableau ne sont pas indépendantes : les intervalles sont indicatifs. **Les 26 dates qui ne
+sont pas en clair sont mal masquées, pas protégées à dessein** : dans la disposition « Dossier ; Service ; Date »
+(date numérique en dernière colonne), la ligne suivante commençant par un numéro de dossier à quatre chiffres,
+« 17/05/2024⏎1307 » est lu comme un **téléphone** de dix chiffres : il devient « 17/[TELEPHONE_1] », le jour reste
+visible, le mois, l'année **et le numéro de dossier suivant** partent (vérifié sur `main`). Le 94,2 % dépend de
+cette forme construite (numéros de quatre chiffres commençant par 1). ODT, PDF à tableau et un DOCX réel de Word
+ne sont pas mesurés. **« Colonne Date en clair » n'est donc pas une promesse de « toujours en clair »**, ni de
+« jamais partiellement masquée ».
+
+**Documents à plusieurs personnes et rapport de risque (P2-480, #841, T6 de la spec P2-443).** Chemin :
+`Ecluse.redact(riskReference: …)`, corpus de 400 textes par jeu, graine 42. Le rapport refuse d'évaluer un texte
+où plusieurs quasi-identifiants du même type ne peuvent pas être attribués à une personne : sur le corpus
+adversarial, 172 textes sur 400 (43 %) sont « non évaluables » (« plusieurs QI du même type » 96 sur 400, 24,0 %) et
+**108 documents sur 108** de deux personnes ou plus le sont. Les corpus réaliste, témoin et dossiers : 0 sur 400
+(une personne, ou aucun QI). Le corpus adversarial est fait de pièges : ce ne sont pas des fréquences réelles. Sur 200
+textes à attribution connue (419 personnes), le comportement actuel (refus maintenu) refuse 379 personnes sur 419
+(90,5 %). **Rien n'a changé** : le choix entre ce refus et une attribution par proximité reste au mainteneur ; une
+attribution « dans la même phrase » perdrait des QI sans le dire (40 sur 419 personnes, risque sous-estimé) et
+n'est pas retenue.
+
+**Date de référence et règle « date + âge » (P2-474 #832, P2-475 et P2-488 #846).** Voir le détail en
+[5.2.5](#525-variantes-décriture--noms-dates-civilités-voies-cedex). En bref : **par défaut, désactivée** ; sans
+`dateDeReference`, 71,5 % des dates de naissance implicites de P2-470 (143 sur 200) partent en clair dans
+`Ecluse.redact`, la démo et le sas ; avec l'option, 50 % (100 sur 200). Quand elle est active, elle laisse en clair une date
+et un âge sans personne désignée (« Le 14/03/1958, 68 ans »), un nom inconnu du détecteur de noms, une personne
+sur une autre ligne, l'année sur deux chiffres, l'âge en lettres ou en mois. Elle n'est pas active par défaut
+parce que la sonde de #846 mesure plus de 10 % de faux positifs dans sept familles de témoins.
+
+**PDF à polices Type3 (P2-466 #834).** Le refus `imbrication_excessive` (plus de huit niveaux de formulaires, motifs
+ou procédures de glyphe) est décrit au [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest). Sur-refus connu : une police
+Type3 sans `/Resources` est comptée comme un niveau, et la fiche P2-484 relève 9 refus sur 22 de ces PDF ainsi
+qu'une page plate refusée dès 9 polices Type3. La correction (#845) est en revue et **n'est pas fusionnée**.
+
+Ce que cette section ne dit pas : aucune mesure sur de vrais dossiers, aucune fréquence réelle, aucun chiffre de
+sonde non versionné rejoué (le rapport de la sonde de #828 et la liste des 73 faux positifs de #826 n'étaient pas
+disponibles aux auteurs des PR).
 
 ---
 
