@@ -558,7 +558,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-497 | doc | `LIMITES.md` § 4 : perte ancienne de texte dans les PDF à polices Type3 sans `/Resources` qui citent d'autres ressources (constat des sondes de #834 et #845, PR fermée) (décision 96) | — | fusionnée |
 | P2-498 | code | PDF : refus explicite de toute police Type3 dont un glyphe cite une autre ressource (police, formulaire, motif) ; règle qui ne fait qu'AJOUTER des refus, jamais en retirer ; témoins des sondes de #845 (décision 96) | — | à faire |
 | P2-499 | mesure | Recherche de boucles sans fin, d'arrêts mémoire et de temps > 2 s dans l'ingestion PDF de `main` (PDF synthétiques générés, graine fixe, polices Type3 imbriquées, `Tf` dans un glyphe) ; aucune correction (décision 96) | — | fusionnée |
-| P2-500 | mesure | Audit des voies de fuite du mod TypeScript `ecluse-sas` (messages, console, réseau, stockage), non relu par P2-492 ; aucune correction, une fiche par fuite (décision 96) | — | à faire |
+| P2-500 | mesure | Audit des voies de fuite du mod TypeScript `ecluse-sas` (messages, console, réseau, stockage), non relu par P2-492 ; aucune correction, une fiche par fuite (décision 96) | — | fusionnée |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
