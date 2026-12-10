@@ -2130,6 +2130,7 @@ final class NameDetector implements EntityDetector {
           _motDebutDePhrase.hasMatch(w) ||
           _motsDUsage.contains(_foldAccents(w.toLowerCase())) ||
           _lieuxEtServicesApresParticule.contains(_cleCommune(w)) ||
+          _motDeFormulaireOuDUsage(w) ||
           !_motDeContexteEstUnNom(w, exclureCommunes: true) ||
           claimed.overlaps(suivant.start, suivant.end) ||
           _sigleTouchePar(text, suivant.start, suivant.end)) {
@@ -2151,6 +2152,93 @@ final class NameDetector implements EntityDetector {
       claimed.add(a.start, a.end);
     }
   }
+
+  /// P2-467 (décision 88) : le mot ajouté par [_motApresParticule] n'en est pas
+  /// un quand c'est une étiquette de formulaire, un mot d'usage du soin ou du
+  /// courrier, un type d'établissement ou un sigle en casse de titre. Sinon
+  /// l'étiquette masquée emporte la lisibilité de sa donnée (« Claire LE FORT
+  /// Adresse 12 rue… »).
+  ///
+  /// **Les communes ne sont PAS dans la liste** (reprise 2/5, arbitrage du
+  /// pilote sur la sonde #826, principe 0 et décision 49) : un mot homonyme
+  /// d'une commune (« Roux », « Bonnet », « Fontaine », « Lure ») derrière un
+  /// nom à particule est un patronyme possible ; une fuite de nom est pire
+  /// qu'un sur-masquage. Il reste masqué, comme sur `main`. La forme de lieu
+  /// explicite (« à Lure », « née à Lure », « (Lure 70200) ») n'est jamais le mot
+  /// collé au nom et n'est pas touchée par cette règle ; « Pontarlier est sa
+  /// ville natale » n'en est pas une (lieu de naissance, quasi-identifiant).
+  ///
+  /// Les listes sont propres à cette règle et ne touchent ni [_motsDUsage] ni
+  /// [_motsDeContexteNonNoms] : l'entité du nom ne change pas (additivité de
+  /// P2-440), et aucun autre chemin ne change de lecture.
+  static bool _motDeFormulaireOuDUsage(String mot) {
+    final cle = _foldAccents(mot.toLowerCase());
+    return _etiquettesDeFormulaire.contains(cle) ||
+        _motsDUsageApresParticule.contains(cle) ||
+        (_siglesDeStructure.contains(mot.toUpperCase()) &&
+            !_siglesHomonymesDePatronymes.contains(mot.toUpperCase())) ||
+        _siglesApresParticule.contains(cle);
+  }
+
+  /// Mots que la règle de [_motDeFormulaireOuDUsage] retire de l'empan du nom,
+  /// en minuscules sans accent. **Invariant** (arbitrage du pilote sur #826,
+  /// 2e et 3e passages) : aucun n'est un patronyme ni un prénom des TROIS
+  /// fichiers INSEE du dépôt (`patronymes_effectifs.tsv.gz`,
+  /// `first_names_effectifs.tsv.gz`, `first_names.txt.gz`) ; « Nir », « Adeli »,
+  /// « Date » (et « Samu », sigle) en sont (prénoms rares) et restent donc dans
+  /// l'empan du nom, masqués comme sur `main` (décision 94) ; « Pole » et « Had »
+  /// en sont aussi, retirés des listes bien que `main` les laisse déjà lisibles
+  /// (une autre liste les écarte) : le critère vaut pour tous les mots ;
+  /// `mot_apres_particule_faux_positifs_test.dart` le vérifie contre ces
+  /// fichiers. Exposé pour ce seul test.
+  static Set<String> get motsRetiresDeLEmpanPourTest => {
+        ..._etiquettesDeFormulaire,
+        ..._motsDUsageApresParticule,
+        ..._siglesApresParticule,
+        for (final m in _siglesDeStructure)
+          if (!_siglesHomonymesDePatronymes.contains(m)) m.toLowerCase(),
+      };
+
+  /// Sigles de [_siglesDeStructure] qui sont aussi un patronyme ou un prénom
+  /// INSEE (« Mas », « Ars », « Esat », « Fam », « Chu », « Samu ») : ils restent dans
+  /// l'empan du nom, comme sur `main` (principe 0).
+  static const Set<String> _siglesHomonymesDePatronymes = {
+    'ARS', 'ESAT', 'MAS', 'FAM', 'CHU', 'SAMU', //
+  };
+
+  /// Étiquettes de formulaire (liste fermée de la fiche P2-467), sans accent et
+  /// en minuscules, avec celles de naissance que la sonde sur #812 a vues
+  /// masquées en casse de titre (« Né Le », « Date De naissance », « Lieu De
+  /// naissance », « Nom De naissance »).
+  static const Set<String> _etiquettesDeFormulaire = {
+    'adresse', 'telephone', 'courriel',
+    'rpps', 'finess', 'ipp', 'service', 'lit',
+    'nom', 'naissance', //
+  };
+
+  /// Mots d'usage du soin, du courrier et de l'administration, et types
+  /// d'établissements, écrits avec une majuscule en début de segment.
+  static const Set<String> _motsDUsageApresParticule = {
+    'hospitalisation', 'ordonnance', 'prescription',
+    'rapport', 'synthese', 'transfert', 'traitement',
+    'pediatrie', 'alzheimer', 'doliprane', 'consultation', 'sortie',
+    'urgences', 'objet', 'motif', 'suivi', 'certificat',
+    'observation', 'evolution', 'resultat', 'resultats', 'analyse',
+    'diagnostic', 'conclusion', 'antecedents', 'allergies', 'contact',
+    'atelier', 'institut', 'prefecture', 'tribunal', 'gendarmerie',
+    'residence', 'clinique', 'pharmacie', 'centre',
+    'lycee', 'college', 'commissariat', 'cabinet',
+    'laboratoire', 'unite', 'antenne', //
+  };
+
+  /// Sigles du médico-social écrits en casse de titre (« Savs », « Ifsi »),
+  /// sans accent et en minuscules ; ceux de [_siglesDeStructure] sont lus en
+  /// capitales.
+  static const Set<String> _siglesApresParticule = {
+    'ifsi', 'usld', 'smr', 'ssr', 'cmp', 'cmpp', 'cattp', 'camsp', 'samsah',
+    'savs', 'sessad', 'ssiad', 'ehpad', 'itep', 'ime',
+    'uhr', 'spasad', 'csapa', 'chrs', 'mecs', 'iem', 'eeap', //
+  };
 
   /// Dernier mot en capitales d'une valeur d'entité (P2-456).
   static final RegExp _dernierMotCapitales = RegExp(r'[A-ZÀ-Þ][A-ZÀ-Þ\-]*$');
