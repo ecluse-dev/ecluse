@@ -331,6 +331,19 @@ abstract final class Ecluse {
       );
     }
 
+    // P2-462 (reprise 4/5) : la lecture d'établissement ajoutée est unie au
+    // RÉSULTAT FINAL de `main` (après dictées, clés invalides, OCR, NIR à clé
+    // fausse), jamais avant : unie plus tôt, elle gagnait un chevauchement
+    // contre un identifiant relu plus tard (« CMP Les Tilleuls NIR I 85… »).
+    List<DetectedEntity> finale(List<DetectedEntity> principale) =>
+        detectors == null
+            ? _avecEtablissementsAjoutes(
+                text,
+                principale,
+                const EtablissementDetector(lectureAjoutee: true).detect(vue),
+                ramener)
+            : principale;
+
     final surLeTexte =
         identical(vue, text) ? entites : [for (final e in entites) ramener(e)];
     // P2-267 : identifiants dictés en toutes lettres, lus dans une seconde
@@ -378,12 +391,89 @@ abstract final class Ecluse {
                 ramener(e),
           ];
     if (nirCleFausse.isNotEmpty) {
-      return _avecCleInvalide(
+      return finale(_avecCleInvalide(
           resolveOverlaps([...surLeTexteEtDictees, ...nirCleFausse]),
-          cleInvalide);
+          cleInvalide));
     }
-    return _avecCleInvalide(surLeTexteEtDictees, cleInvalide);
+    return finale(_avecCleInvalide(surLeTexteEtDictees, cleInvalide));
   }
+
+  /// P2-462 (reprise 3/5, règle additive par construction, arbitrage du pilote
+  /// sur la sonde #824) : lecture finale = UNION de la lecture de `main` et de
+  /// la lecture d'établissement ajoutée par P2-462
+  /// (`EtablissementDetector(lectureAjoutee: true)`).
+  ///
+  /// [base] est la sortie du moteur avec la lecture de `main` (état de dossier
+  /// compris : les détecteurs sont ceux de la session). Chaque établissement
+  /// ajouté est réduit à ce que [base] ne couvre pas : un caractère déjà masqué
+  /// (par n'importe quel détecteur) garde son entité, son type et son empan ;
+  /// les morceaux restants sont de nouvelles entités, jamais fusionnées avec une
+  /// voisine. Un texte sans lecture ajoutée garde exactement la sortie de
+  /// `main`. Ne lit que des positions : aucune valeur n'est copiée dans un
+  /// message.
+  static List<DetectedEntity> _avecEtablissementsAjoutes(
+      String vue,
+      List<DetectedEntity> base,
+      List<DetectedEntity> ajoutsDeLaVue,
+      DetectedEntity Function(DetectedEntity) ramener) {
+    if (ajoutsDeLaVue.isEmpty) return base;
+    // Les ajouts sont lus sur la vue de détection ; ramenés au texte d'origine,
+    // ils sont comparés à [base] dans le même repère ([vue] est ici le texte).
+    final ajouts = [for (final a in ajoutsDeLaVue) ramener(a)];
+    // Empans couverts, triés et fusionnés pour le seul calcul (les entités de
+    // [base] ne sont pas modifiées).
+    final couverts = <(int, int)>[];
+    final tries = [...base]..sort((a, b) => a.start - b.start);
+    for (final e in tries) {
+      if (couverts.isNotEmpty && e.start <= couverts.last.$2) {
+        if (e.end > couverts.last.$2) {
+          couverts[couverts.length - 1] = (couverts.last.$1, e.end);
+        }
+      } else {
+        couverts.add((e.start, e.end));
+      }
+    }
+    final ajoutes = <DetectedEntity>[];
+    for (final a in ajouts) {
+      var curseur = a.start;
+      void garder(int debut, int fin) {
+        var d = debut;
+        var f = fin;
+        while (d < f && vue[d].trim().isEmpty) {
+          d++;
+        }
+        while (f > d && vue[f - 1].trim().isEmpty) {
+          f--;
+        }
+        if (d >= f || !_aUneLettreOuUnChiffre.hasMatch(vue.substring(d, f))) {
+          return;
+        }
+        ajoutes.add(DetectedEntity(
+          type: a.type,
+          start: d,
+          end: f,
+          value: vue.substring(d, f),
+          confidence: a.confidence,
+          tier: DetectorTier.pattern,
+          provenance: a.provenance,
+        ));
+      }
+
+      for (final (debut, fin) in couverts) {
+        if (fin <= curseur) continue;
+        if (debut >= a.end) break;
+        if (debut > curseur) garder(curseur, debut);
+        if (fin > curseur) curseur = fin;
+      }
+      if (curseur < a.end) garder(curseur, a.end);
+    }
+    return ajoutes.isEmpty
+        ? base
+        : ([...base, ...ajoutes]..sort((a, b) => a.start - b.start));
+  }
+
+  static final RegExp _aUneLettreOuUnChiffre =
+      RegExp(r'[\p{L}\p{N}]', unicode: true);
 
   /// P2-271 : un nom d'établissement qui chevauche un identifiant **dicté**
   /// validé (seconde vue de P2-267) est rogné autour de lui. Sans cela, le nom

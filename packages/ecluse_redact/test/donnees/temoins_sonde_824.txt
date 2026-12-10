@@ -1,0 +1,647 @@
+ et l'espace de 
+ laisse 
+ pour 1, 
+10 allée du Lycée\u00a0Agricole
+12 rue de la Clinique\u00a0Saint-Joseph
+12 rue de la Clinique\u00a0Saint-Joseph, 70000 Vesoul
+12 rue de la Résidence\u00a0Hospitalière, 70000 Vesoul
+12 rue de la [ETABLISSEMENT_1], [ADRESSE_1]
+12 rue du
+12 rue du CMP\u00a0Clinique Nord, 70000 Vesoul
+12 rue du Centre Hospitalier
+12 rue du Centre\u00a0Hospitalier
+12 rue du Centre\u00a0Hospitalier Paul Morel, 70000 Vesoul
+12 rue du Centre\u00a0Hospitalier, 70000 Vesoul
+12 rue du Centre\u00a0Médical
+12 rue du Centre\u00a0Social
+12 rue du Centre\u00a0Ville
+12 rue du Centre\u00a0ᶠHospitalier
+12 rue du Foyer « Les Tilleuls »
+12 rue du Foyer «\u00a0Les Tilleuls\u00a0», 70000 Vesoul
+12 rue du Foyer\u00a0Hospitalier, 70000 Vesoul
+12 rue du Lycée «\u00a0Gérôme\u00a0», M. Paul Durand
+12 rue du [ETABLISSEMENT_1], [ADRESSE_1]
+12 rue du [ETABLISSEMENT_1], [NOM_1]
+14 avenue du Centre\u00a0Commercial
+2 rue du CH\u00a0Nord
+2 rue du CH\u00a0Nord, 70000 Vesoul
+2 rue du [ADRESSE_1]
+3 avenue de la Clinique «\u00a0Saint-Joseph\u00a0» 70000 Vesoul
+3 avenue de la [ETABLISSEMENT_1] [ADRESSE_1]
+3 boulevard du Lycée\u00a0Gérôme
+4 place de la Clinique\u00a0Pasteur
+5 rue du Foyer\u00a0Rural
+6 impasse de la Résidence\u00a0Fleurie
+7 allée du CMP «\u00a0Les Tilleuls\u00a0», 70000 Vesoul
+7 allée du [ETABLISSEMENT_1], [ADRESSE_1]
+7 rue du Centre\u00a0Équestre
+7 rue du Centre\u00a0Équestre 70200 Lure
+7 rue du [ETABLISSEMENT_1] [ADRESSE_1]
+8 avenue du Centre\u00a0Hospitalier 70000 Vesoul
+8 avenue du [ETABLISSEMENT_1] [ADRESSE_1]
+9 rue de l’Hôpital\u00a0Militaire
+AU CMP ADULTES
+AU CMP CLAIRE CLAIRE@EXEMPLE.FR
+AU CMP CLAIRE [EMAIL_1]
+AU CMP SERVICE DURAND
+AU CMP VESOUL
+AU CSAPA SERVICE DURAND
+AU HAD\u00a0ADULTES CE MATIN.
+AU SAMSAH SERVICE DURAND
+AU SAVS RURAL ce matin.
+AU USLD SERVICE DURAND
+AU USLD ÉTAGE 2
+AU [EMAIL_1]
+AU [ETABLISSEMENT_1]
+AU [ETABLISSEMENT_1] 2
+AU [ETABLISSEMENT_1] ce matin.
+Accueil 03…
+Admission 12/03/2026
+Admission le 12/03/2026
+Après CATTP Armorique reçoit le mardi.
+Après CATTP Salle 4
+Après CMPP Date Vesoul reçoit le mardi.
+Après CMPP HAS reçoit le mardi.
+Après EEAP Généraliste reçoit le mardi.
+Après Hôpital de jour Ados reçoit le mardi.
+Après SAVS Vendredi, atelier collectif.
+Après SMR Septembre, atelier collectif.
+Après [ETABLISSEMENT_1] 4
+Après [ETABLISSEMENT_1] reçoit le mardi.
+Après [ETABLISSEMENT_1], atelier collectif.
+Arrivée à 8h
+Au CAMSP Lit Durand ce jour.
+Au CAMSP Mai ce jour.
+Au CATTP Adresse Durand ce jour.
+Au CATTP Jeunes reçoit le mardi.
+Au CATTP Mardi Prochain, atelier collectif.
+Au CATTP RDV reçoit le mardi.
+Au CATTP Vesoul 70000
+Au CATTP Vesoul [EMAIL_1]
+Au CATTP Vesoul accueil@exemple.fr
+Au CHRS Tél Durand ce jour.
+Au CMP Contact Dr Lefèvre
+Au CMP Contact Vesoul 70000
+Au CMP Gériatrique reçoit le mardi.
+Au CMP Les Tilleuls Claire Martin va mieux.
+Au CMP Les Tilleuls M. MOREL attend.
+Au CMP Les Tilleuls NIR I 85 05 70 123 456 14
+Au CMP Les Tilleuls NIR [NIR_1]
+Au CMP Les Tilleuls [NOM_1] attend.
+Au CMP Nord ADELI O 00001233
+Au CMP Nord ADELI [ADELI_1]
+Au CMP Nord RPPS I0 101 234 564
+Au CMP Nord RPPS [RPPS_1]
+Au CMP Nord SIREN I23 456 782
+Au CMP Nord SIREN [SIREN_1]
+Au CMP Service Claire Martin
+Au CMP Service Mme Durand
+Au CMP Service Pneumologie Dr Paul Durand
+Au CMP Vesoul 70000
+Au CMP Vesoul Dr. EHPAD Saint-Jean Zadkov M. Paul Martin
+Au CMP Vesoul Dr. [ETABLISSEMENT_1]. [NOM_1]
+Au CMP Vesoul M. Durand
+Au CMP Vesoul M. Durand attend.
+Au CMP Vesoul [NOM_1] attend.
+Au CMP, la réunion du mardi.
+Au CMPP Ligne Durand ce jour.
+Au CMPP RSA valide le dossier.
+Au CMP⇥Contact Durand.
+Au CMP\u00a0Service Durand.
+Au CSAPA Contact Lure reçoit le mardi.
+Au CSAPA Lit 4
+Au CSAPA Mobile Durand ce jour.
+Au CSAPA Médecin M. Durand, 12 rue Pasteur 70000 Vesoul
+Au CSAPA Médecin [NOM_1], [ADRESSE_1]
+Au CSAPA Permanence 03 84 75 12 42
+Au CSAPA Permanence [TELEPHONE_1]
+Au CSAPA⇥Contact Durand.
+Au CSAPA\u00a0Service Durand.
+Au EEAP Chambre Durand ce jour.
+Au EEAP Psychiatrique Frédérique
+Au HAD Contact Vesoul 70000
+Au HAD Ligné reçoit le mardi.
+Au HAD Lundi, atelier collectif.
+Au HAD Nord FINESS IO 000 1239
+Au HAD Nord FINESS [FINESS_1]
+Au HAD Service Durand ce jour.
+Au HAD Vesoul 70000
+Au HAD Vesoul NIR I85057012345614
+Au IEM Avril ce jour.
+Au IEM Poste Durand ce jour.
+Au MECS Contact Vesoul 70000
+Au MECS Né Durand ce jour.
+Au PASA Date Durand ce jour.
+Au SAMSAH DUPONT, Marie
+Au SAMSAH Enfants reçoit le mardi.
+Au SAMSAH Fax 03 84 75 12 35
+Au SAMSAH Fax [TELEPHONE_1]
+Au SAMSAH Les Tilleuls I 85 05 70 123 456 14
+Au SAMSAH Les Tilleuls [NIR_1]
+Au SAMSAH Mail Durand ce jour.
+Au SAMSAH [NOM_1]
+Au SAMSAH⇥Contact Durand.
+Au SAMSAH\u00a0Service Durand.
+Au SAVS Contact Vesoul 70000
+Au SAVS Lundi Monique
+Au SAVS Secrétariat 03 84 75 12 37
+Au SAVS Secrétariat [TELEPHONE_1]
+Au SAVS Vesoul 70000
+Au SMR ARS valide le dossier.
+Au SPASAD Décembre, atelier collectif.
+Au SPASAD Secrétariat Durand ce jour.
+Au SSR Mail [EMAIL_1]
+Au SSR Mail accueil@exemple.fr
+Au SSR Mail …
+Au SSR Portable Durand ce jour.
+Au UHR Contact Vesoul 70000
+Au UHR Psychiatrique Ligné
+Au UHR Standard Durand ce jour.
+Au USLD Contact Durand
+Au USLD Contact Durand ce jour.
+Au USLD Samedi, atelier collectif.
+Au USLD Vesoul 70000
+Au USLD⇥Contact Durand.
+Au USLD\u00a0Service Durand.
+Au [ETABLISSEMENT_1] 000 1239
+Au [ETABLISSEMENT_1] 00001233
+Au [ETABLISSEMENT_1] 101 234 564
+Au [ETABLISSEMENT_1] 4
+Au [ETABLISSEMENT_1] 456 782
+Au [ETABLISSEMENT_1] 70000
+Au [ETABLISSEMENT_1] 85 05 70 123 456 14
+Au [ETABLISSEMENT_1] [EMAIL_1]
+Au [ETABLISSEMENT_1] [TELEPHONE_1]
+Au [ETABLISSEMENT_1] ce jour.
+Au [ETABLISSEMENT_1] reçoit le mardi.
+Au [ETABLISSEMENT_1] valide le dossier.
+Au [ETABLISSEMENT_1], Marie
+Au [ETABLISSEMENT_1], atelier collectif.
+Au [ETABLISSEMENT_1].
+Au [ETABLISSEMENT_1]. Durand attend.
+Au [ETABLISSEMENT_1]. Durand, [ADRESSE_1]
+Au [ETABLISSEMENT_1]. MOREL attend.
+Bp 45 70000 Vesoul
+Bureau 3
+Bureau B12
+C. Durand
+CH Les Tilleuls de Vesoul NIR I 85…
+CH Vesoul
+CMP Nord
+CMP\u00a0CH Vesoul
+CMP\u00a0Service CH Lundi
+Ce CMPP Accueil 03 84 75 12 40
+Ce CMPP Accueil [TELEPHONE_1]
+Ce CMPP Martinique reçoit le mardi.
+Ce EEAP Poste Lure reçoit le mardi.
+Ce Hôpital de jour Gériatrique reçoit le mardi.
+Ce MECS Éducateur M. Morel
+Ce MECS Éducateur [NOM_1]
+Ce SAAD Fév, atelier collectif.
+Ce SAAD Périnatal reçoit le mardi.
+Ce SPASAD Insertion reçoit le mardi.
+Ce UHR Renforcé reçoit le mardi.
+Ce [ETABLISSEMENT_1] [TELEPHONE_1]
+Ce [ETABLISSEMENT_1] reçoit le mardi.
+Ce [ETABLISSEMENT_1], atelier collectif.
+Ce [ETABLISSEMENT_1]. Morel
+Centre\u00a0Hospitalier
+Chambre n° 12
+Chez CSAPA Mars, suivi régulier.
+Chez Hôpital de jour Rural reçoit le mardi.
+Chez MECS Locomoteur reçoit le mardi.
+Chez MECS Samedi Matin, atelier collectif.
+Chez SAMSAH Avril, suivi régulier.
+Chez SAMSAH MSA reçoit le mardi.
+Chez SAMSAH Mobile Vesoul reçoit le mardi.
+Chez SAVS Lundi Avril
+Chez SMR Saint-Dominique reçoit le mardi.
+Chez SMR Étage 2
+Chez SSR Lundi Mai
+Chez [ETABLISSEMENT_1] 2
+Chez [ETABLISSEMENT_1] reçoit le mardi.
+Chez [ETABLISSEMENT_1], atelier collectif.
+Claire Le
+Claire Martin CMP revient.
+Claire Martin née Dupont
+Clinique Saint-Joseph NIR I 85…
+Clinique\u00a0Saint-Joseph
+Contact Durand
+Contact Lure
+Contacts +33 3…
+Convocation de 9h
+DUPRÉ, Marcel — Le CMP Vesoul
+Dans SMR Rural reçoit le mardi.
+Dans SMR TDAH reçoit le mardi.
+Dans SPASAD Numéro 12
+Dans SPASAD Service Vesoul reçoit le mardi.
+Dans [ETABLISSEMENT_1] 12
+Dans [ETABLISSEMENT_1] reçoit le mardi.
+Date Vesoul
+Depuis CHRS Jeudi, atelier collectif.
+Depuis CMP Date Vesoul reçoit le mardi.
+Depuis CMP URSSAF reçoit le mardi.
+Depuis CMPP Lundi Avril
+Depuis Hôpital de jour Jeunes reçoit le mardi.
+Depuis IEM Enfance reçoit le mardi.
+Depuis IEM Frédérique, suivi régulier.
+Depuis IEM Octobre Rose, atelier collectif.
+Depuis IEM Octobre [NOM_1], atelier collectif.
+Depuis MECS Lundi Mars
+Depuis PASA Ligné, suivi régulier.
+Depuis SAMSAH Mars, atelier collectif.
+Depuis SSR Armorique reçoit le mardi.
+Depuis SSR Bâtiment B
+Depuis [ETABLISSEMENT_1]
+Depuis [ETABLISSEMENT_1] reçoit le mardi.
+Depuis [ETABLISSEMENT_1], atelier collectif.
+Domicile 12 rue Pasteur
+Domicile : 12 rue du Centre\u00a0Hospitalier\n70000 Vesoul
+Domicile : 12 rue du [ETABLISSEMENT_1]\n[ADRESSE_1]
+Domicile : [ADRESSE_1]\u00a0Hospitalier\n[ADRESSE_2]
+Dr CMP\u00a0CH Vesoul
+Dr Paul Durand, Clinique\u00a0Pasteur
+Dr [NOM_1]\u00a0CH Vesoul
+Dr [NOM_1]\u00a0[ETABLISSEMENT_1]
+Dr. Petit
+Dupont, Léa
+Décès 12/03/2026
+EHPAD Nord M. CMP M. Durand Les PASA
+Fermeture 17 h
+Fixe 03…
+Foyer\u00a0Hospitalier
+Goûter 16 H
+Gsm : +33 6…
+Horaires 9h-17h
+Hôpital de jour
+IEM Octobre Rose
+Iban FR76…
+Iban FR93…
+Il habite 3 allée du Centre\u00a0Hospitalier à Vesoul.
+Il habite 3 allée du [ETABLISSEMENT_1] à Vesoul.
+Il habite 5 place du Centre «\u00a0Pasteur\u00a0» à Lure.
+Il habite 5 place du [ETABLISSEMENT_1] à Lure.
+Il habite [ADRESSE_1] «\u00a0Pasteur\u00a0» à Lure.
+Il habite [ADRESSE_1]\u00a0Hospitalier à Vesoul.
+Internet www…
+Jean-Paul Le Goff
+Jeudi Soir
+LE CATTP MARTIN MARTIN@EXEMPLE.FR
+LE CATTP TSA reçoit.
+LE CMP DU SECTEUR OUVRE.
+LE CMP RÉFÉRENT M. DURAND
+LE CMP RÉFÉRENT [NOM_1]
+LE HAD HORAIRES 9h-17h
+LE HAD LUNDI
+LE SAAD EST OUVERT.
+LE [EMAIL_1]
+LE [ETABLISSEMENT_1] 9h-17h
+LE [ETABLISSEMENT_1] reçoit.
+LE [ETABLISSEMENT_1]. DURAND
+LE [ETABLISSEMENT_1]@EXEMPLE.FR
+Le CAMSP Mardi, atelier collectif.
+Le CATTP Dupont, Léa\n12 rue Pasteur, 70000 Vesoul
+Le CATTP [NOM_1]\n[ADRESSE_1]
+Le CHRS Contact Lure reçoit le mardi.
+Le CMP Adultes reçoit le mardi.
+Le CMP Référent M. Durand
+Le CMP Référent [NOM_1]
+Le CMP Service Pneumologie Durand
+Le CMP Service Vesoul
+Le CMP\u00a0ᶠAdultes, Vesoul
+Le CSAPA Service Pneumologie Durand
+Le CSAPA Service Vesoul
+Le EEAP Avril, suivi régulier.
+Le EEAP Portable 06 12 34 56 78
+Le EEAP Portable [TELEPHONE_1]
+Le EEAP Psychiatrique reçoit le mardi.
+Le HAD Adultes reçoit le mardi.
+Le HAD Lundi Frédérique
+Le HAD MDPH valide le dossier.
+Le HAD Tél 03 84 75 12 34
+Le HAD Tél 03…
+Le HAD Tél [TELEPHONE_1]
+Le MECS PCH valide le dossier.
+Le PASA Ados reçoit le mardi.
+Le PASA Lun, atelier collectif.
+Le PASA TCA reçoit le mardi.
+Le SAAD APA valide le dossier.
+Le SAMSAH Service Pneumologie Durand
+Le SAMSAH Service Vesoul
+Le SAVS Ligné reçoit le mardi.
+Le SAVS Tél 03… Mme Claire Martin
+Le SAVS Vesoul 03 84 75 12 40
+Le SAVS Vesoul 03 84…
+Le SAVS Vesoul [TELEPHONE_1]
+Le SPASAD Lundi Ligné
+Le SPASAD Service Pneumologie
+Le UHR Dimanche, atelier collectif.
+Le USLD Adresse 12 rue Pasteur
+Le USLD Adresse 12 rue…
+Le USLD Adresse [ADRESSE_1]
+Le USLD Mai, suivi régulier.
+Le USLD Service Pneumologie Durand
+Le USLD Service Vesoul
+Le [ETABLISSEMENT_1]
+Le [ETABLISSEMENT_1] [ADRESSE_1]
+Le [ETABLISSEMENT_1] [TELEPHONE_1]
+Le [ETABLISSEMENT_1] reçoit le mardi.
+Le [ETABLISSEMENT_1] valide le dossier.
+Le [ETABLISSEMENT_1], Léa\n[ADRESSE_1]
+Le [ETABLISSEMENT_1], atelier collectif.
+Le [ETABLISSEMENT_1]. Durand
+Les Tilleuls, NIR I 85…
+Ligne Directe 03…
+Lit DURAND
+Loyer 450 €
+Lucie Chez
+Lundi Mai
+Lundi Matin
+M. Jean Avant CMP Lundi
+M. Louis Sur HAD Lure
+M. Paul Avant CATTP Vesoul
+M. Paul Avant CMP Vesoul
+M. Paul Avant HAD Vesoul
+M. Paul Avant SAVS Vesoul
+M. Paul Avant USLD Vesoul
+M. Paul Durand
+M. Paul Durand, suivi au CMP\u00a0Les Tilleuls NIR I 85 05 70 123 456 14, né le 12/03/1950
+Matricule 1 50 03…
+Matricule 123456
+Matricule A-4512
+Messagerie x@y
+Mme Claire Le CMP Vesoul
+Mme Claire Le SAVS Adultes
+Mme Claire Martin CAMSP Vesoul
+Mme Claire Martin CATTP Vesoul
+Mme Claire Martin CHRS Vesoul
+Mme Claire Martin CMP Vesoul
+Mme Claire Martin CMP «\u00a0Les Tilleuls\u00a0»
+Mme Claire Martin CMPP Vesoul
+Mme Claire Martin CMP\u00a0Vesoul
+Mme Claire Martin CSAPA Vesoul
+Mme Claire Martin EEAP Vesoul
+Mme Claire Martin Foyer\u00a0Les Tilleuls
+Mme Claire Martin HAD Vesoul
+Mme Claire Martin Hôpital de jour Vesoul
+Mme Claire Martin IEM Vesoul
+Mme Claire Martin MECS Vesoul
+Mme Claire Martin PASA Vesoul
+Mme Claire Martin SAAD Vesoul
+Mme Claire Martin SAMSAH Vesoul
+Mme Claire Martin SAVS Vesoul
+Mme Claire Martin SMR Vesoul
+Mme Claire Martin SPASAD Vesoul
+Mme Claire Martin SSR Vesoul
+Mme Claire Martin UHR Vesoul
+Mme Claire Martin USLD Vesoul
+Mme Claire Martin, 12 rue du Centre\u00a0Hospitalier, Vesoul
+Mme Durand
+Mme Lucie Chez CMP revient.
+Mme Marie Dans CMP Vesoul
+Mme Rose Vers SAVS Adultes
+Mobile Vesoul
+NIR : I 85…
+NOM, Prénom
+NOTRE SMR NUTRITION ouvre.
+NOTRE [ETABLISSEMENT_1] ouvre.
+Nom : Martin
+Notre CAMSP Code 1234
+Notre CAMSP Martinique reçoit le mardi.
+Notre CATTP Ligné ce jour.
+Notre CHRS Cardiologique reçoit le mardi.
+Notre CHRS Psychiatrique Mars
+Notre CMP Contact Les Tilleuls
+Notre CMP Psychiatrique Avril
+Notre CSAPA Adolescents reçoit le mardi.
+Notre CSAPA Autisme reçoit le mardi.
+Notre CSAPA Contact Les Tilleuls
+Notre CSAPA Mercredi Après-midi, atelier collectif.
+Notre HAD Poste Lure reçoit le mardi.
+Notre Hôpital de jour Lundi reçoit le mardi.
+Notre MECS Frédérique ce jour.
+Notre SAMSAH Contact Les Tilleuls
+Notre USLD Contact Les Tilleuls
+Notre [ETABLISSEMENT_1]
+Notre [ETABLISSEMENT_1] 1234
+Notre [ETABLISSEMENT_1] reçoit le mardi.
+Notre [ETABLISSEMENT_1], atelier collectif.
+Ouverture 9h
+Page 3/4
+Patient : Claire Martin
+Paul Avant
+Paul de Vesoul
+Permanence 03…
+Places 24 lits
+Poste Lure
+Pour CAMSP CPTS reçoit le mardi.
+Pour CATTP RQTH valide le dossier.
+Pour HAD Pâques, atelier collectif.
+Pour Hôpital de jour MDPH reçoit le mardi.
+Pour PASA Mél [EMAIL_1]
+Pour PASA Mél contact@exemple.fr
+Pour PASA Service de Vesoul reçoit le mardi.
+Pour [ETABLISSEMENT_1] [EMAIL_1]
+Pour [ETABLISSEMENT_1] reçoit le mardi.
+Pour [ETABLISSEMENT_1] valide le dossier.
+Pour [ETABLISSEMENT_1], atelier collectif.
+Psychiatrique Avril
+RENDEZ-VOUS CMP JEUNES
+RENDEZ-VOUS CMP JEUNES jeudi.
+RENDEZ-VOUS [ETABLISSEMENT_1] jeudi.
+Rendez-vous CAMSP Ambulatoire reçoit le mardi.
+Rendez-vous CMP Date 12/03/2026
+Rendez-vous CMP Dominique Janvier
+Rendez-vous CMP Lundi Véronique Avril
+Rendez-vous CMP Lure 9h
+Rendez-vous CMP Vesoul Dr. Clinique Saint-Jean Nord M. Paul Martin
+Rendez-vous CMP Vesoul Dr. [ETABLISSEMENT_1]. [NOM_1]
+Rendez-vous CMP Vesoul Paul de la Tour jeudi.
+Rendez-vous CMPP Courriel [EMAIL_1]
+Rendez-vous CMPP Courriel secretariat@exemple.fr
+Rendez-vous CMPP Mail DURAND ce jour.
+Rendez-vous CSAPA CAF valide le dossier.
+Rendez-vous CSAPA Secrétariat DURAND ce jour.
+Rendez-vous EEAP Né DURAND ce jour.
+Rendez-vous HAD Poste DURAND ce jour.
+Rendez-vous HAD Psychiatrique Avril
+Rendez-vous Hôpital de jour Adultes
+Rendez-vous Hôpital de jour Adultes reçoit le mardi.
+Rendez-vous IEM Tél DURAND ce jour.
+Rendez-vous MECS Chambre 12
+Rendez-vous MECS Janvier, atelier collectif.
+Rendez-vous MECS Mobile DURAND ce jour.
+Rendez-vous MECS Standard Gray reçoit le mardi.
+Rendez-vous PASA Mercredi, atelier collectif.
+Rendez-vous PASA Portable DURAND ce jour.
+Rendez-vous PASA Téléphone 03 84 75 12 36
+Rendez-vous PASA Téléphone [TELEPHONE_1]
+Rendez-vous SAAD Mars ce jour.
+Rendez-vous SAAD Standard DURAND ce jour.
+Rendez-vous SAMSAH Mars reçoit le mardi.
+Rendez-vous SAMSAH Service DURAND ce jour.
+Rendez-vous SAVS Avril ce jour.
+Rendez-vous SAVS Chambre DURAND ce jour.
+Rendez-vous SAVS Dupont, Léa, née le 12/03/1950
+Rendez-vous SAVS Vesoul M. Durand, né le 12/03/1950
+Rendez-vous SAVS Vesoul [NOM_1], né le [DATE_NAISSANCE_1]
+Rendez-vous SAVS [NOM_1], née le [DATE_NAISSANCE_1]
+Rendez-vous SMR Lit DURAND ce jour.
+Rendez-vous SMR Psychiatrique Mai
+Rendez-vous SPASAD Date DURAND ce jour.
+Rendez-vous SSR Contact DURAND ce jour.
+Rendez-vous SSR Vesoul RPPS IO1 012 345 64
+Rendez-vous SSR Vesoul RPPS [RPPS_1]
+Rendez-vous UHR AVC valide le dossier.
+Rendez-vous UHR Adresse DURAND ce jour.
+Rendez-vous UHR GHT reçoit le mardi.
+Rendez-vous UHR Intersectoriel reçoit le mardi.
+Rendez-vous UHR Mer, atelier collectif.
+Rendez-vous USLD Ligne DURAND ce jour.
+Rendez-vous USLD Pédiatrique reçoit le mardi.
+Rendez-vous [ETABLISSEMENT_1] 012 345 64
+Rendez-vous [ETABLISSEMENT_1] 12
+Rendez-vous [ETABLISSEMENT_1] 12/03/2026
+Rendez-vous [ETABLISSEMENT_1] 9h
+Rendez-vous [ETABLISSEMENT_1] [EMAIL_1]
+Rendez-vous [ETABLISSEMENT_1] [TELEPHONE_1]
+Rendez-vous [ETABLISSEMENT_1] ce jour.
+Rendez-vous [ETABLISSEMENT_1] reçoit le mardi.
+Rendez-vous [ETABLISSEMENT_1] valide le dossier.
+Rendez-vous [ETABLISSEMENT_1], Léa, née le [DATE_NAISSANCE_1]
+Rendez-vous [ETABLISSEMENT_1], atelier collectif.
+Rendez-vous [ETABLISSEMENT_1]. Durand, né le [DATE_NAISSANCE_1]
+Référent M. Durand
+Réponse à x@y
+SAMSAH Dupont
+SAMSAH\u00a0Dupont, Marie
+SAMSAH\u00a0[NOM_1]
+Service Durand
+Service Vesoul
+Service de Vesoul
+Site https://…
+Situé au 12 rue…
+Siège 12 rue…
+Standard Gray
+Standardiste 03…
+Suivi à l’Hôpital\u00a0de jour Vesoul.
+Suivi à l’hôpital de jour Vesoul
+Suivi à l’hôpital de jour Vesoul depuis mars.
+Sécu 1500…
+Tuteur : Claire Martin
+Un CATTP Alzheimer reçoit le mardi.
+Un CMP Horaires 9h-17h
+Un CMP Mars reçoit le mardi.
+Un Hôpital de jour Pédiatrique reçoit le mardi.
+Un IEM Standard Gray reçoit le mardi.
+Un SPASAD CRA reçoit le mardi.
+Un SPASAD Janv, atelier collectif.
+Un SPASAD Universitaire reçoit le mardi.
+Un SSR Unité reçoit le mardi.
+Un [ETABLISSEMENT_1] 9h-17h
+Un [ETABLISSEMENT_1] reçoit le mardi.
+Un [ETABLISSEMENT_1], atelier collectif.
+Vers SAAD Entrée B
+Vers SAAD Service Vesoul reçoit le mardi.
+Vers SSR DMP reçoit le mardi.
+Vers SSR Infanto-juvénile reçoit le mardi.
+Vers SSR Lundi Matin, atelier collectif.
+Vers [ETABLISSEMENT_1]
+Vers [ETABLISSEMENT_1] reçoit le mardi.
+Vers [ETABLISSEMENT_1], atelier collectif.
+Via CHRS Jeudi Soir, atelier collectif.
+Via CHRS Nutrition reçoit le mardi.
+Via EEAP IRM valide le dossier.
+Via Hôpital de jour Mardi reçoit le mardi.
+Via SAMSAH CPAM valide le dossier.
+Via SAVS Mobile Vesoul reçoit le mardi.
+Via SAVS SAMU reçoit le mardi.
+Via USLD Bureau 3
+Via USLD Saint-Dominique reçoit le mardi.
+Via [ETABLISSEMENT_1] 3
+Via [ETABLISSEMENT_1] reçoit le mardi.
+Via [ETABLISSEMENT_1] valide le dossier.
+Via [ETABLISSEMENT_1], atelier collectif.
+Ville : Vesoul
+Votre Hôpital de jour Nutrition reçoit le mardi.
+Votre UHR Fixe 03 84 75 12 41
+Votre UHR Fixe [TELEPHONE_1]
+Votre UHR Service de Vesoul reçoit le mardi.
+Votre USLD TSA reçoit le mardi.
+Votre [ETABLISSEMENT_1] [TELEPHONE_1]
+Votre [ETABLISSEMENT_1] reçoit le mardi.
+Web exemple.invalid
+[ADRESSE_1] «\u00a0Gérôme\u00a0», [NOM_1]
+[ADRESSE_1] «\u00a0Les Tilleuls\u00a0», [ADRESSE_2]
+[ADRESSE_1] «\u00a0Saint-Joseph\u00a0» [ADRESSE_2]
+[ADRESSE_1]\u00a0Clinique Nord, [ADRESSE_2]
+[ADRESSE_1]\u00a0Hospitalier [ADRESSE_2]
+[ADRESSE_1]\u00a0Hospitalier, [ADRESSE_2]
+[ADRESSE_1]\u00a0Hospitalière, [ADRESSE_2]
+[ADRESSE_1]\u00a0Saint-Joseph, [ADRESSE_2]
+[ADRESSE_1]\u00a0[ETABLISSEMENT_1], [ADRESSE_2]
+[ADRESSE_1]\u00a0[NOM_1], [ADRESSE_2]
+[ADRESSE_1]\u00a0Équestre [ADRESSE_2]
+[ETABLISSEMENT_1], Marie
+[NOM_1] Hôpital de jour Vesoul
+[NOM_1] Lure
+[NOM_1] Vesoul
+[NOM_1], 12 rue du [ETABLISSEMENT_1], Vesoul
+[NOM_1], [ADRESSE_1]\u00a0Hospitalier, Vesoul
+[NOM_1], suivi au CMP\u00a0Les Tilleuls NIR [NIR_1], né le [DATE_NAISSANCE_1]
+[NOM_1], suivi au [ETABLISSEMENT_1] 85 05 70 123 456 14, né le [DATE_NAISSANCE_1]
+bench/garde_couverture.sh 59aa9a7 717eda2
+bench/garde_couverture.sh 9388d44 9f78819
+bench/garde_couverture.sh 963d3cb 643d882
+bench/garde_couverture.sh cfb8944 2c11258
+du secteur reçoit
+lectureAjoutee: false
+rue de la Clinique
+rue du Centre
+rue\u00a0du CMP\u00a0Vesoul
+suivi au CAMSP\u00a0TSA ce jour.
+suivi au CATTP\u00a0Nutrition ce jour.
+suivi au CHRS Lure 70200
+suivi au CMP Lure 70200
+suivi au CMPP\u00a0SAMU ce jour.
+suivi au CMP\u00a0Avril.
+suivi au CMP\u00a0CH Vesoul 03 84 75 12 40
+suivi au CMP\u00a0CH Vesoul [TELEPHONE_1]
+suivi au CMP\u00a0Durand 03 84 75 12 40
+suivi au CMP\u00a0Durand [TELEPHONE_1]
+suivi au CMP\u00a0Enfance
+suivi au CMP\u00a0Enfance ce jour.
+suivi au CMP\u00a0Psychologue M. Lefèvre ce jour.
+suivi au CMP\u00a0Psychologue [NOM_1] ce jour.
+suivi au CMP\u00a0Situé 12 rue Pasteur
+suivi au CMP\u00a0[ETABLISSEMENT_1] [TELEPHONE_1]
+suivi au HAD Lure 70200
+suivi au HAD\u00a0IME Dole 9h
+suivi au HAD\u00a0Jeunes ce jour.
+suivi au HAD\u00a0Vesoul M. Durand.
+suivi au HAD\u00a0Vesoul [NOM_1].
+suivi au HAD\u00a0[ETABLISSEMENT_1] 9h
+suivi au SAMSAH\u00a0Ados ce jour.
+suivi au SAVS\u00a0Rural ce jour.
+suivi au SMR\u00a0Horaires ce jour.
+suivi au SSR Lure 70200
+suivi au SSR\u00a0Bureau ce jour.
+suivi au USLD\u00a0Lundi Matin ce jour.
+suivi au [ETABLISSEMENT_1] 70200
+suivi au [ETABLISSEMENT_1] [TELEPHONE_1]
+suivi au [ETABLISSEMENT_1] ce jour.
+suivi au [ETABLISSEMENT_1].
+suivi au [ETABLISSEMENT_1]. Durand.
+suivi au [ETABLISSEMENT_1]. Lefèvre ce jour.
+Échéance 12/03/2026
+… Lucie d’Arcy …
+Au CMP Les Tilleuls NIR I 85 05 70 123 456 14
+M. Paul Durand, suivi au CMP Les Tilleuls NIR I 85 05 70 123 456 14, né le 12/03/1950
+Au SAMSAH Les Tilleuls I 85 05 70 123 456 14
+Au CMP Nord RPPS I0 101 234 564
+Rendez-vous SSR Vesoul RPPS IO1 012 345 64
+Au CMP Nord ADELI O 00001233
+Au HAD Nord FINESS IO 000 1239
+Au CMP Nord SIREN I23 456 782
+CH Les Tilleuls de Vesoul NIR I 85 05 70 123 456 14
+Clinique Saint-Joseph NIR I 85 05 70 123 456 14
