@@ -13,6 +13,15 @@
 /// aucun effet sur le texte envoyé. Il repère une liste **fermée** de formes
 /// et dit où. Le rappel est volontairement limité : une fonction absente de
 /// la liste n'est pas vue (voir `LIMITES.md`).
+///
+/// **Méthode de P2-481 (reprise 3/5) : additive par construction.** Les
+/// signalements rendus sont ceux de `main` (expressions d'origine, ci-dessous,
+/// inchangées), **moins** ceux qu'une liste fermée d'exclusions explicites
+/// retire ([_exclusion]), **plus** les formes nouvelles (« moniteur-éducateur »
+/// au trait d'union collé). Rien d'autre ne peut retirer un signalement : trois
+/// passages de sonde ont montré que des règles de lecture « plus fines » en
+/// perdaient. Un indice en trop coûte une phrase au rapport, un indice perdu
+/// coûte une personne désignée.
 library;
 
 /// Famille d'indice. Seule cette information (jamais le texte repéré) sort
@@ -89,8 +98,127 @@ final RegExp _protections = _insensible([
   r'habilitation\s+familiale',
 ]);
 
+/// Formes **nouvelles** de P2-481 : le trait d'union collé aux deux mots
+/// (ordinaire, U+2010 ou U+2011), graphie du métier que l'expression de `main`
+/// ne lisait pas (« moniteur-éducateur »). Une puce ou un tiret isolé
+/// (« moniteur - éducateur », « moniteur⏎- éducateur ») reste une liste de
+/// métiers : ni sur `main`, ni ici.
+final RegExp _fonctionsNouvelles = _insensible([
+  r'(?:moniteurs?[-‐‑][ée]ducateurs?|'
+      r'monitrices?[-‐‑][ée]ducatrices?)',
+]);
+
+/// Exclusion 1 : « tuteur de stage » (étudiant, apprentissage d'un métier) et
+/// « tuteur de projet » d'une équipe ou d'un logiciel : pas une mesure de
+/// protection. Liste fermée : « stage(s) » ; « projet(s) » seulement quand il
+/// est suivi d'une fin de phrase, d'une ponctuation, d'un verbe courant ou d'un
+/// objet de gestion de projet. « Tuteur de projet de vie », « de soins »,
+/// « personnalisé », « de Mme X »… ne sont **pas** exclus et restent signalés
+/// (2e sonde de #840, § 5). Dans le doute on signale.
+final RegExp _suiteStageProjet = RegExp(
+  r'^[ \t\u00A0]+de[ \t\u00A0]+(?:la[ \t\u00A0]+|l'
+  '$_apos)?'
+  '(?:stages?$_apres|projets?(?:\$|[.,;:!?)]|'
+  r'[ \t\u00A0]+(?:a|est|sera|doit|valide|logiciel|informatique|web|agile|'
+  r"nomm[ée]e?[ \t\u00A0]+pour[ \t\u00A0]+(?:la|le|l['’])[ \t\u00A0]*"
+  r'(?:refonte|migration|site|logiciel|application))'
+  '$_apres))',
+  unicode: true,
+  caseSensitive: false,
+);
+
+final RegExp _motTuteur = RegExp(
+  r'^(?:tuteurs?|tutrices?|curateurs?|curatrices?)$',
+  unicode: true,
+  caseSensitive: false,
+);
+
+/// Exclusion 2 : « sous tutelle » d'une **institution** sur une institution
+/// (« L'établissement est sous tutelle de l'ARS »), rattachement administratif
+/// et non mesure de protection. Strictement : la phrase **commence** (début du
+/// texte, ou après « . », « ! », « ? ») par « L'établissement », « L'association »,
+/// « L'organisme », « Le service » ou « La structure », suivi d'au plus trois
+/// mots de nom propre, puis d'un verbe d'état, de « sous (la) tutelle » et d'une
+/// institution (ARS, ministère, département, État, mairie…). **Aucun saut de
+/// ligne, aucun tiret** entre ce premier mot et « sous tutelle » : un texte
+/// replié (« le résident de⏎l'IME est… ») ou un tiret (« Hugo - IME placé… »)
+/// ne désigne pas un sujet institution (3e sonde de #840 : 156 pertes).
+final RegExp _sousTutelleInstitution = RegExp(
+  r'(?:^|(?<=[.!?])[ \t\u00A0\r\n]*)'
+  '(?:l$_apos[ \\u00A0]?[ée]tablissements?|l$_apos[ \\u00A0]?associations?|'
+  'l$_apos[ \\u00A0]?organismes?|le[ \\u00A0]+services?|'
+  'la[ \\u00A0]+structures?)'
+  "(?<nom>(?:[ \\u00A0]+[\\p{L}\\p{N}'’]+){0,3}?)"
+  '[ \\u00A0]+(?:(?:est|sont|reste|restent|demeure|demeurent)[ \\u00A0]+'
+  '(?:plac[ée]e?s?[ \\u00A0]+)?|plac[ée]e?s?[ \\u00A0]+)'
+  'sous[ \\u00A0]+(?:la[ \\u00A0]+)?(?<tutelle>tutelle)'
+  '(?:[ \\u00A0]+(?:financi[èe]re|administrative|technique|budg[ée]taire|'
+  'p[ée]dagogique))?'
+  '[ \\u00A0]+(?:du[ \\u00A0]+|de[ \\u00A0]+la[ \\u00A0]+|des[ \\u00A0]+|'
+  'de[ \\u00A0]+l$_apos|d$_apos)'
+  r'(?:ARS|minist[èe]re(?![ \u00A0]+public)|rectorat|acad[ée]mie|mairie|'
+  r'collectivit[ée]s?|pr[ée]fecture|d[ée]partement|conseil[ \u00A0]+'
+  r'd[ée]partemental|r[ée]gion|[ée]tat|commune)'
+  '$_apres',
+  unicode: true,
+  caseSensitive: false,
+);
+
+const _liaisons = {'de', 'du', 'des', 'la', 'le', 'les', 'd', 'l', 'et'};
+
+/// Empans « tutelle » écartés par l'exclusion 2. Les mots du nom propre doivent
+/// être capitalisés (ou des liaisons) et le nom ne finit pas par une liaison ;
+/// en capitales, aucun nom n'est toléré (on ne distingue plus un nom propre
+/// d'un verbe).
+List<(int, int)> _empansSousTutelleInstitution(String text) {
+  final out = <(int, int)>[];
+  for (final m in _sousTutelleInstitution.allMatches(text)) {
+    final mots = (m.namedGroup('nom') ?? '')
+        .split(RegExp("[ \\u00A0'’]+"))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    final capitales = m.group(0)! == m.group(0)!.toUpperCase();
+    var ok = !capitales || mots.isEmpty;
+    if (mots.isNotEmpty && _liaisons.contains(mots.last.toLowerCase())) {
+      ok = false;
+    }
+    for (final w in mots) {
+      final capitalise = w[0] != w[0].toLowerCase();
+      if (!capitalise && !_liaisons.contains(w.toLowerCase())) ok = false;
+    }
+    if (!ok) continue;
+    final t = m.namedGroup('tutelle')!;
+    final fin = m.end;
+    // L'empan du mot « tutelle » : on le retrouve dans le texte apparié.
+    final debut = m.group(0)!.toLowerCase().lastIndexOf(t.toLowerCase());
+    final d = m.start + debut;
+    if (d >= 0 && d + t.length <= fin) out.add((d, d + t.length));
+  }
+  return out;
+}
+
+/// Liste fermée d'exclusions. Seul endroit où un signalement de `main` peut
+/// disparaître.
+bool _exclusion(
+  String text,
+  IndiceMedicoSocial i,
+  List<(int, int)> sousTutelle,
+) {
+  switch (i.type) {
+    case TypeIndiceMedicoSocial.fonction:
+      if (!_motTuteur.hasMatch(text.substring(i.start, i.end))) return false;
+      return _suiteStageProjet.hasMatch(text.substring(i.end));
+    case TypeIndiceMedicoSocial.mesureProtection:
+      return sousTutelle.any((e) => e.$1 == i.start && e.$2 == i.end);
+  }
+}
+
 /// Repère les indices de la liste fermée dans [text], triés par position, sans
 /// chevauchement (le plus long, puis le premier, l'emporte). Ne lève jamais.
+///
+/// Les signalements de `main` sont d'abord calculés avec les expressions
+/// d'origine, puis seule la liste d'exclusions en retire ; les formes nouvelles
+/// ne s'ajoutent que si elles ne recouvrent aucun signalement conservé.
 List<IndiceMedicoSocial> extraireIndicesMedicoSocial(String text) {
   final bruts = <IndiceMedicoSocial>[
     for (final m in _fonctions.allMatches(text))
@@ -108,10 +236,21 @@ List<IndiceMedicoSocial> extraireIndicesMedicoSocial(String text) {
       final c = a.start.compareTo(b.start);
       return c != 0 ? c : (b.end - b.start).compareTo(a.end - a.start);
     });
-  final retenus = <IndiceMedicoSocial>[];
+  final deMain = <IndiceMedicoSocial>[];
   for (final i in bruts) {
-    if (retenus.isEmpty || i.start >= retenus.last.end) retenus.add(i);
+    if (deMain.isEmpty || i.start >= deMain.last.end) deMain.add(i);
   }
+  final sousTutelle = _empansSousTutelleInstitution(text);
+  final retenus = [
+    for (final i in deMain)
+      if (!_exclusion(text, i, sousTutelle)) i,
+  ];
+  for (final m in _fonctionsNouvelles.allMatches(text)) {
+    if (retenus.any((r) => m.start < r.end && r.start < m.end)) continue;
+    retenus.add(IndiceMedicoSocial(
+        type: TypeIndiceMedicoSocial.fonction, start: m.start, end: m.end));
+  }
+  retenus.sort((a, b) => a.start.compareTo(b.start));
   return retenus;
 }
 
