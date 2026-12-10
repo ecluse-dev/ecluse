@@ -1904,3 +1904,12 @@ restent révisables par le mainteneur.
     sont acceptés au titre du principe 0 et de la décision 94. Inscrites : P2-491 (`LIMITES.md`), P2-492 (audit
     des voies de fuite). #840 et #845 sont sous sonde.
 
+96. **Minimum d'arrêt des agents et fusions du 10 décembre au soir (règle du mainteneur, décision du pilote
+    pour le reste, révisable).** Le mainteneur demande d'optimiser systématiquement l'usage des agents :
+    réveil du pilote toutes les 30 minutes, relance d'un agent fini dans le même réveil, au moins quatre
+    tâches éligibles en réserve par agent, lots de 4 à 6 tâches. #840 (P2-481) est fusionnée (4e sonde : plus
+    aucun signalement de main perdu ; faux signalements encore au-dessus du seuil de la fiche, mais en baisse
+    par rapport à main). #851 (P2-492, audit : 16 voies, 0 fuite) est fusionnée. #845 (P2-484) est fermée sans
+    fusion (décision 94 : boucle sans fin, arrêt mémoire et 62 pertes silencieuses à la 3e sonde) ; main
+    garde ses refus. Réserve inscrite : P2-493 à P2-500.
+

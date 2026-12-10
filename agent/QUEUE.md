@@ -551,6 +551,14 @@ tâches copiées ici sont prises par l'agent.
 | P2-490 | mesure | Régénérer `bench/ETAT.md` sur `main` (7 écarts anciens relevés par A, B et la sonde : collisions 670 → 630 jetons, écritures hors référentiel…), sans aucun changement de `lib/` ; délégué par le pilote (décision 94) | — | fusionnée |
 | P2-491 | doc | `LIMITES.md` à jour des fusions du 9 et 10 décembre (#823, #828, #832, #834, #824, #826, #846, mesures P2-476 à P2-480) : chaque limite mesurée, chemin `Ecluse.redact`, sans promesse nouvelle (décision 95) | P2-462, P2-467, P2-475 | à faire |
 | P2-492 | mesure | Audit des voies de fuite (skill revue-fuites) sur le code fusionné les 9 et 10 décembre : `ecluse.dart` (union additive de #824), date de référence de la démo et du sas (#846), ingestion PDF (#834) ; aucune correction, fiches proposées (décision 95) | P2-475 | fusionnée |
+| P2-493 | doc | `LIMITES.md` : une entrée du journal d'audit ne dit pas si l'option « date + âge » était active (`descriptionMoteur` identique) ; observation O1 de P2-492 (décision 96) | P2-475 | à faire |
+| P2-494 | mesure | Naissances implicites en clair avec et sans l'option « date + âge », par le chemin de la démo et du sas (mesure P2-470 rejouée), et faux positifs par famille avec l'option (décision 96) | P2-475 | à faire |
+| P2-495 | mesure | Faux positifs restants après #824 et #826, par famille (étiquettes de formulaire suivies de leur donnée, mots d'usage, qualificatifs, jours et saisons) sur un corpus synthétique fixe : liste ordonnée par fréquence pour les fiches suivantes (décision 96) | P2-462, P2-467 | à faire |
+| P2-496 | doc | `ROADMAP.md` : statuts 🟢/🟡 réalignés sur les fusions du 9 et 10 décembre (rapport de risque médico-social, date de référence sur option, refus PDF) sans promesse nouvelle (décision 96) | P2-475, P2-481 | à faire |
+| P2-497 | doc | `LIMITES.md` § 4 : perte ancienne de texte dans les PDF à polices Type3 sans `/Resources` qui citent d'autres ressources (constat des sondes de #834 et #845, PR fermée) (décision 96) | — | à faire |
+| P2-498 | code | PDF : refus explicite de toute police Type3 dont un glyphe cite une autre ressource (police, formulaire, motif) ; règle qui ne fait qu'AJOUTER des refus, jamais en retirer ; témoins des sondes de #845 (décision 96) | — | à faire |
+| P2-499 | mesure | Recherche de boucles sans fin, d'arrêts mémoire et de temps > 2 s dans l'ingestion PDF de `main` (PDF synthétiques générés, graine fixe, polices Type3 imbriquées, `Tf` dans un glyphe) ; aucune correction (décision 96) | — | à faire |
+| P2-500 | mesure | Audit des voies de fuite du mod TypeScript `ecluse-sas` (messages, console, réseau, stockage), non relu par P2-492 ; aucune correction, une fiche par fuite (décision 96) | — | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4367,4 +4375,18 @@ fichier n'est modifié.
 - P2-492 (mesure ; scripts hors `lib/`, rapport dans la PR) : messages d'exception, `toString`, sorties console,
   journal d'audit, réponses HTTP de la démo et du sas ; aucune valeur tirée d'un texte ne doit y apparaître.
   Fini quand chaque voie est listée avec son verdict et une fiche de correction proposée pour chaque fuite.
+
+### P2-493 à P2-500 — Réserve de tâches (décision 96, règle « minimum d'arrêt » du mainteneur)
+
+Toutes : témoins synthétiques uniquement, graine fixe, chemin mesuré écrit (`Ecluse.redact`, démo, sas).
+- P2-493, P2-497 (doc, `LIMITES.md` seul) : fini quand la limite est décrite avec sa mesure ou sa PR, sans promesse.
+- P2-494, P2-495 (mesure, `bench/` seul) : fini quand les chiffres sont dans la PR avec intervalles de confiance et
+  une liste de fiches proposées, aucune correction.
+- P2-496 (doc, `ROADMAP.md` seul) : fini quand chaque statut changé cite sa PR.
+- P2-498 (code, `packages/ecluse_ingest`, tests) : tests rouges sur les témoins de la sonde de #845 d'abord ;
+  fini quand tout PDF refusé sur `main` le reste, que les nouveaux refus ont un motif, et que le coût reste
+  ≤ 2 × `main` ; aucun PDF lu en entier sur `main` ne devient refusé sauf s'il contient une Type3 qui cite une
+  ressource (écart à lister).
+- P2-499 (mesure) : fini quand chaque cas trouvé a un témoin reproductible (fichier généré, graine) et une fiche.
+- P2-500 (mesure, scripts hors du mod) : fini quand chaque voie est listée avec son verdict.
 
