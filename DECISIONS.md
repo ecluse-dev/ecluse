@@ -1913,3 +1913,11 @@ restent révisables par le mainteneur.
     fusion (décision 94 : boucle sans fin, arrêt mémoire et 62 pertes silencieuses à la 3e sonde) ; main
     garde ses refus. Réserve inscrite : P2-493 à P2-500.
 
+97. **Audits de la nuit du 10 au 11 décembre (décision du pilote, révisable).** P2-499 (#856) montre que 32 PDF de
+    moins de 2 Ko bouclent sans fin sur `main`, et que deux formes font monter la mémoire à plusieurs Go : déni de
+    service, priorité haute. P2-500 (#858) trouve 6 fuites dans le mod `ecluse-sas` (champs imbriqués non
+    masqués, prénoms courts, NIR écrit en nombre, binaires, réaffichage d'adresse) : priorité la plus haute
+    (règle 1 : une fuite est pire qu'un sur-masquage). Fusionnées aussi : #855 (P2-494), #857 (P2-497). Fiches
+    inscrites : P2-501 à P2-508, confiées à l'agent C dans l'ordre P2-504, P2-505, P2-506, P2-507, P2-501,
+    P2-502, P2-503, P2-508.
+

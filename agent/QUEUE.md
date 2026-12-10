@@ -559,6 +559,14 @@ tâches copiées ici sont prises par l'agent.
 | P2-498 | code | PDF : refus explicite de toute police Type3 dont un glyphe cite une autre ressource (police, formulaire, motif) ; règle qui ne fait qu'AJOUTER des refus, jamais en retirer ; témoins des sondes de #845 (décision 96) | — | à faire |
 | P2-499 | mesure | Recherche de boucles sans fin, d'arrêts mémoire et de temps > 2 s dans l'ingestion PDF de `main` (PDF synthétiques générés, graine fixe, polices Type3 imbriquées, `Tf` dans un glyphe) ; aucune correction (décision 96) | — | fusionnée |
 | P2-500 | mesure | Audit des voies de fuite du mod TypeScript `ecluse-sas` (messages, console, réseau, stockage), non relu par P2-492 ; aucune correction, une fiche par fuite (décision 96) | — | fusionnée |
+| P2-501 | code | PDF : borner les flux de couleur, de dégradé et de masque souple dans la marche des ressources (32 PDF de 0,9 à 1,6 Ko bouclent sans fin sur `main`, P2-499) ; refus explicite avec motif (décision 97) | P2-499 | à faire |
+| P2-502 | code | PDF : borner le nombre d'exécutions de formulaires par page (éventail : jusqu'à 46 s et 4,5 Go, P2-499) ; refus explicite (décision 97) | P2-499 | à faire |
+| P2-503 | code | PDF : borner le nombre d'opérateurs d'une page (30 Ko → 4 Go, P2-499) ; refus explicite (décision 97) | P2-499 | à faire |
+| P2-504 | code | Mod `ecluse-sas` : `SKIP_KEYS` limité au premier niveau ; un champ `type`, `mode`, `tool`… imbriqué est masqué (fuites V1, V2 de P2-500) (décision 97) | P2-500 | à faire |
+| P2-505 | code | Mod `ecluse-sas` : toute chaîne non vide envoyée au moteur ; grands entiers masqués ou retenus (fuites V3, V4 de P2-500 : prénom court, NIR en nombre) (décision 97) | P2-500 | à faire |
+| P2-506 | code | Mod `ecluse-sas` : retenir tout contenu binaire (`mimeType` non texte, `data`, `blob`) (fuite V5 de P2-500) (décision 97) | P2-500 | à faire |
+| P2-507 | code | Mod `ecluse-sas` : `.catch` après `next` (V7) et adresse refusée réaffichée en entier (V9) ; ne réafficher que schéma et hôte (décision 97) | P2-500 | à faire |
+| P2-508 | doc | README du mod `ecluse-sas` : retirer la promesse « aucune vraie valeur ne sort » pour Bash, décrire la sortie par fichier local (V10 de P2-500) (décision 97) | P2-500 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4389,4 +4397,15 @@ Toutes : témoins synthétiques uniquement, graine fixe, chemin mesuré écrit (
   ressource (écart à lister).
 - P2-499 (mesure) : fini quand chaque cas trouvé a un témoin reproductible (fichier généré, graine) et une fiche.
 - P2-500 (mesure, scripts hors du mod) : fini quand chaque voie est listée avec son verdict.
+
+### P2-501 à P2-508 — Suites des audits P2-499 (PDF) et P2-500 (mod `ecluse-sas`) (décision 97)
+
+Priorité : fuite > déni de service > reste. Chaque correction commence par les témoins de l'audit (rouges),
+n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partout ailleurs.
+- P2-501 à P2-503 (`packages/ecluse_ingest`, tests ; témoins `tool/sonde_p2_499.dart`) : fini quand chaque témoin
+  est refusé avec un motif en moins de 1 s, qu'aucun PDF lu en entier sur `main` ne devient refusé (écarts
+  listés sinon) et que le coût reste ≤ 2 × `main`.
+- P2-504 à P2-507 (`integrations/claude-code/ecluse-sas`, ses tests ; sonde `agent/specs/P2-500/`) : fini quand la
+  voie correspondante de la sonde P2-500 passe de « fuite » à « saine », sans réseau nouveau.
+- P2-508 (doc) : fini quand le README ne promet rien que la sonde dément.
 
