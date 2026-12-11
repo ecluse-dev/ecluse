@@ -110,6 +110,17 @@ final class EtablissementDetector implements EntityDetector {
 
   static const _keywords = etablissementKeywords;
 
+  /// Tous les mots-clés lus par l'une ou l'autre lecture, dans l'ordre de
+  /// priorité (les types de P2-454 en dernier : un mot-clé déjà connu garde la
+  /// main à la même position). Une seule liste, lue par [_patternMain],
+  /// [_pattern] et [_typeEtMotsGeneriques] : avant P2-482 elle était recopiée
+  /// à trois endroits (#824, #826, #828).
+  static final List<String> _tousLesMotsCles = [
+    ..._keywords,
+    ...etablissementKeywordsMinuscules,
+    ...etablissementTypesDuSoin,
+  ];
+
   /// Liste fermée de connecteurs — jamais absorbés seuls, uniquement
   /// lorsqu'ils sont suivis d'un mot valide (voir [_segment]).
   static const String _connector =
@@ -149,11 +160,7 @@ final class EtablissementDetector implements EntityDetector {
     r'(?<![\wÀ-ÿ])'
     // Les types de P2-454 en dernier : un mot-clé déjà connu garde la main à
     // la même position.
-    '(?:${[
-      ..._keywords,
-      ...etablissementKeywordsMinuscules,
-      ...etablissementTypesDuSoin
-    ].join('|')})'
+    '(?:${_tousLesMotsCles.join('|')})'
     // Nom entre guillemets (« Les Tilleuls », "Les Tilleuls") ou nu.
     '[ \\t]+(?:["«“][ \\t]?$_segment(?:[ \\t]+$_segment)*[ \\t]?["»”]'
     '|$_segment(?:[ \\t]+$_segment)*)',
@@ -167,27 +174,100 @@ final class EtablissementDetector implements EntityDetector {
   /// de voie. Le blanc entre les segments du nom ne change pas.
   static final RegExp _pattern = RegExp(
     r'(?<![\wÀ-ÿ])'
-    '(?:${[
-      ..._keywords,
-      ...etablissementKeywordsMinuscules,
-      ...etablissementTypesDuSoin
-    ].join('|')})'
+    '(?:${_tousLesMotsCles.join('|')})'
     '(?:[ \\t]+|(?<=${_sigles.join('|')})[ \\t\u00A0\u202F]+)'
     '(?:["«“][ \\t\u00A0\u202F]?$_segment(?:[ \\t]+$_segment)*'
     '[ \\t\u00A0\u202F]?["»”]'
     '|$_segment(?:[ \\t]+$_segment)*)',
   );
 
+  /// Formes lues de [etablissementTypesNommes] et
+  /// [etablissementTypesNommesTitre] (P2-482) : minuscules, initiale capitale,
+  /// titre, apostrophe droite et typographique. Les plus longues d'abord (la
+  /// première alternative qui convient l'emporte).
+  static final List<String> _typesNommes = (() {
+    final formes = <String>{};
+    for (final t in etablissementTypesNommes) {
+      for (final f in [t, t[0].toUpperCase() + t.substring(1)]) {
+        formes
+          ..add(f)
+          ..add(f.replaceAll("'", '’'));
+      }
+    }
+    for (final t in etablissementTypesNommesTitre) {
+      formes
+        ..add(t)
+        ..add(t.replaceAll("'", '’'));
+    }
+    return formes.toList()..sort((a, b) => b.length - a.length);
+  })();
+
+  /// Type sans sigle suivi d'un nom propre capitalisé (P2-482) : « le foyer Les
+  /// Tilleuls », « la clinique des Cerisiers », « Maison d'Accueil Spécialisée
+  /// Les Hirondelles ». Même forme de nom que [_pattern].
+  static final RegExp _patternTypesNommes = RegExp(
+    r'(?<![\wÀ-ÿ])'
+    '(?:${_typesNommes.join('|')})'
+    '[ \\t]+(?:["«“][ \\t]?$_segment(?:[ \\t]+$_segment)*[ \\t]?["»”]'
+    '|$_segment(?:[ \\t]+$_segment)*)',
+  );
+
+  /// Qualificatifs d'un lieu de vie ou de soin (formes normalisées) qui, seuls
+  /// derrière un type sans sigle, ne nomment pas un établissement (« foyer
+  /// Fiscal », « résidence Principale », « clinique Vétérinaire »). Liste
+  /// fermée, sans nom de lieu ni prénom (P2-482).
+  static const Set<String> _qualificatifsDeType = {
+    'fiscal', 'fiscale', 'principal', 'principale', 'secondaire',
+    'veterinaire', 'familial', 'familiale', 'social', 'sociale', //
+  };
+
+  /// Lectures de [_patternTypesNommes] qui n'ajoutent rien à [deja] : celles
+  /// qui chevauchent une entité déjà lue, qui commencent dans un nom de voie
+  /// (l'adresse garde la main) ou dont le « nom » n'est que des mots génériques
+  /// ou d'usage (« foyer Fiscal »). Ne lit que la forme, jamais n'imprime la
+  /// valeur.
+  static Iterable<DetectedEntity> _typesSansSigle(
+      String text, List<DetectedEntity> deja) sync* {
+    for (final match in _patternTypesNommes.allMatches(text)) {
+      if (deja.any((e) => e.start < match.end && match.start < e.end)) {
+        continue;
+      }
+      if (_commenceDansUneVoie(text, match)) continue;
+      final nom = match.group(0)!;
+      var type = '';
+      for (final t in _typesNommes) {
+        if (nom.startsWith(t)) {
+          type = t;
+          break;
+        }
+      }
+      final mots = nom
+          .substring(type.length)
+          .split(RegExp('[ \\t]+'))
+          .where((m) => m.isNotEmpty)
+          .map(_normalise);
+      if (mots.every((m) =>
+          _motsGeneriquesNormalises.contains(m) ||
+          _jourOuQualificatif.contains(m) ||
+          _qualificatifsDeType.contains(m))) {
+        continue;
+      }
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: match.end,
+        value: nom,
+        confidence: 0.7,
+      );
+    }
+  }
+
   /// Vrai si [nom] (mot-clé compris) est un type en toutes lettres suivi
   /// seulement de mots génériques. Ne lit que la forme, jamais n'imprime la
   /// valeur.
   static bool _typeEtMotsGeneriques(String nom) {
     var motCle = '';
-    for (final k in [
-      ..._keywords,
-      ...etablissementKeywordsMinuscules,
-      ...etablissementTypesDuSoin
-    ]) {
+    for (final k in _tousLesMotsCles) {
       if (nom.startsWith(k) && k.length > motCle.length) motCle = k;
     }
     if (motCle.isEmpty) return false;
@@ -311,6 +391,24 @@ final class EtablissementDetector implements EntityDetector {
     return _gardeLevee(text, match);
   }
 
+  /// Jours, mois et qualificatifs communs à [_motsDUsageApresSigle] et à
+  /// [_jourOuQualificatif] (formes normalisées). Avant P2-482 ils étaient
+  /// recopiés dans les deux listes (#826, #828). « mars » et « avril » n'y sont
+  /// pas : ce sont aussi des communes, et chaque liste les traite à sa façon.
+  static const Set<String> _joursDeLaSemaine = {
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', //
+  };
+  static const Set<String> _moisSansHomonyme = {
+    'janvier', 'fevrier', 'juin', 'juillet', 'aout', 'septembre', 'octobre',
+    'novembre', 'decembre', //
+  };
+  static const Set<String> _qualificatifsDeService = {
+    'adulte', 'adultes', 'enfant', 'enfants', 'adolescent', 'adolescents',
+    'specialise', 'specialisee', 'renforce', 'renforcee', 'polyvalent',
+    'polyvalente', 'territorial', 'territoriale', 'departemental',
+    'departementale', 'hivernal', 'ambulatoire', //
+  };
+
   /// Étiquettes de formulaire connues (sans accent, en minuscules). Elles ne
   /// servent QU'À reconnaître un mot qui précède un nom propre (« Service
   /// Durand » : le nom reste masqué) ; une étiquette inconnue suivie de sa
@@ -330,20 +428,18 @@ final class EtablissementDetector implements EntityDetector {
   /// cette liste qui est aussi une commune, un prénom (« Mars », « Avril ») ou
   /// qui n'est pas le dernier mot avant une donnée reste masqué : voir
   /// [_nonLieuApresSigle].
-  static const Set<String> _motsDUsageApresSigle = {
-    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche',
+  static final Set<String> _motsDUsageApresSigle = {
+    ..._joursDeLaSemaine,
     'lun', 'mer', 'jeu', 'ven', 'sam', 'dim', 'janv', 'fev', 'sept', 'oct',
     'nov', 'dec', 'paques', 'noel', 'prochain', 'prochaine', 'matin', 'soir',
     'midi', 'nuit', 'jour', 'semaine', 'mois', 'apres-midi', 'rose', //
-    'janvier', 'fevrier', 'mars', 'avril', 'juin', 'juillet', 'aout',
-    'septembre', 'octobre', 'novembre', 'decembre', //
-    'adulte', 'adultes', 'enfant', 'enfants', 'enfance', 'adolescent',
-    'adolescents', 'ados', 'jeunes', 'jeune', 'rural', 'rurale', 'senior',
-    'seniors', 'specialise', 'specialisee', 'renforce', 'renforcee',
-    'polyvalent', 'polyvalente', 'generaliste', 'territorial', 'territoriale',
-    'departemental', 'departementale', 'hivernal', 'universitaire',
+    ..._moisSansHomonyme,
+    'mars', 'avril', //
+    ..._qualificatifsDeService,
+    'ados', 'jeunes', 'jeune', 'enfance', 'rural', 'rurale', 'senior',
+    'seniors', 'generaliste', 'universitaire',
     'intersectoriel', 'intersectorielle', 'perinatal', 'perinatale',
-    'infanto-juvenile', 'locomoteur', 'ambulatoire', 'alzheimer', 'autisme',
+    'infanto-juvenile', 'locomoteur', 'alzheimer', 'autisme',
     'nutrition', 'insertion', 'accompagnement', 'equipe', 'bilan', 'courrier',
     'rapport', 'synthese', 'dossier', 'suivi', 'compte', 'objet', 'motif',
     'consultation', 'sortie', 'urgences', 'traitement', 'observation',
@@ -351,9 +447,7 @@ final class EtablissementDetector implements EntityDetector {
     'antecedents', 'allergies', 'atelier', 'ateliers', 'pneumologie',
     'cardiologie', 'neurologie', 'pediatrie', 'geriatrie', 'psychiatrie',
     'oncologie', 'rhumatologie', 'dermatologie', //
-    'ce', 'cet', 'cette', 'au', 'aux', 'le', 'la', 'les', 'un', 'une', 'du',
-    'des', 'de', 'chez', 'vers', 'dans', 'sur', 'par', 'pour', 'depuis',
-    'apres', 'avant', 'via', 'en', 'a', 'notre', 'votre', 'rendez-vous', //
+    ..._motsOutils.map(_normalise), 'de', //
   };
 
   /// Sigles d'administration et de soin, en capitales : jamais un lieu.
@@ -504,15 +598,12 @@ final class EtablissementDetector implements EntityDetector {
   /// « CMP Mars (07320) » nomme un lieu de domicile ; la sonde sur #828 a
   /// montré que les lire comme des mois les faisait sortir du masquage.
   /// Coût assumé : « CMP Mars prochain » reste masqué, comme avant P2-463.
-  static const Set<String> _jourOuQualificatif = {
-    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche',
-    'janvier', 'fevrier', 'mai', 'juin', 'juillet', 'aout',
-    'septembre', 'octobre', 'novembre', 'decembre', //
-    'mobile', 'adulte', 'adultes', 'enfant', 'enfants', 'adolescent',
-    'adolescents', 'specialise', 'specialisee', 'renforce', 'renforcee',
-    'polyvalent', 'polyvalente', 'geriatrique', 'psychiatrique',
-    'pediatrique', 'therapeutique', 'ambulatoire', 'territorial',
-    'territoriale', 'departemental', 'departementale', 'hivernal', //
+  static final Set<String> _jourOuQualificatif = {
+    ..._joursDeLaSemaine,
+    ..._moisSansHomonyme,
+    'mai',
+    ..._qualificatifsDeService,
+    'mobile', 'geriatrique', 'psychiatrique', 'pediatrique', 'therapeutique', //
   };
 
   /// Vrai si [nom] est un sigle de [etablissementTypesDuSoin] (en capitales)
@@ -568,6 +659,10 @@ final class EtablissementDetector implements EntityDetector {
           confidence: 0.7,
         ),
       );
+    }
+    if (lectureAjoutee) {
+      results.addAll(_typesSansSigle(text, results));
+      results.sort((a, b) => a.start - b.start);
     }
     return results;
   }
