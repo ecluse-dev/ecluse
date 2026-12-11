@@ -4587,3 +4587,8 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 - P2-565 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : fini quand les 7 témoins de la sonde de #921 sont refusés avec motif en moins de 1 s (compteur déterministe) et que les PDF sains de P2-547 et P2-563 sont lus comme sur `main`.
 - P2-566 (agent A ; script dans `bench/`, aucune modification de `lib/`) : fini quand un tableau donne le taux de mots masqués sans donnée personnelle par famille de la sonde de #929 (2e passage), en minuscules et en capitales, sur `Ecluse.redact`, graine 42.
 - P2-567 (agent A ; `LIMITES.md`) : fini quand chaque sur-masquage accepté de #929 et chaque refus motivé de #932 et #921 a une ligne (forme, exemple synthétique, PR, décision), sans promesse nouvelle ni nom de prospect.
+
+### P2-545 — Critère révisé par le mainteneur (décision 114)
+
+- Le seuil de faux positifs de P2-545 sur les mots courants avec majuscule après « avec » ou après un mot du récit est levé (principe 0). Fini quand : la fuite « nom entier visible » de P2-543 passe sous 10 % en casse normale ; les jours et mois et le témoin sans nom restent sous 10 % de faux positif nouveau ; la règle est additive au niveau du résultat final (test de propriété : aucun caractère masqué sur `main` en clair) ; la garde de couverture montre 0 document moins masqué ; `LIMITES.md` décrit le sur-masquage accepté (forme, exemple synthétique, PR, décision 114).
+

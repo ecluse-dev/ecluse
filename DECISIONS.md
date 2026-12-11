@@ -2074,3 +2074,12 @@ restent révisables par le mainteneur.
     - #941 (P2-560, mesure) est fusionnée après CI.
     - P2-554 est abandonnée au profit de P2-564, qui met en œuvre la spec P2-562.
 
+114. **Réponses du mainteneur du 11 décembre au soir (décision du mainteneur).**
+    - Démasquage de sigles et d'étiquettes absents des fichiers INSEE (CASF, RGPD, FAX…) : on attend. Aucune règle
+      qui retire du masquage n'est inscrite tant qu'elle n'est pas additive par construction au niveau du résultat
+      final (aucun caractère masqué sur `main` ne peut passer en clair).
+    - Option « date + âge » : la règle actuelle est gardée, sans seuil de fréquence INSEE.
+    - P2-545 (nom seul après « avec » ou un mot du récit) : le sur-masquage des mots courants avec majuscule à cet
+      endroit est accepté au titre du principe 0 et sera documenté dans `LIMITES.md`. La fiche est révisée en
+      conséquence ; la reprise se fait sur la branche de #924.
+
