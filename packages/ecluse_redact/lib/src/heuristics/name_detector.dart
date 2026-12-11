@@ -1398,6 +1398,70 @@ final class NameDetector implements EntityDetector {
   /// un empan qui le recouvre. Le coût reste linéaire : voir [_sigleTouchePar].
   @override
   List<DetectedEntity> detect(String text) {
+    final base = _detectSansTete(text);
+    return _ajouteNomsEnTete(text, base);
+  }
+
+  static const Set<String> _particulesDeTete = {
+    'de', 'du', 'des', 'le', 'la', 'les', 'van', 'von', 'der', 'den', 'el', //
+    'al', 'da', 'das', 'do', 'dos', 'di', 'del', 'della', 'ben', 'bin', //
+    'bint', 'ibn', 'ter', 'ten', 'zu', 'af', //
+  };
+
+  static const List<String> _moisPourTete = [
+    'janvier', 'février', 'fevrier', 'mars', 'avril', 'mai', 'juin', //
+    'juillet', 'août', 'aout', 'septembre', 'octobre', 'novembre', //
+    'décembre', 'decembre', //
+  ];
+
+  static final RegExp _teteAvantDate = RegExp(
+    '(?:^|\\n)$_h*((?:$_unite)(?:$_h+(?:$_unite)){0,2})$_h*[-–—:;,|/]$_h*'
+    r'(?:\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}-\d{2}-\d{2}|'
+    '\\d{1,2}(?:er)?$_h+(?:'
+    '${_moisPourTete.map((m) => "[${m[0].toUpperCase()}${m[0]}]${m.substring(1)}").join("|")}'
+    ')$_h+\\d{4})',
+  );
+
+  List<DetectedEntity> _ajouteNomsEnTete(
+      String text, List<DetectedEntity> base) {
+    final ajouts = <DetectedEntity>[];
+    for (final m in _teteAvantDate.allMatches(text)) {
+      final nom = m.group(1)!;
+      final debut = m.end - (m.end - m.start) + m.group(0)!.indexOf(nom);
+      final fin = debut + nom.length;
+      final mots = nom.split(RegExp(r'[ \t\u00A0\u202F]+'));
+      final noyau = [
+        for (final w in mots)
+          if (!_particulesDeTete.contains(w.toLowerCase()))
+            w.replaceFirst(RegExp(r"^[DdLl]['’]"), ''),
+      ];
+      if (noyau.isEmpty) continue;
+      // Un nom ne contient pas de chiffre : « Compte FR58… , 11.12.2026 » est
+      // un identifiant suivi d'une date, pas un nom (sans cette garde, l'IBAN
+      // était lu « nom » : 49 documents du corpus « identifiant suivi »).
+      if (RegExp(r'\d').hasMatch(nom)) continue;
+      if (noyau.any((w) =>
+          _estMotEcarte(w) ||
+          estMotNeutre(w.toLowerCase()) ||
+          _isExcludedAcronym(w.toUpperCase()) ||
+          _estMotDEtablissement(w) ||
+          communesGrandes.contains(_cleCommune(w)))) {
+        continue;
+      }
+      if (base.any((e) => e.start < fin && e.end > debut)) continue;
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: 0.5,
+      ));
+    }
+    if (ajouts.isEmpty) return base;
+    return [...base, ...ajouts]..sort((a, b) => a.start - b.start);
+  }
+
+  List<DetectedEntity> _detectSansTete(String text) {
     try {
       final etats = etatsDePatronymes(knownSurnames);
       if (!etats.compose && !_uneParticuleCapitales.hasMatch(text)) {
