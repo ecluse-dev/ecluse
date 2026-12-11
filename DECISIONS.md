@@ -1982,3 +1982,13 @@ restent révisables par le mainteneur.
     - Fusionnées aussi : #885 (P2-521 ; sur-masquage de « place », « cours » et « Chapitre N rue » accepté au titre
       du principe 0) et #890 (P2-527).
 
+105. **P2-531 : le critère (b) est levé (décision du pilote, révisable).** L'agent B a montré (#897) que la fiche
+    P2-531 se contredisait : sans lexique, aucune règle ne distingue « Martin - D - N ans » de « Bilan - D - N ans ».
+    Troisième fiche contradictoire du pilote en une nuit (décisions 100 et 104) : désormais, le pilote vérifie avant
+    inscription qu'un « Fini quand » à plusieurs critères est atteignable par au moins une règle mesurée. Au titre du
+    principe 0, la fuite d'un nom pèse plus que le sur-masquage de mots d'usage en tête de ligne devant une date :
+    la règle de forme du prototype de B (nom en clair de 56-88/100 à 0-2/100 sur le corpus de P2-525) est retenue,
+    avec son sur-masquage listé dans la PR. Un filtre par effectif INSEE est écarté : au seuil qui ramène les faux
+    positifs sous 10 %, il laisse en clair 39 noms réels sur 40 qui sont aussi des communes.
+    #887 (P2-524) est fusionnée ; #898 (P2-518) est ouverte par le pilote pour une branche de C restée sans PR.
+
