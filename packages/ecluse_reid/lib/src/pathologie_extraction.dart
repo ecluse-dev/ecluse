@@ -327,7 +327,12 @@ List<PathologieMention> extrairePathologies(
         // neurologique de Duchenne » : le nom propre restait visible (P2-135).
         final e = _eponyme.matchAsPrefix(text, finCar);
         final finMention = e == null ? finCar : e.end;
-        meilleure = _mention(text, debut, finMention, t.$2, t.$1, 'table',
+        // Avec éponyme, la catégorie affichée est « maladie rare », comme
+        // l'annotation du corpus et comme la règle de `MaladieRareDetector`
+        // (P2-524). Étiquette seulement : le système reste celui de la table,
+        // donc les paliers de généralisation et le masquage ne bougent pas.
+        meilleure = _mention(text, debut, finMention,
+            e != null ? 'maladie rare' : t.$2, t.$1, 'table',
             eponyme: e != null);
         if (e != null) {
           var k = i + n - 1;
