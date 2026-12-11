@@ -580,7 +580,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-519 | code | Garde de couverture aveugle aux espaces insécables : 0/0/493 078 sur #854 alors que 40 phrases de la sonde changent ; corpus d'insécables (derrière mot-clé d'établissement, dans les noms, adresses, dates) ajouté à la garde | P2-487 | fusionnée |
 | P2-520 | code | Libellé de champ de nom suivi d'une chaîne de particules et d'un patronyme en capitales (« Nom : VAN DER BERG ») entièrement en clair sur main ; règle qui AJOUTE du masquage | P2-489 | fusionnée |
 | P2-521 | code | Voie en minuscules devant un type d'établissement (« 12 rue de la clinique Pasteur ») entièrement en clair sur main ; la masquer comme adresse ; règle qui AJOUTE du masquage | P2-487 | fusionnée |
-| P2-522 | code | Type d'établissement seul (« le foyer », « au foyer après la sortie ») : jeton posé à tort 9/30 (P2-478, témoin `temoin_sans_nom`) et mot suivant avalé ; règle qui retire du masquage, additive par construction (décision 94) | P2-478 | à faire |
+| P2-522 | code | Type d'établissement seul (« le foyer », « au foyer après la sortie ») : jeton posé à tort 9/30 (P2-478, témoin `temoin_sans_nom`) et mot suivant avalé ; règle qui retire du masquage, additive par construction (décision 94) | P2-478 | abandonnée |
 | P2-523 | code | Option « date + âge » : 64 faux positifs nouveaux sur 115 témoins de la sonde de #874 sur la forme « X - D - N ans » en tête de ligne (jours et mois 12/12, sigles 12/12, mots d'usage 12/15, communes 10/11) ; sur-masquage, rien ne fuit | P2-509 | fusionnée |
 | P2-524 | code | Catégorie « maladie rare » pour les éponymes : 13/397 écarts de catégorie, tous « myopathie de Duchenne » (P2-513) ; étiquette seule, masquage inchangé | P2-513 | fusionnée |
 | P2-525 | mesure | Forme « Nom - D - N ans » : nom laissé en clair sur main (« Quenelle Zorglub », « ZORGLUB », « Zorglub-Farfadet », « D'Arbois », « ZORGLUB, Quenelle »), date masquée seulement avec l'option | P2-509 | fusionnée |
@@ -594,6 +594,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-533 | mesure | Sur-masquage accepté au titre du principe 0 depuis le 10 décembre (#824, #826, #862, #868, #885, #894, #900, #902) : taux par famille de témoins sur main, en un seul tableau, chemin Ecluse.redact | — | fusionnée |
 | P2-534 | doc | LIMITES.md : refus motivés de PDF sains acceptés (décisions 100 et 105 : #859, #872, #896) et sur-masquages acceptés, listés pour un DPO, chacun renvoyant à sa PR | — | à faire |
 | P2-535 | code | PDF : glyphe Type3 sain choisi par `gs` de 16 à 30 Mo décodés, +425 à +750 ms depuis #896 ; ramener sous le critère de la décision 100 | P2-530 | à faire |
+| P2-536 | code | Noms d'établissement en clair sur main : « et Doubs » après « Entre Loue », « Nous Autres » après une espace insécable (« Foyer Entre Nous Autres ») ; règle qui AJOUTE du masquage | — | à faire |
+| P2-537 | code | « RÉSIDENCE CHEZ NOUS », « AVEC VOUS », « CHEZ SOI » en capitales laissés en clair sur main alors que « Maison de retraite Chez Nous » est masquée ; règle qui AJOUTE du masquage | — | à faire |
+| P2-538 | mesure | Nom de personne voisin d'un type d'établissement seul (« Retour au Foyer avec Ferrandou ») : chiffre de fuite sur Ecluse.redact, en minuscules et en casse normale, sur main | — | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4501,4 +4504,9 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 - P2-533 (agent A ; script dans `bench/`, aucune modification de `lib/`) : fini quand un tableau donne, pour chaque famille de témoins des sondes des PR citées (mots d'usage, jours et mois, communes, établissements, sigles, étiquettes de formulaire, objets), le taux de mots masqués sur `main` sans donnée personnelle, avec la PR responsable, graine explicite, chemin `Ecluse.redact`.
 - P2-534 (agent A ; `LIMITES.md`) : fini quand chaque refus motivé de PDF sain et chaque sur-masquage accepté depuis le 10 décembre a une ligne (forme, exemple synthétique, PR, décision), sans promesse nouvelle ni nom de prospect.
 - P2-535 (agent C ; `pdf_graphics_source.dart`, test) : fini quand un glyphe Type3 sain choisi par `gs` de 16 à 30 Mo respecte le critère de la décision 100, mesuré par compteur déterministe, et que les pièges de #896 restent refusés.
+
+### P2-536 à P2-538 — Réserve de l'agent B (décision 107)
+
+- P2-536 et P2-537 (`etablissement_detector.dart`, tests) : règles qui ajoutent du masquage ; fini quand les phrases citées masquent le nom d'établissement entier (au moins 20 témoins synthétiques par forme), que `temoin_sans_nom` ne gagne pas de faux positif au-delà de 10 %, et que la garde de couverture montre 0 document moins masqué.
+- P2-538 (`agent/specs/P2-538.md`, script dans `bench/`, aucune modification de `lib/`) : fini quand le nombre de caractères de nom en clair est rapporté par forme (type + mot du récit + nom, type + « avec » + nom, minuscules et casse normale), graine explicite, chemin `Ecluse.redact`.
 
