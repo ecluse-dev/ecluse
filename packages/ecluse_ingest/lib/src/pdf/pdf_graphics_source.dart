@@ -68,7 +68,8 @@ final class PdfMeasureWork {
   /// de glyphe déjà mesurée sans être lue.
   int ruleDecodedBytes = 0;
 
-  /// Octets relus par [glyphCitesResource].
+  /// Octets relus par [glyphCitesResource], et par [contentShowsText] dans
+  /// un groupe de masque souple (P2-518).
   int scannedBytes = 0;
 
   /// Procédures de glyphe Type3 parcourues par la mesure, une fois par
@@ -503,6 +504,10 @@ final class _Open implements PdfOpenDocument {
     // Formulaires déjà parcourus, par dictionnaire de ressources de résolution
     // (un formulaire sans `/Resources` hérite de celles de son appelant).
     final walked = Map<CosStream, Set<CosDictionary>>.identity();
+    // Les mêmes, parcourus comme contenu d'un groupe de masque souple
+    // (P2-518) : un formulaire lu hors du masque l'est de nouveau dedans,
+    // pour y relever le texte.
+    final walkedInMask = Map<CosStream, Set<CosDictionary>>.identity();
     final formBytes = Map<CosStream, Uint8List?>.identity();
     var pageBytes = 0;
     var newForDocument = 0;
@@ -604,13 +609,18 @@ final class _Open implements PdfOpenDocument {
     // garde son motif.
     var type3CitesResource = false;
 
+    // Un contenu exécuté pour calculer un masque souple (groupe `/G` d'un
+    // `/SMask`, et ce qu'il dessine) affiche du texte (P2-518) : refus levé
+    // après la marche de la page, comme le précédent.
+    var softMaskText = false;
+
     // [glyphCitesResource], octets relus comptés ([PdfMeasureWork]).
     bool scan(Uint8List bytes) {
       _work?.scannedBytes += bytes.length;
       return glyphCitesResource(bytes);
     }
 
-    late final void Function(List<Uint8List>?, CosDictionary, int) walk;
+    late final void Function(List<Uint8List>?, CosDictionary, int, bool) walk;
 
     // Ressources qui citent quelque chose à parcourir plus profond.
     bool hasNested(CosDictionary resources) =>
@@ -700,7 +710,7 @@ final class _Open implements PdfOpenDocument {
       final inner = own is CosDictionary ? own : resources;
       if (!hasNested(inner)) return;
       if (depth >= maxDepth) throw const PdfNestingTooDeep();
-      walk(null, inner, depth + 1);
+      walk(null, inner, depth + 1, false);
     }
 
     // Flux des polices citées par [content] dans [resources], que la
@@ -782,10 +792,14 @@ final class _Open implements PdfOpenDocument {
 
     // Formulaire ou motif de pavage [object], cité depuis [resources] au
     // niveau [depth] : mesuré, puis parcouru au niveau suivant.
-    void nested(CosStream object, CosDictionary resources, int depth) {
+    //
+    // [inMask] : exécuté pour calculer un masque souple (P2-518).
+    void nested(
+        CosStream object, CosDictionary resources, int depth, bool inMask) {
       final own = cos.resolve(object.dictionary['Resources']);
       final inner = own is CosDictionary ? own : resources;
-      final seenWith = walked.putIfAbsent(object, Set.identity);
+      final seenWith =
+          (inMask ? walkedInMask : walked).putIfAbsent(object, Set.identity);
       if (!seenWith.add(inner)) return;
       if (depth >= maxDepth) throw const PdfNestingTooDeep();
       // Mesuré une fois par page (la bibliothèque garde le contenu analysé
@@ -796,10 +810,27 @@ final class _Open implements PdfOpenDocument {
           ? formBytes[object]
           : (formBytes[object] = measure(object));
       // Illisible ici : tout ce qu'il pourrait citer est compté (prudence).
-      walk(bytes == null ? null : [bytes], inner, depth + 1);
+      walk(bytes == null ? null : [bytes], inner, depth + 1, inMask);
     }
 
-    walk = (List<Uint8List>? content, CosDictionary resources, int depth) {
+    walk = (List<Uint8List>? content, CosDictionary resources, int depth,
+        bool inMask) {
+      // Texte dans un masque souple (P2-518). Sonde de #872, reproduite sur
+      // `main` (compte rendu de l'agent C sur #882) : `pdf_graphics` exécute
+      // le groupe `/G` d'un `/SMask` pour calculer le masque, pas pour la
+      // page ; le texte qu'il affiche (par `Tj` ou `TJ`, ou dans un
+      // formulaire qu'il dessine) était absent de l'extraction, document
+      // accepté. Relevé large (tout opérateur d'affichage de texte) : un
+      // refus de trop, jamais une perte. Un contenu illisible ici l'est aussi
+      // pour la bibliothèque, qui le lit vide. Lecture lexicale
+      // ([contentShowsText]) : seuls les opérateurs comptent, pas les octets
+      // d'une image en ligne ni ceux d'une chaîne (sonde de #898).
+      if (inMask && !softMaskText && content != null) {
+        softMaskText = content.any((part) {
+          _work?.scannedBytes += part.length;
+          return contentShowsText(part);
+        });
+      }
       fontStreams(content, resources, depth);
       final xObjects = cos.resolve(resources['XObject']);
       if (xObjects is CosDictionary) {
@@ -810,7 +841,7 @@ final class _Open implements PdfOpenDocument {
           if (object is! CosStream) continue;
           final subtype = object.dictionary['Subtype'];
           if (subtype is! CosName || subtype.value != 'Form') continue;
-          nested(object, resources, depth);
+          nested(object, resources, depth, inMask);
         }
       }
       // Motifs de pavage (`/PatternType 1`) : un flux de contenu, avec ses
@@ -824,7 +855,7 @@ final class _Open implements PdfOpenDocument {
         final used = content == null ? keys : namesUsedIn(content, keys);
         for (final name in used) {
           final object = cos.resolve(patterns[name]);
-          if (object is CosStream) nested(object, resources, depth);
+          if (object is CosStream) nested(object, resources, depth, inMask);
           if (object is CosDictionary) {
             colorStreams(_ColorRole.shading, object['Shading'], resources);
           }
@@ -877,7 +908,7 @@ final class _Open implements PdfOpenDocument {
           final mask = cos.resolve(state['SMask']);
           if (mask is! CosDictionary) continue;
           final group = cos.resolve(mask['G']);
-          if (group is CosStream) nested(group, resources, depth);
+          if (group is CosStream) nested(group, resources, depth, true);
           colorStreams(_ColorRole.function, mask['TR'], resources);
         }
       }
@@ -912,7 +943,7 @@ final class _Open implements PdfOpenDocument {
     }
     final resources = cos.resolve(page.resources);
     if (resources is CosDictionary) {
-      walk(opaque ? null : parts, resources, 0);
+      walk(opaque ? null : parts, resources, 0, false);
     }
     // Profils de sortie du document (P2-529), que la bibliothèque décode en
     // lisant toute page : mesurés comme un profil ICC de page.
@@ -921,6 +952,7 @@ final class _Open implements PdfOpenDocument {
     }
     _decodedTotal += newForDocument;
     if (type3CitesResource) throw const PdfType3CitesResource();
+    if (softMaskText) throw const PdfSoftMaskText();
   }
 
   /// Opérateur `BI` (image en ligne) isolé par des blancs.
@@ -1375,6 +1407,65 @@ bool glyphCitesResource(Uint8List content) {
       }
     }
     nameStart = -1;
+  }
+  return false;
+}
+
+/// Le flux de contenu [content] affiche du texte : l'un des opérateurs
+/// `Tj`, `TJ`, `'` ou `"` y apparaît comme opérateur (P2-518).
+///
+/// Sonde de #898, 1er passage : la première version cherchait ces opérateurs
+/// par une expression régulière sur tous les octets du flux, et lisait comme
+/// des opérateurs les données d'une image en ligne et le contenu des
+/// chaînes (groupe sain d'une image de 10 Ko refusé 6 fois sur 6).
+///
+/// Sonde de #898, 2e passage : la reprise lisait le flux avec un second
+/// lexique, écrit ici, qui découpait autrement que `CosLexer`. 15
+/// constructions de texte restaient acceptées sans ce texte : nombre collé
+/// à l'opérateur (`(x)0Tj`, `[(x)]0TJ`, `-1Tj`, `.5Tj`, `1"`…), `ID` isolé
+/// hors de `BI … ID` pris pour un début d'image, `EI` collé à la fin d'une
+/// image `/DCT` non reconnu. Le flux est donc découpé par le curseur de
+/// `pdf_cos` lui-même ([ContentStreamParser.cursor]), celui que
+/// `pdf_graphics` exécute : un opérateur relevé ici est, par construction,
+/// un opérateur exécuté par la bibliothèque, et réciproquement.
+///
+/// Un flux que le curseur ne sait pas découper (image en ligne sans fin,
+/// dictionnaire non fermé…) compte comme affichant du texte : la
+/// bibliothèque n'y lit rien de sûr, Écluse non plus (un refus de trop,
+/// jamais une perte).
+///
+/// Coût : le lexique de `pdf_cos` lit environ 7 ns par octet (160 ms pour un
+/// groupe de tracés de 23 Mo, mesure de la reprise 2). Un préfiltre écarte
+/// d'abord, en une passe sur les octets bruts, le flux où ni `Tj`, ni `TJ`,
+/// ni `'`, ni `"` n'apparaît nulle part : aucun de ces opérateurs ne peut y
+/// être exécuté. Il ne décide jamais « texte » : dès qu'un de ces octets est
+/// présent, n'importe où, c'est le curseur qui tranche.
+bool contentShowsText(Uint8List content) {
+  if (!_mayShowText(content)) return false;
+  final cursor = ContentStreamParser.cursor(content);
+  try {
+    for (var op = cursor.nextOperator();
+        op != null;
+        op = cursor.nextOperator()) {
+      if (op == 'Tj' || op == 'TJ' || op == "'" || op == '"') return true;
+    }
+  } on Exception {
+    return true;
+  }
+  return false;
+}
+
+/// Les octets d'un opérateur `Tj`, `TJ`, `'` ou `"` apparaissent quelque part
+/// dans [content] (préfiltre de [contentShowsText], sans aucun découpage).
+bool _mayShowText(Uint8List content) {
+  final n = content.length;
+  for (var i = 0; i < n; i++) {
+    final b = content[i];
+    if (b == 0x27 || b == 0x22) return true;
+    if (b == 0x54 && i + 1 < n) {
+      final y = content[i + 1];
+      if (y == 0x6A || y == 0x4A) return true;
+    }
   }
   return false;
 }

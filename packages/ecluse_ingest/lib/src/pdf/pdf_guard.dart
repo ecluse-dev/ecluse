@@ -51,6 +51,7 @@ const String pdfRefusalOcrLayer = 'numerise_couche_ocr';
 const String pdfRefusalUnsupportedFilter = 'filtre_non_pris_en_charge';
 const String pdfRefusalTooDeep = 'imbrication_excessive';
 const String pdfRefusalType3CitesResource = 'type3_ressource_citee';
+const String pdfRefusalSoftMaskText = 'texte_masque_souple';
 
 /// Refus d'un PDF : [code] est le motif stable, [reason] le message affiché.
 IngestRefused _refuse(String code, String message) =>
@@ -160,6 +161,14 @@ IngestResult ingestPdf(
         'PDF dont une police Type3 dessine ses caractères avec d\'autres '
         'éléments du document (police, formulaire, motif…) : Écluse ne '
         'peut pas affirmer en avoir lu tout le texte. Document refusé.',
+      );
+    } on PdfSoftMaskText {
+      // Message fixe : aucune valeur lue dans le fichier (P2-518).
+      return _refuse(
+        pdfRefusalSoftMaskText,
+        'PDF dont du texte sert de masque de transparence : la bibliothèque '
+        'ne le lit pas comme texte de la page, Écluse ne peut pas affirmer '
+        'en avoir lu tout le texte. Document refusé.',
       );
     } catch (_) {
       return _malformed();
