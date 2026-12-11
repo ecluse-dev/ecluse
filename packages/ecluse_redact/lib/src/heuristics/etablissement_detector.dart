@@ -325,13 +325,29 @@ final class EtablissementDetector implements EntityDetector {
     final mots = RegExp('[^ \\t\u00A0\u202F]+');
     for (final m in mots.allMatches(nom.substring(motCle.length))) {
       if (_motsHorsNomApresType.contains(_normalise(m.group(0)!)) &&
-          _ecritEnMinuscule(ecrit, motCle.length + m.start)) {
+          _ecritEnMinuscule(ecrit, motCle.length + m.start) &&
+          _suiteDuRecit.hasMatch(ecrit.substring(motCle.length + m.end))) {
         return finPrecedent == motCle.length ? 0 : finPrecedent;
       }
       finPrecedent = motCle.length + m.end;
     }
     return nom.length;
   }
+
+  /// Ce qui suit un mot de la liste quand il ouvre du récit et non un nom :
+  /// éventuellement un déterminant, puis un nom commun d'une liste **fermée**,
+  /// le tout en minuscules (« après la sortie », « avec sa famille », « hier
+  /// soir », « entre deux séjours »). Hors de cette liste, la lecture est celle
+  /// de `main` : « foyer entre deux lacs » ou « foyer avant seine » écrits en
+  /// minuscules restent masqués, car un texte sans majuscule ne dit pas si
+  /// c'est un nom propre (dans le doute on masque, `LIMITES.md`).
+  static final RegExp _suiteDuRecit = RegExp(
+      r'^[ \t\u00A0\u202F]+(?:(?:la|le|les|sa|son|ses|leur|leurs|un|une|des|ce|'
+      r"cette|deux|trois|quelques)[ \t\u00A0\u202F]+|l['’])?"
+      r'(?:sortie|famille|s[ée]jours?|hospitalisation|visite|repas|week-end|'
+      r'nuit|admission|transfert|r[ée]union|consultation|rendez-vous|mois|'
+      r'vacances|accueil|soir|matin|midi|journ[ée]e|semaine)(?![\p{L}])',
+      unicode: true);
 
   /// Vrai si le caractère de [ecrit] à [i] est une lettre minuscule (jamais
   /// vrai pour une majuscule, un chiffre ou une position hors du texte).

@@ -252,6 +252,26 @@ void main() {
     }
   });
 
+  group('texte sans majuscule : un nom propre en minuscules reste masqué', () {
+    // Un texte sans majuscule ne dit pas si « chez nous » est un nom : la
+    // règle ne coupe que devant une suite de récit de la liste fermée. Ces
+    // phrases sont masquées comme sur `main` (reprise 1/5 de #893).
+    const cas = <(String, String)>[
+      ('Il est hébergé au foyer entre deux lacs depuis mars.', 'lacs'),
+      ('elle vit au foyer avant seine depuis mars', 'seine'),
+      ('Elle vit à la résidence après la pluie depuis mars.', 'pluie'),
+      ('Il vit à la clinique malgré tout depuis mars.', 'tout'),
+      ('Il vit au foyer hormis rien depuis mars.', 'rien'),
+    ];
+    for (final (texte, mot) in cas) {
+      test(texte, () async {
+        final sortie = await masque(texte);
+        expect(sortie, isNot(contains(mot)), reason: sortie);
+        expect(sortie, contains('[ETABLISSEMENT_'));
+      });
+    }
+  });
+
   group('propriété (graine fixe) : la règle n\'ôte que du récit en minuscules',
       () {
     // Pour chaque texte tiré : `detectEcrit(texte, MAJUSCULES)` ne voit jamais
