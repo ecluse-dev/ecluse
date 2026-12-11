@@ -839,9 +839,194 @@ final class EtablissementDetector implements EntityDetector {
   /// Un nom entre guillemets est complet : jamais prolongé. Une civilité, un
   /// jour, un mois, une étiquette ou un qualificatif générique n'est pas la
   /// suite d'un nom (il reste à sa propre règle). Ne lit que la forme.
-  static int _finProlongee(String text, RegExpMatch match) {
-    final nom = match.group(0)!;
-    if (RegExp('["»”]\$').hasMatch(nom)) return match.end;
+  static int _finProlongee(String text, RegExpMatch match) =>
+      finProlongee(text, match.start, match.end);
+
+  /// Mots d'usage qui, de part ou d'autre de « et » après « entre », font une
+  /// durée, un nombre ou un groupe (« entre midi et deux », « entre hommes et
+  /// femmes ») et non un nom de lieu (P2-544, mesure de faux positifs). Sert
+  /// seulement à la lecture sur texte sans casse : en minuscules, rien ne
+  /// distingue « Loue » de « midi » que cette liste.
+  static const Set<String> _motsDUsageEntreEt = {
+    'midi', 'minuit', 'matin', 'soir', 'noel', 'paques', 'toussaint', //
+    'nuit', 'jour', 'jours', 'semaine', 'semaines', 'mois', 'an', 'ans',
+    'hommes', 'femmes', 'enfants', 'adultes', 'parents', 'jeunes',
+    'adolescents',
+    'personnes', 'residents', 'patients', 'filles', 'garcons', 'anciens',
+    'un', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit',
+    'neuf', 'dix', 'onze', 'douze', 'quinze', 'vingt', 'trente', 'quarante',
+    'cinquante', 'soixante', 'cent', 'mille', 'nouvel', 'premier', 'dernier',
+  };
+
+  /// Mots courants qui font une paire d'opposés ou un lieu commun (« entre
+  /// ville et campagne », « entre chien et loup », « entre ciel et terre »),
+  /// jamais la fin d'un nom d'établissement (reprise de #929 : 58 % de faux
+  /// positifs nouveaux sur cette famille). Liste FERMÉE, écrite d'après la
+  /// sonde et le sens commun : elle ne généralise pas, voir la mesure « hors
+  /// liste » de `etablissement_minuscules_budget_fp_test.dart`.
+  static const Set<String> _motsCourantsEntreEt = {
+    'ville',
+    'campagne',
+    'ciel',
+    'terre',
+    'chien',
+    'loup',
+    'repas',
+    'sieste',
+    'mer',
+    'montagne',
+    'jour',
+    'nuit',
+    'matin',
+    'soir',
+    'hier',
+    'demain',
+    'bien',
+    'mal',
+    'vie',
+    'mort',
+    'amour',
+    'haine',
+    'paix',
+    'guerre',
+    'ami',
+    'amis',
+    'voisins',
+    'collegues',
+    'famille',
+    'proches',
+    'equipes',
+    'internes',
+    'externes',
+    'personnels',
+    'visiteurs',
+    'salaries',
+    'agents',
+    'eleves',
+    'etudiants',
+    'benevoles',
+    'usagers',
+    'familles',
+    'soignants',
+    'cour',
+    'jardin',
+    'salon',
+    'chambre',
+    'cuisine',
+    'couloir',
+    'etage',
+    'maison',
+    'dehors',
+    'dedans',
+    'avant',
+    'apres',
+    'pendant',
+    'depuis',
+    'lits',
+    'places',
+    'lundi',
+    'dimanche',
+    'semaine',
+    'week-end',
+    'weekend',
+  };
+
+  /// Sigles d'administration et du soin que le texte sans casse écrit en
+  /// minuscules (« entre caf et mdph ») : jamais un lieu. Les capitales de
+  /// [_siglesDAdministration] et de [etablissementTypesDuSoin] y sont jointes.
+  static final Set<String> _siglesEntreEt = {
+    for (final k in _siglesDAdministration) k.toLowerCase(),
+    for (final k in etablissementTypesDuSoin)
+      if (k == k.toUpperCase()) k.toLowerCase(),
+    'sessad',
+    'itep',
+    'cmpp',
+    'cmp',
+    'camsp',
+    'ugecam',
+    'carsat',
+    'cnav',
+    'samsah',
+    'savs',
+    'esat',
+    'ime',
+    'impro',
+    'mecs',
+    'fam',
+    'mas',
+    'foyer',
+    'dreets',
+    'ddets',
+    'ddcs',
+    'drees',
+    'cnsa',
+    'anap',
+    'hdj',
+    'cattp',
+    'cram',
+    'cpts',
+    'dac',
+    'sau',
+    'uhcd',
+    'ssr',
+    'usld',
+    'ehpad',
+    'sad',
+    'ssiad',
+    'spasad',
+    'cvs',
+    'cse',
+    'chsct',
+    'cdi',
+    'cdd',
+    'dpo',
+    'dsi',
+  };
+
+  /// Nombre écrit en lettres, simple ou composé (« seize », « dix-sept »,
+  /// « quatre-vingt-douze », « vingt et un »), cardinal ou ordinal
+  /// (« premier », « deuxième », « douzième »). Forme sans accent. Structurel :
+  /// couvre tout nombre, pas seulement ceux de la sonde.
+  static final RegExp _nombreEnLettres = RegExp(
+      r'^(?:(?:zero|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|'
+      r'onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|'
+      r'cinquante|soixante|cents?|milles?|et)(?:-|$))+$|'
+      r'^(?:premiere?|seconde?|(?:[a-z]+-)*[a-z]*iemes?)$');
+
+  /// Vrai si [cle] (sans accent) est un nom de nombre : forme cardinale
+  /// ([_nombreEnLettres]) ou ordinal en « -ième ».
+  static bool _estUnNombre(String cle) =>
+      _nombreEnLettres.hasMatch(cle) && cle != 'et';
+
+  /// Vrai si [cle] a la forme d'un sigle de lieu de soin ou d'administration :
+  /// liste fermée, ou mot sans voyelle (« cmp », « cdph », « sdf »).
+  static bool _estUnSigle(String cle) =>
+      _siglesEntreEt.contains(cle) ||
+      (cle.length >= 2 && cle.length <= 6 && !RegExp('[aeiouy]').hasMatch(cle));
+
+  /// Vrai si le mot [m], de part ou d'autre de « et » après « entre » dans un
+  /// texte sans casse, n'est pas un bout de nom de lieu : durée, nombre, sigle,
+  /// groupe de personnes ou mot courant (P2-544, mesure de faux positifs).
+  static bool _motDUsageEntreEt(String m) {
+    final cle = _normalise(m);
+    return _motsDUsageEntreEt.contains(cle) ||
+        _motsCourantsEntreEt.contains(cle) ||
+        _motsDUsageApresSigle.contains(cle) ||
+        _estUnNombre(cle) ||
+        _estUnSigle(cle);
+  }
+
+  static bool _bornesCommunes(String x, String y) =>
+      _motDUsageEntreEt(x) || _motDUsageEntreEt(y);
+
+  /// Même prolongation pour un nom déjà lu de [debut] à [fin] dans [text]
+  /// (P2-544) : `MinusculesRecapitaliseDetector` la rejoue sur son texte
+  /// d'ombre, où « foyer entre loue et doubs » se lit comme en casse normale.
+  /// Ne fait qu'allonger la fin : jamais un caractère de moins masqué.
+  static int finProlongee(String text, int debut, int fin0,
+      {bool prudent = false}) {
+    final nom = text.substring(debut, fin0);
+    if (RegExp('["»”]\$').hasMatch(nom)) return fin0;
     bool pasUneSuite(String mot) {
       final cle = _normalise(mot);
       return _civilites.contains(cle.replaceAll('.', '')) ||
@@ -851,14 +1036,16 @@ final class EtablissementDetector implements EntityDetector {
           _qualificatifsGeneriques.contains(cle);
     }
 
-    var fin = match.end;
+    var fin = fin0;
     var avantDernier = '';
     final mots = nom.split(RegExp('[ \\t\u00A0\u202F]+'));
     if (mots.length >= 2) avantDernier = mots[mots.length - 2];
     for (var tour = 0; tour < 4; tour++) {
       final reste = text.substring(fin);
       final et = avantDernier == 'Entre' ? _etMot.firstMatch(reste) : null;
-      if (et != null && !pasUneSuite(et.group(1)!)) {
+      if (et != null &&
+          !pasUneSuite(et.group(1)!) &&
+          !(prudent && _bornesCommunes(mots.last, et.group(1)!))) {
         fin += et.end;
         avantDernier = 'et';
         continue;
@@ -866,6 +1053,10 @@ final class EtablissementDetector implements EntityDetector {
       if (reste.isNotEmpty && (reste[0] == '\u00A0' || reste[0] == '\u202F')) {
         final m = _motSuivant.firstMatch(reste.substring(1));
         if (m == null || pasUneSuite(m.group(0)!)) break;
+        // Texte sans casse : « hier », « demain », un jour ou un mot d'usage
+        // collé par l'insécable n'est pas la suite du nom (sonde de #929 :
+        // « les cèdres⍽hier soir »).
+        if (prudent && _motDUsageEntreEt(m.group(0)!)) break;
         fin += 1 + (m.group(0)!.length);
         avantDernier = '';
         continue;
