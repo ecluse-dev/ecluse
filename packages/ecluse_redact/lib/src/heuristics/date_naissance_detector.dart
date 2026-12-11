@@ -236,6 +236,29 @@ final class DateNaissanceDetector implements EntityDetector {
       "(?:$_b+(?:à|au|aux|en)$_b+[\\wÀ-ÿ'’-]+(?:$_b+[\\wÀ-ÿ'’-]+){0,2}"
       '(?:$_b*\\([^)\\n]{1,20}\\))?)?';
 
+  /// Nombre de 0 à 99 en toutes lettres (P2-532) : « soixante-treize »,
+  /// « quatre-vingt-dix-neuf », « vingt et un », trait d'union ou blanc.
+  ///
+  /// Pourquoi : un âge écrit en lettres faisait perdre sa prise à la règle
+  /// « Âgée de N ans (D) » (P2-526 : 27/27 dates en clair, contre 0/24 avec
+  /// l'âge en chiffres). La forme reste ancrée sur « âgé(e) de » ou « âge : »
+  /// de [_contexte] : un nombre en lettres seul (« garantie dix ans ») n'ouvre
+  /// rien. Les formes régionales (« septante », « nonante ») et les nombres
+  /// de 100 et plus ne sont pas lus.
+  static const String _tiretNombre = '(?:-|$_b)';
+  static const String _unitesLettres = 'un|une|deux|trois|quatre|cinq|six|'
+      'sept|huit|neuf';
+  static const String _adolescents = 'onze|douze|treize|quatorze|quinze|seize';
+  static const String _dixLettres = 'dix(?:$_tiretNombre(?:sept|huit|neuf))?';
+  static const String _ageLettres = '(?:z[ée]ro'
+      '|quatre${_tiretNombre}vingts?(?:$_tiretNombre'
+      '(?:$_unitesLettres|$_adolescents|$_dixLettres))?'
+      '|soixante(?:$_tiretNombre(?:et$_tiretNombre)?(?:un|onze)'
+      '|$_tiretNombre(?:$_unitesLettres|$_adolescents|$_dixLettres))?'
+      '|(?:vingt|trente|quarante|cinquante)'
+      '(?:$_tiretNombre(?:et$_tiretNombre)?un|$_tiretNombre(?:$_unitesLettres))?'
+      '|$_dixLettres|$_adolescents|$_unitesLettres)';
+
   /// Contexte déclencheur : « né(e) [à lieu] le [:] », « date de naissance
   /// [:] », « naissance : » (deux-points obligatoire, sinon « la naissance
   /// du projet »), « DDN [:] », « DOB [:] ».
@@ -244,7 +267,7 @@ final class DateNaissanceDetector implements EntityDetector {
       '|n\\.$_b+le$_b*:?'
       '|date$_s*(?:de$_s+)?nais(?:s(?:ance)?)?\\.?$_b*:?'
       // « âge : 87 ans (12/09/1938) » : un âge puis une date entre parenthèses.
-      '|[aâ]g[ée]e?(?:$_b+de|$_b*:)?$_b*\\d{1,3}$_b*ans$_b*(?=\\()'
+      '|[aâ]g[ée]e?(?:$_b+de|$_b*:)?$_b*(?:\\d{1,3}|$_ageLettres)$_b*ans$_b*(?=\\()'
       '|D\\.?N\\.?$_b*:?'
       '|naissance(?=["\']?$_b*[:=>])'
       // « Naiss. 12/03/1950 », « Naiss : … », « Naissance le/du … » (P2-83).
