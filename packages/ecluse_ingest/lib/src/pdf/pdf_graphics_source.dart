@@ -81,6 +81,12 @@ final RegExp _showText = RegExp(r'(^|[\s\]\)>])(Tj|TJ)(?![A-Za-z])');
 
 final RegExp _invisibleText = RegExp(r'(^|[\s\]\)>])3\s+Tr(?![A-Za-z])');
 
+/// Objets examinés par la marche des espaces de couleur, dégradés et masques
+/// souples (P2-501), cumulés sur l'isolat. Compteur d'opérations pour les
+/// tests de coût, déterministe là où une durée ne l'est pas ; aucun effet
+/// sur la lecture. Remis à zéro par le test qui le lit.
+int pdfColorWalkSteps = 0;
+
 final class _Open implements PdfOpenDocument {
   _Open(this._doc, this._maxPerPage, this._maxTotal, this._work);
 
@@ -135,6 +141,174 @@ final class _Open implements PdfOpenDocument {
   /// Coût fixe compté par entrée du cache : de l'ordre de ce qu'occupe une
   /// entrée d'une table de hachage (clé, valeur, chaînage).
   static const int _fontStreamEntryCost = 64;
+
+  /// Niveaux d'objets parcourus au plus sous un espace de couleur, un
+  /// dégradé ou une fonction (P2-501). Un vrai PDF en a moins de dix
+  /// (Séparation → fonction → tableau de fonctions…).
+  static const int _maxColorLevel = 64;
+
+  /// Ce que la marche des couleurs (P2-501) a trouvé sous chaque objet, pour
+  /// tout le document : un espace de couleur ([_colorSpaceOf]), un dégradé
+  /// ([_shadingOf]), une fonction ([_functionOf]). Un même objet peut tenir
+  /// plusieurs rôles : un tableau est un espace de couleur ici, une liste de
+  /// fonctions là.
+  ///
+  /// Sonde de #872 : la première version refaisait la marche à chaque page,
+  /// et suivait tout le graphe sous l'objet. Un DeviceN partagé par 200
+  /// pages, dont les attributs portaient un tableau d'un million de nombres
+  /// (PDF de 2 Mo sans piège, lu en 32 ms sur `main`), était refusé
+  /// `plafond_duree` après 30 s ; des attributs qui pointaient vers le
+  /// catalogue faisaient compter les contenus de toutes les pages pour une
+  /// seule (refus `plafond_taille`). Chaque objet est maintenant examiné une
+  /// fois pour le document, et seulement par les chemins que suit la
+  /// bibliothèque (voir [_colorFind]).
+  final Map<CosObject, _ColorFound> _colorSpaceOf = Map.identity();
+  final Map<CosObject, _ColorFound> _shadingOf = Map.identity();
+  final Map<CosObject, _ColorFound> _functionOf = Map.identity();
+
+  /// Objets dont la marche est en cours, par rôle : les retrouver plus bas
+  /// est un cycle.
+  final Set<CosObject> _colorOpen = Set.identity();
+  final Set<CosObject> _shadingOpen = Set.identity();
+  final Set<CosObject> _functionOpen = Set.identity();
+
+  /// Entrées cumulées des listes de flux et de noms gardées : borne de la
+  /// mémoire de la marche. Une liste identique à celle de l'unique objet
+  /// au-dessous qui en a une est partagée, pas copiée ; seul un graphe
+  /// construit pour multiplier les combinaisons peut approcher la borne, et
+  /// il est alors refusé (`plafond_taille`) plutôt que mesuré en partie.
+  int _colorListEntries = 0;
+
+  /// Borne de [_colorListEntries] : deux millions d'entrées, du même ordre
+  /// que celle du cache des flux de police (P2-464).
+  static const int _maxColorListEntries = 2 * 1024 * 1024;
+
+  /// Flux et noms trouvés sous [entry] dans le rôle [role] (marche faite une
+  /// fois pour le document, puis reprise). Les chemins suivis sont ceux de
+  /// `pdf_graphics` 16.2.0 (version fixée), relus dans son code :
+  ///
+  /// - espace de couleur : `ICCBased` → son flux (profil) ; `Indexed` (ou
+  ///   `I`) → espace de base et flux de table ; `Separation` et `DeviceN` →
+  ///   espace de remplacement et fonction de teinte ; un nom qui n'est pas
+  ///   un espace de l'appareil → rendu dans [_ColorFound.names], résolu par
+  ///   l'appelant dans les ressources (la bibliothèque le cherche là) ;
+  /// - dégradé : son flux (maillage), son `/ColorSpace`, sa `/Function` ;
+  /// - fonction : son flux (quel que soit son type : un flux de trop, jamais
+  ///   de moins), ses `/Functions` ; un tableau, chacune de ses fonctions.
+  ///
+  /// Le reste n'est pas parcouru : la bibliothèque ne le lit pas
+  /// (`/Alternate` d'un ICC, attributs d'un DeviceN…), et le parcourir
+  /// coûtait sans rien protéger. Une image n'est jamais mesurée.
+  ///
+  /// Lève [PdfNestingTooDeep] sur un cycle (la bibliothèque y récurse sans
+  /// fin) ou au-delà de [_maxColorLevel] niveaux (graphe anormalement
+  /// profond : refus plutôt que débordement de pile), [PdfDecodedTooLarge]
+  /// au-delà de [_maxColorListEntries].
+  _ColorFound _colorFind(_ColorRole role, CosObject? entry, [int level = 0]) {
+    pdfColorWalkSteps++;
+    final cos = _doc.cos;
+    final object = cos.resolve(entry);
+    if (object is! CosArray &&
+        object is! CosDictionary &&
+        object is! CosStream &&
+        object is! CosName) {
+      return _ColorFound.none;
+    }
+    final (memo, open) = switch (role) {
+      _ColorRole.space => (_colorSpaceOf, _colorOpen),
+      _ColorRole.shading => (_shadingOf, _shadingOpen),
+      _ColorRole.function => (_functionOf, _functionOpen),
+    };
+    final known = memo[object];
+    if (known != null) return known;
+    if (level > _maxColorLevel || !open.add(object)) {
+      throw const PdfNestingTooDeep();
+    }
+    final streams = <CosStream>[];
+    final parts = <_ColorFound>[];
+    void stream(CosObject? e) {
+      final s = cos.resolve(e);
+      if (s is! CosStream) return;
+      final subtype = s.dictionary['Subtype'];
+      if (subtype is CosName && subtype.value == 'Image') return;
+      streams.add(s);
+    }
+
+    String? name;
+    switch (role) {
+      case _ColorRole.space:
+        if (object is CosName) {
+          if (!_deviceSpaces.contains(object.value)) name = object.value;
+        } else if (object is CosArray && object.length > 0) {
+          final family = cos.resolve(object[0]);
+          final f = family is CosName ? family.value : '';
+          if (f == 'ICCBased' && object.length > 1) {
+            stream(object[1]);
+          } else if ((f == 'Indexed' || f == 'I') && object.length >= 4) {
+            parts.add(_colorFind(_ColorRole.space, object[1], level + 1));
+            stream(object[3]);
+          } else if ((f == 'Separation' || f == 'DeviceN') &&
+              object.length >= 4) {
+            parts.add(_colorFind(_ColorRole.space, object[2], level + 1));
+            parts.add(_colorFind(_ColorRole.function, object[3], level + 1));
+          }
+        }
+      case _ColorRole.shading:
+        final dict = object is CosStream
+            ? object.dictionary
+            : object is CosDictionary
+                ? object
+                : null;
+        if (dict != null) {
+          stream(object);
+          parts
+              .add(_colorFind(_ColorRole.space, dict['ColorSpace'], level + 1));
+          parts.add(
+              _colorFind(_ColorRole.function, dict['Function'], level + 1));
+        }
+      case _ColorRole.function:
+        if (object is CosArray) {
+          for (final item in object.items) {
+            parts.add(_colorFind(_ColorRole.function, item, level + 1));
+          }
+        } else {
+          final dict = object is CosStream
+              ? object.dictionary
+              : object is CosDictionary
+                  ? object
+                  : null;
+          if (dict != null) {
+            stream(object);
+            final functions = cos.resolve(dict['Functions']);
+            if (functions is CosArray) {
+              parts.add(_colorFind(_ColorRole.function, functions, level + 1));
+            }
+          }
+        }
+    }
+    open.remove(object);
+    final found = _ColorFound.merge(streams, name, parts);
+    if (found.fresh) {
+      _colorListEntries += found.streams.length + found.names.length;
+      if (_colorListEntries > _maxColorListEntries) {
+        throw const PdfDecodedTooLarge();
+      }
+    }
+    memo[object] = found;
+    return found;
+  }
+
+  /// Noms d'espaces de l'appareil (et leurs abréviations d'image en ligne),
+  /// et `Pattern` : la bibliothèque ne les cherche pas dans les ressources.
+  static const Set<String> _deviceSpaces = {
+    'DeviceGray',
+    'G',
+    'DeviceRGB',
+    'RGB',
+    'DeviceCMYK',
+    'CMYK',
+    'Pattern',
+  };
 
   /// Verdict de [glyphCitesResource] par procédure de glyphe Type3 déjà lue
   /// (P2-498) : chaque procédure n'est décodée qu'une fois de plus pour tout
@@ -347,7 +521,10 @@ final class _Open implements PdfOpenDocument {
     bool hasNested(CosDictionary resources) =>
         cos.resolve(resources['Font']) is CosDictionary ||
         cos.resolve(resources['XObject']) is CosDictionary ||
-        cos.resolve(resources['Pattern']) is CosDictionary;
+        cos.resolve(resources['Pattern']) is CosDictionary ||
+        cos.resolve(resources['ColorSpace']) is CosDictionary ||
+        cos.resolve(resources['Shading']) is CosDictionary ||
+        cos.resolve(resources['ExtGState']) is CosDictionary;
 
     // Procédures de glyphe d'une police Type3 (`/CharProcs`), que la
     // bibliothèque exécute comme du contenu, et polices, formulaires et motifs
@@ -469,6 +646,40 @@ final class _Open implements PdfOpenDocument {
       }
     }
 
+    // Flux d'un espace de couleur, d'un dégradé ou d'une fonction (P2-501,
+    // sonde P2-499 § 1) : profils ICC, fonctions échantillonnées (type 0) ou
+    // calculées (type 4), flux d'un dégradé à maillage. La bibliothèque les
+    // décode en dessinant, hors de toute mesure jusque-là : un prédicteur
+    // TIFF à ligne vide y tournait sans fin (32 PDF de 1 Ko). Ils passent
+    // par la mesure des flux de police : mêmes filtres, même plafond, décodés
+    // une fois pour le document, comptés pour chaque page qui les atteint.
+    //
+    // La marche sous l'objet est faite une fois pour le document
+    // ([_colorFind]) ; la page reprend la liste des flux trouvés. Un nom
+    // d'espace trouvé en chemin (base d'un Indexed, remplacement d'une
+    // Séparation) est cherché dans [resources], comme le fait la
+    // bibliothèque. Une page ne compte chaque objet de départ qu'une fois
+    // par rôle ([colorRoots]).
+    final colorRoots = <_ColorRole, Set<CosObject>>{
+      for (final r in _ColorRole.values) r: Set<CosObject>.identity(),
+    };
+    void colorStreams(
+        _ColorRole role, CosObject? entry, CosDictionary resources) {
+      final root = cos.resolve(entry);
+      if (!colorRoots[role]!.add(root)) return;
+      final found = _colorFind(role, root);
+      for (final stream in found.streams) {
+        fontStream(stream);
+      }
+      if (found.names.isEmpty) return;
+      final spaces = cos.resolve(resources['ColorSpace']);
+      if (spaces is! CosDictionary) return;
+      for (final name in found.names) {
+        final named = spaces[name];
+        if (named != null) colorStreams(_ColorRole.space, named, resources);
+      }
+    }
+
     // Formulaire ou motif de pavage [object], cité depuis [resources] au
     // niveau [depth] : mesuré, puis parcouru au niveau suivant.
     void nested(CosStream object, CosDictionary resources, int depth) {
@@ -505,7 +716,8 @@ final class _Open implements PdfOpenDocument {
       // Motifs de pavage (`/PatternType 1`) : un flux de contenu, avec ses
       // ressources, que la bibliothèque exécute pour remplir une forme
       // (sonde sur #808, H09 : une police en P1 citée par un motif faisait
-      // boucler la lecture). Un motif de dégradé n'est pas un flux.
+      // boucler la lecture). Un motif de dégradé n'est pas un flux : ses
+      // flux (fonctions, espace de couleur, maillage) sont mesurés (P2-501).
       final patterns = cos.resolve(resources['Pattern']);
       if (patterns is CosDictionary) {
         final keys = patterns.entries.keys;
@@ -513,6 +725,41 @@ final class _Open implements PdfOpenDocument {
         for (final name in used) {
           final object = cos.resolve(patterns[name]);
           if (object is CosStream) nested(object, resources, depth);
+          if (object is CosDictionary) {
+            colorStreams(_ColorRole.shading, object['Shading'], resources);
+          }
+        }
+      }
+      // Espaces de couleur (profil ICC, fonction de teinte d'une Séparation
+      // ou d'un DeviceN, table d'un Indexed) et dégradés (fonctions, flux
+      // d'un maillage) cités par le contenu (P2-501).
+      for (final (key, role) in const [
+        ('ColorSpace', _ColorRole.space),
+        ('Shading', _ColorRole.shading),
+      ]) {
+        final dict = cos.resolve(resources[key]);
+        if (dict is! CosDictionary) continue;
+        final keys = dict.entries.keys;
+        final used = content == null ? keys : namesUsedIn(content, keys);
+        for (final name in used) {
+          colorStreams(role, dict[name], resources);
+        }
+      }
+      // Masques souples des états graphiques cités (`/SMask` : un
+      // formulaire `/G`, exécuté avec ses ressources, et sa fonction de
+      // transfert `/TR`) (P2-501).
+      final states = cos.resolve(resources['ExtGState']);
+      if (states is CosDictionary) {
+        final keys = states.entries.keys;
+        final used = content == null ? keys : namesUsedIn(content, keys);
+        for (final name in used) {
+          final state = cos.resolve(states[name]);
+          if (state is! CosDictionary) continue;
+          final mask = cos.resolve(state['SMask']);
+          if (mask is! CosDictionary) continue;
+          final group = cos.resolve(mask['G']);
+          if (group is CosStream) nested(group, resources, depth);
+          colorStreams(_ColorRole.function, mask['TR'], resources);
         }
       }
     };
@@ -1005,4 +1252,52 @@ Set<String> namesUsedIn(List<Uint8List> content, Iterable<String> keys) {
     }
   }
   return found;
+}
+
+/// Rôle d'un objet dans la marche des couleurs (P2-501).
+enum _ColorRole { space, shading, function }
+
+/// Ce que la marche des couleurs trouve sous un objet : les flux que la
+/// bibliothèque peut décoder ([streams]) et les noms d'espaces qu'elle
+/// cherchera dans les ressources ([names]).
+final class _ColorFound {
+  const _ColorFound(this.streams, this.names, {this.fresh = false});
+
+  static const _ColorFound none = _ColorFound(<CosStream>[], <String>[]);
+
+  final List<CosStream> streams;
+  final List<String> names;
+
+  /// Listes construites ici (et non reprises d'un objet au-dessous) : elles
+  /// comptent dans la borne de mémoire de la marche.
+  final bool fresh;
+
+  /// Réunion de [own], [name] et [parts], sans doublon. Si un seul élément
+  /// de [parts] apporte quelque chose et que [own] et [name] sont vides, ses
+  /// listes sont reprises telles quelles.
+  static _ColorFound merge(
+      List<CosStream> own, String? name, List<_ColorFound> parts) {
+    _ColorFound? only;
+    var single = own.isEmpty && name == null;
+    for (final p in parts) {
+      if (p.streams.isEmpty && p.names.isEmpty) continue;
+      if (only == null) {
+        only = p;
+      } else if (!identical(only.streams, p.streams) ||
+          !identical(only.names, p.names)) {
+        single = false;
+      }
+    }
+    if (single) {
+      return only == null ? none : _ColorFound(only.streams, only.names);
+    }
+    final streams = Set<CosStream>.identity()..addAll(own);
+    final names = <String>{if (name != null) name};
+    for (final p in parts) {
+      streams.addAll(p.streams);
+      names.addAll(p.names);
+    }
+    return _ColorFound(List.unmodifiable(streams), List.unmodifiable(names),
+        fresh: true);
+  }
 }
