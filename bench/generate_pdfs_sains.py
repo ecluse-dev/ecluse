@@ -25,6 +25,7 @@ Usage :
 import argparse
 import os
 import random
+import struct
 import zlib
 
 SEED = 42
@@ -156,6 +157,274 @@ def _type3_vectorielle(pdf, rng, courbes):
         "/Encoding << /Type /Encoding /Differences [65 %s] >> "
         "/FirstChar 65 /LastChar 90 /Widths [%s] >>" % (
             " ".join(procs), " ".join(noms), " ".join(["600"] * 26)))
+
+
+# --- Polices incorporées synthétiques (P2-563) ---------------------------
+#
+# Programmes de police construits ici, octet par octet : glyphes faits de
+# polygones aléatoires, noms inventés. Ils suivent les formats (TrueType :
+# répertoire, sommes de contrôle, `loca` ; CFF : INDEX, Top DICT, Type 2) pour
+# que la bibliothèque les lise comme ceux d'un logiciel ordinaire.
+
+
+def _somme_ttf(octets):
+    """Somme de contrôle TrueType (mots de 32 bits, complétés par des 0)."""
+    octets = octets + b"\0" * (-len(octets) % 4)
+    total = 0
+    for k in range(0, len(octets), 4):
+        total = (total + int.from_bytes(octets[k:k + 4], "big")) & 0xFFFFFFFF
+    return total
+
+
+def _glyphe_ttf(rng, points):
+    """Glyphe simple : un contour de [points] points, sur ou hors courbe."""
+    xs = [rng.randrange(50, 550) for _ in range(points)]
+    ys = [rng.randrange(0, 700) for _ in range(points)]
+    out = struct.pack(">hhhhh", 1, min(xs), min(ys), max(xs), max(ys))
+    out += struct.pack(">HH", points - 1, 0)
+    out += bytes(1 if k % 3 != 1 else 0 for k in range(points))
+    px = py = 0
+    dx, dy = [], []
+    for x, y in zip(xs, ys):
+        dx.append(x - px)
+        dy.append(y - py)
+        px, py = x, y
+    out += struct.pack(">%dh" % points, *dx)
+    out += struct.pack(">%dh" % points, *dy)
+    return out + b"\0" * (-len(out) % 4)
+
+
+def _truetype(rng, glyphes, points):
+    """Police TrueType de [glyphes] glyphes (0 : .notdef, 1 : espace, puis un
+    glyphe par caractère de 33 à 126 en tête), chacun de [points] points.
+    `cmap` (3, 1) format 4 pour 32 à 126."""
+    corps = [b"", b""] + [_glyphe_ttf(rng, points) for _ in range(glyphes - 2)]
+    glyf = b"".join(corps)
+    loca, pos = [], 0
+    for c in corps:
+        loca.append(pos)
+        pos += len(c)
+    loca.append(pos)
+    head = struct.pack(">IIIIHHqqhhhhHHhhh", 0x00010000, 0x00010000, 0,
+                       0x5F0F3CF5, 0x000B, 1000, 0, 0, 0, 0, 600, 700, 0, 8,
+                       2, 1, 0)
+    hhea = struct.pack(">IhhhHhhhhhhhhhhhH", 0x00010000, 800, -200, 0, 600,
+                       0, 0, 550, 1, 0, 0, 0, 0, 0, 0, 0, glyphes)
+    maxp = struct.pack(">IHHHHHHHHHHHHHH", 0x00010000, glyphes, points, 1,
+                       0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0)
+    hmtx = struct.pack(">%dH" % (2 * glyphes), *([600, 0] * glyphes))
+    # Format 4 : un segment 32..126 → glyphes 1..95, puis 0xFFFF.
+    fin_seg = min(126, 32 + glyphes - 2)
+    # En-tête : format, longueur (posée plus bas), langue, 2 × segments,
+    # searchRange, entrySelector, rangeShift.
+    sous = struct.pack(">HHHHHHH", 4, 0, 0, 4, 4, 1, 0)
+    sous += struct.pack(">HH", fin_seg, 0xFFFF) + b"\0\0"
+    sous += struct.pack(">HH", 32, 0xFFFF)
+    sous += struct.pack(">hh", 1 - 32, 1)
+    sous += struct.pack(">HH", 0, 0)
+    sous = sous[:2] + struct.pack(">H", len(sous)) + sous[4:]
+    cmap = struct.pack(">HHHHI", 0, 1, 3, 1, 12) + sous
+    post = struct.pack(">IIhhIIIII", 0x00030000, 0, -100, 50, 0, 0, 0, 0, 0)
+    name = struct.pack(">HHH", 0, 0, 6)
+    tables = {b"cmap": cmap, b"glyf": glyf, b"head": head, b"hhea": hhea,
+              b"hmtx": hmtx, b"loca": struct.pack(">%dI" % len(loca), *loca),
+              b"maxp": maxp, b"name": name, b"post": post}
+    n = len(tables)
+    puissance = 1 << (n.bit_length() - 1)
+    entete = struct.pack(">IHHHH", 0x00010000, n, puissance * 16,
+                         puissance.bit_length() - 1, n * 16 - puissance * 16)
+    pos = 12 + 16 * n
+    repertoire, donnees = b"", b""
+    for tag in sorted(tables):
+        t = tables[tag]
+        repertoire += struct.pack(">4sIII", tag, _somme_ttf(t), pos, len(t))
+        bloc = t + b"\0" * (-len(t) % 4)
+        donnees += bloc
+        pos += len(bloc)
+    police = bytearray(entete + repertoire + donnees)
+    # checkSumAdjustment de `head` (somme de la police entière à 0).
+    debut_head = 12 + 16 * n + sum(
+        len(tables[t]) + (-len(tables[t]) % 4)
+        for t in sorted(tables) if t < b"head")
+    ajust = (0xB1B0AFBA - _somme_ttf(bytes(police))) & 0xFFFFFFFF
+    police[debut_head + 8:debut_head + 12] = struct.pack(">I", ajust)
+    return bytes(police)
+
+
+def _nombre_t2(v):
+    """Entier en codage Type 2 (charstring)."""
+    if -107 <= v <= 107:
+        return bytes([v + 139])
+    if 108 <= v <= 1131:
+        v -= 108
+        return bytes([(v >> 8) + 247, v & 0xFF])
+    if -1131 <= v <= -108:
+        v = -v - 108
+        return bytes([(v >> 8) + 251, v & 0xFF])
+    return b"\x1c" + struct.pack(">h", v)
+
+
+def _index_cff(elements):
+    if not elements:
+        return b"\0\0"
+    offs, pos = [1], 1
+    for e in elements:
+        pos += len(e)
+        offs.append(pos)
+    taille = 1 if pos < 0x100 else 2 if pos < 0x10000 else 3 if pos < 0x1000000 else 4
+    return (struct.pack(">HB", len(elements), taille) +
+            b"".join(o.to_bytes(taille, "big") for o in offs) +
+            b"".join(elements))
+
+
+def _cff(rng, nom, courbes):
+    """Police CFF nue (`/FontFile3 /Subtype /Type1C`) : .notdef, espace, puis
+    94 glyphes (jeu ISOAdobe, SID 1 à 95 : codes 32 à 126 du codage
+    standard), chacun de [courbes] courbes `rrcurveto`."""
+    glyphes = [b"\x0e", b"\x0e"]
+    for _ in range(94):
+        g = _nombre_t2(rng.randrange(50, 300)) + _nombre_t2(rng.randrange(300)) + b"\x15"
+        for _ in range(courbes):
+            g += b"".join(_nombre_t2(rng.randrange(-120, 121)) for _ in range(6))
+            g += b"\x08"
+        glyphes.append(g + b"\x0e")
+    charstrings = _index_cff(glyphes)
+    prive = b""  # Private DICT vide : valeurs par défaut.
+
+    def top(cs, prive_pos):
+        # Entiers sur 5 octets (29) : taille fixe, positions calculables.
+        def i5(v):
+            return b"\x1d" + struct.pack(">i", v)
+        # charset 0 (ISOAdobe) et Encoding 0 (standard), explicites.
+        return (b"\x8b\x0f\x8b\x10" + i5(cs) + b"\x11" + i5(len(prive)) +
+                i5(prive_pos) + b"\x12")
+
+    entete = b"\x01\x00\x04\x04"
+    noms = _index_cff([nom.encode()])
+    vides = b"\0\0" + b"\0\0"  # String INDEX, Global Subr INDEX
+    taille_top = len(_index_cff([top(0, 0)]))
+    cs_pos = len(entete) + len(noms) + taille_top + len(vides)
+    prive_pos = cs_pos + len(charstrings)
+    return (entete + noms + _index_cff([top(cs_pos, prive_pos)]) + vides +
+            charstrings + prive)
+
+
+def _descripteur(pdf, nom, cle, ref):
+    return pdf.ajoute(
+        "<< /Type /FontDescriptor /FontName /%s /Flags 32 "
+        "/FontBBox [0 -200 600 800] /ItalicAngle 0 /Ascent 800 "
+        "/Descent -200 /CapHeight 700 /StemV 80 /%s %d 0 R >>" % (
+            nom, cle, ref))
+
+
+def _police_truetype(pdf, rng, nom, points):
+    prog = _truetype(rng, 96, points)
+    ref = pdf.ajoute_flux(prog, "/Length1 %d" % len(prog))
+    d = _descripteur(pdf, nom, "FontFile2", ref)
+    return pdf.ajoute(
+        "<< /Type /Font /Subtype /TrueType /BaseFont /%s /FirstChar 32 "
+        "/LastChar 126 /Widths [%s] /Encoding /WinAnsiEncoding "
+        "/FontDescriptor %d 0 R >>" % (nom, " ".join(["600"] * 95), d))
+
+
+def _police_cff(pdf, rng, nom, courbes):
+    ref = pdf.ajoute_flux(_cff(rng, nom, courbes), "/Subtype /Type1C")
+    d = _descripteur(pdf, nom, "FontFile3", ref)
+    return pdf.ajoute(
+        "<< /Type /Font /Subtype /Type1 /BaseFont /%s /FirstChar 32 "
+        "/LastChar 126 /Widths [%s] /FontDescriptor %d 0 R >>" % (
+            nom, " ".join(["600"] * 95), d))
+
+
+# Décalage des CID de texte : le caractère c est affiché par le CID c + 256.
+_CID_TEXTE = 256
+
+
+def _police_cid(pdf, rng, nom, glyphes, points):
+    """Police Type0 (`/Identity-H`) sur une CIDFontType2 dont la
+    `/CIDToGIDMap` est un flux : les CID sont permutés vers les glyphes,
+    comme après un sous-ensemble. `/ToUnicode` couvre les CID du texte."""
+    prog = _truetype(rng, glyphes, points)
+    ref = pdf.ajoute_flux(prog, "/Length1 %d" % len(prog))
+    d = _descripteur(pdf, nom, "FontFile2", ref)
+    gids = list(range(1, glyphes))
+    rng.shuffle(gids)
+    table = [0] + gids
+    carte = pdf.ajoute_flux(struct.pack(">%dH" % len(table), *table))
+    tu = pdf.ajoute_flux(
+        "/CIDInit /ProcSet findresource begin 12 dict begin begincmap "
+        "/CMapName /Synthetique-UCS def 1 begincodespacerange <0000> <FFFF> "
+        "endcodespacerange 1 beginbfrange <%04X> <%04X> <0020> endbfrange "
+        "endcmap CMapName currentdict /CMap defineresource pop end end" % (
+            32 + _CID_TEXTE, 126 + _CID_TEXTE))
+    cid = pdf.ajoute(
+        "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /%s "
+        "/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) "
+        "/Supplement 0 >> /FontDescriptor %d 0 R /DW 600 "
+        "/CIDToGIDMap %d 0 R >>" % (nom, d, carte))
+    return pdf.ajoute(
+        "<< /Type /Font /Subtype /Type0 /BaseFont /%s /Encoding /Identity-H "
+        "/DescendantFonts [%d 0 R] /ToUnicode %d 0 R >>" % (nom, cid, tu))
+
+
+def _hex_cid(texte):
+    return "<%s>" % "".join("%04X" % (ord(c) + _CID_TEXTE) for c in texte)
+
+
+def _texte_police(rng, police, lignes, cid=False):
+    out = ["BT /%s 9 Tf 11 TL 50 770 Td" % police]
+    for _ in range(lignes):
+        p = _phrase(rng)
+        out.append("%s Tj T*" % (_hex_cid(p) if cid else "(%s)" % _esc(p)))
+    out.append("ET")
+    return "\n".join(out) + "\n"
+
+
+def polices_truetype(rng, pages, lignes, points, polices=1):
+    """Texte en police(s) TrueType incorporée(s) (`/FontFile2`)."""
+    pdf = Pdf()
+    refs = [_police_truetype(pdf, rng, "SYNTT%d+Synthetique-Regular" % k,
+                             points) for k in range(polices)]
+    noms = " ".join("/T%d %d 0 R" % (k, r) for k, r in enumerate(refs))
+    for p in range(pages):
+        pdf.page(_entete(rng) + _texte_police(rng, "T%d" % (p % polices),
+                                              lignes), polices=noms)
+    return pdf.fin()
+
+
+def polices_cff(rng, pages, lignes, courbes):
+    """Texte en police CFF incorporée (`/FontFile3 /Subtype /Type1C`)."""
+    pdf = Pdf()
+    ref = _police_cff(pdf, rng, "SYNCF+Synthetique-Book", courbes)
+    for _ in range(pages):
+        pdf.page(_entete(rng) + _texte_police(rng, "C0", lignes),
+                 polices="/C0 %d 0 R" % ref)
+    return pdf.fin()
+
+
+def polices_cid(rng, pages, lignes, glyphes, points):
+    """Texte en police CID TrueType à `/CIDToGIDMap` en flux, comme une
+    police à grand jeu de caractères sous-ensemblée."""
+    pdf = Pdf()
+    ref = _police_cid(pdf, rng, "SYNCI+Synthetique-CID", glyphes, points)
+    for _ in range(pages):
+        pdf.page(_entete(rng) + _texte_police(rng, "K0", lignes, cid=True),
+                 polices="/K0 %d 0 R" % ref)
+    return pdf.fin()
+
+
+def polices_mixtes(rng, pages, lignes):
+    """Quatre polices sur chaque page : Helvetica, TrueType, CFF, CID."""
+    pdf = Pdf()
+    tt = _police_truetype(pdf, rng, "SYNMT+Synthetique-Sans", 24)
+    cf = _police_cff(pdf, rng, "SYNMC+Synthetique-Serif", 6)
+    ci = _police_cid(pdf, rng, "SYNMK+Synthetique-Mono", 600, 16)
+    for _ in range(pages):
+        pdf.page(_entete(rng) + _texte_police(rng, "T0", lignes) +
+                 _texte_police(rng, "C0", lignes) +
+                 _texte_police(rng, "K0", lignes, cid=True),
+                 polices="/T0 %d 0 R /C0 %d 0 R /K0 %d 0 R" % (tt, cf, ci))
+    return pdf.fin()
 
 
 def _lignes_majuscules(rng, n, longueur):
@@ -393,6 +662,21 @@ FAMILLES = [
     # second dépasse le budget de P2-503 (écart listé par la sonde de #910).
     ("traces_200000_1p", traces, (1, 200000)),
     ("traces_400000_1p", traces, (1, 400000)),
+    # Polices incorporées synthétiques (P2-563) : TrueType, CFF, CID
+    # TrueType à `/CIDToGIDMap` en flux. Programmes de quelques Ko (sous-
+    # ensemble ordinaire) à quelques Mo (grand jeu de caractères).
+    ("tt_1p", polices_truetype, (1, 40, 16)),
+    ("tt_10p", polices_truetype, (10, 50, 16)),
+    ("tt_lourde_1p", polices_truetype, (1, 40, 400)),
+    ("tt_3polices_6p", polices_truetype, (6, 40, 24, 3)),
+    ("cff_1p", polices_cff, (1, 40, 6)),
+    ("cff_10p", polices_cff, (10, 50, 6)),
+    ("cff_lourde_1p", polices_cff, (1, 40, 150)),
+    ("cid_1p", polices_cid, (1, 40, 600, 16)),
+    ("cid_10p", polices_cid, (10, 50, 600, 16)),
+    ("cid_grand_1p", polices_cid, (1, 40, 20000, 24)),
+    ("cid_grand_5p", polices_cid, (5, 50, 20000, 24)),
+    ("mixte_5p", polices_mixtes, (5, 20)),
 ]
 
 
