@@ -1,6 +1,7 @@
 import 'package:ecluse_core/ecluse_core.dart';
 
 import 'casse.dart';
+import 'etablissement_detector.dart';
 import 'etablissement_keywords.dart';
 import 'mots_neutres.dart';
 
@@ -240,7 +241,12 @@ final class MinusculesRecapitaliseDetector implements EntityDetector {
         seulementCommunes: communesSeules && casse == CasseTexte.minuscules);
     if (t == null) return const [];
     final rendu = <DetectedEntity>[];
-    for (final e in interne.detect(t)) {
+    // Reprise 1/5 de #893 : la casse écrite décide si un mot du récit coupe le
+    // nom d'un établissement (voir `EtablissementDetector.detectEcrit`).
+    final lues = interne is EtablissementDetector
+        ? (interne as EtablissementDetector).detectEcrit(t, text)
+        : interne.detect(t);
+    for (final e in lues) {
       var fin = e.end;
       if (bornerFin) {
         final garde = borneEtablissement(text.substring(e.start, e.end));

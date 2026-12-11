@@ -305,7 +305,17 @@ final class EtablissementDetector implements EntityDetector {
   /// que la forme, n'imprime jamais la valeur. Le texte coupé n'est pas
   /// retiré du masquage d'un autre détecteur : un nom de personne placé après
   /// le mot garde son propre détecteur.
-  static int _longueurAvantMotHorsNom(String nom) {
+  ///
+  /// **Additive par construction (reprise 1/5 de #893, décision 94).** [ecrit]
+  /// est le même empan tel que l'auteur l'a écrit (même longueur que [nom]).
+  /// Un mot de la liste ne coupe que s'il y est écrit **sans majuscule
+  /// initiale** : « foyer après la sortie » est du récit, « Maison de retraite
+  /// Chez Nous », « EHPAD ENTRE DEUX LACS » et « Foyer Les Jardins Avant
+  /// Seine » sont des noms propres (la sonde de #893 : 55 noms d'établissement
+  /// laissés en clair, dont 33 dans une phrase portant un nom de personne). Un
+  /// mot capitalisé, ou en capitales, ou dont on ne peut lire la casse, ne
+  /// coupe jamais : la lecture est alors exactement celle de `main`.
+  static int _longueurAvantMotHorsNom(String nom, String ecrit) {
     var motCle = '';
     for (final k in _tousLesMotsCles) {
       if (nom.startsWith(k) && k.length > motCle.length) motCle = k;
@@ -314,12 +324,21 @@ final class EtablissementDetector implements EntityDetector {
     var finPrecedent = motCle.length;
     final mots = RegExp('[^ \\t\u00A0\u202F]+');
     for (final m in mots.allMatches(nom.substring(motCle.length))) {
-      if (_motsHorsNomApresType.contains(_normalise(m.group(0)!))) {
+      if (_motsHorsNomApresType.contains(_normalise(m.group(0)!)) &&
+          _ecritEnMinuscule(ecrit, motCle.length + m.start)) {
         return finPrecedent == motCle.length ? 0 : finPrecedent;
       }
       finPrecedent = motCle.length + m.end;
     }
     return nom.length;
+  }
+
+  /// Vrai si le caractère de [ecrit] à [i] est une lettre minuscule (jamais
+  /// vrai pour une majuscule, un chiffre ou une position hors du texte).
+  static bool _ecritEnMinuscule(String ecrit, int i) {
+    if (i < 0 || i >= ecrit.length) return false;
+    final c = ecrit[i];
+    return c != c.toUpperCase() && c == c.toLowerCase();
   }
 
   /// Blanc horizontal puis mot qui commence par une majuscule, juste avant la
@@ -777,7 +796,15 @@ final class EtablissementDetector implements EntityDetector {
   }
 
   @override
-  List<DetectedEntity> detect(String text) {
+  List<DetectedEntity> detect(String text) => detectEcrit(text, text);
+
+  /// Comme [detect] sur [text], la casse du mot qui suit le type étant lue
+  /// dans [ecrit] : le texte tel que l'auteur l'a écrit, de **même longueur**
+  /// que [text] (`MinusculesRecapitaliseDetector` lit un texte d'ombre où tout
+  /// est capitalisé, et ne sait plus ce qui l'était). Voir
+  /// [_longueurAvantMotHorsNom].
+  List<DetectedEntity> detectEcrit(String text, String ecrit) {
+    if (ecrit.length != text.length) ecrit = text;
     final results = <DetectedEntity>[];
     for (final match
         in (lectureAjoutee ? _pattern : _patternMain).allMatches(text)) {
@@ -805,7 +832,8 @@ final class EtablissementDetector implements EntityDetector {
       }
       // P2-522 : coupé devant « après », « avant »… (voir
       // [_motsHorsNomApresType]) ; rien si seul le type reste.
-      final garde = _longueurAvantMotHorsNom(match.group(0)!);
+      final garde = _longueurAvantMotHorsNom(
+          match.group(0)!, ecrit.substring(match.start, match.end));
       if (garde == 0) continue;
       final fin = match.start + garde;
       if (fin != match.end &&
