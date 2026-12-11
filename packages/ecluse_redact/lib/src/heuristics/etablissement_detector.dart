@@ -734,6 +734,57 @@ final class EtablissementDetector implements EntityDetector {
         mots.every((m) => _jourOuQualificatif.contains(_normalise(m)));
   }
 
+  /// Un mot capitalisé, la suite d'un nom d'établissement (P2-536).
+  static final RegExp _motSuivant = RegExp('^$_word');
+
+  /// « et Doubs » après « Entre Loue » : la conjonction fait partie du nom.
+  static final RegExp _etMot = RegExp('^[ \\t]+et[ \\t]+($_word)');
+
+  /// Fin du nom prolongée (P2-536), ou [match].end si rien ne se prolonge.
+  /// Deux formes, toutes deux en lecture ajoutée seulement :
+  ///  - « Entre X » suivi de « et Y » (« Foyer Entre Loue et Doubs ») : le
+  ///    motif s'arrêtait à « et », minuscule ;
+  ///  - un mot capitalisé collé par une espace insécable (« Entre Nous⍽Autres »)
+  ///    : le blanc entre les segments du nom restait l'espace ordinaire.
+  /// Un nom entre guillemets est complet : jamais prolongé. Une civilité, un
+  /// jour, un mois, une étiquette ou un qualificatif générique n'est pas la
+  /// suite d'un nom (il reste à sa propre règle). Ne lit que la forme.
+  static int _finProlongee(String text, RegExpMatch match) {
+    final nom = match.group(0)!;
+    if (RegExp('["»”]\$').hasMatch(nom)) return match.end;
+    bool pasUneSuite(String mot) {
+      final cle = _normalise(mot);
+      return _civilites.contains(cle.replaceAll('.', '')) ||
+          _motsDUsageApresSigle.contains(cle) ||
+          _etiquettesDeFormulaire.contains(cle) ||
+          _jourOuQualificatif.contains(cle) ||
+          _qualificatifsGeneriques.contains(cle);
+    }
+
+    var fin = match.end;
+    var avantDernier = '';
+    final mots = nom.split(RegExp('[ \\t\u00A0\u202F]+'));
+    if (mots.length >= 2) avantDernier = mots[mots.length - 2];
+    for (var tour = 0; tour < 4; tour++) {
+      final reste = text.substring(fin);
+      final et = avantDernier == 'Entre' ? _etMot.firstMatch(reste) : null;
+      if (et != null && !pasUneSuite(et.group(1)!)) {
+        fin += et.end;
+        avantDernier = 'et';
+        continue;
+      }
+      if (reste.isNotEmpty && (reste[0] == '\u00A0' || reste[0] == '\u202F')) {
+        final m = _motSuivant.firstMatch(reste.substring(1));
+        if (m == null || pasUneSuite(m.group(0)!)) break;
+        fin += 1 + (m.group(0)!.length);
+        avantDernier = '';
+        continue;
+      }
+      break;
+    }
+    return fin;
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
     final results = <DetectedEntity>[];
@@ -761,12 +812,19 @@ final class EtablissementDetector implements EntityDetector {
         if (_commenceDansUneVoie(text, match)) continue;
         if (_nonLieuApresSigle(text, match)) continue;
       }
+      // P2-536 : un nom que le motif coupe trop tôt (« Entre Loue » + « et
+      // Doubs », « Nous⍽Autres ») est prolongé jusqu'au bout. Règle qui
+      // AJOUTE du masquage, réservée à la lecture ajoutée : la lecture de
+      // `main` (utilisée par les autres détecteurs) ne change pas.
+      final fin = lectureAjoutee ? _finProlongee(text, match) : match.end;
       results.add(
         DetectedEntity(
           type: EntityType.etablissement,
           start: match.start,
-          end: match.end,
-          value: match.group(0)!,
+          end: fin,
+          value: fin == match.end
+              ? match.group(0)!
+              : text.substring(match.start, fin),
           confidence: 0.7,
         ),
       );

@@ -594,7 +594,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-533 | mesure | Sur-masquage accepté au titre du principe 0 depuis le 10 décembre (#824, #826, #862, #868, #885, #894, #900, #902) : taux par famille de témoins sur main, en un seul tableau, chemin Ecluse.redact | — | fusionnée |
 | P2-534 | doc | LIMITES.md : refus motivés de PDF sains acceptés (décisions 100 et 105 : #859, #872, #896) et sur-masquages acceptés, listés pour un DPO, chacun renvoyant à sa PR | — | à faire |
 | P2-535 | code | PDF : glyphe Type3 sain choisi par `gs` de 16 à 30 Mo décodés, +425 à +750 ms depuis #896 ; ramener sous le critère de la décision 100 | P2-530 | à faire |
-| P2-536 | code | Noms d'établissement en clair sur main : « et Doubs » après « Entre Loue », « Nous Autres » après une espace insécable (« Foyer Entre Nous Autres ») ; règle qui AJOUTE du masquage | — | à faire |
+| P2-536 | code | Noms d'établissement en clair sur main : « et Doubs » après « Entre Loue », « Nous Autres » après une espace insécable (« Foyer Entre Nous Autres ») ; règle qui AJOUTE du masquage | — | fusionnée |
 | P2-537 | code | « RÉSIDENCE CHEZ NOUS », « AVEC VOUS », « CHEZ SOI » en capitales laissés en clair sur main alors que « Maison de retraite Chez Nous » est masquée ; règle qui AJOUTE du masquage | — | à faire |
 | P2-538 | mesure | Nom de personne voisin d'un type d'établissement seul (« Retour au Foyer avec Ferrandou ») : chiffre de fuite sur Ecluse.redact, en minuscules et en casse normale, sur main | — | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
