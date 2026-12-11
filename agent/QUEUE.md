@@ -591,6 +591,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-530 | code | PDF : police Type3 choisie par un état graphique (`/G0 gs` avec `/Font [T3 12]`) dont un glyphe cite une ressource : document accepté, texte du glyphe perdu sans refus (sonde de #859) | P2-498 | fusionnée |
 | P2-531 | code | Nom seul en tête de ligne suivi d'une date, en clair (P2-525, chemin Ecluse.redact) : nom courant 70/100, capitales 81/100, composé 56/100, particule 88/100 ; plus 39 documents où la date est masquée et le nom à particule reste en clair ; règle qui AJOUTE du masquage | P2-525 | à faire |
 | P2-532 | code | Âge en toutes lettres : « Âgée de soixante-treize ans (D) » 27/27 en clair sans l'option contre 0/24 en chiffres (P2-526) ; règle qui AJOUTE du masquage | P2-526 | fusionnée |
+| P2-533 | mesure | Sur-masquage accepté au titre du principe 0 depuis le 10 décembre (#824, #826, #862, #868, #885, #894, #900, #902) : taux par famille de témoins sur main, en un seul tableau, chemin Ecluse.redact | — | à faire |
+| P2-534 | doc | LIMITES.md : refus motivés de PDF sains acceptés (décisions 100 et 105 : #859, #872, #896) et sur-masquages acceptés, listés pour un DPO, chacun renvoyant à sa PR | — | à faire |
+| P2-535 | code | PDF : glyphe Type3 sain choisi par `gs` de 16 à 30 Mo décodés, +425 à +750 ms depuis #896 ; ramener sous le critère de la décision 100 | P2-530 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4492,4 +4495,10 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 
 - P2-531 (agent B ; `name_detector.dart`, tests) : fini quand les quatre familles de P2-525 (nom courant, capitales, composé, particule) passent sous 10 % en clair (graine 42), que les 39 documents à particule masquent le nom, que les familles de faux positifs mesurées par #892 ne gagnent aucun masquage au-delà de 10 % par famille, et que la garde de couverture montre 0 document moins masqué.
 - P2-532 (agent A ; `date_naissance_detector.dart`, règle par défaut « Âgée de N ans (D) », tests) : fini quand l'âge en lettres de 0 à 99 est lu comme un âge, que les durées en lettres (« garantie dix ans ») ne sont pas masquées à plus de 10 %, que la sortie sans l'option reste identique à `main` hors ces gabarits, et que la garde montre 0 document moins masqué.
+
+### P2-533 à P2-535 — Réserves des agents A et C (décision 106)
+
+- P2-533 (agent A ; script dans `bench/`, aucune modification de `lib/`) : fini quand un tableau donne, pour chaque famille de témoins des sondes des PR citées (mots d'usage, jours et mois, communes, établissements, sigles, étiquettes de formulaire, objets), le taux de mots masqués sur `main` sans donnée personnelle, avec la PR responsable, graine explicite, chemin `Ecluse.redact`.
+- P2-534 (agent A ; `LIMITES.md`) : fini quand chaque refus motivé de PDF sain et chaque sur-masquage accepté depuis le 10 décembre a une ligne (forme, exemple synthétique, PR, décision), sans promesse nouvelle ni nom de prospect.
+- P2-535 (agent C ; `pdf_graphics_source.dart`, test) : fini quand un glyphe Type3 sain choisi par `gs` de 16 à 30 Mo respecte le critère de la décision 100, mesuré par compteur déterministe, et que les pièges de #896 restent refusés.
 

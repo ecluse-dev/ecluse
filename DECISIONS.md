@@ -1992,3 +1992,15 @@ restent révisables par le mainteneur.
     positifs sous 10 %, il laisse en clair 39 noms réels sur 40 qui sont aussi des communes.
     #887 (P2-524) est fusionnée ; #898 (P2-518) est ouverte par le pilote pour une branche de C restée sans PR.
 
+106. **Fusions de la matinée du 11 décembre et réserves (décision du pilote, révisable).**
+    - #896 (P2-530) est fusionnée. La sonde relève des refus motivés de documents sains : nom d'état graphique cité
+      hors `gs` (9 témoins sur 10), 9 Type3 ou plus choisies par `gs`, 300 états graphiques, glyphe de 33 Mo. Ils sont
+      acceptés (décision 100 : refus motivé plutôt que perte silencieuse) et seront listés par P2-534 ; le surcoût
+      des glyphes de 16 à 30 Mo devient P2-535.
+    - #900 (P2-532, âge en toutes lettres) est fusionnée : le sur-masquage des dates d'objets (« Bâtiment âgé de dix
+      ans (D) ») est accepté au titre du principe 0.
+    - #894 (P2-520, « Nom : VAN DER BERG ») est fusionnée : le sur-masquage restant des mots en capitales après un
+      libellé de nom et une particule est accepté au titre du principe 0.
+    - #902 remplace #897 (P2-531, décision 105). P2-533 mesure en un seul tableau le sur-masquage accepté depuis le
+      10 décembre, pour que le mainteneur juge le compromis sur pièces.
+
