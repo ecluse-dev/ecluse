@@ -96,8 +96,22 @@ async function restoreDeep($, endpoint: string, session: string, value: unknown,
 async function maskDeep($, endpoint: string, session: string, value: unknown, key?: string, depth = 0): Promise<unknown> {
   if (typeof value === 'string') {
     if (key === 'base64') throw new Error('contenu binaire non vérifiable')
-    if (depth === 1 && key !== undefined && SKIP_KEYS.has(key) || value.length < 4) return value
+    // Toute chaîne non vide part au moteur (P2-505) : un prénom court (« Léa »)
+    // est une donnée identifiante, et le moteur sait le masquer seul.
+    if (depth === 1 && key !== undefined && SKIP_KEYS.has(key) || value.length === 0) return value
     const out = await redact($, endpoint, session, value)
+    masked += out.entities
+    return out.text
+  }
+  // Un grand entier (9 chiffres ou plus) peut être un identifiant écrit en
+  // nombre JSON (NIR, RPPS, téléphone) : on l'envoie au moteur sous forme de
+  // chaîne (P2-505). S'il la modifie, c'est la chaîne pseudonymisée qui
+  // remplace le nombre ; sinon le nombre est rendu tel quel. Les petits
+  // nombres (compteurs, codes de retour) ne peuvent porter un identifiant
+  // complet et ne coûtent aucun appel.
+  if (typeof value === 'number' && Number.isInteger(value) && Math.abs(value) >= 1e8) {
+    const out = await redact($, endpoint, session, String(value))
+    if (out.text === String(value)) return value
     masked += out.entities
     return out.text
   }
