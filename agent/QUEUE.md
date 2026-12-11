@@ -621,7 +621,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-551 | doc | LIMITES.md : renvoyer aux chiffres de P2-540, P2-541 et P2-542 (empan qui absorbe le récit, types en capitales) | — | fusionnée |
 | P2-552 | mesure | Refaire le corpus de P2-538 avec des noms absents des référentiels (10 noms « inventés » sur 15 sont des patronymes INSEE) ; fuite par forme ventilée présent/absent | — | fusionnée |
 | P2-553 | mesure | Nom de famille isolé après d'autres introducteurs que « avec » (« chez », « et », virgule, « de ») : fuite et budget de faux positifs par introducteur sur Ecluse.redact | — | fusionnée |
-| P2-554 | code | PDF : un formulaire est compté une fois quel que soit son nombre d'exécutions (900 k × 30 : plantage mémoire, sur main), relevé par la sonde de #910 | P2-503 | à faire |
+| P2-554 | code | PDF : un formulaire est compté une fois quel que soit son nombre d'exécutions (900 k × 30 : plantage mémoire, sur main), relevé par la sonde de #910 | P2-503 | abandonnée |
 | P2-555 | code | PDF : glyphe Type3 non compté dans le budget de lexèmes (refus `malforme` après 13 s et 3 Go, sur main), relevé par la sonde de #910 | P2-503 | fusionnée |
 | P2-556 | mesure | Nom d'établissement derrière un type en casse normale avec article (« au lycée X », « à l'hôpital X », « au foyer X »…) : caractères de nom en clair par type et par article, comparé à P2-550 (« Voir lycée X jeudi » : 7 noms sur 10 en clair) | — | fusionnée |
 | P2-557 | code | Nom d'établissement en clair derrière un type en minuscules dans une phrase (P2-550 : 7 sur 10) ; règle qui AJOUTE du masquage | P2-556 | à faire |
@@ -631,6 +631,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-561 | code | Règle de #902 étendue aux noms en minuscules et à trois mots, avec garde sur « : » (0/72 et 8/72 masqués sur main) ; règle qui AJOUTE du masquage | P2-559 | à faire |
 | P2-562 | spec | PDF : modèle des ré-exécutions comptées (glyphes Type3 affichés en plusieurs tailles, formulaires exécutés N fois) : états qui forcent une ré-exécution | — | fusionnée |
 | P2-563 | mesure | PDF : jeu de P2-547 élargi aux polices incorporées (TrueType, CFF, CIDToGIDMap), coût entre main avant P2-459 et main à jour | — | fusionnée |
+| P2-564 | code | PDF : ré-exécutions comptées selon la spec P2-562 (glyphes Type3 affichés en plusieurs états, formulaires exécutés N fois) ; reprend le témoin de P2-554 | P2-562 | à faire |
+| P2-565 | code | PDF : 7 contournements anciens relevés par la sonde de #921 (motif hérité par un formulaire ou par un glyphe Type3, lu en 3,4 à 6,8 s) | P2-546 | à faire |
+| P2-566 | mesure | Sur-masquage accepté de #929 (texte tout en minuscules : mots d'usage, sigles, étiquettes « nom », « prénom », « patient »…) : taux par famille sur main | P2-544 | à faire |
+| P2-567 | doc | LIMITES.md : sur-masquage accepté de #929 et refus motivés de #932 et #921 (forme, exemple synthétique, PR, décision) | P2-566 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4575,3 +4579,11 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 - P2-561 (agent B ; `name_detector.dart`, tests) : règle qui ajoute du masquage, union au niveau du résultat final ; fini quand au moins 20 témoins par forme masquent le nom entier, que les faux positifs mesurés par P2-559 n'augmentent pas de plus de 10 points par libellé, et que la garde de couverture montre 0 document moins masqué.
 - P2-562 (agent C ; `agent/specs/P2-562.md`, aucune ligne de code de production) : fini quand la spec décrit les états qui forcent une ré-exécution (Tf, Tz, Tm, cm, couleurs, `gs`, `w`, motif, masque souple, plus de 1 024 glyphes), le compteur proposé, les cas « 20 tailles » et « formulaire 900 k × 30 », et l'effet attendu sur les 34 PDF sains de P2-547.
 - P2-563 (agent C ; `bench/generate_pdfs_sains.py` et son test) : fini quand au moins 10 PDF sains à polices incorporées synthétiques sont mesurés par `cout_pdf_sains.sh` entre `main` avant P2-459 et `main` à jour, écarts listés.
+
+### P2-564 à P2-567 — Réserves des agents A et C (décision 113)
+
+- P2-554 est abandonnée : son témoin (formulaire exécuté de nombreuses fois) est repris par P2-564.
+- P2-564 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : fini quand le compteur de la spec P2-562 est en place, que les cas « 20 tailles » et « formulaire 900 k × 30 » sont refusés avec motif en moins de 1 s, que les PDF sains refusés par #932 (familles F4 et C2 de sa sonde) sont relus comme sur `main` d'avant #932, et que les 34 + 12 PDF sains de P2-547 et P2-563 tiennent le critère de la décision 100.
+- P2-565 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : fini quand les 7 témoins de la sonde de #921 sont refusés avec motif en moins de 1 s (compteur déterministe) et que les PDF sains de P2-547 et P2-563 sont lus comme sur `main`.
+- P2-566 (agent A ; script dans `bench/`, aucune modification de `lib/`) : fini quand un tableau donne le taux de mots masqués sans donnée personnelle par famille de la sonde de #929 (2e passage), en minuscules et en capitales, sur `Ecluse.redact`, graine 42.
+- P2-567 (agent A ; `LIMITES.md`) : fini quand chaque sur-masquage accepté de #929 et chaque refus motivé de #932 et #921 a une ligne (forme, exemple synthétique, PR, décision), sans promesse nouvelle ni nom de prospect.
