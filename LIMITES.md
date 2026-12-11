@@ -801,6 +801,8 @@ avec un motif stable (`IngestRefused.code`) :
 | `plafond_taille`, `plafond_pages`, `plafond_duree` | plus de 50 Mo de fichier, ou flux décompressés de plus de 32 Mio pour une page ou 128 Mio pour le document (P2-430) ; plus de 200 pages ; plus de 30 s |
 | `filtre_non_pris_en_charge` | flux compressé dont les paramètres de décompression ne sont pas pris en charge par la mesure des octets décodés : prédicteur hors de la norme (autre que 1, 2 et 10 à 15), nombre de composantes, de bits par composante ou de colonnes hors des valeurs admises (P2-460). Le flux n'est pas décodé ; le message ne cite ni le paramètre ni sa valeur. Une ligne de prédicteur plus longue que le plafond reste `plafond_taille` |
 | `imbrication_excessive` | formulaires, motifs de pavage ou procédures de glyphe de polices Type3 imbriqués sur plus de huit niveaux (P2-466, décision du mainteneur du 9 décembre 2026). La bibliothèque ne lit pas le texte au-delà : le PDF était accepté sans ce texte, et la mesure des octets décodés s'y arrêtait. Le message est fixe |
+| `type3_ressource_citee` | police Type3 dont un glyphe cite une autre ressource (police, formulaire ou image, état graphique, dégradé, motif, espace de couleur nommé), nommée par un contenu lu ou choisie par l'état graphique d'un contenu lu (P2-498, P2-530). Le texte du glyphe était perdu sans avertissement. Message fixe. Voir [la liste des refus de PDF sains](#refus-motivés-de-pdf-sains-et-sur-masquage-accepté-depuis-le-10-décembre-2026-p2-534-décision-106) |
+| `texte_masque_souple` | texte affiché dans le groupe `/G` d'un masque souple cité par un contenu lu (P2-518) : la bibliothèque exécute ce groupe pour calculer le masque, pas pour la page, et ce texte était absent de l'extraction. Message fixe |
 
 Le refus d'un PDF tronqué, à table `xref` cassée ou chiffré sans mot de passe
 est une **politique** d'Écluse, pas la conséquence d'un échec de lecture : la
@@ -909,9 +911,12 @@ Cas mesurés sur `main`, sur des PDF synthétiques :
 imbrication ; ses sondes ont relevé la perte décrite ici, qu'elle ne corrigeait pas. Elle
 a été fermée sans fusion (décision 96) : à sa 3e sonde, elle introduisait une boucle sans
 fin, un arrêt pour mémoire et 62 nouvelles pertes silencieuses. La perte décrite ici reste
-donc entière sur `main`. Une règle qui n'ajoute que des refus (P2-498 : refuser toute Type3
-dont un glyphe cite une autre ressource) est en cours de revue ; tant qu'elle n'est pas
-fusionnée, rien ne signale ces documents.
+donc entière sur `main` avant P2-498. **Mise à jour du 11 décembre 2026 :** la règle qui n'ajoute que des
+refus (P2-498, #859 : refuser toute Type3 dont un glyphe cite une autre ressource) est fusionnée, et P2-530
+(#896) l'étend aux Type3 choisies par un état graphique ; ces documents sont refusés `type3_ressource_citee`. Ce
+que ce refus coûte en PDF sains est listé dans la [partie A](#refus-motivés-de-pdf-sains-et-sur-masquage-accepté-depuis-le-10-décembre-2026-p2-534-décision-106)
+de la section sur les refus de PDF sains. La perte reste entière pour ce que la règle ne juge pas (police choisie par
+`gs /Font` sans Type3, apparence d'annotation).
 
 ## 5. Limites résiduelles des heuristiques nom / adresse
 
@@ -3859,6 +3864,84 @@ qu'une page plate refusée dès 9 polices Type3. La correction (#845) est en rev
 Ce que cette section ne dit pas : aucune mesure sur de vrais dossiers, aucune fréquence réelle, aucun chiffre de
 sonde non versionné rejoué (le rapport de la sonde de #828 et la liste des 73 faux positifs de #826 n'étaient pas
 disponibles aux auteurs des PR).
+
+### Refus motivés de PDF sains et sur-masquage accepté depuis le 10 décembre 2026 (P2-534, décision 106)
+
+Cette section liste, pour un DPO, ce que les fusions des 10 et 11 décembre 2026 (#854 à #905) font **en plus** de ce
+qui précède : des PDF lisibles que l'ingestion refuse désormais avec un motif (partie A), et des mots sans donnée
+personnelle que le moteur masque à tort, par choix (partie B). Chaque ligne donne sa forme, un exemple synthétique, la
+PR et la décision. **Aucune promesse nouvelle** : une forme qui n'est pas écrite ici comme refusée ou masquée ne l'est
+pas. Tous les exemples sont inventés ; les chiffres viennent des PR citées, sauf ceux marqués « rejoué » (rejoués le
+11 décembre 2026 sur `main` à `22fc6f4`).
+
+#### A. Refus motivés de PDF sains, acceptés (décisions 100 et 106)
+
+Règle posée par la décision 100 : un document sain refusé avec un motif explicite est un écart toléré, s'il est listé
+(règle 4 de `CLAUDE.md` : refus explicite plutôt que perte silencieuse). **Sauf mention contraire, `main`
+acceptait le document**, et la bibliothèque de lecture en perdait un morceau sans le dire (texte d'un glyphe, d'un
+masque) ou n'était pas bornée. Chemin mesuré : `ingestPdf` (ingestion seule, aucun détecteur) ; PDF synthétiques,
+aucun vrai PDF n'a été essayé. La part de vrais PDF concernée (notamment ceux produits par TeX, aux polices Type3)
+**n'est pas connue**.
+
+| # | Forme refusée | Exemple synthétique | Motif | PR, tâche | Décision | Mesure de la PR (non rejouée sauf mention) |
+|---|---|---|---|---|---|---|
+| A1 | Police Type3 dont un glyphe cite une autre ressource : image XObject (`Do`), état graphique (`gs`), dégradé (`sh`), motif ou espace de couleur nommé (`sc`, `cs`), propriétés (`BDC`) ; y compris un `cs` nommé qui n'est qu'un alias de `DeviceRGB` | glyphe `1000 0 d0 /Im1 Do` (image XObject) ; glyphe qui pose un transfert ou une trame par `gs` | `type3_ressource_citee` | #859 (P2-498) | 96, 100 | 1 500 PDF lus sur `main` : 776 refusés (glyphe citant, dessiné), 724 lus à l'identique, **0 refusé sans citation** ; 800 PDF déjà refusés sur `main` : même motif. Une image **en ligne** dans un glyphe (polices bitmap) reste lue |
+| A2 | Même règle, nom d'état graphique ou de police relevé « large » : tout jeton `/G0` du contenu compte, même dans une chaîne, un commentaire ou un autre rôle, si l'état `/G0` mène à une Type3 qui cite | page qui affiche `(Reglage /G0 gs note)` alors que `/G0` n'est jamais appliqué | `type3_ressource_citee` | #896 (P2-530) ; relevé large de #859 | 106 | sonde de #896 : **9 témoins sur 10** de cette famille refusés (texte lu sur `main`). Cas C01 **rejoué** sur `main` : `type3_ressource_citee` |
+| A3 | 9 Type3 distinctes ou plus, sans `/Resources`, chacune choisie par son propre `/Gi gs` (chaîne de niveaux) ; 300 états graphiques et 300 Type3 de 50 glyphes | page de 9 Type3 saines à glyphe `re f`, chacune posée par `gs` | `imbrication_excessive` | #896 (P2-530) ; seuil déjà posé pour `Tf` par #834 (P2-466) | 106 | sonde de #896 : N = 9, 10, 16 refusés, N = 2, 7, 8 lus ; 300 états refusés (lu en 48 ms sur `main`). **Rejoué** : 8 Type3 par `gs` lues, 9 et 16 refusées |
+| A4 | Glyphe Type3 sain de plus de 32 Mo décodés choisi par `gs` ; profil ICC de plus de 32 Mio ; profil de sortie `/OutputIntents` au-delà du plafond de page | glyphe de 33 Mo décodés ; profil ICC de 33 Mo | `plafond_taille` | #896 (P2-530), #882 (P2-517, test de garde seul), #891 (P2-529) | 100, 103, 106 | sonde de #896 : glyphe de 33 Mo lu sur `main`, refusé sur la tête. #882 : « profil de 33 Mo refusé `plafond_taille` », écart toléré cité par la décision 100. #891 : un profil de sortie de plus de 32 Mio est refusé même si la bibliothèque ne l'aurait lu qu'une fois |
+| A5 | Flux de masque souple (`/SMask`) à filtre ou prédicteur non pris en charge, **posé dans une page ou un formulaire** où la bibliothèque ne l'exécute pas | état graphique à `/SMask` dont le flux porte un filtre hors liste | `filtre_non_pris_en_charge` | #872 (P2-501) | 97, 100 | 4 témoins de la sonde de P2-499 lus sur `main`, refusés. Gardé « par prudence » : la bibliothèque exécute ce masque depuis un glyphe ou un motif, rien ne garantit qu'une version suivante ne l'exécutera pas ailleurs. Un masque souple **sain** n'est pas refusé (aucun refus de plus sur 400 PDF aléatoires dont 1 page sur 8 en porte un) |
+| A6 | Plus de 64 niveaux d'objets sous une couleur, un dégradé ou une fonction, sur un chemin que la bibliothèque lit ; borne de 2 Mi entrées sur les listes gardées ; fonction assemblée qui se contient | 66 niveaux imbriqués sur un chemin que la bibliothèque lit | `imbrication_excessive` (profondeur, cycle), `plafond_taille` (2 Mi entrées) | #872 (P2-501) | 97, 100 | refus voulus. Le cycle, refusé `malforme` sur `main`, l'est maintenant `imbrication_excessive` : **le motif change**, pas l'acceptation |
+| A7 | Profil de sortie `/OutputIntents` à prédicteur `/Predictor 12 /Colors 0` | `/DestOutputProfile` Flate à `/Predictor 12 /Colors 0` | `filtre_non_pris_en_charge` | #891 (P2-529) | 103 | « écart toléré à lister » selon la PR : la bibliothèque ignorait ce profil sans boucler. `/Predictor 2` à `/BitsPerComponent` 1, 2, 4 ou 0 reste **lu comme sur `main`** (reprise 1). Les autres refus de la PR portent sur des pièges (bombe de 200 Mo, `/Colors 32 /Columns` de 2^31) |
+| A8 | Texte (`Tj`, `TJ`, `'`, `"`) dans le groupe `/G` d'un masque souple cité par un contenu lu | masque souple dont le groupe affiche `(Ligne) Tj` | `texte_masque_souple` | #898 (P2-518) | 100, 105 | `main` acceptait le document sans ce texte (perte silencieuse, sonde de #872). Images en ligne saines dans le groupe : 0 sur 120 refusées. Le cas du **motif de pavage** qui peindrait du texte reste ouvert, non reproduit |
+
+**Écarts de coût connus, sans refus.** #878 (P2-516) et #882 (P2-517) ne refusent rien : elles ramènent le coût sous le
+critère de la décision 100 (au plus 2 × `main` ou au plus 300 ms de plus). #891 ajoute de +2 à +161 ms pour un profil
+de sortie sain (jusqu'à +24 ms à 20 Mio après sa reprise). **Non tenu à ce jour** : un glyphe Type3 sain de 16 à 30 Mo
+choisi par `gs` coûte de +425 à +750 ms de plus que `main` (sonde de #896) ; fiche P2-535, à faire à la date de
+rédaction. Le refus `plafond_executions_formulaires` de #907 (P2-502) n'est **pas fusionné** : il n'est pas décrit
+ici.
+
+**Ce que ces refus ne couvrent pas.** Une police choisie par `gs /Font` est ignorée par la bibliothèque, quelle que
+soit sa nature : le texte qui suit est lu avec la police précédente, sans avertissement (mesure de l'agent C : « Jean
+Dupont » extrait « abcd Dupont »). Cette lecture silencieuse erronée **n'est pas refusée** à ce jour. Les boucles de
+`/ObjStm` et de `/XRef` à prédicteur illisible dépassent aussi le délai sur `main`, sans motif. La Type3 posée par
+`gs` dans l'apparence `/AP` d'une annotation n'est pas lue (`annotations_non_extraites`).
+
+#### B. Sur-masquage accepté depuis le 10 décembre (principe 0, décisions 99 à 107)
+
+Ce sont des mots **sans donnée personnelle** que le moteur masque, parce que la fuite d'un nom pèse plus que la
+lisibilité d'un mot d'usage (décision 105 : « au titre du principe 0, la fuite d'un nom pèse plus que le sur-masquage »).
+Le texte reste restaurable ; le LLM reçoit un jeton à la place du mot. Aucune de ces familles n'est une fréquence
+réelle : les témoins sont fabriqués avec des listes fixes de mots.
+
+Chemin : **`Ecluse.redact`** (ce que reçoit le LLM), sans option, `bash bench/mesure_surmasquage_temoins.sh 42`
+(P2-533, #904), **rejoué sur `main` à `22fc6f4`**, graine 42, 414 témoins synthétiques. Le chemin avec
+`Dossier(regle: inclusion)` donne exactement les mêmes empans. « Mot visé masqué » = le mot mis à l'épreuve, pas les
+mots voisins. « INSEE » = le mot visé est un patronyme ou un prénom des fichiers INSEE du dépôt : il reste masqué
+**par choix** (critère de #826, décisions 94 et 100). « Hors INSEE » masqué = à examiner, pas un choix.
+
+| # | Forme | Exemple synthétique | PR, tâche | Décision | Mesure rejouée (phrases dont le mot visé est masqué) |
+|---|---|---|---|---|---|
+| B1 | Libellé « Nom : » suivi d'une particule et d'un mot en capitales : le mot est masqué avec la particule comme nom | « Nom : DU LUNDI », « Nom : DE LA DEMANDE », « Nom : DE LA CLINIQUE » | #894 (P2-520) | 106 | mots d'usage 18/58 (INSEE 18/18, hors INSEE 0/40) ; jours et mois 38/38 (tous INSEE) ; communes 40/40 (hors INSEE : « Lure », « Tours », 4/4) ; types d'établissement seuls 16/26 (INSEE 16/16, hors INSEE 0/10) ; sigles 20/38 (INSEE 8/8, **hors INSEE 12/30** : AAH, APA, CASF, CNSA, CPOM, RGPD) ; étiquettes 18/28 (INSEE 2/2, **hors INSEE 16/26** : ABSENCE, AES, FAX, MOBILE, PROFESSION, RELEVE, SEANCE, SECU). Sans particule : 0/8 (PR) |
+| B2 | Mot en capitales derrière une civilité et un nom à particule : absorbé dans le nom | « Mme Anne DE LA PORTABLE prévu. », « Dr Paul DE LA SEANCE le 3 mars » | #868 (P2-489), #901 (P2-528) | 103 (fiche P2-528 ; #901 est fusionnée après la décision 107) | étiquettes 3/14 (3/14 avant #868 ; **11/14 avant #901** sur `36301a6`) ; mots d'usage 16/29 (8/29 avant #868 ; 17/29 avant #901) ; sigles 10/19 (3/19 ; 12/19) ; types 3/13 (1/13) ; jours et mois 7/19 (7/19). Restent masqués les patronymes INSEE (DOMICILE, PRISE, MAISON, CRECHE, PAIX, ROSA, MOTTE, COSTA, FONTAINE, ROCHE, BERG) et les mots hors INSEE non traités (CONJOINT, DOCUMENT, FICHIER, GROUPE, LISTE, MOLÉCULE, MÉDICAMENT, PIÈCE, PRESTATION, PRODUIT, RUBRIQUE, CASF, CNIL, CNSA, CPOM, DMP, RGPD, RSA, SAMU, SEANCE, TÉLÉPHONE). Derrière **trois** particules, la sortie est celle de `main` : l'étiquette part avec le nom (prix de l'additivité, #901 reprise 1) |
+| B3 | Date d'un objet derrière « âgé de N ans (date) » en toutes lettres : lue comme une date de naissance | « Chaudière âgée de trois ans (05/11/2023) », « Bâtiment âgé de dix ans (D) » | #900 (P2-532) | 106 | objets 11/12 phrases (date masquée comme naissance). Durées en lettres sans « âgé de » (« garantie dix ans (D) ») : 0/8 phrases ; 0/1 287 (#900) |
+| B4 | Un à trois mots capitalisés en tête de ligne, un séparateur, puis une date : masqués comme nom (confiance 0,5) | « Rendez-vous - 12/03/2026 », « Facture - 12/03/2026 », « Projet Associatif - 12/03/2016 - 10 ans » | #902 (P2-531) | 105, 107 | têtes de ligne 28/30 phrases, 28/84 mots (0/84 avant #902, sur `36301a6`). Étiquettes de formulaire (« Date », « Naissance », « Admission »…) 36 sur 40 (décision 107). Lisible malgré la règle : « Compte rendu » seul. Mesure de #902 sur 129 témoins de #892 (`main` → PR) : mots d'usage 0 → 15/15, jours et mois 0 → 1/12, communes 1 → 10/11, sigles 0 → 3/12, objets et durées 0 → 10/12. **Prix en précision** (`etat.sh` de #902, non rejoué) : flou, ligne `nom`, précision 99,3 → 97,5 % ; corpus en majuscules 49,7 → 43,8 % ; garde de couverture : 0 moins masqué, 82 plus masqués |
+| B5 | Voie en minuscules devant un type d'établissement : un mot d'usage placé comme une voie est lu comme une adresse | « Il reste 1 place du lycée Victor Hugo pour l'atelier », « On compte 2 cours du lycée Jean Moulin annulés », « Chapitre 3 rue de la clinique Pasteur » | #885 (P2-521) | 104 | sonde de #885 : « places et cours » 10/10 et « Chapitre / Page / Figure / Annexe N voie du type Nom » 10/10 masqués en `[ADRESSE_n]`. Non rejoué ici (la famille « voies génériques » de #904, 0/10, ne contient pas ces formes) |
+| B6 | Type d'établissement en toutes lettres ou en minuscules, sans sigle | « Fête au foyer Noël prochain », « Repas au foyer Pâques », « résidence Samedi Soir », « clinique dentaire » | #862 (P2-482) | 99, 100 | sonde de #862 : mots d'usage 10 sur 16 masqués (Dentaire, Privée, Conjugal, Logement, Universitaire, Étudiante, Mutualiste, Restaurant, Occupationnel, Médicale), jours et mois 4 sur 12. Les mots « Noël », « Pâques », « Mail », « Nir » et les quatre saisons sont **dans les fichiers INSEE** (#875) : fiches P2-510 à P2-512 abandonnées. Le type seul sans nom (« le foyer ») pose un jeton d'établissement à tort : 9 fois sur 30 (#837, P2-478) ; décision 107 : conservé |
+| B7 | Option « date + âge » (`dateDeReference`, désactivée par défaut) : mots d'usage, jours, mois, communes en tête de ligne devant une date et un âge | « Projet Associatif - 12/03/2016 - 10 ans » : lu comme nom + date + âge, la date est masquée | #892 (P2-523, arrêtée) ; sonde de #846 (P2-488) | 104 | sonde de #846 : plus de 10 % de faux positifs dans sept familles de témoins ; l'option reste désactivée par défaut. Quand elle est activée, son sur-masquage est accepté. Seuil d'effectif INSEE : écarté par la décision 105 (au seuil qui ramène les faux positifs sous 10 %, 39 noms réels sur 40 communes restent en clair) |
+
+**Lecture d'ensemble, rejouée.** Sur les 414 témoins (`Ecluse.redact`, `22fc6f4`, graine 42), 240 phrases ont au moins un
+mot masqué et 461 mots sur 1 318 (35,0 %, IC95 32,4 à 37,6) : ce n'est **pas** une fréquence de dossier réel, c'est la
+part de mots masqués dans un jeu de pièges. Sur `36301a6` (mesure publiée par #904) c'était 223 phrases et 444 mots
+(33,7 %) : l'écart vient de #902 (+28 mots de têtes de ligne) moins #901 (−11 mots derrière une particule). Deux
+familles sont **antérieures** à ces PR et ne leur sont pas attribuables : « type seul dans une phrase » (8/16
+phrases, 29/115 mots, jeton d'établissement posé à tort : « foyer après la sortie », « clinique vétérinaire ferme ») et
+« sigle dans une phrase » (4/16, 18/125 mots), identiques avant #824.
+
+**Ce que cette partie ne dit pas.** Les mots visés viennent de listes fixes (une trentaine de mots d'usage, 19 jours et
+mois, 20 communes, 13 types, 19 sigles, 14 étiquettes) : un taux ne vaut que pour ces mots et ces gabarits. Aucun seuil
+« acceptable » n'est posé. Les 239 phrases de la sonde de #894 et les grilles de #826 et #868 ne sont pas versionnées :
+leur reconstitution par famille est celle de #904. Les familles B5 à B7 ne sont pas rejouées ici.
 
 ---
 
