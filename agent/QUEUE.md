@@ -575,7 +575,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-514 | mesure | Caractères de données personnelles restant en clair après `Ecluse.redact` sur des textes médico-sociaux synthétiques de plusieurs paragraphes, par catégorie | — | fusionnée |
 | P2-515 | doc | Synthèse « premier client » de deux pages tirée de `LIMITES.md` (3 848 lignes pour un en-tête qui annonce deux pages) | — | fusionnée |
 | P2-516 | code | PDF, polices Type3 : coût ×5,9 à ×6,5 (jusqu'à 8 s) pour une Type3 de 20 000 à 50 000 procédures citée par 2 000 à 5 000 formulaires (sonde de #859) ; ramener sous le critère de coût de la décision 100 sans affaiblir le refus avant décodage | P2-498 | fusionnée |
-| P2-517 | code | PDF, profils ICC sains d'au moins 1 Mo : coût ×2,8 à ×27 (+25 à +230 ms) depuis P2-501 (sonde de #872) ; ne pas relire le profil à chaque usage | P2-501 | à faire |
+| P2-517 | code | PDF, profils ICC sains d'au moins 1 Mo : coût ×2,8 à ×27 (+25 à +230 ms) depuis P2-501 (sonde de #872) ; ne pas relire le profil à chaque usage | P2-501 | fusionnée |
 | P2-518 | code | PDF : texte placé dans un groupe de masque souple ou dans un motif perdu sans refus, sur main comme sur #872 (« PERTE ANCIENNE ») ; règle 4 : lire ce texte ou refuser avec motif | P2-501 | à faire |
 | P2-519 | code | Garde de couverture aveugle aux espaces insécables : 0/0/493 078 sur #854 alors que 40 phrases de la sonde changent ; corpus d'insécables (derrière mot-clé d'établissement, dans les noms, adresses, dates) ajouté à la garde | P2-487 | fusionnée |
 | P2-520 | code | Libellé de champ de nom suivi d'une chaîne de particules et d'un patronyme en capitales (« Nom : VAN DER BERG ») entièrement en clair sur main ; règle qui AJOUTE du masquage | P2-489 | à faire |
