@@ -1518,6 +1518,25 @@ final class NameDetector implements EntityDetector {
     'email', 'conge', 'conges', 'institut', 'sexe', 'age', 'groupe', //
   };
 
+  /// P2-528 (décision 103, réserve de #868) : étiquettes, mots d'usage et
+  /// sigles que la prolongation absorbait derrière « Mme Anne VAN DER » ou
+  /// « Dr Paul DE LA » (« PORTABLE », « SEANCE », « CMU »…) et dont la
+  /// disparition ôtait son libellé à la donnée voisine. Vérifiés absents des
+  /// trois fichiers INSEE du dépôt (patronymes, prénoms avec effectifs, liste
+  /// des prénoms) par `mot_apres_particule_reserves_test.dart` ; `DOMICILE`,
+  /// `PRISE`, `MAISON`, `CRECHE`, `PAIX`, `ROSA`, `MOTTE`, `COSTA`,
+  /// `FONTAINE`, `ROCHE` et `BERG` en sont (patronymes) : ils restent absorbés
+  /// comme avant. Refuser d'absorber n'enlève rien à `main` : l'entité est
+  /// alors celle de la lecture sans prolongation.
+  ///
+  /// 1re reprise de #901 : la règle est additive sur le résultat final (voir
+  /// `Ecluse._detecter`, `sansRegle528`) : derrière trois particules, ce que
+  /// main masquait reste masqué.
+  static const Set<String> _motsRetiresP2528 = {
+    'portable', 'code', 'profession', 'secu', 'fax', 'mobile', 'absence', //
+    'seance', 'releve', 'cmu', 'aah', //
+  };
+
   /// 2e reprise de #868 : vrai pendant la lecture des détecteurs voisins de
   /// [_prolongationTouche]. Certains d'entre eux (adresse, date de naissance)
   /// appellent `NameDetector` ; ce passage-là ne prolonge rien (comportement de
@@ -1620,6 +1639,7 @@ final class NameDetector implements EntityDetector {
         final m = _motEnCapitalesSuivant.firstMatch(text.substring(fin));
         if (m == null) break;
         final mot = m.group(1)!;
+        final avantMot = fin;
         final debutMot = fin + m.start + (m.group(0)!.length - mot.length);
         fin += m.end;
         if (_debutDAdresseElectronique.hasMatch(text.substring(debutMot))) {
@@ -1630,7 +1650,10 @@ final class NameDetector implements EntityDetector {
           continue;
         }
         final bas = _foldAccents(mot.toLowerCase());
+        final retireP2528 = _motsRetiresP2528.contains(bas);
+        if (retireP2528) signaleRegle528(avantMot, fin);
         if (!_motsNonAbsorbesParProlongation.contains(bas) &&
+            !(retireP2528 && !regle528Eteinte()) &&
             !_etiquettesDeFormulaire.contains(bas) &&
             !_motsDUsageApresParticule.contains(bas) &&
             _motCapitalesPatronyme(mot,
