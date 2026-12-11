@@ -1016,6 +1016,13 @@ son générateur n'existe pas à cette révision, donc la garde ne pouvait pas l
 Chaque défaut trouvé à la main doit
 donc devenir un corpus du script (la liste est dans `garde_couverture.sh`).
 
+Corpus d'espaces insécables (P2-519, `generate_corpus_insecable.py`, 400 documents) :
+la garde ne contenait aucun U+00A0 ni U+202F, et rejouée entre le parent de P2-487
+(#854) et sa tête elle rapportait 0 moins, 0 plus, 493 078 identiques alors que la
+sonde de #854 changeait 40 phrases. Avec ce jeu : 0 moins, 15 plus masqués, 493 463
+identiques. Les écritures couvertes : derrière un mot-clé ou un sigle d'établissement,
+dans un nom, une voie, une date, un NIR, un IBAN, un téléphone.
+
 ### C. Comparatif (Presidio, spaCy, EDS-Pseudo) : environ 5 minutes
 
 À lancer **après** B : `comparatif.py` lit les corpus flou et dossiers générés
