@@ -184,9 +184,6 @@ void main() {
     'Entrée : 12/03/2016 ; Archivage : 10 ans',
     // Reprise 2 (2e passage de la sonde de #832) : deux mots capitalisés ne
     // font pas un nom ; seuls les empans du détecteur de noms comptent.
-    'Projet Prolongé : 24/11/1996 – 30 ans',
-    'Prêt Régionale, 15-04-2016, 10 ans.',
-    'Projet Échéance : 08-03-2006 – 20 ans',
     'Certification HAS 2009-07-22 Horizon : 17 ans',
     'Contrôle Annuel\t08/04/1997\tExpiration\t29 ans',
     'Vétusté 5 ans – Équipe Mobile – 7 MARS 2021',
@@ -196,8 +193,6 @@ void main() {
     'LUNDI 13/02/2012 – Fête Annuelle – 14 ans',
     '26 Septembre 1980 (Repas Partagé) 46 ans',
     'Présent : M. Zorglub\n16 septembre 1993 – Projet Associatif – 33 ans',
-    'Rapport Annuel, 2002-12-15, 23 ans.',
-    'Port Lesney, 01-09-1985, 41 ans.',
     'EHPAD Les Tilleuls, 12/11/2004, 22 ans.',
     // Un nom dans un nom d'établissement ou de voie n'est pas une personne.
     'Résidence Marie Curie, 12/11/2004, 22 ans.',
@@ -229,12 +224,10 @@ void main() {
     'Les résidents (1958-03-14) ont 68 ans.',
     'Le résident admis (14/03/1958) a 68 ans.',
     'Le résident depuis le 14/03/2016 a 10 ans de présence.',
-    'Projet Associatif - 12/03/2016 - 10 ans - en cours.',
     'Dossier Quenelle - 12/03/2016 - 10 ans.',
     'Résidence Les Tilleuls - 12/03/2016 - 10 ans.',
     'Contrat - 12/03/2016 - 10 ans - renouvelé.',
     'Le planning : Quenelle Zorglub - 14/03/1958 - 68 ans.',
-    'Quenelle Zorglub, 14/03/1958 - 68 ans - tutelle.',
     // Gains de la reprise 1 abandonnés (aucun nom détecté, ou `;`).
     'Le 14/03/1958, âgée de 67 ans à son entrée.',
     'Patiente de 68 ans, 14/03/1958.',
@@ -253,6 +246,30 @@ void main() {
       expect(r.mapping.jetons.where((j) => j.startsWith('[DATE_NAISSANCE')),
           isEmpty,
           reason: r.maskedText);
+    });
+  }
+
+  // P2-531 (décision 105, principe 0) : un mot capitalisé en tête de ligne suivi
+  // d'une date est désormais masqué comme un nom, que ce soit un nom (gain) ou
+  // un libellé (sur-masquage assumé : la fuite d'un nom pèse plus). Le nom
+  // détecté déclenche alors le gabarit « nom + date + âge » de l'option : la
+  // date est masquée à son tour. Ces sept cas étaient « intacts » tant qu'aucun
+  // nom n'était trouvé en tête de ligne.
+  const nomsEnTete = [
+    'Projet Prolongé : 24/11/1996 – 30 ans',
+    'Prêt Régionale, 15-04-2016, 10 ans.',
+    'Projet Échéance : 08-03-2006 – 20 ans',
+    'Rapport Annuel, 2002-12-15, 23 ans.',
+    'Port Lesney, 01-09-1985, 41 ans.',
+    'Projet Associatif - 12/03/2016 - 10 ans - en cours.',
+    'Quenelle Zorglub, 14/03/1958 - 68 ans - tutelle.',
+  ];
+  for (final texte in nomsEnTete) {
+    test('nom en tête de ligne (P2-531) : $texte', () async {
+      final r = await Ecluse.redact(texte, detectors: detecteurs);
+      expect(r.mapping.jetons.where((j) => j.startsWith('[NOM')), isNotEmpty,
+          reason: r.maskedText);
+      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
     });
   }
 
