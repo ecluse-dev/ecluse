@@ -14,6 +14,17 @@ Deux sous-commandes :
       établissements inventés, numéros générés (clés valides calculées),
       téléphones en plages fictives, courriels en example.fr. Graine explicite.
 
+  Option `--difficile` (P2-527) : corpus plus dur. P2-514 donnait 0
+      caractère en clair sur 10 119 : un corpus où chaque nom suit une
+      civilité ou un contexte d'état civil (« née le », « demeurant »,
+      « contact familial ») ne discrimine rien. Avec l'option, la plupart des
+      noms sont nus (sans civilité, sans état civil), une partie en capitales,
+      dans des phrases de suivi ordinaires. Sans l'option, la sortie du
+      générateur a les **mêmes textes et les mêmes offsets** que P2-514 (le
+      générateur de nombres aléatoires n'est consommé en plus qu'avec
+      l'option). Chaque nom annoté porte `contexte` : `civilite`,
+      `etat_civil` ou `libre` ; `score` en donne la part.
+
   score     CORPUS.jsonl PREDICTIONS.jsonl
       Par catégorie : caractères annotés, caractères en clair (aucune
       prédiction ne les couvre, même convention que `score.py leakage`),
@@ -80,9 +91,12 @@ class Texte:
         self.morceaux.append(s)
         self.longueur += len(s)
 
-    def ent(self, s, etype):
-        self.entites.append({"type": etype, "start": self.longueur,
-                             "end": self.longueur + len(s)})
+    def ent(self, s, etype, contexte=None):
+        e = {"type": etype, "start": self.longueur,
+             "end": self.longueur + len(s)}
+        if contexte:
+            e["contexte"] = contexte
+        self.entites.append(e)
         self.brut(s)
 
     def texte(self):
@@ -109,10 +123,19 @@ def adresse(rng):
     return f"{rng.randint(1, 98)} {rng.choice(VOIES)}, {cp} {commune}"
 
 
-def par_identite(t, rng):
+def par_identite(t, rng, difficile=False):
     civ, prenom, nom, f = personne(rng)
+    if difficile:
+        t.brut("Bilan de la semaine : ")
+        t.ent(nom_nu(rng, prenom, nom), "nom", "libre")
+        t.brut(" a repris les ateliers du matin au ")
+        t.ent(rng.choice(ETABLISSEMENTS), "etablissement")
+        t.brut(". Date de naissance : ")
+        t.ent(date_texte(rng), "date_naissance")
+        t.brut(". " + rng.choice(NEUTRES))
+        return prenom, nom
     t.brut("Note de synthèse concernant " + civ + " ")
-    t.ent(f"{prenom} {nom}", "nom")
+    t.ent(f"{prenom} {nom}", "nom", "civilite")
     t.brut(", née le " if f else ", né le ")
     t.ent(date_texte(rng), "date_naissance")
     t.brut(", accueillie au " if f else ", accueilli au ")
@@ -121,10 +144,31 @@ def par_identite(t, rng):
     return prenom, nom
 
 
-def par_contact(t, rng):
+def nom_nu(rng, prenom, nom):
+    """Nom sans civilité (mode difficile) : forme et casse variées."""
+    forme = rng.choice(["prenom_nom", "nom", "prenom", "nom_prenom"])
+    ecrit = {"prenom_nom": f"{prenom} {nom}", "nom": nom, "prenom": prenom,
+             "nom_prenom": f"{nom.upper()}, {prenom}"}[forme]
+    if forme != "nom_prenom" and rng.random() < 0.3:
+        ecrit = ecrit.upper()
+    return ecrit
+
+
+def par_contact(t, rng, difficile=False):
     civ, prenom, nom, _ = personne(rng)
+    if difficile:
+        t.brut("Appel reçu hier de ")
+        t.ent(nom_nu(rng, prenom, nom), "nom", "libre")
+        t.brut(", joignable au ")
+        t.ent(tel(rng), "telephone")
+        t.brut(" ou par courriel à ")
+        t.ent(email(rng, prenom, nom), "email")
+        t.brut(", vit au ")
+        t.ent(adresse(rng), "adresse")
+        t.brut(". " + rng.choice(NEUTRES))
+        return
     t.brut("Le contact familial est " + civ + " ")
-    t.ent(f"{prenom} {nom}", "nom")
+    t.ent(f"{prenom} {nom}", "nom", "civilite")
     t.brut(", demeurant ")
     t.ent(adresse(rng), "adresse")
     t.brut(", joignable au ")
@@ -134,7 +178,7 @@ def par_contact(t, rng):
     t.brut(". " + rng.choice(NEUTRES))
 
 
-def par_admin(t, rng):
+def par_admin(t, rng, difficile=False):
     t.brut("Côté administratif, le numéro de sécurité sociale est le ")
     t.ent(make_nir(rng), "nir")
     t.brut(" et le remboursement de la mutuelle est versé sur le compte ")
@@ -142,30 +186,33 @@ def par_admin(t, rng):
     t.brut(". " + rng.choice(NEUTRES))
 
 
-def par_suivi(t, rng):
+def par_suivi(t, rng, difficile=False):
     civ, prenom, nom, _ = personne(rng)
     t.brut(rng.choice(NEUTRES) + " Le référent de parcours rencontrera ")
-    forme = rng.choice(["civ_nom", "prenom_nom", "prenom", "nom_seul"])
-    if forme == "civ_nom":
-        t.brut(civ + " ")
-        t.ent(nom, "nom")
-    elif forme == "prenom_nom":
-        t.ent(f"{prenom} {nom}", "nom")
-    elif forme == "prenom":
-        t.ent(prenom, "nom")
+    if difficile:
+        t.ent(nom_nu(rng, prenom, nom), "nom", "libre")
     else:
-        t.brut("la famille ")
-        t.ent(nom, "nom")
+        forme = rng.choice(["civ_nom", "prenom_nom", "prenom", "nom_seul"])
+        if forme == "civ_nom":
+            t.brut(civ + " ")
+            t.ent(nom, "nom", "civilite")
+        elif forme == "prenom_nom":
+            t.ent(f"{prenom} {nom}", "nom", "libre")
+        elif forme == "prenom":
+            t.ent(prenom, "nom", "libre")
+        else:
+            t.brut("la famille ")
+            t.ent(nom, "nom", "libre")
     t.brut(" le mois prochain au ")
     t.ent(rng.choice(ETABLISSEMENTS), "etablissement")
     t.brut(".")
 
 
-def par_neutre(t, rng):
+def par_neutre(t, rng, difficile=False):
     t.brut(" ".join(rng.sample(NEUTRES, 3)))
 
 
-def document(doc_id, rng):
+def document(doc_id, rng, difficile=False):
     t = Texte()
     n = rng.randint(3, 5)
     blocs = [par_identite] + rng.sample(
@@ -173,15 +220,16 @@ def document(doc_id, rng):
     for i, bloc in enumerate(blocs):
         if i:
             t.brut("\n\n")
-        bloc(t, rng)
+        bloc(t, rng, difficile)
     return {"id": doc_id, "text": t.texte(), "entities": t.entites}
 
 
-def generate(n, seed, out):
+def generate(n, seed, out, difficile=False):
     rng = random.Random(seed)
     with open(out, "w", encoding="utf-8") as f:
         for i in range(n):
-            f.write(json.dumps(document(i, rng), ensure_ascii=False) + "\n")
+            f.write(json.dumps(document(i, rng, difficile),
+                               ensure_ascii=False) + "\n")
 
 
 def lire(path):
@@ -206,6 +254,27 @@ def score(corpus, preds):
     return total, clair, ids
 
 
+def score_lettres(corpus, preds):
+    """({type: lettres annotées}, {type: lettres en clair}).
+
+    Même convention que `score`, mais seules les lettres comptent : un
+    séparateur laissé hors masque (« NOM, Prénom » masqué en deux morceaux
+    laisse « , ») n'est pas une donnée personnelle en clair (P2-527).
+    """
+    par_id = {d["id"]: d.get("entities", []) for d in preds}
+    total, clair = defaultdict(int), defaultdict(int)
+    for d in corpus:
+        couvert = set()
+        for p in par_id.get(d["id"], []):
+            couvert.update(range(p["start"], p["end"]))
+        for g in d["entities"]:
+            for i in range(g["start"], g["end"]):
+                if d["text"][i].isalpha():
+                    total[g["type"]] += 1
+                    clair[g["type"]] += i not in couvert
+    return total, clair
+
+
 def main(argv):
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawTextHelpFormatter)
@@ -214,12 +283,14 @@ def main(argv):
     g.add_argument("--n", type=int, default=60)
     g.add_argument("--seed", type=int, default=42)
     g.add_argument("--out", required=True)
+    g.add_argument("--difficile", action="store_true",
+                   help="noms nus, sans civilité ni état civil (P2-527)")
     s = sub.add_parser("score")
     s.add_argument("corpus")
     s.add_argument("predictions")
     a = p.parse_args(argv)
     if a.cmd == "generate":
-        generate(a.n, a.seed, a.out)
+        generate(a.n, a.seed, a.out, a.difficile)
         return 0
     corpus, preds = lire(a.corpus), lire(a.predictions)
     manquants = {d["id"] for d in corpus} - {d["id"] for d in preds}
@@ -233,6 +304,15 @@ def main(argv):
         print(f"{t:<16} {clair[t]:>5} / {total[t]:<5} caractères en clair "
               f"({100 * clair[t] / total[t]:5.1f} %) ; documents : "
               f"{liste if liste else 'aucun'}")
+    lt, lc = score_lettres(corpus, preds)
+    print("dont lettres seulement (sans séparateurs) :")
+    for t in sorted(lt):
+        print(f"  {t:<16} {lc[t]:>5} / {lt[t]:<5} lettres en clair "
+              f"({100 * lc[t] / lt[t]:5.1f} %)")
+    noms = [g for d in corpus for g in d["entities"] if g["type"] == "nom"]
+    libres = sum(g.get("contexte") == "libre" for g in noms)
+    print(f"noms sans civilité ni état civil : {libres} / {len(noms)}"
+          f" ({100 * libres / max(len(noms), 1):.1f} %)")
     print(f"TOTAL            {sum(clair.values()):>5} / {sum(total.values())}"
           f" caractères en clair")
     return 0
