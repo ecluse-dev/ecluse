@@ -299,6 +299,85 @@ final class NameDetector implements EntityDetector {
         !apres.substring(0, nl2).contains('\t');
   }
 
+  /// Noms communs d'un libellé de formulaire (« Nom : DE LA SOCIÉTÉ », « Nom :
+  /// DU PROJET »), sans accent et en minuscules (P2-520). **Invariant** : aucun
+  /// n'est un nom ni un prénom des fichiers INSEE du dépôt
+  /// (`patronymes_effectifs.tsv.gz`, `first_names_effectifs.tsv.gz`) ; un nom
+  /// commun qui y figure (« domicile », « équipe », « commune », « patient »…)
+  /// reste donc masqué derrière une chaîne de particules, comme un patronyme
+  /// possible. `name_detector_chaine_particules_test.dart` le vérifie. Exposé
+  /// pour ce seul test.
+  static const Set<String> _nomsCommunsDeLibelle = {
+    'societe', 'projet', 'contrat', 'entreprise', 'etablissement', 'soins',
+    'famille', 'structure', 'association', 'organisme', 'residence',
+    'administration', 'mutuelle', 'assurance', 'banque', 'employeur',
+    'naissance', 'direction', 'gestion', 'protection', 'aide', 'tutelle',
+    'curatelle', 'securite', 'sociale', 'emploi', 'logement', 'ressources',
+    'facture', 'commande', 'livraison', 'cabinet', 'clinique', 'pharmacie',
+    // Reprise de P2-520 (sonde de #894) : mots d'usage de formulaire et sigles
+    // médico-sociaux, absents des fichiers INSEE (même invariant, même test).
+    'piece', 'fichier', 'rubrique', 'document', 'liste', 'groupe', 'parents',
+    'referent', 'beneficiaire', 'prestation', 'repas', 'mois', 'polyclinique',
+    'tuteur', 'portable', 'nir', 'conjoint', 'produit', 'molecule',
+    'medicament', 'code', 'enfants', 'protocole', 'rsa', 'dmp', 'pch', 'samu',
+    'cmu', 'ccas', 'cnil', //
+  };
+
+  /// Voir [_nomsCommunsDeLibelle].
+  static Set<String> get nomsCommunsDeLibellePourTest => _nomsCommunsDeLibelle;
+
+  /// « Nom : » seul suivi d'un patronyme à particules en capitales (« VAN DER
+  /// BERG », « DE LA TOUR »), P2-520. « Nom » seul est ambigu (« Nom :
+  /// Aspirine ») et n'était retenu qu'au voisinage d'un « Prénom ». Une chaîne
+  /// de particules suivie d'un mot en capitales est une forme de nom de famille,
+  /// pas d'étiquette : elle est retenue sans « Prénom ».
+  ///
+  /// [debut, fin) est la valeur lue par [_champNom] (deux unités au plus) ;
+  /// rend la fin de la valeur prolongée jusqu'au patronyme, ou `null` si la
+  /// forme n'est pas celle-là. Tous les mots sont en capitales sur la même
+  /// ligne ; le premier est une particule ; le dernier n'est ni une particule, ni
+  /// un article élidé (« DE L'ÉTABLISSEMENT »), ni une étiquette ou un mot
+  /// d'usage ([_motDeFormulaireOuDUsage], [_motsDUsage]). Règle qui n'AJOUTE que
+  /// des entités. Ne lit que la forme, n'imprime aucune valeur.
+  static int? _prolongeChaineDeParticules(String text, int debut, int fin) {
+    final forme = RegExp("^[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ'’-]*\$");
+    final blancs = RegExp('[ \\t\u00A0\u202F]+');
+    final mots = text.substring(debut, fin).split(blancs);
+    if (mots.isEmpty || !_particulesCapitales.contains(mots.first)) {
+      return null;
+    }
+    var fe = fin;
+    // Jusqu'à trois mots de plus, tant que le dernier est une particule : « DE
+    // LA » + « TOUR », « VAN DER » + « BERG ».
+    for (var n = 0; n < 3 && _particulesCapitales.contains(mots.last); n++) {
+      final m = _motEnCapitalesSuivant.firstMatch(text.substring(fe));
+      if (m == null) return null;
+      final mot = m.group(1)!;
+      if (_debutDAdresseElectronique.hasMatch(text.substring(fe + m.start))) {
+        return null;
+      }
+      mots.add(mot);
+      fe += m.end;
+    }
+    if (mots.length < 2) return null;
+    for (final m in mots) {
+      if (!forme.hasMatch(m)) return null;
+    }
+    final dernier = mots.last;
+    if (_particulesCapitales.contains(dernier) || dernier.length < 2) {
+      return null;
+    }
+    if (RegExp("^[DL]['’]").hasMatch(dernier)) return null;
+    final cle = _foldAccents(dernier.toLowerCase());
+    if (_motDeFormulaireOuDUsage(dernier) ||
+        _motsDUsage.contains(cle) ||
+        _nomsCommunsDeLibelle.contains(cle)) {
+      return null;
+    }
+    // Le mot suivant ne prolonge pas le nom : « Prénom », un autre libellé.
+    return fe;
+  }
+
   static final RegExp _champNom = RegExp(
     r'\b(?:Nom|NOM)(?:'
     '$_h+(de$_h+naissance|d[\u0027\u2019]usage|de$_h+famille|patronymique|'
@@ -1768,26 +1847,33 @@ final class NameDetector implements EntityDetector {
           !_deuxChamps(text, match.start, match.end)) {
         continue;
       }
-      final name = match.group(2)!;
+      var name = match.group(2)!;
       final start = match.end - name.length;
+      var fin = match.end;
       // Groupe 1 : étiquette précise ; absent pour « Nom » seul.
       if (match.group(1) == null &&
           !_fichePrenomSuit(text, match.start) &&
           !_fichePrenomPrecede(text, match.start)) {
-        continue;
+        // P2-520 : « Nom : VAN DER BERG », sans « Prénom » voisin. Le motif ne
+        // prend que deux unités (« VAN DER ») : la chaîne est prolongée
+        // jusqu'au patronyme avant de juger la forme.
+        final prolonge = _prolongeChaineDeParticules(text, start, fin);
+        if (prolonge == null) continue;
+        fin = prolonge;
+        name = text.substring(start, fin);
       }
-      if (claimed.overlaps(start, match.end)) continue;
+      if (claimed.overlaps(start, fin)) continue;
       results.add(
         DetectedEntity(
           type: EntityType.nom,
           start: start,
-          end: match.end,
+          end: fin,
           value: name,
           confidence: 0.6,
         ),
       );
       surnameSources.add(name);
-      claimed.add(start, match.end);
+      claimed.add(start, fin);
     }
 
     // Civilités au pluriel : une entité par nom (P2-69).
