@@ -17,6 +17,7 @@ final class PdfGraphicsTextSource implements PdfTextSource {
     this.maxDecodedBytesPerPage = 32 * 1024 * 1024,
     this.maxDecodedBytesTotal = 128 * 1024 * 1024,
     this.work,
+    this.maxFormExecutionsPerPage = 200000,
   });
 
   /// Octets décodés au plus pour une page : ses flux de contenu et les
@@ -34,11 +35,24 @@ final class PdfGraphicsTextSource implements PdfTextSource {
   /// `null` d'ordinaire.
   final PdfMeasureWork? work;
 
+  /// Exécutions de formulaires au plus pour une page (P2-502, décision 97).
+  ///
+  /// La marche ne mesure chaque formulaire qu'une fois par page, mais la
+  /// bibliothèque l'exécute à chaque `Do` : k formulaires imbriqués dont
+  /// chacun dessine m fois le suivant font m^k exécutions pour un fichier de
+  /// 2 Ko, sous les plafonds de profondeur et d'octets (sonde P2-499, § 2 :
+  /// 10^6 exécutions lues en 3,3 s, 10^7 refusées après 46 s et 4,5 Go). Le
+  /// budget compte le produit des citations, sans rien exécuter. Fixé par la
+  /// même mesure : les éventails lus en moins de 1 s sur `main` (jusqu'à
+  /// 168 420 exécutions, 0,6 s) restent lus ; ceux de 1,1 million et plus,
+  /// lus en plus de 3 s ou jamais, sont refusés avec motif.
+  final int maxFormExecutionsPerPage;
+
   @override
   PdfOpenDocument open(Uint8List bytes) {
     try {
       return _Open(PdfDocument.open(bytes), maxDecodedBytesPerPage,
-          maxDecodedBytesTotal, work);
+          maxDecodedBytesTotal, work, maxFormExecutionsPerPage);
     } on CosPasswordException {
       throw const PdfSourceException(encrypted: true);
     } catch (_) {
@@ -91,6 +105,12 @@ final class PdfMeasureWork {
   /// [type3ProcsWalked] pour la référence de `main`, rendent ce coût
   /// visible sans horloge.
   int type3ProcsJudged = 0;
+
+  /// Exécutions de formulaires comptées par la marche de la page la plus
+  /// chargée jusque-là (P2-502) : un formulaire cité m fois par un contenu
+  /// exécuté n fois compte n × m. Saturé juste au-dessus du budget
+  /// [PdfGraphicsTextSource.maxFormExecutionsPerPage].
+  int formExecutions = 0;
 }
 
 /// Mode de rendu invisible (`3 Tr`), comme le fait la détection de scans de
@@ -110,12 +130,14 @@ final RegExp _invisibleText = RegExp(r'(^|[\s\]\)>])3\s+Tr(?![A-Za-z])');
 int pdfColorWalkSteps = 0;
 
 final class _Open implements PdfOpenDocument {
-  _Open(this._doc, this._maxPerPage, this._maxTotal, this._work);
+  _Open(this._doc, this._maxPerPage, this._maxTotal, this._work,
+      this._maxFormRuns);
 
   final PdfDocument _doc;
   final PdfMeasureWork? _work;
   final int _maxPerPage;
   final int _maxTotal;
+  final int _maxFormRuns;
 
   /// Flux déjà comptés dans [_decodedTotal] (identité des objets).
   final Set<CosStream> _countedForDocument = Set.identity();
@@ -514,6 +536,9 @@ final class _Open implements PdfOpenDocument {
     // pour y relever le texte.
     final walkedInMask = Map<CosStream, Set<CosDictionary>>.identity();
     final formBytes = Map<CosStream, Uint8List?>.identity();
+    // Exécutions de formulaires entraînées par une exécution de chaque
+    // formulaire, par ressources héritées ([nested], P2-502).
+    final runsOf = Map<CosStream, Map<CosDictionary, int>>.identity();
     var pageBytes = 0;
     var newForDocument = 0;
 
@@ -630,7 +655,17 @@ final class _Open implements PdfOpenDocument {
       return glyphCitesResource(bytes);
     }
 
-    late final void Function(List<Uint8List>?, CosDictionary, int, bool) walk;
+    // Exécutions de formulaires (P2-502), saturées juste au-dessus du
+    // budget : un produit de citations ne déborde jamais.
+    final cap = _maxFormRuns + 1;
+    int times(int a, int b) {
+      final p = (a > cap ? cap : a) * (b > cap ? cap : b);
+      return p > cap ? cap : p;
+    }
+
+    int plus(int a, int b) => a + b > cap ? cap : a + b;
+
+    late final int Function(List<Uint8List>?, CosDictionary, int, bool) walk;
 
     // Ressources qui citent quelque chose à parcourir plus profond.
     bool hasNested(CosDictionary resources) =>
@@ -804,13 +839,19 @@ final class _Open implements PdfOpenDocument {
     // niveau [depth] : mesuré, puis parcouru au niveau suivant.
     //
     // [inMask] : exécuté pour calculer un masque souple (P2-518).
-    void nested(
+    //
+    // Renvoie les exécutions de formulaires qu'entraîne **une** exécution de
+    // [object], la sienne comprise (P2-502). Le compte est gardé par couple
+    // (objet, ressources) : la marche reste linéaire, et un formulaire
+    // atteint par deux chemins compte pour chacun. Un formulaire qui se cite
+    // lui-même, encore en cours de marche, compte pour une exécution.
+    int nested(
         CosStream object, CosDictionary resources, int depth, bool inMask) {
       final own = cos.resolve(object.dictionary['Resources']);
       final inner = own is CosDictionary ? own : resources;
       final seenWith =
           (inMask ? walkedInMask : walked).putIfAbsent(object, Set.identity);
-      if (!seenWith.add(inner)) return;
+      if (!seenWith.add(inner)) return runsOf[object]?[inner] ?? 1;
       if (depth >= maxDepth) throw const PdfNestingTooDeep();
       // Mesuré une fois par page (la bibliothèque garde le contenu analysé
       // d'un formulaire dessiné plusieurs fois) ; ses octets sont gardés le
@@ -820,11 +861,15 @@ final class _Open implements PdfOpenDocument {
           ? formBytes[object]
           : (formBytes[object] = measure(object));
       // Illisible ici : tout ce qu'il pourrait citer est compté (prudence).
-      walk(bytes == null ? null : [bytes], inner, depth + 1, inMask);
+      final runs = plus(
+          1, walk(bytes == null ? null : [bytes], inner, depth + 1, inMask));
+      runsOf.putIfAbsent(object, Map.identity)[inner] = runs;
+      return runs;
     }
 
     walk = (List<Uint8List>? content, CosDictionary resources, int depth,
         bool inMask) {
+      var runs = 0;
       // Texte dans un masque souple (P2-518). Sonde de #872, reproduite sur
       // `main` (compte rendu de l'agent C sur #882) : `pdf_graphics` exécute
       // le groupe `/G` d'un `/SMask` pour calculer le masque, pas pour la
@@ -846,12 +891,19 @@ final class _Open implements PdfOpenDocument {
       if (xObjects is CosDictionary) {
         final keys = xObjects.entries.keys;
         final drawn = content == null ? keys : namesUsedIn(content, keys);
+        // Nombre de `Do` par nom (P2-502) ; un nom relevé sans `Do` lisible
+        // (contenu illisible, autre forme) compte pour une exécution.
+        // Relevé fait au premier formulaire dessiné seulement.
+        Map<String, int>? draws;
         for (final name in drawn) {
           final object = cos.resolve(xObjects[name]);
           if (object is! CosStream) continue;
           final subtype = object.dictionary['Subtype'];
           if (subtype is! CosName || subtype.value != 'Form') continue;
-          nested(object, resources, depth, inMask);
+          draws ??= content == null ? const <String, int>{} : doCounts(content);
+          final n = draws[name] ?? 1;
+          runs = plus(runs,
+              times(n < 1 ? 1 : n, nested(object, resources, depth, inMask)));
         }
       }
       // Motifs de pavage (`/PatternType 1`) : un flux de contenu, avec ses
@@ -865,7 +917,9 @@ final class _Open implements PdfOpenDocument {
         final used = content == null ? keys : namesUsedIn(content, keys);
         for (final name in used) {
           final object = cos.resolve(patterns[name]);
-          if (object is CosStream) nested(object, resources, depth, inMask);
+          if (object is CosStream) {
+            runs = plus(runs, nested(object, resources, depth, inMask));
+          }
           if (object is CosDictionary) {
             colorStreams(_ColorRole.shading, object['Shading'], resources);
           }
@@ -918,10 +972,13 @@ final class _Open implements PdfOpenDocument {
           final mask = cos.resolve(state['SMask']);
           if (mask is! CosDictionary) continue;
           final group = cos.resolve(mask['G']);
-          if (group is CosStream) nested(group, resources, depth, true);
+          if (group is CosStream) {
+            runs = plus(runs, nested(group, resources, depth, true));
+          }
           colorStreams(_ColorRole.function, mask['TR'], resources);
         }
       }
+      return runs;
     };
 
     final parts = <Uint8List>[];
@@ -953,7 +1010,14 @@ final class _Open implements PdfOpenDocument {
     }
     final resources = cos.resolve(page.resources);
     if (resources is CosDictionary) {
-      walk(opaque ? null : parts, resources, 0, false);
+      final runs = walk(opaque ? null : parts, resources, 0, false);
+      final work = _work;
+      if (work != null && runs > work.formExecutions) {
+        work.formExecutions = runs;
+      }
+      // Budget d'exécutions de formulaires (P2-502) : vérifié après la
+      // marche, qui reste linéaire, avant toute exécution par la bibliothèque.
+      if (runs > _maxFormRuns) throw const PdfTooManyFormRuns();
     }
     // Profils de sortie du document (P2-529), que la bibliothèque décode en
     // lisant toute page : mesurés comme un profil ICC de page.
@@ -1548,6 +1612,30 @@ Set<String> namesUsedIn(List<Uint8List> content, Iterable<String> keys) {
     }
   }
   return found;
+}
+
+/// Opérateur `Do` précédé de son nom : blancs et commentaires entre les deux,
+/// comme les saute le lexique de `pdf_cos`.
+final RegExp _doDraw =
+    RegExp(r'/([^\x00\t\n\x0C\r ()<>\[\]{}/%]*)(?:[\x00\t\n\x0C\r ]|%[^\r\n]*)*'
+        r'Do(?![^\x00\t\n\x0C\r ()<>\[\]{}/%])');
+
+/// Nombre de `/Nom Do` par nom dans les flux [content], noms décodés comme
+/// dans [namesUsedIn] (P2-502). Relevé large : un `Do` écrit dans une chaîne
+/// de texte compte aussi, ce qui ne peut qu'ajouter des refus.
+Map<String, int> doCounts(List<Uint8List> content) {
+  final counts = <String, int>{};
+  for (final part in content) {
+    for (final m in _doDraw.allMatches(latin1.decode(part))) {
+      var name = m.group(1)!;
+      if (name.contains('#')) {
+        name = name.replaceAllMapped(_nameEscape,
+            (e) => String.fromCharCode(int.parse(e.group(1)!, radix: 16)));
+      }
+      counts[name] = (counts[name] ?? 0) + 1;
+    }
+  }
+  return counts;
 }
 
 /// Rôle d'un objet dans la marche des couleurs (P2-501).

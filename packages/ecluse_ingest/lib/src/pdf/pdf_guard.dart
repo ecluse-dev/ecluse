@@ -52,6 +52,7 @@ const String pdfRefusalUnsupportedFilter = 'filtre_non_pris_en_charge';
 const String pdfRefusalTooDeep = 'imbrication_excessive';
 const String pdfRefusalType3CitesResource = 'type3_ressource_citee';
 const String pdfRefusalSoftMaskText = 'texte_masque_souple';
+const String pdfRefusalTooManyFormRuns = 'plafond_executions_formulaires';
 
 /// Refus d'un PDF : [code] est le motif stable, [reason] le message affiché.
 IngestRefused _refuse(String code, String message) =>
@@ -169,6 +170,15 @@ IngestResult ingestPdf(
         'PDF dont du texte sert de masque de transparence : la bibliothèque '
         'ne le lit pas comme texte de la page, Écluse ne peut pas affirmer '
         'en avoir lu tout le texte. Document refusé.',
+      );
+    } on PdfTooManyFormRuns {
+      // Message fixe : ni le nombre d'exécutions ni le nom d'un formulaire,
+      // lus dans le fichier, ne sont cités (P2-502).
+      return _refuse(
+        pdfRefusalTooManyFormRuns,
+        'PDF dont les éléments graphiques se dessinent les uns les autres '
+        'un trop grand nombre de fois (protection contre l\'épuisement de '
+        'la mémoire) : document refusé.',
       );
     } catch (_) {
       return _malformed();
