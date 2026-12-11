@@ -56,8 +56,13 @@ Future<T> avecTemoin<T>(TemoinProlongation t, Future<T> Function() corps) =>
 /// masqué, et la prolongation n'agit que là où elle ne démasque rien. Les amas
 /// sont disjoints : le résultat est trié et sans chevauchement. Ne lit que des
 /// positions ; coût O(n log n).
+///
+/// [tolere] : plages (début, fin) que la tête a le droit de laisser lisibles
+/// bien que main les masque (les mots refusés par P2-528, lisibles par choix) ;
+/// rien d'autre ne peut être démasqué.
 List<DetectedEntity> unionAdditive(
-    List<DetectedEntity> main, List<DetectedEntity> tete) {
+    List<DetectedEntity> main, List<DetectedEntity> tete,
+    {List<(int, int)> tolere = const []}) {
   final tous = <(DetectedEntity, bool)>[
     for (final e in main) (e, false),
     for (final e in tete) (e, true),
@@ -79,7 +84,7 @@ List<DetectedEntity> unionAdditive(
     for (var k = i; k < j; k++) {
       (tous[k].$2 ? deTete : deMain).add(tous[k].$1);
     }
-    resultat.addAll(_recouvre(deTete, deMain) ? deTete : deMain);
+    resultat.addAll(_recouvre(deTete, deMain, tolere) ? deTete : deMain);
     i = j;
   }
   return resultat;
@@ -87,17 +92,20 @@ List<DetectedEntity> unionAdditive(
 
 /// Vrai si l'union des empans de [a] recouvre celle des empans de [b] (deux
 /// empans contigus recouvrent ensemble ce qu'ils touchent). Listes triées.
-bool _recouvre(List<DetectedEntity> a, List<DetectedEntity> b) {
+bool _recouvre(List<DetectedEntity> a, List<DetectedEntity> b,
+    [List<(int, int)> tolere = const []]) {
   if (b.isEmpty) return true;
   if (a.isEmpty) return false;
+  final brutes = <(int, int)>[
+    for (final e in a) (e.start, e.end),
+    ...tolere,
+  ]..sort((x, y) => x.$1 - y.$1);
   final plages = <(int, int)>[];
-  for (final e in a) {
-    if (plages.isNotEmpty && e.start <= plages.last.$2) {
-      if (e.end > plages.last.$2) {
-        plages[plages.length - 1] = (plages.last.$1, e.end);
-      }
+  for (final (d, f) in brutes) {
+    if (plages.isNotEmpty && d <= plages.last.$2) {
+      if (f > plages.last.$2) plages[plages.length - 1] = (plages.last.$1, f);
     } else {
-      plages.add((e.start, e.end));
+      plages.add((d, f));
     }
   }
   for (final e in b) {

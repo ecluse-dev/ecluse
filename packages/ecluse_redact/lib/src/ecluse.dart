@@ -23,6 +23,7 @@ import 'heuristics/nom_minuscules_detector.dart';
 import 'heuristics/telephone_detector.dart';
 import 'coupures_de_nom.dart';
 import 'prolongation_particule.dart';
+import 'regle_additive.dart';
 import 'redact_result.dart';
 import 'risque.dart';
 import 'table_de_correspondance.dart';
@@ -313,10 +314,16 @@ abstract final class Ecluse {
     // multiple (P2-489) est additive sur le RÉSULTAT FINAL. Lecture avec la
     // prolongation (tête) ; si elle a changé un empan, lecture sans elle (main),
     // et union : tout caractère masqué sans la prolongation reste masqué.
-    final temoin = TemoinProlongation();
-    final tete = await avecTemoin(temoin, lecture);
-    if (!temoin.appliquee) return tete;
-    return unionAdditive(await sansProlongation(lecture), tete);
+    Future<List<DetectedEntity>> avecUnion() async {
+      final temoin = TemoinProlongation();
+      final tete = await avecTemoin(temoin, lecture);
+      if (!temoin.appliquee) return tete;
+      return unionAdditive(await sansProlongation(lecture), tete);
+    }
+
+    // 2e reprise de #893 (P2-522, décision 49) : la coupe d'un nom devant un
+    // mot du récit est additive sur le résultat final, au dernier niveau.
+    return coupeRecit522.additive(avecUnion);
   }
 
   static Future<List<DetectedEntity>> _detecterBase(

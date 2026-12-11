@@ -4,6 +4,7 @@ import 'communes_par_departement.dart';
 import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
+import '../regle_additive.dart';
 
 /// Détecteur heuristique de noms d'établissements — **v0 de
 /// démonstration**.
@@ -315,23 +316,34 @@ final class EtablissementDetector implements EntityDetector {
   /// laissés en clair, dont 33 dans une phrase portant un nom de personne). Un
   /// mot capitalisé, ou en capitales, ou dont on ne peut lire la casse, ne
   /// coupe jamais : la lecture est alors exactement celle de `main`.
-  static int _longueurAvantMotHorsNom(String nom, String ecrit) {
+  ///
+  /// Retourne aussi, dans `finRecit`, la fin du récit coupé (mot et suite
+  /// fermée de [_suiteDuRecit]) : la seule plage que la coupe laisse lisible
+  /// (-1 sans coupe). Ce qui suit le récit n'est jamais tolérée.
+  static ({int garde, int finRecit}) _coupeAvantMotHorsNom(
+      String nom, String ecrit) {
     var motCle = '';
     for (final k in _tousLesMotsCles) {
       if (nom.startsWith(k) && k.length > motCle.length) motCle = k;
     }
-    if (motCle.isEmpty) return nom.length;
+    if (motCle.isEmpty) return (garde: nom.length, finRecit: -1);
     var finPrecedent = motCle.length;
     final mots = RegExp('[^ \\t\u00A0\u202F]+');
     for (final m in mots.allMatches(nom.substring(motCle.length))) {
       if (_motsHorsNomApresType.contains(_normalise(m.group(0)!)) &&
-          _ecritEnMinuscule(ecrit, motCle.length + m.start) &&
-          _suiteDuRecit.hasMatch(ecrit.substring(motCle.length + m.end))) {
-        return finPrecedent == motCle.length ? 0 : finPrecedent;
+          _ecritEnMinuscule(ecrit, motCle.length + m.start)) {
+        final suite =
+            _suiteDuRecit.firstMatch(ecrit.substring(motCle.length + m.end));
+        if (suite != null) {
+          return (
+            garde: finPrecedent == motCle.length ? 0 : finPrecedent,
+            finRecit: motCle.length + m.end + suite.end,
+          );
+        }
       }
       finPrecedent = motCle.length + m.end;
     }
-    return nom.length;
+    return (garde: nom.length, finRecit: -1);
   }
 
   /// Ce qui suit un mot de la liste quand il ouvre du récit et non un nom :
@@ -848,14 +860,22 @@ final class EtablissementDetector implements EntityDetector {
       }
       // P2-522 : coupé devant « après », « avant »… (voir
       // [_motsHorsNomApresType]) ; rien si seul le type reste.
-      final garde = _longueurAvantMotHorsNom(
+      final coupe = _coupeAvantMotHorsNom(
           match.group(0)!, ecrit.substring(match.start, match.end));
-      if (garde == 0) continue;
+      final garde = coupe.garde;
+      final finRecit = match.start + coupe.finRecit;
+      if (garde == 0) {
+        // Rien ne reste : le récit lisible va du type à la fin du récit.
+        coupeRecit522.signale(match.start, finRecit);
+        continue;
+      }
       final fin = match.start + garde;
       if (fin != match.end &&
           _typeEtMotsGeneriques(match.group(0)!.substring(0, garde))) {
+        coupeRecit522.signale(match.start, finRecit);
         continue;
       }
+      if (fin != match.end) coupeRecit522.signale(fin, finRecit);
       results.add(
         DetectedEntity(
           type: EntityType.etablissement,
