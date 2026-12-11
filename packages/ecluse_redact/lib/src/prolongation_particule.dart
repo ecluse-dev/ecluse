@@ -31,6 +31,43 @@ class TemoinProlongation {
   bool appliquee = false;
 }
 
+/// Clé de zone : la règle P2-528 (onze mots non absorbés derrière une
+/// particule) est éteinte dans cette zone (lecture « sans ma règle »).
+final Object _cleSans528 = Object();
+
+/// Témoin de la règle P2-528 : positions (début, fin) des mots qu'elle a
+/// refusé d'absorber. Ce sont les seuls caractères que la règle a le droit de
+/// démasquer par rapport à main (c'est son but : l'étiquette reste lisible).
+class Temoin528 {
+  bool appliquee = false;
+  final List<(int, int)> refuses = [];
+}
+
+/// Clé de zone du témoin de la règle P2-528.
+final Object _cleTemoin528 = Object();
+
+/// Vrai si la règle P2-528 est éteinte dans la zone courante.
+bool regle528Eteinte() => Zone.current[_cleSans528] == true;
+
+/// Signale que la règle P2-528 a refusé d'absorber un mot (sans effet hors
+/// témoin).
+void signaleRegle528(int debut, int fin) {
+  if (regle528Eteinte()) return;
+  final t = Zone.current[_cleTemoin528];
+  if (t is Temoin528) {
+    t.appliquee = true;
+    t.refuses.add((debut, fin));
+  }
+}
+
+/// Exécute [corps] avec la règle P2-528 éteinte (lecture de `main`).
+Future<T> sansRegle528<T>(Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleSans528: true});
+
+/// Exécute [corps] avec un témoin de la règle P2-528.
+Future<T> avecTemoin528<T>(Temoin528 t, Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleTemoin528: t});
+
 /// Vrai si la prolongation est éteinte dans la zone courante.
 bool prolongationEteinte() => Zone.current[_cleSansProlongation] == true;
 
@@ -56,8 +93,13 @@ Future<T> avecTemoin<T>(TemoinProlongation t, Future<T> Function() corps) =>
 /// masqué, et la prolongation n'agit que là où elle ne démasque rien. Les amas
 /// sont disjoints : le résultat est trié et sans chevauchement. Ne lit que des
 /// positions ; coût O(n log n).
+///
+/// [tolere] : plages (début, fin) que la tête a le droit de laisser lisibles
+/// bien que main les masque (les mots refusés par P2-528, lisibles par choix) ;
+/// rien d'autre ne peut être démasqué.
 List<DetectedEntity> unionAdditive(
-    List<DetectedEntity> main, List<DetectedEntity> tete) {
+    List<DetectedEntity> main, List<DetectedEntity> tete,
+    {List<(int, int)> tolere = const []}) {
   final tous = <(DetectedEntity, bool)>[
     for (final e in main) (e, false),
     for (final e in tete) (e, true),
@@ -79,7 +121,7 @@ List<DetectedEntity> unionAdditive(
     for (var k = i; k < j; k++) {
       (tous[k].$2 ? deTete : deMain).add(tous[k].$1);
     }
-    resultat.addAll(_recouvre(deTete, deMain) ? deTete : deMain);
+    resultat.addAll(_recouvre(deTete, deMain, tolere) ? deTete : deMain);
     i = j;
   }
   return resultat;
@@ -87,17 +129,20 @@ List<DetectedEntity> unionAdditive(
 
 /// Vrai si l'union des empans de [a] recouvre celle des empans de [b] (deux
 /// empans contigus recouvrent ensemble ce qu'ils touchent). Listes triées.
-bool _recouvre(List<DetectedEntity> a, List<DetectedEntity> b) {
+bool _recouvre(List<DetectedEntity> a, List<DetectedEntity> b,
+    [List<(int, int)> tolere = const []]) {
   if (b.isEmpty) return true;
-  if (a.isEmpty) return false;
+  if (a.isEmpty && tolere.isEmpty) return false;
+  final brutes = <(int, int)>[
+    for (final e in a) (e.start, e.end),
+    ...tolere,
+  ]..sort((x, y) => x.$1 - y.$1);
   final plages = <(int, int)>[];
-  for (final e in a) {
-    if (plages.isNotEmpty && e.start <= plages.last.$2) {
-      if (e.end > plages.last.$2) {
-        plages[plages.length - 1] = (plages.last.$1, e.end);
-      }
+  for (final (d, f) in brutes) {
+    if (plages.isNotEmpty && d <= plages.last.$2) {
+      if (f > plages.last.$2) plages[plages.length - 1] = (plages.last.$1, f);
     } else {
-      plages.add((e.start, e.end));
+      plages.add((d, f));
     }
   }
   for (final e in b) {

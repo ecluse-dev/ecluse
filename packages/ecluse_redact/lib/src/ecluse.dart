@@ -313,10 +313,24 @@ abstract final class Ecluse {
     // multiple (P2-489) est additive sur le RÉSULTAT FINAL. Lecture avec la
     // prolongation (tête) ; si elle a changé un empan, lecture sans elle (main),
     // et union : tout caractère masqué sans la prolongation reste masqué.
-    final temoin = TemoinProlongation();
-    final tete = await avecTemoin(temoin, lecture);
-    if (!temoin.appliquee) return tete;
-    return unionAdditive(await sansProlongation(lecture), tete);
+    Future<List<DetectedEntity>> avecUnion() async {
+      final temoin = TemoinProlongation();
+      final tete = await avecTemoin(temoin, lecture);
+      if (!temoin.appliquee) return tete;
+      return unionAdditive(await sansProlongation(lecture), tete);
+    }
+
+    // 1re reprise de #901 (P2-528, décision 49) : la règle « onze mots non
+    // absorbés derrière une particule » est additive sur le RÉSULTAT FINAL, au
+    // dernier niveau. Derrière trois particules (« DE LA DE PORTABLE »), le
+    // refus d'absorber laissait la 3e particule en clair alors que main la
+    // masquait. Si la règle a joué, seconde lecture complète sans elle, puis
+    // union : tout caractère masqué sans la règle reste masqué.
+    final temoin528 = Temoin528();
+    final tete = await avecTemoin528(temoin528, avecUnion);
+    if (!temoin528.appliquee) return tete;
+    return unionAdditive(await sansRegle528(avecUnion), tete,
+        tolere: temoin528.refuses);
   }
 
   static Future<List<DetectedEntity>> _detecterBase(
