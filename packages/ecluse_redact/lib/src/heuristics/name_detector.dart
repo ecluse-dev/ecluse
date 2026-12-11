@@ -20,6 +20,7 @@ import 'nom_minuscules_detector.dart';
 import 'prenom_insee_detector.dart';
 import 'tableau_csv.dart';
 import 'verbes_conjugues.dart';
+import '../prolongation_particule.dart';
 
 /// Détecteur heuristique de noms de personnes — **v0 de démonstration**.
 ///
@@ -1321,7 +1322,7 @@ final class NameDetector implements EntityDetector {
     try {
       final etats = etatsDePatronymes(knownSurnames);
       if (!etats.compose && !_uneParticuleCapitales.hasMatch(text)) {
-        return _detectLecture(text);
+        return _prolongeParticulesCapitales(text, _detectLecture(text));
       }
       final principale =
           NameDetector(knownSurnames: etats.tete)._detectLecture(text);
@@ -1339,7 +1340,8 @@ final class NameDetector implements EntityDetector {
       } finally {
         _regleParticuleActive = avant;
       }
-      return _unionAdditive(text, plancher, principale);
+      return _prolongeParticulesCapitales(
+          text, _unionAdditive(text, plancher, principale));
     } finally {
       _debutsVoisins = null;
       _finsMaxVoisins = null;
@@ -1347,6 +1349,173 @@ final class NameDetector implements EntityDetector {
       _communeTexte = null;
       _communeMemo.clear();
     }
+  }
+
+  /// Dernier mot en capitales d'une entité (lettres, apostrophe et trait
+  /// d'union), pour [_prolongeParticulesCapitales].
+  static final RegExp _dernierMotEnCapitales =
+      RegExp(r"(?<![\wÀ-ÿ'’-])([A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ'’-]*)$");
+
+  static final RegExp _chaineDeParticulesFinale =
+      RegExp("(?<![\\wÀ-ÿ'’-])(?:(?:${_particulesCapitales.join('|')})$_h+)*"
+          "(?:${_particulesCapitales.join('|')})\$");
+
+  /// Début d'une adresse électronique à partir du mot qui suivrait la
+  /// particule (« BERG.A@exemple.fr ») : le mot est alors un début de partie
+  /// locale, pas un patronyme. Reprise de #868 : prolonger fusionnait le nom
+  /// dans l'entité EMAIL et la civilité passait en clair.
+  static final RegExp _debutDAdresseElectronique =
+      RegExp(r"^[\wÀ-ÿ.+%'’-]*@[\wÀ-ÿ-]");
+
+  /// Étiquettes de formulaire et mots d'usage que la prolongation de P2-489
+  /// n'absorbe pas derrière une particule (« M. Paul VAN DER NIR … », « Dr Paul
+  /// DE LA NEE ») : sans accent, en minuscules. Refuser n'enlève rien à `main`.
+  static const Set<String> _motsNonAbsorbesParProlongation = {
+    'nir', 'nee', 'ne', 'prenom', 'prenoms', 'nom', 'date', 'tel', 'mail',
+    'email', 'conge', 'conges', 'institut', 'sexe', 'age', 'groupe', //
+  };
+
+  /// 2e reprise de #868 : vrai pendant la lecture des détecteurs voisins de
+  /// [_prolongationTouche]. Certains d'entre eux (adresse, date de naissance)
+  /// appellent `NameDetector` ; ce passage-là ne prolonge rien (comportement de
+  /// `main`), ce qui évite toute récursion.
+  static bool _lectureDesVoisins = false;
+
+  /// Marge de texte lue de part et d'autre de l'empan prolongé, dans la limite
+  /// de la ligne : borne le coût d'une prolongation sur un texte sans saut de
+  /// ligne.
+  static const int _margeDesVoisins = 160;
+
+  /// 2e reprise de #868 (règle additive par construction, décision 94) : vrai
+  /// si une entité d'un AUTRE détecteur (adresse électronique, y compris sous
+  /// ses formes masquées « (at) » « [AT] » « (arobase) », téléphone, adresse,
+  /// date de naissance, identifiant, établissement) recouvre ou touche l'empan
+  /// `[debut, fin)` que la prolongation voudrait couvrir.
+  ///
+  /// Pourquoi : `resolveOverlaps` départage les chevauchements par la longueur.
+  /// Un nom allongé jusqu'à « BERG » recouvrait l'entité EMAIL qui commence à
+  /// « BERG.A(at)exemple.fr », les deux fusionnaient et la civilité repassait en
+  /// clair. Dès qu'un voisin touche l'empan, la prolongation est abandonnée : le
+  /// détecteur rend alors exactement ce que rend `main`. Les détecteurs sont
+  /// ceux de l'adresse électronique elle-même, pas une liste de formes écrites
+  /// ici : toute forme que `EmailDetector` accepte est vue. Ne lit que des
+  /// positions ; n'imprime rien.
+  static bool _prolongationTouche(String text, int debut, int fin) {
+    if (_lectureDesVoisins) return false;
+    var a = debut - _margeDesVoisins;
+    if (a < 0) a = 0;
+    var b = fin + _margeDesVoisins;
+    if (b > text.length) b = text.length;
+    final saut = text.lastIndexOf('\n', debut > 0 ? debut - 1 : 0);
+    if (saut >= a) a = saut + 1;
+    final suivant = text.indexOf('\n', fin);
+    if (suivant != -1 && suivant < b) b = suivant;
+    if (a >= b) return false;
+    final fenetre = text.substring(a, b);
+    _lectureDesVoisins = true;
+    try {
+      for (final detecteur in const <EntityDetector>[
+        EmailDetector(),
+        TelephoneDetector(),
+        AdresseDetector(),
+        DateNaissanceDetector(),
+        IdentifiantDetector(),
+        EtablissementDetector(),
+      ]) {
+        for (final o in detecteur.detect(fenetre)) {
+          if (a + o.start <= fin && a + o.end > debut) return true;
+        }
+      }
+    } finally {
+      _lectureDesVoisins = false;
+    }
+    return false;
+  }
+
+  static final RegExp _motEnCapitalesSuivant =
+      RegExp("^$_h+([A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ'’-]*)(?![\\wÀ-ÿ'’-])");
+
+  /// P2-489 : un nom dont le dernier mot est une particule en capitales (« Anne
+  /// VAN DER », « Anne DE LA ») est prolongé jusqu'au patronyme qui la suit
+  /// (« Anne VAN DER BERG »). Derrière une civilité ou un libellé, la lecture
+  /// s'arrêtait à deux mots et laissait le patronyme en clair (« Mme Anne VAN
+  /// DER BERG » → `[NOM_1] BERG`). Règle **additive** : elle ne fait qu'allonger
+  /// un empan, jamais le raccourcir ni en supprimer ; elle n'allonge pas si le
+  /// mot suivant n'est pas un patronyme possible ([_motCapitalesPatronyme]) ou
+  /// si l'empan allongé en recouvre un autre. Ne franchit jamais un saut de
+  /// ligne ([_h] : blancs horizontaux). Ne lit que la forme, n'imprime rien.
+  static List<DetectedEntity> _prolongeParticulesCapitales(
+      String text, List<DetectedEntity> entites) {
+    if (!_regleParticuleActive ||
+        _lectureDesVoisins ||
+        prolongationEteinte() ||
+        entites.isEmpty) {
+      return entites;
+    }
+    var change = false;
+    final resultat = <DetectedEntity>[];
+    for (final e in entites) {
+      final dernier = _dernierMotEnCapitales.firstMatch(e.value);
+      if (dernier == null ||
+          !_particulesCapitales.contains(dernier.group(1)) ||
+          e.end > text.length) {
+        resultat.add(e);
+        continue;
+      }
+      // Début de la chaîne de particules qui termine l'entité : une commune
+      // (« LE PUY EN VELAY », « LA ROCHE SUR YON ») n'est pas un nom.
+      final chaine = _chaineDeParticulesFinale.firstMatch(e.value);
+      if (chaine != null &&
+          _commenceParUneCommune(text, e.start + chaine.start)) {
+        resultat.add(e);
+        continue;
+      }
+      var fin = e.end;
+      var derniereParticule = dernier.group(1)!;
+      int? finPatronyme;
+      for (var n = 0; n < 3; n++) {
+        final m = _motEnCapitalesSuivant.firstMatch(text.substring(fin));
+        if (m == null) break;
+        final mot = m.group(1)!;
+        final debutMot = fin + m.start + (m.group(0)!.length - mot.length);
+        fin += m.end;
+        if (_debutDAdresseElectronique.hasMatch(text.substring(debutMot))) {
+          break;
+        }
+        if (_particulesCapitales.contains(mot)) {
+          derniereParticule = mot;
+          continue;
+        }
+        final bas = _foldAccents(mot.toLowerCase());
+        if (!_motsNonAbsorbesParProlongation.contains(bas) &&
+            !_etiquettesDeFormulaire.contains(bas) &&
+            !_motsDUsageApresParticule.contains(bas) &&
+            _motCapitalesPatronyme(mot,
+                tolereHomonyme: _particuleOuvreHomonyme(derniereParticule))) {
+          finPatronyme = fin;
+        }
+        break;
+      }
+      if (finPatronyme == null ||
+          entites.any((o) =>
+              !identical(o, e) && o.start < finPatronyme! && e.start < o.end) ||
+          _prolongationTouche(text, e.start, finPatronyme)) {
+        resultat.add(e);
+        continue;
+      }
+      change = true;
+      resultat.add(DetectedEntity(
+        type: e.type,
+        start: e.start,
+        end: finPatronyme,
+        value: text.substring(e.start, finPatronyme),
+        confidence: e.confidence,
+        tier: e.tier,
+        provenance: e.provenance,
+      ));
+    }
+    if (change) signaleProlongation();
+    return change ? resultat : entites;
   }
 
   /// Union de [plancher] (sortie de `main`) et [ajouts] (sortie avec la règle),
