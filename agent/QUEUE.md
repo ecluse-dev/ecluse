@@ -616,7 +616,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-546 | code | PDF : trois contournements anciens du budget d'exécutions relevés par la sonde de #907 (`Do` coupé entre deux flux de page, motif de pavage réutilisé, formulaire qui se cite) | P2-502 | à faire |
 | P2-547 | mesure | PDF : coût de lecture d'un corpus de PDF sains synthétiques sur main après P2-502, P2-503 et P2-535, comparé au critère de la décision 100 | P2-502, P2-503, P2-535 | à faire |
 | P2-548 | mesure | Écart du flou dans ETAT.md (entités prédites, ligne `nom`, rappel 99,3 → 97,5 %) : valeur par PR fusionnée depuis la dernière régénération, arbre parent contre fusion | — | fusionnée |
-| P2-549 | mesure | Coupure de l'empan `etablissement` (suite de P2-540 : 48 % des phrases perdent du récit) : caractères de nom en clair contre mots du récit épargnés si l'empan s'arrêtait à N mots | — | à faire |
+| P2-549 | mesure | Coupure de l'empan `etablissement` (suite de P2-540 : 48 % des phrases perdent du récit) : caractères de nom en clair contre mots du récit épargnés si l'empan s'arrêtait à N mots | — | fusionnée |
 | P2-550 | mesure | Types d'établissement de P2-542 en casse normale (« École primaire », « Lycée … ») : faux positifs sans nom et noms masqués en entier sur main | — | à faire |
 | P2-551 | doc | LIMITES.md : renvoyer aux chiffres de P2-540, P2-541 et P2-542 (empan qui absorbe le récit, types en capitales) | — | fusionnée |
 | P2-552 | mesure | Refaire le corpus de P2-538 avec des noms absents des référentiels (10 noms « inventés » sur 15 sont des patronymes INSEE) ; fuite par forme ventilée présent/absent | — | fusionnée |
