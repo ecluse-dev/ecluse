@@ -465,6 +465,12 @@ ATTENDU = [
          "nouvelles détections de nom avec l'option, sur la prose (P2-415)"),
         (r"^par premier mot : ", 1, "premiers mots des nouvelles détections"),
     ]),
+    ("## sur-masquage accepté, témoins sans donnée personnelle", [
+        (r"^[a-z_]+ : mots masqués \d+ / \d+ \(\d+\.\d %\), "
+         r"phrases touchées \d+ / \d+$", 18,
+         "une ligne par famille du corpus de P2-533 (17) et la ligne "
+         "d'ensemble (P2-541)"),
+    ]),
 ]
 
 # Identifiant derrière un libellé fort (P2-194) : plafond de documents

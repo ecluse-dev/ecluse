@@ -608,7 +608,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-437 | mesure | Établissements absents de la liste de mots-clés laissés en clair : « Antenne HAD Nantes Nord » dans l'exemple RCP/HAD de la démo ; inventaire des types du soin et du médico-social non couverts et mesure de leur fuite (essai de la molette, 7 décembre) | — | fusionnée |
 | P2-539 | mesure | Sur-masquage accepté non rejoué (LIMITES.md B5 à B7 : adresses avec un type d'établissement, mots d'usage après un type, option « date + âge ») : taux sur main, chemin Ecluse.redact | — | fusionnée |
 | P2-540 | mesure | Empan `etablissement` qui absorbe le récit (« foyer après la sortie », « SSIAD se coordonnent… ») : nombre moyen de mots absorbés par type et sigle, sur main | — | fusionnée |
-| P2-541 | mesure | Brancher le corpus de témoins de P2-533 dans bench/etat.sh : une ligne par famille (mots masqués / mots) | — | à faire |
+| P2-541 | mesure | Brancher le corpus de témoins de P2-533 dans bench/etat.sh : une ligne par famille (mots masqués / mots) | — | fusionnée |
 | P2-542 | mesure | CENTRE, HÔPITAL, LYCÉE… en capitales suivis d'un mot (« CENTRE VILLE ») : taux de faux positifs par type sur Ecluse.redact, avec et sans une extension de la règle de P2-537 | — | à faire |
 | P2-543 | mesure | Nom de famille isolé après « avec » ou un mot du récit, hors type d'établissement : fuite et budget de faux positifs par forme sur Ecluse.redact | — | à faire |
 | P2-544 | code | « foyer Entre Loue et Doubs » en minuscules laissé en partie en clair (limite écrite dans #906) ; règle qui AJOUTE du masquage | — | à faire |

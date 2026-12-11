@@ -110,5 +110,46 @@ class TestMesureSurmasquageTemoins(unittest.TestCase):
         self.assertIn("DUPONT", insee)
 
 
+class TestLignesEtat(unittest.TestCase):
+    """P2-541 : une ligne par famille dans `bench/etat.sh`."""
+
+    def corpus_et_spans(self):
+        corpus = m.temoins(42)
+        spans = {t["id"]: {"defaut": [], "inclusion": []} for t in corpus}
+        return corpus, spans
+
+    def test_une_ligne_par_famille_plus_l_ensemble(self):
+        corpus, spans = self.corpus_et_spans()
+        familles = []
+        for t in corpus:
+            if t["famille"] not in familles:
+                familles.append(t["famille"])
+        lignes = m.lignes_etat(corpus, spans)
+        self.assertEqual(len(lignes), len(familles) + 1)
+        self.assertEqual([l.split(" : ")[0] for l in lignes],
+                         familles + ["ensemble"])
+
+    def test_etat_attendu_compte_les_familles(self):
+        import etat_attendu
+        corpus, spans = self.corpus_et_spans()
+        lignes = m.lignes_etat(corpus, spans)
+        section = [s for s in etat_attendu.ATTENDU
+                   if s[0].startswith("## sur-masquage accepté")]
+        self.assertEqual(len(section), 1)
+        motif, minimum, _ = section[0][1][0]
+        self.assertEqual(minimum, len(lignes))
+        for l in lignes:
+            self.assertRegex(l, motif)
+
+    def test_comptes_et_aucun_texte(self):
+        corpus, spans = self.corpus_et_spans()
+        t0 = corpus[0]
+        spans[t0["id"]]["defaut"] = [["nom", 0, 3]]
+        lignes = m.lignes_etat(corpus, spans)
+        self.assertRegex(lignes[0], r"^mots_usage : mots masqués 1 / \d+ ")
+        for l, t in zip(lignes, corpus):
+            self.assertNotIn(t["text"], l)
+
+
 if __name__ == "__main__":
     unittest.main()
