@@ -259,6 +259,96 @@ final class EtablissementDetector implements EntityDetector {
     }
   }
 
+  /// Types écrits EN CAPITALES (« RÉSIDENCE CHEZ NOUS », « FOYER AVEC VOUS »),
+  /// P2-537. Sur `main` ils restaient en clair quand le nom ne comptait que des
+  /// mots d'usage (« chez », « avec », « nous », « vous », « soi ») : la
+  /// recapitalisation de [MinusculesRecapitaliseDetector] laisse ces mots en
+  /// minuscules, et le type en capitales n'est pas un mot-clé de la liste
+  /// partagée. « Maison de retraite Chez Nous », elle, était masquée : même
+  /// nom, autre casse. Liste fermée aux types qui ne sont pas des sigles.
+  static const List<String> _typesEnCapitales = [
+    'MAISON DE RETRAITE',
+    'RÉSIDENCE',
+    'RESIDENCE',
+    'FOYER',
+    'CLINIQUE',
+  ];
+
+  /// Mots outils, en capitales, qui ferment un nom d'établissement écrit en
+  /// capitales (P2-537). Liste fermée, sans nom propre.
+  static const Set<String> _finsDeNomCapitales = {
+    'À', 'ET', 'OU', 'POUR', 'PAR', 'DANS', 'DEPUIS', 'AVANT', 'APRÈS', //
+    'COMPTER', 'JUSQU', //
+  };
+
+  static final RegExp _patternTypesCapitales = RegExp(
+    r'(?<![\wÀ-ÿ])'
+    '(?:${_typesEnCapitales.join('|')})'
+    '[ \\t]+$_segment(?:[ \\t]+$_segment)*',
+  );
+
+  /// Lectures de [_patternTypesCapitales] qui n'ajoutent rien à [deja] (elles
+  /// chevauchent une entité déjà lue ou commencent dans un nom de voie) ou dont
+  /// le « nom » n'est que des mots génériques (« FOYER FISCAL », « RÉSIDENCE
+  /// PRINCIPALE »). Règle qui AJOUTE du masquage : ne retire rien. Ne lit que
+  /// la forme, jamais n'imprime la valeur.
+  static Iterable<DetectedEntity> _typesCapitales(
+      String text, List<DetectedEntity> deja) sync* {
+    for (final match in _patternTypesCapitales.allMatches(text)) {
+      if (deja.any((e) => e.start < match.end && match.start < e.end)) {
+        continue;
+      }
+      if (_commenceDansUneVoie(text, match)) continue;
+      var nom = match.group(0)!;
+      // En capitales, « À COMPTER DU 12/05 » ressemble à un nom : le nom
+      // s'arrête devant un mot outil de la liste fermée [_finsDeNomCapitales]
+      // (jamais en première place : « AVEC VOUS » est un nom).
+      final debutMots = _typesEnCapitales
+          .where(nom.startsWith)
+          .fold<int>(0, (a, t) => t.length > a ? t.length : a);
+      final coupe = RegExp('[ \\t]+').allMatches(nom).toList();
+      for (var i = 1; i < coupe.length; i++) {
+        final fin = i + 1 < coupe.length ? coupe[i + 1].start : nom.length;
+        final mot = nom.substring(coupe[i].end, fin);
+        if (coupe[i].start > debutMots && _finsDeNomCapitales.contains(mot)) {
+          nom = nom.substring(0, coupe[i].start);
+          break;
+        }
+      }
+      var type = '';
+      for (final t in _typesEnCapitales) {
+        if (nom.startsWith(t) && t.length > type.length) type = t;
+      }
+      final mots = nom
+          .substring(type.length)
+          .split(RegExp('[ \\t]+'))
+          .where((m) => m.isNotEmpty)
+          .map(_normalise)
+          .toList();
+      bool generique(String m) =>
+          _motsGeneriquesNormalises.contains(m) ||
+          _jourOuQualificatif.contains(m) ||
+          _qualificatifsDeType.contains(m) ||
+          _qualificatifsGeneriques.contains(m);
+      // Le premier mot qualifie le type (« FOYER FISCAL », « RÉSIDENCE
+      // PRINCIPALE ») ou ouvre une personne (« RÉSIDENCE MME … ») : l'emploi
+      // est générique, la suite n'est pas un nom d'établissement.
+      if (mots.isEmpty ||
+          generique(mots.first) ||
+          _civilites.contains(mots.first.replaceAll('.', '')) ||
+          mots.every(generique)) {
+        continue;
+      }
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: match.start + nom.length,
+        value: nom,
+        confidence: 0.7,
+      );
+    }
+  }
+
   /// Vrai si [nom] (mot-clé compris) est un type en toutes lettres suivi
   /// seulement de mots génériques. Ne lit que la forme, jamais n'imprime la
   /// valeur.
@@ -831,6 +921,7 @@ final class EtablissementDetector implements EntityDetector {
     }
     if (lectureAjoutee) {
       results.addAll(_typesSansSigle(text, results));
+      results.addAll(_typesCapitales(text, results));
       results.sort((a, b) => a.start - b.start);
     }
     return results;
