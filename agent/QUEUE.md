@@ -626,6 +626,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-556 | mesure | Nom d'établissement derrière un type en casse normale avec article (« au lycée X », « à l'hôpital X », « au foyer X »…) : caractères de nom en clair par type et par article, comparé à P2-550 (« Voir lycée X jeudi » : 7 noms sur 10 en clair) | — | fusionnée |
 | P2-557 | code | Nom d'établissement en clair derrière un type en minuscules dans une phrase (P2-550 : 7 sur 10) ; règle qui AJOUTE du masquage | P2-556 | à faire |
 | P2-558 | mesure | Règle de #902 (un à trois mots en tête de ligne + séparateur + date) : faux positifs et vrais noms gagnés par forme, sur les 13 corpus du flou et le témoin durci | — | fusionnée |
+| P2-559 | mesure | Faux positifs de la règle de #902 par libellé de formulaire (« DATE DE … », « DDN », sigles) et par séparateur, sur les corpus d'étiquettes de P2-541 et de vrais noms | — | à faire |
+| P2-560 | mesure | P2-556 rejouée avec l'apostrophe typographique et un second jeu de noms synthétiques (autre graine) | — | à faire |
+| P2-561 | code | Règle de #902 étendue aux noms en minuscules et à trois mots, avec garde sur « : » (0/72 et 8/72 masqués sur main) ; règle qui AJOUTE du masquage | P2-559 | à faire |
+| P2-562 | spec | PDF : modèle des ré-exécutions comptées (glyphes Type3 affichés en plusieurs tailles, formulaires exécutés N fois) : états qui forcent une ré-exécution | — | à faire |
+| P2-563 | mesure | PDF : jeu de P2-547 élargi aux polices incorporées (TrueType, CFF, CIDToGIDMap), coût entre main avant P2-459 et main à jour | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4562,3 +4567,11 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 - P2-556 (agent A ; script dans `bench/`, aucune modification de `lib/`) : fini quand, pour chaque type de P2-550 et chaque article (« à l'hôpital », « au lycée », « à la crèche », « à l'école », « au foyer », « au centre »), au moins 20 témoins avec nom synthétique de 1 à 4 mots sont mesurés sur `Ecluse.redact`, graine 42, avec un tableau des caractères de nom en clair comparé à P2-550.
 - P2-557 (agent B ; `etablissement_detector.dart`, tests) : règle qui ajoute du masquage ; fini quand au moins 20 témoins par type de P2-556 masquent le nom entier, que `temoin_sans_nom` ne gagne pas plus de 10 % de faux positifs, et que la garde de couverture montre 0 document moins masqué.
 - P2-558 (agent A ; script dans `bench/`, aucune modification de `lib/`) : fini quand un tableau forme × (faux positifs, vrais noms gagnés) est donné sur `Ecluse.redact`, graine 42, sans rien corriger.
+
+### P2-559 à P2-563 — Réserves des agents A, B et C (décision 112)
+
+- P2-559 (agent A ; script dans `bench/`, aucune modification de `lib/`) : fini quand un tableau libellé × séparateur donne le taux de faux positifs de la règle de #902 sur `Ecluse.redact`, graine 42, avec au moins 20 témoins par libellé.
+- P2-560 (agent A ; script dans `bench/`) : fini quand le tableau de P2-556 est rejoué avec l'apostrophe typographique et une seconde graine, et que tout écart est expliqué.
+- P2-561 (agent B ; `name_detector.dart`, tests) : règle qui ajoute du masquage, union au niveau du résultat final ; fini quand au moins 20 témoins par forme masquent le nom entier, que les faux positifs mesurés par P2-559 n'augmentent pas de plus de 10 points par libellé, et que la garde de couverture montre 0 document moins masqué.
+- P2-562 (agent C ; `agent/specs/P2-562.md`, aucune ligne de code de production) : fini quand la spec décrit les états qui forcent une ré-exécution (Tf, Tz, Tm, cm, couleurs, `gs`, `w`, motif, masque souple, plus de 1 024 glyphes), le compteur proposé, les cas « 20 tailles » et « formulaire 900 k × 30 », et l'effet attendu sur les 34 PDF sains de P2-547.
+- P2-563 (agent C ; `bench/generate_pdfs_sains.py` et son test) : fini quand au moins 10 PDF sains à polices incorporées synthétiques sont mesurés par `cout_pdf_sains.sh` entre `main` avant P2-459 et `main` à jour, écarts listés.
