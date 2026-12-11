@@ -1944,3 +1944,11 @@ restent révisables par le mainteneur.
       de #826. Ces faux positifs restent acceptés au titre du principe 0. Erreur du pilote : les fiches auraient dû
       être vérifiées contre le critère INSEE avant d'être inscrites.
 
+101. **Réserve de l'agent B (décision du pilote, révisable).** #873 (P2-483) est fusionnée : le seul point « à
+    arbitrer » de la sonde portait sur le sigle « AES », absent des fichiers INSEE (vérifié dans
+    `patronymes_effectifs.tsv.gz` et `first_names_effectifs.tsv.gz`) ; le démasquer est l'effet voulu. #872 (P2-501)
+    est fusionnée sous la décision 100. Les propositions de l'agent B deviennent P2-519 (garde aveugle aux
+    insécables), P2-520 et P2-521 (règles qui ajoutent du masquage) et P2-522 (règle qui en retire, sous la
+    décision 94). Leçon de la décision 100 : tout mot qu'une fiche propose de démasquer est vérifié contre les
+    fichiers INSEE avant inscription.
+
