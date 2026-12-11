@@ -2064,3 +2064,13 @@ restent révisables par le mainteneur.
       `nom`). Reprise 1 par l'agent B, union additive exigée au niveau du résultat final.
     - Les propositions des agents A et C deviennent P2-559 à P2-563.
 
+113. **Fusions de la soirée du 11 décembre et réserves (décision du pilote, révisable).**
+    - #921 (P2-546) est fusionnée après le 3e passage de la sonde (« rien de bloquant ») ; les 7 contournements anciens
+      qu'elle relève deviennent P2-565.
+    - #929 (P2-544) est fusionnée après le 2e passage de la sonde : les 5 régressions du 1er passage sont corrigées.
+      Le sur-masquage qui reste en texte tout en minuscules (mots d'usage hors liste, sigles, étiquettes « nom »,
+      « prénom », « patient »… suivies de leur donnée) est accepté au titre du principe 0 ; P2-566 le mesure et
+      P2-567 le documente.
+    - #941 (P2-560, mesure) est fusionnée après CI.
+    - P2-554 est abandonnée au profit de P2-564, qui met en œuvre la spec P2-562.
+
