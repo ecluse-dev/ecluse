@@ -2083,3 +2083,8 @@ restent révisables par le mainteneur.
       endroit est accepté au titre du principe 0 et sera documenté dans `LIMITES.md`. La fiche est révisée en
       conséquence ; la reprise se fait sur la branche de #924.
 
+115. **Fusions de la nuit du 11 au 12 décembre et réserves (décision du pilote, révisable).**
+    - #946 (P2-566, mesure) et #947 (P2-567, LIMITES.md) sont fusionnées après CI.
+    - Les propositions des agents A et C deviennent P2-568 à P2-572 : deux règles qui ajoutent du masquage (B), deux
+      mesures (A), une correction de faux refus PDF (C).
+

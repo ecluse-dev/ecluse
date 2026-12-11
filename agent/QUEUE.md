@@ -635,6 +635,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-565 | code | PDF : 7 contournements anciens relevés par la sonde de #921 (motif hérité par un formulaire ou par un glyphe Type3, lu en 3,4 à 6,8 s) | P2-546 | à faire |
 | P2-566 | mesure | Sur-masquage accepté de #929 (texte tout en minuscules : mots d'usage, sigles, étiquettes « nom », « prénom », « patient »…) : taux par famille sur main | P2-544 | fusionnée |
 | P2-567 | doc | LIMITES.md : sur-masquage accepté de #929 et refus motivés de #932 et #921 (forme, exemple synthétique, PR, décision) | P2-566 | fusionnée |
+| P2-568 | code | Nom en clair derrière « nom », « prénom », « patient », « résident » en texte sans casse (80/80 en minuscules, 55/80 en capitales, #946) ; règle qui AJOUTE du masquage | — | à faire |
+| P2-569 | code | « institut », « maison de retraite », « établissement » + « entre X et Y » en clair (16 cas sur 80, sonde de #929) ; règle qui AJOUTE du masquage | — | à faire |
+| P2-570 | mesure | P2-566 rejouée avec `Dossier(regle: inclusion)` et un texte à trois établissements | — | à faire |
+| P2-571 | mesure | PDF : coût par lexème exécuté (formulaire ré-exécuté, glyphe Type3, contenu de page, motif) | P2-564 | à faire |
+| P2-572 | code | PDF : faux refus de la règle de #921 pour une taille de police nulle ou une chaîne vide (E11, E12 de la sonde) | P2-564 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4592,3 +4597,10 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 
 - Le seuil de faux positifs de P2-545 sur les mots courants avec majuscule après « avec » ou après un mot du récit est levé (principe 0). Fini quand : la fuite « nom entier visible » de P2-543 passe sous 10 % en casse normale ; les jours et mois et le témoin sans nom restent sous 10 % de faux positif nouveau ; la règle est additive au niveau du résultat final (test de propriété : aucun caractère masqué sur `main` en clair) ; la garde de couverture montre 0 document moins masqué ; `LIMITES.md` décrit le sur-masquage accepté (forme, exemple synthétique, PR, décision 114).
 
+### P2-568 à P2-572 — Réserves des agents A, B et C (décision 115)
+
+- P2-568 (agent B ; `name_detector.dart`, tests) : règle qui ajoute du masquage, union au niveau du résultat final ; fini quand au moins 20 témoins par étiquette masquent le nom en minuscules et en capitales, que les familles de témoins de #946 ne gagnent pas plus de 10 points de faux positifs, et que la garde de couverture montre 0 document moins masqué.
+- P2-569 (agent B ; `etablissement_detector.dart`, tests) : règle qui ajoute du masquage ; fini quand au moins 20 témoins par forme masquent le nom entier, que les mots d'usage hors liste ne sont pas aggravés (tableau 2 de #946 comme référence), qu'aucun nom de personne voisin masqué sur `main` ne passe en clair (leçon de #929), et que la garde montre 0 document moins masqué.
+- P2-570 (agent A ; script dans `bench/`) : fini quand le tableau 2 de #946 est rejoué avec `Dossier(regle: inclusion)` et un texte à trois établissements, écarts expliqués.
+- P2-571 (agent A ; script dans `bench/`, aucune modification de `lib/`) : fini quand un tableau donne les µs par lexème exécuté pour chaque famille, sur au moins 5 tailles, graine explicite.
+- P2-572 (agent C ; `pdf_graphics_source.dart`, tests) : fini quand E11 (`/F2 0 Tf`) et E12 (`<> Tj`) sont lus comme sur `main`, que les pièges de #921 restent refusés en moins de 1 s, et que le coût tient la décision 100.
