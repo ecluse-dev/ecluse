@@ -6,6 +6,7 @@ import 'communes_nom_exact.dart';
 import 'communes_par_departement.dart';
 import 'email_detector.dart';
 import 'etablissement_detector.dart';
+import 'french_first_names.dart';
 import 'identifiant_detector.dart';
 import 'name_detector.dart';
 import 'mots_neutres.dart';
@@ -306,6 +307,83 @@ final class AdresseDetector implements EntityDetector {
     '(?:$_particuleVoie)*$_motVoie'
     '(?:[ \\t-]+(?:$_particuleVoie)*$_motVoie){0,4}',
   );
+
+  /// Types d'établissement qui peuvent être le nom d'une voie (P2-521) : « rue
+  /// de la clinique Pasteur », « avenue de l'hôpital Nord ». Liste fermée,
+  /// minuscules (la forme capitalisée est déjà lue par [_patternSansCodePostal]).
+  static const _typesEtablissementDansVoie = [
+    'clinique', 'hôpital', 'hopital', 'foyer', 'résidence', 'residence',
+    'centre hospitalier', 'centre', 'maison de retraite', 'institut', 'lycée',
+    'lycee', 'ehpad', //
+  ];
+
+  /// Mot à majuscule initiale (nom propre) : sans le nombre admis par
+  /// [_motVoie], qui ferait lire « 12 rue de la clinique 2025 » comme une voie.
+  static const String _motPropreVoie = "[A-ZÀ-ÖØ-Þ][\\wÀ-ÿ'’-]*";
+
+  /// Voie en minuscules devant un type d'établissement (P2-521) : numéro + type
+  /// de voie + particule(s) + type d'établissement en minuscules + nom propre.
+  /// [_patternSansCodePostal] exige une majuscule dès le mot qui suit la
+  /// particule : « 12 rue de la clinique Pasteur » restait entièrement en clair
+  /// (mesure de la fiche, `main` avant P2-521), alors que la même rue suivie d'un
+  /// code postal était masquée. Règle qui n'AJOUTE que des entités : elle ne lit
+  /// que ce que l'autre motif laisse, et les empans déjà pris par une adresse
+  /// plus complète priment (`claimed`). Le groupe 1 porte le nom propre (jusqu'à
+  /// trois mots) ; [_finNomVoieEtablissement] en garde le début seulement.
+  static final RegExp _patternVoieEtablissement = RegExp(
+    '(?<![\\wÀ-ÿ])$_numero$_h*(?:,$_h*)?'
+    '(?:${_voiesSansCodePostal.map(_ci).join('|')})\\.?$_h+'
+    '(?:$_particuleVoie)+'
+    '(?:${_typesEtablissementDansVoie.map((t) => t.replaceAll(' ', '$_h+')).join('|')})'
+    '$_h+($_motPropreVoie(?:[ \\t]+$_motPropreVoie){0,2})',
+  );
+
+  /// Premiers mots d'un nom d'établissement qui en appellent un second (« Les
+  /// Tilleuls », « Saint Joseph », « Jean Moulin »).
+  static const Set<String> _liensDeNomVoie = {
+    'les', 'le', 'la', 'saint', 'sainte', 'jean', 'notre', 'val', 'clos',
+    'grand', 'grande', 'petit', 'petite', //
+  };
+
+  /// Seconds mots admis derrière n'importe quel premier mot (« Bellevue Nord »).
+  static const Set<String> _pointsCardinauxVoie = {
+    'nord', 'sud', 'est', 'ouest', 'centre', //
+  };
+
+  /// Longueur du nom propre de [nom] (groupe 1 de [_patternVoieEtablissement])
+  /// que l'adresse peut absorber. Le premier mot est toujours pris. Un mot
+  /// suivant ne l'est que s'il ne peut pas commencer le nom d'une personne :
+  /// ni civilité, ni prénom connu, et seulement derrière un lien de nom
+  /// (« Les », « Saint »…) ou comme point cardinal. Raison (contrôle de P2-521) :
+  /// avec trois mots libres, « résidence Les Glycines Mme Nadia Verdot » laissait
+  /// « Verdot » en clair, que `main` masquait avec « Mme Nadia ». Dans le doute
+  /// on s'arrête : le mot suivant reste à son détecteur.
+  static int _finNomVoieEtablissement(String nom) {
+    final mots = RegExp(r'\S+').allMatches(nom).toList();
+    var fin = mots.first.end;
+    for (var k = 1; k < mots.length; k++) {
+      final mot = mots[k].group(0)!;
+      final cle = normName(mot).toLowerCase();
+      if (_civilitesDeVoie.contains(cle) || frenchFirstNames.contains(cle)) {
+        break;
+      }
+      final precedent = normName(mots[k - 1].group(0)!).toLowerCase();
+      final admis = k == 1
+          ? _liensDeNomVoie.contains(precedent) ||
+              _pointsCardinauxVoie.contains(cle)
+          : _liensDeNomVoie.contains(normName(mots[0].group(0)!).toLowerCase());
+      if (!admis) break;
+      fin = mots[k].end;
+    }
+    return fin;
+  }
+
+  /// Civilités et titres (sans accent, sans point, en minuscules) : le mot qui
+  /// les suit est une personne, jamais la suite d'un nom de voie.
+  static const Set<String> _civilitesDeVoie = {
+    'm', 'mr', 'mme', 'mlle', 'mmes', 'dr', 'pr', 'me', 'madame', 'monsieur',
+    'mademoiselle', 'docteur', 'professeur', 'maitre', //
+  };
 
   /// Unités de mesure courantes (SI et posologie clinique) — un nombre à 5
   /// chiffres suivi d'une unité (« 10000 UI », « 20000 ML ») a exactement
@@ -1076,18 +1154,45 @@ final class AdresseDetector implements EntityDetector {
     // Adresse sans code postal (P2-56), en dernier : une adresse complète déjà
     // reconnue la contient.
     claimed.fige();
-    for (final match in _patternSansCodePostal.allMatches(text)) {
-      if (claimed.chevauche(match.start, match.end)) continue;
+    final sansCodePostal = [
+      for (final m in _patternSansCodePostal.allMatches(text))
+        (start: m.start, end: m.end, voisines: false),
+      for (final m in _patternVoieEtablissement.allMatches(text))
+        (
+          start: m.start,
+          // Le groupe 1 termine le motif : il commence à `m.end - longueur`.
+          end: m.end -
+              m.group(1)!.length +
+              _finNomVoieEtablissement(m.group(1)!),
+          voisines: true,
+        ),
+    ];
+    for (final (start: debut, end: fin, :voisines) in sansCodePostal) {
+      var start = debut, end = fin;
+      if (voisines) {
+        // Voie de P2-521 : une entité voisine (nom, établissement, identifiant)
+        // qui touche l'empan est englobée en entier, jamais coupée. Sans cela,
+        // `resolveOverlaps` gardait l'adresse et écartait l'entité entière :
+        // « impasse de la clinique Pasteur Marc Belier » laissait « Marc Belier »
+        // en clair, que `main` masquait (contrôle de P2-521).
+        for (final e in _entitesVoisines(text, start, end)) {
+          if (e.start < end && e.end > start) {
+            if (e.start < start) start = e.start;
+            if (e.end > end) end = e.end;
+          }
+        }
+      }
+      if (claimed.chevauche(start, end)) continue;
       results.add(
         DetectedEntity(
           type: EntityType.adresse,
-          start: match.start,
-          end: match.end,
-          value: match.group(0)!,
+          start: start,
+          end: end,
+          value: text.substring(start, end),
           confidence: 0.55,
         ),
       );
-      claimed.add(_Range(match.start, match.end));
+      claimed.add(_Range(start, end));
     }
 
     claimed.fige();

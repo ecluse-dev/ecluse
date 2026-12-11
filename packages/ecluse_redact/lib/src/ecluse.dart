@@ -22,6 +22,7 @@ import 'heuristics/minuscules_recapitalise_detector.dart';
 import 'heuristics/nom_minuscules_detector.dart';
 import 'heuristics/telephone_detector.dart';
 import 'coupures_de_nom.dart';
+import 'prolongation_particule.dart';
 import 'redact_result.dart';
 import 'risque.dart';
 import 'table_de_correspondance.dart';
@@ -302,12 +303,21 @@ abstract final class Ecluse {
     List<Detector> supplementaires = const [],
     Set<String> formesVerbales = const {},
     ReferenceDate? dateDeReference,
-  ]) async =>
-      _nomsApresCiviliteAbregee(
-        text,
-        await _detecterBase(text, etat, detectors, supplementaires,
-            formesVerbales, dateDeReference),
-      );
+  ]) async {
+    Future<List<DetectedEntity>> lecture() async => _nomsApresCiviliteAbregee(
+          text,
+          await _detecterBase(text, etat, detectors, supplementaires,
+              formesVerbales, dateDeReference),
+        );
+    // 3e reprise de #868 (décision 94) : la prolongation d'un nom à particule
+    // multiple (P2-489) est additive sur le RÉSULTAT FINAL. Lecture avec la
+    // prolongation (tête) ; si elle a changé un empan, lecture sans elle (main),
+    // et union : tout caractère masqué sans la prolongation reste masqué.
+    final temoin = TemoinProlongation();
+    final tete = await avecTemoin(temoin, lecture);
+    if (!temoin.appliquee) return tete;
+    return unionAdditive(await sansProlongation(lecture), tete);
+  }
 
   static Future<List<DetectedEntity>> _detecterBase(
     String text,

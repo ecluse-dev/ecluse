@@ -155,6 +155,25 @@ void main() {
       expect(m.text, 'myopathie de Duchenne');
     });
 
+    test(
+        'éponyme : catégorie « maladie rare », système et paliers inchangés '
+        '(P2-524)', () {
+      final m = extrait('Antécédents : myopathie de Duchenne.').single;
+      expect(m.eponyme, isTrue);
+      expect(m.categorie, 'maladie rare');
+      // Le système de la table reste celui de la mention : les paliers de
+      // généralisation, eux, ne bougent pas.
+      expect(m.systeme, 'neurologique');
+      expect(
+          paliersPathologie(m), ['maladie neurologique', 'maladie chronique']);
+    });
+
+    test('sans éponyme : catégorie de la table inchangée (P2-524)', () {
+      final m = extrait('Antécédents : myopathie.').single;
+      expect(m.eponyme, isFalse);
+      expect(m.categorie, 'affections neurologiques graves, épilepsie grave');
+    });
+
     test('civilité après « de » : pas un éponyme', () {
       final m = extrait('Antécédents : diabète de Mme Verdier.').single;
       expect(m.text, 'diabète');
