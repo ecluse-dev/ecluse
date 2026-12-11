@@ -1,0 +1,23 @@
+diff --git a/packages/ecluse_redact/lib/src/heuristics/etablissement_detector.dart b/packages/ecluse_redact/lib/src/heuristics/etablissement_detector.dart
+index f1ab0bd8..e3eec2ca 100644
+--- a/packages/ecluse_redact/lib/src/heuristics/etablissement_detector.dart
++++ b/packages/ecluse_redact/lib/src/heuristics/etablissement_detector.dart
+@@ -272,6 +272,18 @@ final class EtablissementDetector implements EntityDetector {
+     'RESIDENCE',
+     'FOYER',
+     'CLINIQUE',
++    'CENTRE',
++    'HÔPITAL',
++    'HOPITAL',
++    'LYCÉE',
++    'LYCEE',
++    'ÉCOLE',
++    'ECOLE',
++    'COLLÈGE',
++    'COLLEGE',
++    'INSTITUT',
++    'CRÈCHE',
++    'CRECHE',
+   ];
+ 
+   /// Mots outils, en capitales, qui ferment un nom d'établissement écrit en

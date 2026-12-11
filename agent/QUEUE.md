@@ -609,7 +609,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-539 | mesure | Sur-masquage accepté non rejoué (LIMITES.md B5 à B7 : adresses avec un type d'établissement, mots d'usage après un type, option « date + âge ») : taux sur main, chemin Ecluse.redact | — | fusionnée |
 | P2-540 | mesure | Empan `etablissement` qui absorbe le récit (« foyer après la sortie », « SSIAD se coordonnent… ») : nombre moyen de mots absorbés par type et sigle, sur main | — | fusionnée |
 | P2-541 | mesure | Brancher le corpus de témoins de P2-533 dans bench/etat.sh : une ligne par famille (mots masqués / mots) | — | fusionnée |
-| P2-542 | mesure | CENTRE, HÔPITAL, LYCÉE… en capitales suivis d'un mot (« CENTRE VILLE ») : taux de faux positifs par type sur Ecluse.redact, avec et sans une extension de la règle de P2-537 | — | à faire |
+| P2-542 | mesure | CENTRE, HÔPITAL, LYCÉE… en capitales suivis d'un mot (« CENTRE VILLE ») : taux de faux positifs par type sur Ecluse.redact, avec et sans une extension de la règle de P2-537 | — | fusionnée |
 | P2-543 | mesure | Nom de famille isolé après « avec » ou un mot du récit, hors type d'établissement : fuite et budget de faux positifs par forme sur Ecluse.redact | — | à faire |
 | P2-544 | code | « foyer Entre Loue et Doubs » en minuscules laissé en partie en clair (limite écrite dans #906) ; règle qui AJOUTE du masquage | — | à faire |
 | P2-545 | code | Nom de famille isolé après « avec » en clair sur main (#909 : 60/60 en casse normale) ; règle qui AJOUTE du masquage | P2-543 | à faire |
