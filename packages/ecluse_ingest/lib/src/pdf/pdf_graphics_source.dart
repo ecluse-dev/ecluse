@@ -790,6 +790,25 @@ final class _Open implements PdfOpenDocument {
         for (final name in used) {
           final state = cos.resolve(states[name]);
           if (state is! CosDictionary) continue;
+          // Police choisie par l'état graphique (`/Font [police corps]`,
+          // P2-530) : une Type3 y est mesurée et jugée comme si le contenu
+          // la nommait par `Tf`. Compte rendu de l'agent C sur #882 (sonde
+          // de #859, « T3 posée par `gs` ») : la même Type3 dont un glyphe
+          // affiche du texte était refusée choisie par `Tf`, acceptée
+          // choisie par `gs`, et le texte du glyphe absent. `pdf_graphics`
+          // 16.2.0 n'applique pas cette entrée (relu dans son code) ; la
+          // règle n'ajoute que des refus, et ne change rien à ce qu'elle lit.
+          final stateFont = cos.resolve(state['Font']);
+          if (stateFont is CosArray && stateFont.length > 0) {
+            final font = cos.resolve(stateFont[0]);
+            final subtype = font is CosDictionary ? font['Subtype'] : null;
+            if (font is CosDictionary &&
+                subtype is CosName &&
+                subtype.value == 'Type3') {
+              type3(font, resources, depth);
+              if (content != null && !type3CitesResource) checkGlyphs(font);
+            }
+          }
           final mask = cos.resolve(state['SMask']);
           if (mask is! CosDictionary) continue;
           final group = cos.resolve(mask['G']);
