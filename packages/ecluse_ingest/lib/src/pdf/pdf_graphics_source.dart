@@ -18,6 +18,7 @@ final class PdfGraphicsTextSource implements PdfTextSource {
     this.maxDecodedBytesTotal = 128 * 1024 * 1024,
     this.work,
     this.maxFormExecutionsPerPage = 200000,
+    this.maxTokensPerPage = 1000000,
   });
 
   /// Octets décodés au plus pour une page : ses flux de contenu et les
@@ -48,11 +49,28 @@ final class PdfGraphicsTextSource implements PdfTextSource {
   /// lus en plus de 3 s ou jamais, sont refusés avec motif.
   final int maxFormExecutionsPerPage;
 
+  /// Lexèmes (opérateurs et opérandes) au plus dans les contenus d'une page
+  /// et de ses formulaires, motifs et masques mesurés (P2-503, décision 97).
+  ///
+  /// Le plafond d'octets décodés borne les octets, pas le travail de
+  /// l'interpréteur de la bibliothèque, ni sa mémoire : sonde P2-499, § 3,
+  /// 30 Ko compressés de `q` montaient à 4 Go, 4,3 millions de `(A) Tj`
+  /// étaient lus en 11 s, 1,9 million de `[(A) -1 (B)] TJ` en 16 s. Le
+  /// coût de lecture y suit le nombre de lexèmes (de 1,0 à 1,4 µs chacun
+  /// pour ces trois formes) : un million de lexèmes, soit cent fois une page
+  /// de texte dense, se lit en moins de 1,5 s sur la même machine.
+  final int maxTokensPerPage;
+
   @override
   PdfOpenDocument open(Uint8List bytes) {
     try {
-      return _Open(PdfDocument.open(bytes), maxDecodedBytesPerPage,
-          maxDecodedBytesTotal, work, maxFormExecutionsPerPage);
+      return _Open(
+          PdfDocument.open(bytes),
+          maxDecodedBytesPerPage,
+          maxDecodedBytesTotal,
+          work,
+          maxFormExecutionsPerPage,
+          maxTokensPerPage);
     } on CosPasswordException {
       throw const PdfSourceException(encrypted: true);
     } catch (_) {
@@ -131,13 +149,14 @@ int pdfColorWalkSteps = 0;
 
 final class _Open implements PdfOpenDocument {
   _Open(this._doc, this._maxPerPage, this._maxTotal, this._work,
-      this._maxFormRuns);
+      this._maxFormRuns, this._maxTokens);
 
   final PdfDocument _doc;
   final PdfMeasureWork? _work;
   final int _maxPerPage;
   final int _maxTotal;
   final int _maxFormRuns;
+  final int _maxTokens;
 
   /// Flux déjà comptés dans [_decodedTotal] (identité des objets).
   final Set<CosStream> _countedForDocument = Set.identity();
@@ -539,6 +558,17 @@ final class _Open implements PdfOpenDocument {
     // Exécutions de formulaires entraînées par une exécution de chaque
     // formulaire, par ressources héritées ([nested], P2-502).
     final runsOf = Map<CosStream, Map<CosDictionary, int>>.identity();
+    // Lexèmes des contenus de la page (P2-503) : par flux, pour une nouvelle
+    // citation du même flux, et en tout.
+    final tokensOf = Map<CosStream, int>.identity();
+    var pageTokens = 0;
+    void addTokens(CosStream stream, Uint8List bytes) {
+      final n = tokensOf[stream] ??=
+          contentTokenCount(bytes, _maxTokens - pageTokens + 1);
+      pageTokens += n;
+      if (pageTokens > _maxTokens) throw const PdfTooManyOperators();
+    }
+
     var pageBytes = 0;
     var newForDocument = 0;
 
@@ -860,6 +890,11 @@ final class _Open implements PdfOpenDocument {
       final Uint8List? bytes = sizes.containsKey(object)
           ? formBytes[object]
           : (formBytes[object] = measure(object));
+      // Exécuté comme du contenu : ses lexèmes comptent pour la page, une
+      // fois par marche (P2-503).
+      if (bytes != null && !tokensOf.containsKey(object)) {
+        addTokens(object, bytes);
+      }
       // Illisible ici : tout ce qu'il pourrait citer est compté (prudence).
       final runs = plus(
           1, walk(bytes == null ? null : [bytes], inner, depth + 1, inMask));
@@ -990,6 +1025,11 @@ final class _Open implements PdfOpenDocument {
         // son séparateur.
         pageBytes += known + 1;
         if (pageBytes > _maxPerPage) throw const PdfDecodedTooLarge();
+        final tokens = tokensOf[stream];
+        if (tokens != null) {
+          pageTokens += tokens;
+          if (pageTokens > _maxTokens) throw const PdfTooManyOperators();
+        }
         return;
       }
       final bytes = measure(stream);
@@ -997,6 +1037,7 @@ final class _Open implements PdfOpenDocument {
         opaque = true;
       } else {
         parts.add(bytes);
+        addTokens(stream, bytes);
       }
     }
 
@@ -1588,6 +1629,361 @@ bool _mayShowText(Uint8List content) {
   }
   return false;
 }
+
+/// Nombre de lexèmes d'un flux de contenu [bytes] (P2-503) : opérateurs,
+/// nombres, noms, chaînes littérales et hexadécimales, délimiteurs de
+/// tableau (`[`, `]`), de dictionnaire (`<<`, `>>`) et accolades, comptés
+/// chacun pour un ; blancs et commentaires non comptés. Arrêt dès que le
+/// compte atteint [limit] : la relecture d'un contenu trop chargé s'arrête
+/// au budget.
+///
+/// Pourquoi les délimiteurs comptent (reprise de #910) : la bibliothèque
+/// construit un objet par `[` ou `<<` et exécute `{` et `}` comme des
+/// opérateurs. Non comptés, 30 Mo de `[]` coûtaient 4 s et près d'1 Go par
+/// page sans refus. Un `>` ou un `)` isolé compte aussi : la bibliothèque
+/// s'y arrête, le compter ne retire rien.
+///
+/// Les données d'une image en ligne sont sautées comme le fait la
+/// bibliothèque (`pdf_cos`, `ContentStreamParser`) : seulement après un
+/// opérateur `BI` hors de tout tableau et dictionnaire, au premier `ID` de
+/// même niveau, jusqu'à la fin que retient la bibliothèque (voir plus bas).
+/// Sinon un octet `(` de
+/// l'image ferait lire la suite comme une chaîne, et compter trop peu. Un
+/// `ID` ailleurs (seul, dans un tableau, après un `BI` que la bibliothèque
+/// ignore dans un tableau) est un opérateur ordinaire : il compte pour un et
+/// la suite est comptée. Avant la reprise, tout lexème `ID` arrêtait le
+/// compte jusqu'à un `EI` absent (le témoin `gros_q_30Mo` précédé de
+/// `ID⏎` épuisait la mémoire sans refus).
+///
+/// Fin des données (reprise 2 de #910), règle de `pdf_cos` 16.2.0
+/// (`_inlineImageEnd`, code lu) : un seul blanc, ou `␍⏎`, après `ID` ; pour
+/// une image DCT (`/Filter`, à défaut `/F`, valant `/DCT` ou `/DCTDecode`,
+/// seul ou dans un tableau), le premier `EI` après la fin du JPEG (`FF D9`),
+/// blancs sautés, même collé à `FF D9` ; sinon, ou sans cette fin, le premier
+/// `EI` précédé d'un blanc (ou en tête des données) et suivi d'un blanc ou
+/// de la fin du flux. Avant, le lexique exigeait toujours un blanc avant `EI`
+/// et acceptait un délimiteur après : une image DCT dont l'`EI` est collé à
+/// `FF D9` (43 octets) lui faisait sauter le reste du flux, que la
+/// bibliothèque exécute (le témoin `gros_q_30Mo` ainsi précédé épuisait la
+/// mémoire sans refus). Un test tiré au hasard compare ce compte au nombre
+/// d'opérations que lit le curseur de la bibliothèque : il doit le majorer.
+int contentTokenCount(Uint8List bytes, int limit) {
+  final n = bytes.length;
+  // Table de classes des octets (1 blanc, 2 délimiteur, 0 régulier) : une
+  // lecture par octet plutôt qu'une suite de comparaisons.
+  final cls = _lexClass;
+  var count = 0;
+  var i = 0;
+  // Profondeur de tableau et de dictionnaire : `BI` et `ID` n'ouvrent une
+  // image en ligne qu'au niveau des opérateurs.
+  var arrays = 0;
+  var dicts = 0;
+  // Après un `BI` au niveau des opérateurs, jusqu'à son `ID`.
+  var image = false;
+  // Dictionnaire de l'image en cours, lu comme `pdf_cos` le range : clé
+  // attendue ou valeur attendue, et filtres vus (reprise 2 de #910).
+  final img = _InlineImageDict();
+  // Dernière recherche de fin de JPEG (`FF D9`), pour qu'une suite d'images
+  // DCT ne relise pas le flux à chaque fois : position de départ, position
+  // trouvée (ou -1 : aucune après le départ).
+  var jpegFrom = n + 1;
+  var jpegAt = -1;
+  while (i < n && count < limit) {
+    final b = bytes[i];
+    if (cls[b] == 1) {
+      i++;
+    } else if (b == 0x25) {
+      // Commentaire, jusqu'à la fin de ligne.
+      while (i < n && bytes[i] != 0x0A && bytes[i] != 0x0D) {
+        i++;
+      }
+    } else if (b == 0x28) {
+      // Chaîne littérale : parenthèses équilibrées, `\` échappe un octet.
+      var depth = 1;
+      i++;
+      while (i < n && depth > 0) {
+        final c = bytes[i];
+        if (c == 0x5C) {
+          i += 2;
+          continue;
+        }
+        if (c == 0x28) depth++;
+        if (c == 0x29) depth--;
+        i++;
+      }
+      count++;
+      if (image && arrays == 0 && dicts == 0) img.value(dct: false);
+    } else if (b == 0x3C) {
+      if (i + 1 < n && bytes[i + 1] == 0x3C) {
+        i += 2; // début de dictionnaire
+        if (image && arrays == 0 && dicts == 0) img.open(array: false);
+        dicts++;
+      } else {
+        // Chaîne hexadécimale.
+        i++;
+        while (i < n && bytes[i] != 0x3E) {
+          i++;
+        }
+        i++;
+        if (image && arrays == 0 && dicts == 0) img.value(dct: false);
+      }
+      count++;
+    } else if (b == 0x3E) {
+      if (i + 1 < n && bytes[i + 1] == 0x3E) {
+        i += 2; // fin de dictionnaire
+        if (dicts > 0) dicts--;
+        if (image && arrays == 0 && dicts == 0) img.close();
+      } else {
+        i++;
+      }
+      count++;
+    } else if (b == 0x5B) {
+      i++;
+      if (image && arrays == 0 && dicts == 0) img.open(array: true);
+      arrays++;
+      count++;
+    } else if (b == 0x5D) {
+      i++;
+      if (arrays > 0) arrays--;
+      if (image && arrays == 0 && dicts == 0) img.close();
+      count++;
+    } else if (b == 0x7B || b == 0x7D || b == 0x29) {
+      // Accolades : opérateurs pour la bibliothèque ; `)` isolé : arrêt.
+      i++;
+      count++;
+      if (arrays == 0 && dicts == 0) image = false;
+    } else {
+      // Nom (`/…`) ou lexème régulier : nombre, opérateur, booléen.
+      final start = i;
+      i++;
+      while (i < n && cls[bytes[i]] == 0) {
+        i++;
+      }
+      count++;
+      final len = i - start;
+      // Chemin rapide : hors dictionnaire d'image, seul un lexème de deux
+      // octets (`BI`, `ID`) peut changer l'état.
+      if (!image && len != 2) continue;
+      if (b == 0x2F) {
+        // Nom : clé ou valeur du dictionnaire de l'image, ou élément d'un
+        // tableau de filtres.
+        if (image) {
+          if (arrays == 0 && dicts == 0) {
+            img.name(bytes, start + 1, i);
+          } else if (arrays == 1 && dicts == 0) {
+            img.arrayItem(bytes, start + 1, i);
+          }
+        }
+      } else if (arrays != 0 || dicts != 0) {
+        // Lexème dans un tableau ou un dictionnaire : ni `BI` ni `ID` d'une
+        // image en ligne.
+      } else if (b == 0x2B ||
+          b == 0x2D ||
+          b == 0x2E ||
+          (b >= 0x30 && b <= 0x39)) {
+        // Nombre.
+        if (image) img.value(dct: false);
+      } else if (len == 2 && b == 0x42 && bytes[start + 1] == 0x49) {
+        image = true; // `BI`
+        img.reset();
+      } else if (len == 2 && b == 0x49 && bytes[start + 1] == 0x44 && image) {
+        // `ID` d'une image en ligne : données sautées jusqu'à la fin que
+        // retient `pdf_cos` (`_inlineImageEnd`).
+        image = false;
+        // Un seul blanc (ou ␍⏎) sépare `ID` des données.
+        var data = i;
+        if (data < n && _blank(bytes[data])) {
+          data += bytes[data] == 0x0D && data + 1 < n && bytes[data + 1] == 0x0A
+              ? 2
+              : 1;
+        }
+        var end = -1;
+        if (img.dct) {
+          // Image DCT : premier `EI` après la fin du JPEG, blancs sautés,
+          // même collé à `FF D9`.
+          if (data < jpegFrom || (jpegAt >= 0 && jpegAt < data)) {
+            jpegFrom = data;
+            jpegAt = -1;
+            for (var p = data; p + 1 < n; p++) {
+              if (bytes[p] == 0xFF && bytes[p + 1] == 0xD9) {
+                jpegAt = p;
+                break;
+              }
+            }
+          }
+          if (jpegAt >= 0) {
+            final after = jpegAt + 2;
+            var p = after;
+            while (p < n && _blank(bytes[p])) {
+              p++;
+            }
+            if (_eiAt(bytes, after, p)) end = p;
+          }
+        }
+        if (end < 0) {
+          // Sinon : premier `EI` précédé d'un blanc (ou en tête des données)
+          // et suivi d'un blanc ou de la fin du flux.
+          for (var p = data; p + 1 < n; p++) {
+            if (_eiAt(bytes, data, p)) {
+              end = p;
+              break;
+            }
+          }
+        }
+        // Sans fin, la bibliothèque s'arrête sur une erreur : plus rien
+        // n'est exécuté.
+        i = end < 0 ? n : end + 2;
+        count++;
+      } else if (image && !_isLiteralKeyword(bytes, start, len)) {
+        // Tout autre opérateur au niveau des opérateurs referme le
+        // dictionnaire d'une image en ligne (la bibliothèque s'y arrête) :
+        // compter la suite plutôt que la sauter.
+        image = false;
+      } else if (image) {
+        img.value(dct: false); // `true`, `false`, `null`
+      }
+    }
+  }
+  return count;
+}
+
+bool _blank(int b) =>
+    b == 0x20 || b == 0x0A || b == 0x0D || b == 0x09 || b == 0x0C || b == 0;
+
+/// `EI` à la position [p] : précédé d'un blanc ou en tête des données
+/// ([dataStart]), suivi d'un blanc ou de la fin du flux. Règle de `pdf_cos`
+/// 16.2.0 (`ContentStreamParser._eiAt`) : un délimiteur après `EI` ne
+/// termine pas l'image.
+bool _eiAt(Uint8List bytes, int dataStart, int p) {
+  final n = bytes.length;
+  if (p + 2 > n || bytes[p] != 0x45 || bytes[p + 1] != 0x49) return false;
+  return (p == dataStart || _blank(bytes[p - 1])) &&
+      (p + 2 >= n || _blank(bytes[p + 2]));
+}
+
+/// Dictionnaire d'une image en ligne, lu au fil des lexèmes, pour savoir si
+/// `pdf_cos` y verra un filtre DCT (`_hasDctFilter`) : `/Filter`, à défaut
+/// `/F`, valant `/DCTDecode` ou `/DCT`, ou un tableau qui en contient un.
+/// Une clé répétée remplace la précédente, comme dans la bibliothèque. Les
+/// noms sont décodés (`#xx`) comme le fait son lexique.
+class _InlineImageDict {
+  // Valeur attendue : 0 aucune (clé attendue), 1 de `/Filter`, 2 de `/F`,
+  // 3 d'une autre clé.
+  int _pending = 0;
+  // Valeur composée en cours (tableau ou dictionnaire) : clé et nature.
+  int _composite = 0;
+  bool _compositeIsArray = false;
+  bool _filterSeen = false;
+  bool _filterDct = false;
+  bool _fSeen = false;
+  bool _fDct = false;
+
+  void reset() {
+    _pending = 0;
+    _composite = 0;
+    _filterSeen = _filterDct = _fSeen = _fDct = false;
+  }
+
+  /// Filtre DCT retenu par la bibliothèque.
+  bool get dct => _filterSeen ? _filterDct : _fSeen && _fDct;
+
+  void _set(int key, bool dct) {
+    if (key == 1) {
+      _filterSeen = true;
+      _filterDct = dct;
+    } else if (key == 2) {
+      _fSeen = true;
+      _fDct = dct;
+    }
+  }
+
+  /// Valeur simple (nombre, chaîne, booléen) au premier niveau.
+  void value({required bool dct}) {
+    _set(_pending, dct);
+    _pending = 0;
+  }
+
+  /// Nom au premier niveau du dictionnaire : clé, ou valeur de la clé.
+  void name(Uint8List bytes, int start, int end) {
+    if (_pending == 0) {
+      _pending = _nameIs(bytes, start, end, 'Filter')
+          ? 1
+          : _nameIs(bytes, start, end, 'F')
+              ? 2
+              : 3;
+    } else {
+      value(dct: _isDctName(bytes, start, end));
+    }
+  }
+
+  /// Début d'une valeur tableau ou dictionnaire au premier niveau.
+  void open({required bool array}) {
+    _composite = _pending;
+    _compositeIsArray = array;
+    _set(_pending, false);
+    _pending = 0;
+  }
+
+  /// Nom au premier niveau d'un tableau valeur : un filtre DCT y suffit.
+  void arrayItem(Uint8List bytes, int start, int end) {
+    if (_compositeIsArray && _isDctName(bytes, start, end)) {
+      _set(_composite, true);
+    }
+  }
+
+  /// Fin de la valeur composée.
+  void close() {
+    _composite = 0;
+  }
+
+  static bool _isDctName(Uint8List bytes, int start, int end) =>
+      _nameIs(bytes, start, end, 'DCT') ||
+      _nameIs(bytes, start, end, 'DCTDecode');
+
+  /// Le nom aux octets [start] à [end] (sans `/`) vaut [want] une fois les
+  /// `#xx` décodés, comme `CosLexer._nameWithEscapes`.
+  static bool _nameIs(Uint8List bytes, int start, int end, String want) {
+    var k = 0;
+    var p = start;
+    while (p < end) {
+      var c = bytes[p++];
+      if (c == 0x23 && p + 1 < bytes.length) {
+        final h1 = _hex(bytes[p]);
+        final h2 = _hex(bytes[p + 1]);
+        if (h1 >= 0 && h2 >= 0) {
+          c = (h1 << 4) | h2;
+          p += 2;
+        }
+      }
+      if (k >= want.length || want.codeUnitAt(k) != c) return false;
+      k++;
+    }
+    return k == want.length;
+  }
+
+  static int _hex(int c) {
+    if (c >= 0x30 && c <= 0x39) return c - 0x30;
+    if (c >= 0x41 && c <= 0x46) return c - 0x37;
+    if (c >= 0x61 && c <= 0x66) return c - 0x57;
+    return -1;
+  }
+}
+
+/// `true`, `false` ou `null` aux octets [start] à [start] + [len] : des
+/// valeurs, pas des opérateurs.
+bool _isLiteralKeyword(Uint8List bytes, int start, int len) {
+  for (final w in _literalKeywords) {
+    if (w.length != len) continue;
+    var k = 0;
+    while (k < len && bytes[start + k] == w.codeUnitAt(k)) {
+      k++;
+    }
+    if (k == len) return true;
+  }
+  return false;
+}
+
+const List<String> _literalKeywords = ['true', 'false', 'null'];
 
 /// Caractères qui terminent un nom PDF : blancs et délimiteurs du lexique
 /// de `pdf_cos` (`CosLexer.isWhitespace`, `isDelimiter`).

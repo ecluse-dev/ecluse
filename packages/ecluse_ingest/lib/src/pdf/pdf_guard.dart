@@ -53,6 +53,7 @@ const String pdfRefusalTooDeep = 'imbrication_excessive';
 const String pdfRefusalType3CitesResource = 'type3_ressource_citee';
 const String pdfRefusalSoftMaskText = 'texte_masque_souple';
 const String pdfRefusalTooManyFormRuns = 'plafond_executions_formulaires';
+const String pdfRefusalTooManyOperators = 'plafond_operateurs';
 
 /// Refus d'un PDF : [code] est le motif stable, [reason] le message affiché.
 IngestRefused _refuse(String code, String message) =>
@@ -179,6 +180,14 @@ IngestResult ingestPdf(
         'PDF dont les éléments graphiques se dessinent les uns les autres '
         'un trop grand nombre de fois (protection contre l\'épuisement de '
         'la mémoire) : document refusé.',
+      );
+    } on PdfTooManyOperators {
+      // Message fixe : aucun nombre ni contenu lu dans le fichier (P2-503).
+      return _refuse(
+        pdfRefusalTooManyOperators,
+        'PDF dont une page porte un nombre excessif d\'instructions de '
+        'dessin (protection contre l\'épuisement de la mémoire) : document '
+        'refusé.',
       );
     } catch (_) {
       return _malformed();

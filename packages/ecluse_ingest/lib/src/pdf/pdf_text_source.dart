@@ -118,6 +118,14 @@ final class PdfTooManyFormRuns implements Exception {
   const PdfTooManyFormRuns();
 }
 
+/// Les contenus d'une page (et des formulaires, motifs et masques qu'elle
+/// exécute) comptent plus de lexèmes que le budget (P2-503, décision 97) :
+/// sous le plafond d'octets, 30 Ko compressés de `q` montaient à 4 Go
+/// (sonde P2-499, § 3).
+final class PdfTooManyOperators implements Exception {
+  const PdfTooManyOperators();
+}
+
 /// Le délai de lecture est dépassé hors de la boucle des pages.
 final class PdfReadTooSlow implements Exception {
   const PdfReadTooSlow();
