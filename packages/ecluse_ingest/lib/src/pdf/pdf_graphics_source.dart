@@ -407,6 +407,18 @@ final class _Open implements PdfOpenDocument {
   /// la nomme est refusée, et le document avec elle.
   final Set<CosDictionary> _type3Judged = Set.identity();
 
+  /// Lexèmes de chaque procédure de glyphe Type3 mesurée (P2-555), pour le
+  /// document, comptés sur les octets de la mesure : une procédure reprise
+  /// du cache sur une page suivante n'est ni redécodée ni relue. Compte
+  /// arrêté juste au-dessus du budget d'une page : il suffit à refuser sur
+  /// toute page, et le lexique ne relit jamais plus d'un million de
+  /// lexèmes d'un glyphe de 30 Mo.
+  final Map<CosStream, int> _glyphTokens = Map.identity();
+
+  /// Code → procédure de glyphe de chaque police Type3, par `/Encoding
+  /// /Differences` (P2-555), pour le document.
+  final Map<CosDictionary, Map<int, CosStream>> _type3Procs = Map.identity();
+
   /// Profils de sortie du document : le flux `/DestOutputProfile` de chaque
   /// entrée de `/OutputIntents` du catalogue (P2-529).
   ///
@@ -669,6 +681,11 @@ final class _Open implements PdfOpenDocument {
     // garde son motif.
     var type3CitesResource = false;
 
+    // Polices Type3 que la bibliothèque peut exécuter sur la page : nommées
+    // dans un contenu lu, ou dans les ressources de la page quand son
+    // contenu n'a pas pu être lu ici (P2-555, [glyphTokens]).
+    final type3Named = Set<CosDictionary>.identity();
+
     // Un contenu exécuté pour calculer un masque souple (groupe `/G` d'un
     // `/SMask`, et ce qu'il dessine) affiche du texte (P2-518) : refus levé
     // après la marche de la page, comme le précédent.
@@ -750,6 +767,67 @@ final class _Open implements PdfOpenDocument {
       _type3Judged.add(font);
     }
 
+    // Lexèmes exécutés par les glyphes des polices Type3 [fonts] sur la
+    // page, ajoutés au budget de P2-503 (P2-555). Sonde de #910, 2e
+    // passage : la bibliothèque exécute la procédure d'un glyphe comme un
+    // contenu, et le budget ne la voyait pas ; un glyphe de 15 000 000 × `q`
+    // affiché une fois était refusé `malforme` après 13 s et 3 Go, un glyphe
+    // de 1,1 million de lexèmes était lu.
+    //
+    // - Ne compte que la procédure d'un code de `/Encoding /Differences`
+    //   (seul lien code → procédure de `pdf_graphics` 16.2.0,
+    //   `_loadType3Procs`) dont l'octet apparaît dans une chaîne des contenus
+    //   de la page ([stringByteCounts]), toutes polices confondues, ou d'un
+    //   formulaire, motif ou groupe de masque mesuré (un formulaire hérite de
+    //   la police de son appelant). Un glyphe jamais affiché (sonde sur
+    //   #859, 30 Mo) ne coûte rien.
+    // - Une fois par code et par page : `pdf_graphics` (`_drawType3Glyph`)
+    //   garde le glyphe exécuté et le réimprime pour chaque affichage dans le
+    //   même état (sonde de #910, 1er passage : un glyphe dessiné 1 et 20
+    //   fois coûtait autant). NON COUVERT : il le ré-exécute pour un autre
+    //   état (taille, matrice, couleur, alpha, épaisseur), sous un motif ou
+    //   un masque souple, et au-delà de 1 024 glyphes gardés ; compter chaque
+    //   affichage refusait une Type3 vectorielle saine (3 500 caractères de
+    //   glyphes de 337 lexèmes, lue en 3 ms sur `main`).
+    // - Le relevé des chaînes n'est fait que si la page nomme une Type3 : un
+    //   PDF sans Type3 ne paie rien.
+    void glyphTokens(Set<CosDictionary> fonts, List<Uint8List> parts,
+        Iterable<Uint8List?> forms) {
+      List<int>? counts;
+      List<int> shown() {
+        if (counts != null) return counts!;
+        final c = List<int>.filled(256, 0);
+        for (final part in parts) {
+          stringByteCounts(part, c);
+        }
+        for (final form in forms) {
+          if (form != null) stringByteCounts(form, c);
+        }
+        return counts = c;
+      }
+
+      for (final font in fonts) {
+        final procs = _type3Procs[font] ??= _type3CodeProcs(font);
+        if (procs.isEmpty) continue;
+        final codes = shown();
+        for (final MapEntry(key: code, value: stream) in procs.entries) {
+          if (codes[code] == 0) continue;
+          pageTokens += _glyphTokens[stream] ??= () {
+            // Mesurée plus tôt par un autre chemin (programme de police,
+            // formulaire) : décodée une fois de plus sous le plafond de la
+            // page, comme dans [checkGlyphs] ; illisible ici, la
+            // bibliothèque la lit vide.
+            final decoded =
+                decodeBounded(stream, _maxPerPage, resolve: cos.resolve);
+            _work?.ruleDecodedBytes += decoded.size;
+            final bytes = decoded.bytes;
+            return bytes == null ? 0 : contentTokenCount(bytes, _maxTokens + 1);
+          }();
+          if (pageTokens > _maxTokens) throw const PdfTooManyOperators();
+        }
+      }
+    }
+
     // Police Type3 [font] (voir plus haut) : procédures mesurées, ressources
     // parcourues. Chaque procédure est relue par [glyphCitesResource] sur
     // les octets de sa mesure (P2-498), une fois pour le document, que la
@@ -773,6 +851,11 @@ final class _Open implements PdfOpenDocument {
               onDecoded: stream is! CosStream
                   ? null
                   : (bytes) {
+                      // Lexèmes de la procédure (P2-555), sur les octets de
+                      // la mesure.
+                      _glyphTokens[stream] ??= bytes == null
+                          ? 0
+                          : contentTokenCount(bytes, _maxTokens + 1);
                       if (type3CitesResource ||
                           _glyphCites.containsKey(stream)) {
                         return;
@@ -827,6 +910,7 @@ final class _Open implements PdfOpenDocument {
         if (subtype is CosName && subtype.value == 'Type3') {
           type3(font, resources, depth);
           if (content != null && !type3CitesResource) checkGlyphs(font);
+          if (content != null || depth == 0) type3Named.add(font);
         }
       }
     }
@@ -1067,10 +1151,41 @@ final class _Open implements PdfOpenDocument {
     }
     _decodedTotal += newForDocument;
     if (type3CitesResource) throw const PdfType3CitesResource();
+    // Lexèmes des glyphes Type3 (P2-555), après le jugement P2-498 : une
+    // page condamnée pour une citation garde son motif.
+    if (type3Named.isNotEmpty) {
+      glyphTokens(type3Named, parts, formBytes.values);
+    }
     if (softMaskText) throw const PdfSoftMaskText();
   }
 
   /// Opérateur `BI` (image en ligne) isolé par des blancs.
+  /// Code (0 à 255) → procédure de glyphe de la police Type3 [font], par
+  /// `/Encoding /Differences` seulement, comme `pdf_graphics` 16.2.0
+  /// (`PdfFontInfo._loadType3Procs`) : un code hors de `/Differences`
+  /// n'exécute aucune procédure (P2-555).
+  Map<int, CosStream> _type3CodeProcs(CosDictionary font) {
+    final cos = _doc.cos;
+    final procs = cos.resolve(font['CharProcs']);
+    final encoding = cos.resolve(font['Encoding']);
+    if (procs is! CosDictionary || encoding is! CosDictionary) return const {};
+    final differences = cos.resolve(encoding['Differences']);
+    if (differences is! CosArray) return const {};
+    final result = <int, CosStream>{};
+    var code = 0;
+    for (final item in differences.items) {
+      final resolved = cos.resolve(item);
+      if (resolved is CosInteger) {
+        code = resolved.value;
+      } else if (resolved is CosName) {
+        final proc = cos.resolve(procs[resolved.value]);
+        if (proc is CosStream && code >= 0 && code < 256) result[code] = proc;
+        code++;
+      }
+    }
+    return result;
+  }
+
   static bool _hasInlineImage(Uint8List c) {
     bool blank(int b) =>
         b == 0x20 || b == 0x0A || b == 0x0D || b == 0x09 || b == 0x0C;
@@ -1628,6 +1743,115 @@ bool _mayShowText(Uint8List content) {
     }
   }
   return false;
+}
+
+/// Ajoute à [counts] (256 compteurs) chaque octet des chaînes de [bytes],
+/// littérales `( )` et hexadécimales `< >`, décodé comme le lit `pdf_cos` :
+/// les codes que la bibliothèque peut afficher (P2-555).
+///
+/// Relevé large, sans lexique complet : un commentaire ou les données d'une
+/// image en ligne qui contiennent `(` ou `<` font compter des octets de
+/// trop, jamais de moins. Une parenthèse ouverte à tort englobe les vraies
+/// chaînes qui suivent (équilibrées ou échappées, elles ne la ferment pas)
+/// et leurs octets sont comptés ; une chaîne hexadécimale s'arrête au
+/// premier octet qui n'est ni chiffre hexadécimal ni blanc, sans l'avaler.
+void stringByteCounts(Uint8List bytes, List<int> counts) {
+  final n = bytes.length;
+  var i = 0;
+  while (i < n) {
+    final b = bytes[i];
+    if (b == 0x28) {
+      var depth = 1;
+      i++;
+      while (i < n) {
+        final c = bytes[i];
+        if (c == 0x5C) {
+          i++;
+          if (i >= n) break;
+          final e = bytes[i];
+          i++;
+          switch (e) {
+            case 0x6E:
+              counts[0x0A]++;
+            case 0x72:
+              counts[0x0D]++;
+            case 0x74:
+              counts[0x09]++;
+            case 0x62:
+              counts[0x08]++;
+            case 0x66:
+              counts[0x0C]++;
+            case 0x0D:
+              // Fin de ligne échappée : rien n'est affiché.
+              if (i < n && bytes[i] == 0x0A) i++;
+            case 0x0A:
+              break;
+            default:
+              if (e >= 0x30 && e <= 0x37) {
+                // Octal, un à trois chiffres.
+                var v = e - 0x30;
+                for (var k = 0; k < 2 && i < n; k++) {
+                  final d = bytes[i];
+                  if (d < 0x30 || d > 0x37) break;
+                  v = v * 8 + d - 0x30;
+                  i++;
+                }
+                counts[v & 0xFF]++;
+              } else {
+                counts[e]++;
+              }
+          }
+          continue;
+        }
+        i++;
+        if (c == 0x28) {
+          depth++;
+        } else if (c == 0x29 && --depth == 0) {
+          break;
+        }
+        counts[c]++;
+      }
+    } else if (b == 0x3C) {
+      i++;
+      if (i < n && bytes[i] == 0x3C) {
+        i++;
+        continue;
+      }
+      var high = -1;
+      while (i < n) {
+        final c = bytes[i];
+        final h = c >= 0x30 && c <= 0x39
+            ? c - 0x30
+            : c >= 0x41 && c <= 0x46
+                ? c - 0x37
+                : c >= 0x61 && c <= 0x66
+                    ? c - 0x57
+                    : -1;
+        if (h >= 0) {
+          if (high < 0) {
+            high = h;
+          } else {
+            counts[high * 16 + h]++;
+            high = -1;
+          }
+          i++;
+        } else if (c == 0x20 ||
+            c == 0x0A ||
+            c == 0x0D ||
+            c == 0x09 ||
+            c == 0x0C ||
+            c == 0x00) {
+          i++;
+        } else {
+          if (c == 0x3E) i++;
+          break;
+        }
+      }
+      if (high >= 0) counts[high * 16]++;
+    } else {
+      i++;
+    }
+  }
 }
 
 /// Nombre de lexèmes d'un flux de contenu [bytes] (P2-503) : opérateurs,
