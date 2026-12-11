@@ -102,6 +102,14 @@ final class PdfType3CitesResource implements Exception {
   const PdfType3CitesResource();
 }
 
+/// Un contenu exécuté pour calculer un masque souple (groupe `/G` d'un
+/// `/SMask` cité par la page, et ce qu'il dessine) affiche du texte : P2-518.
+/// La bibliothèque l'exécute pour le masque, pas pour la page ; ce texte
+/// était perdu sans avertissement (sonde de #872).
+final class PdfSoftMaskText implements Exception {
+  const PdfSoftMaskText();
+}
+
 /// Le délai de lecture est dépassé hors de la boucle des pages.
 final class PdfReadTooSlow implements Exception {
   const PdfReadTooSlow();
