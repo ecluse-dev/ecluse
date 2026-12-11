@@ -1878,6 +1878,17 @@ N est une durée cohérente par hasard est **toujours** masquée à tort : la fo
 pas d'une naissance (sur-masquage, jamais de fuite). (4) Les listes (étiquettes de durée, verbes de
 cumul, mots d'institution) sont fermées. Tous ces taux viennent de témoins synthétiques écrits par
 l'auteur de la règle : ils ne mesurent pas la fréquence dans des textes réels.
+(5) **Le journal d'audit ne dit pas si l'option était active (P2-493, observation O1 de P2-492).**
+Avec `dateDeReference`, `Ecluse.redact` remplace le détecteur `date_naissance` par une version
+paramétrée qui **garde le même nom** ; `descriptionMoteur` ne liste que des noms de détecteurs
+(version du moteur et noms, jamais un réglage) et la date de référence ne lui est pas transmise.
+La chaîne écrite dans une entrée est donc **identique avec et sans l'option**, dans `Ecluse.redact`
+comme dans la démo et le sas (lecture du code de `ecluse.dart` et de `redact_service.dart`, pas une
+nouvelle mesure). Une entrée de journal **ne permet pas de prouver**, pour un DPO, que les dates
+déduites d'un âge étaient masquées ; un compte `date_naissance` plus élevé n'en est pas une preuve
+(il dépend du texte). L'application qui doit pouvoir le démontrer tient elle-même la trace de son
+réglage. C'est le même choix que pour la liste de patronymes connus (« Le journal ne la voit
+pas », liste de patronymes connus) : aucun champ n'a été ajouté au schéma d'audit.
 
 **Civilités abrégées avec point (P2-35).** « Mme. » et « Mlle. » (avec point) ne déclenchaient
 pas la règle de civilité, seules les formes sans point étaient reconnues : un prénom inconnu ou
