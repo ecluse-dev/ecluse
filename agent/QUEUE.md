@@ -634,7 +634,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-564 | code | PDF : ré-exécutions comptées selon la spec P2-562 (glyphes Type3 affichés en plusieurs états, formulaires exécutés N fois) ; reprend le témoin de P2-554 | P2-562 | à faire |
 | P2-565 | code | PDF : 7 contournements anciens relevés par la sonde de #921 (motif hérité par un formulaire ou par un glyphe Type3, lu en 3,4 à 6,8 s) | P2-546 | à faire |
 | P2-566 | mesure | Sur-masquage accepté de #929 (texte tout en minuscules : mots d'usage, sigles, étiquettes « nom », « prénom », « patient »…) : taux par famille sur main | P2-544 | fusionnée |
-| P2-567 | doc | LIMITES.md : sur-masquage accepté de #929 et refus motivés de #932 et #921 (forme, exemple synthétique, PR, décision) | P2-566 | à faire |
+| P2-567 | doc | LIMITES.md : sur-masquage accepté de #929 et refus motivés de #932 et #921 (forme, exemple synthétique, PR, décision) | P2-566 | fusionnée |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
