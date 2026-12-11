@@ -37,6 +37,11 @@ void main() {
     // (nom, civilité, « patient(e) », « âgé(e) de », « âge : », « il/elle
     // a ») dans la même phrase.
     'Âge : 68 ans (14/03/1958).': '14/03/1958',
+    // P2-509 : gabarits sans nom trouvé par les détecteurs (option seulement).
+    'Le résident (1958-03-14) a 68 ans.': '1958-03-14',
+    'La patiente (14/03/1958) est âgée de 68 ans.': '14/03/1958',
+    'Quenelle Zorglub - 14/03/1958 - 68 ans - tutelle en cours.': '14/03/1958',
+    'ZORGLUB - 14 mars 1958 - 68 ans': '14 mars 1958',
     'QUENELLE Marie, 14/03/1958, 68 ans.': '14/03/1958',
     'Monsieur Zorglub (14 mars 1958) a 68 ans.': '14 mars 1958',
     'QUENELLE, Marie, 14/03/1958, 68 ans': '14/03/1958',
@@ -219,9 +224,18 @@ void main() {
     // Une personne dans la phrase, mais la date n'y est pas accolée.
     'Mme Quenelle, Projet Associatif, 12/03/1996, 30 ans.',
     '12/03/1996, Projet Associatif, 30 ans, Mme Quenelle.',
+    // P2-509 : les deux gabarits sans nom trouvé restent refusés hors de leur
+    // forme exacte (rôle au singulier + « a N ans » ; tête de phrase + tirets).
+    'Les résidents (1958-03-14) ont 68 ans.',
+    'Le résident admis (14/03/1958) a 68 ans.',
+    'Le résident depuis le 14/03/2016 a 10 ans de présence.',
+    'Projet Associatif - 12/03/2016 - 10 ans - en cours.',
+    'Dossier Quenelle - 12/03/2016 - 10 ans.',
+    'Résidence Les Tilleuls - 12/03/2016 - 10 ans.',
+    'Contrat - 12/03/2016 - 10 ans - renouvelé.',
+    'Le planning : Quenelle Zorglub - 14/03/1958 - 68 ans.',
+    'Quenelle Zorglub, 14/03/1958 - 68 ans - tutelle.',
     // Gains de la reprise 1 abandonnés (aucun nom détecté, ou `;`).
-    'Le résident (1958-03-14) a 68 ans.',
-    'Quenelle Zorglub - 14/03/1958 - 68 ans - tutelle en cours.',
     'Le 14/03/1958, âgée de 67 ans à son entrée.',
     'Patiente de 68 ans, 14/03/1958.',
     'Elle a 81 ans (25/08/1945).',

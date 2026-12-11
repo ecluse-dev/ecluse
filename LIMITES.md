@@ -1850,8 +1850,13 @@ naissance quand, à la fois :
   « durée », « garantie », « terme », « délai », « bail », « anniversaire », « âge du »…).
 
 Avec la référence injectée, la naissance implicite de P2-470 reste en clair dans **50 %** des cas
-(100 sur 200, contre 143 par défaut). Les deux gabarits qui restent sont « Le résident (D) a N ans »
-(nom commun) et « Quenelle Zorglub - D - N ans » (deux mots inconnus du détecteur de noms). La
+(100 sur 200, contre 143 par défaut) avant P2-509. Les deux gabarits qui restaient étaient « Le résident (D) a N ans »
+(nom commun) et « Quenelle Zorglub - D - N ans » (deux mots inconnus du détecteur de noms). **P2-509**
+les masque (option seulement, chemin `Ecluse.redact` par la démo et le sas : 0 sur 43 et 0 sur 57 en clair)
+par deux formes étroites : rôle au singulier avec son déterminant juste devant la date et « a N ans » /
+« est âgé(e) de N ans » juste derrière ; un ou deux mots capitalisés en tête de phrase, puis « - D - N ans ».
+Limite : la seconde forme devine un nom à sa seule place ; « Mardi - 12/03/2016 - 10 ans » est masqué en trop
+(sur-masquage, jamais une fuite), et seule une liste fermée de mots de titre (« Projet », « Contrat »…) l'évite. La
 version précédente de la règle les masquait, au prix de 48 à 100 % de faux positifs sur des titres,
 des établissements et des groupes. Faux positifs après reprise 2 : 0 sur 200 dans chacune de douze
 familles de témoins synthétiques adverses (la durée y vaut toujours le temps écoulé depuis la
@@ -3841,7 +3846,8 @@ n'est pas retenue.
 [5.2.5](#525-variantes-décriture--noms-dates-civilités-voies-cedex). En bref : **par défaut, désactivée** ; sans
 `dateDeReference`, 71,5 % des dates de naissance implicites de P2-470 (143 sur 200) partent en clair dans
 `Ecluse.redact`, la démo et le sas ; avec l'option, 50 % (100 sur 200). Quand elle est active, elle laisse en clair une date
-et un âge sans personne désignée (« Le 14/03/1958, 68 ans »), un nom inconnu du détecteur de noms, une personne
+et un âge sans personne désignée (« Le 14/03/1958, 68 ans »), un nom inconnu du détecteur de noms (sauf « Nom - D - N ans »
+en tête de phrase et « Le résident (D) a N ans », masqués depuis P2-509), une personne
 sur une autre ligne, l'année sur deux chiffres, l'âge en lettres ou en mois. Elle n'est pas active par défaut
 parce que la sonde de #846 mesure plus de 10 % de faux positifs dans sept familles de témoins.
 

@@ -3,6 +3,7 @@ import 'package:ecluse_reid/ecluse_reid.dart' show ReferenceDate;
 
 import 'adresse_detector.dart';
 import 'etablissement_detector.dart';
+import 'mots_neutres.dart' show estMotNeutre;
 import 'name_detector.dart';
 import 'nom_minuscules_detector.dart';
 import 'tableau_csv.dart';
@@ -511,7 +512,76 @@ final class DateNaissanceDetector implements EntityDetector {
         if (separe(pDebut, aDebut) && separe(dFin, d)) return true;
       }
     }
-    return false;
+    // P2-509 : deux gabarits sans personne trouvée par les détecteurs, dans
+    // l'ordre date puis âge seulement (« D, N ans » en tête de phrase reste
+    // refusé, voir les témoins intacts du test).
+    return ageApres && _gabaritSansNom(text, pDebut, dDebut, dFin, aDebut);
+  }
+
+  /// Rôle au singulier, avec son déterminant, juste devant la date (« Le
+  /// résident (D) a N ans ») : « le résident » désigne une personne, à la
+  /// différence de « les résidents » ou d'un nom d'institution.
+  static final RegExp _roleDeterminant = RegExp(
+    '(?<![\\wÀ-ÿ])(?:le|la|ce|cette|un|une)$_b+'
+    '(?:r[ée]sident|patient|usager|b[ée]n[ée]ficiaire)(?:e|[èe]re)?'
+    '[ \\t\\u00A0\\u202F,:(\\[]*\$',
+    caseSensitive: false,
+  );
+
+  /// Verbe d'âge obligatoire après la date de ce gabarit : « a N ans »,
+  /// « est âgée de N ans ». Un simple blanc ou une virgule ne suffit pas.
+  static final RegExp _versAgeVerbe = RegExp(
+    '^[ \\t\\u00A0\\u202F,:)\\]]*(?:(?:il|elle)$_b+)?'
+    '(?:a|(?:est$_b+)?[aâ]g[ée]e?$_b+de)$_b+\$',
+    caseSensitive: false,
+  );
+
+  /// Un ou deux mots capitalisés (ou en capitales) en tête de phrase, puis un
+  /// tiret entouré de blancs : « Quenelle Zorglub - ». Aucun nom n'est deviné
+  /// ailleurs : la forme exige la tête de phrase, le tiret, l'âge après un
+  /// second tiret, et refuse les mots d'institution et de document.
+  static final RegExp _motsNomTiret = RegExp(
+    '^$_b*([A-ZÀ-Ý][a-zà-ÿ]+|[A-ZÀ-Ý]{2,})(?:$_b+([A-ZÀ-Ý][a-zà-ÿ]+|[A-ZÀ-Ý]{2,}))?'
+    '$_b+[-–—]$_b+\$',
+  );
+
+  /// Mots de titre ou d'objet qui, en tête de « X - D - N ans », désignent une
+  /// chose et non une personne (« Projet Associatif - D - 30 ans »).
+  static final RegExp _motDeChose = RegExp(
+    '^(?:projet|plan|contrat|bail|convention|programme|dossier|b[âa]timent|'
+    'v[ée]hicule|[ée]quipement|chaudi[èe]re|logement|local|locaux|garantie|'
+    'licence|abonnement|assurance|mandat|loi|d[ée]cret|charte|r[èe]glement|'
+    'label|certificat|agr[ée]ment|autorisation|rapport|[ée]tude|site|'
+    'application|logiciel|version|cr[ée]ation|fondation|ouverture)\$',
+    caseSensitive: false,
+  );
+
+  static bool _gabaritSansNom(
+      String text, int pDebut, int dDebut, int dFin, int aDebut) {
+    final avant =
+        text.substring(dDebut - 40 > pDebut ? dDebut - 40 : pDebut, dDebut);
+    if (_roleDeterminant.hasMatch(avant) &&
+        _versAgeVerbe.hasMatch(text.substring(dFin, aDebut))) {
+      return true;
+    }
+    final entre = text.substring(dFin, aDebut);
+    if (!RegExp('^$_b+[-–—]$_b+\$').hasMatch(entre)) return false;
+    final tete = text.substring(pDebut, dDebut);
+    // La fenêtre de phrase est bornée : on exige un vrai début de phrase.
+    if (pDebut > 0 && !'\n\r;\u2026.!?'.contains(text[pDebut - 1])) {
+      return false;
+    }
+    final m = _motsNomTiret.firstMatch(tete);
+    if (m == null) return false;
+    for (final i in [1, 2]) {
+      final mot = m.group(i);
+      if (mot == null) continue;
+      if (_motDeChose.hasMatch(mot) || estMotNeutre(mot.toLowerCase())) {
+        return false;
+      }
+    }
+    if (_institutionEnTete.hasMatch(tete)) return false;
+    return true;
   }
 
   /// Bornes de la phrase qui contient `[lo, hi)`, limitées à [_porteePhrase]
