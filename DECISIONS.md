@@ -1952,3 +1952,10 @@ restent révisables par le mainteneur.
     décision 94). Leçon de la décision 100 : tout mot qu'une fiche propose de démasquer est vérifié contre les
     fichiers INSEE avant inscription.
 
+102. **Réserve de l'agent A et branches sans PR (décision du pilote, révisable).** Une session de A a poussé
+    P2-513, P2-514 et P2-515 vers 02 h le 11 décembre sans pouvoir ouvrir leurs PR (plafond de 6) ; la session
+    suivante les a sautées parce que leurs branches existaient. Le pilote a ouvert et fusionné #879, #880 et #881
+    après CI (doc et mesures). La synthèse P2-515 a été déplacée de `docs/` (dossier des notes internes, ignoré par
+    git) vers `PREMIER-CLIENT.md` à la racine : erreur de la fiche du pilote. À chaque réveil, le pilote cherche les
+    branches `claude/` sans PR et les ouvre lui-même. Les propositions de A deviennent P2-523 à P2-527.
+
