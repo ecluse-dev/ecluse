@@ -573,7 +573,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-512 | code | Faux positifs acceptés à la fusion de #862 (P2-491) : « clinique dentaire / privée », « Samedi Soir », fêtes (« Pâques », « Noël ») masqués comme établissement ou nom ; réduction additive par construction sur le résultat final (décision 94) | P2-491 | abandonnée |
 | P2-513 | mesure | Corpus pathologies : 13 masquages hors annotation (mucoviscidose 12, drépanocytose 1) et « catégorie juste 96,7 % » sur 397 vrais positifs, à classer (voulu ou défaut) avec le chemin mesuré | — | à faire |
 | P2-514 | mesure | Caractères de données personnelles restant en clair après `Ecluse.redact` sur des textes médico-sociaux synthétiques de plusieurs paragraphes, par catégorie | — | à faire |
-| P2-515 | doc | Synthèse « premier client » de deux pages tirée de `LIMITES.md` (3 848 lignes pour un en-tête qui annonce deux pages) | — | à faire |
+| P2-515 | doc | Synthèse « premier client » de deux pages tirée de `LIMITES.md` (3 848 lignes pour un en-tête qui annonce deux pages) | — | fusionnée |
 | P2-516 | code | PDF, polices Type3 : coût ×5,9 à ×6,5 (jusqu'à 8 s) pour une Type3 de 20 000 à 50 000 procédures citée par 2 000 à 5 000 formulaires (sonde de #859) ; ramener sous le critère de coût de la décision 100 sans affaiblir le refus avant décodage | P2-498 | à faire |
 | P2-517 | code | PDF, profils ICC sains d'au moins 1 Mo : coût ×2,8 à ×27 (+25 à +230 ms) depuis P2-501 (sonde de #872) ; ne pas relire le profil à chaque usage | P2-501 | à faire |
 | P2-518 | code | PDF : texte placé dans un groupe de masque souple ou dans un motif perdu sans refus, sur main comme sur #872 (« PERTE ANCIENNE ») ; règle 4 : lire ce texte ou refuser avec motif | P2-501 | à faire |
