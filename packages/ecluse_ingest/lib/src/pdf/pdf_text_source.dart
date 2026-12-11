@@ -92,6 +92,16 @@ final class PdfNestingTooDeep implements Exception {
   const PdfNestingTooDeep();
 }
 
+/// Une procédure de glyphe d'une police Type3 cite une autre ressource
+/// (police, formulaire, motif, état graphique, dégradé, espace de couleur,
+/// propriétés) : P2-498, décision 96. La bibliothèque exécute ces glyphes
+/// avec des ressources qui ne sont pas toujours celles que la norme prévoit
+/// (vides pour une Type3 sans `/Resources`) : le texte ainsi cité était perdu
+/// sans avertissement (sondes sur #834 et #845).
+final class PdfType3CitesResource implements Exception {
+  const PdfType3CitesResource();
+}
+
 /// Le délai de lecture est dépassé hors de la boucle des pages.
 final class PdfReadTooSlow implements Exception {
   const PdfReadTooSlow();
