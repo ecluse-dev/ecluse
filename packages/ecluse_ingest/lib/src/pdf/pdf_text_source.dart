@@ -110,6 +110,14 @@ final class PdfSoftMaskText implements Exception {
   const PdfSoftMaskText();
 }
 
+/// Les formulaires d'une page seraient exécutés plus de fois que le budget
+/// (P2-502, décision 97) : k formulaires imbriqués dont chacun dessine m fois
+/// le suivant font m^k exécutions pour quelques Ko (sonde P2-499, § 2 :
+/// jusqu'à 46 s et 4,5 Go pour 2,2 Ko).
+final class PdfTooManyFormRuns implements Exception {
+  const PdfTooManyFormRuns();
+}
+
 /// Le délai de lecture est dépassé hors de la boucle des pages.
 final class PdfReadTooSlow implements Exception {
   const PdfReadTooSlow();
