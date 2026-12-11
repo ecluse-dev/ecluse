@@ -3989,6 +3989,92 @@ mois, 20 communes, 13 types, 19 sigles, 14 étiquettes) : un taux ne vaut que po
 « acceptable » n'est posé. Les 239 phrases de la sonde de #894 et les grilles de #826 et #868 ne sont pas versionnées :
 leur reconstitution par famille est celle de #904. Les familles B5 à B7 ne sont pas rejouées ici.
 
+### Fusions du soir du 11 décembre 2026 : sur-masquage de #929, refus motivés de #932 et #921 (P2-567, décision 113)
+
+La décision 113 accepte, au titre du principe 0 et de la décision 100, trois choses fusionnées le 11 décembre au soir :
+le sur-masquage qui reste en texte sans casse après #929 (partie C), les PDF sains que #932 refuse (partie D) et ceux que
+#921 refuse (partie E). Chaque ligne donne sa forme, un exemple synthétique, la PR et la décision. **Aucune promesse
+nouvelle** : une forme qui n'est pas écrite ici comme masquée ou refusée ne l'est pas, et une forme écrite ici n'est
+pas garantie de l'être (les listes de mots et les gabarits sont fixes). Tous les exemples sont inventés ; les chiffres
+viennent des PR et de leurs sondes, sauf ceux marqués « rejoué » (P2-566, #946, graine 42, `main` à `b96bacb`).
+
+#### C. Sur-masquage de #929 en texte sans casse (P2-544, décision 113)
+
+Contexte. #929 lit un nom d'établissement écrit **tout en minuscules ou tout en capitales** comme en casse normale
+et le prolonge (« foyer entre loue et doubs »). Faute de lexique des mots courants, la prolongation prend aussi des
+mots sans donnée personnelle. La décision 113 l'accepte : la fuite d'un nom pèse plus que ces mots. Chemin mesuré :
+`Ecluse.redact` sans option (ce que reçoit le LLM), `bash bench/mesure_surmasquage_929.sh 42`, 820 témoins synthétiques
+sans donnée personnelle (410 en minuscules, 410 en capitales). « Nouveaux » = mots masqués sur `main` et lisibles sur le
+parent de #929 (`7b872fb`). Le texte reste restaurable ; le LLM reçoit un jeton à la place du mot.
+
+| # | Forme | Exemple synthétique | PR, tâche | Décision | Mesure (rejouée sauf mention) |
+|---|---|---|---|---|---|
+| C1 | « type entre X et Y » dont X ou Y est un mot d'usage **hors des listes fermées** du détecteur : le mot après « et » est absorbé dans le nom | « le foyer entre rires et larmes est fermé. » → `le [ETABLISSEMENT_1] est fermé.` ; « le centre entre printemps et été » | #929 (P2-544) | 113 | mots visés masqués 48/100 en minuscules comme en capitales ; mots nouveaux 48 sur 350 (13,7 %) et 40 sur 350 (11,4 %). Sonde de #929 (2e passage) : 21/42 en minuscules, 8/10 en capitales. Casse mixte : 0/10 (sonde) |
+| C2 | Même forme, X ou Y est un sigle **avec voyelle absent des listes** | « le foyer entre anah et ademe est fermé. » | #929 (P2-544) | 113 | mots visés masqués 38/60 (minuscules et capitales) ; mots nouveaux 38 sur 210 (18,1 %) et 32 sur 210 (15,2 %). Sonde : 4/20 en minuscules (anah, onisep, udaf, uriopss) |
+| C3 | Nom d'établissement suivi d'une espace insécable puis d'un mot courant : le mot est absorbé | « elle vit au clinique val⍽puis rentre. » (⍽ = espace insécable) | #929 (P2-544) | 113 | mots visés masqués 50/60 en minuscules, 53/60 en capitales ; mots nouveaux 50 sur 402 (12,4 %) et 41 sur 402 (10,2 %). Sonde : 15/50 (« puis », « chaque », « souvent ») |
+| C4 | Étiquette « nom », « prénom », « patient » ou « résident » juste après « type entre X et » ou après un nom d'établissement + espace insécable : l'étiquette est absorbée dans le nom d'établissement | « le foyer entre loue et prénom odile. » → `le [ETABLISSEMENT_1] odile.` ; « elle vit au foyer les cèdres⍽nom ferrandou » | #929 (P2-544) | 113 | étiquette masquée 80/80 (minuscules et capitales) ; mots nouveaux 116 sur 444 (26,1 %) et 68 sur 444 (15,3 %). **Le nom qui suit reste en clair** : 80/80 en minuscules, 55/80 en capitales, **à l'identique sur le parent de #929** (fuite ancienne, non causée par #929) |
+| C5 | Commune après « type entre X et » : masquée **sous le type `etablissement`** et non comme lieu | « le foyer entre ornans et baume-les-dames recrute. » | #929 (P2-544) | 113 | sonde de #929 : 18/20 (non rejoué). Le texte est masqué ; seul le type du jeton est faux |
+
+**Ce que #929 ne change pas, rejoué.** Mots d'usage des listes fermées (« ville / campagne », « midi / deux »), nombres
+en lettres, sigles de la liste, jours et mois, établissements génériques (« entre la clinique et l'ehpad ») et
+`temoin_sans_nom` du banc : **0 mot nouveau** dans les deux casses (0,0 %, borne haute de l'IC95 de 1,4 à 1,8 selon la famille). Ces familles sont masquées
+en partie **avant** #929 (« foyer entre ville » est déjà pris pour un établissement) : 530 mots sur 2 858 en minuscules,
+816 en capitales, sur le parent. Sur l'ensemble des 820 témoins, #929 ajoute 252 mots masqués sur 2 858 (8,8 %) en
+minuscules et 181 (6,3 %) en capitales, et n'en retire aucun.
+
+**Ce que la partie C ne dit pas.** Les mots viennent de listes fixes de 6 à 10 paires par famille, sur 5 types
+d'établissement et deux gabarits : un taux ne vaut que pour ces mots, pas pour un dossier réel. La limite est **lexicale**
+(décision 113) : sans lexique des mots courants, un mot hors liste est pris pour un bout de nom. Restent **en clair** sur
+`main` des formes que #929 visait sans les couvrir (sonde, 2e passage) : « institut » et « maison de retraite » suivis de
+« entre X et Y » (16 cas sur 80, hors des 8 types qui passent) ; « ET DOUBS » après « MAISON DE RETRAITE ENTRE LOUE » en
+capitales ; le nom qui suit une étiquette (ligne C4). Aucune règle qui retire du masquage n'est inscrite (décisions 94 et
+107).
+
+#### D. Refus motivés de PDF sains par #932 (P2-555, décisions 110 et 112)
+
+Règle posée par la décision 100 : un document sain refusé avec un motif explicite est un écart toléré s'il est listé.
+**`main` d'avant #932 lisait ces documents**, texte complet. Chemin : `ingestPdf`, PDF synthétiques ; la part de vrais PDF
+concernée (TeX, polices Type3) **n'est pas connue**. #932 est fusionnée sur un verdict « à arbitrer » (décision 112).
+Mesures de la sonde de #932 (non rejouées).
+
+| # | Forme refusée | Exemple synthétique | Motif | PR, tâche | Décision | Mesure de la sonde |
+|---|---|---|---|---|---|---|
+| D1 | Type3 dont un glyphe très lourd (16 à 30 Mo de `q Q`) n'est **jamais affiché** par la Type3, mais dont le code (`a`) apparaît dans une chaîne de la page écrite dans une autre police | glyphe `a` de 20 Mo ; la page affiche « Madame Odile Vernaçon 12 rue des Tilleuls 25000 Besancon » en Helvetica | `plafond_operateurs` | #932 (P2-555) | 110, 112 | famille F4 : 10 sur 10 refusés (lus en 54 à 110 ms avant) ; sans le `a` dans les chaînes de la page, lu (témoin C1) |
+| D2 | Type3 riche (26 glyphes de 45 000 à 60 000 lexèmes) dont quelques codes seulement sont affichés | seuls `x`, `y`, `z` affichés en Type3, texte Helvetica courant sur la page | `plafond_operateurs` | #932 (P2-555) | 110, 112 | famille C2 : 1 sur 2 refusé (lu en 24 ms avant) |
+| D3 | Glyphe de 15 000 000 de `q` jamais exécuté, dont le code n'apparaît que dans un commentaire et dans un mot d'une autre police | `% (a)` en commentaire, « Madame » en Helvetica | `plafond_operateurs` | #932 (P2-555) | 112 | A15 : refusé en 157 ms (lu en 175 ms avant) |
+| D4 | Type3 riche dont **tous** les glyphes sont affichés (1,17 M à 1,56 M de lexèmes exécutés) | les 26 glyphes affichés | `plafond_operateurs` | #932 (P2-555) | 110 | C3 : refus voulu par le budget de P2-503 ; lu en 190 à 290 ms avant |
+| D5 | Glyphe de plus d'un million de lexèmes affiché | glyphe de 1,1 M de `q` affiché une fois | `plafond_operateurs` | #932 (P2-555) | 110 | mesure de la PR : lu en 777 ms et 437 Mo avant, refusé en 11 ms |
+
+La cause de D1 à D3 est le relevé « toutes polices confondues » des codes de chaîne, **déclaré dans la PR** : il peut
+refuser de trop, jamais laisser passer. Un texte lu l'est à l'identique de `main` (longueur et empreinte, sonde). Coûts
+des PDF Type3 sains lus : de −122 à +111 ms, sous le critère de la décision 100. **Un refus change de motif** : un
+glyphe dans un groupe de masque souple (A21) était refusé `texte_masque_souple`, il l'est `plafond_operateurs`.
+**Non couvert, ouvert** : un glyphe de 400 000 lexèmes affiché en 20 tailles ou 40 couleurs est **ré-exécuté par la
+bibliothèque à chaque état** : 4,3 s lu, ou refus `plafond_duree` au bout d'environ 40 s et 1 Go (A12, A13), comme sur
+`main` ; le compteur des ré-exécutions est l'objet de la spec P2-562 et de la fiche P2-564.
+
+#### E. Refus motivés de PDF sains par #921 (P2-546, décisions 108 et 113)
+
+Même règle (décision 100). #921 est fusionnée après le 3e passage de la sonde (« rien de bloquant »). Mesures de la PR
+et des sondes (non rejouées).
+
+| # | Forme refusée | Exemple synthétique | Motif | PR, tâche | Décision | Mesure de la PR ou de la sonde |
+|---|---|---|---|---|---|---|
+| E1 | Formulaire qui **se dessine lui-même une seule fois** (`/X Do` dans X) : la bibliothèque s'arrêtait à 16 niveaux et le lisait | formulaire X dont le contenu est `/X Do` | `imbrication_excessive` | #921 (P2-546) | 108, 113 | déclaré par la PR (« refus nouveau toléré ») ; sonde, 2e passage : 10 cas sur 12 de cette famille refusés, lus en 0 à 2 ms avant. Un formulaire qui **mentionne** son nom sans `Do` (police, `BMC`, chaîne, commentaire) reste lu : 22 sur 22 |
+| E2 | Page qui remplit avec un motif de pavage dont la cellule dessine des formulaires, au-delà du seuil 200 000 / (3 × (c − 1)) remplissages faits avec ce motif (c = exécutions de la cellule) | cellule de 71 exécutions : 960 remplissages refusés, 940 lus ; cellule de 2 : 66 666 | `plafond_executions_formulaires` | #921 (P2-546) | 108, 113 | sonde, 2e passage : C19 refusé au seuil annoncé (lu en 274 ms avant) ; 18 cas sur 18 sous le seuil lus. Le multiplicateur 3 est relu dans `pdf_graphics` 16.2.0 : une montée de version doit le revérifier |
+| E3 | Texte (`Tj`, `TJ`, `'`, `"`) rempli par un motif à formulaires avec une police **incorporée ou Type3** dans un mode de rendu qui remplit : compté comme remplissage par le motif | 50 `Tj` en police TrueType incorporée, cellule en chaîne de formulaires | `plafond_executions_formulaires` | #921 (P2-546, reprise 2) | 113 | les 5 pièges de ce cas étaient lus en 3,6 à 7,7 s sur `main` (refus voulus) ; les 13 témoins en Helvetica (H01 à H11, D08, D11) sont lus. **Une police dont le programme est illisible pour la bibliothèque compte quand même** : refus possible de trop, par prudence |
+| E4 | `Do` d'un même formulaire réparti sur plusieurs flux de `/Contents`, compté sur le contenu joint | même flux `Do` cité 99 fois, ou 400 flux distincts | `plafond_executions_formulaires` | #921 (P2-546) | 108 | refus en moins de 1 s ; lus en 3,5 à 8 s ou au-delà du délai avant. Pas un document sain : le comptage de la page passe de 7 à 21 exécutions sur 3 flux, 38 PDF sains lus à l'identique, écart de coût de −22 à +58 ms |
+
+**Non couvert, ouvert.** Quatre contournements restent lus lentement sur `main` et sur la tête de #921 : motif hérité
+par un formulaire (R2-a), formulaire sans `/Resources` (R2-b), cycle fermé par un motif (R2-f) et flux de page opaque
+(R1-f) ; les sept contournements relevés par la sonde sont l'objet de P2-565. Un CharProc Type3 qui remplit avec un
+motif exécute la cellule à chaque glyphe, alors que le relevé ne la compte qu'une fois par affichage de texte : écart
+ancien, non mesuré.
+
+**Ce que ces trois parties ne disent pas.** Les mesures de D et E viennent de PDF construits par les sondes, souvent
+reconstruits d'après leur description ; aucun PDF réel n'a été essayé. La mémoire de lecture n'a pas été mesurée pour #921.
+Un refus de la partie D ou E est un refus **avec motif** (règle 4) : aucun texte n'est perdu sans le dire.
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**
