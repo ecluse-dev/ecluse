@@ -1969,3 +1969,16 @@ restent révisables par le mainteneur.
       surcoût sous les 300 ms de la décision 100) sont fusionnées.
     - Propositions de l'agent C : P2-529 (boucle sur `/OutputIntents`) et P2-530 (Type3 choisie par `gs`).
 
+104. **Option « date + âge », fuites mesurées par A, fusions du matin (décision du pilote, révisable).**
+    - P2-523 est arrêtée : l'agent A a montré (#892) que les deux critères de la fiche se contredisaient. Les mots
+      des témoins (« Lundi », « Janvier », communes) sont presque tous dans les fichiers INSEE, donc le critère du nom
+      possible interdit de descendre sous 10 %. Erreur du pilote, la deuxième de ce type (cf. décision 100). L'option
+      reste désactivée par défaut ; quand elle est activée, son sur-masquage est accepté au titre du principe 0 ; la
+      mesure de #892 (rappel 57/57 sur des noms réels) est fusionnée. À trancher par le mainteneur s'il veut un seuil
+      d'effectif INSEE : la PR donne les résultats par seuil.
+    - P2-525 et P2-526 (#888, #889) mesurent de vraies fuites sur `main` : un nom seul en tête de ligne suivi d'une
+      date reste en clair de 56 à 88 fois sur 100, un âge écrit en lettres laisse la date de naissance en clair. Elles
+      deviennent P2-531 (agent B) et P2-532 (agent A), deux règles qui ajoutent du masquage, prioritaires.
+    - Fusionnées aussi : #885 (P2-521 ; sur-masquage de « place », « cours » et « Chapitre N rue » accepté au titre
+      du principe 0) et #890 (P2-527).
+
