@@ -50,6 +50,7 @@ const String pdfRefusalTooSlow = 'plafond_duree';
 const String pdfRefusalOcrLayer = 'numerise_couche_ocr';
 const String pdfRefusalUnsupportedFilter = 'filtre_non_pris_en_charge';
 const String pdfRefusalTooDeep = 'imbrication_excessive';
+const String pdfRefusalType3CitesResource = 'type3_ressource_citee';
 
 /// Refus d'un PDF : [code] est le motif stable, [reason] le message affiché.
 IngestRefused _refuse(String code, String message) =>
@@ -150,6 +151,15 @@ IngestResult ingestPdf(
         'PDF dont les éléments s\'imbriquent sur plus de huit niveaux : '
         'Écluse ne peut pas affirmer en avoir lu tout le texte. Document '
         'refusé.',
+      );
+    } on PdfType3CitesResource {
+      // Message fixe : ni le nom de la police ni celui de la ressource,
+      // lus dans le fichier, ne sont cités (P2-498).
+      return _refuse(
+        pdfRefusalType3CitesResource,
+        'PDF dont une police Type3 dessine ses caractères avec d\'autres '
+        'éléments du document (police, formulaire, motif…) : Écluse ne '
+        'peut pas affirmer en avoir lu tout le texte. Document refusé.',
       );
     } catch (_) {
       return _malformed();

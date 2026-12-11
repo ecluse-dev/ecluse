@@ -15,6 +15,7 @@ final class PdfGraphicsTextSource implements PdfTextSource {
   const PdfGraphicsTextSource({
     this.maxDecodedBytesPerPage = 32 * 1024 * 1024,
     this.maxDecodedBytesTotal = 128 * 1024 * 1024,
+    this.work,
   });
 
   /// Octets décodés au plus pour une page : ses flux de contenu et les
@@ -28,11 +29,15 @@ final class PdfGraphicsTextSource implements PdfTextSource {
   /// fois : `pdf_cos` garde en cache les flux décodés.
   final int maxDecodedBytesTotal;
 
+  /// Compteur du travail de la mesure, pour les tests de coût (P2-498) :
+  /// `null` d'ordinaire.
+  final PdfMeasureWork? work;
+
   @override
   PdfOpenDocument open(Uint8List bytes) {
     try {
       return _Open(PdfDocument.open(bytes), maxDecodedBytesPerPage,
-          maxDecodedBytesTotal);
+          maxDecodedBytesTotal, work);
     } on CosPasswordException {
       throw const PdfSourceException(encrypted: true);
     } catch (_) {
@@ -40,6 +45,30 @@ final class PdfGraphicsTextSource implements PdfTextSource {
       throw const PdfSourceException();
     }
   }
+}
+
+/// Travail de la mesure d'un document, compté en octets (P2-498, reprise 2
+/// de #859).
+///
+/// Un test de coût chronométré dépend de la charge de la machine : la CI a
+/// échoué de 0,7 % sur une borne « ≤ 2 × main » mesurée en durée. Ce
+/// compteur rend la règle déterministe. [measuredBytes] est le travail que
+/// `main` fait déjà (la mesure des flux sous plafond, code inchangé) ;
+/// [ruleDecodedBytes] et [scannedBytes] sont ce que la règle P2-498 y
+/// ajoute. La relecture d'un octet par [glyphCitesResource] coûte moins que
+/// son décodage (mesure de la reprise : 15,4 Mo relus en 38 à 82 ms,
+/// décompressés en 209 à 252 ms) : compter l'un comme l'autre majore le
+/// coût de la règle.
+final class PdfMeasureWork {
+  /// Octets décodés par la mesure des flux, comme sur `main`.
+  int measuredBytes = 0;
+
+  /// Octets décodés une fois de plus par la règle, pour juger une procédure
+  /// de glyphe déjà mesurée sans être lue.
+  int ruleDecodedBytes = 0;
+
+  /// Octets relus par [glyphCitesResource].
+  int scannedBytes = 0;
 }
 
 /// Mode de rendu invisible (`3 Tr`), comme le fait la détection de scans de
@@ -53,9 +82,10 @@ final RegExp _showText = RegExp(r'(^|[\s\]\)>])(Tj|TJ)(?![A-Za-z])');
 final RegExp _invisibleText = RegExp(r'(^|[\s\]\)>])3\s+Tr(?![A-Za-z])');
 
 final class _Open implements PdfOpenDocument {
-  _Open(this._doc, this._maxPerPage, this._maxTotal);
+  _Open(this._doc, this._maxPerPage, this._maxTotal, this._work);
 
   final PdfDocument _doc;
+  final PdfMeasureWork? _work;
   final int _maxPerPage;
   final int _maxTotal;
 
@@ -105,6 +135,11 @@ final class _Open implements PdfOpenDocument {
   /// Coût fixe compté par entrée du cache : de l'ordre de ce qu'occupe une
   /// entrée d'une table de hachage (clé, valeur, chaînage).
   static const int _fontStreamEntryCost = 64;
+
+  /// Verdict de [glyphCitesResource] par procédure de glyphe Type3 déjà lue
+  /// (P2-498) : chaque procédure n'est décodée qu'une fois de plus pour tout
+  /// le document, même partagée par toutes les pages.
+  final Map<CosStream, bool> _glyphCites = Map.identity();
 
   @override
   bool get isEncrypted => _doc.cos.isEncrypted;
@@ -234,6 +269,7 @@ final class _Open implements PdfOpenDocument {
         resolve: cos.resolve,
       );
       sizes[stream] = measured.size;
+      _work?.measuredBytes += measured.size;
       pageBytes += measured.size;
       if (firstTime) {
         _countedForDocument.add(stream);
@@ -245,7 +281,11 @@ final class _Open implements PdfOpenDocument {
     // Taille d'un flux de police (table `/ToUnicode`, programme de police,
     // `/CIDToGIDMap`) comptée pour la page : mesurée sous plafond la première
     // fois, puis reprise du cache du document ([_fontStreamSizes]).
-    void fontStream(CosObject? entry) {
+    //
+    // [onDecoded] reçoit les octets décodés quand le flux est mesuré ici (et
+    // non repris du cache) : la règle P2-498 relit ainsi une procédure de
+    // glyphe sur les octets de la mesure, sans la décoder une seconde fois.
+    void fontStream(CosObject? entry, {void Function(Uint8List?)? onDecoded}) {
       final stream = cos.resolve(entry);
       if (stream is! CosStream || sizes.containsKey(stream)) return;
       final known = _fontStreamSizes[stream];
@@ -257,7 +297,8 @@ final class _Open implements PdfOpenDocument {
         if (pageBytes > _maxPerPage) throw const PdfDecodedTooLarge();
         return;
       }
-      measure(stream);
+      final bytes = measure(stream);
+      onDecoded?.call(bytes);
       final size = sizes[stream]!;
       final cost = size + _fontStreamEntryCost;
       if (_fontStreamCachedBytes + cost <= _maxTotal) {
@@ -288,6 +329,18 @@ final class _Open implements PdfOpenDocument {
     // propres ressources ne fait pas boucler la marche.
     final type3Walked = Set<CosDictionary>.identity();
 
+    // Une procédure de glyphe d'une police Type3 citée par la page cite une
+    // autre ressource (P2-498) : refus levé après la marche de la page, pour
+    // qu'un PDF que `main` refusait pour une autre raison sur cette page
+    // garde son motif.
+    var type3CitesResource = false;
+
+    // [glyphCitesResource], octets relus comptés ([PdfMeasureWork]).
+    bool scan(Uint8List bytes) {
+      _work?.scannedBytes += bytes.length;
+      return glyphCitesResource(bytes);
+    }
+
     late final void Function(List<Uint8List>?, CosDictionary, int) walk;
 
     // Ressources qui citent quelque chose à parcourir plus profond.
@@ -305,12 +358,65 @@ final class _Open implements PdfOpenDocument {
     // ressources sont parcourues en entier (contenu inconnu : prudence, un
     // flux de trop, jamais de moins). Sans `/Resources` propres, la police
     // emprunte celles de son appelant.
+    // Procédures de glyphe de [font], police Type3 nommée dans un contenu lu
+    // (P2-498) : une seule qui cite une ressource fait refuser la page. Une
+    // police atteinte sans contenu lu (ressources parcourues en entier par
+    // prudence) n'est pas jugée : elle n'est dessinée que si un glyphe d'une
+    // autre Type3 la cite, et cette Type3-là est refusée.
+    void checkGlyphs(CosDictionary font) {
+      final procs = cos.resolve(font['CharProcs']);
+      if (procs is! CosDictionary) return;
+      for (final proc in procs.entries.values) {
+        final stream = cos.resolve(proc);
+        if (stream is! CosStream) continue;
+        // Verdict pris sur les octets de la mesure ([type3]) ; à défaut
+        // (flux mesuré plus tôt par un autre chemin, comme programme de
+        // police ou formulaire, ou page condamnée avant sa relecture),
+        // décodée une fois de plus sous le plafond de la page, où elle vient
+        // d'être mesurée.
+        // Illisible ici, elle l'est aussi pour la bibliothèque, qui la lit
+        // vide : rien n'y est cité.
+        final cites = _glyphCites[stream] ??= () {
+          final decoded =
+              decodeBounded(stream, _maxPerPage, resolve: cos.resolve);
+          _work?.ruleDecodedBytes += decoded.size;
+          return decoded.bytes != null && scan(decoded.bytes!);
+        }();
+        if (cites) {
+          type3CitesResource = true;
+          return;
+        }
+      }
+    }
+
+    // Police Type3 [font] (voir plus haut) : procédures mesurées, ressources
+    // parcourues. Chaque procédure est relue par [glyphCitesResource] sur
+    // les octets de sa mesure (P2-498), une fois pour le document, que la
+    // police soit nommée dans un contenu lu ou seulement atteinte par la
+    // marche prudente : le verdict est prêt si une page suivante la nomme
+    // ([checkGlyphs]), sans second décodage. Reprise 2 de #859 : une police
+    // jugée seulement quand elle était nommée était décodée une seconde fois
+    // sur la page qui la nommait après l'avoir mesurée ailleurs (3,0 × la
+    // mesure de `main`, compté en octets). Ni relecture une fois la page
+    // condamnée ni relecture d'un verdict connu : le coût reste celui de la
+    // mesure plus une lecture linéaire (sonde sur #859 : un glyphe non
+    // dessiné de 30 Mo décodés passait de 0,58 s à 2,2 s).
     void type3(CosDictionary font, CosDictionary resources, int depth) {
       if (!type3Walked.add(font)) return;
       final procs = cos.resolve(font['CharProcs']);
       if (procs is CosDictionary) {
         for (final proc in procs.entries.values) {
-          fontStream(proc);
+          final stream = cos.resolve(proc);
+          fontStream(proc,
+              onDecoded: stream is! CosStream
+                  ? null
+                  : (bytes) {
+                      if (type3CitesResource ||
+                          _glyphCites.containsKey(stream)) {
+                        return;
+                      }
+                      _glyphCites[stream] = bytes != null && scan(bytes);
+                    });
         }
       }
       final own = cos.resolve(font['Resources']);
@@ -358,6 +464,7 @@ final class _Open implements PdfOpenDocument {
         final subtype = font['Subtype'];
         if (subtype is CosName && subtype.value == 'Type3') {
           type3(font, resources, depth);
+          if (content != null && !type3CitesResource) checkGlyphs(font);
         }
       }
     }
@@ -442,6 +549,7 @@ final class _Open implements PdfOpenDocument {
       walk(opaque ? null : parts, resources, 0);
     }
     _decodedTotal += newForDocument;
+    if (type3CitesResource) throw const PdfType3CitesResource();
   }
 
   /// Opérateur `BI` (image en ligne) isolé par des blancs.
@@ -690,6 +798,188 @@ int lzwDecodedLength(Uint8List data, {int earlyChange = 1}) {
     }
   }
   return total;
+}
+
+/// Classe lexicale d'un octet pour [glyphCitesResource] : 1 blanc, 2
+/// délimiteur, 0 autre (`CosLexer.isWhitespace`, `isDelimiter` de
+/// `pdf_cos`, plus NUL parmi les blancs).
+final Uint8List _lexClass = () {
+  final t = Uint8List(256);
+  for (final b in const [0x20, 0x0A, 0x0D, 0x09, 0x0C, 0x00]) {
+    t[b] = 1;
+  }
+  for (final b in '()<>[]{}/%'.codeUnits) {
+    t[b] = 2;
+  }
+  return t;
+}();
+
+/// Espaces de couleur que `cs` et `CS` nomment sans ressource.
+final List<Uint8List> _deviceColorSpaces = [
+  for (final n in const [
+    'DeviceGray',
+    'DeviceRGB',
+    'DeviceCMYK',
+    'G',
+    'RGB',
+    'CMYK'
+  ])
+    Uint8List.fromList(n.codeUnits),
+];
+
+/// Le nom `content[start, end)` est un espace de couleur prédéfini.
+bool _isDeviceColorSpace(Uint8List content, int start, int end) {
+  final length = end - start;
+  for (final name in _deviceColorSpaces) {
+    if (name.length != length) continue;
+    var same = true;
+    for (var k = 0; k < length && same; k++) {
+      same = content[start + k] == name[k];
+    }
+    if (same) return true;
+  }
+  return false;
+}
+
+/// La procédure de glyphe [content] d'une police Type3 cite une autre
+/// ressource (P2-498, décision 96) :
+///
+/// - par la seule présence de l'opérateur : police (`Tf`), XObject (`Do`),
+///   état graphique (`gs`), dégradé (`sh`) ;
+/// - quand le dernier opérande est un nom : motif (`scn`, `SCN`, et `sc`,
+///   `SC` que la bibliothèque traite de la même façon, sonde sur #845),
+///   espace de couleur (`cs`, `CS`, sauf espace prédéfini : `/Pattern cs`
+///   compte), propriétés de contenu marqué (`BDC`, `DP`).
+///
+/// Lecture lexicale du flux, comme `pdf_cos` le découpe : chaînes `( )` et
+/// `< >`, commentaires et données d'images en ligne (`ID` … `EI`) sont
+/// sautés, de sorte que des octets d'image ou de texte qui ressemblent à
+/// `Tf` ou `Do` ne comptent pas (polices bitmap façon TeX). Un opérateur
+/// qui cite une ressource absente compte quand même : la règle n'ajoute que
+/// des refus.
+///
+/// Une seule passe sur les octets, sans aucune chaîne allouée par jeton :
+/// la lecture est linéaire et s'arrête à la première citation (sonde sur
+/// #859 : un `latin1.decode` par jeton triplait le coût d'un glyphe de
+/// 30 Mo).
+bool glyphCitesResource(Uint8List content) {
+  final n = content.length;
+  final cls = _lexClass;
+  // Nom qui précède immédiatement le jeton courant : `content[nameStart,
+  // nameEnd)`, ou aucun si nameStart < 0.
+  var nameStart = -1;
+  var nameEnd = -1;
+  var i = 0;
+  while (i < n) {
+    final b = content[i];
+    final c = cls[b];
+    if (c == 1) {
+      i++;
+      continue;
+    }
+    if (b == 0x25) {
+      // commentaire, jusqu'à la fin de ligne
+      while (i < n && content[i] != 0x0A && content[i] != 0x0D) {
+        i++;
+      }
+      continue;
+    }
+    if (b == 0x28) {
+      // chaîne littérale, parenthèses imbriquées, échappements
+      var depth = 0;
+      while (i < n) {
+        final d = content[i];
+        if (d == 0x5C) {
+          i += 2;
+          continue;
+        }
+        if (d == 0x28) depth++;
+        if (d == 0x29 && --depth == 0) break;
+        i++;
+      }
+      i++;
+      nameStart = -1;
+      continue;
+    }
+    if (b == 0x3C && i + 1 < n && content[i + 1] != 0x3C) {
+      // chaîne hexadécimale
+      while (i < n && content[i] != 0x3E) {
+        i++;
+      }
+      i++;
+      nameStart = -1;
+      continue;
+    }
+    if (b == 0x2F) {
+      final start = ++i;
+      while (i < n && cls[content[i]] == 0) {
+        i++;
+      }
+      nameStart = start;
+      nameEnd = i;
+      continue;
+    }
+    if (c == 2) {
+      // << >> [ ] { } : un nom suivi d'un délimiteur n'est plus le dernier
+      // opérande d'un opérateur.
+      i += (b == 0x3C || b == 0x3E) && i + 1 < n && content[i + 1] == b ? 2 : 1;
+      nameStart = -1;
+      continue;
+    }
+    final start = i;
+    while (i < n && cls[content[i]] == 0) {
+      i++;
+    }
+    final length = i - start;
+    if (length == 2) {
+      final x = content[start];
+      final y = content[start + 1];
+      // Tf, Do, gs, sh
+      if ((x == 0x54 && y == 0x66) ||
+          (x == 0x44 && y == 0x6F) ||
+          (x == 0x67 && y == 0x73) ||
+          (x == 0x73 && y == 0x68)) {
+        return true;
+      }
+      if (nameStart >= 0) {
+        // sc, SC, DP : tout nom ; cs, CS : nom hors espace prédéfini
+        if ((x == 0x73 && y == 0x63) ||
+            (x == 0x53 && y == 0x43) ||
+            (x == 0x44 && y == 0x50)) {
+          return true;
+        }
+        if (((x == 0x63 && y == 0x73) || (x == 0x43 && y == 0x53)) &&
+            !_isDeviceColorSpace(content, nameStart, nameEnd)) {
+          return true;
+        }
+      }
+      if (x == 0x49 && y == 0x44) {
+        // ID : données d'image en ligne, jusqu'à `EI` précédé d'un blanc et
+        // suivi d'un blanc ou de la fin du flux.
+        i++;
+        while (i + 1 < n &&
+            !(cls[content[i - 1]] == 1 &&
+                content[i] == 0x45 &&
+                content[i + 1] == 0x49 &&
+                (i + 2 >= n || cls[content[i + 2]] == 1))) {
+          i++;
+        }
+        i += 2;
+      }
+    } else if (length == 3 && nameStart >= 0) {
+      final x = content[start];
+      final y = content[start + 1];
+      final z = content[start + 2];
+      // scn, SCN, BDC
+      if ((x == 0x73 && y == 0x63 && z == 0x6E) ||
+          (x == 0x53 && y == 0x43 && z == 0x4E) ||
+          (x == 0x42 && y == 0x44 && z == 0x43)) {
+        return true;
+      }
+    }
+    nameStart = -1;
+  }
+  return false;
 }
 
 /// Caractères qui terminent un nom PDF : blancs et délimiteurs du lexique

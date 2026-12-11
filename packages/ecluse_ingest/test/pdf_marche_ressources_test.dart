@@ -229,6 +229,13 @@ void main() {
     }
   });
 
+  // Lu sur `main` (« x a ») ; refusé depuis P2-498 : le glyphe cite une
+  // police (`Tf`). Écart voulu par la fiche (décision 96), listé dans la PR.
+  test('police Type3 dont le glyphe affiche du texte : refus P2-498', () async {
+    final (code, _) = await ingestionSousDelai(_type3());
+    expect(code, pdfRefusalType3CitesResource);
+  });
+
   // Témoins : lus comme sur `main` (relevé sur `main` avant la correction).
   group('témoins lus comme sur main', () {
     for (final (nom, pdf, attendu) in [
@@ -243,7 +250,6 @@ void main() {
         _motif(),
         'texte:$_phrase\n${List.filled(3, List.filled(3, _phraseImbriquee).join(' ')).join('\n')}'
       ),
-      ('police Type3', _type3(), 'texte:$_phrase\nx a'),
     ]) {
       test(nom, () async {
         final (code, _) = await ingestionSousDelai(pdf);
