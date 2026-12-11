@@ -570,6 +570,11 @@ final class _Open implements PdfOpenDocument {
     // Exécutions de formulaires entraînées par une exécution de chaque
     // formulaire, par ressources héritées ([nested], P2-502).
     final runsOf = Map<CosStream, Map<CosDictionary, int>>.identity();
+    // Formulaires et motifs en cours de marche, du plus haut au plus profond,
+    // avec leurs ressources de résolution (au plus 8 : [maxDepth]) ; motifs
+    // de pavage parmi eux (P2-546, [nested]).
+    final active = <(CosStream, CosDictionary)>[];
+    final activePatterns = Set<CosStream>.identity();
     // Lexèmes des contenus de la page (P2-503) : par flux, pour une nouvelle
     // citation du même flux, et en tout.
     final tokensOf = Map<CosStream, int>.identity();
@@ -958,15 +963,52 @@ final class _Open implements PdfOpenDocument {
     // [object], la sienne comprise (P2-502). Le compte est gardé par couple
     // (objet, ressources) : la marche reste linéaire, et un formulaire
     // atteint par deux chemins compte pour chacun. Un formulaire qui se cite
-    // lui-même, encore en cours de marche, compte pour une exécution.
+    // lui-même, encore en cours de marche, est refusé (P2-546, ci-dessous).
+    //
+    // [pattern] : [object] est un motif de pavage.
+    //
+    // [executes] : la citation est une vraie exécution (reprise P2-546) ;
+    // consulté seulement si [object] est déjà en cours de marche. Absent :
+    // la citation est une exécution (motif, masque souple).
     int nested(
-        CosStream object, CosDictionary resources, int depth, bool inMask) {
+        CosStream object, CosDictionary resources, int depth, bool inMask,
+        {bool pattern = false, bool Function()? executes}) {
       final own = cos.resolve(object.dictionary['Resources']);
       final inner = own is CosDictionary ? own : resources;
       final seenWith =
           (inMask ? walkedInMask : walked).putIfAbsent(object, Set.identity);
-      if (!seenWith.add(inner)) return runsOf[object]?[inner] ?? 1;
+      if (!seenWith.add(inner)) {
+        // Encore en cours de marche : un cycle (P2-546). Sonde de #907 : un
+        // formulaire qui se dessine 10 fois, ou un cycle A → B → A,
+        // comptait pour une exécution, et `pdf_graphics` le ré-exécute
+        // jusqu'à sa profondeur maximale (16 niveaux de formulaires) : plus
+        // de 20 s. Refus comme imbrication excessive, au-delà des 8 niveaux
+        // de P2-466 dès le premier tour. Sauf si un motif de pavage est sur
+        // le cycle : la bibliothèque le voit déjà actif et remplit en
+        // couleur unie (`_activeTilingPatterns`), le cycle s'arrête là.
+        for (var i = active.length - 1; i >= 0; i--) {
+          final (o, r) = active[i];
+          if (!identical(o, object) || !identical(r, inner)) continue;
+          var cut = false;
+          for (var j = i; j < active.length && !cut; j++) {
+            cut = activePatterns.contains(active[j].$1);
+          }
+          // Reprise (sonde de #921, T01 à T09) : avec des ressources
+          // partagées, le nom du formulaire apparaît dans son propre contenu
+          // sans qu'il s'y dessine (police, `BMC`, chaîne, commentaire du
+          // même nom) ; le relevé large de [namesUsedIn] le prenait pour un
+          // cycle, refusé à tort. Seul un `Do` exécuté ferme un cycle ; une
+          // simple mention compte pour une exécution, comme sur `main`.
+          if (!cut && (executes == null || executes())) {
+            throw const PdfNestingTooDeep();
+          }
+          break;
+        }
+        return runsOf[object]?[inner] ?? 1;
+      }
       if (depth >= maxDepth) throw const PdfNestingTooDeep();
+      active.add((object, inner));
+      if (pattern) activePatterns.add(object);
       // Mesuré une fois par page (la bibliothèque garde le contenu analysé
       // d'un formulaire dessiné plusieurs fois) ; ses octets sont gardés le
       // temps de la mesure de la page, pour un formulaire sans `/Resources`
@@ -982,6 +1024,8 @@ final class _Open implements PdfOpenDocument {
       // Illisible ici : tout ce qu'il pourrait citer est compté (prudence).
       final runs = plus(
           1, walk(bytes == null ? null : [bytes], inner, depth + 1, inMask));
+      active.removeLast();
+      if (pattern) activePatterns.remove(object);
       runsOf.putIfAbsent(object, Map.identity)[inner] = runs;
       return runs;
     }
@@ -1014,6 +1058,10 @@ final class _Open implements PdfOpenDocument {
         // (contenu illisible, autre forme) compte pour une exécution.
         // Relevé fait au premier formulaire dessiné seulement.
         Map<String, int>? draws;
+        // Opérations relevées par le curseur de la bibliothèque, au besoin
+        // seulement ([executes] : un cycle à juger).
+        _ContentOps? ops;
+        var opsRead = false;
         for (final name in drawn) {
           final object = cos.resolve(xObjects[name]);
           if (object is! CosStream) continue;
@@ -1021,8 +1069,23 @@ final class _Open implements PdfOpenDocument {
           if (subtype is! CosName || subtype.value != 'Form') continue;
           draws ??= content == null ? const <String, int>{} : doCounts(content);
           final n = draws[name] ?? 1;
-          runs = plus(runs,
-              times(n < 1 ? 1 : n, nested(object, resources, depth, inMask)));
+          runs = plus(
+              runs,
+              times(
+                  n < 1 ? 1 : n,
+                  nested(object, resources, depth, inMask, executes: () {
+                    // Contenu illisible ici : la bibliothèque le lit vide,
+                    // aucun `Do` n'y est exécuté.
+                    if (content == null) return false;
+                    if (!opsRead) {
+                      opsRead = true;
+                      ops = _contentOps(content);
+                    }
+                    final lexical = ops;
+                    // Illisible pour le curseur : relevé large des `Do`.
+                    if (lexical == null) return draws![name] != null;
+                    return (lexical.draws[name] ?? 0) > 0;
+                  })));
         }
       }
       // Motifs de pavage (`/PatternType 1`) : un flux de contenu, avec ses
@@ -1031,13 +1094,49 @@ final class _Open implements PdfOpenDocument {
       // boucler la lecture). Un motif de dégradé n'est pas un flux : ses
       // flux (fonctions, espace de couleur, maillage) sont mesurés (P2-501).
       final patterns = cos.resolve(resources['Pattern']);
+      _ContentOps? fillOps;
+      var fillOpsRead = false;
       if (patterns is CosDictionary) {
         final keys = patterns.entries.keys;
         final used = content == null ? keys : namesUsedIn(content, keys);
         for (final name in used) {
           final object = cos.resolve(patterns[name]);
           if (object is CosStream) {
-            runs = plus(runs, nested(object, resources, depth, inMask));
+            // Cellule exécutée à chaque remplissage (P2-546, sonde de #907 :
+            // 50 remplissages d'un motif qui dessine une chaîne de
+            // formulaires duraient plus de 20 s, le motif comptait une
+            // fois) : `pdf_graphics` 16.2.0 (`_fillWithTilingPattern`) la
+            // rejoue une fois par carreau sous 4 carreaux, l'enregistre une
+            // fois au-delà, soit 3 exécutions au plus par remplissage. Les
+            // formulaires de la cellule sont comptés pour 3 exécutions par
+            // remplissage fait avec ce motif ([_contentOps]) ; le motif
+            // lui-même reste compté une fois, comme avant, pour qu'un motif
+            // sans formulaire ne refuse rien de plus.
+            //
+            // Reprise (sonde de #921, S10, S11) : la première version
+            // comptait toute peinture de la page ; une page de 5 000 `Tj`
+            // remplie une fois avec un motif de 15 formulaires était
+            // refusée. Contenu illisible pour le curseur : toute peinture
+            // compte ([paintCount], relevé large). Motif cité sans
+            // remplissage relevé (hérité par un formulaire…) : un.
+            final cell =
+                nested(object, resources, depth, inMask, pattern: true);
+            if (!fillOpsRead && content != null) {
+              fillOpsRead = true;
+              fillOps = _contentOps(content,
+                  glyphsFill: _glyphsFillIn(cos, resources));
+            }
+            final paints = content == null
+                ? 1
+                : fillOps == null
+                    ? paintCount(content)
+                    : fillOps.fills[name] ?? 0;
+            runs = plus(
+                runs,
+                plus(
+                    1,
+                    times(3 * (paints < 1 ? 1 : paints),
+                        cell > 1 ? cell - 1 : 0)));
           }
           if (object is CosDictionary) {
             colorStreams(_ColorRole.shading, object['Shading'], resources);
@@ -1100,7 +1199,13 @@ final class _Open implements PdfOpenDocument {
       return runs;
     };
 
+    // Flux de `/Contents` dans l'ordre de leurs citations, répétitions
+    // comprises (P2-546) : la bibliothèque les joint en un seul flux logique
+    // (`PdfPage.contentBytes`), autant de fois qu'ils sont cités. Sonde de
+    // #907 : un `Do` cité par un flux répété, ou séparé de son nom par la
+    // frontière de deux flux, n'était pas compté.
     final parts = <Uint8List>[];
+    final partOf = Map<CosStream, Uint8List>.identity();
     var opaque = false;
     void part(CosStream stream) {
       final known = sizes[stream];
@@ -1109,6 +1214,8 @@ final class _Open implements PdfOpenDocument {
         // son séparateur.
         pageBytes += known + 1;
         if (pageBytes > _maxPerPage) throw const PdfDecodedTooLarge();
+        final bytes = partOf[stream];
+        if (bytes != null) parts.add(bytes);
         final tokens = tokensOf[stream];
         if (tokens != null) {
           pageTokens += tokens;
@@ -1121,6 +1228,7 @@ final class _Open implements PdfOpenDocument {
         opaque = true;
       } else {
         parts.add(bytes);
+        partOf[stream] = bytes;
         addTokens(stream, bytes);
       }
     }
@@ -2218,10 +2326,15 @@ final RegExp _nameEscape = RegExp(r'#([0-9A-Fa-f]{2})');
 /// flux [content], décodés comme le fait `pdf_cos` (`#xx`, octets en
 /// Latin-1). Relevé large : un nom cité ailleurs qu'avant `Do` (police,
 /// chaîne de texte) est pris aussi.
+///
+/// Un flux cité plusieurs fois (même liste d'octets) n'est relu qu'une fois :
+/// il ne cite pas d'autres noms la seconde fois (P2-546).
 Set<String> namesUsedIn(List<Uint8List> content, Iterable<String> keys) {
   final wanted = keys.toSet();
   final found = <String>{};
+  final read = Set<Uint8List>.identity();
   for (final part in content) {
+    if (!read.add(part)) continue;
     for (final m in _nameToken.allMatches(latin1.decode(part))) {
       var name = m.group(1)!;
       if (name.contains('#')) {
@@ -2240,23 +2353,200 @@ final RegExp _doDraw =
     RegExp(r'/([^\x00\t\n\x0C\r ()<>\[\]{}/%]*)(?:[\x00\t\n\x0C\r ]|%[^\r\n]*)*'
         r'Do(?![^\x00\t\n\x0C\r ()<>\[\]{}/%])');
 
+/// Les flux [content] joints comme le fait `PdfPage.contentBytes` de
+/// `pdf_document` 16.2.0 : un saut de ligne entre deux flux, aucun avant le
+/// premier flux non vide (P2-546). Un nom et son opérateur répartis sur deux
+/// flux forment ainsi le même couple que pour la bibliothèque.
+String _joined(List<Uint8List> content) {
+  if (content.length == 1) return latin1.decode(content.first);
+  final out = StringBuffer();
+  for (final part in content) {
+    if (out.isNotEmpty) out.write('\n');
+    out.write(latin1.decode(part));
+  }
+  return out.toString();
+}
+
 /// Nombre de `/Nom Do` par nom dans les flux [content], noms décodés comme
 /// dans [namesUsedIn] (P2-502). Relevé large : un `Do` écrit dans une chaîne
 /// de texte compte aussi, ce qui ne peut qu'ajouter des refus.
+///
+/// Les flux sont lus joints ([_joined]), répétitions comprises (P2-546) :
+/// sonde de #907, `/X` en fin d'un flux et `Do` au début du suivant
+/// n'étaient pas comptés, et le `/X` valait une exécution.
 Map<String, int> doCounts(List<Uint8List> content) {
   final counts = <String, int>{};
-  for (final part in content) {
-    for (final m in _doDraw.allMatches(latin1.decode(part))) {
-      var name = m.group(1)!;
-      if (name.contains('#')) {
-        name = name.replaceAllMapped(_nameEscape,
-            (e) => String.fromCharCode(int.parse(e.group(1)!, radix: 16)));
-      }
-      counts[name] = (counts[name] ?? 0) + 1;
+  if (content.isEmpty) return counts;
+  for (final m in _doDraw.allMatches(_joined(content))) {
+    var name = m.group(1)!;
+    if (name.contains('#')) {
+      name = name.replaceAllMapped(_nameEscape,
+          (e) => String.fromCharCode(int.parse(e.group(1)!, radix: 16)));
     }
+    counts[name] = (counts[name] ?? 0) + 1;
   }
   return counts;
 }
+
+/// Les flux [content] joints en octets, comme [_joined].
+Uint8List _joinedBytes(List<Uint8List> content) {
+  if (content.length == 1) return content.first;
+  final out = BytesBuilder(copy: false);
+  for (final part in content) {
+    if (out.isNotEmpty) out.addByte(0x0A);
+    out.add(part);
+  }
+  return out.takeBytes();
+}
+
+/// Opérations d'un contenu relevées par [_contentOps] (reprise P2-546).
+final class _ContentOps {
+  _ContentOps(this.draws, this.fills);
+
+  /// Nombre de `Do` exécutés, par nom de ressource.
+  final Map<String, int> draws;
+
+  /// Nombre de remplissages faits avec un motif, par nom de motif.
+  final Map<String, int> fills;
+}
+
+/// `Do` exécutés et remplissages faits avec chaque motif dans les flux
+/// [content], joints ([_joinedBytes]) et découpés par le curseur de
+/// `pdf_cos` ([ContentStreamParser.cursor]), celui qu'exécute `pdf_graphics`
+/// (même choix que [contentShowsText]) : un nom écrit dans une chaîne ou un
+/// commentaire n'est pas une opération.
+///
+/// Le motif de remplissage suit `pdf_graphics` 16.2.0 (relu dans son code) :
+/// choisi par `sc` ou `scn` dont le dernier opérande est un nom, effacé par
+/// `sc` ou `scn` sans nom, `g`, `rg`, `k` et `cs`, sauvé par `q` et rétabli
+/// par `Q` (un `Q` sans `q` est ignoré). Il sert aux remplissages de tracé
+/// (`f`, `F`, `f*`, `B`, `B*`, `b`, `b*`). Un tracé (`S`) ne s'en sert pas.
+///
+/// Texte (`Tj`, `TJ`, `'`, `"`), reprise 2 (sonde de #921, H01 à H11) :
+/// `_showText` ne remplit avec le motif, en exécutant la cellule, que si le
+/// mode de rendu remplit (`Tr` 0, 2, 4 ou 6) et que la police a des contours
+/// ou est Type3 ; une police substituée (non incorporée) prend une couleur
+/// unie tirée de la cellule, sans l'exécuter (mesuré : 50 `Tj` en Helvetica,
+/// 0 ms ; 10 `Tj` d'une police TrueType incorporée, plus d'une seconde, avec
+/// une cellule de 4 681 formulaires). [glyphsFill] dit, pour le nom donné à
+/// `Tf`, si la police peut remplir ainsi ; null : toute police compte. Avant
+/// tout `Tf`, la police compte (prudence). La police et le mode sont sauvés
+/// par `q` et rétablis par `Q`, comme le motif.
+///
+/// Null si le curseur ne sait pas découper le contenu : l'appelant revient
+/// au relevé large ([doCounts], [paintCount]).
+_ContentOps? _contentOps(List<Uint8List> content,
+    {bool Function(String font)? glyphsFill}) {
+  final draws = <String, int>{};
+  final fills = <String, int>{};
+  if (content.isEmpty) return _ContentOps(draws, fills);
+  final cursor = ContentStreamParser.cursor(_joinedBytes(content));
+  String? fill;
+  // La police courante peut-elle remplir avec le motif ; mode de rendu.
+  var glyphs = true;
+  var mode = 0;
+  final saved = <(String?, bool, int)>[];
+  try {
+    for (var op = cursor.nextOperator();
+        op != null;
+        op = cursor.nextOperator()) {
+      switch (op) {
+        case 'q':
+          saved.add((fill, glyphs, mode));
+        case 'Q':
+          if (saved.isNotEmpty) (fill, glyphs, mode) = saved.removeLast();
+        case 'g' || 'rg' || 'k' || 'cs':
+          fill = null;
+        case 'sc' || 'scn':
+          final o = cursor.takeOperation().operands;
+          final last = o.isEmpty ? null : o.last;
+          fill = last is CosName ? last.value : null;
+        case 'Tf':
+          // Comme `_setFont` : un nom introuvable donne Helvetica, sans
+          // contours ; [glyphsFill] en décide.
+          final o = cursor.takeOperation().operands;
+          final first = o.isEmpty ? null : o.first;
+          glyphs = glyphsFill == null ||
+              (first is CosName && glyphsFill(first.value));
+        case 'Tr':
+          // `_num(o, 0).toInt()` : 0 pour un opérande absent ou non numérique.
+          final o = cursor.takeOperation().operands;
+          final first = o.isEmpty ? null : o.first;
+          mode = first is CosInteger
+              ? first.value
+              : first is CosReal
+                  ? first.value.toInt()
+                  : 0;
+        case 'f' || 'F' || 'f*' || 'B' || 'B*' || 'b' || 'b*':
+          final f = fill;
+          if (f != null) fills[f] = (fills[f] ?? 0) + 1;
+        case 'Tj' || 'TJ' || "'" || '"':
+          final f = fill;
+          if (f != null &&
+              glyphs &&
+              (mode == 0 || mode == 2 || mode == 4 || mode == 6)) {
+            fills[f] = (fills[f] ?? 0) + 1;
+          }
+        case 'Do':
+          final o = cursor.takeOperation().operands;
+          final first = o.isEmpty ? null : o.first;
+          if (first is CosName) {
+            draws[first.value] = (draws[first.value] ?? 0) + 1;
+          }
+      }
+    }
+  } on Exception {
+    return null;
+  }
+  return _ContentOps(draws, fills);
+}
+
+/// Pour [_contentOps] : la police nommée dans les `/Font` de [resources]
+/// peut-elle remplir un texte avec un motif de pavage dans `pdf_graphics`
+/// 16.2.0 ? Oui si elle est Type3 ou si son descripteur (celui de la police
+/// descendante pour une Type0) porte un programme (`/FontFile`,
+/// `/FontFile2`, `/FontFile3`) : la bibliothèque n'a des contours que là
+/// (`PdfFontInfo.hasOutlines`). Un programme qu'elle ne saurait pas lire
+/// compte aussi (prudence : un refus de trop, jamais une exécution oubliée).
+/// Un nom introuvable donne Helvetica (`_setFont`), sans contours.
+bool Function(String) _glyphsFillIn(CosDocument cos, CosDictionary resources) {
+  final fonts = cos.resolve(resources['Font']);
+  final memo = <String, bool>{};
+  return (name) => memo[name] ??= () {
+        if (fonts is! CosDictionary) return false;
+        final font = cos.resolve(fonts[name]);
+        if (font is! CosDictionary) return false;
+        final subtype = cos.resolve(font['Subtype']);
+        if (subtype is CosName && subtype.value == 'Type3') return true;
+        var described = font;
+        if (subtype is CosName && subtype.value == 'Type0') {
+          final descendants = cos.resolve(font['DescendantFonts']);
+          if (descendants is! CosArray || descendants.length == 0) return false;
+          final first = cos.resolve(descendants.items.first);
+          if (first is! CosDictionary) return false;
+          described = first;
+        }
+        final descriptor = cos.resolve(described['FontDescriptor']);
+        if (descriptor is! CosDictionary) return false;
+        return const ['FontFile', 'FontFile2', 'FontFile3']
+            .any((key) => descriptor[key] != null);
+      }();
+}
+
+/// Opérateur qui peut remplir avec un motif de pavage dans `pdf_graphics`
+/// 16.2.0 : remplissage de tracé (`f`, `F`, `f*`, `B`, `B*`, `b`, `b*`) ou
+/// affichage de texte (`Tj`, `TJ`, `'`, `"`), isolé par des blancs ou des
+/// délimiteurs (un nom `/f` n'en est pas un).
+final RegExp _paintOp = RegExp(r'(?<![^\x00\t\n\x0C\r ()<>\[\]{}%])'
+    r'''(?:f\*?|F|B\*?|b\*?|Tj|TJ|'|")'''
+    r'(?![^\x00\t\n\x0C\r ()<>\[\]{}/%])');
+
+/// Nombre d'opérations de peinture qui peuvent exécuter un motif de pavage
+/// dans les flux [content], joints ([_joined]) (P2-546). Relevé large : une
+/// peinture sans motif, ou un opérateur écrit dans une chaîne, compte aussi,
+/// ce qui ne peut qu'ajouter des refus.
+int paintCount(List<Uint8List> content) =>
+    content.isEmpty ? 0 : _paintOp.allMatches(_joined(content)).length;
 
 /// Rôle d'un objet dans la marche des couleurs (P2-501).
 enum _ColorRole { space, shading, function }
