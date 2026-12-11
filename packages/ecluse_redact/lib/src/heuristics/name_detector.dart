@@ -1058,6 +1058,10 @@ final class NameDetector implements EntityDetector {
     'ECPA', 'GCS', 'ECG', 'EEG', 'IRM', 'TDM', 'VNI', 'AVC', 'IDM', 'HTA',
     'BPCO', 'IRC', 'IRA', 'AVK', 'INR', 'TSH', 'NFS', 'CRP', 'IMC', 'ETP',
     'ASH', 'AMP', 'PTH', //
+    // Fonction de la liste fermée d'`ecluse_reid` (P2-483, mesure P2-477) :
+    // « AES Camille Fauvel » absorbait le sigle dans le nom, le rapport de
+    // risque ne voyait plus la fonction.
+    'AES', //
     // Fonctions courtes d'une ligne de planning (P2-186) : abréviation de
     // poste en capitales, collée au prénom sans séparateur (« Olivier AS
     // 02 61 91 76 57 »). Sans cette exclusion, la fonction était avalée
@@ -2941,6 +2945,19 @@ final class NameDetector implements EntityDetector {
     return wordMatch;
   }
 
+  /// Article élidé « L' » collé à une fonction de la liste fermée du rapport de
+  /// risque (« L'AES », « l'AMP » ; P2-483, mesure P2-477). `_cap` admet
+  /// l'apostrophe dans le mot : sans cette lecture, « L'AMP » faisait un seul
+  /// mot, absent de la liste des sigles exclus, et le sigle partait dans l'empan
+  /// du nom.
+  ///
+  /// Volontairement étroite (reprise de la sonde de #873, décision 94 : tout
+  /// caractère masqué sur `main` le reste) : ni « D' », ni les autres sigles
+  /// exclus. « D'EVA Sophie », « L'IRA Marc », « D'HTA Lucie » sont des
+  /// patronymes à particule écrits en capitales, et le reste de la liste n'a
+  /// aucune lecture de fonction ; ils gardent le comportement de `main`.
+  static final RegExp _articleFonction = RegExp(r"^[Ll]['’](?:AES|AMP)$");
+
   /// Cherche un mot capitalisé (majuscules ou casse normale) séparé
   /// uniquement par des espaces de la position [before]. Retourne `null`
   /// s'il n'y en a pas, ou si ce mot est un sigle exclu (voir
@@ -2957,6 +2974,7 @@ final class NameDetector implements EntityDetector {
     if (match == null) return null;
     final word = match.group(1)!;
     if (_isExcludedAcronym(word) ||
+        _articleFonction.hasMatch(word) ||
         _motsVoisinsNeutres.contains(word.toLowerCase())) {
       return null;
     }
