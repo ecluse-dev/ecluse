@@ -304,3 +304,59 @@ test('P2-504 : le « type » du premier niveau d\'un résultat reste exclu (comp
   // (entrée sans jeton, non restaurée).
   expect(envoyes).toEqual(['Garde : Jean Dupont'])
 })
+
+// ---------- P2-505 : chaînes courtes et grands entiers ----------
+
+// Sonde P2-500, V3 et V4 : une chaîne de moins de 4 caractères (« Léa ») et un
+// nombre (NIR écrit en nombre JSON) n'étaient jamais envoyés au moteur. Le vrai
+// moteur masque pourtant « Léa » seul et un NIR à clé valide en chaîne.
+// Valeurs synthétiques : NIR inventé à clé valide, 15 chiffres, nombre JS exact.
+const NIR_NOMBRE = 184127512345640
+
+// Faux moteur : masque « Léa », « Jean Dupont » et toute suite de 15 chiffres.
+function moteurCourt(appels: string[]) {
+  return ($, e) => {
+    const { text } = JSON.parse(e.init.body)
+    appels.push(text)
+    let n = 0
+    const out = text
+      .replace(/Jean Dupont/g, () => (n++, '[NOM_1]'))
+      .replace(/Léa/g, () => (n++, '[PRENOM_1]'))
+      .replace(/\d{15}/g, () => (n++, '[NIR_1]'))
+    return ok({ text: out, entities: n })
+  }
+}
+
+test('P2-505 (V3) : chaîne de moins de 4 caractères (« Léa ») masquée', async ($, on) => {
+  engine(on, moteurCourt([]))
+  on('tool.call', () => ({ result: { prenom: 'Léa', nom: 'X' } }))
+  const out = await $.tool.call({ tool: 'mcp__base__requete', sql: 'select 1' })
+  expect(JSON.stringify(out)).not.toContain('Léa')
+  expect(out.result.prenom).toBe('[PRENOM_1]')
+})
+
+test('P2-505 (V4) : grand entier (NIR en nombre) masqué', async ($, on) => {
+  engine(on, moteurCourt([]))
+  on('tool.call', () => ({ result: { nir: NIR_NOMBRE, negatif: -NIR_NOMBRE } }))
+  const out = await $.tool.call({ tool: 'mcp__base__requete', sql: 'select 1' })
+  expect(JSON.stringify(out)).not.toContain(String(NIR_NOMBRE))
+  expect(out.result.nir).toBe('[NIR_1]')
+})
+
+test('P2-505 : grand entier que le moteur ne masque pas, rendu tel quel (nombre)', async ($, on) => {
+  engine(on, moteurCourt([]))
+  on('tool.call', () => ({ result: { horodatage: 1733875200000 } }))
+  const out = await $.tool.call({ tool: 'mcp__base__requete', sql: 'select 1' })
+  expect(out.result.horodatage).toBe(1733875200000)
+})
+
+test('P2-505 : coût, appels au moteur pour un résultat type (chaînes vides et petits nombres exclus)', async ($, on) => {
+  const appels: string[] = []
+  engine(on, moteurCourt(appels))
+  on('tool.call', () => ({
+    result: { stdout: 'Jean Dupont;CDI', stderr: '', interrupted: false, code: 0, lignes: 12, id: 'a1', etat: 'ok' },
+  }))
+  await $.tool.call({ tool: 'Bash', command: 'type equipe.csv' })
+  // main : 1 appel (stdout). P2-505 : + « a1 » et « ok » (chaînes courtes).
+  expect(appels).toEqual(['Jean Dupont;CDI', 'a1', 'ok'])
+})

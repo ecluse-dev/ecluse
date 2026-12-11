@@ -563,7 +563,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-502 | code | PDF : borner le nombre d'exécutions de formulaires par page (éventail : jusqu'à 46 s et 4,5 Go, P2-499) ; refus explicite (décision 97) | P2-499 | à faire |
 | P2-503 | code | PDF : borner le nombre d'opérateurs d'une page (30 Ko → 4 Go, P2-499) ; refus explicite (décision 97) | P2-499 | à faire |
 | P2-504 | code | Mod `ecluse-sas` : `SKIP_KEYS` limité au premier niveau ; un champ `type`, `mode`, `tool`… imbriqué est masqué (fuites V1, V2 de P2-500) (décision 97) | P2-500 | fusionnée |
-| P2-505 | code | Mod `ecluse-sas` : toute chaîne non vide envoyée au moteur ; grands entiers masqués ou retenus (fuites V3, V4 de P2-500 : prénom court, NIR en nombre) (décision 97) | P2-500 | à faire |
+| P2-505 | code | Mod `ecluse-sas` : toute chaîne non vide envoyée au moteur ; grands entiers masqués ou retenus (fuites V3, V4 de P2-500 : prénom court, NIR en nombre) (décision 97) | P2-500 | fusionnée |
 | P2-506 | code | Mod `ecluse-sas` : retenir tout contenu binaire (`mimeType` non texte, `data`, `blob`) (fuite V5 de P2-500) (décision 97) | P2-500 | à faire |
 | P2-507 | code | Mod `ecluse-sas` : `.catch` après `next` (V7) et adresse refusée réaffichée en entier (V9) ; ne réafficher que schéma et hôte (décision 97) | P2-500 | à faire |
 | P2-508 | doc | README du mod `ecluse-sas` : retirer la promesse « aucune vraie valeur ne sort » pour Bash, décrire la sortie par fichier local (V10 de P2-500) (décision 97) | P2-500 | à faire |

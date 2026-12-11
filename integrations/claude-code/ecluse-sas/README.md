@@ -61,7 +61,7 @@ avec des jetons stables sur toute la conversation. Le mod ne la voit jamais.
 | Restauration impossible à l'affichage | la réponse s'affiche avec ses jetons |
 | Le moteur signale des jetons non restaurés (jeton inventé, sans valeur dans la session) | une ligne dans le fil : « Écluse : N jeton(s) non restauré(s) », **le nombre seulement** (ni type, ni numéro, ni texte) ; rien si la liste est vide ou absente |
 
-`claude plugin test .` : 14 tests, 14 réussis avant P2-197 ; 4 tests ajoutés par P2-197 (jetons non restaurés), non exécutés dans la session qui les a écrits : à relancer sur le poste du mainteneur. P2-400 : 1 test ajouté (jeton à variante `[NOM_1.2]` seul restauré avant `Write`) ; 19 tests, 19 réussis, rejoués en session cloud avec `claude plugin test ecluse-sas`. P2-504 : 3 tests ajoutés (champs `type`, `mode`, `tool`… imbriqués dans un résultat : envoyés au moteur ; seuls les champs du premier niveau restent exclus) ; 22 tests, 22 réussis en session cloud.
+`claude plugin test .` : 14 tests, 14 réussis avant P2-197 ; 4 tests ajoutés par P2-197 (jetons non restaurés), non exécutés dans la session qui les a écrits : à relancer sur le poste du mainteneur. P2-400 : 1 test ajouté (jeton à variante `[NOM_1.2]` seul restauré avant `Write`) ; 19 tests, 19 réussis, rejoués en session cloud avec `claude plugin test ecluse-sas`. P2-504 : 3 tests ajoutés (champs `type`, `mode`, `tool`… imbriqués dans un résultat : envoyés au moteur ; seuls les champs du premier niveau restent exclus) ; 22 tests, 22 réussis en session cloud. P2-505 : 4 tests ajoutés (toute chaîne non vide et tout entier de 9 chiffres ou plus d'un résultat partent au moteur) ; 26 tests, 26 réussis en session cloud.
 
 ## Ce que le prototype NE couvre PAS
 
