@@ -2016,3 +2016,16 @@ restent révisables par le mainteneur.
     - #891 (P2-529) est fusionnée après le 3e passage de la sonde (« rien de bloquant »).
     - Les propositions de l'agent B deviennent P2-536, P2-537 (règles qui ajoutent du masquage) et P2-538 (mesure).
 
+108. **Fusions de l'après-midi du 11 décembre et réserves (décision du pilote, révisable).**
+    - #908 (P2-537) est fusionnée sur un verdict « à arbitrer » de la sonde : étiquettes de formulaire en capitales
+      masquées (24 sur 24) et phrases ordinaires en capitales (8 sur 15). Sur-masquage accepté au titre du principe 0 ;
+      P2-542 en mesure le coût par type.
+    - #909 (P2-538, mesure), #911 (P2-508, README du mod) et #913 (P2-534, LIMITES.md) sont fusionnées après CI.
+    - #907 (P2-502) : sonde « rien de bloquant » ; fusion après intégration de `main` (conflit avec #898). Les trois
+      contournements anciens du budget qu'elle relève, présents aussi sur `main`, deviennent P2-546.
+    - #910 (P2-503) : sonde « à arbitrer » ; le « Fini quand » (chaque témoin refusé avec motif en moins de 1 s)
+      n'est pas tenu (`ID` hors image en ligne, délimiteurs non comptés). Reprise par l'agent C sur la même PR.
+    - Aucune règle qui retire du masquage n'est inscrite (décisions 94 et 107) : les propositions de démasquer des
+      mots hors INSEE (« Nom : <particule> <MOT> », mots derrière « Mme Anne DE LA … ») attendent l'avis du mainteneur.
+    - Réserves : A reçoit P2-539 à P2-542 (mesures), B P2-543 à P2-545, C P2-546 et P2-547.
+
