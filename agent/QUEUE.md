@@ -616,13 +616,16 @@ tâches copiées ici sont prises par l'agent.
 | P2-546 | code | PDF : trois contournements anciens du budget d'exécutions relevés par la sonde de #907 (`Do` coupé entre deux flux de page, motif de pavage réutilisé, formulaire qui se cite) | P2-502 | à faire |
 | P2-547 | mesure | PDF : coût de lecture d'un corpus de PDF sains synthétiques sur main après P2-502, P2-503 et P2-535, comparé au critère de la décision 100 | P2-502, P2-503, P2-535 | PR ouverte |
 | P2-548 | mesure | Écart du flou dans ETAT.md (entités prédites, ligne `nom`, rappel 99,3 → 97,5 %) : valeur par PR fusionnée depuis la dernière régénération, arbre parent contre fusion | — | fusionnée |
-| P2-549 | mesure | Coupure de l'empan `etablissement` (suite de P2-540 : 48 % des phrases perdent du récit) : caractères de nom en clair contre mots du récit épargnés si l'empan s'arrêtait à N mots | — | à faire |
-| P2-550 | mesure | Types d'établissement de P2-542 en casse normale (« École primaire », « Lycée … ») : faux positifs sans nom et noms masqués en entier sur main | — | à faire |
+| P2-549 | mesure | Coupure de l'empan `etablissement` (suite de P2-540 : 48 % des phrases perdent du récit) : caractères de nom en clair contre mots du récit épargnés si l'empan s'arrêtait à N mots | — | fusionnée |
+| P2-550 | mesure | Types d'établissement de P2-542 en casse normale (« École primaire », « Lycée … ») : faux positifs sans nom et noms masqués en entier sur main | — | fusionnée |
 | P2-551 | doc | LIMITES.md : renvoyer aux chiffres de P2-540, P2-541 et P2-542 (empan qui absorbe le récit, types en capitales) | — | fusionnée |
 | P2-552 | mesure | Refaire le corpus de P2-538 avec des noms absents des référentiels (10 noms « inventés » sur 15 sont des patronymes INSEE) ; fuite par forme ventilée présent/absent | — | fusionnée |
 | P2-553 | mesure | Nom de famille isolé après d'autres introducteurs que « avec » (« chez », « et », virgule, « de ») : fuite et budget de faux positifs par introducteur sur Ecluse.redact | — | fusionnée |
 | P2-554 | code | PDF : un formulaire est compté une fois quel que soit son nombre d'exécutions (900 k × 30 : plantage mémoire, sur main), relevé par la sonde de #910 | P2-503 | à faire |
 | P2-555 | code | PDF : glyphe Type3 non compté dans le budget de lexèmes (refus `malforme` après 13 s et 3 Go, sur main), relevé par la sonde de #910 | P2-503 | à faire |
+| P2-556 | mesure | Nom d'établissement derrière un type en casse normale avec article (« au lycée X », « à l'hôpital X », « au foyer X »…) : caractères de nom en clair par type et par article, comparé à P2-550 (« Voir lycée X jeudi » : 7 noms sur 10 en clair) | — | à faire |
+| P2-557 | code | Nom d'établissement en clair derrière un type en minuscules dans une phrase (P2-550 : 7 sur 10) ; règle qui AJOUTE du masquage | P2-556 | à faire |
+| P2-558 | mesure | Règle de #902 (un à trois mots en tête de ligne + séparateur + date) : faux positifs et vrais noms gagnés par forme, sur les 13 corpus du flou et le témoin durci | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4553,3 +4556,9 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 - P2-553 (agent B ; `agent/specs/P2-553.md`, script dans `bench/`, aucune modification de `lib/`) : fini quand la fuite (nom entier visible) et le budget de faux positifs (jours et mois, mots d'usage capitalisés, témoin sans nom) sont rapportés par introducteur, avec la part des noms au référentiel, graine explicite.
 - P2-554 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : fini quand le témoin de la sonde de #910 (formulaire exécuté de nombreuses fois) est refusé avec motif en moins de 1 s (compteur déterministe), qu'un formulaire sain exécuté plusieurs fois est lu comme sur `main`, et que le coût tient le critère de la décision 100.
 - P2-555 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : fini quand le témoin Type3 de la sonde de #910 est refusé avec motif en moins de 1 s sans dépasser la mémoire de `main` sur un PDF sain, qu'une Type3 saine est lue comme sur `main`, et que les pièges de #896 restent refusés.
+
+### P2-556 à P2-558 — Réserves des agents A et B (décision 111)
+
+- P2-556 (agent A ; script dans `bench/`, aucune modification de `lib/`) : fini quand, pour chaque type de P2-550 et chaque article (« à l'hôpital », « au lycée », « à la crèche », « à l'école », « au foyer », « au centre »), au moins 20 témoins avec nom synthétique de 1 à 4 mots sont mesurés sur `Ecluse.redact`, graine 42, avec un tableau des caractères de nom en clair comparé à P2-550.
+- P2-557 (agent B ; `etablissement_detector.dart`, tests) : règle qui ajoute du masquage ; fini quand au moins 20 témoins par type de P2-556 masquent le nom entier, que `temoin_sans_nom` ne gagne pas plus de 10 % de faux positifs, et que la garde de couverture montre 0 document moins masqué.
+- P2-558 (agent A ; script dans `bench/`, aucune modification de `lib/`) : fini quand un tableau forme × (faux positifs, vrais noms gagnés) est donné sur `Ecluse.redact`, graine 42, sans rien corriger.
