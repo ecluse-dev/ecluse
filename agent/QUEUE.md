@@ -568,12 +568,15 @@ tâches copiées ici sont prises par l'agent.
 | P2-507 | code | Mod `ecluse-sas` : `.catch` après `next` (V7) et adresse refusée réaffichée en entier (V9) ; ne réafficher que schéma et hôte (décision 97) | P2-500 | fusionnée |
 | P2-508 | doc | README du mod `ecluse-sas` : retirer la promesse « aucune vraie valeur ne sort » pour Bash, décrire la sortie par fichier local (V10 de P2-500) (décision 97) | P2-500 | à faire |
 | P2-509 | code | Règle « date + âge » (option) étendue aux gabarits sans nom propre (« (D) a A ans ») et à séparateur tiret (« Nom - D - A ans ») : 43/43 et 57/57 en clair avec l'option (P2-494, #855) ; n'ajoute que du masquage, option désactivée par défaut inchangée (décision 98) | P2-494 | fusionnée |
-| P2-510 | code | Saisons (Été, Automne, Hiver, Printemps) masquées comme `nom` derrière un patronyme à particule : 53/200 (P2-495, #860) ; critère INSEE de #826 (jamais démasquer un prénom ou patronyme) et invariant additif hors ces mots (décision 98) | P2-495 | à faire |
-| P2-511 | code | Étiquette de formulaire masquée avec sa donnée derrière un patronyme (« Mail », « Nir ») : 21/200 (P2-495) ; l'étiquette sort de l'empan, la donnée qui suit reste masquée ; critère INSEE et invariant additif sur la donnée (décision 98) | P2-495 | à faire |
-| P2-512 | code | Faux positifs acceptés à la fusion de #862 (P2-491) : « clinique dentaire / privée », « Samedi Soir », fêtes (« Pâques », « Noël ») masqués comme établissement ou nom ; réduction additive par construction sur le résultat final (décision 94) | P2-491 | à faire |
+| P2-510 | code | Saisons (Été, Automne, Hiver, Printemps) masquées comme `nom` derrière un patronyme à particule : 53/200 (P2-495, #860) ; critère INSEE de #826 (jamais démasquer un prénom ou patronyme) et invariant additif hors ces mots (décision 98) | P2-495 | abandonnée |
+| P2-511 | code | Étiquette de formulaire masquée avec sa donnée derrière un patronyme (« Mail », « Nir ») : 21/200 (P2-495) ; l'étiquette sort de l'empan, la donnée qui suit reste masquée ; critère INSEE et invariant additif sur la donnée (décision 98) | P2-495 | abandonnée |
+| P2-512 | code | Faux positifs acceptés à la fusion de #862 (P2-491) : « clinique dentaire / privée », « Samedi Soir », fêtes (« Pâques », « Noël ») masqués comme établissement ou nom ; réduction additive par construction sur le résultat final (décision 94) | P2-491 | abandonnée |
 | P2-513 | mesure | Corpus pathologies : 13 masquages hors annotation (mucoviscidose 12, drépanocytose 1) et « catégorie juste 96,7 % » sur 397 vrais positifs, à classer (voulu ou défaut) avec le chemin mesuré | — | à faire |
 | P2-514 | mesure | Caractères de données personnelles restant en clair après `Ecluse.redact` sur des textes médico-sociaux synthétiques de plusieurs paragraphes, par catégorie | — | à faire |
 | P2-515 | doc | Synthèse « premier client » de deux pages tirée de `LIMITES.md` (3 848 lignes pour un en-tête qui annonce deux pages) | — | à faire |
+| P2-516 | code | PDF, polices Type3 : coût ×5,9 à ×6,5 (jusqu'à 8 s) pour une Type3 de 20 000 à 50 000 procédures citée par 2 000 à 5 000 formulaires (sonde de #859) ; ramener sous le critère de coût de la décision 100 sans affaiblir le refus avant décodage | P2-498 | à faire |
+| P2-517 | code | PDF, profils ICC sains d'au moins 1 Mo : coût ×2,8 à ×27 (+25 à +230 ms) depuis P2-501 (sonde de #872) ; ne pas relire le profil à chaque usage | P2-501 | à faire |
+| P2-518 | code | PDF : texte placé dans un groupe de masque souple ou dans un motif perdu sans refus, sur main comme sur #872 (« PERTE ANCIENNE ») ; règle 4 : lire ce texte ou refuser avec motif | P2-501 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4444,4 +4447,10 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 - P2-515 (agent A, doc) : `docs/premier-client.md` (nouveau fichier) ; deux pages au plus, aucune promesse
   au-delà de `LIMITES.md`, chaque affirmation renvoie à sa section de `LIMITES.md` ou à une ligne de
   `bench/ETAT.md` ; aucun nom de prospect ni d'établissement.
+
+### P2-516 à P2-518 — Réserve de l'agent C (décision 100)
+
+- P2-516 (`ecluse_ingest`, PDF Type3, tests) : fini quand le PDF de la sonde de #859 (Type3 de 20 000 procédures, 5 000 formulaires) respecte le critère de coût de la décision 100, mesuré par compteur d'opérations déterministe, et que le glyphe de 30 Mo reste refusé avant décodage.
+- P2-517 (`ecluse_ingest`, espaces de couleur ICC, tests) : fini quand un profil ICC sain de 1 à 4 Mo, cité par une ou plusieurs pages, respecte le critère de coût de la décision 100 ; pièges de la sonde de #872 toujours refusés avec motif.
+- P2-518 (`ecluse_ingest`, tests) : test qui montre la perte d'abord (texte dans un groupe de masque souple, dans un motif de remplissage) ; fini quand ce texte est extrait, ou le document refusé avec un motif, jamais perdu en silence.
 
