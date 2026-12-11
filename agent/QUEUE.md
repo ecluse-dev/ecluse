@@ -577,6 +577,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-516 | code | PDF, polices Type3 : coût ×5,9 à ×6,5 (jusqu'à 8 s) pour une Type3 de 20 000 à 50 000 procédures citée par 2 000 à 5 000 formulaires (sonde de #859) ; ramener sous le critère de coût de la décision 100 sans affaiblir le refus avant décodage | P2-498 | à faire |
 | P2-517 | code | PDF, profils ICC sains d'au moins 1 Mo : coût ×2,8 à ×27 (+25 à +230 ms) depuis P2-501 (sonde de #872) ; ne pas relire le profil à chaque usage | P2-501 | à faire |
 | P2-518 | code | PDF : texte placé dans un groupe de masque souple ou dans un motif perdu sans refus, sur main comme sur #872 (« PERTE ANCIENNE ») ; règle 4 : lire ce texte ou refuser avec motif | P2-501 | à faire |
+| P2-519 | code | Garde de couverture aveugle aux espaces insécables : 0/0/493 078 sur #854 alors que 40 phrases de la sonde changent ; corpus d'insécables (derrière mot-clé d'établissement, dans les noms, adresses, dates) ajouté à la garde | P2-487 | à faire |
+| P2-520 | code | Libellé de champ de nom suivi d'une chaîne de particules et d'un patronyme en capitales (« Nom : VAN DER BERG ») entièrement en clair sur main ; règle qui AJOUTE du masquage | P2-489 | à faire |
+| P2-521 | code | Voie en minuscules devant un type d'établissement (« 12 rue de la clinique Pasteur ») entièrement en clair sur main ; la masquer comme adresse ; règle qui AJOUTE du masquage | P2-487 | à faire |
+| P2-522 | code | Type d'établissement seul (« le foyer », « au foyer après la sortie ») : jeton posé à tort 9/30 (P2-478, témoin `temoin_sans_nom`) et mot suivant avalé ; règle qui retire du masquage, additive par construction (décision 94) | P2-478 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4453,4 +4457,11 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 - P2-516 (`ecluse_ingest`, PDF Type3, tests) : fini quand le PDF de la sonde de #859 (Type3 de 20 000 procédures, 5 000 formulaires) respecte le critère de coût de la décision 100, mesuré par compteur d'opérations déterministe, et que le glyphe de 30 Mo reste refusé avant décodage.
 - P2-517 (`ecluse_ingest`, espaces de couleur ICC, tests) : fini quand un profil ICC sain de 1 à 4 Mo, cité par une ou plusieurs pages, respecte le critère de coût de la décision 100 ; pièges de la sonde de #872 toujours refusés avec motif.
 - P2-518 (`ecluse_ingest`, tests) : test qui montre la perte d'abord (texte dans un groupe de masque souple, dans un motif de remplissage) ; fini quand ce texte est extrait, ou le document refusé avec un motif, jamais perdu en silence.
+
+### P2-519 à P2-522 — Réserve de l'agent B (décision 101)
+
+- P2-519 (`bench/generate_*` nouveau, déclaration dans `bench/garde_couverture.sh`, test) : fini quand la garde rejouée entre `main` et la tête de #854 avant fusion (247c421 contre son parent sur main) voit des documents « plus masqués », et que la garde entre `main` et `main` reste à 0 écart.
+- P2-520 (`name_detector.dart`, tests) : fini quand « Nom : VAN DER BERG », « NOM : DE LA TOUR », « Patient : VAN DEN BROECK » (au moins 20 témoins synthétiques) sont masqués en entier, faux positifs sous 10 % par famille (étiquettes suivies de mots d'usage en capitales), garde à 0 document moins masqué.
+- P2-521 (`adresse_detector.dart`, tests) : fini quand « 12 rue de la clinique Pasteur », « 3 avenue de l'hôpital Nord » (au moins 20 témoins) sont masqués comme adresse, garde à 0 document moins masqué.
+- P2-522 (`etablissement_detector.dart`, tests) : AVANT inscription de tout mot démasqué, vérification contre les fichiers INSEE (`patronymes_effectifs.tsv.gz`, `first_names_effectifs.tsv.gz`) : un mot présent reste masqué. Fini quand le jeton à tort passe sous 10 % sur `temoin_sans_nom`, que « au foyer après la sortie » garde « après la sortie » en clair, et qu'un test d'invariant montre qu'aucun caractère masqué sur `main` dans une phrase contenant une donnée personnelle ne passe en clair.
 
