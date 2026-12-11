@@ -47,7 +47,7 @@ avec des jetons stables sur toute la conversation. Le mod ne la voit jamais.
 |---|---|---|
 | Read, Glob, Grep | jetons restaurés (chemins réels) | pseudonymisé |
 | Write, Edit, MultiEdit, NotebookEdit | jetons restaurés : le disque garde les vraies valeurs | pseudonymisé |
-| Bash, WebFetch, WebSearch, MCP, autres | **jetons laissés tels quels**, aucune vraie valeur ne sort | pseudonymisé |
+| Bash, WebFetch, WebSearch, MCP, autres | **jetons laissés tels quels** : le mod ne restaure rien dans le texte de la commande ou de la requête (un fichier local qu'elle cite part tel quel : voir plus bas) | pseudonymisé |
 | Image ou PDF (contenu binaire) | — | retenu (non vérifiable) |
 
 ## Comportement en cas d'échec (testé)
@@ -67,6 +67,14 @@ avec des jetons stables sur toute la conversation. Le mod ne la voit jamais.
 
 - **Commandes slash** (`/xxx args`) : partent en clair (signalé dans le fil).
 - **Contexte automatique** : prompt système, CLAUDE.md, état git, rappels.
+- **Fichiers locaux envoyés par une commande** : une commande Bash qui envoie
+  un fichier (`curl -F f=@dossier.txt …`, `git push`, `scp`…) n'est ni
+  bloquée ni signalée par le mod (sonde P2-500, voie V10). Le fichier part
+  avec son contenu réel : celui qui était déjà sur le disque, comme celui que
+  Write ou Edit viennent d'y écrire avec les vraies valeurs. Seul le texte de
+  la commande garde ses jetons. Même limite, non mesurée, pour un outil MCP
+  qui lit un fichier par son chemin. Bloquer les commandes réseau par une
+  liste serait incomplet par nature : non fait, à décider.
 - **Commandes Bash qui citent un jeton** : `grep "[NOM_1]"` ne trouvera rien,
   le jeton n'étant pas restauré pour Bash (choix de sécurité).
 - **Noms dans les chemins de fichiers** : pseudonymisés si le moteur les
