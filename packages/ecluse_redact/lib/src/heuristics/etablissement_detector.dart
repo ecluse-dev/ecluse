@@ -3,6 +3,7 @@ import 'package:ecluse_core/ecluse_core.dart';
 import 'communes_par_departement.dart';
 import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
+import 'mots_neutres.dart';
 
 /// Détecteur heuristique de noms d'établissements — **v0 de
 /// démonstration**.
@@ -146,13 +147,6 @@ final class EtablissementDetector implements EntityDetector {
   // segment du nom : un nom d'établissement ne traverse jamais un saut de
   // ligne dans un document réel — `\s` matcherait aussi le saut de ligne
   // et fusionnerait deux entités sans rapport (bug corrigé précédemment).
-  /// Sigles du soin (types de P2-454 écrits en capitales) : seuls à tolérer une
-  /// espace insécable avant le nom.
-  static final List<String> _sigles = [
-    for (final k in etablissementTypesDuSoin)
-      if (k == k.toUpperCase()) k,
-  ];
-
   /// Lecture de `main` (avant P2-462), **inchangée** : c'est la lecture par
   /// défaut de toutes les instances, y compris celles que `NameDetector`,
   /// `AdresseDetector` et `MinusculesRecapitaliseDetector` construisent.
@@ -169,13 +163,16 @@ final class EtablissementDetector implements EntityDetector {
   /// Lecture ajoutée par P2-462 ([lectureAjoutee]). L'espace insécable
   /// (U+00A0) et l'insécable fine (U+202F) sont tolérées entre un SIGLE du soin
   /// et son nom, et à l'intérieur des guillemets français (« Les Tilleuls »).
-  /// Elles ne le sont PAS après les autres mots-clés (« Centre », « Clinique »,
-  /// « Foyer »…) : dans « 12 rue du Centre⍽Hospitalier » le mot-clé est un nom
-  /// de voie. Le blanc entre les segments du nom ne change pas.
+  /// Après un mot-clé qui n'est pas un sigle (« Centre », « Clinique »,
+  /// « Foyer »…), elles ne sont admises que HORS d'un nom de voie (P2-487) :
+  /// dans « 12 rue du Centre⍽Hospitalier » le mot-clé est un nom de voie, la
+  /// garde [_commenceDansUneVoie] écarte la lecture et l'adresse garde la main
+  /// (sonde de #824, Q1 à Q10). Le blanc entre les segments du nom ne change
+  /// pas.
   static final RegExp _pattern = RegExp(
     r'(?<![\wÀ-ÿ])'
     '(?:${_tousLesMotsCles.join('|')})'
-    '(?:[ \\t]+|(?<=${_sigles.join('|')})[ \\t\u00A0\u202F]+)'
+    '[ \\t\u00A0\u202F]+'
     '(?:["«“][ \\t\u00A0\u202F]?$_segment(?:[ \\t]+$_segment)*'
     '[ \\t\u00A0\u202F]?["»”]'
     '|$_segment(?:[ \\t]+$_segment)*)',
@@ -276,7 +273,7 @@ final class EtablissementDetector implements EntityDetector {
     if (motCle == motCle.toUpperCase() || motCle == 'IMPro') return false;
     final mots = nom
         .substring(motCle.length)
-        .split(RegExp(r'[ \t]+'))
+        .split(RegExp('[ \\t\u00A0\u202F]+'))
         .where((m) => m.isNotEmpty)
         .toList();
     return mots.isNotEmpty &&
@@ -367,6 +364,111 @@ final class EtablissementDetector implements EntityDetector {
     final debut = match.start;
     final gauche = text.substring(debut - 40 < 0 ? 0 : debut - 40, debut);
     return _devantVoie.hasMatch(gauche);
+  }
+
+  /// Vrai si [nom] ouvre par un mot-clé qui n'est pas un sigle, suivi d'une
+  /// espace insécable (« Foyer⍽Les Tilleuls », P2-487). Seule forme ajoutée
+  /// par P2-487 : elle ne passe que si elle ne commence pas dans une voie.
+  /// Ne lit que la forme, jamais n'imprime la valeur.
+  static bool _insecableApresMotCle(String nom) {
+    var motCle = '';
+    for (final k in [
+      ..._keywords,
+      ...etablissementKeywordsMinuscules,
+      ...etablissementTypesDuSoin
+    ]) {
+      if (nom.startsWith(k) && k.length > motCle.length) motCle = k;
+    }
+    if (motCle.isEmpty || nom.length <= motCle.length) return false;
+    if (motCle == motCle.toUpperCase()) return false;
+    final c = nom[motCle.length];
+    return c == '\u00A0' || c == '\u202F';
+  }
+
+  /// Mots qui qualifient un lieu ou une chose sans le nommer (sans accent, en
+  /// minuscules) : « Centre Ville », « Foyer Fiscal », « Résidence
+  /// Principale », « Clinique Vétérinaire ». Derrière un mot-clé collé par une
+  /// espace insécable, ils ne forment pas un nom d'établissement (P2-487,
+  /// reprise 1/5, sonde sur #854). Liste fermée, sans nom de lieu ni de
+  /// personne : y ajouter un mot revient à parier qu'aucun établissement ne
+  /// porte ce seul mot comme nom.
+  static const Set<String> _qualificatifsGeneriques = {
+    'ville', 'commercial', 'commerciale', 'medical', 'medicale', 'hospitalier',
+    'hospitaliere', 'principal', 'principale', 'secondaire', 'logement',
+    'fiscal', 'fiscale', 'veterinaire', 'aere', 'aeree', 'professionnel',
+    'professionnelle', 'public', 'publique', 'dentaire', 'social', 'sociale',
+    'familial', 'familiale', 'municipal', 'municipale', 'regional',
+    'regionale', 'national', 'nationale', 'scolaire', 'agricole', 'prive',
+    'privee', 'associatif', 'associative', 'sportif', 'sportive', 'culturel',
+    'culturelle', 'technique', 'collectif', 'collective', 'individuel',
+    'individuelle',
+    'medico-social', 'medico-sociale', 'medicalise', 'medicalisee', //
+  };
+
+  /// Mots qui, malgré leur place dans une liste d'usage, peuvent nommer un lieu
+  /// ou une personne (communes « Mars », « Avril », prénom « Rose ») : ils
+  /// gardent la lecture (dans le doute on masque, `LIMITES.md`).
+  /// Civilités et titres (sans accent, sans point, en minuscules) : le nom
+  /// qui les suit est une personne, jamais la suite du nom d'établissement
+  /// (« Foyer⍽Fiscal de Mme Rose Lambert »).
+  static const Set<String> _civilites = {
+    'm', 'mr', 'mme', 'mlle', 'mmes', 'dr', 'pr', 'me', 'madame', 'monsieur',
+    'mademoiselle', 'docteur', 'professeur', 'maitre', //
+  };
+
+  static const Set<String> _ambigusLieuOuPersonne = {'mars', 'avril', 'rose'};
+
+  /// Vrai si [mot] (capitalisé) peut être le nom propre d'un établissement :
+  /// ni un mot d'usage, un mois, un jour, une étiquette, un sigle
+  /// d'administration, un qualificatif générique ou un mot neutre.
+  static bool _estNomPropre(String mot) {
+    final cle = _normalise(mot);
+    if (mot.length == 1) return false;
+    if (_ambigusLieuOuPersonne.contains(cle)) return true;
+    if (_motsDUsageApresSigle.contains(cle) ||
+        _etiquettesDeFormulaire.contains(cle) ||
+        _jourOuQualificatif.contains(cle) ||
+        _qualificatifsGeneriques.contains(cle) ||
+        estMotNeutre(mot.toLowerCase()) ||
+        estMotNeutre(cle)) {
+      return false;
+    }
+    if (mot == mot.toUpperCase() &&
+        (_siglesDAdministration.contains(mot) ||
+            etablissementTypesDuSoin.contains(mot) ||
+            RegExp(r'^[A-ZÀ-ÖØ-ÞŒ]{2,4}$').hasMatch(mot))) {
+      return false;
+    }
+    return !_adjectifOuSpecialite.hasMatch(cle);
+  }
+
+  /// P2-487, reprise 1/5 : pour « Mot-clé⍽Nom » (insécable après un mot-clé qui
+  /// n'est pas un sigle), vrai si le nom contient au moins un mot capitalisé
+  /// qui peut être un nom propre d'établissement ([_estNomPropre]). Sans lui,
+  /// « Centre⍽Ville », « Foyer⍽Fiscal » ou « Clinique⍽Mercredi » sont des
+  /// emplois génériques que `main` laissait en clair : on y revient. Ne lit
+  /// que la forme, jamais n'imprime la valeur.
+  static bool _nomPropreApresInsecable(String nom) {
+    var motCle = '';
+    for (final k in [
+      ..._keywords,
+      ...etablissementKeywordsMinuscules,
+      ...etablissementTypesDuSoin
+    ]) {
+      if (nom.startsWith(k) && k.length > motCle.length) motCle = k;
+    }
+    final bruts = nom
+        .substring(motCle.length)
+        .replaceAll(RegExp('["«»“”]'), ' ')
+        .split(RegExp('[ \\t\u00A0\u202F]+'))
+        .where((m) => m.isNotEmpty)
+        .toList();
+    // Le nom s'arrête à une civilité : ce qui suit est une personne.
+    final fin = bruts.indexWhere(
+        (m) => _civilites.contains(_normalise(m.replaceAll('.', ''))));
+    final mots = (fin < 0 ? bruts : bruts.sublist(0, fin))
+        .where((m) => m[0] != m[0].toLowerCase());
+    return mots.any(_estNomPropre);
   }
 
   /// Vrai si [match] n'est lu que depuis P2-462 : sigle du soin derrière un mot
@@ -641,6 +743,15 @@ final class EtablissementDetector implements EntityDetector {
       if (_sigleDuSoinEtQualificatif(match.group(0)!)) continue;
       if (_typeDuSoinDerriereUnMot(text, match,
           lectureAjoutee: lectureAjoutee)) {
+        continue;
+      }
+      // P2-487 : insécable après un mot-clé hors sigle, jamais dans une voie
+      // (l'adresse garde la main, comme sur `main`) et seulement devant un nom
+      // propre d'établissement (reprise 1/5 : « Centre⍽Ville » reste en clair).
+      if (lectureAjoutee &&
+          _insecableApresMotCle(match.group(0)!) &&
+          (_commenceDansUneVoie(text, match) ||
+              !_nomPropreApresInsecable(match.group(0)!))) {
         continue;
       }
       // P2-462, reprise 1/5 : une lecture que `main` ne faisait pas et dont le
