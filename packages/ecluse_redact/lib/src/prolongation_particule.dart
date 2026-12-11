@@ -46,6 +46,37 @@ class Temoin528 {
 /// Clé de zone du témoin de la règle P2-528.
 final Object _cleTemoin528 = Object();
 
+/// Clé de zone : la prolongation d'établissement en minuscules ou capitales
+/// (P2-544) est éteinte dans cette zone (lecture de `main`).
+final Object _cleSans544 = Object();
+
+/// Clé de zone du témoin de la prolongation P2-544.
+final Object _cleTemoin544 = Object();
+
+/// Témoin : mis à vrai quand la prolongation P2-544 a allongé un empan.
+class Temoin544 {
+  bool appliquee = false;
+}
+
+/// Vrai si la prolongation P2-544 est éteinte dans la zone courante.
+bool prolongation544Eteinte() => Zone.current[_cleSans544] == true;
+
+/// Signale que la prolongation P2-544 a allongé un empan (sans effet hors
+/// témoin, et jamais quand la prolongation est éteinte).
+void signaleProlongation544() {
+  if (prolongation544Eteinte()) return;
+  final t = Zone.current[_cleTemoin544];
+  if (t is Temoin544) t.appliquee = true;
+}
+
+/// Exécute [corps] avec la prolongation P2-544 éteinte (lecture de `main`).
+Future<T> sansProlongation544<T>(Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleSans544: true});
+
+/// Exécute [corps] avec un témoin de la prolongation P2-544.
+Future<T> avecTemoin544<T>(Temoin544 t, Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleTemoin544: t});
+
 /// Vrai si la règle P2-528 est éteinte dans la zone courante.
 bool regle528Eteinte() => Zone.current[_cleSans528] == true;
 

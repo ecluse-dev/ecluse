@@ -326,11 +326,25 @@ abstract final class Ecluse {
     // refus d'absorber laissait la 3e particule en clair alors que main la
     // masquait. Si la règle a joué, seconde lecture complète sans elle, puis
     // union : tout caractère masqué sans la règle reste masqué.
-    final temoin528 = Temoin528();
-    final tete = await avecTemoin528(temoin528, avecUnion);
-    if (!temoin528.appliquee) return tete;
-    return unionAdditive(await sansRegle528(avecUnion), tete,
-        tolere: temoin528.refuses);
+    Future<List<DetectedEntity>> avecUnion528() async {
+      final temoin528 = Temoin528();
+      final tete = await avecTemoin528(temoin528, avecUnion);
+      if (!temoin528.appliquee) return tete;
+      return unionAdditive(await sansRegle528(avecUnion), tete,
+          tolere: temoin528.refuses);
+    }
+
+    // Reprise de #929 (P2-544) : la prolongation d'un établissement lu en
+    // minuscules ou en capitales (« foyer entre loue et doubs ») est additive
+    // sur le RÉSULTAT FINAL. L'empan allongé absorbait un prénom ; la
+    // résolution des chevauchements gardait l'établissement et abandonnait
+    // l'entité `nom`, dont le nom de famille sortait en clair. Si la règle a
+    // allongé un empan, seconde lecture complète sans elle (main), puis union :
+    // tout caractère masqué sans la règle reste masqué.
+    final temoin544 = Temoin544();
+    final tete544 = await avecTemoin544(temoin544, avecUnion528);
+    if (!temoin544.appliquee) return tete544;
+    return unionAdditive(await sansProlongation544(avecUnion528), tete544);
   }
 
   static Future<List<DetectedEntity>> _detecterBase(

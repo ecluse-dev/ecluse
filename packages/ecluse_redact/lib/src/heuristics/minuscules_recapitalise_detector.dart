@@ -1,6 +1,8 @@
 import 'package:ecluse_core/ecluse_core.dart';
 
+import '../prolongation_particule.dart';
 import 'casse.dart';
+import 'etablissement_detector.dart';
 import 'etablissement_keywords.dart';
 import 'mots_neutres.dart';
 
@@ -242,8 +244,19 @@ final class MinusculesRecapitaliseDetector implements EntityDetector {
     final rendu = <DetectedEntity>[];
     for (final e in interne.detect(t)) {
       var fin = e.end;
+      // P2-544 : un établissement lu par la lecture de `main` que le motif
+      // coupe trop tôt (« entre loue » + « et doubs », espace insécable) est
+      // prolongé comme en casse normale (P2-536). Règle qui AJOUTE du
+      // masquage ; elle lit l'ombre, de même longueur que le texte.
+      if (interne is EtablissementDetector &&
+          !(interne as EtablissementDetector).lectureAjoutee &&
+          !prolongation544Eteinte()) {
+        fin = EtablissementDetector.finProlongee(t, e.start, e.end,
+            prudent: true);
+        if (fin > e.end) signaleProlongation544();
+      }
       if (bornerFin) {
-        final garde = borneEtablissement(text.substring(e.start, e.end));
+        final garde = borneEtablissement(text.substring(e.start, fin));
         if (garde == 0) continue;
         fin = e.start + garde;
       }
