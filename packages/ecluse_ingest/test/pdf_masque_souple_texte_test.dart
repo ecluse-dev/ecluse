@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:ecluse_ingest/src/ingest_result.dart';
 import 'package:ecluse_ingest/src/pdf/pdf_graphics_source.dart';
 import 'package:ecluse_ingest/src/pdf/pdf_guard.dart';
+import 'package:ecluse_ingest/src/pdf/pdf_text_source.dart';
 import 'package:test/test.dart';
 
 import 'support/pdf_construction.dart';
@@ -169,11 +170,11 @@ Uint8List _groupeLourd(int traces, {required bool masque}) {
 }
 
 /// Durée médiane de 5 lectures de [pdf], en millisecondes.
-int _medianeMs(Uint8List pdf, String attendu) {
+int _medianeMs(Uint8List pdf, String attendu, {PdfTextSource? source}) {
   final durees = <int>[];
   for (var k = 0; k < 5; k++) {
     final w = Stopwatch()..start();
-    final lu = _lu(pdf);
+    final lu = _lu(pdf, source: source);
     durees.add(w.elapsedMilliseconds);
     expect(lu, attendu);
   }
@@ -181,7 +182,13 @@ int _medianeMs(Uint8List pdf, String attendu) {
   return durees[2];
 }
 
-String _lu(Uint8List pdf) => switch (ingestPdf(pdf)) {
+/// Sans budget de lexèmes (P2-503) : le test de coût ci-dessous mesure la
+/// règle P2-518 sur un groupe de 7,2 millions de lexèmes, que le budget par
+/// défaut refuse avant toute relecture (`plafond_operateurs`).
+const _sansBudget = PdfGraphicsTextSource(maxTokensPerPage: 1 << 40);
+
+String _lu(Uint8List pdf, {PdfTextSource? source}) =>
+    switch (ingestPdf(pdf, source: source ?? const PdfGraphicsTextSource())) {
       IngestRefused(:final code) => code ?? 'refus sans motif',
       IngestedText(:final text) => 'texte:$text',
     };
@@ -370,10 +377,12 @@ void main() {
   // cité, plus rapide que main (groupe ni décodé ni parcouru) : la borne
   // est plus stricte que le critère.
   test('groupe de masque sain de 22 Mo : coût dans le critère', () {
-    final reference =
-        _medianeMs(_groupeLourd(800000, masque: false), 'texte:$_phrase');
-    final masque =
-        _medianeMs(_groupeLourd(800000, masque: true), 'texte:$_phrase');
+    final reference = _medianeMs(
+        _groupeLourd(800000, masque: false), 'texte:$_phrase',
+        source: _sansBudget);
+    final masque = _medianeMs(
+        _groupeLourd(800000, masque: true), 'texte:$_phrase',
+        source: _sansBudget);
     expect(masque <= 2 * reference || masque <= reference + 300, isTrue,
         reason: 'masque $masque ms, référence $reference ms');
   }, timeout: const Timeout(Duration(minutes: 3)));
