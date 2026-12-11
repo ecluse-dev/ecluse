@@ -627,7 +627,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-557 | code | Nom d'établissement en clair derrière un type en minuscules dans une phrase (P2-550 : 7 sur 10) ; règle qui AJOUTE du masquage | P2-556 | à faire |
 | P2-558 | mesure | Règle de #902 (un à trois mots en tête de ligne + séparateur + date) : faux positifs et vrais noms gagnés par forme, sur les 13 corpus du flou et le témoin durci | — | fusionnée |
 | P2-559 | mesure | Faux positifs de la règle de #902 par libellé de formulaire (« DATE DE … », « DDN », sigles) et par séparateur, sur les corpus d'étiquettes de P2-541 et de vrais noms | — | fusionnée |
-| P2-560 | mesure | P2-556 rejouée avec l'apostrophe typographique et un second jeu de noms synthétiques (autre graine) | — | à faire |
+| P2-560 | mesure | P2-556 rejouée avec l'apostrophe typographique et un second jeu de noms synthétiques (autre graine) | — | fusionnée |
 | P2-561 | code | Règle de #902 étendue aux noms en minuscules et à trois mots, avec garde sur « : » (0/72 et 8/72 masqués sur main) ; règle qui AJOUTE du masquage | P2-559 | à faire |
 | P2-562 | spec | PDF : modèle des ré-exécutions comptées (glyphes Type3 affichés en plusieurs tailles, formulaires exécutés N fois) : états qui forcent une ré-exécution | — | fusionnée |
 | P2-563 | mesure | PDF : jeu de P2-547 élargi aux polices incorporées (TrueType, CFF, CIDToGIDMap), coût entre main avant P2-459 et main à jour | — | fusionnée |
