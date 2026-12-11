@@ -586,6 +586,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-525 | mesure | Forme « Nom - D - N ans » : nom laissé en clair sur main (« Quenelle Zorglub », « ZORGLUB », « Zorglub-Farfadet », « D'Arbois », « ZORGLUB, Quenelle »), date masquée seulement avec l'option | P2-509 | à faire |
 | P2-526 | mesure | « Le résident (D) a N ans » quand l'âge ne concorde pas avec la date, date à deux chiffres d'année, âge en toutes lettres : en clair même avec l'option | P2-509 | à faire |
 | P2-527 | mesure | Corpus de textes longs plus dur : P2-514 donne 0 caractère en clair sur 10 119, donc ne discrimine rien ; option `--difficile` (noms sans civilité ni contexte d'état civil) | P2-514 | à faire |
+| P2-528 | code | Faux positifs acceptés à la fusion de #868 (P2-489) : étiquettes et mots d'usage en capitales absorbés après une particule (PORTABLE, CODE, PROFESSION, SECU, FAX, MOBILE, ABSENCE, SEANCE, RELEVE ; sigles CMU, AAH) ; réduction additive limitée aux mots absents des fichiers INSEE | P2-489 | à faire |
+| P2-529 | code | PDF : profil ICC de `/OutputIntents` (`/DestOutputProfile`) en Flate à `/Predictor 2 /Colors 0` : délai dépassé à 15 s, sans motif, sur main (sonde de #872, compte rendu de C sur #882) | P2-501 | à faire |
+| P2-530 | code | PDF : police Type3 choisie par un état graphique (`/G0 gs` avec `/Font [T3 12]`) dont un glyphe cite une ressource : document accepté, texte du glyphe perdu sans refus (sonde de #859) | P2-498 | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4476,4 +4479,10 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 - P2-524 (`packages/ecluse_reid/lib/src/pathologie_extraction.dart`, test) : fini quand « catégorie juste » passe de 384/397 à 397/397 sur le corpus indices, aucune autre catégorie ne bouge, et la garde ne montre aucun jeton changé sur `Ecluse.redact`.
 - P2-525 et P2-526 (`agent/specs/<id>.md`, scripts dans `bench/` si besoin) : mesures sans correction ; tableau par famille (prénom + nom, nom seul, capitales, composé, particule ; gabarits d'âge) avec le chemin `Ecluse.redact`, avec et sans l'option, classé fuite ancienne ou nouvelle.
 - P2-527 (`bench/mesure_textes_longs.py`, son test) : fini quand au moins 25 % des noms apparaissent sans civilité ni contexte d'état civil, et que le décompte par catégorie montre l'écart ou prouve sur au moins trois graines qu'il reste nul.
+
+### P2-528 à P2-530 — Réserves des agents B et C (décision 103)
+
+- P2-528 (agent B ; `name_detector.dart`, tests) : vérification INSEE faite par le pilote le 11 décembre. Peuvent sortir de la prolongation : PORTABLE, CODE, PROFESSION, SECU, FAX, MOBILE, ABSENCE, SEANCE, RELEVE, CMU, AAH (absents des deux fichiers). Restent masqués, car patronymes INSEE : DOMICILE, PRISE, MAISON, CRECHE, PAIX, ROSA, MOTTE, COSTA, FONTAINE, ROCHE, BERG. Fini quand les familles « étiquettes derrière une particule » et « sigles » de la sonde de #868 (4e passage) passent sous 10 %, et que l'union additive de #868 garantit toujours qu'aucun caractère masqué sur `main` ne passe en clair (test de propriété de #868 rejoué).
+- P2-529 (agent C ; `packages/ecluse_ingest/lib/src/pdf/pdf_graphics_source.dart`, test) : fini quand le témoin est refusé avec un motif en moins de 1 s, qu'un `/OutputIntents` sain est lu à l'identique de `main`, et que le coût tient le critère de la décision 100.
+- P2-530 (agent C ; `pdf_graphics_source.dart`, test) : fini quand le témoin est refusé `type3_ressource_citee`, et qu'une Type3 sans citation choisie par `gs` est lue comme sur `main`.
 
