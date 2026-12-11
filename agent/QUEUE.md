@@ -620,7 +620,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-550 | mesure | Types d'établissement de P2-542 en casse normale (« École primaire », « Lycée … ») : faux positifs sans nom et noms masqués en entier sur main | — | à faire |
 | P2-551 | doc | LIMITES.md : renvoyer aux chiffres de P2-540, P2-541 et P2-542 (empan qui absorbe le récit, types en capitales) | — | fusionnée |
 | P2-552 | mesure | Refaire le corpus de P2-538 avec des noms absents des référentiels (10 noms « inventés » sur 15 sont des patronymes INSEE) ; fuite par forme ventilée présent/absent | — | à faire |
-| P2-553 | mesure | Nom de famille isolé après d'autres introducteurs que « avec » (« chez », « et », virgule, « de ») : fuite et budget de faux positifs par introducteur sur Ecluse.redact | — | à faire |
+| P2-553 | mesure | Nom de famille isolé après d'autres introducteurs que « avec » (« chez », « et », virgule, « de ») : fuite et budget de faux positifs par introducteur sur Ecluse.redact | — | fusionnée |
 | P2-554 | code | PDF : un formulaire est compté une fois quel que soit son nombre d'exécutions (900 k × 30 : plantage mémoire, sur main), relevé par la sonde de #910 | P2-503 | à faire |
 | P2-555 | code | PDF : glyphe Type3 non compté dans le budget de lexèmes (refus `malforme` après 13 s et 3 Go, sur main), relevé par la sonde de #910 | P2-503 | à faire |
 
