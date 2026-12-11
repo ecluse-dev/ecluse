@@ -559,7 +559,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-498 | code | PDF : refus explicite de toute police Type3 dont un glyphe cite une autre ressource (police, formulaire, motif) ; règle qui ne fait qu'AJOUTER des refus, jamais en retirer ; témoins des sondes de #845 (décision 96) | — | fusionnée |
 | P2-499 | mesure | Recherche de boucles sans fin, d'arrêts mémoire et de temps > 2 s dans l'ingestion PDF de `main` (PDF synthétiques générés, graine fixe, polices Type3 imbriquées, `Tf` dans un glyphe) ; aucune correction (décision 96) | — | fusionnée |
 | P2-500 | mesure | Audit des voies de fuite du mod TypeScript `ecluse-sas` (messages, console, réseau, stockage), non relu par P2-492 ; aucune correction, une fiche par fuite (décision 96) | — | fusionnée |
-| P2-501 | code | PDF : borner les flux de couleur, de dégradé et de masque souple dans la marche des ressources (32 PDF de 0,9 à 1,6 Ko bouclent sans fin sur `main`, P2-499) ; refus explicite avec motif (décision 97) | P2-499 | à faire |
+| P2-501 | code | PDF : borner les flux de couleur, de dégradé et de masque souple dans la marche des ressources (32 PDF de 0,9 à 1,6 Ko bouclent sans fin sur `main`, P2-499) ; refus explicite avec motif (décision 97) | P2-499 | fusionnée |
 | P2-502 | code | PDF : borner le nombre d'exécutions de formulaires par page (éventail : jusqu'à 46 s et 4,5 Go, P2-499) ; refus explicite (décision 97) | P2-499 | à faire |
 | P2-503 | code | PDF : borner le nombre d'opérateurs d'une page (30 Ko → 4 Go, P2-499) ; refus explicite (décision 97) | P2-499 | à faire |
 | P2-504 | code | Mod `ecluse-sas` : `SKIP_KEYS` limité au premier niveau ; un champ `type`, `mode`, `tool`… imbriqué est masqué (fuites V1, V2 de P2-500) (décision 97) | P2-500 | fusionnée |
