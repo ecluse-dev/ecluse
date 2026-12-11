@@ -109,7 +109,13 @@ Objectif : qu'un premier design partner l'utilise en production.
   txt, md, docx, odt et PDF à texte natif avec garde-fou PDF-image
   (`agent/specs/P1-09-pdf.md`, limites dans `LIMITES.md` § 4). Rend la
   démo nettement plus concrète — « déposez votre compte rendu, regardez ce
-  qui ressort ».
+  qui ressort ». **Refus ajoutés au PDF** : plus de huit niveaux de formulaires,
+  motifs ou procédures de glyphe de polices Type3 → `imbrication_excessive`
+  (P2-466, #834). **Limites écrites** (`LIMITES.md` § 4) : une police Type3 dont
+  un glyphe cite une autre ressource peut faire **perdre du texte sans refus**
+  (constat P2-497, #857 ; le refus proposé, #859, n'est **pas fusionné**), et
+  une police Type3 sans `/Resources` est comptée à tort comme un niveau
+  (sur-refus connu)
 
 ## Phase 2 — La profondeur qui rend seul
 
@@ -154,7 +160,10 @@ Objectif : occuper le coin vide de la carte.
   même sans identifiant direct (logique k-anonymat rendue visible). Aide à la
   décision pour le DPO, **pas une garantie d'anonymat**. Depuis P2-471, une
   liste fermée de fonctions du médico-social et la mention d'une mesure de
-  protection sont **signalées sans être chiffrées** (aucune donnée d'effectifs).
+  protection sont **signalées sans être chiffrées** (aucune donnée d'effectifs) ;
+  rappel et faux signalements mesurés (P2-476, #835), trait d'union
+  (« moniteur-éducateur ») et exclusions de faux signalements (« tuteur de
+  stage », tutelle d'une institution) ajoutés (P2-481, #840).
   Reste pour le vert : plusieurs personnes dans un document (aujourd'hui « non
   évaluable » pour deux QI du même type) ; professions hors des quatre listées
   (infirmiers, kinésithérapeutes, éducateurs : données d'effectifs à fournir) ;
@@ -187,6 +196,18 @@ Objectif : occuper le coin vide de la carte.
   « journalisées »**. **Limites écrites** : le rapport de risque ne relit que la
   tranche d'âge d'une date relâchée ; une date d'événement (hors naissance) n'est
   pas généralisée (`LIMITES.md` § 7)
+- 🟡 Date de naissance déduite d'un âge (« Mme X, 14/03/1958, 68 ans »), **sur
+  option, désactivée par défaut** (P2-474, #832 ; option de la démo et du sas,
+  P2-475 et P2-488, #846). Elle exige une **date de référence fournie par
+  l'appelant** (`dateDeReference`) : sans elle, la règle est inactive et
+  71,5 % des dates de naissance implicites de la mesure P2-470 (143 sur 200)
+  partent en clair par `Ecluse.redact`, la démo et le sas ; avec elle, 50 %
+  (100 sur 200). Reste pour le vert : la sonde de #846 mesure plus de 10 % de
+  faux positifs dans sept familles de témoins, et l'activation par défaut
+  attend que chacune passe sous 10 % ; une date et un âge sans personne
+  désignée, un nom inconnu du détecteur de noms et une personne sur une autre
+  ligne restent en clair (`LIMITES.md` § 5.2.5). Témoins synthétiques écrits
+  pour la règle : aucune fréquence réelle
 - 🟢 Textes sans casse ordinaire (P2-117 à P2-145) : un texte tout en
   minuscules (dictée transcrite, message tapé vite) ou tout en capitales
   laissait fuir noms, adresses et établissements. Détecteurs dédiés,
