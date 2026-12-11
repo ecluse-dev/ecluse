@@ -955,6 +955,47 @@ introduit une phrase). C'est du sur-masquage, jamais une fuite : le nom de
 l'établissement, lui, est bien protégé. Distinguer un mot appartenant au
 nom d'un mot qui le suit relève du NER de la phase 2.
 
+**Un type ou un sigle d'établissement dont l'empan avale le récit (P2-540, #916).** Sur 168
+phrases synthétiques **sans nom d'établissement ni donnée personnelle** (9 types et 12 sigles,
+8 gabarits de récit par type ou sigle, graine 42, chemin **`Ecluse.redact`** sans option), 81
+(48,2 %, IC95 40,8 à 55,7) reçoivent un jeton `etablissement`, et dans chacune des 81 l'empan
+recouvre du récit : 180 mots au total, 2,22 par phrase touchée. Exemples synthétiques :
+« Retour au foyer après la sortie », « Sortie du foyer prévue après le repas ». Les types
+maison, crèche, polyclinique, pharmacie et les sigles SAMSAH, CCAS, MDPH et ARS ne posent aucun
+jeton sur ces gabarits (0 phrase sur 8 chacun). C'est du sur-masquage (le LLM reçoit un jeton à
+la place de mots du récit, que la restauration remet), pas une fuite. Ce n'est pas une fréquence
+de dossier réel : douze gabarits et des listes fixes, un IC95 par type de l'ordre de ±25 points.
+La mesure compte ce qui est avalé ; elle ne dit pas si c'est gênant pour le LLM, et elle
+n'étudie pas où couper l'empan. Reproduction : `bash bench/mesure_empan_etablissement_recit.sh 42`.
+
+**Types d'établissement en capitales suivis d'un mot (P2-537, chiffré par P2-542, #918).** Sur
+`main`, chemin **`Ecluse.redact`** sans option, graine 42, au moins 20 témoins synthétiques par
+type et par famille. Faux positif = au moins un empan sur un témoin **sans nom** (« CENTRE
+VILLE », « ÉCOLE PRIMAIRE ») ; « nom masqué en entier » = le nom d'établissement synthétique
+(« LYCÉE VICTOR HUGO », « HÔPITAL SAINT JOSEPH ») est entièrement sous un empan.
+
+| Type en capitales | Faux positifs sans nom | Nom masqué en entier |
+|---|---|---|
+| MAISON DE RETRAITE | 8/20 (40,0 %) | 20/20 |
+| RÉSIDENCE | 19/20 (95,0 %) | 20/20 |
+| FOYER | 17/20 (85,0 %) | 20/20 |
+| CLINIQUE | 20/20 (100 %) | 20/20 |
+| CENTRE | 22/24 (91,7 %) | 20/20 |
+| HÔPITAL | 20/20 (100 %) | 20/20 |
+| LYCÉE | 19/20 (95,0 %) | 20/20 |
+| ÉCOLE | 0/20 (0,0 %) | **6/20** |
+| COLLÈGE | 0/20 (0,0 %) | **6/20** |
+| INSTITUT | 0/20 (0,0 %) | **4/20** |
+| CRÈCHE | 0/20 (0,0 %) | **6/20** |
+
+Lecture : derrière ÉCOLE, COLLÈGE, INSTITUT et CRÈCHE en capitales, la plupart des noms ne sont
+pas masqués (aucun nom partiellement masqué non plus : 0 sur les quatre types) ; c'est une fuite
+possible du nom de l'établissement, **non corrigée**. Un correctif jetable qui ajouterait ces
+sept types (`bench/etablissement_types_capitales_extension.patch`, non fusionné) masquerait les
+noms 220/220 au prix de 173/224 faux positifs sans nom (77,2 %, contre 125/224 sur `main`) ;
+l'arbitrage entre les deux appartient au mainteneur. Listes de 10 à 12 mots d'usage et de noms :
+un taux ne vaut que pour eux. Reproduction : `bash bench/mesure_types_capitales_faux_positifs.sh 42`.
+
 **Un mot de nom d'établissement commence par une majuscule (P2-289).** La classe
 de caractères du détecteur (`[A-ZÀ-Ÿ]`) contenait les minuscules accentuées, « à »
 compris : « CHU à Lille » était masqué en entier. Corrigé (`[A-ZÀ-ÖØ-ÞŒ]`, comme
@@ -3927,7 +3968,7 @@ mots voisins. « INSEE » = le mot visé est un patronyme ou un prénom des fich
 | B3 | Date d'un objet derrière « âgé de N ans (date) » en toutes lettres : lue comme une date de naissance | « Chaudière âgée de trois ans (05/11/2023) », « Bâtiment âgé de dix ans (D) » | #900 (P2-532) | 106 | objets 11/12 phrases (date masquée comme naissance). Durées en lettres sans « âgé de » (« garantie dix ans (D) ») : 0/8 phrases ; 0/1 287 (#900) |
 | B4 | Un à trois mots capitalisés en tête de ligne, un séparateur, puis une date : masqués comme nom (confiance 0,5) | « Rendez-vous - 12/03/2026 », « Facture - 12/03/2026 », « Projet Associatif - 12/03/2016 - 10 ans » | #902 (P2-531) | 105, 107 | têtes de ligne 28/30 phrases, 28/84 mots (0/84 avant #902, sur `36301a6`). Étiquettes de formulaire (« Date », « Naissance », « Admission »…) 36 sur 40 (décision 107). Lisible malgré la règle : « Compte rendu » seul. Mesure de #902 sur 129 témoins de #892 (`main` → PR) : mots d'usage 0 → 15/15, jours et mois 0 → 1/12, communes 1 → 10/11, sigles 0 → 3/12, objets et durées 0 → 10/12. **Prix en précision** (`etat.sh` de #902, non rejoué) : flou, ligne `nom`, précision 99,3 → 97,5 % ; corpus en majuscules 49,7 → 43,8 % ; garde de couverture : 0 moins masqué, 82 plus masqués |
 | B5 | Voie en minuscules devant un type d'établissement : un mot d'usage placé comme une voie est lu comme une adresse | « Il reste 1 place du lycée Victor Hugo pour l'atelier », « On compte 2 cours du lycée Jean Moulin annulés », « Chapitre 3 rue de la clinique Pasteur » | #885 (P2-521) | 104 | sonde de #885 : « places et cours » 10/10 et « Chapitre / Page / Figure / Annexe N voie du type Nom » 10/10 masqués en `[ADRESSE_n]`. **Rejoué par P2-539** (`bench/mesure_surmasquage_b5_b7.sh`, graine 42, `Ecluse.redact`, 48 témoins sans donnée personnelle ; noms d'établissement exclus du compte) : 140 mots sur 356 masqués (39,3 %, IC95 34,4 à 44,5), mot visé masqué 30/48 ; « Chapitre / Page / Figure / Annexe N rue de la type Nom » 20/24 phrases, 100/144 mots (0/144 avant #885) ; « N place / cours du type [Nom] » 10/24 phrases, 40/212 mots (0/212 avant #885). Sans nom d'établissement derrière le type (« 2 places du lycée pour l'atelier »), 0/12 phrases masquées |
-| B6 | Type d'établissement en toutes lettres ou en minuscules, sans sigle | « Fête au foyer Noël prochain », « Repas au foyer Pâques », « résidence Samedi Soir », « clinique dentaire » | #862 (P2-482) | 99, 100 | sonde de #862 : mots d'usage 10 sur 16 masqués (Dentaire, Privée, Conjugal, Logement, Universitaire, Étudiante, Mutualiste, Restaurant, Occupationnel, Médicale), jours et mois 4 sur 12. Les mots « Noël », « Pâques », « Mail », « Nir » et les quatre saisons sont **dans les fichiers INSEE** (#875) : fiches P2-510 à P2-512 abandonnées. Le type seul sans nom (« le foyer ») pose un jeton d'établissement à tort : 9 fois sur 30 (#837, P2-478) ; décision 107 : conservé. **Rejoué par P2-539** (`bench/mesure_surmasquage_b5_b7.sh`, graine 42, `Ecluse.redact`, 56 témoins) : 85 mots sur 328 masqués (25,9 %, IC95 21,5 à 30,9), mot visé masqué 33/56 ; jours et mois 8/16 phrases et fêtes 13/16 apparaissent avec #862 (0/80 et 2/80 mots avant), les mots d'usage (12/24) sont masqués dès avant #862 |
+| B6 | Type d'établissement en toutes lettres ou en minuscules, sans sigle | « Fête au foyer Noël prochain », « Repas au foyer Pâques », « résidence Samedi Soir », « clinique dentaire » | #862 (P2-482) | 99, 100 | sonde de #862 : mots d'usage 10 sur 16 masqués (Dentaire, Privée, Conjugal, Logement, Universitaire, Étudiante, Mutualiste, Restaurant, Occupationnel, Médicale), jours et mois 4 sur 12. Les mots « Noël », « Pâques », « Mail », « Nir » et les quatre saisons sont **dans les fichiers INSEE** (#875) : fiches P2-510 à P2-512 abandonnées. Le type seul sans nom (« le foyer ») pose un jeton d'établissement à tort : 9 fois sur 30 (#837, P2-478) ; décision 107 : conservé ; le récit avalé derrière ce jeton est chiffré par P2-540 (81 phrases sur 168, 180 mots, #916). **Rejoué par P2-539** (`bench/mesure_surmasquage_b5_b7.sh`, graine 42, `Ecluse.redact`, 56 témoins) : 85 mots sur 328 masqués (25,9 %, IC95 21,5 à 30,9), mot visé masqué 33/56 ; jours et mois 8/16 phrases et fêtes 13/16 apparaissent avec #862 (0/80 et 2/80 mots avant), les mots d'usage (12/24) sont masqués dès avant #862 |
 | B7 | Option « date + âge » (`dateDeReference`, désactivée par défaut) : mots d'usage, jours, mois, communes en tête de ligne devant une date et un âge | « Projet Associatif - 12/03/2016 - 10 ans » : lu comme nom + date + âge, la date est masquée | #892 (P2-523, arrêtée) ; sonde de #846 (P2-488) | 104 | sonde de #846 : plus de 10 % de faux positifs dans sept familles de témoins ; l'option reste désactivée par défaut. Quand elle est activée, son sur-masquage est accepté. Seuil d'effectif INSEE : écarté par la décision 105 (au seuil qui ramène les faux positifs sous 10 %, 39 noms réels sur 40 communes restent en clair). **Rejoué par P2-539** (`bench/mesure_surmasquage_b5_b7.sh`, graine 42, `Ecluse.redact`, 72 témoins « mot - 12/03/2016 - 10 ans », référence 31/12/2026) : sans l'option 54 mots sur 299 masqués (18,1 %, IC95 14,1 à 22,8), date de document masquée 0/72 ; avec `dateDeReference` 117 sur 299 (39,1 %, IC95 33,8 à 44,8), date masquée comme naissance 63/72, phrases touchées 69/72 |
 
 **Lecture d'ensemble, rejouée.** Sur les 414 témoins (`Ecluse.redact`, `22fc6f4`, graine 42), 240 phrases ont au moins un
@@ -3937,6 +3978,11 @@ part de mots masqués dans un jeu de pièges. Sur `36301a6` (mesure publiée par
 familles sont **antérieures** à ces PR et ne leur sont pas attribuables : « type seul dans une phrase » (8/16
 phrases, 29/115 mots, jeton d'établissement posé à tort : « foyer après la sortie », « clinique vétérinaire ferme ») et
 « sigle dans une phrase » (4/16, 18/125 mots), identiques avant #824.
+`etat.sh` imprime une ligne par famille de ce corpus depuis P2-541 (#917) : types seuls dans une
+phrase 8/16 phrases et 29/115 mots, sigles dans une phrase 4/16 et 18/125, types seuls après un
+champ 16/26 et 37/87, sigles après un champ 20/38 et 44/123. Ce que l'empan avale derrière ces
+jetons est chiffré par P2-540 (paragraphe « Un type ou un sigle d'établissement dont l'empan
+avale le récit », plus haut).
 
 **Ce que cette partie ne dit pas.** Les mots visés viennent de listes fixes (une trentaine de mots d'usage, 19 jours et
 mois, 20 communes, 13 types, 19 sigles, 14 étiquettes) : un taux ne vaut que pour ces mots et ces gabarits. Aucun seuil
