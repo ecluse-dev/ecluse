@@ -1926,3 +1926,9 @@ restent révisables par le mainteneur.
     (agent B, `name_detector.dart`, sous la règle d'additivité de la décision 94). Les agents A et C se sont
     arrêtés au plafond de 6 PR cette nuit : le pilote fusionne désormais les PR de doc et de mesure dès leur CI.
 
+99. **Réserve de l'agent A et de l'agent B (décision du pilote, révisable).** #865 (P2-505) est fusionnée.
+    L'agent A s'est encore arrêté au plafond cette nuit : il reprend P2-509. Les trois propositions de sa veille
+    du 11 décembre deviennent P2-513 (mesure), P2-514 (mesure) et P2-515 (doc). Les faux positifs acceptés à la
+    fusion de #862 au titre du principe 0 deviennent P2-512, confiée à l'agent B, sous la règle d'additivité de
+    la décision 94.
+
