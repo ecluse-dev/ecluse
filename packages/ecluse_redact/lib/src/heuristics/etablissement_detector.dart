@@ -860,8 +860,11 @@ final class EtablissementDetector implements EntityDetector {
       }
       // P2-522 : coupé devant « après », « avant »… (voir
       // [_motsHorsNomApresType]) ; rien si seul le type reste.
-      final coupe = _coupeAvantMotHorsNom(
-          match.group(0)!, ecrit.substring(match.start, match.end));
+      // Lecture de `main` (coupe éteinte, voir `RegleAdditive`) : aucune coupe.
+      final coupe = coupeRecit522.eteinte
+          ? (garde: match.group(0)!.length, finRecit: -1)
+          : _coupeAvantMotHorsNom(
+              match.group(0)!, ecrit.substring(match.start, match.end));
       final garde = coupe.garde;
       final finRecit = match.start + coupe.finRecit;
       if (garde == 0) {

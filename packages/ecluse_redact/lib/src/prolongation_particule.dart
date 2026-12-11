@@ -95,7 +95,7 @@ List<DetectedEntity> unionAdditive(
 bool _recouvre(List<DetectedEntity> a, List<DetectedEntity> b,
     [List<(int, int)> tolere = const []]) {
   if (b.isEmpty) return true;
-  if (a.isEmpty) return false;
+  if (a.isEmpty && tolere.isEmpty) return false;
   final brutes = <(int, int)>[
     for (final e in a) (e.start, e.end),
     ...tolere,
