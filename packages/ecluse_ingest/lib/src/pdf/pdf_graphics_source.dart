@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:pdf_cos/pdf_cos.dart';
 import 'package:pdf_document/pdf_document.dart';
 import 'package:pdf_graphics/pdf_graphics.dart';
@@ -152,6 +153,20 @@ final class _Open implements PdfOpenDocument {
   /// mémoire du cache reste donc bien en deçà de sa borne.
   final Map<CosStream, int> _fontStreamSizes = Map.identity();
   int _fontStreamCachedBytes = 0;
+
+  /// Flux mesurés jusqu'ici comme profil de sortie seulement (P2-529), avec
+  /// la tolérance propre à cet usage : prédicteur TIFF illisible par
+  /// `pdf_cos` lu vide (voir [decodeBounded]).
+  ///
+  /// Un flux peut aussi être cité comme table `/ToUnicode`, programme de
+  /// police ou procédure de glyphe, où ce prédicteur est refusé avec motif.
+  /// Sa taille en cache ([_fontStreamSizes]) ne vaut pas jugement pour ces
+  /// usages : il y est remesuré sans la tolérance (sonde sur #891, 2e
+  /// passage : un flux profil de sortie et `/ToUnicode` d'une police citée
+  /// après la 1re page était repris du cache, et le texte sortait sans sa
+  /// table, faux et sans motif, quand `main` le refusait). Un flux partagé
+  /// par deux usages est jugé pour chacun.
+  final Set<CosStream> _measuredAsProfileOnly = Set.identity();
 
   /// Coût fixe compté par entrée du cache : de l'ordre de ce qu'occupe une
   /// entrée d'une table de hachage (clé, valeur, chaînage).
@@ -345,6 +360,36 @@ final class _Open implements PdfOpenDocument {
   /// la nomme est refusée, et le document avec elle.
   final Set<CosDictionary> _type3Judged = Set.identity();
 
+  /// Profils de sortie du document : le flux `/DestOutputProfile` de chaque
+  /// entrée de `/OutputIntents` du catalogue (P2-529).
+  ///
+  /// `pdf_graphics` 16.2.0 (version fixée) les décode tous en résolvant le
+  /// contexte de couleur du document (`PdfColorContext.forDocument`, relu
+  /// dans son code : chaque flux, dans l'ordre, jusqu'au premier profil
+  /// lisible), dès la lecture d'une page, hors de toute mesure jusque-là.
+  /// Compte rendu de l'agent C sur #882 : un profil Flate à `/Predictor 2
+  /// /Colors 0` faisait tourner sans fin le prédicteur TIFF de `pdf_cos`
+  /// (délai de 15 s dépassé, sans motif) ; le minuteur, vérifié entre deux
+  /// pages, n'y pouvait rien. Tous sont mesurés, pas seulement le premier :
+  /// un flux de trop, jamais de moins. Ils passent par la mesure des flux de
+  /// police ([_checkDecodedSize]) : mêmes filtres, mêmes paramètres
+  /// acceptés, même plafond, décodés une fois pour le document et comptés
+  /// pour chaque page, comme un profil ICC cité par la page (P2-501, P2-517).
+  late final List<CosStream> _outputProfiles = () {
+    final cos = _doc.cos;
+    final intents = cos.resolve(_doc.catalog['OutputIntents']);
+    if (intents is! CosArray) return const <CosStream>[];
+    final streams = <CosStream>[];
+    final seen = Set<CosStream>.identity();
+    for (final item in intents.items) {
+      final intent = cos.resolve(item);
+      if (intent is! CosDictionary) continue;
+      final stream = cos.resolve(intent['DestOutputProfile']);
+      if (stream is CosStream && seen.add(stream)) streams.add(stream);
+    }
+    return streams;
+  }();
+
   @override
   bool get isEncrypted => _doc.cos.isEncrypted;
 
@@ -462,7 +507,7 @@ final class _Open implements PdfOpenDocument {
     var pageBytes = 0;
     var newForDocument = 0;
 
-    Uint8List? measure(CosStream stream) {
+    Uint8List? measure(CosStream stream, {bool outputProfile = false}) {
       final firstTime = !_countedForDocument.contains(stream);
       final budget = _maxPerPage - pageBytes;
       final totalBudget =
@@ -471,6 +516,7 @@ final class _Open implements PdfOpenDocument {
         stream,
         budget < totalBudget ? budget : totalBudget,
         resolve: cos.resolve,
+        outputProfile: outputProfile,
       );
       sizes[stream] = measured.size;
       _work?.measuredBytes += measured.size;
@@ -489,10 +535,21 @@ final class _Open implements PdfOpenDocument {
     // [onDecoded] reçoit les octets décodés quand le flux est mesuré ici (et
     // non repris du cache) : la règle P2-498 relit ainsi une procédure de
     // glyphe sur les octets de la mesure, sans la décoder une seconde fois.
-    void fontStream(CosObject? entry, {void Function(Uint8List?)? onDecoded}) {
+    //
+    // [outputProfile] : profil de sortie de `/OutputIntents` (P2-529), voir
+    // [decodeBounded].
+    void fontStream(CosObject? entry,
+        {void Function(Uint8List?)? onDecoded, bool outputProfile = false}) {
       final stream = cos.resolve(entry);
-      if (stream is! CosStream || sizes.containsKey(stream)) return;
-      final known = _fontStreamSizes[stream];
+      if (stream is! CosStream) return;
+      // Mesuré jusqu'ici comme profil de sortie seulement, et cité ici pour
+      // un autre usage : remesuré sans la tolérance du profil, même s'il est
+      // en cache ou déjà compté pour la page ([_measuredAsProfileOnly]).
+      final judgeAgain =
+          !outputProfile && _measuredAsProfileOnly.contains(stream);
+      final already = sizes[stream];
+      if (already != null && !judgeAgain) return;
+      final known = judgeAgain ? null : _fontStreamSizes[stream];
       if (known != null) {
         // Déjà mesuré sur une page précédente, filtres et paramètres
         // acceptés : compté pour cette page sans être redécodé.
@@ -501,11 +558,19 @@ final class _Open implements PdfOpenDocument {
         if (pageBytes > _maxPerPage) throw const PdfDecodedTooLarge();
         return;
       }
-      final bytes = measure(stream);
+      // Déjà compté pour la page comme profil : [measure] le recompte.
+      if (already != null) pageBytes -= already;
+      final bytes = measure(stream, outputProfile: outputProfile);
+      if (outputProfile) {
+        _measuredAsProfileOnly.add(stream);
+      } else {
+        _measuredAsProfileOnly.remove(stream);
+      }
       onDecoded?.call(bytes);
       final size = sizes[stream]!;
       final cost = size + _fontStreamEntryCost;
-      if (_fontStreamCachedBytes + cost <= _maxTotal) {
+      if (!_fontStreamSizes.containsKey(stream) &&
+          _fontStreamCachedBytes + cost <= _maxTotal) {
         _fontStreamSizes[stream] = size;
         _fontStreamCachedBytes += cost;
       }
@@ -849,6 +914,11 @@ final class _Open implements PdfOpenDocument {
     if (resources is CosDictionary) {
       walk(opaque ? null : parts, resources, 0);
     }
+    // Profils de sortie du document (P2-529), que la bibliothèque décode en
+    // lisant toute page : mesurés comme un profil ICC de page.
+    for (final profile in _outputProfiles) {
+      fontStream(profile, outputProfile: true);
+    }
     _decodedTotal += newForDocument;
     if (type3CitesResource) throw const PdfType3CitesResource();
   }
@@ -916,8 +986,19 @@ int decodedSizeBounded(CosStream stream, int maxBytes,
 ///
 /// Un flux illisible compte pour ce qui a été décodé : la bibliothèque le
 /// traitera comme vide.
+///
+/// Avec [outputProfile] (profil de sortie de `/OutputIntents`, P2-529), le
+/// prédicteur TIFF (`/Predictor 2`) à `/BitsPerComponent` autre que 8 ou 16
+/// n'est pas refusé : `applyPredictor` de `pdf_cos` lève une erreur sur lui
+/// avant toute boucle, une fois le flux inflaté, et la bibliothèque ignore
+/// alors le profil sans rien perdre du texte. La mesure fait de même :
+/// inflation sous plafond, comptée, puis flux lu vide (sonde sur #891 :
+/// `/BitsPerComponent 1` et `4`, admis par la norme, étaient refusés alors
+/// que `main` lisait le document). Sur un flux de contenu, de formulaire ou
+/// de police, ce prédicteur reste refusé avec motif : le lire vide y ferait
+/// perdre du texte en silence.
 ({int size, Uint8List? bytes}) decodeBounded(CosStream stream, int maxBytes,
-    {CosObject Function(CosObject?)? resolve}) {
+    {CosObject Function(CosObject?)? resolve, bool outputProfile = false}) {
   CosObject? deref(CosObject? o) => resolve == null ? o : resolve(o);
   if (maxBytes < 0) throw const PdfDecodedTooLarge();
   final filter = deref(stream.dictionary['Filter']);
@@ -944,15 +1025,17 @@ int decodedSizeBounded(CosStream stream, int maxBytes,
     try {
       switch (names[i]) {
         case 'FlateDecode' || 'Fl':
-          checkPredictorParams(param, maxBytes);
-          data = inflateZlibBounded(data, maxBytes);
+          checkPredictorParams(param, maxBytes,
+              tiffBitsReadAsEmpty: outputProfile);
+          data = _inflateZlibBounded(data, maxBytes);
           data = applyPredictor(data, param);
         case 'ASCIIHexDecode' || 'AHx':
           data = const AsciiHexFilter().decode(data, null);
         case 'ASCII85Decode' || 'A85':
           data = const Ascii85Filter().decode(data, null);
         case 'LZWDecode' || 'LZW':
-          checkPredictorParams(param, maxBytes);
+          checkPredictorParams(param, maxBytes,
+              tiffBitsReadAsEmpty: outputProfile);
           // `/EarlyChange` lu comme `LzwFilter` le lit (entier 0, sinon 1),
           // pour l'estimation comme pour le décodage.
           final early = param?['EarlyChange'];
@@ -1019,7 +1102,14 @@ const int _maxPredictorColors = 32;
 /// Le motif des premiers cas est dédié (P2-460) : jusque-là, ils étaient
 /// refusés comme un flux qui dépasse le plafond, ce qui induisait en erreur
 /// sur la cause (sonde sur #803).
-void checkPredictorParams(CosDictionary? params, int maxBytes) {
+///
+/// Avec [tiffBitsReadAsEmpty] (profil de sortie, P2-529), le prédicteur TIFF
+/// à `/BitsPerComponent` autre que 8 ou 16 est accepté sans autre
+/// vérification : `applyPredictor` le rejette avant de lire `/Colors` ou
+/// `/Columns`, donc sans boucle, et l'appelant traite ce rejet comme un flux
+/// illisible.
+void checkPredictorParams(CosDictionary? params, int maxBytes,
+    {bool tiffBitsReadAsEmpty = false}) {
   int read(String key, int fallback) {
     final v = params?[key];
     return v is CosInteger ? v.value : fallback;
@@ -1033,6 +1123,12 @@ void checkPredictorParams(CosDictionary? params, int maxBytes) {
   final colors = read('Colors', 1);
   final bitsPerComponent = read('BitsPerComponent', 8);
   final columns = read('Columns', 1);
+  if (tiffBitsReadAsEmpty &&
+      predictor == 2 &&
+      bitsPerComponent != 8 &&
+      bitsPerComponent != 16) {
+    return;
+  }
   final bitsOk = predictor == 2
       ? bitsPerComponent == 8 || bitsPerComponent == 16
       : const [1, 2, 4, 8, 16].contains(bitsPerComponent);
@@ -1353,5 +1449,93 @@ final class _ColorFound {
     }
     return _ColorFound(List.unmodifiable(streams), List.unmodifiable(names),
         fresh: true);
+  }
+}
+
+/// Inflation zlib bornée à [maxBytes] octets produits, levant
+/// [PdfDecodedTooLarge] au dépassement, pendant l'écriture.
+///
+/// Même décodeur et mêmes règles d'erreur que [inflateZlibBounded]
+/// (`zip_guard.dart`), mais sans recopie octet par octet : celui-ci recopie
+/// chaque morceau produit par le zlib natif par un itérable (`take(n)`), ce
+/// qui coûtait de l'ordre de 15 ms par Mio. Sonde sur #891 : un profil de
+/// sortie sain de 20 Mio passait de 40 à 600 ms (critère de la décision 100
+/// dépassé). Les morceaux sont gardés tels que le décodeur les donne et
+/// joints une fois, comme le fait `inflateZlib` de `pdf_cos`. Défini ici
+/// plutôt que dans `zip_guard.dart`, hors des fichiers prévus de P2-529.
+Uint8List _inflateZlibBounded(Uint8List data, int maxBytes) {
+  final output = _BoundedChunks(maxBytes);
+  ZLibDecoder().decodeStream(InputMemoryStream(data), output);
+  return output.takeBytes();
+}
+
+/// [OutputStream] qui garde les morceaux écrits sans les recopier quand ils
+/// lui appartiennent, et refuse d'en accumuler plus de [maxBytes] octets.
+final class _BoundedChunks extends OutputStream {
+  _BoundedChunks(this.maxBytes) : super(byteOrder: ByteOrder.littleEndian);
+
+  final int maxBytes;
+  final List<Uint8List> _chunks = [];
+  int _length = 0;
+
+  @override
+  int get length => _length;
+
+  void _add(Uint8List chunk) {
+    _length += chunk.length;
+    if (_length > maxBytes) throw const PdfDecodedTooLarge();
+    _chunks.add(chunk);
+  }
+
+  @override
+  void writeByte(int value) => _add(Uint8List(1)..[0] = value);
+
+  @override
+  void writeBytes(List<int> bytes, {int? length}) {
+    final n = length ?? bytes.length;
+    if (n <= 0) return;
+    // Gardé tel quel seulement s'il est une liste d'octets entière à lui :
+    // une écriture partielle, une vue ou une autre liste est copiée, pour
+    // que le résultat ne partage jamais une mémoire qu'on ne lui a pas
+    // donnée.
+    final own = bytes is Uint8List &&
+        n == bytes.length &&
+        bytes.lengthInBytes == bytes.buffer.lengthInBytes;
+    if (!own && _length + n > maxBytes) throw const PdfDecodedTooLarge();
+    _add(own
+        ? bytes
+        : (bytes is Uint8List
+            ? Uint8List.fromList(Uint8List.sublistView(bytes, 0, n))
+            : Uint8List.fromList(bytes.sublist(0, n))));
+  }
+
+  @override
+  void writeStream(InputStream stream) => writeBytes(stream.toUint8List());
+
+  @override
+  void flush() {}
+
+  @override
+  void clear() {
+    _chunks.clear();
+    _length = 0;
+  }
+
+  @override
+  Uint8List subset(int start, [int? end]) => takeBytes().sublist(start, end);
+
+  /// Les octets écrits, dans un tampon de leur taille exacte.
+  Uint8List takeBytes() {
+    if (_chunks.length == 1) return _chunks.first;
+    final out = Uint8List(_length);
+    var at = 0;
+    for (final chunk in _chunks) {
+      out.setRange(at, at + chunk.length, chunk);
+      at += chunk.length;
+    }
+    _chunks
+      ..clear()
+      ..add(out);
+    return out;
   }
 }
