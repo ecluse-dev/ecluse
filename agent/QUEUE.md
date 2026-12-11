@@ -570,6 +570,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-509 | code | Règle « date + âge » (option) étendue aux gabarits sans nom propre (« (D) a A ans ») et à séparateur tiret (« Nom - D - A ans ») : 43/43 et 57/57 en clair avec l'option (P2-494, #855) ; n'ajoute que du masquage, option désactivée par défaut inchangée (décision 98) | P2-494 | à faire |
 | P2-510 | code | Saisons (Été, Automne, Hiver, Printemps) masquées comme `nom` derrière un patronyme à particule : 53/200 (P2-495, #860) ; critère INSEE de #826 (jamais démasquer un prénom ou patronyme) et invariant additif hors ces mots (décision 98) | P2-495 | à faire |
 | P2-511 | code | Étiquette de formulaire masquée avec sa donnée derrière un patronyme (« Mail », « Nir ») : 21/200 (P2-495) ; l'étiquette sort de l'empan, la donnée qui suit reste masquée ; critère INSEE et invariant additif sur la donnée (décision 98) | P2-495 | à faire |
+| P2-512 | code | Faux positifs acceptés à la fusion de #862 (P2-491) : « clinique dentaire / privée », « Samedi Soir », fêtes (« Pâques », « Noël ») masqués comme établissement ou nom ; réduction additive par construction sur le résultat final (décision 94) | P2-491 | à faire |
+| P2-513 | mesure | Corpus pathologies : 13 masquages hors annotation (mucoviscidose 12, drépanocytose 1) et « catégorie juste 96,7 % » sur 397 vrais positifs, à classer (voulu ou défaut) avec le chemin mesuré | — | à faire |
+| P2-514 | mesure | Caractères de données personnelles restant en clair après `Ecluse.redact` sur des textes médico-sociaux synthétiques de plusieurs paragraphes, par catégorie | — | à faire |
+| P2-515 | doc | Synthèse « premier client » de deux pages tirée de `LIMITES.md` (3 848 lignes pour un en-tête qui annonce deux pages) | — | à faire |
 | P2-429 | code | Ingest DOCX/ODT : expressions régulières superlinéaires dans le contrôle des parties ignorées (test chronométré d'abord, balayage linéaire ensuite) (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-430 | code | Ingest PDF : plafond des octets décodés par page et au total, minuteur dans `extras` (audit de sécurité run-1, 7 décembre) | — | fusionnée |
 | P2-431 | code | Démo : réponse du fournisseur LLM bornée, redirections sans en-tête de clé, réglages chargés au démarrage validés comme ceux de la page (audit de sécurité run-1, 7 décembre) | — | fusionnée |
@@ -4421,4 +4425,23 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
   sur le résultat final hors des mots visés (décision 94) ; fini quand le corpus de P2-495 descend sous 10 % pour
   la famille visée, sans aucun caractère d'une donnée personnelle démasqué (test d'invariant sur tous les
   témoins des sondes de #826).
+
+### P2-512 à P2-515 — Réserve des agents A et B (décision 99)
+
+- P2-512 (agent B ; `name_detector.dart` ou le détecteur d'établissement qui produit l'entité, tests) : les
+  mots visés sortent du masquage seulement quand aucun nom propre ne les suit ou ne les précède dans la même
+  entité ; critère INSEE (un mot prénom ou patronyme INSEE n'est jamais démasqué) ; fini quand les témoins
+  « clinique dentaire », « clinique privée », « Samedi Soir », « Pâques », « Noël » (au moins 10 par famille,
+  synthétiques) ne sont plus masqués, et qu'un test d'invariant montre qu'aucun caractère d'une donnée
+  personnelle masqué sur `main` ne passe en clair (témoins des sondes de #862, #826 et #824).
+- P2-513 (agent A, mesure) : fichiers prévus `agent/specs/P2-513.md` et la PR, aucune correction ; fini quand
+  chaque famille de masquage hors annotation est classée (voulu et documenté, ou défaut) avec son chemin
+  (moteur seul ou `Ecluse.redact`), et l'écart de catégorie est décomposé par type attendu / obtenu.
+- P2-514 (agent A, mesure) : un script dans `bench/` (aucune modification de `lib/`, aucune dépendance) ; au
+  moins 50 textes synthétiques de 3 paragraphes ou plus, graine explicite ; fini quand le nombre de caractères
+  de données personnelles en clair après `Ecluse.redact` est rapporté par catégorie, avec les identifiants des
+  documents concernés (jamais le texte).
+- P2-515 (agent A, doc) : `docs/premier-client.md` (nouveau fichier) ; deux pages au plus, aucune promesse
+  au-delà de `LIMITES.md`, chaque affirmation renvoie à sa section de `LIMITES.md` ou à une ligne de
+  `bench/ETAT.md` ; aucun nom de prospect ni d'établissement.
 
