@@ -69,6 +69,21 @@ final class PdfMeasureWork {
 
   /// Octets relus par [glyphCitesResource].
   int scannedBytes = 0;
+
+  /// Procédures de glyphe Type3 parcourues par la mesure, une fois par
+  /// police et par page, comme sur `main` (P2-516).
+  int type3ProcsWalked = 0;
+
+  /// Procédures de glyphe Type3 examinées par la règle P2-498 pour juger une
+  /// police nommée dans un contenu (P2-516).
+  ///
+  /// Sonde sur #859 : une Type3 de 20 000 procédures nommée par 2 000 à
+  /// 5 000 formulaires coûtait ×5,9 à ×6,5 en temps (jusqu'à 8 s), alors
+  /// que le compte en octets restait à 1,00 × : la règle reparcourait toutes
+  /// les procédures à chaque formulaire, sans rien décoder. Ce compteur, et
+  /// [type3ProcsWalked] pour la référence de `main`, rendent ce coût
+  /// visible sans horloge.
+  int type3ProcsJudged = 0;
 }
 
 /// Mode de rendu invisible (`3 Tr`), comme le fait la détection de scans de
@@ -315,6 +330,21 @@ final class _Open implements PdfOpenDocument {
   /// le document, même partagée par toutes les pages.
   final Map<CosStream, bool> _glyphCites = Map.identity();
 
+  /// Polices Type3 dont toutes les procédures ont été jugées, sans qu'aucune
+  /// cite une ressource (P2-516) : une police nommée de nouveau, par un
+  /// autre formulaire ou une autre page, n'est pas rejugée.
+  ///
+  /// Sonde sur #859 : la règle P2-498 reparcourait toutes les `/CharProcs`
+  /// à chaque contenu qui nommait la police, même quand le verdict de chaque
+  /// procédure était déjà dans [_glyphCites]. Une Type3 de 20 000
+  /// procédures nommée par 5 000 formulaires faisait examiner cent millions
+  /// de procédures (×5,9 à ×6,5 en temps, jusqu'à 8 s). Le verdict ne dépend
+  /// que des octets des procédures, pas de la page ni des ressources de
+  /// l'appelant : le garder pour le document ne relâche aucun refus. Une
+  /// police dont un glyphe cite une ressource n'y entre jamais : la page qui
+  /// la nomme est refusée, et le document avec elle.
+  final Set<CosDictionary> _type3Judged = Set.identity();
+
   @override
   bool get isEncrypted => _doc.cos.isEncrypted;
 
@@ -541,9 +571,12 @@ final class _Open implements PdfOpenDocument {
     // prudence) n'est pas jugée : elle n'est dessinée que si un glyphe d'une
     // autre Type3 la cite, et cette Type3-là est refusée.
     void checkGlyphs(CosDictionary font) {
+      // Déjà jugée sans citation pour le document (P2-516).
+      if (_type3Judged.contains(font)) return;
       final procs = cos.resolve(font['CharProcs']);
       if (procs is! CosDictionary) return;
       for (final proc in procs.entries.values) {
+        _work?.type3ProcsJudged++;
         final stream = cos.resolve(proc);
         if (stream is! CosStream) continue;
         // Verdict pris sur les octets de la mesure ([type3]) ; à défaut
@@ -564,6 +597,7 @@ final class _Open implements PdfOpenDocument {
           return;
         }
       }
+      _type3Judged.add(font);
     }
 
     // Police Type3 [font] (voir plus haut) : procédures mesurées, ressources
@@ -583,6 +617,7 @@ final class _Open implements PdfOpenDocument {
       final procs = cos.resolve(font['CharProcs']);
       if (procs is CosDictionary) {
         for (final proc in procs.entries.values) {
+          _work?.type3ProcsWalked++;
           final stream = cos.resolve(proc);
           fontStream(proc,
               onDecoded: stream is! CosStream
