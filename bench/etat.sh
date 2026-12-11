@@ -728,6 +728,26 @@ temoins_homonymes() { bash "$B/mesure_temoins_homonymes.sh" "$TEMOINS_W" | pytho
 montre "avertissements homonymes, témoins" -E . 0 non temoins_homonymes || true
 rm -rf "$TEMOINS_W"
 
+# Sur-masquage accepté depuis le 10 décembre (P2-533, P2-541) : une ligne par
+# famille du corpus de témoins SANS donnée personnelle de
+# `mesure_surmasquage_temoins.py` (graine 42), mots masqués / mots. Chemin
+# mesuré : Ecluse.redact sans option (bench/run_spans.dart), ce que reçoit le
+# LLM. Ce n'est pas une fréquence de dossier réel : c'est la part de mots
+# masqués dans un jeu de pièges, et un chiffre qui monte dit qu'une règle a
+# ajouté du masquage sans mot d'ordre (LIMITES.md B1 à B4).
+echo "## sur-masquage accepté, témoins sans donnée personnelle (P2-533, P2-541) : Ecluse.redact (chemin du produit)"
+surmasquage_temoins() {
+  local t
+  t=$(mktemp -d)
+  python3 "$B/mesure_surmasquage_temoins.py" generer --seed 42 --out "$t/temoins.jsonl" > /dev/null \
+    && (cd "$R" && dart --packages=.dart_tool/package_config.json bench/run_spans.dart "$t/temoins.jsonl" "$t/spans.jsonl" < /dev/null) \
+    && python3 "$B/mesure_surmasquage_temoins.py" etat "$t/temoins.jsonl" "$t/spans.jsonl"
+  local code=$?
+  rm -rf "$t"
+  return "$code"
+}
+montre "sur-masquage accepté, témoins" -E ' : mots masqués ' 0 non surmasquage_temoins || true
+
 # Types que le banc ne connaît pas (ATTENTION de run_redact_bench.dart) : un
 # seul avertissement pour tout le rejeu ; l'ancien script le jetait (2>&1 > /dev/null).
 if [ -s "$NONMAP" ]; then

@@ -474,6 +474,45 @@ def cmd_score(args):
     return 0
 
 
+def lignes_etat(corpus, spans, cle="defaut"):
+    """Une ligne par famille, pour `bench/etat.sh` (P2-541) : mots masqués /
+    mots et phrases touchées / phrases, sans option (`Ecluse.redact`). Des
+    comptes seulement : aucune phrase n'est imprimée."""
+    agg, _ = calcule(corpus, spans, cle, set())
+    ordre = []
+    for t in corpus:
+        if t["famille"] not in ordre:
+            ordre.append(t["famille"])
+    sortie = []
+    tot = defaultdict(int)
+    for fam in ordre:
+        a = agg[(fam, "")]
+        taux = 100 * a["mots_masques"] / a["mots"] if a["mots"] else 0.0
+        sortie.append(
+            f"{fam} : mots masqués {a['mots_masques']} / {a['mots']} "
+            f"({taux:.1f} %), phrases touchées {a['phrases_touchees']} / "
+            f"{a['phrases']}")
+        for k in ("phrases", "phrases_touchees", "mots", "mots_masques"):
+            tot[k] += a[k]
+    taux = 100 * tot["mots_masques"] / tot["mots"]
+    sortie.append(
+        f"ensemble : mots masqués {tot['mots_masques']} / {tot['mots']} "
+        f"({taux:.1f} %), phrases touchées {tot['phrases_touchees']} / "
+        f"{tot['phrases']}")
+    return sortie
+
+
+def cmd_etat(args):
+    corpus = [json.loads(ligne) for ligne in
+              open(args.corpus, encoding="utf-8") if ligne.strip()]
+    spans = charge_spans(args.spans)
+    if [t for t in corpus if t["id"] not in spans]:
+        print("ÉCHEC : témoins sans résultat", file=sys.stderr)
+        return 1
+    print("\n".join(lignes_etat(corpus, spans)))
+    return 0
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sp = p.add_subparsers(dest="cmd", required=True)
@@ -483,12 +522,15 @@ def main():
     s = sp.add_parser("score")
     s.add_argument("corpus")
     s.add_argument("spans")
+    e = sp.add_parser("etat")
+    e.add_argument("corpus")
+    e.add_argument("spans")
     m = sp.add_parser("matrice")
     m.add_argument("corpus")
     m.add_argument("arbres", nargs="+")
     a = p.parse_args()
     return {"generer": cmd_generer, "score": cmd_score,
-            "matrice": cmd_matrice}[a.cmd](a) or 0
+            "matrice": cmd_matrice, "etat": cmd_etat}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":

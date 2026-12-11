@@ -967,3 +967,22 @@ avertissements homonymes, casse ordinaire : 42 corpus, 81296 documents, 0 averti
 avertissements homonymes, minuscules, mixte, phrase et transcrit : 27 corpus, 14613 documents, 36 avertis, pire 2.25 % (corpus_flou_realiste_minuscules)
 avertissements homonymes, tournures sans nom : 8 / 400 (2.00 %)
 avertissements homonymes, tournures de personne (corpus fait de ces tournures, sans seuil) : 36 / 480 (7.50 %)
+## sur-masquage accepté, témoins sans donnée personnelle (P2-533, P2-541) : Ecluse.redact (chemin du produit)
+mots_usage : mots masqués 39 / 178 (21.9 %), phrases touchées 18 / 58
+jours_mois : mots masqués 90 / 128 (70.3 %), phrases touchées 38 / 38
+communes : mots masqués 87 / 127 (68.5 %), phrases touchées 40 / 40
+types_seuls_champ : mots masqués 37 / 87 (42.5 %), phrases touchées 16 / 26
+types_seuls_phrase : mots masqués 29 / 115 (25.2 %), phrases touchées 8 / 16
+sigles_champ : mots masqués 44 / 123 (35.8 %), phrases touchées 20 / 38
+sigles_phrase : mots masqués 18 / 125 (14.4 %), phrases touchées 4 / 16
+etiquettes : mots masqués 39 / 92 (42.4 %), phrases touchées 18 / 28
+objets_ages : mots masqués 11 / 75 (14.7 %), phrases touchées 11 / 12
+durees_lettres : mots masqués 0 / 47 (0.0 %), phrases touchées 0 / 8
+tete_ligne_date : mots masqués 28 / 84 (33.3 %), phrases touchées 28 / 30
+apres_nom_etiquettes : mots masqués 3 / 14 (21.4 %), phrases touchées 3 / 14
+apres_nom_mots_usage : mots masqués 16 / 29 (55.2 %), phrases touchées 16 / 29
+apres_nom_sigles : mots masqués 10 / 19 (52.6 %), phrases touchées 10 / 19
+apres_nom_types : mots masqués 3 / 13 (23.1 %), phrases touchées 3 / 13
+apres_nom_jours_mois : mots masqués 7 / 19 (36.8 %), phrases touchées 7 / 19
+voies_generiques : mots masqués 0 / 43 (0.0 %), phrases touchées 0 / 10
+ensemble : mots masqués 461 / 1318 (35.0 %), phrases touchées 240 / 414
