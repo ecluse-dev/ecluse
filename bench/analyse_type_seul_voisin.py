@@ -42,21 +42,25 @@ def mot_visible(mot, texte):
                      re.IGNORECASE) is not None
 
 
-def analyse(corpus, sortie):
+def analyse(corpus, sortie, ventile=False):
     par_id = {s["id"]: s for s in sortie}
     c = defaultdict(lambda: {"n": 0, "fuite": 0, "car": 0, "car_tot": 0,
                              "jeton": 0})
     for d in corpus:
         m = par_id[d["id"]]["masque"]
-        v = c[(d["famille"], d["casse"])]
-        v["n"] += 1
-        for nom in d["attendu"]:
-            v["car_tot"] += len(nom)
-            if mot_visible(nom, m):
-                v["fuite"] += 1
-                v["car"] += len(nom)
-        if "[NOM" in m:
-            v["jeton"] += 1
+        cles = [(d["famille"], d["casse"])]
+        if ventile and d.get("source") in ("present", "absent"):
+            cles.append((d["famille"], d["casse"] + "/" + d["source"]))
+        for cle in cles:
+            v = c[cle]
+            v["n"] += 1
+            for nom in d["attendu"]:
+                v["car_tot"] += len(nom)
+                if mot_visible(nom, m):
+                    v["fuite"] += 1
+                    v["car"] += len(nom)
+            if "[NOM" in m:
+                v["jeton"] += 1
     return c
 
 
@@ -67,7 +71,9 @@ def ligne(nom, v, cle="fuite"):
 
 
 if __name__ == "__main__":
-    c = analyse(charge(sys.argv[1]), charge(sys.argv[2]))
+    # P2-552 : avec `source` dans le corpus, une ligne de plus par moitié
+    # (nom présent / absent des référentiels de patronymes et de prénoms).
+    c = analyse(charge(sys.argv[1]), charge(sys.argv[2]), ventile=True)
     for (f, casse), v in sorted(c.items()):
         if f == "temoin_sans_nom":
             print(ligne(f"{f}/{casse} (jetons de nom en trop)", v, "jeton"))
@@ -75,6 +81,8 @@ if __name__ == "__main__":
             print(ligne(f"{f}/{casse}", v) +
                   f" ; {v['car']}/{v['car_tot']} caractères de nom en clair")
     for fam in ("mot_recit", "avec", "temoin_sans_type"):
-        car = sum(v["car"] for (f, _), v in c.items() if f == fam)
-        tot = sum(v["car_tot"] for (f, _), v in c.items() if f == fam)
+        car = sum(v["car"] for (f, k), v in c.items()
+                  if f == fam and "/" not in k)
+        tot = sum(v["car_tot"] for (f, k), v in c.items()
+                  if f == fam and "/" not in k)
         print(f"TOTAL {fam} : {car}/{tot} caractères de nom en clair")
