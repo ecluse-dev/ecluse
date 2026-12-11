@@ -63,7 +63,10 @@ async function restore($, endpoint: string, session: string, text: string) {
 // jetons tels quels : aucune vraie valeur ne doit pouvoir sortir par là.
 const RESTORE_INPUT = new Set(['Read', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'Glob', 'Grep'])
 
-// Champs techniques jamais envoyés au moteur.
+// Champs techniques jamais envoyés au moteur. Pour un résultat d'outil, ils ne
+// sont exclus qu'au PREMIER niveau (P2-504) : plus bas, un `type` ou un `mode`
+// est une donnée comme une autre (colonne d'une base, champ d'un résultat MCP)
+// et peut porter un nom (sonde P2-500, V1 et V2).
 const SKIP_KEYS = new Set(['tool', 'tool_use_id', 'agentId', 'type', 'mode'])
 
 // Restaure les jetons dans chaque chaîne de `value` (entrée d'un outil).
@@ -88,22 +91,24 @@ async function restoreDeep($, endpoint: string, session: string, value: unknown,
 
 // Pseudonymise chaque chaîne de `value` (résultat d'un outil). Un contenu
 // binaire (image, PDF : champ base64) n'est pas vérifiable : on refuse.
-async function maskDeep($, endpoint: string, session: string, value: unknown, key?: string): Promise<unknown> {
+// `depth` compte les niveaux depuis le résultat : `SKIP_KEYS` ne s'applique
+// qu'à ses champs directs (profondeur 1).
+async function maskDeep($, endpoint: string, session: string, value: unknown, key?: string, depth = 0): Promise<unknown> {
   if (typeof value === 'string') {
     if (key === 'base64') throw new Error('contenu binaire non vérifiable')
-    if (key !== undefined && SKIP_KEYS.has(key) || value.length < 4) return value
+    if (depth === 1 && key !== undefined && SKIP_KEYS.has(key) || value.length < 4) return value
     const out = await redact($, endpoint, session, value)
     masked += out.entities
     return out.text
   }
   if (Array.isArray(value)) {
     const out: unknown[] = []
-    for (const item of value) out.push(await maskDeep($, endpoint, session, item))
+    for (const item of value) out.push(await maskDeep($, endpoint, session, item, undefined, depth + 1))
     return out
   }
   if (value !== null && typeof value === 'object') {
     const out: Record<string, unknown> = {}
-    for (const [k, v] of Object.entries(value)) out[k] = await maskDeep($, endpoint, session, v, k)
+    for (const [k, v] of Object.entries(value)) out[k] = await maskDeep($, endpoint, session, v, k, depth + 1)
     return out
   }
   return value

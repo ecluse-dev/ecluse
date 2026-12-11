@@ -260,3 +260,47 @@ test('moteur tombé après l\'outil : le résultat est retenu, rien en clair', a
   expect(out.deny).toMatch(/retenu/)
   expect(JSON.stringify(out)).not.toContain('Dupont')
 })
+
+// ---------- P2-504 : champs techniques exclus au premier niveau seulement ----------
+
+// Sonde P2-500, V1 et V2 : un champ `type` ou `mode` imbriqué dans un résultat
+// (résultat structuré d'un outil MCP, lignes d'une base) est une donnée comme
+// une autre : il part au moteur. Seuls les champs techniques du premier niveau
+// (ceux de l'outil lui-même) restent exclus.
+test('P2-504 (V1) : champ « type » imbriqué d\'un résultat MCP masqué', async ($, on) => {
+  engine(on, fakeEngine)
+  on('tool.call', () => ({ result: { structuredContent: { lignes: [{ type: 'Jean Dupont', service: 'Médecine' }] } } }))
+  const out = await $.tool.call({ tool: 'mcp__base__requete', sql: 'select 1' })
+  expect(JSON.stringify(out)).not.toContain('Dupont')
+  expect(out.result.structuredContent.lignes[0].type).toBe('[NOM_1]')
+})
+
+test('P2-504 (V2) : champs « mode », « tool », « agentId », « tool_use_id » imbriqués masqués', async ($, on) => {
+  engine(on, fakeEngine)
+  on('tool.call', () => ({
+    result: {
+      lignes: [{
+        mode: 'Contact : Jean Dupont',
+        tool: 'Jean Dupont',
+        agentId: 'Jean Dupont',
+        tool_use_id: 'Jean Dupont',
+      }],
+    },
+  }))
+  const out = await $.tool.call({ tool: 'mcp__base__requete', sql: 'select 1' })
+  expect(JSON.stringify(out)).not.toContain('Dupont')
+})
+
+test('P2-504 : le « type » du premier niveau d\'un résultat reste exclu (comportement de main)', async ($, on) => {
+  const envoyes: string[] = []
+  engine(on, ($, e) => {
+    envoyes.push(JSON.parse(e.init.body).text)
+    return fakeEngine($, e)
+  })
+  on('tool.call', () => ({ result: { type: 'text', file: { content: 'Garde : Jean Dupont' } } }))
+  const out = await $.tool.call({ tool: 'Read', file_path: 'C:/plannings/s45.md' })
+  expect(out.result.type).toBe('text')
+  // Seul le contenu part au moteur : ni « text » (premier niveau), ni le chemin
+  // (entrée sans jeton, non restaurée).
+  expect(envoyes).toEqual(['Garde : Jean Dupont'])
+})
