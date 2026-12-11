@@ -626,7 +626,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-556 | mesure | Nom d'établissement derrière un type en casse normale avec article (« au lycée X », « à l'hôpital X », « au foyer X »…) : caractères de nom en clair par type et par article, comparé à P2-550 (« Voir lycée X jeudi » : 7 noms sur 10 en clair) | — | fusionnée |
 | P2-557 | code | Nom d'établissement en clair derrière un type en minuscules dans une phrase (P2-550 : 7 sur 10) ; règle qui AJOUTE du masquage | P2-556 | à faire |
 | P2-558 | mesure | Règle de #902 (un à trois mots en tête de ligne + séparateur + date) : faux positifs et vrais noms gagnés par forme, sur les 13 corpus du flou et le témoin durci | — | fusionnée |
-| P2-559 | mesure | Faux positifs de la règle de #902 par libellé de formulaire (« DATE DE … », « DDN », sigles) et par séparateur, sur les corpus d'étiquettes de P2-541 et de vrais noms | — | à faire |
+| P2-559 | mesure | Faux positifs de la règle de #902 par libellé de formulaire (« DATE DE … », « DDN », sigles) et par séparateur, sur les corpus d'étiquettes de P2-541 et de vrais noms | — | fusionnée |
 | P2-560 | mesure | P2-556 rejouée avec l'apostrophe typographique et un second jeu de noms synthétiques (autre graine) | — | à faire |
 | P2-561 | code | Règle de #902 étendue aux noms en minuscules et à trois mots, avec garde sur « : » (0/72 et 8/72 masqués sur main) ; règle qui AJOUTE du masquage | P2-559 | à faire |
 | P2-562 | spec | PDF : modèle des ré-exécutions comptées (glyphes Type3 affichés en plusieurs tailles, formulaires exécutés N fois) : états qui forcent une ré-exécution | — | fusionnée |
