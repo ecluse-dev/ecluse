@@ -72,6 +72,11 @@ final class PdfMeasureWork {
   /// un groupe de masque souple (P2-518).
   int scannedBytes = 0;
 
+  /// Octets parcourus par [glyphMayCiteResource], le tri qui précède la
+  /// relecture d'un glyphe par [glyphCitesResource] (P2-535) : une table
+  /// consultée par octet, sans lexique.
+  int prefilteredBytes = 0;
+
   /// Procédures de glyphe Type3 parcourues par la mesure, une fois par
   /// police et par page, comme sur `main` (P2-516).
   int type3ProcsWalked = 0;
@@ -615,7 +620,12 @@ final class _Open implements PdfOpenDocument {
     var softMaskText = false;
 
     // [glyphCitesResource], octets relus comptés ([PdfMeasureWork]).
+    //
+    // Tri d'abord (P2-535) : un glyphe sans `/` ni `Tf`, `Do`, `gs`, `sh`
+    // ne peut rien citer, et n'est pas relu par le lexique.
     bool scan(Uint8List bytes) {
+      _work?.prefilteredBytes += bytes.length;
+      if (!glyphMayCiteResource(bytes)) return false;
       _work?.scannedBytes += bytes.length;
       return glyphCitesResource(bytes);
     }
@@ -1266,6 +1276,51 @@ bool _isDeviceColorSpace(Uint8List content, int start, int end) {
       same = content[start + k] == name[k];
     }
     if (same) return true;
+  }
+  return false;
+}
+
+/// Octets qui peuvent ouvrir une citation pour [glyphCitesResource] : `/`
+/// (début d'un nom) et la première lettre de `Tf`, `Do`, `gs`, `sh`.
+final Uint8List _citeStart = () {
+  final t = Uint8List(256);
+  for (final b in const [0x2F, 0x54, 0x44, 0x67, 0x73]) {
+    t[b] = 1;
+  }
+  return t;
+}();
+
+/// Tri rapide avant [glyphCitesResource] (P2-535, décision 106) : `false`
+/// garantit que le lexique complet répondrait `false`.
+///
+/// Toute citation que reconnaît le lexique est soit l'un des opérateurs
+/// `Tf`, `Do`, `gs`, `sh` (deux octets consécutifs du flux), soit un
+/// opérateur dont le dernier opérande est un nom (un octet `/`). Un flux
+/// qui ne contient ni l'un ni l'autre ne cite rien. Dès qu'un candidat
+/// apparaît, même dans une chaîne, un commentaire ou des données d'image,
+/// la réponse est `true` et le lexique tranche.
+///
+/// Pourquoi : sonde de #896, un glyphe Type3 sain de 16 à 30 Mo choisi par
+/// `gs` coûtait +425 à +750 ms sur une base qui ne le décodait pas ; la
+/// relecture lexicale en était la plus grosse part (mesuré : 30 Mo décodés
+/// en 40 à 66 ms, relus par le lexique en 90 à 145 ms). Un glyphe de tracés
+/// (`m`, `l`, `c`, `re`, `f`, `S`, `h`, `d0`, `d1`) n'a aucun candidat.
+bool glyphMayCiteResource(Uint8List content) {
+  final n = content.length;
+  final start = _citeStart;
+  for (var i = 0; i < n; i++) {
+    final b = content[i];
+    if (start[b] == 0) continue;
+    if (b == 0x2F) return true;
+    if (i + 1 >= n) return false;
+    final y = content[i + 1];
+    if ((b == 0x54 && y == 0x66) || // Tf
+        (b == 0x44 && y == 0x6F) || // Do
+        (b == 0x67 && y == 0x73) || // gs
+        (b == 0x73 && y == 0x68)) {
+      // sh
+      return true;
+    }
   }
   return false;
 }
