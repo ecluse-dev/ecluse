@@ -2044,3 +2044,13 @@ restent révisables par le mainteneur.
       de l'agent C (décision 49 : 5 reprises au plus). Les deux défauts anciens hors fiche deviennent P2-554 et P2-555.
     - Les propositions de l'agent B deviennent P2-552 et P2-553 ; sa première proposition rejoint P2-548 (agent A).
 
+111. **Fusions du soir du 11 décembre et réserves (décision du pilote, révisable).**
+    - #910 (P2-503) est fusionnée après le 3e passage de la sonde (« rien de bloquant »).
+    - Mesures et docs fusionnées après CI : #923 (P2-549), #925 (P2-552), #926 (P2-553), #927 (P2-551),
+      #928 (P2-548), #930 (P2-550).
+    - #924 (P2-545) est bloquée à juste titre : les deux seuils de la fiche ne tiennent pas ensemble (la règle
+      essayée masque 80 sur 80 des mots d'usage capitalisés après « avec »). Trois questions sont posées au
+      mainteneur (P2-545, démasquage de sigles hors INSEE, seuil INSEE de l'option « date + âge ») ; rien n'est
+      engagé sur ces points avant sa réponse.
+    - Les propositions de l'agent A deviennent P2-556 et P2-558 (mesures) et P2-557 (règle de B qui ajoute du masquage).
+
