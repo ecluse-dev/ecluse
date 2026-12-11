@@ -256,6 +256,8 @@ gen "témoin neutre CEDEX" $PY generate_corpus_neutre_cedex.py --n 400 --seed 42
   && jeu flou neutre_cedex "$G/flou/nc.jsonl"
 gen "commune neutre" $PY generate_corpus_commune_neutre.py --n 400 --seed 42 --out "$G/flou/cn.jsonl" \
   && jeu flou commune_neutre "$G/flou/cn.jsonl"
+gen "espaces insécables" $PY generate_corpus_insecable.py --n 400 --seed 42 --out "$G/flou/ins.jsonl" \
+  && jeu flou insecable "$G/flou/ins.jsonl"
 gen "commune à mot de voie" $PY generate_corpus_commune_voie.py --seed 42 --communes "$COMMUNES" \
     --detecteur "$WT_AP/packages/ecluse_redact/lib/src/heuristics/adresse_detector.dart" --out "$G/flou/cv.jsonl" \
   && jeu flou commune_voie "$G/flou/cv.jsonl"
