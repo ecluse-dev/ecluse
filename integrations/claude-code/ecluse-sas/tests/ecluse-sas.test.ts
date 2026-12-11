@@ -361,6 +361,61 @@ test('P2-505 : coût, appels au moteur pour un résultat type (chaînes vides et
   expect(appels).toEqual(['Jean Dupont;CDI', 'a1', 'ok'])
 })
 
+// ---------- P2-506 : contenu binaire hors de la clé « base64 » ----------
+
+// Sonde P2-500, V5 : une image MCP (clé « data ») ou un PDF MCP (clé « blob »)
+// partaient tels quels vers Claude : seule la clé « base64 » (image lue par
+// Read) était retenue. Un contenu encodé n'est pas vérifiable par le moteur
+// (il n'en voit que l'encodage) : il est retenu comme l'image lue par Read.
+// Octets synthétiques : en-têtes PNG et PDF seuls.
+
+test('P2-506 (V5) : image MCP (clé « data », mimeType image) retenue', async ($, on) => {
+  engine(on, moteurCourt([]))
+  on('tool.call', () => ({ result: { content: [{ type: 'image', data: 'iVBORw0KGgoAAAANSUhEUg==', mimeType: 'image/png' }] } }))
+  const out = await $.tool.call({ tool: 'mcp__scanner__photo', id: '1' })
+  expect(out.deny).toMatch(/retenu/)
+  expect(JSON.stringify(out)).not.toContain('iVBOR')
+})
+
+test('P2-506 (V5) : son MCP (type « audio », clé « data » sans mimeType) retenu', async ($, on) => {
+  engine(on, moteurCourt([]))
+  on('tool.call', () => ({ result: { content: [{ type: 'audio', data: 'UklGRiQAAABXQVZF' }] } }))
+  const out = await $.tool.call({ tool: 'mcp__dictee__lire', id: '1' })
+  expect(out.deny).toMatch(/retenu/)
+})
+
+test('P2-506 (V5b) : PDF MCP (clé « blob ») retenu', async ($, on) => {
+  engine(on, moteurCourt([]))
+  on('tool.call', () => ({ result: { content: [{ type: 'resource', resource: { uri: 'file:///d.pdf', mimeType: 'application/pdf', blob: 'JVBERi0xLjcK' } }] } }))
+  const out = await $.tool.call({ tool: 'mcp__docs__lire', id: '1' })
+  expect(out.deny).toMatch(/retenu/)
+  expect(JSON.stringify(out)).not.toContain('JVBER')
+})
+
+test('P2-506 : « blob » d\'un type texte retenu aussi (encodé, non vérifiable)', async ($, on) => {
+  engine(on, moteurCourt([]))
+  on('tool.call', () => ({ result: { contents: [{ uri: 'file:///n.txt', mimeType: 'text/plain', blob: 'SmVhbiBEdXBvbnQ=' }] } }))
+  const out = await $.tool.call({ tool: 'mcp__docs__lire', id: '1' })
+  expect(out.deny).toMatch(/retenu/)
+})
+
+test('P2-506 : ressource MCP en texte masquée, pas retenue (comportement de main)', async ($, on) => {
+  engine(on, moteurCourt([]))
+  on('tool.call', () => ({ result: { contents: [{ uri: 'file:///n.txt', mimeType: 'text/plain', text: 'Garde : Jean Dupont' }] } }))
+  const out = await $.tool.call({ tool: 'mcp__docs__lire', id: '1' })
+  expect(out.deny).toBeUndefined()
+  expect(out.result.contents[0].text).toBe('Garde : [NOM_1]')
+})
+
+test('P2-506 : un champ « data » ordinaire reste masqué, pas retenu (comportement de main)', async ($, on) => {
+  engine(on, moteurCourt([]))
+  on('tool.call', () => ({ result: { data: 'Contact : Jean Dupont', lignes: [{ data: 'Léa' }] } }))
+  const out = await $.tool.call({ tool: 'mcp__base__requete', sql: 'select 1' })
+  expect(out.deny).toBeUndefined()
+  expect(out.result.data).toBe('Contact : [NOM_1]')
+  expect(out.result.lignes[0].data).toBe('[PRENOM_1]')
+})
+
 // ---------- P2-507 : adresse refusée réaffichée (V9) ----------
 
 // Sonde P2-500, V9 : le message de refus réaffichait l'adresse entière,

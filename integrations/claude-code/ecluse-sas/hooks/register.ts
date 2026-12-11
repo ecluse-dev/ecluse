@@ -89,13 +89,35 @@ async function restoreDeep($, endpoint: string, session: string, value: unknown,
   return value
 }
 
+// Contenu binaire d'un résultat d'outil (P2-506, sonde P2-500 V5) : le moteur
+// n'en verrait que l'encodage, il n'est pas vérifiable. Sont binaires :
+// - la clé `base64` (image lue par Read) ;
+// - la clé `blob` (ressource MCP encodée, même d'un type texte) ;
+// - la clé `data` d'un objet dont le `mimeType` n'est pas du texte, ou dont le
+//   `type` est `image` ou `audio` (contenu MCP). Ailleurs, `data` est un champ
+//   ordinaire (colonne, réponse d'API) : il est masqué comme toute chaîne.
+const BINARY_TYPES = new Set(['image', 'audio'])
+
+function isTextMime(mime: string): boolean {
+  const m = mime.toLowerCase()
+  return m.startsWith('text/') || /^application\/([\w.-]+\+)?(json|xml)\b/.test(m)
+}
+
+function isBinaryField(holder: Record<string, unknown>, key: string): boolean {
+  if (key === 'base64' || key === 'blob') return true
+  if (key !== 'data') return false
+  const mime = holder.mimeType
+  if (typeof mime === 'string' && !isTextMime(mime)) return true
+  return typeof holder.type === 'string' && BINARY_TYPES.has(holder.type)
+}
+
 // Pseudonymise chaque chaîne de `value` (résultat d'un outil). Un contenu
-// binaire (image, PDF : champ base64) n'est pas vérifiable : on refuse.
+// binaire ([isBinaryField]) n'est pas vérifiable : on refuse, sans citer ni
+// la clé ni la valeur.
 // `depth` compte les niveaux depuis le résultat : `SKIP_KEYS` ne s'applique
 // qu'à ses champs directs (profondeur 1).
 async function maskDeep($, endpoint: string, session: string, value: unknown, key?: string, depth = 0): Promise<unknown> {
   if (typeof value === 'string') {
-    if (key === 'base64') throw new Error('contenu binaire non vérifiable')
     // Toute chaîne non vide part au moteur (P2-505) : un prénom court (« Léa »)
     // est une donnée identifiante, et le moteur sait le masquer seul.
     if (depth === 1 && key !== undefined && SKIP_KEYS.has(key) || value.length === 0) return value
@@ -122,7 +144,13 @@ async function maskDeep($, endpoint: string, session: string, value: unknown, ke
   }
   if (value !== null && typeof value === 'object') {
     const out: Record<string, unknown> = {}
-    for (const [k, v] of Object.entries(value)) out[k] = await maskDeep($, endpoint, session, v, k, depth + 1)
+    const holder = value as Record<string, unknown>
+    for (const [k, v] of Object.entries(holder)) {
+      if (typeof v === 'string' && isBinaryField(holder, k)) {
+        throw new Error('contenu binaire non vérifiable')
+      }
+      out[k] = await maskDeep($, endpoint, session, v, k, depth + 1)
+    }
     return out
   }
   return value
