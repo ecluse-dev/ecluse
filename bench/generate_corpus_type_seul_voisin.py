@@ -16,8 +16,10 @@ Formes (trois, chacune en casse normale et en minuscules) :
 - `temoin_sans_nom` : le même texte sans nom (le témoin : tout jeton de nom y
   est un masquage en trop).
 
-`attendu` : le nom de personne. Noms de famille INVENTÉS (aucune personne
-réelle), types courants, graine fixe : le chiffre dit un pire cas de forme, pas
+`attendu` : le nom de personne. Noms de famille fabriqués ou statistiques
+(aucune personne réelle), moitié présents au fichier INSEE des patronymes
+(`source` = `present`), moitié absents des fichiers de patronymes et de prénoms
+(`source` = `absent`, P2-552), types courants, graine fixe : le chiffre dit un pire cas de forme, pas
 une proportion de dossiers.
 
 Usage :
@@ -30,9 +32,18 @@ import json
 import os
 import random
 
-NOMS = ["Ferrandou", "Girardot", "Beaulieu-Marchal", "Vaucelles", "Tardieux",
-        "Montrelay", "Cassegrain", "Pellevoisin", "Duchaumont", "Larbalestier",
-        "Rochebrune", "Mazenod", "Vignaudet", "Chantemerle", "Bouchardeau"]
+# P2-552 : la liste unique de P2-538 mêlait deux sources (10 noms sur 15 sont
+# des patronymes du fichier INSEE). Elle est scindée ; chaque liste est
+# vérifiée par `test_analyse_type_seul_voisin.py` contre les fichiers de
+# patronymes et de prénoms du dépôt.
+# Noms PRÉSENTS dans `patronymes_effectifs.tsv.gz` (toutes les parties).
+NOMS_PRESENTS = ["Girardot", "Beaulieu-Marchal", "Vaucelles", "Tardieux",
+                 "Montrelay", "Cassegrain", "Pellevoisin", "Mazenod",
+                 "Chantemerle", "Bouchardeau"]
+# Noms ABSENTS des trois fichiers (patronymes, prénoms avec effectifs, prénoms).
+NOMS_ABSENTS = ["Ferrandou", "Duchaumont", "Larbalestier", "Rochebrune",
+                "Vignaudet", "Quenouillet", "Lombardel", "Brancillac",
+                "Ravenoux", "Sauvetrain"]
 # type -> préposition + article (« au foyer », « à la clinique », « à l'hôpital »)
 TYPES = {"foyer": "au ", "résidence": "à la ", "clinique": "à la ",
          "centre": "au ", "hôpital": "à l'", "lycée": "au "}
@@ -47,9 +58,10 @@ def construire(seed):
     rng = random.Random(seed)
     docs = []
 
-    def ajoute(famille, casse, texte, attendu):
+    def ajoute(famille, casse, texte, attendu, source):
         docs.append({"id": f"ts-{len(docs):03d}", "famille": famille,
-                     "casse": casse, "text": texte, "attendu": attendu})
+                     "casse": casse, "source": source, "text": texte,
+                     "attendu": attendu})
 
     for casse in ("normale", "minuscules"):
         for famille in ("mot_recit", "avec", "temoin_sans_type",
@@ -57,7 +69,10 @@ def construire(seed):
             for i in range(N_PAR_CASSE):
                 t = list(TYPES)[i % len(TYPES)]
                 debut = DEBUTS[(i // len(TYPES)) % len(DEBUTS)]
-                nom = rng.choice(NOMS)
+                # une moitié de noms présents, une moitié absents (i pair/impair)
+                source = "present" if i % 2 == 0 else "absent"
+                nom = rng.choice(NOMS_PRESENTS if source == "present"
+                                 else NOMS_ABSENTS)
                 cap = t.capitalize() if casse == "normale" else t
                 tete = debut.format(a=TYPES[t], t=cap)
                 if famille == "mot_recit":
@@ -76,9 +91,10 @@ def construire(seed):
                     mot = MOTS_RECIT[i % len(MOTS_RECIT)]
                     texte = f"{tete} {mot}."
                     attendu = []
+                    source = "sans_objet"
                 if casse == "minuscules":
                     texte = texte[0].lower() + texte[1:]
-                ajoute(famille, casse, texte, attendu)
+                ajoute(famille, casse, texte, attendu, source)
     return docs
 
 
