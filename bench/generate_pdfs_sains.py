@@ -1,0 +1,424 @@
+#!/usr/bin/env python3
+"""PDF **sains** synthétiques pour mesurer le coût de lecture (P2-547).
+
+But : comparer le temps et la mémoire de `ingestFile` sur `main` avant
+P2-502 et sur `main` à jour (P2-502, P2-503, P2-535 et suivantes ajoutent des
+mesures avant lecture). Le critère est celui de la décision 100 : chaque
+document sans piège coûte au plus 2 × la référence, ou au plus 300 ms de
+plus. Un refus motivé d'un document sain est un écart à lister.
+
+« Sain » veut dire : structures qu'un logiciel ordinaire produit (texte
+dense, plusieurs pages, formulaires réutilisés, polices Type3 bitmap ou
+vectorielles, tableaux tracés, images, motifs, masques souples, flux de
+contenu multiples, tables `/ToUnicode`), à des tailles réalistes et jusqu'à
+des tailles fortes mais plausibles. Aucun piège : pas de cycle, pas de
+bombe de décompression, pas de lexème inutile répété.
+
+Bibliothèque standard uniquement. Sortie reproductible octet pour octet
+pour une graine donnée (zlib de la bibliothèque standard, niveau fixé).
+Aucune donnée réelle : noms, villes et numéros inventés.
+
+Usage :
+    python3 bench/generate_pdfs_sains.py --out DOSSIER [--seed 42]
+"""
+
+import argparse
+import os
+import random
+import zlib
+
+SEED = 42
+
+NOMS = ["VALMONT", "QUENTREC", "BERTILLON", "ZORGLUB", "MARVANT", "TOLBIAC",
+        "FERGALE", "DUVRAIN", "SALCOURT", "PERNOLET"]
+PRENOMS = ["Hector", "Armelle", "Norbert", "Ysaline", "Gaspard", "Odile",
+           "Clovis", "Maelle", "Firmin", "Léonie"]
+MOTS = ("patient suivi consultation compte rendu traitement poursuivi "
+        "evolution favorable rendez vous prevu semaine prochaine bilan "
+        "sanguin normal tension arterielle stable sommeil correct appetit "
+        "conserve autonomie partielle aide domicile famille presente").split()
+
+
+def _esc(s: str) -> str:
+    return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+
+class Pdf:
+    """Constructeur minimal : objets numérotés, flux Flate, xref."""
+
+    def __init__(self):
+        self.objets = [None]  # 1 : catalogue, posé par fin()
+        self.flux = [None]
+        self.pages = []
+        self.helv = self.ajoute(
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica "
+            "/Encoding /WinAnsiEncoding >>")
+
+    def ajoute(self, dico, octets=None):
+        self.objets.append(dico)
+        self.flux.append(octets)
+        return len(self.objets)
+
+    def ajoute_flux(self, contenu, extra=""):
+        if isinstance(contenu, str):
+            contenu = contenu.encode("latin-1")
+        z = zlib.compress(contenu, 6)
+        return self.ajoute(
+            "<< %s /Filter /FlateDecode /Length %d >>" % (extra, len(z)), z)
+
+    def page(self, contenus, polices="", ressources=""):
+        if isinstance(contenus, str):
+            contenus = [contenus]
+        refs = " ".join("%d 0 R" % self.ajoute_flux(c) for c in contenus)
+        self.pages.append(self.ajoute(
+            "<< /Type /Page /Parent PAGES /MediaBox [0 0 595 842] "
+            "/Resources << /Font << /F1 %d 0 R %s >> %s >> "
+            "/Contents [%s] >>" % (self.helv, polices, ressources, refs)))
+
+    def fin(self) -> bytes:
+        n = len(self.objets) + 1
+        self.objets = [o.replace("PAGES", "%d 0 R" % n) if o else o
+                       for o in self.objets]
+        self.ajoute("<< /Type /Pages /Kids [%s] /Count %d >>" % (
+            " ".join("%d 0 R" % p for p in self.pages), len(self.pages)))
+        self.objets[0] = "<< /Type /Catalog /Pages %d 0 R >>" % n
+        out = bytearray(b"%PDF-1.7\n%\xe2\xe3\xcf\xd3\n")
+        offsets = []
+        for i, (o, f) in enumerate(zip(self.objets, self.flux)):
+            offsets.append(len(out))
+            out += ("%d 0 obj\n%s\n" % (i + 1, o)).encode("latin-1")
+            if f is not None:
+                out += b"stream\n" + f + b"\nendstream\n"
+            out += b"endobj\n"
+        xref = len(out)
+        out += ("xref\n0 %d\n0000000000 65535 f \n" % (len(offsets) + 1)
+                ).encode()
+        for o in offsets:
+            out += ("%010d 00000 n \n" % o).encode()
+        out += ("trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n"
+                % (len(offsets) + 1, xref)).encode()
+        return bytes(out)
+
+
+def _phrase(rng):
+    return " ".join(rng.choice(MOTS) for _ in range(rng.randint(8, 14)))
+
+
+def _personne(rng):
+    return "%s %s" % (rng.choice(NOMS), rng.choice(PRENOMS))
+
+
+def _entete(rng):
+    return ("BT /F1 11 Tf 50 800 Td (Patient : %s) Tj 0 -14 Td "
+            "(Medecin : Dr %s) Tj ET\n" % (_personne(rng), _personne(rng)))
+
+
+def _texte(rng, lignes, taille=9):
+    out = ["BT /F1 %d Tf %d TL 50 770 Td" % (taille, taille + 2)]
+    for _ in range(lignes):
+        out.append("(%s) '" % _esc(_phrase(rng)))
+    out.append("ET")
+    return "\n".join(out) + "\n"
+
+
+def _type3_bitmap(pdf, rng, premier=32, n=95):
+    """Police bitmap façon TeX : chaque glyphe est une image en ligne."""
+    procs, noms = [], []
+    for k in range(n):
+        donnees = bytes(rng.randrange(256) for _ in range(40))
+        g = pdf.ajoute_flux(
+            b"600 0 0 0 500 700 d1 q 500 0 0 700 0 0 cm "
+            b"BI /W 16 /H 20 /IM true /BPC 1 ID " + donnees + b" EI Q")
+        procs.append("/g%d %d 0 R" % (k, g))
+        noms.append("/g%d" % k)
+    return pdf.ajoute(
+        "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 600 700] "
+        "/FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << %s >> "
+        "/Encoding << /Type /Encoding /Differences [%d %s] >> "
+        "/FirstChar %d /LastChar %d /Widths [%s] >>" % (
+            " ".join(procs), premier, " ".join(noms), premier,
+            premier + n - 1, " ".join(["600"] * n)))
+
+
+def _type3_vectorielle(pdf, rng, courbes):
+    """Police vectorielle : glyphes de [courbes] courbes de Bézier."""
+    procs, noms = [], []
+    for k in range(26):
+        corps = " ".join(
+            "%d %d %d %d %d %d c" % tuple(rng.randrange(700) for _ in range(6))
+            for _ in range(courbes))
+        g = pdf.ajoute_flux("600 0 0 0 600 700 d1 0 0 m %s h f" % corps)
+        procs.append("/%s %d 0 R" % (chr(65 + k), g))
+        noms.append("/%s" % chr(65 + k))
+    return pdf.ajoute(
+        "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 600 700] "
+        "/FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << %s >> "
+        "/Encoding << /Type /Encoding /Differences [65 %s] >> "
+        "/FirstChar 65 /LastChar 90 /Widths [%s] >>" % (
+            " ".join(procs), " ".join(noms), " ".join(["600"] * 26)))
+
+
+def _lignes_majuscules(rng, n, longueur):
+    return ["".join(chr(65 + rng.randrange(26)) for _ in range(longueur))
+            for _ in range(n)]
+
+
+# --- Familles -----------------------------------------------------------
+
+def texte_dense(rng, pages, lignes):
+    pdf = Pdf()
+    for _ in range(pages):
+        pdf.page(_entete(rng) + _texte(rng, lignes))
+    return pdf.fin()
+
+
+def crenage(rng, pages, lignes):
+    """Texte en `TJ` lettre à lettre (crénage), comme certains
+    traitements de texte."""
+    pdf = Pdf()
+    for _ in range(pages):
+        out = [_entete(rng), "BT /F1 9 Tf 11 TL 50 770 Td"]
+        for _ in range(lignes):
+            out.append("[%s] TJ T*" % " ".join(
+                "(%s) %d" % (_esc(c), rng.randint(-30, 30))
+                for c in _phrase(rng)))
+        out.append("ET")
+        pdf.page("\n".join(out))
+    return pdf.fin()
+
+
+def tableau(rng, pages, rangees):
+    """Tableau tracé trait par trait, texte dans chaque cellule."""
+    pdf = Pdf()
+    for _ in range(pages):
+        out = [_entete(rng), "0.5 w"]
+        for r in range(rangees):
+            y = 760 - r * 3
+            out.append("50 %d m 545 %d l S" % (y, y))
+            for x in (50, 150, 300, 450, 545):
+                out.append("%d %d m %d %d l S" % (x, y, x, y - 3))
+            out.append("BT /F1 2 Tf 52 %d Td (%s) Tj ET" % (
+                y - 2, _esc(_personne(rng))))
+        pdf.page("\n".join(out))
+    return pdf.fin()
+
+
+def formulaire_reutilise(rng, pages, dessins):
+    """Un en-tête en formulaire, dessiné plusieurs fois par page."""
+    pdf = Pdf()
+    x = pdf.ajoute_flux(
+        "BT /F1 9 Tf 0 0 Td (Centre synthetique - service de suivi) Tj ET "
+        "0 -4 m 300 -4 l S",
+        "/Type /XObject /Subtype /Form /BBox [0 -10 300 20] "
+        "/Resources << /Font << /F1 %d 0 R >> >>" % pdf.helv)
+    for _ in range(pages):
+        out = [_entete(rng)]
+        for k in range(dessins):
+            out.append("q 1 0 0 1 50 %d cm /X Do Q" % (760 - 12 * (k % 60)))
+        out.append(_texte(rng, 20))
+        pdf.page("\n".join(out), ressources="/XObject << /X %d 0 R >>" % x)
+    return pdf.fin()
+
+
+def formulaires_imbriques(rng, pages):
+    """Trois niveaux de formulaires (logo, bloc, cadre)."""
+    pdf = Pdf()
+    logo = pdf.ajoute_flux(
+        "0 0 20 20 re f",
+        "/Type /XObject /Subtype /Form /BBox [0 0 20 20]")
+    bloc = pdf.ajoute_flux(
+        "/L Do BT /F1 8 Tf 25 5 Td (Service de suivi) Tj ET",
+        "/Type /XObject /Subtype /Form /BBox [0 0 200 20] /Resources << "
+        "/XObject << /L %d 0 R >> /Font << /F1 %d 0 R >> >>" % (logo, pdf.helv))
+    cadre = pdf.ajoute_flux(
+        "0 0 500 40 re S q 1 0 0 1 5 10 cm /B Do Q",
+        "/Type /XObject /Subtype /Form /BBox [0 0 500 40] /Resources << "
+        "/XObject << /B %d 0 R >> >>" % bloc)
+    for _ in range(pages):
+        pdf.page(_entete(rng) + "q 1 0 0 1 50 700 cm /C Do Q\n" +
+                 _texte(rng, 40),
+                 ressources="/XObject << /C %d 0 R >>" % cadre)
+    return pdf.fin()
+
+
+def type3_bitmap(rng, pages, lignes):
+    pdf = Pdf()
+    t3 = _type3_bitmap(pdf, rng)
+    for _ in range(pages):
+        out = [_entete(rng), "BT /T3 10 Tf 12 TL 50 760 Td"]
+        for _ in range(lignes):
+            out.append("(%s) '" % _esc(_phrase(rng)))
+        out.append("ET")
+        pdf.page("\n".join(out), polices="/T3 %d 0 R" % t3)
+    return pdf.fin()
+
+
+def type3_vectorielle(rng, pages, lignes, courbes):
+    pdf = Pdf()
+    t3 = _type3_vectorielle(pdf, rng, courbes)
+    for _ in range(pages):
+        out = [_entete(rng), "BT /T3 10 Tf 12 TL 50 760 Td"]
+        for ligne in _lignes_majuscules(rng, lignes, 70):
+            out.append("(%s) '" % ligne)
+        out.append("ET")
+        pdf.page("\n".join(out), polices="/T3 %d 0 R" % t3)
+    return pdf.fin()
+
+
+def images(rng, pages, nombre):
+    """Petites images en niveaux de gris (XObject), texte autour."""
+    pdf = Pdf()
+    refs = []
+    for k in range(nombre):
+        donnees = bytes(rng.randrange(256) for _ in range(32 * 32))
+        z = zlib.compress(donnees, 6)
+        refs.append(pdf.ajoute(
+            "<< /Type /XObject /Subtype /Image /Width 32 /Height 32 "
+            "/ColorSpace /DeviceGray /BitsPerComponent 8 "
+            "/Filter /FlateDecode /Length %d >>" % len(z), z))
+    xobjets = " ".join("/I%d %d 0 R" % (k, r) for k, r in enumerate(refs))
+    for _ in range(pages):
+        out = [_entete(rng)]
+        for k in range(nombre):
+            out.append("q 40 0 0 40 %d %d cm /I%d Do Q" % (
+                50 + 45 * (k % 10), 600 - 45 * (k // 10), k))
+        out.append(_texte(rng, 15))
+        pdf.page("\n".join(out), ressources="/XObject << %s >>" % xobjets)
+    return pdf.fin()
+
+
+def motif(rng, pages):
+    """Fond rempli avec un motif de pavage."""
+    pdf = Pdf()
+    m = pdf.ajoute_flux(
+        "0.9 g 0 0 10 10 re f",
+        "/PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] "
+        "/XStep 10 /YStep 10 /Resources << >>")
+    for _ in range(pages):
+        pdf.page("/Pattern cs /P0 scn 0 0 595 842 re f\n" + _entete(rng) +
+                 _texte(rng, 50),
+                 ressources="/Pattern << /P0 %d 0 R >>" % m)
+    return pdf.fin()
+
+
+def masque_souple(rng, pages):
+    """Logo dessiné sous un masque souple (dégradé de gris tracé)."""
+    pdf = Pdf()
+    groupe = pdf.ajoute_flux(
+        " ".join("%.2f g 0 %d 100 10 re f" % (k / 10, k * 10)
+                 for k in range(10)),
+        "/Type /XObject /Subtype /Form /BBox [0 0 100 100] "
+        "/Group << /S /Transparency /CS /DeviceGray >>")
+    gs = pdf.ajoute("<< /Type /ExtGState /SMask << /Type /Mask /S /Luminosity "
+                    "/G %d 0 R >> >>" % groupe)
+    for _ in range(pages):
+        pdf.page("q /G0 gs 0 0 1 rg 450 720 100 100 re f Q\n" + _entete(rng) +
+                 _texte(rng, 50),
+                 ressources="/ExtGState << /G0 %d 0 R >>" % gs)
+    return pdf.fin()
+
+
+def flux_multiples(rng, pages, flux):
+    """Contenu de page réparti sur plusieurs flux, comme après une
+    édition incrémentale."""
+    pdf = Pdf()
+    for _ in range(pages):
+        parts = [_entete(rng)] + [_texte(rng, 10) for _ in range(flux - 1)]
+        pdf.page(parts)
+    return pdf.fin()
+
+
+def to_unicode(rng, pages):
+    """Police avec table `/ToUnicode`."""
+    pdf = Pdf()
+    cmap = pdf.ajoute_flux(
+        "/CIDInit /ProcSet findresource begin 12 dict begin begincmap "
+        "/CMapName /Synthetique def 1 begincodespacerange <00> <FF> "
+        "endcodespacerange 1 beginbfrange <20> <7E> <0020> endbfrange "
+        "endcmap CMapName currentdict /CMap defineresource pop end end")
+    f2 = pdf.ajoute("<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman "
+                    "/Encoding /WinAnsiEncoding /ToUnicode %d 0 R >>" % cmap)
+    for _ in range(pages):
+        pdf.page(_entete(rng) + _texte(rng, 60).replace("/F1", "/F2"),
+                 polices="/F2 %d 0 R" % f2)
+    return pdf.fin()
+
+
+def traces(rng, pages, segments):
+    """Schéma vectoriel dense (courbe de suivi), texte autour."""
+    pdf = Pdf()
+    for _ in range(pages):
+        pts = " ".join("%d %d l" % (50 + k * 495 // segments,
+                                    300 + rng.randrange(200))
+                       for k in range(segments))
+        pdf.page(_entete(rng) + "50 300 m %s S\n" % pts + _texte(rng, 20))
+    return pdf.fin()
+
+
+# Liste ordonnée : (nom, fonction, arguments). Au moins 30 documents.
+FAMILLES = [
+    ("texte_1p", texte_dense, (1, 40)),
+    ("texte_5p", texte_dense, (5, 60)),
+    ("texte_30p", texte_dense, (30, 60)),
+    ("texte_100p", texte_dense, (100, 50)),
+    ("texte_dense_1p", texte_dense, (1, 300)),
+    ("crenage_1p", crenage, (1, 60)),
+    ("crenage_10p", crenage, (10, 60)),
+    ("crenage_dense_1p", crenage, (1, 400)),
+    ("tableau_200_1p", tableau, (1, 200)),
+    ("tableau_250_5p", tableau, (5, 250)),
+    ("formulaire_3x_1p", formulaire_reutilise, (1, 3)),
+    ("formulaire_60x_5p", formulaire_reutilise, (5, 60)),
+    ("formulaire_200x_1p", formulaire_reutilise, (1, 200)),
+    ("formulaires_imbriques_10p", formulaires_imbriques, (10,)),
+    ("type3_bitmap_1p", type3_bitmap, (1, 60)),
+    ("type3_bitmap_10p", type3_bitmap, (10, 60)),
+    ("type3_bitmap_dense_1p", type3_bitmap, (1, 250)),
+    ("type3_vect_1p", type3_vectorielle, (1, 50, 20)),
+    ("type3_vect_lourde_1p", type3_vectorielle, (1, 50, 60)),
+    ("type3_vect_5p", type3_vectorielle, (5, 50, 20)),
+    ("images_10_1p", images, (1, 10)),
+    ("images_80_3p", images, (3, 80)),
+    ("motif_1p", motif, (1,)),
+    ("motif_10p", motif, (10,)),
+    ("masque_souple_1p", masque_souple, (1,)),
+    ("masque_souple_10p", masque_souple, (10,)),
+    ("flux_4_1p", flux_multiples, (1, 4)),
+    ("flux_20_10p", flux_multiples, (10, 20)),
+    ("tounicode_1p", to_unicode, (1,)),
+    ("tounicode_20p", to_unicode, (20,)),
+    ("traces_2000_1p", traces, (1, 2000)),
+    ("traces_20000_1p", traces, (1, 20000)),
+    # Schéma très dense : 600 000 puis 1 200 000 lexèmes sur une page. Le
+    # second dépasse le budget de P2-503 (écart listé par la sonde de #910).
+    ("traces_200000_1p", traces, (1, 200000)),
+    ("traces_400000_1p", traces, (1, 400000)),
+]
+
+
+def build_all(seed=SEED):
+    """Renvoie {nom de fichier: octets}. Une graine par document, dérivée
+    de [seed] et du nom : ajouter une famille ne change pas les autres."""
+    out = {}
+    for nom, fonction, args in FAMILLES:
+        rng = random.Random("%d:%s" % (seed, nom))
+        out[nom + ".pdf"] = fonction(rng, *args)
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--seed", type=int, default=SEED)
+    a = ap.parse_args()
+    os.makedirs(a.out, exist_ok=True)
+    fichiers = build_all(a.seed)
+    for nom, octets in sorted(fichiers.items()):
+        with open(os.path.join(a.out, nom), "wb") as f:
+            f.write(octets)
+    print("%d PDF sains écrits dans %s (graine %d)" % (
+        len(fichiers), a.out, a.seed))
+
+
+if __name__ == "__main__":
+    main()
