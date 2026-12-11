@@ -128,6 +128,20 @@ async function maskDeep($, endpoint: string, session: string, value: unknown, ke
   return value
 }
 
+// Adresse du moteur telle qu'on la réaffiche dans un refus (P2-507, sonde
+// P2-500 V9) : schéma et hôte seulement. Identifiants (`agent:jeton@`), port,
+// chemin et paramètres sont des réglages qui peuvent porter un secret : ils
+// ne sont jamais réécrits à l'écran. Une adresse illisible n'est pas
+// réaffichée du tout.
+function shownAddress(endpoint: string): string {
+  try {
+    const url = new URL(endpoint)
+    return url.protocol + '//' + url.hostname
+  } catch {
+    return 'adresse illisible'
+  }
+}
+
 export const register: Register = (on, options) => {
   const endpoint = String(options.endpoint ?? '').replace(/\/+$/, '')
   const isLoopback = LOOPBACK.test(endpoint)
@@ -135,7 +149,7 @@ export const register: Register = (on, options) => {
   // 1. Porte d'entrée : chaque prompt passe par le moteur, sinon il ne part pas.
   on('prompt.submit', async ($, e, next) => {
     if (!isLoopback) {
-      return { drop: 'Écluse : adresse du moteur refusée (' + endpoint + '), seul le local est accepté. Rien n\'a été envoyé.' }
+      return { drop: 'Écluse : adresse du moteur refusée (' + shownAddress(endpoint) + '), seul le local est accepté. Rien n\'a été envoyé.' }
     }
     // Images et pièces jointes : hors périmètre d'Écluse, refus explicite.
     if (e.attachments && e.attachments.length > 0) {
@@ -154,9 +168,13 @@ export const register: Register = (on, options) => {
     return next({ ...e, text: out.text })
   }).catch(($, e, next) =>
     // Le hook a échoué (moteur absent, réponse illisible, dépassement de temps).
-    // Avant next : on bloque. Après next : le prompt était déjà parti pseudonymisé.
+    // Avant next : on bloque. Après next (P2-507, sonde P2-500 V7) : on bloque
+    // aussi. `next(e)` renverrait ici l'événement que reçoit le `.catch`, rien
+    // ne garantit qu'il soit la version pseudonymisée : le prompt pourrait
+    // repartir en clair. Le prompt pseudonymisé a déjà été remis une fois ; on
+    // ne le renvoie pas.
     next.called
-      ? next(e)
+      ? { drop: 'Écluse : échec après la pseudonymisation (' + next.error.kind + '), le prompt n\'a pas été renvoyé.' }
       : { drop: 'Écluse : le moteur local n\'a pas répondu (' + next.error.kind + '), le prompt n\'a PAS été envoyé.' },
   )
 

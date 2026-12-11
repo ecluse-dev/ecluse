@@ -565,7 +565,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-504 | code | Mod `ecluse-sas` : `SKIP_KEYS` limité au premier niveau ; un champ `type`, `mode`, `tool`… imbriqué est masqué (fuites V1, V2 de P2-500) (décision 97) | P2-500 | fusionnée |
 | P2-505 | code | Mod `ecluse-sas` : toute chaîne non vide envoyée au moteur ; grands entiers masqués ou retenus (fuites V3, V4 de P2-500 : prénom court, NIR en nombre) (décision 97) | P2-500 | fusionnée |
 | P2-506 | code | Mod `ecluse-sas` : retenir tout contenu binaire (`mimeType` non texte, `data`, `blob`) (fuite V5 de P2-500) (décision 97) | P2-500 | à faire |
-| P2-507 | code | Mod `ecluse-sas` : `.catch` après `next` (V7) et adresse refusée réaffichée en entier (V9) ; ne réafficher que schéma et hôte (décision 97) | P2-500 | à faire |
+| P2-507 | code | Mod `ecluse-sas` : `.catch` après `next` (V7) et adresse refusée réaffichée en entier (V9) ; ne réafficher que schéma et hôte (décision 97) | P2-500 | fusionnée |
 | P2-508 | doc | README du mod `ecluse-sas` : retirer la promesse « aucune vraie valeur ne sort » pour Bash, décrire la sortie par fichier local (V10 de P2-500) (décision 97) | P2-500 | à faire |
 | P2-509 | code | Règle « date + âge » (option) étendue aux gabarits sans nom propre (« (D) a A ans ») et à séparateur tiret (« Nom - D - A ans ») : 43/43 et 57/57 en clair avec l'option (P2-494, #855) ; n'ajoute que du masquage, option désactivée par défaut inchangée (décision 98) | P2-494 | à faire |
 | P2-510 | code | Saisons (Été, Automne, Hiver, Printemps) masquées comme `nom` derrière un patronyme à particule : 53/200 (P2-495, #860) ; critère INSEE de #826 (jamais démasquer un prénom ou patronyme) et invariant additif hors ces mots (décision 98) | P2-495 | à faire |
