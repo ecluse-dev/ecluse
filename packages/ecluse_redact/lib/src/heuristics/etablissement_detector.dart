@@ -280,6 +280,48 @@ final class EtablissementDetector implements EntityDetector {
         mots.every((m) => _motsGeneriquesNormalises.contains(_normalise(m)));
   }
 
+  /// Mots (sans accent, en minuscules) qui ne commencent jamais un nom
+  /// d'établissement quand ils suivent un type (P2-522) : prépositions et
+  /// adverbes du récit (« au foyer après la sortie »). Sur un texte sans
+  /// majuscule ou en casse de phrase, `MinusculesRecapitaliseDetector` les
+  /// capitalise (« Foyer Après la Sortie ») et le détecteur lisait « foyer
+  /// après la sortie » comme un nom (témoin `temoin_sans_nom` de P2-478 : 9
+  /// documents sur 30 masqués à tort).
+  ///
+  /// Liste fermée, vérifiée contre `patronymes_effectifs.tsv.gz` et
+  /// `first_names_effectifs.tsv.gz` (test `etablissement_type_seul_test.dart`) :
+  /// aucun de ces mots n'y figure. Un mot présent dans l'un des fichiers reste
+  /// masqué, d'où l'absence de « jeudi » (336 naissances), « pendant », « sans »,
+  /// « pour »… même s'ils ne nomment pas un lieu : dans le doute on masque
+  /// (`LIMITES.md`).
+  static const Set<String> _motsHorsNomApresType = {
+    'apres', 'avant', 'avec', 'chez', 'ensuite', 'hier', 'malgre', 'hormis',
+    'entre', //
+  };
+
+  /// Longueur de [nom] (mot-clé compris) une fois coupé devant le premier mot
+  /// de [_motsHorsNomApresType] qui suit le type, ou la longueur entière s'il
+  /// n'y en a pas ; 0 si seul le type reste (« Foyer Après la Sortie »). Ne lit
+  /// que la forme, n'imprime jamais la valeur. Le texte coupé n'est pas
+  /// retiré du masquage d'un autre détecteur : un nom de personne placé après
+  /// le mot garde son propre détecteur.
+  static int _longueurAvantMotHorsNom(String nom) {
+    var motCle = '';
+    for (final k in _tousLesMotsCles) {
+      if (nom.startsWith(k) && k.length > motCle.length) motCle = k;
+    }
+    if (motCle.isEmpty) return nom.length;
+    var finPrecedent = motCle.length;
+    final mots = RegExp('[^ \\t\u00A0\u202F]+');
+    for (final m in mots.allMatches(nom.substring(motCle.length))) {
+      if (_motsHorsNomApresType.contains(_normalise(m.group(0)!))) {
+        return finPrecedent == motCle.length ? 0 : finPrecedent;
+      }
+      finPrecedent = motCle.length + m.end;
+    }
+    return nom.length;
+  }
+
   /// Blanc horizontal puis mot qui commence par une majuscule, juste avant la
   /// position (lu à rebours : jamais de copie du texte).
   static final RegExp _motCapitaliseAvant =
@@ -761,12 +803,21 @@ final class EtablissementDetector implements EntityDetector {
         if (_commenceDansUneVoie(text, match)) continue;
         if (_nonLieuApresSigle(text, match)) continue;
       }
+      // P2-522 : coupé devant « après », « avant »… (voir
+      // [_motsHorsNomApresType]) ; rien si seul le type reste.
+      final garde = _longueurAvantMotHorsNom(match.group(0)!);
+      if (garde == 0) continue;
+      final fin = match.start + garde;
+      if (fin != match.end &&
+          _typeEtMotsGeneriques(match.group(0)!.substring(0, garde))) {
+        continue;
+      }
       results.add(
         DetectedEntity(
           type: EntityType.etablissement,
           start: match.start,
-          end: match.end,
-          value: match.group(0)!,
+          end: fin,
+          value: text.substring(match.start, fin),
           confidence: 0.7,
         ),
       );
