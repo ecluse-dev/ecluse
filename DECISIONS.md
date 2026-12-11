@@ -2029,3 +2029,10 @@ restent révisables par le mainteneur.
       mots hors INSEE (« Nom : <particule> <MOT> », mots derrière « Mme Anne DE LA … ») attendent l'avis du mainteneur.
     - Réserves : A reçoit P2-539 à P2-542 (mesures), B P2-543 à P2-545, C P2-546 et P2-547.
 
+109. **Fusions de 15 h le 11 décembre et réserve de A (décision du pilote, révisable).**
+    - #907 (P2-502) est fusionnée après intégration de `main` par l'agent C ; ses trois contournements anciens
+      restent l'objet de P2-546.
+    - Les quatre mesures de l'agent A sont fusionnées après CI : #915 (P2-539), #916 (P2-540), #917 (P2-541),
+      #918 (P2-542). Aucune modification de `lib/`.
+    - Les propositions de l'agent A deviennent P2-548 à P2-550 (mesures) ; P2-551 relie LIMITES.md à ces chiffres.
+
