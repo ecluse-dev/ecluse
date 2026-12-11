@@ -2036,3 +2036,11 @@ restent révisables par le mainteneur.
       #918 (P2-542). Aucune modification de `lib/`.
     - Les propositions de l'agent A deviennent P2-548 à P2-550 (mesures) ; P2-551 relie LIMITES.md à ces chiffres.
 
+110. **#919 fusionnée, reprise 2 de #910, réserves de B et C (décision du pilote, révisable).**
+    - #919 (P2-543, mesure) est fusionnée : le nom de famille isolé après « avec » ou un mot du récit est en clair
+      79 fois sur 80 en casse normale, et 80 sur 80 en minuscules, sur `Ecluse.redact`. Le budget de faux positifs
+      actuel est nul : P2-545 part de 0 %. La fuite se définit comme « nom entier visible ».
+    - #910 (P2-503) : 2e passage de la sonde « à arbitrer » (fin d'image en ligne `EI` collée au JPEG). Reprise 2
+      de l'agent C (décision 49 : 5 reprises au plus). Les deux défauts anciens hors fiche deviennent P2-554 et P2-555.
+    - Les propositions de l'agent B deviennent P2-552 et P2-553 ; sa première proposition rejoint P2-548 (agent A).
+
