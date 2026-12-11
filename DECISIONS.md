@@ -2054,3 +2054,13 @@ restent révisables par le mainteneur.
       engagé sur ces points avant sa réponse.
     - Les propositions de l'agent A deviennent P2-556 et P2-558 (mesures) et P2-557 (règle de B qui ajoute du masquage).
 
+112. **Fusions de 20 h le 11 décembre et réserves (décision du pilote, révisable).**
+    - #932 (P2-555) est fusionnée sur un verdict « à arbitrer » : des PDF sains à glyphe Type3 lourd jamais affiché
+      (famille F4 de la sonde, 10 sur 10) ou à Type3 riche (C2, 1 sur 2) sont refusés avec le motif `plafond_operateurs`.
+      Refus motivé déclaré par la PR : accepté au titre de la décision 100 ; P2-562 vise à compter les exécutions
+      réelles plutôt que les glyphes déclarés.
+    - Mesures fusionnées après CI : #933 (P2-547), #934 (P2-556), #936 (P2-558). #935 est fermée : doublon de #933.
+    - #929 (P2-544) : sonde « bloquant » (5 régressions : l'empan prolongé absorbe le prénom et fait tomber l'entité
+      `nom`). Reprise 1 par l'agent B, union additive exigée au niveau du résultat final.
+    - Les propositions des agents A et C deviennent P2-559 à P2-563.
+
