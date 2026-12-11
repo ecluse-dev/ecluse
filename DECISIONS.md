@@ -2004,3 +2004,15 @@ restent révisables par le mainteneur.
     - #902 remplace #897 (P2-531, décision 105). P2-533 mesure en un seul tableau le sur-masquage accepté depuis le
       10 décembre, pour que le mainteneur juge le compromis sur pièces.
 
+107. **P2-522 abandonnée, P2-531 fusionnée, réserve de B (décision du pilote, révisable).**
+    - #893 (P2-522) est fermée : trois passages de la sonde, trois fois bloquant (55, 55 puis 204 régressions de
+      noms de personne en minuscules). La règle retirait du masquage pour un gain faible (jeton à tort 9/30 → 4/30) ;
+      décision 49 et principe 0 : on garde le sur-masquage de « le foyer » sur `main`. Une reprise éventuelle passera
+      par une règle additive par construction au niveau du résultat final.
+    - #902 (P2-531) est fusionnée sous la décision 105 : les étiquettes de formulaire en tête de ligne devant une
+      date (« Date », « Naissance », « Admission »… 36 sur 40) sont masquées comme NOM. C'est le prix accepté de la
+      règle de forme ; il est mesuré, avec le reste du sur-masquage accepté, par #904 (P2-533, fusionnée) et sera
+      listé par P2-534.
+    - #891 (P2-529) est fusionnée après le 3e passage de la sonde (« rien de bloquant »).
+    - Les propositions de l'agent B deviennent P2-536, P2-537 (règles qui ajoutent du masquage) et P2-538 (mesure).
+
