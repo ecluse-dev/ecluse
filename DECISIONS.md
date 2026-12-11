@@ -1932,3 +1932,15 @@ restent révisables par le mainteneur.
     fusion de #862 au titre du principe 0 deviennent P2-512, confiée à l'agent B, sous la règle d'additivité de
     la décision 94.
 
+100. **Critère de coût de l'ingestion PDF, fiches de nom abandonnées (décision du pilote, révisable).**
+    - Coût : une PR d'ingestion tient le critère si chaque document sans piège coûte au plus 2 × `main` OU au plus
+      300 ms de plus que `main`. Un document sain refusé avec un motif explicite (structure extrême, imbrication
+      au-delà de la borne) est un écart toléré s'il est listé dans la PR (règle 4 : refus plutôt qu'échec
+      silencieux). Sur cette base, #859 (P2-498) et #872 (P2-501) sont fusionnées ; les surcoûts restants deviennent
+      P2-516 (Type3, jusqu'à 8 s) et P2-517 (ICC ≥ 1 Mo), et la perte ancienne de texte vue par la sonde devient
+      P2-518, toutes confiées à l'agent C.
+    - Noms : P2-510, P2-511 et P2-512 sont abandonnées. L'agent B a montré (#875) que les mots visés (saisons,
+      « Mail », « Nir », « Noël », « Pâques ») sont dans les fichiers INSEE : les démasquer enfreindrait le critère
+      de #826. Ces faux positifs restent acceptés au titre du principe 0. Erreur du pilote : les fiches auraient dû
+      être vérifiées contre le critère INSEE avant d'être inscrites.
+
