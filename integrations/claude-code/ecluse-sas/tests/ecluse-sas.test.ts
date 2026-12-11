@@ -360,3 +360,31 @@ test('P2-505 : coût, appels au moteur pour un résultat type (chaînes vides et
   // main : 1 appel (stdout). P2-505 : + « a1 » et « ok » (chaînes courtes).
   expect(appels).toEqual(['Jean Dupont;CDI', 'a1', 'ok'])
 })
+
+// ---------- P2-507 : adresse refusée réaffichée (V9) ----------
+
+// Sonde P2-500, V9 : le message de refus réaffichait l'adresse entière,
+// identifiants et chemin compris (`https://agent:jeton…@hôte/chemin`). Seuls le
+// schéma et l'hôte sont rendus. Identifiants synthétiques.
+
+test('P2-507 (V9) : adresse refusée, ni identifiants ni chemin réaffichés', { options: { endpoint: 'https://agent:jeton-secret-synthetique@ecluse.example.com:8443/v1?cle=autre-secret' } }, async ($, on) => {
+  let calls = 0
+  engine(on, () => {
+    calls += 1
+    return ok({ text: MASKED, entities: 2 })
+  })
+  const out = await $.prompt.submit({ text: ORIGINAL })
+  expect(out.drop).toMatch(/seul le local/)
+  expect(out.drop).toContain('https://ecluse.example.com')
+  for (const secret of ['agent', 'jeton-secret-synthetique', 'autre-secret', '/v1', '8443']) {
+    expect(out.drop).not.toContain(secret)
+  }
+  expect(calls).toBe(0)
+})
+
+test('P2-507 (V9) : adresse illisible refusée sans être réaffichée', { options: { endpoint: 'pas une adresse jeton-secret-synthetique' } }, async ($, on) => {
+  engine(on, () => ok({ text: MASKED, entities: 2 }))
+  const out = await $.prompt.submit({ text: ORIGINAL })
+  expect(out.drop).toMatch(/seul le local/)
+  expect(out.drop).not.toContain('jeton-secret-synthetique')
+})
