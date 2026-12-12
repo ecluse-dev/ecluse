@@ -55,6 +55,10 @@ const String pdfRefusalSoftMaskText = 'texte_masque_souple';
 const String pdfRefusalTooManyFormRuns = 'plafond_executions_formulaires';
 const String pdfRefusalTooManyOperators = 'plafond_operateurs';
 
+/// Texte affiché en taille de police nulle, ou avant toute police, que la
+/// bibliothèque n'extrait pas (P2-587, règle 4 : refus plutôt que perte).
+const String pdfRefusalZeroSizeText = 'texte_taille_nulle';
+
 /// Refus d'un PDF : [code] est le motif stable, [reason] le message affiché.
 IngestRefused _refuse(String code, String message) =>
     IngestRefused(message, code: code);
@@ -198,6 +202,14 @@ IngestResult ingestPdf(
         pdfRefusalOcrLayer,
         'PDF numérisé avec une couche de texte issue d\'une reconnaissance '
         'de caractères : Écluse ne traite pas les scans. Document refusé.',
+      );
+    }
+
+    if (page.hasZeroSizeText) {
+      return _refuse(
+        pdfRefusalZeroSizeText,
+        'PDF avec du texte affiché en taille de police nulle, que '
+        'l\'extraction ne lit pas : document refusé.',
       );
     }
 

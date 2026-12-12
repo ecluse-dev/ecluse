@@ -9,6 +9,7 @@ import 'package:pdf_graphics/pdf_graphics.dart';
 import '../zip_guard.dart';
 import 'pdf_executed_tokens.dart';
 import 'pdf_text_source.dart';
+import 'pdf_texte_taille_nulle.dart';
 
 /// Implémentation de [PdfTextSource] sur `pdf_graphics` (version fixée).
 ///
@@ -503,6 +504,8 @@ final class _Open implements PdfOpenDocument {
       hasImage: _drawsImage(page, content),
       hasInvisibleText: _invisibleText.hasMatch(String.fromCharCodes(content)),
       hasTextOperators: _showText.hasMatch(String.fromCharCodes(content)),
+      // P2-587 : après le budget de la page, vérifié par [_checkDecodedSize].
+      hasZeroSizeText: showsZeroSizeText(_doc.cos, content, page.resources),
     );
   }
 
