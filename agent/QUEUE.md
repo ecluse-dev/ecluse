@@ -651,6 +651,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-581 | doc | LIMITES.md : type d'établissement en minuscules + mot courant masqué à tort (« au centre jeudi », 98,8 % pour trois types, #959) | — | fusionnée |
 | P2-582 | mesure | PDF : formulaires sains riches en tracés (100 000 à 2 M lexèmes, dessinés 1 à 30 fois) : verdict sur main et temps avec budget levé | — | à faire |
 | P2-583 | mesure | PDF : coût d'affichages répétés d'un glyphe sous un même état (jusqu'à 10 millions de codes), mémoire et motif de refus | — | à faire |
+| P2-584 | mesure | Deuxième mention d'un nom isolé (« Anouar Benali a demandé… » en clair après une liste masquée) : taux de reprise en clair sur Ecluse.redact | — | à faire |
+| P2-585 | code | « établissement Les Tilleuls » (type en minuscules + nom) en clair sur main ; règle qui AJOUTE du masquage | — | à faire |
+| P2-586 | doc | LIMITES.md : sur-masquage accepté de #953 (mots d'usage, étiquettes, « entre » verbe) et de #963 (mots courants capitalisés après « et » ou « ou », marques, pathologies) | — | à faire |
+| P2-587 | code | PDF : texte affiché en taille 0 perdu sans motif (perte ancienne relevée par la sonde de #955) : refus explicite avec motif ou extraction | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4637,3 +4641,10 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 - P2-580 (agent C ; `pdf_executed_tokens.dart`, tests) : fini quand le témoin `motif_Tj_un_900000` de `bench/mesure_cout_par_lexeme.py` est refusé avec motif ou lu en moins de 1 s (graine 42), et que les 46 PDF sains de P2-547 et P2-563 sont lus comme sur `main`.
 - P2-581 (agent A ; `LIMITES.md`) : fini quand une ligne donne forme, exemple synthétique, taux de #959 par type, PR et décision, sans promesse nouvelle ni nom de prospect.
 - P2-582 et P2-583 (agent A ; scripts dans `bench/`, aucune modification de `lib/`) : fini quand chaque tableau est donné avec graine explicite, temps, mémoire et motif de refus.
+
+### P2-584 à P2-587 — Réserves des agents A, B et C (décision 120)
+
+- P2-584 (agent B ; script dans `bench/`, aucune modification de `lib/`) : fini quand au moins 20 textes où un nom masqué en tête est repris plus loin donnent le taux de reprise en clair, graine explicite, chemin `Ecluse.redact`.
+- P2-585 (agent B ; `etablissement_detector.dart`, tests) : règle qui ajoute du masquage ; fini quand au moins 20 témoins masquent le nom entier, que les mots d'usage ne sont pas aggravés, qu'aucun nom de personne voisin masqué sur `main` ne passe en clair, et que la garde montre 0 document moins masqué.
+- P2-586 (agent A ; `LIMITES.md`) : fini quand chaque famille sur-masquée des sondes de #953 et #963 a une ligne (forme, exemple synthétique, taux, PR, décision), sans promesse nouvelle ni nom de prospect.
+- P2-587 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : règle 4 de CLAUDE.md (refus explicite plutôt qu'échec silencieux). Fini quand un texte affiché en taille 0 n'est plus perdu sans trace : soit il est extrait (et donc soumis au masquage), soit le PDF est refusé avec un motif listé dans LIMITES.md ; les PDF sains de P2-547 et P2-563 restent lus comme sur `main`.
