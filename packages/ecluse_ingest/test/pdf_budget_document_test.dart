@@ -1,0 +1,190 @@
+import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:ecluse_ingest/src/ingest_result.dart';
+import 'package:ecluse_ingest/src/pdf/pdf_graphics_source.dart';
+import 'package:ecluse_ingest/src/pdf/pdf_guard.dart';
+import 'package:test/test.dart';
+
+import 'support/pdf_construction.dart';
+
+/// P2-602 (décision 126) : budget de lexèmes exécutés par **document**.
+///
+/// Sonde de #982 : le budget de lexèmes est compté par page (P2-503,
+/// P2-564), et rien ne borne la somme des pages. La page la plus lente
+/// trouvée (formulaire de 100 000 `n` dessiné 72 fois, au bord du budget
+/// d'une page grâce au rabais de P2-590) se lit en 656 ms ; 6 pages
+/// identiques se lisaient en 2,4 s et 20 pages en 7,4 s, sans refus. Le
+/// tracé ouvert redessiné (20 000 `re` sans peinture × 72) montait à
+/// 198 Mo sur une page.
+///
+/// Jugé sans horloge (P2-601, P2-603) : l'issue, et le nombre de pages
+/// remises à `pdf_graphics` ([PdfMeasureWork.pagesExtracted]), dont
+/// l'exécution coûte les secondes. Une page refusée par la marche ne l'est
+/// pas.
+///
+/// Contenu synthétique : coordonnées tirées d'une graine explicite.
+
+const _motif = 'plafond_operateurs';
+const _entete = 'BT /F1 12 Tf 72 720 Td (Patient ZORGLUB Norbert) Tj ET';
+
+/// Document de [pages] pages, chacune avec l'en-tête puis [dessins]
+/// dessins du formulaire `/X` de contenu [corps], partagé par les pages.
+Uint8List _document(int pages, String corps, int dessins) {
+  final objets = <String>['<< >>'];
+  final flux = <List<int>?>[null];
+  int ajoute(String dict, [List<int>? octets]) {
+    objets.add(dict);
+    flux.add(octets);
+    return objets.length;
+  }
+
+  final helv = ajoute('<< /Type /Font /Subtype /Type1 '
+      '/BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  final x = zlibOctets(latin1.encode(corps));
+  final form = ajoute(
+      '<< /Type /XObject /Subtype /Form /BBox [0 0 595 842] '
+      '/Filter /FlateDecode /Length ${x.length} >>',
+      x);
+  final p =
+      latin1.encode('$_entete\n${List.filled(dessins, '/X Do').join(' ')}');
+  final contenu = ajoute('<< /Length ${p.length} >>', p);
+  // Objet de l'arbre des pages : après les [pages] objets page.
+  final arbre = objets.length + pages + 1;
+  final kids = <int>[];
+  for (var i = 0; i < pages; i++) {
+    kids.add(ajoute('<< /Type /Page /Parent $arbre 0 R '
+        '/MediaBox [0 0 595 842] /Resources << /Font << /F1 $helv 0 R >> '
+        '/XObject << /X $form 0 R >> >> /Contents $contenu 0 R >>'));
+  }
+  ajoute('<< /Type /Pages /Kids [${kids.map((k) => '$k 0 R').join(' ')}] '
+      '/Count $pages >>');
+  objets[0] = '<< /Type /Catalog /Pages $arbre 0 R >>';
+  return pdfObjets(objets, flux);
+}
+
+/// Page la plus lente de la sonde de #982 : 100 000 `n`.
+final String _fins = 'n ' * 100000;
+
+/// Tracé ouvert de la sonde de #982 : 20 000 `x y 3 2 re` sans peinture.
+String _ouvert({int graine = 42}) {
+  final r = Random(graine);
+  final b = StringBuffer();
+  for (var i = 0; i < 20000; i++) {
+    b.write('${r.nextInt(595)} ${r.nextInt(842)} 3 2 re ');
+  }
+  return b.toString();
+}
+
+/// Document de [pages] pages de texte courant : 45 lignes par page, sans
+/// formulaire.
+Uint8List _texte(int pages, {int graine = 42}) {
+  final r = Random(graine);
+  const mots = [
+    'le',
+    'patient',
+    'présente',
+    'une',
+    'amélioration',
+    'clinique',
+    'depuis',
+    'la',
+    'dernière',
+    'consultation',
+    'traitement',
+    'poursuivi',
+  ];
+  final objets = <String>['<< >>'];
+  final flux = <List<int>?>[null];
+  int ajoute(String dict, [List<int>? octets]) {
+    objets.add(dict);
+    flux.add(octets);
+    return objets.length;
+  }
+
+  final helv = ajoute('<< /Type /Font /Subtype /Type1 '
+      '/BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  final arbre = objets.length + 2 * pages + 1;
+  final kids = <int>[];
+  for (var i = 0; i < pages; i++) {
+    final b = StringBuffer('BT /F1 10 Tf 12 TL 50 800 Td ');
+    for (var l = 0; l < 45; l++) {
+      final ligne =
+          List.generate(12, (_) => mots[r.nextInt(mots.length)]).join(' ');
+      b.write('($ligne) Tj T* ');
+    }
+    b.write('ET');
+    final c = latin1.encode(b.toString());
+    final contenu = ajoute('<< /Length ${c.length} >>', c);
+    kids.add(ajoute('<< /Type /Page /Parent $arbre 0 R '
+        '/MediaBox [0 0 595 842] /Resources << /Font << /F1 $helv 0 R >> >> '
+        '/Contents $contenu 0 R >>'));
+  }
+  ajoute('<< /Type /Pages /Kids [${kids.map((k) => '$k 0 R').join(' ')}] '
+      '/Count $pages >>');
+  objets[0] = '<< /Type /Catalog /Pages $arbre 0 R >>';
+  return pdfObjets(objets, flux);
+}
+
+/// Ingestion avec relevé du travail : (code ou `texte:…`, relevé).
+(String, PdfMeasureWork) _ingere(Uint8List pdf) {
+  final w = PdfMeasureWork();
+  final r = ingestPdf(pdf, source: PdfGraphicsTextSource(work: w));
+  final code = switch (r) {
+    IngestRefused(:final code) => code ?? 'refus sans motif',
+    IngestedText(:final text) => 'texte:$text',
+  };
+  return (code, w);
+}
+
+void main() {
+  group('page seule de la sonde de #982 : toujours lue', () {
+    test('100 000 n × 72', () {
+      final (code, w) = _ingere(_document(1, _fins, 72));
+      expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
+      expect(w.pagesExtracted, 1);
+    });
+    test('tracé ouvert 20 000 re × 72', () {
+      final (code, w) = _ingere(_document(1, _ouvert(), 72));
+      expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
+      expect(w.pagesExtracted, 1);
+    });
+  });
+
+  group('document multipage hostile : refusé avant la 3e page', () {
+    // Deux pages au plus remises à la bibliothèque : 2 × 656 ms sur la
+    // machine de la sonde, sous les 2 s de la fiche.
+    for (final pages in [3, 6, 20]) {
+      test('$pages pages de 100 000 n × 72', () {
+        final (code, w) = _ingere(_document(pages, _fins, 72));
+        expect(code, _motif);
+        expect(w.pagesExtracted, lessThanOrEqualTo(2));
+      });
+    }
+    test('6 pages de tracé ouvert 20 000 re × 72', () {
+      final (code, w) = _ingere(_document(6, _ouvert(), 72));
+      expect(code, _motif);
+      expect(w.pagesExtracted, lessThanOrEqualTo(2));
+    });
+  });
+
+  group('documents sains : lus', () {
+    test('200 pages de texte courant (plafond de pages)', () {
+      final (code, w) = _ingere(_texte(200));
+      expect(code, startsWith('texte:'));
+      expect(w.pagesExtracted, 200);
+    });
+    test('formulaire sain de #970 (100 000 traits × 10) sur 2 pages', () {
+      final r = Random(42);
+      final b = StringBuffer('0 0 m ');
+      for (var i = 0; i < 100000 ~/ 3; i++) {
+        b.write('${r.nextInt(595)} ${r.nextInt(842)} l ');
+      }
+      b.write('S');
+      final (code, w) = _ingere(_document(2, b.toString(), 10));
+      expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
+      expect(w.pagesExtracted, 2);
+    });
+  });
+}
