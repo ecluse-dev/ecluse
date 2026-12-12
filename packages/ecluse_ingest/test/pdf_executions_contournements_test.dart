@@ -366,6 +366,7 @@ Future<void> _refuse(Uint8List pdf, String motif) async {
 }
 
 void main() {
+  _p2592();
   group('1. Do coupé entre deux flux de page', () {
     test('même flux cité 99 fois : 100 Do comptés, refusé',
         () => _refuse(_doCoupe(100), _plafond));
@@ -945,5 +946,96 @@ void main() {
       expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
       expect(duree, lessThan(const Duration(seconds: 1)));
     });
+  });
+}
+
+/// P2-592 (décision 123, sonde de #965, S1 et S2) : le même désaccord de
+/// pile que R01 à R04, sur les autres champs de l'état. Un `Q` en trop dans
+/// un formulaire, une procédure de glyphe Type3 ou une cellule de motif
+/// dépile un état de l'appelant ; le `Q` suivant de l'appelant rétablit
+/// côté bibliothèque un état plus ancien : taille non nulle (S1), motif de
+/// remplissage (S2), police à contours, mode qui remplit. Les compteurs, qui
+/// suivent leur propre pile, y lisaient encore la taille nulle, le gris, la
+/// police substituée ou le mode invisible, et ne comptaient pas les 50
+/// cellules exécutées. Reproduit sur `main` (30f355f) avant correction :
+/// lus en plusieurs secondes au lieu d'être refusés. Correction : refus
+/// `malforme` en moins de 1 s (la norme veut `q` et `Q` appariés dans un
+/// même flux), sauf si un budget est dépassé avant (R01 à R04 gardent
+/// `plafond_executions_formulaires`).
+void _p2592() {
+  group('pile q/Q désaccordée : taille, couleur, police, mode (P2-592)', () {
+    const tj = '<0001> Tj';
+    // Quatre états sauvés avant celui que la page croit rétablir : une
+    // cellule de motif peut être exécutée jusqu'à 3 fois par remplissage,
+    // chaque exécution dépilant un état.
+    final refuses = <String, Uint8List>{
+      'S1 : taille 0 puis q q, formulaire Q': _piegePile(
+          'BT /F2 1 Tf ET q q BT /F2 0 Tf ET /Fm Do /Pattern cs /P scn BT', tj,
+          formulaire: 'Q'),
+      'S2 : couleur, formulaire Q': _piegePile(
+          '/Pattern cs /P scn q q 0 g /Fm Do BT /F2 1 Tf', tj,
+          formulaire: 'Q'),
+      'S1 par une procédure de glyphe Type3': _piegePile(
+          'BT /F2 1 Tf ET q q BT /F2 0 Tf ET q BT /F3 1 Tf (a) Tj ET Q '
+          '/Pattern cs /P scn BT',
+          tj,
+          glyphe: '1000 0 d0 Q'),
+      'S2 par une procédure de glyphe Type3': _piegePile(
+          '/Pattern cs /P scn q q 0 g q BT /F3 1 Tf (a) Tj ET Q '
+          'BT /F2 1 Tf',
+          tj,
+          glyphe: '1000 0 d0 Q'),
+      'S1 par une cellule de motif': _piegePile(
+          'BT /F2 1 Tf ET q q q q BT /F2 0 Tf ET q '
+          '/Pattern cs /P2 scn 0 0 1 1 re f Q /Pattern cs /P scn BT',
+          tj,
+          cellule: 'Q 0 0 1 1 re f'),
+      'S2 par une cellule de motif': _piegePile(
+          '/Pattern cs /P scn q q q q 0 g q '
+          '/Pattern cs /P2 scn 0 0 1 1 re f Q BT /F2 1 Tf',
+          tj,
+          cellule: 'Q 0 0 1 1 re f'),
+      'police substituée puis q q, formulaire Q': _piegePile(
+          'BT /F2 1 Tf ET q q BT /F1 1 Tf ET /Fm Do /Pattern cs /P scn BT', tj,
+          formulaire: 'Q'),
+      'mode invisible puis q q, formulaire Q': _piegePile(
+          '/Pattern cs /P scn BT /F2 1 Tf ET q q 7 Tr /Fm Do BT', tj,
+          formulaire: 'Q'),
+      'S1, deux Q en trop dans le formulaire': _piegePile(
+          'BT /F2 1 Tf ET q q q BT /F2 0 Tf ET /Fm Do /Pattern cs /P scn BT',
+          tj,
+          formulaire: 'Q Q'),
+      // Sens inverse : la bibliothèque rétablit la taille 0, le relevé de
+      // P2-587 lit encore 12 ; la ligne était perdue sans refus.
+      'taille 0 rétablie côté bibliothèque, texte perdu': _piegePile(
+          'BT /F1 0 Tf ET q q BT /F1 12 Tf ET /Fm Do '
+              'BT 72 600 Td (Mme ZORGLUB Odile) Tj ET',
+          '',
+          formulaire: 'Q',
+          repetitions: 0),
+      'S1 avec 200 Tj': _piegePile(
+          'BT /F2 1 Tf ET q q BT /F2 0 Tf ET /Fm Do /Pattern cs /P scn BT', tj,
+          formulaire: 'Q', repetitions: 200),
+    };
+    for (final MapEntry(key: nom, value: pdf) in refuses.entries) {
+      test('$nom : refusé', () => _refuse(pdf, pdfRefusalMalformed));
+    }
+
+    // Témoins : sans contenu imbriqué entre la sauvegarde et le `Q`, l'état
+    // rétabli est sûr ; le texte n'est pas rempli par le motif, rien à
+    // compter.
+    final lus = <String, Uint8List>{
+      'mode 7 rétabli par Q sans contenu imbriqué': _piegePile(
+          '/Pattern cs /P scn BT /F2 1 Tf ET q 7 Tr q 0 Tr Q BT', tj),
+      'gris rétabli par Q sans contenu imbriqué':
+          _piegePile('q 0 g q /Pattern cs /P scn Q BT /F2 1 Tf', tj),
+    };
+    for (final MapEntry(key: nom, value: pdf) in lus.entries) {
+      test('$nom : lu', () async {
+        final (code, duree) = await ingestionSousDelai(pdf);
+        expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
+        expect(duree, lessThan(const Duration(seconds: 1)));
+      });
+    }
   });
 }

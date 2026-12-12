@@ -805,7 +805,7 @@ final class _Open implements PdfOpenDocument {
                       // Lexèmes de la procédure (P2-555), sur les octets de
                       // la mesure.
                       _glyphTokens[stream] ??= bytes == null
-                          ? (first: 0, again: 0)
+                          ? (first: 0, again: 0, popsCaller: false)
                           : glyphCost(bytes, _maxTokens + 1);
                       if (type3CitesResource ||
                           _glyphCites.containsKey(stream)) {
@@ -1262,7 +1262,7 @@ final class _Open implements PdfOpenDocument {
       glyph: (stream) => _glyphTokens[stream] ??= () {
         final bytes = glyphBytes(stream);
         return bytes == null
-            ? (first: 0, again: 0)
+            ? (first: 0, again: 0, popsCaller: false)
             : glyphCost(bytes, _maxTokens + 1);
       }(),
       glyphPaints: (stream) => paints[stream] ??= () {
@@ -2037,11 +2037,14 @@ GlyphCost glyphCost(Uint8List bytes, int limit) {
   return (
     first: units(first < _full * n ? first : _full * n),
     again: units(again),
+    popsCaller: w.popsCaller,
   );
 }
 
-/// Coût d'une procédure de glyphe ([glyphCost]).
-typedef GlyphCost = ({int first, int again});
+/// Coût d'une procédure de glyphe ([glyphCost]) ; [popsCaller] : la
+/// procédure exécute un `Q` de plus que ses `q` (P2-592 : elle dépile un
+/// état de la page), relevé dans la même lecture que le coût.
+typedef GlyphCost = ({int first, int again, bool popsCaller});
 
 /// Poids de [glyphCost], en vingtièmes de lexème : prix plein, lexème de
 /// construction de tracé peint, supplément de `re` (4 segments et une
@@ -2060,8 +2063,17 @@ final class _GlyphWeights {
   int pending = 0;
   bool clip = false;
 
+  /// `q` ouverts au niveau des opérations, et `Q` sans `q` vu (P2-592).
+  int depth = 0;
+  bool popsCaller = false;
+
   /// Opérateur [bytes] (`start`, `len`) précédé de [numbers] nombres.
   void onOperator(Uint8List bytes, int start, int len, int numbers) {
+    if (len == 1 && bytes[start] == 0x71) depth++;
+    if (len == 1 && bytes[start] == 0x51) {
+      if (depth == 0) popsCaller = true;
+      if (depth > 0) depth--;
+    }
     final arity = _pathArity(bytes, start, len);
     if (arity > 0 || (arity == 0 && bytes[start] == 0x68)) {
       // m, l, c, v, y, re, h : construction.

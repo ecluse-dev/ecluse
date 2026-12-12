@@ -82,8 +82,9 @@ final class PdfExecutedTokens {
   /// Coût d'une procédure de glyphe, en lexèmes pondérés (P2-574) : à sa
   /// première exécution sur la page (la bibliothèque l'analyse alors, cache
   /// `_opsCache` de l'interpréteur de la page), puis à chaque exécution
-  /// suivante.
-  final ({int first, int again}) Function(CosStream) glyph;
+  /// suivante ; [popsCaller] : elle exécute un `Q` de plus que ses `q`
+  /// (P2-592, voir [_unbalanced]), relevé dans la même lecture.
+  final ({int first, int again, bool popsCaller}) Function(CosStream) glyph;
 
   /// Procédures déjà exécutées sur la page : les suivantes coûtent
   /// `again`.
@@ -114,6 +115,25 @@ final class PdfExecutedTokens {
   /// mode de rendu : on peut compter un affichage de trop, jamais un de
   /// moins.
   final int maxGlyphShows;
+
+  /// Un contenu imbriqué exécuté (formulaire, cellule de motif, procédure de
+  /// glyphe Type3) a un `Q` de plus que ses `q` (P2-592, sonde de #965, S1
+  /// et S2) : la page est refusée après la marche, si le budget tient.
+  ///
+  /// `pdf_graphics` 16.2.0 n'a qu'une pile d'états pour toute la page, et
+  /// `_restoreState` ne teste que `_stateStack.isEmpty` : un tel `Q` dépile
+  /// un état de l'appelant, que la sortie du contenu ne rétablit pas
+  /// (`_doXObject` reprend même pour état courant le dernier état restant).
+  /// Le `Q` suivant de l'appelant rétablit alors un état plus ancien : une
+  /// taille, un motif, une police, un mode ou une matrice que ce compteur,
+  /// qui suit sa pile, ne voit pas. Mesuré sur `main` (30f355f) : 50
+  /// affichages sous un motif lourd lus en 5 s au lieu d'être refusés, et
+  /// une ligne perdue sans refus (taille 0 rétablie côté bibliothèque).
+  ///
+  /// Non couvert : le groupe d'un masque souple, que cette marche n'exécute
+  /// pas (relevé ici, une lecture de plus d'un groupe sain de 22 Mo sortait
+  /// du critère de la décision 100).
+  bool _unbalanced = false;
 
   int _tokens = 0;
   int _runs = 0;
@@ -158,13 +178,16 @@ final class PdfExecutedTokens {
   void run(Uint8List content, int contentTokens, CosDictionary resources) {
     try {
       _add(contentTokens, 0);
-      _exec(_parse(content), resources, _State());
+      _exec(_parse(content), resources, _State(), nested: false);
     } on _Over {
       // Le budget dépassé est dit ci-dessous.
     }
     if (_runs > maxRuns) throw const PdfTooManyFormRuns();
     if (_tokens > maxTokens) throw const PdfTooManyOperators();
     if (_glyphShows > maxGlyphShows) throw const PdfTooManyOperators();
+    // Après les budgets : un piège qui les dépasse garde son motif (R01 à
+    // R04 de #965, refusés `plafond_executions_formulaires`).
+    if (_unbalanced) throw const PdfUnbalancedRestore();
   }
 
   /// [n] affichages de glyphes Type3 de plus ([maxGlyphShows]).
@@ -305,7 +328,8 @@ final class PdfExecutedTokens {
                   : '?')
       .join(' ');
 
-  void _exec(List<_Op> ops, CosDictionary resources, _State s) {
+  void _exec(List<_Op> ops, CosDictionary resources, _State s,
+      {required bool nested}) {
     final saved = <_State>[];
     // Copie paresseuse : `q` empile l'état courant sans le copier ; la
     // première modification qui suit en fait une copie. Une suite de
@@ -354,6 +378,12 @@ final class PdfExecutedTokens {
             w()
               ..hScaleUnknown = true
               ..geometryUnknown = true;
+            // P2-592 : un `Q` sans `q` dans un contenu imbriqué dépile un
+            // état de l'appelant, sur tous ses champs (taille, motif,
+            // police, mode, matrice…). Aucun compteur ne suit cette pile :
+            // refus (`malforme`, la norme veut `q` et `Q` appariés dans un
+            // même flux).
+            if (nested) _unbalanced = true;
           }
         case 'BT':
           tm = const _Lin(1, 0, 0, 1);
@@ -805,6 +835,9 @@ final class PdfExecutedTokens {
       final proc = procs[code];
       if (proc == null) continue;
       final costs = glyph(proc);
+      // P2-592 : `_executeType3Proc` ne rétablit pas les états qu'un `Q` en
+      // trop de la procédure a dépilés.
+      if (costs.popsCaller) _unbalanced = true;
       final cost = _glyphsRun.add(proc) ? costs.first : costs.again;
       if (uncached) {
         _add(cost, 0);
@@ -882,7 +915,7 @@ final class PdfExecutedTokens {
       _active.add(object);
       _depth++;
       try {
-        _exec(ops, inner, inside);
+        _exec(ops, inner, inside, nested: true);
       } finally {
         _depth--;
         _active.remove(object);
