@@ -1063,6 +1063,89 @@ final class EtablissementDetector implements EntityDetector {
   static bool _bornesCommunes(String x, String y) =>
       _motDUsageEntreEt(x) || _motDUsageEntreEt(y);
 
+  /// Types lus devant « entre X et Y » (P2-569) : « maison de retraite »,
+  /// « institut » et « établissement ». Sur `main`, ni la liste de mots-clés
+  /// (« Maison de retraite » n'y est qu'avec cette casse et un nom capitalisé),
+  /// ni [_typesEnMinuscules] (« institut » n'a que les noms capitalisés) ne
+  /// lisent « entre » (minuscule) : sonde de #929, 9 cas sur 9 en minuscules
+  /// en clair, « ET DOUBS » en clair en capitales. « établissement » n'est un
+  /// type nulle part : seul, il est un mot courant, il n'est lu qu'ici, suivi
+  /// de la forme « entre X et Y ». Sans casse, comme en casse normale.
+  static final RegExp _patternEntreEt = RegExp(
+    r'(?<![\p{L}\p{N}_])'
+    r'(?:maison[ \t\u00A0\u202F]+de[ \t\u00A0\u202F]+retraite|institut|'
+    r'[ée]tablissement)'
+    r'[ \t\u00A0\u202F]+entre[ \t\u00A0\u202F]+'
+    r"([\p{L}][\p{L}\p{M}'’\-]*)"
+    r'[ \t\u00A0\u202F]+et[ \t\u00A0\u202F]+'
+    r"([\p{L}][\p{L}\p{M}'’\-]*)",
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Lectures de [_patternEntreEt] : le type et le nom entier, jusqu'au mot qui
+  /// suit « et ». Règle qui AJOUTE du masquage (union finale de
+  /// `Ecluse._avecEtablissementsAjoutes` : un caractère déjà masqué garde son
+  /// entité). Mêmes gardes que la prolongation de « foyer entre X et Y »
+  /// (P2-544, mode prudent) : durée, nombre, sigle, groupe ou mot courant d'un
+  /// côté de « et » n'est pas un lieu ; une étiquette de formulaire, une
+  /// civilité, un jour ou un mois non plus. Un nom de voie garde la main
+  /// (« rue de l'Institut entre… »). Ne lit que la forme, jamais n'imprime la
+  /// valeur.
+  static Iterable<DetectedEntity> _typesEntreEt(String text) sync* {
+    for (final match in _patternEntreEt.allMatches(text)) {
+      final x = match.group(1)!;
+      final y = match.group(2)!;
+      if (_pasUneSuite(x) || _pasUneSuite(y)) continue;
+      if (_bornesCommunes(x, y)) continue;
+      if (_commenceDansUneVoie(text, match)) continue;
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: match.end,
+        value: match.group(0)!,
+        confidence: 0.7,
+      );
+    }
+  }
+
+  /// Ajoute [nouvelles] à [results] sans laisser de chevauchement : une entité
+  /// déjà lue qui touche une nouvelle est absorbée dans l'empan réunion. Ne
+  /// retire aucun caractère masqué.
+  static void _ajouteEnReunissant(String text, List<DetectedEntity> results,
+      Iterable<DetectedEntity> nouvelles) {
+    for (final n in nouvelles) {
+      var debut = n.start;
+      var fin = n.end;
+      results.removeWhere((r) {
+        if (r.start >= n.end || r.end <= n.start) return false;
+        if (r.start < debut) debut = r.start;
+        if (r.end > fin) fin = r.end;
+        return true;
+      });
+      results.add(DetectedEntity(
+        type: EntityType.etablissement,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: n.confidence,
+      ));
+    }
+  }
+
+  /// Vrai si [mot] n'est pas la suite d'un nom d'établissement : civilité,
+  /// mot d'usage après un sigle, étiquette de formulaire, jour, mois ou
+  /// qualificatif générique (« entre Loue et Nom », « et Mars »). Ne lit que la
+  /// forme.
+  static bool _pasUneSuite(String mot) {
+    final cle = _normalise(mot);
+    return _civilites.contains(cle.replaceAll('.', '')) ||
+        _motsDUsageApresSigle.contains(cle) ||
+        _etiquettesDeFormulaire.contains(cle) ||
+        _jourOuQualificatif.contains(cle) ||
+        _qualificatifsGeneriques.contains(cle);
+  }
+
   /// Même prolongation pour un nom déjà lu de [debut] à [fin] dans [text]
   /// (P2-544) : `MinusculesRecapitaliseDetector` la rejoue sur son texte
   /// d'ombre, où « foyer entre loue et doubs » se lit comme en casse normale.
@@ -1071,15 +1154,6 @@ final class EtablissementDetector implements EntityDetector {
       {bool prudent = false}) {
     final nom = text.substring(debut, fin0);
     if (RegExp('["»”]\$').hasMatch(nom)) return fin0;
-    bool pasUneSuite(String mot) {
-      final cle = _normalise(mot);
-      return _civilites.contains(cle.replaceAll('.', '')) ||
-          _motsDUsageApresSigle.contains(cle) ||
-          _etiquettesDeFormulaire.contains(cle) ||
-          _jourOuQualificatif.contains(cle) ||
-          _qualificatifsGeneriques.contains(cle);
-    }
-
     var fin = fin0;
     var avantDernier = '';
     final mots = nom.split(RegExp('[ \\t\u00A0\u202F]+'));
@@ -1088,7 +1162,7 @@ final class EtablissementDetector implements EntityDetector {
       final reste = text.substring(fin);
       final et = avantDernier == 'Entre' ? _etMot.firstMatch(reste) : null;
       if (et != null &&
-          !pasUneSuite(et.group(1)!) &&
+          !_pasUneSuite(et.group(1)!) &&
           !(prudent && _bornesCommunes(mots.last, et.group(1)!))) {
         fin += et.end;
         avantDernier = 'et';
@@ -1096,7 +1170,7 @@ final class EtablissementDetector implements EntityDetector {
       }
       if (reste.isNotEmpty && (reste[0] == '\u00A0' || reste[0] == '\u202F')) {
         final m = _motSuivant.firstMatch(reste.substring(1));
-        if (m == null || pasUneSuite(m.group(0)!)) break;
+        if (m == null || _pasUneSuite(m.group(0)!)) break;
         // Texte sans casse : « hier », « demain », un jour ou un mot d'usage
         // collé par l'insécable n'est pas la suite du nom (sonde de #929 :
         // « les cèdres⍽hier soir »).
@@ -1157,6 +1231,7 @@ final class EtablissementDetector implements EntityDetector {
     if (lectureAjoutee) {
       results.addAll(_typesSansSigle(text, results));
       results.addAll(_typesCapitales(text, results));
+      _ajouteEnReunissant(text, results, _typesEntreEt(text).toList());
       results.sort((a, b) => a.start - b.start);
     }
     return results;
