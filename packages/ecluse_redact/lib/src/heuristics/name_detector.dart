@@ -1399,8 +1399,108 @@ final class NameDetector implements EntityDetector {
   @override
   List<DetectedEntity> detect(String text) {
     final base = _detectSansTete(text);
-    return _ajouteNomsEnTete(text, base);
+    final avecTete = _ajouteNomsEnTete(text, base);
+    return regleIntroducteurActive
+        ? _ajouteNomsApresIntroducteur(text, avecTete)
+        : avecTete;
   }
+
+  /// Interrupteur de la règle de P2-545, **réservé aux tests** : il permet de
+  /// rejouer `main` (règle éteinte) et la tête (règle allumée) dans le même
+  /// processus pour vérifier l'additivité du résultat final. Toujours allumé en
+  /// production.
+  static bool regleIntroducteurActive = true;
+
+  /// Introducteurs après lesquels un mot capitalisé seul est lu comme un nom
+  /// (« Elle est venue avec Ferrandou », « Le groupe est parti, puis
+  /// Ferrandou »). Un mot de plus que la liste, et il faut le mesurer (P2-543).
+  static final RegExp _apresIntroducteur = RegExp(
+    r'(?<![\wÀ-ÿ])(?:[Aa]vec|[Pp]uis|[Ee]nsuite|[Aa]ussi|[Ee]nfin)'
+    r'[ \t\u00A0\u202F]+'
+    r"([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+(?:[-'’][A-ZÀ-ÖØ-Þa-zà-öø-ÿ]+)*)"
+    r'(?![\wÀ-ÿ])',
+  );
+
+  /// Règle additive de P2-545 (décision 114) : un mot capitalisé après « avec »
+  /// ou un mot du récit est masqué comme nom, quel que soit son sens courant.
+  ///
+  /// Pourquoi : rien ne distingue « avec Tendresse » de « avec Ferrandou » (même
+  /// gabarit, même casse) ; sans cette règle, 79/80 noms isolés restaient en
+  /// clair (P2-543). Principe 0 : une fuite de nom est pire qu'un sur-masquage ;
+  /// le sur-masquage des mots courants est accepté et écrit dans `LIMITES.md`.
+  ///
+  /// Additive : ne retire rien, n'ajoute que les empans qu'aucune entité de
+  /// [base] ne touche. Écartés : jours et mois, mots des listes d'exclusion,
+  /// mots neutres, sigles, types d'établissement, grandes communes, particules.
+  List<DetectedEntity> _ajouteNomsApresIntroducteur(
+      String text, List<DetectedEntity> base) {
+    final ajouts = <DetectedEntity>[];
+    for (final m in _apresIntroducteur.allMatches(text)) {
+      // Le groupe 1 finit le motif (la fin est une assertion) : m.end.
+      final debut = m.end - m.group(1)!.length;
+      if (!_motDeNomApresIntroducteur(text, debut, m.end)) continue;
+      // Un nom a souvent deux mots (« avec Zorglub Quenelle ») : sans la
+      // prolongation, le second restait en clair (leçon de P2-344 → P2-352).
+      // Au plus deux mots de plus, capitalisés, séparés par un seul blanc.
+      var fin = m.end;
+      for (var k = 0; k < 2; k++) {
+        final suite = _motSuivantCapitalise.matchAsPrefix(text, fin);
+        if (suite == null) break;
+        final mot = suite.group(1)!;
+        final d = suite.end - mot.length;
+        if (!_motDeNomApresIntroducteur(text, d, suite.end) ||
+            base.any((e) => e.start < suite.end && e.end > d)) {
+          break;
+        }
+        fin = suite.end;
+      }
+      if (base.any((e) => e.start < fin && e.end > debut)) continue;
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: 0.5,
+      ));
+    }
+    if (ajouts.isEmpty) return base;
+    return [...base, ...ajouts]..sort((a, b) => a.start - b.start);
+  }
+
+  static final RegExp _motSuivantCapitalise = RegExp(
+    r'[ \t\u00A0\u202F]([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+(?:[-\x27’][A-ZÀ-ÖØ-Þa-zà-öø-ÿ]+)*)'
+    r'(?![\wÀ-ÿ])',
+  );
+
+  /// Le mot de [text] entre [debut] et [fin] peut-il être masqué comme nom par
+  /// [_ajouteNomsApresIntroducteur] ? Faux pour les mots écartés listés là-bas.
+  bool _motDeNomApresIntroducteur(String text, int debut, int fin) {
+    final mot = text.substring(debut, fin);
+    final bas = mot.toLowerCase();
+    if (_particulesDeTete.contains(bas) ||
+        _moisPourTete.contains(bas) ||
+        _joursPourIntroducteur.contains(_foldAccents(bas))) {
+      return false;
+    }
+    if (_estMotEcarte(mot) ||
+        estMotNeutre(bas) ||
+        _isExcludedAcronym(mot.toUpperCase()) ||
+        _estMotDEtablissement(mot) ||
+        communesGrandes.contains(_cleCommune(mot))) {
+      return false;
+    }
+    // Une civilité ou un titre (« avec Mgr Ferrandou ») reste en clair comme
+    // sur `main` : le nom qui suit est masqué par la règle des civilités.
+    final civ = _civility.matchAsPrefix(text, debut);
+    if (civ != null && civ.end >= fin) return false;
+    // Un organisme nommé (« avec France Travail ») ne désigne pas une
+    // personne (P2-229) : la liste fermée l'emporte.
+    return !_estOrganisme(text, debut, fin);
+  }
+
+  static const Set<String> _joursPourIntroducteur = {
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', //
+  };
 
   static const Set<String> _particulesDeTete = {
     'de', 'du', 'des', 'le', 'la', 'les', 'van', 'von', 'der', 'den', 'el', //
