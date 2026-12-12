@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:pdf_cos/pdf_cos.dart';
+import 'package:pdf_graphics/pdf_graphics.dart';
 
 import 'pdf_text_source.dart';
 
@@ -132,8 +133,11 @@ final class PdfExecutedTokens {
   /// jusqu'ici, rejeux de cellules compris (P2-580).
   int _shows = 0;
 
-  final Map<String, (int, int, int, int)> _memo =
-      <String, (int, int, int, int)>{};
+  /// Octets des chaînes de ces passages (P2-588).
+  int _chars = 0;
+
+  final Map<String, (int, int, int, int, int)> _memo =
+      <String, (int, int, int, int, int)>{};
   final Map<CosStream, List<_Op>> _ops = Map.identity();
   final Map<Object, int> _ids = Map.identity();
   final Set<CosStream> _active = Set.identity();
@@ -246,6 +250,8 @@ final class PdfExecutedTokens {
           case 'Tm' ||
                 'Tf' ||
                 'Tz' ||
+                'Tc' ||
+                'Tw' ||
                 'Tr' ||
                 'w' ||
                 'gs' ||
@@ -339,11 +345,15 @@ final class PdfExecutedTokens {
             s = saved.removeLast();
             shared = true;
             if (saved.length < unsafeBelow) {
-              w().hScaleUnknown = true;
+              w()
+                ..hScaleUnknown = true
+                ..geometryUnknown = true;
               unsafeBelow = saved.length;
             }
           } else {
-            w().hScaleUnknown = true;
+            w()
+              ..hScaleUnknown = true
+              ..geometryUnknown = true;
           }
         case 'BT':
           tm = const _Lin(1, 0, 0, 1);
@@ -364,6 +374,10 @@ final class PdfExecutedTokens {
           w()
             ..hScale = _num(o, 0) / 100
             ..hScaleUnknown = false;
+        case 'Tc':
+          w().charSpacing = _num(o, 0);
+        case 'Tw':
+          w().wordSpacing = _num(o, 0);
         case 'Tr':
           w().mode = _num(o, 0).toInt();
         case 'w':
@@ -408,6 +422,10 @@ final class PdfExecutedTokens {
         case "'":
           _show(o.isEmpty ? null : o.last, s, tm, resources);
         case '"':
+          // `"` pose `Tw` et `Tc` avant d'afficher, comme la bibliothèque.
+          w()
+            ..wordSpacing = _num(o, 0)
+            ..charSpacing = _num(o, 1);
           _show(o.length < 3 ? null : o[2], s, tm, resources);
         case 'TJ':
           final arr = o.isEmpty ? null : o.first;
@@ -430,7 +448,9 @@ final class PdfExecutedTokens {
       switch (op.name) {
         case 'Do':
           unsafeBelow = saved.length;
-          w().hScaleUnknown = true;
+          w()
+            ..hScaleUnknown = true
+            ..geometryUnknown = true;
         case 'gs' || 'f' || 'S' || 'Tj' || 'TJ' || "'" || '"':
           unsafeBelow = saved.length;
       }
@@ -477,7 +497,21 @@ final class PdfExecutedTokens {
   /// de l'utilisateur ([_parse]) ; null si elle est inconnue (texte rempli,
   /// remplissage d'une procédure de glyphe) : 4 096 carreaux, le plus que
   /// la bibliothèque remplisse.
-  void _paint(_State s, _Box? box) {
+  ///
+  /// Texte rempli (P2-588) : [text] donne, seulement si la cellule affiche
+  /// du texte, la boîte des contours de la chaîne en espace du glyphe et la
+  /// partie linéaire qui la porte dans la page ([_textBox]) ; seule la
+  /// borne haute du nombre de carreaux est alors retenue.
+  ///
+  /// Caractères rejoués (P2-588) : un passage rejoué refait aussi
+  /// l'extraction de chacun de ses caractères. Sonde de #966, A05 et A06 :
+  /// cellule de 20 `Tj` de 3 000 caractères (ou 5 de 20 000) sur 3 969
+  /// carreaux, comptée 79 380 lexèmes, lue en 1,8 à 2,9 s avec 230 à
+  /// 384 millions de caractères extraits, soit environ 8 ns par caractère
+  /// contre environ 1,6 µs par passage rejoué (#958). Chaque tranche de
+  /// [_charsPerToken] octets de chaîne rejoués compte donc un lexème de
+  /// plus.
+  void _paint(_State s, _Box? box, {(_Box?, _Lin) Function()? text}) {
     final cell = s.fillCell;
     final cellResources = s.fillCellResources;
     if (cell == null || cellResources == null) return;
@@ -485,22 +519,33 @@ final class PdfExecutedTokens {
     // unie (`_activeTilingPatterns`).
     if (_active.contains(cell)) return;
     var shows = 0;
+    var chars = 0;
     var glyphShows = 0;
     for (var i = 0; i < 3; i++) {
       final before = _shows;
+      final charsBefore = _chars;
       final glyphsBefore = _glyphShows;
       _nested(cell, cellResources, s, const _Lin(1, 0, 0, 1), form: false);
       if (i == 0) {
         shows = _shows - before;
+        chars = _chars - charsBefore;
         glyphShows = _glyphShows - glyphsBefore;
       }
     }
     if (shows == 0) return;
-    final tiles = _tiles(cell, box, s.ctm);
+    final int tiles;
+    if (text != null) {
+      final (textBox, toPage) = text();
+      tiles = _tiles(cell, textBox, toPage, exact: false);
+    } else {
+      tiles = _tiles(cell, box, s.ctm);
+    }
     // Moins de 4 carreaux : exécution directe, au plus 3 fois, déjà comptée.
     if (tiles < 4) return;
-    final replayed = tiles * shows;
-    _shows += replayed;
+    final replayed =
+        tiles * (shows + (chars + _charsPerToken - 1) ~/ _charsPerToken);
+    _shows += tiles * shows;
+    _chars += tiles * chars;
     _add(replayed, 0);
     // Chaque carreau refait aussi les affichages de glyphes Type3 de la
     // cellule (P2-589), au quart de leur prix : un affichage rejoué coûte
@@ -511,6 +556,106 @@ final class PdfExecutedTokens {
     // 0,6 s. Au quart, le plafond admet au plus 8 000 000 de rejeux, environ
     // 1,2 s.
     _addGlyphShows((tiles * glyphShows + 3) ~/ 4);
+  }
+
+  /// Octets de chaîne rejoués par lexème compté (voir [_paint]) : 100, soit
+  /// 2 fois la prudence sur le rapport mesuré (environ 200).
+  static const int _charsPerToken = 100;
+
+  /// Police de la bibliothèque pour [font] (`PdfFontInfo.load`, ce que
+  /// charge `_showText`) ; null si elle ne se charge pas.
+  final Map<CosDictionary, PdfFontInfo?> _fontInfos = Map.identity();
+
+  /// Boîte des points de contrôle de chaque contour de glyphe (espace du
+  /// glyphe) ; [_Box.none] pour un contour sans point.
+  final Map<PdfPath, _Box> _outlineBoxes = Map.identity();
+
+  /// Boîte de la chaîne [bytes] remplie par le motif, comme la construit
+  /// `_showText` puis `_glyphOutlinePath` (`pdf_graphics` 16.2.0) : chaque
+  /// contour de glyphe décalé de l'avance courante divisée par
+  /// `taille × Tz`, avance qui suit les largeurs de la police, `Tc` et `Tw`.
+  /// Renvoie la boîte en espace du glyphe et la partie linéaire
+  /// `[taille × Tz, 0, 0, taille] · Tm · CTM` (la montée `Ts` ne fait que
+  /// translater). Boîte inconnue (null, 4 096 carreaux) si la police ne se
+  /// charge pas, n'a pas de contours, s'écrit verticalement, ou si l'état
+  /// suivi a pu se désaccorder de celui de la bibliothèque
+  /// ([_State.geometryUnknown], [_State.hScaleUnknown]). Une boîte plus
+  /// grande que celle de la bibliothèque ne fait que compter plus de
+  /// carreaux.
+  (_Box?, _Lin) _textBox(
+      CosDictionary font, Uint8List bytes, _State s, _Lin tm) {
+    final toPage = _Lin(s.size * s.hScale, 0, 0, s.size).times(tm).times(s.ctm);
+    if (s.geometryUnknown || s.hScaleUnknown) return (null, toPage);
+    final info = _fontInfos.putIfAbsent(font, () {
+      try {
+        return PdfFontInfo.load(cos, font);
+      } on Object {
+        return null;
+      }
+    });
+    if (info == null || !info.hasOutlines || info.isVertical) {
+      return (null, toPage);
+    }
+    final emScale = s.size * s.hScale;
+    if (emScale == 0 || !emScale.isFinite) return (null, toPage);
+    final List<int> codes;
+    try {
+      codes = info.codesOf(bytes);
+    } on Object {
+      return (null, toPage);
+    }
+    final wordSpacing = info.isCid ? 0.0 : s.wordSpacing;
+    var advance = 0.0;
+    var minX = double.infinity, minY = double.infinity;
+    var maxX = double.negativeInfinity, maxY = double.negativeInfinity;
+    for (final code in codes) {
+      final outline = info.outlineFor(code);
+      if (outline != null) {
+        final b = _outlineBoxes[outline] ??= _outlineBox(outline);
+        if (!b.empty) {
+          final offset = advance / emScale;
+          if (offset + b.minX < minX) minX = offset + b.minX;
+          if (offset + b.maxX > maxX) maxX = offset + b.maxX;
+          if (b.minY < minY) minY = b.minY;
+          if (b.maxY > maxY) maxY = b.maxY;
+        }
+      }
+      var tx = info.widthOf(code) * s.size + s.charSpacing;
+      if (code == 0x20) tx += wordSpacing;
+      advance += tx * s.hScale;
+    }
+    if (minX > maxX) return (_Box.none, toPage);
+    if (!minX.isFinite || !maxX.isFinite || !minY.isFinite || !maxY.isFinite) {
+      return (null, toPage);
+    }
+    return (_Box(minX, minY, maxX, maxY), toPage);
+  }
+
+  /// Boîte des points d'un contour, comme `_segmentPoints` (points de
+  /// contrôle des courbes compris).
+  static _Box _outlineBox(PdfPath outline) {
+    var minX = double.infinity, minY = double.infinity;
+    var maxX = double.negativeInfinity, maxY = double.negativeInfinity;
+    void add(double x, double y) {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+
+    for (final segment in outline.segments) {
+      switch (segment) {
+        case PdfMoveTo(:final x, :final y) || PdfLineTo(:final x, :final y):
+          add(x, y);
+        case PdfCubicTo():
+          add(segment.x1, segment.y1);
+          add(segment.x2, segment.y2);
+          add(segment.x3, segment.y3);
+        case PdfClosePath():
+          break;
+      }
+    }
+    return minX > maxX ? _Box.none : _Box(minX, minY, maxX, maxY);
   }
 
   /// Plus grand nombre de carreaux que `_fillWithTilingPattern` peut
@@ -525,7 +670,11 @@ final class PdfExecutedTokens {
   /// comptée. Au-delà de 4 096 carreaux, elle ne remplit rien ; on ne
   /// retient ce cas que si la borne **basse** le dépasse et que la boîte est
   /// exacte (transformation qui garde les axes), sinon 4 096.
-  int _tiles(CosStream cell, _Box? box, _Lin ctm) {
+  ///
+  /// [exact] faux (texte rempli, P2-588) : la boîte peut être plus grande
+  /// que celle de la bibliothèque ; le cas « plus de 4 096 carreaux, rien
+  /// n'est rempli » n'est alors jamais retenu.
+  int _tiles(CosStream cell, _Box? box, _Lin ctm, {bool exact = true}) {
     const maxTiles = 4096;
     final dict = cell.dictionary;
     final m = cos.resolve(dict['Matrix']);
@@ -577,7 +726,7 @@ final class PdfExecutedTokens {
     // translation.
     const e = 1e-6;
     final axes = (n.b == 0 && n.c == 0) || (n.a == 0 && n.d == 0);
-    if (axes && dx < maxTiles && dy < maxTiles) {
+    if (exact && axes && dx < maxTiles && dy < maxTiles) {
       final low = ((dx - e).ceil() + 1) * ((dy - e).ceil() + 1);
       if (low > maxTiles) return 0;
     }
@@ -592,7 +741,10 @@ final class PdfExecutedTokens {
     final bytes = text.bytes;
     // Un passage de texte (P2-580) : compté même s'il n'affiche rien
     // (prudence, pour les rejeux de cellule).
-    if (bytes.isNotEmpty) _shows++;
+    if (bytes.isNotEmpty) {
+      _shows++;
+      _chars += bytes.length;
+    }
     if (font == null || bytes.isEmpty || s.size == 0) return;
     final subtype = cos.resolve(font['Subtype']);
     final fills = s.mode == 0 || s.mode == 2 || s.mode == 4 || s.mode == 6;
@@ -605,7 +757,7 @@ final class PdfExecutedTokens {
           fills &&
           (s.size * s.hScale != 0 || s.hScaleUnknown) &&
           glyphsFill(font)) {
-        _paint(s, null);
+        _paint(s, null, text: () => _textBox(font, bytes, s, tm));
       }
       return;
     }
@@ -690,13 +842,15 @@ final class PdfExecutedTokens {
     final known = _memo[key];
     if (known != null) {
       _shows += known.$3;
+      _chars += known.$4;
       _add(known.$1, known.$2);
-      _addGlyphShows(known.$4);
+      _addGlyphShows(known.$5);
       return;
     }
     final tokens0 = _tokens;
     final runs0 = _runs;
     final shows0 = _shows;
+    final chars0 = _chars;
     final glyphShows0 = _glyphShows;
     final newKey0 = _newKeyTokens;
     _add(content.tokens, form ? 1 : 0);
@@ -721,6 +875,9 @@ final class PdfExecutedTokens {
         // (P2-580 : un remplissage de motif dans la cellule se mesure dans
         // ce repère).
         inside.ctm = matrix ?? const _Lin(1, 0, 0, 1);
+        // `_runPatternCell` part d'un état neuf (`Tc`, `Tw`, `Tz`, police) :
+        // le texte rempli dans la cellule garde la boîte inconnue (P2-588).
+        inside.geometryUnknown = true;
       }
       _active.add(object);
       _depth++;
@@ -737,6 +894,7 @@ final class PdfExecutedTokens {
       _tokens - tokens0 - (_newKeyTokens - newKey0),
       _runs - runs0,
       _shows - shows0,
+      _chars - chars0,
       _glyphShows - glyphShows0,
     );
   }
@@ -817,6 +975,15 @@ final class _State {
   /// Échelle horizontale peut-être autre que [hScale] : pile désaccordée par
   /// un contenu imbriqué (reprise 1 de P2-579, voir [PdfExecutedTokens]).
   bool hScaleUnknown = false;
+
+  /// État peut-être désaccordé de celui de la bibliothèque (mêmes causes que
+  /// [hScaleUnknown], plus l'état neuf d'une cellule de motif), sans retour
+  /// par `Tz` : la boîte d'un texte rempli est alors inconnue (P2-588).
+  bool geometryUnknown = false;
+
+  /// `Tc` et `Tw` (P2-588), lus comme `_num`.
+  double charSpacing = 0;
+  double wordSpacing = 0;
   int mode = 0;
   String fill = 'g:0';
   String stroke = 'G:0';
@@ -834,6 +1001,9 @@ final class _State {
     ..size = size
     ..hScale = hScale
     ..hScaleUnknown = hScaleUnknown
+    ..geometryUnknown = geometryUnknown
+    ..charSpacing = charSpacing
+    ..wordSpacing = wordSpacing
     ..mode = mode
     ..fill = fill
     ..stroke = stroke
@@ -848,6 +1018,7 @@ final class _State {
   /// Clé d'entrée d'un formulaire : tout ce qui peut changer ce qu'il
   /// exécute.
   String key(int fontId, int cellId) => '${ctm.a}|${ctm.b}|${ctm.c}|${ctm.d}|'
-      '$fontId|$cellId|$size|$hScale|$hScaleUnknown|$mode|$fill|$stroke|'
+      '$fontId|$cellId|$size|$hScale|$hScaleUnknown|$geometryUnknown|'
+      '$charSpacing|$wordSpacing|$mode|$fill|$stroke|'
       '$fillPattern|$fillAlpha|$strokeAlpha|$lineWidth|$softMask';
 }
