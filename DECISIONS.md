@@ -2157,3 +2157,15 @@ restent révisables par le mainteneur.
     - #975 (P2-584) est fusionnée après CI. Ses propositions deviennent P2-595 et P2-597 (mesures, agent B) ; la
       deuxième n'en recoupe pas une autre : la mesure « établissement + mot capitalisé » est déjà faite par la sonde de #973.
 
+125. **Fusions du 12 décembre, 11 h 30 (décision du pilote, révisable).**
+    - #984 (reprise 2 de P2-585) est fermée sans fusion : 276 régressions (noms masqués sur `main` repassés en clair). Le
+      sur-masquage après « établissement » reste accepté (décision 124) ; aucune nouvelle réduction n'est demandée.
+    - #978 (P2-589) et #983 (P2-593) sont fusionnées (« rien de bloquant »). Les pertes anciennes relevées par la sonde
+      de #983 deviennent P2-599.
+    - #980 (P2-588) est fusionnée malgré « à arbitrer » : aucune régression, S3 et S6 lus ; la cellule à /ToUnicode
+      expansive, lente sur la base comme sur la tête, devient P2-598. Un test de coût a dépassé 1 s une fois en CI puis
+      est passé au rejeu : P2-601 le rend déterministe.
+    - #986 (P2-592) est acceptée : le refus `malforme` d'un `Q` orphelin dans un contenu imbriqué est un refus motivé
+      (décisions 100 et 118), les 46 PDF sains gardent leur verdict. Elle sera fusionnée une fois mise à jour sur `main`.
+      P2-600 documente ce refus et le plafond de #978.
+
