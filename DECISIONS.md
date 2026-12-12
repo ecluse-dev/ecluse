@@ -2188,3 +2188,13 @@ restent révisables par le mainteneur.
     - Les sessions A et B lancées vers 10 h 45 se sont arrêtées sans rien faire : le plafond de 6 PR ouvertes était
       atteint. Elles ont été relancées à 14 h 50. Le pilote ne lance plus un agent quand le plafond est atteint.
 
+129. **Fusions du 12 décembre, 17 h ; deux questions au mainteneur (décision du pilote, révisable).**
+    - #993 (P2-603), #994 (P2-595), #996 (P2-596), #997 (P2-597) et #998 (P2-600) sont fusionnées après CI.
+    - #994 : un prénom absent de `frenchFirstNames` devant un nom part en clair 92,9 % du temps sans option, 0,4 % avec
+      `prenomsInsee` ; un quart des naissances depuis 1900 portent un tel prénom (Marcelle, Andrée, Ginette…). #997 : un
+      nom de famille seul sans civilité part en clair 100 % du temps hors « a confirmé » ; la règle « mot capitalisé
+      devant un verbe » toucherait 2,2 à 2,6 % des documents de trois corpus. Ces deux choix reviennent au mainteneur :
+      activer `prenomsInsee` par défaut (décision 69, point 7 : « par défaut après le rendez-vous ») et masquer ou non le
+      nom seul. La proposition de l'agent B d'étendre `frenchFirstNames` attend sa réponse.
+    - P2-606 (B) et P2-607, P2-608 (A) sont inscrites.
+
