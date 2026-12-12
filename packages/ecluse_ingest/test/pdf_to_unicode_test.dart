@@ -9,6 +9,8 @@ import 'package:ecluse_ingest/src/pdf/pdf_graphics_source.dart';
 import 'package:ecluse_ingest/src/pdf/pdf_guard.dart';
 import 'package:test/test.dart';
 
+import 'support/travail.dart';
+
 /// P2-459 : la table `/ToUnicode` d'une police est décodée par la
 /// bibliothèque hors de la mesure posée par P2-430 et P2-455.
 ///
@@ -291,13 +293,13 @@ Future<(String, Duration)> _sousDelai(Uint8List pdf,
 void main() {
   group('P2-459 : /ToUnicode mesuré avant la bibliothèque', () {
     // Cas P1 de la sonde : refus avec motif, en moins d'une seconde.
-    test('P1 : /ToUnicode Flate /Predictor 2 /Colors 0, refus en < 1 s',
+    test('P1 : /ToUnicode Flate /Predictor 2 /Colors 0, refus avant exécution',
         () async {
-      final (code, duree) = await _sousDelai(_pagePolice(
+      final r = await ingestionComptee(_pagePolice(
           '/Filter /FlateDecode /DecodeParms << /Predictor 2 /Colors 0 >>',
           _zlib(_cmapIdentite)));
-      expect(code, pdfRefusalUnsupportedFilter);
-      expect(duree, lessThan(const Duration(seconds: 1)));
+      expect(r.verdict, pdfRefusalUnsupportedFilter);
+      expectTravailBorne(r);
     }, timeout: const Timeout(Duration(seconds: 30)));
 
     // Les mêmes paramètres que ceux refusés pour un flux de contenu
@@ -317,12 +319,12 @@ void main() {
       }, timeout: const Timeout(Duration(seconds: 30)));
     }
 
-    test('P1 dans un formulaire dessiné : refus en < 1 s', () async {
-      final (code, duree) = await _sousDelai(_pageFormulaire(
+    test('P1 dans un formulaire dessiné : refus avant exécution', () async {
+      final r = await ingestionComptee(_pageFormulaire(
           '/Filter /FlateDecode /DecodeParms << /Predictor 2 /Colors 0 >>',
           _zlib(_cmapIdentite)));
-      expect(code, pdfRefusalUnsupportedFilter);
-      expect(duree, lessThan(const Duration(seconds: 1)));
+      expect(r.verdict, pdfRefusalUnsupportedFilter);
+      expectTravailBorne(r);
     }, timeout: const Timeout(Duration(seconds: 30)));
 
     // Bombe de décompression dans un /ToUnicode : comptée dans le plafond
@@ -389,16 +391,16 @@ void main() {
     }, timeout: const Timeout(Duration(seconds: 30)));
 
     // P1 sur une table partagée par 200 pages : refus à la première page.
-    test('P1 sur une /ToUnicode partagée par 200 pages : refus en < 1 s',
+    test('P1 sur une /ToUnicode partagée par 200 pages : refus avant exécution',
         () async {
-      final (code, duree) = await _sousDelai(_pagesPartagees(
+      final r = await ingestionComptee(_pagesPartagees(
           pages: 200,
           policeParPage: true,
           dictToUnicode:
               '/Filter /FlateDecode /DecodeParms << /Predictor 2 /Colors 0 >>',
           toUnicode: _zlib(_cmapIdentite)));
-      expect(code, pdfRefusalUnsupportedFilter);
-      expect(duree, lessThan(const Duration(seconds: 1)));
+      expect(r.verdict, pdfRefusalUnsupportedFilter);
+      expectTravailBorne(r);
     }, timeout: const Timeout(Duration(seconds: 30)));
   });
 

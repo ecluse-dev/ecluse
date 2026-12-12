@@ -5,6 +5,7 @@ import 'package:ecluse_ingest/src/pdf/pdf_guard.dart';
 import 'package:test/test.dart';
 
 import 'support/pdf_construction.dart';
+import 'support/travail.dart';
 
 /// P2-466 : flux décodés par la bibliothèque hors de la marche des
 /// ressources mesurées (P2-430, P2-455, P2-459, P2-465).
@@ -172,16 +173,14 @@ Uint8List _type3AutoCite() {
 }
 
 void main() {
-  const uneSeconde = Duration(seconds: 1);
-
   test('le motif d\'imbrication est stable', () {
     expect(pdfRefusalTooDeep, _motifImbrication);
   });
 
   test('police Type3 qui se cite elle-même : lue, sans boucler', () async {
-    final (code, duree) = await ingestionSousDelai(_type3AutoCite());
-    expect(code, startsWith('texte:$_phrase'));
-    expect(duree, lessThan(uneSeconde));
+    final r = await ingestionComptee(_type3AutoCite());
+    expect(r.verdict, startsWith('texte:$_phrase'));
+    expectTravailBorne(r);
   });
 
   group('cas de la sonde : refus avec motif en moins d\'une seconde', () {
@@ -208,10 +207,10 @@ void main() {
       ),
     ]) {
       test(nom, () async {
-        final (code, duree) =
-            await ingestionSousDelai(pdf, delai: const Duration(seconds: 10));
-        expect(code, motif);
-        expect(duree, lessThan(uneSeconde));
+        final r =
+            await ingestionComptee(pdf, delai: const Duration(seconds: 10));
+        expect(r.verdict, motif);
+        expectTravailBorne(r);
       });
     }
   });
@@ -222,9 +221,9 @@ void main() {
   group('imbrication au-delà de 8 niveaux : refus voulu', () {
     for (final niveaux in [9, 10, 20]) {
       test('$niveaux niveaux de formulaires, sans P1', () async {
-        final (code, duree) = await ingestionSousDelai(_formulaires(niveaux));
-        expect(code, _motifImbrication);
-        expect(duree, lessThan(uneSeconde));
+        final r = await ingestionComptee(_formulaires(niveaux));
+        expect(r.verdict, _motifImbrication);
+        expectTravailBorne(r);
       });
     }
   });

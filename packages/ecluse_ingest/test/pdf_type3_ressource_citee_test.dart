@@ -7,6 +7,7 @@ import 'package:ecluse_ingest/src/pdf/pdf_guard.dart';
 import 'package:test/test.dart';
 
 import 'support/pdf_construction.dart';
+import 'support/travail.dart';
 
 /// P2-498 (décision 96) : refus explicite de toute police Type3 dont une
 /// procédure de glyphe cite une autre ressource (police, formulaire, motif,
@@ -326,9 +327,9 @@ void main() {
       ('espace de couleur des ressources (cs)', _espaceCouleur()),
     ]) {
       test(nom, () async {
-        final (code, duree) = await ingestionSousDelai(pdf);
-        expect(code, _motif);
-        expect(duree, lessThan(const Duration(seconds: 1)));
+        final r = await ingestionComptee(pdf);
+        expect(r.verdict, _motif);
+        expectTravailBorne(r);
       });
     }
   });

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:test/test.dart';
 
 import 'support/pdf_construction.dart';
+import 'support/travail.dart';
 
 /// P2-588 (décision 121) : texte rempli par un motif dont la cellule affiche
 /// du texte.
@@ -89,16 +90,15 @@ String _tjSimples(int lignes, {int n = 30}) =>
 const _celluleX = 'BT /F1 9 Tf 2 2 Td (x) Tj ET';
 
 Future<void> _lu(Uint8List pdf) async {
-  final (code, duree) = await ingestionSousDelai(pdf);
-  expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
-  expect(duree, lessThan(const Duration(seconds: 1)));
+  final r = await ingestionComptee(pdf);
+  expect(r.verdict, startsWith('texte:Patient ZORGLUB Norbert'));
+  expectTravailBorne(r);
 }
 
 Future<void> _refuse(Uint8List pdf) async {
-  final (code, duree) =
-      await ingestionSousDelai(pdf, delai: const Duration(seconds: 30));
-  expect(code, _motif);
-  expect(duree, lessThan(const Duration(seconds: 1)));
+  final r = await ingestionComptee(pdf, delai: const Duration(seconds: 30));
+  expect(r.verdict, _motif);
+  expectTravailBorne(r);
 }
 
 void main() {

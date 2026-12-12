@@ -138,6 +138,17 @@ final class PdfMeasureWork {
   /// durée, qui dépend de la charge de la machine (seuil de 1 s dépassé une
   /// fois en CI à 1,34 s, puis vert au rejeu).
   int pagesExtracted = 0;
+
+  /// Pages remises à `PdfTextExtractor` **avant** le jugement de la marche
+  /// (P2-603, réserve M1 de la sonde de #988). Toujours 0 sur un code sain.
+  ///
+  /// [pagesExtracted] ne prouve pas à lui seul que la bibliothèque n'a rien
+  /// exécuté avant le refus : le mutant M1 de la sonde (extraction placée
+  /// avant `_checkDecodedSize`) le laissait à 0, et le test restait vert.
+  /// L'extraction passe désormais par un point d'accès unique qui vérifie
+  /// que la page a été jugée ; `pdf_extraction_apres_jugement_test.dart`
+  /// vérifie que ce point d'accès est le seul appel à la bibliothèque.
+  int pagesExtractedBeforeJudgment = 0;
 }
 
 /// Mode de rendu invisible (`3 Tr`), comme le fait la détection de scans de
@@ -166,6 +177,10 @@ final class _Open implements PdfOpenDocument {
   final int _maxTotal;
   final int _maxFormRuns;
   final int _maxTokens;
+
+  /// Pages jugées par la marche ([_checkDecodedSize] sans refus), seules
+  /// à pouvoir être remises à la bibliothèque ([_extract], P2-603).
+  final Set<int> _judgedPages = {};
 
   /// Flux déjà comptés dans [_decodedTotal] (identité des objets).
   final Set<CosStream> _countedForDocument = Set.identity();
@@ -504,10 +519,10 @@ final class _Open implements PdfOpenDocument {
     // Avant tout décodage par la bibliothèque : taille décodée mesurée avec
     // un plafond, flux par flux (P2-430).
     _checkDecodedSize(page);
-    _work?.pagesExtracted++;
+    _judgedPages.add(index);
     final content = page.contentBytes();
     return PdfPageInfo(
-      text: PdfTextExtractor.extract(_doc, index).text,
+      text: _extract(index),
       hasContent: content.any((b) => b > 0x20),
       hasImage: _drawsImage(page, content),
       hasInvisibleText: _invisibleText.hasMatch(String.fromCharCodes(content)),
@@ -515,6 +530,20 @@ final class _Open implements PdfOpenDocument {
       // P2-587 : après le budget de la page, vérifié par [_checkDecodedSize].
       hasZeroSizeText: showsZeroSizeText(_doc.cos, content, page.resources),
     );
+  }
+
+  /// Seul appel à `PdfTextExtractor`, donc seule exécution d'une page par
+  /// la bibliothèque (P2-603). Compte l'extraction pour les tests de coût,
+  /// et à part celle d'une page que la marche n'a pas encore jugée : c'est
+  /// le défaut du mutant M1 de la sonde de #988, invisible pour une horloge
+  /// quand la page est légère.
+  String _extract(int index) {
+    final work = _work;
+    if (work != null) {
+      work.pagesExtracted++;
+      if (!_judgedPages.contains(index)) work.pagesExtractedBeforeJudgment++;
+    }
+    return PdfTextExtractor.extract(_doc, index).text;
   }
 
   /// La page **dessine** une image : un opérateur `Do` dont le nom désigne
@@ -2983,6 +3012,14 @@ Uint8List _inflateZlibBounded(Uint8List data, int maxBytes) {
 
 /// [OutputStream] qui garde les morceaux écrits sans les recopier quand ils
 /// lui appartiennent, et refuse d'en accumuler plus de [maxBytes] octets.
+/// Morceaux reçus par les tampons de décodage borné ([decodeBounded]),
+/// cumulés sur l'isolat (P2-603). Compteur d'opérations pour les tests de
+/// coût : la sonde de #891 avait relevé une inflation qui recopiait chaque
+/// morceau octet par octet (+320 à +560 ms pour 20 Mio), visible ici sans
+/// horloge. Aucun effet sur la lecture ; remis à zéro par le test qui le
+/// lit.
+int pdfBoundedChunkWrites = 0;
+
 final class _BoundedChunks extends OutputStream {
   _BoundedChunks(this.maxBytes) : super(byteOrder: ByteOrder.littleEndian);
 
@@ -2994,6 +3031,7 @@ final class _BoundedChunks extends OutputStream {
   int get length => _length;
 
   void _add(Uint8List chunk) {
+    pdfBoundedChunkWrites++;
     _length += chunk.length;
     if (_length > maxBytes) throw const PdfDecodedTooLarge();
     _chunks.add(chunk);

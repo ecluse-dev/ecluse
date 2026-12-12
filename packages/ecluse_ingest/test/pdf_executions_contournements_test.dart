@@ -7,6 +7,7 @@ import 'package:ecluse_ingest/src/pdf/pdf_guard.dart';
 import 'package:test/test.dart';
 
 import 'support/pdf_construction.dart';
+import 'support/travail.dart';
 
 /// P2-546 : trois contournements du budget d'exécutions de formulaires
 /// (P2-502), relevés par la sonde de #907 et présents avant P2-502 aussi.
@@ -358,11 +359,11 @@ Uint8List _piegePile(String choix, String remplissage,
 }
 
 /// Témoin piégé : lu dans un isolat tué après 10 s (sur `main`, il dure
-/// plus de 18 s ou boucle) ; refusé avec [motif] en moins de 1 s.
+/// plus de 18 s ou boucle) ; refusé avec [motif], travail borné (P2-603).
 Future<void> _refuse(Uint8List pdf, String motif) async {
-  final (code, duree) = await ingestionSousDelai(pdf);
-  expect(code, motif);
-  expect(duree, lessThan(const Duration(seconds: 1)));
+  final r = await ingestionComptee(pdf);
+  expect(r.verdict, motif);
+  expectTravailBorne(r);
 }
 
 void main() {
@@ -586,7 +587,7 @@ void main() {
       for (final MapEntry(key: nom, value: (choix, remplissage))
           in sains.entries) {
         final refus = tailleNulle.contains(nom);
-        test('$nom : ${refus ? 'refusé' : 'lu'} en moins de 1 s', () async {
+        test('$nom : ${refus ? 'refusé' : 'lu'}, travail borné', () async {
           final pdf = _piege50(choix, remplissage);
           final attendu = refus
               ? equals(pdfRefusalZeroSizeText)
@@ -595,9 +596,10 @@ void main() {
           expect(code, attendu);
           // Aucun remplissage relevé : le motif compte pour un (1 + 3 × 4 681).
           expect(w.formExecutions, 1 + 3 * 4681);
-          final (verdict, duree) = await ingestionSousDelai(pdf);
-          expect(verdict, attendu);
-          expect(duree, lessThan(const Duration(seconds: 1)));
+          final r = await ingestionComptee(pdf);
+          expect(r.verdict, attendu);
+          // La taille nulle est relevée après l'extraction de la page.
+          expectTravailBorne(r, pagesExtraites: 1);
         });
       }
 
@@ -824,9 +826,9 @@ void main() {
     for (final MapEntry(key: nom, value: (choix, remplissage)) in lus.entries) {
       test('$nom : lu', () async {
         final pdf = _piege50(choix, remplissage);
-        final (code, duree) = await ingestionSousDelai(pdf);
-        expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
-        expect(duree, lessThan(const Duration(seconds: 1)));
+        final r = await ingestionComptee(pdf);
+        expect(r.verdict, startsWith('texte:Patient ZORGLUB Norbert'));
+        expectTravailBorne(r);
         final (_, w) = _lire(pdf);
         // Le motif cité vaut un remplissage (3 exécutions de cellule).
         expect(w.formExecutions, 1 + 3 * 4681);
@@ -942,9 +944,9 @@ void main() {
     test('0 Tz rétabli par Q sans contenu imbriqué entre-temps : lu', () async {
       final pdf = _piegePile(
           '100 Tz q 0 Tz q 100 Tz Q /Pattern cs /P scn BT /F2 1 Tf', tj);
-      final (code, duree) = await ingestionSousDelai(pdf);
-      expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
-      expect(duree, lessThan(const Duration(seconds: 1)));
+      final r = await ingestionComptee(pdf);
+      expect(r.verdict, startsWith('texte:Patient ZORGLUB Norbert'));
+      expectTravailBorne(r);
     });
   });
 }
@@ -1032,9 +1034,9 @@ void _p2592() {
     };
     for (final MapEntry(key: nom, value: pdf) in lus.entries) {
       test('$nom : lu', () async {
-        final (code, duree) = await ingestionSousDelai(pdf);
-        expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
-        expect(duree, lessThan(const Duration(seconds: 1)));
+        final r = await ingestionComptee(pdf);
+        expect(r.verdict, startsWith('texte:Patient ZORGLUB Norbert'));
+        expectTravailBorne(r);
       });
     }
   });

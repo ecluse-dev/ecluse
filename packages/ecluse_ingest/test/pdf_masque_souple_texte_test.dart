@@ -169,23 +169,10 @@ Uint8List _groupeLourd(int traces, {required bool masque}) {
       pdf, f1, '0 0 10 10 re f', '/ExtGState << /GS0 ${pdf.masque(g)} 0 R >>');
 }
 
-/// Durée médiane de 5 lectures de [pdf], en millisecondes.
-int _medianeMs(Uint8List pdf, String attendu, {PdfTextSource? source}) {
-  final durees = <int>[];
-  for (var k = 0; k < 5; k++) {
-    final w = Stopwatch()..start();
-    final lu = _lu(pdf, source: source);
-    durees.add(w.elapsedMilliseconds);
-    expect(lu, attendu);
-  }
-  durees.sort();
-  return durees[2];
-}
-
 /// Sans budget de lexèmes (P2-503) : le test de coût ci-dessous mesure la
 /// règle P2-518 sur un groupe de 7,2 millions de lexèmes, que le budget par
 /// défaut refuse avant toute relecture (`plafond_operateurs`).
-const _sansBudget = PdfGraphicsTextSource(maxTokensPerPage: 1 << 40);
+const _sansBudget = 1 << 40;
 
 String _lu(Uint8List pdf, {PdfTextSource? source}) =>
     switch (ingestPdf(pdf, source: source ?? const PdfGraphicsTextSource())) {
@@ -373,18 +360,22 @@ void main() {
 
   // Critère de coût de la décision 100 (« ≤ 2 × main OU ≤ +300 ms »).
   // Sonde de #898 : un groupe de masque sain de 17 Mo coûtait ×7,6
-  // (+381 ms), 22,7 Mo ×7,0 (+510 ms). Référence : le même masque jamais
-  // cité, plus rapide que main (groupe ni décodé ni parcouru) : la borne
-  // est plus stricte que le critère.
+  // (+381 ms), 22,7 Mo ×7,0 (+510 ms).
+  //
+  // P2-603 : les médianes de 5 lectures comparées à +300 ms dépendaient de
+  // la charge. Le critère est relu en octets, comme
+  // `pdf_reexecutions_test.dart` : ce que la règle ajoute (relecture du
+  // groupe, décodage de plus, tri) ne dépasse pas ce que la mesure de `main`
+  // décode déjà, soit au plus 2 × `main` au total.
   test('groupe de masque sain de 22 Mo : coût dans le critère', () {
-    final reference = _medianeMs(
-        _groupeLourd(800000, masque: false), 'texte:$_phrase',
-        source: _sansBudget);
-    final masque = _medianeMs(
-        _groupeLourd(800000, masque: true), 'texte:$_phrase',
-        source: _sansBudget);
-    expect(masque <= 2 * reference || masque <= reference + 300, isTrue,
-        reason: 'masque $masque ms, référence $reference ms');
+    final work = PdfMeasureWork();
+    final r = ingestPdf(_groupeLourd(800000, masque: true),
+        source:
+            PdfGraphicsTextSource(work: work, maxTokensPerPage: _sansBudget));
+    expect(r, isA<IngestedText>());
+    expect(work.measuredBytes, greaterThan(15 * 1000 * 1000));
+    expect(work.ruleDecodedBytes + work.scannedBytes + work.prefilteredBytes,
+        lessThanOrEqualTo(work.measuredBytes));
   }, timeout: const Timeout(Duration(minutes: 3)));
 
   test('relecture du groupe comptée une fois', () {

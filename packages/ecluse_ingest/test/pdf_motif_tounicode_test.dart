@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:test/test.dart';
 
 import 'support/pdf_construction.dart';
+import 'support/travail.dart';
 
 /// P2-598 (décision 125) : cellule de motif dont la police a une
 /// `/ToUnicode` expansive.
@@ -89,11 +90,10 @@ void main() {
       (1000, 50),
     ]) {
       test('$octets octets, <61> → $unites unités, 3 969 carreaux', () async {
-        final (code, duree) = await ingestionSousDelai(
-            _page(octets: octets, unites: unites),
+        final r = await ingestionComptee(_page(octets: octets, unites: unites),
             delai: const Duration(seconds: 60));
-        expect(code, _motif);
-        expect(duree, lessThan(const Duration(seconds: 1)));
+        expect(r.verdict, _motif);
+        expectTravailBorne(r);
       });
     }
   });

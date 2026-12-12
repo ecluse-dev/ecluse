@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:test/test.dart';
 
 import 'support/pdf_construction.dart';
+import 'support/travail.dart';
 
 /// P2-590 (décision 122) : dessins répétés d'un même formulaire de tracés.
 ///
@@ -89,15 +90,15 @@ String _courbes(int lexemes, {int graine = 42}) {
 }
 
 Future<void> _lu(Uint8List pdf) async {
-  final (code, duree) = await ingestionSousDelai(pdf);
-  expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
-  expect(duree, lessThan(const Duration(seconds: 1)));
+  final r = await ingestionComptee(pdf);
+  expect(r.verdict, startsWith('texte:Patient ZORGLUB Norbert'));
+  expectTravailBorne(r);
 }
 
 Future<void> _refuse(Uint8List pdf) async {
-  final (code, duree) = await ingestionSousDelai(pdf);
-  expect(code, _motif);
-  expect(duree, lessThan(const Duration(seconds: 1)));
+  final r = await ingestionComptee(pdf);
+  expect(r.verdict, _motif);
+  expectTravailBorne(r);
 }
 
 void main() {
