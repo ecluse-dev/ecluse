@@ -4178,6 +4178,112 @@ nom en fin de liste après « et » (« … Mme Brisemotte et Ferrandou »), « 
 texte réel n'a été essayé (règle 1). Le coût en temps de la règle de #924 sur de gros textes n'est pas mesuré à part. Un
 texte sans casse (tout en minuscules ou en capitales) reste hors de #924 : voir la partie C pour #929.
 
+### Fusions du matin du 12 décembre 2026 : sur-masquage de #949 et de #956 (P2-577, décisions 117 et 118)
+
+La décision 117 accepte, au titre du principe 0, le sur-masquage de #949 (P2-561, nom en minuscules et nom de trois
+mots en tête de ligne devant une date) ; la décision 118 accepte celui de #956 (P2-568, nom derrière « nom », « prénom »,
+« patient », « résident » en texte sans casse). Chaque ligne donne sa forme, un exemple synthétique, le taux de la sonde,
+la PR et la décision. **Aucune promesse nouvelle** : une forme qui n'est pas écrite ici comme masquée ne l'est pas, et une
+forme écrite ici n'est pas garantie de l'être (les listes de mots et les gabarits sont fixes). Tous les exemples sont
+inventés. Chemin mesuré partout : `Ecluse.redact` sans option, c'est-à-dire ce que reçoit le LLM. Toutes les phrases
+d'exemple de cette page ont été rejouées sur `main` (`7d4646b`) ; les taux viennent des sondes des deux PR et ne sont pas
+rejoués. Le texte reste restaurable (`Ecluse.restore` exact sur tous les cas des deux sondes) ; le LLM reçoit un jeton à
+la place du mot.
+
+**Lire les taux.** « Sonde » = sonde indépendante de la PR, comptée en « faux positif nouveau » (masqué sur la tête de la
+PR, lisible sur sa base). Les familles sont de 10 à 44 cas : un taux dit ces mots et ces gabarits, pas le français, et pas
+un dossier réel. Aucune des deux sondes n'a trouvé de régression (aucun caractère masqué sur la base ne passe en clair
+sur la tête). Les critères chiffrés des fiches (10 points) sont tenus sur leurs corpus (112 libellés de P2-559, 820
+témoins de #946) ; **ces corpus ne contiennent pas les mots ci-dessous**, d'où les taux élevés des sondes : tenir le
+critère n'a pas mis ces familles à l'épreuve.
+
+#### H. Sur-masquage de #949 : nom en minuscules ou de trois mots devant une date (P2-561, décision 117)
+
+Contexte. #949 lit, en tête de ligne, « un à trois mots en minuscules + séparateur + date » comme un nom, à deux gardes
+près : le séparateur n'est pas « : » et au moins un mot est un prénom connu (`frenchFirstNames`). Sans la première garde,
+« date de sortie : 12/03/2026 » serait un nom ; sans la seconde, la PR a mesuré 58 % de faux positifs sur les libellés
+en minuscules. La garde du prénom connu ne distingue pas un prénom d'un nom commun qui en est aussi un : c'est la cause
+de H1 et H2. Principe 0 : un nom de personne laissé en clair (« zorglub quenelle - 12/03/1950 », voir plus bas) pèse plus
+que ces mots. Taux de la sonde de #949 : 46 faux positifs nouveaux et 8 mots mal typés sur 456 phrases.
+
+| # | Forme | Exemple synthétique | PR, tâche | Décision | Taux (sonde) |
+|---|---|---|---|---|---|
+| H1 | **Mot commun qui est aussi un prénom**, seul en tête de ligne, en minuscules | « rose - 12/03/2026 » → `[NOM_1] - 12/03/2026` ; « claire ; … », « iris – … », « victoire », « ambre », « jade », « fleur » | #949 (P2-561) | 117 | 16/44 (36,4 %), tous en minuscules (16/22 des témoins en minuscules) ; 0 en casse de titre |
+| H2 | **Fête ou jour** en minuscules (le mot « saint » ou « sainte » suivi d'un prénom, « noël ») | « noël \| 12/03/2026 » → `[NOM_1] \| 12/03/2026` ; « saint nicolas / … », « sainte catherine — … », « saint valentin », « saint patrick » | #949 (P2-561) | 117 | 7/36 (19,4 %) |
+| H3 | **Mot d'usage devant un vrai nom** : le nom est masqué (gain), le mot d'usage qui le précède est absorbé dans le même jeton | « réunion paul ferandol — 12/03/2026 » → `[NOM_1] — 12/03/2026` ; « rdv », « bilan », « appel », « courrier », « suivi », « atelier », « groupe » | #949 (P2-561) | 117 | en minuscules 16/24 (66,7 %) ; en casse de titre ou en capitales 2/36 (5,6 %, « Rappeler Anne Vantouil - … ») |
+| H4 | **Liste de plusieurs lignes** : la première ligne ou toutes les lignes sont lues | « rose - 12/03/2026⏎tulipe - 14/03/2026⏎pivoine - 16/03/2026 » → seule « rose » est masquée ; trois lignes de fêtes : les trois sont masquées | #949 (P2-561) | 117 | 2 listes sur 2 |
+| H5 | **Étiquette de formulaire en casse de titre** devant sa donnée : « Le » est déjà lu comme nom sur `main`, la tête ajoute « Née » | « Née Le - 12/03/1950 » → `[NOM_1] - 12/03/1950` | #949 (P2-561) | 117 | 2/24 (8,3 %) en casse de titre ; famille des étiquettes en minuscules 1/28 (3,6 %) |
+| H6 | **Commune ou établissement dont le premier mot est un prénom** : masqué sous `[NOM`, pas sous `[ADRESSE` ni `[ETABLISSEMENT` ; le type d'établissement est absorbé | « saint-louis \| 12/03/2026 » → `[NOM_1] \| 12/03/2026` ; « école jean jaurès ; 12/03/2026 » → `[NOM_1] ; 12/03/2026` (sur `main` avant #949 : `école [NOM_1]`) | #949 (P2-561) | 117 | communes 0/28 faux positif, 5 mal typées ; établissements 0/24 faux positif, 3 mal typés |
+
+**Conséquence de H3, H5 et H6.** Rien ne part en clair, mais le jeton absorbe un mot de plus que le nom (« réunion »,
+« école ») ou porte un type faux : le LLM ne voit plus le mot d'usage, et le pseudonyme d'un lieu devient un pseudonyme de
+personne. La restauration reste exacte. **H5 : la date de naissance reste en clair** dans « Née Le - 12/03/1950 » (rejeu
+sur `main`) : c'est une fuite ancienne du motif « étiquette sans valeur + date », que #949 ne change pas.
+
+**Ce que #949 ne change pas.** Mots d'usage seuls en tête de ligne (« facture », « livraison », « inventaire ») : 0/30.
+Sigles (« cpam », « mdph », « caf ») : 0/24. Étiquette de formulaire + donnée + adresse sur deux lignes : 0/10.
+Libellés de P2-559 : 0 document change sur 2 688, en casse d'origine comme en minuscules. Garde de couverture : 0 document
+moins masqué, 0 plus masqué (493 478 identiques) : aucun corpus du dépôt ne contient le motif, elle ne voit pas ces
+familles.
+
+**Reste en clair, hors de la règle** (fuites, pas du sur-masquage ; sonde de #949, identiques sur la base) : le **nom en
+minuscules sans prénom connu** (« zorglub quenelle - 12/03/1950 », 10/10 en clair en 2 mots) ; le nom de trois mots avec
+« : » (« nathalie pélissac dourmace : 1951-07-02 » → `[NOM_1] dourmace : …` : les deux premiers mots sont masqués, le troisième reste en clair, 10/10) ; la **casse mixte** (« nathalie
+Pélissac - 4 novembre 1948 » en clair ; « quintarel Hélène \| … » : seul « Hélène » est masqué) ; « nom, prénom » en
+minuscules suivi d'une date (« quintarel, jean \| 03-11-49 », 3/3 en clair) ; le premier mot de « NOM NOM, Prénom » (« KERDAVIL
+[NOM_1], [NOM_2] »). Atteindre le nom sans prénom connu coûterait 58 % de faux positifs sur les libellés en minuscules
+(mesure de la PR) : choix de la fiche, non levé. Aucune règle qui retire du masquage n'est inscrite (décisions 94 et 107).
+
+#### I. Sur-masquage de #956 : mot sans majuscule derrière « nom », « prénom », « patient », « résident » (P2-568, décision 118)
+
+Contexte. #956 lit, **en texte sans casse ordinaire** (tout en minuscules ou tout en capitales), le mot qui suit « nom »,
+« prénom », « patient » ou « résident » (avec « : » ou un blanc, étiquette au féminin et sans accent comprises) comme un
+`nom`, et un second mot s'il suit. Seules des **listes fermées** écartent un mot (mots outils, verbes conjugués, états,
+jours et mois, autres étiquettes, quelques qualificatifs cliniques : « agité », « anxieux », « suivi »…, mots à élision,
+sigles de la liste, types d'établissement, grandes communes, organismes). Tout autre mot est masqué : rien ne distingue
+« patient marcelin » de « patient diabétique ». Principe 0 : le nom laissé en clair derrière l'étiquette (80/80 en
+minuscules et 55/80 en capitales sur la grille de #946 avant #956, 0/80 et 0/80 après) pèse plus que ces mots. La règle
+ne masque jamais l'étiquette elle-même. Taux de la sonde de #956 : 4 faux positifs en voisinage, 81 en témoins, 34 mots
+mal typés, sur 491 phrases (plus 1 en complément : « rue », ligne I8).
+
+| # | Forme | Exemple synthétique | PR, tâche | Décision | Taux (sonde) |
+|---|---|---|---|---|---|
+| I1 | **Mot d'usage ou état clinique** hors de la liste fermée | « le patient diabétique est suivi. » → `le patient [NOM_1] est suivi.` ; « patient coopérant ce matin. » ; « LE PATIENT ALITÉ REFUSE. » ; « le nom patronymique est requis. » ; « le prénom composé est requis. » ; « hémiplégique », « fumeur », « grabataire » | #956 (P2-568) | 118 | 34/40 (85 %), minuscules et capitales réunies |
+| I2 | **Sigle** hors de la liste | « patient tsa suivi. » → `patient [NOM_1] suivi.` ; « patient hdt levée. » → `patient [NOM_1].` ; « tdah », « vih », « sep », « tca » | #956 (P2-568) | 118 | 14/24 (58 %) |
+| I3 | **Étiquette de formulaire après le nom**, suivie de sa donnée : l'étiquette est absorbée comme second mot du nom, la donnée reste masquée si un détecteur la lit | « patient marcelin nir 1 50 03 25 056 123 17 » → `patient [NOM_1] [NIR_1]` ; « nom ferrandou mail f@exemple.fr » → `nom [NOM_1] [EMAIL_1]` ; « patient marcelin chambre 12 » → `patient [NOM_1] 12` ; « nom ferrandou ville besançon » → `nom [NOM_1] besançon` ; « nom ferrandou mutuelle mgen » → `nom [NOM_1] mgen` ; « ipp », « poids », « taille » | #956 (P2-568) | 118 | 18/40 (45 %) |
+| I4 | **Étiquette seule, puis un champ** : le mot du champ est lu comme un nom | « patient : chambre 12 » → `patient : [NOM_1] 12` ; « nom : idem » → `nom : [NOM_1]` ; « nom : champ vide » → `nom : [NOM_1] vide` ; « patient : sortant demain » | #956 (P2-568) | 118 | 7/24 (29 %) |
+| I5 | **Type d'établissement** derrière l'étiquette | « résident maison de retraite. » → `résident [NOM_1] de retraite.` ; « patient institut suivi. » → `patient [NOM_1] suivi.` | #956 (P2-568) | 118 | 4/24 (17 %) |
+| I6 | **Commune** derrière l'étiquette : masquée sous `[NOM`, pas sous `[ADRESSE` | « résident vesoul accueilli. » → `résident [NOM_1].` (« accueilli » est absorbé) ; « patient belfort suivi. » → `patient [NOM_1] suivi.` | #956 (P2-568) | 118 | 4/20 (20 %) faux positifs ; 18/20 mal typées (commune → nom) |
+| I7 | **Profession** derrière l'étiquette : masquée sous `[NOM` | « patient boulanger retraité. » → `patient [NOM_1] retraité.` | #956 (P2-568) | 118 | 0/20 faux positif ; 16/20 mal typées (profession → nom) |
+| I8 | **Mot voisin du nom absorbé comme second mot**, lu par un autre détecteur ou non | « nom ferrandou rue des lilas » → `nom [NOM_1] des lilas` (« rue » est masqué, « des lilas » reste en clair) ; « patient marcelin https://exemple.fr/dossier » → `patient [NOM_1]://exemple.fr/dossier` (« https » est masqué, le reste de l'URL reste en clair) | #956 (P2-568) | 118 | 4 cas de voisinage sur 52 (NIR, URL) ; « rue » : 1 cas |
+
+**Conséquence de I3, I6, I7 et I8.** Rien de ce que `main` masquait ne passe en clair, mais le jeton absorbe un mot de
+l'entourage : le LLM ne voit plus « nir », « mail », « chambre » ni « rue », et une commune ou une profession est
+pseudonymisée comme une personne. La restauration reste exacte. Pour I8, le reste de l'URL (« ://exemple.fr/dossier ») et
+« des lilas » restent lisibles : c'est une fuite ancienne, la base ne les masquait pas non plus.
+
+**Ce que #956 ne change pas.** Texte en casse ordinaire : la règle est éteinte (« Nom : Aspirine », « Nom d'usage :
+Néant » ne bougent pas). Mots écartés par la liste fermée : « le patient agité refuse le repas, le résident est calme. »
+reste en clair, sans jeton (rejeu sur `main`). Phrases sans étiquette (« patienter », « surnom », « pronom ») : 0/20.
+Jours et mois : 0/24. Grille de #946 (10 familles, 820 témoins, 2 casses) : 0 mot nouveau. Garde de couverture : 0
+document moins masqué ; **52 documents plus masqués**, tous dans `flou/pred_sonde_gardes.jsonl`, que ni l'agent de la PR ni
+la sonde n'ont relus un à un : on ne sait pas dire combien sont un nom gagné et combien un faux positif.
+
+**Reste en clair, hors de la règle** (fuites, pas du sur-masquage ; sonde de #956, identiques sur la base) : la **valeur
+en capitales dans un texte en minuscules** (« nom : FERRANDOU, prénom : odile », « le résident VAUTHIER est suivi. »,
+gardée par la règle) ; le nom en casse ordinaire derrière l'étiquette (« Nom Ferrandou », « PATIENT Marcelin », texte hors
+de la règle) ; l'élision (« le nom d'hérouville ») ; les noms de deux lettres (« le nom li ») ; les noms identiques à un
+mot écarté ou à un mois (« le patient seul », « le résident nouveau », « le prénom avril », « le patient nancy ») ; le
+pluriel (« les patients ferrandou et marcelin ») ; « nom de famille », « nom de naissance », « nom d'usage » + nom ;
+« patient(e) », « patient - ferrandou », « nom = ferrandou » ; le saut de ligne entre l'étiquette et le nom (« nom⏎ferrandou
+»). Un texte entièrement en capitales dont le mot qui suit l'étiquette est un libellé (« NOM : COURRIEL ») est masqué
+(`NOM : [NOM_1]`) si ce libellé n'est pas dans les listes. Aucune règle qui retire du masquage n'est inscrite (décisions 94 et 107).
+
+**Ce que ces deux parties ne disent pas.** Les mesures viennent de gabarits courts, de listes de mots fixes et de noms
+inventés ; aucun texte réel n'a été essayé (règle 1), et la fréquence de ces formes dans un dossier réel n'est pas
+mesurée. Le coût en temps des deux règles sur de gros textes n'est pas mesuré à part. Les taux de la sonde de #949 (456
+phrases) et de #956 (491 phrases) ne se comparent pas entre eux : gabarits, séparateurs et familles diffèrent.
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**
