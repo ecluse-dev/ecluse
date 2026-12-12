@@ -194,6 +194,11 @@ final class PdfExecutedTokens {
             }
           case 'S' || 's' || 'n':
             box = _PathBox();
+            // Un trait peut exécuter une cellule de motif : gardé pour la
+            // pile (reprise 1 de P2-579), sans autre effet.
+            if (op != 'n') ops.add(_Op.stroke);
+          case 'sh':
+            ops.add(_Op.stroke);
           case 'q':
             ops.add(_Op.q);
           case 'Q':
@@ -280,6 +285,18 @@ final class PdfExecutedTokens {
 
     // État du texte : hors de la pile q/Q.
     var tm = const _Lin(1, 0, 0, 1);
+    // Pile désaccordée (reprise 1 de P2-579, sonde de #965, R01 à R04) :
+    // `pdf_graphics` 16.2.0 n'a qu'une pile d'états pour la page, et un `Q`
+    // en trop dans un formulaire, une procédure de glyphe Type3 ou une
+    // cellule de motif dépile les états de ce contenu-ci, sans que le
+    // `finally` de l'appelé les rétablisse ; `_doXObject` reprend même pour
+    // état courant le dernier état restant. Les états de `saved` d'indice
+    // inférieur à `unsafeBelow` ont pu être dépilés ainsi : en rétablir un,
+    // ou dépiler une pile vide (état de l'appelant), rend l'échelle
+    // horizontale inconnue (`hScaleUnknown`), qui ne dispense plus de
+    // compter un texte rempli par le motif. Les autres champs de l'état
+    // gardent leur suivi actuel.
+    var unsafeBelow = 0;
     for (final op in ops) {
       final o = op.operands;
       switch (op.name) {
@@ -290,6 +307,12 @@ final class PdfExecutedTokens {
           if (saved.isNotEmpty) {
             s = saved.removeLast();
             shared = true;
+            if (saved.length < unsafeBelow) {
+              w().hScaleUnknown = true;
+              unsafeBelow = saved.length;
+            }
+          } else {
+            w().hScaleUnknown = true;
           }
         case 'BT':
           tm = const _Lin(1, 0, 0, 1);
@@ -307,7 +330,9 @@ final class PdfExecutedTokens {
           w().font = font is CosDictionary ? font : null;
           w().size = _num(o, 1);
         case 'Tz':
-          w().hScale = _num(o, 0) / 100;
+          w()
+            ..hScale = _num(o, 0) / 100
+            ..hScaleUnknown = false;
         case 'Tr':
           w().mode = _num(o, 0).toInt();
         case 'w':
@@ -370,6 +395,13 @@ final class PdfExecutedTokens {
           final sub = x.dictionary['Subtype'];
           if (sub is! CosName || sub.value != 'Form') break;
           _nested(x, resources, s, tm, form: true);
+      }
+      switch (op.name) {
+        case 'Do':
+          unsafeBelow = saved.length;
+          w().hScaleUnknown = true;
+        case 'gs' || 'f' || 'S' || 'Tj' || 'TJ' || "'" || '"':
+          unsafeBelow = saved.length;
       }
     }
   }
@@ -521,8 +553,13 @@ final class PdfExecutedTokens {
     final fills = s.mode == 0 || s.mode == 2 || s.mode == 4 || s.mode == 6;
     if (subtype is! CosName || subtype.value != 'Type3') {
       // Police à contours remplie par le motif (#921) : une peinture par
-      // affichage.
-      if (s.fillPattern != null && fills && glyphsFill(font)) {
+      // affichage. À `emScale = taille × Tz / 100` nul, `_showText` ne
+      // construit aucun glyphe et ne remplit rien (P2-579) ; une Type3, plus
+      // bas, exécute ses procédures quelle que soit l'échelle.
+      if (s.fillPattern != null &&
+          fills &&
+          (s.size * s.hScale != 0 || s.hScaleUnknown) &&
+          glyphsFill(font)) {
         _paint(s, null);
       }
       return;
@@ -671,6 +708,10 @@ final class _Op {
   static const q = _Op('q', <CosObject>[]);
   static const bigQ = _Op('Q', <CosObject>[]);
   static const bt = _Op('BT', <CosObject>[]);
+
+  /// Trait ou `sh` : ne compte rien, peut exécuter un contenu imbriqué
+  /// (reprise 1 de P2-579, voir [PdfExecutedTokens._exec]).
+  static const stroke = _Op('S', <CosObject>[]);
 }
 
 /// Boîte d'un tracé dans l'espace de l'utilisateur ; [empty] : tracé sans
@@ -722,6 +763,10 @@ final class _State {
   CosDictionary? font;
   double size = 0;
   double hScale = 1;
+
+  /// Échelle horizontale peut-être autre que [hScale] : pile désaccordée par
+  /// un contenu imbriqué (reprise 1 de P2-579, voir [PdfExecutedTokens]).
+  bool hScaleUnknown = false;
   int mode = 0;
   String fill = 'g:0';
   String stroke = 'G:0';
@@ -738,6 +783,7 @@ final class _State {
     ..font = font
     ..size = size
     ..hScale = hScale
+    ..hScaleUnknown = hScaleUnknown
     ..mode = mode
     ..fill = fill
     ..stroke = stroke
@@ -752,6 +798,6 @@ final class _State {
   /// Clé d'entrée d'un formulaire : tout ce qui peut changer ce qu'il
   /// exécute.
   String key(int fontId, int cellId) => '${ctm.a}|${ctm.b}|${ctm.c}|${ctm.d}|'
-      '$fontId|$cellId|$size|$hScale|$mode|$fill|$stroke|'
+      '$fontId|$cellId|$size|$hScale|$hScaleUnknown|$mode|$fill|$stroke|'
       '$fillPattern|$fillAlpha|$strokeAlpha|$lineWidth|$softMask';
 }
