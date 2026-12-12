@@ -644,7 +644,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-574 | code | PDF : un lexème de tracé de glyphe Type3 compté au prix d'un `q Q` fait refuser 10 témoins sains sur 16 (« Type3 en tracés », sonde de #943) ; pondérer par famille d'opérateurs | P2-564 | à faire |
 | P2-575 | code | Nom après « et » en fin de liste (« avec Mme Brisemotte et Ferrandou » → « Ferrandou » en clair) ; règle qui AJOUTE du masquage | — | à faire |
 | P2-576 | mesure | Type d'établissement + mot en minuscules masqué à tort sur main (« au centre jeudi ») : taux par type et par famille de mots | — | fusionnée |
-| P2-577 | doc | LIMITES.md : sur-masquage accepté de #949 (prénoms en minuscules, fêtes, mots d'usage avant un nom) et de #956 (mots d'usage et sigles après « nom », « patient »…, étiquettes de formulaire), avec les taux des sondes | — | à faire |
+| P2-577 | doc | LIMITES.md : sur-masquage accepté de #949 (prénoms en minuscules, fêtes, mots d'usage avant un nom) et de #956 (mots d'usage et sigles après « nom », « patient »…, étiquettes de formulaire), avec les taux des sondes | — | fusionnée |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
