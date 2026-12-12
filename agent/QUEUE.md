@@ -676,6 +676,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-606 | mesure | Nom collé derrière un nom masqué dans la même phrase (« Le Dr Haddad a dit que Moreau a refusé… » : second nom en clair, 1 phrase sur 5 de la table de voisins de #997) : taux par forme | P2-597 | fusionnée |
 | P2-607 | doc | LIMITES.md : chiffrer le prénom absent des listes devant un nom (92,9 % en clair sans option, 0,4 % avec `prenomsInsee`, #994) et le nom de famille seul sans civilité (100 % hors « a confirmé », #997) ; corriger les renvois « non fusionnée » périmés (#983, #986) | P2-597 | fusionnée |
 | P2-608 | mesure | Mots d'usage hors liste après « établissement » (30 mots de la sonde de #973) rejoués sur `main` avec `Ecluse.redact` : taux inscrit dans `bench/` et ligne EM1 de LIMITES.md | P2-596 | fusionnée |
+| P2-609 | code | PDF : budget par document contourné par les polices Type3 (refus à 4,2 et 5,8 s, ou lecture en 4,0 s au plafond ; sonde de #999, 2e passage) | P2-602 | à faire |
+| P2-610 | code | PDF : ombres `sh` à fonction PostScript lues en 26 s sur 60 pages et 9 s sur une page (défaut ancien, sonde de #999) | P2-602 | à faire |
+| P2-611 | code | PDF : changements de police répétés lus en 20 s sur 20 pages (défaut ancien, sonde de #999) | P2-602 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4717,3 +4720,7 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 - P2-606 (agent B ; script dans `bench/`, aucune modification de `lib/`) : fini quand le taux en clair du second nom est donné par forme (civilité + nom puis « que Nom a… », après « et », après virgule), au moins 20 textes par forme, graine explicite, chemin `Ecluse.redact`.
 - P2-607 (agent A ; `LIMITES.md`) : fini quand chaque limite a sa ligne (forme, exemple synthétique, taux, PR, décision 129) et que les renvois périmés citent la PR fusionnée, sans promesse nouvelle ni nom de prospect.
 - P2-608 (agent A ; `bench/`, `LIMITES.md`) : fini quand le taux et la liste des mots sont dans `bench/` (graine explicite) et que la ligne EM1 de LIMITES.md est à jour.
+
+### P2-609 à P2-611 — Réserve de l'agent C (décision 131)
+
+Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (compteurs, comme #993). Fini quand les PDF hostiles de la sonde de #999 (2e passage) pour la forme visée sont refusés avec motif en moins de 2 s ou lus sous le budget de la décision 100, que les 46 PDF sains, les 25 formulaires du banc et les 13 documents sains longs gardent leur verdict de `main`, et que le coût tient la décision 100. Décision 118 : en cas de conflit, garder les refus prime.

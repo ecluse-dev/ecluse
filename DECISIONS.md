@@ -2211,3 +2211,10 @@ restent révisables par le mainteneur.
       civilité, part en clair à 100 % (« que B a », « , B a ») ; il relève de la même question au mainteneur que le nom
       seul (décision 129) et attend sa réponse.
 
+131. **Fusions du 12 décembre, 20 h (décision du pilote, révisable).**
+    - #1005 (P2-608) est fusionnée après CI.
+    - #999 (P2-602) est fusionnée après sa reprise 1 (« rien de bloquant » : 1 document sain long sur 13 refusé, les
+      200 pages de glyphes placés un à un, écrit dans LIMITES.md ; pages d'un caractère refusées avant 1,3 s).
+    - Les contournements du budget par document relevés par la sonde deviennent P2-609 (Type3), P2-610 (ombres `sh`) et
+      P2-611 (changements de police).
+
