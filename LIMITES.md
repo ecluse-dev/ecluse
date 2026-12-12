@@ -3024,6 +3024,16 @@ par appel à 2 000 documents pour un texte sans crochet, 3,3 ms pour un texte qu
 contient un. `Apercu.risque`, qui copie l'état du dossier, coûte environ 3 ms à
 100 documents, 6 ms à 1 000 et 105 ms à 5 000 (copie de l'état, non optimisée).
 
+**Mot courant capitalisé après « avec » ou un mot du récit : masqué à tort, accepté (P2-545, #924, décision 114).**
+Forme : « avec », « puis », « ensuite », « aussi » ou « enfin », puis un seul mot qui commence par une majuscule suivie de
+minuscules. Ce mot est masqué comme nom, y compris quand c'est un mot d'usage (« Elle est venue avec Patience » :
+`Patience` part sous un jeton `[NOM`). Cause : rien ne distingue « avec Patience » de « avec Ferrandou » (même gabarit,
+même casse) ; sans cette règle, 79/80 noms isolés restaient en clair (P2-543). Principe 0 : une fuite de nom pèse plus
+qu'un sur-masquage. Écartés : jours et mois, sigles, types d'établissement, grandes communes, particules, mots des
+listes d'exclusion (verbes conjugués, statuts, mots de rôle…). Hors de la règle : le mot écrit en minuscules (« avec
+ferrandou » reste en clair, 80/80 en minuscules) ou en capitales. Sur les 80 textes « mots d'usage » du corpus de P2-543
+(chemin `Ecluse.redact`, graine 42), 80/80 sont masqués à tort ; le chiffre dit ces 20 mots et ce gabarit, pas le français.
+
 ## 6. Hors périmètre v0
 
 - Généralisation **automatique** du texte envoyé : le moteur ne généralise
