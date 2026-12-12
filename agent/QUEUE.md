@@ -641,7 +641,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-571 | mesure | PDF : coût par lexème exécuté (formulaire ré-exécuté, glyphe Type3, contenu de page, motif) | P2-564 | fusionnée |
 | P2-572 | code | PDF : faux refus de la règle de #921 pour une taille de police nulle ou une chaîne vide (E11, E12 de la sonde) | P2-564 | fusionnée |
 | P2-573 | doc | LIMITES.md : sur-masquage accepté de #945 (étiquettes, mots d'usage, catégories et sigles derrière un type d'établissement) et de #924 (étiquette de formulaire après un introducteur), avec les taux des sondes | — | fusionnée |
-| P2-574 | code | PDF : un lexème de tracé de glyphe Type3 compté au prix d'un `q Q` fait refuser 10 témoins sains sur 16 (« Type3 en tracés », sonde de #943) ; pondérer par famille d'opérateurs | P2-564 | à faire |
+| P2-574 | code | PDF : un lexème de tracé de glyphe Type3 compté au prix d'un `q Q` fait refuser 10 témoins sains sur 16 (« Type3 en tracés », sonde de #943) ; pondérer par famille d'opérateurs | P2-564 | fusionnée |
 | P2-575 | code | Nom après « et » en fin de liste (« avec Mme Brisemotte et Ferrandou » → « Ferrandou » en clair) ; règle qui AJOUTE du masquage | — | fusionnée |
 | P2-576 | mesure | Type d'établissement + mot en minuscules masqué à tort sur main (« au centre jeudi ») : taux par type et par famille de mots | — | fusionnée |
 | P2-577 | doc | LIMITES.md : sur-masquage accepté de #949 (prénoms en minuscules, fêtes, mots d'usage avant un nom) et de #956 (mots d'usage et sigles après « nom », « patient »…, étiquettes de formulaire), avec les taux des sondes | — | fusionnée |

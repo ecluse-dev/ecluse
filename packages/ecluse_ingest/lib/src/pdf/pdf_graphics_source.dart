@@ -408,13 +408,15 @@ final class _Open implements PdfOpenDocument {
   /// la nomme est refusée, et le document avec elle.
   final Set<CosDictionary> _type3Judged = Set.identity();
 
-  /// Lexèmes de chaque procédure de glyphe Type3 mesurée (P2-555), pour le
+  /// Lexèmes de chaque procédure de glyphe Type3 mesurée (P2-555), pondérés
+  /// par famille d'opérateurs, à la première exécution sur une page et aux
+  /// suivantes ([glyphCost], P2-574), pour le
   /// document, comptés sur les octets de la mesure : une procédure reprise
   /// du cache sur une page suivante n'est ni redécodée ni relue. Compte
   /// arrêté juste au-dessus du budget d'une page : il suffit à refuser sur
   /// toute page, et le lexique ne relit jamais plus d'un million de
   /// lexèmes d'un glyphe de 30 Mo.
-  final Map<CosStream, int> _glyphTokens = Map.identity();
+  final Map<CosStream, GlyphCost> _glyphTokens = Map.identity();
 
   /// Code → procédure de glyphe de chaque police Type3, par `/Encoding
   /// /Differences` (P2-555), pour le document.
@@ -800,8 +802,8 @@ final class _Open implements PdfOpenDocument {
                       // Lexèmes de la procédure (P2-555), sur les octets de
                       // la mesure.
                       _glyphTokens[stream] ??= bytes == null
-                          ? 0
-                          : contentTokenCount(bytes, _maxTokens + 1);
+                          ? (first: 0, again: 0)
+                          : glyphCost(bytes, _maxTokens + 1);
                       if (type3CitesResource ||
                           _glyphCites.containsKey(stream)) {
                         return;
@@ -1256,7 +1258,9 @@ final class _Open implements PdfOpenDocument {
           : null,
       glyph: (stream) => _glyphTokens[stream] ??= () {
         final bytes = glyphBytes(stream);
-        return bytes == null ? 0 : contentTokenCount(bytes, _maxTokens + 1);
+        return bytes == null
+            ? (first: 0, again: 0)
+            : glyphCost(bytes, _maxTokens + 1);
       }(),
       glyphPaints: (stream) => paints[stream] ??= () {
         final bytes = glyphBytes(stream);
@@ -1967,6 +1971,155 @@ void stringByteCounts(Uint8List bytes, List<int> counts) {
   }
 }
 
+/// Coût de la procédure de glyphe [bytes], en lexèmes pondérés par famille
+/// d'opérateurs (P2-574, décision 117) : [GlyphCost.first] pour sa première
+/// exécution sur une page, [GlyphCost.again] pour chaque exécution
+/// suivante, l'un et l'autre arrêtés au-dessus de [limit].
+///
+/// Le budget de la page (`maxTokensPerPage`) admet au pire un million de
+/// `q` isolés (pièges de #943) : 0,36 µs par lexème ré-exécuté, 0,57 µs à
+/// la première exécution, mesurés sur `pdf_graphics` 16.2.0 (budget levé,
+/// glyphe de 40 000 groupes en 1 et 21 tailles, ou 8 glyphes distincts
+/// affichés une fois ; reprise de #957). Les poids visent ce prix-là :
+///
+/// - une **ré-exécution** (glyphe déjà analysé sur la page, état nouveau)
+///   coûte 0,46 à 0,65 µs par remplissage avec son tracé (`m l f`,
+///   `m l l h f`, `re f`, `m c h f`, `m l l l h f`), dont 20 à 60 ns par
+///   lexème de construction. La construction d'un tracé **rempli** (`f`,
+///   `F`, `f*`) ou fermé par `n` hors découpage compte un vingtième par
+///   lexème, `re` comme `m l l l h` qu'il abrège (13 vingtièmes avec ses
+///   nombres), le remplissage 12 vingtièmes : 0,43 à 0,56 µs par lexème
+///   pondéré. Un tracé tracé (`S`, `s`), rempli et tracé (`B`, `b`…),
+///   découpé (`W`) ou jamais peint garde le prix plein (`re B` : 1,0 µs
+///   par groupe, que le rabais du tracé ramenait à 0,8 µs par lexème) ;
+/// - la **première** exécution décode et analyse la procédure (cache
+///   d'opérations de la bibliothèque, par page) : 0,17 à 0,25 µs par
+///   lexème. Elle ajoute 7 vingtièmes par lexème au coût d'une
+///   ré-exécution, sans dépasser le prix plein : un glyphe affiché une
+///   fois compte au plus comme sur `main`. Sans ce supplément (première
+///   tête de #957), 8 glyphes distincts de 150 000 `re f` affichés une
+///   fois, refusés sur `main` en moins de 120 ms, étaient lus en 4 à 5 s.
+///
+/// Les témoins « Type3 en tracés » de la sonde de #943 (`m l l h f`, 26
+/// glyphes de 1 000 à 8 000 lexèmes en 5 à 40 tailles) passent sous le
+/// budget : E8000 × 40 compte environ 0,91 M.
+///
+/// Un lexème régulier qui commence comme un nombre et se poursuit hors de
+/// `0-9 . + -` (`1e12`, `2e6`) compte pour deux : le nombre, puis un
+/// opérateur inconnu au prix plein, comme les lit `pdf_cos` 16.2.0 (reprise
+/// 2 de #957). Vu comme un seul nombre, il était rabattu au tarif d'une
+/// coordonnée : des courbes `1e12 1e12 -1e12 1e12 1 0 c`, refusées sur
+/// `main`, étaient lues en 1,1 à 12 s. En nombres valides (entiers de 13
+/// chiffres, réels de 17 chiffres), la même construction coûte comme en
+/// petites coordonnées.
+///
+/// Compté dans le même passage que [contentTokenCount], sur les octets de
+/// la mesure (ni second décodage ni second lexique : sonde sur #859). Le
+/// rabais ne porte que sur les opérateurs au niveau des opérations (hors
+/// tableau, dictionnaire et image en ligne) et sur les nombres qui les
+/// précèdent, au plus autant que l'opérateur en lit (`c` : 6, `m` : 2…) ;
+/// tout autre lexème garde le prix plein. Le compte s'arrête quand le coût
+/// de la première exécution dépasse [limit] : la page est alors refusée
+/// dès cette exécution.
+GlyphCost glyphCost(Uint8List bytes, int limit) {
+  final w = _GlyphWeights();
+  final n = _countTokens(bytes, limit, w);
+  int units(int twentieths) {
+    final u = (twentieths + _full - 1) ~/ _full;
+    return u > limit ? limit + 1 : u;
+  }
+
+  final again = _full * n - w.discount;
+  final first = again + _parseWeight * n;
+  return (
+    first: units(first < _full * n ? first : _full * n),
+    again: units(again),
+  );
+}
+
+/// Coût d'une procédure de glyphe ([glyphCost]).
+typedef GlyphCost = ({int first, int again});
+
+/// Poids de [glyphCost], en vingtièmes de lexème : prix plein, lexème de
+/// construction de tracé peint, supplément de `re` (4 segments et une
+/// fermeture), remplissage, analyse à la première exécution.
+const int _full = 20,
+    _pathWeight = 1,
+    _rectExtra = 8,
+    _fillWeight = 12,
+    _parseWeight = 7;
+
+/// Rabais de [glyphCost] en cours de compte : acquis, et en attente sur le
+/// tracé en construction (acquis s'il est rempli, perdu s'il est tracé,
+/// découpé ou jamais peint).
+final class _GlyphWeights {
+  int discount = 0;
+  int pending = 0;
+  bool clip = false;
+
+  /// Opérateur [bytes] (`start`, `len`) précédé de [numbers] nombres.
+  void onOperator(Uint8List bytes, int start, int len, int numbers) {
+    final arity = _pathArity(bytes, start, len);
+    if (arity > 0 || (arity == 0 && bytes[start] == 0x68)) {
+      // m, l, c, v, y, re, h : construction.
+      pending +=
+          (_full - _pathWeight) * (1 + (numbers < arity ? numbers : arity));
+      if (arity == 4 && len == 2) pending -= _rectExtra;
+      return;
+    }
+    final b = bytes[start];
+    if (_isFillOp(bytes, start, len)) {
+      discount += pending + _full - _fillWeight;
+    } else if (len == 1 && b == 0x6E) {
+      // n : tracé fermé sans peinture ; rabattu hors découpage.
+      if (!clip) discount += pending + _full - _pathWeight;
+    } else if (b == 0x57 && (len == 1 || bytes[start + 1] == 0x2A)) {
+      // W, W* : découpage.
+      clip = true;
+      return;
+    } else if (!_isPaintOp(bytes, start, len)) {
+      // Autre opérateur : le tracé en cours reste en attente.
+      return;
+    }
+    pending = 0;
+    clip = false;
+  }
+}
+
+/// Octet d'un nombre pour le lexique de `pdf_cos` 16.2.0 : chiffre, point
+/// ou signe.
+bool _isNumberByte(int b) =>
+    (b >= 0x30 && b <= 0x39) || b == 0x2E || b == 0x2B || b == 0x2D;
+
+/// `S`, `s`, `B`, `B*`, `b`, `b*` : peinture qui trace.
+bool _isPaintOp(Uint8List bytes, int start, int len) {
+  final b = bytes[start];
+  if (len == 1) return b == 0x53 || b == 0x73 || b == 0x42 || b == 0x62;
+  return len == 2 && (b == 0x42 || b == 0x62) && bytes[start + 1] == 0x2A;
+}
+
+/// Nombres rabattus au plus pour un opérateur de construction de tracé
+/// (opérandes qu'il lit) ; les autres gardent le prix plein.
+int _pathArity(Uint8List bytes, int start, int len) {
+  final b = bytes[start];
+  if (len == 1) {
+    return switch (b) {
+      0x6D || 0x6C => 2, // m, l
+      0x63 => 6, // c
+      0x76 || 0x79 => 4, // v, y
+      0x68 || 0x6E => 0, // h, n
+      _ => -1,
+    };
+  }
+  if (len == 2 && b == 0x72 && bytes[start + 1] == 0x65) return 4; // re
+  return -1;
+}
+
+/// `f`, `F` ou `f*`.
+bool _isFillOp(Uint8List bytes, int start, int len) =>
+    (len == 1 && (bytes[start] == 0x66 || bytes[start] == 0x46)) ||
+    (len == 2 && bytes[start] == 0x66 && bytes[start + 1] == 0x2A);
+
 /// Nombre de lexèmes d'un flux de contenu [bytes] (P2-503) : opérateurs,
 /// nombres, noms, chaînes littérales et hexadécimales, délimiteurs de
 /// tableau (`[`, `]`), de dictionnaire (`<<`, `>>`) et accolades, comptés
@@ -2004,8 +2157,16 @@ void stringByteCounts(Uint8List bytes, List<int> counts) {
 /// bibliothèque exécute (le témoin `gros_q_30Mo` ainsi précédé épuisait la
 /// mémoire sans refus). Un test tiré au hasard compare ce compte au nombre
 /// d'opérations que lit le curseur de la bibliothèque : il doit le majorer.
-int contentTokenCount(Uint8List bytes, int limit) {
+int contentTokenCount(Uint8List bytes, int limit) =>
+    _countTokens(bytes, limit, null);
+
+/// [contentTokenCount] ; avec [weights], y tient le rabais de [glyphCost]
+/// en vingtièmes, et arrête le compte quand le coût pondéré d'une première
+/// exécution atteint [limit].
+int _countTokens(Uint8List bytes, int limit, _GlyphWeights? weights) {
   final n = bytes.length;
+  // Nombres lus depuis le dernier opérateur, au niveau des opérations.
+  var numbers = 0;
   // Table de classes des octets (1 blanc, 2 délimiteur, 0 régulier) : une
   // lecture par octet plutôt qu'une suite de comparaisons.
   final cls = _lexClass;
@@ -2025,7 +2186,11 @@ int contentTokenCount(Uint8List bytes, int limit) {
   // trouvée (ou -1 : aucune après le départ).
   var jpegFrom = n + 1;
   var jpegAt = -1;
-  while (i < n && count < limit) {
+  while (i < n &&
+      (weights == null
+          ? count < limit
+          : (_full + _parseWeight) * count - weights.discount < _full * limit ||
+              count < limit)) {
     final b = bytes[i];
     if (cls[b] == 1) {
       i++;
@@ -2098,6 +2263,33 @@ int contentTokenCount(Uint8List bytes, int limit) {
       }
       count++;
       final len = i - start;
+      if (weights != null && !image && arrays == 0 && dicts == 0) {
+        if (b == 0x2B || b == 0x2D || b == 0x2E || (b >= 0x30 && b <= 0x39)) {
+          numbers++;
+          // Le lexique de `pdf_cos` 16.2.0 arrête un nombre au premier octet
+          // hors de `0-9 . + -` : `1e12` y est le nombre `1` suivi de
+          // l'opérateur inconnu `e12`, exécuté au prix plein (reprise 2 de
+          // #957 : des « courbes » `1e12 1e12 -1e12 1e12 1 0 c`, comptées
+          // 0,35 lexème, coûtaient 1,1 à 1,4 µs). La suite compte donc comme
+          // un lexème de plus, opérateur, jamais rabattu sauf s'il nomme
+          // lui-même un opérateur de tracé (`10re`).
+          var p = start + 1;
+          while (p < i && _isNumberByte(bytes[p])) {
+            p++;
+          }
+          if (p < i) {
+            count++;
+            if (!_isLiteralKeyword(bytes, p, i - p)) {
+              weights.onOperator(bytes, p, i - p, numbers);
+            }
+            numbers = 0;
+          }
+        } else if (b != 0x2F && !_isLiteralKeyword(bytes, start, len)) {
+          // Opérateur : rabais de [glyphCost].
+          weights.onOperator(bytes, start, len, numbers);
+          numbers = 0;
+        }
+      }
       // Chemin rapide : hors dictionnaire d'image, seul un lexème de deux
       // octets (`BI`, `ID`) peut changer l'état.
       if (!image && len != 2) continue;
