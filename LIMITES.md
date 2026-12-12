@@ -4085,6 +4085,99 @@ ancien, non mesuré.
 reconstruits d'après leur description ; aucun PDF réel n'a été essayé. La mémoire de lecture n'a pas été mesurée pour #921.
 Un refus de la partie D ou E est un refus **avec motif** (règle 4) : aucun texte n'est perdu sans le dire.
 
+### Fusions de la nuit du 12 décembre 2026 : sur-masquage de #945 et de #924 (P2-573, décision 116)
+
+La décision 116 accepte, au titre du principe 0, deux sur-masquages fusionnés dans la nuit du 12 décembre : celui de
+#945 (nom d'établissement derrière un type en minuscules, partie F) et celui de #924 (nom capitalisé après « avec » ou un
+mot du récit, partie G, qui complète la ligne de P2-545 écrite plus haut). Chaque ligne donne sa forme, un exemple
+synthétique, le taux de la sonde, la PR et la décision. **Aucune promesse nouvelle** : une forme qui n'est pas écrite
+ici comme masquée ne l'est pas, et une forme écrite ici n'est pas garantie de l'être (les listes de mots et les gabarits
+sont fixes). Tous les exemples sont inventés. Chemin mesuré partout : `Ecluse.redact` sans option, c'est-à-dire ce que
+reçoit le LLM ; la plupart des phrases d'exemple ont été rejouées sur `main` (`874592d`) pour cette page ; les autres, et tous les taux, viennent des sondes et ne sont pas rejoués. Le texte reste restaurable
+(`Ecluse.restore` exact sur toutes les phrases des deux sondes) ; le LLM reçoit un jeton à la place du mot.
+
+**Lire les taux.** « Sonde » = sonde indépendante de la PR, comptée en cas de faux positif nouveau sur la tête seulement
+(masqué sur la tête, lisible sur la base). Les familles sont de 10 à 20 phrases : un taux dit ces mots et ces gabarits,
+pas le français, et pas un dossier réel. Aucune des deux sondes n'a trouvé de régression (aucun caractère masqué sur la
+base ne passe en clair sur la tête).
+
+#### F. Sur-masquage de #945 : nom derrière un type en minuscules (P2-557, décision 116)
+
+Contexte. #945 lit sept types écrits en minuscules (hôpital, lycée, crèche, école, centre, collège, institut, avec leur
+forme sans accent) suivis d'un mot capitalisé comme un nom d'établissement. Un mot capitalisé après le type est, par
+construction, un nom candidat : seule une **liste fermée de mots de catégorie** (Ville, Primaire, Maternelle, Public,
+Médical, Social…) l'écarte. Tout mot qui n'y figure pas est masqué avec le type. Principe 0 : un nom d'établissement
+laissé en clair (231 caractères sur 254 sur `main`, mesure de P2-556) pèse plus que ces mots.
+
+| # | Forme | Exemple synthétique | PR, tâche | Décision | Taux (sonde ; PR) |
+|---|---|---|---|---|---|
+| F1 | Mot de **catégorie hors de la liste fermée** | « Il va au centre Aquatique le samedi. » → `Il va au [ETABLISSEMENT_1] le samedi.` ; « centre Dentaire », « hôpital Militaire », « école Normale » | #945 (P2-557) | 116 | sonde 16/20 (80 %) ; PR 294/336 (87,5 %) |
+| F2 | **Mot d'usage** capitalisé derrière le type (adverbe, formule, point cardinal, mot de politique) | « Il est au centre Aujourd'hui. » ; « centre Nord », « centre Gauche », « hôpital Urgent » | #945 (P2-557) | 116 | sonde 12/14 (86 %) ; PR, mot outil capitalisé 126/210 (60 %) |
+| F3 | Mot d'usage qui **suit** le type et est absorbé avec lui, le reste de la phrase est lu | « Il dort à la crèche Puis il joue. » → `Il dort à la [ETABLISSEMENT_1] il joue.` | #945 (P2-557) | 116 | compris dans F2 (« Ensuite », « Puis », « Bonjour », « Merci ») |
+| F4 | **Sigle** d'établissement ou de formation derrière le type | « Formation à l'école IFSI. » ; « institut IME », « collège SEGPA » | #945 (P2-557) | 116 | sonde 3/11 (27 %) |
+| F5 | **Jour ou mois** hors de la liste des mois : « Mars » est aussi un lieu (P2-463) | « Réunion à l'école Mars ou Avril. » → `Réunion à l'[ETABLISSEMENT_1] ou Avril.` | #945 (P2-557) | 116 | sonde 1/11 (9 %) ; PR 12/210 (5,7 %), tous « Mars » |
+| F6 | **Étiquette de formulaire** derrière le type, suivie de sa donnée : l'étiquette est absorbée dans le jeton d'établissement, la donnée reste masquée | « Accueil au centre Adresse 12 rue des Lilas » → `Accueil au [ETABLISSEMENT_1] [ADRESSE_1]` ; « Inscrit à l'école Née le 03/04/2012 » → `… l'[ETABLISSEMENT_1] le [DATE_NAISSANCE_1]` (« Née » disparaît) | #945 (P2-557) | 116 | sonde 10/11 (91 %) : Adresse, Tél, Née, Nir, Date, Téléphone, Mail, Né, DDN, Portable |
+| F7 | **Commune** derrière le type : masquée, mais sous le type `etablissement` et non comme lieu | « Il va au centre Quernaud. » → `Il va au [ETABLISSEMENT_1].` | #945 (P2-557) | 116 | sonde 10/10 mal typés (le texte est masqué, seul le type du jeton est faux) |
+| F8 | **Nom de personne ou titre collé** après le nom d'établissement : absorbé dans l'empan d'établissement | « au centre Les Grives Saint-Clair Morvillier. » → `au [ETABLISSEMENT_1].` | #945 (P2-557) | 116 | observé par la sonde sur quelques phrases, non chiffré par famille |
+
+**Conséquence de F6, F7 et F8.** Rien ne part en clair, mais le **type du jeton est faux** (établissement au lieu de
+commune, nom ou étiquette) : le pseudonyme d'une personne absorbée dans F8 n'est plus celui qu'elle reçoit ailleurs dans
+le texte, et l'étiquette de F6 n'est plus lisible par le LLM. La restauration reste exacte.
+
+**Ce que #945 ne change pas.** Le mot de catégorie de la liste fermée n'est pas lu : « centre Ville », « école Primaire »
+(0 faux positif sur 336 témoins de la PR, 0/10 sur la sonde). Le témoin sans nom (type seul, « elle travaille à l'école, en
+équipe de jour ») : 0 faux positif nouveau sur 35 témoins de la PR, 0/14 sur la sonde, 0/1 110 sur les corpus existants
+rejoués. « foyer », « clinique » et « résidence » gardent leur lecture d'avant. Mais ces témoins ne mettent pas de mot
+capitalisé derrière le type : le critère de la fiche (10 %) est tenu sans avoir été mis à l'épreuve sur ce motif. La
+garde de couverture (0 document moins masqué, 0 plus masqué) ne contient pas non plus ce motif.
+
+**Reste en clair, inchangé par #945** (fuites, pas du sur-masquage ; sonde et PR) : le nom coupé au deuxième connecteur
+(« lycée Bois de la Garenne » : « de la » coupe le nom, comme pour « Foyer Bois de la Garenne » sur `main`) ; « Val
+d'Ormont » (« d'Ormont » reste en clair, base comme tête) ; le nom qui commence par une minuscule (« côte Verte ») ; le
+trait d'union ou l'espace insécable entre le type et le nom (« lycée-Grand Fougeret ») ; les formes à initiale capitale
+« École », « Crèche », « Collège », « Institut » en début de phrase, non ajoutées. Un faux positif plus ancien subsiste
+aussi sur `main` avec ou sans #945 : « au centre jeudi », « à l'hôpital ferme » sont masqués (type + mot en minuscules lu
+par un autre détecteur). Aucune règle qui retire du masquage n'est inscrite (décisions 94 et 107).
+
+#### G. Sur-masquage de #924 : nom capitalisé après « avec » ou un mot du récit (P2-545, décisions 114 et 116)
+
+Contexte. La ligne « Mot courant capitalisé après « avec » ou un mot du récit » (§ 5.5, P2-545, décision 114) donne la
+forme générale et le chiffre du corpus de P2-543 (mots d'usage : 80/80). Cette partie ajoute les familles que la sonde de
+#924 a relevées autour d'elle (453 phrases, 140 témoins). Forme commune : « avec », « puis », « ensuite », « aussi » ou
+« enfin », puis un mot qui commence par une majuscule suivie de minuscules, masqué sous `[NOM`. Cause : rien ne distingue
+« avec Patience » de « avec Ferrandou » (même gabarit, même casse).
+
+| # | Forme | Exemple synthétique | PR, tâche | Décision | Taux (sonde) |
+|---|---|---|---|---|---|
+| G1 | **Mot d'usage** capitalisé (nom commun devenu prénom ou qualité) | « Elle est venue avec Patience. » → `Elle est venue avec [NOM_1].` ; « Courage » | #924 (P2-545) | 114, 116 | 12/12 ; corpus de P2-543 : 80/80 |
+| G2 | **Étiquette de formulaire** après l'introducteur, suivie de sa donnée : le libellé part en `[NOM`, la donnée reste masquée | « Formulaire rempli avec Adresse 12 rue des Lilas 25000 Besançon. » → `… avec [NOM_1] [ADRESSE_1].` ; « puis Tél 06… », « aussi Nir 2 84… », « ensuite Née le… » | #924 (P2-545) | 114, 116 | 12/12 (Adresse, Tél, Nir, Née, Email, Téléphone, Domicile, Portable, Mail, Date, Contact, Naissance). **Seule famille que la sonde a renvoyée « à arbitrer »** ; la décision 116 l'accepte. Sans introducteur : 0/12, inchangé |
+| G3 | **Médicament** capitalisé | « Elle est venue avec Doliprane ce matin. » → `… avec [NOM_1] ce matin.` ; « Haldol » | #924 (P2-545) | 114, 116 | 10/10 |
+| G4 | **Logiciel ou fête** capitalisé | « Le groupe est parti, puis Word est rentré. » ; « Teams », « Pâques » | #924 (P2-545) | 114, 116 | 9/10 |
+| G5 | **Sigle en casse mixte** absent des listes | « Le soir, aussi Samu est passé. » (Cpam, Mdph, Ehpad, Caf, Ars ne sont pas masqués) | #924 (P2-545) | 114, 116 | 1/16 |
+| G6 | **Mot de liaison capitalisé** qui suit l'introducteur | « Enfin Bref, il est rentré. » → `Enfin [NOM_1], il est rentré.` ; « Puis Encore », « Ensuite Voilà », « Aussi Bien » | #924 (P2-545) | 114, 116 | 4/4 |
+| G7 | **Mot de lieu ou d'organisme** capitalisé devant un nom : « Pharmacie », « Maison », « Mutuelle » sont masqués en même temps que le nom qui suit (le nom est un gain) | « Puis Pharmacie Ferrandou. » → `Puis [NOM_1].` | #924 (P2-545) | 114, 116 | relevé, non chiffré par famille |
+| G8 | **Commune ou établissement** capitalisé après l'introducteur : masqué sous `[NOM`, pas sous `[ADRESSE` ni `[ETABLISSEMENT` | « Elle est venue avec Vesoul ce matin. » → `… avec [NOM_1] ce matin.` ; « Avec Saint-Ferrandou Hôpital, 25000. » → `Avec [NOM_1] Hôpital, 25000.` | #924 (P2-545) | 114, 116 | communes : 9/12 mal typées ; les grandes communes sont écartées. Une commune collée à un nom est fondue en un seul `[NOM` |
+
+**Ce que #924 ne change pas.** Jours et mois : 0/22 sur la sonde, 0/160 sur P2-543. Témoin sans nom **sans** mot
+capitalisé : 0/10 sur la sonde, 0/160 sur P2-543 (avec un mot courant capitalisé, 4/4 : ligne G6). Professions 0/10, types
+d'établissement 0/10, étiquettes de formulaire sans introducteur 0/12. Les noms de personnes masqués sur `main` ne passent
+pas en clair (0 caractère perdu sur 453 phrases et 800 textes). La garde de couverture donne 0 document moins masqué, 0
+plus masqué, mais les corpus du dépôt ne contiennent pas le gabarit « avec Nom » : elle ne prouve que l'absence d'effet de
+bord.
+
+**Reste en clair, hors de la règle** (fuites, pas du sur-masquage ; sonde de #924) : le nom en **minuscules** (« avec
+ferrandou », 20/20 en clair) ou en **capitales** (« avec FERRANDOU », 20/20) ; l'introducteur en capitales (« AVEC
+Ferrandou ») ; le saut de ligne ou le tiret entre l'introducteur et le nom ; l'apostrophe (« O'Ferrandou », « d'Ferrandou ») ;
+l'initiale hors de la plage `À-Þ` (« Œtinger », « Ćorović ») ; la majuscule au milieu du mot (« FerranDou ») ; la
+particule ou le mot écarté devant le nom (« Avec De Ferrandou », « avec Mars Ferrandou », « avec Infirmière Ferrandou »,
+dont le nom qui suit n'est pas repris) ; le nom au-delà du troisième mot ; le second nom après « de », « / » ou « & » ; le
+nom en fin de liste après « et » (« … Mme Brisemotte et Ferrandou »), « et » n'étant pas un introducteur ; le prénom
+(« Josiane ») qui suit un nom masqué. Aucune règle qui retire du masquage n'est inscrite (décisions 94 et 107).
+
+**Ce que ces deux parties ne disent pas.** Les mesures viennent de gabarits courts et de listes de mots fixes ; aucun
+texte réel n'a été essayé (règle 1). Le coût en temps de la règle de #924 sur de gros textes n'est pas mesuré à part. Un
+texte sans casse (tout en minuscules ou en capitales) reste hors de #924 : voir la partie C pour #929.
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**
