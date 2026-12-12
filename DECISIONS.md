@@ -2142,3 +2142,11 @@ restent révisables par le mainteneur.
     - #971 (P2-583) est fusionnée après CI.
     - Les propositions de l'agent A (comptes rendus de #970 et #971) deviennent P2-589, P2-590 (agent C) et P2-591 (agent A).
 
+123. **Fusions du 12 décembre, 9 h 30 (décision du pilote, révisable).**
+    - #965 (P2-579) est fusionnée : 2e passage de la sonde sans régression ; R01 à R04 refusés en moins de 50 ms.
+      Le défaut ancien S1/S2 (taille ou couleur rétablie par un `Q` en trop) devient P2-592.
+    - #976 (P2-587) est fusionnée (« rien de bloquant », 46/46 PDF sains). La perte résiduelle par formulaire partagé sans
+      /Resources devient P2-593 ; le motif `texte_taille_nulle` est documenté par P2-594.
+    - #977 (P2-591) est fusionnée après CI. Ses propositions ne sont pas retenues : la première recoupe P2-589 (plafond
+      à 2 000 000 d'affichages par page, #978), la seconde mesure une zone que ce plafond rend sans objet.
+
