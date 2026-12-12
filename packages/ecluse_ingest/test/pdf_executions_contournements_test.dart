@@ -573,16 +573,29 @@ void main() {
           "<> ' 0 0 <> \""
         ),
       };
+      // P2-587 (décision 120, règle 4) : une chaîne non vide affichée en
+      // taille nulle n'est pas extraite par la bibliothèque ; ces trois PDF
+      // ne sont plus lus sans elle, mais refusés avec motif, toujours sans
+      // exécuter la cellule et en moins de 1 s.
+      const tailleNulle = {
+        'E11 : police incorporée de taille 0, 50 Tj',
+        'taille 0.0 (réel), 50 TJ',
+        'taille absente (lue 0 par la bibliothèque)',
+      };
       for (final MapEntry(key: nom, value: (choix, remplissage))
           in sains.entries) {
-        test('$nom : lu en moins de 1 s', () async {
+        final refus = tailleNulle.contains(nom);
+        test('$nom : ${refus ? 'refusé' : 'lu'} en moins de 1 s', () async {
           final pdf = _piege50(choix, remplissage);
+          final attendu = refus
+              ? equals(pdfRefusalZeroSizeText)
+              : startsWith('texte:Patient ZORGLUB Norbert');
           final (code, w) = _lire(pdf);
-          expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
+          expect(code, attendu);
           // Aucun remplissage relevé : le motif compte pour un (1 + 3 × 4 681).
           expect(w.formExecutions, 1 + 3 * 4681);
           final (verdict, duree) = await ingestionSousDelai(pdf);
-          expect(verdict, startsWith('texte:Patient ZORGLUB Norbert'));
+          expect(verdict, attendu);
           expect(duree, lessThan(const Duration(seconds: 1)));
         });
       }

@@ -10,6 +10,7 @@ final class PdfPageInfo {
     required this.hasImage,
     required this.hasInvisibleText,
     this.hasTextOperators = false,
+    this.hasZeroSizeText = false,
   });
 
   /// Texte extrait, tel quel (aucune transformation : les offsets des
@@ -34,6 +35,12 @@ final class PdfPageInfo {
   /// extrait vide, c'est une police illisible (sans table `ToUnicode`) :
   /// du texte est là, l'extracteur n'a pas su le lire.
   final bool hasTextOperators;
+
+  /// Le contenu de la page (ou un formulaire, ou une cellule de motif qu'il
+  /// exécute) affiche une chaîne non vide en taille de police nulle, ou
+  /// avant toute police : la bibliothèque ne l'extrait pas (P2-587, sonde
+  /// de #955). Le texte serait perdu sans trace ; le document est refusé.
+  final bool hasZeroSizeText;
 }
 
 /// Éléments hors du texte de page, que l'ingestion ne lit pas : ils peuvent
