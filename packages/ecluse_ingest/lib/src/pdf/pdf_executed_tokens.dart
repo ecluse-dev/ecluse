@@ -158,14 +158,17 @@ final class PdfExecutedTokens {
   /// nombreuses (P2-598, voir [_cellChars]).
   int _chars = 0;
 
+  /// Opérateurs `sh` exécutés jusqu'ici (P2-610, [shadings]).
+  int _shadings = 0;
+
   /// Opérateurs `Tf` exécutés jusqu'ici (P2-611, [fontSets]).
   int _fontSets = 0;
 
   /// Profondeur d'exécution de cellules de motif par [_paint] (P2-598).
   int _inCell = 0;
 
-  final Map<String, (int, int, int, int, int, int)> _memo =
-      <String, (int, int, int, int, int, int)>{};
+  final Map<String, (int, int, int, int, int, int, int)> _memo =
+      <String, (int, int, int, int, int, int, int)>{};
   final Map<CosStream, List<_Op>> _ops = Map.identity();
   final Map<Object, int> _ids = Map.identity();
   final Set<CosStream> _active = Set.identity();
@@ -182,6 +185,10 @@ final class PdfExecutedTokens {
   /// compris : le budget du document les pèse (P2-602, reprise 1 de #999).
   int get shows => _shows;
   int get chars => _chars;
+
+  /// Opérateurs `sh` exécutés, rejeux de formulaires et de cellules compris :
+  /// le budget du document les pèse (P2-610).
+  int get shadings => _shadings;
 
   /// Opérateurs `Tf` exécutés, rejeux de formulaires et de cellules compris :
   /// le budget du document pèse les chargements de police (P2-611).
@@ -303,7 +310,7 @@ final class PdfExecutedTokens {
             // pile (reprise 1 de P2-579), sans autre effet.
             if (op != 'n') ops.add(_Op.stroke);
           case 'sh':
-            ops.add(_Op.stroke);
+            ops.add(_Op.shading);
           case 'q':
             ops.add(_Op.q);
           case 'Q':
@@ -534,6 +541,8 @@ final class PdfExecutedTokens {
           _gs(o, resources, w());
         case 'f':
           _paint(s, op.box);
+        case 'sh':
+          _shadings++;
         case 'Tj':
           _show(o.isEmpty ? null : o.first, s, tm, resources);
         case "'":
@@ -568,7 +577,7 @@ final class PdfExecutedTokens {
           w()
             ..hScaleUnknown = true
             ..geometryUnknown = true;
-        case 'gs' || 'f' || 'S' || 'Tj' || 'TJ' || "'" || '"':
+        case 'gs' || 'f' || 'S' || 'sh' || 'Tj' || 'TJ' || "'" || '"':
           unsafeBelow = saved.length;
       }
     }
@@ -1000,7 +1009,8 @@ final class PdfExecutedTokens {
     if (known != null) {
       _shows += known.$3;
       _chars += known.$4;
-      _fontSets += known.$6;
+      _shadings += known.$6;
+      _fontSets += known.$7;
       _add(known.$1, known.$2);
       _addGlyphShows(known.$5);
       return;
@@ -1010,6 +1020,7 @@ final class PdfExecutedTokens {
     final shows0 = _shows;
     final chars0 = _chars;
     final glyphShows0 = _glyphShows;
+    final shadings0 = _shadings;
     final fontSets0 = _fontSets;
     final newKey0 = _newKeyTokens;
     final bytes = content.bytes;
@@ -1072,6 +1083,7 @@ final class PdfExecutedTokens {
       _shows - shows0,
       _chars - chars0,
       _glyphShows - glyphShows0,
+      _shadings - shadings0,
       _fontSets - fontSets0,
     );
   }
@@ -1094,9 +1106,13 @@ final class _Op {
   static const bigQ = _Op('Q', <CosObject>[]);
   static const bt = _Op('BT', <CosObject>[]);
 
-  /// Trait ou `sh` : ne compte rien, peut exécuter un contenu imbriqué
-  /// (reprise 1 de P2-579, voir [PdfExecutedTokens._exec]).
+  /// Trait : ne compte rien, peut exécuter un contenu imbriqué (reprise 1
+  /// de P2-579, voir [PdfExecutedTokens._exec]).
   static const stroke = _Op('S', <CosObject>[]);
+
+  /// `sh` : comme un trait pour la pile, et compté ([PdfExecutedTokens.shadings],
+  /// P2-610).
+  static const shading = _Op('sh', <CosObject>[]);
 }
 
 /// Boîte d'un tracé dans l'espace de l'utilisateur ; [empty] : tracé sans
