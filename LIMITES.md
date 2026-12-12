@@ -948,9 +948,10 @@ chaîne vide ou un `TJ` sans chaîne ; un formulaire jamais dessiné. `3 Tr` gar
 
 **Ce que le motif ne couvre pas, ou pas encore.** La perte sans refus reste entière dans ces cas :
 
-- **Formulaire partagé sans `/Resources`** (défaut ancien, sonde de #976, tâche P2-593 non fusionnée). Un formulaire
-  sans `/Resources` hérite de celles de son appelant ; la détection mémorise son résultat sans tenir compte de ces
-  ressources. Rejoué sur `main` (30f355f, `ingestPdf`) : une page qui dessine deux formulaires `/A1` et `/A2`, tous
+- **Formulaire partagé sans `/Resources`** (défaut ancien, sonde de #976, corrigé par #983, tâche P2-593, fusionnée le 12
+  décembre ; d'après la description de #983, les montages de la sonde sont refusés `texte_taille_nulle` ; non rejoué
+  pour cette ligne). Un formulaire sans `/Resources` hérite de celles de son appelant ; la détection mémorisait son
+  résultat sans tenir compte de ces ressources. Rejoué sur `main` avant #983 (30f355f, `ingestPdf`) : une page qui dessine deux formulaires `/A1` et `/A2`, tous
   deux appelant le même formulaire sans `/Resources` qui dessine `/Fx`, avec `/Fx` sain dans `/A1` et
   `BT /F1 0 Tf 40 700 Td (Mme ZORGLUB Odile) Tj ET` dans `/A2` : PDF lu sans cette ligne, sans refus. Le même montage
   avec `/Fx` en taille 12 la rend lisible, ce qui montre que la perte vient de la taille 0.
@@ -3891,8 +3892,9 @@ P2-462 admet l'espace insécable (U+00A0, U+202F) entre le sigle et le nom, dans
 sigle derrière un mot outil (liste fermée de 24 mots : « au », « le », « chez », « rendez-vous »…) ; une lecture
 ajoutée ne commence jamais dans une voie (« 12 rue du CMP⍽Vesoul »). Mesure de #824 : 155 cas, 114 en clair sur
 l'état précédent, 0 maintenant ; grille de 39 000 textes (additivité) : 0 moins masqué. Ce qui reste en clair :
-- **« Foyer⍽Les Tilleuls »** : l'espace insécable n'est admise qu'après un sigle du soin ; après « Foyer » ou
-  « Clinique », le nom reste en clair (vérifié ; fiche P2-487, à faire, non fusionnée) ;
+- **« Foyer⍽Les Tilleuls »** : ce point est **périmé**. P2-487 est fusionnée (décision 93, #843) ; rejoué sur `main`
+  avec `Ecluse.redact`, « Il travaille au Foyer⍽Les Tilleuls. » et « … à la Clinique⍽Les Tilleuls. » donnent
+  `…au [ETABLISSEMENT_1].` et `…à la [ETABLISSEMENT_1].` (P2-607, 12 décembre 2026, 2 phrases seulement) ;
 - **« 2 rue du CH⍽Nord »**, **« Mme Marie Dans CMP Vesoul »**, **« Le CMP⍽ᶠAdultes, Vesoul »** : fuites anciennes,
   non traitées (#824, reprise 2) ;
 - **un sigle suivi d'un jour, d'un mois ou d'un qualificatif de la liste fermée de P2-463** (Lundi à Dimanche, mois,
@@ -4588,7 +4590,7 @@ faits à nouveau sur `main` (`e5b5c24`) le 12 décembre 2026.
   masqués : EM1 à EM4 retombent à 0 sur les mots déjà vus, mais à 21/31, 5/17, 11/19 et 24/34 sur des mots nouveaux. Un
   mot capitalisé seul ne se distingue d'un nom que par un lexique, que ni la règle ni le dépôt n'embarquent.
 - Une batterie séparée de 30 mots d'usage hors liste (agent B, de sa main, petite) donne **17/30** derrière « Un
-  établissement » et derrière « L'établissement » sur `main` (7/30 seulement avec #984, non fusionnée). Elle n'a pas la
+  établissement » et derrière « L'établissement » sur `main` (7/30 seulement avec #984, fermée sans fusion). Elle n'a pas la
   valeur d'un taux sur des textes réels.
 - **Ce que la règle ne protège pas** (fuites anciennes ou coût assumé, rejoués sur `main`) : « Il vit à l'établissement
   Le Floréal. » et « … Notre Dame. » restent **en clair** (terminaison en -al, ou « notre » dans la liste des mots qui ne
@@ -4603,6 +4605,44 @@ faits à nouveau sur `main` (`e5b5c24`) le 12 décembre 2026.
   essayé (règle 1).
 
 Aucune promesse nouvelle : cette section décrit un sur-masquage accepté, pas une garantie.
+
+### Prénom absent des listes devant un nom, et nom de famille seul sans civilité (P2-595 #994, P2-597 #997, P2-607, décision 129)
+
+Deux fuites **mesurées** par l'agent B, **non corrigées**. Cette section les chiffre ; elle ne promet aucune correction
+(la décision revient au mainteneur, décision 129). **Chemin mesuré : `Ecluse.redact`, sans option**, c'est-à-dire ce que
+reçoit le LLM. Phrases fabriquées, noms inventés ; aucun texte réel. Les taux valent pour ces phrases, pas pour le français.
+
+| Réf. | Forme | Exemple synthétique (`Ecluse.redact`, rejoué sur `main` par P2-607) | Taux en clair | PR | Décision |
+|---|---|---|---|---|---|
+| PN1 | Prénom **absent de `frenchFirstNames`** suivi d'un nom, sans civilité ni libellé, hors ancrage (« le dossier de ») | « Le colis attendait Marcelle Brisemotte au guichet lundi. » → inchangé ; « Lundi, Andrée Brisemotte est arrivée au guichet. » → inchangé ; « Un colis est arrivé. Josiane Lavrenko a demandé un rendez-vous mardi. » → inchangé | **223/240 = 92,9 %** (Wilson 95 % : 89,0 à 95,5), soit 93,8 % « même ligne », 92,5 % « début de phrase », 92,5 % « après virgule » (80 textes chacune) ; témoin prénom connu 0/60 | #994 | 129 |
+| PN2 | Même forme, option **`prenomsInsee`** activée par l'appelant (désactivée par défaut) | non rejoué pour cette ligne | 1/240 = 0,4 % (0,1 à 2,3) | #994 | 129 |
+| PN3 | Nom de famille **seul**, sans civilité ni prénom, hors « a confirmé » : « Nom a demandé… » et « …attendait Nom au guichet » | « Un colis est arrivé. Brisemotte a demandé un rendez-vous mardi. » → inchangé ; « Le colis attendait Brisemotte au guichet lundi. » → inchangé | **80/80 = 100 %** (95,4 à 100) pour chacune des deux formes ; la famille du nom (rare, mot courant, nom de commune, très fréquent) ne change rien | #997 | 129 |
+| PN4 | Nom seul derrière « a confirmé » (liste fermée de P2-220) | « Un colis est arrivé. Brisemotte a confirmé le rendez-vous mardi. » → `[NOM_1] a confirmé…` | 0/80 = 0 % (0,0 à 4,6) | #997 | 129 |
+| PN5 | Nom seul **à côté** d'une donnée masquée : le masquage du voisin ne protège pas le nom | « Brisemotte a demandé un rendez-vous, Marie Durand l'a accompagné à 25000 Besançon. » → `Brisemotte a demandé un rendez-vous, [NOM_1] l'a accompagné à [ADRESSE_1].` ; « Lundi, Marcelle Brisemotte, 25000 Besançon, est arrivée au guichet. » → `Lundi, Marcelle Brisemotte, [ADRESSE_1], est arrivée au guichet.` | phrases isolées, pas un taux ; 4 phrases de #994 sur 5 et 3 de #997 sur 5 de même type | #994, #997 | 129 |
+
+**Ce que les chiffres disent.**
+- PN1 : sur les prénoms du fichier INSEE du dépôt (prénoms d'un mot, de 3 lettres ou plus), 98,7 % sont absents de
+  `frenchFirstNames` (541 prénoms) ; pondérés par les naissances de 1900 à 2025, **24,7 %** des naissances portent un tel
+  prénom (14,8 % pour les prénoms de 10 000 naissances et plus : Marcelle, Andrée, Josiane, Michelle, Carole,
+  Simonne, par exemple ; ces six ont été vérifiés absents de la liste, ce qui parle de la génération née avant 1960).
+  Aucun gradient net selon l'effectif (90 à 98 %). Aucun cas partiel : le couple part entier ou pas du tout.
+- PN3 : **le nom seul n'est protégé que par « a confirmé »**, une liste fermée. Une règle « mot capitalisé devant un
+  verbe » toucherait 2,2 à 2,6 % des documents de trois corpus fabriqués (0 faux positif sur le corpus de référence, qui
+  ne contient aucun récit : ce zéro ne dit pas le coût réel) ; elle fermerait « Nom + verbe » (80/80) mais **pas** « …attendait Nom au
+  guichet » (0/80). Elle n'est pas écrite.
+- Le texte de décision 129 cite « Ginette » parmi les prénoms inconnus ; `Ginette` figure en fait dans `frenchFirstNames`
+  (« Ginette Lavrenko a demandé… » est masqué sur `main`). Le taux de 92,9 % porte sur 240 prénoms tirés du fichier
+  INSEE et n'est pas touché ; l'exemple, lui, est à retirer.
+
+**Ce qui n'est pas mesuré.** Un taux sur des textes réels (règle 1 : aucun texte réel). Les prénoms INSEE sont écrits en
+casse de titre sans accent, ce qui n'est pas la graphie d'un vrai document ; les noms de PN1 viennent d'une liste fixe de
+25 noms. Les 111 579 prénoms du fichier sans effectif absents du fichier à effectifs n'ont pas été échantillonnés.
+
+**Commandes** (graine 42) : `bash bench/mesure_prenom_inconnu_devant_nom.sh 42` ; `bash bench/mesure_nom_seul_sans_civilite.sh 42`.
+
+Aucune promesse nouvelle : activer `prenomsInsee` par défaut et masquer ou non le nom seul sont deux choix du mainteneur,
+non tranchés à cette date. En l'état, **un prénom courant d'avant 1960 suivi d'un nom, et un nom seul, partent en
+clair vers le LLM** dans les formes ci-dessus.
 
 ---
 
