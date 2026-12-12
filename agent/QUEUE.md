@@ -640,7 +640,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-570 | mesure | P2-566 rejouée avec `Dossier(regle: inclusion)` et un texte à trois établissements | — | fusionnée |
 | P2-571 | mesure | PDF : coût par lexème exécuté (formulaire ré-exécuté, glyphe Type3, contenu de page, motif) | P2-564 | à faire |
 | P2-572 | code | PDF : faux refus de la règle de #921 pour une taille de police nulle ou une chaîne vide (E11, E12 de la sonde) | P2-564 | à faire |
-| P2-573 | doc | LIMITES.md : sur-masquage accepté de #945 (étiquettes, mots d'usage, catégories et sigles derrière un type d'établissement) et de #924 (étiquette de formulaire après un introducteur), avec les taux des sondes | — | à faire |
+| P2-573 | doc | LIMITES.md : sur-masquage accepté de #945 (étiquettes, mots d'usage, catégories et sigles derrière un type d'établissement) et de #924 (étiquette de formulaire après un introducteur), avec les taux des sondes | — | fusionnée |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
