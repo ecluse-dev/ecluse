@@ -2179,3 +2179,12 @@ restent révisables par le mainteneur.
       coût à l'horloge (formulaires redessinés, 1,12 s) a échoué au hasard. Ces échecs bloquent même les PR de
       documentation : P2-603 passe tous les tests de coût d'`ecluse_ingest` sur compteur et couvre la réserve M1.
 
+128. **Suivi du 12 décembre, 15 h 30 (décision du pilote, révisable).**
+    - #990 (P2-599) est fusionnée (« rien de bloquant », 0/10 faux refus par famille, 46 PDF sains inchangés). Les
+      4 refus nouveaux sans perte de donnée sont des refus motivés (décisions 100 et 118). Les pertes anciennes voisines
+      deviennent P2-604.
+    - #993 (P2-603) est acceptée (« rien de bloquant ») ; elle sera fusionnée une fois mise à jour sur `main`. La réserve
+      M1e de sa sonde devient P2-605.
+    - Les sessions A et B lancées vers 10 h 45 se sont arrêtées sans rien faire : le plafond de 6 PR ouvertes était
+      atteint. Elles ont été relancées à 14 h 50. Le pilote ne lance plus un agent quand le plafond est atteint.
+
