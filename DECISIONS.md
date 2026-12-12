@@ -2088,3 +2088,12 @@ restent révisables par le mainteneur.
     - Les propositions des agents A et C deviennent P2-568 à P2-572 : deux règles qui ajoutent du masquage (B), deux
       mesures (A), une correction de faux refus PDF (C).
 
+116. **Fusions de la nuit du 12 décembre (décision du pilote, révisable).**
+    - #924 (P2-545) est fusionnée selon la décision 114 : la sonde ne relève aucune régression ; le libellé d'une
+      étiquette de formulaire placée après un introducteur (« avec Adresse… ») est masqué comme nom, la donnée restant
+      masquée. Sur-masquage accepté (principe 0).
+    - #945 (P2-557) est fusionnée : aucune régression ; étiquettes, mots d'usage, catégories hors liste et sigles
+      derrière un type d'établissement sont masqués en trop. Sur-masquage accepté (principe 0), comme pour #908 et #929.
+    - #950 (P2-570, mesure) est fusionnée après CI.
+    - P2-573 documente ces deux sur-masquages dans LIMITES.md.
+
