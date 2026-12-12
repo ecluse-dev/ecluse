@@ -72,8 +72,15 @@ final class PdfExecutedTokens {
   /// citer).
   final ExecutedContent? Function(CosStream) formContent;
 
-  /// Lexèmes d'une procédure de glyphe.
-  final int Function(CosStream) glyph;
+  /// Coût d'une procédure de glyphe, en lexèmes pondérés (P2-574) : à sa
+  /// première exécution sur la page (la bibliothèque l'analyse alors, cache
+  /// `_opsCache` de l'interpréteur de la page), puis à chaque exécution
+  /// suivante.
+  final ({int first, int again}) Function(CosStream) glyph;
+
+  /// Procédures déjà exécutées sur la page : les suivantes coûtent
+  /// `again`.
+  final Set<CosStream> _glyphsRun = Set.identity();
 
   /// Remplissages faits par une procédure de glyphe (relevé large), pour un
   /// glyphe affiché sous un motif de pavage hérité (P2-565).
@@ -411,7 +418,8 @@ final class PdfExecutedTokens {
     for (final code in bytes) {
       final proc = procs[code];
       if (proc == null) continue;
-      final cost = glyph(proc);
+      final costs = glyph(proc);
+      final cost = _glyphsRun.add(proc) ? costs.first : costs.again;
       if (uncached) {
         _add(cost, 0);
         // Remplissages de la procédure sous le motif hérité (P2-565).

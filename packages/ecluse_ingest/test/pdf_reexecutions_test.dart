@@ -161,6 +161,9 @@ String _masqueSouple(_Pdf pdf) {
 }
 
 void main() {
+  _contournementsSonde();
+  _contournementsSonde2();
+
   final lourd400k = 'q\n' * 400000;
 
   group('« 20 tailles » et variantes (spec P2-562) : refusés avec motif', () {
@@ -462,6 +465,349 @@ void main() {
               .join('\n'),
           polices: '/T3 $t3 0 R',
           ressources: '/XObject << /X $x 0 R >>');
+      expect(_lire(pdf.fin()), startsWith('texte:$_phrase'));
+    });
+  });
+
+  // P2-574 (décision 117, sonde de #943, 2e passage) : un lexème de tracé de
+  // glyphe Type3 comptait au prix d'un `q`. Mesuré sur `pdf_graphics`
+  // 16.2.0 (budget levé) : `q` isolé 575 ns par lexème, construction de
+  // tracé jamais peinte 46 à 56 ns, `m l l h f` 63 à 80 ns, `re S` 180 à
+  // 220 ns. Les témoins « Type3 en tracés », lus sur `main` d'avant #943 en
+  // 55 à 644 ms, étaient refusés `plafond_operateurs`.
+  group('Type3 en tracés (sonde de #943) : lus', () {
+    /// Police Type3 de 26 glyphes (a à z), chacun fait de [lexemes]
+    /// lexèmes de tracés peints (`m l l h f`, 11 lexèmes), alphabet
+    /// affiché en tailles 1 à [tailles].
+    Uint8List alphabet(int lexemes, int tailles) {
+      final pdf = _Pdf();
+      final trace = ['0 0 m 10 0 l 10 10 l h f'];
+      final proc = List.filled((lexemes / 11).ceil(), trace.first).join('\n');
+      final t3 = pdf.type3({
+        for (var c = 0x61; c <= 0x7A; c++) String.fromCharCode(c): proc,
+      });
+      pdf.page(
+          [
+            for (var t = 1; t <= tailles; t++)
+              'BT /T3 $t Tf 40 600 Td (abcdefghijklmnopqrstuvwxyz) Tj ET'
+          ].join('\n'),
+          polices: '/T3 $t3 0 R');
+      return pdf.fin();
+    }
+
+    for (final lexemes in [1000, 2000, 4000, 8000]) {
+      for (final tailles in [5, 10, 20, 40]) {
+        test('E$lexemes × $tailles tailles', () {
+          expect(
+              _lire(alphabet(lexemes, tailles)), startsWith('texte:$_phrase'));
+        });
+      }
+    }
+
+    test('S26 : 26 glyphes de ~7 850 lexèmes, 27 lettres en 10 tailles', () {
+      final pdf = _Pdf();
+      final proc =
+          List.filled(714, '0 0 m 10 0 l 10 10 l h f').join('\n'); // 7 854
+      final t3 = pdf.type3({
+        for (var c = 0x61; c <= 0x7A; c++) String.fromCharCode(c): proc,
+      });
+      pdf.page(
+          [
+            for (var t = 1; t <= 10; t++)
+              'BT /T3 ${t * 2} Tf 40 600 Td (lesgrandsvoyagesdhiverzqxk) Tj ET'
+          ].join('\n'),
+          polices: '/T3 $t3 0 R');
+      expect(_lire(pdf.fin()), startsWith('texte:$_phrase'));
+    });
+  });
+
+  // Contre-témoins : la pondération ne rabat que la construction de tracé
+  // et le remplissage ; un tracé jamais peint, un trait ou des `q` restent
+  // au prix mesuré.
+  group('Type3 en tracés : charges lourdes toujours refusées', () {
+    test('tracé jamais peint de 1 600 000 lexèmes en 20 tailles', () async {
+      final (code, duree) = await ingestionSousDelai(
+          _glypheEnTailles('0 0 m\n${'1 1 l\n' * 533334}', 20),
+          delai: const Duration(seconds: 30));
+      expect(code, _motif);
+      expect(duree, lessThan(const Duration(seconds: 5)));
+    });
+
+    test('re S : 26 glyphes de 8 000 lexèmes en 40 tailles', () {
+      final pdf = _Pdf();
+      final proc = List.filled(1334, '0 0 10 10 re S').join('\n');
+      final t3 = pdf.type3({
+        for (var c = 0x61; c <= 0x7A; c++) String.fromCharCode(c): proc,
+      });
+      pdf.page(
+          [
+            for (var t = 1; t <= 40; t++)
+              'BT /T3 $t Tf 40 600 Td (abcdefghijklmnopqrstuvwxyz) Tj ET'
+          ].join('\n'),
+          polices: '/T3 $t3 0 R');
+      expect(_lire(pdf.fin()), _motif);
+    });
+
+    test('tracés peints mêlés de q : le q garde son prix', () {
+      expect(
+          _lire(_glypheEnTailles(
+              List.filled(100000, '0 0 m 1 1 l h f q').join('\n'), 20)),
+          _motif);
+    });
+  });
+}
+
+// Reprise de #957 (sonde du 12 décembre) : la pondération des lexèmes de
+// glyphe était contournable. Chacun de ces PDF est refusé sur `main`
+// (`42b325d`) en moins de 120 ms ; sur la première tête de #957, il était
+// lu en 1,4 à 8,1 s, jusqu'à 1,4 Go. Exigence du pilote : refusés en moins
+// de 1 s.
+//
+// - Glyphes **distincts** affichés une fois : la bibliothèque décode et
+//   analyse chaque procédure (`_opsCache`, par page) au prix plein d'un
+//   lexème, que la pondération comptait au tarif d'un tracé.
+// - `re f` sur de grands rectangles : environ 1,2 µs par groupe `re f`,
+//   que la pondération comptait 0,75 lexème.
+void _contournementsSonde() {
+  group('Type3 en tracés : contournements de la pondération (sonde de #957)',
+      () {
+    const grandRect = '-1e6 -1e6 2e6 2e6 re f';
+
+    /// Police de [glyphes] glyphes distincts (lettres a, b…), chacun de
+    /// [n] fois [groupe], affichés une fois chacun en taille 50.
+    Uint8List distincts(int glyphes, int n, String groupe) {
+      final pdf = _Pdf();
+      final lettres = [
+        for (var i = 0; i < glyphes; i++) String.fromCharCode(0x61 + i)
+      ];
+      final t3 = pdf.type3({
+        for (final l in lettres)
+          l: List.filled(n, groupe).join('\n') + (l == 'a' ? '' : ' % $l'),
+      });
+      pdf.page('BT /T3 50 Tf 40 600 Td (${lettres.join()}) Tj ET',
+          polices: '/T3 $t3 0 R');
+      return pdf.fin();
+    }
+
+    /// Un glyphe de [n] fois [groupe] affiché en 8 tailles ([tailles]),
+    /// sur [pages] pages.
+    Uint8List enTailles(int n, String groupe, List<num> tailles,
+        {int pages = 1}) {
+      final pdf = _Pdf();
+      final t3 = pdf.type3({'a': List.filled(n, groupe).join('\n')});
+      for (var p = 0; p < pages; p++) {
+        pdf.page(
+            [for (final t in tailles) 'BT /T3 $t Tf 40 600 Td (a) Tj ET']
+                .join('\n'),
+            polices: '/T3 $t3 0 R');
+      }
+      return pdf.fin();
+    }
+
+    Future<void> refuseVite(Uint8List pdf) async {
+      final (code, duree) =
+          await ingestionSousDelai(pdf, delai: const Duration(seconds: 60));
+      expect(code, _motif);
+      expect(duree, lessThan(const Duration(seconds: 1)));
+    }
+
+    final huit = [for (var t = 1; t <= 8; t++) 50 * t];
+    final cases = <String, Uint8List Function()>{
+      '8 glyphes distincts de 150 000 re f (±1e6), une fois': () =>
+          distincts(8, 150000, grandRect),
+      '16 glyphes distincts de 75 000 re f (±1e6), une fois': () =>
+          distincts(16, 75000, grandRect),
+      '8 glyphes distincts de 110 000 m l l h f (1e6), une fois': () =>
+          distincts(8, 110000, '0 0 m 1e6 0 l 1e6 1e6 l h f'),
+      '8 glyphes distincts de 150 000 re f (10), une fois': () =>
+          distincts(8, 150000, '0 0 10 10 re f'),
+      '1 glyphe de 150 000 re f (±1e6), Tf 50 à 400': () =>
+          enTailles(150000, grandRect, huit),
+      '1 glyphe de 150 000 re f (±1e6), Tf 1 à 8': () =>
+          enTailles(150000, grandRect, [for (var t = 1; t <= 8; t++) t]),
+      '1 glyphe de 150 000 re f (±1e9), Tf 500 à 4 000': () => enTailles(150000,
+          '-1e9 -1e9 2e9 2e9 re f', [for (var t = 1; t <= 8; t++) 500 * t]),
+      '1 glyphe de 150 000 re f (±1e6), Tf 50 à 400, 5 pages': () =>
+          enTailles(150000, grandRect, huit, pages: 5),
+      '1 glyphe de 150 000 re f (±1e6), Tf 50 à 400, 20 pages': () =>
+          enTailles(150000, grandRect, huit, pages: 20),
+    };
+    for (final MapEntry(key: nom, value: pdf) in cases.entries) {
+      test(nom, () => refuseVite(pdf()));
+    }
+
+    // Pires cas admis par la première tête de #957, calibrés juste sous son
+    // budget pondéré (`re f` à 0,75 lexème) : lus en 0,4 à 0,7 s avec
+    // environ 500 Mo.
+    test('1 glyphe de 30 000 re f en 40 tailles', () async {
+      await refuseVite(enTailles(
+          30000, '0 0 10 10 re f', [for (var t = 1; t <= 40; t++) t]));
+    });
+
+    test('26 glyphes de 8 000 lexèmes de re f (±1e6) en 38 tailles', () async {
+      final pdf = _Pdf();
+      final proc = List.filled(1334, grandRect).join('\n');
+      final t3 = pdf.type3({
+        for (var c = 0x61; c <= 0x7A; c++) String.fromCharCode(c): proc,
+      });
+      pdf.page(
+          [
+            for (var t = 1; t <= 38; t++)
+              'BT /T3 $t Tf 40 600 Td (abcdefghijklmnopqrstuvwxyz) Tj ET'
+          ].join('\n'),
+          polices: '/T3 $t3 0 R');
+      await refuseVite(pdf.fin());
+    });
+  });
+
+  // Témoins voisins de la sonde de #957 (26 glyphes de 8 000 lexèmes en 20
+  // tailles), reconstruits : remplissages `re f`, `f*` et courbes `c`,
+  // toujours lus. (`re S` et `re B` ne le sont plus : un tracé tracé garde
+  // le prix plein, comme sur `main`.)
+  group('Type3 en tracés : voisins remplis lus', () {
+    for (final groupe in [
+      '0 0 10 10 re f',
+      '0 0 10 10 re f*',
+      '0 0 m 1 2 3 4 5 6 c h f',
+    ]) {
+      test(groupe, () {
+        final pdf = _Pdf();
+        final n = (8000 / groupe.split(' ').length).ceil();
+        final proc = List.filled(n, groupe).join('\n');
+        final t3 = pdf.type3({
+          for (var c = 0x61; c <= 0x7A; c++) String.fromCharCode(c): proc,
+        });
+        pdf.page(
+            [
+              for (var t = 1; t <= 20; t++)
+                'BT /T3 $t Tf 40 600 Td (abcdefghijklmnopqrstuvwxyz) Tj ET'
+            ].join('\n'),
+            polices: '/T3 $t3 0 R');
+        expect(_lire(pdf.fin()), startsWith('texte:$_phrase'));
+      });
+    }
+  });
+}
+
+// Reprise 2 de #957 (2e passage de la sonde, 12 décembre) : chacun de ces PDF
+// est refusé sur `main` (`1bc8ab5`) en moins de 50 ms ; sur la tête
+// `52882f8`, il était lu en 1,2 à 14,5 s (machine de la sonde). Exigence du
+// pilote : refusés en moins de 1 s.
+//
+// Cause commune : `1e12`, `1e6`, `2e6` ne sont pas des nombres PDF. Le
+// lexique de `pdf_cos` 16.2.0 y lit un nombre (`1`) suivi d'un opérateur
+// inconnu (`e12`), exécuté au prix plein d'un opérateur. Le compte pondéré y
+// voyait un seul nombre, rabattu au tarif d'une coordonnée de tracé.
+void _contournementsSonde2() {
+  group('Type3 en tracés : contournements du 2e passage (sonde de #957)', () {
+    String fois(int n, String s) => List.filled(n, s).join('\n');
+    String repete(int n, String s) => List.filled(n, s).join(' ');
+
+    const vy = '1e12 1e12 -1e12 1e12 v 1e12 -1e12 1 0 y';
+    const cGeant = '1e12 1e12 -1e12 1e12 1 0 c';
+    const grandRect = '-1e6 -1e6 2e6 2e6 re f';
+
+    /// Glyphe [proc] affiché dans les tailles [tailles], sur [pages] pages,
+    /// avec [matrice] en `/FontMatrix` si donnée.
+    Uint8List glyphe(String proc, Iterable<num> tailles,
+        {int pages = 1, String? matrice}) {
+      final pdf = _Pdf();
+      final t3 = matrice == null
+          ? pdf.type3({'a': proc})
+          : pdf.type3({'a': proc}, matrice: matrice);
+      for (var p = 0; p < pages; p++) {
+        pdf.page(
+            [for (final t in tailles) 'BT /T3 $t Tf 40 600 Td (a) Tj ET']
+                .join('\n'),
+            polices: '/T3 $t3 0 R');
+      }
+      return pdf.fin();
+    }
+
+    final cent = [for (var t = 1; t <= 100; t++) t];
+    final dixAMille = [for (var t = 10; t <= 1000; t += 10) t];
+    const une = [50];
+
+    Future<void> refuseVite(Uint8List pdf) async {
+      final (code, duree) =
+          await ingestionSousDelai(pdf, delai: const Duration(seconds: 60));
+      expect(code, _motif);
+      expect(duree, lessThan(const Duration(seconds: 1)));
+    }
+
+    final cases = <String, Uint8List Function()>{
+      // Courbes « géantes », ré-exécutées (CONTOURNEMENT).
+      '540 tracés de 25 v y géants + f, 100 tailles': () =>
+          glyphe(fois(540, '0 0 m ${repete(25, vy)} f'), cent),
+      '540 tracés de 25 v y à 1e30 + f, 100 tailles': () => glyphe(
+          fois(540, '0 0 m ${repete(25, vy.replaceAll('e12', 'e30'))} f'),
+          cent),
+      '540 tracés de 25 v y géants + n, 100 tailles': () =>
+          glyphe(fois(540, '0 0 m ${repete(25, vy)} n'), cent),
+      '540 tracés de 25 v y géants + f, 100 tailles, 5 pages': () =>
+          glyphe(fois(540, '0 0 m ${repete(25, vy)} f'), cent, pages: 5),
+      '500 tracés de 50 c géants + f, 100 tailles': () =>
+          glyphe(fois(500, '0 0 m ${repete(50, cGeant)} f'), cent),
+      // Construction rabattue à la première exécution (1 affichage).
+      '8 000 tracés de 50 × (l l) à 1e6 + f (2,4 M), une fois': () => glyphe(
+          fois(8000, '0 0 m ${repete(50, '1e6 1e6 l -1e6 1e6 l')} f'), une),
+      '7 000 tracés de 50 c géants + f, une fois': () =>
+          glyphe(fois(7000, '0 0 m ${repete(50, cGeant)} f'), une),
+      '9 000 tracés de 25 v y géants + f, une fois': () =>
+          glyphe(fois(9000, '0 0 m ${repete(25, vy)} f'), une),
+      // `re f`, `m l f`, `c f` sous le budget pondéré (LOURD).
+      '7 400 re f (±1e6), 100 tailles': () =>
+          glyphe(fois(7400, grandRect), cent),
+      '1 880 re f (±1e6), 400 tailles': () =>
+          glyphe(fois(1880, grandRect), [for (var t = 1; t <= 400; t++) t]),
+      '7 400 re f (±1e9), Tf 10 à 1 000': () =>
+          glyphe(fois(7400, '-1e9 -1e9 2e9 2e9 re f'), dixAMille),
+      '7 400 re f (±1e6), 100 tailles, 5 pages': () =>
+          glyphe(fois(7400, grandRect), cent, pages: 5),
+      '10 800 m l f (1e6), 100 tailles': () =>
+          glyphe(fois(10800, '0 0 m 1e6 1e6 l f'), cent),
+      '8 000 m l l h f (1e6), 100 tailles': () =>
+          glyphe(fois(8000, '0 0 m 1e6 0 l 1e6 1e6 l h f'), cent),
+      '7 000 m c f géants, 100 tailles': () =>
+          glyphe(fois(7000, '0 0 m $cGeant f'), cent),
+      '7 000 m c f (±1e6), Tf 10 à 1 000': () => glyphe(
+          fois(7000, '0 0 m ${cGeant.replaceAll('e12', 'e6')} f'), dixAMille),
+      '7 000 m c f géants, /FontMatrix [1000 0 0 1000 0 0]': () => glyphe(
+          fois(7000, '0 0 m $cGeant f'), cent,
+          matrice: '/FontMatrix [1000 0 0 1000 0 0]'),
+      // `n` rabattu.
+      '300 000 m l n (1e6), une fois, 5 pages': () =>
+          glyphe(fois(300000, '0 0 m 1e6 1e6 l n'), une, pages: 5),
+    };
+    for (final MapEntry(key: nom, value: pdf) in cases.entries) {
+      test(nom, () => refuseVite(pdf()));
+    }
+
+    test(
+        'glyphe de 7 400 re f (±1e6) en 100 tailles dans un formulaire, '
+        'Do × 10', () async {
+      final pdf = _Pdf();
+      final t3 = pdf.type3({'a': fois(7400, grandRect)});
+      final x =
+          pdf.formulaire(_tailles(100), ressources: '/Font << /T3 $t3 0 R >>');
+      pdf.page(List.filled(10, '/X Do').join('\n'),
+          polices: '/T3 $t3 0 R', ressources: '/XObject << /X $x 0 R >>');
+      await refuseVite(pdf.fin());
+    });
+  });
+
+  // Même construction en petites coordonnées (nombres PDF valides) : la
+  // sonde la lit en 349 à 395 ms, sous l'étalon de `main` (900 000 `q`,
+  // 575 ms). Elle reste lue : c'est la taille du lexème, pas la coordonnée,
+  // qui coûte.
+  group('Type3 en tracés : mêmes constructions en nombres valides, lues', () {
+    test('540 tracés de 25 v y petits + f, 100 tailles', () {
+      final proc = List.filled(540,
+              '0 0 m ${List.filled(25, '1 2 3 4 v 5 6 1 0 y').join(' ')} f')
+          .join('\n');
+      final pdf = _Pdf();
+      final t3 = pdf.type3({'a': proc});
+      pdf.page(_tailles(100), polices: '/T3 $t3 0 R');
       expect(_lire(pdf.fin()), startsWith('texte:$_phrase'));
     });
   });
