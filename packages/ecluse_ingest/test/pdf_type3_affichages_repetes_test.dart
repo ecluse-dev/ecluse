@@ -175,13 +175,25 @@ void main() {
       return _lu(pdf.fin());
     });
 
-    test('plafond par page : deux pages de 1 500 000 codes', () {
+    // Le plafond de P2-589 reste par page : une page de 1 500 000 codes est
+    // lue. Deux pages, lues sur `main` en 1,7 s, sont refusées par le budget
+    // du document (P2-602, reprise 1 de #999 : 1 500 000 octets de chaîne
+    // par page, au-delà de la part de deux pages), à la deuxième page.
+    test('plafond par page : une page de 1 500 000 codes', () {
+      final pdf = _Pdf()..page('BT /T3 10 Tf (${'A' * 1500000}) Tj ET');
+      return _lu(pdf.fin());
+    });
+
+    test('deux pages de 1 500 000 codes : budget du document (P2-602)',
+        () async {
       final pdf = _Pdf();
       final chaine = 'BT /T3 10 Tf (${'A' * 1500000}) Tj ET';
       pdf
         ..page(chaine)
         ..page(chaine);
-      return _lu(pdf.fin());
+      final (code, _) = await ingestionSousDelai(pdf.fin(),
+          delai: const Duration(seconds: 30));
+      expect(code, _motif);
     });
   });
 }
