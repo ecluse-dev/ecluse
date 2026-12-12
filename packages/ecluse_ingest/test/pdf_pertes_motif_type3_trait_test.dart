@@ -197,6 +197,39 @@ void main() {
     });
   });
 
+  group('témoins Type3 (familles W1 et W2 de la sonde de #990) : lus', () {
+    const differences = '<< /Type /Encoding /Differences [97 /a /b] >>';
+    const trace = '1000 0 0 0 1000 1000 d1 0 0 10 10 re f';
+    for (final (nom, encodage, procA, affiche) in [
+      ('W1 : tracé, /Differences, Tj', differences, trace, '(ab)'),
+      ('W1 : tracé, /Differences, hexadécimal', differences, trace, '<6162>'),
+      ('W1 : tracé, WinAnsi, Tj', '/WinAnsiEncoding', trace, '(ab)'),
+      (
+        'W2 : texte jamais affiché, /Differences',
+        differences,
+        _procTexte,
+        '(b)'
+      ),
+      (
+        'W2 : texte jamais affiché, StandardEncoding',
+        '/StandardEncoding',
+        _procTexte,
+        '(bbb)'
+      ),
+      (
+        'W2 : code sans glyphe (espace), WinAnsi',
+        '/WinAnsiEncoding',
+        _procTexte,
+        '( )'
+      ),
+    ]) {
+      test(nom, () {
+        expect(_lire(_type3(encodage, procA: procA, affiche: affiche)),
+            startsWith('texte:$_phrase'));
+      });
+    }
+  });
+
   group('3. motif de trait dont la cellule affiche du texte : refusé', () {
     test('W4-8 : /Pattern CS /P0 SCN 0 0 m 10 10 l S', () {
       expect(_lire(_trait('/Pattern CS /P0 SCN 0 0 m 10 10 l S')), _refus);
