@@ -4505,6 +4505,60 @@ test lit encore 1 900 000 codes ; aucune mesure sur de vrais documents. Le plafo
 1 500 000 codes sont lues. Chaque code d'une chaîne Type3 compte, même sans procédure de glyphe ou en mode invisible :
 on peut refuser de trop, jamais laisser passer.
 
+### Sur-masquage de #973 : « établissement » en minuscules suivi d'un mot capitalisé (P2-596, décision 124)
+
+**La règle.** Depuis #973 (P2-585, décision 124), « établissement » et « etablissement » (sans accent) sont lus comme un
+type écrit en minuscules : un nom capitalisé juste derrière est masqué en entier (« à l'établissement Les Tilleuls »).
+Elle ne fait qu'ajouter du masquage. Un filtre l'a resserrée avant la fusion : il écarte des listes fermées d'étiquettes,
+de civilités, de mots de phrase et de sigles de 2 à 6 capitales. La PR de reprise suivante (#984) a été **fermée sans
+fusion** (décision 125) ; ce qui suit décrit donc la règle telle qu'elle est sur `main`. Principe 0 : un nom
+d'établissement laissé en clair pèse plus qu'un mot d'usage masqué à tort. **Le sur-masquage est accepté** (décision 124,
+comme le mot capitalisé après « avec », décision 114) et **aucune règle qui retire du masquage n'est inscrite**.
+
+**Ce que c'est, et ce que ce n'est pas.** Le mot capitalisé (ou la donnée qui le suit) est remplacé par un jeton
+`etablissement`, et `Ecluse.restore` rend le texte exact. Les deux passages de la sonde de #973 n'ont trouvé **aucune
+régression** (un nom de personne masqué sur la base qui repasse en clair : 0 sur 136 cas au 1er passage, 0 sur 202 au 2ᵉ)
+et **aucune restauration fausse** (298, puis 389 cas). Un nom de personne voisin que l'empan avale reste masqué, parfois
+sous le type `etablissement`.
+
+Taux : **FP** = témoin synthétique sans nom d'établissement dont un mot ou une donnée est masqué avec la règle, en clair
+avant. Chemin mesuré : **`Ecluse.redact`**, donc ce que reçoit le LLM. 1er passage : tête `afa12e9`, **avant** le filtre,
+298 phrases. 2ᵉ passage : tête `c6831e4`, **après** le filtre, 389 phrases. Les rejeux de la colonne « exemple » ont été
+faits à nouveau sur `main` (`e5b5c24`) le 12 décembre 2026.
+
+| # | Forme | Exemple synthétique (rejoué sur `main`) | PR, tâche | Décision | Taux (sonde ; chemin `Ecluse.redact`) |
+|---|---|---|---|---|---|
+| EM1 | Mot d'usage capitalisé derrière le type : adjectif, participe, nom de rôle | « L'établissement Hôtelier est fermé. » → `L'[ETABLISSEMENT_1] est fermé.` ; « Un établissement Agréé est fermé. » | #973 (P2-585) | 124 | 1er passage 17/20 ; 2ᵉ passage 21/50 (42 %) : 0/19 pour les mots déjà dans les listes, **21/31** pour les mots voisins hors liste. « Scolaire », « Bancaire » sont, eux, restés en clair |
+| EM2 | Sigle ou nom en casse mixte | « l'établissement Esat » et « l'établissement AGEFIPH » → `l'[ETABLISSEMENT_1]` ; « E.S.A.T. » → `l'[ETABLISSEMENT_1].S.A.T.` (les points restent lisibles) ; « ESAT » seul reste en clair | #973 | 124 | 1er passage 12/12 ; 2ᵉ passage 6/26 (23 %) : 1/9 déjà listés (`ESAT-IME`), 5/17 hors liste (plus de 6 lettres, casse mixte, points) |
+| EM3 | Début de phrase sans ponctuation, mot capitalisé après le type | « Dans l'établissement Toutefois le directeur a signé. » → `Dans l'[ETABLISSEMENT_1] le directeur a signé.` ; « Cela », « Néanmoins » de même | #973 | 124 | 1er passage 9/12 ; 2ᵉ passage 11/22 (50 %) : 0/3 listés, **11/19** hors liste |
+| EM4 | Étiquette de formulaire suivie de sa donnée | « Coordonnées de l'établissement Portable 06 12 34 56 78 » → `…l'[ETABLISSEMENT_1] [TELEPHONE_1]` ; « N° Finess 250784121 » → `l'[ETABLISSEMENT_1]° Finess [FINESS_1]` ; « Capacité 40 lits » | #973 | 124 | 1er passage 27/28 ; 2ᵉ passage 24/52 (46 %) : 0/18 listées, **24/34** hors liste (Portable, E-mail, Mél, Interlocuteur, Référent, N° Finess, Raison sociale, Coordonnées, Localisation, Capacité, Cedex, Matricule) |
+| EM5 | Étiquette ou mot qui **absorbe** une donnée voisine | « Coordonnées de l'établissement Raison sociale Les Tilleuls » → `…l'[ETABLISSEMENT_1] sociale Les Tilleuls` (le nom reste **en clair sur la base comme sur `main`**, l'empan est mal posé) ; « Interlocuteur Anouk Ferrandou » : le nom est avalé par le jeton | #973 | 124 | cas relevés par le 2ᵉ passage, non chiffrés à part. Les données qui suivent (téléphone, courriel, FINESS, adresse) restent masquées sous leur propre type |
+| EM6 | Jour ou mois | « À l'établissement Mars prochain nous ouvrons. » → `À l'[ETABLISSEMENT_1] prochain nous ouvrons.` | #973 | 124 | 1er passage 2/16 (`Mars`, `Avril`) ; 2ᵉ passage 2/15 (les mêmes deux) ; 0/13 pour les autres mois et jours |
+| EM7 | Commune derrière le type : **mal typée** | « L'établissement Besançon recrute. » → `L'[ETABLISSEMENT_1] recrute.` ; « Vesoul » de même | #973 | 124 | 1er passage 20/20, 2ᵉ passage 12/12 mal typés. La commune était en clair sur la base : la protection augmente, mais le jeton dit `etablissement`, pas `adresse` |
+| EM8 | Type absorbé devant un nom de personne | « Le directeur de l'établissement Maëlys Quintard a signé. » → `Le directeur de l'[ETABLISSEMENT_1] [NOM_1] a signé.` ; « À l'établissement Mme Quintard est arrivée. » → `À l'établissement [NOM_1] est arrivée.` (ce second cas est **resserré**, le premier ne l'est pas) | #973 | 124 | 1er passage 30 cas ; 2ᵉ passage 8/24 (R2) et 3/18 (nom collé au nom d'établissement). Le nom de personne reste masqué dans tous |
+| EM9 | Témoin de contrôle sans nom | « Le chef d'établissement Adjoint a signé. » reste en clair sur `main` | #973 | 124 | 1er passage 1/10, 2ᵉ passage 2/10 (`Mars prochain`, `projet d'établissement Commun`) |
+
+**Ce que le tableau dit, et ne dit pas.**
+- **Le filtre de la reprise couvre les mots qu'il énumère**, pas la famille. Les mots voisins non listés restent
+  masqués : EM1 à EM4 retombent à 0 sur les mots déjà vus, mais à 21/31, 5/17, 11/19 et 24/34 sur des mots nouveaux. Un
+  mot capitalisé seul ne se distingue d'un nom que par un lexique, que ni la règle ni le dépôt n'embarquent.
+- Une batterie séparée de 30 mots d'usage hors liste (agent B, de sa main, petite) donne **17/30** derrière « Un
+  établissement » et derrière « L'établissement » sur `main` (7/30 seulement avec #984, non fusionnée). Elle n'a pas la
+  valeur d'un taux sur des textes réels.
+- **Ce que la règle ne protège pas** (fuites anciennes ou coût assumé, rejoués sur `main`) : « Il vit à l'établissement
+  Le Floréal. » et « … Notre Dame. » restent **en clair** (terminaison en -al, ou « notre » dans la liste des mots qui ne
+  nomment pas) ; « Bellevue » est masqué. Ni « ÉTABLISSEMENT » en capitales, ni « Établissement » à initiale capitale, ni
+  l'espace insécable après le type ne sont lus par cette règle : le nom reste en clair comme avant. Un nom de personne
+  isolé après le type (« Anouk Ferrandou vit à l'établissement Soleiade. ») reste en clair quand le prénom est inconnu
+  (suite : P2-595 et P2-597).
+- **La garde de couverture ne voit pas ce motif** : 66 jeux, 0 document moins masqué, 0 plus masqué, 493 478 identiques,
+  car aucun corpus ne contient « établissement » suivi d'un mot capitalisé non déjà masqué. « 0 plus masqué » ne dit
+  donc pas que le sur-masquage est nul.
+- Mots et noms de listes fixes, gabarits courts : un taux ne vaut que pour eux, pas pour le français. Aucun texte réel
+  essayé (règle 1).
+
+Aucune promesse nouvelle : cette section décrit un sur-masquage accepté, pas une garantie.
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**

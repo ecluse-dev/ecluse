@@ -663,7 +663,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-593 | code | PDF : texte en taille 0 encore perdu sans refus quand il passe par un formulaire partagé sans /Resources (mémo indexé sans les ressources ; sonde de #976, défaut ancien) | P2-587 | fusionnée |
 | P2-594 | doc | LIMITES.md : motif de refus `texte_taille_nulle` (#976) et ce qu'il couvre ou non | P2-587 | fusionnée |
 | P2-595 | mesure | Prénom absent des listes d'Écluse devant un nom (« Anouar Blanchard » en clair, mesure #975) : taux d'inconnus sur la liste INSEE des prénoms déjà présente dans `bench/`, taux en clair sur Ecluse.redact | P2-584 | à faire |
-| P2-596 | doc | LIMITES.md : sur-masquage accepté de #973 (mot capitalisé juste après « établissement » : mots d'usage, sigles, débuts de phrase, étiquettes) | P2-585 | à faire |
+| P2-596 | doc | LIMITES.md : sur-masquage accepté de #973 (mot capitalisé juste après « établissement » : mots d'usage, sigles, débuts de phrase, étiquettes) | P2-585 | fusionnée |
 | P2-597 | mesure | Nom de famille seul sans civilité (« Girard a demandé… », environ 95 % en clair selon #975) : taux par famille de noms et coût en faux positifs d'un masquage, avant toute décision du mainteneur | P2-584 | à faire |
 | P2-598 | code | PDF : cellule de motif dont la police a une /ToUnicode qui associe un octet à 100 à 1 000 unités, rejouée sur ~4 000 carreaux, lue en 6,8 à 10,6 s (sonde de #980, défaut ancien) : compter les unités produites, pas les octets | P2-588 | fusionnée |
 | P2-599 | code | PDF : pertes de texte anciennes sans refus (sonde de #983) : formulaire appelé depuis une cellule de motif sans /Resources jamais rendu ; texte sans `Tf` dans une CharProc Type3 | P2-593 | fusionnée |
