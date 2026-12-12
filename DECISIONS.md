@@ -2218,3 +2218,13 @@ restent révisables par le mainteneur.
     - Les contournements du budget par document relevés par la sonde deviennent P2-609 (Type3), P2-610 (ombres `sh`) et
       P2-611 (changements de police).
 
+132. **Réponses du mainteneur aux deux questions de la décision 129 (13 décembre, 00 h 30) ; fusions de la soirée.**
+    - **`prenomsInsee` activé par défaut, maintenant** (réponse A) : remplace le point 7 de la décision 69 (« par défaut
+      après le rendez-vous »). Mise en œuvre : P2-612. La proposition d'étendre `frenchFirstNames` à la main n'est pas
+      retenue : l'option couvre déjà ces prénoms.
+    - **Masquer le nom de famille sans civilité devant un verbe, seul ou derrière un nom masqué** (réponse A), au titre
+      du principe 0 : les faux positifs mesurés (2,2 à 2,6 % des documents, surtout des rôles en début de phrase) sont
+      acceptés. Mise en œuvre : P2-613, puis P2-614 pour LIMITES.md.
+    - #1008 (P2-609) et #1010 (P2-611) sont fusionnées malgré « à arbitrer » : les refus nouveaux (Type3 à 10 000 codes
+      par page sur 200 pages ; textes à 128 polices et 2 000 changements) sont des refus motivés (décisions 100 et 118).
+
