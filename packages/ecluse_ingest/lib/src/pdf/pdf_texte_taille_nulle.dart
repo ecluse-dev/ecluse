@@ -37,9 +37,18 @@ import 'package:pdf_cos/pdf_cos.dart';
 /// texte y est déjà refusé, `texte_masque_souple`) et les apparences
 /// d'annotation (non lues, avertissement `annotations_non_extraites`).
 ///
-/// Coût : chaque flux est relu au plus deux fois (une par état hérité),
-/// après le budget de lexèmes et d'exécutions de la page (P2-502, P2-503),
-/// déjà vérifié par l'appelant. Un flux illisible ici l'est aussi pour la
+/// Mémo (P2-593, sonde de #976) : un formulaire sans /Resources lit celles
+/// de son appelant, si bien que le même flux, dessiné depuis deux
+/// appelants, peut résoudre `/Fx` vers deux formulaires différents. Le
+/// verdict est donc mémorisé par flux, par ressources effectives (identité
+/// de l'objet résolu) et par état hérité. Indexé par flux seul, le « rien »
+/// d'un premier appelant était resservi au second, et sa ligne en taille 0
+/// était perdue sans refus.
+///
+/// Coût : chaque flux est relu au plus deux fois (une par état hérité) par
+/// jeu de ressources effectives, soit au plus autant que la bibliothèque,
+/// qui le rejoue à chaque `Do` ; cela après le budget de lexèmes et
+/// d'exécutions de la page (P2-502, P2-503), déjà vérifié par l'appelant. Un flux illisible ici l'est aussi pour la
 /// bibliothèque, qui le lit vide : il ne compte pas.
 bool showsZeroSizeText(
     CosDocument cos, Uint8List content, CosDictionary resources) {
@@ -51,8 +60,15 @@ final class _ZeroSizeScan {
 
   final CosDocument cos;
 
-  /// Résultat par flux (formulaire ou cellule) et par état hérité.
-  final Map<CosStream, Map<bool, bool>> _memo = Map.identity();
+  /// Résultat par flux (formulaire ou cellule), par ressources effectives
+  /// et par état hérité. Les clés sont comparées par identité : un flux ou
+  /// un dictionnaire résolu est le même objet à chaque `resolve`.
+  final Map<CosStream, Map<CosDictionary, Map<bool, bool>>> _memo =
+      Map.identity();
+
+  /// Ressources d'une cellule de motif sans /Resources : un seul objet,
+  /// pour que son mémo serve d'une cellule à l'autre.
+  final CosDictionary _none = CosDictionary();
 
   /// Flux en cours de lecture : un formulaire qui se dessine lui-même n'est
   /// pas relu (la bibliothèque s'arrête à 16 niveaux ; au-delà de huit, la
@@ -123,8 +139,7 @@ final class _ZeroSizeScan {
     final stream = _named(resources, 'Pattern', name);
     if (stream == null) return false;
     final own = cos.resolve(stream.dictionary['Resources']);
-    return _run(
-        stream, own is CosDictionary ? own : CosDictionary(), true, depth);
+    return _run(stream, own is CosDictionary ? own : _none, true, depth);
   }
 
   CosStream? _named(CosDictionary resources, String kind, String name) {
@@ -136,7 +151,9 @@ final class _ZeroSizeScan {
 
   bool _run(CosStream stream, CosDictionary resources, bool perdu, int depth) {
     if (depth >= _maxDepth || _active.contains(stream)) return false;
-    final known = _memo[stream]?[perdu];
+    final byResources =
+        (_memo[stream] ??= Map.identity())[resources] ??= <bool, bool>{};
+    final known = byResources[perdu];
     if (known != null) return known;
     Uint8List bytes;
     try {
@@ -147,7 +164,7 @@ final class _ZeroSizeScan {
     _active.add(stream);
     final found = scan(bytes, resources, perdu: perdu, depth: depth + 1);
     _active.remove(stream);
-    _memo.putIfAbsent(stream, () => <bool, bool>{})[perdu] = found;
+    byResources[perdu] = found;
     return found;
   }
 }
