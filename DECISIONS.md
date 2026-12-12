@@ -2169,3 +2169,8 @@ restent révisables par le mainteneur.
       (décisions 100 et 118), les 46 PDF sains gardent leur verdict. Elle sera fusionnée une fois mise à jour sur `main`.
       P2-600 documente ce refus et le plafond de #978.
 
+126. **Fusions du 12 décembre, 13 h (décision du pilote, révisable).**
+    - #986 (P2-592) est fusionnée après sa mise à jour sur `main` (acceptée par la décision 125).
+    - #982 (P2-590) est fusionnée (« rien de bloquant », 0 faux refus sur 46 PDF sains et 26 formulaires). L'absence de
+      plafond de temps par document multipage et la mémoire d'un tracé ouvert redessiné deviennent P2-602.
+

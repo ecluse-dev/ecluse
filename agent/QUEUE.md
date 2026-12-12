@@ -669,6 +669,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-599 | code | PDF : pertes de texte anciennes sans refus (sonde de #983) : formulaire appelé depuis une cellule de motif sans /Resources jamais rendu ; texte sans `Tf` dans une CharProc Type3 | P2-593 | à faire |
 | P2-600 | doc | LIMITES.md : refus `malforme` d'un `Q` orphelin dans un formulaire, un glyphe Type3 ou une cellule de motif (#986, 11/11 PDF sans piège de cette forme refusés) et plafond de 2 000 000 d'affichages Type3 par page (#978) | P2-592 | à faire |
 | P2-601 | code | Test de coût instable : `pdf_reexecutions_test.dart`, contournements de la pondération Type3, seuil de 1 s dépassé une fois en CI (1,34 s et 1,03 s) puis vert au rejeu ; rendre le test déterministe (compte d'opérations ou horloge virtuelle) sans affaiblir ce qu'il garde | — | à faire |
+| P2-602 | code | PDF : temps total d'un document multipage sans plafond (défaut ancien, amplifié d'environ 8 fois par page par les formulaires redessinés de #982) et tracé ouvert redessiné à 198 Mo sur une page (sonde de #982) : budget par document avec refus motivé | P2-590 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4691,3 +4692,7 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 - P2-599 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : règle 4. Fini quand les deux pertes de la sonde de #983 sont extraites ou refusées avec motif ; 46 PDF sains inchangés.
 - P2-600 (agent A ; `LIMITES.md`) : fini quand chaque refus a sa ligne (forme, exemple synthétique, taux mesuré par la sonde, PR, décision 125), sans promesse nouvelle ni nom de prospect.
 - P2-601 (agent C ; `packages/ecluse_ingest/test/pdf_reexecutions_test.dart`, et `lib/` seulement si un compteur doit être exposé aux tests) : fini quand le test ne dépend plus de l'heure murale, garde les mêmes PDF hostiles refusés, et passe 10 fois de suite.
+
+### P2-602 — Budget par document PDF (décision 126)
+
+- P2-602 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests, ligne de `LIMITES.md` pour le motif) : fini quand un document multipage hostile construit à partir de la page la plus lente de la sonde de #982 est refusé avec motif avant 2 s au total, que la mémoire de pointe reste sous 300 Mo pour le tracé ouvert redessiné, que les 46 PDF sains de P2-547 et P2-563 et les 26 formulaires du banc gardent leur verdict, et que le coût tient la décision 100.
