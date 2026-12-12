@@ -1522,10 +1522,29 @@ final class NameDetector implements EntityDetector {
     ')$_h+\\d{4})',
   );
 
+  /// Même forme en MINUSCULES (P2-561) : « dupont marie - 12/03/1950 ». Un à
+  /// trois mots, particules comprises. Le séparateur « : » est exclu : en
+  /// minuscules, « date de sortie : 12/03/2026 » est un libellé, pas un nom
+  /// (garde sur « : » de la fiche). Mêmes filtres de mots que la forme en
+  /// casse de titre, appliqués à chaque mot.
+  static const String _motMinuscule = r"[a-zà-öø-ÿœ][\wÀ-ÿœŒ'’-]*";
+  static final RegExp _teteMinusculesAvantDate = RegExp(
+    '(?:^|\\n)$_h*((?:$_motMinuscule)(?:$_h+(?:$_motMinuscule)){0,2})$_h*'
+    '[-–—;,|/]$_h*'
+    r'(?:\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}-\d{2}-\d{2}|'
+    '\\d{1,2}(?:er)?$_h+(?:'
+    '${_moisPourTete.map((m) => "[${m[0].toUpperCase()}${m[0]}]${m.substring(1)}").join("|")}'
+    ')$_h+\\d{4})',
+  );
+
   List<DetectedEntity> _ajouteNomsEnTete(
       String text, List<DetectedEntity> base) {
     final ajouts = <DetectedEntity>[];
-    for (final m in _teteAvantDate.allMatches(text)) {
+    final retires = <DetectedEntity>{};
+    for (final m in [
+      ..._teteAvantDate.allMatches(text),
+      ..._teteMinusculesAvantDate.allMatches(text),
+    ]) {
       final nom = m.group(1)!;
       final debut = m.end - (m.end - m.start) + m.group(0)!.indexOf(nom);
       final fin = debut + nom.length;
@@ -1548,17 +1567,47 @@ final class NameDetector implements EntityDetector {
           communesGrandes.contains(_cleCommune(w)))) {
         continue;
       }
-      if (base.any((e) => e.start < fin && e.end > debut)) continue;
+      // Forme en minuscules (P2-561) : au moins un mot est un prénom connu.
+      // En minuscules, rien d'autre ne distingue « dupont marie » de « date de
+      // sortie » ; les libellés de P2-559 en minuscules restent en clair
+      // (mesure dans la PR). Un nom sans prénom connu garde la lecture de main.
+      if (m.pattern == _teteMinusculesAvantDate &&
+          !noyau.any(_looksLikeKnownFirstName)) {
+        continue;
+      }
+      final touches = [
+        for (final e in base)
+          if (e.start < fin && e.end > debut) e,
+      ];
+      var d = debut, f = fin, conf = 0.5;
+      if (touches.isNotEmpty) {
+        // P2-561 : un nom de trois mots que la lecture de base coupe (« Jean
+        // Malorvin » + « Tarvenic ») est prolongé jusqu'à la fin de la ligne
+        // de tête, jamais raccourci : seulement si tout ce que la tête touche
+        // est déjà un NOM, et l'empan remplace alors ceux de la base.
+        if (touches.any((e) => e.type != EntityType.nom)) continue;
+        if (touches.every((e) => e.start <= debut && e.end >= fin)) continue;
+        for (final e in touches) {
+          if (e.start < d) d = e.start;
+          if (e.end > f) f = e.end;
+          if (e.confidence > conf) conf = e.confidence;
+        }
+        retires.addAll(touches);
+      }
       ajouts.add(DetectedEntity(
         type: EntityType.nom,
-        start: debut,
-        end: fin,
-        value: text.substring(debut, fin),
-        confidence: 0.5,
+        start: d,
+        end: f,
+        value: text.substring(d, f),
+        confidence: conf,
       ));
     }
     if (ajouts.isEmpty) return base;
-    return [...base, ...ajouts]..sort((a, b) => a.start - b.start);
+    return [
+      for (final e in base)
+        if (!retires.contains(e)) e,
+      ...ajouts,
+    ]..sort((a, b) => a.start - b.start);
   }
 
   List<DetectedEntity> _detectSansTete(String text) {
