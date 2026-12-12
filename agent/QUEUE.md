@@ -678,7 +678,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-608 | mesure | Mots d'usage hors liste après « établissement » (30 mots de la sonde de #973) rejoués sur `main` avec `Ecluse.redact` : taux inscrit dans `bench/` et ligne EM1 de LIMITES.md | P2-596 | fusionnée |
 | P2-609 | code | PDF : budget par document contourné par les polices Type3 (refus à 4,2 et 5,8 s, ou lecture en 4,0 s au plafond ; sonde de #999, 2e passage) | P2-602 | fusionnée |
 | P2-610 | code | PDF : ombres `sh` à fonction PostScript lues en 26 s sur 60 pages et 9 s sur une page (défaut ancien, sonde de #999) | P2-602 | à faire |
-| P2-611 | code | PDF : changements de police répétés lus en 20 s sur 20 pages (défaut ancien, sonde de #999) | P2-602 | à faire |
+| P2-611 | code | PDF : changements de police répétés lus en 20 s sur 20 pages (défaut ancien, sonde de #999) | P2-602 | fusionnée |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
