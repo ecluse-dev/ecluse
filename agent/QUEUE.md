@@ -662,6 +662,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-592 | code | PDF : un `Q` en trop dans un formulaire rétablit côté bibliothèque une taille de police ou une couleur que le compteur croit encore nulle ; texte sous motif lu en 4 à 10 s au lieu d'être refusé (cas S1 et S2 de la sonde de #965, défaut ancien) | P2-579 | à faire |
 | P2-593 | code | PDF : texte en taille 0 encore perdu sans refus quand il passe par un formulaire partagé sans /Resources (mémo indexé sans les ressources ; sonde de #976, défaut ancien) | P2-587 | à faire |
 | P2-594 | doc | LIMITES.md : motif de refus `texte_taille_nulle` (#976) et ce qu'il couvre ou non | P2-587 | à faire |
+| P2-595 | mesure | Prénom absent des listes d'Écluse devant un nom (« Anouar Blanchard » en clair, mesure #975) : taux d'inconnus sur la liste INSEE des prénoms déjà présente dans `bench/`, taux en clair sur Ecluse.redact | P2-584 | à faire |
+| P2-596 | doc | LIMITES.md : sur-masquage accepté de #973 (mot capitalisé juste après « établissement » : mots d'usage, sigles, débuts de phrase, étiquettes) | P2-585 | à faire |
+| P2-597 | mesure | Nom de famille seul sans civilité (« Girard a demandé… », environ 95 % en clair selon #975) : taux par famille de noms et coût en faux positifs d'un masquage, avant toute décision du mainteneur | P2-584 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4671,3 +4674,9 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 - P2-592 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : fini quand S1 (taille 0 puis `q q`, formulaire `Q`) et S2 (couleur, même schéma) de la sonde de #965, et leurs variantes par CharProc Type3 et cellule de motif, sont refusés en moins de 1 s ; R01 à R04 de #965 restent refusés ; les 46 PDF sains de P2-547 et P2-563 gardent leur verdict ; coût conforme à la décision 100.
 - P2-593 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : règle 4 de CLAUDE.md. Fini quand un texte affiché en taille 0 dans un formulaire partagé sans /Resources est extrait ou refusé avec le motif `texte_taille_nulle` ; les 46 PDF sains gardent leur verdict.
 - P2-594 (agent A ; `LIMITES.md`) : fini quand le motif `texte_taille_nulle` a sa ligne (ce qui est refusé, exemple synthétique, PR #976, décision 123), sans promesse nouvelle ni nom de prospect.
+
+### P2-595 à P2-597 — Réserves des agents A et B (décision 124)
+
+- P2-595 (agent B ; script dans `bench/`, aucune modification de `lib/`) : fini quand un tableau donne, pour une graine explicite, la part des prénoms de la liste INSEE déjà versionnée dans `bench/` qu'Écluse ne connaît pas, et le taux en clair de « Prénom inconnu + Nom » sur `Ecluse.redact` (au moins 20 textes par forme : même ligne, début de phrase, après virgule). Aucune donnée réelle de personne ; aucune dépendance nouvelle.
+- P2-596 (agent A ; `LIMITES.md`) : fini quand chaque famille sur-masquée des deux passages de la sonde de #973 a une ligne (forme, exemple synthétique, taux, PR, décision 124), sans promesse nouvelle ni nom de prospect.
+- P2-597 (agent B ; script dans `bench/`, aucune modification de `lib/`) : fini quand un tableau donne, graine explicite, le taux en clair d'un nom de famille seul sans civilité, par famille (nom rare, nom aussi mot courant, nom aussi commune), et le nombre de faux positifs qu'un masquage « mot capitalisé devant un verbe » coûterait sur le corpus de référence. Rien n'est corrigé : la décision revient au mainteneur (relire d'abord DECISIONS.md et LIMITES.md).

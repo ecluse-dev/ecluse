@@ -2150,3 +2150,10 @@ restent révisables par le mainteneur.
     - #977 (P2-591) est fusionnée après CI. Ses propositions ne sont pas retenues : la première recoupe P2-589 (plafond
       à 2 000 000 d'affichages par page, #978), la seconde mesure une zone que ce plafond rend sans objet.
 
+124. **Fusions du 12 décembre, 10 h 30 (décision du pilote, révisable).**
+    - #973 (P2-585) est fusionnée malgré un 2e verdict « à arbitrer » : aucune régression ni restauration fausse ; le
+      sur-masquage ne touche qu'un mot capitalisé placé juste après « établissement ». Il est accepté au titre du
+      principe 0, comme le mot capitalisé après « avec » (décision 114). P2-596 le documente.
+    - #975 (P2-584) est fusionnée après CI. Ses propositions deviennent P2-595 et P2-597 (mesures, agent B) ; la
+      deuxième n'en recoupe pas une autre : la mesure « établissement + mot capitalisé » est déjà faite par la sonde de #973.
+
