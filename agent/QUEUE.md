@@ -656,6 +656,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-586 | doc | LIMITES.md : sur-masquage accepté de #953 (mots d'usage, étiquettes, « entre » verbe) et de #963 (mots courants capitalisés après « et » ou « ou », marques, pathologies) | — | fusionnée |
 | P2-587 | code | PDF : texte affiché en taille 0 perdu sans motif (perte ancienne relevée par la sonde de #955) : refus explicite avec motif ou extraction | — | à faire |
 | P2-588 | code | PDF : texte rempli par un motif à texte refusé à tort (boîte inconnue comptée 4 096 carreaux dans `_paint(s, null)` sur le chemin `_show`, refus dès ~245 chaînes par page ; familles S6 6/10 et S3 2/10 de la sonde de #966) et chaînes longues dans la cellule toujours lues en 1,8 à 2,9 s | P2-580 | à faire |
+| P2-589 | code | PDF : affichages répétés d'un glyphe Type3 (10 000 000 de codes lus en 5 à 6 s, 1,2 Go, aucun refus ; mesure #971) : plafond avec refus motivé | — | à faire |
+| P2-590 | code | PDF : dessins répétés d'un même formulaire comptés au prix plein (18 formulaires sains refusés en `plafond_operateurs` ; mesure #970) | P2-574 | à faire |
+| P2-591 | mesure | PDF : affichages répétés au-delà de 10 000 000 de codes, en `Tj` littéral, `Tj` hexadécimal et `TJ` (verdict, temps, mémoire, motif) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4653,3 +4656,9 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 ### P2-588 — Faux refus du texte rempli par motif (décision 121)
 
 - P2-588 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : fini quand les familles S3 et S6 de la sonde de #966 (texte en `Tj` ou `TJ` rempli par un motif dont la cellule affiche du texte) ont au plus 10 % de faux refus, que le témoin 900 000 lexèmes de P2-580 et les pièges de #921, #957 et #965 restent refusés en moins de 1 s, que les chaînes longues dans la cellule sont refusées avec motif ou lues sous le budget de la décision 100, et que les PDF sains de P2-547 et P2-563 gardent leur verdict de `main`. Décision 118 : en cas de conflit, garder les refus prime.
+
+### P2-589 à P2-591 — Réserves des agents A et C (décision 122)
+
+- P2-589 (agent C ; `packages/ecluse_ingest/lib/src/pdf/pdf_executed_tokens.dart` ou `pdf_graphics_source.dart`, tests, ligne de `LIMITES.md` pour le motif) : fini quand le témoin de 10 000 000 de codes de `bench/mesure_affichages_repetes.py` (graine 42) est refusé avec motif en moins de 1 s ou lu sous 300 Mo ; les documents de 1 000 000 de codes ou moins restent lus comme sur `main` ; les 46 PDF sains de P2-547 et P2-563 gardent leur verdict ; coût conforme à la décision 100.
+- P2-590 (agent C ; `pdf_executed_tokens.dart`, tests) : fini quand les formulaires de 100 000 lexèmes × 10 dessins et de 300 000 × 3 de `bench/mesure_formulaires_traces.py` sont lus ; les témoins hostiles de #943, #957 et #965 restent refusés avec motif en moins de 1 s ; mémoire de pointe sous 300 Mo. Décision 118 : en cas de conflit, garder les refus prime.
+- P2-591 (agent A ; script dans `bench/`, aucune modification de `lib/`) : fini quand un tableau donne verdict, temps, mémoire et motif de refus pour 30 000 000 et 100 000 000 de codes en `Tj` littéral, `Tj` hexadécimal et `TJ`, graine explicite, chemin `ingestPdf`, `ulimit` noté.

@@ -2138,3 +2138,7 @@ restent révisables par le mainteneur.
     - #965 (P2-579) est bloquante (4 régressions : un `Q` en trop rétablit un `Tz` non nul) : reprise 1 par l'agent C.
     - #969 (P2-586) et #970 (P2-582) sont fusionnées après CI.
 
+122. **Réserves du 12 décembre, 8 h 30 (décision du pilote, révisable).**
+    - #971 (P2-583) est fusionnée après CI.
+    - Les propositions de l'agent A (comptes rendus de #970 et #971) deviennent P2-589, P2-590 (agent C) et P2-591 (agent A).
+
