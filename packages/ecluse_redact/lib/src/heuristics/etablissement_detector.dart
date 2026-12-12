@@ -196,8 +196,42 @@ final class EtablissementDetector implements EntityDetector {
         ..add(t)
         ..add(t.replaceAll("'", '’'));
     }
+    // P2-557 : minuscules SEULES, sans la forme à initiale capitale (les
+    // capitales de « Hôpital », « Lycée », « Centre » sont déjà des mots-clés
+    // et les autres restent hors périmètre de cette règle).
+    formes.addAll(_typesEnMinuscules);
     return formes.toList()..sort((a, b) => b.length - a.length);
   })();
+
+  /// Types écrits en minuscules dans une phrase (« il est allé au lycée
+  /// Brindille », « à l'hôpital Saint Joseph »), P2-557. Mesure P2-556 : sur
+  /// `main`, 231 caractères de nom sur 254 restaient en clair derrière ces
+  /// types, sauf « foyer ». Ils ne sont lus que suivis d'un nom propre
+  /// capitalisé (« le lycée fermera » reste en clair) et jamais seuls devant
+  /// un mot générique ou d'usage (« le centre Ville », « l'école Primaire »).
+  /// Formes avec et sans accents : un texte saisi sans accents ou relu par
+  /// OCR s'écrit « lycee », « ecole ». Règle qui AJOUTE du masquage : elle
+  /// n'agit que là où aucune autre entité n'a déjà lu le type.
+  static const List<String> _typesEnMinuscules = [
+    'hôpital', 'hopital', 'lycée', 'lycee', 'crèche', 'creche', //
+    'école', 'ecole', 'centre', 'collège', 'college', 'institut',
+  ];
+
+  /// Mots (formes normalisées) qui, seuls derrière un type de
+  /// [_typesEnMinuscules], désignent une catégorie ou un usage et non un
+  /// établissement. Liste FERMÉE, écrite d'après le sens commun, sans nom
+  /// propre : elle ne généralise pas (mesure « hors liste » dans la PR).
+  static const Set<String> _motsDeCategorie = {
+    'ville', 'primaire', 'maternelle', 'elementaire', 'public', 'publique',
+    'prive', 'privee', 'medical', 'medicale', 'commercial', 'commerciale', //
+    'professionnel', 'professionnelle', 'hospitalier', 'hospitaliere',
+    'technique', 'general', 'generale', 'specialise', 'specialisee',
+    'universitaire', 'regional', 'regionale', 'departemental',
+    'departementale', 'municipal', 'municipale', 'communal', 'communale',
+    'national', 'nationale', 'culturel', 'culturelle', 'sportif', 'sportive',
+    'polyvalent', 'polyvalente', 'agricole', 'social', 'sociale',
+    'hier', 'demain', 'je', 'il', 'elle', 'on', 'nous', 'vous', 'ils', 'elles',
+  };
 
   /// Type sans sigle suivi d'un nom propre capitalisé (P2-482) : « le foyer Les
   /// Tilleuls », « la clinique des Cerisiers », « Maison d'Accueil Spécialisée
@@ -243,6 +277,16 @@ final class EtablissementDetector implements EntityDetector {
           .split(RegExp('[ \\t]+'))
           .where((m) => m.isNotEmpty)
           .map(_normalise);
+      // P2-557 : derrière un des types en minuscules, un mot de catégorie
+      // seul (« le centre Ville », « l'école Primaire ») ne nomme personne.
+      // Réservé à ces types : « foyer Public » garde la lecture de `main`.
+      if (_typesEnMinuscules.contains(type) &&
+          mots.every((m) =>
+              _motsDeCategorie.contains(m) ||
+              _motsGeneriquesNormalises.contains(m) ||
+              _jourOuQualificatif.contains(m))) {
+        continue;
+      }
       if (mots.every((m) =>
           _motsGeneriquesNormalises.contains(m) ||
           _jourOuQualificatif.contains(m) ||
