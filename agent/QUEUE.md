@@ -636,7 +636,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-566 | mesure | Sur-masquage accepté de #929 (texte tout en minuscules : mots d'usage, sigles, étiquettes « nom », « prénom », « patient »…) : taux par famille sur main | P2-544 | fusionnée |
 | P2-567 | doc | LIMITES.md : sur-masquage accepté de #929 et refus motivés de #932 et #921 (forme, exemple synthétique, PR, décision) | P2-566 | fusionnée |
 | P2-568 | code | Nom en clair derrière « nom », « prénom », « patient », « résident » en texte sans casse (80/80 en minuscules, 55/80 en capitales, #946) ; règle qui AJOUTE du masquage | — | fusionnée |
-| P2-569 | code | « institut », « maison de retraite », « établissement » + « entre X et Y » en clair (16 cas sur 80, sonde de #929) ; règle qui AJOUTE du masquage | — | à faire |
+| P2-569 | code | « institut », « maison de retraite », « établissement » + « entre X et Y » en clair (16 cas sur 80, sonde de #929) ; règle qui AJOUTE du masquage | — | fusionnée |
 | P2-570 | mesure | P2-566 rejouée avec `Dossier(regle: inclusion)` et un texte à trois établissements | — | fusionnée |
 | P2-571 | mesure | PDF : coût par lexème exécuté (formulaire ré-exécuté, glyphe Type3, contenu de page, motif) | P2-564 | fusionnée |
 | P2-572 | code | PDF : faux refus de la règle de #921 pour une taille de police nulle ou une chaîne vide (E11, E12 de la sonde) | P2-564 | à faire |
