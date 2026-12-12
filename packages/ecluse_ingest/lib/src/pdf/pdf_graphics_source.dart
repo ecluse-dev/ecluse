@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -21,6 +22,7 @@ final class PdfGraphicsTextSource implements PdfTextSource {
     this.work,
     this.maxFormExecutionsPerPage = 200000,
     this.maxTokensPerPage = 1000000,
+    this.maxTokensPerDocument,
   });
 
   /// Octets décodés au plus pour une page : ses flux de contenu et les
@@ -63,6 +65,31 @@ final class PdfGraphicsTextSource implements PdfTextSource {
   /// de texte dense, se lit en moins de 1,5 s sur la même machine.
   final int maxTokensPerPage;
 
+  /// Plafond du budget du document, en unités (P2-602, décision 126,
+  /// reprise 1 de #999). Par défaut (null), huit budgets de page, soit
+  /// 8 000 000, atteint par parts de page (voir plus bas) : un budget de
+  /// page levé (mesures « budget levé » du banc, tests sans budget) lève
+  /// aussi celui du document. Donné, c'est un budget fixe, sans parts.
+  ///
+  /// Pourquoi : rien ne bornait la somme des pages. Sonde de #982 : la page
+  /// la plus lente trouvée sous le budget d'une page (formulaire de
+  /// 100 000 `n` dessiné 72 fois, rabais de P2-590) se lit en 656 ms ; son
+  /// tracé ouvert redessiné, répété sur 6 pages, se lisait en 2,4 s et sur
+  /// 20 pages en 7,4 s, sans refus ; 20 pages de 950 000 lexèmes de `re` en
+  /// contenu direct, en 7,5 s, avant même P2-590. Le plafond de durée
+  /// (`PdfLimits.timeout`, 30 s, vérifié entre les pages) ne refuse
+  /// qu'après coup.
+  ///
+  /// Chaque page pèse une estimation de son temps de lecture, en unités
+  /// d'environ 0,25 µs (`_Open._documentCost`) : lexèmes exécutés, redessins
+  /// comptés deux fois, dix par dessin de formulaire, et poids des chaînes
+  /// affichées. Le budget après k pages est la part de deux pages pleines,
+  /// plus 150 000 par page, sans dépasser ce plafond (`_Open._documentBudget`).
+  /// La page qui le dépasse est refusée par la marche, avant toute exécution ;
+  /// la première page n'est jugée que par ses propres budgets. Jamais une
+  /// durée : le verdict ne dépend pas de la machine.
+  final int? maxTokensPerDocument;
+
   @override
   PdfOpenDocument open(Uint8List bytes) {
     try {
@@ -72,7 +99,9 @@ final class PdfGraphicsTextSource implements PdfTextSource {
           maxDecodedBytesTotal,
           work,
           maxFormExecutionsPerPage,
-          maxTokensPerPage);
+          maxTokensPerPage,
+          maxTokensPerDocument ?? 8 * maxTokensPerPage,
+          maxTokensPerDocument == null);
     } on CosPasswordException {
       throw const PdfSourceException(encrypted: true);
     } catch (_) {
@@ -149,6 +178,10 @@ final class PdfMeasureWork {
   /// que la page a été jugée ; `pdf_extraction_apres_jugement_test.dart`
   /// vérifie que ce point d'accès est le seul appel à la bibliothèque.
   int pagesExtractedBeforeJudgment = 0;
+
+  /// Unités comptées pour le document jusque-là, page refusée comprise
+  /// (P2-602, [PdfGraphicsTextSource.maxTokensPerDocument]).
+  int documentTokens = 0;
 }
 
 /// Mode de rendu invisible (`3 Tr`), comme le fait la détection de scans de
@@ -168,8 +201,15 @@ final RegExp _invisibleText = RegExp(r'(^|[\s\]\)>])3\s+Tr(?![A-Za-z])');
 int pdfColorWalkSteps = 0;
 
 final class _Open implements PdfOpenDocument {
-  _Open(this._doc, this._maxPerPage, this._maxTotal, this._work,
-      this._maxFormRuns, this._maxTokens);
+  _Open(
+      this._doc,
+      this._maxPerPage,
+      this._maxTotal,
+      this._work,
+      this._maxFormRuns,
+      this._maxTokens,
+      this._maxDocumentTokens,
+      this._documentShares);
 
   final PdfDocument _doc;
   final PdfMeasureWork? _work;
@@ -177,6 +217,35 @@ final class _Open implements PdfOpenDocument {
   final int _maxTotal;
   final int _maxFormRuns;
   final int _maxTokens;
+  final int _maxDocumentTokens;
+
+  /// Budget du document par parts de page ([_documentBudget]) ; faux si
+  /// [PdfGraphicsTextSource.maxTokensPerDocument] est donné : il est alors
+  /// le budget fixe du document (tests et mesures qui le lèvent).
+  final bool _documentShares;
+
+  /// Lexèmes exécutés des pages déjà jugées (P2-602).
+  int _documentTokens = 0;
+
+  /// Pages jugées sans refus jusque-là (P2-602).
+  int _pagesCounted = 0;
+
+  /// Poids d'une exécution de formulaire dans le budget du document, en
+  /// lexèmes (P2-602).
+  ///
+  /// Le budget de la page compte un `Do` pour ses deux lexèmes, et le
+  /// contenu redessiné au huitième (P2-590). Mais chaque dessin coûte aussi
+  /// un surcoût fixe à la bibliothèque (état sauvé et rétabli, `/Matrix`,
+  /// découpe par `/BBox`) que ce compte ne voit pas : première sonde de
+  /// #982, un formulaire de 24 lexèmes dessiné 198 700 fois se lisait en
+  /// 1,0 à 1,4 s, au bord du budget de la page. Mesure de la PR (une
+  /// machine) : 120 000 dessins en 725 ms, 198 700 en 1 017 ms, soit
+  /// environ 3,7 µs par dessin, contre 0,33 à 0,37 µs par lexème pour des
+  /// tracés lus directement. Un dessin vaut donc ici dix lexèmes : sans ce
+  /// poids, deux pages de ce piège passaient sous le budget du document en
+  /// 2 s ou plus. Le budget de la page n'est pas changé, et une page seule
+  /// n'est pas refusée par ce poids (voir [_checkDecodedSize]).
+  static const int _formRunTokens = 10;
 
   /// Pages jugées par la marche ([_checkDecodedSize] sans refus), seules
   /// à pouvoir être remises à la bibliothèque ([_extract], P2-603).
@@ -622,9 +691,16 @@ final class _Open implements PdfOpenDocument {
     // citation du même flux, et en tout.
     final tokensOf = Map<CosStream, int>.identity();
     var pageTokens = 0;
+    // Poids des chaînes de chaque flux mesuré, lu dans le même compte
+    // (P2-602, [_lastStringWeight]).
+    final stringsOf = Map<CosStream, int>.identity();
     void addTokens(CosStream stream, Uint8List bytes) {
-      final n = tokensOf[stream] ??=
-          contentTokenCount(bytes, _maxTokens - pageTokens + 1);
+      var n = tokensOf[stream];
+      if (n == null) {
+        n = contentTokenCount(bytes, _maxTokens - pageTokens + 1);
+        tokensOf[stream] = n;
+        stringsOf[stream] = _lastStringWeight;
+      }
       pageTokens += n;
       if (pageTokens > _maxTokens) throw const PdfTooManyOperators();
     }
@@ -1190,8 +1266,10 @@ final class _Open implements PdfOpenDocument {
     final parts = <Uint8List>[];
     final partOf = Map<CosStream, Uint8List>.identity();
     var opaque = false;
-    // Lexèmes des flux de `/Contents`, citations répétées comprises (P2-564).
+    // Lexèmes des flux de `/Contents`, citations répétées comprises (P2-564),
+    // et leurs chaînes (P2-602).
     var contentTokens = 0;
+    var contentStrings = 0;
     void part(CosStream stream) {
       final known = sizes[stream];
       if (known != null) {
@@ -1205,6 +1283,7 @@ final class _Open implements PdfOpenDocument {
         if (tokens != null) {
           pageTokens += tokens;
           contentTokens += tokens;
+          contentStrings += stringsOf[stream]!;
           if (pageTokens > _maxTokens) throw const PdfTooManyOperators();
         }
         return;
@@ -1217,6 +1296,7 @@ final class _Open implements PdfOpenDocument {
         partOf[stream] = bytes;
         addTokens(stream, bytes);
         contentTokens += tokensOf[stream]!;
+        contentStrings += stringsOf[stream]!;
       }
     }
 
@@ -1229,8 +1309,10 @@ final class _Open implements PdfOpenDocument {
       }
     }
     final resources = cos.resolve(page.resources);
+    var formRuns = 0;
     if (resources is CosDictionary) {
       final runs = walk(opaque ? null : parts, resources, 0, false);
+      formRuns = runs;
       final work = _work;
       if (work != null && runs > work.formExecutions) {
         work.formExecutions = runs;
@@ -1261,22 +1343,114 @@ final class _Open implements PdfOpenDocument {
     // Sans formulaire, motif, masque ni Type3 nommée, rien n'est ré-exécuté :
     // le compte de la marche est déjà celui des lexèmes exécutés, et la page
     // ne paie rien de plus.
+    var executed = pageTokens;
+    // Poids des chaînes pour le budget du document (P2-602) : celui du
+    // lexique des contenus, ou, si la page est exécutée à blanc, les
+    // passages de texte qu'elle émet, rejeux de formulaires et de cellules
+    // compris (le plus grand des deux).
+    var strings = contentStrings;
     if (type3Named.isNotEmpty || formBytes.isNotEmpty) {
-      _executedTokens(
+      final (:tokens, :shows, :chars) = _executedTokens(
           parts, contentTokens, resources, formBytes, sizes, tokensOf);
+      executed = max(executed, tokens);
+      strings = max(strings, _stringBase * shows + chars);
+    }
+    // Budget du document (P2-602), après ceux de la page : une page qui
+    // dépasse le sien garde son motif. Le même motif, car c'est le même
+    // compte, pondéré et sommé ; la page n'est pas remise à la bibliothèque.
+    //
+    // La première page n'est jugée que par ses propres budgets : le budget
+    // du document ne change le verdict d'aucun document d'une page (un
+    // éventail de 111 110 formulaires, lu en 0,6 s, pèse plus de 2 000 000
+    // avec le poids des dessins).
+    _documentTokens += _documentCost(
+      executed: executed,
+      pageTokens: pageTokens,
+      strings: strings,
+      formRuns: formRuns,
+    );
+    _pagesCounted++;
+    _work?.documentTokens = _documentTokens;
+    if (_pagesCounted > 1 && _documentTokens > _documentBudget(_pagesCounted)) {
+      throw const PdfTooManyOperators();
     }
   }
 
+  /// Budget du document après [pages] pages jugées (P2-602, reprise 1 de
+  /// #999) : deux budgets de page, plus [_documentTokensPerPage] par page
+  /// jugée, sans dépasser le plafond [_maxDocumentTokens].
+  ///
+  /// Pourquoi une part par page : un plafond fixe (2 000 000, tête
+  /// précédente) refusait des documents sains longs que `main` lit en moins
+  /// de 1,6 s (sonde de #999 : 100 et 200 pages de texte placé glyphe par
+  /// glyphe, 150 pages de graphiques à 5 000 points, 20 et 40 pages de
+  /// texte vectorisé, 5 sur 13). Ces pages pèsent de 15 000 à 125 000 :
+  /// elles ne consomment jamais la part des deux premières pages. Une page
+  /// lourde, elle, dépasse sa part : deux pages de plus de 1 150 000 sont
+  /// refusées dès la deuxième.
+  ///
+  /// Pourquoi un plafond : sans lui, des pages chacune un peu au-dessus de
+  /// leur part se liraient jusqu'au plafond de pages (200). Le plafond, huit
+  /// budgets de page, vaut au plus 2 s de lecture sur la machine de la
+  /// mesure (0,25 µs par unité ; 60 pages de 28 000 `(a) Tj`, lues en 2,4 s
+  /// par `main`, sont refusées en 1,7 s). Il refuse le plus lourd des
+  /// documents sains longs mesurés (200 pages de 3 000 glyphes placés un à
+  /// un, 8 400 000, lu en 1,5 s par `main`) : voir `LIMITES.md`. Sept
+  /// budgets refusaient aussi 200 pages de texte crénelé (7 000 000).
+  int _documentBudget(int pages) {
+    if (!_documentShares) return _maxDocumentTokens;
+    final share = 2 * _maxTokens + _documentTokensPerPage * pages;
+    return share < _maxDocumentTokens ? share : _maxDocumentTokens;
+  }
+
+  /// Part de chaque page jugée dans le budget du document (P2-602).
+  static const int _documentTokensPerPage = 150000;
+
+  /// Unités d'une page dans le budget du document (P2-602) : une estimation
+  /// du temps de lecture par la bibliothèque, en unités d'environ 0,25 µs
+  /// (machine de la mesure), à partir des seuls comptes de la marche.
+  ///
+  /// - [executed] : les lexèmes exécutés que borne `maxTokensPerPage`,
+  ///   rabais des tracés redessinés compris (P2-590).
+  /// - Le redessin compte une seconde fois (`executed - pageTokens`) : le
+  ///   rabais d'un huitième sert le budget de la page, mais redessiner reste
+  ///   plus cher qu'il ne le dit. Mesure : 100 000 `n` × 72, 988 000
+  ///   lexèmes comptés, lus en 0,48 s, soit 1 900 000 unités ; 15 000 `n` ×
+  ///   72, 149 000 comptés, 74 ms.
+  /// - Chaque dessin de formulaire pèse [_formRunTokens] de plus.
+  /// - [strings] : le poids des chaînes ([_lastStringWeight]), celles des
+  ///   contenus de la page (citations répétées comprises), ou, si la page
+  ///   est exécutée à blanc, ses passages de texte ([PdfExecutedTokens.shows]
+  ///   et [PdfExecutedTokens.chars]), redessins de formulaires compris : une
+  ///   chaîne n'est jamais rabattue par P2-590.
+  ///
+  /// Pages mesurées (machine de la reprise ; unités, temps de `main`) :
+  /// `(a) Tj` × 480 000, 3 360 000 et 0,85 s ; 100 000 `n` × 72, 1 876 000
+  /// et 0,48 à 0,58 s ; 2 000 glyphes vectorisés de 8 courbes, 122 000 et
+  /// 27 ms ; 3 000 glyphes placés un à un, 42 000 et 7,4 ms (compté large :
+  /// les nombres de `Tm` coûtent peu).
+  static int _documentCost({
+    required int executed,
+    required int pageTokens,
+    required int strings,
+    required int formRuns,
+  }) {
+    final redrawn = executed > pageTokens ? executed - pageTokens : 0;
+    return executed + redrawn + _formRunTokens * formRuns + strings;
+  }
+
   /// Exécution à blanc de la page ([PdfExecutedTokens], P2-564) sur les
-  /// contenus mesurés par [_checkDecodedSize].
-  void _executedTokens(
+  /// contenus mesurés par [_checkDecodedSize] : renvoie les lexèmes
+  /// exécutés de la page, ré-exécutions et rabais compris, et ses passages
+  /// de texte avec leurs caractères (P2-602).
+  ({int tokens, int shows, int chars}) _executedTokens(
       List<Uint8List> parts,
       int contentTokens,
       CosObject? resources,
       Map<CosStream, Uint8List?> formBytes,
       Map<CosStream, int> sizes,
       Map<CosStream, int> tokensOf) {
-    if (resources is! CosDictionary) return;
+    if (resources is! CosDictionary) return (tokens: 0, shows: 0, chars: 0);
     final cos = _doc.cos;
     // Procédure de glyphe mesurée plus tôt par un autre chemin (programme de
     // police, formulaire) : décodée une fois de plus sous le plafond de la
@@ -1289,7 +1463,7 @@ final class _Open implements PdfOpenDocument {
 
     final paints = Map<CosStream, int>.identity();
     final fill = Map<CosDictionary, bool>.identity();
-    PdfExecutedTokens(
+    final count = PdfExecutedTokens(
       cos: cos,
       maxTokens: _maxTokens,
       maxRuns: _maxFormRuns,
@@ -1308,7 +1482,9 @@ final class _Open implements PdfOpenDocument {
       }(),
       type3Procs: (font) => _type3Procs[font] ??= _type3CodeProcs(font),
       glyphsFill: (font) => fill[font] ??= _fontHasOutlines(cos, font),
-    ).run(_joinedBytes(parts), contentTokens, resources);
+    );
+    count.run(_joinedBytes(parts), contentTokens, resources);
+    return (tokens: count.tokens, shows: count.shows, chars: count.chars);
   }
 
   /// Opérateur `BI` (image en ligne) isolé par des blancs.
@@ -2212,6 +2388,26 @@ bool _isFillOp(Uint8List bytes, int start, int len) =>
 int contentTokenCount(Uint8List bytes, int limit) =>
     _countTokens(bytes, limit, null);
 
+/// Poids des chaînes (littérales ou hexadécimales) lues par le dernier
+/// compte de lexèmes ([contentTokenCount], [glyphCost]), jusqu'à son arrêt
+/// (P2-602, reprise 1 de #999) : [_stringBase] par chaîne, plus un par
+/// octet de la chaîne. Il s'ajoute aux lexèmes, dans le seul budget du
+/// document.
+///
+/// Pourquoi : un affichage de texte coûte bien plus qu'un autre lexème, et
+/// d'autant plus que la chaîne est longue. Mesures de la reprise (une
+/// machine, `pdf_graphics` 16.2.0, une page) : `(a) Tj` coûte environ
+/// 1,7 µs par chaîne, linéaire de 30 000 à 480 000 chaînes ; une chaîne de
+/// 8 caractères, 3 µs ; une ligne de 60 caractères, environ 17 µs ; un
+/// lexème de tracé ou un nombre, 0,1 à 0,25 µs. Lu après l'appel, dans le
+/// même isolat (la lecture d'un PDF est synchrone).
+int _lastStringWeight = 0;
+
+/// Poids fixe d'une chaîne dans [_lastStringWeight] (P2-602) : avec son
+/// lexème et un octet, une chaîne d'un caractère vaut 6 unités d'environ
+/// 0,25 µs, et `(a) Tj` 7, soit les 1,7 µs mesurées.
+const int _stringBase = 4;
+
 /// [contentTokenCount] ; avec [weights], y tient le rabais de [glyphCost]
 /// en vingtièmes, et arrête le compte quand le coût pondéré d'une première
 /// exécution atteint [limit].
@@ -2238,6 +2434,9 @@ int _countTokens(Uint8List bytes, int limit, _GlyphWeights? weights) {
   // trouvée (ou -1 : aucune après le départ).
   var jpegFrom = n + 1;
   var jpegAt = -1;
+  // Poids des chaînes littérales et hexadécimales ([_lastStringWeight],
+  // P2-602).
+  var strings = 0;
   while (i < n &&
       (weights == null
           ? count < limit
@@ -2253,6 +2452,7 @@ int _countTokens(Uint8List bytes, int limit, _GlyphWeights? weights) {
       }
     } else if (b == 0x28) {
       // Chaîne littérale : parenthèses équilibrées, `\` échappe un octet.
+      final open = i;
       var depth = 1;
       i++;
       while (i < n && depth > 0) {
@@ -2266,6 +2466,7 @@ int _countTokens(Uint8List bytes, int limit, _GlyphWeights? weights) {
         i++;
       }
       count++;
+      strings += _stringBase + (i - open - 2 > 0 ? i - open - 2 : 0);
       if (image && arrays == 0 && dicts == 0) img.value(dct: false);
     } else if (b == 0x3C) {
       if (i + 1 < n && bytes[i + 1] == 0x3C) {
@@ -2274,11 +2475,13 @@ int _countTokens(Uint8List bytes, int limit, _GlyphWeights? weights) {
         dicts++;
       } else {
         // Chaîne hexadécimale.
+        final open = i;
         i++;
         while (i < n && bytes[i] != 0x3E) {
           i++;
         }
         i++;
+        strings += _stringBase + (i - open - 1) ~/ 2;
         if (image && arrays == 0 && dicts == 0) img.value(dct: false);
       }
       count++;
@@ -2425,6 +2628,7 @@ int _countTokens(Uint8List bytes, int limit, _GlyphWeights? weights) {
       }
     }
   }
+  _lastStringWeight = strings;
   return count;
 }
 

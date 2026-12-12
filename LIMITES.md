@@ -4540,6 +4540,47 @@ comptent pas pareil (« textes » ou « mots », cadres de phrase différents) :
 établissement de #953.
 
 
+### Plafond de lexèmes exécutés par document PDF (P2-602, décision 126)
+
+Chaque page d'un PDF pèse une **estimation de son temps de lecture**, en unités d'environ 0,25 µs sur la machine de la
+mesure, tirée des seuls comptes de la marche : lexèmes exécutés (formulaires redessinés et rabais de P2-590 compris),
+redessins comptés une seconde fois, dix unités par dessin de formulaire, et pour chaque chaîne affichée 4 unités plus
+une par octet. Le budget du document après *k* pages est de **2 000 000 + 150 000 × *k*** unités, sans dépasser
+**8 000 000**. La page qui le dépasse est refusée `plafond_operateurs` (message fixe, aucun nombre lu dans le fichier)
+par la marche, avant que la bibliothèque ne l'exécute. La première page n'est jugée que par ses propres budgets : aucun
+document d'une page ne change de verdict.
+
+Pourquoi : chaque page avait son budget, mais rien ne bornait leur somme. D'après la sonde de #982, une page
+synthétique au bord du budget (formulaire de 100 000 `n` dessiné 72 fois) se lit en 0,3 à 0,7 s : 20 pages identiques
+se lisaient en 7 à 8 s sans refus. Pourquoi des parts par page plutôt qu'un plafond fixe : un plafond fixe de
+2 000 000 de lexèmes (première tête de #999) refusait des documents sains longs lus en moins de 1,6 s (5 sur 13 dans la
+sonde de #999). Une page saine pèse de 3 000 à 125 000 unités et ne consomme jamais sa part ; une page lourde la
+dépasse et le document est refusé dès la deuxième page. Pourquoi le poids des chaînes : `(a) Tj` coûte environ 1,7 µs
+par chaîne, contre 0,1 à 0,25 µs pour un lexème de tracé ; sans lui, deux pages de 480 000 `(a) Tj` étaient lues en
+2,6 s et trois refusées après 2,5 à 2,9 s (sonde de #999).
+
+Mesures de la reprise 1 de #999 (une machine, une passe, `ingestPdf`) : les documents hostiles de la sonde (formulaire
+de 100 000 `n` × 72 sur 3, 6 et 20 pages ; `(a) Tj` × 480 000 sur 2 et 6 pages ; un `TJ` de 320 000 chaînes sur 3 et 6
+pages ; petit formulaire dessiné 60 000 fois sur 6 pages) sont refusés en 0,5 à 1,0 s, une page lue au plus ; 60 pages
+de 28 000 `(a) Tj` (2,4 s sur `main`) sont refusées au plafond en 1,7 s, et 40 de ces pages sont lues en 1,6 s.
+
+Ce que ce budget ne fait pas :
+- une page seule reste lue jusqu'aux budgets de la page : le petit formulaire dessiné 198 700 fois se lit en 1,1 s, et
+  sur deux pages le refus arrive après 1,7 s ;
+- le tracé ouvert redessiné de la sonde de #982 reste à environ 200 Mo sur une page (le budget borne le nombre de pages
+  lues, pas la mémoire d'une page) ;
+- il ne compte pas les affichages de glyphes Type3, dont le plafond (ci-dessous) reste par page, ni les motifs et
+  masques souples au-delà de ce que compte l'exécution à blanc ;
+- l'estimation n'est pas une durée : elle est calée sur une machine, et compte large le texte placé glyphe par glyphe
+  (les nombres de `Tm` coûtent peu) et les longues chaînes. Sous le plafond, la lecture la plus longue mesurée est de 1,6 s ;
+  une machine deux fois plus lente la porterait au-delà de 2 s.
+
+Écarts connus, refus motivés (décision 100) : **200 pages de 3 000 glyphes placés un à un** (8 400 000 unités, lues en
+1,5 s par `main`) sont refusées ; c'est 1 des 13 documents sains longs de la sonde de #999. Un document de dessins
+vectoriels de 1 Mio de tracé par page (environ 408 000 lexèmes, cas L10 de la sonde de #797) est lu jusqu'à 7 pages et
+refusé à partir de 8 ; 40 pages se lisaient en 4,8 à 6 s. Plus largement, tout document de plus de 8 000 000 d'unités
+est refusé, sain ou non. Aucune mesure sur de vrais documents.
+
 ### Plafond d'affichages de glyphes Type3 par page (P2-589, décision 122)
 
 Une page PDF qui affiche plus de **2 000 000 de codes en police Type3**, rejeux compris, est refusée

@@ -175,6 +175,11 @@ final class PdfExecutedTokens {
   int get tokens => _tokens;
   int get runs => _runs;
 
+  /// Passages de texte et leurs caractères ([_shows], [_chars]), rejeux
+  /// compris : le budget du document les pèse (P2-602, reprise 1 de #999).
+  int get shows => _shows;
+  int get chars => _chars;
+
   int _id(Object o) => _ids[o] ??= _ids.length + 1;
 
   /// Exécution à blanc de la page : [content] (flux de `/Contents` joints),
