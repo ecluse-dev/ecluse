@@ -133,6 +133,16 @@ final class PdfTooManyOperators implements Exception {
   const PdfTooManyOperators();
 }
 
+/// Un contenu imbriqué exécuté par la page (formulaire, cellule de motif,
+/// procédure de glyphe Type3) a un `Q` de plus que
+/// ses `q` : il dépile un état de la page que la bibliothèque ne rétablit
+/// pas, et aucun compteur ne suit plus l'état réel (P2-592, sonde de #965,
+/// S1 et S2). La norme veut `q` et `Q` appariés dans un même flux : refus
+/// `malforme`.
+final class PdfUnbalancedRestore implements Exception {
+  const PdfUnbalancedRestore();
+}
+
 /// Le délai de lecture est dépassé hors de la boucle des pages.
 final class PdfReadTooSlow implements Exception {
   const PdfReadTooSlow();

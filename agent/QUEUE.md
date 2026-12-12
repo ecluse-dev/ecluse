@@ -659,7 +659,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-589 | code | PDF : affichages répétés d'un glyphe Type3 (10 000 000 de codes lus en 5 à 6 s, 1,2 Go, aucun refus ; mesure #971) : plafond avec refus motivé | — | fusionnée |
 | P2-590 | code | PDF : dessins répétés d'un même formulaire comptés au prix plein (18 formulaires sains refusés en `plafond_operateurs` ; mesure #970) | P2-574 | à faire |
 | P2-591 | mesure | PDF : affichages répétés au-delà de 10 000 000 de codes, en `Tj` littéral, `Tj` hexadécimal et `TJ` (verdict, temps, mémoire, motif) | — | fusionnée |
-| P2-592 | code | PDF : un `Q` en trop dans un formulaire rétablit côté bibliothèque une taille de police ou une couleur que le compteur croit encore nulle ; texte sous motif lu en 4 à 10 s au lieu d'être refusé (cas S1 et S2 de la sonde de #965, défaut ancien) | P2-579 | à faire |
+| P2-592 | code | PDF : un `Q` en trop dans un formulaire rétablit côté bibliothèque une taille de police ou une couleur que le compteur croit encore nulle ; texte sous motif lu en 4 à 10 s au lieu d'être refusé (cas S1 et S2 de la sonde de #965, défaut ancien) | P2-579 | fusionnée |
 | P2-593 | code | PDF : texte en taille 0 encore perdu sans refus quand il passe par un formulaire partagé sans /Resources (mémo indexé sans les ressources ; sonde de #976, défaut ancien) | P2-587 | fusionnée |
 | P2-594 | doc | LIMITES.md : motif de refus `texte_taille_nulle` (#976) et ce qu'il couvre ou non | P2-587 | fusionnée |
 | P2-595 | mesure | Prénom absent des listes d'Écluse devant un nom (« Anouar Blanchard » en clair, mesure #975) : taux d'inconnus sur la liste INSEE des prénoms déjà présente dans `bench/`, taux en clair sur Ecluse.redact | P2-584 | à faire |

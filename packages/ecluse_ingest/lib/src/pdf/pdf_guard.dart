@@ -185,6 +185,9 @@ IngestResult ingestPdf(
         'un trop grand nombre de fois (protection contre l\'épuisement de '
         'la mémoire) : document refusé.',
       );
+    } on PdfUnbalancedRestore {
+      // P2-592 : message fixe, aucune valeur lue dans le fichier.
+      return _malformed();
     } on PdfTooManyOperators {
       // Message fixe : aucun nombre ni contenu lu dans le fichier (P2-503).
       return _refuse(
