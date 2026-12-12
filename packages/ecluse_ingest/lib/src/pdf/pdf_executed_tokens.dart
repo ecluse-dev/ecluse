@@ -26,7 +26,9 @@ typedef ExecutedContent = ({Uint8List? bytes, int tokens});
 ///   au-delà de 1 024 cellules par page (`_maxType3Cells`) : un glyphe de
 ///   400 000 lexèmes affiché en 20 tailles était lu en plus de 4 s ;
 /// - la cellule d'un motif de pavage, jusqu'à 3 fois par remplissage
-///   (multiplicateur de #921).
+///   (multiplicateur de #921) ;
+/// - les passages de texte de cette cellule, **rejoués sur chaque carreau**
+///   de la zone remplie (P2-580, voir [_paint]).
 ///
 /// Cette classe fait une **exécution à blanc** des contenus de la page : elle
 /// suit l'état graphique qui décide des ré-exécutions, ajoute les lexèmes de
@@ -103,7 +105,11 @@ final class PdfExecutedTokens {
   final Set<String> _glyphKeys = <String>{};
   static const int _maxGlyphKeys = 1024;
 
-  final Map<String, (int, int)> _memo = <String, (int, int)>{};
+  /// Passages de texte (`Tj`, chaque chaîne d'un `TJ`, `'`, `"`) émis
+  /// jusqu'ici, rejeux de cellules compris (P2-580).
+  int _shows = 0;
+
+  final Map<String, (int, int, int)> _memo = <String, (int, int, int)>{};
   final Map<CosStream, List<_Op>> _ops = Map.identity();
   final Map<Object, int> _ids = Map.identity();
   final Set<CosStream> _active = Set.identity();
@@ -138,24 +144,70 @@ final class PdfExecutedTokens {
     if (_tokens > maxTokens || _runs > maxRuns) throw const _Over();
   }
 
+  /// Opérations gardées de [bytes]. Chaque remplissage porte la boîte de son
+  /// tracé dans l'espace de l'utilisateur du moment ([_Box], P2-580) : les
+  /// points de `m`, `l`, `c`, `v`, `y` et `re`, lus comme `_num` (0 pour un
+  /// opérande absent). Boîte inconnue (null) si un opérande n'est pas un
+  /// nombre, ou si `cm`, `Q` ou `Do` interviennent au milieu du tracé (les
+  /// points suivants ne seraient plus dans le même repère). `S`, `s`, `n`
+  /// et les remplissages ferment le tracé.
   List<_Op> _parse(Uint8List bytes) {
     final ops = <_Op>[];
     final cursor = ContentStreamParser.cursor(bytes);
+    var box = _PathBox();
+    void points(int pairs) {
+      if (!cursor.pendingIsNumeric) {
+        box.unknown = true;
+        return;
+      }
+      final n = cursor.numberCount;
+      final v = cursor.numbers;
+      for (var i = 0; i < pairs; i++) {
+        box.add(2 * i < n ? v[2 * i] : 0, 2 * i + 1 < n ? v[2 * i + 1] : 0);
+      }
+    }
+
     try {
       for (var op = cursor.nextOperator();
           op != null;
           op = cursor.nextOperator()) {
         switch (op) {
+          case 'm' || 'l':
+            points(1);
+          case 'c':
+            points(3);
+          case 'v' || 'y':
+            points(2);
+          case 're':
+            if (!cursor.pendingIsNumeric) {
+              box.unknown = true;
+            } else {
+              final n = cursor.numberCount;
+              final v = cursor.numbers;
+              final x = n > 0 ? v[0] : 0.0;
+              final y = n > 1 ? v[1] : 0.0;
+              final w = n > 2 ? v[2] : 0.0;
+              final h = n > 3 ? v[3] : 0.0;
+              box
+                ..add(x, y)
+                ..add(x + w, y + h);
+            }
+          case 'S' || 's' || 'n':
+            box = _PathBox();
           case 'q':
             ops.add(_Op.q);
           case 'Q':
+            if (box.any) box.unknown = true;
             ops.add(_Op.bigQ);
           case 'BT':
             ops.add(_Op.bt);
           case 'f' || 'F' || 'f*' || 'B' || 'B*' || 'b' || 'b*':
-            ops.add(_Op.fill);
-          case 'cm' ||
-                'Tm' ||
+            ops.add(_Op('f', const <CosObject>[], box.result));
+            box = _PathBox();
+          case 'cm' || 'Do':
+            if (box.any) box.unknown = true;
+            ops.add(_Op(op, cursor.takeOperation().operands));
+          case 'Tm' ||
                 'Tf' ||
                 'Tz' ||
                 'Tr' ||
@@ -176,8 +228,7 @@ final class PdfExecutedTokens {
                 'Tj' ||
                 'TJ' ||
                 "'" ||
-                '"' ||
-                'Do':
+                '"':
             ops.add(_Op(op, cursor.takeOperation().operands));
         }
       }
@@ -295,7 +346,7 @@ final class PdfExecutedTokens {
         case 'gs':
           _gs(o, resources, w());
         case 'f':
-          _paint(s);
+          _paint(s, op.box);
         case 'Tj':
           _show(o.isEmpty ? null : o.first, s, tm, resources);
         case "'":
@@ -349,23 +400,122 @@ final class PdfExecutedTokens {
   }
 
   /// Remplissage avec le motif de pavage courant : cellule exécutée 3 fois
-  /// au plus (#921).
-  void _paint(_State s) {
+  /// au plus (#921), puis ses passages de texte rejoués sur chaque carreau
+  /// (P2-580).
+  ///
+  /// `_fillWithTilingPattern` (`pdf_graphics` 16.2.0) couvre la zone remplie
+  /// de `(i1 - i0 + 1) × (j1 - j0 + 1)` carreaux, bornes de la zone lues dans
+  /// l'espace du motif. Dès 4 carreaux, la cellule est exécutée une fois
+  /// dans un enregistreur puis rejouée sur chaque carreau : les tracés
+  /// rejoués ne coûtent presque rien à l'extraction, mais chaque passage de
+  /// texte rejoué refait un passage de texte (mesure de #958 : 1,5 s et
+  /// 802 Mo pour un témoin compté 900 000 lexèmes). Chaque passage rejoué
+  /// compte ici pour un lexème. [box] : boîte du tracé rempli dans l'espace
+  /// de l'utilisateur ([_parse]) ; null si elle est inconnue (texte rempli,
+  /// remplissage d'une procédure de glyphe) : 4 096 carreaux, le plus que
+  /// la bibliothèque remplisse.
+  void _paint(_State s, _Box? box) {
     final cell = s.fillCell;
     final cellResources = s.fillCellResources;
     if (cell == null || cellResources == null) return;
     // Motif déjà en cours d'exécution : la bibliothèque remplit en couleur
     // unie (`_activeTilingPatterns`).
     if (_active.contains(cell)) return;
+    var shows = 0;
     for (var i = 0; i < 3; i++) {
+      final before = _shows;
       _nested(cell, cellResources, s, const _Lin(1, 0, 0, 1), form: false);
+      if (i == 0) shows = _shows - before;
     }
+    if (shows == 0) return;
+    final tiles = _tiles(cell, box, s.ctm);
+    // Moins de 4 carreaux : exécution directe, au plus 3 fois, déjà comptée.
+    if (tiles < 4) return;
+    final replayed = tiles * shows;
+    _shows += replayed;
+    _add(replayed, 0);
+  }
+
+  /// Plus grand nombre de carreaux que `_fillWithTilingPattern` peut
+  /// remplir pour la boîte [box] (espace de l'utilisateur, CTM de partie
+  /// linéaire [ctm]) avec la cellule [cell] ; 0 si elle ne remplit rien.
+  ///
+  /// Les coins de la boîte passent dans l'espace de la page (partie linéaire
+  /// de la CTM : seules les étendues comptent) puis dans celui du motif
+  /// (inverse de `/Matrix`, lue comme `_patternMatrix`). Pour une étendue
+  /// `d` (en pas), la bibliothèque prend `ceil(max) - floor(min) + 2`
+  /// colonnes, entre `ceil(d) + 1` et `ceil(d) + 2` : la borne haute est
+  /// comptée. Au-delà de 4 096 carreaux, elle ne remplit rien ; on ne
+  /// retient ce cas que si la borne **basse** le dépasse et que la boîte est
+  /// exacte (transformation qui garde les axes), sinon 4 096.
+  int _tiles(CosStream cell, _Box? box, _Lin ctm) {
+    const maxTiles = 4096;
+    final dict = cell.dictionary;
+    final m = cos.resolve(dict['Matrix']);
+    final p = m is CosArray && m.length >= 6
+        ? _Lin(_num(m.items, 0), _num(m.items, 1), _num(m.items, 2),
+            _num(m.items, 3))
+        : const _Lin(1, 0, 0, 1);
+    final det = p.a * p.d - p.b * p.c;
+    // `inverted()` de `pdf_cos` : null sous 1e-12, la bibliothèque ne
+    // remplit rien.
+    if (det.abs() < 1e-12) return 0;
+    final inv = _Lin(p.d / det, -p.b / det, -p.c / det, p.a / det);
+    final bboxObject = cos.resolve(dict['BBox']);
+    if (bboxObject is! CosArray || bboxObject.length < 4) return 0;
+    final bbox = [
+      for (final item in bboxObject.items) _num([cos.resolve(item)], 0)
+    ];
+    double step(String key, double fallback) {
+      final v = _num([cos.resolve(dict[key])], 0);
+      return (v == 0 ? fallback : v).abs();
+    }
+
+    final xStep = step('XStep', (bbox[2] - bbox[0]).abs());
+    final yStep = step('YStep', (bbox[3] - bbox[1]).abs());
+    if (xStep == 0 || yStep == 0) return 0;
+    if (box == null) return maxTiles;
+    if (box.empty) return 0;
+    // Point (x, y) de l'utilisateur vers le motif : (x, y) · CTM · inverse.
+    final n = ctm.times(inv);
+    var minX = double.infinity, minY = double.infinity;
+    var maxX = double.negativeInfinity, maxY = double.negativeInfinity;
+    for (final (x, y) in [
+      (box.minX, box.minY),
+      (box.maxX, box.minY),
+      (box.minX, box.maxY),
+      (box.maxX, box.maxY),
+    ]) {
+      final u = x * n.a + y * n.c;
+      final v = x * n.b + y * n.d;
+      if (u < minX) minX = u;
+      if (u > maxX) maxX = u;
+      if (v < minY) minY = v;
+      if (v > maxY) maxY = v;
+    }
+    final dx = (maxX - minX) / xStep;
+    final dy = (maxY - minY) / yStep;
+    if (!dx.isFinite || !dy.isFinite) return maxTiles;
+    // Marge d'arrondi : la bibliothèque calcule point par point, avec la
+    // translation.
+    const e = 1e-6;
+    final axes = (n.b == 0 && n.c == 0) || (n.a == 0 && n.d == 0);
+    if (axes && dx < maxTiles && dy < maxTiles) {
+      final low = ((dx - e).ceil() + 1) * ((dy - e).ceil() + 1);
+      if (low > maxTiles) return 0;
+    }
+    if (dx >= maxTiles || dy >= maxTiles) return maxTiles;
+    final high = ((dx + e).ceil() + 2) * ((dy + e).ceil() + 2);
+    return high > maxTiles ? maxTiles : high;
   }
 
   void _show(CosObject? text, _State s, _Lin tm, CosDictionary resources) {
     if (text is! CosString) return;
     final font = s.font;
     final bytes = text.bytes;
+    // Un passage de texte (P2-580) : compté même s'il n'affiche rien
+    // (prudence, pour les rejeux de cellule).
+    if (bytes.isNotEmpty) _shows++;
     if (font == null || bytes.isEmpty || s.size == 0) return;
     final subtype = cos.resolve(font['Subtype']);
     final fills = s.mode == 0 || s.mode == 2 || s.mode == 4 || s.mode == 6;
@@ -373,7 +523,7 @@ final class PdfExecutedTokens {
       // Police à contours remplie par le motif (#921) : une peinture par
       // affichage.
       if (s.fillPattern != null && fills && glyphsFill(font)) {
-        _paint(s);
+        _paint(s, null);
       }
       return;
     }
@@ -425,7 +575,7 @@ final class PdfExecutedTokens {
         // Remplissages de la procédure sous le motif hérité (P2-565).
         if (s.fillPattern != null) {
           for (var i = glyphPaints(proc); i > 0; i--) {
-            _paint(s);
+            _paint(s, null);
           }
         }
         continue;
@@ -455,11 +605,13 @@ final class PdfExecutedTokens {
         '${s.key(s.font == null ? 0 : _id(s.font!), s.fillCell == null ? 0 : _id(s.fillCell!))}|${tm.a}|${tm.b}|${tm.c}|${tm.d}';
     final known = _memo[key];
     if (known != null) {
+      _shows += known.$3;
       _add(known.$1, known.$2);
       return;
     }
     final tokens0 = _tokens;
     final runs0 = _runs;
+    final shows0 = _shows;
     final newKey0 = _newKeyTokens;
     _add(content.tokens, form ? 1 : 0);
     final bytes = content.bytes;
@@ -471,10 +623,18 @@ final class PdfExecutedTokens {
       // `[0 0 0 0]` appliquée ici annulait la CTM et confondait toutes les
       // tailles de glyphe (B14 de la sonde de #943).
       final m = cos.resolve(object.dictionary['Matrix']);
-      if (m is CosArray && m.length >= 6) {
-        inside.ctm = _Lin(_num(m.items, 0), _num(m.items, 1), _num(m.items, 2),
-                _num(m.items, 3))
-            .times(inside.ctm);
+      final matrix = m is CosArray && m.length >= 6
+          ? _Lin(_num(m.items, 0), _num(m.items, 1), _num(m.items, 2),
+              _num(m.items, 3))
+          : null;
+      if (form) {
+        if (matrix != null) inside.ctm = matrix.times(inside.ctm);
+      } else {
+        // Cellule de motif : `_runPatternCell` part de la seule matrice du
+        // motif (translation du carreau près), pas de la CTM de l'appelant
+        // (P2-580 : un remplissage de motif dans la cellule se mesure dans
+        // ce repère).
+        inside.ctm = matrix ?? const _Lin(1, 0, 0, 1);
       }
       _active.add(object);
       _depth++;
@@ -487,7 +647,11 @@ final class PdfExecutedTokens {
     }
     // Coût d'une nouvelle exécution dans le même état : tout, sauf les
     // glyphes gardés ici pour la première fois.
-    _memo[key] = (_tokens - tokens0 - (_newKeyTokens - newKey0), _runs - runs0);
+    _memo[key] = (
+      _tokens - tokens0 - (_newKeyTokens - newKey0),
+      _runs - runs0,
+      _shows - shows0,
+    );
   }
 }
 
@@ -496,17 +660,50 @@ final class _Over implements Exception {
   const _Over();
 }
 
-/// Opération gardée par l'exécution à blanc.
+/// Opération gardée par l'exécution à blanc. Tous les remplissages de
+/// tracé ont un seul nom, `f`, et portent la boîte de leur tracé ([box]).
 final class _Op {
-  const _Op(this.name, this.operands);
+  const _Op(this.name, this.operands, [this.box]);
   final String name;
   final List<CosObject> operands;
+  final _Box? box;
 
   static const q = _Op('q', <CosObject>[]);
   static const bigQ = _Op('Q', <CosObject>[]);
   static const bt = _Op('BT', <CosObject>[]);
-  // Tous les remplissages de tracé, un seul nom.
-  static const fill = _Op('f', <CosObject>[]);
+}
+
+/// Boîte d'un tracé dans l'espace de l'utilisateur ; [empty] : tracé sans
+/// point (la bibliothèque ne remplit rien).
+final class _Box {
+  const _Box(this.minX, this.minY, this.maxX, this.maxY, {this.empty = false});
+  final double minX, minY, maxX, maxY;
+  final bool empty;
+
+  static const none = _Box(0, 0, 0, 0, empty: true);
+}
+
+/// Boîte d'un tracé en construction ([PdfExecutedTokens._parse]).
+final class _PathBox {
+  double minX = double.infinity, minY = double.infinity;
+  double maxX = double.negativeInfinity, maxY = double.negativeInfinity;
+  bool any = false;
+  bool unknown = false;
+
+  void add(double x, double y) {
+    any = true;
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+
+  /// Boîte du remplissage : null si inconnue.
+  _Box? get result => unknown
+      ? null
+      : any
+          ? _Box(minX, minY, maxX, maxY)
+          : _Box.none;
 }
 
 /// Partie linéaire (a, b, c, d) d'une matrice.
