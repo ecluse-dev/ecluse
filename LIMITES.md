@@ -4492,6 +4492,19 @@ comptent pas pareil (« textes » ou « mots », cadres de phrase différents) :
 (partie I) et une de #953 (K7) se superposent sur « Prénom : institut… » : le jeton nom vient de #956, le jeton
 établissement de #953.
 
+
+### Plafond d'affichages de glyphes Type3 par page (P2-589, décision 122)
+
+Une page PDF qui affiche plus de **2 000 000 de codes en police Type3**, rejeux compris, est refusée
+`plafond_operateurs` (message fixe, aucun nombre lu dans le fichier). Ces rejeux sont les formulaires redessinés et
+les carreaux d'un motif dont la cellule affiche du texte. La bibliothèque garde le glyphe dessiné, mais chaque code
+affiché coûte encore son placement et l'extraction de son caractère. D'après la mesure de #971
+(`bench/mesure_affichages_repetes.py`, graine 42), cela fait environ 520 ns et 120 octets par code : 10 000 000 de
+codes étaient lus en 5 à 6 s et 1,2 Go, sans refus. Les pages de 1 000 000 de codes ou moins restent lues, et un
+test lit encore 1 900 000 codes ; aucune mesure sur de vrais documents. Le plafond vaut **par page** : deux pages de
+1 500 000 codes sont lues. Chaque code d'une chaîne Type3 compte, même sans procédure de glyphe ou en mode invisible :
+on peut refuser de trop, jamais laisser passer.
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**

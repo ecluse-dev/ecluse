@@ -656,7 +656,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-586 | doc | LIMITES.md : sur-masquage accepté de #953 (mots d'usage, étiquettes, « entre » verbe) et de #963 (mots courants capitalisés après « et » ou « ou », marques, pathologies) | — | fusionnée |
 | P2-587 | code | PDF : texte affiché en taille 0 perdu sans motif (perte ancienne relevée par la sonde de #955) : refus explicite avec motif ou extraction | — | fusionnée |
 | P2-588 | code | PDF : texte rempli par un motif à texte refusé à tort (boîte inconnue comptée 4 096 carreaux dans `_paint(s, null)` sur le chemin `_show`, refus dès ~245 chaînes par page ; familles S6 6/10 et S3 2/10 de la sonde de #966) et chaînes longues dans la cellule toujours lues en 1,8 à 2,9 s | P2-580 | à faire |
-| P2-589 | code | PDF : affichages répétés d'un glyphe Type3 (10 000 000 de codes lus en 5 à 6 s, 1,2 Go, aucun refus ; mesure #971) : plafond avec refus motivé | — | à faire |
+| P2-589 | code | PDF : affichages répétés d'un glyphe Type3 (10 000 000 de codes lus en 5 à 6 s, 1,2 Go, aucun refus ; mesure #971) : plafond avec refus motivé | — | fusionnée |
 | P2-590 | code | PDF : dessins répétés d'un même formulaire comptés au prix plein (18 formulaires sains refusés en `plafond_operateurs` ; mesure #970) | P2-574 | à faire |
 | P2-591 | mesure | PDF : affichages répétés au-delà de 10 000 000 de codes, en `Tj` littéral, `Tj` hexadécimal et `TJ` (verdict, temps, mémoire, motif) | — | fusionnée |
 | P2-592 | code | PDF : un `Q` en trop dans un formulaire rétablit côté bibliothèque une taille de police ou une couleur que le compteur croit encore nulle ; texte sous motif lu en 4 à 10 s au lieu d'être refusé (cas S1 et S2 de la sonde de #965, défaut ancien) | P2-579 | à faire |
