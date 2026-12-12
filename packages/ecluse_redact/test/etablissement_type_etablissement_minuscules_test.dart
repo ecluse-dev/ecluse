@@ -100,7 +100,8 @@ void main() {
       'Sanitaire', 'Partenaire', 'Recevant du Public', 'Hospitalier',
       'Associatif', 'Concerné', 'Pilote', 'Référent', 'Spécialisé', //
       'Touristique', 'Judiciaire', 'Existant', 'Voisin', 'Actuel', 'Fermé',
-      'Ouvert', 'Précédent',
+      'Ouvert', 'Précédent', 'Urbain', 'Mutualiste', 'Agréé', 'Employeur',
+      'Hébergeur', 'Financeur', 'Fournisseur', 'Habilité', 'Complet',
     ];
     const sigles = ['ESAT', 'ARS', 'HAS', 'CPAM', 'MDPH', 'CAF', 'IME', 'FAM'];
     const debuts = [
