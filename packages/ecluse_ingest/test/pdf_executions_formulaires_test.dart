@@ -112,7 +112,6 @@ void main() {
     for (final (nom, k, m, executions) in const [
       ('eventail_formulaires_5x10', 5, 10, 111110),
       ('hasard_1_formulaires_4x5', 4, 5, 780),
-      ('hasard_3_formulaires_4x20', 4, 20, 168420),
       ('hasard_4_formulaires_6x4', 6, 4, 5460),
       ('hasard_6_formulaires_4x17', 4, 17, 88740),
       ('hasard_7_formulaires_3x18', 3, 18, 6174),
@@ -123,6 +122,19 @@ void main() {
         expect(w.formExecutions, executions);
       });
     }
+
+    test(
+        'hasard_3_formulaires_4x20 : refusé par les lexèmes exécutés '
+        '(P2-564)', () {
+      // Sous le budget d'exécutions (168 420), mais environ 1,6 million de
+      // lexèmes exécutés (160 000 formulaires de 6 lexèmes, 8 420 de 80),
+      // au-delà du budget de la page compté ré-exécutions comprises (spec
+      // P2-562). Lu en 0,4 à 0,6 s sur `main` : refus d'une structure
+      // extrême, motivé et listé dans la PR (décision 100).
+      final (code, w) = _lire(sonde.eventailFormulaires(4, 20));
+      expect(code, 'plafond_operateurs');
+      expect(w.formExecutions, 168420);
+    });
 
     test('témoin de la sonde', () {
       final (code, w) = _lire(sonde.cas()['temoin']!());

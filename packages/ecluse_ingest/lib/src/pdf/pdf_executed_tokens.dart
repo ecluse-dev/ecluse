@@ -1,0 +1,552 @@
+import 'dart:typed_data';
+
+import 'package:pdf_cos/pdf_cos.dart';
+
+import 'pdf_text_source.dart';
+
+/// Contenu d'un formulaire, d'une cellule de motif ou d'une procédure de
+/// glyphe, tel que la marche l'a mesuré : octets décodés (null : illisible,
+/// la bibliothèque le lit vide) et nombre de lexèmes (P2-503).
+typedef ExecutedContent = ({Uint8List? bytes, int tokens});
+
+/// Lexèmes **exécutés** par une page, ré-exécutions comprises (P2-564,
+/// spec P2-562, décision 113).
+///
+/// Le budget de P2-503 comptait chaque contenu une fois : un formulaire une
+/// fois par marche, un glyphe Type3 une fois par code. Or `pdf_graphics`
+/// 16.2.0 ré-exécute :
+///
+/// - un formulaire à **chaque** `Do` (`_doXObject`, sans cache de rendu) :
+///   un formulaire de 900 000 lexèmes dessiné 30 fois épuisait la mémoire
+///   (témoin de la fiche P2-554) ;
+/// - un glyphe Type3 pour chaque **état** nouveau (`_drawType3Glyph`, clé de
+///   `_Type3Cell.matches` : code, partie linéaire de la matrice du glyphe,
+///   couleurs de remplissage et de trait, alphas, épaisseur), à chaque
+///   affichage sous un motif ou un masque souple (`cacheable` faux), et
+///   au-delà de 1 024 cellules par page (`_maxType3Cells`) : un glyphe de
+///   400 000 lexèmes affiché en 20 tailles était lu en plus de 4 s ;
+/// - la cellule d'un motif de pavage, jusqu'à 3 fois par remplissage
+///   (multiplicateur de #921).
+///
+/// Cette classe fait une **exécution à blanc** des contenus de la page : elle
+/// suit l'état graphique qui décide des ré-exécutions, ajoute les lexèmes de
+/// chaque contenu exécuté, et s'arrête dès que le compte dépasse le budget.
+/// Elle ne dessine rien, ne décode rien : les octets et les lexèmes viennent
+/// de la mesure de la page ([formContent], [glyph]).
+///
+/// **Toujours au moins aussi fine que la bibliothèque.** La clé d'un glyphe
+/// est approchée : couleur lue comme (espace, opérandes), alpha et épaisseur
+/// lus comme les valeurs écrites. Deux écritures d'une même couleur font deux
+/// clés : on peut compter une exécution de trop, jamais une de moins. La
+/// partie linéaire est calculée dans l'ordre de la bibliothèque, opérandes
+/// non numériques lus 0 comme `_num`.
+///
+/// **Bornée.** Un formulaire (ou une cellule) est relu pour chaque état
+/// d'entrée nouveau ; pour un état déjà vu, on ajoute le coût mémorisé d'une
+/// nouvelle exécution (ses glyphes déjà gardés ne coûtent plus rien). Chaque
+/// relecture ajoute au compte au moins ses lexèmes, et la marche s'arrête au
+/// budget : le travail est borné par le budget, plus les opérations gardées
+/// d'un contenu (analysé une fois par page, comme `_parsedOps`).
+final class PdfExecutedTokens {
+  PdfExecutedTokens({
+    required this.cos,
+    required this.maxTokens,
+    required this.maxRuns,
+    required this.formContent,
+    required this.glyph,
+    required this.glyphPaints,
+    required this.type3Procs,
+    required this.glyphsFill,
+  });
+
+  final CosDocument cos;
+
+  /// Budget de lexèmes exécutés de la page (`maxTokensPerPage`).
+  final int maxTokens;
+
+  /// Budget d'exécutions de formulaires de la page (P2-502).
+  final int maxRuns;
+
+  /// Contenu mesuré d'un formulaire ou d'une cellule ; null si la marche ne
+  /// l'a pas mesuré (rien n'est compté : elle mesure tout ce que la page peut
+  /// citer).
+  final ExecutedContent? Function(CosStream) formContent;
+
+  /// Lexèmes d'une procédure de glyphe.
+  final int Function(CosStream) glyph;
+
+  /// Remplissages faits par une procédure de glyphe (relevé large), pour un
+  /// glyphe affiché sous un motif de pavage hérité (P2-565).
+  final int Function(CosStream) glyphPaints;
+
+  /// Code → procédure d'une police Type3 (`/Differences`).
+  final Map<int, CosStream> Function(CosDictionary) type3Procs;
+
+  /// Une police (non Type3) remplit-elle son texte avec le motif (#921) ?
+  final bool Function(CosDictionary) glyphsFill;
+
+  int _tokens = 0;
+  int _runs = 0;
+
+  /// Lexèmes de glyphes exécutés pour une clé nouvelle (cas (a) de la spec) :
+  /// retirés du coût mémorisé d'un sous-arbre, la bibliothèque les retrouve
+  /// dans ses cellules.
+  int _newKeyTokens = 0;
+
+  final Set<String> _glyphKeys = <String>{};
+  static const int _maxGlyphKeys = 1024;
+
+  final Map<String, (int, int)> _memo = <String, (int, int)>{};
+  final Map<CosStream, List<_Op>> _ops = Map.identity();
+  final Map<Object, int> _ids = Map.identity();
+  final Set<CosStream> _active = Set.identity();
+  int _depth = 0;
+
+  /// Profondeur de formulaires au-delà de laquelle la bibliothèque n'exécute
+  /// plus rien (`_maxFormDepth`).
+  static const int _maxDepth = 16;
+
+  int get tokens => _tokens;
+  int get runs => _runs;
+
+  int _id(Object o) => _ids[o] ??= _ids.length + 1;
+
+  /// Exécution à blanc de la page : [content] (flux de `/Contents` joints),
+  /// de [contentTokens] lexèmes, avec ses [resources]. Lève
+  /// [PdfTooManyFormRuns] ou [PdfTooManyOperators] au-delà d'un budget.
+  void run(Uint8List content, int contentTokens, CosDictionary resources) {
+    try {
+      _add(contentTokens, 0);
+      _exec(_parse(content), resources, _State());
+    } on _Over {
+      // Le budget dépassé est dit ci-dessous.
+    }
+    if (_runs > maxRuns) throw const PdfTooManyFormRuns();
+    if (_tokens > maxTokens) throw const PdfTooManyOperators();
+  }
+
+  void _add(int tokens, int runs) {
+    _tokens += tokens;
+    _runs += runs;
+    if (_tokens > maxTokens || _runs > maxRuns) throw const _Over();
+  }
+
+  List<_Op> _parse(Uint8List bytes) {
+    final ops = <_Op>[];
+    final cursor = ContentStreamParser.cursor(bytes);
+    try {
+      for (var op = cursor.nextOperator();
+          op != null;
+          op = cursor.nextOperator()) {
+        switch (op) {
+          case 'q':
+            ops.add(_Op.q);
+          case 'Q':
+            ops.add(_Op.bigQ);
+          case 'BT':
+            ops.add(_Op.bt);
+          case 'f' || 'F' || 'f*' || 'B' || 'B*' || 'b' || 'b*':
+            ops.add(_Op.fill);
+          case 'cm' ||
+                'Tm' ||
+                'Tf' ||
+                'Tz' ||
+                'Tr' ||
+                'w' ||
+                'gs' ||
+                'g' ||
+                'rg' ||
+                'k' ||
+                'cs' ||
+                'sc' ||
+                'scn' ||
+                'G' ||
+                'RG' ||
+                'K' ||
+                'CS' ||
+                'SC' ||
+                'SCN' ||
+                'Tj' ||
+                'TJ' ||
+                "'" ||
+                '"' ||
+                'Do':
+            ops.add(_Op(op, cursor.takeOperation().operands));
+        }
+      }
+    } on Exception {
+      // La bibliothèque s'arrête aussi sur une erreur de syntaxe : ce qui
+      // précède est exécuté.
+    }
+    return ops;
+  }
+
+  static double _num(List<CosObject> o, int i) {
+    if (i >= o.length) return 0;
+    final v = o[i];
+    return v is CosInteger
+        ? v.value.toDouble()
+        : v is CosReal
+            ? v.value
+            : 0;
+  }
+
+  /// [_num] après résolution d'une référence indirecte (`/FontMatrix`).
+  double _resolvedNum(List<CosObject> o, int i) =>
+      i >= o.length ? 0 : _num([cos.resolve(o[i])], 0);
+
+  static String _operands(List<CosObject> o) => o
+      .map((v) => v is CosInteger
+          ? '${v.value}'
+          : v is CosReal
+              ? '${v.value}'
+              : v is CosName
+                  ? '/${v.value}'
+                  : '?')
+      .join(' ');
+
+  void _exec(List<_Op> ops, CosDictionary resources, _State s) {
+    final saved = <_State>[];
+    // Copie paresseuse : `q` empile l'état courant sans le copier ; la
+    // première modification qui suit en fait une copie. Une suite de
+    // 900 000 `q` (témoin de P2-554) n'alloue ainsi qu'une pile de
+    // références, pas 900 000 états.
+    var shared = false;
+    _State w() {
+      if (shared) {
+        s = s.copy();
+        shared = false;
+      }
+      return s;
+    }
+
+    // État du texte : hors de la pile q/Q.
+    var tm = const _Lin(1, 0, 0, 1);
+    for (final op in ops) {
+      final o = op.operands;
+      switch (op.name) {
+        case 'q':
+          saved.add(s);
+          shared = true;
+        case 'Q':
+          if (saved.isNotEmpty) {
+            s = saved.removeLast();
+            shared = true;
+          }
+        case 'BT':
+          tm = const _Lin(1, 0, 0, 1);
+        case 'cm':
+          w().ctm =
+              _Lin(_num(o, 0), _num(o, 1), _num(o, 2), _num(o, 3)).times(s.ctm);
+        case 'Tm':
+          tm = _Lin(_num(o, 0), _num(o, 1), _num(o, 2), _num(o, 3));
+        case 'Tf':
+          final fonts = cos.resolve(resources['Font']);
+          final first = o.isEmpty ? null : o.first;
+          final font = first is CosName && fonts is CosDictionary
+              ? cos.resolve(fonts[first.value])
+              : null;
+          w().font = font is CosDictionary ? font : null;
+          w().size = _num(o, 1);
+        case 'Tz':
+          w().hScale = _num(o, 0) / 100;
+        case 'Tr':
+          w().mode = _num(o, 0).toInt();
+        case 'w':
+          w().lineWidth = _num(o, 0);
+        case 'g' || 'rg' || 'k':
+          w().fill = '${op.name}:${_operands(o)}';
+          w().fillPattern = null;
+          w().fillCell = null;
+        case 'cs':
+          w().fill = 'cs:${_operands(o)}';
+          w().fillPattern = null;
+          w().fillCell = null;
+        case 'sc' || 'scn':
+          w().fill = '${s.fill.split('|').first}|sc:${_operands(o)}';
+          final last = o.isEmpty ? null : o.last;
+          w().fillPattern = last is CosName ? last.value : null;
+          // Résolu ici, dans les ressources du flux qui le choisit : un
+          // formulaire ou un glyphe hérite du motif lui-même, pas de son nom
+          // (sonde de #921, I01 à I07 : Fm0 à ressources propres, sans
+          // `/Pattern`, remplissait 50 fois avec le motif de la page).
+          w().fillCell = null;
+          if (last is CosName) {
+            final patterns = cos.resolve(resources['Pattern']);
+            final cell = patterns is CosDictionary
+                ? cos.resolve(patterns[last.value])
+                : null;
+            if (cell is CosStream) {
+              w().fillCell = cell;
+              w().fillCellResources = resources;
+            }
+          }
+        case 'G' || 'RG' || 'K' || 'CS':
+          w().stroke = '${op.name}:${_operands(o)}';
+        case 'SC' || 'SCN':
+          w().stroke = '${s.stroke.split('|').first}|SC:${_operands(o)}';
+        case 'gs':
+          _gs(o, resources, w());
+        case 'f':
+          _paint(s);
+        case 'Tj':
+          _show(o.isEmpty ? null : o.first, s, tm, resources);
+        case "'":
+          _show(o.isEmpty ? null : o.last, s, tm, resources);
+        case '"':
+          _show(o.length < 3 ? null : o[2], s, tm, resources);
+        case 'TJ':
+          final arr = o.isEmpty ? null : o.first;
+          if (arr is CosArray) {
+            for (final item in arr.items) {
+              if (item is CosString) _show(item, s, tm, resources);
+            }
+          }
+        case 'Do':
+          final first = o.isEmpty ? null : o.first;
+          if (first is! CosName) break;
+          final xs = cos.resolve(resources['XObject']);
+          if (xs is! CosDictionary) break;
+          final x = cos.resolve(xs[first.value]);
+          if (x is! CosStream) break;
+          final sub = x.dictionary['Subtype'];
+          if (sub is! CosName || sub.value != 'Form') break;
+          _nested(x, resources, s, tm, form: true);
+      }
+    }
+  }
+
+  /// État graphique nommé : alphas et épaisseur (clé d'un glyphe), masque
+  /// souple (glyphes ré-exécutés à chaque affichage).
+  void _gs(List<CosObject> o, CosDictionary resources, _State s) {
+    final first = o.isEmpty ? null : o.first;
+    final states = cos.resolve(resources['ExtGState']);
+    if (first is! CosName || states is! CosDictionary) return;
+    final state = cos.resolve(states[first.value]);
+    if (state is! CosDictionary) return;
+    double? number(String key) {
+      final v = cos.resolve(state[key]);
+      return v is CosInteger
+          ? v.value.toDouble()
+          : v is CosReal
+              ? v.value
+              : null;
+    }
+
+    s.fillAlpha = number('ca') ?? s.fillAlpha;
+    s.strokeAlpha = number('CA') ?? s.strokeAlpha;
+    s.lineWidth = number('LW') ?? s.lineWidth;
+    final mask = cos.resolve(state['SMask']);
+    if (mask is CosDictionary) s.softMask = true;
+    if (mask is CosName) s.softMask = false;
+  }
+
+  /// Remplissage avec le motif de pavage courant : cellule exécutée 3 fois
+  /// au plus (#921).
+  void _paint(_State s) {
+    final cell = s.fillCell;
+    final cellResources = s.fillCellResources;
+    if (cell == null || cellResources == null) return;
+    // Motif déjà en cours d'exécution : la bibliothèque remplit en couleur
+    // unie (`_activeTilingPatterns`).
+    if (_active.contains(cell)) return;
+    for (var i = 0; i < 3; i++) {
+      _nested(cell, cellResources, s, const _Lin(1, 0, 0, 1), form: false);
+    }
+  }
+
+  void _show(CosObject? text, _State s, _Lin tm, CosDictionary resources) {
+    if (text is! CosString) return;
+    final font = s.font;
+    final bytes = text.bytes;
+    if (font == null || bytes.isEmpty || s.size == 0) return;
+    final subtype = cos.resolve(font['Subtype']);
+    final fills = s.mode == 0 || s.mode == 2 || s.mode == 4 || s.mode == 6;
+    if (subtype is! CosName || subtype.value != 'Type3') {
+      // Police à contours remplie par le motif (#921) : une peinture par
+      // affichage.
+      if (s.fillPattern != null && fills && glyphsFill(font)) {
+        _paint(s);
+      }
+      return;
+    }
+    if (s.mode == 3 || s.mode == 7) return;
+    final procs = type3Procs(font);
+    if (procs.isEmpty) return;
+    // Comme `font_info.dart` : `[0.001 0 0 0.001 0 0]` quand `/FontMatrix`
+    // manque, n'est pas un tableau ou a moins de 6 éléments, et éléments
+    // résolus. La bibliothèque exécute le glyphe dans tous ces cas ; ne rien
+    // compter (B13c de la sonde de #943 : glyphe de 1,5 M lexèmes lu) ou
+    // confondre les tailles (B13b : éléments indirects lus comme 0) laissait
+    // passer « 20 tailles ».
+    final fm = cos.resolve(font['FontMatrix']);
+    final g = fm is CosArray && fm.length >= 6
+        ? _Lin(_resolvedNum(fm.items, 0), _resolvedNum(fm.items, 1),
+            _resolvedNum(fm.items, 2), _resolvedNum(fm.items, 3))
+        : const _Lin(0.001, 0, 0, 0.001);
+    // Partie linéaire de glyphToText · [sx 0 0 size] · Tm · CTM, dans
+    // l'ordre de `_drawType3Glyph`.
+    final sx = s.size * s.hScale;
+    final size = s.size;
+    final a1 = g.a * sx + g.b * 0.0;
+    final b1 = g.a * 0.0 + g.b * size;
+    final c1 = g.c * sx + g.d * 0.0;
+    final d1 = g.c * 0.0 + g.d * size;
+    final a2 = a1 * 1.0 + b1 * 0.0;
+    final b2 = a1 * 0.0 + b1 * 1.0;
+    final c2 = c1 * 1.0 + d1 * 0.0;
+    final d2 = c1 * 0.0 + d1 * 1.0;
+    final a3 = a2 * tm.a + b2 * tm.c;
+    final b3 = a2 * tm.b + b2 * tm.d;
+    final c3 = c2 * tm.a + d2 * tm.c;
+    final d3 = c2 * tm.b + d2 * tm.d;
+    final p = s.ctm;
+    final a = a3 * p.a + b3 * p.c;
+    final b = a3 * p.b + b3 * p.d;
+    final c = c3 * p.a + d3 * p.c;
+    final d = c3 * p.b + d3 * p.d;
+    final uncached = s.fillPattern != null || s.softMask;
+    final state = '${_id(font)}|$a|$b|$c|$d|${s.fill}|${s.stroke}|'
+        '${s.fillAlpha}|${s.strokeAlpha}|${s.lineWidth}';
+    for (final code in bytes) {
+      final proc = procs[code];
+      if (proc == null) continue;
+      final cost = glyph(proc);
+      if (uncached) {
+        _add(cost, 0);
+        // Remplissages de la procédure sous le motif hérité (P2-565).
+        if (s.fillPattern != null) {
+          for (var i = glyphPaints(proc); i > 0; i--) {
+            _paint(s);
+          }
+        }
+        continue;
+      }
+      final key = '$code|$state';
+      if (_glyphKeys.contains(key)) continue;
+      if (_glyphKeys.length < _maxGlyphKeys) {
+        _glyphKeys.add(key);
+        _newKeyTokens += cost;
+      }
+      _add(cost, 0);
+    }
+  }
+
+  /// Formulaire ([form]) ou cellule de motif [object], exécuté depuis
+  /// [resources] dans l'état [s].
+  void _nested(CosStream object, CosDictionary resources, _State s, _Lin tm,
+      {required bool form}) {
+    // Cycle (déjà jugé par la marche) ou profondeur de la bibliothèque :
+    // rien de plus n'est exécuté.
+    if (_active.contains(object) || _depth >= _maxDepth) return;
+    final content = formContent(object);
+    if (content == null) return;
+    final own = cos.resolve(object.dictionary['Resources']);
+    final inner = own is CosDictionary ? own : resources;
+    final key = '${_id(object)}|${_id(inner)}|${form ? 1 : 0}|'
+        '${s.key(s.font == null ? 0 : _id(s.font!), s.fillCell == null ? 0 : _id(s.fillCell!))}|${tm.a}|${tm.b}|${tm.c}|${tm.d}';
+    final known = _memo[key];
+    if (known != null) {
+      _add(known.$1, known.$2);
+      return;
+    }
+    final tokens0 = _tokens;
+    final runs0 = _runs;
+    final newKey0 = _newKeyTokens;
+    _add(content.tokens, form ? 1 : 0);
+    final bytes = content.bytes;
+    if (bytes != null) {
+      final ops = _ops[object] ??= _parse(bytes);
+      final inside = s.copy();
+      // La bibliothèque ignore une `/Matrix` de moins de 6 éléments
+      // (`matrix.length >= 6`) et lit ses éléments sans les résoudre. Une
+      // `[0 0 0 0]` appliquée ici annulait la CTM et confondait toutes les
+      // tailles de glyphe (B14 de la sonde de #943).
+      final m = cos.resolve(object.dictionary['Matrix']);
+      if (m is CosArray && m.length >= 6) {
+        inside.ctm = _Lin(_num(m.items, 0), _num(m.items, 1), _num(m.items, 2),
+                _num(m.items, 3))
+            .times(inside.ctm);
+      }
+      _active.add(object);
+      _depth++;
+      try {
+        _exec(ops, inner, inside);
+      } finally {
+        _depth--;
+        _active.remove(object);
+      }
+    }
+    // Coût d'une nouvelle exécution dans le même état : tout, sauf les
+    // glyphes gardés ici pour la première fois.
+    _memo[key] = (_tokens - tokens0 - (_newKeyTokens - newKey0), _runs - runs0);
+  }
+}
+
+/// Budget dépassé : la marche s'arrête.
+final class _Over implements Exception {
+  const _Over();
+}
+
+/// Opération gardée par l'exécution à blanc.
+final class _Op {
+  const _Op(this.name, this.operands);
+  final String name;
+  final List<CosObject> operands;
+
+  static const q = _Op('q', <CosObject>[]);
+  static const bigQ = _Op('Q', <CosObject>[]);
+  static const bt = _Op('BT', <CosObject>[]);
+  // Tous les remplissages de tracé, un seul nom.
+  static const fill = _Op('f', <CosObject>[]);
+}
+
+/// Partie linéaire (a, b, c, d) d'une matrice.
+final class _Lin {
+  const _Lin(this.a, this.b, this.c, this.d);
+  final double a, b, c, d;
+
+  /// this · other, comme `PdfMatrix.concat`.
+  _Lin times(_Lin o) => _Lin(a * o.a + b * o.c, a * o.b + b * o.d,
+      c * o.a + d * o.c, c * o.b + d * o.d);
+}
+
+/// État graphique suivi (sauvé par `q`, rétabli par `Q`).
+final class _State {
+  _Lin ctm = const _Lin(1, 0, 0, 1);
+  CosDictionary? font;
+  double size = 0;
+  double hScale = 1;
+  int mode = 0;
+  String fill = 'g:0';
+  String stroke = 'G:0';
+  String? fillPattern;
+  CosStream? fillCell;
+  CosDictionary? fillCellResources;
+  double fillAlpha = 1;
+  double strokeAlpha = 1;
+  double lineWidth = 1;
+  bool softMask = false;
+
+  _State copy() => _State()
+    ..ctm = ctm
+    ..font = font
+    ..size = size
+    ..hScale = hScale
+    ..mode = mode
+    ..fill = fill
+    ..stroke = stroke
+    ..fillPattern = fillPattern
+    ..fillCell = fillCell
+    ..fillCellResources = fillCellResources
+    ..fillAlpha = fillAlpha
+    ..strokeAlpha = strokeAlpha
+    ..lineWidth = lineWidth
+    ..softMask = softMask;
+
+  /// Clé d'entrée d'un formulaire : tout ce qui peut changer ce qu'il
+  /// exécute.
+  String key(int fontId, int cellId) => '${ctm.a}|${ctm.b}|${ctm.c}|${ctm.d}|'
+      '$fontId|$cellId|$size|$hScale|$mode|$fill|$stroke|'
+      '$fillPattern|$fillAlpha|$strokeAlpha|$lineWidth|$softMask';
+}
