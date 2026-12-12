@@ -209,10 +209,27 @@ final class PdfExecutedTokens {
   /// nombre, ou si `cm`, `Q` ou `Do` interviennent au milieu du tracé (les
   /// points suivants ne seraient plus dans le même repère). `S`, `s`, `n`
   /// et les remplissages ferment le tracé.
+  ///
+  /// Compte aussi, dans [_pathTokens], les lexèmes de construction et de
+  /// peinture de tracé de [bytes] (rabais d'un formulaire redessiné,
+  /// P2-590), et note dans [_clips] un flux qui découpe.
   List<_Op> _parse(Uint8List bytes) {
     final ops = <_Op>[];
     final cursor = ContentStreamParser.cursor(bytes);
     var box = _PathBox();
+    var path = 0;
+    var clips = false;
+    // Opérateur de tracé et, s'ils sont tous des nombres, au plus [arity]
+    // de ses opérandes (comme `glyphCost`) : un nombre en trop garde le
+    // prix plein.
+    void pathOp(int arity) {
+      path++;
+      if (arity > 0 && cursor.pendingIsNumeric) {
+        final n = cursor.numberCount;
+        path += n < arity ? n : arity;
+      }
+    }
+
     void points(int pairs) {
       if (!cursor.pendingIsNumeric) {
         box.unknown = true;
@@ -231,12 +248,20 @@ final class PdfExecutedTokens {
           op = cursor.nextOperator()) {
         switch (op) {
           case 'm' || 'l':
+            pathOp(2);
             points(1);
           case 'c':
+            pathOp(6);
             points(3);
           case 'v' || 'y':
+            pathOp(4);
             points(2);
+          case 'h':
+            pathOp(0);
+          case 'W' || 'W*':
+            clips = true;
           case 're':
+            pathOp(4);
             if (!cursor.pendingIsNumeric) {
               box.unknown = true;
             } else {
@@ -251,6 +276,7 @@ final class PdfExecutedTokens {
                 ..add(x + w, y + h);
             }
           case 'S' || 's' || 'n':
+            pathOp(0);
             box = _PathBox();
             // Un trait peut exécuter une cellule de motif : gardé pour la
             // pile (reprise 1 de P2-579), sans autre effet.
@@ -265,6 +291,8 @@ final class PdfExecutedTokens {
           case 'BT':
             ops.add(_Op.bt);
           case 'f' || 'F' || 'f*' || 'B' || 'B*' || 'b' || 'b*':
+            // Remplir et tracer (`B`, `b`) n'a pas été mesuré : prix plein.
+            if (op == 'f' || op == 'F' || op == 'f*') pathOp(0);
             ops.add(_Op('f', const <CosObject>[], box.result));
             box = _PathBox();
           case 'cm' || 'Do':
@@ -301,7 +329,44 @@ final class PdfExecutedTokens {
       // La bibliothèque s'arrête aussi sur une erreur de syntaxe : ce qui
       // précède est exécuté.
     }
+    _lastPathTokens = path;
+    _lastClips = clips;
     return ops;
+  }
+
+  int _lastPathTokens = 0;
+  bool _lastClips = false;
+
+  /// Lexèmes de tracé de chaque formulaire analysé ([_parse]).
+  final Map<CosStream, int> _pathTokens = Map.identity();
+
+  /// Formulaires qui découpent (`W`, `W*`) : aucun rabais.
+  final Set<CosStream> _clips = Set.identity();
+
+  /// Formulaires déjà exécutés sur la page (P2-590).
+  final Set<CosStream> _formsRun = Set.identity();
+
+  /// Coût, en lexèmes, d'une exécution de plus du formulaire [object] de
+  /// [tokens] lexèmes, une fois analysé (P2-590, décision 122).
+  ///
+  /// Pourquoi : la bibliothèque garde les opérations analysées d'un
+  /// formulaire (`_opsCache`, par page) et ne fait, à chaque `Do` suivant,
+  /// que les réinterpréter. Mesure de #970 (`mesure_formulaires_traces.py`,
+  /// graine 42, budget levé) : chaque dessin supplémentaire d'un formulaire
+  /// de traits (`l … S`), de courbes (`c … S`) ou de rectangles pleins
+  /// (`re f`) coûte 7 à 12 % du premier ; compté au prix plein, un
+  /// formulaire sain de 100 000 lexèmes dessiné 10 fois (34 ms, 30 Mo) était
+  /// refusé. Les lexèmes de construction et de peinture d'un tracé comptent
+  /// donc un huitième (12,5 %) à partir du deuxième dessin ; tout autre
+  /// lexème (`q`, `Q`, `cm`, couleurs, texte, `Do`…) garde le prix plein, et
+  /// un formulaire qui découpe n'a aucun rabais : ces familles n'ont pas été
+  /// mesurées en redessin, et `q` répété (témoin de P2-554) épuisait la
+  /// mémoire. Les cellules de motif ne sont pas concernées.
+  int _againTokens(CosStream object, int tokens) {
+    if (_clips.contains(object)) return tokens;
+    final path = _pathTokens[object] ?? 0;
+    if (path <= 0 || path > tokens) return tokens;
+    return tokens - path + (path + 7) ~/ 8;
   }
 
   static double _num(List<CosObject> o, int i) {
@@ -886,10 +951,23 @@ final class PdfExecutedTokens {
     final chars0 = _chars;
     final glyphShows0 = _glyphShows;
     final newKey0 = _newKeyTokens;
-    _add(content.tokens, form ? 1 : 0);
     final bytes = content.bytes;
-    if (bytes != null) {
-      final ops = _ops[object] ??= _parse(bytes);
+    final ops = bytes == null
+        ? null
+        : _ops[object] ??= () {
+            final parsed = _parse(bytes);
+            _pathTokens[object] = _lastPathTokens;
+            if (_lastClips) _clips.add(object);
+            return parsed;
+          }();
+    // Formulaire déjà exécuté sur la page : ses opérations sont gardées par
+    // la bibliothèque (P2-590). Sans octets lisibles, aucun rabais.
+    final again =
+        form && ops != null ? _againTokens(object, content.tokens) : null;
+    final charged =
+        again != null && !_formsRun.add(object) ? again : content.tokens;
+    _add(charged, form ? 1 : 0);
+    if (ops != null) {
       final inside = s.copy();
       // La bibliothèque ignore une `/Matrix` de moins de 6 éléments
       // (`matrix.length >= 6`) et lit ses éléments sans les résoudre. Une
@@ -923,8 +1001,12 @@ final class PdfExecutedTokens {
     }
     // Coût d'une nouvelle exécution dans le même état : tout, sauf les
     // glyphes gardés ici pour la première fois.
+    // Le formulaire lui-même y compte au prix d'un redessin (P2-590).
     _memo[key] = (
-      _tokens - tokens0 - (_newKeyTokens - newKey0),
+      _tokens -
+          tokens0 -
+          (_newKeyTokens - newKey0) -
+          (charged - (again ?? charged)),
       _runs - runs0,
       _shows - shows0,
       _chars - chars0,
