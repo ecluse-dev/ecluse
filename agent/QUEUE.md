@@ -661,7 +661,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-591 | mesure | PDF : affichages répétés au-delà de 10 000 000 de codes, en `Tj` littéral, `Tj` hexadécimal et `TJ` (verdict, temps, mémoire, motif) | — | fusionnée |
 | P2-592 | code | PDF : un `Q` en trop dans un formulaire rétablit côté bibliothèque une taille de police ou une couleur que le compteur croit encore nulle ; texte sous motif lu en 4 à 10 s au lieu d'être refusé (cas S1 et S2 de la sonde de #965, défaut ancien) | P2-579 | à faire |
 | P2-593 | code | PDF : texte en taille 0 encore perdu sans refus quand il passe par un formulaire partagé sans /Resources (mémo indexé sans les ressources ; sonde de #976, défaut ancien) | P2-587 | à faire |
-| P2-594 | doc | LIMITES.md : motif de refus `texte_taille_nulle` (#976) et ce qu'il couvre ou non | P2-587 | à faire |
+| P2-594 | doc | LIMITES.md : motif de refus `texte_taille_nulle` (#976) et ce qu'il couvre ou non | P2-587 | fusionnée |
 | P2-595 | mesure | Prénom absent des listes d'Écluse devant un nom (« Anouar Blanchard » en clair, mesure #975) : taux d'inconnus sur la liste INSEE des prénoms déjà présente dans `bench/`, taux en clair sur Ecluse.redact | P2-584 | à faire |
 | P2-596 | doc | LIMITES.md : sur-masquage accepté de #973 (mot capitalisé juste après « établissement » : mots d'usage, sigles, débuts de phrase, étiquettes) | P2-585 | à faire |
 | P2-597 | mesure | Nom de famille seul sans civilité (« Girard a demandé… », environ 95 % en clair selon #975) : taux par famille de noms et coût en faux positifs d'un masquage, avant toute décision du mainteneur | P2-584 | à faire |

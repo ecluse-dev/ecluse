@@ -803,6 +803,7 @@ avec un motif stable (`IngestRefused.code`) :
 | `imbrication_excessive` | formulaires, motifs de pavage ou procédures de glyphe de polices Type3 imbriqués sur plus de huit niveaux (P2-466, décision du mainteneur du 9 décembre 2026). La bibliothèque ne lit pas le texte au-delà : le PDF était accepté sans ce texte, et la mesure des octets décodés s'y arrêtait. Le message est fixe |
 | `type3_ressource_citee` | police Type3 dont un glyphe cite une autre ressource (police, formulaire ou image, état graphique, dégradé, motif, espace de couleur nommé), nommée par un contenu lu ou choisie par l'état graphique d'un contenu lu (P2-498, P2-530). Le texte du glyphe était perdu sans avertissement. Message fixe. Voir [la liste des refus de PDF sains](#refus-motivés-de-pdf-sains-et-sur-masquage-accepté-depuis-le-10-décembre-2026-p2-534-décision-106) |
 | `texte_masque_souple` | texte affiché dans le groupe `/G` d'un masque souple cité par un contenu lu (P2-518) : la bibliothèque exécute ce groupe pour calculer le masque, pas pour la page, et ce texte était absent de l'extraction. Message fixe |
+| `texte_taille_nulle` | texte affiché en taille de police nulle (taille `0`, `0.0`, absente ou non numérique), ou **avant toute police** (tête de page, cellule de motif de pavage, formulaire qui en hérite). La bibliothèque ne l'extrait pas : le PDF était accepté sans ce texte, sans refus (perte ancienne relevée par la sonde de #955). Refusé depuis P2-587 (#976, décision 120 ; décision 123), règle 4 de CLAUDE.md. Message fixe, sans valeur du document. Voir [ce que le motif couvre ou non](#texte-en-taille-de-police-nulle-p2-594) |
 
 Le refus d'un PDF tronqué, à table `xref` cassée ou chiffré sans mot de passe
 est une **politique** d'Écluse, pas la conséquence d'un échec de lecture : la
@@ -917,6 +918,60 @@ refus (P2-498, #859 : refuser toute Type3 dont un glyphe cite une autre ressourc
 que ce refus coûte en PDF sains est listé dans la [partie A](#refus-motivés-de-pdf-sains-et-sur-masquage-accepté-depuis-le-10-décembre-2026-p2-534-décision-106)
 de la section sur les refus de PDF sains. La perte reste entière pour ce que la règle ne juge pas (police choisie par
 `gs /Font` sans Type3, apparence d'annotation).
+
+### Texte en taille de police nulle : ce que `texte_taille_nulle` couvre ou non (P2-594)
+
+Avec `pdf_graphics` 16.2.0, une chaîne affichée en **taille de police nulle**, ou **avant toute police**, n'est pas
+extraite. Le PDF était accepté, la ligne de page lue, et ce texte absent sans avertissement : l'utilisateur croyait avoir
+traité tout le document (règle 4). Ce texte n'est pas envoyé en clair au tiers, il est absent du texte traité. Depuis
+P2-587 (#976, décision 120, relevé par la décision 123), ces PDF sont **refusés** avec le motif `texte_taille_nulle`.
+Chemin : `ingestPdf`, PDF synthétiques (aucun PDF réel : règle 1). Le refus ne change pas l'extraction, il n'ajoute
+qu'un verdict.
+
+**Ce qui est refusé** (17 constructions sur 17 perdues sur `main` avant P2-587, 17 refusées après) :
+
+- `Tf` de taille `0`, `0.0`, `-0`, `-.0`, absente ou non numérique, suivi d'un affichage `Tj`, `TJ`, `'` ou `"` ;
+  `Tf` hors de `BT`, ou resté actif après `ET` ;
+- un affichage placé avant tout `Tf` (tête de page, tête de cellule de motif de pavage, où la bibliothèque repart d'un
+  état neuf) ;
+- un formulaire dessiné par `Do` qui hérite de la taille 0 ou la pose ;
+- une police Type3 affichée en taille 0.
+
+Toute chaîne **non vide** compte, même faite d'espaces : ses octets ne disent rien du texte sans la police. Exemple
+synthétique, nom inventé : `BT /F1 0 Tf 40 700 Td (Mme ZORGLUB Odile) Tj ET` sous une ligne en taille 12. Avant :
+lu sans « Mme ZORGLUB Odile », sans refus. Après : refus `texte_taille_nulle`. Le message est fixe et ne cite ni valeur,
+ni nom de police.
+
+**Ce qui reste lu** (13 témoins identiques à `main`) : `0 Tz`, une taille minuscule (1e-6) ou négative, une matrice
+`Tm` ou `cm` nulle (la bibliothèque lit ce texte) ; une taille 0 rétablie par `Q` ou suivie d'une taille non nulle ; une
+chaîne vide ou un `TJ` sans chaîne ; un formulaire jamais dessiné. `3 Tr` garde son motif `numerise_couche_ocr`.
+
+**Ce que le motif ne couvre pas, ou pas encore.** La perte sans refus reste entière dans ces cas :
+
+- **Formulaire partagé sans `/Resources`** (défaut ancien, sonde de #976, tâche P2-593 non fusionnée). Un formulaire
+  sans `/Resources` hérite de celles de son appelant ; la détection mémorise son résultat sans tenir compte de ces
+  ressources. Rejoué sur `main` (30f355f, `ingestPdf`) : une page qui dessine deux formulaires `/A1` et `/A2`, tous
+  deux appelant le même formulaire sans `/Resources` qui dessine `/Fx`, avec `/Fx` sain dans `/A1` et
+  `BT /F1 0 Tf 40 700 Td (Mme ZORGLUB Odile) Tj ET` dans `/A2` : PDF lu sans cette ligne, sans refus. Le même montage
+  avec `/Fx` en taille 12 la rend lisible, ce qui montre que la perte vient de la taille 0.
+- **Taille ou couleur rétablie par un `Q` en trop** (défaut ancien relevé par la sonde de #965, tâche P2-592 non
+  fusionnée, décision 123). Non rejoué pour cette section : le périmètre exact est celui de la fiche P2-592.
+- **Procédures de glyphe des polices Type3** : une procédure qui cite une police est déjà refusée
+  (`type3_ressource_citee`) ; les autres ne sont pas relevées par cette règle.
+- **Groupes de masque souple** (tout texte y est refusé, `texte_masque_souple`) et **apparences d'annotation** (non
+  lues, avertissement `annotations_non_extraites`) : non relevés ici.
+- Un autre chemin par lequel la bibliothèque réinitialiserait l'état d'une cellule de motif n'a pas été vérifié.
+
+**Faux refus acceptés** (principe 0, décision 100 : un refus de trop vaut mieux qu'une perte tue). Sont refusés alors que
+rien d'identifiant n'est perdu : un PDF qui affiche des espaces ou du texte caché volontairement en taille 0 ; une
+cellule de motif choisie par `sc`, `scn`, `SC` ou `SCN` mais jamais peinte (relevé large : 1 témoin sain sur 10 dans la
+sonde de #976) ; un formulaire sans `/Resources` dessiné une fois en taille 12 puis une fois en taille 0 (la première
+copie était lue, seule la seconde se perd). Trois PDF « sains » de P2-572 (E11, taille `0.0`, taille absente) sont passés
+de « lu » à « refusé » : ils affichent `<0001>` en taille 0. Le taux sur des PDF réels **n'est pas connu**. Sur les 46
+PDF sains de P2-547 et P2-563, le verdict est celui de `main` (45 lus, 1 refus `plafond_operateurs`).
+
+Aucune promesse nouvelle : cette section décrit un refus, pas une extraction. Un PDF accepté n'est pas garanti sans
+perte pour les cas non couverts ci-dessus.
 
 ## 5. Limites résiduelles des heuristiques nom / adresse
 
