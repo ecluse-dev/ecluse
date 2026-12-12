@@ -1404,9 +1404,103 @@ final class NameDetector implements EntityDetector {
     final apresIntroducteur = regleIntroducteurActive
         ? _ajouteNomsApresIntroducteur(text, avecTete)
         : avecTete;
-    return regleEtiquetteActive
+    final apresEtiquette = regleEtiquetteActive
         ? _ajouteNomsApresEtiquette(text, apresIntroducteur)
         : apresIntroducteur;
+    return regleListeActive
+        ? _ajouteNomApresListe(text, apresEtiquette)
+        : apresEtiquette;
+  }
+
+  /// Interrupteur de la règle de P2-575, **réservé aux tests** (même usage que
+  /// [regleIntroducteurActive]). Toujours allumé en production.
+  static bool regleListeActive = true;
+
+  /// Mots jamais lus comme dernier nom d'une liste : fêtes du calendrier et
+  /// mots de raison sociale. Mesuré
+  /// par la garde de couverture de P2-575 : « ENTRE NOËL ET PÂQUES » (adresse
+  /// en capitales) voyait son adresse raccourcie quand la vue en casse de titre
+  /// lisait « Pâques » comme un nom ; quatre documents du témoin « commune
+  /// suivie, capitales » masquaient moins qu'avant.
+  static const Set<String> _fetesPourListe = {
+    'paques', 'noel', 'toussaint', 'pentecote', 'ascension', 'assomption', //
+    'epiphanie', 'chandeleur', 'carnaval', 'ramadan', 'hanouka', //
+    // Raison sociale (« FABRE et Associés », « Durand et Fils ») : un mot de
+    // structure, pas un nom (témoin de `patronymes_enumeration_test.dart`).
+    'associe', 'associes', 'associee', 'associees', 'fils', 'freres', 'cie', //
+    'compagnie', 'consorts', 'partenaires', 'filles', //
+  };
+
+  /// Blancs, « et » ou « ou », blancs : le lien d'une liste de noms.
+  static final RegExp _lienDeListe =
+      RegExp(r'[ \t\u00A0\u202F]+(?:et|ou)[ \t\u00A0\u202F]+');
+
+  /// Règle additive de P2-575 : le mot capitalisé après « et » ou « ou » qui
+  /// suit un nom déjà masqué est le dernier nom d'une liste et est masqué.
+  ///
+  /// Pourquoi : « avec Mme Brisemotte et Ferrandou » laissait « Ferrandou » en
+  /// clair sur `main` (le contexte de personne ne couvrait que le premier nom
+  /// de la liste). Le signal est la structure, pas le mot : un nom suit un nom.
+  /// On exige un nom DÉJÀ masqué juste avant le lien, pour ne pas lire en nom
+  /// tout mot capitalisé qui suit « et » (« la prise en charge et Lundi »).
+  ///
+  /// Additive : ne retire rien, n'ajoute que des empans que [base] ne touche
+  /// pas. Mêmes mots écartés que [_ajouteNomsApresIntroducteur] (jours, mois,
+  /// sigles, communes, civilités, types d'établissement, organismes, mots
+  /// neutres). Une liste « A, B et C » se lit de proche en proche : l'ajout est
+  /// lui-même un nom masqué, donc « A et B et C » est couvert en entier.
+  List<DetectedEntity> _ajouteNomApresListe(
+      String text, List<DetectedEntity> base) {
+    final noms = [
+      for (final e in base)
+        if (e.type == EntityType.nom) e
+    ]..sort((a, b) => a.end - b.end);
+    if (noms.isEmpty) return base;
+    final ajouts = <DetectedEntity>[];
+    final vus = <int>{};
+    final file = [...noms];
+    for (var i = 0; i < file.length; i++) {
+      final nom = file[i];
+      if (!vus.add(nom.end)) continue;
+      final lien = _lienDeListe.matchAsPrefix(text, nom.end);
+      if (lien == null) continue;
+      final mot = _motSuivantCapitalise.matchAsPrefix(
+          text, lien.end - 1); // le motif commence par un blanc
+      if (mot == null) continue;
+      final debut = mot.end - mot.group(1)!.length;
+      if (debut != lien.end) continue;
+      if (!_motDeNomApresIntroducteur(text, debut, mot.end) ||
+          _fetesPourListe.contains(_foldAccents(mot.group(1)!.toLowerCase()))) {
+        continue;
+      }
+      var fin = mot.end;
+      for (var k = 0; k < 2; k++) {
+        final suite = _motSuivantCapitalise.matchAsPrefix(text, fin);
+        if (suite == null) break;
+        final m2 = suite.group(1)!;
+        final d = suite.end - m2.length;
+        if (!_motDeNomApresIntroducteur(text, d, suite.end) ||
+            base.any((e) => e.start < suite.end && e.end > d)) {
+          break;
+        }
+        fin = suite.end;
+      }
+      if (base.any((e) => e.start < fin && e.end > debut) ||
+          ajouts.any((e) => e.start < fin && e.end > debut)) {
+        continue;
+      }
+      final ajout = DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: 0.5,
+      );
+      ajouts.add(ajout);
+      file.add(ajout);
+    }
+    if (ajouts.isEmpty) return base;
+    return [...base, ...ajouts]..sort((a, b) => a.start - b.start);
   }
 
   /// Interrupteur de la règle de P2-545, **réservé aux tests** : il permet de

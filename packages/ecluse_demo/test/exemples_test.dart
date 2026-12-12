@@ -73,12 +73,15 @@ void main() {
       expect(r.warnings, isEmpty);
     });
 
-    test('sans prenomsInsee : deux noms restent en clair (effet mesuré)',
-        () async {
+    // P2-575 : « Maëlys Quéré et Anouar Benali » : le nom qui suit « et » un nom
+    // masqué l'est à son tour ; seul « Souleymane Keita » reste en clair.
+    test('sans prenomsInsee : un nom reste en clair (effet mesuré)', () async {
       final r = await masque(compteRenduAtelierSample, insee: false);
-      expect(_comptes(r.entities), {'nom': 4});
+      expect(_comptes(r.entities), {'nom': 5});
       expect(r.maskedText, contains('Souleymane Keita'));
-      expect(r.maskedText, contains('Anouar Benali'));
+      // La liste d'en-tête est masquée ; la reprise « Anouar Benali a demandé »
+      // reste en clair comme sur `main` (effet mesuré, hors de P2-575).
+      expect(r.maskedText, contains('Souleymane Keita, [NOM_1] et [NOM_2]'));
       expect(r.maskedText, isNot(contains('Quéré')));
       expect(r.maskedText, isNot(contains('Lambert')));
     });
