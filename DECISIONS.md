@@ -2117,3 +2117,7 @@ restent révisables par le mainteneur.
       jusqu'à 1,4 Go). Reprise de l'agent C ; si relire les témoins sains et garder les refus de `main` ne tiennent pas
       ensemble, le refus prime.
 
+119. **Réserves du 12 décembre avant l'aube (décision du pilote, révisable).**
+    - #961 (P2-577, LIMITES.md) est fusionnée après CI.
+    - Les propositions de l'agent C deviennent P2-578 à P2-583 : deux corrections PDF (C), trois mesures et une doc (A).
+
