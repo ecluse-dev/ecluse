@@ -153,8 +153,13 @@ final class PdfExecutedTokens {
   /// jusqu'ici, rejeux de cellules compris (P2-580).
   int _shows = 0;
 
-  /// Octets des chaînes de ces passages (P2-588).
+  /// Caractères de ces passages (P2-588) : octets de chaîne, ou, dans une
+  /// cellule de motif, unités produites par la police si elles sont plus
+  /// nombreuses (P2-598, voir [_cellChars]).
   int _chars = 0;
+
+  /// Profondeur d'exécution de cellules de motif par [_paint] (P2-598).
+  int _inCell = 0;
 
   final Map<String, (int, int, int, int, int)> _memo =
       <String, (int, int, int, int, int)>{};
@@ -616,16 +621,21 @@ final class PdfExecutedTokens {
     var shows = 0;
     var chars = 0;
     var glyphShows = 0;
-    for (var i = 0; i < 3; i++) {
-      final before = _shows;
-      final charsBefore = _chars;
-      final glyphsBefore = _glyphShows;
-      _nested(cell, cellResources, s, const _Lin(1, 0, 0, 1), form: false);
-      if (i == 0) {
-        shows = _shows - before;
-        chars = _chars - charsBefore;
-        glyphShows = _glyphShows - glyphsBefore;
+    _inCell++;
+    try {
+      for (var i = 0; i < 3; i++) {
+        final before = _shows;
+        final charsBefore = _chars;
+        final glyphsBefore = _glyphShows;
+        _nested(cell, cellResources, s, const _Lin(1, 0, 0, 1), form: false);
+        if (i == 0) {
+          shows = _shows - before;
+          chars = _chars - charsBefore;
+          glyphShows = _glyphShows - glyphsBefore;
+        }
       }
+    } finally {
+      _inCell--;
     }
     if (shows == 0) return;
     final int tiles;
@@ -657,6 +667,40 @@ final class PdfExecutedTokens {
   /// 2 fois la prudence sur le rapport mesuré (environ 200).
   static const int _charsPerToken = 100;
 
+  /// Caractères extraits d'un passage [bytes] en [font] dans une cellule de
+  /// motif (P2-598) : unités UTF-16 que produit `charFor` pour chaque code
+  /// (`codesOf`), comme l'extraction de `pdf_graphics` 16.2.0, et jamais
+  /// moins que les octets (le compte de P2-588).
+  ///
+  /// Pourquoi : sonde de #980, une `/ToUnicode` qui associe l'octet `<61>` à
+  /// 100 à 1 000 unités multiplie d'autant le texte extrait à chaque rejeu.
+  /// Une cellule de 2 000 octets ainsi étendue, rejouée sur 3 969 carreaux,
+  /// était comptée 79 380 lexèmes et lue en 6,8 à 10,6 s (ou épuisait la
+  /// mémoire) ; le coût suit les unités produites, pas les octets.
+  ///
+  /// Seulement dans une cellule : ailleurs, un passage est extrait une fois
+  /// et son coût reste celui de la chaîne lue. Police qui ne se charge pas :
+  /// les octets, comme avant (la bibliothèque ne l'affiche pas non plus).
+  int _cellChars(CosDictionary font, Uint8List bytes) {
+    final info = _fontInfo(font);
+    if (info == null) return bytes.length;
+    var units = 0;
+    for (final code in info.codesOf(bytes)) {
+      units += info.charFor(code).length;
+    }
+    return units > bytes.length ? units : bytes.length;
+  }
+
+  /// [PdfFontInfo] de [font], chargée une fois ([_fontInfos]).
+  PdfFontInfo? _fontInfo(CosDictionary font) =>
+      _fontInfos.putIfAbsent(font, () {
+        try {
+          return PdfFontInfo.load(cos, font);
+        } on Object {
+          return null;
+        }
+      });
+
   /// Police de la bibliothèque pour [font] (`PdfFontInfo.load`, ce que
   /// charge `_showText`) ; null si elle ne se charge pas.
   final Map<CosDictionary, PdfFontInfo?> _fontInfos = Map.identity();
@@ -681,13 +725,7 @@ final class PdfExecutedTokens {
       CosDictionary font, Uint8List bytes, _State s, _Lin tm) {
     final toPage = _Lin(s.size * s.hScale, 0, 0, s.size).times(tm).times(s.ctm);
     if (s.geometryUnknown || s.hScaleUnknown) return (null, toPage);
-    final info = _fontInfos.putIfAbsent(font, () {
-      try {
-        return PdfFontInfo.load(cos, font);
-      } on Object {
-        return null;
-      }
-    });
+    final info = _fontInfo(font);
     if (info == null || !info.hasOutlines || info.isVertical) {
       return (null, toPage);
     }
@@ -838,7 +876,8 @@ final class PdfExecutedTokens {
     // (prudence, pour les rejeux de cellule).
     if (bytes.isNotEmpty) {
       _shows++;
-      _chars += bytes.length;
+      _chars +=
+          _inCell > 0 && font != null ? _cellChars(font, bytes) : bytes.length;
     }
     if (font == null || bytes.isEmpty || s.size == 0) return;
     final subtype = cos.resolve(font['Subtype']);
@@ -935,7 +974,10 @@ final class PdfExecutedTokens {
     if (content == null) return;
     final own = cos.resolve(object.dictionary['Resources']);
     final inner = own is CosDictionary ? own : resources;
+    // `_inCell` : les caractères d'un même contenu ne se comptent pas de la
+    // même façon dans une cellule et hors cellule (P2-598).
     final key = '${_id(object)}|${_id(inner)}|${form ? 1 : 0}|'
+        '${_inCell > 0 ? 1 : 0}|'
         '${s.key(s.font == null ? 0 : _id(s.font!), s.fillCell == null ? 0 : _id(s.fillCell!))}|${tm.a}|${tm.b}|${tm.c}|${tm.d}';
     final known = _memo[key];
     if (known != null) {
