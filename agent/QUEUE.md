@@ -650,7 +650,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-580 | code | PDF : motif à texte sur un carreau, 900 000 lexèmes lus en 1,5 s et 802 Mo (#958) : refus avec motif ou lecture en moins de 1 s | — | fusionnée |
 | P2-581 | doc | LIMITES.md : type d'établissement en minuscules + mot courant masqué à tort (« au centre jeudi », 98,8 % pour trois types, #959) | — | fusionnée |
 | P2-582 | mesure | PDF : formulaires sains riches en tracés (100 000 à 2 M lexèmes, dessinés 1 à 30 fois) : verdict sur main et temps avec budget levé | — | fusionnée |
-| P2-583 | mesure | PDF : coût d'affichages répétés d'un glyphe sous un même état (jusqu'à 10 millions de codes), mémoire et motif de refus | — | à faire |
+| P2-583 | mesure | PDF : coût d'affichages répétés d'un glyphe sous un même état (jusqu'à 10 millions de codes), mémoire et motif de refus | — | fusionnée |
 | P2-584 | mesure | Deuxième mention d'un nom isolé (« Anouar Benali a demandé… » en clair après une liste masquée) : taux de reprise en clair sur Ecluse.redact | — | à faire |
 | P2-585 | code | « établissement Les Tilleuls » (type en minuscules + nom) en clair sur main ; règle qui AJOUTE du masquage | — | à faire |
 | P2-586 | doc | LIMITES.md : sur-masquage accepté de #953 (mots d'usage, étiquettes, « entre » verbe) et de #963 (mots courants capitalisés après « et » ou « ou », marques, pathologies) | — | fusionnée |
