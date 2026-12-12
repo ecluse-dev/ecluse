@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -21,6 +22,7 @@ final class PdfGraphicsTextSource implements PdfTextSource {
     this.work,
     this.maxFormExecutionsPerPage = 200000,
     this.maxTokensPerPage = 1000000,
+    this.maxTokensPerDocument = 2000000,
   });
 
   /// Octets décodés au plus pour une page : ses flux de contenu et les
@@ -63,6 +65,29 @@ final class PdfGraphicsTextSource implements PdfTextSource {
   /// de texte dense, se lit en moins de 1,5 s sur la même machine.
   final int maxTokensPerPage;
 
+  /// Lexèmes exécutés au plus pour tout le document : somme, page après
+  /// page, du compte que [maxTokensPerPage] borne pour chacune (P2-602,
+  /// décision 126).
+  ///
+  /// Pourquoi : rien ne bornait la somme des pages. Sonde de #982 : la page
+  /// la plus lente trouvée sous le budget d'une page (formulaire de
+  /// 100 000 `n` dessiné 72 fois, rabais de P2-590) se lit en 656 ms ; son
+  /// tracé ouvert redessiné, répété sur 6 pages, se lisait en 2,4 s et sur
+  /// 20 pages en 7,4 s, sans refus ; 20 pages de 950 000 lexèmes de `re` en
+  /// contenu direct, en 7,5 s, avant même P2-590. Le plafond de durée
+  /// (`PdfLimits.timeout`, 30 s, vérifié entre les pages) ne refuse
+  /// qu'après coup.
+  ///
+  /// Deux budgets de page : un document hostile n'est remis à la
+  /// bibliothèque que pour deux pages pleines au plus (2 × 656 ms pour la
+  /// page de la sonde, sur sa machine) ; la troisième est refusée par la
+  /// marche, avant toute exécution. Le compte est celui de la marche et de
+  /// l'exécution à blanc, rabais compris, jamais une durée. Un document sain
+  /// en est loin : 200 pages de texte courant (le plafond de pages) comptent
+  /// environ 29 000 lexèmes, et les 46 PDF sains de P2-547 et P2-563 au
+  /// plus 600 000 (une page de 200 000 tracés).
+  final int maxTokensPerDocument;
+
   @override
   PdfOpenDocument open(Uint8List bytes) {
     try {
@@ -72,7 +97,8 @@ final class PdfGraphicsTextSource implements PdfTextSource {
           maxDecodedBytesTotal,
           work,
           maxFormExecutionsPerPage,
-          maxTokensPerPage);
+          maxTokensPerPage,
+          maxTokensPerDocument);
     } on CosPasswordException {
       throw const PdfSourceException(encrypted: true);
     } catch (_) {
@@ -138,6 +164,10 @@ final class PdfMeasureWork {
   /// durée, qui dépend de la charge de la machine (seuil de 1 s dépassé une
   /// fois en CI à 1,34 s, puis vert au rejeu).
   int pagesExtracted = 0;
+
+  /// Lexèmes exécutés comptés pour le document jusque-là, page refusée
+  /// comprise (P2-602, [PdfGraphicsTextSource.maxTokensPerDocument]).
+  int documentTokens = 0;
 }
 
 /// Mode de rendu invisible (`3 Tr`), comme le fait la détection de scans de
@@ -158,7 +188,7 @@ int pdfColorWalkSteps = 0;
 
 final class _Open implements PdfOpenDocument {
   _Open(this._doc, this._maxPerPage, this._maxTotal, this._work,
-      this._maxFormRuns, this._maxTokens);
+      this._maxFormRuns, this._maxTokens, this._maxDocumentTokens);
 
   final PdfDocument _doc;
   final PdfMeasureWork? _work;
@@ -166,6 +196,10 @@ final class _Open implements PdfOpenDocument {
   final int _maxTotal;
   final int _maxFormRuns;
   final int _maxTokens;
+  final int _maxDocumentTokens;
+
+  /// Lexèmes exécutés des pages déjà jugées (P2-602).
+  int _documentTokens = 0;
 
   /// Flux déjà comptés dans [_decodedTotal] (identité des objets).
   final Set<CosStream> _countedForDocument = Set.identity();
@@ -1232,22 +1266,34 @@ final class _Open implements PdfOpenDocument {
     // Sans formulaire, motif, masque ni Type3 nommée, rien n'est ré-exécuté :
     // le compte de la marche est déjà celui des lexèmes exécutés, et la page
     // ne paie rien de plus.
+    var executed = pageTokens;
     if (type3Named.isNotEmpty || formBytes.isNotEmpty) {
-      _executedTokens(
-          parts, contentTokens, resources, formBytes, sizes, tokensOf);
+      executed = max(
+          executed,
+          _executedTokens(
+              parts, contentTokens, resources, formBytes, sizes, tokensOf));
+    }
+    // Budget du document (P2-602), après ceux de la page : une page qui
+    // dépasse le sien garde son motif. Le même motif, car c'est le même
+    // compte, sommé ; la page n'est pas remise à la bibliothèque.
+    _documentTokens += executed;
+    _work?.documentTokens = _documentTokens;
+    if (_documentTokens > _maxDocumentTokens) {
+      throw const PdfTooManyOperators();
     }
   }
 
   /// Exécution à blanc de la page ([PdfExecutedTokens], P2-564) sur les
-  /// contenus mesurés par [_checkDecodedSize].
-  void _executedTokens(
+  /// contenus mesurés par [_checkDecodedSize] : renvoie les lexèmes
+  /// exécutés de la page, ré-exécutions et rabais compris.
+  int _executedTokens(
       List<Uint8List> parts,
       int contentTokens,
       CosObject? resources,
       Map<CosStream, Uint8List?> formBytes,
       Map<CosStream, int> sizes,
       Map<CosStream, int> tokensOf) {
-    if (resources is! CosDictionary) return;
+    if (resources is! CosDictionary) return 0;
     final cos = _doc.cos;
     // Procédure de glyphe mesurée plus tôt par un autre chemin (programme de
     // police, formulaire) : décodée une fois de plus sous le plafond de la
@@ -1260,7 +1306,7 @@ final class _Open implements PdfOpenDocument {
 
     final paints = Map<CosStream, int>.identity();
     final fill = Map<CosDictionary, bool>.identity();
-    PdfExecutedTokens(
+    final count = PdfExecutedTokens(
       cos: cos,
       maxTokens: _maxTokens,
       maxRuns: _maxFormRuns,
@@ -1279,7 +1325,9 @@ final class _Open implements PdfOpenDocument {
       }(),
       type3Procs: (font) => _type3Procs[font] ??= _type3CodeProcs(font),
       glyphsFill: (font) => fill[font] ??= _fontHasOutlines(cos, font),
-    ).run(_joinedBytes(parts), contentTokens, resources);
+    );
+    count.run(_joinedBytes(parts), contentTokens, resources);
+    return count.tokens;
   }
 
   /// Opérateur `BI` (image en ligne) isolé par des blancs.

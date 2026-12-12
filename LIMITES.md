@@ -4493,6 +4493,21 @@ comptent pas pareil (« textes » ou « mots », cadres de phrase différents) :
 établissement de #953.
 
 
+### Plafond de lexèmes exécutés par document PDF (P2-602, décision 126)
+
+Un PDF dont les pages, additionnées, exécutent plus de **2 000 000 de lexèmes** (deux fois le budget d'une page, compté
+comme lui : marche des contenus et exécution à blanc, formulaires redessinés et rabais de P2-590 compris) est refusé
+`plafond_operateurs` (message fixe, aucun nombre lu dans le fichier). La page qui fait passer le seuil est refusée par
+la marche, avant que la bibliothèque ne l'exécute. Pourquoi : chaque page avait son budget, mais rien ne bornait leur
+somme. D'après la sonde de #982, une page synthétique au bord du budget (formulaire de 100 000 `n` dessiné 72 fois) se
+lit en 0,3 à 0,7 s : 20 pages identiques se lisaient en 7 à 8 s sans refus. Elles sont refusées en moins de 1,1 s
+(mesure de la PR, une machine à 2 cœurs). Le tracé ouvert redessiné de la même sonde reste à environ 200 Mo sur une
+page : ce plafond borne le nombre de pages lues, pas la mémoire d'une page. Les 46 PDF sains de P2-547 et P2-563 sont
+au plus à 600 000 lexèmes (une page de 200 000 tracés), 200 pages de texte courant à environ 29 000 : tous gardent leur
+verdict. En revanche, un document de 200 pages très chargées (plus de 10 000 lexèmes par page en moyenne) serait refusé.
+Aucune mesure sur de vrais documents. Ce plafond ne compte pas les affichages de glyphes Type3 : le plafond de
+2 000 000 par page (ci-dessous) reste par page.
+
 ### Plafond d'affichages de glyphes Type3 par page (P2-589, décision 122)
 
 Une page PDF qui affiche plus de **2 000 000 de codes en police Type3**, rejeux compris, est refusée

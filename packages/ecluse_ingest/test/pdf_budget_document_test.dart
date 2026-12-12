@@ -169,11 +169,20 @@ void main() {
     });
   });
 
+  test('deux pages de 100 000 n × 72 : lues, juste sous le budget', () {
+    final (code, w) = _ingere(_document(2, _fins, 72));
+    expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
+    expect(w.pagesExtracted, 2);
+    expect(w.documentTokens, lessThanOrEqualTo(2000000));
+  });
+
   group('documents sains : lus', () {
     test('200 pages de texte courant (plafond de pages)', () {
       final (code, w) = _ingere(_texte(200));
       expect(code, startsWith('texte:'));
       expect(w.pagesExtracted, 200);
+      // Environ 29 000 lexèmes : loin des 2 000 000 du document.
+      expect(w.documentTokens, lessThan(100000));
     });
     test('formulaire sain de #970 (100 000 traits × 10) sur 2 pages', () {
       final r = Random(42);
