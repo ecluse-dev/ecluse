@@ -644,6 +644,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-574 | code | PDF : un lexème de tracé de glyphe Type3 compté au prix d'un `q Q` fait refuser 10 témoins sains sur 16 (« Type3 en tracés », sonde de #943) ; pondérer par famille d'opérateurs | P2-564 | à faire |
 | P2-575 | code | Nom après « et » en fin de liste (« avec Mme Brisemotte et Ferrandou » → « Ferrandou » en clair) ; règle qui AJOUTE du masquage | — | à faire |
 | P2-576 | mesure | Type d'établissement + mot en minuscules masqué à tort sur main (« au centre jeudi ») : taux par type et par famille de mots | — | fusionnée |
+| P2-577 | doc | LIMITES.md : sur-masquage accepté de #949 (prénoms en minuscules, fêtes, mots d'usage avant un nom) et de #956 (mots d'usage et sigles après « nom », « patient »…, étiquettes de formulaire), avec les taux des sondes | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4618,3 +4619,7 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 - P2-574 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : fini quand les 16 témoins « Type3 en tracés » et S26 de la sonde de #943 sont lus comme sur `main` d'avant #943, que les cas refusés par #943 (B13a à B14b, « 20 tailles », 900 k × 30) restent refusés en moins de 1 s, et que le coût tient la décision 100 ; P2-571 (mesure du coût par lexème) peut servir d'étalon.
 - P2-575 (agent B ; `name_detector.dart`, tests) : règle qui ajoute du masquage, union au niveau du résultat final ; fini quand au moins 20 témoins de listes masquent le dernier nom, que les jours et mois et le témoin sans nom restent sous 10 % de faux positif nouveau, et que la garde de couverture montre 0 document moins masqué.
 - P2-576 (agent A ; script dans `bench/`, aucune modification de `lib/`) : fini quand un tableau donne le taux de faux positif par type (7 types) et par famille de mots en minuscules (jours, verbes, adverbes), graine explicite, chemin `Ecluse.redact`.
+
+### P2-577 — Réserve de l'agent A (décision 118)
+
+- P2-577 (agent A ; `LIMITES.md`) : fini quand chaque famille sur-masquée relevée par les sondes de #949 et de #956 a une ligne (forme, exemple synthétique, taux de la sonde, PR, décision), sans promesse nouvelle ni nom de prospect.

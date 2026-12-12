@@ -2108,3 +2108,12 @@ restent révisables par le mainteneur.
     - #952 (P2-573, LIMITES.md) est fusionnée après CI.
     - Les propositions de l'agent A deviennent P2-575 (B) et P2-576 (A).
 
+118. **Fusions du 12 décembre au matin (décision du pilote, révisable).**
+    - #956 (P2-568) est fusionnée : aucune régression, « Fini quand » tenu (grille de #946 : 0 point ; garde : 0 document
+      moins masqué). Les mots d'usage, sigles, communes et étiquettes après « nom », « patient »… sont masqués en trop
+      dans les familles de la sonde. Sur-masquage accepté (principe 0) ; P2-577 le documente.
+    - #958 (P2-571) et #959 (P2-576), mesures, sont fusionnées après CI.
+    - #957 (P2-574) : la pondération des tracés Type3 est contournable (pages refusées sur `main` lues en 1,6 à 8,1 s,
+      jusqu'à 1,4 Go). Reprise de l'agent C ; si relire les témoins sains et garder les refus de `main` ne tiennent pas
+      ensemble, le refus prime.
+
