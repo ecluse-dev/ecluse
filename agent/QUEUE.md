@@ -645,6 +645,12 @@ tâches copiées ici sont prises par l'agent.
 | P2-575 | code | Nom après « et » en fin de liste (« avec Mme Brisemotte et Ferrandou » → « Ferrandou » en clair) ; règle qui AJOUTE du masquage | — | à faire |
 | P2-576 | mesure | Type d'établissement + mot en minuscules masqué à tort sur main (« au centre jeudi ») : taux par type et par famille de mots | — | fusionnée |
 | P2-577 | doc | LIMITES.md : sur-masquage accepté de #949 (prénoms en minuscules, fêtes, mots d'usage avant un nom) et de #956 (mots d'usage et sigles après « nom », « patient »…, étiquettes de formulaire), avec les taux des sondes | — | fusionnée |
+| P2-578 | mesure | PDF : mémoire de pointe par remplissage ou trait exécuté (`f`, `S`, `B`, `W n`) dans un glyphe Type3 peint (pointe ~500 Mo juste sous le budget) | — | à faire |
+| P2-579 | code | PDF : `0 Tz` fait encore refuser à tort un texte sous motif (faux refus résiduel de la règle de #921) | — | à faire |
+| P2-580 | code | PDF : motif à texte sur un carreau, 900 000 lexèmes lus en 1,5 s et 802 Mo (#958) : refus avec motif ou lecture en moins de 1 s | — | à faire |
+| P2-581 | doc | LIMITES.md : type d'établissement en minuscules + mot courant masqué à tort (« au centre jeudi », 98,8 % pour trois types, #959) | — | à faire |
+| P2-582 | mesure | PDF : formulaires sains riches en tracés (100 000 à 2 M lexèmes, dessinés 1 à 30 fois) : verdict sur main et temps avec budget levé | — | à faire |
+| P2-583 | mesure | PDF : coût d'affichages répétés d'un glyphe sous un même état (jusqu'à 10 millions de codes), mémoire et motif de refus | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4623,3 +4629,11 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 ### P2-577 — Réserve de l'agent A (décision 118)
 
 - P2-577 (agent A ; `LIMITES.md`) : fini quand chaque famille sur-masquée relevée par les sondes de #949 et de #956 a une ligne (forme, exemple synthétique, taux de la sonde, PR, décision), sans promesse nouvelle ni nom de prospect.
+
+### P2-578 à P2-583 — Réserves des agents A et C (décision 119)
+
+- P2-578 (agent A ; script dans `bench/`, aucune modification de `lib/`) : fini quand un tableau donne la mémoire de pointe par remplissage ou trait exécuté, sur au moins 5 tailles, graine explicite, avec un poids proposé qui borne la pointe sous 300 Mo.
+- P2-579 (agent C ; `pdf_graphics_source.dart`, `pdf_executed_tokens.dart`, tests) : fini quand 50 `<0001> Tj` après `0 Tz` sous un motif de chaîne 5 × 8 sont lus comme sur `main` d'avant #921, que `1 Tz` et `-100 Tz` restent refusés en moins de 1 s, et que le coût tient la décision 100.
+- P2-580 (agent C ; `pdf_executed_tokens.dart`, tests) : fini quand le témoin `motif_Tj_un_900000` de `bench/mesure_cout_par_lexeme.py` est refusé avec motif ou lu en moins de 1 s (graine 42), et que les 46 PDF sains de P2-547 et P2-563 sont lus comme sur `main`.
+- P2-581 (agent A ; `LIMITES.md`) : fini quand une ligne donne forme, exemple synthétique, taux de #959 par type, PR et décision, sans promesse nouvelle ni nom de prospect.
+- P2-582 et P2-583 (agent A ; scripts dans `bench/`, aucune modification de `lib/`) : fini quand chaque tableau est donné avec graine explicite, temps, mémoire et motif de refus.
