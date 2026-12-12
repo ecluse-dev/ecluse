@@ -180,6 +180,10 @@ final class PdfExecutedTokens {
   int get shows => _shows;
   int get chars => _chars;
 
+  /// Codes affichés en police Type3, rejeux compris ([maxGlyphShows]) : le
+  /// budget du document les pèse aussi (P2-609).
+  int get glyphShows => _glyphShows;
+
   int _id(Object o) => _ids[o] ??= _ids.length + 1;
 
   /// Exécution à blanc de la page : [content] (flux de `/Contents` joints),
