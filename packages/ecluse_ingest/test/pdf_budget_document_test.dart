@@ -176,6 +176,30 @@ void main() {
     expect(w.documentTokens, lessThanOrEqualTo(2000000));
   });
 
+  group('petit formulaire très redessiné (première sonde de #982)', () {
+    // 4 rectangles pleins (24 lexèmes) : chaque dessin pèse dix lexèmes de
+    // plus dans le budget du document ([_formRunTokens]).
+    final r = Random(42);
+    final petit =
+        List.generate(4, (_) => '${r.nextInt(595)} ${r.nextInt(842)} 3 2 re f')
+            .join(' ');
+    test('198 700 dessins sur une page : refusée avant exécution', () {
+      final (code, w) = _ingere(_document(1, petit, 198700));
+      expect(code, _motif);
+      expect(w.pagesExtracted, 0);
+    });
+    test('60 000 dessins : une page lue', () {
+      final (code, w) = _ingere(_document(1, petit, 60000));
+      expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
+      expect(w.pagesExtracted, 1);
+    });
+    test('60 000 dessins sur 6 pages : refusé avant la 3e', () {
+      final (code, w) = _ingere(_document(6, petit, 60000));
+      expect(code, _motif);
+      expect(w.pagesExtracted, lessThanOrEqualTo(2));
+    });
+  });
+
   group('documents sains : lus', () {
     test('200 pages de texte courant (plafond de pages)', () {
       final (code, w) = _ingere(_texte(200));

@@ -4496,17 +4496,28 @@ comptent pas pareil (« textes » ou « mots », cadres de phrase différents) :
 ### Plafond de lexèmes exécutés par document PDF (P2-602, décision 126)
 
 Un PDF dont les pages, additionnées, exécutent plus de **2 000 000 de lexèmes** (deux fois le budget d'une page, compté
-comme lui : marche des contenus et exécution à blanc, formulaires redessinés et rabais de P2-590 compris) est refusé
-`plafond_operateurs` (message fixe, aucun nombre lu dans le fichier). La page qui fait passer le seuil est refusée par
-la marche, avant que la bibliothèque ne l'exécute. Pourquoi : chaque page avait son budget, mais rien ne bornait leur
-somme. D'après la sonde de #982, une page synthétique au bord du budget (formulaire de 100 000 `n` dessiné 72 fois) se
-lit en 0,3 à 0,7 s : 20 pages identiques se lisaient en 7 à 8 s sans refus. Elles sont refusées en moins de 1,1 s
-(mesure de la PR, une machine à 2 cœurs). Le tracé ouvert redessiné de la même sonde reste à environ 200 Mo sur une
-page : ce plafond borne le nombre de pages lues, pas la mémoire d'une page. Les 46 PDF sains de P2-547 et P2-563 sont
-au plus à 600 000 lexèmes (une page de 200 000 tracés), 200 pages de texte courant à environ 29 000 : tous gardent leur
-verdict. En revanche, un document de 200 pages très chargées (plus de 10 000 lexèmes par page en moyenne) serait refusé.
-Aucune mesure sur de vrais documents. Ce plafond ne compte pas les affichages de glyphes Type3 : le plafond de
-2 000 000 par page (ci-dessous) reste par page.
+comme lui : marche des contenus et exécution à blanc, formulaires redessinés et rabais de P2-590 compris, plus dix
+lexèmes par dessin de formulaire) est refusé `plafond_operateurs` (message fixe, aucun nombre lu dans le fichier). La
+page qui fait passer le seuil est refusée par la marche, avant que la bibliothèque ne l'exécute.
+
+Pourquoi : chaque page avait son budget, mais rien ne bornait leur somme. D'après la sonde de #982, une page
+synthétique au bord du budget (formulaire de 100 000 `n` dessiné 72 fois) se lit en 0,3 à 0,7 s : 20 pages identiques
+se lisaient en 7 à 8 s sans refus. Elles sont refusées en moins de 1 s (mesure de la PR, une machine à 2 cœurs). Les
+dix lexèmes par dessin viennent du surcoût fixe d'un `Do` (environ 3,7 µs mesurés, contre 0,33 à 0,37 µs par lexème de
+tracé) : sans eux, un petit formulaire dessiné 198 700 fois (première sonde de #982) se lisait en 1 s par page sous le
+budget. Une telle page est désormais refusée seule, avant exécution ; à 120 000 dessins, une page est lue (0,6 s), deux
+ne le sont plus.
+
+Ce que ce plafond ne fait pas : le tracé ouvert redessiné de la même sonde reste à environ 200 Mo sur une page (il
+borne le nombre de pages lues, pas la mémoire d'une page), et il ne compte pas les affichages de glyphes Type3, dont le
+plafond (ci-dessous) reste par page.
+
+Écarts connus, refus motivés (décision 100) : un document de dessins vectoriels de 1 Mio de tracé par page (environ
+408 000 lexèmes, cas L10 de la sonde de #797) est lu jusqu'à 4 pages et refusé à partir de 5, alors qu'il se lisait en
+0,7 s pour 5 pages et 6 s pour 40 ; plus largement, tout document de plus de 2 000 000 de lexèmes, sain ou non, est
+refusé. Les 46 PDF sains de P2-547 et P2-563 sont au plus à 600 000 lexèmes (une page de 200 000 tracés), les
+formulaires de `bench/mesure_formulaires_traces.py` à 640 000, 200 pages de texte courant à environ 29 000 : tous
+gardent leur verdict. Aucune mesure sur de vrais documents.
 
 ### Plafond d'affichages de glyphes Type3 par page (P2-589, décision 122)
 

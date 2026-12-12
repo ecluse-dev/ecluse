@@ -31,6 +31,9 @@ import 'package:test/test.dart';
 
 const _mio = 1 << 20;
 
+/// Budget de lexèmes du document levé (P2-602).
+const _sansBudgetDocument = 1 << 40;
+
 /// PDF dont les objets sont numérotés dans l'ordre à partir de 1.
 Uint8List _pdf(List<String> objects, List<List<int>?> streams) {
   final out = BytesBuilder();
@@ -480,15 +483,21 @@ void main() {
 
   group('L10 : ressources partagées, seuls les formulaires dessinés comptent',
       () {
+    // Ces cas jugent la mesure en octets : le budget de lexèmes du
+    // document (P2-602), qu'ils dépassent (environ 408 000 lexèmes de tracé
+    // par page), est levé ici ; son refus est vérifié à part ci-dessous.
     test('10 pages, 10 formulaires de 1 Mio déclarés, un dessiné par page', () {
       final r = ingestPdf(_ressourcesPartagees(10, _mio),
-          source:
-              const PdfGraphicsTextSource(maxDecodedBytesPerPage: 4 * _mio));
+          source: const PdfGraphicsTextSource(
+              maxDecodedBytesPerPage: 4 * _mio,
+              maxTokensPerDocument: _sansBudgetDocument));
       expect(_texteLu(r), contains('synthetique numero 3 pour'));
     });
 
     test('cas de la sonde : 40 pages, 40 formulaires de 1 Mio', () {
-      final r = ingestPdf(_ressourcesPartagees(40, _mio));
+      final r = ingestPdf(_ressourcesPartagees(40, _mio),
+          source: const PdfGraphicsTextSource(
+              maxTokensPerDocument: _sansBudgetDocument));
       expect(_texteLu(r), contains('synthetique numero 3 pour'));
     });
 
@@ -496,8 +505,18 @@ void main() {
       final r = ingestPdf(_ressourcesPartagees(10, _mio),
           source: const PdfGraphicsTextSource(
               maxDecodedBytesPerPage: 4 * _mio,
-              maxDecodedBytesTotal: 6 * _mio));
+              maxDecodedBytesTotal: 6 * _mio,
+              maxTokensPerDocument: _sansBudgetDocument));
       expect(_code(r), pdfRefusalTooLarge);
+    });
+
+    // P2-602 : avec les budgets par défaut, le cas de la sonde (40 pages
+    // d'environ 408 000 lexèmes, 16 millions en tout) dépasse le budget du
+    // document à la 5e page : refus motivé, écart toléré par la décision
+    // 100 et listé dans la PR.
+    test('budgets par défaut : 40 pages refusées plafond_operateurs', () {
+      expect(_code(ingestPdf(_ressourcesPartagees(40, _mio))),
+          pdfRefusalTooManyOperators);
     });
 
     // Un formulaire dessiné reste compté, quelle que soit l'écriture de son

@@ -22,7 +22,7 @@ final class PdfGraphicsTextSource implements PdfTextSource {
     this.work,
     this.maxFormExecutionsPerPage = 200000,
     this.maxTokensPerPage = 1000000,
-    this.maxTokensPerDocument = 2000000,
+    this.maxTokensPerDocument,
   });
 
   /// Octets décodés au plus pour une page : ses flux de contenu et les
@@ -67,7 +67,9 @@ final class PdfGraphicsTextSource implements PdfTextSource {
 
   /// Lexèmes exécutés au plus pour tout le document : somme, page après
   /// page, du compte que [maxTokensPerPage] borne pour chacune (P2-602,
-  /// décision 126).
+  /// décision 126). Par défaut (null), deux budgets de page, soit
+  /// 2 000 000 : un budget de page levé (mesures « budget levé » du banc,
+  /// tests sans budget) lève aussi celui du document.
   ///
   /// Pourquoi : rien ne bornait la somme des pages. Sonde de #982 : la page
   /// la plus lente trouvée sous le budget d'une page (formulaire de
@@ -82,11 +84,12 @@ final class PdfGraphicsTextSource implements PdfTextSource {
   /// bibliothèque que pour deux pages pleines au plus (2 × 656 ms pour la
   /// page de la sonde, sur sa machine) ; la troisième est refusée par la
   /// marche, avant toute exécution. Le compte est celui de la marche et de
-  /// l'exécution à blanc, rabais compris, jamais une durée. Un document sain
+  /// l'exécution à blanc, rabais compris, plus un poids par dessin de
+  /// formulaire (dix lexèmes) : jamais une durée. Un document sain
   /// en est loin : 200 pages de texte courant (le plafond de pages) comptent
   /// environ 29 000 lexèmes, et les 46 PDF sains de P2-547 et P2-563 au
   /// plus 600 000 (une page de 200 000 tracés).
-  final int maxTokensPerDocument;
+  final int? maxTokensPerDocument;
 
   @override
   PdfOpenDocument open(Uint8List bytes) {
@@ -98,7 +101,7 @@ final class PdfGraphicsTextSource implements PdfTextSource {
           work,
           maxFormExecutionsPerPage,
           maxTokensPerPage,
-          maxTokensPerDocument);
+          maxTokensPerDocument ?? 2 * maxTokensPerPage);
     } on CosPasswordException {
       throw const PdfSourceException(encrypted: true);
     } catch (_) {
@@ -200,6 +203,22 @@ final class _Open implements PdfOpenDocument {
 
   /// Lexèmes exécutés des pages déjà jugées (P2-602).
   int _documentTokens = 0;
+
+  /// Poids d'une exécution de formulaire dans le budget du document, en
+  /// lexèmes (P2-602).
+  ///
+  /// Le budget de la page compte un `Do` pour ses deux lexèmes, et le
+  /// contenu redessiné au huitième (P2-590). Mais chaque dessin coûte aussi
+  /// un surcoût fixe à la bibliothèque (état sauvé et rétabli, `/Matrix`,
+  /// découpe par `/BBox`) que ce compte ne voit pas : première sonde de
+  /// #982, un formulaire de 24 lexèmes dessiné 198 700 fois se lisait en
+  /// 1,0 à 1,4 s, au bord du budget de la page. Mesure de la PR (une
+  /// machine) : 120 000 dessins en 725 ms, 198 700 en 1 017 ms, soit
+  /// environ 3,7 µs par dessin, contre 0,33 à 0,37 µs par lexème pour des
+  /// tracés lus directement. Un dessin vaut donc ici dix lexèmes : sans ce
+  /// poids, deux pages de ce piège passaient sous le budget du document en
+  /// 2 s ou plus. Le budget de la page n'est pas changé.
+  static const int _formRunTokens = 10;
 
   /// Flux déjà comptés dans [_decodedTotal] (identité des objets).
   final Set<CosStream> _countedForDocument = Set.identity();
@@ -1234,8 +1253,10 @@ final class _Open implements PdfOpenDocument {
       }
     }
     final resources = cos.resolve(page.resources);
+    var formRuns = 0;
     if (resources is CosDictionary) {
       final runs = walk(opaque ? null : parts, resources, 0, false);
+      formRuns = runs;
       final work = _work;
       if (work != null && runs > work.formExecutions) {
         work.formExecutions = runs;
@@ -1275,8 +1296,9 @@ final class _Open implements PdfOpenDocument {
     }
     // Budget du document (P2-602), après ceux de la page : une page qui
     // dépasse le sien garde son motif. Le même motif, car c'est le même
-    // compte, sommé ; la page n'est pas remise à la bibliothèque.
-    _documentTokens += executed;
+    // compte, sommé ; la page n'est pas remise à la bibliothèque. Chaque
+    // exécution de formulaire y pèse [_formRunTokens] lexèmes de plus.
+    _documentTokens += executed + _formRunTokens * formRuns;
     _work?.documentTokens = _documentTokens;
     if (_documentTokens > _maxDocumentTokens) {
       throw const PdfTooManyOperators();
