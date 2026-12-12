@@ -158,11 +158,14 @@ final class PdfExecutedTokens {
   /// nombreuses (P2-598, voir [_cellChars]).
   int _chars = 0;
 
+  /// Opérateurs `Tf` exécutés jusqu'ici (P2-611, [fontSets]).
+  int _fontSets = 0;
+
   /// Profondeur d'exécution de cellules de motif par [_paint] (P2-598).
   int _inCell = 0;
 
-  final Map<String, (int, int, int, int, int)> _memo =
-      <String, (int, int, int, int, int)>{};
+  final Map<String, (int, int, int, int, int, int)> _memo =
+      <String, (int, int, int, int, int, int)>{};
   final Map<CosStream, List<_Op>> _ops = Map.identity();
   final Map<Object, int> _ids = Map.identity();
   final Set<CosStream> _active = Set.identity();
@@ -179,6 +182,10 @@ final class PdfExecutedTokens {
   /// compris : le budget du document les pèse (P2-602, reprise 1 de #999).
   int get shows => _shows;
   int get chars => _chars;
+
+  /// Opérateurs `Tf` exécutés, rejeux de formulaires et de cellules compris :
+  /// le budget du document pèse les chargements de police (P2-611).
+  int get fontSets => _fontSets;
 
   /// Codes affichés en police Type3, rejeux compris ([maxGlyphShows]) : le
   /// budget du document les pèse aussi (P2-609).
@@ -472,6 +479,7 @@ final class PdfExecutedTokens {
         case 'Tm':
           tm = _Lin(_num(o, 0), _num(o, 1), _num(o, 2), _num(o, 3));
         case 'Tf':
+          _fontSets++;
           final fonts = cos.resolve(resources['Font']);
           final first = o.isEmpty ? null : o.first;
           final font = first is CosName && fonts is CosDictionary
@@ -992,6 +1000,7 @@ final class PdfExecutedTokens {
     if (known != null) {
       _shows += known.$3;
       _chars += known.$4;
+      _fontSets += known.$6;
       _add(known.$1, known.$2);
       _addGlyphShows(known.$5);
       return;
@@ -1001,6 +1010,7 @@ final class PdfExecutedTokens {
     final shows0 = _shows;
     final chars0 = _chars;
     final glyphShows0 = _glyphShows;
+    final fontSets0 = _fontSets;
     final newKey0 = _newKeyTokens;
     final bytes = content.bytes;
     final ops = bytes == null
@@ -1062,6 +1072,7 @@ final class PdfExecutedTokens {
       _shows - shows0,
       _chars - chars0,
       _glyphShows - glyphShows0,
+      _fontSets - fontSets0,
     );
   }
 }

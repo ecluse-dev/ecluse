@@ -679,6 +679,9 @@ final class _Open implements PdfOpenDocument {
     // pour y relever le texte.
     final walkedInMask = Map<CosStream, Set<CosDictionary>>.identity();
     final formBytes = Map<CosStream, Uint8List?>.identity();
+    // Polices citées par les contenus de la page, formulaires et motifs
+    // compris (P2-611, [_fontCacheEntries]).
+    final pageFonts = Set<CosDictionary>.identity();
     // Exécutions de formulaires entraînées par une exécution de chaque
     // formulaire, par ressources héritées ([nested], P2-502).
     final runsOf = Map<CosStream, Map<CosDictionary, int>>.identity();
@@ -694,12 +697,15 @@ final class _Open implements PdfOpenDocument {
     // Poids des chaînes de chaque flux mesuré, lu dans le même compte
     // (P2-602, [_lastStringWeight]).
     final stringsOf = Map<CosStream, int>.identity();
+    // Opérateurs `Tf` de chaque flux mesuré (P2-611, [_lastFontSets]).
+    final fontSetsOf = Map<CosStream, int>.identity();
     void addTokens(CosStream stream, Uint8List bytes) {
       var n = tokensOf[stream];
       if (n == null) {
         n = contentTokenCount(bytes, _maxTokens - pageTokens + 1);
         tokensOf[stream] = n;
         stringsOf[stream] = _lastStringWeight;
+        fontSetsOf[stream] = _lastFontSets;
       }
       pageTokens += n;
       if (pageTokens > _maxTokens) throw const PdfTooManyOperators();
@@ -954,6 +960,7 @@ final class _Open implements PdfOpenDocument {
       for (final name in used) {
         final font = cos.resolve(fonts[name]);
         if (font is! CosDictionary) continue;
+        pageFonts.add(font);
         fontStream(font['ToUnicode']);
         descriptor(font['FontDescriptor']);
         // Police composite (Type0) : la police descendante porte son propre
@@ -1270,6 +1277,7 @@ final class _Open implements PdfOpenDocument {
     // et leurs chaînes (P2-602).
     var contentTokens = 0;
     var contentStrings = 0;
+    var contentFontSets = 0;
     void part(CosStream stream) {
       final known = sizes[stream];
       if (known != null) {
@@ -1284,6 +1292,7 @@ final class _Open implements PdfOpenDocument {
           pageTokens += tokens;
           contentTokens += tokens;
           contentStrings += stringsOf[stream]!;
+          contentFontSets += fontSetsOf[stream]!;
           if (pageTokens > _maxTokens) throw const PdfTooManyOperators();
         }
         return;
@@ -1297,6 +1306,7 @@ final class _Open implements PdfOpenDocument {
         addTokens(stream, bytes);
         contentTokens += tokensOf[stream]!;
         contentStrings += stringsOf[stream]!;
+        contentFontSets += fontSetsOf[stream]!;
       }
     }
 
@@ -1349,14 +1359,29 @@ final class _Open implements PdfOpenDocument {
     // passages de texte qu'elle émet, rejeux de formulaires et de cellules
     // compris (le plus grand des deux).
     var strings = contentStrings;
+    // Changements de police exécutés (P2-611) : ceux des contenus, ou, si
+    // la page est exécutée à blanc, ceux de ses formulaires et cellules
+    // compris.
+    var fontSets = contentFontSets;
     // Codes affichés en police Type3, rejeux compris (P2-609).
     var type3Codes = 0;
     if (type3Named.isNotEmpty || formBytes.isNotEmpty) {
-      final (:tokens, :shows, :chars, :glyphShows) = _executedTokens(
-          parts, contentTokens, resources, formBytes, sizes, tokensOf);
+      final (:tokens, :shows, :chars, fontSets: executedFontSets, :glyphShows) =
+          _executedTokens(
+              parts, contentTokens, resources, formBytes, sizes, tokensOf);
       executed = max(executed, tokens);
       strings = max(strings, _stringBase * shows + chars);
+      fontSets = max(fontSets, executedFontSets);
       type3Codes = glyphShows;
+    }
+    // Chargements de police (P2-611) : au plus un par police citée tant
+    // que la page en cite moins que le cache de la bibliothèque n'en garde
+    // ([_fontCacheEntries]) ; au-delà, chaque `Tf` peut recharger la
+    // sienne. Jugés sur la page seule, puis dans le budget du document.
+    final fontLoads =
+        pageFonts.length <= _fontCacheEntries ? pageFonts.length : fontSets;
+    if (_fontLoadTokens * fontLoads > _maxPageFontTokens) {
+      throw const PdfTooManyOperators();
     }
     // Budget du document (P2-602), après ceux de la page : une page qui
     // dépasse le sien garde son motif. Le même motif, car c'est le même
@@ -1371,6 +1396,7 @@ final class _Open implements PdfOpenDocument {
       pageTokens: pageTokens,
       strings: strings,
       formRuns: formRuns,
+      fontLoads: fontLoads,
       type3Codes: type3Codes,
     );
     _pagesCounted++;
@@ -1438,6 +1464,7 @@ final class _Open implements PdfOpenDocument {
     required int pageTokens,
     required int strings,
     required int formRuns,
+    required int fontLoads,
     required int type3Codes,
   }) {
     final redrawn = executed > pageTokens ? executed - pageTokens : 0;
@@ -1445,8 +1472,38 @@ final class _Open implements PdfOpenDocument {
         redrawn +
         _formRunTokens * formRuns +
         strings +
+        _fontLoadTokens * fontLoads +
         _type3CodeTokens * type3Codes;
   }
+
+  /// Entrées du cache de polices de `pdf_graphics` 16.2.0
+  /// (`_sharedFontCapacity`, LRU partagé par tout le processus, clé :
+  /// l'identité du dictionnaire de police) (P2-611).
+  ///
+  /// Tant qu'une page cite au plus ce nombre de polices, chacune est
+  /// chargée au plus une fois pour la page : les entrées des documents
+  /// lus avant sont plus anciennes et partent les premières. Au-delà, un
+  /// cycle sur plus de 128 polices les recharge toutes à chaque `Tf`.
+  static const int _fontCacheEntries = 128;
+
+  /// Poids d'un chargement de police (`PdfFontInfo.load`) dans les budgets
+  /// de la page et du document, en unités d'environ 0,25 µs (P2-611, sonde
+  /// de #999, 2e passage).
+  ///
+  /// Pourquoi : un `Tf` ne comptait que ses trois lexèmes. Or un `Tf` qui
+  /// manque le cache recharge la police (largeurs, encodage, table
+  /// `/ToUnicode`, programme) : environ 50 µs sur la machine de la sonde,
+  /// 77 µs sur celle de la PR, pour une police Type1 de `/Widths` et
+  /// `/Differences` de 256 entrées (2 000 polices en cycle, 20 000 `Tf` par
+  /// page, 20 pages lues en 20 s). 400 unités, 100 µs, comptent ce cas deux
+  /// fois sur la machine de la sonde. Une police intégrée lourde coûte
+  /// sans doute plus à charger : non mesuré (voir la PR).
+  static const int _fontLoadTokens = 400;
+
+  /// Plafond des chargements de police d'une page, en unités (P2-611) :
+  /// quatre budgets de page, environ 1 s de lecture à 0,25 µs l'unité, soit
+  /// 10 000 chargements. Un budget de page levé le lève aussi.
+  int get _maxPageFontTokens => 4 * _maxTokens;
 
   /// Poids de plus de chaque code affiché en police Type3 dans le budget du
   /// document (P2-609, sonde de #999, 2e passage).
@@ -1468,16 +1525,18 @@ final class _Open implements PdfOpenDocument {
   /// Exécution à blanc de la page ([PdfExecutedTokens], P2-564) sur les
   /// contenus mesurés par [_checkDecodedSize] : renvoie les lexèmes
   /// exécutés de la page, ré-exécutions et rabais compris, et ses passages
-  /// de texte avec leurs caractères (P2-602), et ses codes Type3 (P2-609).
-  ({int tokens, int shows, int chars, int glyphShows}) _executedTokens(
-      List<Uint8List> parts,
-      int contentTokens,
-      CosObject? resources,
-      Map<CosStream, Uint8List?> formBytes,
-      Map<CosStream, int> sizes,
-      Map<CosStream, int> tokensOf) {
+  /// de texte avec leurs caractères (P2-602), ses changements de police
+  /// (P2-611) et ses codes Type3 (P2-609).
+  ({int tokens, int shows, int chars, int fontSets, int glyphShows})
+      _executedTokens(
+          List<Uint8List> parts,
+          int contentTokens,
+          CosObject? resources,
+          Map<CosStream, Uint8List?> formBytes,
+          Map<CosStream, int> sizes,
+          Map<CosStream, int> tokensOf) {
     if (resources is! CosDictionary) {
-      return (tokens: 0, shows: 0, chars: 0, glyphShows: 0);
+      return (tokens: 0, shows: 0, chars: 0, fontSets: 0, glyphShows: 0);
     }
     final cos = _doc.cos;
     // Procédure de glyphe mesurée plus tôt par un autre chemin (programme de
@@ -1516,6 +1575,7 @@ final class _Open implements PdfOpenDocument {
       tokens: count.tokens,
       shows: count.shows,
       chars: count.chars,
+      fontSets: count.fontSets,
       glyphShows: count.glyphShows,
     );
   }
@@ -2441,6 +2501,10 @@ int _lastStringWeight = 0;
 /// 0,25 µs, et `(a) Tj` 7, soit les 1,7 µs mesurées.
 const int _stringBase = 4;
 
+/// Opérateurs `Tf` lus par le dernier compte de lexèmes, au niveau des
+/// opérations (P2-611), comme [_lastStringWeight].
+int _lastFontSets = 0;
+
 /// [contentTokenCount] ; avec [weights], y tient le rabais de [glyphCost]
 /// en vingtièmes, et arrête le compte quand le coût pondéré d'une première
 /// exécution atteint [limit].
@@ -2470,6 +2534,8 @@ int _countTokens(Uint8List bytes, int limit, _GlyphWeights? weights) {
   // Poids des chaînes littérales et hexadécimales ([_lastStringWeight],
   // P2-602).
   var strings = 0;
+  // Opérateurs `Tf` ([_lastFontSets], P2-611).
+  var fontSets = 0;
   while (i < n &&
       (weights == null
           ? count < limit
@@ -2581,6 +2647,15 @@ int _countTokens(Uint8List bytes, int limit, _GlyphWeights? weights) {
       // Chemin rapide : hors dictionnaire d'image, seul un lexème de deux
       // octets (`BI`, `ID`) peut changer l'état.
       if (!image && len != 2) continue;
+      // `Tf` au niveau des opérations (P2-611) : compté même s'il referme
+      // le dictionnaire d'une image en ligne (un de trop, jamais de moins).
+      if (len == 2 &&
+          b == 0x54 &&
+          bytes[start + 1] == 0x66 &&
+          arrays == 0 &&
+          dicts == 0) {
+        fontSets++;
+      }
       if (b == 0x2F) {
         // Nom : clé ou valeur du dictionnaire de l'image, ou élément d'un
         // tableau de filtres.
@@ -2662,6 +2737,7 @@ int _countTokens(Uint8List bytes, int limit, _GlyphWeights? weights) {
     }
   }
   _lastStringWeight = strings;
+  _lastFontSets = fontSets;
   return count;
 }
 
