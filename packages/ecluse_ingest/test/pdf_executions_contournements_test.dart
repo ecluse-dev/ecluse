@@ -491,6 +491,109 @@ void main() {
         test('$nom : refusé',
             () => _refuse(_piege50(choix, remplissage), _plafond));
       }
+
+      // P2-572 (sonde de #921, 3e passage, E11 et E12) : `_showText` de
+      // `pdf_graphics` 16.2.0 ne construit aucun glyphe quand la taille de
+      // police est nulle (`emScale == 0`), et une chaîne vide n'a aucun
+      // contour (`_glyphOutlinePath` nul) : la cellule n'est pas exécutée.
+      // Lus en 0 ms sur `main` d'avant #921, refusés `plafond` ensuite.
+      final sains = <String, (String, String)>{
+        'E11 : police incorporée de taille 0, 50 Tj': (
+          '/Pattern cs /P scn BT /F2 0 Tf',
+          '<0001> Tj'
+        ),
+        'E12 : police incorporée, 50 Tj de chaîne vide': (
+          '/Pattern cs /P scn BT /F2 1 Tf',
+          '<> Tj'
+        ),
+        'taille 0.0 (réel), 50 TJ': (
+          '/Pattern cs /P scn BT /F2 0.0 Tf',
+          '[<0001> -10 <0001>] TJ'
+        ),
+        'taille absente (lue 0 par la bibliothèque)': (
+          '/Pattern cs /P scn BT /F2 Tf',
+          '<0001> Tj'
+        ),
+        'TJ de chaînes vides': (
+          '/Pattern cs /P scn BT /F2 1 Tf',
+          '[<> -10 <>] TJ'
+        ),
+        "' et \" de chaîne vide": (
+          '/Pattern cs /P scn BT /F2 1 Tf',
+          "<> ' 0 0 <> \""
+        ),
+      };
+      for (final MapEntry(key: nom, value: (choix, remplissage))
+          in sains.entries) {
+        test('$nom : lu en moins de 1 s', () async {
+          final pdf = _piege50(choix, remplissage);
+          final (code, w) = _lire(pdf);
+          expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
+          // Aucun remplissage relevé : le motif compte pour un (1 + 3 × 4 681).
+          expect(w.formExecutions, 1 + 3 * 4681);
+          final (verdict, duree) = await ingestionSousDelai(pdf);
+          expect(verdict, startsWith('texte:Patient ZORGLUB Norbert'));
+          expect(duree, lessThan(const Duration(seconds: 1)));
+        });
+      }
+
+      // Contre-témoins : la règle de #921 reste en place dès qu'une taille
+      // non nulle ou une chaîne non vide affiche un glyphe, y compris pour
+      // les variantes des pièges de la reprise 2 de #921 que la suite ne
+      // couvrait pas encore.
+      final toujours = <String, (String, String)>{
+        "piège de #921 en '": ('/Pattern cs /P scn BT /F2 1 Tf', "<0001> '"),
+        'piège de #921 en mode 4': (
+          '/Pattern cs /P scn BT /F2 1 Tf 4 Tr',
+          '<0001> Tj'
+        ),
+        'piège de #921 en mode 6': (
+          '/Pattern cs /P scn BT /F2 1 Tf 6 Tr',
+          '<0001> Tj'
+        ),
+        'piège de #921 en mode 2.0': (
+          '/Pattern cs /P scn BT /F2 1 Tf 2.0 Tr',
+          '<0001> Tj'
+        ),
+        'piège de #921, nom échappé /F#32': (
+          '/Pattern cs /P scn BT /F#32 1 Tf',
+          '<0001> Tj'
+        ),
+        'piège de #921, Tr avant Tf': (
+          '/Pattern cs /P scn BT 2 Tr /F2 1 Tf',
+          '<0001> Tj'
+        ),
+        'taille 0 puis 1': (
+          '/Pattern cs /P scn BT /F2 0 Tf /F2 1 Tf',
+          '<0001> Tj'
+        ),
+        'taille 0 dans q … Q, taille 1 rétablie': (
+          '/Pattern cs /P scn BT /F2 1 Tf q /F2 0 Tf Q',
+          '<0001> Tj'
+        ),
+        'taille négative': ('/Pattern cs /P scn BT /F2 -1 Tf', '<0001> Tj'),
+        'taille minuscule (0.001)': (
+          '/Pattern cs /P scn BT /F2 0.001 Tf',
+          '<0001> Tj'
+        ),
+        'TJ dont une seule chaîne est non vide': (
+          '/Pattern cs /P scn BT /F2 1 Tf',
+          '[<> -10 <0001>] TJ'
+        ),
+        'chaîne vide puis chaîne pleine': (
+          '/Pattern cs /P scn BT /F2 1 Tf',
+          '<> Tj <0001> Tj'
+        ),
+        '" dont la chaîne est pleine': (
+          '/Pattern cs /P scn BT /F2 1 Tf',
+          '0 0 <0001> "'
+        ),
+      };
+      for (final MapEntry(key: nom, value: (choix, remplissage))
+          in toujours.entries) {
+        test('$nom : refusé',
+            () => _refuse(_piege50(choix, remplissage), _plafond));
+      }
     });
 
     test('témoin sain : motif à un logo, 50 remplissages, lu', () {

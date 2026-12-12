@@ -2438,6 +2438,16 @@ final class _ContentOps {
 /// tout `Tf`, la police compte (prudence). La police et le mode sont sauvés
 /// par `q` et rétablis par `Q`, comme le motif.
 ///
+/// P2-572 (sonde de #921, E11, E12) : `_showText` ne construit aucun glyphe
+/// quand la taille de police est nulle (`emScale == 0` ; `_setFont` lit 0
+/// pour une taille absente ou non numérique), et une chaîne vide n'a aucun
+/// contour (`_glyphOutlinePath` nul) : la cellule n'est pas exécutée, ces
+/// affichages ne comptent pas. Avant tout `Tf` du flux, la taille est
+/// inconnue (un formulaire hérite de celle de l'appelant) : elle compte.
+/// Un `TJ` compte s'il porte au moins une chaîne non vide ; un opérateur
+/// sans chaîne compte (prudence : un refus de trop, jamais une exécution
+/// oubliée).
+///
 /// Null si le curseur ne sait pas découper le contenu : l'appelant revient
 /// au relevé large ([doCounts], [paintCount]).
 _ContentOps? _contentOps(List<Uint8List> content,
@@ -2450,16 +2460,20 @@ _ContentOps? _contentOps(List<Uint8List> content,
   // La police courante peut-elle remplir avec le motif ; mode de rendu.
   var glyphs = true;
   var mode = 0;
-  final saved = <(String?, bool, int)>[];
+  // Taille de police non nulle ; null : inconnue (aucun `Tf` lu), compte.
+  bool? sized;
+  final saved = <(String?, bool, int, bool?)>[];
   try {
     for (var op = cursor.nextOperator();
         op != null;
         op = cursor.nextOperator()) {
       switch (op) {
         case 'q':
-          saved.add((fill, glyphs, mode));
+          saved.add((fill, glyphs, mode, sized));
         case 'Q':
-          if (saved.isNotEmpty) (fill, glyphs, mode) = saved.removeLast();
+          if (saved.isNotEmpty) {
+            (fill, glyphs, mode, sized) = saved.removeLast();
+          }
         case 'g' || 'rg' || 'k' || 'cs':
           fill = null;
         case 'sc' || 'scn':
@@ -2473,6 +2487,11 @@ _ContentOps? _contentOps(List<Uint8List> content,
           final first = o.isEmpty ? null : o.first;
           glyphs = glyphsFill == null ||
               (first is CosName && glyphsFill(first.value));
+          // `_num(o, 1)` : 0 pour un opérande absent ou non numérique.
+          final size = o.length < 2 ? null : o[1];
+          sized = size is CosInteger
+              ? size.value != 0
+              : size is CosReal && size.value != 0;
         case 'Tr':
           // `_num(o, 0).toInt()` : 0 pour un opérande absent ou non numérique.
           final o = cursor.takeOperation().operands;
@@ -2489,7 +2508,9 @@ _ContentOps? _contentOps(List<Uint8List> content,
           final f = fill;
           if (f != null &&
               glyphs &&
-              (mode == 0 || mode == 2 || mode == 4 || mode == 6)) {
+              sized != false &&
+              (mode == 0 || mode == 2 || mode == 4 || mode == 6) &&
+              _showsGlyphs(op, cursor.takeOperation().operands)) {
             fills[f] = (fills[f] ?? 0) + 1;
           }
         case 'Do':
@@ -2504,6 +2525,22 @@ _ContentOps? _contentOps(List<Uint8List> content,
     return null;
   }
   return _ContentOps(draws, fills);
+}
+
+/// Pour [_contentOps] : l'affichage [op] d'opérandes [operands] peut-il
+/// donner un glyphe ? Faux seulement si chaque chaîne qu'il affiche est vide
+/// (`Tj` et `'` : opérande 0, `"` : opérande 2, `TJ` : chaînes du tableau,
+/// dont les nombres ne font que déplacer),
+/// comme `_showText` de `pdf_graphics` 16.2.0, qui n'a alors aucun contour à
+/// remplir. Opérande d'un autre type : vrai (prudence).
+bool _showsGlyphs(String op, List<CosObject> operands) {
+  final index = op == '"' ? 2 : 0;
+  final shown = index < operands.length ? operands[index] : null;
+  if (shown is CosString) return shown.bytes.isNotEmpty;
+  if (op == 'TJ' && shown is CosArray) {
+    return shown.items.any((i) => i is CosString && i.bytes.isNotEmpty);
+  }
+  return true;
 }
 
 /// Pour [_contentOps] : la police nommée dans les `/Font` de [resources]
