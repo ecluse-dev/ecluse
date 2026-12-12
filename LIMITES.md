@@ -954,8 +954,8 @@ chaîne vide ou un `TJ` sans chaîne ; un formulaire jamais dessiné. `3 Tr` gar
   deux appelant le même formulaire sans `/Resources` qui dessine `/Fx`, avec `/Fx` sain dans `/A1` et
   `BT /F1 0 Tf 40 700 Td (Mme ZORGLUB Odile) Tj ET` dans `/A2` : PDF lu sans cette ligne, sans refus. Le même montage
   avec `/Fx` en taille 12 la rend lisible, ce qui montre que la perte vient de la taille 0.
-- **Taille ou couleur rétablie par un `Q` en trop** (défaut ancien relevé par la sonde de #965, tâche P2-592 non
-  fusionnée, décision 123). Non rejoué pour cette section : le périmètre exact est celui de la fiche P2-592.
+- **Taille ou couleur rétablie par un `Q` en trop** (défaut ancien relevé par la sonde de #965, tâche P2-592, décision 123).
+  Depuis #986 (décision 125), un `Q` orphelin dans un contenu imbriqué est refusé `malforme` : voir la section suivante.
 - **Procédures de glyphe des polices Type3** : une procédure qui cite une police est déjà refusée
   (`type3_ressource_citee`) ; les autres ne sont pas relevées par cette règle.
 - **Groupes de masque souple** (tout texte y est refusé, `texte_masque_souple`) et **apparences d'annotation** (non
@@ -972,6 +972,51 @@ PDF sains de P2-547 et P2-563, le verdict est celui de `main` (45 lus, 1 refus `
 
 Aucune promesse nouvelle : cette section décrit un refus, pas une extraction. Un PDF accepté n'est pas garanti sans
 perte pour les cas non couverts ci-dessus.
+
+### Refus `malforme` d'un `Q` orphelin et plafond d'affichages Type3 (P2-600, décision 125)
+
+Chemin : `ingestPdf`, PDF synthétiques construits pour les sondes (aucun PDF réel : règle 1). Ces deux refus n'envoient rien
+en clair au tiers : ils arrêtent la lecture avec un motif, et le message est fixe (aucune valeur du fichier).
+
+| # | Forme refusée | Exemple synthétique | Motif | PR, tâche | Décision | Taux mesuré par la sonde |
+|---|---|---|---|---|---|---|
+| Q1 | Contenu **imbriqué exécuté** (formulaire `Do`, cellule de motif, procédure de glyphe Type3) dont un `Q` n'a pas de `q` dans le même flux et dépile donc un état de la page | formulaire `0 0 1 1 re f Q` dessiné par `q /Fm Do Q` ; glyphe Type3 `1000 0 d0 Q 0 0 500 500 re f` ; cellule `Q 0 0 1 1 re f` | `malforme` (« PDF illisible ou malformé ») | #986 (P2-592) | 125 (accepté, décisions 100 et 118) | **11/11** PDF sans piège de cette forme refusés (formulaire 7/7, glyphe Type3 2/2, cellule 2/2), tous lus sur la base. 0/12 sur les témoins équilibrés |
+| Q2 | Pièges de #965 : taille 0 puis `q q`, couleur, police substituée ou mode 7 rétablis côté bibliothèque par ce `Q` en trop | S1 et S2, et leurs variantes par glyphe Type3 et par cellule de motif | `malforme` (avant : `texte_taille_nulle` ou lu) | #986 | 125 | 18/18 refusés en moins de 80 ms ; sur la base, 3,2 à 3,8 s, S2 lu en 3,7 s. R01 à R04 de #965 gardent `plafond_executions_formulaires` (4/4) |
+| Q3 | Plus de **2 000 000 d'affichages de glyphes Type3 sur une page**, rejeux de formulaires et de motifs compris | `BT /T3 10 Tf (A×10 000 000) Tj ET` sur une page | `plafond_operateurs` | #978 (P2-589) | 122, 125 | sonde de #978 : 15/15 formes du plafond refusées en 0,2 à 0,45 s (1,9 à 8,3 s et jusqu'à 1,26 Go lus sur la base) ; **12/12** témoins de 1 000 000 d'affichages ou moins lus ; 2 000 000 lus, 2 000 001 refusés |
+
+**Q1 : pourquoi ce refus est large.** La bibliothèque (`pdf_graphics` 16.2.0) n'a qu'**une** pile d'états pour toute la
+page. Un `Q` sans `q` propre dans un contenu imbriqué dépile donc un état de l'appelant, et tous les champs peuvent être
+touchés (taille, couleur, police, mode, matrice). Le suivi champ par champ de P2-579 laissait un contournement. #986 refuse
+donc la page dès qu'un contenu imbriqué exécuté dépile un état. Avant, ce montage pouvait faire **perdre une ligne sans
+refus** (sens inverse relevé par la sonde : « Mme ZORGLUB Odile » absente du texte lu, aucun refus ; règle 4). Le refus vient
+après les budgets : les pièges de coût gardent leur motif.
+
+**Faux refus acceptés** (principe 0, décision 100 : un refus de trop vaut mieux qu'une perte tue). Un PDF dont un formulaire,
+un glyphe Type3 ou une cellule de motif contient un `Q` orphelin est refusé **même sans piège**, alors qu'il était lu
+avant. Ces flux ne sont pas conformes à la norme (`q` et `Q` appariés dans un même flux). Le taux de 11/11 vaut pour ces onze
+montages construits, **pas** pour des PDF réels : il n'est pas connu. Sur les 46 PDF sains de P2-547 et P2-563, le verdict
+est celui de `main` (45 lus, 1 refus `plafond_operateurs`), ce qui montre seulement qu'aucun ne contient ce défaut, pas que
+les PDF réels n'en ont pas.
+
+**Ce que Q1 ne couvre pas, ou pas encore.**
+- **Groupe de masque souple (`/SMask /G`)** : il s'exécute aussi sur la pile de la page et un `Q` en trop y dépilerait un
+  état de l'appelant. Le relevé a été retiré de #986 (une lecture de plus d'un groupe sain de 22 Mo sortait du critère de
+  la décision 100). Trois montages de la sonde (cellule qui appelle un formulaire `Q`, cellule exécutée par un trait,
+  masque souple à `Q` orphelin) sont refusés `texte_taille_nulle` en moins de 70 ms sur la base comme sur la tête, mais
+  **le décalage de pile visé ne s'y est pas produit** : ils ne prouvent pas que ces chemins sont couverts.
+- Un contenu **non exécuté** (formulaire jamais dessiné, glyphe jamais affiché) n'est pas relevé : il n'est pas lu par la
+  bibliothèque.
+- Le relevé suit le découpage de lecture de `pdf_cos` ; une divergence de découpage dans une procédure de glyphe est
+  théorique et n'a pas été cherchée. Un autre moteur que `pdf_graphics` 16.2.0 n'a pas été essayé.
+
+**Q3 : ce que le plafond laisse lire.** Le plafond vaut **par page** (voir la section « Plafond d'affichages de glyphes
+Type3 par page » plus bas) : dix pages de 1 999 999 codes sont lues (12 s, 300 Mo, sonde de #978) ; trente pages sortent par
+`plafond_duree` vers 31 s. Le plafond de temps par document multipage est l'objet de P2-602. La sonde a aussi relevé, sur la
+base comme sur la tête, des lectures de 100 000 000 de caractères en 6 s et 1 Go **sans** chemin Type3 (même structure en
+Helvetica) : défaut ancien, hors de ce plafond.
+
+Aucune promesse nouvelle : cette section décrit des refus, pas une extraction. Un PDF accepté n'est pas garanti sans perte
+pour les cas non couverts ci-dessus.
 
 ## 5. Limites résiduelles des heuristiques nom / adresse
 
