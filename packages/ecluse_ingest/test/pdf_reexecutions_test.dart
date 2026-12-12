@@ -197,6 +197,9 @@ void _refuseParLaMarche(Uint8List pdf) {
       },
       _motif);
   expect(w.pagesExtracted, 0, reason: 'refus après exécution de la page');
+  // Réserve M1 de la sonde de #988 (P2-603) : aucune page remise avant
+  // son jugement, voir `pdf_extraction_apres_jugement_test.dart`.
+  expect(w.pagesExtractedBeforeJudgment, 0);
   expect(w.measuredBytes, lessThanOrEqualTo(plafondPage));
   expect(w.ruleDecodedBytes, lessThanOrEqualTo(plafondPage));
   expect(w.prefilteredBytes, lessThanOrEqualTo(plafondPage));

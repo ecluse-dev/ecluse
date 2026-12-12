@@ -60,10 +60,20 @@ import 'package:pdf_cos/pdf_cos.dart';
 /// Chaque procédure de glyphe Type3 affichée est décodée et relue au plus
 /// une fois par page (P2-599), comme la bibliothèque l'exécute au moins une
 /// fois.
+///
+/// [pdfZeroSizeScans] compte les flux lus par ce relevé, pour les tests de
+/// coût (P2-603).
 bool showsZeroSizeText(
     CosDocument cos, Uint8List content, CosDictionary resources) {
   return _ZeroSizeScan(cos).scan(content, resources, perdu: true, depth: 0);
 }
+
+/// Flux (contenu de page, formulaire, cellule de motif) lus par
+/// [showsZeroSizeText], cumulés sur l'isolat (P2-603). Compteur
+/// d'opérations pour les tests de coût, déterministe là où une durée ne
+/// l'est pas (seuil de 1 s à l'horloge, décision 127) ; aucun effet sur la
+/// lecture. Remis à zéro par le test qui le lit.
+int pdfZeroSizeScans = 0;
 
 final class _ZeroSizeScan {
   _ZeroSizeScan(this.cos);
@@ -109,6 +119,7 @@ final class _ZeroSizeScan {
       bool lost = false,
       CosDictionary? type3}) {
     if (content.isEmpty) return false;
+    pdfZeroSizeScans++;
     if (lost) perdu = true;
     final cursor = ContentStreamParser.cursor(content);
     final saved = <(bool, CosDictionary?)>[];

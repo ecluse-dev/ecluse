@@ -5,6 +5,7 @@ import 'package:ecluse_ingest/src/pdf/pdf_guard.dart';
 import 'package:test/test.dart';
 
 import 'support/pdf_construction.dart';
+import 'support/travail.dart';
 
 /// P2-465 : les flux de police (`/FontFile`, `/FontFile2`, `/FontFile3`,
 /// `/CIDToGIDMap`) sont décodés par la bibliothèque en chargeant la police,
@@ -250,7 +251,7 @@ List<int> _gros(int mio) => zlibOctets(
 const _p1 = '/Filter /FlateDecode /DecodeParms << /Predictor 2 /Colors 0 >>';
 
 void main() {
-  group('P2-465 : P1 dans un flux de police, refus en < 1 s', () {
+  group('P2-465 : P1 dans un flux de police, refus avant exécution', () {
     for (final (cas, flux) in [
       ('H12', Flux.cidToGidMap),
       ('H13', Flux.fontFile2Cid),
@@ -260,17 +261,17 @@ void main() {
       ('FontFile3 CID', Flux.fontFile3Cid),
     ]) {
       test('$cas (${flux.name}) : page', () async {
-        final (code, duree) = await ingestionSousDelai(
+        final r = await ingestionComptee(
             _pagePolice(flux, _p1, zlibOctets(_programme)));
-        expect(code, pdfRefusalUnsupportedFilter);
-        expect(duree, lessThan(const Duration(seconds: 1)));
+        expect(r.verdict, pdfRefusalUnsupportedFilter);
+        expectTravailBorne(r);
       }, timeout: const Timeout(Duration(seconds: 30)));
 
       test('$cas (${flux.name}) : police d\'un formulaire dessiné', () async {
-        final (code, duree) = await ingestionSousDelai(
+        final r = await ingestionComptee(
             _pageFormulaire(flux, _p1, zlibOctets(_programme)));
-        expect(code, pdfRefusalUnsupportedFilter);
-        expect(duree, lessThan(const Duration(seconds: 1)));
+        expect(r.verdict, pdfRefusalUnsupportedFilter);
+        expectTravailBorne(r);
       }, timeout: const Timeout(Duration(seconds: 30)));
     }
   });
@@ -314,14 +315,14 @@ void main() {
     // P1 sur un programme partagé par 199 pages : refus à la première page.
     test('P1 sur un programme de police partagé par 199 pages : refus',
         () async {
-      final (code, duree) = await ingestionSousDelai(_pagesPartagees(
+      final r = await ingestionComptee(_pagesPartagees(
           pages: 199,
           policeParPage: true,
           flux: Flux.fontFile2TrueType,
           dictFlux: _p1,
           octets: zlibOctets(_programme)));
-      expect(code, pdfRefusalUnsupportedFilter);
-      expect(duree, lessThan(const Duration(seconds: 1)));
+      expect(r.verdict, pdfRefusalUnsupportedFilter);
+      expectTravailBorne(r);
     }, timeout: const Timeout(Duration(seconds: 30)));
 
     // Le plafond de page vaut pour les programmes de police : un programme

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:test/test.dart';
 
 import 'support/pdf_construction.dart';
+import 'support/travail.dart';
 
 /// P2-580 : cellule de motif de pavage qui affiche du texte, rejouée sur
 /// chaque carreau.
@@ -68,15 +69,15 @@ String _texte(int n) =>
     'BT /F1 9 Tf 5 5 Td ${List.filled(n, '(ab) Tj').join(' ')} ET';
 
 Future<void> _refuse(Uint8List pdf) async {
-  final (code, duree) = await ingestionSousDelai(pdf);
-  expect(code, _operateurs);
-  expect(duree, lessThan(const Duration(seconds: 1)));
+  final r = await ingestionComptee(pdf);
+  expect(r.verdict, _operateurs);
+  expectTravailBorne(r);
 }
 
 Future<void> _lu(Uint8List pdf) async {
-  final (code, duree) = await ingestionSousDelai(pdf);
-  expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
-  expect(duree, lessThan(const Duration(seconds: 1)));
+  final r = await ingestionComptee(pdf);
+  expect(r.verdict, startsWith('texte:Patient ZORGLUB Norbert'));
+  expectTravailBorne(r);
 }
 
 void main() {

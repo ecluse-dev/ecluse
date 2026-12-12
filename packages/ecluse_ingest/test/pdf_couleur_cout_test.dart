@@ -9,6 +9,7 @@ import 'package:test/test.dart';
 
 import '../tool/sonde_p2_499.dart' show Pdf, fluxPiege;
 import 'support/pdf_construction.dart';
+import 'support/travail.dart';
 
 /// P2-501, reprise 1/5 (sonde de la PR #872) : coût de la marche des espaces
 /// de couleur.
@@ -172,9 +173,9 @@ void main() {
           2,
           '<< /Type /Pages /Kids [${kids.map((k) => '$k 0 R').join(' ')}] '
           '/Count 50 >>');
-      final (code, duree) = await ingestionSousDelai(p.bytes());
-      expect(code, 'filtre_non_pris_en_charge');
-      expect(duree, lessThan(const Duration(seconds: 1)));
+      final r = await ingestionComptee(p.bytes());
+      expect(r.verdict, 'filtre_non_pris_en_charge');
+      expectTravailBorne(r);
     });
 
     test(
@@ -187,9 +188,9 @@ void main() {
           '/C0 [/Indexed /C1 1 <000000FFFFFF>] /C1 [/ICCBased $icc 0 R]',
           '/C0 cs 1 sc',
           '');
-      final (code, duree) = await ingestionSousDelai(pdf);
-      expect(code, 'filtre_non_pris_en_charge');
-      expect(duree, lessThan(const Duration(seconds: 1)));
+      final r = await ingestionComptee(pdf);
+      expect(r.verdict, 'filtre_non_pris_en_charge');
+      expectTravailBorne(r);
     });
 
     test('fonction assemblée qui se contient : refus, pas de récursion', () {

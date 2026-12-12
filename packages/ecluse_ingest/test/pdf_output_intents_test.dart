@@ -7,6 +7,7 @@ import 'package:ecluse_ingest/src/pdf/pdf_guard.dart';
 import 'package:test/test.dart';
 
 import 'support/pdf_construction.dart';
+import 'support/travail.dart';
 
 /// P2-529 (décision 103) : profil ICC de `/OutputIntents`
 /// (`/DestOutputProfile`) décodé par la bibliothèque hors de toute mesure.
@@ -146,11 +147,11 @@ void main() {
       ('Predictor 2, Columns 0', '<< /Predictor 2 /Columns 0 >>'),
       ('Predictor 12, Colors 0', '<< /Predictor 12 /Colors 0 >>'),
     ]) {
-      test('$nom : refus avec motif en moins de 1 s', () async {
-        final (code, duree) = await ingestionSousDelai(_pdf(parametres: dp),
+      test('$nom : refus avec motif, travail borné', () async {
+        final r = await ingestionComptee(_pdf(parametres: dp),
             delai: const Duration(seconds: 15));
-        expect(code, pdfRefusalUnsupportedFilter);
-        expect(duree, lessThan(const Duration(seconds: 1)));
+        expect(r.verdict, pdfRefusalUnsupportedFilter);
+        expectTravailBorne(r);
       });
     }
   });
@@ -177,10 +178,10 @@ void main() {
       '<< /Predictor 2 /BitsPerComponent 4 /Colors 0 /Columns 0 >>',
     ]) {
       test(dp, () async {
-        final (code, duree) = await ingestionSousDelai(_pdf(parametres: dp),
+        final r = await ingestionComptee(_pdf(parametres: dp),
             delai: const Duration(seconds: 15));
-        expect(code, 'texte:Texte synthetique page 0');
-        expect(duree, lessThan(const Duration(seconds: 1)));
+        expect(r.verdict, 'texte:Texte synthetique page 0');
+        expectTravailBorne(r);
       });
     }
 
@@ -206,17 +207,20 @@ void main() {
   // machine de la sonde, +320 ms ici, hors du critère de la décision 100
   // (au plus 2 × `main` ou +300 ms) ; `main` le lit en 20 à 40 ms.
   // L'inflation bornée recopiait chaque morceau octet par octet.
-  test('profil sain de 20 Mio : coût dans le critère de la décision 100', () {
-    final pdf = _pdf(octets: 20 * 1024 * 1024);
-    final durees = <int>[];
-    for (var k = 0; k < 5; k++) {
-      final chrono = Stopwatch()..start();
-      final (code, _) = _travail(pdf);
-      durees.add(chrono.elapsedMilliseconds);
-      expect(code, 'texte:Texte synthetique page 0');
-    }
-    durees.sort();
-    expect(durees[2], lessThan(300), reason: 'médiane de 5 lectures (ms)');
+  //
+  // P2-603 : la médiane de 5 lectures sous 300 ms dépendait de la charge.
+  // Le profil est décodé une fois (octets mesurés) et l'inflation lui remet
+  // des morceaux, pas des octets un à un ([pdfBoundedChunkWrites], moins
+  // d'une écriture par Kio). Non couvert : une copie lente à l'intérieur
+  // d'une seule écriture.
+  test('profil sain de 20 Mio : décodé une fois, par morceaux', () {
+    const taille = 20 * 1024 * 1024;
+    final pdf = _pdf(octets: taille);
+    pdfBoundedChunkWrites = 0;
+    final (code, travail) = _travail(pdf);
+    expect(code, 'texte:Texte synthetique page 0');
+    expect(travail.measuredBytes, inInclusiveRange(taille, taille + 200));
+    expect(pdfBoundedChunkWrites, lessThan(taille ~/ 1024));
   });
 
   group('profil de sortie sain : lu comme sur main', () {

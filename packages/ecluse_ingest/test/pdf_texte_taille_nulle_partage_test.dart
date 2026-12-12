@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:ecluse_ingest/src/ingest_result.dart';
 import 'package:ecluse_ingest/src/pdf/pdf_graphics_source.dart';
 import 'package:ecluse_ingest/src/pdf/pdf_guard.dart';
+import 'package:ecluse_ingest/src/pdf/pdf_texte_taille_nulle.dart';
 import 'package:test/test.dart';
 
 import 'support/pdf_construction.dart';
@@ -163,7 +164,13 @@ void main() {
     });
   });
 
-  test('coût : 200 appelants × un partagé sans /Resources, sous 1 s', () {
+  // P2-603 : la lecture devait tenir sous 1 s à l'horloge, ce qui dépendait
+  // de la charge. Les flux relus par le relevé de taille nulle sont
+  // comptés : la page, chaque appelant, le partagé une fois par appelant et
+  // par état hérité au plus, et le formulaire sain une fois par état.
+  test(
+      'coût : 200 appelants × un partagé sans /Resources, relus au plus '
+      'une fois par appelant', () {
     // Chaque appelant a ses ressources : le partagé est relu une fois par
     // appelant (et par état hérité), jamais davantage.
     final objets = <String>['<< >>'];
@@ -204,10 +211,10 @@ void main() {
     ajoute('<< /Type /Pages /Kids [$p 0 R] /Count 1 >>');
     objets[0] = '<< /Type /Catalog /Pages $pages 0 R >>';
     final pdf = pdfObjets(objets, flux);
-    final chrono = Stopwatch()..start();
+    pdfZeroSizeScans = 0;
     final lu = _lu(pdf);
-    chrono.stop();
     expect(lu, startsWith('texte:$_phrase'));
-    expect(chrono.elapsedMilliseconds, lessThan(1000));
+    expect(pdfZeroSizeScans, greaterThan(200));
+    expect(pdfZeroSizeScans, lessThanOrEqualTo(1 + 200 + 2 * 200 + 2));
   });
 }

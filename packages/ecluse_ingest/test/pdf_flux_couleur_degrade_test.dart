@@ -2,6 +2,7 @@ import 'package:test/test.dart';
 
 import '../tool/sonde_p2_499.dart' as sonde;
 import 'support/pdf_construction.dart';
+import 'support/travail.dart';
 
 /// P2-501 (décision 97) : flux de couleur, de dégradé et de masque souple
 /// mesurés dans la marche des ressources.
@@ -55,12 +56,12 @@ void main() {
     }
   });
 
-  group('bouclaient sans fin sur main : refus avec motif en moins de 1 s', () {
+  group('bouclaient sans fin sur main : refus avec motif, travail borné', () {
     for (final nom in bouclaient) {
       test(nom, () async {
-        final (code, duree) = await ingestionSousDelai(cas[nom]!());
-        expect(code, 'filtre_non_pris_en_charge');
-        expect(duree, lessThan(const Duration(seconds: 1)));
+        final r = await ingestionComptee(cas[nom]!());
+        expect(r.verdict, 'filtre_non_pris_en_charge');
+        expectTravailBorne(r);
       });
     }
   });
