@@ -635,7 +635,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-565 | code | PDF : 7 contournements anciens relevés par la sonde de #921 (motif hérité par un formulaire ou par un glyphe Type3, lu en 3,4 à 6,8 s) | P2-546 | fusionnée |
 | P2-566 | mesure | Sur-masquage accepté de #929 (texte tout en minuscules : mots d'usage, sigles, étiquettes « nom », « prénom », « patient »…) : taux par famille sur main | P2-544 | fusionnée |
 | P2-567 | doc | LIMITES.md : sur-masquage accepté de #929 et refus motivés de #932 et #921 (forme, exemple synthétique, PR, décision) | P2-566 | fusionnée |
-| P2-568 | code | Nom en clair derrière « nom », « prénom », « patient », « résident » en texte sans casse (80/80 en minuscules, 55/80 en capitales, #946) ; règle qui AJOUTE du masquage | — | à faire |
+| P2-568 | code | Nom en clair derrière « nom », « prénom », « patient », « résident » en texte sans casse (80/80 en minuscules, 55/80 en capitales, #946) ; règle qui AJOUTE du masquage | — | fusionnée |
 | P2-569 | code | « institut », « maison de retraite », « établissement » + « entre X et Y » en clair (16 cas sur 80, sonde de #929) ; règle qui AJOUTE du masquage | — | à faire |
 | P2-570 | mesure | P2-566 rejouée avec `Dossier(regle: inclusion)` et un texte à trois établissements | — | fusionnée |
 | P2-571 | mesure | PDF : coût par lexème exécuté (formulaire ré-exécuté, glyphe Type3, contenu de page, motif) | P2-564 | fusionnée |

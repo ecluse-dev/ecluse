@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:ecluse_core/ecluse_core.dart';
 
 import 'adresse_detector.dart';
+import 'casse.dart';
 import 'communes_grandes.dart';
 import 'communes_par_departement.dart';
 import 'date_naissance_detector.dart';
@@ -1400,9 +1401,12 @@ final class NameDetector implements EntityDetector {
   List<DetectedEntity> detect(String text) {
     final base = _detectSansTete(text);
     final avecTete = _ajouteNomsEnTete(text, base);
-    return regleIntroducteurActive
+    final apresIntroducteur = regleIntroducteurActive
         ? _ajouteNomsApresIntroducteur(text, avecTete)
         : avecTete;
+    return regleEtiquetteActive
+        ? _ajouteNomsApresEtiquette(text, apresIntroducteur)
+        : apresIntroducteur;
   }
 
   /// Interrupteur de la règle de P2-545, **réservé aux tests** : il permet de
@@ -1410,6 +1414,10 @@ final class NameDetector implements EntityDetector {
   /// processus pour vérifier l'additivité du résultat final. Toujours allumé en
   /// production.
   static bool regleIntroducteurActive = true;
+
+  /// Interrupteur de la règle de P2-568, **réservé aux tests** (même usage que
+  /// [regleIntroducteurActive]). Toujours allumé en production.
+  static bool regleEtiquetteActive = true;
 
   /// Introducteurs après lesquels un mot capitalisé seul est lu comme un nom
   /// (« Elle est venue avec Ferrandou », « Le groupe est parti, puis
@@ -1466,6 +1474,123 @@ final class NameDetector implements EntityDetector {
     if (ajouts.isEmpty) return base;
     return [...base, ...ajouts]..sort((a, b) => a.start - b.start);
   }
+
+  /// Étiquette d'une personne suivie de sa valeur (P2-568) : « nom »,
+  /// « prénom », « patient(e) », « résident(e) », avec ou sans accent, puis des
+  /// deux-points ou un blanc, puis un mot de lettres (3 au moins).
+  static final RegExp _apresEtiquette = RegExp(
+    r'(?<![\p{L}\p{N}_])(?:nom|pr[ée]nom|patient|patiente|r[ée]sident|'
+    r'r[ée]sidente)'
+    r'(?:[ \t\u00A0\u202F]*:[ \t\u00A0\u202F]*|[ \t\u00A0\u202F]+)'
+    r"(\p{L}[\p{L}'’\-]{2,})(?![\p{L}\p{N}_])",
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Mots (sans accent, en minuscules) qui, derrière une de ces étiquettes, ne
+  /// sont pas un nom : autre étiquette d'un en-tête de formulaire (« nom prénom
+  /// date de naissance »), état ou qualificatif courant d'une personne suivie
+  /// (« patient agité », « résident anxieux »). Liste FERMÉE, sans nom propre :
+  /// y ajouter un mot revient à parier qu'aucune personne ne le porte comme
+  /// nom, et en cas de doute on masque (principe 0).
+  static const Set<String> _motsApresEtiquetteEcartes = {
+    'nom', 'prenom', 'prenoms', 'patient', 'patiente', 'resident', 'residente',
+    'date', 'naissance', 'adresse', 'age', 'sexe', 'telephone', 'tel', //
+    'agite', 'agitee', 'anxieux', 'anxieuse', 'calme', 'stable', 'confus',
+    'confuse', 'fatigue', 'fatiguee', 'suivi', 'suivie', 'admis', 'admise',
+    'connu', 'connue', 'sorti', 'sortie', 'present', 'presente', 'mineur',
+    'mineure', 'majeur', 'majeure', 'oriente', 'orientee', 'agee',
+    'autonome', 'dependant', 'dependante', 'ancien', 'ancienne', 'nouveau',
+    'nouvelle', 'meme', 'seul', 'seule', 'unique', 'principal', 'principale',
+    'concerne', 'concernee', 'identifie', 'identifiee', 'inconnu', 'inconnue',
+    'anonyme', 'fictif', 'fictive', 'complet', 'complete', 'usuel', 'usuelle',
+    'oui', 'non', 'neant', 'nul', 'vide', 'sans', 'masque', 'masquee', //
+    // Auxiliaires et participes courants (« le patient sera… », « venu… »).
+    'sera', 'serait', 'seront', 'serons', 'aura', 'aurait', 'auront', 'fut',
+    'soit', 'venu', 'venue', 'parti', 'partie', 'entre', 'entree', 'revenu',
+    'depuis', 'hier', 'demain', 'avant', 'apres', 'pendant', 'toujours',
+    'encore', 'deja', 'puis', 'ensuite', 'aussi', 'tres', 'trop', 'plus',
+    'moins', 'bien', 'mal', 'ici', 'la', 'donc', 'alors', 'comme', 'mais',
+    'lors', 'vers', 'chez', 'selon', 'jusqu', 'dont', 'ou', 'si',
+    'revenue', 'devenu', 'reste', 'restee', 'arrive', 'arrivee', 'passe',
+    'passee', 'vu', 'vue', 'pris', 'prise', 'mis', 'mise', 'ne', 'nee',
+  };
+
+  /// Règle additive de P2-568 : le mot qui suit « nom », « prénom », « patient »
+  /// ou « résident » dans un texte SANS CASSE est masqué comme nom.
+  ///
+  /// Pourquoi : sans majuscule, rien ne distingue « patient marcelin » de
+  /// « patient agité » ; sur `main`, 80 / 80 de ces noms restaient en clair en
+  /// minuscules et 55 / 80 en capitales (mesure #946). Une fuite de nom est
+  /// pire qu'un sur-masquage (principe 0). La règle n'agit que sur un texte
+  /// sans casse ordinaire (en casse ordinaire, la majuscule fait le travail des
+  /// autres règles). Additive : n'ajoute que les empans qu'aucune entité de
+  /// [base] ne touche. Écartés : mots outils, verbes conjugués, jours et mois,
+  /// états et étiquettes de [_motsApresEtiquetteEcartes], mots écartés,
+  /// sigles, types d'établissement, grandes communes. Ne lit que la forme,
+  /// jamais n'imprime la valeur.
+  List<DetectedEntity> _ajouteNomsApresEtiquette(
+      String text, List<DetectedEntity> base) {
+    final casse = casseDuTexte(text);
+    if (casse == CasseTexte.ordinaire) return base;
+    final ajouts = <DetectedEntity>[];
+    for (final m in _apresEtiquette.allMatches(text)) {
+      final mot = m.group(1)!;
+      // En casse de phrase, un mot qui porte une majuscule derrière l'étiquette
+      // (« Nom : Aspirine », « Prénom : TEST ») est une valeur écrite comme
+      // telle : les règles d'étiquette de `main` en jugent (tests `intact`).
+      if (casse == CasseTexte.minuscules && mot != mot.toLowerCase()) continue;
+      // « Nom d'usage », « nom l'épouse » : l'élision ouvre une qualification.
+      if (RegExp(r"^[dlsnmtj][’']", caseSensitive: false).hasMatch(mot)) {
+        continue;
+      }
+      final fin = m.end;
+      final debut = fin - mot.length;
+      final bas = mot.toLowerCase();
+      final cle = _foldAccents(bas);
+      if (_motsApresEtiquetteEcartes.contains(cle) ||
+          estVerbeConjugue(bas) ||
+          _estStatut(bas) ||
+          !_motDeNomApresIntroducteur(text, debut, fin)) {
+        continue;
+      }
+      if (base.any((e) => e.start < fin && e.end > debut)) continue;
+      if (ajouts.any((e) => e.start < fin && e.end > debut)) continue;
+      // Un nom a souvent deux mots (« patient marcelin ferrandou ») : sans la
+      // prolongation, le second restait en clair (leçon de P2-344 → P2-352,
+      // sonde de voisinage de P2-568). Un mot de plus, mêmes écarts.
+      var finNom = fin;
+      final suite = _motApresEtiquetteSuivant.matchAsPrefix(text, fin);
+      if (suite != null) {
+        final mot2 = suite.group(1)!;
+        final d2 = suite.end - mot2.length;
+        final bas2 = mot2.toLowerCase();
+        final ok2 = !(casse == CasseTexte.minuscules &&
+                mot2 != mot2.toLowerCase()) &&
+            !RegExp(r"^[dlsnmtj][’']", caseSensitive: false).hasMatch(mot2) &&
+            !_motsApresEtiquetteEcartes.contains(_foldAccents(bas2)) &&
+            !estVerbeConjugue(bas2) &&
+            !_estStatut(bas2) &&
+            _motDeNomApresIntroducteur(text, d2, suite.end) &&
+            !base.any((e) => e.start < suite.end && e.end > d2);
+        if (ok2) finNom = suite.end;
+      }
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: finNom,
+        value: text.substring(debut, finNom),
+        confidence: 0.5,
+      ));
+    }
+    if (ajouts.isEmpty) return base;
+    return [...base, ...ajouts]..sort((a, b) => a.start - b.start);
+  }
+
+  static final RegExp _motApresEtiquetteSuivant = RegExp(
+    r"[ \t\u00A0\u202F]+(\p{L}[\p{L}'’\-]{2,})(?![\p{L}\p{N}_])",
+    unicode: true,
+  );
 
   static final RegExp _motSuivantCapitalise = RegExp(
     r'[ \t\u00A0\u202F]([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+(?:[-\x27’][A-ZÀ-ÖØ-Þa-zà-öø-ÿ]+)*)'
