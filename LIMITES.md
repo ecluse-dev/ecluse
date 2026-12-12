@@ -4284,6 +4284,48 @@ inventés ; aucun texte réel n'a été essayé (règle 1), et la fréquence de 
 mesurée. Le coût en temps des deux règles sur de gros textes n'est pas mesuré à part. Les taux de la sonde de #949 (456
 phrases) et de #956 (491 phrases) ne se comparent pas entre eux : gabarits, séparateurs et familles diffèrent.
 
+### Sur-masquage de main, mesuré par #959 : type d'établissement en minuscules + mot courant (P2-581, décision 118)
+
+#### J. Type d'établissement en minuscules suivi d'un mot courant en minuscules (P2-576, #959)
+
+Contexte. La ligne de la partie F (« au centre jeudi », « à l'hôpital ferme ») n'avait pas de taux. #959 (P2-576, mesure,
+fusionnée par la décision 118) en donne un. Ce n'est pas un effet de #945 : c'est une lecture de `main`, qui existait
+avant elle. Trois des sept types (« centre », « hôpital », « lycée »), écrits en minuscules avec leur préposition et suivis
+d'**un mot quelconque en minuscules**, sont masqués avec ce mot comme un nom d'établissement. Le mot n'a pas besoin d'être
+un nom : jours, mois, verbes conjugués, adverbes et noms communs sont masqués de la même façon. Principe 0 : un nom
+d'établissement laissé en clair pèse plus que ces mots. **La cause dans le code n'est pas établie** par la mesure (elle
+mesure, elle ne lit pas la règle) ; ce texte ne dit donc pas pourquoi, seulement ce qui est masqué.
+
+| # | Forme | Exemple synthétique (rejoué sur `main` à `e908cef`) | PR, tâche | Décision | Taux (mesure ; chemin `Ecluse.redact`) |
+|---|---|---|---|---|---|
+| J1 | « centre » + mot en minuscules | « Rendez-vous au centre jeudi. » → `Rendez-vous au [ETABLISSEMENT_1].` ; « Réunion au centre demain. » | #959 (P2-576) | 118 | 158/160 = 98,8 % (IC 95,6 à 99,7) ; 100 % pour jours, verbes et adverbes, 38/40 pour les noms communs |
+| J2 | « hôpital » + mot en minuscules (après l'élision « l' ») | « Elle est passée à l'hôpital ferme. » → `Elle est passée à l'[ETABLISSEMENT_1].` | #959 (P2-576) | 118 | 158/160 = 98,8 % (IC 95,6 à 99,7), mêmes familles |
+| J3 | « lycée » + mot en minuscules | « Il travaille au lycée mardi. » → `Il travaille au [ETABLISSEMENT_1].` | #959 (P2-576) | 118 | 158/160 = 98,8 % (IC 95,6 à 99,7), mêmes familles |
+| J4 | « école », « collège », « institut », « crèche » + mot en minuscules : **pas masqués** | « Il va à l'école jeudi. », « Il est à la crèche jeudi. » restent en clair | #959 (P2-576) | 118 | 0/160 chacun (IC 0,0 à 2,3) |
+| J5 | **Même mot sans type d'établissement** : pas masqué | « Rendez-vous au bureau jeudi. » | #959 (P2-576) | 118 | 0/1 120 (IC 0,0 à 0,3) |
+
+**Ensemble.** 474 témoins sur 1 120 avec type sont masqués (42,3 %, IC 39,5 à 45,2), tous sous le type `etablissement`.
+Les 2 240 témoins (graine 42, deux cadres de phrase, 20 mots par type et par famille) sont fabriqués et ne contiennent aucun
+nom : tout masque y est un faux positif. Le taux ne dépend ni du cadre (« au centre jeudi » ou « Voir au centre jeudi. » :
+79/80 dans les deux pour chacun des trois types) ni de la famille de mots : il tient **au type**. Le seul mot épargné
+derrière les trois types est « dossier » (2 témoins par type).
+
+**Ce que la ligne J ne dit pas.**
+- **Elle n'annonce aucun masquage nouveau et n'en promet aucun** : un mot courant derrière un autre type, derrière un
+  autre article (« le centre », « ce lycée ») ou après une autre préposition n'a pas été mesuré ; il peut être masqué ou
+  non. Les listes de mots sont fixes (23 à 25 entrées par famille) : un mot absent des listes n'est pas mesuré.
+- **Le type écrit n'est pas toujours masqué.** Pour J2, la mesure de #959 note que le type écrit « à l'hôpital » reste
+  lisible : le rejeu de cette page montre l'inverse sur nos exemples (« hôpital ferme » est un seul empan masqué, le « l' »
+  reste lisible). Les deux lectures portent sur le même chemin ; l'écart tient sans doute à ce que l'une compte des
+  témoins et l'autre des positions, mais ce n'est pas élucidé. Dans les deux cas, le mot qui suit est masqué.
+- **Le type du jeton est celui d'un établissement**, même si le mot masqué est un jour ou un verbe. Rien ne part en clair ;
+  le LLM reçoit un jeton à la place du mot, et `Ecluse.restore` rend le texte exact.
+- 20 mots par cellule : l'IC à 95 % d'une cellule à 40/40 va de 91,2 à 100 %. Un taux dit ces gabarits, pas le français.
+- Aucun texte réel n'a été essayé (règle 1).
+
+**Décision.** Sur-masquage accepté au titre du principe 0 ; **aucune règle qui retire du masquage n'est inscrite**
+(décisions 94 et 107). Pas de correction proposée ici : c'est une décision du mainteneur, comme pour #945.
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**
