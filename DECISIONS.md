@@ -2198,3 +2198,16 @@ restent révisables par le mainteneur.
       nom seul. La proposition de l'agent B d'étendre `frenchFirstNames` attend sa réponse.
     - P2-606 (B) et P2-607, P2-608 (A) sont inscrites.
 
+130. **Fusions du 12 décembre, 18 h 30 (décision du pilote, révisable).**
+    - #1002 (P2-605) est fusionnée (« rien de bloquant ») ; le mutant B1 de sa sonde (réexport par un fichier relais de
+      `lib/`) n'est pas un chemin réel aujourd'hui : il n'est pas inscrit.
+    - #1001 (P2-604) est fusionnée malgré « à arbitrer » : les refus nouveaux W5 (6/11, motif choisi par `SC`/`SCN`) et
+      W6 (3/12, Type3 sans `/Differences` hors ASCII) sont des refus motivés (décisions 100 et 118) ; les familles de la
+      fiche sont à 0/10 et les 46 PDF sains inchangés.
+    - #999 (P2-602) part en reprise : 5 documents sains longs sur 13 refusés à tort (texte glyphe par glyphe sur 100 et
+      200 pages, graphiques, texte vectorisé), formes réalistes ; le refus avant 2 s n'est pas tenu pour les pages de
+      `Tj` d'un caractère.
+    - #1003 (P2-607) et #1004 (P2-606) sont fusionnées après CI. #1004 : un nom placé derrière un nom masqué, sans
+      civilité, part en clair à 100 % (« que B a », « , B a ») ; il relève de la même question au mainteneur que le nom
+      seul (décision 129) et attend sa réponse.
+
