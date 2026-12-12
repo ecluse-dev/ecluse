@@ -2130,3 +2130,11 @@ restent révisables par le mainteneur.
     - #964 (P2-581) et #967 (P2-578) sont fusionnées après CI.
     - Les propositions de l'agent B deviennent P2-584 et P2-585.
 
+121. **Fusions du 12 décembre, 8 h (décision du pilote, révisable).**
+    - #957 (P2-574) est fusionnée : 3e passage de la sonde sans régression ni contournement.
+    - #966 (P2-580) est fusionnée malgré un verdict « à arbitrer » : les faux refus nouveaux (S6 6/10, S3 2/10) sont des
+      refus avec motif, tolérés par la décision 100 et prioritaires selon la décision 118 ; 46/46 PDF sains gardent leur
+      verdict. P2-588 réduit ces faux refus et couvre les chaînes longues dans la cellule.
+    - #965 (P2-579) est bloquante (4 régressions : un `Q` en trop rétablit un `Tz` non nul) : reprise 1 par l'agent C.
+    - #969 (P2-586) et #970 (P2-582) sont fusionnées après CI.
+

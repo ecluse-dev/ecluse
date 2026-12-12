@@ -655,6 +655,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-585 | code | « établissement Les Tilleuls » (type en minuscules + nom) en clair sur main ; règle qui AJOUTE du masquage | — | à faire |
 | P2-586 | doc | LIMITES.md : sur-masquage accepté de #953 (mots d'usage, étiquettes, « entre » verbe) et de #963 (mots courants capitalisés après « et » ou « ou », marques, pathologies) | — | fusionnée |
 | P2-587 | code | PDF : texte affiché en taille 0 perdu sans motif (perte ancienne relevée par la sonde de #955) : refus explicite avec motif ou extraction | — | à faire |
+| P2-588 | code | PDF : texte rempli par un motif à texte refusé à tort (boîte inconnue comptée 4 096 carreaux dans `_paint(s, null)` sur le chemin `_show`, refus dès ~245 chaînes par page ; familles S6 6/10 et S3 2/10 de la sonde de #966) et chaînes longues dans la cellule toujours lues en 1,8 à 2,9 s | P2-580 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4648,3 +4649,7 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 - P2-585 (agent B ; `etablissement_detector.dart`, tests) : règle qui ajoute du masquage ; fini quand au moins 20 témoins masquent le nom entier, que les mots d'usage ne sont pas aggravés, qu'aucun nom de personne voisin masqué sur `main` ne passe en clair, et que la garde montre 0 document moins masqué.
 - P2-586 (agent A ; `LIMITES.md`) : fini quand chaque famille sur-masquée des sondes de #953 et #963 a une ligne (forme, exemple synthétique, taux, PR, décision), sans promesse nouvelle ni nom de prospect.
 - P2-587 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : règle 4 de CLAUDE.md (refus explicite plutôt qu'échec silencieux). Fini quand un texte affiché en taille 0 n'est plus perdu sans trace : soit il est extrait (et donc soumis au masquage), soit le PDF est refusé avec un motif listé dans LIMITES.md ; les PDF sains de P2-547 et P2-563 restent lus comme sur `main`.
+
+### P2-588 — Faux refus du texte rempli par motif (décision 121)
+
+- P2-588 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : fini quand les familles S3 et S6 de la sonde de #966 (texte en `Tj` ou `TJ` rempli par un motif dont la cellule affiche du texte) ont au plus 10 % de faux refus, que le témoin 900 000 lexèmes de P2-580 et les pièges de #921, #957 et #965 restent refusés en moins de 1 s, que les chaînes longues dans la cellule sont refusées avec motif ou lues sous le budget de la décision 100, et que les PDF sains de P2-547 et P2-563 gardent leur verdict de `main`. Décision 118 : en cas de conflit, garder les refus prime.
