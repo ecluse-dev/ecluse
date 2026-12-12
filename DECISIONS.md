@@ -2097,3 +2097,14 @@ restent révisables par le mainteneur.
     - #950 (P2-570, mesure) est fusionnée après CI.
     - P2-573 documente ces deux sur-masquages dans LIMITES.md.
 
+117. **Fusions de la nuit du 12 décembre, suite (décision du pilote, révisable).**
+    - #949 (P2-561) est fusionnée : aucune régression ; en texte en minuscules, des mots qui sont aussi des prénoms
+      (rose, pierre, claire…), des fêtes et des mots d'usage avant un nom sont masqués en trop. Sur-masquage accepté
+      (principe 0).
+    - #943 (P2-564 et P2-565) est fusionnée après le 2e passage de la sonde : tout ce qui était demandé est tenu
+      (B13c refusé comme sur `main`, variantes refusées en moins de 1 s, 0 faux refus sur les 31 témoins sains du
+      1er passage). La famille « Type3 en tracés » est refusée avec motif (10 sur 16) : refus motivé accepté au titre de
+      la décision 100 ; P2-574 vise à les relire.
+    - #952 (P2-573, LIMITES.md) est fusionnée après CI.
+    - Les propositions de l'agent A deviennent P2-575 (B) et P2-576 (A).
+
