@@ -2174,3 +2174,8 @@ restent révisables par le mainteneur.
     - #982 (P2-590) est fusionnée (« rien de bloquant », 0 faux refus sur 46 PDF sains et 26 formulaires). L'absence de
       plafond de temps par document multipage et la mémoire d'un tracé ouvert redessiné deviennent P2-602.
 
+127. **Fusions du 12 décembre, 14 h (décision du pilote, révisable).**
+    - #988 (P2-601) et #989 (P2-598) sont fusionnées (« rien de bloquant »). #988 a dû être rejouée : un autre test de
+      coût à l'horloge (formulaires redessinés, 1,12 s) a échoué au hasard. Ces échecs bloquent même les PR de
+      documentation : P2-603 passe tous les tests de coût d'`ecluse_ingest` sur compteur et couvre la réserve M1.
+
