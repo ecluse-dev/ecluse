@@ -7,6 +7,7 @@ import 'package:pdf_document/pdf_document.dart';
 import 'package:pdf_graphics/pdf_graphics.dart';
 
 import '../zip_guard.dart';
+import 'pdf_executed_tokens.dart';
 import 'pdf_text_source.dart';
 
 /// Implémentation de [PdfTextSource] sur `pdf_graphics` (version fixée).
@@ -688,7 +689,8 @@ final class _Open implements PdfOpenDocument {
 
     // Polices Type3 que la bibliothèque peut exécuter sur la page : nommées
     // dans un contenu lu, ou dans les ressources de la page quand son
-    // contenu n'a pas pu être lu ici (P2-555, [glyphTokens]).
+    // contenu n'a pas pu être lu ici (P2-555) ; l'exécution à blanc de
+    // P2-564 ([_executedTokens]) ne tourne que si la page en nomme une.
     final type3Named = Set<CosDictionary>.identity();
 
     // Un contenu exécuté pour calculer un masque souple (groupe `/G` d'un
@@ -770,67 +772,6 @@ final class _Open implements PdfOpenDocument {
         }
       }
       _type3Judged.add(font);
-    }
-
-    // Lexèmes exécutés par les glyphes des polices Type3 [fonts] sur la
-    // page, ajoutés au budget de P2-503 (P2-555). Sonde de #910, 2e
-    // passage : la bibliothèque exécute la procédure d'un glyphe comme un
-    // contenu, et le budget ne la voyait pas ; un glyphe de 15 000 000 × `q`
-    // affiché une fois était refusé `malforme` après 13 s et 3 Go, un glyphe
-    // de 1,1 million de lexèmes était lu.
-    //
-    // - Ne compte que la procédure d'un code de `/Encoding /Differences`
-    //   (seul lien code → procédure de `pdf_graphics` 16.2.0,
-    //   `_loadType3Procs`) dont l'octet apparaît dans une chaîne des contenus
-    //   de la page ([stringByteCounts]), toutes polices confondues, ou d'un
-    //   formulaire, motif ou groupe de masque mesuré (un formulaire hérite de
-    //   la police de son appelant). Un glyphe jamais affiché (sonde sur
-    //   #859, 30 Mo) ne coûte rien.
-    // - Une fois par code et par page : `pdf_graphics` (`_drawType3Glyph`)
-    //   garde le glyphe exécuté et le réimprime pour chaque affichage dans le
-    //   même état (sonde de #910, 1er passage : un glyphe dessiné 1 et 20
-    //   fois coûtait autant). NON COUVERT : il le ré-exécute pour un autre
-    //   état (taille, matrice, couleur, alpha, épaisseur), sous un motif ou
-    //   un masque souple, et au-delà de 1 024 glyphes gardés ; compter chaque
-    //   affichage refusait une Type3 vectorielle saine (3 500 caractères de
-    //   glyphes de 337 lexèmes, lue en 3 ms sur `main`).
-    // - Le relevé des chaînes n'est fait que si la page nomme une Type3 : un
-    //   PDF sans Type3 ne paie rien.
-    void glyphTokens(Set<CosDictionary> fonts, List<Uint8List> parts,
-        Iterable<Uint8List?> forms) {
-      List<int>? counts;
-      List<int> shown() {
-        if (counts != null) return counts!;
-        final c = List<int>.filled(256, 0);
-        for (final part in parts) {
-          stringByteCounts(part, c);
-        }
-        for (final form in forms) {
-          if (form != null) stringByteCounts(form, c);
-        }
-        return counts = c;
-      }
-
-      for (final font in fonts) {
-        final procs = _type3Procs[font] ??= _type3CodeProcs(font);
-        if (procs.isEmpty) continue;
-        final codes = shown();
-        for (final MapEntry(key: code, value: stream) in procs.entries) {
-          if (codes[code] == 0) continue;
-          pageTokens += _glyphTokens[stream] ??= () {
-            // Mesurée plus tôt par un autre chemin (programme de police,
-            // formulaire) : décodée une fois de plus sous le plafond de la
-            // page, comme dans [checkGlyphs] ; illisible ici, la
-            // bibliothèque la lit vide.
-            final decoded =
-                decodeBounded(stream, _maxPerPage, resolve: cos.resolve);
-            _work?.ruleDecodedBytes += decoded.size;
-            final bytes = decoded.bytes;
-            return bytes == null ? 0 : contentTokenCount(bytes, _maxTokens + 1);
-          }();
-          if (pageTokens > _maxTokens) throw const PdfTooManyOperators();
-        }
-      }
     }
 
     // Police Type3 [font] (voir plus haut) : procédures mesurées, ressources
@@ -1207,6 +1148,8 @@ final class _Open implements PdfOpenDocument {
     final parts = <Uint8List>[];
     final partOf = Map<CosStream, Uint8List>.identity();
     var opaque = false;
+    // Lexèmes des flux de `/Contents`, citations répétées comprises (P2-564).
+    var contentTokens = 0;
     void part(CosStream stream) {
       final known = sizes[stream];
       if (known != null) {
@@ -1219,6 +1162,7 @@ final class _Open implements PdfOpenDocument {
         final tokens = tokensOf[stream];
         if (tokens != null) {
           pageTokens += tokens;
+          contentTokens += tokens;
           if (pageTokens > _maxTokens) throw const PdfTooManyOperators();
         }
         return;
@@ -1230,6 +1174,7 @@ final class _Open implements PdfOpenDocument {
         parts.add(bytes);
         partOf[stream] = bytes;
         addTokens(stream, bytes);
+        contentTokens += tokensOf[stream]!;
       }
     }
 
@@ -1259,12 +1204,67 @@ final class _Open implements PdfOpenDocument {
     }
     _decodedTotal += newForDocument;
     if (type3CitesResource) throw const PdfType3CitesResource();
-    // Lexèmes des glyphes Type3 (P2-555), après le jugement P2-498 : une
-    // page condamnée pour une citation garde son motif.
-    if (type3Named.isNotEmpty) {
-      glyphTokens(type3Named, parts, formBytes.values);
-    }
     if (softMaskText) throw const PdfSoftMaskText();
+    // Lexèmes exécutés, ré-exécutions comprises (P2-564, spec P2-562), après
+    // les jugements P2-498 et P2-518 : une page condamnée pour une citation
+    // ou un texte de masque garde son motif (sonde de #932, A21 : le motif
+    // passait de `texte_masque_souple` à `plafond_operateurs`).
+    //
+    // Remplace le relevé de P2-555, qui comptait une fois la procédure de
+    // tout code présent dans une chaîne de la page, toutes polices
+    // confondues : sonde de #932, familles F4 et C2, une page dont le code
+    // d'un glyphe lourd n'apparaissait qu'en Helvetica était refusée, et un
+    // glyphe affiché en 20 tailles ne comptait qu'une fois.
+    //
+    // Sans formulaire, motif, masque ni Type3 nommée, rien n'est ré-exécuté :
+    // le compte de la marche est déjà celui des lexèmes exécutés, et la page
+    // ne paie rien de plus.
+    if (type3Named.isNotEmpty || formBytes.isNotEmpty) {
+      _executedTokens(
+          parts, contentTokens, resources, formBytes, sizes, tokensOf);
+    }
+  }
+
+  /// Exécution à blanc de la page ([PdfExecutedTokens], P2-564) sur les
+  /// contenus mesurés par [_checkDecodedSize].
+  void _executedTokens(
+      List<Uint8List> parts,
+      int contentTokens,
+      CosObject? resources,
+      Map<CosStream, Uint8List?> formBytes,
+      Map<CosStream, int> sizes,
+      Map<CosStream, int> tokensOf) {
+    if (resources is! CosDictionary) return;
+    final cos = _doc.cos;
+    // Procédure de glyphe mesurée plus tôt par un autre chemin (programme de
+    // police, formulaire) : décodée une fois de plus sous le plafond de la
+    // page ; illisible ici, la bibliothèque la lit vide.
+    Uint8List? glyphBytes(CosStream stream) {
+      final decoded = decodeBounded(stream, _maxPerPage, resolve: cos.resolve);
+      _work?.ruleDecodedBytes += decoded.size;
+      return decoded.bytes;
+    }
+
+    final paints = Map<CosStream, int>.identity();
+    final fill = Map<CosDictionary, bool>.identity();
+    PdfExecutedTokens(
+      cos: cos,
+      maxTokens: _maxTokens,
+      maxRuns: _maxFormRuns,
+      formContent: (stream) => sizes.containsKey(stream)
+          ? (bytes: formBytes[stream], tokens: tokensOf[stream] ?? 0)
+          : null,
+      glyph: (stream) => _glyphTokens[stream] ??= () {
+        final bytes = glyphBytes(stream);
+        return bytes == null ? 0 : contentTokenCount(bytes, _maxTokens + 1);
+      }(),
+      glyphPaints: (stream) => paints[stream] ??= () {
+        final bytes = glyphBytes(stream);
+        return bytes == null ? 0 : paintCount([bytes]);
+      }(),
+      type3Procs: (font) => _type3Procs[font] ??= _type3CodeProcs(font),
+      glyphsFill: (font) => fill[font] ??= _fontHasOutlines(cos, font),
+    ).run(_joinedBytes(parts), contentTokens, resources);
   }
 
   /// Opérateur `BI` (image en ligne) isolé par des blancs.
@@ -1856,6 +1856,11 @@ bool _mayShowText(Uint8List content) {
 /// Ajoute à [counts] (256 compteurs) chaque octet des chaînes de [bytes],
 /// littérales `( )` et hexadécimales `< >`, décodé comme le lit `pdf_cos` :
 /// les codes que la bibliothèque peut afficher (P2-555).
+///
+/// Plus appelé par la mesure depuis P2-564 : l'exécution à blanc
+/// ([PdfExecutedTokens]) suit la police de chaque chaîne, ce que ce relevé
+/// « toutes polices confondues » ne savait pas faire (sonde de #932, F4 et
+/// C2). Gardé avec ses tests pour l'outillage de sonde.
 ///
 /// Relevé large, sans lexique complet : un commentaire ou les données d'une
 /// image en ligne qui contiennent `(` ou `<` font compter des octets de
@@ -2516,21 +2521,26 @@ bool Function(String) _glyphsFillIn(CosDocument cos, CosDictionary resources) {
         if (fonts is! CosDictionary) return false;
         final font = cos.resolve(fonts[name]);
         if (font is! CosDictionary) return false;
-        final subtype = cos.resolve(font['Subtype']);
-        if (subtype is CosName && subtype.value == 'Type3') return true;
-        var described = font;
-        if (subtype is CosName && subtype.value == 'Type0') {
-          final descendants = cos.resolve(font['DescendantFonts']);
-          if (descendants is! CosArray || descendants.length == 0) return false;
-          final first = cos.resolve(descendants.items.first);
-          if (first is! CosDictionary) return false;
-          described = first;
-        }
-        final descriptor = cos.resolve(described['FontDescriptor']);
-        if (descriptor is! CosDictionary) return false;
-        return const ['FontFile', 'FontFile2', 'FontFile3']
-            .any((key) => descriptor[key] != null);
+        return _fontHasOutlines(cos, font);
       }();
+}
+
+/// Police [font] Type3 ou à programme incorporé (voir [_glyphsFillIn]).
+bool _fontHasOutlines(CosDocument cos, CosDictionary font) {
+  final subtype = cos.resolve(font['Subtype']);
+  if (subtype is CosName && subtype.value == 'Type3') return true;
+  var described = font;
+  if (subtype is CosName && subtype.value == 'Type0') {
+    final descendants = cos.resolve(font['DescendantFonts']);
+    if (descendants is! CosArray || descendants.length == 0) return false;
+    final first = cos.resolve(descendants.items.first);
+    if (first is! CosDictionary) return false;
+    described = first;
+  }
+  final descriptor = cos.resolve(described['FontDescriptor']);
+  if (descriptor is! CosDictionary) return false;
+  return const ['FontFile', 'FontFile2', 'FontFile3']
+      .any((key) => descriptor[key] != null);
 }
 
 /// Opérateur qui peut remplir avec un motif de pavage dans `pdf_graphics`

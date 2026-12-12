@@ -631,7 +631,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-561 | code | Règle de #902 étendue aux noms en minuscules et à trois mots, avec garde sur « : » (0/72 et 8/72 masqués sur main) ; règle qui AJOUTE du masquage | P2-559 | fusionnée |
 | P2-562 | spec | PDF : modèle des ré-exécutions comptées (glyphes Type3 affichés en plusieurs tailles, formulaires exécutés N fois) : états qui forcent une ré-exécution | — | fusionnée |
 | P2-563 | mesure | PDF : jeu de P2-547 élargi aux polices incorporées (TrueType, CFF, CIDToGIDMap), coût entre main avant P2-459 et main à jour | — | fusionnée |
-| P2-564 | code | PDF : ré-exécutions comptées selon la spec P2-562 (glyphes Type3 affichés en plusieurs états, formulaires exécutés N fois) ; reprend le témoin de P2-554 | P2-562 | à faire |
+| P2-564 | code | PDF : ré-exécutions comptées selon la spec P2-562 (glyphes Type3 affichés en plusieurs états, formulaires exécutés N fois) ; reprend le témoin de P2-554 | P2-562 | fusionnée |
 | P2-565 | code | PDF : 7 contournements anciens relevés par la sonde de #921 (motif hérité par un formulaire ou par un glyphe Type3, lu en 3,4 à 6,8 s) | P2-546 | à faire |
 | P2-566 | mesure | Sur-masquage accepté de #929 (texte tout en minuscules : mots d'usage, sigles, étiquettes « nom », « prénom », « patient »…) : taux par famille sur main | P2-544 | fusionnée |
 | P2-567 | doc | LIMITES.md : sur-masquage accepté de #929 et refus motivés de #932 et #921 (forme, exemple synthétique, PR, décision) | P2-566 | fusionnée |
