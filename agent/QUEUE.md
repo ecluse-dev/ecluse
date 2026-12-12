@@ -679,7 +679,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-609 | code | PDF : budget par document contourné par les polices Type3 (refus à 4,2 et 5,8 s, ou lecture en 4,0 s au plafond ; sonde de #999, 2e passage) | P2-602 | fusionnée |
 | P2-610 | code | PDF : ombres `sh` à fonction PostScript lues en 26 s sur 60 pages et 9 s sur une page (défaut ancien, sonde de #999) | P2-602 | à faire |
 | P2-611 | code | PDF : changements de police répétés lus en 20 s sur 20 pages (défaut ancien, sonde de #999) | P2-602 | fusionnée |
-| P2-612 | code | `prenomsInsee` actif par défaut dans `Ecluse.redact` (décision 132 du mainteneur) : effectifs de l'INSEE chargés par la bibliothèque elle-même, seuil de 20 naissances, paires exclues (P2-150) conservées | P2-595 | à faire |
+| P2-612 | code | `prenomsInsee` actif par défaut dans `Ecluse.redact` (décision 132 du mainteneur) : effectifs de l'INSEE chargés par la bibliothèque elle-même, seuil de 20 naissances, paires exclues (P2-150) conservées | P2-595 | bloquée |
 | P2-613 | code | Masquer le nom de famille sans civilité placé devant un verbe, seul (« Girard a demandé… », #997) ou derrière un nom masqué (« …a dit que Moreau a refusé », « Le Dr Haddad, Moreau a… », #1004) (décision 132 du mainteneur) | P2-612 | à faire |
 | P2-614 | doc | LIMITES.md et README : refléter P2-612 et P2-613 (taux avant/après, faux positifs acceptés, chemin `Ecluse.redact`) | P2-613 | à faire |
 
