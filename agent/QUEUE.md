@@ -632,7 +632,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-562 | spec | PDF : modèle des ré-exécutions comptées (glyphes Type3 affichés en plusieurs tailles, formulaires exécutés N fois) : états qui forcent une ré-exécution | — | fusionnée |
 | P2-563 | mesure | PDF : jeu de P2-547 élargi aux polices incorporées (TrueType, CFF, CIDToGIDMap), coût entre main avant P2-459 et main à jour | — | fusionnée |
 | P2-564 | code | PDF : ré-exécutions comptées selon la spec P2-562 (glyphes Type3 affichés en plusieurs états, formulaires exécutés N fois) ; reprend le témoin de P2-554 | P2-562 | fusionnée |
-| P2-565 | code | PDF : 7 contournements anciens relevés par la sonde de #921 (motif hérité par un formulaire ou par un glyphe Type3, lu en 3,4 à 6,8 s) | P2-546 | à faire |
+| P2-565 | code | PDF : 7 contournements anciens relevés par la sonde de #921 (motif hérité par un formulaire ou par un glyphe Type3, lu en 3,4 à 6,8 s) | P2-546 | fusionnée |
 | P2-566 | mesure | Sur-masquage accepté de #929 (texte tout en minuscules : mots d'usage, sigles, étiquettes « nom », « prénom », « patient »…) : taux par famille sur main | P2-544 | fusionnée |
 | P2-567 | doc | LIMITES.md : sur-masquage accepté de #929 et refus motivés de #932 et #921 (forme, exemple synthétique, PR, décision) | P2-566 | fusionnée |
 | P2-568 | code | Nom en clair derrière « nom », « prénom », « patient », « résident » en texte sans casse (80/80 en minuscules, 55/80 en capitales, #946) ; règle qui AJOUTE du masquage | — | à faire |
@@ -641,6 +641,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-571 | mesure | PDF : coût par lexème exécuté (formulaire ré-exécuté, glyphe Type3, contenu de page, motif) | P2-564 | à faire |
 | P2-572 | code | PDF : faux refus de la règle de #921 pour une taille de police nulle ou une chaîne vide (E11, E12 de la sonde) | P2-564 | à faire |
 | P2-573 | doc | LIMITES.md : sur-masquage accepté de #945 (étiquettes, mots d'usage, catégories et sigles derrière un type d'établissement) et de #924 (étiquette de formulaire après un introducteur), avec les taux des sondes | — | fusionnée |
+| P2-574 | code | PDF : un lexème de tracé de glyphe Type3 compté au prix d'un `q Q` fait refuser 10 témoins sains sur 16 (« Type3 en tracés », sonde de #943) ; pondérer par famille d'opérateurs | P2-564 | à faire |
+| P2-575 | code | Nom après « et » en fin de liste (« avec Mme Brisemotte et Ferrandou » → « Ferrandou » en clair) ; règle qui AJOUTE du masquage | — | à faire |
+| P2-576 | mesure | Type d'établissement + mot en minuscules masqué à tort sur main (« au centre jeudi ») : taux par type et par famille de mots | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4609,3 +4612,9 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 ### P2-573 — Réserve de l'agent A (décision 116)
 
 - P2-573 (agent A ; `LIMITES.md`) : fini quand chaque famille sur-masquée relevée par les sondes de #945 et de #924 a une ligne (forme, exemple synthétique, taux de la sonde, PR, décision), sans promesse nouvelle ni nom de prospect.
+
+### P2-574 à P2-576 — Réserves des agents A, B et C (décision 117)
+
+- P2-574 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : fini quand les 16 témoins « Type3 en tracés » et S26 de la sonde de #943 sont lus comme sur `main` d'avant #943, que les cas refusés par #943 (B13a à B14b, « 20 tailles », 900 k × 30) restent refusés en moins de 1 s, et que le coût tient la décision 100 ; P2-571 (mesure du coût par lexème) peut servir d'étalon.
+- P2-575 (agent B ; `name_detector.dart`, tests) : règle qui ajoute du masquage, union au niveau du résultat final ; fini quand au moins 20 témoins de listes masquent le dernier nom, que les jours et mois et le témoin sans nom restent sous 10 % de faux positif nouveau, et que la garde de couverture montre 0 document moins masqué.
+- P2-576 (agent A ; script dans `bench/`, aucune modification de `lib/`) : fini quand un tableau donne le taux de faux positif par type (7 types) et par famille de mots en minuscules (jours, verbes, adverbes), graine explicite, chemin `Ecluse.redact`.
