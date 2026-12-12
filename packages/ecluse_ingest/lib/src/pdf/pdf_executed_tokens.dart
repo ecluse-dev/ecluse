@@ -59,7 +59,11 @@ final class PdfExecutedTokens {
     required this.glyphPaints,
     required this.type3Procs,
     required this.glyphsFill,
+    this.maxGlyphShows = defaultMaxGlyphShows,
   });
+
+  /// Plafond par défaut de [maxGlyphShows] (P2-589).
+  static const int defaultMaxGlyphShows = 2000000;
 
   final CosDocument cos;
 
@@ -94,8 +98,27 @@ final class PdfExecutedTokens {
   /// Une police (non Type3) remplit-elle son texte avec le motif (#921) ?
   final bool Function(CosDictionary) glyphsFill;
 
+  /// Budget d'affichages de glyphes Type3 de la page, rejeux compris
+  /// (P2-589, décision 122).
+  ///
+  /// Pourquoi un second budget : le modèle de #943 compte une **exécution**
+  /// de procédure par état, juste pour la bibliothèque, qui garde le glyphe
+  /// dessiné. Mais chaque code affiché coûte encore son placement et
+  /// l'extraction de son caractère : mesure de #971
+  /// (`bench/mesure_affichages_repetes.py`, graine 42), environ 520 ns et
+  /// 120 octets par code, 10 000 000 de codes lus en 5 à 6 s et 1,2 Go sans
+  /// refus. À 2 000 000, la droite de cette mesure donne environ 1 s et
+  /// 260 Mo ; les documents de 1 000 000 de codes ou moins restent lus.
+  /// Chaque code compte, qu'il ait une procédure ou non, quel que soit le
+  /// mode de rendu : on peut compter un affichage de trop, jamais un de
+  /// moins.
+  final int maxGlyphShows;
+
   int _tokens = 0;
   int _runs = 0;
+
+  /// Codes affichés en police Type3 jusqu'ici, rejeux compris (P2-589).
+  int _glyphShows = 0;
 
   /// Lexèmes de glyphes exécutés pour une clé nouvelle (cas (a) de la spec) :
   /// retirés du coût mémorisé d'un sous-arbre, la bibliothèque les retrouve
@@ -109,7 +132,8 @@ final class PdfExecutedTokens {
   /// jusqu'ici, rejeux de cellules compris (P2-580).
   int _shows = 0;
 
-  final Map<String, (int, int, int)> _memo = <String, (int, int, int)>{};
+  final Map<String, (int, int, int, int)> _memo =
+      <String, (int, int, int, int)>{};
   final Map<CosStream, List<_Op>> _ops = Map.identity();
   final Map<Object, int> _ids = Map.identity();
   final Set<CosStream> _active = Set.identity();
@@ -136,6 +160,13 @@ final class PdfExecutedTokens {
     }
     if (_runs > maxRuns) throw const PdfTooManyFormRuns();
     if (_tokens > maxTokens) throw const PdfTooManyOperators();
+    if (_glyphShows > maxGlyphShows) throw const PdfTooManyOperators();
+  }
+
+  /// [n] affichages de glyphes Type3 de plus ([maxGlyphShows]).
+  void _addGlyphShows(int n) {
+    _glyphShows += n;
+    if (_glyphShows > maxGlyphShows) throw const _Over();
   }
 
   void _add(int tokens, int runs) {
@@ -454,10 +485,15 @@ final class PdfExecutedTokens {
     // unie (`_activeTilingPatterns`).
     if (_active.contains(cell)) return;
     var shows = 0;
+    var glyphShows = 0;
     for (var i = 0; i < 3; i++) {
       final before = _shows;
+      final glyphsBefore = _glyphShows;
       _nested(cell, cellResources, s, const _Lin(1, 0, 0, 1), form: false);
-      if (i == 0) shows = _shows - before;
+      if (i == 0) {
+        shows = _shows - before;
+        glyphShows = _glyphShows - glyphsBefore;
+      }
     }
     if (shows == 0) return;
     final tiles = _tiles(cell, box, s.ctm);
@@ -466,6 +502,15 @@ final class PdfExecutedTokens {
     final replayed = tiles * shows;
     _shows += replayed;
     _add(replayed, 0);
+    // Chaque carreau refait aussi les affichages de glyphes Type3 de la
+    // cellule (P2-589), au quart de leur prix : un affichage rejoué coûte
+    // environ 150 ns et presque aucune mémoire (cellule de 1 000 à 3 000
+    // codes sur 3 969 carreaux, lue en 0,6 à 1,8 s et 24 à 31 Mo sur
+    // `main`), contre 520 ns et 120 octets pour un affichage direct. Les
+    // compter au plein prix refusait la cellule de 1 000 codes, lue en
+    // 0,6 s. Au quart, le plafond admet au plus 8 000 000 de rejeux, environ
+    // 1,2 s.
+    _addGlyphShows((tiles * glyphShows + 3) ~/ 4);
   }
 
   /// Plus grand nombre de carreaux que `_fillWithTilingPattern` peut
@@ -564,6 +609,8 @@ final class PdfExecutedTokens {
       }
       return;
     }
+    // Chaque code affiché coûte, glyphe gardé ou non (P2-589).
+    _addGlyphShows(bytes.length);
     if (s.mode == 3 || s.mode == 7) return;
     final procs = type3Procs(font);
     if (procs.isEmpty) return;
@@ -644,11 +691,13 @@ final class PdfExecutedTokens {
     if (known != null) {
       _shows += known.$3;
       _add(known.$1, known.$2);
+      _addGlyphShows(known.$4);
       return;
     }
     final tokens0 = _tokens;
     final runs0 = _runs;
     final shows0 = _shows;
+    final glyphShows0 = _glyphShows;
     final newKey0 = _newKeyTokens;
     _add(content.tokens, form ? 1 : 0);
     final bytes = content.bytes;
@@ -688,6 +737,7 @@ final class PdfExecutedTokens {
       _tokens - tokens0 - (_newKeyTokens - newKey0),
       _runs - runs0,
       _shows - shows0,
+      _glyphShows - glyphShows0,
     );
   }
 }
