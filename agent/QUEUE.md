@@ -653,7 +653,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-583 | mesure | PDF : coût d'affichages répétés d'un glyphe sous un même état (jusqu'à 10 millions de codes), mémoire et motif de refus | — | à faire |
 | P2-584 | mesure | Deuxième mention d'un nom isolé (« Anouar Benali a demandé… » en clair après une liste masquée) : taux de reprise en clair sur Ecluse.redact | — | à faire |
 | P2-585 | code | « établissement Les Tilleuls » (type en minuscules + nom) en clair sur main ; règle qui AJOUTE du masquage | — | à faire |
-| P2-586 | doc | LIMITES.md : sur-masquage accepté de #953 (mots d'usage, étiquettes, « entre » verbe) et de #963 (mots courants capitalisés après « et » ou « ou », marques, pathologies) | — | à faire |
+| P2-586 | doc | LIMITES.md : sur-masquage accepté de #953 (mots d'usage, étiquettes, « entre » verbe) et de #963 (mots courants capitalisés après « et » ou « ou », marques, pathologies) | — | fusionnée |
 | P2-587 | code | PDF : texte affiché en taille 0 perdu sans motif (perte ancienne relevée par la sonde de #955) : refus explicite avec motif ou extraction | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
