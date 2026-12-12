@@ -640,6 +640,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-570 | mesure | P2-566 rejouée avec `Dossier(regle: inclusion)` et un texte à trois établissements | — | fusionnée |
 | P2-571 | mesure | PDF : coût par lexème exécuté (formulaire ré-exécuté, glyphe Type3, contenu de page, motif) | P2-564 | à faire |
 | P2-572 | code | PDF : faux refus de la règle de #921 pour une taille de police nulle ou une chaîne vide (E11, E12 de la sonde) | P2-564 | à faire |
+| P2-573 | doc | LIMITES.md : sur-masquage accepté de #945 (étiquettes, mots d'usage, catégories et sigles derrière un type d'établissement) et de #924 (étiquette de formulaire après un introducteur), avec les taux des sondes | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4604,3 +4605,7 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 - P2-570 (agent A ; script dans `bench/`) : fini quand le tableau 2 de #946 est rejoué avec `Dossier(regle: inclusion)` et un texte à trois établissements, écarts expliqués.
 - P2-571 (agent A ; script dans `bench/`, aucune modification de `lib/`) : fini quand un tableau donne les µs par lexème exécuté pour chaque famille, sur au moins 5 tailles, graine explicite.
 - P2-572 (agent C ; `pdf_graphics_source.dart`, tests) : fini quand E11 (`/F2 0 Tf`) et E12 (`<> Tj`) sont lus comme sur `main`, que les pièges de #921 restent refusés en moins de 1 s, et que le coût tient la décision 100.
+
+### P2-573 — Réserve de l'agent A (décision 116)
+
+- P2-573 (agent A ; `LIMITES.md`) : fini quand chaque famille sur-masquée relevée par les sondes de #945 et de #924 a une ligne (forme, exemple synthétique, taux de la sonde, PR, décision), sans promesse nouvelle ni nom de prospect.
