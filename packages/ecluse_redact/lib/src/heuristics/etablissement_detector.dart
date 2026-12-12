@@ -305,8 +305,18 @@ final class EtablissementDetector implements EntityDetector {
   /// la fin d'un nom à plusieurs mots (« Les Quatre Vents ») elles ne disent
   /// rien. Coût assumé : un nom propre seul en -é, -ant, -ent ou -el reste en
   /// clair derrière « établissement ».
-  static final RegExp _finParticipe =
-      RegExp('(?:é|ée|és|ées|ant|ants|ent|ents|el|els)\$');
+  static final RegExp _finParticipe = RegExp('(?:ant|ants|ent|ents|el|els)\$');
+
+  /// Participes à accent (« Concerné », « Agréé », « Habilité ») : lus sur la
+  /// forme brute, car [_normalise] retire l'accent qui les distingue.
+  static final RegExp _finParticipeBrute = RegExp('(?:é|ée|és|ées)\$');
+
+  /// Déterminant indéfini juste avant le type : le groupe décrit une catégorie
+  /// (« un établissement Scolaire », « chaque établissement Partenaire »).
+  static final RegExp _determinantIndefini = RegExp(
+      "(?:^|[^\\wÀ-ÿ])(?:un|d['’]un|chaque|tout|aucun|plusieurs|certains|"
+      'quel|quelque|quelques|des)[ \\t]+\$',
+      caseSensitive: false);
 
   /// Mots d'usage seuls, sans terminaison parlante (liste fermée).
   static const Set<String> _motsDUsageSeuls = {
@@ -340,7 +350,7 @@ final class EtablissementDetector implements EntityDetector {
   /// ou mot de phrase en tête ; sigle en capitales (2 à 6 lettres) en tête ;
   /// article seul ; dernier mot adjectival ou d'usage. Un nom entre guillemets
   /// est toujours accepté.
-  static bool _nomPlausibleApresEtablissement(String suite) {
+  static bool _nomPlausibleApresEtablissement(String suite, String avant) {
     final s = suite.trim();
     if (s.isEmpty) return false;
     if ('"«“'.contains(s[0])) return true;
@@ -353,10 +363,17 @@ final class EtablissementDetector implements EntityDetector {
     if (mots.length == 1 && _articlesDeTete.contains(tete)) return false;
     final fin = _normalise(mots.last.split(RegExp('[-\'’]')).last);
     if (fin.length > 4 && _finAdjectif.hasMatch(fin)) return false;
-    if (mots.length == 1 &&
-        ((fin.length > 4 && _finParticipe.hasMatch(fin)) ||
-            _motsDUsageSeuls.contains(fin))) {
-      return false;
+    if (mots.length == 1) {
+      // Un seul mot : rien ne le distingue d'un mot d'usage que sa forme et
+      // le déterminant du type (« un établissement Scolaire » décrit, « l'
+      // établissement Brindille » nomme).
+      final brut = mots.first.toLowerCase();
+      if (_motsDUsageSeuls.contains(fin) ||
+          (fin.length > 4 && _finParticipe.hasMatch(fin)) ||
+          (brut.length > 4 && _finParticipeBrute.hasMatch(brut)) ||
+          _determinantIndefini.hasMatch(avant)) {
+        return false;
+      }
     }
     if (_motsDeCategorie.contains(fin) ||
         _jourOuQualificatif.contains(fin) ||
@@ -407,7 +424,8 @@ final class EtablissementDetector implements EntityDetector {
       // la liste ; sans nom propre derrière, il précède des mots d'usage, des
       // sigles, des étiquettes de formulaire. Filtre propre à ce type.
       if ((type == 'établissement' || type == 'etablissement') &&
-          !_nomPlausibleApresEtablissement(nom.substring(type.length))) {
+          !_nomPlausibleApresEtablissement(
+              nom.substring(type.length), text.substring(0, match.start))) {
         continue;
       }
       if (mots.every((m) =>
