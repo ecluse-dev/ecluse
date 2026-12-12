@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:ecluse_ingest/src/ingest_result.dart';
+import 'package:ecluse_ingest/src/pdf/pdf_graphics_source.dart';
 import 'package:ecluse_ingest/src/pdf/pdf_guard.dart';
 import 'package:test/test.dart';
 
@@ -158,6 +159,49 @@ String _masqueSouple(_Pdf pdf) {
   final sm = pdf.ajoute('<< /Type /ExtGState /SMask << /Type /Mask '
       '/S /Luminosity /G $g 0 R >> >>');
   return '/ExtGState << /SM $sm 0 R >>';
+}
+
+/// Refus par la seule marche de la page, sans horloge (P2-601).
+///
+/// Les contournements de la sonde de #957 exigeaient un refus en moins de
+/// 1 s, mesuré à l'horloge murale. Le seuil a été dépassé une fois en CI
+/// (1,34 s et 1,03 s, décision 125), puis le test est passé au rejeu ; sur
+/// une machine de 2 cœurs chargée de 4 boucles actives, 3 des 30 cas
+/// dépassaient 1 s (1,04 à 1,50 s). La durée dépend de la charge ; ce
+/// qu'elle gardait n'en dépend pas :
+///
+/// - le refus a son motif (`plafond_operateurs`) ;
+/// - il tombe **avant** toute exécution par la bibliothèque
+///   ([PdfMeasureWork.pagesExtracted] à 0) : c'est l'exécution par
+///   `pdf_graphics` qui coûtait 1,2 à 14,5 s sur la tête fautive de #957 ;
+/// - chaque relevé de la marche reste sous le plafond décodé d'une page
+///   (32 Mio, valeur par défaut de [PdfGraphicsTextSource]) : le refus vient
+///   de la première page, sans relecture page après page. Le pire cas actuel
+///   (8 glyphes distincts de 150 000 `re f`) mesure 27,6 Mo, lus en 0,16 à
+///   0,38 s sans charge ;
+/// - la règle n'examine pas plus de procédures Type3 que la mesure n'en
+///   parcourt (critère de la décision 100, comme
+///   `pdf_type3_cout_formulaires_test.dart`).
+///
+/// Non couvert : un passage de lexique de plus sur des octets déjà comptés
+/// ne change aucun de ces relevés (les lexiques ne comptent pas leurs
+/// lexèmes).
+void _refuseParLaMarche(Uint8List pdf) {
+  const plafondPage = 32 * 1024 * 1024;
+  final w = PdfMeasureWork();
+  final r = ingestPdf(pdf, source: PdfGraphicsTextSource(work: w));
+  expect(
+      switch (r) {
+        IngestRefused(:final code) => code,
+        IngestedText() => 'lu',
+      },
+      _motif);
+  expect(w.pagesExtracted, 0, reason: 'refus après exécution de la page');
+  expect(w.measuredBytes, lessThanOrEqualTo(plafondPage));
+  expect(w.ruleDecodedBytes, lessThanOrEqualTo(plafondPage));
+  expect(w.prefilteredBytes, lessThanOrEqualTo(plafondPage));
+  expect(w.scannedBytes, lessThanOrEqualTo(plafondPage));
+  expect(w.type3ProcsJudged, lessThanOrEqualTo(w.type3ProcsWalked));
 }
 
 void main() {
@@ -604,13 +648,6 @@ void _contournementsSonde() {
       return pdf.fin();
     }
 
-    Future<void> refuseVite(Uint8List pdf) async {
-      final (code, duree) =
-          await ingestionSousDelai(pdf, delai: const Duration(seconds: 60));
-      expect(code, _motif);
-      expect(duree, lessThan(const Duration(seconds: 1)));
-    }
-
     final huit = [for (var t = 1; t <= 8; t++) 50 * t];
     final cases = <String, Uint8List Function()>{
       '8 glyphes distincts de 150 000 re f (±1e6), une fois': () =>
@@ -633,18 +670,29 @@ void _contournementsSonde() {
           enTailles(150000, grandRect, huit, pages: 20),
     };
     for (final MapEntry(key: nom, value: pdf) in cases.entries) {
-      test(nom, () => refuseVite(pdf()));
+      test(nom, () => _refuseParLaMarche(pdf()));
     }
+
+    // Témoin de [_refuseParLaMarche] : le compteur de pages remises à la
+    // bibliothèque n'est pas nul quand la page est lue (5 pages lues, 5
+    // extractions), sinon « 0 » ne prouverait rien.
+    test('témoin : 5 pages saines remises à la bibliothèque', () {
+      final w = PdfMeasureWork();
+      final r = ingestPdf(enTailles(1000, '0 0 10 10 re f', [10, 20], pages: 5),
+          source: PdfGraphicsTextSource(work: w));
+      expect(r, isA<IngestedText>());
+      expect(w.pagesExtracted, 5);
+    });
 
     // Pires cas admis par la première tête de #957, calibrés juste sous son
     // budget pondéré (`re f` à 0,75 lexème) : lus en 0,4 à 0,7 s avec
     // environ 500 Mo.
-    test('1 glyphe de 30 000 re f en 40 tailles', () async {
-      await refuseVite(enTailles(
+    test('1 glyphe de 30 000 re f en 40 tailles', () {
+      _refuseParLaMarche(enTailles(
           30000, '0 0 10 10 re f', [for (var t = 1; t <= 40; t++) t]));
     });
 
-    test('26 glyphes de 8 000 lexèmes de re f (±1e6) en 38 tailles', () async {
+    test('26 glyphes de 8 000 lexèmes de re f (±1e6) en 38 tailles', () {
       final pdf = _Pdf();
       final proc = List.filled(1334, grandRect).join('\n');
       final t3 = pdf.type3({
@@ -656,7 +704,7 @@ void _contournementsSonde() {
               'BT /T3 $t Tf 40 600 Td (abcdefghijklmnopqrstuvwxyz) Tj ET'
           ].join('\n'),
           polices: '/T3 $t3 0 R');
-      await refuseVite(pdf.fin());
+      _refuseParLaMarche(pdf.fin());
     });
   });
 
@@ -728,13 +776,6 @@ void _contournementsSonde2() {
     final dixAMille = [for (var t = 10; t <= 1000; t += 10) t];
     const une = [50];
 
-    Future<void> refuseVite(Uint8List pdf) async {
-      final (code, duree) =
-          await ingestionSousDelai(pdf, delai: const Duration(seconds: 60));
-      expect(code, _motif);
-      expect(duree, lessThan(const Duration(seconds: 1)));
-    }
-
     final cases = <String, Uint8List Function()>{
       // Courbes « géantes », ré-exécutées (CONTOURNEMENT).
       '540 tracés de 25 v y géants + f, 100 tailles': () =>
@@ -780,19 +821,19 @@ void _contournementsSonde2() {
           glyphe(fois(300000, '0 0 m 1e6 1e6 l n'), une, pages: 5),
     };
     for (final MapEntry(key: nom, value: pdf) in cases.entries) {
-      test(nom, () => refuseVite(pdf()));
+      test(nom, () => _refuseParLaMarche(pdf()));
     }
 
     test(
         'glyphe de 7 400 re f (±1e6) en 100 tailles dans un formulaire, '
-        'Do × 10', () async {
+        'Do × 10', () {
       final pdf = _Pdf();
       final t3 = pdf.type3({'a': fois(7400, grandRect)});
       final x =
           pdf.formulaire(_tailles(100), ressources: '/Font << /T3 $t3 0 R >>');
       pdf.page(List.filled(10, '/X Do').join('\n'),
           polices: '/T3 $t3 0 R', ressources: '/XObject << /X $x 0 R >>');
-      await refuseVite(pdf.fin());
+      _refuseParLaMarche(pdf.fin());
     });
   });
 

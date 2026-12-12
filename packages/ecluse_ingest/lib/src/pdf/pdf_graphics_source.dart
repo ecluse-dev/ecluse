@@ -131,6 +131,13 @@ final class PdfMeasureWork {
   /// exécuté n fois compte n × m. Saturé juste au-dessus du budget
   /// [PdfGraphicsTextSource.maxFormExecutionsPerPage].
   int formExecutions = 0;
+
+  /// Pages remises à `PdfTextExtractor` après le jugement de la marche
+  /// (P2-601). Un refus de la marche laisse ce compte à 0 : la bibliothèque
+  /// n'a rien exécuté de la page. Un test de coût le lit à la place d'une
+  /// durée, qui dépend de la charge de la machine (seuil de 1 s dépassé une
+  /// fois en CI à 1,34 s, puis vert au rejeu).
+  int pagesExtracted = 0;
 }
 
 /// Mode de rendu invisible (`3 Tr`), comme le fait la détection de scans de
@@ -497,6 +504,7 @@ final class _Open implements PdfOpenDocument {
     // Avant tout décodage par la bibliothèque : taille décodée mesurée avec
     // un plafond, flux par flux (P2-430).
     _checkDecodedSize(page);
+    _work?.pagesExtracted++;
     final content = page.contentBytes();
     return PdfPageInfo(
       text: PdfTextExtractor.extract(_doc, index).text,
