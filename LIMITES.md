@@ -4575,7 +4575,7 @@ faits à nouveau sur `main` (`e5b5c24`) le 12 décembre 2026.
 
 | # | Forme | Exemple synthétique (rejoué sur `main`) | PR, tâche | Décision | Taux (sonde ; chemin `Ecluse.redact`) |
 |---|---|---|---|---|---|
-| EM1 | Mot d'usage capitalisé derrière le type : adjectif, participe, nom de rôle | « L'établissement Hôtelier est fermé. » → `L'[ETABLISSEMENT_1] est fermé.` ; « Un établissement Agréé est fermé. » | #973 (P2-585) | 124 | 1er passage 17/20 ; 2ᵉ passage 21/50 (42 %) : 0/19 pour les mots déjà dans les listes, **21/31** pour les mots voisins hors liste. « Scolaire », « Bancaire » sont, eux, restés en clair |
+| EM1 | Mot d'usage capitalisé derrière le type : adjectif, participe, nom de rôle | « L'établissement Hôtelier est fermé. » → `L'[ETABLISSEMENT_1] est fermé.` ; « Un établissement Agréé est fermé. » | #973 (P2-585) | 124 | 1er passage 17/20 ; 2ᵉ passage 21/50 (42 %) : 0/19 pour les mots déjà dans les listes, **21/31** pour les mots voisins hors liste. « Scolaire », « Bancaire » sont, eux, restés en clair. **P2-608 (12 décembre, `main`) : 30/30 mots d'usage hors liste masqués** derrière « Un établissement » comme derrière « L'établissement » (Wilson 95 % : 88,6 à 100) ; exemples rejoués : « Un établissement Bailleur doit déclarer ses effectifs. » → `Un [ETABLISSEMENT_1] doit…`, « L'établissement Candidat ferme ses portes le lundi. » → `L'[ETABLISSEMENT_1] ferme…` ; commande `bash bench/mesure_usage_hors_liste_etablissement.sh 42` |
 | EM2 | Sigle ou nom en casse mixte | « l'établissement Esat » et « l'établissement AGEFIPH » → `l'[ETABLISSEMENT_1]` ; « E.S.A.T. » → `l'[ETABLISSEMENT_1].S.A.T.` (les points restent lisibles) ; « ESAT » seul reste en clair | #973 | 124 | 1er passage 12/12 ; 2ᵉ passage 6/26 (23 %) : 1/9 déjà listés (`ESAT-IME`), 5/17 hors liste (plus de 6 lettres, casse mixte, points) |
 | EM3 | Début de phrase sans ponctuation, mot capitalisé après le type | « Dans l'établissement Toutefois le directeur a signé. » → `Dans l'[ETABLISSEMENT_1] le directeur a signé.` ; « Cela », « Néanmoins » de même | #973 | 124 | 1er passage 9/12 ; 2ᵉ passage 11/22 (50 %) : 0/3 listés, **11/19** hors liste |
 | EM4 | Étiquette de formulaire suivie de sa donnée | « Coordonnées de l'établissement Portable 06 12 34 56 78 » → `…l'[ETABLISSEMENT_1] [TELEPHONE_1]` ; « N° Finess 250784121 » → `l'[ETABLISSEMENT_1]° Finess [FINESS_1]` ; « Capacité 40 lits » | #973 | 124 | 1er passage 27/28 ; 2ᵉ passage 24/52 (46 %) : 0/18 listées, **24/34** hors liste (Portable, E-mail, Mél, Interlocuteur, Référent, N° Finess, Raison sociale, Coordonnées, Localisation, Capacité, Cedex, Matricule) |
@@ -4589,9 +4589,16 @@ faits à nouveau sur `main` (`e5b5c24`) le 12 décembre 2026.
 - **Le filtre de la reprise couvre les mots qu'il énumère**, pas la famille. Les mots voisins non listés restent
   masqués : EM1 à EM4 retombent à 0 sur les mots déjà vus, mais à 21/31, 5/17, 11/19 et 24/34 sur des mots nouveaux. Un
   mot capitalisé seul ne se distingue d'un nom que par un lexique, que ni la règle ni le dépôt n'embarquent.
-- Une batterie séparée de 30 mots d'usage hors liste (agent B, de sa main, petite) donne **17/30** derrière « Un
-  établissement » et derrière « L'établissement » sur `main` (7/30 seulement avec #984, fermée sans fusion). Elle n'a pas la
-  valeur d'un taux sur des textes réels.
+- **Mots d'usage hors liste : le taux dépend du choix des mots.** Trois batteries de 30 mots, chacune de la main d'un agent,
+  donnent des résultats très différents sur `Ecluse.redact` : la batterie de #973 (agent B, **non versionnée**, ses mots ne sont ni
+  dans le dépôt ni dans les comptes rendus de #973 et #984) **17/30** derrière « Un établissement » et « L'établissement » sur `main` ; celle de #984 (« mots neufs »,
+  non versionnée) **16/30** derrière « Un » sur `main` d'alors ; celle de P2-608 (versionnée dans `bench/`, graine 42,
+  chaque mot absent des listes fermées et des terminaisons filtrées par la règle) **30/30** dans les deux cadres.
+  Lecture : le filtre de la règle écarte des listes fermées et des terminaisons (-aire, -al, -ique, -if, -é, -ant,
+  -ent, -el…) ; les mots de P2-608 sont choisis hors de ces deux familles, d'où 30/30. L'écart avec 17/30 et 16/30 vient
+  **probablement** de mots à terminaison filtrée dans les batteries de B, mais ses mots ne sont pas disponibles :
+  hypothèse non vérifiée. Le taux dépend donc du choix des mots, pas d'une propriété du français. 7/30 seulement avec #984, fermée sans fusion. Aucune de ces
+  batteries n'a la valeur d'un taux sur des textes réels.
 - **Ce que la règle ne protège pas** (fuites anciennes ou coût assumé, rejoués sur `main`) : « Il vit à l'établissement
   Le Floréal. » et « … Notre Dame. » restent **en clair** (terminaison en -al, ou « notre » dans la liste des mots qui ne
   nomment pas) ; « Bellevue » est masqué. Ni « ÉTABLISSEMENT » en capitales, ni « Établissement » à initiale capitale, ni
