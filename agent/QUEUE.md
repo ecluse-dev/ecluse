@@ -646,7 +646,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-576 | mesure | Type d'établissement + mot en minuscules masqué à tort sur main (« au centre jeudi ») : taux par type et par famille de mots | — | fusionnée |
 | P2-577 | doc | LIMITES.md : sur-masquage accepté de #949 (prénoms en minuscules, fêtes, mots d'usage avant un nom) et de #956 (mots d'usage et sigles après « nom », « patient »…, étiquettes de formulaire), avec les taux des sondes | — | fusionnée |
 | P2-578 | mesure | PDF : mémoire de pointe par remplissage ou trait exécuté (`f`, `S`, `B`, `W n`) dans un glyphe Type3 peint (pointe ~500 Mo juste sous le budget) | — | fusionnée |
-| P2-579 | code | PDF : `0 Tz` fait encore refuser à tort un texte sous motif (faux refus résiduel de la règle de #921) | — | à faire |
+| P2-579 | code | PDF : `0 Tz` fait encore refuser à tort un texte sous motif (faux refus résiduel de la règle de #921) | — | fusionnée |
 | P2-580 | code | PDF : motif à texte sur un carreau, 900 000 lexèmes lus en 1,5 s et 802 Mo (#958) : refus avec motif ou lecture en moins de 1 s | — | fusionnée |
 | P2-581 | doc | LIMITES.md : type d'établissement en minuscules + mot courant masqué à tort (« au centre jeudi », 98,8 % pour trois types, #959) | — | fusionnée |
 | P2-582 | mesure | PDF : formulaires sains riches en tracés (100 000 à 2 M lexèmes, dessinés 1 à 30 fois) : verdict sur main et temps avec budget levé | — | fusionnée |

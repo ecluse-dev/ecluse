@@ -307,6 +307,56 @@ Uint8List _texteMotif(int lignes, int traits,
   return p.finir('/Pattern << /P $motif 0 R >>', '[${refs.join(' ')}]');
 }
 
+/// P2-579 : comme [_piege50], la page ayant aussi `/F3`, police Type3 dont
+/// le glyphe `a` remplit un carré (avec la couleur, donc le motif, héritée).
+Uint8List _piege50Type3(String choix, String remplissage) {
+  final p = _Pdf();
+  final x = p.chaine(5, 8);
+  final motif = p.motif('/X Do', '/XObject << /X $x 0 R >>');
+  final f2 = p.policeIncorporee;
+  final glyphe = p.contenu('1000 0 d0 0 0 500 500 re f');
+  final f3 = p.ajoute('<< /Type /Font /Subtype /Type3 '
+      '/FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] '
+      '/CharProcs << /a $glyphe 0 R >> '
+      '/Encoding << /Type /Encoding /Differences [97 /a] >> '
+      '/FirstChar 97 /LastChar 97 /Widths [1000] >>');
+  final c = p.contenu('$_entete\n$choix\n'
+      '${List.filled(50, remplissage).join('\n')}');
+  return p.finir('/Pattern << /P $motif 0 R >>', '$c 0 R',
+      polices: '/F2 $f2 0 R /F3 $f3 0 R ');
+}
+
+/// Reprise 1 de P2-579 (sonde de #965, R01 à R04) : comme [_piege50Type3],
+/// avec trois contenus imbriqués à `Q` déséquilibrés possibles : le
+/// formulaire `/Fm` ([formulaire], sans `/Resources` : il hérite de ceux de
+/// la page), le glyphe `a` de `/F3` ([glyphe]) et la cellule du motif `/P2`
+/// ([cellule]). [repetitions] affichages de [remplissage].
+Uint8List _piegePile(String choix, String remplissage,
+    {String formulaire = '',
+    String glyphe = '1000 0 d0',
+    String cellule = '0 0 1 1 re f',
+    int repetitions = 50}) {
+  final p = _Pdf();
+  final x = p.chaine(5, 8);
+  final motif = p.motif('/X Do', '/XObject << /X $x 0 R >>');
+  final motif2 = p.motif(cellule, '');
+  final f2 = p.policeIncorporee;
+  final fm = p.formulaire(formulaire, null);
+  final g = p.contenu(glyphe);
+  final f3 = p.ajoute('<< /Type /Font /Subtype /Type3 '
+      '/FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] '
+      '/CharProcs << /a $g 0 R >> '
+      '/Encoding << /Type /Encoding /Differences [97 /a] >> '
+      '/FirstChar 97 /LastChar 97 /Widths [1000] >>');
+  final c = p.contenu('$_entete\n$choix\n'
+      '${List.filled(repetitions, remplissage).join('\n')}');
+  return p.finir(
+      '/Pattern << /P $motif 0 R /P2 $motif2 0 R >> '
+          '/XObject << /Fm $fm 0 R >>',
+      '$c 0 R',
+      polices: '/F2 $f2 0 R /F3 $f3 0 R ');
+}
+
 /// Témoin piégé : lu dans un isolat tué après 10 s (sur `main`, il dure
 /// plus de 18 s ou boucle) ; refusé avec [motif] en moins de 1 s.
 Future<void> _refuse(Uint8List pdf, String motif) async {
@@ -721,6 +771,166 @@ void main() {
       expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
       // A (2) + B (1 + 1 + 2).
       expect(w.formExecutions, 2 + 4);
+    });
+  });
+
+  // P2-579 : échelle horizontale nulle. Dans `pdf_graphics` 16.2.0
+  // (`_showText`), `emScale = taille × Tz / 100` ; à 0, aucun glyphe n'est
+  // construit, `_fillWithPattern` n'est pas appelé, la cellule n'est pas
+  // exécutée. Sur `main` d'avant #921, ces PDF étaient lus (1,2 ms pour le
+  // premier, sonde de #955) ; la règle de #921 les refusait.
+  group('échelle horizontale nulle, texte rempli par un motif (P2-579)', () {
+    final lus = <String, (String, String)>{
+      '0 Tz, 50 Tj': ('/Pattern cs /P scn BT /F2 1 Tf 0 Tz', '<0001> Tj'),
+      '0 Tz avant Tf, 50 Tj': (
+        '/Pattern cs /P scn BT 0 Tz /F2 1 Tf',
+        '<0001> Tj'
+      ),
+      '0.0 Tz, 50 TJ': (
+        '/Pattern cs /P scn BT /F2 1 Tf 0.0 Tz',
+        '[<0001> -10 <0001>] TJ'
+      ),
+      "0 Tz, 50 ' et \"": (
+        '/Pattern cs /P scn BT /F2 1 Tf 0 Tz <0001> \'',
+        '0 0 <0001> "'
+      ),
+      '0 Tz posé avant le motif, hors BT': (
+        '0 Tz /Pattern cs /P scn BT /F2 1 Tf ET',
+        'BT <0001> Tj ET'
+      ),
+      'Tz sans opérande numérique (lu 0)': (
+        '/Pattern cs /P scn BT /F2 1 Tf /Z Tz',
+        '<0001> Tj'
+      ),
+      '0 Tz en mode 2': (
+        '/Pattern cs /P scn BT /F2 1 Tf 0 Tz 2 Tr',
+        '<0001> Tj'
+      ),
+    };
+    for (final MapEntry(key: nom, value: (choix, remplissage)) in lus.entries) {
+      test('$nom : lu', () async {
+        final pdf = _piege50(choix, remplissage);
+        final (code, duree) = await ingestionSousDelai(pdf);
+        expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
+        expect(duree, lessThan(const Duration(seconds: 1)));
+        final (_, w) = _lire(pdf);
+        // Le motif cité vaut un remplissage (3 exécutions de cellule).
+        expect(w.formExecutions, 1 + 3 * 4681);
+      });
+    }
+
+    final refuses = <String, (String, String)>{
+      '1 Tz': ('/Pattern cs /P scn BT /F2 1 Tf 1 Tz', '<0001> Tj'),
+      '-100 Tz': ('/Pattern cs /P scn BT /F2 1 Tf -100 Tz', '<0001> Tj'),
+      '0.001 Tz': ('/Pattern cs /P scn BT /F2 1 Tf 0.001 Tz', '<0001> Tj'),
+      '0 Tz puis 100 Tz': (
+        '/Pattern cs /P scn BT /F2 1 Tf 0 Tz 100 Tz',
+        '<0001> Tj'
+      ),
+      '0 Tz dans q … Q, échelle rétablie': (
+        '/Pattern cs /P scn q 0 Tz Q BT /F2 1 Tf',
+        '<0001> Tj'
+      ),
+      '0 Tz alterné avec 100 Tz': (
+        '/Pattern cs /P scn BT /F2 1 Tf',
+        '0 Tz <0001> Tj 100 Tz <0001> Tj'
+      ),
+    };
+    for (final MapEntry(key: nom, value: (choix, remplissage))
+        in refuses.entries) {
+      test('$nom : refusé',
+          () => _refuse(_piege50(choix, remplissage), _plafond));
+    }
+
+    // Une police Type3 exécute ses procédures de glyphe même à `0 Tz`
+    // (`drawType3` ne teste que la taille) : le carré du glyphe est rempli
+    // avec le motif hérité.
+    test('Type3 à 0 Tz : refusé', () async {
+      await _refuse(
+          _piege50Type3('/Pattern cs /P scn BT /F3 1 Tf 0 Tz', '(a) Tj'),
+          _plafond);
+    });
+  });
+
+  // Reprise 1 de P2-579 (sonde de #965). `pdf_graphics` 16.2.0 n'a qu'une
+  // pile d'états pour toute la page : `_restoreState` ne teste que
+  // `_stateStack.isEmpty`. Un `Q` en trop dans un formulaire (`_doXObject`),
+  // une procédure de glyphe Type3 (`_executeType3Proc`) ou une cellule de
+  // motif dépile donc les états **de l'appelant** ; le `finally` de ces
+  // fonctions ne rétablit pas ce qu'il a dépilé (et `_doXObject` reprend
+  // pour état courant le dernier état restant). Le `Q` suivant de l'appelant
+  // rétablit alors un état plus ancien, ici un `Tz` non nul, alors qu'un
+  // compteur qui suit sa propre pile y lit encore `0 Tz`. Avant cette
+  // reprise, ces PDF étaient lus en 4,9 à 6,4 s (25,6 s avec 200 `Tj`).
+  group(
+      'échelle nulle et pile q/Q désaccordée par un contenu imbriqué '
+      '(P2-579, reprise 1)', () {
+    const tj = '<0001> Tj';
+    final refuses = <String, Uint8List>{
+      'R01 : Q en trop dans un formulaire': _piegePile(
+          '100 Tz q q 0 Tz /Fm Do /Pattern cs /P scn BT /F2 1 Tf', tj,
+          formulaire: 'Q'),
+      'R01 avec 200 Tj': _piegePile(
+          '100 Tz q q 0 Tz /Fm Do /Pattern cs /P scn BT /F2 1 Tf', tj,
+          formulaire: 'Q', repetitions: 200),
+      'R02 : Q en trop dans une procédure de glyphe Type3': _piegePile(
+          'q 0 Tz q BT /F3 1 Tf (a) Tj ET Q '
+          '/Pattern cs /P scn BT /F2 1 Tf',
+          tj,
+          glyphe: '1000 0 d0 Q'),
+      'R03 : Q en trop dans une cellule de motif': _piegePile(
+          'q 0 Tz q /Pattern cs /P2 scn 0 0 1 1 re f Q '
+          '/Pattern cs /P scn BT /F2 1 Tf',
+          tj,
+          cellule: 'Q 0 0 1 1 re f'),
+      'R04 : deux Q en trop dans un formulaire': _piegePile(
+          '100 Tz q q q 0 Tz /Fm Do /Pattern cs /P scn BT /F2 1 Tf', tj,
+          formulaire: 'Q Q'),
+      'formulaire : Q en trop, puis Q de la page': _piegePile(
+          'q 0 Tz q /Fm Do Q /Pattern cs /P scn BT /F2 1 Tf', tj,
+          formulaire: 'Q'),
+      // Sans `q` sur la page, le `finally` de `_doXObject` dépile une pile
+      // vide : la bibliothèque lève, le PDF est refusé « malforme ».
+      'formulaire : 0 Tz puis Q en trop, texte dans le formulaire':
+          _piegePile('100 Tz q /Fm Do Q', '',
+              formulaire: '0 Tz Q /Pattern cs /P scn BT /F2 1 Tf '
+                  '${List.filled(50, tj).join(' ')} ET',
+              repetitions: 0),
+      'Type3 : deux Q en trop': _piegePile(
+          'q 0 Tz q q BT /F3 1 Tf (a) Tj ET Q '
+          '/Pattern cs /P scn BT /F2 1 Tf',
+          tj,
+          glyphe: '1000 0 d0 Q Q'),
+      'Type3 : Q en trop, glyphe affiché sous le motif': _piegePile(
+          'q 0 Tz q /Pattern cs /P2 scn BT /F3 1 Tf (a) Tj ET Q '
+          '/Pattern cs /P scn BT /F2 1 Tf',
+          tj,
+          glyphe: '1000 0 d0 Q'),
+      'cellule : deux Q en trop': _piegePile(
+          'q 0 Tz q q /Pattern cs /P2 scn 0 0 1 1 re f Q '
+          '/Pattern cs /P scn BT /F2 1 Tf',
+          tj,
+          cellule: 'Q Q 0 0 1 1 re f'),
+      'cellule : Q en trop, motif peint par du texte': _piegePile(
+          'q 0 Tz q /Pattern cs /P2 scn BT /F2 1 Tf <0001> Tj ET Q '
+          '/Pattern cs /P scn BT /F2 1 Tf',
+          tj,
+          cellule: 'Q 0 0 1 1 re f'),
+    };
+    for (final MapEntry(key: nom, value: pdf) in refuses.entries) {
+      test('$nom : refusé', () => _refuse(pdf, _plafond));
+    }
+
+    // Témoin équilibré : le formulaire `q Q` ne désaccorde rien, mais un
+    // `Do` peut toujours le faire ; l'échelle rétablie après lui n'est plus
+    // tenue pour sûre (refus de trop accepté). Sans `Do` ni contenu
+    // imbriqué entre `q` et `Q`, `0 Tz` reste lu.
+    test('0 Tz rétabli par Q sans contenu imbriqué entre-temps : lu', () async {
+      final pdf = _piegePile(
+          '100 Tz q 0 Tz q 100 Tz Q /Pattern cs /P scn BT /F2 1 Tf', tj);
+      final (code, duree) = await ingestionSousDelai(pdf);
+      expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
+      expect(duree, lessThan(const Duration(seconds: 1)));
     });
   });
 }

@@ -2640,31 +2640,71 @@ final class _ContentOps {
 /// sans chaîne compte (prudence : un refus de trop, jamais une exécution
 /// oubliée).
 ///
+/// Échelle horizontale (P2-579) : `_showText` ne construit aucun glyphe, donc
+/// ne remplit rien avec le motif, quand `emScale = taille × Tz / 100` vaut 0.
+/// Un affichage fait après `0 Tz` ne compte pas, sauf en police Type3 : ses
+/// procédures de glyphe sont exécutées quelle que soit l'échelle
+/// (`drawType3` ne teste que la taille) et remplissent avec le motif hérité.
+/// L'échelle est lue comme `_setHorizontalScaling` (`_num(o, 0) / 100`, 0
+/// pour un opérande absent ou non numérique), n'est pas remise à 100 par
+/// `BT`, et est sauvée par `q` et rétablie par `Q`. Avant tout `Tz` du flux,
+/// elle compte (un formulaire hérite de l'échelle de l'appelant : prudence).
+///
+/// Pile désaccordée (reprise 1 de P2-579, sonde de #965, R01 à R04) : la
+/// bibliothèque n'a qu'une pile d'états pour toute la page, et
+/// `_restoreState` ne teste que `_stateStack.isEmpty`. Un `Q` en trop dans un
+/// contenu imbriqué (formulaire, procédure de glyphe Type3, cellule de motif,
+/// masque souple) dépile les états **de ce flux** sans que le `finally` qui
+/// suit les rétablisse, et `_doXObject` reprend pour état courant le dernier
+/// état restant. Après un opérateur qui peut exécuter un tel contenu
+/// ([_runsNestedContent]), les états déjà sauvés ne sont donc plus sûrs : un
+/// `Q` qui en rétablit un rend l'échelle inconnue (elle compte), comme un
+/// `Q` sans `q` dans ce flux (il peut dépiler un état de l'appelant) et
+/// l'état courant après un `Do`. Les états sauvés après ce point restent
+/// sûrs : la bibliothèque les empile comme ce flux. Refus de trop possible
+/// (`0 Tz` rétabli après un `Do` de formulaire équilibré), jamais une
+/// exécution oubliée.
+///
 /// Null si le curseur ne sait pas découper le contenu : l'appelant revient
 /// au relevé large ([doCounts], [paintCount]).
 _ContentOps? _contentOps(List<Uint8List> content,
-    {bool Function(String font)? glyphsFill}) {
+    {_GlyphFill Function(String font)? glyphsFill}) {
   final draws = <String, int>{};
   final fills = <String, int>{};
   if (content.isEmpty) return _ContentOps(draws, fills);
   final cursor = ContentStreamParser.cursor(_joinedBytes(content));
   String? fill;
-  // La police courante peut-elle remplir avec le motif ; mode de rendu.
-  var glyphs = true;
+  // La police courante peut-elle remplir avec le motif ; mode de rendu ;
+  // échelle horizontale (P2-579), 1 tant qu'aucun `Tz` n'est lu.
+  var glyphs = _GlyphFill.type3;
   var mode = 0;
+  var scale = 1.0;
   // Taille de police non nulle ; null : inconnue (aucun `Tf` lu), compte.
   bool? sized;
-  final saved = <(String?, bool, int, bool?)>[];
+  final saved = <(String?, _GlyphFill, int, double, bool?)>[];
+  // Les états de `saved` d'indice inférieur ne sont plus sûrs (reprise 1 de
+  // P2-579) : un contenu imbriqué a pu les dépiler côté bibliothèque.
+  var unsafeBelow = 0;
   try {
     for (var op = cursor.nextOperator();
         op != null;
         op = cursor.nextOperator()) {
       switch (op) {
         case 'q':
-          saved.add((fill, glyphs, mode, sized));
+          saved.add((fill, glyphs, mode, scale, sized));
         case 'Q':
           if (saved.isNotEmpty) {
-            (fill, glyphs, mode, sized) = saved.removeLast();
+            (fill, glyphs, mode, scale, sized) = saved.removeLast();
+            if (saved.length < unsafeBelow) {
+              // État peut-être déjà dépilé : la bibliothèque en rétablit un
+              // plus ancien, d'échelle inconnue.
+              scale = 1;
+              unsafeBelow = saved.length;
+            }
+          } else {
+            // Rien à dépiler ici : la bibliothèque dépile peut-être un état
+            // de l'appelant (reprise 1 de P2-579).
+            scale = 1;
           }
         case 'g' || 'rg' || 'k' || 'cs':
           fill = null;
@@ -2677,8 +2717,11 @@ _ContentOps? _contentOps(List<Uint8List> content,
           // contours ; [glyphsFill] en décide.
           final o = cursor.takeOperation().operands;
           final first = o.isEmpty ? null : o.first;
-          glyphs = glyphsFill == null ||
-              (first is CosName && glyphsFill(first.value));
+          glyphs = glyphsFill == null
+              ? _GlyphFill.type3
+              : first is CosName
+                  ? glyphsFill(first.value)
+                  : _GlyphFill.none;
           // `_num(o, 1)` : 0 pour un opérande absent ou non numérique.
           final size = o.length < 2 ? null : o[1];
           sized = size is CosInteger
@@ -2693,13 +2736,23 @@ _ContentOps? _contentOps(List<Uint8List> content,
               : first is CosReal
                   ? first.value.toInt()
                   : 0;
+        case 'Tz':
+          final o = cursor.takeOperation().operands;
+          final first = o.isEmpty ? null : o.first;
+          scale = (first is CosInteger
+                  ? first.value.toDouble()
+                  : first is CosReal
+                      ? first.value
+                      : 0.0) /
+              100;
         case 'f' || 'F' || 'f*' || 'B' || 'B*' || 'b' || 'b*':
           final f = fill;
           if (f != null) fills[f] = (fills[f] ?? 0) + 1;
         case 'Tj' || 'TJ' || "'" || '"':
           final f = fill;
           if (f != null &&
-              glyphs &&
+              (glyphs == _GlyphFill.type3 ||
+                  (glyphs == _GlyphFill.outlines && scale != 0)) &&
               sized != false &&
               (mode == 0 || mode == 2 || mode == 4 || mode == 6) &&
               _showsGlyphs(op, cursor.takeOperation().operands)) {
@@ -2711,13 +2764,44 @@ _ContentOps? _contentOps(List<Uint8List> content,
           if (first is CosName) {
             draws[first.value] = (draws[first.value] ?? 0) + 1;
           }
+          // `_doXObject` reprend pour état courant le dernier état de la pile,
+          // qu'un `Q` en trop du formulaire a pu changer.
+          scale = 1;
       }
+      if (_runsNestedContent(op)) unsafeBelow = saved.length;
     }
   } on Exception {
     return null;
   }
   return _ContentOps(draws, fills);
 }
+
+/// Pour [_contentOps] (reprise 1 de P2-579) : l'opérateur [op] peut-il
+/// exécuter un contenu imbriqué, donc un `Q` en trop qui dépile les états du
+/// flux ? Formulaire (`Do`), masque souple (`gs`), cellule de motif (tout
+/// remplissage ou trait, tout affichage de texte, `sh` par prudence),
+/// procédure de glyphe Type3 (affichage de texte). Large par prudence : un
+/// opérateur de trop ne fait que rendre l'échelle inconnue.
+bool _runsNestedContent(String op) => switch (op) {
+      'Do' ||
+      'gs' ||
+      'sh' ||
+      'f' ||
+      'F' ||
+      'f*' ||
+      'B' ||
+      'B*' ||
+      'b' ||
+      'b*' ||
+      'S' ||
+      's' ||
+      'Tj' ||
+      'TJ' ||
+      "'" ||
+      '"' =>
+        true,
+      _ => false,
+    };
 
 /// Pour [_contentOps] : l'affichage [op] d'opérandes [operands] peut-il
 /// donner un glyphe ? Faux seulement si chaque chaîne qu'il affiche est vide
@@ -2743,15 +2827,37 @@ bool _showsGlyphs(String op, List<CosObject> operands) {
 /// (`PdfFontInfo.hasOutlines`). Un programme qu'elle ne saurait pas lire
 /// compte aussi (prudence : un refus de trop, jamais une exécution oubliée).
 /// Un nom introuvable donne Helvetica (`_setFont`), sans contours.
-bool Function(String) _glyphsFillIn(CosDocument cos, CosDictionary resources) {
+///
+/// Réponse en trois valeurs ([_GlyphFill]) : une Type3 remplit même à
+/// échelle horizontale nulle (P2-579).
+_GlyphFill Function(String) _glyphsFillIn(
+    CosDocument cos, CosDictionary resources) {
   final fonts = cos.resolve(resources['Font']);
-  final memo = <String, bool>{};
+  final memo = <String, _GlyphFill>{};
   return (name) => memo[name] ??= () {
-        if (fonts is! CosDictionary) return false;
+        if (fonts is! CosDictionary) return _GlyphFill.none;
         final font = cos.resolve(fonts[name]);
-        if (font is! CosDictionary) return false;
-        return _fontHasOutlines(cos, font);
+        if (font is! CosDictionary) return _GlyphFill.none;
+        if (!_fontHasOutlines(cos, font)) return _GlyphFill.none;
+        final subtype = cos.resolve(font['Subtype']);
+        return subtype is CosName && subtype.value == 'Type3'
+            ? _GlyphFill.type3
+            : _GlyphFill.outlines;
       }();
+}
+
+/// Ce qu'une police fait d'un texte rempli avec un motif de pavage, pour
+/// [_contentOps] (P2-579).
+enum _GlyphFill {
+  /// Police substituée : couleur unie tirée de la cellule, sans l'exécuter.
+  none,
+
+  /// Contours incorporés : cellule exécutée si `taille × Tz` n'est pas nul.
+  outlines,
+
+  /// Type3 (ou police inconnue, par prudence) : procédures exécutées quelle
+  /// que soit l'échelle horizontale.
+  type3,
 }
 
 /// Police [font] Type3 ou à programme incorporé (voir [_glyphsFillIn]).
