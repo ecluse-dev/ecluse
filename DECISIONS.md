@@ -2121,3 +2121,12 @@ restent révisables par le mainteneur.
     - #961 (P2-577, LIMITES.md) est fusionnée après CI.
     - Les propositions de l'agent C deviennent P2-578 à P2-583 : deux corrections PDF (C), trois mesures et une doc (A).
 
+120. **Fusions du 12 décembre au matin, suite (décision du pilote, révisable).**
+    - #953 (P2-569) et #963 (P2-575) sont fusionnées : aucune régression ; sur-masquage accepté (principe 0) des mots
+      d'usage, étiquettes, « entre » verbe (#953), et des mots capitalisés après « et »/« ou », marques et pathologies
+      (#963). P2-586 le documente.
+    - #955 (P2-572) est fusionnée (sonde : « rien de bloquant »). Le texte affiché en taille 0 reste perdu sans motif,
+      perte ancienne : P2-587 l'oblige à être extrait ou refusé avec motif (règle 4).
+    - #964 (P2-581) et #967 (P2-578) sont fusionnées après CI.
+    - Les propositions de l'agent B deviennent P2-584 et P2-585.
+
