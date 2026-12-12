@@ -659,6 +659,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-589 | code | PDF : affichages répétés d'un glyphe Type3 (10 000 000 de codes lus en 5 à 6 s, 1,2 Go, aucun refus ; mesure #971) : plafond avec refus motivé | — | à faire |
 | P2-590 | code | PDF : dessins répétés d'un même formulaire comptés au prix plein (18 formulaires sains refusés en `plafond_operateurs` ; mesure #970) | P2-574 | à faire |
 | P2-591 | mesure | PDF : affichages répétés au-delà de 10 000 000 de codes, en `Tj` littéral, `Tj` hexadécimal et `TJ` (verdict, temps, mémoire, motif) | — | fusionnée |
+| P2-592 | code | PDF : un `Q` en trop dans un formulaire rétablit côté bibliothèque une taille de police ou une couleur que le compteur croit encore nulle ; texte sous motif lu en 4 à 10 s au lieu d'être refusé (cas S1 et S2 de la sonde de #965, défaut ancien) | P2-579 | à faire |
+| P2-593 | code | PDF : texte en taille 0 encore perdu sans refus quand il passe par un formulaire partagé sans /Resources (mémo indexé sans les ressources ; sonde de #976, défaut ancien) | P2-587 | à faire |
+| P2-594 | doc | LIMITES.md : motif de refus `texte_taille_nulle` (#976) et ce qu'il couvre ou non | P2-587 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4662,3 +4665,9 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 - P2-589 (agent C ; `packages/ecluse_ingest/lib/src/pdf/pdf_executed_tokens.dart` ou `pdf_graphics_source.dart`, tests, ligne de `LIMITES.md` pour le motif) : fini quand le témoin de 10 000 000 de codes de `bench/mesure_affichages_repetes.py` (graine 42) est refusé avec motif en moins de 1 s ou lu sous 300 Mo ; les documents de 1 000 000 de codes ou moins restent lus comme sur `main` ; les 46 PDF sains de P2-547 et P2-563 gardent leur verdict ; coût conforme à la décision 100.
 - P2-590 (agent C ; `pdf_executed_tokens.dart`, tests) : fini quand les formulaires de 100 000 lexèmes × 10 dessins et de 300 000 × 3 de `bench/mesure_formulaires_traces.py` sont lus ; les témoins hostiles de #943, #957 et #965 restent refusés avec motif en moins de 1 s ; mémoire de pointe sous 300 Mo. Décision 118 : en cas de conflit, garder les refus prime.
 - P2-591 (agent A ; script dans `bench/`, aucune modification de `lib/`) : fini quand un tableau donne verdict, temps, mémoire et motif de refus pour 30 000 000 et 100 000 000 de codes en `Tj` littéral, `Tj` hexadécimal et `TJ`, graine explicite, chemin `ingestPdf`, `ulimit` noté.
+
+### P2-592 à P2-594 — Réserves des agents A et C (décision 123)
+
+- P2-592 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : fini quand S1 (taille 0 puis `q q`, formulaire `Q`) et S2 (couleur, même schéma) de la sonde de #965, et leurs variantes par CharProc Type3 et cellule de motif, sont refusés en moins de 1 s ; R01 à R04 de #965 restent refusés ; les 46 PDF sains de P2-547 et P2-563 gardent leur verdict ; coût conforme à la décision 100.
+- P2-593 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : règle 4 de CLAUDE.md. Fini quand un texte affiché en taille 0 dans un formulaire partagé sans /Resources est extrait ou refusé avec le motif `texte_taille_nulle` ; les 46 PDF sains gardent leur verdict.
+- P2-594 (agent A ; `LIMITES.md`) : fini quand le motif `texte_taille_nulle` a sa ligne (ce qui est refusé, exemple synthétique, PR #976, décision 123), sans promesse nouvelle ni nom de prospect.
