@@ -4326,6 +4326,117 @@ derrière les trois types est « dossier » (2 témoins par type).
 **Décision.** Sur-masquage accepté au titre du principe 0 ; **aucune règle qui retire du masquage n'est inscrite**
 (décisions 94 et 107). Pas de correction proposée ici : c'est une décision du mainteneur, comme pour #945.
 
+### Fusions du matin du 12 décembre 2026, suite : sur-masquage de #953 et de #963 (P2-586, décision 120)
+
+La décision 120 accepte, au titre du principe 0, le sur-masquage de #953 (P2-569 : « institut », « maison de retraite »,
+« établissement » + « entre X et Y ») et de #963 (P2-575 : mot capitalisé après « et » ou « ou » qui suit un nom déjà
+masqué). Chaque ligne donne sa forme, un exemple synthétique, le taux relevé, la PR et la décision. **Aucune promesse
+nouvelle** : une forme qui n'est pas écrite ici comme masquée ne l'est pas, et une forme écrite ici n'est pas garantie de
+l'être (listes de mots et gabarits fixes). Tous les exemples sont inventés. Chemin mesuré partout : `Ecluse.redact` sans
+option, c'est-à-dire ce que reçoit le LLM. Les phrases d'exemple de cette page ont été rejouées sur `main` (`5136cfc`) ;
+les taux viennent des deux PR et de leurs sondes indépendantes et ne sont pas rejoués. Le texte reste restaurable
+(`Ecluse.restore` exact sur les 900 + 486 cas des sondes de #953 et les 433 de #963) : le LLM reçoit un jeton à la place
+du mot.
+
+**Lire les taux.** « Faux positif nouveau » = masqué sur la tête de la PR, lisible sur sa base, dans un témoin fabriqué
+sans donnée personnelle. Les familles sont de 10 à 30 cas : un taux dit ces mots et ces gabarits, pas le français, et pas
+un dossier réel. Les deux sondes n'ont trouvé **aucune régression** (aucun caractère masqué sur la base ne passe en clair
+sur la tête) et **aucune restauration fausse**. Les critères chiffrés des fiches sont tenus pour les gains (#953 : 30
+témoins sur 30 par forme ; #963 : 24 listes sur 24), mais **les corpus des fiches ne contiennent pas les mots ci-dessous**.
+Garde de couverture des deux PR : 0 document moins masqué, 0 plus masqué, 493 478 identiques ; **aucun corpus du dépôt
+ne contient ces formes**, la garde ne voit donc ni le gain ni ces faux positifs. #953 ne tient pas le critère « mots d'usage
+hors liste non aggravés » de sa fiche (voir K1) : c'est un choix du mainteneur (décision 120), non une erreur de mesure.
+
+#### K. Sur-masquage de #953 : « institut », « maison de retraite », « établissement » + « entre X et Y » (P2-569, décision 120)
+
+Contexte. #953 masque le type et ce qui suit « entre » jusqu'à « et Y » (X et Y compris), en casse normale, en minuscules
+et en capitales. Avant elle, ces trois types n'étaient pas lus (« foyer entre X et Y » l'était, par la prolongation de
+P2-544). Les gardes de la règle écartent des **listes fermées** (durées, nombres en lettres, sigles connus, groupes, mots
+d'usage de la liste, jours, mois, civilités, étiquettes de formulaire en tête de X ou Y, nom de voie) ; tout autre mot de
+part et d'autre de « et » est lu comme un lieu. Aucune garde ne lit le sens de « entre » : verbe ou préposition, la règle
+ne le distingue pas. Principe 0 : un nom d'établissement laissé en clair (« maison de retraite entre Loue et Doubs » :
+9 cas sur 9 en minuscules avant #953) pèse plus que ces mots. C'est un sur-masquage **nouveau** de `main`, pas un effet
+ancien : sur la base, rien de ces phrases n'était masqué.
+
+| # | Forme | Exemple synthétique (rejoué sur `main` à `5136cfc`) | PR, tâche | Décision | Taux (sondes de #953) |
+|---|---|---|---|---|---|
+| K1 | **Mots d'usage hors liste** de part et d'autre de « et » | « l'institut entre théorie et pratique est fermé. » → `l'[ETABLISSEMENT_1] est fermé.` ; « un établissement entre hôpital et domicile, au calme. » → `un [ETABLISSEMENT_1], au calme.` | #953 (P2-569) | 120 | PR, par type : 12/12 pour chacun des 3 types ; sonde 1 : 30/30 textes en minuscules (120/180 mots, 66,7 %) et 25/30 en capitales (100/180, 55,6 %) ; lot de témoins 14/24 (58 %) ; sonde 2 : 16/24 (67 %). **Critère de la fiche (« non aggravés ») non tenu** |
+| K2 | **« entre » verbe**, suivi d'un adverbe ou d'une locution, puis « et » | « L'institut entre lentement et sûrement dans la démarche qualité. » → `L'[ETABLISSEMENT_1] dans la démarche qualité.` ; « L'établissement entre ici et maintenant… » | #953 (P2-569) | 120 | 10/12 (83 %) ; sonde 2 : « entre eux et nous », « entre autres et surtout » masqués aussi |
+| K3 | **Sigle** hors liste, ou sigles de formation | « UN INSTITUT ENTRE ORS ET URPS POUR LA COORDINATION. » → `UN [ETABLISSEMENT_1] POUR LA COORDINATION.` ; « L'institut entre IFSI et IFAS organise les cours. » | #953 (P2-569) | 120 | sondes 1 : 18/18 en minuscules (72/108 mots, 66,7 %), 15/18 en capitales ; lot de témoins 6/24 (25 %) ; sonde 2 : 2/20 (10 %) ; sigles de la liste (« CHU et EHPAD ») : 0 |
+| K4 | **Étiquette de formulaire** comme borne | « formulaire de l'institut entre nom et prénom à remplir. » → `formulaire de l'[ETABLISSEMENT_1] à remplir.` ; « entre patient et résident », « médecin et infirmier », « sexe et âge » | #953 (P2-569) | 120 | 5/12 (42 %) ; sonde 2 : 8/20 (40 %) |
+| K5 | **Saison, mot composé** : le type est masqué avec les deux mots de part et d'autre, quelle que soit leur nature | « fermeture de la maison de retraite entre été et automne pour travaux. » → `fermeture de la [ETABLISSEMENT_1] pour travaux.` ; « sous-établissement entre gare et port. » → `sous-[ETABLISSEMENT_1].` | #953 (P2-569) | 120 | jours et mois : 2/24 (« été », « automne ») ; « sous-établissement » : 1/12 ; autres voisins graphiques (« établissements », « institution », « rétablissement ») : 0 |
+| K6 | **Commune réelle** de part et d'autre : masquée sous `[ETABLISSEMENT`, pas sous `[ADRESSE` | « un institut entre Vesoul et Lure accueille des adultes. » → `un [ETABLISSEMENT_1] accueille des adultes.` | #953 (P2-569) | 120 | 12/12 mal typés (type `etablissement` au lieu du quasi-identifiant lieu) |
+| K7 | **Le type absorbe un voisin de ligne** et le jeton de l'étiquette change autour | « Institut entre cours et stages⏎Tél 06 41 27 93 58 » → `[ETABLISSEMENT_1]⏎Tél [TELEPHONE_1]` (l'étiquette « Tél » reste lisible, la donnée est masquée) ; « Prénom : institut entre eux et nous » → `Prénom : [NOM_1] [ETABLISSEMENT_1]` (#956 lit « institut » comme un nom, puis #953 lit le reste) | #953 (P2-569), #956 (P2-568) | 120 | sonde 2 : étiquette suivie de sa donnée 4/20 (20 %) ; l'étiquette elle-même n'est jamais masquée par #953 |
+
+**Conséquence.** Rien de ce que `main` masquait ne passe en clair. Le LLM ne voit plus ni le type ni les deux mots qui
+suivent « entre » ; il reçoit un jeton `[ETABLISSEMENT_n]` à la place d'un verbe, d'un adverbe, d'une étiquette ou d'une
+commune. Les mots d'usage **de la liste** (« midi et deux », « ville et campagne », jours, mois, nombres en lettres,
+durées) ne sont pas masqués : « l'institut entre midi et deux, mme perrin. » → `l'institut entre midi et deux, [NOM_1].`
+(rejeu sur `main`).
+
+**Reste en clair, hors de la règle** (fuites anciennes, pas du sur-masquage ; identiques sur la base, sondes de #953) :
+le nom ou le prénom qui suit « et Y » sans civilité (« établissement entre clairfonds et rouvenne grandperrin lucie » →
+`[ETABLISSEMENT_1] grandperrin lucie`, rejeu sur `main`) ; le même nom sur la ligne suivante (« maison de retraite entre
+vaudrelle et morvanche⏎boillotat jeanne » → `[ETABLISSEMENT_1]⏎boillotat jeanne`) ; l'étiquette de formulaire dans Y
+(« institut entre morvaine et Nom Vernoux Prénom Odile. » → `[ETABLISSEMENT_1] Vernoux [NOM_1].` : « Vernoux » reste en
+clair, « Nom » et « Prénom » partent dans le jeton) ; une URL en Y (« institut entre morvaine et www.vernoux-odile.fr »
+reste en clair, la règle ne s'applique pas) ; la civilité en Y en capitales (« INSTITUT ENTRE MME PERRICHON ET M.
+BOILLOTAT » → `INSTITUT ENTRE [NOM_1]. BOILLOTAT`, « BOILLOTAT » en clair) ; le code postal seul après la forme.
+Aucune règle qui retire du masquage n'est inscrite (décisions 94 et 107). La seule piste de la PR pour K1 (exiger une commune
+connue en X ou Y) est un lexique et une perte de rappel : décision du mainteneur, non prise.
+
+#### L. Sur-masquage de #963 : mot capitalisé après « et » ou « ou » qui suit un nom masqué (P2-575, décision 120)
+
+Contexte. #963 masque le mot capitalisé qui suit « et » ou « ou » (en minuscules) **juste après un nom déjà masqué**,
+et au plus deux mots capitalisés de plus (nom à deux mots). Liste de proche en proche (« A, B et C », « A et B et C »).
+Mots écartés par listes fermées : jours, mois, sigles, communes de la liste, civilités, types d'établissement,
+organismes, mots neutres, fêtes du calendrier et mots de raison sociale (« Associés », « Fils », « Cie »). Tout autre mot
+capitalisé est masqué comme un `nom` : rien ne distingue « Mme Brisemotte et Ferrandou » de « Mme Brisemotte et Urgent ».
+La règle n'a pas de lexique des mots courants, des marques ni des pathologies. Principe 0 : le dernier nom d'une liste
+laissé en clair (« Mme Brisemotte et Ferrandou » : 0/24 masqués sur `main`, 24/24 sur la tête) pèse plus que ces mots.
+Le lien n'est lu qu'en minuscules : « ET » et « Et » ne déclenchent rien, donc **aucun faux positif en capitales** dans
+la sonde.
+
+| # | Forme | Exemple synthétique (rejoué sur `main` à `5136cfc`) | PR, tâche | Décision | Taux (sonde de #963, casse normale) |
+|---|---|---|---|---|---|
+| L1 | **Mot courant capitalisé** (début de phrase, titre, intitulé) | « Entretien prévu par Mme Brisemotte et Urgent. » → `Entretien prévu par [NOM_1] et [NOM_2].` ; « Important », « Conclusion », « Remarque », « Objet », « Suite », « Résultat », « Rappel », « Information » | #963 (P2-575) | 120 | 9/14 (64 %) |
+| L2 | **Logiciel ou marque** | « … et Doctolib. » → `… et [NOM_2].` ; « Google », « Excel », « Teams », « Outlook », « Zoom », « Copilot », « Word » | #963 (P2-575) | 120 | 8/10 (80 %) |
+| L3 | **Pathologie** : une donnée de santé masquée sous un type de personne | « … et Alzheimer. » → `… et [NOM_2].` ; « Parkinson », « Covid », « Crohn », « Asperger », « Down », « Charcot », « Huntington », « Basedow », « Lyme » | #963 (P2-575) | 120 | 10/10 (100 %) |
+| L4 | **Collectif, pronom, fête composée** hors des listes | « … et Collaborateurs. » → `… et [NOM_2].` ; « Entourage », « Voisins » ; « Moi » ; « Mardi-Gras » | #963 (P2-575) | 120 | raison sociale et famille 3/12 (25 %) ; pronoms et quantifieurs 1/10 (« Moi ») ; fêtes 1/10 (« Mardi-Gras ») |
+| L5 | **Commune, établissement** : masqués, mais sous `[NOM`, pas sous `[ADRESSE` ni `[ETABLISSEMENT` | « Entretien prévu par Mme Brisemotte et Ornans. » → `… et [NOM_2].` ; « Belfort » ; « et Maison Saint-Joseph » | #963 (P2-575) | 120 | communes petites 10/10 mal typées, grandes 1/10 (« Belfort »), établissements 3/10 ; faux positif au sens strict : 0 |
+| L6 | **Étiquette de formulaire** suivie de sa donnée : l'étiquette est lue comme le dernier nom, la donnée reste masquée par son détecteur | « Coordonnées de Mme Brisemotte et Adresse 12 rue des Lilas. » → `… et [NOM_2] [ADRESSE_1].` ; « … et Tél 06 12 34 56 78. » → `… et [NOM_2] [TELEPHONE_1].` ; « Mail », « Portable », « Domicile », « Téléphone », « Courriel », « Fax », « Contact », « Nir », « Date de naissance » | #963 (P2-575) | 120 | 24/24 (100 %), espace simple et insécable |
+| L7 | **Étiquette avalée après un vrai nom** : le nom est gagné, l'étiquette ou le mot qui le suit part dans le même jeton | « Mme Brisemotte et Ferrandou Né le 04/11/1948. » → `[NOM_1] et [NOM_2] le [DATE_NAISSANCE_1].` (« Né » absorbé) ; « … Ferrandou Tél 06 12 34 56 78. » → `… [NOM_2] [TELEPHONE_1].` ; « … Ferrandou Chambre 12 Pavillon Est. » → `[NOM_2] 12 Pavillon Est.` (« Chambre » absorbé) | #963 (P2-575) | 120 | sonde : « Né », « Tél », « Nir », « Adresse », « Domicile », « Finess », « Iban », « Rpps », « Chambre », « Lieu-dit » ; pas de taux (gabarits non répétés par famille) |
+| L8 | **Nom suivi d'une commune ou d'une voie** : l'empan ajouté prend jusqu'à deux mots, l'adresse proche est mal typée | « Mme Brisemotte et Ferrandou Grande Rue 25290 Ornans. » → `[NOM_1] et [NOM_2] [ADRESSE_1].` (« Grande Rue » dans le jeton nom) ; « … Ferrandou Ornans le 12/03. » → `[NOM_2] le 12/03.` | #963 (P2-575) | 120 | 3 cas mal typés sur 44 en R3 |
+
+Familles à 0 sur la sonde : jours et mois (0/19), témoin sans nom avant « et » (0/14), sigles (0/10), professions (0/10) ;
+tout le tableau en capitales (0 sur chaque famille).
+
+**Conséquence.** Rien de ce que `main` masquait ne passe en clair. Le LLM ne voit plus le mot (« Urgent »,
+« Doctolib », « Alzheimer ») ni, pour L6 à L8, l'étiquette ou le mot de voisinage ; un lieu ou une maladie est pseudonymisé
+comme une personne. **L3 est le cas le plus sensible** : une pathologie citée après le nom d'une personne (« Mme X et
+Alzheimer ») est remplacée par un jeton de personne : le LLM ne voit plus le nom de la maladie, et le jeton ne porte
+pas d'information sur elle. La restauration reste exacte.
+
+**Reste en clair, hors de la règle** (fuites anciennes, pas du sur-masquage ; identiques sur la base, sonde de #963, rejeu
+sur `main`) : l'**ancre elle-même non masquée** (« Présents : Josiane Brisemotte et Lampourdin. » en clair en entier : sans
+`prenomsInsee`, `Josiane Brisemotte` n'est pas lu, donc la règle ne se déclenche pas ; 20 cas de la sonde ont cette
+ancre) ; l'**ancre lue en minuscules** (« vu avec mme brisemotte et Ferrandou. » → `vu avec [NOM_1] et Ferrandou.`) ; la
+**virgule** (« Présents : Mme Brisemotte, Ferrandou et Quenouillet. » → `[NOM_1], Ferrandou et Quenouillet.`) ; « et/ou »
+(« Mme Brisemotte et/ou Ferrandou. » : « Ferrandou » en clair) ; « et FERRANDOU » en capitales (« Mme Brisemotte et
+FERRANDOU. » : en clair) ; le saut de ligne autour de « et » ; les particules (« D'Almeyrac », « Le Gouarnec », « de La
+Ferrandière », « Van Der Ferren ») ; « et sa fille Ferrandou » ; un troisième nom après une virgule (« Mme Brisemotte et Ferrandou, Quenouillet et Bardanou. » : « Ferrandou » gagné, « Quenouillet » et « Bardanou » en clair) ;
+le nom perdu par un conflit avec une adresse (« Mme Brisemotte et Ferrandou Rue Pasteur 25000 Besançon. » →
+`[NOM_1] et Ferrandou [ADRESSE_1].` : l'ajout perd contre l'adresse et « Ferrandou » reste en clair). Aucune règle qui
+retire du masquage n'est inscrite (décisions 94 et 107).
+
+**Ce que ces deux parties ne disent pas.** Les mesures viennent de gabarits courts, de listes de mots fixes et de noms
+inventés ; aucun texte réel n'a été essayé (règle 1), et la fréquence de ces formes dans un dossier réel n'est pas
+mesurée. Le coût en temps des deux règles sur de gros textes n'est pas mesuré à part. Les taux de #953 (900 et 486 cas) et
+de #963 (433 cas) ne se comparent pas entre eux : gabarits, familles et tailles diffèrent. Les deux sondes de #953 ne
+comptent pas pareil (« textes » ou « mots », cadres de phrase différents) : les deux sont donnés. Une ligne de #956
+(partie I) et une de #953 (K7) se superposent sur « Prénom : institut… » : le jeton nom vient de #956, le jeton
+établissement de #953.
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**
