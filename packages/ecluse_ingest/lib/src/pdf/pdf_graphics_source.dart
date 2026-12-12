@@ -1349,11 +1349,14 @@ final class _Open implements PdfOpenDocument {
     // passages de texte qu'elle émet, rejeux de formulaires et de cellules
     // compris (le plus grand des deux).
     var strings = contentStrings;
+    // Codes affichés en police Type3, rejeux compris (P2-609).
+    var type3Codes = 0;
     if (type3Named.isNotEmpty || formBytes.isNotEmpty) {
-      final (:tokens, :shows, :chars) = _executedTokens(
+      final (:tokens, :shows, :chars, :glyphShows) = _executedTokens(
           parts, contentTokens, resources, formBytes, sizes, tokensOf);
       executed = max(executed, tokens);
       strings = max(strings, _stringBase * shows + chars);
+      type3Codes = glyphShows;
     }
     // Budget du document (P2-602), après ceux de la page : une page qui
     // dépasse le sien garde son motif. Le même motif, car c'est le même
@@ -1368,6 +1371,7 @@ final class _Open implements PdfOpenDocument {
       pageTokens: pageTokens,
       strings: strings,
       formRuns: formRuns,
+      type3Codes: type3Codes,
     );
     _pagesCounted++;
     _work?.documentTokens = _documentTokens;
@@ -1434,23 +1438,47 @@ final class _Open implements PdfOpenDocument {
     required int pageTokens,
     required int strings,
     required int formRuns,
+    required int type3Codes,
   }) {
     final redrawn = executed > pageTokens ? executed - pageTokens : 0;
-    return executed + redrawn + _formRunTokens * formRuns + strings;
+    return executed +
+        redrawn +
+        _formRunTokens * formRuns +
+        strings +
+        _type3CodeTokens * type3Codes;
   }
+
+  /// Poids de plus de chaque code affiché en police Type3 dans le budget du
+  /// document (P2-609, sonde de #999, 2e passage).
+  ///
+  /// Pourquoi : un code Type3 ne pesait que son octet de chaîne, environ une
+  /// unité, et l'exécution de sa procédure une fois par état (#943). Or la
+  /// bibliothèque refait pour chaque code le placement du glyphe gardé et
+  /// l'extraction de son caractère : environ 0,5 µs (mesure de #971, et
+  /// sonde : 200 pages de 40 000 codes lues en 4,2 s), soit deux unités de
+  /// 0,25 µs. Trois unités de plus, quatre en tout, comptent large d'un
+  /// facteur deux : la mesure de la PR (machine plus lente) donne 0,77 µs
+  /// par code, et le plafond du document doit valoir 2 s sur une machine
+  /// plus lente que celle de la mesure. Avec ce poids, une page de 40 000
+  /// codes pèse environ 160 000 unités : le plafond est atteint avant la
+  /// 51e page. Une page de 3 000 codes (police bitmap d'un export ancien)
+  /// pèse 12 000 unités : 200 pages restent lues.
+  static const int _type3CodeTokens = 3;
 
   /// Exécution à blanc de la page ([PdfExecutedTokens], P2-564) sur les
   /// contenus mesurés par [_checkDecodedSize] : renvoie les lexèmes
   /// exécutés de la page, ré-exécutions et rabais compris, et ses passages
-  /// de texte avec leurs caractères (P2-602).
-  ({int tokens, int shows, int chars}) _executedTokens(
+  /// de texte avec leurs caractères (P2-602), et ses codes Type3 (P2-609).
+  ({int tokens, int shows, int chars, int glyphShows}) _executedTokens(
       List<Uint8List> parts,
       int contentTokens,
       CosObject? resources,
       Map<CosStream, Uint8List?> formBytes,
       Map<CosStream, int> sizes,
       Map<CosStream, int> tokensOf) {
-    if (resources is! CosDictionary) return (tokens: 0, shows: 0, chars: 0);
+    if (resources is! CosDictionary) {
+      return (tokens: 0, shows: 0, chars: 0, glyphShows: 0);
+    }
     final cos = _doc.cos;
     // Procédure de glyphe mesurée plus tôt par un autre chemin (programme de
     // police, formulaire) : décodée une fois de plus sous le plafond de la
@@ -1484,7 +1512,12 @@ final class _Open implements PdfOpenDocument {
       glyphsFill: (font) => fill[font] ??= _fontHasOutlines(cos, font),
     );
     count.run(_joinedBytes(parts), contentTokens, resources);
-    return (tokens: count.tokens, shows: count.shows, chars: count.chars);
+    return (
+      tokens: count.tokens,
+      shows: count.shows,
+      chars: count.chars,
+      glyphShows: count.glyphShows,
+    );
   }
 
   /// Opérateur `BI` (image en ligne) isolé par des blancs.
