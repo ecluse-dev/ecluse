@@ -679,6 +679,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-609 | code | PDF : budget par document contourné par les polices Type3 (refus à 4,2 et 5,8 s, ou lecture en 4,0 s au plafond ; sonde de #999, 2e passage) | P2-602 | fusionnée |
 | P2-610 | code | PDF : ombres `sh` à fonction PostScript lues en 26 s sur 60 pages et 9 s sur une page (défaut ancien, sonde de #999) | P2-602 | à faire |
 | P2-611 | code | PDF : changements de police répétés lus en 20 s sur 20 pages (défaut ancien, sonde de #999) | P2-602 | fusionnée |
+| P2-612 | code | `prenomsInsee` actif par défaut dans `Ecluse.redact` (décision 132 du mainteneur) : effectifs de l'INSEE chargés par la bibliothèque elle-même, seuil de 20 naissances, paires exclues (P2-150) conservées | P2-595 | à faire |
+| P2-613 | code | Masquer le nom de famille sans civilité placé devant un verbe, seul (« Girard a demandé… », #997) ou derrière un nom masqué (« …a dit que Moreau a refusé », « Le Dr Haddad, Moreau a… », #1004) (décision 132 du mainteneur) | P2-612 | à faire |
+| P2-614 | doc | LIMITES.md et README : refléter P2-612 et P2-613 (taux avant/après, faux positifs acceptés, chemin `Ecluse.redact`) | P2-613 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4724,3 +4727,9 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 ### P2-609 à P2-611 — Réserve de l'agent C (décision 131)
 
 Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (compteurs, comme #993). Fini quand les PDF hostiles de la sonde de #999 (2e passage) pour la forme visée sont refusés avec motif en moins de 2 s ou lus sous le budget de la décision 100, que les 46 PDF sains, les 25 formulaires du banc et les 13 documents sains longs gardent leur verdict de `main`, et que le coût tient la décision 100. Décision 118 : en cas de conflit, garder les refus prime.
+
+### P2-612 à P2-614 — Décisions du mainteneur sur les noms (décision 132)
+
+- P2-612 (agent B ; `packages/ecluse_redact/lib/`, `packages/ecluse_reference/` si l'actif doit y être exposé, tests, `bench/`) : fini quand `Ecluse.redact` sans argument masque « Prénom INSEE + Nom » comme avec l'option aujourd'hui (taux de #994 : au plus 1 % en clair sur ses 240 textes, graine 42), que l'appelant peut toujours désactiver l'option, que les paires exclues de P2-150 restent en clair, que la garde de couverture montre 0 document moins masqué et que les faux positifs ajoutés sur les corpus de `etat.sh` sont comptés et listés dans la PR. Aucune dépendance nouvelle. Si la bibliothèque ne peut pas charger l'actif sans l'application (décision P2-151), s'arrêter et ouvrir la PR « bloqué » avec la solution proposée (par exemple une table générée en Dart).
+- P2-613 (agent B ; `packages/ecluse_redact/lib/src/heuristics/`, tests, `bench/`) : règle qui AJOUTE du masquage. Fini quand les formes `a_demande` de #997 et `que_nom`, `apres_virgule` de #1004 sont masquées (au plus 5 % en clair, au moins 20 textes par forme, graine 42), que la garde de couverture montre 0 document moins masqué, et que les faux positifs ajoutés sont mesurés avant/après sur les quatre corpus de #997 (attendu : 2,2 à 2,6 % des documents, rôles en début de phrase), listés dans la PR et acceptés au titre du principe 0.
+- P2-614 (agent A ; `LIMITES.md`, `README.md`) : fini quand les lignes « prénom absent des listes » et « nom seul sans civilité » donnent les taux après P2-612 et P2-613 et les faux positifs acceptés, sans promesse nouvelle ni nom de prospect.
