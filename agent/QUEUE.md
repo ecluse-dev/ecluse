@@ -665,6 +665,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-595 | mesure | Prénom absent des listes d'Écluse devant un nom (« Anouar Blanchard » en clair, mesure #975) : taux d'inconnus sur la liste INSEE des prénoms déjà présente dans `bench/`, taux en clair sur Ecluse.redact | P2-584 | à faire |
 | P2-596 | doc | LIMITES.md : sur-masquage accepté de #973 (mot capitalisé juste après « établissement » : mots d'usage, sigles, débuts de phrase, étiquettes) | P2-585 | à faire |
 | P2-597 | mesure | Nom de famille seul sans civilité (« Girard a demandé… », environ 95 % en clair selon #975) : taux par famille de noms et coût en faux positifs d'un masquage, avant toute décision du mainteneur | P2-584 | à faire |
+| P2-598 | code | PDF : cellule de motif dont la police a une /ToUnicode qui associe un octet à 100 à 1 000 unités, rejouée sur ~4 000 carreaux, lue en 6,8 à 10,6 s (sonde de #980, défaut ancien) : compter les unités produites, pas les octets | P2-588 | à faire |
+| P2-599 | code | PDF : pertes de texte anciennes sans refus (sonde de #983) : formulaire appelé depuis une cellule de motif sans /Resources jamais rendu ; texte sans `Tf` dans une CharProc Type3 | P2-593 | à faire |
+| P2-600 | doc | LIMITES.md : refus `malforme` d'un `Q` orphelin dans un formulaire, un glyphe Type3 ou une cellule de motif (#986, 11/11 PDF sans piège de cette forme refusés) et plafond de 2 000 000 d'affichages Type3 par page (#978) | P2-592 | à faire |
+| P2-601 | code | Test de coût instable : `pdf_reexecutions_test.dart`, contournements de la pondération Type3, seuil de 1 s dépassé une fois en CI (1,34 s et 1,03 s) puis vert au rejeu ; rendre le test déterministe (compte d'opérations ou horloge virtuelle) sans affaiblir ce qu'il garde | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4680,3 +4684,10 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 - P2-595 (agent B ; script dans `bench/`, aucune modification de `lib/`) : fini quand un tableau donne, pour une graine explicite, la part des prénoms de la liste INSEE déjà versionnée dans `bench/` qu'Écluse ne connaît pas, et le taux en clair de « Prénom inconnu + Nom » sur `Ecluse.redact` (au moins 20 textes par forme : même ligne, début de phrase, après virgule). Aucune donnée réelle de personne ; aucune dépendance nouvelle.
 - P2-596 (agent A ; `LIMITES.md`) : fini quand chaque famille sur-masquée des deux passages de la sonde de #973 a une ligne (forme, exemple synthétique, taux, PR, décision 124), sans promesse nouvelle ni nom de prospect.
 - P2-597 (agent B ; script dans `bench/`, aucune modification de `lib/`) : fini quand un tableau donne, graine explicite, le taux en clair d'un nom de famille seul sans civilité, par famille (nom rare, nom aussi mot courant, nom aussi commune), et le nombre de faux positifs qu'un masquage « mot capitalisé devant un verbe » coûterait sur le corpus de référence. Rien n'est corrigé : la décision revient au mainteneur (relire d'abord DECISIONS.md et LIMITES.md).
+
+### P2-598 à P2-601 — Réserves des agents A et C (décision 125)
+
+- P2-598 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : fini quand la cellule à /ToUnicode expansive de la sonde de #980 est refusée avec motif en moins de 1 s ou lue sous le budget de la décision 100 ; S3 et S6 de #966 restent lus ; 46 PDF sains inchangés.
+- P2-599 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : règle 4. Fini quand les deux pertes de la sonde de #983 sont extraites ou refusées avec motif ; 46 PDF sains inchangés.
+- P2-600 (agent A ; `LIMITES.md`) : fini quand chaque refus a sa ligne (forme, exemple synthétique, taux mesuré par la sonde, PR, décision 125), sans promesse nouvelle ni nom de prospect.
+- P2-601 (agent C ; `packages/ecluse_ingest/test/pdf_reexecutions_test.dart`, et `lib/` seulement si un compteur doit être exposé aux tests) : fini quand le test ne dépend plus de l'heure murale, garde les mêmes PDF hostiles refusés, et passe 10 fois de suite.
