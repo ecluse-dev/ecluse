@@ -204,6 +204,9 @@ final class _Open implements PdfOpenDocument {
   /// Lexèmes exécutés des pages déjà jugées (P2-602).
   int _documentTokens = 0;
 
+  /// Pages jugées sans refus jusque-là (P2-602).
+  int _pagesCounted = 0;
+
   /// Poids d'une exécution de formulaire dans le budget du document, en
   /// lexèmes (P2-602).
   ///
@@ -217,7 +220,8 @@ final class _Open implements PdfOpenDocument {
   /// environ 3,7 µs par dessin, contre 0,33 à 0,37 µs par lexème pour des
   /// tracés lus directement. Un dessin vaut donc ici dix lexèmes : sans ce
   /// poids, deux pages de ce piège passaient sous le budget du document en
-  /// 2 s ou plus. Le budget de la page n'est pas changé.
+  /// 2 s ou plus. Le budget de la page n'est pas changé, et une page seule
+  /// n'est pas refusée par ce poids (voir [_checkDecodedSize]).
   static const int _formRunTokens = 10;
 
   /// Flux déjà comptés dans [_decodedTotal] (identité des objets).
@@ -1298,11 +1302,17 @@ final class _Open implements PdfOpenDocument {
     // dépasse le sien garde son motif. Le même motif, car c'est le même
     // compte, sommé ; la page n'est pas remise à la bibliothèque. Chaque
     // exécution de formulaire y pèse [_formRunTokens] lexèmes de plus.
+    //
+    // La première page n'est jugée que par ses propres budgets : le budget
+    // du document ne change le verdict d'aucun document d'une page (un
+    // éventail de 111 110 formulaires, lu en 0,6 s, pèse 2 030 000 avec le
+    // poids des dessins).
     _documentTokens += executed + _formRunTokens * formRuns;
     _work?.documentTokens = _documentTokens;
-    if (_documentTokens > _maxDocumentTokens) {
+    if (_pagesCounted > 0 && _documentTokens > _maxDocumentTokens) {
       throw const PdfTooManyOperators();
     }
+    _pagesCounted++;
   }
 
   /// Exécution à blanc de la page ([PdfExecutedTokens], P2-564) sur les

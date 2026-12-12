@@ -183,10 +183,15 @@ void main() {
     final petit =
         List.generate(4, (_) => '${r.nextInt(595)} ${r.nextInt(842)} 3 2 re f')
             .join(' ');
-    test('198 700 dessins sur une page : refusée avant exécution', () {
+    test('198 700 dessins sur une page : lue (budgets de la page seuls)', () {
       final (code, w) = _ingere(_document(1, petit, 198700));
+      expect(code, startsWith('texte:Patient ZORGLUB Norbert'));
+      expect(w.pagesExtracted, 1);
+    });
+    test('198 700 dessins sur 2 pages : refusé à la 2e', () {
+      final (code, w) = _ingere(_document(2, petit, 198700));
       expect(code, _motif);
-      expect(w.pagesExtracted, 0);
+      expect(w.pagesExtracted, 1);
     });
     test('60 000 dessins : une page lue', () {
       final (code, w) = _ingere(_document(1, petit, 60000));

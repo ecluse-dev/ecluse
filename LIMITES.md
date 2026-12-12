@@ -4504,9 +4504,9 @@ Pourquoi : chaque page avait son budget, mais rien ne bornait leur somme. D'apr�
 synthétique au bord du budget (formulaire de 100 000 `n` dessiné 72 fois) se lit en 0,3 à 0,7 s : 20 pages identiques
 se lisaient en 7 à 8 s sans refus. Elles sont refusées en moins de 1 s (mesure de la PR, une machine à 2 cœurs). Les
 dix lexèmes par dessin viennent du surcoût fixe d'un `Do` (environ 3,7 µs mesurés, contre 0,33 à 0,37 µs par lexème de
-tracé) : sans eux, un petit formulaire dessiné 198 700 fois (première sonde de #982) se lisait en 1 s par page sous le
-budget. Une telle page est désormais refusée seule, avant exécution ; à 120 000 dessins, une page est lue (0,6 s), deux
-ne le sont plus.
+tracé) : sans eux, un petit formulaire dessiné 198 700 fois (première sonde de #982), lu en 1 s par page, tenait deux
+pages sous le budget. La première page n'est jugée que par ses propres budgets : aucun document d'une page ne change de
+verdict, et une telle page seule reste lue en 1 s environ ; c'est la deuxième qui est refusée.
 
 Ce que ce plafond ne fait pas : le tracé ouvert redessiné de la même sonde reste à environ 200 Mo sur une page (il
 borne le nombre de pages lues, pas la mémoire d'une page), et il ne compte pas les affichages de glyphes Type3, dont le
@@ -4514,7 +4514,7 @@ plafond (ci-dessous) reste par page.
 
 Écarts connus, refus motivés (décision 100) : un document de dessins vectoriels de 1 Mio de tracé par page (environ
 408 000 lexèmes, cas L10 de la sonde de #797) est lu jusqu'à 4 pages et refusé à partir de 5, alors qu'il se lisait en
-0,7 s pour 5 pages et 6 s pour 40 ; plus largement, tout document de plus de 2 000 000 de lexèmes, sain ou non, est
+0,7 s pour 5 pages et 6 s pour 40 ; plus largement, tout document de plusieurs pages et de plus de 2 000 000 de lexèmes, sain ou non, est
 refusé. Les 46 PDF sains de P2-547 et P2-563 sont au plus à 600 000 lexèmes (une page de 200 000 tracés), les
 formulaires de `bench/mesure_formulaires_traces.py` à 640 000, 200 pages de texte courant à environ 29 000 : tous
 gardent leur verdict. Aucune mesure sur de vrais documents.
