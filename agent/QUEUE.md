@@ -673,6 +673,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-603 | code | Tests de coût à l'horloge murale dans `ecluse_ingest` (seuil de 1 s) qui échouent au hasard en CI (1,03 à 1,34 s : `pdf_reexecutions_test`, `pdf_formulaires_redessines_test`) : les juger par compteur comme #988, et couvrir la réserve M1 de sa sonde (exécution par la bibliothèque avant la marche) | P2-601 | fusionnée |
 | P2-604 | code | PDF : pertes de texte anciennes sans refus relevées par la sonde de #990 : motif imbriqué choisi depuis une cellule sans /Resources, police Type3 sans /Differences, motif de trait | P2-599 | à faire |
 | P2-605 | code | PDF : la garde M1 de #993 ne couvre que l'entrée `PdfTextExtractor` ; une exécution anticipée par `PdfInterpreter` (M1e de sa sonde) passe sur une page légère | P2-603 | à faire |
+| P2-606 | mesure | Nom collé derrière un nom masqué dans la même phrase (« Le Dr Haddad a dit que Moreau a refusé… » : second nom en clair, 1 phrase sur 5 de la table de voisins de #997) : taux par forme | P2-597 | à faire |
+| P2-607 | doc | LIMITES.md : chiffrer le prénom absent des listes devant un nom (92,9 % en clair sans option, 0,4 % avec `prenomsInsee`, #994) et le nom de famille seul sans civilité (100 % hors « a confirmé », #997) ; corriger les renvois « non fusionnée » périmés (#983, #986) | P2-597 | à faire |
+| P2-608 | mesure | Mots d'usage hors liste après « établissement » (30 mots de la sonde de #973) rejoués sur `main` avec `Ecluse.redact` : taux inscrit dans `bench/` et ligne EM1 de LIMITES.md | P2-596 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4708,3 +4711,9 @@ n'AJOUTE que des refus ou du masquage, et garde le comportement de `main` partou
 
 - P2-604 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : règle 4. Fini quand les trois pertes de la sonde de #990 sont extraites ou refusées avec motif ; les 46 PDF sains gardent leur verdict ; aucun refus nouveau sur les familles de témoins de cette sonde au-delà de 10 %.
 - P2-605 (agent C ; `packages/ecluse_ingest/`, tests) : fini quand le mutant M1e de la sonde de #993 (exécution anticipée par `PdfInterpreter`) est détecté par un test sans horloge, en plus de M1 ; les mêmes PDF hostiles restent refusés.
+
+### P2-606 à P2-608 — Réserves des agents A et B (décision 129)
+
+- P2-606 (agent B ; script dans `bench/`, aucune modification de `lib/`) : fini quand le taux en clair du second nom est donné par forme (civilité + nom puis « que Nom a… », après « et », après virgule), au moins 20 textes par forme, graine explicite, chemin `Ecluse.redact`.
+- P2-607 (agent A ; `LIMITES.md`) : fini quand chaque limite a sa ligne (forme, exemple synthétique, taux, PR, décision 129) et que les renvois périmés citent la PR fusionnée, sans promesse nouvelle ni nom de prospect.
+- P2-608 (agent A ; `bench/`, `LIMITES.md`) : fini quand le taux et la liste des mots sont dans `bench/` (graine explicite) et que la ligne EM1 de LIMITES.md est à jour.
