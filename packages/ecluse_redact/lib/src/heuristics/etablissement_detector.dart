@@ -214,7 +214,9 @@ final class EtablissementDetector implements EntityDetector {
   /// n'agit que là où aucune autre entité n'a déjà lu le type.
   static const List<String> _typesEnMinuscules = [
     'hôpital', 'hopital', 'lycée', 'lycee', 'crèche', 'creche', //
-    'école', 'ecole', 'centre', 'collège', 'college', 'institut',
+    'école', 'ecole', 'centre', 'collège', 'college', 'institut', //
+    // P2-585 : « à l'établissement Les Tilleuls » restait en clair sur `main`.
+    'établissement', 'etablissement',
   ];
 
   /// Mots (formes normalisées) qui, seuls derrière un type de
@@ -252,6 +254,120 @@ final class EtablissementDetector implements EntityDetector {
     'veterinaire', 'familial', 'familiale', 'social', 'sociale', //
   };
 
+  /// Étiquettes de formulaire, civilités et mots d'ouverture de phrase
+  /// (formes normalisées) : en tête de ce qui suit « établissement », ils ne
+  /// commencent pas un nom (« établissement Adresse 12 rue… », « l'établissement
+  /// Depuis lundi »). Liste fermée, sans nom propre (P2-585, reprise 1).
+  static const Set<String> _tetesQuiNeNommentPas = {
+    'adresse', 'adresses', 'tel', 'telephone', 'mobile', 'fax', 'courriel',
+    'mail', 'email', 'nir', 'finess', 'siret', 'siren', 'rpps', 'adeli', //
+    'ville', 'commune', 'code', 'cp', 'date', 'nee', 'ne', 'contact', 'nom',
+    'prenom', 'responsable', 'directeur', 'directrice', 'adjoint', 'adjointe',
+    'numero', 'site', 'lieu', 'pays', 'departement', 'region', 'type',
+    'statut', 'reference', 'iban', 'bic', 'naissance', 'age', 'sexe', //
+    'mme', 'm', 'mr', 'mlle', 'dr', 'pr', 'madame', 'monsieur', 'docteur',
+    'professeur', 'mademoiselle', 'recevant', 'accueillant', //
+    'depuis', 'selon', 'il', 'elle', 'ils', 'elles', 'on', 'nous', 'vous',
+    'je', 'tu', 'ce', 'cet', 'cette', 'ces', 'mon', 'ma', 'mes', 'son', 'sa',
+    'ses', 'notre', 'votre', 'leur', 'leurs', 'dans', 'pour', 'par', 'avec',
+    'sans', 'sous', 'sur', 'chez', 'apres', 'avant', 'pendant', 'lors',
+    'ensuite', 'puis', 'donc', 'mais', 'car', 'or', 'ni', 'si', 'quand',
+    'comme', 'ou', 'et', 'ainsi', 'aussi', 'alors', 'enfin', 'ici', 'voici',
+    'afin', 'suite', 'lorsque', 'tout', 'tous', 'toute', 'toutes', 'chaque',
+    'plusieurs', 'certains', 'aucun', 'aucune', //
+  };
+
+  /// Articles : ouvrent un nom à plusieurs mots (« Les Tilleuls ») mais ne sont
+  /// pas un nom seuls (« l'établissement Le directeur… »).
+  static const Set<String> _articlesDeTete = {
+    'le',
+    'la',
+    'les',
+    'l',
+    'un',
+    'une',
+    'des',
+    'du',
+    'de',
+    'd',
+  };
+
+  /// Terminaisons d'adjectifs d'usage (« Scolaire », « Bancaire », « Thermal »,
+  /// « Pénitentiaire », « Sanitaire »). Un mot ainsi terminé, dernier du nom,
+  /// décrit l'établissement et ne le nomme pas. Coût assumé : un nom propre
+  /// en -al ou -aire derrière « établissement » reste en clair (liste dans
+  /// LIMITES.md par la tâche de documentation).
+  static final RegExp _finAdjectif = RegExp('(?:aires?|al|ales?|iques?|'
+      'if|ive|ifs|ives|oires?|ien|ienne|iens|iennes|eux|euse)\$');
+
+  /// Terminaisons de participes et d'adjectifs (« Concerné », « Existant »,
+  /// « Précédent », « Actuel »), lues SEULEMENT quand le nom n'a qu'un mot : à
+  /// la fin d'un nom à plusieurs mots (« Les Quatre Vents ») elles ne disent
+  /// rien. Coût assumé : un nom propre seul en -é, -ant, -ent ou -el reste en
+  /// clair derrière « établissement ».
+  static final RegExp _finParticipe =
+      RegExp('(?:é|ée|és|ées|ant|ants|ent|ents|el|els)\$');
+
+  /// Mots d'usage seuls, sans terminaison parlante (liste fermée).
+  static const Set<String> _motsDUsageSeuls = {
+    'pilote',
+    'voisin',
+    'ouvert',
+    'ouverte',
+    'ferme',
+    'fermee',
+    'public',
+    'prive',
+    'privee',
+    'mere',
+    'pere',
+    'frere',
+    'soeur',
+    'ancien',
+    'ancienne',
+    'nouveau',
+    'nouvelle',
+    'principal',
+    'principale',
+    'concerne',
+    'cible',
+  };
+
+  /// Vrai si ce qui suit « établissement » peut être un nom d'établissement
+  /// (P2-585, reprise 1). Règle SOUSTRACTIVE sur l'ajout du type : elle ne
+  /// fait qu'écarter des lectures, jamais en créer. Ne lit que la forme ;
+  /// n'imprime jamais la valeur. Rejette : étiquette de formulaire, civilité
+  /// ou mot de phrase en tête ; sigle en capitales (2 à 6 lettres) en tête ;
+  /// article seul ; dernier mot adjectival ou d'usage. Un nom entre guillemets
+  /// est toujours accepté.
+  static bool _nomPlausibleApresEtablissement(String suite) {
+    final s = suite.trim();
+    if (s.isEmpty) return false;
+    if ('"«“'.contains(s[0])) return true;
+    final mots = s.split(RegExp('[ \\t]+')).where((m) => m.isNotEmpty).toList();
+    // « d'Aubrac », « l'Orme » : le connecteur collé s'écarte pour la tête.
+    final tete = _normalise(mots.first.split(RegExp("['’]")).last);
+    final teteBrute = mots.first.split(RegExp("['’]")).last;
+    if (_tetesQuiNeNommentPas.contains(tete)) return false;
+    if (RegExp('^[A-ZÀ-ÖØ-Þ]{2,6}\$').hasMatch(teteBrute)) return false;
+    if (mots.length == 1 && _articlesDeTete.contains(tete)) return false;
+    final fin = _normalise(mots.last.split(RegExp('[-\'’]')).last);
+    if (fin.length > 4 && _finAdjectif.hasMatch(fin)) return false;
+    if (mots.length == 1 &&
+        ((fin.length > 4 && _finParticipe.hasMatch(fin)) ||
+            _motsDUsageSeuls.contains(fin))) {
+      return false;
+    }
+    if (_motsDeCategorie.contains(fin) ||
+        _jourOuQualificatif.contains(fin) ||
+        _qualificatifsDeType.contains(fin) ||
+        fin == 'adjoint' ||
+        fin == 'adjointe') {
+      return false;
+    }
+    return true;
+  }
+
   /// Lectures de [_patternTypesNommes] qui n'ajoutent rien à [deja] : celles
   /// qui chevauchent une entité déjà lue, qui commencent dans un nom de voie
   /// (l'adresse garde la main) ou dont le « nom » n'est que des mots génériques
@@ -285,6 +401,13 @@ final class EtablissementDetector implements EntityDetector {
               _motsDeCategorie.contains(m) ||
               _motsGeneriquesNormalises.contains(m) ||
               _jourOuQualificatif.contains(m))) {
+        continue;
+      }
+      // P2-585 (reprise 1) : « établissement » est le mot le plus courant de
+      // la liste ; sans nom propre derrière, il précède des mots d'usage, des
+      // sigles, des étiquettes de formulaire. Filtre propre à ce type.
+      if ((type == 'établissement' || type == 'etablissement') &&
+          !_nomPlausibleApresEtablissement(nom.substring(type.length))) {
         continue;
       }
       if (mots.every((m) =>

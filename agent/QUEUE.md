@@ -652,7 +652,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-582 | mesure | PDF : formulaires sains riches en tracés (100 000 à 2 M lexèmes, dessinés 1 à 30 fois) : verdict sur main et temps avec budget levé | — | fusionnée |
 | P2-583 | mesure | PDF : coût d'affichages répétés d'un glyphe sous un même état (jusqu'à 10 millions de codes), mémoire et motif de refus | — | fusionnée |
 | P2-584 | mesure | Deuxième mention d'un nom isolé (« Anouar Benali a demandé… » en clair après une liste masquée) : taux de reprise en clair sur Ecluse.redact | — | à faire |
-| P2-585 | code | « établissement Les Tilleuls » (type en minuscules + nom) en clair sur main ; règle qui AJOUTE du masquage | — | à faire |
+| P2-585 | code | « établissement Les Tilleuls » (type en minuscules + nom) en clair sur main ; règle qui AJOUTE du masquage | — | fusionnée |
 | P2-586 | doc | LIMITES.md : sur-masquage accepté de #953 (mots d'usage, étiquettes, « entre » verbe) et de #963 (mots courants capitalisés après « et » ou « ou », marques, pathologies) | — | fusionnée |
 | P2-587 | code | PDF : texte affiché en taille 0 perdu sans motif (perte ancienne relevée par la sonde de #955) : refus explicite avec motif ou extraction | — | fusionnée |
 | P2-588 | code | PDF : texte rempli par un motif à texte refusé à tort (boîte inconnue comptée 4 096 carreaux dans `_paint(s, null)` sur le chemin `_show`, refus dès ~245 chaînes par page ; familles S6 6/10 et S3 2/10 de la sonde de #966) et chaînes longues dans la cellule toujours lues en 1,8 à 2,9 s | P2-580 | à faire |
