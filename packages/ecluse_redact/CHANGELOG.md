@@ -1,5 +1,24 @@
 # Changelog — ecluse_redact
 
+## Non publié
+
+**Changement de comportement par défaut (P2-615, décisions 132 et 133).**
+
+- `prenomsInsee` est **actif par défaut** dans `Ecluse.redact`, `Ecluse.detect`
+  et `Apercu.propose` : un prénom du fichier de l'INSEE absent de la liste
+  écrite à la main, d'effectif au moins égal à 20, suivi d'un patronyme
+  (« Souleymane Aubry »), est masqué. La table est compilée dans
+  `ecluse_reference` (`FirstNameFrequencies.integre()`), sans asset ni accès
+  disque ni application.
+- **Désactiver** : `prenomsInsee: PrenomsInsee.desactive` (sortie d'avant).
+  Effectifs ou seuil propres : `PrenomsInsee(effectifs, seuil: …)`, ou
+  `PrenomsInsee.integre(seuil: …)` (seuil au moins 20).
+- Des `detectors` fournis par l'appelant ne sont jamais complétés : sans
+  `prenomsInsee` explicite, rien n'est ajouté.
+- Le journal d'audit décrit désormais 19 détecteurs actifs (le détecteur des
+  prénoms s'ajoute) ; la description retombe sur leur nombre, au-delà de 200
+  caractères.
+
 ## 0.2.0
 
 **Rupture d'API (P2-193, décisions du 15 novembre dans `DECISIONS.md`).**

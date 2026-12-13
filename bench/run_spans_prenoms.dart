@@ -1,5 +1,5 @@
 // Mesure P2-595 : empans masqués par `Ecluse.redact` (ce que reçoit le LLM),
-// sans option (`defaut`), puis avec l'option `prenomsInsee` au seuil par
+// option désactivée (`defaut`, `PrenomsInsee.desactive` depuis P2-615), puis avec l'option `prenomsInsee` au seuil par
 // défaut (`prenoms_insee`). Un texte par ligne du corpus. Aucune correction.
 // La sortie ne contient que des positions et des types, jamais le texte.
 //
@@ -32,7 +32,12 @@ Future<void> main(List<String> args) async {
     if (ligne.trim().isEmpty) continue;
     final d = jsonDecode(ligne) as Map<String, dynamic>;
     final texte = d['text'] as String;
-    final defaut = await Ecluse.redact(texte);
+    // Depuis P2-615 l'option est active par défaut : « sans option » est
+    // désormais la désactivation explicite.
+    final defaut = await Ecluse.redact(
+      texte,
+      prenomsInsee: PrenomsInsee.desactive,
+    );
     final insee = await Ecluse.redact(texte, prenomsInsee: option);
     out.writeln(
       jsonEncode({

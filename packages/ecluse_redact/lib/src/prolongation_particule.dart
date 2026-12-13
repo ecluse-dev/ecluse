@@ -77,6 +77,27 @@ Future<T> sansProlongation544<T>(Future<T> Function() corps) =>
 Future<T> avecTemoin544<T>(Temoin544 t, Future<T> Function() corps) =>
     runZoned(corps, zoneValues: {_cleTemoin544: t});
 
+/// Clé de zone du témoin des prénoms de l'INSEE (reprise 1 de #1015).
+final Object _cleTemoinPrenoms = Object();
+
+/// Témoin : mis à vrai quand le détecteur des prénoms de l'INSEE a trouvé au
+/// moins une paire dans le texte (sans cela, la seconde lecture est inutile).
+class TemoinPrenomsInsee {
+  bool appliquee = false;
+}
+
+/// Signale que le détecteur des prénoms de l'INSEE a trouvé une paire (sans
+/// effet hors témoin).
+void signalePrenomsInsee() {
+  final t = Zone.current[_cleTemoinPrenoms];
+  if (t is TemoinPrenomsInsee) t.appliquee = true;
+}
+
+/// Exécute [corps] avec un témoin des prénoms de l'INSEE.
+Future<T> avecTemoinPrenoms<T>(
+        TemoinPrenomsInsee t, Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleTemoinPrenoms: t});
+
 /// Vrai si la règle P2-528 est éteinte dans la zone courante.
 bool regle528Eteinte() => Zone.current[_cleSans528] == true;
 
@@ -128,9 +149,17 @@ Future<T> avecTemoin<T>(TemoinProlongation t, Future<T> Function() corps) =>
 /// [tolere] : plages (début, fin) que la tête a le droit de laisser lisibles
 /// bien que main les masque (les mots refusés par P2-528, lisibles par choix) ;
 /// rien d'autre ne peut être démasqué.
+///
+/// [texteNoms] (reprise 1 de #1015) : quand il est donné et qu'un amas ne peut
+/// pas être pris tel quel de la tête (elle démasquerait un caractère de main),
+/// mais que **toutes** ses entités sont des NOM, l'amas devient un seul NOM qui
+/// couvre l'**union** des empans de main et de la tête. Sans cela, la paire
+/// « 2e prénom + patronyme » de l'INSEE (« Ange Dupuis »), qui chevauche la
+/// paire de prénoms de main (« Marie Ange »), obligeait à choisir l'un des
+/// deux : le prénom ou le patronyme restait en clair. L'union masque les deux.
 List<DetectedEntity> unionAdditive(
     List<DetectedEntity> main, List<DetectedEntity> tete,
-    {List<(int, int)> tolere = const []}) {
+    {List<(int, int)> tolere = const [], String? texteNoms}) {
   final tous = <(DetectedEntity, bool)>[
     for (final e in main) (e, false),
     for (final e in tete) (e, true),
@@ -152,7 +181,15 @@ List<DetectedEntity> unionAdditive(
     for (var k = i; k < j; k++) {
       (tous[k].$2 ? deTete : deMain).add(tous[k].$1);
     }
-    resultat.addAll(_recouvre(deTete, deMain, tolere) ? deTete : deMain);
+    if (_recouvre(deTete, deMain, tolere)) {
+      resultat.addAll(deTete);
+    } else if (texteNoms != null &&
+        deTete.isNotEmpty &&
+        [...deMain, ...deTete].every((e) => e.type == EntityType.nom)) {
+      resultat.add(_fusionNoms(texteNoms, deMain, deTete));
+    } else {
+      resultat.addAll(deMain);
+    }
     i = j;
   }
   return resultat;
@@ -181,4 +218,24 @@ bool _recouvre(List<DetectedEntity> a, List<DetectedEntity> b,
     if (!couvert) return false;
   }
   return true;
+}
+
+/// Un seul NOM qui couvre l'union des empans de [deMain] et [deTete] (un amas :
+/// ses empans se chevauchent, donc l'union est d'un seul tenant). La valeur est
+/// relue dans [texte] : le texte n'est jamais réécrit (invariant 3).
+DetectedEntity _fusionNoms(
+    String texte, List<DetectedEntity> deMain, List<DetectedEntity> deTete) {
+  final toutes = [...deMain, ...deTete];
+  final debut = toutes.map((e) => e.start).reduce((a, b) => a < b ? a : b);
+  final fin = toutes.map((e) => e.end).reduce((a, b) => a > b ? a : b);
+  final modele = deTete.first;
+  return DetectedEntity(
+    type: EntityType.nom,
+    start: debut,
+    end: fin,
+    value: texte.substring(debut, fin),
+    confidence: toutes.map((e) => e.confidence).reduce((a, b) => a > b ? a : b),
+    tier: modele.tier,
+    provenance: modele.provenance,
+  );
 }

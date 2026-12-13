@@ -76,13 +76,29 @@ void main() {
     }
   });
 
-  test('description du moteur construite par Écluse', () async {
+  test('description du moteur construite par Écluse (option désactivée)',
+      () async {
     final sink = InMemoryAuditSink();
     final journal = JournalAudit(sink: sink, horloge: _horloge);
-    await Ecluse.redact(_texte, journal: journal);
+    await Ecluse.redact(_texte,
+        journal: journal, prenomsInsee: PrenomsInsee.desactive);
     expect(sink.entries.single.engine, Ecluse.descriptionMoteur());
     expect(sink.entries.single.engine,
         startsWith('${Ecluse.versionMoteur} [nir,rpps,'));
+  });
+
+  // P2-615 : `prenom_insee` est actif par défaut. La liste des noms de
+  // détecteurs (200 caractères au plus, forme admise par la chaîne d'audit)
+  // dépassait déjà 199 caractères : avec ce 19e détecteur, la description
+  // retombe sur le nombre de détecteurs, comme le prévoit
+  // `Ecluse.descriptionMoteur`. Elle reste exacte (19 actifs), moins détaillée.
+  test('description du moteur par défaut : 19 détecteurs, prénoms INSEE inclus',
+      () async {
+    final sink = InMemoryAuditSink();
+    final journal = JournalAudit(sink: sink, horloge: _horloge);
+    await Ecluse.redact(_texte, journal: journal);
+    expect(
+        sink.entries.single.engine, '${Ecluse.versionMoteur} [19 detecteurs]');
   });
 
   test('refus de secrets : entrée secrets_refused, puis exception', () async {

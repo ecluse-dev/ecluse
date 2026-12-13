@@ -37,7 +37,9 @@ void main() {
           dossier: Dossier(regle: RegleNoms.inclusion),
           riskReference: ref,
           maladiesRares: ref.rareDiseases,
-          prenomsInsee: insee ? PrenomsInsee(ref.firstNameFrequencies) : null);
+          prenomsInsee: insee
+              ? PrenomsInsee(ref.firstNameFrequencies)
+              : PrenomsInsee.desactive);
 
   test('trois documents, titres distincts et consignes non vides', () {
     expect(exemplesMedicoSocial, hasLength(3));

@@ -36,9 +36,11 @@ void main() {
     prenoms = PrenomsInsee(await charge(tsv), seuil: 100);
   });
 
-  test('sans l\'option : le prénom hors liste part en clair (défaut mesuré)',
-      () async {
-    final r = await Ecluse.redact('Contacter Oleksandr Guimard demain.');
+  test(
+      'option désactivée (PrenomsInsee.desactive) : le prénom hors liste part '
+      'en clair (défaut mesuré avant P2-615)', () async {
+    final r = await Ecluse.redact('Contacter Oleksandr Guimard demain.',
+        prenomsInsee: PrenomsInsee.desactive);
     expect(r.maskedText, contains('Oleksandr'));
   });
 

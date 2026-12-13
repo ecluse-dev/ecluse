@@ -137,13 +137,18 @@ void main() {
       expect(r.restoredText, texte);
     });
 
-    test('effectifs non chargés : la démo se comporte comme avant', () async {
+    // P2-615 : `Ecluse.redact` applique la table intégrée quand l'appelant ne
+    // donne pas `prenomsInsee` ; des effectifs non chargés ne changent plus rien.
+    test(
+        'effectifs non chargés : la table intégrée s\'applique (défaut P2-615)',
+        () async {
       final ref =
           EcluseReference(fileAssets(assetsDir: '../ecluse_reference/assets'));
       final client = _EchoClient();
       await RedactService(client, reference: ref)
           .process('Visite de Souleymane Aubry.', instruction: 'Résume.');
-      expect(client.lastReceivedText, contains('Souleymane'));
+      expect(client.lastReceivedText, isNot(contains('Souleymane')));
+      expect(client.lastReceivedText, isNot(contains('Aubry')));
     });
 
     test('sans référence : aucun rapport', () async {

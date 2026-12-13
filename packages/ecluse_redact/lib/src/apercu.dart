@@ -144,7 +144,8 @@ abstract final class Apercu {
     RareDiseaseCatalog? maladiesRares,
     PrenomsInsee? prenomsInsee,
   }) async {
-    final extra = Ecluse._supplementaires(maladiesRares, prenomsInsee);
+    final extra =
+        Ecluse._supplementaires(maladiesRares, prenomsInsee, detectors == null);
     Proposition construire(
         List<DetectedEntity> entites, int documents, _Etat etat) {
       final secrets = entites.where((e) => e.type == EntityType.secret).length;

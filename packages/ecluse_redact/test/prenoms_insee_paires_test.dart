@@ -79,11 +79,25 @@ void main() {
     expect(Ecluse.restore(r.maskedText, r.mapping), texte);
   });
 
-  test('sans l\'option : sortie identique à main (défaut inchangé)', () async {
+  test('option désactivée : sortie identique à celle d\'avant P2-615',
+      () async {
     const texte = 'Paris Cedex 08 : Patient Stable, Souleymane Guimard.';
-    final sans = (await Ecluse.redact(texte)).maskedText;
+    final sans =
+        (await Ecluse.redact(texte, prenomsInsee: PrenomsInsee.desactive))
+            .maskedText;
     expect(sans, contains('Paris Cedex'));
     expect(sans, contains('Patient Stable'));
     expect(sans, contains('Souleymane'));
+  });
+
+  test(
+      'sans argument (défaut P2-615) : les paires restent en clair, le nom '
+      'est masqué', () async {
+    const texte = 'Paris Cedex 08 : Patient Stable, Souleymane Guimard.';
+    final defaut = (await Ecluse.redact(texte)).maskedText;
+    expect(defaut, contains('Paris Cedex'));
+    expect(defaut, contains('Patient Stable'));
+    expect(defaut, isNot(contains('Souleymane')));
+    expect(defaut, isNot(contains('Guimard')));
   });
 }

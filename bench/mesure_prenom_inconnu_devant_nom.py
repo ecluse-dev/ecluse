@@ -19,8 +19,8 @@ une liste fixe fabriquée. Aucun texte ne vise une personne réelle.
 
 « Connu d'Écluse » = présent dans `frenchFirstNames` (liste de
 `french_first_names.dart`, lue ici par expression régulière : le fichier de
-`lib/` n'est jamais modifié). L'option `prenomsInsee` (désactivée par défaut)
-est mesurée à côté, sur les mêmes textes.
+`lib/` n'est jamais modifié). L'option `prenomsInsee` (active par défaut depuis P2-615 ; « sans
+option » est ici `PrenomsInsee.desactive`) est mesurée à côté, sur les mêmes textes.
 
 Formes (20 textes au moins par forme et par tranche) :
   - `meme_ligne` : le couple est au milieu d'une ligne, après un mot neutre ;
@@ -254,11 +254,11 @@ def cmd_score(args):
         n[(t["groupe"], t["tranche"], t["forme"])] += 1
     print("Effectif minimal par cellule : %d témoins (%d au total)\n"
           % (min(n.values()), len(corpus)))
-    print("### Chemin `Ecluse.redact` sans option : fuite de « Prénom + "
+    print("### Chemin `Ecluse.redact` option désactivée (avant P2-615) : fuite de « Prénom + "
           "Nom » sans civilité\n")
     print(tableau(corpus, spans, "defaut"))
     print("\n### Chemin `Ecluse.redact` avec l'option `prenomsInsee` "
-          "(désactivée par défaut), mêmes textes\n")
+          "(défaut depuis P2-615), mêmes textes\n")
     print(tableau(corpus, spans, "prenoms_insee"))
     return 0
 
