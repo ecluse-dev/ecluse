@@ -2228,3 +2228,11 @@ restent révisables par le mainteneur.
     - #1008 (P2-609) et #1010 (P2-611) sont fusionnées malgré « à arbitrer » : les refus nouveaux (Type3 à 10 000 codes
       par page sur 200 pages ; textes à 128 polices et 2 000 changements) sont des refus motivés (décisions 100 et 118).
 
+133. **Suite de la décision 132 (13 décembre, 1 h ; décision du pilote, révisable).**
+    - P2-612 (#1012) est bloquée à bon droit : la bibliothèque ne peut pas lire l'asset des prénoms sans l'application.
+      Le pilote retient la solution de l'agent B : une table générée en Dart (prénoms d'effectif ≥ 20, environ 24 800
+      entrées, environ 400 Ko de source) dans `ecluse_reference`, utilisée par défaut, avec désactivation explicite.
+      #1012 est fermée ; P2-615 la remplace. Le choix du mainteneur (activer par défaut, maintenant) reste tenu.
+    - #1009 (P2-610) est fusionnée (« rien de bloquant ») ; le coût des ombres selon la taille de leur fonction ou de
+      leur maillage, défaut ancien, devient P2-616.
+
