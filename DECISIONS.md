@@ -2236,3 +2236,16 @@ restent révisables par le mainteneur.
     - #1009 (P2-610) est fusionnée (« rien de bloquant ») ; le coût des ombres selon la taille de leur fonction ou de
       leur maillage, défaut ancien, devient P2-616.
 
+134. **Fin du lot du 13 décembre (3 h 30 ; décision du pilote, révisable).**
+    - #1014 (P2-616) est fusionnée. La sonde ne trouve aucun PDF hostile lu, et aucun verdict ne change sur les 46 PDF
+      sains ni sur les 25 formulaires. Elle relève 6 REFUS NOUVEAUX sur des pages mixtes construites exprès (une ombre
+      lourde et des dégradés simples sur la même page), car chaque `sh` pèse l'ombre la plus lourde de la page. Un PDF
+      sain refusé avec motif est toléré (décision 100) et garder les refus prime (décision 118). L'affinage devient P2-617.
+    - #1016 (P2-613) est fusionnée : aucune régression, aucune restauration fausse, 0 document moins masqué à la garde.
+      Les faux positifs relevés par la sonde, mesurés sur le motif ciblé (nom commun, sigle ou étiquette en début de
+      phrase devant « a » + participe), sont acceptés au titre du principe 0 et de la décision 132 ; leur réduction
+      devient P2-618, et les 48 fuites anciennes du même motif deviennent P2-619.
+    - #1015 (P2-615) est renvoyée à l'agent B (reprise 1) : la sonde montre 12 régressions. Sur la forme « prénom de la
+      liste + prénom INSEE + patronyme », le premier prénom repasse en clair. Les faux positifs en casse de titre et les
+      communes masquées comme NOM sont acceptés au titre du principe 0.
+
