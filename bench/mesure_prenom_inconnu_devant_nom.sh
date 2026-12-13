@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Mesure P2-595 en une commande, depuis la racine du dépôt (après
 # `melos bootstrap`). Usage : bash bench/mesure_prenom_inconnu_devant_nom.sh [graine]
-# Chemin `Ecluse.redact` (sans option, puis avec `prenomsInsee`) ; lib/ n'est
+# Chemin `Ecluse.redact` (option désactivée, puis `prenomsInsee` actif) ; lib/ n'est
 # jamais modifié.
 set -Eeuo pipefail
 export PATH="$PATH:/opt/dart-sdk/bin:$HOME/.pub-cache/bin"

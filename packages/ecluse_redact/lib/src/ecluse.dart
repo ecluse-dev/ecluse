@@ -163,13 +163,20 @@ abstract final class Ecluse {
   /// `MaladieRareDetector`. Sans [maladiesRares], la sortie est exactement
   /// celle d'avant.
   ///
-  /// **Prénoms de l'INSEE** (P2-149) : avec [prenomsInsee] (effectifs
-  /// **chargés** par l'appelant, sinon [StateError]), un prénom du fichier de
-  /// l'INSEE absent de la liste écrite à la main, d'effectif au moins égal au
-  /// seuil, suivi d'un patronyme (« Souleymane Aubry »), est masqué comme un
-  /// nom. Voir
-  /// `PrenomInseeDetector`. Sans [prenomsInsee], la sortie est exactement
-  /// celle d'avant.
+  /// **Prénoms de l'INSEE** (P2-149, actif par défaut depuis P2-615,
+  /// décision 132) : un prénom du fichier de l'INSEE absent de la liste écrite
+  /// à la main, d'effectif au moins égal au seuil (20), suivi d'un patronyme
+  /// (« Souleymane Aubry »), est masqué comme un nom. Voir
+  /// `PrenomInseeDetector`.
+  /// - **Sans [prenomsInsee]** et sans [detectors] : table compilée dans le
+  ///   code (`PrenomsInsee.integre()`), aucun asset, aucun accès disque.
+  /// - **Désactivation explicite** : `prenomsInsee: PrenomsInsee.desactive` ;
+  ///   la sortie est alors celle d'avant P2-615.
+  /// - **Avec [detectors]** fournis par l'appelant, rien n'est ajouté tant que
+  ///   [prenomsInsee] n'est pas donné : une liste de détecteurs fournie n'est
+  ///   jamais complétée à l'insu de l'appelant.
+  /// - Avec `PrenomsInsee(effectifs, seuil: …)` : effectifs **chargés** par
+  ///   l'appelant, sinon [StateError].
   ///
   /// **Formes verbales** (P2-251) : avec [formesVerbales] (ensemble de mots en
   /// minuscules, accents conservés, **chargé par l'appelant**, par exemple depuis
@@ -208,7 +215,7 @@ abstract final class Ecluse {
         refuseSecrets,
         riskReference,
         journal,
-        _supplementaires(maladiesRares, prenomsInsee),
+        _supplementaires(maladiesRares, prenomsInsee, detectors == null),
         formesVerbales ?? const {});
     if (dossier == null) {
       return _redact(text, _Etat(), options, dateDeReference);
@@ -261,7 +268,8 @@ abstract final class Ecluse {
     ReferenceDate? dateDeReference,
   }) {
     _verifieDateDeReference(dateDeReference);
-    final extra = _supplementaires(maladiesRares, prenomsInsee);
+    final extra =
+        _supplementaires(maladiesRares, prenomsInsee, detectors == null);
     final formes = formesVerbales ?? const <String>{};
     if (dossier == null) {
       return _detecter(
@@ -277,16 +285,22 @@ abstract final class Ecluse {
   /// Détecteurs ajoutés par les options (P2-143, P2-149). Construits à
   /// l'appel, pour qu'un catalogue ou des effectifs non chargés soient
   /// refusés avant toute détection.
-  static List<Detector> _supplementaires(RareDiseaseCatalog? maladiesRares,
-      [PrenomsInsee? prenomsInsee]) {
+  ///
+  /// [parDefaut] : vrai quand l'appelant n'a pas fourni ses propres
+  /// détecteurs ; alors, sans [prenomsInsee], la table intégrée est utilisée
+  /// (P2-615).
+  static List<Detector> _supplementaires(
+      RareDiseaseCatalog? maladiesRares, PrenomsInsee? prenomsInsee,
+      [bool parDefaut = false]) {
+    final prenoms = prenomsInsee ?? (parDefaut ? PrenomsInsee.integre() : null);
     return [
       if (maladiesRares != null)
         LegacyDetectorAdapter(
             MaladieRareDetector(maladiesRares), DetectorTier.reference,
             name: 'maladie_rare'),
-      if (prenomsInsee != null)
+      if (prenoms != null && prenoms.actif)
         LegacyDetectorAdapter(
-            PrenomInseeDetector(prenomsInsee), DetectorTier.reference,
+            PrenomInseeDetector(prenoms), DetectorTier.reference,
             name: 'prenom_insee'),
     ];
   }
@@ -297,6 +311,40 @@ abstract final class Ecluse {
   /// `civilite_abregee.dart`) ; rien de ce que la lecture de base masque n'est
   /// modifié.
   static Future<List<DetectedEntity>> _detecter(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+  ]) async {
+    // Reprise 1 de #1015 (principe 0) : les prénoms de l'INSEE, actifs par
+    // défaut, sont additifs sur le RÉSULTAT FINAL. Une paire « 2e prénom +
+    // patronyme » qui chevauche la paire de prénoms de main (« Marie Ange
+    // Dupuis ») gagnait la résolution et laissait « Marie » en clair. Si le
+    // détecteur a trouvé une paire, seconde lecture complète sans lui (main),
+    // puis union : tout caractère masqué par main reste masqué, et là où
+    // les deux lectures se chevauchent sans se recouvrir, les NOM sont unis.
+    final sansInsee = [
+      for (final d in supplementaires)
+        if (d.name != 'prenom_insee') d
+    ];
+    if (sansInsee.length == supplementaires.length) {
+      return _detecterChaine(text, etat, detectors, supplementaires,
+          formesVerbales, dateDeReference);
+    }
+    final temoin = TemoinPrenomsInsee();
+    final tete = await avecTemoinPrenoms(
+        temoin,
+        () => _detecterChaine(text, etat, detectors, supplementaires,
+            formesVerbales, dateDeReference));
+    if (!temoin.appliquee) return tete;
+    final main = await _detecterChaine(
+        text, etat, detectors, sansInsee, formesVerbales, dateDeReference);
+    return unionAdditive(main, tete, texteNoms: text);
+  }
+
+  static Future<List<DetectedEntity>> _detecterChaine(
     String text,
     _Etat etat,
     List<Detector>? detectors, [

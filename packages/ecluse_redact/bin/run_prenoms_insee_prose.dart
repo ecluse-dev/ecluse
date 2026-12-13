@@ -13,6 +13,10 @@ import 'package:ecluse_reference/ecluse_reference.dart';
 /// les noms détectés avec et sans l'option et imprime chaque **nouvelle**
 /// détection, pour une relecture à la main. Rien n'est écrit sur disque.
 ///
+/// Depuis P2-615 l'option est active par défaut : « sans » est
+/// `PrenomsInsee.desactive`, pour que la mesure reste « ce que l'option
+/// ajoute » (et non zéro).
+///
 /// Usage :
 ///   dart run bin/run_prenoms_insee_prose.dart [--seuil=N] `<fichier>`...
 Future<void> main(List<String> argv) async {
@@ -37,7 +41,8 @@ Future<void> main(List<String> argv) async {
     final List<DetectedEntity> avec;
     try {
       sans = {
-        for (final e in await Ecluse.detect(texte))
+        for (final e
+            in await Ecluse.detect(texte, prenomsInsee: PrenomsInsee.desactive))
           if (e.type == EntityType.nom) (e.start, e.end),
       };
       avec = await Ecluse.detect(texte, prenomsInsee: gazetteer);

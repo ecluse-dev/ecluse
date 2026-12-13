@@ -2,18 +2,62 @@ import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart'
     show FirstNameFrequencies, normName;
 
+import '../prolongation_particule.dart';
 import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
 
 /// Option `prenomsInsee` de `Ecluse.redact` (P2-149) : les effectifs de
 /// l'INSEE et le seuil au-dessous duquel un mot n'est pas pris pour un prénom.
+///
+/// **Actif par défaut** (décision 132 du mainteneur, P2-615) : sans cette
+/// option, `Ecluse.redact`, `Ecluse.detect` et `Apercu.propose` utilisent
+/// [PrenomsInsee.integre] (table compilée, seuil 20). Pour le **désactiver**,
+/// passer [PrenomsInsee.desactive] ; pour d'autres effectifs ou un autre
+/// seuil, passer `PrenomsInsee(effectifs, seuil: …)`.
 final class PrenomsInsee {
   /// [effectifs] doit être chargé (sinon [StateError] à l'appel de
   /// `Ecluse.redact`).
-  const PrenomsInsee(this.effectifs, {this.seuil = seuilParDefaut});
+  const PrenomsInsee(FirstNameFrequencies this._effectifs,
+      {this.seuil = seuilParDefaut})
+      : actif = true;
 
-  final FirstNameFrequencies effectifs;
+  const PrenomsInsee._desactive()
+      : _effectifs = null,
+        seuil = seuilParDefaut,
+        actif = false;
+
+  /// Effectifs compilés dans le code (P2-615) : prénoms d'effectif cumulé au
+  /// moins égal à [seuil] (20 par défaut), sans asset, sans disque, sans
+  /// application. [seuil] inférieur à 20 est refusé ([ArgumentError]) : la
+  /// table ne contient pas les prénoms plus rares, et un seuil plus bas
+  /// ferait croire à une couverture qu'elle n'a pas.
+  factory PrenomsInsee.integre({int seuil = seuilParDefaut}) {
+    if (seuil < FirstNameFrequencies.seuilIntegre) {
+      throw ArgumentError.value(
+          seuil,
+          'seuil',
+          'la table intégrée ne contient que les prénoms d\'effectif '
+              '>= ${FirstNameFrequencies.seuilIntegre}');
+    }
+    return PrenomsInsee(_integres, seuil: seuil);
+  }
+
+  static final FirstNameFrequencies _integres = FirstNameFrequencies.integre();
+
+  /// Désactive la détection par les prénoms de l'INSEE : la sortie est celle
+  /// d'avant P2-615 (la liste écrite à la main seule).
+  static const PrenomsInsee desactive = PrenomsInsee._desactive();
+
+  /// Faux pour [desactive].
+  final bool actif;
+
+  final FirstNameFrequencies? _effectifs;
+
+  /// Les effectifs ; [StateError] pour [desactive].
+  FirstNameFrequencies get effectifs =>
+      _effectifs ??
+      (throw StateError('PrenomsInsee.desactive n\'a pas d\'effectifs.'));
 
   /// Effectif cumulé minimal (naissances depuis 1900).
   final int seuil;
@@ -53,7 +97,7 @@ final class PrenomsInsee {
 /// accents) et répond sans effet de bord.
 final class PrenomInseeDetector implements EntityDetector {
   PrenomInseeDetector(PrenomsInsee prenoms) : estPrenom = prenoms._retenu {
-    if (!prenoms.effectifs.isLoaded) {
+    if (!prenoms.actif || !prenoms.effectifs.isLoaded) {
       throw StateError('PrenomInseeDetector : effectifs des prénoms non '
           'chargés (appeler FirstNameFrequencies.load() avant).');
     }
@@ -86,7 +130,7 @@ final class PrenomInseeDetector implements EntityDetector {
   ///   qu'ils sont aussi des mots courants (« Mario Kart », « Manuel
   ///   d'utilisation », « en Jan et en Jun ») : la même raison vaut ici ;
   /// - les particules de nom (« Van Der Berg ») : elles ouvrent un patronyme,
-  ///   pas un prénom.
+  ///   pas un prénom ;
   /// Formes en minuscules sans accents.
   static const Set<String> exclus = {
     'jan', 'jun', 'lou', 'said', 'manuel', 'mario', 'li', 'thi', //
@@ -117,6 +161,13 @@ final class PrenomInseeDetector implements EntityDetector {
   /// accents.
   static const Set<String> patronymesExclus = {'cedex'};
 
+  /// Mots d'étiquette de dossier qui sont aussi des prénoms du fichier de
+  /// l'INSEE (« patient », 55 naissances) : devant un patronyme, seul le
+  /// **patronyme** est masqué (« Patient [NOM_1] »), le mot d'étiquette reste
+  /// lisible. Sans cela, l'option active par défaut (P2-615) masquait
+  /// « Patient » avec le nom. Minuscules sans accents.
+  static const Set<String> motsEtiquette = {'patient'};
+
   static final RegExp _qualificatif = RegExp(r'(?:ée|ées|é|és)$');
 
   static final Set<String> _motsEtablissement = {
@@ -136,14 +187,18 @@ final class PrenomInseeDetector implements EntityDetector {
           pairesExclues.contains('${_plie(prenom)} ${_plie(patronyme)}')) {
         continue;
       }
+      final debut = motsEtiquette.contains(_plie(prenom))
+          ? fin - patronyme.length
+          : m.start;
       sortie.add(DetectedEntity(
         type: EntityType.nom,
-        start: m.start,
+        start: debut,
         end: fin,
-        value: text.substring(m.start, fin),
+        value: text.substring(debut, fin),
         confidence: 0.6,
       ));
     }
+    if (sortie.isNotEmpty) signalePrenomsInsee();
     return sortie;
   }
 
