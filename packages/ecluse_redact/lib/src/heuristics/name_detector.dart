@@ -702,11 +702,32 @@ final class NameDetector implements EntityDetector {
   /// Début de « à la demande de », pour [_motDeContexteEstUnNom] (P2-228).
   static final RegExp _demandeDe = RegExp('^[Àà]$_h+la$_h+demande$_h+de');
 
-  /// Patronyme seul sujet de « a confirmé » (P2-220). Un seul mot : devant un
-  /// verbe, un mot capitalisé précédé d'un autre mot capitalisé est trop souvent
-  /// une structure (« Service Qualité a confirmé »).
+  /// Participes passés qui suivent l'auxiliaire « a » (P2-613) : toute forme en
+  /// « -é » (« demandé », « refusé », « été ») et une liste fermée de participes
+  /// irréguliers courants. Écrite par le projet d'après la langue, **pas** à
+  /// partir des corpus. Un participe hors de cette forme (« a lieu », « a
+  /// besoin ») n'arme pas la règle : « Réunion a lieu » n'est pas lu.
+  static const String _participe = '(?:[a-zà-ÿ]{2,}é|dit|fait|pris|mis|vu|eu|'
+      'écrit|appris|reçu|voulu|pu|su|rendu|entendu|perdu|attendu|répondu|'
+      'promis|permis|repris|remis|ouvert|offert|découvert|souffert|conclu|'
+      'décidé|suivi|choisi|fini|parti|sorti|reparti)';
+
+  /// Patronyme seul sujet de « a » + participe passé : « a confirmé » (P2-220),
+  /// puis « a demandé », « a refusé », « a été »… (P2-613, décision 132 du
+  /// mainteneur : « Nom a demandé » et « …a dit que Nom a refusé » restaient
+  /// en clair à 100 %, mesures #997 et #1004). Un seul mot : devant un verbe, un
+  /// mot capitalisé précédé d'un autre mot capitalisé est trop souvent une
+  /// structure (« Service Qualité a confirmé »). Le verbe n'est jamais masqué. Si
+  /// l'unité commence par une particule en minuscule (« de ARS a été »), la
+  /// particule est retirée **après** les gardes (« Restos du Cœur a demandé »,
+  /// « Madame le Maire a été » restent en clair) et sauf pour « a confirmé »,
+  /// dont le comportement est celui de P2-220 (défaut vu pendant P2-613).
+  ///
+  /// Coût assumé au titre du principe 0 : un mot capitalisé en début de phrase
+  /// qui n'est pas un nom de personne et que les listes de mots outils et de
+  /// rôles ne connaissent pas est masqué (mesuré sur quatre corpus, voir la PR).
   static final RegExp _contexteApres = RegExp(
-    "(?<![\\wÀ-ÿ'’-])($_unite)$_h+a$_h+confirm[ée](?![\\wÀ-ÿ])",
+    "(?<![\\wÀ-ÿ'’-])($_unite)$_h+a$_h+$_participe(?![\\wÀ-ÿ])",
   );
 
   /// Mots que ces tournures n'introduisent jamais comme nom de personne :
@@ -2679,7 +2700,7 @@ final class NameDetector implements EntityDetector {
           start += premier.end;
           unite = unite.substring(premier.end);
         }
-        final end = start + unite.length;
+        var end = start + unite.length;
         if (claimed.overlaps(start, end)) continue;
         if (_estOrganisme(text, start, end)) continue;
         // Seule la tournure « à la demande de » écarte une grande commune
@@ -2693,6 +2714,22 @@ final class NameDetector implements EntityDetector {
                 RegExp("^[Ll]['’]").hasMatch(unite) ||
                 _precedeParMotCapitalise(text, start))) {
           continue;
+        }
+        // P2-613 : une particule en minuscule en tête (« de ARS a été ») n'est
+        // pas masquée avec le nom, sauf pour « a confirmé » (comportement de
+        // P2-220, inchangé). Les gardes ci-dessus ont lu l'unité entière ; les
+        // contrôles qui dépendent du nom seul sont refaits sur le nom retiré.
+        if (!avant &&
+            !RegExp('confirm[ée]\$').hasMatch(match.group(0)!) &&
+            !RegExp('^[A-ZÀ-ÖØ-Þ]').hasMatch(unite)) {
+          final majuscule = RegExp('[A-ZÀ-ÖØ-Þ]').firstMatch(unite);
+          if (majuscule == null) continue;
+          start += majuscule.start;
+          unite = unite.substring(majuscule.start);
+          end = start + unite.length;
+          if (claimed.overlaps(start, end)) continue;
+          if (_estOrganisme(text, start, end)) continue;
+          if (!_motDeContexteEstUnNom(unite, exclureCommunes: false)) continue;
         }
         final dernier = unite.split(_ecart).last.toLowerCase();
         // Un prénom connu dans l'unité (« dossier de Jean Verdier ») est une

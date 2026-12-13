@@ -16,7 +16,7 @@ void main() {
     });
 
     test('sans patronyme connu, comportement d\'avant', () {
-      expect(const NameDetector().detect('Verdier a rappelé.'), isEmpty);
+      expect(const NameDetector().detect('Verdier rappelle.'), isEmpty);
     });
 
     test('un sigle exclu n\'est jamais retenu', () {
@@ -72,8 +72,8 @@ void main() {
 
     test('sans dossier, le patronyme seul n\'est toujours pas masqué',
         () async {
-      final r = await Ecluse.redact('Verdier a rappelé.');
-      expect(r.maskedText, 'Verdier a rappelé.');
+      final r = await Ecluse.redact('Verdier rappelle.');
+      expect(r.maskedText, 'Verdier rappelle.');
     });
 
     test('un dossier ne connaît pas les patronymes d\'un autre dossier',
@@ -81,8 +81,8 @@ void main() {
       final a = Dossier();
       final b = Dossier();
       await Ecluse.redact('Mme Sophie Verdier arrive.', dossier: a);
-      final r = await Ecluse.redact('Verdier a rappelé.', dossier: b);
-      expect(r.maskedText, 'Verdier a rappelé.');
+      final r = await Ecluse.redact('Verdier rappelle.', dossier: b);
+      expect(r.maskedText, 'Verdier rappelle.');
     });
 
     test('des détecteurs fournis par l\'appelant ne sont pas modifiés',

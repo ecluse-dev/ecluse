@@ -76,7 +76,7 @@ void main() {
 
   test('prénom seul, ordre « Nom Prénom », patronyme en minuscules : intacts',
       () async {
-    const texte = 'Oleksandr arrive. Bintou est là. Wassim a appelé. '
+    const texte = 'Oleksandr arrive. Bintou est là. Wassim appelle. '
         'Guimard Oleksandr.';
     final r = await Ecluse.redact(texte, prenomsInsee: prenoms);
     expect(r.maskedText, texte);
