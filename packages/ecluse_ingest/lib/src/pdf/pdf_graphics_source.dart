@@ -701,6 +701,9 @@ final class _Open implements PdfOpenDocument {
     final shadingsOf = Map<CosStream, int>.identity();
     // Opérateurs `Tf` de chaque flux mesuré (P2-611, [_lastFontSets]).
     final fontSetsOf = Map<CosStream, int>.identity();
+    // Peintures sous un motif de chaque flux mesuré (P2-616,
+    // [_lastPatternPaints]).
+    final patternPaintsOf = Map<CosStream, int>.identity();
     void addTokens(CosStream stream, Uint8List bytes) {
       var n = tokensOf[stream];
       if (n == null) {
@@ -709,6 +712,7 @@ final class _Open implements PdfOpenDocument {
         stringsOf[stream] = _lastStringWeight;
         shadingsOf[stream] = _lastShadings;
         fontSetsOf[stream] = _lastFontSets;
+        patternPaintsOf[stream] = _lastPatternPaints;
       }
       pageTokens += n;
       if (pageTokens > _maxTokens) throw const PdfTooManyOperators();
@@ -1006,6 +1010,14 @@ final class _Open implements PdfOpenDocument {
     final colorRoots = <_ColorRole, Set<CosObject>>{
       for (final r in _ColorRole.values) r: Set<CosObject>.identity(),
     };
+    // Poids de l'ombre la plus lourde citée par la page (P2-616,
+    // [_shadingWeight]) : par `sh` (dictionnaires `/Shading`) et par
+    // peinture sous un motif d'ombre (`/PatternType 2`). Chaque `sh` et
+    // chaque peinture comptent au poids de la plus lourde : un de trop,
+    // jamais un de moins, sans résoudre les noms opération par opération.
+    var shWeight = 0;
+    var patternWeight = 0;
+    int sizeOf(CosStream stream) => sizes[stream] ?? 0;
     void colorStreams(
         _ColorRole role, CosObject? entry, CosDictionary resources) {
       final root = cos.resolve(entry);
@@ -1209,6 +1221,8 @@ final class _Open implements PdfOpenDocument {
           }
           if (object is CosDictionary) {
             colorStreams(_ColorRole.shading, object['Shading'], resources);
+            patternWeight =
+                max(patternWeight, _shadingWeight(object['Shading'], sizeOf));
           }
         }
       }
@@ -1225,6 +1239,9 @@ final class _Open implements PdfOpenDocument {
         final used = content == null ? keys : namesUsedIn(content, keys);
         for (final name in used) {
           colorStreams(role, dict[name], resources);
+          if (role == _ColorRole.shading) {
+            shWeight = max(shWeight, _shadingWeight(dict[name], sizeOf));
+          }
         }
       }
       // Masques souples des états graphiques cités (`/SMask` : un
@@ -1282,6 +1299,7 @@ final class _Open implements PdfOpenDocument {
     var contentStrings = 0;
     var contentShadings = 0;
     var contentFontSets = 0;
+    var contentPatternPaints = 0;
     void part(CosStream stream) {
       final known = sizes[stream];
       if (known != null) {
@@ -1298,6 +1316,7 @@ final class _Open implements PdfOpenDocument {
           contentStrings += stringsOf[stream]!;
           contentShadings += shadingsOf[stream]!;
           contentFontSets += fontSetsOf[stream]!;
+          contentPatternPaints += patternPaintsOf[stream]!;
           if (pageTokens > _maxTokens) throw const PdfTooManyOperators();
         }
         return;
@@ -1313,6 +1332,7 @@ final class _Open implements PdfOpenDocument {
         contentStrings += stringsOf[stream]!;
         contentShadings += shadingsOf[stream]!;
         contentFontSets += fontSetsOf[stream]!;
+        contentPatternPaints += patternPaintsOf[stream]!;
       }
     }
 
@@ -1372,6 +1392,9 @@ final class _Open implements PdfOpenDocument {
     // la page est exécutée à blanc, ceux de ses formulaires et cellules
     // compris.
     var fontSets = contentFontSets;
+    // Peintures sous un motif (P2-616) : celles des contenus, ou, si la page
+    // est exécutée à blanc, celles de ses formulaires et cellules comprises.
+    var patternPaints = contentPatternPaints;
     // Codes affichés en police Type3, rejeux compris (P2-609).
     var type3Codes = 0;
     if (type3Named.isNotEmpty || formBytes.isNotEmpty) {
@@ -1381,6 +1404,7 @@ final class _Open implements PdfOpenDocument {
         :chars,
         shadings: executedShadings,
         fontSets: executedFontSets,
+        patternPaints: executedPatternPaints,
         :glyphShows,
       ) = _executedTokens(
           parts, contentTokens, resources, formBytes, sizes, tokensOf);
@@ -1388,12 +1412,18 @@ final class _Open implements PdfOpenDocument {
       strings = max(strings, _stringBase * shows + chars);
       shadings = max(shadings, executedShadings);
       fontSets = max(fontSets, executedFontSets);
+      patternPaints = max(patternPaints, executedPatternPaints);
       type3Codes = glyphShows;
     }
     // Ombres de la page (P2-610), jugées sur la page seule : une page de
     // 400 000 `sh` à fonction PostScript, 800 000 lexèmes, passait sous le
-    // budget de la page et se lisait en 9 s (sonde de #999).
-    if (_shadingTokens * shadings > _maxPageShadingTokens) {
+    // budget de la page et se lisait en 9 s (sonde de #999). Chaque `sh` et
+    // chaque peinture sous un motif d'ombre pèsent l'ombre la plus lourde
+    // de la page (P2-616) ; un `sh` jamais moins que [_shadingTokens].
+    final shadingCost = max(_shadingTokens, shWeight) * shadings +
+        (patternWeight == 0 ? 0 : max(_shadingTokens, patternWeight)) *
+            patternPaints;
+    if (shadingCost > _maxPageShadingTokens) {
       throw const PdfTooManyOperators();
     }
     // Chargements de police (P2-611) : au plus un par police citée tant
@@ -1418,7 +1448,7 @@ final class _Open implements PdfOpenDocument {
       pageTokens: pageTokens,
       strings: strings,
       formRuns: formRuns,
-      shadings: shadings,
+      shadingCost: shadingCost,
       fontLoads: fontLoads,
       type3Codes: type3Codes,
     );
@@ -1487,7 +1517,7 @@ final class _Open implements PdfOpenDocument {
     required int pageTokens,
     required int strings,
     required int formRuns,
-    required int shadings,
+    required int shadingCost,
     required int fontLoads,
     required int type3Codes,
   }) {
@@ -1496,7 +1526,7 @@ final class _Open implements PdfOpenDocument {
         redrawn +
         _formRunTokens * formRuns +
         strings +
-        _shadingTokens * shadings +
+        shadingCost +
         _fontLoadTokens * fontLoads +
         _type3CodeTokens * type3Codes;
   }
@@ -1516,6 +1546,136 @@ final class _Open implements PdfOpenDocument {
   /// même prix (un de trop, jamais un de moins). Un document de 200 pages
   /// de 100 dégradés pèse ainsi 2 560 000 unités : il reste lu.
   static const int _shadingTokens = 128;
+
+  /// Poids d'une ombre, en unités d'environ 0,25 µs : ce que coûte un `sh`
+  /// qui la peint, ou une peinture sous un motif d'ombre qui la porte
+  /// (P2-616, sonde de #1009). 0 pour ce qui n'est pas une ombre.
+  ///
+  /// Pourquoi : `pdf_graphics` 16.2.0 garde l'ombre lue (`PdfShading.parse`
+  /// a un cache), mais refait son dessin à chaque `sh` : `toGradient`
+  /// évalue la fonction 33 à 61 fois (ombres axiales et radiales),
+  /// `toFunctionMesh` 625 fois sur une grille de 1 150 triangles (type 1),
+  /// `toMesh` redécode le flux du maillage (types 4 à 7) et évalue la
+  /// fonction à chaque sommet. Le poids fixe de P2-610 (128 unités) laissait
+  /// passer une page de 1 000 `sh` à fonction PostScript de 3 000
+  /// opérations, lue en 6,5 s.
+  ///
+  /// Mesures (une machine, une passe, `bench/mesure_cout_pdf.dart`, par
+  /// `sh`), et poids retenus, environ une fois et demie à deux fois la
+  /// mesure (un de trop, jamais un de moins) :
+  /// - axiale ou radiale, fonction PostScript de 29 octets : 20 µs (80
+  ///   unités) ; de 510, 1 700, 5 100 et 17 000 octets : 97 µs, 279 µs,
+  ///   840 µs et 2,6 ms, soit environ 0,6 unité par octet de programme.
+  ///   Poids : 64 plus [_functionWeight] (un par octet de programme) ;
+  /// - type 1, fonction PostScript de 40 octets : 400 µs (1 600 unités) ;
+  ///   de 1 700 et 17 000 octets : 5,4 ms et 49 ms, environ 11,5 unités
+  ///   par octet. Poids : 2 000 plus 18 fois [_functionWeight] ;
+  /// - maillage libre (type 4), 8 octets par sommet : 100, 1 000 et 5 000
+  ///   triangles, 89 µs, 0,77 ms et 4,1 ms, environ 0,14 unité par octet du
+  ///   flux décodé. Poids : 64 plus un quart d'unité par octet ;
+  /// - carreaux de Coons (type 6), 61 octets par carreau : 100 et 1 000
+  ///   carreaux, 2,5 ms et 31 ms, environ 1,7 à 2 unités par octet. Poids,
+  ///   types 6 et 7 : 64 plus 4 unités par octet ;
+  /// - maillage à fonction (couleur = fonction d'un paramètre par sommet),
+  ///   fonction PostScript de 1 700 octets : 300 et 3 000 sommets, 2,6 ms
+  ///   et 26 ms. Poids ajouté : sommets × [_functionWeight] / 33, les
+  ///   sommets comptés comme si chaque point ne portait que ses
+  ///   coordonnées et un paramètre (plus de sommets que le flux n'en a) ;
+  /// - fonctions échantillonnées (65 535 échantillons : 17 µs) et
+  ///   d'assemblage (2 000 sous-fonctions : 230 µs) : un par fonction de
+  ///   l'arbre, plus un par sous-fonction citée.
+  ///
+  /// Mesuré une fois pour le document par objet ([_shadingWeights]), sur
+  /// les tailles décodées que la page vient de mesurer ([sizeOf]).
+  int _shadingWeight(CosObject? entry, int Function(CosStream) sizeOf) {
+    final cos = _doc.cos;
+    final object = cos.resolve(entry);
+    final dict = object is CosStream
+        ? object.dictionary
+        : object is CosDictionary
+            ? object
+            : null;
+    if (dict == null) return 0;
+    final known = _shadingWeights[object];
+    if (known != null) return known;
+    int intOf(String key, int fallback) {
+      final v = cos.resolve(dict[key]);
+      return v is CosInteger ? v.value : fallback;
+    }
+
+    final type = intOf('ShadingType', 0);
+    final function = _functionWeight(dict['Function'], sizeOf, 0);
+    int weight;
+    if (type >= 4 && type <= 7) {
+      final bytes = object is CosStream ? sizeOf(object) : 0;
+      weight = 64 + (type >= 6 ? 4 * bytes : bytes ~/ 4);
+      if (function > 0) {
+        final bits = 2 * intOf('BitsPerCoordinate', 16).clamp(1, 32) +
+            intOf('BitsPerComponent', 8).clamp(1, 32);
+        final points = bytes * 8 ~/ bits;
+        weight += min(points * function ~/ 33, _maxShadingWeight);
+      }
+    } else if (type == 1) {
+      weight = 2000 + 18 * function;
+    } else {
+      weight = 64 + function;
+    }
+    weight = min(weight, _maxShadingWeight);
+    _shadingWeights[object] = weight;
+    return weight;
+  }
+
+  /// Poids d'une évaluation de la fonction [entry] pour [_shadingWeight]
+  /// (P2-616) : un par fonction, plus un par octet de programme PostScript
+  /// (type 4) et un par sous-fonction d'un assemblage (type 3) ; un tableau
+  /// de fonctions, la somme. Mesuré une fois par objet
+  /// ([_functionWeights]) ; au-delà de [_maxColorLevel] niveaux, rien de
+  /// plus (la marche des couleurs a déjà refusé un tel graphe).
+  int _functionWeight(
+      CosObject? entry, int Function(CosStream) sizeOf, int level) {
+    if (level > _maxColorLevel) return 0;
+    final cos = _doc.cos;
+    final object = cos.resolve(entry);
+    final known = _functionWeights[object];
+    if (known != null) return known;
+    var weight = 0;
+    if (object is CosArray) {
+      for (final item in object.items) {
+        weight += _functionWeight(item, sizeOf, level + 1);
+        if (weight > _maxShadingWeight) break;
+      }
+    } else {
+      final dict = object is CosStream
+          ? object.dictionary
+          : object is CosDictionary
+              ? object
+              : null;
+      if (dict == null) return 0;
+      final t = cos.resolve(dict['FunctionType']);
+      final type = t is CosInteger ? t.value : -1;
+      weight = 1;
+      if (type == 4 && object is CosStream) weight += sizeOf(object);
+      if (type == 3) {
+        final functions = cos.resolve(dict['Functions']);
+        if (functions is CosArray) {
+          weight +=
+              functions.length + _functionWeight(functions, sizeOf, level + 1);
+        }
+      }
+    }
+    weight = min(weight, _maxShadingWeight);
+    _functionWeights[object] = weight;
+    return weight;
+  }
+
+  /// Poids d'ombre au plus (P2-616) : borne les produits ; une seule ombre
+  /// de ce poids dépasse déjà tout budget.
+  static const int _maxShadingWeight = 1 << 32;
+
+  /// Poids des ombres et des fonctions déjà mesurés pour le document
+  /// (P2-616).
+  final Map<CosObject, int> _shadingWeights = Map.identity();
+  final Map<CosObject, int> _functionWeights = Map.identity();
 
   /// Plafond des ombres d'une page, en unités (P2-610) : quatre budgets de
   /// page, environ 1 s de lecture à 0,25 µs l'unité, soit 31 250 `sh`. Une
@@ -1580,6 +1740,7 @@ final class _Open implements PdfOpenDocument {
     int chars,
     int shadings,
     int fontSets,
+    int patternPaints,
     int glyphShows,
   }) _executedTokens(
       List<Uint8List> parts,
@@ -1595,6 +1756,7 @@ final class _Open implements PdfOpenDocument {
         chars: 0,
         shadings: 0,
         fontSets: 0,
+        patternPaints: 0,
         glyphShows: 0,
       );
     }
@@ -1637,6 +1799,7 @@ final class _Open implements PdfOpenDocument {
       chars: count.chars,
       shadings: count.shadings,
       fontSets: count.fontSets,
+      patternPaints: count.patternPaints,
       glyphShows: count.glyphShows,
     );
   }
@@ -2570,6 +2733,56 @@ int _lastShadings = 0;
 /// opérations (P2-611), comme [_lastStringWeight].
 int _lastFontSets = 0;
 
+/// Peintures faites sous un motif par le dernier compte de lexèmes
+/// (P2-616), comme [_lastStringWeight] : remplissages (`f`, `F`, `f*`, `B`,
+/// `B*`, `b`, `b*`) et affichages de texte (`Tj`, `TJ`, `'`, `"`) pendant
+/// qu'un motif est la couleur de remplissage (`/P0 scn` ou `/P0 sc`, rendu
+/// par `g`, `rg`, `k`, `cs`, gardé par `q` et `Q`), et `SC`/`SCN` qui
+/// nomment un motif.
+///
+/// Pourquoi : `pdf_graphics` 16.2.0 refait l'ombre d'un motif d'ombre à
+/// chaque remplissage (`_fillWithPatternContent` : `toGradient`, ou
+/// `toMesh`), à chaque affichage de texte (`_gradientOfPattern`) et à
+/// chaque `SCN` (`_patternAverageColor`), comme un `sh`. Sonde de #1009 :
+/// un motif d'ombre peint par `0 0 10 10 re f` 100 000 fois sur une page,
+/// sans aucun `sh`, se lisait en 3,3 s ; 20 000 fois sur 20 pages, en 13 s.
+/// Un motif de pavage est compté aussi (le lexique ne sait pas lequel est
+/// nommé) : c'est la page qui ne lui donne aucun poids d'ombre
+/// ([_Open._shadingWeight]).
+int _lastPatternPaints = 0;
+
+/// Rôle d'un opérateur de deux ou trois octets pour [_lastPatternPaints]
+/// (P2-616) : 1 remplissage, 2 affichage de texte, 3 `sc`/`scn`, 4
+/// `SC`/`SCN`, 5 couleur unie ou nouvel espace (`g`, `rg`, `k`, `cs`), 6
+/// `q`, 7 `Q`, 0 autre.
+int _patternOp(Uint8List bytes, int start, int len) {
+  final b = bytes[start];
+  if (len == 1) {
+    return switch (b) {
+      0x66 || 0x46 || 0x42 || 0x62 => 1, // f F B b
+      0x27 || 0x22 => 2, // ' "
+      0x67 || 0x6B => 5, // g k
+      0x71 => 6, // q
+      0x51 => 7, // Q
+      _ => 0,
+    };
+  }
+  final c = bytes[start + 1];
+  if (len == 2) {
+    // f* B* b*
+    if (c == 0x2A && (b == 0x66 || b == 0x42 || b == 0x62)) return 1;
+    if (b == 0x54 && (c == 0x6A || c == 0x4A)) return 2; // Tj TJ
+    if (b == 0x73 && c == 0x63) return 3; // sc
+    if (b == 0x53 && c == 0x43) return 4; // SC
+    if ((b == 0x72 && c == 0x67) || (b == 0x63 && c == 0x73)) return 5; // rg cs
+    return 0;
+  }
+  final d = bytes[start + 2];
+  if (b == 0x73 && c == 0x63 && d == 0x6E) return 3; // scn
+  if (b == 0x53 && c == 0x43 && d == 0x4E) return 4; // SCN
+  return 0;
+}
+
 /// [contentTokenCount] ; avec [weights], y tient le rabais de [glyphCost]
 /// en vingtièmes, et arrête le compte quand le coût pondéré d'une première
 /// exécution atteint [limit].
@@ -2603,6 +2816,12 @@ int _countTokens(Uint8List bytes, int limit, _GlyphWeights? weights) {
   var shadings = 0;
   // Opérateurs `Tf` ([_lastFontSets], P2-611).
   var fontSets = 0;
+  // Peintures sous un motif ([_lastPatternPaints], P2-616) : motif choisi
+  // pour le remplissage, états gardés par `q`, dernier opérande un nom.
+  var patternPaints = 0;
+  var patternFill = false;
+  final patternSaved = <bool>[];
+  var lastName = false;
   while (i < n &&
       (weights == null
           ? count < limit
@@ -2711,6 +2930,32 @@ int _countTokens(Uint8List bytes, int limit, _GlyphWeights? weights) {
           numbers = 0;
         }
       }
+      // Peintures sous un motif (P2-616), au niveau des opérations.
+      if (!image && arrays == 0 && dicts == 0) {
+        if (b == 0x2F) {
+          lastName = true;
+        } else {
+          if (len <= 3) {
+            switch (_patternOp(bytes, start, len)) {
+              case 1 || 2:
+                if (patternFill) patternPaints++;
+              case 3:
+                patternFill = lastName;
+              case 4:
+                if (lastName) patternPaints++;
+              case 5:
+                patternFill = false;
+              case 6:
+                patternSaved.add(patternFill);
+              case 7:
+                if (patternSaved.isNotEmpty) {
+                  patternFill = patternSaved.removeLast();
+                }
+            }
+          }
+          lastName = false;
+        }
+      }
       // Chemin rapide : hors dictionnaire d'image, seul un lexème de deux
       // octets (`BI`, `ID`) peut changer l'état.
       if (!image && len != 2) continue;
@@ -2815,6 +3060,7 @@ int _countTokens(Uint8List bytes, int limit, _GlyphWeights? weights) {
   _lastStringWeight = strings;
   _lastShadings = shadings;
   _lastFontSets = fontSets;
+  _lastPatternPaints = patternPaints;
   return count;
 }
 
