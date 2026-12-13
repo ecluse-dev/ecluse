@@ -164,11 +164,14 @@ final class PdfExecutedTokens {
   /// Opérateurs `Tf` exécutés jusqu'ici (P2-611, [fontSets]).
   int _fontSets = 0;
 
+  /// Peintures sous un motif exécutées jusqu'ici (P2-616, [patternPaints]).
+  int _patternPaints = 0;
+
   /// Profondeur d'exécution de cellules de motif par [_paint] (P2-598).
   int _inCell = 0;
 
-  final Map<String, (int, int, int, int, int, int, int)> _memo =
-      <String, (int, int, int, int, int, int, int)>{};
+  final Map<String, (int, int, int, int, int, int, int, int)> _memo =
+      <String, (int, int, int, int, int, int, int, int)>{};
   final Map<CosStream, List<_Op>> _ops = Map.identity();
   final Map<Object, int> _ids = Map.identity();
   final Set<CosStream> _active = Set.identity();
@@ -193,6 +196,14 @@ final class PdfExecutedTokens {
   /// Opérateurs `Tf` exécutés, rejeux de formulaires et de cellules compris :
   /// le budget du document pèse les chargements de police (P2-611).
   int get fontSets => _fontSets;
+
+  /// Peintures sous un motif (P2-616), rejeux de formulaires et de cellules
+  /// compris : remplissages et affichages de texte quand le remplissage est
+  /// un motif, `SC`/`SCN` qui nomment un motif. `pdf_graphics` 16.2.0 y
+  /// refait l'ombre d'un motif d'ombre comme pour un `sh` ; le budget du
+  /// document les pèse au poids de l'ombre de motif la plus lourde de la
+  /// page.
+  int get patternPaints => _patternPaints;
 
   /// Codes affichés en police Type3, rejeux compris ([maxGlyphShows]) : le
   /// budget du document les pèse aussi (P2-609).
@@ -537,12 +548,18 @@ final class PdfExecutedTokens {
           w().stroke = '${op.name}:${_operands(o)}';
         case 'SC' || 'SCN':
           w().stroke = '${s.stroke.split('|').first}|SC:${_operands(o)}';
+          if (o.isNotEmpty && o.last is CosName) _patternPaints++;
         case 'gs':
           _gs(o, resources, w());
         case 'f':
+          if (s.fillPattern != null) _patternPaints++;
           _paint(s, op.box);
         case 'sh':
           _shadings++;
+        case 'Tj' || "'" || '"' || 'TJ' when s.fillPattern != null:
+          _patternPaints++;
+      }
+      switch (op.name) {
         case 'Tj':
           _show(o.isEmpty ? null : o.first, s, tm, resources);
         case "'":
@@ -1011,6 +1028,7 @@ final class PdfExecutedTokens {
       _chars += known.$4;
       _shadings += known.$6;
       _fontSets += known.$7;
+      _patternPaints += known.$8;
       _add(known.$1, known.$2);
       _addGlyphShows(known.$5);
       return;
@@ -1022,6 +1040,7 @@ final class PdfExecutedTokens {
     final glyphShows0 = _glyphShows;
     final shadings0 = _shadings;
     final fontSets0 = _fontSets;
+    final patternPaints0 = _patternPaints;
     final newKey0 = _newKeyTokens;
     final bytes = content.bytes;
     final ops = bytes == null
@@ -1085,6 +1104,7 @@ final class PdfExecutedTokens {
       _glyphShows - glyphShows0,
       _shadings - shadings0,
       _fontSets - fontSets0,
+      _patternPaints - patternPaints0,
     );
   }
 }

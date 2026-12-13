@@ -683,7 +683,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-613 | code | Masquer le nom de famille sans civilité placé devant un verbe, seul (« Girard a demandé… », #997) ou derrière un nom masqué (« …a dit que Moreau a refusé », « Le Dr Haddad, Moreau a… », #1004) (décision 132 du mainteneur) | P2-612 | à faire |
 | P2-614 | doc | LIMITES.md et README : refléter P2-612 et P2-613 (taux avant/après, faux positifs acceptés, chemin `Ecluse.redact`) | P2-613 | à faire |
 | P2-615 | code | `prenomsInsee` par défaut sans l'application (suite de P2-612, #1012) : table générée en Dart des prénoms d'effectif ≥ 20 dans `ecluse_reference`, `PrenomsInsee.integre()` utilisé par défaut, désactivation explicite, test de cohérence avec l'asset | P2-595 | à faire |
-| P2-616 | code | PDF : coût d'un `sh` selon la taille de sa fonction ou de son maillage (6,5 s pour une page de 1 000 `sh` à fonction PostScript longue, 18 s pour 20 pages de maillage, 13 s pour un motif d'ombre `scn f` sans `sh` ; sonde de #1009, défaut ancien) | P2-610 | à faire |
+| P2-616 | code | PDF : coût d'un `sh` selon la taille de sa fonction ou de son maillage (6,5 s pour une page de 1 000 `sh` à fonction PostScript longue, 18 s pour 20 pages de maillage, 13 s pour un motif d'ombre `scn f` sans `sh` ; sonde de #1009, défaut ancien) | P2-610 | fusionnée |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
