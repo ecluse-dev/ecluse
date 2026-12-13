@@ -684,6 +684,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-614 | doc | LIMITES.md et README : refléter P2-612 et P2-613 (taux avant/après, faux positifs acceptés, chemin `Ecluse.redact`) | P2-613 | à faire |
 | P2-615 | code | `prenomsInsee` par défaut sans l'application (suite de P2-612, #1012) : table générée en Dart des prénoms d'effectif ≥ 20 dans `ecluse_reference`, `PrenomsInsee.integre()` utilisé par défaut, désactivation explicite, test de cohérence avec l'asset | P2-595 | à faire |
 | P2-616 | code | PDF : coût d'un `sh` selon la taille de sa fonction ou de son maillage (6,5 s pour une page de 1 000 `sh` à fonction PostScript longue, 18 s pour 20 pages de maillage, 13 s pour un motif d'ombre `scn f` sans `sh` ; sonde de #1009, défaut ancien) | P2-610 | fusionnée |
+| P2-617 | code | PDF : peser chaque `sh` et chaque peinture sous motif selon sa propre ombre, et non selon l'ombre la plus lourde de la page (6 pages mixtes lues en 6 à 195 ms sur la base, refusées depuis #1014 ; sonde de #1014) | P2-616 | à faire |
+| P2-618 | code | Règle « nom seul devant a + participe » (P2-613) : ne plus masquer les noms communs, sigles et étiquettes de formulaire en début de phrase (Courrier, Bilan, Pharmacie, CNIL, Adresse… : 75 % des mots d'usage, 73 % des étiquettes de la sonde de #1016), sans aucune fuite nouvelle | P2-613 | à faire |
+| P2-619 | code | Règle « nom seul devant un verbe » : étendre aux formes encore en clair (est/avait/aurait/va + verbe, présent, négation, adverbe ou pronom intercalé, participes irréguliers dû/lu/bu/tenu…, saut de ligne, minuscules ; 48 fuites anciennes de la sonde de #1016) | P2-618 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4740,3 +4743,11 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-615 (agent B ; `tools/` ou script Dart de génération, `packages/ecluse_reference/lib/src/` (fichier généré), `packages/ecluse_redact/lib/`, tests, `bench/`) : reprend le « Fini quand » de P2-612. En plus : la table générée est égale à l'asset filtré à ≥ 20 (test qui échoue si l'un change sans l'autre) ; le coût de chargement du module et la mémoire sont mesurés et écrits dans la PR ; la désactivation est explicite et documentée ; aucune dépendance nouvelle ; aucun accès disque caché.
 - P2-616 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge) : fini quand les trois formes de la sonde de #1009 sont refusées avec motif en moins de 2 s ou lues sous le budget de la décision 100, et que les 46 PDF sains, 25 formulaires et 13 documents sains longs gardent leur verdict de `main`.
+
+### P2-617 à P2-619 (décision 134)
+
+- P2-617 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge) : fini quand les 6 pages mixtes de la sonde de #1014 (une ombre lourde et des dégradés simples sur la même page) sont lues, que les trois formes de #1009 et les 30 gains de #1014 restent refusés avec motif en moins de 2 s, et que les 46 PDF sains et 25 formulaires gardent leur verdict. Aucun refus actuel ne doit devenir une lecture lente (décision 118).
+- P2-618 (agent B ; `packages/ecluse_redact/lib/`, tests, `bench/`) : fini quand les familles de témoins de la sonde de #1016 (mots d'usage, établissements en nom commun, sigles, étiquettes de formulaire, rôles) passent sous 10 % de faux positifs, sans qu'aucun nom inventé masqué sur `main` repasse en clair (garde de couverture : 0 document moins masqué). Un patronyme qui est aussi un nom commun (Boulanger, Marchand…) doit rester masqué quand le contexte le désigne comme une personne ; à défaut, le sur-masquage prime (principe 0).
+- P2-619 (agent B ; mêmes fichiers) : fini quand les 48 fuites anciennes de la sonde de #1016 sont masquées ou listées une à une dans LIMITES.md avec leur motif, avec le même budget de faux positifs que P2-618 et 0 document moins masqué.
+- P2-614 (agent A) : ajouter aussi à LIMITES.md les faux positifs acceptés de P2-613 et P2-615 (décision 134) et le refus des pages PDF mixtes depuis P2-616.
+
