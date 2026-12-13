@@ -697,6 +697,8 @@ final class _Open implements PdfOpenDocument {
     // Poids des chaînes de chaque flux mesuré, lu dans le même compte
     // (P2-602, [_lastStringWeight]).
     final stringsOf = Map<CosStream, int>.identity();
+    // Opérateurs `sh` de chaque flux mesuré (P2-610, [_lastShadings]).
+    final shadingsOf = Map<CosStream, int>.identity();
     // Opérateurs `Tf` de chaque flux mesuré (P2-611, [_lastFontSets]).
     final fontSetsOf = Map<CosStream, int>.identity();
     void addTokens(CosStream stream, Uint8List bytes) {
@@ -705,6 +707,7 @@ final class _Open implements PdfOpenDocument {
         n = contentTokenCount(bytes, _maxTokens - pageTokens + 1);
         tokensOf[stream] = n;
         stringsOf[stream] = _lastStringWeight;
+        shadingsOf[stream] = _lastShadings;
         fontSetsOf[stream] = _lastFontSets;
       }
       pageTokens += n;
@@ -1277,6 +1280,7 @@ final class _Open implements PdfOpenDocument {
     // et leurs chaînes (P2-602).
     var contentTokens = 0;
     var contentStrings = 0;
+    var contentShadings = 0;
     var contentFontSets = 0;
     void part(CosStream stream) {
       final known = sizes[stream];
@@ -1292,6 +1296,7 @@ final class _Open implements PdfOpenDocument {
           pageTokens += tokens;
           contentTokens += tokens;
           contentStrings += stringsOf[stream]!;
+          contentShadings += shadingsOf[stream]!;
           contentFontSets += fontSetsOf[stream]!;
           if (pageTokens > _maxTokens) throw const PdfTooManyOperators();
         }
@@ -1306,6 +1311,7 @@ final class _Open implements PdfOpenDocument {
         addTokens(stream, bytes);
         contentTokens += tokensOf[stream]!;
         contentStrings += stringsOf[stream]!;
+        contentShadings += shadingsOf[stream]!;
         contentFontSets += fontSetsOf[stream]!;
       }
     }
@@ -1359,6 +1365,9 @@ final class _Open implements PdfOpenDocument {
     // passages de texte qu'elle émet, rejeux de formulaires et de cellules
     // compris (le plus grand des deux).
     var strings = contentStrings;
+    // Opérateurs `sh` exécutés (P2-610) : ceux des contenus, ou, si la page
+    // est exécutée à blanc, ceux de ses formulaires et cellules compris.
+    var shadings = contentShadings;
     // Changements de police exécutés (P2-611) : ceux des contenus, ou, si
     // la page est exécutée à blanc, ceux de ses formulaires et cellules
     // compris.
@@ -1366,13 +1375,26 @@ final class _Open implements PdfOpenDocument {
     // Codes affichés en police Type3, rejeux compris (P2-609).
     var type3Codes = 0;
     if (type3Named.isNotEmpty || formBytes.isNotEmpty) {
-      final (:tokens, :shows, :chars, fontSets: executedFontSets, :glyphShows) =
-          _executedTokens(
-              parts, contentTokens, resources, formBytes, sizes, tokensOf);
+      final (
+        :tokens,
+        :shows,
+        :chars,
+        shadings: executedShadings,
+        fontSets: executedFontSets,
+        :glyphShows,
+      ) = _executedTokens(
+          parts, contentTokens, resources, formBytes, sizes, tokensOf);
       executed = max(executed, tokens);
       strings = max(strings, _stringBase * shows + chars);
+      shadings = max(shadings, executedShadings);
       fontSets = max(fontSets, executedFontSets);
       type3Codes = glyphShows;
+    }
+    // Ombres de la page (P2-610), jugées sur la page seule : une page de
+    // 400 000 `sh` à fonction PostScript, 800 000 lexèmes, passait sous le
+    // budget de la page et se lisait en 9 s (sonde de #999).
+    if (_shadingTokens * shadings > _maxPageShadingTokens) {
+      throw const PdfTooManyOperators();
     }
     // Chargements de police (P2-611) : au plus un par police citée tant
     // que la page en cite moins que le cache de la bibliothèque n'en garde
@@ -1396,6 +1418,7 @@ final class _Open implements PdfOpenDocument {
       pageTokens: pageTokens,
       strings: strings,
       formRuns: formRuns,
+      shadings: shadings,
       fontLoads: fontLoads,
       type3Codes: type3Codes,
     );
@@ -1464,6 +1487,7 @@ final class _Open implements PdfOpenDocument {
     required int pageTokens,
     required int strings,
     required int formRuns,
+    required int shadings,
     required int fontLoads,
     required int type3Codes,
   }) {
@@ -1472,9 +1496,32 @@ final class _Open implements PdfOpenDocument {
         redrawn +
         _formRunTokens * formRuns +
         strings +
+        _shadingTokens * shadings +
         _fontLoadTokens * fontLoads +
         _type3CodeTokens * type3Codes;
   }
+
+  /// Poids d'un opérateur `sh` dans le budget du document, en unités
+  /// d'environ 0,25 µs (P2-610, sonde de #999, 2e passage).
+  ///
+  /// Pourquoi : `sh` ne comptait que ses deux lexèmes. Or `pdf_graphics`
+  /// 16.2.0 relit l'ombre et sa fonction à chaque `sh` (`_applyShading`
+  /// appelle `PdfShading.parse` sans cache) puis la convertit en dégradé.
+  /// Mesures (une passe, ombre axiale) : avec une fonction PostScript
+  /// (type 4), environ 22 µs par `sh` sur la machine de la sonde (20 000
+  /// `sh` par page, 60 pages lues en 26 s) et 46 µs sur celle de la PR ;
+  /// avec une fonction exponentielle (type 2), 8 µs sur celle de la PR.
+  /// 128 unités, 32 µs à 0,25 µs l'unité, comptent le cas PostScript au
+  /// moins une fois et demie sur la machine de la sonde, tous les `sh` au
+  /// même prix (un de trop, jamais un de moins). Un document de 200 pages
+  /// de 100 dégradés pèse ainsi 2 560 000 unités : il reste lu.
+  static const int _shadingTokens = 128;
+
+  /// Plafond des ombres d'une page, en unités (P2-610) : quatre budgets de
+  /// page, environ 1 s de lecture à 0,25 µs l'unité, soit 31 250 `sh`. Une
+  /// page de 20 000 `sh` à fonction PostScript (0,44 s sur la machine de la
+  /// sonde) reste lue ; celle de 400 000 est refusée par la marche.
+  int get _maxPageShadingTokens => 4 * _maxTokens;
 
   /// Entrées du cache de polices de `pdf_graphics` 16.2.0
   /// (`_sharedFontCapacity`, LRU partagé par tout le processus, clé :
@@ -1525,18 +1572,31 @@ final class _Open implements PdfOpenDocument {
   /// Exécution à blanc de la page ([PdfExecutedTokens], P2-564) sur les
   /// contenus mesurés par [_checkDecodedSize] : renvoie les lexèmes
   /// exécutés de la page, ré-exécutions et rabais compris, et ses passages
-  /// de texte avec leurs caractères (P2-602), ses changements de police
-  /// (P2-611) et ses codes Type3 (P2-609).
-  ({int tokens, int shows, int chars, int fontSets, int glyphShows})
-      _executedTokens(
-          List<Uint8List> parts,
-          int contentTokens,
-          CosObject? resources,
-          Map<CosStream, Uint8List?> formBytes,
-          Map<CosStream, int> sizes,
-          Map<CosStream, int> tokensOf) {
+  /// de texte avec leurs caractères (P2-602), ses opérateurs `sh` (P2-610),
+  /// ses changements de police (P2-611) et ses codes Type3 (P2-609).
+  ({
+    int tokens,
+    int shows,
+    int chars,
+    int shadings,
+    int fontSets,
+    int glyphShows,
+  }) _executedTokens(
+      List<Uint8List> parts,
+      int contentTokens,
+      CosObject? resources,
+      Map<CosStream, Uint8List?> formBytes,
+      Map<CosStream, int> sizes,
+      Map<CosStream, int> tokensOf) {
     if (resources is! CosDictionary) {
-      return (tokens: 0, shows: 0, chars: 0, fontSets: 0, glyphShows: 0);
+      return (
+        tokens: 0,
+        shows: 0,
+        chars: 0,
+        shadings: 0,
+        fontSets: 0,
+        glyphShows: 0,
+      );
     }
     final cos = _doc.cos;
     // Procédure de glyphe mesurée plus tôt par un autre chemin (programme de
@@ -1575,6 +1635,7 @@ final class _Open implements PdfOpenDocument {
       tokens: count.tokens,
       shows: count.shows,
       chars: count.chars,
+      shadings: count.shadings,
       fontSets: count.fontSets,
       glyphShows: count.glyphShows,
     );
@@ -2501,6 +2562,10 @@ int _lastStringWeight = 0;
 /// 0,25 µs, et `(a) Tj` 7, soit les 1,7 µs mesurées.
 const int _stringBase = 4;
 
+/// Opérateurs `sh` lus par le dernier compte de lexèmes, au niveau des
+/// opérations (P2-610), comme [_lastStringWeight].
+int _lastShadings = 0;
+
 /// Opérateurs `Tf` lus par le dernier compte de lexèmes, au niveau des
 /// opérations (P2-611), comme [_lastStringWeight].
 int _lastFontSets = 0;
@@ -2534,6 +2599,8 @@ int _countTokens(Uint8List bytes, int limit, _GlyphWeights? weights) {
   // Poids des chaînes littérales et hexadécimales ([_lastStringWeight],
   // P2-602).
   var strings = 0;
+  // Opérateurs `sh` ([_lastShadings], P2-610).
+  var shadings = 0;
   // Opérateurs `Tf` ([_lastFontSets], P2-611).
   var fontSets = 0;
   while (i < n &&
@@ -2647,6 +2714,15 @@ int _countTokens(Uint8List bytes, int limit, _GlyphWeights? weights) {
       // Chemin rapide : hors dictionnaire d'image, seul un lexème de deux
       // octets (`BI`, `ID`) peut changer l'état.
       if (!image && len != 2) continue;
+      // `sh` au niveau des opérations (P2-610) : compté même s'il referme
+      // le dictionnaire d'une image en ligne (un de trop, jamais de moins).
+      if (len == 2 &&
+          b == 0x73 &&
+          bytes[start + 1] == 0x68 &&
+          arrays == 0 &&
+          dicts == 0) {
+        shadings++;
+      }
       // `Tf` au niveau des opérations (P2-611) : compté même s'il referme
       // le dictionnaire d'une image en ligne (un de trop, jamais de moins).
       if (len == 2 &&
@@ -2737,6 +2813,7 @@ int _countTokens(Uint8List bytes, int limit, _GlyphWeights? weights) {
     }
   }
   _lastStringWeight = strings;
+  _lastShadings = shadings;
   _lastFontSets = fontSets;
   return count;
 }

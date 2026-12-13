@@ -677,7 +677,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-607 | doc | LIMITES.md : chiffrer le prénom absent des listes devant un nom (92,9 % en clair sans option, 0,4 % avec `prenomsInsee`, #994) et le nom de famille seul sans civilité (100 % hors « a confirmé », #997) ; corriger les renvois « non fusionnée » périmés (#983, #986) | P2-597 | fusionnée |
 | P2-608 | mesure | Mots d'usage hors liste après « établissement » (30 mots de la sonde de #973) rejoués sur `main` avec `Ecluse.redact` : taux inscrit dans `bench/` et ligne EM1 de LIMITES.md | P2-596 | fusionnée |
 | P2-609 | code | PDF : budget par document contourné par les polices Type3 (refus à 4,2 et 5,8 s, ou lecture en 4,0 s au plafond ; sonde de #999, 2e passage) | P2-602 | fusionnée |
-| P2-610 | code | PDF : ombres `sh` à fonction PostScript lues en 26 s sur 60 pages et 9 s sur une page (défaut ancien, sonde de #999) | P2-602 | à faire |
+| P2-610 | code | PDF : ombres `sh` à fonction PostScript lues en 26 s sur 60 pages et 9 s sur une page (défaut ancien, sonde de #999) | P2-602 | fusionnée |
 | P2-611 | code | PDF : changements de police répétés lus en 20 s sur 20 pages (défaut ancien, sonde de #999) | P2-602 | fusionnée |
 | P2-612 | code | `prenomsInsee` actif par défaut dans `Ecluse.redact` (décision 132 du mainteneur) : effectifs de l'INSEE chargés par la bibliothèque elle-même, seuil de 20 naissances, paires exclues (P2-150) conservées | P2-595 | à faire |
 | P2-613 | code | Masquer le nom de famille sans civilité placé devant un verbe, seul (« Girard a demandé… », #997) ou derrière un nom masqué (« …a dit que Moreau a refusé », « Le Dr Haddad, Moreau a… », #1004) (décision 132 du mainteneur) | P2-612 | à faire |
