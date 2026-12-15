@@ -2249,3 +2249,12 @@ restent révisables par le mainteneur.
       liste + prénom INSEE + patronyme », le premier prénom repasse en clair. Les faux positifs en casse de titre et les
       communes masquées comme NOM sont acceptés au titre du principe 0.
 
+135. **Session du 15 décembre (22 h ; décision du pilote, révisable).**
+    - #1019 (P2-614, LIMITES et README) et #1020 (P2-617, chaque `sh` pèse sa propre ombre) sont fusionnées. La sonde de
+      #1020 ne trouve rien de bloquant : les 6 pages mixtes de #1014 sont lues à nouveau, les formes hostiles restent
+      refusées en 0,45 s au plus, les témoins sont inchangés.
+    - Défaut ancien relevé par la sonde : P2-620. Propositions de C et de A retenues : P2-621 à P2-624. `bench/ETAT.md`
+      est confié une fois à l'agent A (P2-622), par exception à la tenue par le pilote, pour résorber 25 écarts.
+    - Veille technologique hebdomadaire créée (doc vivant privé) : ses propositions n'entrent dans la file qu'après
+      décision du mainteneur.
+

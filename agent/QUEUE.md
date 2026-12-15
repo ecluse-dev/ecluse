@@ -687,6 +687,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-617 | code | PDF : peser chaque `sh` et chaque peinture sous motif selon sa propre ombre, et non selon l'ombre la plus lourde de la page (6 pages mixtes lues en 6 à 195 ms sur la base, refusées depuis #1014 ; sonde de #1014) | P2-616 | fusionnée |
 | P2-618 | code | Règle « nom seul devant a + participe » (P2-613) : ne plus masquer les noms communs, sigles et étiquettes de formulaire en début de phrase (Courrier, Bilan, Pharmacie, CNIL, Adresse… : 75 % des mots d'usage, 73 % des étiquettes de la sonde de #1016), sans aucune fuite nouvelle | P2-613 | à faire |
 | P2-619 | code | Règle « nom seul devant un verbe » : étendre aux formes encore en clair (est/avait/aurait/va + verbe, présent, négation, adverbe ou pronom intercalé, participes irréguliers dû/lu/bu/tenu…, saut de ligne, minuscules ; 48 fuites anciennes de la sonde de #1016) | P2-618 | à faire |
+| P2-620 | code | PDF : pavage dont la cellule est vide, peint 20 000 fois par page, lu en 2,3 à 7 s avec ou sans `/Shading` (défaut ancien, sonde de #1020) | P2-617 | à faire |
+| P2-621 | code | PDF : tests sans horloge des opérandes non nommés devant un `sh` (`(x) /S0 sh`, `[ ] /S0 sh`, `<< >> /S0 sh`, `{ /S0 sh`, `1e12 /S0 sh`), jugés jusqu'ici par raisonnement (proposition de C, #1020) | P2-617 | à faire |
+| P2-622 | mesure | Régénérer `bench/ETAT.md` depuis `main` : 25 écarts relevés par `controle_etat.py` (faux accords 59 → 60, « autre : nom 1/5000 », flou adversarial, section sur-masquage accepté…), chacun expliqué | P2-617 | à faire |
+| P2-623 | mesure | Nom de famille seul après son verbe ou au milieu de la phrase (« …attendait Nom au guichet », 80/80 en clair, PN5 de LIMITES.md) : coût en faux positifs d'une règle candidate, sans la livrer | P2-614 | à faire |
+| P2-624 | mesure | Versionner dans `bench/` le générateur des 6 pages PDF mixtes de la sonde de #1014 et des formes de #1009, pour rejouer les durées sans la sonde | P2-617 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4750,4 +4755,12 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-618 (agent B ; `packages/ecluse_redact/lib/`, tests, `bench/`) : fini quand les familles de témoins de la sonde de #1016 (mots d'usage, établissements en nom commun, sigles, étiquettes de formulaire, rôles) passent sous 10 % de faux positifs, sans qu'aucun nom inventé masqué sur `main` repasse en clair (garde de couverture : 0 document moins masqué). Un patronyme qui est aussi un nom commun (Boulanger, Marchand…) doit rester masqué quand le contexte le désigne comme une personne ; à défaut, le sur-masquage prime (principe 0).
 - P2-619 (agent B ; mêmes fichiers) : fini quand les 48 fuites anciennes de la sonde de #1016 sont masquées ou listées une à une dans LIMITES.md avec leur motif, avec le même budget de faux positifs que P2-618 et 0 document moins masqué.
 - P2-614 (agent A) : ajouter aussi à LIMITES.md les faux positifs acceptés de P2-613 et P2-615 (décision 134) et le refus des pages PDF mixtes depuis P2-616.
+
+### P2-620 à P2-624 (décision 135)
+
+- P2-620 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge) : fini quand un pavage à cellule vide peint 20 000 fois par page est lu sous le budget de la décision 100 ou refusé avec motif en moins de 2 s, et que les 46 PDF sains, 25 formulaires et les pages mixtes de #1014 gardent leur verdict de `main`.
+- P2-621 (agent C ; `packages/ecluse_ingest/test/` seulement) : fini quand chacune des cinq formes a un test sans horloge où l'ombre peinte est la lourde et la page refusée ; aucune ligne de `lib/` (sinon PR « bloqué »).
+- P2-622 (agent A ; `bench/ETAT.md` — demandé expressément par cette fiche) : fini quand `controle_etat.py` ne relève plus d'écart sur `main`, et que chaque chiffre changé est expliqué dans la PR (PR d'origine ou « ancien, non expliqué »).
+- P2-623 (agent A ; `bench/`, aucune ligne de `lib/`) : fini quand une règle candidate pour PN5 est mesurée sur les quatre corpus de #997 et les familles de témoins de la sonde de #1016 (taux par document et par famille), sans être livrée ; la décision revient au mainteneur.
+- P2-624 (agent A ; `bench/`, graine explicite, données synthétiques) : fini quand le générateur reproduit les 6 pages mixtes de #1014 et les trois formes de #1009, et qu'un script rejoue leurs verdicts sur `main`.
 
