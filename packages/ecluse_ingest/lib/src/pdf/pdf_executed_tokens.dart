@@ -60,6 +60,8 @@ final class PdfExecutedTokens {
     required this.glyphPaints,
     required this.type3Procs,
     required this.glyphsFill,
+    required this.shadingWeight,
+    required this.patternWeight,
     this.maxGlyphShows = defaultMaxGlyphShows,
   });
 
@@ -99,6 +101,15 @@ final class PdfExecutedTokens {
 
   /// Une police (non Type3) remplit-elle son texte avec le motif (#921) ?
   final bool Function(CosDictionary) glyphsFill;
+
+  /// Poids d'un `sh` qui nomme l'ombre [name] dans [resources], les
+  /// ressources du flux qui l'exécute (P2-617) ; [name] null : premier
+  /// opérande absent ou qui n'est pas un nom.
+  final int Function(CosDictionary resources, String? name) shadingWeight;
+
+  /// Poids d'une peinture sous le motif [name] de [resources] (P2-617) : 0
+  /// pour un motif de pavage.
+  final int Function(CosDictionary resources, String? name) patternWeight;
 
   /// Budget d'affichages de glyphes Type3 de la page, rejeux compris
   /// (P2-589, décision 122).
@@ -167,11 +178,24 @@ final class PdfExecutedTokens {
   /// Peintures sous un motif exécutées jusqu'ici (P2-616, [patternPaints]).
   int _patternPaints = 0;
 
+  /// Poids des `sh` et des peintures sous un motif exécutés jusqu'ici, au
+  /// poids de leur propre ombre (P2-617, [shadingCost]).
+  int _shadingCost = 0;
+
+  /// Borne de [_shadingCost] : bien au-delà de tout plafond, loin du
+  /// débordement.
+  static const int _maxShadingCost = 1 << 60;
+
+  void _addShadingCost(int weight) {
+    final total = _shadingCost + weight;
+    _shadingCost = total > _maxShadingCost ? _maxShadingCost : total;
+  }
+
   /// Profondeur d'exécution de cellules de motif par [_paint] (P2-598).
   int _inCell = 0;
 
-  final Map<String, (int, int, int, int, int, int, int, int)> _memo =
-      <String, (int, int, int, int, int, int, int, int)>{};
+  final Map<String, (int, int, int, int, int, int, int, int, int)> _memo =
+      <String, (int, int, int, int, int, int, int, int, int)>{};
   final Map<CosStream, List<_Op>> _ops = Map.identity();
   final Map<Object, int> _ids = Map.identity();
   final Set<CosStream> _active = Set.identity();
@@ -204,6 +228,13 @@ final class PdfExecutedTokens {
   /// document les pèse au poids de l'ombre de motif la plus lourde de la
   /// page.
   int get patternPaints => _patternPaints;
+
+  /// `sh` et peintures sous un motif, rejeux compris, chacun au poids de sa
+  /// propre ombre ([shadingWeight], [patternWeight]) (P2-617, décision
+  /// 134) : P2-616 les pesait tous au poids de l'ombre la plus lourde de la
+  /// page, et refusait une page qui peint une fois un maillage puis des
+  /// dégradés simples (sonde de #1014).
+  int get shadingCost => _shadingCost;
 
   /// Codes affichés en police Type3, rejeux compris ([maxGlyphShows]) : le
   /// budget du document les pèse aussi (P2-609).
@@ -321,7 +352,8 @@ final class PdfExecutedTokens {
             // pile (reprise 1 de P2-579), sans autre effet.
             if (op != 'n') ops.add(_Op.stroke);
           case 'sh':
-            ops.add(_Op.shading);
+            // Opérandes gardés : l'ombre nommée est pesée (P2-617).
+            ops.add(_Op('sh', cursor.takeOperation().operands));
           case 'q':
             ops.add(_Op.q);
           case 'Q':
@@ -520,15 +552,20 @@ final class PdfExecutedTokens {
         case 'g' || 'rg' || 'k':
           w().fill = '${op.name}:${_operands(o)}';
           w().fillPattern = null;
+          w().fillWeight = 0;
           w().fillCell = null;
         case 'cs':
           w().fill = 'cs:${_operands(o)}';
           w().fillPattern = null;
+          w().fillWeight = 0;
           w().fillCell = null;
         case 'sc' || 'scn':
           w().fill = '${s.fill.split('|').first}|sc:${_operands(o)}';
           final last = o.isEmpty ? null : o.last;
           w().fillPattern = last is CosName ? last.value : null;
+          // Poids du motif résolu ici, comme sa cellule (P2-617).
+          w().fillWeight =
+              last is CosName ? patternWeight(resources, last.value) : 0;
           // Résolu ici, dans les ressources du flux qui le choisit : un
           // formulaire ou un glyphe hérite du motif lui-même, pas de son nom
           // (sonde de #921, I01 à I07 : Fm0 à ressources propres, sans
@@ -548,16 +585,28 @@ final class PdfExecutedTokens {
           w().stroke = '${op.name}:${_operands(o)}';
         case 'SC' || 'SCN':
           w().stroke = '${s.stroke.split('|').first}|SC:${_operands(o)}';
-          if (o.isNotEmpty && o.last is CosName) _patternPaints++;
+          final strokeLast = o.isEmpty ? null : o.last;
+          if (strokeLast is CosName) {
+            _patternPaints++;
+            _addShadingCost(patternWeight(resources, strokeLast.value));
+          }
         case 'gs':
           _gs(o, resources, w());
         case 'f':
-          if (s.fillPattern != null) _patternPaints++;
+          if (s.fillPattern != null) {
+            _patternPaints++;
+            _addShadingCost(s.fillWeight);
+          }
           _paint(s, op.box);
         case 'sh':
           _shadings++;
+          // `_applyShading` lit le premier opérande (P2-617).
+          final first = o.isEmpty ? null : o.first;
+          _addShadingCost(
+              shadingWeight(resources, first is CosName ? first.value : null));
         case 'Tj' || "'" || '"' || 'TJ' when s.fillPattern != null:
           _patternPaints++;
+          _addShadingCost(s.fillWeight);
       }
       switch (op.name) {
         case 'Tj':
@@ -1029,6 +1078,7 @@ final class PdfExecutedTokens {
       _shadings += known.$6;
       _fontSets += known.$7;
       _patternPaints += known.$8;
+      _addShadingCost(known.$9);
       _add(known.$1, known.$2);
       _addGlyphShows(known.$5);
       return;
@@ -1041,6 +1091,7 @@ final class PdfExecutedTokens {
     final shadings0 = _shadings;
     final fontSets0 = _fontSets;
     final patternPaints0 = _patternPaints;
+    final shadingCost0 = _shadingCost;
     final newKey0 = _newKeyTokens;
     final bytes = content.bytes;
     final ops = bytes == null
@@ -1105,6 +1156,7 @@ final class PdfExecutedTokens {
       _shadings - shadings0,
       _fontSets - fontSets0,
       _patternPaints - patternPaints0,
+      _shadingCost - shadingCost0,
     );
   }
 }
@@ -1129,10 +1181,6 @@ final class _Op {
   /// Trait : ne compte rien, peut exécuter un contenu imbriqué (reprise 1
   /// de P2-579, voir [PdfExecutedTokens._exec]).
   static const stroke = _Op('S', <CosObject>[]);
-
-  /// `sh` : comme un trait pour la pile, et compté ([PdfExecutedTokens.shadings],
-  /// P2-610).
-  static const shading = _Op('sh', <CosObject>[]);
 }
 
 /// Boîte d'un tracé dans l'espace de l'utilisateur ; [empty] : tracé sans
@@ -1201,6 +1249,11 @@ final class _State {
   String fill = 'g:0';
   String stroke = 'G:0';
   String? fillPattern;
+
+  /// Poids d'une peinture sous [fillPattern], résolu dans les ressources du
+  /// flux qui l'a choisi (P2-617) : un formulaire hérite du motif, pas de
+  /// son nom.
+  int fillWeight = 0;
   CosStream? fillCell;
   CosDictionary? fillCellResources;
   double fillAlpha = 1;
@@ -1221,6 +1274,7 @@ final class _State {
     ..fill = fill
     ..stroke = stroke
     ..fillPattern = fillPattern
+    ..fillWeight = fillWeight
     ..fillCell = fillCell
     ..fillCellResources = fillCellResources
     ..fillAlpha = fillAlpha
@@ -1233,5 +1287,5 @@ final class _State {
   String key(int fontId, int cellId) => '${ctm.a}|${ctm.b}|${ctm.c}|${ctm.d}|'
       '$fontId|$cellId|$size|$hScale|$hScaleUnknown|$geometryUnknown|'
       '$charSpacing|$wordSpacing|$mode|$fill|$stroke|'
-      '$fillPattern|$fillAlpha|$strokeAlpha|$lineWidth|$softMask';
+      '$fillPattern|$fillWeight|$fillAlpha|$strokeAlpha|$lineWidth|$softMask';
 }
