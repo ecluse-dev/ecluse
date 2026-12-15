@@ -692,6 +692,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-622 | mesure | Régénérer `bench/ETAT.md` depuis `main` : 25 écarts relevés par `controle_etat.py` (faux accords 59 → 60, « autre : nom 1/5000 », flou adversarial, section sur-masquage accepté…), chacun expliqué | P2-617 | à faire |
 | P2-623 | mesure | Nom de famille seul après son verbe ou au milieu de la phrase (« …attendait Nom au guichet », 80/80 en clair, PN5 de LIMITES.md) : coût en faux positifs d'une règle candidate, sans la livrer | P2-614 | à faire |
 | P2-624 | mesure | Versionner dans `bench/` le générateur des 6 pages PDF mixtes de la sonde de #1014 et des formes de #1009, pour rejouer les durées sans la sonde | P2-617 | à faire |
+| P2-625 | mesure | Mesurer deux détecteurs ouverts (GLiNER2-PII, OpenAI Privacy Filter) sur le corpus français d'Écluse, surtout les noms, hors bibliothèque (décision 136 du mainteneur, veille P1) | P2-622 | à faire |
+| P2-626 | doc | README : ce qu'Écluse fait que les détecteurs génériques gratuits ne font pas (identifiants FR validés, mesure publiée, restauration, traçabilité) ; corriger la ligne périmée de LIMITES.md sur l'établissement à type en minuscules après remesure (décision 136, veille P2) | P2-614 | à faire |
+| P2-627 | spec | Correspondance entre les onze fiches du guide CNIL-HAS « IA en contexte de soins » (nov. 2026) et les fonctions d'Écluse : ce qui est couvert, en partie, pas du tout (décision 136, veille P3) | P2-614 | à faire |
+| P2-628 | spec | `ecluse_mcp` : filtrer avant et après chaque appel d'outil MCP, et connecteur pour une passerelle LLM ; menaces et limites (décision 136, veille P5) | P2-614 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4763,4 +4767,11 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-622 (agent A ; `bench/ETAT.md` — demandé expressément par cette fiche) : fini quand `controle_etat.py` ne relève plus d'écart sur `main`, et que chaque chiffre changé est expliqué dans la PR (PR d'origine ou « ancien, non expliqué »).
 - P2-623 (agent A ; `bench/`, aucune ligne de `lib/`) : fini quand une règle candidate pour PN5 est mesurée sur les quatre corpus de #997 et les familles de témoins de la sonde de #1016 (taux par document et par famille), sans être livrée ; la décision revient au mainteneur.
 - P2-624 (agent A ; `bench/`, graine explicite, données synthétiques) : fini quand le générateur reproduit les 6 pages mixtes de #1014 et les trois formes de #1009, et qu'un script rejoue leurs verdicts sur `main`.
+
+### P2-625 à P2-628 (décision 136)
+
+- P2-625 (agent A ; `bench/ner_ouverts/` et `bench/requirements-ner.txt`, aucune ligne de `packages/`) : dépendances pip et modèles prévus par cette fiche, téléchargés seulement par le script de mesure, versions et révisions Hugging Face épinglées, empreinte SHA-256 vérifiée ; aucun appel réseau à l'exécution d'Écluse. Fini quand précision, rappel et F1 des deux modèles et d'`Ecluse.redact` sont publiés sur le même corpus synthétique (graine 42), par type (noms surtout), avec le temps par document et la mémoire, et quand les fuites de noms de `Ecluse.redact` que l'un des modèles rattrape sont comptées. Aucune intégration.
+- P2-626 (agent A ; `README.md`, `LIMITES.md`) : fini quand le README dit, sans promesse nouvelle, ce qu'Écluse apporte par rapport à un filtre générique (chaque point renvoie à une mesure ou à une ligne de LIMITES.md), et que la ligne « Type en minuscules après un article… 210 sur 210 » (P2-478) est remplacée par une remesure sur `main` avec `Ecluse.redact`.
+- P2-627 (agent A ; `agent/specs/P2-627.md`, aucun code) : fini quand chaque fiche du guide a une ligne « couvert / en partie / non couvert » avec la fonction ou la limite d'Écluse correspondante et la source (page du guide), sans nom de prospect.
+- P2-628 (agent C ; `agent/specs/P2-628.md`, aucun code) : fini quand la spec décrit les points de filtrage (entrée et sortie du LLM, avant et après appel d'outil), où vit la table de correspondance, les menaces (injection dans un résultat d'outil, fuite par les arguments) et ce qui reste hors périmètre.
 

@@ -2258,3 +2258,14 @@ restent révisables par le mainteneur.
     - Veille technologique hebdomadaire créée (doc vivant privé) : ses propositions n'entrent dans la file qu'après
       décision du mainteneur.
 
+136. **Réponses du mainteneur (15 décembre, 22 h 46).**
+    - #1018 (pdf_cos 16.2 → 16.4, Dependabot) : fusion seulement après une sonde sur les PDF de référence et les formes
+      hostiles connues.
+    - P2-618 : principe 0 strict. Aucun mot présent comme nom de famille dans le fichier INSEE n'est retiré du masquage
+      devant « a » + participe, quel que soit son nombre de naissances ; le seuil de 5 000 de #1021 est abandonné et les
+      faux positifs restants sont acceptés.
+    - Veille technologique : P1, P2, P3 et P5 acceptées (fiches P2-625 à P2-628) ; P4 (preuve attendue si l'article 25a
+      du RGPD est adopté) et P6 (mesure de l'OCR local) reportées.
+    - P2-625 autorise expressément le téléchargement de deux modèles ouverts et de leurs dépendances pip, dans `bench/`
+      seulement, versions épinglées et empreintes SHA-256 vérifiées (règle des bibliothèques natives de CLAUDE.md).
+
