@@ -19,6 +19,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 
 - **Images, scans, PDF-image, manuscrit** : refusés avec un motif, jamais lus
   à moitié. Voir [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
+- **PDF sain refusé avec motif** : une page qui porte à la fois une ombre lourde
+  (maillage, fonction PostScript longue) et des dégradés simples est refusée
+  `plafond_operateurs` depuis P2-616, même lue en quelques millisecondes avant.
+  Voir [Pages PDF mixtes](#pages-pdf-mixtes--ombres-lourdes-et-dégradés-simples-refusées-p2-616-décision-134).
 - **PDF abîmé** : une page perdue peut passer sans avertissement (6 cas sur
   1 500 copies abîmées, mesure P2-28) ; un octet altéré dans le texte d'une
   page n'est pas détecté. Voir [PDF abîmés](#pdf-abîmés--pages-perdues-p2-28) et
@@ -34,7 +38,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   a été mesuré et écarté. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance).
 - **Nom de famille seul, sans civilité** : peut rester en clair à sa première
   mention, sauf derrière « le dossier de », « à la demande de », « l'entretien
-  avec » ou devant « a confirmé » (P2-220, au prix de noms communs capitalisés
+  avec », devant « a confirmé » ou, depuis P2-613, devant « a » + participe
+  (« Brisemotte a demandé… » : 100 % → 0 % en clair sur 80 phrases ; « …attendait
+  Brisemotte au guichet » : toujours 80/80 en clair, voir la
+  [section dédiée](#noms-en-clair-avant-et-après-p2-613-et-p2-615-p2-595-p2-597-p2-606-p2-607-p2-614-décisions-129-132-133-et-134))
+  (P2-220, au prix de noms communs capitalisés
   et, sauf après « à la demande de », de noms de grandes villes masqués à tort,
   P2-228 ; après « à la demande de », seules les communes de 100 000 habitants et
   plus sont écartées, donc une ville plus petite y est masquée, P2-239). Voir [5.2.2](#522-noms-sans-civilité-et-titres) et [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
@@ -4581,6 +4589,36 @@ vectoriels de 1 Mio de tracé par page (environ 408 000 lexèmes, cas L10 de la 
 refusé à partir de 8 ; 40 pages se lisaient en 4,8 à 6 s. Plus largement, tout document de plus de 8 000 000 d'unités
 est refusé, sain ou non. Aucune mesure sur de vrais documents.
 
+### Pages PDF mixtes : ombres lourdes et dégradés simples refusées (P2-616, décision 134)
+
+**Ce qui est refusé.** Une page PDF qui mêle une ombre (`sh`, ou peinture sous un motif d'ombre) **lourde**, c'est-à-dire un
+maillage ou une fonction PostScript longue, et des dégradés **simples** est refusée `plafond_operateurs` (message
+fixe, aucun nombre lu dans le fichier). Depuis #1014 (P2-616), le poids d'un `sh` est celui de **l'ombre la plus lourde
+citée par la page**, et chaque peinture sous motif d'ombre pèse la plus lourde des ombres de motif : un maillage de taille
+moyenne fait peser chacun des dégradés simples de la même page comme lui. Le choix est volontairement grossier (« un `sh`
+de trop, jamais un de moins ») ; le total passe dans le plafond de page et dans le budget du document de P2-610.
+
+**Pourquoi.** Avant, un `sh` pesait 128 unités quelle que soit son ombre. La sonde de #1009 a montré des PDF hostiles lus
+en 3,7 à 17,7 s sur `main` (1 000 `sh` à fonction PostScript de 3 000 opérations : 3,75 s ; maillage de 5 000 triangles,
+200 `sh` × 20 pages : 15,9 s ; motif d'ombre peint 20 000 fois × 20 pages, sans `sh` : 17,7 s). Ils sont maintenant
+refusés en moins de 60 ms. Chemin mesuré : `ingestFile` / `ingestPdf` (ingestion seule, aucun détecteur) ; une machine à 2 cœurs,
+une passe ; PDF synthétiques.
+
+**Écart accepté, à lister (décisions 100, 118 et 134).** La sonde de #1014 a trouvé **6 pages mixtes**, construites exprès,
+lues en 6 à 195 ms sur la base et **refusées** depuis #1014 : un maillage de Coons de 100 carreaux puis 200 `re f` sous un
+motif axial ; un maillage de 500 triangles puis 2 000 `re f` ; un maillage de 5 000 triangles peint une fois sur 10 pages, puis 2 000 `re f` sous un motif léger par page ; un Coons de 100 carreaux puis 200
+`sh` axiaux ; un Coons puis 50 `sh` légers × 10 pages ; un maillage de 500 triangles puis 500 `sh` légers × 5 pages. Aucun
+PDF réel de cette forme n'a été essayé, et **la part de vrais PDF concernée n'est pas connue** (une page de plaquette avec
+un dégradé de maillage et quelques dizaines de dégradés simples en est une forme plausible, non mesurée). Un PDF sain refusé
+avec motif est toléré ; garder les refus prime. Sur le même banc : 0 refus nouveau sur 8 dégradés courants, mêmes verdicts
+sur les 46 PDF sains et les 25 formulaires. Le plafond de page baisse aussi pour les fonctions PostScript plus longues :
+environ 15 000 `sh` avec un programme de 200 octets, contre 31 250 avant.
+
+**Ce que cela ne dit pas.** Un refus n'est jamais un « rien à masquer » : le document n'est pas lu et l'appelant en est
+informé avec le motif. Les types 6 et 7 avec fonction, le type 7 seul, le texte affiché sous un motif d'ombre et une
+ombre placée dans un masque souple n'ont pas été mesurés. La file de travail inscrit P2-617 pour peser chaque ombre selon
+la sienne ; tant qu'elle n'est pas fusionnée, ces six pages restent refusées. Cette ligne n'est pas une promesse.
+
 ### Plafond d'affichages de glyphes Type3 par page (P2-589, décision 122)
 
 Une page PDF qui affiche plus de **2 000 000 de codes en police Type3**, rejeux compris, est refusée
@@ -4654,43 +4692,73 @@ faits à nouveau sur `main` (`e5b5c24`) le 12 décembre 2026.
 
 Aucune promesse nouvelle : cette section décrit un sur-masquage accepté, pas une garantie.
 
-### Prénom absent des listes devant un nom, et nom de famille seul sans civilité (P2-595 #994, P2-597 #997, P2-607, décision 129)
+### Noms en clair avant et après P2-613 et P2-615 (P2-595, P2-597, P2-606, P2-607, P2-614, décisions 129, 132, 133 et 134)
 
-Deux fuites **mesurées** par l'agent B, **non corrigées**. Cette section les chiffre ; elle ne promet aucune correction
-(la décision revient au mainteneur, décision 129). **Chemin mesuré : `Ecluse.redact`, sans option**, c'est-à-dire ce que
-reçoit le LLM. Phrases fabriquées, noms inventés ; aucun texte réel. Les taux valent pour ces phrases, pas pour le français.
+Cette section chiffre ce que `Ecluse.redact` laisse en clair sur deux formes de noms, **avant** et **après** les deux
+changements du mainteneur : #1016 (P2-613, décision 132 : nom de famille seul devant « a » + participe) et #1015 (P2-615,
+décisions 132 et 133 : `prenomsInsee` actif par défaut, table intégrée à la bibliothèque). Elle ne promet aucune
+correction. **Chemin mesuré : `Ecluse.redact`, ce que reçoit le LLM**, graine 42, phrases fabriquées et noms inventés ;
+aucun texte réel. Les taux « après » ont été **rejoués sur `main` à `9c207ce` par P2-614** (`bash
+bench/mesure_prenom_inconnu_devant_nom.sh 42`, `bash bench/mesure_nom_seul_sans_civilite.sh 42`, `bash
+bench/mesure_nom_colle_apres_nom.sh 42`) et sont égaux à ceux des PR. Ils valent pour ces phrases, pas pour le français.
 
-| Réf. | Forme | Exemple synthétique (`Ecluse.redact`, rejoué sur `main` par P2-607) | Taux en clair | PR | Décision |
-|---|---|---|---|---|---|
-| PN1 | Prénom **absent de `frenchFirstNames`** suivi d'un nom, sans civilité ni libellé, hors ancrage (« le dossier de ») | « Le colis attendait Marcelle Brisemotte au guichet lundi. » → inchangé ; « Lundi, Andrée Brisemotte est arrivée au guichet. » → inchangé ; « Un colis est arrivé. Josiane Lavrenko a demandé un rendez-vous mardi. » → inchangé | **223/240 = 92,9 %** (Wilson 95 % : 89,0 à 95,5), soit 93,8 % « même ligne », 92,5 % « début de phrase », 92,5 % « après virgule » (80 textes chacune) ; témoin prénom connu 0/60 | #994 | 129 |
-| PN2 | Même forme, option **`prenomsInsee`** activée par l'appelant (désactivée par défaut) | non rejoué pour cette ligne | 1/240 = 0,4 % (0,1 à 2,3) | #994 | 129 |
-| PN3 | Nom de famille **seul**, sans civilité ni prénom, hors « a confirmé » : « Nom a demandé… » et « …attendait Nom au guichet » | « Un colis est arrivé. Brisemotte a demandé un rendez-vous mardi. » → inchangé ; « Le colis attendait Brisemotte au guichet lundi. » → inchangé | **80/80 = 100 %** (95,4 à 100) pour chacune des deux formes ; la famille du nom (rare, mot courant, nom de commune, très fréquent) ne change rien | #997 | 129 |
-| PN4 | Nom seul derrière « a confirmé » (liste fermée de P2-220) | « Un colis est arrivé. Brisemotte a confirmé le rendez-vous mardi. » → `[NOM_1] a confirmé…` | 0/80 = 0 % (0,0 à 4,6) | #997 | 129 |
-| PN5 | Nom seul **à côté** d'une donnée masquée : le masquage du voisin ne protège pas le nom | « Brisemotte a demandé un rendez-vous, Marie Durand l'a accompagné à 25000 Besançon. » → `Brisemotte a demandé un rendez-vous, [NOM_1] l'a accompagné à [ADRESSE_1].` ; « Lundi, Marcelle Brisemotte, 25000 Besançon, est arrivée au guichet. » → `Lundi, Marcelle Brisemotte, [ADRESSE_1], est arrivée au guichet.` | phrases isolées, pas un taux ; 4 phrases de #994 sur 5 et 3 de #997 sur 5 de même type | #994, #997 | 129 |
+#### Ce qui est masqué maintenant
 
-**Ce que les chiffres disent.**
-- PN1 : sur les prénoms du fichier INSEE du dépôt (prénoms d'un mot, de 3 lettres ou plus), 98,7 % sont absents de
-  `frenchFirstNames` (541 prénoms) ; pondérés par les naissances de 1900 à 2025, **24,7 %** des naissances portent un tel
-  prénom (14,8 % pour les prénoms de 10 000 naissances et plus : Marcelle, Andrée, Josiane, Michelle, Carole,
-  Simonne, par exemple ; ces six ont été vérifiés absents de la liste, ce qui parle de la génération née avant 1960).
-  Aucun gradient net selon l'effectif (90 à 98 %). Aucun cas partiel : le couple part entier ou pas du tout.
-- PN3 : **le nom seul n'est protégé que par « a confirmé »**, une liste fermée. Une règle « mot capitalisé devant un
-  verbe » toucherait 2,2 à 2,6 % des documents de trois corpus fabriqués (0 faux positif sur le corpus de référence, qui
-  ne contient aucun récit : ce zéro ne dit pas le coût réel) ; elle fermerait « Nom + verbe » (80/80) mais **pas** « …attendait Nom au
-  guichet » (0/80). Elle n'est pas écrite.
-- Le texte de décision 129 cite « Ginette » parmi les prénoms inconnus ; `Ginette` figure en fait dans `frenchFirstNames`
-  (« Ginette Lavrenko a demandé… » est masqué sur `main`). Le taux de 92,9 % porte sur 240 prénoms tirés du fichier
-  INSEE et n'est pas touché ; l'exemple, lui, est à retirer.
+| Réf. | Forme | Exemple synthétique (`Ecluse.redact`, rejoué sur `main` à `9c207ce`) | En clair avant | En clair après | PR | Décision |
+|---|---|---|---|---|---|---|
+| PN1 | Prénom **absent de `frenchFirstNames`** suivi d'un nom, sans civilité ni libellé | « Lundi, Andrée Brisemotte est arrivée au guichet. » → `Lundi, [NOM_1] est arrivée au guichet.` ; « Le colis attendait Marcelle Brisemotte au guichet lundi. » → `…attendait [NOM_1] au guichet lundi.` | **223/240 = 92,9 %** (Wilson 95 % : 89,0 à 95,5) | **1/240 = 0,4 %** (0,1 à 2,3) ; le seul cas est un prénom de la tranche 10 000 naissances et plus, après virgule (1/20) ; témoin prénom connu 0/60 | #1015 (P2-615) | 132, 133 |
+| PN3a | Nom de famille **seul**, devant « a demandé… » | « Un colis est arrivé. Brisemotte a demandé un rendez-vous mardi. » → `Un colis est arrivé. [NOM_1] a demandé un rendez-vous mardi.` | 80/80 = 100 % | **0/80 = 0 %** (0,0 à 4,6) | #1016 (P2-613) | 132 |
+| PN3b | Nom seul derrière un nom masqué : « …a dit que Nom a… » (`que_nom`), « Le Dr X, Nom a… » (`apres_virgule`) | « Le Dr Haddad, Moreau a refusé le transfert vers l'EHPAD Saint-Joseph. » → `Le Dr [NOM_1], [NOM_2] a refusé le transfert vers l'[ETABLISSEMENT_1].` | 80/80 = 100 % pour chacune | `que_nom` **0/80 = 0 %** (0,0 à 4,6) ; `apres_virgule` **1/80 = 1,2 %** (0,2 à 6,7), le cas restant est de la famille « commune » (1/20) ; témoin `apres_et` 1/80 | #1016 (P2-613) | 132 |
+| PN4 | Nom seul derrière « a confirmé » (liste fermée de P2-220) | « Un colis est arrivé. Brisemotte a confirmé le rendez-vous mardi. » → `…[NOM_1] a confirmé…` | 0/80 | 0/80 | #997 | 129 |
 
-**Ce qui n'est pas mesuré.** Un taux sur des textes réels (règle 1 : aucun texte réel). Les prénoms INSEE sont écrits en
-casse de titre sans accent, ce qui n'est pas la graphie d'un vrai document ; les noms de PN1 viennent d'une liste fixe de
-25 noms. Les 111 579 prénoms du fichier sans effectif absents du fichier à effectifs n'ont pas été échantillonnés.
+Les nouvelles lignes PN1 et PN3 sont des **taux mesurés sur ces textes**, pas une garantie : « au plus 1 % » et « au plus 5 % »
+étaient les critères des fiches, et ils sont tenus sur ces phrases fabriquées.
 
-**Commandes** (graine 42) : `bash bench/mesure_prenom_inconnu_devant_nom.sh 42` ; `bash bench/mesure_nom_seul_sans_civilite.sh 42`.
+#### Ce qui reste en clair
 
-Aucune promesse nouvelle : activer `prenomsInsee` par défaut et masquer ou non le nom seul sont deux choix du mainteneur,
-non tranchés à cette date. En l'état, **un prénom courant d'avant 1960 suivi d'un nom, et un nom seul, partent en
-clair vers le LLM** dans les formes ci-dessus.
+| Réf. | Forme | Exemple synthétique (`Ecluse.redact`, rejoué sur `main` à `9c207ce`) | Taux en clair | Mesure |
+|---|---|---|---|---|
+| PN5 | Nom de famille seul **après** le verbe ou au milieu de la phrase : « …attendait Nom au guichet » (`milieu_ligne`) | « Le colis attendait Brisemotte au guichet lundi. » → **inchangé** | **80/80 = 100 %** (95,4 à 100), pour les quatre familles de noms | #997, rejoué par P2-614 |
+| PN6 | Nom seul devant un autre verbe que « a » + participe : « est », « avait », « aurait », « va » + verbe, présent, négation, adverbe ou pronom intercalé, participes irréguliers (« dû », « lu », « bu », « tenu »…), saut de ligne, minuscules, nom suivi d'un complément avant le verbe, noms coordonnés avant « ont » | « Un colis est arrivé. Garmondin a dû partir. » et « Un colis est arrivé. Garmondin demande un rendez-vous. » → **inchangés** | **48 phrases sur les 242 de la sonde de #1016** restaient en clair sur `main` avant P2-613 comme après (« fuites anciennes »), non corrigées | sonde de #1016 ; la file de travail inscrit P2-619 pour les étendre, sans que cette ligne en fasse une promesse |
+| PN7 | Nom de commune qui suit un nom : « Pontarlier » dans « Marcelle Brisemotte habite à Pontarlier, 25000 Besançon. » → `[NOM_1] habite à Pontarlier, [ADRESSE_1].` | **inchangé** : la commune seule n'est pas masquée, le code postal l'est | défaut antérieur, non mesuré par taux | rejoué par P2-614 |
+
+PN5 est la limite principale : **un nom de famille seul, placé après son verbe ou au milieu d'une phrase, part en clair
+vers le LLM**, même quand le même nom serait masqué devant « a demandé ».
+
+#### Faux positifs acceptés (décisions 132 et 134, principe 0 : on préfère masquer de trop)
+
+| Réf. | Source | Ce qui est masqué à tort (exemple synthétique, rejoué) | Mesure | Chemin |
+|---|---|---|---|---|
+| FP1 | #1016 (P2-613), sigles en capitales sujets de « a » + participe | « Un colis est arrivé. CVS a validé le plan. » → `…[NOM_1] a validé le plan.` ; sigles vus : CVS ×10, COPIL ×8, CHSCT ×7 | **25 documents sur les 2 280 des quatre corpus de #997 = 1,1 %** (tous dans le corpus « flou réaliste » : 25/400 = 6,2 %), contre 2,2 à 2,6 % attendus par la fiche ; 0 sur les trois autres corpus ; précision du `nom` de ce corpus 100 % → 95,0 % | `Ecluse.redact` |
+| FP2 | #1016 (P2-613), sonde de #1016 : noms communs, établissements en nom commun, sigles, étiquettes de formulaire, rôles en début de phrase devant « a » + participe | « Un colis est arrivé. Courrier a été envoyé. » → `…[NOM_1] a été envoyé.` ; de même « Bilan a montré… », « Pharmacie a envoyé… », « CNIL a validé… », « Adresse a été modifiée… » (le mot masqué est lu comme un nom) | **45 phrases nouvellement masquées à tort sur les 242 de la sonde** ; la fiche de la file de travail relève 75 % des mots d'usage et 73 % des étiquettes de la sonde ; aucune restauration fausse (la sonde a vérifié `restore`) | `Ecluse.redact` |
+| FP3 | #1015 (P2-615), `prenomsInsee` par défaut : prénom du fichier INSEE écrit en **casse de titre** devant un mot capitalisé | « Constant Rappel des consignes au personnel. », « Prudence Maximale pour les escaliers. », « Patience Requise pour les transferts. » → `[NOM_1] …` | 12 régressions de la sonde corrigées (reprise 1) ; ces faux positifs-ci acceptés, non chiffrés par un taux | `Ecluse.redact` |
+| FP4 | #1015 (P2-615), communes masquées comme `NOM` | « Paris Montparnasse », « Retour Nancy Laxou », « Gare de Valence Ville » | acceptés, non chiffrés | `Ecluse.redact` |
+| FP5 | #1015 (P2-615), prose du dépôt | noms inventés écrits en exemple dans `LIMITES.md` et `DECISIONS.md` | 16 nouvelles détections sur 9 fichiers `.md`, toutes des noms inventés ; 0 faux positif relevé à la main | `run_prenoms_insee_prose.dart` |
+
+Sur les corpus de `bench/etat.sh`, P2-615 n'ajoute **aucun** faux positif, et P2-613 n'en ajoute que ceux de FP1.
+La garde de couverture donne 0 document moins masqué pour les deux : P2-613 en masque 84 de plus (25 faux positifs de FP1
+et 59 gains annotés), P2-615 en masque 19 de plus (corpus flou adversarial). Le mainteneur a accepté FP1 à FP4 (décisions
+132 et 134) ; leur réduction est inscrite dans la file (P2-618), ce qui n'est pas une promesse.
+
+#### Désactiver, et ce qui n'est pas mesuré
+
+- `PrenomsInsee.desactive` remet le comportement d'avant P2-615 (PN1 à 92,9 % en clair). Une liste `detectors` fournie par
+  l'appelant n'est jamais complétée : `prenomsInsee` ne s'y ajoute pas à son insu.
+- Coût de la table intégrée (mesure de #1015, trois processus, une machine) : première lecture de 4,5 à 22 ms,
+  de 2 à 5 Mo de mémoire en plus, aucun accès disque.
+- Quand le détecteur INSEE trouve une paire, `Ecluse.redact` relit le texte une seconde fois sans lui (reprise 1 de
+  #1015) : le temps de ces seuls documents peut doubler, non mesuré.
+- Non mesurés : un taux sur des textes réels (règle 1 : aucun texte réel) ; les prénoms INSEE sont écrits en casse de titre
+  sans accent, ce qui n'est pas la graphie d'un vrai document ; les noms de PN1 viennent d'une liste fixe de 25 noms ; la
+  table ne contient que les prénoms d'au moins 20 naissances (24 762 prénoms) : un prénom plus rare n'est pas couvert par
+  cette règle, et son taux en clair n'a pas été mesuré.
+- Le journal d'audit décrit « [19 detecteurs] » au lieu de les nommer (limite de 200 caractères de `ecluse_audit`).
+
+**Commandes** (graine 42, rejouées par P2-614) : `bash bench/mesure_prenom_inconnu_devant_nom.sh 42` ;
+`bash bench/mesure_nom_seul_sans_civilite.sh 42` ; `bash bench/mesure_nom_colle_apres_nom.sh 42`.
+
+Aucune promesse nouvelle. En l'état, **un nom de famille seul placé après son verbe (PN5) et les 48 formes de PN6 partent
+en clair vers le LLM**, et les faux positifs FP1 à FP5 sont du sur-masquage accepté, non une garantie de détection.
 
 ---
 
