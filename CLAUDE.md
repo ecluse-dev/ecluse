@@ -129,6 +129,43 @@ compte rendu de session) quand :
 
 Mieux vaut une PR « bloqué, voici pourquoi » qu'un contournement.
 
+## Discipline de changement
+
+Adapté des consignes `andrej-karpathy-skills` (licence MIT). Ce qui figure
+déjà plus haut (mesurer avant de corriger, s'arrêter plutôt que contourner)
+n'est pas répété ici.
+
+**Hypothèses explicites.** Si la fiche admet plusieurs lectures, ne pas en
+choisir une en silence : retenir la plus prudente et l'écrire dans la PR, ou
+s'arrêter (voir « Quand s'arrêter »). Si une approche plus simple que celle
+de la fiche existe, le dire dans la PR.
+
+**Simplicité.** Écrire le minimum de code qui remplit la fiche :
+
+- aucune fonctionnalité, option ni configuration non demandée ;
+- pas d'abstraction pour un usage unique ;
+- si 200 lignes peuvent devenir 50, réécrire.
+
+Exception : la gestion d'erreur qu'exige la règle 4 (refus explicite) n'est
+jamais superflue, même pour un cas jugé improbable.
+
+**Changements chirurgicaux.** Chaque ligne modifiée se rattache directement
+à la fiche :
+
+- en dehors de `melos run format`, ne pas reformater, renommer ni
+  « améliorer » le code voisin ;
+- ne pas refactorer ce qui fonctionne ;
+- suivre le style existant, même si un autre semble meilleur ;
+- code mort repéré hors périmètre : le signaler dans la PR, ne pas le
+  supprimer ;
+- supprimer seulement les imports, variables ou fonctions rendus inutiles
+  par ses propres changements.
+
+**Objectifs vérifiables.** Avant de coder, traduire la fiche en critères
+vérifiables : un test qui échoue puis passe, une mesure avant/après. Pour
+une tâche en plusieurs étapes, annoncer en tête de PR un plan court avec la
+vérification de chaque étape.
+
 ## Style
 
 - Code, commentaires, documentation et messages de commit en français,
