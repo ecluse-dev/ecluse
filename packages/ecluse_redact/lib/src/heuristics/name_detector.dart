@@ -18,6 +18,7 @@ import 'french_first_names.dart';
 import 'initiale_libelle_detector.dart';
 import 'mots_neutres.dart';
 import 'nom_minuscules_detector.dart';
+import 'noms_communs_sujet.dart';
 import 'prenom_insee_detector.dart';
 import 'tableau_csv.dart';
 import 'verbes_conjugues.dart';
@@ -2719,9 +2720,10 @@ final class NameDetector implements EntityDetector {
         // pas masquée avec le nom, sauf pour « a confirmé » (comportement de
         // P2-220, inchangé). Les gardes ci-dessus ont lu l'unité entière ; les
         // contrôles qui dépendent du nom seul sont refaits sur le nom retiré.
+        final sansParticule = RegExp('^[A-ZÀ-ÖØ-Þ]').hasMatch(unite);
         if (!avant &&
             !RegExp('confirm[ée]\$').hasMatch(match.group(0)!) &&
-            !RegExp('^[A-ZÀ-ÖØ-Þ]').hasMatch(unite)) {
+            !sansParticule) {
           final majuscule = RegExp('[A-ZÀ-ÖØ-Þ]').firstMatch(unite);
           if (majuscule == null) continue;
           start += majuscule.start;
@@ -2730,6 +2732,20 @@ final class NameDetector implements EntityDetector {
           if (claimed.overlaps(start, end)) continue;
           if (_estOrganisme(text, start, end)) continue;
           if (!_motDeContexteEstUnNom(unite, exclureCommunes: false)) continue;
+        }
+        // P2-618 : un nom commun, une étiquette de formulaire, un sigle d'organisme
+        // ou un pronom seul en tête (« Courriel a été envoyé », « CNIL a
+        // validé ») n'est pas lu comme un nom. Seuls les mots de la liste
+        // fermée [nomsCommunsSujet], dont aucun mot n'est un patronyme INSEE ; pas de
+        // particule devant (« la fille de Courrier a été prévenue » reste
+        // masqué) ; « a confirmé » garde son comportement de P2-220.
+        if (!avant &&
+            sansParticule &&
+            !unite.contains(_ecart) &&
+            !RegExp('confirm[ée]\$').hasMatch(match.group(0)!) &&
+            nomsCommunsSujet.contains(
+                _foldAccents(unite.toLowerCase().replaceAll('’', "'")))) {
+          continue;
         }
         final dernier = unite.split(_ecart).last.toLowerCase();
         // Un prénom connu dans l'unité (« dossier de Jean Verdier ») est une
