@@ -2495,6 +2495,16 @@ en montrant la ligne fautive. Après une tâche qui change une mesure : rejouer
 bloc à recoller entre les deux marqueurs (les tableaux d'historique
 au-dessus n'ont pas à être touchés par ce script).
 
+Rejoué le 15 décembre 2026 (P2-622) sur `main` au commit `c71a6e5`, `etat.sh` en
+entier, graine 42 : le bloc ci-dessous remplace l'ancien (25 écarts relevés par
+`controle_etat.py`). Chaque écart est expliqué dans la description de la PR de P2-622
+(PR d'origine ou « ancien, non expliqué »). Résumé : #1016 (P2-613) ajoute 25 noms
+prédits sur le flou réaliste (nom seul devant « a » + participe, faux positifs acceptés) ;
+#1015 (P2-615, prénoms INSEE actifs par défaut) rend 100 % de rappel aux noms de
+l'adversarial (« Yaroslav Delaunay » masqué) ; le reste, déjà présent au commit `29b06f5`
+du 12 décembre, est ancien et non expliqué (l'historique git commence là) ; la section
+« sur-masquage accepté » (P2-533, P2-541) manquait au bloc.
+
 <!-- controle:debut -->
 ```
 ## v3 (identifiants structurels)
@@ -2600,7 +2610,7 @@ nir n= 1570 masqués= 1253 (dont signalés 0) signalés seulement= 317 rien= 0
 iban n= 850 masqués= 781 (dont signalés 0) signalés seulement= 69 rien= 0
 TOTAL n= 2420 masqués= 2034 (dont signalés 0) signalés seulement= 386 rien= 0
 ## faux accords par détecteur (P2-279, P2-284) : Ecluse.redact (chemin du produit)
-faux accords : témoin durci de P2-268, élargi : 5000 documents, 59 avec au moins une entité
+faux accords : témoin durci de P2-268, élargi : 5000 documents, 60 avec au moins une entité
 NIR à clé fausse (P2-258) : 14 / 5000 documents (0.280 %, IC 95 % [0.167 ; 0.469] %), 14 entité(s)
 IBAN à clé fausse (P2-252) : 13 / 5000 documents (0.260 %, IC 95 % [0.152 ; 0.444] %), 13 entité(s)
 autre : rpps : 9 / 5000 documents (0.180 %, IC 95 % [0.095 ; 0.342] %), 9 entité(s)
@@ -2609,6 +2619,7 @@ autre : telephone : 6 / 5000 documents (0.120 %, IC 95 % [0.055 ; 0.262] %), 6 e
 OCR (P2-268) : 5 / 5000 documents (0.100 %, IC 95 % [0.043 ; 0.234] %), 5 entité(s)
 finess : 3 / 5000 documents (0.060 %, IC 95 % [0.020 ; 0.176] %), 3 entité(s)
 IBAN à clé juste par hasard (P2-252 absent, 1 chance sur 97) : 1 / 5000 documents (0.020 %, IC 95 % [0.004 ; 0.113] %), 1 entité(s)
+autre : nom : 1 / 5000 documents (0.020 %, IC 95 % [0.004 ; 0.113] %), 1 entité(s)
 faux accords : mots-nombres durci, élargi : 5600 documents, 0 avec au moins une entité
 aucun détecteur : 0 / 5600 documents (IC 95 % [0.000 ; 0.0686] %)
 ## flou (entités floues) et variantes de casse
@@ -2616,16 +2627,16 @@ aucun détecteur : 0 / 5600 documents (IC 95 % [0.000 ; 0.0686] %)
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 159 159 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 400 400 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 479 479 100.0% 100.0% 100.0% 100.0% 0.0%
-GLOBAL 1677 1677 100.0% 100.0% 100.0% 100.0% 0.0%
-entites predites 1677
+nom 479 504 95.0% 100.0% 97.5% 97.5% 0.0%
+GLOBAL 1677 1702 98.5% 100.0% 99.3% 99.3% 0.0%
+entites predites 1702
 # adversarial
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 579 99.3% 96.8% 98.0% 98.7% 2.7%
-GLOBAL 1082 1067 99.6% 98.2% 98.9% 99.3% 1.3%
-entites predites 1067
+nom 594 605 98.2% 100.0% 99.1% 99.1% 0.0%
+GLOBAL 1082 1093 99.0% 100.0% 99.5% 99.5% 0.0%
+entites predites 1093
 # temoin
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 entites predites 0
@@ -2657,9 +2668,9 @@ entites predites 1656
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 16 100.0% 14.0% 24.6% 24.6% 0.0%
-nom 594 658 49.7% 55.1% 52.2% 89.5% 5.4%
-GLOBAL 1082 1048 68.4% 66.3% 67.3% 89.2% 2.7%
-entites predites 1048
+nom 594 746 43.8% 55.1% 48.8% 83.6% 5.4%
+GLOBAL 1082 1136 63.1% 66.3% 64.7% 85.7% 2.7%
+entites predites 1136
 # temoin_majuscules
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 entites predites 0
@@ -2674,9 +2685,9 @@ entites predites 1656
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 556 87.6% 82.0% 84.7% 96.7% 5.8%
-GLOBAL 1082 1044 93.4% 90.1% 91.7% 98.2% 2.9%
-entites predites 1044
+nom 594 567 85.9% 82.0% 83.9% 95.8% 5.8%
+GLOBAL 1082 1055 92.4% 90.1% 91.2% 97.7% 2.9%
+entites predites 1055
 # temoin_phrase
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 entites predites 0
@@ -2895,7 +2906,7 @@ famille=reserve : 180 / 200 verbes masqués, 0 prénoms en clair
 famille=reserve2 : 630 / 680 verbes masqués, 0 prénoms en clair
 ## pathologies
 # indices
-indices : TP 397, FP 0, FN 0 ; précision 100.0 %, rappel 100.0 % ; catégorie juste 96.7 %
+indices : TP 397, FP 0, FN 0 ; précision 100.0 %, rappel 100.0 % ; catégorie juste 100.0 %
 FP indices : {}
 témoin : 0 faux positifs {}
 # variantes
@@ -3397,14 +3408,14 @@ exception P2-204 (ADELI clé fausse, confiance 0.6, avec avertissement) : positi
 # realiste largeur 60 : 3 refus
 adresse 156 156 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 397 397 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 476 476 100.0% 100.0% 100.0% 100.0% 0.0%
-GLOBAL 1662 1646 100.0% 99.0% 99.5% 99.5% 0.7%
+nom 476 501 95.0% 100.0% 97.4% 97.4% 0.0%
+GLOBAL 1662 1671 98.5% 99.0% 98.8% 98.8% 0.7%
 entités coupées par une fin de ligne : adresse 95 coupées (95 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.) ; etablissement 4 coupées (4 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.)
 # adversarial largeur 60 : 0 refus
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 579 99.3% 96.8% 98.0% 98.7% 2.7%
-GLOBAL 1082 1067 99.6% 98.2% 98.9% 99.3% 1.3%
+nom 594 605 98.2% 100.0% 99.1% 99.1% 0.0%
+GLOBAL 1082 1093 99.0% 100.0% 99.5% 99.5% 0.0%
 entités coupées par une fin de ligne : adresse 106 coupées (106 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.) ; etablissement 0 coupées (0 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.)
 # temoin largeur 60 : 0 refus
 entites predites 0
@@ -3421,14 +3432,14 @@ finess 129/129 iban 262/262 nir 314/314 rpps 166/166 siren 72/72 TOTAL 943/943 (
 # realiste largeur 90 : 0 refus
 adresse 159 159 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 400 400 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 479 479 100.0% 100.0% 100.0% 100.0% 0.0%
-GLOBAL 1677 1677 100.0% 100.0% 100.0% 100.0% 0.0%
+nom 479 504 95.0% 100.0% 97.5% 97.5% 0.0%
+GLOBAL 1677 1702 98.5% 100.0% 99.3% 99.3% 0.0%
 entités coupées par une fin de ligne : adresse 83 coupées (83 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.) ; etablissement 44 coupées (44 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.)
 # adversarial largeur 90 : 0 refus
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 579 99.3% 96.8% 98.0% 98.7% 2.7%
-GLOBAL 1082 1067 99.6% 98.2% 98.9% 99.3% 1.3%
+nom 594 605 98.2% 100.0% 99.1% 99.1% 0.0%
+GLOBAL 1082 1093 99.0% 100.0% 99.5% 99.5% 0.0%
 entités coupées par une fin de ligne : adresse 106 coupées (106 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.) ; etablissement 0 coupées (0 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.)
 # temoin largeur 90 : 0 refus
 entites predites 0
@@ -3460,13 +3471,32 @@ colonne de 10 nombres de 11 chiffres (tirage uniforme) : 0 détection(s) travers
 colonne de 2 nombres de 13 chiffres (tirage uniforme) : 0 détection(s) traversant une coupure sur 2000 colonnes
 colonne de 10 nombres de 13 chiffres (tirage uniforme) : 0 détection(s) traversant une coupure sur 2000 colonnes
 ## prose et option prenomsInsee (P2-415)
-TOTAL nouvelles détections : 2
-par premier mot : Yaroslav 1, France 1
+TOTAL nouvelles détections : 1
+par premier mot : France 1
 ## avertissements homonymes sur les témoins (P2-320) : Ecluse.redact (chemin du produit)
 avertissements homonymes, casse ordinaire : 47 corpus, 93176 documents, 0 avertis, pire 0.00 %
 avertissements homonymes, minuscules, mixte, phrase et transcrit : 27 corpus, 14613 documents, 28 avertis, pire 2.25 % (corpus_flou_realiste_minuscules)
 avertissements homonymes, tournures sans nom : 8 / 400 (2.00 %)
 avertissements homonymes, tournures de personne (corpus fait de ces tournures, sans seuil) : 36 / 480 (7.50 %)
+## sur-masquage accepté, témoins sans donnée personnelle (P2-533, P2-541) : Ecluse.redact (chemin du produit)
+mots_usage : mots masqués 39 / 178 (21.9 %), phrases touchées 18 / 58
+jours_mois : mots masqués 90 / 128 (70.3 %), phrases touchées 38 / 38
+communes : mots masqués 87 / 127 (68.5 %), phrases touchées 40 / 40
+types_seuls_champ : mots masqués 37 / 87 (42.5 %), phrases touchées 16 / 26
+types_seuls_phrase : mots masqués 29 / 115 (25.2 %), phrases touchées 8 / 16
+sigles_champ : mots masqués 44 / 123 (35.8 %), phrases touchées 20 / 38
+sigles_phrase : mots masqués 18 / 125 (14.4 %), phrases touchées 4 / 16
+etiquettes : mots masqués 39 / 92 (42.4 %), phrases touchées 18 / 28
+objets_ages : mots masqués 11 / 75 (14.7 %), phrases touchées 11 / 12
+durees_lettres : mots masqués 0 / 47 (0.0 %), phrases touchées 0 / 8
+tete_ligne_date : mots masqués 28 / 84 (33.3 %), phrases touchées 28 / 30
+apres_nom_etiquettes : mots masqués 3 / 14 (21.4 %), phrases touchées 3 / 14
+apres_nom_mots_usage : mots masqués 16 / 29 (55.2 %), phrases touchées 16 / 29
+apres_nom_sigles : mots masqués 10 / 19 (52.6 %), phrases touchées 10 / 19
+apres_nom_types : mots masqués 3 / 13 (23.1 %), phrases touchées 3 / 13
+apres_nom_jours_mois : mots masqués 7 / 19 (36.8 %), phrases touchées 7 / 19
+voies_generiques : mots masqués 0 / 43 (0.0 %), phrases touchées 0 / 10
+ensemble : mots masqués 461 / 1318 (35.0 %), phrases touchées 240 / 414
 ```
 <!-- controle:fin -->
 
