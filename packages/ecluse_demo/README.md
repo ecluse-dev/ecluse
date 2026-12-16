@@ -135,6 +135,121 @@ fusionnée.
 Voir [DEROULE.md](DEROULE.md) : parcours de 5 minutes, ce qu'il ne faut pas
 promettre, liste de vérification avant rendez-vous.
 
+## Script parlé de la démo (5 minutes) — rendez-vous client (P2-658)
+
+Lecture à voix haute : **les phrases en citation** sont dites telles quelles,
+**les indications en italique** sont des gestes, jamais lues. Les phrases
+dites font environ 420 mots (comptés sur les citations), soit moins de 3
+minutes à 150 mots par minute (débit de lecture à voix haute en français) ; le
+reste des 5 minutes sert aux clics, aux regards sur l'écran et aux questions. Données synthétiques seulement, aucun nom de prospect ni de
+structure (décision 147). Le tableau minuté plus court est dans
+[DEROULE.md](DEROULE.md) ; les limites à ne pas promettre y sont aussi.
+
+Avant de commencer : la ligne en haut de la page doit dire « Référence
+chargée : prénoms INSEE, maladies rares, risque. » Si elle affiche « ⚠
+Référence absente », **ne pas montrer la démo**. En mode répétition, le
+bandeau « MODE RÉPÉTITION » doit être visible.
+
+**0:00 — Ouverture** *(page vide)*
+
+> « Écluse se place entre vos outils et une IA. Tout ce que je vais vous
+> montrer se passe sur cette machine : seul le texte masqué part vers l'IA.
+> Les documents sont inventés. Et une chose d'abord : Écluse réduit le risque,
+> il ne l'annule pas. Je vous montre ce qu'il fait, puis ce qu'il ne fait
+> pas. »
+
+*(En mode répétition, lire le bandeau :)*
+
+> « Ici, la réponse est simulée localement : ce n'est pas une IA. Je ne
+> commenterai pas son contenu, seulement le trajet. »
+
+**0:30 — Un document** *(charger « Note de transmission »)*
+
+> « Un document de travail, entièrement inventé : des noms, une date de
+> naissance, des identifiants. »
+
+**1:00 — Un seul bouton** *(interrupteur « Vérifier avant d'envoyer »
+désactivé, cliquer « Envoyer à l'IA »)*
+
+> « Pour l'utilisateur, un seul bouton. Rien à vérifier, rien à apprendre.
+> C'est ce qui fait que les gens s'en servent vraiment. »
+
+**1:45 — Ce qui part** *(panneau « Ce qui part vers l'IA »)*
+
+> « Les noms et les identifiants sont remplacés par des jetons : voici ce que
+> l'IA reçoit. Quand le moteur doute, il le dit, ici, en avertissement : un
+> secret masqué, un identifiant à vérifier, un texte sans majuscule où la
+> détection des noms est moins sûre. Un nom reste une estimation. Un numéro de
+> sécurité sociale à clé valide, c'est presque certain ; un nom, non. »
+
+**2:30 — La réponse, puis le texte restauré** *(panneaux 3 et 4)*
+
+> « L'IA n'a jamais eu les vrais noms. Vous retrouvez votre texte avec les
+> vraies valeurs, restaurées ici, sur cette machine. Si l'IA abîme un jeton,
+> la page l'écrit : "jeton non restauré". Ça ne passe pas sous silence. »
+
+**3:15 — Garder la main** *(activer « Vérifier avant d'envoyer », « Envoyer »
+l'aperçu, décocher un nom)*
+
+> « Pour qui veut garder la main : on voit chaque passage détecté, on peut en
+> retirer. Mais attention : décocher, c'est envoyer ce
+> passage en clair à l'IA. La page l'annonce avant l'envoi, avec le nombre. Et
+> un numéro de sécurité sociale ou un secret ne se décoche pas. »
+
+**4:00 — Le risque** *(encadré « Risque de ré-identification »)*
+
+> « Même sans nom, quelqu'un peut se reconnaître : un âge, un lieu, un métier.
+> Écluse estime combien de personnes partagent ces indices. C'est une
+> estimation, pas une garantie. Les pathologies restées visibles sont
+> signalées, pas comptées. »
+
+**4:20 — Les mesures** *(section « Ce que disent les mesures »)*
+
+> « Ces chiffres viennent de textes inventés par le projet : ils disent ce que
+> fait chaque outil sur ces textes, pas sur les vôtres. Chaque chiffre a sa
+> réserve juste dessous. Par exemple, Écluse masque encore à tort des noms
+> d'établissements : "n'est pas 0", dit la page. »
+
+**4:40 — La trace** *(« Récapitulatif AIPD »)*
+
+> « Ce récapitulatif compte, il ne cite jamais une valeur. C'est de la matière
+> première pour votre analyse d'impact, à relire par vous : ni registre, ni
+> attestation. Le rapport pour le DPO est annoncé "bientôt" sur la page. »
+
+**5:00 — Ce qu'Écluse ne fait pas** *(dire une limite, spontanément)*
+
+> « Ce qu'Écluse ne fait pas : il ne rend pas anonyme, il pseudonymise, et la
+> table reste chez vous. Images, scans et manuscrits sont refusés, pas lus.
+> Et rien ne remplace votre jugement. »
+
+### Limites que la démo affiche, et où le script les dit
+
+Chaque ligne cite le texte tel que la page (`web/index.html`) ou le moteur
+l'écrit. Si une ligne change dans la page, ce tableau et le script changent
+avec elle.
+
+| # | Limite affichée | Où elle s'affiche | Dite à |
+|---|---|---|---|
+| 1 | « Écluse réduit le risque, il ne l'annule pas. Pseudonymisation réversible — pas d'anonymisation destructive » | pied de page | 0:00 et 5:00 |
+| 2 | « MODE RÉPÉTITION — réponse simulée localement, ce n'est pas une IA » ; « Réponse simulée (ce n'est pas une IA) » | bandeau et titre du panneau 3, mode répétition seulement | 0:00 |
+| 3 | « ⚠ Référence absente : prénoms INSEE, maladies rares et rapport de risque désactivés » | ligne d'état en haut | avant de commencer |
+| 4 | Avertissements du moteur : « Un secret a été masqué … » ; « identifiant à clé invalide masqué : à vérifier » ; « Le texte ne contient aucune majuscule : la détection des noms, adresses et établissements y est moins sûre … » | panneau « Ce qui part vers l'IA » | 1:45 |
+| 5 | « N jeton(s) non restauré(s) » | même panneau | 2:30 |
+| 6 | « Décocher, c'est envoyer ce passage en clair à l'IA. » ; « Attention : N détection(s) refusée(s) (…) resteront en clair dans le texte envoyé au tiers. » ; bouton « Envoyer quand même (N en clair) » | aperçu | 3:15 |
+| 7 | « Risque de ré-identification (estimation, pas une garantie) » ; « aucun indice repéré … Ce n'est pas une garantie » ; « estimation haute » ; « Pathologies restées visibles (non comptées dans l'estimation) » ; « généralisations possibles, non appliquées » | encadré de risque | 4:00 |
+| 8 | « corpus synthétiques produits par le projet … pas sur les vôtres » et chaque « Réserve » (dont « 3 % n'est pas 0 ») | section « Ce que disent les mesures » | 4:20 |
+| 9 | « Session de démonstration … seuil d'agrégation abaissé à 1 … ni registre ni attestation » ; « Rapport DPO : bientôt » | bandeau d'export | 4:40 |
+| 10 | Option « Masquer les dates de naissance déduites d'un âge » : « Peut aussi masquer des dates qui ne sont pas des naissances. » | case à cocher et sa bulle, décochée par défaut | sur question seulement |
+
+### Écarts à régler avant un rendez-vous (constatés en écrivant ce script)
+
+- La réserve de la mesure « masqués à tort » dit « 3 % » et « 16 documents sur
+  480 » ; `bench/COMPARATIF.md` publie **11/480 (2 %)** depuis #1015. Le script
+  ne cite pas le chiffre pour cette raison : à aligner dans `web/index.html`
+  (hors périmètre de P2-658).
+- Le même encart cite « 3,98 % » sur 200 000 documents : à revérifier contre
+  la mesure courante (`agent/specs/P2-285.md` en donne une variante à 1,03 %).
+
 ## Garanties
 
 - La table de correspondance jeton ↔ valeur réelle (`RedactResult.mapping`, une
