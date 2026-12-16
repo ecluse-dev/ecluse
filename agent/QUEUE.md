@@ -701,6 +701,17 @@ tâches copiées ici sont prises par l'agent.
 | P2-631 | mesure | Remesurer sur `main` le jeton d'établissement qui avale le mot suivant après un type seul (« dans l'IME jeudi »), dernière ligne de P2-478 non remesurée (proposition de A, #1033) | P2-626 | à faire |
 | P2-632 | mesure | Rejouer le comparatif avec Presidio (`bench/COMPARATIF.md`) sur `main` et la dernière version de Presidio, avant toute publication de l'article comparatif | P2-626 | à faire |
 | P2-633 | humain | Relire le PDF du guide CNIL-HAS contre `agent/specs/P2-627.md` (lecture partielle par l'agent : annexes et fiche 4) avant toute citation publique | P2-627 | à faire |
+| P2-634 | code | Démo fil rouge pour un premier client : `ecluse_demo` enchaîne texte → aperçu → envoi (LLM simulé, sans réseau) → restauration → rapport DPO → export AIPD, chaque étape avec sa mesure et ses limites (décision 139) | P2-628 | à faire |
+| P2-635 | mesure | Banc de restauration face aux déformations de jetons qu'un LLM produit (recopié, casse, espaces, ponctuation, traduit, déplacé, dupliqué, inventé, jeton d'un autre dossier), sans appel à un LLM (décision 139) | P2-628 | à faire |
+| P2-636 | humain | Exécuter le protocole de la spec P2-399 (§ 5) avec un vrai LLM sur le poste du mainteneur, après P2-635 (décision 139) | P2-635 | à faire |
+| P2-637 | code | Aperçu : journaliser chaque refus d'une détection, sans valeur (type, nombre, horodatage) ; remplace le point 5 de la décision P2-08 (décision 139) | P2-628 | à faire |
+| P2-638 | code | Aperçu : avertissement explicite avant l'envoi d'une valeur refusée (type et nombre, jamais la valeur), dans l'API et rendu par la démo (décision 139) | P2-637 | à faire |
+| P2-639 | code | Démo : aperçu cliquable (accepter, refuser, ajouter) utilisable par un humain, avec l'avertissement de P2-638 (décision 139) | P2-638 | à faire |
+| P2-640 | code | Export AIPD : forme imprimable, exemple complet sur un scénario fictif de structure médico-sociale (cases remplies ou « à valider »), croisement avec les fiches 7 à 10 du guide CNIL-HAS (P2-627) (décision 139) | P2-628 | à faire |
+| P2-641 | code | Rapport DPO lisible par un non-technicien : volumes, types masqués, refus de l'aperçu, jetons non restaurés, limites connues, en langage simple, sans aucune donnée personnelle, page locale sans réseau (décision 139) | P2-637 | à faire |
+| P2-642 | humain | Test de lecture du rapport DPO par le mainteneur « comme un DPO » ; ce qui n'est pas compris devient une fiche (décision 139) | P2-641 | à faire |
+| P2-643 | spec | Chiffrement de la table de correspondance : menaces, clé (origine, durée de vie, stockage), algorithme, dépendance éventuelle, effet sur la démo et `ecluse_mcp` (décision 139) | P2-630 | à faire |
+| P2-644 | mesure | Audit de fuites (skill revue-fuites) du journal d'audit, de l'export AIPD, du rapport DPO et de la démo après P2-637 à P2-641 : aucune valeur détectée ne sort (décision 139) | P2-641 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4790,4 +4801,17 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-631 (agent A ; `bench/`, aucune ligne de `packages/`) : fini quand le compte est publié sur le corpus de P2-478 (graine 42, `Ecluse.redact`) dans la PR, et la ligne correspondante de LIMITES.md mise à jour.
 - P2-632 (agent A ; `bench/`, `bench/COMPARATIF.md`) : fini quand le comparatif est rejoué sur `main` avec la version de Presidio installable par pip, versions notées, chiffres avant/après et écarts expliqués ; aucune publication.
 - P2-633 (mainteneur) : relecture humaine.
+
+### P2-634 à P2-644 (décision 139 : ce qu'un premier client verra)
+
+- P2-634 (agent A ; `packages/ecluse_demo/`, tests) : fini quand un script de démo rejouable (graine fixe, texte fictif) enchaîne les six étapes sans réseau ; le LLM est simulé par une réponse qui recopie les jetons ; chaque étape affiche sa mesure de référence et renvoie à sa ligne de LIMITES.md ; la PR liste les faiblesses visibles, chacune proposée comme fiche.
+- P2-635 (agent C ; `bench/`, aucune ligne de `packages/`) : fini quand au moins 10 familles de déformations sont générées (graine 42) et que la restauration est classée exacte / signalée / fausse par famille, avec `Ecluse.restore` et `restoreAvecRapport` ; toute restauration fausse silencieuse est listée.
+- P2-637 (agent B ; `packages/ecluse_redact/lib/src/apercu.dart`, `packages/ecluse_audit/` si nécessaire, tests) : fini quand un refus laisse une entrée de journal sans valeur ni position exploitable, et qu'un test vérifie qu'aucune valeur ne figure dans le journal.
+- P2-638 (agent B ; mêmes fichiers) : fini quand `Apercu` expose la liste des refus (type, nombre) avant envoi et qu'un test montre l'avertissement ; aucune valeur dans le message.
+- P2-639 (agent A ; `packages/ecluse_demo/`) : fini quand un humain peut accepter, refuser et ajouter une détection dans la démo, et que l'avertissement s'affiche avant envoi d'une valeur refusée.
+- P2-640 (agent A ; `packages/ecluse_audit/`, `bench/` ou `docs` versionnés hors `docs/`) : fini quand l'export s'imprime (Markdown et HTML local), qu'un exemple complet sur scénario fictif est versionné, et que chaque case porte « à valider par le responsable de traitement » quand Écluse ne peut pas la remplir ; aucun nom de prospect.
+- P2-641 (agent A ; `packages/ecluse_audit/lib/src/rapport_dpo.dart`, tests) : fini quand la page tient sur un écran, sans jargon (glossaire en bas), avec les cinq rubriques de la fiche, et qu'un test vérifie l'absence de toute valeur détectée.
+- P2-643 (agent C ; `agent/specs/P2-643.md`, aucun code) : la spec propose au plus deux options avec leur coût ; le mainteneur tranche avant tout code.
+- P2-644 (agent C ; mesure seulement) : fini quand les voies de sortie listées sont auditées et le résultat écrit dans la PR.
+- Fuites de détection rares (décision 139, point 6) : agent B seul, une tâche à la fois, seulement pour une fuite mesurée sur au moins 1 % des documents d'un corpus ; P2-619 se termine.
 
