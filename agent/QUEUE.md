@@ -696,6 +696,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-626 | doc | README : ce qu'Écluse fait que les détecteurs génériques gratuits ne font pas (identifiants FR validés, mesure publiée, restauration, traçabilité) ; corriger la ligne périmée de LIMITES.md sur l'établissement à type en minuscules après remesure (décision 136, veille P2) | P2-614 | à faire |
 | P2-627 | spec | Correspondance entre les onze fiches du guide CNIL-HAS « IA en contexte de soins » (nov. 2026) et les fonctions d'Écluse : ce qui est couvert, en partie, pas du tout (décision 136, veille P3) | P2-614 | à faire |
 | P2-628 | spec | `ecluse_mcp` : filtrer avant et après chaque appel d'outil MCP, et connecteur pour une passerelle LLM ; menaces et limites (décision 136, veille P5) | P2-614 | à faire |
+| P2-629 | code | PDF : 2 refus nouveaux de #1027 sur des constructions bénignes (1 000 remplissages hachurés × 100 pages ; 8 000 `Tj` par page sous un remplissage de pavage × 30 pages) : peser le texte et les remplissages sous pavage selon la cellule réellement peinte (sonde de #1027) | P2-620 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4774,4 +4775,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-626 (agent A ; `README.md`, `LIMITES.md`) : fini quand le README dit, sans promesse nouvelle, ce qu'Écluse apporte par rapport à un filtre générique (chaque point renvoie à une mesure ou à une ligne de LIMITES.md), et que la ligne « Type en minuscules après un article… 210 sur 210 » (P2-478) est remplacée par une remesure sur `main` avec `Ecluse.redact`.
 - P2-627 (agent A ; `agent/specs/P2-627.md`, aucun code) : fini quand chaque fiche du guide a une ligne « couvert / en partie / non couvert » avec la fonction ou la limite d'Écluse correspondante et la source (page du guide), sans nom de prospect.
 - P2-628 (agent C ; `agent/specs/P2-628.md`, aucun code) : fini quand la spec décrit les points de filtrage (entrée et sortie du LLM, avant et après appel d'outil), où vit la table de correspondance, les menaces (injection dans un résultat d'outil, fuite par les arguments) et ce qui reste hors périmètre.
+
+### P2-629 (décision 137)
+
+- P2-629 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge) : fini quand les cas S07 et T16 de la sonde de #1027 sont lus, que le pavage à cellule vide de P2-620 et les formes hostiles de #1009, #1014 et #1020 restent refusés avec motif en moins de 2 s, et que les 46 PDF sains et 25 formulaires gardent leur verdict (décision 118 : aucun refus actuel ne devient une lecture lente).
 
