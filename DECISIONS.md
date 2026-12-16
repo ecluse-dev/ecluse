@@ -2376,3 +2376,10 @@ restent révisables par le mainteneur.
       (agent C), script parlé de la démo et rubrique « jetons non restaurés » (agent A), inventaire des fuites
       résiduelles au-dessus de 1 % (agent B).
 
+148. **16 décembre, 23 h 30 (consigne du mainteneur : plus aucune validation manuelle pour lancer les agents).**
+    - Les agents A, B et C et la sonde démarrent seuls, à heure fixe, toutes les 3 heures (la sonde : toutes les heures).
+    - Sans texte de lancement, un agent lit sa section de `agent/LOTS.md`, tenu par le pilote seul.
+    - Sans texte de lancement, la sonde choisit elle-même la plus ancienne PR d'agent ouverte qui modifie
+      `packages/*/lib/` et qu'elle n'a pas encore attaquée à sa tête actuelle.
+    - Le pilote garde chaque section de `agent/LOTS.md` remplie de plusieurs tâches d'avance (décision 147).
+
