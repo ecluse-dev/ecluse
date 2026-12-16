@@ -3971,12 +3971,24 @@ distinctif du nom visible. 510 textes, noms fictifs, graine 42.
   minuscules** après un article (« le foyer Les Tilleuls », « la clinique des Cerisiers ») : mot distinctif en clair
   **0 sur 210** (IC95 % 0 à 1,8), pour les sept types ; type **capitalisé** : **0 sur 210** (IC 0 à 1,8), y compris
   « Maison d'Accueil Spécialisée » et « Établissement et Service d'Aide par le Travail » en toutes lettres ;
-  témoin avec sigle : 0 sur 60. Type seul sans nom (« le foyer ») : jeton posé à tort **0 sur 30** (IC 0 à 11,4).
+  témoin avec sigle : 0 sur 60. (La ligne « type seul sans nom : jeton posé à tort 0 sur 30 » publiée par P2-626 était
+  **fausse** : le banc d'alors ne reconstruisait pas les jetons, donc le compteur restait à 0 ; corrigée par P2-631
+  ci-dessous.)
 - **Mesure d'origine (P2-478, avant les corrections, donnée pour l'historique, plus valable)** : type en minuscules en clair
   210 sur 210 ; type capitalisé 60 sur 210 en clair (30 sur 30 pour « Maison d'Accueil Spécialisée » et « Établissement et
   Service d'Aide par le Travail ») ; type seul : jeton à tort 9 fois sur 30. P2-482 a traité le type en minuscules et les
   formes longues ; la cause de la baisse du jeton à tort sur le type seul n'a pas été cherchée ici.
-- Non remesuré : « le jeton avale parfois le mot suivant » (« dans l'IME jeudi »), laissé tel que mesuré à l'origine.
+- **Type seul sans nom (« le foyer », « l'IME ») remesuré le 16 décembre 2026 sur `main` (P2-631), même corpus et graine 42,
+  chemin `Ecluse.redact` (texte masqué et table de correspondance lus dans le résultat, pas reconstruits)** : jeton
+  d'établissement posé à tort **9 sur 30** (30 %, IC95 % 16,7 à 47,9), comme à l'origine (9 sur 30) ; **les 9 jetons avalent
+  un ou plusieurs mots voisins** (9 sur 9, IC 70,1 à 100) : « Orientation vers l'IME après la sortie de l'hôpital. » →
+  `Orientation vers l'[ETABLISSEMENT_1] de l'hôpital.` (5 sur 5, « après la sortie » avalé) ; « Réunion de synthèse prévue dans
+  l'IME jeudi. » → `…dans l'[ETABLISSEMENT_1].` (4 sur 5, « jeudi » avalé). Les quatre autres gabarits (« dans le foyer. »,
+  « dans la clinique ce matin. », « destinataire : la résidence. », « dans l'ESAT, en équipe de jour. ») : 0 sur 20. Sens :
+  sur-masquage (principe 0), pas une fuite ; le coût est un mot de contexte perdu pour le LLM, et un jeton posé sur un type
+  qui n'identifie personne. Cause non cherchée (mesure, aucune correction). Commande :
+  `bash bench/mesure_type_seul_mot_suivant.sh` (voir `bench/mesure_type_seul_mot_suivant.py`). Corpus écrit par le projet :
+  deux gabarits sur six déclenchent le défaut, la part des textes réels n'est pas mesurée.
 - Ce corpus a été écrit par le projet : 0 sur 210 dit que **ces formes-là** sont lues, pas qu'un nom d'établissement écrit
   autrement l'est.
 - La mesure ne dit pas quelle part des dossiers réels écrit ainsi.
