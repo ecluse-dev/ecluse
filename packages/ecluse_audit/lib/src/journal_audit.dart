@@ -66,6 +66,15 @@ final class JournalAudit {
   }) =>
       _enregistrer(AuditOp.generalisation, moteur, comptes, null);
 
+  /// Des détections refusées à l'aperçu (P2-637) : [comptes] par type
+  /// d'entité, jamais de valeur, de position ni de longueur. Écrite **avant**
+  /// que l'application masque le texte.
+  Future<AuditEntry> enregistrerRefusApercu({
+    required String moteur,
+    required Map<String, int> comptes,
+  }) =>
+      _enregistrer(AuditOp.apercuRefus, moteur, comptes, null);
+
   /// Un fichier refusé à l'ingestion, avec son code de motif.
   Future<AuditEntry> enregistrerRefusIngestion({
     required String moteur,

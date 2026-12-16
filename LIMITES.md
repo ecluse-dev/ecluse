@@ -3157,7 +3157,9 @@ ferrandou » reste en clair, 80/80 en minuscules) ou en capitales. Sur les 80 te
 - Aperçu avec validation (`Apercu`, P2-18) : composant de bibliothèque, sans
   interface ni test avec des utilisateurs. **Refuser une détection envoie la
   valeur en clair au tiers** : c'est un acte de l'utilisateur, pas une
-  protection d'Écluse. Les refus ne sont pas journalisés. Un secret ne peut ni
+  protection d'Écluse. Avec `journal:` passé à `Apercu.applique`, un refus
+  laisse une entrée `apercu_refus` (comptes par type, sans valeur, position ni
+  longueur) ; sans `journal:`, rien n'est écrit. Un secret ne peut ni
   être refusé ni ajouté à la main ; refuser une entité à validation
   structurelle exige une option explicite. La proposition est liée au texte
   analysé et au dossier qui l'a produite : si le dossier a masqué un autre

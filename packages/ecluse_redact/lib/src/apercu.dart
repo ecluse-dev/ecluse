@@ -41,8 +41,8 @@ final class EntiteProposee {
 /// Résultat de [Apercu.propose] : ce qu'Écluse masquerait, sans rien avoir
 /// masqué. Liée au texte exact qui l'a produite.
 final class Proposition {
-  Proposition._(
-      this.texte, this._brutes, this._dossier, this._documents, this.risque)
+  Proposition._(this.texte, this._brutes, this._dossier, this._documents,
+      this.risque, this._moteur)
       : entites = List.unmodifiable([
           for (var i = 0; i < _brutes.length; i++)
             EntiteProposee(
@@ -79,6 +79,11 @@ final class Proposition {
   /// proposition est périmée (P2-19).
   final Dossier? _dossier;
   final int _documents;
+
+  /// Description du moteur pour le journal (P2-637), calculée à la proposition
+  /// comme [Ecluse.redact] la calcule : même forme, donc acceptée par le
+  /// journal.
+  final String _moteur;
 
   /// Nombre d'entités proposées par type.
   Map<EntityType, int> get resume {
@@ -146,15 +151,19 @@ abstract final class Apercu {
   }) async {
     final extra =
         Ecluse._supplementaires(maladiesRares, prenomsInsee, detectors == null);
+    final moteur = Ecluse.descriptionMoteur(extra.isEmpty
+        ? detectors
+        : [...detectors ?? Ecluse.defaultDetectors, ...extra]);
     Proposition construire(
         List<DetectedEntity> entites, int documents, _Etat etat) {
       final secrets = entites.where((e) => e.type == EntityType.secret).length;
       if (refuseSecrets && secrets > 0) throw SecretsRefusedException(secrets);
-      final base = Proposition._(text, entites, dossier, documents, null);
+      final base =
+          Proposition._(text, entites, dossier, documents, null, moteur);
       if (riskReference == null) return base;
       final risque = _simuleRisque(
           base, const DecisionApercu(), false, riskReference, etat);
-      return Proposition._(text, entites, dossier, documents, risque);
+      return Proposition._(text, entites, dossier, documents, risque, moteur);
     }
 
     if (dossier == null) {
@@ -239,6 +248,13 @@ abstract final class Apercu {
   ///
   /// Le rapport de risque ([riskReference]) est calculé ici, sur le texte
   /// réellement masqué, et non dans la proposition.
+  ///
+  /// **Journal** (P2-637) : avec [journal], une décision qui refuse au moins une
+  /// détection laisse une entrée `apercu_refus` (nombre de refus par type
+  /// d'entité, jamais de valeur, de position ni de longueur), écrite après les
+  /// vérifications et **avant** l'application : si l'écriture échoue,
+  /// l'exception remonte et rien n'est masqué ni attribué. Sans refus, rien
+  /// n'est écrit.
   static Future<RedactResult> applique(
     Proposition proposition,
     DecisionApercu decision, {
@@ -247,11 +263,21 @@ abstract final class Apercu {
     bool restoreSecrets = false,
     EcluseReference? riskReference,
     Dossier? dossier,
+    JournalAudit? journal,
   }) {
-    RedactResult appliquer(_Etat etat) {
+    Future<RedactResult> appliquer(_Etat etat) async {
       _controleLiaison(proposition, dossier, etat);
       final (finales, manuelles) = _valide(
           proposition, decision, texteAEnvoyer, autoriserRefusStructurel);
+      if (journal != null && decision.refusees.isNotEmpty) {
+        final comptes = <String, int>{};
+        for (final id in decision.refusees) {
+          comptes.update(proposition.entites[id].type.name, (n) => n + 1,
+              ifAbsent: () => 1);
+        }
+        await journal.enregistrerRefusApercu(
+            moteur: proposition._moteur, comptes: comptes);
+      }
       final r = Ecluse._appliquer(
           texteAEnvoyer, finales, etat, restoreSecrets, riskReference);
       return RedactResult(
@@ -270,7 +296,7 @@ abstract final class Apercu {
     return dossier._serialise(() {
       final etat = dossier._etat;
       if (etat == null) throw const DossierFermeException();
-      return Future.value(appliquer(etat));
+      return appliquer(etat);
     });
   }
 
