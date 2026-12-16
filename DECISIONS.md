@@ -2363,3 +2363,9 @@ restent révisables par le mainteneur.
       stricte de la fiche s'applique. La branche de #1061 est obsolète : l'agent B travaille sur une branche de nom
       différent.
 
+146. **16 décembre, nuit (décision du pilote, révisable).**
+    - Fusionnées : #1063 (P2-638, avertissement avant l'envoi d'une valeur refusée), #1065 (P2-653, autocontrôle du fil
+      rouge élargi), #1064 (P2-654, formes de jeton déformé neutralisées ; sonde « rien de bloquant »), #1066 (P2-652,
+      jetons propres à un dossier en option, activée par la démo ; sonde « rien de bloquant »).
+    - Reste de la décision 139 : l'aperçu cliquable (P2-639, agent A en cours) ; P2-651 (agent B, voie (a)).
+
