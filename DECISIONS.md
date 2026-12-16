@@ -2330,3 +2330,10 @@ restent révisables par le mainteneur.
       restauration différée, conformément à la règle « ne construire que ce qu'un client paie ». Révisable par le
       mainteneur.
 
+142. **16 décembre, après-midi (décision du pilote, révisable).**
+    - Fusionnées : #1047 (P2-645), #1048 (P2-646 : la hausse 0 → 11/480 vient de #1015, prénoms INSEE par défaut ;
+      « Renault Master » masqué comme nom ; sur-masquage accepté), #1049 (P2-634, démo fil rouge), #1050 (P2-640,
+      export AIPD imprimable), #1051 (P2-641, rapport DPO lisible).
+    - Faiblesse la plus visible pour un client relevée par la démo : la pathologie part en clair quand le catalogue de
+      maladies rares n'est pas chargé. Fiche P2-650 (agent A).
+
