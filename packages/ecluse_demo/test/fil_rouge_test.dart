@@ -121,6 +121,49 @@ void main() {
     expect(mesure, contains('Ecluse.redact'));
   });
 
+  group('P2-653 : l\'autocontrôle regarde toutes les surfaces', () {
+    test('valeursRetrouvees : valeur courte, fragment, casse, bornes de mot',
+        () {
+      // Valeur courte (moins de 3 caractères) : comptée.
+      expect(valeursRetrouvees(['Li'], ['dossier de Li, suite']), 1);
+      // Fragment : le patronyme seul suffit.
+      expect(valeursRetrouvees(['Rosalie Perrot'], ['fiche Perrot']), 1);
+      expect(valeursRetrouvees(['Rosalie Perrot'], ['ROSALIE']), 1);
+      // Bornes de mot : pas de faux positif au milieu d'un autre mot.
+      expect(valeursRetrouvees(['Li'], ['Lire la suite']), 0);
+      expect(valeursRetrouvees(['Rosalie Perrot'], ['perrotin']), 0);
+      // Une valeur absente ne compte pas ; deux valeurs, deux comptes.
+      expect(valeursRetrouvees(['Garnier'], ['rien']), 0);
+      expect(
+          valeursRetrouvees(['Garnier', 'Perrot'], ['Garnier', 'Perrot']), 2);
+    });
+
+    test('une valeur glissée dans texte() fait échouer le contrôle', () async {
+      final res = await jouerFilRouge(fuiteDansTexte: 'suivi de Perrot');
+      expect(res.valeursDansLesExports, greaterThan(0));
+    });
+
+    test('une valeur glissée dans la sortie du fil rouge fait échouer',
+        () async {
+      final res = await jouerFilRouge(fuiteDansSortie: 'Garnier');
+      expect(res.valeursDansLesExports, greaterThan(0));
+      expect(rendreFilRouge(res), contains('ÉCHEC'));
+    });
+
+    test('un fragment de nom glissé dans texte() est vu', () async {
+      final res = await jouerFilRouge(fuiteDansTexte: 'Rosalie');
+      expect(res.valeursDansLesExports, greaterThan(0));
+    });
+
+    test('sans fuite simulée : 0, avec et sans référence', () async {
+      expect((await jouerFilRouge()).valeursDansLesExports, 0);
+      expect(
+          (await jouerFilRouge(reference: await _reference()))
+              .valeursDansLesExports,
+          0);
+    });
+  });
+
   test('aucun accès réseau : le module n\'importe ni http ni dart:io', () {
     final src = File('lib/src/fil_rouge.dart').readAsStringSync();
     expect(src, isNot(contains('package:http')));
