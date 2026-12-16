@@ -2346,3 +2346,11 @@ restent révisables par le mainteneur.
       quand la démo aura servi devant un premier client.
     - #1056 (P2-650) fusionnée : la démo charge la référence publique ; la pathologie est masquée et le score s'affiche.
 
+144. **16 décembre, soir (décision du pilote, révisable).**
+    - #1053 (P2-648) fusionnée malgré le verdict « à arbitrer » : aucune régression ni restauration fausse ; les
+      signalements à tort de textes qui ressemblent à un jeton sont un excès de prudence (on signale plutôt que de se
+      taire), corrigé par P2-654. Banc P2-635 : « fausse_laissee » 1 544 → 0.
+    - #1058 (P2-647) fusionnée : la table d'une session de démo est effacée après 60 min d'inactivité et à la fermeture.
+    - P2-637 : la branche distante de la PR fermée #1043 empêchait l'agent B de reprendre la tâche ; le pilote l'autorise
+      à travailler sur une branche de nom différent.
+
