@@ -315,6 +315,148 @@ abstract final class RapportDpo {
     return b.toString();
   }
 
+  /// Version **lisible par un non-technicien** du rapport (P2-641, décision
+  /// 139) : une seule page, en langage simple, cinq rubriques (volumes, types
+  /// masqués, refus de l'aperçu, jetons non restaurés, limites connues) et un
+  /// glossaire en bas. [html] reste la page détaillée ; celle-ci n'a que ce
+  /// qu'un DPO lit en premier.
+  ///
+  /// [jetonsNonRestaures] : nombre de jetons que l'application n'a pas pu
+  /// restaurer, additionné par elle (par exemple à partir de
+  /// `restoreAvecRapport`). Le journal d'audit ne contient pas cette donnée
+  /// (schéma inchangé) : `null` s'affiche « non suivi par ce rapport » et
+  /// jamais « 0 ». Un nombre négatif est refusé.
+  ///
+  /// Rubrique « refus de l'aperçu » : marquée **à venir**, parce que le
+  /// journal des refus (P2-637) n'est pas fusionné ; la page ne dit pas
+  /// « aucun refus ».
+  ///
+  /// Mêmes garanties que [html] : seul l'[AuditExport] entre, aucun script,
+  /// lien ni ressource externe, tout texte échappé, aucun calcul d'un total
+  /// ou d'un pourcentage.
+  static String htmlLisible(AuditExport x, {int? jetonsNonRestaures}) {
+    if (jetonsNonRestaures != null && jetonsNonRestaures < 0) {
+      throw const FormatException(
+          'rapport DPO refusé : nombre de jetons non restaurés négatif');
+    }
+    for (final h in [
+      if (x.premiere != null) x.premiere!,
+      if (x.derniere != null) x.derniere!,
+    ]) {
+      if (!_horodatageLisible(h)) {
+        throw const FormatException(
+            'rapport DPO refusé : horodatage du journal illisible');
+      }
+    }
+    final vide = x.premiere == null;
+    final b = StringBuffer()
+      ..writeln('<!doctype html>')
+      ..writeln('<html lang="fr">')
+      ..writeln('<head>')
+      ..writeln('<meta charset="utf-8">')
+      ..writeln('<meta http-equiv="Content-Security-Policy" '
+          'content="$politiqueSecuriteRapportDpo">')
+      ..writeln('<title>Écluse : résumé pour le DPO</title>')
+      ..writeln('<style>$_css $_cssLisible</style>')
+      ..writeln('</head>')
+      ..writeln('<body>')
+      ..writeln('<h1>Écluse : ce qui a été protégé, en clair</h1>');
+    if (x.verification is AuditBroken) {
+      b.writeln('<p class="alerte"><strong>⚠ À relire : le journal a été '
+          'modifié ou abîmé. Les chiffres ci-dessous ne sont pas '
+          'fiables.</strong></p>');
+    }
+    b.writeln('<p class="alerte"><strong>Ce résumé dit ce qu\'Écluse a '
+        'repéré et caché. Il ne prouve pas que rien n\'a fui, et ne remplace '
+        'ni le registre ni l\'analyse d\'impact.</strong></p>');
+
+    b.writeln('<h2>1. Combien</h2>');
+    if (vide) {
+      b.writeln('<p>$mentionAucuneDonnee.</p>');
+    } else {
+      final appels = x.parOperation['redact'] ?? 0;
+      final fichiers = x.parOperation['ingest_refused'] ?? 0;
+      final secrets = x.parOperation['secrets_refused'] ?? 0;
+      b
+        ..writeln('<ul>')
+        ..writeln('<li>Écluse a été appelée <strong>${_e('$appels')}</strong> '
+            'fois sur la période (${_e(x.premiere!)}'
+            '${x.derniere != null && x.derniere != x.premiere ? ' à ${_e(x.derniere!)}' : ''}'
+            '). Un appel n\'est pas un document ni une personne.</li>')
+        ..writeln('<li>Fichiers refusés (non lus) : '
+            '<strong>${_e('$fichiers')}</strong>.</li>')
+        ..writeln('<li>Envois bloqués parce qu\'un secret technique '
+            'a été repéré : <strong>${_e('$secrets')}</strong>.</li>')
+        ..writeln('</ul>');
+    }
+
+    b.writeln('<h2>2. Ce qui a été caché</h2>');
+    if (vide) {
+      b.writeln('<p>$mentionAucuneDonnee.</p>');
+    } else if (x.entites.isEmpty && x.typesNonReconnus == 0) {
+      b.writeln('<p>Rien n\'a été repéré sur la période.</p>');
+    } else {
+      b.writeln('<ul>');
+      for (final k in x.entites.keys.toList()..sort()) {
+        b.writeln('<li>${_e(_legendesTypes[k] ?? 'type non documenté')} : '
+            '${_e('${x.entites[k]}')}</li>');
+      }
+      if (x.typesNonReconnus > 0) {
+        b.writeln('<li>autres types d\'Écluse non listés : '
+            '${x.typesNonReconnus} (noms non affichés)</li>');
+      }
+      b.writeln('</ul>');
+    }
+    b.writeln('<p>« moins de ${x.seuil} » : trop peu pour être donné. Un type '
+        'absent n\'a pas été repéré ; il a pu être présent.</p>');
+
+    b
+      ..writeln('<h2>3. Valeurs gardées en clair par l\'utilisateur</h2>')
+      ..writeln('<p><strong>À venir.</strong> Avant l\'envoi, l\'utilisateur '
+          'peut choisir de ne pas cacher une valeur repérée ; cette valeur '
+          'part alors en clair. Le journal n\'enregistre pas encore ces choix : '
+          'ce résumé ne peut pas dire s\'il y en a eu.</p>')
+      ..writeln('<h2>4. Jetons non restaurés</h2>')
+      ..writeln(jetonsNonRestaures == null
+          ? '<p><strong>Non suivi par ce résumé.</strong> Quand l\'IA '
+              'déforme un jeton, le texte rendu garde le jeton à la place de '
+              'la valeur, et l\'application le signale. Le journal ne compte '
+              'pas ces cas.</p>'
+          : '<p>Jetons que l\'application n\'a pas pu remettre en valeur : '
+              '<strong>$jetonsNonRestaures</strong> (nombre fourni par '
+              'l\'application, non vérifié par Écluse).</p>')
+      ..writeln('<h2>5. Limites à connaître</h2>')
+      ..writeln('<ul>')
+      ..writeln('<li><strong>Écluse réduit le risque, elle ne l\'annule '
+          'pas.</strong></li>')
+      ..writeln('<li>Numéros à clé de contrôle (NIR, RPPS, IBAN français) : '
+          'repérés presque à coup sûr ; noms et adresses : estimations.</li>')
+      ..writeln('<li>Non repérés : BIC, IBAN étrangers, mots de passe sans '
+          'préfixe, lieux isolés, maladies courantes (les maladies rares '
+          'seulement si l\'application fournit le catalogue).</li>')
+      ..writeln('<li>Images, scans, PDF-image et manuscrit : refusés, pas '
+          'lus. Taux mesurés sur des textes inventés, pas réels.</li>')
+      ..writeln('<li>Le journal n\'est pas une signature : une coupure à sa '
+          'fin n\'est pas vue.</li>')
+      ..writeln('</ul>')
+      ..writeln('<p>Détail : LIMITES.md du dépôt.</p>')
+      ..writeln('<h2>Glossaire</h2>')
+      ..writeln('<p><strong>Appel</strong> : une fois où une application a '
+          'demandé à Écluse de protéger un texte. <strong>Jeton</strong> : '
+          'l\'étiquette (par exemple [NOM_1]) mise à la place d\'une valeur '
+          'avant l\'envoi à l\'IA. <strong>Pseudonymiser</strong> : remplacer '
+          'par une étiquette en gardant chez soi le moyen de revenir en '
+          'arrière ; ce n\'est pas anonymiser. <strong>Journal</strong> : la '
+          'liste des appels, avec des comptes seulement, jamais les textes. '
+          '<strong>NIR, RPPS, IBAN</strong> : numéro de sécurité sociale, de '
+          'professionnel de santé, de compte bancaire.</p>')
+      ..writeln('<footer><p>Page produite localement, sans appel réseau. '
+          '${_e(mentionValeursEtNombres)}</p></footer>')
+      ..writeln('</body>')
+      ..writeln('</html>');
+    return b.toString();
+  }
+
   /// Vrai si [h] est un jour ou un horodatage UTC d'une date qui existe.
   static bool _horodatageLisible(String h) =>
       FormesAudit.horodatageValide(h) || FormesAudit.jourValide(h);
@@ -341,6 +483,12 @@ abstract final class RapportDpo {
       .replaceAll('>', '&gt;')
       .replaceAll('"', '&quot;')
       .replaceAll("'", '&#39;');
+
+  /// Ajouts de la page lisible : plus compacte, pour tenir sur un écran.
+  static const String _cssLisible =
+      'body { font-size: 10pt; line-height: 1.25 } '
+      'h1 { margin: .3em 0 } h2 { font-size: 11pt; margin: .5em 0 .1em } '
+      'ul, p { margin: .15em 0 } .alerte { margin: .3em 0 }';
 
   static const String _css = '''
 @page { size: A4; margin: 15mm }

@@ -309,14 +309,18 @@ void main() {
     final src = File('lib/src/rapport_dpo.dart').readAsStringSync();
     expect(src.contains('print('), isFalse);
     expect(src.contains('stdout'), isFalse);
-    // Seul refus admis : une FormatException au motif fixe (décision 71).
+    // Seuls refus admis : des FormatException au motif fixe (décision 71) :
+    // l'horodatage illisible de `html`, puis, depuis P2-641, ceux de
+    // `htmlLisible` (horodatage illisible, nombre de jetons négatif).
     final throws = RegExp(r'throw [^;]*;', dotAll: true)
         .allMatches(src)
         .map((m) => m[0]!.replaceAll(RegExp(r'\s+'), ' '))
         .toList();
-    expect(throws, hasLength(1));
-    expect(throws.single, startsWith("throw const FormatException( '"));
-    expect(throws.single, isNot(contains(r'$')));
+    expect(throws, hasLength(3));
+    for (final t in throws) {
+      expect(t, startsWith("throw const FormatException( '"));
+      expect(t, isNot(contains(r'$')));
+    }
     expect(src.contains('dart:io'), isFalse);
   });
 
