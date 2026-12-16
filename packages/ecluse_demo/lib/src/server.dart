@@ -481,8 +481,22 @@ Future<Response> _handleApercuRisque(
   }
   try {
     final decision = _lireDecision(body);
+    final avertissement = redactService.avertissementApercu(id, decision);
     final risque = await redactService.risqueApercu(id, decision);
-    return _jsonResponse({'risque': _encodeRisque(risque)});
+    return _jsonResponse({
+      'risque': _encodeRisque(risque),
+      // Types et nombres de détections refusées, jamais une valeur (P2-639).
+      'avertissement': avertissement == null
+          ? null
+          : {
+              'total': avertissement.total,
+              'parType': {
+                for (final e in avertissement.parType.entries)
+                  e.key.name: e.value,
+              },
+              'message': avertissement.message,
+            },
+    });
   } on FormatException catch (e) {
     return _jsonResponse({'error': e.message});
   } on ApercuException catch (e) {

@@ -907,6 +907,7 @@
       </select>
       <button id="ajout-btn" type="button">Ajouter</button>
     </div>
+    <div class="warnings" id="apercu-avertissement" role="alert" hidden></div>
     <div class="actions">
       <button id="apercu-envoyer" type="button">Envoyer à l'IA avec ces choix</button>
       <button id="apercu-annuler" type="button">Annuler</button>
@@ -1649,7 +1650,7 @@
   }
 
   // --- Démo pour rendez-vous (P2-418) ---------------------------------------
-  let apercu = null; // { id, texte, entites, ajouts: [] , decochees: Set }
+  let apercu = null; // { id, texte, entites, ajouts: [] , decochees: Set, avertissement, enAttente }
 
   function majLibelleEnvoi() {
     const v = document.getElementById('verif-toggle').checked;
@@ -1706,7 +1707,7 @@
       });
       const data = await res.json();
       if (data.error) { setStatus(data.error, true); return; }
-      apercu = { id: data.apercuId, texte: text, entites: data.entites, ajouts: [], decochees: new Set() };
+      apercu = { id: data.apercuId, texte: text, entites: data.entites, ajouts: [], decochees: new Set(), avertissement: null, enAttente: false };
       setStatus('');
       renderApercu();
       renderApercuRisque(data.risque);
@@ -1789,6 +1790,31 @@
     document.getElementById('apercu-resume').textContent =
       total > 0 ? countsSentence(masquees.concat(apercu.ajouts)) : 'Rien ne sera masqué.';
     document.getElementById('apercu').hidden = false;
+    renderAvertissement();
+  }
+
+  // Avertissement de refus (P2-638, P2-639) : types et nombres venus du
+  // serveur, jamais une valeur. Tant que le serveur n'a pas répondu pour la
+  // décision en cours, l'envoi est suspendu : on ne montre pas un avertissement
+  // périmé.
+  function renderAvertissement() {
+    const el = document.getElementById('apercu-avertissement');
+    const btn = document.getElementById('apercu-envoyer');
+    const w = apercu.avertissement;
+    if (apercu.enAttente) {
+      el.textContent = 'Vérification de vos choix…';
+      el.hidden = false;
+      btn.textContent = 'Envoyer à l\'IA avec ces choix';
+    } else if (w) {
+      el.textContent = w.message;
+      el.hidden = false;
+      btn.textContent = 'Envoyer quand même (' + w.total + ' en clair)';
+    } else {
+      el.textContent = '';
+      el.hidden = true;
+      btn.textContent = 'Envoyer à l\'IA avec ces choix';
+    }
+    btn.disabled = apercu.enAttente;
   }
 
   function decisionApercu() {
@@ -1809,6 +1835,8 @@
   }
 
   async function recalculerRisque() {
+    apercu.enAttente = true;
+    renderAvertissement();
     try {
       const res = await fetch('/api/apercu/risque', {
         method: 'POST',
@@ -1818,11 +1846,14 @@
       const data = await res.json();
       if (data.error) { setStatus(data.error, true); return false; }
       renderApercuRisque(data.risque);
+      apercu.avertissement = data.avertissement || null;
       setStatus('');
       return true;
     } catch (e) {
       setStatus('Erreur réseau : impossible de contacter le serveur local.', true);
       return false;
+    } finally {
+      if (apercu) { apercu.enAttente = false; renderAvertissement(); }
     }
   }
 

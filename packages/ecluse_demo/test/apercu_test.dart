@@ -286,6 +286,67 @@ void main() {
     });
   });
 
+  group('avertissement avant envoi (P2-639)', () {
+    Future<Map<String, dynamic>> risque(Map<String, dynamic> a,
+            {List<int> refusees = const [],
+            List<Map<String, Object>> ajouts = const []}) =>
+        post('api/apercu/risque', {
+          'apercuId': a['apercuId'],
+          'refusees': refusees,
+          'ajouts': ajouts,
+        });
+
+    test('rien de refusé : pas d\'avertissement', () async {
+      final a = await apercu();
+      final r = await risque(a);
+      expect(r.containsKey('avertissement'), isTrue);
+      expect(r['avertissement'], isNull);
+    });
+
+    test('un nom refusé : type et nombre, message sans valeur', () async {
+      final a = await apercu();
+      final r = await risque(a, refusees: [idDe(a, 'nom')]);
+      final w = r['avertissement'] as Map<String, dynamic>;
+      expect(w['total'], 1);
+      expect(w['parType'], {'nom': 1});
+      expect(w['message'], contains('restera en clair'));
+      final brut = jsonEncode(w);
+      for (final valeur in ['Claire', 'Martin', '056', _secret]) {
+        expect(brut, isNot(contains(valeur)), reason: valeur);
+      }
+    });
+
+    test('l\'avertissement ne consomme pas l\'aperçu', () async {
+      final a = await apercu();
+      await risque(a, refusees: [idDe(a, 'nom')]);
+      expect(service.apercus.taille, 1);
+      final e =
+          await envoie(a['apercuId'] as String, refusees: [idDe(a, 'nom')]);
+      expect(e['error'], isNull);
+    });
+
+    test('refuser un NIR : refus, pas d\'avertissement', () async {
+      final a = await apercu();
+      final r = await risque(a, refusees: [idDe(a, 'nir')]);
+      expect(r['error'], contains('toujours masqué'));
+      expect(r.containsKey('avertissement'), isFalse);
+    });
+
+    test('un ajout seul ne déclenche pas d\'avertissement', () async {
+      final a = await apercu();
+      final debut = _texte.indexOf('accueil');
+      final r = await risque(a, ajouts: [
+        {
+          'start': debut,
+          'end': debut + 'accueil'.length,
+          'type': 'etablissement'
+        }
+      ]);
+      expect(r['error'], isNull);
+      expect(r['avertissement'], isNull);
+    });
+  });
+
   group('magasin', () {
     test('expire : inconnu ensuite, dossier fermé', () async {
       var maintenant = DateTime.utc(2026, 12, 6, 10);
