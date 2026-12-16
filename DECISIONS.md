@@ -2337,3 +2337,12 @@ restent révisables par le mainteneur.
     - Faiblesse la plus visible pour un client relevée par la démo : la pathologie part en clair quand le catalogue de
       maladies rares n'est pas chargé. Fiche P2-650 (agent A).
 
+143. **16 décembre, fin d'après-midi (décision du pilote, révisable).**
+    - P2-644 (#1054, audit retenu, PR close car seule la ligne de statut changeait) : aucune valeur détectée ne sort par les rendus (export, AIPD, rapport DPO, démo). Deux
+      défauts bas : `moteur` libre dans le journal brut (P2-651) et autocontrôle du fil rouge trop étroit (P2-653). Les
+      refus de l'aperçu non journalisés restent l'objet de P2-637.
+    - #1055 (P2-649) fusionnée. Le pilote retient l'option A (numérotation décalée par dossier), en option explicite de
+      `Dossier`, activée par la démo, désactivée par défaut pour l'instant (P2-652). Le défaut par défaut sera rediscuté
+      quand la démo aura servi devant un premier client.
+    - #1056 (P2-650) fusionnée : la démo charge la référence publique ; la pathologie est masquée et le score s'affiche.
+

@@ -711,13 +711,16 @@ tâches copiées ici sont prises par l'agent.
 | P2-641 | code | Rapport DPO lisible par un non-technicien : volumes, types masqués, refus de l'aperçu, jetons non restaurés, limites connues, en langage simple, sans aucune donnée personnelle, page locale sans réseau (décision 139) | P2-637 | fusionnée |
 | P2-642 | humain | Test de lecture du rapport DPO par le mainteneur « comme un DPO » ; ce qui n'est pas compris devient une fiche (décision 139) | P2-641 | à faire |
 | P2-643 | spec | Chiffrement de la table de correspondance : menaces, clé (origine, durée de vie, stockage), algorithme, dépendance éventuelle, effet sur la démo et `ecluse_mcp` (décision 139) | P2-630 | fusionnée |
-| P2-644 | mesure | Audit de fuites (skill revue-fuites) du journal d'audit, de l'export AIPD, du rapport DPO et de la démo après P2-637 à P2-641 : aucune valeur détectée ne sort (décision 139) | P2-641 | à faire |
+| P2-644 | mesure | Audit de fuites (skill revue-fuites) du journal d'audit, de l'export AIPD, du rapport DPO et de la démo après P2-637 à P2-641 : aucune valeur détectée ne sort (décision 139) | P2-641 | fusionnée |
 | P2-645 | doc | `LIMITES.md` : lister une à une les 6 formes de « nom seul devant un verbe » restées en clair après P2-619 (#1037) et la famille de faux positifs « rôle + mot capitalisé » (Sociale, Traitant…) (décision 140) | P2-619 | fusionnée |
 | P2-646 | mesure | Témoin sans donnée personnelle du comparatif : trouver quel commit fait passer Écluse de 0/480 à 11/480 documents masqués à tort (rejeu par commit, `Ecluse.redact`), sans rien corriger (décision 140) | P2-632 | fusionnée |
 | P2-647 | code | Démo : la table de correspondance de chaque session du serveur de démo est effacée après 60 min d'inactivité et à la fermeture de la session (option A de la spec P2-643) ; pas de chiffrement, pas de dépendance (décision 141) | P2-643 | à faire |
 | P2-648 | code | Restauration : un jeton déformé par un séparateur (`[NOM-1]`, `[NOM:1]`, `[NOM#1]`) ou un crochet tronqué (`[NOM_1`, `NOM_1]`) est signalé dans le rapport de restauration au lieu de rester en clair sans signal (mesure P2-635 : 924 et 439 cas « fausse_laissee ») (décision 141) | P2-635 | à faire |
 | P2-649 | spec | Restauration : un jeton recopié d'un autre dossier est restauré avec la valeur de ce dossier-ci sans aucun signal (mesure P2-635 : 658 cas sur 680). Options pour rendre les jetons propres à un dossier, coût, effet sur la lisibilité pour le LLM (décision 141) | P2-635 | fusionnée |
 | P2-650 | code | Démo fil rouge : charger les catalogues de référence (maladies rares, `ecluse_reference`) pour que la pathologie soit masquée et que le score de ré-identification s'affiche à l'étape aperçu ; sinon, dire en tête de sortie ce qui n'est pas chargé ; recopier le chiffre du témoin (11/480, P2-646) à l'étape 3 (décision 142) | P2-634 | fusionnée |
+| P2-651 | code | Journal d'audit : refuser à l'écriture un `moteur` qui n'a pas la forme construite par Écluse (noms de `detecteursConnus` ou `[N detecteurs]`), message d'erreur fixe sans valeur (constat 1 de P2-644) (décision 143) | P2-637 | à faire |
+| P2-652 | code | Jetons propres à un dossier, option A de la spec P2-649 : numérotation décalée par dossier, option explicite de `Dossier`, activée par la démo ; désactivée par défaut ; ligne de `LIMITES.md` (décision 143) | P2-648 | à faire |
+| P2-653 | code | Démo : l'autocontrôle du fil rouge cherche aussi dans `texte()`, l'export JSON et la sortie du fil rouge, valeurs courtes et fragments compris (constat 3 de P2-644) (décision 143) | P2-650 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4836,4 +4839,10 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 ### P2-650 (décision 142)
 
 - P2-650 (agent A ; `packages/ecluse_demo/`, tests) : fini quand, dans la sortie du fil rouge, « syndrome de Rett » n'est plus en clair dans le texte envoyé, le score de ré-identification est affiché à l'aperçu, un test verrouille les deux, et l'étape 3 cite 11/480 avec sa source.
+
+### P2-651 à P2-653 (décision 143)
+
+- P2-651 (agent B, après P2-637 ; `audit_chain.dart`, `journal_audit.dart`, tests) : fini quand `enregistrerMasquage(moteur: 'ecluse_core 0.1.0 [nir,<NIR à clé calculée>]', …)` lève `ArgumentError` au message fixe, et que les moteurs construits par Écluse restent acceptés.
+- P2-652 (agent B ; `packages/ecluse_redact/`, `packages/ecluse_demo/` pour l'activation seulement, tests) : fini quand le banc P2-635 rejoué avec l'option montre 0 « fausse_valeur » pour la famille « autre_dossier », sans recul des autres familles, et que la démo l'active.
+- P2-653 (agent A ; `packages/ecluse_demo/lib/src/fil_rouge.dart`, tests) : fini quand un test montre qu'une valeur glissée dans `texte()` ou dans la sortie du fil rouge fait échouer l'autocontrôle.
 
