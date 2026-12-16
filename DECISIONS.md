@@ -2288,3 +2288,20 @@ restent révisables par le mainteneur.
       (décisions 100 et 118), repris par P2-630.
     - Nouvelles fiches P2-631, P2-632 (A) et P2-633 (relecture par le mainteneur).
 
+139. **Réorientation vers ce qu'un premier client verra (décision du mainteneur, 16 décembre, 3 h 50).**
+    1. Ordre : une démo de 5 minutes sert de fil rouge (P2-634) ; chaque faiblesse qu'elle montre devient une fiche.
+    2. Restauration avec un vrai LLM : banc de déformations simulées d'abord (P2-635), puis protocole de la spec P2-399
+       exécuté par le mainteneur (P2-636).
+    3. Aperçu : refus journalisés sans valeur (P2-637, remplace le point 5 de la décision P2-08), avertissement avant
+       l'envoi d'une valeur refusée (P2-638), aperçu cliquable dans la démo (P2-639). Refuser reste possible pour tout
+       type : l'utilisateur garde la main.
+    4. Export AIPD : forme imprimable, exemple complet sur scénario fictif, croisement avec le guide CNIL-HAS (P2-640).
+    5. Rapport DPO lisible par un non-technicien, page locale sans réseau (P2-641), puis test de lecture par le
+       mainteneur (P2-642).
+    6. Fuites de détection rares : en tâche de fond, agent B seul, une tâche à la fois, seulement au-dessus de 1 % des
+       documents d'un corpus mesuré.
+    7. Agent C : sécurité des quatre briques en priorité (P2-635, spec de chiffrement de la table P2-643, audit de
+       fuites P2-644) ; PDF limités aux refus déjà ouverts (P2-630).
+    8. La réorientation est finie quand la démo enchaîne sans accroc texte → aperçu → envoi → restauration → rapport
+       DPO → export AIPD, chaque étape avec sa mesure et ses limites écrites.
+
