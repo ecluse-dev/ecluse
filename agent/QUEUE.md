@@ -721,6 +721,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-651 | code | Journal d'audit : refuser à l'écriture un `moteur` qui n'a pas la forme construite par Écluse (noms de `detecteursConnus` ou `[N detecteurs]`), message d'erreur fixe sans valeur (constat 1 de P2-644) (décision 143) | P2-637 | à faire |
 | P2-652 | code | Jetons propres à un dossier, option A de la spec P2-649 : numérotation décalée par dossier, option explicite de `Dossier`, activée par la démo ; désactivée par défaut ; ligne de `LIMITES.md` (décision 143) | P2-648 | à faire |
 | P2-653 | code | Démo : l'autocontrôle du fil rouge cherche aussi dans `texte()`, l'export JSON et la sortie du fil rouge, valeurs courtes et fragments compris (constat 3 de P2-644) (décision 143) | P2-650 | à faire |
+| P2-654 | code | `redact` neutralise aussi, dans le texte de l'utilisateur, les formes qui ressemblent à un jeton déformé (`[NOM-1]`, `[NOM:1]`, `[NOM#1]`, `[NOM_1` sans crochet fermant) comme il neutralise déjà `[NOM_1]`, pour que P2-648 ne les signale plus à tort (sonde de #1053 : 12 sur 12) (décision 144) | P2-648 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4845,4 +4846,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-651 (agent B, après P2-637 ; `audit_chain.dart`, `journal_audit.dart`, tests) : fini quand `enregistrerMasquage(moteur: 'ecluse_core 0.1.0 [nir,<NIR à clé calculée>]', …)` lève `ArgumentError` au message fixe, et que les moteurs construits par Écluse restent acceptés.
 - P2-652 (agent B ; `packages/ecluse_redact/`, `packages/ecluse_demo/` pour l'activation seulement, tests) : fini quand le banc P2-635 rejoué avec l'option montre 0 « fausse_valeur » pour la famille « autre_dossier », sans recul des autres familles, et que la démo l'active.
 - P2-653 (agent A ; `packages/ecluse_demo/lib/src/fil_rouge.dart`, tests) : fini quand un test montre qu'une valeur glissée dans `texte()` ou dans la sortie du fil rouge fait échouer l'autocontrôle.
+
+### P2-654 (décision 144)
+
+- P2-654 (agent B ; `packages/ecluse_redact/`, tests) : fini quand les 12 témoins « texte ressemblant à un jeton » de la sonde de #1053 font un aller-retour sans signal, et que le banc P2-635 ne recule sur aucune famille.
 
