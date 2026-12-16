@@ -10,6 +10,25 @@ import 'pdf_text_source.dart';
 /// la bibliothèque le lit vide) et nombre de lexèmes (P2-503).
 typedef ExecutedContent = ({Uint8List? bytes, int tokens});
 
+/// Poids d'un affichage de texte sous un motif de pavage quand la police ne
+/// remplit pas par la cellule (police substituée, sans contours), pour une
+/// cellule de [cellTokens] lexèmes (P2-629, sonde de #1027).
+///
+/// Pourquoi : `pdf_graphics` 16.2.0 (`_showText`) ne passe par
+/// `_fillWithTilingPattern` que si la police a des contours ou est Type3.
+/// Sinon, `_tilingPatternColor` tire une couleur unie de la cellule en
+/// parcourant toutes ses opérations, à chaque affichage, sans rien carreler.
+/// Le poids d'un remplissage de pavage (40 unités, P2-620) refusait 8 000
+/// `(a) Tj` × 30 pages (T16, lu en 0,37 à 0,40 s) ; il ne voyait pas, à
+/// l'inverse, une cellule de 20 000 opérations, lue en 3 s par page de 8 000
+/// affichages (environ 20 ns par opération, mesure de la PR).
+///
+/// 8 unités (2 µs) par affichage, plus 1 par tranche de 16 lexèmes de la
+/// cellule : mesuré, T16 coûte environ 1,3 µs de plus par affichage que le
+/// même texte en couleur unie ; une opération de 2 lexèmes pèse ainsi
+/// 31 ns, une fois et demie la mesure.
+int tilingTextColorCost(int cellTokens) => 8 + cellTokens ~/ 16;
+
 /// Lexèmes **exécutés** par une page, ré-exécutions comprises (P2-564,
 /// spec P2-562, décision 113).
 ///
@@ -606,7 +625,7 @@ final class PdfExecutedTokens {
               shadingWeight(resources, first is CosName ? first.value : null));
         case 'Tj' || "'" || '"' || 'TJ' when s.fillPattern != null:
           _patternPaints++;
-          _addShadingCost(s.fillWeight);
+          _addShadingCost(_textPaintWeight(s));
       }
       switch (op.name) {
         case 'Tj':
@@ -703,6 +722,12 @@ final class PdfExecutedTokens {
   /// contre environ 1,6 µs par passage rejoué (#958). Chaque tranche de
   /// [_charsPerToken] octets de chaîne rejoués compte donc un lexème de
   /// plus.
+  ///
+  /// Exécutions de la cellule (P2-629, sonde de #1027) : une seule dès
+  /// 4 carreaux, enregistrée puis rejouée ; 3 au plus en deçà. Les 3
+  /// exécutions comptées pour tout remplissage, ajoutées au poids d'un
+  /// remplissage de pavage (P2-620), refusaient 1 000 remplissages hachurés
+  /// de 25 carreaux × 100 pages (S07, lu en 0,76 à 0,81 s).
   void _paint(_State s, _Box? box, {(_Box?, _Lin) Function()? text}) {
     final cell = s.fillCell;
     final cellResources = s.fillCellResources;
@@ -710,12 +735,19 @@ final class PdfExecutedTokens {
     // Motif déjà en cours d'exécution : la bibliothèque remplit en couleur
     // unie (`_activeTilingPatterns`).
     if (_active.contains(cell)) return;
+    final int tiles;
+    if (text != null) {
+      final (textBox, toPage) = text();
+      tiles = _tiles(cell, textBox, toPage, exact: false);
+    } else {
+      tiles = _tiles(cell, box, s.ctm);
+    }
     var shows = 0;
     var chars = 0;
     var glyphShows = 0;
     _inCell++;
     try {
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < (tiles < 4 ? 3 : 1); i++) {
         final before = _shows;
         final charsBefore = _chars;
         final glyphsBefore = _glyphShows;
@@ -728,13 +760,6 @@ final class PdfExecutedTokens {
       }
     } finally {
       _inCell--;
-    }
-    final int tiles;
-    if (text != null) {
-      final (textBox, toPage) = text();
-      tiles = _tiles(cell, textBox, toPage, exact: false);
-    } else {
-      tiles = _tiles(cell, box, s.ctm);
     }
     // Moins de 4 carreaux : exécution directe, au plus 3 fois, déjà comptée.
     if (tiles < 4) return;
@@ -756,6 +781,26 @@ final class PdfExecutedTokens {
     // 0,6 s. Au quart, le plafond admet au plus 8 000 000 de rejeux, environ
     // 1,2 s.
     _addGlyphShows((tiles * glyphShows + 3) ~/ 4);
+  }
+
+  /// Poids d'un affichage de texte sous le motif courant (P2-629) : celui
+  /// d'un remplissage ([_State.fillWeight]), sauf sous un motif de pavage
+  /// quand la police connue n'a pas de contours et n'est pas Type3 : la
+  /// bibliothèque ne carrelle rien, elle parcourt la cellule
+  /// ([tilingTextColorCost]). Police inconnue ou cellule illisible pour la
+  /// marche : le poids d'un remplissage (prudence).
+  int _textPaintWeight(_State s) {
+    final cell = s.fillCell;
+    final font = s.font;
+    if (cell == null || font == null) return s.fillWeight;
+    final type = cos.resolve(cell.dictionary['PatternType']);
+    if (type is! CosInteger || type.value != 1) return s.fillWeight;
+    final subtype = cos.resolve(font['Subtype']);
+    if (subtype is CosName && subtype.value == 'Type3') return s.fillWeight;
+    if (glyphsFill(font)) return s.fillWeight;
+    final content = formContent(cell);
+    if (content == null) return s.fillWeight;
+    return tilingTextColorCost(content.tokens);
   }
 
   /// Carreaux rejoués par unité du poids des ombres (P2-620, voir [_paint]) :
