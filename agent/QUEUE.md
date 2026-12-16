@@ -704,7 +704,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-634 | code | Démo fil rouge pour un premier client : `ecluse_demo` enchaîne texte → aperçu → envoi (LLM simulé, sans réseau) → restauration → rapport DPO → export AIPD, chaque étape avec sa mesure et ses limites (décision 139) | P2-628 | à faire |
 | P2-635 | mesure | Banc de restauration face aux déformations de jetons qu'un LLM produit (recopié, casse, espaces, ponctuation, traduit, déplacé, dupliqué, inventé, jeton d'un autre dossier), sans appel à un LLM (décision 139) | P2-628 | à faire |
 | P2-636 | humain | Exécuter le protocole de la spec P2-399 (§ 5) avec un vrai LLM sur le poste du mainteneur, après P2-635 (décision 139) | P2-635 | à faire |
-| P2-637 | code | Aperçu : journaliser chaque refus d'une détection, sans valeur (type, nombre, horodatage) ; remplace le point 5 de la décision P2-08 (décision 139) | P2-628 | à faire |
+| P2-637 | code | Aperçu : journaliser chaque refus d'une détection, sans valeur (type, nombre, horodatage) ; remplace le point 5 de la décision P2-08 (décision 139) | P2-628 | bloquée |
 | P2-638 | code | Aperçu : avertissement explicite avant l'envoi d'une valeur refusée (type et nombre, jamais la valeur), dans l'API et rendu par la démo (décision 139) | P2-637 | à faire |
 | P2-639 | code | Démo : aperçu cliquable (accepter, refuser, ajouter) utilisable par un humain, avec l'avertissement de P2-638 (décision 139) | P2-638 | à faire |
 | P2-640 | code | Export AIPD : forme imprimable, exemple complet sur un scénario fictif de structure médico-sociale (cases remplies ou « à valider »), croisement avec les fiches 7 à 10 du guide CNIL-HAS (P2-627) (décision 139) | P2-628 | à faire |
