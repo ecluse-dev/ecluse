@@ -4735,11 +4735,50 @@ Les nouvelles lignes PN1 et PN3 sont des **taux mesurés sur ces textes**, pas u
 | Réf. | Forme | Exemple synthétique (`Ecluse.redact`, rejoué sur `main` à `9c207ce`) | Taux en clair | Mesure |
 |---|---|---|---|---|
 | PN5 | Nom de famille seul **après** le verbe ou au milieu de la phrase : « …attendait Nom au guichet » (`milieu_ligne`) | « Le colis attendait Brisemotte au guichet lundi. » → **inchangé** | **80/80 = 100 %** (95,4 à 100), pour les quatre familles de noms | #997, rejoué par P2-614 |
-| PN6 | Nom seul devant un autre verbe que « a » + participe : « est », « avait », « aurait », « va » + verbe, présent, négation, adverbe ou pronom intercalé, participes irréguliers (« dû », « lu », « bu », « tenu »…), saut de ligne, minuscules, nom suivi d'un complément avant le verbe, noms coordonnés avant « ont » | « Un colis est arrivé. Garmondin a dû partir. » et « Un colis est arrivé. Garmondin demande un rendez-vous. » → **inchangés** | **48 phrases sur les 242 de la sonde de #1016** restaient en clair sur `main` avant P2-613 comme après (« fuites anciennes »), non corrigées | sonde de #1016 ; la file de travail inscrit P2-619 pour les étendre, sans que cette ligne en fasse une promesse |
+| PN6 | Nom seul devant un autre verbe que « a » + participe : **depuis P2-619 (#1037), 42 des 48 phrases de la sonde de #1016 sont masquées** ; les **6 formes restées en clair** sont listées une à une dans « Après P2-619 » ci-dessous | « Un colis est arrivé. Garmondin demande un rendez-vous. » → **inchangé** | **6 phrases sur les 48** de la sonde de #1016 (48 avant P2-619) ; autres formes vues hors de ces 48 : voir ci-dessous | #1037 (P2-619), P2-645 ; sonde de #1016 ; la file de travail n'en fait pas une promesse |
 | PN7 | Nom de commune qui suit un nom : « Pontarlier » dans « Marcelle Brisemotte habite à Pontarlier, 25000 Besançon. » → `[NOM_1] habite à Pontarlier, [ADRESSE_1].` | **inchangé** : la commune seule n'est pas masquée, le code postal l'est | défaut antérieur, non mesuré par taux | rejoué par P2-614 |
 
 PN5 est la limite principale : **un nom de famille seul, placé après son verbe ou au milieu d'une phrase, part en clair
 vers le LLM**, même quand le même nom serait masqué devant « a demandé ».
+
+#### Après P2-619 : les 6 formes encore en clair (P2-645, décision 140)
+
+Cette sous-section liste, une à une, les 6 phrases des 48 de la sonde de #1016 que `Ecluse.redact` laisse en clair après
+P2-619 (#1037, fusionnée le 16 décembre 2026). **Chemin mesuré : `Ecluse.redact(texte)` sans option, ce que reçoit le LLM**,
+rejoué sur `main` à `8e9edec` ; phrases fabriquées, noms inventés, aucun texte réel. Elles valent pour ces phrases, pas pour
+le français ; aucun taux n'est donné, ce sont six cas.
+
+| # | Phrase synthétique | Sortie de `Ecluse.redact` | Pourquoi elle reste en clair |
+|---|---|---|---|
+| 1 | « Un colis est arrivé. Garmondin demande un rendez-vous. » | **inchangée** | Verbe au présent : sans lexique de verbes (optionnel, désactivé par défaut), « mot capitalisé + mot en minuscules » est trop banal pour être lu. |
+| 2 | « Un colis est arrivé. garmondin a demandé un rendez-vous. » | **inchangée** | Nom en minuscules : « il / qui / on a demandé » est partout, rien ne distingue un nom. |
+| 3 | « La fille de garmondin a été prévenue. » | **inchangée** | Même motif que le 2 : minuscules après « de ». |
+| 4 | « Un colis est arrivé. Garmondin a demandé un rendez-vous. » avec le « é » écrit en lettre + accent combinant (NFD) | **inchangée** | Les détecteurs lisent un texte sans accent combinant : « demande » devient la forme du présent, comme au 1. |
+| 5 | « Garmondin a demandé à Pruvostel un rendez-vous. » | `[NOM_1] a demandé à Pruvostel un rendez-vous.` | `Garmondin` est masqué ; `Pruvostel`, après « à », ne l'est pas : aucune règle « à + nom ». |
+| 6 | « La sœur de Garmondin, Pruvostel, a appelé. » | **inchangée** | Nom suivi d'un complément ou d'une apposition entre virgules : le sujet réel est « La sœur » ; aucune règle « sœur de + nom ». |
+
+**Autres formes en clair, vues en rejouant la sonde de #1037 sur `main` (hors des 6 ci-dessus).** Phrase isolée, en tête de
+texte, avec le nom inventé `Garmondin` : « Garmondin est hospitalisé. », « Garmondin est transmis. », « Garmondin dit non. »,
+« Garmondin a PRÉVENU le dossier. » (participe en capitales), « Garmondin ne peut pas venir. », « « Garmondin » a refusé. »,
+« Assistante Sociale Garmondin a appelé. » et un double saut de ligne entre le nom et le verbe : toutes **inchangées**.
+La même forme précédée d'une phrase d'amorce n'a pas été rejouée ici pour chaque cas : certaines sont masquées dans ce
+contexte (42 des 48), et la différence n'est pas chiffrée. Ces formes ne sont pas comptées dans les 6.
+
+#### Rôle suivi d'un mot capitalisé : faux positifs de P2-619 (famille « rôle + mot capitalisé »)
+
+P2-619 (`_precedeParRoleOuChez`) fait qu'un mot de rôle capitalisé devant le mot ne bloque plus la garde « mot capitalisé
+devant ». Conséquence mesurée par la sonde de #1037 (**chemin : `Ecluse.redact`**, 12 phrases de cette famille, mots et noms
+inventés) : « Médecin Traitant a été prévenu. » → `Médecin [NOM_1] a été prévenu.` ; « Cadre Supérieur a validé. » →
+`Cadre [NOM_1] a validé.` ; « Assistante Sociale a été contactée. » → `Assistante [NOM_1] a été contactée.` (les trois
+rejoués sur `main` à `8e9edec`).
+
+- **9 sur 12 (75 %)** masqués à tort ; **6 sur 12 (50 %) hors patronymes INSEE** (Clinicienne, Coordonnateur, Sociale,
+  Spécialisé, Supérieur, Traitant) ; les trois autres (Garde, Libérale, Orange) sont aussi des patronymes INSEE, donc
+  acceptés au titre du principe 0.
+- Le budget de P2-618 (moins de 10 % de faux positifs par famille) est **dépassé** pour cette seule famille une fois les
+  patronymes INSEE retirés ; le mainteneur l'a accepté comme sur-masquage (décision 140). Ce n'est pas une fuite : le texte
+  est plus masqué qu'avant, et la restauration reste exacte.
+- Non mesuré : la fréquence de cette forme dans de vrais plannings ou notes de soins (règle 1 : aucun texte réel).
 
 #### Faux positifs acceptés (décisions 132 et 134, principe 0 : on préfère masquer de trop)
 
@@ -4773,8 +4812,8 @@ et 59 gains annotés), P2-615 en masque 19 de plus (corpus flou adversarial). Le
 **Commandes** (graine 42, rejouées par P2-614) : `bash bench/mesure_prenom_inconnu_devant_nom.sh 42` ;
 `bash bench/mesure_nom_seul_sans_civilite.sh 42` ; `bash bench/mesure_nom_colle_apres_nom.sh 42`.
 
-Aucune promesse nouvelle. En l'état, **un nom de famille seul placé après son verbe (PN5) et les 48 formes de PN6 partent
-en clair vers le LLM**, et les faux positifs FP1 à FP5 sont du sur-masquage accepté, non une garantie de détection.
+Aucune promesse nouvelle. En l'état, **un nom de famille seul placé après son verbe (PN5) et les 6 formes de PN6 restantes (et les autres formes
+listées sous « Après P2-619 ») partent en clair vers le LLM**, et les faux positifs FP1 à FP5 sont du sur-masquage accepté, non une garantie de détection.
 
 ---
 
