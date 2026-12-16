@@ -2354,3 +2354,12 @@ restent révisables par le mainteneur.
     - P2-637 : la branche distante de la PR fermée #1043 empêchait l'agent B de reprendre la tâche ; le pilote l'autorise
       à travailler sur une branche de nom différent.
 
+145. **16 décembre, soir (décision du pilote, révisable).**
+    - #1060 (P2-637) fusionnée : un refus à l'aperçu laisse une entrée `apercu_refus` (schéma 4) sans valeur, position
+      ni longueur ; garde de couverture identique (0 moins masqué).
+    - #1061 (P2-651 bloquée) fermée : voie (a) retenue. L'agent B peut aussi modifier
+      `packages/ecluse_redact/lib/src/ecluse.dart` : `descriptionMoteur` écrit `[N detecteurs]` dès qu'un nom n'est pas
+      dans `detecteursConnus` ; le test « un nom de détecteur hors forme devient autre » est adapté ; puis la règle
+      stricte de la fiche s'applique. La branche de #1061 est obsolète : l'agent B travaille sur une branche de nom
+      différent.
+
