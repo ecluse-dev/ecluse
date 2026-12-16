@@ -14,6 +14,17 @@ Les outils existants détectent des « données personnelles » : un nom ici, un
 
 Nous ne prétendons pas rendre la ré-identification impossible — personne ne le peut honnêtement. Nous la rendons difficile, coûteuse, et surtout *mesurable* : vous savez ce que vous exposez avant de l'exposer. Un exemple de ce que nous écrivons dans `LIMITES.md` : un prénom courant suivi d'un nom est masqué par défaut (sur 240 phrases fabriquées, 1 en clair contre 223 avant que l'option soit activée par défaut), un nom de famille seul devant « a demandé » l'est aussi (0 sur 80 contre 80 sur 80 avant), mais un nom de famille seul placé après son verbe (« …attendait Dupont au guichet ») part encore en clair (80 sur 80), et certaines pages PDF saines sont refusées avec un motif plutôt que lues. Chaque chiffre est mesuré sur des phrases inventées, par le chemin que reçoit le modèle, pas sur de vrais textes.
 
+## Ce qu'Écluse fait que les filtres génériques gratuits ne font pas
+
+Quatre points, chacun renvoie à une mesure ou à une limite écrite dans le dépôt. Aucun n'est une promesse de protection totale.
+
+- **Des identifiants français vérifiés, pas seulement reconnus.** NIR (clé modulo 97), RPPS (Luhn), IBAN, FINESS, SIREN sont validés par leur calcul, ce qui écarte les suites de chiffres quelconques. Mesure : `bench/COMPARATIF.md`, 148 documents synthétiques écrits par le projet, graine 42 : sur les NIR, Écluse couvre 10 sur 10, Presidio par défaut 1 sur 10 ; sur les FINESS, 6 sur 6 contre 0 sur 6. Sur les noms, un modèle générique en français fait aussi bien (127 sur 127 pour spaCy seul) : l'écart est sur les identifiants, pas sur les noms. Ce corpus est celui sur lequel Écluse a été réglée : il dit ce qu'elle lit, pas ce qu'elle lira sur vos documents.
+- **Une mesure publiée, avec son chemin.** Les chiffres d'état courant sont dans `bench/ETAT.md` et se rejouent (`bench/etat.sh`) ; chaque chiffre dit s'il mesure `Ecluse.redact` (ce que reçoit le LLM) ou le moteur seul. Les masquages à tort sont comptés aussi : sur le comparatif, 5 documents sur 12 sans donnée personnelle ont reçu un masque.
+- **Une restauration.** `Ecluse.redact` rend un texte masqué et une table de correspondance qui reste chez vous ; `Ecluse.restore` remet les valeurs dans la réponse du modèle. Le banc signale toute restauration qui ne serait pas identique octet pour octet sur un document de son corpus ; les cas où elle est imparfaite sont décrits dans `LIMITES.md` (§ 5.3).
+- **Une trace sans donnée.** Le journal d'audit chaîné (`ecluse_audit`) note les comptes par type d'entité, jamais une valeur ni un texte. Ce n'est pas une signature : `LIMITES.md` (§ 8) dit ce qu'il ne détecte pas, comme la troncature en fin de journal.
+
+Ce que cela ne dit pas : ce qui n'est pas lu reste en clair (`LIMITES.md`, « Fuites résiduelles »), les images et les manuscrits ne sont pas traités, et pseudonymiser n'est pas anonymiser.
+
 ## Le sas, concrètement
 
 Vos prompts entrent. Les portes se ferment. Les entités sensibles sont retenues dans la chambre ; les indices trop précis (lieu, âge, profession) sont signalés dans un rapport de risque optionnel, la généralisation restant à la charge de l'appelant. Le reste passe au modèle. La réponse revient, les éléments réversibles sont réinjectés localement, et seulement là les portes de sortie s'ouvrent. Le journal d'audit est chaîné et horodaté, et fournit la matière première de votre AIPD.
