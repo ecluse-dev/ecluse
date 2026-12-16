@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:ecluse_demo/ecluse_demo.dart';
 import 'package:ecluse_reference/ecluse_reference.dart';
 import 'package:test/test.dart';
@@ -181,6 +183,26 @@ void main() {
       final r = await RedactService(_EchoClient())
           .process('M. Jean Dupont est arrivé.', instruction: 'Résume.');
       expect(r.nonRestaures, isEmpty);
+    });
+  });
+
+  group('numérotation décalée (P2-652)', () {
+    test('activée : jetons de quatre chiffres, texte restauré à l\'identique',
+        () async {
+      final client = _EchoClient();
+      final r = await RedactService(client, numerotationDecalee: Random(4))
+          .process('M. Jean Dupont est arrivé.', instruction: 'Résume.');
+      expect(client.lastReceivedText, matches(RegExp(r'\[NOM_\d{4}\]')));
+      expect(client.lastReceivedText, isNot(contains('[NOM_1]')));
+      expect(r.restoredText, 'M. Jean Dupont est arrivé.');
+      expect(r.nonRestaures, isEmpty);
+    });
+
+    test('désactivée par défaut : [NOM_1] comme avant', () async {
+      final client = _EchoClient();
+      await RedactService(client)
+          .process('M. Jean Dupont est arrivé.', instruction: 'Résume.');
+      expect(client.lastReceivedText, contains('[NOM_1]'));
     });
   });
 }

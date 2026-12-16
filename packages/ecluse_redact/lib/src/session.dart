@@ -45,7 +45,13 @@ final class _Etat {
 
   final Map<EntityType, int> counterByType = {};
 
-  /// Nombre de jetons `[LITTERAL_n]` attribués (P2-400, reprise 1).
+  /// Décalage de numérotation du dossier (P2-652) : 0 sans l'option, sinon le
+  /// numéro avant le premier jeton de chaque type (le premier est
+  /// `decalage + 1`). Fixé à la création du dossier, jamais modifié.
+  int decalage = 0;
+
+  /// Nombre de jetons `[LITTERAL_n]` attribués (P2-400, reprise 1) ; part du
+  /// [decalage] avec l'option.
   int litteraux = 0;
 
   /// Valeurs des entités du texte en cours de masquage : seul endroit où un
@@ -161,6 +167,7 @@ final class _Etat {
   _Etat copie() {
     final c = _Etat(regle)
       ..documents = documents
+      ..decalage = decalage
       ..litteraux = litteraux;
     c.mapping.addAll(mapping);
     c.tokenByIdentity.addAll(tokenByIdentity);
@@ -184,7 +191,7 @@ final class _Etat {
     _parEnsemble.clear();
     _sansSegment.clear();
     counterByType.clear();
-    litteraux = 0;
+    litteraux = decalage;
     zoneValeurs = '';
     zoneEntree = '';
     patronymes.clear();

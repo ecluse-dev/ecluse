@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show Random;
 
 import 'package:ecluse_audit/ecluse_audit.dart' show AuditChain, JournalAudit;
 import 'package:ecluse_core/ecluse_core.dart';
@@ -735,6 +736,7 @@ abstract final class Ecluse {
     bool restoreSecrets,
     EcluseReference? riskReference,
   ) {
+    _verifieMargeDeNumerotation(resolved, etat);
     final secretCount =
         resolved.where((e) => e.type == EntityType.secret).length;
     // Identifiant à clé invalide masqué quand même, grâce au libellé fort
@@ -819,8 +821,9 @@ abstract final class Ecluse {
         final key = _identityKey(entity);
         var existant = etat.tokenByIdentity[key];
         if (existant == null) {
-          existant =
-              _freshToken(entity.type, etat.counterByType, etat.zoneValeurs);
+          existant = _freshToken(
+              entity.type, etat.counterByType, etat.zoneValeurs,
+              depart: etat.decalage);
           etat.tokenByIdentity[key] = existant;
           etat.attribues.add(existant);
         }

@@ -89,3 +89,24 @@ String _jetonDeLitteral(String valeur, _Etat etat) {
   etat.mapping[jeton] = valeur;
   return jeton;
 }
+
+/// Refuse, **avant toute modification de l'état**, un texte qui demanderait
+/// plus de numéros qu'il n'en reste à un dossier à numérotation décalée
+/// (P2-652). Borne haute des numéros nécessaires : le nombre de valeurs
+/// distinctes (casse ignorée) par type ; une identité déjà connue n'en
+/// consomme pas, donc le refus est parfois prudent, jamais tardif. Sans effet
+/// hors option.
+void _verifieMargeDeNumerotation(List<DetectedEntity> entites, _Etat etat) {
+  if (etat.decalage == 0) return;
+  final distinctes = <EntityType, Set<String>>{};
+  for (final e in entites) {
+    (distinctes[e.type] ??= {}).add(e.value.toLowerCase());
+  }
+  for (final e in distinctes.entries) {
+    final utilises =
+        (etat.counterByType[e.key] ?? etat.decalage) - etat.decalage;
+    if (utilises + e.value.length > _margeNumerotation) {
+      throw const NumerotationEpuiseeException();
+    }
+  }
+}
