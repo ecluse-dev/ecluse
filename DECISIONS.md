@@ -2269,3 +2269,13 @@ restent révisables par le mainteneur.
     - P2-625 autorise expressément le téléchargement de deux modèles ouverts et de leurs dépendances pip, dans `bench/`
       seulement, versions épinglées et empreintes SHA-256 vérifiées (règle des bibliothèques natives de CLAUDE.md).
 
+137. **Nuit du 15 au 16 décembre (décision du pilote, révisable).**
+    - #1018 (pdf_cos 16.4) fusionnée après une sonde sans rien de bloquant (décision 136).
+    - #1021 (P2-618) fusionnée après la reprise demandée par la décision 136. La sonde compte encore des « régressions »
+      sur des phrases où un mot de la liste (Agent, Lettre, Plan…) sert de nom de famille : aucun de ces mots n'est un
+      patronyme du fichier INSEE, ce que la décision 136 permet de retirer du masquage. Les faux positifs restants (mots
+      d'usage 20 %, établissements 17 %, étiquettes 20 %) viennent de patronymes INSEE et sont acceptés (principe 0).
+    - #1027 (P2-620) fusionnée : 0 régression, exigences de la fiche tenues ; 2 refus nouveaux sur des constructions
+      bénignes, tolérés (décisions 100 et 118) et repris par P2-629.
+    - #1024 (ETAT.md régénéré), #1025, #1026 et #1028 fusionnées.
+
