@@ -2369,3 +2369,10 @@ restent révisables par le mainteneur.
       jetons propres à un dossier en option, activée par la démo ; sonde « rien de bloquant »).
     - Reste de la décision 139 : l'aperçu cliquable (P2-639, agent A en cours) ; P2-651 (agent B, voie (a)).
 
+147. **16 décembre, 23 h (consigne du mainteneur : aucun agent au repos).**
+    - Le pilote garde en permanence un lot de plusieurs tâches d'avance pour chaque agent, pour que chaque lancement
+      occupe une session entière.
+    - Nouvelles fiches P2-655 à P2-660 : sécurité du serveur de démo et outil prêt pour le test avec un vrai LLM
+      (agent C), script parlé de la démo et rubrique « jetons non restaurés » (agent A), inventaire des fuites
+      résiduelles au-dessus de 1 % (agent B).
+
