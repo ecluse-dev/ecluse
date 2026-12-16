@@ -702,7 +702,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-632 | mesure | Rejouer le comparatif avec Presidio (`bench/COMPARATIF.md`) sur `main` et la dernière version de Presidio, avant toute publication de l'article comparatif | P2-626 | fusionnée |
 | P2-633 | humain | Relire le PDF du guide CNIL-HAS contre `agent/specs/P2-627.md` (lecture partielle par l'agent : annexes et fiche 4) avant toute citation publique | P2-627 | à faire |
 | P2-634 | code | Démo fil rouge pour un premier client : `ecluse_demo` enchaîne texte → aperçu → envoi (LLM simulé, sans réseau) → restauration → rapport DPO → export AIPD, chaque étape avec sa mesure et ses limites (décision 139) | P2-628 | à faire |
-| P2-635 | mesure | Banc de restauration face aux déformations de jetons qu'un LLM produit (recopié, casse, espaces, ponctuation, traduit, déplacé, dupliqué, inventé, jeton d'un autre dossier), sans appel à un LLM (décision 139) | P2-628 | à faire |
+| P2-635 | mesure | Banc de restauration face aux déformations de jetons qu'un LLM produit (recopié, casse, espaces, ponctuation, traduit, déplacé, dupliqué, inventé, jeton d'un autre dossier), sans appel à un LLM (décision 139) | P2-628 | fusionnée |
 | P2-636 | humain | Exécuter le protocole de la spec P2-399 (§ 5) avec un vrai LLM sur le poste du mainteneur, après P2-635 (décision 139) | P2-635 | à faire |
 | P2-637 | code | Aperçu : journaliser chaque refus d'une détection, sans valeur (type, nombre, horodatage) ; remplace le point 5 de la décision P2-08 (décision 139) | P2-628 | à faire |
 | P2-638 | code | Aperçu : avertissement explicite avant l'envoi d'une valeur refusée (type et nombre, jamais la valeur), dans l'API et rendu par la démo (décision 139) | P2-637 | à faire |
