@@ -195,11 +195,39 @@ final RegExp _formeJetonSansCrochets = RegExp(
   '(?<![\\[\\w])(?:${EntityType.values.map((t) => RegExp.escape(entityTypeLabel(t))).join('|')})_[0-9]+(?:\\.[0-9]+)?(?!\\w)',
 );
 
+/// Libellés qu'Écluse émet réellement, pour les deux déformations ci-dessous :
+/// restreints comme [_formeJetonSansCrochets] (un `[Note-1]` ordinaire n'est
+/// pas un jeton déformé), mais avec crochets, donc signalés aussi en tête de
+/// mot.
+final String _libellesConnus =
+    EntityType.values.map((t) => RegExp.escape(entityTypeLabel(t))).join('|');
+
+/// Jeton dont le soulignement est remplacé par `-`, `:` ou `#`
+/// (`[NOM-1]`, `[NOM:1.2]`) : jamais restauré (rien n'est deviné), mais
+/// signalé (P2-648, mesure P2-635 : 924 cas laissés sans signal).
+final RegExp _formeJetonSeparateur = RegExp(
+  '\\[($_libellesConnus)[-:#]([0-9]+(?:\\.[0-9]+)?)\\]',
+);
+
+/// Jeton dont le crochet fermant a été perdu (`[NOM_1`, `[NOM_1.2`) : le crochet
+/// ouvrant perdu (`NOM_1]`) est déjà vu par [_formeJetonSansCrochets]. Le
+/// numéro ne doit être suivi ni d'un mot, ni de `]`, ni d'un point et d'un
+/// chiffre (sinon c'est un jeton complet, une variante, ou un autre mot) (P2-648 : 439 cas laissés sans signal).
+final RegExp _formeJetonCrochetFermantPerdu = RegExp(
+  '\\[($_libellesConnus)_([0-9]+(?:\\.[0-9]+)?)(?![\\w\\]]|[ \\t]*\\.[ \\t]*[0-9])',
+);
+
 /// Jetons de forme connue présents dans [squelette] (voir
 /// [_restoreCarteEtSquelette]) : jamais le texte restauré.
 List<JetonNonRestaure> _jetonsNonRestaures(String squelette) {
   final trouves = <JetonNonRestaure>[];
   for (final m in _formeJetonCrochets.allMatches(squelette)) {
+    trouves.add(JetonNonRestaure(m[1]!, m[2]!));
+  }
+  for (final m in _formeJetonSeparateur.allMatches(squelette)) {
+    trouves.add(JetonNonRestaure(m[1]!, m[2]!));
+  }
+  for (final m in _formeJetonCrochetFermantPerdu.allMatches(squelette)) {
     trouves.add(JetonNonRestaure(m[1]!, m[2]!));
   }
   for (final m in _formeJetonSansCrochets.allMatches(squelette)) {
