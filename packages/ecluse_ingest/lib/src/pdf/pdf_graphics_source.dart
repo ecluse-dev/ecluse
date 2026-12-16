@@ -1022,6 +1022,9 @@ final class _Open implements PdfOpenDocument {
     // jamais un de moins, sans résoudre les noms opération par opération.
     var shWeight = 0;
     var patternWeight = 0;
+    // Motif de pavage cité par la page (P2-620) : un nom de motif non
+    // résolu pèse alors au moins [_tilingPaintTokens].
+    var tilingCited = false;
     int sizeOf(CosStream stream) => sizes[stream] ?? 0;
     void colorStreams(
         _ColorRole role, CosObject? entry, CosDictionary resources) {
@@ -1205,6 +1208,7 @@ final class _Open implements PdfOpenDocument {
             // refusée. Contenu illisible pour le curseur : toute peinture
             // compte ([paintCount], relevé large). Motif cité sans
             // remplissage relevé (hérité par un formulaire…) : un.
+            if (_patternShading(object) == null) tilingCited = true;
             final cell =
                 nested(object, resources, depth, inMask, pattern: true);
             if (!fillOpsRead && content != null) {
@@ -1418,10 +1422,12 @@ final class _Open implements PdfOpenDocument {
     var fontSets = contentFontSets;
     // Poids d'un `sh` et d'une peinture sous un motif dont le nom n'est pas
     // résolu (P2-617) : l'ombre la plus lourde de la page, comme P2-616 ;
-    // un `sh` jamais moins que [_shadingTokens].
+    // un `sh` jamais moins que [_shadingTokens]. Une peinture jamais moins
+    // qu'un remplissage de pavage si la page en cite un (P2-620) : le nom
+    // non résolu peut être le sien.
     final shFallback = max(_shadingTokens, shWeight);
-    final paintFallback =
-        patternWeight == 0 ? 0 : max(_shadingTokens, patternWeight);
+    final paintFallback = max(tilingCited ? _tilingPaintTokens : 0,
+        patternWeight == 0 ? 0 : max(_shadingTokens, patternWeight));
     // Ombres exécutées à blanc (P2-610, P2-616, P2-617) : chaque `sh` et
     // chaque peinture sous un motif au poids de sa propre ombre, rejeux de
     // formulaires et de cellules compris.
@@ -1597,6 +1603,27 @@ final class _Open implements PdfOpenDocument {
   /// de 100 dégradés pèse ainsi 2 560 000 unités : il reste lu.
   static const int _shadingTokens = 128;
 
+  /// Poids d'un remplissage sous un motif de pavage, en unités d'environ
+  /// 0,25 µs (P2-620, sonde de #1020) : 40, soit 10 µs.
+  ///
+  /// Pourquoi : depuis P2-617, ce remplissage pesait 0, ses cellules étant
+  /// comptées à part ; une cellule vide ne comptait donc rien. Or
+  /// `pdf_graphics` 16.2.0 (`_fillWithTilingPattern`) paie chaque
+  /// remplissage avant même de lire la cellule (matrice du motif, cache des
+  /// opérations), puis découpe et enregistre la cellule. Mesures de la PR
+  /// (une passe, machine où 480 000 `(a) Tj` se lisent en 0,76 à 0,92 s,
+  /// comme sur la machine de la mesure) : 400 000 `re f` de 10 pt (20 pages
+  /// de 20 000) se lisent en 0,48 s en gris uni, 0,50 s sous un motif absent
+  /// des ressources, 2,4 s sous un pavage dont la cellule n'a aucune
+  /// opération, 3,5 s sous une cellule `n`. Le surcoût du pavage va donc de
+  /// 5 à 8 µs par remplissage (20 à 31 unités), que la marche ne voyait pas.
+  /// 40 unités le comptent au moins une fois et quart ; le coût des
+  /// carreaux rejoués s'y ajoute (`PdfExecutedTokens`, P2-620). Une page
+  /// de 100 000 remplissages (4 000 000 unités, lue en 0,9 s) reste sous
+  /// le plafond des ombres de la page ; 20 pages de 20 000 dépassent le
+  /// budget du document dès la troisième.
+  static const int _tilingPaintTokens = 40;
+
   /// Poids d'une ombre, en unités d'environ 0,25 µs : ce que coûte un `sh`
   /// qui la peint, ou une peinture sous un motif d'ombre qui la porte
   /// (P2-616, sonde de #1009). 0 pour ce qui n'est pas une ombre.
@@ -1750,10 +1777,11 @@ final class _Open implements PdfOpenDocument {
     return w == null ? fallback : max(_shadingTokens, w);
   }
 
-  /// Poids d'une peinture sous le motif [name] de [resources] (P2-617) : 0
-  /// pour un motif de pavage (ses cellules sont comptées par la marche),
-  /// le poids de son ombre pour un motif d'ombre, [fallback] (le motif
-  /// d'ombre le plus lourd de la page) sinon.
+  /// Poids d'une peinture sous le motif [name] de [resources] (P2-617) :
+  /// [_tilingPaintTokens] pour un motif de pavage (P2-620 ; ses cellules
+  /// sont comptées à part, par la marche), le poids de son ombre pour un
+  /// motif d'ombre, [fallback] (le motif d'ombre le plus lourd de la page)
+  /// sinon.
   int _paintCost(CosObject? resources, String? name, int fallback) {
     final cos = _doc.cos;
     if (name == null || resources is! CosDictionary) return fallback;
@@ -1762,7 +1790,7 @@ final class _Open implements PdfOpenDocument {
     final pattern = cos.resolve(group[name]);
     if (pattern is CosStream) {
       final type = cos.resolve(pattern.dictionary['PatternType']);
-      if (type is CosInteger && type.value == 1) return 0;
+      if (type is CosInteger && type.value == 1) return _tilingPaintTokens;
     }
     final shading = _patternShading(pattern);
     final w = shading == null ? null : _shadingWeights[cos.resolve(shading)];
