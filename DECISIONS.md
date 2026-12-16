@@ -2383,3 +2383,10 @@ restent révisables par le mainteneur.
       `packages/*/lib/` et qu'elle n'a pas encore attaquée à sa tête actuelle.
     - Le pilote garde chaque section de `agent/LOTS.md` remplie de plusieurs tâches d'avance (décision 147).
 
+149. **17 décembre, nuit (décision du pilote, révisable).**
+    - P2-655 (#1071) et P2-657 (#1072), mesures retenues ; PR closes car seule la ligne de statut changeait.
+      P2-657 : avec les jetons propres au dossier, les restaurations fausses silencieuses passent de 658 à 0.
+      P2-655 : la console du serveur de démo recopie le texte masqué et un nom quand le fournisseur LLM lève une
+      exception inattendue (constat C) ; correction par P2-661, prioritaire pour l'agent A.
+    - Nouvelles fiches P2-661 à P2-663.
+
