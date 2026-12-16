@@ -174,6 +174,165 @@ abstract final class AipdRendu {
     return b.toString();
   }
 
+  /// Forme imprimable en Markdown : le rendu de [markdown] suivi du croisement
+  /// avec le guide CNIL-HAS (P2-640). [markdown] et [texte] ne changent pas :
+  /// leurs rendus figés (`test/golden/`) restent la référence des cases.
+  ///
+  /// Lecture prudente du « fini quand » de P2-640 : chaque case que l'export ne
+  /// peut pas remplir (type R, ou durée de conservation) porte aussi la
+  /// mention [mentionAValider], ajoutée ici à la fin de la ligne « case vide ».
+  /// Le rendu de [markdown] n'en est pas modifié.
+  static String markdownImprimable(AuditExport export) {
+    final base = markdown(export).split('\n').map((l) =>
+        (l.startsWith('Case vide : ') ||
+                l.startsWith('Durée de conservation : case vide'))
+            ? '${l.substring(0, l.length - 1)} ($mentionAValider).'
+            : l);
+    return '${base.join('\n')}\n${_croisement()}';
+  }
+
+  /// Forme imprimable en HTML : une page locale, sans script, sans lien ni
+  /// ressource externe, mise en page A4 par une feuille de style en ligne
+  /// (P2-640). Même contenu que [markdownImprimable] ; tout le texte est
+  /// échappé, de sorte qu'aucun balisage ne peut venir d'une valeur (il n'y en
+  /// a d'ailleurs aucune dans l'export).
+  static String html(AuditExport export) {
+    final b = StringBuffer()
+      ..writeln('<!doctype html>')
+      ..writeln('<html lang="fr">')
+      ..writeln('<head>')
+      ..writeln('<meta charset="utf-8">')
+      ..writeln('<title>Matière première pour l\'AIPD : mesures d\'Écluse'
+          '</title>')
+      ..writeln('<style>$_cssImprimable</style>')
+      ..writeln('</head>')
+      ..writeln('<body>');
+    var liste = 0; // profondeur de liste ouverte : 0, 1 ou 2
+    void fermeListes(int jusqua) {
+      while (liste > jusqua) {
+        b.writeln('</ul>');
+        liste--;
+      }
+    }
+
+    for (final ligne in markdownImprimable(export).split('\n')) {
+      if (ligne.trim().isEmpty) continue;
+      final puce = RegExp(r'^( *)- (.*)$').firstMatch(ligne);
+      if (puce != null) {
+        final profondeur = puce.group(1)!.isEmpty ? 1 : 2;
+        fermeListes(profondeur);
+        while (liste < profondeur) {
+          b.writeln('<ul>');
+          liste++;
+        }
+        b.writeln('<li>${_e(puce.group(2)!)}</li>');
+        continue;
+      }
+      fermeListes(0);
+      if (ligne.startsWith('### ')) {
+        b.writeln('<h3>${_e(ligne.substring(4))}</h3>');
+      } else if (ligne.startsWith('## ')) {
+        b.writeln('<h2>${_e(ligne.substring(3))}</h2>');
+      } else if (ligne.startsWith('# ')) {
+        b.writeln('<h1>${_e(ligne.substring(2))}</h1>');
+      } else {
+        b.writeln('<p>${_e(ligne)}</p>');
+      }
+    }
+    fermeListes(0);
+    b
+      ..writeln('</body>')
+      ..writeln('</html>');
+    return b.toString();
+  }
+
+  static String _e(String s) => s
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;');
+
+  static const String _cssImprimable = '@page { size: A4; margin: 15mm; } '
+      'body { font: 11pt/1.4 sans-serif; color: #000; background: #fff; '
+      'margin: 0 auto; max-width: 180mm; } '
+      'h1 { font-size: 16pt; } h2 { font-size: 13pt; margin-top: 1.2em; } '
+      'h3 { font-size: 11pt; } h2, h3 { break-after: avoid; } '
+      'li, p { break-inside: avoid; } ul { margin: 0.2em 0; }';
+
+  /// Croisement avec les fiches 7 à 10 du guide CNIL-HAS « Accompagner le bon
+  /// usage des systèmes d'IA en contexte de soins » (novembre 2026), reprise
+  /// de `agent/specs/P2-627.md` § 2. Reformulations, aucun passage du guide
+  /// n'est reproduit. Les pages sont celles du sommaire, relevées par un outil
+  /// de lecture qui résume : à vérifier sur le PDF avant toute citation.
+  static String _croisement() {
+    final b = StringBuffer()
+      ..writeln('## Croisement avec le guide CNIL-HAS, fiches 7 à 10')
+      ..writeln()
+      ..writeln('Aucune de ces fiches n\'est couverte en entier par Écluse : '
+          'c\'est une brique technique, pas une conformité au guide '
+          '($mentionAValider). Pages du sommaire, à vérifier sur le PDF.');
+    for (final f in _fichesGuide) {
+      b
+        ..writeln()
+        ..writeln('### Fiche ${f.numero} : ${f.titre} (page ${f.page})')
+        ..writeln()
+        ..writeln('- Le guide, reformulé : ${f.guide}')
+        ..writeln('- Ce qu\'Écluse apporte : ${f.apport}')
+        ..writeln('- Ce qui reste au responsable de traitement : ${f.reste} '
+            '($mentionAValider).');
+    }
+    return b.toString();
+  }
+
+  static const List<_FicheGuide> _fichesGuide = [
+    _FicheGuide(
+      7,
+      'Au cours de l\'utilisation',
+      '52-53',
+      'minimiser : n\'envoyer au système que le nécessaire, l\'identité n\'étant '
+          'le plus souvent pas nécessaire ; cartographier les usages sans '
+          'autorisation.',
+      'le masquage local avant envoi (Ecluse.redact), dont les comptes par '
+          'type figurent plus haut.',
+      'les usages hors du sas ou par photo de document, que le journal ne '
+          'voit pas ; la fuite résiduelle (voir les limites connues)',
+    ),
+    _FicheGuide(
+      8,
+      'Supervision humaine',
+      '56-57',
+      'revoir les résultats avant versement au dossier ; pas de décision '
+          'entièrement automatisée ; tracer les discordances.',
+      'l\'aperçu avant envoi, où l\'utilisateur voit et décide ; refuser une '
+          'détection y envoie la valeur en clair.',
+      'la revue du résultat du modèle, le suivi des discordances ; l\'aperçu '
+          'n\'a fait l\'objet d\'aucun test avec des utilisateurs',
+    ),
+    _FicheGuide(
+      9,
+      'Traçabilité des usages et des résultats',
+      '62-63',
+      'conserver les résultats avec le marquage de leur origine, tenir un '
+          'journal des accès, limiter la conservation.',
+      'le journal d\'audit chaîné de cette page : des comptes par type, jamais '
+          'une valeur ni un texte.',
+      'le marquage au dossier, le journal des accès, l\'hébergement ; le '
+          'journal n\'est pas une signature et une troncature en fin de '
+          'journal n\'est pas détectée',
+    ),
+    _FicheGuide(
+      10,
+      'Gestion de la qualité et vigilances',
+      '66-67',
+      'évaluer conformité et sécurité, notifier les violations, suivre faux '
+          'positifs et négatifs, dérives et incidents.',
+      'des mesures de la détection publiées avec leur chemin (bench/ETAT.md) '
+          'et le refus explicite d\'un format illisible.',
+      'la notification des violations, la dérive d\'usage, les modes '
+          'dégradés ; les taux viennent de corpus synthétiques',
+    ),
+  ];
+
   static List<String> _liste(Map<String, Object> m) =>
       [for (final k in m.keys.toList()..sort()) '$k : ${m[k]}'];
 
@@ -339,4 +498,17 @@ abstract final class AipdRendu {
       const _Case('4.2', 'Validation formelle', _Origine.r),
     ];
   }
+}
+
+/// Une fiche du guide CNIL-HAS croisée avec ce qu'Écluse apporte (P2-640).
+final class _FicheGuide {
+  const _FicheGuide(
+      this.numero, this.titre, this.page, this.guide, this.apport, this.reste);
+
+  final int numero;
+  final String titre;
+  final String page;
+  final String guide;
+  final String apport;
+  final String reste;
 }
