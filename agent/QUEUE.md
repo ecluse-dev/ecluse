@@ -722,12 +722,15 @@ tâches copiées ici sont prises par l'agent.
 | P2-652 | code | Jetons propres à un dossier, option A de la spec P2-649 : numérotation décalée par dossier, option explicite de `Dossier`, activée par la démo ; désactivée par défaut ; ligne de `LIMITES.md` (décision 143) | P2-648 | fusionnée |
 | P2-653 | code | Démo : l'autocontrôle du fil rouge cherche aussi dans `texte()`, l'export JSON et la sortie du fil rouge, valeurs courtes et fragments compris (constat 3 de P2-644) (décision 143) | P2-650 | fusionnée |
 | P2-654 | code | `redact` neutralise aussi, dans le texte de l'utilisateur, les formes qui ressemblent à un jeton déformé (`[NOM-1]`, `[NOM:1]`, `[NOM#1]`, `[NOM_1` sans crochet fermant) comme il neutralise déjà `[NOM_1]`, pour que P2-648 ne les signale plus à tort (sonde de #1053 : 12 sur 12) (décision 144) | P2-648 | fusionnée |
-| P2-655 | mesure | Audit de fuites du serveur de démo sous erreur : en-têtes, codes, corps de réponse HTTP, journaux console, avec entrées hostiles (corps tronqué, JSON invalide, très long texte, jeton forgé) ; aucune correction (décision 147) | P2-650 | à faire |
+| P2-655 | mesure | Audit de fuites du serveur de démo sous erreur : en-têtes, codes, corps de réponse HTTP, journaux console, avec entrées hostiles (corps tronqué, JSON invalide, très long texte, jeton forgé) ; aucune correction (décision 147) | P2-650 | fusionnée |
 | P2-656 | code | Outil prêt à exécuter pour P2-636 : un script `bench/` qui rejoue le protocole de la spec P2-399 § 5 contre un LLM choisi par une variable d'environnement, sans réseau dans les tests, et produit le tableau exacte / signalée / fausse ; le mainteneur n'a plus qu'à fournir sa clé sur son poste (décision 147) | P2-652 | à faire |
-| P2-657 | mesure | Banc de restauration P2-635 rejoué avec l'option « jetons propres au dossier » active : tableau complet par famille, comparé à l'option inactive (décision 147) | P2-652 | à faire |
+| P2-657 | mesure | Banc de restauration P2-635 rejoué avec l'option « jetons propres au dossier » active : tableau complet par famille, comparé à l'option inactive (décision 147) | P2-652 | fusionnée |
 | P2-658 | doc | Script parlé de la démo de 5 minutes pour un rendez-vous client (ce qu'on montre, ce qu'on dit, les limites à annoncer), dans `packages/ecluse_demo/README.md` ; aucun nom de prospect (décision 147) | P2-639 | à faire |
 | P2-659 | code | Rapport DPO de la démo : rubrique « jetons non restaurés » alimentée par le rapport de restauration de la session (P2-648), sans valeur (décision 147) | P2-653 | à faire |
 | P2-660 | mesure | Fuites de détection résiduelles : sur les corpus de `bench/etat.sh`, lister les familles de fuite qui touchent au moins 1 % des documents d'un corpus (seuil de la décision 139), avec leur taux ; aucune correction (décision 147) | P2-651 | à faire |
+| P2-661 | code | Serveur de démo : toute exception (fournisseur LLM, réponse mal typée) est rattrapée ; réponse HTTP au message fixe, console sans message d'exception ni pile ni texte masqué ; JSON invalide → 400 (constats A, B, C de P2-655) (décision 149) | P2-655 | à faire |
+| P2-662 | mesure | Serveur de démo : adresse d'écoute, en-têtes (CORS, CSP, cache), accès depuis une autre machine ou une autre origine ; aucune correction (décision 149) | P2-655 | à faire |
+| P2-663 | mesure | Ingestion (PDF, DOCX, texte) : fichiers malformés générés (graine fixe) ; aucun message d'exception, refus ou journal ne contient une valeur du document ; aucune correction (décision 149) | P2-655 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4865,4 +4868,10 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-658 (agent A ; README de la démo) : fini quand le script tient en 5 minutes de lecture à voix haute et cite chaque limite affichée par la démo.
 - P2-659 (agent A ; `packages/ecluse_demo/`, tests) : fini quand un jeton abîmé renvoyé par le LLM simulé apparaît dans le rapport DPO comme « non restauré », sans valeur.
 - P2-660 (agent B ; `bench/`) : fini quand le tableau famille × corpus × taux est dans la PR ; chaque famille ≥ 1 % devient une proposition de fiche.
+
+### P2-661 à P2-663 (décision 149)
+
+- P2-661 (agent A ; `packages/ecluse_demo/lib/`, tests) : fini quand les attaques 2, 14, 15 et 16 de P2-655 donnent un code d'erreur juste, un message fixe et une console sans texte de l'utilisateur ni pile, testés.
+- P2-662 (agent C ; mesure) : fini quand chaque point est listé avec son résultat et une proposition de fiche pour tout écart.
+- P2-663 (agent C ; mesure, générateur jetable ou dans `bench/`) : fini quand au moins 200 fichiers malformés par format ont été passés et que toute valeur sortie est listée (identifiant de cas, jamais la valeur).
 
