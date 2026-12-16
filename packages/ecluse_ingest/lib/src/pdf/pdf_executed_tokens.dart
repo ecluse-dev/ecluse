@@ -11,8 +11,8 @@ import 'pdf_text_source.dart';
 typedef ExecutedContent = ({Uint8List? bytes, int tokens});
 
 /// Poids d'un affichage de texte sous un motif de pavage quand la police ne
-/// remplit pas par la cellule (police substituée, sans contours), pour une
-/// cellule de [cellTokens] lexèmes (P2-629, sonde de #1027).
+/// remplit pas par la cellule (police substituée, sans contours), pour la
+/// cellule [cell] (P2-629, sonde de #1027 ; P2-630, sonde de #1034).
 ///
 /// Pourquoi : `pdf_graphics` 16.2.0 (`_showText`) ne passe par
 /// `_fillWithTilingPattern` que si la police a des contours ou est Type3.
@@ -23,11 +23,72 @@ typedef ExecutedContent = ({Uint8List? bytes, int tokens});
 /// l'inverse, une cellule de 20 000 opérations, lue en 3 s par page de 8 000
 /// affichages (environ 20 ns par opération, mesure de la PR).
 ///
-/// 8 unités (2 µs) par affichage, plus 1 par tranche de 16 lexèmes de la
-/// cellule : mesuré, T16 coûte environ 1,3 µs de plus par affichage que le
-/// même texte en couleur unie ; une opération de 2 lexèmes pèse ainsi
-/// 31 ns, une fois et demie la mesure.
-int tilingTextColorCost(int cellTokens) => 8 + cellTokens ~/ 16;
+/// 8 unités (2 µs) par affichage : mesuré, T16 coûte environ 1,3 µs de
+/// plus par affichage que le même texte en couleur unie.
+///
+/// Reprise P2-630 (décision 138, sonde de #1034) : le parcours ne coûte
+/// rien pour un motif **non coloré** (`/PaintType` lu comme l'entier 2,
+/// comme la bibliothèque) : elle prend la couleur des opérandes de `scn`
+/// sans lire la cellule. Pour un motif coloré, il coûte par **opération**,
+/// pas par lexème : la cellule est analysée une fois (`_opsCache`), puis
+/// chaque affichage parcourt la liste des opérations. Mesures de la PR
+/// (machine où 1 unité vaut environ 0,21 µs), par opération et par
+/// affichage : 12 à 13 ns pour `n`, `q`, `Q`, `re`, `f`, `cm`, `d` ou un
+/// opérateur inconnu ; 15 à 20 ns pour `g`, 25 ns pour `rg`, 41 à 45 ns
+/// pour `k`, seuls opérateurs que la bibliothèque convertit en couleur. Le
+/// poids par lexème (1 unité par 16) pesait 5 fois un `re` (5 lexèmes) :
+/// B1 et B2 (cellule de 200 carrés, lues en moins de 0,6 s) étaient
+/// refusés. D'où [_tilingWalkWeight], en seizièmes d'unité par
+/// opération : 1 (13 à 16 ns), comme un lexème avant P2-630 ; 2 pour `g`
+/// (26 à 31 ns), 3 pour `rg` (39 à 47 ns), 4 pour `k` (52 à 62 ns). Une
+/// opération bien formée ne pèse jamais plus que ses lexèmes ne pesaient
+/// (aucun refus nouveau), et jamais moins que sa mesure. La marge est mince
+/// pour `n` (1,1 à 1,3 fois la mesure), comme avant P2-630 : la relever
+/// refusait une cellule de 200 `n` sous 8 000 `(a) Tj` × 30 pages, lue en
+/// 0,95 s sur `main`.
+///
+/// [cell] : le flux du motif (`/PatternType 1`) ; [content] : sa mesure
+/// ([ExecutedContent]). Cellule illisible pour le curseur de `pdf_cos`
+/// (exception), ou octets inconnus : le poids par lexème d'avant (P2-629),
+/// par prudence.
+int tilingTextColorCost(
+    CosStream cell, ExecutedContent content, CosDocument cos) {
+  final paintType = cos.resolve(cell.dictionary['PaintType']);
+  if (paintType is CosInteger && paintType.value == 2) return _tilingTextBase;
+  return _tilingWalkWeights[cell] ??= _tilingWalkWeight(content);
+}
+
+/// Poids fixe d'un affichage de texte sous un pavage (P2-629) : 8 unités.
+const int _tilingTextBase = 8;
+
+/// Poids mémorisé du parcours de chaque cellule (P2-630) : la cellule est
+/// la même pour tout le document, ses octets aussi (`pdf_cos` garde le
+/// flux décodé).
+final Expando<int> _tilingWalkWeights = Expando('poids du parcours');
+
+/// Poids d'un affichage qui parcourt la cellule [content] (P2-630, voir
+/// [tilingTextColorCost]) : opérations lues par le curseur de `pdf_cos`
+/// 16.4, celui de `ContentStreamParser.parse` qu'appelle la bibliothèque.
+int _tilingWalkWeight(ExecutedContent content) {
+  final bytes = content.bytes;
+  final byTokens = _tilingTextBase + content.tokens ~/ 16;
+  if (bytes == null) return byTokens;
+  var ops = 0;
+  // Seizièmes d'unité de plus pour les opérations de couleur.
+  var colors = 0;
+  try {
+    final cursor = ContentStreamParser.cursor(bytes);
+    for (var op = cursor.nextOperation();
+        op != null;
+        op = cursor.nextOperation()) {
+      ops++;
+      colors += switch (op.operator) { 'g' => 1, 'rg' => 2, 'k' => 3, _ => 0 };
+    }
+  } on Exception {
+    return byTokens;
+  }
+  return _tilingTextBase + (ops + colors) ~/ 16;
+}
 
 /// Lexèmes **exécutés** par une page, ré-exécutions comprises (P2-564,
 /// spec P2-562, décision 113).
@@ -787,8 +848,9 @@ final class PdfExecutedTokens {
   /// d'un remplissage ([_State.fillWeight]), sauf sous un motif de pavage
   /// quand la police connue n'a pas de contours et n'est pas Type3 : la
   /// bibliothèque ne carrelle rien, elle parcourt la cellule
-  /// ([tilingTextColorCost]). Police inconnue ou cellule illisible pour la
-  /// marche : le poids d'un remplissage (prudence).
+  /// ([tilingTextColorCost] ; rien pour un motif non coloré, P2-630).
+  /// Police inconnue ou cellule illisible pour la marche : le poids d'un
+  /// remplissage (prudence).
   int _textPaintWeight(_State s) {
     final cell = s.fillCell;
     final font = s.font;
@@ -800,7 +862,7 @@ final class PdfExecutedTokens {
     if (glyphsFill(font)) return s.fillWeight;
     final content = formContent(cell);
     if (content == null) return s.fillWeight;
-    return tilingTextColorCost(content.tokens);
+    return tilingTextColorCost(cell, content, cos);
   }
 
   /// Carreaux rejoués par unité du poids des ombres (P2-620, voir [_paint]) :
