@@ -97,6 +97,20 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
 - **Jeton déformé par le LLM** : seules certaines déformations sont restaurées.
   Voir [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
+- **Jeton recopié d'un autre dossier** (mesure P2-635 : 658 cas sur 680
+  restaurés avec la valeur d'une autre personne, sans signal). Option
+  `Dossier(numerotationDecalee: Random)` (P2-652) : les jetons d'un dossier
+  partent d'un décalage tiré dans [1000, 9000] (`[NOM_4817]`), donc un jeton
+  étranger est absent de la table et signalé. **Désactivée par défaut** ; la
+  démo l'active. Protection **probabiliste** (collision de l'ordre de n / 8 000
+  pour n jetons du type), non une garantie ; mesurée sur le banc P2-635 : 658 →
+  0 « fausse_valeur » (corpus de référence, graine 42, `Ecluse.restore` et
+  `restoreAvecRapport`), pas mesurée avec un vrai LLM (un numéro à quatre
+  chiffres peut être réécrit : la forme altérée est alors signalée, pas
+  restaurée). Un décalage stable permet au fournisseur du LLM de relier les
+  requêtes d'un même dossier. Au plus 999 identités distinctes par type et par
+  dossier (`NumerotationEpuiseeException` au-delà). Ne protège pas d'un mélange
+  à l'intérieur d'un même dossier.
 - **Table de correspondance** : en mémoire, non chiffrée, non conservée. Voir
   [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
 - **Dossier** : sans lui, les jetons changent d'un document à l'autre ; avec

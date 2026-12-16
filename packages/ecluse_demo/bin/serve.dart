@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' show Random;
 
 import 'package:ecluse_demo/ecluse_demo.dart';
 import 'package:ecluse_reference/ecluse_reference.dart';
@@ -88,8 +89,10 @@ Future<void> main(List<String> args) async {
   }
 
   final audit = SessionAudit(simulee: client is ClientSimule);
-  final redactService =
-      RedactService(client, reference: reference, audit: audit);
+  // Numérotation décalée par dossier (P2-652) : un jeton d'un autre dossier
+  // est signalé au lieu d'être restauré avec la valeur d'une autre personne.
+  final redactService = RedactService(client,
+      reference: reference, audit: audit, numerotationDecalee: Random.secure());
 
   // État de chaque brique, pour la liste de vérification avant rendez-vous.
   final etat = redactService.etat;

@@ -189,8 +189,9 @@ String _resolveNomToken(
     }
   }
 
-  final token =
-      _freshToken(EntityType.nom, etat.counterByType, etat.zoneValeurs);
+  final token = _freshToken(
+      EntityType.nom, etat.counterByType, etat.zoneValeurs,
+      depart: etat.decalage);
   etat.attribues.add(token);
   etat.mapping[token] = entity.value;
   etat.ajouteIdentite(_NomIdentity(segments, token, gender, docId,
@@ -243,9 +244,10 @@ RegExp _variantesDuNumero(int n) => RegExp(
 String _freshToken(
   EntityType type,
   Map<EntityType, int> counterByType,
-  String text,
-) {
-  var next = counterByType[type] ?? 0;
+  String text, {
+  int depart = 0,
+}) {
+  var next = counterByType[type] ?? depart;
   String token;
   do {
     next++;

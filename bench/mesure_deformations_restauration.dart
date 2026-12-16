@@ -25,11 +25,20 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:ecluse_redact/ecluse_redact.dart';
 
 /// Jeton posé par `redact` : `[TYPE_N]` ou `[NOM_N.K]`.
 final _jeton = RegExp(r'\[[A-Z_]+_[0-9]+(?:\.[0-9]+)?\]');
+
+/// Avec `ECLUSE_NUMEROTATION_DECALEE=1` (P2-652), chaque document est masqué
+/// dans son propre `Dossier` à numérotation décalée, tirée d'un `Random(42)`
+/// partagé : même corpus, même ordre, même résultat. Sans la variable, rien ne
+/// change : `Ecluse.redact` sans dossier, jetons à partir de 1.
+final Random? _alea = Platform.environment['ECLUSE_NUMEROTATION_DECALEE'] == '1'
+    ? Random(42)
+    : null;
 
 Future<void> main(List<String> args) async {
   if (args.length != 3 || !const {'masque', 'restaure'}.contains(args[0])) {
@@ -51,7 +60,11 @@ Future<void> main(List<String> args) async {
 }
 
 Future<Map<String, dynamic>> _masque(Map<String, dynamic> doc) async {
-  final r = await Ecluse.redact(doc['text'] as String);
+  final alea = _alea;
+  final r = await Ecluse.redact(
+    doc['text'] as String,
+    dossier: alea == null ? null : Dossier(numerotationDecalee: alea),
+  );
   final masque = r.maskedText;
   final table = {for (final (j, v) in r.mapping.entrees) j: v};
   // Segments alternés : ne retenir comme jeton qu'une forme présente dans la

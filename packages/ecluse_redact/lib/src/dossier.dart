@@ -24,12 +24,33 @@ final class Dossier {
   /// du dossier se lisent, pour toutes ses pièces et pour l'aperçu ; voir
   /// [Ecluse.redact]. Fixée à la création, jamais lue sur l'horloge. Une date
   /// inexistante lève [ArgumentError].
+  ///
+  /// [numerotationDecalee] (P2-652, option A de `agent/specs/P2-649.md`) : avec
+  /// une source d'aléa, les jetons du dossier ne partent plus de 1 mais d'un
+  /// décalage tiré dans [1000, 9000] (`[NOM_4817]`). Un jeton d'un autre
+  /// dossier (autre décalage) est alors absent de la table de celui-ci : la
+  /// restauration le laisse et le signale au lieu de lui poser la valeur d'une
+  /// autre personne. La protection est **probabiliste** (collision d'un jeton
+  /// étranger avec la plage de ce dossier : de l'ordre de n / 8 000 pour n
+  /// jetons du type), pas une garantie. Désactivée par défaut ; la source est
+  /// fournie par l'application (`Random.secure()` en usage réel, une graine
+  /// dans les tests) : la bibliothèque ne lit aucune entropie d'elle-même.
+  /// Au plus 999 identités distinctes par type et par dossier ; au-delà,
+  /// [NumerotationEpuiseeException].
   Dossier({
     RegleNoms regle = RegleNoms.identiteComplete,
     PatronymesConnus? patronymesConnus,
     ReferenceDate? dateDeReference,
+    Random? numerotationDecalee,
   }) : _etat = _EtatDeDossier(regle, dateDeReference) {
     _verifieDateDeReference(dateDeReference);
+    if (numerotationDecalee != null) {
+      final decalage = _decalageMinimal +
+          numerotationDecalee.nextInt(_decalageMaximal - _decalageMinimal + 1);
+      _etat!
+        ..decalage = decalage
+        ..litteraux = decalage;
+    }
     if (patronymesConnus != null) {
       _etat!.fournis._noms.addAll(patronymesConnus._noms);
     }
@@ -127,6 +148,24 @@ enum RegleNoms {
   /// `[NOM_1.2]`), le LLM les lit comme une seule personne, mais chaque
   /// écriture garde son jeton et se restaure exactement (P2-400).
   inclusion,
+}
+
+const int _decalageMinimal = 1000;
+
+/// Marge réservée aux numéros d'un dossier : 999 par type.
+const int _margeNumerotation = 999;
+const int _decalageMaximal = 9999 - _margeNumerotation;
+
+/// Levée quand un dossier à numérotation décalée n'a plus de numéro libre pour
+/// un type (règle 4 : refus explicite, pas de repli sur une numérotation qui
+/// pourrait rejoindre celle d'un autre dossier). Levée avant toute
+/// modification de l'état du dossier ; le message ne porte aucune valeur.
+final class NumerotationEpuiseeException implements Exception {
+  const NumerotationEpuiseeException();
+
+  @override
+  String toString() => 'NumerotationEpuiseeException : le dossier a épuisé '
+      'ses numéros de jeton pour un type ; ouvrir un nouveau dossier.';
 }
 
 /// Levée quand on masque ou restaure avec un [Dossier] fermé (règle 4 : refus

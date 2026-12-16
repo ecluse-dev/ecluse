@@ -1,3 +1,5 @@
+import 'dart:math' show Random;
+
 import 'package:ecluse_audit/ecluse_audit.dart';
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
@@ -103,8 +105,17 @@ final class RedactService {
     this.audit,
     ApercuStore? apercus,
     DateTime Function()? horloge,
+    Random? numerotationDecalee,
   })  : apercus = apercus ?? ApercuStore(),
-        _horloge = horloge ?? DateTime.now;
+        _horloge = horloge ?? DateTime.now,
+        _numerotationDecalee = numerotationDecalee;
+
+  /// Source d'aléa de la numérotation décalée des dossiers (P2-652) : avec
+  /// elle, chaque dossier de requête numérote ses jetons à partir de son
+  /// propre décalage, et un jeton recopié d'un autre dossier est signalé au lieu
+  /// d'être restauré avec la valeur d'une autre personne. `null` : numérotation
+  /// à partir de 1, comme avant (les tests qui comparent des jetons exacts).
+  final Random? _numerotationDecalee;
 
   final LlmClient _llmClient;
 
@@ -118,11 +129,16 @@ final class RedactService {
   /// défaut : elle masque trop de dates qui ne sont pas des naissances
   /// (décision 94, P2-488).
   Dossier _nouveauDossier({required bool datesDeduites}) {
-    if (!datesDeduites) return Dossier(regle: RegleNoms.inclusion);
+    if (!datesDeduites) {
+      return Dossier(
+          regle: RegleNoms.inclusion,
+          numerotationDecalee: _numerotationDecalee);
+    }
     final jour = _horloge();
     return Dossier(
       regle: RegleNoms.inclusion,
       dateDeReference: (jour.year, jour.month, jour.day),
+      numerotationDecalee: _numerotationDecalee,
     );
   }
 
