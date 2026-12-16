@@ -2279,3 +2279,12 @@ restent révisables par le mainteneur.
       bénignes, tolérés (décisions 100 et 118) et repris par P2-629.
     - #1024 (ETAT.md régénéré), #1025, #1026 et #1028 fusionnées.
 
+138. **Nuit du 16 décembre, suite (décision du pilote, révisable).**
+    - #1031 (P2-625) fermée : le réseau de la session cloud refuse huggingface.co ; P2-625 devient « humain (réseau) »
+      jusqu'à ce que le mainteneur autorise cet hôte ou lance la mesure sur son poste.
+    - #1032 (P2-627, correspondance avec le guide CNIL-HAS), #1033 (P2-626, README et remesure : 0 sur 210 au lieu de
+      210 sur 210) et #1035 (P2-628, spec MCP) fusionnées.
+    - #1034 (P2-629) fusionnée : 0 régression, fiche tenue ; 4 refus nouveaux sur des constructions bénignes, tolérés
+      (décisions 100 et 118), repris par P2-630.
+    - Nouvelles fiches P2-631, P2-632 (A) et P2-633 (relecture par le mainteneur).
+
