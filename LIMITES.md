@@ -3966,16 +3966,20 @@ de titre (« Savs »). La donnée qui suit l'étiquette reste masquée (« Adres
 
 **Établissement médico-social écrit sans sigle (P2-478, #837).** Chemin : `Ecluse.redact` (sans rapport de risque) ; fuite = mot
 distinctif du nom visible. 510 textes, noms fictifs, graine 42.
-- Type **en minuscules** après un article (« le foyer Les Tilleuls », « la clinique des Cerisiers », vérifié) : en clair
-  **210 sur 210** (IC95 % 98,2 à 100), pour sept types (foyer, foyer de vie, institut médico-éducatif, clinique,
-  résidence, maison d'accueil spécialisée, ESAT en toutes lettres).
-- Type **capitalisé** : 60 sur 210 en clair (28,6 %, IC 22,9 à 35,0), soit 0 sur 30 pour foyer, foyer de vie, IME,
-  clinique et résidence ; **30 sur 30 pour « Maison d'Accueil Spécialisée » et « Établissement et Service d'Aide
-  par le Travail »** écrits en toutes lettres, qui ne sont pas des types connus du détecteur.
-- Témoin : les mêmes noms précédés du sigle (MAS, IME, ESAT, SESSAD), 0 sur 60 en clair.
-- Surmasquage constaté : le type seul sans nom (« le foyer ») pose un jeton d'établissement à tort 9 fois sur 30, et
-  le jeton avale parfois le mot suivant (« dans l'IME jeudi » donne « dans l'[ETABLISSEMENT_1]. »).
-- La mesure ne dit pas quelle part des dossiers réels écrit ainsi. Fiche de correction non écrite à ce jour.
+- **Remesuré le 16 décembre 2026 sur `main` (P2-626), même corpus et même graine 42, chemin `Ecluse.redact`** (le texte
+  masqué est reconstruit à partir des positions des entités rendues, `Ecluse.redact` ayant produit ces entités) : type **en
+  minuscules** après un article (« le foyer Les Tilleuls », « la clinique des Cerisiers ») : mot distinctif en clair
+  **0 sur 210** (IC95 % 0 à 1,8), pour les sept types ; type **capitalisé** : **0 sur 210** (IC 0 à 1,8), y compris
+  « Maison d'Accueil Spécialisée » et « Établissement et Service d'Aide par le Travail » en toutes lettres ;
+  témoin avec sigle : 0 sur 60. Type seul sans nom (« le foyer ») : jeton posé à tort **0 sur 30** (IC 0 à 11,4).
+- **Mesure d'origine (P2-478, avant les corrections, donnée pour l'historique, plus valable)** : type en minuscules en clair
+  210 sur 210 ; type capitalisé 60 sur 210 en clair (30 sur 30 pour « Maison d'Accueil Spécialisée » et « Établissement et
+  Service d'Aide par le Travail ») ; type seul : jeton à tort 9 fois sur 30. P2-482 a traité le type en minuscules et les
+  formes longues ; la cause de la baisse du jeton à tort sur le type seul n'a pas été cherchée ici.
+- Non remesuré : « le jeton avale parfois le mot suivant » (« dans l'IME jeudi »), laissé tel que mesuré à l'origine.
+- Ce corpus a été écrit par le projet : 0 sur 210 dit que **ces formes-là** sont lues, pas qu'un nom d'établissement écrit
+  autrement l'est.
+- La mesure ne dit pas quelle part des dossiers réels écrit ainsi.
 
 **Colonne « Date » nue par le chemin fichier (P2-479, #839 ; complète P2-473).** Chemin : `ingestFile` puis
 `Ecluse.redact`. `.csv`, `.tsv` et `.html` sont lus comme texte brut : le texte masqué est **identique octet pour
