@@ -2318,3 +2318,15 @@ restent révisables par le mainteneur.
       mesurable (chiffres de Presidio identiques à l'ancien rejeu), et la phrase « 0/480 » de `bench/COMPARATIF.md` était
       fausse sur main. L'écart de 0 à 11 documents sur 480 est mesuré par P2-646.
 
+141. **16 décembre, midi (décision du pilote, révisable).**
+    - #1043 (P2-637 bloquée) fermée : voie (a) retenue. L'agent B modifie les quatre fichiers de `ecluse_audit` nécessaires
+      au journal des refus ; l'agent A n'y touche pas avant la fusion de P2-637 (fiche précisée).
+    - #1044 (P2-635) fusionnée. Restauration exacte pour la recopie, la casse, les espaces, le markdown, le déplacement,
+      la duplication et le collage ; signalée pour les crochets perdus, la traduction, le zéro de tête et les jetons
+      inventés. Deux défauts visibles par un client : jeton à séparateur ou crochet tronqué laissé sans signal (P2-648),
+      jeton d'un autre dossier restauré avec la mauvaise valeur sans signal (P2-649).
+    - #1045 (P2-643) fusionnée. Le pilote retient l'option A (effacer la table d'une session de démo après 60 min
+      d'inactivité, P2-647) et reporte l'option B (table conservée et chiffrée) tant qu'aucun client ne demande de
+      restauration différée, conformément à la règle « ne construire que ce qu'un client paie ». Révisable par le
+      mainteneur.
+
