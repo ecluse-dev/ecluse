@@ -717,6 +717,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-647 | code | Démo : la table de correspondance de chaque session du serveur de démo est effacée après 60 min d'inactivité et à la fermeture de la session (option A de la spec P2-643) ; pas de chiffrement, pas de dépendance (décision 141) | P2-643 | à faire |
 | P2-648 | code | Restauration : un jeton déformé par un séparateur (`[NOM-1]`, `[NOM:1]`, `[NOM#1]`) ou un crochet tronqué (`[NOM_1`, `NOM_1]`) est signalé dans le rapport de restauration au lieu de rester en clair sans signal (mesure P2-635 : 924 et 439 cas « fausse_laissee ») (décision 141) | P2-635 | à faire |
 | P2-649 | spec | Restauration : un jeton recopié d'un autre dossier est restauré avec la valeur de ce dossier-ci sans aucun signal (mesure P2-635 : 658 cas sur 680). Options pour rendre les jetons propres à un dossier, coût, effet sur la lisibilité pour le LLM (décision 141) | P2-635 | à faire |
+| P2-650 | code | Démo fil rouge : charger les catalogues de référence (maladies rares, `ecluse_reference`) pour que la pathologie soit masquée et que le score de ré-identification s'affiche à l'étape aperçu ; sinon, dire en tête de sortie ce qui n'est pas chargé ; recopier le chiffre du témoin (11/480, P2-646) à l'étape 3 (décision 142) | P2-634 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4831,4 +4832,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-647 (agent A, après P2-639 ; `packages/ecluse_demo/lib/src/sas_server.dart`, tests) : fini quand un test à horloge virtuelle montre qu'une session inactive depuis 60 min n'a plus de table, et qu'une session fermée est vidée tout de suite ; `lastUse` sert enfin.
 - P2-648 (agent B ; code de restauration de `ecluse_redact`, tests) : fini quand les familles « separateur » et « crochet_tronque » du banc P2-635 passent à 0 « fausse_laissee » (toutes « signalée »), sans qu'aucune autre famille ne recule ; banc rejoué dans la PR.
 - P2-649 (agent C ; `agent/specs/P2-649.md`, aucun code) : au plus deux options avec leur coût ; le pilote tranche.
+
+### P2-650 (décision 142)
+
+- P2-650 (agent A ; `packages/ecluse_demo/`, tests) : fini quand, dans la sortie du fil rouge, « syndrome de Rett » n'est plus en clair dans le texte envoyé, le score de ré-identification est affiché à l'aperçu, un test verrouille les deux, et l'étape 3 cite 11/480 avec sa source.
 
