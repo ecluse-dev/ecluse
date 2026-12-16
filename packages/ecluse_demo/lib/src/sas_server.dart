@@ -23,8 +23,14 @@ final _tokenPattern = RegExp(r'\[([A-Z_]+)_(\d+)(?:\.(\d+))?\]');
 /// précédent, reçoit un jeton distinct (la fusion des mentions partielles
 /// d'`Ecluse.redact` ne joue qu'à l'intérieur d'un même texte).
 final class SasSession {
-  SasSession({this.datesDeduites = false, DateTime Function()? horloge})
-      : _horloge = horloge ?? DateTime.now;
+  SasSession({
+    this.datesDeduites = false,
+    DateTime Function()? horloge,
+    DateTime Function()? maintenant,
+  })  : _horloge = horloge ?? DateTime.now,
+        _maintenant = maintenant ?? DateTime.now {
+    lastUse = _maintenant();
+  }
 
   /// Masquer aussi les dates de naissance déduites d'un âge. Désactivé par
   /// défaut : la règle masque trop de dates qui ne sont pas des naissances
@@ -35,18 +41,38 @@ final class SasSession {
   /// (P2-475) ; injectable pour des tests reproductibles.
   final DateTime Function() _horloge;
 
+  /// Horloge de l'inactivité (P2-647), distincte de [_horloge] : celle des
+  /// dates n'est jamais lue sans `--dates-deduites` (P2-475), celle-ci l'est à
+  /// chaque utilisation. Injectable pour des tests à horloge virtuelle.
+  final DateTime Function() _maintenant;
+
   final Map<String, String> _valueByToken = {};
   final Map<String, String> _tokenByIdentity = {};
   final Map<String, int> _counterByLabel = {};
 
   /// Dernier numéro de variante attribué par jeton de base de session.
   final Map<String, int> _variantesParBase = {};
-  DateTime lastUse = DateTime.now();
+
+  /// Dernière utilisation (masquage ou restauration) : sert à l'expiration
+  /// par inactivité de [SasStore].
+  late DateTime lastUse;
+
+  /// Vide la table de correspondance de cette session (P2-647). Appelé quand
+  /// la session expire, est fermée ou évincée : la table jeton ↔ valeur est
+  /// ce qui permet de ré-identifier, elle ne reste pas en mémoire plus
+  /// longtemps que nécessaire. Un objet de session conservé par erreur par un
+  /// appelant ne restaure plus rien.
+  void clear() {
+    _valueByToken.clear();
+    _tokenByIdentity.clear();
+    _counterByLabel.clear();
+    _variantesParBase.clear();
+  }
 
   /// Masque [text] et renvoie le texte masqué avec des jetons de session,
   /// ainsi que le nombre d'entités détectées.
   Future<({String text, int entities})> redact(String text) async {
-    lastUse = DateTime.now();
+    lastUse = _maintenant();
     final jour = datesDeduites ? _horloge() : null;
     final result = await Ecluse.redact(text,
         dateDeReference:
@@ -108,7 +134,7 @@ final class SasSession {
   /// les jetons de forme connue restés dans le texte (sans crochets, inventés,
   /// traduits : P2-192). Type et numéro seulement, jamais de valeur.
   (String, List<JetonNonRestaure>) restore(String text) {
-    lastUse = DateTime.now();
+    lastUse = _maintenant();
     return Ecluse.restoreAvecRapport(
       text,
       TableDeCorrespondance.depuis(_valueByToken),
@@ -117,36 +143,91 @@ final class SasSession {
 }
 
 /// Sessions en mémoire uniquement : rien n'est jamais écrit sur disque ni
-/// journalisé. Au-delà de [maxSessions], la session la moins récemment
-/// utilisée est oubliée (ses jetons ne sont alors plus restaurables).
+/// journalisé. Une session disparaît, **table vidée**, dans trois cas : elle
+/// est inactive depuis [inactivite] (60 min par défaut, option A de la spec
+/// P2-643, décision 141), elle est fermée par [ferme], ou, au-delà de
+/// [maxSessions], c'est la moins récemment utilisée. Ses jetons ne sont alors
+/// plus restaurables : une restauration sur une session disparue se comporte
+/// comme sur une session inconnue (rien n'est restauré, chaque jeton de forme
+/// connue est signalé).
+///
+/// Limite : l'expiration est **paresseuse**, constatée à la prochaine
+/// demande ([sessionFor], [existing], [purge]) ; il n'y a pas de minuterie.
+/// Un sas sans aucune requête garde donc en mémoire la table d'une session
+/// déjà périmée jusqu'à la requête suivante. Pas de chiffrement : voir
+/// `agent/specs/P2-643.md`.
 final class SasStore {
   SasStore({
     this.maxSessions = 64,
     this.datesDeduites = false,
+    this.inactivite = const Duration(minutes: 60),
     DateTime Function()? horloge,
-  }) : _horloge = horloge;
+    DateTime Function()? maintenant,
+  })  : _horloge = horloge,
+        _maintenant = maintenant ?? DateTime.now {
+    if (inactivite <= Duration.zero) {
+      throw ArgumentError('La durée d\'inactivité doit être positive.');
+    }
+  }
 
   final int maxSessions;
 
   /// Transmis à chaque session (voir [SasSession.datesDeduites]).
   final bool datesDeduites;
+
+  /// Durée sans utilisation au bout de laquelle une session est effacée.
+  final Duration inactivite;
   final DateTime Function()? _horloge;
+  final DateTime Function() _maintenant;
   final Map<String, SasSession> _sessions = {};
 
+  bool _perimee(SasSession s) =>
+      _maintenant().difference(s.lastUse) >= inactivite;
+
+  void _oublie(String id) => _sessions.remove(id)?.clear();
+
+  /// Efface toutes les sessions inactives depuis [inactivite].
+  void purge() {
+    for (final id in [
+      for (final e in _sessions.entries)
+        if (_perimee(e.value)) e.key
+    ]) {
+      _oublie(id);
+    }
+  }
+
   SasSession sessionFor(String id) {
+    purge();
     final existing = _sessions.remove(id);
-    final session =
-        existing ?? SasSession(datesDeduites: datesDeduites, horloge: _horloge);
+    final session = existing ??
+        SasSession(
+            datesDeduites: datesDeduites,
+            horloge: _horloge,
+            maintenant: _maintenant);
     _sessions[id] = session; // réinsertion = plus récente en fin de table
     while (_sessions.length > maxSessions) {
-      _sessions.remove(_sessions.keys.first);
+      _oublie(_sessions.keys.first);
     }
     return session;
   }
 
   /// Session existante, ou `null` : une restauration ne crée jamais de
-  /// session.
-  SasSession? existing(String id) => _sessions[id];
+  /// session. Une session inactive depuis [inactivite] est effacée ici même.
+  SasSession? existing(String id) {
+    final s = _sessions[id];
+    if (s != null && _perimee(s)) {
+      _oublie(id);
+      return null;
+    }
+    return s;
+  }
+
+  /// Ferme la session [id] : table vidée tout de suite. Vrai si elle existait.
+  bool ferme(String id) {
+    final existait = _sessions.containsKey(id);
+    _oublie(id);
+    return existait;
+  }
 }
 
 /// En-tête `Host` accepté : un nom de boucle locale, suivi d'un port
