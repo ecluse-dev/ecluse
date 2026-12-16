@@ -707,7 +707,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-637 | code | Aperçu : journaliser chaque refus d'une détection, sans valeur (type, nombre, horodatage) ; remplace le point 5 de la décision P2-08 (décision 139) | P2-628 | à faire |
 | P2-638 | code | Aperçu : avertissement explicite avant l'envoi d'une valeur refusée (type et nombre, jamais la valeur), dans l'API et rendu par la démo (décision 139) | P2-637 | à faire |
 | P2-639 | code | Démo : aperçu cliquable (accepter, refuser, ajouter) utilisable par un humain, avec l'avertissement de P2-638 (décision 139) | P2-638 | à faire |
-| P2-640 | code | Export AIPD : forme imprimable, exemple complet sur un scénario fictif de structure médico-sociale (cases remplies ou « à valider »), croisement avec les fiches 7 à 10 du guide CNIL-HAS (P2-627) (décision 139) | P2-628 | à faire |
+| P2-640 | code | Export AIPD : forme imprimable, exemple complet sur un scénario fictif de structure médico-sociale (cases remplies ou « à valider »), croisement avec les fiches 7 à 10 du guide CNIL-HAS (P2-627) (décision 139) | P2-628 | fusionnée |
 | P2-641 | code | Rapport DPO lisible par un non-technicien : volumes, types masqués, refus de l'aperçu, jetons non restaurés, limites connues, en langage simple, sans aucune donnée personnelle, page locale sans réseau (décision 139) | P2-637 | à faire |
 | P2-642 | humain | Test de lecture du rapport DPO par le mainteneur « comme un DPO » ; ce qui n'est pas compris devient une fiche (décision 139) | P2-641 | à faire |
 | P2-643 | spec | Chiffrement de la table de correspondance : menaces, clé (origine, durée de vie, stockage), algorithme, dépendance éventuelle, effet sur la démo et `ecluse_mcp` (décision 139) | P2-630 | fusionnée |
