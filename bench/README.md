@@ -1054,6 +1054,21 @@ PDF synthétiques :
 python3 bench/generate_pdfs.py --out bench/pdf
 ```
 
+Jetons à variante face à un vrai LLM (protocole de la spec P2-399 § 5, outil
+P2-656, à lancer sur le poste du mainteneur : c'est le seul banc qui appelle un
+réseau) :
+
+```bash
+ECLUSE_BANC_LLM=anthropic ECLUSE_BANC_MODELE=<modèle exact> \
+  ANTHROPIC_API_KEY=<clé> bash bench/protocole_variantes_llm.sh 3
+```
+
+`ECLUSE_BANC_LLM` vaut `anthropic`, `openai`, `gemini` ou `ollama` ; `simule`
+et `simule-point` répondent localement, sans réseau (tests). Options :
+`ECLUSE_BANC_TEMPERATURE`, `ECLUSE_BANC_URL` (openai et ollama). 108 documents
+× 3 conditions × répétitions appels. Sortie : tableau exacte / signalée /
+fausse / variante absente par condition, à recopier dans P2-636.
+
 ## Contrôler `bench/ETAT.md` (P2-265)
 
 `bench/ETAT.md` garde l'historique par section ; seul le bloc de la section
