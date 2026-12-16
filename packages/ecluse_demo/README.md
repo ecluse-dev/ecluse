@@ -200,3 +200,8 @@ qui s'est passé (comptes, jamais une valeur), la mesure de référence déjà
 publiée avec son chemin et sa réserve, et la ligne de `LIMITES.md` qui dit ce
 qu'elle ne garantit pas. Code de sortie 1 si une valeur détectée figure dans un
 export ou si la restauration est incomplète.
+
+Depuis P2-650 (décision 142), le fil rouge charge la référence publique comme
+`bin/serve.dart` : la pathologie est masquée et le score de ré-identification
+s'affiche à l'aperçu. Si le dossier de référence est introuvable, la sortie
+commence par « RÉFÉRENCE NON CHARGÉE » et dit ce qui manque.

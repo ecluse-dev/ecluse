@@ -1,7 +1,18 @@
 import 'dart:io';
 
 import 'package:ecluse_demo/ecluse_demo.dart';
+import 'package:ecluse_reference/ecluse_reference.dart';
 import 'package:test/test.dart';
+
+/// Référence publique du dépôt (même chargement que `bin/serve.dart`).
+Future<EcluseReference> _reference() async {
+  final r =
+      EcluseReference(fileAssets(assetsDir: '../ecluse_reference/assets'));
+  await r.preload();
+  await r.rareDiseases.load();
+  await r.firstNameFrequencies.load();
+  return r;
+}
 
 /// P2-634 : le fil rouge enchaîne les six étapes sans réseau, de façon
 /// reproductible, avec une mesure et une limite par étape.
@@ -53,6 +64,61 @@ void main() {
     // n'est masquée que si la référence est chargée (LIMITES.md, « L'essentiel en dix lignes », point 7).
     final sortie = rendreFilRouge(await jouerFilRouge());
     expect(sortie, contains('syndrome de Rett'));
+  });
+
+  test('sans référence, la tête de sortie dit ce qui n\'est pas chargé',
+      () async {
+    final sortie = rendreFilRouge(await jouerFilRouge());
+    final tete = sortie.substring(0, sortie.indexOf('1. Texte'));
+    expect(tete, contains('RÉFÉRENCE NON CHARGÉE'));
+    expect(tete, contains('maladies rares'));
+    expect(tete, contains('score de ré-identification'));
+    expect(sortie, contains('Score de ré-identification : non évalué'));
+  });
+
+  test('avec la référence : pathologie masquée, score affiché à l\'aperçu',
+      () async {
+    final res = await jouerFilRouge(reference: await _reference());
+    final sortie = rendreFilRouge(res);
+    // 1. La pathologie n'est plus dans le texte envoyé au LLM.
+    expect(sortie, isNot(contains('syndrome de Rett')));
+    expect(sortie, isNot(contains('Rett')));
+    // 2. Le score de ré-identification est affiché à l'étape aperçu.
+    final apercu = res.etapes[1].constat.join('\n');
+    expect(apercu, contains('Score de ré-identification'));
+    expect(apercu, isNot(contains('non évalué : référence absente')));
+    // 3. Plus d'avertissement « non chargé » en tête.
+    expect(sortie.substring(0, sortie.indexOf('1. Texte')),
+        isNot(contains('NON CHARGÉE')));
+    // Les contrôles restent verts.
+    expect(res.restaurationComplete, isTrue);
+    expect(res.valeursDansLesExports, 0);
+    expect(res.rapportAutonome, isTrue);
+  });
+
+  test('avec la référence : toujours aucune valeur du texte fictif en sortie',
+      () async {
+    final sortie =
+        rendreFilRouge(await jouerFilRouge(reference: await _reference()));
+    for (final v in [
+      'Rosalie Perrot',
+      'Perrot',
+      'Rosalie',
+      '06 12 34 56 78',
+      '14 mars 1958',
+      'Garnier',
+    ]) {
+      expect(sortie, isNot(contains(v)), reason: 'valeur dans la sortie');
+    }
+  });
+
+  test('étape 3 : le témoin 11/480 est cité avec sa source et son chemin',
+      () async {
+    final res = await jouerFilRouge();
+    final mesure = res.etapes[2].mesure;
+    expect(mesure, contains('11/480'));
+    expect(mesure, contains('bench/COMPARATIF.md'));
+    expect(mesure, contains('Ecluse.redact'));
   });
 
   test('aucun accès réseau : le module n\'importe ni http ni dart:io', () {
