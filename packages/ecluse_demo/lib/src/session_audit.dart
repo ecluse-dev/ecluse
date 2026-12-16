@@ -48,6 +48,10 @@ final class SessionAudit {
 
   AuditExport _export() => AuditExporter.agrege(_sink.entries, seuil: seuil);
 
+  /// Rapport d'activité pour le DPO (page HTML locale), tiré du même journal
+  /// que l'export AIPD : aucune valeur détectée n'y figure.
+  String rapportDpoHtml() => RapportDpo.html(_export());
+
   String markdown() => '${bandeau.map((l) => '> $l').join('\n')}\n\n'
       '${AipdRendu.markdown(_export())}';
 
