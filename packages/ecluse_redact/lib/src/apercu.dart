@@ -117,6 +117,35 @@ final class DecisionApercu {
   final List<AjoutManuel> ajouts;
 }
 
+/// Ce qu'une [DecisionApercu] laisserait en clair chez le tiers (P2-638) : le
+/// nombre de détections refusées par type d'entité, et un message fixe qui ne
+/// cite **aucune valeur** (seulement des noms de types). À afficher avant
+/// l'envoi : refuser une détection est un acte de l'utilisateur, pas une
+/// protection d'Écluse.
+final class AvertissementRefus {
+  AvertissementRefus._(this.parType)
+      : total = parType.values.fold(0, (a, b) => a + b);
+
+  /// Détections refusées, par type d'entité.
+  final Map<EntityType, int> parType;
+
+  /// Nombre total de détections refusées (au moins 1).
+  final int total;
+
+  /// Phrase à afficher : types et nombres, jamais une valeur ni une position.
+  String get message {
+    final liste = [
+      for (final e in parType.entries) '${e.value} ${e.key.name}',
+    ].join(', ');
+    return 'Attention : $total détection${total > 1 ? 's' : ''} refusée'
+        '${total > 1 ? 's' : ''} ($liste) ${total > 1 ? 'resteront' : 'restera'}'
+        ' en clair dans le texte envoyé au tiers.';
+  }
+
+  @override
+  String toString() => 'AvertissementRefus($total)';
+}
+
 /// Décision invalide ou texte modifié : refus explicite, jamais d'application
 /// partielle.
 final class ApercuException implements Exception {
@@ -179,6 +208,23 @@ abstract final class Apercu {
       final entites = await Ecluse._detecter(text, etat, detectors, extra);
       return construire(entites, etat.documents, etat);
     });
+  }
+
+  /// Avertissement à afficher avant l'envoi si [decision] refuse au moins une
+  /// détection de [proposition] (P2-638), `null` sinon. Sans effet de bord ;
+  /// identifiant inconnu : [ApercuException] au message fixe, comme
+  /// [applique].
+  static AvertissementRefus? avertissement(
+      Proposition proposition, DecisionApercu decision) {
+    final parType = <EntityType, int>{};
+    for (final id in decision.refusees) {
+      if (id < 0 || id >= proposition.entites.length) {
+        throw ApercuException('identifiant d\'entité inconnu : $id');
+      }
+      parType.update(proposition.entites[id].type, (n) => n + 1,
+          ifAbsent: () => 1);
+    }
+    return parType.isEmpty ? null : AvertissementRefus._(parType);
   }
 
   /// Rapport de risque de la décision [decision] sur [proposition], tel que
