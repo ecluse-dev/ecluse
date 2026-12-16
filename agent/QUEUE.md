@@ -730,7 +730,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-660 | mesure | Fuites de détection résiduelles : sur les corpus de `bench/etat.sh`, lister les familles de fuite qui touchent au moins 1 % des documents d'un corpus (seuil de la décision 139), avec leur taux ; aucune correction (décision 147) | P2-651 | à faire |
 | P2-661 | code | Serveur de démo : toute exception (fournisseur LLM, réponse mal typée) est rattrapée ; réponse HTTP au message fixe, console sans message d'exception ni pile ni texte masqué ; JSON invalide → 400 (constats A, B, C de P2-655) (décision 149) | P2-655 | à faire |
 | P2-662 | mesure | Serveur de démo : adresse d'écoute, en-têtes (CORS, CSP, cache), accès depuis une autre machine ou une autre origine ; aucune correction (décision 149) | P2-655 | à faire |
-| P2-663 | mesure | Ingestion (PDF, DOCX, texte) : fichiers malformés générés (graine fixe) ; aucun message d'exception, refus ou journal ne contient une valeur du document ; aucune correction (décision 149) | P2-655 | à faire |
+| P2-663 | mesure | Ingestion (PDF, DOCX, texte) : fichiers malformés générés (graine fixe) ; aucun message d'exception, refus ou journal ne contient une valeur du document ; aucune correction (décision 149) | P2-655 | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
