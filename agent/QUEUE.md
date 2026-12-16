@@ -714,6 +714,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-644 | mesure | Audit de fuites (skill revue-fuites) du journal d'audit, de l'export AIPD, du rapport DPO et de la démo après P2-637 à P2-641 : aucune valeur détectée ne sort (décision 139) | P2-641 | à faire |
 | P2-645 | doc | `LIMITES.md` : lister une à une les 6 formes de « nom seul devant un verbe » restées en clair après P2-619 (#1037) et la famille de faux positifs « rôle + mot capitalisé » (Sociale, Traitant…) (décision 140) | P2-619 | à faire |
 | P2-646 | mesure | Témoin sans donnée personnelle du comparatif : trouver quel commit fait passer Écluse de 0/480 à 11/480 documents masqués à tort (rejeu par commit, `Ecluse.redact`), sans rien corriger (décision 140) | P2-632 | à faire |
+| P2-647 | code | Démo : la table de correspondance de chaque session du serveur de démo est effacée après 60 min d'inactivité et à la fermeture de la session (option A de la spec P2-643) ; pas de chiffrement, pas de dépendance (décision 141) | P2-643 | à faire |
+| P2-648 | code | Restauration : un jeton déformé par un séparateur (`[NOM-1]`, `[NOM:1]`, `[NOM#1]`) ou un crochet tronqué (`[NOM_1`, `NOM_1]`) est signalé dans le rapport de restauration au lieu de rester en clair sans signal (mesure P2-635 : 924 et 439 cas « fausse_laissee ») (décision 141) | P2-635 | à faire |
+| P2-649 | spec | Restauration : un jeton recopié d'un autre dossier est restauré avec la valeur de ce dossier-ci sans aucun signal (mesure P2-635 : 658 cas sur 680). Options pour rendre les jetons propres à un dossier, coût, effet sur la lisibilité pour le LLM (décision 141) | P2-635 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4821,4 +4824,11 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-645 (agent A ; `LIMITES.md` seulement) : fini quand chacune des 6 formes encore en clair a sa ligne (phrase synthétique type, sortie), et que la famille « rôle + mot capitalisé » est décrite avec son taux mesuré par la sonde de #1037 (6 sur 12 hors patronymes INSEE).
 - P2-646 (agent B ; `bench/` seulement, aucune ligne de `packages/`) : fini quand le ou les commits responsables sont nommés avec, pour chacun, le nombre de documents du témoin masqués à tort avant et après ; aucune correction.
+
+### P2-637 (précision) et P2-647 à P2-649 (décision 141)
+
+- P2-637 (agent B) : fichiers autorisés en plus de `apercu.dart` : `packages/ecluse_audit/lib/src/audit_entry.dart`, `audit_chain.dart`, `journal_audit.dart`, `audit_export.dart` et leurs tests. Proposition de #1043 retenue : opération `apercu_refus` (schéma 4), comptes par type sans valeur, position ni longueur ; entrée écrite avant l'application ; bucket séparé `refusApercu` dans l'export. L'agent A ne modifie pas ces quatre fichiers tant que P2-637 n'est pas fusionnée.
+- P2-647 (agent A, après P2-639 ; `packages/ecluse_demo/lib/src/sas_server.dart`, tests) : fini quand un test à horloge virtuelle montre qu'une session inactive depuis 60 min n'a plus de table, et qu'une session fermée est vidée tout de suite ; `lastUse` sert enfin.
+- P2-648 (agent B ; code de restauration de `ecluse_redact`, tests) : fini quand les familles « separateur » et « crochet_tronque » du banc P2-635 passent à 0 « fausse_laissee » (toutes « signalée »), sans qu'aucune autre famille ne recule ; banc rejoué dans la PR.
+- P2-649 (agent C ; `agent/specs/P2-649.md`, aucun code) : au plus deux options avec leur coût ; le pilote tranche.
 
