@@ -1,4 +1,5 @@
 import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_reference/ecluse_reference.dart';
 
 import 'client_simule.dart';
 import 'exemples_medico_social.dart';
@@ -37,9 +38,15 @@ final class EtapeFilRouge {
 /// exports).
 final class ResultatFilRouge {
   const ResultatFilRouge(this.etapes, this.restaurationComplete,
-      this.valeursDansLesExports, this.rapportAutonome);
+      this.valeursDansLesExports, this.rapportAutonome,
+      {this.nonCharge = const []});
 
   final List<EtapeFilRouge> etapes;
+
+  /// Briques de référence **absentes** de cette exécution (règle 4 : une
+  /// brique manquante se dit en tête de sortie, jamais en silence). Vide si
+  /// tout est chargé.
+  final List<String> nonCharge;
 
   /// Aucun jeton non restauré ni resté dans le texte restauré.
   final bool restaurationComplete;
@@ -60,12 +67,25 @@ final class ResultatFilRouge {
 /// les jetons), horloge injectée, aucune entropie lue. Les mesures affichées
 /// sont celles déjà publiées dans `bench/ETAT.md` et `bench/COMPARATIF.md` ;
 /// ce script ne les recalcule pas, et le dit.
-Future<ResultatFilRouge> jouerFilRouge({DateTime? jour}) async {
+///
+/// [reference] : référence publique (maladies rares, prénoms INSEE, communes,
+/// professions), chargée par l'appelant (`bin/fil_rouge.dart`) : ce module
+/// n'ouvre aucun fichier. Sans elle, une pathologie part en clair et aucun
+/// score de ré-identification n'est calculé (P2-650, décision 142) : la
+/// sortie le dit en tête.
+Future<ResultatFilRouge> jouerFilRouge(
+    {DateTime? jour, EcluseReference? reference}) async {
   final horloge = jour ?? DateTime.utc(2026, 12, 16, 12);
   const echantillon = noteTransmissionSample;
   final session = SessionAudit(simulee: true, horloge: () => horloge);
   final service = RedactService(const ClientSimule(),
-      audit: session, horloge: () => horloge);
+      reference: reference, audit: session, horloge: () => horloge);
+  final etat = service.etat;
+  final nonCharge = <String>[
+    if (!etat.maladiesRares) 'catalogue de maladies rares',
+    if (!etat.prenomsInsee) 'prénoms INSEE',
+    if (!etat.risque) 'score de ré-identification',
+  ];
 
   // 1. Texte.
   final e1 = EtapeFilRouge(
@@ -88,12 +108,20 @@ Future<ResultatFilRouge> jouerFilRouge({DateTime? jour}) async {
   for (final e in apercu.proposition.entites) {
     parType[e.type.name] = (parType[e.type.name] ?? 0) + 1;
   }
+  // Score du texte tel qu'il serait envoyé (tout accepter) : calculé sans
+  // consommer l'aperçu ; `null` sans référence.
+  final risque =
+      await service.risqueApercu(apercu.apercuId, const DecisionApercu());
   final e2 = EtapeFilRouge(
     numero: 2,
     titre: 'Aperçu',
     constat: [
       '${apercu.proposition.entites.length} détection(s) proposée(s), '
           'toutes acceptées : ${_comptes(parType)}.',
+      _ligneScore(risque),
+      if (risque != null && risque.pathologies.isNotEmpty)
+        '${risque.pathologies.length} pathologie(s) rattachée(s) à une '
+            'personne restée(s) dans le texte masqué (information seulement).',
       'Rien n\'est encore masqué ni envoyé.',
     ],
     mesure: 'Identifiants (NIR, RPPS, IBAN, FINESS) entièrement masqués : '
@@ -127,10 +155,13 @@ Future<ResultatFilRouge> jouerFilRouge({DateTime? jour}) async {
             'vrai envoi.',
     ],
     mesure: 'Documents du soin et du social sans donnée personnelle masqués '
-        'à tort : voir l\'encart de la page de démo et `bench/COMPARATIF.md` '
-        '(480 documents synthétiques ; chemin : `Ecluse.redact`). '
-        'Ce que reçoit le LLM est ce texte masqué, pas la mesure du moteur '
-        'seul.',
+        'à tort : 11/480 (2 %), Écluse document par document ; Presidio '
+        'par défaut 447/480 (93 %). Source : `bench/COMPARATIF.md`, '
+        '« Témoin sans aucune donnée personnelle (P2-246) » ; 480 documents '
+        'synthétiques, graine 42 ; chemin : `Ecluse.redact`, donc ce que '
+        'reçoit le LLM. La hausse de 0 à 11 vient de #1015 (prénoms INSEE '
+        'par défaut, sur-masquage accepté, décision 142). Chiffre publié, '
+        'non recalculé ici ; réserve : textes générés à gabarits répétés.',
     limite: 'LIMITES.md « Fuites résiduelles » : ce qui n\'est pas détecté '
         'part en clair ; § 5.1 (faux positifs assumés).',
   );
@@ -193,8 +224,30 @@ Future<ResultatFilRouge> jouerFilRouge({DateTime? jour}) async {
         'analyse d\'impact.',
   );
 
-  return ResultatFilRouge(
-      [e1, e2, e3, e4, e5, e6], complete, valeurs, autonome);
+  return ResultatFilRouge([e1, e2, e3, e4, e5, e6], complete, valeurs, autonome,
+      nonCharge: nonCharge);
+}
+
+/// Ligne du score de ré-identification : statut, bande et F seulement,
+/// jamais un quasi-identifiant ni une valeur. Sans référence : « non évalué »
+/// et la raison, pas un silence qu'on lirait « risque faible ».
+String _ligneScore(RiskReport? r) {
+  if (r == null) {
+    return 'Score de ré-identification : non évalué : référence absente '
+        '(ce n\'est pas un risque faible, rien n\'a été calculé).';
+  }
+  final e = r.evaluation;
+  final est = e.estimate;
+  final detail = est != null
+      ? 'bande ${est.band.name}, F = ${est.f.toStringAsFixed(0)}'
+          '${est.upperBound ? ' (borne haute)' : ''}'
+      : switch (e.statut.name) {
+          'aucunQi' => 'aucun quasi-identifiant détecté (ce n\'est pas un '
+              'risque faible : rien n\'a été évalué)',
+          _ => 'non évaluable',
+        };
+  return 'Score de ré-identification (texte masqué) : $detail. '
+      'Estimation sur données publiques, pas une garantie.';
 }
 
 bool _contientJeton(String s) =>
@@ -211,6 +264,14 @@ String rendreFilRouge(ResultatFilRouge res) {
   final b = StringBuffer()
     ..writeln('ÉCLUSE : FIL ROUGE (données fictives, aucun réseau)')
     ..writeln();
+  if (res.nonCharge.isNotEmpty) {
+    b
+      ..writeln('RÉFÉRENCE NON CHARGÉE : ${res.nonCharge.join(', ')}.')
+      ..writeln('Conséquence : une pathologie (maladie rare) part en clair '
+          'dans le texte envoyé, et aucun score de ré-identification '
+          'n\'est calculé. Ne pas montrer cette sortie comme représentative.')
+      ..writeln();
+  }
   for (final e in res.etapes) {
     b.writeln('${e.numero}. ${e.titre}');
     for (final l in e.constat) {
