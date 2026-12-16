@@ -729,7 +729,6 @@ final class PdfExecutedTokens {
     } finally {
       _inCell--;
     }
-    if (shows == 0) return;
     final int tiles;
     if (text != null) {
       final (textBox, toPage) = text();
@@ -739,6 +738,10 @@ final class PdfExecutedTokens {
     }
     // Moins de 4 carreaux : exécution directe, au plus 3 fois, déjà comptée.
     if (tiles < 4) return;
+    // Carreaux rejoués (P2-620) : la bibliothèque rejoue la cellule
+    // enregistrée sur chaque carreau, même quand elle ne dessine rien.
+    _addShadingCost(tiles ~/ _tilesPerShadingUnit);
+    if (shows == 0) return;
     final replayed =
         tiles * (shows + (chars + _charsPerToken - 1) ~/ _charsPerToken);
     _shows += tiles * shows;
@@ -754,6 +757,16 @@ final class PdfExecutedTokens {
     // 1,2 s.
     _addGlyphShows((tiles * glyphShows + 3) ~/ 4);
   }
+
+  /// Carreaux rejoués par unité du poids des ombres (P2-620, voir [_paint]) :
+  /// 64, soit 1 unité (0,25 µs) pour 64 carreaux, 64 unités pour 4 096.
+  ///
+  /// Mesure de la PR : 100 000 remplissages de 244 pt d'une cellule `n` de
+  /// 4 pt (près de 4 000 carreaux chacun) se lisent en 2,0 à 2,3 s, contre
+  /// 0,87 s pour la même cellule sur 10 pt (moins de 25 carreaux) ; environ
+  /// 3,7 ns par carreau, soit 1 unité pour 68. Un remplissage de ce genre
+  /// pèse ainsi 6 + 40 + 62 = 108 unités, pour 80 à 92 mesurées.
+  static const int _tilesPerShadingUnit = 64;
 
   /// Octets de chaîne rejoués par lexème compté (voir [_paint]) : 100, soit
   /// 2 fois la prudence sur le rapport mesuré (environ 200).
@@ -1131,6 +1144,16 @@ final class PdfExecutedTokens {
         // `_runPatternCell` part d'un état neuf (`Tc`, `Tw`, `Tz`, police) :
         // le texte rempli dans la cellule garde la boîte inconnue (P2-588).
         inside.geometryUnknown = true;
+        // Le même état neuf n'a pas de motif de remplissage (P2-620) : la
+        // cellule remplit en noir tant qu'elle n'en choisit pas un. Hérité,
+        // chacun de ses remplissages pesait un remplissage de pavage de
+        // plus (cellule `0 0 2 2 re f` sur 40 pt, 5 000 × 10 pages, lue en
+        // 0,43 s, refusée dès la deuxième page).
+        inside
+          ..fillPattern = null
+          ..fillWeight = 0
+          ..fillCell = null
+          ..fillCellResources = null;
       }
       _active.add(object);
       _depth++;
