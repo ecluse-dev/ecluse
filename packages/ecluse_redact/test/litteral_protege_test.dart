@@ -86,7 +86,10 @@ void main() {
     });
 
     test('crochets sans forme de jeton : laissés tels quels', () async {
-      const texte = 'Voir [a] [] [NOM_X] [NOM_1.2.3] [NOM_1. 2] [NOM_1,2].';
+      // `[NOM_1,2]` n'est plus ici : il se lit comme `[NOM_1` au crochet
+      // fermant perdu, forme que la restauration signalerait, donc neutralisée
+      // (P2-654, voir `litteral_jeton_deforme_test.dart`).
+      const texte = 'Voir [a] [] [NOM_X] [NOM_1.2.3] [NOM_1. 2].';
       final r = await Ecluse.redact(texte);
       expect(r.maskedText, texte);
       expect(r.mapping.isEmpty, isTrue);

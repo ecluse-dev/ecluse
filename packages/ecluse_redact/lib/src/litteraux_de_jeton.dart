@@ -37,14 +37,29 @@ final RegExp _formeLitterale = () {
 List<({int start, int end})> _litterauxHorsEntites(
     String text, List<DetectedEntity> entites) {
   if (!text.contains('[')) return const [];
+  // Formes que la restauration signale comme jeton déformé (P2-648) : sans
+  // neutralisation, un texte d'utilisateur qui les contient reviendrait avec
+  // un signal « jeton non restauré » à tort (P2-654). Mêmes motifs que le
+  // signalement : on neutralise exactement ce qu'il signalerait.
+  final candidats = <({int start, int end})>[
+    for (final m in _formeLitterale.allMatches(text))
+      (start: m.start, end: m.end),
+    for (final m in _formeJetonSeparateur.allMatches(text))
+      (start: m.start, end: m.end),
+    for (final m in _formeJetonCrochetFermantPerdu.allMatches(text))
+      (start: m.start, end: m.end),
+  ]..sort((a, b) => a.start.compareTo(b.start));
   final trouves = <({int start, int end})>[];
   var i = 0;
-  for (final m in _formeLitterale.allMatches(text)) {
+  var fin = 0;
+  for (final m in candidats) {
+    if (m.start < fin) continue;
     while (i < entites.length && entites[i].end <= m.start) {
       i++;
     }
     if (i < entites.length && entites[i].start < m.end) continue;
-    trouves.add((start: m.start, end: m.end));
+    trouves.add(m);
+    fin = m.end;
   }
   return trouves;
 }

@@ -27,8 +27,14 @@ Future<Dossier> _dossierAvecJetons() async {
 /// travers des `[LITTERAL_n]` ou des jetons émis.
 void _verifie(RedactResult r, Dossier d, String texte) {
   final oracle = _oracle(texte);
-  expect(r.maskedText.contains('[LITTERAL_'), oracle.isNotEmpty,
-      reason: 'texte : $texte → ${r.maskedText}');
+  // Sens de la sécurité : un passage que l'oracle apparie est toujours
+  // protégé. Pas la réciproque depuis P2-654 : une forme de jeton déformé
+  // (`[NOM_1` sans crochet fermant, `[NOM-1]`) est aussi neutralisée sans
+  // qu'aucun jeton du dossier ne la reconnaisse.
+  if (oracle.isNotEmpty) {
+    expect(r.maskedText, contains('[LITTERAL_'),
+        reason: 'texte : $texte → ${r.maskedText}');
+  }
   expect(r.warnings.any((w) => w.contains('en clair')), isFalse);
   expect(d.restore(r.maskedText), texte);
 }
