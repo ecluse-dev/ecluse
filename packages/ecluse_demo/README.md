@@ -190,3 +190,13 @@ sur disque. Un hôte autre que la machine locale, une requête sans en-tête
 démo refuse lui aussi une requête sans `Host`, et sert sa page avec
 `X-Frame-Options: DENY` et `Content-Security-Policy: frame-ancestors
 'none'` : elle ne peut pas être encadrée par un autre site.
+
+## Fil rouge (P2-634, décision 139)
+
+`dart run bin/fil_rouge.dart` rejoue sans réseau, sur un texte fictif et avec
+une réponse simulée, les six étapes que verrait un premier client : texte,
+aperçu, envoi, restauration, rapport DPO, export AIPD. Chaque étape affiche ce
+qui s'est passé (comptes, jamais une valeur), la mesure de référence déjà
+publiée avec son chemin et sa réserve, et la ligne de `LIMITES.md` qui dit ce
+qu'elle ne garantit pas. Code de sortie 1 si une valeur détectée figure dans un
+export ou si la restauration est incomplète.

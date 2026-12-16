@@ -6,6 +6,7 @@ export 'src/apercu_store.dart';
 export 'src/client_simule.dart';
 export 'src/demarrage.dart';
 export 'src/exemples_medico_social.dart';
+export 'src/fil_rouge.dart';
 export 'src/llm_catalogue.dart';
 export 'src/llm_client.dart';
 export 'src/llm_settings.dart';
