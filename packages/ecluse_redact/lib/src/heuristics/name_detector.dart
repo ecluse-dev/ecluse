@@ -114,8 +114,13 @@ final class NameDetector implements EntityDetector {
   /// Latin-1 (À-Ö, Ø-Þ : Á, Ñ, Ø, Æ…) et le Latin étendu A (Œ, Ł, Ş, Ž…) ; les
   /// lettres suivantes couvrent aussi le Latin étendu additionnel (vietnamien,
   /// P2-33).
-  static const String _cap =
-      r"[A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽ][\wÀ-ſḀ-ỿ'’-]*";
+  static const String _cap = "[$_majuscules][\\wÀ-ſḀ-ỿ'’-]*";
+
+  /// Contenu d'une classe de majuscules initiales (Latin-1 et Latin étendu A),
+  /// partagé avec les gardes de [_contexteApres] : « Łukoszewin » et
+  /// « Şahinoğlu » étaient vus par [_cap] mais pas par ces gardes (P2-619).
+  static const String _majuscules =
+      'A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽ';
 
   /// Particules d'un nom (« de la Fontaine », « Van Der Berg », « Le Gall »,
   /// « d'Angelo »), en minuscules **ou** capitalisées, chaînables. Une
@@ -703,32 +708,103 @@ final class NameDetector implements EntityDetector {
   /// Début de « à la demande de », pour [_motDeContexteEstUnNom] (P2-228).
   static final RegExp _demandeDe = RegExp('^[Àà]$_h+la$_h+demande$_h+de');
 
-  /// Participes passés qui suivent l'auxiliaire « a » (P2-613) : toute forme en
-  /// « -é » (« demandé », « refusé », « été ») et une liste fermée de participes
-  /// irréguliers courants. Écrite par le projet d'après la langue, **pas** à
-  /// partir des corpus. Un participe hors de cette forme (« a lieu », « a
-  /// besoin ») n'arme pas la règle : « Réunion a lieu » n'est pas lu.
-  static const String _participe = '(?:[a-zà-ÿ]{2,}é|dit|fait|pris|mis|vu|eu|'
-      'écrit|appris|reçu|voulu|pu|su|rendu|entendu|perdu|attendu|répondu|'
-      'promis|permis|repris|remis|ouvert|offert|découvert|souffert|conclu|'
-      'décidé|suivi|choisi|fini|parti|sorti|reparti)';
+  /// Participes passés qui suivent l'auxiliaire (P2-613, étendus par P2-619) :
+  /// toute forme en « -é » (« demandé », « refusé », « été », aussi accordée
+  /// « demandée », en capitales « DEMANDÉ ») et une
+  /// liste fermée de participes irréguliers courants, accordés ou non. Écrite
+  /// par le projet d'après la langue, **pas** à partir des corpus. Un participe
+  /// hors de ces formes (« a lieu », « a besoin ») n'arme pas la règle :
+  /// « Réunion a lieu » n'est pas lu.
+  static const String _participe = '(?:(?:(?:[a-zà-ÿ]{2,}|[A-ZÀ-Þ]{2,})(?:é|É)|'
+      'dit|fait|pris|mis|vu|eu|écrit|appris|reçu|voulu|pu|su|rendu|entendu|'
+      'perdu|attendu|répondu|promis|permis|repris|remis|ouvert|offert|'
+      'découvert|couvert|souffert|conclu|suivi|choisi|fini|parti|sorti|reparti|'
+      // P2-619 : participes irréguliers du deuxième et du troisième groupe.
+      'dû|lu|bu|cru|vécu|survécu|couru|ri|souri|dormi|vomi|tenu|retenu|'
+      'maintenu|soutenu|contenu|obtenu|venu|revenu|devenu|parvenu|intervenu|'
+      'survenu|convenu|prévenu|appartenu|craint|plaint|peint|atteint|éteint|'
+      'joint|rejoint|feint|teint|connu|reconnu|paru|apparu|disparu|plu|déplu|'
+      'valu|mordu|vendu|tendu|étendu|descendu|défendu|répandu|prétendu|'
+      'confondu|cuit|conduit|produit|réduit|traduit|construit|détruit|'
+      'instruit|inclus|exclu|résolu|aperçu|conçu|déçu|perçu|admis|commis|'
+      'omis|soumis|transmis|compris|surpris|entrepris|suffi|nui|menti|senti|'
+      'servi|fui|enfui|haï|accueilli|cueilli|recueilli|saisi|établi|rempli|'
+      'mort|né)(?:e|s|es)?)';
+
+  /// Auxiliaire « avoir » (« Garmondin a refusé », « avait demandé », « ont
+  /// refusé » pour des noms coordonnés). « A » en capitale compte (« Garmondin A
+  /// demandé »).
+  static const String _auxiliaireAvoir =
+      '(?:[Aa]|avait|aurait|aura|eut|ont|avaient|auront|auraient)';
+
+  /// Auxiliaire « être » : lu seulement devant un verbe qui se conjugue avec
+  /// lui ([_participeEtre], « est venu », « est tombé »). Le passif (« est
+  /// transmis », « est hospitalisé ») n'est pas lu : « Le Tri est fermé », « La
+  /// Mairie est informée » en seraient des faux positifs en nombre (`LIMITES.md`,
+  /// PN6).
+  static const String _auxiliaireEtre =
+      '(?:est|était|sera|serait|sont|étaient|seront|seraient)';
+
+  /// Verbes qui se conjuguent avec « être » au passé composé, accordés ou non.
+  static const String _participeEtre =
+      '(?:(?:venu|revenu|devenu|intervenu|parvenu|survenu|tombé|arrivé|entré|'
+      'rentré|retourné|resté|décédé|allé|monté|descendu|passé|parti|reparti|'
+      'sorti|ressorti|apparu|disparu|né|mort)(?:e|s|es)?)';
+
+  /// Pronoms et particules devant l'auxiliaire : « lui a demandé », « nous a
+  /// appelé », « n'a pas », « ne l'a pas dit ».
+  static const String _cliticsAvant =
+      "(?:(?:ne|lui|leur|nous|vous|me|te|le|la|les|y|en)$_h+|[nmtlNMTL]['’])*";
+
+  /// Adverbes et mots de négation que la langue place entre l'auxiliaire et le
+  /// participe (« a bien reçu », « n'a pas demandé », « a déjà refusé »).
+  static const String _adverbes =
+      '(?:$_h+(?:pas|plus|jamais|rien|point|guère|bien|déjà|encore|toujours|'
+      'aussi|enfin|vraiment|souvent|trop|tout|même|ensuite|finalement|'
+      'seulement|simplement|longtemps|depuis|immédiatement))*';
+
+  /// Verbes qui portent un infinitif : « Garmondin va demander », « doit
+  /// partir », « vient de refuser ». L'infinitif est lu par sa terminaison.
+  static const String _modalEtInfinitif =
+      '(?:va|vont|allait|doit|doivent|devait|peut|peuvent|pouvait|veut|'
+      'voulait|vient|venait)$_h+(?:de$_h+)?'
+      '[a-zà-ÿ]{2,}(?:er|ir|re|oir)';
 
   /// Patronyme seul sujet de « a » + participe passé : « a confirmé » (P2-220),
   /// puis « a demandé », « a refusé », « a été »… (P2-613, décision 132 du
   /// mainteneur : « Nom a demandé » et « …a dit que Nom a refusé » restaient
-  /// en clair à 100 %, mesures #997 et #1004). Un seul mot : devant un verbe, un
-  /// mot capitalisé précédé d'un autre mot capitalisé est trop souvent une
+  /// en clair à 100 %, mesures #997 et #1004), enfin les formes restées en
+  /// clair d'après la sonde de #1016 (P2-619) : autres auxiliaires (« est
+  /// venu », « avait demandé », « s'est plaint »), négation et adverbe
+  /// intercalés, pronom devant l'auxiliaire, un saut de ligne, « va » +
+  /// infinitif, noms coordonnés (« Garmondin et Pruvostel ont refusé »,
+  /// « Garmondin – Pruvostel a refusé »), nom entre guillemets ou parenthèses,
+  /// « qu'Garmondin a refusé ». Un seul mot : devant un verbe, un mot
+  /// capitalisé précédé d'un autre mot capitalisé est trop souvent une
   /// structure (« Service Qualité a confirmé »). Le verbe n'est jamais masqué. Si
   /// l'unité commence par une particule en minuscule (« de ARS a été »), la
   /// particule est retirée **après** les gardes (« Restos du Cœur a demandé »,
   /// « Madame le Maire a été » restent en clair) et sauf pour « a confirmé »,
   /// dont le comportement est celui de P2-220 (défaut vu pendant P2-613).
   ///
+  /// Groupes nommés : `sujet` (le nom devant le verbe) et `premier` (un nom
+  /// coordonné avant lui, facultatif). Le présent (« Garmondin demande ») n'est
+  /// pas lu : aucun verbe n'est reconnu sans lexique (`LIMITES.md`, PN6).
+  ///
   /// Coût assumé au titre du principe 0 : un mot capitalisé en début de phrase
   /// qui n'est pas un nom de personne et que les listes de mots outils et de
   /// rôles ne connaissent pas est masqué (mesuré sur quatre corpus, voir la PR).
   static final RegExp _contexteApres = RegExp(
-    "(?<![\\wÀ-ÿ'’-])($_unite)$_h+a$_h+$_participe(?![\\wÀ-ÿ])",
+    "(?:(?<![\\wÀ-ÿ'’-])|(?<=[Qq]u['’]))"
+    '(?:(?<premier>$_unite)(?:$_h*[&/]$_h*|$_h+(?:et|ou|[–—-])$_h+))?'
+    "(?<sujet>$_unite)[)»\"”]?(?:(?<=[\\wÀ-ÿ'’-]{3})\\.)?"
+    '(?:$_h*,$_h*(?:lui|elle|eux|elles)$_h*,)?'
+    '$_blancOuSaut'
+    '(?:$_cliticsAvant$_auxiliaireAvoir$_adverbes$_blancOuSaut$_participe|'
+    '$_cliticsAvant$_auxiliaireEtre$_adverbes$_blancOuSaut$_participeEtre|'
+    "(?:ne$_h+)?(?:s['’]|se$_h+)$_auxiliaireEtre$_adverbes$_blancOuSaut"
+    '$_participe|'
+    '$_cliticsAvant$_modalEtInfinitif)(?![\\wÀ-ÿ])',
   );
 
   /// Mots que ces tournures n'introduisent jamais comme nom de personne :
@@ -1113,6 +1189,75 @@ final class NameDetector implements EntityDetector {
     // cas était déjà en clair avant P2-220, et le sur-masquage d'un organisme
     // est le plus fréquent (`LIMITES.md`).
     return m != null;
+  }
+
+  /// Verbe conjugué au pluriel, pour [_candidatsContexte].
+  static final RegExp _verbePluriel = RegExp(
+    '(?<![\\wÀ-ÿ])(?:ont|avaient|auront|auraient|sont|étaient|seront|'
+    'seraient|vont|doivent|peuvent)(?![\\wÀ-ÿ])',
+  );
+
+  /// Second mot d'une raison sociale (« FABRE et Associés ») : jamais un nom de
+  /// personne.
+  static const Set<String> _suffixesDeRaisonSociale = {
+    'associés', 'associées', 'fils', 'frères', 'cie', 'compagnie',
+    'partenaires', //
+  };
+
+  /// Candidats d'une tournure de contexte : pour chaque correspondance de [re],
+  /// l'unité lue et sa position. Pour [_contexteApres], un nom coordonné devant
+  /// le sujet (« Garmondin et Pruvostel ont refusé ») est un second candidat,
+  /// soumis aux mêmes gardes que le sujet (P2-619).
+  static Iterable<(RegExpMatch, String, int)> _candidatsContexte(
+    RegExp re,
+    bool avant,
+    String text,
+  ) sync* {
+    for (final match in re.allMatches(text)) {
+      final groupe = match.group(0)!;
+      if (avant) {
+        final unite = match.group(1)!;
+        yield (match, unite, match.start + groupe.indexOf(unite));
+        continue;
+      }
+      final premier = match.namedGroup('premier');
+      final sujet = match.namedGroup('sujet')!;
+      final debut = groupe.indexOf(sujet, premier?.length ?? 0);
+      // Un verbe au pluriel exige deux noms (« Garmondin et Pruvostel ont
+      // refusé ») : « Associés ont écrit » n'est pas lu. Et « FABRE et Associés »
+      // est une raison sociale, pas deux personnes.
+      if (premier == null &&
+          _verbePluriel.hasMatch(groupe.substring(debut + sujet.length))) {
+        continue;
+      }
+      if (premier != null) yield (match, premier, match.start);
+      if (premier != null &&
+          _suffixesDeRaisonSociale.contains(sujet.toLowerCase())) {
+        continue;
+      }
+      yield (match, sujet, match.start + debut);
+    }
+  }
+
+  /// Civilités et titres : « Madame le Maire a été informée » reste une
+  /// structure, pas un nom précédé d'un rôle.
+  static const Set<String> _civilitesEtTitres = {
+    'madame', 'monsieur', 'mademoiselle', 'mesdames', 'messieurs',
+    'mesdemoiselles', 'maitre', 'docteur', 'professeur', 'mme', 'mmes',
+    'mlle', 'mlles', 'mr', 'dr', 'pr', 'me', //
+  };
+
+  /// Vrai si le mot capitalisé qui précède [debut] est un mot de rôle
+  /// (« Infirmière Garmondin a refusé ») ou « Chez » (« Chez Garmondin a été
+  /// constaté… ») : ce n'est pas une structure à deux mots (P2-619).
+  static bool _precedeParRoleOuChez(String text, int debut) {
+    final avant = text.substring(debut > 40 ? debut - 40 : 0, debut);
+    final m = RegExp("([$_majuscules][\\wÀ-ÿ'’-]*)$_h+\$").firstMatch(avant);
+    if (m == null) return false;
+    final mot = m.group(1)!;
+    return mot == 'Chez' ||
+        (_estMotDeRole(mot) &&
+            !_civilitesEtTitres.contains(_foldAccents(mot.toLowerCase())));
   }
 
   /// Forme du référentiel des communes : sans accent, en capitales, ponctuation
@@ -2690,9 +2835,10 @@ final class NameDetector implements EntityDetector {
       (_contexteAvant, true),
       (_contexteApres, false)
     ]) {
-      for (final match in re.allMatches(text)) {
-        var unite = match.group(1)!;
-        var start = match.start + match.group(0)!.indexOf(unite);
+      for (final (match, uniteLue, debutLu)
+          in _candidatsContexte(re, avant, text)) {
+        var unite = uniteLue;
+        var start = debutLu;
         // Mot de rôle suivi d'un nom (« l'entretien avec Tante Quenelle ») :
         // seul le nom est candidat, le rôle reste lisible (P2-227).
         final premier = _ecart.firstMatch(unite);
@@ -2713,18 +2859,19 @@ final class NameDetector implements EntityDetector {
         if (!avant &&
             (_articlesCapitalises.contains(unite.split(_ecart).first) ||
                 RegExp("^[Ll]['’]").hasMatch(unite) ||
-                _precedeParMotCapitalise(text, start))) {
+                (_precedeParMotCapitalise(text, start) &&
+                    !_precedeParRoleOuChez(text, start)))) {
           continue;
         }
         // P2-613 : une particule en minuscule en tête (« de ARS a été ») n'est
         // pas masquée avec le nom, sauf pour « a confirmé » (comportement de
         // P2-220, inchangé). Les gardes ci-dessus ont lu l'unité entière ; les
         // contrôles qui dépendent du nom seul sont refaits sur le nom retiré.
-        final sansParticule = RegExp('^[A-ZÀ-ÖØ-Þ]').hasMatch(unite);
+        final sansParticule = RegExp('^[$_majuscules]').hasMatch(unite);
         if (!avant &&
             !RegExp('confirm[ée]\$').hasMatch(match.group(0)!) &&
             !sansParticule) {
-          final majuscule = RegExp('[A-ZÀ-ÖØ-Þ]').firstMatch(unite);
+          final majuscule = RegExp('[$_majuscules]').firstMatch(unite);
           if (majuscule == null) continue;
           start += majuscule.start;
           unite = unite.substring(majuscule.start);

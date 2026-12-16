@@ -41,7 +41,9 @@ void main() {
     'Dr Martin\nSecretaire de séance.': 'Secretaire',
     // Un nom n'est jamais prolongé au-delà de la fin de sa ligne : « Mme Marie⏎Dupont »
     // masque « Marie » (limite documentée, voir LIMITES.md).
-    'Mme Marie\nDupont est venue.': 'Dupont',
+    // P2-619 : « Dupont est venue » est désormais lu (« est » + verbe d'état
+    // avec « être ») ; le cas reste en clair avec un présent, non lu.
+    'Mme Marie\nDupont arrive demain.': 'Dupont',
     'Dr\nDans le service': 'Dans le service',
     'Prénom :\nNom :': 'Nom',
   };
