@@ -54,8 +54,8 @@ void main() {
       ('Claire LE FORT Pour info.', 'Pour'),
       ('Claire LE FORT Elle est venue.', 'Elle'),
       // Ni virgule, ni saut de ligne : le mot n'est pas « collé ».
-      ('Claire LE FORT, Dupont est venue.', 'Dupont'),
-      ('Claire LE FORT\nDupont est venue.', 'Dupont'),
+      ('Claire LE FORT, Dupont arrive.', 'Dupont'),
+      ('Claire LE FORT\nDupont arrive.', 'Dupont'),
     ]) {
       test(texte.replaceAll('\n', '⏎'), () => intact(texte, mot));
     }
