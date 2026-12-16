@@ -2305,3 +2305,16 @@ restent révisables par le mainteneur.
     8. La réorientation est finie quand la démo enchaîne sans accroc texte → aperçu → envoi → restauration → rapport
        DPO → export AIPD, chaque étape avec sa mesure et ses limites écrites.
 
+140. **Nuit du 16 décembre, 4 h 45 (décision du pilote, révisable).**
+    - #1039 (P2-630) fusionnée : sonde « rien de bloquant », 0 régression, 0 refus nouveau ; les 4 refus bénins de #1034
+      sont levés.
+    - #1037 (P2-619) fusionnée malgré le verdict « à arbitrer » de la sonde : 0 régression, 0 restauration fausse ; les
+      faux positifs nouveaux (famille « rôle + mot capitalisé », étiquettes suivies de leur donnée) sont du sur-masquage,
+      accepté au titre du principe 0. Les 6 fuites anciennes restées en clair et cette famille sont documentées par P2-645.
+      CI relancée une fois pour le test de coût instable `cout_helper_test`, puis verte.
+    - #1040 (P2-631) fusionnée : le « 0 sur 30 » publié par #1033 était un artefact de comptage ; la valeur juste est
+      9 sur 30, sur-masquage (le jeton avale le mot suivant), pas une fuite. Pas de correction prioritaire (décision 139).
+    - #1041 (P2-632) fusionnée bien qu'ouverte en brouillon « bloqué » : l'hôte publicsuffix.org refusé n'a rien changé de
+      mesurable (chiffres de Presidio identiques à l'ancien rejeu), et la phrase « 0/480 » de `bench/COMPARATIF.md` était
+      fausse sur main. L'écart de 0 à 11 documents sur 480 est mesuré par P2-646.
+
