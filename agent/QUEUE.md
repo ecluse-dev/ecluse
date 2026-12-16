@@ -712,6 +712,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-642 | humain | Test de lecture du rapport DPO par le mainteneur « comme un DPO » ; ce qui n'est pas compris devient une fiche (décision 139) | P2-641 | à faire |
 | P2-643 | spec | Chiffrement de la table de correspondance : menaces, clé (origine, durée de vie, stockage), algorithme, dépendance éventuelle, effet sur la démo et `ecluse_mcp` (décision 139) | P2-630 | à faire |
 | P2-644 | mesure | Audit de fuites (skill revue-fuites) du journal d'audit, de l'export AIPD, du rapport DPO et de la démo après P2-637 à P2-641 : aucune valeur détectée ne sort (décision 139) | P2-641 | à faire |
+| P2-645 | doc | `LIMITES.md` : lister une à une les 6 formes de « nom seul devant un verbe » restées en clair après P2-619 (#1037) et la famille de faux positifs « rôle + mot capitalisé » (Sociale, Traitant…) (décision 140) | P2-619 | à faire |
+| P2-646 | mesure | Témoin sans donnée personnelle du comparatif : trouver quel commit fait passer Écluse de 0/480 à 11/480 documents masqués à tort (rejeu par commit, `Ecluse.redact`), sans rien corriger (décision 140) | P2-632 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4814,4 +4816,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-643 (agent C ; `agent/specs/P2-643.md`, aucun code) : la spec propose au plus deux options avec leur coût ; le mainteneur tranche avant tout code.
 - P2-644 (agent C ; mesure seulement) : fini quand les voies de sortie listées sont auditées et le résultat écrit dans la PR.
 - Fuites de détection rares (décision 139, point 6) : agent B seul, une tâche à la fois, seulement pour une fuite mesurée sur au moins 1 % des documents d'un corpus ; P2-619 se termine.
+
+### P2-645 et P2-646 (décision 140)
+
+- P2-645 (agent A ; `LIMITES.md` seulement) : fini quand chacune des 6 formes encore en clair a sa ligne (phrase synthétique type, sortie), et que la famille « rôle + mot capitalisé » est décrite avec son taux mesuré par la sonde de #1037 (6 sur 12 hors patronymes INSEE).
+- P2-646 (agent B ; `bench/` seulement, aucune ligne de `packages/`) : fini quand le ou les commits responsables sont nommés avec, pour chacun, le nombre de documents du témoin masqués à tort avant et après ; aucune correction.
 
