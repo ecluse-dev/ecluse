@@ -1025,6 +1025,10 @@ final class _Open implements PdfOpenDocument {
     // Motif de pavage cité par la page (P2-620) : un nom de motif non
     // résolu pèse alors au moins [_tilingPaintTokens].
     var tilingCited = false;
+    // Opérations du contenu de la page relevées par le curseur pour les
+    // motifs de pavage (P2-629) : remplissages qui exécutent vraiment une
+    // cellule, par nom de motif ; null si aucun n'a été relevé.
+    _ContentOps? pageFillOps;
     int sizeOf(CosStream stream) => sizes[stream] ?? 0;
     void colorStreams(
         _ColorRole role, CosObject? entry, CosDictionary resources) {
@@ -1215,6 +1219,7 @@ final class _Open implements PdfOpenDocument {
               fillOpsRead = true;
               fillOps = _contentOps(content,
                   glyphsFill: _glyphsFillIn(cos, resources));
+              if (depth == 0) pageFillOps = fillOps;
             }
             final paints = content == null
                 ? 1
@@ -1466,7 +1471,21 @@ final class _Open implements PdfOpenDocument {
       shadingCost += value * _shCost(resources, key, shFallback);
     }
     for (final MapEntry(:key, :value) in contentPaintNames.entries) {
-      shadingCost += value * _paintCost(resources, key, paintFallback);
+      // Motif de pavage (P2-629) : seuls les remplissages qui exécutent la
+      // cellule, relevés par le curseur, pèsent un remplissage de pavage ;
+      // les autres peintures relevées sont des affichages en police sans
+      // contours, qui parcourent la cellule ([tilingTextColorCost]).
+      final fillOps = pageFillOps;
+      final cell = _tilingCell(resources, key);
+      final cellTokens = cell == null ? null : tokensOf[cell];
+      if (fillOps != null && key != null && cellTokens != null) {
+        final fills = fillOps.fills[key] ?? 0;
+        shadingCost += fills * _tilingPaintTokens +
+            (value > fills ? value - fills : 0) *
+                tilingTextColorCost(cellTokens);
+      } else {
+        shadingCost += value * _paintCost(resources, key, paintFallback);
+      }
     }
     // Comptes sans relevé par nom (aucun ne devrait manquer) : au poids le
     // plus lourd.
@@ -1775,6 +1794,19 @@ final class _Open implements PdfOpenDocument {
     if (group is! CosDictionary) return fallback;
     final w = _shadingWeights[cos.resolve(group[name])];
     return w == null ? fallback : max(_shadingTokens, w);
+  }
+
+  /// Cellule du motif de pavage [name] de [resources] (P2-629) : un flux de
+  /// `/PatternType 1`, comme le lit [_paintCost] ; null sinon.
+  CosStream? _tilingCell(CosObject? resources, String? name) {
+    final cos = _doc.cos;
+    if (name == null || resources is! CosDictionary) return null;
+    final group = cos.resolve(resources['Pattern']);
+    if (group is! CosDictionary) return null;
+    final pattern = cos.resolve(group[name]);
+    if (pattern is! CosStream) return null;
+    final type = cos.resolve(pattern.dictionary['PatternType']);
+    return type is CosInteger && type.value == 1 ? pattern : null;
   }
 
   /// Poids d'une peinture sous le motif [name] de [resources] (P2-617) :
