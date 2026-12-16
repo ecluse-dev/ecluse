@@ -1474,15 +1474,20 @@ final class _Open implements PdfOpenDocument {
       // Motif de pavage (P2-629) : seuls les remplissages qui exécutent la
       // cellule, relevés par le curseur, pèsent un remplissage de pavage ;
       // les autres peintures relevées sont des affichages en police sans
-      // contours, qui parcourent la cellule ([tilingTextColorCost]).
+      // contours, qui parcourent la cellule d'un motif coloré
+      // ([tilingTextColorCost], P2-630).
       final fillOps = pageFillOps;
       final cell = _tilingCell(resources, key);
       final cellTokens = cell == null ? null : tokensOf[cell];
-      if (fillOps != null && key != null && cellTokens != null) {
+      if (fillOps != null &&
+          key != null &&
+          cell != null &&
+          cellTokens != null) {
         final fills = fillOps.fills[key] ?? 0;
         shadingCost += fills * _tilingPaintTokens +
             (value > fills ? value - fills : 0) *
-                tilingTextColorCost(cellTokens);
+                tilingTextColorCost(cell,
+                    (bytes: formBytes[cell], tokens: cellTokens), _doc.cos);
       } else {
         shadingCost += value * _paintCost(resources, key, paintFallback);
       }
