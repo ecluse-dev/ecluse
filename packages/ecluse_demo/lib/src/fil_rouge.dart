@@ -73,8 +73,16 @@ final class ResultatFilRouge {
 /// n'ouvre aucun fichier. Sans elle, une pathologie part en clair et aucun
 /// score de ré-identification n'est calculé (P2-650, décision 142) : la
 /// sortie le dit en tête.
+///
+/// [fuiteDansTexte] et [fuiteDansSortie] : **pour les tests seulement**.
+/// Elles glissent un texte dans `SessionAudit.texte()` ou dans la sortie du
+/// fil rouge avant l'autocontrôle, pour prouver que celui-ci échoue quand une
+/// valeur sort par cette surface (P2-653).
 Future<ResultatFilRouge> jouerFilRouge(
-    {DateTime? jour, EcluseReference? reference}) async {
+    {DateTime? jour,
+    EcluseReference? reference,
+    String? fuiteDansTexte,
+    String? fuiteDansSortie}) async {
   final horloge = jour ?? DateTime.utc(2026, 12, 16, 12);
   const echantillon = noteTransmissionSample;
   final session = SessionAudit(simulee: true, horloge: () => horloge);
@@ -173,6 +181,7 @@ Future<ResultatFilRouge> jouerFilRouge(
       '${r.nonRestaures.length} jeton(s) non restauré(s), '
           'jeton(s) encore présent(s) dans le texte restauré : '
           '${_contientJeton(r.restoredText) ? 'oui' : 'non'}.',
+      if (fuiteDansSortie != null) fuiteDansSortie,
     ],
     mesure: 'Restauration exacte quand le LLM recopie les jetons ; '
         'les déformations d\'un vrai LLM sont l\'objet de P2-635 '
@@ -185,11 +194,34 @@ Future<ResultatFilRouge> jouerFilRouge(
   // 5. Rapport DPO, 6. export AIPD : tirés du journal de la session.
   final dpo = session.rapportDpoHtml();
   final aipd = session.markdown();
-  var valeurs = 0;
-  for (final e in apercu.proposition.entites) {
-    if (e.valeur.length < 3) continue;
-    if (dpo.contains(e.valeur) || aipd.contains(e.valeur)) valeurs++;
-  }
+  final e6 = EtapeFilRouge(
+    numero: 6,
+    titre: 'Export AIPD',
+    constat: [
+      'Récapitulatif Markdown de ${aipd.length} caractères, seuil abaissé '
+          'à ${session.seuil} pour la démonstration.',
+      'Matière première pour une analyse d\'impact à relire : '
+          'rien n\'est attesté.',
+    ],
+    mesure: 'Aucune mesure : l\'export ne dit ni conformité ni niveau de '
+        'risque.',
+    limite: 'LIMITES.md § 8 (journal d\'audit : pas une signature) et '
+        '« Fuites résiduelles » : l\'export ne remplace ni registre ni '
+        'analyse d\'impact.',
+  );
+  // Autocontrôle (P2-653) : toutes les surfaces qui sortent d'Écluse vers un
+  // lecteur : rapport DPO, export Markdown, export texte (`texte()`) et la
+  // sortie du fil rouge elle-même (étapes 1 à 4 et 6, en-tête compris ; l'étape
+  // 5 ne porte que des comptes, elle ne peut rien contenir). Les valeurs
+  // courtes et les fragments comptent. Limite : l'export JSON de l'audit n'est
+  // pas atteignable d'ici sans toucher `SessionAudit` (hors fiche).
+  final texteAipd = session.texte() + (fuiteDansTexte ?? '');
+  final sortieSansE5 = rendreFilRouge(ResultatFilRouge(
+      [e1, e2, e3, e4, e6], true, 0, true,
+      nonCharge: nonCharge));
+  final valeurs = valeursRetrouvees(
+      apercu.proposition.entites.map((e) => e.valeur),
+      [dpo, aipd, texteAipd, sortieSansE5]);
   final autonome = !dpo.contains('<script') &&
       !dpo.contains('http://') &&
       !dpo.contains('https://') &&
@@ -208,24 +240,41 @@ Future<ResultatFilRouge> jouerFilRouge(
         'non documents ; avertissements non journalisés ; relecture par une '
         'référente RGPD non faite).',
   );
-  final e6 = EtapeFilRouge(
-    numero: 6,
-    titre: 'Export AIPD',
-    constat: [
-      'Récapitulatif Markdown de ${aipd.length} caractères, seuil abaissé '
-          'à ${session.seuil} pour la démonstration.',
-      'Matière première pour une analyse d\'impact à relire : '
-          'rien n\'est attesté.',
-    ],
-    mesure: 'Aucune mesure : l\'export ne dit ni conformité ni niveau de '
-        'risque.',
-    limite: 'LIMITES.md § 8 (journal d\'audit : pas une signature) et '
-        '« Fuites résiduelles » : l\'export ne remplace ni registre ni '
-        'analyse d\'impact.',
-  );
-
   return ResultatFilRouge([e1, e2, e3, e4, e5, e6], complete, valeurs, autonome,
       nonCharge: nonCharge);
+}
+
+/// Nombre de [valeurs] retrouvées, en entier ou par fragment, dans au moins
+/// une des [sorties] (P2-653). Pure : aucune valeur n'est écrite nulle part.
+///
+/// Une valeur compte une fois, même retrouvée plusieurs fois. Sont cherchés :
+/// la valeur entière, **quelle que soit sa longueur** (l'ancien seuil de trois
+/// caractères laissait passer une valeur courte), et chacun de ses morceaux de
+/// trois caractères ou plus contenant une lettre (le prénom ou le patronyme
+/// seul fuit autant que le nom complet). Casse ignorée ; la valeur ne doit pas
+/// être collée à une lettre ou à un chiffre, pour qu'un « Li » ne compte pas
+/// dans « Lire ». Limite : une valeur reformatée (un numéro sans espaces) n'est
+/// pas reconnue.
+int valeursRetrouvees(Iterable<String> valeurs, Iterable<String> sorties) {
+  final cibles = [for (final s in sorties) s.toLowerCase()];
+  var n = 0;
+  for (final v in valeurs) {
+    final entiere = v.trim().toLowerCase();
+    if (entiere.isEmpty) continue;
+    final morceaux = entiere
+        .split(RegExp(r'[^\p{L}\p{N}]+', unicode: true))
+        .where((m) =>
+            m.length >= 3 && RegExp(r'\p{L}', unicode: true).hasMatch(m));
+    final motifs = {entiere, ...morceaux};
+    final trouve = motifs.any((m) {
+      final re = RegExp(
+          '(?<![\\p{L}\\p{N}])${RegExp.escape(m)}(?![\\p{L}\\p{N}])',
+          unicode: true);
+      return cibles.any(re.hasMatch);
+    });
+    if (trouve) n++;
+  }
+  return n;
 }
 
 /// Ligne du score de ré-identification : statut, bande et F seulement,
