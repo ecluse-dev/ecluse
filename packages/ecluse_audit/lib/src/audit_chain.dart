@@ -21,7 +21,8 @@ abstract final class AuditChain {
   /// si [engine] est mal formé, si [counts] contient un type inconnu, un
   /// compte négatif ou un compte au-dessus de [compteMaximal], si [reason] est incohérent avec [op] (obligatoire pour
   /// `ingestRefused`, interdit sinon), ou si un `secretsRefused` porte
-  /// autre chose qu'un compte de `secret` d'au moins 1.
+  /// autre chose qu'un compte de `secret` d'au moins 1, ou un `apercuRefus`
+  /// aucun compte.
   static AuditEntry next({
     AuditEntry? previous,
     required DateTime at,
@@ -69,9 +70,14 @@ abstract final class AuditChain {
     if (op == AuditOp.generalisation && cleaned.isEmpty) {
       throw ArgumentError('counts : au moins une généralisation requise');
     }
-    final version = op == AuditOp.generalisation
-        ? auditSchemaVersion
-        : auditSchemaVersionBase;
+    if (op == AuditOp.apercuRefus && cleaned.isEmpty) {
+      throw ArgumentError('counts : au moins un refus requis');
+    }
+    final version = switch (op) {
+      AuditOp.apercuRefus => 4,
+      AuditOp.generalisation => 3,
+      _ => auditSchemaVersionBase,
+    };
     final hashable = AuditEntry(
       version: version,
       seq: previous == null ? 0 : previous.seq + 1,

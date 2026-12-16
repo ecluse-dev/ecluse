@@ -17,7 +17,13 @@ enum AuditOp {
   /// profession, pathologie, date de naissance), P2-446. Ajouté au schéma
   /// version 3 ; ses comptes sont par **dimension et palier**
   /// ([FormesAudit.cleGeneralisation]), jamais par valeur.
-  generalisation('generalisation');
+  generalisation('generalisation'),
+
+  /// Détections refusées par l'utilisateur à l'aperçu (P2-637). Ajouté au
+  /// schéma version 4 ; comptes **par type d'entité** seulement : ni valeur,
+  /// ni position, ni longueur. Un refus laisse la valeur en clair chez le
+  /// tiers : le journal en garde la trace, sans rien dire de la valeur.
+  apercuRefus('apercu_refus');
 
   const AuditOp(this.wire);
 
@@ -51,12 +57,14 @@ enum AuditReason {
 /// Version 3 (P2-446) : opération `generalisation`. La forme canonique ne
 /// change pas non plus : les entrées des versions 1 et 2 restent vérifiables.
 ///
+/// Version 4 (P2-637) : opération `apercu_refus`. Même forme canonique.
+///
 /// [auditSchemaVersion] est la plus haute version **lue**. Une entrée est
 /// écrite à la plus basse version qui la décrit ([auditSchemaVersionBase], 2,
-/// sauf `generalisation`, 3) : les entrées `redact`, `ingest_refused` et
-/// `secrets_refused` gardent donc exactement les octets, et les hachages,
-/// qu'elles avaient avant le schéma 3.
-const int auditSchemaVersion = 3;
+/// sauf `generalisation`, 3, et `apercu_refus`, 4) : les entrées `redact`,
+/// `ingest_refused`, `secrets_refused` et `generalisation` gardent donc
+/// exactement les octets, et les hachages, qu'elles avaient avant le schéma 4.
+const int auditSchemaVersion = 4;
 
 /// Version d'écriture des opérations d'avant le schéma 3.
 const int auditSchemaVersionBase = 2;
@@ -139,6 +147,9 @@ final class AuditEntry {
     }
     if (op.single == AuditOp.generalisation && version < 3) {
       throw const FormatException('generalisation avant le schéma 3');
+    }
+    if (op.single == AuditOp.apercuRefus && version < 4) {
+      throw const FormatException('apercu_refus avant le schéma 4');
     }
     return AuditEntry(
       version: version,

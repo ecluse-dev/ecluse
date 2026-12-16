@@ -56,6 +56,7 @@ final class AuditExport {
     required this.parOperation,
     required this.entites,
     required this.generalisations,
+    required this.refusApercu,
     required this.typesNonReconnus,
     required this.refus,
     required this.moteurs,
@@ -85,6 +86,13 @@ final class AuditExport {
   /// entités. Vide pour un journal sans généralisation : les sorties ne
   /// mentionnent alors rien, et restent identiques à celles d'avant.
   final Map<String, Object> generalisations;
+
+  /// Détections refusées à l'aperçu par type d'entité (P2-637), comptes de
+  /// l'opération `apercu_refus` seulement, masqués sous le seuil. Séparé de
+  /// [entites] : un refus n'est pas un masquage. Vide pour un journal sans
+  /// refus : les sorties ne mentionnent alors rien, et restent identiques à
+  /// celles d'avant.
+  final Map<String, Object> refusApercu;
 
   /// Nombre de clés distinctes de `counts` qui ne sont pas un type connu. Ni
   /// nom ni quantité : un nom libre peut être une valeur, et une somme serait
@@ -125,6 +133,7 @@ final class AuditExport {
         'par_operation': parOperation,
         'entites': entites,
         if (generalisations.isNotEmpty) 'generalisations': generalisations,
+        if (refusApercu.isNotEmpty) 'refus_apercu': refusApercu,
         if (typesNonReconnus > 0) 'types_non_reconnus': typesNonReconnus,
         'refus': refus,
         'moteurs': [for (final m in moteurs) m.toJson()],
@@ -179,6 +188,9 @@ final class AuditExport {
     if (generalisations.isNotEmpty) {
       _liste(
           b, 'Généralisations appliquées (dimension.palier)', generalisations);
+    }
+    if (refusApercu.isNotEmpty) {
+      _liste(b, 'Refus à l\'aperçu par type (laissés en clair)', refusApercu);
     }
     horsJournalDe(titreRubriqueContexte);
 
@@ -270,6 +282,7 @@ abstract final class AuditExporter {
     final parOperation = <String, int>{};
     final entites = <String, int>{};
     final generalisations = <String, int>{};
+    final refusApercu = <String, int>{};
     final refus = <String, int>{};
     final moteurs = <String, String>{}; // moteur -> jour de première entrée
     var changements = 0;
@@ -278,7 +291,11 @@ abstract final class AuditExporter {
       parOperation[e.op.wire] = (parOperation[e.op.wire] ?? 0) + 1;
       // Les comptes d'une généralisation sont des `dimension.palier`, pas des
       // types d'entité : ils ne se mélangent pas aux entités détectées.
-      final cible = e.op == AuditOp.generalisation ? generalisations : entites;
+      final cible = switch (e.op) {
+        AuditOp.generalisation => generalisations,
+        AuditOp.apercuRefus => refusApercu,
+        _ => entites,
+      };
       for (final c in e.counts.entries) {
         cible[c.key] = (cible[c.key] ?? 0) + c.value;
       }
@@ -321,6 +338,10 @@ abstract final class AuditExporter {
         for (final e in generalisations.entries)
           if (FormesAudit.generalisationsConnues.contains(e.key))
             e.key: e.value,
+      }, seuil),
+      refusApercu: _masqueTout({
+        for (final e in refusApercu.entries)
+          if (_typesConnus.contains(e.key)) e.key: e.value,
       }, seuil),
       typesNonReconnus:
           entites.keys.where((k) => !_typesConnus.contains(k)).length,
