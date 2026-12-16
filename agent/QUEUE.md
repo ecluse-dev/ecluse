@@ -692,11 +692,15 @@ tâches copiées ici sont prises par l'agent.
 | P2-622 | mesure | Régénérer `bench/ETAT.md` depuis `main` : 25 écarts relevés par `controle_etat.py` (faux accords 59 → 60, « autre : nom 1/5000 », flou adversarial, section sur-masquage accepté…), chacun expliqué | P2-617 | fusionnée |
 | P2-623 | mesure | Nom de famille seul après son verbe ou au milieu de la phrase (« …attendait Nom au guichet », 80/80 en clair, PN5 de LIMITES.md) : coût en faux positifs d'une règle candidate, sans la livrer | P2-614 | fusionnée |
 | P2-624 | mesure | Versionner dans `bench/` le générateur des 6 pages PDF mixtes de la sonde de #1014 et des formes de #1009, pour rejouer les durées sans la sonde | P2-617 | fusionnée |
-| P2-625 | mesure | Mesurer deux détecteurs ouverts (GLiNER2-PII, OpenAI Privacy Filter) sur le corpus français d'Écluse, surtout les noms, hors bibliothèque (décision 136 du mainteneur, veille P1) | P2-622 | à faire |
+| P2-625 | mesure | Mesurer deux détecteurs ouverts (GLiNER2-PII, OpenAI Privacy Filter) sur le corpus français d'Écluse, surtout les noms, hors bibliothèque (décision 136 du mainteneur, veille P1) | P2-622 | humain (réseau) |
 | P2-626 | doc | README : ce qu'Écluse fait que les détecteurs génériques gratuits ne font pas (identifiants FR validés, mesure publiée, restauration, traçabilité) ; corriger la ligne périmée de LIMITES.md sur l'établissement à type en minuscules après remesure (décision 136, veille P2) | P2-614 | fusionnée |
 | P2-627 | spec | Correspondance entre les onze fiches du guide CNIL-HAS « IA en contexte de soins » (nov. 2026) et les fonctions d'Écluse : ce qui est couvert, en partie, pas du tout (décision 136, veille P3) | P2-614 | fusionnée |
 | P2-628 | spec | `ecluse_mcp` : filtrer avant et après chaque appel d'outil MCP, et connecteur pour une passerelle LLM ; menaces et limites (décision 136, veille P5) | P2-614 | fusionnée |
 | P2-629 | code | PDF : 2 refus nouveaux de #1027 sur des constructions bénignes (1 000 remplissages hachurés × 100 pages ; 8 000 `Tj` par page sous un remplissage de pavage × 30 pages) : peser le texte et les remplissages sous pavage selon la cellule réellement peinte (sonde de #1027) | P2-620 | fusionnée |
+| P2-630 | code | PDF : 4 refus nouveaux de #1034 : texte sous pavage non coloré (PaintType 2, cellule pesée mais non parcourue) et texte sous pavage coloré à cellule de 200 rectangles (sonde de #1034) | P2-629 | à faire |
+| P2-631 | mesure | Remesurer sur `main` le jeton d'établissement qui avale le mot suivant après un type seul (« dans l'IME jeudi »), dernière ligne de P2-478 non remesurée (proposition de A, #1033) | P2-626 | à faire |
+| P2-632 | mesure | Rejouer le comparatif avec Presidio (`bench/COMPARATIF.md`) sur `main` et la dernière version de Presidio, avant toute publication de l'article comparatif | P2-626 | à faire |
+| P2-633 | humain | Relire le PDF du guide CNIL-HAS contre `agent/specs/P2-627.md` (lecture partielle par l'agent : annexes et fiche 4) avant toute citation publique | P2-627 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4779,4 +4783,11 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 ### P2-629 (décision 137)
 
 - P2-629 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge) : fini quand les cas S07 et T16 de la sonde de #1027 sont lus, que le pavage à cellule vide de P2-620 et les formes hostiles de #1009, #1014 et #1020 restent refusés avec motif en moins de 2 s, et que les 46 PDF sains et 25 formulaires gardent leur verdict (décision 118 : aucun refus actuel ne devient une lecture lente).
+
+### P2-630 à P2-633 (décision 138)
+
+- P2-630 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge) : fini quand les 4 constructions bénignes de la sonde de #1034 sont lues, que S07, T16, le pavage à cellule vide et les formes hostiles connues gardent leur verdict de `main` (refus en moins de 2 s), et que les 46 sains et 25 formulaires sont inchangés. Une cellule de pavage non parcourue par la bibliothèque ne doit pas être pesée, mais aucune cellule parcourue ne doit être oubliée.
+- P2-631 (agent A ; `bench/`, aucune ligne de `packages/`) : fini quand le compte est publié sur le corpus de P2-478 (graine 42, `Ecluse.redact`) dans la PR, et la ligne correspondante de LIMITES.md mise à jour.
+- P2-632 (agent A ; `bench/`, `bench/COMPARATIF.md`) : fini quand le comparatif est rejoué sur `main` avec la version de Presidio installable par pip, versions notées, chiffres avant/après et écarts expliqués ; aucune publication.
+- P2-633 (mainteneur) : relecture humaine.
 
