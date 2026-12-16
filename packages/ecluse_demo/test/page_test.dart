@@ -45,6 +45,19 @@ void main() {
     expect(select, isNot(contains('secret')));
   });
 
+  test('l\'avertissement de refus s\'affiche avant l\'envoi (P2-639)', () {
+    final m = RegExp(r'<div[^>]*id="apercu-avertissement"[^>]*>')
+        .firstMatch(html)!
+        .group(0)!;
+    expect(m, contains('role="alert"'));
+    expect(m, contains('hidden'));
+    // L'avertissement précède le bouton d'envoi dans la page.
+    expect(html.indexOf('id="apercu-avertissement"'),
+        lessThan(html.indexOf('id="apercu-envoyer"')));
+    // Il vient du serveur (types et nombres), pas d'un texte écrit côté page.
+    expect(html, contains('data.avertissement'));
+  });
+
   test('aucune ressource externe (police, script, image distants)', () {
     expect(html, isNot(matches(RegExp(r'(src|href)="https?://'))));
   });

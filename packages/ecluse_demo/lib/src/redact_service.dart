@@ -317,6 +317,24 @@ final class RedactService {
         decision: decision, riskReference: ref, dossier: e.dossier);
   }
 
+  /// Ce que [decision] laisserait en clair chez le tiers : types et nombres
+  /// de détections refusées, jamais une valeur (P2-638, affiché par la page
+  /// avant l'envoi, P2-639). `null` si rien n'est refusé. Ne consomme pas
+  /// l'aperçu. Mêmes refus que l'envoi pour une décision invalide.
+  ///
+  /// Prudence : une détection refusée puis recouverte par un ajout manuel est
+  /// bel et bien masquée à l'envoi, mais reste comptée ici. L'avertissement
+  /// peut donc surestimer, jamais sous-estimer.
+  AvertissementRefus? avertissementApercu(
+    String apercuId,
+    DecisionApercu decision,
+  ) {
+    final e = apercus.consulte(apercuId);
+    if (e == null) throw const ApercuException(_apercuInconnu);
+    _verifieDecision(e.proposition, decision);
+    return Apercu.avertissement(e.proposition, decision);
+  }
+
   static const String _apercuInconnu =
       'aperçu inconnu, expiré ou déjà utilisé : refaire l\'aperçu';
 
