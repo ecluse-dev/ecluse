@@ -745,7 +745,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-675 | code | Nom seul derrière « de » / « avec », toutes casses (famille F5 de P2-660 : jusqu'à 5,3 %), dans le respect de la décision 136 (décision 153) | P2-660 | à faire |
 | P2-676 | code | Nom d'un mot en minuscules ou capitales derrière le pronom « me » (famille F1 de P2-660 : 5,2 %) (décision 153) | P2-660 | à faire |
 | P2-677 | mesure | Attaque du dossier de preuve de la démo (P2-667) : contenu du zip (aucune valeur détectée), noms d'entrées, tailles, téléchargement depuis une autre origine ; aucune correction (décision 153) | P2-667 | à faire |
-| P2-678 | mesure | Audit de fuites du paquet `ecluse_ner` et de `ecluse_reference` (messages d'exception, toString, sorties console, journaux) avec la skill revue-fuites ; aucune correction (décision 153) | P2-669 | à faire |
+| P2-678 | mesure | Audit de fuites du paquet `ecluse_ner` et de `ecluse_reference` (messages d'exception, toString, sorties console, journaux) avec la skill revue-fuites ; aucune correction (décision 153) | P2-669 | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
