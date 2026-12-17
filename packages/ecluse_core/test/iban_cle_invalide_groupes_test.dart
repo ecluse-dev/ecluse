@@ -70,4 +70,62 @@ void main() {
     expect(detecteur.ecartes("L'IBAN $compact a été refusé."), isEmpty);
     expect(detecteur.ecartes("L'IBAN $trois a été refusé."), isEmpty);
   });
+
+  group('P2-672, reprise : ce qui suit le dernier groupe de deux caractères',
+      () {
+    const iban = 'FR11 526 018 159 083 016 613 186 09';
+
+    test('un téléphone collé derrière est rattaché à l\'IBAN', () {
+      for (final suite in [
+        ' 06 28 80 80 74',
+        '\n06 28 80 80 74',
+        '\u00A006.28.80.80.74',
+        '-06-28-80-80-74',
+        ' 03 1958',
+      ]) {
+        final e = detecteur.detect('$iban$suite');
+        expect(e, hasLength(1), reason: suite);
+        expect(e.single.start, 0, reason: suite);
+        expect(e.single.end, iban.length + suite.length, reason: suite);
+      }
+    });
+
+    test('un code postal derrière : laissé à l\'adresse', () {
+      for (final suite in ['\n25000 Besançon', ' 25000 Besançon']) {
+        final e = detecteur.detect('$iban$suite');
+        expect(e.single.end, iban.length, reason: suite);
+      }
+    });
+
+    test('un mot derrière : l\'IBAN reste sur ses 27 caractères', () {
+      for (final suite in [' à vérifier', ' (compte joint)', ' Gaston', '']) {
+        final e = detecteur.detect('$iban$suite');
+        expect(e.single.end, iban.length, reason: suite);
+      }
+    });
+
+    test('un numéro de voie derrière : écarté et signalé, jamais masqué', () {
+      for (final voie in ['rue des Lilas', 'bis avenue Foch', 'Boulevard X']) {
+        final texte = 'Dossier FR41 297 701 743 624 873 402 952 25 $voie';
+        expect(detecteur.detect(texte.substring(8)), isEmpty, reason: voie);
+        final e = detecteur.ecartes(texte);
+        expect(e, hasLength(1), reason: voie);
+        expect(e.single.start, 8, reason: voie);
+        expect(e.single.end, texte.indexOf(' $voie'), reason: voie);
+      }
+    });
+
+    test('une fin de trois caractères n\'absorbe rien', () {
+      const trois3 = 'FR1 152 601 815 908 301 661 318 609';
+      final e = detecteur.detect('$trois3\n12 rue Pasteur');
+      expect(e, hasLength(1));
+      expect(e.single.end, trois3.length);
+    });
+
+    test('forme « FR » + 1 chiffre : candidat sur le texte d\'origine', () {
+      const trois3 = 'FR1 152 601 815 908 301 661 318 609';
+      expect(detecteur.detect('$trois3 12 rue Pasteur').single.value, trois3);
+      expect(detecteur.detect('Réf. $trois3.').single.value, trois3);
+    });
+  });
 }

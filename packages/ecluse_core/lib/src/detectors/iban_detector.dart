@@ -174,8 +174,15 @@ final class IbanCleInvalideDetector implements EntityDetector {
   /// « FR » + séparateur) masquait 9 codes de pièce de plus au témoin durci de
   /// P2-268 (14 → 23 documents à tort). Un IBAN dont la clé est **juste**,
   /// écrit ainsi, est pris par [IbanFrDetector] (P2-283).
+  ///
+  /// **P2-672 (reprise de #1097).** Un séparateur est toléré entre les deux
+  /// chiffres de la clé (« FR1 152 601 … 609 ») : la forme par trois dont le
+  /// premier groupe compte trois caractères. Sans cela le candidat n'existait
+  /// que sur le texte compacté, où un nombre collé derrière (« 609⏎12 rue »,
+  /// que la vue de détection joint par une espace) le faisait disparaître :
+  /// IBAN en clair et, depuis que la garde l'accepte, plus aucun avertissement.
   static final RegExp _candidate = RegExp(
-    r'(?<![A-Za-z0-9])[Ff][Rr][0-9Oo]{2}(?:[ \-./]?[0-9A-Za-z]){23}(?![0-9A-Za-z])',
+    r'(?<![A-Za-z0-9])[Ff][Rr][0-9Oo][ \-./]?[0-9Oo](?:[ \-./]?[0-9A-Za-z]){23}(?![0-9A-Za-z])',
   );
 
   static final RegExp _candidatePaires = RegExp(
@@ -258,18 +265,68 @@ final class IbanCleInvalideDetector implements EntityDetector {
         ecartes.add((start: match.start, end: match.end));
         continue;
       }
+      var fin = match.end;
+      if (!paires && _queueDeDeux(text.substring(match.start, match.end))) {
+        // Dernier groupe de deux caractères (la forme « FRkk » + sept groupes
+        // de trois + deux) : ce sont aussi les deux premiers chiffres d'un
+        // téléphone, d'une date ou d'un numéro de voie qui suit.
+        if (_voieApres.matchAsPrefix(text, fin) != null) {
+          // « … 952 25 rue des Lilas » : 25 caractères par trois suivis d'un
+          // numéro de voie. Pris dans l'IBAN, « 25 » ferait perdre l'adresse
+          // au profit de l'IBAN (la plus longue gagne) : écarté et signalé.
+          ecartes.add((start: match.start, end: match.end));
+          continue;
+        }
+        final suite = _chiffresApres.matchAsPrefix(text, fin);
+        // Chiffres collés derrière : ils sont rattachés à l'IBAN, quitte à
+        // masquer un téléphone sous le type IBAN (principe 0 : le téléphone
+        // lu à partir du « 09 » de la clé laissait ses derniers chiffres en
+        // clair, ou l'IBAN l'emportait sur lui et le laissait en entier).
+        if (suite != null) fin = suite.end;
+      }
       retenus.add(
         DetectedEntity(
           type: EntityType.iban,
           start: match.start,
-          end: match.end,
-          value: text.substring(match.start, match.end),
+          end: fin,
+          value: text.substring(match.start, fin),
           confidence: confidence,
         ),
       );
     }
     return (retenus: retenus, ecartes: ecartes);
   }
+
+  /// Le dernier groupe du candidat compte-t-il deux caractères, derrière des
+  /// groupes de trois (la forme accordée par P2-672) ?
+  static bool _queueDeDeux(String brut) {
+    if (!_separateur.hasMatch(brut)) return false;
+    final l = brut.split(_separateurs).map((g) => g.length).toList();
+    return l.length >= 4 &&
+        l.last == 2 &&
+        l.sublist(1, l.length - 1).every((x) => x == 3);
+  }
+
+  /// Nombres collés derrière le candidat, séparés par des blancs (dont la fin
+  /// de ligne) ou par `- . /` : « 06 28 80 80 74 », « 06.12.34.56.78 »,
+  /// « 03 1958 ». Un groupe compte au plus quatre chiffres (paires d'un
+  /// téléphone, année) ou dix (téléphone collé) : un groupe de cinq chiffres
+  /// seul est un code postal, que l'IBAN ne doit pas prendre (« 25000 Besançon »
+  /// perdrait sa ville au profit de l'IBAN). Chaque tour exige au moins un
+  /// séparateur : pas de retour arrière exponentiel.
+  static final RegExp _chiffresApres = RegExp(
+    r'(?:(?:[ \t\u00A0\u202F\-./]+|[ \t\u00A0\u202F]*\r?\n[ \t\u00A0\u202F]*)'
+    r'(?:[0-9]{1,4}|[0-9]{10})(?![0-9]))+(?![0-9A-Za-z])',
+  );
+
+  /// Un mot de voie derrière le candidat : « 25 rue », « 25 bis avenue ».
+  static final RegExp _voieApres = RegExp(
+    r'[ \t\u00A0\u202F]+(?:bis |ter )?'
+    r'(?:rue|avenue|av\.?|boulevard|bd|bld|chemin|impasse|route|place|all[ée]e|'
+    r'quai|cours|square|villa|passage|ruelle|sentier|faubourg|lotissement|'
+    r'r[ée]sidence|hameau)(?![A-Za-zÀ-ÿ])',
+    caseSensitive: false,
+  );
 }
 
 /// Détecteur d'IBAN de l'espace SEPA (P2-62) : les 38 pays de la table
