@@ -761,7 +761,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-691 | mesure | Audit de fuites des motifs de refus d'ingestion après P2-685 (journal, dossier de preuve, réponses HTTP de la démo) avec des fichiers malformés générés ; aucune correction (décision 159) | P2-685 | à faire |
 | P2-692 | code | Rapport DPO lisible, rubrique des fichiers refusés : un compte par motif (`pdf_image`, `encrypted`, `unsupported_format`, `too_large`…) au lieu d'un total, sans valeur ni nom de fichier (décision 160) | P2-685 | à faire |
 | P2-693 | code | Motifs de refus d'ingestion restants : plafond de pages et archive trop dense en `too_large`, XML malformé et texte illisible en `unreadable`, au lieu de `other` (décision 160) | P2-685 | à faire |
-| P2-694 | mesure | Retrouver quelle fusion a fait passer la ligne GLOBAL « mise en page (P2-153) » d'ETAT de 1 671 à 1 687, et dire si le changement est attendu ou un défaut ; aucune correction (décision 160) | P2-685 | à faire |
+| P2-694 | mesure | Retrouver quelle fusion a fait passer la ligne GLOBAL « mise en page (P2-153) » d'ETAT de 1 671 à 1 687, et dire si le changement est attendu ou un défaut ; aucune correction (décision 160) | P2-685 | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
