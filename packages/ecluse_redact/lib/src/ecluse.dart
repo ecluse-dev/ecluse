@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:math' show Random;
 
-import 'package:ecluse_audit/ecluse_audit.dart' show AuditChain, JournalAudit;
+import 'package:ecluse_audit/ecluse_audit.dart'
+    show AuditChain, FormesAudit, JournalAudit;
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart'
     show EcluseReference, RareDiseaseCatalog;
@@ -234,20 +235,20 @@ abstract final class Ecluse {
 
   /// Description du moteur pour le journal (décision P2-96a n° 4) : version et
   /// noms des détecteurs actifs, construite ici plutôt que fournie par
-  /// l'application, pour qu'elle soit toujours exacte. Un nom hors de la forme
-  /// admise par le journal devient `autre` ; au-delà de 200 caractères, seul
-  /// le nombre de détecteurs est donné.
+  /// l'application, pour qu'elle soit toujours exacte. Dès qu'un nom n'est pas
+  /// dans [FormesAudit.detecteursConnus], seul le nombre de détecteurs est
+  /// donné (P2-651, décision 145) : le nom d'un détecteur d'application est un
+  /// texte libre, que le journal refuse désormais à l'écriture ; il en va de
+  /// même au-delà de 200 caractères.
   static String descriptionMoteur([List<Detector>? detectors]) {
-    final noms = [
-      for (final d in detectors ?? defaultDetectors)
-        _nomDetecteurSur.hasMatch(d.name) ? d.name : 'autre',
-    ];
-    final complete = '$versionMoteur [${noms.join(',')}]';
-    if (complete.length <= 200) return complete;
+    final liste = detectors ?? defaultDetectors;
+    final noms = [for (final d in liste) d.name];
+    if (noms.every(FormesAudit.detecteursConnus.contains)) {
+      final complete = '$versionMoteur [${noms.join(',')}]';
+      if (complete.length <= 200) return complete;
+    }
     return '$versionMoteur [${noms.length} detecteurs]';
   }
-
-  static final RegExp _nomDetecteurSur = RegExp(r'^[A-Za-z0-9_.+\-]{1,40}$');
 
   /// Détecte les entités de [text] **sans rien masquer** (P2-16, préalable de
   /// l'aperçu de `agent/specs/P2-08.md`). Renvoie exactement les entités que

@@ -176,9 +176,14 @@ void main() {
           // refusé à l'écriture : rien à afficher non plus
         }
       }
+      // P2-651 : un nom d'application inconnu est refusé à l'écriture aussi.
+      await expectLater(
+          j.enregistrerRefusIngestion(
+              moteur: 'ecluse_redact 0.2.0 [Vautrin.Odile]',
+              motif: AuditReason.other),
+          throwsArgumentError);
       await j.enregistrerRefusIngestion(
-          moteur: 'ecluse_redact 0.2.0 [Vautrin.Odile]',
-          motif: AuditReason.other);
+          moteur: 'ecluse_redact 0.2.0 [nir]', motif: AuditReason.other);
       final html = _page(sink.entries);
       _aucuneValeur(html);
       expect(AuditVerifier.verify(sink.entries), isA<AuditIntact>());

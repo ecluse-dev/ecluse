@@ -20,13 +20,13 @@ DateTime _horloge() => DateTime.utc(2026, 11, 3, 21, 45);
 
 /// Détecteur dont le nom ne respecte pas la forme admise par le journal.
 final class _DetecteurMaison implements Detector {
-  const _DetecteurMaison();
+  const _DetecteurMaison([this.name = 'mon détecteur']);
 
   @override
   DetectorTier get tier => DetectorTier.pattern;
 
   @override
-  String get name => 'mon détecteur';
+  final String name;
 
   @override
   Future<List<DetectedEntity>> detect(NormalizedText text) async => const [];
@@ -128,10 +128,45 @@ void main() {
     expect(apres.mapping.entrees.toList(), attendu.mapping.entrees.toList());
   });
 
-  test('un nom de détecteur hors forme devient « autre »', () {
+  // P2-651 (décision 145, voie a) : un nom hors de `detecteursConnus` (forme
+  // admise ou non) n'est plus recopié : la description donne le nombre de
+  // détecteurs, comme `FormesAudit.moteurAffichable` côté sortie.
+  test('un nom de détecteur inconnu donne « [N detecteurs] »', () {
     const detecteurs = <Detector>[SecretDetector(), _DetecteurMaison()];
     expect(Ecluse.descriptionMoteur(detecteurs),
-        '${Ecluse.versionMoteur} [secret,autre]');
+        '${Ecluse.versionMoteur} [2 detecteurs]');
+    expect(
+        Ecluse.descriptionMoteur(
+            [const SecretDetector(), const _DetecteurMaison('mon_detecteur')]),
+        '${Ecluse.versionMoteur} [2 detecteurs]');
+    expect(Ecluse.descriptionMoteur(const [SecretDetector()]),
+        '${Ecluse.versionMoteur} [secret]');
+  });
+
+  test('un détecteur maison avec un journal : écrit, moteur accepté', () async {
+    final sink = InMemoryAuditSink();
+    final journal = JournalAudit(sink: sink, horloge: _horloge);
+    for (final nom in ['mon détecteur', 'mon_detecteur', '1850575112345']) {
+      await Ecluse.redact(_texte,
+          detectors: [const SecretDetector(), _DetecteurMaison(nom)],
+          journal: journal);
+    }
+    expect([for (final e in sink.entries) e.engine],
+        List.filled(3, '${Ecluse.versionMoteur} [2 detecteurs]'));
+    expect(AuditVerifier.verify(sink.entries), isA<AuditIntact>());
+    expect(sink.entries.map((e) => e.toCanonicalJson()).join(),
+        isNot(anyOf(contains('mon_detecteur'), contains('1850575112345'))));
+  });
+
+  test('plus de 200 caractères : le nombre de détecteurs, accepté', () async {
+    final sink = InMemoryAuditSink();
+    final journal = JournalAudit(sink: sink, horloge: _horloge);
+    final beaucoup = [
+      for (var i = 0; i < 60; i++) const SecretDetector(),
+    ];
+    await Ecluse.redact(_texte, detectors: beaucoup, journal: journal);
+    expect(
+        sink.entries.single.engine, '${Ecluse.versionMoteur} [60 detecteurs]');
   });
 
   test('versionMoteur suit la version de pubspec.yaml', () {

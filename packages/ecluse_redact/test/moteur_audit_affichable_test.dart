@@ -39,8 +39,12 @@ void main() {
     final d = LegacyDetectorAdapter(NirDetector(), DetectorTier.structural,
         name: 'liste-Vautrin.Odile');
     final desc = Ecluse.descriptionMoteur([Ecluse.defaultDetectors.first, d]);
-    expect(desc, contains('liste-Vautrin.Odile'));
-    final affiche = FormesAudit.moteurAffichable(desc);
+    // P2-651 : le nom n'est plus écrit ; `moteurAffichable` garde pourtant le
+    // même effet sur un journal plus ancien, qui l'aurait recopié.
+    expect(desc, 'ecluse_redact 0.2.0 [2 detecteurs]');
+    expect(FormesAudit.moteurAffichable(desc), desc);
+    final ancien = 'ecluse_redact 0.2.0 [nir,liste-Vautrin.Odile]';
+    final affiche = FormesAudit.moteurAffichable(ancien);
     expect(affiche, 'ecluse_redact 0.2.0 [2 detecteurs]');
     expect(affiche, isNot(contains('Vautrin')));
   });
