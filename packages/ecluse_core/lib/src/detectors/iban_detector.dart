@@ -207,7 +207,13 @@ final class IbanCleInvalideDetector implements EntityDetector {
   /// (P2-660, famille F10). **P2-672** : les groupes de trois sont de nouveau
   /// masqués en entier (principe 0 : un faux positif de plus vaut mieux qu'un
   /// IBAN en partie en clair) ; les autres groupements inhabituels restent
-  /// écartés et signalés « à vérifier » à la place ([ecartes]). Ne s'applique pas à l'écriture en paires
+  /// écartés et signalés « à vérifier » à la place ([ecartes]). **Reprise de
+  /// #1097 (décision 155)** : le dernier groupe de deux caractères est aussi le
+  /// début possible d'un nombre voisin ; la sonde en a trouvé 17 cas où
+  /// l'IBAN l'emportait sur le téléphone ou l'adresse masqués avant. Les
+  /// groupes de chiffres collés derrière sont donc rattachés à l'IBAN
+  /// (`_chiffresApres`), un mot de voie derrière écarte le candidat
+  /// (`_voieApres`), un code postal reste à l'adresse. Ne s'applique pas à l'écriture en paires
   /// derrière « FR » + séparateur (P2-277), dont la forme est déjà stricte.
   static bool _groupesUsuels(String brut) {
     if (!_separateur.hasMatch(brut)) return true;
