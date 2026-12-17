@@ -2487,3 +2487,8 @@ restent révisables par le mainteneur.
     - Fusionnées : #1109 (P2-675, reprise de B ; sonde « à arbitrer », aucune régression ni restauration fausse, faux positifs sur des mots d'usage acceptés au titre du principe 0 et corrigés par P2-701), #1124 (P2-690), #1126 (P2-696), #1127 (P2-697), #1128 (P2-699).
     - Nouvelles fiches tirées des comptes rendus des agents : P2-701 et P2-705 (B), P2-702 et P2-703 (C), P2-704 (A, avec autorisation expresse de modifier bench/ETAT.md).
 
+166. **18 décembre, 0 h 30 (décision du pilote, révisable).**
+    - #1131 (P2-700) fusionnée.
+    - #1129 (P2-695) : sonde « bloquant », 15 régressions : un patronyme derrière « commence / terminé / fini / termine par me » (titre de maître) part en clair, et la règle joue à travers « . », un saut de ligne ou « : ». Reprise par l'agent B sur sa branche, en premier. Un second « bloquant » reporte P2-695.
+    - Agent C : P2-706 (audit de fuites de ecluse_reid et ecluse_reference).
+
