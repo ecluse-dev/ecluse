@@ -259,6 +259,26 @@ final class NomMinusculesDetector implements EntityDetector {
     'voir', 'prévenir', 'informer', 'référent', 'référente', //
   };
 
+  /// Mots après lesquels « me » ne peut pas être le pronom (P2-676) : « avec
+  /// moi », « chez moi », « par moi » prennent « moi », jamais « me ».
+  static const Set<String> _avantMeSansPronom = {'avec', 'chez', 'par'};
+
+  /// Infinitifs courants derrière « me » (« de me voir », « de me rappeler ») :
+  /// le pronom, jamais un nom (P2-676).
+  static const Set<String> _infinitifsApresMe = {
+    'voir', 'dire', 'rappeler', 'contacter', 'appeler', 'joindre', 'rendre', //
+    'donner', 'parler', 'recevoir', 'envoyer', 'répondre', 'prévenir', //
+    'informer', 'aider', 'laisser', 'faire', 'transmettre', 'passer', //
+    'écrire', 'demander', 'confirmer', 'montrer', 'expliquer', 'tenir', //
+  };
+
+  /// Noms de contact qui, suivis de « de », introduisent une personne et non
+  /// un infinitif (« visite de me vasseur », P2-676).
+  static const Set<String> _contactAvantDe = {
+    'visite', 'dossier', 'demande', 'entretien', 'rendez-vous', 'courrier', //
+    'appel', 'message', 'bilan', 'suivi', //
+  };
+
   /// Prénoms du gazetteer qui sont aussi des mots courants (P2-124, corpus
   /// témoin `generate_corpus_faux_amis_prenoms.py`). Seuls, suivis d'un
   /// adjectif ou d'un participe, ils ne sont pas masqués. Formes sans
@@ -376,6 +396,30 @@ final class NomMinusculesDetector implements EntityDetector {
     final mots = _mot.allMatches(text).toList();
     final trouves = <DetectedEntity>[];
 
+    /// P2-676 : « me » suivi d'un seul mot (« visite de me vasseur ») est le
+    /// titre de maître, jamais le pronom, quand le mot qui le précède ne
+    /// laisse pas de place au pronom : « avec », « chez », « par », ou « de »
+    /// derrière un nom de contact (« visite de », « dossier de »…). Pas
+    /// après « de », « pour » ou « à » seuls (« de me dire », « pour me
+    /// rendre ») ; le mot suivant n'est ni un verbe conjugué ni un mot outil.
+    bool meSansPronom(int i, String suivant) {
+      if (i == 0 ||
+          suivant.length < 3 ||
+          estVerbeConjugue(suivant) ||
+          _infinitifsApresMe.contains(suivant)) {
+        return false;
+      }
+      final avant = mots[i - 1].group(0)!;
+      if (!_blancs.hasMatch(text.substring(mots[i - 1].end, mots[i].start))) {
+        return false;
+      }
+      if (_avantMeSansPronom.contains(avant)) return true;
+      return avant == 'de' &&
+          i > 1 &&
+          _contactAvantDe.contains(mots[i - 2].group(0)!) &&
+          _blancs.hasMatch(text.substring(mots[i - 2].end, mots[i - 1].start));
+    }
+
     /// Le mot d'indice [j] suit-il le mot [i] séparé seulement par des blancs
     /// (après un éventuel point d'abréviation si [pointAdmis]) ?
     bool contigu(int i, int j, {bool pointAdmis = false}) {
@@ -396,9 +440,10 @@ final class NomMinusculesDetector implements EntityDetector {
     bool titreAdmis(int i) {
       final suivant = mots[i + 1].group(0)!;
       return switch (mots[i].group(0)!) {
-        'me' => _prenom(suivant) &&
-            contigu(i + 1, i + 2) &&
-            !_outil(mots[i + 2].group(0)!),
+        'me' => (_prenom(suivant) &&
+                contigu(i + 1, i + 2) &&
+                !_outil(mots[i + 2].group(0)!)) ||
+            meSansPronom(i, suivant),
         'prof' =>
           text.substring(mots[i].end, mots[i + 1].start).startsWith('.') ||
               _prenom(suivant),
