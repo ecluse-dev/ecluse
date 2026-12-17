@@ -1717,8 +1717,13 @@
     }
   }
 
+  // Masquer la section ne vide pas son DOM : le texte d'origine et les valeurs
+  // détectées y resteraient lisibles (extension, « enregistrer la page »).
+  // Point de passage unique de l'envoi, de l'annulation et des invalidations.
   function fermerApercu() {
     apercu = null;
+    document.getElementById('apercu-texte').replaceChildren();
+    document.getElementById('apercu-liste').replaceChildren();
     document.getElementById('apercu').hidden = true;
   }
 
