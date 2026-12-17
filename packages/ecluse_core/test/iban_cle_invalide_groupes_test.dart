@@ -18,6 +18,10 @@ void main() {
   const rib = 'FR24 27142 87269 964N1774494 10';
   const cinq = 'FR24 27142 87269 964N1 77449 410';
   const trois = 'FR2 427 142 872 699 64N 177 449 410';
+  // Forme d'un IBAN imprimé regroupé par trois après « FR » + clé (P2-672).
+  const troisApresCle = 'FR24 271 428 726 996 4N1 774 494 10';
+  // Un groupement qui n'est ni usuel ni « par trois » : reste écarté (garde).
+  const inhabituel = 'FR24 27 1428 7269 964N 1774 49410';
   const paires = 'FR 24 27 14 28 72 69 96 4N 17 74 49 41 0';
 
   List<DetectedEntity> detecte(String iban) =>
@@ -32,24 +36,38 @@ void main() {
     }
   });
 
-  test('groupes de trois : non masqué (garde iban_g45)', () {
-    expect(detecte(trois), isEmpty);
-  });
-
-  test('autres séparateurs, mêmes groupes de trois : non masqué', () {
-    for (final sep in ['-', '.', '/']) {
-      expect(detecte(trois.replaceAll(' ', sep)), isEmpty, reason: sep);
+  test('groupes de trois : masqués en entier à 0,3 (P2-672)', () {
+    for (final iban in [trois, troisApresCle]) {
+      final e = detecte(iban);
+      expect(e, hasLength(1), reason: iban);
+      expect(e.single.confidence, 0.3, reason: iban);
+      expect(e.single.value, iban, reason: iban);
     }
   });
 
-  test('ecartes : le groupé en trois est rendu, avec ses bornes, pas la valeur',
-      () {
-    final texte = "L'IBAN $trois a été refusé.";
+  test('autres séparateurs, mêmes groupes de trois : masqués en entier', () {
+    // (« FR2 » + séparateur autre que l'espace n'est pas un candidat, avant
+    // comme après P2-672 : seule la forme « FRkk » est vérifiée ici.)
+    for (final sep in ['-', '.', '/']) {
+      final e = detecte(troisApresCle.replaceAll(' ', sep));
+      expect(e, hasLength(1), reason: sep);
+    }
+  });
+
+  test('groupement inhabituel : non masqué (garde iban_g45)', () {
+    expect(detecte(inhabituel), isEmpty);
+  });
+
+  test(
+      'ecartes : le groupement inhabituel est rendu, avec ses bornes, pas la '
+      'valeur', () {
+    final texte = "L'IBAN $inhabituel a été refusé.";
     final e = detecteur.ecartes(texte);
     expect(e, hasLength(1));
-    expect(e.single.start, texte.indexOf(trois));
-    expect(e.single.end, texte.indexOf(trois) + trois.length);
+    expect(e.single.start, texte.indexOf(inhabituel));
+    expect(e.single.end, texte.indexOf(inhabituel) + inhabituel.length);
     expect(detecteur.ecartes("L'IBAN $quatre a été refusé."), isEmpty);
     expect(detecteur.ecartes("L'IBAN $compact a été refusé."), isEmpty);
+    expect(detecteur.ecartes("L'IBAN $trois a été refusé."), isEmpty);
   });
 }

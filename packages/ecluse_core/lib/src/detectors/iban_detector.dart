@@ -195,9 +195,12 @@ final class IbanCleInvalideDetector implements EntityDetector {
   /// trois ou d'une autre taille est surtout un code de pièce : 10 des 14
   /// masquages à tort du témoin durci de P2-268, 0 identifiant perdu sur v3,
   /// libellé fort, OCR et 200 000 documents. **Coût mesuré** : un IBAN à clé
-  /// fausse recopié en groupes de trois n'est plus masqué (40 sur 40 de la
-  /// sonde) ; principe 0 de la décision : `Ecluse.redact` le signale « à
-  /// vérifier » à la place ([ecartes]). Ne s'applique pas à l'écriture en paires
+  /// fausse recopié en groupes de trois n'était plus masqué (40 sur 40 de la
+  /// sonde), et des morceaux partaient masqués en SIREN ou FINESS seulement
+  /// (P2-660, famille F10). **P2-672** : les groupes de trois sont de nouveau
+  /// masqués en entier (principe 0 : un faux positif de plus vaut mieux qu'un
+  /// IBAN en partie en clair) ; les autres groupements inhabituels restent
+  /// écartés et signalés « à vérifier » à la place ([ecartes]). Ne s'applique pas à l'écriture en paires
   /// derrière « FR » + séparateur (P2-277), dont la forme est déjà stricte.
   static bool _groupesUsuels(String brut) {
     if (!_separateur.hasMatch(brut)) return true;
@@ -214,7 +217,13 @@ final class IbanCleInvalideDetector implements EntityDetector {
         l[0] == 4 &&
         l.sublist(1, 5).every((x) => x == 5) &&
         l[5] == 3;
-    return quatre || rib || cinq;
+    // P2-672 : par trois (« FR24 271 428 … 10 » ou « FR2 427 142 … 410 ») :
+    // premier groupe de 3 ou 4, groupes du milieu de 3, dernier de 2 ou 3.
+    final trois = l.length >= 4 &&
+        (l.first == 3 || l.first == 4) &&
+        l.sublist(1, l.length - 1).every((x) => x == 3) &&
+        (l.last == 2 || l.last == 3);
+    return quatre || rib || cinq || trois;
   }
 
   @override
