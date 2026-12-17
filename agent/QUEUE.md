@@ -768,6 +768,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-698 | mesure | Vérifier que la page de la démo affiche le motif de refus d'ingestion (`error`) en texte (`textContent`) et jamais en HTML ; rapporter, ne rien corriger (décision 162) | P2-693 | fusionnée |
 | P2-699 | code | « PDF sans page » n'est plus journalisé `pdf_image` mais avec un motif qui dit vrai (illisible) ; les autres refus `pdf_image` inchangés (constat 3 de l'audit P2-691) (décision 162) | P2-693 | fusionnée |
 | P2-700 | code | Test statique de la démo qui échoue si un message venu du serveur (`data.error` ou autre réponse d'API) est inséré par `innerHTML`, `outerHTML`, `insertAdjacentHTML` ou `document.write` dans `index.html` (suite de la mesure P2-698) (décision 164) | P2-698 | à faire |
+| P2-701 | code | Après #1109 (P2-675) : ne plus masquer les « mots d'usage » derrière « dossier de », « à la demande de », « entretien avec » (orientation professionnelle, mutuelle obligatoire, bilan annuel, accueil temporaire, hébergement permanent, mesure judiciaire, placement familial…) sans démasquer aucun patronyme INSEE (décision 136) ni rouvrir une fuite (décision 165) | P2-675 | à faire |
+| P2-702 | code | La démo refuse aussi `Sec-Fetch-Site: same-site` (403) sur les deux téléchargements ; `same-origin`, `none` et l'en-tête absent restent à 200 (suite de P2-690) (décision 165) | P2-690 | à faire |
+| P2-703 | code | Test transversal : aucun motif de refus d'ingestion ne recopie l'entrée (nom, extension, noms d'entrées ZIP, contenu), pour chaque motif atteignable (suite de P2-696 et P2-697) (décision 165) | P2-697 | à faire |
+| P2-704 | mesure | Régénérer la partie « Valeurs courantes contrôlées » de `bench/ETAT.md` (23 écarts signalés par `controle_etat.py`) ; cette fiche autorise expressément la modification de `bench/ETAT.md` (décision 165) | P2-699 | à faire |
+| P2-705 | mesure | Mesurer la part laissée en clair derrière « dossier de » pour les noms à trois mots, « ep. » et les noms coordonnés ; un chiffre par forme, sans correction (décision 165) | P2-675 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4976,4 +4981,12 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 ### P2-700 (décision 164)
 
 - P2-700 (agent A ; `packages/ecluse_demo/test/`, un seul fichier de test nouveau) : fini quand le test passe sur main, échoue si l'on remplace dans une copie de `index.html` un `textContent` d'affichage de `data.error` par `innerHTML` (cas démontré dans le test lui-même), et ne dépend ni du réseau ni d'un navigateur.
+
+### P2-701 à P2-705 (décision 165)
+
+- P2-701 (agent B ; `packages/ecluse_redact/lib/src/heuristics/nom_minuscules_detector.dart`, tests) : fini quand la famille « mots d'usage » de la sonde de #1109 repasse sous 10 % de faux positifs nouveaux, garde de couverture à 0 document moins masqué, aucun patronyme INSEE démasqué, et un test « contexte + mot + prénom connu + patronyme » reste masqué en entier.
+- P2-702 (agent C ; `packages/ecluse_demo/lib/src/server.dart`, `packages/ecluse_demo/test/sec_fetch_site_test.dart`) : fini quand `same-site` donne 403 sur les deux routes et que `same-origin`, `none` et l'absence d'en-tête donnent 200.
+- P2-703 (agent C ; `packages/ecluse_ingest/test/motifs_sans_recopie_test.dart`, test seulement) : fini quand, pour chaque motif atteignable, un fichier portant un marqueur inventé dans le nom, l'extension, les entrées ZIP et le contenu donne un `reason` sans ce marqueur, vert sur main.
+- P2-704 (agent A ; `bench/ETAT.md` seulement) : fini quand `python3 bench/controle_etat.py etat.log bench/ETAT.md` sort avec le code 0 ; chaque valeur changée est expliquée dans la PR.
+- P2-705 (agent B ; mesure, aucun fichier versionné hors statut) : fini quand la PR donne un chiffre par forme (trois mots, « ep. », nom coordonné), avec le chemin mesuré (Ecluse.redact).
 

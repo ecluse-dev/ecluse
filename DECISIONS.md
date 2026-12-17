@@ -2483,3 +2483,7 @@ restent révisables par le mainteneur.
 164. **17 décembre, 21 h 50 (décision du pilote, révisable).**
     - Mesure P2-698 close (#1123) : le motif de refus d'ingestion est affiché en texte, jamais en HTML ; aucun défaut. Aucun test ne verrouille cette propriété : P2-700 (agent A) l'ajoute.
 
+165. **17 décembre, 23 h 30 (décision du pilote, révisable).**
+    - Fusionnées : #1109 (P2-675, reprise de B ; sonde « à arbitrer », aucune régression ni restauration fausse, faux positifs sur des mots d'usage acceptés au titre du principe 0 et corrigés par P2-701), #1124 (P2-690), #1126 (P2-696), #1127 (P2-697), #1128 (P2-699).
+    - Nouvelles fiches tirées des comptes rendus des agents : P2-701 et P2-705 (B), P2-702 et P2-703 (C), P2-704 (A, avec autorisation expresse de modifier bench/ETAT.md).
+
