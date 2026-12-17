@@ -702,6 +702,23 @@
     max-width: 68ch;
   }
 
+  /* Ce qu'Écluse ne fait pas (P2-668) : encart statique, toujours visible
+     avant le premier envoi (pas de <details> replié). Chaque ligne renvoie
+     à LIMITES.md ; le détail fait foi. */
+  .limites {
+    margin: 0 0 1rem;
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--c-teal);
+    border-radius: 12px;
+    padding: 0.85rem 1.1rem 0.9rem;
+  }
+  .limites h2 { margin: 0 0 0.35rem; font-size: 1rem; }
+  .limites ul { margin: 0; padding-left: 1.1rem; font-size: 0.86rem; }
+  .limites li { margin-bottom: 0.3rem; }
+  .limites .limites-ref { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+  .limites .limites-pied { margin: 0.45rem 0 0; font-size: 0.8rem; color: var(--muted); }
+
   /* Ce que disent les mesures (P2-286) : encart statique, chiffres de
      bench/COMPARATIF.md et de l'article de benchmark, jamais saisis ici à la
      main au fil de l'eau. Chaque barre porte sa réserve et sa date. */
@@ -819,6 +836,27 @@
 
 <main class="container">
   <div class="warnings" id="etat-reference" role="status"></div>
+  <section class="limites" id="limites" aria-labelledby="limites-titre">
+    <h2 id="limites-titre">Ce qu'Écluse ne fait pas</h2>
+    <ul>
+      <li><strong>Fuite résiduelle.</strong> Écluse réduit le risque, il ne
+        l'annule pas : un nom, une adresse ou un identifiant peut rester en
+        clair, et l'estimation de ré-identification est un rapport, pas une
+        garantie. <span class="limites-ref" data-titre="Fuites résiduelles">LIMITES.md, fuites résiduelles</span></li>
+      <li><strong>Communes et lieux isolés.</strong> Une commune seule, une
+        profession ou une pathologie fréquente reste en clair : seule une
+        adresse complète est masquée. <span class="limites-ref" data-titre="3. Lieux et quasi-identifiants">LIMITES.md, § 3</span></li>
+      <li><strong>Images.</strong> Photos, scans, PDF-image et manuscrit ne
+        sont pas lus : ils sont refusés avec un motif, jamais lus.
+        <span class="limites-ref" data-titre="Ce qu&#39;Écluse ne lit pas (formats)">LIMITES.md, formats</span></li>
+      <li><strong>Restauration avec un vrai LLM.</strong> Elle n'a pas été
+        mesurée avec un vrai LLM : un jeton réécrit par le modèle est signalé,
+        pas toujours restauré. <span class="limites-ref" data-titre="Restauration">LIMITES.md, restauration</span></li>
+    </ul>
+    <p class="limites-pied">Liste non exhaustive : le détail fait foi dans
+      LIMITES.md.</p>
+  </section>
+
   <div class="controls" id="samples-btns">
   </div>
 
