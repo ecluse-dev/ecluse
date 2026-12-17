@@ -247,9 +247,16 @@ class GeoHierarchy {
   /// Les niveaux 0-2 rendent ce que les données offrent (pas de libellé de
   /// département dans les assets, donc niveau 1 = code brut) ; le niveau 3
   /// utilise la table [_grandeZone] définie dans ce package.
+  ///
+  /// Un code de commune inconnu est **refusé** par un [ArgumentError] au
+  /// motif fixe, sans le code (P2-683, règle 4) : le `!` levait une erreur
+  /// sans motif, et le code reçu est souvent déduit du texte de l'utilisateur.
   String generalize(String communeCode, int level) {
     _checkLoaded();
-    final commune = _byCode![communeCode]!;
+    final commune = _byCode![communeCode];
+    if (commune == null) {
+      throw ArgumentError('commune inconnue : généralisation refusée.');
+    }
     switch (level) {
       case 0:
         return commune.libelle;
