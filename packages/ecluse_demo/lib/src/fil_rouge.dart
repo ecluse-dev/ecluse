@@ -193,6 +193,7 @@ Future<ResultatFilRouge> jouerFilRouge(
 
   // 5. Rapport DPO, 6. export AIPD : tirés du journal de la session.
   final dpo = session.rapportDpoHtml();
+  final dpoLisible = session.rapportDpoLisibleHtml();
   final aipd = session.markdown();
   final e6 = EtapeFilRouge(
     numero: 6,
@@ -221,11 +222,12 @@ Future<ResultatFilRouge> jouerFilRouge(
       nonCharge: nonCharge));
   final valeurs = valeursRetrouvees(
       apercu.proposition.entites.map((e) => e.valeur),
-      [dpo, aipd, texteAipd, sortieSansE5]);
-  final autonome = !dpo.contains('<script') &&
-      !dpo.contains('http://') &&
-      !dpo.contains('https://') &&
-      !dpo.contains('<a ');
+      [dpo, dpoLisible, aipd, texteAipd, sortieSansE5]);
+  final autonome = [dpo, dpoLisible].every((page) =>
+      !page.contains('<script') &&
+      !page.contains('http://') &&
+      !page.contains('https://') &&
+      !page.contains('<a '));
   final e5 = EtapeFilRouge(
     numero: 5,
     titre: 'Rapport DPO',
@@ -233,6 +235,10 @@ Future<ResultatFilRouge> jouerFilRouge(
       'Page HTML locale de ${dpo.length} caractères ; '
           '${autonome ? 'sans script, sans lien ni adresse externe' : 'ÉCHEC : script, lien ou adresse externe présent'}.',
       '$valeurs valeur(s) détectée(s) retrouvée(s) dans la page (attendu : 0).',
+      'Résumé lisible : ${dpoLisible.length} caractères, rubrique « jetons '
+          'non restaurés » alimentée par la session '
+          '(${r.nonRestaures.length} jeton(s) non restauré(s) dans cette '
+          'réponse).',
     ],
     mesure: 'Aucune mesure d\'efficacité : le rapport compte des appels et '
         'des détections, il ne mesure pas ce qui a fuité.',

@@ -258,6 +258,7 @@ final class RedactService {
 
     final (restoredText, nonRestaures) =
         dossier.restoreAvecRapport(llmResponse);
+    audit?.compteNonRestaures(nonRestaures);
     final warnings = {...redacted.warnings, ...consigne.warnings}.toList();
 
     return ProcessResult(
