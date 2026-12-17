@@ -751,6 +751,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-681 | code | `ecluse_reference` : un asset absent lève une exception au message fixe qui nomme la clé d'asset, jamais le chemin (constat V14 de P2-678) (décision 154) | P2-678 | fusionnée |
 | P2-682 | code | `ecluse_reference` : les `FormatException` des lecteurs d'asset donnent la clé et le numéro de ligne, jamais le contenu de la ligne (constats V9, V10 de P2-678) (décision 154) | P2-681 | à faire |
 | P2-683 | code | `generalize` : un code inconnu est refusé par un `ArgumentError` au message fixe, sans le code (constat V7 de P2-678, règle 4) (décision 154) | P2-682 | à faire |
+| P2-684 | code | Rapport DPO lisible : la rubrique « refus de l'aperçu » affiche le compte `refus_apercu` par type au lieu de « À venir » (« moins de N » sous le seuil), sans valeur (décision 156) | P2-679 | à faire |
+| P2-685 | code | Motifs précis des refus d'ingestion dans la démo et le journal : `pdf_image`, `encrypted`, `unsupported_format`, `too_large` au lieu de `other`, sans valeur ni nom de fichier (décision 156) | P2-680 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4923,4 +4925,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-679, P2-680 (agent A ; `packages/ecluse_demo/`, tests) : fini selon les propositions 1 et 2 de #1094 ; aucune valeur, aucun nom de fichier dans le journal ni le dossier.
 - P2-681 à P2-683 (agent C ; `packages/ecluse_reference/`, tests) : fini selon les propositions 1 à 3 de #1095, chacune avec un test qui échoue avant la correction.
 - La proposition 3 de #1094 (`Sec-Fetch-Site`) n'est pas retenue pour l'instant : la page tierce ne lit rien.
+
+### P2-684 et P2-685 (décision 156)
+
+- P2-684 (agent A ; `packages/ecluse_audit/lib/src/rapport_dpo.dart`, tests) : fini quand la page affiche le compte par type et qu'un test vérifie l'absence de valeur et le cas sans refus.
+- P2-685 (agent A ; `packages/ecluse_ingest/lib/src/` pour exposer le motif, `packages/ecluse_demo/lib/src/server.dart`, tests) : fini quand un PDF image, un fichier chiffré, un format inconnu et un fichier trop gros donnent chacun leur motif dans le journal, sans valeur.
 
