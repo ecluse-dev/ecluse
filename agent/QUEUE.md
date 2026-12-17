@@ -751,7 +751,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-681 | code | `ecluse_reference` : un asset absent lève une exception au message fixe qui nomme la clé d'asset, jamais le chemin (constat V14 de P2-678) (décision 154) | P2-678 | fusionnée |
 | P2-682 | code | `ecluse_reference` : les `FormatException` des lecteurs d'asset donnent la clé et le numéro de ligne, jamais le contenu de la ligne (constats V9, V10 de P2-678) (décision 154) | P2-681 | fusionnée |
 | P2-683 | code | `generalize` : un code inconnu est refusé par un `ArgumentError` au message fixe, sans le code (constat V7 de P2-678, règle 4) (décision 154) | P2-682 | fusionnée |
-| P2-684 | code | Rapport DPO lisible : la rubrique « refus de l'aperçu » affiche le compte `refus_apercu` par type au lieu de « À venir » (« moins de N » sous le seuil), sans valeur (décision 156) | P2-679 | à faire |
+| P2-684 | code | Rapport DPO lisible : la rubrique « refus de l'aperçu » affiche le compte `refus_apercu` par type au lieu de « À venir » (« moins de N » sous le seuil), sans valeur (décision 156) | P2-679 | fusionnée |
 | P2-685 | code | Motifs précis des refus d'ingestion dans la démo et le journal : `pdf_image`, `encrypted`, `unsupported_format`, `too_large` au lieu de `other`, sans valeur ni nom de fichier (décision 156) | P2-680 | à faire |
 | P2-686 | code | Nom de deux mots en minuscules ou capitales derrière une préposition (« de ») (famille F2 de P2-660 : 4,5 %), dans le respect de la décision 136 (décision 158) | P2-660 | à faire |
 | P2-687 | code | Nom de deux mots en minuscules ou capitales derrière un verbe (« contacter ») (famille F3 de P2-660 : 4,0 %), dans le respect de la décision 136 (décision 158) | P2-686 | à faire |
