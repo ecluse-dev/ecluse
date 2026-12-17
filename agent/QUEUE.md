@@ -755,7 +755,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-685 | code | Motifs précis des refus d'ingestion dans la démo et le journal : `pdf_image`, `encrypted`, `unsupported_format`, `too_large` au lieu de `other`, sans valeur ni nom de fichier (décision 156) | P2-680 | fusionnée |
 | P2-686 | code | Nom de deux mots en minuscules ou capitales derrière une préposition (« de ») (famille F2 de P2-660 : 4,5 %), dans le respect de la décision 136 (décision 158) | P2-660 | à faire |
 | P2-687 | code | Nom de deux mots en minuscules ou capitales derrière un verbe (« contacter ») (famille F3 de P2-660 : 4,0 %), dans le respect de la décision 136 (décision 158) | P2-686 | à faire |
-| P2-688 | code | Adresse dont la commune est écrite hors référentiel : la partie restée en clair est masquée (famille F8 de P2-660 : 3,3 %) (décision 158) | P2-660 | à faire |
+| P2-688 | code | Adresse dont la commune est écrite hors référentiel : la partie restée en clair est masquée (famille F8 de P2-660 : 3,3 %) (décision 158) | P2-660 | fusionnée |
 | P2-689 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_redact/lib/` : messages d'exception, toString, sorties console, avec entrées hostiles ; aucune correction (décision 158) | P2-683 | à faire |
 | P2-690 | code | Démo : `GET /api/dossier-preuve` et `/api/export` refusent une requête portant `Sec-Fetch-Site: cross-site` (403) ; `same-origin` et l'absence de l'en-tête restent servies (proposition 3 de P2-677) (décision 159) | P2-689 | à faire |
 | P2-691 | mesure | Audit de fuites des motifs de refus d'ingestion après P2-685 (journal, dossier de preuve, réponses HTTP de la démo) avec des fichiers malformés générés ; aucune correction (décision 159) | P2-685 | à faire |
