@@ -386,7 +386,7 @@ def build_all(with_oversize=False):
              note="des lecteurs reconstruisent la table ; la politique de P1-17 tranche (refus de la cible spec §3)")
 
     register("sans_page.pdf", make_pdf("sans_page", []),
-             "catalogue valide, zéro page", "refuse", MOTIF_SANS_TEXTE)
+             "catalogue valide, zéro page", "refuse", MOTIF_ILLISIBLE)
 
     long_pages = [{"lines": lines("Page de remplissage synthetique numero %03d." % (i + 1))} for i in range(250)]
     register("tres_long_250_pages.pdf", make_pdf("tres_long", long_pages),

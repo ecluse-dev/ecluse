@@ -377,8 +377,9 @@ page, 200 pages, 50 Mo) restent des valeurs de départ à calibrer en P1-17.
 | `texte_simple`, `texte_multipage`, `texte_colonnes`, `texte_iban_coupe` | texte, 1 à 3 pages, deux colonnes, IBAN coupé par une fin de ligne | accepté |
 | `texte_et_image`, `metadonnees_annotation` | tampon image ; `/Info` et annotation portant un identifiant | accepté **avec avertissement** |
 | `page_blanche`, `javascript` | page sans contenu ; `/OpenAction` JavaScript (jamais exécuté) | accepté |
-| `scan_pur`, `texte_quasi_vide`, `sans_page` | aucune couche texte | refus `sans_texte` |
+| `scan_pur`, `texte_quasi_vide` | aucune couche texte | refus `sans_texte` |
 | `mixte` | page 1 texte, pages 2 et 3 images | refus `partiellement_numerise` (document entier) |
+| `sans_page` | catalogue valide, zéro page (rien à lire, pas un scan : P2-699) | refus `texte_illisible` |
 | `texte_illisible`, `texte_illisible_latin` | police Type0 sans `ToUnicode` : caractères en zone privée / en lettres latines étendues | refus `texte_illisible` |
 | `chiffre` | RC4 40 bits, mot de passe utilisateur vide | refus `chiffre` |
 | `tronque`, `xref_casse` | sans xref ni trailer ; `startxref` erroné | refus `malforme` |

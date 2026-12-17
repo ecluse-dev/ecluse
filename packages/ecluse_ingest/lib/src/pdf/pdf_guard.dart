@@ -111,8 +111,10 @@ IngestResult ingestPdf(
     );
   }
   if (pageCount == 0) {
+    // Pas de page, donc pas de scan : le journal ne doit pas dire `pdf_image`
+    // (P2-699). Un document sans page est un fichier illisible.
     return _refuse(
-      pdfRefusalNoText,
+      pdfRefusalUnreadableText,
       'PDF sans page : rien n\'a pu être lu, document refusé.',
     );
   }
