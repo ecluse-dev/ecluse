@@ -31,7 +31,7 @@ Handler buildHandler({
 }) {
   LlmCatalogue? currentLlms() => settings?.catalogue ?? llms;
 
-  return (Request request) async {
+  Future<Response> route(Request request) async {
     final blocked = _guard(request);
     if (blocked != null) return blocked;
 
@@ -76,6 +76,20 @@ Handler buildHandler({
       return _handleIngest(request);
     }
     return Response.notFound('Route inconnue.');
+  }
+
+  return (Request request) async {
+    try {
+      return await route(request);
+    } catch (_) {
+      // Dernier recours (P2-661). Sans lui, `shelf_io` écrit sur la sortie
+      // d'erreur le `toString()` complet de l'exception et sa pile : un
+      // client LLM tiers, ou une régression, y mettrait le texte masqué ou
+      // un nom. L'exception n'est volontairement ni nommée ni recopiée,
+      // même dans un message de journal.
+      stdout.writeln('Écluse démo : erreur interne, requête abandonnée.');
+      return _errorResponse(500, 'Erreur interne du serveur de démo.');
+    }
   };
 }
 
@@ -134,7 +148,8 @@ Future<Object> _readJsonObject(Request request, int maxBytes) async {
     }
     return decoded;
   } on FormatException {
-    return _jsonResponse({'error': 'Requête illisible (JSON invalide).'});
+    // 400 et non 200 (P2-661) : un client autre que la page se fie au code.
+    return _errorResponse(400, 'Requête illisible (JSON invalide).');
   }
 }
 
