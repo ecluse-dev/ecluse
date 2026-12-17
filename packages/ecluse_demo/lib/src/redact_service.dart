@@ -174,10 +174,21 @@ final class RedactService {
 
   static const String _separateur = '\u0000';
 
-  void _refuseNul(String text, String instruction) {
+  /// Journalise un refus sans contenu lu (P2-680) : une entrée
+  /// `ingest_refused` au motif fixe `other`, jamais un nom de fichier, un
+  /// identifiant d'aperçu ni un texte. Le rapport DPO la compte dans
+  /// « Fichiers refusés (non lus) » : un refus est un contenu non protégé,
+  /// il ne doit pas manquer au constat.
+  Future<void> journaliseRefusSansLecture() async {
+    await audit?.journal
+        .enregistrerRefusIngestion(moteur: _moteur(), motif: AuditReason.other);
+  }
+
+  Future<void> _refuseNul(String text, String instruction) async {
     // Le texte et la consigne sont masqués séparément : un NUL dans l'un
     // casserait l'hypothèse de séparation des documents (P2-137).
     if (text.contains(_separateur) || instruction.contains(_separateur)) {
+      await journaliseRefusSansLecture();
       throw const LlmError(
         'Texte ou consigne contenant un caractère NUL : requête refusée.',
       );
@@ -218,7 +229,7 @@ final class RedactService {
     // concaténés : un texte en minuscules suivi de la consigne « Résume. »
     // n'était plus « sans majuscule », les détecteurs dédiés (P2-119,
     // P2-120) restaient muets et les noms partaient en clair.
-    _refuseNul(text, instruction);
+    await _refuseNul(text, instruction);
     final dossier = _nouveauDossier(datesDeduites: datesDeduites);
     try {
       final redacted = await Ecluse.redact(text,
@@ -283,7 +294,7 @@ final class RedactService {
     required String instruction,
     bool datesDeduites = false,
   }) async {
-    _refuseNul(text, instruction);
+    await _refuseNul(text, instruction);
     final dossier = _nouveauDossier(datesDeduites: datesDeduites);
     try {
       final proposition = await Apercu.propose(text,
@@ -374,10 +385,13 @@ final class RedactService {
     LlmClient? llm,
   }) async {
     final e = apercus.prend(apercuId);
-    if (e == null) throw const ApercuException(_apercuInconnu);
+    if (e == null) {
+      await journaliseRefusSansLecture();
+      throw const ApercuException(_apercuInconnu);
+    }
     final dossier = e.dossier;
     try {
-      _refuseNul(text, instruction);
+      await _refuseNul(text, instruction);
       _verifieDecision(e.proposition, decision);
       // Avec `journal:`, un refus laisse une entrée `apercu_refus` (type et
       // compte, jamais la valeur) écrite avant le masquage (P2-679) : une
