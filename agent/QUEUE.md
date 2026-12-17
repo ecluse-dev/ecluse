@@ -736,9 +736,16 @@ tâches copiées ici sont prises par l'agent.
 | P2-666 | mesure | Démo dans un navigateur (Playwright), parcours complet avec l'aperçu cliquable : aucune valeur détectée dans le DOM après envoi, le stockage du navigateur, les requêtes réseau sortantes ni la console ; aucune correction (décision 150) | P2-662 | fusionnée |
 | P2-667 | code | Démo : bouton « dossier de preuve » qui télécharge en une fois le rapport DPO, l'export AIPD imprimable et le journal d'audit de la session (fichier zip local, aucune valeur détectée) (décision 151) | P2-664 | fusionnée |
 | P2-668 | doc | Démo : encart « Ce qu'Écluse ne fait pas » visible avant le premier envoi (fuite résiduelle, communes isolées, images, restauration avec un vrai LLM non mesurée), chaque ligne renvoyant à LIMITES.md (décision 151) | P2-664 | fusionnée |
-| P2-669 | mesure | Audit de fuites des sorties du score de ré-identification affiché à l'aperçu de la démo (texte, JSON, journal) ; aucune correction (décision 151) | P2-666 | à faire |
+| P2-669 | mesure | Audit de fuites des sorties du score de ré-identification affiché à l'aperçu de la démo (texte, JSON, journal) ; aucune correction (décision 151) | P2-666 | fusionnée |
 | P2-670 | code | Ingestion DOCX : un `document.xml` tronqué ou mal formé dans un ZIP sain est refusé avec un motif explicite au lieu d'être lu sans signal (constat annexe de P2-663, règle 4) (décision 151) | P2-663 | fusionnée |
 | P2-671 | code | Démo : vider `#apercu-texte` et `#apercu-liste` dès l'envoi ou l'annulation de l'aperçu, pour qu'aucune valeur ne reste dans le DOM caché (constat K de P2-666) (décision 152) | P2-664 | à faire |
+| P2-672 | code | IBAN écrit en groupes de trois : masqué en entier au lieu d'être seulement signalé (famille F10 de P2-660 : 40 / 860 documents, 4,7 %) (décision 153) | P2-660 | à faire |
+| P2-673 | code | Date de naissance en lettres coupée par une fin de ligne (« 17 avril⏎1973 ») : masquée (famille F6 de P2-660 : 4,0 % à largeur 60, cas typique d'un PDF) (décision 153) | P2-660 | à faire |
+| P2-674 | code | Code postal seul sur la ligne sous un nom ou un établissement : masqué (famille F7 de P2-660 : 33,3 % du corpus `cp_sous_ligne`) (décision 153) | P2-660 | à faire |
+| P2-675 | code | Nom seul derrière « de » / « avec », toutes casses (famille F5 de P2-660 : jusqu'à 5,3 %), dans le respect de la décision 136 (décision 153) | P2-660 | à faire |
+| P2-676 | code | Nom d'un mot en minuscules ou capitales derrière le pronom « me » (famille F1 de P2-660 : 5,2 %) (décision 153) | P2-660 | à faire |
+| P2-677 | mesure | Attaque du dossier de preuve de la démo (P2-667) : contenu du zip (aucune valeur détectée), noms d'entrées, tailles, téléchargement depuis une autre origine ; aucune correction (décision 153) | P2-667 | à faire |
+| P2-678 | mesure | Audit de fuites du paquet `ecluse_ner` et de `ecluse_reference` (messages d'exception, toString, sorties console, journaux) avec la skill revue-fuites ; aucune correction (décision 153) | P2-669 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4899,4 +4906,10 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 ### P2-671 (décision 152)
 
 - P2-671 (agent A ; page de la démo, tests) : fini quand un test (navigateur ou DOM simulé) montre que les deux zones sont vides après envoi et après annulation.
+
+### P2-672 à P2-678 (décision 153)
+
+- P2-672 à P2-676 (agent B, une règle par PR, dans l'ordre de gravité ; `packages/ecluse_core/` ou `packages/ecluse_redact/`, tests) : fini quand la famille visée passe sous 1 % sur son corpus (`bench/inventaire_fuites.py` rejoué avant / après dans la PR), sans recul des autres familles (garde de couverture : 0 document moins masqué) ; faux positifs nouveaux acceptés au titre du principe 0, mais aucun mot existant comme patronyme INSEE n'est démasqué (décision 136). La famille F9 (OCR) reste hors périmètre sur main.
+- P2-677 (agent C ; mesure) : fini quand chaque attaque est listée avec son résultat.
+- P2-678 (agent C ; mesure) : fini quand chaque voie de sortie des deux paquets est listée.
 
