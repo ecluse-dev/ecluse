@@ -2451,3 +2451,12 @@ restent révisables par le mainteneur.
     - Lots prolongés : agent B → familles F2, F3 et F8 de P2-660 (P2-686 à P2-688) ; agent C → audit de fuites de
       `ecluse_redact` (P2-689).
 
+159. **17 décembre, 17 h (décision du pilote, révisable).**
+    - Fusionnées : #1104 (P2-674 ; sonde « à arbitrer » : des nombres non postaux sous un nom sont masqués, sur-masquage
+      accepté au titre du principe 0, la PR dit que la famille ne passe pas sous 1 %), #1108 (P2-683, code de commune
+      inconnu refusé avec motif fixe), #1110 (P2-684, compte des refus de l'aperçu dans le rapport DPO lisible).
+    - #1109 (P2-675) : verdict bloquant de la sonde (un mot suivi d'un prénom et d'un patronyme après « dossier de » ou
+      « à la demande de » fait masquer le mot et le prénom et laisse en clair le patronyme que main masquait). Reprise par
+      l'agent B sur la même branche avant toute autre tâche ; second verdict bloquant → P2-675 reportée.
+    - Agent C : P2-690 et P2-691.
+

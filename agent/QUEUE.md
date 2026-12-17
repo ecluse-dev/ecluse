@@ -757,6 +757,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-687 | code | Nom de deux mots en minuscules ou capitales derrière un verbe (« contacter ») (famille F3 de P2-660 : 4,0 %), dans le respect de la décision 136 (décision 158) | P2-686 | à faire |
 | P2-688 | code | Adresse dont la commune est écrite hors référentiel : la partie restée en clair est masquée (famille F8 de P2-660 : 3,3 %) (décision 158) | P2-660 | à faire |
 | P2-689 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_redact/lib/` : messages d'exception, toString, sorties console, avec entrées hostiles ; aucune correction (décision 158) | P2-683 | à faire |
+| P2-690 | code | Démo : `GET /api/dossier-preuve` et `/api/export` refusent une requête portant `Sec-Fetch-Site: cross-site` (403) ; `same-origin` et l'absence de l'en-tête restent servies (proposition 3 de P2-677) (décision 159) | P2-689 | à faire |
+| P2-691 | mesure | Audit de fuites des motifs de refus d'ingestion après P2-685 (journal, dossier de preuve, réponses HTTP de la démo) avec des fichiers malformés générés ; aucune correction (décision 159) | P2-685 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4939,4 +4941,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-686 à P2-688 (agent B, une règle par PR) : même « fini quand » que P2-672 à P2-676 (décision 153) ; étendue bornée à la donnée visée, jamais d'extension aux mots ou chiffres voisins (leçon de #1097).
 - P2-689 (agent C ; mesure) : fini quand chaque voie de sortie de `ecluse_redact` est listée avec son résultat.
+
+### P2-690 et P2-691 (décision 159)
+
+- P2-690 (agent C ; `packages/ecluse_demo/lib/src/server.dart`, tests ; l'agent A ne touche pas `server.dart` pendant ce temps) : fini quand un test montre 403 pour `cross-site` et 200 pour `same-origin` et sans en-tête.
+- P2-691 (agent C ; mesure) : fini quand chaque motif et chaque voie de sortie sont listés avec leur résultat.
 
