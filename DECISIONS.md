@@ -2464,3 +2464,9 @@ restent révisables par le mainteneur.
     - #1111 (P2-685, motifs précis des refus d'ingestion ; sonde « rien de bloquant ») fusionnée.
     - Agent A : P2-692 à P2-694, tirées de ses propositions.
 
+161. **17 décembre, 18 h 45 (décision du pilote, révisable).**
+    - #1113 (P2-676, nom derrière « me ») fusionnée : sonde « à arbitrer », aucune régression, mais beaucoup de faux
+      positifs (infinitifs comme « me communiquer », fautes me/mes, « me » = mercredi). Accepté au titre du principe 0 ;
+      la gêne pour un premier client (verbes masqués) est corrigée par P2-695, en tête du lot de l'agent B après la
+      reprise de #1109.
+
