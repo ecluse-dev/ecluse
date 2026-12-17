@@ -1930,6 +1930,19 @@ après (carte de P2-341).
   (jeton faux, aucune fuite) ; (4) « titre professionnel + nom seul » en capitales (« DR WEBER ») :
   le code postal de la ligne d'avant reste en clair si le détecteur de noms ne retient pas le nom
   (19 documents).
+  *Code postal seul sous un nom ou un établissement (P2-674, 17 décembre 2026).* Mesure P2-660 (famille
+  F7) : « Mme Durand⏎25290 » (rien derrière, ou une ligne de prose) laissait le code postal en clair.
+  Corrigé : un code postal de département valide, seul sur sa ligne, sous une ligne (une ligne vide
+  permise) qui **finit** par un nom ou un établissement que les détecteurs retiennent, est masqué.
+  Corpus `cp_sous_ligne` (`Ecluse.redact`) : code postal en clair 640 → 325 sur 1 280 ; 0 sur 160 pour
+  les lignes de nom, de civilité + nom et de libellé + nom. **Limites** : (1) restent en clair les
+  lignes d'avant qui ne sont ni un nom ni un établissement retenu (« BP 42 », « Bâtiment B », « Né le
+  … », « Adresse : » : 310 documents ; « Centre hospitalier de Vesoul », que rien ne détecte : 15) ;
+  (2) **coût** : sur le témoin de nombres à cinq chiffres (640
+  documents), les nombres masqués à tort restent à 360 : la règle ne vaut que sans ligne derrière ou
+  derrière une ligne qui n'a pas la forme d'une commune (phrase, téléphone, courriel) ; derrière une
+  commune probable, la règle de P2-363 décide seule, comme avant. Hors corpus, un nombre à cinq
+  chiffres seul sous un nom, en fin de texte, est masqué comme adresse (sur-masquage, pas une fuite).
   *Faux positifs gardés (P2-368 → P2-375 abandonnée, 5 décembre 2026, décision 43).* Le témoin de
   #669 (480 documents sans adresse, `Ecluse.redact`) masque 374 fois à tort un nombre de cinq
   chiffres seul sur sa ligne suivi d'un mot à majuscule (« Score :⏎12345⏎Bon » → « Score :⏎

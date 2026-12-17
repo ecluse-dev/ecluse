@@ -1284,6 +1284,20 @@ final class AdresseDetector implements EntityDetector {
       }
     }
 
+    // P2-674 : code postal seul sur sa ligne, sous une ligne qui finit par un
+    // nom ou un établissement, sans commune derrière (« Mme Durand⏎25290 »).
+    for (final m in _codePostalSeulEnLigne.allMatches(text)) {
+      final cp = m.start + m.group(0)!.indexOf(m.group(1)!);
+      if (claimed.chevauche(cp, cp + 5)) continue;
+      if (_departementDuCodePostal(text.substring(cp, cp + 5)) == null) {
+        continue;
+      }
+      if (_ligneSuivanteDeCommune(text, m.end)) continue;
+      if (!_nomOuEtablissementAvant(text, cp)) continue;
+      results.add(_codePostalSeul(text, cp));
+      claimed.add(_Range(cp, cp + 5));
+    }
+
     // Arrondissement de Paris, Lyon ou Marseille (P2-277) : « 69003 Lyon 3e ».
     for (var i = 0; i < results.length; i++) {
       final e = results[i];
@@ -1667,6 +1681,77 @@ final class AdresseDetector implements EntityDetector {
     '$_h*\\r?\\n$_h*',
     multiLine: true,
   );
+
+  /// P2-674 : code postal seul sur sa ligne (blancs autour), que la ligne soit
+  /// suivie d'une autre ou que le texte s'arrête là.
+  static final RegExp _codePostalSeulEnLigne = RegExp(
+    '(?:^$_h*)(?<!\\d)(\\d{5})(?!\\d)$_h*(?:\\r?\\n|\$)',
+    multiLine: true,
+  );
+
+  /// P2-674 : la ligne qui commence en [debut] (la première non vide) est-elle
+  /// courte, à majuscule initiale, sans « : » ni ponctuation finale de phrase ?
+  /// (« Montfaucon », « Lure France », « Bon »). C'est la forme d'une commune :
+  /// la règle de « code postal + commune sur deux lignes » (P2-363) en décide
+  /// seule, y compris pour la laisser intacte (commune d'un autre département,
+  /// test « hors département »). La règle de P2-674 ne vaut que sans ligne
+  /// derrière ou derrière une ligne d'une autre forme (phrase, téléphone,
+  /// courriel).
+  static bool _ligneSuivanteDeCommune(String text, int debut) {
+    var p = debut;
+    while (p < text.length) {
+      final fin = _finDeLigneBornee(text, p, 120);
+      final ligne = text.substring(p, fin).trim();
+      if (ligne.isNotEmpty) {
+        if (!RegExp(r'^[A-ZÀ-ÝŒ]').hasMatch(ligne)) return false;
+        if (ligne.contains(':') || RegExp(r'[.!?]$').hasMatch(ligne)) {
+          return false;
+        }
+        return ligne.split(RegExp(r'\s+')).length <= 4;
+      }
+      p = fin + 1;
+    }
+    return false;
+  }
+
+  /// P2-674 : la dernière ligne non vide avant [cp] finit-elle par un nom ou un
+  /// établissement retenu (fenêtre bornée, comme [_entitesVoisines]) ? Une
+  /// seule ligne vide peut les séparer. Ni une étiquette (« Score : »), ni un
+  /// mot ordinaire, ni un chiffre : seul un nom ou un établissement nommé rend
+  /// le nombre qui suit probablement postal, d'où un coût mesuré sur le témoin
+  /// de nombres à cinq chiffres du corpus `cp_sous_ligne`.
+  static bool _nomOuEtablissementAvant(String text, int cp) {
+    var fin = cp;
+    // Retour au début de la ligne du code postal, puis saut des blancs et d'au
+    // plus une ligne vide.
+    while (fin > 0 && text.codeUnitAt(fin - 1) != 0x0A) {
+      fin--;
+    }
+    if (fin == 0) return false;
+    fin--; // le saut de ligne
+    for (var vides = 0; vides < 2; vides++) {
+      if (fin > 0 && text.codeUnitAt(fin - 1) == 0x0D) fin--;
+      var k = fin;
+      while (k > 0 && _estBlancHorizontal(text.codeUnitAt(k - 1))) {
+        k--;
+      }
+      if (k == 0 || text.codeUnitAt(k - 1) != 0x0A) {
+        fin = k;
+        break;
+      }
+      // Ligne vide : une seule est permise.
+      if (vides == 1) return false;
+      fin = k - 1;
+    }
+    if (fin <= 0) return false;
+    final a = _debutDeLigneBorne(text, fin, 80);
+    final ligne = text.substring(a, fin);
+    if (ligne.trim().isEmpty) return false;
+    bool seFinitLa(Iterable<DetectedEntity> es) =>
+        es.any((e) => ligne.substring(e.end).trim().isEmpty);
+    return seFinitLa(const NameDetector().detect(ligne)) ||
+        seFinitLa(const EtablissementDetector().detect(ligne));
+  }
 
   /// Entité de nom de `[debut, fin)` (fenêtre bornée sur la ligne, comme
   /// [_entitesVoisines]) qui commence à [position] ; sa fin, ou `null`.
