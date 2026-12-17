@@ -1,4 +1,5 @@
 import 'package:ecluse_audit/ecluse_audit.dart';
+import 'package:ecluse_redact/ecluse_redact.dart' show JetonNonRestaure;
 
 /// Journal d'audit **de la session de démonstration** (P2-418, spec P2-417
 /// § 5) : en mémoire seulement, perdu à l'arrêt du processus, jamais écrit
@@ -26,6 +27,20 @@ final class SessionAudit {
   final InMemoryAuditSink _sink = InMemoryAuditSink();
   late final JournalAudit journal;
 
+  int _nonRestaures = 0;
+
+  /// Jetons restés dans une réponse restaurée, additionnés sur la session
+  /// (P2-659). Le journal d'audit ne porte pas cette donnée (schéma
+  /// inchangé) : le compte vit ici, en mémoire, comme le journal.
+  ///
+  /// Un seul nombre : ni le libellé ni le numéro ne sont gardés, car ils
+  /// viennent de la réponse du LLM et peuvent être n'importe quel texte. Un
+  /// jeton remplacé par repli (`parRepli`) a été remis en valeur : il n'est
+  /// pas compté.
+  void compteNonRestaures(Iterable<JetonNonRestaure> jetons) {
+    _nonRestaures += jetons.where((j) => !j.parRepli).length;
+  }
+
   /// Nombre d'entrées écrites (deux par envoi : texte et consigne).
   int get entrees => _sink.entries.length;
 
@@ -51,6 +66,12 @@ final class SessionAudit {
   /// Rapport d'activité pour le DPO (page HTML locale), tiré du même journal
   /// que l'export AIPD : aucune valeur détectée n'y figure.
   String rapportDpoHtml() => RapportDpo.html(_export());
+
+  /// Résumé lisible du rapport DPO, avec la rubrique « jetons non
+  /// restaurés » (P2-659). Le nombre vient de [compteNonRestaures] : il compte
+  /// ce que cette session a restauré, jamais « non suivi ». Aucune valeur.
+  String rapportDpoLisibleHtml() =>
+      RapportDpo.htmlLisible(_export(), jetonsNonRestaures: _nonRestaures);
 
   String markdown() => '${bandeau.map((l) => '> $l').join('\n')}\n\n'
       '${AipdRendu.markdown(_export())}';
