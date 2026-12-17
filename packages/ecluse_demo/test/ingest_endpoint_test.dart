@@ -178,7 +178,7 @@ void main() {
       final body =
           jsonDecode(await response.readAsString()) as Map<String, dynamic>;
 
-      expect(response.statusCode, 200);
+      expect(response.statusCode, 400);
       expect(body['error'], isNotEmpty);
     });
   });
