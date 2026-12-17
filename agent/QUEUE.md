@@ -762,6 +762,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-692 | code | Rapport DPO lisible, rubrique des fichiers refusés : un compte par motif (`pdf_image`, `encrypted`, `unsupported_format`, `too_large`…) au lieu d'un total, sans valeur ni nom de fichier (décision 160) | P2-685 | à faire |
 | P2-693 | code | Motifs de refus d'ingestion restants : plafond de pages et archive trop dense en `too_large`, XML malformé et texte illisible en `unreadable`, au lieu de `other` (décision 160) | P2-685 | à faire |
 | P2-694 | mesure | Retrouver quelle fusion a fait passer la ligne GLOBAL « mise en page (P2-153) » d'ETAT de 1 671 à 1 687, et dire si le changement est attendu ou un défaut ; aucune correction (décision 160) | P2-685 | à faire |
+| P2-695 | code | Règle du nom derrière « me » (P2-676) : ne plus masquer les infinitifs courants (« me communiquer », « me fournir »), les fautes me/mes devant un nom commun ni « me » = mercredi, sans démasquer aucun patronyme INSEE (décision 136) ni rouvrir une fuite (faux positifs de la sonde de #1113) (décision 161) | P2-676 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4955,4 +4956,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-692 (agent A ; `packages/ecluse_audit/lib/src/rapport_dpo.dart`, tests) : fini quand la rubrique affiche un compte par motif et qu'un test vérifie l'absence de valeur.
 - P2-693 (agent A ; `packages/ecluse_ingest/lib/src/` : `motif_refus.dart` et extracteurs, tests) : fini quand chaque cas cité a son motif, testé, sans valeur.
 - P2-694 (agent A ; mesure) : fini quand le commit est nommé, avec la valeur avant et après.
+
+### P2-695 (décision 161)
+
+- P2-695 (agent B ; `nom_minuscules_detector.dart`, tests) : fini quand les familles de témoins de la sonde de #1113 repassent sous 10 % de faux positifs nouveaux, sans aucune régression (garde de couverture : 0 document moins masqué) et sans démasquer de patronyme INSEE.
 
