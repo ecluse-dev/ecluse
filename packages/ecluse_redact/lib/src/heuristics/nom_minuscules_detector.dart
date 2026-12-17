@@ -2,6 +2,7 @@ import 'package:ecluse_core/ecluse_core.dart';
 
 import 'casse.dart';
 import 'french_first_names.dart';
+import 'mots_neutres.dart';
 import 'verbes_conjugues.dart';
 
 /// Noms de personnes dans un texte **sans aucune majuscule** (P2-119), ou
@@ -279,6 +280,63 @@ final class NomMinusculesDetector implements EntityDetector {
     'appel', 'message', 'bilan', 'suivi', //
   };
 
+  /// Débuts de phrase qui annoncent une personne, sans civilité (P2-675, famille
+  /// F5 de P2-660) : les trois contextes que `NameDetector.homonymesEcartes`
+  /// lit déjà pour les noms en minuscules (P2-315). Mesure : « le dossier de
+  /// yaroslav vasseur est incomplet » fuyait à 4,5 % des documents du corpus
+  /// adversarial en minuscules, en capitales et en casse de phrase, parce que
+  /// ni le prénom ni le patronyme n'étaient connus et qu'aucune capitale ne
+  /// désignait le nom.
+  static const List<List<String>> _contextesDeNom = [
+    ['dossier', 'de'],
+    ['à', 'la', 'demande', 'de'],
+    ['entretien', 'avec'],
+  ];
+
+  /// Mots qui, dans l'une des deux places derrière un contexte de
+  /// [_contextesDeNom], font de la paire un complément de dossier et non un nom
+  /// (formes sans accent, comparées à `_plie`) : compléments courants (« dossier
+  /// de soins infirmiers », « à la demande de famille proche »), mots d'usage
+  /// d'un dossier (candidature, subvention, prise en charge), jours et mois,
+  /// sigles d'organismes, étiquettes de formulaire suivies de leur donnée (« tel
+  /// portable 06… », « code postal 25000 ») et qualificatifs de lieu (« besançon
+  /// nord »). Sans eux, la règle masquerait chaque dossier d'un texte sans
+  /// capitale (faux positifs mesurés par la sonde de #1109 : jusqu'à 90 % sur
+  /// les sigles). Cette liste **ne retire rien** au masquage d'avant la règle :
+  /// elle borne seulement ce que la règle ajoute, donc aucun patronyme du
+  /// fichier INSEE n'est démasqué (décision 136) même quand le mot en est un
+  /// (« mars », « tel », « patient »).
+  static const Set<String> _motsDeDossier = {
+    'soins', 'sortie', 'admission', 'suivi', 'transfert', 'liaison', //
+    'medecine', 'chirurgie', 'psychiatrie', 'geriatrie', 'famille', //
+    'synthese', 'consultation', 'hospitalisation', 'urgences', //
+    // Mots d'usage d'un dossier.
+    'candidature', 'stage', 'subvention', 'annuelle', 'financement', //
+    'region', 'prise', 'charge', 'retraite', 'complementaire', 'complet', //
+    'complete', 'retenue', 'anonyme', 'patient', 'service', 'juridique', //
+    'social', 'sociale', 'departemental', 'departementale', 'conseil', //
+    'cadre', 'superieur', 'superieure', 'referent', 'referente', //
+    'coordinatrice', 'coordinateur', 'psychologue', 'infirmiere', //
+    'infirmier', 'tutelles', 'mensuel', 'mensuelle', 'primaire', //
+    'adulte', 'local', 'locale', 'prochain', 'prochaine', 'dernier', //
+    'derniere', //
+    // Jours et mois.
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', //
+    'dimanche', 'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', //
+    'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre', //
+    'matin', 'soir', 'apres', 'midi', //
+    // Sigles d'organismes.
+    'mdph', 'caf', 'rsa', 'cpam', 'cmp', 'cmpp', 'spip', 'ars', 'ccas', //
+    'esat', 'ime', 'sessad', 'udaf', 'pmi', 'aah', 'apa', 'cdapph', //
+    // Étiquettes de formulaire.
+    'tel', 'telephone', 'portable', 'fixe', 'code', 'postal', 'date', //
+    'naissance', 'adresse', 'mail', 'email', 'courriel', 'nir', 'nom', //
+    'prenom', 'numero', 'ville', 'rue', 'iban', 'rpps', 'finess', //
+    // Qualificatifs de lieu.
+    'nord', 'sud', 'est', 'ouest', 'centre', 'agglomeration', 'mairie', //
+    'canton', 'thermes', //
+  };
+
   /// Prénoms du gazetteer qui sont aussi des mots courants (P2-124, corpus
   /// témoin `generate_corpus_faux_amis_prenoms.py`). Seuls, suivis d'un
   /// adjectif ou d'un participe, ils ne sont pas masqués. Formes sans
@@ -387,6 +445,41 @@ final class NomMinusculesDetector implements EntityDetector {
     }
     return e;
   }
+
+  /// Le mot d'indice [i] suit-il l'un des [_contextesDeNom], mots contigus ?
+  static bool _apresContexteDeNom(List<RegExpMatch> mots, int i,
+      bool Function(int, int, {bool pointAdmis}) contigu) {
+    for (final contexte in _contextesDeNom) {
+      final n = contexte.length;
+      if (i < n) continue;
+      var ok = contigu(i - 1, i);
+      for (var k = 0; ok && k < n; k++) {
+        ok = mots[i - n + k].group(0)! == contexte[k] &&
+            (k == 0 || contigu(i - n + k - 1, i - n + k));
+      }
+      if (ok) return true;
+    }
+    return false;
+  }
+
+  /// Le mot d'indice [j] est-il un prénom connu suivi, contigu, d'un mot de
+  /// nom (ni mot outil ni civilité) ? C'est la condition de la règle « prénom +
+  /// mot » de [detect] : elle lira ce couple à son tour (P2-675).
+  static bool _prenomOuvreLeNom(List<RegExpMatch> mots, int j,
+      bool Function(int, int, {bool pointAdmis}) contigu) {
+    if (!_prenom(mots[j].group(0)!) || !contigu(j, j + 1)) return false;
+    final suivant = mots[j + 1].group(0)!;
+    return !_outil(suivant) && !_civilites.contains(suivant);
+  }
+
+  /// Mot qui peut faire partie d'un nom derrière un contexte de [_contextesDeNom].
+  static bool _motPlein(String mot) =>
+      mot.length > 1 &&
+      !_outil(mot) &&
+      !estMotNeutre(mot) &&
+      !_civilites.contains(mot) &&
+      !_qualificatif(mot) &&
+      !estVerbeConjugue(mot);
 
   @override
   List<DetectedEntity> detect(String original) {
@@ -553,8 +646,16 @@ final class NomMinusculesDetector implements EntityDetector {
           _prenom(mots[i + 1].group(0)!) &&
           !_fauxAmis.contains(_plie(mots[i + 1].group(0)!)) &&
           apresIndice(i)) {
-        ajoute(i, i + 1, 0.5);
-        i += 2;
+        // P2-675 : derrière « dossier de », « à la demande de » ou « entretien
+        // avec », un mot de nom qui suit le prénom fait partie du même nom
+        // (« avec tuteur julien chevrier ») : il est masqué avec, jamais laissé
+        // en clair. Ailleurs, comportement d'avant.
+        final nomComplet = i + 2 < mots.length &&
+            _prenomOuvreLeNom(mots, i + 1, contigu) &&
+            _motPlein(mots[i + 2].group(0)!) &&
+            _apresContexteDeNom(mots, i, contigu);
+        ajoute(i, nomComplet ? i + 2 : i + 1, 0.5);
+        i += nomComplet ? 3 : 2;
         continue;
       }
       if (_prenom(mot) &&
@@ -584,6 +685,35 @@ final class NomMinusculesDetector implements EntityDetector {
         // alors un mot courant ; un autre prénom (« julien agité ») reste
         // masqué, seul.
         if (!_fauxAmis.contains(_plie(mot))) ajoute(i, i, 0.5);
+        i += 2;
+        continue;
+      }
+      // P2-675 : deux mots pleins derrière « dossier de », « à la demande de »
+      // ou « entretien avec » sont un nom, même si aucun n'est connu. Aucun mot
+      // outil, mot neutre, qualificatif ni verbe conjugué : « dossier de sortie
+      // est signé », « dossier de la patiente » ne donnent rien. Un seul mot
+      // (« dossier de presse ») n'est jamais masqué : rien ne le distingue d'un
+      // nom commun. Jamais en casse ordinaire : une capitale hors début de
+      // phrase désigne déjà les noms, et « Le dossier de soins infirmiers »
+      // y serait masqué à tort. Faux positifs assumés (principe 0), bornés par
+      // [_motsDeDossier] sur les deux mots.
+      //
+      // Le nom entier ou rien (sonde de #1109, décision 159) : si le second mot
+      // est un prénom connu suivi d'un mot de nom, c'est lui qui ouvre le nom
+      // (« tuteur julien chevrier », « petit jean martin ») ; la règle ne prend
+      // pas la paire, ne saute rien, et le couple prénom + patronyme est lu au
+      // mot suivant, comme avant la règle. Sinon le premier mot et le prénom
+      // masqués avec le patronyme en clair.
+      if (!ordinaire &&
+          i + 1 < mots.length &&
+          contigu(i, i + 1) &&
+          _apresContexteDeNom(mots, i, contigu) &&
+          _motPlein(mot) &&
+          !_motsDeDossier.contains(_plie(mot)) &&
+          _motPlein(mots[i + 1].group(0)!) &&
+          !_motsDeDossier.contains(_plie(mots[i + 1].group(0)!)) &&
+          !_prenomOuvreLeNom(mots, i + 1, contigu)) {
+        ajoute(i, i + 1, 0.5);
         i += 2;
         continue;
       }
