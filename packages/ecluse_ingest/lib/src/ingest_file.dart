@@ -62,8 +62,14 @@ IngestResult _ingest(List<int> bytes, String filename) {
         code: refusFormatNonTraite,
       );
     default:
+      // L'extension vient du nom de fichier, que l'utilisateur choisit et qui
+      // peut porter une donnée (P2-696, constat 1 de P2-691) : elle n'est
+      // recopiée que si elle figure dans la liste fermée ci-dessous.
+      final citee = _extensionsCitables.contains(extension)
+          ? 'Format « .$extension »'
+          : 'Format de fichier';
       return IngestRefused(
-        'Format « .$extension » non traité (formats gérés : .txt, .md, .csv, '
+        '$citee non traité (formats gérés : .txt, .md, .csv, '
         '.tsv, .json, .html, .xml, .docx, .odt, .pdf à texte natif). Écluse '
         'ne traite ni l\'image, '
         'ni le scan, ni le manuscrit pour le moment.',
@@ -71,6 +77,15 @@ IngestResult _ingest(List<int> bytes, String filename) {
       );
   }
 }
+
+/// Extensions hors périmètre courantes, qu'un motif de refus peut citer sans
+/// rien recopier de propre au fichier (P2-696). Toute autre extension donne
+/// un message fixe.
+const Set<String> _extensionsCitables = {
+  'doc', 'xls', 'xlsx', 'ppt', 'pptx', 'rtf', 'ods', 'odp', 'pages', //
+  'png', 'jpg', 'jpeg', 'gif', 'bmp', 'tif', 'tiff', 'webp', 'heic', 'heif',
+  'zip', 'eml', 'msg',
+};
 
 String? _extensionOf(String filename) {
   final dot = filename.lastIndexOf('.');

@@ -121,6 +121,30 @@ void main() {
       expect((result as IngestRefused).reason, contains('.xlsx'));
     });
 
+    // P2-696 (constat 1 de l'audit P2-691) : une extension inconnue est
+    // tirée du nom de fichier, qui peut porter une donnée. Elle n'est plus
+    // recopiée dans le motif ; seule une extension d'une liste fermée l'est.
+    // NIR synthétique : 13 chiffres inventés, clé calculée (97 − n mod 97).
+    test('extension inventée portant un NIR -> motif sans l\'extension', () {
+      const base = '1850775123456';
+      final cle = (97 - int.parse(base) % 97).toString().padLeft(2, '0');
+      final result =
+          ingestFile(utf8.encode('x'), filename: 'note.zorbalet_$base$cle')
+              as IngestRefused;
+      expect(result.code, 'format_non_traite');
+      expect(result.reason, contains('non traité'));
+      expect(result.reason.toLowerCase(), isNot(contains('zorbalet')));
+      expect(result.reason, isNot(contains(base)));
+      expect(result.reason, isNot(contains('$base$cle')));
+    });
+
+    test('extension connue en majuscules -> citée en minuscules', () {
+      final r =
+          ingestFile(utf8.encode('x'), filename: 'SCAN.PNG') as IngestRefused;
+      expect(r.reason, contains('.png'));
+      expect(r.code, 'format_non_traite');
+    });
+
     test('fichier sans extension -> refus explicite', () {
       final result = ingestFile(utf8.encode('contenu'), filename: 'README');
       expect(result, isA<IngestRefused>());
