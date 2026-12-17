@@ -2408,3 +2408,13 @@ restent révisables par le mainteneur.
       attributs, le stockage, le profil disque ni les requêtes hors `/api/apercu` et `/api/process` ; l'aperçu caché garde
       ses valeurs dans le DOM après envoi ou annulation (constat K, P2-671).
 
+153. **17 décembre, 5 h (décision du pilote, révisable).**
+    - Fusionnées : #1085 (P2-664, garde Host/Origin et CSP), #1087 (P2-668, encart « Ce qu'Écluse ne fait pas »),
+      #1086 (P2-670, DOCX tronqué refusé avec motif), #1089 (P2-660, inventaire des fuites résiduelles), et, si leur CI
+      est verte, #1090 (P2-665, ETAT.md régénéré : les 9 écarts viennent de P2-619) et #1091 (P2-667, dossier de preuve).
+    - P2-669 (#1088) retenue ; PR close (seule la ligne de statut changeait).
+    - P2-660 : dix familles touchent au moins 1 % des documents d'un corpus. Par gravité : IBAN en groupes de trois laissé
+      en partie en clair (P2-672), date de naissance coupée par une fin de ligne (P2-673), code postal seul sous une ligne
+      de nom (P2-674, 33 %), nom seul derrière « de » / « avec » (P2-675), nom derrière « me » (P2-676). Agent B, une
+      règle par PR, chacune attaquée par la sonde. F9 (OCR) reste hors périmètre.
+
