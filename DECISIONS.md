@@ -2390,3 +2390,9 @@ restent révisables par le mainteneur.
       exception inattendue (constat C) ; correction par P2-661, prioritaire pour l'agent A.
     - Nouvelles fiches P2-661 à P2-663.
 
+150. **17 décembre, 1 h (décision du pilote, révisable).**
+    - P2-662 (#1078) retenue ; PR close (seule la ligne de statut changeait). Aucune requête d'un autre site n'est traitée
+      par un navigateur ; écarts mineurs G, H, I corrigés par P2-664.
+    - #1075 (P2-659) et #1076 (P2-658, script parlé de la démo) fusionnées.
+    - Nouvelles fiches P2-664 à P2-666 ; lots mis à jour.
+
