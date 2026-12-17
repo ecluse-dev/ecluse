@@ -733,11 +733,12 @@ tâches copiées ici sont prises par l'agent.
 | P2-663 | mesure | Ingestion (PDF, DOCX, texte) : fichiers malformés générés (graine fixe) ; aucun message d'exception, refus ou journal ne contient une valeur du document ; aucune correction (décision 149) | P2-655 | fusionnée |
 | P2-664 | code | Serveur de démo : `Host` de boucle avec un autre port refusé (écart G), `Origin` étranger refusé (constat H), CSP complète de la page (`default-src 'self'`, `connect-src 'self'`) (constat I) ; mesures de P2-662 (décision 150) | P2-661 | à faire |
 | P2-665 | mesure | Régénérer `bench/ETAT.md` avec `bash bench/etat.sh` et expliquer un par un les 9 écarts relevés depuis #1049 (la fiche autorise la modification d'ETAT.md) (décision 150) | P2-651 | à faire |
-| P2-666 | mesure | Démo dans un navigateur (Playwright), parcours complet avec l'aperçu cliquable : aucune valeur détectée dans le DOM après envoi, le stockage du navigateur, les requêtes réseau sortantes ni la console ; aucune correction (décision 150) | P2-662 | à faire |
+| P2-666 | mesure | Démo dans un navigateur (Playwright), parcours complet avec l'aperçu cliquable : aucune valeur détectée dans le DOM après envoi, le stockage du navigateur, les requêtes réseau sortantes ni la console ; aucune correction (décision 150) | P2-662 | fusionnée |
 | P2-667 | code | Démo : bouton « dossier de preuve » qui télécharge en une fois le rapport DPO, l'export AIPD imprimable et le journal d'audit de la session (fichier zip local, aucune valeur détectée) (décision 151) | P2-664 | à faire |
 | P2-668 | doc | Démo : encart « Ce qu'Écluse ne fait pas » visible avant le premier envoi (fuite résiduelle, communes isolées, images, restauration avec un vrai LLM non mesurée), chaque ligne renvoyant à LIMITES.md (décision 151) | P2-664 | à faire |
 | P2-669 | mesure | Audit de fuites des sorties du score de ré-identification affiché à l'aperçu de la démo (texte, JSON, journal) ; aucune correction (décision 151) | P2-666 | à faire |
 | P2-670 | code | Ingestion DOCX : un `document.xml` tronqué ou mal formé dans un ZIP sain est refusé avec un motif explicite au lieu d'être lu sans signal (constat annexe de P2-663, règle 4) (décision 151) | P2-663 | à faire |
+| P2-671 | code | Démo : vider `#apercu-texte` et `#apercu-liste` dès l'envoi ou l'annulation de l'aperçu, pour qu'aucune valeur ne reste dans le DOM caché (constat K de P2-666) (décision 152) | P2-664 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4894,4 +4895,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-668 (agent A ; page de la démo, README) : fini quand l'encart est affiché avant le premier envoi et testé.
 - P2-669 (agent C ; mesure) : fini quand chaque sortie du score est listée avec son résultat.
 - P2-670 (agent C ; `packages/ecluse_ingest/`, tests) : fini quand les variantes du constat de P2-663 sont refusées avec un motif fixe, sans valeur, et que les DOCX sains restent lus (garde de couverture et corpus DOCX existants inchangés).
+
+### P2-671 (décision 152)
+
+- P2-671 (agent A ; page de la démo, tests) : fini quand un test (navigateur ou DOM simulé) montre que les deux zones sont vides après envoi et après annulation.
 
