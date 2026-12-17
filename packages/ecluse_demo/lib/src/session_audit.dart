@@ -46,6 +46,13 @@ final class SessionAudit {
     _nonRestaures += jetons.where((j) => !j.parRepli).length;
   }
 
+  /// Détections que l'utilisateur a laissées en clair à l'aperçu (P2-679),
+  /// additionnées sur la session. Un nombre tiré du journal, jamais une
+  /// valeur : les comptes de l'opération `apercu_refus`.
+  int get refusApercu => _sink.entries
+      .where((e) => e.op == AuditOp.apercuRefus)
+      .fold(0, (n, e) => n + e.counts.values.fold(0, (a, b) => a + b));
+
   /// Nombre d'entrées écrites (deux par envoi : texte et consigne).
   int get entrees => _sink.entries.length;
 
@@ -123,6 +130,9 @@ final class SessionAudit {
         'Entrées du journal d\'audit de cette session : $entrees'
             '${entrees == 0 ? ' (aucun envoi : ce dossier est vide, ce n\'est '
                 'pas un constat « rien à signaler »)' : ''}.',
+        '',
+        'Détections laissées en clair par l\'utilisateur à l\'aperçu : '
+            '$refusApercu (comptes par type dans le journal et l\'export AIPD).',
         '',
         'Pièces :',
         '- rapport-dpo.html : rapport d\'activité pour le DPO (page locale).',
