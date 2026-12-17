@@ -51,10 +51,12 @@ Handler buildHandler({
       });
     }
     if (request.method == 'GET' && path == 'api/export') {
-      return _handleExport(request, redactService);
+      return _refusSiAutreSite(request) ??
+          _handleExport(request, redactService);
     }
     if (request.method == 'GET' && path == 'api/dossier-preuve') {
-      return _handleDossierDePreuve(redactService);
+      return _refusSiAutreSite(request) ??
+          _handleDossierDePreuve(redactService);
     }
     if (request.method == 'POST' && path == 'api/apercu') {
       return _handleApercu(request, redactService);
@@ -181,6 +183,21 @@ bool origineAutorisee(Request request) {
 final _origineBoucleLocale = RegExp(
     r'^http://(localhost|127\.0\.0\.1|\[::1\])(?::(\d{1,5}))?$',
     caseSensitive: false);
+
+/// Refus (403) d'un téléchargement que le navigateur marque
+/// `Sec-Fetch-Site: cross-site` (P2-690, proposition 3 de P2-677).
+///
+/// Ces deux `GET` partent sans `Origin` quand une page tierce les déclenche
+/// par un lien ou une balise : la page ne lit rien, mais le journal de la
+/// session est quand même téléchargé sur le poste. `same-origin` (la page de
+/// la démo) et l'absence de l'en-tête (`curl`, navigateur ancien) restent
+/// servis ; les autres valeurs (`same-site`, `none`) aussi, la fiche ne les
+/// visant pas. Message fixe : rien de la requête n'est renvoyé.
+Response? _refusSiAutreSite(Request request) {
+  final site = request.headers['sec-fetch-site']?.trim().toLowerCase();
+  if (site != 'cross-site') return null;
+  return _errorResponse(403, 'Téléchargement depuis un autre site refusé.');
+}
 
 /// Garde commun à toutes les routes : `Host` de boucle locale, et pour un
 /// POST un `Content-Type` JSON. Ce dernier force tout appel venu d'une page
