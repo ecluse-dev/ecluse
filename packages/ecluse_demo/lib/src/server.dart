@@ -100,10 +100,83 @@ const int _maxProcessBodyBytes = 2 * 1024 * 1024;
 const int _maxIngestBodyBytes = 20 * 1024 * 1024;
 const int _maxSettingsBodyBytes = 64 * 1024;
 
-/// Hôtes de boucle locale acceptés dans l'en-tête `Host`. Tout autre hôte
-/// (`evil.example` résolu vers 127.0.0.1) est refusé : c'est la parade au
-/// DNS rebinding, par lequel une page web lirait les réponses de la démo.
-const Set<String> _loopbackHosts = {'localhost', '127.0.0.1', '[::1]'};
+/// En-tête `Host` accepté : un nom de boucle locale, suivi d'un port
+/// facultatif, et rien d'autre (protection contre le « DNS rebinding » depuis
+/// une page web).
+///
+/// Forme stricte, comparée au texte brut de l'en-tête : une virgule (deux
+/// valeurs jointes dans un seul `Host`), une userinfo (`localhost:80@evil`),
+/// un fragment ou un suffixe de domaine ne passent pas.
+///
+/// Limite (P2-449) : un `Host` **doublé** (deux lignes d'en-tête) n'arrive
+/// jamais ici sous forme jointe. `dart:io` remplace la valeur de `Host` à
+/// chaque ligne (`_HttpHeaders._addHost`, qui appelle `_set`) : ni
+/// `HttpRequest`, ni shelf, ni ce contrôle ne voient la première.
+/// `Host: 127.0.0.1:<port>` suivi de `Host: evil.example` est refusé (403) ;
+/// l'ordre inverse est accepté comme une requête légitime. Un navigateur ne
+/// peut pas poser `Host` (en-tête interdit à `fetch`) ; seul un processus
+/// local le peut, et il atteint déjà le sas par la boucle locale.
+final _hoteBoucleLocale = RegExp(
+    r'^(localhost|127\.0\.0\.1|\[::1\])(?::(\d{1,5}))?$',
+    caseSensitive: false);
+
+/// Vrai si [request] vise le sas par la boucle locale (P2-442).
+///
+/// Seul l'en-tête `Host` **brut** décide. `request.requestedUri` ne convient
+/// pas : `dart:io` le construit à partir de `X-Forwarded-Host` quand cet
+/// en-tête est présent, ou de la ligne de requête quand elle porte une
+/// adresse absolue. Une page de « DNS rebinding », de même origine une fois
+/// rebindée, pose `X-Forwarded-Host` sans requête CORS préalable : sur ce
+/// chemin, le sas acceptait `Host: evil.example` et `/v1/restore` rendait
+/// en clair les valeurs d'une session connue (cas 11 de la sonde sur #784).
+/// `X-Forwarded-*` et `Forwarded` ne sont donc jamais lus : le sas n'est
+/// pas fait pour tourner derrière un relais.
+///
+/// Le port de `Host` (80 s'il est absent) doit être celui sur lequel la
+/// connexion est arrivée, connu de `shelf_io` par
+/// `shelf.io.connection_info`. Sans cette information (requête construite
+/// hors d'un serveur, dans un test unitaire), seule la forme est vérifiée.
+bool hoteAutorise(Request request) {
+  final host = request.headers['host'];
+  if (host == null) return false;
+  final m = _hoteBoucleLocale.firstMatch(host);
+  if (m == null) return false;
+  final port = m.group(2) == null ? 80 : int.parse(m.group(2)!);
+  if (port < 1 || port > 65535) return false;
+  final connexion = request.context['shelf.io.connection_info'];
+  if (connexion is HttpConnectionInfo && connexion.localPort != port) {
+    return false;
+  }
+  return true;
+}
+
+/// Vrai si [request] ne porte pas d'en-tête `Origin`, ou si celui-ci est
+/// l'origine de la page elle-même (P2-664, constat H de P2-655/P2-662).
+///
+/// Un navigateur pose `Origin` sur tout `POST` et sur tout appel d'une autre
+/// origine ; `curl` et les clients de test n'en posent pas. Aujourd'hui seule
+/// la pré-requête CORS, jamais satisfaite, et le `Content-Type` JSON exigé
+/// protègent des autres sites : lire `Origin` ajoute une couche, sans
+/// dépendre d'un comportement du navigateur. Forme stricte `http://` + nom
+/// de boucle locale + port d'écoute : `null` (iframe isolée, fichier local),
+/// `https`, un autre port ou un autre nom sont refusés. Comme pour `Host`,
+/// le port n'est comparé que si la connexion est connue de `shelf_io`.
+bool origineAutorisee(Request request) {
+  final origine = request.headers['origin'];
+  if (origine == null) return true;
+  final m = _origineBoucleLocale.firstMatch(origine);
+  if (m == null) return false;
+  final connexion = request.context['shelf.io.connection_info'];
+  if (connexion is HttpConnectionInfo) {
+    final port = m.group(2) == null ? 80 : int.parse(m.group(2)!);
+    if (connexion.localPort != port) return false;
+  }
+  return true;
+}
+
+final _origineBoucleLocale = RegExp(
+    r'^http://(localhost|127\.0\.0\.1|\[::1\])(?::(\d{1,5}))?$',
+    caseSensitive: false);
 
 /// Garde commun à toutes les routes : `Host` de boucle locale, et pour un
 /// POST un `Content-Type` JSON. Ce dernier force tout appel venu d'une page
@@ -115,13 +188,11 @@ const Set<String> _loopbackHosts = {'localhost', '127.0.0.1', '[::1]'};
 /// navigateur l'envoie toujours, et l'accepter laisserait passer un client
 /// HTTP/1.0 dont on ne sait rien.
 Response? _guard(Request request) {
-  final host = request.headers['host'];
-  if (host == null) return _errorResponse(403, 'Hôte non autorisé.');
-  final name = host.startsWith('[')
-      ? host.substring(0, host.indexOf(']') + 1)
-      : host.split(':').first;
-  if (!_loopbackHosts.contains(name.toLowerCase())) {
-    return _errorResponse(403, 'Hôte non autorisé.');
+  // Hôte et port lus bruts (même contrôle que le sas, P2-664), puis `Origin`.
+  // Messages fixes : rien de la requête n'est renvoyé.
+  if (!hoteAutorise(request)) return _errorResponse(403, 'Hôte non autorisé.');
+  if (!origineAutorisee(request)) {
+    return _errorResponse(403, 'Origine non autorisée.');
   }
   if (request.method == 'POST') {
     final type = request.headers['content-type']?.toLowerCase() ?? '';
@@ -176,11 +247,25 @@ Future<List<int>?> readBoundedBody(Request request, int maxBytes) async {
 /// En-têtes de la page (P2-433, défense en profondeur) : la page ne peut
 /// pas être encadrée par un autre site (`X-Frame-Options`, et
 /// `frame-ancestors` pour les navigateurs récents), ni son type deviné.
-/// `script-src` n'est pas posé : la page porte encore des scripts en ligne.
+/// `script-src` ne peut pas se passer de `'unsafe-inline'` : la page porte
+/// un script et une feuille de style en ligne (P2-433). Tout le reste est
+/// confiné à l'origine de la page (P2-664, constat I de P2-662) : une
+/// régression d'échappement ne laisserait pas un script injecté envoyer le
+/// texte d'origine vers un autre site (`connect-src`, `form-action`).
+const String _contentSecurityPolicy = "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline'; "
+    "style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data:; "
+    "connect-src 'self'; "
+    "form-action 'self'; "
+    "base-uri 'none'; "
+    "object-src 'none'; "
+    "frame-ancestors 'none'";
+
 const Map<String, String> _pageHeaders = {
   'content-type': 'text/html; charset=utf-8',
   'x-frame-options': 'DENY',
-  'content-security-policy': "frame-ancestors 'none'",
+  'content-security-policy': _contentSecurityPolicy,
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
 };
