@@ -740,7 +740,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-670 | code | Ingestion DOCX : un `document.xml` tronqué ou mal formé dans un ZIP sain est refusé avec un motif explicite au lieu d'être lu sans signal (constat annexe de P2-663, règle 4) (décision 151) | P2-663 | fusionnée |
 | P2-671 | code | Démo : vider `#apercu-texte` et `#apercu-liste` dès l'envoi ou l'annulation de l'aperçu, pour qu'aucune valeur ne reste dans le DOM caché (constat K de P2-666) (décision 152) | P2-664 | fusionnée |
 | P2-672 | code | IBAN écrit en groupes de trois : masqué en entier au lieu d'être seulement signalé (famille F10 de P2-660 : 40 / 860 documents, 4,7 %) (décision 153) | P2-660 | à faire |
-| P2-673 | code | Date de naissance en lettres coupée par une fin de ligne (« 17 avril⏎1973 ») : masquée (famille F6 de P2-660 : 4,0 % à largeur 60, cas typique d'un PDF) (décision 153) | P2-660 | à faire |
+| P2-673 | code | Date de naissance en lettres coupée par une fin de ligne (« 17 avril⏎1973 ») : masquée (famille F6 de P2-660 : 4,0 % à largeur 60, cas typique d'un PDF) (décision 153) | P2-660 | fusionnée |
 | P2-674 | code | Code postal seul sur la ligne sous un nom ou un établissement : masqué (famille F7 de P2-660 : 33,3 % du corpus `cp_sous_ligne`) (décision 153) | P2-660 | à faire |
 | P2-675 | code | Nom seul derrière « de » / « avec », toutes casses (famille F5 de P2-660 : jusqu'à 5,3 %), dans le respect de la décision 136 (décision 153) | P2-660 | à faire |
 | P2-676 | code | Nom d'un mot en minuscules ou capitales derrière le pronom « me » (famille F1 de P2-660 : 5,2 %) (décision 153) | P2-660 | à faire |

@@ -226,6 +226,11 @@ final class DateNaissanceDetector implements EntityDetector {
   // fréquents dans les exports de traitement de texte.
   static const String _b = '[ \\t\\u00A0\\u202F]';
 
+  /// Blanc interne d'une date en lettres (P2-673) : des blancs, ou **une seule**
+  /// fin de ligne entre eux (« 17 avril⏎1973 », texte extrait d'un PDF ou
+  /// recoupé à largeur fixe). Une ligne vide l'interrompt.
+  static const String _bl = '(?:$_b+|$_b*\\r?\\n$_b*)';
+
   /// Séparateur de mots d'une clé de données (P2-52) : blanc, `_` ou `-`
   /// (`date_naissance`, `date-naissance`, `date naissance`).
   static const String _s = '[ _\\-\\t\\u00A0\\u202F]';
@@ -296,7 +301,7 @@ final class DateNaissanceDetector implements EntityDetector {
       '|\\d{4}-\\d{2}-\\d{2}'
       // Date compacte JJMMAAAA (exports de logiciels), bornes de jour et de mois.
       '|(?:0[1-9]|[12]\\d|3[01])(?:0[1-9]|1[0-2])(?:19|20)\\d{2}(?!\\d)'
-      '|\\d{1,2}(?:er|ᵉʳ)?$_b+(?:${_months.join('|')})\\.?$_b+(?:\\d{4}|\\d{2}(?!\\d))';
+      '|\\d{1,2}(?:er|ᵉʳ)?$_bl(?:${_months.join('|')})\\.?$_bl(?:\\d{4}|\\d{2}(?!\\d))';
 
   static final RegExp _pattern = RegExp(
     '$_contexte$_sepContexte(?:$_jours)?($_formesDeDate)',
