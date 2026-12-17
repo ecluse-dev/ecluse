@@ -2772,11 +2772,11 @@ Restaurations non identiques : 0 / 397 documents 0.0 %
 Mentions annotées non détectées (exclues) : nom 4
 # realiste_majuscules
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
-nom 5 / 154 3.2 %
-Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 669 jetons 0.0 %
-Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 907 0.0 %
+nom 4 / 156 2.6 %
+Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 676 jetons 0.0 %
+Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 914 0.0 %
 Restaurations non identiques : 0 / 397 documents 0.0 %
-Mentions annotées non détectées (exclues) : nom 28
+Mentions annotées non détectées (exclues) : nom 21
 # realiste_mixte
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
 nom 1 / 161 0.6 %
@@ -2794,10 +2794,10 @@ Mentions annotées non détectées (exclues) : nom 10
 # adversarial_mixte
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
 nom 0 / 128 0.0 %
-Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 539 jetons 0.0 %
-Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 605 0.0 %
+Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 540 jetons 0.0 %
+Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 606 0.0 %
 Restaurations non identiques : 0 / 398 documents 0.0 %
-Mentions annotées non détectées (exclues) : nom 8
+Mentions annotées non détectées (exclues) : nom 7
 # temoin_mixte
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
 nom 0 / 129 0.0 %
@@ -2826,7 +2826,7 @@ types sur les masquages à tort : nom 141
 ## liste de patronymes de l'application (P2-243) : Ecluse.redact (chemin du produit)
 # patronyme seul en première mention (corpus b, 400 mentions) : détecté / annoté
 # b, liste sans_liste
-b_debut 66 / 201 32.8 %
+b_debut 137 / 201 68.2 %
 b_milieu 130 / 199 65.3 %
 # b, liste exacte
 b_debut 201 / 201 100.0 %
@@ -2835,7 +2835,7 @@ b_milieu 199 / 199 100.0 %
 b_debut 201 / 201 100.0 %
 b_milieu 199 / 199 100.0 %
 # b, liste sans
-b_debut 66 / 201 32.8 %
+b_debut 137 / 201 68.2 %
 b_milieu 130 / 199 65.3 %
 # leurres (un mot courant fourni comme nom, document seul dans son dossier)
 leurres, liste sans_liste : 0 / 265 documents sans personne avec un nom masqué
