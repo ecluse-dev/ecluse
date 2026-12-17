@@ -795,11 +795,10 @@
   }
   .apercu .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.6rem; }
   .export-session { margin: 1rem 0; font-size: 0.9rem; }
-  .export-session a, .export-session span.bientot {
+  .export-session a {
     display: inline-block; margin-right: 0.8rem; padding: 0.35rem 0.7rem;
     border: 1px solid var(--teal); border-radius: 6px; text-decoration: none; color: var(--text);
   }
-  .export-session span.bientot { border-style: dashed; color: var(--muted); }
 </style>
 
 <header class="site-header">
@@ -1018,7 +1017,7 @@
     Matière première pour une analyse d'impact, à relire par le responsable de traitement : ni registre ni attestation.</p>
     <a href="/api/export?format=md" download>Récapitulatif AIPD (Markdown)</a>
     <a href="/api/export?format=txt" download>Récapitulatif AIPD (texte)</a>
-    <span class="bientot" aria-disabled="true">Rapport DPO : bientôt</span>
+    <a href="/api/dossier-preuve" download id="dossier-preuve">Dossier de preuve (zip : rapport DPO, export AIPD imprimable, journal d'audit)</a>
   </section>
 
   <section class="mesures" id="mesures" aria-labelledby="mesures-titre">

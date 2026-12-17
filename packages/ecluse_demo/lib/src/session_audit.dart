@@ -1,5 +1,10 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:ecluse_audit/ecluse_audit.dart';
 import 'package:ecluse_redact/ecluse_redact.dart' show JetonNonRestaure;
+
+import 'zip_stocke.dart';
 
 /// Journal d'audit **de la session de démonstration** (P2-418, spec P2-417
 /// § 5) : en mémoire seulement, perdu à l'arrêt du processus, jamais écrit
@@ -77,4 +82,59 @@ final class SessionAudit {
       '${AipdRendu.markdown(_export())}';
 
   String texte() => '${bandeau.join('\n')}\n\n${AipdRendu.texte(_export())}';
+
+  /// Export AIPD sous forme imprimable (page HTML locale, A4, sans script ni
+  /// lien), tiré du même journal : comptes par type, jamais une valeur.
+  String aipdImprimableHtml() => AipdRendu.html(_export());
+
+  /// Journal d'audit de la session, une entrée JSON canonique par ligne
+  /// (chaîne de hachage comprise). Une entrée ne porte que le moteur, l'opération,
+  /// des comptes par type et un motif : jamais un texte ni une valeur.
+  String journalJsonl() =>
+      _sink.entries.map((e) => '${e.toCanonicalJson()}\n').join();
+
+  String get nomFichierDossierDePreuve =>
+      'ecluse-dossier-de-preuve-session-demo'
+      '${simulee ? '-simulee' : ''}';
+
+  /// Dossier de preuve de la session (P2-667) : une archive ZIP locale qui
+  /// réunit, en un téléchargement, le rapport DPO, l'export AIPD imprimable
+  /// et le journal d'audit, plus un `LISEZ-MOI.txt` qui reprend le [bandeau]
+  /// (session de démonstration, seuil abaissé, session simulée) : les pages
+  /// du rapport et de l'export ne le portent pas, et un lecteur qui n'ouvrirait
+  /// qu'une pièce ne doit pas la prendre pour un document de production.
+  ///
+  /// Aucune valeur détectée n'y figure : les trois pièces sortent du journal,
+  /// qui ne compte que des types. Le nombre d'entrées est écrit dans le
+  /// `LISEZ-MOI.txt` : un dossier tiré avant tout envoi dit qu'il est vide
+  /// au lieu de passer pour un constat « rien à signaler ».
+  Uint8List dossierDePreuve() => ecritZipStocke({
+        'LISEZ-MOI.txt': utf8.encode(_lisezMoi()),
+        'rapport-dpo.html': utf8.encode(rapportDpoLisibleHtml()),
+        'export-aipd-imprimable.html': utf8.encode(aipdImprimableHtml()),
+        'journal-audit.jsonl': utf8.encode(journalJsonl()),
+      });
+
+  String _lisezMoi() => [
+        'DOSSIER DE PREUVE — session de démonstration d\'Écluse',
+        '',
+        ...bandeau,
+        '',
+        'Entrées du journal d\'audit de cette session : $entrees'
+            '${entrees == 0 ? ' (aucun envoi : ce dossier est vide, ce n\'est '
+                'pas un constat « rien à signaler »)' : ''}.',
+        '',
+        'Pièces :',
+        '- rapport-dpo.html : rapport d\'activité pour le DPO (page locale).',
+        '- export-aipd-imprimable.html : matière première pour une analyse '
+            'd\'impact, mise en page A4.',
+        '- journal-audit.jsonl : le journal d\'audit, une entrée par ligne '
+            '(comptes par type et chaîne de hachage).',
+        '',
+        'Ce dossier ne contient aucune valeur détectée dans les textes '
+            'traités : seulement des comptes par type. Il ne remplace ni un '
+            'registre, ni une analyse d\'impact, ni une attestation. Le '
+            'journal n\'est pas une signature (LIMITES.md, § 8).',
+        '',
+      ].join('\n');
 }

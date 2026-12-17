@@ -27,8 +27,14 @@ void main() {
     expect(html, contains('Décocher, c\'est envoyer ce passage en clair'));
   });
 
-  test('rapport DPO : annoncé « bientôt », sans lien', () {
-    expect(html, contains('Rapport DPO : bientôt'));
+  test('dossier de preuve : un lien de téléchargement, plus de « bientôt »',
+      () {
+    // P2-667 : le rapport DPO n'est plus annoncé, il est livré dans le zip.
+    expect(html, isNot(contains('Rapport DPO : bientôt')));
+    final lien = RegExp(r'<a [^>]*id="dossier-preuve"[^>]*>').firstMatch(html);
+    expect(lien, isNotNull);
+    expect(lien!.group(0), contains('href="/api/dossier-preuve"'));
+    expect(lien.group(0), contains('download'));
     expect(html, isNot(contains('api/rapport')));
   });
 
