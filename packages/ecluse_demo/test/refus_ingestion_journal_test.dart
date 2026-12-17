@@ -74,9 +74,49 @@ void main() {
     final r = await depose(_nomDeFichier, [0x89, 0x50, 0x4e, 0x47]);
     expect(r['error'], isNotNull);
     expect(refus(), hasLength(1));
-    expect(refus().single['reason'], 'other');
+    expect(refus().single['reason'], 'unsupported_format');
     expect(refus().single['counts'], isEmpty);
     sansValeur();
+  });
+
+  // P2-685 : un motif précis par cause, jamais le nom ni le contenu.
+  Future<void> attendMotif(String nom, List<int> octets, String motif) async {
+    final r = await depose(nom, octets);
+    expect(r['error'], isNotNull);
+    expect(refus(), hasLength(1));
+    expect(refus().single['reason'], motif);
+    expect(refus().single['counts'], isEmpty);
+    sansValeur();
+  }
+
+  List<int> pdf(String n) => File('../../bench/pdf/$n').readAsBytesSync();
+
+  test('PDF image : motif pdf_image', () async {
+    await attendMotif(
+        'Dossier_Perrot_Rosalie.pdf', pdf('scan_pur.pdf'), 'pdf_image');
+  });
+
+  test('PDF chiffré : motif encrypted', () async {
+    await attendMotif(
+        'Dossier_Perrot_Rosalie.pdf', pdf('chiffre.pdf'), 'encrypted');
+  });
+
+  // Le plafond du serveur (20 Mio de corps, base64 compris) joue avant celui
+  // du PDF (50 Mo) : c'est lui qu'un fichier trop gros atteint dans la démo.
+  test('fichier trop gros pour le serveur : motif too_large', () async {
+    final r = await post('api/ingest', {
+      'filename': 'Dossier_Perrot_Rosalie.pdf',
+      'bytes': base64Encode(List<int>.filled(16 * 1024 * 1024, 0)),
+    });
+    expect(r['error'], isNotNull);
+    expect(refus(), hasLength(1));
+    expect(refus().single['reason'], 'too_large');
+    sansValeur();
+  });
+
+  test('refus sans motif précis : other', () async {
+    await attendMotif(
+        'Dossier_Perrot_Rosalie.pdf', pdf('tronque.pdf'), 'other');
   });
 
   test('fichier accepté : rien n\'est journalisé', () async {

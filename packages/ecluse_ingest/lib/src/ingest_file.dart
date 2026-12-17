@@ -1,5 +1,6 @@
 import 'docx_extractor.dart';
 import 'ingest_result.dart';
+import 'motif_refus.dart';
 import 'odt_extractor.dart';
 import 'pdf/pdf_guard.dart';
 import 'plain_text_extractor.dart';
@@ -58,6 +59,7 @@ IngestResult _ingest(List<int> bytes, String filename) {
       return const IngestRefused(
         'Fichier sans extension reconnaissable : formats gérés -> .txt, '
         '.md, .csv, .tsv, .json, .html, .xml, .docx, .odt, .pdf (texte natif).',
+        code: refusFormatNonTraite,
       );
     default:
       return IngestRefused(
@@ -65,6 +67,7 @@ IngestResult _ingest(List<int> bytes, String filename) {
         '.tsv, .json, .html, .xml, .docx, .odt, .pdf à texte natif). Écluse '
         'ne traite ni l\'image, '
         'ni le scan, ni le manuscrit pour le moment.',
+        code: refusFormatNonTraite,
       );
   }
 }

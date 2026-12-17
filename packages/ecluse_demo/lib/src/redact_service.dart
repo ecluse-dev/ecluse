@@ -175,13 +175,16 @@ final class RedactService {
   static const String _separateur = '\u0000';
 
   /// Journalise un refus sans contenu lu (P2-680) : une entrée
-  /// `ingest_refused` au motif fixe `other`, jamais un nom de fichier, un
-  /// identifiant d'aperçu ni un texte. Le rapport DPO la compte dans
-  /// « Fichiers refusés (non lus) » : un refus est un contenu non protégé,
-  /// il ne doit pas manquer au constat.
-  Future<void> journaliseRefusSansLecture() async {
+  /// `ingest_refused`, jamais un nom de fichier, un identifiant d'aperçu ni
+  /// un texte. Le rapport DPO la compte dans « Fichiers refusés (non lus) » :
+  /// un refus est un contenu non protégé, il ne doit pas manquer au constat.
+  ///
+  /// [motif] (P2-685) : un code de la liste fermée [AuditReason], `other`
+  /// quand la cause n'est pas connue.
+  Future<void> journaliseRefusSansLecture(
+      {AuditReason motif = AuditReason.other}) async {
     await audit?.journal
-        .enregistrerRefusIngestion(moteur: _moteur(), motif: AuditReason.other);
+        .enregistrerRefusIngestion(moteur: _moteur(), motif: motif);
   }
 
   Future<void> _refuseNul(String text, String instruction) async {
