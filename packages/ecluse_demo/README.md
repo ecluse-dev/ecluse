@@ -127,8 +127,19 @@ entrées par envoi : texte et consigne), perdu à l'arrêt. Comptes par type,
 jamais une valeur. Le seuil d'agrégation est **abaissé à 1** pour la démo
 (5 par défaut dans `ecluse_audit`) : l'en-tête le dit, ainsi que « session de
 démonstration » (et « simulée »). Ce n'est pas un registre ni une attestation.
-Le rapport DPO est annoncé « bientôt » et inactif tant que P2-422 n'est pas
-fusionnée.
+
+Un troisième lien, **« Dossier de preuve »** (P2-667, `GET
+/api/dossier-preuve`), télécharge en une fois une archive ZIP locale :
+`rapport-dpo.html` (rapport d'activité pour le DPO), `export-aipd-imprimable.html`
+(export AIPD mis en page A4), `journal-audit.jsonl` (le journal d'audit de la
+session, une entrée par ligne) et un `LISEZ-MOI.txt` qui reprend le bandeau
+(session de démonstration, seuil abaissé, simulée) et le nombre d'entrées du
+journal : un dossier tiré avant tout envoi dit qu'il est vide. Aucune valeur
+détectée n'y figure, seulement des comptes par type ; un test le vérifie sur les
+documents d'exemple. Archive sans compression, écrite sans dépendance
+(`lib/src/zip_stocke.dart`), sans horloge : la même session donne les mêmes
+octets. Comme le journal, elle est perdue à l'arrêt du processus si on ne la
+télécharge pas.
 
 ## Déroulé et liste de vérification
 
@@ -214,7 +225,7 @@ l'aperçu, décocher un nom)*
 
 > « Ce récapitulatif compte, il ne cite jamais une valeur. C'est de la matière
 > première pour votre analyse d'impact, à relire par vous : ni registre, ni
-> attestation. Le rapport pour le DPO est annoncé "bientôt" sur la page. »
+> attestation. Le dossier de preuve contient le rapport pour le DPO. »
 
 **5:00 — Ce qu'Écluse ne fait pas** *(dire une limite, spontanément)*
 
@@ -238,7 +249,7 @@ avec elle.
 | 6 | « Décocher, c'est envoyer ce passage en clair à l'IA. » ; « Attention : N détection(s) refusée(s) (…) resteront en clair dans le texte envoyé au tiers. » ; bouton « Envoyer quand même (N en clair) » | aperçu | 3:15 |
 | 7 | « Risque de ré-identification (estimation, pas une garantie) » ; « aucun indice repéré … Ce n'est pas une garantie » ; « estimation haute » ; « Pathologies restées visibles (non comptées dans l'estimation) » ; « généralisations possibles, non appliquées » | encadré de risque | 4:00 |
 | 8 | « corpus synthétiques produits par le projet … pas sur les vôtres » et chaque « Réserve » (dont « 3 % n'est pas 0 ») | section « Ce que disent les mesures » | 4:20 |
-| 9 | « Session de démonstration … seuil d'agrégation abaissé à 1 … ni registre ni attestation » ; « Rapport DPO : bientôt » | bandeau d'export | 4:40 |
+| 9 | « Session de démonstration … seuil d'agrégation abaissé à 1 … ni registre ni attestation » ; lien « Dossier de preuve (zip : rapport DPO, export AIPD imprimable, journal d'audit) » (P2-667) | bandeau d'export | 4:40 |
 | 10 | Option « Masquer les dates de naissance déduites d'un âge » : « Peut aussi masquer des dates qui ne sont pas des naissances. » | case à cocher et sa bulle, décochée par défaut | sur question seulement |
 | 11 | Encart « Ce qu'Écluse ne fait pas » (P2-668) : fuite résiduelle (« Écluse réduit le risque, il ne l'annule pas »), communes et lieux isolés en clair, images refusées (jamais lues), restauration « pas mesurée avec un vrai LLM » ; chaque ligne cite la section de `LIMITES.md` (texte, sans lien : la page ne charge aucune adresse externe) | en haut de la page, avant le texte à traiter et le bouton d'envoi, toujours visible | dès l'ouverture ; le script ne la lit pas encore |
 

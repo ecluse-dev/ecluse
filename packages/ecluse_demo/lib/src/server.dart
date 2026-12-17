@@ -52,6 +52,9 @@ Handler buildHandler({
     if (request.method == 'GET' && path == 'api/export') {
       return _handleExport(request, redactService);
     }
+    if (request.method == 'GET' && path == 'api/dossier-preuve') {
+      return _handleDossierDePreuve(redactService);
+    }
     if (request.method == 'POST' && path == 'api/apercu') {
       return _handleApercu(request, redactService);
     }
@@ -609,6 +612,25 @@ Future<Response> _handleApercuRisque(
 /// Récapitulatif AIPD de la session (`format=md|txt`) : comptes par type,
 /// jamais une valeur. Seuil abaissé et « session de démonstration » dans
 /// l'en-tête (décision 70, Q2).
+/// Dossier de preuve (P2-667) : rapport DPO, export AIPD imprimable et journal
+/// d'audit de la session, en une archive ZIP. Même refus que l'export sans
+/// journal (404 au message fixe : pas de fichier vide).
+Response _handleDossierDePreuve(RedactService redactService) {
+  final audit = redactService.audit;
+  if (audit == null) {
+    return _errorResponse(404, 'Aucun journal pour cette session.');
+  }
+  return Response.ok(
+    audit.dossierDePreuve(),
+    headers: {
+      'content-type': 'application/zip',
+      'content-disposition':
+          'attachment; filename="${audit.nomFichierDossierDePreuve}.zip"',
+      'cache-control': 'no-store',
+    },
+  );
+}
+
 Response _handleExport(Request request, RedactService redactService) {
   final audit = redactService.audit;
   if (audit == null) {
