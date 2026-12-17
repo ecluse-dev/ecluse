@@ -13,3 +13,4 @@ library;
 export 'src/ingest_file.dart' show ingestFile, supportedExtensions;
 export 'src/ingest_result.dart'
     show IngestFormat, IngestResult, IngestedText, IngestRefused;
+export 'src/motif_refus.dart' show motifRefusIngestion;

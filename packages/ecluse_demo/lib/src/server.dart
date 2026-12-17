@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:ecluse_audit/ecluse_audit.dart' show AuditReason;
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
@@ -665,7 +666,14 @@ Response _handleExport(Request request, RedactService redactService) {
 Future<Response> _handleIngest(
     Request request, RedactService redactService) async {
   final parsed = await _readJsonObject(request, _maxIngestBodyBytes);
-  if (parsed is Response) return parsed;
+  if (parsed is Response) {
+    // Corps au-delà du plafond : fichier trop gros, jamais lu (P2-685).
+    if (parsed.statusCode == 413) {
+      await redactService.journaliseRefusSansLecture(
+          motif: AuditReason.tooLarge);
+    }
+    return parsed;
+  }
   final body = parsed as Map<String, dynamic>;
 
   final filename = body['filename'];
@@ -695,8 +703,12 @@ Future<Response> _handleIngest(
       return _jsonResponse({'text': text, 'format': format.name});
     case IngestRefused(:final reason):
       stdout.writeln('Écluse démo : dépôt refusé.');
-      // Journalisé (P2-680) sans nom de fichier ni contenu : motif fixe.
-      await redactService.journaliseRefusSansLecture();
+      // Journalisé (P2-680) sans nom de fichier ni contenu : le motif est un
+      // code de liste fermée tiré du seul `code` du refus (P2-685).
+      final motif = motifRefusIngestion(result);
+      await redactService.journaliseRefusSansLecture(
+          motif: AuditReason.values.firstWhere((r) => r.wire == motif,
+              orElse: () => AuditReason.other));
       return _jsonResponse({'error': reason});
   }
 }
