@@ -2426,3 +2426,11 @@ restent révisables par le mainteneur.
       en tête du lot de l'agent A.
     - `ecluse_reference` recopie des chemins et des lignes d'asset dans ses messages d'erreur : P2-681 à P2-683 (agent C).
 
+155. **17 décembre, 9 h 20 (décision du pilote, révisable).**
+    - #1097 (P2-672) : verdict de la sonde bloquant (17 régressions : le masquage d'un IBAN par trois avale le groupe de
+      chiffres suivant, et un téléphone ou un numéro de voie voisin part en clair ; 12 avertissements perdus). Reprise par
+      l'agent B sur la même branche, avant toute autre tâche.
+    - Règle de reprise : quand une note de `agent/LOTS.md` demande la reprise d'une PR ouverte, l'agent travaille sur la
+      branche de cette PR (il fusionne main dedans si besoin) ; la présence de l'identifiant dans le titre d'une PR
+      ouverte ne l'en empêche pas.
+
