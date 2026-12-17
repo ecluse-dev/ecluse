@@ -240,6 +240,7 @@ avec elle.
 | 8 | « corpus synthétiques produits par le projet … pas sur les vôtres » et chaque « Réserve » (dont « 3 % n'est pas 0 ») | section « Ce que disent les mesures » | 4:20 |
 | 9 | « Session de démonstration … seuil d'agrégation abaissé à 1 … ni registre ni attestation » ; « Rapport DPO : bientôt » | bandeau d'export | 4:40 |
 | 10 | Option « Masquer les dates de naissance déduites d'un âge » : « Peut aussi masquer des dates qui ne sont pas des naissances. » | case à cocher et sa bulle, décochée par défaut | sur question seulement |
+| 11 | Encart « Ce qu'Écluse ne fait pas » (P2-668) : fuite résiduelle (« Écluse réduit le risque, il ne l'annule pas »), communes et lieux isolés en clair, images refusées (jamais lues), restauration « pas mesurée avec un vrai LLM » ; chaque ligne cite la section de `LIMITES.md` (texte, sans lien : la page ne charge aucune adresse externe) | en haut de la page, avant le texte à traiter et le bouton d'envoi, toujours visible | dès l'ouverture ; le script ne la lit pas encore |
 
 ### Écarts à régler avant un rendez-vous (constatés en écrivant ce script)
 
