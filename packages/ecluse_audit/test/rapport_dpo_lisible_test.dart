@@ -73,9 +73,55 @@ void main() {
     }
   });
 
-  test('rubrique « refus de l\'aperçu » à venir : jamais « aucun refus »', () {
-    expect(html, contains('À venir.'));
-    expect(_visible(html), isNot(contains('aucun refus')));
+  // P2-684 : la rubrique 3 affiche le compte par type, tiré du journal.
+  AuditExport avecRefus(Map<String, int> comptes, {int fois = 1}) {
+    final es = <AuditEntry>[];
+    for (var i = 0; i < fois; i++) {
+      es.add(AuditChain.next(
+        previous: es.isEmpty ? null : es.last,
+        at: _t0.add(Duration(hours: i)),
+        engine: 'ecluse_core 0.1.0 [nir,iban]',
+        op: AuditOp.apercuRefus,
+        counts: comptes,
+      ));
+    }
+    return AuditExporter.agrege(es);
+  }
+
+  test('rubrique 3 : le compte par type, sans « à venir »', () {
+    final page =
+        RapportDpo.htmlLisible(avecRefus({'nom': 2, 'nir': 1}, fois: 5));
+    expect(page, isNot(contains('À venir.')));
+    final v = _visible(page);
+    expect(v, contains('nom de personne (estimation heuristique) : 10'));
+    expect(v, contains('numéro de sécurité sociale (NIR) : 5'));
+  });
+
+  test('rubrique 3 : sous le seuil, « moins de N » et jamais le compte exact',
+      () {
+    final page = RapportDpo.htmlLisible(avecRefus({'nom': 2}, fois: 1));
+    expect(_visible(page), contains('moins de 5'));
+    expect(_visible(page), isNot(contains('heuristique) : 2')));
+  });
+
+  test('rubrique 3 : sans refus, le journal ne note aucun refus, sans preuve',
+      () {
+    final v = _visible(html);
+    expect(v, contains('aucun refus'));
+    expect(v, contains('ne prouve pas'));
+    expect(html, isNot(contains('À venir.')));
+  });
+
+  test('rubrique 3 : ni valeur ni position ni nom de type interne', () {
+    final page = RapportDpo.htmlLisible(avecRefus({'nom': 2}, fois: 6));
+    for (final interdit in [
+      'apercu_refus',
+      'refus_apercu',
+      'start',
+      'Perrot'
+    ]) {
+      expect(page, isNot(contains(interdit)), reason: interdit);
+    }
   });
 
   test('jetons non restaurés : non suivi n\'est pas zéro', () {

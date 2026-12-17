@@ -327,9 +327,11 @@ abstract final class RapportDpo {
   /// (schéma inchangé) : `null` s'affiche « non suivi par ce rapport » et
   /// jamais « 0 ». Un nombre négatif est refusé.
   ///
-  /// Rubrique « refus de l'aperçu » : marquée **à venir**, parce que le
-  /// journal des refus (P2-637) n'est pas fusionné ; la page ne dit pas
-  /// « aucun refus ».
+  /// Rubrique « refus de l'aperçu » : le compte par type vient de
+  /// [AuditExport.refusApercu] (déjà masqué « moins de N » sous le seuil),
+  /// sans valeur ni position. Sans refus au journal, la page le dit mais
+  /// précise que cela ne prouve pas leur absence : un journal ancien ne les
+  /// notait pas.
   ///
   /// Mêmes garanties que [html] : seul l'[AuditExport] entre, aucun script,
   /// lien ni ressource externe, tout texte échappé, aucun calcul d'un total
@@ -410,12 +412,26 @@ abstract final class RapportDpo {
     b.writeln('<p>« moins de ${x.seuil} » : trop peu pour être donné. Un type '
         'absent n\'a pas été repéré ; il a pu être présent.</p>');
 
+    b.writeln('<h2>3. Valeurs gardées en clair par l\'utilisateur</h2>');
+    if (vide) {
+      b.writeln('<p>$mentionAucuneDonnee.</p>');
+    } else if (x.refusApercu.isEmpty) {
+      b.writeln('<p>Le journal n\'enregistre aucun refus de l\'utilisateur '
+          'sur la période. Cela ne prouve pas qu\'il n\'y en a eu aucun : '
+          'un journal plus ancien ne notait pas ces choix.</p>');
+    } else {
+      b
+        ..writeln('<p>Avant l\'envoi, l\'utilisateur a choisi de ne pas '
+            'cacher des valeurs repérées ; elles sont parties en clair. '
+            'Nombre de refus par type :</p>')
+        ..writeln('<ul>');
+      for (final k in x.refusApercu.keys.toList()..sort()) {
+        b.writeln('<li>${_e(_legendesTypes[k] ?? 'type non documenté')} : '
+            '${_e('${x.refusApercu[k]}')}</li>');
+      }
+      b.writeln('</ul>');
+    }
     b
-      ..writeln('<h2>3. Valeurs gardées en clair par l\'utilisateur</h2>')
-      ..writeln('<p><strong>À venir.</strong> Avant l\'envoi, l\'utilisateur '
-          'peut choisir de ne pas cacher une valeur repérée ; cette valeur '
-          'part alors en clair. Le journal n\'enregistre pas encore ces choix : '
-          'ce résumé ne peut pas dire s\'il y en a eu.</p>')
       ..writeln('<h2>4. Jetons non restaurés</h2>')
       ..writeln(jetonsNonRestaures == null
           ? '<p><strong>Non suivi par ce résumé.</strong> Quand l\'IA '
