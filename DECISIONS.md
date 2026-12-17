@@ -2460,3 +2460,7 @@ restent révisables par le mainteneur.
       l'agent B sur la même branche avant toute autre tâche ; second verdict bloquant → P2-675 reportée.
     - Agent C : P2-690 et P2-691.
 
+160. **17 décembre, 18 h (décision du pilote, révisable).**
+    - #1111 (P2-685, motifs précis des refus d'ingestion ; sonde « rien de bloquant ») fusionnée.
+    - Agent A : P2-692 à P2-694, tirées de ses propositions.
+

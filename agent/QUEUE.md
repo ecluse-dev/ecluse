@@ -759,6 +759,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-689 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_redact/lib/` : messages d'exception, toString, sorties console, avec entrées hostiles ; aucune correction (décision 158) | P2-683 | à faire |
 | P2-690 | code | Démo : `GET /api/dossier-preuve` et `/api/export` refusent une requête portant `Sec-Fetch-Site: cross-site` (403) ; `same-origin` et l'absence de l'en-tête restent servies (proposition 3 de P2-677) (décision 159) | P2-689 | à faire |
 | P2-691 | mesure | Audit de fuites des motifs de refus d'ingestion après P2-685 (journal, dossier de preuve, réponses HTTP de la démo) avec des fichiers malformés générés ; aucune correction (décision 159) | P2-685 | à faire |
+| P2-692 | code | Rapport DPO lisible, rubrique des fichiers refusés : un compte par motif (`pdf_image`, `encrypted`, `unsupported_format`, `too_large`…) au lieu d'un total, sans valeur ni nom de fichier (décision 160) | P2-685 | à faire |
+| P2-693 | code | Motifs de refus d'ingestion restants : plafond de pages et archive trop dense en `too_large`, XML malformé et texte illisible en `unreadable`, au lieu de `other` (décision 160) | P2-685 | à faire |
+| P2-694 | mesure | Retrouver quelle fusion a fait passer la ligne GLOBAL « mise en page (P2-153) » d'ETAT de 1 671 à 1 687, et dire si le changement est attendu ou un défaut ; aucune correction (décision 160) | P2-685 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4946,4 +4949,10 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-690 (agent C ; `packages/ecluse_demo/lib/src/server.dart`, tests ; l'agent A ne touche pas `server.dart` pendant ce temps) : fini quand un test montre 403 pour `cross-site` et 200 pour `same-origin` et sans en-tête.
 - P2-691 (agent C ; mesure) : fini quand chaque motif et chaque voie de sortie sont listés avec leur résultat.
+
+### P2-692 à P2-694 (décision 160)
+
+- P2-692 (agent A ; `packages/ecluse_audit/lib/src/rapport_dpo.dart`, tests) : fini quand la rubrique affiche un compte par motif et qu'un test vérifie l'absence de valeur.
+- P2-693 (agent A ; `packages/ecluse_ingest/lib/src/` : `motif_refus.dart` et extracteurs, tests) : fini quand chaque cas cité a son motif, testé, sans valeur.
+- P2-694 (agent A ; mesure) : fini quand le commit est nommé, avec la valeur avant et après.
 
