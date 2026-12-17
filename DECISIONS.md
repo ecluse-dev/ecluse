@@ -2440,3 +2440,9 @@ restent révisables par le mainteneur.
       messages d'asset sans chemin), #1101 (P2-679, refus de l'aperçu journalisés et comptés dans le dossier de preuve).
     - Nouvelles fiches P2-684 et P2-685 (agent A), tirées de ses propositions.
 
+157. **17 décembre, 13 h (décision du pilote, révisable).**
+    - #1097 (P2-672, IBAN à clé fausse écrit par trois) fermée après deux verdicts bloquants de la sonde (17 puis 41
+      régressions : la règle avale le numéro de voie ou le téléphone qui suit, et l'adresse voisine part en clair). Le gain
+      (une forme d'IBAN invalide, déjà signalée « à vérifier ») ne vaut pas ce risque. P2-672 est reportée ; à reprendre
+      seulement avec une étendue bornée à la longueur exacte d'un IBAN, sans aucune extension aux chiffres qui suivent.
+
