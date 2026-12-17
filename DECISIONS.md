@@ -2434,3 +2434,9 @@ restent révisables par le mainteneur.
       branche de cette PR (il fusionne main dedans si besoin) ; la présence de l'identifiant dans le titre d'une PR
       ouverte ne l'en empêche pas.
 
+156. **17 décembre, 11 h (décision du pilote, révisable).**
+    - Fusionnées : #1098 (P2-673, date de naissance coupée par une fin de ligne ; sonde « à arbitrer » : faux positifs
+      sur « né le » appliqué à une association ou un contrat, déjà présents sans coupure, acceptés), #1100 (P2-681,
+      messages d'asset sans chemin), #1101 (P2-679, refus de l'aperçu journalisés et comptés dans le dossier de preuve).
+    - Nouvelles fiches P2-684 et P2-685 (agent A), tirées de ses propositions.
+
