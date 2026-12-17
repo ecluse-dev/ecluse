@@ -763,13 +763,48 @@ final class AdresseDetector implements EntityDetector {
       final normalise = normName(mot.group(0)!);
       cle.write(_abreviationsSaint[normalise] ?? normalise);
       precedent = mot.end;
-      if (_nomsExactsCollesSet.contains(cle.toString())) {
+      final collee = cle.toString();
+      if (_nomsExactsCollesSet.contains(collee) || _aUneLettreDEcart(collee)) {
         var f = mot.end;
         if (f < ligne.length && ligne[f] == ')') f++;
         fin = i + f;
       }
     }
     return fin;
+  }
+
+  /// Plus petite longueur (lettres, nom collé) pour lire un nom à une lettre
+  /// près : en deçà, une lettre d'écart rapproche trop de mots ordinaires d'un
+  /// nom de la table (option 2 de `agent/specs/P2-215.md`, huit lettres).
+  static const int _lettresMinUneLettreDEcart = 8;
+
+  /// [collee] (nom collé, capitales) est-il à **une lettre** d'un nom de
+  /// [communesNomExact] : une lettre fautive (« LA CEUVILLE ») ou une lettre
+  /// omise (« SAINT LMBERT ») ? P2-688 (famille F8 de P2-660). Bornée à la
+  /// donnée visée : le nom lu est celui de la table, jamais un mot voisin ; la
+  /// table reste la réduite (261 noms) ; l'écart se cherche en fabriquant les
+  /// variantes du texte (substitution, insertion) et non en parcourant la
+  /// table. Une lettre en trop dans le texte, deux fautes ou un nom plus court
+  /// que [_lettresMinUneLettreDEcart] ne sont pas lus (`LIMITES.md`).
+  static bool _aUneLettreDEcart(String collee) {
+    if (collee.length < _lettresMinUneLettreDEcart) return false;
+    const lettres = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    for (var i = 0; i <= collee.length; i++) {
+      final debut = collee.substring(0, i);
+      for (var k = 0; k < lettres.length; k++) {
+        final l = lettres[k];
+        if (_nomsExactsCollesSet.contains('$debut$l${collee.substring(i)}')) {
+          return true;
+        }
+        if (i < collee.length &&
+            l != collee[i] &&
+            _nomsExactsCollesSet
+                .contains('$debut$l${collee.substring(i + 1)}')) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   /// Fin de l'adresse quand la règle « nom exact » a parlé ([exact]). Cas
