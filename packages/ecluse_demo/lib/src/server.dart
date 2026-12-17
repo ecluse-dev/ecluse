@@ -76,7 +76,7 @@ Handler buildHandler({
       return _handleProcess(request, redactService, currentLlms());
     }
     if (request.method == 'POST' && path == 'api/ingest') {
-      return _handleIngest(request);
+      return _handleIngest(request, redactService);
     }
     return Response.notFound('Route inconnue.');
   }
@@ -660,8 +660,10 @@ Response _handleExport(Request request, RedactService redactService) {
 ///
 /// Le fichier n'est jamais écrit sur disque. Aucun nom de fichier ni
 /// contenu n'est journalisé : seuls la taille et le résultat
-/// (accepté/refusé) apparaissent en sortie standard.
-Future<Response> _handleIngest(Request request) async {
+/// (accepté/refusé) apparaissent en sortie standard, et un refus laisse dans
+/// le journal d'audit une entrée au motif fixe (P2-680).
+Future<Response> _handleIngest(
+    Request request, RedactService redactService) async {
   final parsed = await _readJsonObject(request, _maxIngestBodyBytes);
   if (parsed is Response) return parsed;
   final body = parsed as Map<String, dynamic>;
@@ -693,6 +695,8 @@ Future<Response> _handleIngest(Request request) async {
       return _jsonResponse({'text': text, 'format': format.name});
     case IngestRefused(:final reason):
       stdout.writeln('Écluse démo : dépôt refusé.');
+      // Journalisé (P2-680) sans nom de fichier ni contenu : motif fixe.
+      await redactService.journaliseRefusSansLecture();
       return _jsonResponse({'error': reason});
   }
 }
