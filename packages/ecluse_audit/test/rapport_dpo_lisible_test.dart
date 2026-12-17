@@ -73,6 +73,91 @@ void main() {
     }
   });
 
+  // P2-692 : la rubrique 1 donne un compte par motif de refus de fichier.
+  AuditExport avecMotifs(Map<AuditReason, int> motifs) {
+    final es = <AuditEntry>[];
+    for (final e in motifs.entries) {
+      for (var i = 0; i < e.value; i++) {
+        es.add(AuditChain.next(
+          previous: es.isEmpty ? null : es.last,
+          at: _t0.add(Duration(hours: es.length)),
+          engine: 'ecluse_core 0.1.0 [nir,iban]',
+          op: AuditOp.ingestRefused,
+          counts: const {},
+          reason: e.key,
+        ));
+      }
+    }
+    return AuditExporter.agrege(es);
+  }
+
+  test('rubrique 1 : un compte par motif de refus, en clair', () {
+    final page = RapportDpo.htmlLisible(avecMotifs({
+      AuditReason.pdfImage: 7,
+      AuditReason.encrypted: 6,
+      AuditReason.tooLarge: 5,
+      AuditReason.unsupportedFormat: 8,
+      AuditReason.unreadable: 9,
+      AuditReason.other: 10,
+    }));
+    final v = _visible(page);
+    expect(v, contains('PDF sans texte (image), refusé : 7'));
+    expect(v, contains('fichier chiffré, refusé : 6'));
+    expect(v, contains('fichier trop volumineux, refusé : 5'));
+    expect(v, contains('format non pris en charge, refusé : 8'));
+    expect(v, contains('fichier illisible, refusé : 9'));
+    expect(v, contains('autre motif, refusé : 10'));
+    // Le total reste affiché, sans être recalculé par le rapport.
+    expect(v, contains('Fichiers refusés (non lus) : 45'));
+  });
+
+  test('rubrique 1 : motif sous le seuil, « moins de N », jamais exact', () {
+    // Le journal masque aussi le plus petit autre motif exact (sinon total −
+    // autres redonnerait le compte masqué) : la page reprend ce masquage.
+    final page = RapportDpo.htmlLisible(avecMotifs({
+      AuditReason.pdfImage: 9,
+      AuditReason.unsupportedFormat: 7,
+      AuditReason.encrypted: 2,
+    }));
+    final v = _visible(page);
+    expect(v, contains('PDF sans texte (image), refusé : 9'));
+    expect(v, contains('fichier chiffré, refusé : moins de 5'));
+    expect(v, isNot(contains('chiffré, refusé : 2')));
+    expect(v, isNot(contains('format non pris en charge, refusé : 7')));
+  });
+
+  test('rubrique 1 : sans motif au journal, pas de liste de motifs', () {
+    final v = _visible(html);
+    expect(v, contains('PDF sans texte (image), refusé : 5'));
+    final sans = RapportDpo.htmlLisible(_export(refus: 0));
+    expect(_visible(sans), contains('Fichiers refusés (non lus) : 0'));
+    expect(_visible(sans), isNot(contains('refusé :')));
+  });
+
+  test('rubrique 1 : ni code technique, ni nom de fichier, ni valeur', () {
+    final page = RapportDpo.htmlLisible(avecMotifs({
+      AuditReason.pdfImage: 6,
+      AuditReason.encrypted: 6,
+      AuditReason.unsupportedFormat: 6,
+      AuditReason.tooLarge: 6,
+      AuditReason.unreadable: 6,
+      AuditReason.other: 6,
+    }));
+    for (final interdit in [
+      'pdf_image',
+      'encrypted',
+      'unsupported_format',
+      'too_large',
+      'unreadable',
+      'ingest_refused',
+      '.pdf',
+      '.docx',
+      'Perrot',
+    ]) {
+      expect(page, isNot(contains(interdit)), reason: interdit);
+    }
+  });
+
   // P2-684 : la rubrique 3 affiche le compte par type, tiré du journal.
   AuditExport avecRefus(Map<String, int> comptes, {int fois = 1}) {
     final es = <AuditEntry>[];

@@ -386,7 +386,21 @@ abstract final class RapportDpo {
             '${x.derniere != null && x.derniere != x.premiere ? ' à ${_e(x.derniere!)}' : ''}'
             '). Un appel n\'est pas un document ni une personne.</li>')
         ..writeln('<li>Fichiers refusés (non lus) : '
-            '<strong>${_e('$fichiers')}</strong>.</li>')
+            '<strong>${_e('$fichiers')}</strong>.');
+      // P2-692 : un compte par motif, en clair, tel que le journal le donne
+      // (déjà masqué « moins de N » sous le seuil). Légende fermée : ni code
+      // technique, ni nom de fichier, ni valeur. Sans motif au journal
+      // (journal ancien), rien n'est ajouté.
+      if (x.refus.isNotEmpty) {
+        b.writeln('<ul>');
+        for (final k in x.refus.keys.toList()..sort()) {
+          b.writeln('<li>${_e(_legendesRefus[k] ?? 'motif non documenté')} : '
+              '${_e('${x.refus[k]}')}</li>');
+        }
+        b.writeln('</ul>');
+      }
+      b
+        ..writeln('</li>')
         ..writeln('<li>Envois bloqués parce qu\'un secret technique '
             'a été repéré : <strong>${_e('$secrets')}</strong>.</li>')
         ..writeln('</ul>');
