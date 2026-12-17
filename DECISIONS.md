@@ -2480,3 +2480,6 @@ restent révisables par le mainteneur.
     - Garde anti-doublon portée à 45 minutes : un agent qui démarre s'arrête si une de ses PR ouvertes ou une branche d'une tâche de son lot a reçu un commit depuis moins de 45 minutes. Chaque session pousse au moins toutes les 30 minutes.
     - Durée d'une session inchangée (pas de nouvelle tâche après 2 h 15, fin avant 2 h 45). La sonde reste horaire.
 
+164. **17 décembre, 21 h 50 (décision du pilote, révisable).**
+    - Mesure P2-698 close (#1123) : le motif de refus d'ingestion est affiché en texte, jamais en HTML ; aucun défaut. Aucun test ne verrouille cette propriété : P2-700 (agent A) l'ajoute.
+
