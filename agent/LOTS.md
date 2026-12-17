@@ -5,21 +5,21 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-671
+LOT : P2-679, P2-680
 VEILLE : oui
-AUTRE LOT (ne pas toucher) : B → P2-672 à P2-676 (packages/ecluse_core/, packages/ecluse_redact/) ; C → P2-677, P2-678 (mesures)
+AUTRE LOT (ne pas toucher) : B → P2-672 à P2-676 (packages/ecluse_core/, packages/ecluse_redact/) ; C → P2-681 à P2-683 (packages/ecluse_reference/)
 Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâches « premier client » dans le compte rendu.
-COMPTE RENDU SUR : #1092
+COMPTE RENDU SUR : #1096
 
 ## AGENT B
 LOT : P2-672, P2-673, P2-674, P2-675, P2-676
 VEILLE : non
-AUTRE LOT (ne pas toucher) : A → P2-671 (packages/ecluse_demo/) ; C → P2-677, P2-678 (mesures)
+AUTRE LOT (ne pas toucher) : A → P2-679, P2-680 (packages/ecluse_demo/) ; C → P2-681 à P2-683 (packages/ecluse_reference/)
 Notes : une règle par PR ; rejouer bench/inventaire_fuites.py avant et après dans chaque PR.
-COMPTE RENDU SUR : #1092
+COMPTE RENDU SUR : #1096
 
 ## AGENT C
-LOT : P2-677, P2-678
+LOT : P2-681, P2-682, P2-683
 VEILLE : non
-AUTRE LOT (ne pas toucher) : A → P2-671 (packages/ecluse_demo/) ; B → P2-672 à P2-676 (packages/ecluse_core/, packages/ecluse_redact/)
-COMPTE RENDU SUR : #1092
+AUTRE LOT (ne pas toucher) : A → P2-679, P2-680 (packages/ecluse_demo/) ; B → P2-672 à P2-676 (packages/ecluse_core/, packages/ecluse_redact/)
+COMPTE RENDU SUR : #1096
