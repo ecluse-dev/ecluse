@@ -2418,3 +2418,11 @@ restent révisables par le mainteneur.
       de nom (P2-674, 33 %), nom seul derrière « de » / « avec » (P2-675), nom derrière « me » (P2-676). Agent B, une
       règle par PR, chacune attaquée par la sonde. F9 (OCR) reste hors périmètre.
 
+154. **17 décembre, 7 h 30 (décision du pilote, révisable).**
+    - #1093 (P2-671) fusionnée : l'aperçu caché est vidé après envoi ou annulation.
+    - P2-677 (#1094) et P2-678 (#1095) retenues ; PR closes (seule la ligne de statut changeait).
+    - Point le plus important pour un premier client : le dossier de preuve tait les refus de l'utilisateur (détections
+      refusées à l'aperçu, fichiers refusés). Il ne fuit aucune valeur, mais il sous-déclare. Corrigé par P2-679 et P2-680,
+      en tête du lot de l'agent A.
+    - `ecluse_reference` recopie des chemins et des lignes d'asset dans ses messages d'erreur : P2-681 à P2-683 (agent C).
+
