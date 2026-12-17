@@ -9,17 +9,17 @@ LOT : P2-680, P2-684, P2-685
 VEILLE : oui
 AUTRE LOT (ne pas toucher) : B → P2-672 à P2-676 (packages/ecluse_core/, packages/ecluse_redact/) ; C → P2-681 à P2-683 (packages/ecluse_reference/)
 Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâches « premier client » dans le compte rendu.
-COMPTE RENDU SUR : #1105
+COMPTE RENDU SUR : #1107
 
 ## AGENT B
-LOT : P2-672, P2-673, P2-674, P2-675, P2-676
+LOT : P2-675, P2-676, P2-686, P2-687, P2-688
 VEILLE : non
 AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src/rapport_dpo.dart, packages/ecluse_demo/, motifs de refus de packages/ecluse_ingest/) ; C → P2-681 à P2-683 (packages/ecluse_reference/)
 Notes : une règle par PR ; rejouer bench/inventaire_fuites.py avant et après dans chaque PR. P2-672 est reportée (décision 157) : ne pas la reprendre.
-COMPTE RENDU SUR : #1105
+COMPTE RENDU SUR : #1107
 
 ## AGENT C
-LOT : P2-681, P2-682, P2-683
+LOT : P2-683, P2-689
 VEILLE : non
 AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src/rapport_dpo.dart, packages/ecluse_demo/, motifs de refus de packages/ecluse_ingest/) ; B → P2-672 à P2-676 (packages/ecluse_core/, packages/ecluse_redact/)
-COMPTE RENDU SUR : #1105
+COMPTE RENDU SUR : #1107

@@ -753,6 +753,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-683 | code | `generalize` : un code inconnu est refusé par un `ArgumentError` au message fixe, sans le code (constat V7 de P2-678, règle 4) (décision 154) | P2-682 | à faire |
 | P2-684 | code | Rapport DPO lisible : la rubrique « refus de l'aperçu » affiche le compte `refus_apercu` par type au lieu de « À venir » (« moins de N » sous le seuil), sans valeur (décision 156) | P2-679 | à faire |
 | P2-685 | code | Motifs précis des refus d'ingestion dans la démo et le journal : `pdf_image`, `encrypted`, `unsupported_format`, `too_large` au lieu de `other`, sans valeur ni nom de fichier (décision 156) | P2-680 | à faire |
+| P2-686 | code | Nom de deux mots en minuscules ou capitales derrière une préposition (« de ») (famille F2 de P2-660 : 4,5 %), dans le respect de la décision 136 (décision 158) | P2-660 | à faire |
+| P2-687 | code | Nom de deux mots en minuscules ou capitales derrière un verbe (« contacter ») (famille F3 de P2-660 : 4,0 %), dans le respect de la décision 136 (décision 158) | P2-686 | à faire |
+| P2-688 | code | Adresse dont la commune est écrite hors référentiel : la partie restée en clair est masquée (famille F8 de P2-660 : 3,3 %) (décision 158) | P2-660 | à faire |
+| P2-689 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_redact/lib/` : messages d'exception, toString, sorties console, avec entrées hostiles ; aucune correction (décision 158) | P2-683 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4930,4 +4934,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-684 (agent A ; `packages/ecluse_audit/lib/src/rapport_dpo.dart`, tests) : fini quand la page affiche le compte par type et qu'un test vérifie l'absence de valeur et le cas sans refus.
 - P2-685 (agent A ; `packages/ecluse_ingest/lib/src/` pour exposer le motif, `packages/ecluse_demo/lib/src/server.dart`, tests) : fini quand un PDF image, un fichier chiffré, un format inconnu et un fichier trop gros donnent chacun leur motif dans le journal, sans valeur.
+
+### P2-686 à P2-689 (décision 158)
+
+- P2-686 à P2-688 (agent B, une règle par PR) : même « fini quand » que P2-672 à P2-676 (décision 153) ; étendue bornée à la donnée visée, jamais d'extension aux mots ou chiffres voisins (leçon de #1097).
+- P2-689 (agent C ; mesure) : fini quand chaque voie de sortie de `ecluse_redact` est listée avec son résultat.
 

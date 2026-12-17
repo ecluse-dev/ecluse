@@ -2446,3 +2446,8 @@ restent révisables par le mainteneur.
       (une forme d'IBAN invalide, déjà signalée « à vérifier ») ne vaut pas ce risque. P2-672 est reportée ; à reprendre
       seulement avec une étendue bornée à la longueur exacte d'un IBAN, sans aucune extension aux chiffres qui suivent.
 
+158. **17 décembre, 14 h (décision du pilote, révisable).**
+    - #1106 (P2-682) fusionnée : les lecteurs d'asset ne recopient plus le contenu d'une ligne dans leurs erreurs.
+    - Lots prolongés : agent B → familles F2, F3 et F8 de P2-660 (P2-686 à P2-688) ; agent C → audit de fuites de
+      `ecluse_redact` (P2-689).
+
