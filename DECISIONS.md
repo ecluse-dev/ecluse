@@ -2403,3 +2403,8 @@ restent révisables par le mainteneur.
       fusionnées.
     - Nouvelles fiches P2-667 à P2-670 ; lots mis à jour.
 
+152. **17 décembre, 4 h (décision du pilote, révisable).**
+    - P2-666 (#1083) retenue ; PR close (seule la ligne de statut changeait). Dans Chromium : aucune valeur dans les
+      attributs, le stockage, le profil disque ni les requêtes hors `/api/apercu` et `/api/process` ; l'aperçu caché garde
+      ses valeurs dans le DOM après envoi ou annulation (constat K, P2-671).
+
