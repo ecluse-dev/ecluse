@@ -271,6 +271,51 @@ final class NomMinusculesDetector implements EntityDetector {
     'donner', 'parler', 'recevoir', 'envoyer', 'répondre', 'prévenir', //
     'informer', 'aider', 'laisser', 'faire', 'transmettre', 'passer', //
     'écrire', 'demander', 'confirmer', 'montrer', 'expliquer', 'tenir', //
+    // P2-695 (sonde de #1113) : infinitifs administratifs courants, 15 sur 15
+    // masqués à tort derrière « demande de me ». Aucun n'est un patronyme du
+    // fichier INSEE (vérifié le 17 décembre 2026) ; « poser », « mettre »,
+    // « croiser », « guider » et d'autres, qui en sont, n'y figurent pas, pour
+    // ne rien démasquer (décision 136).
+    'communiquer', 'fournir', 'signaler', 'procurer', 'retourner', //
+    'recontacter', 'préciser', 'rencontrer', 'renvoyer', 'transférer', //
+    'faxer', 'accompagner', 'chercher', 'remettre', 'adresser', 'saluer', //
+    'croire', 'confier', 'remercier', 'peser', 'sourire', 'serrer', //
+    'questionner', 'rassurer', 'raconter', 'tutoyer', 'reconnaître', //
+    'apporter', 'présenter', 'proposer', 'téléphoner', 'relancer', //
+    'solliciter', 'orienter', 'saisir', 'consulter', 'interroger', //
+    'écouter', 'entendre', 'attendre', 'suivre', 'soutenir', 'convoquer', //
+    'inviter', 'aviser', 'prendre', 'redonner', 'apprendre', 'notifier', //
+    'indiquer', 'rejoindre', 'retrouver', 'fixer', 'organiser', //
+    'programmer', 'planifier', 'excuser', 'féliciter', 'conseiller', //
+    'accueillir', 'convaincre', 'persuader', 'quitter', 'autoriser', //
+    'permettre', 'empêcher', 'amener', 'emmener', 'conduire', 'amuser', //
+  };
+
+  /// Mots qui ne sont pas un patronyme derrière « me » (P2-695, sonde de
+  /// #1113) : « me » y est une faute de frappe pour « mes » ou « ma » (« chez me
+  /// parents », « par me collègue ») ou l'abréviation de mercredi (« visite de
+  /// me prochain »). Aucun n'est un patronyme du fichier INSEE (vérifié le
+  /// 17 décembre 2026). Les autres mots de la sonde (« fille », « dernier »,
+  /// « semaine », « via », « puis », « soeur », « mère »…) en sont : ils restent
+  /// masqués (principe 0, décision 136) et la fiche garde ces faux positifs.
+  static const Set<String> _nonNomApresMe = {
+    'parents', 'collègue', 'collègues', 'tante', 'tantes', 'secrétaire', //
+    'secrétaires', 'voisins', 'voisines', 'cousins', 'cousine', 'cousines', //
+    'famille', 'enfants', 'enfant', 'femme', 'épouse', 'amie', 'amies', //
+    'grand-mère', 'grand-père', 'patrons', 'médecins', 'belle-mère', //
+    'beau-père', 'belle-sœur', 'beau-frère', 'filles', 'soeurs', 'sœurs', //
+    'mères', 'oncles', //
+    'prochain', 'prochaine', 'prochains', 'après-midi', 'dernière', //
+    'dernières', 'suivante', 'semaines', //
+  };
+
+  /// Formes de « finir », « commencer » et « terminer » : « par me » derrière
+  /// l'une d'elles est le pronom (« il finit par me croire »), jamais le titre
+  /// (P2-695).
+  static const Set<String> _finirPar = {
+    'finir', 'finit', 'fini', 'finis', 'finira', 'finirait', 'finissait', //
+    'commencer', 'commence', 'commencé', 'commençait', 'commencera', //
+    'terminer', 'termine', 'terminé', 'terminait', 'terminera', //
   };
 
   /// Noms de contact qui, suivis de « de », introduisent une personne et non
@@ -499,11 +544,19 @@ final class NomMinusculesDetector implements EntityDetector {
       if (i == 0 ||
           suivant.length < 3 ||
           estVerbeConjugue(suivant) ||
-          _infinitifsApresMe.contains(suivant)) {
+          _infinitifsApresMe.contains(suivant) ||
+          _nonNomApresMe.contains(suivant)) {
         return false;
       }
       final avant = mots[i - 1].group(0)!;
       if (!_blancs.hasMatch(text.substring(mots[i - 1].end, mots[i].start))) {
+        return false;
+      }
+      // « finir par me croire » : après une forme de finir, commencer ou
+      // terminer, « par me » est le pronom (P2-695).
+      if (avant == 'par' &&
+          i > 1 &&
+          _finirPar.contains(mots[i - 2].group(0)!)) {
         return false;
       }
       if (_avantMeSansPronom.contains(avant)) return true;

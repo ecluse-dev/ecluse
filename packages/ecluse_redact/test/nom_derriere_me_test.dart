@@ -48,4 +48,37 @@ void main() {
       });
     }
   });
+
+  // P2-695 : faux positifs de la sonde de #1113 (noms et phrases inventés). Le
+  // chemin mesuré est `Ecluse.redact`. Les mots qui sont aussi des patronymes
+  // du fichier INSEE (« fille », « dernier », « via »…) ne sont pas dans ces
+  // listes : ils restent masqués (décision 136).
+  group('infinitifs, finir par me, fautes me/mes, mercredi : rien de masqué',
+      () {
+    for (final texte in [
+      'demande de me communiquer le document avant lundi.',
+      'demande de me fournir les pièces.',
+      'demande de me signaler tout retard.',
+      'demande de me retourner le formulaire.',
+      'demande de me transférer le dossier.',
+      'demande de me recontacter demain.',
+      'demande de me remettre le courrier.',
+      'il a commencé par me saluer poliment.',
+      'elle finit par me croire.',
+      'le patient finit par me confier ses craintes.',
+      'il termine par me remercier.',
+      'il finit par me rassurer.',
+      'il dort chez me parents ce soir.',
+      'dossier transmis par me collègue.',
+      'rendez-vous avec me tante demain.',
+      'visite de me prochain annulée.',
+      'visite de me après-midi annulée.',
+      'demande de me communiquer le bilan. il faut communiquer avec la famille.',
+    ]) {
+      test(texte, () async {
+        final r = await masque(texte);
+        expect(r.maskedText, texte, reason: texte);
+      });
+    }
+  });
 }
