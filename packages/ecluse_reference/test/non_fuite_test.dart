@@ -28,4 +28,22 @@ void main() {
           .having((e) => e.toString(), 'texte', contains('incomplète'))),
     );
   });
+
+  // P2-683 (voie V7 de P2-678) : un code de commune inconnu levait un
+  // `_TypeError` (« Null check operator… ») sans motif ; il est refusé par un
+  // `ArgumentError` au motif fixe, sans le code reçu, à tous les niveaux.
+  test('generalize, commune inconnue : motif fixe, sans le code reçu', () {
+    for (final code in ['99999', 'Zorbalec', '']) {
+      for (var niveau = 0; niveau <= 4; niveau++) {
+        expect(
+          () => geo.generalize(code, niveau),
+          throwsA(isA<ArgumentError>()
+              .having((e) => e.toString(), 'texte', contains('inconnue'))
+              .having((e) => e.toString(), 'texte',
+                  code.isEmpty ? anything : isNot(contains(code)))
+              .having((e) => e.invalidValue, 'valeur', isNull)),
+        );
+      }
+    }
+  });
 }
