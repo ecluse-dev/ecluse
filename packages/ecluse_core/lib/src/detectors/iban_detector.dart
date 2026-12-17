@@ -288,7 +288,20 @@ final class IbanCleInvalideDetector implements EntityDetector {
         // masquer un téléphone sous le type IBAN (principe 0 : le téléphone
         // lu à partir du « 09 » de la clé laissait ses derniers chiffres en
         // clair, ou l'IBAN l'emportait sur lui et le laissait en entier).
-        if (suite != null) fin = suite.end;
+        if (suite != null) {
+          fin = suite.end;
+          // Second verdict de la sonde sur #1097 (41 cas) : IBAN complet de 27
+          // caractères puis « 12 rue Pasteur ». Le numéro de voie rattaché à
+          // l'IBAN, l'adresse perdait son numéro, n'était plus reconnue et
+          // partait en clair. Si un mot de voie suit le dernier nombre rattaché,
+          // ce nombre est le numéro de voie : il reste à l'adresse.
+          if (_voieApres.matchAsPrefix(text, fin) != null) {
+            final dernier = _dernierGroupe.firstMatch(
+              text.substring(match.end, fin),
+            );
+            if (dernier != null) fin = match.end + dernier.start;
+          }
+        }
       }
       retenus.add(
         DetectedEntity(
@@ -325,12 +338,24 @@ final class IbanCleInvalideDetector implements EntityDetector {
     r'(?:[0-9]{1,4}|[0-9]{10})(?![0-9]))+(?![0-9A-Za-z])',
   );
 
-  /// Un mot de voie derrière le candidat : « 25 rue », « 25 bis avenue ».
+  /// Dernier nombre d'une suite rattachée par [_chiffresApres], avec le
+  /// séparateur qui le précède.
+  static final RegExp _dernierGroupe = RegExp(
+    r'(?:[ \t\u00A0\u202F\-./]+|[ \t\u00A0\u202F]*\r?\n[ \t\u00A0\u202F]*)'
+    r'(?:[0-9]{1,4}|[0-9]{10})$',
+  );
+
+  /// Un mot de voie derrière le candidat : « 25 rue », « 25 bis avenue »,
+  /// « 25, rue ». Mêmes types de voie que `AdresseDetector` (qui vit dans
+  /// `ecluse_redact`, hors de portée d'`ecluse_core`) : un type de voie absent
+  /// d'ici laisserait l'adresse en clair derrière un IBAN (« 7 Clos des
+  /// Vignes », « 7 Montée du Château », « 7 Cité des Fleurs »).
   static final RegExp _voieApres = RegExp(
-    r'[ \t\u00A0\u202F]+(?:bis |ter )?'
-    r'(?:rue|avenue|av\.?|boulevard|bd|bld|chemin|impasse|route|place|all[ée]e|'
-    r'quai|cours|square|villa|passage|ruelle|sentier|faubourg|lotissement|'
-    r'r[ée]sidence|hameau)(?![A-Za-zÀ-ÿ])',
+    r'[ \t\u00A0\u202F]*,?[ \t\u00A0\u202F]+(?:bis |ter )?'
+    r'(?:rue|avenue|av\.?|boulevard|bd|bld|bvd|chemin|impasse|route|rte|place|'
+    r'all[ée]e|quai|cours|square|villa|passage|ruelle|sentier|faubourg|fbg|'
+    r'lotissement|r[ée]sidence|hameau|chauss[ée]e|esplanade|cit[ée]|traverse|'
+    r'venelle|parvis|promenade|mont[ée]e|clos)(?![A-Za-zÀ-ÿ])',
     caseSensitive: false,
   );
 }

@@ -105,4 +105,57 @@ void main() {
       expect(r.maskedText, isNot(contains('494')), reason: texte);
     }
   });
+
+  // Second verdict de la sonde (#1097, tête bad19d1, 41 cas) : un IBAN complet
+  // (27 caractères) à clé fausse, écrit par trois, puis une adresse avec numéro
+  // de voie. Le numéro était rattaché à l'IBAN et l'adresse partait en clair.
+  group('adresse avec numéro de voie derrière un IBAN complet par trois', () {
+    const iban = 'FR85 854 813 318 785 312 442 580 01';
+    final cas = <String, List<String>>{
+      'M. Rosine Vuillemey : $iban\n25 rue des Lilas 25000 Besançon': [
+        'rue des Lilas',
+        'Besançon'
+      ],
+      'Mme Tissotier : FR03 485 979 113 207 120 642 068 08\n2 rue de la Paix\n25000 Besançon':
+          ['rue de la Paix', 'Besançon'],
+      'Mme Rosine Vuillemey\n$iban\n12 RUE PASTEUR\n25000 BESANÇON': [
+        'PASTEUR',
+        'BESANÇON'
+      ],
+      // Le nom collé devant l'IBAN (« Mme Rosine Vuillemey FR85… ») n'est pas
+      // vérifié ici : le détecteur de noms prend « FR85 » pour un mot du nom,
+      // l'IBAN plus long l'emporte et le nom reste en clair, avec un IBAN
+      // valide comme avec un IBAN par trois (voir la description de la PR).
+      'Mme Rosine Vuillemey $iban \u2013 12 rue Pasteur 25000 Besançon': [
+        'Pasteur',
+        'Besançon'
+      ],
+      '$iban\n4 avenue Victor Hugo 90000 Belfort': ['Hugo', 'Belfort'],
+      'Virement $iban 3 ter impasse des Saules': ['impasse des Saules'],
+      '$iban 12 rue Pasteur': ['rue Pasteur'],
+      'TISSOTIER Huguette : FR92 825 964 990 137 533 454 975 01 25, rue des Lilas 25000 Besançon':
+          ['rue des Lilas', 'Besançon'],
+      'M. Firmin Gaudichet : FR20 220 066 918 309 121 744 669 02 7 Mont\u00e9e du Ch\u00e2teau 70000 Vesoul':
+          ['Ch\u00e2teau', 'Vesoul'],
+      'Mme Perrachon : FR18 483 082 479 748 316 226 017 01 7 Clos des Vignes 21000 Dijon':
+          ['Clos des Vignes', 'Dijon'],
+      'Mme Vuillemey : FR06 997 489 356 371 350 403 612 35 7 Cit\u00e9 des Fleurs 90000 Belfort':
+          ['Cit\u00e9 des Fleurs', 'Belfort'],
+      'Huguette Tissotier : FR94 942 789 231 913 983 317 896 01 7\u00A0rue Pasteur 25000 Besan\u00e7on':
+          ['rue Pasteur', 'Besan\u00e7on'],
+      'GRIVELET, Paul : FR89 397 085 152 179 035 800 290 18 3 bis rue Pasteur 25000 Besan\u00e7on':
+          ['rue Pasteur', 'Besan\u00e7on'],
+      'Dossier FR89 637 444 369 140 618 069 077 36 9 avenue des Lilas 25000 Besan\u00e7on':
+          ['avenue des Lilas', 'Besan\u00e7on'],
+      'Dossier FR91 933 090 392 039 601 048 827 40 34 bis AVENUE des Lilas Mme Gaudichet':
+          ['AVENUE des Lilas', 'Gaudichet'],
+    };
+    for (final MapEntry(key: texte, value: restes) in cas.entries) {
+      test(texte.replaceAll('\n', '\u23CE'), () async {
+        final r = await masque(texte);
+        aucunClair(r, restes, texte);
+        expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+      });
+    }
+  });
 }
