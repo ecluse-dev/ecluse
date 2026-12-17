@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:shelf/shelf.dart';
 
-import 'server.dart' show readBoundedBody;
+import 'server.dart' show hoteAutorise, origineAutorisee, readBoundedBody;
 
 /// Jeton typé tel que produit par `Ecluse.redact` : `[NOM_1]`, `[NIR_2]`…, ou
 /// variante d'écriture d'un nom `[NOM_1.2]` (P2-400, groupe 3).
@@ -230,56 +230,6 @@ final class SasStore {
   }
 }
 
-/// En-tête `Host` accepté : un nom de boucle locale, suivi d'un port
-/// facultatif, et rien d'autre (protection contre le « DNS rebinding » depuis
-/// une page web).
-///
-/// Forme stricte, comparée au texte brut de l'en-tête : une virgule (deux
-/// valeurs jointes dans un seul `Host`), une userinfo (`localhost:80@evil`),
-/// un fragment ou un suffixe de domaine ne passent pas.
-///
-/// Limite (P2-449) : un `Host` **doublé** (deux lignes d'en-tête) n'arrive
-/// jamais ici sous forme jointe. `dart:io` remplace la valeur de `Host` à
-/// chaque ligne (`_HttpHeaders._addHost`, qui appelle `_set`) : ni
-/// `HttpRequest`, ni shelf, ni ce contrôle ne voient la première.
-/// `Host: 127.0.0.1:<port>` suivi de `Host: evil.example` est refusé (403) ;
-/// l'ordre inverse est accepté comme une requête légitime. Un navigateur ne
-/// peut pas poser `Host` (en-tête interdit à `fetch`) ; seul un processus
-/// local le peut, et il atteint déjà le sas par la boucle locale.
-final _hoteBoucleLocale = RegExp(
-    r'^(localhost|127\.0\.0\.1|\[::1\])(?::(\d{1,5}))?$',
-    caseSensitive: false);
-
-/// Vrai si [request] vise le sas par la boucle locale (P2-442).
-///
-/// Seul l'en-tête `Host` **brut** décide. `request.requestedUri` ne convient
-/// pas : `dart:io` le construit à partir de `X-Forwarded-Host` quand cet
-/// en-tête est présent, ou de la ligne de requête quand elle porte une
-/// adresse absolue. Une page de « DNS rebinding », de même origine une fois
-/// rebindée, pose `X-Forwarded-Host` sans requête CORS préalable : sur ce
-/// chemin, le sas acceptait `Host: evil.example` et `/v1/restore` rendait
-/// en clair les valeurs d'une session connue (cas 11 de la sonde sur #784).
-/// `X-Forwarded-*` et `Forwarded` ne sont donc jamais lus : le sas n'est
-/// pas fait pour tourner derrière un relais.
-///
-/// Le port de `Host` (80 s'il est absent) doit être celui sur lequel la
-/// connexion est arrivée, connu de `shelf_io` par
-/// `shelf.io.connection_info`. Sans cette information (requête construite
-/// hors d'un serveur, dans un test unitaire), seule la forme est vérifiée.
-bool _hoteAutorise(Request request) {
-  final host = request.headers['host'];
-  if (host == null) return false;
-  final m = _hoteBoucleLocale.firstMatch(host);
-  if (m == null) return false;
-  final port = m.group(2) == null ? 80 : int.parse(m.group(2)!);
-  if (port < 1 || port > 65535) return false;
-  final connexion = request.context['shelf.io.connection_info'];
-  if (connexion is HttpConnectionInfo && connexion.localPort != port) {
-    return false;
-  }
-  return true;
-}
-
 /// Lit les arguments de lancement du sas : vrai si `--dates-deduites` est
 /// présent. Tout autre argument est refusé : une option mal écrite, ignorée
 /// en silence, ferait croire à un masquage qui n'a pas lieu. Le message ne
@@ -314,8 +264,12 @@ Handler buildSasHandler({SasStore? store}) {
   return (Request request) async {
     // En-tête Host exigé (P2-433) et lu brut (P2-442) : motif fixe, sans
     // écho de l'hôte reçu ni de quoi que ce soit de la requête.
-    if (!_hoteAutorise(request)) {
+    if (!hoteAutorise(request)) {
       return Response.forbidden('Hôte refusé.');
+    }
+    // `Origin` lu aussi (P2-664) : second verrou, après le `Content-Type`.
+    if (!origineAutorisee(request)) {
+      return Response.forbidden('Origine refusée.');
     }
     final path = request.url.path;
     if (request.method != 'POST' ||
