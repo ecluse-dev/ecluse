@@ -19,6 +19,10 @@ import 'audit_sink.dart';
 /// [AuditSink] fourni par l'application. L'horloge est injectée (pas
 /// d'horloge système dans la bibliothèque, tests reproductibles).
 ///
+/// **Moteur de forme stricte** (P2-651) : chaque écriture refuse (message fixe,
+/// sans la valeur reçue) un `moteur` dont un nom de détecteur n'est pas connu ;
+/// `Ecluse.descriptionMoteur` écrit `[N detecteurs]` dans ce cas.
+///
 /// **Refus explicite** : si `append` échoue, l'exception remonte et la chaîne
 /// n'avance pas ; un nouvel essai réutilise le même numéro d'ordre. Un journal
 /// qui sauterait une entrée en silence ferait croire à une trace complète.

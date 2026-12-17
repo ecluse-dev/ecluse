@@ -298,11 +298,12 @@ void main() {
   });
 
   test('au plus 20 moteurs, puis « et N autres »', () {
-    final x = AuditExporter.agrege(_journal(
-        redacts: 25, refus: 0, moteurs: [for (var i = 0; i < 25; i++) 'm$i']));
+    final x = AuditExporter.agrege(_journal(redacts: 25, refus: 0, moteurs: [
+      for (var i = 0; i < 25; i++) 'ecluse_core 0.1.$i [nir]',
+    ]));
     final html = RapportDpo.html(x);
     expect(html, contains('<li>et 5 autres</li>'));
-    expect(html, isNot(contains('m24')));
+    expect(html, isNot(contains('0.1.24')));
   });
 
   test('module sans console, avec un seul refus à motif fixe', () {

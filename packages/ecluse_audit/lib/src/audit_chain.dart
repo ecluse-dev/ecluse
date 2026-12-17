@@ -12,6 +12,17 @@ abstract final class AuditChain {
   /// seulement la longueur).
   static final RegExp _engineShape = RegExp(r'^[A-Za-z0-9_.,+\- \[\]]{1,200}$');
 
+  /// Forme stricte d'un moteur (P2-651, constat 1 de P2-644) : celle que
+  /// construit `Ecluse.descriptionMoteur`, soit `paquet version [noms]` avec
+  /// des noms de [FormesAudit.detecteursConnus] seulement, ou
+  /// `paquet version [N detecteurs]`. La forme [_engineShape] seule laisse
+  /// passer un nom de 13 chiffres (un NIR) : un nom fourni par l'application
+  /// est un texte libre, il ne s'écrit jamais dans une entrée.
+  static bool _moteurAdmis(String engine) {
+    final a = FormesAudit.moteurAnalyse(engine);
+    return a != null && a.noms.every(FormesAudit.detecteursConnus.contains);
+  }
+
   /// Borne haute d'un compte par entrée (voir [auditCompteMaximal]).
   static const int compteMaximal = auditCompteMaximal;
 
@@ -35,6 +46,9 @@ abstract final class AuditChain {
       // Aucun message ne reprend une valeur reçue (P2-423) : ArgumentError.value
       // l'écrirait dans son toString.
       throw ArgumentError('engine : forme non admise');
+    }
+    if (!_moteurAdmis(engine)) {
+      throw ArgumentError('engine : nom de détecteur non admis');
     }
     final knownTypes = op == AuditOp.generalisation
         ? FormesAudit.generalisationsConnues

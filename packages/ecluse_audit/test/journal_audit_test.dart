@@ -93,4 +93,58 @@ void main() {
     );
     expect(sink.entries, isEmpty);
   });
+
+  // P2-651 (constat 1 de P2-644) : un nom de détecteur qui tient dans la forme
+  // admise (`{1,40}`) pouvait être un identifiant de 13 chiffres. L'écriture
+  // refuse désormais tout moteur dont un nom n'est pas dans `detecteursConnus`.
+  group('moteur de forme stricte (P2-651)', () {
+    // NIR synthétique à clé calculée, assemblé à l'exécution.
+    final nir = () {
+      const base = 1850575112345;
+      return '$base${97 - base % 97}';
+    }();
+
+    test(
+        'un nom de détecteur qui n\'est pas un nom connu est refusé, sans '
+        'valeur dans le message', () async {
+      final sink = InMemoryAuditSink();
+      final journal = JournalAudit(sink: sink, horloge: _horloge);
+      for (final moteur in [
+        'ecluse_core 0.1.0 [nir,$nir]',
+        'ecluse_redact 0.2.0 [nir,mon_detecteur]',
+        'ecluse_redact 0.2.0 [Vautrin.Odile]',
+      ]) {
+        final futurs = <Future<AuditEntry>>[
+          journal.enregistrerMasquage(moteur: moteur, comptes: {'nir': 1}),
+          journal.enregistrerRefusSecrets(moteur: moteur, nombre: 1),
+          journal.enregistrerGeneralisations(
+              moteur: moteur, comptes: {'lieu.1': 1}),
+          journal.enregistrerRefusApercu(moteur: moteur, comptes: {'nir': 1}),
+          journal.enregistrerRefusIngestion(
+              moteur: moteur, motif: AuditReason.other),
+        ];
+        for (final f in futurs) {
+          await expectLater(
+              f,
+              throwsA(isA<ArgumentError>().having((e) => e.toString(),
+                  'message', allOf(isNot(contains(nir)), contains('engine')))));
+        }
+      }
+      expect(sink.entries, isEmpty);
+    });
+
+    test('les moteurs construits par Écluse restent acceptés', () async {
+      final sink = InMemoryAuditSink();
+      final journal = JournalAudit(sink: sink, horloge: _horloge);
+      for (final moteur in [
+        'ecluse_core 0.1.0 [nir,iban]',
+        'ecluse_redact 0.2.0 [nir,rpps,iban,nom_minuscules]',
+        'ecluse_redact 0.2.0 [57 detecteurs]',
+        'ecluse_redact 0.2.0 []',
+      ]) {
+        await journal.enregistrerMasquage(moteur: moteur, comptes: {'nir': 1});
+      }
+      expect(sink.entries.map((e) => e.engine).length, 4);
+    });
+  });
 }

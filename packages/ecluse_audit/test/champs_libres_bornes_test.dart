@@ -337,7 +337,9 @@ void main() {
   });
 
   group('API officielle : chaîne valide, sorties propres', () {
-    test('moteur libre écrit par l\'application', () async {
+    // P2-651 : le moteur libre est refusé à l'écriture (il n'atteint plus le
+    // journal) ; seules les entrées valides s'écrivent, la chaîne reste intacte.
+    test('moteur libre écrit par l\'application : refusé', () async {
       final sink = InMemoryAuditSink();
       final j = JournalAudit(
           sink: sink, horloge: () => DateTime.utc(2026, 11, 3, 21, 30));
@@ -346,9 +348,12 @@ void main() {
         'Odile Vautrin',
         'ecluse_redact 0.2.0 [nir,liste-Vautrin.Odile]',
       ]) {
-        await j.enregistrerRefusIngestion(
-            moteur: moteur, motif: AuditReason.other);
+        await expectLater(
+            j.enregistrerRefusIngestion(
+                moteur: moteur, motif: AuditReason.other),
+            throwsArgumentError);
       }
+      expect(sink.entries, isEmpty);
       for (var i = 0; i < 3; i++) {
         await j.enregistrerMasquage(
             moteur: 'ecluse_redact 0.2.0 [nir]', comptes: {'nir': 1});
