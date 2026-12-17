@@ -737,7 +737,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-667 | code | Démo : bouton « dossier de preuve » qui télécharge en une fois le rapport DPO, l'export AIPD imprimable et le journal d'audit de la session (fichier zip local, aucune valeur détectée) (décision 151) | P2-664 | à faire |
 | P2-668 | doc | Démo : encart « Ce qu'Écluse ne fait pas » visible avant le premier envoi (fuite résiduelle, communes isolées, images, restauration avec un vrai LLM non mesurée), chaque ligne renvoyant à LIMITES.md (décision 151) | P2-664 | fusionnée |
 | P2-669 | mesure | Audit de fuites des sorties du score de ré-identification affiché à l'aperçu de la démo (texte, JSON, journal) ; aucune correction (décision 151) | P2-666 | à faire |
-| P2-670 | code | Ingestion DOCX : un `document.xml` tronqué ou mal formé dans un ZIP sain est refusé avec un motif explicite au lieu d'être lu sans signal (constat annexe de P2-663, règle 4) (décision 151) | P2-663 | à faire |
+| P2-670 | code | Ingestion DOCX : un `document.xml` tronqué ou mal formé dans un ZIP sain est refusé avec un motif explicite au lieu d'être lu sans signal (constat annexe de P2-663, règle 4) (décision 151) | P2-663 | fusionnée |
 | P2-671 | code | Démo : vider `#apercu-texte` et `#apercu-liste` dès l'envoi ou l'annulation de l'aperçu, pour qu'aucune valeur ne reste dans le DOM caché (constat K de P2-666) (décision 152) | P2-664 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.

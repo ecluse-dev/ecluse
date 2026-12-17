@@ -96,15 +96,15 @@ IngestResult ingestDocx(List<int> bytes,
       ) ??
       unsupportedXmlRefusal(xml, format: '.docx');
   if (refusal != null) return IngestRefused(refusal);
+  // Balises coupées ou mal emboîtées (P2-670) : sans ce contrôle, un
+  // document tronqué était lu en partie, sans signal.
+  if (!xmlEquilibre(xml)) return const IngestRefused(_refusMalforme);
 
   final String text;
   try {
     text = extractDocxPlainText(xml);
   } catch (_) {
-    return const IngestRefused(
-      'Fichier .docx refusé : contenu XML de « word/document.xml » '
-      'malformé (entité ou balise illisible).',
-    );
+    return const IngestRefused(_refusMalforme);
   }
 
   return IngestedText(
@@ -116,6 +116,10 @@ IngestResult ingestDocx(List<int> bytes,
     ],
   );
 }
+
+const String _refusMalforme =
+    'Fichier .docx refusé : contenu XML de « word/document.xml » '
+    'malformé (entité ou balise illisible).';
 
 const String _wordNamespace =
     'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
