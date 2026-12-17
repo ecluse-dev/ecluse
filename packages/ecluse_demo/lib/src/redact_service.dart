@@ -379,10 +379,18 @@ final class RedactService {
     try {
       _refuseNul(text, instruction);
       _verifieDecision(e.proposition, decision);
+      // Avec `journal:`, un refus laisse une entrée `apercu_refus` (type et
+      // compte, jamais la valeur) écrite avant le masquage (P2-679) : une
+      // valeur laissée en clair par l'utilisateur ne doit pas manquer au
+      // dossier de preuve.
       final redacted = await Apercu.applique(e.proposition, decision,
-          texteAEnvoyer: text, riskReference: reference, dossier: dossier);
-      // Écrit après le masquage réussi (`Apercu.applique` n'a pas de
-      // journal) : les comptes sont ceux des entités réellement masquées.
+          texteAEnvoyer: text,
+          riskReference: reference,
+          dossier: dossier,
+          journal: audit?.journal);
+      // Écrit après le masquage réussi (le journal de `Apercu.applique` ne
+      // porte que les refus) : les comptes sont ceux des entités réellement
+      // masquées.
       await audit?.journal.enregistrerMasquage(
           moteur: _moteur(), comptes: AuditChain.countsOf(redacted.entities));
       return await _suite(dossier, text, instruction, redacted, llm);
