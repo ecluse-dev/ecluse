@@ -766,7 +766,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-696 | code | Le refus « format non traité » ne cite l'extension que si elle figure dans une liste fermée d'extensions connues ; sinon message fixe, sans recopier le nom de fichier (constat 1 de l'audit P2-691) (décision 162) | P2-693 | fusionnée |
 | P2-697 | code | Le refus de préfixe XML non standard (docx, odt) ne recopie plus le préfixe lu dans le document, seulement le préfixe attendu (constat 2 de l'audit P2-691) (décision 162) | P2-693 | fusionnée |
 | P2-698 | mesure | Vérifier que la page de la démo affiche le motif de refus d'ingestion (`error`) en texte (`textContent`) et jamais en HTML ; rapporter, ne rien corriger (décision 162) | P2-693 | fusionnée |
-| P2-699 | code | « PDF sans page » n'est plus journalisé `pdf_image` mais avec un motif qui dit vrai (illisible) ; les autres refus `pdf_image` inchangés (constat 3 de l'audit P2-691) (décision 162) | P2-693 | à faire |
+| P2-699 | code | « PDF sans page » n'est plus journalisé `pdf_image` mais avec un motif qui dit vrai (illisible) ; les autres refus `pdf_image` inchangés (constat 3 de l'audit P2-691) (décision 162) | P2-693 | fusionnée |
 | P2-700 | code | Test statique de la démo qui échoue si un message venu du serveur (`data.error` ou autre réponse d'API) est inséré par `innerHTML`, `outerHTML`, `insertAdjacentHTML` ou `document.write` dans `index.html` (suite de la mesure P2-698) (décision 164) | P2-698 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.

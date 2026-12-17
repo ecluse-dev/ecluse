@@ -220,8 +220,16 @@ void main() {
       expect(_code(r), pdfRefusalTooSlow);
     });
 
-    test('zéro page : refusé', () {
-      expect(_code(_run([])), pdfRefusalNoText);
+    test('zéro page : refusé comme illisible, pas comme scan (P2-699)', () {
+      final r = _run([]) as IngestRefused;
+      expect(r.code, pdfRefusalUnreadableText);
+      expect(motifRefusIngestion(r), 'unreadable');
+    });
+
+    test('un PDF scanné reste journalisé pdf_image (P2-699)', () {
+      expect(motifRefusIngestion(_run([_scan]) as IngestRefused), 'pdf_image');
+      expect(motifRefusIngestion(_run([_scan, _scan]) as IngestRefused),
+          'pdf_image');
     });
 
     test('mot de passe requis à l\'ouverture : chiffré', () {

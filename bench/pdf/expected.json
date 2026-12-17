@@ -90,7 +90,7 @@
     "sans_page.pdf": {
       "nature": "catalogue valide, zéro page",
       "attendu": "refuse",
-      "motif": "sans_texte"
+      "motif": "texte_illisible"
     },
     "scan_pur.pdf": {
       "nature": "une page, image pleine page, aucun texte",
