@@ -2475,3 +2475,8 @@ restent révisables par le mainteneur.
     - Mesures closes : #1116 (P2-689, aucune fuite dans ecluse_redact) et #1117 (P2-691). P2-691 trouve deux échos vers le seul déposant (extension du nom de fichier, préfixe XML lu dans le document) : gravité moyenne retenue par prudence, corrigés par P2-696 et P2-697 (agent C, après P2-693 fusionnée).
     - Agent A : P2-698 (mesure de l'affichage du motif de refus) et P2-699 (PDF sans page mal classé).
 
+163. **17 décembre, 20 h 25 (décision du mainteneur, mise en œuvre par le pilote).**
+    - Les agents A, B et C démarrent chaque heure (A à h07, C à h22, B à h37, heure de Paris) au lieu de toutes les 3 heures : une session dure 1 h à 1 h 30, l'agent restait donc à l'arrêt une bonne partie du cycle.
+    - Garde anti-doublon portée à 45 minutes : un agent qui démarre s'arrête si une de ses PR ouvertes ou une branche d'une tâche de son lot a reçu un commit depuis moins de 45 minutes. Chaque session pousse au moins toutes les 30 minutes.
+    - Durée d'une session inchangée (pas de nouvelle tâche après 2 h 15, fin avant 2 h 45). La sonde reste horaire.
+
