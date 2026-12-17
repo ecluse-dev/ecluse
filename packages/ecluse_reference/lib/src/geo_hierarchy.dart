@@ -68,19 +68,31 @@ class GeoHierarchy {
   /// faux, il est donc refusé plutôt que renvoyé.
   Set<String>? _depIncomplete;
 
-  /// Charge les assets si nécessaire. Idempotent.
+  static const _csvKey = 'geo_communes.csv.gz';
+  static const _hierKey = 'geo_hierarchie.json';
+
+  /// Charge les assets si nécessaire. Idempotent. Une ligne ou un JSON
+  /// illisible est refusé par une [FormatException] au motif fixe (clé
+  /// d'asset et, pour le CSV, numéro de ligne), jamais le contenu (P2-682) :
+  /// celle de `jsonDecode` ou `int.parse` recopie sa source, et l'[AssetBytes]
+  /// injecté peut rendre autre chose que l'asset livré (mauvais fichier).
   Future<void> load() async {
     if (_byCode != null) return;
 
-    final csvBytes = await _assets('geo_communes.csv.gz');
+    final csvBytes = await _assets(_csvKey);
     final lines = gunzipLines(csvBytes);
     final byCode = <String, Commune>{};
     final byNorm = <String, List<String>>{};
     final depPopulation = <String, int>{};
     final depIncomplete = <String>{};
+    var numero = 1;
     for (final line in lines.skip(1)) {
+      numero++;
       if (line.isEmpty) continue;
       final fields = line.split(';');
+      if (fields.length < 6) {
+        throw FormatException('$_csvKey : ligne $numero illisible');
+      }
       final code = fields[0];
       final dep = fields[1];
       final reg = fields[2];
@@ -91,13 +103,17 @@ class GeoHierarchy {
       // supprime œ, æ, ß… là où `normName` les développe (« Nœux » →
       // « NOEUX »), ce qui rendait ~110 communes introuvables par leur nom.
       final norm = normName(libelle);
+      final pmun = pmunRaw.isEmpty ? null : int.tryParse(pmunRaw);
+      if (pmunRaw.isNotEmpty && pmun == null) {
+        throw FormatException('$_csvKey : ligne $numero illisible');
+      }
       final commune = Commune(
         code,
         libelle,
         norm,
         dep,
         reg,
-        pmunRaw.isEmpty ? null : int.parse(pmunRaw),
+        pmun,
       );
       if (commune.pmun == null) depIncomplete.add(dep);
       byCode[code] = commune;
@@ -113,8 +129,13 @@ class GeoHierarchy {
     _depPopulation = depPopulation;
     _depIncomplete = depIncomplete;
 
-    final hierBytes = await _assets('geo_hierarchie.json');
-    final hier = jsonDecode(utf8.decode(hierBytes)) as Map<String, dynamic>;
+    final hierBytes = await _assets(_hierKey);
+    final Map<String, dynamic> hier;
+    try {
+      hier = jsonDecode(utf8.decode(hierBytes)) as Map<String, dynamic>;
+    } on FormatException {
+      throw const FormatException('$_hierKey : JSON illisible');
+    }
     _depReg = (hier['dep_reg'] as Map<String, dynamic>)
         .map((dep, reg) => MapEntry(dep, reg as String));
     _regLabel = (hier['reg_label'] as Map<String, dynamic>)

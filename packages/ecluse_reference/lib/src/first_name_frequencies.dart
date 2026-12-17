@@ -72,17 +72,22 @@ class FirstNameFrequencies {
   }
 
   /// Charge l'asset si nécessaire. Idempotent. Une ligne mal formée est
-  /// refusée ([FormatException]) plutôt qu'ignorée.
+  /// refusée ([FormatException]) plutôt qu'ignorée. Le motif donne la clé
+  /// d'asset et le numéro de ligne, jamais la ligne (P2-682) : l'[AssetBytes]
+  /// injecté peut rendre autre chose que l'asset livré (mauvais fichier), et
+  /// la ligne recopiée sortirait avec l'exception.
   Future<void> load() async {
     if (_integre || _effectifs != null) return;
     final bytes = await _assets!(assetKey);
     final table = <String, int>{};
+    var numero = 0;
     for (final ligne in gunzipLines(bytes)) {
+      numero++;
       if (ligne.isEmpty || ligne.startsWith('#')) continue;
       final champs = ligne.split('\t');
       final n = champs.length == 2 ? int.tryParse(champs[1]) : null;
       if (n == null) {
-        throw FormatException('$assetKey : ligne illisible', ligne);
+        throw FormatException('$assetKey : ligne $numero illisible');
       }
       table[champs[0]] = n;
     }

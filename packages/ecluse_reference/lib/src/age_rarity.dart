@@ -13,13 +13,30 @@ class AgeRarity {
   Map<int, int>? _byAge;
   int? _total;
 
-  /// Charge l'asset si nécessaire. Idempotent.
+  static const _assetKey = 'age_pyramide.json';
+
+  /// Charge l'asset si nécessaire. Idempotent. Un asset illisible est refusé
+  /// par une [FormatException] au motif fixe qui nomme la clé d'asset, sans
+  /// le contenu (P2-682) : celle de `jsonDecode` ou `int.parse` recopie sa
+  /// source, et l'[AssetBytes] injecté peut rendre autre chose que l'asset
+  /// livré (mauvais fichier).
   Future<void> load() async {
     if (_byAge != null) return;
 
-    final bytes = await _assets('age_pyramide.json');
-    final raw = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
-    final byAge = raw.map((age, n) => MapEntry(int.parse(age), n as int));
+    final bytes = await _assets(_assetKey);
+    final Map<String, dynamic> raw;
+    try {
+      raw = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+    } on FormatException {
+      throw const FormatException('$_assetKey : JSON illisible');
+    }
+    final byAge = raw.map((age, n) {
+      final a = int.tryParse(age);
+      if (a == null) {
+        throw const FormatException('$_assetKey : âge illisible');
+      }
+      return MapEntry(a, n as int);
+    });
     _byAge = byAge;
     _total = byAge.values.fold<int>(0, (sum, n) => sum + n);
   }
