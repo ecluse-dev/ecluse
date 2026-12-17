@@ -765,8 +765,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-695 | code | Règle du nom derrière « me » (P2-676) : ne plus masquer les infinitifs courants (« me communiquer », « me fournir »), les fautes me/mes devant un nom commun ni « me » = mercredi, sans démasquer aucun patronyme INSEE (décision 136) ni rouvrir une fuite (faux positifs de la sonde de #1113) (décision 161) | P2-676 | à faire |
 | P2-696 | code | Le refus « format non traité » ne cite l'extension que si elle figure dans une liste fermée d'extensions connues ; sinon message fixe, sans recopier le nom de fichier (constat 1 de l'audit P2-691) (décision 162) | P2-693 | à faire |
 | P2-697 | code | Le refus de préfixe XML non standard (docx, odt) ne recopie plus le préfixe lu dans le document, seulement le préfixe attendu (constat 2 de l'audit P2-691) (décision 162) | P2-693 | à faire |
-| P2-698 | mesure | Vérifier que la page de la démo affiche le motif de refus d'ingestion (`error`) en texte (`textContent`) et jamais en HTML ; rapporter, ne rien corriger (décision 162) | P2-693 | à faire |
+| P2-698 | mesure | Vérifier que la page de la démo affiche le motif de refus d'ingestion (`error`) en texte (`textContent`) et jamais en HTML ; rapporter, ne rien corriger (décision 162) | P2-693 | fusionnée |
 | P2-699 | code | « PDF sans page » n'est plus journalisé `pdf_image` mais avec un motif qui dit vrai (illisible) ; les autres refus `pdf_image` inchangés (constat 3 de l'audit P2-691) (décision 162) | P2-693 | à faire |
+| P2-700 | code | Test statique de la démo qui échoue si un message venu du serveur (`data.error` ou autre réponse d'API) est inséré par `innerHTML`, `outerHTML`, `insertAdjacentHTML` ou `document.write` dans `index.html` (suite de la mesure P2-698) (décision 164) | P2-698 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4971,4 +4972,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-697 (agent C ; `packages/ecluse_ingest/lib/src/xml_guards.dart`, tests) : test d'abord, un docx et un odt dont le préfixe XML est un nom inventé donnent un `reason` qui ne contient pas ce nom (échoue sur main). Fini quand les deux passent.
 - P2-698 (agent A ; mesure sur `packages/ecluse_demo/`) : fini quand chaque endroit où la page insère un message venant du serveur est listé avec sa méthode d'insertion.
 - P2-699 (agent A ; `packages/ecluse_ingest/`, tests) : fini quand un PDF sans page est journalisé avec le motif illisible et que les PDF scannés restent `pdf_image`.
+
+### P2-700 (décision 164)
+
+- P2-700 (agent A ; `packages/ecluse_demo/test/`, un seul fichier de test nouveau) : fini quand le test passe sur main, échoue si l'on remplace dans une copie de `index.html` un `textContent` d'affichage de `data.error` par `innerHTML` (cas démontré dans le test lui-même), et ne dépend ni du réseau ni d'un navigateur.
 
