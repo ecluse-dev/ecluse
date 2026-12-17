@@ -2470,3 +2470,8 @@ restent révisables par le mainteneur.
       la gêne pour un premier client (verbes masqués) est corrigée par P2-695, en tête du lot de l'agent B après la
       reprise de #1109.
 
+162. **17 décembre, 19 h 30 (décision du pilote, révisable).**
+    - Fusionnées : #1114 (P2-688, sonde « à arbitrer », aucune régression, sur-masquage accepté au titre du principe 0), #1119 (P2-692), #1120 (P2-693).
+    - Mesures closes : #1116 (P2-689, aucune fuite dans ecluse_redact) et #1117 (P2-691). P2-691 trouve deux échos vers le seul déposant (extension du nom de fichier, préfixe XML lu dans le document) : gravité moyenne retenue par prudence, corrigés par P2-696 et P2-697 (agent C, après P2-693 fusionnée).
+    - Agent A : P2-698 (mesure de l'affichage du motif de refus) et P2-699 (PDF sans page mal classé).
+
