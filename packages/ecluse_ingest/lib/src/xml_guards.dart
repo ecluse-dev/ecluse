@@ -23,8 +23,11 @@ String? namespacePrefixRefusal(
   for (final d in declarations) {
     final prefix = d.group(1);
     if (prefix != expectedPrefix) {
+      // Le préfixe lu est choisi par l'auteur du fichier et peut porter une
+      // donnée (P2-697, constat 2 de P2-691) : il n'est jamais recopié, seul
+      // le préfixe attendu l'est.
       final found =
-          prefix == null ? 'un espace de noms par défaut' : '« $prefix: »';
+          prefix == null ? 'un espace de noms par défaut' : 'un autre préfixe';
       return 'Document $format refusé : espace de noms XML déclaré avec '
           '$found au lieu du préfixe « $expectedPrefix: » attendu '
           '(préfixe non géré, le texte ne serait pas lu).';
