@@ -740,17 +740,19 @@ tâches copiées ici sont prises par l'agent.
 | P2-670 | code | Ingestion DOCX : un `document.xml` tronqué ou mal formé dans un ZIP sain est refusé avec un motif explicite au lieu d'être lu sans signal (constat annexe de P2-663, règle 4) (décision 151) | P2-663 | fusionnée |
 | P2-671 | code | Démo : vider `#apercu-texte` et `#apercu-liste` dès l'envoi ou l'annulation de l'aperçu, pour qu'aucune valeur ne reste dans le DOM caché (constat K de P2-666) (décision 152) | P2-664 | fusionnée |
 | P2-672 | code | IBAN écrit en groupes de trois : masqué en entier au lieu d'être seulement signalé (famille F10 de P2-660 : 40 / 860 documents, 4,7 %) (décision 153) | P2-660 | PR ouverte |
-| P2-673 | code | Date de naissance en lettres coupée par une fin de ligne (« 17 avril⏎1973 ») : masquée (famille F6 de P2-660 : 4,0 % à largeur 60, cas typique d'un PDF) (décision 153) | P2-660 | à faire |
+| P2-673 | code | Date de naissance en lettres coupée par une fin de ligne (« 17 avril⏎1973 ») : masquée (famille F6 de P2-660 : 4,0 % à largeur 60, cas typique d'un PDF) (décision 153) | P2-660 | fusionnée |
 | P2-674 | code | Code postal seul sur la ligne sous un nom ou un établissement : masqué (famille F7 de P2-660 : 33,3 % du corpus `cp_sous_ligne`) (décision 153) | P2-660 | à faire |
 | P2-675 | code | Nom seul derrière « de » / « avec », toutes casses (famille F5 de P2-660 : jusqu'à 5,3 %), dans le respect de la décision 136 (décision 153) | P2-660 | à faire |
 | P2-676 | code | Nom d'un mot en minuscules ou capitales derrière le pronom « me » (famille F1 de P2-660 : 5,2 %) (décision 153) | P2-660 | à faire |
 | P2-677 | mesure | Attaque du dossier de preuve de la démo (P2-667) : contenu du zip (aucune valeur détectée), noms d'entrées, tailles, téléchargement depuis une autre origine ; aucune correction (décision 153) | P2-667 | fusionnée |
 | P2-678 | mesure | Audit de fuites du paquet `ecluse_ner` et de `ecluse_reference` (messages d'exception, toString, sorties console, journaux) avec la skill revue-fuites ; aucune correction (décision 153) | P2-669 | fusionnée |
-| P2-679 | code | Démo : les refus de l'aperçu sont journalisés (passer `journal:` à `Apercu.applique` dans `redact_service.dart`) et comptés dans le dossier de preuve et le rapport DPO, sans valeur (constat A12 a de P2-677) (décision 154) | P2-677 | à faire |
+| P2-679 | code | Démo : les refus de l'aperçu sont journalisés (passer `journal:` à `Apercu.applique` dans `redact_service.dart`) et comptés dans le dossier de preuve et le rapport DPO, sans valeur (constat A12 a de P2-677) (décision 154) | P2-677 | fusionnée |
 | P2-680 | code | Démo : un fichier refusé à l'ingestion, un texte refusé pour NUL et un aperçu inconnu sont journalisés (`enregistrerRefusIngestion`) et comptés dans « Fichiers refusés (non lus) », sans nom de fichier ni contenu (constats A12 b et c de P2-677) (décision 154) | P2-679 | à faire |
-| P2-681 | code | `ecluse_reference` : un asset absent lève une exception au message fixe qui nomme la clé d'asset, jamais le chemin (constat V14 de P2-678) (décision 154) | P2-678 | à faire |
+| P2-681 | code | `ecluse_reference` : un asset absent lève une exception au message fixe qui nomme la clé d'asset, jamais le chemin (constat V14 de P2-678) (décision 154) | P2-678 | fusionnée |
 | P2-682 | code | `ecluse_reference` : les `FormatException` des lecteurs d'asset donnent la clé et le numéro de ligne, jamais le contenu de la ligne (constats V9, V10 de P2-678) (décision 154) | P2-681 | à faire |
 | P2-683 | code | `generalize` : un code inconnu est refusé par un `ArgumentError` au message fixe, sans le code (constat V7 de P2-678, règle 4) (décision 154) | P2-682 | à faire |
+| P2-684 | code | Rapport DPO lisible : la rubrique « refus de l'aperçu » affiche le compte `refus_apercu` par type au lieu de « À venir » (« moins de N » sous le seuil), sans valeur (décision 156) | P2-679 | à faire |
+| P2-685 | code | Motifs précis des refus d'ingestion dans la démo et le journal : `pdf_image`, `encrypted`, `unsupported_format`, `too_large` au lieu de `other`, sans valeur ni nom de fichier (décision 156) | P2-680 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4923,4 +4925,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-679, P2-680 (agent A ; `packages/ecluse_demo/`, tests) : fini selon les propositions 1 et 2 de #1094 ; aucune valeur, aucun nom de fichier dans le journal ni le dossier.
 - P2-681 à P2-683 (agent C ; `packages/ecluse_reference/`, tests) : fini selon les propositions 1 à 3 de #1095, chacune avec un test qui échoue avant la correction.
 - La proposition 3 de #1094 (`Sec-Fetch-Site`) n'est pas retenue pour l'instant : la page tierce ne lit rien.
+
+### P2-684 et P2-685 (décision 156)
+
+- P2-684 (agent A ; `packages/ecluse_audit/lib/src/rapport_dpo.dart`, tests) : fini quand la page affiche le compte par type et qu'un test vérifie l'absence de valeur et le cas sans refus.
+- P2-685 (agent A ; `packages/ecluse_ingest/lib/src/` pour exposer le motif, `packages/ecluse_demo/lib/src/server.dart`, tests) : fini quand un PDF image, un fichier chiffré, un format inconnu et un fichier trop gros donnent chacun leur motif dans le journal, sans valeur.
 
