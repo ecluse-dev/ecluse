@@ -773,7 +773,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-703 | code | Test transversal : aucun motif de refus d'ingestion ne recopie l'entrée (nom, extension, noms d'entrées ZIP, contenu), pour chaque motif atteignable (suite de P2-696 et P2-697) (décision 165) | P2-697 | à faire |
 | P2-704 | mesure | Régénérer la partie « Valeurs courantes contrôlées » de `bench/ETAT.md` (23 écarts signalés par `controle_etat.py`) ; cette fiche autorise expressément la modification de `bench/ETAT.md` (décision 165) | P2-699 | à faire |
 | P2-705 | mesure | Mesurer la part laissée en clair derrière « dossier de » pour les noms à trois mots, « ep. » et les noms coordonnés ; un chiffre par forme, sans correction (décision 165) | P2-675 | à faire |
-| P2-706 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_reid/` et `packages/ecluse_reference/` : messages d'exception, toString, sorties console, sérialisations ; rapporter, ne rien corriger (décision 166) | — | à faire |
+| P2-706 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_reid/` et `packages/ecluse_reference/` : messages d'exception, toString, sorties console, sérialisations ; rapporter, ne rien corriger (décision 166) | — | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
