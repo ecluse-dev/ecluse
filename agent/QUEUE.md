@@ -748,7 +748,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-678 | mesure | Audit de fuites du paquet `ecluse_ner` et de `ecluse_reference` (messages d'exception, toString, sorties console, journaux) avec la skill revue-fuites ; aucune correction (décision 153) | P2-669 | fusionnée |
 | P2-679 | code | Démo : les refus de l'aperçu sont journalisés (passer `journal:` à `Apercu.applique` dans `redact_service.dart`) et comptés dans le dossier de preuve et le rapport DPO, sans valeur (constat A12 a de P2-677) (décision 154) | P2-677 | à faire |
 | P2-680 | code | Démo : un fichier refusé à l'ingestion, un texte refusé pour NUL et un aperçu inconnu sont journalisés (`enregistrerRefusIngestion`) et comptés dans « Fichiers refusés (non lus) », sans nom de fichier ni contenu (constats A12 b et c de P2-677) (décision 154) | P2-679 | à faire |
-| P2-681 | code | `ecluse_reference` : un asset absent lève une exception au message fixe qui nomme la clé d'asset, jamais le chemin (constat V14 de P2-678) (décision 154) | P2-678 | à faire |
+| P2-681 | code | `ecluse_reference` : un asset absent lève une exception au message fixe qui nomme la clé d'asset, jamais le chemin (constat V14 de P2-678) (décision 154) | P2-678 | fusionnée |
 | P2-682 | code | `ecluse_reference` : les `FormatException` des lecteurs d'asset donnent la clé et le numéro de ligne, jamais le contenu de la ligne (constats V9, V10 de P2-678) (décision 154) | P2-681 | à faire |
 | P2-683 | code | `generalize` : un code inconnu est refusé par un `ArgumentError` au message fixe, sans le code (constat V7 de P2-678, règle 4) (décision 154) | P2-682 | à faire |
 
