@@ -773,6 +773,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-703 | code | Test transversal : aucun motif de refus d'ingestion ne recopie l'entrée (nom, extension, noms d'entrées ZIP, contenu), pour chaque motif atteignable (suite de P2-696 et P2-697) (décision 165) | P2-697 | à faire |
 | P2-704 | mesure | Régénérer la partie « Valeurs courantes contrôlées » de `bench/ETAT.md` (23 écarts signalés par `controle_etat.py`) ; cette fiche autorise expressément la modification de `bench/ETAT.md` (décision 165) | P2-699 | à faire |
 | P2-705 | mesure | Mesurer la part laissée en clair derrière « dossier de » pour les noms à trois mots, « ep. » et les noms coordonnés ; un chiffre par forme, sans correction (décision 165) | P2-675 | à faire |
+| P2-706 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_reid/` et `packages/ecluse_reference/` : messages d'exception, toString, sorties console, sérialisations ; rapporter, ne rien corriger (décision 166) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4989,4 +4990,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-703 (agent C ; `packages/ecluse_ingest/test/motifs_sans_recopie_test.dart`, test seulement) : fini quand, pour chaque motif atteignable, un fichier portant un marqueur inventé dans le nom, l'extension, les entrées ZIP et le contenu donne un `reason` sans ce marqueur, vert sur main.
 - P2-704 (agent A ; `bench/ETAT.md` seulement) : fini quand `python3 bench/controle_etat.py etat.log bench/ETAT.md` sort avec le code 0 ; chaque valeur changée est expliquée dans la PR.
 - P2-705 (agent B ; mesure, aucun fichier versionné hors statut) : fini quand la PR donne un chiffre par forme (trois mots, « ep. », nom coordonné), avec le chemin mesuré (Ecluse.redact).
+
+### P2-706 (décision 166)
+
+- P2-706 (agent C ; mesure, aucun fichier versionné hors statut) : fini quand chaque voie de sortie des deux paquets est listée avec son résultat, avec des marqueurs synthétiques plantés, et que chaque constat porte une gravité et, s'il y a lieu, une proposition de tâche avec son « Fini quand ».
 
