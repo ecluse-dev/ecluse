@@ -6,6 +6,7 @@ import 'package:archive/archive.dart';
 import 'docx_xml.dart';
 import 'ingest_result.dart';
 import 'magic_bytes.dart';
+import 'motif_refus.dart';
 import 'refus_archive.dart';
 import 'xml_guards.dart';
 import 'zip_guard.dart';
@@ -60,6 +61,7 @@ IngestResult ingestDocx(List<int> bytes,
     return const IngestRefused(
       'Fichier .docx refusé : « word/document.xml » déclare une taille '
       'décompressée excessive (protection zip bomb).',
+      code: refusArchiveTropDense,
     );
   }
 
@@ -74,6 +76,7 @@ IngestResult ingestDocx(List<int> bytes,
     return const IngestRefused(
       'Fichier .docx refusé : « word/document.xml » dépasse la taille '
       'maximale autorisée une fois décompressé (protection zip bomb).',
+      code: refusArchiveTropDense,
     );
   } catch (error) {
     return refusArchive('.docx', error, etape: 'word/document.xml');
@@ -98,13 +101,15 @@ IngestResult ingestDocx(List<int> bytes,
   if (refusal != null) return IngestRefused(refusal);
   // Balises coupées ou mal emboîtées (P2-670) : sans ce contrôle, un
   // document tronqué était lu en partie, sans signal.
-  if (!xmlEquilibre(xml)) return const IngestRefused(_refusMalforme);
+  if (!xmlEquilibre(xml)) {
+    return const IngestRefused(_refusMalforme, code: refusXmlMalforme);
+  }
 
   final String text;
   try {
     text = extractDocxPlainText(xml);
   } catch (_) {
-    return const IngestRefused(_refusMalforme);
+    return const IngestRefused(_refusMalforme, code: refusXmlMalforme);
   }
 
   return IngestedText(

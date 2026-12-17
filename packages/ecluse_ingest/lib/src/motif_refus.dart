@@ -5,23 +5,38 @@ import 'pdf/pdf_guard.dart';
 /// de la liste gérée). Même famille que les codes `pdfRefusal*`.
 const String refusFormatNonTraite = 'format_non_traite';
 
+/// Code stable d'un refus d'archive `.docx` ou `.odt` dont l'entrée lue est
+/// trop volumineuse une fois décompressée (taille déclarée ou octets réels
+/// au-dessus du plafond : protection contre l'archive trop dense).
+const String refusArchiveTropDense = 'archive_trop_dense';
+
+/// Code stable d'un refus pour XML de `.docx` ou `.odt` tronqué ou mal
+/// emboîté : le texte ne peut pas être lu en entier.
+const String refusXmlMalforme = 'xml_malforme';
+
 /// Motif **fermé** d'un refus d'ingestion, pour le journal d'audit (P2-685).
 ///
-/// Pourquoi une liste fermée de quatre valeurs plus `other` : le message
+/// Pourquoi une liste fermée de valeurs plus `other` : le message
 /// [IngestRefused.reason] est un texte libre qui peut citer le fichier ; le
 /// journal n'accepte que des codes. La fonction ne lit que le [IngestRefused.code]
 /// (jamais le message, le nom ni le contenu). Un refus sans code reconnu reste
 /// `other` : mieux vaut un motif large qu'un motif deviné.
 ///
 /// Valeurs rendues : `pdf_image`, `encrypted`, `unsupported_format`,
-/// `too_large`, `other`.
+/// `too_large`, `unreadable`, `other`. `too_large` couvre aussi le plafond de
+/// pages d'un PDF et l'archive trop dense (P2-693) ; `unreadable` couvre le
+/// texte illisible d'un PDF et le XML malformé d'un document (P2-693).
 String motifRefusIngestion(IngestRefused refus) => switch (refus.code) {
       pdfRefusalNoText ||
       pdfRefusalPartial ||
       pdfRefusalOcrLayer =>
         'pdf_image',
       pdfRefusalEncrypted => 'encrypted',
-      pdfRefusalTooLarge => 'too_large',
+      pdfRefusalTooLarge ||
+      pdfRefusalTooManyPages ||
+      refusArchiveTropDense =>
+        'too_large',
+      pdfRefusalUnreadableText || refusXmlMalforme => 'unreadable',
       refusFormatNonTraite => 'unsupported_format',
       _ => 'other',
     };

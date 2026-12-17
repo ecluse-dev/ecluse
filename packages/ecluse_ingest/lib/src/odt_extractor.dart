@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 
 import 'ingest_result.dart';
 import 'magic_bytes.dart';
+import 'motif_refus.dart';
 import 'odt_xml.dart';
 import 'refus_archive.dart';
 import 'xml_guards.dart';
@@ -102,6 +103,7 @@ IngestResult ingestOdt(List<int> bytes,
     return const IngestRefused(
       'Fichier .odt refusé : « content.xml » déclare une taille '
       'décompressée excessive (protection zip bomb).',
+      code: refusArchiveTropDense,
     );
   }
 
@@ -116,6 +118,7 @@ IngestResult ingestOdt(List<int> bytes,
     return const IngestRefused(
       'Fichier .odt refusé : « content.xml » dépasse la taille maximale '
       'autorisée une fois décompressé (protection zip bomb).',
+      code: refusArchiveTropDense,
     );
   } catch (error) {
     return refusArchive('.odt', error, etape: 'content.xml');
@@ -146,6 +149,7 @@ IngestResult ingestOdt(List<int> bytes,
     return const IngestRefused(
       'Fichier .odt refusé : contenu XML de « content.xml » malformé '
       '(entité ou balise illisible).',
+      code: refusXmlMalforme,
     );
   }
 
