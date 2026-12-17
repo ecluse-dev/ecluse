@@ -730,10 +730,14 @@ tâches copiées ici sont prises par l'agent.
 | P2-660 | mesure | Fuites de détection résiduelles : sur les corpus de `bench/etat.sh`, lister les familles de fuite qui touchent au moins 1 % des documents d'un corpus (seuil de la décision 139), avec leur taux ; aucune correction (décision 147) | P2-651 | à faire |
 | P2-661 | code | Serveur de démo : toute exception (fournisseur LLM, réponse mal typée) est rattrapée ; réponse HTTP au message fixe, console sans message d'exception ni pile ni texte masqué ; JSON invalide → 400 (constats A, B, C de P2-655) (décision 149) | P2-655 | fusionnée |
 | P2-662 | mesure | Serveur de démo : adresse d'écoute, en-têtes (CORS, CSP, cache), accès depuis une autre machine ou une autre origine ; aucune correction (décision 149) | P2-655 | fusionnée |
-| P2-663 | mesure | Ingestion (PDF, DOCX, texte) : fichiers malformés générés (graine fixe) ; aucun message d'exception, refus ou journal ne contient une valeur du document ; aucune correction (décision 149) | P2-655 | à faire |
+| P2-663 | mesure | Ingestion (PDF, DOCX, texte) : fichiers malformés générés (graine fixe) ; aucun message d'exception, refus ou journal ne contient une valeur du document ; aucune correction (décision 149) | P2-655 | fusionnée |
 | P2-664 | code | Serveur de démo : `Host` de boucle avec un autre port refusé (écart G), `Origin` étranger refusé (constat H), CSP complète de la page (`default-src 'self'`, `connect-src 'self'`) (constat I) ; mesures de P2-662 (décision 150) | P2-661 | à faire |
 | P2-665 | mesure | Régénérer `bench/ETAT.md` avec `bash bench/etat.sh` et expliquer un par un les 9 écarts relevés depuis #1049 (la fiche autorise la modification d'ETAT.md) (décision 150) | P2-651 | à faire |
 | P2-666 | mesure | Démo dans un navigateur (Playwright), parcours complet avec l'aperçu cliquable : aucune valeur détectée dans le DOM après envoi, le stockage du navigateur, les requêtes réseau sortantes ni la console ; aucune correction (décision 150) | P2-662 | à faire |
+| P2-667 | code | Démo : bouton « dossier de preuve » qui télécharge en une fois le rapport DPO, l'export AIPD imprimable et le journal d'audit de la session (fichier zip local, aucune valeur détectée) (décision 151) | P2-664 | à faire |
+| P2-668 | doc | Démo : encart « Ce qu'Écluse ne fait pas » visible avant le premier envoi (fuite résiduelle, communes isolées, images, restauration avec un vrai LLM non mesurée), chaque ligne renvoyant à LIMITES.md (décision 151) | P2-664 | à faire |
+| P2-669 | mesure | Audit de fuites des sorties du score de ré-identification affiché à l'aperçu de la démo (texte, JSON, journal) ; aucune correction (décision 151) | P2-666 | à faire |
+| P2-670 | code | Ingestion DOCX : un `document.xml` tronqué ou mal formé dans un ZIP sain est refusé avec un motif explicite au lieu d'être lu sans signal (constat annexe de P2-663, règle 4) (décision 151) | P2-663 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4883,4 +4887,11 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-664 (agent A ; `packages/ecluse_demo/lib/`, tests) : fini quand les cas 7, 14 et 17 de P2-662 sont rejoués en test et donnent 403 / 403 / une CSP complète, sans casser la page de démo.
 - P2-665 (agent B ; `bench/ETAT.md`) : fini quand `controle_etat.py` ne signale plus d'écart et que la PR explique chaque écart (cause, commit).
 - P2-666 (agent C ; mesure, script jetable) : fini quand chaque surface est listée avec son résultat.
+
+### P2-667 à P2-670 (décision 151)
+
+- P2-667 (agent A ; `packages/ecluse_demo/`, tests) : fini quand le téléchargement contient les trois pièces et qu'un test vérifie qu'aucune valeur détectée de la session n'y figure.
+- P2-668 (agent A ; page de la démo, README) : fini quand l'encart est affiché avant le premier envoi et testé.
+- P2-669 (agent C ; mesure) : fini quand chaque sortie du score est listée avec son résultat.
+- P2-670 (agent C ; `packages/ecluse_ingest/`, tests) : fini quand les variantes du constat de P2-663 sont refusées avec un motif fixe, sans valeur, et que les DOCX sains restent lus (garde de couverture et corpus DOCX existants inchangés).
 

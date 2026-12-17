@@ -2396,3 +2396,10 @@ restent révisables par le mainteneur.
     - #1075 (P2-659) et #1076 (P2-658, script parlé de la démo) fusionnées.
     - Nouvelles fiches P2-664 à P2-666 ; lots mis à jour.
 
+151. **17 décembre, 2 h (décision du pilote, révisable).**
+    - P2-663 (#1079) retenue ; PR close (seule la ligne de statut changeait). 3 250 fichiers malformés : aucune valeur du
+      document ne sort. Constat : un DOCX dont le XML est tronqué est lu sans signal, contraire à la règle 4 (P2-670).
+    - #1077 (P2-651, sonde « rien de bloquant ») et #1081 (P2-661, console du serveur de démo sans texte de l'utilisateur)
+      fusionnées.
+    - Nouvelles fiches P2-667 à P2-670 ; lots mis à jour.
+
