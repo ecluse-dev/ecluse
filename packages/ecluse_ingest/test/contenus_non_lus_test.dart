@@ -23,6 +23,31 @@ List<int> _odt(String content, [Map<String, String> extra = const {}]) =>
 const _odtNs = 'urn:oasis:names:tc:opendocument:xmlns:text:1.0';
 
 void main() {
+  // P2-697 (constat 2 de l'audit P2-691) : le préfixe lu dans le document
+  // est choisi par l'auteur du fichier et peut porter une donnée ; le motif
+  // ne cite que le préfixe attendu. Préfixe inventé, aucune valeur réelle.
+  group('préfixe inventé non recopié dans le motif', () {
+    const p = 'zorvanteliq';
+
+    test('docx', () {
+      final xml = '<$p:document xmlns:$p="$_ns"><$p:body><$p:p><$p:r>'
+          '<$p:t>Contenu</$p:t></$p:r></$p:p></$p:body></$p:document>';
+      final r = ingestFile(_docx(xml), filename: 'a.docx') as IngestRefused;
+      expect(r.reason, contains('préfixe'));
+      expect(r.reason, contains('« w: »'));
+      expect(r.reason.toLowerCase(), isNot(contains(p)));
+    });
+
+    test('odt', () {
+      final xml = '<$p:document-content xmlns:$p="$_odtNs"><$p:body>'
+          '<$p:p>Contenu</$p:p></$p:body></$p:document-content>';
+      final r = ingestFile(_odt(xml), filename: 'a.odt') as IngestRefused;
+      expect(r.reason, contains('préfixe'));
+      expect(r.reason, contains('« text: »'));
+      expect(r.reason.toLowerCase(), isNot(contains(p)));
+    });
+  });
+
   group('docx', () {
     test('préfixe XML autre que w: -> refus explicite', () {
       final xml = '<ns0:document xmlns:ns0="$_ns"><ns0:body><ns0:p><ns0:r>'
