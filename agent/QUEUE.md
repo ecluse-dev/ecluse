@@ -729,8 +729,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-659 | code | Rapport DPO de la démo : rubrique « jetons non restaurés » alimentée par le rapport de restauration de la session (P2-648), sans valeur (décision 147) | P2-653 | fusionnée |
 | P2-660 | mesure | Fuites de détection résiduelles : sur les corpus de `bench/etat.sh`, lister les familles de fuite qui touchent au moins 1 % des documents d'un corpus (seuil de la décision 139), avec leur taux ; aucune correction (décision 147) | P2-651 | à faire |
 | P2-661 | code | Serveur de démo : toute exception (fournisseur LLM, réponse mal typée) est rattrapée ; réponse HTTP au message fixe, console sans message d'exception ni pile ni texte masqué ; JSON invalide → 400 (constats A, B, C de P2-655) (décision 149) | P2-655 | à faire |
-| P2-662 | mesure | Serveur de démo : adresse d'écoute, en-têtes (CORS, CSP, cache), accès depuis une autre machine ou une autre origine ; aucune correction (décision 149) | P2-655 | à faire |
+| P2-662 | mesure | Serveur de démo : adresse d'écoute, en-têtes (CORS, CSP, cache), accès depuis une autre machine ou une autre origine ; aucune correction (décision 149) | P2-655 | fusionnée |
 | P2-663 | mesure | Ingestion (PDF, DOCX, texte) : fichiers malformés générés (graine fixe) ; aucun message d'exception, refus ou journal ne contient une valeur du document ; aucune correction (décision 149) | P2-655 | à faire |
+| P2-664 | code | Serveur de démo : `Host` de boucle avec un autre port refusé (écart G), `Origin` étranger refusé (constat H), CSP complète de la page (`default-src 'self'`, `connect-src 'self'`) (constat I) ; mesures de P2-662 (décision 150) | P2-661 | à faire |
+| P2-665 | mesure | Régénérer `bench/ETAT.md` avec `bash bench/etat.sh` et expliquer un par un les 9 écarts relevés depuis #1049 (la fiche autorise la modification d'ETAT.md) (décision 150) | P2-651 | à faire |
+| P2-666 | mesure | Démo dans un navigateur (Playwright), parcours complet avec l'aperçu cliquable : aucune valeur détectée dans le DOM après envoi, le stockage du navigateur, les requêtes réseau sortantes ni la console ; aucune correction (décision 150) | P2-662 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4874,4 +4877,10 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-661 (agent A ; `packages/ecluse_demo/lib/`, tests) : fini quand les attaques 2, 14, 15 et 16 de P2-655 donnent un code d'erreur juste, un message fixe et une console sans texte de l'utilisateur ni pile, testés.
 - P2-662 (agent C ; mesure) : fini quand chaque point est listé avec son résultat et une proposition de fiche pour tout écart.
 - P2-663 (agent C ; mesure, générateur jetable ou dans `bench/`) : fini quand au moins 200 fichiers malformés par format ont été passés et que toute valeur sortie est listée (identifiant de cas, jamais la valeur).
+
+### P2-664 à P2-666 (décision 150)
+
+- P2-664 (agent A ; `packages/ecluse_demo/lib/`, tests) : fini quand les cas 7, 14 et 17 de P2-662 sont rejoués en test et donnent 403 / 403 / une CSP complète, sans casser la page de démo.
+- P2-665 (agent B ; `bench/ETAT.md`) : fini quand `controle_etat.py` ne signale plus d'écart et que la PR explique chaque écart (cause, commit).
+- P2-666 (agent C ; mesure, script jetable) : fini quand chaque surface est listée avec son résultat.
 
