@@ -302,7 +302,8 @@ final class NomMinusculesDetector implements EntityDetector {
   /// portable 06… », « code postal 25000 ») et qualificatifs de lieu (« besançon
   /// nord »). Sans eux, la règle masquerait chaque dossier d'un texte sans
   /// capitale (faux positifs mesurés par la sonde de #1109 : jusqu'à 90 % sur
-  /// les sigles). Cette liste **ne retire rien** au masquage d'avant la règle :
+  /// les sigles ; P2-701 : mots d'usage restants, 30 % puis 20 % des témoins).
+  /// Cette liste **ne retire rien** au masquage d'avant la règle :
   /// elle borne seulement ce que la règle ajoute, donc aucun patronyme du
   /// fichier INSEE n'est démasqué (décision 136) même quand le mot en est un
   /// (« mars », « tel », « patient »).
@@ -320,6 +321,18 @@ final class NomMinusculesDetector implements EntityDetector {
     'infirmier', 'tutelles', 'mensuel', 'mensuelle', 'primaire', //
     'adulte', 'local', 'locale', 'prochain', 'prochaine', 'dernier', //
     'derniere', //
+    // Mots d'usage relevés par la sonde de #1109 (P2-701) et leurs voisins
+    // du même vocabulaire de dossier (aides, mesures, accueil).
+    'orientation', 'professionnelle', 'professionnel', 'mutuelle', //
+    'obligatoire', 'bilan', 'annuel', 'accueil', 'temporaire', //
+    'hebergement', 'permanent', 'permanente', 'appui', 'technique', //
+    'mesure', 'judiciaire', 'placement', 'familial', 'familiale', //
+    'arret', 'travail', 'accompagnement', 'protection', 'prestation', //
+    'allocation', 'projet', 'individuel', 'personnalise', 'medical', //
+    'medicale', 'administratif', 'administrative', 'educatif', //
+    'educative', 'scolaire', 'emploi', 'formation', 'logement', //
+    'insertion', 'maladie', 'invalidite', 'handicap', 'aide', //
+    'parcours', //
     // Jours et mois.
     'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', //
     'dimanche', 'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', //
