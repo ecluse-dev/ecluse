@@ -578,7 +578,8 @@ final class NomMinusculesDetector implements EntityDetector {
     /// masqué à son tour (entité séparée, « ep. » reste lisible). Mesure P2-705 :
     /// il restait en clair dans 100 % des cas. Rien n'est ajouté si le mot
     /// suivant n'est pas un mot de nom (outil, neutre, qualificatif, verbe, mot
-    /// de dossier, apostrophe). Retourne l'indice du dernier mot pris.
+    /// de dossier, apostrophe). Un conjoint « prénom + nom » est pris en entier.
+    /// Retourne l'indice du dernier mot pris.
     int epouse(int fin) {
       final k = fin + 1;
       if (k + 1 >= mots.length ||
@@ -588,8 +589,15 @@ final class NomMinusculesDetector implements EntityDetector {
         return fin;
       }
       if (!_motDeNom(mots[k + 1].group(0)!)) return fin;
-      ajoute(k + 1, k + 1, 0.5);
-      return k + 1;
+      // Conjoint écrit « prénom + nom » (« épouse marie perrot ») ou nom double
+      // qui commence par un prénom (« ep. martin lacombe ») : tout le nom est
+      // masqué, jamais la moitié (reprise de la décision 175).
+      final deux = k + 2 < mots.length &&
+          _prenomOuvreLeNom(mots, k + 1, contigu) &&
+          _motDeNom(mots[k + 2].group(0)!);
+      final dernier = deux ? k + 2 : k + 1;
+      ajoute(k + 1, dernier, 0.5);
+      return dernier;
     }
 
     var i = 0;
