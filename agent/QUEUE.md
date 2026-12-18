@@ -780,12 +780,15 @@ tâches copiées ici sont prises par l'agent.
 | P2-710 | code | Démo : la section « Ce que disent les mesures » cite exactement les chiffres de `bench/COMPARATIF.md` (11/480, 383 entités, 68/54/43 %) ; le 3,98 % sans source est rejoué avec sa source ou retiré (écart de la mesure P2-709) (décision 169) | P2-709 | fusionnée |
 | P2-711 | code | Démo : libellés lisibles dans le compteur et l'aperçu (« maladie rare », « NIR », « INS »…), aucun type en camelCase affiché sur les 7 exemples (écart de la mesure P2-709) (décision 169) | P2-709 | fusionnée |
 | P2-712 | doc | Script de démo (README de la démo) recalé sur les exemples : chaque étape nomme l'exemple qui montre ce qu'elle dit (« Contrat de travail » pour NIR, cases grisées et risque) et le scénario `jeton-altere` pour le jeton non restauré (écart de la mesure P2-709) (décision 169) | P2-709 | fusionnée |
-| P2-713 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_lexique/` et `packages/ecluse_audit/` : messages d'exception, toString, sorties console, sérialisations ; rapporter, ne rien corriger (décision 169) | — | à faire |
+| P2-713 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_lexique/` et `packages/ecluse_audit/` : messages d'exception, toString, sorties console, sérialisations ; rapporter, ne rien corriger (décision 169) | — | fusionnée |
 | P2-714 | code | Fuite : derrière « dossier de », un nom de trois mots (prénom + deux noms, ou prénom + nom + « de » + nom) laisse le troisième mot en clair (98 % des cas, mesure P2-705) : masquer tout le nom (décision 170) | P2-705 | à faire |
 | P2-715 | code | Fuite : « nom ep. nom » et « nom épouse nom » laissent le nom d'épouse en clair (100 % des cas, mesure P2-705) : masquer les deux noms (décision 170) | P2-705 | à faire |
 | P2-716 | code | Fuite : deux noms coordonnés par « / » sans prénom (« dossier de vasseur / perrot ») restent en clair (100 %, mesure P2-705) : masquer les deux (décision 170) | P2-705 | à faire |
 | P2-717 | code | Test transversal : aucune exception levée par `ecluse_reid` ni `ecluse_reference` ne recopie l'entrée (valeur, code, ligne de fichier), pour chaque entrée invalide atteignable (suite de P2-707 et P2-708) (décision 170) | P2-708 | fusionnée |
 | P2-718 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_core/` : exceptions des détecteurs, toString des entités détectées, sorties console ; rapporter, ne rien corriger (décision 170) | — | à faire |
+| P2-719 | code | Export d'audit : un compte de refus masqué (« moins de 5 ») ne se déduit plus du total ; `changements_de_moteur` est masqué sous le même seuil (constats C1 et C2 de l'audit P2-713) (décision 171) | P2-713 | à faire |
+| P2-720 | code | `FormesVerbales.charger` refuse un fichier absent, un dossier, un UTF-8 invalide ou un gzip tronqué par un motif fixe, sans chemin ni contenu (constat C3 de l'audit P2-713) (décision 171) | P2-713 | à faire |
+| P2-721 | mesure | Rejouer le script de démo sur main après P2-710 à P2-712 : chaque étape conforme ou écart, contrôle final avant toute présentation à un client ; ne rien corriger (décision 171) | P2-712 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5025,4 +5028,10 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-714, P2-715, P2-716 (agent B ; `packages/ecluse_redact/lib/src/heuristics/nom_minuscules_detector.dart` et tests) : test d'abord, reprenant les cas de la mesure P2-705 (graine 42, minuscules, casse de phrase et capitales) ; fini quand la forme visée passe sous 1 % de cas avec un mot en clair sur `Ecluse.redact`, garde de couverture à 0 document moins masqué, et aucun mot suivant (verbe, date, numéro) avalé dans le jeton. Ces trois fiches masquent davantage, elles ne démasquent rien.
 - P2-717 (agent C ; un fichier de test nouveau par paquet) : fini quand chaque entrée invalide atteignable porte un marqueur inventé et qu'aucun message d'exception ne le contient, vert sur main.
 - P2-718 (agent C ; mesure) : fini quand chaque voie de sortie du paquet est listée avec son résultat, avec des marqueurs synthétiques, chaque constat avec une gravité et, s'il y a lieu, une proposition de tâche.
+
+### P2-719 à P2-721 (décision 171)
+
+- P2-719 (agent C ; `packages/ecluse_audit/lib/src/audit_export.dart`, `packages/ecluse_audit/test/audit_export_test.dart`, `LIMITES.md` § 8) : fini quand un test énumère les répartitions de trois codes de 0 à 12 et ne trouve aucun compte masqué dont la valeur se déduit (40 sur 378 aujourd'hui), que `changements_de_moteur` sous le seuil est masqué, et que les exports sans compte masqué restent identiques.
+- P2-720 (agent C ; `packages/ecluse_lexique/lib/ecluse_lexique.dart`, son test, son `README.md`) : fini quand chacun des quatre cas donne un motif fixe sans chemin ni contenu, et que le fichier livré donne toujours 511 245 formes.
+- P2-721 (agent A ; mesure) : fini quand chaque étape du script est listée « conforme » ou avec l'écart constaté (capture texte), sur les exemples nommés par le script.
 
