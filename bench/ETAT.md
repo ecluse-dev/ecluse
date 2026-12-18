@@ -2495,15 +2495,17 @@ en montrant la ligne fautive. Après une tâche qui change une mesure : rejouer
 bloc à recoller entre les deux marqueurs (les tableaux d'historique
 au-dessus n'ont pas à être touchés par ce script).
 
-Rejoué le 15 décembre 2026 (P2-622) sur `main` au commit `c71a6e5`, `etat.sh` en
-entier, graine 42 : le bloc ci-dessous remplace l'ancien (25 écarts relevés par
-`controle_etat.py`). Chaque écart est expliqué dans la description de la PR de P2-622
-(PR d'origine ou « ancien, non expliqué »). Résumé : #1016 (P2-613) ajoute 25 noms
-prédits sur le flou réaliste (nom seul devant « a » + participe, faux positifs acceptés) ;
-#1015 (P2-615, prénoms INSEE actifs par défaut) rend 100 % de rappel aux noms de
-l'adversarial (« Yaroslav Delaunay » masqué) ; le reste, déjà présent au commit `29b06f5`
-du 12 décembre, est ancien et non expliqué (l'historique git commence là) ; la section
-« sur-masquage accepté » (P2-533, P2-541) manquait au bloc.
+Rejoué le 18 décembre 2026 (P2-704) sur `main` au commit `c0d21df`, `etat.sh` en
+entier, graine 42 : le bloc ci-dessous remplace l'ancien, qui datait du commit `c71a6e5`
+(23 écarts signalés par `controle_etat.py`, 64 lignes changées). Origine de chaque
+écart, vérifiée en rejouant la section avant et après la fusion : #1113 (P2-676) pour
+les trois témoins « realiste » minuscules et phrase du flou (nom prédit 458 → 479,
+GLOBAL 1 656 → 1 677) ; #1109 (P2-675) pour les « adversarial » minuscules et phrase
+(GLOBAL 1 048 → 1 066 et 1 055 → 1 073, faux positifs nouveaux 2,7 % → 1,3 % et 2,9 % →
+1,5 %) ; #1104 (P2-674) pour « code postal sous une ligne » (code postal en clair
+640/1 280 → 325/1 280) ; #1114 (P2-688) pour les communes hors référentiel (45 → 0
+adresses laissées par Ecluse.redact) ; #1098 (P2-673) pour la ligne GLOBAL « mise en
+page » (1 671 → 1 687). Chemin mesuré : Ecluse.redact pour toutes ces sections.
 
 <!-- controle:debut -->
 ```
@@ -2644,16 +2646,16 @@ entites predites 0
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 159 159 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 400 400 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 479 458 100.0% 95.6% 97.8% 97.8% 1.6%
-GLOBAL 1677 1656 100.0% 98.7% 99.4% 99.4% 0.4%
-entites predites 1656
+nom 479 479 100.0% 100.0% 100.0% 100.0% 0.0%
+GLOBAL 1677 1677 100.0% 100.0% 100.0% 100.0% 0.0%
+entites predites 1677
 # adversarial_minuscules
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 560 87.9% 82.8% 85.3% 97.1% 5.4%
-GLOBAL 1082 1048 93.5% 90.6% 92.0% 98.4% 2.7%
-entites predites 1048
+nom 594 578 88.2% 85.9% 87.0% 98.6% 2.7%
+GLOBAL 1082 1066 93.6% 92.2% 92.9% 99.3% 1.3%
+entites predites 1066
 # temoin_minuscules
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 entites predites 0
@@ -2661,16 +2663,16 @@ entites predites 0
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 159 159 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 400 331 82.8% 68.5% 75.0% 90.6% 0.0%
-nom 479 527 86.0% 94.6% 90.1% 91.1% 1.6%
-GLOBAL 1677 1656 92.1% 90.9% 91.5% 95.2% 0.4%
-entites predites 1656
+nom 479 548 86.5% 99.0% 92.3% 93.3% 0.0%
+GLOBAL 1677 1677 92.2% 92.2% 92.2% 95.9% 0.0%
+entites predites 1677
 # adversarial_majuscules
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 16 100.0% 14.0% 24.6% 24.6% 0.0%
-nom 594 746 43.8% 55.1% 48.8% 83.6% 5.4%
-GLOBAL 1082 1136 63.1% 66.3% 64.7% 85.7% 2.7%
-entites predites 1136
+nom 594 764 45.2% 58.1% 50.8% 85.1% 2.7%
+GLOBAL 1082 1154 63.7% 67.9% 65.7% 86.6% 1.3%
+entites predites 1154
 # temoin_majuscules
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 entites predites 0
@@ -2678,16 +2680,16 @@ entites predites 0
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 159 159 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 400 400 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 479 458 100.0% 95.6% 97.8% 97.8% 1.6%
-GLOBAL 1677 1656 100.0% 98.7% 99.4% 99.4% 0.4%
-entites predites 1656
+nom 479 479 100.0% 100.0% 100.0% 100.0% 0.0%
+GLOBAL 1677 1677 100.0% 100.0% 100.0% 100.0% 0.0%
+entites predites 1677
 # adversarial_phrase
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 567 85.9% 82.0% 83.9% 95.8% 5.8%
-GLOBAL 1082 1055 92.4% 90.1% 91.2% 97.7% 2.9%
-entites predites 1055
+nom 594 585 86.3% 85.0% 85.7% 97.4% 3.1%
+GLOBAL 1082 1073 92.5% 91.8% 92.2% 98.6% 1.5%
+entites predites 1073
 # temoin_phrase
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 entites predites 0
@@ -2986,17 +2988,17 @@ avant=date_lettres : 0 en clair, 0 en partie / 1600 (0.0 %)
 avant=nombre : 0 en clair, 0 en partie / 1600 (0.0 %)
 avant=nombre_court : 0 en clair, 0 en partie / 1600 (0.0 %)
 ## code postal sous une ligne de nom ou d'établissement (P2-382, P2-392) : Ecluse.redact (chemin du produit)
-cp-sous-ligne cp_sous_ligne TOTAL=tous docs 1280 code postal en clair 640/1280 commune en clair 0/640 code postal ET commune en clair 0/640 ligne précédente en clair 10/640 refus 0
-cp-sous-ligne cp_sous_ligne famille=nom docs 160 code postal en clair 80/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/160 refus 0
+cp-sous-ligne cp_sous_ligne TOTAL=tous docs 1280 code postal en clair 325/1280 commune en clair 0/640 code postal ET commune en clair 0/640 ligne précédente en clair 10/640 refus 0
+cp-sous-ligne cp_sous_ligne famille=nom docs 160 code postal en clair 0/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/160 refus 0
 cp-sous-ligne cp_sous_ligne forme=cp_commune docs 640 code postal en clair 0/640 commune en clair 0/640 code postal ET commune en clair 0/640 ligne précédente en clair 3/320 refus 0
-cp-sous-ligne cp_sous_ligne forme=cp_seul docs 640 code postal en clair 640/640 commune en clair 0/0 code postal ET commune en clair 0/0 ligne précédente en clair 7/320 refus 0
-cp-sous-ligne cp_sous_ligne famille=civilite_nom docs 160 code postal en clair 80/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/160 refus 0
-cp-sous-ligne cp_sous_ligne famille=etablissement docs 160 code postal en clair 80/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 10/160 refus 0
+cp-sous-ligne cp_sous_ligne forme=cp_seul docs 640 code postal en clair 325/640 commune en clair 0/0 code postal ET commune en clair 0/0 ligne précédente en clair 7/320 refus 0
+cp-sous-ligne cp_sous_ligne famille=civilite_nom docs 160 code postal en clair 0/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/160 refus 0
+cp-sous-ligne cp_sous_ligne famille=etablissement docs 160 code postal en clair 15/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 10/160 refus 0
 cp-sous-ligne cp_sous_ligne famille=bp docs 160 code postal en clair 80/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/0 refus 0
-cp-sous-ligne cp_sous_ligne famille=complement docs 160 code postal en clair 80/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/0 refus 0
+cp-sous-ligne cp_sous_ligne famille=complement docs 160 code postal en clair 70/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/0 refus 0
 cp-sous-ligne cp_sous_ligne famille=date docs 160 code postal en clair 80/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/0 refus 0
 cp-sous-ligne cp_sous_ligne famille=libelle docs 160 code postal en clair 80/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/0 refus 0
-cp-sous-ligne cp_sous_ligne famille=libelle_nom docs 160 code postal en clair 80/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/160 refus 0
+cp-sous-ligne cp_sous_ligne famille=libelle_nom docs 160 code postal en clair 0/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/160 refus 0
 cp-sous-ligne temoin_nombre TOTAL=tous docs 640 nombre masqué à tort 360/640 (adresse=360) refus 0
 cp-sous-ligne temoin_nombre famille=nom docs 80 nombre masqué à tort 40/80 (adresse=40) refus 0
 cp-sous-ligne temoin_nombre famille=civilite_nom docs 80 nombre masqué à tort 40/80 (adresse=40) refus 0
@@ -3175,18 +3177,18 @@ variante=accents : 80 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; d
 variante=st : 170 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=apostrophe_collee : 69 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=tiret_colle : 246 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
-variante=lettre_fautive : 261 adresses, Ecluse.redact seul 23 ; exact 23 ; normalise 23 ; distance1 0
-variante=lettre_omise : 261 adresses, Ecluse.redact seul 22 ; exact 22 ; normalise 22 ; distance1 0
-écritures hors référentiel (cinq variantes) : 1007 adresses, Ecluse.redact seul 45 ; exact 45 ; normalise 45 ; distance1 0
+variante=lettre_fautive : 261 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
+variante=lettre_omise : 261 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
+écritures hors référentiel (cinq variantes) : 1007 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 # table reduite (261 noms)
 variante=reference : 261 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=accents : 80 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=st : 170 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=apostrophe_collee : 69 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 variante=tiret_colle : 246 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
-variante=lettre_fautive : 261 adresses, Ecluse.redact seul 23 ; exact 23 ; normalise 23 ; distance1 0
-variante=lettre_omise : 261 adresses, Ecluse.redact seul 22 ; exact 22 ; normalise 22 ; distance1 0
-écritures hors référentiel (cinq variantes) : 1007 adresses, Ecluse.redact seul 45 ; exact 45 ; normalise 45 ; distance1 0
+variante=lettre_fautive : 261 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
+variante=lettre_omise : 261 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
+écritures hors référentiel (cinq variantes) : 1007 adresses, Ecluse.redact seul 0 ; exact 0 ; normalise 0 ; distance1 0
 ## courriers en capitales (P2-210) : Ecluse.redact (chemin du produit), masquage en trop et adresses annotées
 courriers : 400 courriers, 3185 lignes, 970 adresses annotées, 0 courrier(s) à adresse en partie en clair (Ecluse.redact)
 masquage en trop : 0 courriers / 400, 0 lignes / 3185
@@ -3409,7 +3411,7 @@ exception P2-204 (ADELI clé fausse, confiance 0.6, avec avertissement) : positi
 adresse 156 156 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 397 397 100.0% 100.0% 100.0% 100.0% 0.0%
 nom 476 501 95.0% 100.0% 97.4% 97.4% 0.0%
-GLOBAL 1662 1671 98.5% 99.0% 98.8% 98.8% 0.7%
+GLOBAL 1662 1687 98.5% 100.0% 99.3% 99.3% 0.0%
 entités coupées par une fin de ligne : adresse 95 coupées (95 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.) ; etablissement 4 coupées (4 couvertes, 0 en partie en clair, 0 entièrement en clair, 0 car.)
 # adversarial largeur 60 : 0 refus
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
