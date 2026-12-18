@@ -872,11 +872,11 @@
   </div>
 
   <div class="dropzone" id="dropzone">
-    <p>Glissez-déposez un compte rendu (.txt, .md, .docx), ou</p>
+    <p>Glissez-déposez un compte rendu (.txt, .md, .docx, .odt, .pdf), ou</p>
     <button type="button" id="browse-btn">Parcourir…</button>
     <p id="dropzone-filename"></p>
     <ul id="ingest-avertissements" class="ingest-avertissements" role="status" hidden></ul>
-    <input type="file" id="file-input" accept=".txt,.md,.docx" />
+    <input type="file" id="file-input" accept=".txt,.md,.docx,.odt,.pdf" />
   </div>
 
   <div class="field">
@@ -1696,6 +1696,7 @@
   function loadSample(index) {
     const sample = samples[index];
     if (!sample) return;
+    effaceIngestion();
     document.getElementById('free-text').value = sample.text;
     document.getElementById('instruction').value = sample.instruction;
     setStatus('');
@@ -2052,6 +2053,13 @@
     ul.hidden = ul.children.length === 0;
   }
 
+  // Le texte affiché ne vient plus du fichier : ni l'avertissement qui le
+  // concernait ni « Fichier chargé » ne doivent rester (P2-747).
+  function effaceIngestion() {
+    afficheAvertissementsIngestion([]);
+    document.getElementById('dropzone-filename').textContent = '';
+  }
+
   async function ingestFile(file) {
     afficheAvertissementsIngestion([]);
     setBusy(true);
@@ -2125,6 +2133,7 @@
   document.getElementById('apercu-annuler').addEventListener('click', fermerApercu);
   document.getElementById('ajout-btn').addEventListener('click', ajouterSelection);
   document.getElementById('free-text').addEventListener('input', () => {
+    effaceIngestion();
     if (apercu) { fermerApercu(); setStatus('Texte modifié : refaire l\'aperçu.'); }
   });
   chargerEtat();
