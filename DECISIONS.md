@@ -2516,3 +2516,7 @@ restent révisables par le mainteneur.
     - Mesure P2-713 close (#1146) : aucune valeur de texte ne sort d'ecluse_lexique ni d'ecluse_audit ; quatre constats bas. Un compte masqué de l'export se déduit parfois du total : corrigé par P2-719, qui masque aussi `changements_de_moteur` sous le seuil (choix prudent). P2-720 pour le chargement du lexique.
     - Agent A : P2-721, contrôle final de la démo avant un client.
 
+172. **18 décembre, 7 h 15 (décision du pilote, révisable).**
+    - Mesure P2-718 close (#1151) : aucune fuite dans ecluse_core (aucune exception levée, aucune sortie console, le toString des entités ne porte pas la valeur et un test le verrouille déjà). Seul écart : la documentation du paquet, reprise par P2-722 (agent A).
+    - #1153 (P2-714) : premier verdict « bloquant » de la sonde (50 régressions : un patronyme repris seul, une seconde personne ou un établissement collés au nom). Reprise par l'agent B sur sa branche, en premier. Un second « bloquant » reporte P2-714.
+

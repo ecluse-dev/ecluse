@@ -785,10 +785,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-715 | code | Fuite : « nom ep. nom » et « nom épouse nom » laissent le nom d'épouse en clair (100 % des cas, mesure P2-705) : masquer les deux noms (décision 170) | P2-705 | à faire |
 | P2-716 | code | Fuite : deux noms coordonnés par « / » sans prénom (« dossier de vasseur / perrot ») restent en clair (100 %, mesure P2-705) : masquer les deux (décision 170) | P2-705 | à faire |
 | P2-717 | code | Test transversal : aucune exception levée par `ecluse_reid` ni `ecluse_reference` ne recopie l'entrée (valeur, code, ligne de fichier), pour chaque entrée invalide atteignable (suite de P2-707 et P2-708) (décision 170) | P2-708 | fusionnée |
-| P2-718 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_core/` : exceptions des détecteurs, toString des entités détectées, sorties console ; rapporter, ne rien corriger (décision 170) | — | à faire |
+| P2-718 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_core/` : exceptions des détecteurs, toString des entités détectées, sorties console ; rapporter, ne rien corriger (décision 170) | — | fusionnée |
 | P2-719 | code | Export d'audit : un compte de refus masqué (« moins de 5 ») ne se déduit plus du total ; `changements_de_moteur` est masqué sous le même seuil (constats C1 et C2 de l'audit P2-713) (décision 171) | P2-713 | à faire |
 | P2-720 | code | `FormesVerbales.charger` refuse un fichier absent, un dossier, un UTF-8 invalide ou un gzip tronqué par un motif fixe, sans chemin ni contenu (constat C3 de l'audit P2-713) (décision 171) | P2-713 | à faire |
 | P2-721 | mesure | Rejouer le script de démo sur main après P2-710 à P2-712 : chaque étape conforme ou écart, contrôle final avant toute présentation à un client ; ne rien corriger (décision 171) | P2-712 | à faire |
+| P2-722 | doc | `packages/ecluse_core/README.md` et l'exemple en tête de `ecluse_core.dart` : tableau des détecteurs à jour (FINESS livré, ADELI, INS, secrets, IBAN) et exemple d'affichage actuel (écart relevé par l'audit P2-718) (décision 172) | P2-718 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5034,4 +5035,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-719 (agent C ; `packages/ecluse_audit/lib/src/audit_export.dart`, `packages/ecluse_audit/test/audit_export_test.dart`, `LIMITES.md` § 8) : fini quand un test énumère les répartitions de trois codes de 0 à 12 et ne trouve aucun compte masqué dont la valeur se déduit (40 sur 378 aujourd'hui), que `changements_de_moteur` sous le seuil est masqué, et que les exports sans compte masqué restent identiques.
 - P2-720 (agent C ; `packages/ecluse_lexique/lib/ecluse_lexique.dart`, son test, son `README.md`) : fini quand chacun des quatre cas donne un motif fixe sans chemin ni contenu, et que le fichier livré donne toujours 511 245 formes.
 - P2-721 (agent A ; mesure) : fini quand chaque étape du script est listée « conforme » ou avec l'écart constaté (capture texte), sur les exemples nommés par le script.
+
+### P2-722 (décision 172)
+
+- P2-722 (agent A ; `packages/ecluse_core/README.md`, commentaire de doc de `packages/ecluse_core/lib/ecluse_core.dart`) : fini quand chaque détecteur exporté par le paquet figure dans le tableau, que l'exemple reproduit la sortie réelle d'un appel (rejoué), et qu'aucune ligne de code exécutable n'est modifiée.
 
