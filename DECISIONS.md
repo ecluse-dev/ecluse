@@ -2497,3 +2497,7 @@ restent révisables par le mainteneur.
     - Mesure P2-706 close (#1136) : trois constats, dont un âge recopié dans une exception (gravité moyenne) ; corrigés par P2-707 et P2-708 (agent C).
     - Agent A : P2-709 (démo d'un premier client rejouée sur main).
 
+168. **18 décembre, 2 h 40 (décision du pilote, révisable).**
+    - #1137 (P2-701) fermée sans reprise, P2-701 reportée. La sonde y trouve 1 684 régressions : un mot d'usage ajouté à côté d'un nom seul remet ce nom en clair, et quatre des mots ajoutés (« mesure », « bilan », « travail », « annuel ») sont des patronymes INSEE, que la décision 136 interdit de démasquer. Le défaut corrigé était un sur-masquage, accepté par le principe 0 : le risque d'une correction dépasse son gain. À reprendre seulement avec une liste fermée de mots qui ne sont pas des patronymes INSEE et un corpus témoin « nom seul + mot d'usage » dans la garde de couverture.
+    - Leçon pour les fiches de démasquage : chaque mot rendu au texte clair est d'abord vérifié contre la table des patronymes INSEE.
+

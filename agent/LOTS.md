@@ -12,7 +12,7 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-695, P2-701, P2-686, P2-687, P2-705
+LOT : P2-695, P2-686, P2-687, P2-705
 NOTE DU PILOTE (décision 166) : REPRISE EN PREMIER de la PR #1129 (P2-695) sur sa branche. Un patronyme derrière « par me » (« commence / terminé / fini / termine par me Durand », titre de maître) doit rester masqué ; la règle ne doit jamais jouer à travers « . », un saut de ligne ou « : ». Ajoute ces cas en tests avant de corriger. Un second verdict « bloquant » reporte P2-695.
 VEILLE : non
 AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src/rapport_dpo.dart, packages/ecluse_demo/, motifs de refus de packages/ecluse_ingest/) ; C → P2-681 à P2-683 (packages/ecluse_reference/)
