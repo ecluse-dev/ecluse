@@ -9,7 +9,8 @@
 /// void main() {
 ///   const detector = NirDetector();
 ///   final entities = detector.detect('NIR : 1 85 05 78 006 084 91');
-///   print(entities); // [DetectedEntity(nir, [6, 28), confidence: 1.0)]
+///   print(entities);
+///   // [DetectedEntity(nir, [6, 27), confidence: 1.0, tier: null, provenance: null)]
 /// }
 /// ```
 library;
