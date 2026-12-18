@@ -52,7 +52,10 @@ class RareDiseaseCatalog {
             'nom et au moins une mention attendus)');
       }
       if (entities.containsKey(code)) {
-        throw FormatException('$assetKey : ORPHAcode $code en double');
+        // Le numéro de ligne, pas le code : dans un mauvais fichier, la
+        // première colonne peut être un identifiant (P2-708).
+        throw FormatException(
+            '$assetKey : ligne ${i + 1}, ORPHAcode en double');
       }
       entities[code] = (category: fields[1], name: fields[2]);
       for (final mention in fields.skip(3)) {
