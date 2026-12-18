@@ -8,6 +8,10 @@
 /// « rien à masquer » serait un échec silencieux.
 library;
 
+import 'mots_neutres.dart';
+import 'name_detector.dart';
+import 'noms_communs_sujet.dart';
+
 /// Levée quand un tableau à en-tête de noms est ambigu. Le message donne la
 /// ligne et le motif, jamais le contenu d'une cellule.
 final class TableauAmbiguException implements Exception {
@@ -112,12 +116,8 @@ List<CelluleNom> cellulesDeNaissance(String text) => _cellulesDeColonnes(
       filtrerNoms: false,
     );
 
-List<CelluleNom> _cellulesDeColonnes(
-  String text,
-  bool Function(String) estColonne, {
-  required bool filtrerNoms,
-}) {
-  // Découpe en lignes sans copier le texte.
+/// Découpe en lignes sans copier le texte.
+List<CelluleNom> _lignes(String text) {
   final lignes = <CelluleNom>[];
   var debut = 0;
   while (debut <= text.length) {
@@ -128,7 +128,15 @@ List<CelluleNom> _cellulesDeColonnes(
     lignes.add((start: debut, end: e));
     debut = fin + 1;
   }
+  return lignes;
+}
 
+List<CelluleNom> _cellulesDeColonnes(
+  String text,
+  bool Function(String) estColonne, {
+  required bool filtrerNoms,
+}) {
+  final lignes = _lignes(text);
   final sortie = <CelluleNom>[];
   var i = 0;
   while (i < lignes.length) {
@@ -138,21 +146,20 @@ List<CelluleNom> _cellulesDeColonnes(
       continue;
     }
     final (sep, colonnes, nbColonnes) = entete;
-    // Première ligne de données : elle doit avoir la forme de l'en-tête.
+    // Première ligne de données : elle doit avoir la forme de l'en-tête, sinon
+    // ce n'est pas un tableau (phrase qui commence par « Nom, prénom… ») ; un
+    // nom resté en clair est alors refusé par [refuseTableauIrregulier].
     final premiere =
         _cellules(text, lignes[i + 1].start, lignes[i + 1].end, sep);
     if (premiere == null || premiere.length != nbColonnes) {
-      // Sous un en-tête certain, une ligne à séparateurs d'une autre largeur est
-      // un tableau mal formé : la lire comme du texte enverrait ses noms en
-      // clair sans rien dire (P2-754). Sinon, ou sans séparateur, c'est du
-      // texte (phrase qui commence par « Nom, prénom… »).
-      if ((premiere == null || premiere.length > 1) &&
-          _enteteCertain(text, lignes[i], sep)) {
+      // Tableau HTML (séparateurs U+001E/U+001F posés par la vue de détection) :
+      // la structure est certaine, une ligne de largeur différente (cellule
+      // fusionnée, colonne manquante) est un refus, non un texte ordinaire.
+      final html = sep.contains('\u001F');
+      if (html && premiere != null && premiere.length > 1) {
         throw TableauAmbiguException(
           i + 2,
-          premiere == null
-              ? 'guillemet non fermé'
-              : '${premiere.length} colonnes au lieu de $nbColonnes',
+          '${premiere.length} colonnes au lieu de $nbColonnes',
         );
       }
       i++;
@@ -197,32 +204,222 @@ List<CelluleNom> _cellulesDeColonnes(
   return sortie;
 }
 
+/// Refuse un tableau dont la première ligne de données n'a pas la largeur de
+/// l'en-tête, s'il laisse un nom ou une date de naissance en clair (P2-754).
+///
+/// Un tel tableau n'est pas lu par [cellulesDeNoms] : ses noms partiraient sans
+/// un mot (règle 4). Mais un refus bloque tout le document : il n'est justifié
+/// que par une valeur qui resterait en clair. D'où un contrôle fait **après** la
+/// détection (décision 185) : [masquer] rend [text] avec les caractères déjà
+/// masqués remplacés par des espaces, à longueur égale. Il n'est
+/// appelé que si un tableau irrégulier existe.
+void refuseTableauIrregulier(String text, String Function() masquer) {
+  final lignes = _lignes(text);
+  String? reste;
+  var i = 0;
+  while (i + 1 < lignes.length) {
+    final entete = _entete(text, lignes[i], _estColonneDePersonne);
+    if (entete == null) {
+      i++;
+      continue;
+    }
+    final (sep, _, nbColonnes) = entete;
+    List<CelluleNom>? ligne(int j) =>
+        _cellules(text, lignes[j].start, lignes[j].end, sep);
+    final premiere = ligne(i + 1);
+    if (premiere != null && premiere.length == nbColonnes) {
+      // Tableau régulier : lu et contrôlé par [_cellulesDeColonnes].
+      i++;
+      while (i < lignes.length && ligne(i)?.length == nbColonnes) {
+        i++;
+      }
+      continue;
+    }
+    if ((premiere == null || premiere.length > 1) &&
+        _enteteCertain(text, lignes[i], sep) &&
+        _valeurEnClair(text, reste ??= masquer(), lignes, i, sep)) {
+      throw TableauAmbiguException(
+        i + 2,
+        premiere == null
+            ? 'guillemet non fermé'
+            : '${premiere.length} colonnes au lieu de $nbColonnes',
+      );
+    }
+    i++;
+  }
+}
+
+bool _estColonneDePersonne(String n) =>
+    _colonnesDeNoms.contains(n) || _colonnesDeNaissance.contains(n);
+
+/// Vrai si [sep] est, sur cette ligne, celui d'une phrase : virgule ou
+/// point-virgule suivi d'une espace.
+bool _separateurDeProse(String text, CelluleNom ligne, String sep) =>
+    (sep == ',' || sep == ';') &&
+    text.substring(ligne.start, ligne.end).contains('$sep ');
+
 /// Vrai si [ligne], déjà reconnue comme en-tête, ne peut guère être une phrase :
 /// la largeur de la ligne suivante ne le confirme pas, il faut un autre indice.
 ///
 /// Une cellule qui porte une date (« né le 12/03/1938 ») n'est pas un libellé :
-/// [_normalise] en retire les chiffres. Et la virgule suivie d'une espace est
-/// celle de la prose (« …, né le⏎ ») : il y faut deux libellés de personne.
+/// [_normalise] en retire les chiffres. Avec un séparateur de phrase, une
+/// énumération coupée (« Merci de rappeler ses nom, prénom,⏎ ») n'est pas un
+/// en-tête, et la virgule (« …, né le⏎ ») demande deux libellés de personne.
 /// En HTML (séparateurs posés par la vue de détection), la structure suffit.
 bool _enteteCertain(String text, CelluleNom ligne, String sep) {
   if (sep.contains('\u001F')) return true;
+  final prose = _separateurDeProse(text, ligne, sep);
+  if (prose && text.substring(ligne.start, ligne.end).trim().endsWith(sep)) {
+    return false;
+  }
   var libelles = 0;
   for (final cellule in _cellules(text, ligne.start, ligne.end, sep)!) {
     final c = _interieur(text, cellule);
     final brut = text.substring(c.start, c.end);
+    if (prose && _debutDEnumeration.hasMatch(brut)) return false;
     if (brut.contains(_deuxChiffres)) continue;
-    final n = _normalise(brut);
-    if (_colonnesDeNoms.contains(n) || _colonnesDeNaissance.contains(n)) {
-      libelles++;
-    }
+    if (_estColonneDePersonne(_normalise(brut))) libelles++;
   }
-  final prose =
-      sep == ',' && text.substring(ligne.start, ligne.end).contains(', ');
-  return libelles >= (prose ? 2 : 1);
+  return libelles >= (prose && sep == ',' ? 2 : 1);
 }
 
 /// Deux chiffres de suite : une date ou une valeur, pas « Nom 1 ».
 final _deuxChiffres = RegExp(r'\d{2}');
+
+/// Cellule de phrase, jamais de libellé : « Il manque : nom », « À joindre »,
+/// « Le bracelet porte nom », « Merci de rappeler ses nom ».
+final _debutDEnumeration = RegExp(
+  r'^(?:le|la|les|un|une|des|à|il|elle|merci)\s|\s(?:ses|son|sa|leurs?|vos|votre)\s|:\s*\S',
+  caseSensitive: false,
+);
+
+/// Vrai si le tableau irrégulier d'en-tête `lignes[i]` laisse une valeur de
+/// personne en clair dans [reste].
+///
+/// La ligne n'ayant pas la largeur de l'en-tête, on ignore quelle cellule manque
+/// ou est en trop : la valeur d'une colonne est cherchée à toutes les places
+/// possibles. Les lignes suivantes, jusqu'à la fin du tableau, ne sont pas lues
+/// non plus : elles comptent aussi.
+bool _valeurEnClair(
+  String text,
+  String reste,
+  List<CelluleNom> lignes,
+  int i,
+  String sep,
+) {
+  final prose = _separateurDeProse(text, lignes[i], sep);
+  final entete = [
+    for (final c in _cellules(text, lignes[i].start, lignes[i].end, sep)!)
+      _normalise(text.substring(c.start, c.end)),
+  ];
+  for (var j = i + 1; j < lignes.length; j++) {
+    final l = lignes[j];
+    if (l.start == l.end) break;
+    // Un autre en-tête : il est jugé à son tour.
+    if (j > i + 1 && _entete(text, l, _estColonneDePersonne) != null) break;
+    final lues = _cellules(text, l.start, l.end, sep);
+    // Guillemet non fermé : aucune découpe n'est sûre, la ligne est lue entière.
+    final cellules = lues ?? [l];
+    if (lues != null && lues.length == 1) break;
+    final libelles = [
+      for (final c in cellules) _estLibelle(text.substring(c.start, c.end)),
+    ];
+    // Fiche à étiquettes (« Nom⇥Quenelle⏎Adresse⇥12 rue Basse⇥Vesoul ») : la
+    // valeur est à droite de son étiquette, sur la ligne lue comme en-tête.
+    if (j == i + 1 && libelles.first) {
+      final tete = _cellules(text, lignes[i].start, lignes[i].end, sep)!;
+      for (var k = 0; k + 1 < tete.length; k++) {
+        final c = tete[k + 1];
+        if (_colonnesDeNoms.contains(entete[k]) &&
+            !_estLibelle(text.substring(c.start, c.end)) &&
+            _nomPossible(reste.substring(c.start, c.end), prose)) {
+          return true;
+        }
+      }
+    }
+    // Que des étiquettes (formulaire vide) : aucune valeur.
+    if (!libelles.contains(false)) continue;
+    final ecart = cellules.length - entete.length;
+    for (var k = 0; k < entete.length; k++) {
+      final noms = _colonnesDeNoms.contains(entete[k]);
+      if (!noms && !_colonnesDeNaissance.contains(entete[k])) continue;
+      final de = lues == null ? 0 : (ecart < 0 ? k + ecart : k);
+      final a = lues == null ? 0 : (ecart < 0 ? k : k + ecart);
+      for (var c = de < 0 ? 0 : de; c <= a && c < cellules.length; c++) {
+        final valeur = reste.substring(cellules[c].start, cellules[c].end);
+        if (noms
+            ? _nomPossible(valeur, prose)
+            : _datePossible.hasMatch(valeur)) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+/// Étiquettes de fiche, en plus de [nomsCommunsSujet]. Plusieurs sont aussi des
+/// patronymes INSEE (« Ville », « Chambre ») : elles n'écartent donc jamais une
+/// cellule seule, seulement une ligne faite entièrement d'étiquettes.
+const _etiquettesDeFiche = {
+  'age', 'chambre', 'codepostal', 'docteur', 'fonction', 'imc', 'ipp', 'lieu',
+  'lit', 'mail', 'medecin', 'mobile', 'nir', 'poids', 'portable', 'poste',
+  'sexe', 'taille', 'tel', 'ville', //
+};
+
+/// Vrai si [cellule] est une étiquette, vide, ou sans lettre.
+bool _estLibelle(String cellule) {
+  final brut = cellule.trim();
+  // « Né(e) le : ........ »
+  if (RegExp(r':[\s.…_]*$').hasMatch(brut)) return true;
+  final n = _normalise(brut);
+  return n.isEmpty ||
+      _estColonneDePersonne(n) ||
+      nomsCommunsSujet.contains(n) ||
+      _etiquettesDeFiche.contains(n);
+}
+
+/// Titres laissés en clair devant un nom masqué (« Dr [NOM_1] »).
+const _titres = {'dr', 'docteur', 'pr', 'prof', 'professeur', 'me', 'mgr'};
+
+final _mot = RegExp(r"\p{L}[\p{L}\p{M}'’-]+", unicode: true);
+
+/// Vrai si ce qui reste en clair dans une cellule peut être un nom. Un mot
+/// inconnu en est un : rien ne distingue « Quenelle » d'un mot rare, et le doute
+/// refuse (règle 4). Avec un séparateur de phrase, la cellule doit en plus
+/// s'écrire comme un nom : capitale à chaque mot, particules exceptées.
+bool _nomPossible(String reste, bool prose) {
+  // « Sexe : F » : seule la valeur compte.
+  final valeur = reste.substring(reste.lastIndexOf(':') + 1);
+  if (prose && valeur.contains(RegExp(r'[()?=]'))) return false;
+  var trouve = false;
+  for (final m in _mot.allMatches(valeur)) {
+    final mot = m[0]!;
+    final n = _normalise(mot);
+    if (prose && mot[0] == mot[0].toLowerCase()) {
+      if (!_particules.contains(n)) return false;
+      continue;
+    }
+    if (_sansValeur.contains(n) ||
+        _colonnesDeNoms.contains(n) ||
+        _titres.contains(n) ||
+        nomsCommunsSujet.contains(n) ||
+        estMotNeutre(mot.toLowerCase()) ||
+        (mot == mot.toUpperCase() && NameDetector.estSigleExclu(mot))) {
+      continue;
+    }
+    trouve = true;
+  }
+  return trouve;
+}
+
+const _particules = {
+  'de', 'du', 'des', 'd', 'la', 'le', 'van', 'von', 'der', 'den', 'ben', //
+  'el', 'al', 'da', 'dos', 'di', //
+};
+
+/// Date écrite en chiffres ou année : « 12/03/1938 », « 1938 ».
+final _datePossible = RegExp(r'\d{1,2}[/.\- ]\d{1,2}[/.\- ]\d{2}|\d{4}');
 
 /// Reconnaît un en-tête : au moins 2 champs courts dont un nom de colonne de
 /// personne. Renvoie le séparateur, les index des colonnes de noms et le

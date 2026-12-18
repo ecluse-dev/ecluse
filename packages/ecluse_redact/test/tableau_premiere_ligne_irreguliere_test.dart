@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
@@ -33,6 +35,15 @@ void main() {
     'guillemet non fermé': 'Nom;Prénom\n"Quenelle;Zorglub',
     'guillemet non fermé, HTML': '<tr><th>Nom</th><th>Prénom</th></tr>'
         '<tr><td>"Quenelle</td><td>Zorglub</td></tr>',
+    'première ligne déjà masquée, la suivante en clair':
+        'Nom;Prénom;Ville\nM. Zorglub Quenelle;Lyon\nMartin;Hector;Lyon',
+    'première ligne vide de noms, la suivante en clair':
+        'Nom;Prénom;Ville\n;\nQuenelle;Zorglub;Lyon',
+    'tout en minuscules': 'nom;prénom;ville\nquenelle;zorglub',
+    'fiche à étiquettes, nom en clair':
+        'Nom\tQuenelle\nAdresse\t12 rue Basse\t70000 Vesoul',
+    'fiche à étiquettes sur deux colonnes, noms en clair':
+        'Nom\tQuenelle\tPrénom\tZorglub\nAdresse\t12 rue Basse',
     'texte avant le tableau':
         'Voici la liste.\n\nNom;Prénom;Ville\nQuenelle;Zorglub',
   };
@@ -79,6 +90,84 @@ void main() {
       expect(Ecluse.restore(r.maskedText, r.mapping), texte);
     });
   }
+
+  // Décision 185 : un refus bloque tout le document, il ne frappe donc jamais un
+  // texte dont les données étaient déjà toutes masquées.
+  const courrier = 'Bonjour,\n\nMme Claire Quenelle, 12 rue Basse, '
+      '70000 Vesoul, souhaite un rendez-vous.\n';
+  const dejaMasques = [
+    'Mme Quenelle ; née le ; 12/03/1938\nvue ; ce jour',
+    'Nom :\tQuenelle\nPrénom :\tZorglub\tSexe : F',
+    'Date de naissance\t12/03/1938\nTél\t06 12 34 56 78\tdomicile',
+    'Nir\t150052505601263\tDDN\t12/03/1938\nMédecin\tDr Quenelle',
+    'Nom\tM. Zorglub Quenelle\nAdresse\t12 rue Basse\t70000 Vesoul',
+    'Date de naissance | 12/03/1938\nTél | 06 12 34 56 78 | domicile',
+    'Nir | 150052505601263 | DDN | 12/03/1938\nMédecin | Dr Quenelle',
+    'Nom | M. Zorglub Quenelle\nAdresse | 12 rue Basse | 70000 Vesoul',
+    'Date de naissance;12/03/1938\nTél;06 12 34 56 78;domicile',
+    'Nir;150052505601263;DDN;12/03/1938\nMédecin;Dr Quenelle',
+    'Nom;M. Zorglub Quenelle\nAdresse;12 rue Basse;70000 Vesoul',
+    '${courrier}Merci de rappeler ses nom, prénom, date de naissance,\nadresse, téléphone.',
+    '${courrier}Il manque : nom, prénom, date de naissance, sexe,\nadresse, et téléphone.',
+    '${courrier}Le bracelet porte nom, nom d’usage, prénom, date de naissance,\nsexe, IPP.',
+    '${courrier}Le bracelet : sexe, nom, prénom, naissance,\nservice, lit.',
+    '${courrier}À joindre : identité ; nom ; motif\ncourrier ; ordonnance.',
+    '${courrier}Nom :\tPrénom :\tSignature :\nDate :\tLieu :',
+  ];
+  const donnees = [
+    'Quenelle', 'Zorglub', '12/03/1938', '06 12 34 56 78', 'rue Basse', //
+    '150052505601263', '70000',
+  ];
+  for (final texte in dejaMasques) {
+    test('sans refus, déjà masqué : ${jsonEncode(texte)}', () async {
+      final r = await Ecluse.redact(texte);
+      expect(donnees.where(r.maskedText.contains), isEmpty);
+      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+    });
+  }
+
+  // Énumérations et formulaires vides : rien à masquer, rien à refuser.
+  const sansDonnee = [
+    'Merci de remplir le formulaire :\nnom, prénom, date de naissance, adresse,\ntéléphone, service et fonction.',
+    'Champs obligatoires : nom, prénom, naissance,\nadresse, courriel.',
+    'Le dossier contient identité, nom, prénom, adresse,\nantécédents, allergies.',
+    'Vérifier l’identité : nom, prénom, date de naissance,\nsexe, puis le bracelet.',
+    'Pièces à fournir, nom, prénom, justificatif\nde domicile, attestation, carte.',
+    'L’étiquette porte : sexe, nom, prénom, service,\nchambre, lit.',
+    'À compléter ; nom ; prénom ; fonction ;\nservice ; signature.',
+    'Colonnes attendues : id, nom, prenom, service\nséparateur virgule, sans guillemets, en UTF-8.',
+    'Nom :\tPrénom :\nAdresse :\tCode postal :\tVille :',
+    'Nom\tPrénom\tDate de naissance\nTéléphone\tCourriel',
+    'Nom : | Prénom :\nService : | Fonction : | Poste :',
+    'Nom ; Prénom\nDate ; Lieu ; Signature',
+    'Nom :\t\tPrénom :\nSignature :\tDate :',
+    '| Nom | Prénom |\n| Service | Chambre | Lit |',
+    'Nom : ........\tPrénom : ........\nNé(e) le : ........\tSexe : ....\tÂge : ....',
+    'Né(e) le :\tSexe :\nPoids :\tTaille :\tIMC :',
+    'Nom, Prénom, Signature\nDate, Lieu',
+    'Nom;Type;Ville\nClinique des Pins;MCO',
+    'Nom\tFINESS\nEHPAD Les Tilleuls\tnc\tBFC',
+    'Nom | Service | Étage\nPharmacie | 2',
+    'Nom;Lits\nHôpital de jour;12;8',
+    'SELECT id, nom, prenom, ville\nFROM patients p, sejours s',
+    'Nom\tUnité\nCRP\tmg/L\tnormale',
+    'Vanne;DN;PN\nacier;16',
+    'INSERT INTO t (id, nom, prenom, ddn)\nVALUES (?, ?, ?)',
+    'Nom, prénom\nAdresse, code postal, ville',
+    'Merci de rappeler ses nom, prénom, date de naissance,\n'
+        'adresse, téléphone.\nCordialement, Accueil, Vesoul',
+  ];
+  for (final texte in sansDonnee) {
+    test('sans refus, rien à masquer : ${jsonEncode(texte)}', () async {
+      await expectLater(Ecluse.detect(texte), completes);
+    });
+  }
+
+  test('sans détecteur de noms, aucun refus', () async {
+    const texte = 'Nom;Prénom;Ville\nQuenelle;Zorglub';
+    final r = await Ecluse.redact(texte, detectors: const []);
+    expect(r.maskedText, texte);
+  });
 
   test('un tableau régulier reste masqué', () async {
     const texte = 'Nom, Prénom, Ville\nQuenelle, Zorglub, Lyon\n'

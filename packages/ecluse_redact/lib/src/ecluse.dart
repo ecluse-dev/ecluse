@@ -22,6 +22,7 @@ import 'heuristics/name_detector.dart';
 import 'heuristics/casse.dart';
 import 'heuristics/minuscules_recapitalise_detector.dart';
 import 'heuristics/nom_minuscules_detector.dart';
+import 'heuristics/tableau_csv.dart';
 import 'heuristics/telephone_detector.dart';
 import 'coupures_de_nom.dart';
 import 'extension_nom.dart';
@@ -324,11 +325,36 @@ abstract final class Ecluse {
     // P2-737 : l'extension d'un nom d'un mot (spec P2-735) se calcule sur le
     // RÉSULTAT FINAL, additive par construction. Aucun contexte n'est actif :
     // la liste rendue est celle de `main`, sans copie.
-    return extensionNomAdditive(
+    final entites = extensionNomAdditive(
       text,
       await _detecterAvantExtension(text, etat, detectors, supplementaires,
           formesVerbales, dateDeReference),
     );
+    // P2-754 : comme les autres refus de tableau, seulement si les noms sont
+    // cherchés.
+    if (detectors == null || detectors.any((d) => d.name == 'nom')) {
+      final (vue, positions) = _vueDeDetection(text);
+      refuseTableauIrregulier(
+          vue, () => _sansCaracteresMasques(vue, positions, entites));
+    }
+    return entites;
+  }
+
+  /// [vue] où chaque caractère couvert par [entites] (triées) devient une
+  /// espace : la longueur, donc les positions, ne changent pas.
+  static String _sansCaracteresMasques(
+      String vue, List<int>? positions, List<DetectedEntity> entites) {
+    final unites = vue.codeUnits.toList();
+    var suivante = 0;
+    for (var i = 0; i < unites.length; i++) {
+      final p = positions == null ? i : positions[i];
+      while (suivante < entites.length && entites[suivante].end <= p) {
+        suivante++;
+      }
+      if (suivante == entites.length) break;
+      if (entites[suivante].start <= p) unites[i] = 0x20;
+    }
+    return String.fromCharCodes(unites);
   }
 
   static Future<List<DetectedEntity>> _detecterAvantExtension(
