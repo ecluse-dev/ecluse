@@ -107,6 +107,14 @@ IngestResult ingestDocx(List<int> bytes,
     return refusArchive('.docx', error, etape: 'word/document.xml');
   }
 
+  if (tropDeBalises(content)) {
+    return const IngestRefused(
+      'Fichier .docx refusé : « word/document.xml » contient trop de balises '
+      '(document trop dense).',
+      code: refusArchiveTropDense,
+    );
+  }
+
   final String xml;
   try {
     xml = utf8.decode(content);

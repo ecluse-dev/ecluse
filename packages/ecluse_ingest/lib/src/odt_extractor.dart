@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 
+import 'docx_xml.dart' show tropDeBalises;
 import 'ingest_result.dart';
 import 'magic_bytes.dart';
 import 'motif_refus.dart';
@@ -135,6 +136,14 @@ IngestResult ingestOdt(List<int> bytes,
     );
   } catch (error) {
     return refusArchive('.odt', error, etape: 'content.xml');
+  }
+
+  if (tropDeBalises(content)) {
+    return const IngestRefused(
+      'Fichier .odt refusé : « content.xml » contient trop de balises '
+      '(document trop dense).',
+      code: refusArchiveTropDense,
+    );
   }
 
   final String xml;
