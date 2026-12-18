@@ -776,7 +776,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-706 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_reid/` et `packages/ecluse_reference/` : messages d'exception, toString, sorties console, sérialisations ; rapporter, ne rien corriger (décision 166) | — | fusionnée |
 | P2-707 | code | Généralisation d'un âge illisible refusée par un motif fixe, sans recopier la valeur (constat C1 de l'audit P2-706) (décision 167) | P2-706 | fusionnée |
 | P2-708 | code | `RaritySource.load` et le code Orphanet en double ne recopient plus le contenu du fichier : clé d'asset seule, et numéro de ligne pour le doublon (constats C2 et C3 de l'audit P2-706) (décision 167) | P2-706 | fusionnée |
-| P2-709 | mesure | Rejouer sur main le script de démo d'un premier client (P2-658) après les fusions du 17 décembre ; lister chaque écart entre le script et ce que montre la démo, sans rien corriger (décision 167) | — | à faire |
+| P2-709 | mesure | Rejouer sur main le script de démo d'un premier client (P2-658) après les fusions du 17 décembre ; lister chaque écart entre le script et ce que montre la démo, sans rien corriger (décision 167) | — | fusionnée |
+| P2-710 | code | Démo : la section « Ce que disent les mesures » cite exactement les chiffres de `bench/COMPARATIF.md` (11/480, 383 entités, 68/54/43 %) ; le 3,98 % sans source est rejoué avec sa source ou retiré (écart de la mesure P2-709) (décision 169) | P2-709 | à faire |
+| P2-711 | code | Démo : libellés lisibles dans le compteur et l'aperçu (« maladie rare », « NIR », « INS »…), aucun type en camelCase affiché sur les 7 exemples (écart de la mesure P2-709) (décision 169) | P2-709 | à faire |
+| P2-712 | doc | Script de démo (README de la démo) recalé sur les exemples : chaque étape nomme l'exemple qui montre ce qu'elle dit (« Contrat de travail » pour NIR, cases grisées et risque) et le scénario `jeton-altere` pour le jeton non restauré (écart de la mesure P2-709) (décision 169) | P2-709 | à faire |
+| P2-713 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_lexique/` et `packages/ecluse_audit/` : messages d'exception, toString, sorties console, sérialisations ; rapporter, ne rien corriger (décision 169) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5003,4 +5007,11 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-707 (agent C ; `packages/ecluse_reid/lib/src/generalizer.dart`, `packages/ecluse_reid/lib/src/age_bands.dart`, `packages/ecluse_reid/test/non_fuite_test.dart`) : fini quand `ReidLoop.explain`, `suggest`, `simulateOneStep`, `nextRung` et `parseAgeRange` lèvent un `ArgumentError` sans la valeur pour un âge illisible (texte libre, tranche sans tiret, nombre trop grand), avec et sans profession, et que les résultats sur des quasi-identifiants valides sont inchangés.
 - P2-708 (agent C ; `packages/ecluse_reference/lib/src/rarity_source.dart`, `packages/ecluse_reference/lib/src/rare_disease_catalog.dart`, `packages/ecluse_reference/test/format_asset_test.dart`) : fini quand un JSON illisible donne la clé d'asset seule, qu'un code en double donne la clé et le numéro de ligne, et que les deux tests échouent sur main avant la correction.
 - P2-709 (agent A ; mesure) : fini quand chaque étape du script de démo est listée avec « conforme » ou l'écart constaté (capture texte, pas d'image), et qu'au plus trois propositions de tâches en découlent.
+
+### P2-710 à P2-713 (décision 169)
+
+- P2-710 (agent A ; `packages/ecluse_demo/web/index.html`, un test de la démo) : fini quand un test échoue si un chiffre de la section des mesures ne se retrouve pas dans `bench/COMPARATIF.md`, et passe.
+- P2-711 (agent A ; `packages/ecluse_demo/web/index.html` ou la table de libellés de `packages/ecluse_demo/lib/`, test) : fini quand aucun identifiant de type brut n'est affiché dans le compteur ni dans l'aperçu des 7 exemples (test sur la table de libellés).
+- P2-712 (agent A ; `packages/ecluse_demo/README.md`) : fini quand chaque étape du script nomme un exemple qui la montre réellement, vérifié en rejouant la démo sur main.
+- P2-713 (agent C ; mesure) : fini quand chaque voie de sortie des deux paquets est listée avec son résultat, avec des marqueurs synthétiques, chaque constat avec une gravité et, s'il y a lieu, une proposition de tâche.
 

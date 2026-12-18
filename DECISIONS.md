@@ -2501,3 +2501,8 @@ restent révisables par le mainteneur.
     - #1137 (P2-701) fermée sans reprise, P2-701 reportée. La sonde y trouve 1 684 régressions : un mot d'usage ajouté à côté d'un nom seul remet ce nom en clair, et quatre des mots ajoutés (« mesure », « bilan », « travail », « annuel ») sont des patronymes INSEE, que la décision 136 interdit de démasquer. Le défaut corrigé était un sur-masquage, accepté par le principe 0 : le risque d'une correction dépasse son gain. À reprendre seulement avec une liste fermée de mots qui ne sont pas des patronymes INSEE et un corpus témoin « nom seul + mot d'usage » dans la garde de couverture.
     - Leçon pour les fiches de démasquage : chaque mot rendu au texte clair est d'abord vérifié contre la table des patronymes INSEE.
 
+169. **18 décembre, 4 h (décision du pilote, révisable).**
+    - Fusionnées : #1141 (P2-707), #1142 (P2-708, test de coût instable rejoué une fois).
+    - Mesure P2-709 close (#1140) : le script de démo et la page sont conformes sur l'essentiel, mais la page cite des chiffres qui ne sont plus ceux de COMPARATIF.md, affiche des identifiants de type bruts, et le script annonce sur un exemple ce qu'un autre exemple montre. Corrigés par P2-710 à P2-712 (agent A), avant toute présentation à un client.
+    - Agent C : P2-713 (audit de fuites de ecluse_lexique et ecluse_audit).
+
