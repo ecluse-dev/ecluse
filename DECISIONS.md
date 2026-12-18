@@ -2511,3 +2511,8 @@ restent révisables par le mainteneur.
     - Mesure P2-705 close (#1143) : de vraies fuites derrière « dossier de » (troisième mot d'un nom, nom d'épouse après « ep. » ou « épouse », noms coordonnés par « / »). Corrigées en priorité par P2-714 à P2-716 (agent B), qui masquent davantage.
     - Agent C : P2-717 (test transversal reid/reference) et P2-718 (audit de fuites d'ecluse_core).
 
+171. **18 décembre, 6 h 30 (décision du pilote, révisable).**
+    - Fusionnées : #1147 (P2-710), #1148 (P2-711), #1149 (P2-712) : la démo cite les chiffres de COMPARATIF.md, affiche des libellés lisibles, et son script nomme l'exemple de chaque étape. #1150 (P2-717).
+    - Mesure P2-713 close (#1146) : aucune valeur de texte ne sort d'ecluse_lexique ni d'ecluse_audit ; quatre constats bas. Un compte masqué de l'export se déduit parfois du total : corrigé par P2-719, qui masque aussi `changements_de_moteur` sous le seuil (choix prudent). P2-720 pour le chargement du lexique.
+    - Agent A : P2-721, contrôle final de la démo avant un client.
+
