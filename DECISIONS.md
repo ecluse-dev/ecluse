@@ -2552,3 +2552,9 @@ restent révisables par le mainteneur.
     - Comme annoncé par la décision 178, plus de nouvelle règle de noms en minuscules sans spec : P2-735 (agent B) écrit cette spec ; P2-686 et P2-687 attendent qu'elle soit fusionnée.
     - Mesures closes : #1172 (P2-728, ETAT.md déjà conforme), #1173 (P2-729). L'audit de la démo ne trouve aucune fuite, mais la démo n'affiche pas les avertissements d'ingestion (en-têtes, notes, commentaires non lus) que LIMITES.md exige : faux sentiment de sécurité devant un client, corrigé en priorité par P2-732 (agent A). P2-733 (agent C) refuse les entités XML déclarées.
 
+180. **18 décembre, 15 h (décision du pilote, révisable par le mainteneur).**
+    - Fusionnées : #1175 (mesure P2-730 : 558 dépôts hostiles, aucun arrêt du serveur, 27 hors seuil, tous en DOCX, ODT ou texte), #1176 (spec P2-735 des règles de noms en minuscules).
+    - Choix D1 de la spec P2-735 : A pour K1, K2 et K3. Un troisième mot, un conjoint ou un second terme inconnu est masqué sous les garde-fous de la spec, et le sur-masquage est mesuré et déclaré. Raison : principe 0 (un sur-masquage est accepté, une fuite jamais). Révisable par le mainteneur.
+    - Découpage de la spec repris en fiches : P2-736 (banc), P2-737 (socle sans contexte), puis P2-738 à P2-740 (un contexte chacun), agent B. P2-686 et P2-687 restent bloquées tant que leur contexte n'est pas ajouté au § 4 de la spec par le mainteneur.
+    - Disponibilité de la démo (mesure P2-730) : P2-741 à P2-743, agent C.
+

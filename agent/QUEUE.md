@@ -803,6 +803,14 @@ tâches copiées ici sont prises par l'agent.
 | P2-733 | code | Un docx ou un odt qui déclare une entité XML (`<!ENTITY`) est refusé avec le motif `xml_malforme`, par un message fixe (constat 2 de l'audit P2-729) (décision 179) | P2-729 | à faire |
 | P2-734 | doc | LIMITES.md : décrire la fuite ouverte de deux noms coordonnés par « / » derrière « dossier de » (mesure P2-705, correction P2-716 reportée), avec un exemple inventé et le taux mesuré (décision 179) | P2-705 | à faire |
 | P2-735 | spec | Spec des règles de noms en minuscules derrière un contexte (« dossier de », « épouse », « / », verbes) : liste fermée des contextes, bornes de l'étendue (jamais au-delà d'une ponctuation, d'une entité voisine détectée ou d'un mot de structure), protection des entités voisines, corpus témoins à ajouter à la garde de couverture ; tirer les leçons des PR #1153, #1154 et #1155 (décision 179) | — | fusionnée |
+| P2-736 | code | Banc : générer les neuf jeux de témoins de la spec P2-735 (§ 6) et les ajouter à la garde de couverture (T1 de la spec) ; aucun code de production (décision 180) | P2-735 | à faire |
+| P2-737 | code | Socle de l'extension de nom (N1, N5, N6, N7, N12 de la spec P2-735) dans `extension_nom.dart`, sans aucun contexte actif : la garde donne 0 moins masqué et 0 plus masqué (T2 de la spec) (décision 180) | P2-736 | à faire |
+| P2-738 | code | Contexte K1 de la spec P2-735 (troisième mot d'un nom derrière « dossier de », « à la demande de », « entretien avec ») sur le socle P2-737 ; reprend la fuite de P2-714 (T3 de la spec) (décision 180) | P2-737 | à faire |
+| P2-739 | code | Contexte K2 de la spec P2-735 (conjoint derrière « ep. » ou « épouse ») sur le socle P2-737 ; reprend la fuite de P2-715 (T4 de la spec) (décision 180) | P2-737 | à faire |
+| P2-740 | code | Contexte K3 de la spec P2-735 (second terme après « / ») sur le socle P2-737 ; reprend la fuite de P2-716 (T5 de la spec) (décision 180) | P2-737 | à faire |
+| P2-741 | code | DOCX : budget commun d'octets décompressés pour les parties non lues (en-têtes, pieds de page, notes) ; au-delà, signalées non lues sans être décompressées (constat 1 de la mesure P2-730) (décision 180) | P2-730 | à faire |
+| P2-742 | code | Ingestion : plafond sur la longueur du texte extrait, refus `archive_trop_dense` au-delà (constat 2 de la mesure P2-730) (décision 180) | P2-730 | à faire |
+| P2-743 | code | Ingestion : refus d'une archive dont l'entrée lue (`word/document.xml`, `content.xml`) figure en double (constat 3 de la mesure P2-730) (décision 180) | P2-730 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5087,4 +5095,11 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-733 (agent C ; `packages/ecluse_ingest/lib/src/xml_guards.dart`, tests) : fini quand un docx et un odt qui déclarent une entité sont refusés par un message fixe et que tous les documents du banc restent lus.
 - P2-734 (agent A ; `LIMITES.md`) : même forme que P2-727 et P2-731.
 - P2-735 (agent B ; `agent/specs/P2-735.md` seulement) : fini quand la spec liste les contextes admis, les bornes, les entités voisines protégées, les familles de témoins à ajouter et, pour chaque PR bloquée citée, la règle de la spec qui l'aurait évitée. P2-686 et P2-687 attendent cette spec.
+
+### P2-736 à P2-743 (décision 180)
+
+- P2-736 à P2-740 (agent B) : fichiers prévus et « Fini quand » de T1 à T5 dans `agent/specs/P2-735.md` § 9, qui font foi. Pour P2-738 à P2-740, le choix D1 de la spec est A (masquer le mot sous les garde-fous, sur-masquage mesuré et déclaré famille par famille, principe 0) ; les phrases de la sonde des PR #1153, #1154 et #1155 deviennent des tests.
+- P2-741 (agent C ; `packages/ecluse_ingest/lib/src/docx_extractor.dart`, tests) : fini quand les dépôts du générateur `bench/sonde_depots_hostiles.py` qui dépassaient les seuils par ce chemin restent sous 2 s, et qu'un docx dont les parties non lues dépassent le budget est accepté avec ces parties signalées non lues.
+- P2-742 (agent C ; `packages/ecluse_ingest/lib/src/`, tests) : fini quand le document de 108 ko qui donnait 64 millions de caractères est refusé en moins de 2 s par un message fixe, et que tous les documents du banc restent lus.
+- P2-743 (agent C ; `packages/ecluse_ingest/lib/src/`, tests) : fini quand un docx et un odt à entrée lue en double sont refusés par un message fixe.
 
