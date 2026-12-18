@@ -4854,6 +4854,54 @@ et 59 gains annotés), P2-615 en masque 19 de plus (corpus flou adversarial). Le
 Aucune promesse nouvelle. En l'état, **un nom de famille seul placé après son verbe (PN5) et les 6 formes de PN6 restantes (et les autres formes
 listées sous « Après P2-619 ») partent en clair vers le LLM**, et les faux positifs FP1 à FP5 sont du sur-masquage accepté, non une garantie de détection.
 
+### Deux noms coordonnés par « / » derrière « dossier de » : les noms restent en clair (P2-734, décision 179)
+
+**Fuite ouverte.** Derrière « dossier de », deux **noms de famille seuls** coordonnés par « / » (« vasseur / perrot ») ne
+sont **pas masqués** quand le texte est écrit en minuscules ou en capitales : `Ecluse.redact` laisse les **deux** noms en
+clair vers le LLM. Avec une majuscule initiale (« Dossier de Vasseur / Perrot »), le premier nom est masqué et le second
+reste en clair. Sur l'exemple avec prénoms (dernière ligne du tableau), les deux noms sont masqués ; cette forme n'est pas mesurée en taux.
+
+| Forme (synthétique) | Sortie de `Ecluse.redact(texte)` sans option |
+|---|---|
+| « dossier de brisemotte / delmotte. bilan fait. » | `dossier de brisemotte / delmotte. bilan fait.` |
+| « dossier de festaine/quentavel. bilan fait. » (sans espaces) | `dossier de festaine/quentavel. bilan fait.` |
+| « DOSSIER DE VASSEUR / PERROT. BILAN FAIT. » | `DOSSIER DE VASSEUR / PERROT. BILAN FAIT.` |
+| « Dossier de Vasseur / Perrot. bilan fait. » | `Dossier de [NOM_1] / Perrot. bilan fait.` |
+| « dossier de jean vasseur / claire perrot. bilan fait. » (avec prénoms, **témoin**) | `dossier de [NOM_1] / [NOM_2]. bilan fait.` |
+
+**Taux mesuré.** Chemin mesuré : `Ecluse.redact(texte)` sans option, **ce que reçoit le LLM** ; phrases fabriquées, noms
+inventés (16 noms, tirage de graine 42), 60 cas par forme, modèle « dossier de X / Y. bilan fait. ». Un cas est « en clair »
+si au moins un des deux noms reste dans le texte masqué.
+
+| Écriture | Cas avec un nom en clair | Premier nom en clair | Second nom en clair |
+|---|---|---|---|
+| minuscules, « X / Y » | 60 / 60 (100 %) | 60 | 60 |
+| minuscules, « X/Y » (sans espaces) | 60 / 60 (100 %) | 60 | 60 |
+| capitales | 60 / 60 (100 %) | 60 | 60 |
+| majuscule initiale | 56 / 60 (93,3 %) | 0 | 56 |
+
+Mesure d'origine : P2-705 (#1143), minuscules, 60 / 60 cas et 120 / 120 mots, rejouée par P2-734 sur `main` à `7e49662`
+(même résultat). **Écart avec P2-705** : P2-705 écrivait que la majuscule initiale donne « exactement les mêmes chiffres » ;
+le rejeu donne 56 / 60 cas, avec le premier nom masqué. Les 4 cas masqués coïncident avec les 4 tirages où les deux
+noms sont le même mot. Un seul modèle de phrase, 16 noms inventés : la décimale ne vaut rien ; l'ordre de grandeur est **« toujours, en
+minuscules et en capitales »**.
+
+**Pourquoi la correction est reportée.** P2-716 devait masquer les deux noms. Sa PR (#1155) a été fermée après deux verdicts
+« bloquants » de la sonde indépendante : d'abord 64 régressions (« nom / prénom nom » laissait en clair un patronyme que
+`main` masquait ; un nom suivi de « / » et d'un établissement, d'une adresse, d'une commune ou d'une plaque laissait en
+clair la fin de cette entité), puis, après reprise, 735 régressions (un second nom collé par un tiret à un établissement
+ou à une adresse laissait la fin de l'entité en clair). Le mainteneur a reporté la tâche (décision 179) plutôt que
+d'échanger une fuite contre une autre. La fuite reste donc ouverte ; **aucune date de correction n'est promise.** Une spec
+de bornage (liste fermée de contextes, entités voisines protégées) est demandée avant toute nouvelle correction de cette
+famille.
+
+**Ce que cela veut dire pour l'utilisateur.** Deux noms séparés par « / » derrière « dossier de » (« nom du résident /
+nom de sa mère ») ne sont pas masqués de façon fiable quand ils sont seuls, sans prénom, en minuscules ou en capitales :
+relire l'aperçu (`Ecluse.redact` ne remplace pas la relecture) avant tout envoi.
+
+**Non mesuré** : les autres contextes (« à la demande de », « entretien avec ») ; d'autres séparateurs (« - », « ; ») ;
+trois noms ou plus ; les textes réels (règle 1 : aucun texte réel).
+
 ### Nom de trois mots derrière « dossier de » : le troisième mot reste en clair (P2-727, décision 175)
 
 **Fuite ouverte.** Derrière « dossier de », `Ecluse.redact` masque un nom de **deux** mots (prénom + nom) ; un nom de **trois
