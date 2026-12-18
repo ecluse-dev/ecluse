@@ -2558,3 +2558,6 @@ restent révisables par le mainteneur.
     - Découpage de la spec repris en fiches : P2-736 (banc), P2-737 (socle sans contexte), puis P2-738 à P2-740 (un contexte chacun), agent B. P2-686 et P2-687 restent bloquées tant que leur contexte n'est pas ajouté au § 4 de la spec par le mainteneur.
     - Disponibilité de la démo (mesure P2-730) : P2-741 à P2-743, agent C.
 
+181. **18 décembre, 17 h (décision du pilote, révisable).**
+    - Fusionnées : #1181 (P2-732, la démo renvoie et affiche les avertissements d'ingestion ; test de coût instable rejoué une fois), #1179 (P2-733, entité XML déclarée refusée, acceptée telle quelle : elle remplit le « Fini quand », le code de journal suit en P2-744), #1177 (P2-731) et #1178 (P2-734) : LIMITES.md décrit les trois fuites ouvertes des règles de noms (troisième mot, nom d'épouse, noms coordonnés par « / »).
+    - Agent A : P2-745 (contrôle final de la démo avec les avertissements) et P2-746 (relecture de LIMITES.md contre main, pour qu'aucune limite promise à un client ne soit périmée).

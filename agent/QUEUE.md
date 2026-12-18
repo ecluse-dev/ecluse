@@ -811,6 +811,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-741 | code | DOCX : budget commun d'octets décompressés pour les parties non lues (en-têtes, pieds de page, notes) ; au-delà, signalées non lues sans être décompressées (constat 1 de la mesure P2-730) (décision 180) | P2-730 | à faire |
 | P2-742 | code | Ingestion : plafond sur la longueur du texte extrait, refus `archive_trop_dense` au-delà (constat 2 de la mesure P2-730) (décision 180) | P2-730 | à faire |
 | P2-743 | code | Ingestion : refus d'une archive dont l'entrée lue (`word/document.xml`, `content.xml`) figure en double (constat 3 de la mesure P2-730) (décision 180) | P2-730 | à faire |
+| P2-744 | code | Journal d'audit : les refus d'ingestion pour préfixe XML non standard, CDATA et entité XML déclarée sont journalisés `unreadable` et non `other` (code posé dans les extracteurs docx et odt) (suite de P2-733) (décision 181) | P2-733 | à faire |
+| P2-745 | mesure | Rejouer le script de démo sur main après P2-732 : chaque étape conforme ou écart, et chaque avertissement d'ingestion vérifié sur un docx avec en-tête, un odt avec en-tête, un docx vide et un PDF avec métadonnées ; ne rien corriger (décision 181) | P2-732 | à faire |
+| P2-746 | mesure | Relire LIMITES.md contre main : pour chaque limite affirmée, dire si elle est toujours vraie, corrigée depuis, ou à reformuler, avec la PR ou le test qui le montre ; ne rien corriger (décision 181) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5102,4 +5105,13 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-741 (agent C ; `packages/ecluse_ingest/lib/src/docx_extractor.dart`, tests) : fini quand les dépôts du générateur `bench/sonde_depots_hostiles.py` qui dépassaient les seuils par ce chemin restent sous 2 s, et qu'un docx dont les parties non lues dépassent le budget est accepté avec ces parties signalées non lues.
 - P2-742 (agent C ; `packages/ecluse_ingest/lib/src/`, tests) : fini quand le document de 108 ko qui donnait 64 millions de caractères est refusé en moins de 2 s par un message fixe, et que tous les documents du banc restent lus.
 - P2-743 (agent C ; `packages/ecluse_ingest/lib/src/`, tests) : fini quand un docx et un odt à entrée lue en double sont refusés par un message fixe.
+
+### P2-744 (décision 181)
+
+- P2-744 (agent C ; `packages/ecluse_ingest/lib/src/docx_extractor.dart`, `packages/ecluse_ingest/lib/src/odt_extractor.dart`, `packages/ecluse_ingest/lib/src/xml_guards.dart` si la fonction doit rendre un code, tests) : fini quand les trois refus donnent le code `unreadable` (docx et odt), que le message reste fixe, et que les autres codes de refus sont inchangés.
+
+### P2-745 et P2-746 (décision 181)
+
+- P2-745 (agent A ; mesure) : fini quand chaque étape du script est listée « conforme » ou avec l'écart (capture texte), et que les quatre fichiers d'essai donnent chacun l'avertissement attendu dans la page.
+- P2-746 (agent A ; mesure) : fini quand chaque section de LIMITES.md a un verdict (toujours vrai, corrigé, à reformuler) avec sa preuve, et qu'au plus trois propositions de tâches de documentation en découlent.
 
