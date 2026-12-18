@@ -4896,6 +4896,54 @@ mots ou plus ; les textes réels (règle 1 : aucun texte réel). Voisines relev�
 écrit en capitales, « DOSSIER DE MARIE VASSEUR PERROT. » donne `DOSSIER [NOM_1] PERROT.` (le « DE » est absorbé par le
 masque, le troisième mot reste en clair).
 
+### Nom d'épouse derrière « ep. » ou « épouse » : le second nom reste en clair (P2-731, décision 178)
+
+**Fuite ouverte.** Quand un nom est suivi de « ep. » ou « épouse » puis d'un second nom, `Ecluse.redact` masque le premier
+nom et **laisse le nom d'épouse en clair vers le LLM** ; le lien (« ep. » ou « épouse ») est absorbé par le masque ou reste
+dans le texte selon le cas. La fuite touche les textes écrits **tout en minuscules** et **tout en capitales** ; écrits avec
+une majuscule initiale (« Dossier de Vasseur ep. Perrot »), les deux noms sont masqués sur le modèle mesuré.
+
+| Forme (synthétique) | Sortie de `Ecluse.redact(texte)` sans option |
+|---|---|
+| « dossier de brisemotte ep. delmotte. bilan fait. » | `dossier de [NOM_1]. delmotte. bilan fait.` |
+| « dossier de festaine épouse quentavel. bilan fait. » | `dossier de [NOM_1] quentavel. bilan fait.` |
+| « dossier de marie vasseur ep. perrot. bilan fait. » | `dossier de [NOM_1] ep. perrot. bilan fait.` |
+| « Le dossier de Vasseur ep. Perrot a été transmis à la mairie. » (majuscule initiale, **témoin**) | `Le dossier de [NOM_1] ep. [NOM_2] a été transmis à la mairie.` |
+
+**Taux mesuré.** Chemin mesuré : `Ecluse.redact(texte)` sans option, **ce que reçoit le LLM** ; phrases fabriquées, noms
+inventés (16 noms, tirage de graine 42), 60 cas par forme, modèle « dossier de X ep. Y. bilan fait. ». Un cas est « en
+clair » si au moins un des deux noms reste dans le texte masqué.
+
+| Forme | Écriture | Cas avec un nom en clair | Premier nom en clair | Second nom (épouse) en clair |
+|---|---|---|---|---|
+| nom ep. nom | minuscules | 60 / 60 (100 %) | 0 | 60 |
+| nom ep. nom | capitales | 60 / 60 (100 %) | 0 | 60 |
+| nom ep. nom | majuscule initiale (**témoin**) | 0 / 60 | 0 | 0 |
+| nom épouse nom | minuscules | 60 / 60 (100 %) | 0 | 60 |
+| nom épouse nom | capitales | 60 / 60 (100 %) | 0 | 60 |
+| nom épouse nom | majuscule initiale (**témoin**) | 0 / 60 | 0 | 0 |
+
+Mesure d'origine : P2-705 (#1143), minuscules, 60 / 60 pour « ep. » et pour « épouse » ; rejouée par P2-731 sur `main` à
+`7e49662` (même résultat). **Écart avec P2-705** : P2-705 écrivait que la majuscule initiale et les capitales donnent
+« exactement les mêmes chiffres » ; le rejeu donne 0 / 60 avec la majuscule initiale (pour ce modèle de phrase). Les
+chiffres ne valent que pour un modèle de phrase et 16 noms inventés (deux noms seuls, sans prénom) ; ils n'ont de sens que
+comme ordre de grandeur : **le nom d'épouse est en clair à chaque fois, en minuscules et en capitales**.
+Avec un prénom devant le premier nom (« marie vasseur ep. perrot », ligne 3 du premier tableau), le nom d'épouse reste aussi
+en clair ; ce cas n'est vu que sur un exemple, pas mesuré en taux.
+
+**Pourquoi la correction est reportée.** P2-715 devait masquer les deux noms. Sa PR (#1154) a été fermée sur le second
+verdict « bloquant » de la sonde indépendante : un conjoint écrit « prénom + nom » dont le nom porte une apostrophe, ou
+dont le nom est aussi un mot courant de dossier, perdait le masquage que `main` assurait. Le mainteneur a reporté la tâche
+(décision 178) plutôt que d'échanger une fuite contre une autre. La fuite reste donc ouverte ; **aucune date de correction
+n'est promise.** Une spec de bornage de ces règles de noms en minuscules est demandée avant toute nouvelle correction.
+
+**Ce que cela veut dire pour l'utilisateur.** Un texte en minuscules ou en capitales (saisie rapide, dictée, export en
+majuscules) qui mentionne un nom d'épouse n'a pas ce nom masqué de façon fiable : relire l'aperçu (`Ecluse.redact` ne
+remplace pas la relecture) avant tout envoi.
+
+**Non mesuré** : le lien « née » (« vasseur née perrot ») ; « ep » sans point ; les contextes autres que « dossier de »
+(« à la demande de », « entretien avec ») ; les textes réels (règle 1 : aucun texte réel).
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**
