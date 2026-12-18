@@ -28,7 +28,7 @@ void main() {
       final b = bloc(id);
       expect(b, contains('Réserve.'), reason: id);
       expect(b, contains('Mesuré'), reason: id);
-      expect(b, contains('novembre 2026'), reason: id);
+      expect(b, contains(RegExp('(novembre|décembre) 2026')), reason: id);
     }
   });
 
@@ -39,22 +39,22 @@ void main() {
     expect(b, contains('>16,7 %<'));
   });
 
-  test('couverture : 397 entités, cinq outils', () {
+  test('couverture : 383 entités, cinq outils', () {
     final b = bloc('mesure-couverture');
-    expect(b, contains('397 entités'));
-    for (final v in ['100 %', '70 %', '53 %', '52 %', '47 %']) {
+    expect(b, contains('383 entités'));
+    for (final v in ['100 %', '68 %', '54 %', '52 %', '43 %']) {
       expect(b, contains('>$v<'), reason: v);
     }
   });
 
-  test('masqués à tort : 480 documents, Écluse 3 %, spaCy 100 %', () {
+  test('masqués à tort : 480 documents, Écluse 2 %, spaCy 100 %', () {
     final b = bloc('mesure-a-tort');
     expect(b, contains('480 documents'));
-    for (final v in ['3 %', '54 %', '93 %', '95 %', '100 %']) {
+    for (final v in ['2 %', '54 %', '93 %', '95 %', '100 %']) {
       expect(b, contains('>$v<'), reason: v);
     }
-    // Sous-promettre : la réserve dit que 3 % n'est pas 0.
-    expect(b, contains('3 % n\'est pas 0'));
+    // Sous-promettre : la réserve dit que 2 % n'est pas 0.
+    expect(b, contains('2 % n\'est pas 0'));
   });
 
   test('l\'encart dit que Écluse réduit le risque sans l\'annuler', () {
