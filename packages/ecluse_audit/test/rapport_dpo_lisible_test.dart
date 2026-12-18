@@ -112,8 +112,8 @@ void main() {
   });
 
   test('rubrique 1 : motif sous le seuil, « moins de N », jamais exact', () {
-    // Le journal masque aussi le plus petit autre motif exact (sinon total −
-    // autres redonnerait le compte masqué) : la page reprend ce masquage.
+    // Le journal retient le total (sinon total − autres redonnerait le compte
+    // masqué) : la page reprend ce masquage.
     final page = RapportDpo.htmlLisible(avecMotifs({
       AuditReason.pdfImage: 9,
       AuditReason.unsupportedFormat: 7,
@@ -123,7 +123,8 @@ void main() {
     expect(v, contains('PDF sans texte (image), refusé : 9'));
     expect(v, contains('fichier chiffré, refusé : moins de 5'));
     expect(v, isNot(contains('chiffré, refusé : 2')));
-    expect(v, isNot(contains('format non pris en charge, refusé : 7')));
+    expect(v, contains('format non pris en charge, refusé : 7'));
+    expect(v, contains('Fichiers refusés (non lus) : non communiqué'));
   });
 
   test('rubrique 1 : sans motif au journal, pas de liste de motifs', () {
