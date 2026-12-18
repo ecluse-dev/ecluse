@@ -2539,3 +2539,7 @@ restent révisables par le mainteneur.
     - #1155 (P2-716) : premier verdict « bloquant » (64 régressions : « nom / prénom nom » laisse en clair un patronyme masqué sur main, et un nom suivi de « / » et d'un établissement, d'une adresse, d'une commune ou d'une plaque laisse en clair la fin de cette entité). Reprise par l'agent B sur sa branche, après celle de #1154.
     - Agent A : P2-728 (tableau de bord régénéré après les fusions du jour).
 
+177. **18 décembre, 12 h 30 (décision du pilote, révisable).**
+    - Fusionnées : #1167 (P2-725, pubspec.lock versionné), #1168 (P2-726, versions Python du banc fixées), #1169 (P2-727, la fuite ouverte d'un nom de trois mots est décrite dans LIMITES.md).
+    - Agent C : P2-729 (audit de fuites de la démo après deux jours de fusions) et P2-730 (robustesse du dépôt de fichiers de la démo).
+
