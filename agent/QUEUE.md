@@ -808,7 +808,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-738 | code | Contexte K1 de la spec P2-735 (troisième mot d'un nom derrière « dossier de », « à la demande de », « entretien avec ») sur le socle P2-737 ; reprend la fuite de P2-714 (T3 de la spec) (décision 180) | P2-737 | à faire |
 | P2-739 | code | Contexte K2 de la spec P2-735 (conjoint derrière « ep. » ou « épouse ») sur le socle P2-737 ; reprend la fuite de P2-715 (T4 de la spec) (décision 180) | P2-737 | à faire |
 | P2-740 | code | Contexte K3 de la spec P2-735 (second terme après « / ») sur le socle P2-737 ; reprend la fuite de P2-716 (T5 de la spec) (décision 180) | P2-737 | à faire |
-| P2-741 | code | DOCX : budget commun d'octets décompressés pour les parties non lues (en-têtes, pieds de page, notes) ; au-delà, signalées non lues sans être décompressées (constat 1 de la mesure P2-730) (décision 180) | P2-730 | à faire |
+| P2-741 | code | DOCX : budget commun d'octets décompressés pour les parties non lues (en-têtes, pieds de page, notes) ; au-delà, signalées non lues sans être décompressées (constat 1 de la mesure P2-730) (décision 180) | P2-730 | fusionnée |
 | P2-742 | code | Ingestion : plafond sur la longueur du texte extrait, refus `archive_trop_dense` au-delà (constat 2 de la mesure P2-730) (décision 180) | P2-730 | à faire |
 | P2-743 | code | Ingestion : refus d'une archive dont l'entrée lue (`word/document.xml`, `content.xml`) figure en double (constat 3 de la mesure P2-730) (décision 180) | P2-730 | à faire |
 | P2-744 | code | Journal d'audit : les refus d'ingestion pour préfixe XML non standard, CDATA et entité XML déclarée sont journalisés `unreadable` et non `other` (code posé dans les extracteurs docx et odt) (suite de P2-733) (décision 181) | P2-733 | à faire |
