@@ -227,6 +227,8 @@ final class NameDetector implements EntityDetector {
     r'\b(?:M\.|Mrs\.?|Mr\.?|Ms\.?|Mme\.?|Mlle\.?|Mademoiselle|Monsieur|Madame|Mgr|'
     r'[Aa]bbé|Dre\.?|Dr\.?|Docteure|Docteur|Pr\.?|Professeure|Professeur|Maître|'
     r'Maitre|Me|'
+    // P2-752 : « Prof. » et « Prof » comme « Pr » (nom capitalisé derrière).
+    r'Prof\.?|PROF\.?|prof\.?|'
     // P2-69 : formes abrégées et en majuscules, minuscules du dialogue.
     r'Mdme\.?|Melle\.?|MME|MLLE|MR|MONSIEUR|MADAME|MADEMOISELLE|DOCTEUR|PROFESSEUR|'
     r'[mM]onsieur|[mM]adame|[mM]ademoiselle|docteur|docteure|doctoresse|'
