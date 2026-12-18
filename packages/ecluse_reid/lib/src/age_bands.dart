@@ -55,7 +55,21 @@ double shareForRange(AgeRarity age, int lo, int hi) {
 String formatAgeRange(AgeRange range) => '${range.$1}-${range.$2}';
 
 /// Parse la représentation `"lo-hi"` d'un QI âge généralisé.
+///
+/// Une valeur illisible, ou au-delà de la plus haute tranche de l'échelle,
+/// lève un [ArgumentError] au motif fixe : l'erreur d'`int.parse` recopie sa
+/// source, donc l'âge reçu, jusque dans l'outil de suivi d'erreurs de
+/// l'application (P2-707, constat C1 de P2-706).
 AgeRange parseAgeRange(String value) {
   final parts = value.split('-');
-  return (int.parse(parts[0]), int.parse(parts[1]));
+  final lo = int.tryParse(parts.first);
+  final hi = int.tryParse(parts.last);
+  if (parts.length != 2 ||
+      lo == null ||
+      hi == null ||
+      lo > seniorMaxAgeCap ||
+      hi > band10(seniorMaxAgeCap).$2) {
+    throw ArgumentError('age: tranche illisible ou hors bornes.');
+  }
+  return (lo, hi);
 }

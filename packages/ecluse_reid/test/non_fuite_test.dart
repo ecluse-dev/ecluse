@@ -194,6 +194,98 @@ void main() {
     }
   });
 
+  group('P2-707 : la généralisation d\'un âge illisible a un motif fixe', () {
+    late EcluseReference ref;
+    setUpAll(() async {
+      ref =
+          EcluseReference(fileAssets(assetsDir: '../ecluse_reference/assets'));
+      await ref.preload();
+    });
+
+    // Valeurs fabriquées. (nom du cas, QI âge, ce qui ne doit pas sortir)
+    const cas = <(String, Qi, String)>[
+      ('texte libre', Qi(QiType.age, '47 ans synth'), '47'),
+      ('âge hors bornes', Qi(QiType.age, '947'), '947'),
+      ('âge négatif', Qi(QiType.age, '-47'), '47'),
+      (
+        'nombre au-delà de 64 bits',
+        Qi(QiType.age, '28499173524682849917352468'),
+        '28499173524682849917352468',
+      ),
+      ('tranche sans tiret', Qi(QiType.age, '4549', level: 1), '4549'),
+      (
+        'tranche en texte libre',
+        Qi(QiType.age, 'zorb-synth', level: 2),
+        'zorb',
+      ),
+      (
+        'tranche suivie d\'un texte',
+        Qi(QiType.age, '45-49-synth', level: 1),
+        '45',
+      ),
+      (
+        'tranche trop grande',
+        Qi(QiType.age, '2849917-2849919', level: 2),
+        '2849917',
+      ),
+      (
+        'tranche senior illisible',
+        Qi(QiType.age, 'zorb-synth', level: 3),
+        'zorb',
+      ),
+    ];
+
+    // Avec une profession et un lieu, l'estimateur ignore l'âge : c'est la
+    // généralisation qui le lit en premier (constat C1 de P2-706).
+    const contextes = <(String, List<Qi>)>[
+      ('sans profession', []),
+      (
+        'avec profession',
+        [
+          Qi(QiType.profession, professionnelDeSante, level: 2),
+          Qi(QiType.lieu, '57672'),
+        ],
+      ),
+    ];
+
+    Matcher refus(String valeur) => throwsA(isA<ArgumentError>()
+        .having((e) => e.toString(), 'texte', isNot(contains(valeur)))
+        .having((e) => e.toString(), 'texte', contains('age'))
+        .having((e) => e.invalidValue, 'invalidValue', isNull));
+
+    for (final (nom, age, valeur) in cas) {
+      test('$nom : nextRung', () {
+        expect(() => nextRung(ref, age), refus(valeur));
+      });
+
+      if (age.level > 0) {
+        test('$nom : parseAgeRange', () {
+          expect(() => parseAgeRange(age.value), refus(valeur));
+        });
+      }
+
+      for (final (contexte, autres) in contextes) {
+        final qis = [...autres, age];
+        test('$nom, $contexte : explain, suggest, simulateOneStep', () {
+          final loop = ReidLoop(ref);
+          expect(() => loop.explain(qis), refus(valeur));
+          expect(() => loop.suggest(qis), refus(valeur));
+          // Estimation de départ sans l'âge, pour atteindre la simulation.
+          final depart = estimate(ref, autres);
+          expect(() => simulateOneStep(ref, qis, depart), refus(valeur));
+        });
+      }
+    }
+
+    test('témoin : les âges extrêmes valides restent généralisables', () {
+      expect(nextRung(ref, const Qi(QiType.age, '0'))!.value, '0-4');
+      expect(nextRung(ref, const Qi(QiType.age, '120'))!.value, '120-124');
+      expect(parseAgeRange('65-130'), (65, 130));
+      // Plus haute tranche produite par l'échelle (depuis « 130-130 »).
+      expect(parseAgeRange('130-139'), (130, 139));
+    });
+  });
+
   group('F2 : ReidTrace.toAuditMap ne porte aucune valeur de QI', () {
     late EcluseReference ref;
     setUpAll(() async {
