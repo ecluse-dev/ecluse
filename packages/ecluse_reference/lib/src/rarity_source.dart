@@ -15,13 +15,13 @@ class RaritySource {
   Map<String, Map<String, int>>? _medecinsByDep;
   Map<String, Map<String, int>>? _professions;
 
-  /// Charge les assets si nécessaire. Idempotent.
+  /// Charge les assets si nécessaire. Idempotent. Un JSON illisible est
+  /// refusé par une [FormatException] au motif fixe qui nomme la clé d'asset,
+  /// sans le contenu (P2-708).
   Future<void> load() async {
     if (_medecinsByDep != null) return;
 
-    final medecinsBytes = await _assets('rarity_medecins.json');
-    final medecins =
-        jsonDecode(utf8.decode(medecinsBytes)) as Map<String, dynamic>;
+    final medecins = await _lireJson('rarity_medecins.json');
     _specialtyLabels = (medecins['labels'] as Map<String, dynamic>)
         .map((code, label) => MapEntry(code, label as String));
     _medecinsByDep = (medecins['by_dep'] as Map<String, dynamic>).map(
@@ -32,9 +32,7 @@ class RaritySource {
       ),
     );
 
-    final professionsBytes = await _assets('rarity_professions.json');
-    final professions =
-        jsonDecode(utf8.decode(professionsBytes)) as Map<String, dynamic>;
+    final professions = await _lireJson('rarity_professions.json');
     _professions = professions.map(
       (profession, byDep) => MapEntry(
         profession,
@@ -42,6 +40,18 @@ class RaritySource {
             .map((dep, n) => MapEntry(dep, n as int)),
       ),
     );
+  }
+
+  /// L'erreur de `jsonDecode` recopie sa source, et l'[AssetBytes] injecté
+  /// peut rendre autre chose que l'asset livré (mauvais fichier) : elle est
+  /// remplacée, comme dans `AgeRarity.load` (P2-682).
+  Future<Map<String, dynamic>> _lireJson(String cle) async {
+    final bytes = await _assets(cle);
+    try {
+      return jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+    } on FormatException {
+      throw FormatException('$cle : JSON illisible');
+    }
   }
 
   void _checkLoaded() {

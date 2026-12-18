@@ -4,7 +4,8 @@ import 'dart:io' show gzip;
 import 'package:ecluse_reference/ecluse_reference.dart';
 import 'package:test/test.dart';
 
-/// Asset mal formé (P2-682, voies V9 et V10 de P2-678) : la
+/// Asset mal formé (P2-682, voies V9 et V10 de P2-678 ; P2-708, constats C2
+/// et C3 de P2-706) : la
 /// [FormatException] donne la clé d'asset et, pour un fichier par lignes, le
 /// numéro de ligne, jamais le contenu. Un [AssetBytes] injecté par
 /// l'application peut rendre autre chose qu'un asset livré (mauvais fichier,
@@ -104,6 +105,48 @@ void main() {
       }));
       await g.load();
       expect(g.populationOfDep('25'), 1000);
+    });
+  });
+
+  group('RaritySource (C2 de P2-706)', () {
+    final medecinsValides = utf8.encode('{"labels":{},"by_dep":{}}');
+
+    test('médecins, JSON illisible : clé, sans le contenu', () async {
+      final r = RaritySource(assets({
+        'rarity_medecins.json': utf8.encode('$sentinelle 2849917'),
+      }));
+      await expectLater(r.load(), refus('rarity_medecins.json'));
+    });
+
+    test('professions, JSON illisible : clé, sans le contenu', () async {
+      final r = RaritySource(assets({
+        'rarity_medecins.json': medecinsValides,
+        'rarity_professions.json': utf8.encode('{"11": $sentinelle'),
+      }));
+      await expectLater(r.load(), refus('rarity_professions.json'));
+    });
+
+    test('octets hors UTF-8 : clé, sans les octets', () async {
+      final r = RaritySource(assets({
+        'rarity_medecins.json': [0x7b, 0xff, 0xfe],
+      }));
+      await expectLater(r.load(), refus('rarity_medecins.json'));
+    });
+  });
+
+  group('RareDiseaseCatalog (C3 de P2-706)', () {
+    test('code en double : clé et numéro de ligne, sans le code', () async {
+      const code = '2849917352468'; // nombre fabriqué
+      final c = RareDiseaseCatalog(assets({
+        RareDiseaseCatalog.assetKey: gz('# en-tête\n$code\tcat\tnom\tmention\n'
+            '$code\tcat\tnom\tmention\n'),
+      }));
+      await expectLater(
+          c.load(),
+          throwsA(isA<FormatException>()
+              .having((e) => e.toString(), 'texte',
+                  contains('${RareDiseaseCatalog.assetKey} : ligne 3'))
+              .having((e) => e.toString(), 'texte', isNot(contains(code)))));
     });
   });
 }

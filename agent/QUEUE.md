@@ -775,7 +775,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-705 | mesure | Mesurer la part laissée en clair derrière « dossier de » pour les noms à trois mots, « ep. » et les noms coordonnés ; un chiffre par forme, sans correction (décision 165) | P2-675 | à faire |
 | P2-706 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_reid/` et `packages/ecluse_reference/` : messages d'exception, toString, sorties console, sérialisations ; rapporter, ne rien corriger (décision 166) | — | fusionnée |
 | P2-707 | code | Généralisation d'un âge illisible refusée par un motif fixe, sans recopier la valeur (constat C1 de l'audit P2-706) (décision 167) | P2-706 | fusionnée |
-| P2-708 | code | `RaritySource.load` et le code Orphanet en double ne recopient plus le contenu du fichier : clé d'asset seule, et numéro de ligne pour le doublon (constats C2 et C3 de l'audit P2-706) (décision 167) | P2-706 | à faire |
+| P2-708 | code | `RaritySource.load` et le code Orphanet en double ne recopient plus le contenu du fichier : clé d'asset seule, et numéro de ligne pour le doublon (constats C2 et C3 de l'audit P2-706) (décision 167) | P2-706 | fusionnée |
 | P2-709 | mesure | Rejouer sur main le script de démo d'un premier client (P2-658) après les fusions du 17 décembre ; lister chaque écart entre le script et ce que montre la démo, sans rien corriger (décision 167) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
