@@ -120,6 +120,12 @@ IngestResult ingestDocx(List<int> bytes,
   final String text;
   try {
     text = extractDocxPlainText(xml);
+  } on ExtractedTextTooLong {
+    return const IngestRefused(
+      'Fichier .docx refusé : le texte extrait dépasse la longueur maximale '
+      'autorisée (document trop dense).',
+      code: refusArchiveTropDense,
+    );
   } catch (_) {
     return const IngestRefused(_refusMalforme, code: refusXmlMalforme);
   }

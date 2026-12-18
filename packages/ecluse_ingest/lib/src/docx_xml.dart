@@ -24,11 +24,16 @@
 /// standard.
 library;
 
+import 'zip_guard.dart';
+
 final RegExp _tagPattern = RegExp('<[^<>]*>');
 final RegExp _entityPattern =
     RegExp('&(#x[0-9A-Fa-f]+|#[0-9]+|amp|lt|gt|quot|apos);');
 
-String extractDocxPlainText(String documentXml) {
+/// Lève [ExtractedTextTooLong] dès que le texte produit (cellule en cours
+/// comprise) dépasse [maxChars] caractères (P2-742).
+String extractDocxPlainText(String documentXml,
+    {int maxChars = maxSafeExtractedChars}) {
   final buffer = StringBuffer();
   // Contenu de la cellule de tableau courante (P2-65) : les paragraphes, tabulations
   // et sauts de ligne d'une cellule deviennent des espaces, pour que la rangée
@@ -94,6 +99,11 @@ String extractDocxPlainText(String documentXml) {
         buffer.write('\n');
         tabsEnAttente = 0;
       }
+    }
+
+    final enCours = celluleDepth > 0 ? cellule.length : 0;
+    if (buffer.length + enCours > maxChars) {
+      throw const ExtractedTextTooLong();
     }
 
     cursor = match.end;

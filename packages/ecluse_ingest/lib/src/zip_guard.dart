@@ -10,6 +10,25 @@ import 'package:archive/archive.dart';
 /// décompressée »).
 const int maxSafeZipEntryBytes = 50 * 1024 * 1024;
 
+/// Longueur maximale du texte extrait d'un `.docx` ou d'un `.odt`, en unités
+/// UTF-16 (P2-742).
+///
+/// Pourquoi un plafond distinct de [maxSafeZipEntryBytes] : le texte peut être
+/// plus long que le XML dont il vient (une cellule fusionnée de 40 octets rend
+/// 64 tabulations). Un `.docx` de 108 ko donnait 64 millions de caractères en
+/// 12 à 15 s. 2 Mi, parce que la démo refuse déjà d'envoyer un texte de plus de
+/// 2 Mio : au-delà, elle l'aurait chargé pour rien.
+const int maxSafeExtractedChars = 2 * 1024 * 1024;
+
+/// Levée par les extracteurs XML dès que le texte produit dépasse la longueur
+/// maximale, sans lire la suite (P2-742). Le message ne cite aucun contenu.
+final class ExtractedTextTooLong implements Exception {
+  const ExtractedTextTooLong();
+
+  @override
+  String toString() => 'texte extrait au-dessus de la longueur maximale';
+}
+
 /// Levée par [decompressBounded] quand le contenu décompressé ne correspond pas
 /// à la somme de contrôle (CRC-32) enregistrée dans l'archive : le texte lu
 /// serait altéré sans que rien ne le dise (P2-27). Le message ne cite aucun

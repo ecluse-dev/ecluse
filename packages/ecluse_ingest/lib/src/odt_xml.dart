@@ -33,6 +33,8 @@
 /// capture, aucun texte n'est copié.
 library;
 
+import 'zip_guard.dart';
+
 final RegExp _tagPattern = RegExp('<[^<>]*>');
 final RegExp _entityPattern =
     RegExp('&(#x[0-9A-Fa-f]+|#[0-9]+|amp|lt|gt|quot|apos);');
@@ -40,7 +42,10 @@ final RegExp _entityPattern =
 const _captureTags = {'text:p', 'text:h', 'text:list-item'};
 const _paragraphEndTags = {'text:p', 'text:h'};
 
-String extractOdtPlainText(String contentXml) {
+/// Lève [ExtractedTextTooLong] dès que le texte produit (cellule en cours
+/// comprise) dépasse [maxChars] caractères (P2-742).
+String extractOdtPlainText(String contentXml,
+    {int maxChars = maxSafeExtractedChars}) {
   final buffer = StringBuffer();
   // Contenu de la cellule de tableau courante (P2-65), comme pour le docx : la
   // rangée tient sur une ligne, cellules séparées par une tabulation.
@@ -119,6 +124,11 @@ String extractOdtPlainText(String contentXml) {
       } else if (_isStandaloneTag(tag, 'text:line-break')) {
         (celluleDepth > 0 ? cellule : buffer).write(saut);
       }
+    }
+
+    final enCours = celluleDepth > 0 ? cellule.length : 0;
+    if (buffer.length + enCours > maxChars) {
+      throw const ExtractedTextTooLong();
     }
 
     cursor = match.end;

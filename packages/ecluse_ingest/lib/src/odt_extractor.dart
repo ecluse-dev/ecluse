@@ -145,6 +145,12 @@ IngestResult ingestOdt(List<int> bytes,
   final String text;
   try {
     text = extractOdtPlainText(xml);
+  } on ExtractedTextTooLong {
+    return const IngestRefused(
+      'Fichier .odt refusé : le texte extrait dépasse la longueur maximale '
+      'autorisée (document trop dense).',
+      code: refusArchiveTropDense,
+    );
   } catch (_) {
     return const IngestRefused(
       'Fichier .odt refusé : contenu XML de « content.xml » malformé '
