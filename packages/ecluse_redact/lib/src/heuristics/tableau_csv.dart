@@ -138,19 +138,21 @@ List<CelluleNom> _cellulesDeColonnes(
       continue;
     }
     final (sep, colonnes, nbColonnes) = entete;
-    // Première ligne de données : elle doit avoir la forme de l'en-tête, sinon
-    // ce n'est pas un tableau (phrase qui commence par « Nom, prénom… »).
+    // Première ligne de données : elle doit avoir la forme de l'en-tête.
     final premiere =
         _cellules(text, lignes[i + 1].start, lignes[i + 1].end, sep);
     if (premiere == null || premiere.length != nbColonnes) {
-      // Tableau HTML (séparateurs U+001E/U+001F posés par la vue de détection) :
-      // la structure est certaine, une ligne de largeur différente (cellule
-      // fusionnée, colonne manquante) est un refus, non un texte ordinaire.
-      final html = sep.contains('\u001F');
-      if (html && premiere != null && premiere.length > 1) {
+      // Sous un en-tête certain, une ligne à séparateurs d'une autre largeur est
+      // un tableau mal formé : la lire comme du texte enverrait ses noms en
+      // clair sans rien dire (P2-754). Sinon, ou sans séparateur, c'est du
+      // texte (phrase qui commence par « Nom, prénom… »).
+      if ((premiere == null || premiere.length > 1) &&
+          _enteteCertain(text, lignes[i], sep)) {
         throw TableauAmbiguException(
           i + 2,
-          '${premiere.length} colonnes au lieu de $nbColonnes',
+          premiere == null
+              ? 'guillemet non fermé'
+              : '${premiere.length} colonnes au lieu de $nbColonnes',
         );
       }
       i++;
@@ -194,6 +196,33 @@ List<CelluleNom> _cellulesDeColonnes(
   }
   return sortie;
 }
+
+/// Vrai si [ligne], déjà reconnue comme en-tête, ne peut guère être une phrase :
+/// la largeur de la ligne suivante ne le confirme pas, il faut un autre indice.
+///
+/// Une cellule qui porte une date (« né le 12/03/1938 ») n'est pas un libellé :
+/// [_normalise] en retire les chiffres. Et la virgule suivie d'une espace est
+/// celle de la prose (« …, né le⏎ ») : il y faut deux libellés de personne.
+/// En HTML (séparateurs posés par la vue de détection), la structure suffit.
+bool _enteteCertain(String text, CelluleNom ligne, String sep) {
+  if (sep.contains('\u001F')) return true;
+  var libelles = 0;
+  for (final cellule in _cellules(text, ligne.start, ligne.end, sep)!) {
+    final c = _interieur(text, cellule);
+    final brut = text.substring(c.start, c.end);
+    if (brut.contains(_deuxChiffres)) continue;
+    final n = _normalise(brut);
+    if (_colonnesDeNoms.contains(n) || _colonnesDeNaissance.contains(n)) {
+      libelles++;
+    }
+  }
+  final prose =
+      sep == ',' && text.substring(ligne.start, ligne.end).contains(', ');
+  return libelles >= (prose ? 2 : 1);
+}
+
+/// Deux chiffres de suite : une date ou une valeur, pas « Nom 1 ».
+final _deuxChiffres = RegExp(r'\d{2}');
 
 /// Reconnaît un en-tête : au moins 2 champs courts dont un nom de colonne de
 /// personne. Renvoie le séparateur, les index des colonnes de noms et le
