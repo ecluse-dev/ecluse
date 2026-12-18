@@ -794,7 +794,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-724 | mesure | Audit des dépendances (pubspec.lock de chaque paquet, bench/requirements.txt) : version, licence, compatibilité avec Apache 2.0, avis de sécurité publiés ; rapporter, ne rien changer (décision 173) | — | fusionnée |
 | P2-725 | code | Versionner le `pubspec.lock` de la racine (retirer son exclusion de `.gitignore`) pour figer les versions des paquets exécutés (constat D1 de l'audit P2-724) (décision 175) | P2-724 | fusionnée |
 | P2-726 | code | Fixer les versions Python du banc dans `bench/requirements.txt` (constat D2 de l'audit P2-724) (décision 175) | P2-724 | fusionnée |
-| P2-727 | doc | LIMITES.md : décrire la fuite ouverte d'un nom de trois mots derrière « dossier de » (troisième mot en clair, mesure P2-705, correction P2-714 reportée), avec un exemple synthétique et le taux mesuré (décision 175) | P2-705 | à faire |
+| P2-727 | doc | LIMITES.md : décrire la fuite ouverte d'un nom de trois mots derrière « dossier de » (troisième mot en clair, mesure P2-705, correction P2-714 reportée), avec un exemple synthétique et le taux mesuré (décision 175) | P2-705 | fusionnée |
 | P2-728 | mesure | Régénérer la partie « Valeurs courantes contrôlées » de `bench/ETAT.md` après les fusions du 18 décembre ; expliquer chaque valeur changée par la PR qui l'a causée ; cette fiche autorise expressément la modification de `bench/ETAT.md` (décision 176) | P2-727 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.

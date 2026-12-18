@@ -37,7 +37,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 - **Noms et adresses** : des heuristiques, pas des preuves. Un modèle local
   a été mesuré et écarté. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance).
 - **Nom de famille seul, sans civilité** : peut rester en clair à sa première
-  mention, sauf derrière « le dossier de », « à la demande de », « l'entretien
+  mention, sauf derrière « le dossier de » (jusqu'à deux mots ; un nom de trois
+  mots garde son troisième mot en clair, voir la
+  [fuite ouverte](#nom-de-trois-mots-derrière-dossier-de--le-troisième-mot-reste-en-clair-p2-727-décision-175)),
+  « à la demande de », « l'entretien
   avec », devant « a confirmé » ou, depuis P2-613, devant « a » + participe
   (« Brisemotte a demandé… » : 100 % → 0 % en clair sur 80 phrases ; « …attendait
   Brisemotte au guichet » : toujours 80/80 en clair, voir la
@@ -4850,6 +4853,48 @@ et 59 gains annotés), P2-615 en masque 19 de plus (corpus flou adversarial). Le
 
 Aucune promesse nouvelle. En l'état, **un nom de famille seul placé après son verbe (PN5) et les 6 formes de PN6 restantes (et les autres formes
 listées sous « Après P2-619 ») partent en clair vers le LLM**, et les faux positifs FP1 à FP5 sont du sur-masquage accepté, non une garantie de détection.
+
+### Nom de trois mots derrière « dossier de » : le troisième mot reste en clair (P2-727, décision 175)
+
+**Fuite ouverte.** Derrière « dossier de », `Ecluse.redact` masque un nom de **deux** mots (prénom + nom) ; un nom de **trois
+mots** n'est masqué que sur ses deux premiers mots, **le troisième part en clair vers le LLM**. Deux formes sont mesurées :
+prénom + deux noms, et prénom + nom + « de » + nom (le « de » reste lui aussi dans le texte).
+
+| Forme (synthétique) | Sortie de `Ecluse.redact(texte)` sans option |
+|---|---|
+| « dossier de louis gaudrel brisemotte. bilan fait. » | `dossier de [NOM_1] brisemotte. bilan fait.` |
+| « dossier de anne brisemotte de molinard. bilan fait. » | `dossier de [NOM_1] de molinard. bilan fait.` |
+| « Le dossier de Jean Garmondin Pruvostel a été transmis à la mairie. » | `Le dossier de [NOM_1] Pruvostel a été transmis à la mairie.` |
+| « dossier de hugo festaine. bilan fait. » (deux mots, **témoin**) | `dossier de [NOM_1]. bilan fait.` |
+
+**Taux mesuré.** Chemin mesuré : `Ecluse.redact(texte)` sans option, **ce que reçoit le LLM** ; phrases fabriquées, noms
+inventés, 60 cas par forme, modèle « dossier de X. bilan fait. ».
+
+| Forme | Cas avec au moins un mot du nom en clair | Mots du nom en clair |
+|---|---|---|
+| prénom + deux noms | 59 / 60 (98,3 %) mesure P2-705 (#1143) ; 60 / 60 rejoué sur `main` à `ef84784` (graine 42) | 60 / 180 : le troisième mot |
+| prénom + nom + « de » + nom | 58 / 60 (96,7 %) mesure P2-705 ; 60 / 60 rejoué | 58 / 180 (P2-705) ; 60 / 180 rejoué |
+| deux mots (témoin) | 0 / 60 rejoué | 0 / 120 |
+
+Les deux séries ne portent pas sur les mêmes 60 tirages : l'écart de un ou deux cas est du tirage, pas un changement du
+moteur. L'ordre de grandeur est **« presque toujours »** ; la décimale ne vaut rien (12 prénoms, 16 noms inventés, un seul
+modèle de phrase). La majuscule initiale ne change pas le résultat ; les capitales non plus pour le troisième mot.
+
+**Pourquoi la correction est reportée.** P2-714 devait masquer le nom entier. Sa PR (#1153) a été fermée sur le second
+verdict « bloquant » de la sonde indépendante : le correctif laissait un nom entier en clair devant une voie sans numéro ou
+un IBAN, entamait un numéro qui suit et laissait en clair un patronyme repris seul. Le mainteneur a reporté la tâche
+(décision 174) plutôt que d'échanger une fuite contre une autre. La fuite reste donc ouverte ; **aucune date de correction
+n'est promise.**
+
+**Ce que cela veut dire pour l'utilisateur.** Derrière « dossier de », ne pas supposer qu'un nom long est masqué en entier :
+relire l'aperçu (`Ecluse.redact` ne remplace pas la relecture) et, pour les noms composés, ne pas se fier au masquage du
+dernier mot.
+
+**Non mesuré** : « à la demande de » et « l'entretien avec » (même famille de règles, taux inconnu) ; les noms de quatre
+mots ou plus ; les textes réels (règle 1 : aucun texte réel). Voisines relevées en passant, **hors fiche** : un nom de
+**un seul** mot en minuscules derrière « dossier de » reste en clair (« dossier de rousseau. », observation de P2-705) ;
+écrit en capitales, « DOSSIER DE MARIE VASSEUR PERROT. » donne `DOSSIER [NOM_1] PERROT.` (le « DE » est absorbé par le
+masque, le troisième mot reste en clair).
 
 ---
 
