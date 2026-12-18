@@ -19,10 +19,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 
 - **Images, scans, PDF-image, manuscrit** : refusés avec un motif, jamais lus
   à moitié. Voir [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
-- **PDF sain refusé avec motif** : une page qui porte à la fois une ombre lourde
-  (maillage, fonction PostScript longue) et des dégradés simples est refusée
-  `plafond_operateurs` depuis P2-616, même lue en quelques millisecondes avant.
-  Voir [Pages PDF mixtes](#pages-pdf-mixtes--ombres-lourdes-et-dégradés-simples-refusées-p2-616-décision-134).
+- **PDF sain refusé avec motif** : une page qui porte une ombre lourde
+  (maillage, fonction PostScript longue) est refusée `plafond_operateurs` ; depuis
+  P2-617, chaque dégradé simple de la même page ne pèse plus que sa propre ombre, donc
+  une page mixte lue en quelques millisecondes avant est de nouveau lue. Voir [Pages PDF mixtes](#pages-pdf-mixtes--ombres-lourdes-et-dégradés-simples-refusées-p2-616-décision-134).
 - **PDF abîmé** : une page perdue peut passer sans avertissement (6 cas sur
   1 500 copies abîmées, mesure P2-28) ; un octet altéré dans le texte d'une
   page n'est pas détecté. Voir [PDF abîmés](#pdf-abîmés--pages-perdues-p2-28) et
@@ -35,11 +35,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 ### Ce qu'Écluse ne détecte pas (limites de détection)
 
 - **Noms et adresses** : des heuristiques, pas des preuves. Un modèle local
-  a été mesuré et écarté. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance).
+  (un seul candidat mesuré) a été écarté (STOP de P2-90) ; le chantier est gelé,
+  rouvrable sur demande d'un client (`DECISIONS.md`). Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance).
 - **Nom de famille seul, sans civilité** : peut rester en clair à sa première
   mention, sauf derrière « le dossier de » (jusqu'à deux mots ; un nom de trois
   mots garde son troisième mot en clair, voir la
-  [fuite ouverte](#nom-de-trois-mots-derrière-dossier-de--le-troisième-mot-reste-en-clair-p2-727-décision-175)),
+  [fuite ouverte](#nom-de-trois-mots-derrière--dossier-de---le-troisième-mot-reste-en-clair-p2-727-décision-175)),
   « à la demande de », « l'entretien
   avec », devant « a confirmé » ou, depuis P2-613, devant « a » + participe
   (« Brisemotte a demandé… » : 100 % → 0 % en clair sur 80 phrases ; « …attendait
@@ -49,16 +50,17 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   et, sauf après « à la demande de », de noms de grandes villes masqués à tort,
   P2-228 ; après « à la demande de », seules les communes de 100 000 habitants et
   plus sont écartées, donc une ville plus petite y est masquée, P2-239). Voir [5.2.2](#522-noms-sans-civilité-et-titres) et [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
-- **Identifiants hors liste** : BIC, IBAN non français, secrets sans préfixe
-  connu, autres identifiants professionnels, numéro INS lui-même. Voir
+- **Identifiants hors liste** : BIC, IBAN hors espace SEPA (les IBAN de 38 pays
+  le sont depuis P2-62), secrets sans préfixe connu, autres identifiants professionnels, numéro INS lui-même. Voir
   [§ 2](#2-identifiants-non-couverts).
 - **Dates d'événement** (admission, rendez-vous, échéance, colonne « Date » nue
   d'un tableau) : en clair, par choix ; dans une petite structure, elles peuvent
   aider à ré-identifier une personne. Voir
   [5.2.12](#5212-relecture-indépendante--sur-masquages-coûts-et-fuites) (colonne « Date » nue, P2-473).
-- **Établissement médico-social écrit sans sigle** (« le foyer Les Tilleuls », « la clinique des Cerisiers »),
-  **sigle suivi d'un jour ou d'un qualificatif** (« CMP Lundi »), **commune homonyme d'un mot courant** : en clair
-  ou masqués à tort, mesurés. Voir
+- **Sigle d'établissement suivi d'un jour ou d'un qualificatif** (« CMP Lundi »), **commune
+  homonyme d'un mot courant** : en clair ou masqués à tort, mesurés. Un établissement écrit
+  sans sigle (« le foyer Les Tilleuls », « la clinique des Cerisiers ») est masqué depuis P2-487
+  (mesuré : 0 mot distinctif en clair sur 210 textes, P2-626). Voir
   [fusions des 9 et 10 décembre](#fusions-des-9-et-10-décembre-2026--ce-qui-reste-en-clair-p2-491-décision-95).
 - **Lieux isolés, professions, pathologies fréquentes** : en clair ; seules
   les maladies rares d'un catalogue fourni sont masquées. Voir
@@ -144,13 +146,15 @@ contient sont couverts par ce renvoi.
 1. **Deux niveaux de confiance.** Un `[NIR_1]` masqué est une quasi-certitude
    (clé de contrôle vérifiée) ; un `[NOM_1]` masqué est une estimation
    (heuristique v0).
-2. **Non détectés** : le BIC, les IBAN non français, les secrets sans préfixe
+2. **Non détectés** : le BIC, les IBAN hors espace SEPA (les IBAN de 38 pays
+   sont détectés depuis P2-62, § 2), les secrets sans préfixe
    reconnaissable (mots de passe humains, voir § 2), les identifiants ADELI
    **sans le mot « ADELI » accolé** (à clé valide ils sont masqués mais sous
    l'étiquette FINESS ; à clé invalide ou corses, ils ne sont pas détectés),
    les lieux isolés sans structure d'adresse (« reçu à Nantes »).
-3. **Fichiers** : `.txt`, `.md`, `.docx`, `.odt` et `.pdf` **à texte
-   natif** (voir § 4). Les images, les scans, les PDF-image et le manuscrit
+3. **Fichiers** : `.txt`, `.md`, `.csv`, `.tsv`, `.json`, `.html`/`.htm` et
+   `.xml` (lus comme du texte brut, UTF-8 strict, P2-67), `.docx`, `.odt` et
+   `.pdf` **à texte natif** (voir § 4). Les images, les scans, les PDF-image et le manuscrit
    sont **refusés explicitement** — jamais lus à moitié. Les en-têtes, pieds de page, notes et commentaires de
    `.docx`/`.odt` ne sont pas lus (avertissement `ignored_parts`).
 4. **Sur-masquage possible** : en cas de doute, Écluse masque. Un mot
@@ -223,11 +227,13 @@ réel.
 détection repose sur des motifs et du contexte (civilité, prénom connu,
 mot-clé de voie ou d'établissement), pas sur une clé de contrôle. Ce sont
 des approximations volontairement prudentes (« en cas de doute, on masque »),
-pas des preuves. Un modèle NER local a été mesuré et **écarté** (P2-89,
-P2-90 : gain insuffisant, 46,5 % de faux positifs sur le témoin) : ces
-heuristiques restent la seule détection des noms et adresses. Les mentions
-« NER de la phase 2 » plus bas désignent des angles morts sans solution
-prévue.
+pas des preuves. Un modèle NER local (un seul candidat mesuré) a été **écarté**
+par le STOP de P2-90 (`DECISIONS.md` : gain de 3,3 points contre 5 exigés sur
+l'adversarial, **46,5 % des documents témoins avec une détection** contre un seuil
+de 1 %, taille de 445 Mo contre 300) ; le chantier est **gelé**, rouvrable sur demande
+d'un client ou avec un candidat nouveau. Ces heuristiques restent, tant qu'il n'est
+pas rouvert, la seule détection des noms et adresses. Les mentions « NER de la
+phase 2 » plus bas désignent des angles morts sans solution prévue à ce jour.
 
 **Email.** Détectés : adresse standard, sous-adressage (`+tag`),
 sous-domaines, TLD longs, majuscules, et les obfuscations entre crochets ou
@@ -300,10 +306,13 @@ derniers chiffres ouvrent une date complète en chiffres (« … 12/03/2024 ») 
 
 **Ce qui reste :**
 
-- **Sans preuve, le RPPS garde tout.** « 123456789 12 séances » : rien ne dit
-  que « 12 » n'est pas la fin d'un RPPS écrit en deux groupes. Les onze
-  chiffres restent masqués sous le type RPPS (sur-masquage et type faux,
-  jamais une fuite). Aucun des 400 FINESS suivis d'une quantité du témoin n'y
+- **Sans preuve, le RPPS garde tout.** Quand les onze chiffres d'un neuf
+  chiffres suivi de deux chiffres passent la clé de Luhn (« 123456789 03
+  séances » donne `[RPPS_1] séances`, sonde du 18 décembre 2026), rien ne dit
+  que « 03 » n'est pas la fin d'un RPPS écrit en deux groupes : les onze
+  chiffres sont masqués sous le type RPPS (sur-masquage et type faux,
+  jamais une fuite). Si la clé est fausse (« 123456789 12 séances »), rien n'est
+  masqué : ce n'est pas un RPPS. Aucun des 400 FINESS suivis d'une quantité du témoin n'y
   tombe ; le cas est tenu par un test unitaire.
 - **Deux candidats qui se chevauchent en partie.** « 12 785 847 0 1250
   jours » : un bloc de onze chiffres à cheval sur la fin du FINESS et le
@@ -314,9 +323,12 @@ derniers chiffres ouvrent une date complète en chiffres (« … 12/03/2024 ») 
   ce n'est pas fait.
 - **Un RPPS suivi d'un nombre peut passer pour un NIR** (onze chiffres et
   quatre font quinze ; clé valide par hasard) : 1 cas sur 4 800, tout masqué.
-- Le motif groupé du FINESS ne connaît que « 12 345 678 9 ». Un autre
-  groupement (« 123 456 789 ») suivi d'un nombre n'est pas détecté. Non
-  mesuré : le corpus n'écrit pas cette forme.
+- **FINESS groupé suivi d'un nombre.** Un FINESS à clé de Luhn juste écrit
+  « 13 753 556 3 » ou « 137 535 563 », suivi d'un code postal ou d'un
+  nombre (« 312 jours »), est masqué en entier (P2-403, décision 61 ;
+  `finess_333_suite_groupe_test.dart` pour le groupement 3-3-3, sonde du
+  18 décembre 2026 pour les deux). D'autres groupements ne sont pas mesurés :
+  le corpus ne les écrit pas.
 - **Moteur seul** (`ecluse_core` sans `ecluse_redact`) : la fin d'un IBAN à
   blancs irréguliers coupé par un retour à la ligne peut être lue comme un
   RPPS (1 faux positif de plus sur le corpus structurel à 90 colonnes : 2 →
@@ -336,12 +348,14 @@ un saut de ligne **entre deux groupes de chiffres** est détecté (P2-38), y com
 groupe (« 461K⏎4056 », « 2A⏎073 ») et quand la fin de ligne est bordée d'espaces insécables (P2-152) ;
 une coupure au milieu d'un groupe ne l'est pas.
 
-**Ne pas confondre les deux.**
-
 ## 2. Identifiants non couverts
 
 - **BIC** : non détecté (seul l'IBAN l'est).
-- **IBAN non français** (DE, BE, ES…) : seul l'IBAN `FR` est détecté.
+- **IBAN hors espace SEPA** (Maroc, Algérie, Tunisie, Royaume-Uni hors SEPA…) :
+  non détecté. Les IBAN de 38 pays (DE, BE, ES, CH, GB…) le sont depuis P2-62, avec
+  la longueur propre au pays et la clé mod 97 (`IbanDetector`, § 5.2.9 ;
+  `iban_etranger_test.dart`) : « IBAN DE89 3704 0044 0532 0130 00 » donne
+  `IBAN [IBAN_1]` (sonde du 18 décembre 2026).
 - **FINESS de Corse** (préfixes 2A/2B) : le détecteur n'accepte que des
   chiffres.
 - **Secrets.** `SecretDetector` reconnaît des formats à préfixe (jetons
@@ -586,7 +600,8 @@ avec des séparateurs multiples (360 documents synthétiques, graine 42, par
 120 / 120, avec l'avertissement « identifiant à clé invalide masqué : à vérifier »
 (confiance 0,3). FINESS et SIREN gardent « clé juste ou rien » ; ADELI suit la règle
 du NIR et du RPPS. Aucun masquage à tort nouveau : témoin d'origine 0 / 400, témoin
-durci 14 / 450 (les mêmes 14).
+durci 14 / 450 (les mêmes 14) **à l'époque de P2-268** ; rejeu sur main le 18 décembre 2026
+(`bench/etat.sh`, `Ecluse.redact`) : **3 / 450** documents avec une prédiction (finess 1, iban 1, téléphone 1).
 
 **Pas couvert** : un NIR corse relu derrière un libellé avec une clé fausse n'est
 pas mesuré à part (un cas du banc, couvert) ; un libellé derrière lequel l'identifiant
@@ -595,10 +610,11 @@ sans libellé ; un IBAN dont une lettre légitime du corps est elle-même un « 
 ou un « I » et dont une autre lettre est mal lue. **Faux accords** : le témoin
 durci (450 documents de suites ordinaires denses en O/l/I, dont 24 % de longueur
 9, 11 ou 15 et 6 % « FR » + 25 caractères) n'en donne **aucun pour la règle
-nouvelle** ; il garde **14 masquages à tort déjà présents sur `main`**, dus à
+nouvelle** ; il gardait **14 masquages à tort déjà présents sur `main`** à l'époque, dus à
 d'autres détecteurs (IBAN de forme française à clé fausse, P2-252 : 10 ; NIR à
 clé fausse avec « o », P2-258 : 1 ; adresse « cinq chiffres + mot » : 2 ; FINESS
-à neuf chiffres Luhn-valides : 1). Une suite de 15 caractères ou « FR » + 25 qui
+à neuf chiffres Luhn-valides : 1) ; il n'en reste que 3 sur 450 sur main (décomposition d'origine
+non rejouée détecteur par détecteur). Une suite de 15 caractères ou « FR » + 25 qui
 se trouve valide par hasard (≈ 0,5 % et 1 % par suite de cette longueur) sera
 masquée à tort ; non mesuré sur de vrais textes OCR ni sur des références réelles.
 
@@ -809,7 +825,9 @@ le mainteneur le juge prioritaire.
 
 ## 4. Fichiers pris en charge (`ecluse_ingest`)
 
-Sont ingérés : `.txt`, `.md`, `.docx`, `.odt` et `.pdf` à texte natif.
+Sont ingérés : `.txt`, `.md`, `.csv`, `.tsv`, `.json`, `.html`/`.htm` et `.xml`
+(lus comme du **texte brut** : UTF-8 strict, sans rendu, voir P2-67 en § 5.2.10),
+`.docx`, `.odt` et `.pdf` à texte natif. Tout autre format est refusé avec un motif.
 
 **PDF.** Un PDF n'est accepté que si Écluse peut affirmer que **tout son
 contenu informatif est du texte lu** ; sinon le document entier est refusé,
@@ -817,18 +835,20 @@ avec un motif stable (`IngestRefused.code`) :
 
 | Motif | Cas |
 |---|---|
-| `sans_texte` | scan pur, image avec quelques caractères, document sans page lue |
+| `sans_texte` | scan pur, image avec quelques caractères |
 | `partiellement_numerise` | pages de texte et pages image mêlées (pages listées) |
 | `numerise_couche_ocr` | texte invisible (`3 Tr`) laissé par un OCR sur un scan |
-| `texte_illisible` | police sans table `ToUnicode`, caractères de zone privée / U+FFFD, bruit hors du jeu de caractères d'un texte français |
+| `texte_illisible` | police sans table `ToUnicode`, caractères de zone privée / U+FFFD, bruit hors du jeu de caractères d'un texte français ; **document sans page lue** (un PDF sans page : `texte_illisible` depuis P2-699, journalisé `unreadable` et non `pdf_image`) |
 | `chiffre` | PDF chiffré, **même ouvrable sans mot de passe** |
 | `malforme` | pas d'en-tête, pas de `%%EOF`, `startxref` qui ne pointe pas sur une table de références, bibliothèque en échec |
+| `plafond_operateurs` | travail estimé au-delà du plafond **de la page** (affichages de glyphes Type3 rejeux compris, P2-589 ; poids de chaque ombre `sh`, P2-610 et P2-617) ou au-delà du **budget du document** (P2-602, étendu aux polices Type3 par P2-609). Message fixe, aucun nombre lu dans le fichier. Détail dans les sections sur ces plafonds, plus bas |
+| `plafond_executions_formulaires` | un motif de pavage dont la cellule dessine des formulaires, rempli plus de fois que le seuil (P2-546, partie E ci-dessous). Message fixe |
 | `plafond_taille`, `plafond_pages`, `plafond_duree` | plus de 50 Mo de fichier, ou flux décompressés de plus de 32 Mio pour une page ou 128 Mio pour le document (P2-430) ; plus de 200 pages ; plus de 30 s |
 | `filtre_non_pris_en_charge` | flux compressé dont les paramètres de décompression ne sont pas pris en charge par la mesure des octets décodés : prédicteur hors de la norme (autre que 1, 2 et 10 à 15), nombre de composantes, de bits par composante ou de colonnes hors des valeurs admises (P2-460). Le flux n'est pas décodé ; le message ne cite ni le paramètre ni sa valeur. Une ligne de prédicteur plus longue que le plafond reste `plafond_taille` |
 | `imbrication_excessive` | formulaires, motifs de pavage ou procédures de glyphe de polices Type3 imbriqués sur plus de huit niveaux (P2-466, décision du mainteneur du 9 décembre 2026). La bibliothèque ne lit pas le texte au-delà : le PDF était accepté sans ce texte, et la mesure des octets décodés s'y arrêtait. Le message est fixe |
 | `type3_ressource_citee` | police Type3 dont un glyphe cite une autre ressource (police, formulaire ou image, état graphique, dégradé, motif, espace de couleur nommé), nommée par un contenu lu ou choisie par l'état graphique d'un contenu lu (P2-498, P2-530). Le texte du glyphe était perdu sans avertissement. Message fixe. Voir [la liste des refus de PDF sains](#refus-motivés-de-pdf-sains-et-sur-masquage-accepté-depuis-le-10-décembre-2026-p2-534-décision-106) |
 | `texte_masque_souple` | texte affiché dans le groupe `/G` d'un masque souple cité par un contenu lu (P2-518) : la bibliothèque exécute ce groupe pour calculer le masque, pas pour la page, et ce texte était absent de l'extraction. Message fixe |
-| `texte_taille_nulle` | texte affiché en taille de police nulle (taille `0`, `0.0`, absente ou non numérique), ou **avant toute police** (tête de page, cellule de motif de pavage, formulaire qui en hérite). La bibliothèque ne l'extrait pas : le PDF était accepté sans ce texte, sans refus (perte ancienne relevée par la sonde de #955). Refusé depuis P2-587 (#976, décision 120 ; décision 123), règle 4 de CLAUDE.md. Message fixe, sans valeur du document. Voir [ce que le motif couvre ou non](#texte-en-taille-de-police-nulle-p2-594) |
+| `texte_taille_nulle` | texte affiché en taille de police nulle (taille `0`, `0.0`, absente ou non numérique), ou **avant toute police** (tête de page, cellule de motif de pavage, formulaire qui en hérite). La bibliothèque ne l'extrait pas : le PDF était accepté sans ce texte, sans refus (perte ancienne relevée par la sonde de #955). Refusé depuis P2-587 (#976, décision 120 ; décision 123), règle 4 de CLAUDE.md. Message fixe, sans valeur du document. Voir [ce que le motif couvre ou non](#texte-en-taille-de-police-nulle--ce-que-texte_taille_nulle-couvre-ou-non-p2-594) |
 
 Le refus d'un PDF tronqué, à table `xref` cassée ou chiffré sans mot de passe
 est une **politique** d'Écluse, pas la conséquence d'un échec de lecture : la
@@ -857,11 +877,13 @@ Limites propres au PDF :
   pathologique ne peut pas être interrompue.
 - Plafond des flux décompressés (P2-430) : il couvre les flux de contenu
   des pages et les XObjects de formulaire de leurs ressources (huit
-  niveaux), mesurés avant le décodage par la bibliothèque. Il ne couvre pas
-  les autres flux que la bibliothèque décode (tables `ToUnicode` des
-  polices, apparences d'annotations). Un flux `LZWDecode` ou
-  `RunLengthDecode` dont le pire gonflement dépasse le plafond est refusé
-  sans être décodé : un vieux PDF à gros contenu LZW est refusé.
+  niveaux), mesurés avant le décodage par la bibliothèque. Depuis P2-459,
+  P2-465 et P2-466 il couvre aussi les tables `/ToUnicode`, les programmes de
+  police, les `/CIDToGIDMap`, les motifs de pavage et les procédures de glyphe
+  Type3 ; il ne couvre pas les apparences d'annotations (non lues). La taille
+  d'un flux `LZWDecode` est **calculée exactement** (P2-455) : seul un LZW
+  réellement plus gros que le plafond est refusé ; `RunLengthDecode` garde le pire
+  gonflement (64 fois) ; `CCITTFaxDecode` est refusé (`pdf_graphics_source.dart`). (Test : `pdf_to_unicode_test.dart`.)
 - Seuils de départ non calibrés sur des documents réels (aucun n'est
   utilisé) : 20 caractères alphanumériques pour qu'une page « ait du texte »,
   5 % de caractères parasites, 50 % de lettres/chiffres. Mesure sur le jeu
@@ -892,6 +914,34 @@ avec un CRC volontairement faux pour un contenu modifié passe, bien sûr : le C
 détecte l'accident, pas l'adversaire. Les PDF (lecteur maison) ne sont pas concernés
 par cette vérification.
 
+### Plafonds et ambiguïtés des archives `.docx` et `.odt` (P2-733, P2-741 à P2-744)
+
+Issus de la mesure P2-730 (558 dépôts hostiles contre la démo, chemin : ingestion seule,
+`ingestFile`) ; tous les contenus de test sont synthétiques :
+
+- **Parties non lues d'un `.docx` (P2-741).** Les en-têtes, pieds de page et notes ne sont
+  décompressés que pour savoir s'ils contiennent du texte. Un **budget commun de 8 Mio**
+  d'octets décompressés (`maxSafeIgnoredPartsBytes`) vaut pour toutes ces parties ; au-delà,
+  l'avertissement `ignored_parts` est levé **sans lire la suite**, par prudence, et le corps
+  du document reste lu. Avant, 60 en-têtes de 49 Mio de blancs tenaient dans 3 Mo et gelaient
+  la démo plus de 60 s. Test : `docx_budget_parties_non_lues_test.dart`.
+- **Texte extrait trop long (P2-742).** Le plafond de 50 Mio ne bornait que le XML
+  décompressé, pas le texte qu'on en tire (une cellule fusionnée de 40 octets rend 64
+  tabulations : un `.docx` de 108 ko donnait 64 millions de caractères en 12 à 15 s). Au-delà de
+  **2 Mi caractères** (`maxSafeExtractedChars`), le texte est refusé `archive_trop_dense`, sans
+  lire la suite, pour un `.docx` comme pour un `.odt`. Test : `texte_extrait_trop_long_test.dart`.
+- **Entrée lue en double (P2-743).** Une archive qui porte deux fois `word/document.xml`
+  (ou `content.xml` pour un `.odt`), casse ignorée, est **refusée** par un message fixe
+  (« figure plusieurs fois dans l'archive (contenu ambigu) »), car la bibliothèque ZIP garde
+  la dernière et un autre logiciel peut montrer la première. Ce refus n'a **pas de code
+  stable** : le journal d'audit le range sous `other`. Test : `entree_lue_en_double_test.dart`.
+- **Entité XML déclarée (P2-733).** Un `.docx` ou `.odt` dont le XML déclare une entité
+  (`<!ENTITY`) est refusé `xml_malforme`, par un message fixe. Avec le XML tronqué ou mal
+  emboîté, ce motif est rangé par le journal d'audit sous `unreadable` (P2-693, P2-744), et
+  `archive_trop_dense` sous `too_large`.
+- **Ce qui ne change pas.** Un refus reste un refus avec motif, jamais un « rien à masquer ».
+  Aucune de ces limites n'a été mesurée sur de vrais fichiers.
+
 ### PDF abîmés : pages perdues (P2-28)
 
 Sur 1 500 copies de `bench/pdf/texte_multipage.pdf` abîmées au hasard (graine 42,
@@ -910,6 +960,8 @@ texte d'une page, sans effet sur la structure, n'est pas détecté (un PDF n'a p
 somme de contrôle) : 82 sur 1 500 copies sont lues avec un texte différent.
 
 ### PDF à polices Type3 qui citent d'autres ressources : texte perdu sans refus (P2-497)
+
+*État actuel : ces documents sont **refusés** `type3_ressource_citee` depuis P2-498 (#859) et P2-530 (#896) ; la description qui suit est celle d'avant ces refus. Ne reste perdu sans refus que ce que la règle ne juge pas : une police choisie par `gs /Font` sans Type3, une apparence d'annotation (tests `pdf_type3_ressource_citee_test.dart`).*
 
 Une police Type3 dessine chacun de ses caractères avec une petite procédure (`/CharProcs`),
 que la bibliothèque exécute comme un contenu. Quand cette procédure affiche du texte (`Tf`),
@@ -971,7 +1023,7 @@ ni nom de police.
 `Tm` ou `cm` nulle (la bibliothèque lit ce texte) ; une taille 0 rétablie par `Q` ou suivie d'une taille non nulle ; une
 chaîne vide ou un `TJ` sans chaîne ; un formulaire jamais dessiné. `3 Tr` garde son motif `numerise_couche_ocr`.
 
-**Ce que le motif ne couvre pas, ou pas encore.** La perte sans refus reste entière dans ces cas :
+**Ce que le motif ne couvre pas, ou pas encore.** Les deux premières puces sont **corrigées** (gardées comme historique) ; la perte sans refus reste entière dans les suivantes :
 
 - **Formulaire partagé sans `/Resources`** (défaut ancien, sonde de #976, corrigé par #983, tâche P2-593, fusionnée le 12
   décembre ; d'après la description de #983, les montages de la sonde sont refusés `texte_taille_nulle` ; non rejoué
@@ -1036,8 +1088,10 @@ les PDF réels n'en ont pas.
   théorique et n'a pas été cherchée. Un autre moteur que `pdf_graphics` 16.2.0 n'a pas été essayé.
 
 **Q3 : ce que le plafond laisse lire.** Le plafond vaut **par page** (voir la section « Plafond d'affichages de glyphes
-Type3 par page » plus bas) : dix pages de 1 999 999 codes sont lues (12 s, 300 Mo, sonde de #978) ; trente pages sortent par
-`plafond_duree` vers 31 s. Le plafond de temps par document multipage est l'objet de P2-602. La sonde a aussi relevé, sur la
+Type3 par page » plus bas). **À l'époque de #978**, dix pages de 1 999 999 codes étaient lues (12 s, 300 Mo) et trente sortaient par
+`plafond_duree` vers 31 s. **Depuis le budget du document (P2-602, étendu aux Type3 par P2-609)**, la mesure P2-746 (#1191) a relevé sur
+main que 2, 10 et 30 pages de 1 999 999 codes sont toutes refusées `plafond_operateurs` en 6 à 8 s (sonde d'un sous-agent, non rejouée ici) ;
+le plafond de 2 000 000 reste par page. La sonde de #978 avait aussi relevé, sur la
 base comme sur la tête, des lectures de 100 000 000 de caractères en 6 s et 1 Go **sans** chemin Type3 (même structure en
 Helvetica) : défaut ancien, hors de ce plafond.
 
@@ -1061,8 +1115,9 @@ comme « EVA ») reposent sur des **listes finies et documentées**, pas sur
 une détection générale. Un sigle ou une unité absents de ces listes
 pourraient encore être mal classés.
 
-**Option `prenomsInsee` (P2-149), désactivée par défaut.** Avec les effectifs
-de l'INSEE chargés par l'appelant, un prénom du fichier de l'INSEE (au moins
+**Option `prenomsInsee` (P2-149), active par défaut depuis P2-615 (décision 132).**
+Avec la table des effectifs de l'INSEE compilée dans la bibliothèque (aucun chargement par
+l'appelant), un prénom du fichier de l'INSEE (au moins
 20 naissances depuis 1900) absent de la liste écrite à la main, suivi d'un
 patronyme en casse de titre ou en capitales, est masqué : « Souleymane
 Aubry », « Łukasz Kowalski ». Limites : casse ordinaire seulement (en
@@ -1070,9 +1125,10 @@ minuscules, ces noms partent encore en clair) ; jamais un prénom seul ni
 l'ordre « Nom Prénom » ; sur-masquage possible d'un mot courant qui est aussi
 un vrai prénom, suivi d'un mot capitalisé. « France Travail » et « Ange
 Gardien » sont exclus comme paires (P2-150) : « France Dupuis » reste
-masquée. Une autre paire de ce genre serait masquée à tort. Sans l'option, rien ne change : l'application qui veut cette
-protection doit charger `EcluseReference.firstNameFrequencies` et la passer.
-Mesures : `agent/specs/P2-148.md` § 6.
+masquée. Une autre paire de ce genre serait masquée à tort. L'application qui ne veut pas
+de cette protection la coupe avec `prenomsInsee: PrenomsInsee.desactive` (la sortie est alors celle d'avant P2-615) ;
+une liste `detectors` fournie par l'appelant n'est jamais complétée à son insu. Test : `prenoms_insee_defaut_test.dart`.
+Mesures : `agent/specs/P2-148.md` § 6 ; mesure de P2-615 au § 5.2.
 
 Le détecteur d'établissement peut, lui, absorber un mot capitalisé isolé
 qui suit immédiatement un nom d'établissement, sans ponctuation ni mot
@@ -1334,23 +1390,28 @@ le choix du mainteneur ; avant P2-343 elle était masquée). Chemin mesuré :
   l'adversarial est mixte (civilité comprise dans certains noms, 105 « trop
   larges » sur des noms annotés sans civilité).
 - *Restauration non exacte quand une même personne est citée avec puis sans
-  civilité* : un jeton ne porte qu'une forme (la plus complète, § 5.3). « Mme
-  Sophie Verdier » puis, dans un autre document du dossier, « Sophie Verdier »
-  seul : les deux reçoivent le même jeton et la seconde mention est restaurée
-  **avec** « Mme ». Dossiers (`Dossier`, `RegleNoms.identiteComplete`) :
-  documents restaurés non identiques réaliste **0 / 397 → 93 / 397**, adversarial
-  52 → 73 / 398, mixte 95 → 119 / 397, majuscules 0 → 13 / 397 ; sur le réaliste,
-  les 93 écarts sont tous une civilité ajoutée (vérifié par comparaison après
-  retrait des civilités). Ce n'est ni une fuite ni un caractère perdu, mais une
-  civilité qui apparaît à la restauration : l'invariant « restauration exacte »
-  de la fiche n'est pas tenu sur ces corpus (voir la PR de P2-343).
+  civilité — corrigé par P2-400.* Au moment de P2-343, un jeton ne portait qu'une
+  forme (la plus complète) : « Mme Sophie Verdier » puis, dans un autre document du
+  dossier, « Sophie Verdier » seul recevaient le même jeton et la seconde mention
+  était restaurée **avec** « Mme ». Chiffres d'alors (historiques, non rejoués),
+  `Dossier` / `RegleNoms.identiteComplete` : documents restaurés non identiques
+  réaliste **0 / 397 → 93 / 397**, adversarial 52 → 73 / 398, mixte 95 → 119 / 397,
+  majuscules 0 → 13 / 397 ; les 93 écarts du réaliste étaient tous une civilité
+  ajoutée. **Depuis P2-400**, chaque écriture a son jeton (« Mme Sophie Verdier » :
+  `[NOM_2]`, « Sophie Verdier » : `[NOM_2.2]`) et la restauration rend le texte
+  d'origine (sonde du 18 décembre 2026, `Dossier`, N1 et N2 : 6 textes sur 6
+  restaurés à l'identique ; tests `jeton_variante_test.dart` et
+  `civilite_masquee_avec_le_nom_test.dart`). Voir § 5.3.
 - *Texte envoyé moins naturel* : « [NOM_1] est venue » ne dit plus le genre, le
   LLM peut mal accorder (coût accepté le 30 novembre).
 - *Mot composé* : une civilité collée par un trait d'union (« BOURG-MADAME ») n'est
   pas absorbée, sans quoi le nom absorbé écrasait l'adresse voisine (mesuré sur le
   balayage des communes avant correction : « 66930 BOURG- » restait en clair).
-- Une initiale ou un mot resté en clair avant le nom (« S. Reynaud ») se restaure
-  à côté de la forme complète, civilité comprise (« S. Mme Sandra Reynaud »).
+- Une initiale ou un mot resté en clair avant le nom (« S. Reynaud ») se restaurait,
+  avant P2-400, à côté de la forme complète, civilité comprise (« S. Mme Sandra
+  Reynaud »). Depuis P2-400 la mention porte son propre jeton et la restauration
+  la rend telle qu'écrite (non rejoué sur cet exemple précis : même mécanisme que
+  la sonde ci-dessus).
 
 Sondage de robustesse (26 octobre 2026, graine 42, script jetable) : 3 000 textes
 synthétiques assemblés au hasard à partir de civilités, noms, téléphones, courriels,
@@ -1358,8 +1419,10 @@ adresses, dates, NIR, IBAN, émojis (dont séquences ZWJ et drapeaux), lettres
 mathématiques, accents composés, espaces insécables et de largeur nulle, retours à
 la ligne et crochets. Sur 2 544 entités détectées : 0 exception, 0 chevauchement,
 0 désordre, 0 valeur différente du texte à l'offset indiqué, 0 coupure d'une paire de
-substituts UTF-16. 7 textes se restaurent de façon non identique : ce sont les cas
-d'harmonisation des re-mentions (§ 5.3) sur des enchaînements absurdes (« Dr Dr »).
+substituts UTF-16. 7 textes se restauraient de façon non identique : c'étaient les cas
+d'harmonisation des re-mentions (§ 5.3) sur des enchaînements absurdes (« Dr Dr »),
+harmonisation supprimée par P2-400 (« Dr Bernard Dr Costa » se restaure à l'identique
+sur main, sonde du 18 décembre 2026 ; le sondage de 3 000 textes n'a pas été rejoué).
 Un sondage aléatoire n'est pas une preuve ; il n'a pas cherché les mises en forme
 propres aux vrais documents (§ 5.2).
 
@@ -1555,17 +1618,21 @@ texte et dans les documents suivants d'un dossier : sur les dossiers en
 minuscules, noms non détectés 116 → 4 (réaliste), 47 → 10 (adversarial), en
 capitales 104 → 28 ; 0 faux positif sur les témoins. Un mot courant égal à un
 patronyme établi est masqué (même sur-masquage que § 5.4). Depuis P2-145, la
-**civilité de genre reste en clair** en minuscules et en capitales, comme en
-casse ordinaire (point 4 de l'essentiel) : la fuite des noms mesurée passe
-donc de 2,2 % à 30 % sur le réaliste en minuscules, **uniquement par la
-civilité** (hors civilité : 185 caractères avant comme après,
-`leak_hors_civilite.py`). Effet recherché : une même personne citée en casses
-différentes dans un dossier (« M. Antoine Lacombe », puis « m. antoine
-lacombe ») reçoit le même jeton, et une civilité n'est plus ajoutée à la
-restauration. **Restauration en casse mixte** : un jeton ne garde qu'une
-graphie par dossier ; sur le corpus réaliste à casse mixte (une casse par
-document), 95 documents sur 397 sont restaurés avec une autre casse que
-l'original (vérifié : la casse seule diffère).
+**civilité de genre restait en clair** en minuscules et en capitales : la fuite
+des noms mesurée passait alors de 2,2 % à 30 % sur le réaliste en minuscules,
+**uniquement par la civilité** (hors civilité : 185 caractères avant comme après,
+`leak_hors_civilite.py`). **Depuis P2-343, la civilité de genre est masquée avec le
+nom** (point 4 de l'essentiel : « rdv avec m. julien chevrier » donne
+`rdv avec [NOM_1]`, sonde du 18 décembre 2026) : ce 30 % est obsolète, non rejoué.
+Effet recherché de P2-145 : une même personne citée en casses différentes dans un
+dossier (« M. Antoine Lacombe », puis « m. antoine lacombe ») est reconnue comme
+la même. **Restauration en casse mixte** : avant P2-400, un jeton ne gardait qu'une
+graphie par dossier et 95 documents sur 397 du corpus réaliste à casse mixte
+étaient restaurés avec une autre casse que l'original (chiffre d'alors, la casse
+seule différait). **Depuis P2-400**, chaque graphie a son jeton (`[NOM_1]`,
+`[NOM_1.2]`, `[NOM_1.3]` pour « M. Antoine Lacombe », « m. antoine lacombe »,
+« ANTOINE LACOMBE ») et la restauration est exacte (sonde du 18 décembre 2026,
+`Dossier`, N1 et N2 ; `jeton_variante_test.dart`).
 
 **Texte sans majuscules (P2-117).** Sur un texte mis en minuscules, ponctuation
 intacte, la fuite au caractère est de 100 % pour les noms, les adresses et les
@@ -2673,10 +2740,10 @@ des corpus synthétiques du dépôt (graine 7, 300 textes par corpus : dossiers,
 après) : **32 textes changent, tous dans le corpus « flou adversarial »**, conçu pour les prénoms étrangers, et tous pour de **vrais prénoms**
 désormais masqués (Aïcha, Krzysztof, Mei-Ling, Ibrahim…) ; aucun changement dans les corpus témoin, réaliste ni leurres. Banc inchangé octet pour
 octet ; 1120 tests. **Non traité, et à ne pas surestimer** : la liste reste une liste de démonstration. Le gazetteer INSEE des prénoms
-(155 000 entrées, `ecluse_reference`) n'est pas branché au détecteur : sans fréquences, il contient trop de mots courants pour servir de
-masque (voir son avertissement) ; un seuil de fréquence demanderait le fichier INSEE avec les effectifs (DATA_SOURCES.md), non retenu ici. *Mise à
-jour (P2-149)* : les effectifs sont désormais embarqués et servent à l'option `prenomsInsee` (§ 5.1) ; la liste sans effectifs reste hors
-de la détection.
+(155 000 entrées, `ecluse_reference`) n'était pas branché au détecteur à ce stade : sans fréquences, il contient trop de mots courants pour servir de
+masque (voir son avertissement) ; un seuil de fréquence demandait le fichier INSEE avec les effectifs (DATA_SOURCES.md), non retenu ici. *Mise à
+jour (P2-149, P2-615)* : les effectifs sont embarqués et servent à l'option `prenomsInsee` (§ 5.1), **active par défaut depuis P2-615**
+(seuil 20 ; table compilée dans la bibliothèque) ; la liste sans effectifs reste hors de la détection.
 Un prénom d'une origine non listée reste manqué sans contexte (civilité, étiquette, en-tête…).
 
 **Civilités au pluriel, en minuscules ou en majuscules, mots de parenté (P2-69).** Sonde de 26 formules de politesse (1ᵉʳ novembre 2026) :
@@ -2987,9 +3054,14 @@ différent, plusieurs identités possibles → nouveau jeton). Mesure sur les
 corpus synthétiques de dossiers (P2-13, 400 documents, graines 42 et 7) :
 cohérence des noms 100 % (réaliste, témoin) et 83–88 % (adversarial) contre
 44–46 %, 0 % et 28–34 % avec N1 ; aucune collision ni fausse fusion mesurée ;
-mais **restaurations non identiques** 25 % (réaliste), 40–42 % (adversarial) et
-78 % (témoin) contre 0 %, 9–13 % et 0 % avec N1, car un jeton ne restitue
-qu'une graphie : « Mme Verdier » est restaurée « Mme Sophie Verdier ». Le corpus
+mais, au moment de la mesure, **restaurations non identiques** 25 % (réaliste),
+40–42 % (adversarial) et 78 % (témoin) contre 0 %, 9–13 % et 0 % avec N1, car un
+jeton ne restituait qu'une graphie : « Mme Verdier » était restaurée « Mme Sophie
+Verdier ». **Ces trois chiffres sont d'avant P2-400 et n'ont pas été rejoués** :
+depuis P2-400, « Mme Verdier » reçoit la variante `[NOM_1.2]` et se restaure à
+l'identique (sonde du 18 décembre 2026, `RegleNoms.inclusion`, 6 textes sur 6
+restaurés à l'identique). Les chiffres de cohérence des noms ci-dessus restent ceux
+de la mesure d'origine. Le corpus
 ne contient pas de vrais homonymes inconnus du dossier ; le risque de fausse
 fusion entre documents, non mesuré hors ce corpus, reste entier.
 Un **passage du texte qui a la forme d'un jeton** (`[NOM_1]`, `[NOM_1.2]`,
@@ -3040,10 +3112,17 @@ ASH »), pas seulement une harmonisation de graphie. Corrigé en ajoutant `AS`
 et `ASD` à la liste des sigles exclus de `NameDetector` (qui protégeait déjà
 `ASH`, `AMP`, `IDE`). **Limite résiduelle** : la liste reste fermée — une
 fonction courte en capitales absente d'elle (variante locale non vue,
-nouvelle abréviation de poste) reproduirait le même défaut ; aucune règle
-générale (longueur du mot, présence d'un nombre juste après) n'a été
-retenue pour ne pas élargir à l'aveugle le risque de perdre un vrai
-patronyme court.
+nouvelle abréviation de poste) est encore avalée dans l'étendue du nom : la
+fonction part dans le jeton, sans fuite d'un nom (sur-masquage de la fonction,
+parfois une variante `[NOM_1.2]` pour la même personne). **Depuis P2-400, ce
+défaut ne fausse plus la restauration** : chaque écriture a son jeton, le texte
+ne se double plus, et la restauration est exacte (sondes du 18 décembre 2026,
+`Ecluse.redact` : « LEFÈVRE Olivier ES 02 61 91 76 57 » et la même ligne avec « EJE »
+donnent `[NOM_1] [TELEPHONE_1]` ; « ASH » puis « ES » sur deux lignes donnent
+`[NOM_1] ASH [TELEPHONE_1]` puis `[NOM_1.2] [TELEPHONE_1]` ; restauration identique
+dans les quatre cas). Aucune règle générale (longueur du mot, présence d'un
+nombre juste après) n'a été retenue pour ne pas élargir à l'aveugle le risque de
+perdre un vrai patronyme court.
 
 ### 5.4 Portée du rattrapage des mentions partielles
 
@@ -3210,18 +3289,22 @@ ferrandou » reste en clair, 80/80 en minuscules) ou en capitales. Sur les 80 te
   entités) : « tout accepté » donne un texte masqué, une carte et des
   avertissements identiques à `Ecluse.redact` (0 différence) ; des refus
   aléatoires (graine 42, hors entités structurelles et secrets) n'ajoutent
-  aucune restauration non identique à celles que `redact` produit déjà (60
-  documents sur 3 391 : harmonisation des re-mentions, point 5 de l'essentiel).
+  aucune restauration non identique à celles que `redact` produisait alors (60
+  documents sur 3 391, avant P2-400 : harmonisation des re-mentions, supprimée
+  depuis, point 5 de l'essentiel ; chiffres d'alors, non rejoués).
   En dossier (530 dossiers, 2 382 documents, règles N1 et N2, 26 octobre 2026),
   la séquence propose puis applique « tout accepté » reste identique à la
   séquence d'`Ecluse.redact` : 0 différence de texte masqué, de carte ou
   d'avertissement.
   Les blancs en bordure d'un ajout manuel ne sont pas masqués (P2-20) : deux
   mentions qui ne différaient que par eux partageaient un jeton et la
-  restauration ajoutait des espaces. Un ajout de type `nom` reste soumis à
-  l'harmonisation des re-mentions (point 5) : sur 2 431 ajouts aléatoires de
-  texte quelconque, 2 documents sur 2 191 y gagnent une restauration non
-  identique (un ajout « le » inclus dans un ajout « le mardi »).
+  restauration ajoutait des espaces. Un ajout de type `nom` était soumis, avant
+  P2-400, à l'harmonisation des re-mentions : sur 2 431 ajouts aléatoires de
+  texte quelconque, 2 documents sur 2 191 y gagnaient une restauration non
+  identique (un ajout « le » inclus dans un ajout « le mardi »). Cette
+  harmonisation n'existe plus (point 5 de l'essentiel) : sonde du 18 décembre 2026,
+  ajouts « le mardi » et « le », `Rdv [NOM_1] avec [NOM_1.2] patient`, restauration
+  identique ; ces 2 / 2 191 n'ont pas été rejoués.
   Un ajout dont une borne coupe une paire de substituts UTF-16 (un émoji, par
   exemple) est refusé (P2-21) : accepté, il laissait une moitié de caractère
   isolée dans le texte envoyé, non encodable. Les détecteurs n'ont produit
@@ -3512,7 +3595,11 @@ actifs). `JournalAudit` sérialise les écritures : la chaîne reste linéaire s
 appels concurrents, et un échec d'écriture ne la fait pas avancer. Un refus de
 secrets (`refuseSecrets`) laisse une entrée `secrets_refused` avec le nombre de
 secrets : c'est la **version 2** du schéma ; les entrées de version 1 restent
-vérifiables. Ce que le branchement ne fait pas : journaliser l'aperçu, les
+vérifiables. Le schéma est depuis en **version 4** (la plus haute lue :
+`auditSchemaVersion`) : la version 3 (P2-446) ajoute l'opération `generalisation`, la
+version 4 (P2-637) l'opération `apercu_refus`, sans changer la forme canonique ; une
+entrée est écrite à la plus basse version qui la décrit, donc les entrées d'avant
+gardent leurs octets et leurs hachages. Ce que le branchement ne fait pas : journaliser l'aperçu, les
 appels à `restore`, ni les refus d'`ecluse_ingest` (l'application peut les
 écrire elle-même avec `enregistrerRefusIngestion`).
 
@@ -3569,9 +3656,10 @@ changement de détecteurs sans changement de version est aussi un changement, et
 une description tronquée à 200 caractères (nombre de détecteurs seul) ne voit
 pas une liste qui change à nombre égal. Le journal n'écrit pas d'entrée
 « changement de moteur » : le marqueur est déduit à la lecture, il n'est pas, à
-lui seul, une preuve. Format de l'export passé en **version 2** (`moteurs` est
+lui seul, une preuve. Format de l'export passé en **version 2** à l'époque (`moteurs` est
 une liste d'objets `rang`/`moteur`/`depuis`, nouvelle clé
-`changements_de_moteur`).
+`changements_de_moteur`) ; l'export écrit aujourd'hui `version: 3`
+(`AuditExport.toJson`, qui ajoute notamment `generalisations` et `refus_apercu`).
 
 Falsification de la chaîne (26 octobre 2026, 2 000 journaux synthétiques de 3 à 12
 entrées, graine 42, script jetable) : toute modification d'un champ (comptes,
@@ -3611,8 +3699,8 @@ tableau aligné par espaces sans séparateur (colonne introuvable sans analyse d
 séparateur « Prénom.Nom »), `sk-ant-` répété (clé OpenAI), `restore` avec une valeur contenant un crochet inoffensif (`jean[at]example.fr`). Tous ramenés à un coût
 linéaire ; une clé OpenAI dont la première partie dépasse 512 caractères n'est plus reconnue (les clés réelles en font moins de 150).
 **Mesuré, non traité** : (a) la résolution des jetons garde un coût « jetons × segments `[...]` » (5 000 téléphones + 40 000 crochets : 10 s ; un journal de 1 Mo
-avec 80 000 segments : de l'ordre de la minute) ; (b) **la restauration n'est pas toujours identique au texte d'origine** quand deux noms adjacents sont fusionnés en
-une seule mention (`Dr Bernard Dr Costa`, `Marie Marie Marie`), ce qui contredit en partie § 5.3 : aucun avertissement n'est émis ; (c) **entités numériques HTML et échappements
+avec 80 000 segments : de l'ordre de la minute) ; (b) *corrigé par P2-400* : la restauration n'était pas toujours identique au texte d'origine quand deux noms adjacents étaient fusionnés en
+une seule mention (`Dr Bernard Dr Costa`, `Marie Marie Marie`) ; sur main, ces deux textes se restaurent à l'identique (`Dr [NOM_1]`, `[NOM_1] [NOM_1.2]`, aucun avertissement nécessaire, sonde du 18 décembre 2026) ; (c) **entités numériques HTML et échappements
 `\uXXXX`** (`jean&#46;dupont&#64;example&#46;fr`, `06&#32;12…`) ne sont pas décodés par l'ingestion : l'identifiant correspondant reste en clair, sans avertissement ;
 (d) un journal d'audit importé n'est pas validé (`ts` arbitraire, clés de comptes libres) et l'export peut lever une exception.
 
@@ -3864,10 +3952,10 @@ en clair dans d'autres formes. Un chiffre seul n'identifie personne : on accepte
 
 ### Exclusions de paires de `prenomsInsee` (P2-415, 6 décembre 2026)
 
-Quand l'option `prenomsInsee` est active (elle ne l'est pas par défaut), les paires « Paris Cedex »
+Quand l'option `prenomsInsee` est active (elle l'est par défaut depuis P2-615), les paires « Paris Cedex »
 et « Patient Stable » ne sont plus prises pour un « Prénom Nom ». Conséquence assumée : une vraie
 personne qui porterait le patronyme « Cedex » ou « Stable » après un prénom ne serait pas masquée
-par cette option (sonde sur #748, 5 cas). La configuration par défaut est inchangée.
+par cette option (sonde sur #748, 5 cas ; mesurée avant P2-615, quand l'option était encore désactivée par défaut). Test : `prenoms_insee_paires_test.dart`.
 
 ### Rapport d'activité pour le DPO (`RapportDpo`, P2-422, 6 décembre 2026)
 
@@ -4075,7 +4163,7 @@ parce que la sonde de #846 mesure plus de 10 % de faux positifs dans sept famill
 **PDF à polices Type3 (P2-466 #834).** Le refus `imbrication_excessive` (plus de huit niveaux de formulaires, motifs
 ou procédures de glyphe) est décrit au [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest). Sur-refus connu : une police
 Type3 sans `/Resources` est comptée comme un niveau, et la fiche P2-484 relève 9 refus sur 22 de ces PDF ainsi
-qu'une page plate refusée dès 9 polices Type3. La correction (#845) est en revue et **n'est pas fusionnée**.
+qu'une page plate refusée dès 9 polices Type3. La correction (#845) a été **fermée sans fusion** (décision 94) ; P2-484 reste à faire.
 
 Ce que cette section ne dit pas : aucune mesure sur de vrais dossiers, aucune fréquence réelle, aucun chiffre de
 sonde non versionné rejoué (le rapport de la sonde de #828 et la liste des 73 faux positifs de #826 n'étaient pas
@@ -4112,10 +4200,10 @@ aucun vrai PDF n'a été essayé. La part de vrais PDF concernée (notamment ceu
 
 **Écarts de coût connus, sans refus.** #878 (P2-516) et #882 (P2-517) ne refusent rien : elles ramènent le coût sous le
 critère de la décision 100 (au plus 2 × `main` ou au plus 300 ms de plus). #891 ajoute de +2 à +161 ms pour un profil
-de sortie sain (jusqu'à +24 ms à 20 Mio après sa reprise). **Non tenu à ce jour** : un glyphe Type3 sain de 16 à 30 Mo
-choisi par `gs` coûte de +425 à +750 ms de plus que `main` (sonde de #896) ; fiche P2-535, à faire à la date de
-rédaction. Le refus `plafond_executions_formulaires` de #907 (P2-502) n'est **pas fusionné** : il n'est pas décrit
-ici.
+de sortie sain (jusqu'à +24 ms à 20 Mio après sa reprise). **Non tenu à l'époque** : un glyphe Type3 sain de 16 à 30 Mo
+choisi par `gs` coûte de +425 à +750 ms de plus que `main` (sonde de #896) ; la fiche P2-535, alors à faire, est
+**fusionnée** (non rejouée ici). Le refus `plafond_executions_formulaires` (P2-502) est fusionné : il est décrit
+en partie E ci-dessous (test `pdf_executions_formulaires_test.dart`).
 
 **Ce que ces refus ne couvrent pas.** Une police choisie par `gs /Font` est ignorée par la bibliothèque, quelle que
 soit sa nature : le texte qui suit est lu avec la police précédente, sans avertissement (mesure de l'agent C : « Jean
@@ -4223,10 +4311,10 @@ Mesures de la sonde de #932 (non rejouées).
 La cause de D1 à D3 est le relevé « toutes polices confondues » des codes de chaîne, **déclaré dans la PR** : il peut
 refuser de trop, jamais laisser passer. Un texte lu l'est à l'identique de `main` (longueur et empreinte, sonde). Coûts
 des PDF Type3 sains lus : de −122 à +111 ms, sous le critère de la décision 100. **Un refus change de motif** : un
-glyphe dans un groupe de masque souple (A21) était refusé `texte_masque_souple`, il l'est `plafond_operateurs`.
-**Non couvert, ouvert** : un glyphe de 400 000 lexèmes affiché en 20 tailles ou 40 couleurs est **ré-exécuté par la
-bibliothèque à chaque état** : 4,3 s lu, ou refus `plafond_duree` au bout d'environ 40 s et 1 Go (A12, A13), comme sur
-`main` ; le compteur des ré-exécutions est l'objet de la spec P2-562 et de la fiche P2-564.
+glyphe dans un groupe de masque souple était refusé `texte_masque_souple`, il l'est `plafond_operateurs`.
+**Corrigé (P2-562, P2-564, décision 117, `pdf_reexecutions_test.dart`).** Un glyphe de 400 000 lexèmes affiché en 20 tailles ou 40 couleurs
+était **ré-exécuté par la bibliothèque à chaque état** : 4,3 s lu, ou refus `plafond_duree` au bout d'environ 40 s et 1 Go,
+comme sur `main` alors ; il est refusé `plafond_operateurs` depuis que le compteur des ré-exécutions existe.
 
 #### E. Refus motivés de PDF sains par #921 (P2-546, décisions 108 et 113)
 
@@ -4240,9 +4328,10 @@ et des sondes (non rejouées).
 | E3 | Texte (`Tj`, `TJ`, `'`, `"`) rempli par un motif à formulaires avec une police **incorporée ou Type3** dans un mode de rendu qui remplit : compté comme remplissage par le motif | 50 `Tj` en police TrueType incorporée, cellule en chaîne de formulaires | `plafond_executions_formulaires` | #921 (P2-546, reprise 2) | 113 | les 5 pièges de ce cas étaient lus en 3,6 à 7,7 s sur `main` (refus voulus) ; les 13 témoins en Helvetica (H01 à H11, D08, D11) sont lus. **Une police dont le programme est illisible pour la bibliothèque compte quand même** : refus possible de trop, par prudence |
 | E4 | `Do` d'un même formulaire réparti sur plusieurs flux de `/Contents`, compté sur le contenu joint | même flux `Do` cité 99 fois, ou 400 flux distincts | `plafond_executions_formulaires` | #921 (P2-546) | 108 | refus en moins de 1 s ; lus en 3,5 à 8 s ou au-delà du délai avant. Pas un document sain : le comptage de la page passe de 7 à 21 exécutions sur 3 flux, 38 PDF sains lus à l'identique, écart de coût de −22 à +58 ms |
 
-**Non couvert, ouvert.** Quatre contournements restent lus lentement sur `main` et sur la tête de #921 : motif hérité
+**Traité par P2-565 (fusionnée, décision 117 ; `pdf_motif_herite_test.dart`, `pdf_plafond_contournements_test.dart`).** Quatre
+contournements étaient lus lentement sur `main` et sur la tête de #921 : motif hérité
 par un formulaire (R2-a), formulaire sans `/Resources` (R2-b), cycle fermé par un motif (R2-f) et flux de page opaque
-(R1-f) ; les sept contournements relevés par la sonde sont l'objet de P2-565. Un CharProc Type3 qui remplit avec un
+(R1-f) ; les sept contournements relevés par la sonde sont refusés. Un CharProc Type3 qui remplit avec un
 motif exécute la cellule à chaque glyphe, alors que le relevé ne la compte qu'une fois par affichage de texte : écart
 ancien, non mesuré.
 
@@ -4583,9 +4672,10 @@ Alzheimer ») est remplacée par un jeton de personne : le LLM ne voit plus le n
 pas d'information sur elle. La restauration reste exacte.
 
 **Reste en clair, hors de la règle** (fuites anciennes, pas du sur-masquage ; identiques sur la base, sonde de #963, rejeu
-sur `main`) : l'**ancre elle-même non masquée** (« Présents : Josiane Brisemotte et Lampourdin. » en clair en entier : sans
-`prenomsInsee`, `Josiane Brisemotte` n'est pas lu, donc la règle ne se déclenche pas ; 20 cas de la sonde ont cette
-ancre) ; l'**ancre lue en minuscules** (« vu avec mme brisemotte et Ferrandou. » → `vu avec [NOM_1] et Ferrandou.`) ; la
+sur `main`) : l'**ancre elle-même non masquée** (au moment de #963, « Présents : Josiane Brisemotte et Lampourdin. » était en clair en entier :
+`prenomsInsee` était alors désactivé par défaut, `Josiane Brisemotte` n'était pas lu, donc la règle ne se déclenchait pas ; 20 cas de
+la sonde avaient cette ancre. **Depuis P2-615**, `prenomsInsee` est actif par défaut : sur main, cette phrase donne
+`Présents : [NOM_1] et Lampourdin.` (sonde du 18 décembre 2026) ; « Lampourdin » reste en clair ; les 20 cas n'ont pas été rejoués) ; l'**ancre lue en minuscules** (« vu avec mme brisemotte et Ferrandou. » → `vu avec [NOM_1] et Ferrandou.`) ; la
 **virgule** (« Présents : Mme Brisemotte, Ferrandou et Quenouillet. » → `[NOM_1], Ferrandou et Quenouillet.`) ; « et/ou »
 (« Mme Brisemotte et/ou Ferrandou. » : « Ferrandou » en clair) ; « et FERRANDOU » en capitales (« Mme Brisemotte et
 FERRANDOU. » : en clair) ; le saut de ligne autour de « et » ; les particules (« D'Almeyrac », « Le Gouarnec », « de La
@@ -4632,7 +4722,8 @@ Ce que ce budget ne fait pas :
   sur deux pages le refus arrive après 1,7 s ;
 - le tracé ouvert redessiné de la sonde de #982 reste à environ 200 Mo sur une page (le budget borne le nombre de pages
   lues, pas la mémoire d'une page) ;
-- il ne compte pas les affichages de glyphes Type3, dont le plafond (ci-dessous) reste par page, ni les motifs et
+- il compte les affichages de glyphes Type3 **depuis P2-609** (décision 131, `pdf_budget_document_type3_test.dart` : chaque
+  code affiché pèse son coût et non un octet) ; le plafond propre aux Type3 (ci-dessous) reste, lui, par page. Il ne compte pas les motifs et
   masques souples au-delà de ce que compte l'exécution à blanc ;
 - l'estimation n'est pas une durée : elle est calée sur une machine, et compte large le texte placé glyphe par glyphe
   (les nombres de `Tm` coûtent peu) et les longues chaînes. Sous le plafond, la lecture la plus longue mesurée est de 1,6 s ;
@@ -4646,11 +4737,11 @@ est refusé, sain ou non. Aucune mesure sur de vrais documents.
 
 ### Pages PDF mixtes : ombres lourdes et dégradés simples refusées (P2-616, décision 134)
 
-**Ce qui est refusé.** Une page PDF qui mêle une ombre (`sh`, ou peinture sous un motif d'ombre) **lourde**, c'est-à-dire un
-maillage ou une fonction PostScript longue, et des dégradés **simples** est refusée `plafond_operateurs` (message
-fixe, aucun nombre lu dans le fichier). Depuis #1014 (P2-616), le poids d'un `sh` est celui de **l'ombre la plus lourde
-citée par la page**, et chaque peinture sous motif d'ombre pèse la plus lourde des ombres de motif : un maillage de taille
-moyenne fait peser chacun des dégradés simples de la même page comme lui. Le choix est volontairement grossier (« un `sh`
+**Ce qui est refusé.** À l'époque de #1014 (P2-616) : une page PDF qui mêlait une ombre (`sh`, ou peinture sous un motif d'ombre) **lourde**, c'est-à-dire un
+maillage ou une fonction PostScript longue, et des dégradés **simples** était refusée `plafond_operateurs` (message
+fixe, aucun nombre lu dans le fichier) : le poids d'un `sh` était celui de **l'ombre la plus lourde
+citée par la page**, et chaque peinture sous motif d'ombre pesait la plus lourde des ombres de motif. **Depuis P2-617, chacun pèse sa propre ombre**
+(voir plus bas) ; une page qui porte une ombre réellement lourde dépasse toujours le plafond. Le choix est volontairement grossier (« un `sh`
 de trop, jamais un de moins ») ; le total passe dans le plafond de page et dans le budget du document de P2-610.
 
 **Pourquoi.** Avant, un `sh` pesait 128 unités quelle que soit son ombre. La sonde de #1009 a montré des PDF hostiles lus
@@ -4659,8 +4750,14 @@ en 3,7 à 17,7 s sur `main` (1 000 `sh` à fonction PostScript de 3 000 opérati
 refusés en moins de 60 ms. Chemin mesuré : `ingestFile` / `ingestPdf` (ingestion seule, aucun détecteur) ; une machine à 2 cœurs,
 une passe ; PDF synthétiques.
 
-**Écart accepté, à lister (décisions 100, 118 et 134).** La sonde de #1014 a trouvé **6 pages mixtes**, construites exprès,
-lues en 6 à 195 ms sur la base et **refusées** depuis #1014 : un maillage de Coons de 100 carreaux puis 200 `re f` sous un
+**Corrigé par P2-617 (décision 134, `pdf_ombres_melees_test.dart`).** Chaque `sh` et chaque peinture sous motif d'ombre
+pèsent désormais **leur propre** ombre, et non la plus lourde de la page : les six pages mixtes ci-dessous sont **de nouveau lues**
+(groupe de tests « pages mixtes de la sonde de #1014 : lues »). Restent refusés : l'ombre lourde elle-même, et les formes
+hostiles (nom échappé par `#`, premier opérande qui n'est pas le nom relevé), qui pèsent l'ombre la plus lourde de la page
+(« un de trop, jamais un de moins »). Le paragraphe qui suit décrit l'état de #1014, **avant** P2-617.
+
+**Écart accepté à l'époque de #1014 (décisions 100, 118 et 134), levé par P2-617.** La sonde de #1014 a trouvé **6 pages mixtes**, construites exprès,
+lues en 6 à 195 ms sur la base et **refusées** alors : un maillage de Coons de 100 carreaux puis 200 `re f` sous un
 motif axial ; un maillage de 500 triangles puis 2 000 `re f` ; un maillage de 5 000 triangles peint une fois sur 10 pages, puis 2 000 `re f` sous un motif léger par page ; un Coons de 100 carreaux puis 200
 `sh` axiaux ; un Coons puis 50 `sh` légers × 10 pages ; un maillage de 500 triangles puis 500 `sh` légers × 5 pages. Aucun
 PDF réel de cette forme n'a été essayé, et **la part de vrais PDF concernée n'est pas connue** (une page de plaquette avec
@@ -4671,8 +4768,8 @@ environ 15 000 `sh` avec un programme de 200 octets, contre 31 250 avant.
 
 **Ce que cela ne dit pas.** Un refus n'est jamais un « rien à masquer » : le document n'est pas lu et l'appelant en est
 informé avec le motif. Les types 6 et 7 avec fonction, le type 7 seul, le texte affiché sous un motif d'ombre et une
-ombre placée dans un masque souple n'ont pas été mesurés. La file de travail inscrit P2-617 pour peser chaque ombre selon
-la sienne ; tant qu'elle n'est pas fusionnée, ces six pages restent refusées. Cette ligne n'est pas une promesse.
+ombre placée dans un masque souple n'ont pas été mesurés. P2-617 (fusionnée) pèse chaque ombre selon la sienne : ces six pages
+sont lues. Cette ligne n'est pas une promesse.
 
 ### Plafond d'affichages de glyphes Type3 par page (P2-589, décision 122)
 
@@ -4682,8 +4779,9 @@ les carreaux d'un motif dont la cellule affiche du texte. La bibliothèque garde
 affiché coûte encore son placement et l'extraction de son caractère. D'après la mesure de #971
 (`bench/mesure_affichages_repetes.py`, graine 42), cela fait environ 520 ns et 120 octets par code : 10 000 000 de
 codes étaient lus en 5 à 6 s et 1,2 Go, sans refus. Les pages de 1 000 000 de codes ou moins restent lues, et un
-test lit encore 1 900 000 codes ; aucune mesure sur de vrais documents. Le plafond vaut **par page** : deux pages de
-1 500 000 codes sont lues. Chaque code d'une chaîne Type3 compte, même sans procédure de glyphe ou en mode invisible :
+test lit encore 1 900 000 codes ; aucune mesure sur de vrais documents. Le plafond vaut **par page** : une page de
+1 500 000 codes est lue, mais **deux** pages de 1 500 000 codes sont refusées `plafond_operateurs` par le **budget du
+document** (P2-602, P2-609 ; test `pdf_type3_affichages_repetes_test.dart`, « deux pages de 1 500 000 codes »). Chaque code d'une chaîne Type3 compte, même sans procédure de glyphe ou en mode invisible :
 on peut refuser de trop, jamais laisser passer.
 
 ### Sur-masquage de #973 : « établissement » en minuscules suivi d'un mot capitalisé (P2-596, décision 124)
@@ -4891,9 +4989,10 @@ minuscules et en capitales »**.
 `main` masquait ; un nom suivi de « / » et d'un établissement, d'une adresse, d'une commune ou d'une plaque laissait en
 clair la fin de cette entité), puis, après reprise, 735 régressions (un second nom collé par un tiret à un établissement
 ou à une adresse laissait la fin de l'entité en clair). Le mainteneur a reporté la tâche (décision 179) plutôt que
-d'échanger une fuite contre une autre. La fuite reste donc ouverte ; **aucune date de correction n'est promise.** Une spec
-de bornage (liste fermée de contextes, entités voisines protégées) est demandée avant toute nouvelle correction de cette
-famille.
+d'échanger une fuite contre une autre. La fuite reste donc ouverte ; **aucune date de correction n'est promise.** La **spec de
+bornage est faite** (P2-735, `agent/specs/P2-735.md`, fusionnée : liste fermée de contextes, entités voisines protégées) et la
+décision 180 retient, pour ce contexte (K3, second terme après « / »), de masquer sous garde-fous ; la correction est
+**inscrite en file, à faire** (P2-740), sur le socle P2-737 (fusionné, sans contexte actif : aucun changement de sortie).
 
 **Ce que cela veut dire pour l'utilisateur.** Deux noms séparés par « / » derrière « dossier de » (« nom du résident /
 nom de sa mère ») ne sont pas masqués de façon fiable quand ils sont seuls, sans prénom, en minuscules ou en capitales :
@@ -4932,7 +5031,9 @@ modèle de phrase). La majuscule initiale ne change pas le résultat ; les capit
 verdict « bloquant » de la sonde indépendante : le correctif laissait un nom entier en clair devant une voie sans numéro ou
 un IBAN, entamait un numéro qui suit et laissait en clair un patronyme repris seul. Le mainteneur a reporté la tâche
 (décision 174) plutôt que d'échanger une fuite contre une autre. La fuite reste donc ouverte ; **aucune date de correction
-n'est promise.**
+n'est promise.** La spec de bornage (P2-735, fusionnée) et le socle P2-737 (fusionné, sans contexte actif) existent ; la correction de
+ce contexte (K1, troisième mot d'un nom derrière « dossier de », « à la demande de », « entretien avec ») est **inscrite en file, à faire**
+(P2-738, décision 180).
 
 **Ce que cela veut dire pour l'utilisateur.** Derrière « dossier de », ne pas supposer qu'un nom long est masqué en entier :
 relire l'aperçu (`Ecluse.redact` ne remplace pas la relecture) et, pour les noms composés, ne pas se fier au masquage du
@@ -4983,7 +5084,9 @@ en clair ; ce cas n'est vu que sur un exemple, pas mesuré en taux.
 verdict « bloquant » de la sonde indépendante : un conjoint écrit « prénom + nom » dont le nom porte une apostrophe, ou
 dont le nom est aussi un mot courant de dossier, perdait le masquage que `main` assurait. Le mainteneur a reporté la tâche
 (décision 178) plutôt que d'échanger une fuite contre une autre. La fuite reste donc ouverte ; **aucune date de correction
-n'est promise.** Une spec de bornage de ces règles de noms en minuscules est demandée avant toute nouvelle correction.
+n'est promise.** La spec de bornage de ces règles de noms en minuscules est **faite** (P2-735, fusionnée) et le socle P2-737 est
+fusionné sans contexte actif ; la correction de ce contexte (K2, conjoint derrière « ep. » ou « épouse ») est **inscrite en file, à
+faire** (P2-739, décision 180).
 
 **Ce que cela veut dire pour l'utilisateur.** Un texte en minuscules ou en capitales (saisie rapide, dictée, export en
 majuscules) qui mentionne un nom d'épouse n'a pas ce nom masqué de façon fiable : relire l'aperçu (`Ecluse.redact` ne

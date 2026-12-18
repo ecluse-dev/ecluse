@@ -2571,3 +2571,13 @@ restent révisables par le mainteneur.
     - Fusionnées : #1188 (P2-744), #1187 (P2-737, socle de l'extension de nom sans contexte actif ; sonde : rien de bloquant).
     - Mesure P2-746 close (#1191) : LIMITES.md contient des passages périmés (restauration, prénoms INSEE, PDF), repris en P2-749 à P2-751 (agent A). Elle trouve aussi trois défauts de comportement : « Prof. » ne masque pas le nom qui suit, les lettres vietnamiennes coupent un nom, un tableau irrégulier passe en silence. Ce sont des fuites ou un manquement à la règle 4 : P2-752 et P2-753 (agent B) passent avant les contextes K1 à K3, P2-754 à l'agent C.
 
+184. **18 décembre, 21 h 40 (décision du pilote, révisable).**
+    - Fusionnées : #1193 (P2-747, finitions de la démo), #1194, #1196, #1197 (P2-749 à P2-751, LIMITES.md remis à jour contre main), #1195 (mesure P2-748 : 27 dépôts hostiles hors seuil avant, 18 après, aucun arrêt du serveur).
+    - Suites de P2-748 : P2-755 (nombre d'éléments XML, principale cause restante) et P2-756 (caractères de contrôle en `.txt`), agent C.
+    - Agent A : P2-757, réponses aux questions d'un DPO dans le README de la démo, toutes sourcées.
+
+185. **18 décembre, 22 h 15 (décision du pilote, révisable).**
+    - #1198 (P2-752) : premier verdict « bloquant » (« Prof » suivi d'une civilité à point, « Prof » en fin d'étiquette de formulaire, ou deux personnes sur la ligne laissent en clair un nom que main masquait). Reprise par l'agent B sur sa branche, en premier.
+    - #1199 (P2-754) : sonde « à arbitrer », aucune régression, mais le refus frappe des textes que main masquait déjà entièrement : une énumération de prose (« nom, prénom, date de naissance ») et des formulaires à étiquettes. Un refus bloque tout le document : refuser un courrier ordinaire rendrait l'outil inutilisable devant un client. Non fusionnée en l'état ; reprise par l'agent C pour que le refus ne joue que lorsque la première ligne de données a au moins deux colonnes séparées par le même séparateur que l'en-tête et qu'aucune ligne n'est de la prose ; les cas « REFUS SUR TEXTE DÉJÀ MASQUÉ » de la sonde deviennent des tests qui doivent passer sans refus.
+    - Agent A : P2-758, latence de la démo selon la taille des documents.
+
