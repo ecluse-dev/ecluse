@@ -33,6 +33,11 @@ du lexique (« Sophie sollicite ») est masqué **seul** ; le verbe reste lisibl
 Le fichier se remplace par un autre au même format (une forme par ligne,
 minuscules, lignes `#` ignorées, gzip si le nom finit par `.gz`).
 
+`charger` refuse un fichier absent, un dossier, un texte non UTF-8 et un gzip
+invalide ou tronqué, avec un motif fixe qui ne cite ni le chemin ni le contenu
+(P2-720). Un fichier **non compressé** coupé n'est pas détecté : il se lit comme
+un lexique plus court.
+
 **Limite à lire avant d'activer** (`LIMITES.md`) : le lexique contient des formes
 qui sont aussi des patronymes (« laurent », « roche », « martinez », « boucher »…).
 Derrière un prénom, dans un texte sans majuscule ou en casse de phrase, ce nom
