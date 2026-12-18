@@ -447,6 +447,18 @@
     color: var(--text);
   }
 
+  .ingest-avertissements {
+    margin: 8px 0 0;
+    padding-left: 20px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .ingest-avertissements[hidden] {
+    display: none;
+  }
+
   #file-input {
     display: none;
   }
@@ -863,17 +875,18 @@
     <p>Glissez-déposez un compte rendu (.txt, .md, .docx), ou</p>
     <button type="button" id="browse-btn">Parcourir…</button>
     <p id="dropzone-filename"></p>
+    <ul id="ingest-avertissements" class="ingest-avertissements" role="status" hidden></ul>
     <input type="file" id="file-input" accept=".txt,.md,.docx" />
   </div>
 
   <div class="field">
     <label for="free-text">Texte à traiter</label>
-    <textarea id="free-text" placeholder="Collez ici un texte, ou chargez un exemple ci-dessus, ou déposez un fichier."></textarea>
+    <textarea id="free-text" autocomplete="off" placeholder="Collez ici un texte, ou chargez un exemple ci-dessus, ou déposez un fichier."></textarea>
   </div>
 
   <div class="field">
     <label for="instruction">Consigne pour l'IA</label>
-    <input type="text" id="instruction" value="Fais une synthèse claire de ce texte." />
+    <input type="text" id="instruction" autocomplete="off" value="Fais une synthèse claire de ce texte." />
   </div>
 
   <div class="dial-field">
@@ -2014,7 +2027,33 @@
     return btoa(binary);
   }
 
+  // Une phrase par code d'avertissement d'ingestion (P2-732). Le serveur ne
+  // renvoie que des codes d'une liste fermée, jamais un contenu du fichier.
+  const AVERTISSEMENTS_INGESTION = {
+    fichier_vide: 'Le fichier ne contient aucun texte lu : rien ne sera envoyé.',
+    parties_non_lues: 'Les en-têtes, pieds de page, notes ou commentaires de ce fichier ne sont pas lus ni masqués : relisez-les avant tout envoi.',
+    images_non_lues: 'Ce fichier contient des images dont le texte n\'est pas lu : il n\'est pas masqué.',
+    metadonnees_non_lues: 'Les métadonnées de ce PDF (auteur, titre…) ne sont pas lues ni masquées.',
+    annotations_non_lues: 'Les annotations de ce PDF ne sont pas lues ni masquées.',
+    formulaires_non_lus: 'Les champs de formulaire de ce PDF ne sont pas lus ni masqués.',
+    javascript_ignore: 'Ce PDF contient du JavaScript, ignoré et non lu.',
+    pages_blanches: 'Certaines pages de ce PDF ne contiennent aucun texte lu.',
+    autre_non_lu: 'Une partie de ce fichier n\'a pas été lue : relisez-le avant tout envoi.',
+  };
+
+  function afficheAvertissementsIngestion(codes) {
+    const ul = document.getElementById('ingest-avertissements');
+    ul.textContent = '';
+    for (const code of codes || []) {
+      const li = document.createElement('li');
+      li.textContent = AVERTISSEMENTS_INGESTION[code] || AVERTISSEMENTS_INGESTION.autre_non_lu;
+      ul.appendChild(li);
+    }
+    ul.hidden = ul.children.length === 0;
+  }
+
   async function ingestFile(file) {
+    afficheAvertissementsIngestion([]);
     setBusy(true);
     setStatus('Lecture du fichier…');
     document.getElementById('dropzone-filename').textContent = '';
@@ -2034,6 +2073,7 @@
       document.getElementById('free-text').value = data.text;
       document.getElementById('dropzone-filename').textContent =
         `Fichier chargé : ${file.name}`;
+      afficheAvertissementsIngestion(data.avertissements);
       setStatus('');
     } catch (e) {
       setStatus('Erreur réseau : impossible de contacter le serveur local.', true);
