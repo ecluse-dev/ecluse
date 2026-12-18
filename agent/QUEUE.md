@@ -788,8 +788,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-718 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_core/` : exceptions des détecteurs, toString des entités détectées, sorties console ; rapporter, ne rien corriger (décision 170) | — | fusionnée |
 | P2-719 | code | Export d'audit : un compte de refus masqué (« moins de 5 ») ne se déduit plus du total ; `changements_de_moteur` est masqué sous le même seuil (constats C1 et C2 de l'audit P2-713) (décision 171) | P2-713 | à faire |
 | P2-720 | code | `FormesVerbales.charger` refuse un fichier absent, un dossier, un UTF-8 invalide ou un gzip tronqué par un motif fixe, sans chemin ni contenu (constat C3 de l'audit P2-713) (décision 171) | P2-713 | à faire |
-| P2-721 | mesure | Rejouer le script de démo sur main après P2-710 à P2-712 : chaque étape conforme ou écart, contrôle final avant toute présentation à un client ; ne rien corriger (décision 171) | P2-712 | à faire |
+| P2-721 | mesure | Rejouer le script de démo sur main après P2-710 à P2-712 : chaque étape conforme ou écart, contrôle final avant toute présentation à un client ; ne rien corriger (décision 171) | P2-712 | fusionnée |
 | P2-722 | doc | `packages/ecluse_core/README.md` et l'exemple en tête de `ecluse_core.dart` : tableau des détecteurs à jour (FINESS livré, ADELI, INS, secrets, IBAN) et exemple d'affichage actuel (écart relevé par l'audit P2-718) (décision 172) | P2-718 | à faire |
+| P2-723 | doc | Démo : `DEROULE.md` recalé sur le script du README (« Contrat de travail » aux étapes 0:30, 3:15, 4:00 et à la vérification n° 6) ; étape 1:45 du README avec un faux jeton réellement détecté comme secret ; le faux nom « s'engage » ajouté aux écarts connus du README (écarts de la mesure P2-721) (décision 173) | P2-721 | à faire |
+| P2-724 | mesure | Audit des dépendances (pubspec.lock de chaque paquet, bench/requirements.txt) : version, licence, compatibilité avec Apache 2.0, avis de sécurité publiés ; rapporter, ne rien changer (décision 173) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5039,4 +5041,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 ### P2-722 (décision 172)
 
 - P2-722 (agent A ; `packages/ecluse_core/README.md`, commentaire de doc de `packages/ecluse_core/lib/ecluse_core.dart`) : fini quand chaque détecteur exporté par le paquet figure dans le tableau, que l'exemple reproduit la sortie réelle d'un appel (rejoué), et qu'aucune ligne de code exécutable n'est modifiée.
+
+### P2-723 et P2-724 (décision 173)
+
+- P2-723 (agent A ; `packages/ecluse_demo/DEROULE.md`, `packages/ecluse_demo/README.md`) : fini quand chaque étape des deux documents nomme un exemple qui la montre réellement (rejoué sur main), que le texte de l'étape 1:45 produit « Un secret a été masqué (1 occurrence) », et que le faux nom « s'engage » est décrit dans les écarts connus. Aucune ligne de code modifiée.
+- P2-724 (agent C ; mesure) : fini quand chaque dépendance directe et transitive est listée avec sa version, sa licence et les avis de sécurité trouvés (avec leur source), et que chaque incompatibilité ou avis porte une gravité et, s'il y a lieu, une proposition de tâche. Aucun fichier de dépendances modifié.
 

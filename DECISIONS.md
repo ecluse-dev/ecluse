@@ -2520,3 +2520,7 @@ restent révisables par le mainteneur.
     - Mesure P2-718 close (#1151) : aucune fuite dans ecluse_core (aucune exception levée, aucune sortie console, le toString des entités ne porte pas la valeur et un test le verrouille déjà). Seul écart : la documentation du paquet, reprise par P2-722 (agent A).
     - #1153 (P2-714) : premier verdict « bloquant » de la sonde (50 régressions : un patronyme repris seul, une seconde personne ou un établissement collés au nom). Reprise par l'agent B sur sa branche, en premier. Un second « bloquant » reporte P2-714.
 
+173. **18 décembre, 8 h 15 (décision du pilote, révisable).**
+    - Mesure P2-721 close (#1157) : la démo est conforme au script sur « Contrat de travail ». Restent trois écarts de documentation (DEROULE.md, texte du secret) corrigés par P2-723 (agent A), et un faux nom « s'engage » visible à l'aperçu. Ce dernier est un sur-masquage : il n'est pas corrigé dans le code (décisions 168 et 170) mais décrit dans les écarts connus de la démo, pour que Laurent puisse l'expliquer s'il apparaît en rendez-vous.
+    - Agent C : P2-724, audit des dépendances et de leurs licences.
+
