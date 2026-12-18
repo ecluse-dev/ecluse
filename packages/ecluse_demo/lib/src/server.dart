@@ -185,17 +185,19 @@ final _origineBoucleLocale = RegExp(
     caseSensitive: false);
 
 /// Refus (403) d'un téléchargement que le navigateur marque
-/// `Sec-Fetch-Site: cross-site` (P2-690, proposition 3 de P2-677).
+/// `Sec-Fetch-Site: cross-site` (P2-690, proposition 3 de P2-677) ou
+/// `same-site` (P2-702).
 ///
 /// Ces deux `GET` partent sans `Origin` quand une page tierce les déclenche
 /// par un lien ou une balise : la page ne lit rien, mais le journal de la
-/// session est quand même téléchargé sur le poste. `same-origin` (la page de
-/// la démo) et l'absence de l'en-tête (`curl`, navigateur ancien) restent
-/// servis ; les autres valeurs (`same-site`, `none`) aussi, la fiche ne les
-/// visant pas. Message fixe : rien de la requête n'est renvoyé.
+/// session est quand même téléchargé sur le poste. `same-site` vient aussi
+/// d'une autre origine : pour `localhost`, une page servie par un autre port
+/// du poste. `same-origin` (la page de la démo), `none` (adresse tapée,
+/// favori) et l'absence de l'en-tête (`curl`, navigateur ancien) restent
+/// servis. Message fixe : rien de la requête n'est renvoyé.
 Response? _refusSiAutreSite(Request request) {
   final site = request.headers['sec-fetch-site']?.trim().toLowerCase();
-  if (site != 'cross-site') return null;
+  if (site != 'cross-site' && site != 'same-site') return null;
   return _errorResponse(403, 'Téléchargement depuis un autre site refusé.');
 }
 
