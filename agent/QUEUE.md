@@ -781,7 +781,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-711 | code | Démo : libellés lisibles dans le compteur et l'aperçu (« maladie rare », « NIR », « INS »…), aucun type en camelCase affiché sur les 7 exemples (écart de la mesure P2-709) (décision 169) | P2-709 | fusionnée |
 | P2-712 | doc | Script de démo (README de la démo) recalé sur les exemples : chaque étape nomme l'exemple qui montre ce qu'elle dit (« Contrat de travail » pour NIR, cases grisées et risque) et le scénario `jeton-altere` pour le jeton non restauré (écart de la mesure P2-709) (décision 169) | P2-709 | fusionnée |
 | P2-713 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_lexique/` et `packages/ecluse_audit/` : messages d'exception, toString, sorties console, sérialisations ; rapporter, ne rien corriger (décision 169) | — | fusionnée |
-| P2-714 | code | Fuite : derrière « dossier de », un nom de trois mots (prénom + deux noms, ou prénom + nom + « de » + nom) laisse le troisième mot en clair (98 % des cas, mesure P2-705) : masquer tout le nom (décision 170) | P2-705 | à faire |
+| P2-714 | code | Fuite : derrière « dossier de », un nom de trois mots (prénom + deux noms, ou prénom + nom + « de » + nom) laisse le troisième mot en clair (98 % des cas, mesure P2-705) : masquer tout le nom (décision 170) | P2-705 | reportée (décision 174) |
 | P2-715 | code | Fuite : « nom ep. nom » et « nom épouse nom » laissent le nom d'épouse en clair (100 % des cas, mesure P2-705) : masquer les deux noms (décision 170) | P2-705 | à faire |
 | P2-716 | code | Fuite : deux noms coordonnés par « / » sans prénom (« dossier de vasseur / perrot ») restent en clair (100 %, mesure P2-705) : masquer les deux (décision 170) | P2-705 | à faire |
 | P2-717 | code | Test transversal : aucune exception levée par `ecluse_reid` ni `ecluse_reference` ne recopie l'entrée (valeur, code, ligne de fichier), pour chaque entrée invalide atteignable (suite de P2-707 et P2-708) (décision 170) | P2-708 | fusionnée |
@@ -5046,4 +5046,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-723 (agent A ; `packages/ecluse_demo/DEROULE.md`, `packages/ecluse_demo/README.md`) : fini quand chaque étape des deux documents nomme un exemple qui la montre réellement (rejoué sur main), que le texte de l'étape 1:45 produit « Un secret a été masqué (1 occurrence) », et que le faux nom « s'engage » est décrit dans les écarts connus. Aucune ligne de code modifiée.
 - P2-724 (agent C ; mesure) : fini quand chaque dépendance directe et transitive est listée avec sa version, sa licence et les avis de sécurité trouvés (avec leur source), et que chaque incompatibilité ou avis porte une gravité et, s'il y a lieu, une proposition de tâche. Aucun fichier de dépendances modifié.
+
+### P2-719 : fichier ajouté (décision 174)
+
+- P2-719 : `packages/ecluse_audit/test/rapport_dpo_lisible_test.dart` est ajouté aux fichiers prévus, pour la seule assertion qui figeait le masquage complémentaire (celui qui se déduit).
 

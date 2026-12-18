@@ -2524,3 +2524,7 @@ restent révisables par le mainteneur.
     - Mesure P2-721 close (#1157) : la démo est conforme au script sur « Contrat de travail ». Restent trois écarts de documentation (DEROULE.md, texte du secret) corrigés par P2-723 (agent A), et un faux nom « s'engage » visible à l'aperçu. Ce dernier est un sur-masquage : il n'est pas corrigé dans le code (décisions 168 et 170) mais décrit dans les écarts connus de la démo, pour que Laurent puisse l'expliquer s'il apparaît en rendez-vous.
     - Agent C : P2-724, audit des dépendances et de leurs licences.
 
+174. **18 décembre, 9 h (décision du pilote, révisable).**
+    - #1153 (P2-714) fermée, P2-714 reportée : second verdict « bloquant » de la sonde (un nom entier part en clair devant une voie sans numéro ou un IBAN, un numéro suivant est entamé, un patronyme repris seul reste en clair). La fuite mesurée par P2-705 (troisième mot d'un nom derrière « dossier de ») reste ouverte et inscrite dans LIMITES.md par P2-723 ou la prochaine tâche de documentation.
+    - #1159 (P2-719) : l'agent C demande l'autorisation de modifier une assertion de `rapport_dpo_lisible_test.dart` qui figeait le masquage complémentaire déductible. Accordée : ce test protégeait le défaut que la fiche corrige. L'agent C reprend #1159 sur sa branche, en premier.
+
