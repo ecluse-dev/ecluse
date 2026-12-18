@@ -796,6 +796,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-726 | code | Fixer les versions Python du banc dans `bench/requirements.txt` (constat D2 de l'audit P2-724) (décision 175) | P2-724 | fusionnée |
 | P2-727 | doc | LIMITES.md : décrire la fuite ouverte d'un nom de trois mots derrière « dossier de » (troisième mot en clair, mesure P2-705, correction P2-714 reportée), avec un exemple synthétique et le taux mesuré (décision 175) | P2-705 | fusionnée |
 | P2-728 | mesure | Régénérer la partie « Valeurs courantes contrôlées » de `bench/ETAT.md` après les fusions du 18 décembre ; expliquer chaque valeur changée par la PR qui l'a causée ; cette fiche autorise expressément la modification de `bench/ETAT.md` (décision 176) | P2-727 | à faire |
+| P2-729 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_demo/` après les fusions des 17 et 18 décembre : sortie console du serveur, en-têtes et corps des réponses, dossier de preuve, export, page ; rapporter, ne rien corriger (décision 177) | — | à faire |
+| P2-730 | mesure | Robustesse de `POST /api/ingest` de la démo face à des dépôts hostiles générés (fuzz à graine fixe : tailles, archives imbriquées, XML profond, PDF malformés) : temps et mémoire par dépôt, refus avec motif ou non ; rapporter, ne rien corriger (décision 177) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5064,4 +5066,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 ### P2-728 (décision 176)
 
 - P2-728 (agent A ; `bench/ETAT.md` seulement) : fini quand `python3 bench/controle_etat.py etat.log bench/ETAT.md` sort avec le code 0 et que chaque valeur changée est rattachée à une PR fusionnée ; tout chiffre de fuite qui monte est signalé en tête de la PR.
+
+### P2-729 et P2-730 (décision 177)
+
+- P2-729 (agent C ; mesure) : fini quand chaque voie de sortie de la démo est listée avec son résultat, avec des marqueurs synthétiques plantés dans les textes et les fichiers déposés, chaque constat avec une gravité et, s'il y a lieu, une proposition de tâche.
+- P2-730 (agent C ; mesure, graine explicite, aucun réseau hors localhost) : fini quand au moins 500 dépôts générés sont joués, avec pour chacun la durée, le pic mémoire et le motif de refus, et que tout dépôt de plus de 2 s ou de plus de 256 Mio est isolé avec un générateur reproductible et une proposition de tâche.
 
