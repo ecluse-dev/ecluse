@@ -1,6 +1,7 @@
 import 'package:ecluse_core/ecluse_core.dart';
 
 import 'casse.dart';
+import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
 import 'verbes_conjugues.dart';
@@ -81,6 +82,12 @@ final class NomMinusculesDetector implements EntityDetector {
       if (a != b) candidat = a ? mots[1] : mots[0];
       // « prénom + verbe » : le verbe n'est pas un patronyme (P2-240).
       if (a && !b && estVerbeConjugue(mots[1])) candidat = null;
+    } else if (confidence == 0.5 && mots.length > 2 && _prenom(mots[0])) {
+      // P2-714 : nom de trois mots (« julien vasseur perrot », « julien vasseur
+      // de lorme ») : le patronyme établi est celui du couple prénom + mot, comme
+      // avant que le troisième mot soit masqué (sonde de #1153 : « vasseur »
+      // repris seul restait en clair).
+      if (!_prenom(mots[1]) && !estVerbeConjugue(mots[1])) candidat = mots[1];
     }
     if (candidat == null ||
         candidat.length < 3 ||
@@ -488,24 +495,93 @@ final class NomMinusculesDetector implements EntityDetector {
     'ep', 'epouse', 'nee', 'veuve', 'vve', 'dite', 'dit', 'alias', 'ex', //
   };
 
+  /// Premiers mots (sans accent, minuscules) des types d'établissement lus par
+  /// `EtablissementDetector` (« foyer », « ehpad », « chu », « clinique »,
+  /// « hôpital », « résidence »…), plus quelques mots de structure : un tel mot
+  /// ouvre un établissement, il n'est jamais le troisième mot d'un nom (sonde de
+  /// #1153 : « julien vasseur foyer les tilleuls » perdait l'établissement).
+  static final Set<String> _typesEtablissement = {
+    for (final l in [
+      etablissementKeywords,
+      etablissementKeywordsMinuscules,
+      etablissementTypesDuSoin,
+      etablissementTypesNommes,
+      etablissementTypesNommesTitre,
+    ])
+      for (final t in l) _plie(t.toLowerCase().split(RegExp(r"[ '’]")).first),
+    'cabinet', 'pole', 'service', 'antenne', 'unite', 'etablissement', //
+    'association', 'societe', 'entreprise', 'mairie', 'ecole', 'college', //
+    'hopital', 'maison', 'institut', 'centre', //
+  };
+
+  /// Mots d'usage, étiquettes, états et rôles que le troisième mot d'un nom ne
+  /// peut pas être (formes sans accent). Mesure de la sonde de #1153 : sans eux,
+  /// « julien vasseur pension à relire » masquait « pension ». Liste fermée,
+  /// propre au troisième mot : elle ne retire rien à ce que masquait `main` et
+  /// ne change pas [_motsDeDossier], qui borne la règle de P2-675.
+  static const Set<String> _motsDeSuite = {
+    // États et qualificatifs de dossier.
+    'incomplet', 'incomplete', 'urgent', 'urgente', 'transmis', 'transmise', //
+    'clos', 'close', 'ouvert', 'ouverte', 'pret', 'prete', 'valide', //
+    'valides', 'signe', 'signee', 'archive', 'archivee', 'perdu', 'perdue', //
+    'manquant', 'manquante', 'manquantes', 'manquants', 'termine', //
+    'terminee', 'refuse', 'refusee', 'accepte', 'acceptee', 'en', //
+    // Pièces et mots d'usage.
+    'pieces', 'piece', 'copie', 'original', 'pension', 'logement', 'budget', //
+    'facture', 'bon', 'version', 'deux', 'trois', 'dossier', 'document', //
+    'documents', 'courrier', 'rapport', 'compte', 'rendu', 'note', 'notes', //
+    'fiche', 'certificat', 'ordonnance', 'bilan', 'projet', 'plan', //
+    'contrat', 'convention', 'demande', 'decision', 'jugement', 'mesure', //
+    'protection', 'tutelle', 'curatelle', 'sauvegarde', 'habilitation', //
+    'allocation', 'prestation', 'dossiers', 'arret', 'travail', 'maladie', //
+    'handicap', 'invalidite', 'revenus', 'ressources', 'situation', //
+    // Rôles et liens de parenté, avant une autre personne.
+    'tuteur', 'tutrice', 'curateur', 'curatrice', 'mere', 'pere', 'fille', //
+    'fils', 'epoux', 'mari', 'femme', 'frere', 'soeur', 'enfant', 'enfants', //
+    'parents', 'voisin', 'voisine', 'ami', 'amie', 'medecin', 'docteur', //
+    'infirmier', 'infirmiere', 'avocat', 'avocate', 'juge', 'notaire', //
+    'representant', 'representante', 'responsable', 'directeur', //
+    'directrice', 'educateur', 'educatrice', 'assistante', 'assistant', //
+    'aide', 'aidant', 'aidante', 'personne', 'confiance', 'contact', //
+    // Étiquettes de formulaire (nom suivi de sa donnée).
+    'mobile', 'domicile', 'bureau', 'ref', 'reference', //
+    'matricule', 'immatriculation', 'securite', 'sociale', //
+    'mutuelle', 'caisse', 'banque', 'cheque', 'carte', 'vitale', //
+    'permis', 'passeport', 'identite', 'cni', 'siret', 'siren', 'ins', //
+    'age', 'ans', 'ne', 'nee', 'decede', 'decedee', 'sexe', //
+    'profession', 'metier', 'employeur', 'nationalite', 'statut', //
+  };
+
   /// P2-714 : dernier mot d'un nom de trois mots derrière un contexte de
   /// [_contextesDeNom], quand le couple prénom + mot est déjà pris en [fin] :
   /// un mot plein contigu (« julien vasseur perrot »), ou « de », « du » ou
   /// « des » puis un mot plein (« julien vasseur de lorme »). Mesure P2-705 :
   /// le troisième mot restait en clair dans 98 % des cas. Rien n'est ajouté
   /// si le mot suivant est un mot outil, neutre, un qualificatif, un verbe
-  /// conjugué, un mot de [_motsDeDossier] ou s'il porte une apostrophe
-  /// (« de l'hôpital ») : le jeton ne couvre jamais un verbe, une date ou un
-  /// numéro voisin. Retourne l'indice du dernier mot du nom.
+  /// conjugué, un mot de [_motsDeDossier] ou de [_motsDeSuite], un lien
+  /// (« ep. »), un type d'établissement, un prénom connu (« julien vasseur
+  /// sophie perrot » : une seconde personne), un mot qui précède lui-même un
+  /// prénom (« vasseur tuteur thomas lacombe ») ou s'il porte une apostrophe
+  /// (« de l'hôpital ») : le jeton ne couvre jamais un verbe, une date, un
+  /// numéro, un établissement ni une autre personne voisins. Retourne l'indice
+  /// du dernier mot du nom.
   static int _troisiemeMot(List<RegExpMatch> mots, int fin,
       bool Function(int, int, {bool pointAdmis}) contigu) {
     bool nom(int k) {
       final mot = mots[k].group(0)!;
+      final plie = _plie(mot);
       return _motPlein(mot) &&
           !mot.contains("'") &&
           !mot.contains('’') &&
-          !_motsDeDossier.contains(_plie(mot)) &&
-          !_liensDeNom.contains(_plie(mot));
+          !_prenom(mot) &&
+          !_motsDeDossier.contains(plie) &&
+          !_motsDeSuite.contains(plie) &&
+          !_liensDeNom.contains(plie) &&
+          !_typesEtablissement.contains(plie) &&
+          // Le mot suivant n'est pas un prénom : « tuteur thomas lacombe ».
+          !(k + 1 < mots.length &&
+              contigu(k, k + 1) &&
+              _prenom(mots[k + 1].group(0)!));
     }
 
     final k = fin + 1;

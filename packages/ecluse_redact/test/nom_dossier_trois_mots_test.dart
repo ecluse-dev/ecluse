@@ -143,4 +143,103 @@ void main() {
       expect(r.contains('julien'), isFalse);
     });
   });
+
+  // Cas de la sonde de #1153 (décision 172) : régressions, textes inventés.
+  group('sonde de #1153 : patronyme repris seul', () {
+    const phrases = [
+      'le dossier de julien vasseur perrot est incomplet. vasseur a rappelé hier.',
+      'le dossier de julien vasseur perrot est incomplet.\nvasseur sera revu mardi.',
+      'entretien avec julien vasseur perrot. le traitement de vasseur est arrêté.',
+      'à la demande de sophie lacombe verdier, la visite de lacombe est reportée.',
+      'le dossier de julien vasseur de lorme est incomplet. vasseur a rappelé.',
+      'le dossier de julien vasseur de besançon est clos. vasseur a rappelé.',
+      'le dossier de julien vasseur perrot est incomplet ‖ vasseur a rappelé hier.',
+    ];
+    for (final texte in phrases) {
+      test(texte.replaceAll('\n', ' / '), () async {
+        final r = await masque(texte);
+        final patronyme =
+            RegExp(r'(vasseur|lacombe)').firstMatch(texte)!.group(0)!;
+        expect(r.contains(patronyme), isFalse,
+            reason: 'patronyme repris seul laissé en clair');
+      });
+    }
+  });
+
+  group('sonde de #1153 : seconde personne collée', () {
+    const phrases = [
+      ['le dossier de julien vasseur sophie perrot est incomplet', 'perrot'],
+      ['dossier de julien vasseur\tsophie perrot', 'perrot'],
+      ['entretien avec julien vasseur marie lacombe et le tuteur', 'lacombe'],
+      ['à la demande de julien vasseur sophie chevrier', 'chevrier'],
+      ['le dossier de jean paul marie vasseur est incomplet', 'vasseur'],
+      ['dossier de julien vasseur thomas lacombe sophie chevrier', 'chevrier'],
+      ['à la demande de julien vasseur de sophie perrot', 'perrot'],
+      ['le dossier de yaroslav vasseur sophie perrot est incomplet', 'perrot'],
+      ['le dossier de vasseur zorglub thomas lacombe', 'lacombe'],
+      ['dossier de julien vasseur tuteur thomas lacombe', 'lacombe'],
+      ['Entretien avec julien vasseur sophie perrot.', 'perrot'],
+    ];
+    for (final c in phrases) {
+      test(c[0].replaceAll('\t', ' '), () async {
+        final r = await masque(c[0]);
+        expect(r.contains(c[1]), isFalse, reason: 'seconde personne en clair');
+      });
+    }
+  });
+
+  group('sonde de #1153 : établissement collé', () {
+    const phrases = [
+      'entretien avec julien vasseur du foyer les tilleuls à dole',
+      'entretien avec julien vasseur de ehpad les tilleuls',
+      'entretien avec julien vasseur du chu de besançon',
+      'entretien avec julien vasseur de clinique saint-martin',
+      'entretien avec yaroslav vasseur ehpad les tilleuls',
+      'entretien avec yaroslav vasseur foyer les tilleuls à dole',
+      'le dossier de julien vasseur ehpad les tilleuls est clos',
+      'le dossier de julien vasseur foyer les tilleuls est clos',
+      'le dossier de julien vasseur clinique saint-martin est clos',
+      'le dossier de julien vasseur résidence les lilas est clos',
+      'le dossier de julien vasseur hôpital de vesoul est clos',
+      'le dossier de julien vasseur chu de besançon est clos',
+      'le dossier de julien vasseur mas les genêts est clos',
+      'le dossier de julien vasseur fam les cèdres est clos',
+    ];
+    for (final texte in phrases) {
+      test(texte, () async {
+        final r = await masque(texte);
+        expect(r, contains('[ETABLISSEMENT_'),
+            reason: 'établissement non détecté');
+      });
+    }
+  });
+
+  group('sonde de #1153 : mot suivant lisible', () {
+    const phrases = [
+      ['le dossier de julien vasseur incomplet à relire', 'incomplet'],
+      ['le dossier de julien vasseur urgent à relire', 'urgent'],
+      ['le dossier de julien vasseur transmis à relire', 'transmis'],
+      ['le dossier de julien vasseur clos à relire', 'clos'],
+      ['le dossier de julien vasseur ouvert à relire', 'ouvert'],
+      ['le dossier de julien vasseur prêt à relire', 'prêt'],
+      ['le dossier de julien vasseur copie à relire', 'copie'],
+      ['le dossier de julien vasseur original à relire', 'original'],
+      ['le dossier de julien vasseur pension à relire', 'pension'],
+      ['le dossier de julien vasseur logement à relire', 'logement'],
+      ['le dossier de julien vasseur budget à relire', 'budget'],
+      ['le dossier de julien vasseur facture à relire', 'facture'],
+      ['le dossier de julien vasseur bon à relire', 'bon'],
+      ['le dossier de julien vasseur version deux à relire', 'version'],
+      ['dossier de julien vasseur fille sophie lacombe', 'fille'],
+      ['dossier de julien vasseur mère sophie lacombe', 'mère'],
+      ['à la demande de julien vasseur du cabinet lacombe', 'cabinet'],
+      ['le dossier de julien vasseur mobile 06 12 34 56 78', 'mobile'],
+    ];
+    for (final c in phrases) {
+      test(c[0], () async {
+        final r = await masque(c[0]);
+        expect(r.contains(c[1]), isTrue, reason: 'mot suivant avalé : ${c[1]}');
+      });
+    }
+  });
 }
