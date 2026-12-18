@@ -1050,13 +1050,13 @@
 
       <figure class="mesure" id="mesure-couverture">
         <h3>Données personnelles couvertes</h3>
-        <p class="mesure-sous">397 entités, 148 documents (graine 42). Plus haut est mieux.</p>
+        <p class="mesure-sous">383 entités, 148 documents (graine 42). Plus haut est mieux.</p>
         <ul class="barres">
           <li class="ecluse"><span>Écluse</span><span class="piste"><span style="--w:100%"></span></span><span class="valeur">100 %</span></li>
-          <li><span>Presidio, en français</span><span class="piste"><span style="--w:70%"></span></span><span class="valeur">70 %</span></li>
-          <li><span>Presidio, par défaut</span><span class="piste"><span style="--w:53%"></span></span><span class="valeur">53 %</span></li>
+          <li><span>Presidio, en français</span><span class="piste"><span style="--w:68%"></span></span><span class="valeur">68 %</span></li>
+          <li><span>Presidio, par défaut</span><span class="piste"><span style="--w:54%"></span></span><span class="valeur">54 %</span></li>
           <li><span>EDS-Pseudo (règles)</span><span class="piste"><span style="--w:52%"></span></span><span class="valeur">52 %</span></li>
-          <li><span>spaCy, français seul</span><span class="piste"><span style="--w:47%"></span></span><span class="valeur">47 %</span></li>
+          <li><span>spaCy, français seul</span><span class="piste"><span style="--w:43%"></span></span><span class="valeur">43 %</span></li>
         </ul>
         <figcaption class="reserve">
           <strong>Réserve.</strong> Petit échantillon, annoté par le projet
@@ -1064,7 +1064,7 @@
           caractères sont sous une détection, quel que soit le type. Les
           détecteurs d'Écluse ont été écrits en regardant ces gabarits : sur
           des textes réels, les écarts seraient différents.
-          <strong>Mesuré</strong> le 23 novembre 2026.
+          <strong>Mesuré</strong> en décembre 2026 (<code>bench/COMPARATIF.md</code>).
         </figcaption>
       </figure>
 
@@ -1072,18 +1072,17 @@
         <h3>Documents sans donnée personnelle masqués à tort</h3>
         <p class="mesure-sous">480 documents du soin et du social, aucune donnée personnelle. Plus bas est mieux.</p>
         <ul class="barres">
-          <li class="ecluse"><span>Écluse</span><span class="piste"><span style="--w:3%"></span></span><span class="valeur">3 %</span></li>
+          <li class="ecluse"><span>Écluse</span><span class="piste"><span style="--w:2%"></span></span><span class="valeur">2 %</span></li>
           <li><span>EDS-Pseudo (règles)</span><span class="piste"><span style="--w:54%"></span></span><span class="valeur">54 %</span></li>
           <li><span>Presidio, par défaut</span><span class="piste"><span style="--w:93%"></span></span><span class="valeur">93 %</span></li>
           <li><span>Presidio, en français</span><span class="piste"><span style="--w:95%"></span></span><span class="valeur">95 %</span></li>
           <li><span>spaCy, français seul</span><span class="piste"><span style="--w:100%"></span></span><span class="valeur">100 %</span></li>
         </ul>
         <figcaption class="reserve">
-          <strong>Réserve.</strong> 3 % n'est pas 0 : Écluse masque encore à
-          tort des noms d'établissements (16 documents sur 480) et, sur 200 000
-          documents du même type, 3,98 % des documents. Corpus fabriqué par le
-          projet. <strong>Mesuré</strong> le 23 novembre 2026 (480 documents) et
-          le 24 novembre 2026 (200 000).
+          <strong>Réserve.</strong> 2 % n'est pas 0 : Écluse masque encore à
+          tort 11 documents sur 480, des mots pris pour des noms. Corpus
+          fabriqué par le projet. <strong>Mesuré</strong> en décembre 2026
+          (<code>bench/COMPARATIF.md</code>).
         </figcaption>
       </figure>
     </div>
