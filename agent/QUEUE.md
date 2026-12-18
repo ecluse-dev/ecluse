@@ -812,8 +812,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-742 | code | Ingestion : plafond sur la longueur du texte extrait, refus `archive_trop_dense` au-delà (constat 2 de la mesure P2-730) (décision 180) | P2-730 | fusionnée |
 | P2-743 | code | Ingestion : refus d'une archive dont l'entrée lue (`word/document.xml`, `content.xml`) figure en double (constat 3 de la mesure P2-730) (décision 180) | P2-730 | fusionnée |
 | P2-744 | code | Journal d'audit : les refus d'ingestion pour préfixe XML non standard, CDATA et entité XML déclarée sont journalisés `unreadable` et non `other` (code posé dans les extracteurs docx et odt) (suite de P2-733) (décision 181) | P2-733 | à faire |
-| P2-745 | mesure | Rejouer le script de démo sur main après P2-732 : chaque étape conforme ou écart, et chaque avertissement d'ingestion vérifié sur un docx avec en-tête, un odt avec en-tête, un docx vide et un PDF avec métadonnées ; ne rien corriger (décision 181) | P2-732 | à faire |
+| P2-745 | mesure | Rejouer le script de démo sur main après P2-732 : chaque étape conforme ou écart, et chaque avertissement d'ingestion vérifié sur un docx avec en-tête, un odt avec en-tête, un docx vide et un PDF avec métadonnées ; ne rien corriger (décision 181) | P2-732 | fusionnée |
 | P2-746 | mesure | Relire LIMITES.md contre main : pour chaque limite affirmée, dire si elle est toujours vraie, corrigée depuis, ou à reformuler, avec la PR ou le test qui le montre ; ne rien corriger (décision 181) | — | à faire |
+| P2-747 | code | Démo : les avertissements d'ingestion et « Fichier chargé » s'effacent dès que le texte change (saisie ou exemple chargé) ; le sélecteur de fichier accepte aussi `.odt` et `.pdf` ; ligne 2:30 du README reformulée (écarts E1 à E3 de la mesure P2-745) (décision 182) | P2-745 | à faire |
+| P2-748 | mesure | Rejouer `bench/sonde_depots_hostiles.py` (graine de P2-730) sur main après P2-741 à P2-743 : nombre de dépôts hors seuil avant et après, et tout dépôt encore hors seuil isolé ; ne rien corriger (décision 182) | P2-743 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5114,4 +5116,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-745 (agent A ; mesure) : fini quand chaque étape du script est listée « conforme » ou avec l'écart (capture texte), et que les quatre fichiers d'essai donnent chacun l'avertissement attendu dans la page.
 - P2-746 (agent A ; mesure) : fini quand chaque section de LIMITES.md a un verdict (toujours vrai, corrigé, à reformuler) avec sa preuve, et qu'au plus trois propositions de tâches de documentation en découlent.
+
+### P2-747 et P2-748 (décision 182)
+
+- P2-747 (agent A ; `packages/ecluse_demo/web/index.html`, `packages/ecluse_demo/README.md`, un test de la démo) : fini quand charger un docx avec en-tête puis un exemple, ou modifier le texte à la main, efface l'avertissement et la ligne « Fichier chargé », que le sélecteur propose `.odt` et `.pdf`, et que le README ne promet plus « 0 jeton non restauré ».
+- P2-748 (agent C ; mesure) : fini quand les 558 dépôts de P2-730 sont rejoués avec la même graine, avec le tableau avant/après des dépôts hors seuil (2 s, 256 Mio).
 

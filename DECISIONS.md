@@ -2561,3 +2561,9 @@ restent révisables par le mainteneur.
 181. **18 décembre, 17 h (décision du pilote, révisable).**
     - Fusionnées : #1181 (P2-732, la démo renvoie et affiche les avertissements d'ingestion ; test de coût instable rejoué une fois), #1179 (P2-733, entité XML déclarée refusée, acceptée telle quelle : elle remplit le « Fini quand », le code de journal suit en P2-744), #1177 (P2-731) et #1178 (P2-734) : LIMITES.md décrit les trois fuites ouvertes des règles de noms (troisième mot, nom d'épouse, noms coordonnés par « / »).
     - Agent A : P2-745 (contrôle final de la démo avec les avertissements) et P2-746 (relecture de LIMITES.md contre main, pour qu'aucune limite promise à un client ne soit périmée).
+
+182. **18 décembre, 19 h (décision du pilote, révisable).**
+    - Fusionnées : #1182 (P2-741, sonde : rien de bloquant), #1183 (P2-742), #1185 (P2-743), #1186 (P2-736, neuf jeux témoins de noms dans la garde de couverture).
+    - Mesure P2-745 close (#1189) : les quatre avertissements d'ingestion s'affichent comme prévu, sans contenu du fichier. Trois écarts de finition (avertissement qui reste après un changement de texte, sélecteur sans `.odt` ni `.pdf`, une ligne du README) corrigés par P2-747 (agent A).
+    - Agent C : P2-748, contrôle des dépôts hostiles après les trois corrections.
+
