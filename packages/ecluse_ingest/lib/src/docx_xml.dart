@@ -26,6 +26,30 @@ library;
 
 import 'zip_guard.dart';
 
+/// Nombre maximal de balises (ouvrantes, fermantes, vides, commentaires) du XML
+/// lu dans un `.docx` ou un `.odt` (P2-755).
+///
+/// Pourquoi un plafond de plus : le coût de lecture suit le nombre de balises,
+/// pas la longueur du texte. Un million de paragraphes d'une lettre tient dans
+/// 99 ko, donne un texte court, et gelait la démo 10 à 16 s (mesure P2-748).
+/// 500 000 : la plus haute valeur ronde qui refuse les douze dépôts de cette
+/// mesure, dont le plus léger porte 500 000 éléments vides. Un long document
+/// ordinaire reste en dessous : 500 pages d'une mise en forme par ligne en
+/// comptent 240 000.
+const int maxSafeXmlTags = 500000;
+
+/// Vrai si [xml], encore en octets, porte plus de [maxSafeXmlTags] balises.
+///
+/// Compte les « < » : dans un texte XML, ce caractère s'écrit `&lt;`. Une seule
+/// passe sur les octets, avant le décodage et tout autre parcours.
+bool tropDeBalises(List<int> xml) {
+  var balises = 0;
+  for (final octet in xml) {
+    if (octet == 0x3C && ++balises > maxSafeXmlTags) return true;
+  }
+  return false;
+}
+
 final RegExp _tagPattern = RegExp('<[^<>]*>');
 final RegExp _entityPattern =
     RegExp('&(#x[0-9A-Fa-f]+|#[0-9]+|amp|lt|gt|quot|apos);');
