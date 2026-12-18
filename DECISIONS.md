@@ -2534,3 +2534,8 @@ restent révisables par le mainteneur.
     - #1154 (P2-715) : premier verdict « bloquant » (un conjoint écrit « prénom + nom » derrière « épouse » ou « ep. » garde son nom en clair). Reprise par l'agent B sur sa branche, en premier.
     - P2-727 (agent A) : la fuite ouverte de P2-714 est décrite dans LIMITES.md.
 
+176. **18 décembre, 11 h 15 (décision du pilote, révisable).**
+    - #1159 (P2-719) fusionnée après reprise : aucun compte de refus masqué ne se déduit plus du total dans l'énumération versionnée ; `changements_de_moteur` masqué sous le seuil.
+    - #1155 (P2-716) : premier verdict « bloquant » (64 régressions : « nom / prénom nom » laisse en clair un patronyme masqué sur main, et un nom suivi de « / » et d'un établissement, d'une adresse, d'une commune ou d'une plaque laisse en clair la fin de cette entité). Reprise par l'agent B sur sa branche, après celle de #1154.
+    - Agent A : P2-728 (tableau de bord régénéré après les fusions du jour).
+
