@@ -822,6 +822,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-752 | code | Fuite : « Prof. » et « Prof » devant un nom laissent le nom en clair, alors que « Dr », « Pr », « Mgr », « Me », « Professeur » sont masqués ; ajouter ces titres (constat de la mesure P2-746) (décision 183) | — | à faire |
 | P2-753 | code | Fuite partielle : les lettres vietnamiennes (ư, ơ et voisines) coupent un mot, « Nguyễn Thị Hương » laisse « ương » en clair ; traiter toutes les lettres Unicode comme des lettres dans les détecteurs de noms (constat de la mesure P2-746) (décision 183) | — | à faire |
 | P2-754 | code | Règle 4 : un tableau dont la première ligne de données n'a pas la largeur de l'en-tête laisse nom et prénom en clair sans refus ; le refuser avec un motif comme les autres tableaux ambigus (constat de la mesure P2-746) (décision 183) | — | à faire |
+| P2-755 | code | DOCX et ODT : plafond sur le nombre d'éléments XML du document lu, refus `archive_trop_dense` au-delà, avant tout parcours coûteux (cause A de la mesure P2-748 : 12 dépôts de 2 à 16 s) (décision 184) | P2-748 | à faire |
+| P2-756 | code | Démo : un `.txt` dont la part de caractères de contrôle dépasse un seuil est refusé avec un motif fixe avant d'être renvoyé en JSON (cause C de la mesure P2-748 : 330 Mio) (décision 184) | P2-748 | à faire |
+| P2-757 | doc | README de la démo : section « Questions qu'un DPO posera » (où vont les données, ce qui est gardé, ce qui n'est pas lu, ce qu'Écluse ne garantit pas), chaque réponse renvoyant à la section de LIMITES.md ou au test qui la prouve, sans aucune promesse au-delà (décision 184) | P2-751 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5134,4 +5137,10 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-752 (agent B ; liste des titres du détecteur de noms, tests) : test d'abord (« Le Prof. Dubois passe. », « le prof Dubois », en minuscules, casse de phrase et capitales) ; fini quand le nom est masqué dans ces formes, garde de couverture à 0 document moins masqué, et le sur-masquage de « prof » nom commun mesuré et déclaré.
 - P2-753 (agent B ; classes de lettres des détecteurs de noms dans `packages/ecluse_redact/`, tests) : test d'abord sur des noms inventés portant ư, ơ, ă, đ et des lettres combinées ; fini quand aucun fragment de nom ne reste en clair sur ces tests, garde de couverture à 0 document moins masqué.
 - P2-754 (agent C ; détection de tableaux dans `packages/ecluse_redact/`, tests) : test d'abord ; fini quand un tableau à première ligne irrégulière est refusé avec un motif fixe, sans valeur dans le message, et que les tableaux réguliers restent traités.
+
+### P2-755 à P2-757 (décision 184)
+
+- P2-755 (agent C ; `packages/ecluse_ingest/lib/src/docx_extractor.dart`, `odt_extractor.dart`, `docx_xml.dart` si besoin, tests) : fini quand les 12 dépôts de cause A de `agent/specs/P2-748.md` sont refusés en moins de 2 s par un message fixe, et que tous les documents du banc restent lus.
+- P2-756 (agent C ; `packages/ecluse_demo/lib/src/server.dart` ou `packages/ecluse_ingest/lib/src/`, tests) : fini quand le dépôt de cause C reste sous 256 Mio de hausse, que le seuil est justifié dans le code, et que les `.txt` du banc restent lus.
+- P2-757 (agent A ; `packages/ecluse_demo/README.md`) : fini quand chaque réponse cite sa source dans le dépôt (section de LIMITES.md, test, mesure), qu'aucune réponse n'affirme une garantie absente de LIMITES.md, et qu'aucun nom de prospect n'apparaît.
 
