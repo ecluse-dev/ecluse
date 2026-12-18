@@ -223,17 +223,36 @@ final class NameDetector implements EntityDetector {
   /// elles, « Dr A. Faure » masquait l'initiale et laissait « Faure ».
   static const String _initiales = '[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)*$_h+';
 
+  /// Civilités et titres sauf « Prof » (voir [_civProf]).
+  static const String _civGenerale = 'M\\.|$_civSansM';
+
+  /// Les mêmes sans « M. », qui peut être une initiale (« Mme M.-C. Roux »).
+  static const String _civSansM =
+      r'Mrs\.?|Mr\.?|Ms\.?|Mme\.?|Mlle\.?|Mademoiselle|Monsieur|Madame|Mgr|'
+      r'[Aa]bbé|Dre\.?|Dr\.?|Docteure|Docteur|Pr\.?|Professeure|Professeur|Maître|'
+      r'Maitre|Me|'
+      // P2-69 : formes abrégées et en majuscules, minuscules du dialogue.
+      r'Mdme\.?|Melle\.?|MME|MLLE|MR|MONSIEUR|MADAME|MADEMOISELLE|DOCTEUR|PROFESSEUR|'
+      r'[mM]onsieur|[mM]adame|[mM]ademoiselle|docteur|docteure|doctoresse|'
+      r'professeur|professeure';
+
+  /// P2-752 : « Prof. » et « Prof » comme « Pr » (nom capitalisé derrière).
+  /// Séparés des autres : « prof » est aussi un nom commun, souvent en fin de
+  /// ligne (« Métier : prof⏎Tél… », « Nom : X Prof⏎Prénom : »). Seuls des blancs
+  /// le séparent du nom, jamais un saut de ligne, sinon la ligne suivante
+  /// serait prise pour un nom (reprise, verdict bloquant de la sonde).
+  static const String _civProf = r'Prof\.?|PROF\.?|prof\.?';
+
+  /// Un mot qui est lui-même une civilité ne fait jamais partie d'un nom
+  /// (« Prof. Dr. Quenelle », « Prof Zorglub Quenelle Mme Tarte ») : la
+  /// civilité suivante ouvre son propre nom, que la règle masque à son tour.
+  /// Au premier mot, seulement derrière « Prof » : derrière les autres titres,
+  /// « Monsieur Dr Paul.Dr@… » (P2-369) garde son comportement.
+  static const String _pasUneCivilite =
+      '(?!(?:$_civSansM|$_civProf)(?![\\wÀ-ÿ]))';
+
   static final RegExp _civility = RegExp(
-    r'\b(?:M\.|Mrs\.?|Mr\.?|Ms\.?|Mme\.?|Mlle\.?|Mademoiselle|Monsieur|Madame|Mgr|'
-    r'[Aa]bbé|Dre\.?|Dr\.?|Docteure|Docteur|Pr\.?|Professeure|Professeur|Maître|'
-    r'Maitre|Me|'
-    // P2-752 : « Prof. » et « Prof » comme « Pr » (nom capitalisé derrière).
-    r'Prof\.?|PROF\.?|prof\.?|'
-    // P2-69 : formes abrégées et en majuscules, minuscules du dialogue.
-    r'Mdme\.?|Melle\.?|MME|MLLE|MR|MONSIEUR|MADAME|MADEMOISELLE|DOCTEUR|PROFESSEUR|'
-    r'[mM]onsieur|[mM]adame|[mM]ademoiselle|docteur|docteure|doctoresse|'
-    r'professeur|professeure)'
-    '$_blancOuSaut'
+    '\\b(?:(?:$_civGenerale)$_blancOuSaut|(?:$_civProf)$_h+$_pasUneCivilite)'
     // Une fonction (« Madame la Directrice ») ou un statut (« Mme Décédée ») n'est
     // pas un nom (P2-77) ; « de la Fontaine » reste un nom.
     '(?!(?:le|la|les)[ \\t]|(?:$_statutsAlt)(?![\\wÀ-ÿ]))'
@@ -242,6 +261,7 @@ final class NameDetector implements EntityDetector {
     // Un mot-clé d'établissement n'est jamais un patronyme (voir
     // `etablissementKeywords`).
     '(?!(?:${etablissementKeywords.join('|')})\\b)'
+    '$_pasUneCivilite'
     '$_unite){0,2})',
   );
 

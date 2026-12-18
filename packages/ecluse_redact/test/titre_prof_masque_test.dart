@@ -37,4 +37,48 @@ void main() {
       expect(r.maskedText, texte, reason: r.maskedText);
     });
   }
+
+  // Reprise (décision 185, verdict bloquant de la sonde) : ce que `main`
+  // masquait doit rester masqué. Liste de couples texte → valeurs qui ne
+  // doivent plus apparaître en clair.
+  const repris = <String, List<String>>{
+    'Prof. Dr. Zorglub Quenelle': ['Quenelle', 'Zorglub'],
+    'Adressé par le Prof. Dr. Quenelle, cardiologue.': ['Quenelle'],
+    'Prof. Mme. Quenelle': ['Quenelle'],
+    'Prof. Pr. Le Gall': ['Gall'],
+    'Profession : Prof\nDr. Quenelle, médecin traitant': ['Quenelle'],
+    'Profession prof\nDr. Quenelle, médecin traitant': ['Quenelle'],
+    'Nom : Quenelle Prof\nPrénom : Zorglub': ['Quenelle', 'Zorglub'],
+    'Nom : QUENELLE Prof.\nPrénom : Sophie': ['QUENELLE', 'Sophie'],
+    'Vus : Prof Zorglub Quenelle Mme Tarte ce matin.': ['Quenelle', 'Tarte'],
+    'Vus : Prof Zorglub Quenelle Dr Tarte ce matin.': ['Quenelle', 'Tarte'],
+    'Vus : Prof Quenelle Zorglub Monsieur Tarte ce matin.': [
+      'Quenelle',
+      'Tarte'
+    ],
+    'Vus : Prof Quenelle Dr. Tarte ce matin.': ['Quenelle', 'Tarte'],
+    'Vus : Prof Quenelle\tDr. Tarte ce matin.': ['Quenelle', 'Tarte'],
+  };
+  repris.forEach((texte, valeurs) {
+    test('repris, rien en clair : ${texte.replaceAll('\n', '⏎')}', () async {
+      final r = await Ecluse.redact(texte);
+      for (final v in valeurs) {
+        expect(r.maskedText, isNot(contains(v)), reason: r.maskedText);
+      }
+      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+    });
+  });
+
+  // Faux positifs de la sonde : « prof » en fin de ligne ne prend pas la ligne
+  // suivante pour un nom.
+  const intactsLigne = [
+    'Elle est prof\nAucun traitement en cours.',
+    'Le métier est prof\nSituation familiale : célibataire',
+  ];
+  for (final texte in intactsLigne) {
+    test('fin de ligne intacte : ${texte.replaceAll('\n', '⏎')}', () async {
+      final r = await Ecluse.redact(texte);
+      expect(r.maskedText, texte, reason: r.maskedText);
+    });
+  }
 }
