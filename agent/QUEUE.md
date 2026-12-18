@@ -795,6 +795,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-725 | code | Versionner le `pubspec.lock` de la racine (retirer son exclusion de `.gitignore`) pour figer les versions des paquets exécutés (constat D1 de l'audit P2-724) (décision 175) | P2-724 | à faire |
 | P2-726 | code | Fixer les versions Python du banc dans `bench/requirements.txt` (constat D2 de l'audit P2-724) (décision 175) | P2-724 | à faire |
 | P2-727 | doc | LIMITES.md : décrire la fuite ouverte d'un nom de trois mots derrière « dossier de » (troisième mot en clair, mesure P2-705, correction P2-714 reportée), avec un exemple synthétique et le taux mesuré (décision 175) | P2-705 | à faire |
+| P2-728 | mesure | Régénérer la partie « Valeurs courantes contrôlées » de `bench/ETAT.md` après les fusions du 18 décembre ; expliquer chaque valeur changée par la PR qui l'a causée ; cette fiche autorise expressément la modification de `bench/ETAT.md` (décision 176) | P2-727 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5059,4 +5060,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-725 (agent C ; `.gitignore`, `pubspec.lock` à la racine) : fini quand `dart pub get --enforce-lockfile` réussit sur un clone neuf et que la CI reste verte. Aucune version n'est changée par rapport à la résolution actuelle.
 - P2-726 (agent C ; `bench/requirements.txt`) : fini quand chaque paquet a une version exacte, que deux installations sous la même version de Python donnent la même liste, et que les tests du banc passent.
 - P2-727 (agent A ; `LIMITES.md`) : fini quand la fuite est décrite en une entrée (forme, taux mesuré sur `Ecluse.redact`, exemple inventé, raison du report), sans promettre de date de correction.
+
+### P2-728 (décision 176)
+
+- P2-728 (agent A ; `bench/ETAT.md` seulement) : fini quand `python3 bench/controle_etat.py etat.log bench/ETAT.md` sort avec le code 0 et que chaque valeur changée est rattachée à une PR fusionnée ; tout chiffre de fuite qui monte est signalé en tête de la PR.
 
