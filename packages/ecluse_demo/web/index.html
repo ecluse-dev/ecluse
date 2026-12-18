@@ -1105,12 +1105,15 @@
     dateNaissance: 'dates de naissance', adresse: 'adresses',
     telephone: 'téléphones', email: 'emails',
     etablissement: 'établissements',
+    ins: 'INS', maladieRare: 'maladies rares',
   };
 
   // Singulier des libellés du compteur (« 1 nom », pas « 1 noms »).
   const TYPE_LABELS_UN = {
+    nir: 'NIR', rpps: 'RPPS', iban: 'IBAN',
     nom: 'nom', dateNaissance: 'date de naissance', adresse: 'adresse',
     telephone: 'téléphone', email: 'email', etablissement: 'établissement',
+    ins: 'INS', maladieRare: 'maladie rare',
   };
 
   let samples = [];
@@ -1532,7 +1535,7 @@
     for (const e of sorted) {
       html += escapeHtml(text.slice(cursor, e.start));
       const cls = 'tag-' + normalizeType(e.type);
-      const title = `${e.type} · confiance ${e.confidence}`;
+      const title = `${TYPE_LABELS_UN[e.type] || e.type} · confiance ${e.confidence}`;
       html += `<mark class="${cls}" title="${escapeHtml(title)}">` +
         `${escapeHtml(text.slice(e.start, e.end))}</mark>`;
       cursor = e.end;
