@@ -2528,3 +2528,9 @@ restent révisables par le mainteneur.
     - #1153 (P2-714) fermée, P2-714 reportée : second verdict « bloquant » de la sonde (un nom entier part en clair devant une voie sans numéro ou un IBAN, un numéro suivant est entamé, un patronyme repris seul reste en clair). La fuite mesurée par P2-705 (troisième mot d'un nom derrière « dossier de ») reste ouverte et inscrite dans LIMITES.md par P2-723 ou la prochaine tâche de documentation.
     - #1159 (P2-719) : l'agent C demande l'autorisation de modifier une assertion de `rapport_dpo_lisible_test.dart` qui figeait le masquage complémentaire déductible. Accordée : ce test protégeait le défaut que la fiche corrige. L'agent C reprend #1159 sur sa branche, en premier.
 
+175. **18 décembre, 10 h (décision du pilote, révisable).**
+    - Fusionnées : #1163 (P2-722), #1164 (P2-723).
+    - Mesure P2-724 close (#1161) : aucun avis de sécurité ni incompatibilité de licence sur les versions résolues le 18 décembre, mais rien n'est figé. P2-725 et P2-726 (agent C) figent les versions. Le constat sur la CI (action tierce suivie sur une branche mobile) relève d'une zone interdite aux agents : il est signalé au mainteneur.
+    - #1154 (P2-715) : premier verdict « bloquant » (un conjoint écrit « prénom + nom » derrière « épouse » ou « ep. » garde son nom en clair). Reprise par l'agent B sur sa branche, en premier.
+    - P2-727 (agent A) : la fuite ouverte de P2-714 est décrite dans LIMITES.md.
+
