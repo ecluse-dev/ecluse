@@ -169,7 +169,7 @@ les boutons de la page ; deux étapes demandent autre chose qu'un exemple.
 |---|---|---|---|
 | 0:30, 1:00, 1:45, 2:30 | « Contrat de travail » | noms, adresse, date de naissance, NIR, RPPS, IBAN, téléphone, e-mail, établissements ; aucun avertissement | — |
 | 1:45 (avertissement) | « Note de liaison (clé fausse, espacements irréguliers) » | « identifiant à clé invalide masqué : à vérifier » | l'avertissement « Un secret a été masqué » et celui du texte sans majuscule n'apparaissent sur aucun exemple : les montrer avec un texte tapé à la main (voir l'étape) |
-| 2:30 (jeton non restauré) | n'importe lequel | le mode répétition par défaut recopie les jetons intacts : « 0 jeton non restauré » | démarrer le serveur avec `ECLUSE_DEMO_REPETITION=jeton-altere` ; la page écrit alors « 1 jeton non restauré » |
+| 2:30 (jeton non restauré) | n'importe lequel | le mode répétition par défaut recopie les jetons intacts : la page n'écrit aucune ligne « jeton non restauré » (elle n'écrit rien quand il n'y en a aucun) | démarrer le serveur avec `ECLUSE_DEMO_REPETITION=jeton-altere` ; la page écrit alors « 1 jeton non restauré » |
 | 3:15 | « Contrat de travail » | cases grisées (NIR, RPPS, IBAN), noms à décocher | — |
 | 4:00 | « Contrat de travail » | « faible (environ … personnes partagent ces indices) », indice « lieu » | les lignes « Pathologies restées visibles » et « généralisations possibles » n'apparaissent sur aucun exemple : texte tapé à la main (voir l'étape) |
 
