@@ -37,9 +37,15 @@ IngestResult ingestOdt(List<int> bytes,
     );
   }
 
+  // `Archive` ne garde que la dernière de deux entrées du même nom : le
+  // doublon n'est visible que pendant la lecture du répertoire (P2-743). La
+  // casse est ignorée : d'autres lecteurs peuvent tenir ces noms pour égaux.
+  var entreesLues = 0;
   final Archive archive;
   try {
-    archive = ZipDecoder().decodeBytes(bytes);
+    archive = ZipDecoder().decodeBytes(bytes, callback: (entree) {
+      if (entree.name.toLowerCase() == 'content.xml') entreesLues++;
+    });
   } catch (error) {
     return refusArchive('.odt', error);
   }
@@ -84,6 +90,13 @@ IngestResult ingestOdt(List<int> bytes,
     return const IngestRefused(
       'Fichier .odt invalide : type MIME OpenDocument absent ou '
       'incorrect (fichier refusé).',
+    );
+  }
+
+  if (entreesLues > 1) {
+    return const IngestRefused(
+      'Fichier .odt refusé : « content.xml » figure plusieurs fois dans '
+      "l'archive (contenu ambigu).",
     );
   }
 
