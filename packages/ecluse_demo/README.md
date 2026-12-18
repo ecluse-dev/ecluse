@@ -150,7 +150,7 @@ promettre, liste de vérification avant rendez-vous.
 
 Lecture à voix haute : **les phrases en citation** sont dites telles quelles,
 **les indications en italique** sont des gestes, jamais lues. Les phrases
-dites font environ 420 mots (comptés sur les citations), soit moins de 3
+dites font environ 410 mots (comptés sur les citations), soit moins de 3
 minutes à 150 mots par minute (débit de lecture à voix haute en français) ; le
 reste des 5 minutes sert aux clics, aux regards sur l'écran et aux questions. Données synthétiques seulement, aucun nom de prospect ni de
 structure (décision 147). Le tableau minuté plus court est dans
@@ -160,6 +160,18 @@ Avant de commencer : la ligne en haut de la page doit dire « Référence
 chargée : prénoms INSEE, maladies rares, risque. » Si elle affiche « ⚠
 Référence absente », **ne pas montrer la démo**. En mode répétition, le
 bandeau « MODE RÉPÉTITION » doit être visible.
+
+Quel exemple montre quoi (rejoué sur `main`, mode répétition, P2-712) : le
+script ne dit rien qu'un exemple nommé ne montre pas. Les sept exemples sont
+les boutons de la page ; deux étapes demandent autre chose qu'un exemple.
+
+| Étape | Exemple à charger | Ce qu'il montre | Autre chose à prévoir |
+|---|---|---|---|
+| 0:30, 1:00, 1:45, 2:30 | « Contrat de travail » | noms, adresse, date de naissance, NIR, RPPS, IBAN, téléphone, e-mail, établissements ; aucun avertissement | — |
+| 1:45 (avertissement) | « Note de liaison (clé fausse, espacements irréguliers) » | « identifiant à clé invalide masqué : à vérifier » | l'avertissement « Un secret a été masqué » et celui du texte sans majuscule n'apparaissent sur aucun exemple : les montrer avec un texte tapé à la main (voir l'étape) |
+| 2:30 (jeton non restauré) | n'importe lequel | le mode répétition par défaut recopie les jetons intacts : « 0 jeton non restauré » | démarrer le serveur avec `ECLUSE_DEMO_REPETITION=jeton-altere` ; la page écrit alors « 1 jeton non restauré » |
+| 3:15 | « Contrat de travail » | cases grisées (NIR, RPPS, IBAN), noms à décocher | — |
+| 4:00 | « Contrat de travail » | « faible (environ … personnes partagent ces indices) », indice « lieu » | les lignes « Pathologies restées visibles » et « généralisations possibles » n'apparaissent sur aucun exemple : texte tapé à la main (voir l'étape) |
 
 **0:00 — Ouverture** *(page vide)*
 
@@ -174,10 +186,10 @@ bandeau « MODE RÉPÉTITION » doit être visible.
 > « Ici, la réponse est simulée localement : ce n'est pas une IA. Je ne
 > commenterai pas son contenu, seulement le trajet. »
 
-**0:30 — Un document** *(charger « Note de transmission »)*
+**0:30 — Un document** *(charger « Contrat de travail »)*
 
-> « Un document de travail, entièrement inventé : des noms, une date de
-> naissance, des identifiants. »
+> « Un document de travail, entièrement inventé : des noms, une adresse, une
+> date de naissance, des identifiants. »
 
 **1:00 — Un seul bouton** *(interrupteur « Vérifier avant d'envoyer »
 désactivé, cliquer « Envoyer à l'IA »)*
@@ -193,33 +205,50 @@ désactivé, cliquer « Envoyer à l'IA »)*
 > détection des noms est moins sûre. Un nom reste une estimation. Un numéro de
 > sécurité sociale à clé valide, c'est presque certain ; un nom, non. »
 
-**2:30 — La réponse, puis le texte restauré** *(panneaux 3 et 4)*
+*(Le « Contrat de travail » ne donne aucun avertissement. Pour en montrer un,
+charger « Note de liaison (clé fausse, espacements irréguliers) » : « identifiant
+à clé invalide masqué : à vérifier ». Pour le secret, coller un texte inventé
+comme « Voici le jeton de test : ghp_ suivi de 36 caractères » : « Un secret a
+été masqué (1 occurrence) ». Pour le texte sans majuscule, taper une phrase
+entièrement en minuscules : « Le texte ne contient aucune majuscule … ».)*
+
+**2:30 — La réponse, puis le texte restauré** *(panneaux 3 et 4 ; pour montrer
+un jeton non restauré, avoir démarré avec `ECLUSE_DEMO_REPETITION=jeton-altere`)*
 
 > « L'IA n'a jamais eu les vrais noms. Vous retrouvez votre texte avec les
 > vraies valeurs, restaurées ici, sur cette machine. Si l'IA abîme un jeton,
 > la page l'écrit : "jeton non restauré". Ça ne passe pas sous silence. »
 
-**3:15 — Garder la main** *(activer « Vérifier avant d'envoyer », « Envoyer »
-l'aperçu, décocher un nom)*
+**3:15 — Garder la main** *(sur « Contrat de travail » : activer « Vérifier avant
+d'envoyer », « Envoyer » l'aperçu, décocher un nom ; les cases du NIR, du RPPS
+et de l'IBAN sont grisées)*
 
 > « Pour qui veut garder la main : on voit chaque passage détecté, on peut en
 > retirer. Mais attention : décocher, c'est envoyer ce
 > passage en clair à l'IA. La page l'annonce avant l'envoi, avec le nombre. Et
 > un numéro de sécurité sociale ou un secret ne se décoche pas. »
 
-**4:00 — Le risque** *(encadré « Risque de ré-identification »)*
+**4:00 — Le risque** *(sur « Contrat de travail » : encadré « Risque de
+ré-identification », indice « lieu »)*
 
 > « Même sans nom, quelqu'un peut se reconnaître : un âge, un lieu, un métier.
 > Écluse estime combien de personnes partagent ces indices. C'est une
-> estimation, pas une garantie. Les pathologies restées visibles sont
-> signalées, pas comptées. »
+> estimation, pas une garantie. »
+
+*(Les pathologies restées visibles et les généralisations possibles
+n'apparaissent sur aucun exemple. Pour les montrer, coller un texte inventé :
+« Mme Lucie Martin, 78 ans, habite à Nantes, ancienne infirmière, suivie pour
+une maladie de Parkinson et un diabète. Son médecin traitant est le Dr Paul
+Giraud. » Dire alors : « Les pathologies restées visibles sont signalées, pas
+comptées. »)*
 
 **4:20 — Les mesures** *(section « Ce que disent les mesures »)*
 
 > « Ces chiffres viennent de textes inventés par le projet : ils disent ce que
 > fait chaque outil sur ces textes, pas sur les vôtres. Chaque chiffre a sa
-> réserve juste dessous. Par exemple, Écluse masque encore à tort des noms
-> d'établissements : "n'est pas 0", dit la page. »
+> réserve juste dessous. Par exemple, Écluse masque encore à tort des
+> documents qui ne contiennent aucune donnée personnelle : "n'est pas 0", dit
+> la page. »
 
 **4:40 — La trace** *(« Récapitulatif AIPD »)*
 
@@ -248,19 +277,26 @@ avec elle.
 | 5 | « N jeton(s) non restauré(s) » | même panneau | 2:30 |
 | 6 | « Décocher, c'est envoyer ce passage en clair à l'IA. » ; « Attention : N détection(s) refusée(s) (…) resteront en clair dans le texte envoyé au tiers. » ; bouton « Envoyer quand même (N en clair) » | aperçu | 3:15 |
 | 7 | « Risque de ré-identification (estimation, pas une garantie) » ; « aucun indice repéré … Ce n'est pas une garantie » ; « estimation haute » ; « Pathologies restées visibles (non comptées dans l'estimation) » ; « généralisations possibles, non appliquées » | encadré de risque | 4:00 |
-| 8 | « corpus synthétiques produits par le projet … pas sur les vôtres » et chaque « Réserve » (dont « 3 % n'est pas 0 ») | section « Ce que disent les mesures » | 4:20 |
+| 8 | « corpus synthétiques produits par le projet … pas sur les vôtres » et chaque « Réserve » (dont « n'est pas 0 ») | section « Ce que disent les mesures » | 4:20 |
 | 9 | « Session de démonstration … seuil d'agrégation abaissé à 1 … ni registre ni attestation » ; lien « Dossier de preuve (zip : rapport DPO, export AIPD imprimable, journal d'audit) » (P2-667) | bandeau d'export | 4:40 |
 | 10 | Option « Masquer les dates de naissance déduites d'un âge » : « Peut aussi masquer des dates qui ne sont pas des naissances. » | case à cocher et sa bulle, décochée par défaut | sur question seulement |
 | 11 | Encart « Ce qu'Écluse ne fait pas » (P2-668) : fuite résiduelle (« Écluse réduit le risque, il ne l'annule pas »), communes et lieux isolés en clair, images refusées (jamais lues), restauration « pas mesurée avec un vrai LLM » ; chaque ligne cite la section de `LIMITES.md` (texte, sans lien : la page ne charge aucune adresse externe) | en haut de la page, avant le texte à traiter et le bouton d'envoi, toujours visible | dès l'ouverture ; le script ne la lit pas encore |
 
-### Écarts à régler avant un rendez-vous (constatés en écrivant ce script)
+### Écarts connus avant un rendez-vous
 
-- La réserve de la mesure « masqués à tort » dit « 3 % » et « 16 documents sur
-  480 » ; `bench/COMPARATIF.md` publie **11/480 (2 %)** depuis #1015. Le script
-  ne cite pas le chiffre pour cette raison : à aligner dans `web/index.html`
-  (hors périmètre de P2-658).
-- Le même encart cite « 3,98 % » sur 200 000 documents : à revérifier contre
-  la mesure courante (`agent/specs/P2-285.md` en donne une variante à 1,03 %).
+Rejoués sur `main` le 18 décembre 2026 (mode répétition, P2-709 puis P2-712).
+
+- Les chiffres de la section « Ce que disent les mesures » sont ceux de
+  `bench/COMPARATIF.md` ; un test de la démo échoue si la page et la source
+  divergent (P2-710). Les libellés du compteur et de l'aperçu sont lisibles
+  pour les types des sept exemples (P2-711).
+- Un secret masqué fait écrire à la page « 1 jeton non restauré », même quand la
+  réponse simulée a recopié le jeton intact : le secret n'est volontairement
+  jamais restauré, mais le message laisse croire que l'IA a abîmé un jeton.
+  Constat de P2-709, laissé au mainteneur : ne pas commenter ce message devant
+  un client sans l'expliquer.
+- Le débit du script : les citations font environ 410 mots (P2-709 en avait compté
+  444 avant ce recalage), soit moins de 3 minutes à 150 mots par minute.
 
 ## Garanties
 
