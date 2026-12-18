@@ -825,6 +825,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-755 | code | DOCX et ODT : plafond sur le nombre d'éléments XML du document lu, refus `archive_trop_dense` au-delà, avant tout parcours coûteux (cause A de la mesure P2-748 : 12 dépôts de 2 à 16 s) (décision 184) | P2-748 | à faire |
 | P2-756 | code | Démo : un `.txt` dont la part de caractères de contrôle dépasse un seuil est refusé avec un motif fixe avant d'être renvoyé en JSON (cause C de la mesure P2-748 : 330 Mio) (décision 184) | P2-748 | à faire |
 | P2-757 | doc | README de la démo : section « Questions qu'un DPO posera » (où vont les données, ce qui est gardé, ce qui n'est pas lu, ce qu'Écluse ne garantit pas), chaque réponse renvoyant à la section de LIMITES.md ou au test qui la prouve, sans aucune promesse au-delà (décision 184) | P2-751 | à faire |
+| P2-758 | mesure | Latence de bout en bout de la démo (dépôt, aperçu, envoi simulé, restauration) sur des documents synthétiques de 1, 5, 20 et 50 pages en txt, docx et pdf ; médiane et pire cas sur 5 rejeux ; ne rien corriger (décision 185) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5143,4 +5144,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-755 (agent C ; `packages/ecluse_ingest/lib/src/docx_extractor.dart`, `odt_extractor.dart`, `docx_xml.dart` si besoin, tests) : fini quand les 12 dépôts de cause A de `agent/specs/P2-748.md` sont refusés en moins de 2 s par un message fixe, et que tous les documents du banc restent lus.
 - P2-756 (agent C ; `packages/ecluse_demo/lib/src/server.dart` ou `packages/ecluse_ingest/lib/src/`, tests) : fini quand le dépôt de cause C reste sous 256 Mio de hausse, que le seuil est justifié dans le code, et que les `.txt` du banc restent lus.
 - P2-757 (agent A ; `packages/ecluse_demo/README.md`) : fini quand chaque réponse cite sa source dans le dépôt (section de LIMITES.md, test, mesure), qu'aucune réponse n'affirme une garantie absente de LIMITES.md, et qu'aucun nom de prospect n'apparaît.
+
+### P2-758 (décision 185)
+
+- P2-758 (agent A ; mesure, graine explicite, réseau localhost seulement) : fini quand le tableau donne, pour chaque taille et chaque format, la médiane et le pire cas de chaque étape, et que toute étape au-delà de 5 s est isolée avec son générateur.
 
