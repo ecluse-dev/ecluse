@@ -84,7 +84,7 @@ void main() {
           '$_entete<w:p><w:pPr><w:jc w:val="a>b"/></w:pPr>'
               '<w:r><w:t>Texte.</w:t></w:r></w:p>$_fin',
       'DOCTYPE avec sous-ensemble interne': '<?xml version="1.0"?>'
-          '<!DOCTYPE w:document [<!ENTITY e "x">]>'
+          '<!DOCTYPE w:document [<!ELEMENT e ANY>]>'
           '${_entete.substring(_entete.indexOf('<w:document'))}$_p1$_fin',
     };
     for (final MapEntry(key: nom, value: xml) in lus.entries) {
