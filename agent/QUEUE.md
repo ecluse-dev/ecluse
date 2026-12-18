@@ -762,7 +762,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-692 | code | Rapport DPO lisible, rubrique des fichiers refusés : un compte par motif (`pdf_image`, `encrypted`, `unsupported_format`, `too_large`…) au lieu d'un total, sans valeur ni nom de fichier (décision 160) | P2-685 | fusionnée |
 | P2-693 | code | Motifs de refus d'ingestion restants : plafond de pages et archive trop dense en `too_large`, XML malformé et texte illisible en `unreadable`, au lieu de `other` (décision 160) | P2-685 | fusionnée |
 | P2-694 | mesure | Retrouver quelle fusion a fait passer la ligne GLOBAL « mise en page (P2-153) » d'ETAT de 1 671 à 1 687, et dire si le changement est attendu ou un défaut ; aucune correction (décision 160) | P2-685 | à faire |
-| P2-695 | code | Règle du nom derrière « me » (P2-676) : ne plus masquer les infinitifs courants (« me communiquer », « me fournir »), les fautes me/mes devant un nom commun ni « me » = mercredi, sans démasquer aucun patronyme INSEE (décision 136) ni rouvrir une fuite (faux positifs de la sonde de #1113) (décision 161) | P2-676 | à faire |
+| P2-695 | code | Règle du nom derrière « me » (P2-676) : ne plus masquer les infinitifs courants (« me communiquer », « me fournir »), les fautes me/mes devant un nom commun ni « me » = mercredi, sans démasquer aucun patronyme INSEE (décision 136) ni rouvrir une fuite (faux positifs de la sonde de #1113) (décision 161) | P2-676 | reportée (décision 170) |
 | P2-696 | code | Le refus « format non traité » ne cite l'extension que si elle figure dans une liste fermée d'extensions connues ; sinon message fixe, sans recopier le nom de fichier (constat 1 de l'audit P2-691) (décision 162) | P2-693 | fusionnée |
 | P2-697 | code | Le refus de préfixe XML non standard (docx, odt) ne recopie plus le préfixe lu dans le document, seulement le préfixe attendu (constat 2 de l'audit P2-691) (décision 162) | P2-693 | fusionnée |
 | P2-698 | mesure | Vérifier que la page de la démo affiche le motif de refus d'ingestion (`error`) en texte (`textContent`) et jamais en HTML ; rapporter, ne rien corriger (décision 162) | P2-693 | fusionnée |
@@ -772,7 +772,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-702 | code | La démo refuse aussi `Sec-Fetch-Site: same-site` (403) sur les deux téléchargements ; `same-origin`, `none` et l'en-tête absent restent à 200 (suite de P2-690) (décision 165) | P2-690 | fusionnée |
 | P2-703 | code | Test transversal : aucun motif de refus d'ingestion ne recopie l'entrée (nom, extension, noms d'entrées ZIP, contenu), pour chaque motif atteignable (suite de P2-696 et P2-697) (décision 165) | P2-697 | fusionnée |
 | P2-704 | mesure | Régénérer la partie « Valeurs courantes contrôlées » de `bench/ETAT.md` (23 écarts signalés par `controle_etat.py`) ; cette fiche autorise expressément la modification de `bench/ETAT.md` (décision 165) | P2-699 | fusionnée |
-| P2-705 | mesure | Mesurer la part laissée en clair derrière « dossier de » pour les noms à trois mots, « ep. » et les noms coordonnés ; un chiffre par forme, sans correction (décision 165) | P2-675 | à faire |
+| P2-705 | mesure | Mesurer la part laissée en clair derrière « dossier de » pour les noms à trois mots, « ep. » et les noms coordonnés ; un chiffre par forme, sans correction (décision 165) | P2-675 | fusionnée |
 | P2-706 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_reid/` et `packages/ecluse_reference/` : messages d'exception, toString, sorties console, sérialisations ; rapporter, ne rien corriger (décision 166) | — | fusionnée |
 | P2-707 | code | Généralisation d'un âge illisible refusée par un motif fixe, sans recopier la valeur (constat C1 de l'audit P2-706) (décision 167) | P2-706 | fusionnée |
 | P2-708 | code | `RaritySource.load` et le code Orphanet en double ne recopient plus le contenu du fichier : clé d'asset seule, et numéro de ligne pour le doublon (constats C2 et C3 de l'audit P2-706) (décision 167) | P2-706 | fusionnée |
@@ -781,6 +781,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-711 | code | Démo : libellés lisibles dans le compteur et l'aperçu (« maladie rare », « NIR », « INS »…), aucun type en camelCase affiché sur les 7 exemples (écart de la mesure P2-709) (décision 169) | P2-709 | à faire |
 | P2-712 | doc | Script de démo (README de la démo) recalé sur les exemples : chaque étape nomme l'exemple qui montre ce qu'elle dit (« Contrat de travail » pour NIR, cases grisées et risque) et le scénario `jeton-altere` pour le jeton non restauré (écart de la mesure P2-709) (décision 169) | P2-709 | à faire |
 | P2-713 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_lexique/` et `packages/ecluse_audit/` : messages d'exception, toString, sorties console, sérialisations ; rapporter, ne rien corriger (décision 169) | — | à faire |
+| P2-714 | code | Fuite : derrière « dossier de », un nom de trois mots (prénom + deux noms, ou prénom + nom + « de » + nom) laisse le troisième mot en clair (98 % des cas, mesure P2-705) : masquer tout le nom (décision 170) | P2-705 | à faire |
+| P2-715 | code | Fuite : « nom ep. nom » et « nom épouse nom » laissent le nom d'épouse en clair (100 % des cas, mesure P2-705) : masquer les deux noms (décision 170) | P2-705 | à faire |
+| P2-716 | code | Fuite : deux noms coordonnés par « / » sans prénom (« dossier de vasseur / perrot ») restent en clair (100 %, mesure P2-705) : masquer les deux (décision 170) | P2-705 | à faire |
+| P2-717 | code | Test transversal : aucune exception levée par `ecluse_reid` ni `ecluse_reference` ne recopie l'entrée (valeur, code, ligne de fichier), pour chaque entrée invalide atteignable (suite de P2-707 et P2-708) (décision 170) | P2-708 | à faire |
+| P2-718 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_core/` : exceptions des détecteurs, toString des entités détectées, sorties console ; rapporter, ne rien corriger (décision 170) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5014,4 +5019,10 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-711 (agent A ; `packages/ecluse_demo/web/index.html` ou la table de libellés de `packages/ecluse_demo/lib/`, test) : fini quand aucun identifiant de type brut n'est affiché dans le compteur ni dans l'aperçu des 7 exemples (test sur la table de libellés).
 - P2-712 (agent A ; `packages/ecluse_demo/README.md`) : fini quand chaque étape du script nomme un exemple qui la montre réellement, vérifié en rejouant la démo sur main.
 - P2-713 (agent C ; mesure) : fini quand chaque voie de sortie des deux paquets est listée avec son résultat, avec des marqueurs synthétiques, chaque constat avec une gravité et, s'il y a lieu, une proposition de tâche.
+
+### P2-714 à P2-718 (décision 170)
+
+- P2-714, P2-715, P2-716 (agent B ; `packages/ecluse_redact/lib/src/heuristics/nom_minuscules_detector.dart` et tests) : test d'abord, reprenant les cas de la mesure P2-705 (graine 42, minuscules, casse de phrase et capitales) ; fini quand la forme visée passe sous 1 % de cas avec un mot en clair sur `Ecluse.redact`, garde de couverture à 0 document moins masqué, et aucun mot suivant (verbe, date, numéro) avalé dans le jeton. Ces trois fiches masquent davantage, elles ne démasquent rien.
+- P2-717 (agent C ; un fichier de test nouveau par paquet) : fini quand chaque entrée invalide atteignable porte un marqueur inventé et qu'aucun message d'exception ne le contient, vert sur main.
+- P2-718 (agent C ; mesure) : fini quand chaque voie de sortie du paquet est listée avec son résultat, avec des marqueurs synthétiques, chaque constat avec une gravité et, s'il y a lieu, une proposition de tâche.
 
