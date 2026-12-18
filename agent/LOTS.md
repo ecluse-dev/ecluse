@@ -5,7 +5,7 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-757, P2-758, P2-694
+LOT : P2-758, P2-694
 VEILLE : oui
 AUTRE LOT (ne pas toucher) : B → P2-672 à P2-676 (packages/ecluse_core/, packages/ecluse_redact/) ; C → P2-681 à P2-683 (packages/ecluse_reference/)
 Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâches « premier client » dans le compte rendu.
@@ -21,7 +21,7 @@ Notes : REPRISE EN PREMIER de la PR #1109 (P2-675) sur sa branche (décision 159
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-754, P2-755, P2-756
+LOT : P2-754, P2-759
 NOTE DU PILOTE (décision 185) : REPRISE EN PREMIER de la PR #1199 (P2-754) sur sa branche : le refus ne doit jamais frapper un texte que main masquait entièrement. Chaque cas « REFUS SUR TEXTE DÉJÀ MASQUÉ » de la sonde et l'énumération de prose « nom, prénom, date de naissance » deviennent des tests qui passent sans refus ; seuls les tableaux qui laissaient un nom en clair sur main sont refusés.
 VEILLE : non
 AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src/rapport_dpo.dart, packages/ecluse_demo/, motifs de refus de packages/ecluse_ingest/) ; B → P2-672 à P2-676 (packages/ecluse_core/, packages/ecluse_redact/)

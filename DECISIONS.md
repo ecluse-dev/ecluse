@@ -2581,3 +2581,8 @@ restent révisables par le mainteneur.
     - #1199 (P2-754) : sonde « à arbitrer », aucune régression, mais le refus frappe des textes que main masquait déjà entièrement : une énumération de prose (« nom, prénom, date de naissance ») et des formulaires à étiquettes. Un refus bloque tout le document : refuser un courrier ordinaire rendrait l'outil inutilisable devant un client. Non fusionnée en l'état ; reprise par l'agent C pour que le refus ne joue que lorsque la première ligne de données a au moins deux colonnes séparées par le même séparateur que l'en-tête et qu'aucune ligne n'est de la prose ; les cas « REFUS SUR TEXTE DÉJÀ MASQUÉ » de la sonde deviennent des tests qui doivent passer sans refus.
     - Agent A : P2-758, latence de la démo selon la taille des documents.
 
+186. **19 décembre, 0 h 15 (décision du pilote, révisable).**
+    - Fusionnées : #1202 (P2-755, plus de 500 000 balises refusées), #1203 (P2-756, texte fait de plus de 10 % de caractères de contrôle refusé), #1204 (P2-757, « Questions qu'un DPO posera » dans le README de la démo, chaque réponse sourcée).
+    - #1198 (P2-752) et #1199 (P2-754) reprises par leurs agents, en attente de la sonde.
+    - Agent C : P2-759, contrôle des dépôts hostiles après P2-755 et P2-756.
+
