@@ -35,11 +35,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 ### Ce qu'Écluse ne détecte pas (limites de détection)
 
 - **Noms et adresses** : des heuristiques, pas des preuves. Un modèle local
-  a été mesuré et écarté. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance).
+  (un seul candidat mesuré) a été écarté (STOP de P2-90) ; le chantier est gelé,
+  rouvrable sur demande d'un client (`DECISIONS.md`). Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance).
 - **Nom de famille seul, sans civilité** : peut rester en clair à sa première
   mention, sauf derrière « le dossier de » (jusqu'à deux mots ; un nom de trois
   mots garde son troisième mot en clair, voir la
-  [fuite ouverte](#nom-de-trois-mots-derrière-dossier-de--le-troisième-mot-reste-en-clair-p2-727-décision-175)),
+  [fuite ouverte](#nom-de-trois-mots-derrière--dossier-de---le-troisième-mot-reste-en-clair-p2-727-décision-175)),
   « à la demande de », « l'entretien
   avec », devant « a confirmé » ou, depuis P2-613, devant « a » + participe
   (« Brisemotte a demandé… » : 100 % → 0 % en clair sur 80 phrases ; « …attendait
@@ -49,16 +50,17 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   et, sauf après « à la demande de », de noms de grandes villes masqués à tort,
   P2-228 ; après « à la demande de », seules les communes de 100 000 habitants et
   plus sont écartées, donc une ville plus petite y est masquée, P2-239). Voir [5.2.2](#522-noms-sans-civilité-et-titres) et [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
-- **Identifiants hors liste** : BIC, IBAN non français, secrets sans préfixe
-  connu, autres identifiants professionnels, numéro INS lui-même. Voir
+- **Identifiants hors liste** : BIC, IBAN hors espace SEPA (les IBAN de 38 pays
+  le sont depuis P2-62), secrets sans préfixe connu, autres identifiants professionnels, numéro INS lui-même. Voir
   [§ 2](#2-identifiants-non-couverts).
 - **Dates d'événement** (admission, rendez-vous, échéance, colonne « Date » nue
   d'un tableau) : en clair, par choix ; dans une petite structure, elles peuvent
   aider à ré-identifier une personne. Voir
   [5.2.12](#5212-relecture-indépendante--sur-masquages-coûts-et-fuites) (colonne « Date » nue, P2-473).
-- **Établissement médico-social écrit sans sigle** (« le foyer Les Tilleuls », « la clinique des Cerisiers »),
-  **sigle suivi d'un jour ou d'un qualificatif** (« CMP Lundi »), **commune homonyme d'un mot courant** : en clair
-  ou masqués à tort, mesurés. Voir
+- **Sigle d'établissement suivi d'un jour ou d'un qualificatif** (« CMP Lundi »), **commune
+  homonyme d'un mot courant** : en clair ou masqués à tort, mesurés. Un établissement écrit
+  sans sigle (« le foyer Les Tilleuls », « la clinique des Cerisiers ») est masqué depuis P2-487
+  (mesuré : 0 mot distinctif en clair sur 210 textes, P2-626). Voir
   [fusions des 9 et 10 décembre](#fusions-des-9-et-10-décembre-2026--ce-qui-reste-en-clair-p2-491-décision-95).
 - **Lieux isolés, professions, pathologies fréquentes** : en clair ; seules
   les maladies rares d'un catalogue fourni sont masquées. Voir
@@ -144,13 +146,15 @@ contient sont couverts par ce renvoi.
 1. **Deux niveaux de confiance.** Un `[NIR_1]` masqué est une quasi-certitude
    (clé de contrôle vérifiée) ; un `[NOM_1]` masqué est une estimation
    (heuristique v0).
-2. **Non détectés** : le BIC, les IBAN non français, les secrets sans préfixe
+2. **Non détectés** : le BIC, les IBAN hors espace SEPA (les IBAN de 38 pays
+   sont détectés depuis P2-62, § 2), les secrets sans préfixe
    reconnaissable (mots de passe humains, voir § 2), les identifiants ADELI
    **sans le mot « ADELI » accolé** (à clé valide ils sont masqués mais sous
    l'étiquette FINESS ; à clé invalide ou corses, ils ne sont pas détectés),
    les lieux isolés sans structure d'adresse (« reçu à Nantes »).
-3. **Fichiers** : `.txt`, `.md`, `.docx`, `.odt` et `.pdf` **à texte
-   natif** (voir § 4). Les images, les scans, les PDF-image et le manuscrit
+3. **Fichiers** : `.txt`, `.md`, `.csv`, `.tsv`, `.json`, `.html`/`.htm` et
+   `.xml` (lus comme du texte brut, UTF-8 strict, P2-67), `.docx`, `.odt` et
+   `.pdf` **à texte natif** (voir § 4). Les images, les scans, les PDF-image et le manuscrit
    sont **refusés explicitement** — jamais lus à moitié. Les en-têtes, pieds de page, notes et commentaires de
    `.docx`/`.odt` ne sont pas lus (avertissement `ignored_parts`).
 4. **Sur-masquage possible** : en cas de doute, Écluse masque. Un mot
@@ -223,11 +227,13 @@ réel.
 détection repose sur des motifs et du contexte (civilité, prénom connu,
 mot-clé de voie ou d'établissement), pas sur une clé de contrôle. Ce sont
 des approximations volontairement prudentes (« en cas de doute, on masque »),
-pas des preuves. Un modèle NER local a été mesuré et **écarté** (P2-89,
-P2-90 : gain insuffisant, 46,5 % de faux positifs sur le témoin) : ces
-heuristiques restent la seule détection des noms et adresses. Les mentions
-« NER de la phase 2 » plus bas désignent des angles morts sans solution
-prévue.
+pas des preuves. Un modèle NER local (un seul candidat mesuré) a été **écarté**
+par le STOP de P2-90 (`DECISIONS.md` : gain de 3,3 points contre 5 exigés sur
+l'adversarial, **46,5 % des documents témoins avec une détection** contre un seuil
+de 1 %, taille de 445 Mo contre 300) ; le chantier est **gelé**, rouvrable sur demande
+d'un client ou avec un candidat nouveau. Ces heuristiques restent, tant qu'il n'est
+pas rouvert, la seule détection des noms et adresses. Les mentions « NER de la
+phase 2 » plus bas désignent des angles morts sans solution prévue à ce jour.
 
 **Email.** Détectés : adresse standard, sous-adressage (`+tag`),
 sous-domaines, TLD longs, majuscules, et les obfuscations entre crochets ou
@@ -300,10 +306,13 @@ derniers chiffres ouvrent une date complète en chiffres (« … 12/03/2024 ») 
 
 **Ce qui reste :**
 
-- **Sans preuve, le RPPS garde tout.** « 123456789 12 séances » : rien ne dit
-  que « 12 » n'est pas la fin d'un RPPS écrit en deux groupes. Les onze
-  chiffres restent masqués sous le type RPPS (sur-masquage et type faux,
-  jamais une fuite). Aucun des 400 FINESS suivis d'une quantité du témoin n'y
+- **Sans preuve, le RPPS garde tout.** Quand les onze chiffres d'un neuf
+  chiffres suivi de deux chiffres passent la clé de Luhn (« 123456789 03
+  séances » donne `[RPPS_1] séances`, sonde du 18 décembre 2026), rien ne dit
+  que « 03 » n'est pas la fin d'un RPPS écrit en deux groupes : les onze
+  chiffres sont masqués sous le type RPPS (sur-masquage et type faux,
+  jamais une fuite). Si la clé est fausse (« 123456789 12 séances »), rien n'est
+  masqué : ce n'est pas un RPPS. Aucun des 400 FINESS suivis d'une quantité du témoin n'y
   tombe ; le cas est tenu par un test unitaire.
 - **Deux candidats qui se chevauchent en partie.** « 12 785 847 0 1250
   jours » : un bloc de onze chiffres à cheval sur la fin du FINESS et le
@@ -314,9 +323,12 @@ derniers chiffres ouvrent une date complète en chiffres (« … 12/03/2024 ») 
   ce n'est pas fait.
 - **Un RPPS suivi d'un nombre peut passer pour un NIR** (onze chiffres et
   quatre font quinze ; clé valide par hasard) : 1 cas sur 4 800, tout masqué.
-- Le motif groupé du FINESS ne connaît que « 12 345 678 9 ». Un autre
-  groupement (« 123 456 789 ») suivi d'un nombre n'est pas détecté. Non
-  mesuré : le corpus n'écrit pas cette forme.
+- **FINESS groupé suivi d'un nombre.** Un FINESS à clé de Luhn juste écrit
+  « 13 753 556 3 » ou « 137 535 563 », suivi d'un code postal ou d'un
+  nombre (« 312 jours »), est masqué en entier (P2-403, décision 61 ;
+  `finess_333_suite_groupe_test.dart` pour le groupement 3-3-3, sonde du
+  18 décembre 2026 pour les deux). D'autres groupements ne sont pas mesurés :
+  le corpus ne les écrit pas.
 - **Moteur seul** (`ecluse_core` sans `ecluse_redact`) : la fin d'un IBAN à
   blancs irréguliers coupé par un retour à la ligne peut être lue comme un
   RPPS (1 faux positif de plus sur le corpus structurel à 90 colonnes : 2 →
@@ -336,12 +348,14 @@ un saut de ligne **entre deux groupes de chiffres** est détecté (P2-38), y com
 groupe (« 461K⏎4056 », « 2A⏎073 ») et quand la fin de ligne est bordée d'espaces insécables (P2-152) ;
 une coupure au milieu d'un groupe ne l'est pas.
 
-**Ne pas confondre les deux.**
-
 ## 2. Identifiants non couverts
 
 - **BIC** : non détecté (seul l'IBAN l'est).
-- **IBAN non français** (DE, BE, ES…) : seul l'IBAN `FR` est détecté.
+- **IBAN hors espace SEPA** (Maroc, Algérie, Tunisie, Royaume-Uni hors SEPA…) :
+  non détecté. Les IBAN de 38 pays (DE, BE, ES, CH, GB…) le sont depuis P2-62, avec
+  la longueur propre au pays et la clé mod 97 (`IbanDetector`, § 5.2.9 ;
+  `iban_etranger_test.dart`) : « IBAN DE89 3704 0044 0532 0130 00 » donne
+  `IBAN [IBAN_1]` (sonde du 18 décembre 2026).
 - **FINESS de Corse** (préfixes 2A/2B) : le détecteur n'accepte que des
   chiffres.
 - **Secrets.** `SecretDetector` reconnaît des formats à préfixe (jetons
@@ -586,7 +600,8 @@ avec des séparateurs multiples (360 documents synthétiques, graine 42, par
 120 / 120, avec l'avertissement « identifiant à clé invalide masqué : à vérifier »
 (confiance 0,3). FINESS et SIREN gardent « clé juste ou rien » ; ADELI suit la règle
 du NIR et du RPPS. Aucun masquage à tort nouveau : témoin d'origine 0 / 400, témoin
-durci 14 / 450 (les mêmes 14).
+durci 14 / 450 (les mêmes 14) **à l'époque de P2-268** ; rejeu sur main le 18 décembre 2026
+(`bench/etat.sh`, `Ecluse.redact`) : **3 / 450** documents avec une prédiction (finess 1, iban 1, téléphone 1).
 
 **Pas couvert** : un NIR corse relu derrière un libellé avec une clé fausse n'est
 pas mesuré à part (un cas du banc, couvert) ; un libellé derrière lequel l'identifiant
@@ -595,10 +610,11 @@ sans libellé ; un IBAN dont une lettre légitime du corps est elle-même un « 
 ou un « I » et dont une autre lettre est mal lue. **Faux accords** : le témoin
 durci (450 documents de suites ordinaires denses en O/l/I, dont 24 % de longueur
 9, 11 ou 15 et 6 % « FR » + 25 caractères) n'en donne **aucun pour la règle
-nouvelle** ; il garde **14 masquages à tort déjà présents sur `main`**, dus à
+nouvelle** ; il gardait **14 masquages à tort déjà présents sur `main`** à l'époque, dus à
 d'autres détecteurs (IBAN de forme française à clé fausse, P2-252 : 10 ; NIR à
 clé fausse avec « o », P2-258 : 1 ; adresse « cinq chiffres + mot » : 2 ; FINESS
-à neuf chiffres Luhn-valides : 1). Une suite de 15 caractères ou « FR » + 25 qui
+à neuf chiffres Luhn-valides : 1) ; il n'en reste que 3 sur 450 sur main (décomposition d'origine
+non rejouée détecteur par détecteur). Une suite de 15 caractères ou « FR » + 25 qui
 se trouve valide par hasard (≈ 0,5 % et 1 % par suite de cette longueur) sera
 masquée à tort ; non mesuré sur de vrais textes OCR ni sur des références réelles.
 
@@ -809,7 +825,9 @@ le mainteneur le juge prioritaire.
 
 ## 4. Fichiers pris en charge (`ecluse_ingest`)
 
-Sont ingérés : `.txt`, `.md`, `.docx`, `.odt` et `.pdf` à texte natif.
+Sont ingérés : `.txt`, `.md`, `.csv`, `.tsv`, `.json`, `.html`/`.htm` et `.xml`
+(lus comme du **texte brut** : UTF-8 strict, sans rendu, voir P2-67 en § 5.2.10),
+`.docx`, `.odt` et `.pdf` à texte natif. Tout autre format est refusé avec un motif.
 
 **PDF.** Un PDF n'est accepté que si Écluse peut affirmer que **tout son
 contenu informatif est du texte lu** ; sinon le document entier est refusé,
@@ -828,7 +846,7 @@ avec un motif stable (`IngestRefused.code`) :
 | `imbrication_excessive` | formulaires, motifs de pavage ou procédures de glyphe de polices Type3 imbriqués sur plus de huit niveaux (P2-466, décision du mainteneur du 9 décembre 2026). La bibliothèque ne lit pas le texte au-delà : le PDF était accepté sans ce texte, et la mesure des octets décodés s'y arrêtait. Le message est fixe |
 | `type3_ressource_citee` | police Type3 dont un glyphe cite une autre ressource (police, formulaire ou image, état graphique, dégradé, motif, espace de couleur nommé), nommée par un contenu lu ou choisie par l'état graphique d'un contenu lu (P2-498, P2-530). Le texte du glyphe était perdu sans avertissement. Message fixe. Voir [la liste des refus de PDF sains](#refus-motivés-de-pdf-sains-et-sur-masquage-accepté-depuis-le-10-décembre-2026-p2-534-décision-106) |
 | `texte_masque_souple` | texte affiché dans le groupe `/G` d'un masque souple cité par un contenu lu (P2-518) : la bibliothèque exécute ce groupe pour calculer le masque, pas pour la page, et ce texte était absent de l'extraction. Message fixe |
-| `texte_taille_nulle` | texte affiché en taille de police nulle (taille `0`, `0.0`, absente ou non numérique), ou **avant toute police** (tête de page, cellule de motif de pavage, formulaire qui en hérite). La bibliothèque ne l'extrait pas : le PDF était accepté sans ce texte, sans refus (perte ancienne relevée par la sonde de #955). Refusé depuis P2-587 (#976, décision 120 ; décision 123), règle 4 de CLAUDE.md. Message fixe, sans valeur du document. Voir [ce que le motif couvre ou non](#texte-en-taille-de-police-nulle-p2-594) |
+| `texte_taille_nulle` | texte affiché en taille de police nulle (taille `0`, `0.0`, absente ou non numérique), ou **avant toute police** (tête de page, cellule de motif de pavage, formulaire qui en hérite). La bibliothèque ne l'extrait pas : le PDF était accepté sans ce texte, sans refus (perte ancienne relevée par la sonde de #955). Refusé depuis P2-587 (#976, décision 120 ; décision 123), règle 4 de CLAUDE.md. Message fixe, sans valeur du document. Voir [ce que le motif couvre ou non](#texte-en-taille-de-police-nulle--ce-que-texte_taille_nulle-couvre-ou-non-p2-594) |
 
 Le refus d'un PDF tronqué, à table `xref` cassée ou chiffré sans mot de passe
 est une **politique** d'Écluse, pas la conséquence d'un échec de lecture : la
@@ -3541,7 +3559,11 @@ actifs). `JournalAudit` sérialise les écritures : la chaîne reste linéaire s
 appels concurrents, et un échec d'écriture ne la fait pas avancer. Un refus de
 secrets (`refuseSecrets`) laisse une entrée `secrets_refused` avec le nombre de
 secrets : c'est la **version 2** du schéma ; les entrées de version 1 restent
-vérifiables. Ce que le branchement ne fait pas : journaliser l'aperçu, les
+vérifiables. Le schéma est depuis en **version 4** (la plus haute lue :
+`auditSchemaVersion`) : la version 3 (P2-446) ajoute l'opération `generalisation`, la
+version 4 (P2-637) l'opération `apercu_refus`, sans changer la forme canonique ; une
+entrée est écrite à la plus basse version qui la décrit, donc les entrées d'avant
+gardent leurs octets et leurs hachages. Ce que le branchement ne fait pas : journaliser l'aperçu, les
 appels à `restore`, ni les refus d'`ecluse_ingest` (l'application peut les
 écrire elle-même avec `enregistrerRefusIngestion`).
 
@@ -3598,9 +3620,10 @@ changement de détecteurs sans changement de version est aussi un changement, et
 une description tronquée à 200 caractères (nombre de détecteurs seul) ne voit
 pas une liste qui change à nombre égal. Le journal n'écrit pas d'entrée
 « changement de moteur » : le marqueur est déduit à la lecture, il n'est pas, à
-lui seul, une preuve. Format de l'export passé en **version 2** (`moteurs` est
+lui seul, une preuve. Format de l'export passé en **version 2** à l'époque (`moteurs` est
 une liste d'objets `rang`/`moteur`/`depuis`, nouvelle clé
-`changements_de_moteur`).
+`changements_de_moteur`) ; l'export écrit aujourd'hui `version: 3`
+(`AuditExport.toJson`, qui ajoute notamment `generalisations` et `refus_apercu`).
 
 Falsification de la chaîne (26 octobre 2026, 2 000 journaux synthétiques de 3 à 12
 entrées, graine 42, script jetable) : toute modification d'un champ (comptes,
