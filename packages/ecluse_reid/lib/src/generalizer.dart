@@ -78,6 +78,9 @@ class GeneralizationCandidate {
 
 /// Palier suivant d'un QI selon son échelle propre, ou `null` si aucun
 /// palier supplémentaire n'est disponible/calculable ce jalon.
+///
+/// Un âge illisible ou hors bornes lève un [ArgumentError] au motif fixe,
+/// sans la valeur (P2-707).
 Qi? nextRung(EcluseReference ref, Qi qi) {
   switch (qi.type) {
     case QiType.lieu:
@@ -129,12 +132,21 @@ String? _regionAvecGain(EcluseReference ref, String dep) {
   return region;
 }
 
+/// Âge exact maximal accepté : la même borne que l'estimateur.
+const int _maxAge = 120;
+
 /// Échelle âge : exact(0) -> tranche 5 ans(1) -> tranche 10 ans(2) ->
 /// senior(3) -> retrait(4).
+///
+/// La valeur est contrôlée ici aussi : quand une profession est présente,
+/// l'estimateur ignore l'âge et ne l'a donc pas validé (P2-706, C1).
 Qi? _nextAgeRung(Qi qi) {
   switch (qi.level) {
     case 0:
-      final age = int.parse(qi.value);
+      final age = int.tryParse(qi.value);
+      if (age == null || age < 0 || age > _maxAge) {
+        throw ArgumentError('age: valeur illisible ou hors de [0, $_maxAge].');
+      }
       return Qi(QiType.age, formatAgeRange(band5(age)), level: 1);
     case 1:
       final lo = parseAgeRange(qi.value).$1;
@@ -154,6 +166,7 @@ Qi? _nextAgeRung(Qi qi) {
       }
       return const Qi(QiType.age, qiRetraitValue, level: 4);
     case 3:
+      parseAgeRange(qi.value); // refuse une tranche illisible
       return const Qi(QiType.age, qiRetraitValue, level: 4);
     default:
       return null;
