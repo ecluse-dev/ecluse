@@ -9,13 +9,13 @@ Données synthétiques seulement. Public visé : une référente RGPD, devant un
 | Min | Étape | Phrase clé |
 |---|---|---|
 | 0:00 | Page vide, ligne « Référence chargée » | « Tout se passe sur cette machine ; seul le texte masqué part. » |
-| 0:30 | Charger « Note de transmission » | « Un document de travail, entièrement inventé. » |
-| 1:00 | Envoyer (interrupteur **désactivé**, comme au quotidien) | « Pour l'utilisateur, un seul bouton. Rien à vérifier, rien à apprendre. » |
-| 1:45 | Panneau « Ce qui part vers l'IA » | « Les noms et identifiants sont remplacés par des jetons. » |
-| 2:30 | Réponse, puis texte restauré | « L'IA n'a jamais eu les vrais noms ; vous retrouvez votre texte. » |
-| 3:15 | Rejouer avec « Vérifier avant d'envoyer » | « Pour qui veut garder la main : on voit, on peut retirer, jamais un NIR ni un secret. » |
-| 4:00 | Rapport de risque | « Une estimation, pas une garantie. » |
-| 4:30 | Télécharger le récapitulatif AIPD | « De la matière première pour votre analyse d'impact, à relire par vous. » |
+| 0:30 | Charger « Contrat de travail » (celui qui contient noms, NIR, RPPS, IBAN et un lieu pour le risque) | « Un document de travail, entièrement inventé. » |
+| 1:00 | Envoyer le « Contrat de travail » (interrupteur **désactivé**, comme au quotidien) | « Pour l'utilisateur, un seul bouton. Rien à vérifier, rien à apprendre. » |
+| 1:45 | Panneau « Ce qui part vers l'IA » (sur le « Contrat de travail » : 18 éléments, aucun avertissement) | « Les noms et identifiants sont remplacés par des jetons. » |
+| 2:30 | Réponse, puis texte restauré (« Contrat de travail ») | « L'IA n'a jamais eu les vrais noms ; vous retrouvez votre texte. » |
+| 3:15 | Rejouer le « Contrat de travail » avec « Vérifier avant d'envoyer » | « Pour qui veut garder la main : on voit, on peut retirer, jamais un NIR ni un secret. » |
+| 4:00 | Rapport de risque du « Contrat de travail » | « Une estimation, pas une garantie. » |
+| 4:30 | Télécharger le récapitulatif AIPD (après le « Contrat de travail ») | « De la matière première pour votre analyse d'impact, à relire par vous. » |
 | 5:00 | Dire une limite, spontanément | « Voici ce qu'Écluse ne fait pas » (liste ci-dessous) |
 
 Angle : la **permission** d'utiliser l'IA, pas la conformité défensive ; ne pas
@@ -48,9 +48,12 @@ le dire comme une promesse de conformité.
    catalogue, risque, mode LLM).
 3. Page : « Référence chargée » (sinon **ne pas montrer**).
 4. Mode LLM : clé présente **ou** bandeau « MODE RÉPÉTITION » visible.
-5. Charger chacun des trois documents médico-sociaux, envoyer : aucun « jeton
-   non restauré » ni avertissement inattendu.
-6. Rejouer avec l'aperçu ; décocher un nom ; vérifier qu'un NIR est grisé.
+5. Charger chacun des trois documents médico-sociaux (« Compte rendu
+   d'atelier », « Note de transmission », « Courrier à une famille »), envoyer :
+   aucun « jeton non restauré » ni avertissement inattendu.
+6. Charger le « Contrat de travail » et rejouer avec l'aperçu ; décocher un
+   nom ; vérifier qu'un NIR est grisé. (La « Note de transmission » n'a pas de
+   NIR : elle ne montre rien de grisé.)
 7. Télécharger l'export, l'ouvrir : « session de démonstration », aucune valeur.
 8. Réseau coupé, mode répétition : le parcours aboutit.
 9. Fenêtre de navigation neuve : pas de texte résiduel, interrupteur d'aperçu

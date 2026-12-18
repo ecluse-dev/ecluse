@@ -207,9 +207,10 @@ désactivé, cliquer « Envoyer à l'IA »)*
 
 *(Le « Contrat de travail » ne donne aucun avertissement. Pour en montrer un,
 charger « Note de liaison (clé fausse, espacements irréguliers) » : « identifiant
-à clé invalide masqué : à vérifier ». Pour le secret, coller un texte inventé
-comme « Voici le jeton de test : ghp_ suivi de 36 caractères » : « Un secret a
-été masqué (1 occurrence) ». Pour le texte sans majuscule, taper une phrase
+à clé invalide masqué : à vérifier ». Pour le secret, coller le texte inventé « Voici le jeton de test : »
+suivi de `ghp_` puis des 36 caractères `aB3dE6gH9jK2mN5pQ8sT1vW4yZ7cF0hJ3kL6`,
+sans espace : « Un secret a été masqué (1 occurrence) ». (Écrire « ghp_ suivi
+de 36 caractères » ne donne rien : ce n'est pas un jeton.) Pour le texte sans majuscule, taper une phrase
 entièrement en minuscules : « Le texte ne contient aucune majuscule … ».)*
 
 **2:30 — La réponse, puis le texte restauré** *(panneaux 3 et 4 ; pour montrer
@@ -295,6 +296,13 @@ Rejoués sur `main` le 18 décembre 2026 (mode répétition, P2-709 puis P2-712)
   jamais restauré, mais le message laisse croire que l'IA a abîmé un jeton.
   Constat de P2-709, laissé au mainteneur : ne pas commenter ce message devant
   un client sans l'expliquer.
+- Le « Contrat de travail » masque « s'engage » comme un nom : un
+  établissement suivi de « s'engage » côtoie, dans le même texte, « Mme X
+  s'engage » ; une phrase seule ne le fait pas. Constaté par la mesure P2-721,
+  rejoué sur `main` (le texte envoyé donne « Le [ÉTABLISSEMENT] [NOM] à
+  fournir… », et la case « nom « s'engage » » figure dans l'aperçu). C'est du
+  sur-masquage, pas une fuite ; le client peut le voir à l'aperçu, et la
+  correction relève de `ecluse_redact`, pas de la démo.
 - Le débit du script : les citations font environ 410 mots (P2-709 en avait compté
   444 avant ce recalage), soit moins de 3 minutes à 150 mots par minute.
 
