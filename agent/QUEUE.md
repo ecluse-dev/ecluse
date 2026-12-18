@@ -784,7 +784,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-714 | code | Fuite : derrière « dossier de », un nom de trois mots (prénom + deux noms, ou prénom + nom + « de » + nom) laisse le troisième mot en clair (98 % des cas, mesure P2-705) : masquer tout le nom (décision 170) | P2-705 | à faire |
 | P2-715 | code | Fuite : « nom ep. nom » et « nom épouse nom » laissent le nom d'épouse en clair (100 % des cas, mesure P2-705) : masquer les deux noms (décision 170) | P2-705 | à faire |
 | P2-716 | code | Fuite : deux noms coordonnés par « / » sans prénom (« dossier de vasseur / perrot ») restent en clair (100 %, mesure P2-705) : masquer les deux (décision 170) | P2-705 | à faire |
-| P2-717 | code | Test transversal : aucune exception levée par `ecluse_reid` ni `ecluse_reference` ne recopie l'entrée (valeur, code, ligne de fichier), pour chaque entrée invalide atteignable (suite de P2-707 et P2-708) (décision 170) | P2-708 | à faire |
+| P2-717 | code | Test transversal : aucune exception levée par `ecluse_reid` ni `ecluse_reference` ne recopie l'entrée (valeur, code, ligne de fichier), pour chaque entrée invalide atteignable (suite de P2-707 et P2-708) (décision 170) | P2-708 | fusionnée |
 | P2-718 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_core/` : exceptions des détecteurs, toString des entités détectées, sorties console ; rapporter, ne rien corriger (décision 170) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
