@@ -19,10 +19,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 
 - **Images, scans, PDF-image, manuscrit** : refusés avec un motif, jamais lus
   à moitié. Voir [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
-- **PDF sain refusé avec motif** : une page qui porte à la fois une ombre lourde
-  (maillage, fonction PostScript longue) et des dégradés simples est refusée
-  `plafond_operateurs` depuis P2-616, même lue en quelques millisecondes avant.
-  Voir [Pages PDF mixtes](#pages-pdf-mixtes--ombres-lourdes-et-dégradés-simples-refusées-p2-616-décision-134).
+- **PDF sain refusé avec motif** : une page qui porte une ombre lourde
+  (maillage, fonction PostScript longue) est refusée `plafond_operateurs` ; depuis
+  P2-617, chaque dégradé simple de la même page ne pèse plus que sa propre ombre, donc
+  une page mixte lue en quelques millisecondes avant est de nouveau lue. Voir [Pages PDF mixtes](#pages-pdf-mixtes--ombres-lourdes-et-dégradés-simples-refusées-p2-616-décision-134).
 - **PDF abîmé** : une page perdue peut passer sans avertissement (6 cas sur
   1 500 copies abîmées, mesure P2-28) ; un octet altéré dans le texte d'une
   page n'est pas détecté. Voir [PDF abîmés](#pdf-abîmés--pages-perdues-p2-28) et
@@ -835,12 +835,14 @@ avec un motif stable (`IngestRefused.code`) :
 
 | Motif | Cas |
 |---|---|
-| `sans_texte` | scan pur, image avec quelques caractères, document sans page lue |
+| `sans_texte` | scan pur, image avec quelques caractères |
 | `partiellement_numerise` | pages de texte et pages image mêlées (pages listées) |
 | `numerise_couche_ocr` | texte invisible (`3 Tr`) laissé par un OCR sur un scan |
-| `texte_illisible` | police sans table `ToUnicode`, caractères de zone privée / U+FFFD, bruit hors du jeu de caractères d'un texte français |
+| `texte_illisible` | police sans table `ToUnicode`, caractères de zone privée / U+FFFD, bruit hors du jeu de caractères d'un texte français ; **document sans page lue** (un PDF sans page : `texte_illisible` depuis P2-699, journalisé `unreadable` et non `pdf_image`) |
 | `chiffre` | PDF chiffré, **même ouvrable sans mot de passe** |
 | `malforme` | pas d'en-tête, pas de `%%EOF`, `startxref` qui ne pointe pas sur une table de références, bibliothèque en échec |
+| `plafond_operateurs` | travail estimé au-delà du plafond **de la page** (affichages de glyphes Type3 rejeux compris, P2-589 ; poids de chaque ombre `sh`, P2-610 et P2-617) ou au-delà du **budget du document** (P2-602, étendu aux polices Type3 par P2-609). Message fixe, aucun nombre lu dans le fichier. Détail dans les sections sur ces plafonds, plus bas |
+| `plafond_executions_formulaires` | un motif de pavage dont la cellule dessine des formulaires, rempli plus de fois que le seuil (P2-546, partie E ci-dessous). Message fixe |
 | `plafond_taille`, `plafond_pages`, `plafond_duree` | plus de 50 Mo de fichier, ou flux décompressés de plus de 32 Mio pour une page ou 128 Mio pour le document (P2-430) ; plus de 200 pages ; plus de 30 s |
 | `filtre_non_pris_en_charge` | flux compressé dont les paramètres de décompression ne sont pas pris en charge par la mesure des octets décodés : prédicteur hors de la norme (autre que 1, 2 et 10 à 15), nombre de composantes, de bits par composante ou de colonnes hors des valeurs admises (P2-460). Le flux n'est pas décodé ; le message ne cite ni le paramètre ni sa valeur. Une ligne de prédicteur plus longue que le plafond reste `plafond_taille` |
 | `imbrication_excessive` | formulaires, motifs de pavage ou procédures de glyphe de polices Type3 imbriqués sur plus de huit niveaux (P2-466, décision du mainteneur du 9 décembre 2026). La bibliothèque ne lit pas le texte au-delà : le PDF était accepté sans ce texte, et la mesure des octets décodés s'y arrêtait. Le message est fixe |
@@ -875,11 +877,13 @@ Limites propres au PDF :
   pathologique ne peut pas être interrompue.
 - Plafond des flux décompressés (P2-430) : il couvre les flux de contenu
   des pages et les XObjects de formulaire de leurs ressources (huit
-  niveaux), mesurés avant le décodage par la bibliothèque. Il ne couvre pas
-  les autres flux que la bibliothèque décode (tables `ToUnicode` des
-  polices, apparences d'annotations). Un flux `LZWDecode` ou
-  `RunLengthDecode` dont le pire gonflement dépasse le plafond est refusé
-  sans être décodé : un vieux PDF à gros contenu LZW est refusé.
+  niveaux), mesurés avant le décodage par la bibliothèque. Depuis P2-459,
+  P2-465 et P2-466 il couvre aussi les tables `/ToUnicode`, les programmes de
+  police, les `/CIDToGIDMap`, les motifs de pavage et les procédures de glyphe
+  Type3 ; il ne couvre pas les apparences d'annotations (non lues). La taille
+  d'un flux `LZWDecode` est **calculée exactement** (P2-455) : seul un LZW
+  réellement plus gros que le plafond est refusé ; `RunLengthDecode` garde le pire
+  gonflement (64 fois) ; `CCITTFaxDecode` est refusé (`pdf_graphics_source.dart`). (Test : `pdf_to_unicode_test.dart`.)
 - Seuils de départ non calibrés sur des documents réels (aucun n'est
   utilisé) : 20 caractères alphanumériques pour qu'une page « ait du texte »,
   5 % de caractères parasites, 50 % de lettres/chiffres. Mesure sur le jeu
@@ -910,6 +914,34 @@ avec un CRC volontairement faux pour un contenu modifié passe, bien sûr : le C
 détecte l'accident, pas l'adversaire. Les PDF (lecteur maison) ne sont pas concernés
 par cette vérification.
 
+### Plafonds et ambiguïtés des archives `.docx` et `.odt` (P2-733, P2-741 à P2-744)
+
+Issus de la mesure P2-730 (558 dépôts hostiles contre la démo, chemin : ingestion seule,
+`ingestFile`) ; tous les contenus de test sont synthétiques :
+
+- **Parties non lues d'un `.docx` (P2-741).** Les en-têtes, pieds de page et notes ne sont
+  décompressés que pour savoir s'ils contiennent du texte. Un **budget commun de 8 Mio**
+  d'octets décompressés (`maxSafeIgnoredPartsBytes`) vaut pour toutes ces parties ; au-delà,
+  l'avertissement `ignored_parts` est levé **sans lire la suite**, par prudence, et le corps
+  du document reste lu. Avant, 60 en-têtes de 49 Mio de blancs tenaient dans 3 Mo et gelaient
+  la démo plus de 60 s. Test : `docx_budget_parties_non_lues_test.dart`.
+- **Texte extrait trop long (P2-742).** Le plafond de 50 Mio ne bornait que le XML
+  décompressé, pas le texte qu'on en tire (une cellule fusionnée de 40 octets rend 64
+  tabulations : un `.docx` de 108 ko donnait 64 millions de caractères en 12 à 15 s). Au-delà de
+  **2 Mi caractères** (`maxSafeExtractedChars`), le texte est refusé `archive_trop_dense`, sans
+  lire la suite, pour un `.docx` comme pour un `.odt`. Test : `texte_extrait_trop_long_test.dart`.
+- **Entrée lue en double (P2-743).** Une archive qui porte deux fois `word/document.xml`
+  (ou `content.xml` pour un `.odt`), casse ignorée, est **refusée** par un message fixe
+  (« figure plusieurs fois dans l'archive (contenu ambigu) »), car la bibliothèque ZIP garde
+  la dernière et un autre logiciel peut montrer la première. Ce refus n'a **pas de code
+  stable** : le journal d'audit le range sous `other`. Test : `entree_lue_en_double_test.dart`.
+- **Entité XML déclarée (P2-733).** Un `.docx` ou `.odt` dont le XML déclare une entité
+  (`<!ENTITY`) est refusé `xml_malforme`, par un message fixe. Avec le XML tronqué ou mal
+  emboîté, ce motif est rangé par le journal d'audit sous `unreadable` (P2-693, P2-744), et
+  `archive_trop_dense` sous `too_large`.
+- **Ce qui ne change pas.** Un refus reste un refus avec motif, jamais un « rien à masquer ».
+  Aucune de ces limites n'a été mesurée sur de vrais fichiers.
+
 ### PDF abîmés : pages perdues (P2-28)
 
 Sur 1 500 copies de `bench/pdf/texte_multipage.pdf` abîmées au hasard (graine 42,
@@ -928,6 +960,8 @@ texte d'une page, sans effet sur la structure, n'est pas détecté (un PDF n'a p
 somme de contrôle) : 82 sur 1 500 copies sont lues avec un texte différent.
 
 ### PDF à polices Type3 qui citent d'autres ressources : texte perdu sans refus (P2-497)
+
+*État actuel : ces documents sont **refusés** `type3_ressource_citee` depuis P2-498 (#859) et P2-530 (#896) ; la description qui suit est celle d'avant ces refus. Ne reste perdu sans refus que ce que la règle ne juge pas : une police choisie par `gs /Font` sans Type3, une apparence d'annotation (tests `pdf_type3_ressource_citee_test.dart`).*
 
 Une police Type3 dessine chacun de ses caractères avec une petite procédure (`/CharProcs`),
 que la bibliothèque exécute comme un contenu. Quand cette procédure affiche du texte (`Tf`),
@@ -989,7 +1023,7 @@ ni nom de police.
 `Tm` ou `cm` nulle (la bibliothèque lit ce texte) ; une taille 0 rétablie par `Q` ou suivie d'une taille non nulle ; une
 chaîne vide ou un `TJ` sans chaîne ; un formulaire jamais dessiné. `3 Tr` garde son motif `numerise_couche_ocr`.
 
-**Ce que le motif ne couvre pas, ou pas encore.** La perte sans refus reste entière dans ces cas :
+**Ce que le motif ne couvre pas, ou pas encore.** Les deux premières puces sont **corrigées** (gardées comme historique) ; la perte sans refus reste entière dans les suivantes :
 
 - **Formulaire partagé sans `/Resources`** (défaut ancien, sonde de #976, corrigé par #983, tâche P2-593, fusionnée le 12
   décembre ; d'après la description de #983, les montages de la sonde sont refusés `texte_taille_nulle` ; non rejoué
@@ -1054,8 +1088,10 @@ les PDF réels n'en ont pas.
   théorique et n'a pas été cherchée. Un autre moteur que `pdf_graphics` 16.2.0 n'a pas été essayé.
 
 **Q3 : ce que le plafond laisse lire.** Le plafond vaut **par page** (voir la section « Plafond d'affichages de glyphes
-Type3 par page » plus bas) : dix pages de 1 999 999 codes sont lues (12 s, 300 Mo, sonde de #978) ; trente pages sortent par
-`plafond_duree` vers 31 s. Le plafond de temps par document multipage est l'objet de P2-602. La sonde a aussi relevé, sur la
+Type3 par page » plus bas). **À l'époque de #978**, dix pages de 1 999 999 codes étaient lues (12 s, 300 Mo) et trente sortaient par
+`plafond_duree` vers 31 s. **Depuis le budget du document (P2-602, étendu aux Type3 par P2-609)**, la mesure P2-746 (#1191) a relevé sur
+main que 2, 10 et 30 pages de 1 999 999 codes sont toutes refusées `plafond_operateurs` en 6 à 8 s (sonde d'un sous-agent, non rejouée ici) ;
+le plafond de 2 000 000 reste par page. La sonde de #978 avait aussi relevé, sur la
 base comme sur la tête, des lectures de 100 000 000 de caractères en 6 s et 1 Go **sans** chemin Type3 (même structure en
 Helvetica) : défaut ancien, hors de ce plafond.
 
@@ -4127,7 +4163,7 @@ parce que la sonde de #846 mesure plus de 10 % de faux positifs dans sept famill
 **PDF à polices Type3 (P2-466 #834).** Le refus `imbrication_excessive` (plus de huit niveaux de formulaires, motifs
 ou procédures de glyphe) est décrit au [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest). Sur-refus connu : une police
 Type3 sans `/Resources` est comptée comme un niveau, et la fiche P2-484 relève 9 refus sur 22 de ces PDF ainsi
-qu'une page plate refusée dès 9 polices Type3. La correction (#845) est en revue et **n'est pas fusionnée**.
+qu'une page plate refusée dès 9 polices Type3. La correction (#845) a été **fermée sans fusion** (décision 94) ; P2-484 reste à faire.
 
 Ce que cette section ne dit pas : aucune mesure sur de vrais dossiers, aucune fréquence réelle, aucun chiffre de
 sonde non versionné rejoué (le rapport de la sonde de #828 et la liste des 73 faux positifs de #826 n'étaient pas
@@ -4164,10 +4200,10 @@ aucun vrai PDF n'a été essayé. La part de vrais PDF concernée (notamment ceu
 
 **Écarts de coût connus, sans refus.** #878 (P2-516) et #882 (P2-517) ne refusent rien : elles ramènent le coût sous le
 critère de la décision 100 (au plus 2 × `main` ou au plus 300 ms de plus). #891 ajoute de +2 à +161 ms pour un profil
-de sortie sain (jusqu'à +24 ms à 20 Mio après sa reprise). **Non tenu à ce jour** : un glyphe Type3 sain de 16 à 30 Mo
-choisi par `gs` coûte de +425 à +750 ms de plus que `main` (sonde de #896) ; fiche P2-535, à faire à la date de
-rédaction. Le refus `plafond_executions_formulaires` de #907 (P2-502) n'est **pas fusionné** : il n'est pas décrit
-ici.
+de sortie sain (jusqu'à +24 ms à 20 Mio après sa reprise). **Non tenu à l'époque** : un glyphe Type3 sain de 16 à 30 Mo
+choisi par `gs` coûte de +425 à +750 ms de plus que `main` (sonde de #896) ; la fiche P2-535, alors à faire, est
+**fusionnée** (non rejouée ici). Le refus `plafond_executions_formulaires` (P2-502) est fusionné : il est décrit
+en partie E ci-dessous (test `pdf_executions_formulaires_test.dart`).
 
 **Ce que ces refus ne couvrent pas.** Une police choisie par `gs /Font` est ignorée par la bibliothèque, quelle que
 soit sa nature : le texte qui suit est lu avec la police précédente, sans avertissement (mesure de l'agent C : « Jean
@@ -4275,10 +4311,10 @@ Mesures de la sonde de #932 (non rejouées).
 La cause de D1 à D3 est le relevé « toutes polices confondues » des codes de chaîne, **déclaré dans la PR** : il peut
 refuser de trop, jamais laisser passer. Un texte lu l'est à l'identique de `main` (longueur et empreinte, sonde). Coûts
 des PDF Type3 sains lus : de −122 à +111 ms, sous le critère de la décision 100. **Un refus change de motif** : un
-glyphe dans un groupe de masque souple (A21) était refusé `texte_masque_souple`, il l'est `plafond_operateurs`.
-**Non couvert, ouvert** : un glyphe de 400 000 lexèmes affiché en 20 tailles ou 40 couleurs est **ré-exécuté par la
-bibliothèque à chaque état** : 4,3 s lu, ou refus `plafond_duree` au bout d'environ 40 s et 1 Go (A12, A13), comme sur
-`main` ; le compteur des ré-exécutions est l'objet de la spec P2-562 et de la fiche P2-564.
+glyphe dans un groupe de masque souple était refusé `texte_masque_souple`, il l'est `plafond_operateurs`.
+**Corrigé (P2-562, P2-564, décision 117, `pdf_reexecutions_test.dart`).** Un glyphe de 400 000 lexèmes affiché en 20 tailles ou 40 couleurs
+était **ré-exécuté par la bibliothèque à chaque état** : 4,3 s lu, ou refus `plafond_duree` au bout d'environ 40 s et 1 Go,
+comme sur `main` alors ; il est refusé `plafond_operateurs` depuis que le compteur des ré-exécutions existe.
 
 #### E. Refus motivés de PDF sains par #921 (P2-546, décisions 108 et 113)
 
@@ -4292,9 +4328,10 @@ et des sondes (non rejouées).
 | E3 | Texte (`Tj`, `TJ`, `'`, `"`) rempli par un motif à formulaires avec une police **incorporée ou Type3** dans un mode de rendu qui remplit : compté comme remplissage par le motif | 50 `Tj` en police TrueType incorporée, cellule en chaîne de formulaires | `plafond_executions_formulaires` | #921 (P2-546, reprise 2) | 113 | les 5 pièges de ce cas étaient lus en 3,6 à 7,7 s sur `main` (refus voulus) ; les 13 témoins en Helvetica (H01 à H11, D08, D11) sont lus. **Une police dont le programme est illisible pour la bibliothèque compte quand même** : refus possible de trop, par prudence |
 | E4 | `Do` d'un même formulaire réparti sur plusieurs flux de `/Contents`, compté sur le contenu joint | même flux `Do` cité 99 fois, ou 400 flux distincts | `plafond_executions_formulaires` | #921 (P2-546) | 108 | refus en moins de 1 s ; lus en 3,5 à 8 s ou au-delà du délai avant. Pas un document sain : le comptage de la page passe de 7 à 21 exécutions sur 3 flux, 38 PDF sains lus à l'identique, écart de coût de −22 à +58 ms |
 
-**Non couvert, ouvert.** Quatre contournements restent lus lentement sur `main` et sur la tête de #921 : motif hérité
+**Traité par P2-565 (fusionnée, décision 117 ; `pdf_motif_herite_test.dart`, `pdf_plafond_contournements_test.dart`).** Quatre
+contournements étaient lus lentement sur `main` et sur la tête de #921 : motif hérité
 par un formulaire (R2-a), formulaire sans `/Resources` (R2-b), cycle fermé par un motif (R2-f) et flux de page opaque
-(R1-f) ; les sept contournements relevés par la sonde sont l'objet de P2-565. Un CharProc Type3 qui remplit avec un
+(R1-f) ; les sept contournements relevés par la sonde sont refusés. Un CharProc Type3 qui remplit avec un
 motif exécute la cellule à chaque glyphe, alors que le relevé ne la compte qu'une fois par affichage de texte : écart
 ancien, non mesuré.
 
@@ -4685,7 +4722,8 @@ Ce que ce budget ne fait pas :
   sur deux pages le refus arrive après 1,7 s ;
 - le tracé ouvert redessiné de la sonde de #982 reste à environ 200 Mo sur une page (le budget borne le nombre de pages
   lues, pas la mémoire d'une page) ;
-- il ne compte pas les affichages de glyphes Type3, dont le plafond (ci-dessous) reste par page, ni les motifs et
+- il compte les affichages de glyphes Type3 **depuis P2-609** (décision 131, `pdf_budget_document_type3_test.dart` : chaque
+  code affiché pèse son coût et non un octet) ; le plafond propre aux Type3 (ci-dessous) reste, lui, par page. Il ne compte pas les motifs et
   masques souples au-delà de ce que compte l'exécution à blanc ;
 - l'estimation n'est pas une durée : elle est calée sur une machine, et compte large le texte placé glyphe par glyphe
   (les nombres de `Tm` coûtent peu) et les longues chaînes. Sous le plafond, la lecture la plus longue mesurée est de 1,6 s ;
@@ -4699,11 +4737,11 @@ est refusé, sain ou non. Aucune mesure sur de vrais documents.
 
 ### Pages PDF mixtes : ombres lourdes et dégradés simples refusées (P2-616, décision 134)
 
-**Ce qui est refusé.** Une page PDF qui mêle une ombre (`sh`, ou peinture sous un motif d'ombre) **lourde**, c'est-à-dire un
-maillage ou une fonction PostScript longue, et des dégradés **simples** est refusée `plafond_operateurs` (message
-fixe, aucun nombre lu dans le fichier). Depuis #1014 (P2-616), le poids d'un `sh` est celui de **l'ombre la plus lourde
-citée par la page**, et chaque peinture sous motif d'ombre pèse la plus lourde des ombres de motif : un maillage de taille
-moyenne fait peser chacun des dégradés simples de la même page comme lui. Le choix est volontairement grossier (« un `sh`
+**Ce qui est refusé.** À l'époque de #1014 (P2-616) : une page PDF qui mêlait une ombre (`sh`, ou peinture sous un motif d'ombre) **lourde**, c'est-à-dire un
+maillage ou une fonction PostScript longue, et des dégradés **simples** était refusée `plafond_operateurs` (message
+fixe, aucun nombre lu dans le fichier) : le poids d'un `sh` était celui de **l'ombre la plus lourde
+citée par la page**, et chaque peinture sous motif d'ombre pesait la plus lourde des ombres de motif. **Depuis P2-617, chacun pèse sa propre ombre**
+(voir plus bas) ; une page qui porte une ombre réellement lourde dépasse toujours le plafond. Le choix est volontairement grossier (« un `sh`
 de trop, jamais un de moins ») ; le total passe dans le plafond de page et dans le budget du document de P2-610.
 
 **Pourquoi.** Avant, un `sh` pesait 128 unités quelle que soit son ombre. La sonde de #1009 a montré des PDF hostiles lus
@@ -4712,8 +4750,14 @@ en 3,7 à 17,7 s sur `main` (1 000 `sh` à fonction PostScript de 3 000 opérati
 refusés en moins de 60 ms. Chemin mesuré : `ingestFile` / `ingestPdf` (ingestion seule, aucun détecteur) ; une machine à 2 cœurs,
 une passe ; PDF synthétiques.
 
-**Écart accepté, à lister (décisions 100, 118 et 134).** La sonde de #1014 a trouvé **6 pages mixtes**, construites exprès,
-lues en 6 à 195 ms sur la base et **refusées** depuis #1014 : un maillage de Coons de 100 carreaux puis 200 `re f` sous un
+**Corrigé par P2-617 (décision 134, `pdf_ombres_melees_test.dart`).** Chaque `sh` et chaque peinture sous motif d'ombre
+pèsent désormais **leur propre** ombre, et non la plus lourde de la page : les six pages mixtes ci-dessous sont **de nouveau lues**
+(groupe de tests « pages mixtes de la sonde de #1014 : lues »). Restent refusés : l'ombre lourde elle-même, et les formes
+hostiles (nom échappé par `#`, premier opérande qui n'est pas le nom relevé), qui pèsent l'ombre la plus lourde de la page
+(« un de trop, jamais un de moins »). Le paragraphe qui suit décrit l'état de #1014, **avant** P2-617.
+
+**Écart accepté à l'époque de #1014 (décisions 100, 118 et 134), levé par P2-617.** La sonde de #1014 a trouvé **6 pages mixtes**, construites exprès,
+lues en 6 à 195 ms sur la base et **refusées** alors : un maillage de Coons de 100 carreaux puis 200 `re f` sous un
 motif axial ; un maillage de 500 triangles puis 2 000 `re f` ; un maillage de 5 000 triangles peint une fois sur 10 pages, puis 2 000 `re f` sous un motif léger par page ; un Coons de 100 carreaux puis 200
 `sh` axiaux ; un Coons puis 50 `sh` légers × 10 pages ; un maillage de 500 triangles puis 500 `sh` légers × 5 pages. Aucun
 PDF réel de cette forme n'a été essayé, et **la part de vrais PDF concernée n'est pas connue** (une page de plaquette avec
@@ -4724,8 +4768,8 @@ environ 15 000 `sh` avec un programme de 200 octets, contre 31 250 avant.
 
 **Ce que cela ne dit pas.** Un refus n'est jamais un « rien à masquer » : le document n'est pas lu et l'appelant en est
 informé avec le motif. Les types 6 et 7 avec fonction, le type 7 seul, le texte affiché sous un motif d'ombre et une
-ombre placée dans un masque souple n'ont pas été mesurés. La file de travail inscrit P2-617 pour peser chaque ombre selon
-la sienne ; tant qu'elle n'est pas fusionnée, ces six pages restent refusées. Cette ligne n'est pas une promesse.
+ombre placée dans un masque souple n'ont pas été mesurés. P2-617 (fusionnée) pèse chaque ombre selon la sienne : ces six pages
+sont lues. Cette ligne n'est pas une promesse.
 
 ### Plafond d'affichages de glyphes Type3 par page (P2-589, décision 122)
 
@@ -4735,8 +4779,9 @@ les carreaux d'un motif dont la cellule affiche du texte. La bibliothèque garde
 affiché coûte encore son placement et l'extraction de son caractère. D'après la mesure de #971
 (`bench/mesure_affichages_repetes.py`, graine 42), cela fait environ 520 ns et 120 octets par code : 10 000 000 de
 codes étaient lus en 5 à 6 s et 1,2 Go, sans refus. Les pages de 1 000 000 de codes ou moins restent lues, et un
-test lit encore 1 900 000 codes ; aucune mesure sur de vrais documents. Le plafond vaut **par page** : deux pages de
-1 500 000 codes sont lues. Chaque code d'une chaîne Type3 compte, même sans procédure de glyphe ou en mode invisible :
+test lit encore 1 900 000 codes ; aucune mesure sur de vrais documents. Le plafond vaut **par page** : une page de
+1 500 000 codes est lue, mais **deux** pages de 1 500 000 codes sont refusées `plafond_operateurs` par le **budget du
+document** (P2-602, P2-609 ; test `pdf_type3_affichages_repetes_test.dart`, « deux pages de 1 500 000 codes »). Chaque code d'une chaîne Type3 compte, même sans procédure de glyphe ou en mode invisible :
 on peut refuser de trop, jamais laisser passer.
 
 ### Sur-masquage de #973 : « établissement » en minuscules suivi d'un mot capitalisé (P2-596, décision 124)
@@ -4944,9 +4989,10 @@ minuscules et en capitales »**.
 `main` masquait ; un nom suivi de « / » et d'un établissement, d'une adresse, d'une commune ou d'une plaque laissait en
 clair la fin de cette entité), puis, après reprise, 735 régressions (un second nom collé par un tiret à un établissement
 ou à une adresse laissait la fin de l'entité en clair). Le mainteneur a reporté la tâche (décision 179) plutôt que
-d'échanger une fuite contre une autre. La fuite reste donc ouverte ; **aucune date de correction n'est promise.** Une spec
-de bornage (liste fermée de contextes, entités voisines protégées) est demandée avant toute nouvelle correction de cette
-famille.
+d'échanger une fuite contre une autre. La fuite reste donc ouverte ; **aucune date de correction n'est promise.** La **spec de
+bornage est faite** (P2-735, `agent/specs/P2-735.md`, fusionnée : liste fermée de contextes, entités voisines protégées) et la
+décision 180 retient, pour ce contexte (K3, second terme après « / »), de masquer sous garde-fous ; la correction est
+**inscrite en file, à faire** (P2-740), sur le socle P2-737 (fusionné, sans contexte actif : aucun changement de sortie).
 
 **Ce que cela veut dire pour l'utilisateur.** Deux noms séparés par « / » derrière « dossier de » (« nom du résident /
 nom de sa mère ») ne sont pas masqués de façon fiable quand ils sont seuls, sans prénom, en minuscules ou en capitales :
@@ -4985,7 +5031,9 @@ modèle de phrase). La majuscule initiale ne change pas le résultat ; les capit
 verdict « bloquant » de la sonde indépendante : le correctif laissait un nom entier en clair devant une voie sans numéro ou
 un IBAN, entamait un numéro qui suit et laissait en clair un patronyme repris seul. Le mainteneur a reporté la tâche
 (décision 174) plutôt que d'échanger une fuite contre une autre. La fuite reste donc ouverte ; **aucune date de correction
-n'est promise.**
+n'est promise.** La spec de bornage (P2-735, fusionnée) et le socle P2-737 (fusionné, sans contexte actif) existent ; la correction de
+ce contexte (K1, troisième mot d'un nom derrière « dossier de », « à la demande de », « entretien avec ») est **inscrite en file, à faire**
+(P2-738, décision 180).
 
 **Ce que cela veut dire pour l'utilisateur.** Derrière « dossier de », ne pas supposer qu'un nom long est masqué en entier :
 relire l'aperçu (`Ecluse.redact` ne remplace pas la relecture) et, pour les noms composés, ne pas se fier au masquage du
@@ -5036,7 +5084,9 @@ en clair ; ce cas n'est vu que sur un exemple, pas mesuré en taux.
 verdict « bloquant » de la sonde indépendante : un conjoint écrit « prénom + nom » dont le nom porte une apostrophe, ou
 dont le nom est aussi un mot courant de dossier, perdait le masquage que `main` assurait. Le mainteneur a reporté la tâche
 (décision 178) plutôt que d'échanger une fuite contre une autre. La fuite reste donc ouverte ; **aucune date de correction
-n'est promise.** Une spec de bornage de ces règles de noms en minuscules est demandée avant toute nouvelle correction.
+n'est promise.** La spec de bornage de ces règles de noms en minuscules est **faite** (P2-735, fusionnée) et le socle P2-737 est
+fusionné sans contexte actif ; la correction de ce contexte (K2, conjoint derrière « ep. » ou « épouse ») est **inscrite en file, à
+faire** (P2-739, décision 180).
 
 **Ce que cela veut dire pour l'utilisateur.** Un texte en minuscules ou en capitales (saisie rapide, dictée, export en
 majuscules) qui mentionne un nom d'épouse n'a pas ce nom masqué de façon fiable : relire l'aperçu (`Ecluse.redact` ne
