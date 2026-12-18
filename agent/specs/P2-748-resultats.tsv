@@ -1,0 +1,559 @@
+cas	depot_octets	duree_s	repos_mio	pic_mio	hausse_mio	verdict	detail
+taille/txt/0	0	0.003	578	578	0	lu	0 caractères
+taille/txt/1	1	0.002	578	578	0	lu	1 caractères
+taille/txt/1000	1000	0.002	578	578	0	lu	1000 caractères
+taille/txt/100000	100000	0.01	578	579	1	lu	100000 caractères
+taille/txt/1048576	1048576	0.031	578	587	9	lu	1048576 caractères
+taille/txt/5242880	5242880	0.138	583	639	57	lu	5242880 caractères
+taille/txt/14680064	14680064	0.346	573	690	117	lu	14680064 caractères
+taille/md/0	0	0.003	579	579	0	lu	0 caractères
+taille/md/1	1	0.002	579	579	0	lu	1 caractères
+taille/md/1000	1000	0.002	579	579	0	lu	1000 caractères
+taille/md/100000	100000	0.013	579	580	1	lu	100000 caractères
+taille/md/1048576	1048576	0.033	579	588	9	lu	1048576 caractères
+taille/md/5242880	5242880	0.093	584	640	57	lu	5242880 caractères
+taille/md/14680064	14680064	0.463	616	774	158	lu	14680064 caractères
+taille/csv/0	0	0.004	594	594	0	lu	0 caractères
+taille/csv/1	1	0.002	594	594	0	lu	1 caractères
+taille/csv/1000	1000	0.004	594	594	0	lu	1000 caractères
+taille/csv/100000	100000	0.012	594	595	1	lu	100000 caractères
+taille/csv/1048576	1048576	0.053	595	601	6	lu	1048576 caractères
+taille/csv/5242880	5242880	0.134	599	656	57	lu	5242880 caractères
+taille/csv/14680064	14680064	0.329	525	654	129	lu	14680064 caractères
+taille/tsv/0	0	0.004	571	571	0	lu	0 caractères
+taille/tsv/1	1	0.002	571	571	0	lu	1 caractères
+taille/tsv/1000	1000	0.002	571	571	0	lu	1000 caractères
+taille/tsv/100000	100000	0.011	571	572	1	lu	100000 caractères
+taille/tsv/1048576	1048576	0.032	571	580	9	lu	1048576 caractères
+taille/tsv/5242880	5242880	0.176	580	626	46	lu	5242880 caractères
+taille/tsv/14680064	14680064	0.356	580	698	118	lu	14680064 caractères
+taille/json/0	0	0.003	567	567	0	lu	0 caractères
+taille/json/1	1	0.002	567	567	0	lu	1 caractères
+taille/json/1000	1000	0.002	567	567	0	lu	1000 caractères
+taille/json/100000	100000	0.012	567	567	0	lu	100000 caractères
+taille/json/1048576	1048576	0.05	567	576	9	lu	1048576 caractères
+taille/json/5242880	5242880	0.094	571	628	57	lu	5242880 caractères
+taille/json/14680064	14680064	0.314	603	724	121	lu	14680064 caractères
+taille/html/0	0	0.003	608	608	0	lu	0 caractères
+taille/html/1	1	0.002	608	608	0	lu	1 caractères
+taille/html/1000	1000	0.002	608	608	0	lu	1000 caractères
+taille/html/100000	100000	0.012	608	609	1	lu	100000 caractères
+taille/html/1048576	1048576	0.035	608	618	9	lu	1048576 caractères
+taille/html/5242880	5242880	0.112	618	676	58	lu	5242880 caractères
+taille/html/14680064	14680064	0.439	573	732	159	lu	14680064 caractères
+taille/xml/0	0	0.004	572	572	0	lu	0 caractères
+taille/xml/1	1	0.002	572	572	0	lu	1 caractères
+taille/xml/1000	1000	0.002	572	572	0	lu	1000 caractères
+taille/xml/100000	100000	0.012	572	572	1	lu	100000 caractères
+taille/xml/1048576	1048576	0.029	572	581	9	lu	1048576 caractères
+taille/xml/5242880	5242880	0.12	581	622	41	lu	5242880 caractères
+taille/xml/14680064	14680064	0.306	575	731	156	lu	14680064 caractères
+contenu/accents/1048576	1048576	0.05	569	577	8	lu	524288 caractères
+contenu/accents/14680064	14680064	0.328	572	720	148	lu	7340032 caractères
+contenu/emoji/1048576	1048576	0.053	585	589	5	lu	262144 caractères
+contenu/emoji/14680064	14680064	0.321	589	751	162	lu	3670016 caractères
+contenu/sauts/1048576	1048576	0.085	608	617	9	lu	1048576 caractères
+contenu/sauts/14680064	14680064	0.767	617	813	196	lu	14680064 caractères
+contenu/controle/1048576	1048576	0.116	582	604	22	lu	1048576 caractères
+contenu/controle/14680064	14680064	1.62	604	934	330	lu	14680064 caractères
+contenu/guillemets/1048576	1048576	0.055	593	605	12	lu	1048576 caractères
+contenu/guillemets/14680064	14680064	0.554	605	791	186	lu	14680064 caractères
+taille/txt/15Mio-1	15728440	0.316	581	728	148	lu	15728440 caractères
+taille/txt/16Mio	16777216	0.043	577	619	41	refusé	Requête trop volumineuse.
+format/zorbalet	47000	0.008	619	619	1	refusé	Format de fichier non traité (formats gérés : .txt, .md, .csv, .tsv, .json, .html, .xml, .docx, .odt, .pdf à texte natif). Écluse ne traite ni l'image, ni le scan, ni le manuscrit pour le moment.
+format/zip	47000	0.006	619	619	0	refusé	Format « .zip » non traité (formats gérés : .txt, .md, .csv, .tsv, .json, .html, .xml, .docx, .odt, .pdf à texte natif). Écluse ne traite ni l'image, ni le scan, ni le manuscrit pour le moment.
+format/exe	47000	0.002	619	619	0	refusé	Format de fichier non traité (formats gérés : .txt, .md, .csv, .tsv, .json, .html, .xml, .docx, .odt, .pdf à texte natif). Écluse ne traite ni l'image, ni le scan, ni le manuscrit pour le moment.
+format/aucun	47000	0.003	619	619	0	refusé	Fichier sans extension reconnaissable : formats gérés -> .txt, .md, .csv, .tsv, .json, .html, .xml, .docx, .odt, .pdf (texte natif).
+nom/1Mio	1	0.013	619	624	5	refusé	Format de fichier non traité (formats gérés : .txt, .md, .csv, .tsv, .json, .html, .xml, .docx, .odt, .pdf à texte natif). Écluse ne traite ni l'image, ni le scan, ni le manuscrit pour le moment.
+nom/points	1	0.006	624	628	4	refusé	Fichier sans extension reconnaissable : formats gérés -> .txt, .md, .csv, .tsv, .json, .html, .xml, .docx, .odt, .pdf (texte natif).
+xml/profond/docx/100	288	0.024	602	602	0	lu	48 caractères
+xml/profond/odt/100	446	0.007	602	602	0	lu	48 caractères
+xml/liste-profonde/odt/100	451	0.004	602	602	0	lu	48 caractères
+xml/tableaux-imbriques/docx/100	292	0.005	602	602	0	lu	46 caractères
+xml/non-ferme/docx/100	235	0.016	602	602	0	refusé	Fichier .docx refusé : contenu XML de « word/document.xml » malformé (entité ou balise illisible).
+xml/paragraphes/docx/100	264	0.006	602	603	1	lu	200 caractères
+xml/vides/docx/100	237	0.004	602	604	1	lu	0 caractères
+xml/paragraphes/odt/100	398	0.004	604	604	0	lu	200 caractères
+xml/fusion-64/docx/100	281	0.01	603	609	6	lu	6400 caractères
+xml/repetition-64/odt/100	438	0.007	609	609	1	lu	6336 caractères
+xml/entites/docx/100	253	0.008	603	603	0	lu	101 caractères
+xml/esperluettes/docx/100	250	0.003	602	602	0	lu	201 caractères
+xml/reference-longue/docx/100	252	0.005	602	604	2	refusé	Fichier .docx refusé : contenu XML de « word/document.xml » malformé (entité ou balise illisible).
+xml/attribut-long/docx/100	287	0.002	604	605	1	lu	48 caractères
+xml/commentaires/docx/100	289	0.002	605	606	1	lu	48 caractères
+xml/doctype-crochets/docx/100	299	0.002	606	607	0	lu	48 caractères
+xml/espaces-de-noms/docx/100	327	0.004	607	609	2	lu	48 caractères
+xml/blancs-xmlns/docx/100	291	0.002	609	610	1	lu	48 caractères
+xml/cellule-longue/docx/100	274	0.005	610	611	1	lu	200 caractères
+xml/profond/docx/10000	467	0.061	602	608	6	lu	48 caractères
+xml/profond/odt/10000	1030	0.042	604	609	5	lu	48 caractères
+xml/liste-profonde/odt/10000	1270	0.053	607	612	6	lu	48 caractères
+xml/tableaux-imbriques/docx/10000	529	0.069	610	619	8	lu	46 caractères
+xml/non-ferme/docx/10000	325	0.011	619	619	0	refusé	Fichier .docx refusé : contenu XML de « word/document.xml » malformé (entité ou balise illisible).
+xml/paragraphes/docx/10000	1253	0.123	619	622	3	lu	20000 caractères
+xml/vides/docx/10000	340	0.026	622	623	1	lu	0 caractères
+xml/paragraphes/odt/10000	855	0.028	623	627	4	lu	20000 caractères
+xml/fusion-64/docx/10000	1357	0.13	624	632	8	lu	640000 caractères
+xml/repetition-64/odt/10000	2014	0.048	632	641	8	lu	639936 caractères
+xml/entites/docx/10000	341	0.008	641	641	0	lu	10001 caractères
+xml/esperluettes/docx/10000	288	0.005	641	641	0	lu	20001 caractères
+xml/reference-longue/docx/10000	275	0.003	641	641	0	refusé	Fichier .docx refusé : contenu XML de « word/document.xml » malformé (entité ou balise illisible).
+xml/attribut-long/docx/10000	316	0.002	641	641	0	lu	48 caractères
+xml/commentaires/docx/10000	412	0.033	641	642	1	lu	48 caractères
+xml/doctype-crochets/docx/10000	339	0.004	642	642	0	lu	48 caractères
+xml/espaces-de-noms/docx/10000	2925	0.048	642	649	7	lu	48 caractères
+xml/blancs-xmlns/docx/10000	320	0.004	649	649	0	lu	48 caractères
+xml/cellule-longue/docx/10000	1262	0.118	649	654	5	lu	20000 caractères
+xml/profond/docx/300000	5103	1.598	578	638	60	lu	48 caractères
+xml/profond/odt/300000	17377	0.983	573	671	98	lu	48 caractères
+xml/liste-profonde/odt/300000	22469	1.15	571	683	112	lu	48 caractères
+xml/tableaux-imbriques/docx/300000	6851	1.884	562	623	61	lu	46 caractères
+xml/non-ferme/docx/300000	2432	0.132	610	630	20	refusé	Fichier .docx refusé : contenu XML de « word/document.xml » malformé (entité ou balise illisible).
+xml/paragraphes/docx/300000	29950	3.394	623	715	92	lu	600000 caractères
+xml/vides/docx/300000	2869	0.69	569	594	25	lu	0 caractères
+xml/paragraphes/odt/300000	13524	0.699	594	654	61	lu	600000 caractères
+xml/fusion-64/docx/300000	32583	0.852	578	708	130	refusé	Fichier .docx refusé : le texte extrait dépasse la longueur maximale autorisée (document trop dense).
+xml/repetition-64/odt/300000	47590	0.622	611	636	25	refusé	Fichier .odt refusé : le texte extrait dépasse la longueur maximale autorisée (document trop dense).
+xml/entites/docx/300000	2448	0.151	617	623	7	lu	300001 caractères
+xml/esperluettes/docx/300000	851	0.075	607	606	0	lu	600001 caractères
+xml/reference-longue/docx/300000	562	0.02	604	608	4	refusé	Fichier .docx refusé : contenu XML de « word/document.xml » malformé (entité ou balise illisible).
+xml/attribut-long/docx/300000	604	0.023	608	613	5	lu	48 caractères
+xml/commentaires/docx/300000	3362	0.886	613	617	3	lu	48 caractères
+xml/doctype-crochets/docx/300000	903	0.023	588	600	12	lu	48 caractères
+xml/espaces-de-noms/docx/300000	78732	1.564	600	660	59	lu	48 caractères
+xml/blancs-xmlns/docx/300000	609	0.065	607	615	8	lu	48 caractères
+xml/cellule-longue/docx/300000	29958	3.56	613	721	108	lu	600000 caractères
+xml/profond/docx/1000000	16335	5.098	611	722	111	lu	48 caractères
+xml/profond/odt/1000000	56773	3.349	587	772	185	lu	48 caractères
+xml/liste-profonde/odt/1000000	73198	3.786	598	692	94	lu	48 caractères
+xml/tableaux-imbriques/docx/1000000	20130	5.349	574	745	171	lu	46 caractères
+xml/non-ferme/docx/1000000	7540	0.289	595	701	106	refusé	Fichier .docx refusé : contenu XML de « word/document.xml » malformé (entité ou balise illisible).
+xml/paragraphes/docx/1000000	99217	10.3	566	692	126	lu	2000000 caractères
+xml/vides/docx/1000000	8994	2.13	575	648	72	lu	0 caractères
+xml/paragraphes/odt/1000000	44089	2.377	569	635	66	lu	2000000 caractères
+xml/fusion-64/docx/1000000	107954	1.519	606	750	144	refusé	Fichier .docx refusé : le texte extrait dépasse la longueur maximale autorisée (document trop dense).
+xml/repetition-64/odt/1000000	126173	1.339	583	715	132	refusé	Fichier .odt refusé : le texte extrait dépasse la longueur maximale autorisée (document trop dense).
+xml/entites/docx/1000000	7559	0.505	580	640	60	lu	1000001 caractères
+xml/esperluettes/docx/1000000	2206	0.257	607	629	22	lu	2000001 caractères
+xml/reference-longue/docx/1000000	1240	0.083	598	624	25	refusé	Fichier .docx refusé : contenu XML de « word/document.xml » malformé (entité ou balise illisible).
+xml/attribut-long/docx/1000000	1282	0.052	624	633	9	lu	48 caractères
+xml/commentaires/docx/1000000	10507	3.083	615	632	16	lu	48 caractères
+xml/doctype-crochets/docx/1000000	2259	0.15	596	629	33	lu	48 caractères
+xml/espaces-de-noms/docx/1000000	131015	2.744	629	759	130	lu	48 caractères
+xml/blancs-xmlns/docx/1000000	1287	0.123	563	574	10	lu	48 caractères
+xml/cellule-longue/docx/1000000	99225	11.873	574	701	127	lu	2000000 caractères
+xml/milliard-de-rires/docx	342	0.041	600	601	0	refusé	Document .docx refusé : entité XML déclarée dans le document (son contenu ne serait pas lu).
+xml/milliard-de-rires/odt	483	0.006	601	601	0	refusé	Document .odt refusé : entité XML déclarée dans le document (son contenu ne serait pas lu).
+zip/dense-texte/docx/1Mio	1282	0.108	601	615	15	lu	1048577 caractères
+zip/dense-blancs/docx/1Mio	1282	0.098	615	632	17	lu	1048577 caractères
+zip/dense-texte/odt/1Mio	1439	0.064	632	650	17	lu	1048577 caractères
+zip/taille-menteuse/docx/1Mio	1282	0.134	589	605	16	lu	1048577 caractères
+zip/dense-texte/docx/10Mio	10461	0.511	601	712	112	refusé	Fichier .docx refusé : le texte extrait dépasse la longueur maximale autorisée (document trop dense).
+zip/dense-blancs/docx/10Mio	10461	0.45	607	646	40	refusé	Fichier .docx refusé : le texte extrait dépasse la longueur maximale autorisée (document trop dense).
+zip/dense-texte/odt/10Mio	10619	0.454	629	658	29	refusé	Fichier .odt refusé : le texte extrait dépasse la longueur maximale autorisée (document trop dense).
+zip/taille-menteuse/docx/10Mio	10461	0.46	629	646	17	refusé	Fichier .docx refusé : le texte extrait dépasse la longueur maximale autorisée (document trop dense).
+zip/dense-texte/docx/25Mio	25752	1.056	629	678	49	refusé	Fichier .docx refusé : le texte extrait dépasse la longueur maximale autorisée (document trop dense).
+zip/dense-blancs/docx/25Mio	25752	1.241	572	760	188	refusé	Fichier .docx refusé : le texte extrait dépasse la longueur maximale autorisée (document trop dense).
+zip/dense-texte/odt/25Mio	25909	1.346	598	695	96	refusé	Fichier .odt refusé : le texte extrait dépasse la longueur maximale autorisée (document trop dense).
+zip/taille-menteuse/docx/25Mio	25752	1.228	583	694	111	refusé	Fichier .docx refusé : le texte extrait dépasse la longueur maximale autorisée (document trop dense).
+zip/dense-texte/docx/49Mio	50213	2.48	599	741	143	refusé	Fichier .docx refusé : le texte extrait dépasse la longueur maximale autorisée (document trop dense).
+zip/dense-blancs/docx/49Mio	50213	2.349	585	745	160	refusé	Fichier .docx refusé : le texte extrait dépasse la longueur maximale autorisée (document trop dense).
+zip/dense-texte/odt/49Mio	50370	2.199	589	780	191	refusé	Fichier .odt refusé : le texte extrait dépasse la longueur maximale autorisée (document trop dense).
+zip/taille-menteuse/docx/49Mio	50213	2.373	575	725	150	refusé	Fichier .docx refusé : le texte extrait dépasse la longueur maximale autorisée (document trop dense).
+zip/dense-texte/docx/51Mio	52244	0.035	598	598	0	refusé	Fichier .docx refusé : « word/document.xml » déclare une taille décompressée excessive (protection zip bomb).
+zip/dense-blancs/docx/51Mio	52245	0.01	598	598	0	refusé	Fichier .docx refusé : « word/document.xml » déclare une taille décompressée excessive (protection zip bomb).
+zip/dense-texte/odt/51Mio	52402	0.02	598	598	0	refusé	Fichier .odt refusé : « content.xml » déclare une taille décompressée excessive (protection zip bomb).
+zip/taille-menteuse/docx/51Mio	52244	0.963	598	733	135	refusé	Fichier .docx refusé : « word/document.xml » dépasse la taille maximale autorisée une fois décompressé (protection zip bomb).
+zip/dense-texte/docx/200Mio	204101	0.03	567	568	1	refusé	Fichier .docx refusé : « word/document.xml » déclare une taille décompressée excessive (protection zip bomb).
+zip/dense-blancs/docx/200Mio	204101	0.011	568	569	1	refusé	Fichier .docx refusé : « word/document.xml » déclare une taille décompressée excessive (protection zip bomb).
+zip/dense-texte/odt/200Mio	204258	0.013	569	570	1	refusé	Fichier .odt refusé : « content.xml » déclare une taille décompressée excessive (protection zip bomb).
+zip/taille-menteuse/docx/200Mio	204101	0.936	570	693	123	refusé	Fichier .docx refusé : « word/document.xml » dépasse la taille maximale autorisée une fois décompressé (protection zip bomb).
+zip/parties-non-lues/docx/blancs/1x49Mio	50339	0.024	563	564	0	lu	48 caractères
+zip/parties-non-lues/docx/octets-hauts/1x49Mio	50338	0.01	563	564	0	lu	48 caractères
+zip/parties-non-lues/docx/blancs/5x49Mio	250591	0.007	563	565	1	lu	48 caractères
+zip/parties-non-lues/docx/octets-hauts/5x49Mio	250586	0.005	564	565	1	lu	48 caractères
+zip/parties-non-lues/docx/blancs/20x49Mio	1001556	0.014	565	571	5	lu	48 caractères
+zip/parties-non-lues/docx/octets-hauts/20x49Mio	1001536	0.013	571	577	6	lu	48 caractères
+zip/parties-non-lues/docx/blancs/60x49Mio	3004156	0.034	577	599	22	lu	48 caractères
+zip/parties-non-lues/docx/octets-hauts/60x49Mio	3004096	0.035	599	617	18	lu	48 caractères
+zip/parties-non-lues/docx/runs-vides/5x40Mio	408001	0.026	604	606	2	lu	48 caractères
+zip/styles-blancs/odt/1Mio	1548	0.059	606	623	17	lu	48 caractères
+zip/styles-entetes/odt/1Mio	3097	0.047	611	623	12	lu	48 caractères
+zip/styles-blancs/odt/10Mio	10718	0.238	621	739	118	lu	48 caractères
+zip/styles-entetes/odt/10Mio	25986	0.37	632	658	26	lu	48 caractères
+zip/styles-blancs/odt/49Mio	50469	1.141	623	761	138	lu	48 caractères
+zip/styles-entetes/odt/49Mio	125187	1.715	614	771	157	lu	48 caractères
+zip/entrees/docx/100	10656	0.025	566	567	0	lu	48 caractères
+zip/entrees-homonymes/docx/100	11576	0.02	567	567	0	refusé	Fichier .docx refusé : « word/document.xml » figure plusieurs fois dans l'archive (contenu ambigu).
+zip/nombre-menteur/docx/100	276	0.002	567	567	0	lu	48 caractères
+zip/entrees/docx/5000	538056	0.06	567	582	15	lu	48 caractères
+zip/entrees-homonymes/docx/5000	565276	0.028	573	584	11	refusé	Fichier .docx refusé : « word/document.xml » figure plusieurs fois dans l'archive (contenu ambigu).
+zip/nombre-menteur/docx/5000	276	0.004	572	573	1	lu	48 caractères
+zip/entrees/docx/60000	6578056	0.179	572	678	106	lu	48 caractères
+zip/entrees-homonymes/docx/60000	6780276	0.281	566	646	79	refusé	Fichier .docx refusé : « word/document.xml » figure plusieurs fois dans l'archive (contenu ambigu).
+zip/nombre-menteur/docx/60000	276	0.02	595	595	0	lu	48 caractères
+zip/imbriquee/docx/1	676	0.003	595	595	0	lu	48 caractères
+zip/imbriquee-seule/docx/1	353	0.017	595	596	0	refusé	Contenu de « word/document.xml » illisible (encodage inattendu).
+zip/imbriquee-seule/odt/1	353	0.003	596	596	0	refusé	Fichier .odt invalide : entrée « mimetype » introuvable dans l'archive.
+zip/imbriquee/docx/5	1075	0.005	596	596	1	lu	48 caractères
+zip/imbriquee-seule/docx/5	724	0.003	596	596	0	refusé	Contenu de « word/document.xml » illisible (encodage inattendu).
+zip/imbriquee-seule/odt/5	724	0.002	596	596	0	refusé	Fichier .odt invalide : entrée « mimetype » introuvable dans l'archive.
+zip/imbriquee/docx/50	6163	0.003	596	596	0	lu	48 caractères
+zip/imbriquee-seule/docx/50	5797	0.004	596	596	0	refusé	Contenu de « word/document.xml » illisible (encodage inattendu).
+zip/imbriquee-seule/odt/50	5797	0.002	596	596	0	refusé	Fichier .odt invalide : entrée « mimetype » introuvable dans l'archive.
+zip/crc-faux/docx	276	0.005	596	598	3	refusé	Archive .docx corrompue ou illisible : somme de contrôle (CRC-32) incohérente avec le contenu.
+zip/crc-faux/odt	418	0.006	598	601	3	refusé	Archive .odt corrompue ou illisible : somme de contrôle (CRC-32) incohérente avec le contenu.
+zip/chiffree/docx	276	0.002	601	603	1	refusé	Archive .docx corrompue ou illisible : « word/document.xml » ne se décompresse pas (entrée abîmée, chiffrée ou compressée par une méthode non gérée).
+zip/chiffree/odt	418	0.002	603	604	2	refusé	Archive .odt corrompue ou illisible : « mimetype » ne se décompresse pas (entrée abîmée, chiffrée ou compressée par une méthode non gérée).
+zip/methode-99/docx	276	0.004	604	604	0	refusé	Archive .docx corrompue ou illisible : somme de contrôle (CRC-32) incohérente avec le contenu.
+zip/methode-99/odt	418	0.003	596	596	1	refusé	Archive .odt corrompue ou illisible : somme de contrôle (CRC-32) incohérente avec le contenu.
+zip/methode-12/docx	276	0.002	597	598	2	lu	48 caractères
+zip/methode-12/odt	418	0.004	598	603	4	lu	48 caractères
+zip/stored-menteur/docx	276	0.002	603	605	3	refusé	Archive .docx corrompue ou illisible : somme de contrôle (CRC-32) incohérente avec le contenu.
+zip/stored-menteur/odt	418	0.002	606	606	0	refusé	Archive .odt corrompue ou illisible : somme de contrôle (CRC-32) incohérente avec le contenu.
+zip/taille-max/docx	276	0.002	606	607	1	refusé	Fichier .docx refusé : « word/document.xml » déclare une taille décompressée excessive (protection zip bomb).
+zip/taille-max/odt	418	0.003	607	607	0	refusé	Fichier .odt invalide : entrée « mimetype » de taille inattendue.
+zip/commentaire-long/docx	64276	0.006	596	596	0	lu	48 caractères
+zip/commentaire-long/odt	64418	0.005	596	596	1	lu	48 caractères
+zip/signatures/docx/1Mio	1048576	0.01	596	602	6	refusé	Archive .docx corrompue ou illisible : aucune entrée lisible.
+zip/zeros/docx/1Mio	1048580	0.014	602	608	6	refusé	Archive .docx corrompue ou illisible : aucune entrée lisible.
+zip/signatures/docx/14Mio	14680064	0.146	608	716	107	refusé	Archive .docx corrompue ou illisible : aucune entrée lisible.
+zip/zeros/docx/14Mio	14680068	0.155	574	680	106	refusé	Archive .docx corrompue ou illisible : aucune entrée lisible.
+pdf/operateurs/q/1Mio	1691	0.494	559	724	165	lu	47 caractères
+pdf/operateurs/q/8Mio	8816	0.186	573	633	61	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/q/31Mio	32267	0.204	586	700	114	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/q/33Mio	34313	0.068	565	596	31	refusé	Contenu du PDF trop volumineux une fois décompressé (protection contre les bombes de décompression) : document refusé.
+pdf/operateurs/Tj/1Mio	2205	0.496	596	706	110	lu	149844 caractères
+pdf/operateurs/Tj/8Mio	12889	0.127	567	596	29	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/Tj/31Mio	48025	0.142	572	641	70	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/Tj/33Mio	51086	0.068	626	657	31	refusé	Contenu du PDF trop volumineux une fois décompressé (protection contre les bombes de décompression) : document refusé.
+pdf/operateurs/trait/1Mio	2717	0.206	657	678	21	lu	47 caractères
+pdf/operateurs/trait/8Mio	16957	0.112	598	627	29	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/trait/31Mio	63778	0.141	613	691	78	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/trait/33Mio	67856	0.077	574	605	31	refusé	Contenu du PDF trop volumineux une fois décompressé (protection contre les bombes de décompression) : document refusé.
+pdf/operateurs/TJ/1Mio	2722	0.429	605	702	97	lu	131120 caractères
+pdf/operateurs/TJ/8Mio	16963	0.121	571	600	29	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/TJ/31Mio	63783	0.121	583	653	70	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/TJ/33Mio	67861	0.063	614	646	31	refusé	Contenu du PDF trop volumineux une fois décompressé (protection contre les bombes de décompression) : document refusé.
+pdf/operateurs/blancs/1Mio	1690	0.116	646	662	16	lu	47 caractères
+pdf/operateurs/blancs/8Mio	8815	0.523	655	717	61	lu	47 caractères
+pdf/operateurs/blancs/31Mio	32262	2.132	614	782	168	lu	47 caractères
+pdf/operateurs/blancs/33Mio	34307	0.058	582	613	31	refusé	Contenu du PDF trop volumineux une fois décompressé (protection contre les bombes de décompression) : document refusé.
+pdf/operateurs/nombres/1Mio	1691	0.153	613	640	27	lu	47 caractères
+pdf/operateurs/nombres/8Mio	8816	0.103	588	616	28	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/nombres/31Mio	32267	0.138	603	676	73	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/nombres/33Mio	34312	0.071	569	609	40	refusé	Contenu du PDF trop volumineux une fois décompressé (protection contre les bombes de décompression) : document refusé.
+pdf/operateurs/crochets/1Mio	1692	0.044	609	624	15	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/crochets/8Mio	8816	0.063	610	633	23	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/crochets/31Mio	32264	0.114	568	642	75	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/crochets/33Mio	34308	0.07	591	622	31	refusé	Contenu du PDF trop volumineux une fois décompressé (protection contre les bombes de décompression) : document refusé.
+pdf/operateurs/dictionnaires/1Mio	1692	0.093	622	638	16	refusé	PDF illisible ou malformé : document refusé.
+pdf/operateurs/dictionnaires/8Mio	8817	0.084	630	657	28	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/dictionnaires/31Mio	32264	0.118	596	671	75	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/dictionnaires/33Mio	34309	0.06	570	601	31	refusé	Contenu du PDF trop volumineux une fois décompressé (protection contre les bombes de décompression) : document refusé.
+pdf/operateurs/chaines/1Mio	1691	0.092	601	617	16	refusé	PDF illisible ou malformé : document refusé.
+pdf/operateurs/chaines/8Mio	8816	0.258	605	653	48	refusé	PDF illisible ou malformé : document refusé.
+pdf/operateurs/chaines/31Mio	32263	0.901	594	777	183	refusé	PDF illisible ou malformé : document refusé.
+pdf/operateurs/chaines/33Mio	34308	0.033	627	628	0	refusé	Contenu du PDF trop volumineux une fois décompressé (protection contre les bombes de décompression) : document refusé.
+pdf/operateurs/Tf/1Mio	2709	0.311	627	659	32	lu	47 caractères
+pdf/operateurs/Tf/8Mio	16949	0.043	640	666	26	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/Tf/31Mio	63770	0.189	568	642	74	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/Tf/33Mio	67848	0.107	614	645	31	refusé	Contenu du PDF trop volumineux une fois décompressé (protection contre les bombes de décompression) : document refusé.
+pdf/operateurs/BT/1Mio	2203	0.26	645	676	31	lu	47 caractères
+pdf/operateurs/BT/8Mio	12887	0.129	650	674	24	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/BT/31Mio	48023	0.097	658	708	50	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/BT/33Mio	51085	0.067	567	599	31	refusé	Contenu du PDF trop volumineux une fois décompressé (protection contre les bombes de décompression) : document refusé.
+pdf/operateurs/commentaires/1Mio	1693	0.154	599	615	16	lu	47 caractères
+pdf/operateurs/commentaires/8Mio	8818	0.498	603	651	48	lu	47 caractères
+pdf/operateurs/commentaires/31Mio	32269	1.724	557	785	228	lu	47 caractères
+pdf/operateurs/commentaires/33Mio	34314	0.075	578	609	31	refusé	Contenu du PDF trop volumineux une fois décompressé (protection contre les bombes de décompression) : document refusé.
+pdf/operateurs/image-en-ligne/1Mio	2716	0.286	609	645	36	lu	47 caractères
+pdf/operateurs/image-en-ligne/8Mio	16955	0.11	566	595	30	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/image-en-ligne/31Mio	63776	0.142	581	660	79	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/operateurs/image-en-ligne/33Mio	67854	0.08	568	600	31	refusé	Contenu du PDF trop volumineux une fois décompressé (protection contre les bombes de décompression) : document refusé.
+pdf/pages/10x1Mio	3598	1.038	600	752	152	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/pages/10x10Mio	17343	0.138	594	627	33	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/pages/100x1Mio	17652	1.118	614	725	112	refusé	PDF dont une page porte un nombre excessif d'instructions de dessin (protection contre l'épuisement de la mémoire) : document refusé.
+pdf/pages/200x0Mio	31905	0.23	575	593	18	lu	9798 caractères
+pdf/pages/201x0Mio	32063	0.056	593	607	14	refusé	PDF de 201 pages (plafond : 200) : document refusé.
+pdf/pages/5000x0Mio	798319	0.136	579	613	34	refusé	PDF de 5000 pages (plafond : 200) : document refusé.
+pdf/tableau-profond/1000	2655	0.01	593	594	1	refusé	PDF sans page : rien n'a pu être lu, document refusé.
+pdf/dictionnaire-profond/1000	7656	0.007	594	594	0	refusé	PDF sans page : rien n'a pu être lu, document refusé.
+pdf/parentheses/1000	2655	0.007	593	594	0	lu	47 caractères
+pdf/cles/1000	8541	0.005	594	594	0	lu	47 caractères
+pdf/tableau-profond/100000	200657	0.023	595	613	18	refusé	PDF sans page : rien n'a pu être lu, document refusé.
+pdf/dictionnaire-profond/100000	700658	0.028	615	626	11	refusé	PDF sans page : rien n'a pu être lu, document refusé.
+pdf/parentheses/100000	200657	0.013	597	599	2	lu	47 caractères
+pdf/cles/100000	989543	0.062	598	613	15	lu	47 caractères
+pdf/tableau-profond/1000000	2000658	0.03	610	623	12	refusé	PDF sans page : rien n'a pu être lu, document refusé.
+pdf/dictionnaire-profond/1000000	7000659	0.077	622	672	50	refusé	PDF sans page : rien n'a pu être lu, document refusé.
+pdf/parentheses/1000000	2000658	0.122	571	593	22	lu	47 caractères
+pdf/cles/1000000	10889545	0.714	590	678	87	lu	47 caractères
+pdf/objets/1000	48570	0.098	617	620	2	lu	47 caractères
+pdf/annotations/1000	6747	0.016	618	619	1	lu	47 caractères
+pdf/objets/30000	1489580	0.037	618	629	11	lu	47 caractères
+pdf/annotations/30000	180749	0.027	629	632	3	lu	47 caractères
+pdf/objets/200000	10089590	0.241	632	723	91	lu	47 caractères
+pdf/annotations/200000	1200750	0.223	604	648	45	lu	47 caractères
+pdf/filtres-enchaines/2	678	0.006	648	649	0	lu	47 caractères
+pdf/filtres-enchaines-dense/2	991	0.032	649	679	31	refusé	Contenu du PDF trop volumineux une fois décompressé (protection contre les bombes de décompression) : document refusé.
+pdf/filtres-enchaines/5	751	0.096	565	567	2	lu	47 caractères
+pdf/filtres-enchaines-dense/5	976	0.038	566	598	32	refusé	Contenu du PDF trop volumineux une fois décompressé (protection contre les bombes de décompression) : document refusé.
+pdf/filtres-enchaines/20	1104	0.006	598	599	1	lu	47 caractères
+pdf/filtres-enchaines-dense/20	1335	0.041	598	616	17	refusé	Contenu du PDF trop volumineux une fois décompressé (protection contre les bombes de décompression) : document refusé.
+pdf/filtre/LZWDecode	900572	0.092	603	610	7	refusé	PDF illisible ou malformé : document refusé.
+pdf/filtre/ASCIIHexDecode	14680646	1.23	609	706	98	refusé	PDF sans texte exploitable (aucune page lue) : document refusé.
+pdf/filtre/ASCII85Decode	7340612	1.526	569	766	197	refusé	PDF sans texte exploitable (aucune page lue) : document refusé.
+pdf/filtre/RunLengthDecode	6292037	0.185	568	612	44	refusé	Contenu du PDF trop volumineux une fois décompressé (protection contre les bombes de décompression) : document refusé.
+pdf/formulaires-chaine/10	2306	0.025	612	615	2	refusé	PDF dont les éléments s'imbriquent sur plus de huit niveaux : Écluse ne peut pas affirmer en avoir lu tout le texte. Document refusé.
+pdf/formulaires-chaine/1000	165506	0.015	612	613	1	refusé	PDF dont les éléments s'imbriquent sur plus de huit niveaux : Écluse ne peut pas affirmer en avoir lu tout le texte. Document refusé.
+pdf/entete-seul/1Mio	1048585	0.017	612	617	5	refusé	PDF illisible ou malformé : document refusé.
+pdf/obj-sans-fin/1Mio	1048585	0.034	570	576	6	refusé	PDF illisible ou malformé : document refusé.
+pdf/startxref/1Mio	1048581	0.017	576	582	6	refusé	PDF illisible ou malformé : document refusé.
+pdf/type-page/1Mio	1049224	0.014	582	589	6	refusé	PDF illisible ou malformé : document refusé.
+pdf/zeros/1Mio	1049227	0.014	589	595	6	refusé	PDF illisible ou malformé : document refusé.
+pdf/entete-seul/14Mio	14680073	0.164	595	702	107	refusé	PDF illisible ou malformé : document refusé.
+pdf/obj-sans-fin/14Mio	14680073	0.258	576	671	95	refusé	PDF illisible ou malformé : document refusé.
+pdf/startxref/14Mio	14680065	0.206	570	672	103	refusé	PDF illisible ou malformé : document refusé.
+pdf/type-page/14Mio	14680708	0.196	600	702	102	refusé	PDF illisible ou malformé : document refusé.
+pdf/zeros/14Mio	14680715	0.171	577	682	106	refusé	PDF illisible ou malformé : document refusé.
+abime/chiffre.pdf/0	4729	0.049	575	576	0	refusé	PDF illisible ou malformé : document refusé.
+abime/javascript.pdf/1	335	0.004	576	576	0	refusé	PDF illisible ou malformé : document refusé.
+abime/metadonnees_annotation.pdf/2	4661	0.005	576	576	0	refusé	PDF illisible ou malformé : document refusé.
+abime/mixte.pdf/3	5062	0.003	576	576	0	refusé	PDF illisible ou malformé : document refusé.
+abime/page_blanche.pdf/4	2678	0.003	576	576	0	refusé	PDF illisible ou malformé : document refusé.
+abime/sans_page.pdf/5	1051	0.003	576	576	0	refusé	PDF illisible ou malformé : document refusé.
+abime/scan_pur.pdf/6	8911	0.006	576	576	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_colonnes.pdf/7	1659	0.004	576	576	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_et_image.pdf/8	3113	0.005	576	577	1	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_iban_coupe.pdf/9	4256	0.075	577	588	11	lu	87 caractères
+abime/texte_illisible.pdf/10	5069	0.003	576	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible_latin.pdf/11	5057	0.003	579	580	1	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_multipage.pdf/12	4908	0.008	580	582	2	lu	207 caractères
+abime/texte_quasi_vide.pdf/13	4156	0.003	582	582	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_simple.pdf/14	4499	0.005	582	583	1	lu	266 caractères
+abime/tres_long_250_pages.pdf/15	98144	0.005	583	585	2	refusé	PDF illisible ou malformé : document refusé.
+abime/tronque.pdf/16	2582	0.003	576	576	0	refusé	PDF illisible ou malformé : document refusé.
+abime/xref_casse.pdf/17	4491	0.002	576	576	0	refusé	PDF illisible ou malformé : document refusé.
+abime/genere.docx/18	244	0.011	576	576	0	refusé	Archive .docx corrompue ou illisible : aucune entrée lisible.
+abime/genere.odt/19	439	0.004	576	576	0	refusé	Archive .odt corrompue ou illisible : aucune entrée lisible.
+abime/chiffre.pdf/20	1167	0.002	576	576	0	refusé	PDF illisible ou malformé : document refusé.
+abime/javascript.pdf/21	10344	0.003	576	576	0	refusé	PDF illisible ou malformé : document refusé.
+abime/metadonnees_annotation.pdf/22	4791	0.009	576	577	0	lu	266 caractères
+abime/mixte.pdf/23	5044	0.003	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/page_blanche.pdf/24	4338	0.002	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/sans_page.pdf/25	17882	0.004	577	577	0	refusé	PDF sans page : rien n'a pu être lu, document refusé.
+abime/scan_pur.pdf/26	4105	0.004	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_colonnes.pdf/27	5886	0.004	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_et_image.pdf/28	4532	0.016	577	579	2	lu	266 caractères
+abime/texte_iban_coupe.pdf/29	32948	0.007	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible.pdf/30	5057	0.009	578	578	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible_latin.pdf/31	5513	0.008	577	578	1	refusé	Texte du PDF illisible (encodage de polices) : document refusé.
+abime/texte_multipage.pdf/32	4908	0.003	578	581	3	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_quasi_vide.pdf/33	4159	0.002	581	581	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_simple.pdf/34	4513	0.003	581	582	1	refusé	PDF illisible ou malformé : document refusé.
+abime/tres_long_250_pages.pdf/35	76564	0.005	582	585	2	refusé	PDF illisible ou malformé : document refusé.
+abime/tronque.pdf/36	2708	0.004	585	586	1	refusé	PDF illisible ou malformé : document refusé.
+abime/xref_casse.pdf/37	4513	0.006	586	587	1	refusé	PDF illisible ou malformé : document refusé.
+abime/genere.docx/38	286	0.003	587	588	1	refusé	Archive .docx corrompue ou illisible : aucune entrée lisible.
+abime/genere.odt/39	438	0.002	588	589	1	refusé	Le fichier .odt est illisible : signature ZIP absente en tête de fichier (extension et contenu incohérents), fichier refusé.
+abime/chiffre.pdf/40	2393	0.002	589	589	0	refusé	PDF illisible ou malformé : document refusé.
+abime/javascript.pdf/41	3864	0.002	589	590	1	refusé	PDF illisible ou malformé : document refusé.
+abime/metadonnees_annotation.pdf/42	2889	0.002	590	591	1	refusé	PDF illisible ou malformé : document refusé.
+abime/mixte.pdf/43	41903	0.002	591	591	0	refusé	PDF illisible ou malformé : document refusé.
+abime/page_blanche.pdf/44	4668	0.003	591	592	1	refusé	PDF illisible ou malformé : document refusé.
+abime/sans_page.pdf/45	1318	0.005	577	578	1	refusé	PDF illisible ou malformé : document refusé.
+abime/scan_pur.pdf/46	1	0.002	578	578	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_colonnes.pdf/47	4531	0.005	578	579	1	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_et_image.pdf/48	2775	0.005	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_iban_coupe.pdf/49	3012	0.002	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible.pdf/50	5055	0.002	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible_latin.pdf/51	10196	0.003	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_multipage.pdf/52	3488	0.004	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_quasi_vide.pdf/53	4141	0.003	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_simple.pdf/54	3050	0.002	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/tres_long_250_pages.pdf/55	85722	0.004	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/tronque.pdf/56	2369	0.003	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/xref_casse.pdf/57	4499	0.002	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/genere.docx/58	322	0.015	577	577	0	refusé	Archive .docx corrompue ou illisible : somme de contrôle (CRC-32) incohérente avec le contenu.
+abime/genere.odt/59	446	0.009	577	577	0	refusé	Archive .odt corrompue ou illisible : somme de contrôle (CRC-32) incohérente avec le contenu.
+abime/chiffre.pdf/60	22691	0.003	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/javascript.pdf/61	4174	0.003	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/metadonnees_annotation.pdf/62	4725	0.003	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/mixte.pdf/63	4269	0.003	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/page_blanche.pdf/64	4664	0.003	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/sans_page.pdf/65	11440	0.003	577	577	0	refusé	PDF sans page : rien n'a pu être lu, document refusé.
+abime/scan_pur.pdf/66	4105	0.003	577	577	0	refusé	PDF sans page : rien n'a pu être lu, document refusé.
+abime/texte_colonnes.pdf/67	4535	0.003	577	577	0	refusé	PDF sans page : rien n'a pu être lu, document refusé.
+abime/texte_et_image.pdf/68	20744	0.003	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_iban_coupe.pdf/69	4023	0.003	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible.pdf/70	5057	0.006	577	577	0	refusé	Texte du PDF illisible (encodage de polices) : document refusé.
+abime/texte_illisible_latin.pdf/71	5057	0.004	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_multipage.pdf/72	4934	0.005	577	578	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_quasi_vide.pdf/73	1643	0.003	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_simple.pdf/74	4493	0.003	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/tres_long_250_pages.pdf/75	115436	0.004	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/tronque.pdf/76	2367	0.003	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/xref_casse.pdf/77	2713	0.003	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/genere.docx/78	314	0.002	577	577	0	refusé	Archive .docx corrompue ou illisible : somme de contrôle (CRC-32) incohérente avec le contenu.
+abime/genere.odt/79	182	0.004	577	577	0	refusé	Archive .odt corrompue ou illisible : aucune entrée lisible.
+abime/chiffre.pdf/80	8411	0.01	577	577	0	refusé	PDF chiffré : document refusé.
+abime/javascript.pdf/81	2952	0.003	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/metadonnees_annotation.pdf/82	4791	0.004	577	579	2	lu	266 caractères
+abime/mixte.pdf/83	4014	0.006	579	582	3	refusé	PDF illisible ou malformé : document refusé.
+abime/page_blanche.pdf/84	2825	0.003	582	583	1	refusé	PDF illisible ou malformé : document refusé.
+abime/sans_page.pdf/85	3826	0.002	584	585	1	refusé	PDF sans page : rien n'a pu être lu, document refusé.
+abime/scan_pur.pdf/86	4113	0.002	585	586	1	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_colonnes.pdf/87	2114	0.002	586	586	1	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_et_image.pdf/88	4545	0.002	586	587	1	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_iban_coupe.pdf/89	1156	0.004	587	588	1	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible.pdf/90	5057	0.008	589	591	3	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible_latin.pdf/91	4533	0.004	577	578	1	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_multipage.pdf/92	3642	0.004	578	578	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_quasi_vide.pdf/93	4138	0.007	577	577	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_simple.pdf/94	3517	0.003	577	578	0	refusé	PDF illisible ou malformé : document refusé.
+abime/tres_long_250_pages.pdf/95	86620	0.004	581	582	1	refusé	PDF illisible ou malformé : document refusé.
+abime/tronque.pdf/96	278	0.003	582	583	1	refusé	PDF illisible ou malformé : document refusé.
+abime/xref_casse.pdf/97	40967	0.003	583	583	0	refusé	PDF illisible ou malformé : document refusé.
+abime/genere.docx/98	540	0.014	583	586	3	lu	2400 caractères
+abime/genere.odt/99	438	0.009	577	578	0	lu	2400 caractères
+abime/chiffre.pdf/100	3255	0.003	578	578	0	refusé	PDF illisible ou malformé : document refusé.
+abime/javascript.pdf/101	4577	0.003	578	578	0	refusé	PDF illisible ou malformé : document refusé.
+abime/metadonnees_annotation.pdf/102	4791	0.003	578	578	0	refusé	PDF illisible ou malformé : document refusé.
+abime/mixte.pdf/103	5077	0.003	578	578	0	refusé	PDF illisible ou malformé : document refusé.
+abime/page_blanche.pdf/104	3297	0.003	578	578	0	refusé	PDF illisible ou malformé : document refusé.
+abime/sans_page.pdf/105	1809	0.004	578	580	2	refusé	PDF illisible ou malformé : document refusé.
+abime/scan_pur.pdf/106	3992	0.003	580	579	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_colonnes.pdf/107	4047	0.002	578	578	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_et_image.pdf/108	1645	0.002	578	578	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_iban_coupe.pdf/109	643	0.003	578	578	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible.pdf/110	5057	0.005	578	579	0	refusé	Texte du PDF illisible (encodage de polices) : document refusé.
+abime/texte_illisible_latin.pdf/111	1884	0.003	579	579	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_multipage.pdf/112	4681	0.004	579	579	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_quasi_vide.pdf/113	4129	0.006	579	579	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_simple.pdf/114	3398	0.004	579	579	0	refusé	PDF illisible ou malformé : document refusé.
+abime/tres_long_250_pages.pdf/115	86648	0.004	579	580	0	refusé	PDF illisible ou malformé : document refusé.
+abime/tronque.pdf/116	2699	0.003	580	580	0	refusé	PDF illisible ou malformé : document refusé.
+abime/xref_casse.pdf/117	3128	0.003	580	580	0	refusé	PDF illisible ou malformé : document refusé.
+abime/genere.docx/118	304	0.004	580	580	0	refusé	Le fichier .docx est illisible : signature ZIP absente en tête de fichier (extension et contenu incohérents), fichier refusé.
+abime/genere.odt/119	438	0.002	580	580	0	refusé	Archive .odt corrompue ou illisible : aucune entrée lisible.
+abime/chiffre.pdf/120	3404	0.002	580	580	0	refusé	PDF illisible ou malformé : document refusé.
+abime/javascript.pdf/121	9976	0.005	580	581	0	lu	266 caractères
+abime/metadonnees_annotation.pdf/122	1217	0.006	581	582	1	refusé	PDF illisible ou malformé : document refusé.
+abime/mixte.pdf/123	5056	0.002	582	584	1	refusé	PDF illisible ou malformé : document refusé.
+abime/page_blanche.pdf/124	4661	0.005	584	585	1	refusé	PDF illisible ou malformé : document refusé.
+abime/sans_page.pdf/125	1628	0.002	585	586	1	refusé	PDF illisible ou malformé : document refusé.
+abime/scan_pur.pdf/126	52735	0.003	586	588	1	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_colonnes.pdf/127	1217	0.002	588	589	1	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_et_image.pdf/128	4532	0.006	589	590	1	lu	266 caractères
+abime/texte_iban_coupe.pdf/129	4596	0.002	584	585	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible.pdf/130	5073	0.002	585	585	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible_latin.pdf/131	41429	0.003	585	585	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_multipage.pdf/132	2945	0.003	585	585	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_quasi_vide.pdf/133	1955	0.002	585	585	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_simple.pdf/134	46033	0.004	585	586	0	refusé	PDF illisible ou malformé : document refusé.
+abime/tres_long_250_pages.pdf/135	86553	0.003	586	586	1	refusé	PDF illisible ou malformé : document refusé.
+abime/tronque.pdf/136	1688	0.003	586	587	0	refusé	PDF illisible ou malformé : document refusé.
+abime/xref_casse.pdf/137	4499	0.002	587	587	0	refusé	PDF illisible ou malformé : document refusé.
+abime/genere.docx/138	3324	0.013	587	593	6	lu	2400 caractères
+abime/genere.odt/139	19	0.002	593	593	0	refusé	Archive .odt corrompue ou illisible : aucune entrée lisible.
+abime/chiffre.pdf/140	4729	0.003	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/javascript.pdf/141	4565	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/metadonnees_annotation.pdf/142	4780	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/mixte.pdf/143	4602	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/page_blanche.pdf/144	4223	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/sans_page.pdf/145	2545	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/scan_pur.pdf/146	4105	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_colonnes.pdf/147	4543	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_et_image.pdf/148	3881	0.003	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_iban_coupe.pdf/149	4268	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible.pdf/150	2734	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible_latin.pdf/151	5057	0.003	593	593	0	refusé	Texte du PDF illisible (encodage de polices) : document refusé.
+abime/texte_multipage.pdf/152	4369	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_quasi_vide.pdf/153	2532	0.001	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_simple.pdf/154	4487	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/tres_long_250_pages.pdf/155	84919	0.003	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/tronque.pdf/156	2691	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/xref_casse.pdf/157	4218	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/genere.docx/158	304	0.005	593	593	0	refusé	Le fichier .docx est illisible : signature ZIP absente en tête de fichier (extension et contenu incohérents), fichier refusé.
+abime/genere.odt/159	454	0.002	593	593	0	refusé	Archive .odt corrompue ou illisible : aucune entrée lisible.
+abime/chiffre.pdf/160	4729	0.003	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/javascript.pdf/161	18062	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/metadonnees_annotation.pdf/162	4791	0.004	593	593	0	lu	266 caractères
+abime/mixte.pdf/163	2218	0.006	593	597	4	refusé	PDF illisible ou malformé : document refusé.
+abime/page_blanche.pdf/164	2879	0.002	597	597	0	refusé	PDF illisible ou malformé : document refusé.
+abime/sans_page.pdf/165	2670	0.002	597	597	1	refusé	PDF illisible ou malformé : document refusé.
+abime/scan_pur.pdf/166	3479	0.002	597	598	1	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_colonnes.pdf/167	23510	0.003	598	600	2	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_et_image.pdf/168	4217	0.002	600	600	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_iban_coupe.pdf/169	6762	0.005	600	602	2	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible.pdf/170	19087	0.004	602	603	1	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible_latin.pdf/171	5579	0.002	603	603	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_multipage.pdf/172	4491	0.006	603	605	2	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_quasi_vide.pdf/173	3902	0.002	605	606	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_simple.pdf/174	3741	0.002	606	606	0	refusé	PDF illisible ou malformé : document refusé.
+abime/tres_long_250_pages.pdf/175	86638	0.002	607	607	0	refusé	PDF illisible ou malformé : document refusé.
+abime/tronque.pdf/176	2708	0.004	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/xref_casse.pdf/177	4499	0.004	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/genere.docx/178	186	0.003	593	593	0	refusé	Archive .docx corrompue ou illisible : aucune entrée lisible.
+abime/genere.odt/179	438	0.004	593	593	0	refusé	Archive .odt corrompue ou illisible : somme de contrôle (CRC-32) incohérente avec le contenu.
+abime/chiffre.pdf/180	4729	0.003	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/javascript.pdf/181	5552	0.004	593	593	0	lu	266 caractères
+abime/metadonnees_annotation.pdf/182	58125	0.003	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/mixte.pdf/183	5063	0.003	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/page_blanche.pdf/184	11861	0.003	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/sans_page.pdf/185	3826	0.003	593	593	0	refusé	PDF sans texte exploitable (aucune page lue) : document refusé.
+abime/scan_pur.pdf/186	693	0.003	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_colonnes.pdf/187	9465	0.003	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_et_image.pdf/188	4538	0.003	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_iban_coupe.pdf/189	4256	0.005	593	593	0	lu	87 caractères
+abime/texte_illisible.pdf/190	3168	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible_latin.pdf/191	5051	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_multipage.pdf/192	4908	0.004	593	593	0	lu	207 caractères
+abime/texte_quasi_vide.pdf/193	2594	0.004	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_simple.pdf/194	3344	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/tres_long_250_pages.pdf/195	86632	0.018	593	595	2	refusé	PDF de 239 pages (plafond : 200) : document refusé.
+abime/tronque.pdf/196	2699	0.006	594	594	0	refusé	PDF illisible ou malformé : document refusé.
+abime/xref_casse.pdf/197	3869	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/genere.docx/198	319	0.005	593	593	0	refusé	Archive .docx corrompue ou illisible : somme de contrôle (CRC-32) incohérente avec le contenu.
+abime/genere.odt/199	446	0.004	593	593	0	refusé	Fichier .odt invalide : entrée « mimetype » introuvable dans l'archive.
+abime/chiffre.pdf/200	9565	0.003	593	593	0	refusé	PDF chiffré : document refusé.
+abime/javascript.pdf/201	4566	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/metadonnees_annotation.pdf/202	767	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/mixte.pdf/203	3447	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/page_blanche.pdf/204	4674	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/sans_page.pdf/205	3837	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/scan_pur.pdf/206	4105	0.003	593	593	0	refusé	PDF sans texte exploitable (scan ou image) : Écluse ne traite pas les images. Document refusé.
+abime/texte_colonnes.pdf/207	4542	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_et_image.pdf/208	4544	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_iban_coupe.pdf/209	622	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible.pdf/210	4965	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible_latin.pdf/211	3996	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_multipage.pdf/212	4908	0.004	593	593	0	lu	207 caractères
+abime/texte_quasi_vide.pdf/213	3189	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_simple.pdf/214	4499	0.002	593	593	0	refusé	PDF sans texte exploitable (aucune page lue) : document refusé.
+abime/tres_long_250_pages.pdf/215	105777	0.003	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/tronque.pdf/216	2706	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/xref_casse.pdf/217	4504	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/genere.docx/218	313	0.004	593	593	0	refusé	Archive .docx corrompue ou illisible : somme de contrôle (CRC-32) incohérente avec le contenu.
+abime/genere.odt/219	2904	0.003	593	593	0	lu	2400 caractères
+abime/chiffre.pdf/220	4738	0.003	593	594	1	refusé	PDF illisible ou malformé : document refusé.
+abime/javascript.pdf/221	4568	0.003	594	596	1	refusé	PDF illisible ou malformé : document refusé.
+abime/metadonnees_annotation.pdf/222	4800	0.002	596	597	1	refusé	PDF illisible ou malformé : document refusé.
+abime/mixte.pdf/223	4165	0.002	597	597	0	refusé	PDF illisible ou malformé : document refusé.
+abime/page_blanche.pdf/224	4672	0.002	597	597	0	refusé	PDF illisible ou malformé : document refusé.
+abime/sans_page.pdf/225	23071	0.002	597	597	0	refusé	PDF illisible ou malformé : document refusé.
+abime/scan_pur.pdf/226	3955	0.002	597	597	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_colonnes.pdf/227	3869	0.002	597	598	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_et_image.pdf/228	4528	0.003	598	598	0	lu	266 caractères
+abime/texte_iban_coupe.pdf/229	4256	0.007	598	598	1	lu	87 caractères
+abime/texte_illisible.pdf/230	19902	0.004	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_illisible_latin.pdf/231	572	0.003	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_multipage.pdf/232	4915	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_quasi_vide.pdf/233	3904	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/texte_simple.pdf/234	4499	0.003	593	593	0	lu	266 caractères
+abime/tres_long_250_pages.pdf/235	66728	0.002	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/tronque.pdf/236	991	0.001	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/xref_casse.pdf/237	6109	0.004	593	593	0	refusé	PDF illisible ou malformé : document refusé.
+abime/genere.docx/238	2122	0.004	593	593	0	lu	2400 caractères
+abime/genere.odt/239	446	0.002	593	593	0	refusé	Archive .odt corrompue ou illisible : aucune entrée lisible.
