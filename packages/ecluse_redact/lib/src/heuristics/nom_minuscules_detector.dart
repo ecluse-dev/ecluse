@@ -462,6 +462,18 @@ final class NomMinusculesDetector implements EntityDetector {
     return false;
   }
 
+  /// Une barre oblique seule entre deux mots, blancs autour facultatifs.
+  static final RegExp _barre =
+      RegExp(r'^[ \t\u00A0\u202F]*/[ \t\u00A0\u202F]*$');
+
+  /// Mot de nom derrière un contexte de [_contextesDeNom] : [_motPlein], ni mot
+  /// de [_motsDeDossier], ni apostrophe (P2-716).
+  static bool _motDeNom(String mot) =>
+      _motPlein(mot) &&
+      !mot.contains("'") &&
+      !mot.contains('’') &&
+      !_motsDeDossier.contains(_plie(mot));
+
   /// Le mot d'indice [j] est-il un prénom connu suivi, contigu, d'un mot de
   /// nom (ni mot outil ni civilité) ? C'est la condition de la règle « prénom +
   /// mot » de [detect] : elle lira ce couple à son tour (P2-675).
@@ -620,6 +632,23 @@ final class NomMinusculesDetector implements EntityDetector {
         // civilité de tête.
         ajoute(_genre.contains(mot) ? i : i + 1, fin, 0.7);
         i = fin + 1;
+        continue;
+      }
+      // P2-716 : deux noms coordonnés par « / » sans prénom derrière « dossier
+      // de », « à la demande de » ou « entretien avec » (« dossier de vasseur /
+      // perrot ») : les deux sont masqués (mesure P2-705 : 100 % en clair). Les
+      // deux mots sont des mots de nom au sens de [_motPlein], hors
+      // [_motsDeDossier] et sans apostrophe : « soins / sortie », « lundi /
+      // mardi », « caf / mdph » ne donnent rien. Jamais en casse ordinaire
+      // (voir P2-675). Un seul jeton couvre « / » : le nom coordonné est un.
+      if (!ordinaire &&
+          i + 1 < mots.length &&
+          _barre.hasMatch(text.substring(mots[i].end, mots[i + 1].start)) &&
+          _apresContexteDeNom(mots, i, contigu) &&
+          _motDeNom(mot) &&
+          _motDeNom(mots[i + 1].group(0)!)) {
+        ajoute(i, i + 1, 0.5);
+        i += 2;
         continue;
       }
       // Initiale et patronyme après un champ ou un indice (« présent : t.
