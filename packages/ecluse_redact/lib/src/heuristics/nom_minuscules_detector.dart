@@ -565,6 +565,31 @@ final class NomMinusculesDetector implements EntityDetector {
       ));
     }
 
+    /// P2-715 : derrière un contexte de [_contextesDeNom], « ep. » ou « épouse »
+    /// qui suit le nom arrivé au mot [fin] annonce le nom d'épouse : il est
+    /// masqué à son tour (entité séparée, « ep. » reste lisible). Mesure P2-705 :
+    /// il restait en clair dans 100 % des cas. Rien n'est ajouté si le mot
+    /// suivant n'est pas un mot de nom (outil, neutre, qualificatif, verbe, mot
+    /// de dossier, apostrophe). Retourne l'indice du dernier mot pris.
+    int epouse(int fin) {
+      final k = fin + 1;
+      if (k + 1 >= mots.length ||
+          !contigu(fin, k) ||
+          !const {'ep', 'epouse'}.contains(_plie(mots[k].group(0)!)) ||
+          !contigu(k, k + 1, pointAdmis: true)) {
+        return fin;
+      }
+      final nom = mots[k + 1].group(0)!;
+      if (!_motPlein(nom) ||
+          nom.contains("'") ||
+          nom.contains('’') ||
+          _motsDeDossier.contains(_plie(nom))) {
+        return fin;
+      }
+      ajoute(k + 1, k + 1, 0.5);
+      return k + 1;
+    }
+
     var i = 0;
     while (i < mots.length) {
       final mot = mots[i].group(0)!;
@@ -654,8 +679,9 @@ final class NomMinusculesDetector implements EntityDetector {
             _prenomOuvreLeNom(mots, i + 1, contigu) &&
             _motPlein(mots[i + 2].group(0)!) &&
             _apresContexteDeNom(mots, i, contigu);
-        ajoute(i, nomComplet ? i + 2 : i + 1, 0.5);
-        i += nomComplet ? 3 : 2;
+        final dernier = nomComplet ? i + 2 : i + 1;
+        ajoute(i, dernier, 0.5);
+        i = (nomComplet && !ordinaire ? epouse(dernier) : dernier) + 1;
         continue;
       }
       if (_prenom(mot) &&
@@ -676,8 +702,16 @@ final class NomMinusculesDetector implements EntityDetector {
           // est masqué. Après le test d'adjectif ou de participe, pour que
           // « rose pâle », « blanche agitée » gardent leur traitement de faux
           // ami (le lexique contient les participes).
-          ajoute(i, formesVerbales.contains(suivant) ? i : i + 1, 0.5);
-          i += 2;
+          if (formesVerbales.contains(suivant)) {
+            ajoute(i, i, 0.5);
+            i += 2;
+            continue;
+          }
+          ajoute(i, i + 1, 0.5);
+          i = (!ordinaire && _apresContexteDeNom(mots, i, contigu)
+                  ? epouse(i + 1)
+                  : i + 1) +
+              1;
           continue;
         }
         // Prénom suivi d'un adjectif ou d'un participe (« rose pâle »,
@@ -714,7 +748,7 @@ final class NomMinusculesDetector implements EntityDetector {
           !_motsDeDossier.contains(_plie(mots[i + 1].group(0)!)) &&
           !_prenomOuvreLeNom(mots, i + 1, contigu)) {
         ajoute(i, i + 1, 0.5);
-        i += 2;
+        i = epouse(i + 1) + 1;
         continue;
       }
       i++;
