@@ -153,7 +153,9 @@ IngestResult ingestOdt(List<int> bytes,
         format: '.odt',
       ) ??
       unsupportedXmlRefusal(xml, format: '.odt');
-  if (refusal != null) return IngestRefused(refusal);
+  // Même code que le XML malformé : pour le journal, le texte n'a pas pu être
+  // lu (P2-744).
+  if (refusal != null) return IngestRefused(refusal, code: refusXmlMalforme);
 
   final String text;
   try {

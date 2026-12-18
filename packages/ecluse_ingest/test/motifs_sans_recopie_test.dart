@@ -169,13 +169,16 @@ Map<String, _Cas> _archives(String ext) {
                 crcJuste: true),
             ext)),
     'autre préfixe XML': _cas('un autre préfixe',
-        () => _fichier(_zip(ext, '<$_m:p xmlns:$_m="$ns">$_m</$_m:p>'), ext)),
+        () => _fichier(_zip(ext, '<$_m:p xmlns:$_m="$ns">$_m</$_m:p>'), ext),
+        code: refusXmlMalforme),
     'espace de noms par défaut': _cas('un espace de noms par défaut',
-        () => _fichier(_zip(ext, '<$_m xmlns="$ns">$_m</$_m>'), ext)),
+        () => _fichier(_zip(ext, '<$_m xmlns="$ns">$_m</$_m>'), ext),
+        code: refusXmlMalforme),
     'section CDATA': _cas(
         'CDATA',
         () => _fichier(
-            _zip(ext, '<$prefixe:p><![CDATA[$_m]]></$prefixe:p>'), ext)),
+            _zip(ext, '<$prefixe:p><![CDATA[$_m]]></$prefixe:p>'), ext),
+        code: refusXmlMalforme),
     // Un `.odt` tronqué est aujourd'hui lu sans refus (signalé dans la PR) :
     // pas de motif à contrôler, donc pas de cas.
     if (ext == 'docx')

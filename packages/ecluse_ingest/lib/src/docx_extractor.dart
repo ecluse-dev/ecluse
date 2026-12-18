@@ -123,7 +123,9 @@ IngestResult ingestDocx(List<int> bytes,
         format: '.docx',
       ) ??
       unsupportedXmlRefusal(xml, format: '.docx');
-  if (refusal != null) return IngestRefused(refusal);
+  // Même code que le XML malformé : pour le journal, le texte n'a pas pu être
+  // lu (P2-744).
+  if (refusal != null) return IngestRefused(refusal, code: refusXmlMalforme);
   // Balises coupées ou mal emboîtées (P2-670) : sans ce contrôle, un
   // document tronqué était lu en partie, sans signal.
   if (!xmlEquilibre(xml)) {
