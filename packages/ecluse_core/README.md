@@ -18,6 +18,7 @@ void main() {
   for (final e in entities) {
     print('${e.type.name} trouvé en [${e.start}, ${e.end})');
   }
+  // Affiche : nir trouvé en [8, 29)
 }
 ```
 
@@ -53,15 +54,44 @@ isolée (un champ de formulaire, une cellule). Voir `LIMITES.md` § 5.2.
 
 ## Détecteurs disponibles
 
+Tous les détecteurs exportés par `package:ecluse_core/ecluse_core.dart`
+(chiffres rejoués à P2-722 sur des textes synthétiques). `NirDetector`,
+`NirCleInvalideDetector`, `RppsDetector`, les trois détecteurs d'IBAN et
+`InsDetector` rendent la liste directement (`detect(String)`) ;
+`FinessDetector`, `AdeliDetector` et `SecretDetector` se branchent sur
+`EcluseEngine` (`detect(NormalizedText)`, asynchrone).
+
 | Entité | Détecteur | Validation | Confiance |
 |---|---|---|---|
 | NIR (n° de sécurité sociale) | `NirDetector` | Structure + clé mod 97 (2A/2B inclus) | 1.0 |
+| NIR à clé fausse (P2-258) | `NirCleInvalideDetector` | Même forme (« O » admis pour 0), clé fausse : masqué en entier | 0.3 |
 | RPPS (professionnels de santé) | `RppsDetector` | Longueur + clé de Luhn | 0.9 |
 | IBAN français | `IbanFrDetector` | Structure + clé ISO 7064 mod 97 | 1.0 |
 | IBAN français à clé fausse (P2-252) | `IbanCleInvalideDetector` | Même forme, clé fausse : masqué en entier | 0.3 |
-| NIR à clé fausse (P2-258) | `NirCleInvalideDetector` | Même forme (« O » admis pour 0), clé fausse : masqué en entier | 0.3 |
+| IBAN de 38 pays SEPA (P2-62) | `IbanDetector` | Longueur du pays + clé mod 97 ; option `cleInvalideFr` : ajoute les IBAN FR à clé fausse (0.3) | 1.0 |
+| INS (identité nationale de santé) | `InsDetector` | OID ANS `1.2.250.1.213.1.4.*` ou marqueur textuel (« INS-NIR »…) | OID connu 0.95 ; marqueur 0.9 ; préfixe ANS inconnu 0.6 |
+| FINESS | `FinessDetector` | 9 chiffres + clé de Luhn | 0.9 avec le mot « FINESS » proche ; 0.5 sans |
+| SIREN, SIRET et TVA intracommunautaire (type `siren`) | `FinessDetector` | Nommés (« SIREN », « SIRET », « TVA ») ; clé de Luhn ou de TVA | clé juste 0.9 ; clé fausse 0.3 |
+| ADELI | `AdeliDetector` | Mot « ADELI » accolé obligatoire ; Luhn | clé juste 0.95 ; clé fausse ou numéro corse 0.6 |
+| Secrets techniques (clés d'API, jetons, PEM, mots de passe d'URL) | `SecretDetector` | Préfixe et longueur du fournisseur ; aucune clé de contrôle | préfixe 0.95 ; PEM complet 1.0, tronqué 0.8 ; URL de connexion 0.7 |
 
-À venir : FINESS, téléphones FR, plaques d'immatriculation, adresses.
+Exemple avec le moteur (texte synthétique ; `DetectedEntity.toString`
+n'affiche jamais la valeur trouvée) :
+
+```dart
+final moteur = EcluseEngine([
+  const LegacyDetectorAdapter(NirDetector(), DetectorTier.structural),
+  const FinessDetector(),
+]);
+final r = await moteur.run('Patient 1 85 05 78 006 084 91 ; FINESS 750000093');
+r.entities.forEach(print);
+// DetectedEntity(nir, [8, 29), confidence: 1.0, tier: structural, provenance: null)
+// DetectedEntity(finess, [39, 48), confidence: 0.9, tier: structural, provenance: null)
+```
+
+Téléphones, courriels, adresses, noms, dates de naissance, plaques et les
+autres entités heuristiques ne sont pas dans ce paquet : elles vivent dans
+`ecluse_redact`.
 
 ## Philosophie de détection
 
