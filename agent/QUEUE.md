@@ -780,7 +780,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-710 | code | Démo : la section « Ce que disent les mesures » cite exactement les chiffres de `bench/COMPARATIF.md` (11/480, 383 entités, 68/54/43 %) ; le 3,98 % sans source est rejoué avec sa source ou retiré (écart de la mesure P2-709) (décision 169) | P2-709 | à faire |
 | P2-711 | code | Démo : libellés lisibles dans le compteur et l'aperçu (« maladie rare », « NIR », « INS »…), aucun type en camelCase affiché sur les 7 exemples (écart de la mesure P2-709) (décision 169) | P2-709 | à faire |
 | P2-712 | doc | Script de démo (README de la démo) recalé sur les exemples : chaque étape nomme l'exemple qui montre ce qu'elle dit (« Contrat de travail » pour NIR, cases grisées et risque) et le scénario `jeton-altere` pour le jeton non restauré (écart de la mesure P2-709) (décision 169) | P2-709 | à faire |
-| P2-713 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_lexique/` et `packages/ecluse_audit/` : messages d'exception, toString, sorties console, sérialisations ; rapporter, ne rien corriger (décision 169) | — | à faire |
+| P2-713 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_lexique/` et `packages/ecluse_audit/` : messages d'exception, toString, sorties console, sérialisations ; rapporter, ne rien corriger (décision 169) | — | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
