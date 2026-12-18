@@ -42,6 +42,13 @@ String? unsupportedXmlRefusal(String xml, {required String format}) {
     return 'Document $format refusé : section CDATA non gérée (le texte ne '
         'serait pas lu).';
   }
+  // Une entité déclarée n'est jamais remplacée par l'extracteur : le texte
+  // porterait « &e; » et son contenu manquerait sans signal (P2-733). Dans un
+  // texte, « < » s'écrit `&lt;` : la séquence ne peut pas y figurer telle quelle.
+  if (xml.contains('<!ENTITY')) {
+    return 'Document $format refusé : entité XML déclarée dans le document '
+        '(son contenu ne serait pas lu).';
+  }
   return null;
 }
 
