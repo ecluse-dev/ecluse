@@ -2506,3 +2506,8 @@ restent révisables par le mainteneur.
     - Mesure P2-709 close (#1140) : le script de démo et la page sont conformes sur l'essentiel, mais la page cite des chiffres qui ne sont plus ceux de COMPARATIF.md, affiche des identifiants de type bruts, et le script annonce sur un exemple ce qu'un autre exemple montre. Corrigés par P2-710 à P2-712 (agent A), avant toute présentation à un client.
     - Agent C : P2-713 (audit de fuites de ecluse_lexique et ecluse_audit).
 
+170. **18 décembre, 5 h (décision du pilote, révisable).**
+    - #1129 (P2-695) fermée, P2-695 reportée : second verdict « bloquant » de la sonde (135 régressions : une personne qui porte l'un des 110 mots ajoutés part en clair derrière « me »). Même leçon que la décision 168 : démasquer un sur-masquage accepté coûte plus qu'il ne rapporte.
+    - Mesure P2-705 close (#1143) : de vraies fuites derrière « dossier de » (troisième mot d'un nom, nom d'épouse après « ep. » ou « épouse », noms coordonnés par « / »). Corrigées en priorité par P2-714 à P2-716 (agent B), qui masquent davantage.
+    - Agent C : P2-717 (test transversal reid/reference) et P2-718 (audit de fuites d'ecluse_core).
+
