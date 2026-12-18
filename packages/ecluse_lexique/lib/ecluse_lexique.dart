@@ -45,11 +45,45 @@ final class FormesVerbales {
 
   /// Charge le fichier [chemin] (gzip si le nom finit par `.gz`).
   ///
-  /// Lève [FileSystemException] si le fichier manque, [FormatException] s'il
-  /// n'est pas du texte UTF-8 valide ou ne contient aucune forme.
+  /// Lève [FileSystemException] si le fichier est absent ou illisible (un
+  /// dossier, par exemple), [FormatException] si le gzip est invalide ou
+  /// tronqué, si le texte n'est pas de l'UTF-8 valide ou s'il ne contient
+  /// aucune forme.
+  ///
+  /// Motifs fixes (P2-720) : le chemin peut porter un nom de personne (dossier
+  /// utilisateur), et les exceptions du SDK le recopient, comme elles gardent
+  /// les octets lus dans `source`. Un texte **non compressé** coupé entre deux
+  /// caractères ne se distingue pas d'un lexique plus court : il est accepté.
   static Future<FormesVerbales> charger(String chemin) async {
-    final brut = await File(chemin).readAsBytes();
-    final octets = chemin.endsWith('.gz') ? gzip.decode(brut) : brut;
-    return FormesVerbales.depuisTexte(utf8.decode(octets));
+    final List<int> brut;
+    try {
+      brut = await File(chemin).readAsBytes();
+    } on FileSystemException {
+      throw const FileSystemException(
+          'lexique de formes verbales absent ou illisible');
+    }
+    final String texte;
+    try {
+      texte = utf8.decode(chemin.endsWith('.gz') ? _degzippe(brut) : brut);
+    } on FormatException {
+      throw const FormatException('lexique de formes verbales : gzip invalide '
+          'ou tronqué, ou texte non UTF-8');
+    }
+    return FormesVerbales.depuisTexte(texte);
+  }
+
+  /// [gzip.decode] rend sans erreur le début d'un fichier coupé. On accole
+  /// donc un second membre gzip, connu : il n'est relu tel quel que si [brut]
+  /// est complet. C'est une ligne `#`, ignorée par [depuisTexte].
+  static List<int> _degzippe(List<int> brut) {
+    final temoin = utf8.encode('\n# fin du lexique');
+    final octets = gzip.decode([...brut, ...gzip.encode(temoin)]);
+    final debut = octets.length - temoin.length;
+    for (var i = 0; i < temoin.length; i++) {
+      if (debut < 0 || octets[debut + i] != temoin[i]) {
+        throw const FormatException('gzip tronqué');
+      }
+    }
+    return octets;
   }
 }
