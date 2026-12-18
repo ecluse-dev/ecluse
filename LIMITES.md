@@ -3520,8 +3520,11 @@ dans la sortie ; **ce n'est ni un registre ni une attestation de conformité**.
 Un compte masqué ne doit pas se retrouver par soustraction (P2-26) : le nombre
 d'entrées de la chaîne, qui publiait le total exact même sous « moins de 5 », suit
 le masquage du total ; le total n'est communiqué que si aucune opération n'est
-masquée ; et si un seul code de refus est masqué alors que le nombre de refus est
-exact, le plus petit autre code est retenu aussi (« non communiqué (recoupement) »).
+masquée ; et dès qu'un code de refus est masqué, le nombre de refus et le total sont
+« non communiqué (recoupement) » (P2-719) : retenir seulement un second code, comme
+avant, laissait retrouver le compte (sur 6 refus, dont 1 chiffré, ce 1). Vérifié par
+énumération sur trois codes de 0 à 12 ; **reste connu** : quatre motifs présents dans un
+journal de quatre entrées valent forcément 1 chacun.
 Ces règles couvrent les sommes que l'export publie lui-même ; elles ne protègent pas
 contre un attaquant qui connaît d'autres comptes (autres exports, journaux de
 l'application) : le seuil reste provisoire.
@@ -3553,7 +3556,11 @@ l'export qui le signale : `AuditExport.moteurs` liste les valeurs distinctes
 `changementsDeMoteur` compte les entrées dont `engine` diffère de la
 précédente (un retour à une version antérieure compte pour un changement de
 plus), et le texte dit « Le moteur a changé N fois pendant la période » dès que
-N ≥ 1. **Aucun compte par version** (il serait retrouvé par soustraction,
+N ≥ 1. Dans le JSON et le texte de l'export, N est masqué sous le seuil (« moins de
+5 », P2-719) : 3 changements imposent 4 entrées. `AuditExport.changementsDeMoteur`
+reste exact, et `AipdRendu` et `RapportDpo` l'affichent encore **sans masquage** ; la
+liste des moteurs, elle, donne toujours un minimum (k moteurs, au moins k − 1
+changements). **Aucun compte par version** (il serait retrouvé par soustraction,
 P2-26) ni rang d'entrée. La comparaison porte sur la chaîne entière : un
 changement de détecteurs sans changement de version est aussi un changement, et
 une description tronquée à 200 caractères (nombre de détecteurs seul) ne voit

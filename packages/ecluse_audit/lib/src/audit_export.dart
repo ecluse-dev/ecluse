@@ -46,9 +46,10 @@ final class MoteurExport {
 /// **Recoupement** (P2-26) : un compte masqué ne doit pas se retrouver par
 /// soustraction. Le total des opérations (et le nombre d'entrées de la chaîne,
 /// qui est la même quantité) n'est donc communiqué que si aucune opération n'est
-/// masquée ; et si un seul code de refus est masqué alors que le nombre de
-/// refus est exact, le plus petit autre code est masqué aussi, sous la mention
-/// [nonCommunique] (« moins de N » serait faux : il peut valoir N ou plus).
+/// masquée ; et dès qu'un code de refus est masqué, le nombre de refus exact
+/// devient [nonCommunique] (P2-719), et le total avec lui. Masquer plutôt un
+/// second code ne suffisait pas : sur 6 refus, « moins de 5 » et un code
+/// retenu parce qu'il vaut 5 ou plus ne laissent que 1 et 5.
 final class AuditExport {
   const AuditExport._({
     required this.seuil,
@@ -111,7 +112,14 @@ final class AuditExport {
   /// Nombre de fois où `engine` diffère de celui de l'entrée précédente. La
   /// comparaison porte sur la chaîne entière (version et détecteurs) : un
   /// retour à une version antérieure compte pour un changement de plus.
+  ///
+  /// Nombre **exact**, à ne pas publier tel quel : N changements imposent au
+  /// moins N + 1 entrées. [toJson] et [toTexte] le masquent sous le [seuil]
+  /// (P2-719).
   final int changementsDeMoteur;
+
+  Object get _changementsPublies =>
+      AuditExporter._masque(changementsDeMoteur, seuil);
 
   /// Première et dernière entrée : à la minute, ou au jour quand le nombre
   /// d'opérations est inférieur au seuil. `null` pour un journal vide.
@@ -137,7 +145,7 @@ final class AuditExport {
         if (typesNonReconnus > 0) 'types_non_reconnus': typesNonReconnus,
         'refus': refus,
         'moteurs': [for (final m in moteurs) m.toJson()],
-        'changements_de_moteur': changementsDeMoteur,
+        'changements_de_moteur': _changementsPublies,
         'periode': {
           'debut': premiere,
           'fin': derniere,
@@ -210,7 +218,7 @@ final class AuditExport {
       }
     }
     if (changementsDeMoteur >= 1) {
-      b.writeln('Le moteur a changé $changementsDeMoteur fois pendant la '
+      b.writeln('Le moteur a changé $_changementsPublies fois pendant la '
           'période.');
     }
     switch (verification) {
@@ -309,6 +317,13 @@ abstract final class AuditExporter {
     final auJour = liste.isNotEmpty && liste.length < seuil;
     String? jour(String ts) => auJour ? ts.substring(0, 10) : ts;
     final opsMasquees = _masqueTout(parOperation, seuil);
+    final refusMasques = _masqueTout(refus, seuil);
+    // Un nombre de refus exact borne les codes masqués, jusqu'à n'en laisser
+    // qu'une valeur possible : il n'est donné que si tous les codes le sont.
+    if (opsMasquees['ingest_refused'] is int &&
+        refusMasques.values.any((v) => v is String)) {
+      opsMasquees['ingest_refused'] = nonCommunique;
+    }
     // Le total des opérations n'est exact que si aucune opération n'est
     // masquée : sinon `total - autres` redonnerait le compte masqué.
     final Object operations = liste.isNotEmpty && liste.length < seuil
@@ -316,16 +331,6 @@ abstract final class AuditExporter {
         : opsMasquees.values.any((v) => v is String)
             ? nonCommunique
             : liste.length;
-    final refusMasques = _masqueTout(refus, seuil);
-    if (opsMasquees['ingest_refused'] is int &&
-        refusMasques.values.whereType<String>().length == 1) {
-      final exacts = refusMasques.entries.where((e) => e.value is int).toList()
-        ..sort((a, b) {
-          final c = (a.value as int).compareTo(b.value as int);
-          return c != 0 ? c : a.key.compareTo(b.key);
-        });
-      if (exacts.isNotEmpty) refusMasques[exacts.first.key] = nonCommunique;
-    }
     return AuditExport._(
       seuil: seuil,
       operations: operations,

@@ -147,7 +147,7 @@ void main() {
       expect(e.changementsDeMoteur, 3);
       expect(
           e.toTexte(),
-          contains('Le moteur a changé 3 fois pendant la '
+          contains('Le moteur a changé moins de 5 fois pendant la '
               'période'));
     });
 
@@ -159,12 +159,30 @@ void main() {
       expect(e.moteurs, hasLength(1));
     });
 
-    test('un seul changement : singulier', () {
+    test('un seul changement : masqué sous le seuil (P2-719)', () {
       final e = AuditExporter.agrege(avecMoteurs([
         for (var i = 0; i < 6; i++) i < 3 ? _engine : 'ecluse_core 0.2.0 [nir]'
       ]));
       expect(e.changementsDeMoteur, 1);
-      expect(e.toTexte(), contains('Le moteur a changé 1 fois'));
+      expect(e.toTexte(), contains('Le moteur a changé moins de 5 fois'));
+      expect(e.toJson()['changements_de_moteur'], 'moins de 5');
+    });
+
+    test('changements de moteur : 0 et le seuil restent exacts (P2-719)', () {
+      const autre = 'ecluse_core 0.2.0 [nir]';
+      final zero = AuditExporter.agrege(
+          avecMoteurs([for (var i = 0; i < 6; i++) _engine]));
+      expect(zero.toJson()['changements_de_moteur'], 0);
+      final cinq = AuditExporter.agrege(avecMoteurs(
+          [for (var i = 0; i < 6; i++) i.isEven ? _engine : autre]));
+      expect(cinq.toJson()['changements_de_moteur'], 5);
+      expect(cinq.toTexte(), contains('Le moteur a changé 5 fois'));
+      // Trois changements imposeraient les 4 entrées annoncées « moins de 5 ».
+      final quatre = AuditExporter.agrege(avecMoteurs(
+          [for (var i = 0; i < 4; i++) i.isEven ? _engine : autre]));
+      expect(quatre.operations, 'moins de 5');
+      expect(quatre.toJson()['changements_de_moteur'], 'moins de 5');
+      expect(quatre.toTexte(), isNot(contains('a changé 3 fois')));
     });
 
     test('horodatage de première apparition au jour, jamais à la minute', () {
@@ -190,7 +208,7 @@ void main() {
       for (final m in moteurs) {
         expect((m as Map).keys.toSet(), {'rang', 'moteur', 'depuis'});
       }
-      expect(json['changements_de_moteur'], 1);
+      expect(json['changements_de_moteur'], 'moins de 5');
       // Ni le rang d'entrée, ni le nombre d'entrées de l'ancien moteur.
       expect(jsonEncode(moteurs), isNot(contains('seq')));
       expect(e.toTexte(), isNot(contains('7 entrée')));
@@ -303,12 +321,78 @@ void main() {
         for (var i = 0; i < 5; i++) _refus(AuditReason.other),
         for (var i = 0; i < 3; i++) _refus(AuditReason.pdfImage),
       ]));
-      expect(e.parOperation['ingest_refused'], 14);
-      final inconnus = e.refus.values.whereType<String>().length;
-      expect(inconnus, isNot(1), reason: '14 - 6 - 5 donnerait les 3');
-      // Aucun compte exact n'est faux : un compte masqué n'est jamais présenté
-      // comme « moins de 5 » s'il ne l'est pas.
-      expect(e.refus['other'], isNot('moins de 5'));
+      expect(e.parOperation['ingest_refused'], nonCommunique);
+      expect(e.operations, nonCommunique, reason: '14 - 6 - 5 donnerait les 3');
+      // Le total étant retenu, les autres codes restent exacts (P2-719).
+      expect(e.refus,
+          {'unsupported_format': 6, 'other': 5, 'pdf_image': 'moins de 5'});
+    });
+
+    // P2-719 : attaquant qui connaît les règles de l'export. Deux répartitions
+    // donnant les mêmes comptes publiés lui sont indiscernables ; un compte
+    // masqué se déduit s'il a la même valeur dans toutes celles-ci.
+    test(
+        'aucun compte de refus masqué ne se déduit : trois codes de 0 à 12 '
+        '(énumération)', () {
+      const codes = [
+        AuditReason.encrypted,
+        AuditReason.pdfImage,
+        AuditReason.unreadable,
+      ];
+      // Une entrée par code : seuls les comptes importent, pas la chaîne.
+      final modeles = [
+        for (final c in codes) _journal([_refus(c)]).single
+      ];
+      final autre = _journal([_redact(const {})]).single;
+      for (final redacts in [0, 6]) {
+        final groupes = <String, List<List<int>>>{};
+        final refusPublies = <String, Map<String, Object>>{};
+        for (var a = 0; a <= 12; a++) {
+          for (var b = 0; b <= 12; b++) {
+            for (var c = 0; c <= 12; c++) {
+              final n = [a, b, c];
+              final e = AuditExporter.agrege([
+                for (var i = 0; i < redacts; i++) autre,
+                for (var k = 0; k < 3; k++)
+                  for (var i = 0; i < n[k]; i++) modeles[k],
+              ]);
+              final vue = jsonEncode([e.operations, e.parOperation, e.refus]);
+              (groupes[vue] ??= []).add(n);
+              refusPublies[vue] = e.refus;
+            }
+          }
+        }
+        final deduits = <String>{
+          for (final g in groupes.entries)
+            for (var k = 0; k < 3; k++)
+              if (refusPublies[g.key]![codes[k].wire] is String &&
+                  g.value.map((n) => n[k]).toSet().length == 1)
+                for (final n in g.value) '$n',
+        };
+        expect(deduits, isEmpty, reason: '$redacts appels « redact »');
+      }
+    });
+
+    test('6 refus, dont 1 chiffré : le total des refus n\'est plus exact', () {
+      final e = AuditExporter.agrege(_journal([
+        _refus(AuditReason.encrypted),
+        for (var i = 0; i < 5; i++) _refus(AuditReason.unreadable),
+      ]));
+      expect(e.refus, {'encrypted': 'moins de 5', 'unreadable': 5});
+      expect(e.parOperation, {'ingest_refused': nonCommunique});
+      expect(e.operations, nonCommunique);
+      expect((e.toJson()['chaine'] as Map)['entrees'], nonCommunique);
+    });
+
+    test('sans compte masqué, les comptes restent exacts', () {
+      final e = AuditExporter.agrege(_journal([
+        for (var i = 0; i < 6; i++) _redact({'nir': 1}),
+        for (var i = 0; i < 5; i++) _refus(AuditReason.unreadable),
+        for (var i = 0; i < 7; i++) _refus(AuditReason.encrypted),
+      ]));
+      expect(e.operations, 18);
+      expect(e.parOperation, {'redact': 6, 'ingest_refused': 12});
+      expect(e.refus, {'unreadable': 5, 'encrypted': 7});
     });
 
     test(
