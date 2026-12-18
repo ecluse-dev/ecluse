@@ -1,4 +1,11 @@
-presidio-analyzer>=2.2
+# Versions exactes de tous les paquets du banc (P2-726) : sans elles, les
+# chiffres du comparatif pouvaient changer sans changement du dépôt. Une seule
+# liste pour Python 3.11 à 3.14 (Linux, macOS, Windows), résolue le 18 décembre
+# 2026. Seul `presidio-analyzer` est demandé par le banc, le reste en découle.
+# Pour mettre à jour : installer `presidio-analyzer` dans un environnement
+# neuf, puis reprendre ici la sortie de `pip freeze`, sans perdre les marqueurs.
+presidio-analyzer==2.2.366
+
 # Épinglages de dépendances transitives de spaCy, avant Python 3.13 : dans
 # l'environnement d'origine (version de Python non notée), avec cymem 2.0.16 /
 # preshed 3.0.14 / murmurhash 1.0.16, tout chargement de pipeline spaCy
@@ -9,3 +16,57 @@ presidio-analyzer>=2.2
 cymem==2.0.11; python_version < "3.13"
 preshed==3.0.9; python_version < "3.13"
 murmurhash==1.0.12; python_version < "3.13"
+cymem==2.0.16; python_version >= "3.13"
+preshed==3.0.13; python_version >= "3.13"
+murmurhash==1.0.16; python_version >= "3.13"
+
+# Autres dépendances transitives.
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+blis==1.3.4
+catalogue==2.0.10
+certifi==2026.11.20
+charset-normalizer==3.5.3
+click==8.5.1
+cloudpathlib==0.26.0
+colorama==0.4.6; sys_platform == "win32"
+confection==1.3.4
+filelock==4.6.2
+h11==0.16.0
+httpcore2==2.18.1
+httpx2==2.18.1
+idna==3.22
+Jinja2==3.1.6
+markdown-it-py==4.4.0
+MarkupSafe==3.0.4
+mdurl==0.1.2
+numpy==2.4.6
+packaging==26.4
+phonenumbers==9.0.45
+pydantic==2.14.4
+pydantic_core==2.50.5
+Pygments==2.21.0
+PyYAML==6.0.5
+regex==2026.12.10
+requests-file==3.0.1
+requests==2.34.2
+rich==15.0.0
+setuptools==84.2.1
+shellingham==1.5.4
+smart_open==10.0.5
+spacy-legacy==3.0.12
+spacy-loggers==1.0.5
+spacy==3.8.21
+srsly==2.5.6
+thinc==10.0.0
+tldextract==5.4.0
+tqdm==4.70.2
+truststore==0.10.5
+typer==0.29.4
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+urllib3==2.8.1
+wasabi==1.1.3
+weasel==1.1.0
+wrapt==2.5.2
