@@ -1024,6 +1024,15 @@ sonde de #854 changeait 40 phrases. Avec ce jeu : 0 moins, 15 plus masqués, 493
 identiques. Les écritures couvertes : derrière un mot-clé ou un sigle d'établissement,
 dans un nom, une voie, une date, un NIR, un IBAN, un téléphone.
 
+Neuf jeux témoins de noms (P2-736, T1 de la spec P2-735, `generate_corpus_noms_temoins.py`,
+108 documents par forme, trois casses sauf le jeu 9) : « dossier de » + trois mots,
+conjoint derrière « ep. » / « épouse », « nom / nom », mots d'usage derrière les
+mêmes contextes, blancs et sauts de ligne, jetons littéraux et dossiers de trois
+pièces, homonymes de mots d'usage, casse ordinaire. Avant eux, la garde ne contenait
+aucun de ces motifs (cause C6 de la spec) : elle rapportait « 0 moins masqué » pour
+les PR #1153, #1154 et #1155, que la sonde avait pourtant bloquées. Le générateur écrit
+sur la sortie standard, jeu par jeu, le nombre de documents qui portent la forme visée.
+
 ### C. Comparatif (Presidio, spaCy, EDS-Pseudo) : environ 5 minutes
 
 À lancer **après** B : `comparatif.py` lit les corpus flou et dossiers générés
