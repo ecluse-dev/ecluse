@@ -719,7 +719,11 @@ Future<Response> _handleIngest(
   switch (result) {
     case IngestedText(:final text, :final format):
       stdout.writeln('Écluse démo : dépôt accepté (format ${format.name}).');
-      return _jsonResponse({'text': text, 'format': format.name});
+      return _jsonResponse({
+        'text': text,
+        'format': format.name,
+        'avertissements': codesAvertissementsIngestion(result.warnings),
+      });
     case IngestRefused(:final reason):
       stdout.writeln('Écluse démo : dépôt refusé.');
       // Journalisé (P2-680) sans nom de fichier ni contenu : le motif est un
@@ -730,6 +734,53 @@ Future<Response> _handleIngest(
               orElse: () => AuditReason.other));
       return _jsonResponse({'error': reason});
   }
+}
+
+/// Codes d'avertissement d'ingestion que la démo renvoie, liste fermée
+/// (P2-732). La clé est le début de l'avertissement d'`ecluse_ingest` (avant
+/// un éventuel « : » et ses paramètres), la valeur le code renvoyé à la page.
+///
+/// Pourquoi une table : un avertissement d'ingestion peut porter des numéros
+/// de page, et un code futur pourrait porter autre chose ; la démo ne
+/// recopie donc jamais la chaîne reçue. Un code inconnu devient
+/// [_codeAvertissementInconnu] : mieux vaut une phrase générique qu'un fichier
+/// présenté comme entièrement lu (règle 4, refus explicite).
+const Map<String, String> _codesAvertissementIngestion = {
+  'empty': 'fichier_vide',
+  'ignored_parts': 'parties_non_lues',
+  'images_non_traitees': 'images_non_lues',
+  'metadonnees_non_extraites': 'metadonnees_non_lues',
+  'annotations_non_extraites': 'annotations_non_lues',
+  'formulaires_non_extraits': 'formulaires_non_lus',
+  'javascript_ignore': 'javascript_ignore',
+  'pages_blanches': 'pages_blanches',
+};
+
+const String _codeAvertissementInconnu = 'autre_non_lu';
+
+/// Les codes que la page sait dire, y compris le code générique.
+const List<String> codesAvertissementIngestionConnus = [
+  'fichier_vide',
+  'parties_non_lues',
+  'images_non_lues',
+  'metadonnees_non_lues',
+  'annotations_non_lues',
+  'formulaires_non_lus',
+  'javascript_ignore',
+  'pages_blanches',
+  _codeAvertissementInconnu,
+];
+
+/// Traduit les avertissements d'ingestion en codes fermés, sans doublon et
+/// dans l'ordre d'arrivée. Aucun contenu du fichier n'en sort.
+List<String> codesAvertissementsIngestion(Iterable<String> avertissements) {
+  final codes = <String>[];
+  for (final a in avertissements) {
+    final code = _codesAvertissementIngestion[a.split(':').first] ??
+        _codeAvertissementInconnu;
+    if (!codes.contains(code)) codes.add(code);
+  }
+  return codes;
 }
 
 Map<String, dynamic> _encodeEntity(DetectedEntity entity) => {
