@@ -462,6 +462,14 @@ final class NomMinusculesDetector implements EntityDetector {
     return false;
   }
 
+  /// Mot de nom derrière un contexte de [_contextesDeNom] : [_motPlein], ni mot
+  /// de [_motsDeDossier], ni apostrophe (P2-715).
+  static bool _motDeNom(String mot) =>
+      _motPlein(mot) &&
+      !mot.contains("'") &&
+      !mot.contains('’') &&
+      !_motsDeDossier.contains(_plie(mot));
+
   /// Le mot d'indice [j] est-il un prénom connu suivi, contigu, d'un mot de
   /// nom (ni mot outil ni civilité) ? C'est la condition de la règle « prénom +
   /// mot » de [detect] : elle lira ce couple à son tour (P2-675).
@@ -579,13 +587,7 @@ final class NomMinusculesDetector implements EntityDetector {
           !contigu(k, k + 1, pointAdmis: true)) {
         return fin;
       }
-      final nom = mots[k + 1].group(0)!;
-      if (!_motPlein(nom) ||
-          nom.contains("'") ||
-          nom.contains('’') ||
-          _motsDeDossier.contains(_plie(nom))) {
-        return fin;
-      }
+      if (!_motDeNom(mots[k + 1].group(0)!)) return fin;
       ajoute(k + 1, k + 1, 0.5);
       return k + 1;
     }
@@ -721,6 +723,20 @@ final class NomMinusculesDetector implements EntityDetector {
         if (!_fauxAmis.contains(_plie(mot))) ajoute(i, i, 0.5);
         i += 2;
         continue;
+      }
+      // P2-715 : « nom ep. nom » sans prénom derrière un contexte de nom
+      // (« dossier de vasseur ep. perrot ») : les deux noms sont masqués, « ep. »
+      // reste lisible. Sans cette règle, la règle suivante prenait « vasseur ep »
+      // pour un couple et laissait « perrot » en clair.
+      if (!ordinaire &&
+          _motDeNom(mot) &&
+          _apresContexteDeNom(mots, i, contigu)) {
+        final dernier = epouse(i);
+        if (dernier != i) {
+          ajoute(i, i, 0.5);
+          i = dernier + 1;
+          continue;
+        }
       }
       // P2-675 : deux mots pleins derrière « dossier de », « à la demande de »
       // ou « entretien avec » sont un nom, même si aucun n'est connu. Aucun mot

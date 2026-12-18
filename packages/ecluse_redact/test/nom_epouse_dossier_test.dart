@@ -53,6 +53,29 @@ void main() {
     });
   }
 
+  for (final forme in ['minuscules', 'phrase', 'capitales']) {
+    test('sans prénom : nom + lien + nom d\'épouse, $forme', () async {
+      var n = 0;
+      for (final ctx in contextes) {
+        for (final d in duos) {
+          for (final lien in liens) {
+            final texte =
+                casse('$ctx ${d[0]} $lien ${d[1]} est incomplet', forme);
+            final r = (await masque(texte)).toLowerCase();
+            for (final mot in d) {
+              expect(r.contains(mot), isFalse,
+                  reason: 'mot en clair (forme $forme, cas $n)');
+            }
+            expect(r, contains('est incomplet'),
+                reason: 'mot suivant avalé (cas $n)');
+            n++;
+          }
+        }
+      }
+      expect(n, 27);
+    });
+  }
+
   group('aucun mot suivant avalé', () {
     const suites = [
       'est incomplet',
