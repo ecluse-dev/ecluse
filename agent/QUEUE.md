@@ -782,7 +782,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-712 | doc | Script de démo (README de la démo) recalé sur les exemples : chaque étape nomme l'exemple qui montre ce qu'elle dit (« Contrat de travail » pour NIR, cases grisées et risque) et le scénario `jeton-altere` pour le jeton non restauré (écart de la mesure P2-709) (décision 169) | P2-709 | fusionnée |
 | P2-713 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_lexique/` et `packages/ecluse_audit/` : messages d'exception, toString, sorties console, sérialisations ; rapporter, ne rien corriger (décision 169) | — | fusionnée |
 | P2-714 | code | Fuite : derrière « dossier de », un nom de trois mots (prénom + deux noms, ou prénom + nom + « de » + nom) laisse le troisième mot en clair (98 % des cas, mesure P2-705) : masquer tout le nom (décision 170) | P2-705 | reportée (décision 174) |
-| P2-715 | code | Fuite : « nom ep. nom » et « nom épouse nom » laissent le nom d'épouse en clair (100 % des cas, mesure P2-705) : masquer les deux noms (décision 170) | P2-705 | à faire |
+| P2-715 | code | Fuite : « nom ep. nom » et « nom épouse nom » laissent le nom d'épouse en clair (100 % des cas, mesure P2-705) : masquer les deux noms (décision 170) | P2-705 | reportée (décision 178) |
 | P2-716 | code | Fuite : deux noms coordonnés par « / » sans prénom (« dossier de vasseur / perrot ») restent en clair (100 %, mesure P2-705) : masquer les deux (décision 170) | P2-705 | à faire |
 | P2-717 | code | Test transversal : aucune exception levée par `ecluse_reid` ni `ecluse_reference` ne recopie l'entrée (valeur, code, ligne de fichier), pour chaque entrée invalide atteignable (suite de P2-707 et P2-708) (décision 170) | P2-708 | fusionnée |
 | P2-718 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_core/` : exceptions des détecteurs, toString des entités détectées, sorties console ; rapporter, ne rien corriger (décision 170) | — | fusionnée |
@@ -798,6 +798,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-728 | mesure | Régénérer la partie « Valeurs courantes contrôlées » de `bench/ETAT.md` après les fusions du 18 décembre ; expliquer chaque valeur changée par la PR qui l'a causée ; cette fiche autorise expressément la modification de `bench/ETAT.md` (décision 176) | P2-727 | à faire |
 | P2-729 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_demo/` après les fusions des 17 et 18 décembre : sortie console du serveur, en-têtes et corps des réponses, dossier de preuve, export, page ; rapporter, ne rien corriger (décision 177) | — | à faire |
 | P2-730 | mesure | Robustesse de `POST /api/ingest` de la démo face à des dépôts hostiles générés (fuzz à graine fixe : tailles, archives imbriquées, XML profond, PDF malformés) : temps et mémoire par dépôt, refus avec motif ou non ; rapporter, ne rien corriger (décision 177) | — | à faire |
+| P2-731 | doc | LIMITES.md : décrire la fuite ouverte du nom d'épouse derrière « ep. » ou « épouse » (nom d'épouse en clair, mesure P2-705, correction P2-715 reportée), avec un exemple inventé et le taux mesuré (décision 178) | P2-705 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5071,4 +5072,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-729 (agent C ; mesure) : fini quand chaque voie de sortie de la démo est listée avec son résultat, avec des marqueurs synthétiques plantés dans les textes et les fichiers déposés, chaque constat avec une gravité et, s'il y a lieu, une proposition de tâche.
 - P2-730 (agent C ; mesure, graine explicite, aucun réseau hors localhost) : fini quand au moins 500 dépôts générés sont joués, avec pour chacun la durée, le pic mémoire et le motif de refus, et que tout dépôt de plus de 2 s ou de plus de 256 Mio est isolé avec un générateur reproductible et une proposition de tâche.
+
+### P2-731 (décision 178)
+
+- P2-731 (agent A ; `LIMITES.md`) : fini quand la fuite est décrite en une entrée, à côté de celle de P2-727 (forme, taux mesuré sur `Ecluse.redact`, exemple inventé, raison du report), sans promettre de date de correction.
 

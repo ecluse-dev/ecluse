@@ -2543,3 +2543,7 @@ restent révisables par le mainteneur.
     - Fusionnées : #1167 (P2-725, pubspec.lock versionné), #1168 (P2-726, versions Python du banc fixées), #1169 (P2-727, la fuite ouverte d'un nom de trois mots est décrite dans LIMITES.md).
     - Agent C : P2-729 (audit de fuites de la démo après deux jours de fusions) et P2-730 (robustesse du dépôt de fichiers de la démo).
 
+178. **18 décembre, 13 h 15 (décision du pilote, révisable).**
+    - #1154 (P2-715) fermée, P2-715 reportée : second verdict « bloquant » de la sonde (un conjoint « prénom + nom » dont le nom porte une apostrophe ou est aussi un mot courant de dossier perd le masquage que main assurait). La fuite mesurée par P2-705 (nom d'épouse en clair) reste ouverte et sera décrite dans LIMITES.md par P2-731 (agent A).
+    - Constat pour les règles de noms en minuscules : trois corrections de fuites sur quatre (P2-714, P2-715, et P2-716 en reprise) créent d'autres fuites que la sonde trouve. Avant d'en ouvrir de nouvelles, le pilote demandera une spec qui borne la règle (liste fermée de contextes, entités voisines protégées).
+
