@@ -813,7 +813,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-743 | code | Ingestion : refus d'une archive dont l'entrée lue (`word/document.xml`, `content.xml`) figure en double (constat 3 de la mesure P2-730) (décision 180) | P2-730 | à faire |
 | P2-744 | code | Journal d'audit : les refus d'ingestion pour préfixe XML non standard, CDATA et entité XML déclarée sont journalisés `unreadable` et non `other` (code posé dans les extracteurs docx et odt) (suite de P2-733) (décision 181) | P2-733 | à faire |
 | P2-745 | mesure | Rejouer le script de démo sur main après P2-732 : chaque étape conforme ou écart, et chaque avertissement d'ingestion vérifié sur un docx avec en-tête, un odt avec en-tête, un docx vide et un PDF avec métadonnées ; ne rien corriger (décision 181) | P2-732 | à faire |
-| P2-746 | mesure | Relire LIMITES.md contre main : pour chaque limite affirmée, dire si elle est toujours vraie, corrigée depuis, ou à reformuler, avec la PR ou le test qui le montre ; ne rien corriger (décision 181) | — | à faire |
+| P2-746 | mesure | Relire LIMITES.md contre main : pour chaque limite affirmée, dire si elle est toujours vraie, corrigée depuis, ou à reformuler, avec la PR ou le test qui le montre ; ne rien corriger (décision 181) | — | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
