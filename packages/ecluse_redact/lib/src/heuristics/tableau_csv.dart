@@ -287,10 +287,13 @@ bool _enteteCertain(String text, CelluleNom ligne, String sep) {
 final _deuxChiffres = RegExp(r'\d{2}');
 
 /// Cellule de phrase, jamais de libellé : « Il manque : nom », « À joindre »,
-/// « Le bracelet porte nom », « Merci de rappeler ses nom ».
+/// « Le bracelet porte nom », « Merci de rappeler ses nom », « motif. Elle ».
 final _debutDEnumeration = RegExp(
-  r'^(?:le|la|les|un|une|des|à|il|elle|merci)\s|\s(?:ses|son|sa|leurs?|vos|votre)\s|:\s*\S',
+  r'^(?:le|la|les|un|une|des|à|il|elle|merci)\s'
+  r'|\s(?:ses|son|sa|leurs?|vos|votre)\s'
+  r'|:\s*\S|\p{L}{4}\.(?:\s|$)',
   caseSensitive: false,
+  unicode: true,
 );
 
 /// Vrai si le tableau irrégulier d'en-tête `lignes[i]` laisse une valeur de
@@ -308,63 +311,74 @@ bool _valeurEnClair(
   String sep,
 ) {
   final prose = _separateurDeProse(text, lignes[i], sep);
-  final entete = [
-    for (final c in _cellules(text, lignes[i].start, lignes[i].end, sep)!)
-      _normalise(text.substring(c.start, c.end)),
-  ];
+  final tete = _cellules(text, lignes[i].start, lignes[i].end, sep)!;
+  bool libelle(CelluleNom c) => _estLibelle(text.substring(c.start, c.end));
+  bool enClair(String colonne, CelluleNom c) {
+    final valeur = reste.substring(c.start, c.end);
+    return _colonnesDeNoms.contains(colonne)
+        ? _nomPossible(valeur, prose)
+        : _datePossible.hasMatch(valeur);
+  }
+
+  final colonnes = <(int, String)>[];
+  for (var k = 0; k < tete.length; k++) {
+    final n = _normalise(text.substring(tete[k].start, tete[k].end));
+    if (_estColonneDePersonne(n)) colonnes.add((k, n));
+  }
+  // Fiche à étiquettes (« Nom⇥Quenelle⏎Adresse⇥12 rue Basse⇥Vesoul ») et non
+  // tableau : chaque valeur est à droite de son étiquette.
+  final premiere =
+      _cellules(text, lignes[i + 1].start, lignes[i + 1].end, sep) ?? const [];
+  if (premiere.isNotEmpty &&
+      libelle(premiere.first) &&
+      colonnes.any((c) => c.$1 + 1 < tete.length && !libelle(tete[c.$1 + 1]))) {
+    for (final ligne in [tete, premiere]) {
+      for (var k = 0; k + 1 < ligne.length; k++) {
+        final n = _normalise(text.substring(ligne[k].start, ligne[k].end));
+        if (_estColonneDePersonne(n) &&
+            !libelle(ligne[k + 1]) &&
+            enClair(n, ligne[k + 1])) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
   for (var j = i + 1; j < lignes.length; j++) {
     final l = lignes[j];
     if (l.start == l.end) break;
     // Un autre en-tête : il est jugé à son tour.
     if (j > i + 1 && _entete(text, l, _estColonneDePersonne) != null) break;
     final lues = _cellules(text, l.start, l.end, sep);
+    if (lues != null && lues.length == 1) break;
     // Guillemet non fermé : aucune découpe n'est sûre, la ligne est lue entière.
     final cellules = lues ?? [l];
-    if (lues != null && lues.length == 1) break;
-    final libelles = [
-      for (final c in cellules) _estLibelle(text.substring(c.start, c.end)),
-    ];
-    // Fiche à étiquettes (« Nom⇥Quenelle⏎Adresse⇥12 rue Basse⇥Vesoul ») : la
-    // valeur est à droite de son étiquette, sur la ligne lue comme en-tête.
-    if (j == i + 1 && libelles.first) {
-      final tete = _cellules(text, lignes[i].start, lignes[i].end, sep)!;
-      for (var k = 0; k + 1 < tete.length; k++) {
-        final c = tete[k + 1];
-        if (_colonnesDeNoms.contains(entete[k]) &&
-            !_estLibelle(text.substring(c.start, c.end)) &&
-            _nomPossible(reste.substring(c.start, c.end), prose)) {
-          return true;
-        }
-      }
-    }
     // Que des étiquettes (formulaire vide) : aucune valeur.
-    if (!libelles.contains(false)) continue;
-    final ecart = cellules.length - entete.length;
-    for (var k = 0; k < entete.length; k++) {
-      final noms = _colonnesDeNoms.contains(entete[k]);
-      if (!noms && !_colonnesDeNaissance.contains(entete[k])) continue;
+    if (cellules.every(libelle)) continue;
+    final ecart = lues == null ? 0 : cellules.length - tete.length;
+    for (final (k, n) in colonnes) {
       final de = lues == null ? 0 : (ecart < 0 ? k + ecart : k);
       final a = lues == null ? 0 : (ecart < 0 ? k : k + ecart);
       for (var c = de < 0 ? 0 : de; c <= a && c < cellules.length; c++) {
-        final valeur = reste.substring(cellules[c].start, cellules[c].end);
-        if (noms
-            ? _nomPossible(valeur, prose)
-            : _datePossible.hasMatch(valeur)) {
-          return true;
-        }
+        if (enClair(n, cellules[c])) return true;
       }
     }
   }
   return false;
 }
 
-/// Étiquettes de fiche, en plus de [nomsCommunsSujet]. Plusieurs sont aussi des
-/// patronymes INSEE (« Ville », « Chambre ») : elles n'écartent donc jamais une
-/// cellule seule, seulement une ligne faite entièrement d'étiquettes.
-const _etiquettesDeFiche = {
-  'age', 'chambre', 'codepostal', 'docteur', 'fonction', 'imc', 'ipp', 'lieu',
-  'lit', 'mail', 'medecin', 'mobile', 'nir', 'poids', 'portable', 'poste',
-  'sexe', 'taille', 'tel', 'ville', //
+/// Étiquettes de fiche, en plus de [nomsCommunsSujet] ; même critère : aucune
+/// n'est un patronyme INSEE.
+const _etiquettes = {
+  'codepostal', 'fonction', 'imc', 'ipp', 'lit', 'mobile', 'nir', 'poids',
+  'portable', //
+};
+
+/// Étiquettes de fiche qui sont aussi des patronymes INSEE : elles n'écartent
+/// jamais une cellule seule, seulement une ligne faite d'étiquettes.
+const _etiquettesPatronymes = {
+  'age', 'chambre', 'docteur', 'lieu', 'mail', 'medecin', 'poste', 'sexe',
+  'taille', 'tel', 'ville', //
 };
 
 /// Vrai si [cellule] est une étiquette, vide, ou sans lettre.
@@ -376,7 +390,8 @@ bool _estLibelle(String cellule) {
   return n.isEmpty ||
       _estColonneDePersonne(n) ||
       nomsCommunsSujet.contains(n) ||
-      _etiquettesDeFiche.contains(n);
+      _etiquettes.contains(n) ||
+      _etiquettesPatronymes.contains(n);
 }
 
 /// Titres laissés en clair devant un nom masqué (« Dr [NOM_1] »).
@@ -404,6 +419,7 @@ bool _nomPossible(String reste, bool prose) {
         _colonnesDeNoms.contains(n) ||
         _titres.contains(n) ||
         nomsCommunsSujet.contains(n) ||
+        _etiquettes.contains(n) ||
         estMotNeutre(mot.toLowerCase()) ||
         (mot == mot.toUpperCase() && NameDetector.estSigleExclu(mot))) {
       continue;

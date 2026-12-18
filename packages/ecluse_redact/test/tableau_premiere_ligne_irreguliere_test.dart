@@ -118,7 +118,15 @@ void main() {
     'Quenelle', 'Zorglub', '12/03/1938', '06 12 34 56 78', 'rue Basse', //
     '150052505601263', '70000',
   ];
-  for (final texte in dejaMasques) {
+  for (final texte in [
+    ...dejaMasques,
+    // Le reste de la fiche ou de la phrase n'est pas une valeur de personne.
+    'Nom\tClaire Quenelle\nMotif\tchute à domicile\tce jour',
+    'Nom ; M. Hector Zorglub\nService ; Cardiologie ; lit 3',
+    '${courrier}Préciser nom, prénom, date de naissance, adresse, motif.\n'
+        'Elle sera revue lundi, avec sa fille, au cabinet.\n'
+        'Merci, et bonne journée, à demain.',
+  ]) {
     test('sans refus, déjà masqué : ${jsonEncode(texte)}', () async {
       final r = await Ecluse.redact(texte);
       expect(donnees.where(r.maskedText.contains), isEmpty);
