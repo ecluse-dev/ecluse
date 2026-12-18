@@ -2547,3 +2547,8 @@ restent révisables par le mainteneur.
     - #1154 (P2-715) fermée, P2-715 reportée : second verdict « bloquant » de la sonde (un conjoint « prénom + nom » dont le nom porte une apostrophe ou est aussi un mot courant de dossier perd le masquage que main assurait). La fuite mesurée par P2-705 (nom d'épouse en clair) reste ouverte et sera décrite dans LIMITES.md par P2-731 (agent A).
     - Constat pour les règles de noms en minuscules : trois corrections de fuites sur quatre (P2-714, P2-715, et P2-716 en reprise) créent d'autres fuites que la sonde trouve. Avant d'en ouvrir de nouvelles, le pilote demandera une spec qui borne la règle (liste fermée de contextes, entités voisines protégées).
 
+179. **18 décembre, 14 h (décision du pilote, révisable).**
+    - #1155 (P2-716) fermée, P2-716 reportée : second verdict « bloquant » (735 régressions : un second nom collé par un tiret à un établissement ou une adresse laisse la fin de l'entité en clair). La fuite des noms coordonnés par « / » reste ouverte, décrite par P2-734 (agent A).
+    - Comme annoncé par la décision 178, plus de nouvelle règle de noms en minuscules sans spec : P2-735 (agent B) écrit cette spec ; P2-686 et P2-687 attendent qu'elle soit fusionnée.
+    - Mesures closes : #1172 (P2-728, ETAT.md déjà conforme), #1173 (P2-729). L'audit de la démo ne trouve aucune fuite, mais la démo n'affiche pas les avertissements d'ingestion (en-têtes, notes, commentaires non lus) que LIMITES.md exige : faux sentiment de sécurité devant un client, corrigé en priorité par P2-732 (agent A). P2-733 (agent C) refuse les entités XML déclarées.
+

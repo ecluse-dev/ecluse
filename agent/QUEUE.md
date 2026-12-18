@@ -783,7 +783,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-713 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_lexique/` et `packages/ecluse_audit/` : messages d'exception, toString, sorties console, sérialisations ; rapporter, ne rien corriger (décision 169) | — | fusionnée |
 | P2-714 | code | Fuite : derrière « dossier de », un nom de trois mots (prénom + deux noms, ou prénom + nom + « de » + nom) laisse le troisième mot en clair (98 % des cas, mesure P2-705) : masquer tout le nom (décision 170) | P2-705 | reportée (décision 174) |
 | P2-715 | code | Fuite : « nom ep. nom » et « nom épouse nom » laissent le nom d'épouse en clair (100 % des cas, mesure P2-705) : masquer les deux noms (décision 170) | P2-705 | reportée (décision 178) |
-| P2-716 | code | Fuite : deux noms coordonnés par « / » sans prénom (« dossier de vasseur / perrot ») restent en clair (100 %, mesure P2-705) : masquer les deux (décision 170) | P2-705 | à faire |
+| P2-716 | code | Fuite : deux noms coordonnés par « / » sans prénom (« dossier de vasseur / perrot ») restent en clair (100 %, mesure P2-705) : masquer les deux (décision 170) | P2-705 | reportée (décision 179) |
 | P2-717 | code | Test transversal : aucune exception levée par `ecluse_reid` ni `ecluse_reference` ne recopie l'entrée (valeur, code, ligne de fichier), pour chaque entrée invalide atteignable (suite de P2-707 et P2-708) (décision 170) | P2-708 | fusionnée |
 | P2-718 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_core/` : exceptions des détecteurs, toString des entités détectées, sorties console ; rapporter, ne rien corriger (décision 170) | — | fusionnée |
 | P2-719 | code | Export d'audit : un compte de refus masqué (« moins de 5 ») ne se déduit plus du total ; `changements_de_moteur` est masqué sous le même seuil (constats C1 et C2 de l'audit P2-713) (décision 171) | P2-713 | fusionnée |
@@ -795,10 +795,14 @@ tâches copiées ici sont prises par l'agent.
 | P2-725 | code | Versionner le `pubspec.lock` de la racine (retirer son exclusion de `.gitignore`) pour figer les versions des paquets exécutés (constat D1 de l'audit P2-724) (décision 175) | P2-724 | fusionnée |
 | P2-726 | code | Fixer les versions Python du banc dans `bench/requirements.txt` (constat D2 de l'audit P2-724) (décision 175) | P2-724 | fusionnée |
 | P2-727 | doc | LIMITES.md : décrire la fuite ouverte d'un nom de trois mots derrière « dossier de » (troisième mot en clair, mesure P2-705, correction P2-714 reportée), avec un exemple synthétique et le taux mesuré (décision 175) | P2-705 | fusionnée |
-| P2-728 | mesure | Régénérer la partie « Valeurs courantes contrôlées » de `bench/ETAT.md` après les fusions du 18 décembre ; expliquer chaque valeur changée par la PR qui l'a causée ; cette fiche autorise expressément la modification de `bench/ETAT.md` (décision 176) | P2-727 | à faire |
-| P2-729 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_demo/` après les fusions des 17 et 18 décembre : sortie console du serveur, en-têtes et corps des réponses, dossier de preuve, export, page ; rapporter, ne rien corriger (décision 177) | — | à faire |
+| P2-728 | mesure | Régénérer la partie « Valeurs courantes contrôlées » de `bench/ETAT.md` après les fusions du 18 décembre ; expliquer chaque valeur changée par la PR qui l'a causée ; cette fiche autorise expressément la modification de `bench/ETAT.md` (décision 176) | P2-727 | fusionnée |
+| P2-729 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_demo/` après les fusions des 17 et 18 décembre : sortie console du serveur, en-têtes et corps des réponses, dossier de preuve, export, page ; rapporter, ne rien corriger (décision 177) | — | fusionnée |
 | P2-730 | mesure | Robustesse de `POST /api/ingest` de la démo face à des dépôts hostiles générés (fuzz à graine fixe : tailles, archives imbriquées, XML profond, PDF malformés) : temps et mémoire par dépôt, refus avec motif ou non ; rapporter, ne rien corriger (décision 177) | — | à faire |
 | P2-731 | doc | LIMITES.md : décrire la fuite ouverte du nom d'épouse derrière « ep. » ou « épouse » (nom d'épouse en clair, mesure P2-705, correction P2-715 reportée), avec un exemple inventé et le taux mesuré (décision 178) | P2-705 | à faire |
+| P2-732 | code | Démo : `/api/ingest` renvoie les avertissements d'ingestion sous forme de codes fermés (en-têtes, pieds de page, notes ou commentaires non lus, fichier vide, images non lues, métadonnées ou annotations PDF) et la page affiche une phrase par code ; champ de texte et consigne en `autocomplete="off"` (constats 1 et 3 de l'audit P2-729) (décision 179) | P2-729 | à faire |
+| P2-733 | code | Un docx ou un odt qui déclare une entité XML (`<!ENTITY`) est refusé avec le motif `xml_malforme`, par un message fixe (constat 2 de l'audit P2-729) (décision 179) | P2-729 | à faire |
+| P2-734 | doc | LIMITES.md : décrire la fuite ouverte de deux noms coordonnés par « / » derrière « dossier de » (mesure P2-705, correction P2-716 reportée), avec un exemple inventé et le taux mesuré (décision 179) | P2-705 | à faire |
+| P2-735 | spec | Spec des règles de noms en minuscules derrière un contexte (« dossier de », « épouse », « / », verbes) : liste fermée des contextes, bornes de l'étendue (jamais au-delà d'une ponctuation, d'une entité voisine détectée ou d'un mot de structure), protection des entités voisines, corpus témoins à ajouter à la garde de couverture ; tirer les leçons des PR #1153, #1154 et #1155 (décision 179) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5076,4 +5080,11 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 ### P2-731 (décision 178)
 
 - P2-731 (agent A ; `LIMITES.md`) : fini quand la fuite est décrite en une entrée, à côté de celle de P2-727 (forme, taux mesuré sur `Ecluse.redact`, exemple inventé, raison du report), sans promettre de date de correction.
+
+### P2-732 à P2-735 (décision 179)
+
+- P2-732 (agent A ; `packages/ecluse_demo/lib/src/server.dart`, `packages/ecluse_demo/web/index.html`, tests) : fini quand un docx avec un en-tête, un odt avec un en-tête, un docx vide et `bench/pdf/metadonnees_annotation.pdf` donnent chacun leur avertissement dans la réponse et dans la page, qu'un docx simple n'en donne aucun, et qu'aucun contenu du fichier n'est recopié dans l'avertissement.
+- P2-733 (agent C ; `packages/ecluse_ingest/lib/src/xml_guards.dart`, tests) : fini quand un docx et un odt qui déclarent une entité sont refusés par un message fixe et que tous les documents du banc restent lus.
+- P2-734 (agent A ; `LIMITES.md`) : même forme que P2-727 et P2-731.
+- P2-735 (agent B ; `agent/specs/P2-735.md` seulement) : fini quand la spec liste les contextes admis, les bornes, les entités voisines protégées, les familles de témoins à ajouter et, pour chaque PR bloquée citée, la règle de la spec qui l'aurait évitée. P2-686 et P2-687 attendent cette spec.
 
