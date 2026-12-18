@@ -11,15 +11,27 @@ import 'refus_archive.dart';
 import 'xml_guards.dart';
 import 'zip_guard.dart';
 
+/// Budget d'octets décompressés, **commun** à toutes les parties non lues
+/// d'un `.docx` (P2-741).
+///
+/// Pourquoi : on ne décompresse ces parties que pour savoir si elles
+/// contiennent du texte. Un plafond par partie ne borne rien quand leur
+/// nombre est libre : 60 en-têtes de 49 Mio de blancs tiennent dans 3 Mo et
+/// gelaient la démo plus de 60 s (mesure P2-730). Au-delà du budget,
+/// l'avertissement `ignored_parts` est levé sans lire la suite, par prudence :
+/// le corps du document, lui, reste lu.
+const int maxSafeIgnoredPartsBytes = 8 * 1024 * 1024;
+
 /// Extrait le texte d'un fichier `.docx` (dézippage + lecture de
 /// `word/document.xml`).
 ///
-/// [maxEntryBytes] est un paramètre de test (valeur par défaut = la vraie
-/// limite de production) : `ingestDocx` n'est pas exporté publiquement,
-/// seul [ingestFile] l'est, donc l'exposer ici n'élargit pas l'API du
-/// package.
+/// [maxEntryBytes] et [maxIgnoredPartsBytes] sont des paramètres de test
+/// (valeurs par défaut = les vraies limites de production) : `ingestDocx`
+/// n'est pas exporté publiquement, seul [ingestFile] l'est, donc les exposer
+/// ici n'élargit pas l'API du package.
 IngestResult ingestDocx(List<int> bytes,
-    {int maxEntryBytes = maxSafeZipEntryBytes}) {
+    {int maxEntryBytes = maxSafeZipEntryBytes,
+    int maxIgnoredPartsBytes = maxSafeIgnoredPartsBytes}) {
   if (!bytesStartWith(bytes, zipLocalFileSignature)) {
     return const IngestRefused(
       'Le fichier .docx est illisible : signature ZIP absente en tête de '
@@ -117,7 +129,7 @@ IngestResult ingestDocx(List<int> bytes,
     format: IngestFormat.docx,
     warnings: [
       if (text.trim().isEmpty) 'empty',
-      if (_hasIgnoredText(archive, maxEntryBytes)) 'ignored_parts',
+      if (_hasIgnoredText(archive, maxIgnoredPartsBytes)) 'ignored_parts',
     ],
   );
 }
@@ -186,16 +198,22 @@ bool _hasNonEmptyRun(String xml) {
   }
 }
 
-bool _hasIgnoredText(Archive archive, int maxEntryBytes) {
+/// `true` si une partie non lue contient du texte, ou n'a pas pu être vérifiée
+/// dans le budget commun [maxBytes] (P2-741).
+bool _hasIgnoredText(Archive archive, int maxBytes) {
+  var reste = maxBytes;
   for (final file in archive.files) {
     if (!_ignoredPartName.hasMatch(file.name)) continue;
-    if (file.size > maxEntryBytes) return true; // trop gros pour être vérifié
+    if (file.size > reste) return true; // budget épuisé : non vérifié
     try {
-      final xml = utf8.decode(decompressBounded(file, maxEntryBytes),
-          allowMalformed: true);
-      if (_hasNonEmptyRun(xml)) return true;
+      // Octets réellement produits : la taille déclarée peut mentir.
+      final octets = decompressBounded(file, reste);
+      reste -= octets.length;
+      if (_hasNonEmptyRun(utf8.decode(octets, allowMalformed: true))) {
+        return true;
+      }
     } catch (_) {
-      return true; // illisible : par prudence, on signale
+      return true; // illisible ou hors budget : par prudence, on signale
     }
   }
   return false;
