@@ -2492,3 +2492,8 @@ restent révisables par le mainteneur.
     - #1129 (P2-695) : sonde « bloquant », 15 régressions : un patronyme derrière « commence / terminé / fini / termine par me » (titre de maître) part en clair, et la règle joue à travers « . », un saut de ligne ou « : ». Reprise par l'agent B sur sa branche, en premier. Un second « bloquant » reporte P2-695.
     - Agent C : P2-706 (audit de fuites de ecluse_reid et ecluse_reference).
 
+167. **18 décembre, 1 h 45 (décision du pilote, révisable).**
+    - Fusionnées : #1133 (P2-704, bench/ETAT.md régénéré), #1134 (P2-702), #1135 (P2-703).
+    - Mesure P2-706 close (#1136) : trois constats, dont un âge recopié dans une exception (gravité moyenne) ; corrigés par P2-707 et P2-708 (agent C).
+    - Agent A : P2-709 (démo d'un premier client rejouée sur main).
+

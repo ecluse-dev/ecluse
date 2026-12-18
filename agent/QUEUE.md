@@ -773,7 +773,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-703 | code | Test transversal : aucun motif de refus d'ingestion ne recopie l'entrée (nom, extension, noms d'entrées ZIP, contenu), pour chaque motif atteignable (suite de P2-696 et P2-697) (décision 165) | P2-697 | fusionnée |
 | P2-704 | mesure | Régénérer la partie « Valeurs courantes contrôlées » de `bench/ETAT.md` (23 écarts signalés par `controle_etat.py`) ; cette fiche autorise expressément la modification de `bench/ETAT.md` (décision 165) | P2-699 | fusionnée |
 | P2-705 | mesure | Mesurer la part laissée en clair derrière « dossier de » pour les noms à trois mots, « ep. » et les noms coordonnés ; un chiffre par forme, sans correction (décision 165) | P2-675 | à faire |
-| P2-706 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_reid/` et `packages/ecluse_reference/` : messages d'exception, toString, sorties console, sérialisations ; rapporter, ne rien corriger (décision 166) | — | à faire |
+| P2-706 | mesure | Audit de fuites (skill revue-fuites) de `packages/ecluse_reid/` et `packages/ecluse_reference/` : messages d'exception, toString, sorties console, sérialisations ; rapporter, ne rien corriger (décision 166) | — | fusionnée |
+| P2-707 | code | Généralisation d'un âge illisible refusée par un motif fixe, sans recopier la valeur (constat C1 de l'audit P2-706) (décision 167) | P2-706 | à faire |
+| P2-708 | code | `RaritySource.load` et le code Orphanet en double ne recopient plus le contenu du fichier : clé d'asset seule, et numéro de ligne pour le doublon (constats C2 et C3 de l'audit P2-706) (décision 167) | P2-706 | à faire |
+| P2-709 | mesure | Rejouer sur main le script de démo d'un premier client (P2-658) après les fusions du 17 décembre ; lister chaque écart entre le script et ce que montre la démo, sans rien corriger (décision 167) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -4994,4 +4997,10 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 ### P2-706 (décision 166)
 
 - P2-706 (agent C ; mesure, aucun fichier versionné hors statut) : fini quand chaque voie de sortie des deux paquets est listée avec son résultat, avec des marqueurs synthétiques plantés, et que chaque constat porte une gravité et, s'il y a lieu, une proposition de tâche avec son « Fini quand ».
+
+### P2-707 à P2-709 (décision 167)
+
+- P2-707 (agent C ; `packages/ecluse_reid/lib/src/generalizer.dart`, `packages/ecluse_reid/lib/src/age_bands.dart`, `packages/ecluse_reid/test/non_fuite_test.dart`) : fini quand `ReidLoop.explain`, `suggest`, `simulateOneStep`, `nextRung` et `parseAgeRange` lèvent un `ArgumentError` sans la valeur pour un âge illisible (texte libre, tranche sans tiret, nombre trop grand), avec et sans profession, et que les résultats sur des quasi-identifiants valides sont inchangés.
+- P2-708 (agent C ; `packages/ecluse_reference/lib/src/rarity_source.dart`, `packages/ecluse_reference/lib/src/rare_disease_catalog.dart`, `packages/ecluse_reference/test/format_asset_test.dart`) : fini quand un JSON illisible donne la clé d'asset seule, qu'un code en double donne la clé et le numéro de ligne, et que les deux tests échouent sur main avant la correction.
+- P2-709 (agent A ; mesure) : fini quand chaque étape du script de démo est listée avec « conforme » ou l'écart constaté (capture texte, pas d'image), et qu'au plus trois propositions de tâches en découlent.
 
