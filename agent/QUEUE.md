@@ -791,7 +791,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-721 | mesure | Rejouer le script de démo sur main après P2-710 à P2-712 : chaque étape conforme ou écart, contrôle final avant toute présentation à un client ; ne rien corriger (décision 171) | P2-712 | fusionnée |
 | P2-722 | doc | `packages/ecluse_core/README.md` et l'exemple en tête de `ecluse_core.dart` : tableau des détecteurs à jour (FINESS livré, ADELI, INS, secrets, IBAN) et exemple d'affichage actuel (écart relevé par l'audit P2-718) (décision 172) | P2-718 | fusionnée |
 | P2-723 | doc | Démo : `DEROULE.md` recalé sur le script du README (« Contrat de travail » aux étapes 0:30, 3:15, 4:00 et à la vérification n° 6) ; étape 1:45 du README avec un faux jeton réellement détecté comme secret ; le faux nom « s'engage » ajouté aux écarts connus du README (écarts de la mesure P2-721) (décision 173) | P2-721 | fusionnée |
-| P2-724 | mesure | Audit des dépendances (pubspec.lock de chaque paquet, bench/requirements.txt) : version, licence, compatibilité avec Apache 2.0, avis de sécurité publiés ; rapporter, ne rien changer (décision 173) | — | à faire |
+| P2-724 | mesure | Audit des dépendances (pubspec.lock de chaque paquet, bench/requirements.txt) : version, licence, compatibilité avec Apache 2.0, avis de sécurité publiés ; rapporter, ne rien changer (décision 173) | — | fusionnée |
+| P2-725 | code | Versionner le `pubspec.lock` de la racine (retirer son exclusion de `.gitignore`) pour figer les versions des paquets exécutés (constat D1 de l'audit P2-724) (décision 175) | P2-724 | à faire |
+| P2-726 | code | Fixer les versions Python du banc dans `bench/requirements.txt` (constat D2 de l'audit P2-724) (décision 175) | P2-724 | à faire |
+| P2-727 | doc | LIMITES.md : décrire la fuite ouverte d'un nom de trois mots derrière « dossier de » (troisième mot en clair, mesure P2-705, correction P2-714 reportée), avec un exemple synthétique et le taux mesuré (décision 175) | P2-705 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5050,4 +5053,10 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 ### P2-719 : fichier ajouté (décision 174)
 
 - P2-719 : `packages/ecluse_audit/test/rapport_dpo_lisible_test.dart` est ajouté aux fichiers prévus, pour la seule assertion qui figeait le masquage complémentaire (celui qui se déduit).
+
+### P2-725 à P2-727 (décision 175)
+
+- P2-725 (agent C ; `.gitignore`, `pubspec.lock` à la racine) : fini quand `dart pub get --enforce-lockfile` réussit sur un clone neuf et que la CI reste verte. Aucune version n'est changée par rapport à la résolution actuelle.
+- P2-726 (agent C ; `bench/requirements.txt`) : fini quand chaque paquet a une version exacte, que deux installations sous la même version de Python donnent la même liste, et que les tests du banc passent.
+- P2-727 (agent A ; `LIMITES.md`) : fini quand la fuite est décrite en une entrée (forme, taux mesuré sur `Ecluse.redact`, exemple inventé, raison du report), sans promettre de date de correction.
 
