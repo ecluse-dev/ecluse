@@ -24,6 +24,7 @@ import 'heuristics/minuscules_recapitalise_detector.dart';
 import 'heuristics/nom_minuscules_detector.dart';
 import 'heuristics/telephone_detector.dart';
 import 'coupures_de_nom.dart';
+import 'extension_nom.dart';
 import 'prolongation_particule.dart';
 import 'redact_result.dart';
 import 'risque.dart';
@@ -313,6 +314,24 @@ abstract final class Ecluse {
   /// `civilite_abregee.dart`) ; rien de ce que la lecture de base masque n'est
   /// modifié.
   static Future<List<DetectedEntity>> _detecter(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+  ]) async {
+    // P2-737 : l'extension d'un nom d'un mot (spec P2-735) se calcule sur le
+    // RÉSULTAT FINAL, additive par construction. Aucun contexte n'est actif :
+    // la liste rendue est celle de `main`, sans copie.
+    return extensionNomAdditive(
+      text,
+      await _detecterAvantExtension(text, etat, detectors, supplementaires,
+          formesVerbales, dateDeReference),
+    );
+  }
+
+  static Future<List<DetectedEntity>> _detecterAvantExtension(
     String text,
     _Etat etat,
     List<Detector>? detectors, [
@@ -787,11 +806,12 @@ abstract final class Ecluse {
     for (final entity in resolved) {
       if (entity.type != EntityType.nom) continue;
       // En capitales, `NameDetector` peut aussi avoir rendu la mention.
+      // N7 (P2-737) : le patronyme se lit sur la valeur d'avant l'extension.
+      final valeur = valeurPourEtat(entity);
       final patronyme = (sansCasse
-              ? NomMinusculesDetector.patronymeEtabli(
-                  entity.value, entity.confidence)
+              ? NomMinusculesDetector.patronymeEtabli(valeur, entity.confidence)
               : null) ??
-          NameDetector.patronymeEtabli(entity.value, entity.confidence);
+          NameDetector.patronymeEtabli(valeur, entity.confidence);
       if (patronyme != null) etat.patronymes.add(patronyme.toLowerCase());
     }
     final utilises = <String>{};
