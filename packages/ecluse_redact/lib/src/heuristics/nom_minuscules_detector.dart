@@ -640,15 +640,25 @@ final class NomMinusculesDetector implements EntityDetector {
       // deux mots sont des mots de nom au sens de [_motPlein], hors
       // [_motsDeDossier] et sans apostrophe : « soins / sortie », « lundi /
       // mardi », « caf / mdph » ne donnent rien. Jamais en casse ordinaire
-      // (voir P2-675). Un seul jeton couvre « / » : le nom coordonné est un.
+      // (voir P2-675). Un jeton par nom, jamais un jeton qui couvre « / »
+      // (décision 176) : un jeton long gagnait contre l'établissement, l'adresse,
+      // la commune ou la plaque qui suit « / » et en laissait le reste en clair.
+      // Si le second terme est un prénom suivi d'un mot (« vasseur / julien
+      // chevrier »), seul le premier nom est pris ici : les règles « prénom +
+      // mot » lisent le second terme en entier, patronyme compris.
       if (!ordinaire &&
           i + 1 < mots.length &&
           _barre.hasMatch(text.substring(mots[i].end, mots[i + 1].start)) &&
           _apresContexteDeNom(mots, i, contigu) &&
           _motDeNom(mot) &&
           _motDeNom(mots[i + 1].group(0)!)) {
-        ajoute(i, i + 1, 0.5);
-        i += 2;
+        ajoute(i, i, 0.5);
+        if (i + 2 < mots.length && _prenomOuvreLeNom(mots, i + 1, contigu)) {
+          i += 1;
+        } else {
+          ajoute(i + 1, i + 1, 0.5);
+          i += 2;
+        }
         continue;
       }
       // Initiale et patronyme après un champ ou un indice (« présent : t.
