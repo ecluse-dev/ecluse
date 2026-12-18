@@ -53,31 +53,74 @@ void main() {
   // chemin mesuré est `Ecluse.redact`. Les mots qui sont aussi des patronymes
   // du fichier INSEE (« fille », « dernier », « via »…) ne sont pas dans ces
   // listes : ils restent masqués (décision 136).
-  group('infinitifs, finir par me, fautes me/mes, mercredi : rien de masqué',
-      () {
-    for (final texte in [
-      'demande de me communiquer le document avant lundi.',
-      'demande de me fournir les pièces.',
-      'demande de me signaler tout retard.',
-      'demande de me retourner le formulaire.',
-      'demande de me transférer le dossier.',
-      'demande de me recontacter demain.',
-      'demande de me remettre le courrier.',
-      'il a commencé par me saluer poliment.',
-      'elle finit par me croire.',
-      'le patient finit par me confier ses craintes.',
-      'il termine par me remercier.',
-      'il finit par me rassurer.',
-      'il dort chez me parents ce soir.',
-      'dossier transmis par me collègue.',
-      'rendez-vous avec me tante demain.',
-      'visite de me prochain annulée.',
-      'visite de me après-midi annulée.',
-      'demande de me communiquer le bilan. il faut communiquer avec la famille.',
+  group(
+    'infinitifs, finir par me, fautes me/mes, mercredi : rien de masqué',
+    () {
+      for (final texte in [
+        'demande de me communiquer le document avant lundi.',
+        'demande de me fournir les pièces.',
+        'demande de me signaler tout retard.',
+        'demande de me retourner le formulaire.',
+        'demande de me transférer le dossier.',
+        'demande de me recontacter demain.',
+        'demande de me remettre le courrier.',
+        'il a commencé par me saluer poliment.',
+        'elle finit par me croire.',
+        'le patient finit par me confier ses craintes.',
+        'il termine par me remercier.',
+        'il finit par me rassurer.',
+        'il dort chez me parents ce soir.',
+        'dossier transmis par me collègue.',
+        'rendez-vous avec me tante demain.',
+        'visite de me prochain annulée.',
+        'visite de me après-midi annulée.',
+        'demande de me communiquer le bilan. il faut communiquer avec la famille.',
+      ]) {
+        test(texte, () async {
+          final r = await masque(texte);
+          expect(r.maskedText, texte, reason: texte);
+        });
+      }
+    },
+  );
+
+  // P2-695, reprise (décision 166, sonde de #1129) : « commence / terminé /
+  // fini / termine par me Durand » est le titre de maître (audience,
+  // plaidoirie, acte) : le patronyme reste masqué, quelle que soit la casse,
+  // la forme d'espace ou la ponctuation entre le verbe et « par ». Noms
+  // inventés ; chemin mesuré : `Ecluse.redact`.
+  group('commencer / terminer / finir par me + patronyme : masqué', () {
+    for (final (texte, reste) in <(String, String)>[
+      (
+        "l'audience commence par me rousseau, avocat de la famille.",
+        'rousseau',
+      ),
+      ('acte terminé par me vasseur hier soir.', 'vasseur'),
+      ('la plaidoirie a commencé par me mérieux puis le parquet.', 'mérieux'),
+      ('dossier fini par me fabrier le 3 mars.', 'fabrier'),
+      ('la séance se termine par me verdier.', 'verdier'),
+      ('AUDIENCE COMMENCE PAR ME ROUSSEAU CE MATIN.', 'ROUSSEAU'),
+      ('Audience commence par me rousseau ce matin.', 'rousseau'),
+      (
+        "l'audience commence\u00A0par\u00A0me\u00A0rousseau ce matin.",
+        'rousseau',
+      ),
+      ("l'audience commence\tpar me rousseau ce matin.", 'rousseau'),
+      ("l'audience commence par me rousseau-lenoir ce matin.", 'rousseau'),
+      ('le mémoire, terminé par me ROUSSEAU, est déposé.', 'ROUSSEAU'),
+      (
+        'relu. il faut que ça commence.\npar me barrault : dossier transmis.',
+        'barrault',
+      ),
+      (
+        'ordre du jour commence : par me barrault, dossier transmis.',
+        'barrault',
+      ),
     ]) {
-      test(texte, () async {
+      test(texte.replaceAll('\n', '⏎'), () async {
         final r = await masque(texte);
-        expect(r.maskedText, texte, reason: texte);
+        expect(r.maskedText, isNot(contains(reste)), reason: texte);
+        expect(Ecluse.restore(r.maskedText, r.mapping), texte);
       });
     }
   });

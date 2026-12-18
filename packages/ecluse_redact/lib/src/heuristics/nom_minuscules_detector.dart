@@ -309,15 +309,6 @@ final class NomMinusculesDetector implements EntityDetector {
     'dernières', 'suivante', 'semaines', //
   };
 
-  /// Formes de « finir », « commencer » et « terminer » : « par me » derrière
-  /// l'une d'elles est le pronom (« il finit par me croire »), jamais le titre
-  /// (P2-695).
-  static const Set<String> _finirPar = {
-    'finir', 'finit', 'fini', 'finis', 'finira', 'finirait', 'finissait', //
-    'commencer', 'commence', 'commencé', 'commençait', 'commencera', //
-    'terminer', 'termine', 'terminé', 'terminait', 'terminera', //
-  };
-
   /// Noms de contact qui, suivis de « de », introduisent une personne et non
   /// un infinitif (« visite de me vasseur », P2-676).
   static const Set<String> _contactAvantDe = {
@@ -552,13 +543,11 @@ final class NomMinusculesDetector implements EntityDetector {
       if (!_blancs.hasMatch(text.substring(mots[i - 1].end, mots[i].start))) {
         return false;
       }
-      // « finir par me croire » : après une forme de finir, commencer ou
-      // terminer, « par me » est le pronom (P2-695).
-      if (avant == 'par' &&
-          i > 1 &&
-          _finirPar.contains(mots[i - 2].group(0)!)) {
-        return false;
-      }
+      // « finit par me croire » n'a pas de règle propre (retirée à la reprise
+      // de P2-695, sonde de #1129) : « commence / terminé par me Durand » est
+      // le titre de maître, et une garde sur le verbe jouait aussi à travers
+      // « . », « : » et un saut de ligne. L'infinitif qui suit « me » est
+      // écarté par `_infinitifsApresMe`, seul.
       if (_avantMeSansPronom.contains(avant)) return true;
       return avant == 'de' &&
           i > 1 &&
