@@ -39,6 +39,7 @@ void main() {
         'Nom;Prénom;Ville\nM. Zorglub Quenelle;Lyon\nMartin;Hector;Lyon',
     'première ligne vide de noms, la suivante en clair':
         'Nom;Prénom;Ville\n;\nQuenelle;Zorglub;Lyon',
+    'noms en cyrillique': 'Nom;Prénom;Ville\nЗорглуб;Гектор',
     'tout en minuscules': 'nom;prénom;ville\nquenelle;zorglub',
     'fiche à étiquettes, nom en clair':
         'Nom\tQuenelle\nAdresse\t12 rue Basse\t70000 Vesoul',
@@ -111,7 +112,7 @@ void main() {
     '${courrier}Il manque : nom, prénom, date de naissance, sexe,\nadresse, et téléphone.',
     '${courrier}Le bracelet porte nom, nom d’usage, prénom, date de naissance,\nsexe, IPP.',
     '${courrier}Le bracelet : sexe, nom, prénom, naissance,\nservice, lit.',
-    '${courrier}À joindre : identité ; nom ; motif\ncourrier ; ordonnance.',
+    '$courrierÀ joindre : identité ; nom ; motif\ncourrier ; ordonnance.',
     '${courrier}Nom :\tPrénom :\tSignature :\nDate :\tLieu :',
   ];
   const donnees = [

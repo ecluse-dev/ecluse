@@ -211,8 +211,8 @@ List<CelluleNom> _cellulesDeColonnes(
 /// un mot (règle 4). Mais un refus bloque tout le document : il n'est justifié
 /// que par une valeur qui resterait en clair. D'où un contrôle fait **après** la
 /// détection (décision 185) : [masquer] rend [text] avec les caractères déjà
-/// masqués remplacés par des espaces, à longueur égale. Il n'est
-/// appelé que si un tableau irrégulier existe.
+/// masqués remplacés par des espaces, à longueur égale. Il n'est appelé que si
+/// un tableau irrégulier existe.
 void refuseTableauIrregulier(String text, String Function() masquer) {
   final lignes = _lignes(text);
   String? reste;
@@ -386,9 +386,10 @@ bool _estLibelle(String cellule) {
   final brut = cellule.trim();
   // « Né(e) le : ........ »
   if (RegExp(r':[\s.…_]*$').hasMatch(brut)) return true;
+  // [_normalise] ne garde que l'alphabet latin : « Зорглуб » n'est pas vide.
+  if (!_lettre.hasMatch(brut)) return true;
   final n = _normalise(brut);
-  return n.isEmpty ||
-      _estColonneDePersonne(n) ||
+  return _estColonneDePersonne(n) ||
       nomsCommunsSujet.contains(n) ||
       _etiquettes.contains(n) ||
       _etiquettesPatronymes.contains(n);
@@ -397,6 +398,7 @@ bool _estLibelle(String cellule) {
 /// Titres laissés en clair devant un nom masqué (« Dr [NOM_1] »).
 const _titres = {'dr', 'docteur', 'pr', 'prof', 'professeur', 'me', 'mgr'};
 
+final _lettre = RegExp(r'\p{L}', unicode: true);
 final _mot = RegExp(r"\p{L}[\p{L}\p{M}'’-]+", unicode: true);
 
 /// Vrai si ce qui reste en clair dans une cellule peut être un nom. Un mot
