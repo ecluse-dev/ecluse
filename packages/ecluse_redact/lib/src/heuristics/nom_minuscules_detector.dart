@@ -481,6 +481,41 @@ final class NomMinusculesDetector implements EntityDetector {
       !_qualificatif(mot) &&
       !estVerbeConjugue(mot);
 
+  /// Mots qui relient deux noms sans en faire partie (« ep. », « épouse »,
+  /// « née », « veuve »), formes sans accent : jamais un troisième mot de nom
+  /// (P2-714) ; le nom d'épouse qui suit relève de P2-715.
+  static const Set<String> _liensDeNom = {
+    'ep', 'epouse', 'nee', 'veuve', 'vve', 'dite', 'dit', 'alias', 'ex', //
+  };
+
+  /// P2-714 : dernier mot d'un nom de trois mots derrière un contexte de
+  /// [_contextesDeNom], quand le couple prénom + mot est déjà pris en [fin] :
+  /// un mot plein contigu (« julien vasseur perrot »), ou « de », « du » ou
+  /// « des » puis un mot plein (« julien vasseur de lorme »). Mesure P2-705 :
+  /// le troisième mot restait en clair dans 98 % des cas. Rien n'est ajouté
+  /// si le mot suivant est un mot outil, neutre, un qualificatif, un verbe
+  /// conjugué, un mot de [_motsDeDossier] ou s'il porte une apostrophe
+  /// (« de l'hôpital ») : le jeton ne couvre jamais un verbe, une date ou un
+  /// numéro voisin. Retourne l'indice du dernier mot du nom.
+  static int _troisiemeMot(List<RegExpMatch> mots, int fin,
+      bool Function(int, int, {bool pointAdmis}) contigu) {
+    bool nom(int k) {
+      final mot = mots[k].group(0)!;
+      return _motPlein(mot) &&
+          !mot.contains("'") &&
+          !mot.contains('’') &&
+          !_motsDeDossier.contains(_plie(mot)) &&
+          !_liensDeNom.contains(_plie(mot));
+    }
+
+    final k = fin + 1;
+    if (k >= mots.length || !contigu(fin, k)) return fin;
+    if (nom(k)) return k;
+    if (!const {'de', 'du', 'des'}.contains(mots[k].group(0)!)) return fin;
+    final j = k + 1;
+    return j < mots.length && contigu(k, j) && nom(j) ? j : fin;
+  }
+
   @override
   List<DetectedEntity> detect(String original) {
     final text = _base(original);
@@ -676,8 +711,18 @@ final class NomMinusculesDetector implements EntityDetector {
           // est masqué. Après le test d'adjectif ou de participe, pour que
           // « rose pâle », « blanche agitée » gardent leur traitement de faux
           // ami (le lexique contient les participes).
-          ajoute(i, formesVerbales.contains(suivant) ? i : i + 1, 0.5);
-          i += 2;
+          if (formesVerbales.contains(suivant)) {
+            ajoute(i, i, 0.5);
+            i += 2;
+            continue;
+          }
+          // P2-714 : derrière « dossier de » & co, le nom de trois mots est
+          // masqué en entier. Jamais en casse ordinaire (voir P2-675).
+          final fin = !ordinaire && _apresContexteDeNom(mots, i, contigu)
+              ? _troisiemeMot(mots, i + 1, contigu)
+              : i + 1;
+          ajoute(i, fin, 0.5);
+          i = fin + 1;
           continue;
         }
         // Prénom suivi d'un adjectif ou d'un participe (« rose pâle »,
@@ -713,8 +758,10 @@ final class NomMinusculesDetector implements EntityDetector {
           _motPlein(mots[i + 1].group(0)!) &&
           !_motsDeDossier.contains(_plie(mots[i + 1].group(0)!)) &&
           !_prenomOuvreLeNom(mots, i + 1, contigu)) {
-        ajoute(i, i + 1, 0.5);
-        i += 2;
+        // P2-714 : un troisième mot de nom (ou « de » + nom) est masqué avec.
+        final fin = _troisiemeMot(mots, i + 1, contigu);
+        ajoute(i, fin, 0.5);
+        i = fin + 1;
         continue;
       }
       i++;
