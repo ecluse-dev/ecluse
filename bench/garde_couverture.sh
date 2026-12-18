@@ -272,6 +272,11 @@ gen "identifiant suivi" $PY generate_corpus_identifiant_suivi.py --n 100 --seed 
   && jeu flou identifiant_suivi "$G/flou/ids.jsonl"
 gen "libellé fort" $PY generate_corpus_libelle_fort.py --n 50 --seed 42 --out "$G/flou/lib.jsonl" \
   && jeu flou libelle_fort "$G/flou/lib.jsonl" redact --confiance
+gen "noms témoins" $PY generate_corpus_noms_temoins.py --seed 42 --out-dir "$G/flou" \
+  && for c in noms_trois_mots noms_trois_mots_voisins noms_conjoint noms_coordonnes noms_temoins_usage noms_blancs_et_sauts noms_homonymes noms_casse_ordinaire; do
+       jeu flou "$c" "$G/flou/corpus_$c.jsonl"
+     done \
+  && jeu dossiers noms_restauration "$G/flou/corpus_noms_restauration.jsonl" dossiers --dossier
 gen "SIREN" $PY generate_corpus_siren.py --n 400 --seed 42 --out-dir "$G/flou" \
   && jeu flou siren "$G/flou/corpus_siren.jsonl" redact --confiance \
   && jeu flou finess_pendant "$G/flou/corpus_finess_pendant.jsonl" redact --confiance
