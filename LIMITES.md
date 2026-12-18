@@ -1061,8 +1061,9 @@ comme « EVA ») reposent sur des **listes finies et documentées**, pas sur
 une détection générale. Un sigle ou une unité absents de ces listes
 pourraient encore être mal classés.
 
-**Option `prenomsInsee` (P2-149), désactivée par défaut.** Avec les effectifs
-de l'INSEE chargés par l'appelant, un prénom du fichier de l'INSEE (au moins
+**Option `prenomsInsee` (P2-149), active par défaut depuis P2-615 (décision 132).**
+Avec la table des effectifs de l'INSEE compilée dans la bibliothèque (aucun chargement par
+l'appelant), un prénom du fichier de l'INSEE (au moins
 20 naissances depuis 1900) absent de la liste écrite à la main, suivi d'un
 patronyme en casse de titre ou en capitales, est masqué : « Souleymane
 Aubry », « Łukasz Kowalski ». Limites : casse ordinaire seulement (en
@@ -1070,9 +1071,10 @@ minuscules, ces noms partent encore en clair) ; jamais un prénom seul ni
 l'ordre « Nom Prénom » ; sur-masquage possible d'un mot courant qui est aussi
 un vrai prénom, suivi d'un mot capitalisé. « France Travail » et « Ange
 Gardien » sont exclus comme paires (P2-150) : « France Dupuis » reste
-masquée. Une autre paire de ce genre serait masquée à tort. Sans l'option, rien ne change : l'application qui veut cette
-protection doit charger `EcluseReference.firstNameFrequencies` et la passer.
-Mesures : `agent/specs/P2-148.md` § 6.
+masquée. Une autre paire de ce genre serait masquée à tort. L'application qui ne veut pas
+de cette protection la coupe avec `prenomsInsee: PrenomsInsee.desactive` (la sortie est alors celle d'avant P2-615) ;
+une liste `detectors` fournie par l'appelant n'est jamais complétée à son insu. Test : `prenoms_insee_defaut_test.dart`.
+Mesures : `agent/specs/P2-148.md` § 6 ; mesure de P2-615 au § 5.2.
 
 Le détecteur d'établissement peut, lui, absorber un mot capitalisé isolé
 qui suit immédiatement un nom d'établissement, sans ponctuation ni mot
@@ -1334,23 +1336,28 @@ le choix du mainteneur ; avant P2-343 elle était masquée). Chemin mesuré :
   l'adversarial est mixte (civilité comprise dans certains noms, 105 « trop
   larges » sur des noms annotés sans civilité).
 - *Restauration non exacte quand une même personne est citée avec puis sans
-  civilité* : un jeton ne porte qu'une forme (la plus complète, § 5.3). « Mme
-  Sophie Verdier » puis, dans un autre document du dossier, « Sophie Verdier »
-  seul : les deux reçoivent le même jeton et la seconde mention est restaurée
-  **avec** « Mme ». Dossiers (`Dossier`, `RegleNoms.identiteComplete`) :
-  documents restaurés non identiques réaliste **0 / 397 → 93 / 397**, adversarial
-  52 → 73 / 398, mixte 95 → 119 / 397, majuscules 0 → 13 / 397 ; sur le réaliste,
-  les 93 écarts sont tous une civilité ajoutée (vérifié par comparaison après
-  retrait des civilités). Ce n'est ni une fuite ni un caractère perdu, mais une
-  civilité qui apparaît à la restauration : l'invariant « restauration exacte »
-  de la fiche n'est pas tenu sur ces corpus (voir la PR de P2-343).
+  civilité — corrigé par P2-400.* Au moment de P2-343, un jeton ne portait qu'une
+  forme (la plus complète) : « Mme Sophie Verdier » puis, dans un autre document du
+  dossier, « Sophie Verdier » seul recevaient le même jeton et la seconde mention
+  était restaurée **avec** « Mme ». Chiffres d'alors (historiques, non rejoués),
+  `Dossier` / `RegleNoms.identiteComplete` : documents restaurés non identiques
+  réaliste **0 / 397 → 93 / 397**, adversarial 52 → 73 / 398, mixte 95 → 119 / 397,
+  majuscules 0 → 13 / 397 ; les 93 écarts du réaliste étaient tous une civilité
+  ajoutée. **Depuis P2-400**, chaque écriture a son jeton (« Mme Sophie Verdier » :
+  `[NOM_2]`, « Sophie Verdier » : `[NOM_2.2]`) et la restauration rend le texte
+  d'origine (sonde du 18 décembre 2026, `Dossier`, N1 et N2 : 6 textes sur 6
+  restaurés à l'identique ; tests `jeton_variante_test.dart` et
+  `civilite_masquee_avec_le_nom_test.dart`). Voir § 5.3.
 - *Texte envoyé moins naturel* : « [NOM_1] est venue » ne dit plus le genre, le
   LLM peut mal accorder (coût accepté le 30 novembre).
 - *Mot composé* : une civilité collée par un trait d'union (« BOURG-MADAME ») n'est
   pas absorbée, sans quoi le nom absorbé écrasait l'adresse voisine (mesuré sur le
   balayage des communes avant correction : « 66930 BOURG- » restait en clair).
-- Une initiale ou un mot resté en clair avant le nom (« S. Reynaud ») se restaure
-  à côté de la forme complète, civilité comprise (« S. Mme Sandra Reynaud »).
+- Une initiale ou un mot resté en clair avant le nom (« S. Reynaud ») se restaurait,
+  avant P2-400, à côté de la forme complète, civilité comprise (« S. Mme Sandra
+  Reynaud »). Depuis P2-400 la mention porte son propre jeton et la restauration
+  la rend telle qu'écrite (non rejoué sur cet exemple précis : même mécanisme que
+  la sonde ci-dessus).
 
 Sondage de robustesse (26 octobre 2026, graine 42, script jetable) : 3 000 textes
 synthétiques assemblés au hasard à partir de civilités, noms, téléphones, courriels,
@@ -1358,8 +1365,10 @@ adresses, dates, NIR, IBAN, émojis (dont séquences ZWJ et drapeaux), lettres
 mathématiques, accents composés, espaces insécables et de largeur nulle, retours à
 la ligne et crochets. Sur 2 544 entités détectées : 0 exception, 0 chevauchement,
 0 désordre, 0 valeur différente du texte à l'offset indiqué, 0 coupure d'une paire de
-substituts UTF-16. 7 textes se restaurent de façon non identique : ce sont les cas
-d'harmonisation des re-mentions (§ 5.3) sur des enchaînements absurdes (« Dr Dr »).
+substituts UTF-16. 7 textes se restauraient de façon non identique : c'étaient les cas
+d'harmonisation des re-mentions (§ 5.3) sur des enchaînements absurdes (« Dr Dr »),
+harmonisation supprimée par P2-400 (« Dr Bernard Dr Costa » se restaure à l'identique
+sur main, sonde du 18 décembre 2026 ; le sondage de 3 000 textes n'a pas été rejoué).
 Un sondage aléatoire n'est pas une preuve ; il n'a pas cherché les mises en forme
 propres aux vrais documents (§ 5.2).
 
@@ -1555,17 +1564,21 @@ texte et dans les documents suivants d'un dossier : sur les dossiers en
 minuscules, noms non détectés 116 → 4 (réaliste), 47 → 10 (adversarial), en
 capitales 104 → 28 ; 0 faux positif sur les témoins. Un mot courant égal à un
 patronyme établi est masqué (même sur-masquage que § 5.4). Depuis P2-145, la
-**civilité de genre reste en clair** en minuscules et en capitales, comme en
-casse ordinaire (point 4 de l'essentiel) : la fuite des noms mesurée passe
-donc de 2,2 % à 30 % sur le réaliste en minuscules, **uniquement par la
-civilité** (hors civilité : 185 caractères avant comme après,
-`leak_hors_civilite.py`). Effet recherché : une même personne citée en casses
-différentes dans un dossier (« M. Antoine Lacombe », puis « m. antoine
-lacombe ») reçoit le même jeton, et une civilité n'est plus ajoutée à la
-restauration. **Restauration en casse mixte** : un jeton ne garde qu'une
-graphie par dossier ; sur le corpus réaliste à casse mixte (une casse par
-document), 95 documents sur 397 sont restaurés avec une autre casse que
-l'original (vérifié : la casse seule diffère).
+**civilité de genre restait en clair** en minuscules et en capitales : la fuite
+des noms mesurée passait alors de 2,2 % à 30 % sur le réaliste en minuscules,
+**uniquement par la civilité** (hors civilité : 185 caractères avant comme après,
+`leak_hors_civilite.py`). **Depuis P2-343, la civilité de genre est masquée avec le
+nom** (point 4 de l'essentiel : « rdv avec m. julien chevrier » donne
+`rdv avec [NOM_1]`, sonde du 18 décembre 2026) : ce 30 % est obsolète, non rejoué.
+Effet recherché de P2-145 : une même personne citée en casses différentes dans un
+dossier (« M. Antoine Lacombe », puis « m. antoine lacombe ») est reconnue comme
+la même. **Restauration en casse mixte** : avant P2-400, un jeton ne gardait qu'une
+graphie par dossier et 95 documents sur 397 du corpus réaliste à casse mixte
+étaient restaurés avec une autre casse que l'original (chiffre d'alors, la casse
+seule différait). **Depuis P2-400**, chaque graphie a son jeton (`[NOM_1]`,
+`[NOM_1.2]`, `[NOM_1.3]` pour « M. Antoine Lacombe », « m. antoine lacombe »,
+« ANTOINE LACOMBE ») et la restauration est exacte (sonde du 18 décembre 2026,
+`Dossier`, N1 et N2 ; `jeton_variante_test.dart`).
 
 **Texte sans majuscules (P2-117).** Sur un texte mis en minuscules, ponctuation
 intacte, la fuite au caractère est de 100 % pour les noms, les adresses et les
@@ -2673,10 +2686,10 @@ des corpus synthétiques du dépôt (graine 7, 300 textes par corpus : dossiers,
 après) : **32 textes changent, tous dans le corpus « flou adversarial »**, conçu pour les prénoms étrangers, et tous pour de **vrais prénoms**
 désormais masqués (Aïcha, Krzysztof, Mei-Ling, Ibrahim…) ; aucun changement dans les corpus témoin, réaliste ni leurres. Banc inchangé octet pour
 octet ; 1120 tests. **Non traité, et à ne pas surestimer** : la liste reste une liste de démonstration. Le gazetteer INSEE des prénoms
-(155 000 entrées, `ecluse_reference`) n'est pas branché au détecteur : sans fréquences, il contient trop de mots courants pour servir de
-masque (voir son avertissement) ; un seuil de fréquence demanderait le fichier INSEE avec les effectifs (DATA_SOURCES.md), non retenu ici. *Mise à
-jour (P2-149)* : les effectifs sont désormais embarqués et servent à l'option `prenomsInsee` (§ 5.1) ; la liste sans effectifs reste hors
-de la détection.
+(155 000 entrées, `ecluse_reference`) n'était pas branché au détecteur à ce stade : sans fréquences, il contient trop de mots courants pour servir de
+masque (voir son avertissement) ; un seuil de fréquence demandait le fichier INSEE avec les effectifs (DATA_SOURCES.md), non retenu ici. *Mise à
+jour (P2-149, P2-615)* : les effectifs sont embarqués et servent à l'option `prenomsInsee` (§ 5.1), **active par défaut depuis P2-615**
+(seuil 20 ; table compilée dans la bibliothèque) ; la liste sans effectifs reste hors de la détection.
 Un prénom d'une origine non listée reste manqué sans contexte (civilité, étiquette, en-tête…).
 
 **Civilités au pluriel, en minuscules ou en majuscules, mots de parenté (P2-69).** Sonde de 26 formules de politesse (1ᵉʳ novembre 2026) :
@@ -2987,9 +3000,14 @@ différent, plusieurs identités possibles → nouveau jeton). Mesure sur les
 corpus synthétiques de dossiers (P2-13, 400 documents, graines 42 et 7) :
 cohérence des noms 100 % (réaliste, témoin) et 83–88 % (adversarial) contre
 44–46 %, 0 % et 28–34 % avec N1 ; aucune collision ni fausse fusion mesurée ;
-mais **restaurations non identiques** 25 % (réaliste), 40–42 % (adversarial) et
-78 % (témoin) contre 0 %, 9–13 % et 0 % avec N1, car un jeton ne restitue
-qu'une graphie : « Mme Verdier » est restaurée « Mme Sophie Verdier ». Le corpus
+mais, au moment de la mesure, **restaurations non identiques** 25 % (réaliste),
+40–42 % (adversarial) et 78 % (témoin) contre 0 %, 9–13 % et 0 % avec N1, car un
+jeton ne restituait qu'une graphie : « Mme Verdier » était restaurée « Mme Sophie
+Verdier ». **Ces trois chiffres sont d'avant P2-400 et n'ont pas été rejoués** :
+depuis P2-400, « Mme Verdier » reçoit la variante `[NOM_1.2]` et se restaure à
+l'identique (sonde du 18 décembre 2026, `RegleNoms.inclusion`, 6 textes sur 6
+restaurés à l'identique). Les chiffres de cohérence des noms ci-dessus restent ceux
+de la mesure d'origine. Le corpus
 ne contient pas de vrais homonymes inconnus du dossier ; le risque de fausse
 fusion entre documents, non mesuré hors ce corpus, reste entier.
 Un **passage du texte qui a la forme d'un jeton** (`[NOM_1]`, `[NOM_1.2]`,
@@ -3040,10 +3058,17 @@ ASH »), pas seulement une harmonisation de graphie. Corrigé en ajoutant `AS`
 et `ASD` à la liste des sigles exclus de `NameDetector` (qui protégeait déjà
 `ASH`, `AMP`, `IDE`). **Limite résiduelle** : la liste reste fermée — une
 fonction courte en capitales absente d'elle (variante locale non vue,
-nouvelle abréviation de poste) reproduirait le même défaut ; aucune règle
-générale (longueur du mot, présence d'un nombre juste après) n'a été
-retenue pour ne pas élargir à l'aveugle le risque de perdre un vrai
-patronyme court.
+nouvelle abréviation de poste) est encore avalée dans l'étendue du nom : la
+fonction part dans le jeton, sans fuite d'un nom (sur-masquage de la fonction,
+parfois une variante `[NOM_1.2]` pour la même personne). **Depuis P2-400, ce
+défaut ne fausse plus la restauration** : chaque écriture a son jeton, le texte
+ne se double plus, et la restauration est exacte (sondes du 18 décembre 2026,
+`Ecluse.redact` : « LEFÈVRE Olivier ES 02 61 91 76 57 » et la même ligne avec « EJE »
+donnent `[NOM_1] [TELEPHONE_1]` ; « ASH » puis « ES » sur deux lignes donnent
+`[NOM_1] ASH [TELEPHONE_1]` puis `[NOM_1.2] [TELEPHONE_1]` ; restauration identique
+dans les quatre cas). Aucune règle générale (longueur du mot, présence d'un
+nombre juste après) n'a été retenue pour ne pas élargir à l'aveugle le risque de
+perdre un vrai patronyme court.
 
 ### 5.4 Portée du rattrapage des mentions partielles
 
@@ -3210,18 +3235,22 @@ ferrandou » reste en clair, 80/80 en minuscules) ou en capitales. Sur les 80 te
   entités) : « tout accepté » donne un texte masqué, une carte et des
   avertissements identiques à `Ecluse.redact` (0 différence) ; des refus
   aléatoires (graine 42, hors entités structurelles et secrets) n'ajoutent
-  aucune restauration non identique à celles que `redact` produit déjà (60
-  documents sur 3 391 : harmonisation des re-mentions, point 5 de l'essentiel).
+  aucune restauration non identique à celles que `redact` produisait alors (60
+  documents sur 3 391, avant P2-400 : harmonisation des re-mentions, supprimée
+  depuis, point 5 de l'essentiel ; chiffres d'alors, non rejoués).
   En dossier (530 dossiers, 2 382 documents, règles N1 et N2, 26 octobre 2026),
   la séquence propose puis applique « tout accepté » reste identique à la
   séquence d'`Ecluse.redact` : 0 différence de texte masqué, de carte ou
   d'avertissement.
   Les blancs en bordure d'un ajout manuel ne sont pas masqués (P2-20) : deux
   mentions qui ne différaient que par eux partageaient un jeton et la
-  restauration ajoutait des espaces. Un ajout de type `nom` reste soumis à
-  l'harmonisation des re-mentions (point 5) : sur 2 431 ajouts aléatoires de
-  texte quelconque, 2 documents sur 2 191 y gagnent une restauration non
-  identique (un ajout « le » inclus dans un ajout « le mardi »).
+  restauration ajoutait des espaces. Un ajout de type `nom` était soumis, avant
+  P2-400, à l'harmonisation des re-mentions : sur 2 431 ajouts aléatoires de
+  texte quelconque, 2 documents sur 2 191 y gagnaient une restauration non
+  identique (un ajout « le » inclus dans un ajout « le mardi »). Cette
+  harmonisation n'existe plus (point 5 de l'essentiel) : sonde du 18 décembre 2026,
+  ajouts « le mardi » et « le », `Rdv [NOM_1] avec [NOM_1.2] patient`, restauration
+  identique ; ces 2 / 2 191 n'ont pas été rejoués.
   Un ajout dont une borne coupe une paire de substituts UTF-16 (un émoji, par
   exemple) est refusé (P2-21) : accepté, il laissait une moitié de caractère
   isolée dans le texte envoyé, non encodable. Les détecteurs n'ont produit
@@ -3611,8 +3640,8 @@ tableau aligné par espaces sans séparateur (colonne introuvable sans analyse d
 séparateur « Prénom.Nom »), `sk-ant-` répété (clé OpenAI), `restore` avec une valeur contenant un crochet inoffensif (`jean[at]example.fr`). Tous ramenés à un coût
 linéaire ; une clé OpenAI dont la première partie dépasse 512 caractères n'est plus reconnue (les clés réelles en font moins de 150).
 **Mesuré, non traité** : (a) la résolution des jetons garde un coût « jetons × segments `[...]` » (5 000 téléphones + 40 000 crochets : 10 s ; un journal de 1 Mo
-avec 80 000 segments : de l'ordre de la minute) ; (b) **la restauration n'est pas toujours identique au texte d'origine** quand deux noms adjacents sont fusionnés en
-une seule mention (`Dr Bernard Dr Costa`, `Marie Marie Marie`), ce qui contredit en partie § 5.3 : aucun avertissement n'est émis ; (c) **entités numériques HTML et échappements
+avec 80 000 segments : de l'ordre de la minute) ; (b) *corrigé par P2-400* : la restauration n'était pas toujours identique au texte d'origine quand deux noms adjacents étaient fusionnés en
+une seule mention (`Dr Bernard Dr Costa`, `Marie Marie Marie`) ; sur main, ces deux textes se restaurent à l'identique (`Dr [NOM_1]`, `[NOM_1] [NOM_1.2]`, aucun avertissement nécessaire, sonde du 18 décembre 2026) ; (c) **entités numériques HTML et échappements
 `\uXXXX`** (`jean&#46;dupont&#64;example&#46;fr`, `06&#32;12…`) ne sont pas décodés par l'ingestion : l'identifiant correspondant reste en clair, sans avertissement ;
 (d) un journal d'audit importé n'est pas validé (`ts` arbitraire, clés de comptes libres) et l'export peut lever une exception.
 
@@ -3864,10 +3893,10 @@ en clair dans d'autres formes. Un chiffre seul n'identifie personne : on accepte
 
 ### Exclusions de paires de `prenomsInsee` (P2-415, 6 décembre 2026)
 
-Quand l'option `prenomsInsee` est active (elle ne l'est pas par défaut), les paires « Paris Cedex »
+Quand l'option `prenomsInsee` est active (elle l'est par défaut depuis P2-615), les paires « Paris Cedex »
 et « Patient Stable » ne sont plus prises pour un « Prénom Nom ». Conséquence assumée : une vraie
 personne qui porterait le patronyme « Cedex » ou « Stable » après un prénom ne serait pas masquée
-par cette option (sonde sur #748, 5 cas). La configuration par défaut est inchangée.
+par cette option (sonde sur #748, 5 cas ; mesurée avant P2-615, quand l'option était encore désactivée par défaut). Test : `prenoms_insee_paires_test.dart`.
 
 ### Rapport d'activité pour le DPO (`RapportDpo`, P2-422, 6 décembre 2026)
 
@@ -4583,9 +4612,10 @@ Alzheimer ») est remplacée par un jeton de personne : le LLM ne voit plus le n
 pas d'information sur elle. La restauration reste exacte.
 
 **Reste en clair, hors de la règle** (fuites anciennes, pas du sur-masquage ; identiques sur la base, sonde de #963, rejeu
-sur `main`) : l'**ancre elle-même non masquée** (« Présents : Josiane Brisemotte et Lampourdin. » en clair en entier : sans
-`prenomsInsee`, `Josiane Brisemotte` n'est pas lu, donc la règle ne se déclenche pas ; 20 cas de la sonde ont cette
-ancre) ; l'**ancre lue en minuscules** (« vu avec mme brisemotte et Ferrandou. » → `vu avec [NOM_1] et Ferrandou.`) ; la
+sur `main`) : l'**ancre elle-même non masquée** (au moment de #963, « Présents : Josiane Brisemotte et Lampourdin. » était en clair en entier :
+`prenomsInsee` était alors désactivé par défaut, `Josiane Brisemotte` n'était pas lu, donc la règle ne se déclenchait pas ; 20 cas de
+la sonde avaient cette ancre. **Depuis P2-615**, `prenomsInsee` est actif par défaut : sur main, cette phrase donne
+`Présents : [NOM_1] et Lampourdin.` (sonde du 18 décembre 2026) ; « Lampourdin » reste en clair ; les 20 cas n'ont pas été rejoués) ; l'**ancre lue en minuscules** (« vu avec mme brisemotte et Ferrandou. » → `vu avec [NOM_1] et Ferrandou.`) ; la
 **virgule** (« Présents : Mme Brisemotte, Ferrandou et Quenouillet. » → `[NOM_1], Ferrandou et Quenouillet.`) ; « et/ou »
 (« Mme Brisemotte et/ou Ferrandou. » : « Ferrandou » en clair) ; « et FERRANDOU » en capitales (« Mme Brisemotte et
 FERRANDOU. » : en clair) ; le saut de ligne autour de « et » ; les particules (« D'Almeyrac », « Le Gouarnec », « de La
