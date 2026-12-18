@@ -2567,3 +2567,7 @@ restent révisables par le mainteneur.
     - Mesure P2-745 close (#1189) : les quatre avertissements d'ingestion s'affichent comme prévu, sans contenu du fichier. Trois écarts de finition (avertissement qui reste après un changement de texte, sélecteur sans `.odt` ni `.pdf`, une ligne du README) corrigés par P2-747 (agent A).
     - Agent C : P2-748, contrôle des dépôts hostiles après les trois corrections.
 
+183. **18 décembre, 19 h 40 (décision du pilote, révisable).**
+    - Fusionnées : #1188 (P2-744), #1187 (P2-737, socle de l'extension de nom sans contexte actif ; sonde : rien de bloquant).
+    - Mesure P2-746 close (#1191) : LIMITES.md contient des passages périmés (restauration, prénoms INSEE, PDF), repris en P2-749 à P2-751 (agent A). Elle trouve aussi trois défauts de comportement : « Prof. » ne masque pas le nom qui suit, les lettres vietnamiennes coupent un nom, un tableau irrégulier passe en silence. Ce sont des fuites ou un manquement à la règle 4 : P2-752 et P2-753 (agent B) passent avant les contextes K1 à K3, P2-754 à l'agent C.
+

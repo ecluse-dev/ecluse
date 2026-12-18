@@ -813,9 +813,15 @@ tâches copiées ici sont prises par l'agent.
 | P2-743 | code | Ingestion : refus d'une archive dont l'entrée lue (`word/document.xml`, `content.xml`) figure en double (constat 3 de la mesure P2-730) (décision 180) | P2-730 | fusionnée |
 | P2-744 | code | Journal d'audit : les refus d'ingestion pour préfixe XML non standard, CDATA et entité XML déclarée sont journalisés `unreadable` et non `other` (code posé dans les extracteurs docx et odt) (suite de P2-733) (décision 181) | P2-733 | fusionnée |
 | P2-745 | mesure | Rejouer le script de démo sur main après P2-732 : chaque étape conforme ou écart, et chaque avertissement d'ingestion vérifié sur un docx avec en-tête, un odt avec en-tête, un docx vide et un PDF avec métadonnées ; ne rien corriger (décision 181) | P2-732 | fusionnée |
-| P2-746 | mesure | Relire LIMITES.md contre main : pour chaque limite affirmée, dire si elle est toujours vraie, corrigée depuis, ou à reformuler, avec la PR ou le test qui le montre ; ne rien corriger (décision 181) | — | à faire |
+| P2-746 | mesure | Relire LIMITES.md contre main : pour chaque limite affirmée, dire si elle est toujours vraie, corrigée depuis, ou à reformuler, avec la PR ou le test qui le montre ; ne rien corriger (décision 181) | — | fusionnée |
 | P2-747 | code | Démo : les avertissements d'ingestion et « Fichier chargé » s'effacent dès que le texte change (saisie ou exemple chargé) ; le sélecteur de fichier accepte aussi `.odt` et `.pdf` ; ligne 2:30 du README reformulée (écarts E1 à E3 de la mesure P2-745) (décision 182) | P2-745 | à faire |
 | P2-748 | mesure | Rejouer `bench/sonde_depots_hostiles.py` (graine de P2-730) sur main après P2-741 à P2-743 : nombre de dépôts hors seuil avant et après, et tout dépôt encore hors seuil isolé ; ne rien corriger (décision 182) | P2-743 | à faire |
+| P2-749 | doc | LIMITES.md : réécrire les sections qui décrivent la restauration d'avant P2-400 et `prenomsInsee` désactivé (proposition 1 de la mesure P2-746) (décision 183) | P2-746 | à faire |
+| P2-750 | doc | LIMITES.md, résumé et formats (lignes 1 à 400) : chaque puce du résumé rendue vraie sur main, liens cassés réparés, exemples faux corrigés (proposition 2 de la mesure P2-746) (décision 183) | P2-749 | à faire |
+| P2-751 | doc | LIMITES.md § 4 (PDF) et fin du § 8 (fuites ouvertes) à jour : table des motifs alignée sur `ecluse_ingest`, P2-741 à P2-743 et P2-735 à P2-740 cités (proposition 3 de la mesure P2-746) (décision 183) | P2-750 | à faire |
+| P2-752 | code | Fuite : « Prof. » et « Prof » devant un nom laissent le nom en clair, alors que « Dr », « Pr », « Mgr », « Me », « Professeur » sont masqués ; ajouter ces titres (constat de la mesure P2-746) (décision 183) | — | à faire |
+| P2-753 | code | Fuite partielle : les lettres vietnamiennes (ư, ơ et voisines) coupent un mot, « Nguyễn Thị Hương » laisse « ương » en clair ; traiter toutes les lettres Unicode comme des lettres dans les détecteurs de noms (constat de la mesure P2-746) (décision 183) | — | à faire |
+| P2-754 | code | Règle 4 : un tableau dont la première ligne de données n'a pas la largeur de l'en-tête laisse nom et prénom en clair sans refus ; le refuser avec un motif comme les autres tableaux ambigus (constat de la mesure P2-746) (décision 183) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5121,4 +5127,11 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-747 (agent A ; `packages/ecluse_demo/web/index.html`, `packages/ecluse_demo/README.md`, un test de la démo) : fini quand charger un docx avec en-tête puis un exemple, ou modifier le texte à la main, efface l'avertissement et la ligne « Fichier chargé », que le sélecteur propose `.odt` et `.pdf`, et que le README ne promet plus « 0 jeton non restauré ».
 - P2-748 (agent C ; mesure) : fini quand les 558 dépôts de P2-730 sont rejoués avec la même graine, avec le tableau avant/après des dépôts hors seuil (2 s, 256 Mio).
+
+### P2-749 à P2-754 (décision 183)
+
+- P2-749 à P2-751 (agent A ; `LIMITES.md` seulement) : fini selon les propositions 1 à 3 de la mesure P2-746 (#1191), chaque phrase changée appuyée sur un test ou une PR de main.
+- P2-752 (agent B ; liste des titres du détecteur de noms, tests) : test d'abord (« Le Prof. Dubois passe. », « le prof Dubois », en minuscules, casse de phrase et capitales) ; fini quand le nom est masqué dans ces formes, garde de couverture à 0 document moins masqué, et le sur-masquage de « prof » nom commun mesuré et déclaré.
+- P2-753 (agent B ; classes de lettres des détecteurs de noms dans `packages/ecluse_redact/`, tests) : test d'abord sur des noms inventés portant ư, ơ, ă, đ et des lettres combinées ; fini quand aucun fragment de nom ne reste en clair sur ces tests, garde de couverture à 0 document moins masqué.
+- P2-754 (agent C ; détection de tableaux dans `packages/ecluse_redact/`, tests) : test d'abord ; fini quand un tableau à première ligne irrégulière est refusé avec un motif fixe, sans valeur dans le message, et que les tableaux réguliers restent traités.
 

@@ -5,14 +5,14 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-747, P2-746, P2-694
+LOT : P2-747, P2-749, P2-750, P2-751, P2-694
 VEILLE : oui
 AUTRE LOT (ne pas toucher) : B → P2-672 à P2-676 (packages/ecluse_core/, packages/ecluse_redact/) ; C → P2-681 à P2-683 (packages/ecluse_reference/)
 Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâches « premier client » dans le compte rendu.
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-736, P2-737, P2-738, P2-739, P2-740
+LOT : P2-752, P2-753, P2-738, P2-739, P2-740
 NOTE DU PILOTE (décision 180) : la spec agent/specs/P2-735.md fait foi pour P2-736 à P2-740 (fichiers prévus et « Fini quand » de T1 à T5). Choix D1 : A. Ne reprends aucune des PR fermées #1129, #1137, #1153, #1154, #1155. P2-686 et P2-687 restent bloquées.
 VEILLE : non
 AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src/rapport_dpo.dart, packages/ecluse_demo/, motifs de refus de packages/ecluse_ingest/) ; C → P2-681 à P2-683 (packages/ecluse_reference/)
@@ -20,7 +20,7 @@ Notes : REPRISE EN PREMIER de la PR #1109 (P2-675) sur sa branche (décision 159
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-744, P2-748
+LOT : P2-748, P2-754
 VEILLE : non
 AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src/rapport_dpo.dart, packages/ecluse_demo/, motifs de refus de packages/ecluse_ingest/) ; B → P2-672 à P2-676 (packages/ecluse_core/, packages/ecluse_redact/)
 COMPTE RENDU SUR : #1114
