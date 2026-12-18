@@ -306,6 +306,121 @@ Rejoués sur `main` le 18 décembre 2026 (mode répétition, P2-709 puis P2-712)
 - Le débit du script : les citations font environ 410 mots (P2-709 en avait compté
   444 avant ce recalage), soit moins de 3 minutes à 150 mots par minute.
 
+## Questions qu'un DPO posera (P2-757, décision 184)
+
+Cinq questions, cinq réponses. Chacune dit ce qui est vrai **et** ce qui ne l'est
+pas, et renvoie à la section de [`LIMITES.md`](../../LIMITES.md) ou au test qui
+le prouve. Aucune réponse n'affirme plus que ces sources : en cas d'écart,
+`LIMITES.md` fait foi. Un test qui passe prouve ce qu'il vérifie, sur des
+textes synthétiques, rien de plus.
+
+**1. Où vont les données ?**
+
+- Le navigateur parle au serveur de la démo, sur la machine (boucle locale).
+  Le serveur masque le texte, puis envoie **le texte masqué et la consigne**
+  au modèle choisi sur la molette, jamais le texte d'origine. Preuve :
+  `test/redact_service_test.dart`, « le LLM ne reçoit jamais le texte original,
+  seulement le masqué ».
+- Ce que reçoit le fournisseur est du texte **masqué par des heuristiques**
+  (noms, adresses) et par des contrôles de clé (NIR, RPPS, IBAN) : tout ce qui
+  n'est pas détecté part en clair. Voir `LIMITES.md`, « Ce qu'Écluse ne
+  détecte pas » (résumé en tête) et § 5.
+- Avec un modèle distant (Anthropic, OpenAI, Gemini, service compatible), le
+  texte masqué quitte la machine. Le point vert « local » repose sur l'adresse
+  et le nom du modèle, rien d'autre ; un relais sur `localhost` serait encore
+  affiché « local ». `LIMITES.md` § 6, puces « Local » sur la molette.
+- Une clé ne part que vers l'hôte qui lui est lié, sans redirection suivie :
+  `test/appels_sortants_test.dart` (redirections refusées, adresses link-local
+  refusées).
+- En mode répétition, la réponse est simulée localement : le fichier du client
+  simulé n'importe aucun module réseau (`test/client_simule_test.dart`). Ce
+  n'est pas une IA.
+- Le serveur n'a **aucune authentification** et suppose un utilisateur par
+  poste : `LIMITES.md` § 6, puce « Poste partagé ».
+
+**2. Que garde Écluse, et où ?**
+
+- La table jeton ↔ valeur reste **en mémoire du processus**, non chiffrée, non
+  conservée : elle n'est ni écrite sur disque ni renvoyée au navigateur
+  (`test/server_test.dart`, « POST /api/process retourne les 4 panneaux » :
+  la réponse n'a pas de champ `mapping`). Ce que cela ne fait pas : elle ne
+  protège pas d'une lecture de la mémoire du processus. `LIMITES.md` § 5.3,
+  « La table de correspondance : opaque, non chiffrée, non conservée ».
+- Le journal d'audit de la session est **en mémoire**, perdu à l'arrêt. Une
+  entrée porte des comptes par type, jamais un texte, une valeur, un jeton, une
+  position ni un nom de fichier (`LIMITES.md` § 8, début). Le dossier de preuve
+  ne contient aucune valeur détectée sur les documents d'exemple
+  (`test/dossier_preuve_test.dart`, « aucune valeur détectée de la session
+  dans le zip »).
+- Sortie console et messages d'erreur : sur le chemin de l'aperçu, aucune
+  valeur dans la sortie console (`test/apercu_test.dart`, « aucune valeur dans
+  la sortie console, comptes seulement ») ; une exception du LLM chargée du
+  texte donne un message fixe (`test/erreurs_serveur_test.dart`). Ces tests
+  couvrent ces chemins-là, pas toutes les sorties possibles.
+- L'aperçu garde le dossier en mémoire 10 minutes au plus (voir « Garanties »
+  plus bas).
+
+**3. Qu'est-ce qu'Écluse ne lit pas ?**
+
+- Sont lus : `.txt`, `.md`, `.csv`, `.tsv`, `.json`, `.html`, `.xml` (texte
+  brut), `.docx`, `.odt` et `.pdf` à texte natif. Tout autre format est refusé
+  avec un motif. `LIMITES.md` § 4. Images, scans, PDF-image et manuscrit sont
+  **refusés, pas lus à moitié** (résumé de `LIMITES.md`, « Ce qu'Écluse ne
+  lit pas »). Les refus journalisés portent un motif fixe : `pdf_image`,
+  `encrypted`, `too_large`, `other` (`test/refus_ingestion_journal_test.dart`).
+- En-têtes, pieds de page, notes et commentaires de `.docx` et `.odt` ne sont
+  **pas lus** ; la page l'écrit (`parties_non_lues`,
+  `test/avertissements_ingestion_test.dart`). Avec l'aperçu, ce qui n'est pas
+  lu n'y apparaît pas non plus : `LIMITES.md` § 6, puce « Aperçu avec
+  validation ».
+- Un PDF abîmé peut perdre une page sans avertissement (6 cas sur 1 500 copies
+  abîmées, mesure P2-28) : `LIMITES.md` § 4, « PDF abîmés : pages perdues ».
+- Le rapport DPO ne compte les refus de fichiers que si l'application les a
+  journalisés : « 0 » ne veut pas dire que rien n'a été refusé
+  (`LIMITES.md` § 8, « Rapport d'activité pour le DPO »).
+
+**4. Qu'est-ce qu'Écluse ne garantit pas ?**
+
+- **Pas d'anonymat.** C'est de la pseudonymisation réversible ; la table reste
+  chez l'utilisateur. « Écluse réduit le risque, il ne l'annule pas »
+  (`LIMITES.md`, première ligne ; l'encart de la page le dit, voir
+  `test/encart_limites_test.dart`).
+- **Noms et adresses : des heuristiques, pas des preuves.** Un nom de famille
+  seul, sans civilité, peut rester en clair à sa première mention ; des lieux
+  isolés, des professions et des pathologies fréquentes restent en clair.
+  `LIMITES.md`, « Ce qu'Écluse ne détecte pas », § 3 et § 5.2.2.
+- **Sur-masquage assumé** : en cas de doute, Écluse masque, y compris des mots
+  qui ne désignent personne (`LIMITES.md` § 5.1 ; écart connu plus haut,
+  « s'engage »).
+- **Refuser une détection dans l'aperçu envoie la valeur en clair** : c'est un
+  acte de l'utilisateur, pas une protection d'Écluse (`LIMITES.md` § 6).
+- **Restauration non mesurée avec un vrai LLM** ; un jeton abîmé par le modèle
+  est signalé, pas toujours restauré (`LIMITES.md`, « Restauration » ; encart de la page).
+  La protection contre un jeton recopié d'un autre dossier est probabiliste et
+  n'existe que si on l'active (idem, puce « Jeton recopié d'un autre
+  dossier »).
+- **Le rapport de ré-identification est une estimation**, de rappel limité :
+  « aucun quasi-identifiant détecté » n'est pas « risque faible »
+  (`LIMITES.md` § 7).
+- **Le journal n'est pas une signature** : une troncature en fin de journal
+  n'est pas détectée (`LIMITES.md` § 8).
+
+**5. Ce que la démo produit peut-il servir de pièce de conformité ?**
+
+- Non en l'état. L'export AIPD est de la **matière première** à relire par le
+  DPO : ni registre, ni attestation, ni analyse d'impact. Le seuil d'agrégation
+  est abaissé à 1 pour la démo (section « Export de la session » ci-dessus) ;
+  l'en-tête de l'export dit « session de démonstration » et, en mode
+  répétition, « simulée » (`test/export_test.dart`).
+- Les quantités du rapport DPO sont des appels et des détections, pas des
+  personnes ; les avertissements du moteur n'y sont pas comptés ; sa mise en
+  page et ses légendes n'ont pas été relues par une référente RGPD
+  (`LIMITES.md` § 8, « Rapport d'activité pour le DPO »).
+- Les chiffres de « Ce que disent les mesures » portent sur des corpus
+  synthétiques produits par le projet, pas sur les documents du client : le
+  dépôt n'utilise que des données synthétiques (règle 1 de `CLAUDE.md`). Rien
+  ici ne dit comment le moteur se comporte sur vos documents.
+
 ## Garanties
 
 - La table de correspondance jeton ↔ valeur réelle (`RedactResult.mapping`, une
