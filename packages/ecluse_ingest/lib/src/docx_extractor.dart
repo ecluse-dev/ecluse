@@ -39,9 +39,15 @@ IngestResult ingestDocx(List<int> bytes,
     );
   }
 
+  // `Archive` ne garde que la dernière de deux entrées du même nom : le
+  // doublon n'est visible que pendant la lecture du répertoire (P2-743). La
+  // casse est ignorée : d'autres lecteurs peuvent tenir ces noms pour égaux.
+  var entreesLues = 0;
   final Archive archive;
   try {
-    archive = ZipDecoder().decodeBytes(bytes);
+    archive = ZipDecoder().decodeBytes(bytes, callback: (entree) {
+      if (entree.name.toLowerCase() == 'word/document.xml') entreesLues++;
+    });
   } catch (error) {
     return refusArchive('.docx', error);
   }
@@ -54,6 +60,13 @@ IngestResult ingestDocx(List<int> bytes,
   if (archive.isEmpty) {
     return const IngestRefused(
       'Archive .docx corrompue ou illisible : aucune entrée lisible.',
+    );
+  }
+
+  if (entreesLues > 1) {
+    return const IngestRefused(
+      'Fichier .docx refusé : « word/document.xml » figure plusieurs fois '
+      "dans l'archive (contenu ambigu).",
     );
   }
 
