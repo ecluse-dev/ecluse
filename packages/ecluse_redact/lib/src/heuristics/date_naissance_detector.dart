@@ -3,6 +3,7 @@ import 'package:ecluse_reid/ecluse_reid.dart' show ReferenceDate;
 
 import 'adresse_detector.dart';
 import 'etablissement_detector.dart';
+import 'minuscules_recapitalise_detector.dart';
 import 'mots_neutres.dart' show estMotNeutre;
 import 'name_detector.dart';
 import 'nom_minuscules_detector.dart';
@@ -352,18 +353,61 @@ final class DateNaissanceDetector implements EntityDetector {
     return lo > 0 && triees[lo - 1].end > debut;
   }
 
+  /// Détecteurs en minuscules dont l'entité déborde sur « née le » + jour
+  /// (P2-772, sonde de #1240) : ils lisent le texte recapitalisé, donc
+  /// « Née Le Douze Février » comme un nom propre, et étendent une adresse ou
+  /// un établissement jusqu'au jour et au mois. Même configuration que dans
+  /// `Ecluse.defaultDetectors`.
+  static const List<EntityDetector> _voisinsMinuscules = [
+    MinusculesRecapitaliseDetector(AdresseDetector(), communesSeules: true),
+    MinusculesRecapitaliseDetector(EtablissementDetector(), bornerFin: true),
+  ];
+
+  static final RegExp _commenceParChiffre = RegExp(r'^\d');
+
+  /// Fin du plus long voisin en minuscules qui commence avant [start] et
+  /// recouvre son début ; [start] si aucun.
+  ///
+  /// Pourquoi : la date dictée est plus longue que ce voisin, elle gagne
+  /// `resolveOverlaps`, et le voisin est écarté **en entier** (547 phrases
+  /// de la sonde, « 25000 besançon née le douze février mille neuf cent… »).
+  /// La date cède donc la part que le voisin masque déjà : rien n'est moins
+  /// masqué, les deux restent des entités distinctes.
+  static int _finDuVoisin(List<DetectedEntity> voisins, int start) {
+    var fin = start;
+    for (final v in voisins) {
+      if (v.start < start && v.end > fin) fin = v.end;
+    }
+    return fin;
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
     final results = <DetectedEntity>[];
+    List<DetectedEntity>? voisins;
     for (final match in _pattern.allMatches(text)) {
       final group = match.group(1)!;
-      final start = match.end - group.length;
+      var start = match.end - group.length;
+      if (!_commenceParChiffre.hasMatch(group)) {
+        // Date dictée : le voisin en minuscules n'est cherché que si elle existe.
+        voisins ??= [
+          for (final d in _voisinsMinuscules) ...d.detect(text),
+        ];
+        final fin = _finDuVoisin(voisins, start);
+        if (fin > start) {
+          start = fin;
+          while (start < match.end && text[start].trim().isEmpty) {
+            start++;
+          }
+          if (start >= match.end) continue;
+        }
+      }
       results.add(
         DetectedEntity(
           type: EntityType.dateNaissance,
           start: start,
           end: match.end,
-          value: group,
+          value: text.substring(start, match.end),
           confidence: 0.7,
         ),
       );

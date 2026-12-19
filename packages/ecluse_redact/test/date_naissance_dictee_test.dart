@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:ecluse_core/ecluse_core.dart' show EntityType;
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
@@ -133,6 +134,96 @@ void main() {
       const t = 'née le douze marsouin mille neuf cent trente-huit.';
       final r = await Ecluse.redact(t);
       expect(r.maskedText.contains('marsouin'), isTrue, reason: r.maskedText);
+    });
+  });
+
+  // Sonde de #1240 (547 phrases) : une adresse ou un établissement en
+  // minuscules collé avant « née le » + date dictée était masqué sur `main`
+  // mais partait en clair avec la date seule, qui l'écartait en entier.
+  group('voisin en minuscules avant le contexte de naissance', () {
+    // (phrase, jeton du voisin attendu, mots qui ne doivent plus rester)
+    const cas = <(String, String, List<String>)>[
+      (
+        '25000 besançon née le douze février mille neuf cent trente-huit',
+        '[ADRESSE_1]',
+        ['besançon', 'février', 'trente']
+      ),
+      (
+        '25000 besançon née le premier janvier dix-neuf cent soixante',
+        '[ADRESSE_1]',
+        ['besançon', 'janvier', 'soixante']
+      ),
+      (
+        '12 rue des lilas 25000 besançon né le vingt et un juin dix neuf cent '
+            'soixante-quatre',
+        '[ADRESSE_1]',
+        ['lilas', 'juin', 'soixante']
+      ),
+      (
+        '25000 besançon date de naissance vingt trois mai mille neuf cent '
+            'trente-huit',
+        '[ADRESSE_1]',
+        ['besançon', 'mai', 'trente']
+      ),
+      (
+        'ehpad les tilleuls 25000 besançon née le dix juin dix-neuf cent '
+            'soixante',
+        '[ETABLISSEMENT_1]',
+        ['tilleuls', 'juin', 'soixante']
+      ),
+      (
+        'ehpad les tilleuls née le vingt et un avril dix-neuf cent soixante',
+        '[ETABLISSEMENT_1]',
+        ['tilleuls', 'avril', 'soixante']
+      ),
+      (
+        'marie brisemotte ehpad les tilleuls née le vingt et un juillet mille '
+            'neuf cent trente-huit',
+        '[ETABLISSEMENT_1]',
+        ['tilleuls', 'juillet', 'trente']
+      ),
+      (
+        'née au ch de dole le vingt et un février mille neuf cent '
+            'quatre-vingt-dix-neuf',
+        '[ETABLISSEMENT_1]',
+        ['dole', 'février', 'quatre']
+      ),
+      (
+        'née à l\'hôpital de vesoul le trente et un juin dix-neuf cent soixante',
+        '[ETABLISSEMENT_1]',
+        ['vesoul', 'juin', 'soixante']
+      ),
+    ];
+    for (final (phrase, jeton, restes) in cas) {
+      test(phrase, () async {
+        final r = await Ecluse.redact(phrase);
+        expect(r.maskedText, contains(jeton), reason: r.maskedText);
+        expect(r.maskedText, contains('[DATE_NAISSANCE_'),
+            reason: r.maskedText);
+        for (final mot in restes) {
+          expect(r.maskedText.contains(mot), isFalse,
+              reason: '$mot en clair : ${r.maskedText}');
+        }
+        expect(Ecluse.restore(r.maskedText, r.mapping), phrase);
+      });
+    }
+
+    test('sans voisin, la date garde son étendue entière et un seul jeton',
+        () async {
+      final r = await Ecluse.redact(
+          'dossier ouvert hier, née le douze mars mille neuf cent trente-huit');
+      expect(r.maskedText, endsWith('née le [DATE_NAISSANCE_1]'));
+    });
+
+    test('la date tronquée garde son type et une étendue exacte', () async {
+      const t = '25000 besançon née le douze février mille neuf cent '
+          'trente-huit';
+      final r = await Ecluse.redact(t);
+      final d = r.entities.singleWhere(
+        (e) => e.type == EntityType.dateNaissance,
+      );
+      expect(d.value, t.substring(d.start, d.end));
+      expect(d.end, t.length);
     });
   });
 }
