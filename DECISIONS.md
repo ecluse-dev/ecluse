@@ -2621,3 +2621,10 @@ restent révisables par le mainteneur.
     - P2-768 : sur du texte « dicté », le NIR en toutes lettres est couvert (0 % en clair), mais le téléphone en toutes lettres reste à 70 % en clair et les dates de naissance et adresses à 93 %. Suites : P2-769 et P2-772 (agent B, après K2 et K3), P2-770 et P2-771 (agent A).
     - Les sept décisions D1 à D7 de la spec P2-767 sont posées au mainteneur ; aucune mesure sur du son avant ses réponses.
     - Agent C : P2-769 (téléphone dicté, confiée à C pour équilibrer) et P2-773 (revue de sécurité de la démo après les derniers ajouts).
+
+195. **19 décembre, 11 h 30 (décision du pilote, révisable).**
+    - Fusionnées : #1229 (P2-770, LIMITES.md chiffre le texte dicté), #1230 (mesure P2-771, e-mail dicté).
+    - Revue P2-773 close (#1231) : aucune faille dans les ajouts des 18 et 19 décembre ; cinq constats bas sur la page de démo, repris en P2-774 et P2-775 (agent A).
+    - #1220 (P2-739) : premier verdict « bloquant » sur la tête rebasée (le patronyme d'un nom étendu par K1 puis K2 n'est plus retenu par le dossier et part en clair dans la pièce suivante). Reprise par l'agent B. #1227 (P2-740) attend ensuite d'être recalée sur main.
+    - Agent C : P2-776 (e-mail dicté).
+
