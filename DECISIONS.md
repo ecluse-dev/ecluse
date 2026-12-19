@@ -2663,3 +2663,5 @@ restent révisables par le mainteneur.
 
 204. **19 décembre, 21 h (décision du pilote, révisable par le mainteneur).** P2-786 (#1255) : pas de ralentissement établi par les règles dictées ; la hausse de médiane du corpus est attribuée au bruit. Agent A : P2-788 (outil de mesure de la démo, `.docx`). Agent C : P2-789 (profil des nombres dictés).
 
+205. **19 décembre, 23 h (décision du pilote, révisable par le mainteneur).** P2-787 (#1257) fusionnée : un `.odt` coupé est refusé. P2-789 (#1258) : 96 % du coût des nombres dictés vient de relances inutiles ; un texte construit occupe le moteur 110 s pour 50 pages. Agent C : P2-790 (piste A, sans perte de masquage mesurée) puis P2-791 (spec de la borne, refus plutôt que masquage partiel). Pistes B à D écartées : elles font moins masquer ou fuir.
+
