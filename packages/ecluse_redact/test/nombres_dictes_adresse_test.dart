@@ -108,4 +108,12 @@ void main() {
   test('un texte sans mot de voie est inchangé (aucune adresse)', () async {
     expect(await adresses('je suis arrivé à vingt-cinq mille tours'), isEmpty);
   });
+
+  test('cent adresses dictées dans un même texte : toutes masquées', () async {
+    const unite = 'courrier au douze rue des lilas vingt-cinq mille besançon. ';
+    final t = unite * 100;
+    final a = await adresses(t);
+    expect(a, hasLength(100));
+    expect(a.last.end, greaterThanOrEqualTo(t.lastIndexOf('besançon') + 8));
+  });
 }

@@ -838,9 +838,6 @@ const int _kMotsNomDeVoie = 4;
 /// Mots-nombres au plus pour un numéro de voie dicté.
 const int _kMotsNumeroVoie = 6;
 
-/// Bornes de travail : adresses candidates examinées par texte.
-const int _kCandidatsAdresse = 64;
-
 bool _gapAdresse(String text, int de, int a) {
   if (de < 0 || a <= de) return false;
   for (var k = de; k < a; k++) {
@@ -953,8 +950,10 @@ Future<List<DetectedEntity>> _detecterAdressesDictees(
 ) async {
   final mots = _motsDuTexte(text);
   final out = <DetectedEntity>[];
-  var candidats = 0;
-  for (var v = 1; v < mots.length && candidats < _kCandidatsAdresse; v++) {
+  // Aucun plafond de candidates : chacune coûte une analyse de taille bornée
+  // (contexte de 80 caractères de part et d'autre), donc le coût reste linéaire,
+  // et un plafond laisserait les adresses suivantes en clair, en silence.
+  for (var v = 1; v < mots.length; v++) {
     if (!_motsDeVoie.contains(mots[v].mot)) continue;
     // Numéro dicté : mots-nombres contigus juste avant le mot de voie.
     var a = v;
@@ -994,7 +993,6 @@ Future<List<DetectedEntity>> _detecterAdressesDictees(
       p = q;
     }
     if (cp == null) continue;
-    candidats++;
     final nDebut = mots[a].debut;
     final nFin = mots[v - 1].fin;
     const contexte = 80;
