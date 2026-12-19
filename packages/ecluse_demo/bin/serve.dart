@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math' show Random;
 
 import 'package:ecluse_demo/ecluse_demo.dart';
+import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:ecluse_reference/ecluse_reference.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 
@@ -121,7 +122,12 @@ Future<void> main(List<String> args) async {
         : Directory('${Directory.current.path}/web'),
     llms: molette,
     settings: parametres,
+    // Choix propre à la démo : Word et LibreOffice sont en option dans Écluse
+    // (P2-777, D3). Une autre application ne les lit pas sans les demander.
+    formats: {...formatsParDefaut, ...formatsBureautiques},
   );
+  stdout.writeln('Écluse démo : formats lus : texte, PDF ; en option, activés '
+      'ici : Word (.docx), LibreOffice (.odt)');
 
   final server =
       await shelf_io.serve(handler, InternetAddress.loopbackIPv4, port);

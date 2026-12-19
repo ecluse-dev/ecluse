@@ -6,12 +6,13 @@ import 'package:ecluse_ingest/src/odt_extractor.dart';
 import 'package:ecluse_ingest/src/pdf/pdf_guard.dart';
 import 'package:test/test.dart';
 
+import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
 /// P2-685 : le motif fermé d'un refus d'ingestion, pour le journal d'audit.
 /// Fichiers synthétiques de `bench/pdf/`, aucun nom ni contenu réel.
 IngestRefused _refus(List<int> octets, String nom) {
-  final r = ingestFile(octets, filename: nom);
+  final r = ingestFile(octets, filename: nom, formats: tousLesFormats);
   expect(r, isA<IngestRefused>());
   return r as IngestRefused;
 }
@@ -114,7 +115,7 @@ void main() {
         '$entete<w:p><w:r><w:t>Texte</w:r></w:t></w:p></w:body></w:document>',
       ]) {
         final r = ingestFile(buildStoredZip({'word/document.xml': xml}),
-            filename: 'f.docx');
+            filename: 'f.docx', formats: tousLesFormats);
         expect(motifRefusIngestion(r as IngestRefused), 'unreadable');
       }
     });

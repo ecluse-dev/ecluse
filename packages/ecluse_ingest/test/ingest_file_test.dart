@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:test/test.dart';
 
+import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
 List<int> _buildDocxBytes(String documentXml) =>
@@ -63,10 +64,8 @@ void main() {
       final xml = '<w:p><w:r><w:t>Compte rendu de r&#233;union</w:t>'
           '</w:r></w:p><w:p><w:r><w:t>Deuxi&#232;me paragraphe.</w:t>'
           '</w:r></w:p>';
-      final result = ingestFile(
-        _buildDocxBytes(xml),
-        filename: 'compte_rendu.docx',
-      );
+      final result = ingestFile(_buildDocxBytes(xml),
+          filename: 'compte_rendu.docx', formats: tousLesFormats);
       expect(result, isA<IngestedText>());
       final text = result as IngestedText;
       expect(
@@ -79,10 +78,8 @@ void main() {
     test('.odt : dézippage + extraction du texte de content.xml', () {
       final xml = '<text:p>Compte rendu de r&#233;union</text:p>'
           '<text:p>Deuxi&#232;me paragraphe.</text:p>';
-      final result = ingestFile(
-        _buildOdtBytes(xml),
-        filename: 'compte_rendu.odt',
-      );
+      final result = ingestFile(_buildOdtBytes(xml),
+          filename: 'compte_rendu.odt', formats: tousLesFormats);
       expect(result, isA<IngestedText>());
       final text = result as IngestedText;
       expect(
@@ -163,18 +160,18 @@ void main() {
 
     test('.docx sans signature ZIP en tête -> refus', () {
       final result = ingestFile(
-        utf8.encode('Ceci est en fait du texte brut, pas un docx.'),
-        filename: 'faux.docx',
-      );
+          utf8.encode('Ceci est en fait du texte brut, pas un docx.'),
+          filename: 'faux.docx',
+          formats: tousLesFormats);
       expect(result, isA<IngestRefused>());
       expect((result as IngestRefused).reason, contains('ZIP'));
     });
 
     test('.docx dont document.xml est absent -> refus', () {
       final result = ingestFile(
-        buildStoredZip({'autre_fichier.txt': 'contenu'}),
-        filename: 'vide.docx',
-      );
+          buildStoredZip({'autre_fichier.txt': 'contenu'}),
+          filename: 'vide.docx',
+          formats: tousLesFormats);
       expect(result, isA<IngestRefused>());
       expect(
         (result as IngestRefused).reason,
