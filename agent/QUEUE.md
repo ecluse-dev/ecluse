@@ -851,6 +851,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-781 | code | Formats en option, étape T2 de la spec P2-777 : page de démo (sélecteur, phrase de dépôt, mention des formats activés) (décision 200) | P2-780 | à faire |
 | P2-782 | doc | Formats en option, étape T3 de la spec P2-777 : aucun document ne présente plus docx ou odt comme lus par défaut (décision 200) | P2-780 | à faire |
 | P2-783 | code | Adresses dictées en toutes lettres (« douze rue des lilas soixante-dix mille vesoul ») masquées comme les adresses chiffrées (mesure P2-768 : 88 % en clair) (décision 200) | P2-768 | à faire |
+| P2-784 | doc | LIMITES.md : chiffres de la dictée rejoués après P2-776 (e-mail dicté) et P2-780 (formats en option) ; sur-masquage connu de « point » dicté comme ponctuation (décision 201) | P2-776 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5230,4 +5231,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-780 à P2-782 : fichiers prévus et « Fini quand » de T1, T2 et T3 dans `agent/specs/P2-777.md` § 6 et § 7, qui font foi. Choix D1 à D4 de la spec : A partout (décision 200). P2-780 et P2-782 à l'agent C, P2-781 à l'agent A.
 - P2-783 (agent B ; `packages/ecluse_redact/lib/src/nombres_dictes.dart` ou le détecteur d'adresse de `ecluse_redact`, tests) : test d'abord sur la famille « adresses » de P2-768 ; fini quand ces adresses sont masquées à 99 % au moins, garde de couverture à 0 moins masqué, témoin `corpus_temoin_mots_nombres` à 0 prédiction en trop.
+
+### P2-784 (décision 201)
+
+- Agent A. Rejouer la mesure de P2-768 (familles dictées) sur `main` et mettre à jour la section dictée de `LIMITES.md` : e-mail dicté désormais masqué (P2-776), mots voisins masqués en trop quand « point » est une ponctuation dictée (étiquettes de formulaire, jours, sigles), formats Word et LibreOffice en option (P2-780). Fini quand chaque chiffre cité renvoie à une commande reproductible (seed explicite) et qu'aucun document ne présente plus docx ou odt comme lus par défaut dans cette section.
 

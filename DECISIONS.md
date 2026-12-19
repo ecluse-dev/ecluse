@@ -2650,3 +2650,8 @@ restent révisables par le mainteneur.
     - #1232 (P2-769, téléphone dicté) fermée, P2-769 reportée : second verdict « bloquant » (une commune ou un nom entre un établissement en minuscules et « plus » part en clair). La fuite reste chiffrée dans LIMITES.md (P2-770).
     - Agent B : P2-783 (adresses dictées en toutes lettres).
 
+201. **19 décembre, 18 h 15 (décision du pilote, révisable par le mainteneur).**
+    - #1240 (P2-772, date de naissance dictée) : premier verdict « bloquant » de la sonde (un code postal et une commune, une adresse ou un établissement en minuscules collé avant « né le » + date dictée part en clair). Reprise demandée à l'agent B sur la même PR.
+    - #1237 (P2-776) fusionnée sur un verdict « à arbitrer » sans régression ni restauration fausse (sur-masquage accepté, principe 0). #1246 (P2-780) fusionnée : P2-781 et P2-782 débloquées.
+    - Agent A : P2-784 (LIMITES.md, chiffres de la dictée rejoués).
+
