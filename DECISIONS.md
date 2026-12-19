@@ -2645,3 +2645,8 @@ restent révisables par le mainteneur.
     - #1227 (P2-740, contexte K3 de la spec P2-735) fusionnée après recalage : aucune régression, faux positifs au-dessus de 10 % dans neuf familles, acceptés comme pour K1 et K2 (décision 193). Les trois contextes de la spec sont sur main.
     - P2-779 (agent A) : remesurer les trois fuites de noms et mettre LIMITES.md à jour.
 
+200. **19 décembre, 16 h 15 (décision du pilote, révisable par le mainteneur).**
+    - Spec P2-777 fusionnée (#1242). Choix D1 à D4, pris par le pilote selon la recommandation de la spec, révisables : D1 A (csv, tsv, json, html, xml restent du texte lu par défaut) ; D2 A (pas de lecteur xlsx ni ods tant qu'un utilisateur ne le demande pas : ils restent refusés) ; D3 A (la démo active Word et LibreOffice et le dit) ; D4 A (un paramètre, pas un paquet séparé). Mise en œuvre : P2-780 (C), P2-781 (A), P2-782 (C).
+    - #1232 (P2-769, téléphone dicté) fermée, P2-769 reportée : second verdict « bloquant » (une commune ou un nom entre un établissement en minuscules et « plus » part en clair). La fuite reste chiffrée dans LIMITES.md (P2-770).
+    - Agent B : P2-783 (adresses dictées en toutes lettres).
+
