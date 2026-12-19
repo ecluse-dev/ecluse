@@ -106,6 +106,13 @@ const int _maxProcessBodyBytes = 2 * 1024 * 1024;
 const int _maxIngestBodyBytes = 20 * 1024 * 1024;
 const int _maxSettingsBodyBytes = 64 * 1024;
 
+/// Plafond du texte extrait d'un fichier déposé (P2-775) : le plafond du corps
+/// de traitement, moins 16 Kio réservés à l'instruction et aux options qui
+/// partent dans le même corps JSON. Sans lui, un fichier de 2,5 Mo était
+/// accepté au dépôt puis refusé (413) à l'aperçu et à l'envoi, après 7 s de
+/// travail de la page (revue P2-773, constat 5).
+const int _maxTexteExtraitBytes = _maxProcessBodyBytes - 16 * 1024;
+
 /// En-tête `Host` accepté : un nom de boucle locale, suivi d'un port
 /// facultatif, et rien d'autre (protection contre le « DNS rebinding » depuis
 /// une page web).
@@ -718,6 +725,18 @@ Future<Response> _handleIngest(
   final result = ingestFile(bytes, filename: filename);
   switch (result) {
     case IngestedText(:final text, :final format):
+      // Taille du texte tel qu'il partira dans un corps JSON (guillemets,
+      // retours à la ligne échappés compris), pas en caractères : c'est ce
+      // que mesure le plafond de l'envoi. Message fixe, aucune valeur.
+      if (utf8.encode(jsonEncode(text)).length > _maxTexteExtraitBytes) {
+        stdout.writeln('Écluse démo : dépôt refusé (texte trop long).');
+        await redactService.journaliseRefusSansLecture(
+            motif: AuditReason.tooLarge);
+        return _jsonResponse({
+          'error': 'Texte extrait trop long : l\'envoi accepte au plus '
+              '2 Mio de texte. Déposez un fichier plus court.',
+        });
+      }
       stdout.writeln('Écluse démo : dépôt accepté (format ${format.name}).');
       return _jsonResponse({
         'text': text,
