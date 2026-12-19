@@ -23,12 +23,16 @@ void main() {
     return html.substring(i, (i + 700).clamp(0, html.length));
   }
 
-  test('le sélecteur de fichier propose aussi .odt et .pdf', () {
+  // P2-781 : Word et LibreOffice sont en option ; le HTML ne cite que le
+  // défaut, et la page y ajoute ce que /api/etat annonce (voir
+  // page_formats_depot_test.dart).
+  test(
+      'le sélecteur de fichier propose .pdf, les formats en option viennent '
+      'du serveur', () {
     final m = RegExp(r'<input[^>]*id="file-input"[^>]*>').firstMatch(html)!;
     final accept = RegExp(r'accept="([^"]*)"').firstMatch(m.group(0)!)!;
-    expect(accept.group(1)!.split(','),
-        containsAll(['.txt', '.md', '.docx', '.odt', '.pdf']));
-    expect(html, contains('(.txt, .md, .docx, .odt, .pdf)'));
+    expect(accept.group(1)!.split(','), ['.txt', '.md', '.pdf']);
+    expect(html, contains('(.txt, .md, .pdf)'));
   });
 
   test('une fonction efface la liste d\'avertissements et « Fichier chargé »',
