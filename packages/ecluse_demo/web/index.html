@@ -1699,6 +1699,9 @@
     effaceIngestion();
     document.getElementById('free-text').value = sample.text;
     document.getElementById('instruction').value = sample.instruction;
+    // `.value = …` n'émet pas d'événement `input` : sans cet appel l'aperçu
+    // du texte précédent restait ouvert sous le nouveau texte (P2-774).
+    invalideApercuTexteRemplace();
     setStatus('');
   }
 
@@ -1741,6 +1744,12 @@
     document.getElementById('apercu-texte').replaceChildren();
     document.getElementById('apercu-liste').replaceChildren();
     document.getElementById('apercu').hidden = true;
+  }
+
+  // Le texte du champ vient d'être remplacé par le code (exemple, fichier) :
+  // l'aperçu ouvert décrit l'ancien texte, on le ferme (P2-774).
+  function invalideApercuTexteRemplace() {
+    if (apercu) fermerApercu();
   }
 
   // Option « date + âge » (P2-488) : transmise seulement si la case est cochée.
@@ -2060,11 +2069,19 @@
     document.getElementById('dropzone-filename').textContent = '';
   }
 
+  // Un dépôt refusé laisse le champ tel quel : on le dit, pour que le texte
+  // visible ne passe pas pour celui du fichier refusé (P2-774).
+  function texteInchange() {
+    return document.getElementById('free-text').value
+      ? ' Le texte affiché est celui d\'avant : il ne vient pas de ce fichier.'
+      : '';
+  }
+
   async function ingestFile(file) {
-    afficheAvertissementsIngestion([]);
+    // Avertissements et nom de fichier restent ceux du texte affiché tant que
+    // ce texte n'est pas remplacé : un dépôt refusé ne les efface pas (P2-774).
     setBusy(true);
     setStatus('Lecture du fichier…');
-    document.getElementById('dropzone-filename').textContent = '';
     try {
       const buffer = await file.arrayBuffer();
       const bytes = bytesToBase64(new Uint8Array(buffer));
@@ -2075,16 +2092,18 @@
       });
       const data = await res.json();
       if (data.error) {
-        setStatus(data.error, true);
+        setStatus(data.error + texteInchange(), true);
         return;
       }
+      effaceIngestion();
       document.getElementById('free-text').value = data.text;
+      invalideApercuTexteRemplace();
       document.getElementById('dropzone-filename').textContent =
         `Fichier chargé : ${file.name}`;
       afficheAvertissementsIngestion(data.avertissements);
       setStatus('');
     } catch (e) {
-      setStatus('Erreur réseau : impossible de contacter le serveur local.', true);
+      setStatus('Erreur réseau : impossible de contacter le serveur local.' + texteInchange(), true);
     } finally {
       setBusy(false);
     }
@@ -2121,6 +2140,21 @@
       const files = e.dataTransfer && e.dataTransfer.files;
       if (files && files.length > 0) ingestFile(files[0]);
     });
+
+    // Un fichier lâché hors de la zone serait ouvert par le navigateur
+    // (file://…), en clair, dans un nouvel onglet : on n'en fait rien (P2-774).
+    // Seuls les glisser de fichiers sont concernés : déposer du texte dans le
+    // champ garde son comportement.
+    const porteDesFichiers = (e) =>
+      !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+    window.addEventListener('dragover', (e) => {
+      if (!porteDesFichiers(e)) return;
+      e.preventDefault();
+      if (!dropzone.contains(e.target)) e.dataTransfer.dropEffect = 'none';
+    });
+    window.addEventListener('drop', (e) => {
+      if (porteDesFichiers(e)) e.preventDefault();
+    });
   }
 
   document.getElementById('send-btn').addEventListener('click', onSendClick);
@@ -2133,7 +2167,8 @@
   document.getElementById('apercu-annuler').addEventListener('click', fermerApercu);
   document.getElementById('ajout-btn').addEventListener('click', ajouterSelection);
   document.getElementById('free-text').addEventListener('input', () => {
-    effaceIngestion();
+    // L'avertissement reste jusqu'à l'effacement complet du texte (décision 195).
+    if (!document.getElementById('free-text').value) effaceIngestion();
     if (apercu) { fermerApercu(); setStatus('Texte modifié : refaire l\'aperçu.'); }
   });
   chargerEtat();
