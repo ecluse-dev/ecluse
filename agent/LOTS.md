@@ -12,7 +12,7 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-772
+LOT : P2-772, P2-793
 NOTE DU PILOTE (décision 201) : reprends d'abord la PR #1240 (P2-772) : premier verdict « bloquant » de la sonde. Un code postal et une commune, une adresse ou un établissement en minuscules placé juste avant « né le » + date dictée doit rester masqué comme sur la base. Test d'abord sur les cas cités par la sonde, puis garde de couverture à 0 moins masqué.
 NOTE DU PILOTE (décision 206) : P2-783 est reportée, ne reprends pas la PR #1247. Seule P2-772 (#1240) reste à reprendre.
 NOTE DU PILOTE (décision 191) : P2-753 est reportée, ne reprends pas la PR #1208.

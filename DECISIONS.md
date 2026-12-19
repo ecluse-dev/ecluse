@@ -2667,3 +2667,5 @@ restent révisables par le mainteneur.
 
 206. **19 décembre, 23 h 45 (décision du pilote, révisable par le mainteneur).** #1247 (P2-783, adresses dictées en toutes lettres) fermée, P2-783 reportée : second verdict « bloquant » de la sonde (338 cas : nom dans la pièce suivante d'un dossier, nom coupé par la fenêtre de lecture). Agent A : P2-792 (fiche LIMITES.md). L'agent B garde P2-772 (#1240), à reprendre en priorité.
 
+207. **20 décembre, 0 h 40 (décision du pilote, révisable par le mainteneur).** L'agent B n'a plus que P2-772 (#1240, reprise poussée). Pour respecter la décision 69 (une détection à la fois, fuites fréquentes et mesurées), sa tâche suivante est une mesure : P2-793, classement des fuites résiduelles sur `main`, qui proposera les prochaines fiches de détection.
+
