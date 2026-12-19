@@ -114,13 +114,14 @@ final class NameDetector implements EntityDetector {
   /// Latin-1 (À-Ö, Ø-Þ : Á, Ñ, Ø, Æ…) et le Latin étendu A (Œ, Ł, Ş, Ž…) ; les
   /// lettres suivantes couvrent aussi le Latin étendu additionnel (vietnamien,
   /// P2-33).
-  static const String _cap = "[$_majuscules][\\wÀ-ſḀ-ỿ'’-]*";
+  static const String _cap = "[$_majuscules][\\wÀ-ɏḀ-ỿ'’-]*";
 
   /// Contenu d'une classe de majuscules initiales (Latin-1 et Latin étendu A),
   /// partagé avec les gardes de [_contexteApres] : « Łukoszewin » et
   /// « Şahinoğlu » étaient vus par [_cap] mais pas par ces gardes (P2-619).
   static const String _majuscules =
-      'A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽ';
+      'A-ZÀ-ÖØ-ÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽ'
+      '\u0181\u0182\u0184\u0186\u0187\u0189\u018A\u018B\u018E\u018F\u0190\u0191\u0193\u0194\u0196\u0197\u0198\u019C\u019D\u019F\u01A0\u01A2\u01A4\u01A6\u01A7\u01A9\u01AC\u01AE\u01AF\u01B1\u01B2\u01B3\u01B5\u01B7\u01B8\u01BC\u01C4\u01C5\u01C7\u01C8\u01CA\u01CB\u01CD\u01CF\u01D1\u01D3\u01D5\u01D7\u01D9\u01DB\u01DE\u01E0\u01E2\u01E4\u01E6\u01E8\u01EA\u01EC\u01EE\u01F1\u01F2\u01F4\u01F6\u01F7\u01F8\u01FA\u01FC\u01FE\u0200\u0202\u0204\u0206\u0208\u020A\u020C\u020E\u0210\u0212\u0214\u0216\u0218\u021A\u021C\u021E\u0220\u0222\u0224\u0226\u0228\u022A\u022C\u022E\u0230\u0232\u023A\u023B\u023D\u023E\u0241\u0243\u0244\u0245\u0246\u0248\u024A\u024C\u024E\u1E00\u1E02\u1E04\u1E06\u1E08\u1E0A\u1E0C\u1E0E\u1E10\u1E12\u1E14\u1E16\u1E18\u1E1A\u1E1C\u1E1E\u1E20\u1E22\u1E24\u1E26\u1E28\u1E2A\u1E2C\u1E2E\u1E30\u1E32\u1E34\u1E36\u1E38\u1E3A\u1E3C\u1E3E\u1E40\u1E42\u1E44\u1E46\u1E48\u1E4A\u1E4C\u1E4E\u1E50\u1E52\u1E54\u1E56\u1E58\u1E5A\u1E5C\u1E5E\u1E60\u1E62\u1E64\u1E66\u1E68\u1E6A\u1E6C\u1E6E\u1E70\u1E72\u1E74\u1E76\u1E78\u1E7A\u1E7C\u1E7E\u1E80\u1E82\u1E84\u1E86\u1E88\u1E8A\u1E8C\u1E8E\u1E90\u1E92\u1E94\u1E9E\u1EA0\u1EA2\u1EA4\u1EA6\u1EA8\u1EAA\u1EAC\u1EAE\u1EB0\u1EB2\u1EB4\u1EB6\u1EB8\u1EBA\u1EBC\u1EBE\u1EC0\u1EC2\u1EC4\u1EC6\u1EC8\u1ECA\u1ECC\u1ECE\u1ED0\u1ED2\u1ED4\u1ED6\u1ED8\u1EDA\u1EDC\u1EDE\u1EE0\u1EE2\u1EE4\u1EE6\u1EE8\u1EEA\u1EEC\u1EEE\u1EF0\u1EF2\u1EF4\u1EF6\u1EF8\u1EFA\u1EFC\u1EFE';
 
   /// Particules d'un nom (« de la Fontaine », « Van Der Berg », « Le Gall »,
   /// « d'Angelo »), en minuscules **ou** capitalisées, chaînables. Une
@@ -221,7 +222,8 @@ final class NameDetector implements EntityDetector {
   /// Une ou plusieurs initiales de prénom avant un patronyme (P2-75) : « A. »,
   /// « J.-P. », « A. B. ». Après une civilité, elles font partie du nom : sans
   /// elles, « Dr A. Faure » masquait l'initiale et laissait « Faure ».
-  static const String _initiales = '[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)*$_h+';
+  static const String _initiales =
+      '[$_majuscules]\\.(?:-?[$_majuscules]\\.)*$_h+';
 
   static final RegExp _civility = RegExp(
     r'\b(?:M\.|Mrs\.?|Mr\.?|Ms\.?|Mme\.?|Mlle\.?|Mademoiselle|Monsieur|Madame|Mgr|'
@@ -234,7 +236,7 @@ final class NameDetector implements EntityDetector {
     '$_blancOuSaut'
     // Une fonction (« Madame la Directrice ») ou un statut (« Mme Décédée ») n'est
     // pas un nom (P2-77) ; « de la Fontaine » reste un nom.
-    '(?!(?:le|la|les)[ \\t]|(?:$_statutsAlt)(?![\\wÀ-ÿ]))'
+    '(?!(?:le|la|les)[ \\t]|(?:$_statutsAlt)(?![\\wÀ-ɏḀ-ỿ]))'
     '((?:$_initiales){0,3}$_unite'
     '(?:$_h+'
     // Un mot-clé d'établissement n'est jamais un patronyme (voir
@@ -267,7 +269,7 @@ final class NameDetector implements EntityDetector {
   /// Dupont », « Mesdames… », « Messieurs… ». Une personne par nom : chaque unité
   /// est une entité séparée, jamais un seul jeton pour deux personnes.
   static final RegExp _civilitePlurielle = RegExp(
-    r'(?<![\wÀ-ÿ])(?:Mmes|Mlles|MM\.|Mesdames|Messieurs)'
+    r'(?<![\wÀ-ɏḀ-ỿ])(?:Mmes|Mlles|MM\.|Mesdames|Messieurs)'
     '$_h+'
     '($_unite(?:(?:$_h*,$_h*|$_h+(?:et|ou)$_h+)$_unite){0,3})',
   );
@@ -276,11 +278,11 @@ final class NameDetector implements EntityDetector {
   /// Quenelle », « les époux Quenelle », « Sœur Marie-Pierre Quenelle », « Père
   /// Quenelle ». Un mot-clé d'établissement n'est jamais un patronyme.
   static final RegExp _cueParente = RegExp(
-    r'(?<![\wÀ-ÿ])(?:[Ff]amille|[EeÉé]poux|[Cc]onsorts|[SsŒœ]œur|[Ss]oeur|'
+    r'(?<![\wÀ-ɏḀ-ỿ])(?:[Ff]amille|[EeÉé]poux|[Cc]onsorts|[SsŒœ]œur|[Ss]oeur|'
     r'[Ff]rère|Père)'
     '$_h+'
     '(?!(?:${etablissementKeywords.join('|')})\\b)'
-    '(?!(?:$_statutsAlt)(?![\\wÀ-ÿ]))'
+    '(?!(?:$_statutsAlt)(?![\\wÀ-ɏḀ-ỿ]))'
     '($_cap(?:$_h+$_unite)?)',
   );
 
@@ -347,7 +349,7 @@ final class NameDetector implements EntityDetector {
   /// d'usage ([_motDeFormulaireOuDUsage], [_motsDUsage]). Règle qui n'AJOUTE que
   /// des entités. Ne lit que la forme, n'imprime aucune valeur.
   static int? _prolongeChaineDeParticules(String text, int debut, int fin) {
-    final forme = RegExp("^[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ'’-]*\$");
+    final forme = RegExp("^[$_majuscules][$_majuscules'’-]*\$");
     final blancs = RegExp('[ \\t\u00A0\u202F]+');
     final mots = text.substring(debut, fin).split(blancs);
     if (mots.isEmpty || !_particulesCapitales.contains(mots.first)) {
@@ -410,7 +412,7 @@ final class NameDetector implements EntityDetector {
   /// « ép. », « veuve », « divorcée », « nom de jeune fille (:) Dupont ». Le
   /// marqueur peut ouvrir une phrase et le nom doit commencer par une majuscule : « née le », « née à Lyon » ne sont pas touchés.
   static final RegExp _nomDeNaissance = RegExp(
-    r'(?<![\wÀ-ÿ])(?:[Nn]ée|[ÉéEe]pouse|[ÉéEe]p\.|[Vv]euve|[Dd]ivorcée|'
+    r'(?<![\wÀ-ɏḀ-ỿ])(?:[Nn]ée|[ÉéEe]pouse|[ÉéEe]p\.|[Vv]euve|[Dd]ivorcée|'
     '[Nn]om$_h+de$_h+jeune$_h+fille)'
     '(?:$_h*:)?$_blancOuSaut'
     '(?!(?:$_moisEtJours)\\b)'
@@ -449,7 +451,7 @@ final class NameDetector implements EntityDetector {
   static final RegExp _aEcrit = RegExp(
     // Début de mot strict (tiret et apostrophe compris) : sinon le motif
     // repart de chaque segment d'un mot composé très long, en temps cubique.
-    "(?<![\\wÀ-ÿ'’-])($_unite(?:$_h+$_unite){0,2})$_h*<[^<>\\s]+@[^<>\\s]+>:?$_h*"
+    "(?<![\\wÀ-ɏḀ-ỿ'’-])($_unite(?:$_h+$_unite){0,2})$_h*<[^<>\\s]+@[^<>\\s]+>:?$_h*"
     r'(?:a[ \t]+[ée]crit|wrote|ha[ \t]+scritto|schrieb)',
   );
 
@@ -481,7 +483,7 @@ final class NameDetector implements EntityDetector {
     '(?!(?:${[...etablissementKeywords, ..._motsStructure].join('|')})\\b)'
     // Initiale(s) devant le nom (« N. Haddad ») ou derrière (« Haddad N. ») : P2-81.
     '((?:$_initiales){0,2}$_unite(?:$_h+$_unite){0,2}'
-    '|$_unite$_h+[A-ZÀ-Þ]\\.)$_h*\\r?\$',
+    '|$_unite$_h+[$_majuscules]\\.)$_h*\\r?\$',
     multiLine: true,
   );
 
@@ -510,7 +512,7 @@ final class NameDetector implements EntityDetector {
   ];
 
   static final RegExp _etiquetteRole = RegExp(
-    '(?<![\\wÀ-ÿ])$_etiquettesRole$_separateurEtiquette'
+    '(?<![\\wÀ-ɏḀ-ỿ])$_etiquettesRole$_separateurEtiquette'
     "(?![DdLl]['\u2019])"
     '(?!(?:${[...etablissementKeywords, ..._nonNoms].join('|')})\\b)'
     '($_unite$_h+$_unite(?:$_h+$_unite)?)',
@@ -534,9 +536,9 @@ final class NameDetector implements EntityDetector {
     'néant', 'sans', 'idem', 'identique', 'anonyme', 'anonymis[ée]e?', //
     'confidentiel(?:le)?', 'exemple', 'test', //
   ].map((m) => '[${m[0].toUpperCase()}${m[0]}]${m.substring(1)}|${m.toUpperCase()}').join('|')}'
-      '|[AÀ]$_h+compl[ée]ter)(?![A-Za-zÀ-ÿ0-9_]))';
+      '|[AÀ]$_h+compl[ée]ter)(?![A-Za-zÀ-ɏḀ-ỿ0-9_]))';
 
-  static const String _motLax = "[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’.-]*";
+  static const String _motLax = "[A-Za-zÀ-ɏḀ-ỿ][A-Za-zÀ-ɏḀ-ỿ'’.-]*";
 
   /// Valeur d'une clé en JSON, XML ou paramètre (`"cle": "v"`, `<cle>v</cle>`,
   /// `cle=v`) : 1 à 4 mots, casse libre, la clé étant l'indice.
@@ -544,7 +546,7 @@ final class NameDetector implements EntityDetector {
     '(?:["\u0027]$_cleNom["\u0027]$_h*:$_h*["\u0027]?'
     '|<$_cleNom(?:$_h[^>\\n]{0,200})?>$_h*'
     '|(?<![\\w"\u0027.-])$_cleNom$_h*=$_h*["\u0027]?)'
-    '$_valeurVide($_motLax(?:$_h+$_motLax){0,3})(?![A-Za-zÀ-ÿ0-9_])',
+    '$_valeurVide($_motLax(?:$_h+$_motLax){0,3})(?![A-Za-zÀ-ɏḀ-ỿ0-9_])',
     caseSensitive: false,
   );
 
@@ -612,9 +614,9 @@ final class NameDetector implements EntityDetector {
   /// lus) et passer [_motDeContexteEstUnNom]. Après la tournure, un couple de
   /// deux mots capitalisés est un nom complet (« dossier de Zorglub Quenelle »).
   static final RegExp _contexteAvant = RegExp(
-    '(?<![\\wÀ-ÿ-])'
+    '(?<![\\wÀ-ɏḀ-ỿ-])'
     '(?:[Dd]ossier$_h+de|[Àà]$_h+la$_h+demande$_h+de|[Ee]ntretien$_h+avec)$_h+'
-    '(?=[A-ZÀ-ÖØ-Þ])($_unite(?:$_h+$_unite)?)',
+    '(?=[$_majuscules])($_unite(?:$_h+$_unite)?)',
   );
 
   /// Organismes nationaux et services publics ou associatifs courants dans le
@@ -692,7 +694,7 @@ final class NameDetector implements EntityDetector {
   /// casse ignorée, borné par un caractère non lettre.
   static final RegExp _organismesRe = RegExp(
     '(?:${_organismes.map((o) => RegExp.escape(o).replaceAll(' ', '$_h+')).join('|')})'
-    '(?![\\wÀ-ÿ])',
+    '(?![\\wÀ-ɏḀ-ỿ])',
     caseSensitive: false,
   );
 
@@ -795,16 +797,16 @@ final class NameDetector implements EntityDetector {
   /// qui n'est pas un nom de personne et que les listes de mots outils et de
   /// rôles ne connaissent pas est masqué (mesuré sur quatre corpus, voir la PR).
   static final RegExp _contexteApres = RegExp(
-    "(?:(?<![\\wÀ-ÿ'’-])|(?<=[Qq]u['’]))"
+    "(?:(?<![\\wÀ-ɏḀ-ỿ'’-])|(?<=[Qq]u['’]))"
     '(?:(?<premier>$_unite)(?:$_h*[&/]$_h*|$_h+(?:et|ou|[–—-])$_h+))?'
-    "(?<sujet>$_unite)[)»\"”]?(?:(?<=[\\wÀ-ÿ'’-]{3})\\.)?"
+    "(?<sujet>$_unite)[)»\"”]?(?:(?<=[\\wÀ-ɏḀ-ỿ'’-]{3})\\.)?"
     '(?:$_h*,$_h*(?:lui|elle|eux|elles)$_h*,)?'
     '$_blancOuSaut'
     '(?:$_cliticsAvant$_auxiliaireAvoir$_adverbes$_blancOuSaut$_participe|'
     '$_cliticsAvant$_auxiliaireEtre$_adverbes$_blancOuSaut$_participeEtre|'
     "(?:ne$_h+)?(?:s['’]|se$_h+)$_auxiliaireEtre$_adverbes$_blancOuSaut"
     '$_participe|'
-    '$_cliticsAvant$_modalEtInfinitif)(?![\\wÀ-ÿ])',
+    '$_cliticsAvant$_modalEtInfinitif)(?![\\wÀ-ɏḀ-ỿ])',
   );
 
   /// Mots que ces tournures n'introduisent jamais comme nom de personne :
@@ -941,13 +943,13 @@ final class NameDetector implements EntityDetector {
   /// d'exclusion (P2-316 : tous les mots, pas seulement les statuts). Sert au
   /// seul signalement de [homonymesEcartes].
   static final RegExp _civiliteDevantStatut = RegExp(
-    r'(?<![\wÀ-ÿ])(?:M\.|Mrs\.?|Mr\.?|Ms\.?|Mme\.?|Mlle\.?|Mademoiselle|'
+    r'(?<![\wÀ-ɏḀ-ỿ])(?:M\.|Mrs\.?|Mr\.?|Ms\.?|Mme\.?|Mlle\.?|Mademoiselle|'
     r'Monsieur|Madame|Dre\.?|Dr\.?|Docteure|Docteur|Pr\.?|Professeure|'
     r'Professeur|Maître|Maitre|Me|Mdme\.?|Melle\.?|MME|MLLE|MR|MONSIEUR|'
     r'MADAME|MADEMOISELLE|DOCTEUR|PROFESSEUR|'
     r'[Ff]amille|[EeÉé]poux|[Cc]onsorts|[SsŒœ]œur|[Ss]oeur|[Ff]rère|Père)'
     '$_h+'
-    "([A-ZÀ-ÖØ-Þ][\\wÀ-ÿ'’-]*)(?![\\wÀ-ÿ])",
+    "([$_majuscules][\\wÀ-ɏḀ-ỿ'’-]*)(?![\\wÀ-ɏḀ-ỿ])",
   );
 
   /// Le mot est-il aussi un patronyme du fichier INSEE (P2-310) ? Sans cela, un
@@ -959,8 +961,8 @@ final class NameDetector implements EntityDetector {
   /// Deux mots en minuscules de suite, pour [homonymesEcartes] : un prénom
   /// connu puis un mot que les listes écartent (« sophie porte a rappelé »).
   static final RegExp _deuxMinuscules = RegExp(
-    r"(?<![\wÀ-ÿ'’-])(\p{Ll}[\p{Ll}'’-]*)[ \t\u00A0\u202F]+(\p{Ll}[\p{Ll}'’-]*)"
-    r'(?![\wÀ-ÿ])',
+    r"(?<![\wÀ-ɏḀ-ỿ'’-])(\p{Ll}[\p{Ll}'’-]*)[ \t\u00A0\u202F]+(\p{Ll}[\p{Ll}'’-]*)"
+    r'(?![\wÀ-ɏḀ-ỿ])',
     unicode: true,
   );
 
@@ -973,10 +975,10 @@ final class NameDetector implements EntityDetector {
   /// civilité capitalisée devant un mot en minuscules est de la prose ordinaire
   /// (« Madame fait un malaise »), qui n'est pas l'objet de cette tâche.
   static final RegExp _civiliteMinusculeDevantMot = RegExp(
-    r'(?<![\wÀ-ÿ])(?:monsieur|madame|mademoiselle|docteure|docteur|doctoresse|'
+    r'(?<![\wÀ-ɏḀ-ỿ])(?:monsieur|madame|mademoiselle|docteure|docteur|doctoresse|'
     r'professeure|professeur|mme|mlle|mdme|melle|maître|maitre)'
     '$_h+'
-    r"(\p{Ll}[\p{Ll}'’-]*)(?![\wÀ-ÿ])",
+    r"(\p{Ll}[\p{Ll}'’-]*)(?![\wÀ-ɏḀ-ỿ])",
     unicode: true,
   );
 
@@ -986,9 +988,9 @@ final class NameDetector implements EntityDetector {
   /// [_motsPleinsDevantCivilite] sont relevés, car un mot-outil (« est », « de »,
   /// « le »…) avertirait sur presque toute phrase (limite assumée, `LIMITES.md`).
   static final RegExp _civiliteCapitaliseeDevantMinuscule = RegExp(
-    r'(?<![\wÀ-ÿ])(?:Monsieur|Madame|M\.|Mme)'
+    r'(?<![\wÀ-ɏḀ-ỿ])(?:Monsieur|Madame|M\.|Mme)'
     '$_h+'
-    r"(\p{Ll}[\p{Ll}'’-]*)(?![\wÀ-ÿ])",
+    r"(\p{Ll}[\p{Ll}'’-]*)(?![\wÀ-ɏḀ-ỿ])",
     unicode: true,
   );
 
@@ -1006,11 +1008,11 @@ final class NameDetector implements EntityDetector {
   /// nom) ; ici le mot n'est signalé que s'il est un homonyme de patronyme **et**
   /// écarté par une des quatre listes, ce qui laisse « dossier de presse » muet.
   static final RegExp _contexteAvantMinuscule = RegExp(
-    r'(?<![\wÀ-ÿ-])(?:dossier[ \t\u00A0\u202F]+de|'
+    r'(?<![\wÀ-ɏḀ-ỿ-])(?:dossier[ \t\u00A0\u202F]+de|'
     r'à[ \t\u00A0\u202F]+la[ \t\u00A0\u202F]+demande[ \t\u00A0\u202F]+de|'
     r'entretien[ \t\u00A0\u202F]+avec)'
     '$_h+'
-    r"(\p{Ll}[\p{Ll}'’-]*)(?![\wÀ-ÿ])",
+    r"(\p{Ll}[\p{Ll}'’-]*)(?![\wÀ-ɏḀ-ỿ])",
     unicode: true,
   );
 
@@ -1025,7 +1027,7 @@ final class NameDetector implements EntityDetector {
   /// fin du texte (P2-452 : `text.substring(fin)` à chaque occurrence coûtait
   /// un temps quadratique).
   static final RegExp _motCapitaliseSuit =
-      RegExp(r'[ \t\u00A0\u202F]+[A-ZÀ-ÖØ-Þ]');
+      RegExp('[ \\t\u00A0\u202F]+[$_majuscules]');
 
   /// Entrées d'un mot des neuf listes d'exclusion des noms que P2-310 ne
   /// signalait pas (P2-316, inventaire `agent/specs/P2-308.md`) : `non_noms`,
@@ -1183,7 +1185,7 @@ final class NameDetector implements EntityDetector {
   /// « a confirmé » n'est alors pas lu comme un nom (P2-220).
   static bool _precedeParMotCapitalise(String text, int debut) {
     final avant = text.substring(debut > 40 ? debut - 40 : 0, debut);
-    final m = RegExp("([A-ZÀ-ÖØ-Þ][\\wÀ-ÿ'’-]*)$_h+\$").firstMatch(avant);
+    final m = RegExp("([$_majuscules][\\wÀ-ɏḀ-ỿ'’-]*)$_h+\$").firstMatch(avant);
     // Un mot capitalisé juste devant : « Service Qualité », « France Travail »,
     // mais aussi « Zorglub Quenelle » (prénom inconnu). Rien n'est masqué : le
     // cas était déjà en clair avant P2-220, et le sur-masquage d'un organisme
@@ -1193,8 +1195,8 @@ final class NameDetector implements EntityDetector {
 
   /// Verbe conjugué au pluriel, pour [_candidatsContexte].
   static final RegExp _verbePluriel = RegExp(
-    '(?<![\\wÀ-ÿ])(?:ont|avaient|auront|auraient|sont|étaient|seront|'
-    'seraient|vont|doivent|peuvent)(?![\\wÀ-ÿ])',
+    '(?<![\\wÀ-ɏḀ-ỿ])(?:ont|avaient|auront|auraient|sont|étaient|seront|'
+    'seraient|vont|doivent|peuvent)(?![\\wÀ-ɏḀ-ỿ])',
   );
 
   /// Second mot d'une raison sociale (« FABRE et Associés ») : jamais un nom de
@@ -1252,7 +1254,7 @@ final class NameDetector implements EntityDetector {
   /// constaté… ») : ce n'est pas une structure à deux mots (P2-619).
   static bool _precedeParRoleOuChez(String text, int debut) {
     final avant = text.substring(debut > 40 ? debut - 40 : 0, debut);
-    final m = RegExp("([$_majuscules][\\wÀ-ÿ'’-]*)$_h+\$").firstMatch(avant);
+    final m = RegExp("([$_majuscules][\\wÀ-ɏḀ-ỿ'’-]*)$_h+\$").firstMatch(avant);
     if (m == null) return false;
     final mot = m.group(1)!;
     return mot == 'Chez' ||
@@ -1369,7 +1371,7 @@ final class NameDetector implements EntityDetector {
   /// par une espace sur une copie de travail de **même longueur** : les
   /// positions restent celles du texte d'origine, dont les valeurs sont relues.
   static final RegExp _soulignes =
-      RegExp(r'(?<=[A-Za-zÀ-ÿ0-9])_(?=[A-Za-zÀ-ÿ0-9])');
+      RegExp(r'(?<=[A-Za-zÀ-ɏḀ-ỿ0-9])_(?=[A-Za-zÀ-ɏḀ-ỿ0-9])');
   // Le regard arrière « majuscule + minuscules » n'est plus dans le motif :
   // non borné, il était évalué à chaque position et remontait toute la suite
   // de minuscules (`'a' * 32000 + '.'` : 10 s, P2-85). Il est vérifié à part,
@@ -1518,8 +1520,8 @@ final class NameDetector implements EntityDetector {
   /// Une particule en capitales, mot entier : sans elle, la règle de P2-440
   /// n'a aucune prise et sa lecture est identique à celle de `main`.
   static final RegExp _uneParticuleCapitales = RegExp(
-    '(?<![\\wÀ-ÿ\'’-])(?:DE|DU|DES|LE|LA|LES|VAN|VON|DER|DEN|DEL|DELLA|DI|DA|TER|TEN|EL|AL|BEN|BIN)'
-    '(?![\\wÀ-ÿ\'’-])',
+    '(?<![\\wÀ-ɏḀ-ỿ\'’-])(?:DE|DU|DES|LE|LA|LES|VAN|VON|DER|DEN|DEL|DELLA|DI|DA|TER|TEN|EL|AL|BEN|BIN)'
+    '(?![\\wÀ-ɏḀ-ỿ\'’-])',
   );
 
   /// Additif par construction (3e reprise de #793, consigne du pilote) : la
@@ -1684,10 +1686,10 @@ final class NameDetector implements EntityDetector {
   /// (« Elle est venue avec Ferrandou », « Le groupe est parti, puis
   /// Ferrandou »). Un mot de plus que la liste, et il faut le mesurer (P2-543).
   static final RegExp _apresIntroducteur = RegExp(
-    r'(?<![\wÀ-ÿ])(?:[Aa]vec|[Pp]uis|[Ee]nsuite|[Aa]ussi|[Ee]nfin)'
+    r'(?<![\wÀ-ɏḀ-ỿ])(?:[Aa]vec|[Pp]uis|[Ee]nsuite|[Aa]ussi|[Ee]nfin)'
     r'[ \t\u00A0\u202F]+'
     r"([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+(?:[-'’][A-ZÀ-ÖØ-Þa-zà-öø-ÿ]+)*)"
-    r'(?![\wÀ-ÿ])',
+    r'(?![\wÀ-ɏḀ-ỿ])',
   );
 
   /// Règle additive de P2-545 (décision 114) : un mot capitalisé après « avec »
@@ -1855,7 +1857,7 @@ final class NameDetector implements EntityDetector {
 
   static final RegExp _motSuivantCapitalise = RegExp(
     r'[ \t\u00A0\u202F]([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+(?:[-\x27’][A-ZÀ-ÖØ-Þa-zà-öø-ÿ]+)*)'
-    r'(?![\wÀ-ÿ])',
+    r'(?![\wÀ-ɏḀ-ỿ])',
   );
 
   /// Le mot de [text] entre [debut] et [fin] peut-il être masqué comme nom par
@@ -1913,7 +1915,7 @@ final class NameDetector implements EntityDetector {
   /// minuscules, « date de sortie : 12/03/2026 » est un libellé, pas un nom
   /// (garde sur « : » de la fiche). Mêmes filtres de mots que la forme en
   /// casse de titre, appliqués à chaque mot.
-  static const String _motMinuscule = r"[a-zà-öø-ÿœ][\wÀ-ÿœŒ'’-]*";
+  static const String _motMinuscule = r"[a-zà-öø-ÿœ][\wÀ-ɏḀ-ỿœŒ'’-]*";
   static final RegExp _teteMinusculesAvantDate = RegExp(
     '(?:^|\\n)$_h*((?:$_motMinuscule)(?:$_h+(?:$_motMinuscule)){0,2})$_h*'
     '[-–—;,|/]$_h*'
@@ -2032,10 +2034,10 @@ final class NameDetector implements EntityDetector {
   /// Dernier mot en capitales d'une entité (lettres, apostrophe et trait
   /// d'union), pour [_prolongeParticulesCapitales].
   static final RegExp _dernierMotEnCapitales =
-      RegExp(r"(?<![\wÀ-ÿ'’-])([A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ'’-]*)$");
+      RegExp("(?<![\\wÀ-ɏḀ-ỿ'’-])([$_majuscules][$_majuscules'’-]*)\$");
 
   static final RegExp _chaineDeParticulesFinale =
-      RegExp("(?<![\\wÀ-ÿ'’-])(?:(?:${_particulesCapitales.join('|')})$_h+)*"
+      RegExp("(?<![\\wÀ-ɏḀ-ỿ'’-])(?:(?:${_particulesCapitales.join('|')})$_h+)*"
           "(?:${_particulesCapitales.join('|')})\$");
 
   /// Début d'une adresse électronique à partir du mot qui suivrait la
@@ -2043,7 +2045,7 @@ final class NameDetector implements EntityDetector {
   /// locale, pas un patronyme. Reprise de #868 : prolonger fusionnait le nom
   /// dans l'entité EMAIL et la civilité passait en clair.
   static final RegExp _debutDAdresseElectronique =
-      RegExp(r"^[\wÀ-ÿ.+%'’-]*@[\wÀ-ÿ-]");
+      RegExp(r"^[\wÀ-ɏḀ-ỿ.+%'’-]*@[\wÀ-ɏḀ-ỿ-]");
 
   /// Étiquettes de formulaire et mots d'usage que la prolongation de P2-489
   /// n'absorbe pas derrière une particule (« M. Paul VAN DER NIR … », « Dr Paul
@@ -2130,7 +2132,7 @@ final class NameDetector implements EntityDetector {
   }
 
   static final RegExp _motEnCapitalesSuivant =
-      RegExp("^$_h+([A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ'’-]*)(?![\\wÀ-ÿ'’-])");
+      RegExp("^$_h+([$_majuscules][$_majuscules'’-]*)(?![\\wÀ-ɏḀ-ỿ'’-])");
 
   /// P2-489 : un nom dont le dernier mot est une particule en capitales (« Anne
   /// VAN DER », « Anne DE LA ») est prolongé jusqu'au patronyme qui la suit
@@ -2326,7 +2328,7 @@ final class NameDetector implements EntityDetector {
       fin--;
     }
     final v = text.substring(debut, fin);
-    if (!RegExp(r'[\wÀ-ÿ]').hasMatch(v)) return null;
+    if (!RegExp(r'[\wÀ-ɏḀ-ỿ]').hasMatch(v)) return null;
     return DetectedEntity(
       type: e.type,
       start: debut,
@@ -3155,7 +3157,8 @@ final class NameDetector implements EntityDetector {
   };
 
   /// Dernier mot en capitales d'une valeur d'entité (P2-456).
-  static final RegExp _dernierMotCapitales = RegExp(r'[A-ZÀ-Þ][A-ZÀ-Þ\-]*$');
+  static final RegExp _dernierMotCapitales =
+      RegExp('[$_majuscules][$_majuscules\\-]*\$');
 
   /// Particules écrites en capitales (« DE FABRE », « LE GALL »), que la
   /// particule de [_unite] (minuscules ou casse de titre) ne reconnaît pas
@@ -3235,7 +3238,7 @@ final class NameDetector implements EntityDetector {
   }
 
   static final RegExp _particuleCapitalesMot = RegExp(
-    '(?:${_particulesCapitales.join('|')})(?![\\wÀ-ÿ\'’-])',
+    '(?:${_particulesCapitales.join('|')})(?![\\wÀ-ɏḀ-ỿ\'’-])',
   );
 
   /// Lieux, établissements et services qui s'écrivent avec un article ou une
@@ -3270,7 +3273,7 @@ final class NameDetector implements EntityDetector {
         if (k.contains(' ')) k,
   };
 
-  static final RegExp _motBrut = RegExp("[\\wÀ-ÿ'’-]+");
+  static final RegExp _motBrut = RegExp("[\\wÀ-ɏḀ-ỿ'’-]+");
 
   /// P2-440 : vrai si les mots qui commencent en [debut] forment, en les prenant
   /// deux à six, le nom d'une grande commune (« LE HAVRE ») ou d'une commune
@@ -3413,7 +3416,7 @@ final class NameDetector implements EntityDetector {
       }
       final re = _avantParticule.putIfAbsent(
         formes,
-        () => RegExp("(?<![\\wÀ-ÿ'’-])(?:$formes)$_h+\$"),
+        () => RegExp("(?<![\\wÀ-ɏḀ-ỿ'’-])(?:$formes)$_h+\$"),
       );
       final fen = d > 16 ? d - 16 : 0;
       final m = re.firstMatch(text.substring(fen, d));
@@ -3492,7 +3495,7 @@ final class NameDetector implements EntityDetector {
     '(?:-'
     '|$_h*["\u00AB\u201C\u2018\u2039\u201E]'
     '|$_h+(?:'
-    '(?:de|du|des|la|le|les)(?![\\wÀ-ÿ])'
+    '(?:de|du|des|la|le|les)(?![\\wÀ-ɏḀ-ỿ])'
     '|[dl][\'\u2019]'
     '|(?:au|aux|en|sur|sous|l\u00E8s|lez)$_h+[A-ZÀ-Þ]'
     '|[\'\u2019][A-ZÀ-Þ]'
@@ -3616,7 +3619,7 @@ final class NameDetector implements EntityDetector {
     final ecart = _ecart.matchAsPrefix(text, fin);
     if (ecart == null) return null;
     final mot =
-        RegExp('[A-Z]{2,5}(?![\\wÀ-ÿ-])').matchAsPrefix(text, ecart.end);
+        RegExp('[A-Z]{2,5}(?![\\wÀ-ɏḀ-ỿ-])').matchAsPrefix(text, ecart.end);
     if (mot == null || !_siglesPortables.contains(mot.group(0)!)) return null;
     if (gardeSuiteActive &&
         _suiteDEtablissement.matchAsPrefix(text, mot.end) != null) {
