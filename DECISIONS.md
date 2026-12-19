@@ -2598,3 +2598,8 @@ restent révisables par le mainteneur.
     - Mesure P2-759 fusionnée (#1212) : après P2-755 et P2-756, 5 dépôts hostiles sur 558 restent hors seuil (18 avant, 27 au départ), aucun arrêt du serveur.
     - #1208 (P2-753) : premier verdict « bloquant » (115 régressions : un nom à lettre étendue comme œ, č, ł, ț ou ơ après « avec », « puis », « et » ou « ou » passe en clair, et un prénom à capitale étendue fait perdre le masquage du nom devant un verbe). Reprise par l'agent B sur sa branche, en premier.
 
+190. **19 décembre, 4 h 45 (décision du pilote, révisable).**
+    - #1214 (P2-762) fusionnée : LIMITES.md décrit la limite ouverte du tableau irrégulier.
+    - #1209 (P2-760, repérage des maladies rares de 12,2 s à 3,5 s sur 50 pages) et #1215 (P2-738, contexte K1 de la spec P2-735) touchent la détection : en attente de la sonde.
+    - Agent C : P2-763 (refus « texte trop long » plus tôt). Agent A : P2-764 (latence de la démo après P2-760).
+
