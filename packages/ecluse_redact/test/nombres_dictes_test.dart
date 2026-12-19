@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
@@ -235,6 +237,84 @@ void main() {
       // accord sur dix) : rien n'est converti.
       final sans = await masque('on compte $dit puis on s\'arrête');
       expect(sans.entities.where((e) => e.type == EntityType.rpps), isEmpty);
+    });
+  });
+
+  group('téléphone dicté en « plus trente-trois » (P2-769)', () {
+    // Plages réservées à la fiction (ARCEP), sans le zéro de tête.
+    const plages = [
+      '19900',
+      '26191',
+      '35301',
+      '46571',
+      '53649',
+      '63998',
+      '96191'
+    ];
+    // Les deux façons de dicter la suite : premier chiffre seul puis paires,
+    // ou chiffre par chiffre.
+    String dicte(String national, {bool paires = true, bool traits = true}) =>
+        paires
+            ? '${_unites[int.parse(national[0])]} '
+                '${parPaires(national.substring(1), traits: traits)}'
+            : chiffreParChiffre(national);
+
+    test('corpus de 100 numéros (graine 42) : masqués en entier', () async {
+      final alea = Random(42);
+      for (var i = 0; i < 100; i++) {
+        final national = plages[i % plages.length] +
+            alea.nextInt(10000).toString().padLeft(4, '0');
+        final plus = i % 5 == 0 ? 'Plus' : 'plus';
+        final indicatif = i % 3 == 0 ? 'trente trois' : 'trente-trois';
+        final dit = '$plus $indicatif '
+            '${dicte(national, paires: i.isEven, traits: i % 3 != 0)}';
+        final t = 'numéro de téléphone $dit, à rappeler';
+        final r = await masque(t);
+        expect(r.maskedText, 'numéro de téléphone [TELEPHONE_1], à rappeler',
+            reason: 'cas $i');
+        expect(t.substring(r.entities.single.start, r.entities.single.end), dit,
+            reason: 'cas $i');
+        expect(Ecluse.restore(r.maskedText, r.mapping), t, reason: 'cas $i');
+      }
+    });
+
+    test('sans le mot « téléphone », rien de changé : non lu', () async {
+      final r =
+          await masque('appelez le plus trente-trois ${dicte('639981234')}');
+      expect(r.entities.where((e) => e.type == EntityType.telephone), isEmpty);
+    });
+
+    test('« plus » ordinaire devant un nombre : jamais un téléphone', () async {
+      for (final t in [
+        'Le téléphone coûte plus trente-trois euros de frais.',
+        'Au téléphone : deux plus trente-trois font trente-cinq.',
+        'Par téléphone, il dit en vouloir plus, trente-trois, six, douze.',
+        // « surplus » n'est pas « plus ».
+        'téléphone en surplus trente-trois ${dicte('639981234')}',
+      ]) {
+        final r = await masque(t);
+        expect(r.entities.where((e) => e.type == EntityType.telephone), isEmpty,
+            reason: t);
+      }
+    });
+
+    test('un numéro trop court ou trop long n\'est pas un téléphone', () async {
+      for (final national in ['63998123', '6399812345']) {
+        final r = await masque('téléphone plus trente-trois '
+            '${chiffreParChiffre(national)} merci');
+        expect(
+            r.entities.where((e) => e.type == EntityType.telephone), isEmpty);
+      }
+    });
+
+    test('un RPPS lu sur la suite reste masqué si « +33 » ne valide rien',
+        () async {
+      // Onze chiffres 330… à clé de Luhn valide : « +330… » n'est pas un
+      // téléphone ; la lecture d'avant P2-769 doit rester.
+      final n = rpps('3301234567');
+      final dit = 'trente-trois ${chiffreParChiffre(n.substring(2))}';
+      final r = await masque('praticien, rpps plus $dit');
+      expect(r.maskedText, 'praticien, rpps plus [RPPS_1]');
     });
   });
 

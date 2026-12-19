@@ -154,6 +154,16 @@ final RegExp _motCle = RegExp(
 final RegExp _collerFr =
     RegExp(r'(?:^|[^A-Za-z])(?:[Ff][Rr])([ \u00A0\t\-]*)$');
 
+/// « plus » en fin de contexte, suivi d'espaces : le « + » de « +33 » (P2-769).
+/// Mot entier seulement (« surplus » ne compte pas), sans ponctuation entre lui
+/// et l'indicatif.
+final RegExp _plusDicte =
+    RegExp(r'(?<!\p{L})[Pp][Ll][Uu][Ss][ \u00A0\t\-]+$', unicode: true);
+
+/// Vrai si la suite commence par « trente-trois » (indicatif de la France).
+bool _commenceParTrenteTrois(List<_Jeton> j) =>
+    j.length > 2 && j[0].mot == 'trente' && j[1].mot == 'trois';
+
 bool _estSeparateur(int c) =>
     c == 0x20 ||
     c == 0xA0 ||
@@ -628,6 +638,38 @@ Future<List<DetectedEntity>> _lireFenetre(
   final apres = text.substring(finSuite, ctxF);
   final motCle = _precedeParMotCleFaible(text, debutSuite);
 
+  // P2-769 : « plus trente-trois six… » derrière « téléphone » se lit « +336… ».
+  // Le « + » prend la place du « p » de « plus » : l'étendue ramenée au texte
+  // commence donc à ce mot. Cette lecture est essayée d'abord ; si elle ne
+  // valide rien, la lecture ordinaire ci-dessous reste celle d'avant.
+  if (motCle && _commenceParTrenteTrois(jetons)) {
+    final plus = _plusDicte.firstMatch(avant);
+    if (plus != null) {
+      final lue = await _validerLectures(text, jetons,
+          '${avant.substring(0, plus.start)}+', apres, ctxD, motCle, analyse,
+          types: const {EntityType.telephone});
+      if (lue.isNotEmpty) return lue;
+    }
+  }
+  return _validerLectures(text, jetons, avant, apres, ctxD, motCle, analyse);
+}
+
+/// Rend les entités de la première lecture de [jetons] qu'un détecteur valide
+/// (type dans [types]) dans la vue « [avant] + chiffres + [apres] », ramenées au
+/// texte d'origine ; liste vide si aucune. [ctxD] : position de [avant] dans
+/// [text]. [motCle] : un mot-clé autorise les validations faibles.
+Future<List<DetectedEntity>> _validerLectures(
+  String text,
+  List<_Jeton> jetons,
+  String avant,
+  String apres,
+  int ctxD,
+  bool motCle,
+  Future<List<DetectedEntity>> Function(String vue) analyse, {
+  Set<EntityType> types = _typesValidants,
+}) async {
+  final finSuite = jetons.last.fin;
+
   // Budget de chiffres : moins de lectures quand la suite est longue.
   final budget = _kBudgetChiffres ~/ (jetons.length * 2 + 1);
   final maxLectures = budget < 1
@@ -650,7 +692,7 @@ Future<List<DetectedEntity>> _lireFenetre(
     var valide = false;
     for (final e in entites) {
       if (e.end <= dedans || e.start >= fin) continue;
-      if (_typesValidants.contains(e.type) &&
+      if (types.contains(e.type) &&
           (faibleAutorise || !_typesFaibles.contains(e.type))) {
         valide = true;
       }
@@ -674,7 +716,7 @@ Future<List<DetectedEntity>> _lireFenetre(
 
     return [
       for (final e in retenues)
-        if (_typesValidants.contains(e.type) &&
+        if (types.contains(e.type) &&
             (faibleAutorise || !_typesFaibles.contains(e.type)))
           () {
             final d = debutOrigine(e.start);
