@@ -303,8 +303,31 @@ final class DateNaissanceDetector implements EntityDetector {
       '|(?:0[1-9]|[12]\\d|3[01])(?:0[1-9]|1[0-2])(?:19|20)\\d{2}(?!\\d)'
       '|\\d{1,2}(?:er|ᵉʳ)?$_bl(?:${_months.join('|')})\\.?$_bl(?:\\d{4}|\\d{2}(?!\\d))';
 
+  /// Jour du mois en toutes lettres, de « premier » à « trente et un ».
+  static const String _jourLettres =
+      'premier|vingt(?:$_tiretNombre(?:et$_tiretNombre)?'
+      'un|$_tiretNombre(?:deux|trois|quatre|cinq|six|sept|huit|neuf))?'
+      '|trente(?:$_tiretNombre(?:et$_tiretNombre)?un)?'
+      '|$_dixLettres|$_adolescents|$_unitesLettres';
+
+  /// Année en toutes lettres, de 1800 à 2099, telle qu'on la dicte : « mille
+  /// neuf cent soixante-quatre », « dix-neuf cent soixante-treize », « deux
+  /// mille six ». Une année ronde (« dix-neuf cent », « deux mille ») est lue.
+  static const String _anneeLettres =
+      '(?:mille$_b+(?:huit|neuf)$_b+cent|dix$_tiretNombre(?:huit|neuf)$_b+cent'
+      '|deux$_b+mille)(?:$_b+$_ageLettres)?';
+
+  /// Date de naissance dictée (P2-772) : jour, mois et année, tous en toutes
+  /// lettres. Elle n'est lue que derrière le contexte de naissance de
+  /// [_pattern] et exige l'année : « née le douze mars dernier » n'est pas une
+  /// date complète, et le résultat est le même qu'une date chiffrée. Mesure
+  /// P2-768 : 0 / 60 de ces dates masquées avant cette forme.
+  static final String _dateDictee =
+      '(?:$_jourLettres)$_b+(?:${_moisFrancais.join('|')})$_b+$_anneeLettres'
+      '(?![\\wÀ-ÿ])';
+
   static final RegExp _pattern = RegExp(
-    '$_contexte$_sepContexte(?:$_jours)?($_formesDeDate)',
+    '$_contexte$_sepContexte(?:$_jours)?($_formesDeDate|$_dateDictee)',
     caseSensitive: false,
   );
 
