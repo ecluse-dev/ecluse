@@ -2655,3 +2655,5 @@ restent révisables par le mainteneur.
     - #1237 (P2-776) fusionnée sur un verdict « à arbitrer » sans régression ni restauration fausse (sur-masquage accepté, principe 0). #1246 (P2-780) fusionnée : P2-781 et P2-782 débloquées.
     - Agent A : P2-784 (LIMITES.md, chiffres de la dictée rejoués).
 
+202. **19 décembre, 19 h (décision du pilote, révisable par le mainteneur).** Agent C : P2-785 (audit de fuites de l'ingestion après les formats en option) et P2-786 (temps de traitement après les règles dictées), à la suite de P2-782.
+

@@ -852,6 +852,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-782 | doc | Formats en option, étape T3 de la spec P2-777 : aucun document ne présente plus docx ou odt comme lus par défaut (décision 200) | P2-780 | à faire |
 | P2-783 | code | Adresses dictées en toutes lettres (« douze rue des lilas soixante-dix mille vesoul ») masquées comme les adresses chiffrées (mesure P2-768 : 88 % en clair) (décision 200) | P2-768 | à faire |
 | P2-784 | doc | LIMITES.md : chiffres de la dictée rejoués après P2-776 (e-mail dicté) et P2-780 (formats en option) ; sur-masquage connu de « point » dicté comme ponctuation (décision 201) | P2-776 | à faire |
+| P2-785 | mesure | Audit de fuites de l'ingestion après P2-780 : message de refus d'un format non activé, journal d'audit, serveur de démo (nom de fichier, extrait, métadonnées) (décision 202) | P2-780 | à faire |
+| P2-786 | mesure | Temps de traitement après les règles dictées (P2-776, P2-783) : démo 50 pages et corpus de 1 000 documents (seed 42), comparé à P2-764 (décision 202) | P2-776 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5235,4 +5237,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 ### P2-784 (décision 201)
 
 - Agent A. Rejouer la mesure de P2-768 (familles dictées) sur `main` et mettre à jour la section dictée de `LIMITES.md` : e-mail dicté désormais masqué (P2-776), mots voisins masqués en trop quand « point » est une ponctuation dictée (étiquettes de formulaire, jours, sigles), formats Word et LibreOffice en option (P2-780). Fini quand chaque chiffre cité renvoie à une commande reproductible (seed explicite) et qu'aucun document ne présente plus docx ou odt comme lus par défaut dans cette section.
+
+### P2-785 et P2-786 (décision 202)
+
+- P2-785 (agent C, skill `revue-fuites`) : déposer des `.docx`, `.odt`, `.xlsx` et `.ods` synthétiques dont le nom de fichier et les métadonnées contiennent un nom et un NIR générés ; vérifier qu'aucun n'apparaît dans le message de refus, l'exception, le journal d'audit ni la réponse du serveur de démo, avec et sans les formats activés. Rapporter, ne rien corriger.
+- P2-786 (agent C) : mêmes commandes et même machine de CI que P2-764 ; rapporter les temps avant/après par détecteur dicté ; signaler toute hausse de plus de 20 %. Ne rien corriger.
 
