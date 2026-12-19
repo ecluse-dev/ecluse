@@ -829,7 +829,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-759 | mesure | Rejouer `bench/sonde_depots_hostiles.py` (graine de P2-730) sur main après P2-755 et P2-756 : dépôts hors seuil avant (18, P2-748) et après, tout dépôt encore hors seuil isolé avec sa cause ; ne rien corriger (décision 186) | P2-756 | fusionnée |
 | P2-760 | code | Performance : la détection par le catalogue de maladies rares coûte ≈ 4 s sur 50 pages (mesure P2-758) ; la réduire d'au moins moitié sans changer aucune détection (décision 187) | P2-758 | à faire |
 | P2-761 | doc | LIMITES.md : décrire la fuite ouverte « Prof. Nom » / « Prof Nom » (nom laissé en clair, constat de P2-746, correction P2-752 reportée), avec un exemple inventé (décision 187) | P2-746 | fusionnée |
-| P2-762 | doc | LIMITES.md : décrire la limite ouverte d'un tableau dont la première ligne de données n'a pas la largeur de l'en-tête (nom et prénom en clair sans refus, constat de P2-746, correction P2-754 reportée), avec un exemple inventé (décision 188) | P2-746 | à faire |
+| P2-762 | doc | LIMITES.md : décrire la limite ouverte d'un tableau dont la première ligne de données n'a pas la largeur de l'en-tête (nom et prénom en clair sans refus, constat de P2-746, correction P2-754 reportée), avec un exemple inventé (décision 188) | P2-746 | fusionnée |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
