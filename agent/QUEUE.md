@@ -844,6 +844,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-774 | code | Démo : un dépôt ou un exemple ferme l'aperçu ouvert ; un dépôt refusé vide le champ ou dit que le texte affiché est l'ancien ; un fichier lâché hors de la zone de dépôt n'ouvre rien (constats 2 à 4 de la revue P2-773) (décision 195) | P2-773 | à faire |
 | P2-775 | code | Démo : un fichier dont le texte extrait dépasse ce que l'envoi accepte est refusé dès le dépôt, par un message fixe qui donne la limite (constat 5 de la revue P2-773) (décision 195) | P2-773 | à faire |
 | P2-776 | code | E-mail dicté « prénom point nom arobase domaine point fr » : le nom de famille n'est plus laissé en clair (mesure P2-771 : 102 / 120 en clair) (décision 195) | P2-771 | à faire |
+| P2-777 | spec | Formats en option : par défaut, Écluse ne lit que le texte (txt, md) et le PDF ; Word, Excel et LibreOffice (docx, xlsx, odt, ods) ne sont lus que si l'application les active explicitement ; la démo dit lesquels elle active. Décrire l'API (liste de formats activés, refus explicite et motif fixe pour un format non activé), l'effet sur la démo, les tests et la migration, sans code de production (décision 197) | — | à faire |
+| P2-778 | code | Banc de mesure de la dictée prêt à lancer sur le poste du mainteneur : script qui prend des fichiers son synthétiques déposés à la main, les transcrit avec whisper.cpp et les deux modèles (large-v3-turbo, Parakeet v3) dont l'empreinte SHA-256 est vérifiée, passe le texte à `Ecluse.redact` et compte noms et identifiants laissés en clair ; testé sans réseau ni modèle par un faux transcripteur ; aucun téléchargement, aucune dépendance ajoutée au cœur (décision 197) | P2-767 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5209,4 +5211,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-774 et P2-775 (agent A ; `packages/ecluse_demo/web/index.html`, `packages/ecluse_demo/lib/src/server.dart`, tests) : « Fini quand » des propositions P-a et P-b de la revue P2-773 (#1231). Pour le constat 1, l'avertissement d'ingestion reste affiché jusqu'au remplacement ou à l'effacement complet du texte.
 - P2-776 (agent C ; `packages/ecluse_redact/lib/src/nombres_dictes.dart` ou un module nouveau de `ecluse_redact`, tests) : « Fini quand » de la proposition 1 de `agent/specs/P2-771.md` ; si un détecteur d'`ecluse_core` doit changer, s'arrêter et le dire.
+
+### P2-777 et P2-778 (décision 197)
+
+- P2-777 (agent C ; `agent/specs/P2-777.md` seulement) : fini quand la spec donne l'API (nom de l'option, valeur par défaut : texte et PDF), le refus d'un format non activé (motif fixe, journalisé `unsupported_format`), ce que la démo active et comment elle le dit à l'utilisateur, la liste des tests à changer, et les décisions éventuelles au mainteneur. Aucun code.
+- P2-778 (agent A ; `bench/` seulement, par exemple `bench/dictee/`, et son test) : fini quand le script refuse un modèle dont l'empreinte ne correspond pas, n'ouvre aucune connexion réseau, rend un tableau par modèle (noms en clair, identifiants en clair, durée par minute de son, mémoire) avec les seuils GO/STOP de la décision 197, et que son test passe en CI avec un faux transcripteur. Aucun fichier de `packages/*/lib/` modifié. Le mainteneur lance la mesure réelle sur son poste.
 
