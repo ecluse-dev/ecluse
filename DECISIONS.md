@@ -2586,3 +2586,7 @@ restent révisables par le mainteneur.
     - #1198 (P2-752) et #1199 (P2-754) reprises par leurs agents, en attente de la sonde.
     - Agent C : P2-759, contrôle des dépôts hostiles après P2-755 et P2-756.
 
+187. **19 décembre, 1 h 30 (décision du pilote, révisable).**
+    - #1198 (P2-752) fermée, P2-752 reportée : second verdict « bloquant » (un patronyme comme Maitre ou Abbé derrière une civilité, deux personnes sur une ligne ou un établissement après le nom laissent en clair un nom que main masquait). La fuite « Prof. Nom » reste ouverte, décrite par P2-761 (agent A).
+    - Mesure P2-758 fusionnée (#1205, outils de mesure versionnés) : environ 170 ms par page de bout en bout, 8 à 9 s pour 50 pages ; le catalogue de maladies rares en prend environ 4 s sur 50 pages. P2-760 (agent C) le réduit sans changer aucune détection.
+
