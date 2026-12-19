@@ -840,7 +840,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-770 | doc | LIMITES.md : résultats de la mesure P2-768 sur le texte dicté (téléphone, dates et adresses en toutes lettres, noms en minuscules, e-mail sans point), avec chemin mesuré et réserves ; le résumé « Dictée vocale » y renvoie (décision 194) | P2-768 | fusionnée |
 | P2-771 | mesure | E-mail dicté : part en clair pour les trois transcriptions plausibles du point (gardé, écrit « point », perdu) ; ne rien corriger (proposition 3 de P2-768) (décision 194) | P2-768 | fusionnée |
 | P2-772 | code | Dates de naissance dictées en toutes lettres (« né le douze mars mille neuf cent trente-huit ») masquées comme les dates chiffrées (mesure P2-768 : 100 % en clair) (décision 194) | P2-768 | à faire |
-| P2-773 | mesure | Revue de sécurité de la démo après les ajouts des 18 et 19 décembre (avertissements d'ingestion, refus nouveaux, sélecteur de fichiers) : en-têtes HTTP, CSP, insertion des messages dans la page, tailles maximales ; rapporter, ne rien corriger (décision 194) | — | à faire |
+| P2-773 | mesure | Revue de sécurité de la démo après les ajouts des 18 et 19 décembre (avertissements d'ingestion, refus nouveaux, sélecteur de fichiers) : en-têtes HTTP, CSP, insertion des messages dans la page, tailles maximales ; rapporter, ne rien corriger (décision 194) | — | fusionnée |
+| P2-774 | code | Démo : un dépôt ou un exemple ferme l'aperçu ouvert ; un dépôt refusé vide le champ ou dit que le texte affiché est l'ancien ; un fichier lâché hors de la zone de dépôt n'ouvre rien (constats 2 à 4 de la revue P2-773) (décision 195) | P2-773 | à faire |
+| P2-775 | code | Démo : un fichier dont le texte extrait dépasse ce que l'envoi accepte est refusé dès le dépôt, par un message fixe qui donne la limite (constat 5 de la revue P2-773) (décision 195) | P2-773 | à faire |
+| P2-776 | code | E-mail dicté « prénom point nom arobase domaine point fr » : le nom de famille n'est plus laissé en clair (mesure P2-771 : 102 / 120 en clair) (décision 195) | P2-771 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5201,4 +5204,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-772 (agent B ; `packages/ecluse_redact/lib/src/nombres_dictes.dart` ou le détecteur de date de naissance de `ecluse_redact`, tests) : test d'abord sur les 120 cas de la famille « dates et adresses » de P2-768 ; fini quand les dates dictées derrière « né le », « née le », « date de naissance » sont masquées à 99 % au moins, garde de couverture à 0 moins masqué, et le témoin `corpus_temoin_mots_nombres` garde 0 prédiction en trop.
 - P2-773 (agent C ; mesure) : fini quand chaque route et chaque insertion dans la page ajoutées depuis le 18 décembre sont listées avec leur résultat, chaque constat avec une gravité et, s'il y a lieu, une proposition de tâche.
 - P2-769 est confiée à l'agent C (et non à l'agent B), pour équilibrer les lots.
+
+### P2-774 à P2-776 (décision 195)
+
+- P2-774 et P2-775 (agent A ; `packages/ecluse_demo/web/index.html`, `packages/ecluse_demo/lib/src/server.dart`, tests) : « Fini quand » des propositions P-a et P-b de la revue P2-773 (#1231). Pour le constat 1, l'avertissement d'ingestion reste affiché jusqu'au remplacement ou à l'effacement complet du texte.
+- P2-776 (agent C ; `packages/ecluse_redact/lib/src/nombres_dictes.dart` ou un module nouveau de `ecluse_redact`, tests) : « Fini quand » de la proposition 1 de `agent/specs/P2-771.md` ; si un détecteur d'`ecluse_core` doit changer, s'arrêter et le dire.
 
