@@ -341,18 +341,28 @@ abstract final class Ecluse {
   }
 
   /// [vue] où chaque caractère couvert par [entites] (triées) devient une
-  /// espace : la longueur, donc les positions, ne changent pas.
+  /// espace, ou la marque de son type pour un nom et une date de naissance : la
+  /// longueur, donc les positions, ne changent pas.
   static String _sansCaracteresMasques(
       String vue, List<int>? positions, List<DetectedEntity> entites) {
     final unites = vue.codeUnits.toList();
     var suivante = 0;
     for (var i = 0; i < unites.length; i++) {
+      // Une marque déjà présente dans le texte ne prouve aucun masquage.
+      if (unites[i] == marqueNom || unites[i] == marqueNaissance) {
+        unites[i] = 0x20;
+      }
       final p = positions == null ? i : positions[i];
       while (suivante < entites.length && entites[suivante].end <= p) {
         suivante++;
       }
-      if (suivante == entites.length) break;
-      if (entites[suivante].start <= p) unites[i] = 0x20;
+      if (suivante < entites.length && entites[suivante].start <= p) {
+        unites[i] = switch (entites[suivante].type) {
+          EntityType.nom => marqueNom,
+          EntityType.dateNaissance => marqueNaissance,
+          _ => 0x20,
+        };
+      }
     }
     return String.fromCharCodes(unites);
   }

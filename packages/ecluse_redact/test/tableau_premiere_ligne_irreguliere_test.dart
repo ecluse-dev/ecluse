@@ -45,6 +45,22 @@ void main() {
         'Nom\tQuenelle\nAdresse\t12 rue Basse\t70000 Vesoul',
     'fiche à étiquettes sur deux colonnes, noms en clair':
         'Nom\tQuenelle\tPrénom\tZorglub\nAdresse\t12 rue Basse',
+    // Un nom masqué ne couvre ni une autre colonne, ni une autre personne.
+    'nom d\'un mot masqué, prénom en clair':
+        'Nom;Prénom;Ville\nM. Quenelle;Zorglub',
+    'nom en clair avant un nom masqué':
+        'Id;Nom;Contact;Ville\nQuenelle;Mme Claire Martin;Vesoul',
+    'nom en clair, médecin masqué':
+        'Nom;Prénom;Médecin;Ville\nQuenelle;Zorglub;Dr Paul Martin',
+    'nom masqué, nom de naissance en clair':
+        'Nom;Nom de naissance;Ville\nMme Claire Quenelle;Zorglub',
+    'nom masqué, date de naissance en clair':
+        'Nom;Date de naissance;Entrée\nMme Claire Quenelle;12 03 1938',
+    'grille dont l\'en-tête porte des noms masqués':
+        'Nom;Dr Martin;Dr Hector\nQuenelle;10 h',
+    'caractère de marque déjà dans le texte':
+        'Nom;Date de naissance;Ville\n\u{E000}a;\u{E001}12/03/1938;Lyon;Lyon\n'
+            'Quenelle;;;',
     'texte avant le tableau':
         'Voici la liste.\n\nNom;Prénom;Ville\nQuenelle;Zorglub',
   };
@@ -115,12 +131,63 @@ void main() {
     '$courrierÀ joindre : identité ; nom ; motif\ncourrier ; ordonnance.',
     '${courrier}Nom :\tPrénom :\tSignature :\nDate :\tLieu :',
   ];
+  // Seconde sonde (19 décembre) : la valeur de la colonne est masquée, ce qui
+  // reste (commune, métier, symptôme) n'est pas un nom.
+  final dejaMasquesSeconde = [
+    'Nom\tM. Zorglub Quenelle\nMédecin traitant\tDr Zorglub\tLure',
+    'Nom\tM. Zorglub Quenelle\nPersonne à prévenir\tMme Claire Quenelle\tfille',
+    'Nom\tM. Zorglub Quenelle\nN° de sécurité sociale\t150052505601263\tvérifié',
+    'Nom\tM. Zorglub Quenelle\nSituation familiale\tveuf\tdeux enfants',
+    'Nom | M. Zorglub Quenelle\nMédecin traitant | Dr Zorglub | Lure',
+    'Nom | M. Zorglub Quenelle\nPersonne à prévenir | Mme Claire Quenelle | fille',
+    'Nom | M. Zorglub Quenelle\nN° de sécurité sociale | 150052505601263 | vérifié',
+    'Nom | M. Zorglub Quenelle\nSituation familiale | veuf | deux enfants',
+    'Nom;M. Zorglub Quenelle\nMédecin traitant;Dr Zorglub;Lure',
+    'Nom;M. Zorglub Quenelle\nPersonne à prévenir;Mme Claire Quenelle;fille',
+    'Nom;M. Zorglub Quenelle\nN° de sécurité sociale;150052505601263;vérifié',
+    'Nom;M. Zorglub Quenelle\nSituation familiale;veuf;deux enfants',
+    'Nom;Prénom;Ville\nMme Claire Quenelle;Vesoul',
+    'Nom | Prénom | Service\nMme Claire Quenelle | Cardiologie',
+    'Nom;Prénom;Motif\nMme Claire Quenelle;chutes répétées',
+    'Nom;Prénom;Motif\nMme Claire Quenelle;asthénie',
+    'Nom;Prénom;Profession\nM. Hector Zorglub;boulanger',
+    'Nom;Prénom;Profession\nM. Hector Zorglub;infirmier',
+    'Nom;Motif\nMme Claire Quenelle;fracture;col du fémur',
+    'Nom;Motif\nM. Hector Zorglub;bronchite;Lure',
+    'Nom\tTraitement\nMme Claire Quenelle\tparacétamol\tmatin',
+    'Nom;Date de naissance;Entrée\nMme Claire Quenelle;née le 12/03/1938;02/11/2026;Vesoul',
+    'Nom;Date de naissance;Ville\nMme Claire Quenelle;née le 12/03/1938;70000;Vesoul',
+    'Nom, Prénom, Ville\nMme Claire Quenelle, Vesoul',
+    'Nom;Prénom;Ville\nMme Claire Quenelle;Vesoul\nM. Hector Zorglub;Lure',
+    '${courrier}Nom, prénom, ddn\nMerci, Accueil',
+    '${courrier}Nom ; prénom ; service\nCardiologie ; Pneumologie',
+    '${courrier}Nom\tSignature\nLe médecin\tLe patient\tLe cadre',
+    '${courrier}Nom;Visa\nCadre de santé;;\nMédecin;;',
+    '${courrier}Nom, nom d’usage, prénom\nAlbumine, CRP',
+    '${courrier}Nom | Date | Visa\nPréparé par | 18/12/2026',
+    // Étiquettes de fiche inconnues de nos listes.
+    for (final sep in ['\t', ';', ' | '])
+      for (final (etiquette, valeur) in [
+        ('N° de sécurité sociale', '150052505601263'),
+        ('Médecin traitant', 'Dr Zorglub'),
+        ('Personne à prévenir', 'Mme Claire Martin'),
+        ('Personne de confiance', 'Mme Claire Martin'),
+        ('Situation familiale', 'veuve'),
+        ('Lieu de naissance', 'Vesoul'),
+        ('Motif d’entrée', 'chute'),
+        ('Nationalité', 'française'),
+        ('Date d’entrée', '18/12/2026'),
+      ])
+        'Nom${sep}Mme Claire Quenelle\n$etiquette$sep$valeur${sep}confirmé',
+    'Date de naissance;12/03/1938\nDate d’entrée;18/12/2026;confirmé',
+  ];
   const donnees = [
     'Quenelle', 'Zorglub', '12/03/1938', '06 12 34 56 78', 'rue Basse', //
-    '150052505601263', '70000',
+    '150052505601263', '70000 Vesoul',
   ];
   for (final texte in [
     ...dejaMasques,
+    ...dejaMasquesSeconde,
     // Le reste de la fiche ou de la phrase n'est pas une valeur de personne.
     'Nom\tClaire Quenelle\nMotif\tchute à domicile\tce jour',
     'Nom ; M. Hector Zorglub\nService ; Cardiologie ; lit 3',
@@ -163,6 +230,13 @@ void main() {
     'Vanne;DN;PN\nacier;16',
     'INSERT INTO t (id, nom, prenom, ddn)\nVALUES (?, ?, ?)',
     'Nom, prénom\nAdresse, code postal, ville',
+    'Nom;Prénom;Ville\n[NOM_1];Lure',
+    'Nom\t[NOM_1]\nAdresse\t[ADRESSE_1]\tLure',
+    'Nom;Prénom;Signature\nDate;Heure',
+    'Nom | Prénom | Lien de parenté\nTéléphone | Courriel',
+    'Nom;Prénom;Émargement\nMatin;Après-midi',
+    'Nom\tPrénom\tQualité\nOrganisme\tFonction',
+    'Nom ; Prénom ; Visa\nCachet ; Signature',
     'Merci de rappeler ses nom, prénom, date de naissance,\n'
         'adresse, téléphone.\nCordialement, Accueil, Vesoul',
   ];

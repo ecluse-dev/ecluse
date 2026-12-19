@@ -211,8 +211,9 @@ List<CelluleNom> _cellulesDeColonnes(
 /// un mot (règle 4). Mais un refus bloque tout le document : il n'est justifié
 /// que par une valeur qui resterait en clair. D'où un contrôle fait **après** la
 /// détection (décision 185) : [masquer] rend [text] avec les caractères déjà
-/// masqués remplacés par des espaces, à longueur égale. Il n'est appelé que si
-/// un tableau irrégulier existe.
+/// masqués remplacés par des espaces ([marqueNom] pour un nom, [marqueNaissance]
+/// pour une date de naissance), à longueur égale. Il n'est appelé que si un
+/// tableau irrégulier existe.
 void refuseTableauIrregulier(String text, String Function() masquer) {
   final lignes = _lignes(text);
   String? reste;
@@ -237,7 +238,8 @@ void refuseTableauIrregulier(String text, String Function() masquer) {
     }
     if ((premiere == null || premiere.length > 1) &&
         _enteteCertain(text, lignes[i], sep) &&
-        _valeurEnClair(text, reste ??= masquer(), lignes, i, sep)) {
+        _valeurEnClair(
+            text, reste ??= _sansJetons(masquer()), lignes, i, sep)) {
       throw TableauAmbiguException(
         i + 2,
         premiere == null
@@ -248,6 +250,21 @@ void refuseTableauIrregulier(String text, String Function() masquer) {
     i++;
   }
 }
+
+/// Caractères (usage privé) qui remplacent, dans la copie rendue par `masquer`,
+/// un nom et une date de naissance masqués.
+const marqueNom = 0xE000;
+const marqueNaissance = 0xE001;
+final _marqueNom = String.fromCharCode(marqueNom);
+final _marqueNaissance = String.fromCharCode(marqueNaissance);
+
+/// Jeton déjà présent dans le texte soumis : il ne laisse rien en clair.
+final _jeton = RegExp(r'\[([A-Z_]+)_\d+(?:\.\d+)?\]', caseSensitive: false);
+
+String _sansJetons(String reste) => reste.replaceAllMapped(
+    _jeton,
+    (m) =>
+        (m[1]!.toUpperCase() == 'NOM' ? _marqueNom : ' ') * (m.end - m.start));
 
 bool _estColonneDePersonne(String n) =>
     _colonnesDeNoms.contains(n) || _colonnesDeNaissance.contains(n);
@@ -325,13 +342,33 @@ bool _valeurEnClair(
     final n = _normalise(text.substring(tete[k].start, tete[k].end));
     if (_estColonneDePersonne(n)) colonnes.add((k, n));
   }
+  // Cellule dont le contenu, hors titre, est entièrement masqué.
+  bool masquee(CelluleNom c) {
+    final brut = text.substring(c.start, c.end);
+    final mots = _mots(brut);
+    return _lettreOuChiffre.hasMatch(brut) &&
+        (mots.isEmpty || _jeton.hasMatch(brut) || !mots.every(_motOrdinaire)) &&
+        !_lettreOuChiffre
+            .hasMatch(reste.substring(c.start, c.end).replaceAll(_titre, ''));
+  }
+
   // Fiche à étiquettes (« Nom⇥Quenelle⏎Adresse⇥12 rue Basse⇥Vesoul ») et non
-  // tableau : chaque valeur est à droite de son étiquette.
+  // tableau : chaque valeur est à droite de son étiquette. Une étiquette
+  // inconnue (« Situation familiale ») se reconnaît à sa forme, quand la
+  // première ligne porte déjà une valeur masquée.
   final premiere =
       _cellules(text, lignes[i + 1].start, lignes[i + 1].end, sep) ?? const [];
+  final aDroite = [
+    for (final (k, _) in colonnes)
+      if (k + 1 < tete.length) tete[k + 1],
+  ];
   if (premiere.isNotEmpty &&
-      libelle(premiere.first) &&
-      colonnes.any((c) => c.$1 + 1 < tete.length && !libelle(tete[c.$1 + 1]))) {
+      aDroite.isNotEmpty &&
+      aDroite.every((c) => !libelle(c) || masquee(c)) &&
+      (libelle(premiere.first) ||
+          _etiquetteEnPhrase.hasMatch(
+                  text.substring(premiere.first.start, premiere.first.end)) &&
+              aDroite.any(masquee))) {
     for (final ligne in [tete, premiere]) {
       for (var k = 0; k + 1 < ligne.length; k++) {
         final n = _normalise(text.substring(ligne[k].start, ligne[k].end));
@@ -355,30 +392,89 @@ bool _valeurEnClair(
     final cellules = lues ?? [l];
     // Que des étiquettes (formulaire vide) : aucune valeur.
     if (cellules.every(libelle)) continue;
+    // Formule qui suit l'énumération : « Merci, Accueil ».
+    if (prose &&
+        _formule.hasMatch(text.substring(l.start, cellules.first.end))) {
+      break;
+    }
     final ecart = lues == null ? 0 : cellules.length - tete.length;
+    // Un nom d'un mot vaut pour une colonne, un nom complet aussi pour « Prénom ».
+    final prises = <CelluleNom>{};
+    var complet = false;
     for (final (k, n) in colonnes) {
       final de = lues == null ? 0 : (ecart < 0 ? k + ecart : k);
       final a = lues == null ? 0 : (ecart < 0 ? k : k + ecart);
+      if (complet && _colonnesDePrenom.contains(n)) continue;
       for (var c = de < 0 ? 0 : de; c <= a && c < cellules.length; c++) {
-        if (enClair(n, cellules[c])) return true;
+        final cellule = cellules[c];
+        // La valeur de la colonne est trouvée, et masquée : le reste de la ligne
+        // (« Vesoul », « asthénie ») n'est pas le sien. Une cellule en clair
+        // placée avant est jugée d'abord.
+        final marque =
+            _colonnesDeNoms.contains(n) ? _marqueNom : _marqueNaissance;
+        if (lues != null &&
+            reste.substring(cellule.start, cellule.end).contains(marque) &&
+            (marque == _marqueNaissance || masquee(cellule)) &&
+            prises.add(cellule)) {
+          complet = complet ||
+              marque == _marqueNom &&
+                  (_jeton.hasMatch(
+                          text.substring(cellule.start, cellule.end)) ||
+                      _mots(text.substring(cellule.start, cellule.end))
+                              .where((m) => !_civilites.contains(_normalise(m)))
+                              .length >
+                          1);
+          break;
+        }
+        if (_groupeNominal
+            .hasMatch(text.substring(cellule.start, cellule.end).trim())) {
+          continue;
+        }
+        if (enClair(n, cellule)) return true;
       }
     }
   }
   return false;
 }
 
+/// Étiquette de plusieurs mots : « Situation familiale », « Date d'entrée »,
+/// « N° de sécurité sociale ». Un nom a une capitale à son dernier mot.
+final _etiquetteEnPhrase = RegExp(
+    r"^\s*\p{Lu}[^\s]*\s(?:.*[\s'’])?\p{Ll}[\p{L}-]*\s*$",
+    unicode: true);
+
+/// Groupe nominal, jamais un nom : « Le médecin », « Cadre de santé »,
+/// « Préparé par ». Après une particule, un nom a une capitale.
+final _groupeNominal = RegExp(
+    r'^(?:(?:Le|La|Les)\s\p{Ll}+'
+    r"|\p{Lu}\p{Ll}+\s(?:(?:de|du|des|à|par)(?:\s\p{Ll}+)*|d['’]\p{Ll}+))$",
+    unicode: true);
+
+/// Début d'une ligne de politesse.
+final _formule =
+    RegExp(r'^\s*(?:merci|cordialement|bonjour)\b', caseSensitive: false);
+
+const _colonnesDePrenom = {'prenom', 'prenoms', 'firstname', 'givenname'};
+
+const _civilites = {
+  'mme', 'mlle', 'melle', 'mr', 'madame', 'mademoiselle', 'monsieur', //
+  ..._titres,
+};
+
 /// Étiquettes de fiche, en plus de [nomsCommunsSujet] ; même critère : aucune
 /// n'est un patronyme INSEE.
 const _etiquettes = {
-  'codepostal', 'fonction', 'imc', 'ipp', 'lit', 'mobile', 'nir', 'poids',
-  'portable', //
+  'albumine', 'apresmidi', 'codepostal', 'duree', 'emargement', 'etage',
+  'fonction', 'horaire', 'horaires', 'imc', 'ipp', 'lit', 'mobile',
+  'nationalite', 'nir', 'organisme', 'poids', 'portable', 'specialite', //
 };
 
 /// Étiquettes de fiche qui sont aussi des patronymes INSEE : elles n'écartent
 /// jamais une cellule seule, seulement une ligne faite d'étiquettes.
 const _etiquettesPatronymes = {
-  'age', 'chambre', 'docteur', 'lieu', 'mail', 'medecin', 'poste', 'sexe',
-  'taille', 'tel', 'ville', //
+  'age', 'cachet', 'chambre', 'docteur', 'heure', 'lien', 'lieu', 'mail', //
+  'matin', 'medecin', 'poste', 'qualite', 'sexe', 'soir', 'taille', 'tel', //
+  'ville', //
 };
 
 /// Vrai si [cellule] est une étiquette, vide, ou sans lettre.
@@ -398,8 +494,27 @@ bool _estLibelle(String cellule) {
 /// Titres laissés en clair devant un nom masqué (« Dr [NOM_1] »).
 const _titres = {'dr', 'docteur', 'pr', 'prof', 'professeur', 'me', 'mgr'};
 
+final _titre = RegExp(r'^\s*(?:dr|docteur|pr|prof|professeur|me|mgr)\b',
+    caseSensitive: false);
 final _lettre = RegExp(r'\p{L}', unicode: true);
+final _lettreOuChiffre = RegExp(r'[\p{L}\p{N}]', unicode: true);
 final _mot = RegExp(r"\p{L}[\p{L}\p{M}'’-]+", unicode: true);
+
+Iterable<String> _mots(String s) => _mot.allMatches(s).map((m) => m[0]!);
+
+/// Mot qui n'est jamais un nom : étiquette, sigle, mot outil, spécialité (aucun
+/// patronyme INSEE de plus de cinq lettres ne finit en « -logie »).
+bool _motOrdinaire(String mot) {
+  final n = _normalise(mot);
+  return _sansValeur.contains(n) ||
+      _colonnesDeNoms.contains(n) ||
+      _titres.contains(n) ||
+      nomsCommunsSujet.contains(n) ||
+      _etiquettes.contains(n) ||
+      n.length > 5 && n.endsWith('logie') ||
+      estMotNeutre(mot.toLowerCase()) ||
+      (mot == mot.toUpperCase() && NameDetector.estSigleExclu(mot));
+}
 
 /// Vrai si ce qui reste en clair dans une cellule peut être un nom. Un mot
 /// inconnu en est un : rien ne distingue « Quenelle » d'un mot rare, et le doute
@@ -417,16 +532,7 @@ bool _nomPossible(String reste, bool prose) {
       if (!_particules.contains(n)) return false;
       continue;
     }
-    if (_sansValeur.contains(n) ||
-        _colonnesDeNoms.contains(n) ||
-        _titres.contains(n) ||
-        nomsCommunsSujet.contains(n) ||
-        _etiquettes.contains(n) ||
-        estMotNeutre(mot.toLowerCase()) ||
-        (mot == mot.toUpperCase() && NameDetector.estSigleExclu(mot))) {
-      continue;
-    }
-    trouve = true;
+    if (!_motOrdinaire(mot)) trouve = true;
   }
   return trouve;
 }
