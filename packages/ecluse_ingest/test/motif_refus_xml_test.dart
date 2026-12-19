@@ -2,6 +2,7 @@ import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:ecluse_ingest/src/motif_refus.dart';
 import 'package:test/test.dart';
 
+import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
 /// P2-744 (suite de P2-733) : un `.docx` ou un `.odt` refusé parce que son
@@ -14,14 +15,16 @@ const _wNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const _tNs = 'urn:oasis:names:tc:opendocument:xmlns:text:1.0';
 
 IngestResult _docx(String xml) =>
-    ingestFile(buildStoredZip({'word/document.xml': xml}), filename: 'a.docx');
+    ingestFile(buildStoredZip({'word/document.xml': xml}),
+        filename: 'a.docx', formats: tousLesFormats);
 
 IngestResult _odt(String xml) => ingestFile(
     buildStoredZip({
       'mimetype': 'application/vnd.oasis.opendocument.text',
       'content.xml': xml,
     }),
-    filename: 'a.odt');
+    filename: 'a.odt',
+    formats: tousLesFormats);
 
 void main() {
   final formats = [

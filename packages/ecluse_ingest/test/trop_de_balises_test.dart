@@ -3,6 +3,7 @@ import 'package:ecluse_ingest/src/docx_xml.dart';
 import 'package:ecluse_ingest/src/motif_refus.dart';
 import 'package:test/test.dart';
 
+import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
 /// P2-755 (cause A de la mesure P2-748) : ni le plafond d'octets ni celui du
@@ -36,7 +37,8 @@ String _par(String t) => '<w:p><w:r><w:t>$t</w:t></w:r></w:p>';
 const _tp = '<text:p>Bonjour</text:p>';
 
 void _attendRefus(List<int> octets, String fichier, String message) {
-  final refus = ingestFile(octets, filename: fichier) as IngestRefused;
+  final refus = ingestFile(octets, filename: fichier, formats: tousLesFormats)
+      as IngestRefused;
   expect(refus.reason, message);
   expect(refus.code, refusArchiveTropDense);
   expect(motifRefusIngestion(refus), 'too_large');
@@ -86,14 +88,18 @@ void main() {
   // Le plafond compte toutes les balises, celles de l'enveloppe comprises.
   test('docx : lu au plafond, refusé une balise plus loin', () {
     final vides = maxSafeXmlTags - 4; // <w:document>, <w:body> et fermantes
-    expect(ingestFile(_docx('<w:p/>' * vides), filename: 'a.docx'),
+    expect(
+        ingestFile(_docx('<w:p/>' * vides),
+            filename: 'a.docx', formats: tousLesFormats),
         isA<IngestedText>());
     _attendRefus(_docx('<w:p/>' * (vides + 1)), 'a.docx', _refusDocx);
   });
 
   test('odt : lu au plafond, refusé une balise plus loin', () {
     final vides = maxSafeXmlTags - 6;
-    expect(ingestFile(_odt('<text:s/>' * vides), filename: 'a.odt'),
+    expect(
+        ingestFile(_odt('<text:s/>' * vides),
+            filename: 'a.odt', formats: tousLesFormats),
         isA<IngestedText>());
     _attendRefus(_odt('<text:s/>' * (vides + 1)), 'a.odt', _refusOdt);
   });
@@ -102,7 +108,8 @@ void main() {
     // 500 pages de 40 lignes, une mise en forme par ligne : 240 000 balises.
     final ligne = '<w:p><w:pPr><w:jc w:val="both"/></w:pPr><w:r><w:rPr><w:b/>'
         '</w:rPr><w:t>${'mot ' * 12}</w:t></w:r></w:p>';
-    final r = ingestFile(_docx(ligne * 20000), filename: 'a.docx');
+    final r = ingestFile(_docx(ligne * 20000),
+        filename: 'a.docx', formats: tousLesFormats);
     expect('\n'.allMatches((r as IngestedText).text).length, 20000);
   });
 }

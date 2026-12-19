@@ -1,0 +1,11 @@
+import 'package:ecluse_ingest/ecluse_ingest.dart';
+
+/// Tous les formats qu'Écluse sait lire, Word et LibreOffice compris.
+///
+/// Depuis P2-780, ces deux-là sont refusés par défaut : un test qui éprouve la
+/// lecture d'un `.docx` ou d'un `.odt` doit les activer, sinon un « attend un
+/// refus » resterait vert sans que le lecteur ait été appelé.
+const Set<IngestFormat> tousLesFormats = {
+  ...formatsParDefaut,
+  ...formatsBureautiques,
+};

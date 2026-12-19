@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:test/test.dart';
 
+import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
 /// Un octet du contenu modifié sans toucher à la somme de contrôle (CRC-32) de
@@ -40,17 +41,21 @@ void main() {
   });
 
   test('référence : le .docx et le .odt intacts sont lus', () {
-    expect(ingestFile(docx, filename: 'a.docx'), isA<IngestedText>());
-    expect(ingestFile(odt, filename: 'a.odt'), isA<IngestedText>());
+    expect(ingestFile(docx, filename: 'a.docx', formats: tousLesFormats),
+        isA<IngestedText>());
+    expect(ingestFile(odt, filename: 'a.odt', formats: tousLesFormats),
+        isA<IngestedText>());
   });
 
   test('.docx dont le contenu ne correspond plus au CRC : refusé', () {
-    final r = ingestFile(_altere(docx, 'Vasseur'), filename: 'a.docx');
+    final r = ingestFile(_altere(docx, 'Vasseur'),
+        filename: 'a.docx', formats: tousLesFormats);
     expect(r, isA<IngestRefused>(), reason: 'un texte altéré a été lu');
   });
 
   test('.odt dont le contenu ne correspond plus au CRC : refusé', () {
-    final r = ingestFile(_altere(odt, 'Vasseur'), filename: 'a.odt');
+    final r = ingestFile(_altere(odt, 'Vasseur'),
+        filename: 'a.odt', formats: tousLesFormats);
     expect(r, isA<IngestRefused>(), reason: 'un texte altéré a été lu');
   });
 }

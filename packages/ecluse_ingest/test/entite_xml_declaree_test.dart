@@ -1,6 +1,7 @@
 import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:test/test.dart';
 
+import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
 /// P2-733 (constat 2 de l'audit P2-729, règle 4) : une entité déclarée dans
@@ -15,24 +16,24 @@ const String _o = 'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:'
     'office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"';
 
 IngestResult _docx(String doctype, String texte) => ingestFile(
-      buildStoredZip({
-        'word/document.xml': '<?xml version="1.0"?>$doctype'
-            '<w:document $_w><w:body><w:p><w:r><w:t>$texte</w:t></w:r></w:p>'
-            '</w:body></w:document>',
-      }),
-      filename: 'f.docx',
-    );
+    buildStoredZip({
+      'word/document.xml': '<?xml version="1.0"?>$doctype'
+          '<w:document $_w><w:body><w:p><w:r><w:t>$texte</w:t></w:r></w:p>'
+          '</w:body></w:document>',
+    }),
+    filename: 'f.docx',
+    formats: tousLesFormats);
 
 IngestResult _odt(String doctype, String texte) => ingestFile(
-      buildStoredZip({
-        'mimetype': 'application/vnd.oasis.opendocument.text',
-        'content.xml': '<?xml version="1.0"?>$doctype'
-            '<office:document-content $_o><office:body><office:text>'
-            '<text:p>$texte</text:p>'
-            '</office:text></office:body></office:document-content>',
-      }),
-      filename: 'f.odt',
-    );
+    buildStoredZip({
+      'mimetype': 'application/vnd.oasis.opendocument.text',
+      'content.xml': '<?xml version="1.0"?>$doctype'
+          '<office:document-content $_o><office:body><office:text>'
+          '<text:p>$texte</text:p>'
+          '</office:text></office:body></office:document-content>',
+    }),
+    filename: 'f.odt',
+    formats: tousLesFormats);
 
 void main() {
   final formats = {'.docx': _docx, '.odt': _odt};

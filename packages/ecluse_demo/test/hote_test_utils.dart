@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:ecluse_demo/ecluse_demo.dart' as demo;
+import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:shelf/shelf.dart';
 
 /// [demo.buildHandler] dont les requêtes reçoivent l'en-tête `Host:
@@ -17,12 +18,14 @@ Handler buildHandler({
   required Directory webDirectory,
   demo.LlmCatalogue? llms,
   demo.LlmSettingsStore? settings,
+  Set<IngestFormat> formats = formatsParDefaut,
 }) {
   final handler = demo.buildHandler(
     redactService: redactService,
     webDirectory: webDirectory,
     llms: llms,
     settings: settings,
+    formats: formats,
   );
   return (Request request) => handler(request.headers.containsKey('host')
       ? request

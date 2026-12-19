@@ -1,6 +1,7 @@
 import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:test/test.dart';
 
+import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
 /// P2-670 (constat annexe de P2-663, règle 4) : un `word/document.xml`
@@ -32,10 +33,9 @@ const List<String> _canaris = [
   'suivie',
 ];
 
-IngestResult _ingere(String documentXml) => ingestFile(
-      buildStoredZip({'word/document.xml': documentXml}),
-      filename: 'f.docx',
-    );
+IngestResult _ingere(String documentXml) =>
+    ingestFile(buildStoredZip({'word/document.xml': documentXml}),
+        filename: 'f.docx', formats: tousLesFormats);
 
 void main() {
   test('témoin : le document sain est lu en entier', () {

@@ -3,6 +3,7 @@ import 'package:ecluse_ingest/src/refus_archive.dart';
 import 'package:ecluse_ingest/src/zip_guard.dart';
 import 'package:test/test.dart';
 
+import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
 /// P2-434 (audit de sécurité run-1) : les refus d'archive `.docx` et `.odt`
@@ -52,7 +53,8 @@ void main() {
         'word/document.xml': '<w:document/>',
         'VALEUR-FACTICE-0000.xml': 'x',
       }));
-      _sansTexteDException(ingestFile(zip, filename: 'a.docx'));
+      _sansTexteDException(
+          ingestFile(zip, filename: 'a.docx', formats: tousLesFormats));
     });
 
     test('somme de contrôle fausse : motif propre à Écluse conservé', () {
@@ -60,7 +62,7 @@ void main() {
           'word/document.xml', '<w:document>${'Jean ' * 40}</w:document>');
       // Un octet du flux compressé modifié : CRC incohérent ou flux illisible.
       final b = List<int>.of(zip)..[50] ^= 0x01;
-      final r = ingestFile(b, filename: 'a.docx');
+      final r = ingestFile(b, filename: 'a.docx', formats: tousLesFormats);
       if (r is IngestRefused) {
         for (final i in _interdits) {
           expect(r.reason, isNot(contains(i)), reason: r.reason);
@@ -76,7 +78,8 @@ void main() {
         'content.xml': '<x/>',
         'VALEUR-FACTICE-0000.xml': 'x',
       }));
-      _sansTexteDException(ingestFile(zip, filename: 'a.odt'));
+      _sansTexteDException(
+          ingestFile(zip, filename: 'a.odt', formats: tousLesFormats));
     });
 
     test('« content.xml » seul « chiffré » : refus fixe', () {
@@ -93,7 +96,8 @@ void main() {
           if (b[i + 2] == 1 && b[i + 3] == 2 && centraux++ == 1) b[i + 8] |= 1;
         }
       }
-      _sansTexteDException(ingestFile(b, filename: 'a.odt'));
+      _sansTexteDException(
+          ingestFile(b, filename: 'a.odt', formats: tousLesFormats));
     });
   });
 

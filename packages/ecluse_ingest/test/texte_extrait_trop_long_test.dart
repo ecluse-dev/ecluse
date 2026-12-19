@@ -5,6 +5,7 @@ import 'package:ecluse_ingest/src/odt_xml.dart';
 import 'package:ecluse_ingest/src/zip_guard.dart';
 import 'package:test/test.dart';
 
+import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
 /// P2-742 (constat 2 de la mesure P2-730) : seul le XML décompressé était
@@ -63,24 +64,27 @@ void main() {
       const cellule = '<w:tc><w:gridSpan w:val="64"/></w:tc>';
       _attendRefus(
           ingestFile(_docx('<w:tr>${cellule * (max ~/ 64 + 2)}</w:tr>'),
-              filename: 'a.docx'),
+              filename: 'a.docx', formats: tousLesFormats),
           _refusDocx);
     });
 
     test('un seul long paragraphe : refusé', () {
       _attendRefus(
-          ingestFile(_docx(_par('a' * max)), filename: 'a.docx'), _refusDocx);
+          ingestFile(_docx(_par('a' * max)),
+              filename: 'a.docx', formats: tousLesFormats),
+          _refusDocx);
     });
 
     test('texte long dans une cellule jamais vidée : refusé', () {
       _attendRefus(
           ingestFile(_docx('<w:tr><w:tc>${_par('a' * max)}</w:tc></w:tr>'),
-              filename: 'a.docx'),
+              filename: 'a.docx', formats: tousLesFormats),
           _refusDocx);
     });
 
     test('exactement au plafond : lu en entier', () {
-      final r = ingestFile(_docx(_par('a' * (max - 1))), filename: 'a.docx');
+      final r = ingestFile(_docx(_par('a' * (max - 1))),
+          filename: 'a.docx', formats: tousLesFormats);
       expect((r as IngestedText).text.length, max);
     });
   });
@@ -92,7 +96,8 @@ void main() {
     test('docx', () {
       final r = ingestFile(
           _docx('<w:tr><w:tc>${_par(t)}</w:tc></w:tr>${_par('Fin')}'),
-          filename: 'a.docx');
+          filename: 'a.docx',
+          formats: tousLesFormats);
       expect((r as IngestedText).text, '$t\nFin\n');
     });
 
@@ -100,7 +105,8 @@ void main() {
       final r = ingestFile(
           _odt('<table:table-row><table:table-cell><text:p>$t</text:p>'
               '</table:table-cell></table:table-row><text:p>Fin</text:p>'),
-          filename: 'a.odt');
+          filename: 'a.odt',
+          formats: tousLesFormats);
       expect((r as IngestedText).text, '$t\nFin\n');
     });
   });
@@ -109,19 +115,21 @@ void main() {
     test('cellules répétées : refusé', () {
       const cellule = '<table:table-cell table:number-columns-repeated="64"/>';
       _attendRefus(
-          ingestFile(_odt(cellule * (max ~/ 64 + 2)), filename: 'a.odt'),
+          ingestFile(_odt(cellule * (max ~/ 64 + 2)),
+              filename: 'a.odt', formats: tousLesFormats),
           _refusOdt);
     });
 
     test('un seul long paragraphe : refusé', () {
       _attendRefus(
-          ingestFile(_odt('<text:p>${'a' * max}</text:p>'), filename: 'a.odt'),
+          ingestFile(_odt('<text:p>${'a' * max}</text:p>'),
+              filename: 'a.odt', formats: tousLesFormats),
           _refusOdt);
     });
 
     test('exactement au plafond : lu en entier', () {
       final r = ingestFile(_odt('<text:p>${'a' * (max - 1)}</text:p>'),
-          filename: 'a.odt');
+          filename: 'a.odt', formats: tousLesFormats);
       expect((r as IngestedText).text.length, max);
     });
 
@@ -130,7 +138,8 @@ void main() {
           _odt('<text:p>Corps</text:p>',
               styles: '<style:header><text:p>${'a' * max}</text:p>'
                   '</style:header>'),
-          filename: 'a.odt') as IngestedText;
+          filename: 'a.odt',
+          formats: tousLesFormats) as IngestedText;
       expect(r.text, 'Corps\n');
       expect(r.warnings, contains('ignored_parts'));
     });

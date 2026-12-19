@@ -5,6 +5,7 @@ import 'package:ecluse_ingest/src/odt_xml.dart';
 import 'package:ecluse_ingest/src/zip_guard.dart';
 import 'package:test/test.dart';
 
+import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
 /// P2-763 (cause B de la mesure P2-759) : un `.docx` ou un `.odt` de 49 Mio de
@@ -36,7 +37,7 @@ String _par(String t) => '<w:p><w:r><w:t>$t</w:t></w:r></w:p>';
 String _parOdt(String t) => '<text:p>$t</text:p>';
 
 IngestRefused _refus(List<int> octets, String nom) =>
-    ingestFile(octets, filename: nom) as IngestRefused;
+    ingestFile(octets, filename: nom, formats: tousLesFormats) as IngestRefused;
 
 const _tropLongDocx = 'Fichier .docx refusé : le texte extrait dépasse la '
     'longueur maximale autorisée (document trop dense).';

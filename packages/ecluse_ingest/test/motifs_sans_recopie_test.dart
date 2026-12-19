@@ -15,6 +15,7 @@ import 'package:ecluse_ingest/src/pdf/pdf_text_source.dart';
 import 'package:ecluse_ingest/src/refus_archive.dart';
 import 'package:test/test.dart';
 
+import 'support/formats.dart';
 import 'support/pdf_construction.dart';
 import 'zip_test_utils.dart';
 
@@ -42,7 +43,8 @@ _Cas _cas(String extrait, IngestResult Function() lire, {String? code}) =>
 /// doit le porter aussi.
 IngestResult _fichier(List<int> octets, String extension) {
   _porteLeMarqueur(octets);
-  return ingestFile(octets, filename: 'Dossier $_m.$extension');
+  return ingestFile(octets,
+      filename: 'Dossier $_m.$extension', formats: tousLesFormats);
 }
 
 void _porteLeMarqueur(List<int> octets) =>
