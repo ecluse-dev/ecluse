@@ -851,7 +851,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-781 | code | Formats en option, étape T2 de la spec P2-777 : page de démo (sélecteur, phrase de dépôt, mention des formats activés) (décision 200) | P2-780 | PR ouverte |
 | P2-782 | doc | Formats en option, étape T3 de la spec P2-777 : aucun document ne présente plus docx ou odt comme lus par défaut (décision 200) | P2-780 | fusionnée |
 | P2-783 | code | Adresses dictées en toutes lettres (« douze rue des lilas soixante-dix mille vesoul ») masquées comme les adresses chiffrées (mesure P2-768 : 88 % en clair) (décision 200) | P2-768 | à faire |
-| P2-784 | doc | LIMITES.md : chiffres de la dictée rejoués après P2-776 (e-mail dicté) et P2-780 (formats en option) ; sur-masquage connu de « point » dicté comme ponctuation (décision 201) | P2-776 | à faire |
+| P2-784 | doc | LIMITES.md : chiffres de la dictée rejoués après P2-776 (e-mail dicté) et P2-780 (formats en option) ; sur-masquage connu de « point » dicté comme ponctuation (décision 201) | P2-776 | fusionnée |
 | P2-785 | mesure | Audit de fuites de l'ingestion après P2-780 : message de refus d'un format non activé, journal d'audit, serveur de démo (nom de fichier, extrait, métadonnées) (décision 202) | P2-780 | PR ouverte |
 | P2-786 | mesure | Temps de traitement après les règles dictées (P2-776, P2-783) : démo 50 pages et corpus de 1 000 documents (seed 42), comparé à P2-764 (décision 202) | P2-776 | PR ouverte |
 | P2-787 | code | Ingestion : refuser un `.odt` au XML coupé ou mal emboîté, comme un `.docx` (règle 4 ; défaut mesuré par P2-785 : 171 fichiers sur 200 perdent du texte sans avertissement) (décision 203) | P2-785 | à faire |
