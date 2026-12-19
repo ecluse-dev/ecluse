@@ -27,7 +27,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   1 500 copies abîmées, mesure P2-28) ; un octet altéré dans le texte d'une
   page n'est pas détecté. Voir [PDF abîmés](#pdf-abîmés--pages-perdues-p2-28) et
   [archives](#intégrité-des-archives-docx-et-odt-p2-27).
-- **En-têtes, pieds de page, notes et commentaires** de `.docx` et `.odt` :
+- **Word et LibreOffice Writer** (`.docx`, `.odt`) : refusés avec un motif tant que
+  l'application ne les active pas. Par défaut, seuls le texte et le PDF à texte natif
+  sont lus. Les tableurs (`.xlsx`, `.ods`) sont toujours refusés. Voir
+  [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
+- **En-têtes, pieds de page, notes et commentaires** de `.docx` et `.odt` activés :
   non lus, signalés par `ignored_parts`. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance) et
   [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
 - **Dictée vocale** : absente. Voir [§ 6](#6-hors-périmètre-v0) et les chiffres de la mesure sur texte dicté synthétique : [Texte dicté, P2-768](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194).
@@ -153,8 +157,9 @@ contient sont couverts par ce renvoi.
    l'étiquette FINESS ; à clé invalide ou corses, ils ne sont pas détectés),
    les lieux isolés sans structure d'adresse (« reçu à Nantes »).
 3. **Fichiers** : `.txt`, `.md`, `.csv`, `.tsv`, `.json`, `.html`/`.htm` et
-   `.xml` (lus comme du texte brut, UTF-8 strict, P2-67), `.docx`, `.odt` et
-   `.pdf` **à texte natif** (voir § 4). Les images, les scans, les PDF-image et le manuscrit
+   `.xml` (lus comme du texte brut, UTF-8 strict, P2-67) et `.pdf` **à texte
+   natif** sont lus par défaut ; `.docx` et `.odt` seulement si l'application
+   les **active** (P2-780, voir § 4). Les images, les scans, les PDF-image et le manuscrit
    sont **refusés explicitement** — jamais lus à moitié. Les en-têtes, pieds de page, notes et commentaires de
    `.docx`/`.odt` ne sont pas lus (avertissement `ignored_parts`).
 4. **Sur-masquage possible** : en cas de doute, Écluse masque. Un mot
@@ -248,8 +253,9 @@ l'établissement, l'IBAN ou le secret voisin, décision 45),
 domaines internationalisés (IDN), et toute adresse coupée par un saut de
 ligne ou un trait d'union de césure.
 
-**Fichiers : contenus non lus.** `.docx` et `.odt` ne sont lus que dans leur
-corps (`word/document.xml`, `content.xml`). Les **en-têtes, pieds de page,
+**Fichiers : contenus non lus.** Quand l'application les active (§ 4), `.docx`
+et `.odt` ne sont lus que dans leur corps (`word/document.xml`, `content.xml`).
+Les **en-têtes, pieds de page,
 notes de bas de page et de fin, commentaires** (docx) et les **en-têtes et
 pieds de page** (odt) ne sont ni extraits ni masqués ; quand ils contiennent
 du texte, l'ingestion le signale par l'avertissement `ignored_parts`. Un
@@ -825,9 +831,19 @@ le mainteneur le juge prioritaire.
 
 ## 4. Fichiers pris en charge (`ecluse_ingest`)
 
-Sont ingérés : `.txt`, `.md`, `.csv`, `.tsv`, `.json`, `.html`/`.htm` et `.xml`
+Sont ingérés par défaut : `.txt`, `.md`, `.csv`, `.tsv`, `.json`, `.html`/`.htm` et `.xml`
 (lus comme du **texte brut** : UTF-8 strict, sans rendu, voir P2-67 en § 5.2.10),
-`.docx`, `.odt` et `.pdf` à texte natif. Tout autre format est refusé avec un motif.
+et `.pdf` à texte natif. Tout autre format est refusé avec un motif.
+
+**Word et LibreOffice Writer en option (P2-777, P2-780).** `.docx` et `.odt` ne sont lus que
+si l'application les demande, par le paramètre `formats` d'`ingestFile`
+(`{...formatsParDefaut, ...formatsBureautiques}`) ; la démo les active et l'écrit au démarrage.
+Sans cette demande, le fichier est refusé **avant toute lecture de ses octets**
+(`format_non_active`), et un refus journalisé porte le motif `unsupported_format`, le même que
+pour un format inconnu : le rapport DPO ne distingue donc pas les deux cas. `.xlsx` et `.ods`
+n'ont aucun lecteur : ils sont refusés (`format_non_traite`) quel que soit le réglage.
+Les limites de `.docx` et `.odt` décrites plus bas valent quand ces formats sont activés.
+Test : `formats_en_option_test.dart`.
 
 **PDF.** Un PDF n'est accepté que si Écluse peut affirmer que **tout son
 contenu informatif est du texte lu** ; sinon le document entier est refusé,
