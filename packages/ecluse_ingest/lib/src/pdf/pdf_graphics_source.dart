@@ -9,6 +9,7 @@ import 'package:pdf_graphics/pdf_graphics.dart';
 
 import '../zip_guard.dart';
 import 'pdf_executed_tokens.dart';
+import 'pdf_releves_octets.dart';
 import 'pdf_text_source.dart';
 import 'pdf_texte_taille_nulle.dart';
 
@@ -183,16 +184,6 @@ final class PdfMeasureWork {
   /// (P2-602, [PdfGraphicsTextSource.maxTokensPerDocument]).
   int documentTokens = 0;
 }
-
-/// Mode de rendu invisible (`3 Tr`), comme le fait la détection de scans de
-/// `pdf_graphics`.
-/// `/Nom Do` : dessin d'un XObject.
-final RegExp _doOperator = RegExp(r'/([^\s/<>\[\]()%]+)\s+Do(?![A-Za-z])');
-
-/// Opérateurs d'affichage de texte.
-final RegExp _showText = RegExp(r'(^|[\s\]\)>])(Tj|TJ)(?![A-Za-z])');
-
-final RegExp _invisibleText = RegExp(r'(^|[\s\]\)>])3\s+Tr(?![A-Za-z])');
 
 /// Objets examinés par la marche des espaces de couleur, dégradés et masques
 /// souples (P2-501), cumulés sur l'isolat. Compteur d'opérations pour les
@@ -594,8 +585,8 @@ final class _Open implements PdfOpenDocument {
       text: _extract(index),
       hasContent: content.any((b) => b > 0x20),
       hasImage: _drawsImage(page, content),
-      hasInvisibleText: _invisibleText.hasMatch(String.fromCharCodes(content)),
-      hasTextOperators: _showText.hasMatch(String.fromCharCodes(content)),
+      hasInvisibleText: montreTexteInvisible(content),
+      hasTextOperators: montreTexte(content),
       // P2-587 : après le budget de la page, vérifié par [_checkDecodedSize].
       hasZeroSizeText: showsZeroSizeText(_doc.cos, content, page.resources),
     );
@@ -624,9 +615,8 @@ final class _Open implements PdfOpenDocument {
     final cos = _doc.cos;
     final xObjects = cos.resolve(page.resources['XObject']);
     if (xObjects is CosDictionary) {
-      final source = String.fromCharCodes(content);
-      for (final m in _doOperator.allMatches(source)) {
-        final entry = xObjects[m.group(1)!];
+      for (final name in nomsDessines(content)) {
+        final entry = xObjects[name];
         if (entry == null) continue;
         final object = cos.resolve(entry);
         if (object is CosStream) {
@@ -3463,9 +3453,6 @@ bool _isLiteralKeyword(Uint8List bytes, int start, int len) {
 
 const List<String> _literalKeywords = ['true', 'false', 'null'];
 
-/// Caractères qui terminent un nom PDF : blancs et délimiteurs du lexique
-/// de `pdf_cos` (`CosLexer.isWhitespace`, `isDelimiter`).
-final RegExp _nameToken = RegExp(r'/([^\x00\t\n\x0C\r ()<>\[\]{}/%]*)');
 final RegExp _nameEscape = RegExp(r'#([0-9A-Fa-f]{2})');
 
 /// Parmi [keys], les noms qui apparaissent comme jeton `/Nom` dans l'un des
@@ -3475,14 +3462,23 @@ final RegExp _nameEscape = RegExp(r'#([0-9A-Fa-f]{2})');
 ///
 /// Un flux cité plusieurs fois (même liste d'octets) n'est relu qu'une fois :
 /// il ne cite pas d'autres noms la seconde fois (P2-546).
+///
+/// Un nom va du `/` au premier blanc ou délimiteur du lexique de `pdf_cos`
+/// ([_lexClass]). Cherché octet par octet, sans expression régulière
+/// (P2-766) : ce relevé est refait pour chaque famille de ressources.
 Set<String> namesUsedIn(List<Uint8List> content, Iterable<String> keys) {
   final wanted = keys.toSet();
   final found = <String>{};
   final read = Set<Uint8List>.identity();
   for (final part in content) {
     if (!read.add(part)) continue;
-    for (final m in _nameToken.allMatches(latin1.decode(part))) {
-      var name = m.group(1)!;
+    for (var i = 0; i < part.length; i++) {
+      if (part[i] != 0x2F) continue;
+      final start = i + 1;
+      while (i + 1 < part.length && _lexClass[part[i + 1]] == 0) {
+        i++;
+      }
+      var name = String.fromCharCodes(part, start, i + 1);
       if (name.contains('#')) {
         name = name.replaceAllMapped(_nameEscape,
             (e) => String.fromCharCode(int.parse(e.group(1)!, radix: 16)));
