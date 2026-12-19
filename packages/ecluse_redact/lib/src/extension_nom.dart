@@ -2,6 +2,10 @@ import 'dart:async';
 
 import 'package:ecluse_core/ecluse_core.dart';
 
+import 'heuristics/etablissement_keywords.dart';
+import 'heuristics/french_first_names.dart';
+import 'heuristics/mots_neutres.dart';
+import 'heuristics/verbes_conjugues.dart';
 import 'prolongation_particule.dart' show unionAdditive;
 
 /// Socle de l'extension d'un nom retenu par un mot de plus (P2-737, T2 de la
@@ -56,7 +60,9 @@ typedef RegleExtension = List<AjoutDeNom> Function(
 
 /// Règles actives en production : **aucune** (T2). Un contexte n'y entre que
 /// par une décision du mainteneur (spec N3), avec sa mesure et ses témoins.
-const Map<ContexteNom, RegleExtension> reglesDeProduction = {};
+const Map<ContexteNom, RegleExtension> reglesDeProduction = {
+  ContexteNom.k1: regleK1,
+};
 
 /// Clé de zone : le contexte donné est éteint dans cette zone (lecture « sans
 /// la règle »). Une zone, et non une variable statique : la détection est
@@ -208,9 +214,15 @@ List<DetectedEntity> etendreNoms(
   String texte,
   List<DetectedEntity> finales, {
   Map<ContexteNom, RegleExtension> regles = reglesDeProduction,
-  bool Function(String partie) partieAdmise = _aucunePartieAdmise,
+  bool Function(String partie)? partieAdmise,
 }) {
   if (regles.isEmpty) return finales;
+  // En production, N4 s'applique à chaque partie d'un mot à trait d'union ;
+  // une règle d'essai sans liste garde le refus par défaut du socle.
+  final admise = partieAdmise ??
+      (identical(regles, reglesDeProduction)
+          ? _partieAdmiseK1
+          : _aucunePartieAdmise);
   final temoin = Zone.current[_cleTemoin];
   var courantes = finales;
   for (final MapEntry(key: contexte, value: regle) in regles.entries) {
@@ -227,8 +239,8 @@ List<DetectedEntity> etendreNoms(
       if (a.entite < 0 || a.entite >= courantes.length) continue;
       final cible = courantes[a.entite];
       if (cible.type != EntityType.nom) continue;
-      final borne = borneAjout(texte, a.debut, a.fin, protegees,
-          partieAdmise: partieAdmise);
+      final borne =
+          borneAjout(texte, a.debut, a.fin, protegees, partieAdmise: admise);
       if (borne == null) continue;
       final (debut, fin) = borne;
       final nouvelle = _fusionne(texte, courantes, cible, debut, fin);
@@ -281,10 +293,458 @@ List<DetectedEntity> extensionNomAdditive(
   String texte,
   List<DetectedEntity> finales, {
   Map<ContexteNom, RegleExtension> regles = reglesDeProduction,
-  bool Function(String partie) partieAdmise = _aucunePartieAdmise,
+  bool Function(String partie)? partieAdmise,
 }) {
   final tete =
       etendreNoms(texte, finales, regles: regles, partieAdmise: partieAdmise);
   if (identical(tete, finales)) return finales;
   return unionAdditive(finales, tete);
+}
+
+// ---------------------------------------------------------------------------
+// Contexte K1 (P2-738, T3 de la spec P2-735) : le troisième mot d'un nom.
+// ---------------------------------------------------------------------------
+
+/// Copie de `NomMinusculesDetector._motsOutils` (privé ; ce fichier est le seul
+/// prévu par la fiche). Mots outils : jamais un patronyme.
+const Set<String> _outilsK1 = {
+  'le',
+  'la',
+  'les',
+  'l',
+  'un',
+  'une',
+  'des',
+  'de',
+  'du',
+  'd',
+  'au',
+  'aux',
+  'et',
+  'ou',
+  'ni',
+  'mais',
+  'donc',
+  'car',
+  'or',
+  'que',
+  'qui',
+  'quoi',
+  'dont',
+  'où',
+  'si',
+  'ne',
+  'pas',
+  'plus',
+  'très',
+  'bien',
+  'aussi',
+  'à',
+  'a',
+  'en',
+  'dans',
+  'sur',
+  'sous',
+  'par',
+  'pour',
+  'avec',
+  'sans',
+  'chez',
+  'vers',
+  'entre',
+  'depuis',
+  'pendant',
+  'avant',
+  'après',
+  'contre',
+  'est',
+  'sont',
+  'était',
+  'sera',
+  'été',
+  'être',
+  'avoir',
+  'ont',
+  'avait',
+  'va',
+  'vont',
+  'vient',
+  'viendra',
+  'fait',
+  'dit',
+  'peut',
+  'doit',
+  'veut',
+  'il',
+  'elle',
+  'ils',
+  'elles',
+  'on',
+  'nous',
+  'vous',
+  'je',
+  'tu',
+  'se',
+  'sa',
+  'son',
+  'ses',
+  'leur',
+  'leurs',
+  'ce',
+  'cet',
+  'cette',
+  'ces',
+  'notre',
+  'votre',
+  'mon',
+  'ma',
+  'mes',
+  'lui',
+  'y',
+  'tout',
+  'tous',
+  'toute',
+  'toutes',
+  'même',
+  'autre',
+  'directeur',
+  'directrice',
+  'demain',
+  'hier',
+  'aujourd',
+  'matin',
+  'soir',
+  'midi',
+};
+
+/// Copie de `NomMinusculesDetector._motsDeDossier` (privé). Mots d'usage d'un
+/// dossier, jours, mois, sigles, étiquettes de formulaire, qualificatifs de lieu.
+const Set<String> _dossierK1 = {
+  'soins',
+  'sortie',
+  'admission',
+  'suivi',
+  'transfert',
+  'liaison',
+  'medecine',
+  'chirurgie',
+  'psychiatrie',
+  'geriatrie',
+  'famille',
+  'synthese',
+  'consultation',
+  'hospitalisation',
+  'urgences',
+  'candidature',
+  'stage',
+  'subvention',
+  'annuelle',
+  'financement',
+  'region',
+  'prise',
+  'charge',
+  'retraite',
+  'complementaire',
+  'complet',
+  'complete',
+  'retenue',
+  'anonyme',
+  'patient',
+  'service',
+  'juridique',
+  'social',
+  'sociale',
+  'departemental',
+  'departementale',
+  'conseil',
+  'cadre',
+  'superieur',
+  'superieure',
+  'referent',
+  'referente',
+  'coordinatrice',
+  'coordinateur',
+  'psychologue',
+  'infirmiere',
+  'infirmier',
+  'tutelles',
+  'mensuel',
+  'mensuelle',
+  'primaire',
+  'adulte',
+  'local',
+  'locale',
+  'prochain',
+  'prochaine',
+  'dernier',
+  'derniere',
+  'lundi',
+  'mardi',
+  'mercredi',
+  'jeudi',
+  'vendredi',
+  'samedi',
+  'dimanche',
+  'janvier',
+  'fevrier',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'aout',
+  'septembre',
+  'octobre',
+  'novembre',
+  'decembre',
+  'matin',
+  'soir',
+  'apres',
+  'midi',
+  'mdph',
+  'caf',
+  'rsa',
+  'cpam',
+  'cmp',
+  'cmpp',
+  'spip',
+  'ars',
+  'ccas',
+  'esat',
+  'ime',
+  'sessad',
+  'udaf',
+  'pmi',
+  'aah',
+  'apa',
+  'cdapph',
+  'tel',
+  'telephone',
+  'portable',
+  'fixe',
+  'code',
+  'postal',
+  'date',
+  'naissance',
+  'adresse',
+  'mail',
+  'email',
+  'courriel',
+  'nir',
+  'nom',
+  'prenom',
+  'numero',
+  'ville',
+  'rue',
+  'iban',
+  'rpps',
+  'finess',
+  'nord',
+  'sud',
+  'est',
+  'ouest',
+  'centre',
+  'agglomeration',
+  'mairie',
+  'canton',
+  'thermes',
+};
+
+/// Étiquettes de formulaire, fonctions et proches qui ne s'ajoutent jamais à un
+/// nom (N4 ; liste de la sonde de #1153, formes sans accent). Elle ne retire
+/// rien au masquage de `main` : elle borne seulement ce que K1 ajoute.
+const Set<String> _structureK1 = {
+  'mobile', 'fax', 'gsm', 'rib', 'secu', 'insee', 'ipp', 'ddn', 'domicile', //
+  'contact', 'profession', 'matricule', 'allocataire', 'chambre', //
+  'commune', 'cp', 'mel', 'bic', 'siret', 'siren', 'tuteur', 'tutrice', //
+  'curateur', 'curatrice', 'mere', 'pere', 'fils', 'fille', 'frere', //
+  'soeur', 'epoux', 'epouse', 'conjoint', 'conjointe', 'compagnon', //
+  'compagne', 'medecin', 'aide', 'soignant', 'soignante', 'educateur', //
+  'educatrice', 'assistant', 'assistante', 'directeur', 'directrice', //
+  'responsable', 'voisin', 'voisine', 'ami', 'amie', 'enfant', 'parent', //
+  'parents', 'ville', 'hopital', 'clinique', 'residence', 'maison', //
+  // Types de voie (adresse sans numéro : « avenue des fleurs »).
+  'avenue', 'boulevard', 'chemin', 'impasse', 'allee', 'place', 'route', //
+  'quai', 'square', 'passage', 'cours', 'lotissement', 'chaussee', //
+  'faubourg', 'esplanade', 'villa', 'hameau', 'cite', 'av', 'bd', 'rte', //
+  'fbg', 'imp', 'sq', 'bis', 'ter', 'fr', 'cedex', //
+  // Mots des contextes K2 et K3 (« ep. », « née ») : jamais un troisième mot.
+  'ep', 'nee', 'veuve', 'vve', 'divorce', 'divorcee', //
+  // Sigles de structures et mots d'usage d'un dossier.
+  'ifsi', 'ehpad', 'chu', 'chr', 'ch', 'mas', 'fam', 'samsah', 'savs', //
+  'itep', 'ems', 'ssiad', 'spasad', 'urssaf', 'cpts', 'dac', 'cesu', //
+  'rapport', 'compte', 'rendu', 'bilan', 'note', 'courrier', 'courriel', //
+  'dossier', 'fiche', 'projet', 'plan', 'evaluation', 'entretien', //
+};
+
+/// Premiers mots (sans accent) des mots-clés d'établissement : un mot qui
+/// ouvre un établissement n'est pas un nom (« foyer », « institut »).
+final Set<String> _motsClesEtablissementK1 = {
+  for (final k in [
+    ...etablissementKeywords,
+    ...etablissementKeywordsMinuscules,
+    ...etablissementTypesDuSoin,
+    ...etablissementTypesNommes,
+    ...etablissementTypesNommesTitre,
+  ])
+    _plieK1(k.toLowerCase().split(RegExp(r"[\s'’]+")).first),
+};
+
+const Set<String> _civilitesK1 = {
+  'm', 'mme', 'mlle', 'monsieur', 'madame', 'mademoiselle', 'dr', //
+  'docteur', 'pr', 'professeur', 'me', 'mgr', 'prof', //
+};
+
+/// Marqueurs des contextes K2 et K3 : un nom qui se termine par l'un d'eux
+/// n'est pas un nom de deux mots pour K1.
+const Set<String> _marqueursAutresContextesK1 = {
+  'ep', 'epouse', 'nee', 'veuve', 'vve', //
+};
+
+const Set<String> _particulesK1 = {'de', 'du', 'des'};
+
+const Map<String, String> _accentsK1 = {
+  'à': 'a', 'â': 'a', 'ä': 'a', 'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', //
+  'î': 'i', 'ï': 'i', 'ô': 'o', 'ö': 'o', 'ù': 'u', 'û': 'u', 'ü': 'u', //
+  'ÿ': 'y', 'ç': 'c', 'œ': 'oe', 'æ': 'ae', 'ñ': 'n', //
+};
+
+String _plieK1(String mot) =>
+    mot.split('').map((c) => _accentsK1[c] ?? c).join();
+
+final RegExp _suffixeQualificatifK1 =
+    RegExp(r'(?:ée|ées|é|és|ante?s?|ive|ives|ifs?|inte|intes|ale|ales|aux)$');
+
+const Set<String> _adjectifsK1 = {
+  'pâle', 'vif', 'vive', 'clair', 'claire', 'foncé', 'sombre', 'net', //
+  'nette', 'sèche', 'sec', 'blanc', 'noir', 'rouge', 'vert', 'bleu', //
+  'jaune', 'gris', 'grise', 'beige', 'fine', 'fin', 'pur', 'pure', //
+};
+
+const String _bK1 = r'[ \u00a0\u202f]';
+
+/// Un mot : lettres, avec trait d'union ou apostrophe interne.
+final RegExp _motK1 = RegExp(r"\p{L}(?:[\p{L}'’-]*\p{L})?", unicode: true);
+
+/// Le texte qui précède le nom se termine par l'un des trois contextes de la
+/// spec (§ 4, tableau fermé), mots contigus, un seul blanc avant le nom.
+final RegExp _contexteK1 = RegExp(
+    "(?:^|[^\\p{L}\\p{N}'’-])(?:dossier${_bK1}de|à${_bK1}la${_bK1}demande${_bK1}de"
+    '|entretien${_bK1}avec)$_bK1\$',
+    unicode: true);
+
+/// Dernier mot d'un contexte, repris par `main` en tête du nom (capitales).
+final RegExp _teteDeContexteK1 = RegExp('^(?:de|avec)$_bK1');
+
+/// Un nom de deux mots exactement, séparés par un seul blanc.
+final RegExp _deuxMotsK1 =
+    RegExp('^(${_motK1.pattern})$_bK1(${_motK1.pattern})\$', unicode: true);
+
+/// N4 : le mot [mot] peut-il être ajouté à un nom ? Aucune liste ne retire un
+/// masquage de `main` (N11) ; elles bornent seulement l'ajout.
+bool _motAdmisK1(String mot) {
+  final bas = mot.toLowerCase();
+  final plie = _plieK1(bas);
+  if (plie.length < 2) return false;
+  if (_outilsK1.contains(plie) ||
+      _dossierK1.contains(plie) ||
+      _structureK1.contains(plie) ||
+      _civilitesK1.contains(plie) ||
+      _motsClesEtablissementK1.contains(plie) ||
+      estMotNeutre(bas) ||
+      estMotNeutre(plie) ||
+      estVerbeConjugue(bas) ||
+      estVerbeConjugue(plie) ||
+      _adjectifsK1.contains(bas) ||
+      _suffixeQualificatifK1.hasMatch(bas)) {
+    return false;
+  }
+  return true;
+}
+
+/// N4 pour un mot composé : chaque partie, prise seule (trait d'union), passe ;
+/// derrière une apostrophe, la partie qui précède n'est pas un mot outil
+/// (« l'hôpital », « d'accueil »).
+bool _partieAdmiseK1(String partie) => _motAdmisK1(partie);
+
+bool _motComposeAdmisK1(String mot) {
+  final parties = mot.split(RegExp(r"[-'’]"));
+  if (parties.length == 1) return _motAdmisK1(mot);
+  if (mot.contains("'") || mot.contains('’')) {
+    final tete = _plieK1(parties.first.toLowerCase());
+    if (_outilsK1.contains(tete)) return false;
+  }
+  return parties.every((p) => p.isNotEmpty && _motAdmisK1(p));
+}
+
+/// Règle K1 : derrière « dossier de », « à la demande de » ou « entretien
+/// avec », un NOM déjà retenu de **deux mots** reçoit un troisième mot (ou une
+/// particule et un mot : « nom prénom des nom »). Lit le résultat final, n'avance
+/// aucun curseur (N2). Les bornes N4 à N6 sont appliquées ensuite par
+/// [etendreNoms].
+///
+/// Casse : celle de `main` (texte sans majuscule ou sans minuscule). Le mot
+/// ajouté a la casse du nom : un nom en capitales n'étend qu'un texte sans
+/// minuscule, une valeur en minuscules qu'un mot en minuscules.
+///
+/// Hypothèse prudente (à vérifier par le mainteneur) : la particule + le mot qui
+/// la suit comptent comme **un seul** élément de nom (la spec dit « au plus un
+/// mot ajouté » et « nom + de / du / des + nom » ; les deux ne se lisent pas
+/// ensemble sans cette hypothèse).
+List<AjoutDeNom> regleK1(String texte, List<DetectedEntity> finales) {
+  final sortie = <AjoutDeNom>[];
+  final sansMinuscule = texte == texte.toUpperCase();
+  for (var i = 0; i < finales.length; i++) {
+    final e = finales[i];
+    if (e.type != EntityType.nom) continue;
+    final avant =
+        texte.substring(e.start > 40 ? e.start - 40 : 0, e.start).toLowerCase();
+    // En capitales, `main` retient le dernier mot du contexte avec le nom
+    // (« DE JULIEN CALDEIER ») : il est alors retiré de la valeur lue ici.
+    var nom = e.value;
+    if (!_contexteK1.hasMatch(avant)) {
+      final tete = _teteDeContexteK1.firstMatch(e.value.toLowerCase());
+      if (tete == null || !_contexteK1.hasMatch('$avant${tete[0]}')) {
+        continue;
+      }
+      nom = e.value.substring(tete.end);
+    }
+    final deux = _deuxMotsK1.firstMatch(nom);
+    if (deux == null) continue;
+    // « nom épouse » est le terrain de K2, pas de K1 (N10 : un contexte, une PR).
+    if (_marqueursAutresContextesK1.contains(_plieK1(deux[2]!.toLowerCase()))) {
+      continue;
+    }
+    final enMinuscules = nom == nom.toLowerCase();
+    final enCapitales = nom == nom.toUpperCase() && sansMinuscule;
+    if (!enMinuscules && !enCapitales) continue;
+    bool memeCasse(String m) =>
+        enMinuscules ? m == m.toLowerCase() : m == m.toUpperCase();
+
+    final debut = e.end + 1;
+    if (e.end >= texte.length || !_blanc(texte[e.end])) continue;
+    final m1 = _motK1.matchAsPrefix(texte, debut);
+    if (m1 == null || !memeCasse(m1[0]!)) continue;
+    final bas1 = _plieK1(m1[0]!.toLowerCase());
+    if (_particulesK1.contains(bas1)) {
+      // Particule + mot : « des varsaot ». Le mot qui suit est lui aussi admis.
+      if (m1.end >= texte.length || !_blanc(texte[m1.end])) continue;
+      final m2 = _motK1.matchAsPrefix(texte, m1.end + 1);
+      if (m2 == null || !memeCasse(m2[0]!) || !_motComposeAdmisK1(m2[0]!)) {
+        continue;
+      }
+      sortie.add(AjoutDeNom(i, debut, m2.end));
+      continue;
+    }
+    if (!_motComposeAdmisK1(m1[0]!)) continue;
+    // N4 : un prénom connu suivi d'un mot ouvre une autre personne.
+    if (frenchFirstNames.contains(bas1) &&
+        m1.end < texte.length &&
+        _blanc(texte[m1.end]) &&
+        _motK1.matchAsPrefix(texte, m1.end + 1) != null) {
+      continue;
+    }
+    sortie.add(AjoutDeNom(i, debut, m1.end));
+  }
+  return sortie;
 }
