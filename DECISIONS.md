@@ -2641,3 +2641,7 @@ restent révisables par le mainteneur.
     - Fusionnées : #1235 (P2-775, fichier trop long pour l'envoi refusé dès le dépôt), #1236 (P2-774, finitions de la page de démo).
     - #1232 (P2-769, téléphone dicté) : premier verdict « bloquant » (106 régressions : un nom, une adresse ou un code postal juste avant « Plus » perd son masquage ; un identifiant dicté après le téléphone est entamé). Reprise par l'agent C sur sa branche, en premier.
 
+199. **19 décembre, 15 h (décision du pilote, révisable).**
+    - #1227 (P2-740, contexte K3 de la spec P2-735) fusionnée après recalage : aucune régression, faux positifs au-dessus de 10 % dans neuf familles, acceptés comme pour K1 et K2 (décision 193). Les trois contextes de la spec sont sur main.
+    - P2-779 (agent A) : remesurer les trois fuites de noms et mettre LIMITES.md à jour.
+
