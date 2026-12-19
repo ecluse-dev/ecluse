@@ -318,6 +318,85 @@ void main() {
     });
   });
 
+  // Reprise de #1232 : la sonde a trouvé 106 phrases où le téléphone lu
+  // prenait la place d'une donnée masquée sans lui.
+  group('téléphone en « plus trente-trois » : rien de démasqué (P2-769)', () {
+    const numero = 'trente-trois six trente-neuf quatre-vingt-dix-huit '
+        'trente-trois quarante-cinq';
+
+    // Donnée collée devant « Plus » ou « PLUS », et les mots qui ne doivent
+    // jamais rester lisibles.
+    const voisines = {
+      'Mme Lambert': ['Lambert'],
+      'madame Lambert': ['Lambert'],
+      'Dr Lambert': ['Lambert'],
+      'famille Mercier': ['Mercier'],
+      'M. Mercier': ['Mercier'],
+      'Monsieur Mercier': ['Mercier'],
+      'Mme Lambert-Mercier': ['Lambert', 'Mercier'],
+      'Mme d’Arcourt': ['Arcourt'],
+      'Jeanne Lambert': ['Jeanne', 'Lambert'],
+      '12 rue des Lilas': ['rue', 'Lilas'],
+      '3 avenue Victor Hugo': ['avenue', 'Hugo'],
+      '25000 Besançon': ['25000', 'Besançon'],
+    };
+    for (final plus in ['Plus', 'PLUS', 'plus']) {
+      test('donnée devant « $plus » : masquée, et le numéro aussi', () async {
+        for (final MapEntry(key: donnee, value: mots) in voisines.entries) {
+          for (final lien in [' ', ' - ']) {
+            final t = 'téléphone $donnee$lien$plus $numero merci';
+            final r = await masque(t);
+            for (final m in [...mots, 'six', 'neuf', 'quarante']) {
+              expect(r.maskedText, isNot(contains(m)), reason: t);
+            }
+            expect(Ecluse.restore(r.maskedText, r.mapping), t);
+          }
+        }
+      });
+    }
+
+    test('phrase en capitales : le nom qui avale « PLUS » reste masqué',
+        () async {
+      final r = await masque(
+          'TÉLÉPHONE DE MME LAMBERT-MERCIER PLUS ${numero.toUpperCase()}');
+      for (final m in ['LAMBERT', 'MERCIER', 'SIX', 'NEUF', 'QUARANTE']) {
+        expect(r.maskedText, isNot(contains(m)));
+      }
+    });
+
+    test('identifiant dicté après le numéro : masqué lui aussi', () async {
+      final identifiants = [
+        nir,
+        rpps('1077588952'),
+        // FINESS synthétique à clé de Luhn valide.
+        '524328457',
+      ];
+      for (final lien in ['a', 'à', 'b', 'A']) {
+        for (final id in identifiants) {
+          final t = 'téléphone plus $numero $lien ${chiffreParChiffre(id)}';
+          final r = await masque(t);
+          expect(
+              r.maskedText,
+              'téléphone [TELEPHONE_1] $lien ${{
+                15: '[NIR_1]',
+                11: '[RPPS_1]',
+                9: '[FINESS_1]'
+              }[id.length]}');
+          expect(Ecluse.restore(r.maskedText, r.mapping), t);
+        }
+      }
+    });
+
+    test('libellé d\'un autre identifiant juste avant : type inchangé',
+        () async {
+      // Onze chiffres 331… à clé de Luhn valide : aussi la forme d'un +33.
+      final n = rpps('3312667708');
+      final r = await masque('téléphone du cabinet, rpps plus trente-trois '
+          '${chiffreParChiffre(n.substring(2))} merci');
+      expect(r.maskedText, 'téléphone du cabinet, rpps plus [RPPS_1] merci');
+    });
+  });
+
   group('le mot « code » n\'annonce pas un identifiant (P2-273)', () {
     // Mesuré par P2-270 : avec « code » parmi les mots-clés de validation
     // faible, un code d'accès dicté chiffre par chiffre est pris pour un

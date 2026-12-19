@@ -47,6 +47,9 @@ const int _kRecouvrement = 100;
 /// lectures confondues.
 const int _kBudgetChiffres = 8000;
 
+/// Caractères du texte gardés de chaque côté d'une suite dans la vue de travail.
+const int _kContexte = 80;
+
 /// Validations sans clé forte (Luhn seul : un faux accord sur dix) : une
 /// lecture ne les valide que derrière un mot-clé d'identifiant. NIR et IBAN
 /// (clé mod 97) n'en ont pas besoin.
@@ -331,6 +334,17 @@ bool _precedeParMotCleFaible(String text, int debut) {
   return _motCleFaible.hasMatch(_mot(text.substring(from, debut)));
 }
 
+/// « téléphone » ou « portable » dans ce qui précède, sans libellé d'un autre
+/// identifiant entre lui et la suite : « rpps plus trente-trois… » ne devient
+/// pas un téléphone (P2-769).
+final RegExp _annonceTelephone = RegExp(r'\b(?:telephone|portable)\b'
+    r'(?![^]*\b(?:nir|secu|securite sociale|rpps|iban|finess|siren|siret|adeli)\b)');
+
+bool _precedeParTelephone(String text, int debut) {
+  final from = debut > 60 ? debut - 60 : 0;
+  return _annonceTelephone.hasMatch(_mot(text.substring(from, debut)));
+}
+
 bool _precedeParMotCle(String text, int debut) {
   final from = debut > 48 ? debut - 48 : 0;
   final avant = _mot(text.substring(from, debut));
@@ -599,8 +613,13 @@ Future<List<DetectedEntity>> _detecterNombresDictes(
   final suites = _suitesDeMotsNombres(text);
   if (suites.isEmpty) return const [];
   final trouvees = <DetectedEntity>[];
+  final telephones = <DetectedEntity>[];
   for (final suite in suites) {
     final jetons = suite.jetons;
+    telephones.addAll(await _telephonesPlusTrenteTrois(
+        text,
+        jetons.length <= _kFenetre ? jetons : jetons.sublist(0, _kFenetre),
+        analyse));
     if (jetons.length <= _kFenetre) {
       trouvees.addAll(await _lireFenetre(text, jetons, analyse));
     } else {
@@ -614,20 +633,100 @@ Future<List<DetectedEntity>> _detecterNombresDictes(
       }
     }
   }
-  return trouvees;
+  return telephones.isEmpty
+      ? trouvees
+      : _avecTelephones(text, trouvees, telephones, analyse);
 }
+
+/// P2-769 : « plus trente-trois six… » derrière « téléphone » se lit « +336… ».
+/// Le « + » prend la place du « p » de « plus » : l'étendue ramenée au texte
+/// commence à ce mot. Liste vide si la suite n'a pas cette forme.
+Future<List<DetectedEntity>> _telephonesPlusTrenteTrois(
+  String text,
+  List<_Jeton> jetons,
+  Future<List<DetectedEntity>> Function(String vue) analyse,
+) async {
+  final debutSuite = jetons.first.debut;
+  if (!_commenceParTrenteTrois(jetons) ||
+      !_precedeParTelephone(text, debutSuite)) {
+    return const [];
+  }
+  final ctxD = debutSuite > _kContexte ? debutSuite - _kContexte : 0;
+  final avant = text.substring(ctxD, debutSuite);
+  final plus = _plusDicte.firstMatch(avant);
+  if (plus == null) return const [];
+  return _validerLectures(
+      text, jetons, '${avant.substring(0, plus.start)}+', ctxD, true, analyse,
+      types: const {EntityType.telephone});
+}
+
+/// Ajoute [telephones] à [dictees] sans rien démasquer (reprise de #1232).
+///
+/// Pourquoi : le téléphone commence à « plus », un mot qu'une donnée voisine
+/// peut déjà couvrir (« Mme Lambert Plus » lu comme un nom). Plus long, il
+/// gagnait le chevauchement et la voisine, abandonnée, sortait en clair. On
+/// calcule donc ce qui est masqué **sans** lui : ce qu'il contient en entier
+/// lui cède la place (le même numéro lu comme SIREN, par exemple) ; ce qui
+/// dépasse garde son étendue, et le téléphone est rogné autour.
+Future<List<DetectedEntity>> _avecTelephones(
+  String text,
+  List<DetectedEntity> dictees,
+  List<DetectedEntity> telephones,
+  Future<List<DetectedEntity>> Function(String vue) analyse,
+) async {
+  final (vue, positions) = _vueDeDetection(text);
+  final sansTelephone = resolveOverlaps([
+    for (final e in await analyse(vue))
+      if (positions == null)
+        e
+      else
+        _auxBornes(e, text, positions[e.start], positions[e.end - 1] + 1),
+    ...dictees,
+  ]);
+  final ajoutes = <DetectedEntity>[];
+  for (final t in telephones) {
+    var debut = t.start;
+    var fin = t.end;
+    for (final e in sansTelephone) {
+      if (e.end <= debut || e.start >= fin) continue;
+      if (e.start >= t.start && e.end <= t.end) continue;
+      if (e.start < t.start) debut = e.end;
+      if (e.end > t.end) fin = e.start;
+    }
+    while (debut < fin && _estSeparateur(text.codeUnitAt(debut))) {
+      debut++;
+    }
+    while (fin > debut && _estSeparateur(text.codeUnitAt(fin - 1))) {
+      fin--;
+    }
+    if (debut < fin) ajoutes.add(_auxBornes(t, text, debut, fin));
+  }
+  return [
+    for (final d in dictees)
+      if (!ajoutes.any((t) => d.start >= t.start && d.end <= t.end)) d,
+    ...ajoutes,
+  ];
+}
+
+/// [e] avec une autre étendue dans [text].
+DetectedEntity _auxBornes(DetectedEntity e, String text, int debut, int fin) =>
+    DetectedEntity(
+      type: e.type,
+      start: debut,
+      end: fin,
+      value: text.substring(debut, fin),
+      confidence: e.confidence,
+      tier: e.tier,
+      provenance: e.provenance,
+    );
 
 Future<List<DetectedEntity>> _lireFenetre(
   String text,
   List<_Jeton> jetons,
   Future<List<DetectedEntity>> Function(String vue) analyse,
 ) async {
-  const contexte = 80;
   final debutSuite = jetons.first.debut;
-  final finSuite = jetons.last.fin;
-  final ctxD = debutSuite > contexte ? debutSuite - contexte : 0;
-  final ctxF =
-      finSuite + contexte < text.length ? finSuite + contexte : text.length;
+  final ctxD = debutSuite > _kContexte ? debutSuite - _kContexte : 0;
   // « FR » dicté puis les chiffres de l'IBAN : le détecteur attend « FR » collé
   // aux chiffres ; l'espace est retirée de la vue de travail seulement.
   var avant = text.substring(ctxD, debutSuite);
@@ -635,40 +734,27 @@ Future<List<DetectedEntity>> _lireFenetre(
   if (collee != null) {
     avant = avant.substring(0, collee.end - collee.group(1)!.length);
   }
-  final apres = text.substring(finSuite, ctxF);
   final motCle = _precedeParMotCleFaible(text, debutSuite);
-
-  // P2-769 : « plus trente-trois six… » derrière « téléphone » se lit « +336… ».
-  // Le « + » prend la place du « p » de « plus » : l'étendue ramenée au texte
-  // commence donc à ce mot. Cette lecture est essayée d'abord ; si elle ne
-  // valide rien, la lecture ordinaire ci-dessous reste celle d'avant.
-  if (motCle && _commenceParTrenteTrois(jetons)) {
-    final plus = _plusDicte.firstMatch(avant);
-    if (plus != null) {
-      final lue = await _validerLectures(text, jetons,
-          '${avant.substring(0, plus.start)}+', apres, ctxD, motCle, analyse,
-          types: const {EntityType.telephone});
-      if (lue.isNotEmpty) return lue;
-    }
-  }
-  return _validerLectures(text, jetons, avant, apres, ctxD, motCle, analyse);
+  return _validerLectures(text, jetons, avant, ctxD, motCle, analyse);
 }
 
 /// Rend les entités de la première lecture de [jetons] qu'un détecteur valide
-/// (type dans [types]) dans la vue « [avant] + chiffres + [apres] », ramenées au
-/// texte d'origine ; liste vide si aucune. [ctxD] : position de [avant] dans
-/// [text]. [motCle] : un mot-clé autorise les validations faibles.
+/// (type dans [types]) dans la vue « [avant] + chiffres + suite du texte »,
+/// ramenées au texte d'origine ; liste vide si aucune. [ctxD] : position de
+/// [avant] dans [text]. [motCle] : un mot-clé autorise les validations faibles.
 Future<List<DetectedEntity>> _validerLectures(
   String text,
   List<_Jeton> jetons,
   String avant,
-  String apres,
   int ctxD,
   bool motCle,
   Future<List<DetectedEntity>> Function(String vue) analyse, {
   Set<EntityType> types = _typesValidants,
 }) async {
   final finSuite = jetons.last.fin;
+  final ctxF =
+      finSuite + _kContexte < text.length ? finSuite + _kContexte : text.length;
+  final apres = text.substring(finSuite, ctxF);
 
   // Budget de chiffres : moins de lectures quand la suite est longue.
   final budget = _kBudgetChiffres ~/ (jetons.length * 2 + 1);
