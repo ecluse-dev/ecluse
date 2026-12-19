@@ -340,6 +340,9 @@ bool _precedeParMotCleFaible(String text, int debut) {
 final RegExp _annonceTelephone = RegExp(r'\b(?:telephone|portable)\b'
     r'(?![^]*\b(?:nir|secu|securite sociale|rpps|iban|finess|siren|siret|adeli)\b)');
 
+/// « téléphone » ou « portable » collé à « plus » : aucun mot entre les deux.
+final RegExp _telephoneColle = RegExp(r'\b(?:telephone|portable)[^a-z0-9]*$');
+
 bool _precedeParTelephone(String text, int debut) {
   final from = debut > 60 ? debut - 60 : 0;
   return _annonceTelephone.hasMatch(_mot(text.substring(from, debut)));
@@ -641,6 +644,13 @@ Future<List<DetectedEntity>> _detecterNombresDictes(
 /// P2-769 : « plus trente-trois six… » derrière « téléphone » se lit « +336… ».
 /// Le « + » prend la place du « p » de « plus » : l'étendue ramenée au texte
 /// commence à ce mot. Liste vide si la suite n'a pas cette forme.
+///
+/// Majuscules (reprise de #1232) : « Plus » peut être lu plus tard comme la fin
+/// d'un nom (« patient Nguyen Plus »), par des règles que ce fichier ne voit
+/// pas ; le prendre ferait sortir ce nom en clair. Quand un mot sépare
+/// « téléphone » de « Plus », le téléphone commence donc après lui. Et si le
+/// numéro lui-même porte une majuscule (« NGUYEN PLUS TRENTE-TROIS… »), un nom
+/// peut mordre sur ses mots : la lecture d'avant est gardée.
 Future<List<DetectedEntity>> _telephonesPlusTrenteTrois(
   String text,
   List<_Jeton> jetons,
@@ -655,10 +665,21 @@ Future<List<DetectedEntity>> _telephonesPlusTrenteTrois(
   final avant = text.substring(ctxD, debutSuite);
   final plus = _plusDicte.firstMatch(avant);
   if (plus == null) return const [];
-  return _validerLectures(
+  final colle = _telephoneColle.hasMatch(_mot(avant.substring(0, plus.start)));
+  if (!colle && _aUneMajuscule(text.substring(debutSuite, jetons.last.fin))) {
+    return const [];
+  }
+  final lus = await _validerLectures(
       text, jetons, '${avant.substring(0, plus.start)}+', ctxD, true, analyse,
       types: const {EntityType.telephone});
+  if (colle || !_aUneMajuscule(plus[0]!)) return lus;
+  return [
+    for (final t in lus)
+      if (t.start < debutSuite) _auxBornes(t, text, debutSuite, t.end) else t
+  ];
 }
+
+bool _aUneMajuscule(String s) => s != s.toLowerCase();
 
 /// Ajoute [telephones] à [dictees] sans rien démasquer (reprise de #1232).
 ///

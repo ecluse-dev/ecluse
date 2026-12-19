@@ -357,10 +357,29 @@ void main() {
 
     test('phrase en capitales : le nom qui avale « PLUS » reste masqué',
         () async {
+      // Le numéro reste lu comme avant P2-769 : un nom peut mordre dessus.
       final r = await masque(
           'TÉLÉPHONE DE MME LAMBERT-MERCIER PLUS ${numero.toUpperCase()}');
-      for (final m in ['LAMBERT', 'MERCIER', 'SIX', 'NEUF', 'QUARANTE']) {
+      for (final m in ['LAMBERT', 'MERCIER']) {
         expect(r.maskedText, isNot(contains(m)));
+      }
+      // Sans nom entre les deux, le numéro est lu.
+      final seul = await masque('TÉLÉPHONE : PLUS ${numero.toUpperCase()}');
+      expect(seul.maskedText, 'TÉLÉPHONE : [TELEPHONE_1]');
+    });
+
+    test('nom ajouté par une règle plus tardive : toujours masqué', () async {
+      // « Nguyen Plus » n'est lu comme un nom qu'après les nombres dictés.
+      for (final t in [
+        'téléphone patient Nguyen Plus $numero',
+        'téléphone patient Diallo PLUS $numero merci',
+        'téléphone Mme Lambert / Benali Plus $numero',
+      ]) {
+        final r = await masque(t);
+        for (final m in ['Nguyen', 'Diallo', 'Lambert', 'Benali', 'quarante']) {
+          expect(r.maskedText, isNot(contains(m)), reason: t);
+        }
+        expect(Ecluse.restore(r.maskedText, r.mapping), t);
       }
     });
 
