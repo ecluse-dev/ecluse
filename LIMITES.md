@@ -5348,7 +5348,7 @@ blancs est dans une détection, quel qu'en soit le type ; « caractères en clai
 pour imiter la **forme** d'une transcription : mots à la place des chiffres, minuscules, pas de ponctuation, noms réécrits
 phonétiquement. Un vrai transcripteur fait d'autres erreurs, que personne n'a mesurées. Toutes les données sont inventées (téléphones des
 plages ARCEP réservées à la fiction, NIR à clé calculée, domaine `example.org`). Un modèle de phrase par contexte : ordre de grandeur, pas un
-taux sur de vrais textes. Deux graines jouées (42 et 7) : mêmes nombres d'entités couvertes, taux de caractères en clair à 3 points près. Rejeu de P2-770 sur `main` à `938afec` (graine 42) : tous les chiffres du tableau ci-dessous sont retrouvés à l'identique.
+taux sur de vrais textes. Deux graines jouées (42 et 7) : mêmes nombres d'entités couvertes, taux de caractères en clair à 3 points près. Rejeu de P2-770 sur `main` à `938afec` (graine 42) : tous les chiffres du tableau ci-dessous sont retrouvés à l'identique. **Rejeu de P2-784 sur `main` à `64b9d12`** (après P2-776, e-mail dicté, et P2-780, formats en option ; graine 42, même commande) : **les sept lignes du tableau sont encore identiques**, chiffre pour chiffre. Ni P2-776 ni P2-780 n'ont changé ces familles. Le seul changement porte sur l'e-mail dicté avec le mot « point » écrit, hors de ce tableau (voir « E-mail dicté » plus bas).
 
 | Famille (120 cas chacune) | Entités entièrement couvertes | Caractères en clair | Documents avec un caractère en clair | Signalés « à vérifier » |
 |---|---|---|---|---|
@@ -5386,15 +5386,52 @@ intact, que le nom soit mal écrit ou bien écrit : **l'orthographe n'est pas le
 nom mal écrit (les 3 manques sont dans « je suis Prénom X ») et à 96 / 96 avec le nom bien écrit. L'avertissement de P2-310 ne vise que les
 mots des quatre listes d'exclusion : il ne s'applique pas ici.
 
-**E-mail sans ponctuation : pire cas du générateur, pas une mesure de ce que produirait un transcripteur.** « nadia.benali@example.org »
-devenu « nadia benali@example org » : seule la partie « nadia benali » est masquée, `@example org` reste (0 / 80 couverts, 48,2 % en clair). Un
-vrai transcripteur garde en général le point : ne pas lire ce chiffre comme un taux de fuite réel. Le cas est repris par P2-771.
+**E-mail dicté : couvert quand le point est gardé ou écrit « point », pas quand il est perdu (P2-771, P2-776).** Chemin mesuré :
+`Ecluse.redact(texte)` sans option, graine 42, 120 e-mails inventés par forme (domaine `example.org`). Rejeu : `bash bench/mesure_dictee_p2768.sh 42`
+construit les trois corpus `email_point_*` dans `bench/transcrit/` ; la mesure de chacun se fait avec
+`cd packages/ecluse_redact && dart run bin/run_redact_bench.dart --confiance ../../bench/transcrit/corpus_dictee_<famille>.jsonl ../../bench/transcrit/pred_dictee_<famille>.jsonl`
+puis `python3 bench/rappel_structurel.py --fuite --corpus <corpus> --pred <pred>`.
+
+| Façon de transcrire le point | Exemple | Couverts avant P2-776 (`863ca3f`) | Couverts sur `main` (`64b9d12`) | Caractères en clair sur `main` |
+|---|---|---|---|---|
+| point gardé | « nadia.benali@example.org » | 120 / 120 | 120 / 120 | 0,0 % |
+| point écrit « point » | « nadia point benali arobase example point org » | 0 / 120 (55,7 % en clair) | **120 / 120** | **0,0 %** |
+| point perdu | « nadia benali@example org » | 0 / 120 | **0 / 120** | **48,5 %** |
+
+Le « 0 / 80, 48,2 % » du tableau ci-dessus est la même forme « point perdu », sur d'autres phrases (famille « sans ponctuation »). **Cette forme
+reste en clair, sans avertissement** : « nadia benali » est masqué, `@example org` ne l'est pas. Réserves : aucune vraie transcription essayée ; un
+seul domaine ; la règle de P2-776 exige la forme complète (au moins un « point » avant « arobase », puis « point » et une extension) et ne lit
+pas « nadia benali arobase example point org », « at », « tiret » ni « souligné » (voir la description de la PR #1237). **Une adresse dictée peut recevoir
+plusieurs jetons** (`[NOM_1] [EMAIL_1] [NOM_1.2] [EMAIL_2]`) : la restauration est exacte, mais le LLM lit moins bien l'adresse.
+
+**« point » dicté comme ponctuation : des mots voisins sont masqués en trop (sur-masquage, pas une fuite).** La règle de P2-776 prend jusqu'à
+cinq « point » avant « arobase » : quand le « point » dicté est la fin d'une phrase, le dernier mot de cette phrase est avalé par l'adresse.
+Chemin mesuré : `Ecluse.redact(texte)` sans option, graine 42, 30 phrases par position (10 étiquettes de formulaire, 10 jours, 10 sigles),
+rejeu : `bash bench/mesure_point_ponctuation_p2784.sh 42`. « Masqué à tort » = au moins un caractère du mot voisin est dans une détection, quel qu'en soit le type.
+
+| Position du mot voisin | Masqué à tort avant P2-776 (`863ca3f`) | Masqué à tort sur `main` (`64b9d12`) | Dont sur `main` : étiquettes, jours, sigles |
+|---|---|---|---|
+| avant l'adresse (« tel point nadia point benali arobase example point org ») | 6 / 30 | **30 / 30** | 10 / 10, 10 / 10, 10 / 10 |
+| après l'adresse en `.org` (« … example point org point lundi rappeler ») | 6 / 30 | 6 / 30 | 0 / 10, 0 / 10, 6 / 10 |
+| après l'adresse en `.ch`, extension hors liste `fr, com, org, net, eu` | 28 / 30 | 30 / 30 | 10 / 10, 10 / 10, 10 / 10 |
+
+Lecture : **avant l'adresse, tout mot placé juste avant un « point » dicté disparaît** (30 / 30, contre 6 / 30 avant P2-776 : les 24 cas nouveaux
+sont masqués en type `email`, donc dus à la règle d'e-mail dicté). Après une adresse en `.org`, aucun changement ; les 6 sigles masqués le sont par le détecteur
+d'établissement, déjà avant P2-776. Après une extension hors liste, le mot suivant est aussi avalé ; il l'était déjà 28 fois sur 30 (par le détecteur d'établissement), la règle d'e-mail dicté n'en ajoute que 2. Le mainteneur a accepté ce sur-masquage (décision 201, principe 0 : en cas de doute, masquer). **Le prix** : le LLM reçoit une phrase
+amputée d'un mot (« le patient va [EMAIL_1] »). Réserves : une seule forme de phrase par position, 30 mots choisis à la main, aucune vraie
+transcription ; la mesure compte les mots masqués, pas leur effet sur la réponse du LLM.
 
 **NIR dicté : rien en clair** (120 / 120 aux trois façons de dicter), cohérent avec P2-267.
 
 **Voisins observés (hors fiche, non mesurés).** Dans « madame lambert appelez le zéro six… » et « madame lambert habite cent treize
 impasse… », le masque de nom en minuscules **absorbe les mots qui suivent** (« appelez le zéro », « habite cent » disparaissent dans
 `[NOM_1]`) : sur-masquage, et le reste du numéro ou de l'adresse dicté reste en clair. À mesurer avant d'en tirer une conséquence.
+
+**Formats de fichier : seuls le texte et le PDF à texte natif sont lus par défaut (P2-780).** Un texte transcrit déposé en `.txt`, `.md`, `.csv`, `.tsv`,
+`.json`, `.html`/`.htm`, `.xml` ou `.pdf` à texte natif est lu sans réglage. Un `.docx` ou un `.odt` est **refusé** (`format_non_active`, sans lire ses octets) tant que
+l'application n'a pas activé `formatsBureautiques` ; le serveur de démo lancé par `bin/serve.dart` les active. `.xlsx` et `.ods` sont refusés dans tous les cas : aucun
+lecteur n'existe. Les chiffres de cette section ont été mesurés sur du texte brut, donc ne dépendent pas de ce choix. Non mesuré : un texte dicté déposé en Word ou
+LibreOffice (lecture de tableaux, en-têtes ignorés) n'a pas été essayé.
 
 **Ce que cela veut dire pour l'utilisateur.** La dictée vocale reste **absente** (§ 6) : Écluse ne reçoit pas d'audio. Un texte déjà
 transcrit à partir d'une dictée peut laisser en clair un téléphone, une date de naissance, une adresse ou un nom en minuscules, **sans
