@@ -2628,3 +2628,7 @@ restent révisables par le mainteneur.
     - #1220 (P2-739) : premier verdict « bloquant » sur la tête rebasée (le patronyme d'un nom étendu par K1 puis K2 n'est plus retenu par le dossier et part en clair dans la pièce suivante). Reprise par l'agent B. #1227 (P2-740) attend ensuite d'être recalée sur main.
     - Agent C : P2-776 (e-mail dicté).
 
+196. **19 décembre, 12 h 40 (décision du pilote, révisable).**
+    - #1220 (P2-739, contexte K2 de la spec P2-735) fusionnée après reprise : la sonde ne trouve plus de régression (le patronyme reste retenu par le dossier) ; faux positifs au-dessus de 10 % dans sept familles, acceptés comme pour K1 (décision 193).
+    - #1227 (P2-740, contexte K3) : à recaler sur main par l'agent B (conflit avec K1 et K2 dans `extension_nom.dart`), puis nouvelle sonde.
+

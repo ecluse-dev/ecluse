@@ -12,8 +12,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-739, P2-740, P2-772
-NOTE DU PILOTE (décision 195) : REPRISE EN PREMIER de la PR #1220 (P2-739) : le patronyme d'un nom étendu par K1 puis K2 doit rester retenu par le dossier et masqué dans les pièces suivantes (288 cas de la sonde). Ajoute ces cas en tests avant de corriger. Un second « bloquant » reporte P2-739. Ensuite, fusionne main sur la branche de #1227 (P2-740) et résous le conflit.
+LOT : P2-740, P2-772
+NOTE DU PILOTE (décision 196) : REPRISE EN PREMIER de la PR #1227 (P2-740) : fusionne main (K1 et K2 y sont) sur sa branche, résous le conflit dans `extension_nom.dart` et son test sans changer K1 ni K2, garde le patronyme retenu par le dossier comme dans #1220, repasse tests et garde de couverture.
 NOTE DU PILOTE (décision 191) : P2-753 est reportée, ne reprends pas la PR #1208.
 NOTE DU PILOTE (décision 187) : P2-752 est reportée, ne reprends pas la PR #1198.
 NOTE DU PILOTE (décision 180) : la spec agent/specs/P2-735.md fait foi pour P2-736 à P2-740 (fichiers prévus et « Fini quand » de T1 à T5). Choix D1 : A. Ne reprends aucune des PR fermées #1129, #1137, #1153, #1154, #1155. P2-686 et P2-687 restent bloquées.
