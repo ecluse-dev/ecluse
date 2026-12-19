@@ -1185,7 +1185,7 @@ final class NameDetector implements EntityDetector {
   /// « a confirmé » n'est alors pas lu comme un nom (P2-220).
   static bool _precedeParMotCapitalise(String text, int debut) {
     final avant = text.substring(debut > 40 ? debut - 40 : 0, debut);
-    final m = RegExp("([$_majuscules][\\wÀ-ɏḀ-ỿ'’-]*)$_h+\$").firstMatch(avant);
+    final m = RegExp("([A-ZÀ-ÖØ-Þ][\\wÀ-ÿ'’-]*)$_h+\$").firstMatch(avant);
     // Un mot capitalisé juste devant : « Service Qualité », « France Travail »,
     // mais aussi « Zorglub Quenelle » (prénom inconnu). Rien n'est masqué : le
     // cas était déjà en clair avant P2-220, et le sur-masquage d'un organisme
@@ -1688,8 +1688,9 @@ final class NameDetector implements EntityDetector {
   static final RegExp _apresIntroducteur = RegExp(
     r'(?<![\wÀ-ɏḀ-ỿ])(?:[Aa]vec|[Pp]uis|[Ee]nsuite|[Aa]ussi|[Ee]nfin)'
     r'[ \t\u00A0\u202F]+'
-    r"([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+(?:[-'’][A-ZÀ-ÖØ-Þa-zà-öø-ÿ]+)*)"
+    r"([A-ZÀ-ÖØ-Þ]\p{Ll}+(?:[-'’][\p{L}]+)*)"
     r'(?![\wÀ-ɏḀ-ỿ])',
+    unicode: true,
   );
 
   /// Règle additive de P2-545 (décision 114) : un mot capitalisé après « avec »
@@ -1856,8 +1857,9 @@ final class NameDetector implements EntityDetector {
   );
 
   static final RegExp _motSuivantCapitalise = RegExp(
-    r'[ \t\u00A0\u202F]([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+(?:[-\x27’][A-ZÀ-ÖØ-Þa-zà-öø-ÿ]+)*)'
+    r'[ \t\u00A0\u202F]([A-ZÀ-ÖØ-Þ]\p{Ll}+(?:[-\x27’]\p{L}+)*)'
     r'(?![\wÀ-ɏḀ-ỿ])',
+    unicode: true,
   );
 
   /// Le mot de [text] entre [debut] et [fin] peut-il être masqué comme nom par
