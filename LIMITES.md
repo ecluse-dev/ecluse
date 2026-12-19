@@ -5147,6 +5147,61 @@ relecture) avant tout envoi. Avec un prénom devant le nom, le nom est masqué.
 **Non mesuré** : « Prof. » devant un nom composé ou à particule ; « Prof. » suivi d'un nom d'établissement ; les textes
 réels (règle 1 : aucun texte réel).
 
+### Tableau dont la première ligne de données n'a pas la largeur de l'en-tête : le nom reste en clair, sans refus (P2-762, décision 188)
+
+**Limite ouverte, contraire à la règle 4 (refus explicite).** Quand un tableau texte à en-tête (colonnes séparées par une
+virgule, un point-virgule ou une tabulation, avec une colonne « Nom » ou « Prénom ») a une **première ligne de données dont
+le nombre de cellules diffère de celui de l'en-tête**, `Ecluse.redact` ne le lit pas comme un tableau et **ne le refuse pas** :
+il le traite comme du texte ordinaire. Sur ce chemin, **le nom de famille de cette première ligne reste en clair vers le
+LLM** ; son prénom est masqué (la cause n'a pas été recherchée : cette tâche décrit, elle ne corrige pas), et les lignes suivantes, si elles ont la bonne largeur,
+sont masquées. Constat de la mesure P2-746 (#1191), qui parlait de « nom et prénom » : la mesure ci-dessous, rejouée par
+P2-762 sur `main`, ne trouve que le **nom** en clair (0 prénom sur 8 dans chaque forme). La correction, P2-754, a été
+reportée (décision 188) : voir plus bas.
+
+| Forme (synthétique) | Sortie de `Ecluse.redact(texte)` sans option |
+|---|---|
+| « Nom,Prénom,Service⏎Dubois,Marie⏎Martin,Paul,Soins » (première ligne **plus courte**) | `Nom,Prénom,Service⏎Dubois,[NOM_1]⏎[NOM_2],[NOM_3],Soins` |
+| « Nom,Prénom⏎Dubois,Marie,Soins⏎Martin,Paul » (première ligne **plus longue**) | `Nom,Prénom⏎Dubois,[NOM_1],Soins⏎[NOM_2],[NOM_3]` |
+| « Nom;Prénom;Service⏎Dubois;Marie⏎Martin;Paul;Soins » (point-virgule) | `Nom;Prénom;Service⏎Dubois;[NOM_1]⏎[NOM_2];[NOM_3];Soins` |
+| « Nom,Prénom,Service⏎Dubois,Marie,Soins⏎Martin,Paul,Soins » (**témoin** : tableau régulier) | `Nom,Prénom,Service⏎[NOM_1],[NOM_2],Soins⏎[NOM_3],[NOM_4],Soins` |
+| « Nom,Prénom,Service⏎Martin,Paul,Soins⏎Dubois,Marie » (**témoin** : c'est la **deuxième** ligne qui est irrégulière) | refus : `TableauAmbiguException`, « ligne 3 : 2 colonnes au lieu de 3 » |
+| tableau HTML à en-tête `<th>` dont la première ligne a une cellule fusionnée (**témoin**) | refus : `TableauAmbiguException` (voir le traitement des tableaux HTML) |
+
+**Taux mesuré.** Chemin mesuré : `Ecluse.redact(texte)` sans option, **ce que reçoit le LLM** ; phrases fabriquées, 8 noms et
+8 prénoms inventés (un couple par essai), un modèle de tableau par forme, mesure rejouée par P2-762 sur `main` à `d433c14`.
+Un mot est « en clair » s'il reste dans le texte masqué comme mot entier.
+
+| Forme | Nom en clair | Prénom en clair | Refus |
+|---|---|---|---|
+| Virgule, en-tête à 3 colonnes, première ligne à 2 | 8 / 8 | 0 / 8 | 0 / 8 |
+| Virgule, en-tête à 2 colonnes, première ligne à 3 | 8 / 8 | 0 / 8 | 0 / 8 |
+| Point-virgule, en-tête à 3 colonnes, première ligne à 2 | 8 / 8 | 0 / 8 | 0 / 8 |
+| Tabulation, en-tête à 3 colonnes, première ligne à 2 (**hors fuite**) | 0 / 8 | 0 / 8 | 0 / 8 |
+| Virgule, première ligne à une seule cellule « Nom Prénom » (**hors fuite**) | 0 / 8 | 0 / 8 | 0 / 8 |
+| Tableau régulier (**témoin**) | 0 / 8 | 0 / 8 | 0 / 8 |
+| Deuxième ligne irrégulière (**témoin**) | 0 / 8 | 0 / 8 | 8 / 8 |
+
+Huit couples et un modèle de tableau par forme : **ordre de grandeur, pas un taux**. Le résultat est le même pour les huit
+noms dans chacune des trois premières formes. La tabulation et la ligne à une seule cellule ne fuient pas dans ces cas
+fabriqués (la raison n'a pas été recherchée) : ne pas en déduire que ces formes sont sûres, elles n'ont été
+essayées qu'avec ce modèle.
+
+**Pourquoi la correction est reportée.** P2-754 devait refuser ces tableaux avec un motif fixe. Sa PR (#1199) a été fermée
+après deux reprises : le refus frappait aussi des textes que `main` masquait déjà entièrement (une énumération de prose
+comme « nom, prénom, date de naissance », des formulaires à étiquettes), et plus de 10 % de refus à tort dans sept familles
+de témoins. Un refus bloque **tout le document** : refuser des courriers ordinaires rendrait l'outil inutilisable, et le
+mainteneur a jugé que fermer une fuite rare ne compense pas ce coût (décision 188). **Aucune date de correction n'est
+promise.**
+
+**Ce que cela veut dire pour l'utilisateur.** Un export en colonnes (CSV, copier-coller d'un tableur) dont la première ligne
+de données a une cellule de plus ou de moins que l'en-tête (cellule vide non écrite, colonne ajoutée à la main) laisse le nom
+de cette ligne en clair, **sans aucun refus ni avertissement**. Vérifier que chaque ligne a autant de cellules que l'en-tête
+avant de déposer un tableau, et relire l'aperçu (`Ecluse.redact` ne remplace pas la relecture) avant tout envoi.
+
+**Non mesuré** : les tableaux à plus de trois colonnes ; les guillemets dans les cellules ; une première ligne irrégulière
+suivie d'une ligne vide ; les colonnes autres que « Nom » et « Prénom » (naissance, identifiant) ; les textes réels (règle 1 :
+aucun texte réel).
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**
