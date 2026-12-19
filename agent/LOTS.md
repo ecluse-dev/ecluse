@@ -12,7 +12,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-738, P2-739, P2-740
+LOT : P2-739, P2-740
+NOTE DU PILOTE (décision 193) : REPRISE EN PREMIER de la PR #1220 (P2-739) sur sa branche : fusionne main (K1, P2-738, y est maintenant) et résous le conflit dans `extension_nom.dart` et son test, sans changer le comportement de K1 ; repasse les tests et la garde de couverture.
 NOTE DU PILOTE (décision 191) : P2-753 est reportée, ne reprends pas la PR #1208.
 NOTE DU PILOTE (décision 187) : P2-752 est reportée, ne reprends pas la PR #1198.
 NOTE DU PILOTE (décision 180) : la spec agent/specs/P2-735.md fait foi pour P2-736 à P2-740 (fichiers prévus et « Fini quand » de T1 à T5). Choix D1 : A. Ne reprends aucune des PR fermées #1129, #1137, #1153, #1154, #1155. P2-686 et P2-687 restent bloquées.

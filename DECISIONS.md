@@ -2612,3 +2612,7 @@ restent révisables par le mainteneur.
     - Fusionnées : #1217 (P2-763, refus « texte trop long » pendant l'extraction), #1219 (mesure P2-764 : démo 50 pages 8,6 s → 3,3 s après P2-760).
     - Dictée vocale locale : dégel partiel décidé par le mainteneur le 19 déc. Spec et mesure d'abord, aucun code de production : P2-767 (spec, agent C) et P2-768 (détection sur texte dicté, agent A). Le mainteneur tranche ensuite sur le code. Règles inchangées : transcription 100 % locale, jamais de son vers un serveur, aucun repli distant.
 
+193. **19 décembre, 8 h 30 (décision du pilote, révisable).**
+    - #1215 (P2-738, contexte K1 de la spec P2-735) fusionnée : sonde « à arbitrer », aucune régression ; faux positifs au-dessus de 10 % dans quatorze familles, attendus par le choix D1 = A (décision 180) et acceptés au titre du principe 0.
+    - #1220 (P2-739, contexte K2) : même verdict « à arbitrer », accepté sur le fond ; mais elle ne s'applique plus sur main après K1 (même fichier). Reprise par l'agent B sur sa branche, après fusion de main, puis nouvelle sonde.
+
