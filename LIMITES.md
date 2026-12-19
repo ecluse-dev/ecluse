@@ -30,7 +30,7 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 - **En-têtes, pieds de page, notes et commentaires** de `.docx` et `.odt` :
   non lus, signalés par `ignored_parts`. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance) et
   [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
-- **Dictée vocale** : absente. Voir [§ 6](#6-hors-périmètre-v0).
+- **Dictée vocale** : absente. Voir [§ 6](#6-hors-périmètre-v0) et les chiffres de la mesure sur texte dicté synthétique : [Texte dicté, P2-768](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194).
 
 ### Ce qu'Écluse ne détecte pas (limites de détection)
 
@@ -169,7 +169,7 @@ contient sont couverts par ce renvoi.
    (`[NOM_1]`, `[NOM_1.2]`) et la restauration rend le texte d'origine.
    Avant P2-400, la re-mention était harmonisée sur la forme la plus
    complète (mesure P2-394 : 301 documents sur 360 restaurés faux).
-6. **Hors périmètre v0** : dictée vocale. Le journal d'audit (`ecluse_audit`,
+6. **Hors périmètre v0** : dictée vocale. Mesure sur texte dicté synthétique : [Texte dicté](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194). Le journal d'audit (`ecluse_audit`,
    § 8) se branche **en option** sur `Ecluse.redact` (`journal:`, P2-96) ;
    sans journal, rien n'est tracé. L'estimation de ré-identification produit
    un rapport **en option** (`riskReference:`, P2-04) avec des suggestions de
@@ -5275,3 +5275,67 @@ relecture) avant tout envoi, surtout pour des noms de ces origines.
 **Non mesuré** : les noms à ư, ơ, ș ou ț sans civilité devant ; les noms composés ou à particule ; les majuscules Ư et Ơ en
 tête de nom (« Mme Ưng », « Mme Ơn » sont restés en clair dans un essai isolé, sans mesure) ; les textes réels (règle 1 : aucun
 texte réel).
+
+### Texte dicté : ce que la mesure P2-768 chiffre (P2-770, décision 194)
+
+**Chemin mesuré : `Ecluse.redact(texte)` sans option**, c'est-à-dire ce que reçoit le LLM (`packages/ecluse_redact/bin/run_redact_bench.dart
+--confiance`), jamais le moteur seul (`ecluse_core`). Mesure P2-768 sur `main` à `be90151`, graine 42, 120 cas par famille ; rejeu :
+`bash bench/mesure_dictee_p2768.sh 42` ; détail dans `agent/specs/P2-768.md`. Une entité est « couverte » si chacun de ses caractères non
+blancs est dans une détection, quel qu'en soit le type ; « caractères en clair » = caractères non blancs de l'entité non couverts
+(définition de `bench/rappel_structurel.py --fuite`).
+
+**Ce qui n'est pas mesuré : aucun audio, aucune vraie transcription.** Les textes sont fabriqués (`bench/generate_corpus_dictee_p2768.py`)
+pour imiter la **forme** d'une transcription : mots à la place des chiffres, minuscules, pas de ponctuation, noms réécrits
+phonétiquement. Un vrai transcripteur fait d'autres erreurs, que personne n'a mesurées. Toutes les données sont inventées (téléphones des
+plages ARCEP réservées à la fiction, NIR à clé calculée, domaine `example.org`). Un modèle de phrase par contexte : ordre de grandeur, pas un
+taux sur de vrais textes. Deux graines jouées (42 et 7) : mêmes nombres d'entités couvertes, taux de caractères en clair à 3 points près. Rejeu de P2-770 sur `main` à `938afec` (graine 42) : tous les chiffres du tableau ci-dessous sont retrouvés à l'identique.
+
+| Famille (120 cas chacune) | Entités entièrement couvertes | Caractères en clair | Documents avec un caractère en clair | Signalés « à vérifier » |
+|---|---|---|---|---|
+| NIR dicté en toutes lettres (chiffres, paires, groupes) | 120 / 120 | **0,0 %** | 0 / 120 | — |
+| Téléphone dicté en toutes lettres | 26 / 120 | **70,3 %** | 94 / 120 | 0 |
+| Dates de naissance et adresses en toutes lettres | 0 / 120 | **93,1 %** (dates 100 %, adresses 88,3 %) | 120 / 120 | 0 |
+| Noms mal transcrits, minuscules | 93 / 120 | **19,5 %** | 27 / 120 | 0 |
+| Même contexte, nom bien écrit (**témoin**), minuscules | 96 / 120 | 17,7 % | 24 / 120 | 0 |
+| Noms mal transcrits ou bien écrits, capitale initiale | 120 / 120 (chaque jeu) | 0,0 % | 0 / 120 | — |
+| Texte sans ponctuation, chiffres conservés (480 entités) | 400 / 480 | 11,6 % (e-mail 48,2 %, tous les autres types 0,0 %) | 80 / 120 | 0 |
+
+**Aucun des 345 documents qui fuient (somme des familles) n'est signalé « à vérifier »** : sur ces formes, la fuite est **silencieuse**.
+
+**Téléphone dicté : couvert seulement derrière le mot « téléphone », et jamais en « plus trente-trois ».** C'est la limite « mot-clé
+obligatoire » de P2-267 (§ ci-dessus), que cette mesure **chiffre** pour la première fois :
+
+| Façon de dicter | « numéro de téléphone X » | « appelez le X » | « joignable au X » |
+|---|---|---|---|
+| chiffre par chiffre | 13 / 13 | 0 / 14 | 0 / 13 |
+| par paires | 13 / 13 | 0 / 14 | 0 / 13 |
+| « plus trente-trois cinq trente-six… » | **0 / 13** (35,0 % en clair) | 0 / 14 | 0 / 13 |
+
+Sans le mot « téléphone » : 0 / 81 couverts (100 % des caractères en clair pour les deux premières façons de dicter, 91,6 à 92,3 % avec
+« plus trente-trois »). **Nouveau par rapport à `LIMITES.md` d'avant** : la forme « plus trente-trois » n'est pas lue, même avec le mot-clé.
+Réserves : trois contextes seulement, dont un seul porte le mot « téléphone » ; seuls les préfixes réservés à la fiction ont été essayés.
+
+**Dates et adresses en toutes lettres : non couvertes** (0 / 60 dates, 100 % en clair ; 0 / 60 adresses). Dans les adresses, 11,7 % des
+caractères sont masqués **par hasard** : « adresse du patient cent treize impasse du moulin deux cinq zéro zéro zéro besançon » donne
+`adresse du patient [NOM] impasse du moulin deux cinq zéro zéro zéro besançon` (le numéro en lettres est pris pour un nom). Le code postal
+en lettres et la commune restent en clair. Réserve : les dates n'ont été essayées que derrière « née le » ou « date de naissance ».
+
+**« dossier de » + un nom seul en minuscules : non masqué, non signalé (0 / 24).** « dossier de mecier à compléter avant lundi » reste
+intact, que le nom soit mal écrit ou bien écrit : **l'orthographe n'est pas le facteur** (le témoin bien écrit fuit autant, 96 / 120 contre
+93 / 120). Les quatre autres contextes (« madame X », « le docteur X », « monsieur X », « je suis Prénom X ») sont couverts à 93 / 96 avec le
+nom mal écrit (les 3 manques sont dans « je suis Prénom X ») et à 96 / 96 avec le nom bien écrit. L'avertissement de P2-310 ne vise que les
+mots des quatre listes d'exclusion : il ne s'applique pas ici.
+
+**E-mail sans ponctuation : pire cas du générateur, pas une mesure de ce que produirait un transcripteur.** « nadia.benali@example.org »
+devenu « nadia benali@example org » : seule la partie « nadia benali » est masquée, `@example org` reste (0 / 80 couverts, 48,2 % en clair). Un
+vrai transcripteur garde en général le point : ne pas lire ce chiffre comme un taux de fuite réel. Le cas est repris par P2-771.
+
+**NIR dicté : rien en clair** (120 / 120 aux trois façons de dicter), cohérent avec P2-267.
+
+**Voisins observés (hors fiche, non mesurés).** Dans « madame lambert appelez le zéro six… » et « madame lambert habite cent treize
+impasse… », le masque de nom en minuscules **absorbe les mots qui suivent** (« appelez le zéro », « habite cent » disparaissent dans
+`[NOM_1]`) : sur-masquage, et le reste du numéro ou de l'adresse dicté reste en clair. À mesurer avant d'en tirer une conséquence.
+
+**Ce que cela veut dire pour l'utilisateur.** La dictée vocale reste **absente** (§ 6) : Écluse ne reçoit pas d'audio. Un texte déjà
+transcrit à partir d'une dictée peut laisser en clair un téléphone, une date de naissance, une adresse ou un nom en minuscules, **sans
+aucun avertissement**. Relire l'aperçu avant tout envoi.
