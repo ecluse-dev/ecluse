@@ -587,8 +587,11 @@ Future<List<DetectedEntity>> _detecterNombresDictes(
   Future<List<DetectedEntity>> Function(String vue) analyse,
 ) async {
   final suites = _suitesDeMotsNombres(text);
-  if (suites.isEmpty) return const [];
-  final trouvees = <DetectedEntity>[];
+  // P2-783 : adresse dictée (numéro et code postal en lettres), lue à part :
+  // ses deux nombres sont trop courts pour former une suite (`_kSuite`).
+  final adresses = await _detecterAdressesDictees(text, analyse);
+  if (suites.isEmpty) return adresses;
+  final trouvees = <DetectedEntity>[...adresses];
   for (final suite in suites) {
     final jetons = suite.jetons;
     if (jetons.length <= _kFenetre) {
@@ -790,3 +793,287 @@ final RegExp _lettre = RegExp(r'\p{L}', unicode: true);
 
 bool _contientLettre(String text, int debut, int fin) =>
     _lettre.hasMatch(text.substring(debut, fin));
+
+// --- Adresses dictées (P2-783) ---------------------------------------------
+//
+// « adresse du patient cent treize impasse du moulin deux cinq zéro zéro zéro
+// besançon » : ni le numéro (2 mots) ni le code postal (5 mots) n'atteignent
+// le seuil d'une suite ([_kSuite]), et aucune clé de contrôle ne valide une
+// adresse. Ici, c'est la forme qui tient lieu de garde : numéro en lettres,
+// mot de voie, au plus quatre mots de nom de voie, puis un code postal en
+// lettres de cinq chiffres. Les deux nombres sont convertis dans une copie de
+// travail, le détecteur d'adresse habituel juge la vue, et une adresse n'est
+// retenue que si elle couvre le numéro **et** le code postal : jamais une
+// adresse à moitié (règle 3 : le texte n'est pas réécrit, seules les bornes
+// d'origine sont rendues). Mesure avant/après : voir la PR de P2-783.
+//
+// Hors périmètre, volontairement : adresse sans numéro ou sans code postal
+// dictés, code postal avec « mille » sans les milliers (« mille » seul).
+// Aucune valeur tirée du texte n'est mise dans une exception ici.
+
+/// Mots de voie (comparés sans accent) qui ouvrent le nom d'une adresse.
+const Set<String> _motsDeVoie = {
+  'rue',
+  'avenue',
+  'impasse',
+  'chemin',
+  'place',
+  'boulevard',
+  'allee',
+  'route',
+  'cours',
+  'quai',
+  'square',
+  'passage',
+  'chaussee',
+  'lotissement',
+  'residence',
+  'ruelle',
+  'sentier',
+};
+
+/// Mots du nom de la voie entre le mot de voie et le code postal.
+const int _kMotsNomDeVoie = 4;
+
+/// Mots-nombres au plus pour un numéro de voie dicté.
+const int _kMotsNumeroVoie = 6;
+
+/// Bornes de travail : adresses candidates examinées par texte.
+const int _kCandidatsAdresse = 64;
+
+bool _gapAdresse(String text, int de, int a) {
+  if (de < 0 || a <= de) return false;
+  for (var k = de; k < a; k++) {
+    final c = text.codeUnitAt(k);
+    if (!_estSeparateur(c) && c != 0x27 && c != 0x2019) return false;
+  }
+  return true;
+}
+
+/// Mots (suites de lettres) de [text], normalisés comme pour les suites.
+List<_Jeton> _motsDuTexte(String text) {
+  final mots = <_Jeton>[];
+  final n = text.length;
+  var i = 0;
+  while (i < n) {
+    if (_estLettre(text.codeUnitAt(i))) {
+      var j = i + 1;
+      while (j < n && _estLettre(text.codeUnitAt(j))) {
+        j++;
+      }
+      mots.add(
+          _Jeton(i, j, j - i <= 12 ? _mot(text.substring(i, j)) : '', null));
+      i = j;
+    } else {
+      i++;
+    }
+  }
+  return mots;
+}
+
+bool _motDeNombre(_Jeton t) => t.mot == 'et' || _estMotNombre(t.mot);
+
+/// Première lecture de [jetons] en un nombre de [exact] chiffres (ou, sans
+/// [exact], d'au plus [maxChiffres]).
+_Lecture? _lireNombreAdresse(List<_Jeton> jetons,
+    {int maxChiffres = 3, int? exact}) {
+  if (jetons.isEmpty || jetons.first.mot == 'et' || jetons.last.mot == 'et') {
+    return null;
+  }
+  for (final l in _lectures(jetons, max: 8)) {
+    if (l.chiffres.isEmpty) continue;
+    if (exact != null
+        ? l.chiffres.length == exact
+        : l.chiffres.length <= maxChiffres) {
+      return l;
+    }
+  }
+  return null;
+}
+
+/// Code postal dicté à partir du mot [p] : cinq chiffres, ou « X mille Y »
+/// (X de 1 à 95, Y de 0 à 999). Rend ses chiffres et les bornes d'origine.
+({String chiffres, int debut, int fin})? _lireCodePostalDicte(
+    String text, List<_Jeton> mots, int p) {
+  var q = p;
+  while (q < mots.length &&
+      _motDeNombre(mots[q]) &&
+      (q == p || _gapSeparateur(text, mots[q - 1].fin, mots[q].debut))) {
+    q++;
+  }
+  // Un « et » en queue n'appartient pas au nombre.
+  var finRun = q;
+  while (finRun > p && mots[finRun - 1].mot == 'et') {
+    finRun--;
+  }
+  if (finRun == p) return null;
+  final run = mots.sublist(p, finRun);
+  if (q < mots.length &&
+      finRun == q &&
+      mots[q].mot == 'mille' &&
+      _gapSeparateur(text, mots[q - 1].fin, mots[q].debut)) {
+    final x = _lireNombreAdresse(run, maxChiffres: 2);
+    if (x == null) return null;
+    final milliers = int.parse(x.chiffres);
+    if (milliers < 1 || milliers > 95) return null;
+    var r = q + 1;
+    while (r < mots.length &&
+        _motDeNombre(mots[r]) &&
+        _gapSeparateur(text, mots[r - 1].fin, mots[r].debut)) {
+      r++;
+    }
+    var finY = r;
+    while (finY > q + 1 && mots[finY - 1].mot == 'et') {
+      finY--;
+    }
+    var chiffres = x.chiffres.padLeft(2, '0');
+    var fin = mots[q].fin;
+    if (finY > q + 1) {
+      final y = _lireNombreAdresse(mots.sublist(q + 1, finY));
+      if (y == null) return null;
+      chiffres += y.chiffres.padLeft(3, '0');
+      fin = mots[finY - 1].fin;
+    } else {
+      chiffres += '000';
+    }
+    return (chiffres: chiffres, debut: mots[p].debut, fin: fin);
+  }
+  final l = _lireNombreAdresse(run, exact: 5);
+  if (l == null) return null;
+  return (
+    chiffres: l.chiffres,
+    debut: mots[p].debut,
+    fin: mots[finRun - 1].fin
+  );
+}
+
+Future<List<DetectedEntity>> _detecterAdressesDictees(
+  String text,
+  Future<List<DetectedEntity>> Function(String vue) analyse,
+) async {
+  final mots = _motsDuTexte(text);
+  final out = <DetectedEntity>[];
+  var candidats = 0;
+  for (var v = 1; v < mots.length && candidats < _kCandidatsAdresse; v++) {
+    if (!_motsDeVoie.contains(mots[v].mot)) continue;
+    // Numéro dicté : mots-nombres contigus juste avant le mot de voie.
+    var a = v;
+    while (a > 0 &&
+        v - a < _kMotsNumeroVoie &&
+        _motDeNombre(mots[a - 1]) &&
+        _gapSeparateur(text, mots[a - 1].fin, mots[a].debut)) {
+      a--;
+    }
+    while (a < v && mots[a].mot == 'et') {
+      a++;
+    }
+    if (a == v) continue;
+    final numero = _lireNombreAdresse(mots.sublist(a, v));
+    if (numero == null) continue;
+    // Nom de la voie, puis code postal dicté.
+    ({String chiffres, int debut, int fin})? cp;
+    var p = v + 1;
+    var motsDeNom = 0;
+    while (motsDeNom <= _kMotsNomDeVoie &&
+        p < mots.length &&
+        _gapAdresse(text, mots[p - 1].fin, mots[p].debut)) {
+      cp = _lireCodePostalDicte(text, mots, p);
+      if (cp != null) break;
+      // Un nombre qui n'est pas le code postal (« rue du onze novembre ») est
+      // un mot du nom de la voie, lu en entier : jamais d'un cran à l'autre,
+      // où « quatre vingt dix neuf » deviendrait « dix neuf ».
+      var q = p + 1;
+      if (_motDeNombre(mots[p])) {
+        while (q < mots.length &&
+            _motDeNombre(mots[q]) &&
+            _gapSeparateur(text, mots[q - 1].fin, mots[q].debut)) {
+          q++;
+        }
+      }
+      motsDeNom += q - p;
+      p = q;
+    }
+    if (cp == null) continue;
+    candidats++;
+    final nDebut = mots[a].debut;
+    final nFin = mots[v - 1].fin;
+    const contexte = 80;
+    final ctxD = nDebut > contexte ? nDebut - contexte : 0;
+    final ctxF =
+        cp.fin + contexte < text.length ? cp.fin + contexte : text.length;
+    final s0 = text.substring(ctxD, nDebut);
+    final s1 = text.substring(nFin, cp.debut);
+    final s2 = text.substring(cp.fin, ctxF);
+    final n0 = s0.length;
+    final n1 = n0 + numero.chiffres.length;
+    final c0 = n1 + s1.length;
+    final c1 = c0 + cp.chiffres.length;
+    final vue = '$s0${numero.chiffres}$s1${cp.chiffres}$s2';
+    int debutOrigine(int q) {
+      if (q < n0) return ctxD + q;
+      if (q < n1) return nDebut;
+      if (q < c0) return nFin + (q - n1);
+      if (q < c1) return cp!.debut;
+      return cp!.fin + (q - c1);
+    }
+
+    int finOrigine(int q) {
+      // [q] : dernier caractère inclus.
+      if (q < n0) return ctxD + q + 1;
+      if (q < n1) return nFin;
+      if (q < c0) return nFin + (q - n1) + 1;
+      if (q < c1) return cp!.fin;
+      return cp!.fin + (q - c1) + 1;
+    }
+
+    final entites = await analyse(vue);
+    final couvre = [
+      for (final e in entites)
+        if (e.type == EntityType.adresse &&
+            e.start < n1 &&
+            e.end > n0 &&
+            e.start < c1 &&
+            e.end > c0)
+          e
+    ];
+    // Pas d'adresse couvrant le numéro et le code postal : rien n'est rendu
+    // (jamais une adresse à moitié).
+    if (couvre.isEmpty) continue;
+    for (final e in couvre) {
+      final d = debutOrigine(e.start);
+      final f = finOrigine(e.end - 1);
+      out.add(DetectedEntity(
+        type: e.type,
+        start: d,
+        end: f,
+        value: text.substring(d, f),
+        confidence: e.confidence,
+        tier: e.tier,
+        provenance: e.provenance,
+      ));
+    }
+    // Voisins de l'adresse : sans les chiffres, un nom qui précède ou suit est
+    // lu à part (« paul martin », et non « paul martin quatre »). Les entités
+    // des deux contextes, entières et non tronquées par la fenêtre, sont
+    // rendues aussi : sinon l'adresse, plus longue, écarterait le nom lu avec
+    // le numéro et le laisserait en clair.
+    for (final e in entites) {
+      final avant = e.end <= n0 && (e.start > 0 || ctxD == 0);
+      final apres =
+          e.start >= c1 && (e.end < vue.length || ctxF == text.length);
+      if (!avant && !apres) continue;
+      final d = avant ? ctxD + e.start : cp.fin + (e.start - c1);
+      final f = avant ? ctxD + e.end : cp.fin + (e.end - c1);
+      out.add(DetectedEntity(
+        type: e.type,
+        start: d,
+        end: f,
+        value: text.substring(d, f),
+        confidence: e.confidence,
+        tier: e.tier,
+        provenance: e.provenance,
+      ));
+    }
+  }
+  return out;
+}

@@ -850,7 +850,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-780 | code | Formats en option, étape T1 de la spec P2-777 : `ecluse_ingest` ne lit par défaut que le texte et le PDF ; Word et LibreOffice (docx, odt) seulement si l'application les active ; la démo les active (décision 200) | P2-777 | à faire |
 | P2-781 | code | Formats en option, étape T2 de la spec P2-777 : page de démo (sélecteur, phrase de dépôt, mention des formats activés) (décision 200) | P2-780 | à faire |
 | P2-782 | doc | Formats en option, étape T3 de la spec P2-777 : aucun document ne présente plus docx ou odt comme lus par défaut (décision 200) | P2-780 | à faire |
-| P2-783 | code | Adresses dictées en toutes lettres (« douze rue des lilas soixante-dix mille vesoul ») masquées comme les adresses chiffrées (mesure P2-768 : 88 % en clair) (décision 200) | P2-768 | à faire |
+| P2-783 | code | Adresses dictées en toutes lettres (« douze rue des lilas soixante-dix mille vesoul ») masquées comme les adresses chiffrées (mesure P2-768 : 88 % en clair) (décision 200) | P2-768 | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
