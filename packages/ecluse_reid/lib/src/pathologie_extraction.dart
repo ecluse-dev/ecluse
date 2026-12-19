@@ -294,6 +294,33 @@ Map<String, (String, String)> _table() => _indexTable ??= {
         for (final m in mentions) normName(m): (systeme, categorie),
     };
 
+/// Premier mot d'une clé normalisée.
+String _tete(String cle) => _jeton.matchAsPrefix(cle)?[0] ?? '';
+
+/// Caractère qui suit un mot sans en changer la forme normalisée : blanc,
+/// ponctuation ASCII ou apostrophe. Tout autre (accent décomposé, lettre
+/// cerclée) peut s'y fondre.
+final RegExp _finDeMot = RegExp(r'[\s\x00-\x7F’]');
+
+Set<String>? _tetesTable;
+final Expando<Set<String>> _tetesCatalogue = Expando();
+
+/// Premiers mots de toutes les mentions connues (P2-760). Un mot du texte qui
+/// n'y est pas n'ouvre aucune mention : inutile d'essayer les [_longueurMax]
+/// groupes qu'il commence, ce qui était presque tout le coût du repérage.
+Set<String> _tetes(RareDiseaseCatalog? catalogue) {
+  final table = _tetesTable ??= {
+    for (final cle in _table().keys) _tete(cle),
+    for (final forme in _adjectifs().keys) _tete(normName(forme)),
+  };
+  if (catalogue == null) return table;
+  // Les mentions ne changent plus une fois le catalogue chargé.
+  return _tetesCatalogue[catalogue] ??= {
+    ...table,
+    for (final cle in catalogue.mentions) _tete(cle),
+  };
+}
+
 /// Repère les pathologies de [text]. [catalogue] (maladies rares) est
 /// facultatif ; s'il est fourni, il doit être chargé. Mentions sans
 /// chevauchement, la plus longue d'abord, la table maison prioritaire à
@@ -304,9 +331,16 @@ List<PathologieMention> extrairePathologies(
 }) {
   final jetons = _jeton.allMatches(text).toList();
   final table = _table();
+  final tetes = _tetes(catalogue);
   final trouvees = <PathologieMention>[];
   var i = 0;
   while (i < jetons.length) {
+    final mot = jetons[i];
+    if (!tetes.contains(_tete(normName(mot[0]!))) &&
+        (mot.end == text.length || _finDeMot.hasMatch(text[mot.end]))) {
+      i++;
+      continue;
+    }
     PathologieMention? meilleure;
     var fin = i;
     for (var n = _longueurMax; n >= 1 && meilleure == null; n--) {
