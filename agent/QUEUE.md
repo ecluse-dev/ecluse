@@ -834,6 +834,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-764 | mesure | Rejouer `bench/mesure_latence_demo.sh` (graine 42, 1 à 50 pages) sur main après P2-760 : médiane et pire cas par étape avant (P2-758) et après ; ne rien corriger (décision 190) | P2-760 | fusionnée |
 | P2-765 | doc | LIMITES.md : décrire la fuite partielle ouverte des noms à lettres vietnamiennes ou étendues (ư, ơ…, fragment laissé en clair, constat de P2-746, correction P2-753 reportée), avec un exemple inventé (décision 191) | P2-746 | à faire |
 | P2-766 | code | PDF : une page dont le flux d'opérateurs est fait presque uniquement de blancs est refusée ou lue en moins de 2 s (cause D de la mesure P2-759 : 2,5 s) (décision 191) | P2-759 | à faire |
+| P2-767 | spec | Spec de la dictée vocale 100 % locale : moteur candidat sous licence compatible Apache 2.0 (whisper.cpp ou Parakeet via sherpa-onnx, MIT ; jamais un outil GPL), aucun son ni texte hors de la machine, aucun repli vers un service distant, bibliothèque native compilée localement ou binaire versionné à empreinte SHA-256 (jamais de téléchargement non validé par le mainteneur), place dans le pipeline (texte transcrit → Ecluse.redact), refus explicite si le moteur manque, risques (noms mal transcrits, identifiants dictés en toutes lettres) ; aucun code de production (décision 192) | — | à faire |
+| P2-768 | mesure | Détection sur du texte « dicté » synthétique : noms propres mal orthographiés comme le ferait une transcription, NIR, téléphone et dates dictés en toutes lettres (« un cinquante zéro cinq… »), ponctuation absente ; part laissée en clair par `Ecluse.redact` famille par famille ; ne rien corriger (décision 192) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5180,4 +5182,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-765 (agent A ; `LIMITES.md`) : même forme que P2-727, P2-731, P2-734, P2-761 et P2-762.
 - P2-766 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : fini quand le dépôt `pdf/operateurs/blancs/31Mio` de `agent/specs/P2-759.md` passe sous 2 s (refus avec motif fixe ou lecture), et que les 46 PDF sains et 25 formulaires du banc restent lus.
+
+### P2-767 et P2-768 (décision 192)
+
+- P2-767 (agent C ; `agent/specs/P2-767.md` seulement) : fini quand la spec compare au moins deux moteurs (licence, taille du modèle, langue française, plateformes, exécution sur processeur seul), fixe le contrat « rien ne sort de la machine » et la façon de le tester, et liste les décisions à trancher par le mainteneur. Aucune dépendance ajoutée, aucun modèle téléchargé.
+- P2-768 (agent A ; mesure, graine explicite) : fini quand chaque famille (noms mal transcrits, NIR, téléphone, dates et adresses en toutes lettres, texte sans ponctuation) a au moins 100 cas et un taux de caractères laissés en clair sur `Ecluse.redact`, avec 3 propositions de tâches au plus.
 
