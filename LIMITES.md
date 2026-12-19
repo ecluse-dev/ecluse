@@ -2065,6 +2065,8 @@ capitalisé isolé pris pour un nom (« Œuvre », « Ångström » seuls). Les 
 octet : les corpus ne contiennent pas ces lettres. Reste non détecté : un nom écrit sans
 majuscule. La détection de noms reste une heuristique sans liste exhaustive (§ 1) ; aucune
 mesure de faux positifs n'a été faite sur de vrais textes espagnols, polonais ou vietnamiens.
+**Constat de P2-765 : le « 11 sur 11 » ci-dessus est trop optimiste** pour les lettres ư, ơ, ș et ț, qui laissent un fragment
+du nom en clair derrière une civilité : voir [la section dédiée](#noms-à-lettres-vietnamiennes-ou-étendues--un-fragment-reste-en-clair-p2-765-décision-191).
 
 **Dates de naissance aux séparateurs espacés (P2-34).** Sonde de 23 formulations d'une date
 de naissance : 16 détectées. Parmi les 7 manquées, deux sont des formes numériques courantes :
@@ -5205,3 +5207,71 @@ aucun texte réel).
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**
+
+### Noms à lettres vietnamiennes ou étendues : un fragment reste en clair (P2-765, décision 191)
+
+**Fuite partielle ouverte.** Quand un nom de famille contient l'une des lettres **ư, ơ, ș ou ț** (lettres vietnamiennes et
+roumaines), `Ecluse.redact` ne masque que **le début du mot**, jusqu'à cette lettre, et **laisse la suite en clair vers le
+LLM** : « Mme Nguyễn Thị Hương » donne `[NOM_1]ương`, « Mme Rușeau » donne `[NOM_1]șeau`. Quand le nom **commence** par l'une
+de ces lettres en capitale (Ș, Ț), c'est **le nom entier** qui reste en clair : « Mme Țibuleac » est inchangé. Constat de la
+mesure P2-746 (#1191). La correction, P2-753, a été reportée (décision 191) : voir plus bas.
+
+Le passage de § 5.2.5 qui annonçait « 11 noms de test sur 11 » masqués en entier (P2-33, vietnamien compris) **est trop
+optimiste** pour ces quatre lettres : il n'a pas essayé des noms qui les portent derrière une civilité.
+
+| Forme (synthétique) | Sortie de `Ecluse.redact(texte)` sans option |
+|---|---|
+| « Mme Nguyễn Thị Hương est venue lundi. » | `[NOM_1]ương est venue lundi.` |
+| « Dr Vũ Đức Trường passe demain. » | `Dr [NOM_1]ường passe demain.` |
+| « Mme Rușeau est venue lundi. » (ș, virgule souscrite) | `[NOM_1]șeau est venue lundi.` |
+| « Mme Gațin est venue lundi. » | `[NOM_1]țin est venue lundi.` |
+| « Mme Thưrand est venue lundi. » | `[NOM_1]ưrand est venue lundi.` |
+| « Mme Țibuleac et Mme Dubois passent. » (nom **commençant** par Ț) | `Mme Țibuleac et [NOM_1] passent.` |
+| « Dr Rușeau, 15 rue des Lilas, 25000 Besançon » | `Dr [NOM_1]șeau, [ADRESSE_1]` |
+| « Mme Nguyen Thi Huong est venue lundi. » (**témoin** : même nom sans accents) | `[NOM_1] est venue lundi.` |
+| « Mme Ruseau est venue lundi. » (**témoin** : s sans virgule) | `[NOM_1] est venue lundi.` |
+| « Mme Ruşeau est venue lundi. » (**témoin** : ş avec cédille, turc) | masqué en entier |
+| « Mme Lăcoste est venue lundi. » (**témoin** : ă) | `[NOM_1] est venue lundi.` |
+
+**Taux mesuré.** Chemin mesuré : `Ecluse.redact(texte)` sans option, **ce que reçoit le LLM** ; phrases fabriquées, 8 noms
+inventés par ligne, un modèle de phrase par civilité (« Mme X est venue lundi. », « Dr X passe demain. », « Monsieur X est
+parti hier. »), mesure rejouée par P2-765 sur `main` à `be90151`. Un cas est « fragment » si une suite de lettres du nom
+reste dans le texte masqué sans être un mot entier du nom ; « nom entier » si un mot du nom reste intact.
+
+| Noms essayés | Civilité | Fragment en clair | Nom entier en clair |
+|---|---|---|---|
+| Noms vietnamiens à trois mots (ư ou ơ dans le dernier mot) | Mme, Dr, Monsieur | 8 / 8 pour chaque civilité | 0 / 8 |
+| Noms d'un mot avec ș, ț, ư ou ơ **au milieu** (6 noms) | Mme, Dr, Monsieur | 6 / 6 pour chaque civilité | 0 / 6 |
+| Noms d'un mot **commençant** par Ș ou Ț (2 noms) | Mme, Dr, Monsieur | 0 / 2 | 2 / 2 pour chaque civilité |
+| Mêmes noms vietnamiens, sans accents (**témoin**) | Mme, Dr, Monsieur | 0 / 8 | 0 / 8 |
+| Mêmes noms roumains ou vietnamiens, sans accents (**témoin**) | Mme, Dr, Monsieur | 0 / 8 | 0 / 8 |
+| 8 noms à ă, đ, ê, ô, ạ, ł, č, ő (**témoin**) | Mme, Dr, Monsieur | 0 / 8 | 0 / 8 |
+
+Huit noms et un modèle de phrase par civilité : **ordre de grandeur, pas un taux**. Une sonde lettre par lettre (un nom
+inventé par lettre, derrière « Mme ») montre que seules **ư, ơ, ș et ț** coupent le mot ; ă, đ, ê, ô, ạ, ễ, ế, ả, ũ, ợ, ł, č, ž,
+ő, œ, ø, å, ğ, ı et ń ne le coupent pas. Les autres lettres de l'alphabet latin étendu B (ǎ, ǧ, ȯ…) **n'ont pas été
+essayées** : ne pas en déduire qu'elles sont sûres.
+
+**Derrière « dossier de ».** Sur ce chemin, un nom vietnamien à trois mots laisse son dernier mot **entier** en clair (8 / 8,
+« Le dossier de [NOM_1] Hương est ouvert. »). Cette mesure **ne distingue pas** la cause : le même nom écrit sans accents
+laisse déjà son dernier mot en clair dans 3 cas sur 8 (nom de trois mots derrière « dossier de », limite P2-727). Ne pas
+attribuer ce résultat aux lettres vietnamiennes.
+Dans le même essai, « Le dossier de Đurand est ouvert. » (Đ en tête de nom) laisse le nom **entier** en clair alors que « Le dossier de
+Durand est ouvert. » le masque : derrière « Dossier de », une capitale initiale étendue autre que Ș et Ț est aussi touchée (1 nom sur 8
+essayés, non exploré).
+
+**Pourquoi la correction est reportée.** P2-753 devait traiter toutes les lettres Unicode comme des lettres dans les
+détecteurs de noms. Sa PR (#1208) a été fermée après deux verdicts « bloquant » de la sonde indépendante : un nom à lettre
+étendue (œ, č, ł, ț, ơ) après « avec », « puis », « et » ou « ou » passait en clair, un prénom à capitale étendue faisait
+perdre le masquage du nom devant un verbe, puis 185 phrases perdaient un masquage (noms dans des noms de fichier, devant
+« EPOUSE »). Le mainteneur a reporté la tâche (décision 191) plutôt que d'échanger une fuite contre une autre. **Aucune date de
+correction n'est promise.**
+
+**Ce que cela veut dire pour l'utilisateur.** Un texte qui nomme une personne dont le nom porte ư, ơ, ș ou ț (noms
+vietnamiens, noms roumains) a une **suite du nom en clair**, qui peut suffire à l'identifier, et un nom qui commence par Ș ou
+Ț est **en clair en entier**. Aucun refus ni avertissement n'est émis. Relire l'aperçu (`Ecluse.redact` ne remplace pas la
+relecture) avant tout envoi, surtout pour des noms de ces origines.
+
+**Non mesuré** : les noms à ư, ơ, ș ou ț sans civilité devant ; les noms composés ou à particule ; les majuscules Ư et Ơ en
+tête de nom (« Mme Ưng », « Mme Ơn » sont restés en clair dans un essai isolé, sans mesure) ; les textes réels (règle 1 : aucun
+texte réel).
