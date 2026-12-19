@@ -2608,3 +2608,7 @@ restent révisables par le mainteneur.
     - #1208 (P2-753) fermée, P2-753 reportée : second verdict « bloquant » (185 phrases perdent un masquage, dont des noms dans des noms de fichier et devant « EPOUSE »). La fuite partielle des lettres vietnamiennes reste ouverte, décrite par P2-765 (agent A).
     - Agent C : P2-766 (page PDF de blancs, dernier dépôt hostile lent hors archives).
 
+192. **19 décembre, 8 h (décision du mainteneur pour le dégel partiel ; mise en œuvre par le pilote).**
+    - Fusionnées : #1217 (P2-763, refus « texte trop long » pendant l'extraction), #1219 (mesure P2-764 : démo 50 pages 8,6 s → 3,3 s après P2-760).
+    - Dictée vocale locale : dégel partiel décidé par le mainteneur le 19 déc. Spec et mesure d'abord, aucun code de production : P2-767 (spec, agent C) et P2-768 (détection sur texte dicté, agent A). Le mainteneur tranche ensuite sur le code. Règles inchangées : transcription 100 % locale, jamais de son vers un serveur, aucun repli distant.
+
