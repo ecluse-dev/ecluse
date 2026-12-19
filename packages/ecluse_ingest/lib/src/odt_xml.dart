@@ -33,9 +33,9 @@
 /// capture, aucun texte n'est copié.
 library;
 
+import 'docx_xml.dart' show balisesXml, verifieLongueur;
 import 'zip_guard.dart';
 
-final RegExp _tagPattern = RegExp('<[^<>]*>');
 final RegExp _entityPattern =
     RegExp('&(#x[0-9A-Fa-f]+|#[0-9]+|amp|lt|gt|quot|apos);');
 
@@ -56,11 +56,12 @@ String extractOdtPlainText(String contentXml,
   var repetition = 1;
   var tabsEnAttente = 0;
 
-  for (final match in _tagPattern.allMatches(contentXml)) {
+  for (final match in balisesXml(contentXml)) {
     if (captureDepth > 0) {
-      (celluleDepth > 0 ? cellule : buffer).write(
-        _decodeXmlEntities(contentXml.substring(cursor, match.start)),
-      );
+      final brut = contentXml.substring(cursor, match.start);
+      verifieLongueur(brut,
+          maxChars - buffer.length - (celluleDepth > 0 ? cellule.length : 0));
+      (celluleDepth > 0 ? cellule : buffer).write(_decodeXmlEntities(brut));
     }
 
     final tag = match.group(0)!;
