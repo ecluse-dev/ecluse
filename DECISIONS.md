@@ -2637,3 +2637,7 @@ restent révisables par le mainteneur.
     - Dictée vocale, réponses du mainteneur aux décisions de la spec P2-767 (toutes selon la recommandation) : D1 moteur whisper.cpp, version épinglée 1.9.4 ou plus ; D2 mesurer Whisper large-v3-turbo et Parakeet v3, puis choisir ; D3 modèle fourni avec l'installeur ou déposé à la main, empreinte vérifiée, jamais téléchargé par Écluse ; D4 licence CC BY 4.0 de Parakeet acceptée, avec la mention de NVIDIA dans NOTICE ; D5 premier essai sous Windows, processeur seul ; D6 seuils GO/STOP stricts : moins de 1 % de noms et aucun identifiant laissés en clair après transcription puis masquage, durée et mémoire mesurées et rapportées ; D7 voix de test synthétiques, outil GPL admis pour fabriquer le son de test, hors du produit.
     - La mesure sur du son se fait sur le poste du mainteneur (aucun téléchargement de modèle dans une session d'agent) : P2-778 (agent A) prépare le banc, testé sans réseau.
 
+198. **19 décembre, 14 h 30 (décision du pilote, révisable).**
+    - Fusionnées : #1235 (P2-775, fichier trop long pour l'envoi refusé dès le dépôt), #1236 (P2-774, finitions de la page de démo).
+    - #1232 (P2-769, téléphone dicté) : premier verdict « bloquant » (106 régressions : un nom, une adresse ou un code postal juste avant « Plus » perd son masquage ; un identifiant dicté après le téléphone est entamé). Reprise par l'agent C sur sa branche, en premier.
+
