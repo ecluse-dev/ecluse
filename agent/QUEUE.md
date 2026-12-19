@@ -860,6 +860,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-790 | code | Nombres dictés : filtrer les lectures avant de relancer les détecteurs (piste A de P2-789 : 5,35 s → 2,01 s sur 50 pages dictées, 0 texte moins masqué sur 8 250) (décision 205) | P2-789 | à faire |
 | P2-791 | spec | Texte construit qui occupe le moteur 110 s pour 50 pages (P2-789) : borne de temps ou de travail, refus avec motif (règle 4) plutôt que masquage partiel, effet sur la démo et sur l'API (décision 205) | P2-789 | à faire |
 | P2-792 | doc | LIMITES.md : adresses dictées en toutes lettres (« douze rue des lilas… ») encore en clair dans la plupart des cas (P2-768), P2-783 reportée après deux verdicts « bloquant » ; conseil d'usage : dicter les numéros en chiffres ou relire avant envoi (décision 206) | P2-768 | à faire |
+| P2-793 | mesure | Classement des fuites résiduelles sur `main` : par famille, part des cas en clair sur les corpus de mesure existants (P2-660, P2-705, P2-768 et corpus seed 42), pour choisir la prochaine tâche de détection (décision 69 : fuites fréquentes et mesurées seulement) (décision 207) | P2-772 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5266,4 +5267,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 ### P2-792 (décision 206)
 
 - Agent A. Chiffre repris de la mesure P2-768 (famille « adresses », commande et seed citées). Dire ce qui fuit (numéro, voie, code postal, commune dictés en lettres) et ce qui reste masqué (adresses chiffrées). Ne pas promettre de date de correction.
+
+### P2-793 (décision 207)
+
+- Agent B. Rejouer les mesures citées sur `main` (commandes et seeds de leurs rapports), sans rien corriger. Rapport dans `agent/specs/P2-793.md` : tableau famille, nombre de cas, part en clair, exemple synthétique, tâche existante ou reportée qui la couvre (P2-686, P2-687, P2-769, P2-783…). Proposer au plus trois fiches `code` pour les familles au-dessus de 2 %, avec leur « Fini quand ». Les variantes rares restent en file dormante (décision 69).
 
