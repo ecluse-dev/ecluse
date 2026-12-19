@@ -854,7 +854,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-784 | doc | LIMITES.md : chiffres de la dictée rejoués après P2-776 (e-mail dicté) et P2-780 (formats en option) ; sur-masquage connu de « point » dicté comme ponctuation (décision 201) | P2-776 | fusionnée |
 | P2-785 | mesure | Audit de fuites de l'ingestion après P2-780 : message de refus d'un format non activé, journal d'audit, serveur de démo (nom de fichier, extrait, métadonnées) (décision 202) | P2-780 | PR ouverte |
 | P2-786 | mesure | Temps de traitement après les règles dictées (P2-776, P2-783) : démo 50 pages et corpus de 1 000 documents (seed 42), comparé à P2-764 (décision 202) | P2-776 | PR ouverte |
-| P2-787 | code | Ingestion : refuser un `.odt` au XML coupé ou mal emboîté, comme un `.docx` (règle 4 ; défaut mesuré par P2-785 : 171 fichiers sur 200 perdent du texte sans avertissement) (décision 203) | P2-785 | à faire |
+| P2-787 | code | Ingestion : refuser un `.odt` au XML coupé ou mal emboîté, comme un `.docx` (règle 4 ; défaut mesuré par P2-785 : 171 fichiers sur 200 perdent du texte sans avertissement) (décision 203) | P2-785 | PR ouverte |
 | P2-788 | code | Outil `packages/ecluse_demo/tool/mesure_latence.dart` : activer Word et LibreOffice comme la démo, pour qu'il mesure de nouveau les `.docx` (défaut relevé par P2-786, § 5 de son rapport) (décision 204) | P2-786 | à faire |
 | P2-789 | mesure | Profil des nombres dictés : 5,1 s sur 6,4 s pour 50 pages entièrement dictées (P2-786) ; localiser le coût par fonction et proposer des pistes chiffrées, sans rien corriger (décision 204) | P2-786 | à faire |
 

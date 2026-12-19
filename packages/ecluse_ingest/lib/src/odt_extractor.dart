@@ -181,14 +181,15 @@ IngestResult ingestOdt(List<int> bytes,
   // Même code que le XML malformé : pour le journal, le texte n'a pas pu être
   // lu (P2-744).
   if (refusal != null) return IngestRefused(refusal, code: refusXmlMalforme);
+  // Balises coupées ou mal emboîtées (P2-787), comme pour le `.docx` : sans ce
+  // contrôle, un document tronqué était lu en partie, sans signal.
+  if (!xmlEquilibre(xml)) {
+    return const IngestRefused(_refusMalforme, code: refusXmlMalforme);
+  }
 
   final text = texte;
   if (text == null) {
-    return const IngestRefused(
-      'Fichier .odt refusé : contenu XML de « content.xml » malformé '
-      '(entité ou balise illisible).',
-      code: refusXmlMalforme,
-    );
+    return const IngestRefused(_refusMalforme, code: refusXmlMalforme);
   }
 
   return IngestedText(
@@ -200,6 +201,10 @@ IngestResult ingestOdt(List<int> bytes,
     ],
   );
 }
+
+const String _refusMalforme =
+    'Fichier .odt refusé : contenu XML de « content.xml » malformé '
+    '(entité ou balise illisible).';
 
 const String _odtTextNamespace =
     'urn:oasis:names:tc:opendocument:xmlns:text:1.0';
