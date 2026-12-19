@@ -616,11 +616,22 @@ Future<List<DetectedEntity>> _detecterNombresDictes(
           if (e.type == EntityType.adresse) e
       ],
       trouvees);
+  // Les entités voisines lues avec l'adresse (établissement, nom…) le sont sur
+  // le texte d'origine, où un établissement en minuscules s'étend parfois sur
+  // les mots-nombres d'un téléphone dicté qui suit : plus longue, elle écartait
+  // le téléphone et en laissait la fin en clair. Même rognage.
+  final (autresRognees, autresGardees) = _rognerAdresses(
+      text,
+      [
+        for (final e in adresses)
+          if (e.type != EntityType.adresse) e
+      ],
+      trouvees);
   return [
     ...rognees,
     ...gardees,
-    for (final e in adresses)
-      if (e.type != EntityType.adresse) e,
+    ...autresRognees,
+    ...autresGardees,
     ...trouvees,
   ];
 }

@@ -71,4 +71,22 @@ void main() {
       });
     }
   }
+
+  // Un établissement en minuscules collé avant l'adresse : l'entité lue sur le
+  // texte d'origine s'étend sur les mots-nombres du téléphone dicté qui suit
+  // et, plus longue, écartait le téléphone (contrôle de fin de tâche de P2-783,
+  // comparaison avec `main` : « un douze trente-quatre » restait en clair).
+  for (final adresse in adresses) {
+    for (final (suite, fragments) in apres.take(2)) {
+      final texte = 'ehpad les tilleuls $adresse $suite';
+      test('établissement avant, téléphone après : $texte', () async {
+        final r = await Ecluse.redact(texte);
+        for (final f in fragments) {
+          expect(r.maskedText, isNot(contains(f)), reason: texte);
+        }
+        expect(r.maskedText, isNot(contains('tilleuls')), reason: texte);
+        expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+      });
+    }
+  }
 }
