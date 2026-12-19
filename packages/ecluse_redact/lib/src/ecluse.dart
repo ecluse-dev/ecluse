@@ -34,6 +34,7 @@ import 'tokenizer.dart';
 part 'apercu.dart';
 part 'civilite_abregee.dart';
 part 'dossier.dart';
+part 'email_dicte.dart';
 part 'identites_de_noms.dart';
 part 'litteraux_de_jeton.dart';
 part 'patronymes_connus.dart';
@@ -324,11 +325,17 @@ abstract final class Ecluse {
     // P2-737 : l'extension d'un nom d'un mot (spec P2-735) se calcule sur le
     // RÉSULTAT FINAL, additive par construction. Aucun contexte n'est actif :
     // la liste rendue est celle de `main`, sans copie.
-    return extensionNomAdditive(
+    final entites = extensionNomAdditive(
       text,
       await _detecterAvantExtension(text, etat, detectors, supplementaires,
           formesVerbales, dateDeReference),
     );
+    if (detectors != null) return entites;
+    // P2-776 : un e-mail dicté ne complète que ce qui reste en clair. Les noms
+    // déjà trouvés dans l'adresse gardent leur entité : les absorber ferait
+    // oublier au dossier un patronyme qu'il masque dans les pièces suivantes.
+    return _avecEtablissementsAjoutes(
+        text, entites, _emailsDictes(text), (e) => e);
   }
 
   static Future<List<DetectedEntity>> _detecterAvantExtension(
