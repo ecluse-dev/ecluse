@@ -836,7 +836,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-766 | code | PDF : une page dont le flux d'opérateurs est fait presque uniquement de blancs est refusée ou lue en moins de 2 s (cause D de la mesure P2-759 : 2,5 s) (décision 191) | P2-759 | fusionnée |
 | P2-767 | spec | Spec de la dictée vocale 100 % locale : moteur candidat sous licence compatible Apache 2.0 (whisper.cpp ou Parakeet via sherpa-onnx, MIT ; jamais un outil GPL), aucun son ni texte hors de la machine, aucun repli vers un service distant, bibliothèque native compilée localement ou binaire versionné à empreinte SHA-256 (jamais de téléchargement non validé par le mainteneur), place dans le pipeline (texte transcrit → Ecluse.redact), refus explicite si le moteur manque, risques (noms mal transcrits, identifiants dictés en toutes lettres) ; aucun code de production (décision 192) | — | fusionnée |
 | P2-768 | mesure | Détection sur du texte « dicté » synthétique : noms propres mal orthographiés comme le ferait une transcription, NIR, téléphone et dates dictés en toutes lettres (« un cinquante zéro cinq… »), ponctuation absente ; part laissée en clair par `Ecluse.redact` famille par famille ; ne rien corriger (décision 192) | — | fusionnée |
-| P2-769 | code | Téléphone dicté en « plus trente-trois … » derrière le mot « téléphone » masqué (mesure P2-768 : 0 / 13 couverts) (décision 194) | P2-768 | à faire |
+| P2-769 | code | Téléphone dicté en « plus trente-trois … » derrière le mot « téléphone » masqué (mesure P2-768 : 0 / 13 couverts) (décision 194) | P2-768 | reportée (décision 200) |
 | P2-770 | doc | LIMITES.md : résultats de la mesure P2-768 sur le texte dicté (téléphone, dates et adresses en toutes lettres, noms en minuscules, e-mail sans point), avec chemin mesuré et réserves ; le résumé « Dictée vocale » y renvoie (décision 194) | P2-768 | fusionnée |
 | P2-771 | mesure | E-mail dicté : part en clair pour les trois transcriptions plausibles du point (gardé, écrit « point », perdu) ; ne rien corriger (proposition 3 de P2-768) (décision 194) | P2-768 | fusionnée |
 | P2-772 | code | Dates de naissance dictées en toutes lettres (« né le douze mars mille neuf cent trente-huit ») masquées comme les dates chiffrées (mesure P2-768 : 100 % en clair) (décision 194) | P2-768 | à faire |
@@ -847,6 +847,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-777 | spec | Formats en option : par défaut, Écluse ne lit que le texte (txt, md) et le PDF ; Word, Excel et LibreOffice (docx, xlsx, odt, ods) ne sont lus que si l'application les active explicitement ; la démo dit lesquels elle active. Décrire l'API (liste de formats activés, refus explicite et motif fixe pour un format non activé), l'effet sur la démo, les tests et la migration, sans code de production (décision 197) | — | fusionnée |
 | P2-778 | code | Banc de mesure de la dictée prêt à lancer sur le poste du mainteneur : script qui prend des fichiers son synthétiques déposés à la main, les transcrit avec whisper.cpp et les deux modèles (large-v3-turbo, Parakeet v3) dont l'empreinte SHA-256 est vérifiée, passe le texte à `Ecluse.redact` et compte noms et identifiants laissés en clair ; testé sans réseau ni modèle par un faux transcripteur ; aucun téléchargement, aucune dépendance ajoutée au cœur (décision 197) | P2-767 | à faire |
 | P2-779 | doc | Rejouer sur main la mesure de P2-705 (nom de trois mots derrière « dossier de », nom d'épouse après « ep. » / « épouse », noms séparés par « / ») après K1 à K3, puis mettre à jour les trois entrées de LIMITES.md (P2-727, P2-731, P2-734) : taux avant et après, faux positifs acceptés, ce qui reste ouvert (décision 199) | P2-740 | à faire |
+| P2-780 | code | Formats en option, étape T1 de la spec P2-777 : `ecluse_ingest` ne lit par défaut que le texte et le PDF ; Word et LibreOffice (docx, odt) seulement si l'application les active ; la démo les active (décision 200) | P2-777 | à faire |
+| P2-781 | code | Formats en option, étape T2 de la spec P2-777 : page de démo (sélecteur, phrase de dépôt, mention des formats activés) (décision 200) | P2-780 | à faire |
+| P2-782 | doc | Formats en option, étape T3 de la spec P2-777 : aucun document ne présente plus docx ou odt comme lus par défaut (décision 200) | P2-780 | à faire |
+| P2-783 | code | Adresses dictées en toutes lettres (« douze rue des lilas soixante-dix mille vesoul ») masquées comme les adresses chiffrées (mesure P2-768 : 88 % en clair) (décision 200) | P2-768 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5221,4 +5225,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 ### P2-779 (décision 199)
 
 - P2-779 (agent A ; `LIMITES.md` ; la mesure est rejouée avec la méthode de `agent/specs` de P2-705, sans nouveau fichier versionné hors LIMITES.md et statut) : fini quand chaque forme a son taux avant (P2-705) et après (main), sur `Ecluse.redact`, graine 42, et que le texte de LIMITES.md ne promet rien au-delà de ces chiffres.
+
+### P2-780 à P2-783 (décision 200)
+
+- P2-780 à P2-782 : fichiers prévus et « Fini quand » de T1, T2 et T3 dans `agent/specs/P2-777.md` § 6 et § 7, qui font foi. Choix D1 à D4 de la spec : A partout (décision 200). P2-780 et P2-782 à l'agent C, P2-781 à l'agent A.
+- P2-783 (agent B ; `packages/ecluse_redact/lib/src/nombres_dictes.dart` ou le détecteur d'adresse de `ecluse_redact`, tests) : test d'abord sur la famille « adresses » de P2-768 ; fini quand ces adresses sont masquées à 99 % au moins, garde de couverture à 0 moins masqué, témoin `corpus_temoin_mots_nombres` à 0 prédiction en trop.
 
