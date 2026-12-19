@@ -2661,3 +2661,5 @@ restent révisables par le mainteneur.
     - #1247 (P2-783, adresses dictées) : premier verdict « bloquant » de la sonde (132 cas : téléphone, e-mail, FINESS, SIRET ou nom placé après l'adresse dictée part en clair). Reprise demandée à l'agent B sur la même PR, après P2-772.
     - P2-785 (#1252) : aucune fuite dans l'ingestion. Défaut hors sujet retenu : un `.odt` au XML coupé est lu en perdant du texte (règle 4). Agent C : P2-787.
 
+204. **19 décembre, 21 h (décision du pilote, révisable par le mainteneur).** P2-786 (#1255) : pas de ralentissement établi par les règles dictées ; la hausse de médiane du corpus est attribuée au bruit. Agent A : P2-788 (outil de mesure de la démo, `.docx`). Agent C : P2-789 (profil des nombres dictés).
+

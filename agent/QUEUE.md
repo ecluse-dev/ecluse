@@ -855,6 +855,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-785 | mesure | Audit de fuites de l'ingestion après P2-780 : message de refus d'un format non activé, journal d'audit, serveur de démo (nom de fichier, extrait, métadonnées) (décision 202) | P2-780 | PR ouverte |
 | P2-786 | mesure | Temps de traitement après les règles dictées (P2-776, P2-783) : démo 50 pages et corpus de 1 000 documents (seed 42), comparé à P2-764 (décision 202) | P2-776 | PR ouverte |
 | P2-787 | code | Ingestion : refuser un `.odt` au XML coupé ou mal emboîté, comme un `.docx` (règle 4 ; défaut mesuré par P2-785 : 171 fichiers sur 200 perdent du texte sans avertissement) (décision 203) | P2-785 | à faire |
+| P2-788 | code | Outil `packages/ecluse_demo/tool/mesure_latence.dart` : activer Word et LibreOffice comme la démo, pour qu'il mesure de nouveau les `.docx` (défaut relevé par P2-786, § 5 de son rapport) (décision 204) | P2-786 | à faire |
+| P2-789 | mesure | Profil des nombres dictés : 5,1 s sur 6,4 s pour 50 pages entièrement dictées (P2-786) ; localiser le coût par fonction et proposer des pistes chiffrées, sans rien corriger (décision 204) | P2-786 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5247,4 +5249,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 ### P2-787 (décision 203)
 
 - Agent C. Proposition du § 4 de `agent/specs/P2-785.md`, qui fait foi. Test d'abord : les 200 `.odt` coupés (graine 42) du rapport ; fini quand ils sont tous refusés avec un motif, comme les `.docx`, et que les `.odt` valides de la suite restent lus. Aucun changement de détection.
+
+### P2-788 et P2-789 (décision 204)
+
+- P2-788 (agent A) : proposition du § 5 de `agent/specs/P2-786.md`, qui fait foi. Fini quand l'outil mesure de nouveau les `.docx` de son jeu et échoue avec un motif (et non `refus_depot` silencieux) si un fichier est refusé.
+- P2-789 (agent C) : même texte de 50 pages et même commande que P2-786 ; rapport dans `agent/specs/P2-789.md` ; chaque piste avec un gain estimé et le risque de fuite qu'elle ferait courir (principe 0).
 
