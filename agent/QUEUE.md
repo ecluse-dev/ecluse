@@ -846,6 +846,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-776 | code | E-mail dicté « prénom point nom arobase domaine point fr » : le nom de famille n'est plus laissé en clair (mesure P2-771 : 102 / 120 en clair) (décision 195) | P2-771 | à faire |
 | P2-777 | spec | Formats en option : par défaut, Écluse ne lit que le texte (txt, md) et le PDF ; Word, Excel et LibreOffice (docx, xlsx, odt, ods) ne sont lus que si l'application les active explicitement ; la démo dit lesquels elle active. Décrire l'API (liste de formats activés, refus explicite et motif fixe pour un format non activé), l'effet sur la démo, les tests et la migration, sans code de production (décision 197) | — | à faire |
 | P2-778 | code | Banc de mesure de la dictée prêt à lancer sur le poste du mainteneur : script qui prend des fichiers son synthétiques déposés à la main, les transcrit avec whisper.cpp et les deux modèles (large-v3-turbo, Parakeet v3) dont l'empreinte SHA-256 est vérifiée, passe le texte à `Ecluse.redact` et compte noms et identifiants laissés en clair ; testé sans réseau ni modèle par un faux transcripteur ; aucun téléchargement, aucune dépendance ajoutée au cœur (décision 197) | P2-767 | à faire |
+| P2-779 | doc | Rejouer sur main la mesure de P2-705 (nom de trois mots derrière « dossier de », nom d'épouse après « ep. » / « épouse », noms séparés par « / ») après K1 à K3, puis mettre à jour les trois entrées de LIMITES.md (P2-727, P2-731, P2-734) : taux avant et après, faux positifs acceptés, ce qui reste ouvert (décision 199) | P2-740 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5216,4 +5217,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-777 (agent C ; `agent/specs/P2-777.md` seulement) : fini quand la spec donne l'API (nom de l'option, valeur par défaut : texte et PDF), le refus d'un format non activé (motif fixe, journalisé `unsupported_format`), ce que la démo active et comment elle le dit à l'utilisateur, la liste des tests à changer, et les décisions éventuelles au mainteneur. Aucun code.
 - P2-778 (agent A ; `bench/` seulement, par exemple `bench/dictee/`, et son test) : fini quand le script refuse un modèle dont l'empreinte ne correspond pas, n'ouvre aucune connexion réseau, rend un tableau par modèle (noms en clair, identifiants en clair, durée par minute de son, mémoire) avec les seuils GO/STOP de la décision 197, et que son test passe en CI avec un faux transcripteur. Aucun fichier de `packages/*/lib/` modifié. Le mainteneur lance la mesure réelle sur son poste.
+
+### P2-779 (décision 199)
+
+- P2-779 (agent A ; `LIMITES.md` ; la mesure est rejouée avec la méthode de `agent/specs` de P2-705, sans nouveau fichier versionné hors LIMITES.md et statut) : fini quand chaque forme a son taux avant (P2-705) et après (main), sur `Ecluse.redact`, graine 42, et que le texte de LIMITES.md ne promet rien au-delà de ces chiffres.
 
