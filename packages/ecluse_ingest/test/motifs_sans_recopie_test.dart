@@ -507,6 +507,9 @@ Map<String, _Cas> _nomsEtTextes() {
     'extension citable': _cas(
         'Format « .png » non traité', () => _fichier(octets, 'png'),
         code: refusFormatNonTraite),
+    'format non activé': _cas('Format « .docx » non activé',
+        () => ingestFile(octets, filename: 'Dossier $_m.docx'),
+        code: refusFormatNonActive),
     'erreur interne': _cas('erreur interne',
         () => ingestFile(_OctetsPieges(), filename: '$_m.txt')),
     for (final f in knownBinarySignatures)
