@@ -47,18 +47,19 @@ void main() {
 
   group('production : aucun contexte actif', () {
     test(
-        'K1 et K2 sont les contextes actifs ; un nom hors contexte rend la liste',
+        'K1, K2 et K3 sont les contextes actifs ; un nom hors contexte rend la liste',
         () {
-      // P2-738 et P2-739 : K1 et K2 sont les contextes actifs ; K3 reste éteint.
-      expect(reglesDeProduction.keys, [ContexteNom.k1, ContexteNom.k2]);
-      // Un nom que ni K1 ni K2 ne visent (aucun contexte devant ni derrière).
+      // P2-738 à P2-740 : K1, K2 et K3 sont les contextes actifs.
+      expect(reglesDeProduction.keys,
+          [ContexteNom.k1, ContexteNom.k2, ContexteNom.k3]);
+      // Un nom que aucun contexte ne vise (ni devant, ni derrière, ni « / »).
       const t = 'julien perrot lacombe.';
       final l = [e(EntityType.nom, 0, 13, t)];
       expect(identical(etendreNoms(t, l), l), isTrue);
       expect(identical(extensionNomAdditive(t, l), l), isTrue);
     });
 
-    test('Ecluse.redact rend le même résultat avec chaque clé éteinte',
+    test('Ecluse.redact restitue le texte d\'origine avec les trois règles',
         () async {
       for (final t in [
         'dossier de julien perrot lacombe, tel 06 12 34 56 78.',
@@ -66,12 +67,9 @@ void main() {
         'mme claire roset epouse verane',
       ]) {
         final base = await Ecluse.redact(t);
-        // K1 (P2-738) et K2 (P2-739) sont actifs : seule la clé du contexte
-        // éteint (K3) rend exactement la lecture de base.
-        for (final c in [ContexteNom.k3]) {
-          final sans = await sansExtensionNom(c, () => Ecluse.redact(t));
-          expect(sans.maskedText, base.maskedText);
-        }
+        // K1, K2 et K3 sont actifs (P2-738 à P2-740) : plus de lecture « de
+        // base » identique à la tête sur ces phrases (la deuxième est visée par
+        // K3, ses cas sont dans extension_nom_k3_test.dart).
         expect(Ecluse.restore(base.maskedText, base.mapping), t);
       }
     });

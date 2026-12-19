@@ -363,8 +363,10 @@ textes synthétiques, rien de plus.
 **3. Qu'est-ce qu'Écluse ne lit pas ?**
 
 - Sont lus : `.txt`, `.md`, `.csv`, `.tsv`, `.json`, `.html`, `.xml` (texte
-  brut), `.docx`, `.odt` et `.pdf` à texte natif. Tout autre format est refusé
-  avec un motif. `LIMITES.md` § 4. Images, scans, PDF-image et manuscrit sont
+  brut) et `.pdf` à texte natif. Word (`.docx`) et LibreOffice (`.odt`) sont
+  **en option** dans Écluse, refusés par défaut ; cette démo les active
+  (`bin/serve.dart`). Tout autre format est refusé avec un motif.
+  `LIMITES.md` § 4. Images, scans, PDF-image et manuscrit sont
   **refusés, pas lus à moitié** (résumé de `LIMITES.md`, « Ce qu'Écluse ne
   lit pas »). Les refus journalisés portent un motif fixe : `pdf_image`,
   `encrypted`, `too_large`, `other` (`test/refus_ingestion_journal_test.dart`).

@@ -2628,3 +2628,42 @@ restent révisables par le mainteneur.
     - #1220 (P2-739) : premier verdict « bloquant » sur la tête rebasée (le patronyme d'un nom étendu par K1 puis K2 n'est plus retenu par le dossier et part en clair dans la pièce suivante). Reprise par l'agent B. #1227 (P2-740) attend ensuite d'être recalée sur main.
     - Agent C : P2-776 (e-mail dicté).
 
+196. **19 décembre, 12 h 40 (décision du pilote, révisable).**
+    - #1220 (P2-739, contexte K2 de la spec P2-735) fusionnée après reprise : la sonde ne trouve plus de régression (le patronyme reste retenu par le dossier) ; faux positifs au-dessus de 10 % dans sept familles, acceptés comme pour K1 (décision 193).
+    - #1227 (P2-740, contexte K3) : à recaler sur main par l'agent B (conflit avec K1 et K2 dans `extension_nom.dart`), puis nouvelle sonde.
+
+197. **19 décembre, 13 h 30 (décision du mainteneur, mise en œuvre par le pilote).**
+    - Périmètre par défaut : Écluse lit par défaut le texte et le PDF. La lecture de documents Word, Excel et LibreOffice est une **option** que l'application active explicitement ; la dictée vocale est aussi une **option**, jamais intégrée directement au cœur ni à ses dépendances. P2-777 (spec, agent C) décrit comment rendre ces formats optionnels.
+    - Dictée vocale, réponses du mainteneur aux décisions de la spec P2-767 (toutes selon la recommandation) : D1 moteur whisper.cpp, version épinglée 1.9.4 ou plus ; D2 mesurer Whisper large-v3-turbo et Parakeet v3, puis choisir ; D3 modèle fourni avec l'installeur ou déposé à la main, empreinte vérifiée, jamais téléchargé par Écluse ; D4 licence CC BY 4.0 de Parakeet acceptée, avec la mention de NVIDIA dans NOTICE ; D5 premier essai sous Windows, processeur seul ; D6 seuils GO/STOP stricts : moins de 1 % de noms et aucun identifiant laissés en clair après transcription puis masquage, durée et mémoire mesurées et rapportées ; D7 voix de test synthétiques, outil GPL admis pour fabriquer le son de test, hors du produit.
+    - La mesure sur du son se fait sur le poste du mainteneur (aucun téléchargement de modèle dans une session d'agent) : P2-778 (agent A) prépare le banc, testé sans réseau.
+
+198. **19 décembre, 14 h 30 (décision du pilote, révisable).**
+    - Fusionnées : #1235 (P2-775, fichier trop long pour l'envoi refusé dès le dépôt), #1236 (P2-774, finitions de la page de démo).
+    - #1232 (P2-769, téléphone dicté) : premier verdict « bloquant » (106 régressions : un nom, une adresse ou un code postal juste avant « Plus » perd son masquage ; un identifiant dicté après le téléphone est entamé). Reprise par l'agent C sur sa branche, en premier.
+
+199. **19 décembre, 15 h (décision du pilote, révisable).**
+    - #1227 (P2-740, contexte K3 de la spec P2-735) fusionnée après recalage : aucune régression, faux positifs au-dessus de 10 % dans neuf familles, acceptés comme pour K1 et K2 (décision 193). Les trois contextes de la spec sont sur main.
+    - P2-779 (agent A) : remesurer les trois fuites de noms et mettre LIMITES.md à jour.
+
+200. **19 décembre, 16 h 15 (décision du pilote, révisable par le mainteneur).**
+    - Spec P2-777 fusionnée (#1242). Choix D1 à D4, pris par le pilote selon la recommandation de la spec, révisables : D1 A (csv, tsv, json, html, xml restent du texte lu par défaut) ; D2 A (pas de lecteur xlsx ni ods tant qu'un utilisateur ne le demande pas : ils restent refusés) ; D3 A (la démo active Word et LibreOffice et le dit) ; D4 A (un paramètre, pas un paquet séparé). Mise en œuvre : P2-780 (C), P2-781 (A), P2-782 (C).
+    - #1232 (P2-769, téléphone dicté) fermée, P2-769 reportée : second verdict « bloquant » (une commune ou un nom entre un établissement en minuscules et « plus » part en clair). La fuite reste chiffrée dans LIMITES.md (P2-770).
+    - Agent B : P2-783 (adresses dictées en toutes lettres).
+
+201. **19 décembre, 18 h 15 (décision du pilote, révisable par le mainteneur).**
+    - #1240 (P2-772, date de naissance dictée) : premier verdict « bloquant » de la sonde (un code postal et une commune, une adresse ou un établissement en minuscules collé avant « né le » + date dictée part en clair). Reprise demandée à l'agent B sur la même PR.
+    - #1237 (P2-776) fusionnée sur un verdict « à arbitrer » sans régression ni restauration fausse (sur-masquage accepté, principe 0). #1246 (P2-780) fusionnée : P2-781 et P2-782 débloquées.
+    - Agent A : P2-784 (LIMITES.md, chiffres de la dictée rejoués).
+
+202. **19 décembre, 19 h (décision du pilote, révisable par le mainteneur).** Agent C : P2-785 (audit de fuites de l'ingestion après les formats en option) et P2-786 (temps de traitement après les règles dictées), à la suite de P2-782.
+
+203. **19 décembre, 20 h (décision du pilote, révisable par le mainteneur).**
+    - #1247 (P2-783, adresses dictées) : premier verdict « bloquant » de la sonde (132 cas : téléphone, e-mail, FINESS, SIRET ou nom placé après l'adresse dictée part en clair). Reprise demandée à l'agent B sur la même PR, après P2-772.
+    - P2-785 (#1252) : aucune fuite dans l'ingestion. Défaut hors sujet retenu : un `.odt` au XML coupé est lu en perdant du texte (règle 4). Agent C : P2-787.
+
+204. **19 décembre, 21 h (décision du pilote, révisable par le mainteneur).** P2-786 (#1255) : pas de ralentissement établi par les règles dictées ; la hausse de médiane du corpus est attribuée au bruit. Agent A : P2-788 (outil de mesure de la démo, `.docx`). Agent C : P2-789 (profil des nombres dictés).
+
+205. **19 décembre, 23 h (décision du pilote, révisable par le mainteneur).** P2-787 (#1257) fusionnée : un `.odt` coupé est refusé. P2-789 (#1258) : 96 % du coût des nombres dictés vient de relances inutiles ; un texte construit occupe le moteur 110 s pour 50 pages. Agent C : P2-790 (piste A, sans perte de masquage mesurée) puis P2-791 (spec de la borne, refus plutôt que masquage partiel). Pistes B à D écartées : elles font moins masquer ou fuir.
+
+206. **19 décembre, 23 h 45 (décision du pilote, révisable par le mainteneur).** #1247 (P2-783, adresses dictées en toutes lettres) fermée, P2-783 reportée : second verdict « bloquant » de la sonde (338 cas : nom dans la pièce suivante d'un dossier, nom coupé par la fenêtre de lecture). Agent A : P2-792 (fiche LIMITES.md). L'agent B garde P2-772 (#1240), à reprendre en priorité.
+

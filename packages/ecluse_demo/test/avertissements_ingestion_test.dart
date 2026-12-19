@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:ecluse_demo/ecluse_demo.dart' hide buildHandler;
+import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
 
@@ -50,6 +51,7 @@ void main() {
     handler = buildHandler(
       redactService: RedactService(_EchoClient()),
       webDirectory: tempWebDir,
+      formats: {...formatsParDefaut, ...formatsBureautiques},
     );
   });
 

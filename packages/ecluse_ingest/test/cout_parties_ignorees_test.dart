@@ -2,6 +2,7 @@ import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:test/test.dart';
 
 import 'support/cout.dart';
+import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
 /// P2-429 (audit de sécurité run-1) : après l'extraction du corps, la
@@ -52,7 +53,7 @@ const _budget = Duration(seconds: 10);
 
 void _dansLeBudget(List<int> zip, String nom) {
   final chrono = Stopwatch()..start();
-  final r = ingestFile(zip, filename: nom);
+  final r = ingestFile(zip, filename: nom, formats: tousLesFormats);
   chrono.stop();
   expect(r, isA<IngestedText>());
   expect(chrono.elapsed, lessThan(_budget),
@@ -66,7 +67,7 @@ void main() {
         for (final n in [4000, 16000]) n: _docx(_runOuvert(n))
       };
       await expectCroissanceLineaire((n) {
-        ingestFile(cache[n]!, filename: 'a.docx');
+        ingestFile(cache[n]!, filename: 'a.docx', formats: tousLesFormats);
       }, n: 4000, plancherMs: 20);
     });
 
@@ -81,14 +82,14 @@ void main() {
         for (final n in [4000, 16000]) n: _docx(xml(n))
       };
       await expectCroissanceLineaire((n) {
-        ingestFile(cache[n]!, filename: 'a.docx');
+        ingestFile(cache[n]!, filename: 'a.docx', formats: tousLesFormats);
       }, n: 4000, plancherMs: 20);
       _dansLeBudget(_docx(xml(1000000)), 'a.docx');
     });
 
     test('non fermé : rien n\'est signalé (aucun texte lisible)', () {
-      final r = ingestFile(_docx(_runOuvert(100)), filename: 'a.docx')
-          as IngestedText;
+      final r = ingestFile(_docx(_runOuvert(100)),
+          filename: 'a.docx', formats: tousLesFormats) as IngestedText;
       expect(r.warnings, isNot(contains('ignored_parts')));
     });
 
@@ -96,7 +97,8 @@ void main() {
       final r = ingestFile(
           _docx('<w:hdr xmlns:w="$_ns"><w:p><w:r><w:t>${'a' * 100}</w:t>'
               '</w:r></w:p></w:hdr>'),
-          filename: 'a.docx') as IngestedText;
+          filename: 'a.docx',
+          formats: tousLesFormats) as IngestedText;
       expect(r.warnings, contains('ignored_parts'));
     });
 
@@ -116,7 +118,7 @@ void main() {
     ]) {
       test('$cas : ${signale ? 'signalé' : 'non signalé'}', () {
         final r = ingestFile(_docx('<w:hdr xmlns:w="$_ns">$xml</w:hdr>'),
-            filename: 'a.docx') as IngestedText;
+            filename: 'a.docx', formats: tousLesFormats) as IngestedText;
         expect(r.warnings.contains('ignored_parts'), signale);
       });
     }
@@ -128,7 +130,7 @@ void main() {
         for (final n in [4000, 16000]) n: _odt(_entetesOuverts(n))
       };
       await expectCroissanceLineaire((n) {
-        ingestFile(cache[n]!, filename: 'a.odt');
+        ingestFile(cache[n]!, filename: 'a.odt', formats: tousLesFormats);
       }, n: 4000, plancherMs: 20);
     });
 
@@ -148,15 +150,15 @@ void main() {
           for (final n in [4000, 16000]) n: _odt(xml(n))
         };
         await expectCroissanceLineaire((n) {
-          ingestFile(cache[n]!, filename: 'a.odt');
+          ingestFile(cache[n]!, filename: 'a.odt', formats: tousLesFormats);
         }, n: 4000, plancherMs: 20);
         _dansLeBudget(_odt(xml(250000)), 'a.odt');
       });
     }
 
     test('non fermés : rien n\'est signalé', () {
-      final r = ingestFile(_odt(_entetesOuverts(100)), filename: 'a.odt')
-          as IngestedText;
+      final r = ingestFile(_odt(_entetesOuverts(100)),
+          filename: 'a.odt', formats: tousLesFormats) as IngestedText;
       expect(r.warnings, isNot(contains('ignored_parts')));
     });
 
@@ -203,7 +205,8 @@ void main() {
         final r = ingestFile(
             _odt('<office:document-styles xmlns:text="$_odtNs">$xml'
                 '</office:document-styles>'),
-            filename: 'a.odt') as IngestedText;
+            filename: 'a.odt',
+            formats: tousLesFormats) as IngestedText;
         expect(r.warnings.contains('ignored_parts'), signale);
       });
     }

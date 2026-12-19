@@ -1,7 +1,10 @@
 /// Ingestion de fichiers texte natifs pour Écluse — fichier -> texte brut
 /// fiable (offsets stables), avec refus explicite hors périmètre.
 ///
-/// Formats : `.txt`, `.md`, `.docx`, `.odt` et `.pdf` à texte natif. Un PDF
+/// Formats lus par défaut ([formatsParDefaut]) : le texte (`.txt`, `.md`,
+/// `.csv`, `.tsv`, `.json`, `.html`, `.xml`) et le `.pdf` à texte natif. Word
+/// et LibreOffice ([formatsBureautiques] : `.docx`, `.odt`) sont refusés tant
+/// que l'application ne les active pas (`formats` d'[ingestFile]). Un PDF
 /// image, numérisé, mixte, chiffré, illisible ou malformé est refusé en
 /// entier, avec un motif (`IngestRefused.code`) : voir `LIMITES.md` § 4.
 ///
@@ -10,7 +13,8 @@
 /// intermédiaire, à `Ecluse.redact` (package `ecluse_redact`).
 library;
 
-export 'src/ingest_file.dart' show ingestFile, supportedExtensions;
+export 'src/ingest_file.dart'
+    show extensionsDe, formatsBureautiques, formatsParDefaut, ingestFile;
 export 'src/ingest_result.dart'
     show IngestFormat, IngestResult, IngestedText, IngestRefused;
 export 'src/motif_refus.dart' show motifRefusIngestion;

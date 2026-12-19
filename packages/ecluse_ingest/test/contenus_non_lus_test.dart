@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:test/test.dart';
 
+import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
 /// Règle n°4 de CLAUDE.md : un contenu non lu ne doit jamais ressortir comme
@@ -32,7 +33,9 @@ void main() {
     test('docx', () {
       final xml = '<$p:document xmlns:$p="$_ns"><$p:body><$p:p><$p:r>'
           '<$p:t>Contenu</$p:t></$p:r></$p:p></$p:body></$p:document>';
-      final r = ingestFile(_docx(xml), filename: 'a.docx') as IngestRefused;
+      final r =
+          ingestFile(_docx(xml), filename: 'a.docx', formats: tousLesFormats)
+              as IngestRefused;
       expect(r.reason, contains('préfixe'));
       expect(r.reason, contains('« w: »'));
       expect(r.reason.toLowerCase(), isNot(contains(p)));
@@ -41,7 +44,9 @@ void main() {
     test('odt', () {
       final xml = '<$p:document-content xmlns:$p="$_odtNs"><$p:body>'
           '<$p:p>Contenu</$p:p></$p:body></$p:document-content>';
-      final r = ingestFile(_odt(xml), filename: 'a.odt') as IngestRefused;
+      final r =
+          ingestFile(_odt(xml), filename: 'a.odt', formats: tousLesFormats)
+              as IngestRefused;
       expect(r.reason, contains('préfixe'));
       expect(r.reason, contains('« text: »'));
       expect(r.reason.toLowerCase(), isNot(contains(p)));
@@ -53,7 +58,8 @@ void main() {
       final xml = '<ns0:document xmlns:ns0="$_ns"><ns0:body><ns0:p><ns0:r>'
           '<ns0:t>Jean Dupont NIR 185057800608491</ns0:t></ns0:r></ns0:p>'
           '</ns0:body></ns0:document>';
-      final r = ingestFile(_docx(xml), filename: 'a.docx');
+      final r =
+          ingestFile(_docx(xml), filename: 'a.docx', formats: tousLesFormats);
       expect(r, isA<IngestRefused>());
       expect((r as IngestRefused).reason, contains('préfixe'));
     });
@@ -61,13 +67,17 @@ void main() {
     test('espace de noms par défaut -> refus explicite', () {
       final xml = '<document xmlns="$_ns"><body><p><r><t>Jean</t></r></p>'
           '</body></document>';
-      expect(ingestFile(_docx(xml), filename: 'a.docx'), isA<IngestRefused>());
+      expect(
+          ingestFile(_docx(xml), filename: 'a.docx', formats: tousLesFormats),
+          isA<IngestRefused>());
     });
 
     test('préfixe w: standard -> inchangé', () {
       final xml = '<w:document xmlns:w="$_ns"><w:body><w:p><w:r>'
           '<w:t>Jean</w:t></w:r></w:p></w:body></w:document>';
-      final r = ingestFile(_docx(xml), filename: 'a.docx') as IngestedText;
+      final r =
+          ingestFile(_docx(xml), filename: 'a.docx', formats: tousLesFormats)
+              as IngestedText;
       expect(r.text, 'Jean\n');
       expect(r.warnings, isEmpty);
     });
@@ -75,7 +85,9 @@ void main() {
     test('document vide -> avertissement « empty »', () {
       final xml = '<w:document xmlns:w="$_ns"><w:body><w:p/></w:body>'
           '</w:document>';
-      final r = ingestFile(_docx(xml), filename: 'a.docx') as IngestedText;
+      final r =
+          ingestFile(_docx(xml), filename: 'a.docx', formats: tousLesFormats)
+              as IngestedText;
       expect(r.warnings, contains('empty'));
     });
 
@@ -83,33 +95,39 @@ void main() {
       final body = '<w:document xmlns:w="$_ns"><w:body><w:p><w:r>'
           '<w:t>Corps</w:t></w:r></w:p></w:body></w:document>';
       final r = ingestFile(
-        _docx(body, {
-          'word/header1.xml': '<w:hdr xmlns:w="$_ns"><w:p><w:r><w:t>EN-TETE '
-              'Jean Dupont</w:t></w:r></w:p></w:hdr>',
-          'word/footnotes.xml': '<w:footnotes xmlns:w="$_ns"/>',
-        }),
-        filename: 'a.docx',
-      ) as IngestedText;
+          _docx(body, {
+            'word/header1.xml': '<w:hdr xmlns:w="$_ns"><w:p><w:r><w:t>EN-TETE '
+                'Jean Dupont</w:t></w:r></w:p></w:hdr>',
+            'word/footnotes.xml': '<w:footnotes xmlns:w="$_ns"/>',
+          }),
+          filename: 'a.docx',
+          formats: tousLesFormats) as IngestedText;
       expect(r.warnings, contains('ignored_parts'));
     });
 
     test('entité numérique hors plage -> refus, pas d\'exception', () {
       final xml = '<w:document xmlns:w="$_ns"><w:body><w:p><w:r>'
           '<w:t>a&#x110000;b</w:t></w:r></w:p></w:body></w:document>';
-      expect(ingestFile(_docx(xml), filename: 'a.docx'), isA<IngestRefused>());
+      expect(
+          ingestFile(_docx(xml), filename: 'a.docx', formats: tousLesFormats),
+          isA<IngestRefused>());
     });
 
     test('entité numérique démesurée -> refus, pas d\'exception', () {
       final xml = '<w:document xmlns:w="$_ns"><w:body><w:p><w:r>'
           '<w:t>a&#99999999999999999999;b</w:t></w:r></w:p></w:body>'
           '</w:document>';
-      expect(ingestFile(_docx(xml), filename: 'a.docx'), isA<IngestRefused>());
+      expect(
+          ingestFile(_docx(xml), filename: 'a.docx', formats: tousLesFormats),
+          isA<IngestRefused>());
     });
 
     test('section CDATA -> refus explicite', () {
       final xml = '<w:document xmlns:w="$_ns"><w:body><w:p><w:r><w:t>'
           '<![CDATA[Jean Dupont]]></w:t></w:r></w:p></w:body></w:document>';
-      expect(ingestFile(_docx(xml), filename: 'a.docx'), isA<IngestRefused>());
+      expect(
+          ingestFile(_docx(xml), filename: 'a.docx', formats: tousLesFormats),
+          isA<IngestRefused>());
     });
   });
 
@@ -117,13 +135,16 @@ void main() {
     test('préfixe XML autre que text: -> refus explicite', () {
       final xml = '<o:document-content xmlns:o="$_odtNs"><o:body><o:p>Jean'
           '</o:p></o:body></o:document-content>';
-      expect(ingestFile(_odt(xml), filename: 'a.odt'), isA<IngestRefused>());
+      expect(ingestFile(_odt(xml), filename: 'a.odt', formats: tousLesFormats),
+          isA<IngestRefused>());
     });
 
     test('document vide -> avertissement « empty »', () {
       final xml = '<office:document-content xmlns:text="$_odtNs"><office:body>'
           '<office:text/></office:body></office:document-content>';
-      final r = ingestFile(_odt(xml), filename: 'a.odt') as IngestedText;
+      final r =
+          ingestFile(_odt(xml), filename: 'a.odt', formats: tousLesFormats)
+              as IngestedText;
       expect(r.warnings, contains('empty'));
     });
 
@@ -132,14 +153,14 @@ void main() {
           '<office:text><text:p>Corps</text:p></office:text></office:body>'
           '</office:document-content>';
       final r = ingestFile(
-        _odt(xml, {
-          'styles.xml': '<office:document-styles xmlns:text="$_odtNs">'
-              '<style:master-page><style:header><text:p>EN-TETE Jean Dupont'
-              '</text:p></style:header></style:master-page>'
-              '</office:document-styles>',
-        }),
-        filename: 'a.odt',
-      ) as IngestedText;
+          _odt(xml, {
+            'styles.xml': '<office:document-styles xmlns:text="$_odtNs">'
+                '<style:master-page><style:header><text:p>EN-TETE Jean Dupont'
+                '</text:p></style:header></style:master-page>'
+                '</office:document-styles>',
+          }),
+          filename: 'a.odt',
+          formats: tousLesFormats) as IngestedText;
       expect(r.warnings, contains('ignored_parts'));
     });
 
@@ -147,7 +168,8 @@ void main() {
       final xml = '<office:document-content xmlns:text="$_odtNs"><office:body>'
           '<office:text><text:p>a&#x110000;b</text:p></office:text>'
           '</office:body></office:document-content>';
-      expect(ingestFile(_odt(xml), filename: 'a.odt'), isA<IngestRefused>());
+      expect(ingestFile(_odt(xml), filename: 'a.odt', formats: tousLesFormats),
+          isA<IngestRefused>());
     });
   });
 

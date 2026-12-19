@@ -807,7 +807,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-737 | code | Socle de l'extension de nom (N1, N5, N6, N7, N12 de la spec P2-735) dans `extension_nom.dart`, sans aucun contexte actif : la garde donne 0 moins masqué et 0 plus masqué (T2 de la spec) (décision 180) | P2-736 | fusionnée |
 | P2-738 | code | Contexte K1 de la spec P2-735 (troisième mot d'un nom derrière « dossier de », « à la demande de », « entretien avec ») sur le socle P2-737 ; reprend la fuite de P2-714 (T3 de la spec) (décision 180) | P2-737 | fusionnée |
 | P2-739 | code | Contexte K2 de la spec P2-735 (conjoint derrière « ep. » ou « épouse ») sur le socle P2-737 ; reprend la fuite de P2-715 (T4 de la spec) (décision 180) | P2-737 | fusionnée |
-| P2-740 | code | Contexte K3 de la spec P2-735 (second terme après « / ») sur le socle P2-737 ; reprend la fuite de P2-716 (T5 de la spec) (décision 180) | P2-737 | à faire |
+| P2-740 | code | Contexte K3 de la spec P2-735 (second terme après « / ») sur le socle P2-737 ; reprend la fuite de P2-716 (T5 de la spec) (décision 180) | P2-737 | fusionnée |
 | P2-741 | code | DOCX : budget commun d'octets décompressés pour les parties non lues (en-têtes, pieds de page, notes) ; au-delà, signalées non lues sans être décompressées (constat 1 de la mesure P2-730) (décision 180) | P2-730 | fusionnée |
 | P2-742 | code | Ingestion : plafond sur la longueur du texte extrait, refus `archive_trop_dense` au-delà (constat 2 de la mesure P2-730) (décision 180) | P2-730 | fusionnée |
 | P2-743 | code | Ingestion : refus d'une archive dont l'entrée lue (`word/document.xml`, `content.xml`) figure en double (constat 3 de la mesure P2-730) (décision 180) | P2-730 | fusionnée |
@@ -836,14 +836,30 @@ tâches copiées ici sont prises par l'agent.
 | P2-766 | code | PDF : une page dont le flux d'opérateurs est fait presque uniquement de blancs est refusée ou lue en moins de 2 s (cause D de la mesure P2-759 : 2,5 s) (décision 191) | P2-759 | fusionnée |
 | P2-767 | spec | Spec de la dictée vocale 100 % locale : moteur candidat sous licence compatible Apache 2.0 (whisper.cpp ou Parakeet via sherpa-onnx, MIT ; jamais un outil GPL), aucun son ni texte hors de la machine, aucun repli vers un service distant, bibliothèque native compilée localement ou binaire versionné à empreinte SHA-256 (jamais de téléchargement non validé par le mainteneur), place dans le pipeline (texte transcrit → Ecluse.redact), refus explicite si le moteur manque, risques (noms mal transcrits, identifiants dictés en toutes lettres) ; aucun code de production (décision 192) | — | fusionnée |
 | P2-768 | mesure | Détection sur du texte « dicté » synthétique : noms propres mal orthographiés comme le ferait une transcription, NIR, téléphone et dates dictés en toutes lettres (« un cinquante zéro cinq… »), ponctuation absente ; part laissée en clair par `Ecluse.redact` famille par famille ; ne rien corriger (décision 192) | — | fusionnée |
-| P2-769 | code | Téléphone dicté en « plus trente-trois … » derrière le mot « téléphone » masqué (mesure P2-768 : 0 / 13 couverts) (décision 194) | P2-768 | à faire |
+| P2-769 | code | Téléphone dicté en « plus trente-trois … » derrière le mot « téléphone » masqué (mesure P2-768 : 0 / 13 couverts) (décision 194) | P2-768 | reportée (décision 200) |
 | P2-770 | doc | LIMITES.md : résultats de la mesure P2-768 sur le texte dicté (téléphone, dates et adresses en toutes lettres, noms en minuscules, e-mail sans point), avec chemin mesuré et réserves ; le résumé « Dictée vocale » y renvoie (décision 194) | P2-768 | fusionnée |
 | P2-771 | mesure | E-mail dicté : part en clair pour les trois transcriptions plausibles du point (gardé, écrit « point », perdu) ; ne rien corriger (proposition 3 de P2-768) (décision 194) | P2-768 | fusionnée |
 | P2-772 | code | Dates de naissance dictées en toutes lettres (« né le douze mars mille neuf cent trente-huit ») masquées comme les dates chiffrées (mesure P2-768 : 100 % en clair) (décision 194) | P2-768 | PR ouverte |
 | P2-773 | mesure | Revue de sécurité de la démo après les ajouts des 18 et 19 décembre (avertissements d'ingestion, refus nouveaux, sélecteur de fichiers) : en-têtes HTTP, CSP, insertion des messages dans la page, tailles maximales ; rapporter, ne rien corriger (décision 194) | — | fusionnée |
-| P2-774 | code | Démo : un dépôt ou un exemple ferme l'aperçu ouvert ; un dépôt refusé vide le champ ou dit que le texte affiché est l'ancien ; un fichier lâché hors de la zone de dépôt n'ouvre rien (constats 2 à 4 de la revue P2-773) (décision 195) | P2-773 | à faire |
-| P2-775 | code | Démo : un fichier dont le texte extrait dépasse ce que l'envoi accepte est refusé dès le dépôt, par un message fixe qui donne la limite (constat 5 de la revue P2-773) (décision 195) | P2-773 | à faire |
-| P2-776 | code | E-mail dicté « prénom point nom arobase domaine point fr » : le nom de famille n'est plus laissé en clair (mesure P2-771 : 102 / 120 en clair) (décision 195) | P2-771 | à faire |
+| P2-774 | code | Démo : un dépôt ou un exemple ferme l'aperçu ouvert ; un dépôt refusé vide le champ ou dit que le texte affiché est l'ancien ; un fichier lâché hors de la zone de dépôt n'ouvre rien (constats 2 à 4 de la revue P2-773) (décision 195) | P2-773 | fusionnée |
+| P2-775 | code | Démo : un fichier dont le texte extrait dépasse ce que l'envoi accepte est refusé dès le dépôt, par un message fixe qui donne la limite (constat 5 de la revue P2-773) (décision 195) | P2-773 | fusionnée |
+| P2-776 | code | E-mail dicté « prénom point nom arobase domaine point fr » : le nom de famille n'est plus laissé en clair (mesure P2-771 : 102 / 120 en clair) (décision 195) | P2-771 | fusionnée |
+| P2-777 | spec | Formats en option : par défaut, Écluse ne lit que le texte (txt, md) et le PDF ; Word, Excel et LibreOffice (docx, xlsx, odt, ods) ne sont lus que si l'application les active explicitement ; la démo dit lesquels elle active. Décrire l'API (liste de formats activés, refus explicite et motif fixe pour un format non activé), l'effet sur la démo, les tests et la migration, sans code de production (décision 197) | — | fusionnée |
+| P2-778 | code | Banc de mesure de la dictée prêt à lancer sur le poste du mainteneur : script qui prend des fichiers son synthétiques déposés à la main, les transcrit avec whisper.cpp et les deux modèles (large-v3-turbo, Parakeet v3) dont l'empreinte SHA-256 est vérifiée, passe le texte à `Ecluse.redact` et compte noms et identifiants laissés en clair ; testé sans réseau ni modèle par un faux transcripteur ; aucun téléchargement, aucune dépendance ajoutée au cœur (décision 197) | P2-767 | fusionnée |
+| P2-779 | doc | Rejouer sur main la mesure de P2-705 (nom de trois mots derrière « dossier de », nom d'épouse après « ep. » / « épouse », noms séparés par « / ») après K1 à K3, puis mettre à jour les trois entrées de LIMITES.md (P2-727, P2-731, P2-734) : taux avant et après, faux positifs acceptés, ce qui reste ouvert (décision 199) | P2-740 | fusionnée |
+| P2-780 | code | Formats en option, étape T1 de la spec P2-777 : `ecluse_ingest` ne lit par défaut que le texte et le PDF ; Word et LibreOffice (docx, odt) seulement si l'application les active ; la démo les active (décision 200) | P2-777 | fusionnée |
+| P2-781 | code | Formats en option, étape T2 de la spec P2-777 : page de démo (sélecteur, phrase de dépôt, mention des formats activés) (décision 200) | P2-780 | PR ouverte |
+| P2-782 | doc | Formats en option, étape T3 de la spec P2-777 : aucun document ne présente plus docx ou odt comme lus par défaut (décision 200) | P2-780 | fusionnée |
+| P2-783 | code | Adresses dictées en toutes lettres (« douze rue des lilas soixante-dix mille vesoul ») masquées comme les adresses chiffrées (mesure P2-768 : 88 % en clair) (décision 200) | P2-768 | reportée (décision 206) |
+| P2-784 | doc | LIMITES.md : chiffres de la dictée rejoués après P2-776 (e-mail dicté) et P2-780 (formats en option) ; sur-masquage connu de « point » dicté comme ponctuation (décision 201) | P2-776 | fusionnée |
+| P2-785 | mesure | Audit de fuites de l'ingestion après P2-780 : message de refus d'un format non activé, journal d'audit, serveur de démo (nom de fichier, extrait, métadonnées) (décision 202) | P2-780 | PR ouverte |
+| P2-786 | mesure | Temps de traitement après les règles dictées (P2-776, P2-783) : démo 50 pages et corpus de 1 000 documents (seed 42), comparé à P2-764 (décision 202) | P2-776 | PR ouverte |
+| P2-787 | code | Ingestion : refuser un `.odt` au XML coupé ou mal emboîté, comme un `.docx` (règle 4 ; défaut mesuré par P2-785 : 171 fichiers sur 200 perdent du texte sans avertissement) (décision 203) | P2-785 | PR ouverte |
+| P2-788 | code | Outil `packages/ecluse_demo/tool/mesure_latence.dart` : activer Word et LibreOffice comme la démo, pour qu'il mesure de nouveau les `.docx` (défaut relevé par P2-786, § 5 de son rapport) (décision 204) | P2-786 | à faire |
+| P2-789 | mesure | Profil des nombres dictés : 5,1 s sur 6,4 s pour 50 pages entièrement dictées (P2-786) ; localiser le coût par fonction et proposer des pistes chiffrées, sans rien corriger (décision 204) | P2-786 | PR ouverte |
+| P2-790 | code | Nombres dictés : filtrer les lectures avant de relancer les détecteurs (piste A de P2-789 : 5,35 s → 2,01 s sur 50 pages dictées, 0 texte moins masqué sur 8 250) (décision 205) | P2-789 | à faire |
+| P2-791 | spec | Texte construit qui occupe le moteur 110 s pour 50 pages (P2-789) : borne de temps ou de travail, refus avec motif (règle 4) plutôt que masquage partiel, effet sur la démo et sur l'API (décision 205) | P2-789 | à faire |
+| P2-792 | doc | LIMITES.md : adresses dictées en toutes lettres (« douze rue des lilas… ») encore en clair dans la plupart des cas (P2-768), P2-783 reportée après deux verdicts « bloquant » ; conseil d'usage : dicter les numéros en chiffres ou relire avant envoi (décision 206) | P2-768 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5209,4 +5225,45 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-774 et P2-775 (agent A ; `packages/ecluse_demo/web/index.html`, `packages/ecluse_demo/lib/src/server.dart`, tests) : « Fini quand » des propositions P-a et P-b de la revue P2-773 (#1231). Pour le constat 1, l'avertissement d'ingestion reste affiché jusqu'au remplacement ou à l'effacement complet du texte.
 - P2-776 (agent C ; `packages/ecluse_redact/lib/src/nombres_dictes.dart` ou un module nouveau de `ecluse_redact`, tests) : « Fini quand » de la proposition 1 de `agent/specs/P2-771.md` ; si un détecteur d'`ecluse_core` doit changer, s'arrêter et le dire.
+
+### P2-777 et P2-778 (décision 197)
+
+- P2-777 (agent C ; `agent/specs/P2-777.md` seulement) : fini quand la spec donne l'API (nom de l'option, valeur par défaut : texte et PDF), le refus d'un format non activé (motif fixe, journalisé `unsupported_format`), ce que la démo active et comment elle le dit à l'utilisateur, la liste des tests à changer, et les décisions éventuelles au mainteneur. Aucun code.
+- P2-778 (agent A ; `bench/` seulement, par exemple `bench/dictee/`, et son test) : fini quand le script refuse un modèle dont l'empreinte ne correspond pas, n'ouvre aucune connexion réseau, rend un tableau par modèle (noms en clair, identifiants en clair, durée par minute de son, mémoire) avec les seuils GO/STOP de la décision 197, et que son test passe en CI avec un faux transcripteur. Aucun fichier de `packages/*/lib/` modifié. Le mainteneur lance la mesure réelle sur son poste.
+
+### P2-779 (décision 199)
+
+- P2-779 (agent A ; `LIMITES.md` ; la mesure est rejouée avec la méthode de `agent/specs` de P2-705, sans nouveau fichier versionné hors LIMITES.md et statut) : fini quand chaque forme a son taux avant (P2-705) et après (main), sur `Ecluse.redact`, graine 42, et que le texte de LIMITES.md ne promet rien au-delà de ces chiffres.
+
+### P2-780 à P2-783 (décision 200)
+
+- P2-780 à P2-782 : fichiers prévus et « Fini quand » de T1, T2 et T3 dans `agent/specs/P2-777.md` § 6 et § 7, qui font foi. Choix D1 à D4 de la spec : A partout (décision 200). P2-780 et P2-782 à l'agent C, P2-781 à l'agent A.
+- P2-783 (agent B ; `packages/ecluse_redact/lib/src/nombres_dictes.dart` ou le détecteur d'adresse de `ecluse_redact`, tests) : test d'abord sur la famille « adresses » de P2-768 ; fini quand ces adresses sont masquées à 99 % au moins, garde de couverture à 0 moins masqué, témoin `corpus_temoin_mots_nombres` à 0 prédiction en trop.
+
+### P2-784 (décision 201)
+
+- Agent A. Rejouer la mesure de P2-768 (familles dictées) sur `main` et mettre à jour la section dictée de `LIMITES.md` : e-mail dicté désormais masqué (P2-776), mots voisins masqués en trop quand « point » est une ponctuation dictée (étiquettes de formulaire, jours, sigles), formats Word et LibreOffice en option (P2-780). Fini quand chaque chiffre cité renvoie à une commande reproductible (seed explicite) et qu'aucun document ne présente plus docx ou odt comme lus par défaut dans cette section.
+
+### P2-785 et P2-786 (décision 202)
+
+- P2-785 (agent C, skill `revue-fuites`) : déposer des `.docx`, `.odt`, `.xlsx` et `.ods` synthétiques dont le nom de fichier et les métadonnées contiennent un nom et un NIR générés ; vérifier qu'aucun n'apparaît dans le message de refus, l'exception, le journal d'audit ni la réponse du serveur de démo, avec et sans les formats activés. Rapporter, ne rien corriger.
+- P2-786 (agent C) : mêmes commandes et même machine de CI que P2-764 ; rapporter les temps avant/après par détecteur dicté ; signaler toute hausse de plus de 20 %. Ne rien corriger.
+
+### P2-787 (décision 203)
+
+- Agent C. Proposition du § 4 de `agent/specs/P2-785.md`, qui fait foi. Test d'abord : les 200 `.odt` coupés (graine 42) du rapport ; fini quand ils sont tous refusés avec un motif, comme les `.docx`, et que les `.odt` valides de la suite restent lus. Aucun changement de détection.
+
+### P2-788 et P2-789 (décision 204)
+
+- P2-788 (agent A) : proposition du § 5 de `agent/specs/P2-786.md`, qui fait foi. Fini quand l'outil mesure de nouveau les `.docx` de son jeu et échoue avec un motif (et non `refus_depot` silencieux) si un fichier est refusé.
+- P2-789 (agent C) : même texte de 50 pages et même commande que P2-786 ; rapport dans `agent/specs/P2-789.md` ; chaque piste avec un gain estimé et le risque de fuite qu'elle ferait courir (principe 0).
+
+### P2-790 et P2-791 (décision 205)
+
+- P2-790 (agent C) : § 6 de `agent/specs/P2-789.md`, qui fait foi. Détection : la PR passe par la sonde. Fini quand les 50 pages dictées prennent au plus 2,5 s sur la machine de P2-789, garde de couverture à 0 moins masqué, et les 8 250 textes du rapport à 0 moins masqué.
+- P2-791 (agent C) : spec seulement, dans `agent/specs/P2-791.md`. Après P2-790, remesurer le cas construit. Comparer au moins : borne de taille par type de contenu, budget de travail des nombres dictés, délai global. Exiger qu'un dépassement refuse le texte avec un motif et ne l'envoie jamais partiellement masqué (principe 0). Décisions au mainteneur en fin de spec.
+
+### P2-792 (décision 206)
+
+- Agent A. Chiffre repris de la mesure P2-768 (famille « adresses », commande et seed citées). Dire ce qui fuit (numéro, voie, code postal, commune dictés en lettres) et ce qui reste masqué (adresses chiffrées). Ne pas promettre de date de correction.
 

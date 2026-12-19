@@ -23,12 +23,16 @@ void main() {
     return html.substring(i, (i + 700).clamp(0, html.length));
   }
 
-  test('le sélecteur de fichier propose aussi .odt et .pdf', () {
+  // P2-781 : Word et LibreOffice sont en option ; le HTML ne cite que le
+  // défaut, et la page y ajoute ce que /api/etat annonce (voir
+  // page_formats_depot_test.dart).
+  test(
+      'le sélecteur de fichier propose .pdf, les formats en option viennent '
+      'du serveur', () {
     final m = RegExp(r'<input[^>]*id="file-input"[^>]*>').firstMatch(html)!;
     final accept = RegExp(r'accept="([^"]*)"').firstMatch(m.group(0)!)!;
-    expect(accept.group(1)!.split(','),
-        containsAll(['.txt', '.md', '.docx', '.odt', '.pdf']));
-    expect(html, contains('(.txt, .md, .docx, .odt, .pdf)'));
+    expect(accept.group(1)!.split(','), ['.txt', '.md', '.pdf']);
+    expect(html, contains('(.txt, .md, .pdf)'));
   });
 
   test('une fonction efface la liste d\'avertissements et « Fichier chargé »',
@@ -43,9 +47,15 @@ void main() {
     expect(corps('function loadSample(index)'), contains('effaceIngestion()'));
   });
 
-  test('modifier le texte à la main efface l\'ingestion', () {
-    expect(corps("getElementById('free-text').addEventListener('input'"),
-        contains('effaceIngestion()'));
+  test(
+      'modifier le texte à la main n\'efface l\'ingestion que si le champ est vide',
+      () {
+    // Décision 195 : l'avertissement reste jusqu'à l'effacement complet.
+    final f = corps("getElementById('free-text').addEventListener('input'");
+    expect(
+        f,
+        contains(
+            "if (!document.getElementById('free-text').value) effaceIngestion()"));
   });
 
   test('charger un fichier n\'est pas effacé par sa propre écriture du texte',
@@ -53,7 +63,12 @@ void main() {
     // ingestFile renseigne `value` : aucun événement `input` n'est émis, mais
     // l'ordre compte : l'avertissement du nouveau fichier est posé après.
     final f = corps('async function ingestFile(file)');
-    expect(f, contains('afficheAvertissementsIngestion([])'));
+    // P2-774 : l'ancienne ingestion n'est effacée qu'au remplacement du texte.
+    expect(
+        html.indexOf(
+            'effaceIngestion();\n      document.getElementById(\'free-text\').value = data.text'),
+        greaterThan(html.indexOf('async function ingestFile(file)')));
+    expect(f, isNotEmpty);
     final i =
         html.indexOf('afficheAvertissementsIngestion(data.avertissements)');
     final ecrit = html.indexOf(r'`Fichier chargé : ${file.name}`');

@@ -27,7 +27,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   1 500 copies abîmées, mesure P2-28) ; un octet altéré dans le texte d'une
   page n'est pas détecté. Voir [PDF abîmés](#pdf-abîmés--pages-perdues-p2-28) et
   [archives](#intégrité-des-archives-docx-et-odt-p2-27).
-- **En-têtes, pieds de page, notes et commentaires** de `.docx` et `.odt` :
+- **Word et LibreOffice Writer** (`.docx`, `.odt`) : refusés avec un motif tant que
+  l'application ne les active pas. Par défaut, seuls le texte et le PDF à texte natif
+  sont lus. Les tableurs (`.xlsx`, `.ods`) sont toujours refusés. Voir
+  [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
+- **En-têtes, pieds de page, notes et commentaires** de `.docx` et `.odt` activés :
   non lus, signalés par `ignored_parts`. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance) et
   [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
 - **Dictée vocale** : absente. Voir [§ 6](#6-hors-périmètre-v0) et les chiffres de la mesure sur texte dicté synthétique : [Texte dicté, P2-768](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194).
@@ -153,8 +157,9 @@ contient sont couverts par ce renvoi.
    l'étiquette FINESS ; à clé invalide ou corses, ils ne sont pas détectés),
    les lieux isolés sans structure d'adresse (« reçu à Nantes »).
 3. **Fichiers** : `.txt`, `.md`, `.csv`, `.tsv`, `.json`, `.html`/`.htm` et
-   `.xml` (lus comme du texte brut, UTF-8 strict, P2-67), `.docx`, `.odt` et
-   `.pdf` **à texte natif** (voir § 4). Les images, les scans, les PDF-image et le manuscrit
+   `.xml` (lus comme du texte brut, UTF-8 strict, P2-67) et `.pdf` **à texte
+   natif** sont lus par défaut ; `.docx` et `.odt` seulement si l'application
+   les **active** (P2-780, voir § 4). Les images, les scans, les PDF-image et le manuscrit
    sont **refusés explicitement** — jamais lus à moitié. Les en-têtes, pieds de page, notes et commentaires de
    `.docx`/`.odt` ne sont pas lus (avertissement `ignored_parts`).
 4. **Sur-masquage possible** : en cas de doute, Écluse masque. Un mot
@@ -248,8 +253,9 @@ l'établissement, l'IBAN ou le secret voisin, décision 45),
 domaines internationalisés (IDN), et toute adresse coupée par un saut de
 ligne ou un trait d'union de césure.
 
-**Fichiers : contenus non lus.** `.docx` et `.odt` ne sont lus que dans leur
-corps (`word/document.xml`, `content.xml`). Les **en-têtes, pieds de page,
+**Fichiers : contenus non lus.** Quand l'application les active (§ 4), `.docx`
+et `.odt` ne sont lus que dans leur corps (`word/document.xml`, `content.xml`).
+Les **en-têtes, pieds de page,
 notes de bas de page et de fin, commentaires** (docx) et les **en-têtes et
 pieds de page** (odt) ne sont ni extraits ni masqués ; quand ils contiennent
 du texte, l'ingestion le signale par l'avertissement `ignored_parts`. Un
@@ -825,9 +831,19 @@ le mainteneur le juge prioritaire.
 
 ## 4. Fichiers pris en charge (`ecluse_ingest`)
 
-Sont ingérés : `.txt`, `.md`, `.csv`, `.tsv`, `.json`, `.html`/`.htm` et `.xml`
+Sont ingérés par défaut : `.txt`, `.md`, `.csv`, `.tsv`, `.json`, `.html`/`.htm` et `.xml`
 (lus comme du **texte brut** : UTF-8 strict, sans rendu, voir P2-67 en § 5.2.10),
-`.docx`, `.odt` et `.pdf` à texte natif. Tout autre format est refusé avec un motif.
+et `.pdf` à texte natif. Tout autre format est refusé avec un motif.
+
+**Word et LibreOffice Writer en option (P2-777, P2-780).** `.docx` et `.odt` ne sont lus que
+si l'application les demande, par le paramètre `formats` d'`ingestFile`
+(`{...formatsParDefaut, ...formatsBureautiques}`) ; la démo les active et l'écrit au démarrage.
+Sans cette demande, le fichier est refusé **avant toute lecture de ses octets**
+(`format_non_active`), et un refus journalisé porte le motif `unsupported_format`, le même que
+pour un format inconnu : le rapport DPO ne distingue donc pas les deux cas. `.xlsx` et `.ods`
+n'ont aucun lecteur : ils sont refusés (`format_non_traite`) quel que soit le réglage.
+Les limites de `.docx` et `.odt` décrites plus bas valent quand ces formats sont activés.
+Test : `formats_en_option_test.dart`.
 
 **PDF.** Un PDF n'est accepté que si Écluse peut affirmer que **tout son
 contenu informatif est du texte lu** ; sinon le document entier est refusé,
@@ -4954,148 +4970,192 @@ et 59 gains annotés), P2-615 en masque 19 de plus (corpus flou adversarial). Le
 Aucune promesse nouvelle. En l'état, **un nom de famille seul placé après son verbe (PN5) et les 6 formes de PN6 restantes (et les autres formes
 listées sous « Après P2-619 ») partent en clair vers le LLM**, et les faux positifs FP1 à FP5 sont du sur-masquage accepté, non une garantie de détection.
 
-### Deux noms coordonnés par « / » derrière « dossier de » : les noms restent en clair (P2-734, décision 179)
+### Deux noms coordonnés par « / » derrière « dossier de » : deux noms seuls restent en clair, la fuite n'est réduite que derrière un prénom (P2-734, décisions 179 et 199)
 
-**Fuite ouverte.** Derrière « dossier de », deux **noms de famille seuls** coordonnés par « / » (« vasseur / perrot ») ne
-sont **pas masqués** quand le texte est écrit en minuscules ou en capitales : `Ecluse.redact` laisse les **deux** noms en
-clair vers le LLM. Avec une majuscule initiale (« Dossier de Vasseur / Perrot »), le premier nom est masqué et le second
-reste en clair. Sur l'exemple avec prénoms (dernière ligne du tableau), les deux noms sont masqués ; cette forme n'est pas mesurée en taux.
+**Fuite ouverte (réduite, pas fermée).** Le contexte K3 (P2-740, fusionné) ajoute le second terme (un mot, ou prénom connu + un mot) à un nom
+que `Ecluse.redact` a **déjà retenu juste avant la barre « / »**, derrière « dossier de », « à la demande de » et « entretien avec ». La fuite
+décrite à l'origine, **deux noms de famille seuls** (« vasseur / perrot »), **n'est pas touchée** : le premier terme, un seul mot, n'est pas retenu, K3
+ne joue pas, et `Ecluse.redact` laisse les **deux** noms en clair vers le LLM, en minuscules, en capitales et sans espaces autour de la barre.
+Avec la majuscule initiale (« Dossier de Vasseur / Perrot »), le premier nom est masqué et le second reste en clair, comme avant. Derrière **prénom
++ nom**, le second terme est maintenant masqué en minuscules et en capitales.
 
-| Forme (synthétique) | Sortie de `Ecluse.redact(texte)` sans option |
-|---|---|
-| « dossier de brisemotte / delmotte. bilan fait. » | `dossier de brisemotte / delmotte. bilan fait.` |
-| « dossier de festaine/quentavel. bilan fait. » (sans espaces) | `dossier de festaine/quentavel. bilan fait.` |
-| « DOSSIER DE VASSEUR / PERROT. BILAN FAIT. » | `DOSSIER DE VASSEUR / PERROT. BILAN FAIT.` |
-| « Dossier de Vasseur / Perrot. bilan fait. » | `Dossier de [NOM_1] / Perrot. bilan fait.` |
-| « dossier de jean vasseur / claire perrot. bilan fait. » (avec prénoms, **témoin**) | `dossier de [NOM_1] / [NOM_2]. bilan fait.` |
-
-**Taux mesuré.** Chemin mesuré : `Ecluse.redact(texte)` sans option, **ce que reçoit le LLM** ; phrases fabriquées, noms
-inventés (16 noms, tirage de graine 42), 60 cas par forme, modèle « dossier de X / Y. bilan fait. ». Un cas est « en clair »
-si au moins un des deux noms reste dans le texte masqué.
-
-| Écriture | Cas avec un nom en clair | Premier nom en clair | Second nom en clair |
-|---|---|---|---|
-| minuscules, « X / Y » | 60 / 60 (100 %) | 60 | 60 |
-| minuscules, « X/Y » (sans espaces) | 60 / 60 (100 %) | 60 | 60 |
-| capitales | 60 / 60 (100 %) | 60 | 60 |
-| majuscule initiale | 56 / 60 (93,3 %) | 0 | 56 |
-
-Mesure d'origine : P2-705 (#1143), minuscules, 60 / 60 cas et 120 / 120 mots, rejouée par P2-734 sur `main` à `7e49662`
-(même résultat). **Écart avec P2-705** : P2-705 écrivait que la majuscule initiale donne « exactement les mêmes chiffres » ;
-le rejeu donne 56 / 60 cas, avec le premier nom masqué. Les 4 cas masqués coïncident avec les 4 tirages où les deux
-noms sont le même mot. Un seul modèle de phrase, 16 noms inventés : la décimale ne vaut rien ; l'ordre de grandeur est **« toujours, en
-minuscules et en capitales »**.
-
-**Pourquoi la correction est reportée.** P2-716 devait masquer les deux noms. Sa PR (#1155) a été fermée après deux verdicts
-« bloquants » de la sonde indépendante : d'abord 64 régressions (« nom / prénom nom » laissait en clair un patronyme que
-`main` masquait ; un nom suivi de « / » et d'un établissement, d'une adresse, d'une commune ou d'une plaque laissait en
-clair la fin de cette entité), puis, après reprise, 735 régressions (un second nom collé par un tiret à un établissement
-ou à une adresse laissait la fin de l'entité en clair). Le mainteneur a reporté la tâche (décision 179) plutôt que
-d'échanger une fuite contre une autre. La fuite reste donc ouverte ; **aucune date de correction n'est promise.** La **spec de
-bornage est faite** (P2-735, `agent/specs/P2-735.md`, fusionnée : liste fermée de contextes, entités voisines protégées) et la
-décision 180 retient, pour ce contexte (K3, second terme après « / »), de masquer sous garde-fous ; la correction est
-**inscrite en file, à faire** (P2-740), sur le socle P2-737 (fusionné, sans contexte actif : aucun changement de sortie).
-
-**Ce que cela veut dire pour l'utilisateur.** Deux noms séparés par « / » derrière « dossier de » (« nom du résident /
-nom de sa mère ») ne sont pas masqués de façon fiable quand ils sont seuls, sans prénom, en minuscules ou en capitales :
-relire l'aperçu (`Ecluse.redact` ne remplace pas la relecture) avant tout envoi.
-
-**Non mesuré** : les autres contextes (« à la demande de », « entretien avec ») ; d'autres séparateurs (« - », « ; ») ;
-trois noms ou plus ; les textes réels (règle 1 : aucun texte réel).
-
-### Nom de trois mots derrière « dossier de » : le troisième mot reste en clair (P2-727, décision 175)
-
-**Fuite ouverte.** Derrière « dossier de », `Ecluse.redact` masque un nom de **deux** mots (prénom + nom) ; un nom de **trois
-mots** n'est masqué que sur ses deux premiers mots, **le troisième part en clair vers le LLM**. Deux formes sont mesurées :
-prénom + deux noms, et prénom + nom + « de » + nom (le « de » reste lui aussi dans le texte).
-
-| Forme (synthétique) | Sortie de `Ecluse.redact(texte)` sans option |
-|---|---|
-| « dossier de louis gaudrel brisemotte. bilan fait. » | `dossier de [NOM_1] brisemotte. bilan fait.` |
-| « dossier de anne brisemotte de molinard. bilan fait. » | `dossier de [NOM_1] de molinard. bilan fait.` |
-| « Le dossier de Jean Garmondin Pruvostel a été transmis à la mairie. » | `Le dossier de [NOM_1] Pruvostel a été transmis à la mairie.` |
-| « dossier de hugo festaine. bilan fait. » (deux mots, **témoin**) | `dossier de [NOM_1]. bilan fait.` |
-
-**Taux mesuré.** Chemin mesuré : `Ecluse.redact(texte)` sans option, **ce que reçoit le LLM** ; phrases fabriquées, noms
-inventés, 60 cas par forme, modèle « dossier de X. bilan fait. ».
-
-| Forme | Cas avec au moins un mot du nom en clair | Mots du nom en clair |
+| Forme (synthétique) | Sortie de `Ecluse.redact(texte)` avant K3 | Sortie sur `main` |
 |---|---|---|
-| prénom + deux noms | 59 / 60 (98,3 %) mesure P2-705 (#1143) ; 60 / 60 rejoué sur `main` à `ef84784` (graine 42) | 60 / 180 : le troisième mot |
-| prénom + nom + « de » + nom | 58 / 60 (96,7 %) mesure P2-705 ; 60 / 60 rejoué | 58 / 180 (P2-705) ; 60 / 180 rejoué |
-| deux mots (témoin) | 0 / 60 rejoué | 0 / 120 |
+| « dossier de brisemotte / delmotte. bilan fait. » | `dossier de brisemotte / delmotte. bilan fait.` | idem (**fuite**) |
+| « dossier de festaine/quentavel. bilan fait. » (sans espaces) | `dossier de festaine/quentavel. bilan fait.` | idem (**fuite**) |
+| « DOSSIER DE VASSEUR / PERROT. BILAN FAIT. » | `DOSSIER DE VASSEUR / PERROT. BILAN FAIT.` | idem (**fuite**) |
+| « Dossier de Vasseur / Perrot. bilan fait. » | `Dossier de [NOM_1] / Perrot. bilan fait.` | idem (**fuite du second nom**) |
+| « dossier de marie vasseur / perrot. bilan fait. » (prénom devant le premier terme) | `dossier de [NOM_1] / perrot. bilan fait.` | `dossier de [NOM_1]. bilan fait.` |
+| « dossier de jean vasseur / claire perrot. bilan fait. » (avec prénoms, **témoin**) | `dossier de [NOM_1] / [NOM_2]. bilan fait.` | idem |
 
-Les deux séries ne portent pas sur les mêmes 60 tirages : l'écart de un ou deux cas est du tirage, pas un changement du
-moteur. L'ordre de grandeur est **« presque toujours »** ; la décimale ne vaut rien (12 prénoms, 16 noms inventés, un seul
-modèle de phrase). La majuscule initiale ne change pas le résultat ; les capitales non plus pour le troisième mot.
+**Mesure rejouée par P2-779** (décision 199). Chemin mesuré : `Ecluse.redact(texte)` sans option, **ce que reçoit le LLM**.
+Phrases fabriquées, **16 noms inventés** (aucun n'est un prénom ni un mot courant) et les 12 prénoms de `generate_corpus_noms_temoins.py`,
+tirage de graine 42, **60 cas par forme et par écriture**, modèle « dossier de X. bilan fait. ». Trois écritures : minuscules ;
+**majuscule initiale** (« Dossier de Hélène Fervaieux Beltuier. bilan fait. », liens en minuscules) ; capitales. Un cas est « en clair »
+si au moins un mot du nom garde un caractère hors de tout masque. **Avant** = `b34a23f` (socle P2-737, aucun contexte actif : le comportement
+de P2-705 et de la mesure d'origine) ; **après** = `main` à `f56440f` (K1, K2 et K3 fusionnés). Même script, mêmes 60 cas pour les deux
+colonnes. Le script n'est pas versionné (fiche P2-779) ; les tirages ne sont pas ceux de P2-705 : l'écart de un ou deux cas est du
+tirage. 16 noms et un modèle de phrase : l'ordre de grandeur vaut, pas la décimale.
 
-**Pourquoi la correction est reportée.** P2-714 devait masquer le nom entier. Sa PR (#1153) a été fermée sur le second
-verdict « bloquant » de la sonde indépendante : le correctif laissait un nom entier en clair devant une voie sans numéro ou
-un IBAN, entamait un numéro qui suit et laissait en clair un patronyme repris seul. Le mainteneur a reporté la tâche
-(décision 174) plutôt que d'échanger une fuite contre une autre. La fuite reste donc ouverte ; **aucune date de correction
-n'est promise.** La spec de bornage (P2-735, fusionnée) et le socle P2-737 (fusionné, sans contexte actif) existent ; la correction de
-ce contexte (K1, troisième mot d'un nom derrière « dossier de », « à la demande de », « entretien avec ») est **inscrite en file, à faire**
-(P2-738, décision 180).
+| Forme | Écriture | Cas avec un nom en clair, avant → après | Mots en clair, avant → après |
+|---|---|---|---|
+| nom / nom | minuscules | 60 / 60 → **60 / 60** | 120 / 120 → 120 / 120 |
+| nom / nom | capitales | 60 / 60 → **60 / 60** | 120 / 120 → 120 / 120 |
+| nom / nom | majuscule initiale | 60 / 60 → **60 / 60** | 60 / 120 → 60 / 120 (le second) |
+| nom/nom (sans espaces) | minuscules, capitales | 60 / 60 → **60 / 60** | 120 / 120 → 120 / 120 |
+| nom/nom (sans espaces) | majuscule initiale | 60 / 60 → **60 / 60** | 60 / 120 → 60 / 120 |
+| prénom nom / nom | minuscules | 60 / 60 → **0 / 60** | 60 / 180 → 0 / 180 |
+| prénom nom / nom | capitales | 60 / 60 → **0 / 60** | 60 / 180 → 0 / 180 |
+| prénom nom / nom | majuscule initiale | 60 / 60 → **60 / 60** | 60 / 180 → 60 / 180 |
+| prénom nom / prénom nom (**témoin**) | les trois | 0 / 60 → 0 / 60 | 0 / 240 → 0 / 240 |
 
-**Ce que cela veut dire pour l'utilisateur.** Derrière « dossier de », ne pas supposer qu'un nom long est masqué en entier :
-relire l'aperçu (`Ecluse.redact` ne remplace pas la relecture) et, pour les noms composés, ne pas se fier au masquage du
-dernier mot.
+Derrière « à la demande de » et « entretien avec », les chiffres sont les mêmes pour « nom / nom » (60 / 60 → 60 / 60 dans les trois
+écritures) et pour « prénom nom / nom » (60 / 60 → 0 / 60 en minuscules et en capitales, 60 / 60 → 60 / 60 en majuscule initiale). Mesure d'origine :
+P2-705 (#1143), minuscules, 60 / 60 et 120 / 120 mots ; rejouée par P2-734 sur `main` à `7e49662`, même résultat. **Écarts avec P2-734** : la
+majuscule initiale donne ici 60 / 60 cas (P2-734 : 56 / 60, les 4 cas masqués étant des tirages où les deux noms sont le même mot) ; les capitales
+60 / 60 comme avant. Autre tirage, 16 noms inventés : l'ordre de grandeur est **« toujours, pour deux noms seuls »**.
 
-**Non mesuré** : « à la demande de » et « l'entretien avec » (même famille de règles, taux inconnu) ; les noms de quatre
-mots ou plus ; les textes réels (règle 1 : aucun texte réel). Voisines relevées en passant, **hors fiche** : un nom de
-**un seul** mot en minuscules derrière « dossier de » reste en clair (« dossier de rousseau. », observation de P2-705) ;
-écrit en capitales, « DOSSIER DE MARIE VASSEUR PERROT. » donne `DOSSIER [NOM_1] PERROT.` (le « DE » est absorbé par le
-masque, le troisième mot reste en clair).
+**Ce qui reste ouvert.**
+- **Deux noms seuls, sans prénom** : la fuite d'origine, entière (ci-dessus). Sur les jeux de la PR #1227 (graine 42, 108 documents par forme), 40 à 50 %
+  des documents à barre ont un premier terme d'un seul mot que `Ecluse.redact` ne retient pas : K3 ne les touche pas. Une règle qui n'exigerait pas un
+  premier terme retenu sortirait du tableau fermé de la spec P2-735 § 4 : **décision du mainteneur**, non prise.
+- La **casse ordinaire** : 60 / 60, aucun changement, même derrière un prénom.
+- Un second terme collé à un bloc de chiffres (« louis festaine/quentavel 12 avenue… ») : la règle refuse (borne N6), le second terme reste en clair.
+- « mot + prénom » après la barre (« / pasteur nina ») : le mot est masqué, le prénom qui le suit reste en clair, comme sur l'ancien comportement.
+- Le verbe conjugué absent du lexique embarqué est lu comme un nom (l'ensemble `formesVerbales` de l'application n'est pas transmis à la règle).
+- D'autres séparateurs (« - », « ; »), trois noms ou plus et les textes réels (règle 1 : aucun texte réel) ne sont pas mesurés.
 
-### Nom d'épouse derrière « ep. » ou « épouse » : le second nom reste en clair (P2-731, décision 178)
+**Historique.** La première correction (P2-716, PR #1155) a été fermée sur deux verdicts « bloquants » de la sonde (décision 179) ; elle a été remplacée
+par la spec P2-735, le socle P2-737 et le contexte K3 (P2-740, PR #1227, fusionné après recalage).
 
-**Fuite ouverte.** Quand un nom est suivi de « ep. » ou « épouse » puis d'un second nom, `Ecluse.redact` masque le premier
-nom et **laisse le nom d'épouse en clair vers le LLM** ; le lien (« ep. » ou « épouse ») est absorbé par le masque ou reste
-dans le texte selon le cas. La fuite touche les textes écrits **tout en minuscules** et **tout en capitales** ; écrits avec
-une majuscule initiale (« Dossier de Vasseur ep. Perrot »), les deux noms sont masqués sur le modèle mesuré.
+**Faux positifs acceptés** (décisions 180, 199). Mesure de la PR #1227 (documents à barre des jeux 5 et 8, 36 par famille, mot touché par un masquage,
+avant → après K3, `Ecluse.redact`, **non rejouée ici**) : communes 2 → 15, mots courants 2 → 8, verbes 2 → 7, états 3 → 6, types d'établissement seuls 1 → 3,
+mots d'usage 0 → 1 ; sigles, étiquettes, fonctions, calendrier inchangés ; second terme qui est un patronyme réel (homonymes, 108 documents) 10 → 64.
 
-| Forme (synthétique) | Sortie de `Ecluse.redact(texte)` sans option |
-|---|---|
-| « dossier de brisemotte ep. delmotte. bilan fait. » | `dossier de [NOM_1]. delmotte. bilan fait.` |
-| « dossier de festaine épouse quentavel. bilan fait. » | `dossier de [NOM_1] quentavel. bilan fait.` |
-| « dossier de marie vasseur ep. perrot. bilan fait. » | `dossier de [NOM_1] ep. perrot. bilan fait.` |
-| « Le dossier de Vasseur ep. Perrot a été transmis à la mairie. » (majuscule initiale, **témoin**) | `Le dossier de [NOM_1] ep. [NOM_2] a été transmis à la mairie.` |
+**Ce que cela veut dire pour l'utilisateur.** Deux noms séparés par « / » derrière « dossier de » (« nom du résident / nom de sa mère ») ne
+sont **pas masqués de façon fiable** : seul le cas « prénom nom / nom », en minuscules ou en capitales, l'est désormais. Relire l'aperçu
+(`Ecluse.redact` ne remplace pas la relecture) avant tout envoi.
 
-**Taux mesuré.** Chemin mesuré : `Ecluse.redact(texte)` sans option, **ce que reçoit le LLM** ; phrases fabriquées, noms
-inventés (16 noms, tirage de graine 42), 60 cas par forme, modèle « dossier de X ep. Y. bilan fait. ». Un cas est « en
-clair » si au moins un des deux noms reste dans le texte masqué.
+### Nom de trois mots derrière « dossier de » : corrigé en minuscules et en capitales, ouvert en casse ordinaire (P2-727, décisions 175 et 199)
 
-| Forme | Écriture | Cas avec un nom en clair | Premier nom en clair | Second nom (épouse) en clair |
-|---|---|---|---|---|
-| nom ep. nom | minuscules | 60 / 60 (100 %) | 0 | 60 |
-| nom ep. nom | capitales | 60 / 60 (100 %) | 0 | 60 |
-| nom ep. nom | majuscule initiale (**témoin**) | 0 / 60 | 0 | 0 |
-| nom épouse nom | minuscules | 60 / 60 (100 %) | 0 | 60 |
-| nom épouse nom | capitales | 60 / 60 (100 %) | 0 | 60 |
-| nom épouse nom | majuscule initiale (**témoin**) | 0 / 60 | 0 | 0 |
+**Fuite ouverte (réduite, pas fermée).** Derrière « dossier de », `Ecluse.redact` masquait un nom de **deux** mots et laissait le
+troisième en clair. Le contexte K1 (P2-738, fusionné, `agent/specs/P2-735.md`) ajoute ce troisième mot, ou « de / du / des » + un mot,
+à un nom **déjà retenu** de deux mots, derrière « dossier de », « à la demande de » et « entretien avec ». Il ne joue que sur un texte
+tout en **minuscules** ou tout en **capitales** : écrit avec des majuscules ordinaires (« Dossier de Hélène Fervaieux Beltuier »), le nom
+reste masqué sur deux mots et **le troisième part en clair vers le LLM, comme avant**. La fréquence de cette écriture dans de vrais textes n'est pas mesurée (règle 1) ; la fuite
+n'est donc fermée que pour les saisies en minuscules et les textes en capitales.
 
-Mesure d'origine : P2-705 (#1143), minuscules, 60 / 60 pour « ep. » et pour « épouse » ; rejouée par P2-731 sur `main` à
-`7e49662` (même résultat). **Écart avec P2-705** : P2-705 écrivait que la majuscule initiale et les capitales donnent
-« exactement les mêmes chiffres » ; le rejeu donne 0 / 60 avec la majuscule initiale (pour ce modèle de phrase). Les
-chiffres ne valent que pour un modèle de phrase et 16 noms inventés (deux noms seuls, sans prénom) ; ils n'ont de sens que
-comme ordre de grandeur : **le nom d'épouse est en clair à chaque fois, en minuscules et en capitales**.
-Avec un prénom devant le premier nom (« marie vasseur ep. perrot », ligne 3 du premier tableau), le nom d'épouse reste aussi
-en clair ; ce cas n'est vu que sur un exemple, pas mesuré en taux.
+| Forme (synthétique) | Sortie de `Ecluse.redact(texte)` avant K1 | Sortie sur `main` |
+|---|---|---|
+| « dossier de louis gaudrel brisemotte. bilan fait. » | `dossier de [NOM_1] brisemotte. bilan fait.` | `dossier de [NOM_1]. bilan fait.` |
+| « dossier de anne brisemotte de molinard. bilan fait. » | `dossier de [NOM_1] de molinard. bilan fait.` | `dossier de [NOM_1]. bilan fait.` |
+| « Le dossier de Jean Garmondin Pruvostel a été transmis à la mairie. » (**majuscules ordinaires**) | `Le dossier de [NOM_1] Pruvostel a été transmis à la mairie.` | `Le dossier de [NOM_1] Pruvostel a été transmis à la mairie.` (**inchangé, fuite**) |
+| « dossier de hugo festaine. bilan fait. » (deux mots, **témoin**) | `dossier de [NOM_1]. bilan fait.` | `dossier de [NOM_1]. bilan fait.` |
 
-**Pourquoi la correction est reportée.** P2-715 devait masquer les deux noms. Sa PR (#1154) a été fermée sur le second
-verdict « bloquant » de la sonde indépendante : un conjoint écrit « prénom + nom » dont le nom porte une apostrophe, ou
-dont le nom est aussi un mot courant de dossier, perdait le masquage que `main` assurait. Le mainteneur a reporté la tâche
-(décision 178) plutôt que d'échanger une fuite contre une autre. La fuite reste donc ouverte ; **aucune date de correction
-n'est promise.** La spec de bornage de ces règles de noms en minuscules est **faite** (P2-735, fusionnée) et le socle P2-737 est
-fusionné sans contexte actif ; la correction de ce contexte (K2, conjoint derrière « ep. » ou « épouse ») est **inscrite en file, à
-faire** (P2-739, décision 180).
+**Mesure rejouée par P2-779** (décision 199). Chemin mesuré : `Ecluse.redact(texte)` sans option, **ce que reçoit le LLM**.
+Phrases fabriquées, **16 noms inventés** (aucun n'est un prénom ni un mot courant) et les 12 prénoms de `generate_corpus_noms_temoins.py`,
+tirage de graine 42, **60 cas par forme et par écriture**, modèle « dossier de X. bilan fait. ». Trois écritures : minuscules ;
+**majuscule initiale** (« Dossier de Hélène Fervaieux Beltuier. bilan fait. », liens en minuscules) ; capitales. Un cas est « en clair »
+si au moins un mot du nom garde un caractère hors de tout masque. **Avant** = `b34a23f` (socle P2-737, aucun contexte actif : le comportement
+de P2-705 et de la mesure d'origine) ; **après** = `main` à `f56440f` (K1, K2 et K3 fusionnés). Même script, mêmes 60 cas pour les deux
+colonnes. Le script n'est pas versionné (fiche P2-779) ; les tirages ne sont pas ceux de P2-705 : l'écart de un ou deux cas est du
+tirage. 16 noms et un modèle de phrase : l'ordre de grandeur vaut, pas la décimale.
 
-**Ce que cela veut dire pour l'utilisateur.** Un texte en minuscules ou en capitales (saisie rapide, dictée, export en
-majuscules) qui mentionne un nom d'épouse n'a pas ce nom masqué de façon fiable : relire l'aperçu (`Ecluse.redact` ne
-remplace pas la relecture) avant tout envoi.
+| Forme | Écriture | Cas avec au moins un mot en clair, avant → après | Mots du nom en clair, avant → après |
+|---|---|---|---|
+| prénom + nom + nom | minuscules | 60 / 60 → **0 / 60** | 60 / 180 → 0 / 180 |
+| prénom + nom + nom | capitales | 60 / 60 → **0 / 60** | 60 / 180 → 0 / 180 |
+| prénom + nom + nom | **majuscule initiale** | 60 / 60 → **60 / 60** | 60 / 180 → 60 / 180 |
+| prénom + nom + « de » + nom | minuscules | 60 / 60 → **0 / 60** | 60 / 180 → 0 / 180 |
+| prénom + nom + « de » + nom | capitales | 60 / 60 → **0 / 60** | 60 / 180 → 0 / 180 |
+| prénom + nom + « de » + nom | **majuscule initiale** | 60 / 60 → **60 / 60** | 60 / 180 → 60 / 180 |
+| deux mots (**témoin**) | les trois | 0 / 60 → 0 / 60 | 0 / 120 → 0 / 120 |
 
-**Non mesuré** : le lien « née » (« vasseur née perrot ») ; « ep » sans point ; les contextes autres que « dossier de »
-(« à la demande de », « entretien avec ») ; les textes réels (règle 1 : aucun texte réel).
+Même résultat, chiffre pour chiffre, derrière « à la demande de » et « entretien avec » pour prénom + nom + nom (minuscules et capitales
+60 / 60 → 0 / 60 ; majuscule initiale 60 / 60 → 60 / 60) : ces deux contextes, « non mesurés » jusqu'ici, le sont maintenant sur cette forme.
+Mesure d'origine : P2-705 (#1143), minuscules, 59 / 60 et 58 / 60 ; rejouée par P2-727 sur `main` à `ef84784`, 60 / 60 ; l'ancien texte
+écrivait que la majuscule initiale « ne change pas le résultat » : c'est exact, et K1 ne la change pas non plus.
+
+**Faux positifs acceptés** (décisions 180, 193). K1 masque aussi des mots qui ne sont pas des noms de famille. Taux déclarés par la PR #1215
+(`Ecluse.redact`, jeux de P2-736, graine 42, 108 documents par famille, **non rejoués ici**) : documents où un mot de plus est masqué qu'avant K1
+: mots d'usage 13, états 16, verbes 7 (sans l'option `formesVerbales`), types d'établissement seuls 16, communes 36, mots courants 15 ;
+sigles, étiquettes de formulaire, fonctions, calendrier : 0 ; un troisième mot qui est un patronyme réel : 71 / 108. Le choix est celui du
+principe 0 (ne pas laisser un nom en clair) ; la garde de couverture de la PR donne 0 document moins masqué.
+
+**Historique.** La première correction (P2-714, PR #1153) a été fermée sur deux verdicts « bloquants » de la sonde (décision 174) ; elle a été
+remplacée par la spec de bornage P2-735, le socle P2-737 et le contexte K1 (P2-738, PR #1215).
+
+**Ce qui reste ouvert.**
+- La **casse ordinaire** (majuscule à chaque mot), ci-dessus : 60 / 60, aucun changement. Aucune tâche n'est inscrite pour la fermer.
+- Un nom dont **`Ecluse.redact` ne retient aucun mot** (prénom inconnu, ordre « nom prénom particule nom ») : K1 ne joue pas. Mesure de la PR #1215,
+  prénom inconnu : nom entier masqué 95 / 108 ; fuite résiduelle de l'ensemble du premier jeu 21 / 540 (3,9 %), **au-dessus du seuil de 1 %** de la spec.
+- Un mot suivi d'un bloc de chiffres (« dossier de léa talmilot coret 25000 besançon ») : la règle refuse (borne N6), le dernier mot reste en clair.
+- Les noms de quatre mots ou plus, et les textes réels (règle 1 : aucun texte réel), ne sont pas mesurés.
+
+**Ce que cela veut dire pour l'utilisateur.** Derrière « dossier de », un nom long écrit **avec des majuscules ordinaires** n'est pas masqué en
+entier : relire l'aperçu (`Ecluse.redact` ne remplace pas la relecture) et ne pas se fier au masquage du dernier mot.
+
+**Voisines relevées en passant, hors fiche** (observation de P2-705) : un nom de **un seul** mot en minuscules derrière « dossier de » reste en
+clair (« dossier de rousseau. ») ; non rejoué par P2-779.
+
+### Nom d'épouse derrière « ep. » ou « épouse » : masqué en minuscules et en capitales, ouvert quand le nom est aussi un prénom ou un mot de dossier (P2-731, décisions 178 et 199)
+
+**Fuite ouverte (réduite, pas fermée).** Quand un nom était suivi de « ep. » ou « épouse » puis d'un second nom, `Ecluse.redact` masquait le
+premier nom et laissait le nom d'épouse en clair. Le contexte K2 (P2-739, fusionné) ajoute le conjoint (un mot, ou prénom connu + un mot) derrière
+un nom **déjà retenu** et un des liens « ep. », « ep », « épouse », « epouse », derrière « dossier de », « à la demande de » et « entretien
+avec ». Sur des noms inventés qui ne sont ni des prénoms ni des mots de dossier, la fuite mesurée **disparaît** ; elle **reste** quand le nom du
+conjoint est aussi un prénom ou un mot de dossier (voir plus bas).
+
+| Forme (synthétique) | Sortie de `Ecluse.redact(texte)` avant K2 | Sortie sur `main` |
+|---|---|---|
+| « dossier de brisemotte ep. delmotte. bilan fait. » | `dossier de [NOM_1]. delmotte. bilan fait.` | `dossier de [NOM_1]. bilan fait.` |
+| « dossier de festaine épouse quentavel. bilan fait. » | `dossier de [NOM_1] quentavel. bilan fait.` | `dossier de [NOM_1]. bilan fait.` |
+| « dossier de marie vasseur ep. perrot. bilan fait. » | `dossier de [NOM_1] ep. perrot. bilan fait.` | `dossier de [NOM_1]. bilan fait.` |
+| « Le dossier de Vasseur ep. Perrot a été transmis à la mairie. » (majuscules ordinaires, **témoin**) | `Le dossier de [NOM_1] ep. [NOM_2] a été transmis à la mairie.` | idem |
+
+**Mesure rejouée par P2-779** (décision 199). Chemin mesuré : `Ecluse.redact(texte)` sans option, **ce que reçoit le LLM**.
+Phrases fabriquées, **16 noms inventés** (aucun n'est un prénom ni un mot courant) et les 12 prénoms de `generate_corpus_noms_temoins.py`,
+tirage de graine 42, **60 cas par forme et par écriture**, modèle « dossier de X. bilan fait. ». Trois écritures : minuscules ;
+**majuscule initiale** (« Dossier de Hélène Fervaieux Beltuier. bilan fait. », liens en minuscules) ; capitales. Un cas est « en clair »
+si au moins un mot du nom garde un caractère hors de tout masque. **Avant** = `b34a23f` (socle P2-737, aucun contexte actif : le comportement
+de P2-705 et de la mesure d'origine) ; **après** = `main` à `f56440f` (K1, K2 et K3 fusionnés). Même script, mêmes 60 cas pour les deux
+colonnes. Le script n'est pas versionné (fiche P2-779) ; les tirages ne sont pas ceux de P2-705 : l'écart de un ou deux cas est du
+tirage. 16 noms et un modèle de phrase : l'ordre de grandeur vaut, pas la décimale.
+
+| Forme | Écriture | Cas avec un nom en clair, avant → après | Mots en clair, avant → après |
+|---|---|---|---|
+| nom ep. nom | minuscules | 60 / 60 → **0 / 60** | 60 / 120 → 0 / 120 |
+| nom ep. nom | capitales | 60 / 60 → **0 / 60** | 60 / 120 → 0 / 120 |
+| nom ep. nom | majuscule initiale (**témoin**) | 0 / 60 → 0 / 60 | 0 / 120 → 0 / 120 |
+| nom épouse nom | minuscules | 60 / 60 → **0 / 60** | 60 / 120 → 0 / 120 |
+| nom épouse nom | capitales | 60 / 60 → **0 / 60** | 60 / 120 → 0 / 120 |
+| nom épouse nom | majuscule initiale (**témoin**) | 0 / 60 → 0 / 60 | 0 / 120 → 0 / 120 |
+| prénom nom ep. nom | minuscules | 60 / 60 → **0 / 60** | 60 / 180 → 0 / 180 |
+| prénom nom ep. nom | capitales | 60 / 60 → **0 / 60** | 60 / 180 → 0 / 180 |
+| prénom nom ep. nom | majuscule initiale (**témoin**) | 0 / 60 → 0 / 60 | 0 / 180 → 0 / 180 |
+
+Même résultat derrière « à la demande de » et « entretien avec » pour « nom ep. nom » (60 / 60 → 0 / 60 en minuscules et en capitales). Mesure
+d'origine : P2-705 (#1143), minuscules, 60 / 60 ; rejouée par P2-731 sur `main` à `7e49662`, même résultat. Les liens « ep » (sans point) et « epouse » (sans accent) **ne sont pas rejoués ici** ; la PR #1220 donne 960 / 960 → 0 / 960 pour ces liens et pour les
+contextes « à la demande de » et « entretien avec ».
+
+**Ce qui reste ouvert (mesure de la PR #1220, `Ecluse.redact`, noms inventés ou listés, **non rejouée ici**).**
+- Un conjoint dont le **nom est aussi un prénom** (« ep. gauthier », « ep. martin ») reste en clair : 384 / 384. Le prénom seul n'est jamais avancé
+  sans le mot de nom qui le suit (spec P2-735 § 4) ; la PR #1220 note que l'ajouter ne demanderait que quelques lignes ; ce choix n'était pas pris à la date de la PR.
+- Un conjoint dont le nom est un **mot de dossier ou un mois** (« ep. blanc », « épouse mars ») reste en clair : 97 / 108 et 108 / 108 (borne N4).
+- Le lien « née » (« vasseur née perrot ») n'est pas couvert par K2 ; il n'a pas été mesuré.
+- Les textes réels (règle 1 : aucun texte réel).
+
+**Historique.** La première correction (P2-715, PR #1154) a été fermée sur deux verdicts « bloquants » de la sonde (décision 178) ; elle a été remplacée
+par la spec P2-735, le socle P2-737 et le contexte K2 (P2-739, PR #1220, fusionné après reprise).
+
+**Faux positifs acceptés** (décisions 193, 196). Documents où un mot de plus est masqué qu'avant K2, mesure de la PR #1220 (108 documents par
+famille, **non rejouée ici**) : mots d'usage 2, états 6, verbes 10 (un verbe absent du lexique embarqué est lu comme un nom), types d'établissement
+seuls 15, communes 28, mots courants 14 ; sigles, étiquettes, fonctions, calendrier : 0 ; un conjoint qui est un patronyme réel (homonymes) : 53 / 108.
+Une commune seule derrière « ep. » est masquée comme NOM (mal typée, même masque).
+
+**Ce que cela veut dire pour l'utilisateur.** Un nom d'épouse inventé derrière « ep. » ou « épouse » est masqué dans les textes en minuscules
+et en capitales ; **s'il ressemble à un prénom ou à un mot courant, il peut rester en clair** : relire l'aperçu (`Ecluse.redact` ne remplace pas la
+relecture) avant tout envoi.
 
 ### « Prof. Nom » et « Prof Nom » : le nom reste en clair (P2-761, décision 187)
 
@@ -5288,7 +5348,7 @@ blancs est dans une détection, quel qu'en soit le type ; « caractères en clai
 pour imiter la **forme** d'une transcription : mots à la place des chiffres, minuscules, pas de ponctuation, noms réécrits
 phonétiquement. Un vrai transcripteur fait d'autres erreurs, que personne n'a mesurées. Toutes les données sont inventées (téléphones des
 plages ARCEP réservées à la fiction, NIR à clé calculée, domaine `example.org`). Un modèle de phrase par contexte : ordre de grandeur, pas un
-taux sur de vrais textes. Deux graines jouées (42 et 7) : mêmes nombres d'entités couvertes, taux de caractères en clair à 3 points près. Rejeu de P2-770 sur `main` à `938afec` (graine 42) : tous les chiffres du tableau ci-dessous sont retrouvés à l'identique.
+taux sur de vrais textes. Deux graines jouées (42 et 7) : mêmes nombres d'entités couvertes, taux de caractères en clair à 3 points près. Rejeu de P2-770 sur `main` à `938afec` (graine 42) : tous les chiffres du tableau ci-dessous sont retrouvés à l'identique. **Rejeu de P2-784 sur `main` à `64b9d12`** (après P2-776, e-mail dicté, et P2-780, formats en option ; graine 42, même commande) : **les sept lignes du tableau sont encore identiques**, chiffre pour chiffre. Ni P2-776 ni P2-780 n'ont changé ces familles. Le seul changement porte sur l'e-mail dicté avec le mot « point » écrit, hors de ce tableau (voir « E-mail dicté » plus bas).
 
 | Famille (120 cas chacune) | Entités entièrement couvertes | Caractères en clair | Documents avec un caractère en clair | Signalés « à vérifier » |
 |---|---|---|---|---|
@@ -5326,15 +5386,52 @@ intact, que le nom soit mal écrit ou bien écrit : **l'orthographe n'est pas le
 nom mal écrit (les 3 manques sont dans « je suis Prénom X ») et à 96 / 96 avec le nom bien écrit. L'avertissement de P2-310 ne vise que les
 mots des quatre listes d'exclusion : il ne s'applique pas ici.
 
-**E-mail sans ponctuation : pire cas du générateur, pas une mesure de ce que produirait un transcripteur.** « nadia.benali@example.org »
-devenu « nadia benali@example org » : seule la partie « nadia benali » est masquée, `@example org` reste (0 / 80 couverts, 48,2 % en clair). Un
-vrai transcripteur garde en général le point : ne pas lire ce chiffre comme un taux de fuite réel. Le cas est repris par P2-771.
+**E-mail dicté : couvert quand le point est gardé ou écrit « point », pas quand il est perdu (P2-771, P2-776).** Chemin mesuré :
+`Ecluse.redact(texte)` sans option, graine 42, 120 e-mails inventés par forme (domaine `example.org`). Rejeu : `bash bench/mesure_dictee_p2768.sh 42`
+construit les trois corpus `email_point_*` dans `bench/transcrit/` ; la mesure de chacun se fait avec
+`cd packages/ecluse_redact && dart run bin/run_redact_bench.dart --confiance ../../bench/transcrit/corpus_dictee_<famille>.jsonl ../../bench/transcrit/pred_dictee_<famille>.jsonl`
+puis `python3 bench/rappel_structurel.py --fuite --corpus <corpus> --pred <pred>`.
+
+| Façon de transcrire le point | Exemple | Couverts avant P2-776 (`863ca3f`) | Couverts sur `main` (`64b9d12`) | Caractères en clair sur `main` |
+|---|---|---|---|---|
+| point gardé | « nadia.benali@example.org » | 120 / 120 | 120 / 120 | 0,0 % |
+| point écrit « point » | « nadia point benali arobase example point org » | 0 / 120 (55,7 % en clair) | **120 / 120** | **0,0 %** |
+| point perdu | « nadia benali@example org » | 0 / 120 | **0 / 120** | **48,5 %** |
+
+Le « 0 / 80, 48,2 % » du tableau ci-dessus est la même forme « point perdu », sur d'autres phrases (famille « sans ponctuation »). **Cette forme
+reste en clair, sans avertissement** : « nadia benali » est masqué, `@example org` ne l'est pas. Réserves : aucune vraie transcription essayée ; un
+seul domaine ; la règle de P2-776 exige la forme complète (au moins un « point » avant « arobase », puis « point » et une extension) et ne lit
+pas « nadia benali arobase example point org », « at », « tiret » ni « souligné » (voir la description de la PR #1237). **Une adresse dictée peut recevoir
+plusieurs jetons** (`[NOM_1] [EMAIL_1] [NOM_1.2] [EMAIL_2]`) : la restauration est exacte, mais le LLM lit moins bien l'adresse.
+
+**« point » dicté comme ponctuation : des mots voisins sont masqués en trop (sur-masquage, pas une fuite).** La règle de P2-776 prend jusqu'à
+cinq « point » avant « arobase » : quand le « point » dicté est la fin d'une phrase, le dernier mot de cette phrase est avalé par l'adresse.
+Chemin mesuré : `Ecluse.redact(texte)` sans option, graine 42, 30 phrases par position (10 étiquettes de formulaire, 10 jours, 10 sigles),
+rejeu : `bash bench/mesure_point_ponctuation_p2784.sh 42`. « Masqué à tort » = au moins un caractère du mot voisin est dans une détection, quel qu'en soit le type.
+
+| Position du mot voisin | Masqué à tort avant P2-776 (`863ca3f`) | Masqué à tort sur `main` (`64b9d12`) | Dont sur `main` : étiquettes, jours, sigles |
+|---|---|---|---|
+| avant l'adresse (« tel point nadia point benali arobase example point org ») | 6 / 30 | **30 / 30** | 10 / 10, 10 / 10, 10 / 10 |
+| après l'adresse en `.org` (« … example point org point lundi rappeler ») | 6 / 30 | 6 / 30 | 0 / 10, 0 / 10, 6 / 10 |
+| après l'adresse en `.ch`, extension hors liste `fr, com, org, net, eu` | 28 / 30 | 30 / 30 | 10 / 10, 10 / 10, 10 / 10 |
+
+Lecture : **avant l'adresse, tout mot placé juste avant un « point » dicté disparaît** (30 / 30, contre 6 / 30 avant P2-776 : les 24 cas nouveaux
+sont masqués en type `email`, donc dus à la règle d'e-mail dicté). Après une adresse en `.org`, aucun changement ; les 6 sigles masqués le sont par le détecteur
+d'établissement, déjà avant P2-776. Après une extension hors liste, le mot suivant est aussi avalé ; il l'était déjà 28 fois sur 30 (par le détecteur d'établissement), la règle d'e-mail dicté n'en ajoute que 2. Le mainteneur a accepté ce sur-masquage (décision 201, principe 0 : en cas de doute, masquer). **Le prix** : le LLM reçoit une phrase
+amputée d'un mot (« le patient va [EMAIL_1] »). Réserves : une seule forme de phrase par position, 30 mots choisis à la main, aucune vraie
+transcription ; la mesure compte les mots masqués, pas leur effet sur la réponse du LLM.
 
 **NIR dicté : rien en clair** (120 / 120 aux trois façons de dicter), cohérent avec P2-267.
 
 **Voisins observés (hors fiche, non mesurés).** Dans « madame lambert appelez le zéro six… » et « madame lambert habite cent treize
 impasse… », le masque de nom en minuscules **absorbe les mots qui suivent** (« appelez le zéro », « habite cent » disparaissent dans
 `[NOM_1]`) : sur-masquage, et le reste du numéro ou de l'adresse dicté reste en clair. À mesurer avant d'en tirer une conséquence.
+
+**Formats de fichier : seuls le texte et le PDF à texte natif sont lus par défaut (P2-780).** Un texte transcrit déposé en `.txt`, `.md`, `.csv`, `.tsv`,
+`.json`, `.html`/`.htm`, `.xml` ou `.pdf` à texte natif est lu sans réglage. Un `.docx` ou un `.odt` est **refusé** (`format_non_active`, sans lire ses octets) tant que
+l'application n'a pas activé `formatsBureautiques` ; le serveur de démo lancé par `bin/serve.dart` les active. `.xlsx` et `.ods` sont refusés dans tous les cas : aucun
+lecteur n'existe. Les chiffres de cette section ont été mesurés sur du texte brut, donc ne dépendent pas de ce choix. Non mesuré : un texte dicté déposé en Word ou
+LibreOffice (lecture de tableaux, en-têtes ignorés) n'a pas été essayé.
 
 **Ce que cela veut dire pour l'utilisateur.** La dictée vocale reste **absente** (§ 6) : Écluse ne reçoit pas d'audio. Un texte déjà
 transcrit à partir d'une dictée peut laisser en clair un téléphone, une date de naissance, une adresse ou un nom en minuscules, **sans

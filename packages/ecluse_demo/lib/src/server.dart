@@ -24,11 +24,16 @@ import 'redact_service.dart';
 /// parmi lesquels `/api/process` accepte un champ `llm`. [llms] fixe une
 /// molette sans écran Paramètres (mode répétition, tests). Sans l'un ni
 /// l'autre, la démo utilise le seul client passé à [redactService].
+///
+/// [formats] : formats de fichier que `/api/ingest` lit. Par défaut le texte et
+/// le PDF seulement : une intégration qui oublie ce réglage a le comportement
+/// prudent (P2-780).
 Handler buildHandler({
   required RedactService redactService,
   required Directory webDirectory,
   LlmCatalogue? llms,
   LlmSettingsStore? settings,
+  Set<IngestFormat> formats = formatsParDefaut,
 }) {
   LlmCatalogue? currentLlms() => settings?.catalogue ?? llms;
 
@@ -48,6 +53,8 @@ Handler buildHandler({
       return _jsonResponse({
         ...redactService.etat.toJson(),
         'rapportDpo': false,
+        'formats': extensionsDe(formats),
+        'formatsEnOption': extensionsDe(formats.difference(formatsParDefaut)),
       });
     }
     if (request.method == 'GET' && path == 'api/export') {
@@ -79,7 +86,7 @@ Handler buildHandler({
       return _handleProcess(request, redactService, currentLlms());
     }
     if (request.method == 'POST' && path == 'api/ingest') {
-      return _handleIngest(request, redactService);
+      return _handleIngest(request, redactService, formats);
     }
     return Response.notFound('Route inconnue.');
   }
@@ -105,6 +112,13 @@ Handler buildHandler({
 const int _maxProcessBodyBytes = 2 * 1024 * 1024;
 const int _maxIngestBodyBytes = 20 * 1024 * 1024;
 const int _maxSettingsBodyBytes = 64 * 1024;
+
+/// Plafond du texte extrait d'un fichier déposé (P2-775) : le plafond du corps
+/// de traitement, moins 16 Kio réservés à l'instruction et aux options qui
+/// partent dans le même corps JSON. Sans lui, un fichier de 2,5 Mo était
+/// accepté au dépôt puis refusé (413) à l'aperçu et à l'envoi, après 7 s de
+/// travail de la page (revue P2-773, constat 5).
+const int _maxTexteExtraitBytes = _maxProcessBodyBytes - 16 * 1024;
 
 /// En-tête `Host` accepté : un nom de boucle locale, suivi d'un port
 /// facultatif, et rien d'autre (protection contre le « DNS rebinding » depuis
@@ -682,8 +696,8 @@ Response _handleExport(Request request, RedactService redactService) {
 /// contenu n'est journalisé : seuls la taille et le résultat
 /// (accepté/refusé) apparaissent en sortie standard, et un refus laisse dans
 /// le journal d'audit une entrée au motif fixe (P2-680).
-Future<Response> _handleIngest(
-    Request request, RedactService redactService) async {
+Future<Response> _handleIngest(Request request, RedactService redactService,
+    Set<IngestFormat> formats) async {
   final parsed = await _readJsonObject(request, _maxIngestBodyBytes);
   if (parsed is Response) {
     // Corps au-delà du plafond : fichier trop gros, jamais lu (P2-685).
@@ -715,9 +729,21 @@ Future<Response> _handleIngest(
     'Écluse démo : dépôt de fichier reçu (${bytes.length} octets).',
   );
 
-  final result = ingestFile(bytes, filename: filename);
+  final result = ingestFile(bytes, filename: filename, formats: formats);
   switch (result) {
     case IngestedText(:final text, :final format):
+      // Taille du texte tel qu'il partira dans un corps JSON (guillemets,
+      // retours à la ligne échappés compris), pas en caractères : c'est ce
+      // que mesure le plafond de l'envoi. Message fixe, aucune valeur.
+      if (utf8.encode(jsonEncode(text)).length > _maxTexteExtraitBytes) {
+        stdout.writeln('Écluse démo : dépôt refusé (texte trop long).');
+        await redactService.journaliseRefusSansLecture(
+            motif: AuditReason.tooLarge);
+        return _jsonResponse({
+          'error': 'Texte extrait trop long : l\'envoi accepte au plus '
+              '2 Mio de texte. Déposez un fichier plus court.',
+        });
+      }
       stdout.writeln('Écluse démo : dépôt accepté (format ${format.name}).');
       return _jsonResponse({
         'text': text,

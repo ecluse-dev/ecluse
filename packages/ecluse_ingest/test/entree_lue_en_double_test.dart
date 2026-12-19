@@ -1,6 +1,7 @@
 import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:test/test.dart';
 
+import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
 /// P2-743 (constat 3 de la mesure P2-730) : une archive peut porter deux
@@ -60,7 +61,8 @@ void main() {
     ),
   ]) {
     test('$cas : refusé par un message fixe', () {
-      final r = ingestFile(buildZip(entrees), filename: nom);
+      final r =
+          ingestFile(buildZip(entrees), filename: nom, formats: tousLesFormats);
       expect(r, isA<IngestRefused>());
       expect((r as IngestRefused).reason, message);
     });
@@ -73,11 +75,12 @@ void main() {
           // Même nom de fichier, autre dossier : ce n'est pas l'entrée lue.
           _corpsDocx('GLOSSAIRE', nom: 'word/glossary/document.xml'),
         ]),
-        filename: 'a.docx');
+        filename: 'a.docx',
+        formats: tousLesFormats);
     expect((docx as IngestedText).text, 'SEUL\n');
 
-    final odt =
-        ingestFile(buildZip([_mimetype, _corpsOdt('SEUL')]), filename: 'a.odt');
+    final odt = ingestFile(buildZip([_mimetype, _corpsOdt('SEUL')]),
+        filename: 'a.odt', formats: tousLesFormats);
     expect((odt as IngestedText).text, 'SEUL\n');
   });
 }

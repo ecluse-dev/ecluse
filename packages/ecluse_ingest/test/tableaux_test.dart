@@ -2,6 +2,7 @@ import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
+import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
 /// Tableaux Word et ODT (P2-65). Les cellules étaient aplaties en un paragraphe
@@ -26,7 +27,7 @@ String _odt(String corps) =>
 
 String _extraitDocx(String corps) {
   final r = ingestFile(buildStoredZip({'word/document.xml': _docx(corps)}),
-      filename: 'f.docx');
+      filename: 'f.docx', formats: tousLesFormats);
   return (r as IngestedText).text;
 }
 
@@ -36,7 +37,8 @@ String _extraitOdt(String corps) {
         'mimetype': 'application/vnd.oasis.opendocument.text',
         'content.xml': _odt(corps),
       }),
-      filename: 'f.odt');
+      filename: 'f.odt',
+      formats: tousLesFormats);
   return (r as IngestedText).text;
 }
 

@@ -1,0 +1,50 @@
+part of 'ecluse.dart';
+
+// E-mail dicté (P2-776, décision 195) : « prénom point nom arobase domaine
+// point fr », où la transcription écrit les mots « point » et « arobase ».
+//
+// `EmailDetector` ne lit pas cette forme, et les détecteurs de noms n'en
+// prenaient que « prénom point » : le nom de famille partait en clair dans
+// 102 cas sur 120, sans avertissement (mesure P2-771).
+//
+// Pourquoi exiger toute la forme (un « point » avant « arobase », un « point »
+// et une extension après) : « arobase » ou « point » seuls sont des mots de la
+// langue ; leur suite complète ne se rencontre que dans une adresse dictée.
+
+/// Blancs d'une même ligne : une adresse ne traverse jamais une fin de ligne.
+const String _blancsDictes = r'[ \t\u00A0\u202F]{1,4}';
+
+/// Un morceau d'adresse. Toutes les répétitions sont bornées : le coût reste
+/// linéaire sur une longue suite de « a point a point ».
+const String _motDicte = r'[\p{L}\p{N}][\p{L}\p{M}\p{N}_-]{0,63}';
+
+const String _pointDicte = '${_blancsDictes}point$_blancsDictes';
+
+const String _finDeMotDicte = r'(?![\p{L}\p{M}\p{N}_-])';
+
+/// L'extension courante la plus proche est préférée : dans « … point org point
+/// elle rappelle », le second « point » est la ponctuation dictée, pas la suite
+/// du domaine. À défaut, toute extension en lettres convient.
+final RegExp _emailDicte = RegExp(
+    '(?<![\\p{L}\\p{M}\\p{N}])$_motDicte(?:$_pointDicte$_motDicte){1,5}'
+    '${_blancsDictes}arobase$_blancsDictes$_motDicte'
+    '(?:(?:$_pointDicte$_motDicte){0,3}?$_pointDicte'
+    '(?:fr|com|org|net|eu)$_finDeMotDicte'
+    '|(?:$_pointDicte$_motDicte){0,3}$_pointDicte'
+    '\\p{L}{2,24}$_finDeMotDicte)',
+    caseSensitive: false,
+    unicode: true);
+
+/// E-mails dictés de [text], aux bornes des mots d'origine. Confiance 0,7,
+/// celle des arobases déguisées d'`EmailDetector`.
+List<DetectedEntity> _emailsDictes(String text) => [
+      for (final m in _emailDicte.allMatches(text))
+        DetectedEntity(
+          type: EntityType.email,
+          start: m.start,
+          end: m.end,
+          value: m[0]!,
+          confidence: 0.7,
+          tier: DetectorTier.pattern,
+        ),
+    ];

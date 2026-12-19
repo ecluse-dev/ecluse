@@ -2,6 +2,7 @@ import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:ecluse_ingest/src/docx_extractor.dart';
 import 'package:test/test.dart';
 
+import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
 /// P2-741 (constat 1 de la mesure P2-730) : la recherche de texte dans les
@@ -82,12 +83,15 @@ void main() {
 
     test('valeur de production : 3 en-têtes de 4 Mio de blancs signalés', () {
       _attendLu(
-          ingestFile(_docx(_entetes(3, 4 * 1024 * 1024)), filename: 'a.docx'),
+          ingestFile(_docx(_entetes(3, 4 * 1024 * 1024)),
+              filename: 'a.docx', formats: tousLesFormats),
           signale: true);
     });
 
     test('valeur de production : 60 en-têtes de 10 ko vides, non signalés', () {
-      _attendLu(ingestFile(_docx(_entetes(60, 10000)), filename: 'a.docx'),
+      _attendLu(
+          ingestFile(_docx(_entetes(60, 10000)),
+              filename: 'a.docx', formats: tousLesFormats),
           signale: false);
     });
   });

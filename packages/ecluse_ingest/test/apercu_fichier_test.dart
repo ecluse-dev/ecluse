@@ -5,6 +5,7 @@ import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
+import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
 /// L'aperçu avec validation porte sur le **texte extrait** d'un fichier
@@ -35,7 +36,7 @@ void main() {
     group(nom, () {
       late String texte;
       setUp(() {
-        final r = ingestFile(octets, filename: nom);
+        final r = ingestFile(octets, filename: nom, formats: tousLesFormats);
         expect(r, isA<IngestedText>());
         texte = (r as IngestedText).text;
       });

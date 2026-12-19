@@ -49,7 +49,8 @@ Photos, scans, PDF-image, écriture manuscrite : **non traités**.
 
 ### DANS LE PÉRIMÈTRE
 
-**1. Fichiers texte natifs** — PDF texte, docx, odt, txt, markdown.
+**1. Fichiers texte natifs** — PDF texte, txt, markdown par défaut ; docx et odt
+en option, activés par l'application (décision 197, P2-780).
 
 Extraction avec offsets fiables, aucune erreur d'entrée, pipeline existant
 applicable tel quel. C'est du travail d'intégration, pas de recherche.
@@ -106,7 +107,8 @@ Objectif : qu'un premier design partner l'utilise en production.
 - 🟡 Publication de l'article de benchmark — brouillon `bench/ARTICLE.md`,
   relecture du mainteneur attendue
 - 🟢 **Import de fichiers texte natifs** — `ecluse_ingest` livré pour
-  txt, md, docx, odt et PDF à texte natif avec garde-fou PDF-image
+  txt, md et PDF à texte natif avec garde-fou PDF-image ; docx et odt en
+  option, refusés tant que l'application ne les active pas (P2-780)
   (`agent/specs/P1-09-pdf.md`, limites dans `LIMITES.md` § 4). Rend la
   démo nettement plus concrète — « déposez votre compte rendu, regardez ce
   qui ressort ». **Refus ajoutés au PDF** : plus de huit niveaux de formulaires,
