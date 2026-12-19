@@ -2665,3 +2665,5 @@ restent révisables par le mainteneur.
 
 205. **19 décembre, 23 h (décision du pilote, révisable par le mainteneur).** P2-787 (#1257) fusionnée : un `.odt` coupé est refusé. P2-789 (#1258) : 96 % du coût des nombres dictés vient de relances inutiles ; un texte construit occupe le moteur 110 s pour 50 pages. Agent C : P2-790 (piste A, sans perte de masquage mesurée) puis P2-791 (spec de la borne, refus plutôt que masquage partiel). Pistes B à D écartées : elles font moins masquer ou fuir.
 
+206. **19 décembre, 23 h 45 (décision du pilote, révisable par le mainteneur).** #1247 (P2-783, adresses dictées en toutes lettres) fermée, P2-783 reportée : second verdict « bloquant » de la sonde (338 cas : nom dans la pièce suivante d'un dossier, nom coupé par la fenêtre de lecture). Agent A : P2-792 (fiche LIMITES.md). L'agent B garde P2-772 (#1240), à reprendre en priorité.
+
