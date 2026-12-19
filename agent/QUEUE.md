@@ -854,6 +854,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-784 | doc | LIMITES.md : chiffres de la dictée rejoués après P2-776 (e-mail dicté) et P2-780 (formats en option) ; sur-masquage connu de « point » dicté comme ponctuation (décision 201) | P2-776 | à faire |
 | P2-785 | mesure | Audit de fuites de l'ingestion après P2-780 : message de refus d'un format non activé, journal d'audit, serveur de démo (nom de fichier, extrait, métadonnées) (décision 202) | P2-780 | PR ouverte |
 | P2-786 | mesure | Temps de traitement après les règles dictées (P2-776, P2-783) : démo 50 pages et corpus de 1 000 documents (seed 42), comparé à P2-764 (décision 202) | P2-776 | à faire |
+| P2-787 | code | Ingestion : refuser un `.odt` au XML coupé ou mal emboîté, comme un `.docx` (règle 4 ; défaut mesuré par P2-785 : 171 fichiers sur 200 perdent du texte sans avertissement) (décision 203) | P2-785 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5242,4 +5243,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-785 (agent C, skill `revue-fuites`) : déposer des `.docx`, `.odt`, `.xlsx` et `.ods` synthétiques dont le nom de fichier et les métadonnées contiennent un nom et un NIR générés ; vérifier qu'aucun n'apparaît dans le message de refus, l'exception, le journal d'audit ni la réponse du serveur de démo, avec et sans les formats activés. Rapporter, ne rien corriger.
 - P2-786 (agent C) : mêmes commandes et même machine de CI que P2-764 ; rapporter les temps avant/après par détecteur dicté ; signaler toute hausse de plus de 20 %. Ne rien corriger.
+
+### P2-787 (décision 203)
+
+- Agent C. Proposition du § 4 de `agent/specs/P2-785.md`, qui fait foi. Test d'abord : les 200 `.odt` coupés (graine 42) du rapport ; fini quand ils sont tous refusés avec un motif, comme les `.docx`, et que les `.odt` valides de la suite restent lus. Aucun changement de détection.
 
