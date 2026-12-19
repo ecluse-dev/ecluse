@@ -850,7 +850,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-780 | code | Formats en option, étape T1 de la spec P2-777 : `ecluse_ingest` ne lit par défaut que le texte et le PDF ; Word et LibreOffice (docx, odt) seulement si l'application les active ; la démo les active (décision 200) | P2-777 | fusionnée |
 | P2-781 | code | Formats en option, étape T2 de la spec P2-777 : page de démo (sélecteur, phrase de dépôt, mention des formats activés) (décision 200) | P2-780 | PR ouverte |
 | P2-782 | doc | Formats en option, étape T3 de la spec P2-777 : aucun document ne présente plus docx ou odt comme lus par défaut (décision 200) | P2-780 | fusionnée |
-| P2-783 | code | Adresses dictées en toutes lettres (« douze rue des lilas soixante-dix mille vesoul ») masquées comme les adresses chiffrées (mesure P2-768 : 88 % en clair) (décision 200) | P2-768 | à faire |
+| P2-783 | code | Adresses dictées en toutes lettres (« douze rue des lilas soixante-dix mille vesoul ») masquées comme les adresses chiffrées (mesure P2-768 : 88 % en clair) (décision 200) | P2-768 | reportée (décision 206) |
 | P2-784 | doc | LIMITES.md : chiffres de la dictée rejoués après P2-776 (e-mail dicté) et P2-780 (formats en option) ; sur-masquage connu de « point » dicté comme ponctuation (décision 201) | P2-776 | fusionnée |
 | P2-785 | mesure | Audit de fuites de l'ingestion après P2-780 : message de refus d'un format non activé, journal d'audit, serveur de démo (nom de fichier, extrait, métadonnées) (décision 202) | P2-780 | PR ouverte |
 | P2-786 | mesure | Temps de traitement après les règles dictées (P2-776, P2-783) : démo 50 pages et corpus de 1 000 documents (seed 42), comparé à P2-764 (décision 202) | P2-776 | PR ouverte |
@@ -859,6 +859,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-789 | mesure | Profil des nombres dictés : 5,1 s sur 6,4 s pour 50 pages entièrement dictées (P2-786) ; localiser le coût par fonction et proposer des pistes chiffrées, sans rien corriger (décision 204) | P2-786 | PR ouverte |
 | P2-790 | code | Nombres dictés : filtrer les lectures avant de relancer les détecteurs (piste A de P2-789 : 5,35 s → 2,01 s sur 50 pages dictées, 0 texte moins masqué sur 8 250) (décision 205) | P2-789 | à faire |
 | P2-791 | spec | Texte construit qui occupe le moteur 110 s pour 50 pages (P2-789) : borne de temps ou de travail, refus avec motif (règle 4) plutôt que masquage partiel, effet sur la démo et sur l'API (décision 205) | P2-789 | à faire |
+| P2-792 | doc | LIMITES.md : adresses dictées en toutes lettres (« douze rue des lilas… ») encore en clair dans la plupart des cas (P2-768), P2-783 reportée après deux verdicts « bloquant » ; conseil d'usage : dicter les numéros en chiffres ou relire avant envoi (décision 206) | P2-768 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5261,4 +5262,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-790 (agent C) : § 6 de `agent/specs/P2-789.md`, qui fait foi. Détection : la PR passe par la sonde. Fini quand les 50 pages dictées prennent au plus 2,5 s sur la machine de P2-789, garde de couverture à 0 moins masqué, et les 8 250 textes du rapport à 0 moins masqué.
 - P2-791 (agent C) : spec seulement, dans `agent/specs/P2-791.md`. Après P2-790, remesurer le cas construit. Comparer au moins : borne de taille par type de contenu, budget de travail des nombres dictés, délai global. Exiger qu'un dépassement refuse le texte avec un motif et ne l'envoie jamais partiellement masqué (principe 0). Décisions au mainteneur en fin de spec.
+
+### P2-792 (décision 206)
+
+- Agent A. Chiffre repris de la mesure P2-768 (famille « adresses », commande et seed citées). Dire ce qui fuit (numéro, voie, code postal, commune dictés en lettres) et ce qui reste masqué (adresses chiffrées). Ne pas promettre de date de correction.
 
