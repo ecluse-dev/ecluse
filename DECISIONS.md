@@ -2657,3 +2657,7 @@ restent révisables par le mainteneur.
 
 202. **19 décembre, 19 h (décision du pilote, révisable par le mainteneur).** Agent C : P2-785 (audit de fuites de l'ingestion après les formats en option) et P2-786 (temps de traitement après les règles dictées), à la suite de P2-782.
 
+203. **19 décembre, 20 h (décision du pilote, révisable par le mainteneur).**
+    - #1247 (P2-783, adresses dictées) : premier verdict « bloquant » de la sonde (132 cas : téléphone, e-mail, FINESS, SIRET ou nom placé après l'adresse dictée part en clair). Reprise demandée à l'agent B sur la même PR, après P2-772.
+    - P2-785 (#1252) : aucune fuite dans l'ingestion. Défaut hors sujet retenu : un `.odt` au XML coupé est lu en perdant du texte (règle 4). Agent C : P2-787.
+
