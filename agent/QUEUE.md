@@ -857,6 +857,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-787 | code | Ingestion : refuser un `.odt` au XML coupé ou mal emboîté, comme un `.docx` (règle 4 ; défaut mesuré par P2-785 : 171 fichiers sur 200 perdent du texte sans avertissement) (décision 203) | P2-785 | PR ouverte |
 | P2-788 | code | Outil `packages/ecluse_demo/tool/mesure_latence.dart` : activer Word et LibreOffice comme la démo, pour qu'il mesure de nouveau les `.docx` (défaut relevé par P2-786, § 5 de son rapport) (décision 204) | P2-786 | à faire |
 | P2-789 | mesure | Profil des nombres dictés : 5,1 s sur 6,4 s pour 50 pages entièrement dictées (P2-786) ; localiser le coût par fonction et proposer des pistes chiffrées, sans rien corriger (décision 204) | P2-786 | PR ouverte |
+| P2-790 | code | Nombres dictés : filtrer les lectures avant de relancer les détecteurs (piste A de P2-789 : 5,35 s → 2,01 s sur 50 pages dictées, 0 texte moins masqué sur 8 250) (décision 205) | P2-789 | à faire |
+| P2-791 | spec | Texte construit qui occupe le moteur 110 s pour 50 pages (P2-789) : borne de temps ou de travail, refus avec motif (règle 4) plutôt que masquage partiel, effet sur la démo et sur l'API (décision 205) | P2-789 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5254,4 +5256,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-788 (agent A) : proposition du § 5 de `agent/specs/P2-786.md`, qui fait foi. Fini quand l'outil mesure de nouveau les `.docx` de son jeu et échoue avec un motif (et non `refus_depot` silencieux) si un fichier est refusé.
 - P2-789 (agent C) : même texte de 50 pages et même commande que P2-786 ; rapport dans `agent/specs/P2-789.md` ; chaque piste avec un gain estimé et le risque de fuite qu'elle ferait courir (principe 0).
+
+### P2-790 et P2-791 (décision 205)
+
+- P2-790 (agent C) : § 6 de `agent/specs/P2-789.md`, qui fait foi. Détection : la PR passe par la sonde. Fini quand les 50 pages dictées prennent au plus 2,5 s sur la machine de P2-789, garde de couverture à 0 moins masqué, et les 8 250 textes du rapport à 0 moins masqué.
+- P2-791 (agent C) : spec seulement, dans `agent/specs/P2-791.md`. Après P2-790, remesurer le cas construit. Comparer au moins : borne de taille par type de contenu, budget de travail des nombres dictés, délai global. Exiger qu'un dépassement refuse le texte avec un motif et ne l'envoie jamais partiellement masqué (principe 0). Décisions au mainteneur en fin de spec.
 
