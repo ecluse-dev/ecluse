@@ -20,6 +20,13 @@ calculée, adresses inventées, domaine `example.org`.
   sans_ponctuation phrases avec nom, téléphone, e-mail, date, adresse et NIR
                    écrits en chiffres, mais sans ponctuation ni majuscule
 
+  email_point_garde / email_point_ecrit / email_point_perdu   (P2-771)
+                   e-mail dicté, trois façons plausibles de transcrire le
+                   point : gardé (« nadia.benali@example.org »), écrit
+                   « point » (« nadia point benali arobase example point
+                   org »), perdu (« nadia benali@example org »). Ces trois
+                   familles ne sont pas dans `mesure_dictee_p2768.sh`.
+
 Chaque famille de noms a un **témoin** (`_temoin`) : les mêmes contextes avec le
 nom bien orthographié, pour isoler l'effet de l'orthographe.
 
@@ -308,6 +315,36 @@ def famille_sans_ponctuation(rng):
     return docs
 
 
+# --- e-mail dicté : trois façons de transcrire le point (P2-771) -----------
+
+CONTEXTES_EMAIL = [
+    "contact {}", "écrivez à {}", "son adresse mail est {}",
+    "envoyez le compte rendu à {}",
+]
+
+
+def famille_email(variante):
+    """Un e-mail inventé par cas, écrit selon `variante` :
+    garde  (« prenom.nom@example.org »), ecrit (« prenom point nom arobase
+    example point org »), perdu (« prenom nom@example org »)."""
+    def fabrique(rng):
+        docs = []
+        for i in range(N):
+            prenom = rng.choice(PRENOMS).lower().translate(SANS_ACCENT)
+            nom = rng.choice(NOMS_BASE).lower().translate(SANS_ACCENT)
+            if variante == "garde":
+                mel = f"{prenom}.{nom}@example.org"
+            elif variante == "ecrit":
+                mel = f"{prenom} point {nom} arobase example point org"
+            else:
+                mel = f"{prenom} {nom}@example org"
+            contexte = CONTEXTES_EMAIL[i % len(CONTEXTES_EMAIL)]
+            avant, apres = contexte.split("{}")
+            docs.append(document(i, [(avant.strip(), None), (mel, "email")],
+                                 variante=variante, contexte=i % len(CONTEXTES_EMAIL)))
+        return docs
+    return fabrique
+
 FAMILLES = {
     "noms_minuscules": lambda r: famille_noms(r, False, False),
     "noms_minuscules_temoin": lambda r: famille_noms(r, False, True),
@@ -317,6 +354,9 @@ FAMILLES = {
     "telephone_dicte": famille_telephone,
     "dates_adresses": famille_dates_adresses,
     "sans_ponctuation": famille_sans_ponctuation,
+    "email_point_garde": famille_email("garde"),
+    "email_point_ecrit": famille_email("ecrit"),
+    "email_point_perdu": famille_email("perdu"),
 }
 
 
