@@ -5,7 +5,7 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-774, P2-775, P2-778, P2-694
+LOT : P2-778, P2-694
 VEILLE : oui
 AUTRE LOT (ne pas toucher) : B → P2-672 à P2-676 (packages/ecluse_core/, packages/ecluse_redact/) ; C → P2-681 à P2-683 (packages/ecluse_reference/)
 Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâches « premier client » dans le compte rendu.
@@ -24,6 +24,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT C
 LOT : P2-769, P2-776, P2-777
+NOTE DU PILOTE (décision 198) : REPRISE EN PREMIER de la PR #1232 (P2-769) : un nom, une adresse ou un code postal placé juste avant « Plus » / « PLUS » doit rester masqué comme sur main, et un NIR, RPPS ou SIREN dicté après le téléphone ne doit pas être entamé. Ajoute les cas de la sonde en tests avant de corriger. Un second « bloquant » reporte P2-769.
 NOTE DU PILOTE (décision 188) : REPRISE EN PREMIER de la PR #1209 (P2-760) sur sa branche : `packages/ecluse_reid/lib/src/pathologie_extraction.dart` et ses tests sont autorisés ; livre le correctif avec le test à compteur d'opérations, l'équivalence des sorties et la garde de couverture. P2-754 est reportée, ne reprends pas la PR #1199.
 VEILLE : non
 AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src/rapport_dpo.dart, packages/ecluse_demo/, motifs de refus de packages/ecluse_ingest/) ; B → P2-672 à P2-676 (packages/ecluse_core/, packages/ecluse_redact/)
