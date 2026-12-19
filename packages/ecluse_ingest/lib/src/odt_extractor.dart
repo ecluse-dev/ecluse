@@ -155,6 +155,22 @@ IngestResult ingestOdt(List<int> bytes,
     );
   }
 
+  // Extraction avant les contrôles du XML (P2-763) : un texte trop long est
+  // refusé au plafond, sans payer leurs parcours complets. Toute autre erreur
+  // attend ces contrôles, dont le motif est plus précis.
+  String? texte;
+  try {
+    texte = extractOdtPlainText(xml);
+  } on ExtractedTextTooLong {
+    return const IngestRefused(
+      'Fichier .odt refusé : le texte extrait dépasse la longueur maximale '
+      'autorisée (document trop dense).',
+      code: refusArchiveTropDense,
+    );
+  } catch (_) {
+    texte = null;
+  }
+
   final refusal = namespacePrefixRefusal(
         xml,
         namespace: _odtTextNamespace,
@@ -166,16 +182,8 @@ IngestResult ingestOdt(List<int> bytes,
   // lu (P2-744).
   if (refusal != null) return IngestRefused(refusal, code: refusXmlMalforme);
 
-  final String text;
-  try {
-    text = extractOdtPlainText(xml);
-  } on ExtractedTextTooLong {
-    return const IngestRefused(
-      'Fichier .odt refusé : le texte extrait dépasse la longueur maximale '
-      'autorisée (document trop dense).',
-      code: refusArchiveTropDense,
-    );
-  } catch (_) {
+  final text = texte;
+  if (text == null) {
     return const IngestRefused(
       'Fichier .odt refusé : contenu XML de « content.xml » malformé '
       '(entité ou balise illisible).',

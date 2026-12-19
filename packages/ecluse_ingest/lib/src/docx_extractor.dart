@@ -124,6 +124,22 @@ IngestResult ingestDocx(List<int> bytes,
     );
   }
 
+  // Extraction avant les contrôles du XML (P2-763) : un texte trop long est
+  // refusé au plafond, sans payer leurs parcours complets. Toute autre erreur
+  // attend ces contrôles, dont le motif est plus précis.
+  String? texte;
+  try {
+    texte = extractDocxPlainText(xml);
+  } on ExtractedTextTooLong {
+    return const IngestRefused(
+      'Fichier .docx refusé : le texte extrait dépasse la longueur maximale '
+      'autorisée (document trop dense).',
+      code: refusArchiveTropDense,
+    );
+  } catch (_) {
+    texte = null;
+  }
+
   final refusal = namespacePrefixRefusal(
         xml,
         namespace: _wordNamespace,
@@ -140,16 +156,8 @@ IngestResult ingestDocx(List<int> bytes,
     return const IngestRefused(_refusMalforme, code: refusXmlMalforme);
   }
 
-  final String text;
-  try {
-    text = extractDocxPlainText(xml);
-  } on ExtractedTextTooLong {
-    return const IngestRefused(
-      'Fichier .docx refusé : le texte extrait dépasse la longueur maximale '
-      'autorisée (document trop dense).',
-      code: refusArchiveTropDense,
-    );
-  } catch (_) {
+  final text = texte;
+  if (text == null) {
     return const IngestRefused(_refusMalforme, code: refusXmlMalforme);
   }
 

@@ -54,6 +54,40 @@ final RegExp _tagPattern = RegExp('<[^<>]*>');
 final RegExp _entityPattern =
     RegExp('&(#x[0-9A-Fa-f]+|#[0-9]+|amp|lt|gt|quot|apos);');
 
+/// Balises de [xml], dans l'ordre : les mêmes que
+/// `RegExp('<[^<>]*>').allMatches(xml)`.
+///
+/// Pourquoi ne pas chercher avec le motif : il s'essaie à chaque caractère, et
+/// 49 Mio de texte sans balise y prenaient 0,6 s avant le moindre contrôle de
+/// longueur (P2-763). `indexOf` va droit au « < » suivant.
+Iterable<Match> balisesXml(String xml) sync* {
+  var lt = xml.indexOf('<');
+  while (lt >= 0) {
+    final balise = _tagPattern.matchAsPrefix(xml, lt);
+    if (balise != null) yield balise;
+    lt = xml.indexOf('<', balise?.end ?? lt + 1);
+  }
+}
+
+/// Lève [ExtractedTextTooLong] si [brut], entités décodées, dépasse [reste]
+/// caractères, sans lire au-delà (P2-763).
+void verifieLongueur(String brut, int reste) {
+  // Décoder n'allonge jamais : `&lt;` rend un caractère.
+  if (brut.length <= reste) return;
+  var longueur = 0;
+  var i = 0;
+  while (i < brut.length) {
+    final esperluette = brut.indexOf('&', i);
+    longueur += (esperluette < 0 ? brut.length : esperluette) - i;
+    if (longueur > reste) throw const ExtractedTextTooLong();
+    if (esperluette < 0) return;
+    final entite = _entityPattern.matchAsPrefix(brut, esperluette);
+    longueur += entite == null ? 1 : _decodeXmlEntities(entite[0]!).length;
+    i = entite?.end ?? esperluette + 1;
+  }
+  if (longueur > reste) throw const ExtractedTextTooLong();
+}
+
 /// Lève [ExtractedTextTooLong] dès que le texte produit (cellule en cours
 /// comprise) dépasse [maxChars] caractères (P2-742).
 String extractDocxPlainText(String documentXml,
@@ -69,11 +103,12 @@ String extractDocxPlainText(String documentXml,
   var span = 1;
   var tabsEnAttente = 0;
 
-  for (final match in _tagPattern.allMatches(documentXml)) {
+  for (final match in balisesXml(documentXml)) {
     if (inTextRun) {
-      (celluleDepth > 0 ? cellule : buffer).write(
-        _decodeXmlEntities(documentXml.substring(cursor, match.start)),
-      );
+      final brut = documentXml.substring(cursor, match.start);
+      verifieLongueur(brut,
+          maxChars - buffer.length - (celluleDepth > 0 ? cellule.length : 0));
+      (celluleDepth > 0 ? cellule : buffer).write(_decodeXmlEntities(brut));
     }
 
     final tag = match.group(0)!;
