@@ -2616,3 +2616,8 @@ restent révisables par le mainteneur.
     - #1215 (P2-738, contexte K1 de la spec P2-735) fusionnée : sonde « à arbitrer », aucune régression ; faux positifs au-dessus de 10 % dans quatorze familles, attendus par le choix D1 = A (décision 180) et acceptés au titre du principe 0.
     - #1220 (P2-739, contexte K2) : même verdict « à arbitrer », accepté sur le fond ; mais elle ne s'applique plus sur main après K1 (même fichier). Reprise par l'agent B sur sa branche, après fusion de main, puis nouvelle sonde.
 
+194. **19 décembre, 10 h 15 (décision du pilote, révisable).**
+    - Fusionnées : #1222 (P2-766, page PDF de blancs lue en 0,7 s au lieu de 2,5 s), #1224 (spec P2-767 de la dictée vocale : whisper.cpp gardé, modèle à mesurer, sept décisions au mainteneur), #1225 (P2-765), #1226 (mesure P2-768 du texte dicté).
+    - P2-768 : sur du texte « dicté », le NIR en toutes lettres est couvert (0 % en clair), mais le téléphone en toutes lettres reste à 70 % en clair et les dates de naissance et adresses à 93 %. Suites : P2-769 et P2-772 (agent B, après K2 et K3), P2-770 et P2-771 (agent A).
+    - Les sept décisions D1 à D7 de la spec P2-767 sont posées au mainteneur ; aucune mesure sur du son avant ses réponses.
+    - Agent C : P2-769 (téléphone dicté, confiée à C pour équilibrer) et P2-773 (revue de sécurité de la démo après les derniers ajouts).

@@ -836,6 +836,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-766 | code | PDF : une page dont le flux d'opérateurs est fait presque uniquement de blancs est refusée ou lue en moins de 2 s (cause D de la mesure P2-759 : 2,5 s) (décision 191) | P2-759 | fusionnée |
 | P2-767 | spec | Spec de la dictée vocale 100 % locale : moteur candidat sous licence compatible Apache 2.0 (whisper.cpp ou Parakeet via sherpa-onnx, MIT ; jamais un outil GPL), aucun son ni texte hors de la machine, aucun repli vers un service distant, bibliothèque native compilée localement ou binaire versionné à empreinte SHA-256 (jamais de téléchargement non validé par le mainteneur), place dans le pipeline (texte transcrit → Ecluse.redact), refus explicite si le moteur manque, risques (noms mal transcrits, identifiants dictés en toutes lettres) ; aucun code de production (décision 192) | — | fusionnée |
 | P2-768 | mesure | Détection sur du texte « dicté » synthétique : noms propres mal orthographiés comme le ferait une transcription, NIR, téléphone et dates dictés en toutes lettres (« un cinquante zéro cinq… »), ponctuation absente ; part laissée en clair par `Ecluse.redact` famille par famille ; ne rien corriger (décision 192) | — | fusionnée |
+| P2-769 | code | Téléphone dicté en « plus trente-trois … » derrière le mot « téléphone » masqué (mesure P2-768 : 0 / 13 couverts) (décision 194) | P2-768 | à faire |
+| P2-770 | doc | LIMITES.md : résultats de la mesure P2-768 sur le texte dicté (téléphone, dates et adresses en toutes lettres, noms en minuscules, e-mail sans point), avec chemin mesuré et réserves ; le résumé « Dictée vocale » y renvoie (décision 194) | P2-768 | à faire |
+| P2-771 | mesure | E-mail dicté : part en clair pour les trois transcriptions plausibles du point (gardé, écrit « point », perdu) ; ne rien corriger (proposition 3 de P2-768) (décision 194) | P2-768 | à faire |
+| P2-772 | code | Dates de naissance dictées en toutes lettres (« né le douze mars mille neuf cent trente-huit ») masquées comme les dates chiffrées (mesure P2-768 : 100 % en clair) (décision 194) | P2-768 | à faire |
+| P2-773 | mesure | Revue de sécurité de la démo après les ajouts des 18 et 19 décembre (avertissements d'ingestion, refus nouveaux, sélecteur de fichiers) : en-têtes HTTP, CSP, insertion des messages dans la page, tailles maximales ; rapporter, ne rien corriger (décision 194) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5187,4 +5192,13 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-767 (agent C ; `agent/specs/P2-767.md` seulement) : fini quand la spec compare au moins deux moteurs (licence, taille du modèle, langue française, plateformes, exécution sur processeur seul), fixe le contrat « rien ne sort de la machine » et la façon de le tester, et liste les décisions à trancher par le mainteneur. Aucune dépendance ajoutée, aucun modèle téléchargé.
 - P2-768 (agent A ; mesure, graine explicite) : fini quand chaque famille (noms mal transcrits, NIR, téléphone, dates et adresses en toutes lettres, texte sans ponctuation) a au moins 100 cas et un taux de caractères laissés en clair sur `Ecluse.redact`, avec 3 propositions de tâches au plus.
+
+### P2-769 à P2-772 (décision 194)
+
+- P2-769 (agent B ; `packages/ecluse_redact/lib/src/nombres_dictes.dart`, test) : « Fini quand » de la proposition 1 de `agent/specs/P2-768.md` ; si un détecteur d'`ecluse_core` doit changer, s'arrêter et le dire.
+- P2-770 (agent A ; `LIMITES.md`) : proposition 2 de `agent/specs/P2-768.md`.
+- P2-771 (agent A ; `bench/generate_corpus_dictee_p2768.py`, `agent/specs/P2-771.md`) : proposition 3 de `agent/specs/P2-768.md`.
+- P2-772 (agent B ; `packages/ecluse_redact/lib/src/nombres_dictes.dart` ou le détecteur de date de naissance de `ecluse_redact`, tests) : test d'abord sur les 120 cas de la famille « dates et adresses » de P2-768 ; fini quand les dates dictées derrière « né le », « née le », « date de naissance » sont masquées à 99 % au moins, garde de couverture à 0 moins masqué, et le témoin `corpus_temoin_mots_nombres` garde 0 prédiction en trop.
+- P2-773 (agent C ; mesure) : fini quand chaque route et chaque insertion dans la page ajoutées depuis le 18 décembre sont listées avec leur résultat, chaque constat avec une gravité et, s'il y a lieu, une proposition de tâche.
+- P2-769 est confiée à l'agent C (et non à l'agent B), pour équilibrer les lots.
 
