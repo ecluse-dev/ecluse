@@ -591,7 +591,7 @@ Future<List<DetectedEntity>> _detecterNombresDictes(
   // ses deux nombres sont trop courts pour former une suite (`_kSuite`).
   final adresses = await _detecterAdressesDictees(text, analyse);
   if (suites.isEmpty) return adresses;
-  final trouvees = <DetectedEntity>[...adresses];
+  final trouvees = <DetectedEntity>[];
   for (final suite in suites) {
     final jetons = suite.jetons;
     if (jetons.length <= _kFenetre) {
@@ -607,7 +607,22 @@ Future<List<DetectedEntity>> _detecterNombresDictes(
       }
     }
   }
-  return trouvees;
+  // P2-783 : l'adresse lue dans la vue ne prend jamais la place d'un
+  // identifiant dicté voisin (téléphone, FINESS, SIRET…) : elle est rognée.
+  final (rognees, gardees) = _rognerAdresses(
+      text,
+      [
+        for (final e in adresses)
+          if (e.type == EntityType.adresse) e
+      ],
+      trouvees);
+  return [
+    ...rognees,
+    ...gardees,
+    for (final e in adresses)
+      if (e.type != EntityType.adresse) e,
+    ...trouvees,
+  ];
 }
 
 Future<List<DetectedEntity>> _lireFenetre(
@@ -1037,6 +1052,7 @@ Future<List<DetectedEntity>> _detecterAdressesDictees(
     // Pas d'adresse couvrant le numéro et le code postal : rien n'est rendu
     // (jamais une adresse à moitié).
     if (couvre.isEmpty) continue;
+    final debutCandidate = out.length;
     for (final e in couvre) {
       final d = debutOrigine(e.start);
       final f = finOrigine(e.end - 1);
@@ -1050,6 +1066,32 @@ Future<List<DetectedEntity>> _detecterAdressesDictees(
         provenance: e.provenance,
       ));
     }
+    // Données voisines que la base masque déjà, lues sur le texte d'origine :
+    // l'adresse lue dans la vue prend jusqu'à trois mots après la commune et
+    // pouvait recouvrir le début d'un e-mail, d'un nom ou d'un identifiant,
+    // dont l'entité était alors écartée en entier (sonde de #1247). Chacune
+    // est rendue, et l'adresse rognée pour ne plus la recouvrir.
+    final origine = await analyse(text.substring(ctxD, ctxF));
+    final voisines = [
+      for (final e in origine)
+        if (e.type != EntityType.adresse &&
+            (e.start > 0 || ctxD == 0) &&
+            (e.end < ctxF - ctxD || ctxF == text.length))
+          DetectedEntity(
+            type: e.type,
+            start: ctxD + e.start,
+            end: ctxD + e.end,
+            value: text.substring(ctxD + e.start, ctxD + e.end),
+            confidence: e.confidence,
+            tier: e.tier,
+            provenance: e.provenance,
+          )
+    ];
+    final (rognees, gardees) =
+        _rognerAdresses(text, out.sublist(debutCandidate), voisines);
+    out.removeRange(debutCandidate, out.length);
+    out.addAll(rognees);
+    out.addAll(gardees);
     // Voisins de l'adresse : sans les chiffres, un nom qui précède ou suit est
     // lu à part (« paul martin », et non « paul martin quatre »). Les entités
     // des deux contextes, entières et non tronquées par la fenêtre, sont
@@ -1074,4 +1116,59 @@ Future<List<DetectedEntity>> _detecterAdressesDictees(
     }
   }
   return out;
+}
+
+/// Rogne chaque adresse de [adresses] là où elle recouvre **en partie** une
+/// entité de [autres] (P2-783) : l'adresse lue dans la vue est plus longue que
+/// celle de la base et, dans la résolution des chevauchements, gagnait contre
+/// une entité voisine qu'elle ne faisait que frôler, qui sortait alors en clair.
+/// Rend les adresses rognées et les entités de [autres] qui les recouvraient
+/// en partie ou en entier (à garder) ; une entité de [autres] entièrement
+/// dans l'adresse n'est pas rendue, l'adresse la masque déjà. Ne lit que des
+/// positions : aucune valeur n'entre dans un message.
+(List<DetectedEntity>, List<DetectedEntity>) _rognerAdresses(
+  String text,
+  List<DetectedEntity> adresses,
+  List<DetectedEntity> autres,
+) {
+  final rognees = <DetectedEntity>[];
+  final gardees = <DetectedEntity>[];
+  for (final a in adresses) {
+    var d = a.start;
+    var f = a.end;
+    var perdue = false;
+    for (final b in autres) {
+      if (b.end <= d || b.start >= f) continue;
+      if (b.start >= d && b.end <= f) continue;
+      gardees.add(b);
+      if (b.start <= d && b.end >= f) {
+        perdue = true;
+      } else if (b.start <= d) {
+        d = b.end;
+      } else {
+        f = b.start;
+      }
+    }
+    if (perdue) continue;
+    // Pas de séparateur en bordure de l'adresse rognée.
+    while (d < f && _estSeparateur(text.codeUnitAt(d))) {
+      d++;
+    }
+    while (f > d && _estSeparateur(text.codeUnitAt(f - 1))) {
+      f--;
+    }
+    if (f <= d) continue;
+    rognees.add(d == a.start && f == a.end
+        ? a
+        : DetectedEntity(
+            type: a.type,
+            start: d,
+            end: f,
+            value: text.substring(d, f),
+            confidence: a.confidence,
+            tier: a.tier,
+            provenance: a.provenance,
+          ));
+  }
+  return (rognees, gardees);
 }
