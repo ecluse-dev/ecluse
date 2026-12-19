@@ -840,7 +840,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-770 | doc | LIMITES.md : résultats de la mesure P2-768 sur le texte dicté (téléphone, dates et adresses en toutes lettres, noms en minuscules, e-mail sans point), avec chemin mesuré et réserves ; le résumé « Dictée vocale » y renvoie (décision 194) | P2-768 | à faire |
 | P2-771 | mesure | E-mail dicté : part en clair pour les trois transcriptions plausibles du point (gardé, écrit « point », perdu) ; ne rien corriger (proposition 3 de P2-768) (décision 194) | P2-768 | à faire |
 | P2-772 | code | Dates de naissance dictées en toutes lettres (« né le douze mars mille neuf cent trente-huit ») masquées comme les dates chiffrées (mesure P2-768 : 100 % en clair) (décision 194) | P2-768 | à faire |
-| P2-773 | mesure | Revue de sécurité de la démo après les ajouts des 18 et 19 décembre (avertissements d'ingestion, refus nouveaux, sélecteur de fichiers) : en-têtes HTTP, CSP, insertion des messages dans la page, tailles maximales ; rapporter, ne rien corriger (décision 194) | — | à faire |
+| P2-773 | mesure | Revue de sécurité de la démo après les ajouts des 18 et 19 décembre (avertissements d'ingestion, refus nouveaux, sélecteur de fichiers) : en-têtes HTTP, CSP, insertion des messages dans la page, tailles maximales ; rapporter, ne rien corriger (décision 194) | — | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
