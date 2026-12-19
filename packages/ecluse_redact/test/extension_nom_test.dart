@@ -46,11 +46,12 @@ void main() {
   }
 
   group('production : aucun contexte actif', () {
-    test('la liste de production est vide et rend la liste reçue elle-même',
+    test(
+        'K1 et K2 sont les contextes actifs ; un nom hors contexte rend la liste',
         () {
-      // P2-738 : K1 est le seul contexte actif ; K2 et K3 restent éteints.
-      expect(reglesDeProduction.keys, [ContexteNom.k1]);
-      // Un nom que K1 ne vise pas (aucun contexte devant lui) : même liste.
+      // P2-738 et P2-739 : K1 et K2 sont les contextes actifs ; K3 reste éteint.
+      expect(reglesDeProduction.keys, [ContexteNom.k1, ContexteNom.k2]);
+      // Un nom que ni K1 ni K2 ne visent (aucun contexte devant ni derrière).
       const t = 'julien perrot lacombe.';
       final l = [e(EntityType.nom, 0, 13, t)];
       expect(identical(etendreNoms(t, l), l), isTrue);
@@ -65,9 +66,9 @@ void main() {
         'mme claire roset epouse verane',
       ]) {
         final base = await Ecluse.redact(t);
-        // K1 (P2-738) est actif : seules les clés des contextes éteints
-        // (K2, K3) rendent exactement la lecture de base.
-        for (final c in [ContexteNom.k2, ContexteNom.k3]) {
+        // K1 (P2-738) et K2 (P2-739) sont actifs : seule la clé du contexte
+        // éteint (K3) rend exactement la lecture de base.
+        for (final c in [ContexteNom.k3]) {
           final sans = await sansExtensionNom(c, () => Ecluse.redact(t));
           expect(sans.maskedText, base.maskedText);
         }

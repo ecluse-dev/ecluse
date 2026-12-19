@@ -2621,3 +2621,23 @@ restent révisables par le mainteneur.
     - P2-768 : sur du texte « dicté », le NIR en toutes lettres est couvert (0 % en clair), mais le téléphone en toutes lettres reste à 70 % en clair et les dates de naissance et adresses à 93 %. Suites : P2-769 et P2-772 (agent B, après K2 et K3), P2-770 et P2-771 (agent A).
     - Les sept décisions D1 à D7 de la spec P2-767 sont posées au mainteneur ; aucune mesure sur du son avant ses réponses.
     - Agent C : P2-769 (téléphone dicté, confiée à C pour équilibrer) et P2-773 (revue de sécurité de la démo après les derniers ajouts).
+
+195. **19 décembre, 11 h 30 (décision du pilote, révisable).**
+    - Fusionnées : #1229 (P2-770, LIMITES.md chiffre le texte dicté), #1230 (mesure P2-771, e-mail dicté).
+    - Revue P2-773 close (#1231) : aucune faille dans les ajouts des 18 et 19 décembre ; cinq constats bas sur la page de démo, repris en P2-774 et P2-775 (agent A).
+    - #1220 (P2-739) : premier verdict « bloquant » sur la tête rebasée (le patronyme d'un nom étendu par K1 puis K2 n'est plus retenu par le dossier et part en clair dans la pièce suivante). Reprise par l'agent B. #1227 (P2-740) attend ensuite d'être recalée sur main.
+    - Agent C : P2-776 (e-mail dicté).
+
+196. **19 décembre, 12 h 40 (décision du pilote, révisable).**
+    - #1220 (P2-739, contexte K2 de la spec P2-735) fusionnée après reprise : la sonde ne trouve plus de régression (le patronyme reste retenu par le dossier) ; faux positifs au-dessus de 10 % dans sept familles, acceptés comme pour K1 (décision 193).
+    - #1227 (P2-740, contexte K3) : à recaler sur main par l'agent B (conflit avec K1 et K2 dans `extension_nom.dart`), puis nouvelle sonde.
+
+197. **19 décembre, 13 h 30 (décision du mainteneur, mise en œuvre par le pilote).**
+    - Périmètre par défaut : Écluse lit par défaut le texte et le PDF. La lecture de documents Word, Excel et LibreOffice est une **option** que l'application active explicitement ; la dictée vocale est aussi une **option**, jamais intégrée directement au cœur ni à ses dépendances. P2-777 (spec, agent C) décrit comment rendre ces formats optionnels.
+    - Dictée vocale, réponses du mainteneur aux décisions de la spec P2-767 (toutes selon la recommandation) : D1 moteur whisper.cpp, version épinglée 1.9.4 ou plus ; D2 mesurer Whisper large-v3-turbo et Parakeet v3, puis choisir ; D3 modèle fourni avec l'installeur ou déposé à la main, empreinte vérifiée, jamais téléchargé par Écluse ; D4 licence CC BY 4.0 de Parakeet acceptée, avec la mention de NVIDIA dans NOTICE ; D5 premier essai sous Windows, processeur seul ; D6 seuils GO/STOP stricts : moins de 1 % de noms et aucun identifiant laissés en clair après transcription puis masquage, durée et mémoire mesurées et rapportées ; D7 voix de test synthétiques, outil GPL admis pour fabriquer le son de test, hors du produit.
+    - La mesure sur du son se fait sur le poste du mainteneur (aucun téléchargement de modèle dans une session d'agent) : P2-778 (agent A) prépare le banc, testé sans réseau.
+
+198. **19 décembre, 14 h 30 (décision du pilote, révisable).**
+    - Fusionnées : #1235 (P2-775, fichier trop long pour l'envoi refusé dès le dépôt), #1236 (P2-774, finitions de la page de démo).
+    - #1232 (P2-769, téléphone dicté) : premier verdict « bloquant » (106 régressions : un nom, une adresse ou un code postal juste avant « Plus » perd son masquage ; un identifiant dicté après le téléphone est entamé). Reprise par l'agent C sur sa branche, en premier.
+
