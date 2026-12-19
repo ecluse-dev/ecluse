@@ -2603,3 +2603,8 @@ restent révisables par le mainteneur.
     - #1209 (P2-760, repérage des maladies rares de 12,2 s à 3,5 s sur 50 pages) et #1215 (P2-738, contexte K1 de la spec P2-735) touchent la détection : en attente de la sonde.
     - Agent C : P2-763 (refus « texte trop long » plus tôt). Agent A : P2-764 (latence de la démo après P2-760).
 
+191. **19 décembre, 6 h 30 (décision du pilote, révisable).**
+    - #1209 (P2-760) fusionnée : repérage des maladies rares 12,2 s → 3,5 s sur 50 pages (mesure de l'agent C). Sonde « à arbitrer » sur un seul écart (signe Kelvin dans « parkinsonien »), limité au rapport de risque, aucun caractère de plus en clair : accepté.
+    - #1208 (P2-753) fermée, P2-753 reportée : second verdict « bloquant » (185 phrases perdent un masquage, dont des noms dans des noms de fichier et devant « EPOUSE »). La fuite partielle des lettres vietnamiennes reste ouverte, décrite par P2-765 (agent A).
+    - Agent C : P2-766 (page PDF de blancs, dernier dépôt hostile lent hors archives).
+

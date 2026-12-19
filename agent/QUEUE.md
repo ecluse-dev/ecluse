@@ -820,7 +820,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-750 | doc | LIMITES.md, résumé et formats (lignes 1 à 400) : chaque puce du résumé rendue vraie sur main, liens cassés réparés, exemples faux corrigés (proposition 2 de la mesure P2-746) (décision 183) | P2-749 | fusionnée |
 | P2-751 | doc | LIMITES.md § 4 (PDF) et fin du § 8 (fuites ouvertes) à jour : table des motifs alignée sur `ecluse_ingest`, P2-741 à P2-743 et P2-735 à P2-740 cités (proposition 3 de la mesure P2-746) (décision 183) | P2-750 | fusionnée |
 | P2-752 | code | Fuite : « Prof. » et « Prof » devant un nom laissent le nom en clair, alors que « Dr », « Pr », « Mgr », « Me », « Professeur » sont masqués ; ajouter ces titres (constat de la mesure P2-746) (décision 183) | — | reportée (décision 187) |
-| P2-753 | code | Fuite partielle : les lettres vietnamiennes (ư, ơ et voisines) coupent un mot, « Nguyễn Thị Hương » laisse « ương » en clair ; traiter toutes les lettres Unicode comme des lettres dans les détecteurs de noms (constat de la mesure P2-746) (décision 183) | — | à faire |
+| P2-753 | code | Fuite partielle : les lettres vietnamiennes (ư, ơ et voisines) coupent un mot, « Nguyễn Thị Hương » laisse « ương » en clair ; traiter toutes les lettres Unicode comme des lettres dans les détecteurs de noms (constat de la mesure P2-746) (décision 183) | — | reportée (décision 191) |
 | P2-754 | code | Règle 4 : un tableau dont la première ligne de données n'a pas la largeur de l'en-tête laisse nom et prénom en clair sans refus ; le refuser avec un motif comme les autres tableaux ambigus (constat de la mesure P2-746) (décision 183) | — | reportée (décision 188) |
 | P2-755 | code | DOCX et ODT : plafond sur le nombre d'éléments XML du document lu, refus `archive_trop_dense` au-delà, avant tout parcours coûteux (cause A de la mesure P2-748 : 12 dépôts de 2 à 16 s) (décision 184) | P2-748 | fusionnée |
 | P2-756 | code | Démo : un `.txt` dont la part de caractères de contrôle dépasse un seuil est refusé avec un motif fixe avant d'être renvoyé en JSON (cause C de la mesure P2-748 : 330 Mio) (décision 184) | P2-748 | fusionnée |
@@ -832,6 +832,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-762 | doc | LIMITES.md : décrire la limite ouverte d'un tableau dont la première ligne de données n'a pas la largeur de l'en-tête (nom et prénom en clair sans refus, constat de P2-746, correction P2-754 reportée), avec un exemple inventé (décision 188) | P2-746 | fusionnée |
 | P2-763 | code | DOCX et ODT : le refus « texte trop long » arrive pendant l'extraction, dès que le plafond de P2-742 est franchi, au lieu d'après cinq lectures complètes du XML (cause B de la mesure P2-759 : 4 dépôts à 2,5 s) (décision 190) | P2-759 | à faire |
 | P2-764 | mesure | Rejouer `bench/mesure_latence_demo.sh` (graine 42, 1 à 50 pages) sur main après P2-760 : médiane et pire cas par étape avant (P2-758) et après ; ne rien corriger (décision 190) | P2-760 | à faire |
+| P2-765 | doc | LIMITES.md : décrire la fuite partielle ouverte des noms à lettres vietnamiennes ou étendues (ư, ơ…, fragment laissé en clair, constat de P2-746, correction P2-753 reportée), avec un exemple inventé (décision 191) | P2-746 | à faire |
+| P2-766 | code | PDF : une page dont le flux d'opérateurs est fait presque uniquement de blancs est refusée ou lue en moins de 2 s (cause D de la mesure P2-759 : 2,5 s) (décision 191) | P2-759 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5173,4 +5175,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-763 (agent C ; `packages/ecluse_ingest/lib/src/docx_extractor.dart`, `odt_extractor.dart`, `docx_xml.dart`, tests) : fini quand les quatre dépôts de cause B de `agent/specs/P2-759.md` sont refusés en moins de 2 s, avec le même motif qu'avant, et que tous les documents du banc restent lus.
 - P2-764 (agent A ; mesure) : fini quand le tableau avant/après est publié dans `agent/specs/P2-764.md`, chemin `http` et chemin `moteur`.
+
+### P2-765 et P2-766 (décision 191)
+
+- P2-765 (agent A ; `LIMITES.md`) : même forme que P2-727, P2-731, P2-734, P2-761 et P2-762.
+- P2-766 (agent C ; `packages/ecluse_ingest/lib/src/pdf/`, tests) : fini quand le dépôt `pdf/operateurs/blancs/31Mio` de `agent/specs/P2-759.md` passe sous 2 s (refus avec motif fixe ou lecture), et que les 46 PDF sains et 25 formulaires du banc restent lus.
 
