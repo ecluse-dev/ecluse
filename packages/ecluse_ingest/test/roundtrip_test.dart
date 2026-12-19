@@ -5,6 +5,7 @@ import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
+import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
 /// Phrase synthétique reprenant un identifiant de chaque type détecté par
@@ -90,10 +91,8 @@ void main() {
     });
 
     test('.docx', () async {
-      final result = ingestFile(
-        _buildDocxBytes(_sampleLines),
-        filename: 'contrat.docx',
-      );
+      final result = ingestFile(_buildDocxBytes(_sampleLines),
+          filename: 'contrat.docx', formats: tousLesFormats);
       final text = (result as IngestedText).text;
       await _expectRoundTripSurvives(text);
     });

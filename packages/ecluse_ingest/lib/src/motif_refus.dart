@@ -5,6 +5,11 @@ import 'pdf/pdf_guard.dart';
 /// de la liste gérée). Même famille que les codes `pdfRefusal*`.
 const String refusFormatNonTraite = 'format_non_traite';
 
+/// Code stable d'un refus pour format connu mais non activé par l'application
+/// (P2-780). Distinct de [refusFormatNonTraite] : l'application sait ainsi
+/// qu'elle peut l'activer. Le journal d'audit, lui, garde un seul motif.
+const String refusFormatNonActive = 'format_non_active';
+
 /// Code stable d'un refus d'archive `.docx` ou `.odt` dont l'entrée lue est
 /// trop volumineuse une fois décompressée (taille déclarée ou octets réels
 /// au-dessus du plafond : protection contre l'archive trop dense).
@@ -37,6 +42,6 @@ String motifRefusIngestion(IngestRefused refus) => switch (refus.code) {
       refusArchiveTropDense =>
         'too_large',
       pdfRefusalUnreadableText || refusXmlMalforme => 'unreadable',
-      refusFormatNonTraite => 'unsupported_format',
+      refusFormatNonTraite || refusFormatNonActive => 'unsupported_format',
       _ => 'other',
     };

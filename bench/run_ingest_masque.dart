@@ -33,7 +33,13 @@ Future<void> main(List<String> args) async {
     final e = jsonDecode(ligne) as Map<String, dynamic>;
     final f = File(e['fichier'] as String);
     final octets = f.readAsBytesSync();
-    final r = ingestFile(octets, filename: f.path);
+    // Word et LibreOffice sont en option (P2-780) : sans ce réglage, la mesure
+    // compterait des refus.
+    final r = ingestFile(
+      octets,
+      filename: f.path,
+      formats: {...formatsParDefaut, ...formatsBureautiques},
+    );
     final Map<String, Object?> res = {'id': e['id']};
     switch (r) {
       case IngestedText(:final text):

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:ecluse_demo/ecluse_demo.dart' hide buildHandler;
+import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:shelf/shelf.dart';
 import 'package:test/test.dart';
 
@@ -116,13 +117,18 @@ void main() {
     expect((await get(h, 'api/export')).statusCode, 404);
   });
 
-  test('GET /api/etat : booléens seulement, rapport DPO inactif', () async {
+  test('GET /api/etat : booléens et listes fermées, rapport DPO inactif',
+      () async {
     final h = await session(simulee: true);
     final r = await get(h, 'api/etat');
     final j = jsonDecode(await r.readAsString()) as Map<String, dynamic>;
     expect(j['simule'], isTrue);
     expect(j['referenceChargee'], isFalse);
     expect(j['rapportDpo'], isFalse);
+    // Seules exceptions aux booléens (P2-780) : deux listes d'extensions, tirées
+    // d'une liste fermée et jamais d'un fichier déposé.
+    expect(j.remove('formats'), extensionsDe(formatsParDefaut));
+    expect(j.remove('formatsEnOption'), isEmpty);
     expect(j.values.every((v) => v is bool), isTrue);
   });
 
