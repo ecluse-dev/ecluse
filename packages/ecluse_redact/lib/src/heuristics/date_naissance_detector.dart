@@ -306,7 +306,7 @@ final class DateNaissanceDetector implements EntityDetector {
   /// Jour du mois en toutes lettres, de « premier » à « trente et un ».
   static const String _jourLettres =
       'premier|vingt(?:$_tiretNombre(?:et$_tiretNombre)?'
-      'un|${_tiretNombre}(?:deux|trois|quatre|cinq|six|sept|huit|neuf))?'
+      'un|$_tiretNombre(?:deux|trois|quatre|cinq|six|sept|huit|neuf))?'
       '|trente(?:$_tiretNombre(?:et$_tiretNombre)?un)?'
       '|$_dixLettres|$_adolescents|$_unitesLettres';
 
