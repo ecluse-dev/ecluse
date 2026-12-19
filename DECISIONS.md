@@ -2586,3 +2586,15 @@ restent révisables par le mainteneur.
     - #1198 (P2-752) et #1199 (P2-754) reprises par leurs agents, en attente de la sonde.
     - Agent C : P2-759, contrôle des dépôts hostiles après P2-755 et P2-756.
 
+187. **19 décembre, 1 h 30 (décision du pilote, révisable).**
+    - #1198 (P2-752) fermée, P2-752 reportée : second verdict « bloquant » (un patronyme comme Maitre ou Abbé derrière une civilité, deux personnes sur une ligne ou un établissement après le nom laissent en clair un nom que main masquait). La fuite « Prof. Nom » reste ouverte, décrite par P2-761 (agent A).
+    - Mesure P2-758 fusionnée (#1205, outils de mesure versionnés) : environ 170 ms par page de bout en bout, 8 à 9 s pour 50 pages ; le catalogue de maladies rares en prend environ 4 s sur 50 pages. P2-760 (agent C) le réduit sans changer aucune détection.
+
+188. **19 décembre, 2 h 45 (décision du pilote, révisable).**
+    - #1199 (P2-754) fermée, P2-754 reportée : après deux reprises, la sonde trouve encore des textes que main masquait entièrement refusés en bloc (consigne de la décision 185 non tenue), et plus de 10 % de refus à tort dans sept familles de témoins. Un refus bloque tout le document : le gain (fermer une fuite rare) ne compense pas un outil qui refuse des courriers ordinaires. La limite est décrite dans LIMITES.md par P2-762 (agent A).
+    - #1209 (P2-760) : l'agent C a trouvé la cause du coût hors des fichiers prévus (`pathologie_extraction.dart`, partagé par le catalogue de maladies rares et le rapport de risque) ; son prototype ramène la démo de 11,6 s à 3,7 s sur 50 pages, avec des sorties identiques sur 100 988 extractions. Fichier autorisé ; reprise sur sa branche.
+
+189. **19 décembre, 3 h 45 (décision du pilote, révisable).**
+    - Mesure P2-759 fusionnée (#1212) : après P2-755 et P2-756, 5 dépôts hostiles sur 558 restent hors seuil (18 avant, 27 au départ), aucun arrêt du serveur.
+    - #1208 (P2-753) : premier verdict « bloquant » (115 régressions : un nom à lettre étendue comme œ, č, ł, ț ou ơ après « avec », « puis », « et » ou « ou » passe en clair, et un prénom à capitale étendue fait perdre le masquage du nom devant un verbe). Reprise par l'agent B sur sa branche, en premier.
+

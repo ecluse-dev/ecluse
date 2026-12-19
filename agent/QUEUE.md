@@ -819,14 +819,17 @@ tâches copiées ici sont prises par l'agent.
 | P2-749 | doc | LIMITES.md : réécrire les sections qui décrivent la restauration d'avant P2-400 et `prenomsInsee` désactivé (proposition 1 de la mesure P2-746) (décision 183) | P2-746 | fusionnée |
 | P2-750 | doc | LIMITES.md, résumé et formats (lignes 1 à 400) : chaque puce du résumé rendue vraie sur main, liens cassés réparés, exemples faux corrigés (proposition 2 de la mesure P2-746) (décision 183) | P2-749 | fusionnée |
 | P2-751 | doc | LIMITES.md § 4 (PDF) et fin du § 8 (fuites ouvertes) à jour : table des motifs alignée sur `ecluse_ingest`, P2-741 à P2-743 et P2-735 à P2-740 cités (proposition 3 de la mesure P2-746) (décision 183) | P2-750 | fusionnée |
-| P2-752 | code | Fuite : « Prof. » et « Prof » devant un nom laissent le nom en clair, alors que « Dr », « Pr », « Mgr », « Me », « Professeur » sont masqués ; ajouter ces titres (constat de la mesure P2-746) (décision 183) | — | à faire |
+| P2-752 | code | Fuite : « Prof. » et « Prof » devant un nom laissent le nom en clair, alors que « Dr », « Pr », « Mgr », « Me », « Professeur » sont masqués ; ajouter ces titres (constat de la mesure P2-746) (décision 183) | — | reportée (décision 187) |
 | P2-753 | code | Fuite partielle : les lettres vietnamiennes (ư, ơ et voisines) coupent un mot, « Nguyễn Thị Hương » laisse « ương » en clair ; traiter toutes les lettres Unicode comme des lettres dans les détecteurs de noms (constat de la mesure P2-746) (décision 183) | — | PR ouverte |
-| P2-754 | code | Règle 4 : un tableau dont la première ligne de données n'a pas la largeur de l'en-tête laisse nom et prénom en clair sans refus ; le refuser avec un motif comme les autres tableaux ambigus (constat de la mesure P2-746) (décision 183) | — | à faire |
+| P2-754 | code | Règle 4 : un tableau dont la première ligne de données n'a pas la largeur de l'en-tête laisse nom et prénom en clair sans refus ; le refuser avec un motif comme les autres tableaux ambigus (constat de la mesure P2-746) (décision 183) | — | reportée (décision 188) |
 | P2-755 | code | DOCX et ODT : plafond sur le nombre d'éléments XML du document lu, refus `archive_trop_dense` au-delà, avant tout parcours coûteux (cause A de la mesure P2-748 : 12 dépôts de 2 à 16 s) (décision 184) | P2-748 | fusionnée |
 | P2-756 | code | Démo : un `.txt` dont la part de caractères de contrôle dépasse un seuil est refusé avec un motif fixe avant d'être renvoyé en JSON (cause C de la mesure P2-748 : 330 Mio) (décision 184) | P2-748 | fusionnée |
 | P2-757 | doc | README de la démo : section « Questions qu'un DPO posera » (où vont les données, ce qui est gardé, ce qui n'est pas lu, ce qu'Écluse ne garantit pas), chaque réponse renvoyant à la section de LIMITES.md ou au test qui la prouve, sans aucune promesse au-delà (décision 184) | P2-751 | fusionnée |
-| P2-758 | mesure | Latence de bout en bout de la démo (dépôt, aperçu, envoi simulé, restauration) sur des documents synthétiques de 1, 5, 20 et 50 pages en txt, docx et pdf ; médiane et pire cas sur 5 rejeux ; ne rien corriger (décision 185) | — | à faire |
-| P2-759 | mesure | Rejouer `bench/sonde_depots_hostiles.py` (graine de P2-730) sur main après P2-755 et P2-756 : dépôts hors seuil avant (18, P2-748) et après, tout dépôt encore hors seuil isolé avec sa cause ; ne rien corriger (décision 186) | P2-756 | à faire |
+| P2-758 | mesure | Latence de bout en bout de la démo (dépôt, aperçu, envoi simulé, restauration) sur des documents synthétiques de 1, 5, 20 et 50 pages en txt, docx et pdf ; médiane et pire cas sur 5 rejeux ; ne rien corriger (décision 185) | — | fusionnée |
+| P2-759 | mesure | Rejouer `bench/sonde_depots_hostiles.py` (graine de P2-730) sur main après P2-755 et P2-756 : dépôts hors seuil avant (18, P2-748) et après, tout dépôt encore hors seuil isolé avec sa cause ; ne rien corriger (décision 186) | P2-756 | fusionnée |
+| P2-760 | code | Performance : la détection par le catalogue de maladies rares coûte ≈ 4 s sur 50 pages (mesure P2-758) ; la réduire d'au moins moitié sans changer aucune détection (décision 187) | P2-758 | à faire |
+| P2-761 | doc | LIMITES.md : décrire la fuite ouverte « Prof. Nom » / « Prof Nom » (nom laissé en clair, constat de P2-746, correction P2-752 reportée), avec un exemple inventé (décision 187) | P2-746 | fusionnée |
+| P2-762 | doc | LIMITES.md : décrire la limite ouverte d'un tableau dont la première ligne de données n'a pas la largeur de l'en-tête (nom et prénom en clair sans refus, constat de P2-746, correction P2-754 reportée), avec un exemple inventé (décision 188) | P2-746 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5153,4 +5156,14 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 ### P2-759 (décision 186)
 
 - P2-759 (agent C ; mesure) : fini quand les 558 dépôts sont rejoués avec la même graine, chacun des dépôts hors seuil rejoué seul deux fois, et le tableau avant/après publié dans `agent/specs/P2-759.md`.
+
+### P2-760 et P2-761 (décision 187)
+
+- P2-760 (agent C ; le module du catalogue de maladies rares dans `packages/ecluse_reference/` ou `packages/ecluse_redact/`, tests) : test de durée déterministe d'abord (compteur d'opérations ou horloge virtuelle, pas de seuil en millisecondes) ; fini quand le coût mesuré par `bench/mesure_latence_demo.sh` sur 50 pages baisse d'au moins 50 % pour cette étape, que la garde de couverture donne 0 moins masqué et 0 plus masqué, et que les tests existants du catalogue passent tels quels.
+- P2-761 (agent A ; `LIMITES.md`) : même forme que P2-727, P2-731 et P2-734.
+
+### P2-760 : fichier ajouté, et P2-762 (décision 188)
+
+- P2-760 : `packages/ecluse_reid/lib/src/pathologie_extraction.dart` et ses tests sont ajoutés aux fichiers prévus (la cause du coût est là, pas dans le catalogue). Le « Fini quand » est inchangé : test à compteur d'opérations, baisse d'au moins 50 %, sorties identiques, garde de couverture à 0 moins masqué et 0 plus masqué.
+- P2-762 (agent A ; `LIMITES.md`) : même forme que P2-727, P2-731, P2-734 et P2-761.
 

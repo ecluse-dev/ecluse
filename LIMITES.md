@@ -5095,6 +5095,58 @@ remplace pas la relecture) avant tout envoi.
 **Non mesuré** : le lien « née » (« vasseur née perrot ») ; « ep » sans point ; les contextes autres que « dossier de »
 (« à la demande de », « entretien avec ») ; les textes réels (règle 1 : aucun texte réel).
 
+### « Prof. Nom » et « Prof Nom » : le nom reste en clair (P2-761, décision 187)
+
+**Fuite ouverte.** Quand « Prof. » (écrit avec une majuscule) ou « Prof » (avec ou sans majuscule, sans point) précède un
+nom de famille **seul**, `Ecluse.redact` laisse **le nom en clair vers le LLM**, alors que « Dr », « Pr » et « Professeur »
+sont masqués avec leur nom. Constat de la mesure P2-746 (#1191). La correction, P2-752, a été reportée (décision 187) : voir
+plus bas.
+
+| Forme (synthétique) | Sortie de `Ecluse.redact(texte)` sans option |
+|---|---|
+| « Le Prof. Dubois passe demain. » | `Le Prof. Dubois passe demain.` |
+| « Le Prof Dubois passe demain. » | `Le Prof Dubois passe demain.` |
+| « le prof dubois passe demain. » | `le prof dubois passe demain.` |
+| « LE PROF DUBOIS PASSE DEMAIN. » | `LE PROF DUBOIS PASSE DEMAIN.` |
+| « Le Prof. Dubois et le Dr Martin passent. » | `Le Prof. Dubois et le Dr [NOM_1] passent.` |
+| « le prof. dubois passe demain. » (**témoin** : point, minuscules) | `le prof. [NOM_1] passe demain.` |
+| « LE PROF. DUBOIS PASSE DEMAIN. » (**témoin** : point, capitales) | `LE PROF. [NOM_1] PASSE DEMAIN.` |
+| « Le Prof. Marie Dubois passe demain. » (**témoin** : prénom + nom) | `Le Prof. [NOM_1] passe demain.` |
+| « Le Dr Dubois passe demain. » (**témoin**) | `Le Dr [NOM_1] passe demain.` |
+
+**Taux mesuré.** Chemin mesuré : `Ecluse.redact(texte)` sans option, **ce que reçoit le LLM** ; phrases fabriquées, 8 noms
+inventés, un modèle de phrase par forme (« Le Prof. X passe demain. »), mesure rejouée par P2-761 sur `main` à `25a3caf`. Un
+cas est « en clair » si le nom reste dans le texte masqué.
+
+| Forme | Cas avec le nom en clair |
+|---|---|
+| « Prof. Nom », majuscule initiale | 8 / 8 |
+| « Prof Nom », majuscule initiale | 8 / 8 |
+| « prof Nom », minuscules, sans point | 8 / 8 |
+| « PROF NOM », capitales, sans point | 8 / 8 |
+| « Prof. Nom » devant un « Dr » voisin | 8 / 8 |
+| « prof. nom », minuscules, avec point (**témoin**) | 0 / 8 |
+| « PROF. NOM », capitales, avec point (**témoin**) | 0 / 8 |
+| « Prof. Prénom Nom » et « Prof Prénom Nom » (**témoins**) | 0 / 8 |
+| « Dr Nom », « Pr Nom », « Professeur Nom » (**témoins**) | 0 / 8 |
+
+Huit noms et un modèle de phrase : **ordre de grandeur, pas un taux**. Le résultat est le même pour les huit noms dans
+chaque forme : le nom seul derrière « Prof. » ou « Prof » est en clair à chaque fois, quel que soit le nom essayé.
+
+**Pourquoi la correction est reportée.** P2-752 devait ajouter ces titres à la liste des titres du détecteur de noms. Sa PR
+(#1198) a été fermée sur le second verdict « bloquant » de la sonde indépendante : un patronyme comme « Maitre » ou « Abbé »
+derrière une civilité, deux personnes sur une ligne, ou un établissement après le nom laissaient en clair un nom que `main`
+masquait. Le mainteneur a reporté la tâche (décision 187) plutôt que d'échanger une fuite contre une autre. **Aucune date de
+correction n'est promise.**
+
+**Ce que cela veut dire pour l'utilisateur.** Un texte qui nomme un professeur par « Prof. Dubois » ou « Prof Dubois » (note
+de service, saisie rapide, dictée) n'a pas ce nom masqué : le titre « Prof » reste en clair par choix du mainteneur
+(§ 5.2.2), mais **le nom qui le suit l'est aussi, par défaut de détection**. Relire l'aperçu (`Ecluse.redact` ne remplace pas la
+relecture) avant tout envoi. Avec un prénom devant le nom, le nom est masqué.
+
+**Non mesuré** : « Prof. » devant un nom composé ou à particule ; « Prof. » suivi d'un nom d'établissement ; les textes
+réels (règle 1 : aucun texte réel).
+
 ---
 
 **Écluse réduit le risque, il ne l'annule pas.**
