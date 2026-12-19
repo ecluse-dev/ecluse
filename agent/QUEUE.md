@@ -830,6 +830,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-760 | code | Performance : la détection par le catalogue de maladies rares coûte ≈ 4 s sur 50 pages (mesure P2-758) ; la réduire d'au moins moitié sans changer aucune détection (décision 187) | P2-758 | à faire |
 | P2-761 | doc | LIMITES.md : décrire la fuite ouverte « Prof. Nom » / « Prof Nom » (nom laissé en clair, constat de P2-746, correction P2-752 reportée), avec un exemple inventé (décision 187) | P2-746 | fusionnée |
 | P2-762 | doc | LIMITES.md : décrire la limite ouverte d'un tableau dont la première ligne de données n'a pas la largeur de l'en-tête (nom et prénom en clair sans refus, constat de P2-746, correction P2-754 reportée), avec un exemple inventé (décision 188) | P2-746 | fusionnée |
+| P2-763 | code | DOCX et ODT : le refus « texte trop long » arrive pendant l'extraction, dès que le plafond de P2-742 est franchi, au lieu d'après cinq lectures complètes du XML (cause B de la mesure P2-759 : 4 dépôts à 2,5 s) (décision 190) | P2-759 | à faire |
+| P2-764 | mesure | Rejouer `bench/mesure_latence_demo.sh` (graine 42, 1 à 50 pages) sur main après P2-760 : médiane et pire cas par étape avant (P2-758) et après ; ne rien corriger (décision 190) | P2-760 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5166,4 +5168,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-760 : `packages/ecluse_reid/lib/src/pathologie_extraction.dart` et ses tests sont ajoutés aux fichiers prévus (la cause du coût est là, pas dans le catalogue). Le « Fini quand » est inchangé : test à compteur d'opérations, baisse d'au moins 50 %, sorties identiques, garde de couverture à 0 moins masqué et 0 plus masqué.
 - P2-762 (agent A ; `LIMITES.md`) : même forme que P2-727, P2-731, P2-734 et P2-761.
+
+### P2-763 et P2-764 (décision 190)
+
+- P2-763 (agent C ; `packages/ecluse_ingest/lib/src/docx_extractor.dart`, `odt_extractor.dart`, `docx_xml.dart`, tests) : fini quand les quatre dépôts de cause B de `agent/specs/P2-759.md` sont refusés en moins de 2 s, avec le même motif qu'avant, et que tous les documents du banc restent lus.
+- P2-764 (agent A ; mesure) : fini quand le tableau avant/après est publié dans `agent/specs/P2-764.md`, chemin `http` et chemin `moteur`.
 
