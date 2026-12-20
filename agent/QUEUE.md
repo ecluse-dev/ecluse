@@ -895,6 +895,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-825 | doc | Guide du DPO à jour : formats en option activés par l'installateur seul (décision 218), bornes de taille et de nombres dictés, tableurs, avertissements de la démo ; liste de ce que le DPO vérifie à l'installation (décision 225) | P2-818 | à faire |
 | P2-826 | code | Téléphone et date de naissance lus avec une lettre d'OCR (« O6 39 98 … », « l2/O3/1950 ») masqués derrière leur libellé et dans « né le », « joindre … au » (§ 5 de `agent/specs/P2-824.md` : 500 / 500 en clair par forme) (décision 226) | P2-824 | à faire |
 | P2-827 | doc | LIMITES.md : un téléphone, une date de naissance ou un numéro FINESS, RPPS ou SIREN écrit avec une lettre à la place d'un chiffre (« O » pour 0, « l » pour 1, fréquent après OCR) reste en clair, même derrière son libellé pour les deux premiers (P2-824) ; conseil : relire un texte issu d'OCR (décision 226) | P2-824 | à faire |
+| P2-828 | mesure | Audit de fuites des lecteurs de tableurs `.xlsx` et `.ods` (P2-810, P2-816, P2-817) : nom de fichier, propriétés du classeur, feuilles et lignes masquées, commentaires, noms définis, messages de refus et d'avertissement, journal, réponse de la démo (décision 227) | P2-817 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5391,4 +5392,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-826 (agent B, une détection à la fois, après P2-823) : test d'abord sur les quatre formes du § 5 de `agent/specs/P2-824.md` (500 phrases chacune, graine 42). Fini quand elles passent à 0 / 500 en clair ; lettres admises limitées à celles du § 3 de la spec (« O », « o », « l », « I ») ; témoins de mots courants à lettres (« Iode », « Oral », sigles) sans faux positif nouveau au-delà de 10 % par famille ; garde de couverture à 0 moins masqué. Passe par la sonde. Ne touche pas aux FINESS, RPPS et SIREN sans libellé : choix D1 à D3 de la spec en attente du mainteneur.
 - P2-827 (agent A) : chiffres repris de P2-824 § 1 et § 5 ; retirer la phrase sur le téléphone et la date une fois P2-826 fusionnée.
+
+### P2-828 (décision 227)
+
+- Agent C, skill `revue-fuites`. Classeurs synthétiques générés (graine explicite) portant un nom et un NIR générés dans chaque partie listée ; vérifier qu'une partie non lue (masquée, commentaire, propriété) n'apparaît dans aucune voie de sortie, et qu'une partie lue n'en sort que masquée. Avec et sans les tableurs activés. Rapporter, ne rien corriger.
 
