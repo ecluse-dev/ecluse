@@ -380,8 +380,12 @@ abstract final class Ecluse {
     // P2-776 : un e-mail dicté ne complète que ce qui reste en clair. Les noms
     // déjà trouvés dans l'adresse gardent leur entité : les absorber ferait
     // oublier au dossier un patronyme qu'il masque dans les pièces suivantes.
-    return _avecEtablissementsAjoutes(
+    final avecEmails = _avecEtablissementsAjoutes(
         text, entites, _emailsDictes(text), (e) => e);
+    // P2-811 : en dernier, les suites dictées que rien n'a reconnues ne
+    // complètent elles aussi que ce qui reste en clair.
+    return _avecEtablissementsAjoutes(
+        text, avecEmails, _suitesAbimees(text, avecEmails), (e) => e);
   }
 
   static Future<List<DetectedEntity>> _detecterAvantExtension(
@@ -972,25 +976,47 @@ abstract final class Ecluse {
   ///
   /// P2-299 : une suite que la garde du mot voisin dispense du signalement
   /// ordinaire (« code », « digicode »… dans les 100 caractères avant, sans
-  /// libellé d'identifiant) reçoit un avertissement distinct, moins pressant :
-  /// elle n'est pas masquée, et une garde ne rend jamais une donnée silencieuse.
+  /// libellé d'identifiant) reçoit un avertissement distinct : une garde ne
+  /// rend jamais une donnée silencieuse.
+  ///
+  /// P2-811 : la suite est masquée, et l'avertissement le dit, pour que
+  /// l'utilisateur sache pourquoi la réponse ignore ce passage. La liste est
+  /// celle d'**avant** ce masquage, sans quoi rien ne serait plus signalé.
+  /// Une suite restée en clair (masquage refusé dans l'aperçu, détecteurs de
+  /// l'application) garde l'ancien message.
   static List<String> _avertissementNombreDicte(
       String text, List<DetectedEntity> resolved) {
-    final suites = _suitesNonReconnues(text, resolved);
-    String passages(List<int> positions) {
-      final n = positions.length;
-      final liste = positions.take(5).join(', ');
+    final avant = _suitesNonReconnues(text, [
+      for (final e in resolved)
+        if (!_estSuiteAbimee(e)) e
+    ]);
+    final enClair = _suitesNonReconnues(text, resolved);
+    String passages(Iterable<(int, int)> suites) {
+      final n = suites.length;
+      final liste = suites.take(5).map((s) => s.$1).join(', ');
       return '($n passage${n > 1 ? "s" : ""}, position${n > 1 ? "s" : ""} '
           '$liste${n > 5 ? ", …" : ""})';
     }
 
+    Set<(int, int)> masquees(
+            List<(int, int)> avant, List<(int, int)> enClair) =>
+        avant.toSet().difference(enClair.toSet());
+    final signalees = masquees(avant.signalees, enClair.signalees);
+    final coupees = masquees(avant.coupees, enClair.coupees);
+
     return [
-      if (suites.signalees.isNotEmpty)
+      if (signalees.isNotEmpty)
+        'nombre dicté non reconnu, masqué : à vérifier '
+            '${passages(signalees)}.',
+      if (enClair.signalees.isNotEmpty)
         'nombre dicté non reconnu, relire avant envoi '
-            '${passages(suites.signalees)}.',
-      if (suites.coupees.isNotEmpty)
+            '${passages(enClair.signalees)}.',
+      if (coupees.isNotEmpty)
+        "suite de nombres dictés précédée d'un mot comme « code » : masquée, "
+            'à vérifier ${passages(coupees)}.',
+      if (enClair.coupees.isNotEmpty)
         "suite de nombres dictés précédée d'un mot comme « code » : non "
-            'masquée, à vérifier ${passages(suites.coupees)}.',
+            'masquée, à vérifier ${passages(enClair.coupees)}.',
     ];
   }
 

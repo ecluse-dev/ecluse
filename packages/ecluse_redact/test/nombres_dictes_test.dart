@@ -252,8 +252,10 @@ void main() {
     ]) {
       test(t, () async {
         final r = await masque(t);
-        expect(r.entities, isEmpty);
-        expect(r.maskedText, t);
+        // Ni FINESS ni RPPS. Le code est masqué depuis P2-811 (choix D3 de
+        // la décision 214), mais sans type deviné.
+        expect(r.entities.single.type, EntityType.identifiant);
+        expect(r.entities.single.confidence, 0.3);
       });
     }
   });
@@ -313,8 +315,8 @@ void main() {
       for (final mot in ['un', 'deux', 'trois', 'quatre', 'cinq']) {
         expect(w.single.contains(' $mot '), isFalse);
       }
-      // Le texte n'est pas masqué ni modifié.
-      expect(r.maskedText, t);
+      // Masquée depuis P2-811, sans deviner de quel identifiant il s'agit.
+      expect(r.maskedText, 'rappeler au [IDENTIFIANT_1] demain');
     });
 
     test('une suite reconnue ne déclenche pas le signalement', () async {
