@@ -2669,3 +2669,8 @@ restent révisables par le mainteneur.
 
 207. **20 décembre, 0 h 40 (décision du pilote, révisable par le mainteneur).** L'agent B n'a plus que P2-772 (#1240, reprise poussée). Pour respecter la décision 69 (une détection à la fois, fuites fréquentes et mesurées), sa tâche suivante est une mesure : P2-793, classement des fuites résiduelles sur `main`, qui proposera les prochaines fiches de détection.
 
+208. **20 décembre, 1 h 30 (décision du pilote, révisable par le mainteneur).**
+    - #1240 (P2-772, dates de naissance dictées) fermée, P2-772 reportée : second verdict « bloquant » (458 régressions, voisins d'une date dictée écrite avec des majuscules). Agent A : P2-798 (fiche LIMITES.md).
+    - Spec P2-791 fusionnée (#1264) : P2-790 ne suffit pas, un texte construit de 50 pages occupe encore le moteur 38 s. Choix pris par le pilote selon les recommandations, révisables : D1 B (budget de travail des nombres dictés, refus du texte entier au-delà) ; D2 oui, borne de taille de 500 000 caractères dans la démo et le sas seulement ; D3 10 M d'unités ; D4 pas d'isolat pour l'instant (démo locale, une personne) ; D5 budget non réglable. Mise en œuvre : P2-794, P2-795, P2-797 (C), P2-796 (A).
+    - Agent B : P2-793 seule.
+

@@ -839,7 +839,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-769 | code | Téléphone dicté en « plus trente-trois … » derrière le mot « téléphone » masqué (mesure P2-768 : 0 / 13 couverts) (décision 194) | P2-768 | reportée (décision 200) |
 | P2-770 | doc | LIMITES.md : résultats de la mesure P2-768 sur le texte dicté (téléphone, dates et adresses en toutes lettres, noms en minuscules, e-mail sans point), avec chemin mesuré et réserves ; le résumé « Dictée vocale » y renvoie (décision 194) | P2-768 | fusionnée |
 | P2-771 | mesure | E-mail dicté : part en clair pour les trois transcriptions plausibles du point (gardé, écrit « point », perdu) ; ne rien corriger (proposition 3 de P2-768) (décision 194) | P2-768 | fusionnée |
-| P2-772 | code | Dates de naissance dictées en toutes lettres (« né le douze mars mille neuf cent trente-huit ») masquées comme les dates chiffrées (mesure P2-768 : 100 % en clair) (décision 194) | P2-768 | à faire |
+| P2-772 | code | Dates de naissance dictées en toutes lettres (« né le douze mars mille neuf cent trente-huit ») masquées comme les dates chiffrées (mesure P2-768 : 100 % en clair) (décision 194) | P2-768 | reportée (décision 208) |
 | P2-773 | mesure | Revue de sécurité de la démo après les ajouts des 18 et 19 décembre (avertissements d'ingestion, refus nouveaux, sélecteur de fichiers) : en-têtes HTTP, CSP, insertion des messages dans la page, tailles maximales ; rapporter, ne rien corriger (décision 194) | — | fusionnée |
 | P2-774 | code | Démo : un dépôt ou un exemple ferme l'aperçu ouvert ; un dépôt refusé vide le champ ou dit que le texte affiché est l'ancien ; un fichier lâché hors de la zone de dépôt n'ouvre rien (constats 2 à 4 de la revue P2-773) (décision 195) | P2-773 | fusionnée |
 | P2-775 | code | Démo : un fichier dont le texte extrait dépasse ce que l'envoi accepte est refusé dès le dépôt, par un message fixe qui donne la limite (constat 5 de la revue P2-773) (décision 195) | P2-773 | fusionnée |
@@ -861,6 +861,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-791 | spec | Texte construit qui occupe le moteur 110 s pour 50 pages (P2-789) : borne de temps ou de travail, refus avec motif (règle 4) plutôt que masquage partiel, effet sur la démo et sur l'API (décision 205) | P2-789 | fusionnée |
 | P2-792 | doc | LIMITES.md : adresses dictées en toutes lettres (« douze rue des lilas… ») encore en clair dans la plupart des cas (P2-768), P2-783 reportée après deux verdicts « bloquant » ; conseil d'usage : dicter les numéros en chiffres ou relire avant envoi (décision 206) | P2-768 | PR ouverte |
 | P2-793 | mesure | Classement des fuites résiduelles sur `main` : par famille, part des cas en clair sur les corpus de mesure existants (P2-660, P2-705, P2-768 et corpus seed 42), pour choisir la prochaine tâche de détection (décision 69 : fuites fréquentes et mesurées seulement) (décision 207) | P2-772 | à faire |
+| P2-794 | code | Budget de travail des nombres dictés, étape T1 de `agent/specs/P2-791.md` : au-delà de 10 M d'unités, le texte entier est refusé avec un motif (décision 208) | P2-790 | à faire |
+| P2-795 | code | Démo et sas : refus lisible du budget dépassé, étape T2 de `agent/specs/P2-791.md` (décision 208) | P2-794 | à faire |
+| P2-796 | doc | LIMITES.md : le budget des nombres dictés, ce qu'il refuse et ce qu'il ne couvre pas, étape T3 de `agent/specs/P2-791.md` (décision 208) | P2-794 | à faire |
+| P2-797 | code | Démo et sas : borne de taille de 500 000 caractères pour tout texte, refus avec motif, la bibliothèque reste sans borne (choix D2 de `agent/specs/P2-791.md`) (décision 208) | P2-791 | à faire |
+| P2-798 | doc | LIMITES.md : dates de naissance dictées en toutes lettres (« née le douze février mille neuf cent… ») encore en clair, P2-772 reportée après deux verdicts « bloquant » ; conseil : dicter la date en chiffres ou relire (décision 208) | P2-768 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5271,4 +5276,10 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 ### P2-793 (décision 207)
 
 - Agent B. Rejouer les mesures citées sur `main` (commandes et seeds de leurs rapports), sans rien corriger. Rapport dans `agent/specs/P2-793.md` : tableau famille, nombre de cas, part en clair, exemple synthétique, tâche existante ou reportée qui la couvre (P2-686, P2-687, P2-769, P2-783…). Proposer au plus trois fiches `code` pour les familles au-dessus de 2 %, avec leur « Fini quand ». Les variantes rares restent en file dormante (décision 69).
+
+### P2-794 à P2-798 (décision 208)
+
+- P2-794 à P2-796 : fichiers prévus et « Fini quand » de T1, T2 et T3 dans `agent/specs/P2-791.md` § 6, qui font foi. Choix D1 B, D3 10 M, D4 pas d'isolat pour l'instant, D5 budget non réglable (décision 208). P2-794 est de la détection : la PR passe par la sonde. P2-794 et P2-795 à l'agent C, P2-796 à l'agent A.
+- P2-797 (agent C ; `server.dart`, `sas_server.dart`, tests) : fini quand un texte de 500 001 caractères est refusé avec un message fixe sans extrait, journalisé, et qu'un texte de 500 000 passe ; aucune borne ajoutée à `ecluse_redact`.
+- P2-798 (agent A) : chiffre repris de P2-768 (famille dates dictées), commande et seed citées ; ne pas promettre de date de correction.
 
