@@ -2730,3 +2730,5 @@ restent révisables par le mainteneur.
 
 228. **20 décembre, 21 h 45 (décision du pilote, révisable par le mainteneur).** Audit P2-828 fusionné (#1319) : aucune fuite par une voie de sortie, aucune partie non lue n'atteint le LLM ; mais le nom de feuille, lu et envoyé, porte souvent un nom de famille seul, en clair (170 à 200 / 200). Agent C : P2-829, le nom de feuille n'est plus transmis (remplacé par un numéro, avec avertissement). Agent B : P2-830 (mesure du rattrapage d'un nom masqué sous un en-tête). P2-817 notée fusionnée (#1315).
 
+229. **20 décembre, 22 h 40 (décision du pilote, révisable par le mainteneur).** P2-823 fusionnée (#1320, « à arbitrer » : 0 régression, 0 restauration fausse, critères de la fiche tenus ; sur-masquage autour des annonces accepté). Agent A : P2-831 (classeur d'exemple pour la démo).
+
