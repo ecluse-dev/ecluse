@@ -2717,3 +2717,5 @@ restent révisables par le mainteneur.
 
 223. **20 décembre, 17 h (décision du pilote, révisable par le mainteneur).** #1297 (P2-803, sigle d'établissement à initiale capitale) fermée, P2-803 reportée : second verdict « bloquant » (928 régressions en phrases courtes, 15 en tirage aléatoire : un prénom sort en clair quand « Prénom Nom » est suivi d'un tel sigle sans virgule). La limite reste écrite dans LIMITES.md (P2-805). P2-816 fusionnée (#1308, lecteur `.ods` en option). Agent B : P2-818 (#1307, en attente de la sonde).
 
+224. **20 décembre, 17 h 55 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-822 (#1310, avertissements lisibles dans la démo) et P2-820 (#1302, sonde : rien de bloquant ; plus de `RangeError` sur deux établissements voisins). Prochaines familles de P2-793 : agent B, P2-823 (code postal seul sous une ligne de nom, 16,9 %) ; agent C, P2-824 (spec, numéros valides lus sans libellé).
+

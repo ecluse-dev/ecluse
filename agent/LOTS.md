@@ -5,14 +5,14 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-821, P2-822, P2-694
+LOT : P2-821, P2-694
 VEILLE : oui
 AUTRE LOT (ne pas toucher) : B → P2-672 à P2-676 (packages/ecluse_core/, packages/ecluse_redact/) ; C → P2-681 à P2-683 (packages/ecluse_reference/)
 Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâches « premier client » dans le compte rendu.
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-818
+LOT : P2-818, P2-823
 NOTE DU PILOTE (décision 223) : P2-803 est reportée, ne reprends pas #1297. P2-772 et P2-783 restent reportées. Fais P2-818 (#1307).
 NOTE DU PILOTE (décision 191) : P2-753 est reportée, ne reprends pas la PR #1208.
 NOTE DU PILOTE (décision 187) : P2-752 est reportée, ne reprends pas la PR #1198.
@@ -23,7 +23,7 @@ Notes : REPRISE EN PREMIER de la PR #1109 (P2-675) sur sa branche (décision 159
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-820, P2-817
+LOT : P2-817, P2-824
 NOTE DU PILOTE (décision 200) : P2-769 est reportée, ne reprends pas la PR #1232. La spec agent/specs/P2-777.md fait foi pour P2-780 et P2-782 (choix D1 à D4 : A).
 NOTE DU PILOTE (décision 188) : REPRISE EN PREMIER de la PR #1209 (P2-760) sur sa branche : `packages/ecluse_reid/lib/src/pathologie_extraction.dart` et ses tests sont autorisés ; livre le correctif avec le test à compteur d'opérations, l'équivalence des sorties et la garde de couverture. P2-754 est reportée, ne reprends pas la PR #1199.
 VEILLE : non

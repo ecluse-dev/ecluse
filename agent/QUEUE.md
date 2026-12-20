@@ -890,6 +890,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-820 | code | `Ecluse.redact` lève une `RangeError` (`ecluse.dart`, `_appliquer`) sur « Foyer Les Tilleuls⍽Clinique M. Zeltner. » avec une espace insécable (U+00A0) : corriger, ou refuser avec un motif ; jamais d'exception brute (règle 4) (relevé par la sonde sur #1296) (décision 219) | P2-800 | PR ouverte |
 | P2-821 | doc | LIMITES.md : sur-masquage connu derrière un nom (P2-799, P2-800) : mots ordinaires à majuscule initiale et étiquettes de formulaire (Sexe, Mutuelle, Diagnostic, Allergies…) masqués avec leur donnée ; chiffres de la sonde (#1275, #1296) (décision 219) | P2-800 | à faire |
 | P2-822 | code | Page de démo : les avertissements du moteur (suite dictée abîmée masquée en « identifiant », valeur dictée non validée) affichés en phrases lisibles à côté du texte masqué, sans extrait de la valeur (décision 221) | P2-811 | PR ouverte |
+| P2-823 | code | Code postal seul sur sa ligne sous une ligne de nom ou d'établissement (famille `cp_sous_ligne` de `agent/specs/P2-793.md` : 325 / 1 920, 16,9 %) masqué (décision 224) | P2-818 | à faire |
+| P2-824 | spec | Numéro FINESS, RPPS ou SIREN valide (clé ou Luhn) lu sans libellé (famille `ocr` de P2-793 : 5,8 à 5,9 %) : masquer sans mot-clé, à quelles conditions, et à quel coût en faux positifs ; révise la règle « mot-clé obligatoire » écrite dans LIMITES.md (décision 224) | P2-793 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5372,4 +5374,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - Critère « même texte » de la spec § 7 restreint : égalité exigée pour les dates, booléens, textes, identifiants et nombres affichés en français ; pour les autres nombres, le lecteur rend le texte affiché du `.ods`, et un test le montre.
 - `Thumbnails/thumbnail.png` est une partie connue (image de la première page, déjà lue en texte) : ni lue ni signalée. Toute autre partie inconnue reste signalée.
 - Repartir de `main` sur une branche neuve ; la PR #1305 est fermée.
+
+### P2-823 et P2-824 (décision 224)
+
+- P2-823 (agent B, une détection à la fois, après P2-818) : test d'abord sur le corpus `cp_sous_ligne` (seed de P2-793). Fini quand la part en clair passe sous 2 % sur ce corpus ; témoins de nombres à cinq chiffres (`cinq chiffres`, `temoin_mots_nombres*`) sans faux positif nouveau au-delà de 10 % par famille ; garde de couverture à 0 moins masqué ; cinq phrases voisines avant / après dans la PR. Passe par la sonde.
+- P2-824 (agent C) : spec dans `agent/specs/P2-824.md`. Mesurer le coût sur les témoins (numéros valides par hasard : 1 sur 10 pour Luhn) avant toute recommandation ; principe 0 (sur-masquer accepté) et décision 69 (fuites fréquentes et mesurées). Le choix revient au mainteneur, qui avait posé la règle du mot-clé : décisions en fin de spec, avec recommandation.
 
