@@ -250,6 +250,26 @@ int _formulaire(_Pdf pdf, String contenu, String ressources) => pdf.ajouteFlux(
   );
 }
 
+/// [polices] Type3 sans `/Resources`, chacune choisie par un état graphique
+/// (`/G0 gs`, P2-530) et non par `Tf`.
+(Uint8List, List<String>) _parEtat(String glyphe, int polices) {
+  final pdf = _nouveau();
+  final f1 = pdf.police();
+  final etats = [
+    for (var i = 0; i < polices; i++)
+      '/G$i << /Type /ExtGState /Font [${_t3(pdf, glyphe)} 0 R 8] >>'
+  ];
+  final contenu = [
+    _ligne('Motpage', 0),
+    for (var i = 0; i < polices; i++) 'q /G$i gs 0 0 1 1 re f Q\n',
+  ].join();
+  return (
+    _page(pdf, contenu,
+        '<< /Font << /F1 $f1 0 R >> /ExtGState << ${etats.join(' ')} >> >>'),
+    ['Motpage']
+  );
+}
+
 /// Famille C : les `/Resources` de chaque Type3 sont celles de la page.
 (Uint8List, List<String>) _ressourcesDeLaPage(String glyphe, int polices) {
   final pdf = _nouveau();
@@ -566,6 +586,8 @@ void main() {
           ('A. $n Type3 sans /Resources', _cote(g, n)),
         for (final n in [8, 9, 30])
           ('C. $n Type3 aux /Resources de la page', _ressourcesDeLaPage(g, n)),
+        for (final n in [8, 9, 16, 300])
+          ('$n Type3 choisies par gs', _parEtat(g, n)),
         for (final n in [4, 5, 8])
           ('D. $n niveaux, une Type3 à chacun', _niveaux(g, n, partout: true)),
         for (final n in [7, 8])
