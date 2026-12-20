@@ -2681,3 +2681,5 @@ restent révisables par le mainteneur.
     - Spec P2-801 fusionnée (#1272) : masquer en confiance basse un NIR ou un IBAN dicté abîmé ferait passer les documents en clair de 987 à 7 (mot perdu) et de 386 à 0 (clé fausse), sans masquage à tort sur les témoins, mais retirerait des séries de nombres de soin (232 phrases sur 420 au pire). Le choix D1 révise le point 4 du 23 novembre, pris par le mainteneur : **D1 à D4 restent au mainteneur**, aucune tâche de code n'est créée avant sa réponse.
     - Mesure P2-802 fusionnée (#1273) : un sigle d'établissement à une seule capitale reste en clair (619 / 660). Agent B : P2-803 après P2-800. Agent A : P2-805 (LIMITES.md). Agent C : P2-804 (audit des refus).
 
+211. **20 décembre, 6 h 25 (décision du pilote, révisable par le mainteneur).** P2-795 fusionnée (#1276) : la démo et le sas affichent un refus lisible quand le budget des nombres dictés est dépassé. Agent C : P2-806 (remesure du sur-refus PDF, sans correction). Choix D1 à D4 de P2-801 toujours au mainteneur.
+

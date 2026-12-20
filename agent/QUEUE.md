@@ -873,6 +873,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-803 | code | Sigle d'établissement à initiale capitale suivi d'un nom propre (« Esat du Val », « Ehpad les Tilleuls ») masqué comme en capitales (fiche du § 5 de `agent/specs/P2-802.md` : 619 / 660 en clair) (décision 210) | P2-800 | à faire |
 | P2-804 | mesure | Audit de fuites des refus de la démo et du sas après P2-795 et P2-797 (budget des nombres dictés, taille) : message, journal, réponse HTTP, console (décision 210) | P2-795 | à faire |
 | P2-805 | doc | LIMITES.md : un sigle d'établissement écrit avec une seule capitale (« Esat du Val ») reste en clair (P2-802), en attendant P2-803 ; conseil : écrire le sigle en capitales ou relire (décision 210) | P2-802 | à faire |
+| P2-806 | mesure | PDF : rejouer sur `main` le sur-refus de P2-484 (police Type3 sans `/Resources`, page plate à 9 polices Type3) et dire s'il existe une correction sans perte silencieuse (décision 94 : la tentative #845 bouclait et perdait du texte) (décision 211) | P2-466 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5302,4 +5303,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-803 (agent B, après P2-800, une détection à la fois) : fichiers prévus, règle additive et « Fini quand » au § 5 de `agent/specs/P2-802.md`, qui font foi. Passe par la sonde. Un prénom homonyme (« Esat Kaya ») reste typé `nom`.
 - P2-804 (agent C, skill `revue-fuites`) : textes synthétiques qui dépassent le budget ou la taille, avec un nom et un NIR générés ; aucun ne doit apparaître dans une voie de sortie. Rapporter, ne rien corriger.
 - P2-805 (agent A) : chiffres repris de P2-802 (graines 42 et 43). Retirer la mention quand P2-803 sera fusionnée.
+
+### P2-806 (décision 211)
+
+- Agent C. Fichiers synthétiques générés (seed explicite), aucun PDF réel. Rapport dans `agent/specs/P2-806.md` : combien de PDF valides sont encore refusés sur `main`, pourquoi, et une fiche `code` proposée seulement si elle garde « refus plutôt que perte » (règle 4) et ne peut pas boucler. Ne rien corriger.
 
