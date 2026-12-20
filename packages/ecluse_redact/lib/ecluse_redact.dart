@@ -27,6 +27,7 @@ export 'src/heuristics/nom_minuscules_detector.dart';
 export 'src/heuristics/prenom_insee_detector.dart';
 export 'src/heuristics/tableau_csv.dart' show TableauAmbiguException;
 export 'src/heuristics/telephone_detector.dart';
+export 'src/heuristics/zero_de_tete_detector.dart';
 export 'src/redact_result.dart';
 export 'src/risque.dart';
 export 'src/samples.dart';
