@@ -533,6 +533,12 @@ final class EtablissementDetector implements EntityDetector {
     r')(?![\wÀ-ÿ])',
   );
 
+  static final RegExp _apresCivilite = RegExp(
+    r'(?<!\p{L})(?:M|Mme|Mlle|Mr|Me|Dr|Pr|Docteur|Madame|Monsieur|Mademoiselle|Maître)\.?\s+$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
   static final RegExp _aEspaceInsecable = RegExp('[\u00A0\u2007\u202F]');
 
   static final RegExp _uneLettre = RegExp(r'\p{L}', unicode: true);
@@ -613,11 +619,19 @@ final class EtablissementDetector implements EntityDetector {
       // - étendue qui franchit une espace insécable (« Ehpad Les
       //   Tilleuls⍽Souleymane Aubry » : le prénom serait lu comme un mot de
       //   l'établissement) ;
-      // - étendue qui contient un autre sigle (« Esat Kaya⍽Saad Clos
-      //   Fleuri » : « Esat » et « Saad » sont aussi des prénoms).
+      // - étendue qui contient un autre sigle, ou qu'un autre sigle suit
+      //   sans rien entre les deux (« Esat Kaya⍽Saad Clos Fleuri » : « Esat »
+      //   et « Saad » sont aussi des prénoms) ;
+      // - sigle derrière une civilité (« M. Mas » : un patronyme ; la lecture
+      //   en capitales de « MAS » y levait déjà une exception, P2-820).
       if (_sigleCollePrecedent(text, e.start)) continue;
+      if (_apresCivilite.hasMatch(text.substring(0, e.start))) continue;
       if (_aEspaceInsecable.hasMatch(text.substring(e.start, e.end))) continue;
       if (debuts.any((d) => d > e.start && d < e.end)) continue;
+      if (debuts
+          .any((d) => d >= e.end && text.substring(e.end, d).trim().isEmpty)) {
+        continue;
+      }
       yield DetectedEntity(
         type: EntityType.etablissement,
         start: e.start,

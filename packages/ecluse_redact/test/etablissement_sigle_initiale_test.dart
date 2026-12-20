@@ -91,6 +91,8 @@ void main() {
       ('Suivi Ssiad Clos Fleuri${nb}Saad VASSEUR depuis mars.', ['VASSEUR']),
       ('Ime Horizon${nb}Esat Kaya, né le 12/03/1950', ['Kaya']),
       ('Ime Horizon\u202FEsat Kaya, né le 12/03/1950', ['Kaya']),
+      ("Foyer Les Lilas\u2019M. Mas M. Mas d'Aubigny", ['Aubigny']),
+      ('Dossier de M. Mas, né le 12/03/1950.', ['Mas']),
       ('Dossier de Esat Kaya${nb}Saad Clos Fleuri, né le 12/03/1950', ['Kaya']),
     ]) {
       test(texte, () async {
