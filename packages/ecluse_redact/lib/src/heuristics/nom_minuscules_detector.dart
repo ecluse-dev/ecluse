@@ -3,6 +3,7 @@ import 'package:ecluse_core/ecluse_core.dart';
 import 'casse.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
+import 'name_detector.dart';
 import 'verbes_conjugues.dart';
 
 /// Noms de personnes dans un texte **sans aucune majuscule** (P2-119), ou
@@ -337,6 +338,48 @@ final class NomMinusculesDetector implements EntityDetector {
     'canton', 'thermes', //
   };
 
+  /// Compléments courants d'un dossier, écartés **seulement** par la règle du
+  /// mot seul (P2-799) : sans eux, « dossier de bilan » serait masqué. Liste à
+  /// part de [_motsDeDossier] pour ne rien retirer à la règle à deux mots
+  /// (« dossier de bilan dupont » garde ses deux masques). Formes sans accent.
+  static const Set<String> _complementsSeuls = {
+    'bilan', 'mesure', 'travail', 'annuel', 'accueil', 'formation', //
+    'inscription', 'partenariat', 'projet', 'recours', 'reorientation', //
+    'reunion', 'signalement', 'evaluation', 'presse', 'demande', //
+    'orientation', 'qualite', 'securite', 'retard', 'controle', 'travaux', //
+    'urgence', 'succes', 'rentree', //
+  };
+
+  /// Qualificatifs de lieu (formes sans accent) : « besançon nord » est un lieu
+  /// et non un nom. « est » n'en fait pas partie ici : derrière un mot seul,
+  /// c'est le verbe (« dossier de rousseau est incomplet »).
+  static const Set<String> _lieuxQualifies = {
+    'nord', 'sud', 'ouest', 'centre', 'agglomeration', 'mairie', 'canton', //
+    'thermes', //
+  };
+
+  /// Le mot est-il écrit sans capitale dans [original], ou le texte entier
+  /// est-il en capitales (la casse n'y distingue rien) ? Un mot à capitale dans
+  /// un texte en casse de phrase (« Le dossier de URSSAF », « de PRADO ») est
+  /// l'affaire de `NameDetector`, qui écarte exprès organismes et sigles.
+  static bool _ecritSansCapitale(
+      String original, RegExpMatch mot, CasseTexte casse) {
+    if (casse == CasseTexte.capitales) return true;
+    final v = original.substring(mot.start, mot.end);
+    return v == v.toLowerCase();
+  }
+
+  /// Le mot seul d'indice [i] est-il le début d'un groupe plus long que la règle
+  /// du mot seul ne doit pas couper ? Un prénom connu suivi d'un mot de nom
+  /// (« tuteur julien chevrier » : le nom entier ou rien, décision 159) ou un
+  /// qualificatif de lieu (« besançon nord », « gray canton »).
+  static bool _devantNomOuLieu(List<RegExpMatch> mots, int i,
+      bool Function(int, int, {bool pointAdmis}) contigu) {
+    if (i + 1 >= mots.length || !contigu(i, i + 1)) return false;
+    return _prenomOuvreLeNom(mots, i + 1, contigu) ||
+        _lieuxQualifies.contains(_plie(mots[i + 1].group(0)!));
+  }
+
   /// Prénoms du gazetteer qui sont aussi des mots courants (P2-124, corpus
   /// témoin `generate_corpus_faux_amis_prenoms.py`). Seuls, suivis d'un
   /// adjectif ou d'un participe, ils ne sont pas masqués. Formes sans
@@ -367,6 +410,23 @@ final class NomMinusculesDetector implements EntityDetector {
 
   static bool _qualificatif(String mot) =>
       _adjectifs.contains(mot) || _suffixeQualificatif.hasMatch(mot);
+
+  /// Un mot seul derrière « dossier de » n'est écarté comme qualificatif que
+  /// s'il est un adjectif de la liste ou un participe : la terminaison « -aux »,
+  /// « -ive », « -ale » écartait des patronymes inventés (« tardivaux »,
+  /// « seive », « kersale », P2-799). Un verbe conjugué ne l'écarte pas non
+  /// plus : juste derrière « de », il n'y a pas de verbe, et « trouve » est un
+  /// patronyme du fichier INSEE.
+  static final RegExp _suffixeParticipe =
+      RegExp(r'(?:ée|ées|é|és|ante?s?|inte|intes)$');
+
+  static bool _motPleinSeul(String mot) =>
+      mot.length > 1 &&
+      !_outil(mot) &&
+      !estMotNeutre(mot) &&
+      !_civilites.contains(mot) &&
+      !_adjectifs.contains(mot) &&
+      !_suffixeParticipe.hasMatch(mot);
 
   static String _plie(String mot) =>
       mot.split('').map((c) => _accents[c] ?? c).join();
@@ -447,14 +507,31 @@ final class NomMinusculesDetector implements EntityDetector {
   }
 
   /// Le mot d'indice [i] suit-il l'un des [_contextesDeNom], mots contigus ?
+  ///
+  /// [elision] : accepte aussi un contexte dont le premier mot porte une
+  /// élision (« l'entretien avec »). Réservé à la règle du mot seul : les règles
+  /// à deux mots et « prénom + mot » restent exactement comme avant P2-799,
+  /// sinon elles prenaient « nom + mot suivant » et cassaient le masque que
+  /// la base posait sur le reste du nom ou sur l'établissement (sonde, décision
+  /// 212 : « l'entretien avec ferrandou clinique mirabeau »).
   static bool _apresContexteDeNom(List<RegExpMatch> mots, int i,
-      bool Function(int, int, {bool pointAdmis}) contigu) {
+      bool Function(int, int, {bool pointAdmis}) contigu,
+      {bool elision = false}) {
     for (final contexte in _contextesDeNom) {
       final n = contexte.length;
       if (i < n) continue;
       var ok = contigu(i - 1, i);
       for (var k = 0; ok && k < n; k++) {
-        ok = mots[i - n + k].group(0)! == contexte[k] &&
+        // P2-799 : le premier mot du contexte peut porter une élision
+        // (« l'entretien avec », « d'entretien avec ») : `_mot` en fait un seul
+        // jeton, et sans cela « suite à l'entretien avec kerlo » n'était pas
+        // reconnu (7 / 397 documents en clair, dossiers en capitales).
+        final lu = mots[i - n + k].group(0)!;
+        ok = (lu == contexte[k] ||
+                (elision &&
+                    k == 0 &&
+                    (lu.endsWith("'${contexte[k]}") ||
+                        lu.endsWith('’${contexte[k]}')))) &&
             (k == 0 || contigu(i - n + k - 1, i - n + k));
       }
       if (ok) return true;
@@ -485,7 +562,12 @@ final class NomMinusculesDetector implements EntityDetector {
   List<DetectedEntity> detect(String original) {
     final text = _base(original);
     if (text == null) return const [];
-    final ordinaire = casseDuTexte(original) == CasseTexte.ordinaire;
+    final casse = casseDuTexte(original);
+    final ordinaire = casse == CasseTexte.ordinaire;
+    // Homonymes de mots courants que `NameDetector` écarte exprès et signale
+    // (verbes, statuts, jours, mois, mots de rôle : décision 136) : calculés
+    // une seule fois, et seulement si la règle du mot seul est tentée.
+    Set<int>? ecartes;
     final mots = _mot.allMatches(text).toList();
     final trouves = <DetectedEntity>[];
 
@@ -715,6 +797,31 @@ final class NomMinusculesDetector implements EntityDetector {
           !_prenomOuvreLeNom(mots, i + 1, contigu)) {
         ajoute(i, i + 1, 0.5);
         i += 2;
+        continue;
+      }
+      // P2-799 : un seul mot plein derrière « dossier de », « à la demande de »
+      // ou « entretien avec » est un nom, même inconnu (« dossier de rousseau.
+      // bilan fait. » : mesure de P2-793, 60 / 60 en clair en minuscules et en
+      // capitales). Même garde que la règle à deux mots : jamais en casse
+      // ordinaire, jamais un mot de [_motsDeDossier], jamais un prénom qui
+      // ouvre un nom plus long (le nom entier ou rien). Faux positifs assumés
+      // (principe 0) : un complément de dossier absent de la liste fermée
+      // (« dossier de presse » y est). Aucun mot du fichier INSEE n'est
+      // démasqué : la règle n'ajoute que des masques.
+      if (!ordinaire &&
+          _apresContexteDeNom(mots, i, contigu, elision: true) &&
+          _motPleinSeul(mot) &&
+          !_motsDeDossier.contains(_plie(mot)) &&
+          !_complementsSeuls.contains(_plie(mot)) &&
+          !_prenomOuvreLeNom(mots, i, contigu) &&
+          !_devantNomOuLieu(mots, i, contigu) &&
+          _ecritSansCapitale(original, mots[i], casse) &&
+          !(ecartes ??= {
+            for (final h in NameDetector.homonymesEcartes(original)) h.start
+          })
+              .contains(mots[i].start)) {
+        ajoute(i, i, 0.5);
+        i++;
         continue;
       }
       i++;
