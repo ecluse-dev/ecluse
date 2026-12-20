@@ -332,6 +332,9 @@ Rejoués sur `main` le 18 décembre 2026 (mode répétition, P2-709 puis P2-712)
 
 ## Questions qu'un DPO posera (P2-757, décision 184)
 
+Une page plus courte, pour un référent RGPD non développeur, est dans
+[`GUIDE-DPO.md`](GUIDE-DPO.md) (P2-825).
+
 Cinq questions, cinq réponses. Chacune dit ce qui est vrai **et** ce qui ne l'est
 pas, et renvoie à la section de [`LIMITES.md`](../../LIMITES.md) ou au test qui
 le prouve. Aucune réponse n'affirme plus que ces sources : en cas d'écart,
