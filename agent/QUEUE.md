@@ -884,7 +884,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-814 | doc | README et guide de la démo à jour des changements du 19 et 20 décembre : formats en option (texte et PDF par défaut), bornes de taille et de nombres dictés, e-mail dicté masqué, renvoi vers LIMITES.md pour la dictée (décision 216) | P2-797 | fusionnée |
 | P2-815 | code | Page de démo : afficher près de la zone de dépôt les bornes actives (500 000 caractères, budget des nombres dictés) et le motif d'un refus, sans extrait du texte (décision 216) | P2-795 | fusionnée |
 | P2-816 | code | Lecteur `.ods`, étape T2 de `agent/specs/P2-809.md` (décision 217) | P2-810 | PR ouverte |
-| P2-817 | code | Tableurs dans la démo et les documents, étape T3 de `agent/specs/P2-809.md` (démo : après P2-818, choix D4) (décision 217) | P2-816 | PR ouverte |
+| P2-817 | code | Tableurs dans la démo et les documents, étape T3 de `agent/specs/P2-809.md` (démo : après P2-818, choix D4) (décision 217) | P2-816 | fusionnée |
 | P2-818 | code | Zéro de tête perdu : sous un en-tête « Téléphone » ou « FINESS », un nombre de 9 ou 8 chiffres qui devient valide avec son zéro est masqué (étape T4 de `agent/specs/P2-809.md`, utile dès maintenant pour les `.csv`) (décision 217) | P2-809 | PR ouverte |
 | P2-819 | code | Formats en option activables seulement côté serveur (décision 218) : aucune voie de l'utilisateur final (page, requête HTTP, en-tête, paramètre d'URL, champ de formulaire) ne doit activer Word, LibreOffice ni les tableurs ; seuls le code de l'application et le lancement du serveur (démo, sas) le peuvent | P2-780 | PR ouverte |
 | P2-820 | code | `Ecluse.redact` lève une `RangeError` (`ecluse.dart`, `_appliquer`) sur « Foyer Les Tilleuls⍽Clinique M. Zeltner. » avec une espace insécable (U+00A0) : corriger, ou refuser avec un motif ; jamais d'exception brute (règle 4) (relevé par la sonde sur #1296) (décision 219) | P2-800 | PR ouverte |
@@ -896,6 +896,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-826 | code | Téléphone et date de naissance lus avec une lettre d'OCR (« O6 39 98 … », « l2/O3/1950 ») masqués derrière leur libellé et dans « né le », « joindre … au » (§ 5 de `agent/specs/P2-824.md` : 500 / 500 en clair par forme) (décision 226) | P2-824 | à faire |
 | P2-827 | doc | LIMITES.md : un téléphone, une date de naissance ou un numéro FINESS, RPPS ou SIREN écrit avec une lettre à la place d'un chiffre (« O » pour 0, « l » pour 1, fréquent après OCR) reste en clair, même derrière son libellé pour les deux premiers (P2-824) ; conseil : relire un texte issu d'OCR (décision 226) | P2-824 | à faire |
 | P2-828 | mesure | Audit de fuites des lecteurs de tableurs `.xlsx` et `.ods` (P2-810, P2-816, P2-817) : nom de fichier, propriétés du classeur, feuilles et lignes masquées, commentaires, noms définis, messages de refus et d'avertissement, journal, réponse de la démo (décision 227) | P2-817 | PR ouverte |
+| P2-829 | code | Tableurs : le nom de feuille n'est plus envoyé tel quel ; la ligne `Feuille : <nom>` devient `Feuille 1`, `Feuille 2`… avec un avertissement « nom de feuille non transmis » (constat principal de `agent/specs/P2-828.md` : nom de famille en clair 170 à 200 fois sur 200) (décision 228) | P2-828 | à faire |
+| P2-830 | mesure | Rattrapage d'un nom déjà masqué sous un en-tête « Nom » : le même nom plus loin dans le texte (« Vu Allard hier. ») reste-t-il en clair ? Mesure sur un corpus synthétique (graine explicite), en `.txt`, `.csv` et tableur ; comparer avec le rattrapage d'un nom masqué avec civilité (constat hors tableurs de `agent/specs/P2-828.md`) (décision 228) | P2-828 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5396,4 +5398,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 ### P2-828 (décision 227)
 
 - Agent C, skill `revue-fuites`. Classeurs synthétiques générés (graine explicite) portant un nom et un NIR générés dans chaque partie listée ; vérifier qu'une partie non lue (masquée, commentaire, propriété) n'apparaît dans aucune voie de sortie, et qu'une partie lue n'en sort que masquée. Avec et sans les tableurs activés. Rapporter, ne rien corriger.
+
+### P2-829 et P2-830 (décision 228)
+
+- P2-829 (agent C, ingestion seulement, aucune détection touchée) : numérotation dans l'ordre des feuilles lues ; l'avertissement compte les feuilles renommées sans citer leur nom ; le nom de feuille n'apparaît dans aucune voie de sortie (rejouer la sonde de P2-828 sur cette ligne : 0 / 200) ; même comportement en `.xlsx` et `.ods`. Principe 0 : perdre le nom de feuille vaut mieux que l'envoyer en clair.
+- P2-830 (agent B, après P2-826) : rapporter, ne rien corriger ; si la fuite est confirmée au-dessus de 2 %, proposer une fiche `code` et une ligne pour LIMITES.md § 5.4.
 
