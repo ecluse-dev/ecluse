@@ -513,6 +513,9 @@ final class _FeuilleOds {
           'false' => 'FAUX',
           _ => _illisible(),
         },
+      // Aucune date ne s'affiche ainsi : la recherche d'une heure n'a pas à
+      // parcourir des millions de caractères.
+      'date' || 'time' when affiche.length > 255 => _nonApplique(brut, affiche),
       'date' => _date(brut, affiche) ?? _nonApplique(brut, affiche),
       'time' => _heure(brut, affiche) ?? _nonApplique(brut, affiche),
       _ => _nombre(brut, affiche),

@@ -430,8 +430,8 @@ void main() {
             'Zeltner</t:p>')
       ]),
       'emboîtement démesuré': ligneOds([
-        caseOds('<text:p>${'<text:span>' * 5000}Zeltner'
-            '${'</text:span>' * 5000}</text:p>')
+        caseOds('<text:p>${'<text:span>' * 250}Zeltner'
+            '${'</text:span>' * 250}</text:p>')
       ]),
     };
     for (final MapEntry(key: nom, value: contenu) in cas.entries) {

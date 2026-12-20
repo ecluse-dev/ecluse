@@ -64,6 +64,14 @@ void main() {
         throwsA(isA<ExtractedTextTooLong>()));
   });
 
+  test('date au texte affiché démesuré : rendu signalé, pas fouillé', () {
+    final r = lisOds(
+            classeurOds(ligneOds([valeurOds('date', '1950-03-12', '1' * 256)])))
+        as IngestedText;
+    expect(r.text, 'Feuille : F1\n${'1' * 256}\n');
+    expect(r.warnings, ['formats_non_appliques']);
+  });
+
   test('deux valeurs aux coins opposés : deux lignes, pas 17 milliards', () {
     final r = lisOds(classeurOds([
       ligneOds([texteOds('a')]),
