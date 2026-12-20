@@ -55,6 +55,7 @@ avec des jetons stables sur toute la conversation. Le mod ne la voit jamais.
 | Situation | Résultat |
 |---|---|
 | Moteur injoignable, lent (30 s), HTTP ≠ 2xx, réponse illisible | prompt bloqué / outil bloqué / résultat retenu |
+| Le moteur refuse le prompt (413 : texte trop long ou trop de nombres dictés, P2-808) | prompt bloqué, avec une phrase fixe du mod qui dit de couper le texte ou d'écrire les numéros en chiffres ; la réponse du moteur n'est pas recopiée. Les autres codes gardent le message « n'a pas répondu » |
 | Hook qui plante ou dépasse son budget | idem (`.catch`) |
 | Image ou pièce jointe dans le prompt | prompt bloqué |
 | Adresse du moteur non locale | tout bloqué |

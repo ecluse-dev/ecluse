@@ -17,12 +17,21 @@ const TOKEN = /\[[A-Z_]+_\d+(?:\.\d+)?\]/
 const restored = new Map<string, string>()
 let masked = 0
 
-async function redact($, endpoint: string, session: string, text: string) {
+// Refus de taille ou de budget des nombres dictés (413), P2-808. Phrase fixe,
+// écrite ici : la réponse du moteur n'est jamais recopiée à l'écran, elle
+// pourrait un jour porter un extrait du texte refusé. Le prompt reste bloqué.
+const REFUS_413 =
+  'Écluse : le moteur local a refusé ce prompt, il est trop long ou contient trop de nombres écrits en toutes lettres. Coupe le texte ou écris les numéros en chiffres. Le prompt n\'a PAS été envoyé.'
+
+// `refusal` : pour le prompt seulement, un 413 rend `null` au lieu de lever, afin
+// que l'appelant affiche REFUS_413. Les autres appels gardent l'erreur.
+async function redact($, endpoint: string, session: string, text: string, refusal = false) {
   const res = await $.http.fetch(endpoint + '/v1/redact', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ session, text }),
   })
+  if (refusal && res.status === 413) return null
   if (!res.ok) throw new Error('moteur Écluse : HTTP ' + res.status)
   const out = JSON.parse(res.text)
   if (typeof out.text !== 'string' || typeof out.entities !== 'number') {
@@ -190,7 +199,8 @@ export const register: Register = (on, options) => {
       return next(e)
     }
     const session = await $.session.id()
-    const out = await redact($, endpoint, session, e.text)
+    const out = await redact($, endpoint, session, e.text, true)
+    if (out === null) return { drop: REFUS_413 }
     masked += out.entities
     $.ui.status('Écluse : ' + masked + ' entité(s) masquée(s)')
     return next({ ...e, text: out.text })

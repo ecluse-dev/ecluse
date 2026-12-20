@@ -52,6 +52,24 @@ test('erreur HTTP du moteur : le prompt est bloqué', async ($, on) => {
   expect(out.drop).toMatch(/throw/)
 })
 
+test('refus 413 du moteur : phrase fixe qui dit pourquoi, sans recopier la réponse, prompt bloqué (P2-808)', async ($, on) => {
+  // Réponse 413 synthétique dont le corps porte une valeur : elle ne doit pas
+  // atteindre l'écran.
+  engine(on, () => ({ value: { status: 413, ok: false, headers: {}, text: 'Jean Dupont 1 84 12 75 123 456 78' } }))
+  const out = await $.prompt.submit({ text: ORIGINAL })
+  expect(out.drop).toMatch(/trop long/)
+  expect(out.drop).toMatch(/en toutes lettres/)
+  expect(out.drop).toMatch(/PAS été envoyé/)
+  expect(out.drop).not.toMatch(/Dupont|123 456/)
+  expect(out.text).toBeUndefined()
+})
+
+test('erreur 500 du moteur : message général inchangé, pas la phrase du 413 (P2-808)', async ($, on) => {
+  engine(on, () => ({ value: { status: 500, ok: false, headers: {}, text: '' } }))
+  const out = await $.prompt.submit({ text: ORIGINAL })
+  expect(out.drop).not.toMatch(/trop long/)
+})
+
 test('réponse illisible du moteur : le prompt est bloqué', async ($, on) => {
   engine(on, () => ({ value: { status: 200, ok: true, headers: {}, text: '<html>' } }))
   const out = await $.prompt.submit({ text: ORIGINAL })
