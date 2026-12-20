@@ -878,6 +878,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-808 | code | Mod Claude Code : sur une réponse 413 du moteur local, afficher le motif du refus au lieu de « le moteur local n'a pas répondu » (constat 2 de `agent/specs/P2-804.md`) (décision 212) | P2-804 | à faire |
 | P2-809 | spec | Lecteurs de tableurs `.xlsx` et `.ods`, en option comme Word et LibreOffice (demande du mainteneur, décision 213) : feuilles masquées, formules et valeurs en cache, dates stockées en nombres, cellules fusionnées, commentaires, noms définis, chaînes partagées, refus avec motif | P2-780 | à faire |
 | P2-810 | code | Lecteurs `.xlsx` et `.ods`, mise en œuvre de la spec P2-809 (décision 213) | P2-809 | à faire |
+| P2-811 | code | NIR ou IBAN dicté abîmé (clé fausse, mot perdu) : masqué en confiance 0,3 avec un jeton « identifiant », l'avertissement reste ; aussi derrière « code », « digicode », « mot de passe » (choix D1 à D4 du mainteneur sur `agent/specs/P2-801.md`, décision 214) | P2-801 | à faire |
+| P2-812 | doc | LIMITES.md : une suite dictée qui ressemble à un NIR ou un IBAN abîmé est masquée en « identifiant » ; des séries de nombres de soin (glycémies, tensions) peuvent l'être aussi, avec l'avertissement (décision 214) | P2-811 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5321,4 +5323,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-809 (agent C) : spec dans `agent/specs/P2-809.md`. Partir des lecteurs `.docx` et `.odt` existants (archive, XML, garde de taille et de profondeur, refus d'un XML coupé : P2-787). Pour chaque piège d'un tableur, dire s'il est lu, refusé avec motif ou signalé ; règle 4 : jamais de contenu ignoré en silence (une feuille masquée, un commentaire ou une valeur de formule non lus sont refusés ou signalés). Format désactivé par défaut, activé par le même paramètre que Word et LibreOffice (décision 200, D4). Ordre de lecture rendu au moteur (feuille, ligne, colonne) et effet sur la restauration. Aucune dépendance nouvelle sans le dire en § « Décisions au mainteneur ». Tâches `code` découpées avec leur « Fini quand ».
 - P2-810 (agent C) : selon la spec, une fois ses décisions tranchées. Tableurs synthétiques générés (seed explicite), aucun fichier réel.
+
+### P2-811 et P2-812 (décision 214)
+
+- P2-811 (agent C) : `agent/specs/P2-801.md` fait foi, avec les choix du mainteneur : D1 masquer et garder l'avertissement ; D2 tout ce qui est signalé aujourd'hui ; D3 masquer aussi derrière « code », « digicode », « mot de passe » (écart avec la recommandation de la spec) ; D4 jeton `identifiant`. Détection : la PR passe par la sonde. Fini quand, graine 42 : mot perdu ≤ 7 / 2 420 et clé fausse 0 / 2 420 documents en clair ; 0 masquage à tort sur les témoins mots-nombres (1 560 et 5 600 phrases) ; garde de couverture à 0 moins masqué ; 0 restauration fausse ; la PR chiffre les phrases touchées derrière « code », « digicode », « mot de passe » (D3) et sur le témoin de soin (232 / 420 attendu au pire).
+- P2-812 (agent A) : chiffres repris de P2-801 et de la PR de P2-811, une fois fusionnée.
 
