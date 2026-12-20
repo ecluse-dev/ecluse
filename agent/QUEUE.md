@@ -886,7 +886,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-816 | code | Lecteur `.ods`, étape T2 de `agent/specs/P2-809.md` (décision 217) | P2-810 | à faire |
 | P2-817 | code | Tableurs dans la démo et les documents, étape T3 de `agent/specs/P2-809.md` (démo : après P2-818, choix D4) (décision 217) | P2-816 | à faire |
 | P2-818 | code | Zéro de tête perdu : sous un en-tête « Téléphone » ou « FINESS », un nombre de 9 ou 8 chiffres qui devient valide avec son zéro est masqué (étape T4 de `agent/specs/P2-809.md`, utile dès maintenant pour les `.csv`) (décision 217) | P2-809 | à faire |
-| P2-819 | code | Formats en option activables seulement côté serveur (décision 218) : aucune voie de l'utilisateur final (page, requête HTTP, en-tête, paramètre d'URL, champ de formulaire) ne doit activer Word, LibreOffice ni les tableurs ; seuls le code de l'application et le lancement du serveur (démo, sas) le peuvent | P2-780 | à faire |
+| P2-819 | code | Formats en option activables seulement côté serveur (décision 218) : aucune voie de l'utilisateur final (page, requête HTTP, en-tête, paramètre d'URL, champ de formulaire) ne doit activer Word, LibreOffice ni les tableurs ; seuls le code de l'application et le lancement du serveur (démo, sas) le peuvent | P2-780 | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
