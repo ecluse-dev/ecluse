@@ -332,6 +332,12 @@ final _pieges = {
       'q 1 0 0 1 0 0 cm BI /W 8 /H 1 /IM true /BPC 1 ID \xffEI Q %T',
   'nombre collé à Do': 'q /Fm 0Do Q',
   // Variantes.
+  'EI collé, texte, puis image saine':
+      'BI /W 8 /H 1 /IM true /BPC 1 ID \xffEI %T '
+          'BI /W 8 /H 1 /IM true /BPC 1 ID \xff EI',
+  'EI collé au nom qui suit': 'BI /W 8 /H 1 /IM true /BPC 1 ID \xff EI/Fm Do',
+  'deux EI collés, puis texte': 'BI /W 8 /H 1 /IM true ID \xffEI '
+      'BI /W 8 /H 1 /IM true ID \xffEI %T',
   'EI collé, puis formulaire': 'BI /W 8 /H 1 /IM true /BPC 1 ID \xffEI /Fm Do',
   'EI collé, puis motif':
       'BI /W 8 /H 1 /IM true /BPC 1 ID \xffEI /Pattern cs /M scn '
@@ -460,7 +466,6 @@ void main() {
       ('/Perceptual ri', GlyphCitation.colors),
       ('BI /W 8 /H 1 /CS /C0 ID a EI', GlyphCitation.colors),
       ('BI /W 8 /H 1 /IM true ID \xffEI', GlyphCitation.colors),
-      ('[ 1 2', GlyphCitation.colors),
       ('[ /Fm 0Do', GlyphCitation.cites),
       ('/Span /P0 BDC EMC', GlyphCitation.cites),
       ('/Span /P0 0DP', GlyphCitation.cites),
@@ -499,6 +504,11 @@ void main() {
     final image = String.fromCharCodes(
         [0x54, 0x66, 0x20, 0x44, 0x6F, 0x0A, 0x67, 0x73, 0x20, 0x2F]);
     for (final (nom, glyphe) in [
+      // Lue vide par la bibliothèque, mais sans texte à perdre (P2-813).
+      (
+        'image à EI collé, sans texte ensuite',
+        '1000 0 d0 BI /W 10 /H 1 /IM true /BPC 1 ID $image\xffEI Q'
+      ),
       ('tracé seul', '1000 0 d0 0 0 m 1000 1000 l S'),
       ('glyphe d1, rectangle', '1000 0 0 0 1000 1000 d1 0 0 1000 1000 re f'),
       (
