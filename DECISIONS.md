@@ -2707,3 +2707,5 @@ restent révisables par le mainteneur.
     - Formats (décision 200, D4, précisé en décision 214) : l'activation des formats en option est un **réglage serveur**. Seul celui qui installe Écluse (code de l'application, lancement du serveur de démo ou du sas) peut l'activer ; l'utilisateur final ne voit pas ce réglage et ne peut pas le changer. Agent C : P2-819.
     - Tableurs (spec P2-809) : les choix D1 à D5 de la décision 217 sont confirmés.
 
+219. **20 décembre, 13 h 35 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-800 (#1296, « à arbitrer » : 0 régression, 0 restauration fausse, sur-masquage accepté) et P2-819 (#1298 : aucune voie de l'utilisateur final n'active un format en option, tests ajoutés). La sonde a relevé une `RangeError` sur un texte avec espace insécable, sur `main` comme sur la PR : agent C, P2-820, en tête de lot. Agent A : P2-821 (sur-masquage documenté).
+
