@@ -2709,3 +2709,5 @@ restent révisables par le mainteneur.
 
 219. **20 décembre, 13 h 35 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-800 (#1296, « à arbitrer » : 0 régression, 0 restauration fausse, sur-masquage accepté) et P2-819 (#1298 : aucune voie de l'utilisateur final n'active un format en option, tests ajoutés). La sonde a relevé une `RangeError` sur un texte avec espace insécable, sur `main` comme sur la PR : agent C, P2-820, en tête de lot. Agent A : P2-821 (sur-masquage documenté).
 
+220. **20 décembre, 14 h 25 (décision du pilote, révisable par le mainteneur).** #1297 (P2-803, sigle d'établissement à initiale capitale) : premier verdict « bloquant » (126 régressions en phrases courtes : un nom collé au sigle par « - » ou « ’ », ou qui suit l'établissement après une espace insécable, sort en clair). Reprise demandée à l'agent B sur la même PR. P2-812 fusionnée (#1300).
+
