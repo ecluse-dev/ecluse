@@ -2726,3 +2726,5 @@ restent révisables par le mainteneur.
     - P2-824 : écrits en chiffres, les FINESS, RPPS et SIREN sans libellé sont déjà masqués ; seuls ceux écrits avec une lettre d'OCR (« O » pour 0, « l » pour 1) fuient (720 / 720). Les masquer (option W) révise le point 3 du 23 novembre : **D1 à D3 restent au mainteneur**.
     - Fuite voisine, plus grave, qui ne révise aucune règle : téléphone et date de naissance avec une lettre d'OCR partent en clair même derrière leur libellé (500 / 500 par forme). Ordre recommandé par la spec (D4 A), appliqué : agent B, P2-826 ; agent A, P2-827 (LIMITES.md).
 
+227. **20 décembre, 20 h 05 (décision du pilote, révisable par le mainteneur).** En attendant les choix D1 à D3 de P2-824, agent C : P2-828 (audit de fuites des lecteurs de tableurs).
+
