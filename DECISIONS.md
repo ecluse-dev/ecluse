@@ -2695,3 +2695,5 @@ restent révisables par le mainteneur.
     3. Formats (décision 200) : D1 et D3 confirmés ; D2 révisé par la décision 213 (lecteurs `.xlsx` et `.ods` en option). D4 : « protégée par une clé », sens à préciser par le mainteneur ; en attendant, le paramètre d'activation reste tel quel.
     4. Tâches humaines gardées par le mainteneur : P2-642, P2-633, P2-636, P2-625, épinglage de l'action de CI.
 
+215. **20 décembre, 8 h 45 (décision du pilote, révisable par le mainteneur).** P2-807 fusionnée (#1284) : un refus de budget n'ouvre ni n'efface plus de session dans le sas. P2-806 fusionnée (#1282) : le sur-refus PDF des polices Type3 est entier sur `main`, et deux écritures fabriquées perdent du texte sans refus. Agent C : P2-813, en tête de lot.
+
