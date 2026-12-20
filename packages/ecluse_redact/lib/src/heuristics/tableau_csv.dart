@@ -44,6 +44,21 @@ const _colonnesDeNaissance = {
   'datenaissance', 'datenaiss', 'datenais', 'dateofbirth', 'birthdate', //
 };
 
+/// Colonnes de téléphone (P2-818), en forme normalisée : « Téléphone », « Tél. »,
+/// « Portable », « Mobile », « N° de téléphone »…
+const _colonnesDeTelephone = {
+  'telephone', 'tel', 'telfixe', 'telportable', 'telephonefixe', 'portable', //
+  'telephoneportable', 'mobile', 'numerodetelephone', 'numerotelephone', //
+  'ndetelephone', 'nodetelephone', 'teldomicile', 'telephonedomicile', //
+  'phone', 'gsm', //
+};
+
+/// Colonnes de numéro FINESS (P2-818), en forme normalisée.
+const _colonnesDeFiness = {
+  'finess', 'numerofiness', 'nofiness', 'nfiness', 'numfiness', 'codefiness', //
+  'finessgeographique', 'finessjuridique', 'finessej', 'finessgeo', //
+};
+
 const _sansValeur = {
   'null', 'none', 'nan', 'inconnu', 'inconnue', 'vide', 'na', 'nc', 'nr', //
 };
@@ -109,6 +124,21 @@ List<CelluleNom> cellulesDeNoms(String text) =>
 List<CelluleNom> cellulesDeNaissance(String text) => _cellulesDeColonnes(
       text,
       _colonnesDeNaissance.contains,
+      filtrerNoms: false,
+    );
+
+/// Cellules des colonnes de téléphone des tableaux à en-tête de [text]
+/// (P2-818) : le contexte est l'en-tête de la colonne.
+List<CelluleNom> cellulesDeTelephone(String text) => _cellulesDeColonnes(
+      text,
+      _colonnesDeTelephone.contains,
+      filtrerNoms: false,
+    );
+
+/// Cellules des colonnes FINESS des tableaux à en-tête de [text] (P2-818).
+List<CelluleNom> cellulesDeFiness(String text) => _cellulesDeColonnes(
+      text,
+      _colonnesDeFiness.contains,
       filtrerNoms: false,
     );
 

@@ -23,6 +23,7 @@ import 'heuristics/casse.dart';
 import 'heuristics/minuscules_recapitalise_detector.dart';
 import 'heuristics/nom_minuscules_detector.dart';
 import 'heuristics/telephone_detector.dart';
+import 'heuristics/zero_de_tete_detector.dart';
 import 'coupures_de_nom.dart';
 import 'extension_nom.dart';
 import 'prolongation_particule.dart';
@@ -382,10 +383,17 @@ abstract final class Ecluse {
     // oublier au dossier un patronyme qu'il masque dans les pièces suivantes.
     final avecEmails = _avecEtablissementsAjoutes(
         text, entites, _emailsDictes(text), (e) => e);
+    // P2-818 : un zéro de tête perdu sous un en-tête « Téléphone » ou « FINESS »
+    // se lit sur le texte d'origine, jamais sur la vue de détection : la vue
+    // soude deux lignes dont l'une finit et l'autre commence par un chiffre
+    // (une coupure de nombre), ce qui défait les colonnes d'un tableau. Même
+    // règle additive : seuls les caractères que rien ne masque sont ajoutés.
+    final avecZero = _avecEtablissementsAjoutes(
+        text, avecEmails, const ZeroDeTeteDetector().detect(text), (e) => e);
     // P2-811 : en dernier, les suites dictées que rien n'a reconnues ne
     // complètent elles aussi que ce qui reste en clair.
     return _avecEtablissementsAjoutes(
-        text, avecEmails, _suitesAbimees(text, avecEmails), (e) => e);
+        text, avecZero, _suitesAbimees(text, avecZero), (e) => e);
   }
 
   static Future<List<DetectedEntity>> _detecterAvantExtension(

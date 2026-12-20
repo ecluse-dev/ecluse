@@ -885,13 +885,14 @@ tâches copiées ici sont prises par l'agent.
 | P2-815 | code | Page de démo : afficher près de la zone de dépôt les bornes actives (500 000 caractères, budget des nombres dictés) et le motif d'un refus, sans extrait du texte (décision 216) | P2-795 | fusionnée |
 | P2-816 | code | Lecteur `.ods`, étape T2 de `agent/specs/P2-809.md` (décision 217) | P2-810 | PR ouverte |
 | P2-817 | code | Tableurs dans la démo et les documents, étape T3 de `agent/specs/P2-809.md` (démo : après P2-818, choix D4) (décision 217) | P2-816 | à faire |
-| P2-818 | code | Zéro de tête perdu : sous un en-tête « Téléphone » ou « FINESS », un nombre de 9 ou 8 chiffres qui devient valide avec son zéro est masqué (étape T4 de `agent/specs/P2-809.md`, utile dès maintenant pour les `.csv`) (décision 217) | P2-809 | à faire |
+| P2-818 | code | Zéro de tête perdu : sous un en-tête « Téléphone » ou « FINESS », un nombre de 9 ou 8 chiffres qui devient valide avec son zéro est masqué (étape T4 de `agent/specs/P2-809.md`, utile dès maintenant pour les `.csv`) (décision 217) | P2-809 | PR ouverte |
 | P2-819 | code | Formats en option activables seulement côté serveur (décision 218) : aucune voie de l'utilisateur final (page, requête HTTP, en-tête, paramètre d'URL, champ de formulaire) ne doit activer Word, LibreOffice ni les tableurs ; seuls le code de l'application et le lancement du serveur (démo, sas) le peuvent | P2-780 | PR ouverte |
 | P2-820 | code | `Ecluse.redact` lève une `RangeError` (`ecluse.dart`, `_appliquer`) sur « Foyer Les Tilleuls⍽Clinique M. Zeltner. » avec une espace insécable (U+00A0) : corriger, ou refuser avec un motif ; jamais d'exception brute (règle 4) (relevé par la sonde sur #1296) (décision 219) | P2-800 | PR ouverte |
 | P2-821 | doc | LIMITES.md : sur-masquage connu derrière un nom (P2-799, P2-800) : mots ordinaires à majuscule initiale et étiquettes de formulaire (Sexe, Mutuelle, Diagnostic, Allergies…) masqués avec leur donnée ; chiffres de la sonde (#1275, #1296) (décision 219) | P2-800 | à faire |
 | P2-822 | code | Page de démo : les avertissements du moteur (suite dictée abîmée masquée en « identifiant », valeur dictée non validée) affichés en phrases lisibles à côté du texte masqué, sans extrait de la valeur (décision 221) | P2-811 | PR ouverte |
 | P2-823 | code | Code postal seul sur sa ligne sous une ligne de nom ou d'établissement (famille `cp_sous_ligne` de `agent/specs/P2-793.md` : 325 / 1 920, 16,9 %) masqué (décision 224) | P2-818 | à faire |
 | P2-824 | spec | Numéro FINESS, RPPS ou SIREN valide (clé ou Luhn) lu sans libellé (famille `ocr` de P2-793 : 5,8 à 5,9 %) : masquer sans mot-clé, à quelles conditions, et à quel coût en faux positifs ; révise la règle « mot-clé obligatoire » écrite dans LIMITES.md (décision 224) | P2-793 | PR ouverte |
+| P2-825 | doc | Guide du DPO à jour : formats en option activés par l'installateur seul (décision 218), bornes de taille et de nombres dictés, tableurs, avertissements de la démo ; liste de ce que le DPO vérifie à l'installation (décision 225) | P2-818 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5379,4 +5380,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-823 (agent B, une détection à la fois, après P2-818) : test d'abord sur le corpus `cp_sous_ligne` (seed de P2-793). Fini quand la part en clair passe sous 2 % sur ce corpus ; témoins de nombres à cinq chiffres (`cinq chiffres`, `temoin_mots_nombres*`) sans faux positif nouveau au-delà de 10 % par famille ; garde de couverture à 0 moins masqué ; cinq phrases voisines avant / après dans la PR. Passe par la sonde.
 - P2-824 (agent C) : spec dans `agent/specs/P2-824.md`. Mesurer le coût sur les témoins (numéros valides par hasard : 1 sur 10 pour Luhn) avant toute recommandation ; principe 0 (sur-masquer accepté) et décision 69 (fuites fréquentes et mesurées). Le choix revient au mainteneur, qui avait posé la règle du mot-clé : décisions en fin de spec, avec recommandation.
+
+### P2-825 (décision 225)
+
+- Agent A. Partir du README DPO existant (P2-757) ; une page lisible par un référent RGPD qui n'est pas développeur ; chaque affirmation renvoie à LIMITES.md ou à une mesure ; sous-promettre (« réduit le risque, ne l'annule pas »). Aucun nom de prospect ni d'établissement réel.
 
