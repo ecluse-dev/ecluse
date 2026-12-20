@@ -120,6 +120,46 @@ const int _maxSettingsBodyBytes = 64 * 1024;
 /// travail de la page (revue P2-773, constat 5).
 const int _maxTexteExtraitBytes = _maxProcessBodyBytes - 16 * 1024;
 
+/// Longueur maximale d'un texte ou d'une consigne à masquer, dans la démo et
+/// le sas (P2-797, choix D2 de `agent/specs/P2-791.md`). Le temps du moteur
+/// est proportionnel à la longueur et ces serveurs sont monothreads : sans
+/// borne, 2 millions de caractères les bloquaient près de 30 s pour tout le
+/// monde. La bibliothèque `ecluse_redact` n'a pas cette borne.
+///
+/// En unités UTF-16 (`String.length`), comme le moteur et la page : un emoji
+/// compte pour deux.
+const int maxCaracteresTexte = 500000;
+
+/// Motif de ce refus. Fixe : ni extrait, ni longueur reçue.
+const String messageTexteTropLong =
+    'Texte ou consigne de plus de 500 000 caractères : refusé en entier, '
+    'rien n\'a été envoyé. Envoyez le document en plusieurs parties, coupées '
+    'entre deux paragraphes.';
+
+/// Refus (413) journalisé si [text] ou [instruction] dépasse
+/// [maxCaracteresTexte], `null` sinon.
+Future<Response?> _refusSiTropLong(
+    String text, String instruction, RedactService redactService) async {
+  if (text.length <= maxCaracteresTexte &&
+      instruction.length <= maxCaracteresTexte) {
+    return null;
+  }
+  stdout.writeln('Écluse démo : requête refusée (texte trop long).');
+  await redactService.journaliseRefusSansLecture(motif: AuditReason.tooLarge);
+  return _errorResponse(413, messageTexteTropLong);
+}
+
+/// [_readJsonObject] pour une requête qui porte un texte : un corps au-delà du
+/// plafond est lui aussi un texte refusé, donc journalisé.
+Future<Object> _readCorpsTexte(
+    Request request, RedactService redactService) async {
+  final parsed = await _readJsonObject(request, _maxProcessBodyBytes);
+  if (parsed is Response && parsed.statusCode == 413) {
+    await redactService.journaliseRefusSansLecture(motif: AuditReason.tooLarge);
+  }
+  return parsed;
+}
+
 /// En-tête `Host` accepté : un nom de boucle locale, suivi d'un port
 /// facultatif, et rien d'autre (protection contre le « DNS rebinding » depuis
 /// une page web).
@@ -345,7 +385,7 @@ Future<Response> _handleProcess(
   RedactService redactService,
   LlmCatalogue? llms,
 ) async {
-  final parsed = await _readJsonObject(request, _maxProcessBodyBytes);
+  final parsed = await _readCorpsTexte(request, redactService);
   if (parsed is Response) return parsed;
   final body = parsed as Map<String, dynamic>;
 
@@ -357,6 +397,8 @@ Future<Response> _handleProcess(
   if (instruction is! String || instruction.trim().isEmpty) {
     return _jsonResponse({'error': 'Aucune consigne fournie pour le LLM.'});
   }
+  final tropLong = await _refusSiTropLong(text, instruction, redactService);
+  if (tropLong != null) return tropLong;
 
   final apercuId = body['apercuId'];
   final datesDeduites = _lireDatesDeduites(body);
@@ -544,7 +586,7 @@ Future<Response> _handleApercu(
   Request request,
   RedactService redactService,
 ) async {
-  final parsed = await _readJsonObject(request, _maxProcessBodyBytes);
+  final parsed = await _readCorpsTexte(request, redactService);
   if (parsed is Response) return parsed;
   final body = parsed as Map<String, dynamic>;
   final text = body['text'];
@@ -555,6 +597,8 @@ Future<Response> _handleApercu(
   if (instruction is! String || instruction.trim().isEmpty) {
     return _jsonResponse({'error': 'Aucune consigne fournie pour le LLM.'});
   }
+  final tropLong = await _refusSiTropLong(text, instruction, redactService);
+  if (tropLong != null) return tropLong;
   final datesDeduites = _lireDatesDeduites(body);
   if (datesDeduites == null) {
     return _errorResponse(400, _datesDeduitesIllisible);
@@ -732,6 +776,16 @@ Future<Response> _handleIngest(Request request, RedactService redactService,
   final result = ingestFile(bytes, filename: filename, formats: formats);
   switch (result) {
     case IngestedText(:final text, :final format):
+      // Refusé dès le dépôt, pas après, à l'aperçu ou à l'envoi (P2-775).
+      if (text.length > maxCaracteresTexte) {
+        stdout.writeln('Écluse démo : dépôt refusé (texte trop long).');
+        await redactService.journaliseRefusSansLecture(
+            motif: AuditReason.tooLarge);
+        return _jsonResponse({
+          'error': 'Texte extrait trop long : l\'envoi accepte au plus '
+              '500 000 caractères. Déposez un fichier plus court.',
+        });
+      }
       // Taille du texte tel qu'il partira dans un corps JSON (guillemets,
       // retours à la ligne échappés compris), pas en caractères : c'est ce
       // que mesure le plafond de l'envoi. Message fixe, aucune valeur.

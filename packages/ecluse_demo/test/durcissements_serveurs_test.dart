@@ -147,12 +147,14 @@ void main() {
   });
 
   group('5. corps de la démo lu dans un tampon d\'octets', () {
-    test('corps de 1,5 Mio sous le plafond : traité', () async {
+    test('corps de 1,4 Mio sous le plafond : traité', () async {
       final r = await demo(Request(
         'POST',
         Uri.parse('http://localhost/api/process'),
         headers: {'content-type': 'application/json', 'host': 'localhost'},
-        body: jsonEncode({'text': 'a ' * (750 << 10), 'instruction': 'x'}),
+        // Trois octets par caractère : la borne de 500 000 caractères
+        // (P2-797) reste respectée.
+        body: jsonEncode({'text': '€' * 500000, 'instruction': 'x'}),
       ));
       expect(r.statusCode, 200);
     });
