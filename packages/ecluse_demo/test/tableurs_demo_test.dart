@@ -124,7 +124,8 @@ void main() {
     final b = await depose('a.xlsx', _xlsx(tableau));
     expect(b['error'], isNull);
     expect(b['format'], 'xlsx');
-    expect(b['avertissements'], isEmpty);
+    // Seul avertissement : le nom de la feuille n'est pas transmis (P2-829).
+    expect(b['avertissements'], ['noms_de_feuilles_non_transmis']);
     expect(b['text'], contains('Zeltner\tOdile\t12/03/1950'));
 
     final r = await poste(
@@ -146,6 +147,28 @@ void main() {
     expect(b['error'], isNull);
     expect(b['format'], 'ods');
     expect(b['text'], contains('Zeltner\tOdile'));
+  });
+
+  // P2-829 : un nom d'onglet peut être un nom de patient. La page reçoit
+  // « Feuille 1 » et un code fixe, jamais le nom.
+  group('nom de feuille non transmis', () {
+    String c(String v) => '<table:table-cell office:value-type="string">'
+        '<text:p>$v</text:p></table:table-cell>';
+    final cas = {
+      'a.xlsx': _xlsx(tableau),
+      'a.ods': _ods('<table:table-row>${c('Zeltner')}</table:table-row>'),
+    };
+    for (final MapEntry(key: nom, value: octets) in cas.entries) {
+      test(nom, () async {
+        final b = await depose(nom, octets);
+        expect(b['error'], isNull);
+        expect(b['text'], startsWith('Feuille 1\n'));
+        expect(b['avertissements'], ['noms_de_feuilles_non_transmis']);
+        expect(codesAvertissementIngestionConnus,
+            contains('noms_de_feuilles_non_transmis'));
+        expect(jsonEncode(b), isNot(contains('Suivi')));
+      });
+    }
   });
 
   group('un avertissement du lecteur, un code', () {

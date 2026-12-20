@@ -116,10 +116,10 @@ void main() {
           ]),
           filename: 'a.xlsx',
           formats: formatsTableurs) as IngestedText;
-      expect(lu.warnings, isEmpty);
+      expect(lu.warnings, ['noms_de_feuilles_non_transmis:1']);
       final ods = lisOds(classeurOds(lignesOds.toString())) as IngestedText;
       expect(ods.text, lu.text);
-      expect(ods.warnings, isEmpty);
+      expect(ods.warnings, ['noms_de_feuilles_non_transmis:1']);
       final masque = (await Ecluse.redact(lu.text)).maskedText;
       for (final MapEntry(key: colonne, value: valeurs) in affichees.entries) {
         for (final v in valeurs) {
