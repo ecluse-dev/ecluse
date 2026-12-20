@@ -64,6 +64,34 @@ void main() {
     }
   });
 
+  group('tableau sans colonne de noms, lignes qui finissent par un chiffre',
+      () {
+    // La vue de détection soude deux lignes qui finissent et commencent par un
+    // chiffre : la règle lit le texte d'origine.
+    for (final (texte, secrets) in <(String, List<String>)>[
+      (
+        'Téléphone,Lits\n612345679,40\n712345678,12\n',
+        ['612345679', '712345678'],
+      ),
+      (
+        'Téléphone;FINESS;Lits\r\n612345679;;40\r\n 712345678 ;;12\r\n',
+        ['612345679', '712345678'],
+      ),
+      (
+        'Tél.\tPoids\n698765432\t72\n612345679\t68',
+        ['698765432', '612345679'],
+      ),
+    ]) {
+      test(texte.replaceAll(RegExp(r'[\r\n]+'), ' / '), () async {
+        final r = await Ecluse.redact(texte);
+        for (final secret in secrets) {
+          expect(r.maskedText, isNot(contains(secret)), reason: texte);
+        }
+        expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+      });
+    }
+  });
+
   group('témoins : rien ne change hors du contexte', () {
     for (final (texte, motif) in <(String, String)>[
       // Neuf chiffres sous d'autres en-têtes : un nombre ordinaire.
