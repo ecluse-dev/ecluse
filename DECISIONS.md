@@ -2713,3 +2713,5 @@ restent révisables par le mainteneur.
 
 221. **20 décembre, 15 h 15 (décision du pilote, révisable par le mainteneur).** P2-810 fusionnée (#1303) : lecteur `.xlsx` en option, rendu tel qu'affiché. #1302 (P2-820, `RangeError`) touche `ecluse.dart` : elle attend la sonde. Agent A : P2-822 (avertissements lisibles dans la démo).
 
+222. **20 décembre, 16 h 10 (décision du pilote, révisable par le mainteneur).** #1305 (P2-816, lecteur `.ods`) arrêtée à juste titre par l'agent C : la fiche ne prévoyait pas les fichiers nécessaires. Fermée. Fichiers autorisés, critère d'égalité `.xlsx` / `.ods` restreint aux valeurs qui ne dépendent pas de la langue du poste, vignette LibreOffice ni lue ni signalée : précisions dans QUEUE.md. P2-816 reste à l'agent C.
+
