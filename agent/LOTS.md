@@ -5,15 +5,15 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-821, P2-694
+LOT : P2-821, P2-825, P2-694
 VEILLE : oui
 AUTRE LOT (ne pas toucher) : B → P2-672 à P2-676 (packages/ecluse_core/, packages/ecluse_redact/) ; C → P2-681 à P2-683 (packages/ecluse_reference/)
 Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâches « premier client » dans le compte rendu.
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-818, P2-823
-NOTE DU PILOTE (décision 223) : P2-803 est reportée, ne reprends pas #1297. P2-772 et P2-783 restent reportées. Fais P2-818 (#1307).
+LOT : P2-823
+NOTE DU PILOTE (décision 225) : P2-818 est fusionnée. Fais P2-823. P2-772, P2-783 et P2-803 restent reportées.
 NOTE DU PILOTE (décision 191) : P2-753 est reportée, ne reprends pas la PR #1208.
 NOTE DU PILOTE (décision 187) : P2-752 est reportée, ne reprends pas la PR #1198.
 NOTE DU PILOTE (décision 180) : la spec agent/specs/P2-735.md fait foi pour P2-736 à P2-740 (fichiers prévus et « Fini quand » de T1 à T5). Choix D1 : A. Ne reprends aucune des PR fermées #1129, #1137, #1153, #1154, #1155. P2-686 et P2-687 restent bloquées.

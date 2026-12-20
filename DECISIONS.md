@@ -2719,3 +2719,5 @@ restent révisables par le mainteneur.
 
 224. **20 décembre, 17 h 55 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-822 (#1310, avertissements lisibles dans la démo) et P2-820 (#1302, sonde : rien de bloquant ; plus de `RangeError` sur deux établissements voisins). Prochaines familles de P2-793 : agent B, P2-823 (code postal seul sous une ligne de nom, 16,9 %) ; agent C, P2-824 (spec, numéros valides lus sans libellé).
 
+225. **20 décembre, 18 h 50 (décision du pilote, révisable par le mainteneur).** P2-818 fusionnée (#1307, « à arbitrer » : 0 régression, 0 restauration fausse ; sur-masquage des en-têtes « Mobile », « Portable », « GSM » accepté). P2-817 (tableurs dans la démo) est débloquée (choix D4 de la décision 217). Agent A : P2-825 (guide du DPO).
+
