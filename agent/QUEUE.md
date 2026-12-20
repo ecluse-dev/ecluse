@@ -865,7 +865,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-795 | code | Démo et sas : refus lisible du budget dépassé, étape T2 de `agent/specs/P2-791.md` (décision 208) | P2-794 | à faire |
 | P2-796 | doc | LIMITES.md : le budget des nombres dictés, ce qu'il refuse et ce qu'il ne couvre pas, étape T3 de `agent/specs/P2-791.md` (décision 208) | P2-794 | à faire |
 | P2-797 | code | Démo et sas : borne de taille de 500 000 caractères pour tout texte, refus avec motif, la bibliothèque reste sans borne (choix D2 de `agent/specs/P2-791.md`) (décision 208) | P2-791 | à faire |
-| P2-798 | doc | LIMITES.md : dates de naissance dictées en toutes lettres (« née le douze février mille neuf cent… ») encore en clair, P2-772 reportée après deux verdicts « bloquant » ; conseil : dicter la date en chiffres ou relire (décision 208) | P2-768 | à faire |
+| P2-798 | doc | LIMITES.md : dates de naissance dictées en toutes lettres (« née le douze février mille neuf cent… ») encore en clair, P2-772 reportée après deux verdicts « bloquant » ; conseil : dicter la date en chiffres ou relire (décision 208) | P2-768 | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 

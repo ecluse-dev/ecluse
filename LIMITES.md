@@ -34,7 +34,7 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 - **En-têtes, pieds de page, notes et commentaires** de `.docx` et `.odt` activés :
   non lus, signalés par `ignored_parts`. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance) et
   [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
-- **Dictée vocale** : absente. Voir [§ 6](#6-hors-périmètre-v0) et les chiffres de la mesure sur texte dicté synthétique : [Texte dicté, P2-768](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194). Une adresse dictée en toutes lettres est laissée en clair, sans avertissement (0 / 60 couvertes sur la mesure synthétique) : dicter les numéros en chiffres ou relire avant envoi.
+- **Dictée vocale** : absente. Voir [§ 6](#6-hors-périmètre-v0) et les chiffres de la mesure sur texte dicté synthétique : [Texte dicté, P2-768](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194). Une adresse dictée en toutes lettres est laissée en clair, sans avertissement (0 / 60 couvertes sur la mesure synthétique) : dicter les numéros en chiffres ou relire avant envoi. Une date de naissance dictée en toutes lettres aussi (0 / 60) : voir « Date de naissance dictée en toutes lettres » dans [Texte dicté](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194).
 
 ### Ce qu'Écluse ne détecte pas (limites de détection)
 
@@ -5394,6 +5394,27 @@ Limites de la mesure : textes fabriqués, quelques modèles de phrase, aucun aud
 avant envoi et corriger à la main toute adresse qui apparaît en lettres. **Pas de correction prévue à ce jour** : une première tentative
 (P2-783) a été reportée après deux verdicts « bloquant » de la sonde, qui avait trouvé des données voisines (téléphone, e-mail, nom) laissées
 en clair à côté de l'adresse dictée ; aucune date n'est promise.
+
+**Date de naissance dictée en toutes lettres : en clair dans tous les cas, sans avertissement (P2-798, décision 208).** Chemin mesuré :
+`Ecluse.redact(texte)` sans option, c'est-à-dire ce que reçoit le LLM. Mesure P2-768, graine 42, rejouée pour cette section sur `main` à
+`6bbaa53` (`bash bench/mesure_dictee_p2768.sh 42`, famille « dates et adresses », 60 dates) : **0 date sur 60 masquée**, 100 % des
+caractères non blancs de ces dates restent en clair (2 222 sur 2 222), 60 documents sur 60 en ont, et **aucun n'est signalé « à vérifier »**.
+Exemple (inventé) : « patiente née le vingt et un avril mille neuf cent soixante-quatre admission ce matin » ressort **identique** : le jour,
+le mois et l'année partent au LLM. **Ce qui reste masqué** : la même date en chiffres derrière « née le » (« née le 28 12 1961 » : 40 sur 40
+couvertes, 0,0 % en clair, famille « sans ponctuation, chiffres conservés »). Le problème est le jour, le mois ou l'année écrits en lettres,
+pas la date en soi.
+**Forme mixte (mois en lettres, année en chiffres) : non masquée non plus.** Contrôle de P2-798, 7 phrases inventées à la main, même chemin :
+« née le vingt et un avril 1964 » reste en clair, alors que « née le 21 avril 1964 » est masquée (`[DATE_NAISSANCE]`). Ce contrôle est trop petit
+pour donner un taux : il montre seulement que la forme mixte n'est pas lue.
+**Un nom voisin est masqué, la date à côté ne l'est pas** : « Mme Nadia Gauthier née le vingt et un avril mille neuf cent soixante-quatre »
+donne `[NOM] née le vingt et un avril mille neuf cent soixante-quatre`. Sur les 7 phrases du contrôle, le nom, le téléphone en chiffres,
+l'établissement et l'adresse en chiffres voisins sont masqués comme ailleurs ; seule la date en lettres fuit.
+Limites de la mesure : textes fabriqués, un modèle de phrase par contexte, aucun audio ni vraie transcription ; les dates n'ont été essayées
+que derrière « née le » ou « date de naissance » ; un vrai transcripteur peut écrire la date en chiffres, auquel cas elle est couverte comme
+ci-dessus, ou autrement, ce que personne n'a mesuré.
+**Conseil d'usage** : avec la dictée vocale, dicter la date de naissance en chiffres si le transcripteur le permet, ou relire le texte avant
+envoi et corriger à la main toute date qui apparaît en lettres. **Pas de correction prévue à ce jour** : une première tentative (P2-772) a été
+reportée après deux verdicts « bloquant » de la sonde ; aucune date n'est promise.
 
 **« dossier de » + un nom seul en minuscules : non masqué, non signalé (0 / 24).** « dossier de mecier à compléter avant lundi » reste
 intact, que le nom soit mal écrit ou bien écrit : **l'orthographe n'est pas le facteur** (le témoin bien écrit fuit autant, 96 / 120 contre
