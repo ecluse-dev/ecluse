@@ -12,7 +12,7 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-800, P2-803
+LOT : P2-800, P2-803, P2-818
 NOTE DU PILOTE (décision 216) : P2-799 est fusionnée. Fais P2-800, puis P2-803. P2-772 et P2-783 restent reportées.
 NOTE DU PILOTE (décision 191) : P2-753 est reportée, ne reprends pas la PR #1208.
 NOTE DU PILOTE (décision 187) : P2-752 est reportée, ne reprends pas la PR #1198.
@@ -23,7 +23,7 @@ Notes : REPRISE EN PREMIER de la PR #1109 (P2-675) sur sa branche (décision 159
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-813, P2-811, P2-809
+LOT : P2-811, P2-810, P2-816, P2-817
 NOTE DU PILOTE (décision 200) : P2-769 est reportée, ne reprends pas la PR #1232. La spec agent/specs/P2-777.md fait foi pour P2-780 et P2-782 (choix D1 à D4 : A).
 NOTE DU PILOTE (décision 188) : REPRISE EN PREMIER de la PR #1209 (P2-760) sur sa branche : `packages/ecluse_reid/lib/src/pathologie_extraction.dart` et ses tests sont autorisés ; livre le correctif avec le test à compteur d'opérations, l'équivalence des sorties et la garde de couverture. P2-754 est reportée, ne reprends pas la PR #1199.
 VEILLE : non
