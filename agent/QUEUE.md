@@ -5366,3 +5366,10 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - Agent A. Une phrase fixe par type d'avertissement, rédigée pour un soignant, renvoyant à LIMITES.md ; aucun caractère de la valeur avertie dans la page, la console ni le journal ; test sur des textes synthétiques ; essai dans Chromium.
 
+### P2-816, précisions (décision 222)
+
+- Fichiers autorisés en plus de ceux de la spec : `ingest_result.dart` (ajouter `ods` à `IngestFormat`), `xlsx_xml.dart` et `xlsx_extractor.dart` (partager l'analyse XML, le rendu des lignes, le plafond, le budget et le relevé des parties non lues, sans changer le comportement `.xlsx` : ses tests restent verts sans modification), `lib/ecluse_ingest.dart` (documentation).
+- Critère « même texte » de la spec § 7 restreint : égalité exigée pour les dates, booléens, textes, identifiants et nombres affichés en français ; pour les autres nombres, le lecteur rend le texte affiché du `.ods`, et un test le montre.
+- `Thumbnails/thumbnail.png` est une partie connue (image de la première page, déjà lue en texte) : ni lue ni signalée. Toute autre partie inconnue reste signalée.
+- Repartir de `main` sur une branche neuve ; la PR #1305 est fermée.
+
