@@ -279,6 +279,63 @@ Uint8List _mesureeAvantJugee(int traits) {
   ]);
 }
 
+/// Type3 dont le glyphe cite par `/C0` un espace de couleur `[/ICCBased …]`
+/// au profil en P1, qui fait tourner la bibliothèque sans fin si elle
+/// l'ouvre (P2-813) : avec ses propres `/Resources`.
+Uint8List _profilPiege(String glyphe) {
+  final pdf = _Pdf();
+  final z = zlibOctets(List.filled(64, 0));
+  final icc = pdf.ajoute('<< /N 3 $_p1 /Length ${z.length} >>', z);
+  final t3 = pdf.type3(glyphe,
+      ressources: '/ColorSpace << /C0 [/ICCBased $icc 0 R] >>');
+  return _page(pdf, _afficheT3, '', polices: '/T3 $t3 0 R');
+}
+
+/// Type3 dont le glyphe [glyphe] peut afficher [_profond] par la police
+/// /F1, le formulaire /Fm, le motif /M ou l'état /G0 : dans ses propres
+/// `/Resources` si [propres], sinon dans celles de la page (P2-813).
+Uint8List _glyphePiege(String glyphe, {required bool propres}) {
+  final pdf = _Pdf();
+  final f9 = pdf.helvetica();
+  final police = '/Resources << /Font << /F1 $f9 0 R >> >>';
+  final texte = 'BT /F1 500 Tf 0 0 Td ($_profond) Tj ET';
+  final form = pdf.ajouteFlux(
+      '/Type /XObject /Subtype /Form /BBox [0 0 1000 1000] $police', texte);
+  final motif = pdf.ajouteFlux(
+      '/PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 1000 1000] '
+      '/XStep 1000 /YStep 1000 $police',
+      texte);
+  final autres = '/XObject << /Fm $form 0 R >> /Pattern << /M $motif 0 R >> '
+      '/ExtGState << /G0 << /Font [$f9 0 R 500] >> >>';
+  final t3 = pdf.type3(glyphe,
+      ressources: propres ? '/Font << /F1 $f9 0 R >> $autres' : null);
+  return _page(pdf, _afficheT3, propres ? '' : autres, polices: '/T3 $t3 0 R');
+}
+
+/// Glyphes qui affichent [_profond] (P2-813), par écriture. `%T` : le texte.
+final _pieges = {
+  // Les deux pertes sans refus de la mesure P2-806 (§ 4).
+  'EI collé aux données, puis texte':
+      'q 1 0 0 1 0 0 cm BI /W 8 /H 1 /IM true /BPC 1 ID \xffEI Q %T',
+  'nombre collé à Do': 'q /Fm 0Do Q',
+  // Variantes.
+  'EI collé, puis formulaire': 'BI /W 8 /H 1 /IM true /BPC 1 ID \xffEI /Fm Do',
+  'EI collé, puis motif':
+      'BI /W 8 /H 1 /IM true /BPC 1 ID \xffEI /Pattern cs /M scn '
+          '0 0 1000 1000 re f',
+  'EI collé, puis police par gs':
+      'BI /W 8 /H 1 /IM true /BPC 1 ID \xffEI /G0 gs BT ($_profond) Tj ET',
+  'nombre collé à Tf': 'BT /F1 500 0Tf ($_profond) Tj ET',
+  'nombre collé à gs': '/G0 0gs BT ($_profond) Tj ET',
+  'nombre collé à scn': '/Pattern cs /M 0scn 0 0 1000 1000 re f',
+  'nombre collé à sc': '/Pattern cs /M .5sc 0 0 1000 1000 re f',
+  'ID isolé hors image, puis texte': '0 ID \xff %T',
+  'dictionnaire non fermé après le texte': '%T << /A 1',
+  'dictionnaire non fermé avant le texte': '/A << /B %T',
+  'image sans fin après le texte': '%T BI /W 8 /H 1 ID \xff',
+}.map((nom, g) => MapEntry(nom,
+    '1000 0 d0 ${g.replaceAll('%T', 'BT /F1 500 Tf 0 0 Td ($_profond) Tj ET')}'));
+
 /// Ingestion de [pdf] dans ce processus, travail de la mesure compté.
 (String, PdfMeasureWork) _travail(Uint8List pdf) {
   final work = PdfMeasureWork();
@@ -330,6 +387,70 @@ void main() {
         final r = await ingestionComptee(pdf);
         expect(r.verdict, _motif);
         expectTravailBorne(r);
+      });
+    }
+  });
+
+  group('P2-813 : glyphe qui affiche un texte, jamais perdu sans refus', () {
+    for (final MapEntry(key: nom, value: glyphe) in _pieges.entries) {
+      for (final propres in [false, true]) {
+        test('$nom, ${propres ? 'avec' : 'sans'} /Resources', () async {
+          final r = await ingestionComptee(
+              _glyphePiege(glyphe, propres: propres),
+              delai: const Duration(seconds: 10));
+          expect(r.verdict, _motif);
+          expectTravailBorne(r);
+        });
+      }
+    }
+  });
+
+  // La bibliothèque lit le premier opérande de `cs`, quelle que soit la
+  // suite : un prototype de P2-806 qui ne regardait que le dernier laissait
+  // passer un profil qui la fait tourner sans fin.
+  group('P2-813 : profil de couleur piégé cité par un glyphe, refusé', () {
+    for (final glyphe in [
+      '1000 0 d0 /C0 cs 0 0 1 1 re f',
+      '1000 0 d0 /C0 0cs 0 0 1 1 re f',
+      '1000 0 d0 /C0 0 cs 0 0 1 1 re f',
+      '1000 0 d0 /C0 /DeviceRGB cs 0 0 1 1 re f',
+      '1000 0 d0 /C0 0CS 0 0 m 1 1 l S',
+      '1000 0 d0 [/Indexed /C0 1 <000000FFFFFF>] cs 0 sc 0 0 1 1 re f',
+      '1000 0 d0 BI /W 1 /H 1 /BPC 8 /CS /C0 ID abc EI',
+      '1000 0 d0 BI /W 1 /H 1 /BPC 8 /ColorSpace /C0 ID abc EI',
+      '1000 0 d0 BI /W 1 /H 1 /BPC 8 /CS /G /ColorSpace /C0 ID abc EI',
+      '1000 0 d0 BI /W 1 /H 1 /BPC 8 /CS [/I /C0 1 <000000FFFFFF>] ID a EI',
+      '1000 0 d0 BI /W 1 /H 1 /BPC 8 /C#53 /C#30 ID abc EI',
+    ]) {
+      test(glyphe.substring(10), () async {
+        final (code, _) = await ingestionSousDelai(_profilPiege(glyphe));
+        expect(code, pdfRefusalUnsupportedFilter);
+      });
+    }
+  });
+
+  group('P2-813 : ce que cite un glyphe ([glyphCitation])', () {
+    for (final (glyphe, attendu) in [
+      ('1000 0 d0 0 0 m 1000 1000 l S', GlyphCitation.none),
+      ('[1 [2 (a)]] 0 d 0 0 1 1 re f', GlyphCitation.none),
+      ('BI /W 8 /H 1 /IM true ID a EI', GlyphCitation.none),
+      ('BI /W 8 /H 1 /CS /G /F /AHx ID 00> EI', GlyphCitation.none),
+      ('(/F1 12 Tf) pop % /Fm Do', GlyphCitation.none),
+      // Au moindre doute, la marche des ressources est gardée.
+      ('/DeviceRGB cs 1 0 0 sc', GlyphCitation.doubt),
+      ('/Tag BMC EMC', GlyphCitation.doubt),
+      ('/Span << /MCID 0 >> BDC EMC', GlyphCitation.doubt),
+      ('[/Indexed /C0 1 <00>] cs', GlyphCitation.doubt),
+      ('[[/X]] 0 d', GlyphCitation.doubt),
+      ('/Perceptual ri', GlyphCitation.doubt),
+      ('BI /W 8 /H 1 /CS /C0 ID a EI', GlyphCitation.doubt),
+      ('BI /W 8 /H 1 /IM true ID \xffEI', GlyphCitation.doubt),
+      ('/Span /P0 BDC EMC', GlyphCitation.cites),
+      ('/Span /P0 0DP', GlyphCitation.cites),
+      ('/Fm 0Do', GlyphCitation.cites),
+    ]) {
+      test(glyphe, () {
+        expect(glyphCitation(latin1.encode(glyphe)), attendu);
       });
     }
   });
@@ -400,6 +521,29 @@ void main() {
       expect(w.measuredBytes, greaterThan(30000000));
       expect(w.ruleDecodedBytes, 0);
       _auPlusDeuxFoisMain(w);
+    });
+
+    test('P2-813 : un glyphe qui nomme sans citer est relu une fois de plus',
+        () {
+      // Le lexique de P2-498 (une relecture, comme sur `main`), puis le
+      // curseur de la bibliothèque : deux en tout, quel que soit le nombre
+      // de pages et de polices qui partagent le glyphe.
+      const glyphe = '1000 0 d0 BI /W 8 /H 1 /IM true /BPC 1 ID \x55 EI';
+      final pdf = _Pdf();
+      final g = pdf.ajouteFlux('', glyphe);
+      final t3 = pdf.ajoute(_type3ab('/a $g 0 R /b $g 0 R'));
+      final t4 = pdf.ajoute(_type3ab('/a $g 0 R'));
+      final (code, w) = _travail(_pages(pdf, [
+        for (var i = 0; i < 3; i++)
+          (
+            '$_afficheT3 BT /T4 12 Tf 40 500 Td (a) Tj ET',
+            '/T3 $t3 0 R /T4 $t4 0 R'
+          ),
+      ]));
+      expect(code, startsWith('texte:$_phrase'));
+      expect(w.ruleDecodedBytes, 0);
+      expect(w.prefilteredBytes, glyphe.length);
+      expect(w.scannedBytes, 2 * glyphe.length);
     });
 
     test('même glyphe, non jugé : même mesure que jugé', () {
