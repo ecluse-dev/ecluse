@@ -877,12 +877,15 @@ tâches copiées ici sont prises par l'agent.
 | P2-807 | code | Sas : un refus de budget des nombres dictés n'ouvre plus de session et ne fait plus effacer la table de la plus ancienne (constat 1 de `agent/specs/P2-804.md`) (décision 212) | P2-804 | PR ouverte |
 | P2-808 | code | Mod Claude Code : sur une réponse 413 du moteur local, afficher le motif du refus au lieu de « le moteur local n'a pas répondu » (constat 2 de `agent/specs/P2-804.md`) (décision 212) | P2-804 | fusionnée |
 | P2-809 | spec | Lecteurs de tableurs `.xlsx` et `.ods`, en option comme Word et LibreOffice (demande du mainteneur, décision 213) : feuilles masquées, formules et valeurs en cache, dates stockées en nombres, cellules fusionnées, commentaires, noms définis, chaînes partagées, refus avec motif | P2-780 | PR ouverte |
-| P2-810 | code | Lecteurs `.xlsx` et `.ods`, mise en œuvre de la spec P2-809 (décision 213) | P2-809 | à faire |
+| P2-810 | code | Lecteur `.xlsx`, étape T1 de `agent/specs/P2-809.md` (décision 217) | P2-809 | à faire |
 | P2-811 | code | NIR ou IBAN dicté abîmé (clé fausse, mot perdu) : masqué en confiance 0,3 avec un jeton « identifiant », l'avertissement reste ; aussi derrière « code », « digicode », « mot de passe » (choix D1 à D4 du mainteneur sur `agent/specs/P2-801.md`, décision 214) | P2-801 | à faire |
 | P2-812 | doc | LIMITES.md : une suite dictée qui ressemble à un NIR ou un IBAN abîmé est masquée en « identifiant » ; des séries de nombres de soin (glycémies, tensions) peuvent l'être aussi, avec l'avertissement (décision 214) | P2-811 | à faire |
 | P2-813 | code | PDF : fiche de `agent/specs/P2-806.md` : ne plus parcourir les ressources d'une police Type3 dont aucun glyphe ne cite rien (sur-refus dès 9 polices), et refuser au lieu de perdre du texte sur les deux écritures relevées (`EI` collé aux données d'image, `/Fm 0Do` dans une Type3 sans `/Resources`) (décision 215) | P2-806 | PR ouverte |
 | P2-814 | doc | README et guide de la démo à jour des changements du 19 et 20 décembre : formats en option (texte et PDF par défaut), bornes de taille et de nombres dictés, e-mail dicté masqué, renvoi vers LIMITES.md pour la dictée (décision 216) | P2-797 | à faire |
 | P2-815 | code | Page de démo : afficher près de la zone de dépôt les bornes actives (500 000 caractères, budget des nombres dictés) et le motif d'un refus, sans extrait du texte (décision 216) | P2-795 | à faire |
+| P2-816 | code | Lecteur `.ods`, étape T2 de `agent/specs/P2-809.md` (décision 217) | P2-810 | à faire |
+| P2-817 | code | Tableurs dans la démo et les documents, étape T3 de `agent/specs/P2-809.md` (démo : après P2-818, choix D4) (décision 217) | P2-816 | à faire |
+| P2-818 | code | Zéro de tête perdu : sous un en-tête « Téléphone » ou « FINESS », un nombre de 9 ou 8 chiffres qui devient valide avec son zéro est masqué (étape T4 de `agent/specs/P2-809.md`, utile dès maintenant pour les `.csv`) (décision 217) | P2-809 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5340,4 +5343,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-814 (agent A) : ne rien promettre que LIMITES.md ne dise ; chaque chiffre cité renvoie à sa mesure (P2-786, P2-789, P2-791, P2-768). Sous-promettre.
 - P2-815 (agent A) : test de la page sur un refus de taille et un refus de budget synthétiques ; même message fixe que le serveur (P2-795, P2-797) ; essai dans Chromium.
+
+### P2-810, P2-816 à P2-818 (décision 217)
+
+- `agent/specs/P2-809.md` § 7 fait foi pour les fichiers et les « Fini quand ». Choix D1 à D5 pris par le pilote selon la recommandation de la spec, **en attente de confirmation du mainteneur** (demande personnelle, décision 213) : D1 A (contenu masqué non lu, signalé) ; D2 A (dates en `jj/mm/aaaa`) ; D3 B (lu, avertissement en attendant P2-818) ; D4 A (démo activée après P2-818) ; D5 A (formule sans valeur en cache : fichier refusé).
+- P2-810, P2-816 et P2-817 : agent C. P2-818 : agent B, détection, passe par la sonde, après P2-803 (une détection à la fois).
 
