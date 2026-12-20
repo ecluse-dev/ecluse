@@ -516,6 +516,67 @@ final class EtablissementDetector implements EntityDetector {
     }
   }
 
+  /// Sigles de [etablissementKeywords] et de [etablissementTypesDuSoin] (tout en
+  /// capitales, six lettres au plus : « ESAT », « EHPAD », « CH », « MAS »…),
+  /// lus aussi écrits avec la seule initiale capitale (P2-803). « IMPro » n'en
+  /// est pas un.
+  static final List<String> _siglesAInitiale = [
+    for (final k in [...etablissementKeywords, ...etablissementTypesDuSoin])
+      if (k.length <= 6 && RegExp(r'^[A-Z]+$').hasMatch(k)) k,
+  ];
+
+  /// Un sigle écrit « Esat », « Ehpad » : initiale capitale, reste en
+  /// minuscules, isolé.
+  static final RegExp _patternSigleInitiale = RegExp(
+    r'(?<![\wÀ-ÿ])(?:'
+    '${_siglesAInitiale.map((k) => '${k[0]}${k.substring(1).toLowerCase()}').join('|')}'
+    r')(?![\wÀ-ÿ])',
+  );
+
+  /// Sigle à initiale capitale suivi d'un nom propre (« Esat du Val », « Ehpad
+  /// Les Tilleuls ») : lu comme en capitales (P2-803, mesure P2-802 : le nom de
+  /// l'établissement restait en clair dans 619 phrases sur 660, contre 0 sur 660
+  /// avec le sigle en capitales). Le texte est relu avec les seuls sigles mis en
+  /// capitales (même longueur, aucune autre lettre touchée) : mêmes motifs,
+  /// mêmes gardes que pour « ESAT du Val », donc le même résultat. Les entités
+  /// rendues sont celles qui commencent à un de ces sigles ; leur valeur est
+  /// relue dans [text] (jamais réécrite, règle 3). Règle qui AJOUTE : rien de
+  /// ce que [deja] couvre n'est repris, et la fusion finale de
+  /// `Ecluse._avecEtablissementsAjoutes` ne retient que les caractères qu'aucun
+  /// autre détecteur ne masque (« Esat Kaya », lu comme un nom par
+  /// `NameDetector`, reste un nom). Liste propre à ce détecteur, jamais lue par
+  /// `NameDetector` (leçon de P2-454).
+  static Iterable<DetectedEntity> _siglesInitiale(
+      String text, List<DetectedEntity> deja) sync* {
+    final debuts = <int>{};
+    final copie = StringBuffer();
+    var curseur = 0;
+    for (final m in _patternSigleInitiale.allMatches(text)) {
+      copie
+        ..write(text.substring(curseur, m.start))
+        ..write(m.group(0)!.toUpperCase());
+      curseur = m.end;
+      debuts.add(m.start);
+    }
+    if (debuts.isEmpty) return;
+    copie.write(text.substring(curseur));
+    final lue = copie.toString();
+    // Majuscules ASCII seulement : la copie garde les positions du texte.
+    if (lue.length != text.length) return;
+    for (final e
+        in const EtablissementDetector(lectureAjoutee: true).detect(lue)) {
+      if (!debuts.contains(e.start)) continue;
+      if (deja.any((d) => d.start < e.end && e.start < d.end)) continue;
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: e.start,
+        end: e.end,
+        value: text.substring(e.start, e.end),
+        confidence: e.confidence,
+      );
+    }
+  }
+
   /// Vrai si [nom] (mot-clé compris) est un type en toutes lettres suivi
   /// seulement de mots génériques. Ne lit que la forme, jamais n'imprime la
   /// valeur.
@@ -1354,6 +1415,7 @@ final class EtablissementDetector implements EntityDetector {
     if (lectureAjoutee) {
       results.addAll(_typesSansSigle(text, results));
       results.addAll(_typesCapitales(text, results));
+      results.addAll(_siglesInitiale(text, results));
       _ajouteEnReunissant(text, results, _typesEntreEt(text).toList());
       results.sort((a, b) => a.start - b.start);
     }
