@@ -869,7 +869,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-799 | code | Nom d'un seul mot derrière « dossier de » (proposition 1 de `agent/specs/P2-793.md` : 5,3 % des dossiers en capitales, 60 / 60 phrases ciblées) (décision 209) | P2-793 | à faire |
 | P2-800 | code | Nom de trois mots à majuscule initiale derrière « dossier de » (proposition 2 de `agent/specs/P2-793.md` : le troisième mot reste en clair, 60 / 60) (décision 209) | P2-799 | à faire |
 | P2-801 | spec | NIR ou IBAN dicté abîmé (clé fausse, mot perdu), averti sans être masqué (796 / 2 420 NIR) : masquer en confiance basse, signaler seulement ou refuser le texte (proposition 3 de `agent/specs/P2-793.md`) (décision 209) | P2-793 | PR ouverte |
-| P2-802 | mesure | Établissement de type « Esat du Val » laissé en clair après un nom derrière « dossier de » (§ 6 b de `agent/specs/P2-793.md`) : fréquence sur les corpus de dossiers, cause, fiche proposée (décision 209) | P2-793 | à faire |
+| P2-802 | mesure | Établissement de type « Esat du Val » laissé en clair après un nom derrière « dossier de » (§ 6 b de `agent/specs/P2-793.md`) : fréquence sur les corpus de dossiers, cause, fiche proposée (décision 209) | P2-793 | fusionnée |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
