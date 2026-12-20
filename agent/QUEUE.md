@@ -870,6 +870,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-800 | code | Nom de trois mots à majuscule initiale derrière « dossier de » (proposition 2 de `agent/specs/P2-793.md` : le troisième mot reste en clair, 60 / 60) (décision 209) | P2-799 | à faire |
 | P2-801 | spec | NIR ou IBAN dicté abîmé (clé fausse, mot perdu), averti sans être masqué (796 / 2 420 NIR) : masquer en confiance basse, signaler seulement ou refuser le texte (proposition 3 de `agent/specs/P2-793.md`) (décision 209) | P2-793 | PR ouverte |
 | P2-802 | mesure | Établissement de type « Esat du Val » laissé en clair après un nom derrière « dossier de » (§ 6 b de `agent/specs/P2-793.md`) : fréquence sur les corpus de dossiers, cause, fiche proposée (décision 209) | P2-793 | fusionnée |
+| P2-803 | code | Sigle d'établissement à initiale capitale suivi d'un nom propre (« Esat du Val », « Ehpad les Tilleuls ») masqué comme en capitales (fiche du § 5 de `agent/specs/P2-802.md` : 619 / 660 en clair) (décision 210) | P2-800 | à faire |
+| P2-804 | mesure | Audit de fuites des refus de la démo et du sas après P2-795 et P2-797 (budget des nombres dictés, taille) : message, journal, réponse HTTP, console (décision 210) | P2-795 | à faire |
+| P2-805 | doc | LIMITES.md : un sigle d'établissement écrit avec une seule capitale (« Esat du Val ») reste en clair (P2-802), en attendant P2-803 ; conseil : écrire le sigle en capitales ou relire (décision 210) | P2-802 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5293,4 +5296,10 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-801 (agent C) : spec d'une page dans `agent/specs/P2-801.md`, « Fini quand » de la proposition 3. Principe 0 : sur-masquer est accepté, une fuite jamais ; un refus du texte doit porter un motif (règle 4). Choix au mainteneur en fin de spec, avec recommandation.
 - P2-802 (agent C) : rapporter, ne rien corriger. Dire si une règle existante devrait le couvrir et pourquoi elle ne le fait pas.
 - P2-686 : la famille F2 n'apparaît plus sur `main` (P2-793) ; elle reste en file, à ne pas reprendre sans nouvelle mesure.
+
+### P2-803 à P2-805 (décision 210)
+
+- P2-803 (agent B, après P2-800, une détection à la fois) : fichiers prévus, règle additive et « Fini quand » au § 5 de `agent/specs/P2-802.md`, qui font foi. Passe par la sonde. Un prénom homonyme (« Esat Kaya ») reste typé `nom`.
+- P2-804 (agent C, skill `revue-fuites`) : textes synthétiques qui dépassent le budget ou la taille, avec un nom et un NIR générés ; aucun ne doit apparaître dans une voie de sortie. Rapporter, ne rien corriger.
+- P2-805 (agent A) : chiffres repris de P2-802 (graines 42 et 43). Retirer la mention quand P2-803 sera fusionnée.
 
