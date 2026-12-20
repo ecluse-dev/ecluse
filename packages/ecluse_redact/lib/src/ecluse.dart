@@ -22,6 +22,7 @@ import 'heuristics/name_detector.dart';
 import 'heuristics/casse.dart';
 import 'heuristics/minuscules_recapitalise_detector.dart';
 import 'heuristics/nom_minuscules_detector.dart';
+import 'heuristics/telephone_date_ocr_detector.dart';
 import 'heuristics/telephone_detector.dart';
 import 'heuristics/zero_de_tete_detector.dart';
 import 'coupures_de_nom.dart';
@@ -392,8 +393,13 @@ abstract final class Ecluse {
         text, avecEmails, const ZeroDeTeteDetector().detect(text), (e) => e);
     // P2-811 : en dernier, les suites dictées que rien n'a reconnues ne
     // complètent elles aussi que ce qui reste en clair.
-    return _avecEtablissementsAjoutes(
+    final avecSuites = _avecEtablissementsAjoutes(
         text, avecZero, _suitesAbimees(text, avecZero), (e) => e);
+    // P2-826 : un téléphone ou une date de naissance lu avec une lettre d'OCR
+    // (« O6 39 98 … », « l2/O3/1950 ») se lit sur le texte d'origine et ne
+    // complète, lui aussi, que ce qui reste en clair.
+    return _avecEtablissementsAjoutes(text, avecSuites,
+        const TelephoneDateOcrDetector().detect(text), (e) => e);
   }
 
   static Future<List<DetectedEntity>> _detecterAvantExtension(
