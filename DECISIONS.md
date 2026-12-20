@@ -2687,3 +2687,5 @@ restent révisables par le mainteneur.
     - #1275 (P2-799, nom d'un mot derrière « dossier de ») : premier verdict « bloquant » (11 régressions derrière une élision : « l'entretien avec », « d'entretien avec », « jusqu'à la demande de »). Reprise demandée à l'agent B sur la même PR.
     - Fusionnées : P2-796 (#1278), P2-805 (#1279), P2-804 (#1280, aucune fuite dans les refus). Constats de P2-804 : agent C, P2-807 (sas, refus de budget et tables effacées) ; agent A, P2-808 (mod, motif d'un 413).
 
+213. **20 décembre, 8 h 05 (mainteneur).** Le choix D2 de la décision 200 est révisé : les lecteurs `.xlsx` et `.ods` seront écrits, à la demande du mainteneur. Ils restent en option, désactivés par défaut comme Word et LibreOffice (décisions 197 et 200) ; le texte et le PDF restent les seuls formats lus par défaut. Spec d'abord (P2-809, agent C), puis le code (P2-810).
+

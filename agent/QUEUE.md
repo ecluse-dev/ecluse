@@ -876,6 +876,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-806 | mesure | PDF : rejouer sur `main` le sur-refus de P2-484 (police Type3 sans `/Resources`, page plate à 9 polices Type3) et dire s'il existe une correction sans perte silencieuse (décision 94 : la tentative #845 bouclait et perdait du texte) (décision 211) | P2-466 | à faire |
 | P2-807 | code | Sas : un refus de budget des nombres dictés n'ouvre plus de session et ne fait plus effacer la table de la plus ancienne (constat 1 de `agent/specs/P2-804.md`) (décision 212) | P2-804 | à faire |
 | P2-808 | code | Mod Claude Code : sur une réponse 413 du moteur local, afficher le motif du refus au lieu de « le moteur local n'a pas répondu » (constat 2 de `agent/specs/P2-804.md`) (décision 212) | P2-804 | à faire |
+| P2-809 | spec | Lecteurs de tableurs `.xlsx` et `.ods`, en option comme Word et LibreOffice (demande du mainteneur, décision 213) : feuilles masquées, formules et valeurs en cache, dates stockées en nombres, cellules fusionnées, commentaires, noms définis, chaînes partagées, refus avec motif | P2-780 | à faire |
+| P2-810 | code | Lecteurs `.xlsx` et `.ods`, mise en œuvre de la spec P2-809 (décision 213) | P2-809 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5314,4 +5316,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-807 (agent C) : tâche proposée par `agent/specs/P2-804.md`, qui fait foi pour les fichiers. Test d'abord : 65 refus de budget à la suite ne font perdre aucune table existante ; un refus de taille et un refus de budget laissent le même nombre de sessions. Aucun contenu du texte refusé dans la session, le journal ou la réponse.
 - P2-808 (agent A) : tâche proposée par `agent/specs/P2-804.md`. Fini quand un 413 affiche un message fixe qui dit pourquoi (taille ou nombres dictés), sans extrait du texte, testé sur une réponse 413 synthétique.
+
+### P2-809 et P2-810 (décision 213)
+
+- P2-809 (agent C) : spec dans `agent/specs/P2-809.md`. Partir des lecteurs `.docx` et `.odt` existants (archive, XML, garde de taille et de profondeur, refus d'un XML coupé : P2-787). Pour chaque piège d'un tableur, dire s'il est lu, refusé avec motif ou signalé ; règle 4 : jamais de contenu ignoré en silence (une feuille masquée, un commentaire ou une valeur de formule non lus sont refusés ou signalés). Format désactivé par défaut, activé par le même paramètre que Word et LibreOffice (décision 200, D4). Ordre de lecture rendu au moteur (feuille, ligne, colonne) et effet sur la restauration. Aucune dépendance nouvelle sans le dire en § « Décisions au mainteneur ». Tâches `code` découpées avec leur « Fini quand ».
+- P2-810 (agent C) : selon la spec, une fois ses décisions tranchées. Tableurs synthétiques générés (seed explicite), aucun fichier réel.
 
