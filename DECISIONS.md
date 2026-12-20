@@ -2689,3 +2689,9 @@ restent révisables par le mainteneur.
 
 213. **20 décembre, 8 h 05 (mainteneur).** Le choix D2 de la décision 200 est révisé : les lecteurs `.xlsx` et `.ods` seront écrits, à la demande du mainteneur. Ils restent en option, désactivés par défaut comme Word et LibreOffice (décisions 197 et 200) ; le texte et le PDF restent les seuls formats lus par défaut. Spec d'abord (P2-809, agent C), puis le code (P2-810).
 
+214. **20 décembre, 8 h 08 (mainteneur).**
+    1. Spec P2-801 (NIR ou IBAN dicté abîmé), qui révise le point 4 du 23 novembre : D1 masquer et garder l'avertissement (un identifiant en clair, même abîmé, reste une fuite : principe 0) ; D2 tout ce qui est signalé aujourd'hui ; D3 masquer aussi derrière « code », « digicode », « mot de passe » (un digicode ou un mot de passe est lui-même un secret ; le sur-masquage est accepté, la fuite d'un NIR annoncé par « code » ne l'est pas ; mesurer les phrases touchées dans la PR) ; D4 jeton « identifiant », sans deviner NIR ou IBAN. Le coût sur les séries de nombres de soin (232 / 420 au pire) est accepté : l'avertissement reste, et LIMITES.md doit le dire. Mise en œuvre : P2-811 (C), P2-812 (A).
+    2. Bornes de traitement (décision 208) : D1 à D5 confirmés. L'isolat du moteur (D4) est à revoir avant tout serveur partagé entre plusieurs utilisateurs.
+    3. Formats (décision 200) : D1 et D3 confirmés ; D2 révisé par la décision 213 (lecteurs `.xlsx` et `.ods` en option). D4 : « protégée par une clé », sens à préciser par le mainteneur ; en attendant, le paramètre d'activation reste tel quel.
+    4. Tâches humaines gardées par le mainteneur : P2-642, P2-633, P2-636, P2-625, épinglage de l'action de CI.
+
