@@ -2721,3 +2721,8 @@ restent révisables par le mainteneur.
 
 225. **20 décembre, 18 h 50 (décision du pilote, révisable par le mainteneur).** P2-818 fusionnée (#1307, « à arbitrer » : 0 régression, 0 restauration fausse ; sur-masquage des en-têtes « Mobile », « Portable », « GSM » accepté). P2-817 (tableurs dans la démo) est débloquée (choix D4 de la décision 217). Agent A : P2-825 (guide du DPO).
 
+226. **20 décembre, 19 h 50 (décision du pilote, révisable par le mainteneur).**
+    - Fusionnées : P2-821 (#1313), P2-817 (#1315 : la démo lit les tableurs), spec P2-824 (#1314).
+    - P2-824 : écrits en chiffres, les FINESS, RPPS et SIREN sans libellé sont déjà masqués ; seuls ceux écrits avec une lettre d'OCR (« O » pour 0, « l » pour 1) fuient (720 / 720). Les masquer (option W) révise le point 3 du 23 novembre : **D1 à D3 restent au mainteneur**.
+    - Fuite voisine, plus grave, qui ne révise aucune règle : téléphone et date de naissance avec une lettre d'OCR partent en clair même derrière leur libellé (500 / 500 par forme). Ordre recommandé par la spec (D4 A), appliqué : agent B, P2-826 ; agent A, P2-827 (LIMITES.md).
+
