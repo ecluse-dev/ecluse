@@ -188,6 +188,13 @@ const _glyphes = {
       'BI /W 8 /H 1 /IM true /BPC 1 ID \x55 EI Q',
 };
 
+/// Glyphes sains qui portent un nom : au plus un espace de couleur à ouvrir.
+const _douteux = [
+  '1000 0 d0 /DeviceRGB cs 1 0 0 sc 0 0 1 1 re f',
+  '1000 0 d0 /Tag BMC 0 0 1 1 re f EMC',
+  '1000 0 d0 BI /W 1 /H 1 /BPC 8 /CS [/I /G 1 <00FF>] ID a EI',
+];
+
 /// Police Type3 d'un glyphe `a`, de dictionnaire `/Resources` [ressources]
 /// (absent si `null`).
 int _t3(_Pdf pdf, String glyphe, {String? ressources}) {
@@ -374,7 +381,9 @@ int _formulaire(_Pdf pdf, String contenu, String ressources) => pdf.ajouteFlux(
     t3Cite.add(cite);
     final glyphe = cite
         ? citantes[r.nextInt(citantes.length)]
-        : _glyphes.values.elementAt(r.nextInt(2));
+        : r.nextInt(4) == 0
+            ? _douteux[r.nextInt(_douteux.length)]
+            : _glyphes.values.elementAt(r.nextInt(2));
     t3Objets.add(glyphe);
   }
   // Ressources des Type3 : absentes, vides ou celles du document.
@@ -382,11 +391,15 @@ int _formulaire(_Pdf pdf, String contenu, String ressources) => pdf.ajouteFlux(
     for (var i = 0; i < nT3; i++)
       const ['', '/Resources << >>', 'PARTAGEES'][r.nextInt(3)]
   ];
+  // Une fois sur quatre, chaque contenu cite le suivant : longues chaînes.
+  final chaine = r.nextInt(4) == 0;
   final cites = <List<int>>[], polices = <List<int>>[];
   final contenus = <String>[];
   for (var i = 0; i < n; i++) {
     final suivants = [for (var j = i + 1; j < n; j++) j]..shuffle(r);
-    final c = suivants.take(i == 0 ? 1 + r.nextInt(3) : r.nextInt(3)).toList();
+    final c = chaine && i + 1 < n
+        ? [i + 1]
+        : suivants.take(i == 0 ? 1 + r.nextInt(3) : r.nextInt(3)).toList();
     final t = [
       for (var j = 0; j < nT3; j++)
         if (r.nextInt(3) == 0) j
@@ -619,7 +632,7 @@ void main() {
       }
       // Le tirage couvre les deux issues.
       expect(lus, greaterThan(300));
-      if (citations) expect(refuses, greaterThan(100));
+      expect(refuses, greaterThan(citations ? 100 : 10));
     });
   }
 }

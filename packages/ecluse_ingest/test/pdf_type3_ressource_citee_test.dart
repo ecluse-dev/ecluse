@@ -208,11 +208,12 @@ String _type3ab(String charProcs, [String ressources = '']) => '<< /Type /Font '
     '/Encoding << /Type /Encoding /Differences [97 /a /b] >> '
     '/FirstChar 97 /LastChar 98 /Widths [1000 1000] $ressources >>';
 
-/// Trait dans un contenu marqué. Son nom laisse un doute ([GlyphCitation]) :
-/// les `/Resources` de la police sont parcourues comme avant P2-813, ce que
-/// les témoins de coût ci-dessous veulent mesurer. Sans ce nom, une police
-/// citée par elles seules n'est plus mesurée.
-const _traitDouteux = '1000 0 d0 /Trait BMC 0 0 m 1000 1000 l S EMC';
+/// Glyphe vide, au filtre inconnu, donc illisible pour la mesure : la police
+/// qui le porte garde la marche entière de ses `/Resources`, ce que les
+/// témoins de coût ci-dessous veulent mesurer. Sans lui, depuis P2-813, une
+/// police citée par elles seules n'est plus mesurée.
+int _illisible(_Pdf pdf) =>
+    pdf.ajoute('<< /Filter /Inconnu /Length 0 >>', const []);
 
 /// Témoins de coût (sonde sur #859). La page affiche le glyphe `a` d'une
 /// Type3 ; un glyphe `b` **jamais dessiné**, de [traits] traits en Flate,
@@ -221,18 +222,22 @@ const _traitDouteux = '1000 0 d0 /Trait BMC 0 0 m 1000 1000 l S EMC';
 /// - si [jugee], par cette Type3 elle-même, nommée dans le contenu : la
 ///   règle P2-498 le juge ;
 /// - sinon, par une seconde Type3 citée seulement par les `/Resources` de la
-///   première : mesuré comme sur `main` (marche prudente), jamais jugé.
-Uint8List _glypheNonDessine(int traits, {required bool jugee}) {
+///   première : mesuré comme sur `main` (marche prudente), jamais jugé. Sans
+///   [marcheEntiere], aucun glyphe de la première ne cite rien : pas mesuré
+///   du tout (P2-813).
+Uint8List _glypheNonDessine(int traits,
+    {required bool jugee, bool marcheEntiere = true}) {
   final pdf = _Pdf();
-  final trait = pdf.ajouteFlux('', _traitDouteux);
+  final trait = pdf.ajouteFlux('', '1000 0 d0 0 0 m 1000 1000 l S');
   final gros = _gros(pdf, traits);
   final int t3;
   if (jugee) {
     t3 = pdf.ajoute(_type3ab('/a $trait 0 R /b $gros 0 R'));
   } else {
     final t4 = pdf.ajoute(_type3ab('/a $trait 0 R /b $gros 0 R'));
-    t3 = pdf.ajoute(
-        _type3ab('/a $trait 0 R', '/Resources << /Font << /T4 $t4 0 R >> >>'));
+    final b = marcheEntiere ? '/b ${_illisible(pdf)} 0 R' : '';
+    t3 = pdf.ajoute(_type3ab(
+        '/a $trait 0 R $b', '/Resources << /Font << /T4 $t4 0 R >> >>'));
   }
   return _page(pdf, _afficheT3, '', polices: '/T3 $t3 0 R');
 }
@@ -277,10 +282,10 @@ Uint8List _quatrePagesType3Distinctes(int traits) {
 /// la page 1, sont jugées sur la page 2.
 Uint8List _mesureeAvantJugee(int traits) {
   final pdf = _Pdf();
-  final trait = pdf.ajouteFlux('', _traitDouteux);
+  final trait = pdf.ajouteFlux('', '1000 0 d0 0 0 m 1000 1000 l S');
   final t4 = pdf.ajoute(_type3ab('/a $trait 0 R /b ${_gros(pdf, traits)} 0 R'));
-  final t3 = pdf.ajoute(
-      _type3ab('/a $trait 0 R', '/Resources << /Font << /T4 $t4 0 R >> >>'));
+  final t3 = pdf.ajoute(_type3ab('/a $trait 0 R /b ${_illisible(pdf)} 0 R',
+      '/Resources << /Font << /T4 $t4 0 R >> >>'));
   return _pages(pdf, [
     (_afficheT3, '/T3 $t3 0 R'),
     ('BT /T4 12 Tf 40 600 Td (a) Tj ET', '/T4 $t4 0 R'),
@@ -340,6 +345,8 @@ final _pieges = {
   'ID isolé hors image, puis texte': '0 ID \xff %T',
   'dictionnaire non fermé après le texte': '%T << /A 1',
   'dictionnaire non fermé avant le texte': '/A << /B %T',
+  'tableau non fermé avant le texte': '[ /A 0%T',
+  'tableau non fermé, nombre collé à Do': '[ /Fm 0Do',
   'image sans fin après le texte': '%T BI /W 8 /H 1 ID \xff',
 }.map((nom, g) => MapEntry(nom,
     '1000 0 d0 ${g.replaceAll('%T', 'BT /F1 500 Tf 0 0 Td ($_profond) Tj ET')}'));
@@ -444,15 +451,17 @@ void main() {
       ('BI /W 8 /H 1 /IM true ID a EI', GlyphCitation.none),
       ('BI /W 8 /H 1 /CS /G /F /AHx ID 00> EI', GlyphCitation.none),
       ('(/F1 12 Tf) pop % /Fm Do', GlyphCitation.none),
-      // Au moindre doute, la marche des ressources est gardée.
-      ('/DeviceRGB cs 1 0 0 sc', GlyphCitation.doubt),
-      ('/Tag BMC EMC', GlyphCitation.doubt),
-      ('/Span << /MCID 0 >> BDC EMC', GlyphCitation.doubt),
-      ('[/Indexed /C0 1 <00>] cs', GlyphCitation.doubt),
-      ('[[/X]] 0 d', GlyphCitation.doubt),
-      ('/Perceptual ri', GlyphCitation.doubt),
-      ('BI /W 8 /H 1 /CS /C0 ID a EI', GlyphCitation.doubt),
-      ('BI /W 8 /H 1 /IM true ID \xffEI', GlyphCitation.doubt),
+      // Un nom, même sans objet : les espaces de couleur sont mesurés.
+      ('/DeviceRGB cs 1 0 0 sc', GlyphCitation.colors),
+      ('/Tag BMC EMC', GlyphCitation.colors),
+      ('/Span << /MCID 0 >> BDC EMC', GlyphCitation.colors),
+      ('[/Indexed /C0 1 <00>] cs', GlyphCitation.colors),
+      ('[[/X]] 0 d', GlyphCitation.colors),
+      ('/Perceptual ri', GlyphCitation.colors),
+      ('BI /W 8 /H 1 /CS /C0 ID a EI', GlyphCitation.colors),
+      ('BI /W 8 /H 1 /IM true ID \xffEI', GlyphCitation.colors),
+      ('[ 1 2', GlyphCitation.colors),
+      ('[ /Fm 0Do', GlyphCitation.cites),
       ('/Span /P0 BDC EMC', GlyphCitation.cites),
       ('/Span /P0 0DP', GlyphCitation.cites),
       ('/Fm 0Do', GlyphCitation.cites),
@@ -561,6 +570,13 @@ void main() {
       expect(code, startsWith('texte:$_phrase'));
       expect(w.measuredBytes, jugee.measuredBytes);
       _auPlusDeuxFoisMain(w);
+    });
+
+    test('P2-813 : même glyphe, police que rien ne cite : pas mesuré', () {
+      final (code, w) = _travail(
+          _glypheNonDessine(traits, jugee: false, marcheEntiere: false));
+      expect(code, startsWith('texte:$_phrase'));
+      expect(w.measuredBytes, lessThan(1000));
     });
 
     test('quatre pages, une Type3 distincte par page', () {
