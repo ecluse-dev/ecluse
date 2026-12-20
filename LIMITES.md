@@ -1166,6 +1166,33 @@ de dossier réel : douze gabarits et des listes fixes, un IC95 par type de l'ord
 La mesure compte ce qui est avalé ; elle ne dit pas si c'est gênant pour le LLM, et elle
 n'étudie pas où couper l'empan. Reproduction : `bash bench/mesure_empan_etablissement_recit.sh 42`.
 
+**Sigle d'établissement écrit avec une seule capitale (« Esat du Val ») : le nom reste en clair (P2-802, décision 209 ; écrit par P2-805).** Chemin mesuré :
+`Ecluse.redact(texte)` sans option, c'est-à-dire ce que reçoit le LLM ; textes synthétiques, `bench/mesure_sigle_initiale.py` (33 sigles × 5 phrases × 4 tirages =
+660 phrases par écriture). Mesure de P2-802, **rejouée pour cette section sur `main` à `710281e`** (graines 42 et 43, mêmes résultats). « En clair » = au moins une
+lettre du mot distinctif du nom (« Val ») n'est pas masquée.
+
+| Écriture du sigle | Graine 42 | Graine 43 |
+|---|---|---|
+| « ESAT du Val » (capitales) | 0 / 660 | 0 / 660 |
+| **« Esat du Val » (initiale seule)** | **619 / 660** | **623 / 660** |
+| « esat du val » dans un texte par ailleurs normal | 622 / 660 | 628 / 660 |
+| tout le texte en minuscules | 369 / 660 | 369 / 660 |
+
+Exemple (inventé, rejoué) : « Dossier de Marie Vasseur, accompagnée à l'ESAT du Val depuis mars. » donne `Dossier de [NOM_1], accompagnée à l'[ETABLISSEMENT_1] depuis mars.`,
+mais « … accompagnée à l'Esat du Val depuis mars. » donne `Dossier de [NOM_1], accompagnée à l'Esat du Val depuis mars.` : le nom de l'établissement part au LLM, **sans
+avertissement**. Pareil pour « Mme Vasseur est suivie à l'Ehpad Horizon. » (en clair) contre « …l'EHPAD Horizon. » (masqué). La personne nommée à côté est masquée dans les deux cas.
+- **Ce n'est pas propre à « Esat »** : les 33 sigles essayés (Ehpad, Itep, Ssiad, Sessad, Savs…) se comportent de même. Les types écrits en toutes lettres avec
+  une initiale (« Foyer du Val », « Clinique », « Résidence ») sont, eux, masqués.
+- **Cause** (P2-802, vérifiée sur une copie jetable) : la règle d'établissement respecte la casse, et ses listes n'écrivent les sigles qu'en capitales.
+- **Gravité** : un nom d'établissement n'est pas un identifiant direct, mais il réduit beaucoup le nombre de personnes possibles, surtout avec un nom ou une commune à côté.
+- **Fréquence dans de vrais textes : inconnue.** Aucun des 5 955 documents des corpus de dossiers (graine 42) ne nomme un établissement : ce zéro ne dit rien, le banc ne
+  pouvait pas voir ce défaut.
+- **Réserves** : cinq modèles de phrase et 16 noms fictifs, sigles à poids égal : c'est un pire cas de forme, pas un taux. Le sigle en minuscules dans un texte normal et le
+  texte tout en minuscules ne sont pas corrigés par la fiche proposée et n'ont pas été mesurés plus loin.
+- **Conseil d'usage** : écrire le sigle en capitales (« ESAT », « EHPAD »), ou relire le texte avant envoi et masquer à la main tout nom d'établissement écrit « Esat », « Ehpad »…
+- **Correction** : une règle additive est proposée (P2-803, agent B, après P2-800, soumise à la sonde) ; **elle n'est pas fusionnée au moment d'écrire, aucune date n'est
+  promise**. Retirer cette mention quand elle le sera.
+
 **Types d'établissement en capitales suivis d'un mot (P2-537, chiffré par P2-542, #918).** Sur
 `main`, chemin **`Ecluse.redact`** sans option, graine 42, au moins 20 témoins synthétiques par
 type et par famille. Faux positif = au moins un empan sur un témoin **sans nom** (« CENTRE
