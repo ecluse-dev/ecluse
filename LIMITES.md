@@ -883,39 +883,6 @@ pour un format inconnu : le rapport DPO ne distingue donc pas les deux cas.
 Les limites de `.docx` et `.odt` décrites plus bas valent quand ces formats sont activés.
 Test : `formats_en_option_test.dart`.
 
-### Tableurs en option, `.xlsx` et `.ods` (P2-810, P2-816, P2-817)
-
-`.xlsx` et `.ods` suivent la même règle, avec leur propre ensemble, `formatsTableurs` : activer
-`formatsBureautiques` ne les active pas. La démo les active. `.xls`, `.xlsm`, `.xlsb`, `.xltx` et
-`.ots` sont toujours refusés (`format_non_traite`). Le lecteur rend les valeurs **affichées**, une
-ligne par ligne du tableau. Il ne réécrit jamais le classeur.
-
-| Dans le classeur | Ce que fait Écluse |
-|---|---|
-| Feuille, ligne, colonne ou case masquée, ligne filtrée | non lue, signalée (`contenu_masque_non_lu`) |
-| Commentaire, graphique, lien, nom défini, en-tête, tableau croisé | non lu, signalé (`ignored_parts`) |
-| Formule | seul son dernier résultat enregistré est lu, signalée (`formules_non_extraites`) ; sans résultat enregistré, fichier refusé (`valeur_formule_absente`) |
-| Pourcentage, monnaie, format conditionnel | valeur brute, signalée (`formats_non_appliques`) |
-| Nombre de plus de 15 chiffres | déjà arrondi par le tableur, signalé (`nombres_arrondis`) : un identifiant ainsi abîmé peut rester en clair |
-| Nombre de 8 ou 9 chiffres | signalé (`zeros_de_tete_peut_etre_perdus`) : un téléphone ou un FINESS a peut-être perdu son zéro |
-
-**Ce qui peut rester en clair :**
-
-- **Un zéro de tête perdu, hors d'une colonne reconnue.** « 612345678 » est masqué sous un en-tête de
-  téléphone, huit chiffres à clé juste sous un en-tête FINESS (P2-818). Sous un autre en-tête, ou
-  sans en-tête, la valeur peut partir en clair.
-- **Un tableau sans ligne d'en-tête.** Mesure de la spec P2-809 (100 tableaux synthétiques, graine 42,
-  `Ecluse.redact`) : 500 dates de naissance sur 500 et 34 noms sur 500 en clair sans en-tête, 0 avec.
-- **Une valeur cachée par le format `"";"";"";""` dans un `.xlsx`.** Elle est lue comme une valeur
-  visible, sans le signalement des cases masquées (essai du 20 décembre 2026). Celle que cache le
-  format `;;;` ne l'est pas. LibreOffice écrit la première forme quand il convertit la seconde. Le
-  texte lu passe par la détection, mais l'utilisateur ignore qu'il part.
-
-**Mesuré** : les mêmes 100 tableaux écrits en `.xlsx` et en `.ods` ne laissent aucune valeur en clair
-sur 500 dans chacune des sept colonnes d'identité. **Non vérifié** : aucun fichier écrit par Excel ou
-Google Sheets n'a été essayé, seulement des classeurs fabriqués par les tests, `openpyxl` et
-LibreOffice.
-
 **PDF.** Un PDF n'est accepté que si Écluse peut affirmer que **tout son
 contenu informatif est du texte lu** ; sinon le document entier est refusé,
 avec un motif stable (`IngestRefused.code`) :
@@ -986,6 +953,39 @@ reconnaissance manuscrite introduirait des erreurs de lecture qui feraient
 échouer silencieusement la validation structurelle : un chiffre mal reconnu
 dans un NIR le fait rejeter comme invalide — et donc **fuir en clair**.
 C'est une posture assumée, pas une limite technique temporaire.
+
+### Tableurs en option, `.xlsx` et `.ods` (P2-810, P2-816, P2-817)
+
+`.xlsx` et `.ods` suivent la même règle, avec leur propre ensemble, `formatsTableurs` : activer
+`formatsBureautiques` ne les active pas. La démo les active. `.xls`, `.xlsm`, `.xlsb`, `.xltx` et
+`.ots` sont toujours refusés (`format_non_traite`). Le lecteur rend les valeurs **affichées**, une
+ligne par ligne du tableau. Il ne réécrit jamais le classeur.
+
+| Dans le classeur | Ce que fait Écluse |
+|---|---|
+| Feuille, ligne, colonne ou case masquée, ligne filtrée | non lue, signalée (`contenu_masque_non_lu`) |
+| Commentaire, graphique, lien, nom défini, en-tête, tableau croisé | non lu, signalé (`ignored_parts`) |
+| Formule | seul son dernier résultat enregistré est lu, signalée (`formules_non_extraites`) ; sans résultat enregistré, fichier refusé (`valeur_formule_absente`) |
+| Pourcentage, monnaie, format conditionnel | valeur brute, signalée (`formats_non_appliques`) |
+| Nombre de plus de 15 chiffres | déjà arrondi par le tableur, signalé (`nombres_arrondis`) : un identifiant ainsi abîmé peut rester en clair |
+| Nombre de 8 ou 9 chiffres | signalé (`zeros_de_tete_peut_etre_perdus`) : un téléphone ou un FINESS a peut-être perdu son zéro |
+
+**Ce qui peut rester en clair :**
+
+- **Un zéro de tête perdu, hors d'une colonne reconnue.** « 612345678 » est masqué sous un en-tête de
+  téléphone, huit chiffres à clé juste sous un en-tête FINESS (P2-818). Sous un autre en-tête, ou
+  sans en-tête, la valeur peut partir en clair.
+- **Un tableau sans ligne d'en-tête.** Mesure de la spec P2-809 (100 tableaux synthétiques, graine 42,
+  `Ecluse.redact`) : 500 dates de naissance sur 500 et 34 noms sur 500 en clair sans en-tête, 0 avec.
+- **Une valeur cachée par le format `"";"";"";""` dans un `.xlsx`.** Elle est lue comme une valeur
+  visible, sans le signalement des cases masquées (essai du 20 décembre 2026). Celle que cache le
+  format `;;;` ne l'est pas. LibreOffice écrit la première forme quand il convertit la seconde. Le
+  texte lu passe par la détection, mais l'utilisateur ignore qu'il part.
+
+**Mesuré** : les mêmes 100 tableaux écrits en `.xlsx` et en `.ods` ne laissent aucune valeur en clair
+sur 500 dans chacune des sept colonnes d'identité. **Non vérifié** : aucun fichier écrit par Excel ou
+Google Sheets n'a été essayé, seulement des classeurs fabriqués par les tests, `openpyxl` et
+LibreOffice.
 
 ### Intégrité des archives `.docx` et `.odt` (P2-27)
 
