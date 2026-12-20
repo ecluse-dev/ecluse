@@ -8,8 +8,8 @@ import 'package:test/test.dart';
 import 'hote_test_utils.dart';
 
 /// P2-775 (constat 5 de la revue P2-773) : un fichier dont le texte extrait
-/// dépasse ce que l'envoi accepte (corps JSON de 2 Mio) est refusé dès le
-/// dépôt, par un message fixe qui donne la limite. Avant, un `.txt` de 2,5 Mo
+/// dépasse ce que l'envoi accepte (500 000 caractères depuis P2-797, et un
+/// corps JSON de 2 Mio) est refusé dès le dépôt, par un message fixe qui donne la limite. Avant, un `.txt` de 2,5 Mo
 /// était accepté au dépôt puis refusé (413) à l'aperçu. Données synthétiques.
 final class _Echo implements LlmClient {
   @override
@@ -56,25 +56,31 @@ void main() {
       () async {
     final r = await depose('gros.txt', 'Ligne de texte synthétique. ' * 90000);
     expect(r['text'], isNull);
-    expect(r['error'], contains('2 Mio'));
+    expect(r['error'], contains('500 000 caractères'));
     expect(r['error'], isNot(contains('synthétique')));
     expect(refus(), hasLength(1));
     expect(refus().single['reason'], 'too_large');
   });
 
-  test('la taille se mesure en JSON : des retours à la ligne comptent double',
-      () async {
-    // 1,2 million de caractères seulement, mais 2,4 Mo une fois échappés.
-    final r = await depose('lignes.txt', '\n' * 1200000);
-    expect(r['text'], isNull);
-    expect(r['error'], contains('2 Mio'));
+  test('la borne compte des caractères, pas des octets de JSON', () async {
+    // 499 999 retours à la ligne pèsent le double une fois échappés, mais
+    // restent sous la borne. Le plafond de 2 Mio du corps n'est plus
+    // atteignable par un .txt : il faudrait plus de 4 octets par caractère.
+    final r = await depose('lignes.txt', 'a${'\n' * 499999}');
+    expect(r['error'], isNull);
+    expect((r['text'] as String).length, 500000);
   });
 
-  test('un texte juste sous le plafond reste lu', () async {
-    final r = await depose('limite.txt', 'a' * (2 * 1024 * 1024 - 20 * 1024));
-    expect(r['error'], isNull);
-    expect((r['text'] as String).length, 2 * 1024 * 1024 - 20 * 1024);
+  test('500 000 caractères sont lus, 500 001 sont refusés (P2-797)', () async {
+    final lu = await depose('limite.txt', 'a' * 500000);
+    expect(lu['error'], isNull);
+    expect((lu['text'] as String).length, 500000);
     expect(refus(), isEmpty);
+
+    final r = await depose('limite.txt', 'a' * 500001);
+    expect(r['text'], isNull);
+    expect(r['error'], contains('500 000 caractères'));
+    expect(refus().single['reason'], 'too_large');
   });
 
   test('un compte rendu ordinaire reste lu', () async {

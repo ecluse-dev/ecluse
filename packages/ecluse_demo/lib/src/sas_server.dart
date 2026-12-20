@@ -4,7 +4,13 @@ import 'dart:io';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:shelf/shelf.dart';
 
-import 'server.dart' show hoteAutorise, origineAutorisee, readBoundedBody;
+import 'server.dart'
+    show
+        hoteAutorise,
+        maxCaracteresTexte,
+        messageTexteTropLong,
+        origineAutorisee,
+        readBoundedBody;
 
 /// Jeton typé tel que produit par `Ecluse.redact` : `[NOM_1]`, `[NIR_2]`…, ou
 /// variante d'écriture d'un nom `[NOM_1.2]` (P2-400, groupe 3).
@@ -306,6 +312,12 @@ Handler buildSasHandler({SasStore? store}) {
     }
 
     if (path == 'v1/redact') {
+      // Avant `sessionFor` : un refus ne crée ni n'évince aucune session. La
+      // restauration ne lance pas le moteur, elle n'a pas cette borne.
+      if (text.length > maxCaracteresTexte) {
+        stdout.writeln('Écluse sas : texte trop long, prompt refusé.');
+        return Response(413, body: messageTexteTropLong);
+      }
       try {
         final out = await sessions.sessionFor(session).redact(text);
         stdout.writeln('Écluse sas : texte masqué (${out.entities} entités).');
