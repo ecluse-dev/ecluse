@@ -128,6 +128,28 @@ abstract final class Ecluse {
         typesFaibles: _typesFaibles,
       );
 
+  /// Budget des nombres dictés (P2-794), pour son test seulement.
+  static int get budgetNombresDictesPourTest => _kBudgetUnites;
+
+  /// Unités du budget des nombres dictés que [detect] consomme sur [text], pour
+  /// les tests et les mesures seulement : un nombre, sans chronomètre.
+  static Future<int> unitesNombresDictesPourTest(
+    String text, {
+    List<Detector>? detectors,
+    PrenomsInsee? prenomsInsee,
+  }) async {
+    final budget = _BudgetDictes();
+    await _detecter(
+        text,
+        _Etat(),
+        detectors,
+        _supplementaires(null, prenomsInsee, detectors == null),
+        const {},
+        null,
+        budget);
+    return budget.unites;
+  }
+
   // `IdentifiantCleInvalideDetector` (P2-188) n'est volontairement **pas**
   // dans cette liste : contrairement aux autres détecteurs, il doit lire le
   // texte d'origine, jamais la vue de détection (`_vueDeDetection`). Cette
@@ -214,6 +236,11 @@ abstract final class Ecluse {
   /// l'autre, la sortie est exactement celle d'avant ; elle est sans effet sur
   /// des [detectors] fournis, jamais modifiés. Une date inexistante lève
   /// [ArgumentError].
+  ///
+  /// **Nombres dictés** (P2-794) : un texte qui demande trop de travail pour
+  /// lire ses nombres écrits en toutes lettres est refusé en entier par
+  /// [TexteTropLourdException], avant tout masquage ; [dossier] et [journal]
+  /// restent intacts. [detect] et `Apercu.propose` la lèvent aussi.
   static Future<RedactResult> redact(
     String text, {
     List<Detector>? detectors,
@@ -336,14 +363,18 @@ abstract final class Ecluse {
     List<Detector> supplementaires = const [],
     Set<String> formesVerbales = const {},
     ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
   ]) async {
     // P2-737 : l'extension d'un nom d'un mot (spec P2-735) se calcule sur le
     // RÉSULTAT FINAL, additive par construction. Aucun contexte n'est actif :
     // la liste rendue est celle de `main`, sans copie.
     final entites = extensionNomAdditive(
       text,
-      await _detecterAvantExtension(text, etat, detectors, supplementaires,
-          formesVerbales, dateDeReference),
+      // P2-794 : un seul budget de nombres dictés pour toutes les relectures.
+      await runZoned(
+          () => _detecterAvantExtension(text, etat, detectors, supplementaires,
+              formesVerbales, dateDeReference),
+          zoneValues: {_cleBudgetDictes: budget ?? _BudgetDictes()}),
     );
     if (detectors != null) return entites;
     // P2-776 : un e-mail dicté ne complète que ce qui reste en clair. Les noms
@@ -510,6 +541,7 @@ abstract final class Ecluse {
       if (cle.isEmpty && fausse.isEmpty) return ents;
       return _avecCleInvalide(resolveOverlaps([...ents, ...fausse]), cle);
     },
+        budget: Zone.current[_cleBudgetDictes] as _BudgetDictes,
         // P2-790 : jamais avec les détecteurs de l'application, dont Écluse ne
         // sait pas quels types ils produisent.
         filtre: detectors == null
