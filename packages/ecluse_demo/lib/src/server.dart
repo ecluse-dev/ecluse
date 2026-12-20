@@ -149,6 +149,16 @@ Future<Response?> _refusSiTropLong(
   return _errorResponse(413, messageTexteTropLong);
 }
 
+/// Refus (413) journalisé d'un texte ou d'une consigne qui dépasse le budget
+/// des nombres dictés (P2-795). Connu seulement pendant la détection, donc
+/// avant tout appel au LLM : sans ce cas, la page affichait « Erreur interne »
+/// et le refus manquait au dossier de preuve.
+Future<Response> _refusTropLourd(RedactService redactService) async {
+  stdout.writeln('Écluse démo : requête refusée (trop de nombres dictés).');
+  await redactService.journaliseRefusSansLecture(motif: AuditReason.tooLarge);
+  return _errorResponse(413, TexteTropLourdException.message);
+}
+
 /// [_readJsonObject] pour une requête qui porte un texte : un corps au-delà du
 /// plafond est lui aussi un texte refusé, donc journalisé.
 Future<Object> _readCorpsTexte(
@@ -487,6 +497,8 @@ Future<Response> _handleProcess(
     return _jsonResponse({'error': 'Aperçu refusé : ${error.message}'});
   } on DossierFermeException {
     return _jsonResponse({'error': 'Aperçu refusé : dossier fermé.'});
+  } on TexteTropLourdException {
+    return _refusTropLourd(redactService);
   }
 }
 
@@ -629,6 +641,8 @@ Future<Response> _handleApercu(
     });
   } on LlmError catch (error) {
     return _jsonResponse({'error': error.message});
+  } on TexteTropLourdException {
+    return _refusTropLourd(redactService);
   }
 }
 
