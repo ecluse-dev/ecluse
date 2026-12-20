@@ -866,6 +866,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-796 | doc | LIMITES.md : le budget des nombres dictés, ce qu'il refuse et ce qu'il ne couvre pas, étape T3 de `agent/specs/P2-791.md` (décision 208) | P2-794 | à faire |
 | P2-797 | code | Démo et sas : borne de taille de 500 000 caractères pour tout texte, refus avec motif, la bibliothèque reste sans borne (choix D2 de `agent/specs/P2-791.md`) (décision 208) | P2-791 | fusionnée |
 | P2-798 | doc | LIMITES.md : dates de naissance dictées en toutes lettres (« née le douze février mille neuf cent… ») encore en clair, P2-772 reportée après deux verdicts « bloquant » ; conseil : dicter la date en chiffres ou relire (décision 208) | P2-768 | PR ouverte |
+| P2-799 | code | Nom d'un seul mot derrière « dossier de » (proposition 1 de `agent/specs/P2-793.md` : 5,3 % des dossiers en capitales, 60 / 60 phrases ciblées) (décision 209) | P2-793 | à faire |
+| P2-800 | code | Nom de trois mots à majuscule initiale derrière « dossier de » (proposition 2 de `agent/specs/P2-793.md` : le troisième mot reste en clair, 60 / 60) (décision 209) | P2-799 | à faire |
+| P2-801 | spec | NIR ou IBAN dicté abîmé (clé fausse, mot perdu), averti sans être masqué (796 / 2 420 NIR) : masquer en confiance basse, signaler seulement ou refuser le texte (proposition 3 de `agent/specs/P2-793.md`) (décision 209) | P2-793 | à faire |
+| P2-802 | mesure | Établissement de type « Esat du Val » laissé en clair après un nom derrière « dossier de » (§ 6 b de `agent/specs/P2-793.md`) : fréquence sur les corpus de dossiers, cause, fiche proposée (décision 209) | P2-793 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5282,4 +5286,11 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-794 à P2-796 : fichiers prévus et « Fini quand » de T1, T2 et T3 dans `agent/specs/P2-791.md` § 6, qui font foi. Choix D1 B, D3 10 M, D4 pas d'isolat pour l'instant, D5 budget non réglable (décision 208). P2-794 est de la détection : la PR passe par la sonde. P2-794 et P2-795 à l'agent C, P2-796 à l'agent A.
 - P2-797 (agent C ; `server.dart`, `sas_server.dart`, tests) : fini quand un texte de 500 001 caractères est refusé avec un message fixe sans extrait, journalisé, et qu'un texte de 500 000 passe ; aucune borne ajoutée à `ecluse_redact`.
 - P2-798 (agent A) : chiffre repris de P2-768 (famille dates dictées), commande et seed citées ; ne pas promettre de date de correction.
+
+### P2-799 à P2-802 (décision 209)
+
+- P2-799 et P2-800 (agent B, une détection à la fois, décision 69) : fichiers prévus et « Fini quand » au § 6 de `agent/specs/P2-793.md`, qui font foi. Chacune passe par la sonde. Aucun patronyme INSEE démasqué (décision 136).
+- P2-801 (agent C) : spec d'une page dans `agent/specs/P2-801.md`, « Fini quand » de la proposition 3. Principe 0 : sur-masquer est accepté, une fuite jamais ; un refus du texte doit porter un motif (règle 4). Choix au mainteneur en fin de spec, avec recommandation.
+- P2-802 (agent C) : rapporter, ne rien corriger. Dire si une règle existante devrait le couvrir et pourquoi elle ne le fait pas.
+- P2-686 : la famille F2 n'apparaît plus sur `main` (P2-793) ; elle reste en file, à ne pas reprendre sans nouvelle mesure.
 

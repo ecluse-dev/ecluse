@@ -2674,3 +2674,5 @@ restent révisables par le mainteneur.
     - Spec P2-791 fusionnée (#1264) : P2-790 ne suffit pas, un texte construit de 50 pages occupe encore le moteur 38 s. Choix pris par le pilote selon les recommandations, révisables : D1 B (budget de travail des nombres dictés, refus du texte entier au-delà) ; D2 oui, borne de taille de 500 000 caractères dans la démo et le sas seulement ; D3 10 M d'unités ; D4 pas d'isolat pour l'instant (démo locale, une personne) ; D5 budget non réglable. Mise en œuvre : P2-794, P2-795, P2-797 (C), P2-796 (A).
     - Agent B : P2-793 seule.
 
+209. **20 décembre, 4 h 15 (décision du pilote, révisable par le mainteneur).** P2-793 fusionnée (#1270) : la dépendance à P2-772 (reportée) est levée, comme l'agent B l'a lu. Corpus seed 42 : 0 document en clair. Agent B : P2-799 puis P2-800 (noms derrière « dossier de »). Agent C : P2-801 (spec, valeur dictée abîmée) et P2-802 (mesure, établissement en clair). P2-686 gardée en file : sa famille ne fuit plus sur `main`.
+
