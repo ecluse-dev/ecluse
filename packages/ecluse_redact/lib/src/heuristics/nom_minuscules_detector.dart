@@ -507,8 +507,16 @@ final class NomMinusculesDetector implements EntityDetector {
   }
 
   /// Le mot d'indice [i] suit-il l'un des [_contextesDeNom], mots contigus ?
+  ///
+  /// [elision] : accepte aussi un contexte dont le premier mot porte une
+  /// élision (« l'entretien avec »). Réservé à la règle du mot seul : les règles
+  /// à deux mots et « prénom + mot » restent exactement comme avant P2-799,
+  /// sinon elles prenaient « nom + mot suivant » et cassaient le masque que
+  /// la base posait sur le reste du nom ou sur l'établissement (sonde, décision
+  /// 212 : « l'entretien avec ferrandou clinique mirabeau »).
   static bool _apresContexteDeNom(List<RegExpMatch> mots, int i,
-      bool Function(int, int, {bool pointAdmis}) contigu) {
+      bool Function(int, int, {bool pointAdmis}) contigu,
+      {bool elision = false}) {
     for (final contexte in _contextesDeNom) {
       final n = contexte.length;
       if (i < n) continue;
@@ -520,7 +528,8 @@ final class NomMinusculesDetector implements EntityDetector {
         // reconnu (7 / 397 documents en clair, dossiers en capitales).
         final lu = mots[i - n + k].group(0)!;
         ok = (lu == contexte[k] ||
-                (k == 0 &&
+                (elision &&
+                    k == 0 &&
                     (lu.endsWith("'${contexte[k]}") ||
                         lu.endsWith('’${contexte[k]}')))) &&
             (k == 0 || contigu(i - n + k - 1, i - n + k));
@@ -800,7 +809,7 @@ final class NomMinusculesDetector implements EntityDetector {
       // (« dossier de presse » y est). Aucun mot du fichier INSEE n'est
       // démasqué : la règle n'ajoute que des masques.
       if (!ordinaire &&
-          _apresContexteDeNom(mots, i, contigu) &&
+          _apresContexteDeNom(mots, i, contigu, elision: true) &&
           _motPleinSeul(mot) &&
           !_motsDeDossier.contains(_plie(mot)) &&
           !_complementsSeuls.contains(_plie(mot)) &&

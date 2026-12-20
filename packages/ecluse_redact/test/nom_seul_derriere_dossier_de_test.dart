@@ -32,6 +32,42 @@ void main() {
     }
   });
 
+  // Décision 212 : derrière une élision, la règle du mot seul ne doit rien
+  // retirer au masque que la base posait sur le reste du nom ou sur
+  // l'établissement (11 régressions de la sonde, PR #1275).
+  group('élision : le reste du nom et l’établissement restent masqués', () {
+    for (final (texte, restes) in <(String, List<String>)>[
+      (
+        "L'ENTRETIEN AVEC BOULANGER ÉPOUSE LAMBERT, 25000 BESANÇON.",
+        ['LAMBERT', 'BOULANGER']
+      ),
+      ("L'ENTRETIEN AVEC FERRANDOU CHEVRIER JULIEN.", ['JULIEN', 'CHEVRIER']),
+      ("L'ENTRETIEN AVEC ROUSSEAU PERROT JULIEN.", ['JULIEN', 'PERROT']),
+      (
+        "COMPTE RENDU D'ENTRETIEN AVEC FERRANDOU CHEVRIER JULIEN.",
+        ['JULIEN', 'CHEVRIER']
+      ),
+      (
+        "lors de l'entretien avec rousseau marie claude dupont.",
+        ['dupont', 'marie']
+      ),
+      ("JUSQU'À LA DEMANDE DE ROUSSEAU ÉPOUSE LAMBERT.", ['LAMBERT']),
+      ("l'entretien avec ferrandou clinique mirabeau.", ['mirabeau']),
+      ("l'entretien avec ferrandou ehpad bellevue.", ['bellevue']),
+      ("l'entretien avec ferrandou foyer mirabeau, hier.", ['mirabeau']),
+      ("l'entretien avec ferrandou hôpital mirabeau.", ['mirabeau']),
+      ("L'ENTRETIEN AVEC FERRANDOU HÔPITAL MIRABEAU.", ['MIRABEAU']),
+    ]) {
+      test(texte, () async {
+        final r = await masque(texte);
+        for (final reste in restes) {
+          expect(r.maskedText, isNot(contains(reste)), reason: texte);
+        }
+        expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+      });
+    }
+  });
+
   group('compléments de dossier et mots outils : rien de masqué', () {
     for (final texte in [
       'dossier de bilan.',
