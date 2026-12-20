@@ -2715,3 +2715,5 @@ restent révisables par le mainteneur.
 
 222. **20 décembre, 16 h 10 (décision du pilote, révisable par le mainteneur).** #1305 (P2-816, lecteur `.ods`) arrêtée à juste titre par l'agent C : la fiche ne prévoyait pas les fichiers nécessaires. Fermée. Fichiers autorisés, critère d'égalité `.xlsx` / `.ods` restreint aux valeurs qui ne dépendent pas de la langue du poste, vignette LibreOffice ni lue ni signalée : précisions dans QUEUE.md. P2-816 reste à l'agent C.
 
+223. **20 décembre, 17 h (décision du pilote, révisable par le mainteneur).** #1297 (P2-803, sigle d'établissement à initiale capitale) fermée, P2-803 reportée : second verdict « bloquant » (928 régressions en phrases courtes, 15 en tirage aléatoire : un prénom sort en clair quand « Prénom Nom » est suivi d'un tel sigle sans virgule). La limite reste écrite dans LIMITES.md (P2-805). P2-816 fusionnée (#1308, lecteur `.ods` en option). Agent B : P2-818 (#1307, en attente de la sonde).
+
