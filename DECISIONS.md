@@ -2742,3 +2742,7 @@ restent révisables par le mainteneur.
     5. Premier usage du point 4 : spec P2-824, D1 W (masquer un FINESS, RPPS ou SIREN à clé juste lu avec une lettre d'OCR, sans libellé, avec l'avertissement), D2 A (même jeton qu'en chiffres), D3 A (libellé toujours obligatoire pour un numéro dicté). Révise le point 3 du 23 novembre. Tâche : P2-837.
     6. Tâches de départ : P2-832 à P2-834 (D), P2-835 (E), P2-836 (F). P2-830 passe à l'agent E.
 
+
+232. **21 décembre, 0 h 25 (mainteneur).** Les agents D, E, F et la seconde sonde passent de Fable 5.2 à Sonnet 5.5 (le même modèle que A et B). Le mainteneur accepte la réduction de coût.
+
+233. **21 décembre, 0 h 25 (mainteneur).** Le plafond de PR ouvertes passe de 6 à 12 dans CLAUDE.md. En attendant que le mainteneur fasse la modification, le plafond effectif reste à 12 par dérogation dans les tâches planifiées de D, E et F, et à 6 pour A, B et C.
