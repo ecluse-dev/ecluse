@@ -12,8 +12,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-803, P2-818
-NOTE DU PILOTE (décision 220) : reprends d'abord la PR #1297 (P2-803) : premier verdict « bloquant ». Un nom de personne collé au sigle par « - » ou « ’ », ou qui suit l'établissement après une espace insécable, doit rester masqué comme sur la base. Test d'abord sur les cas de la sonde ; garde de couverture à 0 moins masqué. Puis P2-818. P2-772 et P2-783 restent reportées.
+LOT : P2-818
+NOTE DU PILOTE (décision 223) : P2-803 est reportée, ne reprends pas #1297. P2-772 et P2-783 restent reportées. Fais P2-818 (#1307).
 NOTE DU PILOTE (décision 191) : P2-753 est reportée, ne reprends pas la PR #1208.
 NOTE DU PILOTE (décision 187) : P2-752 est reportée, ne reprends pas la PR #1198.
 NOTE DU PILOTE (décision 180) : la spec agent/specs/P2-735.md fait foi pour P2-736 à P2-740 (fichiers prévus et « Fini quand » de T1 à T5). Choix D1 : A. Ne reprends aucune des PR fermées #1129, #1137, #1153, #1154, #1155. P2-686 et P2-687 restent bloquées.
@@ -23,8 +23,7 @@ Notes : REPRISE EN PREMIER de la PR #1109 (P2-675) sur sa branche (décision 159
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-820, P2-816, P2-817
-NOTE DU PILOTE (décision 222) : pour P2-816, lis les précisions de la décision 222 en bas de QUEUE.md ; repars de main sur une branche neuve, #1305 est fermée.
+LOT : P2-820, P2-817
 NOTE DU PILOTE (décision 200) : P2-769 est reportée, ne reprends pas la PR #1232. La spec agent/specs/P2-777.md fait foi pour P2-780 et P2-782 (choix D1 à D4 : A).
 NOTE DU PILOTE (décision 188) : REPRISE EN PREMIER de la PR #1209 (P2-760) sur sa branche : `packages/ecluse_reid/lib/src/pathologie_extraction.dart` et ses tests sont autorisés ; livre le correctif avec le test à compteur d'opérations, l'équivalence des sorties et la garde de couverture. P2-754 est reportée, ne reprends pas la PR #1199.
 VEILLE : non
