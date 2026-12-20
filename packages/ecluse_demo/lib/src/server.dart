@@ -855,6 +855,9 @@ const Map<String, String> _codesAvertissementIngestion = {
   'formats_non_appliques': 'formats_non_appliques',
   'nombres_arrondis': 'nombres_arrondis',
   'zeros_de_tete_peut_etre_perdus': 'zeros_perdus',
+  // Nom de feuille remplacé par « Feuille n » (P2-829) : le paramètre est un
+  // compte, jamais un nom ; il n'est pas recopié.
+  'noms_de_feuilles_non_transmis': 'noms_de_feuilles_non_transmis',
 };
 
 const String _codeAvertissementInconnu = 'autre_non_lu';
@@ -874,6 +877,7 @@ const List<String> codesAvertissementIngestionConnus = [
   'formats_non_appliques',
   'nombres_arrondis',
   'zeros_perdus',
+  'noms_de_feuilles_non_transmis',
   _codeAvertissementInconnu,
 ];
 

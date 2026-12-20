@@ -126,6 +126,7 @@ IngestResult _lis(_Parties parties, int maxCaracteres) {
       if (aucuneValeur) 'empty',
       ...contexte.avertissements,
       if (contexte.masquees > 0) '$avertContenuMasque:${contexte.masquees}',
+      if (contexte.avertissementNoms case final a?) a,
     ],
   );
 }
