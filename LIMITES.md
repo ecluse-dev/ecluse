@@ -5463,6 +5463,41 @@ transcription ; la mesure compte les mots masqués, pas leur effet sur la répon
 impasse… », le masque de nom en minuscules **absorbe les mots qui suivent** (« appelez le zéro », « habite cent » disparaissent dans
 `[NOM_1]`) : sur-masquage, et le reste du numéro ou de l'adresse dicté reste en clair. À mesurer avant d'en tirer une conséquence.
 
+**Budget des nombres dictés : un texte trop coûteux est refusé en entier (P2-794, décision 208 ; écrit par P2-796).** Chemin concerné :
+`Ecluse.redact`, `Ecluse.detect` et `Apercu.propose` (donc ce que reçoit le LLM). Lire des nombres écrits en toutes lettres (« zéro six
+soixante… ») coûte cher : sans borne, un texte de 50 pages (212 682 caractères) construit exprès occupait le moteur 28,7 s (« contournement »)
+ou 11,6 s (phrase répétée) sur `main` (PR #1269), et la démo ne répondait plus à personne pendant ce temps (spec `agent/specs/P2-791.md`, § 2). Depuis P2-794, le moteur
+compte son travail : une unité par caractère d'une lecture, 12 par caractère relu par tous les détecteurs, et refuse au-delà de **10 millions d'unités**.
+- **Ce que le refus fait.** Le texte **entier** est refusé, avant tout masquage : `TexteTropLourdException`, au message fixe (« Texte refusé : il contient
+  trop de nombres dictés en lettres pour être vérifié en entier. Rien n'a été envoyé… »), sans extrait, sans position ni nombre tiré du texte. Rien n'est
+  masqué en partie, le dossier et le journal restent intacts (testé). Une application qui n'attrape pas cette exception n'envoie rien, mais affiche une erreur
+  non prévue.
+- **Pourquoi pas un délai.** Le budget compte le travail, pas les secondes : le même texte reçoit le même verdict sur toute machine et à toute heure.
+  Il n'est **pas réglable** par l'application (un réglage trop haut rouvrirait le problème sans le dire).
+- **Ce qui est refusé, chiffres de la PR #1269** (textes synthétiques de 50 pages, graine 42, une passe, 2 cœurs) : le texte construit et le contournement,
+  en 4,6 à 5,0 s ; les téléphones dictés du banc **plus un seul nom** (« Souleymane Aubry »), en 6,2 s, alors que les mêmes téléphones sans ce nom (9,2 M
+  d'unités) sont lus. Ce dernier cas montre que la limite réelle est plus basse que sur le papier : un nom peut faire relire tout le document, ce qui
+  multiplie le coût par 2 (prénom de l'INSEE, établissement en minuscules), 3 (« DE LA DE PORTABLE ») et 6 en cumulant. D'après la PR (calculé, non
+  mesuré) : environ 200 pages de dictée ordinaire passent sans relecture, 100 avec un facteur 2, 33 avec un facteur 6 ; environ 25 pages de numéros
+  dictés par paires seuls (92 unités par caractère), 12 avec un facteur 2.
+- **Ce qui n'est pas refusé à tort, sur ce qui a été essayé** : 0 refus sur les 8 250 textes courts de P2-768 (le plus coûteux : 19 034 unités), sorties
+  identiques à `main` octet pour octet ; 0 refus et 0 document moins masqué sur la garde de couverture de #1269 (75 jeux, 501 470 documents identiques).
+- **Avec vos propres `detectors`**, le filtre est coupé : chaque lecture est relue en entier et la limite arrive plus tôt (écrit dans le README du paquet).
+- **Ce que le budget ne couvre pas.**
+  - **Un texte long sans nombre dicté** : il ne consomme aucune unité. D'après la spec (calculé, pas rejoué ici), 2 millions de caractères écrits prennent
+    environ 28 s ; la démo accepte 2 Mio et le sas 8 Mio. Borner la taille est à la charge de l'application ; une borne de 500 000 caractères pour la démo et
+    le sas est une tâche distincte (P2-797), **non fusionnée au moment d'écrire**.
+  - **Le reste du moteur** : le budget borne les nombres dictés, pas toutes les règles. Le pire texte possible n'est pas connu ; les deux textes hostiles
+    viennent d'une phrase choisie et d'une sonde au hasard, un texte pire existe peut-être.
+  - **Plusieurs requêtes à la fois** : le budget borne chaque requête, pas leur somme. Une requête qui s'approche de la limite occupe encore le moteur
+    quelques secondes, et la démo et le sas ne l'isolent pas des autres (décision D4 : pas d'isolat pour l'instant, la démo est locale).
+  - **De vraies transcriptions** : aucune n'a été essayée, seulement des textes synthétiques.
+- **Démo et sas, à la date de cette section.** Le message fixe ci-dessus n'est **pas encore affiché** : la démo répond « Erreur interne du serveur de démo. »
+  (500) et le sas « Échec du masquage. » (500, prompt bloqué). Dans les deux cas rien n'est envoyé au LLM et rien n'est journalisé comme texte masqué.
+  Le message lisible est l'objet de P2-795 (en revue, non fusionnée au moment d'écrire) : retirer cette phrase à sa fusion.
+- **Conseil d'usage** : écrire les numéros en chiffres, ou envoyer un document en plusieurs parties coupées entre deux paragraphes. Un texte refusé
+  n'est jamais masqué en partie : rien ne part.
+
 **Formats de fichier : seuls le texte et le PDF à texte natif sont lus par défaut (P2-780).** Un texte transcrit déposé en `.txt`, `.md`, `.csv`, `.tsv`,
 `.json`, `.html`/`.htm`, `.xml` ou `.pdf` à texte natif est lu sans réglage. Un `.docx` ou un `.odt` est **refusé** (`format_non_active`, sans lire ses octets) tant que
 l'application n'a pas activé `formatsBureautiques` ; le serveur de démo lancé par `bin/serve.dart` les active. `.xlsx` et `.ods` sont refusés dans tous les cas : aucun
