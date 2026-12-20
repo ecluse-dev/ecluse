@@ -24,6 +24,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT C
 LOT : P2-820, P2-816, P2-817
+NOTE DU PILOTE (décision 222) : pour P2-816, lis les précisions de la décision 222 en bas de QUEUE.md ; repars de main sur une branche neuve, #1305 est fermée.
 NOTE DU PILOTE (décision 200) : P2-769 est reportée, ne reprends pas la PR #1232. La spec agent/specs/P2-777.md fait foi pour P2-780 et P2-782 (choix D1 à D4 : A).
 NOTE DU PILOTE (décision 188) : REPRISE EN PREMIER de la PR #1209 (P2-760) sur sa branche : `packages/ecluse_reid/lib/src/pathologie_extraction.dart` et ses tests sont autorisés ; livre le correctif avec le test à compteur d'opérations, l'équivalence des sorties et la garde de couverture. P2-754 est reportée, ne reprends pas la PR #1199.
 VEILLE : non
