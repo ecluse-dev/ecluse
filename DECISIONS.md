@@ -2732,3 +2732,5 @@ restent révisables par le mainteneur.
 
 229. **20 décembre, 22 h 40 (décision du pilote, révisable par le mainteneur).** P2-823 fusionnée (#1320, « à arbitrer » : 0 régression, 0 restauration fausse, critères de la fiche tenus ; sur-masquage autour des annonces accepté). Agent A : P2-831 (classeur d'exemple pour la démo).
 
+230. **20 décembre, 23 h 30 (décision du pilote, révisable par le mainteneur).** #1323 (P2-829) arrêtée à juste titre : l'avertissement exigé touche la démo (lot A). Fermée ; l'agent C est autorisé à toucher les trois points de la démo nécessaires (précisions dans QUEUE.md). Mesure du correctif : nom de feuille dans le texte lu, 400 / 400 avant, 0 / 400 après. P2-828 notée fusionnée.
+

@@ -895,7 +895,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-825 | doc | Guide du DPO à jour : formats en option activés par l'installateur seul (décision 218), bornes de taille et de nombres dictés, tableurs, avertissements de la démo ; liste de ce que le DPO vérifie à l'installation (décision 225) | P2-818 | fusionnée |
 | P2-826 | code | Téléphone et date de naissance lus avec une lettre d'OCR (« O6 39 98 … », « l2/O3/1950 ») masqués derrière leur libellé et dans « né le », « joindre … au » (§ 5 de `agent/specs/P2-824.md` : 500 / 500 en clair par forme) (décision 226) | P2-824 | à faire |
 | P2-827 | doc | LIMITES.md : un téléphone, une date de naissance ou un numéro FINESS, RPPS ou SIREN écrit avec une lettre à la place d'un chiffre (« O » pour 0, « l » pour 1, fréquent après OCR) reste en clair, même derrière son libellé pour les deux premiers (P2-824) ; conseil : relire un texte issu d'OCR (décision 226) | P2-824 | à faire |
-| P2-828 | mesure | Audit de fuites des lecteurs de tableurs `.xlsx` et `.ods` (P2-810, P2-816, P2-817) : nom de fichier, propriétés du classeur, feuilles et lignes masquées, commentaires, noms définis, messages de refus et d'avertissement, journal, réponse de la démo (décision 227) | P2-817 | PR ouverte |
+| P2-828 | mesure | Audit de fuites des lecteurs de tableurs `.xlsx` et `.ods` (P2-810, P2-816, P2-817) : nom de fichier, propriétés du classeur, feuilles et lignes masquées, commentaires, noms définis, messages de refus et d'avertissement, journal, réponse de la démo (décision 227) | P2-817 | fusionnée |
 | P2-829 | code | Tableurs : le nom de feuille n'est plus envoyé tel quel ; la ligne `Feuille : <nom>` devient `Feuille 1`, `Feuille 2`… avec un avertissement « nom de feuille non transmis » (constat principal de `agent/specs/P2-828.md` : nom de famille en clair 170 à 200 fois sur 200) (décision 228) | P2-828 | à faire |
 | P2-830 | mesure | Rattrapage d'un nom déjà masqué sous un en-tête « Nom » : le même nom plus loin dans le texte (« Vu Allard hier. ») reste-t-il en clair ? Mesure sur un corpus synthétique (graine explicite), en `.txt`, `.csv` et tableur ; comparer avec le rattrapage d'un nom masqué avec civilité (constat hors tableurs de `agent/specs/P2-828.md`) (décision 228) | P2-828 | à faire |
 | P2-831 | code | Démo : un classeur d'exemple synthétique (`.xlsx` et `.ods`) prêt à déposer, qui montre une feuille masquée signalée, un zéro de tête rattrapé, une date de naissance et un NIR masqués ; généré par un script versionné à graine fixe (décision 229) | P2-829 | à faire |
@@ -5408,4 +5408,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 ### P2-831 (décision 229)
 
 - Agent A. Données inventées seulement (clés calculées), aucun nom de prospect ni d'établissement réel ; le script et les deux fichiers sont versionnés dans `packages/ecluse_demo/` ; un test vérifie que le dépôt de chaque fichier donne le texte masqué attendu et les avertissements attendus. Attendre P2-829 (nom de feuille) pour que l'exemple ne montre pas une fuite connue.
+
+### P2-829, précisions (décision 230)
+
+- Fichiers autorisés en plus pour P2-829 : `packages/ecluse_demo/lib/src/server.dart` (une entrée pour `noms_de_feuilles_non_transmis` dans `_codesAvertissementIngestion` et `codesAvertissementIngestionConnus`), la phrase fixe de la page pour ce code (rédigée pour un soignant, sans nom de feuille), et `packages/ecluse_demo/test/tableurs_demo_test.dart`. Rien d'autre de la démo.
+- Repartir de `main` sur une branche neuve avec le correctif joint à #1323 ; #1323 est fermée. Garde de couverture à passer sur la PR.
 
