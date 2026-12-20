@@ -6,6 +6,7 @@ import 'communes_nom_exact.dart';
 import 'communes_par_departement.dart';
 import 'email_detector.dart';
 import 'etablissement_detector.dart';
+import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
 import 'identifiant_detector.dart';
 import 'name_detector.dart';
@@ -1328,7 +1329,29 @@ final class AdresseDetector implements EntityDetector {
         continue;
       }
       if (_ligneSuivanteDeCommune(text, m.end)) continue;
-      if (!_nomOuEtablissementAvant(text, cp)) continue;
+      if (!_nomOuEtablissementAvant(text, cp) &&
+          !(!_ligneSuivanteDeCommune(text, m.end, casseIgnoree: true) &&
+              _nomOuEtablissementAvant(text, cp, annonces: true))) {
+        continue;
+      }
+      results.add(_codePostalSeul(text, cp));
+      claimed.add(_Range(cp, cp + 5));
+    }
+
+    // P2-823 : même cas, mais la ligne d'avant finit par un chiffre (« BP 42⏎
+    // 25290 », « Né le 12/03/1950⏎25290 ») : la vue de détection recolle les
+    // deux lignes en une (« BP 42 25290 »). La ligne d'avant est alors le début
+    // de la ligne de la vue, jusqu'au code postal.
+    for (final m in _codePostalSeulApresChiffre.allMatches(text)) {
+      final cp = m.start + m.group(0)!.indexOf(m.group(1)!);
+      if (claimed.chevauche(cp, cp + 5)) continue;
+      if (_departementDuCodePostal(text.substring(cp, cp + 5)) == null) {
+        continue;
+      }
+      if (_ligneSuivanteDeCommune(text, m.end, casseIgnoree: true)) continue;
+      final a = _debutDeLigneBorne(text, cp, 80);
+      if (a != 0 && text.codeUnitAt(a - 1) != 0x0A) continue;
+      if (!_ligneAnnonceAdresse(text.substring(a, cp).trim())) continue;
       results.add(_codePostalSeul(text, cp));
       claimed.add(_Range(cp, cp + 5));
     }
@@ -1724,6 +1747,13 @@ final class AdresseDetector implements EntityDetector {
     multiLine: true,
   );
 
+  /// P2-823 : code postal qui ferme une ligne après un chiffre et une espace
+  /// (la vue de détection a recollé « BP 42⏎25290 » en « BP 42 25290 »).
+  static final RegExp _codePostalSeulApresChiffre = RegExp(
+    '(?<=\\d[ \\u00A0\\u202F])(?<!\\d)(\\d{5})(?!\\d)$_h*(?:\\r?\\n|\$)',
+    multiLine: true,
+  );
+
   /// P2-674 : la ligne qui commence en [debut] (la première non vide) est-elle
   /// courte, à majuscule initiale, sans « : » ni ponctuation finale de phrase ?
   /// (« Montfaucon », « Lure France », « Bon »). C'est la forme d'une commune :
@@ -1732,13 +1762,21 @@ final class AdresseDetector implements EntityDetector {
   /// test « hors département »). La règle de P2-674 ne vaut que sans ligne
   /// derrière ou derrière une ligne d'une autre forme (phrase, téléphone,
   /// courriel).
-  static bool _ligneSuivanteDeCommune(String text, int debut) {
+  ///
+  /// P2-823 : avec [casseIgnoree], la majuscule initiale n'est pas exigée. Une
+  /// passe de détection lit le texte en minuscules (« bp 10⏎84351⏎fin ») ; la
+  /// règle des lignes d'avant ajoutées par P2-823 ne doit pas y masquer ce
+  /// que la lecture d'origine laisse (« Fin » : un mot courant, pas une adresse).
+  static bool _ligneSuivanteDeCommune(String text, int debut,
+      {bool casseIgnoree = false}) {
     var p = debut;
     while (p < text.length) {
       final fin = _finDeLigneBornee(text, p, 120);
       final ligne = text.substring(p, fin).trim();
       if (ligne.isNotEmpty) {
-        if (!RegExp(r'^[A-ZÀ-ÝŒ]').hasMatch(ligne)) return false;
+        if (!casseIgnoree && !RegExp(r'^[A-ZÀ-ÝŒ]').hasMatch(ligne)) {
+          return false;
+        }
         if (ligne.contains(':') || RegExp(r'[.!?]$').hasMatch(ligne)) {
           return false;
         }
@@ -1755,7 +1793,12 @@ final class AdresseDetector implements EntityDetector {
   /// mot ordinaire, ni un chiffre : seul un nom ou un établissement nommé rend
   /// le nombre qui suit probablement postal, d'où un coût mesuré sur le témoin
   /// de nombres à cinq chiffres du corpus `cp_sous_ligne`.
-  static bool _nomOuEtablissementAvant(String text, int cp) {
+  ///
+  /// P2-823 : avec [annonces], seule la liste fermée de [_ligneAnnonceAdresse]
+  /// est consultée (BP, complément, date, libellé, établissement en tête) ; sans
+  /// lui, seuls le nom et l'établissement détectés comptent, comme avant.
+  static bool _nomOuEtablissementAvant(String text, int cp,
+      {bool annonces = false}) {
     var fin = cp;
     // Retour au début de la ligne du code postal, puis saut des blancs et d'au
     // plus une ligne vide.
@@ -1784,9 +1827,70 @@ final class AdresseDetector implements EntityDetector {
     if (ligne.trim().isEmpty) return false;
     bool seFinitLa(Iterable<DetectedEntity> es) =>
         es.any((e) => ligne.substring(e.end).trim().isEmpty);
+    if (annonces) {
+      // Seule une ligne lue en entier est jugée ici ; coupée par la fenêtre de
+      // 80 caractères, elle n'est pas reconnue.
+      return (a == 0 || text.codeUnitAt(a - 1) == 0x0A) &&
+          _ligneAnnonceAdresse(ligne.trim());
+    }
     return seFinitLa(const NameDetector().detect(ligne)) ||
         seFinitLa(const EtablissementDetector().detect(ligne));
   }
+
+  /// P2-823 : la ligne [ligne] (blancs retirés) annonce-t-elle l'adresse qui
+  /// suit sur la ligne d'après ? Liste **fermée** de cinq formes, toutes
+  /// courtes et sans phrase : boîte postale (« BP 42 »), complément d'adresse
+  /// (« Bâtiment B », « Le Bourg », « ZA des Prés »), date de naissance seule
+  /// (« Né le 12/03/1950 »), libellé d'adresse seul (« Adresse : ») et ligne
+  /// qui ouvre sur un type d'établissement que [EtablissementDetector] ne
+  /// retient pas en entier (« Centre hospitalier de Vesoul », capitales).
+  ///
+  /// Pourquoi une liste fermée : le code postal seul n'identifie personne
+  /// (voir la doc de la classe) ; il n'est masqué que lorsque la ligne d'avant
+  /// rend probable une adresse. « Numéro de suivi : » ou « Score final : »
+  /// n'en font pas partie, d'où le libellé pris **en entier** et non comme
+  /// suffixe. Un nombre masqué à tort ne coûte que de la lisibilité.
+  static bool _ligneAnnonceAdresse(String ligne) {
+    if (ligne.isEmpty || ligne.length > 60) return false;
+    if (_ligneBoitePostale.hasMatch(ligne) ||
+        _ligneDateNaissance.hasMatch(ligne) ||
+        _ligneLibelleAdresse.hasMatch(ligne)) {
+      return true;
+    }
+    if (ligne.contains(':') || RegExp(r'[.!?]$').hasMatch(ligne)) return false;
+    return _ligneComplement.hasMatch(ligne) ||
+        _ligneOuvreParEtablissement.hasMatch(ligne);
+  }
+
+  static final RegExp _ligneBoitePostale = RegExp(
+      r'^(?:B\.?P\.?|Bo[iî]te[ \t]+postale)[ \t]*\d{1,5}$',
+      caseSensitive: false);
+
+  static final RegExp _ligneDateNaissance = RegExp(
+      r'^N[ée]e?[ \t]+le[ \t]+\d{1,2}/\d{1,2}/\d{2,4}$',
+      caseSensitive: false);
+
+  static final RegExp _ligneLibelleAdresse = RegExp(
+      r'^(?:adresse(?:[ \t]+postale)?|domicile|courrier|coordonn[ée]es|suivi)'
+      r'[ \t]*:$',
+      caseSensitive: false);
+
+  static final RegExp _ligneComplement = RegExp(
+      r'^(?:b[âa]t(?:iment|\.)?|appartement|appt\.?|lieu[- ]?dit|za[ci]?|zi|'
+      r'le[ \t]+bourg|hameau)(?![\wÀ-ÿ])',
+      caseSensitive: false);
+
+  /// Types d'établissement qui ouvrent une ligne : les mots-clés de
+  /// [etablissementKeywords], [etablissementKeywordsMinuscules] et
+  /// [etablissementTypesDuSoin]. Un sigle (tout en capitales) n'est reconnu
+  /// qu'en capitales (« MAS » oui, « mas » non) ; un mot ordinaire l'est dans
+  /// toutes les casses (« RÉSIDENCE LES CHARMILLES »).
+  static final RegExp _ligneOuvreParEtablissement = RegExp('^(?:${[
+    ...etablissementKeywords,
+    ...etablissementKeywordsMinuscules,
+    ...etablissementTypesDuSoin,
+  ].map((k) => k == k.toUpperCase() ? RegExp.escape(k) : _ci(RegExp.escape(k))).join('|')})'
+      '(?![\\wÀ-ÿ])');
 
   /// Entité de nom de `[debut, fin)` (fenêtre bornée sur la ligne, comme
   /// [_entitesVoisines]) qui commence à [position] ; sa fin, ou `null`.
