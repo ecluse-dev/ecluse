@@ -168,8 +168,10 @@ Uint8List _policePiegee() {
 }
 
 /// Neuf Type3 « plates » sans `/Resources` imbriquées (chacune dessine la
-/// suivante), plus une Type3 sans `/Resources` qui affiche du texte :
-/// refusé pour imbrication sur `main`.
+/// suivante dans ses `/Resources`, sans qu'aucun glyphe s'en serve), plus
+/// une Type3 sans `/Resources` qui affiche du texte : refusé pour
+/// imbrication avant P2-813, qui ne compte plus ces niveaux ; reste le vrai
+/// motif, le texte cité par un glyphe.
 Uint8List _neufPlatesPlusTexte() {
   final pdf = _Pdf();
   final texte = pdf.type3('1000 0 d0 BT /F1 12 Tf 0 0 Td ($_profond) Tj ET');
@@ -206,6 +208,12 @@ String _type3ab(String charProcs, [String ressources = '']) => '<< /Type /Font '
     '/Encoding << /Type /Encoding /Differences [97 /a /b] >> '
     '/FirstChar 97 /LastChar 98 /Widths [1000 1000] $ressources >>';
 
+/// Trait dans un contenu marqué. Son nom laisse un doute ([GlyphCitation]) :
+/// les `/Resources` de la police sont parcourues comme avant P2-813, ce que
+/// les témoins de coût ci-dessous veulent mesurer. Sans ce nom, une police
+/// citée par elles seules n'est plus mesurée.
+const _traitDouteux = '1000 0 d0 /Trait BMC 0 0 m 1000 1000 l S EMC';
+
 /// Témoins de coût (sonde sur #859). La page affiche le glyphe `a` d'une
 /// Type3 ; un glyphe `b` **jamais dessiné**, de [traits] traits en Flate,
 /// est porté :
@@ -216,7 +224,7 @@ String _type3ab(String charProcs, [String ressources = '']) => '<< /Type /Font '
 ///   première : mesuré comme sur `main` (marche prudente), jamais jugé.
 Uint8List _glypheNonDessine(int traits, {required bool jugee}) {
   final pdf = _Pdf();
-  final trait = pdf.ajouteFlux('', '1000 0 d0 0 0 m 1000 1000 l S');
+  final trait = pdf.ajouteFlux('', _traitDouteux);
   final gros = _gros(pdf, traits);
   final int t3;
   if (jugee) {
@@ -269,7 +277,7 @@ Uint8List _quatrePagesType3Distinctes(int traits) {
 /// la page 1, sont jugées sur la page 2.
 Uint8List _mesureeAvantJugee(int traits) {
   final pdf = _Pdf();
-  final trait = pdf.ajouteFlux('', '1000 0 d0 0 0 m 1000 1000 l S');
+  final trait = pdf.ajouteFlux('', _traitDouteux);
   final t4 = pdf.ajoute(_type3ab('/a $trait 0 R /b ${_gros(pdf, traits)} 0 R'));
   final t3 = pdf.ajoute(
       _type3ab('/a $trait 0 R', '/Resources << /Font << /T4 $t4 0 R >> >>'));
@@ -455,7 +463,7 @@ void main() {
     }
   });
 
-  group('refusés sur main : même motif', () {
+  group('refusés sur main : toujours refusés', () {
     for (final (nom, pdf, motif) in [
       (
         'police piégée chargée par Tf',
@@ -463,9 +471,10 @@ void main() {
         pdfRefusalUnsupportedFilter
       ),
       (
-        'neuf Type3 plates + Type3 de texte sans /Resources',
+        'neuf Type3 plates + Type3 de texte sans /Resources (P2-813 : le '
+            'motif était l\'imbrication, qui n\'existait pas)',
         _neufPlatesPlusTexte(),
-        pdfRefusalTooDeep
+        pdfRefusalType3CitesResource
       ),
     ]) {
       test(nom, () async {
