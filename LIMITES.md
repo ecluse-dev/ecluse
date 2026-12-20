@@ -34,7 +34,7 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 - **En-têtes, pieds de page, notes et commentaires** de `.docx` et `.odt` activés :
   non lus, signalés par `ignored_parts`. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance) et
   [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
-- **Dictée vocale** : absente. Voir [§ 6](#6-hors-périmètre-v0) et les chiffres de la mesure sur texte dicté synthétique : [Texte dicté, P2-768](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194).
+- **Dictée vocale** : absente. Voir [§ 6](#6-hors-périmètre-v0) et les chiffres de la mesure sur texte dicté synthétique : [Texte dicté, P2-768](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194). Une adresse dictée en toutes lettres est laissée en clair, sans avertissement (0 / 60 couvertes sur la mesure synthétique) : dicter les numéros en chiffres ou relire avant envoi.
 
 ### Ce qu'Écluse ne détecte pas (limites de détection)
 
@@ -5379,6 +5379,21 @@ Réserves : trois contextes seulement, dont un seul porte le mot « téléphone 
 caractères sont masqués **par hasard** : « adresse du patient cent treize impasse du moulin deux cinq zéro zéro zéro besançon » donne
 `adresse du patient [NOM] impasse du moulin deux cinq zéro zéro zéro besançon` (le numéro en lettres est pris pour un nom). Le code postal
 en lettres et la commune restent en clair. Réserve : les dates n'ont été essayées que derrière « née le » ou « date de naissance ».
+
+**Adresse dictée en toutes lettres : en clair dans presque tous les cas, sans avertissement (P2-792, décision 206).** Chemin mesuré :
+`Ecluse.redact(texte)` sans option, c'est-à-dire ce que reçoit le LLM. Mesure P2-768, graine 42, rejouée pour cette section sur `main` à
+`d7c8065` (`bash bench/mesure_dictee_p2768.sh 42`, famille « dates et adresses ») : **0 adresse sur 60 entièrement masquée**, 88,3 % des
+caractères non blancs de ces adresses restent en clair (2 824 sur 3 199), 60 documents sur 60 en ont au moins un, et **aucun n'est signalé
+« à vérifier »**. Ce qui fuit : le numéro (« cent treize »), le nom de la voie (« impasse du moulin »), le code postal (« deux cinq zéro zéro
+zéro », « vingt-cinq mille ») et la commune. Seule petite part masquée : le numéro en lettres pris par hasard pour un nom, ce qui ne
+suffit pas à protéger l'adresse. **Ce qui reste masqué** : une adresse dont le numéro et le code postal sont écrits en chiffres (80 sur 80
+couvertes, 0,0 % en clair, famille « sans ponctuation, chiffres conservés » : « 25 rue des lilas 70000 vesoul »). Le problème est donc le chiffre en lettres, pas l'adresse en soi.
+Limites de la mesure : textes fabriqués, quelques modèles de phrase, aucun audio ni vraie transcription ; un vrai transcripteur peut
+écrire les nombres en chiffres, auquel cas l'adresse est couverte comme ci-dessus, ou autrement, ce que personne n'a mesuré.
+**Conseil d'usage** : avec la dictée vocale, dicter les numéros d'une adresse en chiffres si le transcripteur le permet, ou relire le texte
+avant envoi et corriger à la main toute adresse qui apparaît en lettres. **Pas de correction prévue à ce jour** : une première tentative
+(P2-783) a été reportée après deux verdicts « bloquant » de la sonde, qui avait trouvé des données voisines (téléphone, e-mail, nom) laissées
+en clair à côté de l'adresse dictée ; aucune date n'est promise.
 
 **« dossier de » + un nom seul en minuscules : non masqué, non signalé (0 / 24).** « dossier de mecier à compléter avant lundi » reste
 intact, que le nom soit mal écrit ou bien écrit : **l'orthographe n'est pas le facteur** (le témoin bien écrit fuit autant, 96 / 120 contre
