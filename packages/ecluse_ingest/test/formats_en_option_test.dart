@@ -7,6 +7,7 @@ import 'package:ecluse_ingest/src/motif_refus.dart';
 import 'package:test/test.dart';
 
 import 'support/classeur.dart';
+import 'support/classeur_ods.dart';
 import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
@@ -27,6 +28,7 @@ final Map<IngestFormat, List<int>> _valides = {
     'content.xml': '<text:p>Bonjour</text:p>',
   }),
   IngestFormat.xlsx: classeur(ligne(1, [texte('A1', 'Bonjour')])),
+  IngestFormat.ods: classeurOds(ligneOds([texteOds('Bonjour')])),
   IngestFormat.pdf:
       File('../../bench/pdf/metadonnees_annotation.pdf').readAsBytesSync(),
 };
@@ -147,14 +149,16 @@ void main() {
   });
 
   test('activer Word et LibreOffice n\'active pas les tableurs', () {
-    _attendNonActive(ingestFile(_valides[IngestFormat.xlsx]!,
-        filename: 'a.xlsx',
-        formats: {...formatsParDefaut, ...formatsBureautiques}));
+    for (final f in formatsTableurs) {
+      _attendNonActive(ingestFile(_valides[f]!,
+          filename: 'a.${f.name}',
+          formats: {...formatsParDefaut, ...formatsBureautiques}));
+    }
   });
 
-  test('.xls et .ods : format_non_traite, même tout activé', () {
+  test('.xls et .ots : format_non_traite, même tout activé', () {
     for (final formats in [formatsParDefaut, tousLesFormats]) {
-      for (final nom in ['a.xls', 'a.ods']) {
+      for (final nom in ['a.xls', 'a.ots']) {
         final r = ingestFile(_valides[IngestFormat.docx]!,
             filename: nom, formats: formats) as IngestRefused;
         expect(r.code, refusFormatNonTraite, reason: nom);

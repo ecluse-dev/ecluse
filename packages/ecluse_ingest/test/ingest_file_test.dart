@@ -104,18 +104,18 @@ void main() {
       expect(result, isNot(isA<IngestedText>()));
     });
 
-    test('.ods reste hors périmètre', () {
-      final result = ingestFile(utf8.encode('x'), filename: 'budget.ods');
+    test('.xls reste hors périmètre', () {
+      final result = ingestFile(utf8.encode('x'), filename: 'budget.xls');
       expect((result as IngestRefused).reason, contains('non traité'));
     });
 
     test('extension inconnue -> refus explicite', () {
       final result = ingestFile(
         utf8.encode('peu importe le contenu'),
-        filename: 'tableau.ods',
+        filename: 'tableau.odp',
       );
       expect(result, isA<IngestRefused>());
-      expect((result as IngestRefused).reason, contains('.ods'));
+      expect((result as IngestRefused).reason, contains('.odp'));
     });
 
     // P2-696 (constat 1 de l'audit P2-691) : une extension inconnue est

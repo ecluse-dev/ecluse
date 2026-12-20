@@ -5,11 +5,14 @@ import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
 import 'support/classeur.dart';
+import 'support/classeur_ods.dart';
 
 /// P2-810, « Fini quand » de la spec P2-809 : les 100 tableaux du § 3 (cinq
 /// personnes inventées, huit colonnes), écrits en `.xlsx` avec leurs formats,
 /// ne laissent aucune valeur en clair. Lues brutes, 500 dates de naissance et
 /// 500 FINESS sur 500 y restaient.
+///
+/// P2-816 : les mêmes tableaux écrits en `.ods` rendent le même texte.
 const _noms = [
   'Zeltner', 'Branchu', 'Ormelin', 'Tavergnat', 'Quibeuf', 'Roussillac', //
   'Verdonnet', 'Maupertin', 'Lescarbot', 'Dufresnoy',
@@ -49,6 +52,8 @@ void main() {
         for (var c = 0; c < 8; c++)
           '<c r="${'ABCDEFGH'[c]}1" t="s"><v>$c</v></c>',
       ]));
+      final lignesOds =
+          StringBuffer(ligneOds([for (final c in chaines) texteOds(c)]));
       final affichees = <String, List<String>>{};
       for (var p = 2; p <= 6; p++) {
         final nom = _noms[alea.nextInt(_noms.length)];
@@ -63,6 +68,7 @@ void main() {
         final nir = '$corps${_deux(97 - int.parse(corps) % 97)}';
         final finess = _luhn('0${1 + alea.nextInt(9)}${chiffres(6)}');
         final rpps = _luhn('10${chiffres(8)}');
+        final poids = 50 + alea.nextInt(40);
         final n = chaines.length;
         chaines.addAll([nom, prenom]);
         lignes.write(ligne(p, [
@@ -73,17 +79,27 @@ void main() {
           nombre('E$p', nir, 3),
           nombre('F$p', '${int.parse(finess)}', 4),
           nombre('G$p', rpps, 3),
-          nombre('H$p', '${50 + alea.nextInt(40)}.5'),
+          nombre('H$p', '$poids.5'),
+        ]));
+        final iso = '${ne.year}-${_deux(ne.month)}-${_deux(ne.day)}';
+        final telAffiche = '06 ${tel.substring(1, 3)} ${tel.substring(3, 5)} '
+            '${tel.substring(5, 7)} ${tel.substring(7)}';
+        lignesOds.write(ligneOds([
+          texteOds(nom),
+          texteOds(prenom),
+          valeurOds('date', iso,
+              '${_deux(ne.day)}/${_deux(ne.month)}/${_deux(ne.year % 100)}'),
+          valeurOds('float', tel, telAffiche),
+          valeurOds('float', nir, nir),
+          valeurOds('float', '${int.parse(finess)}', finess),
+          valeurOds('float', rpps, rpps),
+          valeurOds('float', '$poids.5', '$poids,5'),
         ]));
         for (final (colonne, valeur) in [
           ('nom', nom),
           ('prénom', prenom),
           ('naissance', '${_deux(ne.day)}/${_deux(ne.month)}/${ne.year}'),
-          (
-            'téléphone',
-            '06 ${tel.substring(1, 3)} ${tel.substring(3, 5)} '
-                '${tel.substring(5, 7)} ${tel.substring(7)}'
-          ),
+          ('téléphone', telAffiche),
           ('NIR', nir),
           ('FINESS', finess),
           ('RPPS', rpps),
@@ -101,6 +117,9 @@ void main() {
           filename: 'a.xlsx',
           formats: formatsTableurs) as IngestedText;
       expect(lu.warnings, isEmpty);
+      final ods = lisOds(classeurOds(lignesOds.toString())) as IngestedText;
+      expect(ods.text, lu.text);
+      expect(ods.warnings, isEmpty);
       final masque = (await Ecluse.redact(lu.text)).maskedText;
       for (final MapEntry(key: colonne, value: valeurs) in affichees.entries) {
         for (final v in valeurs) {
