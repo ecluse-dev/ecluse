@@ -3,6 +3,7 @@ import 'package:ecluse_core/ecluse_core.dart';
 import 'casse.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
+import 'name_detector.dart';
 import 'verbes_conjugues.dart';
 
 /// Noms de personnes dans un texte **sans aucune majuscule** (P2-119), ou
@@ -357,6 +358,17 @@ final class NomMinusculesDetector implements EntityDetector {
     'thermes', //
   };
 
+  /// Le mot est-il écrit sans capitale dans [original], ou le texte entier
+  /// est-il en capitales (la casse n'y distingue rien) ? Un mot à capitale dans
+  /// un texte en casse de phrase (« Le dossier de URSSAF », « de PRADO ») est
+  /// l'affaire de `NameDetector`, qui écarte exprès organismes et sigles.
+  static bool _ecritSansCapitale(
+      String original, RegExpMatch mot, CasseTexte casse) {
+    if (casse == CasseTexte.capitales) return true;
+    final v = original.substring(mot.start, mot.end);
+    return v == v.toLowerCase();
+  }
+
   /// Le mot seul d'indice [i] est-il le début d'un groupe plus long que la règle
   /// du mot seul ne doit pas couper ? Un prénom connu suivi d'un mot de nom
   /// (« tuteur julien chevrier » : le nom entier ou rien, décision 159) ou un
@@ -541,7 +553,12 @@ final class NomMinusculesDetector implements EntityDetector {
   List<DetectedEntity> detect(String original) {
     final text = _base(original);
     if (text == null) return const [];
-    final ordinaire = casseDuTexte(original) == CasseTexte.ordinaire;
+    final casse = casseDuTexte(original);
+    final ordinaire = casse == CasseTexte.ordinaire;
+    // Homonymes de mots courants que `NameDetector` écarte exprès et signale
+    // (verbes, statuts, jours, mois, mots de rôle : décision 136) : calculés
+    // une seule fois, et seulement si la règle du mot seul est tentée.
+    Set<int>? ecartes;
     final mots = _mot.allMatches(text).toList();
     final trouves = <DetectedEntity>[];
 
@@ -788,7 +805,12 @@ final class NomMinusculesDetector implements EntityDetector {
           !_motsDeDossier.contains(_plie(mot)) &&
           !_complementsSeuls.contains(_plie(mot)) &&
           !_prenomOuvreLeNom(mots, i, contigu) &&
-          !_devantNomOuLieu(mots, i, contigu)) {
+          !_devantNomOuLieu(mots, i, contigu) &&
+          _ecritSansCapitale(original, mots[i], casse) &&
+          !(ecartes ??= {
+            for (final h in NameDetector.homonymesEcartes(original)) h.start
+          })
+              .contains(mots[i].start)) {
         ajoute(i, i, 0.5);
         i++;
         continue;

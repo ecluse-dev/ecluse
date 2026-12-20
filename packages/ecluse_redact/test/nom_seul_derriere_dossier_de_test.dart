@@ -16,7 +16,6 @@ void main() {
       ('le dossier de tardivaux est incomplet.', 'tardivaux'),
       ('dossier de kersale, à classer.', 'kersale'),
       ('merci de préparer le dossier de seive.', 'seive'),
-      ('le dossier de trouve a été transmis hier.', 'trouve'),
       ('LE DOSSIER DE BOITTIAUX A ÉTÉ TRANSMIS HIER.', 'BOITTIAUX'),
       ('DOSSIER DE ROUSSEAU. BILAN FAIT.', 'ROUSSEAU'),
       ('à la demande de ferrandou, le suivi est transmis.', 'ferrandou'),
@@ -57,6 +56,25 @@ void main() {
             reason: texte);
       });
     }
+  });
+
+  group('homonymes écartés exprès (décision 136) : signalés, pas masqués', () {
+    test('un verbe conjugué reste en clair, avec avertissement', () async {
+      final r = await masque('le dossier de trouve a été transmis hier.');
+      expect(r.maskedText, contains('trouve'));
+      expect(r.warnings.where((w) => w.contains('à vérifier')), isNotEmpty);
+    });
+    test('un sigle ou un organisme à capitales n\'est pas pris pour un nom',
+        () async {
+      for (final t in [
+        'Le dossier de PRADO a été transmis hier.',
+        'Note : le dossier de URSSAF est transmis.',
+      ]) {
+        final r = await masque(t);
+        expect(r.entities.where((e) => e.type == EntityType.nom), isEmpty,
+            reason: t);
+      }
+    });
   });
 
   group('voisins : le nom seul ne change pas le reste', () {
