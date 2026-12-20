@@ -737,6 +737,6 @@ final class TexteBorne {
     if (fois > 0) _buffer.write(caractere * fois);
   }
 
-  @override
-  String toString() => _buffer.toString();
+  /// Pas de `toString` : il mettrait le texte du fichier dans un journal.
+  String get texte => _buffer.toString();
 }

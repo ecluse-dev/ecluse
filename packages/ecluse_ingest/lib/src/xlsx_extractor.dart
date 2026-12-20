@@ -160,7 +160,7 @@ IngestResult _lis(_Parties parties, int maxCaracteres) {
   if (parties.resteNonLu) contexte.avertissements.add(avertPartiesIgnorees);
 
   return IngestedText(
-    text: sortie.toString(),
+    text: sortie.texte,
     format: IngestFormat.xlsx,
     warnings: [
       if (aucuneValeur) 'empty',
