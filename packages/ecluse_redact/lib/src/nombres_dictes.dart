@@ -835,26 +835,27 @@ Future<List<DetectedEntity>> _lireFenetre(
 
 /// Suites d'au moins [_kSuiteNonReconnue] mots-nombres qu'aucune entité de
 /// [entites] ne recouvre **en entier** : « nombre dicté non reconnu ». Ne
-/// renvoie que des positions de départ, jamais de texte (point 4 des décisions
-/// du 23 novembre), en deux listes :
+/// renvoie que des bornes, jamais de texte (point 4 des décisions du
+/// 23 novembre), en deux listes :
 ///
-/// - `signalees` : le signalement ordinaire, « relire avant envoi » ;
+/// - `signalees` : le signalement ordinaire ;
 /// - `coupees` : suites que la garde du mot voisin ([_motVoisinCoupe], P2-282)
-///   dispense du signalement ordinaire. Elles ne sont pas masquées pour autant :
-///   un avertissement distinct, moins pressant, les remplace (P2-299, décision du
-///   26 novembre, point 3 : une garde ne rend jamais une donnée silencieuse ;
-///   mesure P2-292 : 94 % des identifiants dictés abîmés précédés de « code » sans
-///   libellé partaient sans aucun avertissement).
+///   dispense du signalement ordinaire : un avertissement distinct le remplace
+///   (P2-299, décision du 26 novembre, point 3 : une garde ne rend jamais une
+///   donnée silencieuse ; mesure P2-292 : 94 % des identifiants dictés abîmés
+///   précédés de « code » sans libellé partaient sans aucun avertissement).
+///
+/// Les deux sont masquées depuis P2-811 ([_suitesAbimees]).
 ///
 /// P2-281 : une entité qui ne recouvre qu'une partie de la suite (par exemple
 /// un `iban` posé sur le début d'un IBAN dicté abîmé) ne dispense pas du
 /// signalement : le reste de la suite part en clair. Seules comptent les
 /// lettres non recouvertes : un séparateur laissé entre deux entités
 /// contiguës (espace, trait d'union) n'est pas un passage non lu.
-({List<int> signalees, List<int> coupees}) _suitesNonReconnues(
+({List<(int, int)> signalees, List<(int, int)> coupees}) _suitesNonReconnues(
     String text, List<DetectedEntity> entites) {
-  final signalees = <int>[];
-  final coupees = <int>[];
+  final signalees = <(int, int)>[];
+  final coupees = <(int, int)>[];
   final suites = _suitesDeMotsNombres(text,
       kMin: _kSuiteNonReconnue, kMotCle: _kSuiteNonReconnue);
   if (suites.isEmpty) return (signalees: signalees, coupees: coupees);
@@ -881,10 +882,56 @@ Future<List<DetectedEntity>> _lireFenetre(
       pos = limite;
     }
     if (!nonLu) continue;
-    (_motVoisinCoupe(text, s.debut) ? coupees : signalees).add(s.debut);
+    (_motVoisinCoupe(text, s.debut) ? coupees : signalees)
+        .add((s.debut, s.fin));
   }
   return (signalees: signalees, coupees: coupees);
 }
+
+/// Confiance d'une suite dictée masquée sans avoir été validée, celle des
+/// identifiants à clé invalide.
+const double _kConfianceSuiteAbimee = 0.3;
+
+/// Suites dictées de [text] que [entites] (résultat final) laisse en clair, en
+/// entier ou en partie : NIR ou IBAN au mot perdu ou à la clé fausse (P2-811,
+/// décision 214, spec `agent/specs/P2-801.md`).
+///
+/// Pourquoi les masquer sans savoir ce qu'elles sont : signalées seulement,
+/// elles partaient en clair si l'utilisateur ne lisait pas l'avertissement
+/// (987 documents sur 2 420 au mot perdu, 386 à la clé fausse). Le type reste
+/// `identifiant` : deviner « NIR » ou « IBAN » d'une valeur invalide serait une
+/// certitude que l'on n'a pas. Coût accepté : une série de mesures dictée
+/// (glycémies, tensions) a la même forme et est masquée aussi.
+///
+/// « FR » juste devant la suite en fait partie.
+List<DetectedEntity> _suitesAbimees(String text, List<DetectedEntity> entites) {
+  final suites = _suitesNonReconnues(text, entites);
+  return [
+    for (final (debut, fin) in [...suites.signalees, ...suites.coupees])
+      () {
+        // Le pays et ses espaces tiennent dans cette fenêtre, comme pour
+        // [_lireFenetre].
+        final fenetre = debut > 80 ? debut - 80 : 0;
+        final pays = _collerFr.firstMatch(text.substring(fenetre, debut));
+        final d = pays == null ? debut : debut - pays.group(1)!.length - 2;
+        return DetectedEntity(
+          type: EntityType.identifiant,
+          start: d,
+          end: fin,
+          value: text.substring(d, fin),
+          confidence: _kConfianceSuiteAbimee,
+          tier: DetectorTier.pattern,
+        );
+      }()
+  ]..sort((a, b) => a.start - b.start);
+}
+
+/// [e] vient de [_suitesAbimees] : seule source d'un `identifiant` à cette
+/// confiance et sans provenance.
+bool _estSuiteAbimee(DetectedEntity e) =>
+    e.type == EntityType.identifiant &&
+    e.confidence == _kConfianceSuiteAbimee &&
+    e.provenance == null;
 
 /// Nombre de caractères avant une suite où l'on cherche un mot voisin
 /// (P2-282, mesure P2-280 : 30 → 25 signalements à tort restants, 60 → 2,

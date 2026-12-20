@@ -49,7 +49,8 @@ void main() {
       final r = await Ecluse.redact(t);
       expect(averti(r), isTrue, reason: t);
       final m = r.warnings.firstWhere((m) => m.contains("précédée d'un mot"));
-      expect(m, contains('non masquée'), reason: t);
+      // Masquée depuis P2-811 (choix D3).
+      expect(m, contains(': masquée'), reason: t);
       expect(m, contains('à vérifier'), reason: t);
       // « un » est aussi l'article du message : seuls les autres mots comptent.
       for (final mot in suite.split(' ').where((m) => m != 'un')) {

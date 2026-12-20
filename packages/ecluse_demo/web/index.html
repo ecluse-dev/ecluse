@@ -449,6 +449,13 @@
 
   .depot-option[hidden] { display: none; }
 
+  .depot-refus {
+    font-weight: 600;
+    color: var(--teal-dark);
+  }
+
+  .depot-refus[hidden] { display: none; }
+
   .dropzone-filename {
     font-weight: 600;
     color: var(--text);
@@ -883,6 +890,8 @@
     <button type="button" id="browse-btn">Parcourir…</button>
     <p id="dropzone-filename"></p>
     <p id="depot-option" class="depot-option" hidden></p>
+    <p id="depot-bornes" class="depot-option">Bornes : au plus 500 000 caractères. Un texte qui contient trop de nombres écrits en toutes lettres est refusé en entier : rien n'est envoyé, le motif s'affiche ici.</p>
+    <p id="depot-refus" class="depot-refus" role="alert" hidden></p>
     <ul id="ingest-avertissements" class="ingest-avertissements" role="status" hidden></ul>
     <input type="file" id="file-input" accept=".txt,.md,.pdf" />
   </div>
@@ -1162,7 +1171,23 @@
     el.classList.toggle('error', Boolean(isError));
   }
 
+  // Motif d'un refus de taille ou de budget (P2-815), montré près de la zone de
+  // dépôt. C'est le message fixe du serveur, posé en texte : jamais un extrait
+  // du texte, jamais de HTML.
+  function afficheRefusDepot(message) {
+    const zone = document.getElementById('depot-refus');
+    zone.textContent = message;
+    zone.hidden = false;
+  }
+
+  function effaceRefusDepot() {
+    const zone = document.getElementById('depot-refus');
+    zone.textContent = '';
+    zone.hidden = true;
+  }
+
   function setBusy(busy) {
+    if (busy) effaceRefusDepot();
     document.getElementById('send-btn').disabled = busy;
     document.querySelectorAll('#samples-btns button').forEach((b) => { b.disabled = busy; });
     document.getElementById('apercu-envoyer').disabled = busy;
@@ -1806,6 +1831,7 @@
         body: JSON.stringify({ text, instruction, ...optionDates() }),
       });
       const data = await res.json();
+      if (res.status === 413) afficheRefusDepot(data.error);
       if (data.error) { setStatus(data.error, true); return; }
       apercu = { id: data.apercuId, texte: text, entites: data.entites, ajouts: [], decochees: new Set(), avertissement: null, enAttente: false };
       setStatus('');
@@ -2020,6 +2046,7 @@
       const data = await res.json();
       // L'aperçu est à usage unique : il est consommé, accepté ou refusé.
       fermerApercu();
+      if (res.status === 413) afficheRefusDepot(data.error);
       if (data.error) { setStatus(data.error, true); return; }
       renderResult(data);
       setStatus('');
@@ -2048,6 +2075,7 @@
           selectedLlm() ? { llm: selectedLlm().id } : {})),
       });
       const data = await res.json();
+      if (res.status === 413) afficheRefusDepot(data.error);
       if (data.error) {
         setStatus(data.error, true);
         return;
@@ -2125,6 +2153,7 @@
       });
       const data = await res.json();
       if (data.error) {
+        afficheRefusDepot(data.error);
         setStatus(data.error + texteInchange(), true);
         return;
       }
