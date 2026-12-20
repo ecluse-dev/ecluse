@@ -113,6 +113,21 @@ abstract final class Ecluse {
     SecretDetector(),
   ];
 
+  /// Classement des détecteurs par le filtre des nombres dictés (P2-790), pour
+  /// son test seulement : noms des détecteurs que le filtre ne lance jamais,
+  /// noms de ceux qu'il ne lance que derrière un mot-clé, et types associés.
+  static ({
+    Set<String> nonValidants,
+    Set<String> faibles,
+    Set<EntityType> typesValidants,
+    Set<EntityType> typesFaibles,
+  }) get filtreNombresDictesPourTest => (
+        nonValidants: _detecteursNonValidants,
+        faibles: _detecteursFaibles,
+        typesValidants: _typesValidants,
+        typesFaibles: _typesFaibles,
+      );
+
   // `IdentifiantCleInvalideDetector` (P2-188) n'est volontairement **pas**
   // dans cette liste : contrairement aux autres détecteurs, il doit lire le
   // texte d'origine, jamais la vue de détection (`_vueDeDetection`). Cette
@@ -494,7 +509,12 @@ abstract final class Ecluse {
       final fausse = const NirCleInvalideDetector().detect(vue);
       if (cle.isEmpty && fausse.isEmpty) return ents;
       return _avecCleInvalide(resolveOverlaps([...ents, ...fausse]), cle);
-    });
+    },
+        // P2-790 : jamais avec les détecteurs de l'application, dont Écluse ne
+        // sait pas quels types ils produisent.
+        filtre: detectors == null
+            ? _filtreLectures([...dates, ...supplementaires])
+            : null);
     final surLeTexteEtDictees = dictees.isEmpty
         ? surLeTexte
         : resolveOverlaps([

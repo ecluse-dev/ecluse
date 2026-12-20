@@ -68,6 +68,36 @@ const Set<EntityType> _typesValidants = {
   EntityType.telephone,
 };
 
+/// Détecteurs du moteur par défaut qui ne produisent **jamais** un type de
+/// [_typesValidants] : inutiles pour savoir si une lecture peut être validée
+/// (P2-790, profil `agent/specs/P2-789.md` : 96 % du coût des nombres dictés
+/// allait à relancer tous les détecteurs sur des lectures jetées ensuite).
+///
+/// Pourquoi une liste d'exclus plutôt que la liste des détecteurs utiles : un
+/// détecteur ajouté demain et oublié ici est lancé pour rien, il ne fait pas
+/// partir un numéro dicté en clair. `nombres_dictes_filtre_test.dart` échoue si
+/// un de ces détecteurs se met à produire un type validant.
+const Set<String> _detecteursNonValidants = {
+  'ins',
+  'nom',
+  'nom_minuscules',
+  'nom_initiale',
+  'date_naissance',
+  'adresse',
+  'email',
+  'etablissement',
+  'adresse_minuscules',
+  'etablissement_minuscules',
+  'identifiant',
+  'secret',
+  'maladie_rare',
+  'prenom_insee',
+};
+
+/// Détecteurs qui ne produisent que des [_typesFaibles] : inutiles au filtre
+/// sans mot-clé d'identifiant, puisque leur validation n'y compte pas.
+const Set<String> _detecteursFaibles = {'rpps', 'finess', 'adeli', 'telephone'};
+
 /// Minuscules sans accent (usage : comparaison de mots-nombres uniquement).
 String _mot(String s) {
   final b = StringBuffer();
@@ -575,7 +605,49 @@ List<_Lecture> _lectures(List<_Jeton> j, {int max = _kLecturesMax}) {
   return out;
 }
 
+/// Vrai si [e] valide les chiffres [dedans, fin) d'une vue de travail : elle
+/// les touche, et son type est validant ([motCle] : une validation faible
+/// compte).
+bool _valideLecture(DetectedEntity e, int dedans, int fin, bool motCle) =>
+    e.end > dedans &&
+    e.start < fin &&
+    _typesValidants.contains(e.type) &&
+    (motCle || !_typesFaibles.contains(e.type));
+
+/// Filtre des lectures (P2-790) : lance sur la vue de travail les seuls
+/// détecteurs capables de valider un identifiant et rend leurs entités
+/// **brutes**, avant toute résolution de chevauchement.
+///
+/// Pourquoi le résultat final ne change pas : la résolution garde, écarte ou
+/// rogne des entités, elle n'en crée pas. Une lecture sans entité brute d'un
+/// type validant sur ses chiffres ne peut donc pas être validée par le moteur
+/// complet. Une lecture qui passe le filtre est relue en entier, comme avant.
+typedef _FiltreLectures = Future<List<DetectedEntity>> Function(
+    String vue, bool motCle);
+
+_FiltreLectures _filtreLectures(List<Detector> detecteurs) {
+  final forts = <Detector>[];
+  final faibles = <Detector>[];
+  for (final d in detecteurs) {
+    if (_detecteursNonValidants.contains(d.name)) continue;
+    (_detecteursFaibles.contains(d.name) ? faibles : forts).add(d);
+  }
+  return (vue, motCle) async {
+    final texte = NormalizedText.identity(vue);
+    return [
+      for (final d in forts) ...await d.detect(texte),
+      if (motCle)
+        for (final d in faibles) ...await d.detect(texte),
+      ...const IdentifiantCleInvalideDetector().detect(vue),
+      ...const NirCleInvalideDetector().detect(vue),
+    ];
+  };
+}
+
 /// Détections de nombres dictés dans [text], aux bornes des mots d'origine.
+///
+/// [filtre] (P2-790), s'il est fourni, écarte sans lancer [analyse] les
+/// lectures qu'aucun détecteur ne peut valider ; `null`, toutes sont analysées.
 ///
 /// [analyse] lance les détecteurs habituels sur un texte de travail et rend
 /// leurs entités (positions de ce texte de travail). Rend une liste vide, sans
@@ -584,21 +656,22 @@ List<_Lecture> _lectures(List<_Jeton> j, {int max = _kLecturesMax}) {
 /// décisions).
 Future<List<DetectedEntity>> _detecterNombresDictes(
   String text,
-  Future<List<DetectedEntity>> Function(String vue) analyse,
-) async {
+  Future<List<DetectedEntity>> Function(String vue) analyse, {
+  _FiltreLectures? filtre,
+}) async {
   final suites = _suitesDeMotsNombres(text);
   if (suites.isEmpty) return const [];
   final trouvees = <DetectedEntity>[];
   for (final suite in suites) {
     final jetons = suite.jetons;
     if (jetons.length <= _kFenetre) {
-      trouvees.addAll(await _lireFenetre(text, jetons, analyse));
+      trouvees.addAll(await _lireFenetre(text, jetons, analyse, filtre));
     } else {
       var a = 0;
       while (a < jetons.length) {
         final b = a + _kFenetre < jetons.length ? a + _kFenetre : jetons.length;
-        trouvees
-            .addAll(await _lireFenetre(text, jetons.sublist(a, b), analyse));
+        trouvees.addAll(
+            await _lireFenetre(text, jetons.sublist(a, b), analyse, filtre));
         if (b >= jetons.length) break;
         a = b - _kRecouvrement;
       }
@@ -611,6 +684,7 @@ Future<List<DetectedEntity>> _lireFenetre(
   String text,
   List<_Jeton> jetons,
   Future<List<DetectedEntity>> Function(String vue) analyse,
+  _FiltreLectures? filtre,
 ) async {
   const contexte = 80;
   final debutSuite = jetons.first.debut;
@@ -643,9 +717,14 @@ Future<List<DetectedEntity>> _lireFenetre(
     // lectures.
     final faibleAutorise = motCle;
     final vue = '$avant${lecture.chiffres}$apres';
-    final entites = await analyse(vue);
     final dedans = avant.length;
     final fin = dedans + lecture.chiffres.length;
+    if (filtre != null &&
+        !(await filtre(vue, faibleAutorise))
+            .any((e) => _valideLecture(e, dedans, fin, faibleAutorise))) {
+      continue;
+    }
+    final entites = await analyse(vue);
     final retenues = <DetectedEntity>[];
     var valide = false;
     for (final e in entites) {
