@@ -849,6 +849,12 @@ const Map<String, String> _codesAvertissementIngestion = {
   'formulaires_non_extraits': 'formulaires_non_lus',
   'javascript_ignore': 'javascript_ignore',
   'pages_blanches': 'pages_blanches',
+  // Tableurs (P2-817).
+  'contenu_masque_non_lu': 'contenu_masque_non_lu',
+  'formules_non_extraites': 'formules_non_lues',
+  'formats_non_appliques': 'formats_non_appliques',
+  'nombres_arrondis': 'nombres_arrondis',
+  'zeros_de_tete_peut_etre_perdus': 'zeros_perdus',
 };
 
 const String _codeAvertissementInconnu = 'autre_non_lu';
@@ -863,6 +869,11 @@ const List<String> codesAvertissementIngestionConnus = [
   'formulaires_non_lus',
   'javascript_ignore',
   'pages_blanches',
+  'contenu_masque_non_lu',
+  'formules_non_lues',
+  'formats_non_appliques',
+  'nombres_arrondis',
+  'zeros_perdus',
   _codeAvertissementInconnu,
 ];
 

@@ -47,8 +47,8 @@ le dire comme une promesse de conformité.
     « Texte dicté ».
 11. « Ça lit n'importe quelle taille » : non. Au-delà de 500 000 caractères, ou
     d'un texte de nombres dictés trop coûteux, la démo refuse le texte en
-    entier et rien n'est envoyé. Word et LibreOffice ne sont lus que parce que
-    la démo les active : par défaut Écluse lit le texte et le PDF.
+    entier et rien n'est envoyé. Word, Excel et LibreOffice ne sont lus que parce
+    que la démo les active : par défaut Écluse lit le texte et le PDF.
 
 ## Liste de vérification (la veille, puis 5 minutes avant)
 

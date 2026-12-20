@@ -27,10 +27,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   1 500 copies abîmées, mesure P2-28) ; un octet altéré dans le texte d'une
   page n'est pas détecté. Voir [PDF abîmés](#pdf-abîmés--pages-perdues-p2-28) et
   [archives](#intégrité-des-archives-docx-et-odt-p2-27).
-- **Word et LibreOffice Writer** (`.docx`, `.odt`) : refusés avec un motif tant que
-  l'application ne les active pas. Par défaut, seuls le texte et le PDF à texte natif
-  sont lus. Les tableurs (`.xlsx`, `.ods`) sont toujours refusés. Voir
-  [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
+- **Word, Excel et LibreOffice** (`.docx`, `.odt`, `.xlsx`, `.ods`) : refusés avec un motif
+  tant que l'application ne les active pas. Par défaut, seuls le texte et le PDF à texte
+  natif sont lus. Voir [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
+- **Dans un tableur activé** : feuilles, lignes et colonnes masquées, commentaires et formules
+  ne sont pas lus, mais signalés. Voir
+  [Tableurs en option](#tableurs-en-option-xlsx-et-ods-p2-810-p2-816-p2-817).
 - **En-têtes, pieds de page, notes et commentaires** de `.docx` et `.odt` activés :
   non lus, signalés par `ignored_parts`. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance) et
   [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
@@ -877,10 +879,42 @@ si l'application les demande, par le paramètre `formats` d'`ingestFile`
 (`{...formatsParDefaut, ...formatsBureautiques}`) ; la démo les active et l'écrit au démarrage.
 Sans cette demande, le fichier est refusé **avant toute lecture de ses octets**
 (`format_non_active`), et un refus journalisé porte le motif `unsupported_format`, le même que
-pour un format inconnu : le rapport DPO ne distingue donc pas les deux cas. `.xlsx` et `.ods`
-n'ont aucun lecteur : ils sont refusés (`format_non_traite`) quel que soit le réglage.
+pour un format inconnu : le rapport DPO ne distingue donc pas les deux cas.
 Les limites de `.docx` et `.odt` décrites plus bas valent quand ces formats sont activés.
 Test : `formats_en_option_test.dart`.
+
+### Tableurs en option, `.xlsx` et `.ods` (P2-810, P2-816, P2-817)
+
+`.xlsx` et `.ods` suivent la même règle, avec leur propre ensemble, `formatsTableurs` : activer
+`formatsBureautiques` ne les active pas. La démo les active. `.xls`, `.xlsm`, `.xlsb`, `.xltx` et
+`.ots` sont toujours refusés (`format_non_traite`). Le lecteur rend les valeurs **affichées**, une
+ligne par ligne du tableau. Il ne réécrit jamais le classeur.
+
+| Dans le classeur | Ce que fait Écluse |
+|---|---|
+| Feuille, ligne, colonne ou case masquée, ligne filtrée | non lue, signalée (`contenu_masque_non_lu`) |
+| Commentaire, graphique, lien, nom défini, en-tête, tableau croisé | non lu, signalé (`ignored_parts`) |
+| Formule | seul son dernier résultat enregistré est lu, signalée (`formules_non_extraites`) ; sans résultat enregistré, fichier refusé (`valeur_formule_absente`) |
+| Pourcentage, monnaie, format conditionnel | valeur brute, signalée (`formats_non_appliques`) |
+| Nombre de plus de 15 chiffres | déjà arrondi par le tableur, signalé (`nombres_arrondis`) : un identifiant ainsi abîmé peut rester en clair |
+| Nombre de 8 ou 9 chiffres | signalé (`zeros_de_tete_peut_etre_perdus`) : un téléphone ou un FINESS a peut-être perdu son zéro |
+
+**Ce qui peut rester en clair :**
+
+- **Un zéro de tête perdu, hors d'une colonne reconnue.** « 612345678 » est masqué sous un en-tête de
+  téléphone, huit chiffres à clé juste sous un en-tête FINESS (P2-818). Sous un autre en-tête, ou
+  sans en-tête, la valeur peut partir en clair.
+- **Un tableau sans ligne d'en-tête.** Mesure de la spec P2-809 (100 tableaux synthétiques, graine 42,
+  `Ecluse.redact`) : 500 dates de naissance sur 500 et 34 noms sur 500 en clair sans en-tête, 0 avec.
+- **Une valeur cachée par le format `"";"";"";""` dans un `.xlsx`.** Elle est lue comme une valeur
+  visible, sans le signalement des cases masquées (essai du 20 décembre 2026). Celle que cache le
+  format `;;;` ne l'est pas. LibreOffice écrit la première forme quand il convertit la seconde. Le
+  texte lu passe par la détection, mais l'utilisateur ignore qu'il part.
+
+**Mesuré** : les mêmes 100 tableaux écrits en `.xlsx` et en `.ods` ne laissent aucune valeur en clair
+sur 500 dans chacune des sept colonnes d'identité. **Non vérifié** : aucun fichier écrit par Excel ou
+Google Sheets n'a été essayé, seulement des classeurs fabriqués par les tests, `openpyxl` et
+LibreOffice.
 
 **PDF.** Un PDF n'est accepté que si Écluse peut affirmer que **tout son
 contenu informatif est du texte lu** ; sinon le document entier est refusé,
@@ -2803,8 +2837,7 @@ deux champs ne l'est jamais (« Prénom ⇥ Service ⇥ Chambre » n'est pas un 
 masquage de bout en bout, 5 rouges sur 9 pour la tabulation) ; contre-exemples : tableau sans colonne de personne, « Nom ⇥ Aspirine » seul, texte hors
 tableau ; banc inchangé octet pour octet ; ingest 136 tests, redact 1042. Coût : 6 entrées pathologiques de 0,35 à 8,6 Mo en 0,2 à 3,5 s
 (extraction) ; un tableau de 50 000 rangées (8,6 Mo) met 4,3 s d'extraction et 28 s de détection, le reste étant le coût quadratique du
-résolveur de chevauchements (`resolveOverlaps`), traité en P2-66. **Non traité** : tableaux des PDF (hors périmètre), cellules d'une
-feuille de calcul (`.xlsx` refusé), formules de champs et zones de texte flottantes, en-têtes et pieds de page (déjà signalés dans
+résolveur de chevauchements (`resolveOverlaps`), traité en P2-66. **Non traité** : tableaux des PDF (hors périmètre), formules de champs et zones de texte flottantes, en-têtes et pieds de page (déjà signalés dans
 `ignored_parts`), cellules à plusieurs lignes dont le contenu relève d'une seule valeur (les paragraphes d'une cellule sont joints
 par une espace).
 
@@ -2816,7 +2849,7 @@ Excel français est souvent en Windows-1252 : il est refusé avec le motif « r�
 décalerait les caractères et casserait le masquage). Aucun rendu : la syntaxe brute est le texte que la détection voit. Une cellule CSV sur
 plusieurs lignes entre guillemets, ou un CSV dont une ligne n'a pas le nombre de colonnes de l'en-tête, lève `TableauAmbiguException` à la
 détection. `IngestFormat` gagne cinq valeurs (`csv`, `tsv`, `json`, `html`, `xml`) : aucune autre partie du dépôt n'énumère ces valeurs. Tests
-d'abord (20 tests, dont le bout en bout par format et les refus) ; ingest 156 tests, redact 1042, demo 37. **Non traité** : `.xlsx`, `.rtf`,
+d'abord (20 tests, dont le bout en bout par format et les refus) ; ingest 156 tests, redact 1042, demo 37. **Non traité** : `.rtf`,
 `.doc`, `.pptx` (refusés avec motif), `.yaml`/`.yml`, `.ini`, `.log`, les encodages autres qu'UTF-8. **Décision de périmètre, révocable** :
 retirer la ligne correspondante du `switch` de `ingest_file.dart` rétablit le refus.
 
@@ -5592,8 +5625,8 @@ compte son travail : une unité par caractère d'une lecture, 12 par caractère 
 
 **Formats de fichier : seuls le texte et le PDF à texte natif sont lus par défaut (P2-780).** Un texte transcrit déposé en `.txt`, `.md`, `.csv`, `.tsv`,
 `.json`, `.html`/`.htm`, `.xml` ou `.pdf` à texte natif est lu sans réglage. Un `.docx` ou un `.odt` est **refusé** (`format_non_active`, sans lire ses octets) tant que
-l'application n'a pas activé `formatsBureautiques` ; le serveur de démo lancé par `bin/serve.dart` les active. `.xlsx` et `.ods` sont refusés dans tous les cas : aucun
-lecteur n'existe. Les chiffres de cette section ont été mesurés sur du texte brut, donc ne dépendent pas de ce choix. Non mesuré : un texte dicté déposé en Word ou
+l'application n'a pas activé `formatsBureautiques`, un `.xlsx` ou un `.ods` tant qu'elle n'a pas activé `formatsTableurs` ; le serveur de démo lancé par
+`bin/serve.dart` les active. Les chiffres de cette section ont été mesurés sur du texte brut, donc ne dépendent pas de ce choix. Non mesuré : un texte dicté déposé en Word ou
 LibreOffice (lecture de tableaux, en-têtes ignorés) n'a pas été essayé.
 
 **Ce que cela veut dire pour l'utilisateur.** La dictée vocale reste **absente** (§ 6) : Écluse ne reçoit pas d'audio. Un texte déjà

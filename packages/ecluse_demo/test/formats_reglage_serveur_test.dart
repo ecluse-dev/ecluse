@@ -31,13 +31,14 @@ final _docx = buildStoredZip({
   'word/document.xml': '<w:p><w:r><w:t>$_secret</w:t></w:r></w:p>',
 });
 
-/// Formats en option, et tableurs (aucun lecteur à ce jour, P2-809). Les
-/// octets importent peu : un format refusé n'est pas lu.
+/// Formats en option, tableurs compris (P2-817). Les octets importent peu : un
+/// format refusé n'est pas lu.
 const _enOption = ['docx', 'odt', 'xlsx', 'ods'];
 
 /// Noms qu'une voie d'activation pourrait porter.
 const _noms = [
   'formats', 'format', 'formatsEnOption', 'formatsBureautiques', //
+  'formatsTableurs',
   'options', 'enable', 'activer', 'bureautique', 'office', 'docx',
 ];
 

@@ -1781,8 +1781,8 @@
   // le serveur lit vraiment. `accept` n'est qu'une aide : le serveur reste seul
   // juge. Si /api/etat ne répond pas, le texte écrit dans le HTML (txt, md, pdf)
   // reste, sans mention des formats en option.
-  const FORMATS_CITES = ['txt', 'md', 'docx', 'odt', 'pdf'];
-  const NOMS_FORMATS_OPTION = { docx: 'Word', odt: 'LibreOffice' };
+  const FORMATS_CITES = ['txt', 'md', 'docx', 'odt', 'xlsx', 'ods', 'pdf'];
+  const NOMS_FORMATS_OPTION = { docx: 'Word', xlsx: 'Excel', odt: 'LibreOffice', ods: 'LibreOffice' };
 
   function afficheFormatsDepot(etat) {
     if (!Array.isArray(etat.formats) || etat.formats.length === 0) return;
@@ -1792,10 +1792,11 @@
     document.getElementById('depot-phrase').textContent =
       'Glissez-déposez un compte rendu (' + cites.map(e => '.' + e).join(', ') + '), ou';
     const option = Array.isArray(etat.formatsEnOption) ? etat.formatsEnOption : [];
-    const noms = option.map(e => NOMS_FORMATS_OPTION[e]).filter(Boolean);
+    // `.odt` et `.ods` portent le même nom : cité une fois.
+    const noms = [...new Set(option.map(e => NOMS_FORMATS_OPTION[e]).filter(Boolean))];
     const zone = document.getElementById('depot-option');
     if (noms.length === 0) { zone.hidden = true; return; }
-    zone.textContent = noms.join(' et ') +
+    zone.textContent = (noms.length > 1 ? noms.slice(0, -1).join(', ') + ' et ' : '') + noms[noms.length - 1] +
       (noms.length > 1 ? ' sont en option' : ' est en option') +
       ' dans Écluse ; cette démo ' + (noms.length > 1 ? 'les active.' : "l'active.");
     zone.hidden = false;
@@ -2128,13 +2129,18 @@
   // renvoie que des codes d'une liste fermée, jamais un contenu du fichier.
   const AVERTISSEMENTS_INGESTION = {
     fichier_vide: 'Le fichier ne contient aucun texte lu : rien ne sera envoyé.',
-    parties_non_lues: 'Les en-têtes, pieds de page, notes ou commentaires de ce fichier ne sont pas lus ni masqués : relisez-les avant tout envoi.',
+    parties_non_lues: 'Des parties de ce fichier ne sont pas lues ni masquées (en-têtes, pieds de page, notes, commentaires ; dans un tableur, aussi graphiques, liens ou noms définis) : relisez-les avant tout envoi.',
     images_non_lues: 'Ce fichier contient des images dont le texte n\'est pas lu : il n\'est pas masqué.',
     metadonnees_non_lues: 'Les métadonnées de ce PDF (auteur, titre…) ne sont pas lues ni masquées.',
     annotations_non_lues: 'Les annotations de ce PDF ne sont pas lues ni masquées.',
     formulaires_non_lus: 'Les champs de formulaire de ce PDF ne sont pas lus ni masqués.',
     javascript_ignore: 'Ce PDF contient du JavaScript, ignoré et non lu.',
     pages_blanches: 'Certaines pages de ce PDF ne contiennent aucun texte lu.',
+    contenu_masque_non_lu: 'Ce tableur contient des feuilles, lignes, colonnes ou cases masquées : elles n\'ont pas été lues. Affichez-les dans le tableur, puis redéposez le fichier si vous en avez besoin.',
+    formules_non_lues: 'Les formules de ce tableur ne sont pas lues : seul leur dernier résultat enregistré l\'est.',
+    formats_non_appliques: 'Certaines valeurs de ce tableur peuvent s\'afficher ici autrement que dans votre fichier : comparez-les avant tout envoi.',
+    nombres_arrondis: 'Ce tableur a arrondi un nombre très long : ses derniers chiffres sont faux, et un identifiant ainsi abîmé peut rester en clair. Relisez-le avant tout envoi.',
+    zeros_perdus: 'Un nombre de 8 ou 9 chiffres a peut-être perdu son zéro de tête (téléphone, FINESS) : il peut rester en clair. Relisez-le avant tout envoi.',
     autre_non_lu: 'Une partie de ce fichier n\'a pas été lue : relisez-le avant tout envoi.',
   };
 

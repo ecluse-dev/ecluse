@@ -19,7 +19,7 @@ void main() {
     final zone = corps('<div class="dropzone" id="dropzone">', 900);
     expect(zone, contains('(.txt, .md, .pdf)'));
     expect(zone, contains('accept=".txt,.md,.pdf"'));
-    for (final e in ['docx', 'odt']) {
+    for (final e in ['docx', 'odt', 'xlsx', 'ods']) {
       expect(zone, isNot(contains(e)), reason: 'en option, pas par défaut');
     }
     expect(zone, contains('id="depot-option"'));
