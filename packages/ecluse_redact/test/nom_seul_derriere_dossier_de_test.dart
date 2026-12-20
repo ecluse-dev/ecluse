@@ -23,7 +23,7 @@ void main() {
       ('entretien avec ferrandou hier matin.', 'ferrandou'),
       ("suite à l'entretien avec kerlo, le suivi est maintenu.", 'kerlo'),
       ("SUITE À L'ENTRETIEN AVEC KERLO, LE SUIVI EST MAINTENU.", 'KERLO'),
-      ("suite à l’entretien avec reynaud, le suivi est maintenu.", 'reynaud'),
+      ('suite à l’entretien avec reynaud, le suivi est maintenu.', 'reynaud'),
     ]) {
       test(texte, () async {
         final r = await masque(texte);
