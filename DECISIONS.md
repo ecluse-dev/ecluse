@@ -2703,3 +2703,7 @@ restent révisables par le mainteneur.
     - P2-813 fusionnée (#1289) : les polices Type3 qui ne citent rien ne comptent plus, et les deux pertes de texte relevées deviennent des refus.
     - Spec P2-809 fusionnée (#1290) : un `.xlsx` lu « tel quel » ferait fuir (500 dates de naissance et 500 FINESS sur 500 en clair) ; le lecteur doit rendre ce que l'utilisateur voit. Aucune dépendance nouvelle. Choix D1 à D5 pris selon les recommandations, à confirmer par le mainteneur : D1 A, D2 A, D3 B, D4 A, D5 A. Mise en œuvre : P2-810 (`.xlsx`), P2-816 (`.ods`), P2-817 (démo et documents) à l'agent C ; P2-818 (zéro de tête perdu, détection) à l'agent B.
 
+218. **20 décembre, 11 h 40 (mainteneur).**
+    - Formats (décision 200, D4, précisé en décision 214) : l'activation des formats en option est un **réglage serveur**. Seul celui qui installe Écluse (code de l'application, lancement du serveur de démo ou du sas) peut l'activer ; l'utilisateur final ne voit pas ce réglage et ne peut pas le changer. Agent C : P2-819.
+    - Tableurs (spec P2-809) : les choix D1 à D5 de la décision 217 sont confirmés.
+
