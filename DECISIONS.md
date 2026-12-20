@@ -2676,3 +2676,14 @@ restent révisables par le mainteneur.
 
 209. **20 décembre, 4 h 15 (décision du pilote, révisable par le mainteneur).** P2-793 fusionnée (#1270) : la dépendance à P2-772 (reportée) est levée, comme l'agent B l'a lu. Corpus seed 42 : 0 document en clair. Agent B : P2-799 puis P2-800 (noms derrière « dossier de »). Agent C : P2-801 (spec, valeur dictée abîmée) et P2-802 (mesure, établissement en clair). P2-686 gardée en file : sa famille ne fuit plus sur `main`.
 
+210. **20 décembre, 5 h 30 (décision du pilote, révisable par le mainteneur).**
+    - P2-794 fusionnée (#1269, sonde : rien de bloquant) : P2-795 et P2-796 débloquées.
+    - Spec P2-801 fusionnée (#1272) : masquer en confiance basse un NIR ou un IBAN dicté abîmé ferait passer les documents en clair de 987 à 7 (mot perdu) et de 386 à 0 (clé fausse), sans masquage à tort sur les témoins, mais retirerait des séries de nombres de soin (232 phrases sur 420 au pire). Le choix D1 révise le point 4 du 23 novembre, pris par le mainteneur : **D1 à D4 restent au mainteneur**, aucune tâche de code n'est créée avant sa réponse.
+    - Mesure P2-802 fusionnée (#1273) : un sigle d'établissement à une seule capitale reste en clair (619 / 660). Agent B : P2-803 après P2-800. Agent A : P2-805 (LIMITES.md). Agent C : P2-804 (audit des refus).
+
+211. **20 décembre, 6 h 25 (décision du pilote, révisable par le mainteneur).** P2-795 fusionnée (#1276) : la démo et le sas affichent un refus lisible quand le budget des nombres dictés est dépassé. Agent C : P2-806 (remesure du sur-refus PDF, sans correction). Choix D1 à D4 de P2-801 toujours au mainteneur.
+
+212. **20 décembre, 7 h 15 (décision du pilote, révisable par le mainteneur).**
+    - #1275 (P2-799, nom d'un mot derrière « dossier de ») : premier verdict « bloquant » (11 régressions derrière une élision : « l'entretien avec », « d'entretien avec », « jusqu'à la demande de »). Reprise demandée à l'agent B sur la même PR.
+    - Fusionnées : P2-796 (#1278), P2-805 (#1279), P2-804 (#1280, aucune fuite dans les refus). Constats de P2-804 : agent C, P2-807 (sas, refus de budget et tables effacées) ; agent A, P2-808 (mod, motif d'un 413).
+

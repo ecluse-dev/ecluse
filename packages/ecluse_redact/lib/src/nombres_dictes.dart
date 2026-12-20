@@ -47,6 +47,57 @@ const int _kRecouvrement = 100;
 /// lectures confondues.
 const int _kBudgetChiffres = 8000;
 
+/// Budget de travail des nombres dictés pour un appel de détection (P2-794,
+/// spec `agent/specs/P2-791.md`, décision 208). Une unité : un caractère d'une
+/// lecture passée au filtre. Les autres bornes ci-dessus valent par suite ;
+/// sans celle-ci, 50 pages construites exprès occupaient le moteur 38 s.
+///
+/// Compté en caractères et non en secondes : le même texte donne le même
+/// verdict sur toute machine. Non réglable (choix D5).
+const int _kBudgetUnites = 10000000;
+
+/// Coût d'un caractère relu par tous les détecteurs, en unités (mesuré :
+/// environ douze fois celui du filtre).
+const int _kPoidsRelance = 12;
+
+/// Compteur du travail d'**un** appel de détection, commun à toutes ses
+/// relectures : `Ecluse` relit parfois le texte avec et sans une règle, et un
+/// compteur par relecture multiplierait le budget d'autant.
+class _BudgetDictes {
+  int unites = 0;
+
+  /// Compte [n] unités **avant** le travail qu'elles décrivent. Au-delà du
+  /// budget, refuse le texte entier : abandonner les lectures restantes
+  /// laisserait partir des numéros en clair (principe 0).
+  void consomme(int n) {
+    unites += n;
+    if (unites > _kBudgetUnites) throw const TexteTropLourdException();
+  }
+}
+
+/// Clé de zone du [_BudgetDictes] de l'appel en cours. Une zone, comme pour les
+/// témoins de règles : la détection est asynchrone, une variable statique
+/// mélangerait deux appels simultanés.
+final Object _cleBudgetDictes = Object();
+
+/// Levée quand un texte demande trop de travail pour lire ses nombres dictés en
+/// lettres (P2-794). Le texte entier est refusé pendant la détection : rien
+/// n'est masqué, attribué ni journalisé. Sans champ d'instance et au message
+/// fixe : ni extrait, ni position, ni nombre tiré du texte.
+final class TexteTropLourdException implements Exception {
+  const TexteTropLourdException();
+
+  /// Motif à montrer à l'utilisateur.
+  static const String message =
+      'Texte refusé : il contient trop de nombres dictés en lettres pour être '
+      'vérifié en entier. Rien n\'a été envoyé. Écrivez les numéros en chiffres '
+      'ou envoyez le document en plusieurs parties, coupées entre deux '
+      'paragraphes.';
+
+  @override
+  String toString() => 'TexteTropLourdException : $message';
+}
+
 /// Validations sans clé forte (Luhn seul : un faux accord sur dix) : une
 /// lecture ne les valide que derrière un mot-clé d'identifiant. NIR et IBAN
 /// (clé mod 97) n'en ont pas besoin.
@@ -649,6 +700,9 @@ _FiltreLectures _filtreLectures(List<Detector> detecteurs) {
 /// [filtre] (P2-790), s'il est fourni, écarte sans lancer [analyse] les
 /// lectures qu'aucun détecteur ne peut valider ; `null`, toutes sont analysées.
 ///
+/// [budget] (P2-794) compte le travail ; son dépassement lève
+/// [TexteTropLourdException].
+///
 /// [analyse] lance les détecteurs habituels sur un texte de travail et rend
 /// leurs entités (positions de ce texte de travail). Rend une liste vide, sans
 /// rien allouer d'autre qu'un parcours, quand le texte n'a aucune suite de
@@ -657,6 +711,7 @@ _FiltreLectures _filtreLectures(List<Detector> detecteurs) {
 Future<List<DetectedEntity>> _detecterNombresDictes(
   String text,
   Future<List<DetectedEntity>> Function(String vue) analyse, {
+  required _BudgetDictes budget,
   _FiltreLectures? filtre,
 }) async {
   final suites = _suitesDeMotsNombres(text);
@@ -665,13 +720,14 @@ Future<List<DetectedEntity>> _detecterNombresDictes(
   for (final suite in suites) {
     final jetons = suite.jetons;
     if (jetons.length <= _kFenetre) {
-      trouvees.addAll(await _lireFenetre(text, jetons, analyse, filtre));
+      trouvees
+          .addAll(await _lireFenetre(text, jetons, analyse, filtre, budget));
     } else {
       var a = 0;
       while (a < jetons.length) {
         final b = a + _kFenetre < jetons.length ? a + _kFenetre : jetons.length;
-        trouvees.addAll(
-            await _lireFenetre(text, jetons.sublist(a, b), analyse, filtre));
+        trouvees.addAll(await _lireFenetre(
+            text, jetons.sublist(a, b), analyse, filtre, budget));
         if (b >= jetons.length) break;
         a = b - _kRecouvrement;
       }
@@ -685,6 +741,7 @@ Future<List<DetectedEntity>> _lireFenetre(
   List<_Jeton> jetons,
   Future<List<DetectedEntity>> Function(String vue) analyse,
   _FiltreLectures? filtre,
+  _BudgetDictes budgetTravail,
 ) async {
   const contexte = 80;
   final debutSuite = jetons.first.debut;
@@ -719,11 +776,14 @@ Future<List<DetectedEntity>> _lireFenetre(
     final vue = '$avant${lecture.chiffres}$apres';
     final dedans = avant.length;
     final fin = dedans + lecture.chiffres.length;
-    if (filtre != null &&
-        !(await filtre(vue, faibleAutorise))
-            .any((e) => _valideLecture(e, dedans, fin, faibleAutorise))) {
-      continue;
+    if (filtre != null) {
+      budgetTravail.consomme(vue.length);
+      if (!(await filtre(vue, faibleAutorise))
+          .any((e) => _valideLecture(e, dedans, fin, faibleAutorise))) {
+        continue;
+      }
     }
+    budgetTravail.consomme(vue.length * _kPoidsRelance);
     final entites = await analyse(vue);
     final retenues = <DetectedEntity>[];
     var valide = false;

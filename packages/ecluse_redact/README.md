@@ -27,6 +27,21 @@ void main() async {
 chiffrée** (rien n'est conservé hors de la mémoire du processus). Une table
 construite à la main : `TableDeCorrespondance.depuis({'[NOM_1]': '…'})`.
 
+## Texte refusé : trop de nombres dictés en lettres
+
+`Ecluse.redact`, `Ecluse.detect` et `Apercu.propose` lèvent
+`TexteTropLourdException` quand un texte contient trop de nombres écrits en
+toutes lettres (« zéro six soixante… ») pour être vérifié en entier (P2-794).
+Le texte **entier** est refusé : rien n'est masqué en partie, et le dossier et le
+journal restent intacts. À attraper dans l'application, qui peut afficher
+`TexteTropLourdException.message` (texte fixe, aucun extrait).
+
+La limite compte le travail du moteur, pas le temps : le même texte donne le
+même résultat sur toute machine. Elle n'est pas réglable. Elle est atteinte plus
+tôt avec vos propres `detectors`, car chaque lecture est alors relue en entier.
+Elle ne borne pas la longueur d'un texte sans nombre dicté : c'est à
+l'application de le faire.
+
 ## Principe : aucun seuil de confiance ne filtre le masquage
 
 `Ecluse.redact` masque **toute** entité détectée, quelle que soit sa

@@ -322,6 +322,11 @@ Handler buildSasHandler({SasStore? store}) {
         final out = await sessions.sessionFor(session).redact(text);
         stdout.writeln('Écluse sas : texte masqué (${out.entities} entités).');
         return _json({'text': out.text, 'entities': out.entities});
+      } on TexteTropLourdException {
+        // Motif lisible plutôt que « Échec du masquage » (P2-795). Levé avant
+        // toute attribution de jeton : la table de session est inchangée.
+        stdout.writeln('Écluse sas : trop de nombres dictés, prompt refusé.');
+        return Response(413, body: TexteTropLourdException.message);
       } catch (_) {
         stdout.writeln('Écluse sas : échec du masquage, prompt refusé.');
         return Response.internalServerError(body: 'Échec du masquage.');

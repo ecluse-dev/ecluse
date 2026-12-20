@@ -1166,6 +1166,33 @@ de dossier réel : douze gabarits et des listes fixes, un IC95 par type de l'ord
 La mesure compte ce qui est avalé ; elle ne dit pas si c'est gênant pour le LLM, et elle
 n'étudie pas où couper l'empan. Reproduction : `bash bench/mesure_empan_etablissement_recit.sh 42`.
 
+**Sigle d'établissement écrit avec une seule capitale (« Esat du Val ») : le nom reste en clair (P2-802, décision 209 ; écrit par P2-805).** Chemin mesuré :
+`Ecluse.redact(texte)` sans option, c'est-à-dire ce que reçoit le LLM ; textes synthétiques, `bench/mesure_sigle_initiale.py` (33 sigles × 5 phrases × 4 tirages =
+660 phrases par écriture). Mesure de P2-802, **rejouée pour cette section sur `main` à `710281e`** (graines 42 et 43, mêmes résultats). « En clair » = au moins une
+lettre du mot distinctif du nom (« Val ») n'est pas masquée.
+
+| Écriture du sigle | Graine 42 | Graine 43 |
+|---|---|---|
+| « ESAT du Val » (capitales) | 0 / 660 | 0 / 660 |
+| **« Esat du Val » (initiale seule)** | **619 / 660** | **623 / 660** |
+| « esat du val » dans un texte par ailleurs normal | 622 / 660 | 628 / 660 |
+| tout le texte en minuscules | 369 / 660 | 369 / 660 |
+
+Exemple (inventé, rejoué) : « Dossier de Marie Vasseur, accompagnée à l'ESAT du Val depuis mars. » donne `Dossier de [NOM_1], accompagnée à l'[ETABLISSEMENT_1] depuis mars.`,
+mais « … accompagnée à l'Esat du Val depuis mars. » donne `Dossier de [NOM_1], accompagnée à l'Esat du Val depuis mars.` : le nom de l'établissement part au LLM, **sans
+avertissement**. Pareil pour « Mme Vasseur est suivie à l'Ehpad Horizon. » (en clair) contre « …l'EHPAD Horizon. » (masqué). La personne nommée à côté est masquée dans les deux cas.
+- **Ce n'est pas propre à « Esat »** : les 33 sigles essayés (Ehpad, Itep, Ssiad, Sessad, Savs…) se comportent de même. Les types écrits en toutes lettres avec
+  une initiale (« Foyer du Val », « Clinique », « Résidence ») sont, eux, masqués.
+- **Cause** (P2-802, vérifiée sur une copie jetable) : la règle d'établissement respecte la casse, et ses listes n'écrivent les sigles qu'en capitales.
+- **Gravité** : un nom d'établissement n'est pas un identifiant direct, mais il réduit beaucoup le nombre de personnes possibles, surtout avec un nom ou une commune à côté.
+- **Fréquence dans de vrais textes : inconnue.** Aucun des 5 955 documents des corpus de dossiers (graine 42) ne nomme un établissement : ce zéro ne dit rien, le banc ne
+  pouvait pas voir ce défaut.
+- **Réserves** : cinq modèles de phrase et 16 noms fictifs, sigles à poids égal : c'est un pire cas de forme, pas un taux. Le sigle en minuscules dans un texte normal et le
+  texte tout en minuscules ne sont pas corrigés par la fiche proposée et n'ont pas été mesurés plus loin.
+- **Conseil d'usage** : écrire le sigle en capitales (« ESAT », « EHPAD »), ou relire le texte avant envoi et masquer à la main tout nom d'établissement écrit « Esat », « Ehpad »…
+- **Correction** : une règle additive est proposée (P2-803, agent B, après P2-800, soumise à la sonde) ; **elle n'est pas fusionnée au moment d'écrire, aucune date n'est
+  promise**. Retirer cette mention quand elle le sera.
+
 **Types d'établissement en capitales suivis d'un mot (P2-537, chiffré par P2-542, #918).** Sur
 `main`, chemin **`Ecluse.redact`** sans option, graine 42, au moins 20 témoins synthétiques par
 type et par famille. Faux positif = au moins un empan sur un témoin **sans nom** (« CENTRE
@@ -5467,6 +5494,41 @@ transcription ; la mesure compte les mots masqués, pas leur effet sur la répon
 **Voisins observés (hors fiche, non mesurés).** Dans « madame lambert appelez le zéro six… » et « madame lambert habite cent treize
 impasse… », le masque de nom en minuscules **absorbe les mots qui suivent** (« appelez le zéro », « habite cent » disparaissent dans
 `[NOM_1]`) : sur-masquage, et le reste du numéro ou de l'adresse dicté reste en clair. À mesurer avant d'en tirer une conséquence.
+
+**Budget des nombres dictés : un texte trop coûteux est refusé en entier (P2-794, décision 208 ; écrit par P2-796).** Chemin concerné :
+`Ecluse.redact`, `Ecluse.detect` et `Apercu.propose` (donc ce que reçoit le LLM). Lire des nombres écrits en toutes lettres (« zéro six
+soixante… ») coûte cher : sans borne, un texte de 50 pages (212 682 caractères) construit exprès occupait le moteur 28,7 s (« contournement »)
+ou 11,6 s (phrase répétée) sur `main` (PR #1269), et la démo ne répondait plus à personne pendant ce temps (spec `agent/specs/P2-791.md`, § 2). Depuis P2-794, le moteur
+compte son travail : une unité par caractère d'une lecture, 12 par caractère relu par tous les détecteurs, et refuse au-delà de **10 millions d'unités**.
+- **Ce que le refus fait.** Le texte **entier** est refusé, avant tout masquage : `TexteTropLourdException`, au message fixe (« Texte refusé : il contient
+  trop de nombres dictés en lettres pour être vérifié en entier. Rien n'a été envoyé… »), sans extrait, sans position ni nombre tiré du texte. Rien n'est
+  masqué en partie, le dossier et le journal restent intacts (testé). Une application qui n'attrape pas cette exception n'envoie rien, mais affiche une erreur
+  non prévue.
+- **Pourquoi pas un délai.** Le budget compte le travail, pas les secondes : le même texte reçoit le même verdict sur toute machine et à toute heure.
+  Il n'est **pas réglable** par l'application (un réglage trop haut rouvrirait le problème sans le dire).
+- **Ce qui est refusé, chiffres de la PR #1269** (textes synthétiques de 50 pages, graine 42, une passe, 2 cœurs) : le texte construit et le contournement,
+  en 4,6 à 5,0 s ; les téléphones dictés du banc **plus un seul nom** (« Souleymane Aubry »), en 6,2 s, alors que les mêmes téléphones sans ce nom (9,2 M
+  d'unités) sont lus. Ce dernier cas montre que la limite réelle est plus basse que sur le papier : un nom peut faire relire tout le document, ce qui
+  multiplie le coût par 2 (prénom de l'INSEE, établissement en minuscules), 3 (« DE LA DE PORTABLE ») et 6 en cumulant. D'après la PR (calculé, non
+  mesuré) : environ 200 pages de dictée ordinaire passent sans relecture, 100 avec un facteur 2, 33 avec un facteur 6 ; environ 25 pages de numéros
+  dictés par paires seuls (92 unités par caractère), 12 avec un facteur 2.
+- **Ce qui n'est pas refusé à tort, sur ce qui a été essayé** : 0 refus sur les 8 250 textes courts de P2-768 (le plus coûteux : 19 034 unités), sorties
+  identiques à `main` octet pour octet ; 0 refus et 0 document moins masqué sur la garde de couverture de #1269 (75 jeux, 501 470 documents identiques).
+- **Avec vos propres `detectors`**, le filtre est coupé : chaque lecture est relue en entier et la limite arrive plus tôt (écrit dans le README du paquet).
+- **Ce que le budget ne couvre pas.**
+  - **Un texte long sans nombre dicté** : il ne consomme aucune unité. D'après la spec (calculé, pas rejoué ici), 2 millions de caractères écrits prennent
+    environ 28 s ; la démo accepte 2 Mio et le sas 8 Mio. Borner la taille est à la charge de l'application ; une borne de 500 000 caractères pour la démo et
+    le sas est une tâche distincte (P2-797), **non fusionnée au moment d'écrire**.
+  - **Le reste du moteur** : le budget borne les nombres dictés, pas toutes les règles. Le pire texte possible n'est pas connu ; les deux textes hostiles
+    viennent d'une phrase choisie et d'une sonde au hasard, un texte pire existe peut-être.
+  - **Plusieurs requêtes à la fois** : le budget borne chaque requête, pas leur somme. Une requête qui s'approche de la limite occupe encore le moteur
+    quelques secondes, et la démo et le sas ne l'isolent pas des autres (décision D4 : pas d'isolat pour l'instant, la démo est locale).
+  - **De vraies transcriptions** : aucune n'a été essayée, seulement des textes synthétiques.
+- **Démo et sas, à la date de cette section.** Le message fixe ci-dessus n'est **pas encore affiché** : la démo répond « Erreur interne du serveur de démo. »
+  (500) et le sas « Échec du masquage. » (500, prompt bloqué). Dans les deux cas rien n'est envoyé au LLM et rien n'est journalisé comme texte masqué.
+  Le message lisible est l'objet de P2-795 (en revue, non fusionnée au moment d'écrire) : retirer cette phrase à sa fusion.
+- **Conseil d'usage** : écrire les numéros en chiffres, ou envoyer un document en plusieurs parties coupées entre deux paragraphes. Un texte refusé
+  n'est jamais masqué en partie : rien ne part.
 
 **Formats de fichier : seuls le texte et le PDF à texte natif sont lus par défaut (P2-780).** Un texte transcrit déposé en `.txt`, `.md`, `.csv`, `.tsv`,
 `.json`, `.html`/`.htm`, `.xml` ou `.pdf` à texte natif est lu sans réglage. Un `.docx` ou un `.odt` est **refusé** (`format_non_active`, sans lire ses octets) tant que

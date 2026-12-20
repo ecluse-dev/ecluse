@@ -861,15 +861,21 @@ tâches copiées ici sont prises par l'agent.
 | P2-791 | spec | Texte construit qui occupe le moteur 110 s pour 50 pages (P2-789) : borne de temps ou de travail, refus avec motif (règle 4) plutôt que masquage partiel, effet sur la démo et sur l'API (décision 205) | P2-789 | fusionnée |
 | P2-792 | doc | LIMITES.md : adresses dictées en toutes lettres (« douze rue des lilas… ») encore en clair dans la plupart des cas (P2-768), P2-783 reportée après deux verdicts « bloquant » ; conseil d'usage : dicter les numéros en chiffres ou relire avant envoi (décision 206) | P2-768 | PR ouverte |
 | P2-793 | mesure | Classement des fuites résiduelles sur `main` : par famille, part des cas en clair sur les corpus de mesure existants (P2-660, P2-705, P2-768 et corpus seed 42), pour choisir la prochaine tâche de détection (décision 69 : fuites fréquentes et mesurées seulement) (décision 207) | P2-772 | PR ouverte |
-| P2-794 | code | Budget de travail des nombres dictés, étape T1 de `agent/specs/P2-791.md` : au-delà de 10 M d'unités, le texte entier est refusé avec un motif (décision 208) | P2-790 | à faire |
-| P2-795 | code | Démo et sas : refus lisible du budget dépassé, étape T2 de `agent/specs/P2-791.md` (décision 208) | P2-794 | à faire |
-| P2-796 | doc | LIMITES.md : le budget des nombres dictés, ce qu'il refuse et ce qu'il ne couvre pas, étape T3 de `agent/specs/P2-791.md` (décision 208) | P2-794 | à faire |
+| P2-794 | code | Budget de travail des nombres dictés, étape T1 de `agent/specs/P2-791.md` : au-delà de 10 M d'unités, le texte entier est refusé avec un motif (décision 208) | P2-790 | fusionnée |
+| P2-795 | code | Démo et sas : refus lisible du budget dépassé, étape T2 de `agent/specs/P2-791.md` (décision 208) | P2-794 | PR ouverte |
+| P2-796 | doc | LIMITES.md : le budget des nombres dictés, ce qu'il refuse et ce qu'il ne couvre pas, étape T3 de `agent/specs/P2-791.md` (décision 208) | P2-794 | fusionnée |
 | P2-797 | code | Démo et sas : borne de taille de 500 000 caractères pour tout texte, refus avec motif, la bibliothèque reste sans borne (choix D2 de `agent/specs/P2-791.md`) (décision 208) | P2-791 | fusionnée |
 | P2-798 | doc | LIMITES.md : dates de naissance dictées en toutes lettres (« née le douze février mille neuf cent… ») encore en clair, P2-772 reportée après deux verdicts « bloquant » ; conseil : dicter la date en chiffres ou relire (décision 208) | P2-768 | PR ouverte |
 | P2-799 | code | Nom d'un seul mot derrière « dossier de » (proposition 1 de `agent/specs/P2-793.md` : 5,3 % des dossiers en capitales, 60 / 60 phrases ciblées) (décision 209) | P2-793 | PR ouverte |
 | P2-800 | code | Nom de trois mots à majuscule initiale derrière « dossier de » (proposition 2 de `agent/specs/P2-793.md` : le troisième mot reste en clair, 60 / 60) (décision 209) | P2-799 | à faire |
-| P2-801 | spec | NIR ou IBAN dicté abîmé (clé fausse, mot perdu), averti sans être masqué (796 / 2 420 NIR) : masquer en confiance basse, signaler seulement ou refuser le texte (proposition 3 de `agent/specs/P2-793.md`) (décision 209) | P2-793 | à faire |
-| P2-802 | mesure | Établissement de type « Esat du Val » laissé en clair après un nom derrière « dossier de » (§ 6 b de `agent/specs/P2-793.md`) : fréquence sur les corpus de dossiers, cause, fiche proposée (décision 209) | P2-793 | à faire |
+| P2-801 | spec | NIR ou IBAN dicté abîmé (clé fausse, mot perdu), averti sans être masqué (796 / 2 420 NIR) : masquer en confiance basse, signaler seulement ou refuser le texte (proposition 3 de `agent/specs/P2-793.md`) (décision 209) | P2-793 | PR ouverte |
+| P2-802 | mesure | Établissement de type « Esat du Val » laissé en clair après un nom derrière « dossier de » (§ 6 b de `agent/specs/P2-793.md`) : fréquence sur les corpus de dossiers, cause, fiche proposée (décision 209) | P2-793 | fusionnée |
+| P2-803 | code | Sigle d'établissement à initiale capitale suivi d'un nom propre (« Esat du Val », « Ehpad les Tilleuls ») masqué comme en capitales (fiche du § 5 de `agent/specs/P2-802.md` : 619 / 660 en clair) (décision 210) | P2-800 | à faire |
+| P2-804 | mesure | Audit de fuites des refus de la démo et du sas après P2-795 et P2-797 (budget des nombres dictés, taille) : message, journal, réponse HTTP, console (décision 210) | P2-795 | PR ouverte |
+| P2-805 | doc | LIMITES.md : un sigle d'établissement écrit avec une seule capitale (« Esat du Val ») reste en clair (P2-802), en attendant P2-803 ; conseil : écrire le sigle en capitales ou relire (décision 210) | P2-802 | fusionnée |
+| P2-806 | mesure | PDF : rejouer sur `main` le sur-refus de P2-484 (police Type3 sans `/Resources`, page plate à 9 polices Type3) et dire s'il existe une correction sans perte silencieuse (décision 94 : la tentative #845 bouclait et perdait du texte) (décision 211) | P2-466 | à faire |
+| P2-807 | code | Sas : un refus de budget des nombres dictés n'ouvre plus de session et ne fait plus effacer la table de la plus ancienne (constat 1 de `agent/specs/P2-804.md`) (décision 212) | P2-804 | à faire |
+| P2-808 | code | Mod Claude Code : sur une réponse 413 du moteur local, afficher le motif du refus au lieu de « le moteur local n'a pas répondu » (constat 2 de `agent/specs/P2-804.md`) (décision 212) | P2-804 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5293,4 +5299,19 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-801 (agent C) : spec d'une page dans `agent/specs/P2-801.md`, « Fini quand » de la proposition 3. Principe 0 : sur-masquer est accepté, une fuite jamais ; un refus du texte doit porter un motif (règle 4). Choix au mainteneur en fin de spec, avec recommandation.
 - P2-802 (agent C) : rapporter, ne rien corriger. Dire si une règle existante devrait le couvrir et pourquoi elle ne le fait pas.
 - P2-686 : la famille F2 n'apparaît plus sur `main` (P2-793) ; elle reste en file, à ne pas reprendre sans nouvelle mesure.
+
+### P2-803 à P2-805 (décision 210)
+
+- P2-803 (agent B, après P2-800, une détection à la fois) : fichiers prévus, règle additive et « Fini quand » au § 5 de `agent/specs/P2-802.md`, qui font foi. Passe par la sonde. Un prénom homonyme (« Esat Kaya ») reste typé `nom`.
+- P2-804 (agent C, skill `revue-fuites`) : textes synthétiques qui dépassent le budget ou la taille, avec un nom et un NIR générés ; aucun ne doit apparaître dans une voie de sortie. Rapporter, ne rien corriger.
+- P2-805 (agent A) : chiffres repris de P2-802 (graines 42 et 43). Retirer la mention quand P2-803 sera fusionnée.
+
+### P2-806 (décision 211)
+
+- Agent C. Fichiers synthétiques générés (seed explicite), aucun PDF réel. Rapport dans `agent/specs/P2-806.md` : combien de PDF valides sont encore refusés sur `main`, pourquoi, et une fiche `code` proposée seulement si elle garde « refus plutôt que perte » (règle 4) et ne peut pas boucler. Ne rien corriger.
+
+### P2-807 et P2-808 (décision 212)
+
+- P2-807 (agent C) : tâche proposée par `agent/specs/P2-804.md`, qui fait foi pour les fichiers. Test d'abord : 65 refus de budget à la suite ne font perdre aucune table existante ; un refus de taille et un refus de budget laissent le même nombre de sessions. Aucun contenu du texte refusé dans la session, le journal ou la réponse.
+- P2-808 (agent A) : tâche proposée par `agent/specs/P2-804.md`. Fini quand un 413 affiche un message fixe qui dit pourquoi (taille ou nombres dictés), sans extrait du texte, testé sur une réponse 413 synthétique.
 
