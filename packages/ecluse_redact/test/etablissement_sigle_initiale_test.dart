@@ -74,4 +74,38 @@ void main() {
       });
     }
   });
+
+  // Reprise de la sonde de #1297 (décision 220) : un nom de personne masqué par
+  // `main` ne sort jamais en clair parce qu'un sigle à initiale capitale le
+  // touche. Textes synthétiques ; « ⍽ » = espace insécable.
+  group('un nom masqué par main le reste (sonde de #1297)', () {
+    const nb = '\u00A0';
+    for (final (texte, reste) in <(String, List<String>)>[
+      ('Souleymane Aubry-Ehpad Les Tilleuls depuis mars.', ['Aubry']),
+      ('Souleymane Aubry\u2019Cmp du Val depuis mars.', ['Aubry']),
+      ("Souleymane Aubry'Ime Horizon depuis mars.", ['Aubry']),
+      ('Dossier de Karim Benali Durand-Ssiad Clos Fleuri', ['Durand']),
+      ('Leïla Kaya Perrot-Ime Horizon depuis mars.', ['Perrot', 'Kaya']),
+      ('Ehpad Les Tilleuls${nb}Souleymane Aubry', ['Souleymane', 'Aubry']),
+      ('Cmp du Val${nb}Saad Benali, né le 12/03/1950', ['Benali']),
+      ('Suivi Ssiad Clos Fleuri${nb}Saad VASSEUR depuis mars.', ['VASSEUR']),
+      ('Ime Horizon${nb}Esat Kaya, né le 12/03/1950', ['Kaya']),
+      ('Ime Horizon\u202FEsat Kaya, né le 12/03/1950', ['Kaya']),
+      ('Dossier de Esat Kaya${nb}Saad Clos Fleuri, né le 12/03/1950', ['Kaya']),
+    ]) {
+      test(texte, () async {
+        final r = await Ecluse.redact(texte);
+        for (final mot in reste) {
+          expect(r.maskedText, isNot(contains(mot)), reason: texte);
+        }
+        expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+      });
+    }
+
+    test("une élision reste lue : « à l'Esat du Val »", () async {
+      const texte = "Elle travaille à l'Esat du Val depuis mars.";
+      final r = await Ecluse.redact(texte);
+      expect(r.maskedText, isNot(contains('Val')));
+    });
+  });
 }

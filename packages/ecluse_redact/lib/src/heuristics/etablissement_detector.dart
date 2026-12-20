@@ -533,6 +533,44 @@ final class EtablissementDetector implements EntityDetector {
     r')(?![\wÀ-ÿ])',
   );
 
+  static final RegExp _aEspaceInsecable = RegExp('[\u00A0\u2007\u202F]');
+
+  static final RegExp _uneLettre = RegExp(r'\p{L}', unicode: true);
+
+  /// Élisions : « l'Esat du Val » reste lu ; « Aubry'Esat » ne l'est pas.
+  static const Set<String> _elisions = {
+    'l',
+    'd',
+    'j',
+    'm',
+    't',
+    's',
+    'n',
+    'c',
+    'qu',
+    'jusqu',
+    'lorsqu',
+    'puisqu',
+  };
+
+  /// Vrai si le sigle qui commence à [debut] est collé au mot qui le précède
+  /// par un tiret ou une apostrophe, hors élision.
+  static bool _sigleCollePrecedent(String text, int debut) {
+    if (debut < 2) return false;
+    final c = text[debut - 1];
+    if (c != '-' && c != '\u2019' && c != "'") return false;
+    var i = debut - 1;
+    while (i > 0 && _uneLettre.hasMatch(text[i - 1])) {
+      i--;
+    }
+    if (i == debut - 1) return false;
+    if (c != '-' &&
+        _elisions.contains(text.substring(i, debut - 1).toLowerCase())) {
+      return false;
+    }
+    return true;
+  }
+
   /// Sigle à initiale capitale suivi d'un nom propre (« Esat du Val », « Ehpad
   /// Les Tilleuls ») : lu comme en capitales (P2-803, mesure P2-802 : le nom de
   /// l'établissement restait en clair dans 619 phrases sur 660, contre 0 sur 660
@@ -567,6 +605,19 @@ final class EtablissementDetector implements EntityDetector {
         in const EtablissementDetector(lectureAjoutee: true).detect(lue)) {
       if (!debuts.contains(e.start)) continue;
       if (deja.any((d) => d.start < e.end && e.start < d.end)) continue;
+      // Reprise de la sonde de #1297 : trois formes où la règle faisait sortir
+      // en clair un nom que `main` masquait. Le refus laisse la lecture de
+      // `main` (additive, jamais moins masqué) :
+      // - sigle collé à un mot par « - » ou « ’ » (« Aubry-Ehpad Les Tilleuls »
+      //   : « Aubry-Ehpad » est un nom composé) ;
+      // - étendue qui franchit une espace insécable (« Ehpad Les
+      //   Tilleuls⍽Souleymane Aubry » : le prénom serait lu comme un mot de
+      //   l'établissement) ;
+      // - étendue qui contient un autre sigle (« Esat Kaya⍽Saad Clos
+      //   Fleuri » : « Esat » et « Saad » sont aussi des prénoms).
+      if (_sigleCollePrecedent(text, e.start)) continue;
+      if (_aEspaceInsecable.hasMatch(text.substring(e.start, e.end))) continue;
+      if (debuts.any((d) => d > e.start && d < e.end)) continue;
       yield DetectedEntity(
         type: EntityType.etablissement,
         start: e.start,
