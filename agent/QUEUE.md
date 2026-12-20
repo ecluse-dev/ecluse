@@ -891,7 +891,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-821 | doc | LIMITES.md : sur-masquage connu derrière un nom (P2-799, P2-800) : mots ordinaires à majuscule initiale et étiquettes de formulaire (Sexe, Mutuelle, Diagnostic, Allergies…) masqués avec leur donnée ; chiffres de la sonde (#1275, #1296) (décision 219) | P2-800 | PR ouverte |
 | P2-822 | code | Page de démo : les avertissements du moteur (suite dictée abîmée masquée en « identifiant », valeur dictée non validée) affichés en phrases lisibles à côté du texte masqué, sans extrait de la valeur (décision 221) | P2-811 | PR ouverte |
 | P2-823 | code | Code postal seul sur sa ligne sous une ligne de nom ou d'établissement (famille `cp_sous_ligne` de `agent/specs/P2-793.md` : 325 / 1 920, 16,9 %) masqué (décision 224) | P2-818 | à faire |
-| P2-824 | spec | Numéro FINESS, RPPS ou SIREN valide (clé ou Luhn) lu sans libellé (famille `ocr` de P2-793 : 5,8 à 5,9 %) : masquer sans mot-clé, à quelles conditions, et à quel coût en faux positifs ; révise la règle « mot-clé obligatoire » écrite dans LIMITES.md (décision 224) | P2-793 | à faire |
+| P2-824 | spec | Numéro FINESS, RPPS ou SIREN valide (clé ou Luhn) lu sans libellé (famille `ocr` de P2-793 : 5,8 à 5,9 %) : masquer sans mot-clé, à quelles conditions, et à quel coût en faux positifs ; révise la règle « mot-clé obligatoire » écrite dans LIMITES.md (décision 224) | P2-793 | PR ouverte |
 | P2-825 | doc | Guide du DPO à jour : formats en option activés par l'installateur seul (décision 218), bornes de taille et de nombres dictés, tableurs, avertissements de la démo ; liste de ce que le DPO vérifie à l'installation (décision 225) | P2-818 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
