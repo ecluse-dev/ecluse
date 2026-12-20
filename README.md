@@ -23,7 +23,7 @@ Quatre points, chacun renvoie à une mesure ou à une limite écrite dans le dé
 - **Une restauration.** `Ecluse.redact` rend un texte masqué et une table de correspondance qui reste chez vous ; `Ecluse.restore` remet les valeurs dans la réponse du modèle. Le banc signale toute restauration qui ne serait pas identique octet pour octet sur un document de son corpus ; les cas où elle est imparfaite sont décrits dans `LIMITES.md` (§ 5.3).
 - **Une trace sans donnée.** Le journal d'audit chaîné (`ecluse_audit`) note les comptes par type d'entité, jamais une valeur ni un texte. Ce n'est pas une signature : `LIMITES.md` (§ 8) dit ce qu'il ne détecte pas, comme la troncature en fin de journal.
 
-Ce que cela ne dit pas : ce qui n'est pas lu reste en clair (`LIMITES.md`, « Fuites résiduelles »), les images et les manuscrits ne sont pas traités, et pseudonymiser n'est pas anonymiser.
+Ce que cela ne dit pas : ce qui n'est pas lu reste en clair (`LIMITES.md`, « Fuites résiduelles »), les images et les manuscrits ne sont pas traités, Word et LibreOffice ne sont lus que sur option (par défaut : texte et PDF), un texte dicté n'est couvert qu'en partie et sans avertissement (`LIMITES.md`, « Texte dicté »), et pseudonymiser n'est pas anonymiser.
 
 ## Le sas, concrètement
 

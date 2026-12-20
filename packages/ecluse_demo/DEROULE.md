@@ -40,6 +40,15 @@ le dire comme une promesse de conformité.
 8. Décocher dans l'aperçu envoie la valeur en clair.
 9. Ne jamais citer un nom de prospect, de structure ou d'entretien nominatif
    (au plus « entretien #N »).
+10. « Ça lit aussi la dictée vocale » : non. Un texte dicté (chiffres écrits en
+    lettres) n'est couvert qu'en partie, sans avertissement : NIR oui,
+    téléphones rarement, dates de naissance et adresses non. Mesuré sur des
+    textes fabriqués, pas sur de vraies transcriptions. Voir `LIMITES.md`,
+    « Texte dicté ».
+11. « Ça lit n'importe quelle taille » : non. Au-delà de 500 000 caractères, ou
+    d'un texte de nombres dictés trop coûteux, la démo refuse le texte en
+    entier et rien n'est envoyé. Word et LibreOffice ne sont lus que parce que
+    la démo les active : par défaut Écluse lit le texte et le PDF.
 
 ## Liste de vérification (la veille, puis 5 minutes avant)
 
