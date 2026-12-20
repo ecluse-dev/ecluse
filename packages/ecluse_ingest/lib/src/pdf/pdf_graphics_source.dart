@@ -132,8 +132,8 @@ final class PdfMeasureWork {
   /// de glyphe déjà mesurée sans être lue.
   int ruleDecodedBytes = 0;
 
-  /// Octets relus par [glyphCitesResource], et par [contentShowsText] dans
-  /// un groupe de masque souple (P2-518).
+  /// Octets relus par [glyphCitation], à chaque lecture (P2-813), et par
+  /// [contentShowsText] dans un groupe de masque souple (P2-518).
   int scannedBytes = 0;
 
   /// Octets parcourus par [glyphMayCiteResource], le tri qui précède la
@@ -471,10 +471,12 @@ final class _Open implements PdfOpenDocument {
     'Pattern',
   };
 
-  /// Verdict de [glyphCitesResource] par procédure de glyphe Type3 déjà lue
-  /// (P2-498) : chaque procédure n'est décodée qu'une fois de plus pour tout
-  /// le document, même partagée par toutes les pages.
-  final Map<CosStream, bool> _glyphCites = Map.identity();
+  /// Verdict de [glyphCitation] par procédure de glyphe Type3 déjà lue
+  /// (P2-498, P2-813) : chaque procédure n'est décodée qu'une fois de plus
+  /// pour tout le document, même partagée par toutes les pages.
+  ///
+  /// `null` : procédure illisible pour la mesure.
+  final Map<CosStream, GlyphCitation?> _glyphCites = Map.identity();
 
   /// Polices Type3 dont toutes les procédures ont été jugées, sans qu'aucune
   /// cite une ressource (P2-516) : une police nommée de nouveau, par un
@@ -824,15 +826,18 @@ final class _Open implements PdfOpenDocument {
     // après la marche de la page, comme le précédent.
     var softMaskText = false;
 
-    // [glyphCitesResource], octets relus comptés ([PdfMeasureWork]).
+    // [glyphCitation], octets relus comptés ([PdfMeasureWork]).
     //
     // Tri d'abord (P2-535) : un glyphe sans `/` ni `Tf`, `Do`, `gs`, `sh`
     // ne peut rien citer, et n'est pas relu par le lexique.
-    bool scan(Uint8List bytes) {
+    //
+    // `null` si les octets sont illisibles ici : rien à juger.
+    GlyphCitation? scan(Uint8List? bytes) {
+      if (bytes == null) return null;
       _work?.prefilteredBytes += bytes.length;
-      if (!glyphMayCiteResource(bytes)) return false;
-      _work?.scannedBytes += bytes.length;
-      return glyphCitesResource(bytes);
+      if (!glyphMayCiteResource(bytes)) return GlyphCitation.none;
+      return glyphCitation(bytes,
+          onPass: () => _work?.scannedBytes += bytes.length);
     }
 
     // Exécutions de formulaires (P2-502), saturées juste au-dessus du
@@ -862,9 +867,23 @@ final class _Open implements PdfOpenDocument {
     // procédure de glyphe faisait boucler la lecture). Les procédures sont
     // des flux de police : mesurées une fois pour le document. Toutes sont
     // mesurées (le relevé des glyphes dessinés n'est pas fait ici) ; leurs
-    // ressources sont parcourues en entier (contenu inconnu : prudence, un
-    // flux de trop, jamais de moins). Sans `/Resources` propres, la police
-    // emprunte celles de son appelant.
+    // ressources sont parcourues en entier (prudence : un flux de trop,
+    // jamais de moins). Sans `/Resources` propres, la police emprunte celles
+    // de son appelant.
+    //
+    // Sauf si **aucun** de ses glyphes ne cite rien ([GlyphCitation.none],
+    // P2-813) : la bibliothèque n'ouvre alors aucune de ces ressources, et
+    // les parcourir n'ajoutait que des niveaux qui n'existent pas. Mesure
+    // P2-806 : neuf Type3 côte à côte, sans `/Resources`, comptaient pour
+    // neuf niveaux, et la page était refusée `imbrication_excessive`.
+    //
+    // Si ses glyphes ne peuvent ouvrir qu'un espace de couleur
+    // ([GlyphCitation.colors]), seuls les espaces de couleur sont mesurés,
+    // sans niveau de plus. Les parcourir en entier refusait des PDF sains lus
+    // auparavant : un formulaire n'est jugé qu'à sa première visite, et la
+    // marche d'une police voisine, faite plus haut, ne l'y amène plus (154
+    // sur 9 000 PDF au hasard). Un glyphe illisible pour la mesure garde la
+    // marche entière.
     // Procédures de glyphe de [font], police Type3 nommée dans un contenu lu
     // (P2-498) : une seule qui cite une ressource fait refuser la page. Une
     // police atteinte sans contenu lu (ressources parcourues en entier par
@@ -886,13 +905,13 @@ final class _Open implements PdfOpenDocument {
         // d'être mesurée.
         // Illisible ici, elle l'est aussi pour la bibliothèque, qui la lit
         // vide : rien n'y est cité.
-        final cites = _glyphCites[stream] ??= () {
+        final cites = _glyphCites.putIfAbsent(stream, () {
           final decoded =
               decodeBounded(stream, _maxPerPage, resolve: cos.resolve);
           _work?.ruleDecodedBytes += decoded.size;
-          return decoded.bytes != null && scan(decoded.bytes!);
-        }();
-        if (cites) {
+          return scan(decoded.bytes);
+        });
+        if (cites == GlyphCitation.cites) {
           type3CitesResource = true;
           return;
         }
@@ -915,6 +934,8 @@ final class _Open implements PdfOpenDocument {
     void type3(CosDictionary font, CosDictionary resources, int depth) {
       if (!type3Walked.add(font)) return;
       final procs = cos.resolve(font['CharProcs']);
+      var whole = procs is! CosDictionary;
+      var colors = false;
       if (procs is CosDictionary) {
         for (final proc in procs.entries.values) {
           _work?.type3ProcsWalked++;
@@ -932,12 +953,30 @@ final class _Open implements PdfOpenDocument {
                           _glyphCites.containsKey(stream)) {
                         return;
                       }
-                      _glyphCites[stream] = bytes != null && scan(bytes);
+                      _glyphCites[stream] = scan(bytes);
                     });
+          if (stream is! CosStream) continue;
+          switch (_glyphCites[stream]) {
+            case GlyphCitation.none:
+              break;
+            case GlyphCitation.colors:
+              colors = true;
+            // `null` : illisible, page déjà condamnée, ou flux mesuré par un
+            // autre chemin.
+            case GlyphCitation.cites || null:
+              whole = true;
+          }
         }
       }
       final own = cos.resolve(font['Resources']);
       final inner = own is CosDictionary ? own : resources;
+      if (!whole) {
+        final spaces = cos.resolve(inner['ColorSpace']);
+        if (colors && spaces is CosDictionary) {
+          walk(null, CosDictionary({'ColorSpace': spaces}), depth, false);
+        }
+        return;
+      }
       if (!hasNested(inner)) return;
       if (depth >= maxDepth) throw const PdfNestingTooDeep();
       walk(null, inner, depth + 1, false);
@@ -2282,16 +2321,18 @@ final Uint8List _lexClass = () {
 }();
 
 /// Espaces de couleur que `cs` et `CS` nomment sans ressource.
+const _deviceColorSpaceNames = {
+  'DeviceGray',
+  'DeviceRGB',
+  'DeviceCMYK',
+  'G',
+  'RGB',
+  'CMYK',
+};
+
+/// [_deviceColorSpaceNames] en octets, pour [glyphCitesResource].
 final List<Uint8List> _deviceColorSpaces = [
-  for (final n in const [
-    'DeviceGray',
-    'DeviceRGB',
-    'DeviceCMYK',
-    'G',
-    'RGB',
-    'CMYK'
-  ])
-    Uint8List.fromList(n.codeUnits),
+  for (final n in _deviceColorSpaceNames) Uint8List.fromList(n.codeUnits),
 ];
 
 /// Le nom `content[start, end)` est un espace de couleur prédéfini.
@@ -2374,7 +2415,25 @@ bool glyphMayCiteResource(Uint8List content) {
 /// la lecture est linéaire et s'arrête à la première citation (sonde sur
 /// #859 : un `latin1.decode` par jeton triplait le coût d'un glyphe de
 /// 30 Mo).
-bool glyphCitesResource(Uint8List content) {
+bool glyphCitesResource(Uint8List content) => _scanCitations(content).cites;
+
+/// Lecture de [glyphCitesResource].
+///
+/// `gluedEi` : une image en ligne contient un `EI` suivi d'un blanc, d'un
+/// délimiteur ou de la fin du flux, mais qui ne la termine pas pour la
+/// bibliothèque (pas de blanc avant, par exemple). C'est peut-être sa vraie
+/// fin, et la suite du contenu que la bibliothèque prendra pour des données
+/// (mesure P2-806, § 4). Avec [endAtAnyEi], l'image s'arrête là (P2-813).
+///
+/// Un nombre collé devant un opérateur (`0Do`, `.5scn`) en est séparé, comme
+/// par `pdf_cos`, et un nombre ne fait pas oublier le nom qui le précède
+/// (`/M 0scn`) (P2-813).
+({bool cites, bool gluedEi}) _scanCitations(Uint8List content,
+    {bool endAtAnyEi = false}) {
+  const cited = (cites: true, gluedEi: false);
+  var gluedEi = false;
+  // Un `BI` attend son `ID` : un `ID` isolé n'ouvre pas de données.
+  var inImage = false;
   final n = content.length;
   final cls = _lexClass;
   // Nom qui précède immédiatement le jeton courant : `content[nameStart,
@@ -2438,11 +2497,15 @@ bool glyphCitesResource(Uint8List content) {
       nameStart = -1;
       continue;
     }
-    final start = i;
+    var start = i;
     while (i < n && cls[content[i]] == 0) {
       i++;
     }
+    while (start < i && _isNumberByte(content[start])) {
+      start++;
+    }
     final length = i - start;
+    if (length == 0) continue; // un nombre : le nom qui précède reste
     if (length == 2) {
       final x = content[start];
       final y = content[start + 1];
@@ -2451,29 +2514,35 @@ bool glyphCitesResource(Uint8List content) {
           (x == 0x44 && y == 0x6F) ||
           (x == 0x67 && y == 0x73) ||
           (x == 0x73 && y == 0x68)) {
-        return true;
+        return cited;
       }
       if (nameStart >= 0) {
         // sc, SC, DP : tout nom ; cs, CS : nom hors espace prédéfini
         if ((x == 0x73 && y == 0x63) ||
             (x == 0x53 && y == 0x43) ||
             (x == 0x44 && y == 0x50)) {
-          return true;
+          return cited;
         }
         if (((x == 0x63 && y == 0x73) || (x == 0x43 && y == 0x53)) &&
             !_isDeviceColorSpace(content, nameStart, nameEnd)) {
-          return true;
+          return cited;
         }
       }
-      if (x == 0x49 && y == 0x44) {
+      if (x == 0x42 && y == 0x49) inImage = true; // BI
+      if (inImage && x == 0x49 && y == 0x44) {
         // ID : données d'image en ligne, jusqu'à `EI` précédé d'un blanc et
         // suivi d'un blanc ou de la fin du flux.
+        inImage = false;
         i++;
-        while (i + 1 < n &&
-            !(cls[content[i - 1]] == 1 &&
-                content[i] == 0x45 &&
-                content[i + 1] == 0x49 &&
-                (i + 2 >= n || cls[content[i + 2]] == 1))) {
+        while (i + 1 < n) {
+          if (content[i] == 0x45 && content[i + 1] == 0x49) {
+            final after = i + 2 >= n ? 1 : cls[content[i + 2]];
+            if (after == 1 && cls[content[i - 1]] == 1) break;
+            if (after != 0) {
+              gluedEi = true;
+              if (endAtAnyEi) break;
+            }
+          }
           i++;
         }
         i += 2;
@@ -2486,13 +2555,123 @@ bool glyphCitesResource(Uint8List content) {
       if ((x == 0x73 && y == 0x63 && z == 0x6E) ||
           (x == 0x53 && y == 0x43 && z == 0x4E) ||
           (x == 0x42 && y == 0x44 && z == 0x43)) {
-        return true;
+        return cited;
       }
     }
     nameStart = -1;
   }
-  return false;
+  return (cites: false, gluedEi: gluedEi);
 }
+
+/// Ce qu'une procédure de glyphe Type3 demande à ses ressources (P2-813).
+enum GlyphCitation {
+  /// Rien, de façon sûre : la bibliothèque n'ouvrira aucune ressource.
+  none,
+
+  /// Aucun texte, aucune police, aucun formulaire ni motif, mais un nom
+  /// parmi les opérandes : au plus un espace de couleur
+  /// (`[/Indexed /C0 …] cs`, image en ligne `/CS /C0`).
+  colors,
+
+  /// Une ressource dont le texte serait perdu : page refusée (P2-498).
+  cites,
+}
+
+/// Ce que cite la procédure de glyphe [content], lue avec le découpage de la
+/// bibliothèque elle-même ([ContentStreamParser.cursor], celui que
+/// `pdf_graphics` exécute) (P2-813).
+///
+/// Vient après [glyphCitesResource], dont une citation suffit. Mesure
+/// P2-806 : deux écritures lui échappaient, le document était accepté et le
+/// texte du glyphe manquait sans avertissement :
+///
+/// - `ID \xffEI BT /F1 500 Tf …` : `EI` collé aux données d'une image en
+///   ligne. La bibliothèque ne voit pas cette fin : elle prend la suite pour
+///   des données jusqu'à un autre `EI`, ou dessine un glyphe vide s'il n'y en
+///   a pas. Le lexique relit alors le flux en arrêtant l'image là ;
+/// - `/Fm 0Do` : nombre collé à l'opérateur.
+///
+/// Les noms sont cherchés à toute place parmi les opérandes, pas seulement à
+/// la dernière : pour `/CI 0cs`, la bibliothèque lit le premier opérande et
+/// ouvre le profil de couleur (un prototype qui ne regardait que le dernier
+/// laissait passer un profil qui boucle, plus de 40 s).
+///
+/// [GlyphCitation.none] demande que le découpage aille au bout et que tout
+/// opérande soit un nombre, une chaîne, un booléen ou un tableau qui n'en
+/// contient pas d'autres ; une image en ligne ne doit nommer qu'un espace de
+/// couleur prédéfini. Tout autre nom vaut [GlyphCitation.colors], même s'il
+/// ne désigne rien (étiquette de `BMC`).
+///
+/// [onPass] est appelé à chaque lecture de [content] : deux au plus, trois
+/// si une image contient un `EI` collé.
+GlyphCitation glyphCitation(Uint8List content, {void Function()? onPass}) {
+  onPass?.call();
+  final scan = _scanCitations(content);
+  if (scan.cites) return GlyphCitation.cites;
+  if (scan.gluedEi) {
+    onPass?.call();
+    if (_scanCitations(content, endAtAnyEi: true).cites) {
+      return GlyphCitation.cites;
+    }
+  }
+  onPass?.call();
+  final cursor = ContentStreamParser.cursor(content);
+  var verdict = GlyphCitation.none;
+  try {
+    for (var op = cursor.nextOperator();
+        op != null;
+        op = cursor.nextOperator()) {
+      switch (op) {
+        case 'Tf' || 'Do' || 'gs' || 'sh':
+          return GlyphCitation.cites;
+      }
+      if (cursor.pendingIsNumeric) continue;
+      final operands = cursor.takeOperation().operands;
+      switch (op) {
+        case 'BI':
+          // Seul l'espace de couleur d'une image en ligne peut être pris
+          // dans les ressources (clé abrégée ou entière).
+          final image = operands.first;
+          if (image is! CosDictionary ||
+              !_isInlineDeviceSpace(image['CS']) ||
+              !_isInlineDeviceSpace(image['ColorSpace'])) {
+            verdict = GlyphCitation.colors;
+          }
+          continue;
+        case 'sc' || 'scn' || 'SC' || 'SCN':
+          if (operands.any((o) => o is CosName)) return GlyphCitation.cites;
+        case 'cs' || 'CS':
+          if (operands.any((o) =>
+              o is CosName && !_deviceColorSpaceNames.contains(o.value))) {
+            return GlyphCitation.cites;
+          }
+        case 'BDC' || 'DP':
+          // Le premier nom est l'étiquette ; le suivant, des propriétés.
+          if (operands.skip(1).any((o) => o is CosName)) {
+            return GlyphCitation.cites;
+          }
+      }
+      if (!operands.every(_citesNothing)) verdict = GlyphCitation.colors;
+    }
+  } on Exception {
+    // La bibliothèque dessine un glyphe vide et n'ouvre rien.
+    return GlyphCitation.colors;
+  }
+  return verdict;
+}
+
+/// L'espace de couleur [space] d'une image en ligne est absent ou prédéfini.
+bool _isInlineDeviceSpace(CosObject? space) =>
+    space == null ||
+    (space is CosName && _deviceColorSpaceNames.contains(space.value));
+
+/// L'opérande [o] ne contient aucun nom, à aucune profondeur. Un
+/// dictionnaire est toujours un doute.
+bool _citesNothing(CosObject o) => switch (o) {
+      CosInteger() || CosReal() || CosString() || CosBoolean() => true,
+      CosArray() => o.items.every(_citesNothing),
+      _ => false,
+    };
 
 /// Le flux de contenu [content] affiche du texte : l'un des opérateurs
 /// `Tj`, `TJ`, `'` ou `"` y apparaît comme opérateur (P2-518).

@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:ecluse_ingest/src/ingest_result.dart';
+import 'package:ecluse_ingest/src/pdf/pdf_graphics_source.dart';
 import 'package:ecluse_ingest/src/pdf/pdf_guard.dart';
 import 'package:test/test.dart';
 
@@ -172,6 +175,325 @@ Uint8List _type3AutoCite() {
       '<< /Font << /F1 $f1 0 R /T3 $t3 0 R >> >>');
 }
 
+// --- P2-813 : Type3 dont aucun glyphe ne cite de ressource ---------------
+//
+// Mesure P2-806 : une Type3 sans `/Resources`, jugée avec celles de la page,
+// comptait pour un niveau, et y trouvait la Type3 suivante. Neuf polices côte
+// à côte faisaient neuf niveaux, la page saine était refusée.
+
+/// Glyphe tracé, et glyphe image (police bitmap).
+const _glyphes = {
+  'tracé': '1000 0 d0 0 0 m 1000 1000 l S',
+  'image': '1000 0 0 0 1000 1000 d1 q 1000 0 0 1000 0 0 cm '
+      'BI /W 8 /H 1 /IM true /BPC 1 ID \x55 EI Q',
+};
+
+/// Glyphes sains qui portent un nom : au plus un espace de couleur à ouvrir.
+const _douteux = [
+  '1000 0 d0 /DeviceRGB cs 1 0 0 sc 0 0 1 1 re f',
+  '1000 0 d0 /Tag BMC 0 0 1 1 re f EMC',
+  '1000 0 d0 BI /W 1 /H 1 /BPC 8 /CS [/I /G 1 <00FF>] ID a EI',
+];
+
+/// Police Type3 d'un glyphe `a`, de dictionnaire `/Resources` [ressources]
+/// (absent si `null`).
+int _t3(_Pdf pdf, String glyphe, {String? ressources}) {
+  final g = pdf.ajouteFlux('', latin1.encode(glyphe));
+  return pdf.ajoute('<< /Type /Font /Subtype /Type3 '
+      '/FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] '
+      '/CharProcs << /a $g 0 R >> '
+      '/Encoding << /Type /Encoding /Differences [97 /a] >> '
+      '/FirstChar 97 /LastChar 97 /Widths [1000] '
+      '${ressources == null ? '' : '/Resources $ressources'} >>');
+}
+
+/// Vérifie qu'un objet reçoit bien le numéro réservé pour lui.
+void _numero(int obtenu, int reserve) {
+  if (obtenu != reserve) throw StateError('objet $obtenu, $reserve attendu');
+}
+
+/// Ligne [mot] en /F1, à la hauteur de rang [rang].
+String _ligne(String mot, int rang) =>
+    'BT /F1 8 Tf 40 ${830 - 9 * rang} Td ($mot) Tj ET\n';
+
+/// Le glyphe `a` de la police [nom].
+String _affiche(String nom) => 'BT /$nom 8 Tf 400 20 Td (a) Tj ET\n';
+
+int _formulaire(_Pdf pdf, String contenu, String ressources) => pdf.ajouteFlux(
+    '/Type /XObject /Subtype /Form /BBox [0 0 600 850] /Resources $ressources',
+    latin1.encode(contenu));
+
+/// Familles A et H : [polices] Type3 sans `/Resources` et [formulaires]
+/// formulaires côte à côte.
+(Uint8List, List<String>) _cote(String glyphe, int polices,
+    {int formulaires = 0}) {
+  final pdf = _nouveau();
+  final f1 = pdf.police();
+  final t = StringBuffer(), x = StringBuffer();
+  final contenu = StringBuffer(_ligne('Motpage', 0));
+  final mots = ['Motpage'];
+  for (var i = 0; i < polices; i++) {
+    t.write('/T$i ${_t3(pdf, glyphe)} 0 R ');
+    contenu.write(_affiche('T$i'));
+  }
+  for (var i = 0; i < formulaires; i++) {
+    mots.add('Motform${i}x');
+    final f = _formulaire(
+        pdf, _ligne(mots.last, 1 + i % 80), '<< /Font << /F1 $f1 0 R >> >>');
+    x.write('/X$i $f 0 R ');
+    contenu.write('q 1 0 0 1 ${100 * (i ~/ 80)} 0 cm /X$i Do Q\n');
+  }
+  return (
+    _page(
+        pdf, '$contenu', '<< /Font << /F1 $f1 0 R $t >> /XObject << $x >> >>'),
+    mots
+  );
+}
+
+/// [polices] Type3 sans `/Resources`, chacune choisie par un état graphique
+/// (`/G0 gs`, P2-530) et non par `Tf`.
+(Uint8List, List<String>) _parEtat(String glyphe, int polices) {
+  final pdf = _nouveau();
+  final f1 = pdf.police();
+  final etats = [
+    for (var i = 0; i < polices; i++)
+      '/G$i << /Type /ExtGState /Font [${_t3(pdf, glyphe)} 0 R 8] >>'
+  ];
+  final contenu = [
+    _ligne('Motpage', 0),
+    for (var i = 0; i < polices; i++) 'q /G$i gs 0 0 1 1 re f Q\n',
+  ].join();
+  return (
+    _page(pdf, contenu,
+        '<< /Font << /F1 $f1 0 R >> /ExtGState << ${etats.join(' ')} >> >>'),
+    ['Motpage']
+  );
+}
+
+/// Famille C : les `/Resources` de chaque Type3 sont celles de la page.
+(Uint8List, List<String>) _ressourcesDeLaPage(String glyphe, int polices) {
+  final pdf = _nouveau();
+  final f1 = pdf.police();
+  // Chaque police prend deux objets ; les ressources suivent la dernière.
+  final res = pdf.objets.length + 2 * polices + 1;
+  final t = StringBuffer();
+  final contenu = StringBuffer(_ligne('Motpage', 0));
+  for (var i = 0; i < polices; i++) {
+    t.write('/T$i ${_t3(pdf, glyphe, ressources: '$res 0 R')} 0 R ');
+    contenu.write(_affiche('T$i'));
+  }
+  _numero(pdf.ajoute('<< /Font << /F1 $f1 0 R $t >> >>'), res);
+  return (_page(pdf, '$contenu', '$res 0 R'), ['Motpage']);
+}
+
+/// Familles D, E et F : [niveaux] formulaires imbriqués ; une Type3 sans
+/// `/Resources` à chaque niveau si [partout], [surPage] sur la page, et au
+/// dernier niveau, si [declaree], une Type3 dont les `/Resources` citent une
+/// police qu'aucun glyphe n'utilise.
+(Uint8List, List<String>) _niveaux(String glyphe, int niveaux,
+    {bool partout = false, int surPage = 0, bool declaree = false}) {
+  final pdf = _nouveau();
+  final f1 = pdf.police();
+  final mots = <String>[];
+  int? suivant;
+  for (var n = niveaux; n >= 1; n--) {
+    mots.add('Motniveau${n}x');
+    var contenu = _ligne(mots.last, n);
+    var t = '';
+    if (partout || (declaree && n == niveaux)) {
+      final p = _t3(pdf, glyphe,
+          ressources: partout ? null : '<< /Font << /F1 $f1 0 R >> >>');
+      t = '/T $p 0 R';
+      contenu += _affiche('T');
+    }
+    var x = '';
+    if (suivant != null) {
+      x = '/XObject << /Fm $suivant 0 R >>';
+      contenu += 'q /Fm Do Q\n';
+    }
+    suivant = _formulaire(pdf, contenu, '<< /Font << /F1 $f1 0 R $t >> $x >>');
+  }
+  mots.add('Motpage');
+  var contenu = _ligne('Motpage', 0);
+  final t = StringBuffer();
+  for (var i = 0; i < surPage; i++) {
+    t.write('/T$i ${_t3(pdf, glyphe)} 0 R ');
+    contenu += _affiche('T$i');
+  }
+  contenu += 'q /Fm Do Q\n';
+  return (
+    _page(pdf, contenu,
+        '<< /Font << /F1 $f1 0 R $t >> /XObject << /Fm $suivant 0 R >> >>'),
+    mots
+  );
+}
+
+/// Famille I : [pages] pages de [polices] Type3 sans `/Resources`, à 60
+/// glyphes chacune.
+(Uint8List, List<String>) _plusieursPages(
+    String glyphe, int pages, int polices) {
+  final pdf = _nouveau();
+  final f1 = pdf.police();
+  final parent = pdf.objets.length + pages * (2 * polices + 2) + 1;
+  final kids = <int>[];
+  final mots = <String>[];
+  for (var p = 0; p < pages; p++) {
+    mots.add('Motpage${p}x');
+    final t = StringBuffer();
+    final contenu = StringBuffer(_ligne(mots.last, 0));
+    for (var i = 0; i < polices; i++) {
+      final g = pdf.ajouteFlux('', latin1.encode(glyphe));
+      final noms = [for (var k = 0; k < 60; k++) '/g$k'];
+      final police = pdf.ajoute('<< /Type /Font /Subtype /Type3 '
+          '/FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] '
+          '/CharProcs << ${noms.map((n) => '$n $g 0 R').join(' ')} >> '
+          '/Encoding << /Type /Encoding /Differences [40 ${noms.join(' ')}] >> '
+          '/FirstChar 40 /LastChar 99 '
+          '/Widths [${List.filled(60, 1000).join(' ')}] >>');
+      t.write('/T$i $police 0 R ');
+      contenu.write(_affiche('T$i'));
+    }
+    final c = pdf.ajouteFlux('', latin1.encode('$contenu'));
+    kids.add(pdf.ajoute('<< /Type /Page /Parent $parent 0 R '
+        '/MediaBox [0 0 600 850] /Resources << /Font << /F1 $f1 0 R $t >> >> '
+        '/Contents $c 0 R >>'));
+  }
+  _numero(
+      pdf.ajoute('<< /Type /Pages /Count $pages '
+          '/Kids [${kids.map((k) => '$k 0 R').join(' ')}] >>'),
+      parent);
+  pdf.objets[0] = '<< /Type /Catalog /Pages $parent 0 R >>';
+  return (pdfObjets(pdf.objets, pdf.flux), mots);
+}
+
+/// PDF tiré au hasard : jusqu'à 9 formulaires, 14 Type3 et 2 motifs de
+/// pavage, en ordre mélangé. Chaque contenu affiche un mot unique ; un
+/// contenu ne cite que des contenus d'indice supérieur (aucun cycle).
+///
+/// Renvoie aussi ce que la construction sait du document : les mots que la
+/// page exécute, sa profondeur réelle (les Type3 ne comptent pas : leurs
+/// glyphes n'ouvrent rien), et si une police affichée cite une ressource.
+({Uint8List pdf, List<String> mots, int niveaux, bool cite}) _hasard(Random r,
+    {required bool citations}) {
+  final pdf = _nouveau();
+  final f1 = pdf.police();
+  final nForm = r.nextInt(10), nT3 = r.nextInt(15), nMotif = r.nextInt(3);
+  // Contenus : 0 la page, puis formulaires et motifs mélangés.
+  final genres = [...List.filled(nForm, false), ...List.filled(nMotif, true)]
+    ..shuffle(r);
+  final n = genres.length + 1;
+  // Numéros d'objets réservés, pour que les ressources partagées citent tout.
+  final base = pdf.objets.length;
+  int objetContenu(int i) => base + i; // i ≥ 1
+  int objetT3(int i) => base + n - 1 + 2 * i + 2;
+  final partagees = base + n - 1 + 2 * nT3 + 1;
+  const citantes = [
+    '1000 0 d0 BT /F1 500 Tf (Motglyphe) Tj ET',
+    '1000 0 d0 BT /F1 500 Tf (Motglyphe) 0Tj ET',
+    '1000 0 d0 /X1 Do',
+    '1000 0 d0 /X1 0Do',
+    '1000 0 d0 BI /W 8 /H 1 /IM true /BPC 1 ID \xffEI '
+        'BT /F1 500 Tf (Motglyphe) Tj ET',
+  ];
+  final t3Cite = <bool>[], t3Objets = <String>[];
+  for (var i = 0; i < nT3; i++) {
+    final cite = citations && r.nextInt(12) == 0;
+    t3Cite.add(cite);
+    final glyphe = cite
+        ? citantes[r.nextInt(citantes.length)]
+        : r.nextInt(4) == 0
+            ? _douteux[r.nextInt(_douteux.length)]
+            : _glyphes.values.elementAt(r.nextInt(2));
+    t3Objets.add(glyphe);
+  }
+  // Ressources des Type3 : absentes, vides ou celles du document.
+  final t3Ressources = [
+    for (var i = 0; i < nT3; i++)
+      const ['', '/Resources << >>', 'PARTAGEES'][r.nextInt(3)]
+  ];
+  // Une fois sur quatre, chaque contenu cite le suivant : longues chaînes.
+  final chaine = r.nextInt(4) == 0;
+  final cites = <List<int>>[], polices = <List<int>>[];
+  final contenus = <String>[];
+  for (var i = 0; i < n; i++) {
+    final suivants = [for (var j = i + 1; j < n; j++) j]..shuffle(r);
+    final c = chaine && i + 1 < n
+        ? [i + 1]
+        : suivants.take(i == 0 ? 1 + r.nextInt(3) : r.nextInt(3)).toList();
+    final t = [
+      for (var j = 0; j < nT3; j++)
+        if (r.nextInt(3) == 0) j
+    ];
+    cites.add(c);
+    polices.add(t);
+    final morceaux = [
+      _ligne('Mot${i}x', i),
+      for (final j in t) _affiche('T$j'),
+      for (final j in c)
+        genres[j - 1]
+            ? 'q /Pattern cs /X$j scn 0 0 600 300 re f Q\n'
+            : 'q /X$j Do Q\n',
+    ]..shuffle(r);
+    contenus.add(morceaux.join());
+  }
+  for (var i = 1; i < n; i++) {
+    final o = latin1.encode(contenus[i]);
+    _numero(
+        pdf.ajouteFlux(
+            genres[i - 1]
+                ? '/Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 '
+                    '/BBox [0 0 600 850] /XStep 600 /YStep 850 '
+                    '/Resources $partagees 0 R'
+                : '/Type /XObject /Subtype /Form /BBox [0 0 600 850] '
+                    '/Resources $partagees 0 R',
+            o),
+        objetContenu(i));
+  }
+  for (var i = 0; i < nT3; i++) {
+    final res = t3Ressources[i];
+    final g = pdf.ajouteFlux('', latin1.encode(t3Objets[i]));
+    _numero(
+        pdf.ajoute('<< /Type /Font /Subtype /Type3 '
+            '/FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] '
+            '/CharProcs << /a $g 0 R >> '
+            '/Encoding << /Type /Encoding /Differences [97 /a] >> '
+            '/FirstChar 97 /LastChar 97 /Widths [1000] '
+            '${res == 'PARTAGEES' ? '/Resources $partagees 0 R' : res} >>'),
+        objetT3(i));
+  }
+  final fonts = [for (var i = 0; i < nT3; i++) '/T$i ${objetT3(i)} 0 R'];
+  final forms = <String>[], motifs = <String>[];
+  for (var i = 1; i < n; i++) {
+    (genres[i - 1] ? motifs : forms).add('/X$i ${objetContenu(i)} 0 R');
+  }
+  _numero(
+      pdf.ajoute('<< /Font << /F1 $f1 0 R ${fonts.join(' ')} >> '
+          '/XObject << ${forms.join(' ')} >> '
+          '/Pattern << ${motifs.join(' ')} >> >>'),
+      partagees);
+  final atteints = <int>{};
+  int marche(int i) {
+    atteints.add(i);
+    return cites[i].fold(0, (p, j) => max(p, 1 + marche(j)));
+  }
+
+  final niveaux = marche(0);
+  return (
+    pdf: _page(pdf, contenus[0], '$partagees 0 R'),
+    mots: [for (final i in atteints) 'Mot${i}x'],
+    niveaux: niveaux,
+    cite: atteints.any((i) => polices[i].any((j) => t3Cite[j])),
+  );
+}
+
+/// Verdict d'[ingestPdf] dans ce processus : code de refus, ou `null` et le
+/// texte lu.
+(String? refus, String texte) _ingere(Uint8List pdf) =>
+    switch (ingestPdf(pdf, source: const PdfGraphicsTextSource())) {
+      IngestRefused(:final code) => (code ?? 'refus sans motif', ''),
+      IngestedText(:final text) => (null, text),
+    };
+
 void main() {
   test('le motif d\'imbrication est stable', () {
     expect(pdfRefusalTooDeep, _motifImbrication);
@@ -256,4 +578,83 @@ void main() {
       });
     }
   });
+
+  group('P2-813 : Type3 dont aucun glyphe ne cite rien, tous les mots lus', () {
+    for (final MapEntry(key: genre, value: g) in _glyphes.entries) {
+      for (final (nom, (pdf, mots)) in [
+        for (final n in [8, 9, 12, 60])
+          ('A. $n Type3 sans /Resources', _cote(g, n)),
+        for (final n in [8, 9, 30])
+          ('C. $n Type3 aux /Resources de la page', _ressourcesDeLaPage(g, n)),
+        for (final n in [8, 9, 16, 300])
+          ('$n Type3 choisies par gs', _parEtat(g, n)),
+        for (final n in [4, 5, 8])
+          ('D. $n niveaux, une Type3 à chacun', _niveaux(g, n, partout: true)),
+        for (final n in [7, 8])
+          ('E. $n niveaux, une Type3 sur la page', _niveaux(g, n, surPage: 1)),
+        (
+          'F. 8 niveaux, Type3 à police déclarée inutilisée',
+          _niveaux(g, 8, declaree: true)
+        ),
+        ('H. 400 Type3 et 400 formulaires', _cote(g, 400, formulaires: 400)),
+        ('I. 30 pages de 12 Type3', _plusieursPages(g, 30, 12)),
+        ('I. 120 pages de 20 Type3', _plusieursPages(g, 120, 20)),
+      ]) {
+        test('$nom, glyphe $genre', () async {
+          final r = await ingestionComptee(pdf);
+          expect(r.verdict, startsWith('texte:'));
+          expect(mots.where((m) => !r.verdict.contains(m)), isEmpty);
+        });
+      }
+    }
+  });
+
+  group('P2-813 : neuf vrais niveaux et plus, toujours refusés', () {
+    for (final MapEntry(key: genre, value: g) in _glyphes.entries) {
+      for (final n in [9, 10, 12, 16, 20]) {
+        for (final (nom, (pdf, _)) in [
+          ('9 Type3 sur la page', _niveaux(g, n, surPage: 9)),
+          ('une Type3 par niveau', _niveaux(g, n, partout: true)),
+        ]) {
+          test('$n niveaux, $nom, glyphe $genre', () async {
+            final r = await ingestionComptee(pdf);
+            expect(r.verdict, _motifImbrication);
+            expectTravailBorne(r);
+          });
+        }
+      }
+    }
+  });
+
+  // Le verdict attendu est connu par construction : lu avec tous ses mots si
+  // rien n'est cité par un glyphe et si la profondeur réelle est d'au plus
+  // huit niveaux, refusé sinon.
+  for (final (graine, citations) in [(42, false), (43, true)]) {
+    test('P2-813 : 1 000 PDF au hasard, graine $graine, aucun mot perdu', () {
+      final r = Random(graine);
+      var lus = 0, refuses = 0;
+      for (var i = 0; i < 1000; i++) {
+        final d = _hasard(r, citations: citations);
+        final (refus, texte) = _ingere(d.pdf);
+        if (d.cite || d.niveaux > 8) {
+          refuses++;
+          expect(
+              refus,
+              anyOf([
+                if (d.cite) pdfRefusalType3CitesResource,
+                if (d.niveaux > 8 || d.cite) _motifImbrication,
+              ]),
+              reason: 'PDF $i, ${d.niveaux} niveaux, cite ${d.cite}');
+        } else {
+          lus++;
+          expect(refus, isNull, reason: 'PDF $i, ${d.niveaux} niveaux');
+          expect(d.mots.where((m) => !texte.contains(m)), isEmpty,
+              reason: 'PDF $i');
+        }
+      }
+      // Le tirage couvre les deux issues.
+      expect(lus, greaterThan(300));
+      expect(refuses, greaterThan(citations ? 100 : 10));
+    });
+  }
 }

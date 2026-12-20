@@ -1012,6 +1012,18 @@ que ce refus coûte en PDF sains est listé dans la [partie A](#refus-motivés-d
 de la section sur les refus de PDF sains. La perte reste entière pour ce que la règle ne juge pas (police choisie par
 `gs /Font` sans Type3, apparence d'annotation).
 
+**Deux écritures de plus refusées (P2-813).** P2-498 découpait les glyphes autrement que la bibliothèque, et deux
+écritures lui échappaient : le PDF était accepté sans le texte du glyphe (mesure P2-806). Elles sont refusées
+`type3_ressource_citee` :
+
+- une image en ligne dont la fin `EI` est collée aux données, suivie d'un texte (`ID …\xffEI BT /F1 500 Tf (…) Tj ET`) ;
+- un nombre collé à l'opérateur (`/Fm 0Do`), **même quand le texte était lu** (police à `/Resources` propres), comme
+  `/Fm Do` avant elle.
+
+Ces écritures sont fabriquées ; aucun outil connu ne les produit. **Reste lu sans refus** : un glyphe dont le texte est
+avalé par une chaîne hexadécimale jamais fermée (`<`) ou par une image sans aucun `EI`. Rien n'indique alors que ce
+texte devait s'afficher.
+
 ### Texte en taille de police nulle : ce que `texte_taille_nulle` couvre ou non (P2-594)
 
 Avec `pdf_graphics` 16.2.0, une chaîne affichée en **taille de police nulle**, ou **avant toute police**, n'est pas
@@ -4206,9 +4218,10 @@ sur une autre ligne, l'année sur deux chiffres, l'âge en lettres ou en mois. E
 parce que la sonde de #846 mesure plus de 10 % de faux positifs dans sept familles de témoins.
 
 **PDF à polices Type3 (P2-466 #834).** Le refus `imbrication_excessive` (plus de huit niveaux de formulaires, motifs
-ou procédures de glyphe) est décrit au [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest). Sur-refus connu : une police
-Type3 sans `/Resources` est comptée comme un niveau, et la fiche P2-484 relève 9 refus sur 22 de ces PDF ainsi
-qu'une page plate refusée dès 9 polices Type3. La correction (#845) a été **fermée sans fusion** (décision 94) ; P2-484 reste à faire.
+ou procédures de glyphe) est décrit au [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest). **Sur-refus corrigé par
+P2-813 :** une police Type3 comptait pour un niveau même quand aucun de ses glyphes n'ouvrait de ressource, et une page
+plate était refusée dès 9 polices Type3 (mesure P2-806, dont des figures `matplotlib`). Ces PDF sont lus. Neuf vrais
+niveaux restent refusés. Un glyphe que la mesure ne sait pas décoder garde l'ancien compte.
 
 Ce que cette section ne dit pas : aucune mesure sur de vrais dossiers, aucune fréquence réelle, aucun chiffre de
 sonde non versionné rejoué (le rapport de la sonde de #828 et la liste des 73 faux positifs de #826 n'étaient pas
@@ -4236,7 +4249,7 @@ aucun vrai PDF n'a été essayé. La part de vrais PDF concernée (notamment ceu
 |---|---|---|---|---|---|---|
 | A1 | Police Type3 dont un glyphe cite une autre ressource : image XObject (`Do`), état graphique (`gs`), dégradé (`sh`), motif ou espace de couleur nommé (`sc`, `cs`), propriétés (`BDC`) ; y compris un `cs` nommé qui n'est qu'un alias de `DeviceRGB` | glyphe `1000 0 d0 /Im1 Do` (image XObject) ; glyphe qui pose un transfert ou une trame par `gs` | `type3_ressource_citee` | #859 (P2-498) | 96, 100 | 1 500 PDF lus sur `main` : 776 refusés (glyphe citant, dessiné), 724 lus à l'identique, **0 refusé sans citation** ; 800 PDF déjà refusés sur `main` : même motif. Une image **en ligne** dans un glyphe (polices bitmap) reste lue |
 | A2 | Même règle, nom d'état graphique ou de police relevé « large » : tout jeton `/G0` du contenu compte, même dans une chaîne, un commentaire ou un autre rôle, si l'état `/G0` mène à une Type3 qui cite | page qui affiche `(Reglage /G0 gs note)` alors que `/G0` n'est jamais appliqué | `type3_ressource_citee` | #896 (P2-530) ; relevé large de #859 | 106 | sonde de #896 : **9 témoins sur 10** de cette famille refusés (texte lu sur `main`). Cas C01 **rejoué** sur `main` : `type3_ressource_citee` |
-| A3 | 9 Type3 distinctes ou plus, sans `/Resources`, chacune choisie par son propre `/Gi gs` (chaîne de niveaux) ; 300 états graphiques et 300 Type3 de 50 glyphes | page de 9 Type3 saines à glyphe `re f`, chacune posée par `gs` | `imbrication_excessive` | #896 (P2-530) ; seuil déjà posé pour `Tf` par #834 (P2-466) | 106 | sonde de #896 : N = 9, 10, 16 refusés, N = 2, 7, 8 lus ; 300 états refusés (lu en 48 ms sur `main`). **Rejoué** : 8 Type3 par `gs` lues, 9 et 16 refusées |
+| A3 | 9 Type3 distinctes ou plus, sans `/Resources`, chacune choisie par son propre `/Gi gs` (chaîne de niveaux) ; 300 états graphiques et 300 Type3 de 50 glyphes | page de 9 Type3 saines à glyphe `re f`, chacune posée par `gs` | `imbrication_excessive` ; **lu depuis P2-813** si aucun glyphe ne cite de ressource | #896 (P2-530) ; seuil déjà posé pour `Tf` par #834 (P2-466) | 106 | sonde de #896 : N = 9, 10, 16 refusés, N = 2, 7, 8 lus ; 300 états refusés (lu en 48 ms sur `main`). **Rejoué** : 8 Type3 par `gs` lues, 9 et 16 refusées |
 | A4 | Glyphe Type3 sain de plus de 32 Mo décodés choisi par `gs` ; profil ICC de plus de 32 Mio ; profil de sortie `/OutputIntents` au-delà du plafond de page | glyphe de 33 Mo décodés ; profil ICC de 33 Mo | `plafond_taille` | #896 (P2-530), #882 (P2-517, test de garde seul), #891 (P2-529) | 100, 103, 106 | sonde de #896 : glyphe de 33 Mo lu sur `main`, refusé sur la tête. #882 : « profil de 33 Mo refusé `plafond_taille` », écart toléré cité par la décision 100. #891 : un profil de sortie de plus de 32 Mio est refusé même si la bibliothèque ne l'aurait lu qu'une fois |
 | A5 | Flux de masque souple (`/SMask`) à filtre ou prédicteur non pris en charge, **posé dans une page ou un formulaire** où la bibliothèque ne l'exécute pas | état graphique à `/SMask` dont le flux porte un filtre hors liste | `filtre_non_pris_en_charge` | #872 (P2-501) | 97, 100 | 4 témoins de la sonde de P2-499 lus sur `main`, refusés. Gardé « par prudence » : la bibliothèque exécute ce masque depuis un glyphe ou un motif, rien ne garantit qu'une version suivante ne l'exécutera pas ailleurs. Un masque souple **sain** n'est pas refusé (aucun refus de plus sur 400 PDF aléatoires dont 1 page sur 8 en porte un) |
 | A6 | Plus de 64 niveaux d'objets sous une couleur, un dégradé ou une fonction, sur un chemin que la bibliothèque lit ; borne de 2 Mi entrées sur les listes gardées ; fonction assemblée qui se contient | 66 niveaux imbriqués sur un chemin que la bibliothèque lit | `imbrication_excessive` (profondeur, cycle), `plafond_taille` (2 Mi entrées) | #872 (P2-501) | 97, 100 | refus voulus. Le cycle, refusé `malforme` sur `main`, l'est maintenant `imbrication_excessive` : **le motif change**, pas l'acceptation |
