@@ -889,6 +889,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-819 | code | Formats en option activables seulement côté serveur (décision 218) : aucune voie de l'utilisateur final (page, requête HTTP, en-tête, paramètre d'URL, champ de formulaire) ne doit activer Word, LibreOffice ni les tableurs ; seuls le code de l'application et le lancement du serveur (démo, sas) le peuvent | P2-780 | PR ouverte |
 | P2-820 | code | `Ecluse.redact` lève une `RangeError` (`ecluse.dart`, `_appliquer`) sur « Foyer Les Tilleuls⍽Clinique M. Zeltner. » avec une espace insécable (U+00A0) : corriger, ou refuser avec un motif ; jamais d'exception brute (règle 4) (relevé par la sonde sur #1296) (décision 219) | P2-800 | à faire |
 | P2-821 | doc | LIMITES.md : sur-masquage connu derrière un nom (P2-799, P2-800) : mots ordinaires à majuscule initiale et étiquettes de formulaire (Sexe, Mutuelle, Diagnostic, Allergies…) masqués avec leur donnée ; chiffres de la sonde (#1275, #1296) (décision 219) | P2-800 | à faire |
+| P2-822 | code | Page de démo : les avertissements du moteur (suite dictée abîmée masquée en « identifiant », valeur dictée non validée) affichés en phrases lisibles à côté du texte masqué, sans extrait de la valeur (décision 221) | P2-811 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5360,4 +5361,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-820 (agent C, en tête de lot) : test d'abord avec le texte de la sonde et ses variantes (espace fine insécable U+202F, tabulation, retour chariot) ; trouver la cause (décalage d'offsets après normalisation des espaces ?) ; fini quand aucun de ces textes ne lève d'exception, que les offsets restent exacts (restauration identique au texte d'origine) et que la garde de couverture montre 0 document moins masqué. Si la cause touche la détection, la PR passe par la sonde.
 - P2-821 (agent A) : dire honnêtement ce qui est masqué en trop et pourquoi c'est accepté (principe 0) ; chiffres repris des verdicts de la sonde, sans les noms de test.
+
+### P2-822 (décision 221)
+
+- Agent A. Une phrase fixe par type d'avertissement, rédigée pour un soignant, renvoyant à LIMITES.md ; aucun caractère de la valeur avertie dans la page, la console ni le journal ; test sur des textes synthétiques ; essai dans Chromium.
 

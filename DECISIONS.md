@@ -2711,3 +2711,5 @@ restent révisables par le mainteneur.
 
 220. **20 décembre, 14 h 25 (décision du pilote, révisable par le mainteneur).** #1297 (P2-803, sigle d'établissement à initiale capitale) : premier verdict « bloquant » (126 régressions en phrases courtes : un nom collé au sigle par « - » ou « ’ », ou qui suit l'établissement après une espace insécable, sort en clair). Reprise demandée à l'agent B sur la même PR. P2-812 fusionnée (#1300).
 
+221. **20 décembre, 15 h 15 (décision du pilote, révisable par le mainteneur).** P2-810 fusionnée (#1303) : lecteur `.xlsx` en option, rendu tel qu'affiché. #1302 (P2-820, `RangeError`) touche `ecluse.dart` : elle attend la sonde. Agent A : P2-822 (avertissements lisibles dans la démo).
+
