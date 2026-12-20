@@ -106,8 +106,11 @@ void main() {
     expect((await avec(t)).maskedText.contains('coret'), isFalse);
   });
 
-  test('casse ordinaire : un nom écrit avec capitales ne bouge pas', () async {
-    const t = 'Dossier de Léa Talmilot Coret reçu.';
+  // P2-800 : la majuscule initiale à chaque mot est désormais couverte (voir
+  // extension_nom_k1_titre_test.dart). Ce qui ne bouge pas : un nom en casse
+  // mixte irrégulière (un mot sans majuscule initiale).
+  test('casse ordinaire : un nom en casse irrégulière ne bouge pas', () async {
+    const t = 'Dossier de Léa talmilot Coret reçu.';
     expect((await avec(t)).maskedText, (await sans(t)).maskedText);
   });
 }

@@ -645,9 +645,35 @@ final RegExp _teteDeContexteK1 = RegExp('^(?:de|avec)$_bK1');
 final RegExp _deuxMotsK1 =
     RegExp('^(${_motK1.pattern})$_bK1(${_motK1.pattern})\$', unicode: true);
 
+/// Majuscule initiale à chaque mot, le reste en minuscules, chaque mot (blanc)
+/// et chaque partie d'un mot composé (trait d'union, apostrophe) comprise :
+/// « Marie », « Jean-Pierre ». Un mot tout en capitales ou tout en minuscules
+/// n'en est pas un (P2-800).
+bool _estEnTitreK1(String texte) {
+  var vu = false;
+  for (final mot in texte.split(RegExp(_bK1))) {
+    for (final partie in mot.split(RegExp(r"[-'’]"))) {
+      if (partie.isEmpty) continue;
+      final tete = partie.substring(0, 1);
+      if (tete == tete.toLowerCase() ||
+          tete != tete.toUpperCase() ||
+          partie.substring(1) != partie.substring(1).toLowerCase()) {
+        return false;
+      }
+      vu = true;
+    }
+  }
+  return vu;
+}
+
 /// N4 : le mot [mot] peut-il être ajouté à un nom ? Aucune liste ne retire un
 /// masquage de `main` (N11) ; elles bornent seulement l'ajout.
-bool _motAdmisK1(String mot) {
+///
+/// [titre] (P2-800) : le mot a une majuscule initiale derrière un nom : les
+/// terminaisons de qualificatif et la liste d'adjectifs ne s'y appliquent pas
+/// (« Dupré », « Tardivaux » sont des noms ; un adjectif prend rarement une
+/// majuscule au milieu d'une phrase).
+bool _motAdmisK1(String mot, {bool titre = false}) {
   final bas = mot.toLowerCase();
   final plie = _plieK1(bas);
   if (plie.length < 2) return false;
@@ -660,8 +686,9 @@ bool _motAdmisK1(String mot) {
       estMotNeutre(plie) ||
       estVerbeConjugue(bas) ||
       estVerbeConjugue(plie) ||
-      _adjectifsK1.contains(bas) ||
-      _suffixeQualificatifK1.hasMatch(bas)) {
+      (!titre &&
+          (_adjectifsK1.contains(bas) ||
+              _suffixeQualificatifK1.hasMatch(bas)))) {
     return false;
   }
   return true;
@@ -672,14 +699,14 @@ bool _motAdmisK1(String mot) {
 /// (« l'hôpital », « d'accueil »).
 bool _partieAdmiseK1(String partie) => _motAdmisK1(partie);
 
-bool _motComposeAdmisK1(String mot) {
+bool _motComposeAdmisK1(String mot, {bool titre = false}) {
   final parties = mot.split(RegExp(r"[-'’]"));
-  if (parties.length == 1) return _motAdmisK1(mot);
+  if (parties.length == 1) return _motAdmisK1(mot, titre: titre);
   if (mot.contains("'") || mot.contains('’')) {
     final tete = _plieK1(parties.first.toLowerCase());
     if (_outilsK1.contains(tete)) return false;
   }
-  return parties.every((p) => p.isNotEmpty && _motAdmisK1(p));
+  return parties.every((p) => p.isNotEmpty && _motAdmisK1(p, titre: titre));
 }
 
 /// Règle K1 : derrière « dossier de », « à la demande de » ou « entretien
@@ -722,26 +749,38 @@ List<AjoutDeNom> regleK1(String texte, List<DetectedEntity> finales) {
     }
     final enMinuscules = nom == nom.toLowerCase();
     final enCapitales = nom == nom.toUpperCase() && sansMinuscule;
-    if (!enMinuscules && !enCapitales) continue;
-    bool memeCasse(String m) =>
-        enMinuscules ? m == m.toLowerCase() : m == m.toUpperCase();
+    // P2-800 : majuscule initiale à chaque mot (« Marie Vasseur Perrot »), la
+    // forme que la lecture de `main` laissait à deux mots sur trois.
+    final enTitre = !enMinuscules && !enCapitales && _estEnTitreK1(nom);
+    if (!enMinuscules && !enCapitales && !enTitre) continue;
+    bool memeCasse(String m) => enTitre
+        ? _estEnTitreK1(m)
+        : enMinuscules
+            ? m == m.toLowerCase()
+            : m == m.toUpperCase();
 
     final debut = e.end + 1;
     if (e.end >= texte.length || !_blanc(texte[e.end])) continue;
     final m1 = _motK1.matchAsPrefix(texte, debut);
-    if (m1 == null || !memeCasse(m1[0]!)) continue;
+    if (m1 == null) continue;
     final bas1 = _plieK1(m1[0]!.toLowerCase());
-    if (_particulesK1.contains(bas1)) {
+    // Une particule d'un nom à majuscules initiales reste en minuscules.
+    final particule = _particulesK1.contains(bas1) &&
+        (enTitre ? m1[0] == m1[0]!.toLowerCase() : memeCasse(m1[0]!));
+    if (!particule && !memeCasse(m1[0]!)) continue;
+    if (particule) {
       // Particule + mot : « des varsaot ». Le mot qui suit est lui aussi admis.
       if (m1.end >= texte.length || !_blanc(texte[m1.end])) continue;
       final m2 = _motK1.matchAsPrefix(texte, m1.end + 1);
-      if (m2 == null || !memeCasse(m2[0]!) || !_motComposeAdmisK1(m2[0]!)) {
+      if (m2 == null ||
+          !memeCasse(m2[0]!) ||
+          !_motComposeAdmisK1(m2[0]!, titre: enTitre)) {
         continue;
       }
       sortie.add(AjoutDeNom(i, debut, m2.end));
       continue;
     }
-    if (!_motComposeAdmisK1(m1[0]!)) continue;
+    if (!_motComposeAdmisK1(m1[0]!, titre: enTitre)) continue;
     // N4 : un prénom connu suivi d'un mot ouvre une autre personne.
     if (frenchFirstNames.contains(bas1) &&
         m1.end < texte.length &&

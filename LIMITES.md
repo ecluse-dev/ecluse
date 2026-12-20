@@ -42,9 +42,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   (un seul candidat mesuré) a été écarté (STOP de P2-90) ; le chantier est gelé,
   rouvrable sur demande d'un client (`DECISIONS.md`). Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance).
 - **Nom de famille seul, sans civilité** : peut rester en clair à sa première
-  mention, sauf derrière « le dossier de » (jusqu'à deux mots ; un nom de trois
-  mots garde son troisième mot en clair, voir la
-  [fuite ouverte](#nom-de-trois-mots-derrière--dossier-de---le-troisième-mot-reste-en-clair-p2-727-décision-175)),
+  mention, sauf derrière « le dossier de » (un nom de trois mots y est masqué en entier,
+  en minuscules, en capitales et à majuscule initiale (P2-800), sauf quand un bloc de
+  chiffres le suit ; voir la
+  [section dédiée](#nom-de-trois-mots-derrière--dossier-de---corrigé-en-minuscules-en-capitales-et-à-majuscule-initiale-p2-727-p2-800-décisions-175-199-et-209)),
   « à la demande de », « l'entretien
   avec », devant « a confirmé » ou, depuis P2-613, devant « a » + participe
   (« Brisemotte a demandé… » : 100 % → 0 % en clair sur 80 phrases ; « …attendait
@@ -5063,20 +5064,21 @@ mots d'usage 0 → 1 ; sigles, étiquettes, fonctions, calendrier inchangés ; s
 sont **pas masqués de façon fiable** : seul le cas « prénom nom / nom », en minuscules ou en capitales, l'est désormais. Relire l'aperçu
 (`Ecluse.redact` ne remplace pas la relecture) avant tout envoi.
 
-### Nom de trois mots derrière « dossier de » : corrigé en minuscules et en capitales, ouvert en casse ordinaire (P2-727, décisions 175 et 199)
+### Nom de trois mots derrière « dossier de » : corrigé en minuscules, en capitales et à majuscule initiale (P2-727, P2-800, décisions 175, 199 et 209)
 
 **Fuite ouverte (réduite, pas fermée).** Derrière « dossier de », `Ecluse.redact` masquait un nom de **deux** mots et laissait le
 troisième en clair. Le contexte K1 (P2-738, fusionné, `agent/specs/P2-735.md`) ajoute ce troisième mot, ou « de / du / des » + un mot,
 à un nom **déjà retenu** de deux mots, derrière « dossier de », « à la demande de » et « entretien avec ». Il ne joue que sur un texte
-tout en **minuscules** ou tout en **capitales** : écrit avec des majuscules ordinaires (« Dossier de Hélène Fervaieux Beltuier »), le nom
-reste masqué sur deux mots et **le troisième part en clair vers le LLM, comme avant**. La fréquence de cette écriture dans de vrais textes n'est pas mesurée (règle 1) ; la fuite
-n'est donc fermée que pour les saisies en minuscules et les textes en capitales.
+tout en **minuscules** ou tout en **capitales** ; **depuis P2-800** il joue aussi sur un nom à **majuscule initiale à chaque mot**
+(« Dossier de Hélène Fervaieux Beltuier »). Reste en clair, comme avant : le troisième mot suivi d'un bloc de chiffres (téléphone, IBAN en
+blocs : N6 de la spec), un nom de quatre mots ou plus, et la **reprise seule** du troisième mot plus loin dans le texte (le mot ajouté
+n'est pas un patronyme établi, N7). La fréquence de ces écritures dans de vrais textes n'est pas mesurée (règle 1).
 
 | Forme (synthétique) | Sortie de `Ecluse.redact(texte)` avant K1 | Sortie sur `main` |
 |---|---|---|
 | « dossier de louis gaudrel brisemotte. bilan fait. » | `dossier de [NOM_1] brisemotte. bilan fait.` | `dossier de [NOM_1]. bilan fait.` |
 | « dossier de anne brisemotte de molinard. bilan fait. » | `dossier de [NOM_1] de molinard. bilan fait.` | `dossier de [NOM_1]. bilan fait.` |
-| « Le dossier de Jean Garmondin Pruvostel a été transmis à la mairie. » (**majuscules ordinaires**) | `Le dossier de [NOM_1] Pruvostel a été transmis à la mairie.` | `Le dossier de [NOM_1] Pruvostel a été transmis à la mairie.` (**inchangé, fuite**) |
+| « Le dossier de Jean Garmondin Pruvostel a été transmis à la mairie. » (**majuscules ordinaires**) | `Le dossier de [NOM_1] Pruvostel a été transmis à la mairie.` | `Le dossier de [NOM_1] a été transmis à la mairie.` (**corrigé par P2-800**) |
 | « dossier de hugo festaine. bilan fait. » (deux mots, **témoin**) | `dossier de [NOM_1]. bilan fait.` | `dossier de [NOM_1]. bilan fait.` |
 
 **Mesure rejouée par P2-779** (décision 199). Chemin mesuré : `Ecluse.redact(texte)` sans option, **ce que reçoit le LLM**.
@@ -5092,16 +5094,25 @@ tirage. 16 noms et un modèle de phrase : l'ordre de grandeur vaut, pas la déci
 |---|---|---|---|
 | prénom + nom + nom | minuscules | 60 / 60 → **0 / 60** | 60 / 180 → 0 / 180 |
 | prénom + nom + nom | capitales | 60 / 60 → **0 / 60** | 60 / 180 → 0 / 180 |
-| prénom + nom + nom | **majuscule initiale** | 60 / 60 → **60 / 60** | 60 / 180 → 60 / 180 |
+| prénom + nom + nom | **majuscule initiale** | 60 / 60 → **60 / 60** (P2-779) ; **0 / 120** sur `main` après P2-800 (autre jeu, voir plus bas) | 60 / 180 → 60 / 180 |
 | prénom + nom + « de » + nom | minuscules | 60 / 60 → **0 / 60** | 60 / 180 → 0 / 180 |
 | prénom + nom + « de » + nom | capitales | 60 / 60 → **0 / 60** | 60 / 180 → 0 / 180 |
-| prénom + nom + « de » + nom | **majuscule initiale** | 60 / 60 → **60 / 60** | 60 / 180 → 60 / 180 |
+| prénom + nom + « de » + nom | **majuscule initiale** | 60 / 60 → **60 / 60** (P2-779) ; **0 / 120** sur `main` après P2-800 (autre jeu, voir plus bas) | 60 / 180 → 60 / 180 |
 | deux mots (**témoin**) | les trois | 0 / 60 → 0 / 60 | 0 / 120 → 0 / 120 |
 
 Même résultat, chiffre pour chiffre, derrière « à la demande de » et « entretien avec » pour prénom + nom + nom (minuscules et capitales
 60 / 60 → 0 / 60 ; majuscule initiale 60 / 60 → 60 / 60) : ces deux contextes, « non mesurés » jusqu'ici, le sont maintenant sur cette forme.
 Mesure d'origine : P2-705 (#1143), minuscules, 59 / 60 et 58 / 60 ; rejouée par P2-727 sur `main` à `ef84784`, 60 / 60 ; l'ancien texte
 écrivait que la majuscule initiale « ne change pas le résultat » : c'est exact, et K1 ne la change pas non plus.
+
+**P2-800 (décision 209).** Chemin mesuré : `Ecluse.redact(texte)`, ce que reçoit le LLM. Jeu `bench/generate_corpus_dossier_trois_mots.py`
+(graine 42, 120 textes par famille, 40 par contexte « dossier de », « à la demande de », « entretien avec »). Documents avec au moins un mot
+du nom en clair, avant → après : prénom + nom + nom **118 / 120 → 0 / 120** ; prénom + nom + « de » + nom **119 / 120 → 0 / 120**.
+Faux positifs de la règle : un mot à majuscule initiale collé après le nom (jour, mois, mot d'usage, commune) est avalé quand aucun mot de
+la liste de N4 ne l'écarte : témoin de 120 documents, **3 → 27 documents** où le mot voisin n'est plus lisible ; les 24 en plus sont des
+noms de **commune** écrits sans virgule après le nom (« Dossier de Marie Vasseur Besançon »), aucune liste de communes n'étant utilisée
+pour ne jamais exempter un patronyme homonyme (principe 0). Le troisième mot d'un nom à majuscules ne passe plus le test de terminaison
+de qualificatif (« Dupré », « Tardivaux » sont masqués).
 
 **Faux positifs acceptés** (décisions 180, 193). K1 masque aussi des mots qui ne sont pas des noms de famille. Taux déclarés par la PR #1215
 (`Ecluse.redact`, jeux de P2-736, graine 42, 108 documents par famille, **non rejoués ici**) : documents où un mot de plus est masqué qu'avant K1
