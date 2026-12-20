@@ -4,9 +4,10 @@
 /// Formats lus par défaut ([formatsParDefaut]) : le texte (`.txt`, `.md`,
 /// `.csv`, `.tsv`, `.json`, `.html`, `.xml`) et le `.pdf` à texte natif. Word
 /// et LibreOffice ([formatsBureautiques] : `.docx`, `.odt`) sont refusés tant
-/// que l'application ne les active pas (`formats` d'[ingestFile]). Un PDF
-/// image, numérisé, mixte, chiffré, illisible ou malformé est refusé en
-/// entier, avec un motif (`IngestRefused.code`) : voir `LIMITES.md` § 4.
+/// que l'application ne les active pas (`formats` d'[ingestFile]) ; de même les
+/// tableurs `.xlsx` ([formatsTableurs]). Un PDF image, numérisé, mixte,
+/// chiffré, illisible ou malformé est refusé en entier, avec un motif
+/// (`IngestRefused.code`) : voir `LIMITES.md` § 4.
 ///
 /// Aucune détection ni pseudonymisation ici : le texte de [IngestedText]
 /// est destiné à être transmis tel quel, sans transformation
@@ -14,7 +15,12 @@
 library;
 
 export 'src/ingest_file.dart'
-    show extensionsDe, formatsBureautiques, formatsParDefaut, ingestFile;
+    show
+        extensionsDe,
+        formatsBureautiques,
+        formatsParDefaut,
+        formatsTableurs,
+        ingestFile;
 export 'src/ingest_result.dart'
     show IngestFormat, IngestResult, IngestedText, IngestRefused;
 export 'src/motif_refus.dart' show motifRefusIngestion;

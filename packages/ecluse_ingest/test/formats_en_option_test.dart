@@ -6,11 +6,12 @@ import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:ecluse_ingest/src/motif_refus.dart';
 import 'package:test/test.dart';
 
+import 'support/classeur.dart';
 import 'support/formats.dart';
 import 'zip_test_utils.dart';
 
-/// P2-780 (spec P2-777, § 6) : Écluse lit par défaut le texte et le PDF ; Word
-/// et LibreOffice seulement si l'application les active. Un format non activé
+/// P2-780 (spec P2-777, § 6) : Écluse lit par défaut le texte et le PDF ; Word,
+/// LibreOffice et les tableurs (P2-810) seulement si l'application les active. Un format non activé
 /// est refusé sans lire un octet. Contenus synthétiques.
 final Map<IngestFormat, List<int>> _valides = {
   for (final f in [
@@ -25,9 +26,12 @@ final Map<IngestFormat, List<int>> _valides = {
     'mimetype': 'application/vnd.oasis.opendocument.text',
     'content.xml': '<text:p>Bonjour</text:p>',
   }),
+  IngestFormat.xlsx: classeur(ligne(1, [texte('A1', 'Bonjour')])),
   IngestFormat.pdf:
       File('../../bench/pdf/metadonnees_annotation.pdf').readAsBytesSync(),
 };
+
+const _enOption = {...formatsBureautiques, ...formatsTableurs};
 
 /// Lève une erreur à tout accès : prouve qu'aucun octet n'est lu.
 final class _OctetsInterdits extends ListBase<int> {
@@ -61,10 +65,10 @@ void main() {
     expect(tousLesFormats, IngestFormat.values.toSet());
   });
 
-  test('sans réglage : .docx et .odt valides refusés, le reste lu', () {
+  test('sans réglage : formats en option valides refusés, le reste lu', () {
     for (final MapEntry(key: format, value: octets) in _valides.entries) {
       final r = ingestFile(octets, filename: 'a.${format.name}');
-      if (formatsBureautiques.contains(format)) {
+      if (_enOption.contains(format)) {
         _attendNonActive(r, raison: format.name);
       } else {
         expect(r, isA<IngestedText>(), reason: format.name);
@@ -83,7 +87,7 @@ void main() {
   });
 
   test('le refus ne dépend pas du contenu, et aucun octet n\'est lu', () {
-    for (final f in formatsBureautiques) {
+    for (final f in _enOption) {
       final nom = 'a.${f.name}';
       final attendu =
           (ingestFile(_valides[f]!, filename: nom) as IngestRefused).reason;
@@ -142,9 +146,15 @@ void main() {
         ingestFile(html, filename: 'a.htm', formats: {IngestFormat.txt}));
   });
 
-  test('.xlsx et .ods : format_non_traite, même tout activé', () {
+  test('activer Word et LibreOffice n\'active pas les tableurs', () {
+    _attendNonActive(ingestFile(_valides[IngestFormat.xlsx]!,
+        filename: 'a.xlsx',
+        formats: {...formatsParDefaut, ...formatsBureautiques}));
+  });
+
+  test('.xls et .ods : format_non_traite, même tout activé', () {
     for (final formats in [formatsParDefaut, tousLesFormats]) {
-      for (final nom in ['a.xlsx', 'a.ods']) {
+      for (final nom in ['a.xls', 'a.ods']) {
         final r = ingestFile(_valides[IngestFormat.docx]!,
             filename: nom, formats: formats) as IngestRefused;
         expect(r.code, refusFormatNonTraite, reason: nom);

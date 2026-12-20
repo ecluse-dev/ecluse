@@ -1,4 +1,4 @@
-/// Garde-fous communs aux extracteurs XML (`.docx`, `.odt`) : tout contenu
+/// Garde-fous communs aux extracteurs XML (`.docx`, `.odt`, `.xlsx`) : tout contenu
 /// que le micro-extracteur ne sait pas lire fidèlement est **refusé avec un
 /// motif**, jamais rendu comme un texte vide ou partiel (règle n°4 de
 /// `CLAUDE.md`).
@@ -9,11 +9,14 @@ library;
 /// espace de noms par défaut…). Sans cela l'extracteur ne reconnaît aucune
 /// balise et renvoie un texte vide sans erreur.
 ///
+/// [expectedPrefix] nul : l'extracteur attend l'espace de noms par défaut,
+/// sans préfixe (`.xlsx`).
+///
 /// Renvoie le motif de refus, ou `null` si le document est lisible.
 String? namespacePrefixRefusal(
   String xml, {
   required String namespace,
-  required String expectedPrefix,
+  required String? expectedPrefix,
   required String format,
 }) {
   final ns = RegExp.escape(namespace);
@@ -29,7 +32,7 @@ String? namespacePrefixRefusal(
       final found =
           prefix == null ? 'un espace de noms par défaut' : 'un autre préfixe';
       return 'Document $format refusé : espace de noms XML déclaré avec '
-          '$found au lieu du préfixe « $expectedPrefix: » attendu '
+          '$found au lieu ${expectedPrefix == null ? "de l'espace de noms par défaut" : 'du préfixe « $expectedPrefix: »'} attendu '
           '(préfixe non géré, le texte ne serait pas lu).';
     }
   }
@@ -87,11 +90,11 @@ bool xmlEquilibre(String xml) {
       i = fin + 3;
     } else if (xml.startsWith('<!', lt)) {
       // Déclaration (`<!DOCTYPE … [ … ]>`) : guillemets et crochets suivis.
-      final fin = _finDeclaration(xml, lt + 2);
+      final fin = finDeclaration(xml, lt + 2);
       if (fin < 0) return false;
       i = fin + 1;
     } else {
-      final fin = _finBalise(xml, lt + 1);
+      final fin = finBalise(xml, lt + 1);
       if (fin < 0) return false;
       final fermante = lt + 1 < n && xml.codeUnitAt(lt + 1) == 0x2F; // '/'
       final vide = xml.codeUnitAt(fin - 1) == 0x2F;
@@ -114,7 +117,7 @@ bool xmlEquilibre(String xml) {
 
 /// Position du `>` qui ferme une balise ouverte en [debut], hors guillemets ;
 /// `-1` si la balise est coupée ou contient un `<` hors guillemets.
-int _finBalise(String xml, int debut) {
+int finBalise(String xml, int debut) {
   int? guillemet;
   for (var j = debut; j < xml.length; j++) {
     final c = xml.codeUnitAt(j);
@@ -133,7 +136,7 @@ int _finBalise(String xml, int debut) {
 
 /// Position du `>` qui ferme une déclaration `<!…>`, en sautant les
 /// guillemets et le sous-ensemble interne entre crochets ; `-1` si coupée.
-int _finDeclaration(String xml, int debut) {
+int finDeclaration(String xml, int debut) {
   int? guillemet;
   var crochets = 0;
   for (var j = debut; j < xml.length; j++) {

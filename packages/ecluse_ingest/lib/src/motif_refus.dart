@@ -10,14 +10,19 @@ const String refusFormatNonTraite = 'format_non_traite';
 /// qu'elle peut l'activer. Le journal d'audit, lui, garde un seul motif.
 const String refusFormatNonActive = 'format_non_active';
 
-/// Code stable d'un refus d'archive `.docx` ou `.odt` dont l'entrée lue est
+/// Code stable d'un refus d'archive `.docx`, `.odt` ou `.xlsx` dont l'entrée lue est
 /// trop volumineuse une fois décompressée (taille déclarée ou octets réels
 /// au-dessus du plafond : protection contre l'archive trop dense).
 const String refusArchiveTropDense = 'archive_trop_dense';
 
-/// Code stable d'un refus pour XML de `.docx` ou `.odt` tronqué ou mal
-/// emboîté : le texte ne peut pas être lu en entier.
+/// Code stable d'un refus pour XML de `.docx`, `.odt` ou `.xlsx` tronqué, mal
+/// emboîté ou incohérent : le texte ne peut pas être lu en entier.
 const String refusXmlMalforme = 'xml_malforme';
+
+/// Code stable d'un refus de tableur dont une formule n'a pas de valeur
+/// enregistrée : l'utilisateur voit un résultat que le fichier ne contient pas
+/// (P2-810, choix D5 de la spec P2-809).
+const String refusValeurFormuleAbsente = 'valeur_formule_absente';
 
 /// Motif **fermé** d'un refus d'ingestion, pour le journal d'audit (P2-685).
 ///
@@ -41,7 +46,10 @@ String motifRefusIngestion(IngestRefused refus) => switch (refus.code) {
       pdfRefusalTooManyPages ||
       refusArchiveTropDense =>
         'too_large',
-      pdfRefusalUnreadableText || refusXmlMalforme => 'unreadable',
+      pdfRefusalUnreadableText ||
+      refusXmlMalforme ||
+      refusValeurFormuleAbsente =>
+        'unreadable',
       refusFormatNonTraite || refusFormatNonActive => 'unsupported_format',
       _ => 'other',
     };
