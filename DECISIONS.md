@@ -2683,3 +2683,7 @@ restent révisables par le mainteneur.
 
 211. **20 décembre, 6 h 25 (décision du pilote, révisable par le mainteneur).** P2-795 fusionnée (#1276) : la démo et le sas affichent un refus lisible quand le budget des nombres dictés est dépassé. Agent C : P2-806 (remesure du sur-refus PDF, sans correction). Choix D1 à D4 de P2-801 toujours au mainteneur.
 
+212. **20 décembre, 7 h 15 (décision du pilote, révisable par le mainteneur).**
+    - #1275 (P2-799, nom d'un mot derrière « dossier de ») : premier verdict « bloquant » (11 régressions derrière une élision : « l'entretien avec », « d'entretien avec », « jusqu'à la demande de »). Reprise demandée à l'agent B sur la même PR.
+    - Fusionnées : P2-796 (#1278), P2-805 (#1279), P2-804 (#1280, aucune fuite dans les refus). Constats de P2-804 : agent C, P2-807 (sas, refus de budget et tables effacées) ; agent A, P2-808 (mod, motif d'un 413).
+
