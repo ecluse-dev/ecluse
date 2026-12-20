@@ -5190,6 +5190,78 @@ ou « entretien avec » (y compris « l'entretien avec ») est masqué en minusc
 ailleurs dans le texte), un nom seul écrit en minuscules (« dossier de ferrandou, Esat du Val… ») reste en clair, comme les noms à deux mots avant lui ;
 un complément de dossier absent de la liste fermée (« dossier de transport ») est masqué à tort (principe 0).
 
+### Sur-masquage connu derrière un nom : mots ordinaires à majuscule initiale et étiquettes de formulaire (P2-799, P2-800, P2-821, décision 219)
+
+**Ce que c'est.** Pour ne pas laisser un nom de famille en clair (principe 0 : un nom oublié est une fuite, un mot de trop masqué est un
+inconfort), les règles de P2-799 (un mot seul derrière « dossier de », « à la demande de », « entretien avec ») et de P2-800 (troisième mot d'un
+nom à majuscules ordinaires, contexte K1) masquent **tout mot plein** qui suit, sauf s'il figure dans une liste fermée de compléments
+courants. Résultat : des mots qui ne sont pas des noms partent avec le nom, remplacés par le même jeton, et **leur libellé disparaît de ce
+que reçoit le LLM**. Ce n'est pas une fuite : la restauration remet le texte d'origine, sans écart d'offset (0 défaut de restauration dans les
+deux verdicts de la sonde). Le coût est de lisibilité pour le LLM et pour l'aperçu.
+
+Exemples **inventés, rejoués sur `main` pour cette section** (chemin `Ecluse.redact(texte)` sans option, ce que reçoit le LLM) :
+
+| Texte | Ce que reçoit le LLM | Ce qui se perd |
+|---|---|---|
+| « Dossier de Marie Vasseur Allergies : aucune. » | `Dossier de [NOM_1] : aucune.` | le mot « Allergies » |
+| « Dossier de Marie Vasseur Nationalité française. » | `Dossier de [NOM_1] française.` | « Nationalité » |
+| « Dossier de Marie Vasseur Taille : 170 cm. » | `Dossier de [NOM_1] : 170 cm.` | « Taille » (idem « Âge », « Poids » avec deux-points) |
+| « Dossier de Marie Vasseur Schizophrénie, à classer. » | `Dossier de [NOM_1], à classer.` | un mot de soin, de fonction, d'état ou d'usage |
+| « dossier de transport. » | `dossier de [NOM_1].` | un mot d'usage absent de la liste fermée devient « nom » |
+| « Dossier de Marie Vasseur Besançon, à classer. » | `Dossier de [NOM_1], à classer.` | la commune est masquée sous le type **nom**, pas **adresse** |
+
+La donnée qui suit l'étiquette reste en général lisible (« : aucune », « : 170 cm ») ; ce qui manque est ce qu'elle désigne. Les libellés
+Adresse, Tél, Téléphone, Portable, Née, Nir, Iban, Siret, Mail, Courriel, Email, Sécu, Domicile, Chambre, Contact, Numéro et Profession **ne sont pas**
+avalés (relevé de la sonde sur #1296).
+
+**Chiffres.** Ils viennent des verdicts de la sonde indépendante, **repris tels quels, non rejoués ici** : textes synthétiques, chemin
+**`Ecluse.redact`** sans option, chaque mot essayé derrière plusieurs contextes. Taux = phrases où le mot voisin est avalé, sur phrases essayées.
+
+*PR #1296 (P2-800), à la tête de la PR, mots à **majuscule initiale** collés après un nom à deux mots :*
+
+| Famille de mots voisins | Avalés |
+|---|---|
+| soin (maladies, traitements) | 96 / 96 (100 %) |
+| états et qualificatifs (décédé, hospitalisée, célibataire, clos…) | 120 / 144 (83 %) |
+| mots d'usage (traitement, ordonnance, facture, contrat…) | 90 / 120 (75 %) |
+| fonctions et proches (psychiatre, avocat, tante…) | 72 / 120 (60 %) |
+| organismes et documents sans personne (le 3ᵉ mot) | 30 / 54 (56 %) |
+| types d'établissement seuls (crèche, école, pharmacie…) | 60 / 120 (50 %) |
+| **étiquettes de formulaire + donnée** | **96 / 240 (40 %)** |
+| ponctuation et particule (« du Samu », « de Orange ») | 5 / 20 (25 %) |
+| sigles | 36 / 156 (23 %) |
+| jours et mois | 0 / 114 |
+| communes | 0 / 84 avalées comme mot d'usage, mais **84 / 84 masquées sous le type nom** |
+
+Les mêmes mots écrits **en minuscules** étaient déjà avalés avant P2-800 (soin 96 / 96, mots d'usage 72 / 120, états 72 / 144, fonctions 66 / 120,
+types d'établissement 60 / 120, sigles 36 / 156) : P2-800 étend à la majuscule initiale un sur-masquage existant, et l'augmente pour les états
+(72 → 120), les mots d'usage (72 → 90) et les fonctions (66 → 72).
+
+*PR #1275 (P2-799), à la tête de la PR (mot **seul**, minuscules et capitales ; la liste fermée de vingt compléments, elle, ne pose aucun faux
+positif : 0 / 30 et 0 / 20) :*
+
+| Famille de mots voisins hors liste fermée | Avalés (derrière « dossier de ») | Derrière « l'entretien avec » |
+|---|---|---|
+| mots d'usage (transport, remboursement, logement…) | 50 / 50 (100 %) | 20 / 20 (100 %) |
+| structures génériques (foyer, clinique, école…) | 19 / 22 (86 %) | 18 / 20 (90 %) |
+| interlocuteurs génériques (parents, conjoint, direction…) | 18 / 24 (75 %) | 16 / 20 (80 %) |
+| sigles (samu, irm, ecg…) | 23 / 30 (76 %) | 13 / 20 (65 %) |
+| jours et mois | 2 / 24 (8 %) | 0 / 20 |
+
+Seuls les chiffres de la tête de #1275 sont donnés : la version fusionnée peut différer ; seules quelques phrases ont été rejouées sur `main` (P2-821)
+(« dossier de transport », « dossier de foyer », « dossier de samu » : masqués). Étiquette collée à « dossier de » en minuscules (ddn, fax, gsm, mobile,
+domicile, sécu) : 12 / 28 (42 %) ; la date qui suit « ddn » reste masquée sous son propre type. Après une virgule ou un saut de ligne, 0 / 56.
+
+**Pourquoi c'est accepté.** Distinguer « Allergies » d'un patronyme sans liste de mots ou sans modèle n'est pas possible à coup sûr : toute liste
+d'exceptions exempterait un jour un vrai nom homonyme et le laisserait en clair, ce que le principe 0 interdit. Le coût d'un mot de trop est
+un libellé perdu ; le coût d'un nom oublié est une personne identifiable. La garde de couverture de #1275 donne 0 document moins masqué
+(verdict de la sonde) ; celle de #1296 est dans la description de la PR, non reprise ici. **Aucune correction n'est inscrite** : la liste fermée de
+P2-799 ne couvre que vingt compléments, et élargir une liste d'exceptions reste le choix du mainteneur, sous la sonde.
+
+**Ce que cela veut dire pour l'utilisateur.** Un texte de type formulaire, dont les libellés sont collés derrière « dossier de Prénom Nom »
+sans ponctuation, peut arriver au LLM avec des champs sans nom (« : aucune »). Il peut mal les interpréter : mettre une virgule ou un saut de ligne avant chaque
+libellé (0 / 56 avalé dans la mesure de #1275) ou relire l'aperçu. La **fréquence dans de vrais textes n'est pas mesurée** (règle 1 : aucun texte réel).
+
 ### Nom d'épouse derrière « ep. » ou « épouse » : masqué en minuscules et en capitales, ouvert quand le nom est aussi un prénom ou un mot de dossier (P2-731, décisions 178 et 199)
 
 **Fuite ouverte (réduite, pas fermée).** Quand un nom était suivi de « ep. » ou « épouse » puis d'un second nom, `Ecluse.redact` masquait le
