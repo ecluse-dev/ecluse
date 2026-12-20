@@ -23,6 +23,7 @@ import 'heuristics/casse.dart';
 import 'heuristics/minuscules_recapitalise_detector.dart';
 import 'heuristics/nom_minuscules_detector.dart';
 import 'heuristics/telephone_detector.dart';
+import 'heuristics/zero_de_tete_detector.dart';
 import 'coupures_de_nom.dart';
 import 'extension_nom.dart';
 import 'prolongation_particule.dart';
@@ -96,6 +97,8 @@ abstract final class Ecluse {
         name: 'adresse'),
     LegacyDetectorAdapter(TelephoneDetector(), DetectorTier.pattern,
         name: 'telephone'),
+    LegacyDetectorAdapter(ZeroDeTeteDetector(), DetectorTier.pattern,
+        name: 'zero_de_tete'),
     LegacyDetectorAdapter(EmailDetector(), DetectorTier.pattern, name: 'email'),
     LegacyDetectorAdapter(EtablissementDetector(), DetectorTier.pattern,
         name: 'etablissement'),
