@@ -880,6 +880,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-810 | code | Lecteurs `.xlsx` et `.ods`, mise en œuvre de la spec P2-809 (décision 213) | P2-809 | à faire |
 | P2-811 | code | NIR ou IBAN dicté abîmé (clé fausse, mot perdu) : masqué en confiance 0,3 avec un jeton « identifiant », l'avertissement reste ; aussi derrière « code », « digicode », « mot de passe » (choix D1 à D4 du mainteneur sur `agent/specs/P2-801.md`, décision 214) | P2-801 | à faire |
 | P2-812 | doc | LIMITES.md : une suite dictée qui ressemble à un NIR ou un IBAN abîmé est masquée en « identifiant » ; des séries de nombres de soin (glycémies, tensions) peuvent l'être aussi, avec l'avertissement (décision 214) | P2-811 | à faire |
+| P2-813 | code | PDF : fiche de `agent/specs/P2-806.md` : ne plus parcourir les ressources d'une police Type3 dont aucun glyphe ne cite rien (sur-refus dès 9 polices), et refuser au lieu de perdre du texte sur les deux écritures relevées (`EI` collé aux données d'image, `/Fm 0Do` dans une Type3 sans `/Resources`) (décision 215) | P2-806 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5328,4 +5329,8 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - P2-811 (agent C) : `agent/specs/P2-801.md` fait foi, avec les choix du mainteneur : D1 masquer et garder l'avertissement ; D2 tout ce qui est signalé aujourd'hui ; D3 masquer aussi derrière « code », « digicode », « mot de passe » (écart avec la recommandation de la spec) ; D4 jeton `identifiant`. Détection : la PR passe par la sonde. Fini quand, graine 42 : mot perdu ≤ 7 / 2 420 et clé fausse 0 / 2 420 documents en clair ; 0 masquage à tort sur les témoins mots-nombres (1 560 et 5 600 phrases) ; garde de couverture à 0 moins masqué ; 0 restauration fausse ; la PR chiffre les phrases touchées derrière « code », « digicode », « mot de passe » (D3) et sur le témoin de soin (232 / 420 attendu au pire).
 - P2-812 (agent A) : chiffres repris de P2-801 et de la PR de P2-811, une fois fusionnée.
+
+### P2-813 (décision 215)
+
+- Agent C. La fiche du rapport `agent/specs/P2-806.md` fait foi (fichiers, « Fini quand »). Priorité dans le lot : deux pertes de texte sans refus existent sur `main` (règle 4). Test d'abord sur les écritures fabriquées du rapport ; aucune boucle possible (borne explicite) ; les refus existants de P2-498 restent.
 
