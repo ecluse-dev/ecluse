@@ -1,5 +1,4 @@
 import 'package:ecluse_ingest/ecluse_ingest.dart';
-import 'package:ecluse_ingest/src/ods_extractor.dart';
 
 import '../zip_test_utils.dart';
 import 'classeur.dart' show xmlDe;
@@ -12,10 +11,9 @@ const espacesDeTest = 'xmlns:office="$_odf:office:1.0" '
     'xmlns:style="$_odf:style:1.0" xmlns:calcext="urn:calcext"';
 const typeOds = 'application/vnd.oasis.opendocument.spreadsheet';
 
-/// Lit [octets]. `IngestFormat` n'a pas encore de valeur pour le `.ods` : le
-/// format du résultat ne sert pas ici.
+/// Lit [octets] comme le ferait une application qui n'active que le `.ods`.
 IngestResult lisOds(List<int> octets) =>
-    ingestOds(octets, format: IngestFormat.xlsx);
+    ingestFile(octets, filename: 'a.ods', formats: {IngestFormat.ods});
 
 /// Une feuille ; [contenu] suit `<table:table>` (colonnes, puis lignes).
 String feuilleOds(String contenu, {String nom = 'F1', String style = ''}) =>

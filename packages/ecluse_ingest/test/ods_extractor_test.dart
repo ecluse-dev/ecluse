@@ -22,6 +22,8 @@ IngestRefused _refuse(List<int> octets, [String? code]) {
   final r = lisOds(octets);
   expect(r, isA<IngestRefused>());
   expect((r as IngestRefused).code, code, reason: r.reason);
+  // Le filet de sécurité d'`ingestFile` masquerait un oubli du lecteur.
+  expect(r.reason, isNot(contains('erreur interne')));
   expect(r.reason, isNot(contains('Zeltner')));
   return r;
 }
@@ -29,6 +31,19 @@ IngestRefused _refuse(List<int> octets, [String? code]) {
 const _collapse = ' table:visibility="collapse"';
 
 void main() {
+  test('non activé : refusé ; activé : lu', () {
+    final octets = classeurOds(ligneOds([texteOds('Bonjour')]));
+    for (final formats in [
+      formatsParDefaut,
+      {...formatsParDefaut, ...formatsBureautiques, IngestFormat.xlsx},
+    ]) {
+      final r = ingestFile(octets, filename: 'a.ods', formats: formats);
+      expect((r as IngestRefused).code, refusFormatNonActive);
+    }
+    expect(_lu(octets).text, 'Feuille : F1\nBonjour\n');
+    expect(_lu(octets).format, IngestFormat.ods);
+  });
+
   group('texte rendu', () {
     test('ordre du classeur, nom de feuille lu, une ligne vide entre deux', () {
       final t = _lu(buildStoredZip(partiesOds([
@@ -293,6 +308,9 @@ void main() {
         expect(rendu('float', valeur, affiche), (attendu, avert),
             reason: affiche);
       }
+      // Poste réglé en anglais : ce que l'utilisateur voit (décision 222), là où
+      // le `.xlsx`, qui ne dit pas la langue, rend « 1 234,50 ».
+      expect(rendu('float', '1234.5', '1,234.50'), ('1,234.50', ''));
       expect(rendu('percentage', '0.5', '50 %'), ('50 %', ''));
       expect(rendu('currency', '12.5', '12,50 €'), ('12,50 €', ''));
       expect(rendu('boolean', 'true', 'TRUE'), ('VRAI', ''));
@@ -636,11 +654,7 @@ void main() {
     final total = utf8.encode(parties.values.join()).length;
     final balises = '<'.allMatches(parties.values.join()).length;
     IngestResult lis({int o = 1 << 20, int b = 1 << 20, int c = 1 << 20}) =>
-        ingestOds(octets,
-            format: IngestFormat.xlsx,
-            maxOctets: o,
-            maxBalises: b,
-            maxCaracteres: c);
+        ingestOds(octets, maxOctets: o, maxBalises: b, maxCaracteres: c);
     expect(lis(o: total, b: balises), isA<IngestedText>());
     for (final r in [lis(o: total - 1), lis(b: balises - 1), lis(c: 3000)]) {
       expect((r as IngestRefused).code, refusArchiveTropDense);
@@ -659,7 +673,6 @@ void main() {
                     declaredUncompressedSize: 10)
                 : ZipTestEntry(nom, contenu),
         ]),
-        format: IngestFormat.xlsx,
         maxOctets: 20000);
     expect((r as IngestRefused).code, refusArchiveTropDense);
   });

@@ -51,7 +51,7 @@ void main() {
     });
 
     test('les autres tableurs restent hors périmètre', () {
-      for (final e in ['xlsm', 'xlsb', 'xls', 'xltx', 'ots', 'ods']) {
+      for (final e in ['xlsm', 'xlsb', 'xls', 'xltx', 'ots']) {
         final r = ingestFile(utf8.encode('x'),
             filename: 'a.$e', formats: {IngestFormat.xlsx}) as IngestRefused;
         expect(r.code, refusFormatNonTraite, reason: e);

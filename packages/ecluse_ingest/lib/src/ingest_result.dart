@@ -1,5 +1,18 @@
 /// Formats de fichier pris en charge en v1.
-enum IngestFormat { txt, md, docx, odt, pdf, csv, tsv, json, html, xml, xlsx }
+enum IngestFormat {
+  txt,
+  md,
+  docx,
+  odt,
+  pdf,
+  csv,
+  tsv,
+  json,
+  html,
+  xml,
+  xlsx,
+  ods
+}
 
 /// Résultat d'une tentative d'ingestion de fichier.
 ///

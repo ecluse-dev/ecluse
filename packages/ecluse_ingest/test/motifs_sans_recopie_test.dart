@@ -13,10 +13,12 @@ import 'package:ecluse_ingest/src/pdf/pdf_graphics_source.dart';
 import 'package:ecluse_ingest/src/pdf/pdf_guard.dart';
 import 'package:ecluse_ingest/src/pdf/pdf_text_source.dart';
 import 'package:ecluse_ingest/src/refus_archive.dart';
+import 'package:ecluse_ingest/src/ods_extractor.dart';
 import 'package:ecluse_ingest/src/xlsx_extractor.dart';
 import 'package:test/test.dart';
 
 import 'support/classeur.dart';
+import 'support/classeur_ods.dart';
 import 'support/formats.dart';
 import 'support/pdf_construction.dart';
 import 'zip_test_utils.dart';
@@ -551,6 +553,66 @@ Map<String, _Cas> _xlsx() {
   };
 }
 
+Map<String, _Cas> _ods() {
+  final parties = partiesOds(feuilleOds(ligneOds([texteOds(_m)]), nom: _m));
+  IngestResult avec(Map<String, String> remplacees) =>
+      _fichier(buildStoredZip({...parties, ...remplacees}), 'ods');
+  IngestResult lignes(String l) => _fichier(classeurOds(l), 'ods');
+  final sain = buildStoredZip(parties);
+  return {
+    'signature absente':
+        _cas('signature ZIP absente', () => _fichier(utf8.encode(_m), 'ods')),
+    'archive illisible': _cas('corrompue ou illisible',
+        () => _fichier([0x50, 0x4B, 0x03, 0x04, ...utf8.encode(_m)], 'ods')),
+    'partie en double': _cas('plusieurs fois',
+        () => avec({'$_m.xml': 'a', '${_m.toUpperCase()}.xml': 'b'})),
+    'type MIME': _cas('type MIME', () => avec({'mimetype': _m})),
+    'contenu absent': _cas(
+        'introuvable',
+        () => _fichier(
+            buildStoredZip({...parties, _m: ''}..remove('content.xml')),
+            'ods')),
+    'mot de passe': _cas(
+        'protégé par mot de passe',
+        () => avec({
+              'META-INF/manifest.xml': '<$_m:encryption-data/>',
+            }),
+        code: pdfRefusalEncrypted),
+    'taille excessive': _cas(
+        'taille maximale', () => ingestOds(sain, maxOctets: 100),
+        code: refusArchiveTropDense),
+    'trop de balises': _cas(
+        'trop de balises', () => ingestOds(sain, maxBalises: 5),
+        code: refusArchiveTropDense),
+    'texte trop long': _cas(
+        'texte extrait dépasse', () => ingestOds(sain, maxCaracteres: 5),
+        code: refusArchiveTropDense),
+    'formule sans valeur': _cas("n'a pas de valeur enregistrée",
+        () => lignes(ligneOds([caseOds('', ' table:formula="$_m"')])),
+        code: refusValeurFormuleAbsente),
+    'CDATA': _cas('section CDATA', () => lignes('<![CDATA[$_m]]>'),
+        code: refusXmlMalforme),
+    'préfixe inattendu': _cas(
+        'au lieu du préfixe « text: »',
+        () => lignes('<$_m:p xmlns:$_m="urn:oasis:names:tc:opendocument:'
+            'xmlns:text:1.0"/>'),
+        code: refusXmlMalforme),
+    for (final (nom, l) in [
+      ('nombre illisible', ligneOds([valeurOds('float', _m, _m)])),
+      ('type inconnu', ligneOds([valeurOds(_m, '1', '1')])),
+      (
+        'répétition illisible',
+        ligneOds([], ' table:number-rows-repeated="$_m"')
+      ),
+      ('balise inconnue', ligneOds(['<$_m/>'])),
+      ('balise mal emboîtée', '<$_m>'),
+      ('entité inconnue', ligneOds([caseOds('<text:p>&$_m;</text:p>')])),
+    ])
+      nom: _cas('malformé ou incohérent', () => lignes(l),
+          code: refusXmlMalforme),
+  };
+}
+
 // --- Nom de fichier et texte brut -----------------------------------------
 
 /// Octets dont la lecture lève une erreur qui cite le marqueur : filet de
@@ -608,6 +670,7 @@ void main() {
     'odt': {..._archives('odt'), ..._mimetype()},
     'pdf': _pdfs(),
     'xlsx': _xlsx(),
+    'ods': _ods(),
   };
 
   groupes.forEach((groupe, cas) {

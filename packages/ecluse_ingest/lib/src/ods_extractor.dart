@@ -28,12 +28,8 @@ const String _typeMime = 'application/vnd.oasis.opendocument.spreadsheet';
 /// Mêmes règles que `ingestXlsx` : ce qui n'est pas lu est signalé ou fait
 /// refuser le fichier ; [maxOctets], [maxBalises] et [maxCaracteres], qui sont
 /// des paramètres de test, valent pour **toutes les parties lues ensemble**.
-///
-/// [format] est celui du résultat. Il vient de l'appelant tant que
-/// `IngestFormat` n'a pas de valeur pour le `.ods`.
 IngestResult ingestOds(List<int> bytes,
-    {required IngestFormat format,
-    int maxOctets = maxSafeZipEntryBytes,
+    {int maxOctets = maxSafeZipEntryBytes,
     int maxBalises = maxSafeXmlTags,
     int maxCaracteres = maxSafeExtractedChars}) {
   if (!bytesStartWith(bytes, zipLocalFileSignature)) {
@@ -67,8 +63,7 @@ IngestResult ingestOds(List<int> bytes,
   }
 
   try {
-    return _lis(
-        _Parties(archive, maxOctets, maxBalises), format, maxCaracteres);
+    return _lis(_Parties(archive, maxOctets, maxBalises), maxCaracteres);
   } on RefusTableur catch (e) {
     return e.refus;
   } on ZipBombDetected {
@@ -92,7 +87,7 @@ IngestResult ingestOds(List<int> bytes,
   }
 }
 
-IngestResult _lis(_Parties parties, IngestFormat format, int maxCaracteres) {
+IngestResult _lis(_Parties parties, int maxCaracteres) {
   if (parties.texte('mimetype') != _typeMime) {
     throw const RefusTableur(IngestRefused(
       'Fichier .ods invalide : type MIME OpenDocument absent ou incorrect '
@@ -126,7 +121,7 @@ IngestResult _lis(_Parties parties, IngestFormat format, int maxCaracteres) {
 
   return IngestedText(
     text: sortie.texte,
-    format: format,
+    format: IngestFormat.ods,
     warnings: [
       if (aucuneValeur) 'empty',
       ...contexte.avertissements,
