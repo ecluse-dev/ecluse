@@ -21,6 +21,9 @@ void main() {
       ('DOSSIER DE ROUSSEAU. BILAN FAIT.', 'ROUSSEAU'),
       ('à la demande de ferrandou, le suivi est transmis.', 'ferrandou'),
       ('entretien avec ferrandou hier matin.', 'ferrandou'),
+      ("suite à l'entretien avec kerlo, le suivi est maintenu.", 'kerlo'),
+      ("SUITE À L'ENTRETIEN AVEC KERLO, LE SUIVI EST MAINTENU.", 'KERLO'),
+      ("suite à l’entretien avec reynaud, le suivi est maintenu.", 'reynaud'),
     ]) {
       test(texte, () async {
         final r = await masque(texte);

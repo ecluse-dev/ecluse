@@ -501,7 +501,15 @@ final class NomMinusculesDetector implements EntityDetector {
       if (i < n) continue;
       var ok = contigu(i - 1, i);
       for (var k = 0; ok && k < n; k++) {
-        ok = mots[i - n + k].group(0)! == contexte[k] &&
+        // P2-799 : le premier mot du contexte peut porter une élision
+        // (« l'entretien avec », « d'entretien avec ») : `_mot` en fait un seul
+        // jeton, et sans cela « suite à l'entretien avec kerlo » n'était pas
+        // reconnu (7 / 397 documents en clair, dossiers en capitales).
+        final lu = mots[i - n + k].group(0)!;
+        ok = (lu == contexte[k] ||
+                (k == 0 &&
+                    (lu.endsWith("'${contexte[k]}") ||
+                        lu.endsWith('’${contexte[k]}')))) &&
             (k == 0 || contigu(i - n + k - 1, i - n + k));
       }
       if (ok) return true;
