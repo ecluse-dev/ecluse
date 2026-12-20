@@ -655,8 +655,10 @@ d'avant P2-271 n'est plus d'actualité). Voir `bench/ETAT.md`.
 - **Validation par la clé** : une lecture n'est retenue que si un détecteur la
   valide (clé mod 97 du NIR et de l'IBAN, Luhn, longueur). Un chiffre mal dicté
   donne une clé fausse : le NIR et l'IBAN à clé fausse restent masqués par leurs
-  règles propres (P2-188, P2-252, P2-258), mais un RPPS, un FINESS ou un SIREN
-  mal dicté n'est pas masqué.
+  règles propres (P2-188, P2-252, P2-258) ; depuis P2-811, une suite d'au moins 9
+  mots-nombres qui ressemble à un NIR ou à un IBAN abîmé est aussi masquée en
+  « identifiant » (voir « Suite dictée abîmée » plus bas). Un RPPS, un FINESS ou un
+  SIREN mal dicté, plus court que cette suite, n'est pas masqué.
 - **Mot-clé obligatoire pour RPPS, FINESS, SIREN, ADELI et téléphone** (Luhn seul :
   un faux accord sur dix) : « rpps », « praticien », « finess », « siren »,
   « siret », « adeli », « téléphone », « structure », « établissement »… dans
@@ -667,9 +669,43 @@ d'avant P2-271 n'est plus d'actualité). Voir `bench/ETAT.md`.
 - **Au plus 64 lectures** sont essayées par suite (la plus composée d'abord) ; une
   suite très ambiguë peut dépasser la borne.
 - **Signalement** : une suite d'au moins 9 mots-nombres qu'aucune lecture ne valide
-  est signalée « nombre dicté non reconnu, relire avant envoi » (positions et compte,
-  jamais de valeur) ; ce n'est pas un masquage. Une phrase ordinaire dense en
-  nombres (dates, montants) peut déclencher ce signalement : voir le témoin.
+  est signalée (positions et compte, jamais de valeur). Avant P2-811 ce n'était pas un
+  masquage ; **depuis P2-811 elle est masquée aussi**, en « identifiant », et le
+  message devient « nombre dicté non reconnu, masqué : à vérifier ». Une phrase
+  ordinaire dense en nombres (dates, montants) peut déclencher ce signalement, et
+  donc ce masquage : voir le témoin et le point suivant.
+- **Suite dictée abîmée masquée en « identifiant » (P2-811, décision 214, spec
+  `agent/specs/P2-801.md`)** : une suite d'au moins 9 mots-nombres qu'aucune lecture
+  ne valide (mot perdu, clé fausse) est masquée en `[IDENTIFIANT_n]`, confiance 0,3, avec
+  « FR » juste devant si présent. Le type n'est pas deviné : ce peut être un NIR, un
+  IBAN, ou autre chose. L'avertissement est gardé, pour que l'utilisateur sache
+  pourquoi la réponse ignore ce passage. Mesuré par `Ecluse.redact` (graine 42, 2 420
+  documents dictés abîmés) : en clair 987 → 7 (mot perdu) et 386 → 0 (clé fausse) ;
+  graine 43 : 1 002 → 6 et 382 → 0 ; 0 document moins masqué, 0 restauration fausse sur
+  11 890 documents. Les 7 restes : six ne laissent qu'un « et » ou un « fr » isolé, un
+  est un NIR réduit à 7 mots, sous le seuil de 9, sans avertissement.
+  **Ce que cela coûte, à ne pas cacher** :
+  - **des séries de nombres de soin dictées (glycémies, tensions, poids) ont la même
+    forme et sont masquées aussi.** Sur le témoin de soin synthétique
+    (`bench/generate_corpus_series_soin.py`, 420 phrases par graine), la série est
+    masquée dans 277 phrases (graine 42) et 303 (graine 43) : c'est un pire cas
+    construit, **pas une fréquence** ; la part de telles séries dans de vraies dictées
+    n'est pas connue. Ces phrases portaient déjà l'avertissement avant P2-811 ; ce qui
+    change est que la réponse du modèle ne voit plus la série ;
+  - derrière « code », « digicode » ou « mot de passe » (décision 214, D3 : un digicode
+    ou un mot de passe est lui-même un secret), la suite est masquée aussi : 49 phrases
+    sur 630 du témoin durci, 41 sur 630 d'un témoin neuf (graine 43), 337 sur 5 600 phrases
+    ordinaires. Ce sont des masquages à tort assumés ; hors ces mots, 0 sur les mêmes
+    témoins ;
+  - une virgule entre la suite et un nombre qui suit peut être masquée avec elle ; elle
+    revient à la restauration.
+
+  **Hors périmètre** : une suite de moins de 9 mots-nombres n'est ni masquée ni signalée
+  (voir « Pas de mot-nombre isolé » ci-dessus) ; une vraie transcription n'a pas été
+  mesurée (banc synthétique) ; le temps de traitement de ce masquage n'est pas mesuré.
+  Deux cas gardent l'ancien comportement (suite signalée, non masquée, message « non
+  masquée ») : le masquage refusé dans l'aperçu, et une application qui fournit ses
+  propres détecteurs.
 - **Mot voisin qui coupe le signalement (P2-282)** : si « code », « digicode »,
   « mot de passe », « mdp » ou « pin » figure dans les 100 caractères qui précèdent
   la suite, sans libellé d'identifiant (nir, sécu, iban, rib, compte, banque,
@@ -678,7 +714,7 @@ d'avant P2-271 n'est plus d'actualité). Voir `bench/ETAT.md`.
   sur le témoin durci 49 → 0 (graine 42, critère choisi après lecture de ce témoin) et
   41 → 0 sur un témoin neuf (graine 43) ; 0 → 0 sur le témoin d'origine (300).
   **Avertissement distinct (P2-299, décision du 26 novembre, point 3)** : la suite
-  n'est pas masquée pour autant, et sans mot de plus elle partait sans aucun
+  n'était pas masquée pour autant (elle l'est depuis P2-811, voir plus haut), et sans mot de plus elle partait sans aucun
   message (P2-292 : 6 214 identifiants dictés abîmés sur 6 580, soit 94,4 %, sans
   libellé, à au plus 100 caractères d'un mot voisin). Elle reçoit maintenant
   « suite de nombres dictés précédée d'un mot comme « code » : non masquée, à
@@ -688,8 +724,8 @@ d'avant P2-271 n'est plus d'actualité). Voir `bench/ETAT.md`.
   que le signalement ordinaire signalait à tort avant P2-282 ; le prix de la garde
   est donc un message moins pressant sur des codes d'accès, au lieu de rien sur des
   identifiants. **Réserve** : un code d'accès dicté chiffre par chiffre reçoit ce
-  message sans être une donnée personnelle ; le texte ne dit pas lequel des deux
-  c'est.
+  message (et, depuis P2-811, est masqué) sans être une donnée personnelle ; le texte
+  ne dit pas lequel des deux c'est.
 - **FINESS dicté derrière un nom d'établissement (P2-271)** : le nom d'établissement
   qui chevauche un identifiant dicté validé est rogné autour de lui, les deux
   étendues sont gardées (avant P2-271, 6 à 9 FINESS sur 129 restaient en partie en
