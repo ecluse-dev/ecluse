@@ -614,7 +614,9 @@ abstract final class Ecluse {
     if (ajoutsDeLaVue.isEmpty) return base;
     // Les ajouts sont lus sur la vue de détection ; ramenés au texte d'origine,
     // ils sont comparés à [base] dans le même repère ([vue] est ici le texte).
-    final ajouts = [for (final a in ajoutsDeLaVue) ramener(a)];
+    // Triés : voir [finDesAjouts].
+    final ajouts = [for (final a in ajoutsDeLaVue) ramener(a)]
+      ..sort((a, b) => a.start - b.start);
     // Empans couverts, triés et fusionnés pour le seul calcul (les entités de
     // [base] ne sont pas modifiées).
     final couverts = <(int, int)>[];
@@ -629,8 +631,15 @@ abstract final class Ecluse {
       }
     }
     final ajoutes = <DetectedEntity>[];
+    // P2-820 : les ajouts peuvent se chevaucher ENTRE EUX (un établissement
+    // prolongé jusque dans le suivant). Ce qu'un ajout précédent a lu n'est pas
+    // repris : sinon le même passage sortait deux fois et l'application du
+    // masquage levait une `RangeError`. L'union des caractères masqués ne
+    // change pas.
+    var finDesAjouts = 0;
     for (final a in ajouts) {
-      var curseur = a.start;
+      var curseur = a.start > finDesAjouts ? a.start : finDesAjouts;
+      if (a.end > finDesAjouts) finDesAjouts = a.end;
       void garder(int debut, int fin) {
         var d = debut;
         var f = fin;
