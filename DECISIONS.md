@@ -2734,3 +2734,11 @@ restent révisables par le mainteneur.
 
 230. **20 décembre, 23 h 30 (décision du pilote, révisable par le mainteneur).** #1323 (P2-829) arrêtée à juste titre : l'avertissement exigé touche la démo (lot A). Fermée ; l'agent C est autorisé à toucher les trois points de la démo nécessaires (précisions dans QUEUE.md). Mesure du correctif : nom de feuille dans le texte lu, 400 / 400 avant, 0 / 400 après. P2-828 notée fusionnée.
 
+231. **20 décembre, 23 h 55 (mainteneur).** Le développement doit aller beaucoup plus vite. Ordre des priorités : la démo montrable, puis les fuites, puis les nouvelles fonctions et une version publiable.
+    1. **Six agents** au lieu de trois : D (démo et version publiable), E (détection, en parallèle de B), F (feuille de route : mesure, puis spec, puis code). Le plafond de PR ouvertes passe à 12 pour D, E et F (dérogation dans leur tâche planifiée) ; il reste à 6 dans CLAUDE.md et pour A, B et C tant que le mainteneur ne l'a pas relevé.
+    2. **Deux sondes** : une seconde sonde démarre à la demi-heure de la première.
+    3. **Détections en parallèle** : la règle « une seule tâche de détection à la fois » (décision 69, point 1) est levée. Deux tâches de détection ne touchent pas le même fichier.
+    4. **Le pilote tranche** aussi les choix qui révisent une règle du mainteneur, selon la recommandation mesurée ; il les signale, et le mainteneur les revoit après coup. Les limites de CLAUDE.md (règles 1 à 7, zones interdites) ne sont pas concernées.
+    5. Premier usage du point 4 : spec P2-824, D1 W (masquer un FINESS, RPPS ou SIREN à clé juste lu avec une lettre d'OCR, sans libellé, avec l'avertissement), D2 A (même jeton qu'en chiffres), D3 A (libellé toujours obligatoire pour un numéro dicté). Révise le point 3 du 23 novembre. Tâche : P2-837.
+    6. Tâches de départ : P2-832 à P2-834 (D), P2-835 (E), P2-836 (F). P2-830 passe à l'agent E.
+

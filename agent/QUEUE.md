@@ -899,6 +899,12 @@ tâches copiées ici sont prises par l'agent.
 | P2-829 | code | Tableurs : le nom de feuille n'est plus envoyé tel quel ; la ligne `Feuille : <nom>` devient `Feuille 1`, `Feuille 2`… avec un avertissement « nom de feuille non transmis » (constat principal de `agent/specs/P2-828.md` : nom de famille en clair 170 à 200 fois sur 200) (décision 228) | P2-828 | à faire |
 | P2-830 | mesure | Rattrapage d'un nom déjà masqué sous un en-tête « Nom » : le même nom plus loin dans le texte (« Vu Allard hier. ») reste-t-il en clair ? Mesure sur un corpus synthétique (graine explicite), en `.txt`, `.csv` et tableur ; comparer avec le rattrapage d'un nom masqué avec civilité (constat hors tableurs de `agent/specs/P2-828.md`) (décision 228) | P2-828 | à faire |
 | P2-831 | code | Démo : un classeur d'exemple synthétique (`.xlsx` et `.ods`) prêt à déposer, qui montre une feuille masquée signalée, un zéro de tête rattrapé, une date de naissance et un NIR masqués ; généré par un script versionné à graine fixe (décision 229) | P2-829 | à faire |
+| P2-832 | mesure | Essai de la démo de bout en bout, comme en rendez-vous : lancer `bin/serve.dart`, déposer un texte, un PDF, un `.docx`, un `.xlsx` et un `.ods` synthétiques, lire chaque écran et chaque message dans Chromium ; liste des défauts visibles classés par gravité, avec une fiche proposée par défaut (décision 231) | P2-817 | à faire |
+| P2-833 | spec | Version publiable 0.1 : ce qui manque pour qu'un tiers installe et utilise Écluse (versions des paquets, CHANGELOG, README par paquet, `dart pub publish --dry-run` sur chaque paquet, exemple minimal exécuté, licence et NOTICE) ; liste des écarts et tâches découpées (décision 231) | P2-814 | à faire |
+| P2-834 | doc | Scénario de démonstration de 10 minutes pour un rendez-vous : ordre des écrans, fichiers d'exemple synthétiques à déposer, ce qu'il faut dire des limites (LIMITES.md), questions probables d'un référent RGPD et où est la réponse (décision 231) | P2-832 | à faire |
+| P2-835 | code | Nom de deux mots en minuscules ou capitales derrière un verbe (« contacter vasseur perrot », famille F3 : 16 / 400, 4,0 % sur `main`, `agent/specs/P2-793.md` § 2) masqué ; remplace P2-687, dont la dépendance P2-686 n'a plus d'objet (décision 231) | P2-793 | à faire |
+| P2-836 | mesure | État de la feuille de route : pour chaque ligne des phases 1 et 2 de ROADMAP.md, dire fait / partiel / absent sur `main`, avec la preuve (fichier, test ou commande exécutée) ; proposer les cinq prochaines fiches, ordonnées, de type mesure ou spec d'abord (décision 231) | P2-793 | à faire |
+| P2-837 | code | FINESS, RPPS ou SIREN à clé juste lu avec une lettre d'OCR et sans libellé : masqué avec l'avertissement « à vérifier » (option W de `agent/specs/P2-824.md`, choix D1 W, D2 A, D3 A pris par le pilote, décision 231) | P2-826 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5413,4 +5419,13 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 
 - Fichiers autorisés en plus pour P2-829 : `packages/ecluse_demo/lib/src/server.dart` (une entrée pour `noms_de_feuilles_non_transmis` dans `_codesAvertissementIngestion` et `codesAvertissementIngestionConnus`), la phrase fixe de la page pour ce code (rédigée pour un soignant, sans nom de feuille), et `packages/ecluse_demo/test/tableurs_demo_test.dart`. Rien d'autre de la démo.
 - Repartir de `main` sur une branche neuve avec le correctif joint à #1323 ; #1323 est fermée. Garde de couverture à passer sur la PR.
+
+### P2-832 à P2-837 (décision 231)
+
+- P2-832 (agent D) : rapporter, ne rien corriger ; rapport dans `agent/specs/P2-832.md`. Dire ce qui n'a pas pu être essayé.
+- P2-833 (agent D) : spec dans `agent/specs/P2-833.md`. Aucune publication réelle : `--dry-run` seulement. Les choix de nom, de numéro de version et de date de publication reviennent au mainteneur.
+- P2-834 (agent D) : `packages/ecluse_demo/` (un fichier de documentation) ; aucun nom de prospect ni d'établissement réel ; sous-promettre.
+- P2-835 (agent E ; `packages/ecluse_redact/lib/src/nom_minuscules_detector.dart` et son test, corpus témoin dans `bench/`) : test d'abord sur les corpus `flou_adversarial_minuscules`, `_majuscules` et `_phrase` ; fini quand la famille passe sous 1 % sur les trois ; aucun patronyme INSEE démasqué (décision 136) ; témoin « verbe + deux mots d'usage » sous 10 % de faux positifs nouveaux ; garde de couverture à 0 moins masqué. Passe par la sonde. Ne touche pas aux fichiers de l'agent B (normalisation OCR, téléphone, date).
+- P2-836 (agent F) : rapport dans `agent/specs/P2-836.md`. N'écris jamais « fait » sans l'avoir exécuté. Rien n'est corrigé ni ajouté.
+- P2-837 (agent B, après P2-826) : § 7 de `agent/specs/P2-824.md` fait foi. Fini quand : 0 / 720 en clair, 0 / 3 600 avec voisins ; masquages à tort mesurés sur les témoins de la spec et écrits dans la PR ; les numéros dictés sans libellé restent hors périmètre (D3 A). Passe par la sonde.
 
