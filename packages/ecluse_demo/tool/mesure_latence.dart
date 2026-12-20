@@ -30,6 +30,7 @@ import 'dart:io';
 import 'dart:math' show Random;
 
 import 'package:ecluse_demo/ecluse_demo.dart';
+import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:ecluse_reference/ecluse_reference.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
@@ -62,8 +63,12 @@ Future<void> main(List<String> args) async {
       reference: ref,
       audit: SessionAudit(simulee: true),
       numerotationDecalee: Random(_graine));
-  final handler =
-      buildHandler(redactService: service, webDirectory: Directory('web'));
+  // Mêmes formats que la démo (`bin/serve.dart`) : sans cette ligne, Word est
+  // refusé par défaut (P2-780) et les `.docx` ne seraient plus mesurés.
+  final handler = buildHandler(
+      redactService: service,
+      webDirectory: Directory('web'),
+      formats: {...formatsParDefaut, ...formatsBureautiques});
   final serveur =
       await shelf_io.serve(handler, InternetAddress.loopbackIPv4, 0);
   final http = HttpClient();
@@ -100,11 +105,13 @@ Future<void> main(List<String> args) async {
     var caracteres = 0;
     var entites = 0;
     String? refus;
+    String? motif;
     for (var k = 0; k < passes && refus == null; k++) {
       final (dep, us0) = await poste(
           'api/ingest', {'filename': nom, 'bytes': base64Encode(octets)});
       if (dep['error'] != null) {
         refus = 'refus_depot';
+        motif = dep['error'] as String;
         break;
       }
       final texte = dep['text'] as String;
@@ -115,6 +122,7 @@ Future<void> main(List<String> args) async {
           'api/apercu', {'text': texte, 'instruction': _instruction});
       if (ap['error'] != null) {
         refus = 'refus_apercu';
+        motif = ap['error'] as String;
         break;
       }
       t['apercu']!.add(us1);
@@ -126,6 +134,7 @@ Future<void> main(List<String> args) async {
       });
       if (env['error'] != null) {
         refus = 'refus_envoi_apercu';
+        motif = env['error'] as String;
         break;
       }
       t['envoi_apercu']!.add(us2);
@@ -135,6 +144,7 @@ Future<void> main(List<String> args) async {
           'api/process', {'text': texte, 'instruction': _instruction});
       if (dir['error'] != null) {
         refus = 'refus_envoi_direct';
+        motif = dir['error'] as String;
         break;
       }
       t['envoi_direct']!.add(us3);
@@ -168,7 +178,12 @@ Future<void> main(List<String> args) async {
       }
     }
     if (refus != null) {
+      // Un document refusé n'est plus un trou silencieux dans le tableau : le
+      // motif (message fixe de la démo, jamais une valeur du document) va sur
+      // la sortie d'erreur et le code de sortie est non nul.
       stdout.writeln('$nom\t-\t-\t$refus\thttp\t-\t-\t-');
+      stderr.writeln('REFUS $nom ($refus) : $motif');
+      exitCode = 1;
       continue;
     }
     t.forEach((etape, us) {
