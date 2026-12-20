@@ -337,6 +337,36 @@ final class NomMinusculesDetector implements EntityDetector {
     'canton', 'thermes', //
   };
 
+  /// Compléments courants d'un dossier, écartés **seulement** par la règle du
+  /// mot seul (P2-799) : sans eux, « dossier de bilan » serait masqué. Liste à
+  /// part de [_motsDeDossier] pour ne rien retirer à la règle à deux mots
+  /// (« dossier de bilan dupont » garde ses deux masques). Formes sans accent.
+  static const Set<String> _complementsSeuls = {
+    'bilan', 'mesure', 'travail', 'annuel', 'accueil', 'formation', //
+    'inscription', 'partenariat', 'projet', 'recours', 'reorientation', //
+    'reunion', 'signalement', 'evaluation', 'presse', 'demande', //
+    'orientation', 'qualite', 'securite', //
+  };
+
+  /// Qualificatifs de lieu (formes sans accent) : « besançon nord » est un lieu
+  /// et non un nom. « est » n'en fait pas partie ici : derrière un mot seul,
+  /// c'est le verbe (« dossier de rousseau est incomplet »).
+  static const Set<String> _lieuxQualifies = {
+    'nord', 'sud', 'ouest', 'centre', 'agglomeration', 'mairie', 'canton', //
+    'thermes', //
+  };
+
+  /// Le mot seul d'indice [i] est-il le début d'un groupe plus long que la règle
+  /// du mot seul ne doit pas couper ? Un prénom connu suivi d'un mot de nom
+  /// (« tuteur julien chevrier » : le nom entier ou rien, décision 159) ou un
+  /// qualificatif de lieu (« besançon nord », « gray canton »).
+  static bool _devantNomOuLieu(List<RegExpMatch> mots, int i,
+      bool Function(int, int, {bool pointAdmis}) contigu) {
+    if (i + 1 >= mots.length || !contigu(i, i + 1)) return false;
+    return _prenomOuvreLeNom(mots, i + 1, contigu) ||
+        _lieuxQualifies.contains(_plie(mots[i + 1].group(0)!));
+  }
+
   /// Prénoms du gazetteer qui sont aussi des mots courants (P2-124, corpus
   /// témoin `generate_corpus_faux_amis_prenoms.py`). Seuls, suivis d'un
   /// adjectif ou d'un participe, ils ne sont pas masqués. Formes sans
@@ -367,6 +397,23 @@ final class NomMinusculesDetector implements EntityDetector {
 
   static bool _qualificatif(String mot) =>
       _adjectifs.contains(mot) || _suffixeQualificatif.hasMatch(mot);
+
+  /// Un mot seul derrière « dossier de » n'est écarté comme qualificatif que
+  /// s'il est un adjectif de la liste ou un participe : la terminaison « -aux »,
+  /// « -ive », « -ale » écartait des patronymes inventés (« tardivaux »,
+  /// « seive », « kersale », P2-799). Un verbe conjugué ne l'écarte pas non
+  /// plus : juste derrière « de », il n'y a pas de verbe, et « trouve » est un
+  /// patronyme du fichier INSEE.
+  static final RegExp _suffixeParticipe =
+      RegExp(r'(?:ée|ées|é|és|ante?s?|inte|intes)$');
+
+  static bool _motPleinSeul(String mot) =>
+      mot.length > 1 &&
+      !_outil(mot) &&
+      !estMotNeutre(mot) &&
+      !_civilites.contains(mot) &&
+      !_adjectifs.contains(mot) &&
+      !_suffixeParticipe.hasMatch(mot);
 
   static String _plie(String mot) =>
       mot.split('').map((c) => _accents[c] ?? c).join();
@@ -715,6 +762,26 @@ final class NomMinusculesDetector implements EntityDetector {
           !_prenomOuvreLeNom(mots, i + 1, contigu)) {
         ajoute(i, i + 1, 0.5);
         i += 2;
+        continue;
+      }
+      // P2-799 : un seul mot plein derrière « dossier de », « à la demande de »
+      // ou « entretien avec » est un nom, même inconnu (« dossier de rousseau.
+      // bilan fait. » : mesure de P2-793, 60 / 60 en clair en minuscules et en
+      // capitales). Même garde que la règle à deux mots : jamais en casse
+      // ordinaire, jamais un mot de [_motsDeDossier], jamais un prénom qui
+      // ouvre un nom plus long (le nom entier ou rien). Faux positifs assumés
+      // (principe 0) : un complément de dossier absent de la liste fermée
+      // (« dossier de presse » y est). Aucun mot du fichier INSEE n'est
+      // démasqué : la règle n'ajoute que des masques.
+      if (!ordinaire &&
+          _apresContexteDeNom(mots, i, contigu) &&
+          _motPleinSeul(mot) &&
+          !_motsDeDossier.contains(_plie(mot)) &&
+          !_complementsSeuls.contains(_plie(mot)) &&
+          !_prenomOuvreLeNom(mots, i, contigu) &&
+          !_devantNomOuLieu(mots, i, contigu)) {
+        ajoute(i, i, 0.5);
+        i++;
         continue;
       }
       i++;

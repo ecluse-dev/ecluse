@@ -1,0 +1,68 @@
+import 'package:ecluse_core/ecluse_core.dart';
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:test/test.dart';
+
+/// P2-799 (proposition 1 de P2-793) : un nom d'un seul mot, sans prénom ni
+/// capitale, derrière « dossier de », « à la demande de » ou « entretien avec »
+/// restait en clair (« dossier de rousseau. bilan fait. », 60 / 60 en
+/// minuscules et en capitales). Textes synthétiques ; chemin mesuré :
+/// `Ecluse.redact` (ce que reçoit le LLM) puis `restore`.
+void main() {
+  Future<RedactResult> masque(String t) => Ecluse.redact(t);
+
+  group('un nom seul derrière le contexte est masqué', () {
+    for (final (texte, reste) in <(String, String)>[
+      ('dossier de rousseau. bilan fait.', 'rousseau'),
+      ('le dossier de tardivaux est incomplet.', 'tardivaux'),
+      ('dossier de kersale, à classer.', 'kersale'),
+      ('merci de préparer le dossier de seive.', 'seive'),
+      ('le dossier de trouve a été transmis hier.', 'trouve'),
+      ('LE DOSSIER DE BOITTIAUX A ÉTÉ TRANSMIS HIER.', 'BOITTIAUX'),
+      ('DOSSIER DE ROUSSEAU. BILAN FAIT.', 'ROUSSEAU'),
+      ('à la demande de ferrandou, le suivi est transmis.', 'ferrandou'),
+      ('entretien avec ferrandou hier matin.', 'ferrandou'),
+    ]) {
+      test(texte, () async {
+        final r = await masque(texte);
+        expect(r.maskedText, isNot(contains(reste)), reason: texte);
+        expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+      });
+    }
+  });
+
+  group('compléments de dossier et mots outils : rien de masqué', () {
+    for (final texte in [
+      'dossier de bilan.',
+      'le dossier de mesure est prêt.',
+      'dossier de travail, à classer.',
+      'le dossier de presse est prêt.',
+      'dossier de projet. suite demain.',
+      'merci de préparer le dossier de demande.',
+      'le dossier de soins est complet.',
+      'le dossier de la voisine est complet.',
+      'le dossier de est perdu.',
+      'dossier de 12 pages.',
+      // Casse ordinaire : un nom y porte sa capitale, la règle ne joue pas.
+      'Le dossier de presse prêt est parti à la Préfecture.',
+    ]) {
+      test(texte, () async {
+        final r = await masque(texte);
+        expect(r.entities.where((e) => e.type == EntityType.nom), isEmpty,
+            reason: texte);
+      });
+    }
+  });
+
+  group('voisins : le nom seul ne change pas le reste', () {
+    test('code postal et ville voisins restent masqués', () async {
+      final r = await masque('dossier de ferrandou, 25000 besançon.');
+      expect(r.maskedText, isNot(contains('ferrandou')));
+      expect(r.maskedText, isNot(contains('25000')));
+    });
+    test('nom entier ou rien : prénom connu + patronyme', () async {
+      final r = await masque('le dossier de tuteur julien chevrier est noté.');
+      expect(r.maskedText, isNot(contains('chevrier')));
+      expect(r.maskedText, isNot(contains('julien')));
+    });
+  });
+}
