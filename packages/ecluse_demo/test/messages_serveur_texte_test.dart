@@ -24,7 +24,8 @@ import 'package:test/test.dart';
 
 /// Champs de réponse d'API qui portent un texte lisible : message d'erreur,
 /// avertissements, motifs.
-final RegExp _source = RegExp(r'\.(error|message|warnings|motifs?)\b');
+final RegExp _source =
+    RegExp(r'\.(error|message|warnings|avertissementsMoteur|motifs?)\b');
 
 final RegExp _identifiant = RegExp(r'[A-Za-z_$][A-Za-z0-9_$]*');
 

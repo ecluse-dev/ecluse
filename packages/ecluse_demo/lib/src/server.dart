@@ -485,6 +485,7 @@ Future<Response> _handleProcess(
           {'type': j.type, 'numero': j.numero},
       ],
       'warnings': result.warnings,
+      'avertissementsMoteur': codesAvertissementsMoteur(result.warnings),
       'risque': _encodeRisque(result.risque),
       'simule': result.simule,
       if (choice != null) 'llm': choice.toJson(),
@@ -872,6 +873,93 @@ List<String> codesAvertissementsIngestion(Iterable<String> avertissements) {
   for (final a in avertissements) {
     final code = _codesAvertissementIngestion[a.split(':').first] ??
         _codeAvertissementInconnu;
+    if (!codes.contains(code)) codes.add(code);
+  }
+  return codes;
+}
+
+/// Avertissements du moteur que la page sait dire, dans l'ordre où la table
+/// les cherche (P2-822). Chaque entrée associe un code à un test sur le début
+/// (ou un fragment fixe) de la phrase du moteur.
+///
+/// Pourquoi une table de codes plutôt que d'afficher la chaîne reçue : la
+/// phrase du moteur est écrite pour un développeur (positions, « à vérifier »,
+/// numéros de passage) et pourrait un jour porter autre chose qu'un compte ;
+/// la page affiche donc une phrase fixe par code et la démo ne recopie jamais
+/// la chaîne. Un avertissement inconnu devient [_codeMoteurInconnu] : mieux
+/// vaut une phrase générique qu'un avertissement tu (règle 4).
+final List<(String, bool Function(String))> _codesAvertissementMoteur = [
+  ('secret_masque', (a) => a.startsWith('Un secret a été masqué')),
+  (
+    'cle_invalide_masque',
+    (a) => a.startsWith('identifiant à clé invalide masqué')
+  ),
+  ('ocr_masque', (a) => a.startsWith("identifiant lu avec des lettres d'OCR")),
+  ('dicte_masque', (a) => a.startsWith('nombre dicté non reconnu, masqué')),
+  (
+    'dicte_a_relire',
+    (a) => a.startsWith('nombre dicté non reconnu, relire avant envoi')
+  ),
+  (
+    'dicte_code_masque',
+    (a) => a.startsWith('suite de nombres dictés') && a.contains(': masquée')
+  ),
+  (
+    'dicte_code_clair',
+    (a) => a.startsWith('suite de nombres dictés') && a.contains(': non ')
+  ),
+  (
+    'siret_tva_masque',
+    (a) => a.startsWith('SIRET (') || a.startsWith('numéro de TVA')
+  ),
+  ('date_voisine_clair', (a) => a.contains("suivi d'une date, non masqué")),
+  ('mot_commun_clair', (a) => a.startsWith('mot pris pour un nom commun')),
+  ('iban_groupes_clair', (a) => a.startsWith('IBAN à clé fausse écrit')),
+  ('nir_groupes_clair', (a) => a.startsWith('NIR à clé fausse écrit')),
+  (
+    'suite_ocr_clair',
+    (a) =>
+        a.startsWith("NIR à clé fausse suivi d'une suite") ||
+        a.startsWith('FINESS suivi') ||
+        a.startsWith('adresse dont la commune')
+  ),
+  (
+    'sans_majuscule',
+    (a) =>
+        a.startsWith('Le texte ne contient aucune majuscule') ||
+        a.startsWith('Les noms propres du texte ne portent pas')
+  ),
+  (
+    'forme_de_jeton',
+    (a) =>
+        a.contains('du texte a la forme') || a.contains('du texte ont la forme')
+  ),
+  ('jeton_litteral', (a) => a.startsWith('Le texte contient en clair')),
+  ('reglage_ignore', (a) => a.startsWith('Réglage ignoré')),
+];
+
+const String _codeMoteurInconnu = 'autre_moteur';
+
+/// Les codes d'avertissement du moteur que la page sait dire, y compris le
+/// code générique.
+final List<String> codesAvertissementsMoteurConnus = [
+  for (final e in _codesAvertissementMoteur) e.$1,
+  _codeMoteurInconnu,
+];
+
+/// Traduit les avertissements du moteur en codes fermés, sans doublon et dans
+/// l'ordre d'arrivée. Aucune position, aucun compte et aucune valeur n'en
+/// sort (P2-822).
+List<String> codesAvertissementsMoteur(Iterable<String> avertissements) {
+  final codes = <String>[];
+  for (final a in avertissements) {
+    var code = _codeMoteurInconnu;
+    for (final e in _codesAvertissementMoteur) {
+      if (e.$2(a)) {
+        code = e.$1;
+        break;
+      }
+    }
     if (!codes.contains(code)) codes.add(code);
   }
   return codes;
