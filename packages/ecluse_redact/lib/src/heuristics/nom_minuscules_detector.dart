@@ -345,7 +345,8 @@ final class NomMinusculesDetector implements EntityDetector {
     'bilan', 'mesure', 'travail', 'annuel', 'accueil', 'formation', //
     'inscription', 'partenariat', 'projet', 'recours', 'reorientation', //
     'reunion', 'signalement', 'evaluation', 'presse', 'demande', //
-    'orientation', 'qualite', 'securite', //
+    'orientation', 'qualite', 'securite', 'retard', 'controle', 'travaux', //
+    'urgence', 'succes', 'rentree', //
   };
 
   /// Qualificatifs de lieu (formes sans accent) : « besançon nord » est un lieu

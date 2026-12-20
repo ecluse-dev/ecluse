@@ -5096,7 +5096,12 @@ remplacée par la spec de bornage P2-735, le socle P2-737 et le contexte K1 (P2-
 entier : relire l'aperçu (`Ecluse.redact` ne remplace pas la relecture) et ne pas se fier au masquage du dernier mot.
 
 **Voisines relevées en passant, hors fiche** (observation de P2-705) : un nom de **un seul** mot en minuscules derrière « dossier de » reste en
-clair (« dossier de rousseau. ») ; non rejoué par P2-779.
+clair (« dossier de rousseau. ») ; non rejoué par P2-779. **Traité par P2-799** : un mot plein seul derrière « dossier de », « à la demande de »
+ou « entretien avec » (y compris « l'entretien avec ») est masqué en minuscules et en capitales ; corpus témoin `bench/generate_corpus_dossier_nom_seul.py`
+(graine 42, chemin `Ecluse.redact`) : 120 / 120 en clair → 0 / 120, et 0 / 240 faux positifs sur vingt compléments courants (« bilan », « mesure »,
+« travail », « presse »…, liste fermée `_complementsSeuls`) et sur « la voisine ». **Ce qui reste ouvert** : en **casse ordinaire** (une capitale
+ailleurs dans le texte), un nom seul écrit en minuscules (« dossier de ferrandou, Esat du Val… ») reste en clair, comme les noms à deux mots avant lui ;
+un complément de dossier absent de la liste fermée (« dossier de transport ») est masqué à tort (principe 0).
 
 ### Nom d'épouse derrière « ep. » ou « épouse » : masqué en minuscules et en capitales, ouvert quand le nom est aussi un prénom ou un mot de dossier (P2-731, décisions 178 et 199)
 
