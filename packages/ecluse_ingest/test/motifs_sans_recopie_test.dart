@@ -13,8 +13,10 @@ import 'package:ecluse_ingest/src/pdf/pdf_graphics_source.dart';
 import 'package:ecluse_ingest/src/pdf/pdf_guard.dart';
 import 'package:ecluse_ingest/src/pdf/pdf_text_source.dart';
 import 'package:ecluse_ingest/src/refus_archive.dart';
+import 'package:ecluse_ingest/src/xlsx_extractor.dart';
 import 'package:test/test.dart';
 
+import 'support/classeur.dart';
 import 'support/formats.dart';
 import 'support/pdf_construction.dart';
 import 'zip_test_utils.dart';
@@ -474,6 +476,81 @@ Map<String, _Cas> _pdfs() {
   };
 }
 
+// --- Tableur ---------------------------------------------------------------
+
+Map<String, _Cas> _xlsx() {
+  final parties = partiesClasseur([
+    FeuilleTest(ligne(1, [texte('A1', _m)]), nom: _m),
+  ], chaines: [
+    _m
+  ]);
+  IngestResult avec(Map<String, String> remplacees) =>
+      _fichier(buildStoredZip({...parties, ...remplacees}), 'xlsx');
+  IngestResult cellule(String c) => _fichier(classeur(ligne(1, [c])), 'xlsx');
+  final sain = buildStoredZip(parties);
+  const ole = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
+  const relations = 'xl/_rels/workbook.xml.rels';
+  return {
+    'signature absente':
+        _cas('signature ZIP absente', () => _fichier(utf8.encode(_m), 'xlsx')),
+    'mot de passe': _cas(
+        'protégé par mot de passe',
+        () => _fichier([
+              ...ole,
+              for (final c in 'EncryptedPackage'.codeUnits) ...[c, 0],
+              ...utf8.encode(_m),
+            ], 'xlsx'),
+        code: pdfRefusalEncrypted),
+    'archive illisible': _cas('corrompue ou illisible',
+        () => _fichier([0x50, 0x4B, 0x03, 0x04, ...utf8.encode(_m)], 'xlsx')),
+    'partie en double': _cas('plusieurs fois',
+        () => avec({'$_m.xml': 'a', '${_m.toUpperCase()}.xml': 'b'})),
+    'partie absente': _cas(
+        'absente de',
+        () => avec({
+              relations: parties[relations]!
+                  .replaceFirst('worksheets/sheet1.xml', '$_m.xml'),
+            })),
+    'taille excessive': _cas(
+        'taille maximale', () => ingestXlsx(sain, maxOctets: 100),
+        code: refusArchiveTropDense),
+    'trop de balises': _cas(
+        'trop de balises', () => ingestXlsx(sain, maxBalises: 5),
+        code: refusArchiveTropDense),
+    'texte trop long': _cas(
+        'texte extrait dépasse', () => ingestXlsx(sain, maxCaracteres: 5),
+        code: refusArchiveTropDense),
+    'formule sans valeur': _cas("n'a pas de valeur enregistrée",
+        () => cellule('<c r="A1"><f>"$_m"</f></c>'),
+        code: refusValeurFormuleAbsente),
+    'CDATA': _cas('section CDATA',
+        () => cellule('<c r="A1" t="str"><v><![CDATA[$_m]]></v></c>'),
+        code: refusXmlMalforme),
+    'entité déclarée': _cas(
+        'entité XML déclarée',
+        () => avec({
+              'xl/styles.xml':
+                  '<!DOCTYPE a [<!ENTITY $_m "$_m">]>${parties['xl/styles.xml']}',
+            }),
+        code: refusXmlMalforme),
+    'préfixe inattendu': _cas(
+        "au lieu de l'espace de noms par défaut",
+        () => cellule('<$_m:c xmlns:$_m="http://schemas.openxmlformats.org/'
+            'spreadsheetml/2006/main"/>'),
+        code: refusXmlMalforme),
+    for (final (nom, c) in [
+      ('nombre illisible', '<c r="A1"><v>$_m</v></c>'),
+      ('type inconnu', '<c r="A1" t="$_m"><v>1</v></c>'),
+      ('référence illisible', '<c r="$_m"/>'),
+      ('balise inconnue', '<$_m/>'),
+      ('balise mal emboîtée', '<c r="A1"><$_m></c>'),
+      ('entité inconnue', '<c r="A1" t="str"><v>&$_m;</v></c>'),
+    ])
+      nom: _cas('malformé ou incohérent', () => cellule(c),
+          code: refusXmlMalforme),
+  };
+}
+
 // --- Nom de fichier et texte brut -----------------------------------------
 
 /// Octets dont la lecture lève une erreur qui cite le marqueur : filet de
@@ -530,6 +607,7 @@ void main() {
     'docx': _archives('docx'),
     'odt': {..._archives('odt'), ..._mimetype()},
     'pdf': _pdfs(),
+    'xlsx': _xlsx(),
   };
 
   groupes.forEach((groupe, cas) {

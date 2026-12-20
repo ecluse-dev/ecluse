@@ -4,6 +4,7 @@ import 'motif_refus.dart';
 import 'odt_extractor.dart';
 import 'pdf/pdf_guard.dart';
 import 'plain_text_extractor.dart';
+import 'xlsx_extractor.dart';
 
 /// Formats lus quand l'application ne demande rien : texte et PDF.
 const Set<IngestFormat> formatsParDefaut = {
@@ -22,6 +23,12 @@ const Set<IngestFormat> formatsBureautiques = {
   IngestFormat.odt,
 };
 
+/// Tableurs : jamais lus sans demande explicite (P2-810).
+///
+/// Pourquoi distincts de [formatsBureautiques] : les y ajouter les activerait
+/// sans le dire dans toute application qui emploie déjà cet ensemble.
+const Set<IngestFormat> formatsTableurs = {IngestFormat.xlsx};
+
 /// Extensions connues et leur format, dans l'ordre fixe des messages. Liste
 /// fermée : une extension citée dans un refus vient d'ici, jamais du nom du
 /// fichier (règle de P2-696).
@@ -37,6 +44,7 @@ const Map<String, IngestFormat> _formatParExtension = {
   'docx': IngestFormat.docx,
   'odt': IngestFormat.odt,
   'pdf': IngestFormat.pdf,
+  'xlsx': IngestFormat.xlsx,
 };
 
 /// Extensions (sans point, ordre fixe) des [formats] donnés ; `html` rend
@@ -119,6 +127,7 @@ IngestResult _ingest(
     IngestFormat.docx => ingestDocx(bytes),
     IngestFormat.odt => ingestOdt(bytes),
     IngestFormat.pdf => ingestPdf(bytes),
+    IngestFormat.xlsx => ingestXlsx(bytes),
     // Formats texte structurés (P2-67) : lus comme du texte brut, mêmes
     // garde-fous (UTF-8 strict, pas de binaire déguisé, pas de NUL). La structure
     // (en-tête CSV, clés de données, tableaux HTML) est lue par la détection.
@@ -144,7 +153,7 @@ String _listeLisible(Set<IngestFormat> formats) => formats.isEmpty
 /// rien recopier de propre au fichier (P2-696). Toute autre extension donne
 /// un message fixe.
 const Set<String> _extensionsCitables = {
-  'doc', 'xls', 'xlsx', 'ppt', 'pptx', 'rtf', 'ods', 'odp', 'pages', //
+  'doc', 'xls', 'ppt', 'pptx', 'rtf', 'ods', 'odp', 'pages', //
   'png', 'jpg', 'jpeg', 'gif', 'bmp', 'tif', 'tiff', 'webp', 'heic', 'heif',
   'zip', 'eml', 'msg',
 };
