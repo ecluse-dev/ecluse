@@ -79,11 +79,20 @@ final class SasSession {
   /// ainsi que le nombre d'entités détectées.
   Future<({String text, int entities})> redact(String text) async {
     lastUse = _maintenant();
-    final jour = datesDeduites ? _horloge() : null;
-    final result = await Ecluse.redact(text,
-        dateDeReference:
-            jour == null ? null : (jour.year, jour.month, jour.day));
+    return _attribue(await _masque(text, datesDeduites ? _horloge() : null));
+  }
 
+  /// Détection et masquage par le moteur, sans aucune table de session : ce
+  /// qui peut refuser le texte passe ici, avant [_attribue] (P2-807).
+  static Future<RedactResult> _masque(String text, DateTime? jour) =>
+      Ecluse.redact(text,
+          dateDeReference:
+              jour == null ? null : (jour.year, jour.month, jour.day));
+
+  /// Remplace les jetons du moteur par ceux de la session. Synchrone : deux
+  /// prompts simultanés ne se mélangent pas.
+  ({String text, int entities}) _attribue(RedactResult result) {
+    lastUse = _maintenant();
     final sessionTokenByLocal = <String, String>{};
     // Les jetons de base d'abord : une variante locale `[NOM_n.k]` se rattache
     // au jeton de session de sa base locale `[NOM_n]`.
@@ -217,6 +226,20 @@ final class SasStore {
     return session;
   }
 
+  /// Masque [text] dans la session [id], ouverte au besoin **après** la
+  /// détection (P2-807) : un texte refusé par le moteur (budget des nombres
+  /// dictés) ne crée aucune session et n'en efface aucune autre, comme un
+  /// refus de taille. Avant, la session du texte refusé était ouverte d'abord,
+  /// et 64 refus à la suite effaçaient toutes les tables en cours.
+  Future<({String text, int entities})> redact(String id, String text) async {
+    // Une session déjà ouverte est marquée utilisée dès maintenant : elle ne
+    // doit être ni périmée ni évincée pendant la détection.
+    if (existing(id) != null) sessionFor(id).lastUse = _maintenant();
+    final result = await SasSession._masque(
+        text, datesDeduites ? (_horloge ?? DateTime.now)() : null);
+    return sessionFor(id)._attribue(result);
+  }
+
   /// Session existante, ou `null` : une restauration ne crée jamais de
   /// session. Une session inactive depuis [inactivite] est effacée ici même.
   SasSession? existing(String id) {
@@ -319,12 +342,12 @@ Handler buildSasHandler({SasStore? store}) {
         return Response(413, body: messageTexteTropLong);
       }
       try {
-        final out = await sessions.sessionFor(session).redact(text);
+        final out = await sessions.redact(session, text);
         stdout.writeln('Écluse sas : texte masqué (${out.entities} entités).');
         return _json({'text': out.text, 'entities': out.entities});
       } on TexteTropLourdException {
         // Motif lisible plutôt que « Échec du masquage » (P2-795). Levé avant
-        // toute attribution de jeton : la table de session est inchangée.
+        // l'ouverture de la session : aucune table créée, changée ni effacée.
         stdout.writeln('Écluse sas : trop de nombres dictés, prompt refusé.');
         return Response(413, body: TexteTropLourdException.message);
       } catch (_) {

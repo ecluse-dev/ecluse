@@ -874,7 +874,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-804 | mesure | Audit de fuites des refus de la démo et du sas après P2-795 et P2-797 (budget des nombres dictés, taille) : message, journal, réponse HTTP, console (décision 210) | P2-795 | PR ouverte |
 | P2-805 | doc | LIMITES.md : un sigle d'établissement écrit avec une seule capitale (« Esat du Val ») reste en clair (P2-802), en attendant P2-803 ; conseil : écrire le sigle en capitales ou relire (décision 210) | P2-802 | fusionnée |
 | P2-806 | mesure | PDF : rejouer sur `main` le sur-refus de P2-484 (police Type3 sans `/Resources`, page plate à 9 polices Type3) et dire s'il existe une correction sans perte silencieuse (décision 94 : la tentative #845 bouclait et perdait du texte) (décision 211) | P2-466 | à faire |
-| P2-807 | code | Sas : un refus de budget des nombres dictés n'ouvre plus de session et ne fait plus effacer la table de la plus ancienne (constat 1 de `agent/specs/P2-804.md`) (décision 212) | P2-804 | à faire |
+| P2-807 | code | Sas : un refus de budget des nombres dictés n'ouvre plus de session et ne fait plus effacer la table de la plus ancienne (constat 1 de `agent/specs/P2-804.md`) (décision 212) | P2-804 | PR ouverte |
 | P2-808 | code | Mod Claude Code : sur une réponse 413 du moteur local, afficher le motif du refus au lieu de « le moteur local n'a pas répondu » (constat 2 de `agent/specs/P2-804.md`) (décision 212) | P2-804 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
