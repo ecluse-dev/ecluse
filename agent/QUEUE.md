@@ -881,6 +881,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-811 | code | NIR ou IBAN dicté abîmé (clé fausse, mot perdu) : masqué en confiance 0,3 avec un jeton « identifiant », l'avertissement reste ; aussi derrière « code », « digicode », « mot de passe » (choix D1 à D4 du mainteneur sur `agent/specs/P2-801.md`, décision 214) | P2-801 | à faire |
 | P2-812 | doc | LIMITES.md : une suite dictée qui ressemble à un NIR ou un IBAN abîmé est masquée en « identifiant » ; des séries de nombres de soin (glycémies, tensions) peuvent l'être aussi, avec l'avertissement (décision 214) | P2-811 | à faire |
 | P2-813 | code | PDF : fiche de `agent/specs/P2-806.md` : ne plus parcourir les ressources d'une police Type3 dont aucun glyphe ne cite rien (sur-refus dès 9 polices), et refuser au lieu de perdre du texte sur les deux écritures relevées (`EI` collé aux données d'image, `/Fm 0Do` dans une Type3 sans `/Resources`) (décision 215) | P2-806 | PR ouverte |
+| P2-814 | doc | README et guide de la démo à jour des changements du 19 et 20 décembre : formats en option (texte et PDF par défaut), bornes de taille et de nombres dictés, e-mail dicté masqué, renvoi vers LIMITES.md pour la dictée (décision 216) | P2-797 | à faire |
+| P2-815 | code | Page de démo : afficher près de la zone de dépôt les bornes actives (500 000 caractères, budget des nombres dictés) et le motif d'un refus, sans extrait du texte (décision 216) | P2-795 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5333,4 +5335,9 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 ### P2-813 (décision 215)
 
 - Agent C. La fiche du rapport `agent/specs/P2-806.md` fait foi (fichiers, « Fini quand »). Priorité dans le lot : deux pertes de texte sans refus existent sur `main` (règle 4). Test d'abord sur les écritures fabriquées du rapport ; aucune boucle possible (borne explicite) ; les refus existants de P2-498 restent.
+
+### P2-814 et P2-815 (décision 216)
+
+- P2-814 (agent A) : ne rien promettre que LIMITES.md ne dise ; chaque chiffre cité renvoie à sa mesure (P2-786, P2-789, P2-791, P2-768). Sous-promettre.
+- P2-815 (agent A) : test de la page sur un refus de taille et un refus de budget synthétiques ; même message fixe que le serveur (P2-795, P2-797) ; essai dans Chromium.
 
