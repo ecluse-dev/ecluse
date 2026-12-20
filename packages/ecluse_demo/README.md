@@ -110,6 +110,30 @@ une bascule automatique).
    (entités surlignées), texte envoyé à l'IA (jetons + compteur), réponse
    brute de l'IA, résultat final restauré.
 
+Deux bornes, qui refusent le texte **en entier** (rien n'est masqué en partie,
+rien n'est envoyé au LLM, le refus est journalisé avec le motif fixe
+`too_large`, sans extrait) :
+
+- **Taille : 500 000 caractères** (unités UTF-16, un emoji compte pour deux)
+  pour le texte, la consigne et le texte extrait d'un fichier déposé ; le sas
+  `bin/sas.dart` applique la même borne. Au-delà : réponse 413 et le message
+  fixe « Texte ou consigne de plus de 500 000 caractères : refusé en entier… »
+  (`messageTexteTropLong`, `lib/src/server.dart`). La bibliothèque
+  `ecluse_redact` n'a **pas** cette borne : c'est à l'application qui
+  l'appelle de borner (`LIMITES.md`, « Budget des nombres dictés », puce « Ce
+  que le budget ne couvre pas »). Mesure de la borne : P2-797.
+- **Budget des nombres dictés : 10 millions d'unités de travail**, non
+  réglable. Un texte qui en demande davantage (des nombres écrits en toutes
+  lettres, « zéro six soixante… », sur de nombreuses pages) est refusé en
+  entier (413, message fixe de `TexteTropLourdException`). Des textes
+  de 50 pages construits exprès occupaient le moteur jusqu'à 28,7 s ; ils sont
+  maintenant refusés en 4,6 à 5,0 s (PR #1269, synthétiques, 2 cœurs, une
+  passe) ; 0 refus sur les 8 250 textes courts de P2-768. Ce qui n'est pas couvert (un texte long **sans**
+  nombre dicté, plusieurs requêtes à la fois, un texte pire que ceux essayés)
+  et le conseil d'usage (écrire les numéros en chiffres, ou couper le document
+  entre deux paragraphes) sont dans `LIMITES.md`, « Budget des nombres dictés »
+  (mesures P2-789 pour l'origine du coût, P2-791 pour le choix du budget).
+
 ## Mode répétition
 
 `ECLUSE_DEMO_REPETITION=1 dart run bin/serve.dart` répète la démo hors ligne.
@@ -368,8 +392,10 @@ textes synthétiques, rien de plus.
   (`bin/serve.dart`). Tout autre format est refusé avec un motif.
   `LIMITES.md` § 4. Images, scans, PDF-image et manuscrit sont
   **refusés, pas lus à moitié** (résumé de `LIMITES.md`, « Ce qu'Écluse ne
-  lit pas »). Les refus journalisés portent un motif fixe : `pdf_image`,
-  `encrypted`, `too_large`, `other` (`test/refus_ingestion_journal_test.dart`).
+  lit pas »). Les refus journalisés portent un motif fixe, d'une liste fermée :
+  `pdf_image`, `encrypted`, `unsupported_format`, `unreadable`, `too_large`,
+  `other` (`AuditReason` ; `test/refus_ingestion_journal_test.dart` rejoue
+  `unsupported_format`).
 - En-têtes, pieds de page, notes et commentaires de `.docx` et `.odt` ne sont
   **pas lus** ; la page l'écrit (`parties_non_lues`,
   `test/avertissements_ingestion_test.dart`). Avec l'aperçu, ce qui n'est pas
@@ -406,6 +432,19 @@ textes synthétiques, rien de plus.
   (`LIMITES.md` § 7).
 - **Le journal n'est pas une signature** : une troncature en fin de journal
   n'est pas détectée (`LIMITES.md` § 8).
+- **Texte dicté (transcription) : couvert en partie, sans avertissement.**
+  Chemin mesuré : `Ecluse.redact`, ce que reçoit le LLM, sur des textes
+  **fabriqués** pour imiter une transcription, aucune vraie transcription
+  essayée (mesure P2-768, graine 42, 120 cas par famille). Un NIR dicté en
+  toutes lettres est couvert (120 sur 120) ; un téléphone dicté l'est
+  rarement (26 sur 120, et seulement derrière le mot « téléphone ») ; les
+  dates de naissance et les adresses dictées ne le sont pas (0 sur 120) ;
+  aucun des documents qui fuient n'est signalé « à vérifier ». Un e-mail dicté
+  est masqué quand le point est gardé ou écrit « point » (120 sur 120, P2-776),
+  et reste en clair quand le point est perdu (« nadia benali@example org »,
+  0 sur 120, P2-771). Ne pas présenter la démo comme lisant la dictée : le
+  détail, les réserves et le conseil d'usage sont dans `LIMITES.md`, « Texte
+  dicté » et « E-mail dicté ».
 
 **5. Ce que la démo produit peut-il servir de pièce de conformité ?**
 
