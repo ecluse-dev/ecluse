@@ -1647,6 +1647,29 @@
       .join('');
   }
 
+  // Phrases lisibles pour un soignant, une par code d'avertissement du moteur
+  // (P2-822). Aucune ne cite la valeur avertie ; chacune renvoie à LIMITES.md.
+  const AVERTISSEMENTS_MOTEUR = {
+    secret_masque: 'Un secret (mot de passe, clé) a été masqué : changez-le s\'il a déjà été partagé ailleurs. Voir LIMITES.md.',
+    cle_invalide_masque: 'Un numéro d\'identifiant à clé de contrôle fausse a été masqué par précaution : vérifiez-le. Voir LIMITES.md.',
+    ocr_masque: 'Un identifiant lu avec des lettres d\'OCR a été masqué : vérifiez-le. Voir LIMITES.md.',
+    dicte_masque: 'Une suite de nombres dictés, abîmée ou non reconnue, a été masquée en « identifiant » : la réponse l\'ignorera. Relisez ce passage. Voir LIMITES.md.',
+    dicte_a_relire: 'Une suite de nombres dictés n\'a pas été reconnue et n\'est pas masquée : relisez le texte avant tout envoi. Voir LIMITES.md.',
+    dicte_code_masque: 'Une suite de nombres dictés, derrière un mot comme « code », a été masquée : vérifiez qu\'elle devait l\'être. Voir LIMITES.md.',
+    dicte_code_clair: 'Une suite de nombres dictés, derrière un mot comme « code », n\'est pas masquée : relisez-la avant tout envoi. Voir LIMITES.md.',
+    siret_tva_masque: 'Un numéro d\'entreprise (SIRET ou TVA) a été masqué sans libellé : vérifiez-le. Voir LIMITES.md.',
+    date_voisine_clair: 'Un identifiant suivi d\'une date n\'est pas masqué : relisez ce passage avant tout envoi. Voir LIMITES.md.',
+    mot_commun_clair: 'Un mot pris pour un nom commun derrière un prénom ou « dossier de » n\'est pas masqué : relisez-le, il peut être un nom. Voir LIMITES.md.',
+    iban_groupes_clair: 'Un IBAN écrit en groupes inhabituels n\'est pas masqué : relisez-le avant tout envoi. Voir LIMITES.md.',
+    nir_groupes_clair: 'Un numéro de sécurité sociale écrit en groupes inhabituels n\'est pas masqué : relisez-le avant tout envoi. Voir LIMITES.md.',
+    suite_ocr_clair: 'Un identifiant ou une adresse suivi de lettres d\'OCR n\'est pas masqué : relisez ce passage avant tout envoi. Voir LIMITES.md.',
+    sans_majuscule: 'Le texte manque de majuscules : les noms, adresses et établissements sont moins bien repérés. Relisez-le avant tout envoi. Voir LIMITES.md.',
+    forme_de_jeton: 'Une partie du texte ressemble à un jeton de masquage : elle est masquée et sera rendue à l\'identique. Voir LIMITES.md.',
+    jeton_litteral: 'Le texte contient déjà un jeton de masquage : il sera remplacé à la restauration, qui ne sera pas identique au texte d\'origine. Voir LIMITES.md.',
+    reglage_ignore: 'Un réglage du serveur a été ignoré : vérifiez la configuration. Voir LIMITES.md.',
+    autre_moteur: 'Le moteur a émis un avertissement que cette page ne sait pas expliquer : relisez le texte avant tout envoi. Voir LIMITES.md.',
+  };
+
   function renderResult(data) {
     setPanel('panel-original', highlightByOffsets(data.originalText, data.entities), false);
     setPanel('panel-masked', highlightTokens(data.maskedText), false);
@@ -1658,7 +1681,10 @@
     document.getElementById('counter').textContent =
       data.entities.length > 0 ? countsSentence(data.entities) : 'Aucun élément détecté.';
     const warnings = document.getElementById('warnings');
-    const liste = Array.isArray(data.warnings) ? data.warnings : [];
+    // Une phrase fixe par code d'avertissement du moteur (P2-822) : la page
+    // n'affiche jamais la chaîne du moteur, ni position ni valeur.
+    const codes = Array.isArray(data.avertissementsMoteur) ? data.avertissementsMoteur : [];
+    const liste = codes.map((c) => AVERTISSEMENTS_MOTEUR[c] || AVERTISSEMENTS_MOTEUR.autre_moteur);
     // Jetons que le LLM a laissés sous une forme non restaurable (sans
     // crochets, inventés, traduits) : une ligne, le nombre seulement (P2-192).
     const nonRestaures = Array.isArray(data.nonRestaures) ? data.nonRestaures.length : 0;
