@@ -48,7 +48,7 @@ void main() {
             final fin = _sansZero(_finessEnZero(r));
             brutes.add((tel, fin));
             lignes.add('${_noms[r.nextInt(6)]}$sep${_prenoms[r.nextInt(6)]}'
-                '$sep$tel$sep$fin${sep}${50 + r.nextInt(50)}');
+                '$sep$tel$sep$fin$sep${50 + r.nextInt(50)}');
           }
           final texte = lignes.join('\n');
           final res = await Ecluse.redact(texte);
