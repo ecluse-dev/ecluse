@@ -122,12 +122,17 @@ Future<void> main(List<String> args) async {
         : Directory('${Directory.current.path}/web'),
     llms: molette,
     settings: parametres,
-    // Choix propre à la démo : Word et LibreOffice sont en option dans Écluse
-    // (P2-777, D3). Une autre application ne les lit pas sans les demander.
-    formats: {...formatsParDefaut, ...formatsBureautiques},
+    // Choix propre à la démo : Word, Excel et LibreOffice sont en option dans
+    // Écluse (P2-777, D3 ; tableurs : P2-809, D4). Une autre application ne les
+    // lit pas sans les demander.
+    formats: {
+      ...formatsParDefaut,
+      ...formatsBureautiques,
+      ...formatsTableurs,
+    },
   );
   stdout.writeln('Écluse démo : formats lus : texte, PDF ; en option, activés '
-      'ici : Word (.docx), LibreOffice (.odt)');
+      'ici : Word (.docx), Excel (.xlsx), LibreOffice (.odt, .ods)');
 
   final server =
       await shelf_io.serve(handler, InternetAddress.loopbackIPv4, port);

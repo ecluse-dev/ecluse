@@ -387,9 +387,9 @@ textes synthétiques, rien de plus.
 **3. Qu'est-ce qu'Écluse ne lit pas ?**
 
 - Sont lus : `.txt`, `.md`, `.csv`, `.tsv`, `.json`, `.html`, `.xml` (texte
-  brut) et `.pdf` à texte natif. Word (`.docx`) et LibreOffice (`.odt`) sont
-  **en option** dans Écluse, refusés par défaut ; cette démo les active
-  (`bin/serve.dart`). Tout autre format est refusé avec un motif.
+  brut) et `.pdf` à texte natif. Word (`.docx`), Excel (`.xlsx`) et LibreOffice
+  (`.odt`, `.ods`) sont **en option** dans Écluse, refusés par défaut ; cette
+  démo les active (`bin/serve.dart`). Tout autre format est refusé avec un motif.
   `LIMITES.md` § 4. Images, scans, PDF-image et manuscrit sont
   **refusés, pas lus à moitié** (résumé de `LIMITES.md`, « Ce qu'Écluse ne
   lit pas »). Les refus journalisés portent un motif fixe, d'une liste fermée :
@@ -401,6 +401,10 @@ textes synthétiques, rien de plus.
   `test/avertissements_ingestion_test.dart`). Avec l'aperçu, ce qui n'est pas
   lu n'y apparaît pas non plus : `LIMITES.md` § 6, puce « Aperçu avec
   validation ».
+- **Tableurs** : les feuilles, lignes, colonnes et cases masquées, les
+  commentaires et les formules ne sont **pas lus**, et la page l'écrit. Une
+  formule sans résultat enregistré fait refuser le fichier
+  (`test/tableurs_demo_test.dart` ; `LIMITES.md` § 4, « Tableurs en option »).
 - Un PDF abîmé peut perdre une page sans avertissement (6 cas sur 1 500 copies
   abîmées, mesure P2-28) : `LIMITES.md` § 4, « PDF abîmés : pages perdues ».
 - Le rapport DPO ne compte les refus de fichiers que si l'application les a

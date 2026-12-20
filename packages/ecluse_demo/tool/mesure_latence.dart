@@ -68,7 +68,11 @@ Future<void> main(List<String> args) async {
   final handler = buildHandler(
       redactService: service,
       webDirectory: Directory('web'),
-      formats: {...formatsParDefaut, ...formatsBureautiques});
+      formats: {
+        ...formatsParDefaut,
+        ...formatsBureautiques,
+        ...formatsTableurs,
+      });
   final serveur =
       await shelf_io.serve(handler, InternetAddress.loopbackIPv4, 0);
   final http = HttpClient();
