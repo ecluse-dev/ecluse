@@ -127,12 +127,13 @@ void main() {
       expect(detecteur.detect('Patient né le 12/B3/1950'), isEmpty);
     });
 
-    test(
-        'même règle que `main` : un téléphone se lit sans libellé, une '
-        'date de naissance non', () {
-      // Les mêmes phrases en chiffres : le premier est masqué, la seconde non.
-      expect(detecteur.detect('Valeur O6 39 98 l2 O5 relevée.'), hasLength(1));
+    test('sans mot d\'annonce : rien (référence), téléphone comme date', () {
+      expect(detecteur.detect('Réf. O6 39 98 l2 O5 du lot.'), isEmpty);
       expect(detecteur.detect('Le l2/O3/195O est férié.'), isEmpty);
+    });
+
+    test('mot d\'annonce sur la ligne précédente : pas franchi', () {
+      expect(detecteur.detect('Téléphone\nO6 39 98 l2 O5'), isEmpty);
     });
 
     test('numéro trop court une fois relu : rien', () {

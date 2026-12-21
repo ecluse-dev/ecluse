@@ -23,6 +23,10 @@ import 'telephone_detector.dart';
 /// **Le texte n'est jamais réécrit** : la valeur gardée est l'écriture
 /// d'origine, la table de restauration aussi (invariant 3).
 ///
+/// Un téléphone n'est relu que derrière un mot d'annonce (« tél », « portable »,
+/// « joindre »… : [_annonceTelephone]) ; une date, comme en chiffres, que
+/// derrière son libellé ou « né le » (règle de [DateNaissanceDetector]).
+///
 /// Une entité n'est gardée que si la relecture a changé au moins un caractère
 /// de son étendue : sans lettre d'OCR, rien ne change (les détecteurs stricts
 /// jugent, sortie identique à `main`).
@@ -41,6 +45,23 @@ final class TelephoneDateOcrDetector implements EntityDetector {
   static const double confidence = 0.3;
 
   static final RegExp _jeton = RegExp(r'[\p{L}\p{N}]+', unicode: true);
+
+  /// Mot d'annonce d'un téléphone, cherché sur la même ligne, dans les 60
+  /// caractères qui précèdent. Sans lui, une suite de lettres et de chiffres
+  /// qui a la forme d'un numéro est le plus souvent une référence : le témoin
+  /// durci de P2-268 passait de 0,1 % à 8,1 % de documents touchés sans cette
+  /// condition. Liste fermée.
+  static final RegExp _annonceTelephone = RegExp(
+      r'(?:t[ée]l|portable|mobile|fixe|gsm|fax|joindre|appel|contact|'
+      r'num[ée]ro|coordonn)',
+      caseSensitive: false);
+
+  static bool _annonce(String text, int start) {
+    var debut = start > 60 ? start - 60 : 0;
+    final nl = text.lastIndexOf('\n', start - 1);
+    if (nl >= debut) debut = nl + 1;
+    return _annonceTelephone.hasMatch(text.substring(debut, start));
+  }
 
   static bool _estLettreOcr(int c) =>
       c == 0x4F || c == 0x6F || c == 0x6C || c == 0x49;
@@ -86,6 +107,7 @@ final class TelephoneDateOcrDetector implements EntityDetector {
       if (lu.substring(e.start, e.end) == text.substring(e.start, e.end)) {
         continue;
       }
+      if (e.type == EntityType.telephone && !_annonce(text, e.start)) continue;
       sortie.add(DetectedEntity(
         type: e.type,
         start: e.start,
