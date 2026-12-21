@@ -13,14 +13,15 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT B
 LOT : P2-826, P2-837
+NOTE DU PILOTE (décision 232) : REPRISE de la PR #1327 (P2-826) sur sa branche : verdict bloquant de la sonde (1er), `RangeError` quand le texte commence par le numéro OCR (position 0, `lastIndexOf('\n', start - 1)` avec `start` = 0 dans `_annonce`). Corriger le cas `start == 0`, ajouter les 14 cas du rapport de sonde en test, relancer le contrôle complet.
 NOTE DU PILOTE (décision 231) : un agent E travaille aussi sur la détection ; ne touche pas à `nom_minuscules_detector.dart`.
 NOTE DU PILOTE (décision 225) : P2-818 est fusionnée. Fais P2-823. P2-772, P2-783 et P2-803 restent reportées.
 NOTE DU PILOTE (décision 191) : P2-753 est reportée, ne reprends pas la PR #1208.
 NOTE DU PILOTE (décision 187) : P2-752 est reportée, ne reprends pas la PR #1198.
 NOTE DU PILOTE (décision 180) : la spec agent/specs/P2-735.md fait foi pour P2-736 à P2-740 (fichiers prévus et « Fini quand » de T1 à T5). Choix D1 : A. Ne reprends aucune des PR fermées #1129, #1137, #1153, #1154, #1155. P2-686 et P2-687 restent bloquées.
 VEILLE : non
-AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src/rapport_dpo.dart, packages/ecluse_demo/, motifs de refus de packages/ecluse_ingest/) ; C → P2-681 à P2-683 (packages/ecluse_reference/)
-Notes : REPRISE EN PREMIER de la PR #1109 (P2-675) sur sa branche (décision 159) : verdict bloquant de la sonde, un mot suivi d'un prénom et d'un patronyme après « dossier de » / « à la demande de » / « entretien avec » laisse le patronyme en clair ; l'étendue doit couvrir tout le nom ou rien, jamais un nom à moitié ; mettre les cas des deux rapports de sonde en test ; réduire aussi les faux positifs sur les étiquettes de formulaire. Puis une règle par PR ; rejouer bench/inventaire_fuites.py avant et après. P2-672 est reportée (décision 157).
+AUTRE LOT (ne pas toucher) : A → P2-825, P2-827, P2-831, P2-694 (packages/ecluse_demo/, packages/ecluse_audit/, LIMITES.md) ; C → P2-829 (nom de feuille) ; E → P2-835, P2-830 (nom_minuscules_detector.dart)
+Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-dessus). P2-823 est fusionnée. Ancienne reprise : PR #1109 (P2-675) sur sa branche (décision 159) : verdict bloquant de la sonde, un mot suivi d'un prénom et d'un patronyme après « dossier de » / « à la demande de » / « entretien avec » laisse le patronyme en clair ; l'étendue doit couvrir tout le nom ou rien, jamais un nom à moitié ; mettre les cas des deux rapports de sonde en test ; réduire aussi les faux positifs sur les étiquettes de formulaire. Puis une règle par PR ; rejouer bench/inventaire_fuites.py avant et après. P2-672 est reportée (décision 157).
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
