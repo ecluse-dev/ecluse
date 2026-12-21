@@ -307,6 +307,31 @@ final class NomMinusculesDetector implements EntityDetector {
     ['contacter'],
   ];
 
+  /// Services, fonctions et qualificatifs courants que l'on « contacte » sans
+  /// que ce soit une personne (« contacter secrétariat médical »), écartés
+  /// **seulement** par la règle des [_verbesDeNom] (formes sans accent). En
+  /// plus de [_motsDeDossier], sinon le témoin « contacter + deux mots
+  /// d'usage » masquait plus de la moitié des phrases (P2-835). Liste fermée :
+  /// un mot d'usage absent d'ici reste masqué (sur-masquage accepté, jamais une
+  /// fuite) ; elle ne retire rien au masquage d'avant la règle.
+  static const Set<String> _motsDeContacter = {
+    'secretariat', 'equipe', 'accueil', 'pharmacie', 'cabinet', 'bureau', //
+    'standard', 'unite', 'plateforme', 'medecin', 'traitant', 'assistante', //
+    'assistant', 'kinesitherapeute', 'ambulance', 'taxi', 'mairie', //
+    'guichet', 'emploi', 'centre', 'medico', 'psychologique', 'technique', //
+    'comptabilite', 'direction', 'cellule', 'crise', 'ligne', 'directe', //
+    'permanence', 'telephonique', 'laboratoire', 'banque', 'alimentaire', //
+    'maison', 'association', 'tutelaire', 'ergotherapeute', 'dieteticienne', //
+    'agence', 'postale', 'syndic', 'medical', 'medicale', 'mobile', //
+    'central', 'centrale', 'general', 'generale', 'hospitalier', //
+    'hospitaliere', 'liberal', 'liberale', 'prive', 'privee', //
+    'conventionne', 'annexe', 'unique', 'regional', 'regionale', //
+    'benevole', 'urgence', 'garde', 'astreinte', 'support', 'referent', //
+    'responsable', 'administratif', 'administrative', 'qualite', //
+    'transport', 'fournisseur', 'prestataire', 'mutuelle', 'assurance', //
+    'notaire', 'avocat', 'tuteur', 'curateur', 'juge', 'greffe', 'tribunal', //
+  };
+
   /// Mots qui, dans l'une des deux places derrière un contexte de
   /// [_contextesDeNom], font de la paire un complément de dossier et non un nom
   /// (formes sans accent, comparées à `_plie`) : compléments courants (« dossier
@@ -803,7 +828,9 @@ final class NomMinusculesDetector implements EntityDetector {
           i + 1 < mots.length &&
           contigu(i, i + 1) &&
           (_apresContexteDeNom(mots, i, contigu) ||
-              _apresContexteDeNom(mots, i, contigu, contextes: _verbesDeNom)) &&
+              (_apresContexteDeNom(mots, i, contigu, contextes: _verbesDeNom) &&
+                  !_motsDeContacter.contains(_plie(mot)) &&
+                  !_motsDeContacter.contains(_plie(mots[i + 1].group(0)!)))) &&
           _motPlein(mot) &&
           !_motsDeDossier.contains(_plie(mot)) &&
           _motPlein(mots[i + 1].group(0)!) &&
