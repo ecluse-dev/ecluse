@@ -393,3 +393,115 @@ final class IdentifiantOcrDetector implements EntityDetector {
     return -1;
   }
 }
+
+/// FINESS, RPPS ou SIREN lu avec des **lettres d'OCR** et **sans libellé**
+/// (P2-837, option W de `agent/specs/P2-824.md`, choix du pilote D1 W, D2 A,
+/// D3 A, décision 231).
+///
+/// Pourquoi : [IdentifiantOcrDetector] exige un libellé pour les clés faibles
+/// (Luhn seul), parce qu'un nombre de neuf ou onze chiffres a une chance sur
+/// dix d'être Luhn-valide. Or le même numéro écrit en chiffres, sans aucun
+/// libellé, est déjà masqué par les détecteurs stricts : une lettre mal lue ne
+/// le rend pas moins sensible. Mesure P2-824, par `Ecluse.redact` : 720 sur 720
+/// en clair avec une lettre d'OCR, 0 sur 2 400 en chiffres.
+///
+/// **Règle** : une suite de jetons faits de `[0-9OolI]`, séparés par des
+/// **blancs** (un à quatre, jamais une fin de ligne), qui a une **écriture
+/// usuelle** (neuf chiffres : collé, 3-3-3 ou 2-3-3-1 ; onze : collé ou 5-5-1),
+/// contient au moins une lettre d'OCR et dont la clé de Luhn est juste une fois
+/// les lettres relues. Les nombres voisins (« 12/03/2024 », « 25 pages ») ne
+/// l'empêchent pas : la suite est cherchée à partir de chaque jeton (W), pas
+/// sur la ligne entière (F, qui laissait fuir 756 cas sur 1 800). Le groupe
+/// d'une seule lettre à la fin de 2-3-3-1 et de 5-5-1 est la clé : il compte.
+///
+/// **Type** : `finess` pour neuf caractères, `rpps` pour onze, comme en
+/// chiffres (D2 A). Les numéros dictés sans libellé restent hors périmètre (D3
+/// A). Le SIRET lu avec des lettres n'est pas traité.
+///
+/// **Additif** : ce détecteur ne remplace rien. `Ecluse.redact` n'ajoute que
+/// les caractères qu'aucune entité ne couvre (règle 1 du § 7 de la spec) : le
+/// passer par `resolveOverlaps` faisait gagner le numéro contre une adresse ou
+/// un nom voisin et laissait des documents moins masqués.
+///
+/// **Le texte n'est jamais réécrit** : la valeur est l'écriture d'origine.
+/// Sortie : confiance 0,3 et [Provenance.lectureOcr] (l'avertissement « à
+/// vérifier » en dépend), jamais de valeur dans un message. Détecteur pur.
+final class IdentifiantOcrSansLibelleDetector implements EntityDetector {
+  const IdentifiantOcrSansLibelleDetector();
+
+  @override
+  EntityType get type => EntityType.identifiant;
+
+  static const double confidence = IdentifiantOcrDetector.confidence;
+
+  static final RegExp _jeton = RegExp(r'[\p{L}\p{N}]+', unicode: true);
+
+  /// Écritures usuelles, par nombre de caractères (§ 3 de la spec).
+  static const List<List<int>> _ecritures = [
+    [9],
+    [3, 3, 3],
+    [2, 3, 3, 1],
+    [11],
+    [5, 5, 1],
+  ];
+
+  static bool _blancs(String gap) {
+    if (gap.isEmpty || gap.length > 4) return false;
+    for (final c in gap.codeUnits) {
+      if (!IdentifiantOcrDetector._estBlanc(c)) return false;
+    }
+    return true;
+  }
+
+  @override
+  List<DetectedEntity> detect(String text) {
+    if (!IdentifiantOcrDetector._aUneLettreOcr(text)) return const [];
+    final jetons = [for (final m in _jeton.allMatches(text)) m];
+    if (jetons.isEmpty) return const [];
+    final purs = [
+      for (final j in jetons) IdentifiantOcrDetector._estPur(j.group(0)!)
+    ];
+    final resultats = <DetectedEntity>[];
+    for (var i = 0; i < jetons.length; i++) {
+      if (!purs[i]) continue;
+      for (final ecriture in _ecritures) {
+        if (jetons[i].group(0)!.length != ecriture.first) continue;
+        if (i + ecriture.length > jetons.length) continue;
+        var ok = true;
+        for (var k = 0; k < ecriture.length && ok; k++) {
+          final j = jetons[i + k];
+          ok = purs[i + k] &&
+              j.group(0)!.length == ecriture[k] &&
+              (k == 0 ||
+                  _blancs(text.substring(jetons[i + k - 1].end, j.start)));
+        }
+        if (!ok) continue;
+        final brut = [
+          for (var k = 0; k < ecriture.length; k++) jetons[i + k].group(0)!
+        ].join();
+        if (!IdentifiantOcrDetector._aUneLettreOcr(brut)) continue;
+        final relue = IdentifiantOcrDetector._relue(brut);
+        final EntityType t;
+        if (IdentifiantOcrDetector._luhn9(relue)) {
+          t = EntityType.finess;
+        } else if (IdentifiantOcrDetector._luhn11(relue)) {
+          t = EntityType.rpps;
+        } else {
+          continue;
+        }
+        final debut = jetons[i].start;
+        final fin = jetons[i + ecriture.length - 1].end;
+        resultats.add(DetectedEntity(
+          type: t,
+          start: debut,
+          end: fin,
+          value: text.substring(debut, fin),
+          confidence: confidence,
+          tier: DetectorTier.pattern,
+          provenance: Provenance.lectureOcr,
+        ));
+      }
+    }
+    return resultats..sort((a, b) => a.start - b.start);
+  }
+}
