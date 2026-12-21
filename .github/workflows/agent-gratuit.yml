@@ -70,7 +70,7 @@ jobs:
               status = m.group(4).strip()
               agent = m.group(5).strip()
               if status != 'à faire': continue
-              if 'G' not in agent: continue
+              if 'agent gratuit' not in m.group(3).lower(): continue
               print(tid); break
           " || echo "")
           if [ -z "$TASK_ID" ]; then
