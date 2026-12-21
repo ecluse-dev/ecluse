@@ -2746,3 +2746,5 @@ restent révisables par le mainteneur.
 232. **21 décembre, 0 h 25 (mainteneur).** Les agents D, E, F et la seconde sonde passent de Fable 5.2 à Sonnet 5.5 (le même modèle que A et B). Le mainteneur accepte la réduction de coût.
 
 233. **21 décembre, 0 h 25 (mainteneur).** Le plafond de PR ouvertes passe de 6 à 12 dans CLAUDE.md. En attendant que le mainteneur fasse la modification, le plafond effectif reste à 12 par dérogation dans les tâches planifiées de D, E et F, et à 6 pour A, B et C.
+
+234. **21 décembre, 7 h 45 (mainteneur).** Essai d'agents gratuits : 5 tâches (P2-838 à P2-842) confiées à un agent OpenCode en mode headless dans GitHub Actions, avec un modèle gratuit intégré. Coût : 0 €. Tâches simples (2 doc, 2 mesure, 1 spec) marquées agent « G ». Critère GO : ≥ 3 fusionnées sans retouche majeure. Critère STOP : < 3 sur 5. Le workflow GitHub Actions est ajouté par le mainteneur dans `.github/workflows/`.
