@@ -42,6 +42,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT E
 LOT : P2-835, P2-830
+NOTE DU PILOTE (décision 235) : REPRISE de la PR #1333 (P2-835) sur une branche neuve depuis `main` : verdict bloquant de la sonde (1er), 46 régressions (un troisième mot masqué sur la base passe en clair après « CONTACTER nom nom prénom ou nom ») ; faux positifs hors liste 53 %, sigles 50 %, communes 21 %. Corriger les régressions, réduire les faux positifs, relancer le contrôle. P2-830 est fusionnée.
 VEILLE : non
 AUTRE LOT (ne pas toucher) : B → normalisation OCR, téléphone, date, numéros (P2-826, P2-837) ; A et D → `packages/ecluse_demo/` ; C → `packages/ecluse_ingest/`
 Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR fermées. Une règle par PR.
