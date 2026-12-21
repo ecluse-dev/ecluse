@@ -58,6 +58,9 @@ final class TelephoneDateOcrDetector implements EntityDetector {
 
   static bool _annonce(String text, int start) {
     var debut = start > 60 ? start - 60 : 0;
+    // Rien ne précède un numéro placé au tout début du texte : pas de mot
+    // d'annonce possible (et `lastIndexOf` refuse un index négatif).
+    if (start == 0) return false;
     final nl = text.lastIndexOf('\n', start - 1);
     if (nl >= debut) debut = nl + 1;
     return _annonceTelephone.hasMatch(text.substring(debut, start));

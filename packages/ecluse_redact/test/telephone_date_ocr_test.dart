@@ -184,4 +184,44 @@ void main() {
       expect(r.warnings, isNotEmpty);
     });
   });
+
+  // Rapport de sonde de la PR #1327 : un numéro relu au tout premier caractère
+  // du texte faisait lever une `RangeError` (`lastIndexOf('\n', -1)`). Rien
+  // ne précède le numéro, donc aucun mot d'annonce : la sortie est celle de
+  // `main` (colonne « Base » du rapport), et l'aller-retour réussit.
+  group('numéro au tout début du texte (position 0)', () {
+    const cas = <String, String>{
+      'O6 39 98 l2 O5 (portable)': 'O6 39 98 l2 O5 (portable)',
+      'O6 39 98 l2 O5 est son numéro': 'O6 39 98 l2 O5 est son numéro',
+      'O6 39 98 l2 O5': 'O6 39 98 l2 O5',
+      'O6 39 98 l2 O5 Mme Lambert, 25000 Besançon':
+          'O6 39 98 l2 O5 [NOM_1], [ADRESSE_1]',
+      'O6 39 98 l2 O5\nMme Camille Lambert': 'O6 39 98 l2 O5\n[NOM_1]',
+      'O6 39 98 12 05, fille de M. Morel': 'O6 39 98 12 05, fille de [NOM_1]',
+      '+33 6 39 98 l2 O5 Mme Lambert': '+33 6 39 98 l2 O5 [NOM_1]',
+      '(O6) 39 98 l2 O5 Mme Lambert': '(O6) 39 98 l2 O5 [NOM_1]',
+      'o639981205 M. Morel né le 12/03/1950':
+          'o639981205 [NOM_1] né le [DATE_NAISSANCE_1]',
+      'O1 O2 O3 O4 O5 sont les lits libres':
+          'O1 O2 O3 O4 O5 sont les lits libres',
+      'O3 81 22 lO O4 : numéro du lot': 'O3 81 22 lO O4 : numéro du lot',
+      'O4 11 22 33 lO facture': 'O4 11 22 33 lO facture',
+      'O2-14-15-16-17 lots livrés': 'O2-14-15-16-17 lots livrés',
+      'O9 88 77 66 55 est la référence': 'O9 88 77 66 55 est la référence',
+    };
+
+    cas.forEach((entree, attendu) {
+      test(entree.replaceAll('\n', '⏎'), () async {
+        expect(detecteur.detect(entree), isEmpty);
+        final r = await Ecluse.redact(entree);
+        expect(r.maskedText, attendu);
+        expect(Ecluse.restore(r.maskedText, r.mapping), entree);
+      });
+    });
+
+    test('même numéro après un espace : le mot d\'annonce reste exigé', () {
+      expect(detecteur.detect(' O6 39 98 l2 O5'), isEmpty);
+      expect(detecteur.detect('Tél O6 39 98 l2 O5'), hasLength(1));
+    });
+  });
 }
