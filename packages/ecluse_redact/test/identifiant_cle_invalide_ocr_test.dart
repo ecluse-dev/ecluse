@@ -153,18 +153,36 @@ void main() {
       'NIR : l\'ordre du jour',
       'NIR : 450 euros',
       'IBAN : le 12/03/2026',
-      // Sans libellé fort, une clé faible (RPPS, neuf chiffres) n'est jamais
-      // acceptée. Le NIR et l'IBAN valides une fois relus (« 1 85 05 78 OO6 084
-      // 91 », « FRl3 3000 … ») ne sont plus ici : P2-268 les masque sans libellé
-      // (`identifiant_ocr_test.dart`).
-      'Réf. 10OO1234565',
-      'Référence interne 81O 012 344 noté au dossier.',
+      // Le NIR et l'IBAN valides une fois relus (« 1 85 05 78 OO6 084 91 »,
+      // « FRl3 3000 … ») ne sont plus ici : P2-268 les masque sans libellé
+      // (`identifiant_ocr_test.dart`). Une clé faible de Luhn juste, sans
+      // libellé fort, est masquée depuis P2-837 : voir le test suivant.
     ];
     for (final texte in phrases) {
       test(texte, () async {
         final r = await Ecluse.redact(texte);
         expect(r.maskedText, texte);
         expect(r.mapping, isEmpty);
+      });
+    }
+  });
+
+  // P2-837 (option W de `agent/specs/P2-824.md`) : un nombre de neuf ou onze
+  // chiffres à clé de Luhn juste, lu avec une lettre d'OCR, est masqué même
+  // derrière un mot de référence. Coût accepté par le pilote (D1 W) : WC, qui
+  // l'écartait, rouvrait la fuite d'un vrai SIREN derrière « Réf. ».
+  group('clé faible de Luhn juste derrière un mot de référence (P2-837)', () {
+    const phrases = [
+      'Réf. 10OO1234565',
+      'Référence interne 81O 012 344 noté au dossier.',
+    ];
+    for (final texte in phrases) {
+      test(texte, () async {
+        final r = await Ecluse.redact(texte);
+        expect(r.entities, hasLength(1));
+        expect(r.entities.single.confidence, 0.3);
+        expect(r.entities.single.provenance, Provenance.lectureOcr);
+        expect(Ecluse.restore(r.maskedText, r.mapping), texte);
       });
     }
   });

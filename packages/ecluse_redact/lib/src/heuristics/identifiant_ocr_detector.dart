@@ -35,7 +35,9 @@ import 'package:ecluse_core/ecluse_core.dart';
 ///   « FINESS », « SIREN », « ADELI »), pas la liste élargie des nombres dictés
 ///   (P2-267), dont le mot « code » est trop large pour une suite écrite où il
 ///   précède aussi bien un code produit qu'un identifiant ; à rouvrir avec la
-///   mesure de P2-270.
+///   mesure de P2-270. **P2-837** : ce détecteur-ci ne change pas ; les clés
+///   faibles lues avec une lettre d'OCR, sans libellé, sont reprises (en écriture
+///   usuelle seulement) par [IdentifiantOcrSansLibelleDetector], plus bas.
 ///
 /// **Au moins une lettre d'OCR** est exigée dans la suite : sans elle, ce sont
 /// les détecteurs stricts et `IdentifiantCleInvalideDetector` qui jugent, et
