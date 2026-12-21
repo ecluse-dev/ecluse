@@ -294,6 +294,19 @@ final class NomMinusculesDetector implements EntityDetector {
     ['entretien', 'avec'],
   ];
 
+  /// Verbes qui introduisent une personne (P2-835, famille F3 de P2-793) :
+  /// « contacter vasseur perrot » restait en clair à 4,0 % des documents des
+  /// corpus adversariaux en minuscules, en capitales et en casse de phrase.
+  /// Lue **seulement** par la règle à deux mots, jamais par celle du mot seul :
+  /// « contacter » suivi d'un mot unique est le plus souvent un service ou un
+  /// organisme, et le sur-masquer coûterait plus qu'il ne protège. Mêmes
+  /// gardes que [_contextesDeNom] : liste fermée [_motsDeDossier], jamais un
+  /// prénom qui ouvre le nom, jamais en casse ordinaire ; la règle n'ajoute
+  /// que des masques, donc aucun patronyme INSEE n'est démasqué (décision 136).
+  static const List<List<String>> _verbesDeNom = [
+    ['contacter'],
+  ];
+
   /// Mots qui, dans l'une des deux places derrière un contexte de
   /// [_contextesDeNom], font de la paire un complément de dossier et non un nom
   /// (formes sans accent, comparées à `_plie`) : compléments courants (« dossier
@@ -516,8 +529,8 @@ final class NomMinusculesDetector implements EntityDetector {
   /// 212 : « l'entretien avec ferrandou clinique mirabeau »).
   static bool _apresContexteDeNom(List<RegExpMatch> mots, int i,
       bool Function(int, int, {bool pointAdmis}) contigu,
-      {bool elision = false}) {
-    for (final contexte in _contextesDeNom) {
+      {bool elision = false, List<List<String>> contextes = _contextesDeNom}) {
+    for (final contexte in contextes) {
       final n = contexte.length;
       if (i < n) continue;
       var ok = contigu(i - 1, i);
@@ -789,7 +802,8 @@ final class NomMinusculesDetector implements EntityDetector {
       if (!ordinaire &&
           i + 1 < mots.length &&
           contigu(i, i + 1) &&
-          _apresContexteDeNom(mots, i, contigu) &&
+          (_apresContexteDeNom(mots, i, contigu) ||
+              _apresContexteDeNom(mots, i, contigu, contextes: _verbesDeNom)) &&
           _motPlein(mot) &&
           !_motsDeDossier.contains(_plie(mot)) &&
           _motPlein(mots[i + 1].group(0)!) &&
