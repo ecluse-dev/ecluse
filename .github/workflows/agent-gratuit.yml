@@ -1,0 +1,98 @@
+﻿name: Agent gratuit (OpenCode)
+
+on:
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: '3.3.0'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Installer OpenCode
+        run: npm install -g opencode-ai
+
+      - name: Installer Melos et bootstrap
+        run: |
+          dart pub global activate melos
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          melos bootstrap
+
+      - name: Generer le corpus
+        run: |
+          pip install -r bench/requirements.txt
+          python3 bench/generate_corpus.py --n 1000 --seed 42 --out bench/corpus.jsonl
+
+      - name: Verifier le plafond de PR
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          COUNT=$(gh api 'repos/${{ github.repository }}/pulls?state=open&per_page=100' \
+            --jq '[.[] | select(.head.ref | startswith("claude/") or startswith("opencode/"))] | length')
+          if [ "$COUNT" -ge 12 ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Lancer l agent gratuit
+        if: steps.check.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TITLES=$(gh api 'repos/${{ github.repository }}/pulls?state=open&per_page=100' --jq '.[].title')
+          TASK_ID=$(python3 -c "
+          import re
+          with open('agent/QUEUE.md') as f:
+              lines = f.readlines()
+          for line in lines:
+              m = re.match(r'\|\s*(P2-\d+)\s*\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|', line)
+              if not m: continue
+              tid = m.group(1).strip()
+              status = m.group(4).strip()
+              agent = m.group(5).strip()
+              if status != 'a faire': continue
+              if 'G' not in agent: continue
+              print(tid); break
+          " || echo "")
+          if [ -z "$TASK_ID" ]; then
+            echo "Aucune tache eligible"
+            exit 0
+          fi
+          echo "Tache: $TASK_ID"
+          BRANCH="opencode/${TASK_ID}-agent-gratuit"
+          git checkout -b "$BRANCH"
+          SPEC=$(python3 -c "
+          import re
+          with open('agent/QUEUE.md') as f:
+              text = f.read()
+          m = re.search(r'(### ${TASK_ID}\b.*?)(?=\n### P2-|\Z)', text, re.DOTALL)
+          print(m.group(1) if m else 'Fiche non trouvee')
+          ")
+          timeout 20m opencode run "Agent Ecluse. Tache ${TASK_ID}. Regles: donnees synthetiques, code en francais. FICHE: $SPEC" --quiet || true
+          if git diff --quiet && git diff --cached --quiet; then
+            echo "Aucun changement"
+            exit 0
+          fi
+          git add -A
+          git commit -m "[G1] ${TASK_ID} - agent gratuit (OpenCode)"
+          git push origin "$BRANCH"
+          gh pr create --title "[G1] ${TASK_ID} - agent gratuit" --body "PR par OpenCode (modele gratuit). Relecture recommandee." --base main --head "$BRANCH"
