@@ -68,8 +68,9 @@ void main() {
     final r = lisOds(
             classeurOds(ligneOds([valeurOds('date', '1950-03-12', '1' * 256)])))
         as IngestedText;
-    expect(r.text, 'Feuille : F1\n${'1' * 256}\n');
-    expect(r.warnings, ['formats_non_appliques']);
+    expect(r.text, 'Feuille 1\n${'1' * 256}\n');
+    expect(r.warnings,
+        ['formats_non_appliques', 'noms_de_feuilles_non_transmis:1']);
   });
 
   test('deux valeurs aux coins opposés : deux lignes, pas 17 milliards', () {
@@ -85,8 +86,11 @@ void main() {
     final r = lisOds(classeurOds(ligneOds([texteOds('a')]) +
         ligneOds([texteOds('x', toutesColonnes)],
             '$_masquee table:number-rows-repeated="1048575"'))) as IngestedText;
-    expect(r.text, 'Feuille : F1\na\n');
-    expect(r.warnings, ['contenu_masque_non_lu:${16384 * 1048575}']);
+    expect(r.text, 'Feuille 1\na\n');
+    expect(r.warnings, [
+      'contenu_masque_non_lu:${16384 * 1048575}',
+      'noms_de_feuilles_non_transmis:1'
+    ]);
   });
 }
 

@@ -60,6 +60,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 - **Identifiants hors liste** : BIC, IBAN hors espace SEPA (les IBAN de 38 pays
   le sont depuis P2-62), secrets sans préfixe connu, autres identifiants professionnels, numéro INS lui-même. Voir
   [§ 2](#2-identifiants-non-couverts).
+- **Téléphone, date de naissance, FINESS, RPPS ou SIREN écrits avec une lettre à
+  la place d'un chiffre** (« O » pour 0, « l » ou « I » pour 1, fréquent après un
+  OCR) : restent en clair. Relire à la main tout texte issu d'un OCR avant de
+  l'envoyer. Voir [§ 2](#numéro-écrit-avec-une-lettre-à-la-place-dun-chiffre--téléphone-date-de-naissance-finess-rpps-siren-p2-824-p2-827).
 - **Dates d'événement** (admission, rendez-vous, échéance, colonne « Date » nue
   d'un tableau) : en clair, par choix ; dans une petite structure, elles peuvent
   aider à ré-identifier une personne. Voir
@@ -626,6 +630,39 @@ clé fausse avec « o », P2-258 : 1 ; adresse « cinq chiffres + mot » : 2 ; F
 non rejouée détecteur par détecteur). Une suite de 15 caractères ou « FR » + 25 qui
 se trouve valide par hasard (≈ 0,5 % et 1 % par suite de cette longueur) sera
 masquée à tort ; non mesuré sur de vrais textes OCR ni sur des références réelles.
+
+### Numéro écrit avec une lettre à la place d'un chiffre : téléphone, date de naissance, FINESS, RPPS, SIREN (P2-824, P2-827)
+
+Mesuré sur `Ecluse.redact` sans option, c'est-à-dire ce que reçoit le LLM, sur
+des textes synthétiques (graines 42 et 43), à `501abaf` (`agent/specs/P2-824.md`,
+§ 1, § 2 et § 5). Aucun vrai texte d'OCR : les lettres sont tirées au sort, et
+leur fréquence réelle est inconnue.
+
+- **Téléphone et date de naissance : en clair même derrière leur libellé.**
+  Avec au moins une lettre à la place d'un chiffre, 500 phrases sur 500 laissent au
+  moins un caractère en clair pour chacune des quatre formes mesurées (« Téléphone : O6 39 98 … »,
+  « Joindre la famille au O6 39 98 … », « Date de naissance : l2/O3/1950 »,
+  « Patient né le l2/O3/1950 »), soit 2 000 sur 2 000. Le numéro ou la date est
+  entièrement en clair dans 475, 467, 498 et 496 phrases. Les mêmes phrases écrites en
+  chiffres donnent 0 en clair. Un numéro de téléphone français commençant par 0, il est
+  plus exposé que les autres à la confusion avec « O ».
+- **FINESS, RPPS, SIREN sans libellé : en clair.** Avec une lettre à la place d'un
+  chiffre et une clé juste, 240 sur 240 par type (720 sur 720) sont en clair. Écrits en chiffres,
+  sans libellé, 0 sur 2 400 : la fuite ne touche que l'écriture avec des lettres. Derrière
+  « RPPS », « FINESS » ou « SIREN », 0 sur 240 par type.
+- **L'OCR abîme aussi le libellé.** Dans un corpus de référence où les 0, O, 1, l et I
+  de tous les mots à chiffre ou à capitale sont remplacés (pire cas, pas une
+  fréquence), « F1NESS » n'est plus reconnu : 117 FINESS sur 129, 65 SIREN, SIRET ou TVA
+  sur 72 et 32 RPPS sur 166 sont en clair.
+- **Pas couvert** : toute autre confusion (« S » pour 5, « B » pour 8) ; une clé fausse
+  après relecture ; le SIRET lu avec des lettres.
+- **Conseil** : relire à la main un texte issu d'un OCR avant de l'envoyer, et ne pas
+  compter sur Écluse pour ces numéros. Cette limite réduit le risque de fuite, elle ne
+  l'annule pas.
+- **Ce qui est décidé et ce qui ne l'est pas** : la spec recommande de masquer ces
+  numéros (choix D1 à D3 de `agent/specs/P2-824.md`), **en attente du mainteneur** ; le
+  téléphone et la date de naissance sont traités à part (P2-826, PR ouverte au moment de
+  l'écriture). Cette section se corrige quand l'une ou l'autre est fusionnée.
 
 ### Identifiants dictés en toutes lettres (P2-267)
 

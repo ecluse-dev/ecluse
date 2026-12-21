@@ -408,6 +408,13 @@ textes synthétiques, rien de plus.
   commentaires et les formules ne sont **pas lus**, et la page l'écrit. Une
   formule sans résultat enregistré fait refuser le fichier
   (`test/tableurs_demo_test.dart` ; `LIMITES.md` § 4, « Tableurs en option »).
+  **Classeur d'exemple prêt à déposer** (P2-831) : `exemples/classeur_exemple.xlsx`
+  et `.ods`, données inventées (deux personnes fictives, NIR à clé calculée). Il
+  montre une feuille masquée signalée, un téléphone dont le tableur a perdu le
+  zéro de tête (masqué), une date de naissance et un NIR masqués. Générés par
+  `dart run tool/generer_classeur_exemple.dart` (aucun aléa) ; le test
+  `test/classeur_exemple_test.dart` exige les mêmes octets et le texte masqué
+  attendu. Un exemple, pas une preuve : `LIMITES.md` § 4.
 - Un PDF abîmé peut perdre une page sans avertissement (6 cas sur 1 500 copies
   abîmées, mesure P2-28) : `LIMITES.md` § 4, « PDF abîmés : pages perdues ».
 - Le rapport DPO ne compte les refus de fichiers que si l'application les a

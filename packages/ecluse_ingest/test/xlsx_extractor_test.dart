@@ -14,7 +14,7 @@ IngestedText _lu(List<int> octets) {
   final r =
       ingestFile(octets, filename: 'a.xlsx', formats: {IngestFormat.xlsx});
   expect(r, isA<IngestedText>(), reason: r is IngestRefused ? r.reason : null);
-  return r as IngestedText;
+  return sansAvertNomsDeFeuilles(r as IngestedText);
 }
 
 IngestRefused _refuse(List<int> octets, [String? code]) {
@@ -45,7 +45,7 @@ void main() {
       final octets = classeur(ligne(1, [texte('A1', 'Bonjour')]));
       final r = ingestFile(octets, filename: 'a.xlsx') as IngestRefused;
       expect(r.code, refusFormatNonActive);
-      expect(_lu(octets).text, 'Feuille : F1\nBonjour\n');
+      expect(_lu(octets).text, 'Feuille 1\nBonjour\n');
       expect(_lu(octets).format, IngestFormat.xlsx);
       expect(_lu(octets).warnings, isEmpty);
     });
@@ -60,14 +60,14 @@ void main() {
   });
 
   group('texte rendu', () {
-    test('ordre du classeur, nom de feuille lu, une ligne vide entre deux', () {
+    test('ordre du classeur, feuilles numérotées, une ligne vide entre deux',
+        () {
       final t = _lu(buildStoredZip(partiesClasseur([
         FeuilleTest(ligne(1, [texte('A1', 'un')]), nom: 'Suivi & co'),
         const FeuilleTest('', nom: 'Vide'),
         FeuilleTest(ligne(1, [texte('A1', 'deux')]), nom: 'Zoé'),
       ])));
-      expect(t.text,
-          'Feuille : Suivi & co\nun\n\nFeuille : Vide\n\nFeuille : Zoé\ndeux\n');
+      expect(t.text, 'Feuille 1\nun\n\nFeuille 2\n\nFeuille 3\ndeux\n');
       expect(t.warnings, isEmpty);
     });
 
@@ -77,7 +77,7 @@ void main() {
         ligne(3, [texte('C3', 'd')]),
         ligne(4, [nombre('D4', '5')]),
       ].join()));
-      expect(t.text, 'Feuille : F1\na\tb\tc\n\td\t\n\t\t5\n');
+      expect(t.text, 'Feuille 1\na\tb\tc\n\td\t\n\t\t5\n');
     });
 
     test('lignes vides : une seule pour toute une série', () {
@@ -86,13 +86,13 @@ void main() {
         ligne(4, []),
         ligne(90, [texte('A90', 'b')]),
       ].join()));
-      expect(t.text, 'Feuille : F1\na\n\nb\n');
+      expect(t.text, 'Feuille 1\na\n\nb\n');
     });
 
     test('références absentes : à la suite', () {
       final t = _lu(classeur('<row><c t="inlineStr"><is><t>a</t></is></c>'
           '<c><v>1</v></c></row><row><c><v>2</v></c></row>'));
-      expect(t.text, 'Feuille : F1\na\t1\n2\t\n');
+      expect(t.text, 'Feuille 1\na\t1\n2\t\n');
     });
 
     test('tabulation, saut de ligne et caractère de contrôle : une espace', () {
@@ -104,7 +104,7 @@ void main() {
             texte('D1', '_x005F_x000D_'),
           ]),
           chaines: ['deux\nlignes']));
-      expect(t.text, 'Feuille : F1\ndeux lignes\tx y\ta b c\t_x000D_\n');
+      expect(t.text, 'Feuille 1\ndeux lignes\tx y\ta b c\t_x000D_\n');
     });
 
     test('classeur sans aucune valeur : « empty »', () {
@@ -120,7 +120,7 @@ void main() {
           FeuilleTest(ligne(1, [texte('A1', 'Zeltner'), nombre('B1', '3')]),
               nom: 'Zeltner', etat: etat),
         ])));
-        expect(t.text, 'Feuille : F1\nvu\n');
+        expect(t.text, 'Feuille 1\nvu\n');
         expect(t.warnings, ['contenu_masque_non_lu:2']);
       }
     });
@@ -132,7 +132,7 @@ void main() {
           ligne(2, [texte('A2', 'Zeltner')], a),
           ligne(3, [texte('A3', 'b')]),
         ].join()));
-        expect(t.text, 'Feuille : F1\na\nb\n', reason: a);
+        expect(t.text, 'Feuille 1\na\nb\n', reason: a);
         expect(t.warnings, ['contenu_masque_non_lu:1'], reason: a);
       }
     });
@@ -142,7 +142,7 @@ void main() {
         final t = _lu(classeur(
             ligne(1, [texte('A1', 'a'), texte('B1', 'x'), texte('C1', 'c')]),
             avant: '<cols><col min="2" max="2" $a/></cols>'));
-        expect(t.text, 'Feuille : F1\na\tc\n');
+        expect(t.text, 'Feuille 1\na\tc\n');
         expect(t.warnings, ['contenu_masque_non_lu:1']);
       }
     });
@@ -165,7 +165,7 @@ void main() {
           ]),
           formats: [';;;'],
           chaines: ['Zeltner']));
-      expect(t.text, 'Feuille : F1\na\n');
+      expect(t.text, 'Feuille 1\na\n');
       expect(t.warnings, ['contenu_masque_non_lu:2']);
     });
 
@@ -174,7 +174,7 @@ void main() {
           ligne(1, [texte('A1', 'Titre'), texte('B1', 'x'), texte('D1', 'd')]) +
               ligne(2, [texte('C2', 'y'), texte('D2', 'e')]),
           apres: '<mergeCells><mergeCell ref="A1:C2"/></mergeCells>'));
-      expect(t.text, 'Feuille : F1\nTitre\t\t\td\n\t\t\te\n');
+      expect(t.text, 'Feuille 1\nTitre\t\t\td\n\t\t\te\n');
       expect(t.warnings, ['contenu_masque_non_lu:2']);
     });
 
@@ -195,7 +195,7 @@ void main() {
         // Une formule peut rendre un texte vide.
         '<c r="C1" t="str"><f>""</f><v></v></c>',
       ])));
-      expect(t.text, 'Feuille : F1\nok\t2\n');
+      expect(t.text, 'Feuille 1\nok\t2\n');
       expect(t.warnings, ['formules_non_extraites']);
     });
 
@@ -223,17 +223,17 @@ void main() {
         '<c r="C1" t="b"><v>0</v></c>',
         '<c r="D1" t="d"><v>1950-03-12T08:30:00</v></c>',
       ])));
-      expect(t.text, 'Feuille : F1\n#REF!\tVRAI\tFAUX\t12/03/1950 08:30\n');
+      expect(t.text, 'Feuille 1\n#REF!\tVRAI\tFAUX\t12/03/1950 08:30\n');
     });
 
     test('date et origine 1904', () {
       final l = ligne(1, [nombre('A1', '18334', 1)]);
       expect(_lu(classeur(l, formats: ['dd/mm/yy'])).text,
-          'Feuille : F1\n12/03/1950\n');
+          'Feuille 1\n12/03/1950\n');
       expect(
           _lu(classeur(l, formats: ['dd/mm/yy'], proprietes: ' date1904="1"'))
               .text,
-          'Feuille : F1\n13/03/1954\n');
+          'Feuille 1\n13/03/1954\n');
     });
 
     test('format numéroté, sans description dans le fichier', () {
@@ -243,7 +243,7 @@ void main() {
       p['xl/styles.xml'] = p['xl/styles.xml']!.replaceFirst(
           '</cellXfs>', '<xf numFmtId="14"/><xf numFmtId="44"/></cellXfs>');
       final t = _lu(buildStoredZip(p));
-      expect(t.text, 'Feuille : F1\n12/03/1950\t7\n');
+      expect(t.text, 'Feuille 1\n12/03/1950\t7\n');
       expect(t.warnings, ['formats_non_appliques']);
     });
 
@@ -267,7 +267,7 @@ void main() {
             '</t></r><r><t>Branchu</t></r><rPh sb="0" eb="1"><t>guide</t>'
             '</rPh>'
       ]));
-      expect(t.text, 'Feuille : F1\nOdile Branchu\n');
+      expect(t.text, 'Feuille 1\nOdile Branchu\n');
     });
   });
 
@@ -430,7 +430,7 @@ void main() {
       ]) {
         final t = _lu(classeur(ligne(1, [texte('A1', 'a')]), apres: xml));
         expect(t.warnings, signale ? ['ignored_parts'] : isEmpty, reason: xml);
-        expect(t.text, 'Feuille : F1\na\n');
+        expect(t.text, 'Feuille 1\na\n');
       }
     });
 
@@ -448,7 +448,7 @@ void main() {
       }
     });
 
-    test('feuille de graphique : nom lu, contenu signalé', () {
+    test('feuille de graphique : numérotée, contenu signalé', () {
       final p = partiesClasseur([
         FeuilleTest(ligne(1, [texte('A1', 'a')])),
         const FeuilleTest('', nom: 'Courbe'),
@@ -459,7 +459,7 @@ void main() {
           'chartsheet" Target="chartsheets/sheet2.xml');
       p['xl/chartsheets/sheet2.xml'] = p.remove('xl/worksheets/sheet2.xml')!;
       final t = _lu(buildStoredZip(p));
-      expect(t.text, 'Feuille : F1\na\n\nFeuille : Courbe\n');
+      expect(t.text, 'Feuille 1\na\n\nFeuille 2\n');
       expect(t.warnings, ['ignored_parts']);
     });
   });

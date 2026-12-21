@@ -216,18 +216,14 @@ bool ecrisClasseurOds(NoeudOds contenu, NoeudOds? styles,
       continue;
     }
     aucuneFeuille = false;
-    final nom = e.attributs['table:name'];
-    if (nom == null) _illisible();
+    // Le nom est exigé (feuille mal formée sinon) mais n'est pas écrit (P2-829).
+    if (e.attributs['table:name'] == null) _illisible();
     final masquee =
         masquants.contains('table/${e.attributs['table:style-name']}');
     final feuille = _FeuilleOds(contexte, masquants, espaces, masquee: masquee)
       ..lis(e);
     if (masquee) continue;
-    if (sortie.longueur > 0) sortie.ecris('\n');
-    sortie
-      ..ecris('Feuille : ')
-      ..ecris(_surUneLigne(nom))
-      ..ecris('\n');
+    contexte.ecrisEnTeteFeuille(sortie);
     if (feuille.vide) continue;
     aucuneValeur = false;
     feuille.ecris(sortie);
