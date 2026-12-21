@@ -224,4 +224,27 @@ void main() {
       expect(detecteur.detect('Tél O6 39 98 l2 O5'), hasLength(1));
     });
   });
+
+  // Contrôle de reprise : une donnée voisine d'un numéro placé en tête de texte
+  // reste masquée (même sortie que `main` pour ces voisins, sans exception).
+  group('numéro en tête : les voisins restent masqués', () {
+    const cas = <String, String>{
+      'O6 39 98 l2 O5 Mme Camille Lambert, EHPAD Les Tilleuls, 25000 Besançon':
+          'O6 39 98 l2 O5 [NOM_1], [ETABLISSEMENT_1], [ADRESSE_1]',
+      'O6 39 98 l2 O5\nTéléphone : O6 39 98 l2 O5 M. Girard 70000 Vesoul':
+          'O6 39 98 l2 O5\nTéléphone : [TELEPHONE_1] [NOM_1] [ADRESSE_1]',
+      'o639981205 Clinique Saint-Michel, Dr Martin, 39100 Dole':
+          'o639981205 [ETABLISSEMENT_1], Dr [NOM_1], [ADRESSE_1]',
+      'O1 O2 O3 O4 O5 Mme Durand Foyer Les Glycines 25000 Besançon':
+          'O1 O2 O3 O4 O5 [NOM_1] [ETABLISSEMENT_1] [ADRESSE_1]',
+    };
+
+    cas.forEach((entree, attendu) {
+      test(entree.replaceAll('\n', '⏎'), () async {
+        final r = await Ecluse.redact(entree);
+        expect(r.maskedText, attendu);
+        expect(Ecluse.restore(r.maskedText, r.mapping), entree);
+      });
+    });
+  });
 }
