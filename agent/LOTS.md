@@ -52,3 +52,24 @@ VEILLE : non
 AUTRE LOT (ne pas toucher) : tout fichier de `packages/*/lib/` (ta première tâche est une mesure)
 Notes : périmètre de CLAUDE.md règle 7 tenu ; rien n'est livré sur l'image, l'OCR, le LLM ou le NER sans critère GO/STOP du mainteneur.
 COMPTE RENDU SUR : #1114
+
+## AGENT D
+LOT : P2-832, P2-833, P2-834
+VEILLE : non
+AUTRE LOT (ne pas toucher) : A → P2-825, P2-827, P2-831, P2-694 (packages/ecluse_demo/, packages/ecluse_audit/, LIMITES.md) ; B → P2-826, P2-837 (normalisation OCR, téléphone, date) ; C → P2-829 (nom de feuille) ; E → P2-835, P2-830 (nom_minuscules_detector.dart) ; F → P2-836 (état de la feuille de route)
+Notes : domaine = démo montrable et version publiable. Rapports, specs et doc uniquement : aucun code de production. P2-834 attend P2-832.
+COMPTE RENDU SUR : #1114
+
+## AGENT E
+LOT : P2-835, P2-830
+VEILLE : non
+AUTRE LOT (ne pas toucher) : A → P2-825, P2-827, P2-831, P2-694 (packages/ecluse_demo/, packages/ecluse_audit/, LIMITES.md) ; B → P2-826, P2-837 (normalisation OCR, téléphone, date, number_detector.dart) ; C → P2-829 (nom de feuille) ; D → P2-832, P2-833, P2-834 (démo, spec, doc) ; F → P2-836 (état de la feuille de route)
+Notes : domaine = détection, en parallèle de B, sur des fichiers différents. Ne touche pas nom_detector.dart, number_detector.dart, date_detector.dart, phone_detector.dart (fichiers de B). P2-835 passe par la sonde.
+COMPTE RENDU SUR : #1114
+
+## AGENT F
+LOT : P2-836
+VEILLE : non
+AUTRE LOT (ne pas toucher) : A → P2-825, P2-827, P2-831, P2-694 ; B → P2-826, P2-837 ; C → P2-829 ; D → P2-832, P2-833, P2-834 ; E → P2-835, P2-830
+Notes : domaine = feuille de route (ROADMAP.md). Toujours dans l'ordre : mesure, puis spec, puis code. Périmètre CLAUDE.md règle 7 tenu.
+COMPTE RENDU SUR : #1114
