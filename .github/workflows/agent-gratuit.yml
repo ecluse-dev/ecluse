@@ -1,4 +1,4 @@
-﻿name: Agent gratuit (OpenCode)
+name: Agent gratuit (OpenCode)
 
 on:
   schedule:
@@ -20,7 +20,7 @@ jobs:
 
       - uses: dart-lang/setup-dart@v1
         with:
-          sdk: '3.3.0'
+          sdk: stable
 
       - uses: actions/setup-node@v4
         with:
