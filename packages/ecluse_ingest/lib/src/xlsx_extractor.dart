@@ -139,7 +139,7 @@ IngestResult _lis(_Parties parties, int maxCaracteres) {
     final relation = relations[declaree.relation];
     if (relation == null) _introuvable();
     Feuille? feuille;
-    // Feuille de graphique ou de macros : son nom est lu, sa partie signalée.
+    // Feuille de graphique ou de macros : numérotée, sa partie signalée.
     if (relation.type == '${_typeRelation}worksheet') {
       feuille = Feuille.lis(
           parties.xml(_cible(relation, 'xl'), 'worksheet', _espaceTableur),
@@ -147,11 +147,7 @@ IngestResult _lis(_Parties parties, int maxCaracteres) {
           masquee: declaree.masquee);
     }
     if (declaree.masquee) continue;
-    if (sortie.longueur > 0) sortie.ecris('\n');
-    sortie
-      ..ecris('Feuille : ')
-      ..ecris(declaree.nom)
-      ..ecris('\n');
+    contexte.ecrisEnTeteFeuille(sortie);
     if (feuille != null && !feuille.vide) {
       aucuneValeur = false;
       feuille.ecris(sortie);
@@ -166,6 +162,7 @@ IngestResult _lis(_Parties parties, int maxCaracteres) {
       if (aucuneValeur) 'empty',
       ...contexte.avertissements,
       if (contexte.masquees > 0) '$avertContenuMasque:${contexte.masquees}',
+      if (contexte.avertissementNoms case final a?) a,
     ],
   );
 }

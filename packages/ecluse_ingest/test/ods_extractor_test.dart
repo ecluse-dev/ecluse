@@ -15,7 +15,7 @@ import 'zip_test_utils.dart';
 IngestedText _lu(List<int> octets) {
   final r = lisOds(octets);
   expect(r, isA<IngestedText>(), reason: r is IngestRefused ? r.reason : null);
-  return r as IngestedText;
+  return sansAvertNomsDeFeuilles(r as IngestedText);
 }
 
 IngestRefused _refuse(List<int> octets, [String? code]) {
@@ -40,19 +40,19 @@ void main() {
       final r = ingestFile(octets, filename: 'a.ods', formats: formats);
       expect((r as IngestRefused).code, refusFormatNonActive);
     }
-    expect(_lu(octets).text, 'Feuille : F1\nBonjour\n');
+    expect(_lu(octets).text, 'Feuille 1\nBonjour\n');
     expect(_lu(octets).format, IngestFormat.ods);
   });
 
   group('texte rendu', () {
-    test('ordre du classeur, nom de feuille lu, une ligne vide entre deux', () {
+    test('ordre du classeur, feuilles numérotées, une ligne vide entre deux',
+        () {
       final t = _lu(buildStoredZip(partiesOds([
         feuilleOds(ligneOds([texteOds('un')]), nom: 'Suivi & co'),
         feuilleOds('', nom: 'Vide'),
         feuilleOds(ligneOds([texteOds('deux')]), nom: 'Zoé'),
       ].join())));
-      expect(t.text,
-          'Feuille : Suivi & co\nun\n\nFeuille : Vide\n\nFeuille : Zoé\ndeux\n');
+      expect(t.text, 'Feuille 1\nun\n\nFeuille 2\n\nFeuille 3\ndeux\n');
       expect(t.warnings, isEmpty);
     });
 
@@ -68,7 +68,7 @@ void main() {
         ligneOds([videsOds(3), valeurOds('float', '5', '5')]),
         ligneOds([videsOds(16384)], ' table:number-rows-repeated="1000000"'),
       ].join()));
-      expect(t.text, 'Feuille : F1\na\tb\tc\n\td\t\n\n\t\t5\n');
+      expect(t.text, 'Feuille 1\na\tb\tc\n\td\t\n\n\t\t5\n');
       expect(t.warnings, isEmpty);
     });
 
@@ -77,7 +77,7 @@ void main() {
         texteOds('a', ' table:number-columns-repeated="3"'),
         texteOds('b'),
       ], ' table:number-rows-repeated="2"')));
-      expect(t.text, 'Feuille : F1\na\ta\ta\tb\na\ta\ta\tb\n');
+      expect(t.text, 'Feuille 1\na\ta\ta\tb\na\ta\ta\tb\n');
     });
 
     test('groupes et en-têtes répétés à l\'impression : lus', () {
@@ -86,7 +86,7 @@ void main() {
           '<table:table-row-group><table:table-rows>'
           '${ligneOds([texteOds('b')])}</table:table-rows>'
           '</table:table-row-group>'));
-      expect(t.text, 'Feuille : F1\na\nb\n');
+      expect(t.text, 'Feuille 1\na\nb\n');
     });
 
     test('mise en forme dans l\'ordre, paragraphes et tabulation réunis', () {
@@ -101,7 +101,7 @@ void main() {
         texteOds('_x000D_'),
       ])));
       expect(t.text,
-          'Feuille : F1\nOdile Branchu vue le soir x  y\tZoé & éé\t_x000D_\n');
+          'Feuille 1\nOdile Branchu vue le soir x  y\tZoé & éé\t_x000D_\n');
       expect(t.warnings, isEmpty);
     });
 
@@ -120,7 +120,7 @@ void main() {
                   style: 'ta2'),
           styles: '<style:style style:name="ta2" style:family="table">'
               '<style:table-properties table:display="false"/></style:style>')));
-      expect(t.text, 'Feuille : F1\nvu\n');
+      expect(t.text, 'Feuille 1\nvu\n');
       expect(t.warnings, ['contenu_masque_non_lu:2']);
     });
 
@@ -138,7 +138,7 @@ void main() {
             styles: '<style:style style:name="ro0" style:family="table-row">'
                 '<style:table-row-properties style:row-height="0cm"/>'
                 '</style:style>'));
-        expect(t.text, 'Feuille : F1\na\nb\n', reason: l);
+        expect(t.text, 'Feuille 1\na\nb\n', reason: l);
         expect(t.warnings, ['contenu_masque_non_lu:1'], reason: l);
       }
     });
@@ -162,7 +162,7 @@ void main() {
             styles: '<style:style style:name="co0" style:family="table-column">'
                 '<style:table-column-properties style:column-width="0.0in"/>'
                 '</style:style>'));
-        expect(t.text, 'Feuille : F1\na\tc\nd\td\n', reason: c);
+        expect(t.text, 'Feuille 1\na\tc\nd\td\n', reason: c);
         expect(t.warnings, ['contenu_masque_non_lu:2'], reason: c);
       }
     });
@@ -182,7 +182,7 @@ void main() {
         caseOds('<text:p/>',
             ' office:value-type="string" office:string-value="Zeltner"'),
       ])));
-      expect(t.text, 'Feuille : F1\na\n');
+      expect(t.text, 'Feuille 1\na\n');
       expect(t.warnings, ['contenu_masque_non_lu:3']);
     });
 
@@ -198,7 +198,7 @@ void main() {
             '<table:covered-table-cell table:number-columns-repeated="2"/>',
             texteOds('e'),
           ])));
-      expect(t.text, 'Feuille : F1\nTitre\t\td\n\t\te\n');
+      expect(t.text, 'Feuille 1\nTitre\t\td\n\t\te\n');
       expect(t.warnings, ['contenu_masque_non_lu:1']);
     });
   });
@@ -215,7 +215,7 @@ void main() {
             ' table:formula="of:=1/0" office:value-type="string" '
                 'office:string-value=""'),
       ])));
-      expect(t.text, 'Feuille : F1\nok\t2\t\t#DIV/0!\n');
+      expect(t.text, 'Feuille 1\nok\t2\t\t#DIV/0!\n');
       expect(t.warnings, ['formules_non_extraites']);
     });
 
@@ -323,7 +323,7 @@ void main() {
         caseOds('', ' office:value-type="string" office:string-value="Zoé"'),
         caseOds('', ' office:value-type="float" office:value="1.5"'),
       ])));
-      expect(t.text, 'Feuille : F1\n12/03/1950\tZoé\t1,5\n');
+      expect(t.text, 'Feuille 1\n12/03/1950\tZoé\t1,5\n');
       expect(t.warnings, ['formats_non_appliques']);
     });
   });
@@ -409,7 +409,7 @@ void main() {
             feuilleOds('', nom: 'F3'),
         styles: '<style:style style:name="ta2" style:family="table">'
             '<style:table-properties table:display="false"/></style:style>'));
-    final a = ingestXlsx(xlsx) as IngestedText;
+    final a = sansAvertNomsDeFeuilles(ingestXlsx(xlsx) as IngestedText);
     final b = _lu(ods);
     expect(b.text, a.text);
     expect(b.warnings, a.warnings);
@@ -569,7 +569,7 @@ void main() {
         '<text:p>a</text:p><table:table><table:table-row/></table:table>',
       ]) {
         final t = _lu(classeurOds(ligneOds([caseOds(corps)])));
-        expect(t.text, 'Feuille : F1\na\n', reason: corps);
+        expect(t.text, 'Feuille 1\na\n', reason: corps);
         expect(t.warnings, ['ignored_parts'], reason: corps);
       }
     });
@@ -624,7 +624,7 @@ void main() {
           classeurOds('${ligneOds([texteOds('a')])}$xml'),
         ]) {
           final t = _lu(octets);
-          expect(t.text, 'Feuille : F1\na\n');
+          expect(t.text, 'Feuille 1\na\n');
           expect(t.warnings, signale ? ['ignored_parts'] : isEmpty,
               reason: xml);
         }

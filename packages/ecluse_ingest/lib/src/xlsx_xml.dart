@@ -20,6 +20,10 @@ const String avertFormats = 'formats_non_appliques';
 const String avertArrondis = 'nombres_arrondis';
 const String avertPartiesIgnorees = 'ignored_parts';
 
+/// Les noms des feuilles ne sont pas envoyés (P2-829, décision 228) ; suivi du
+/// nombre de feuilles renommées, jamais d'un nom.
+const String avertNomsDeFeuilles = 'noms_de_feuilles_non_transmis';
+
 /// Un nombre de 8 ou 9 chiffres est peut-être un FINESS ou un téléphone dont le
 /// tableur a perdu le zéro de tête (choix D3 ; détection : P2-818).
 const String avertZeroPerdu = 'zeros_de_tete_peut_etre_perdus';
@@ -228,8 +232,9 @@ Map<String, Relation> lisRelations(ElementXml racine) {
 
 // --- Classeur --------------------------------------------------------------
 
-/// Une feuille déclarée par le classeur.
-typedef FeuilleDeclaree = ({String nom, String relation, bool masquee});
+/// Une feuille déclarée par le classeur. Son nom est exigé mais n'est pas
+/// gardé : il n'est jamais écrit (P2-829).
+typedef FeuilleDeclaree = ({String relation, bool masquee});
 
 final class Classeur {
   Classeur._(this.feuilles, this.date1904, this.autreContenu);
@@ -248,11 +253,11 @@ final class Classeur {
     }
     final feuilles = <FeuilleDeclaree>[];
     for (final e in racine.enfant('sheets')?.enfants ?? const <ElementXml>[]) {
-      final nom = e.attributs['name'];
       final relation = e.attributs['r:id'];
-      if (e.nom != 'sheet' || nom == null || relation == null) _illisible();
+      if (e.nom != 'sheet' || e.attributs['name'] == null || relation == null) {
+        _illisible();
+      }
       feuilles.add((
-        nom: texteSurUneLigne(nom),
         relation: relation,
         masquee: (e.attributs['state'] ?? 'visible') != 'visible',
       ));
@@ -356,7 +361,33 @@ final class ContexteTableur {
 
   /// Cellules qui portent une valeur que l'utilisateur ne voit pas (choix D1).
   int masquees = 0;
+
+  /// Feuilles rendues, donc renommées `Feuille 1`, `Feuille 2`…
+  int feuillesRendues = 0;
   final Set<String> avertissements = {};
+
+  /// Écrit l'en-tête de la feuille suivante : son **numéro** dans l'ordre des
+  /// feuilles lues, jamais son nom.
+  ///
+  /// Pourquoi : l'audit P2-828 (`agent/specs/P2-828.md`, § 4) a montré qu'un
+  /// classeur de suivi nomme souvent un onglet d'après une personne, et qu'un
+  /// nom de famille seul y part en clair 170 à 200 fois sur 200, même quand il
+  /// est masqué dans le tableau. L'utilisateur ne prend pas l'onglet pour du
+  /// texte. Perdre le nom (« Janvier », « Synthèse ») vaut mieux que l'envoyer
+  /// (principe 0) ; [avertissementNoms] le dit sans le citer.
+  void ecrisEnTeteFeuille(TexteBorne sortie) {
+    feuillesRendues++;
+    if (sortie.longueur > 0) sortie.ecris('\n');
+    sortie
+      ..ecris('Feuille ')
+      ..ecris('$feuillesRendues')
+      ..ecris('\n');
+  }
+
+  /// Avertissement des noms de feuilles non transmis, ou `null` si aucune
+  /// feuille n'a été rendue.
+  String? get avertissementNoms =>
+      feuillesRendues == 0 ? null : '$avertNomsDeFeuilles:$feuillesRendues';
 }
 
 /// Une ligne lue : numéro, puis `(colonne, texte)` de gauche à droite.

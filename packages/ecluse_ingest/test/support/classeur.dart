@@ -1,3 +1,6 @@
+import 'package:ecluse_ingest/ecluse_ingest.dart';
+import 'package:test/test.dart';
+
 import '../zip_test_utils.dart';
 
 /// Classeurs `.xlsx` fabriqués en mémoire pour les tests (P2-810). Contenus
@@ -97,3 +100,20 @@ String nombre(String ref, String valeur, [int style = 0]) =>
 /// Ligne [r] faite de [cellules].
 String ligne(int r, List<String> cellules, [String attributs = '']) =>
     '<row r="$r"$attributs>${cellules.join()}</row>';
+
+/// P2-829 : vérifie que l'avertissement des noms de feuilles compte bien les
+/// en-têtes `Feuille n` du texte, en dernier, puis le retire : les tests d'un
+/// autre sujet gardent ainsi leurs attentes, et chaque lecture le vérifie.
+IngestedText sansAvertNomsDeFeuilles(IngestedText t) {
+  final n = RegExp(r'^Feuille \d+$', multiLine: true).allMatches(t.text).length;
+  final avert = [
+    for (final a in t.warnings)
+      if (a.startsWith('noms_de_feuilles_non_transmis')) a,
+  ];
+  expect(avert, n == 0 ? isEmpty : ['noms_de_feuilles_non_transmis:$n']);
+  if (n > 0) expect(t.warnings.last, avert.single);
+  return IngestedText(text: t.text, format: t.format, warnings: [
+    for (final a in t.warnings)
+      if (!avert.contains(a)) a
+  ]);
+}
