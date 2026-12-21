@@ -69,7 +69,7 @@ jobs:
               tid = m.group(1).strip()
               status = m.group(4).strip()
               agent = m.group(5).strip()
-              if status != 'a faire': continue
+              if status != 'à faire': continue
               if 'G' not in agent: continue
               print(tid); break
           " || echo "")
