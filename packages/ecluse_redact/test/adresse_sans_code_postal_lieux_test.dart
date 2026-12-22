@@ -89,6 +89,8 @@ void main() {
       ('Au hameau des Buis Solène+Vasperlac@exemple.fr', 'Vasperlac'),
       ('Au lieu-dit Les Granges Marie Vasperlac', 'Vasperlac'),
       ('Au hameau de Jean Vasperlac Brilmon', 'Brilmon'),
+      ('Hameau Paul CHU Martin M. Vasperlac', 'Vasperlac'),
+      ('au lieu-dit CHU M. Vasperlac', 'Vasperlac'),
       ('hameau Les Buis\n87 rue des Mme Lac+Vasperlac@exemple.fr', 'Vasperlac'),
       ('12 rue de la Gare à Jean Vasperlac', 'Vasperlac'),
     ]) {
@@ -104,6 +106,8 @@ void main() {
       ('appartement 06 39 98 41 27', '39 98'),
       ('porte 06.39.98.41.27', '39.98'),
       ('appartement C.Vasperlac@exemple.fr', 'Vasperlac'),
+      ('porte M. Seurdru', 'Seurdru'),
+      ('escalier M. Seurdru', 'Seurdru'),
     ]) {
       test(suite, () async {
         final texte = 'Résidence Les Tilleuls, bât. C, $suite';

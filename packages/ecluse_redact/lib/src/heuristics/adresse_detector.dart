@@ -1064,6 +1064,7 @@ final class AdresseDetector implements EntityDetector {
   /// (« Jean.Dupont@… » : prendre « Jean » laisserait le patronyme en clair)
   /// ni une civilité, qui annonce une personne lue par son détecteur.
   static const String _motPropre = '(?!(?:$_titres|M)$_finDeTitre)'
+      '(?![A-ZÀ-ÖØ-ÞŒ]\\.)'
       "[A-ZÀ-ÖØ-ÞŒ][A-Za-zÀ-ÖØ-öø-ÿœŒ'’-]*"
       "(?![\\wÀ-ÖØ-öø-ÿœŒ'’@+%-]|\\.[\\wÀ-ÿ])";
 
@@ -1129,7 +1130,8 @@ final class AdresseDetector implements EntityDetector {
   /// Lettre ou numéro de bâtiment, jamais le début d'une autre donnée
   /// (téléphone, date, courriel) : l'adresse, plus longue, l'emporterait au
   /// chevauchement et la fin de la donnée resterait en clair.
-  static const String _repere = '(?:[A-Z](?![\\wÀ-ÿ@+%]|\\.[\\wÀ-ÿ])|'
+  static const String _repere = '(?:[A-Z](?![\\wÀ-ÿ@+%]|\\.[\\wÀ-ÿ]|'
+      '\\.?[ \\t\\u00A0\\u202F]*[A-ZÀ-ÖØ-Þ])|'
       '\\d{1,4}(?![\\wÀ-ÿ@+%]|[ \\t\\u00A0\\u202F./-]?\\d))';
 
   /// Une résidence **nommée** précède, sur la même ligne : sans elle,
@@ -1149,6 +1151,20 @@ final class AdresseDetector implements EntityDetector {
   void _ajouteLieuxSansVoie(
       String text, List<DetectedEntity> results, _Retenues claimed) {
     void ajoute(int debut, int fin) {
+      // Une entité voisine qui touche l'empan y entre en entier, comme pour la
+      // voie de P2-521 : « porte M. Durand » ne doit pas laisser « Durand ».
+      // De proche en proche : « CHU M » mène à « M. Durand ».
+      final voisines = _entitesVoisines(text, debut, fin);
+      for (var change = true; change;) {
+        change = false;
+        for (final e in voisines) {
+          if (e.start >= fin || e.end <= debut) continue;
+          if (e.start >= debut && e.end <= fin) continue;
+          if (e.start < debut) debut = e.start;
+          if (e.end > fin) fin = e.end;
+          change = true;
+        }
+      }
       if (claimed.chevauche(debut, fin)) return;
       results.add(DetectedEntity(
         type: EntityType.adresse,
