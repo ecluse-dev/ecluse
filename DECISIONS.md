@@ -2787,3 +2787,9 @@ restent révisables par le mainteneur.
     2. **P2-846** (#1368) fermée et reportée, second verdict bloquant : le gain est un confort de lecture (18 cas sur 28), le coût une donnée qui repasse en clair dans 41 cas construits. P2-858 et P2-874 n'en dépendent plus.
     3. **P2-869** (#1384) entre avec cette décision : la règle « date + âge » ne lit pas les âges écrits en lettres (300 dates sur 300 en clair). Rien n'est corrigé : l'option est désactivée par défaut et masque déjà trop.
     4. **P2-875** (#1381) fusionnée : le texte supprimé et les commentaires d'un `.odt` ne partent plus au LLM.
+
+245. **22 décembre, 10 h 40 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-859, P2-861 ; P2-890 (#1391) et P2-856 (#1392) entrent avec cette décision.
+    1. **NER local** (spec P2-890, § 6) : 1 oui, un corpus de décision indépendant est construit d'abord (P2-892), parce que les corpus actuels donnent une fuite nulle et condamneraient tout modèle ; 2 oui, licence des données écrite exigée pour un GO, pas pour une mesure ; 3 le plafond de 300 Mo reste ; 4 aucune voie d'exécution choisie avant la mesure ; 5 oui, E3-JSI ajouté (P2-893). Le nouveau seuil du critère A sera proposé au mainteneur avant la mesure, et tranché par lui.
+    2. **Agent gratuit, essai sur du code** (P2-876) : le cas demandé était réglé et les tests verts, mais la relecture a trouvé cinq contenus écartés sans avertissement et un classeur désormais refusé à tort. Corrigé par le pilote. Conclusion : pas de tâche de code sans relecture par attaque ; l'agent reste sur la documentation et les mesures.
+    3. **P2-856** : NIR et IBAN dictés abîmés, noms en capitales et codes postaux seuls sont presque tous refermés. Restent d'abord les dates, adresses et e-mails dictés ; seul l'e-mail devient une tâche (P2-894).
+    4. #1389 fermée : doublon de #1381, deux sessions de l'agent C sur la même tâche.

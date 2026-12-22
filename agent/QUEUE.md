@@ -923,12 +923,12 @@ tâches copiées ici sont prises par l'agent.
 | P2-853 | mesure | Sonde « date + âge » rejouée sur `main` : faux positifs par famille depuis #846, familles encore au-dessus de 10 % (`agent/specs/P2-836.md` § 6, fiche 1) (décision 237) | — | fusionnée |
 | P2-854 | spec | Mode « explication » exposé par `Ecluse.redact` (`ReidTrace`) : forme de l'API, voies de fuite (message, `toString`, journal, export AIPD), découpage en tâches, décisions au mainteneur (`agent/specs/P2-836.md` § 6, fiche 3) (décision 237) | — | fusionnée |
 | P2-855 | spec | Données d'effectifs pour les professions hors des quatre listées (infirmiers, kinésithérapeutes, éducateurs) : source publique, licence, millésime, format d'actif, ce qu'on ne peut pas estimer ; aucun téléchargement (`agent/specs/P2-836.md` § 6, fiche 4) (décision 237) | — | fusionnée |
-| P2-856 | mesure | Inventaire des fuites rejoué sur `main` après P2-823, P2-826, P2-835 et P2-837 : `bench/inventaire_fuites.py` et les corpus de `agent/specs/P2-793.md`, même graine ; tableau avant / après par famille, classement des familles restantes, trois fiches `code` proposées (décision 237) | — | à faire |
+| P2-856 | mesure | Inventaire des fuites rejoué sur `main` après P2-823, P2-826, P2-835 et P2-837 : `bench/inventaire_fuites.py` et les corpus de `agent/specs/P2-793.md`, même graine ; tableau avant / après par famille, classement des familles restantes, trois fiches `code` proposées (décision 237) | — | fusionnée |
 | P2-857 | mesure | Coût du masquage « identifiant » des suites de nombres dictés (P2-811) sur des phrases de soin : taux de masquage à tort par famille (glycémie, tension, poids, dosage, numéro de chambre) ; aujourd'hui 49 phrases sur 630 et 337 documents sur 5 600 du témoin (décision 238) | — | fusionnée |
 | P2-858 | mesure | Origine des faux positifs OCR du témoin négatif (21 / 450) et du témoin durci élargi (223 / 5 000) après P2-826, P2-837 et P2-846 : répartition par lettre relue (O, l, I) et par contexte ; aucune correction (décision 238) | — | à faire |
-| P2-859 | doc | Une page « Document scanné ou photographié : ce qu'Écluse fait et ne fait pas », pour un référent RGPD : l'image est refusée ; un texte déjà passé par un OCR est lu, avec les limites mesurées (décision 238) | P2-844 | PR ouverte |
+| P2-859 | doc | Une page « Document scanné ou photographié : ce qu'Écluse fait et ne fait pas », pour un référent RGPD : l'image est refusée ; un texte déjà passé par un OCR est lu, avec les limites mesurées (décision 238) | P2-844 | fusionnée |
 | P2-860 | mesure | Voies de fuite des détecteurs ajoutés depuis P2-828 (P2-826, P2-829, P2-835, P2-837) : messages d'exception, `toString`, journal, export AIPD, réponse de la démo ; valeurs synthétiques repérables, aucune correction (décision 238) | — | fusionnée |
-| P2-861 | code | `ecluse_reid` : le récit d'une évaluation vide n'annonce plus « risque FAIBLE » quand rien n'a été évalué (T2 de `agent/specs/P2-854.md`) (décision 239) | — | PR ouverte |
+| P2-861 | code | `ecluse_reid` : le récit d'une évaluation vide n'annonce plus « risque FAIBLE » quand rien n'a été évalué (T2 de `agent/specs/P2-854.md`) (décision 239) | — | fusionnée |
 | P2-862 | code | `RiskReport.expliquer` : explication du risque exposée par le rapport, sans voie de fuite nouvelle (T1 de `agent/specs/P2-854.md`) (décision 239) | P2-861 | à faire |
 | P2-863 | code | Démo : bouton « Expliquer » dans le panneau de risque, à la demande (T3 de `agent/specs/P2-854.md`) (décision 239) | P2-862 | à faire |
 | P2-864 | doc | Aligner `ROADMAP.md` (puces 4, 15 et 19) sur `agent/specs/P2-836.md` § 2 et `agent/specs/P2-854.md`, et `LIMITES.md` (règle « date + âge ») sur `agent/specs/P2-853.md` § 7 (décision 239) | P2-862 | à faire |
@@ -957,8 +957,13 @@ tâches copiées ici sont prises par l'agent.
 | P2-887 | doc | Agent gratuit : commentaires `///` des membres publics sans documentation de `ecluse_core` (constructeurs, getters, méthodes ; `agent/specs/P2-841.md`), sans changer une ligne de code (décision 243) | — | à faire |
 | P2-888 | mesure | Agent gratuit : liens relatifs et ancres cassés dans les fichiers `.md` du dépôt, liste avec fichier et ligne ; rien n'est corrigé (décision 243) | — | à faire |
 | P2-889 | code | NER local, étape 1 : script de mesure prêt à lancer pour P2-625 (`bench/ner_ouverts/`, GLiNER2-PII et OpenAI Privacy Filter), testé sans réseau avec un faux modèle ; aucune intégration (décision 244) | — | à faire |
-| P2-890 | spec | NER local, étape 1 : fiches des candidats de 2026 (licence des poids et des données, français, taille, ONNX) contre les conditions STOP de `agent/specs/P2-01.md` § 5, et voies d'exécution depuis Dart (décision 244) | — | à faire |
+| P2-890 | spec | NER local, étape 1 : fiches des candidats de 2026 (licence des poids et des données, français, taille, ONNX) contre les conditions STOP de `agent/specs/P2-01.md` § 5, et voies d'exécution depuis Dart (décision 244) | — | fusionnée |
 | P2-891 | mesure | NER local, étape 1 : référence à battre rejouée sur `main` (`Ecluse.redact`, trois corpus flous) et plafond du gain qu'un NER parfait pourrait apporter (décision 244) | — | à faire |
+| P2-892 | mesure | NER local, étape 1 : corpus de décision indépendant, où `Ecluse.redact` laisse encore passer des noms et des adresses ; figé avant toute mesure d'un modèle (T1 de `agent/specs/P2-890.md`) (décision 245) | — | à faire |
+| P2-893 | code | NER local, étape 1 : ajouter `E3-JSI/gliner-multi-pii-domains-v1` à `bench/ner_ouverts/`, et y brancher le corpus de P2-892 (T3 de `agent/specs/P2-890.md`) (décision 245) | P2-889, P2-892 | à faire |
+| P2-894 | code | E-mail dicté sans ponctuation : 48,2 % des caractères en clair, 0 / 80 trouvé (fiche 1 du § 5 de `agent/specs/P2-856.md`) (décision 245) | — | à faire |
+| P2-895 | mesure | Texte sorti d'un OCR : taux en clair des formes montrées par `packages/ecluse_demo/DOCUMENT-SCANNE.md` § 2 (téléphone sans libellé connu, code postal avec « O », SIRET coupé, NIR avec « S », « Mrne ») (décision 245) | — | à faire |
+| P2-896 | code | Démo : le message des parties non lues cite aussi le suivi des modifications ; `LIMITES.md` dit ce qui n'est pas lu dans un `.odt` et un `.docx` depuis P2-875 (décision 245) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5731,3 +5736,29 @@ Agent F. Rapport dans `agent/specs/P2-890.md`, aucun code. Candidats au moins : 
 ### P2-891 (décision 244)
 
 Agent B. Rapport dans `agent/specs/P2-891.md`, rien n'est corrigé. Corpus et scoreur de `bench/ner_predictions.md`, 400 documents par corpus, graine 42. Donner la fuite au caractère de `main` par type (nom, adresse, établissement), et la comparer à la référence de P2-02 et à celle de P2-89. **Question centrale** : le critère A demande 5 points de fuite en moins ; si la fuite restante est déjà proche de 5 points ou en dessous, même un NER parfait échouerait. Le dire, et proposer un critère de remplacement chiffré, sans le décider. Donner aussi la liste des formes de noms encore en clair : c'est elle qu'un NER doit rattraper.
+
+### P2-892 (décision 245)
+
+Agent D, **en premier**. Fichiers autorisés : `bench/generate_corpus_decision_ner.py`, son test, `agent/specs/P2-892.md`. Aucune ligne de `packages/`.
+
+- Pourquoi : sur les corpus flous actuels, `Ecluse.redact` ne laisse plus rien en clair (0 / 1 677 et 0 / 1 082). Aucun modèle ne peut donc y montrer un gain.
+- Écrire d'abord les situations, sans lire les détecteurs ni les listes de prénoms : transmissions, courriers, mails, comptes rendus de réunion, plannings, en santé, médico-social, juridique et RH. Noms et adresses synthétiques variés (prénoms rares ou étrangers, noms composés, nom seul, surnom, ordre inversé), au moins 30 gabarits qui ne reprennent aucun gabarit existant. Un témoin sans donnée personnelle, de même style et de même taille.
+- 400 documents par corpus, graine 42 pour la décision, graine 7 pour le réglage ; format de `bench/ner_predictions.md`.
+- **Ne pas trier** les documents pour ne garder que ceux où Écluse fuit : publier le taux tel qu'il sort. S'il est nul, le dire.
+- **Fini quand** : fuite au caractère d'`Ecluse.redact` par type et par famille, faux positifs sur le témoin, dix exemples synthétiques en clair ; empreinte SHA-256 des corpus écrite dans le rapport. Le corpus ne change plus ensuite.
+
+### P2-893 (décision 245)
+
+Agent F, après P2-889 et P2-892. Fichiers autorisés : `bench/ner_ouverts/`, `bench/requirements-ner.txt`, `bench/test_ner_ouverts.py`. **Fini quand** : les trois modèles se lancent sur les corpus flous et sur celui de P2-892, testés avec un faux modèle sans réseau ; l'empreinte du corpus est vérifiée avant la mesure ; le mode d'emploi reste en dix lignes.
+
+### P2-894 (décision 245)
+
+Agent B. Fichiers prévus et « Fini quand » : fiche 1 du § 5 de `agent/specs/P2-856.md`. Témoins obligatoires : phrases contenant « arobase », « point », « tiret » sans adresse. Passe par la sonde.
+
+### P2-895 (décision 245)
+
+Agent A. Rapport dans `agent/specs/P2-895.md`, rien n'est corrigé. Chemin `Ecluse.redact`, 200 valeurs synthétiques par forme, graine 42, clés calculées ; pour chaque forme, le même texte sans erreur d'OCR comme témoin. Classer par gravité et par vraisemblance ; une fiche `code` proposée pour les deux premières, avec son risque de masquage à tort.
+
+### P2-896 (décision 245)
+
+Agent A. Fichiers prévus : le message de `ignored_parts` dans `packages/ecluse_demo/` et son test ; `LIMITES.md` § 4. **Fini quand** : le message cite notes, commentaires et suivi des modifications ; `LIMITES.md` dit que le texte supprimé, déplacé et les commentaires ne sont pas lus, que le texte inséré l'est, et que le `.docx` n'avertit pas pour le suivi des modifications.
