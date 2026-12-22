@@ -158,14 +158,15 @@ final class MetierPatronymeDetector implements EntityDetector {
           'reference regulateur regulierement relancer relever remarques remettre '
           'renouveler repondre reporter respiratoire revoir rhumatologue rpps '
           'samsung sanatorium sans-fil saturometre scialytique scientifique scope '
-          'secondaire secretariat semestre ses sessad seulement siege signaler '
-          'signature sinon smur socioculturelle soiree sonore spasad specialite '
-          'standard stomatologue superieur superieure suppleant suppleante '
-          'surveiller systematiquement tactile telephone telephoner tensionnel '
-          'toujours toutes toxicologue transferer transmettre tresorerie '
-          'trilingue trimestre ucc uhcd uhr umg uniquement unv urgemment '
-          'urgentiste urologue urps usic usp utep uvp vacataire valider verifier '
-          'video virologue votre vous week-end')
+          'secondaire secretariat semestre ses sessad developpement etablissement '
+          'patrimoine personnel site seulement siege signaler signature sinon '
+          'smur socioculturelle soiree sonore spasad specialite standard '
+          'stomatologue superieur superieure suppleant suppleante surveiller '
+          'systematiquement tactile telephone telephoner tensionnel toujours '
+          'toutes toxicologue transferer transmettre tresorerie trilingue '
+          'trimestre ucc uhcd uhr umg uniquement unv urgemment urgentiste '
+          'urologue urps usic usp utep uvp vacataire valider verifier video '
+          'virologue votre vous week-end')
       .split(' ')
       .toSet();
 
