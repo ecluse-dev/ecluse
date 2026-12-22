@@ -280,6 +280,57 @@ final class AdresseDetector implements EntityDetector {
 
   static final RegExp _codePostalCommuneOnly = RegExp(_codePostalCommune);
 
+  /// Adjectifs qui précèdent un type de voie (P2-925) : « 18 Grande Rue », « 4
+  /// petite rue » restaient en clair, le numéro devant toucher le type.
+  static const _adjectifsDeVoie = [
+    'grande', 'grand', 'petite', 'petit', 'vieille', 'vieux', 'vieil', //
+    'ancienne', 'ancien', 'haute', 'haut', 'basse', 'bas', 'neuve', 'neuf',
+    'nouvelle', 'nouveau',
+  ];
+
+  /// Types de voie qui ont un autre sens courant derrière un adjectif (« 1
+  /// nouvelle place en ESAT », « un petit passage à 8 h », « 3 nouveau cours »).
+  static const _voiesAAutreSens = ['place', 'passage', 'cours'];
+
+  /// Numéro, adjectif, type de voie. Blanc, trait d'union ou apostrophe entre
+  /// les deux derniers (« Grand-Rue », « Grand'Rue »). Un type de
+  /// [_voiesAAutreSens] écrit en minuscules et séparé par un blanc n'est pris que
+  /// devant une ponctuation, une fin de ligne, un chiffre ou un nom à majuscule :
+  /// « 18 grande place depuis mai » reste donc lisible.
+  static final String _numeroAdjectifVoie = () {
+    String majuscule(String t) => '${t[0].toUpperCase()}${_ci(t.substring(1))}';
+    final surs = [
+      for (final t in _voiesSansCodePostal)
+        if (!_voiesAAutreSens.contains(t)) _ci(t),
+    ].join('|');
+    final capitalises = _voiesAAutreSens.map(majuscule).join('|');
+    final tous = _voiesSansCodePostal.map(_ci).join('|');
+    final minuscules = _voiesAAutreSens.map(_ci).join('|');
+    const fin = '(?![\\wÀ-ÿ])';
+    return '(?<![\\wÀ-ÿ])$_numero$_h*(?:,$_h*)?'
+        '(?:${_adjectifsDeVoie.map(_ci).join('|')})'
+        "(?:[-'’](?:$tous)$fin"
+        '|$_h+(?:(?:$surs|$capitalises)$fin'
+        '|(?:$minuscules)$fin'
+        '(?=$_h*(?:[,.;:!?)\\n\\r]|\$|[0-9]|'
+        "(?:(?:de[ \\t]+(?:la[ \\t]+)?|du[ \\t]+|des[ \\t]+|d['’])?)[A-ZÀ-ÖØ-Þ]))))";
+  }();
+
+  /// [_numeroAdjectifVoie] suivi d'un code postal et de sa commune : le
+  /// contexte suffit, le nom de voie peut être en minuscules.
+  static final RegExp _patternAdjectifCp = RegExp(
+    '$_numeroAdjectifVoie(?:$_h+$_nomVoie)??'
+    '$_voieVersCpCommune'
+    '$_codePostalCommune',
+  );
+
+  /// Le même sans code postal ; la suite du nom de voie suit les règles de
+  /// [_patternSansCodePostal].
+  static final RegExp _patternAdjectif = RegExp(
+    '$_numeroAdjectifVoie'
+    '(?:[ \\t-]+(?:$_particuleVoie)*$_motVoie){0,5}',
+  );
+
   /// Types de voie reconnus **sans code postal** (P2-56) : en toutes lettres
   /// ou abréviations d'au moins deux lettres sans autre sens courant. « r »,
   /// « pl », « ch », « all », « sq », « crs », « imp » en sont exclus : après un
@@ -1133,7 +1184,10 @@ final class AdresseDetector implements EntityDetector {
       return null;
     }
 
-    for (final match in _pattern.allMatches(text)) {
+    for (final match in [
+      ..._pattern.allMatches(text),
+      ..._patternAdjectifCp.allMatches(text),
+    ]) {
       if (_looksLikeUnit(match)) continue;
       if (!_communeStartsWithUppercase(match)) continue;
       final exact = _nomExact(text, match, capitales, seul: false);
@@ -1145,6 +1199,11 @@ final class AdresseDetector implements EntityDetector {
       if (start != match.start) {
         end =
             _finAvantDernierCodePostal(text, start, end, codesPostauxRetenus());
+      }
+      // Seule une voie à adjectif (P2-925) peut recouvrir une voie déjà prise.
+      if (match.pattern == _patternAdjectifCp &&
+          claimed.chevauche(start, end)) {
+        continue;
       }
       results.add(
         DetectedEntity(
@@ -1192,6 +1251,8 @@ final class AdresseDetector implements EntityDetector {
     claimed.fige();
     final sansCodePostal = [
       for (final m in _patternSansCodePostal.allMatches(text))
+        (start: m.start, end: m.end, voisines: false),
+      for (final m in _patternAdjectif.allMatches(text))
         (start: m.start, end: m.end, voisines: false),
       for (final m in _patternVoieEtablissement.allMatches(text))
         (
