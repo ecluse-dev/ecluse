@@ -424,7 +424,7 @@ final class EtablissementDetector implements EntityDetector {
     'conseil', 'bureau', 'commission', 'comite', 'coordination', 'equipe',
     'service', 'secteur', 'secretariat', 'accueil', 'cadre', 'medecin',
     'infirmier', 'infirmiere', 'psychologue', 'soignant', 'agent', 'referent',
-    'referente', 'personnel', 'benevole', 'resident', 'residente', 'famille',
+    'referente', 'personnel', 'resident', 'residente', 'famille',
     'patient', 'patiente', 'usager', 'proche', 'aidant', 'aidante', //
     'ville', 'commune', 'mairie', 'departement', 'region', 'etat', //
     'demande', 'dossier', 'bilan', 'projet', 'reunion', 'visite', 'courrier',
