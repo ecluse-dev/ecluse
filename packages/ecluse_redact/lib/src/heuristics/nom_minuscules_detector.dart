@@ -87,6 +87,8 @@ final class NomMinusculesDetector implements EntityDetector {
     if (candidat == null ||
         candidat.length < 3 ||
         _outil(candidat) ||
+        // Sinon la seconde passe masque tous les « c'est » du texte (P2-927).
+        _presentatifs.contains(candidat) ||
         _civilites.contains(candidat) ||
         _qualificatif(candidat)) {
       return null;
@@ -120,6 +122,10 @@ final class NomMinusculesDetector implements EntityDetector {
   static const Set<String> _abregees = {
     'm', 'mme', 'mlle', 'dr', 'pr', 'mgr', 'prof', //
   };
+
+  /// Jamais une partie d'un nom. Pas dans [_motsOutils] : un prénom suivi d'un
+  /// mot outil n'est plus lu comme un couple, donc pourrait rester en clair.
+  static const Set<String> _presentatifs = {"c'est", 'c’est'};
 
   /// Mots outils et verbes très courants : jamais un patronyme ici.
   static const Set<String> _motsOutils = {
@@ -796,7 +802,14 @@ final class NomMinusculesDetector implements EntityDetector {
           _indicesPersonne.contains(mots[i - 1].group(0)!);
     }
 
-    void ajoute(int debut, int fin, double confiance) {
+    void ajoute(int debut, int fin, double confiance, {bool civilite = false}) {
+      // P2-927 : « c'est » reste lisible aux deux bords du masque. Derrière une
+      // civilité, le masque est inchangé.
+      if (!civilite) {
+        if (_presentatifs.contains(mots[debut].group(0))) debut++;
+        if (fin >= debut && _presentatifs.contains(mots[fin].group(0))) fin--;
+        if (fin < debut) return;
+      }
       trouves.add(DetectedEntity(
         type: EntityType.nom,
         start: mots[debut].start,
@@ -859,7 +872,7 @@ final class NomMinusculesDetector implements EntityDetector {
         // (P2-145) : l'inverse. « m. antoine lacombe » et « M. Antoine
         // Lacombe » gardent la même identité : `_nameSegments` écarte la
         // civilité de tête.
-        ajoute(_genre.contains(mot) ? i : i + 1, fin, 0.7);
+        ajoute(_genre.contains(mot) ? i : i + 1, fin, 0.7, civilite: true);
         i = fin + 1;
         continue;
       }

@@ -5,7 +5,10 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-905, P2-874, P2-912, P2-863
+LOT : P2-912, P2-930, P2-931, P2-933, P2-932
+NOTE DU PILOTE (décision 255) : P2-928 et P2-863 sont fusionnées. P2-930 vient de la sonde de #1447 : `packages/ecluse_reid/` ou `packages/ecluse_reference/` est autorisé pour elle.
+NOTE DU PILOTE (décision 254) : P2-928 EN PREMIER : c'est ce que voit un visiteur de la démo.
+NOTE DU PILOTE (décision 252) : P2-862, P2-874 et P2-905 sont fusionnées : P2-863 (bouton « Expliquer ») est débloquée.
 NOTE DU PILOTE (décision 251) : P2-895 et P2-896 sont fusionnées. Dans P2-905, corriger aussi `packages/ecluse_demo/DOCUMENT-SCANNE.md` § 1 : une image dans un `.docx` ou un `.odt` est maintenant signalée.
 NOTE DU PILOTE (décision 250) : tes scripts temporaires vont hors du dépôt. N'efface jamais un dossier versionné pour ranger ; avant chaque push, `git diff --name-status origin/main...HEAD` ne doit montrer aucun « D » que la fiche ne prévoit pas.
 NOTE DU PILOTE (décision 249) : P2-912 ajoutée ; `bench/ETAT.md` est autorisé pour cette tâche.
@@ -20,7 +23,10 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-899, P2-900, P2-894, P2-880, P2-858
+LOT : P2-900, P2-921, P2-940
+NOTE DU PILOTE (décision 255) : P2-899 et P2-894 sont fusionnées : P2-900 est débloquée, P2-921 aussi (P2-913 fusionnée). Le plafond de PR ouvertes est de 16.
+NOTE DU PILOTE (décision 254) : pour toute PR de détection, lance `bench/compare_aleatoire.sh origin/main HEAD` et mets son résultat dans la PR ; chaque mot démasqué est nommé et justifié.
+NOTE DU PILOTE (décision 252) : P2-880 et P2-858 sont fusionnées par le pilote. P2-899 EN PREMIER : fuite la plus ordinaire d'un formulaire.
 NOTE DU PILOTE (décision 250) : tes scripts temporaires vont hors du dépôt. N'efface jamais un dossier versionné pour ranger ; avant chaque push, `git diff --name-status origin/main...HEAD` ne doit montrer aucun « D » que la fiche ne prévoit pas.
 NOTE DU PILOTE (décision 248) : le corpus `bench/generate_corpus_decision_ner.py` est réservé à la décision sur le NER. Ne l'utilise ni pour écrire ni pour régler un détecteur.
 NOTE DU PILOTE (décision 247) : P2-891 est fusionnée ; la fiche que tu proposes devient P2-899, EN PREMIER.
@@ -41,7 +47,10 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-913, P2-911, P2-916, P2-903, P2-885, P2-867
+LOT : P2-911, P2-916, P2-941, P2-867, P2-903, P2-885
+NOTE DU PILOTE (décision 255) : P2-913 est fusionnée. P2-911 : rouvre #1415 sur sa branche, fusionne `main`, rejoue ses cas ; puis P2-885 (#1398) de même. Le plafond de PR ouvertes est de 16.
+NOTE DU PILOTE (décision 254) : pour toute PR de détection, lance `bench/compare_aleatoire.sh origin/main HEAD` et mets son résultat dans la PR ; chaque mot démasqué est nommé et justifié.
+NOTE DU PILOTE (décision 252) : P2-913 est élargie et passe AVANT TOUT : lis sa fiche en entier. #1415 (P2-911) est en reprise après elle.
 NOTE DU PILOTE (décision 251) : P2-897 est fusionnée. #1398 est fermée : P2-913 d'abord, EN PREMIER.
 NOTE DU PILOTE (décision 250) : tes scripts temporaires vont hors du dépôt. N'efface jamais un dossier versionné pour ranger ; avant chaque push, `git diff --name-status origin/main...HEAD` ne doit montrer aucun « D » que la fiche ne prévoit pas.
 NOTE DU PILOTE (décision 249) : REPRISE EN PREMIER de la PR #1398 (P2-885) sur sa branche, premier verdict bloquant. Lis « P2-885, reprise » en bas de QUEUE.md.
@@ -61,7 +70,12 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-917, P2-907, P2-909
+LOT : P2-934, P2-935, P2-925
+NOTE DU PILOTE (décision 255) : P2-927 est fusionnée ; P2-934 et P2-935 viennent de ton rapport. `nom_minuscules_detector.dart` et `name_detector.dart` te sont autorisés pour elles.
+NOTE DU PILOTE (décision 254) : pour toute PR de détection, lance `bench/compare_aleatoire.sh origin/main HEAD` et mets son résultat dans la PR ; chaque mot démasqué est nommé et justifié.
+NOTE DU PILOTE (décision 254) : P2-922 et P2-924 sont fusionnées, très utiles. Tes deux tâches suivantes viennent de ton rapport.
+NOTE DU PILOTE (décision 253) : P2-864, P2-907 et P2-917 sont fusionnées.
+NOTE DU PILOTE (décision 252) : P2-907 et P2-917 sont en attente de sonde ; l'autorisation que tu demandes pour `date_naissance_detector.dart` est donnée. P2-864 t'est transférée.
 NOTE DU PILOTE (décision 251) : P2-910 est fusionnée. P2-917 et P2-907 dans le même détecteur, une PR chacune.
 NOTE DU PILOTE (décision 250) : tes scripts temporaires vont hors du dépôt. N'efface jamais un dossier versionné pour ranger ; avant chaque push, `git diff --name-status origin/main...HEAD` ne doit montrer aucun « D » que la fiche ne prévoit pas.
 NOTE DU PILOTE (décision 248) : P2-892, P2-886 et P2-898 sont faites. P2-892 est un travail très utile : P2-910 refait la même chose pour les autres types.
@@ -78,7 +92,12 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-902, P2-919, P2-901, P2-914, P2-878, P2-879
+LOT : P2-919, P2-938, P2-939
+NOTE DU PILOTE (décision 255) : P2-902, P2-929, P2-920 et P2-879 sont fusionnées. P2-938 et P2-939 viennent de ton rapport.
+NOTE DU PILOTE (décision 254) : pour toute PR de détection, lance `bench/compare_aleatoire.sh origin/main HEAD` et mets son résultat dans la PR ; chaque mot démasqué est nommé et justifié.
+NOTE DU PILOTE (décision 254) : P2-878 et P2-914 sont fusionnées. P2-902 (#1427) reste la reprise à faire EN PREMIER.
+NOTE DU PILOTE (décision 253) : REPRISE EN PREMIER de la PR #1427 (P2-902), premier verdict bloquant : lis « P2-902, reprise » en bas de QUEUE.md. #1432 (P2-914) attend la sonde.
+NOTE DU PILOTE (décision 252) : P2-901 est fusionnée après arbitrage ; P2-920 en réduit le coût.
 NOTE DU PILOTE (décision 251) : P2-877 est fusionnée après arbitrage (P2-914 réduit le coût) ; P2-908 : pas de règle pour l'instant ; P2-873 devient P2-919.
 NOTE DU PILOTE (décision 250) : tes scripts temporaires vont hors du dépôt. N'efface jamais un dossier versionné pour ranger ; avant chaque push, `git diff --name-status origin/main...HEAD` ne doit montrer aucun « D » que la fiche ne prévoit pas.
 NOTE DU PILOTE (décision 248) : P2-908 ajoutée, une mesure.
@@ -92,7 +111,12 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-906, P2-904, P2-862, P2-915, P2-918, P2-864
+LOT : P2-936, P2-937, P2-926, P2-904
+NOTE DU PILOTE (décision 255) : P2-918 et P2-923 sont fusionnées, ta résolution du conflit était la bonne. P2-904 : rouvre #1424 sur sa branche, fusionne `main`, rejoue ses cas.
+NOTE DU PILOTE (décision 254) : pour toute PR de détection, lance `bench/compare_aleatoire.sh origin/main HEAD` et mets son résultat dans la PR ; chaque mot démasqué est nommé et justifié.
+NOTE DU PILOTE (décision 254) : P2-926 ajoutée après P2-918.
+NOTE DU PILOTE (décision 253) : P2-906 et P2-915 sont fusionnées. P2-918 et P2-923 sont prenables tout de suite.
+NOTE DU PILOTE (décision 252) : P2-862 est fusionnée. #1412 attend la sonde. #1424 (P2-904) en reprise après P2-913.
 NOTE DU PILOTE (décision 251) : REPRISE EN PREMIER de la PR #1412 (P2-906), voir « P2-906, reprise » en bas de QUEUE.md : le choix A est pris.
 NOTE DU PILOTE (décision 250) : le critère du NER est tranché par le mainteneur ; la fiche P2-893 est complétée en conséquence.
 NOTE DU PILOTE (décision 250) : tes scripts temporaires vont hors du dépôt. N'efface jamais un dossier versionné pour ranger ; avant chaque push, `git diff --name-status origin/main...HEAD` ne doit montrer aucun « D » que la fiche ne prévoit pas.

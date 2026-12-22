@@ -8,6 +8,8 @@
 /// « rien à masquer » serait un échec silencieux.
 library;
 
+import 'french_first_names.dart';
+
 /// Levée quand un tableau à en-tête de noms est ambigu. Le message donne la
 /// ligne et le motif, jamais le contenu d'une cellule.
 final class TableauAmbiguException implements Exception {
@@ -130,6 +132,22 @@ const _particulesDeNom = {
   'el', 'al', 'di', 'da', 'dos', 'das', 'd', 'l', //
 };
 
+/// Civilités et mentions d'état civil écrites dans une cellule de nom (« Mme
+/// Destrac », « Durand née Petit ») : la première les établissait comme
+/// patronymes et masquait chaque « née » ou « madame » du document (P2-902).
+/// Sans accent. Elles ne sont écartées qu'à côté d'un autre mot qui n'est pas un
+/// prénom : « Veuve » seul, comme « Veuve Paul », reste lu comme un nom.
+const _marqueursDeCivilite = {
+  'nee', 'epouse', 'veuve', 'madame', 'monsieur', 'mme', 'mlle', 'mr', //
+};
+
+/// Parmi les précédents, ceux qui ne sont jamais un nom de famille.
+const _civilitesAbregees = {'mme', 'mlle', 'mr'};
+
+/// « X dit Y », « X alias Y » : écartés seulement **après** un nom qui n'est pas
+/// un prénom ; en tête de cellule, le mot peut être le nom lui-même.
+const _marqueursDeSurnom = {'dit', 'dite', 'alias'};
+
 /// Mots de document qui sont aussi des patronymes de l'INSEE (« Bilan »,
 /// « Courrier », « Dossier »…) : sous un en-tête « Nom » ils sont masqués dans
 /// la cellule, mais n'établissent pas de patronyme, sinon chaque « Le dossier
@@ -159,22 +177,39 @@ final _motDeNom =
 /// premier mot (l'ordre est celui de l'en-tête). Une cellule de plusieurs mots
 /// établit chaque mot qui n'est pas une particule : sur-masquer est accepté, une
 /// fuite non. Les mots écartés par [ecarte] (mots courants, décidés par
-/// l'appelant) n'établissent rien. Ne lève pas : le refus d'un tableau ambigu
-/// reste à [cellulesDeNoms].
+/// l'appelant) n'établissent rien. Une civilité ou une mention d'état civil
+/// voisine d'un nom n'établit rien non plus (P2-902) ; ces mots sont ajoutés en
+/// minuscules à [marqueurs], car l'appelant les garde pour repérer le nom qui
+/// les suit (« Nee Quorvel ») sans les masquer eux-mêmes. Ne lève pas : le refus
+/// d'un tableau ambigu reste à [cellulesDeNoms].
 Set<String> patronymesDeTableau(
   String text, {
   bool Function(String mot)? ecarte,
+  Set<String>? marqueurs,
 }) {
   final sortie = <String>{};
   void ajoute(String valeur, {required bool premierSeulement}) {
     final mots = valeur.split(RegExp(r'[ \t\u00A0\u202F]+'));
-    for (final mot in mots) {
-      if (!_motDeNom.hasMatch(mot)) continue;
+    final noms = mots.where(_motDeNom.hasMatch).toList();
+    var avant = false; // un nom précède dans la cellule
+    bool estPrenom(String m) =>
+        frenchFirstNames.contains(m.toLowerCase()) ||
+        frenchFirstNames.contains(_normalise(m));
+    final aUnAutreNom = noms.any(
+        (m) => !_marqueursDeCivilite.contains(_normalise(m)) && !estPrenom(m));
+    for (final mot in noms) {
       final bas = mot.toLowerCase();
       final cle = _normalise(bas);
       if (_particulesDeNom.contains(cle) || _motsDeDocument.contains(cle)) {
         continue;
       }
+      if ((_civilitesAbregees.contains(cle) && noms.length > 1) ||
+          (aUnAutreNom && _marqueursDeCivilite.contains(cle)) ||
+          (avant && _marqueursDeSurnom.contains(cle))) {
+        marqueurs?.add(bas);
+        continue;
+      }
+      if (!estPrenom(mot)) avant = true;
       if (ecarte != null && ecarte(mot)) continue;
       sortie.add(bas);
       if (premierSeulement) return;

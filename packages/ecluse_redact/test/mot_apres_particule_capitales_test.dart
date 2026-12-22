@@ -43,16 +43,28 @@ void main() {
     }
   });
 
+  // P2-913 : « Paris » et « Elle » sont des prénoms de l'INSEE, et la lecture
+  // « LE FORT Elle » est un candidat de nom (« LE FORT Elle est venue. » est
+  // masqué en entier). Écartée par chevauchement, elle laissait ces mots
+  // lisibles par hasard ; ce qu'elle couvrait reste désormais couvert. Coût
+  // connu, à arbitrer.
+  group('mot lu comme prénom derrière un patronyme à particule : couvert', () {
+    for (final (texte, mot) in const [
+      ('Claire LE FORT Paris est belle.', 'Paris'),
+      ('Claire LE FORT Elle est venue.', 'Elle'),
+    ]) {
+      test(texte, () => masque(texte, mot));
+    }
+  });
+
   group('témoins : ce qui n\'est pas un nom reste lisible', () {
     for (final (texte, mot) in const [
       ('Claire LE FORT Je vais bien.', 'Je'),
       ('Claire LE FORT Bonjour à tous.', 'Bonjour'),
       ('Claire LE FORT Hier soir.', 'Hier'),
-      ('Claire LE FORT Paris est belle.', 'Paris'),
       ('Claire LE FORT Madame est venue.', 'Madame'),
       ('Claire LE FORT Merci beaucoup.', 'Merci'),
       ('Claire LE FORT Pour info.', 'Pour'),
-      ('Claire LE FORT Elle est venue.', 'Elle'),
       // Ni virgule, ni saut de ligne : le mot n'est pas « collé ».
       ('Claire LE FORT, Dupont arrive.', 'Dupont'),
       ('Claire LE FORT\nDupont arrive.', 'Dupont'),

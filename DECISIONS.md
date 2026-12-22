@@ -2826,3 +2826,27 @@ restent révisables par le mainteneur.
     3. **P2-885** (#1398) fermée, second verdict bloquant. La sonde a trouvé la cause, un défaut de `main` : une adresse en minuscules avale le début du courriel voisin. P2-913 passe devant.
     4. **Second corpus indépendant** (P2-910) : téléphones et IBAN 0 % en clair ; 11,6 % au total en écritures ordinaires, surtout des établissements ; 28,0 % en écritures rares. Même réserve que P2-892, et il est réservé lui aussi.
     5. **P2-908** : pas de règle sur le second mot en minuscules pour l'instant. La seule qui tienne ne ferme que la moitié des cas ; à revoir après le verdict sur le NER.
+
+252. **22 décembre, 16 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées en une seule PR pour gagner du temps de CI : P2-858, P2-862 (#1426), P2-874 (#1423), P2-880, P2-901 (#1428), P2-905 (#1422), P2-909 (#1419).
+    1. **Cause commune de trois verdicts bloquants** (#1398, #1412, #1424) : quand deux détections se chevauchent, celle qui est écartée emporte ses caractères, qui sortent en clair. P2-913 devient une règle générale et passe avant tout ; P2-904, P2-911, P2-885 et P2-921 l'attendent.
+    2. **P2-901** : verdict « à arbitrer », aucune régression. « L'infirmière Marchetti » est masqué ; coût accepté pour l'instant, réduit par P2-920.
+    3. **P2-911** (#1415) et **P2-904** (#1424) : premier verdict bloquant, reprises.
+    4. **P2-880** : règle V1 + C1 retenue, P2-921.
+
+253. **22 décembre, 17 h 15 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-906 (#1412), P2-907 (#1425), P2-917 (#1429), P2-864 (#1433) ; P2-915 (#1430) l'était déjà.
+    1. **Contrôle fait par le pilote** à la place de la sonde pour P2-906 et P2-907 : 25 000 phrases composées au hasard (graine 253), `main` contre les quatre branches réunies : aucun caractère démasqué, aucune restauration fausse, 5 911 phrases plus masquées. Ce contrôle ne compte pas les masquages à tort. Il devient un outil versionné (P2-924).
+    2. **P2-917** : verdict « à arbitrer », aucune régression. « La date de naissance » d'un projet est masquée aussi : accepté.
+    3. **P2-902** (#1427) : premier verdict bloquant. Un tableau « Nom ; Dosage » liste des patients : la reconnaissance des tableaux d'objets est abandonnée.
+
+254. **22 décembre, 18 h 10 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-878 (#1435), P2-914 (#1432), P2-922 (#1436), P2-924 (#1438).
+    1. **Dix textes de travail joués dans la démo** (P2-922) : 102 mentions de personnes et 19 identifiants, tous masqués ; 18 lieux ou établissements sur 29 restent en clair, dont 13 communes laissées par choix. Quatre textes montrables tels quels (T03, T05, T06, T07), un avec réserve (T01), cinq à éviter. Dix textes écrits par un agent : ce n'est pas un taux.
+    2. **P2-914** : la première version démasquait le prénom, sur une consigne fautive du pilote ; corrigée. Contrôle du pilote, 25 000 phrases : 362 phrases moins masquées, où seuls « Clôturé », « Né », « Née » et « Âgée » redeviennent lisibles, comme voulu ; aucun nom, aucune restauration fausse.
+    3. **P2-878** : verdict « à arbitrer », aucune régression. « ALLARD Solène » est masqué ; une étiquette en capitales devant un prénom l'est aussi, à réduire par P2-929.
+
+255. **23 décembre, 0 h (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-913 (#1437), P2-928 (#1445), P2-863 (#1447), P2-927 (#1442), P2-923 (#1443), P2-918 (#1441), P2-899 (#1440), P2-894 (#1446), P2-920 (#1449), P2-929 (#1444), P2-879 (#1450), P2-902 (#1427) et P2-888 (agent gratuit).
+    1. **Contrôle du pilote** sur les treize réunies, 25 000 phrases composées au hasard (graine 255) : aucune restauration fausse, 2 872 phrases plus masquées, 376 moins masquées. Tout ce qui redevient lisible est le mot « ALLERGIES », voulu par P2-929, et dans une phrase l'année d'une date dont le jour et le mois étaient déjà en clair. Aucun nom.
+    2. **P2-913** ferme la cause commune des verdicts bloquants des 21 et 22 décembre : un caractère couvert par une détection écartée reste couvert. 75 jeux : 0 document moins masqué, 110 plus masqués, dont 20 à tort (P2-941).
+    3. **Masquages à tort acceptés** (principe 0), tous « à arbitrer » sans régression : P2-899 (« Nom : X » seul masque aussi un produit ou un logiciel), P2-918, P2-923, P2-894, P2-929. Ils entrent dans `LIMITES.md` par P2-933.
+    4. **P2-929** : second verdict bloquant, pour un seul patronyme composé (« SERRES COUSINE »). Le pilote retire « cousine » de la liste et ajoute le test, au lieu de reporter la tâche.
+    5. **P2-930** : la sonde a vu que « Lure » est calculée sur « Luré ». Le risque affiché peut être sous-estimé : à corriger en premier après P2-912.
+    6. **Plafond de PR ouvertes** : 16 pour A, B et C aussi, demandé par le mainteneur.

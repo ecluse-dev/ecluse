@@ -51,16 +51,18 @@ void main() {
   });
 
   group('les 3 faux positifs de la sonde ne sont pas prolongés', () {
-    // Une seule capitale derrière la civilité : pas un nom (deux éléments au
-    // moins). Le texte masqué doit être celui de `main`.
+    // Une seule capitale derrière la civilité : l'adresse ou l'établissement
+    // ne se prolonge pas. Le détecteur de noms, lui, lit « M. Il » (comme dans
+    // « Vu M. Il est sorti. ») : depuis P2-913, ce qu'il couvrait hors de
+    // l'entité gagnante reste couvert.
     const cas = <(String, String)>[
       (
         'Admis à la Clinique M. Il est sorti.',
-        'Admis à la [ETABLISSEMENT_1]. Il est sorti.'
+        'Admis à la [ETABLISSEMENT_1]. [NOM_1] est sorti.'
       ),
       (
         'Il vit 12 rue du M. Ensuite rien.',
-        'Il vit [ADRESSE_1]. Ensuite rien.'
+        'Il vit [ADRESSE_1]. [NOM_1] rien.'
       ),
       (
         'Rendez-vous Clinique Me. Pour info.',
