@@ -3380,7 +3380,7 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   - avec le nom et le prénom dans une même case (« Nom Prénom »), le nom seul repris plus
     loin : **6,5 à 13,5 %** selon le format, inchangé ;
   - après « Solène Allard est venue. » ou « Josiane Allard est venue. » en prose, le nom
-    seul : 27 documents sur 200, ceux de ces deux prénoms pour l'essentiel, inchangé ;
+    seul : 27 des 29 documents portant ces deux prénoms (0 des 171 autres), inchangé ;
   - dans le **document suivant** du même `Dossier` : le patronyme d'un tableau ne sert qu'au
     document qui le porte (10 noms inventés sur 10 en clair) ;
   - « Vasseur » seul après « Dupré-Vasseur » dans le tableau, un nom écrit avec « œ »
