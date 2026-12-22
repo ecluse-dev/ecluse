@@ -59,4 +59,33 @@ void main() {
       });
     }
   });
+
+  // Sonde de la PR #1412 : un nom lié par une espace insécable, à cheval sur la
+  // fin du nom lu, ne doit jamais repartir en clair.
+  group('un nom lié par une insécable reste masqué', () {
+    const cas = {
+      'Sortie du Centre hospitalier de Vaurimont Solène\u00A0Vasseur ce jour.':
+          ['Solène', 'Vasseur'],
+      'Sortie du Centre hospitalier de Solène \u00A0Vasseur ce jour.': [
+        'Solène',
+        'Vasseur'
+      ],
+      'Sortie du Centre hospitalier de Djibril\u202FVasseur ce jour.': [
+        'Djibril',
+        'Vasseur'
+      ],
+      'Admission au Centre hospitalier de Saint\u00A0Ornel prévue lundi.': [
+        'Ornel'
+      ],
+    };
+    cas.forEach((texte, noms) {
+      test(texte, () async {
+        final r = await Ecluse.redact(texte);
+        for (final nom in noms) {
+          expect(r.maskedText, isNot(contains(nom)));
+        }
+        expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+      });
+    });
+  });
 }

@@ -267,6 +267,12 @@ final class EtablissementDetector implements EntityDetector {
     return _communesUnMot.contains(mot.toLowerCase()) || _estNomPropre(mot);
   }
 
+  /// Ce qui peut suivre le nom lu : la fin, une ponctuation, une fin de ligne,
+  /// une parenthèse, ou une espace ordinaire suivie d'une minuscule ou d'un
+  /// chiffre.
+  static final RegExp _finSure =
+      RegExp(r'[ \t]*(?:$|[.,;:!?()\]»"”\r\n])|[ \t]+[a-zà-ÿ0-9]');
+
   /// Lectures de [_patternCentreHospitalier] qui n'ajoutent rien à [deja] et ne
   /// commencent pas dans un nom de voie (l'adresse garde la main). Règle qui
   /// AJOUTE du masquage. Ne lit que la forme, jamais n'imprime la valeur.
@@ -277,15 +283,20 @@ final class EtablissementDetector implements EntityDetector {
         continue;
       }
       if (_commenceDansUneVoie(text, match)) continue;
-      final mots = match.group(1)!.split(RegExp('[ \\t]+'));
+      // Lu seulement devant une fin sûre : autre chose peut ouvrir un nom que
+      // la lecture couperait (sonde de #1412).
+      if (_finSure.matchAsPrefix(text, match.end) == null) continue;
+      final nom = match.group(1)!;
+      final fin = match.end;
+      final mots = nom.split(RegExp('[ \\t]+'));
       if (!mots.any((m) => m[0] != m[0].toLowerCase() && _nommeUnCentre(m))) {
         continue;
       }
       yield DetectedEntity(
         type: EntityType.etablissement,
         start: match.start,
-        end: match.end,
-        value: match.group(0)!,
+        end: fin,
+        value: text.substring(match.start, fin),
         confidence: 0.7,
       );
     }
