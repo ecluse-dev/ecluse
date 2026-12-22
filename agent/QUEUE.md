@@ -905,25 +905,29 @@ tâches copiées ici sont prises par l'agent.
 | P2-835 | code | Nom de deux mots en minuscules ou capitales derrière un verbe (« contacter vasseur perrot », famille F3 : 16 / 400, 4,0 % sur `main`, `agent/specs/P2-793.md` § 2) masqué ; remplace P2-687, dont la dépendance P2-686 n'a plus d'objet (décision 231) | P2-793 | fusionnée |
 | P2-836 | mesure | État de la feuille de route : pour chaque ligne des phases 1 et 2 de ROADMAP.md, dire fait / partiel / absent sur `main`, avec la preuve (fichier, test ou commande exécutée) ; proposer les cinq prochaines fiches, ordonnées, de type mesure ou spec d'abord (décision 231) | P2-793 | fusionnée |
 | P2-837 | code | FINESS, RPPS ou SIREN à clé juste lu avec une lettre d'OCR et sans libellé : masqué avec l'avertissement « à vérifier » (option W de `agent/specs/P2-824.md`, choix D1 W, D2 A, D3 A pris par le pilote, décision 231) | P2-826 | fusionnée |
-| P2-838 | doc | README de `packages/ecluse_core/` : ce que fait le paquet, comment l'installer (`dart pub add`), un exemple minimal d'utilisation de `Ecluse.redact` et `Ecluse.restore`, la liste des détecteurs livrés et un renvoi vers `LIMITES.md` (décision 234, essai agent gratuit) | — | PR ouverte |
-| P2-839 | doc | README de `packages/ecluse_ingest/` : ce que fait le paquet, formats acceptés (texte, PDF, docx, odt, xlsx, ods), comment l'appeler, un exemple avec `IngestResult`, les motifs de refus possibles et un renvoi vers `LIMITES.md` § 4 (décision 234, essai agent gratuit) | — | PR ouverte |
+| P2-838 | doc | README de `packages/ecluse_core/` : ce que fait le paquet, comment l'installer (`dart pub add`), un exemple minimal d'utilisation de `Ecluse.redact` et `Ecluse.restore`, la liste des détecteurs livrés et un renvoi vers `LIMITES.md` (décision 234, essai agent gratuit) | — | fusionnée |
+| P2-839 | doc | README de `packages/ecluse_ingest/` : ce que fait le paquet, formats acceptés (texte, PDF, docx, odt, xlsx, ods), comment l'appeler, un exemple avec `IngestResult`, les motifs de refus possibles et un renvoi vers `LIMITES.md` § 4 (décision 234, essai agent gratuit) | — | fusionnée |
 | P2-840 | mesure | Vérifier que `dart pub publish --dry-run` passe sur chaque paquet de `packages/` ; lister chaque erreur ou avertissement, classer par paquet, et dire ce qui manque pour une publication réelle (décision 234, essai agent gratuit) | — | PR ouverte |
 | P2-841 | mesure | Lancer `dart doc` sur `packages/ecluse_core/` et `packages/ecluse_redact/` ; mesurer le nombre de symboles publics sans commentaire de doc (`///`), lister les 10 premiers par paquet, et dire le pourcentage couvert (décision 234, essai agent gratuit) | — | à faire |
 | P2-842 | spec | Spec d'un CHANGELOG.md unifié pour le dépôt : convention de nommage des versions (semver), rubriques (Ajouté, Corrigé, Supprimé), entrées à rédiger pour les 10 dernières PR fusionnées à titre d'exemple, et emplacement du fichier (décision 234, essai agent gratuit) | — | à faire |
-| P2-843 | code | Démo : pour un texte issu d'un tableur, colonnes alignées dans la zone de texte et les panneaux (police à chasse fixe, `tab-size`) ; une phrase sous le panneau 2 dit que le suffixe d'un jeton est un compteur par type, pas un numéro de personne (défauts 2 et 3 de `agent/specs/P2-832.md`) (décision 237) | — | à faire |
+| P2-843 | code | Démo : pour un texte issu d'un tableur, colonnes alignées dans la zone de texte et les panneaux (police à chasse fixe, `tab-size`) ; une phrase sous le panneau 2 dit que le suffixe d'un jeton est un compteur par type, pas un numéro de personne (défauts 2 et 3 de `agent/specs/P2-832.md`) (décision 237) | — | PR ouverte |
 | P2-844 | doc | LIMITES.md : trois coûts acceptés à écrire. (1) un nom masqué sous un en-tête de tableau ne rattrape pas ses autres mentions, 94 % en clair (`agent/specs/P2-830.md` § 6, texte proposé) ; (2) « Il » et « l' » masqués en trop après un numéro étranger ou une date sans année (sonde de #1327) ; (3) séries de mesures de soin et listes de chambres lues avec une lettre d'OCR masquées en partie comme FINESS, et « Annexe III 988 440 » sans OCR (sonde de #1342) (décision 237) | — | à faire |
 | P2-845 | code | Un nom masqué sous un en-tête de tableau (« Nom », « Nom Prénom ») établit son patronyme pour le rattrapage : « Vu Allard hier. » plus loin est masqué (188 / 200 en clair sur `main`, `agent/specs/P2-830.md`) (décision 237) | — | à faire |
 | P2-846 | code | Sur-masquage après P2-826 et P2-837 : « Il » et « l' » (mots faits de lettres relues) ne prolongent plus un numéro ou une date ; une série de mesures ou de numéros de chambre (au moins quatre nombres de trois chiffres à la suite) n'est plus lue comme un identifiant sans libellé (sondes de #1327 et #1342) (décision 237) | — | à faire |
 | P2-847 | mesure | Pourquoi « Solène Allard » et « Josiane Allard » n'établissent pas le patronyme (13 / 14 et 14 / 15 en clair) quand 14 autres prénoms donnent 0 / 150 (`agent/specs/P2-830.md` § 3) : cause dans le code, nombre de prénoms INSEE touchés, fiche `code` proposée (décision 237) | — | à faire |
 | P2-848 | mesure | Fichier vide ou fait de blancs, dans chaque format (`.txt`, `.md`, `.pdf`, `.docx`, `.odt`, `.xlsx`, `.ods`) : résultat d'`ingestFile` et message de la démo ; recommandation garder, refuser ou avertir au regard de la règle 4 (`agent/specs/P2-836.md` § 6, fiche 2) (décision 237) | — | à faire |
 | P2-849 | mesure | Audit de fuites des sorties de la démo non essayées par P2-832 : récapitulatif AIPD téléchargé, dossier de preuve, interrupteur « Vérifier avant d'envoyer », glisser-déposer, texte de 400 000 caractères ; aucune valeur d'origine dans un fichier téléchargé, un message ou le journal (décision 237) | — | à faire |
-| P2-850 | doc | README des paquets `ecluse_audit`, `ecluse_reference` et `ecluse_reid` : à quoi sert le paquet, un exemple exécuté, renvoi à `LIMITES.md` (T2 de `agent/specs/P2-833.md`, sans `ecluse_ingest`, réservé à P2-839) (décision 237) | — | à faire |
+| P2-850 | doc | README des paquets `ecluse_audit`, `ecluse_reference` et `ecluse_reid` : à quoi sert le paquet, un exemple exécuté, renvoi à `LIMITES.md` (T2 de `agent/specs/P2-833.md`, sans `ecluse_ingest`, réservé à P2-839) (décision 237) | — | PR ouverte |
 | P2-851 | code | Dossier `example/` exécuté et testé pour `ecluse_redact` : un exemple `redact` puis `restore`, un test qui le lance et vérifie la sortie (T5 de `agent/specs/P2-833.md`, moitié `redact`) (décision 237) | — | à faire |
 | P2-852 | code | Essai du remplacement des dépendances `path:` par des versions (`^0.1.0`) en gardant `melos bootstrap`, `format`, `analyze` et `test` verts ; si c'est impossible, PR « bloqué, voici pourquoi » (T4 de `agent/specs/P2-833.md`) ; aucune dépendance ajoutée, rien n'est publié (décision 237) | — | à faire |
 | P2-853 | mesure | Sonde « date + âge » rejouée sur `main` : faux positifs par famille depuis #846, familles encore au-dessus de 10 % (`agent/specs/P2-836.md` § 6, fiche 1) (décision 237) | — | à faire |
 | P2-854 | spec | Mode « explication » exposé par `Ecluse.redact` (`ReidTrace`) : forme de l'API, voies de fuite (message, `toString`, journal, export AIPD), découpage en tâches, décisions au mainteneur (`agent/specs/P2-836.md` § 6, fiche 3) (décision 237) | — | à faire |
 | P2-855 | spec | Données d'effectifs pour les professions hors des quatre listées (infirmiers, kinésithérapeutes, éducateurs) : source publique, licence, millésime, format d'actif, ce qu'on ne peut pas estimer ; aucun téléchargement (`agent/specs/P2-836.md` § 6, fiche 4) (décision 237) | — | à faire |
 | P2-856 | mesure | Inventaire des fuites rejoué sur `main` après P2-823, P2-826, P2-835 et P2-837 : `bench/inventaire_fuites.py` et les corpus de `agent/specs/P2-793.md`, même graine ; tableau avant / après par famille, classement des familles restantes, trois fiches `code` proposées (décision 237) | — | à faire |
+| P2-857 | mesure | Coût du masquage « identifiant » des suites de nombres dictés (P2-811) sur des phrases de soin : taux de masquage à tort par famille (glycémie, tension, poids, dosage, numéro de chambre) ; aujourd'hui 49 phrases sur 630 et 337 documents sur 5 600 du témoin (décision 238) | — | à faire |
+| P2-858 | mesure | Origine des faux positifs OCR du témoin négatif (21 / 450) et du témoin durci élargi (223 / 5 000) après P2-826, P2-837 et P2-846 : répartition par lettre relue (O, l, I) et par contexte ; aucune correction (décision 238) | P2-846 | à faire |
+| P2-859 | doc | Une page « Document scanné ou photographié : ce qu'Écluse fait et ne fait pas », pour un référent RGPD : l'image est refusée ; un texte déjà passé par un OCR est lu, avec les limites mesurées (décision 238) | P2-844 | à faire |
+| P2-860 | mesure | Voies de fuite des détecteurs ajoutés depuis P2-828 (P2-826, P2-829, P2-835, P2-837) : messages d'exception, `toString`, journal, export AIPD, réponse de la démo ; valeurs synthétiques repérables, aucune correction (décision 238) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5538,3 +5542,19 @@ Agent F, après P2-854. Spec dans `agent/specs/P2-855.md`. Aucun fichier de donn
 ### P2-856 (décision 237)
 
 Agent B, après P2-846. Rapport dans `agent/specs/P2-856.md` ; scripts lancés, non modifiés ; chemin mesuré (`Ecluse.redact`), commande et graine pour chaque chiffre. Rien n'est corrigé.
+
+### P2-857 (décision 238)
+
+Agent A. Rapport dans `agent/specs/P2-857.md` ; script `bench/analyse_nombres_soin.py` et témoin synthétique à graine fixe, au moins 200 phrases par famille ; chemin mesuré : `Ecluse.redact`. Rien dans `packages/`. Fini quand : un taux par famille, et la liste des formes en cause.
+
+### P2-858 (décision 238)
+
+Agent B, après la fusion de P2-846. Rapport dans `agent/specs/P2-858.md` ; script `bench/analyse_faux_positifs_ocr.py`, corpus existants non modifiés. Rien dans `packages/`.
+
+### P2-859 (décision 238)
+
+Agent A, après P2-844. Fichier prévu : `packages/ecluse_demo/DOCUMENT-SCANNE.md`. Chaque chiffre dit quel chemin il mesure et renvoie à `LIMITES.md` ; aucune promesse sur l'image, qui reste hors périmètre (règle 7) ; aucun nom de prospect ni allusion à un entretien.
+
+### P2-860 (décision 238)
+
+Agent C, après P2-849. Rapport dans `agent/specs/P2-860.md`. Chaque voie est exécutée, pas seulement lue ; une fiche `code` proposée par défaut trouvé.
