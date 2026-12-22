@@ -4515,12 +4515,24 @@ n'est pas retenue.
 
 **Date de référence et règle « date + âge » (P2-474 #832, P2-475 et P2-488 #846).** Voir le détail en
 [5.2.5](#525-variantes-décriture--noms-dates-civilités-voies-cedex). En bref : **par défaut, désactivée** ; sans
-`dateDeReference`, 71,5 % des dates de naissance implicites de P2-470 (143 sur 200) partent en clair dans
-`Ecluse.redact`, la démo et le sas ; avec l'option, 50 % (100 sur 200). Quand elle est active, elle laisse en clair une date
-et un âge sans personne désignée (« Le 14/03/1958, 68 ans »), un nom inconnu du détecteur de noms (sauf « Nom - D - N ans »
-en tête de phrase et « Le résident (D) a N ans », masqués depuis P2-509), une personne
-sur une autre ligne, l'année sur deux chiffres, l'âge en lettres ou en mois. Elle n'est pas active par défaut
-parce que la sonde de #846 mesure plus de 10 % de faux positifs dans sept familles de témoins.
+`dateDeReference`, 71,5 % des dates de naissance implicites de P2-470 (143 sur 200) partent en clair par `Ecluse.redact`, la démo et le
+sas ; avec l'option, 0 % (0 sur 200) depuis P2-509. Ce 0 vaut pour les quatre gabarits de ce corpus seulement : sur
+les variantes, avec l'option, la date reste en clair quand l'âge est écrit en toutes lettres (73 sur 100), quand
+l'année a deux chiffres (74 sur 100) et quand l'âge ne concorde pas (+ 2 ans : 67 sur 100 ; − 3 ans : 76 sur 100 ;
+ces deux derniers cas sont voulus). Elle laisse aussi en clair une date et un âge sans personne désignée
+(« Le 14/03/1958, 68 ans »), un nom inconnu du détecteur de noms (sauf « Nom - D - N ans » en tête de phrase et « Le
+résident (D) a N ans ») et une personne sur une autre ligne. Elle n'est pas active par défaut parce qu'elle masque à
+tort : sur 226 témoins écrits pour P2-853, 147 dates (65,0 %) sont masquées avec l'option et pas sans, **12 familles
+sur 13 au-dessus de 10 %** (seule « point-virgule » est à 0 %). Ces témoins ont un âge toujours cohérent avec la date,
+le cas le plus défavorable : ce n'est pas une fréquence d'usage. Sur les quatre familles non-naissances de P2-470 :
+0 sur 200 chacune.
+
+Rejoué le 22 décembre 2026 (P2-864, `main` `6e4ac1d`), graine 42, date de référence 31/12/2026, chemin démo et sas :
+`bench/generate_corpus_dates_sans_naissance.py --n 200 --seed 42`, puis `bench/mesure_date_age_option.dart` et
+`bench/score_date_age_option.py` (`Ecluse.redact` sans option : `bench/mesure_dates_sans_naissance.dart`) ;
+`bench/mesure_date_age_variantes.py generer --n 100 --seed 42`, puis le même
+script Dart et `scorer`. Témoins : annexes A et B de `agent/specs/P2-853.md` (`Ecluse.redact`, référence
+9 décembre 2026, aucun tirage).
 
 **PDF à polices Type3 (P2-466 #834).** Le refus `imbrication_excessive` (plus de huit niveaux de formulaires, motifs
 ou procédures de glyphe) est décrit au [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest). **Sur-refus corrigé par
