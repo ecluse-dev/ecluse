@@ -53,6 +53,26 @@ void main() {
     });
   }
 
+  // Deux paires partagent un mot : rendues entières, la résolution des
+  // chevauchements n'en gardait qu'une et « Allard », masqué avant P2-877,
+  // repartait en clair. Derrière une civilité, même exigence.
+  for (final texte in [
+    'Vu Josiane Santé Allard.',
+    'Patient France Santé Allard.',
+    'Dr Solène Vallée Josiane Santé Allard.',
+  ]) {
+    test('aucun mot masqué avant ne repasse en clair : $texte', () async {
+      final r = await Ecluse.redact(texte);
+      expect(r.maskedText, isNot(contains('Allard')));
+      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+    });
+  }
+
+  test('positions : la paire en « -é » ne rend que ce qu\'elle ajoute',
+      () async {
+    expect(await noms('Vu Josiane Santé Allard.'), ['Josiane', 'Santé Allard']);
+  });
+
   test('aucune forme de la liste n\'est un patronyme du fichier de l\'INSEE',
       () {
     String plie(String s) =>

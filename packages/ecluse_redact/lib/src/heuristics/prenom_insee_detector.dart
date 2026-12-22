@@ -248,7 +248,8 @@ final class PrenomInseeDetector implements EntityDetector {
 
   @override
   List<DetectedEntity> detect(String text) {
-    final sortie = <DetectedEntity>[];
+    final paires = <DetectedEntity>[];
+    final enE = <DetectedEntity>[];
     for (final m in _motif.allMatches(text)) {
       final prenom = m.group(1)!;
       final patronyme = m.group(3)!;
@@ -262,17 +263,63 @@ final class PrenomInseeDetector implements EntityDetector {
       final debut = motsEtiquette.contains(_plie(prenom))
           ? fin - patronyme.length
           : m.start;
-      sortie.add(DetectedEntity(
+      (_finEnE.hasMatch(patronyme.toLowerCase()) ? enE : paires)
+          .add(_nom(text, debut, fin));
+    }
+    final sortie = enE.isEmpty ? paires : _completees(text, paires, enE);
+    if (sortie.isNotEmpty) signalePrenomsInsee();
+    return sortie;
+  }
+
+  /// Ajoute à [paires] (rendues telles quelles) ce que les paires à patronyme
+  /// en « -é » ([enE], P2-877) couvrent **en plus**.
+  ///
+  /// Pourquoi ne pas les rendre entières : dans « Josiane Santé Allard »,
+  /// « Josiane Santé » chevauche « Santé Allard », la résolution des
+  /// chevauchements n'en garderait qu'une et « Allard », masqué jusque-là,
+  /// repartirait en clair. Les deux listes sont dans l'ordre du texte, débuts
+  /// et fins croissants : un seul parcours suffit.
+  List<DetectedEntity> _completees(
+      String text, List<DetectedEntity> paires, List<DetectedEntity> enE) {
+    final sortie = [...paires];
+    var i = 0;
+    var couvert = 0;
+    void ajoute(int debut, int fin) {
+      while (debut < fin && _espaces.contains(text[debut])) {
+        debut++;
+      }
+      while (debut < fin && _espaces.contains(text[fin - 1])) {
+        fin--;
+      }
+      if (debut < fin) sortie.add(_nom(text, debut, fin));
+    }
+
+    for (final paire in enE) {
+      var debut = paire.start > couvert ? paire.start : couvert;
+      while (i < paires.length && paires[i].end <= debut) {
+        i++;
+      }
+      for (var j = i; j < paires.length && paires[j].start < paire.end; j++) {
+        ajoute(debut, paires[j].start);
+        if (paires[j].end > debut) debut = paires[j].end;
+      }
+      ajoute(debut, paire.end);
+      couvert = paire.end;
+    }
+    return sortie..sort((a, b) => a.start - b.start);
+  }
+
+  static const String _espaces = ' \t\u00A0';
+
+  static final RegExp _finEnE = RegExp(r'(?:ée|ées|é|és)$');
+
+  static DetectedEntity _nom(String text, int debut, int fin) => DetectedEntity(
         type: EntityType.nom,
         start: debut,
         end: fin,
         value: text.substring(debut, fin),
         confidence: 0.6,
-      ));
-    }
-    if (sortie.isNotEmpty) signalePrenomsInsee();
-    return sortie;
-  }
+      );
 
   bool _prenomRetenu(String mot) {
     final bas = mot.toLowerCase();
