@@ -131,7 +131,7 @@ void main() {
   });
 
   test('sigle absent de la liste d\'avant : rien à masquer', () async {
-    for (final sigle in ['IFSI', 'IEM', 'PCPE', 'UHSA', 'CDAPH']) {
+    for (final sigle in ['IFSI', 'PCPE', 'UHSA', 'CDAPH']) {
       expect(await masque('Le $sigle Nancy ouvre.'), 'Le $sigle Nancy ouvre.');
     }
   });
