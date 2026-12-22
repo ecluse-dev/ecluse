@@ -905,11 +905,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-835 | code | Nom de deux mots en minuscules ou capitales derrière un verbe (« contacter vasseur perrot », famille F3 : 16 / 400, 4,0 % sur `main`, `agent/specs/P2-793.md` § 2) masqué ; remplace P2-687, dont la dépendance P2-686 n'a plus d'objet (décision 231) | P2-793 | PR ouverte |
 | P2-836 | mesure | État de la feuille de route : pour chaque ligne des phases 1 et 2 de ROADMAP.md, dire fait / partiel / absent sur `main`, avec la preuve (fichier, test ou commande exécutée) ; proposer les cinq prochaines fiches, ordonnées, de type mesure ou spec d'abord (décision 231) | P2-793 | PR ouverte |
 | P2-837 | code | FINESS, RPPS ou SIREN à clé juste lu avec une lettre d'OCR et sans libellé : masqué avec l'avertissement « à vérifier » (option W de `agent/specs/P2-824.md`, choix D1 W, D2 A, D3 A pris par le pilote, décision 231) | P2-826 | PR ouverte |
-| P2-838 | doc | README de `packages/ecluse_core/` : ce que fait le paquet, comment l'installer (`dart pub add`), un exemple minimal d'utilisation de `Ecluse.redact` et `Ecluse.restore`, la liste des détecteurs livrés et un renvoi vers `LIMITES.md` (décision 234, essai agent gratuit) | — | à faire | G |
-| P2-839 | doc | README de `packages/ecluse_ingest/` : ce que fait le paquet, formats acceptés (texte, PDF, docx, odt, xlsx, ods), comment l'appeler, un exemple avec `IngestResult`, les motifs de refus possibles et un renvoi vers `LIMITES.md` § 4 (décision 234, essai agent gratuit) | — | à faire | G |
-| P2-840 | mesure | Vérifier que `dart pub publish --dry-run` passe sur chaque paquet de `packages/` ; lister chaque erreur ou avertissement, classer par paquet, et dire ce qui manque pour une publication réelle (décision 234, essai agent gratuit) | — | à faire | G |
-| P2-841 | mesure | Lancer `dart doc` sur `packages/ecluse_core/` et `packages/ecluse_redact/` ; mesurer le nombre de symboles publics sans commentaire de doc (`///`), lister les 10 premiers par paquet, et dire le pourcentage couvert (décision 234, essai agent gratuit) | — | à faire | G |
-| P2-842 | spec | Spec d'un CHANGELOG.md unifié pour le dépôt : convention de nommage des versions (semver), rubriques (Ajouté, Corrigé, Supprimé), entrées à rédiger pour les 10 dernières PR fusionnées à titre d'exemple, et emplacement du fichier (décision 234, essai agent gratuit) | — | à faire | G |
+| P2-838 | doc | README de `packages/ecluse_core/` : ce que fait le paquet, comment l'installer (`dart pub add`), un exemple minimal d'utilisation de `Ecluse.redact` et `Ecluse.restore`, la liste des détecteurs livrés et un renvoi vers `LIMITES.md` (décision 234, essai agent gratuit) | — | à faire |
+| P2-839 | doc | README de `packages/ecluse_ingest/` : ce que fait le paquet, formats acceptés (texte, PDF, docx, odt, xlsx, ods), comment l'appeler, un exemple avec `IngestResult`, les motifs de refus possibles et un renvoi vers `LIMITES.md` § 4 (décision 234, essai agent gratuit) | — | à faire |
+| P2-840 | mesure | Vérifier que `dart pub publish --dry-run` passe sur chaque paquet de `packages/` ; lister chaque erreur ou avertissement, classer par paquet, et dire ce qui manque pour une publication réelle (décision 234, essai agent gratuit) | — | à faire |
+| P2-841 | mesure | Lancer `dart doc` sur `packages/ecluse_core/` et `packages/ecluse_redact/` ; mesurer le nombre de symboles publics sans commentaire de doc (`///`), lister les 10 premiers par paquet, et dire le pourcentage couvert (décision 234, essai agent gratuit) | — | à faire |
+| P2-842 | spec | Spec d'un CHANGELOG.md unifié pour le dépôt : convention de nommage des versions (semver), rubriques (Ajouté, Corrigé, Supprimé), entrées à rédiger pour les 10 dernières PR fusionnées à titre d'exemple, et emplacement du fichier (décision 234, essai agent gratuit) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5435,12 +5435,36 @@ Pour les trois : `packages/ecluse_ingest/lib/src/pdf/`, tests sans horloge (comp
 - P2-837 (agent B, après P2-826) : § 7 de `agent/specs/P2-824.md` fait foi. Fini quand : 0 / 720 en clair, 0 / 3 600 avec voisins ; masquages à tort mesurés sur les témoins de la spec et écrits dans la PR ; les numéros dictés sans libellé restent hors périmètre (D3 A). Passe par la sonde.
 
 
-### P2-838 à P2-842 (décision 234, essai agent gratuit)
+### Essai de l'agent gratuit, P2-838 à P2-842 (décisions 234 et 236)
 
-Cinq tâches confiées à un agent OpenCode gratuit (GitHub Actions + modèle gratuit intégré). Critère GO : ≥ 3 sur 5 fusionnées sans retouche majeure. Critère STOP : < 3 sur 5.
+Cinq tâches confiées à un agent OpenCode gratuit (GitHub Actions + modèle gratuit intégré). Critère GO : ≥ 3 sur 5 fusionnées sans retouche majeure. Critère STOP : < 3 sur 5. Premier passage sur P2-838 (#1349, fermée) : à retoucher, donc recommencé.
 
-- P2-838 (agent G) : `packages/ecluse_core/README.md` (fichier à créer). Lire le code source de `packages/ecluse_core/lib/` pour comprendre les exports publics, les détecteurs livrés et l'API `Ecluse.redact` / `Ecluse.restore`. Écrire un README clair, avec un exemple exécutable. Ne pas inventer de fonctions qui n'existent pas : n'écrire que ce qui existe dans le code. Fini quand : le fichier existe, il compile (`dart analyze`), l'exemple est valide et cohérent avec l'API réelle.
-- P2-839 (agent G) : `packages/ecluse_ingest/README.md` (fichier à créer). Lire le code source de `packages/ecluse_ingest/lib/` pour comprendre les formats acceptés et l'API. Lister les formats (texte, PDF, docx, odt, xlsx, ods), les motifs de refus et un exemple. Fini quand : le fichier existe, il compile, les formats listés correspondent au code.
-- P2-840 (agent G) : exécuter `dart pub publish --dry-run` dans chaque sous-répertoire de `packages/`. Collecter la sortie, lister les erreurs et avertissements par paquet. Rapport dans `agent/specs/P2-840.md`. Fini quand : le rapport existe, chaque erreur est classée, rien n'est corrigé.
-- P2-841 (agent G) : exécuter `dart doc` sur `packages/ecluse_core/` et `packages/ecluse_redact/`. Compter les symboles publics (`class`, `void`, fonctions exportées) et ceux qui ont un commentaire `///`. Rapport dans `agent/specs/P2-841.md` avec le pourcentage couvert et les 10 premiers symboles sans doc par paquet. Fini quand : le rapport existe, les chiffres sont reproductibles.
-- P2-842 (agent G) : spec dans `agent/specs/P2-842.md`. Proposer une convention de CHANGELOG pour le dépôt (semver, rubriques, format). Rédiger à titre d'exemple les entrées des 10 dernières PR fusionnées en lisant l'historique git. Fini quand : la spec est lisible, les exemples correspondent à des PR réelles, l'emplacement du fichier est proposé.
+### P2-838 (agent G, essai agent gratuit)
+
+Règles de l'essai (décisions 234 et 236) : une seule tâche ; ne toucher que les fichiers de la fiche et la ligne de statut de la tâche ; n'écrire que ce qui existe dans le code, après l'avoir lu ; aucune ligne « Co-authored-by » dans le message de commit ; relire son propre diff avant de pousser (rien en double, rien de retiré sans raison).
+
+`packages/ecluse_core/README.md` **existe déjà : le compléter, ne pas le réécrire**. Branche neuve `claude/P2-838-readme-core-essai-2` partie de `main` ; ne pas reprendre la branche de #1349. Ajouter : une section « Installation » ; un exemple `redact` / `restore` qui renvoie au paquet `ecluse_redact` (ces fonctions ne sont pas dans `ecluse_core`) ; un renvoi vers `LIMITES.md`. Le tableau « Détecteurs disponibles » existe déjà : ne pas en ajouter un second, ne pas retirer la mention « chiffres rejoués à P2-722 ». Ne rien écrire qui contredise la liste des détecteurs (deux d'entre eux masquent un identifiant dont la clé est fausse). Fini quand : un seul tableau de détecteurs, l'exemple correspond à l'API réelle, `melos run format` et `melos run analyze` passent.
+
+### P2-839 (agent G, essai agent gratuit)
+
+Règles de l'essai (décisions 234 et 236) : une seule tâche ; ne toucher que les fichiers de la fiche et la ligne de statut de la tâche ; n'écrire que ce qui existe dans le code, après l'avoir lu ; aucune ligne « Co-authored-by » dans le message de commit ; relire son propre diff avant de pousser (rien en double, rien de retiré sans raison).
+
+`packages/ecluse_ingest/README.md` (fichier à créer). Lire le code source de `packages/ecluse_ingest/lib/` pour comprendre les formats acceptés et l'API. Lister les formats (texte, PDF, docx, odt, xlsx, ods), les motifs de refus et un exemple. Fini quand : le fichier existe, il compile, les formats listés correspondent au code.
+
+### P2-840 (agent G, essai agent gratuit)
+
+Règles de l'essai (décisions 234 et 236) : une seule tâche ; ne toucher que les fichiers de la fiche et la ligne de statut de la tâche ; n'écrire que ce qui existe dans le code, après l'avoir lu ; aucune ligne « Co-authored-by » dans le message de commit ; relire son propre diff avant de pousser (rien en double, rien de retiré sans raison).
+
+exécuter `dart pub publish --dry-run` dans chaque sous-répertoire de `packages/`. Collecter la sortie, lister les erreurs et avertissements par paquet. Rapport dans `agent/specs/P2-840.md`. Fini quand : le rapport existe, chaque erreur est classée, rien n'est corrigé.
+
+### P2-841 (agent G, essai agent gratuit)
+
+Règles de l'essai (décisions 234 et 236) : une seule tâche ; ne toucher que les fichiers de la fiche et la ligne de statut de la tâche ; n'écrire que ce qui existe dans le code, après l'avoir lu ; aucune ligne « Co-authored-by » dans le message de commit ; relire son propre diff avant de pousser (rien en double, rien de retiré sans raison).
+
+exécuter `dart doc` sur `packages/ecluse_core/` et `packages/ecluse_redact/`. Compter les symboles publics (`class`, `void`, fonctions exportées) et ceux qui ont un commentaire `///`. Rapport dans `agent/specs/P2-841.md` avec le pourcentage couvert et les 10 premiers symboles sans doc par paquet. Fini quand : le rapport existe, les chiffres sont reproductibles.
+
+### P2-842 (agent G, essai agent gratuit)
+
+Règles de l'essai (décisions 234 et 236) : une seule tâche ; ne toucher que les fichiers de la fiche et la ligne de statut de la tâche ; n'écrire que ce qui existe dans le code, après l'avoir lu ; aucune ligne « Co-authored-by » dans le message de commit ; relire son propre diff avant de pousser (rien en double, rien de retiré sans raison).
+
+spec dans `agent/specs/P2-842.md`. Proposer une convention de CHANGELOG pour le dépôt (semver, rubriques, format). Rédiger à titre d'exemple les entrées des 10 dernières PR fusionnées en lisant l'historique git. Fini quand : la spec est lisible, les exemples correspondent à des PR réelles, l'emplacement du fichier est proposé.
