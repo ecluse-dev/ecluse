@@ -19,9 +19,11 @@ import 'heuristics/initiale_libelle_detector.dart';
 import 'heuristics/maladie_rare_detector.dart';
 import 'heuristics/prenom_insee_detector.dart';
 import 'heuristics/name_detector.dart';
+import 'heuristics/noms_communs_sujet.dart';
 import 'heuristics/casse.dart';
 import 'heuristics/minuscules_recapitalise_detector.dart';
 import 'heuristics/nom_minuscules_detector.dart';
+import 'heuristics/tableau_csv.dart' show patronymesDeTableau;
 import 'heuristics/telephone_date_ocr_detector.dart';
 import 'heuristics/telephone_detector.dart';
 import 'heuristics/zero_de_tete_detector.dart';
@@ -503,20 +505,26 @@ abstract final class Ecluse {
     // Dans un dossier, les patronymes établis par les documents précédents
     // amorcent la détection de noms (P2-14) ; des détecteurs fournis par
     // l'appelant ne sont jamais modifiés.
+    final (vue, positions) = _vueDeDetection(text);
+    // P2-845 : un nom sous un en-tête « Nom » établit son patronyme pour les
+    // mentions seules qui suivent (les mots courants n'en établissent pas).
+    final deTableau = detectors == null
+        ? patronymesDeTableau(vue, ecarte: _motCourantDeCellule)
+        : const <String>{};
     final base = detectors ??
         (etat.patronymes.isEmpty &&
                 etat.fournis.isEmpty &&
-                formesVerbales.isEmpty
+                formesVerbales.isEmpty &&
+                deTableau.isEmpty
             ? defaultDetectors
-            : _detecteursAvecPatronymes(
-                etat.patronymes, etat.fournis._noms, formesVerbales));
+            : _detecteursAvecPatronymes({...etat.patronymes, ...deTableau},
+                etat.fournis._noms, formesVerbales));
     // P2-475 : sans date, la liste reste celle de `base`, inchangée.
     final reference =
         detectors == null ? dateDeReference ?? _dateDuDossier(etat) : null;
     final dates = reference == null ? base : _detecteursDates(base, reference);
     final engine = EcluseEngine(
         supplementaires.isEmpty ? dates : [...dates, ...supplementaires]);
-    final (vue, positions) = _vueDeDetection(text);
     final entites = (await engine.run(vue)).entities;
     // Les positions et la valeur sont ramenées au texte d'origine : le texte
     // n'est jamais réécrit, la table garde la valeur exacte (invariant 3).
@@ -1404,6 +1412,19 @@ abstract final class Ecluse {
         {for (final (jeton, valeur) in table.entrees) jeton: valeur}, replis);
     return (texteRestaure, [...replis, ..._jetonsNonRestaures(squelette)]);
   }
+}
+
+/// Un mot de cellule qui est un mot courant et non un nom (P2-845) : la liste
+/// fermée de `nomsCommunsSujet`, dont aucun mot n'est un patronyme INSEE.
+bool _motCourantDeCellule(String mot) {
+  const avec = 'àâäéèêëîïôöùûüÿç';
+  const sans = 'aaaeeeeiioouuuyc';
+  final cle = StringBuffer();
+  for (final c in mot.toLowerCase().replaceAll('’', "'").split('')) {
+    final i = avec.indexOf(c);
+    cle.write(i < 0 ? c : sans[i]);
+  }
+  return nomsCommunsSujet.contains(cle.toString());
 }
 
 /// Les détecteurs par défaut, avec un [NameDetector] amorcé par [patronymes]
