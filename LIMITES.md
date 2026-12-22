@@ -3824,6 +3824,15 @@ son outil de suivi d'erreurs. Depuis P2-170 :
   `date_naissance.N`, N = rang du palier), et par elle seule : l'appel direct
   d'`appliquerGeneralisationsDates` ne laisse aucune trace.
 
+**Explication du rapport (P2-862).** `RiskReport.expliquer(reference)` rend un
+texte qui **contient des valeurs** : commune, âge, profession ou pathologie
+restés dans le texte masqué, et F, qui pour un lieu seul peut désigner la
+commune. Il est destiné à l'écran de la personne. Écluse ne l'envoie pas et ne
+l'écrit ni dans le journal ni sur disque, mais **une application qui
+l'écrit dans son journal y met ces valeurs**, et Écluse ne peut pas l'en
+empêcher. Il n'explique que les quasi-identifiants repérés : ses limites le
+suivent toujours, même quand le risque estimé est faible.
+
 ## 8. Journal d'audit (`ecluse_audit` v0)
 
 Le paquet fabrique et vérifie des entrées chaînées par SHA-256 ; il **n'écrit
