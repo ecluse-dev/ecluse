@@ -84,6 +84,7 @@ TAILLE_MAX_MO = 300
 P95_MAX_MS = 2000
 MOTS_LATENCE = 1000
 N_LATENCE = 30
+
 # Au-delà, GLiNER tronque le texte sans le dire : on découpe (en mots et
 # signes), avec recouvrement.
 MOTS_PAR_MORCEAU = 300
