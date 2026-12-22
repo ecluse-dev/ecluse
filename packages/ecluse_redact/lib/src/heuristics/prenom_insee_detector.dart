@@ -308,13 +308,22 @@ final class PrenomInseeDetector implements EntityDetector {
   List<DetectedEntity> detect(String text) {
     final paires = <DetectedEntity>[];
     final enE = <DetectedEntity>[];
+    final seuls = <DetectedEntity>[];
     for (final m in _motif.allMatches(text)) {
       final prenom = m.group(1)!;
       final patronyme = m.group(3)!;
       final fin = m.end + m.group(2)!.length + patronyme.length;
       if (!_prenomRetenu(prenom)) continue;
+      // Le participe sort de l'entité, le prénom reste masqué seul (P2-914) :
+      // « Solène Hospitalisée » ne rend pas « Solène » lisible.
+      if (_estParticipe(patronyme.toLowerCase()) ||
+          _participeEnContexte(patronyme, text, fin)) {
+        if (!motsEtiquette.contains(_plie(prenom))) {
+          seuls.add(_nom(text, m.start, m.start + prenom.length));
+        }
+        continue;
+      }
       if (!_patronymePlausible(patronyme)) continue;
-      if (_participeEnContexte(patronyme, text, fin)) continue;
       if (patronymesExclus.contains(_plie(patronyme)) ||
           pairesExclues.contains('${_plie(prenom)} ${_plie(patronyme)}')) {
         continue;
@@ -325,7 +334,9 @@ final class PrenomInseeDetector implements EntityDetector {
       (_finEnE.hasMatch(patronyme.toLowerCase()) ? enE : paires)
           .add(_nom(text, debut, fin));
     }
-    final sortie = enE.isEmpty ? paires : _completees(text, paires, enE);
+    var sortie = enE.isEmpty ? paires : _completees(text, paires, enE);
+    // En dernier et sans rien rogner, comme les paires en « -é ».
+    if (seuls.isNotEmpty) sortie = _completees(text, sortie, seuls);
     if (sortie.isNotEmpty) signalePrenomsInsee();
     return sortie;
   }
@@ -398,12 +409,12 @@ final class PrenomInseeDetector implements EntityDetector {
     if (mot.length < 2) return false;
     if (estMotNeutre(bas)) return false;
     if (_motsEtablissement.contains(bas)) return false;
-    if (formesEnE.contains(bas) ||
-        motsEnE.contains(bas.replaceFirst(_accord, ''))) {
-      return false;
-    }
     return true;
   }
+
+  static bool _estParticipe(String bas) =>
+      formesEnE.contains(bas) ||
+      motsEnE.contains(bas.replaceFirst(_accord, ''));
 
   static String _plie(String s) => normName(s).toLowerCase();
 }

@@ -13,10 +13,10 @@ void main() {
 
   group('« Né », « Âgé » devant une date ou un âge : participe', () {
     final cas = {
-      'Solène Née le 03/04/1961.': 'Solène Née le [DATE_NAISSANCE_1].',
-      'Solène Né le 2 mai 1950.': 'Solène Né le [DATE_NAISSANCE_1].',
+      'Solène Née le 03/04/1961.': '[NOM_1] Née le [DATE_NAISSANCE_1].',
+      'Solène Né le 2 mai 1950.': '[NOM_1] Né le [DATE_NAISSANCE_1].',
       'Josiane Née\u00A0le\u00A003/04/1961.':
-          'Josiane Née\u00A0le\u00A0[DATE_NAISSANCE_1].',
+          '[NOM_1] Née\u00A0le\u00A0[DATE_NAISSANCE_1].',
     };
     cas.forEach((texte, attendu) {
       test(texte, () async => expect(await masque(texte), attendu));
@@ -30,8 +30,10 @@ void main() {
       'Josiane Agé de 7 mois.',
       'Solène Âgée de\u00A082\u00A0ans.',
     ]) {
-      test(texte,
-          () async => expect(await masque(texte), isNot(contains('[NOM'))));
+      test(texte, () async {
+        final mot = texte.split(RegExp('[ \u00A0]'))[1];
+        expect(await masque(texte), startsWith('[NOM_1] $mot'));
+      });
     }
   });
 
@@ -52,7 +54,7 @@ void main() {
     }
   });
 
-  group('participes du soin et du dossier : laissés lisibles', () {
+  group('participes du soin et du dossier : lisibles, prénom masqué', () {
     for (final mot in [
       'Apaisé',
       'Prostrée',
@@ -68,8 +70,7 @@ void main() {
       'Annulée',
     ]) {
       test(mot, () async {
-        final texte = 'Solène $mot ce matin.';
-        expect(await masque(texte), texte);
+        expect(await masque('Solène $mot ce matin.'), '[NOM_1] $mot ce matin.');
       });
     }
   });
