@@ -143,4 +143,11 @@ void main() {
       expect(await masque('Vu $nom Josiane.'), 'Vu [NOM_1].', reason: nom);
     }
   });
+
+  // Sonde de #1444 : « SOEUR » est un patronyme de l'INSEE, ligature comprise.
+  test('« SŒUR » reste masqué avec le prénom', () async {
+    for (final nom in ['SŒUR', 'SOEUR', 'LE SŒUR']) {
+      expect(await masque('Vu $nom Josiane.'), 'Vu [NOM_1].', reason: nom);
+    }
+  });
 }

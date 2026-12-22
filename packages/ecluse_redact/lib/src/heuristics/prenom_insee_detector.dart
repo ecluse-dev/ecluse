@@ -177,7 +177,7 @@ final class PrenomInseeDetector implements EntityDetector {
     'sortie', 'admission', 'hospitalisation', 'prescripteur', 'mutuelle', //
     'profession', 'régime', 'regime', 'surveillance', 'consignes', //
     'planning', 'réunion', 'reunion', 'nuit', 'référente', 'referente', //
-    'psychologue', 'sœur', 'signature', 'aidant', 'aidante', 'bénéficiaire', //
+    'psychologue', 'signature', 'aidant', 'aidante', 'bénéficiaire', //
     'beneficiaire', 'demandeur', 'demandeuse', 'curatrice', 'curateur', //
     'intervenant', 'intervenante', 'secrétaire', 'secretaire', 'directrice', //
     'directeur', 'assistante', 'assistant', 'conjoint', 'conjointe', 'aide', //
