@@ -3338,28 +3338,6 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   nom seul reste en clair dans 27 documents sur 29, contre 0 sur 171 pour les 14
   autres prénoms essayés. Correction prévue : P2-845.
 
-#### Coûts acceptés des numéros relus comme après un OCR (P2-826, P2-837)
-
-Écluse relit « O » comme 0 et « l » ou « I » comme 1 pour masquer des numéros abîmés.
-Ces lettres existent aussi dans un texte normal : il arrive donc qu'un mot ou des
-nombres soient masqués **en trop**. Ce ne sont pas des fuites ; l'IA reçoit un jeton
-à la place de l'information. Correction prévue : P2-846. Les taux ci-dessous viennent
-de phrases synthétiques écrites pour provoquer le cas (chemin `Ecluse.redact`) : ils
-ne disent pas à quelle fréquence il survient dans de vrais documents.
-
-- **« Il » et « l' » masqués, sans aucune erreur d'OCR** : après un numéro
-  étranger (Luxembourg, Allemagne, Italie ; Belgique et Algérie pour « l' »
-  seulement), « Tél +352 26 12 34 Il rappellera » devient « Tél [TELEPHONE_1]
-  [TELEPHONE_2] rappellera » ; après « né le » suivi d'un jour et d'un mois sans
-  année, « Il » est pris pour l'année. Mesure : 22 phrases sur 32 de cette
-  famille, et 6 témoins sur 12 (sonde de la PR #1327).
-- **Séries de mesures de soin et listes de chambres** lues avec une lettre d'OCR,
-  en partie masquées comme numéro FINESS : sept glycémies à la suite, 18,4 % des
-  textes avec une valeur abîmée et 40,8 % quand toutes le sont ; six numéros de
-  chambre, 19,8 % et 33,0 % (1 000 textes par ligne, sonde de la PR #1342).
-- **Même sans OCR** : « Annexe III 988 440 pages » devient « Annexe [FINESS_1]
-  pages » (106 textes sur 1 000, soit 10,6 %, même sonde).
-
 **Patronyme seul : ce qui est couvert (P2-14).** Mesure sur les corpus
 synthétiques de `bench/` (400 documents, graines 42 et 7) :
 
@@ -3436,6 +3414,28 @@ synthétiques de `bench/` (400 documents, graines 42 et 7) :
   fréquence réelle de ce cas n'est pas mesurée.
 - Le jeton d'un patronyme seul d'un autre document est séparé en N1 (nouvelle
   mention partielle) et fusionné en N2 (voir § 5.3).
+
+#### Coûts acceptés des numéros relus comme après un OCR (P2-826, P2-837)
+
+Écluse relit « O » comme 0 et « l » ou « I » comme 1 pour masquer des numéros abîmés.
+Ces lettres existent aussi dans un texte normal : il arrive donc qu'un mot ou des
+nombres soient masqués **en trop**. Ce ne sont pas des fuites ; l'IA reçoit un jeton
+à la place de l'information. Correction prévue : P2-846. Les taux ci-dessous viennent
+de phrases synthétiques écrites pour provoquer le cas (chemin `Ecluse.redact`) : ils
+ne disent pas à quelle fréquence il survient dans de vrais documents.
+
+- **« Il » et « l' » masqués, sans aucune erreur d'OCR** : après un numéro
+  étranger (Luxembourg, Allemagne, Italie ; Belgique et Algérie pour « l' »
+  seulement), « Tél +352 26 12 34 Il rappellera » devient « Tél [TELEPHONE_1]
+  [TELEPHONE_2] rappellera » ; après « né le » suivi d'un jour et d'un mois sans
+  année, « Il » est pris pour l'année. Mesure : 22 phrases sur 32 de cette
+  famille, et 6 témoins sur 12 (sonde de la PR #1327).
+- **Séries de mesures de soin et listes de chambres** lues avec une lettre d'OCR,
+  en partie masquées comme numéro FINESS : sept glycémies à la suite, 18,4 % des
+  textes avec une valeur abîmée et 40,8 % quand toutes le sont ; six numéros de
+  chambre, 19,8 % et 33,0 % (1 000 textes par ligne, sonde de la PR #1342).
+- **Même sans OCR** : « Annexe III 988 440 pages » devient « Annexe [FINESS_1]
+  pages » (106 textes sur 1 000, soit 10,6 %, même sonde).
 
 ### 5.5 Coût d'un dossier volumineux
 
