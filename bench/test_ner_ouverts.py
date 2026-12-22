@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import os
+import random
 import re
 import subprocess
 import sys
@@ -202,6 +203,129 @@ class TroisiemeModele(unittest.TestCase):
             no.entites_gliner(lambda _: [{"label": "person"}], "Odile")
 
 
+def documents(n, texte="Odile Marchetti ecrit", gold=True):
+    return [{"id": i, "text": texte, "entities": (
+        [{"type": "nom", "start": 0, "end": 15}] if gold else [])}
+        for i in range(n)]
+
+
+def poser(dossier, corpus, docs):
+    for nom, lignes in ((f"corpus_flou_{corpus}", docs),
+                        (f"pred_{corpus}",
+                         [{"id": d["id"], "entities": []} for d in docs])):
+        with open(os.path.join(dossier, f"{nom}.jsonl"), "w",
+                  encoding="utf-8") as f:
+            f.writelines(json.dumps(x) + "\n" for x in lignes)
+
+
+class SeuilDeLaDecision250(unittest.TestCase):
+    """Au plus 1 % des témoins touchés, puis la fuite de l'union la plus
+    basse."""
+
+    def choisir(self, score_nom, scores_temoins):
+        with tempfile.TemporaryDirectory() as tmp:
+            poser(tmp, "decision", documents(1))
+            poser(tmp, "decision_temoin", documents(100, gold=False))
+            poser(tmp, "temoin", documents(100, gold=False))
+
+            def entite(s):
+                return [{"type": "nom", "start": 0, "end": 15, "score": s}]
+
+            sorties = {
+                "decision": {0: entite(score_nom)},
+                "decision_temoin": {i: (entite(scores_temoins[i])
+                                        if i < len(scores_temoins) else [])
+                                    for i in range(100)},
+                "temoin": {i: [] for i in range(100)}}
+            return no.choisir_seuil(sorties, tmp, "faux")
+
+    def test_la_fuite_la_plus_basse_parmi_les_seuils_admis(self):
+        # Sous 0,40 deux témoins sur 100 sont touchés (2 %) : refusé. Le nom
+        # (score 0,60) est encore couvert au-dessus.
+        seuil, admis = self.choisir(0.6, [0.4, 0.4])
+        self.assertTrue(admis)
+        self.assertEqual(seuil, 0.6)  # à fuite égale, le plus haut
+
+    def test_un_temoin_sur_cent_est_admis(self):
+        seuil, admis = self.choisir(0.2, [0.9])
+        self.assertTrue(admis)
+        self.assertEqual(seuil, 0.2)
+
+    def test_la_borne_des_temoins_passe_avant_la_fuite(self):
+        # Couvrir le nom (0,30) toucherait 2 témoins : le nom reste en clair.
+        seuil, admis = self.choisir(0.3, [0.5, 0.5])
+        self.assertTrue(admis)
+        self.assertGreater(seuil, 0.5)
+
+    def test_aucun_seuil_admis_rend_le_plus_proche_et_le_dit(self):
+        seuil, admis = self.choisir(0.3, [0.95, 0.95])
+        self.assertFalse(admis)
+        self.assertEqual(seuil, 0.3)
+
+
+class Formes(unittest.TestCase):
+    def test_la_forme_lue_est_celle_du_generateur(self):
+        gen = no.generateur
+        d_origine, a_origine = gen.forme, gen.adresse
+        ecrites = {}
+
+        def noter(p, f):
+            v = d_origine(p, f)
+            ecrites[v] = f
+            return v
+
+        with mock.patch.object(gen, "forme", noter):
+            for graine in (7, 42):
+                for doc in gen.generer(2000, graine):
+                    for e in doc["entities"]:
+                        v = doc["text"][e["start"]:e["end"]]
+                        if e["type"] == "nom":
+                            # « M. Camara » : la civilité et l'initiale
+                            # d'un prénom en M s'écrivent pareil.
+                            attendue = ecrites[v]
+                            if attendue == "initiale" and v.startswith("M. "):
+                                attendue = "civ_nom"
+                            self.assertEqual(no.forme_nom(v), attendue)
+        self.assertEqual(set(ecrites.values()), set(gen.FORMES))
+        self.assertIs(gen.adresse, a_origine)
+
+    def test_formes_d_adresse(self):
+        rng = random.Random(1)
+        vues = {no.forme_adresse(no.generateur.adresse(rng))
+                for _ in range(600)}
+        self.assertEqual(vues, {
+            "numéro voie, code ville", "numéro, voie à ville", "voie seule",
+            "lieu-dit ou hameau", "résidence et bâtiment",
+            "sur deux lignes"})
+
+
+class Conditions(unittest.TestCase):
+    def verdicts(self, **change):
+        faits = dict(gain=(100, 50), temoins={"temoin": (4, 400)},
+                     reculs=[], taille_mo=300.0, p95_ms=2000.0)
+        faits.update(change)
+        return [v for _, v, _ in no.conditions(**faits)]
+
+    def test_tout_tenu_aux_bornes(self):
+        self.assertEqual(self.verdicts(), ["tenu"] * 5)
+
+    def test_chaque_condition_non_tenue(self):
+        for i, change in enumerate((
+                {"gain": (100, 51)}, {"temoins": {"temoin": (5, 400)}},
+                {"reculs": ["nom : surnom"]})):
+            self.assertEqual(self.verdicts(**change)[i], "non tenu")
+        self.assertEqual(self.verdicts(p95_ms=2001.0)[4], "non tenu")
+
+    def test_ce_qui_n_est_pas_mesure_n_est_pas_tenu(self):
+        self.assertEqual(self.verdicts(gain=None, temoins={}, reculs=None,
+                                       taille_mo=None, p95_ms=None),
+                         ["non mesuré"] * 5)
+        # Au-dessus de 300 Mo non quantifié : la condition porte sur le modèle
+        # quantifié, que le script ne produit pas.
+        self.assertEqual(self.verdicts(taille_mo=900.0)[3], "non mesuré")
+        self.assertEqual(self.verdicts(gain=(0, 0))[0], "non mesuré")
+
+
 class CorpusDeDecision(unittest.TestCase):
     def generer(self, dossier, graine):
         subprocess.run(
@@ -227,6 +351,12 @@ class CorpusDeDecision(unittest.TestCase):
             with self.assertRaises(no.Refus):
                 no.verifier_decision(tmp, 42)
 
+    def test_les_corpus_par_type_rendent_les_empreintes_publiees(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            chemins = no.preparer_types(tmp)
+            self.assertEqual(sorted(chemins), ["types_ordinaire",
+                                               "types_rare"])
+
     def test_mesure_complete_sur_les_cinq_corpus(self):
         def ecluse(corpus, pred):
             with open(pred, "w", encoding="utf-8") as f:
@@ -242,7 +372,13 @@ class CorpusDeDecision(unittest.TestCase):
             with open(chemin, encoding="utf-8") as f:
                 rapport = f.read()
         for attendu in ("| decision | union |", "| decision_temoin | NER seul |",
-                        "score_flou.py : decision"):
+                        "score_flou.py : decision", "## Verdict",
+                        "| 1. Gain | non tenu |",
+                        "| 2. Masquages à tort | tenu |",
+                        "| 3. Aucun recul | tenu |",
+                        "| 4. Taille | non mesuré |", "| 5. Vitesse | tenu |",
+                        "STOP", "| nom : surnom seul |",
+                        "| types_rare : nir |"):
             self.assertIn(attendu, rapport)
 
 
@@ -269,7 +405,9 @@ class MesureAvecFauxModele(unittest.TestCase):
                 tmp, "graine_42", "corpus_flou_realiste.jsonl"))
         for attendu in ("| realiste | union |", "| temoin | NER seul |",
                         "Fuites de noms rattrapées",
-                        "score_flou.py : adversarial", "Seuil 0.10"):
+                        # Le faux modèle (0,70) touche le témoin : la borne
+                        # de 1 % l'écarte.
+                        "score_flou.py : adversarial", "Seuil 0.90"):
             self.assertIn(attendu, rapport)
         for d in docs:
             for e in d["entities"]:
