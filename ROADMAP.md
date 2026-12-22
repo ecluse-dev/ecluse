@@ -94,7 +94,11 @@ Objectif : qu'un premier design partner l'utilise en production.
 - 🟢 Résolveur de chevauchements (`resolveOverlaps`)
 - 🟢 Normalisation avant détection (`digit_compaction`) — espacements
   irréguliers, NBSP, tabulations
-- 🟢 Harnais de benchmark reproductible vs Presidio
+- 🟢 Harnais de benchmark reproductible vs Presidio. Côté Écluse (moteur
+  seul, identifiants, corpus v3, 1 000 documents, graine 42) rejoué le
+  22 décembre 2026 : 871 sur 871, aucun faux positif. **Presidio n'a pas été
+  rejoué à cette date** : ses chiffres dans `bench/README.md` datent de
+  novembre
 - 🟢 `ecluse_redact` — pseudonymisation réversible, map jamais sérialisée
 - 🟢 `ecluse_demo` — trajet complet en 4 panneaux, réversibilité prouvée
 - 🟢 `ecluse_audit` — journal chaîné horodaté, branché en option sur
@@ -171,9 +175,12 @@ Objectif : occuper le coin vide de la carte.
   Reste pour le vert : plusieurs personnes dans un document (aujourd'hui « non
   évaluable » pour deux QI du même type) ; professions hors des quatre listées
   (infirmiers, kinésithérapeutes, éducateurs : données d'effectifs à fournir) ;
-  combinaisons de quasi-identifiants et mode « explication » (`ReidLoop` et
-  `ReidTrace` existent mais `Ecluse.redact` ne les expose pas). « Aucun
-  quasi-identifiant détecté » n'est pas un risque faible
+  combinaisons de quasi-identifiants. L'**explication** du rapport est exposée
+  à la demande par `RiskReport.expliquer(reference)` (P2-862) : elle n'explique
+  que les quasi-identifiants repérés, la démo ne l'affiche pas encore (P2-863),
+  et l'application ne doit pas l'envoyer au LLM ni la journaliser
+  (`LIMITES.md` § 7). « Aucun quasi-identifiant détecté » n'est pas un risque
+  faible
 - 🟢 Pseudonymes cohérents et **cloisonnés par l'état** (`Dossier` en mémoire,
   règles N1/N2 ; voir `LIMITES.md` § 5.3) : même entité → même jeton au sein
   d'un dossier (le LLM garde le fil) ; chaque dossier a **son propre état**, sa
@@ -215,9 +222,15 @@ Objectif : occuper le coin vide de la carte.
 - 🟢 Textes sans casse ordinaire (P2-117 à P2-145) : un texte tout en
   minuscules (dictée transcrite, message tapé vite) ou tout en capitales
   laissait fuir noms, adresses et établissements. Détecteurs dédiés,
-  mesurés sur corpus synthétiques : fuite globale en minuscules 64 % →
-  0,6 %, en capitales 14,8 % → 0,6 % (corpus réaliste) ; avertissement si le
-  texte n'a aucune majuscule. **Limites écrites** : une voie sans code postal
+  mesurés sur corpus synthétiques : fuite globale au caractère 0,0 % en
+  minuscules comme en capitales (corpus réaliste ; au départ 64 % et 14,8 %,
+  non rejoués). `Ecluse.redact`, 400 documents, graine 42, rejoué le
+  22 décembre 2026 : `bench/generate_corpus_flou.py`,
+  `bench/variantes_casse.py`, `bin/run_redact_bench.dart` (`ecluse_redact`),
+  `bench/score_flou.py`. **Ces corpus ont servi à régler les détecteurs** : sur
+  un corpus écrit sans les lire, 33,8 % des caractères de noms et d'adresses
+  passaient à la mesure du 22 décembre (`agent/specs/P2-892.md`). Avertissement si le texte n'a
+  aucune majuscule. **Limites écrites** : une voie sans code postal
   ni indice en minuscules (« rdv au 3 route de vellexon ») n'est pas détectée,
   choix assumé pour ne pas masquer « 3 chemin de fer » ; un patronyme seul sans
   civilité reste un cas ouvert (`LIMITES.md` § 5)

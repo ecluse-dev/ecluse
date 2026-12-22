@@ -264,13 +264,19 @@ final class DateNaissanceDetector implements EntityDetector {
       '(?:$_tiretNombre(?:et$_tiretNombre)?un|$_tiretNombre(?:$_unitesLettres))?'
       '|$_dixLettres|$_adolescents|$_unitesLettres)';
 
+  /// « date de naissance **est** [le | du | fixée au] » (P2-917) : écrit en
+  /// phrase, le libellé laissait la date en clair. Le verbe est obligatoire :
+  /// un « le » seul après une fin de ligne ouvrirait « date de naissance⏎Le
+  /// 12/03, visite ».
+  static const String _estLe = '${_bl}est(?:$_bl(?:le|du|fix[ée]e${_bl}au))?';
+
   /// Contexte déclencheur : « né(e) [à lieu] le [:] », « date de naissance
   /// [:] », « naissance : » (deux-points obligatoire, sinon « la naissance
   /// du projet »), « DDN [:] », « DOB [:] ».
   static final String _contexte =
-      '(?<![\\wÀ-ÿ])(?:né(?:e)?(?:\\(e\\))?$_lieu(?:$_b+le)?$_b*:?'
+      '(?<![\\wÀ-ÿ])(?:né(?:e)?(?:\\(e\\))?$_lieu(?:${_bl}le)?$_b*:?'
       '|n\\.$_b+le$_b*:?'
-      '|date$_s*(?:de$_s+)?nais(?:s(?:ance)?)?\\.?$_b*:?'
+      '|date$_s*(?:de$_s+)?nais(?:s(?:ance)?)?(?:\\.|$_estLe)?$_b*:?'
       // « âge : 87 ans (12/09/1938) » : un âge puis une date entre parenthèses.
       '|[aâ]g[ée]e?(?:$_b+de|$_b*:)?$_b*(?:\\d{1,3}|$_ageLettres)$_b*ans$_b*(?=\\()'
       '|D\\.?N\\.?$_b*:?'
