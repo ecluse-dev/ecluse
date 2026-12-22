@@ -167,6 +167,7 @@ IngestResult ingestDocx(List<int> bytes,
     warnings: [
       if (text.trim().isEmpty) 'empty',
       if (_hasIgnoredText(archive, maxIgnoredPartsBytes)) 'ignored_parts',
+      if (_hasImage(archive, xml)) 'images_non_traitees',
     ],
   );
 }
@@ -177,6 +178,18 @@ const String _refusMalforme =
 
 const String _wordNamespace =
     'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+
+/// Image dans le corps : une balise d'image incluse ou liée.
+final RegExp _imageTag = RegExp(r'<(?:a:blip|v:imagedata)[\s/>]');
+
+/// `true` si le document porte une image (P2-866). Elle n'est jamais lue ni
+/// masquée : on la signale. Le dossier `word/media/` couvre aussi les images
+/// des en-têtes et pieds de page ; la balise du corps couvre l'image liée,
+/// absente de l'archive.
+bool _hasImage(Archive archive, String xml) =>
+    archive.files.any(
+        (f) => f.name.startsWith('word/media/') && !f.name.endsWith('/')) ||
+    _imageTag.hasMatch(xml);
 
 /// Parties du `.docx` que l'extracteur ne lit pas (en-têtes, pieds de page,
 /// notes de bas de page et de fin, commentaires). Signalées quand elles

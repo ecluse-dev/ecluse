@@ -2787,3 +2787,24 @@ restent révisables par le mainteneur.
     2. **P2-846** (#1368) fermée et reportée, second verdict bloquant : le gain est un confort de lecture (18 cas sur 28), le coût une donnée qui repasse en clair dans 41 cas construits. P2-858 et P2-874 n'en dépendent plus.
     3. **P2-869** (#1384) entre avec cette décision : la règle « date + âge » ne lit pas les âges écrits en lettres (300 dates sur 300 en clair). Rien n'est corrigé : l'option est désactivée par défaut et masque déjà trop.
     4. **P2-875** (#1381) fusionnée : le texte supprimé et les commentaires d'un `.odt` ne partent plus au LLM.
+
+245. **22 décembre, 10 h 40 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-859, P2-861 ; P2-890 (#1391) et P2-856 (#1392) entrent avec cette décision.
+    1. **NER local** (spec P2-890, § 6) : 1 oui, un corpus de décision indépendant est construit d'abord (P2-892), parce que les corpus actuels donnent une fuite nulle et condamneraient tout modèle ; 2 oui, licence des données écrite exigée pour un GO, pas pour une mesure ; 3 le plafond de 300 Mo reste ; 4 aucune voie d'exécution choisie avant la mesure ; 5 oui, E3-JSI ajouté (P2-893). Le nouveau seuil du critère A sera proposé au mainteneur avant la mesure, et tranché par lui.
+    2. **Agent gratuit, essai sur du code** (P2-876) : le cas demandé était réglé et les tests verts, mais la relecture a trouvé cinq contenus écartés sans avertissement et un classeur désormais refusé à tort. Corrigé par le pilote. Conclusion : pas de tâche de code sans relecture par attaque ; l'agent reste sur la documentation et les mesures.
+    3. **P2-856** : NIR et IBAN dictés abîmés, noms en capitales et codes postaux seuls sont presque tous refermés. Restent d'abord les dates, adresses et e-mails dictés ; seul l'e-mail devient une tâche (P2-894).
+    4. #1389 fermée : doublon de #1381, deux sessions de l'agent C sur la même tâche.
+
+246. **22 décembre, 10 h 55 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-866, P2-876 (agent gratuit, corrigée par le pilote), P2-883, P2-889. Une image incluse en base64 dans un `.odt` est lue comme du texte et envoyée : P2-897, agent C. Un test d'exemple a dépassé son délai de 30 s en CI, sans défaut du code : P2-898.
+
+247. **22 décembre, 11 h 45 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-881 ; les rapports P2-882 (#1401), P2-884 (#1400) et P2-891 (#1397) entrent avec cette décision.
+    1. **P2-845** (#1363) fusionnée, verdict « à arbitrer » : aucune régression, le nom sous un en-tête « Nom » est rattrapé dans la suite du texte (188 / 200 à 0 / 200). Coût accepté pour l'instant : un tableau d'objets (« Gants ») fait masquer ce mot partout. Réduit par P2-902.
+    2. **Fuites ordinaires trouvées par P2-891**, vérifiées par le pilote sur `main` : « Nom : Marchetti » seul, « Prof. Marchetti », « J. Marchetti », « L'infirmière Marchetti ». Elles passent devant les formes rares : P2-899 à P2-901.
+    3. **Coupures de ligne** (P2-882) : NIR et IBAN tiennent ; noms et courriels fuient. P2-903, P2-904 et P2-907. Vu en passant et plus grave : « Centre hospitalier de X » sort en clair sans aucune coupure (P2-906, priorité de l'agent F).
+    4. **« Allard Solène »** en casse de titre (P2-884) : pas de règle générale, elle masquerait à tort 16,5 % des phrases-pièges.
+    5. **Critère A du NER** : inatteignable sur les corpus actuels, confirmé par P2-891. Le remplacement est proposé au mainteneur quand le corpus de P2-892 est figé.
+
+248. **22 décembre, 12 h 15 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-892 (#1404), P2-898 (#1406) ; le rapport P2-886 (#1405) entre avec cette décision.
+    1. **Corpus indépendant** (P2-892) : écrit sans lire les détecteurs, il montre que `Ecluse.redact` laisse passer 33,8 % des caractères de noms et d'adresses, contre 0,0 % sur nos corpus habituels, et aucun masquage à tort. Le taux dépend du mélange de formes choisi (surnoms et noms seuls y pèsent autant que « Mme Nom ») : ce n'est pas une estimation en usage réel, mais nos bons chiffres mesuraient surtout ce que nous avions déjà corrigé.
+    2. **Corpus réservé** : il ne sert ni à écrire ni à régler un détecteur, seulement à décider du NER. La référence se rejoue le jour de la mesure.
+    3. **À dire publiquement** à côté des autres chiffres (P2-909), avant toute publication de l'article.
+    4. **Critère A du NER** : remplacement proposé au mainteneur, à trancher avant toute mesure d'un modèle.
