@@ -738,6 +738,8 @@ abstract final class Ecluse {
         : ([...base, ...ajoutes]..sort((a, b) => a.start - b.start));
   }
 
+  static final RegExp _codePostalEnTete = RegExp(r'^\d{5}(?!\d)');
+
   static final RegExp _aUneLettreOuUnChiffre =
       RegExp(r'[\p{L}\p{N}]', unicode: true);
 
@@ -805,7 +807,10 @@ abstract final class Ecluse {
     // d'adresse « cinq chiffres + mot ». Sur « ADELI 209l73939 noté », elle
     // lisait « 73939 noté » comme une adresse, de confiance plus haute que
     // 0,3, et `resolveOverlaps` gardait l'adresse en laissant « 209l » en
-    // clair. Une adresse qui chevauche un identifiant annoncé est écartée.
+    // clair. Une lecture « code postal + mot » qui **commence dans** un
+    // identifiant annoncé est une lecture de ses chiffres : écartée. Toute autre
+    // adresse garde ce qui précède et ce qui suit l'identifiant (P2-913 :
+    // « RPPS … 4 avenue de la Gare » perdait l'adresse entière).
     // Coût en n log m (jamais n x m) : début des candidats triés + plus
     // grande fin vue jusque-là, dichotomie sur le début.
     final candidats = [...cleInvalide]..sort((a, b) => a.start - b.start);
@@ -815,7 +820,9 @@ abstract final class Ecluse {
       if (c.end > plusGrande) plusGrande = c.end;
       finMax.add(plusGrande);
     }
-    bool chevauche(DetectedEntity e) {
+    // Les restes d'une adresse autour des identifiants qu'elle chevauche ;
+    // l'adresse elle-même si elle n'en chevauche aucun.
+    Iterable<DetectedEntity> autour(DetectedEntity e) sync* {
       var bas = 0;
       var haut = candidats.length;
       while (bas < haut) {
@@ -826,12 +833,49 @@ abstract final class Ecluse {
           haut = milieu;
         }
       }
-      return bas > 0 && finMax[bas - 1] > e.start;
+      final touchants = <DetectedEntity>[];
+      for (var i = bas - 1; i >= 0 && finMax[i] > e.start; i--) {
+        if (candidats[i].end > e.start) touchants.add(candidats[i]);
+      }
+      if (touchants.isEmpty) {
+        yield e;
+        return;
+      }
+      if (e.value.length != e.end - e.start ||
+          (touchants.any((c) => c.start <= e.start) &&
+              _codePostalEnTete.hasMatch(e.value))) {
+        return;
+      }
+      var curseur = e.start;
+      DetectedEntity? reste(int debut, int fin) {
+        if (debut >= fin) return null;
+        final brut = e.value.substring(debut - e.start, fin - e.start);
+        final valeur = brut.trim();
+        if (!_aUneLettreOuUnChiffre.hasMatch(valeur)) return null;
+        final d = debut + brut.indexOf(valeur);
+        return DetectedEntity(
+          type: e.type,
+          start: d,
+          end: d + valeur.length,
+          value: valeur,
+          confidence: e.confidence,
+          tier: e.tier,
+          provenance: e.provenance,
+        );
+      }
+
+      for (final c in touchants.reversed) {
+        final r = reste(curseur, c.start);
+        if (r != null) yield r;
+        if (c.end > curseur) curseur = c.end;
+      }
+      final r = reste(curseur, e.end);
+      if (r != null) yield r;
     }
 
     return resolveOverlaps([
       for (final e in surLeTexte)
-        if (e.type != EntityType.adresse || !chevauche(e)) e,
+        if (e.type != EntityType.adresse) e else ...autour(e),
       for (final e in cleInvalide)
         DetectedEntity(
           type: e.type,

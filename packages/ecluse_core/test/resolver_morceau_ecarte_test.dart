@@ -61,27 +61,27 @@ void main() {
       expect(r.map((e) => e.type), [EntityType.nir]);
     });
 
-    test('un morceau d\'un seul chiffre n\'est pas gardé', () {
+    test('un morceau d\'un seul chiffre est gardé aussi (P2-913)', () {
       const t = 'ref 1 785 847 0 1250 fin';
       final fin = ent(t, '1 785 847 0', EntityType.finess);
       final rpps = ent(t, '785 847 0 1250', EntityType.rpps);
       final r = resolveOverlaps([fin, rpps]);
-      expect(r.map((e) => e.type), [EntityType.rpps]);
+      expect(r.map((e) => e.value), ['1', '785 847 0 1250']);
     });
 
-    test('un candidat qui n\'est pas structurel n\'est pas rogné', () {
+    test('un candidat qui n\'est pas structurel garde aussi son reste', () {
       final tel = ent(texte, '12 785 847 0', EntityType.telephone,
           tier: DetectorTier.pattern);
       final rpps = ent(texte, '785 847 0 1250', EntityType.rpps);
       final r = resolveOverlaps([tel, rpps]);
-      expect(r.map((e) => e.type), [EntityType.rpps]);
+      expect(r.map((e) => e.type), [EntityType.telephone, EntityType.rpps]);
     });
 
-    test('sans tier (appel historique), le comportement ne change pas', () {
+    test('sans tier (appel historique), le reste est gardé aussi', () {
       final finess = ent(texte, '12 785 847 0', EntityType.finess, tier: null);
       final rpps = ent(texte, '785 847 0 1250', EntityType.rpps, tier: null);
-      expect(resolveOverlaps([finess, rpps]).map((e) => e.type),
-          [EntityType.rpps]);
+      expect(resolveOverlaps([finess, rpps]).map((e) => e.value),
+          ['12', '785 847 0 1250']);
     });
 
     test('un candidat entièrement couvert disparaît, sans morceau', () {
