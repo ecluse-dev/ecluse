@@ -119,6 +119,96 @@ CelluleNom _interieur(String text, CelluleNom c) {
 List<CelluleNom> cellulesDeNoms(String text) =>
     _cellulesDeColonnes(text, _colonnesDeNoms.contains, filtrerNoms: true);
 
+/// Colonnes « prénom » : elles désignent une personne mais n'établissent pas de
+/// patronyme (P2-845).
+const _colonnesDePrenoms = {'prenom', 'prenoms', 'firstname', 'givenname'};
+
+/// Particules écartées d'un nom de famille de plusieurs mots (« Le Gall »,
+/// « de la Tour ») : seuls les mots qui les suivent sont retenus (P2-845).
+const _particulesDeNom = {
+  'de', 'du', 'des', 'la', 'le', 'les', 'van', 'von', 'der', 'den', 'ten', //
+  'el', 'al', 'di', 'da', 'dos', 'das', 'd', 'l', //
+};
+
+/// Mots de document qui sont aussi des patronymes de l'INSEE (« Bilan »,
+/// « Courrier », « Dossier »…) : sous un en-tête « Nom » ils sont masqués dans
+/// la cellule, mais n'établissent pas de patronyme, sinon chaque « Le dossier
+/// est prêt. » serait masqué (P2-845, 25 % de masquages nouveaux sur 200
+/// phrases sans cette liste). Sans accent, minuscules. Liste fermée, écrite
+/// d'après la langue, pas tirée d'un corpus de mesure ; le coût est un vrai
+/// patronyme identique à l'un d'eux, non rattrapé plus loin (comme sur `main`).
+const _motsDeDocument = {
+  'bilan', 'courrier', 'compte', 'dossier', 'fiche', 'liste', 'plan', //
+  'version', 'note', 'notes', 'rapport', 'projet', 'rendu', 'ordonnance', //
+  'certificat', 'copie', 'final', 'planning', 'index', 'profil', 'scan', //
+};
+
+/// Un mot qui peut être un nom de famille : des lettres, avec tiret ou
+/// apostrophe au milieu, au moins deux lettres.
+final _motDeNom =
+    RegExp(r"^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ'’-]*[A-Za-zÀ-ÖØ-öø-ÿ]$");
+
+/// Patronymes (minuscules) que les cellules des colonnes de noms de famille des
+/// tableaux à en-tête de [text] établissent (P2-845). Une valeur masquée sous un
+/// en-tête « Nom » l'est par la lecture d'en-tête, non comme mention certaine :
+/// sans ceci, le même nom écrit seul plus loin restait en clair (188 / 200,
+/// P2-830). Le tableau est la preuve : la colonne dit que la cellule est un nom
+/// de famille.
+///
+/// Une colonne « Prénom » n'établit rien. Une colonne « Nom Prénom » établit son
+/// premier mot (l'ordre est celui de l'en-tête). Une cellule de plusieurs mots
+/// établit chaque mot qui n'est pas une particule : sur-masquer est accepté, une
+/// fuite non. Les mots écartés par [ecarte] (mots courants, décidés par
+/// l'appelant) n'établissent rien. Ne lève pas : le refus d'un tableau ambigu
+/// reste à [cellulesDeNoms].
+Set<String> patronymesDeTableau(
+  String text, {
+  bool Function(String mot)? ecarte,
+}) {
+  final sortie = <String>{};
+  void ajoute(String valeur, {required bool premierSeulement}) {
+    final mots = valeur.split(RegExp(r'[ \t\u00A0\u202F]+'));
+    for (final mot in mots) {
+      if (!_motDeNom.hasMatch(mot)) continue;
+      final bas = mot.toLowerCase();
+      final cle = _normalise(bas);
+      if (_particulesDeNom.contains(cle) || _motsDeDocument.contains(cle)) {
+        continue;
+      }
+      if (ecarte != null && ecarte(mot)) continue;
+      sortie.add(bas);
+      if (premierSeulement) return;
+    }
+  }
+
+  // Lue sur un sous-ensemble de colonnes, une table peut se découper avec un
+  // autre séparateur que la lecture des noms et paraître ambiguë : on n'en
+  // tire alors rien, sans ajouter de refus. Un tableau de noms réellement
+  // ambigu reste refusé par [cellulesDeNoms] dans le détecteur.
+  void lit(bool Function(String) estColonne, {required bool premierSeulement}) {
+    final List<CelluleNom> cellules;
+    try {
+      cellules = _cellulesDeColonnes(text, estColonne, filtrerNoms: true);
+    } on TableauAmbiguException {
+      return;
+    }
+    for (final c in cellules) {
+      final valeur = text.substring(c.start, c.end);
+      ajoute(valeur, premierSeulement: premierSeulement);
+    }
+  }
+
+  lit(
+    (n) =>
+        _colonnesDeNoms.contains(n) &&
+        n != 'nomprenom' &&
+        !_colonnesDePrenoms.contains(n),
+    premierSeulement: false,
+  );
+  lit((n) => n == 'nomprenom', premierSeulement: true);
+  return sortie;
+}
+
 /// Cellules des colonnes de date de naissance de tous les tableaux à en-tête de
 /// [text] (P2-78) : le contexte de naissance est l'en-tête de la colonne.
 List<CelluleNom> cellulesDeNaissance(String text) => _cellulesDeColonnes(
