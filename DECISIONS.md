@@ -2799,6 +2799,6 @@ restent révisables par le mainteneur.
 247. **22 décembre, 11 h 45 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-881 ; les rapports P2-882 (#1401), P2-884 (#1400) et P2-891 (#1397) entrent avec cette décision.
     1. **P2-845** (#1363) fusionnée, verdict « à arbitrer » : aucune régression, le nom sous un en-tête « Nom » est rattrapé dans la suite du texte (188 / 200 à 0 / 200). Coût accepté pour l'instant : un tableau d'objets (« Gants ») fait masquer ce mot partout. Réduit par P2-902.
     2. **Fuites ordinaires trouvées par P2-891**, vérifiées par le pilote sur `main` : « Nom : Marchetti » seul, « Prof. Marchetti », « J. Marchetti », « L'infirmière Marchetti ». Elles passent devant les formes rares : P2-899 à P2-901.
-    3. **Coupures de ligne** (P2-882) : NIR et IBAN tiennent ; noms et courriels fuient. P2-903 et P2-904.
+    3. **Coupures de ligne** (P2-882) : NIR et IBAN tiennent ; noms et courriels fuient. P2-903, P2-904 et P2-907. Vu en passant et plus grave : « Centre hospitalier de X » sort en clair sans aucune coupure (P2-906, priorité de l'agent F).
     4. **« Allard Solène »** en casse de titre (P2-884) : pas de règle générale, elle masquerait à tort 16,5 % des phrases-pièges.
     5. **Critère A du NER** : inatteignable sur les corpus actuels, confirmé par P2-891. Le remplacement est proposé au mainteneur quand le corpus de P2-892 est figé.

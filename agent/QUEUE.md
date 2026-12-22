@@ -970,9 +970,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-900 | code | « Avis du Prof. Marchetti » et « transmis à J. Marchetti » : nom en clair derrière « Prof. » et derrière une initiale (10 / 10 chacun, `agent/specs/P2-891.md` § 4) (décision 247) | P2-899 | à faire |
 | P2-901 | code | « L'infirmière Marchetti a fait le pansement. » : patronyme à capitale en clair derrière un métier (10 / 10, `agent/specs/P2-891.md` § 4) (décision 247) | — | à faire |
 | P2-902 | code | Suite de P2-845 : « née », « épouse », « veuve », « dit », « alias », « Madame », « Monsieur » d'une cellule n'établissent plus un patronyme ; le mot d'une cellule n'est plus rattrapé en minuscules quand la colonne ne contient pas des personnes (décision 247) | P2-845 | à faire |
-| P2-903 | code | Nom coupé par une fin de ligne entre le prénom et le patronyme, ou après le trait d'union : « [NOM_1]⏎Durand » (environ 160 / 200 en clair, `agent/specs/P2-882.md` § 2) (décision 247) | — | à faire |
+| P2-903 | code | Nom coupé par une fin de ligne entre le prénom et le patronyme, ou après le trait d'union : « [NOM_1]⏎Durand » (environ 160 / 200 en clair, `agent/specs/P2-882.md` § 2) (décision 247) | P2-877 | à faire |
 | P2-904 | code | Courriel coupé par une fin de ligne, produit par de vrais PDF : 200 / 200 en clair selon l'endroit (`agent/specs/P2-882.md` § 2 et 3) (décision 247) | — | à faire |
 | P2-905 | doc | LIMITES.md : formes de noms encore en clair (`agent/specs/P2-891.md` § 4), données coupées par une fin de ligne (`agent/specs/P2-882.md`), « Allard Solène » en casse de titre non corrigé et pourquoi (`agent/specs/P2-884.md`) (décision 247) | — | à faire |
+| P2-906 | code | « Centre hospitalier de Vesoul » (C majuscule, h minuscule, graphie courante) et « Centre hospitalier universitaire de X » sortent en clair, 200 / 200 ; masquer (fiches A et B du § 6 de `agent/specs/P2-882.md`) (décision 247) | — | à faire |
+| P2-907 | code | Date de naissance coupée entre « né » et « le » par une fin de ligne : 200 / 200 en clair (fiche E du § 6 de `agent/specs/P2-882.md`) (décision 247) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5798,12 +5800,20 @@ Agent E, **en premier**. Rapport de sonde de #1363. Chemin `Ecluse.redact`, 200 
 
 ### P2-903 (décision 247)
 
-Agent C, après P2-897. Chemin `Ecluse.redact`, 200 cas par forme, graine 42, noms qui ne figurent dans aucune liste d'Écluse pour la moitié. Restauration exacte ; garde de couverture à 0 document moins masqué ; témoins en familles d'au moins 40, au plus 10 % de masquages à tort nouveaux, sinon livrer la variante la plus étroite et chiffrer le reste. Passe par la sonde. Fichiers : le détecteur de noms concerné et son test, rien d'autre dans `ecluse_redact`. Témoins : prénom en fin de ligne suivi d'une ligne qui commence par un titre, une étiquette, un jour, un verbe à capitale. Une liste de prénoms, un par ligne, ne doit pas fusionner deux personnes.
+Agent C, après P2-897 et P2-877 (fichiers proches). Chemin `Ecluse.redact`, 200 cas par forme, graine 42, noms qui ne figurent dans aucune liste d'Écluse pour la moitié. Restauration exacte ; garde de couverture à 0 document moins masqué ; témoins en familles d'au moins 40, au plus 10 % de masquages à tort nouveaux, sinon livrer la variante la plus étroite et chiffrer le reste. Passe par la sonde. Fichiers : le détecteur de noms concerné et son test, rien d'autre dans `ecluse_redact`. Témoins : prénom en fin de ligne suivi d'une ligne qui commence par un titre, une étiquette, un jour, un verbe à capitale. Une liste de prénoms, un par ligne, ne doit pas fusionner deux personnes.
 
 ### P2-904 (décision 247)
 
-Agent F, **en premier** (il ne dépend de rien). Chemin `Ecluse.redact`, 200 cas par forme, graine 42, noms qui ne figurent dans aucune liste d'Écluse pour la moitié. Restauration exacte ; garde de couverture à 0 document moins masqué ; témoins en familles d'au moins 40, au plus 10 % de masquages à tort nouveaux, sinon livrer la variante la plus étroite et chiffrer le reste. Passe par la sonde. Fichiers : le détecteur de courriel et son test. Commencer par les coupures que de vrais PDF produisent (`agent/specs/P2-882.md` § 3.1). Le retour à la ligne est dans l'entité et revient à la restauration. Témoins : « @ » isolé, identifiant de réseau social, fin de phrase suivie d'une adresse web.
+Agent F, après P2-906. Chemin `Ecluse.redact`, 200 cas par forme, graine 42, noms qui ne figurent dans aucune liste d'Écluse pour la moitié. Restauration exacte ; garde de couverture à 0 document moins masqué ; témoins en familles d'au moins 40, au plus 10 % de masquages à tort nouveaux, sinon livrer la variante la plus étroite et chiffrer le reste. Passe par la sonde. Fichiers : le détecteur de courriel et son test. Commencer par les coupures que de vrais PDF produisent (`agent/specs/P2-882.md` § 3.1). Le retour à la ligne est dans l'entité et revient à la restauration. Témoins : « @ » isolé, identifiant de réseau social, fin de phrase suivie d'une adresse web.
 
 ### P2-905 (décision 247)
 
 Agent A. Fichier prévu : `LIMITES.md`. Taux de phrases construites, à présenter comme tels. Un paragraphe facile à retirer par forme en cours de correction (P2-899 à P2-904).
+
+### P2-906 (décision 247)
+
+Agent F, **en premier, avant P2-904** : le nom de l'hôpital est la première chose qu'on lit dans une démonstration en santé. Fichiers prévus et « Fini quand » : fiches A et B du § 6 de `agent/specs/P2-882.md` ; une PR pour A, B seulement si elle ne retarde pas A. Témoins : « le centre hospitalier ferme », « un centre hospitalier de proximité », « Centre hospitalier de jour », « centre hospitalier de référence ». Restauration exacte ; garde de couverture à 0 document moins masqué. Passe par la sonde.
+
+### P2-907 (décision 247)
+
+Agent D. Fichiers prévus et « Fini quand » : fiche E du § 6 de `agent/specs/P2-882.md`. Une date sans rapport avec une naissance reste intacte. Passe par la sonde.

@@ -52,7 +52,7 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-892, P2-898, P2-886
+LOT : P2-892, P2-898, P2-907, P2-886
 NOTE DU PILOTE (décision 247) : P2-881 et P2-882 sont faites. P2-892 EN PREMIER : elle conditionne la mesure du NER.
 NOTE DU PILOTE (décision 246) : P2-898 ajoutée, dix minutes.
 NOTE DU PILOTE (décision 245) : P2-892 passe EN PREMIER : elle conditionne la mesure du NER local.
@@ -77,8 +77,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-904, P2-862, P2-893, P2-864
-NOTE DU PILOTE (décision 247) : P2-884 est fusionnée : la règle générale n'est pas faite, comme tu le recommandes. P2-904 touche `packages/ecluse_redact/`, autorisé pour le seul détecteur de courriel.
+LOT : P2-906, P2-904, P2-862, P2-893, P2-864
+NOTE DU PILOTE (décision 247) : P2-884 est fusionnée : la règle générale n'est pas faite, comme tu le recommandes. P2-906 EN PREMIER. P2-906 et P2-904 touchent `packages/ecluse_redact/` : autorisé pour les seuls détecteurs d'établissement et de courriel.
 NOTE DU PILOTE (décision 245) : P2-861, P2-889 et P2-890 sont faites.
 NOTE DU PILOTE (décision 244) : le mainteneur rouvre le NER local. P2-889 et P2-890 préparent la mesure ; rien n'est intégré dans `packages/` avant un GO de sa part (règle 7).
 NOTE DU PILOTE (décision 242) : P2-884 est une mesure, prenable sans attendre P2-861.
