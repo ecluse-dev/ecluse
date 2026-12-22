@@ -130,6 +130,48 @@ const _particulesDeNom = {
   'el', 'al', 'di', 'da', 'dos', 'das', 'd', 'l', //
 };
 
+/// Civilités et mentions d'état civil écrites dans une cellule de nom (« Mme
+/// Destrac », « Durand née Petit ») : la première les établissait comme
+/// patronymes et masquait chaque « née » ou « madame » du document (P2-902).
+/// Sans accent. Elles ne sont écartées qu'à côté d'un autre mot : une cellule
+/// faite du seul mot « Veuve » reste lue comme un nom.
+const _marqueursDeCivilite = {
+  'nee', 'epouse', 'veuve', 'madame', 'monsieur', 'mme', 'mlle', 'mr', //
+};
+
+/// « X dit Y », « X alias Y » : écartés seulement **après** un nom ; en tête de
+/// cellule, le mot peut être le nom lui-même.
+const _marqueursDeSurnom = {'dit', 'dite', 'alias'};
+
+/// En-têtes qui disent qu'un tableau décrit des objets (P2-902). Liste courte :
+/// « Montant », « Unité » ou « Référence » décrivent aussi des personnes.
+const _colonnesDObjets = {
+  'quantite', 'qte', 'stock', 'dosage', 'conditionnement', 'prixunitaire', //
+};
+
+/// En-têtes qui disent qu'un tableau décrit des personnes : un seul suffit à
+/// l'emporter sur [_colonnesDObjets].
+const _colonnesDePersonnes = {
+  ..._colonnesDePrenoms,
+  ..._colonnesDeNaissance,
+  ..._colonnesDeTelephone,
+  'nomprenom', 'chambre', 'ch', 'age', 'sexe', 'civilite', 'nir', //
+  'numerodesecuritesociale', 'patient', 'resident', 'gir', 'medecin', //
+};
+
+/// Une civilité dans une cellule de nom désigne une personne.
+final _civiliteEnTete = RegExp(
+  r'^(?:m\.|(?:mme|mlle|mr|madame|monsieur)(?![a-zà-öø-ÿ]))',
+  caseSensitive: false,
+);
+
+/// Vrai si le tableau (en-têtes normalisés, valeurs de ses cellules de noms)
+/// ne décrit pas des personnes. Dans le doute, faux.
+bool _tableDObjets(Set<String> entetes, Iterable<String> noms) =>
+    entetes.any(_colonnesDObjets.contains) &&
+    !entetes.any(_colonnesDePersonnes.contains) &&
+    !noms.any(_civiliteEnTete.hasMatch);
+
 /// Mots de document qui sont aussi des patronymes de l'INSEE (« Bilan »,
 /// « Courrier », « Dossier »…) : sous un en-tête « Nom » ils sont masqués dans
 /// la cellule, mais n'établissent pas de patronyme, sinon chaque « Le dossier
@@ -159,22 +201,32 @@ final _motDeNom =
 /// premier mot (l'ordre est celui de l'en-tête). Une cellule de plusieurs mots
 /// établit chaque mot qui n'est pas une particule : sur-masquer est accepté, une
 /// fuite non. Les mots écartés par [ecarte] (mots courants, décidés par
-/// l'appelant) n'établissent rien. Ne lève pas : le refus d'un tableau ambigu
+/// l'appelant) n'établissent rien. Une civilité ou une mention d'état civil
+/// voisine d'un nom n'établit rien non plus (P2-902). Avec
+/// [personnesSeulement], les tableaux d'objets (`Nom;Quantité`) sont sautés :
+/// l'appelant s'en sert pour le rattrapage en minuscules. Ne lève pas : le refus d'un tableau ambigu
 /// reste à [cellulesDeNoms].
 Set<String> patronymesDeTableau(
   String text, {
   bool Function(String mot)? ecarte,
+  bool personnesSeulement = false,
 }) {
   final sortie = <String>{};
   void ajoute(String valeur, {required bool premierSeulement}) {
     final mots = valeur.split(RegExp(r'[ \t\u00A0\u202F]+'));
-    for (final mot in mots) {
-      if (!_motDeNom.hasMatch(mot)) continue;
+    final noms = mots.where(_motDeNom.hasMatch).toList();
+    var avant = false; // un nom précède dans la cellule
+    final aUnAutreNom =
+        noms.any((m) => !_marqueursDeCivilite.contains(_normalise(m)));
+    for (final mot in noms) {
       final bas = mot.toLowerCase();
       final cle = _normalise(bas);
       if (_particulesDeNom.contains(cle) || _motsDeDocument.contains(cle)) {
         continue;
       }
+      if (aUnAutreNom && _marqueursDeCivilite.contains(cle)) continue;
+      if (_marqueursDeSurnom.contains(cle) && avant) continue;
+      avant = true;
       if (ecarte != null && ecarte(mot)) continue;
       sortie.add(bas);
       if (premierSeulement) return;
@@ -188,7 +240,12 @@ Set<String> patronymesDeTableau(
   void lit(bool Function(String) estColonne, {required bool premierSeulement}) {
     final List<CelluleNom> cellules;
     try {
-      cellules = _cellulesDeColonnes(text, estColonne, filtrerNoms: true);
+      cellules = _cellulesDeColonnes(
+        text,
+        estColonne,
+        filtrerNoms: true,
+        ecarteTable: personnesSeulement ? _tableDObjets : null,
+      );
     } on TableauAmbiguException {
       return;
     }
@@ -236,6 +293,7 @@ List<CelluleNom> _cellulesDeColonnes(
   String text,
   bool Function(String) estColonne, {
   required bool filtrerNoms,
+  bool Function(Set<String> entetes, Iterable<String> valeurs)? ecarteTable,
 }) {
   // Découpe en lignes sans copier le texte.
   final lignes = <CelluleNom>[];
@@ -277,6 +335,7 @@ List<CelluleNom> _cellulesDeColonnes(
       continue;
     }
     var j = i + 1;
+    final debutDeTable = sortie.length;
     for (; j < lignes.length; j++) {
       final l = lignes[j];
       if (l.start == l.end) break; // ligne vide : fin du tableau
@@ -310,9 +369,26 @@ List<CelluleNom> _cellulesDeColonnes(
         sortie.add(c);
       }
     }
+    if (ecarteTable != null) {
+      final entetes = {
+        for (final c in _cellules(text, lignes[i].start, lignes[i].end, sep)!)
+          _enTeteNormalise(text, c),
+      };
+      final valeurs =
+          sortie.skip(debutDeTable).map((c) => text.substring(c.start, c.end));
+      if (ecarteTable(entetes, valeurs)) {
+        sortie.removeRange(debutDeTable, sortie.length);
+      }
+    }
     i = j;
   }
   return sortie;
+}
+
+/// En-tête d'une colonne, normalisé comme dans [_entete].
+String _enTeteNormalise(String text, CelluleNom cellule) {
+  final c = _interieur(text, cellule);
+  return _normalise(text.substring(c.start, c.end));
 }
 
 /// Reconnaît un en-tête : au moins 2 champs courts dont un nom de colonne de

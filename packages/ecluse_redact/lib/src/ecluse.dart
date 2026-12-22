@@ -511,14 +511,23 @@ abstract final class Ecluse {
     final deTableau = detectors == null
         ? patronymesDeTableau(vue, ecarte: _motCourantDeCellule)
         : const <String>{};
+    // P2-902 : le rattrapage en minuscules ne vient que des tableaux de
+    // personnes (et du dossier).
+    final dePersonnes = deTableau.isEmpty
+        ? const <String>{}
+        : patronymesDeTableau(vue,
+            ecarte: _motCourantDeCellule, personnesSeulement: true);
     final base = detectors ??
         (etat.patronymes.isEmpty &&
                 etat.fournis.isEmpty &&
                 formesVerbales.isEmpty &&
                 deTableau.isEmpty
             ? defaultDetectors
-            : _detecteursAvecPatronymes({...etat.patronymes, ...deTableau},
-                etat.fournis._noms, formesVerbales));
+            : _detecteursAvecPatronymes(
+                {...etat.patronymes, ...deTableau},
+                etat.fournis._noms,
+                formesVerbales,
+                {...etat.patronymes, ...dePersonnes}));
     // P2-475 : sans date, la liste reste celle de `base`, inchangée.
     final reference =
         detectors == null ? dateDeReference ?? _dateDuDossier(etat) : null;
@@ -1433,7 +1442,8 @@ bool _motCourantDeCellule(String mot) {
 /// liste fournie n'y entre pas (casse de titre et capitales seulement).
 List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
         [Set<String> fournis = const {},
-        Set<String> formesVerbales = const {}]) =>
+        Set<String> formesVerbales = const {},
+        Set<String>? enMinuscules]) =>
     [
       for (final detecteur in Ecluse.defaultDetectors)
         if (detecteur is LegacyDetectorAdapter && detecteur.name == 'nom')
@@ -1448,7 +1458,7 @@ List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
             NomMinusculesDetector(
               // Clés composées de P2-440 : décomposées, comme pour `NameDetector`.
               knownSurnames: Set.of(
-                NameDetector.etatsDePatronymes(patronymes).tete,
+                NameDetector.etatsDePatronymes(enMinuscules ?? patronymes).tete,
               ),
               formesVerbales: formesVerbales,
             ),

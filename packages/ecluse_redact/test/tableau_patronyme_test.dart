@@ -66,4 +66,61 @@ void main() {
     // tableau à virgules ambigu ; `main` le lit avec « ; » et l'accepte.
     await masque('Prénom;Info,Nom,Age\nZed;a,b,c\nBob;d,e\n');
   });
+
+  // P2-902 : une civilité ou une mention d'état civil écrite dans la cellule
+  // n'est pas un patronyme ; le nom voisin le reste.
+  const marqueurs = {
+    'née': ('Durand née Destrac', 'Le bébé est née hier.', 'est née hier'),
+    'épouse': ('Perrinot épouse Destrac', 'Elle épouse la forme.', 'épouse la'),
+    'veuve': ('Malvaux veuve Quorvel', 'La veuve noire.', 'La veuve noire'),
+    'dit': ('Malvaux dit Quorvel', 'Il dit non.', 'Il dit non'),
+    'alias': ('Malvaux alias Quorvel', 'Un alias est prévu.', 'alias est'),
+    'Madame': ('Madame Destrac', 'Madame la directrice.', 'Madame la'),
+    'Monsieur': ('Monsieur Destrac', 'Monsieur le maire.', 'Monsieur le'),
+    'Mme': ('Mme Destrac', 'Mme la directrice.', 'Mme la'),
+    'Mr': ('Mr Destrac', 'Mr le directeur.', 'Mr le'),
+  };
+  for (final MapEntry(key: mot, value: cas) in marqueurs.entries) {
+    test('« $mot » d\'une cellule n\'établit pas de patronyme', () async {
+      final (cellule, phrase, attendu) = cas;
+      final sortie = await masque('Nom;Ch\n$cellule;1\n\n$phrase');
+      expect(sortie, contains(attendu), reason: sortie);
+    });
+  }
+
+  test('seul dans sa cellule, le mot reste établi (dans le doute)', () async {
+    final sortie = await masque('Nom;Ch\nVeuve;1\n\nVu Veuve hier.');
+    expect(sortie, isNot(contains('Veuve')), reason: sortie);
+  });
+
+  test('« Dit » en tête de cellule reste établi', () async {
+    final sortie = await masque('Nom;Ch\nDit Quorvel;1\n\nVu Dit hier.');
+    expect(sortie, isNot(contains('Dit hier')), reason: sortie);
+  });
+
+  // Colonne qui ne contient pas des personnes : plus de rattrapage en
+  // minuscules ; le mot écrit avec capitale reste rattrapé.
+  for (final entete in ['Quantité', 'Qté', 'Stock', 'Dosage']) {
+    test('table d\'objets (« $entete ») : minuscules non rattrapées', () async {
+      final sortie = await masque(
+          'Nom;$entete\nGants;12\n\nMettre des gants. Voir Gants.');
+      expect(sortie, contains('des gants.'), reason: sortie);
+      expect(sortie, isNot(contains('Voir Gants')), reason: sortie);
+    });
+  }
+
+  const personnes = {
+    'sans colonne d\'objet': 'Nom;Ch\nAllard;1',
+    'colonne « Prénom » en plus': 'Nom;Prénom;Quantité\nAllard;Lucienne;3',
+    'colonne « Chambre » en plus': 'Nom;Chambre;Quantité\nAllard;12;3',
+    'date de naissance en plus': 'Nom;DDN;Dosage\nAllard;02/03/1941;1 g',
+    'civilité dans une cellule': 'Nom;Quantité\nMme Allard;3',
+    'deux tables': 'Nom;Quantité\nAllard;3\n\nNom;Chambre\nAllard;12',
+  };
+  for (final MapEntry(key: cas, value: tableau) in personnes.entries) {
+    test('table de personnes : $cas', () async {
+      final sortie = await masque('$tableau\n\nVu allard hier.');
+      expect(sortie, isNot(contains('allard')), reason: sortie);
+    });
+  }
 }
