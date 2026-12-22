@@ -2776,3 +2776,14 @@ restent révisables par le mainteneur.
     2. **Prénoms hors de la liste écrite** (P2-847) : trois fuites, trois tâches (P2-877 à P2-879), et une mesure avant toute règle sur « Nom Prénom » en casse de titre (P2-884).
     3. **Nombres dictés** (P2-857) : le masquage à tort des listes de nombres sans mot entre eux (475 phrases sur 1 500 dans un témoin construit pour cela) est accepté : une fuite est pire qu'un masquage en trop. À écrire dans `LIMITES.md` (P2-883).
     4. **CHANGELOG** (P2-842) : un fichier par paquet publié, pas un fichier unique à la racine. La spec affirmait qu'il n'en existait aucun ; `ecluse_redact` en a un. Corrigé ici. Essai de l'agent gratuit terminé : 5 tâches fusionnées sur 5, la dernière avec une retouche du pilote. La suite revient au mainteneur.
+
+243. **22 décembre, 9 h 40 (mainteneur pour le point 1, pilote pour le reste, révisable).**
+    1. **Agent gratuit** : gardé pour la documentation et les mesures, plus une seule petite tâche de code comme essai (P2-876). Trois fiches : P2-876, P2-887, P2-888. Le pilote relit chaque branche avant d'ouvrir la PR. Toute autre tâche de code attend le bilan de P2-876.
+    2. **P2-860** (#1380) : aucune valeur dans les messages, journaux et exports. Un défaut trouvé sur le texte envoyé : une date lue avec « O » ou « I » majuscule laisse en clair un nom voisin écrit sans capitale. Corrigé par P2-885, agent C.
+    3. **P2-868** : le mainteneur télécharge les classeurs ; la session du pilote n'a pas accès aux sites de la DREES.
+
+244. **22 décembre, 10 h (mainteneur pour le point 1, pilote pour le reste, révisable).**
+    1. **NER local rouvert** : le mainteneur autorise la reprise du travail, gelé le 8 novembre (P2-90). Le STOP du candidat 1 (CamemBERT PII V2) reste acquis ; la reprise porte sur des candidats nouveaux. Étape 1 : script de mesure (P2-889), fiches des candidats (P2-890), référence à battre (P2-891). Étape 2 : la mesure elle-même (P2-625), là où Hugging Face est accessible. Étape 3 : GO ou STOP du mainteneur. Les seuils de P2-87 restent en vigueur ; aucun code de NER n'entre dans `packages/` avant un GO (règle 7).
+    2. **P2-846** (#1368) fermée et reportée, second verdict bloquant : le gain est un confort de lecture (18 cas sur 28), le coût une donnée qui repasse en clair dans 41 cas construits. P2-858 et P2-874 n'en dépendent plus.
+    3. **P2-869** (#1384) entre avec cette décision : la règle « date + âge » ne lit pas les âges écrits en lettres (300 dates sur 300 en clair). Rien n'est corrigé : l'option est désactivée par défaut et masque déjà trop.
+    4. **P2-875** (#1381) fusionnée : le texte supprimé et les commentaires d'un `.odt` ne partent plus au LLM.

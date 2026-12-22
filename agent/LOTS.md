@@ -15,7 +15,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-846, P2-856, P2-880, P2-858
+LOT : P2-856, P2-891, P2-880, P2-858
+NOTE DU PILOTE (décision 244) : P2-846 est reportée après un second verdict bloquant, #1368 est fermée : ne la reprends pas. P2-891 ouvre le chantier du NER local, une mesure.
 NOTE DU PILOTE (décision 242) : la reprise de #1368 (P2-846) reste la première tâche. P2-880 est une spec, prenable tout de suite.
 NOTE DU PILOTE (décision 241) : REPRISE EN PREMIER de la PR #1368 (P2-846) sur sa branche, premier verdict bloquant de la sonde (58 régressions). Lis « P2-846, reprise » en bas de QUEUE.md : deux règles à retirer, trois à resserrer.
 NOTE DU PILOTE (décision 237) : P2-826 et P2-837 sont fusionnées (#1327, #1342) ; plus aucune reprise en cours. Fais P2-846 : ne touche pas à `ecluse.dart` ni à `tableau_csv.dart` (agent E).
@@ -31,7 +32,9 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-875, P2-866, P2-867, P2-876, P2-860
+LOT : P2-885, P2-866, P2-867
+NOTE DU PILOTE (décision 244) : P2-875 est fusionnée (#1381). P2-885 en premier.
+NOTE DU PILOTE (décision 243) : P2-860 est fusionnée ; ta fiche devient P2-885, à faire juste après P2-875 (`casse.dart` et son test sont autorisés). P2-876 passe à l'agent gratuit : ne la prends pas.
 NOTE DU PILOTE (décision 242) : P2-865 est fusionnée. P2-875 passe EN PREMIER : du texte supprimé d'un `.odt` part au LLM.
 NOTE DU PILOTE (décision 239) : P2-848 est fusionnée. Tu passes de la mesure à trois corrections d'ingestion ; P2-866 touche aussi la démo, autorisé pour les seuls fichiers de la fiche.
 NOTE DU PILOTE (décision 237) : P2-829 est fusionnée. Deux mesures : rien n'est corrigé.
@@ -43,7 +46,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-881, P2-882
+LOT : P2-881, P2-882, P2-886
+NOTE DU PILOTE (décision 243) : P2-886 ajoutée, une mesure.
 NOTE DU PILOTE (décision 242) : P2-870 à P2-872 sont fusionnées.
 NOTE DU PILOTE (décision 240) : P2-852 est reportée à la publication, ne reprends pas #1367.
 NOTE DU PILOTE (décision 237) : P2-832 à P2-834 sont fusionnées. P2-851 et P2-852 touchent `packages/ecluse_redact/example/` et les `pubspec.yaml`, jamais `lib/`.
@@ -63,7 +67,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-861, P2-869, P2-862, P2-884, P2-864
+LOT : P2-861, P2-889, P2-890, P2-862, P2-884, P2-864
+NOTE DU PILOTE (décision 244) : le mainteneur rouvre le NER local. P2-889 et P2-890 préparent la mesure ; rien n'est intégré dans `packages/` avant un GO de sa part (règle 7).
 NOTE DU PILOTE (décision 242) : P2-884 est une mesure, prenable sans attendre P2-861.
 NOTE DU PILOTE (décision 239) : tes trois rapports sont fusionnés. Tu peux toucher les fichiers de `packages/*/lib/` nommés par P2-861 et P2-862, et eux seuls.
 NOTE DU PILOTE (décision 237) : P2-836 est fusionnée. Dans l'ordre : mesure, puis les deux specs.
