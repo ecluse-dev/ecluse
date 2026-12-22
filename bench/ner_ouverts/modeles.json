@@ -1,0 +1,20 @@
+{
+  "gliner2": {
+    "depot": "fastino/gliner2-privacy-filter-PII-multi",
+    "famille": "gliner2",
+    "revision": "",
+    "fichiers": {}
+  },
+  "openai": {
+    "depot": "openai/privacy-filter",
+    "famille": "openai",
+    "revision": "7ffa9a043d54d1be65afb281eddf0ffbe629385b",
+    "fichiers": {
+      "config.json": "",
+      "model.safetensors": "",
+      "tokenizer.json": "",
+      "tokenizer_config.json": "",
+      "viterbi_calibration.json": ""
+    }
+  }
+}

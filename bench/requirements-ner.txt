@@ -1,0 +1,9 @@
+# Dépendances de la mesure des NER ouverts (P2-889, pour P2-625). Elles ne
+# servent qu'à `bench/ner_ouverts/`, jamais à etat.sh, aux tests ni à la CI.
+# Dernières versions publiées sur PyPI le 22 décembre 2026 ; les dépendances
+# transitives ne sont pas épinglées. Jamais essayées avec les vrais modèles.
+gliner2[local]==2.2.0
+transformers==5.27.1
+torch==2.16.0
+psutil==7.2.2
+# huggingface_hub vient avec transformers.
