@@ -408,7 +408,7 @@ final class NameDetector implements EntityDetector {
     '(?:\\*\\*|__)?(?:Nom|NOM|Patronyme|PATRONYME)$_h*(?:\\*\\*|__)?:'
     '(?:\\*\\*|__)?$_h*$_valeurVide'
     '($_unite(?:$_h+(?!(?:Pr[ée]noms?|PR[ÉE]NOMS?)\\b)$_unite){0,2})'
-    '(?=$_h*(?:\\.?\\r?\$|[,;|(]|[-–]$_h)|$_h+(?:[Nn]ée?\\b|\\t)|\t)',
+    '(?=$_h*(?:\\.?\\r?\$|[,;|(]|[-–]$_h)|$_h+(?:(?:[Nn]ée|[Nn]é)(?![\\wÀ-ÿ])|\\t)|\t)',
     multiLine: true,
   );
 
