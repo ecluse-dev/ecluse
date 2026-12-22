@@ -71,10 +71,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   « Téléphone » ou dans une colonne de tableau, et un SIRET. Relire à la main tout
   texte issu d'un OCR avant de l'envoyer. Voir
   [§ 2](#numéro-écrit-avec-une-lettre-à-la-place-dun-chiffre--téléphone-date-de-naissance-finess-rpps-siren-p2-824-p2-827).
-- **Nom lu dans un tableau** : masqué dans le tableau, mais il reste en clair s'il
-  est repris seul plus loin (« Vu Allard hier. » : 94 % des documents mesurés,
-  colonnes « Nom » et « Prénom » séparées, noms rares).
-  Relire ce qui suit un tableau. Voir [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
+- **Nom lu dans un tableau** : repris seul plus loin dans le même document (« Vu Allard hier. »),
+  il est masqué (P2-845). Il peut rester en clair avec une seule case « Nom Prénom » (6,5 à 13,5 %
+  des documents mesurés), dans le document suivant du même dossier, ou pour une partie d'un nom
+  composé. À l'inverse, une colonne « Nom » qui ne contient pas des personnes (médicaments,
+  inventaire) fait masquer ces mots partout dans le document. Voir
+  [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
 - **Mots ou nombres masqués en trop** : « Il » ou « l' » après certains numéros
   étrangers ou après « né le » sans année ; des séries de mesures de soin ou des
   numéros de chambres pris pour un numéro FINESS ; des listes de mesures de soin
@@ -3369,17 +3371,28 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
 - Un patronyme coïncidant avec un mot du quotidien (au-delà des sigles et
   médicaments déjà exclus) pourrait, en théorie, déclencher un rattrapage à
   tort. Aucune liste ne peut garantir une couverture exhaustive.
-- **Un nom masqué sous un en-tête de tableau (« Nom » / « Prénom ») n'est pas une
-  mention certaine** : le même nom écrit seul plus loin (« Vu Allard hier. »)
-  reste en clair dans 188 documents sur 200 en `.txt` et `.csv` (94,0 %) et 189
-  sur 200 en `.xlsx` (94,5 %), avec ou sans `Dossier`. Quand le nom et le prénom
-  sont dans une même case (« Nom Prénom »), 6,5 à 13,5 % selon le format. Avec une
-  civilité (« Vu Mme Allard hier. »), 0 sur 200. Mesure : `Ecluse.redact`, noms
-  inventés absents du détecteur, 200 documents par ligne (`agent/specs/P2-830.md`) ;
-  un nom fréquent, que le détecteur connaît seul, fuit moins. Voisin, même mesure :
-  après « Solène Allard est venue. » ou « Josiane Allard est venue. » en prose, le
-  nom seul reste en clair dans 27 documents sur 29, contre 0 sur 171 pour les 14
-  autres prénoms essayés. Correction prévue : P2-845.
+- **Un nom masqué sous un en-tête de tableau établit son patronyme pour le même
+  document** (P2-845) : « Vu Allard hier. » après un tableau « Nom » / « Prénom » reste en
+  clair dans **0 document sur 200** en `.txt`, `.csv` et `.xlsx`, avec ou sans `Dossier`
+  (188 à 189 sur 200 avant). Mesure : `Ecluse.redact`, noms inventés absents du détecteur,
+  200 documents par ligne (`agent/specs/P2-830.md`), rejouée sur `main` à `3ae6735`.
+  Restent en clair :
+  - avec le nom et le prénom dans une même case (« Nom Prénom »), le nom seul repris plus
+    loin : **6,5 à 13,5 %** selon le format, inchangé ;
+  - après « Solène Allard est venue. » ou « Josiane Allard est venue. » en prose, le nom
+    seul : 27 documents sur 200, ceux de ces deux prénoms pour l'essentiel, inchangé ;
+  - dans le **document suivant** du même `Dossier` : le patronyme d'un tableau ne sert qu'au
+    document qui le porte (10 noms inventés sur 10 en clair) ;
+  - « Vasseur » seul après « Dupré-Vasseur » dans le tableau, un nom écrit avec « œ »
+    (« Lebœuf ») et un patronyme qui est aussi un mot de document (« Compte »).
+- **Une colonne « Nom » qui ne contient pas des personnes fait masquer ses mots partout**
+  (P2-845 ; à corriger ou retirer après P2-902). « Gants » sous « Nom » fait lire « Mettre
+  des [NOM_1.2] avant la toilette. » ; de même pour un médicament, un établissement ou une
+  étiquette reprise plus loin. La sonde de la PR #1363 compte 160 phrases sur 160 touchées
+  avec 40 mots d'usage hors des listes d'exclusion (chiffre du rapport, non rejoué ici). Même
+  avec une colonne de personnes, « née », « épouse » ou « veuve » écrits dans la case sont
+  ensuite masqués dans tout le document (« La courbe [NOM_2] la forme du dos. »). Ce ne sont
+  pas des fuites ; l'IA reçoit un jeton à la place du mot.
 
 **Prénom absent de la liste écrite (mesure P2-847, à retirer après P2-877 à
 P2-879).** La liste écrite à la main ne contient pas, par exemple, « Solène » ni
@@ -3481,7 +3494,7 @@ synthétiques de `bench/` (400 documents, graines 42 et 7) :
 Écluse relit « O » comme 0 et « l » ou « I » comme 1 pour masquer des numéros abîmés.
 Ces lettres existent aussi dans un texte normal : il arrive donc qu'un mot ou des
 nombres soient masqués **en trop**. Ce ne sont pas des fuites ; l'IA reçoit un jeton
-à la place de l'information. Correction prévue : P2-846. Les taux ci-dessous viennent
+à la place de l'information. La correction (P2-846) est reportée (décision 244). Les taux ci-dessous viennent
 de phrases synthétiques écrites pour provoquer le cas (chemin `Ecluse.redact`) : ils
 ne disent pas à quelle fréquence il survient dans de vrais documents.
 
