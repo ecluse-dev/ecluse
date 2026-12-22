@@ -69,10 +69,21 @@ final class TelephoneDateOcrDetector implements EntityDetector {
   static bool _estLettreOcr(int c) =>
       c == 0x4F || c == 0x6F || c == 0x6C || c == 0x49;
 
+  /// Jeton « Il » (pronom) suivi d'un blanc et d'un mot en minuscules : « Il
+  /// rappellera », « Il pèse ». Il peut être aussi le groupe « 11 » d'un
+  /// numéro abîmé, d'où [detect].
+  static final RegExp _ilAmbigu =
+      RegExp(r'(?<![\p{L}\p{N}])Il(?=[ \u00A0]+\p{Ll})', unicode: true);
+
   /// Texte relu : même longueur que [text]. Vide (`null`) si aucun jeton n'est
-  /// à relire.
-  static String? _relu(String text) {
+  /// à relire. Avec [lireIlAmbigu] faux, le « Il » de [_ilAmbigu] n'est pas
+  /// relu.
+  static String? _relu(String text, {required bool lireIlAmbigu}) {
     final unites = text.codeUnits;
+    final ambigus = <int>{
+      if (!lireIlAmbigu)
+        for (final m in _ilAmbigu.allMatches(text)) m.start
+    };
     List<int>? sortie;
     for (final m in _jeton.allMatches(text)) {
       var lettres = false;
@@ -90,13 +101,11 @@ final class TelephoneDateOcrDetector implements EntityDetector {
         }
       }
       if (!pur || !lettres) continue;
-      // P2-846 : un mot fait de lettres seules et plus court que deux
-      // caractères (« l' », « l ») ou le pronom « Il » n'est pas un groupe de
+      // P2-846 : une lettre isolée (« l' », « l ») n'est pas un groupe de
       // chiffres : aucun groupe d'un numéro ou d'une date n'est une lettre
-      // isolée, et « Il » collait un faux « 11 » derrière une date sans année
-      // ou un numéro étranger (sondes de #1327). « ll », « lO » et « II »,
-      // eux, restent lus.
-      if (!chiffre && (m.end - m.start < 2 || m.group(0) == 'Il')) continue;
+      // seule. « ll », « lO » et « II » restent lus.
+      if (!chiffre && m.end - m.start < 2) continue;
+      if (ambigus.contains(m.start)) continue;
       sortie ??= List<int>.of(unites);
       for (var i = m.start; i < m.end; i++) {
         final c = unites[i];
@@ -108,19 +117,21 @@ final class TelephoneDateOcrDetector implements EntityDetector {
     return sortie == null ? null : String.fromCharCodes(sortie);
   }
 
+  static List<DetectedEntity> _juge(String lu) => [
+        ...const TelephoneDetector().detect(lu),
+        ...const DateNaissanceDetector().detect(lu),
+      ];
+
   @override
   List<DetectedEntity> detect(String text) {
-    final lu = _relu(text);
-    if (lu == null) return const [];
+    final lu = _relu(text, lireIlAmbigu: false);
+    final ambigus = [for (final m in _ilAmbigu.allMatches(text)) m];
+    // Rien à relire : sortie immédiate, comme avant P2-846.
+    if (lu == null && ambigus.isEmpty) return const [];
     final sortie = <DetectedEntity>[];
-    for (final e in [
-      ...const TelephoneDetector().detect(lu),
-      ...const DateNaissanceDetector().detect(lu),
-    ]) {
-      if (lu.substring(e.start, e.end) == text.substring(e.start, e.end)) {
-        continue;
-      }
-      if (e.type == EntityType.telephone && !_annonce(text, e.start)) continue;
+
+    void garde(DetectedEntity e) {
+      if (e.type == EntityType.telephone && !_annonce(text, e.start)) return;
       sortie.add(DetectedEntity(
         type: e.type,
         start: e.start,
@@ -129,6 +140,37 @@ final class TelephoneDateOcrDetector implements EntityDetector {
         confidence: confidence,
         provenance: Provenance.lectureOcr,
       ));
+    }
+
+    final jugees = _juge(lu ?? text);
+    for (final e in jugees) {
+      if ((lu ?? text).substring(e.start, e.end) ==
+          text.substring(e.start, e.end)) {
+        continue;
+      }
+      garde(e);
+    }
+
+    // P2-846 : « Il rappellera » n'est pas « 11 rappellera ». Mais le dernier
+    // groupe d'un numéro français abîmé peut s'écrire « Il » devant un mot
+    // en minuscules (« au 06 39 98 12 Il pour le suivi »). Relu avec ce « Il »,
+    // un téléphone n'est gardé que si, sans lui, aucun jugement ne commence au
+    // même endroit (un numéro étranger de longueur variable est déjà jugé :
+    // le « Il » n'en fait pas partie) ; une date ne l'est jamais (« né le
+    // 3 avril. Il pèse »).
+    if (ambigus.isNotEmpty) {
+      final avec = _relu(text, lireIlAmbigu: true)!;
+      for (final e in _juge(avec)) {
+        if (e.type != EntityType.telephone) continue;
+        if (!ambigus.any((m) => e.start <= m.start && m.end <= e.end)) {
+          continue;
+        }
+        if (jugees.any((j) => j.start == e.start)) continue;
+        if (avec.substring(e.start, e.end) == text.substring(e.start, e.end)) {
+          continue;
+        }
+        garde(e);
+      }
     }
     return sortie..sort((a, b) => a.start - b.start);
   }

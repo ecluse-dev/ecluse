@@ -70,6 +70,19 @@ void main() {
       });
     }
 
+    test('« Il » dernier groupe d\'un numéro français : toujours lu', () {
+      // 06 39 98 12 11 écrit « Il » devant un mot en minuscules : rien ne
+      // permet de dire que ce n'est pas le pronom, sauf que le numéro n'est
+      // complet qu'avec lui.
+      for (final texte in [
+        'Joindre la famille au O6 39 98 12 Il pour le suivi.',
+        'Tél O6 39 98 l2 Il demain',
+        'Tél O6 39 Il 12 O5 demain',
+      ]) {
+        expect(telDate.detect(texte), isNotEmpty, reason: texte);
+      }
+    });
+
     test('un vrai numéro lu avec des lettres reste masqué', () async {
       for (final texte in [
         'Tél O6 39 98 l2 O5',
@@ -157,6 +170,17 @@ void main() {
     test('un numéro de neuf chiffres collé reste lu près d\'une série', () {
       expect(sansLibelle.detect('Relevé : O68246289 puis 120 130 140 150.'),
           isNotEmpty);
+    });
+
+    test('« III » après un mot de chiffre romain : pas un numéro', () {
+      // 111 246 005 est de Luhn juste.
+      expect(sansLibelle.detect('Réf. III 246 005 à vérifier.'), hasLength(1));
+      for (final mot in ['Annexe', 'tome', 'Stade', 'Chapitre']) {
+        expect(sansLibelle.detect('$mot III 246 005 pages.'), isEmpty,
+            reason: mot);
+      }
+      // Pas le mot entier : « Notre-Annexe » mais aussi « Annexes »
+      expect(sansLibelle.detect('Annexes III 246 005 pages.'), hasLength(1));
     });
 
     test('« l’ » collé derrière un numéro n\'est pas sa clé', () {
