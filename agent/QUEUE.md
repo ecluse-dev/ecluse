@@ -927,7 +927,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-857 | mesure | Coût du masquage « identifiant » des suites de nombres dictés (P2-811) sur des phrases de soin : taux de masquage à tort par famille (glycémie, tension, poids, dosage, numéro de chambre) ; aujourd'hui 49 phrases sur 630 et 337 documents sur 5 600 du témoin (décision 238) | — | fusionnée |
 | P2-858 | mesure | Origine des faux positifs OCR du témoin négatif (21 / 450) et du témoin durci élargi (223 / 5 000) après P2-826, P2-837 et P2-846 : répartition par lettre relue (O, l, I) et par contexte ; aucune correction (décision 238) | P2-846 | à faire |
 | P2-859 | doc | Une page « Document scanné ou photographié : ce qu'Écluse fait et ne fait pas », pour un référent RGPD : l'image est refusée ; un texte déjà passé par un OCR est lu, avec les limites mesurées (décision 238) | P2-844 | PR ouverte |
-| P2-860 | mesure | Voies de fuite des détecteurs ajoutés depuis P2-828 (P2-826, P2-829, P2-835, P2-837) : messages d'exception, `toString`, journal, export AIPD, réponse de la démo ; valeurs synthétiques repérables, aucune correction (décision 238) | — | PR ouverte |
+| P2-860 | mesure | Voies de fuite des détecteurs ajoutés depuis P2-828 (P2-826, P2-829, P2-835, P2-837) : messages d'exception, `toString`, journal, export AIPD, réponse de la démo ; valeurs synthétiques repérables, aucune correction (décision 238) | — | fusionnée |
 | P2-861 | code | `ecluse_reid` : le récit d'une évaluation vide n'annonce plus « risque FAIBLE » quand rien n'a été évalué (T2 de `agent/specs/P2-854.md`) (décision 239) | — | à faire |
 | P2-862 | code | `RiskReport.expliquer` : explication du risque exposée par le rapport, sans voie de fuite nouvelle (T1 de `agent/specs/P2-854.md`) (décision 239) | P2-861 | à faire |
 | P2-863 | code | Démo : bouton « Expliquer » dans le panneau de risque, à la demande (T3 de `agent/specs/P2-854.md`) (décision 239) | P2-862 | à faire |
@@ -943,7 +943,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-873 | mesure | En-têtes de tableau voisins de « Nom » (« Patient », « Résident », « Agent », « Salarié », « Nom de naissance », « Nom usuel », « Bénéficiaire ») : nom masqué dans la colonne, puis rattrapé plus loin dans le texte ? (décision 240) | P2-845 | à faire |
 | P2-874 | doc | LIMITES.md après P2-845 et P2-846 : retirer ou corriger les limites levées, chiffres de `main` rejoués (décision 240) | P2-845, P2-846 | à faire |
 | P2-875 | code | `.odt` : le texte supprimé en suivi des modifications et les commentaires ne sont plus lus, et leur présence est signalée ; aujourd'hui un paragraphe supprimé part au LLM sans avertissement (`agent/specs/P2-871.md` § 3.1 et 3.3) (décision 242) | — | à faire |
-| P2-876 | code | `.xlsx` : un `docProps/custom.xml` sans propriété, ajouté par LibreOffice, ne déclenche plus « parties non lues » (`agent/specs/P2-871.md` § 3.4) (décision 242) | P2-875 | à faire |
+| P2-876 | code | Agent gratuit, essai sur du code : `.xlsx` : un `docProps/custom.xml` sans propriété, ajouté par LibreOffice, ne déclenche plus « parties non lues » (`agent/specs/P2-871.md` § 3.4) (décision 242) | — | à faire |
 | P2-877 | code | Un patronyme finissant par « é », « és », « ée » ou « ées » après un prénom hors de la liste écrite est masqué : « Solène Dupré attend. » sort en clair (fiche C de `agent/specs/P2-847.md` § 5) (décision 242) | — | à faire |
 | P2-878 | code | « ALLARD Solène » : nom en capitales suivi d'un prénom hors de la liste écrite, masqué (300 / 300 en clair ; fiche B de `agent/specs/P2-847.md` § 5) (décision 242) | P2-877 | à faire |
 | P2-879 | code | Une paire « Prénom Nom » masquée grâce à l'INSEE établit son patronyme pour le rattrapage (299 / 300 en clair ; fiche A de `agent/specs/P2-847.md` § 5) (décision 242) | P2-845, P2-877 | à faire |
@@ -952,6 +952,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-882 | mesure | Donnée coupée par une fin de ligne dans un PDF (nom, NIR, téléphone, IBAN, courriel, date de naissance, établissement) : part restée en clair par type et par endroit de la coupure (décision 242) | — | à faire |
 | P2-883 | doc | LIMITES.md : trois constats du 22 décembre (listes de nombres dictés masquées à tort, prénoms hors de la liste écrite, adresse coupée par une fin de ligne) (décision 242) | — | à faire |
 | P2-884 | mesure | « Allard Solène » en casse de titre, prénom hors de la liste écrite (300 / 300 en clair) : coût en masquages à tort d'une règle qui le masquerait, avant toute fiche `code` (`agent/specs/P2-847.md` § 5, fiche B) (décision 242) | — | à faire |
+| P2-885 | code | Une date ou un numéro lu avec « O » ou « I » majuscule ne fait plus passer le texte pour « à casse ordinaire » : le nom voisin écrit sans capitale part en clair 200 / 200 (`agent/specs/P2-860.md` § 3 et 4) (décision 243) | — | à faire |
+| P2-886 | mesure | « vu par mme vasperlac brilmon » : le second mot du nom reste en clair (vu par P2-860 § 5) ; taux par civilité et par nombre de mots, dans un texte tout en minuscules (décision 243) | — | à faire |
+| P2-887 | doc | Agent gratuit : commentaires `///` des membres publics sans documentation de `ecluse_core` (constructeurs, getters, méthodes ; `agent/specs/P2-841.md`), sans changer une ligne de code (décision 243) | — | à faire |
+| P2-888 | mesure | Agent gratuit : liens relatifs et ancres cassés dans les fichiers `.md` du dépôt, liste avec fichier et ligne ; rien n'est corrigé (décision 243) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5651,9 +5655,14 @@ Agent C, **en premier, avant P2-866** : texte que l'utilisateur ne voit plus à 
 - Leur présence lève l'avertissement déjà existant des parties non lues ; pas de nouveau code d'avertissement.
 - **Fini quand** : le cas du § 3.1 ne rend que « Corps conservé. » avec l'avertissement ; un commentaire est absent du texte, avec l'avertissement ; un `.odt` sans suivi ni commentaire rend exactement le même texte qu'avant. Vérifier aussi, en test, le texte supprimé (`w:del`) et déplacé (`w:moveFrom`) d'un `.docx` ; si l'un d'eux est lu, le corriger dans la même PR et le dire.
 
-### P2-876 (décision 242)
+### P2-876 (décisions 242 et 243)
 
-Agent C. Fichiers prévus : `packages/ecluse_ingest/lib/src/xlsx_extractor.dart`, un test. **Fini quand** : sans propriété, aucun avertissement ; avec au moins une propriété, ou si le fichier est illisible, l'avertissement reste.
+Agent gratuit (G) : première tâche de code, comme essai. **Fichiers autorisés, et eux seuls** : `packages/ecluse_ingest/lib/src/xlsx_extractor.dart`, un nouveau fichier `packages/ecluse_ingest/test/xlsx_proprietes_vides_test.dart`, et la ligne de statut de P2-876 dans `agent/QUEUE.md` (« à faire » devient « PR ouverte »).
+
+- Situation : LibreOffice ajoute au classeur un `docProps/custom.xml` vide (`<Properties …></Properties>`). Le getter `resteNonLu` le compte comme une partie non lue et l'avertissement `ignored_parts` sort à tort.
+- À faire : ne plus compter ce fichier quand il ne contient aucune balise `property`. Dans tous les autres cas (au moins une propriété, fichier illisible, XML invalide, trop gros), l'avertissement reste. Garder les limites de lecture déjà en place ; ne jamais ajouter ce nom à la liste `_neutre`.
+- Écrire le test AVANT la correction, avec les aides de `packages/ecluse_ingest/test/support/classeur.dart` et de `zip_test_utils.dart` (exemple : `tableur_sans_valeur_test.dart`). Au moins quatre cas : vide avec balise fermante, vide en balise auto-fermante, une propriété, contenu invalide.
+- **Fini quand** : `melos run format`, `melos run analyze` et `melos run test` passent. Aucun autre fichier modifié, aucune dépendance ajoutée.
 
 ### P2-877 (décision 242)
 
@@ -5686,3 +5695,19 @@ Agent A. Fichier prévu : `LIMITES.md`. Sources : `agent/specs/P2-857.md`, `agen
 ### P2-884 (décision 242)
 
 Agent F. Rapport dans `agent/specs/P2-884.md` ; prototype non versionné, aucun code livré. Chiffrer, pour plusieurs seuils d'effectif INSEE, le gain (300 tirages, graine 42) et les masquages à tort sur la prose du dépôt, les jeux de `bench/etat.sh` et 200 phrases « mot capitalisé + mot qui est aussi un prénom ». Conclure par un seuil proposé ou par « ne pas faire ».
+
+### P2-885 (décision 243)
+
+Agent C, **après P2-875 et avant P2-866** : fuite de nom, tu l'as trouvée et mesurée. Fichiers autorisés : `packages/ecluse_redact/lib/src/heuristics/casse.dart` et son test, rien d'autre dans `ecluse_redact`. « Fini quand » : § 4 de `agent/specs/P2-860.md`. Ajouter au contrôle les autres règles qui dépendent de la casse (capitales, adresses, établissements) : aucun document moins masqué. Passe par la sonde.
+
+### P2-886 (décision 243)
+
+Agent D. Rapport dans `agent/specs/P2-886.md`, rien n'est corrigé. Chemin `Ecluse.redact` ; noms inventés par syllabes, graine fixe, 200 par cas ; civilités « mme », « m. », « mlle », « dr », « monsieur », « madame » ; un, deux et trois mots de nom ; prénom connu ou non. Dire d'abord si `LIMITES.md` décrit déjà le cas. Une fiche `code` proposée au-dessus de 2 % en clair, avec le coût en masquages à tort à mesurer.
+
+### P2-887 (décision 243)
+
+Agent gratuit (G). Fichiers autorisés : `packages/ecluse_core/lib/src/**`, lignes de commentaire `///` seulement, et la ligne de statut de P2-887. Une à trois lignes par membre : le pourquoi, pas la répétition du nom ; rien d'affirmé qui ne se lise dans le code. Corriger aussi la référence `[detectors]` de `ecluse_engine.dart`. **Fini quand** : `git diff` ne montre que des lignes `///` ajoutées ou modifiées ; `melos run format`, `melos run analyze` et `melos run test` passent.
+
+### P2-888 (décision 243)
+
+Agent gratuit (G). Fichiers autorisés : `agent/specs/P2-888.md`, `bench/liens_md.py` (bibliothèque standard de Python seulement) et la ligne de statut de P2-888. Vérifier les liens relatifs et les ancres de titres ; ne tester aucune adresse web. Rapport : nombre de liens vérifiés, tableau des liens cassés (fichier, ligne, cible), limites du script. Aucun fichier `.md` existant n'est corrigé.
