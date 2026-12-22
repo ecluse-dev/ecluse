@@ -5,6 +5,7 @@ description: >-
   Aucune détection ni pseudonymisation ici : uniquement fichier -> texte brut, avec refus explicite hors
   périmètre (jamais un texte vide silencieux sur un fichier non lu).
 version: 0.1.0
+repository: https://github.com/ecluse-dev/ecluse
 publish_to: none
 
 environment:
