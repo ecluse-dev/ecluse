@@ -60,10 +60,21 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 - **Identifiants hors liste** : BIC, IBAN hors espace SEPA (les IBAN de 38 pays
   le sont depuis P2-62), secrets sans préfixe connu, autres identifiants professionnels, numéro INS lui-même. Voir
   [§ 2](#2-identifiants-non-couverts).
-- **Téléphone, date de naissance, FINESS, RPPS ou SIREN écrits avec une lettre à
-  la place d'un chiffre** (« O » pour 0, « l » ou « I » pour 1, fréquent après un
-  OCR) : restent en clair. Relire à la main tout texte issu d'un OCR avant de
-  l'envoyer. Voir [§ 2](#numéro-écrit-avec-une-lettre-à-la-place-dun-chiffre--téléphone-date-de-naissance-finess-rpps-siren-p2-824-p2-827).
+- **Numéro ou date lus avec une lettre à la place d'un chiffre** (« O » pour 0, « l »
+  ou « I » pour 1, fréquent après un OCR) : masqués dans les formes les plus
+  courantes seulement. Restent en clair, par exemple, un téléphone sans mot qui
+  l'annonce, derrière « Port. » ou « Personne de confiance », à la ligne sous
+  « Téléphone » ou dans une colonne de tableau, et un SIRET. Relire à la main tout
+  texte issu d'un OCR avant de l'envoyer. Voir
+  [§ 2](#numéro-écrit-avec-une-lettre-à-la-place-dun-chiffre--téléphone-date-de-naissance-finess-rpps-siren-p2-824-p2-827).
+- **Nom lu dans un tableau** : masqué dans le tableau, mais il reste en clair s'il
+  est repris seul plus loin (« Vu Allard hier. » : 94 % des documents mesurés).
+  Relire ce qui suit un tableau. Voir [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
+- **Mots ou nombres masqués en trop** : « Il » ou « l' » après certains numéros
+  étrangers ou après « né le » sans année ; des séries de mesures de soin ou des
+  numéros de chambres pris pour un numéro FINESS. Le texte reçu par l'IA perd alors
+  de l'information. Voir
+  [§ 5.4](#coûts-acceptés-des-numéros-relus-comme-après-un-ocr-p2-826-p2-837).
 - **Dates d'événement** (admission, rendez-vous, échéance, colonne « Date » nue
   d'un tableau) : en clair, par choix ; dans une petite structure, elles peuvent
   aider à ré-identifier une personne. Voir
@@ -632,6 +643,11 @@ se trouve valide par hasard (≈ 0,5 % et 1 % par suite de cette longueur) sera
 masquée à tort ; non mesuré sur de vrais textes OCR ni sur des références réelles.
 
 ### Numéro écrit avec une lettre à la place d'un chiffre : téléphone, date de naissance, FINESS, RPPS, SIREN (P2-824, P2-827)
+
+> **Depuis cette mesure**, une partie de ces numéros est masquée (P2-826 et
+> P2-837) : les deux premiers points ci-dessous et « en attente du mainteneur »
+> décrivent l'état d'avant. L'état actuel est résumé en tête de ce document ; le
+> coût en masquages en trop est au [§ 5.4](#coûts-acceptés-des-numéros-relus-comme-après-un-ocr-p2-826-p2-837).
 
 Mesuré sur `Ecluse.redact` sans option, c'est-à-dire ce que reçoit le LLM, sur
 des textes synthétiques (graines 42 et 43), à `501abaf` (`agent/specs/P2-824.md`,
@@ -3309,6 +3325,39 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
 - Un patronyme coïncidant avec un mot du quotidien (au-delà des sigles et
   médicaments déjà exclus) pourrait, en théorie, déclencher un rattrapage à
   tort. Aucune liste ne peut garantir une couverture exhaustive.
+- **Un nom masqué sous un en-tête de tableau (« Nom » / « Prénom ») n'est pas une
+  mention certaine** : le même nom écrit seul plus loin (« Vu Allard hier. »)
+  reste en clair dans 188 documents sur 200 en `.txt` et `.csv` (94,0 %) et 189
+  sur 200 en `.xlsx` (94,5 %), avec ou sans `Dossier`. Quand le nom et le prénom
+  sont dans une même case (« Nom Prénom »), 6,5 à 13,5 % selon le format. Avec une
+  civilité (« Vu Mme Allard hier. »), 0 sur 200. Mesure : `Ecluse.redact`, noms
+  inventés absents du détecteur, 200 documents par ligne (`agent/specs/P2-830.md`) ;
+  un nom fréquent, que le détecteur connaît seul, fuit moins. Voisin, même mesure :
+  après « Solène Allard est venue. » ou « Josiane Allard est venue. » en prose, le
+  nom seul reste en clair dans 27 documents sur 29, contre 0 sur 171 pour les 14
+  autres prénoms essayés. Correction prévue : P2-845.
+
+#### Coûts acceptés des numéros relus comme après un OCR (P2-826, P2-837)
+
+Écluse relit « O » comme 0 et « l » ou « I » comme 1 pour masquer des numéros abîmés.
+Ces lettres existent aussi dans un texte normal : il arrive donc qu'un mot ou des
+nombres soient masqués **en trop**. Ce ne sont pas des fuites ; l'IA reçoit un jeton
+à la place de l'information. Correction prévue : P2-846. Les taux ci-dessous viennent
+de phrases synthétiques écrites pour provoquer le cas (chemin `Ecluse.redact`) : ils
+ne disent pas à quelle fréquence il survient dans de vrais documents.
+
+- **« Il » et « l' » masqués, sans aucune erreur d'OCR** : après un numéro
+  étranger (Luxembourg, Allemagne, Italie ; Belgique et Algérie pour « l' »
+  seulement), « Tél +352 26 12 34 Il rappellera » devient « Tél [TELEPHONE_1]
+  [TELEPHONE_2] rappellera » ; après « né le » suivi d'un jour et d'un mois sans
+  année, « Il » est pris pour l'année. Mesure : 22 phrases sur 32 de cette
+  famille, et 6 témoins sur 12 (sonde de la PR #1327).
+- **Séries de mesures de soin et listes de chambres** lues avec une lettre d'OCR,
+  en partie masquées comme numéro FINESS : sept glycémies à la suite, 18,4 % des
+  textes avec une valeur abîmée et 40,8 % quand toutes le sont ; six numéros de
+  chambre, 19,8 % et 33,0 % (1 000 textes par ligne, sonde de la PR #1342).
+- **Même sans OCR** : « Annexe III 988 440 pages » devient « Annexe [FINESS_1]
+  pages » (106 textes sur 1 000, soit 10,6 %, même sonde).
 
 **Patronyme seul : ce qui est couvert (P2-14).** Mesure sur les corpus
 synthétiques de `bench/` (400 documents, graines 42 et 7) :
