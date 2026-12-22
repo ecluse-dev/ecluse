@@ -59,6 +59,20 @@ final RegExp _apresAbreviation = RegExp(
 final RegExp _elision = RegExp(r"^(?:l|d|qu|jusqu)['’](?=\p{Lu})",
     unicode: true, caseSensitive: false);
 
+/// Jeton : suite de lettres, de chiffres et de barres obliques (« 12/O3/1950 »,
+/// « A4 », « H24 »). S'il porte un chiffre, sa casse ne dit rien du texte : un
+/// « O » ou un « I » y est le plus souvent un « 0 » ou un « 1 » mal lu (OCR).
+/// Sans cela, « 12/O3/1950 » faisait passer le texte pour « à casse
+/// ordinaire » et le nom voisin écrit sans capitale partait en clair (P2-885 :
+/// 200 sur 200). La barre oblique tient la date entière : « lO/03/1950 ».
+final RegExp _jeton = RegExp(r'[\p{L}\p{Nd}/]+', unicode: true);
+final RegExp _chiffre = RegExp(r'\p{Nd}', unicode: true);
+
+/// [text] sans ses jetons à chiffres, pour les seuls tests de présence d'une
+/// majuscule ou d'une minuscule.
+String _sansJetonsAChiffres(String text) => text.replaceAllMapped(
+    _jeton, (m) => _chiffre.hasMatch(m.group(0)!) ? ' ' : m.group(0)!);
+
 /// Jours et mois : écrits avec une capitale (« Lundi », « en Mars »), ce ne
 /// sont pas des noms propres en français, mais une saisie rapide ou un
 /// correcteur les capitalise. Neutres pour le seul calcul de la casse, comme
@@ -106,9 +120,18 @@ final RegExp _suiteDeTitre =
 
 /// Casse de [text].
 CasseTexte casseDuTexte(String text) {
-  if (!_majuscule.hasMatch(text)) return CasseTexte.minuscules;
-  if (!_minuscule.hasMatch(text)) return CasseTexte.capitales;
+  final lettres = _sansJetonsAChiffres(text);
+  if (!_majuscule.hasMatch(lettres)) return CasseTexte.minuscules;
+  if (!_minuscule.hasMatch(lettres)) return CasseTexte.capitales;
+  // Jetons à chiffres et mots sont lus dans l'ordre : une seule passe.
+  final aChiffres =
+      _jeton.allMatches(text).where((j) => _chiffre.hasMatch(j[0]!)).iterator;
+  var encore = aChiffres.moveNext();
   for (final m in _mot.allMatches(text)) {
+    while (encore && aChiffres.current.end <= m.start) {
+      encore = aChiffres.moveNext();
+    }
+    if (encore && aChiffres.current.start <= m.start) continue;
     var mot = m.group(0)!;
     // Le mot est jugé sans son élision ; `debut` (début de phrase) reste
     // mesuré à l'élision, qui ouvre le mot.
