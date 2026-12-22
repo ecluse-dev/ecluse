@@ -21,5 +21,7 @@ void main() {
           'n\'a pas été lu. Formats activés : .txt, .md, .csv, .tsv, .json, '
           '.html, .htm, .xml, .pdf à texte natif.',
     ]);
-  });
+    // Un second processus Dart à compiler : sous charge, les 30 s par défaut
+    // sont dépassées (P2-898).
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }
