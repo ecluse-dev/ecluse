@@ -7,6 +7,12 @@ prompts et les LLM.
 **Garanties :** zéro dépendance réseau, zéro effet de bord, 100 % on-device.
 Vos textes ne quittent jamais le processus.
 
+## Installation
+
+```bash
+dart pub add ecluse_core
+```
+
 ## Usage
 
 ```dart
@@ -50,7 +56,29 @@ chemins, 778 pour `Ecluse.redact`.
 Pour un texte dont vous ne maîtrisez pas la mise en page, passez par
 `Ecluse.redact` : il neutralise ces fins de ligne dans sa vue de détection,
 sans réécrire le texte. Les détecteurs seuls conviennent à une valeur déjà
-isolée (un champ de formulaire, une cellule). Voir `LIMITES.md` § 5.2.
+isolée (un champ de formulaire, une cellule). Voir [`LIMITES.md`](../../LIMITES.md) § 5.2.
+
+## Pseudonymisation (`redact` / `restore`)
+
+Les fonctions `redact` et `restore` ne font pas partie de `ecluse_core` : elles
+sont fournies par le paquet [`ecluse_redact`](../ecluse_redact).
+
+```bash
+dart pub add ecluse_redact
+```
+
+```dart
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+Future<void> main() async {
+  final result = await Ecluse.redact('M. Jean Dupont, né le 1 janvier 1980.');
+  // result.maskedText : texte à envoyer au LLM
+  // result.mapping    : table de correspondance (reste en mémoire)
+
+  final texteFinal = Ecluse.restore('Bonjour [NOM_1].', result.mapping);
+  print(texteFinal);
+}
+```
 
 ## Détecteurs disponibles
 
