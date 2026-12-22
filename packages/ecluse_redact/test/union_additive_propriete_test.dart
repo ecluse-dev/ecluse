@@ -25,6 +25,18 @@ void main() {
     return res;
   }
 
+  test('sans texte, un établissement de main ne fait pas perdre un nom', () {
+    DetectedEntity e(EntityType t, int a, int b) => DetectedEntity(
+        type: t, start: a, end: b, value: 'x' * (b - a), confidence: 0.7);
+    final union = unionAdditive([
+      e(EntityType.etablissement, 0, 20)
+    ], [
+      e(EntityType.etablissement, 0, 12),
+      e(EntityType.nom, 13, 28),
+    ]);
+    expect(union.map((x) => (x.start, x.end)), [(0, 20), (20, 28)]);
+  });
+
   test('union de deux lectures composées au hasard (graine 906)', () {
     final g = Random(906);
     const alphabet = 'abcdeABé12  \u00A0.-';
@@ -37,13 +49,16 @@ void main() {
       final tete = lecture(g, texte);
       for (final avecTexte in [texte, null]) {
         final union = unionAdditive(main, tete, texteNoms: avecTexte);
+        // Sans texte, seul un amas où main a un établissement est complété :
+        // la tête n'est alors exigée que pour les tirages avec texte.
+        final exiges = avecTexte == null ? main : [...main, ...tete];
         var finPrecedente = 0;
         for (final e in union) {
           expect(e.start, greaterThanOrEqualTo(finPrecedente));
           expect(e.value, texte.substring(e.start, e.end));
           finPrecedente = e.end;
         }
-        for (final e in [...main, ...tete]) {
+        for (final e in exiges) {
           for (var k = e.start; k < e.end; k++) {
             if (!RegExp(r'[abcdeABé12]').hasMatch(texte[k])) continue;
             expect(union.any((u) => u.start <= k && k < u.end), isTrue,

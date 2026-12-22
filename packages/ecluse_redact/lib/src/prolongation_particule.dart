@@ -141,9 +141,11 @@ Future<T> avecTemoin<T>(TemoinProlongation t, Future<T> Function() corps) =>
 /// listes triées et sans chevauchement. Les entités des deux listes sont
 /// regroupées en amas d'empans qui se chevauchent. Dans chaque amas, la tête est
 /// retenue si l'union de ses empans recouvre l'union de ceux de main ; sinon
-/// main est retenue pour cet amas, complétée de ce que la tête seule couvre.
-/// Tout caractère lettre ou chiffre masqué par l'une des deux lectures reste
-/// donc masqué. Les amas sont disjoints : le résultat est trié et sans chevauchement. Ne lit que des
+/// main est retenue pour cet amas. Tout caractère masqué par main reste donc
+/// masqué. Quand [texteNoms] est donné (union avec et sans les prénoms INSEE),
+/// ou que main a lu un établissement dans l'amas, main est en plus complétée de
+/// ce que la tête seule couvre : tout caractère lettre ou chiffre masqué par
+/// l'une des deux lectures reste alors masqué. Les amas sont disjoints : le résultat est trié et sans chevauchement. Ne lit que des
 /// positions ; coût O(n log n).
 ///
 /// [tolere] : plages (début, fin) que la tête a le droit de laisser lisibles
@@ -187,9 +189,12 @@ List<DetectedEntity> unionAdditive(
         deTete.isNotEmpty &&
         [...deMain, ...deTete].every((e) => e.type == EntityType.nom)) {
       resultat.add(_fusionNoms(texteNoms, deMain, deTete));
-    } else {
+    } else if (texteNoms != null ||
+        deMain.any((e) => e.type == EntityType.etablissement)) {
       // P2-906 (décision 251) : ce que la tête seule couvre reste couvert.
       resultat.addAll(_avecLeReste(deMain, deTete));
+    } else {
+      resultat.addAll(deMain);
     }
     i = j;
   }
