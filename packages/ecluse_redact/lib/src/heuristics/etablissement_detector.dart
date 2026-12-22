@@ -291,6 +291,47 @@ final class EtablissementDetector implements EntityDetector {
     }
   }
 
+  /// Établissements ordinaires qu'aucune liste ne lisait (P2-918, mesure
+  /// P2-910) : « maison de santé de X », « résidence autonomie X », « CCAS de
+  /// X », « C.H. de X », « Ehpad de X ». Seule la résidence autonomie est lue
+  /// sans « de » : les autres formes sans « de » restent en clair.
+  static final RegExp _patternOrdinaires = RegExp(
+    r'(?<![\wÀ-ÿ])'
+    r'(?:(?:[Mm]aison[ \t\u00A0\u202F]+de[ \t\u00A0\u202F]+santé'
+    r'(?:[ \t\u00A0\u202F]+pluri(?:disciplinaire|professionnelle))?'
+    r'|CCAS|C\.H\.|[Ee]hpad)'
+    r'[ \t\u00A0\u202F]+'
+    r"(?:(?:de[ \t]+la|de[ \t]+l['’]|des|de|du|d['’])[ \t]*)"
+    r'|[Rr]ésidence[- \u00A0\u202F]autonomie[ \t\u00A0\u202F]+'
+    r"(?:(?:de[ \t]+la|de[ \t]+l['’]|des|de|du|d['’])[ \t]*)?)"
+    '($_word(?:[ \\t]+$_segment)*)',
+  );
+
+  /// Lectures de [_patternOrdinaires] dont le nom peut être un lieu : mêmes
+  /// filtres que « Centre hospitalier de » ([_nommeUnCentre]), ni civilité en
+  /// tête ni mot de catégorie. Règle qui AJOUTE du masquage (l'appelant réunit,
+  /// il ne retire rien). Ne lit que la forme, jamais n'imprime la valeur.
+  static Iterable<DetectedEntity> _ordinaires(String text) sync* {
+    for (final match in _patternOrdinaires.allMatches(text)) {
+      if (_commenceDansUneVoie(text, match)) continue;
+      final mots = match.group(1)!.split(RegExp('[ \\t]+'));
+      if (_civilites.contains(_normalise(mots.first))) continue;
+      if (!mots.any((m) =>
+          m[0] != m[0].toLowerCase() &&
+          !_motsDeCategorie.contains(_normalise(m)) &&
+          _nommeUnCentre(m))) {
+        continue;
+      }
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: match.end,
+        value: match.group(0)!,
+        confidence: 0.7,
+      );
+    }
+  }
+
   /// Type sans sigle suivi d'un nom propre capitalisé (P2-482) : « le foyer Les
   /// Tilleuls », « la clinique des Cerisiers », « Maison d'Accueil Spécialisée
   /// Les Hirondelles ». Même forme de nom que [_pattern].
@@ -1411,6 +1452,7 @@ final class EtablissementDetector implements EntityDetector {
       results.addAll(_typesSansSigle(text, results));
       results.addAll(_centresHospitaliers(text, results));
       results.addAll(_typesCapitales(text, results));
+      _ajouteEnReunissant(text, results, _ordinaires(text).toList());
       _ajouteEnReunissant(text, results, _typesEntreEt(text).toList());
       results.sort((a, b) => a.start - b.start);
     }
