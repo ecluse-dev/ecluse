@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-896, P2-895, P2-905, P2-874, P2-863
+LOT : P2-896, P2-895, P2-905, P2-874, P2-863, P2-912
+NOTE DU PILOTE (décision 249) : P2-912 ajoutée ; `bench/ETAT.md` est autorisé pour cette tâche.
 NOTE DU PILOTE (décision 247) : P2-874 est débloquée : P2-845 est fusionnée, P2-846 est reportée.
 NOTE DU PILOTE (décision 245) : P2-859 et P2-883 sont faites. P2-896 d'abord.
 NOTE DU PILOTE (décision 242) : P2-694 et P2-857 sont fusionnées. Le masquage des listes de nombres dictés est accepté tel quel ; P2-883 l'écrit dans `LIMITES.md`.
@@ -18,6 +19,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT B
 LOT : P2-899, P2-900, P2-894, P2-880, P2-858
+NOTE DU PILOTE (décision 248) : le corpus `bench/generate_corpus_decision_ner.py` est réservé à la décision sur le NER. Ne l'utilise ni pour écrire ni pour régler un détecteur.
 NOTE DU PILOTE (décision 247) : P2-891 est fusionnée ; la fiche que tu proposes devient P2-899, EN PREMIER.
 NOTE DU PILOTE (décision 245) : P2-856 est fusionnée. P2-891 : `agent/specs/P2-890.md` § 1 montre déjà que la fuite est nulle sur les corpus flous ; vérifie-le, réponds à la question centrale, sans construire de nouveau corpus (c'est P2-892, agent D).
 NOTE DU PILOTE (décision 244) : P2-846 est reportée après un second verdict bloquant, #1368 est fermée : ne la reprends pas. P2-891 ouvre le chantier du NER local, une mesure.
@@ -36,7 +38,9 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-885, P2-897, P2-903, P2-867
+LOT : P2-885, P2-897, P2-911, P2-903, P2-867
+NOTE DU PILOTE (décision 249) : REPRISE EN PREMIER de la PR #1398 (P2-885) sur sa branche, premier verdict bloquant. Lis « P2-885, reprise » en bas de QUEUE.md.
+NOTE DU PILOTE (décision 248) : P2-911 ajoutée ; le détecteur d'adresses est autorisé.
 NOTE DU PILOTE (décision 247) : #1398 (P2-885) attend la sonde. P2-903 : le détecteur de noms concerné est autorisé.
 NOTE DU PILOTE (décision 246) : P2-866 est fusionnée (#1394) ; le défaut que tu as vu devient P2-897. #1389 est fermée, doublon de #1381.
 NOTE DU PILOTE (décision 244) : P2-875 est fusionnée (#1381). P2-885 en premier.
@@ -52,7 +56,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-892, P2-898, P2-907, P2-886
+LOT : P2-910, P2-909, P2-907
+NOTE DU PILOTE (décision 248) : P2-892, P2-886 et P2-898 sont faites. P2-892 est un travail très utile : P2-910 refait la même chose pour les autres types.
 NOTE DU PILOTE (décision 247) : P2-881 et P2-882 sont faites. P2-892 EN PREMIER : elle conditionne la mesure du NER.
 NOTE DU PILOTE (décision 246) : P2-898 ajoutée, dix minutes.
 NOTE DU PILOTE (décision 245) : P2-892 passe EN PREMIER : elle conditionne la mesure du NER local.
@@ -66,7 +71,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-902, P2-877, P2-901, P2-878, P2-879, P2-873
+LOT : P2-902, P2-877, P2-901, P2-878, P2-879, P2-908, P2-873
+NOTE DU PILOTE (décision 248) : P2-908 ajoutée, une mesure.
 NOTE DU PILOTE (décision 247) : P2-845 est fusionnée après arbitrage : aucun caractère moins masqué, mais des masquages à tort à réduire (P2-902).
 NOTE DU PILOTE (décision 242) : P2-847 est fusionnée ; ses trois fiches sont pour toi, P2-877 sans attendre P2-845.
 NOTE DU PILOTE (décision 237) : P2-835 est fusionnée (#1341), #1333 est fermée ; plus aucune reprise en cours. Fais P2-845 : ne touche pas aux détecteurs OCR (agent B).
@@ -78,6 +84,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT F
 LOT : P2-906, P2-904, P2-862, P2-893, P2-864
+NOTE DU PILOTE (décision 248) : le corpus `bench/generate_corpus_decision_ner.py` est réservé à la décision sur le NER. Ne l'utilise ni pour écrire ni pour régler un détecteur.
 NOTE DU PILOTE (décision 247) : P2-884 est fusionnée : la règle générale n'est pas faite, comme tu le recommandes. P2-906 EN PREMIER. P2-906 et P2-904 touchent `packages/ecluse_redact/` : autorisé pour les seuls détecteurs d'établissement et de courriel.
 NOTE DU PILOTE (décision 245) : P2-861, P2-889 et P2-890 sont faites.
 NOTE DU PILOTE (décision 244) : le mainteneur rouvre le NER local. P2-889 et P2-890 préparent la mesure ; rien n'est intégré dans `packages/` avant un GO de sa part (règle 7).
