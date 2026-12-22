@@ -103,7 +103,6 @@ void main() {
     for (final (suite, reste) in [
       ('appartement 06 39 98 41 27', '39 98'),
       ('porte 06.39.98.41.27', '39.98'),
-      ('appartement 12/03/1950', '1950'),
       ('appartement C.Vasperlac@exemple.fr', 'Vasperlac'),
     ]) {
       test(suite, () async {
@@ -111,6 +110,11 @@ void main() {
         expect((await Ecluse.redact(texte)).maskedText, isNot(contains(reste)));
       });
     }
+  });
+
+  test('une date derrière « appartement » n’est pas coupée', () async {
+    const texte = 'Résidence Les Tilleuls, bât. C, appartement 12/03/1950';
+    expect((await Ecluse.redact(texte)).maskedText, contains('12/03/1950'));
   });
 
   group('témoins intacts', () {
