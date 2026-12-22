@@ -25,14 +25,18 @@ import '../luhn.dart';
 /// confiance 0,6 **uniquement** avec « ADELI » accolé. Un champ explicitement
 /// étiqueté ADELI et mal saisi doit être masqué plutôt que laissé en clair.
 final class AdeliDetector implements Detector {
+  /// Crée un détecteur ADELI sans état.
   const AdeliDetector();
 
+  /// Niveau du détecteur : `DetectorTier.structural`.
   @override
   DetectorTier get tier => DetectorTier.structural;
 
+  /// Nom du détecteur : `adeli`.
   @override
   String get name => 'adeli';
 
+  /// Détecte les entités ADELI sur le texte brut de `text`, de façon asynchrone.
   @override
   Future<List<DetectedEntity>> detect(NormalizedText text) async =>
       _detectSync(text.raw);
