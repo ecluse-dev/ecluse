@@ -2495,6 +2495,31 @@ en montrant la ligne fautive. Après une tâche qui change une mesure : rejouer
 bloc à recoller entre les deux marqueurs (les tableaux d'historique
 au-dessus n'ont pas à être touchés par ce script).
 
+Rejoué le 23 décembre 2026 (P2-912) sur `main` au commit `a596cfe1`, `etat.sh`
+en entier, graine 42 : `controle_etat.py` signalait 51 écarts avec l'ancien bloc,
+daté du commit `c0d21df` ; le bloc ci-dessous les corrige tous. Chemin mesuré :
+`Ecluse.redact`. Les paragraphes datés suivants sont l'historique, inchangé.
+
+L'origine de chaque écart vient des messages de commit, **sans rejeu avant et
+après la fusion** :
+
+- P2-811 : identifiants dictés abîmés et clé fausse (son message donne « 987 → 7
+  et 386 → 0 sur 2 420 » ; le bloc passe de 983 → 8 et de 386 → 6 « signalés
+  seulement » : proche, pas identique). Déduit pour les mots-nombres : 49
+  prédictions sur 630 dans le témoin durci (0 avant), 337 faux accords sur 5 600
+  en durci élargi (0 avant), soit des masquages à tort en plus.
+- P2-837 (message concordant) : FINESS, RPPS et SIREN lus avec une lettre
+  d'OCR et sans libellé, désormais masqués (0 / 120 → 120 / 120).
+- P2-823 (même chiffre dans le message) : code postal sous la ligne d'adresse,
+  325 / 1 280 → 0 / 1 280.
+- P2-901 (déduit du message) : QI adversarial, patronyme en clair dans 29
+  documents → 4.
+- Déduit, non confirmé : témoin OCR dur 3 / 450 → 21 / 450 et faux accords OCR
+  plus nombreux (P2-837, P2-826) ; `cp-sous-ligne` 360 → 363 et 40 → 43
+  (P2-837 ou P2-818). Ce sont des masquages à tort en plus.
+- Origine **non retrouvée** avec certitude : flou des trois familles
+  adversariales (noms) et dossiers à variantes.
+
 Rejoué le 18 décembre 2026 (P2-704) sur `main` au commit `c0d21df`, `etat.sh` en
 entier, graine 42 : le bloc ci-dessous remplace l'ancien, qui datait du commit `c71a6e5`
 (23 écarts signalés par `controle_etat.py`, 64 lignes changées). Origine de chaque
@@ -2551,10 +2576,10 @@ fuite au caractère : finess 0.0 % iban 0.0 % nir 0.0 % rpps 0.0 % siren 0.0 % T
 ## témoin mots-nombres (P2-160) : Ecluse.redact, aucune entité annotée
 témoin mots-nombres : 0 prédictions sur 300 phrases
 ## mots-nombres durci (P2-270, P2-275) : Ecluse.redact, aucune entité annotée
-mots-nombres durci : 0 prédictions sur 630 phrases
+mots-nombres durci : 49 prédictions sur 630 phrases
 ## signalements « nombre dicté non reconnu » à tort (P2-291) : Ecluse.redact (chemin du produit)
-signalements à tort, témoin durci (630, graine 42) : 0 signalées à tort, 0 masquées à tort sur 630 phrases ; 49 avertissements « mot voisin »
-signalements à tort, témoin neuf (630, graine 43) : 0 signalées à tort, 0 masquées à tort sur 630 phrases ; 41 avertissements « mot voisin »
+signalements à tort, témoin durci (630, graine 42) : 0 signalées à tort, 49 masquées à tort sur 630 phrases ; 49 avertissements « mot voisin »
+signalements à tort, témoin neuf (630, graine 43) : 0 signalées à tort, 41 masquées à tort sur 630 phrases ; 41 avertissements « mot voisin »
 signalements à tort, témoin d'origine (300, graine 42) : 0 signalées à tort, 0 masquées à tort sur 300 phrases ; 0 avertissements « mot voisin »
 ## fuite par OCR (P2-264, P2-268) : Ecluse.redact (chemin du produit)
 TOTAL nir libelle couverts 120/120 fuite 0.0 %
@@ -2563,12 +2588,12 @@ TOTAL iban libelle couverts 120/120 fuite 0.0 %
 TOTAL finess libelle couverts 120/120 fuite 0.0 %
 TOTAL siren libelle couverts 120/120 fuite 0.0 %
 TOTAL nir sans_libelle couverts 120/120 fuite 0.0 %
-TOTAL rpps sans_libelle couverts 0/120 fuite 98.8 %
+TOTAL rpps sans_libelle couverts 120/120 fuite 0.0 %
 TOTAL iban sans_libelle couverts 120/120 fuite 0.0 %
-TOTAL finess sans_libelle couverts 0/120 fuite 100.0 %
-TOTAL siren sans_libelle couverts 0/120 fuite 99.1 %
+TOTAL finess sans_libelle couverts 120/120 fuite 0.0 %
+TOTAL siren sans_libelle couverts 120/120 fuite 0.0 %
 témoin négatif temoin : 0 / 400 documents avec une prédiction (aucun type)
-témoin négatif temoin_dur : 3 / 450 documents avec une prédiction (finess 1, iban 1, telephone 1)
+témoin négatif temoin_dur : 21 / 450 documents avec une prédiction (finess 15, iban 1, telephone 8)
 ## OCR derrière un libellé, clé fausse (P2-275) : Ecluse.redact (chemin du produit)
 TOTAL nir libelle_cle_fausse couverts 120/120 fuite 0.0 %
 TOTAL rpps libelle_cle_fausse couverts 120/120 fuite 0.0 %
@@ -2604,26 +2629,26 @@ sonde nir cle_non_calculable nir_cle_fausse/une_lettre : couverts 39/39
 sonde TOTAL : couverts 820/860 ; non couverts signalés 40/40
 ## identifiants dictés abîmés (P2-274, P2-278) : Ecluse.redact (chemin du produit)
 # mot_perdu
-nir n= 1570 masqués= 769 (dont signalés 0) signalés seulement= 797 rien= 4
-iban n= 850 masqués= 664 (dont signalés 0) signalés seulement= 186 rien= 0
-TOTAL n= 2420 masqués= 1433 (dont signalés 0) signalés seulement= 983 rien= 4
+nir n= 1570 masqués= 1563 (dont signalés 794) signalés seulement= 3 rien= 4
+iban n= 850 masqués= 845 (dont signalés 181) signalés seulement= 5 rien= 0
+TOTAL n= 2420 masqués= 2408 (dont signalés 975) signalés seulement= 8 rien= 4
 # cle_fausse
-nir n= 1570 masqués= 1253 (dont signalés 0) signalés seulement= 317 rien= 0
-iban n= 850 masqués= 781 (dont signalés 0) signalés seulement= 69 rien= 0
-TOTAL n= 2420 masqués= 2034 (dont signalés 0) signalés seulement= 386 rien= 0
+nir n= 1570 masqués= 1569 (dont signalés 316) signalés seulement= 1 rien= 0
+iban n= 850 masqués= 845 (dont signalés 64) signalés seulement= 5 rien= 0
+TOTAL n= 2420 masqués= 2414 (dont signalés 380) signalés seulement= 6 rien= 0
 ## faux accords par détecteur (P2-279, P2-284) : Ecluse.redact (chemin du produit)
-faux accords : témoin durci de P2-268, élargi : 5000 documents, 60 avec au moins une entité
+faux accords : témoin durci de P2-268, élargi : 5000 documents, 223 avec au moins une entité
+OCR (P2-268) : 170 / 5000 documents (3.400 %, IC 95 % [2.932 ; 3.939] %), 187 entité(s)
 NIR à clé fausse (P2-258) : 14 / 5000 documents (0.280 %, IC 95 % [0.167 ; 0.469] %), 14 entité(s)
 IBAN à clé fausse (P2-252) : 13 / 5000 documents (0.260 %, IC 95 % [0.152 ; 0.444] %), 13 entité(s)
 autre : rpps : 9 / 5000 documents (0.180 %, IC 95 % [0.095 ; 0.342] %), 9 entité(s)
 adresse : 8 / 5000 documents (0.160 %, IC 95 % [0.081 ; 0.315] %), 8 entité(s)
 autre : telephone : 6 / 5000 documents (0.120 %, IC 95 % [0.055 ; 0.262] %), 6 entité(s)
-OCR (P2-268) : 5 / 5000 documents (0.100 %, IC 95 % [0.043 ; 0.234] %), 5 entité(s)
 finess : 3 / 5000 documents (0.060 %, IC 95 % [0.020 ; 0.176] %), 3 entité(s)
 IBAN à clé juste par hasard (P2-252 absent, 1 chance sur 97) : 1 / 5000 documents (0.020 %, IC 95 % [0.004 ; 0.113] %), 1 entité(s)
 autre : nom : 1 / 5000 documents (0.020 %, IC 95 % [0.004 ; 0.113] %), 1 entité(s)
-faux accords : mots-nombres durci, élargi : 5600 documents, 0 avec au moins une entité
-aucun détecteur : 0 / 5600 documents (IC 95 % [0.000 ; 0.0686] %)
+faux accords : mots-nombres durci, élargi : 5600 documents, 337 avec au moins une entité
+nombres dictés (P2-267) : 337 / 5600 documents (6.018 %, IC 95 % [5.425 ; 6.671] %), 337 entité(s)
 ## flou (entités floues) et variantes de casse
 # realiste
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
@@ -2653,9 +2678,9 @@ entites predites 1677
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 578 88.2% 85.9% 87.0% 98.6% 2.7%
-GLOBAL 1082 1066 93.6% 92.2% 92.9% 99.3% 1.3%
-entites predites 1066
+nom 594 594 89.1% 89.1% 89.1% 100.0% 0.0%
+GLOBAL 1082 1082 94.0% 94.0% 94.0% 100.0% 0.0%
+entites predites 1082
 # temoin_minuscules
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 entites predites 0
@@ -2670,9 +2695,9 @@ entites predites 1677
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 16 100.0% 14.0% 24.6% 24.6% 0.0%
-nom 594 764 45.2% 58.1% 50.8% 85.1% 2.7%
-GLOBAL 1082 1154 63.7% 67.9% 65.7% 86.6% 1.3%
-entites predites 1154
+nom 594 780 46.7% 61.3% 53.0% 86.5% 0.0%
+GLOBAL 1082 1170 64.4% 69.7% 67.0% 87.4% 0.0%
+entites predites 1170
 # temoin_majuscules
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 entites predites 0
@@ -2687,9 +2712,9 @@ entites predites 1677
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 114 100.0% 100.0% 100.0% 100.0% 0.0%
-nom 594 585 86.3% 85.0% 85.7% 97.4% 3.1%
-GLOBAL 1082 1073 92.5% 91.8% 92.2% 98.6% 1.5%
-entites predites 1073
+nom 594 601 87.2% 88.2% 87.7% 98.7% 0.4%
+GLOBAL 1082 1089 92.9% 93.5% 93.2% 99.3% 0.2%
+entites predites 1089
 # temoin_phrase
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 entites predites 0
@@ -2717,7 +2742,7 @@ patronyme en clair : 0 document(s)
 # adversarial
 QI par Ecluse.redact : bench/qi/corpus_qi_adversarial.jsonl
 documents : 400
-patronyme en clair : 29 document(s)
+patronyme en clair : 4 document(s)
 ## généralisation appliquée
 # realiste
 documents avec suggestion : 170 (42.5 %)
@@ -2767,18 +2792,18 @@ Restaurations non identiques : 0 / 396 documents 0.0 %
 Mentions annotées non détectées (exclues) : aucune
 # realiste_minuscules
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
-nom 10 / 160 6.2 %
-Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 630 jetons 0.0 %
-Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 931 0.0 %
+nom 9 / 161 5.6 %
+Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 634 jetons 0.0 %
+Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 935 0.0 %
 Restaurations non identiques : 0 / 397 documents 0.0 %
-Mentions annotées non détectées (exclues) : nom 4
+Mentions annotées non détectées (exclues) : aucune
 # realiste_majuscules
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
-nom 4 / 156 2.6 %
-Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 676 jetons 0.0 %
-Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 914 0.0 %
+nom 3 / 161 1.9 %
+Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 697 jetons 0.0 %
+Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 935 0.0 %
 Restaurations non identiques : 0 / 397 documents 0.0 %
-Mentions annotées non détectées (exclues) : nom 21
+Mentions annotées non détectées (exclues) : aucune
 # realiste_mixte
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
 nom 1 / 161 0.6 %
@@ -2789,17 +2814,17 @@ Mentions annotées non détectées (exclues) : aucune
 # adversarial_minuscules
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
 nom 25 / 128 19.5 %
-Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 463 jetons 0.0 %
-Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 603 0.0 %
+Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 471 jetons 0.0 %
+Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 611 0.0 %
 Restaurations non identiques : 0 / 398 documents 0.0 %
-Mentions annotées non détectées (exclues) : nom 10
+Mentions annotées non détectées (exclues) : nom 2
 # adversarial_mixte
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
 nom 0 / 128 0.0 %
-Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 540 jetons 0.0 %
-Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 606 0.0 %
+Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 546 jetons 0.0 %
+Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 612 0.0 %
 Restaurations non identiques : 0 / 398 documents 0.0 %
-Mentions annotées non détectées (exclues) : nom 7
+Mentions annotées non détectées (exclues) : nom 1
 # temoin_mixte
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
 nom 0 / 129 0.0 %
@@ -2988,24 +3013,24 @@ avant=date_lettres : 0 en clair, 0 en partie / 1600 (0.0 %)
 avant=nombre : 0 en clair, 0 en partie / 1600 (0.0 %)
 avant=nombre_court : 0 en clair, 0 en partie / 1600 (0.0 %)
 ## code postal sous une ligne de nom ou d'établissement (P2-382, P2-392) : Ecluse.redact (chemin du produit)
-cp-sous-ligne cp_sous_ligne TOTAL=tous docs 1280 code postal en clair 325/1280 commune en clair 0/640 code postal ET commune en clair 0/640 ligne précédente en clair 10/640 refus 0
+cp-sous-ligne cp_sous_ligne TOTAL=tous docs 1280 code postal en clair 0/1280 commune en clair 0/640 code postal ET commune en clair 0/640 ligne précédente en clair 0/640 refus 0
 cp-sous-ligne cp_sous_ligne famille=nom docs 160 code postal en clair 0/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/160 refus 0
-cp-sous-ligne cp_sous_ligne forme=cp_commune docs 640 code postal en clair 0/640 commune en clair 0/640 code postal ET commune en clair 0/640 ligne précédente en clair 3/320 refus 0
-cp-sous-ligne cp_sous_ligne forme=cp_seul docs 640 code postal en clair 325/640 commune en clair 0/0 code postal ET commune en clair 0/0 ligne précédente en clair 7/320 refus 0
+cp-sous-ligne cp_sous_ligne forme=cp_commune docs 640 code postal en clair 0/640 commune en clair 0/640 code postal ET commune en clair 0/640 ligne précédente en clair 0/320 refus 0
+cp-sous-ligne cp_sous_ligne forme=cp_seul docs 640 code postal en clair 0/640 commune en clair 0/0 code postal ET commune en clair 0/0 ligne précédente en clair 0/320 refus 0
 cp-sous-ligne cp_sous_ligne famille=civilite_nom docs 160 code postal en clair 0/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/160 refus 0
-cp-sous-ligne cp_sous_ligne famille=etablissement docs 160 code postal en clair 15/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 10/160 refus 0
-cp-sous-ligne cp_sous_ligne famille=bp docs 160 code postal en clair 80/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/0 refus 0
-cp-sous-ligne cp_sous_ligne famille=complement docs 160 code postal en clair 70/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/0 refus 0
-cp-sous-ligne cp_sous_ligne famille=date docs 160 code postal en clair 80/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/0 refus 0
-cp-sous-ligne cp_sous_ligne famille=libelle docs 160 code postal en clair 80/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/0 refus 0
+cp-sous-ligne cp_sous_ligne famille=etablissement docs 160 code postal en clair 0/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/160 refus 0
+cp-sous-ligne cp_sous_ligne famille=bp docs 160 code postal en clair 0/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/0 refus 0
+cp-sous-ligne cp_sous_ligne famille=complement docs 160 code postal en clair 0/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/0 refus 0
+cp-sous-ligne cp_sous_ligne famille=date docs 160 code postal en clair 0/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/0 refus 0
+cp-sous-ligne cp_sous_ligne famille=libelle docs 160 code postal en clair 0/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/0 refus 0
 cp-sous-ligne cp_sous_ligne famille=libelle_nom docs 160 code postal en clair 0/160 commune en clair 0/80 code postal ET commune en clair 0/80 ligne précédente en clair 0/160 refus 0
-cp-sous-ligne temoin_nombre TOTAL=tous docs 640 nombre masqué à tort 360/640 (adresse=360) refus 0
+cp-sous-ligne temoin_nombre TOTAL=tous docs 640 nombre masqué à tort 363/640 (adresse=360 finess=3) refus 0
 cp-sous-ligne temoin_nombre famille=nom docs 80 nombre masqué à tort 40/80 (adresse=40) refus 0
 cp-sous-ligne temoin_nombre famille=civilite_nom docs 80 nombre masqué à tort 40/80 (adresse=40) refus 0
 cp-sous-ligne temoin_nombre famille=etablissement docs 80 nombre masqué à tort 40/80 (adresse=40) refus 0
 cp-sous-ligne temoin_nombre famille=bp docs 80 nombre masqué à tort 40/80 (adresse=40) refus 0
 cp-sous-ligne temoin_nombre famille=complement docs 80 nombre masqué à tort 40/80 (adresse=40) refus 0
-cp-sous-ligne temoin_nombre famille=date docs 80 nombre masqué à tort 40/80 (adresse=40) refus 0
+cp-sous-ligne temoin_nombre famille=date docs 80 nombre masqué à tort 43/80 (adresse=40 finess=3) refus 0
 cp-sous-ligne temoin_nombre famille=libelle docs 80 nombre masqué à tort 80/80 (adresse=80) refus 0
 cp-sous-ligne temoin_nombre famille=libelle_nom docs 80 nombre masqué à tort 40/80 (adresse=40) refus 0
 ## communes : nom en partie en clair après CEDEX (P2-178, P2-180) : Ecluse.redact (chemin du produit)
@@ -4050,3 +4075,26 @@ texte, mêmes nombres de prédictions) ; seule la borne de début recule.
 
 Rappel : ces F1 sont ceux de `score.py` (annotation stricte) ; ils ne disent rien d'une fuite. Non rejoué : Presidio.
 
+## Corpus de décision de P2-892 (ajouté le 23 décembre 2026, P2-912)
+
+Écrit sans lire les détecteurs, types `nom` et `adresse` seulement, 400 documents
+par graine (`agent/specs/P2-892.md`, qui donne les commandes de rejeu). Chemin
+mesuré : `Ecluse.redact`, colonne FUITE de `score_flou.py`. Rejoué le 23
+décembre 2026 sur `a596cfe1` ; la colonne du 22 décembre est celle de la spec,
+mesurée sur `93f03b05`.
+
+| Fuite | Graine 42, 22/12 | Graine 42, 23/12 | Graine 7, 22/12 | Graine 7, 23/12 |
+|---|---|---|---|---|
+| global | 33,8 % | 31,5 % | 32,6 % | 30,5 % |
+| `nom` | 43,4 % | 39,7 % | 41,8 % | 38,4 % |
+| `adresse` | 17,3 % | 17,3 % | 17,2 % | 17,2 % |
+
+Témoin : 0 détection sur les deux graines. La graine 42 rejouée sur `93f03b05`
+redonne 33,8 % et 43,4 % : la baisse vient du code fusionné depuis, sans que la
+tâche en cause ait été isolée.
+
+**Réserve.** Ce n'est pas la fuite en usage réel : le taux dépend du mélange de
+formes choisi (dix formes de nom à parts égales), l'auteur est unique (un modèle
+de langue), 42 patronymes seulement, ni établissement, ni date, ni téléphone, ni
+courriel. Corpus réservé à la décision : aucun détecteur ne se règle dessus.
+Il n'est pas rejoué par `etat.sh`, ni contrôlé par `controle_etat.py`.
