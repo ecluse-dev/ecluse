@@ -235,6 +235,172 @@ final class EtablissementDetector implements EntityDetector {
     'hier', 'demain', 'je', 'il', 'elle', 'on', 'nous', 'vous', 'ils', 'elles',
   };
 
+  /// « Centre hospitalier de Vesoul » (P2-906, fiche A de P2-882) : C
+  /// majuscule, h minuscule, la graphie courante, que ni le mot-clé « Centre »
+  /// (il exige un nom capitalisé juste après) ni « centre hospitalier » (tout
+  /// en minuscules) ne lisaient. La forme exige « de », « du », « des » ou
+  /// « d’ » puis un mot capitalisé : « Centre hospitalier de jour » et un nom
+  /// sans « de » (« Centre hospitalier Louis Pasteur ») ne sont pas lus. Lit
+  /// aussi « centre hospitalier universitaire de X ».
+  static final RegExp _patternCentreHospitalier = RegExp(
+    r'(?<![\wÀ-ÿ])[Cc]entre[ \t\u00A0\u202F]+hospitalier'
+    r'(?:[ \t\u00A0\u202F]+[Uu]niversitaire)?[ \t\u00A0\u202F]+'
+    r"(?:(?:de[ \t]+la|de[ \t]+l['’]|des|de|du|d['’])[ \t]*)"
+    '($_word(?:[ \\t]+$_segment)*)',
+  );
+
+  /// Mots (formes normalisées) qui, derrière « Centre hospitalier de », disent
+  /// une fonction, un service ou une direction et non un lieu. Liste fermée,
+  /// sans nom de lieu ni de personne ; elle complète [_estNomPropre].
+  static const Set<String> _fonctionsDeCentre = {
+    'jour', 'nuit', 'reference', 'proximite', 'secteur', 'rattachement', //
+    'recours', 'territoire', 'garde', 'sante', 'soins', 'direction',
+    'etablissement', 'service',
+  };
+
+  /// Vrai si [mot] peut nommer le lieu d'un centre hospitalier : une commune
+  /// du référentiel, même homonyme d'un mot courant (« Lure »), ou un mot que
+  /// [_estNomPropre] retient et qui n'est pas une fonction.
+  static bool _nommeUnCentre(String mot) {
+    final cle = _normalise(mot);
+    if (_fonctionsDeCentre.contains(cle)) return false;
+    return _communesUnMot.contains(mot.toLowerCase()) || _estNomPropre(mot);
+  }
+
+  /// Lectures de [_patternCentreHospitalier] qui n'ajoutent rien à [deja] et ne
+  /// commencent pas dans un nom de voie (l'adresse garde la main). Règle qui
+  /// AJOUTE du masquage. Ne lit que la forme, jamais n'imprime la valeur.
+  static Iterable<DetectedEntity> _centresHospitaliers(
+      String text, List<DetectedEntity> deja) sync* {
+    for (final match in _patternCentreHospitalier.allMatches(text)) {
+      if (deja.any((e) => e.start < match.end && match.start < e.end)) {
+        continue;
+      }
+      if (_commenceDansUneVoie(text, match)) continue;
+      final mots = match.group(1)!.split(RegExp('[ \\t]+'));
+      if (!mots.any((m) => m[0] != m[0].toLowerCase() && _nommeUnCentre(m))) {
+        continue;
+      }
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: match.end,
+        value: match.group(0)!,
+        confidence: 0.7,
+      );
+    }
+  }
+
+  /// Blanc entre deux mots d'un « Centre hospitalier » coupé par la mise en
+  /// page (P2-923) : une seule fin de ligne, jamais un paragraphe vide.
+  static const String _blancOuCoupure =
+      r'(?:[ \t\u00A0\u202F]+(?:\r?\n[ \t\u00A0\u202F]*)?'
+      r'|\r?\n[ \t\u00A0\u202F]*)';
+
+  /// Suite de P2-906 (P2-923) : les mêmes mots, mais coupés par une fin de
+  /// ligne, suivis de « régional », « intercommunal » ou « spécialisé », ou du
+  /// nom sans « de » (« Centre hospitalier Louis Pasteur »).
+  static final RegExp _patternCentreHospitalierSuite = RegExp(
+    '(?<![\\wÀ-ÿ])[Cc]entre$_blancOuCoupure'
+    'hospitalier'
+    '(?:$_blancOuCoupure(?:[Rr]égional(?:$_blancOuCoupure[Uu]niversitaire)?'
+    '|[Uu]niversitaire|[Ii]ntercommunal|[Ss]pécialisé))?'
+    '$_blancOuCoupure'
+    "((?:(?:de[ \\t]+la|de[ \\t]+l['’]|des|de|du|d['’])"
+    '(?:$_blancOuCoupure)?)?)'
+    '($_word(?:[ \\t]+$_segment)*)',
+  );
+
+  /// Lectures de [_patternCentreHospitalierSuite]. Avec « de », mêmes filtres
+  /// que [_centresHospitaliers]. Sans « de », ce qui suit est souvent une
+  /// rubrique (« Service », « Bulletin ») : seuls sont lus une commune du
+  /// référentiel, ou un prénom connu suivi d'un mot capitalisé (« Louis
+  /// Pasteur »). Un nom seul hors référentiel reste en clair (coût chiffré
+  /// dans P2-923). Règle qui AJOUTE du masquage (l'appelant réunit). Ne lit
+  /// que la forme, jamais n'imprime la valeur.
+  static Iterable<DetectedEntity> _centresHospitaliersSuite(String text) sync* {
+    for (final match in _patternCentreHospitalierSuite.allMatches(text)) {
+      if (_commenceDansUneVoie(text, match)) continue;
+      final mots = match.group(2)!.split(RegExp('[ \\t]+'));
+      if (match.group(1)!.isEmpty) {
+        if (!_nommeSansDe(mots)) continue;
+      } else if (!mots.any((m) =>
+          m[0] != m[0].toLowerCase() &&
+          !_civilites.contains(_normalise(m)) &&
+          !_motsDeCategorie.contains(_normalise(m)) &&
+          _nommeUnCentre(m))) {
+        continue;
+      }
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: match.end,
+        value: match.group(0)!,
+        confidence: 0.7,
+      );
+    }
+  }
+
+  /// Vrai si [mots], lus sans « de » après « Centre hospitalier », ouvrent sur
+  /// une commune ou sur « Prénom Nom ».
+  static bool _nommeSansDe(List<String> mots) {
+    final tete = mots.first;
+    final cle = _normalise(tete);
+    if (_tetesQuiNeNommentPas.contains(cle) ||
+        _motsDeCategorie.contains(cle) ||
+        _fonctionsDeCentre.contains(cle) ||
+        _motsDUsageApresSigle.contains(cle) ||
+        _qualificatifsGeneriques.contains(cle) ||
+        estMotNeutre(tete.toLowerCase())) {
+      return false;
+    }
+    if (_communesUnMot.contains(tete.toLowerCase())) return true;
+    return mots.length > 1 &&
+        frenchFirstNames.contains(cle) &&
+        mots[1][0] != mots[1][0].toLowerCase();
+  }
+
+  /// Établissements ordinaires qu'aucune liste ne lisait (P2-918, mesure
+  /// P2-910) : « maison de santé de X », « résidence autonomie X », « CCAS de
+  /// X », « C.H. de X », « Ehpad de X ». Seule la résidence autonomie est lue
+  /// sans « de » : les autres formes sans « de » restent en clair.
+  static final RegExp _patternOrdinaires = RegExp(
+    r'(?<![\wÀ-ÿ])'
+    r'(?:(?:[Mm]aison[ \t\u00A0\u202F]+de[ \t\u00A0\u202F]+santé'
+    r'(?:[ \t\u00A0\u202F]+pluri(?:disciplinaire|professionnelle))?'
+    r'|CCAS|C\.H\.|[Ee]hpad)'
+    r'[ \t\u00A0\u202F]+'
+    r"(?:(?:de[ \t]+la|de[ \t]+l['’]|des|de|du|d['’])[ \t]*)"
+    r'|[Rr]ésidence[- \u00A0\u202F]autonomie[ \t\u00A0\u202F]+'
+    r"(?:(?:de[ \t]+la|de[ \t]+l['’]|des|de|du|d['’])[ \t]*)?)"
+    '($_word(?:[ \\t]+$_segment)*)',
+  );
+
+  /// Lectures de [_patternOrdinaires] dont le nom peut être un lieu : mêmes
+  /// filtres que « Centre hospitalier de » ([_nommeUnCentre]), ni civilité en
+  /// tête ni mot de catégorie. Règle qui AJOUTE du masquage (l'appelant réunit,
+  /// il ne retire rien). Ne lit que la forme, jamais n'imprime la valeur.
+  static Iterable<DetectedEntity> _ordinaires(String text) sync* {
+    for (final match in _patternOrdinaires.allMatches(text)) {
+      if (_commenceDansUneVoie(text, match)) continue;
+      final mots = match.group(1)!.split(RegExp('[ \\t]+'));
+      if (_civilites.contains(_normalise(mots.first))) continue;
+      if (!mots.any((m) =>
+          m[0] != m[0].toLowerCase() &&
+          !_motsDeCategorie.contains(_normalise(m)) &&
+          _nommeUnCentre(m))) {
+        continue;
+      }
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: match.end,
+        value: match.group(0)!,
+        confidence: 0.7,
+      );
+    }
+  }
+
   /// Type sans sigle suivi d'un nom propre capitalisé (P2-482) : « le foyer Les
   /// Tilleuls », « la clinique des Cerisiers », « Maison d'Accueil Spécialisée
   /// Les Hirondelles ». Même forme de nom que [_pattern].
@@ -1353,7 +1519,11 @@ final class EtablissementDetector implements EntityDetector {
     }
     if (lectureAjoutee) {
       results.addAll(_typesSansSigle(text, results));
+      results.addAll(_centresHospitaliers(text, results));
       results.addAll(_typesCapitales(text, results));
+      _ajouteEnReunissant(
+          text, results, _centresHospitaliersSuite(text).toList());
+      _ajouteEnReunissant(text, results, _ordinaires(text).toList());
       _ajouteEnReunissant(text, results, _typesEntreEt(text).toList());
       results.sort((a, b) => a.start - b.start);
     }

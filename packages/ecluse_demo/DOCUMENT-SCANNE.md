@@ -17,19 +17,21 @@ en a tiré, et les erreurs de cet outil peuvent laisser des données en clair.**
 | PDF avec des pages de texte et des pages image | **refusé** en entier | `partiellement_numerise` |
 | PDF « cherchable » d'un scanner : image, et texte d'OCR invisible | **refusé** | `numerise_couche_ocr` |
 | PDF avec du texte **et une image sur la même page** (tampon, signature) | **accepté** : le texte est lu, l'image ne l'est pas | avertissement `images_non_traitees` |
-| Image insérée dans un Word (`.docx`) ou un LibreOffice (`.odt`), si ces formats sont activés (**la démo les active**) | **accepté** : le texte est lu, l'image ne l'est pas | **aucun avertissement** à ce jour (correction prévue : P2-866) |
+| Image insérée dans un Word (`.docx`) ou un LibreOffice (`.odt`), si ces formats sont activés (**la démo les active**) | **accepté** : le texte est lu, l'image ne l'est pas | avertissement `images_non_traitees` (depuis P2-866) |
 
 Sources : [`LIMITES.md` § 4](../../LIMITES.md#4-fichiers-pris-en-charge-ecluse_ingest) ;
 chemin : `ingestFile` (ingestion seule). Rejoué au commit `380ede33` pour les images et pour
 les fichiers `scan_pur`, `mixte` et `texte_et_image` de `bench/pdf/` ; le « PDF
-cherchable » est couvert par `pdf_guard_test.dart`.
+cherchable » est couvert par `pdf_guard_test.dart`, les images d'un `.docx` et d'un `.odt`
+par `image_signalee_test.dart`.
 
 Trois réserves :
 
-- **Word et LibreOffice : un scan collé dans le document passe sans rien signaler.** Essayé
-  avec `ingestFile` sur un `.docx` et un `.odt` synthétiques contenant une image : texte
-  lu, liste d'avertissements vide. La correction est prévue (P2-866) ; `LIMITES.md` ne
-  le dit pas encore. Ouvrez ces documents avant de les déposer ;
+- **Word et LibreOffice : un scan collé dans le document est signalé, pas lu.** Le
+  document passe avec l'avertissement `images_non_traitees` ; un nom écrit dans
+  l'image n'est ni lu ni masqué. Une image seulement **liée** (absente du fichier) placée
+  dans un en-tête ou un pied de page n'est pas signalée. Aucun fichier enregistré par
+  Word ou LibreOffice n'a été essayé sur ce point ;
 - PDF avec une image sur une page de texte : **le document passe**, et un
   nom écrit dans l'image (tampon, en-tête scanné, capture collée) n'est ni lu ni
   masqué. L'image elle-même n'est pas envoyée au modèle : seul le texte extrait et
@@ -79,8 +81,8 @@ La liste des formes qui restent en clair n'est pas complète :
    téléphones, les codes postaux et les numéros.
 2. Utilisez l'aperçu pour voir ce qui serait masqué, et cherchez ce qui manque.
 3. Si l'avertissement `images_non_traitees` apparaît, ouvrez le document et regardez
-   ce que contiennent les images. Pour un Word ou un LibreOffice, n'attendez pas
-   d'avertissement : regardez avant de déposer.
+   ce que contiennent les images. Pour un Word ou un LibreOffice, l'absence
+   d'avertissement ne prouve pas qu'il n'y a pas d'image (image liée, ci-dessus).
 4. Traitez ce que produit Écluse comme une donnée personnelle : c'est de la
    pseudonymisation, pas de l'anonymisation. **Écluse réduit le risque, il ne
    l'annule pas.**

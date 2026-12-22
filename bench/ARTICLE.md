@@ -53,6 +53,8 @@ correspondre [C4].
 
 Sources : [C2] pour Écluse, [C3] pour Presidio, [C4] pour le tableau.
 
+**À lire à côté de ce tableau.** Il porte sur un corpus d'identifiants que les détecteurs d'Écluse connaissent, et ne mesure ni les noms ni les adresses. Sur un autre corpus synthétique, écrit sans connaître les détecteurs (400 documents, graine 42, `Ecluse.redact`, 22 décembre 2026, [rapport](../agent/specs/P2-892.md)), un nom derrière une civilité ne fuit pas (0 %), un nom de famille seul reste en clair à 76,8 % ; toutes formes et adresses réunies, 33,8 % des caractères sensibles passent encore. Ce n'est pas une estimation de la fuite en usage réel.
+
 ## Ce que disent ces chiffres
 
 **Presidio ne couvre aucun identifiant spécifiquement français par

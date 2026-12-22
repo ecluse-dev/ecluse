@@ -106,13 +106,19 @@ void main() {
         expect(await masque(texte), texte);
       });
     }
-    test('minuscules et casse de titre : la règle ne lit pas', () async {
-      for (final t in ['Nom : de la tour', 'Nom : Van der Berg']) {
-        expect(await masque(t), t);
+    test('minuscules : la règle ne lit pas', () async {
+      expect(await masque('Nom : de la tour'), 'Nom : de la tour');
+    });
+    // Décision 247 (P2-899) : un « Nom : » seul sur sa ligne désigne une
+    // personne ; ces trois formes restaient auparavant en clair.
+    test('casse de titre ou un seul mot en capitales : masqué (P2-899)',
+        () async {
+      for (final t in ['Nom : Van der Berg', 'Nom : DUPONT']) {
+        expect(await masque(t), 'Nom : [NOM_1]');
       }
     });
-    test('un seul mot en capitales : « Nom » seul reste ambigu', () async {
-      for (final t in ['Nom : DUPONT', 'Nom : ASPIRINE', 'NOM : DE']) {
+    test('médicament ou particule seule : reste lisible', () async {
+      for (final t in ['Nom : ASPIRINE', 'NOM : DE']) {
         expect(await masque(t), t);
       }
     });

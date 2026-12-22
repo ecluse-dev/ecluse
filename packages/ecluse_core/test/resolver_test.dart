@@ -50,7 +50,9 @@ void main() {
         e(EntityType.rpps, 5, 16, 0.9),
         e(EntityType.iban, 10, 37),
       ]);
-      expect(result.single.type, EntityType.iban);
+      expect(result.map((e) => e.type), [EntityType.rpps, EntityType.iban]);
+      // P2-913 : ce que seul le perdant couvrait reste couvert, à part.
+      expect(result.map((e) => (e.start, e.end)), [(5, 10), (10, 37)]);
     });
 
     test('à longueur et confiance égales, le tier le plus fiable gagne', () {

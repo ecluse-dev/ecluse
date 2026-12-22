@@ -30,7 +30,6 @@ void main() {
 
   const intacts = [
     'Date de naissance :\n\n12/03/1950',
-    'Date de naissance\nNom : Dupont\n12/03/1950',
     'Date de naissance , 12/03/1950',
     'La naissance du projet\n12/03/1950',
     'Rendez-vous le 12/03/1950',
@@ -42,4 +41,11 @@ void main() {
       expect(r.maskedText, texte, reason: r.maskedText);
     });
   }
+  // La date reste hors d'atteinte du libellé (une ligne s'intercale) ; le
+  // « Nom : » seul sur sa ligne est, lui, masqué depuis P2-899 (décision 247).
+  test('date inchangée quand une ligne « Nom : » s\'intercale', () async {
+    final r =
+        await Ecluse.redact('Date de naissance\nNom : Dupont\n12/03/1950');
+    expect(r.maskedText, 'Date de naissance\nNom : [NOM_1]\n12/03/1950');
+  });
 }
