@@ -381,9 +381,7 @@ List<DetectedEntity> _nomsRognesParCourriel(List<DetectedEntity> entities) {
 /// **Aucun caractère ne redevient lisible** (P2-913, décisions 251 et 252) : ce
 /// qu'une entité écartée couvrait et qu'aucune retenue ne couvre devient un
 /// morceau séparé, du type de l'entité écartée, dès qu'il porte une lettre ou un
-/// chiffre ; il va de sa première à sa dernière lettre ou chiffre, sans avaler
-/// la ponctuation ni la fin de ligne qui les entourent (un secret, lui, n'est
-/// rogné que de ses blancs).
+/// chiffre (tout caractère non blanc pour un secret) ; voir [_rogne].
 /// Un jeton coupé en deux est acceptable, un caractère en clair ne l'est pas.
 ///
 /// Une seule exception, reprise de P2-362 : une fenêtre de **Luhn seul** (RPPS,
@@ -453,8 +451,6 @@ bool _cleDiscriminante(DetectedEntity e) =>
 const double _confianceMorceauDeNom = 0.4;
 
 final RegExp _lettreOuChiffre = RegExp(r'[\p{L}\p{N}]', unicode: true);
-final RegExp _lettreChiffreOuAccent =
-    RegExp(r'[\p{L}\p{N}\p{M}]', unicode: true);
 
 /// Ajoute à [kept] ce que les entités [ecartes] (par priorité décroissante)
 /// couvraient et qu'aucune retenue ne couvre.
@@ -509,24 +505,7 @@ void _garderLeReste(
       curseur = couvert[suivant]!;
     }
     for (var (a, b) in libres) {
-      // Ce qui se garde en bord de morceau : tout caractère non blanc d'un
-      // secret, sinon une lettre, un chiffre (ou, à droite, son accent).
-      bool bord(int i, RegExp utile) {
-        final c = ecarte.value[i - ecarte.start];
-        // Une demi-paire (lettre hors plan de base) ne se juge pas seule : on
-        // la garde, jamais coupée de sa moitié.
-        if ((c.codeUnitAt(0) & 0xF800) == 0xD800) return true;
-        return ecarte.type == EntityType.secret
-            ? c.trim().isNotEmpty
-            : utile.hasMatch(c);
-      }
-
-      while (a < b && !bord(a, _lettreOuChiffre)) {
-        a++;
-      }
-      while (b > a && !bord(b - 1, _lettreChiffreOuAccent)) {
-        b--;
-      }
+      (a, b) = _rogne(ecarte, a, b);
       if (a >= b) continue;
       final valeur = ecarte.value.substring(a - ecarte.start, b - ecarte.start);
       kept[a] = DetectedEntity(
@@ -543,6 +522,52 @@ void _garderLeReste(
       couvrir(a, b);
     }
   }
+}
+
+/// Bornes du morceau [a, b) de [e] une fois rogné : les blancs de bord, et les
+/// groupes de signes sans lettre ni chiffre que des blancs séparent du reste
+/// (« . », puis une fin de ligne, devant « Paul » : le morceau est « Paul »).
+/// Un signe collé au mot (« -camille ») reste avec lui. Un secret n'est rogné
+/// que de ses blancs.
+(int, int) _rogne(DetectedEntity e, int a, int b) {
+  bool blanc(int i) => e.value[i - e.start].trim().isEmpty;
+  // Une demi-paire (lettre hors plan de base) ne se juge pas seule : on la
+  // garde.
+  bool utile(int i) {
+    final c = e.value[i - e.start];
+    return (c.codeUnitAt(0) & 0xF800) == 0xD800 || _lettreOuChiffre.hasMatch(c);
+  }
+
+  final secret = e.type == EntityType.secret;
+  while (a < b) {
+    if (blanc(a)) {
+      a++;
+      continue;
+    }
+    var k = a;
+    var porteur = secret;
+    while (k < b && !blanc(k)) {
+      porteur = porteur || utile(k);
+      k++;
+    }
+    if (porteur) break;
+    a = k;
+  }
+  while (b > a) {
+    if (blanc(b - 1)) {
+      b--;
+      continue;
+    }
+    var k = b;
+    var porteur = secret;
+    while (k > a && !blanc(k - 1)) {
+      porteur = porteur || utile(k - 1);
+      k--;
+    }
+    if (porteur) break;
+    b = k;
+  }
+  return (a, b);
 }
 
 /// Vrai si [ecarte] est l'exception décrite sur [resolveOverlaps] : fenêtre de
