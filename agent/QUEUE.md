@@ -985,7 +985,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-915 | code | Mesure des NER : choix du seuil selon la décision 250 (au plus 1 % des témoins touchés, puis fuite la plus basse), conditions « tenu / non tenu », fuite par forme de nom (décision 251) | P2-893 | fusionnée |
 | P2-916 | code | Texte sorti d'un OCR : NIR lu avec « S » pour 5 (200 / 200 en clair) et « Mrne » pour « Mme » (200 / 200) (fiches A et B de `agent/specs/P2-895.md`) (décision 251) | — | à faire |
 | P2-917 | code | « Sa date de naissance est le 12/03/1950 » sort en clair (10 / 10, `agent/specs/P2-910.md`) (décision 251) | — | fusionnée |
-| P2-918 | code | Établissements ordinaires en clair : « maison de santé de X », « résidence autonomie X », « CCAS de X », puis « C.H. de X » et « Ehpad de X » (`agent/specs/P2-910.md`) (décision 251) | P2-906 | à faire |
+| P2-918 | code | Établissements ordinaires en clair : « maison de santé de X », « résidence autonomie X », « CCAS de X », puis « C.H. de X » et « Ehpad de X » (`agent/specs/P2-910.md`) (décision 251) | P2-906 | PR ouverte |
 | P2-919 | code | Colonnes « Patient », « Résident », « Agent », « Salarié », « Nom usuel », « Bénéficiaire » lues comme des colonnes de noms : 79 à 88 patronymes sur 100 en clair (`agent/specs/P2-873.md`) (décision 251) | P2-902 | à faire |
 | P2-920 | code | Suite de P2-901 : derrière un métier, ne plus prendre pour un nom un mot de spécialité, de grade, de matériel, une étiquette (« Médecin Tél : ») ni une particule seule (« L'infirmière Des Quorvaux » laisse le patronyme en clair) (décision 252) | P2-901 | à faire |
 | P2-921 | code | Adresse coupée par une fin de ligne dans la voie, ou entre le code postal et la commune : règle V1 + C1 de `agent/specs/P2-880.md` § 4 (décision 252) | P2-913 | à faire |
