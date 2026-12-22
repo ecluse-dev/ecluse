@@ -2766,3 +2766,5 @@ restent révisables par le mainteneur.
     2. **Effectifs des professions** (spec P2-855, § 6) : kinésithérapeutes puis infirmiers ; éducateurs non chiffrés. Rien ne commence avant le téléchargement des classeurs par le mainteneur (P2-868).
     3. **Fichiers vides** (P2-848, § 4) : recommandations suivies. Tâches P2-865 à P2-867. Le motif affiché pour un PDF de page blanche reste à préciser, sans tâche pour l'instant.
     4. **Option « date + âge »** (P2-853) : reste désactivée par défaut ; 12 familles de témoins sur 13 dépassent 10 % de dates masquées à tort quand elle est activée.
+
+240. **22 décembre, 8 h (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-840 (agent gratuit, sans retouche), P2-844, P2-851. P2-852 (#1367) fermée et reportée : remplacer `path:` par `^0.1.0` laisse tous les contrôles verts, mais casse l'installation depuis git tant qu'aucun paquet n'est sur pub.dev. À reprendre le jour de la publication, de bas en haut (`core` et `reference`, puis `audit` et `reid`, puis `redact`). Cinq fiches, P2-870 à P2-874, pour les agents A, D et E.
