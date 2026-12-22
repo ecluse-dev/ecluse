@@ -3375,7 +3375,7 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   document** (P2-845) : « Vu Allard hier. » après un tableau « Nom » / « Prénom » reste en
   clair dans **0 document sur 200** en `.txt`, `.csv` et `.xlsx`, avec ou sans `Dossier`
   (188 à 189 sur 200 avant). Mesure : `Ecluse.redact`, noms inventés absents du détecteur,
-  200 documents par ligne (`agent/specs/P2-830.md`), rejouée sur `main` à `3ae6735`.
+  200 documents par ligne (`agent/specs/P2-830.md`), rejouée sur `main` à `52eb414`.
   Restent en clair :
   - avec le nom et le prénom dans une même case (« Nom Prénom »), le nom seul repris plus
     loin : **6,5 à 13,5 %** selon le format, inchangé ;
