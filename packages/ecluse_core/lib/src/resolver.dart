@@ -386,8 +386,8 @@ List<DetectedEntity> _nomsRognesParCourriel(List<DetectedEntity> entities) {
 ///
 /// Une seule exception, reprise de P2-362 : une fenêtre de **Luhn seul** (RPPS,
 /// FINESS) qui chevauche un identifiant à clé discriminante est un hasard de
-/// fenêtre, pas une lecture (« NIR … 35 150
-/// euros » : « 150 » n'est pas à masquer). Elle ne laisse aucun morceau.
+/// fenêtre, pas une lecture (« NIR … 35 150 euros » : « 150 » n'est pas à
+/// masquer). Elle ne laisse aucun morceau.
 ///
 /// Retourne une liste triée par position de début, sans chevauchements.
 List<DetectedEntity> resolveOverlaps(List<DetectedEntity> entities) {
@@ -571,7 +571,8 @@ void _garderLeReste(
 }
 
 /// Vrai si [ecarte] est l'exception décrite sur [resolveOverlaps] : fenêtre de
-/// Luhn seul, à cheval sur un identifiant à clé discriminante. Une telle fenêtre est courte : le parcours des retenues est borné.
+/// Luhn seul, à cheval sur un identifiant à clé discriminante. Une telle fenêtre
+/// est courte : le parcours des retenues est borné.
 bool _fenetreDeHasard(
   DetectedEntity ecarte,
   SplayTreeMap<int, DetectedEntity> kept,
