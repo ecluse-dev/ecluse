@@ -88,8 +88,9 @@ final class PrenomsInsee {
 /// - immédiatement suivi d'un patronyme en casse de titre ou en capitales
 ///   (« Guimard », « GUIMARD »), qui n'est ni un mot outil, ni un mot-clé
 ///   d'établissement, ni un mot en « -é » de la liste fermée [motsEnE] / [formesEnE] ;
-/// - jamais un prénom seul, jamais l'ordre « Nom Prénom » : la liste de
-///   l'INSEE contient des mots courants, une règle plus large les masquerait.
+/// - jamais un prénom seul ; l'ordre « Nom Prénom » seulement quand le nom est
+///   en capitales (« ALLARD Solène », P2-878) : la liste de l'INSEE contient
+///   des mots courants, une règle plus large les masquerait.
 ///
 /// Confiance 0,6, comme l'appariement prénom + nom de `NameDetector`.
 ///
@@ -124,6 +125,42 @@ final class PrenomInseeDetector implements EntityDetector {
       '([$_majuscule](?:[$_minuscule]+(?:[\'’-][$_majuscule]?[$_minuscule]+)*'
       '|[$_majuscule]+(?:[\'’-][$_majuscule]+)*))'
       '(?![\\w$_minuscule$_majuscule]))');
+
+  /// « NOM Prénom » (P2-878) : le nom en capitales, composé ou précédé de ses
+  /// particules (« LE GALL »), puis le prénom en casse de titre. Ni virgule ni
+  /// saut de ligne entre les deux. Comme pour [_motif], seul le nom est
+  /// consommé.
+  static final RegExp _motifNomPrenom =
+      RegExp('(?<![\\w$_minuscule$_majuscule\'’-])'
+          '((?:(?:LE|LA|DE|DU|DES|VAN|VON|EL|BEN)[ \\t\\u00A0]+){0,2}'
+          '[$_majuscule]+(?:[\'’-][$_majuscule]+)*)'
+          '(?=([ \\t\\u00A0]+)'
+          '([$_majuscule][$_minuscule]+(?:-[$_majuscule][$_minuscule]+)?)'
+          '(?![\\w$_minuscule$_majuscule\'’-]))');
+
+  /// Sigles et mots d'étiquette en capitales qui ne sont pas un NOM devant un
+  /// prénom (« CHU Nancy », « PRÉNOM Josiane »), P2-878. Principe 0 : aucun
+  /// n'est un patronyme du fichier de l'INSEE (« IDE », « ARS », « MAS » le
+  /// sont : devant un prénom, ils restent masqués, à tort). En minuscules.
+  static const Set<String> pasUnNom = {
+    'chr', 'chs', 'chru', 'chg', 'ehpad', 'usld', 'ssr', 'smr', 'had', //
+    'ssiad', 'spasad', 'ccas', 'cias', 'cpam', 'caf', 'mdph', 'mda', 'pmi', //
+    'ase', 'apa', 'aah', 'pch', 'ash', 'aes', 'drh', 'dsi', 'daf', 'dga', //
+    'rh', 'cse', 'chsct', 'cgt', 'cfdt', 'rgpd', 'cnil', 'cnam', 'urssaf', //
+    'carsat', 'anfh', 'fhf', 'fehap', 'unapei', 'adapei', 'apei', 'esat', //
+    'ime', 'impro', 'itep', 'sessad', 'savs', 'samsah', 'mecs', 'camsp', //
+    'cmpp', 'cmp', 'cattp', 'hdj', 'uhr', 'ucc', 'usip', 'umd', 'samu', //
+    'smur', 'irm', 'ecg', 'eeg', 'ivg', 'hta', 'avc', 'bpco', 'vih', 'etp', //
+    'dpi', 'dmp', 'ins', 'nir', 'rpps', 'adeli', 'finess', 'siren', 'iban', //
+    'tva', 'cdi', 'cdd', 'cv', 'pv', 'ag', 'ca', 'cr', 'epsm', 'essms', //
+    'sarl', 'sci', 'gcs', 'ght', 'cpts', 'msp', 'ansm', 'insee', 'sncf', //
+    'tgv', 'edf', 'nom', 'noms', 'prénoms', 'patiente', 'résident', //
+    'résidente', 'usager', 'usagère', 'salarié', 'salariée', 'agent', //
+    'enfant', 'contact', 'contacter', 'objet', 'date', 'réf', 'service', //
+    'urgent', 'urgente', 'important', 'attention', 'nb', 'ps', 'madame', //
+    'mme', 'mlle', 'dr', 'pr', 'appeler', 'visite', 'époux', 'épouse', //
+    'tuteur', 'référent', 'référente', 'infirmier', 'infirmière', //
+  };
 
   /// Mots du fichier de l'INSEE jamais pris pour un prénom par ce détecteur :
   /// - les prénoms que P2-68 a déjà écartés de la liste écrite à la main parce
@@ -337,12 +374,47 @@ final class PrenomInseeDetector implements EntityDetector {
     var sortie = enE.isEmpty ? paires : _completees(text, paires, enE);
     // En dernier et sans rien rogner, comme les paires en « -é ».
     if (seuls.isNotEmpty) sortie = _completees(text, sortie, seuls);
+    // Les paires « NOM Prénom » viennent **après** : complétées en même temps,
+    // « PERROT Paris » rognait « Paris Santé », que la résolution des
+    // chevauchements pouvait alors découvrir.
+    final nomPrenom = _nomPrenom(text).toList();
+    if (nomPrenom.isNotEmpty) sortie = _completees(text, sortie, nomPrenom);
     if (sortie.isNotEmpty) signalePrenomsInsee();
     return sortie;
   }
 
+  static const Set<String> _etiquettesCapitales = {'patient', 'prenom'};
+
+  /// Ce qui suit l'étiquette « Mél » : deux-points ou adresse de courriel.
+  static final RegExp _suiteCourriel =
+      RegExp(r'[ \t\u00A0\u202F]*(?::|[^ \t\n\u00A0\u202F]*@)');
+
+  Iterable<DetectedEntity> _nomPrenom(String text) sync* {
+    for (final m in _motifNomPrenom.allMatches(text)) {
+      final nom = m.group(1)!;
+      final prenom = m.group(3)!;
+      final dernier = nom.split(RegExp(r'[ \t\u00A0]+')).last;
+      if (dernier.length < 2 || pasUnNom.contains(dernier.toLowerCase())) {
+        continue;
+      }
+      if (!_patronymePlausible(dernier)) continue;
+      final fin = m.end + m.group(2)!.length + prenom.length;
+      if (!_prenomRetenu(prenom) || !_patronymePlausible(prenom)) continue;
+      // « PASA Mél contact@… » : « Mél » est ici l'étiquette du courriel.
+      if (_plie(prenom) == 'mel' &&
+          _suiteCourriel.matchAsPrefix(text, fin) != null) {
+        continue;
+      }
+      // « PRÉNOM Josiane », « PATIENT Solène » : l'étiquette reste lisible,
+      // le prénom est masqué, comme pour [motsEtiquette].
+      final etiquette = _etiquettesCapitales.contains(_plie(nom));
+      yield _nom(text, etiquette ? fin - prenom.length : m.start, fin);
+    }
+  }
+
   /// Ajoute à [paires] (rendues telles quelles) ce que les paires à patronyme
-  /// en « -é » ([enE], P2-877) couvrent **en plus**.
+  /// en « -é » ([enE], P2-877), puis les paires « NOM Prénom » (P2-878),
+  /// couvrent **en plus**.
   ///
   /// Pourquoi ne pas les rendre entières : dans « Josiane Santé Allard »,
   /// « Josiane Santé » chevauche « Santé Allard », la résolution des
@@ -374,7 +446,7 @@ final class PrenomInseeDetector implements EntityDetector {
         if (paires[j].end > debut) debut = paires[j].end;
       }
       ajoute(debut, paire.end);
-      couvert = paire.end;
+      if (paire.end > couvert) couvert = paire.end;
     }
     return sortie..sort((a, b) => a.start - b.start);
   }
