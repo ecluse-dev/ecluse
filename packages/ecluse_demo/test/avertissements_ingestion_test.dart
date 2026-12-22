@@ -91,6 +91,34 @@ void main() {
     expect(b['avertissements'], ['parties_non_lues']);
   });
 
+  test('odt avec une suppression suivie -> parties_non_lues (P2-896)',
+      () async {
+    final b = await post(
+        'a.odt',
+        _odt({
+          'content.xml': '<office:document-content xmlns:text="$_ons">'
+              '<office:body><office:text><text:tracked-changes>'
+              '<text:p>SECRET-SUPPRIME</text:p></text:tracked-changes>'
+              '<text:p>Corps</text:p></office:text></office:body>'
+              '</office:document-content>',
+        }));
+    expect(b['avertissements'], ['parties_non_lues']);
+  });
+
+  test('la page cite notes, commentaires et suivi des modifications (P2-896)',
+      () {
+    final html = File('web/index.html').readAsStringSync();
+    final phrase = RegExp(r"^ *parties_non_lues: '(.*)',$", multiLine: true)
+        .firstMatch(html)![1]!;
+    for (final mot in [
+      'notes',
+      'commentaires',
+      'texte supprimé en suivi des modifications',
+    ]) {
+      expect(phrase, contains(mot));
+    }
+  });
+
   test('docx et odt avec une image -> images_non_lues (P2-866)', () async {
     final d = await post(
         'a.docx', _docx('Corps', {'word/media/image1.png': 'SECRET-IMAGE'}));
