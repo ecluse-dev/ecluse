@@ -45,6 +45,7 @@ void main() {
       'Vu Solène NÉE le 03/04.',
       'Vu Solène Née en chambre.',
       'Vu Solène Âgée de service.',
+      'Vu Solène Née, née le 12/03/1938.',
     ]) {
       test(texte,
           () async => expect(await masque(texte), startsWith('Vu [NOM_1]')));
