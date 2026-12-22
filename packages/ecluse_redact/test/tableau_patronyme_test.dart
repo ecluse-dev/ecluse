@@ -159,4 +159,12 @@ void main() {
       });
     }
   }
+
+  // Le marqueur n'est plus masqué seul, mais le nom qui le suit dans la prose
+  // l'est toujours comme avant (« Nee Quorvel » sans accent).
+  test('le nom derrière un marqueur reste masqué', () async {
+    final sortie = await masque(
+        'Nom Prénom;Ch\nNee Malvaux;2\n\nNee Quorvel, 25000 Besançon.');
+    expect(sortie, isNot(contains('Quorvel')), reason: sortie);
+  });
 }

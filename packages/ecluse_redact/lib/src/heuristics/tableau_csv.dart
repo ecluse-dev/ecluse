@@ -178,11 +178,14 @@ final _motDeNom =
 /// établit chaque mot qui n'est pas une particule : sur-masquer est accepté, une
 /// fuite non. Les mots écartés par [ecarte] (mots courants, décidés par
 /// l'appelant) n'établissent rien. Une civilité ou une mention d'état civil
-/// voisine d'un nom n'établit rien non plus (P2-902). Ne lève pas : le refus
+/// voisine d'un nom n'établit rien non plus (P2-902) ; ces mots sont ajoutés en
+/// minuscules à [marqueurs], car l'appelant les garde pour repérer le nom qui
+/// les suit (« Nee Quorvel ») sans les masquer eux-mêmes. Ne lève pas : le refus
 /// d'un tableau ambigu reste à [cellulesDeNoms].
 Set<String> patronymesDeTableau(
   String text, {
   bool Function(String mot)? ecarte,
+  Set<String>? marqueurs,
 }) {
   final sortie = <String>{};
   void ajoute(String valeur, {required bool premierSeulement}) {
@@ -200,9 +203,12 @@ Set<String> patronymesDeTableau(
       if (_particulesDeNom.contains(cle) || _motsDeDocument.contains(cle)) {
         continue;
       }
-      if (_civilitesAbregees.contains(cle) && noms.length > 1) continue;
-      if (aUnAutreNom && _marqueursDeCivilite.contains(cle)) continue;
-      if (_marqueursDeSurnom.contains(cle) && avant) continue;
+      if ((_civilitesAbregees.contains(cle) && noms.length > 1) ||
+          (aUnAutreNom && _marqueursDeCivilite.contains(cle)) ||
+          (avant && _marqueursDeSurnom.contains(cle))) {
+        marqueurs?.add(bas);
+        continue;
+      }
       if (!estPrenom(mot)) avant = true;
       if (ecarte != null && ecarte(mot)) continue;
       sortie.add(bas);

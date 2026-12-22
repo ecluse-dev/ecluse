@@ -543,25 +543,34 @@ abstract final class Ecluse {
     final (vue, positions) = _vueDeDetection(text);
     // P2-845 : un nom sous un en-tête « Nom » établit son patronyme pour les
     // mentions seules qui suivent (les mots courants n'en établissent pas).
+    final marqueurs = <String>{};
     final deTableau = detectors == null
-        ? patronymesDeTableau(vue, ecarte: _motCourantDeCellule)
+        ? patronymesDeTableau(vue,
+            ecarte: _motCourantDeCellule, marqueurs: marqueurs)
         : const <String>{};
+    // P2-902 : un marqueur qu'une autre source établit reste un nom.
+    marqueurs
+        .removeAll({...deTableau, ...etat.patronymes, ...etat.fournis._noms});
     final base = detectors ??
         (etat.patronymes.isEmpty &&
                 etat.fournis.isEmpty &&
                 formesVerbales.isEmpty &&
-                deTableau.isEmpty
+                deTableau.isEmpty &&
+                marqueurs.isEmpty
             ? defaultDetectors
-            : _detecteursAvecPatronymes(
-                {...etat.patronymes, ...deTableau},
-                etat.fournis._noms,
-                formesVerbales,
-                // P2-902 : un objet d'une cellule (« Gants ») n'est pas
-                // rattrapé en minuscules ; il le reste avec sa capitale.
-                {
-                  ...etat.patronymes,
-                  ...deTableau.where((m) => !_objetsDeCellule.contains(m)),
-                }));
+            : _sansMarqueursSeuls(
+                _detecteursAvecPatronymes(
+                    {...etat.patronymes, ...deTableau, ...marqueurs},
+                    etat.fournis._noms,
+                    formesVerbales,
+                    // P2-902 : un objet d'une cellule (« Gants ») n'est pas
+                    // rattrapé en minuscules ; il le reste avec sa capitale.
+                    {
+                      ...etat.patronymes,
+                      ...marqueurs,
+                      ...deTableau.where((m) => !_objetsDeCellule.contains(m)),
+                    }),
+                marqueurs));
     // P2-475 : sans date, la liste reste celle de `base`, inchangée.
     final reference =
         detectors == null ? dateDeReference ?? _dateDuDossier(etat) : null;
@@ -1510,6 +1519,42 @@ List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
         else
           detecteur,
     ];
+
+/// [base] dont les détecteurs de noms ne rendent plus un marqueur seul
+/// (« née », « Madame » d'une cellule, P2-902). Le marqueur reste connu d'eux :
+/// le nom qui le suit (« Nee Quorvel ») est toujours repéré.
+List<Detector> _sansMarqueursSeuls(
+        List<Detector> base, Set<String> marqueurs) =>
+    marqueurs.isEmpty
+        ? base
+        : [
+            for (final detecteur in base)
+              if (detecteur is LegacyDetectorAdapter &&
+                  (detecteur.name == 'nom' ||
+                      detecteur.name == 'nom_minuscules'))
+                _SansMarqueurs(detecteur, marqueurs)
+              else
+                detecteur,
+          ];
+
+final class _SansMarqueurs implements Detector {
+  const _SansMarqueurs(this._base, this._marqueurs);
+
+  final Detector _base;
+  final Set<String> _marqueurs;
+
+  @override
+  DetectorTier get tier => _base.tier;
+
+  @override
+  String get name => _base.name;
+
+  @override
+  Future<List<DetectedEntity>> detect(NormalizedText text) async => [
+        for (final e in await _base.detect(text))
+          if (!_marqueurs.contains(e.value.toLowerCase())) e,
+      ];
+}
 
 /// [base] avec le détecteur de dates de naissance remplacé par sa version à
 /// date de référence (P2-475) ; les autres sont repris tels quels.
