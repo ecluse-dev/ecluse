@@ -58,7 +58,9 @@ void main() {
       ),
       (
         '25000 BESANCON VEUILLEZ AGREER MONSIEUR LE DIRECTEUR',
-        '[ADRESSE_1] LE DIRECTEUR'
+        // P2-913 : « MONSIEUR LE DIRECTEUR » est lu comme un nom (sans
+        // l'adresse aussi) ; ce que l'adresse n'en couvre pas reste couvert.
+        '[ADRESSE_1] [NOM_1]'
       ),
     ]) {
       test(ligne, () async {

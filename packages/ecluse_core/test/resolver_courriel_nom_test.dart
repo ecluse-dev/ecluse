@@ -79,8 +79,10 @@ void main() {
       final adr = ent(texte, 'Chapelle-sur Marie.Garnier', EntityType.adresse);
       final mail = ent(texte, 'Marie.Garnier@exemple.fr', EntityType.email,
           confiance: 0.85);
+      // L'adresse gagne comme avant ; ce que seul le courriel couvrait reste
+      // couvert (P2-913).
       expect(resolveOverlaps([adr, mail]).map((e) => e.type),
-          [EntityType.adresse]);
+          [EntityType.adresse, EntityType.email]);
     });
 
     test('un courriel plus long que le nom gagne comme avant', () {

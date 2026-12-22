@@ -412,12 +412,84 @@ abstract final class Ecluse {
     // sur la vue de détection (espaces et tirets unifiés) et, lui aussi,
     // additif.
     final (vue, positions) = _vueDeDetection(text);
-    return _avecEtablissementsAjoutes(
+    final avecMetiers = _avecEtablissementsAjoutes(
         text,
         avecIdentifiants,
         const MetierPatronymeDetector().detect(vue),
         (e) => _auTexte(e, text, positions));
+    // P2-879 : les autres mentions d'un patronyme lu dans une paire « Prénom
+    // Nom » de l'INSEE, en tout dernier et additives elles aussi.
+    if (!supplementaires
+        .any((d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')) {
+      return avecMetiers;
+    }
+    return _avecEtablissementsAjoutes(
+        text,
+        avecMetiers,
+        _mentionsDesPaires(vue, avecMetiers),
+        (e) => _auTexte(e, text, positions));
   }
+
+  /// Lit les patronymes des paires (voir
+  /// [PrenomInseeDetector.patronymeDePaire]).
+  static final PrenomInseeDetector _lecteurDePaires =
+      PrenomInseeDetector(PrenomsInsee.integre());
+
+  /// Ce qui, devant un mot à capitale sans article, désigne une personne.
+  static const String _devantUnePersonne =
+      r'(?:(?<![\wÀ-ÿ])(?:[Vv]u|[Vv]ue|[Rr]evu|[Rr]evue|[Aa]vec|[Cc]hez|'
+      r'[Pp]our|[Pp]ar|[Dd]e|[Àà]|[Aa]ppeler|[Rr]appeler|[Cc]ontacter|'
+      r'[Pp]révenir|[Ii]nformer|[Ff]amille|[Dd]it)[ \t\u00A0\u202F]+|'
+      r"(?<![\wÀ-ÿ])[Dd]['’])";
+
+  /// Verbe qui, derrière un mot à capitale en tête de phrase, en fait un sujet.
+  static const String _verbeDePersonne =
+      r'(?=[ \t\u00A0\u202F]+(?:va|sera|revient|refuse|demande|dort|'
+      r'souhaite|veut|doit|attend|appelle)(?![\wÀ-ÿ]))';
+
+  /// Les mentions, dans [vue], des patronymes établis par les paires
+  /// d'[entites] (P2-879).
+  ///
+  /// Variante étroite, mesurée : chercher ces patronymes partout, comme pour
+  /// les paires de la liste écrite, masquait ailleurs 175 fausses paires sur
+  /// 200. En français un nom commun prend un article : seule une mention à
+  /// capitale **sans article**, derrière un mot qui désigne une personne ou
+  /// sujet en tête de phrase, est rattrapée.
+  static List<DetectedEntity> _mentionsDesPaires(
+      String vue, List<DetectedEntity> entites) {
+    final formes = <String>{};
+    for (final e in entites) {
+      if (e.type != EntityType.nom || e.confidence != 0.6) continue;
+      final p =
+          _lecteurDePaires.patronymeDePaire(e.value, _motCourantDeCellule);
+      if (p == null) continue;
+      formes
+        ..add(p)
+        ..add(p.toUpperCase())
+        ..add(_enTitre(p));
+    }
+    if (formes.isEmpty) return const [];
+    final noms = formes.map(RegExp.escape).join('|');
+    final motif = RegExp('(?:$_devantUnePersonne($noms)(?![\\wÀ-ÿ])'
+        '|(?:^|[.!?][ \\t]+|\\n)($noms)$_verbeDePersonne)');
+    return [
+      for (final m in motif.allMatches(vue))
+        if (m.group(1) ?? m.group(2) case final nom?)
+          DetectedEntity(
+            type: EntityType.nom,
+            // Le patronyme ferme le motif : seul lui est masqué.
+            start: m.end - nom.length,
+            end: m.end,
+            value: nom,
+            confidence: 0.6,
+          ),
+    ];
+  }
+
+  static String _enTitre(String mot) => mot
+      .split('-')
+      .map((m) => m.isEmpty ? m : m[0] + m.substring(1).toLowerCase())
+      .join('-');
 
   /// [e], détectée sur la vue, ramenée au texte d'origine : la table garde la
   /// valeur exacte (invariant 3).
@@ -543,17 +615,34 @@ abstract final class Ecluse {
     final (vue, positions) = _vueDeDetection(text);
     // P2-845 : un nom sous un en-tête « Nom » établit son patronyme pour les
     // mentions seules qui suivent (les mots courants n'en établissent pas).
+    final marqueurs = <String>{};
     final deTableau = detectors == null
-        ? patronymesDeTableau(vue, ecarte: _motCourantDeCellule)
+        ? patronymesDeTableau(vue,
+            ecarte: _motCourantDeCellule, marqueurs: marqueurs)
         : const <String>{};
+    // P2-902 : un marqueur qu'une autre source établit reste un nom.
+    marqueurs
+        .removeAll({...deTableau, ...etat.patronymes, ...etat.fournis._noms});
     final base = detectors ??
         (etat.patronymes.isEmpty &&
                 etat.fournis.isEmpty &&
                 formesVerbales.isEmpty &&
-                deTableau.isEmpty
+                deTableau.isEmpty &&
+                marqueurs.isEmpty
             ? defaultDetectors
-            : _detecteursAvecPatronymes({...etat.patronymes, ...deTableau},
-                etat.fournis._noms, formesVerbales));
+            : _sansMarqueursSeuls(
+                _detecteursAvecPatronymes(
+                    {...etat.patronymes, ...deTableau, ...marqueurs},
+                    etat.fournis._noms,
+                    formesVerbales,
+                    // P2-902 : un objet d'une cellule (« Gants ») n'est pas
+                    // rattrapé en minuscules ; il le reste avec sa capitale.
+                    {
+                      ...etat.patronymes,
+                      ...marqueurs,
+                      ...deTableau.where((m) => !_objetsDeCellule.contains(m)),
+                    }),
+                marqueurs));
     // P2-475 : sans date, la liste reste celle de `base`, inchangée.
     final reference =
         detectors == null ? dateDeReference ?? _dateDuDossier(etat) : null;
@@ -738,6 +827,8 @@ abstract final class Ecluse {
         : ([...base, ...ajoutes]..sort((a, b) => a.start - b.start));
   }
 
+  static final RegExp _codePostalEnTete = RegExp(r'^\d{5}(?!\d)');
+
   static final RegExp _aUneLettreOuUnChiffre =
       RegExp(r'[\p{L}\p{N}]', unicode: true);
 
@@ -805,7 +896,10 @@ abstract final class Ecluse {
     // d'adresse « cinq chiffres + mot ». Sur « ADELI 209l73939 noté », elle
     // lisait « 73939 noté » comme une adresse, de confiance plus haute que
     // 0,3, et `resolveOverlaps` gardait l'adresse en laissant « 209l » en
-    // clair. Une adresse qui chevauche un identifiant annoncé est écartée.
+    // clair. Une lecture « code postal + mot » qui **commence dans** un
+    // identifiant annoncé est une lecture de ses chiffres : écartée. Toute autre
+    // adresse garde ce qui précède et ce qui suit l'identifiant (P2-913 :
+    // « RPPS … 4 avenue de la Gare » perdait l'adresse entière).
     // Coût en n log m (jamais n x m) : début des candidats triés + plus
     // grande fin vue jusque-là, dichotomie sur le début.
     final candidats = [...cleInvalide]..sort((a, b) => a.start - b.start);
@@ -815,7 +909,9 @@ abstract final class Ecluse {
       if (c.end > plusGrande) plusGrande = c.end;
       finMax.add(plusGrande);
     }
-    bool chevauche(DetectedEntity e) {
+    // Les restes d'une adresse autour des identifiants qu'elle chevauche ;
+    // l'adresse elle-même si elle n'en chevauche aucun.
+    Iterable<DetectedEntity> autour(DetectedEntity e) sync* {
       var bas = 0;
       var haut = candidats.length;
       while (bas < haut) {
@@ -826,12 +922,49 @@ abstract final class Ecluse {
           haut = milieu;
         }
       }
-      return bas > 0 && finMax[bas - 1] > e.start;
+      final touchants = <DetectedEntity>[];
+      for (var i = bas - 1; i >= 0 && finMax[i] > e.start; i--) {
+        if (candidats[i].end > e.start) touchants.add(candidats[i]);
+      }
+      if (touchants.isEmpty) {
+        yield e;
+        return;
+      }
+      if (e.value.length != e.end - e.start ||
+          (touchants.any((c) => c.start <= e.start) &&
+              _codePostalEnTete.hasMatch(e.value))) {
+        return;
+      }
+      var curseur = e.start;
+      DetectedEntity? reste(int debut, int fin) {
+        if (debut >= fin) return null;
+        final brut = e.value.substring(debut - e.start, fin - e.start);
+        final valeur = brut.trim();
+        if (!_aUneLettreOuUnChiffre.hasMatch(valeur)) return null;
+        final d = debut + brut.indexOf(valeur);
+        return DetectedEntity(
+          type: e.type,
+          start: d,
+          end: d + valeur.length,
+          value: valeur,
+          confidence: e.confidence,
+          tier: e.tier,
+          provenance: e.provenance,
+        );
+      }
+
+      for (final c in touchants.reversed) {
+        final r = reste(curseur, c.start);
+        if (r != null) yield r;
+        if (c.end > curseur) curseur = c.end;
+      }
+      final r = reste(curseur, e.end);
+      if (r != null) yield r;
     }
 
     return resolveOverlaps([
       for (final e in surLeTexte)
-        if (e.type != EntityType.adresse || !chevauche(e)) e,
+        if (e.type != EntityType.adresse) e else ...autour(e),
       for (final e in cleInvalide)
         DetectedEntity(
           type: e.type,
@@ -1462,13 +1595,22 @@ bool _motCourantDeCellule(String mot) {
   return nomsCommunsSujet.contains(cle.toString());
 }
 
+/// Noms communs d'objets qu'une colonne « Nom » de stock contient (P2-902).
+/// Liste fermée, au pluriel pour ne pas rencontrer un patronyme ; le coût est
+/// une personne ainsi nommée, non rattrapée en minuscules plus loin.
+const _objetsDeCellule = {
+  'gants', 'insuline', 'compresses', 'seringues', 'pansements', 'lingettes', //
+  'perfusions',
+};
+
 /// Les détecteurs par défaut, avec un [NameDetector] amorcé par [patronymes]
 /// (établis par les pièces du dossier) et [fournis] (liste de l'application,
 /// P2-243). Seuls les patronymes établis amorcent `NomMinusculesDetector` : la
 /// liste fournie n'y entre pas (casse de titre et capitales seulement).
 List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
         [Set<String> fournis = const {},
-        Set<String> formesVerbales = const {}]) =>
+        Set<String> formesVerbales = const {},
+        Set<String>? enMinuscules]) =>
     [
       for (final detecteur in Ecluse.defaultDetectors)
         if (detecteur is LegacyDetectorAdapter && detecteur.name == 'nom')
@@ -1483,7 +1625,7 @@ List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
             NomMinusculesDetector(
               // Clés composées de P2-440 : décomposées, comme pour `NameDetector`.
               knownSurnames: Set.of(
-                NameDetector.etatsDePatronymes(patronymes).tete,
+                NameDetector.etatsDePatronymes(enMinuscules ?? patronymes).tete,
               ),
               formesVerbales: formesVerbales,
             ),
@@ -1493,6 +1635,42 @@ List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
         else
           detecteur,
     ];
+
+/// [base] dont les détecteurs de noms ne rendent plus un marqueur seul
+/// (« née », « Madame » d'une cellule, P2-902). Le marqueur reste connu d'eux :
+/// le nom qui le suit (« Nee Quorvel ») est toujours repéré.
+List<Detector> _sansMarqueursSeuls(
+        List<Detector> base, Set<String> marqueurs) =>
+    marqueurs.isEmpty
+        ? base
+        : [
+            for (final detecteur in base)
+              if (detecteur is LegacyDetectorAdapter &&
+                  (detecteur.name == 'nom' ||
+                      detecteur.name == 'nom_minuscules'))
+                _SansMarqueurs(detecteur, marqueurs)
+              else
+                detecteur,
+          ];
+
+final class _SansMarqueurs implements Detector {
+  const _SansMarqueurs(this._base, this._marqueurs);
+
+  final Detector _base;
+  final Set<String> _marqueurs;
+
+  @override
+  DetectorTier get tier => _base.tier;
+
+  @override
+  String get name => _base.name;
+
+  @override
+  Future<List<DetectedEntity>> detect(NormalizedText text) async => [
+        for (final e in await _base.detect(text))
+          if (!_marqueurs.contains(e.value.toLowerCase())) e,
+      ];
+}
 
 /// [base] avec le détecteur de dates de naissance remplacé par sa version à
 /// date de référence (P2-475) ; les autres sont repris tels quels.

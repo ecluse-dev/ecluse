@@ -74,4 +74,87 @@ void main() {
       }
     });
   }
+
+  // P2-929 : l'étiquette en capitales reste lisible, le prénom reste masqué.
+  const etiquettes = [
+    'ALLERGIES',
+    'TRAITEMENT',
+    'DIAGNOSTIC',
+    'ORDONNANCE',
+    'TRANSMISSIONS',
+    'OBSERVATIONS',
+    'CONCLUSION',
+    'ADRESSE',
+    'TÉLÉPHONE',
+    'TELEPHONE',
+    'PORTABLE',
+    'FAX',
+    'COURRIEL',
+    'LIT',
+    'POIDS',
+    'SORTIE',
+    'ADMISSION',
+    'MUTUELLE',
+    'PROFESSION',
+    'RÉGIME',
+    'CONSIGNES',
+    'PSYCHOLOGUE',
+    'SIGNATURE',
+    'AIDANT',
+    'BÉNÉFICIAIRE',
+    'DEMANDEUR',
+    'CURATRICE',
+    'INTERVENANT',
+    'SECRÉTAIRE',
+    'DIRECTRICE',
+    'ASSISTANTE',
+    'CONJOINT',
+    'AIDE',
+    'SOIGNANTE',
+    'ÉDUCATRICE',
+    'DESTINATAIRE',
+    'ACCUEIL',
+    'ATELIER',
+    'PLANNING',
+    'PROTOCOLE',
+  ];
+  test('étiquette de formulaire lisible, prénom masqué', () async {
+    for (final etiquette in etiquettes) {
+      expect(await masque('$etiquette Josiane'), '$etiquette [NOM_1]',
+          reason: etiquette);
+    }
+  });
+
+  test('particule devant « PATIENT »', () async {
+    expect(await masque('LE PATIENT Josiane'), 'LE PATIENT [NOM_1]');
+    expect(await masque('DU PATIENT Solène ALLARD'), 'DU PATIENT [NOM_1]');
+  });
+
+  // Le sigle redevient lisible, le prénom qui le suit ne sort jamais.
+  test('sigle : lisible, prénom toujours masqué', () async {
+    for (final sigle in ['IFSI', 'PCPE', 'UHSA', 'CDAPH', 'PJJ', 'SPIP']) {
+      expect(await masque('$sigle Josiane'), '$sigle [NOM_1]', reason: sigle);
+    }
+  });
+
+  // Patronymes de l'INSEE : toujours masqués avec le prénom.
+  test('un patronyme identique à un mot d\'étiquette reste masqué', () async {
+    for (final nom in ['TEL', 'CHAMBRE', 'DOCTEUR', 'MÈRE', 'FILLE', 'SALLE']) {
+      expect(await masque('Vu $nom Josiane.'), 'Vu [NOM_1].', reason: nom);
+    }
+  });
+
+  // Sonde de #1444 : « SOEUR » est un patronyme de l'INSEE, ligature comprise.
+  test('« SŒUR » reste masqué avec le prénom', () async {
+    for (final nom in ['SŒUR', 'SOEUR', 'LE SŒUR']) {
+      expect(await masque('Vu $nom Josiane.'), 'Vu [NOM_1].', reason: nom);
+    }
+  });
+
+  // Seconde sonde de #1444 : « SERRES-COUSINE » est un patronyme de l'INSEE.
+  test('« COUSINE » reste masqué avec le prénom', () async {
+    for (final texte in ['SERRES COUSINE Josiane', 'Vu COUSINE Josiane.']) {
+      expect(await masque(texte), isNot(contains('COUSINE')), reason: texte);
+    }
+  });
 }

@@ -66,4 +66,105 @@ void main() {
     // tableau à virgules ambigu ; `main` le lit avec « ; » et l'accepte.
     await masque('Prénom;Info,Nom,Age\nZed;a,b,c\nBob;d,e\n');
   });
+
+  // P2-902 : une civilité ou une mention d'état civil écrite dans la cellule
+  // n'est pas un patronyme ; le nom voisin le reste.
+  const marqueurs = {
+    'née': ('Durand née Destrac', 'Le bébé est née hier.', 'est née hier'),
+    'épouse': ('Perrinot épouse Destrac', 'Elle épouse la forme.', 'épouse la'),
+    'veuve': ('Malvaux veuve Quorvel', 'La veuve noire.', 'La veuve noire'),
+    'dit': ('Malvaux dit Quorvel', 'Il dit non.', 'Il dit non'),
+    'alias': ('Malvaux alias Quorvel', 'Un alias est prévu.', 'alias est'),
+    'Madame': ('Madame Destrac', 'Madame la directrice.', 'Madame la'),
+    'Monsieur': ('Monsieur Destrac', 'Monsieur le maire.', 'Monsieur le'),
+    'Mme': ('Mme Destrac', 'Mme la directrice.', 'Mme la'),
+    'Mr': ('Mr Destrac', 'Mr le directeur.', 'Mr le'),
+  };
+  for (final MapEntry(key: mot, value: cas) in marqueurs.entries) {
+    test('« $mot » d\'une cellule n\'établit pas de patronyme', () async {
+      final (cellule, phrase, attendu) = cas;
+      final sortie = await masque('Nom;Ch\n$cellule;1\n\n$phrase');
+      expect(sortie, contains(attendu), reason: sortie);
+    });
+  }
+
+  test('seul dans sa cellule, le mot reste établi (dans le doute)', () async {
+    final sortie = await masque('Nom;Ch\nVeuve;1\n\nVu Veuve hier.');
+    expect(sortie, isNot(contains('Veuve')), reason: sortie);
+  });
+
+  test('« Dit » en tête de cellule reste établi', () async {
+    final sortie = await masque('Nom;Ch\nDit Quorvel;1\n\nVu Dit hier.');
+    expect(sortie, isNot(contains('Dit hier')), reason: sortie);
+  });
+
+  // Un objet de la liste fermée n'est plus rattrapé en minuscules ; il le
+  // reste avec sa capitale, quelles que soient les autres colonnes.
+  for (final entete in ['Quantité', 'Ch']) {
+    test('objet de cellule (« $entete ») : minuscules non rattrapées',
+        () async {
+      final sortie = await masque(
+          'Nom;$entete\nGants;12\n\nMettre des gants. Voir Gants.');
+      expect(sortie, contains('des gants.'), reason: sortie);
+      expect(sortie, isNot(contains('Voir Gants')), reason: sortie);
+    });
+  }
+
+  // Cas de la sonde de #1427 : la colonne « Nom » reste une colonne de
+  // personnes, quelles que soient les autres colonnes.
+  const entetesDeNom = [
+    'Nom', 'Nom du patient', 'Nom patient', 'Nom de famille', //
+    'Nom de naissance', "Nom d'usage", 'Nom usage', 'Surname', 'Lastname',
+  ];
+  const autres = [
+    'Quantité', 'Qté', 'Stock', 'Dosage', 'Conditionnement', 'Prix unitaire', //
+    'Traitement;Dosage', 'N° chambre;Quantité', 'Lit;Dosage', 'Régime;Quantité',
+    'Médecin traitant;Quantité', 'Adresse;Quantité',
+  ];
+  test('« Nom » reste une colonne de personnes', () async {
+    for (final nom in entetesDeNom) {
+      for (final autre in autres) {
+        final vides = ';2' * autre.split(';').length;
+        final sortie = await masque(
+            '$nom;$autre\nDestrac$vides\n\nAppeler destrac demain.');
+        expect(sortie, isNot(contains('destrac')), reason: '$nom;$autre');
+      }
+    }
+  });
+
+  const personnes = {
+    'deux tables collées': 'Nom;Quantité\nGants;12\nNom;Chambre\nAllard;12',
+    'Veuve dans la cellule': 'Nom;Quantité\nVeuve Allard;3',
+    'Melle': 'Nom;Quantité\nMelle Allard;3',
+    'civilité entre parenthèses': 'Nom;Quantité\nAllard (Mme);3',
+    'tabulations': 'Nom\tDosage\nAllard\t500 mg',
+    'Markdown': '| Nom | Qté |\n|---|---|\n| Allard | 2 |',
+  };
+  for (final MapEntry(key: cas, value: tableau) in personnes.entries) {
+    test('table de personnes : $cas', () async {
+      final sortie = await masque('$tableau\n\nVu allard hier.');
+      expect(sortie, isNot(contains('allard')), reason: sortie);
+    });
+  }
+
+  // Cas de la sonde : un patronyme identique à un marqueur, avec un prénom.
+  for (final mot in [
+    'Monsieur', 'Madame', 'MONSIEUR', 'MADAME', 'Veuve', 'Née', 'Nee', //
+    'Épouse',
+  ]) {
+    for (final entete in ['Nom', 'Nom Prénom']) {
+      test('« $mot Paul » sous « $entete » reste établi', () async {
+        final sortie = await masque('$entete;Ch\n$mot Paul;4\n\nVu $mot hier.');
+        expect(sortie, isNot(contains('$mot hier')), reason: sortie);
+      });
+    }
+  }
+
+  // Le marqueur n'est plus masqué seul, mais le nom qui le suit dans la prose
+  // l'est toujours comme avant (« Nee Quorvel » sans accent).
+  test('le nom derrière un marqueur reste masqué', () async {
+    final sortie = await masque(
+        'Nom Prénom;Ch\nNee Malvaux;2\n\nNee Quorvel, 25000 Besançon.');
+    expect(sortie, isNot(contains('Quorvel')), reason: sortie);
+  });
 }

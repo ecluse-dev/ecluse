@@ -3,9 +3,12 @@ import 'package:ecluse_reference/ecluse_reference.dart'
     show FirstNameFrequencies, normName;
 
 import '../prolongation_particule.dart';
+import 'communes_grandes.dart';
+import 'homonymes_patronymes.dart';
 import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
+import 'name_detector.dart';
 
 /// Option `prenomsInsee` de `Ecluse.redact` (P2-149) : les effectifs de
 /// l'INSEE et le seuil au-dessous duquel un mot n'est pas pris pour un prénom.
@@ -160,6 +163,53 @@ final class PrenomInseeDetector implements EntityDetector {
     'urgent', 'urgente', 'important', 'attention', 'nb', 'ps', 'madame', //
     'mme', 'mlle', 'dr', 'pr', 'appeler', 'visite', 'époux', 'épouse', //
     'tuteur', 'référent', 'référente', 'infirmier', 'infirmière', //
+  };
+
+  /// Étiquettes de formulaire et titres en capitales (P2-929) : devant un
+  /// prénom, seul le **prénom** est masqué (« ALLERGIES [NOM_1] »). Principe 0,
+  /// vérifié sur le fichier des noms de l'INSEE (naissances 1891-2000) : aucune
+  /// forme, avec ou sans accent, n'est un patronyme. « TEL », « MÈRE »,
+  /// « DOCTEUR » ou « CHAMBRE » en sont : ils restent masqués, à tort.
+  /// En minuscules.
+  static const Set<String> etiquettesDeDonnee = {
+    'allergies', 'allergie', 'motif', 'motifs', 'traitement', 'traitements', //
+    'diagnostic', 'diagnostics', 'ordonnance', 'antécédents', 'antecedents', //
+    'observations', 'observation', 'transmissions', 'conclusion', //
+    'synthèse', 'synthese', 'certificat', 'adresse', 'téléphone', //
+    'telephone', 'portable', 'fax', 'courriel', 'email', 'lit', 'poids', //
+    'sortie', 'admission', 'hospitalisation', 'prescripteur', 'mutuelle', //
+    'profession', 'régime', 'regime', 'surveillance', 'consignes', //
+    'planning', 'réunion', 'reunion', 'nuit', 'référente', 'referente', //
+    'psychologue', 'signature', 'aidant', 'aidante', 'bénéficiaire', //
+    'beneficiaire', 'demandeur', 'demandeuse', 'curatrice', 'curateur', //
+    'intervenant', 'intervenante', 'secrétaire', 'secretaire', 'directrice', //
+    'directeur', 'assistante', 'assistant', 'conjoint', 'conjointe', 'aide', //
+    'soignante', 'soignant', 'éducatrice', 'educatrice', 'éducateur', //
+    'educateur', 'ergothérapeute', 'ergotherapeute', 'kinésithérapeute', //
+    'kinesitherapeute', 'orthophoniste', 'psychomotricienne', //
+    'diététicienne', 'dieteticienne', 'neuropsychologue', 'psychiatre', //
+    'gériatre', 'geriatre', 'pharmacien', 'sagefemme', 'stagiaire', //
+    'apprenti', 'remplaçant', 'remplacant', 'remplaçante', 'remplacante', //
+    'vacataire', 'bénévole', 'benevole', 'mandataire', 'accompagnant', //
+    'accompagnante', 'animatrice', 'animateur', 'coordinatrice', //
+    'coordinateur', 'adjoint', 'adjointe', 'responsable', 'encadrant', //
+    'encadrante', 'rédacteur', 'redacteur', 'rédactrice', 'redactrice', //
+    'destinataire', 'expéditeur', 'expediteur', 'auteur', 'signataire', //
+    'représentant', 'representant', 'représentante', 'representante', //
+    'titulaire', 'suppléant', 'suppleant', 'suppléante', 'suppleante', //
+    'enfants', 'parents', 'concubin', 'concubine', 'tante', //
+    'repas', 'action', 'secteur', 'bâtiment', 'batiment', 'étage', 'etage', //
+    'unité', 'unite', 'pôle', 'pole', 'annexe', 'atelier', 'accueil', //
+    'urgences', 'consultation', 'consultations', 'visites', 'horaires', //
+    'horaire', 'document', 'documents', 'formulaire', 'questionnaire', //
+    'évaluation', 'evaluation', 'inventaire', 'facture', 'reçu', 'recu', //
+    'attestation', 'convocation', 'invitation', 'relevé', 'releve', 'suivi', //
+    'programme', 'protocole', 'procédure', 'procedure', 'annonce', //
+    'information', 'informations', //
+    // Sigles du soin et du social.
+    'ifsi', 'pcpe', 'uhsa', 'cdaph', 'csapa', 'caarud', 'chrs', //
+    'fjt', 'spip', 'pjj', 'uemo', 'ditep', 'emas', 'esms', 'ehpa', 'puv', //
+    'uvp', 'marpa', 'eeap', 'ies', 'esrp', 'ueros', 'dac', 'pta', //
   };
 
   /// Mots du fichier de l'INSEE jamais pris pour un prénom par ce détecteur :
@@ -405,9 +455,10 @@ final class PrenomInseeDetector implements EntityDetector {
           _suiteCourriel.matchAsPrefix(text, fin) != null) {
         continue;
       }
-      // « PRÉNOM Josiane », « PATIENT Solène » : l'étiquette reste lisible,
-      // le prénom est masqué, comme pour [motsEtiquette].
-      final etiquette = _etiquettesCapitales.contains(_plie(nom));
+      // « PRÉNOM Josiane », « LE PATIENT Solène », « ALLERGIES Solène » :
+      // l'étiquette reste lisible, le prénom est masqué.
+      final etiquette = _etiquettesCapitales.contains(_plie(dernier)) ||
+          etiquettesDeDonnee.contains(dernier.toLowerCase());
       yield _nom(text, etiquette ? fin - prenom.length : m.start, fin);
     }
   }
@@ -462,6 +513,64 @@ final class PrenomInseeDetector implements EntityDetector {
         value: text.substring(debut, fin),
         confidence: 0.6,
       );
+
+  /// Patronyme établi par la paire « Prénom Nom » de [valeur] (P2-879), ou
+  /// `null`. Pourquoi : la paire était masquée, mais « Vu Allard hier. »
+  /// restait en clair (299 / 300, `agent/specs/P2-847.md`).
+  ///
+  /// Prudence, car le patronyme établi est cherché dans tout le texte : deux
+  /// mots seulement, un premier mot que seul ce détecteur connaît comme prénom
+  /// (la liste écrite à la main établit déjà les siens), et un second mot que
+  /// [motCourant] ne reconnaît pas, qui n'est ni un prénom de cette liste, ni
+  /// un mot outil, un participe, un mot d'établissement ou un sigle.
+  String? patronymeDePaire(String valeur, bool Function(String) motCourant) {
+    final mots = valeur.trim().split(RegExp(r'[ \t\u00A0\u202F]+'));
+    if (mots.length != 2) return null;
+    final [prenom, nom] = mots;
+    if (!_prenomEnTitre.hasMatch(prenom) || !_prenomRetenu(prenom)) return null;
+    if (nom.length < 3 || !_initialeMajuscule.hasMatch(nom)) return null;
+    final bas = nom.toLowerCase();
+    if (!_patronymePlausible(nom) || motCourant(nom) || _estParticipe(bas)) {
+      return null;
+    }
+    if (patronymesExclus.contains(_plie(nom)) ||
+        motsEtiquette.contains(_plie(prenom)) ||
+        pairesExclues.contains('${_plie(prenom)} ${_plie(nom)}')) {
+      return null;
+    }
+    for (final segment in bas.split('-')) {
+      if (frenchFirstNames.contains(segment)) return null;
+    }
+    // Ces exclusions ne découvrent rien : le mot reste traité comme avant.
+    final plie = _plie(nom);
+    if (motsHomonymesDePatronymes.contains(plie) ||
+        _jamaisEtablis.contains(plie) ||
+        communesGrandes.contains(nom.toUpperCase())) {
+      return null;
+    }
+    if (nom == nom.toUpperCase() &&
+        (pasUnNom.contains(bas) || NameDetector.estSigleExclu(nom))) {
+      return null;
+    }
+    return nom;
+  }
+
+  /// Temps, lieux et mots d'un service qui sont aussi des patronymes : un
+  /// patronyme établi à tort les masquerait dans tout le texte. Sans accent.
+  static const Set<String> _jamaisEtablis = {
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', //
+    'janvier', 'fevrier', 'mars', 'mai', 'juin', 'juillet', 'septembre', //
+    'octobre', 'novembre', 'decembre', 'matin', 'soir', 'midi', 'nuit', //
+    'jour', 'semaine', 'sante', 'france', 'europe', 'national', 'nationale', //
+    'travail', 'emploi', 'famille', 'maison', 'mairie', 'accueil', 'bureau', //
+    'service', 'chambre', 'table', 'porte', 'salle', 'repas', 'soin', //
+    'conseil', 'bilan', 'projet', 'dossier', 'courrier',
+  };
+
+  static final RegExp _prenomEnTitre = RegExp('^[$_majuscule][$_minuscule]+'
+      '(?:-[$_majuscule][$_minuscule]+)?\$');
+
+  static final RegExp _initialeMajuscule = RegExp('^[$_majuscule]');
 
   bool _prenomRetenu(String mot) {
     final bas = mot.toLowerCase();
