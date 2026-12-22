@@ -50,7 +50,18 @@ class ReidTrace {
   final List<String> notes;
 
   /// Récit lisible DPO (spec §7, usage 1).
+  ///
+  /// Sans quasi-identifiant, le récit le dit et s'arrête : [estimateInitial]
+  /// porte alors la population de référence entière, et l'annoncer comme un
+  /// « risque faible » ferait passer un texte non évalué pour un texte sûr
+  /// (P2-861). Les [notes] sont omises, elles commentent ce calcul.
   String explainNarrative(EcluseReference ref) {
+    if (qisInitiaux.isEmpty) {
+      return 'Aucun quasi-identifiant à évaluer : aucune évaluation '
+          "n'a été faite. Ce n'est pas un risque faible. Écluse réduit le "
+          "risque, ne l'annule pas.";
+    }
+
     final combinaison =
         qisInitiaux.map((qi) => qiValueLabel(ref, qi)).join(', ');
     final buffer = StringBuffer();

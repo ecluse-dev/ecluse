@@ -51,4 +51,28 @@ void main() {
       expect(trace.toAuditMap()['notes'], contains(honestyContract));
     });
   });
+
+  group('explainNarrative sans quasi-identifiant (P2-861)', () {
+    late EcluseReference ref;
+    setUpAll(() async {
+      ref =
+          EcluseReference(fileAssets(assetsDir: '../ecluse_reference/assets'));
+      await ref.preload();
+    });
+
+    // Le seuil inatteignable fait passer par l'autre sortie (épuisement).
+    for (final seuil in [thresholdStandard, 1000000000]) {
+      test("ni bande ni F, seuil $seuil : rien n'a été évalué", () {
+        final recit = ReidLoop(ref, threshold: seuil)
+            .explain(const []).explainNarrative(ref);
+        expect(recit, contains("aucune évaluation n'a été faite"));
+        expect(recit, contains("Ce n'est pas un risque faible."));
+        expect(recit, isNot(contains('F ≈')));
+        expect(recit, isNot(contains('FAIBLE')));
+        expect(recit, isNot(contains('MOYEN')));
+        expect(recit, isNot(contains('ELEVE')));
+        expect(recit, isNot(matches(RegExp(r'\d'))));
+      });
+    }
+  });
 }
