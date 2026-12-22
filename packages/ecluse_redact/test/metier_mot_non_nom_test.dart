@@ -62,6 +62,10 @@ void main() {
     'Da Silva',
     'El Amrani',
     'Van der Meulen',
+    'EL AMRANI',
+    'DA SILVA',
+    'DES QUORVAUX',
+    'LE QUORVAUX',
   ];
   for (final nom in particules) {
     test('en entier : $nom', () async {

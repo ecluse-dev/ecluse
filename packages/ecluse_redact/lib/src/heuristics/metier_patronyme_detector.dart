@@ -72,7 +72,9 @@ final class MetierPatronymeDetector implements EntityDetector {
   static final RegExp _apresMetier = RegExp(
     '(?<![\\wÀ-ÿ-])(?:${_metiers.map(_motif).join('|')})s?'
     '(?:$_h$_precision){0,2}$_h'
-    "((?:(?:Le|La|De|Du|Van)$_h|[DL]['’])?($_mot))"
+    // P2-920 : une particule de deux capitales n'est pas un [_mot] ; sans
+    // elle, « EL AMRANI » restait en clair.
+    "((?:(?:Le|La|De|Du|Van|EL|DA|DI|AL|LE|LA|DE|DU)$_h|[DL]['’])?($_mot))"
     '(?![\\wÀ-ÿ])',
   );
 
