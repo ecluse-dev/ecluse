@@ -33,6 +33,9 @@
 ///   sont pas à l'écran : l'utilisateur ne peut pas les relire avant l'envoi.
 ///   Le texte inséré et non accepté est dans le corps, donc lu.
 ///
+/// - `<office:binary-data>` (P2-897) : une image ou un objet incorporé en
+///   base64. Ce n'est pas du texte : rien n'y est lu, et l'appelant le signale.
+///
 /// Tout le reste (styles `<style:*>`, métadonnées `<office:meta>`,
 /// balises de mise en forme inline) est ignoré : hors d'une zone de
 /// capture, aucun texte n'est copié.
@@ -46,15 +49,24 @@ final RegExp _entityPattern =
 
 const _captureTags = {'text:p', 'text:h', 'text:list-item'};
 const _paragraphEndTags = {'text:p', 'text:h'};
-const _blocsNonLus = {'text:tracked-changes', 'office:annotation'};
+const _donneesBinaires = 'office:binary-data';
+const _blocsNonLus = {
+  'text:tracked-changes',
+  'office:annotation',
+  _donneesBinaires,
+};
 
 /// Lève [ExtractedTextTooLong] dès que le texte produit (cellule en cours
 /// comprise) dépasse [maxChars] caractères (P2-742).
 ///
 /// [surContenuNonLu] est appelé à chaque bloc sauté, pour que l'appelant le
-/// signale : un contenu écarté ne l'est jamais en silence (règle 4).
+/// signale : un contenu écarté ne l'est jamais en silence (règle 4). Les
+/// données binaires ont leur propre rappel, [surBinaire] : ce sont des images
+/// ou des objets, pas du texte écarté.
 String extractOdtPlainText(String contentXml,
-    {int maxChars = maxSafeExtractedChars, void Function()? surContenuNonLu}) {
+    {int maxChars = maxSafeExtractedChars,
+    void Function()? surContenuNonLu,
+    void Function()? surBinaire}) {
   final buffer = StringBuffer();
   // Contenu de la cellule de tableau courante (P2-65), comme pour le docx : la
   // rangée tient sur une ligne, cellules séparées par une tabulation.
@@ -79,7 +91,7 @@ String extractOdtPlainText(String contentXml,
     if (_blocsNonLus.contains(name)) {
       if (_isOpeningTag(tag)) {
         nonLuDepth++;
-        surContenuNonLu?.call();
+        (name == _donneesBinaires ? surBinaire : surContenuNonLu)?.call();
       } else if (_isClosingTag(tag) && nonLuDepth > 0) {
         nonLuDepth--;
       }

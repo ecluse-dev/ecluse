@@ -6,6 +6,7 @@ import 'package:ecluse_audit/ecluse_audit.dart' show AuditReason;
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_ingest/ecluse_ingest.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_reference/ecluse_reference.dart';
 import 'package:shelf/shelf.dart';
 
 import 'exemples_medico_social.dart';
@@ -486,7 +487,10 @@ Future<Response> _handleProcess(
       ],
       'warnings': result.warnings,
       'avertissementsMoteur': codesAvertissementsMoteur(result.warnings),
-      'risque': _encodeRisque(result.risque),
+      // L'explication (P2-863) part avec le résultat : la page l'affiche à la
+      // demande, sans seconde requête ni rapport gardé en mémoire.
+      'risque':
+          _encodeRisque(result.risque, expliqueAvec: redactService.reference),
       'simule': result.simule,
       if (choice != null) 'llm': choice.toJson(),
     });
@@ -995,8 +999,10 @@ Response _jsonResponse(Object payload) => Response.ok(
 
 /// Résumé du rapport de risque pour l'interface (P2-141) : statut, bande et F
 /// s'ils existent, motifs, pathologies signalées. Jamais les valeurs
-/// d'origine : tout vient du texte **masqué**.
-Object? _encodeRisque(RiskReport? r) {
+/// d'origine : tout vient du texte **masqué**. Avec [expliqueAvec], ajoute
+/// `explication` (`RiskReport.expliquer`), qui cite ces mêmes indices restés
+/// visibles : réponse à la page locale seulement, jamais un journal.
+Object? _encodeRisque(RiskReport? r, {EcluseReference? expliqueAvec}) {
   if (r == null) return null;
   final e = r.evaluation;
   return {
@@ -1012,5 +1018,16 @@ Object? _encodeRisque(RiskReport? r) {
       for (final m in r.pathologies) {'texte': m.text, 'categorie': m.categorie}
     ],
     'suggestions': r.suggestions.length + r.suggestionsPathologie.length,
+    if (expliqueAvec != null) 'explication': _explication(r, expliqueAvec),
   };
+}
+
+/// `expliquer` lève un [StateError] à message fixe quand la référence ne
+/// permet pas de refaire le calcul : la page le dit, le résultat reste servi.
+String _explication(RiskReport r, EcluseReference reference) {
+  try {
+    return r.expliquer(reference);
+  } on StateError {
+    return 'Explication indisponible : le calcul n\'a pas pu être refait.';
+  }
 }

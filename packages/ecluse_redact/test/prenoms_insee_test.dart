@@ -88,7 +88,9 @@ void main() {
       () async {
     const texte = 'Wassim Dans la salle. Bintou Centre. Faustine Arrivée.';
     final r = await Ecluse.redact(texte, prenomsInsee: prenoms);
-    expect(r.maskedText, texte);
+    // P2-914 : devant un participe, le prénom reste masqué seul.
+    expect(
+        r.maskedText, 'Wassim Dans la salle. Bintou Centre. [NOM_1] Arrivée.');
   });
 
   test('effectifs non chargés : refus explicite', () {
