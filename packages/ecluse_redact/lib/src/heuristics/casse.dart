@@ -74,12 +74,20 @@ final RegExp _lettreAutreQueOcr = RegExp(r'(?![OoIil])\p{L}', unicode: true);
 ///
 /// Tout autre jeton à chiffres compte : « J.Martin1 » (appel de note) doit
 /// garder le texte en casse ordinaire, sinon l'initiale derrière une étiquette
-/// n'est plus cherchée et le nom part en clair (reprise, décision 249).
+/// n'est plus cherchée et le nom part en clair (reprise, décision 249). Un
+/// jeton derrière une initiale (« J.Oli100 ») compte pour la même raison.
 bool _nombreMalLu(String jeton) {
   if (_lettreAutreQueOcr.hasMatch(jeton)) return false;
   final chiffres = _chiffre.allMatches(jeton).length;
   return chiffres > 0 && _lettre.allMatches(jeton).length <= chiffres;
 }
+
+final RegExp _initialeEnFin =
+    RegExp('\\p{Lu}\\.[ \\t\u00A0\u202F]?\$', unicode: true);
+
+/// Vrai si une initiale (« J. ») précède la position [debut].
+bool _suitUneInitiale(String text, int debut) =>
+    _initialeEnFin.hasMatch(text.substring(debut < 3 ? 0 : debut - 3, debut));
 
 /// Jours et mois : écrits avec une capitale (« Lundi », « en Mars »), ce ne
 /// sont pas des noms propres en français, mais une saisie rapide ou un
@@ -146,7 +154,8 @@ CasseTexte casseDuTexte(String text) {
   // Nombres mal lus et mots sont lus dans l'ordre : une seule passe.
   final malLus = _jeton
       .allMatches(text)
-      .where((j) => ecarter && _nombreMalLu(j[0]!))
+      .where((j) =>
+          ecarter && _nombreMalLu(j[0]!) && !_suitUneInitiale(text, j.start))
       .iterator;
   var encore = malLus.moveNext();
   for (final m in _mot.allMatches(text)) {

@@ -26,6 +26,10 @@ void main() {
     // Nom fait des seules lettres que l'OCR confond : plus de lettres que de
     // chiffres, ce n'est pas un nombre.
     'Signé : J.Oli1': 'Signé : [NOM_1]1',
+    // Second rapport de sonde : autant de chiffres que de lettres.
+    'Signé : J.Oli100, IDE': 'Signé : [NOM_1]100, IDE',
+    'Signé : J.Oll100': 'Signé : [NOM_1]100',
+    'Vu par : J.Olio2024': 'Vu par : [NOM_1]2024',
     // Patronyme qui est aussi un mois : seul le « O » de la date maintenait la
     // casse ordinaire.
     'Signé : J.Avril\nVu le 12/O3/1950.': 'Signé : [NOM_1]\nVu le 12/O3/1950.',
@@ -36,6 +40,29 @@ void main() {
     test('« ${texte.replaceAll('\n', '⏎')} » reste masqué', () async {
       expect(await _masque(texte), attendu);
     });
+  }
+
+  // Second rapport de sonde : une adresse ou un établissement ne doit pas
+  // laisser en clair la fin d'un courriel ou d'un téléphone voisin (P2-913).
+  const voisins = [
+    'né le 12/O3/1950\nhabite 12 rue des lilas 25000 besançon '
+        'solene.vasperlac@exemple.fr',
+    'né le 12/O3/1950\nadresse 12 rue des lilas 25000 besançon mail '
+        'solene.vasperlac@exemple.fr',
+    'habite 12 rue des lilas 25000 besançon solene.vasperlac@exemple.fr réf O3',
+    'ehpad vasperlac Dr julien VASPERLAC solene.vasperlac@exemple.fr réf O3',
+    '25000 besançon06 39 98 41 27 réf O3',
+  ];
+  for (final texte in voisins) {
+    test(
+      '« ${texte.replaceAll('\n', '⏎')} » : rien ne reste en clair',
+      () async {
+        final masque = await _masque(texte);
+        expect(masque, isNot(contains('solene')));
+        expect(masque, isNot(contains('.vasperlac')));
+        expect(masque, isNot(contains('39 98')));
+      },
+    );
   }
 
   // Les quatre masquages à tort nouveaux du rapport : ces jetons portent une
@@ -55,8 +82,10 @@ void main() {
   test('un jeton à chiffres ordinaire compte pour la casse', () {
     for (final jeton in ['A4', 'H24', 'B12', 'R2', 'Martin1', 'Oli1']) {
       expect(
-          casseDuTexte('voir la fiche $jeton ce matin.'), CasseTexte.ordinaire,
-          reason: jeton);
+        casseDuTexte('voir la fiche $jeton ce matin.'),
+        CasseTexte.ordinaire,
+        reason: jeton,
+      );
     }
   });
 }
