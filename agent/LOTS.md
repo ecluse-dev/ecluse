@@ -64,7 +64,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-917, P2-907, P2-864
+LOT : P2-922, P2-924
+NOTE DU PILOTE (décision 253) : P2-864, P2-907 et P2-917 sont fusionnées.
 NOTE DU PILOTE (décision 252) : P2-907 et P2-917 sont en attente de sonde ; l'autorisation que tu demandes pour `date_naissance_detector.dart` est donnée. P2-864 t'est transférée.
 NOTE DU PILOTE (décision 251) : P2-910 est fusionnée. P2-917 et P2-907 dans le même détecteur, une PR chacune.
 NOTE DU PILOTE (décision 250) : tes scripts temporaires vont hors du dépôt. N'efface jamais un dossier versionné pour ranger ; avant chaque push, `git diff --name-status origin/main...HEAD` ne doit montrer aucun « D » que la fiche ne prévoit pas.
@@ -83,6 +84,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT E
 LOT : P2-902, P2-919, P2-920, P2-914, P2-878, P2-879
+NOTE DU PILOTE (décision 253) : REPRISE EN PREMIER de la PR #1427 (P2-902), premier verdict bloquant : lis « P2-902, reprise » en bas de QUEUE.md. #1432 (P2-914) attend la sonde.
 NOTE DU PILOTE (décision 252) : P2-901 est fusionnée après arbitrage ; P2-920 en réduit le coût.
 NOTE DU PILOTE (décision 251) : P2-877 est fusionnée après arbitrage (P2-914 réduit le coût) ; P2-908 : pas de règle pour l'instant ; P2-873 devient P2-919.
 NOTE DU PILOTE (décision 250) : tes scripts temporaires vont hors du dépôt. N'efface jamais un dossier versionné pour ranger ; avant chaque push, `git diff --name-status origin/main...HEAD` ne doit montrer aucun « D » que la fiche ne prévoit pas.
@@ -97,7 +99,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-906, P2-915, P2-918, P2-904
+LOT : P2-918, P2-923, P2-904
+NOTE DU PILOTE (décision 253) : P2-906 et P2-915 sont fusionnées. P2-918 et P2-923 sont prenables tout de suite.
 NOTE DU PILOTE (décision 252) : P2-862 est fusionnée. #1412 attend la sonde. #1424 (P2-904) en reprise après P2-913.
 NOTE DU PILOTE (décision 251) : REPRISE EN PREMIER de la PR #1412 (P2-906), voir « P2-906, reprise » en bas de QUEUE.md : le choix A est pris.
 NOTE DU PILOTE (décision 250) : le critère du NER est tranché par le mainteneur ; la fiche P2-893 est complétée en conséquence.

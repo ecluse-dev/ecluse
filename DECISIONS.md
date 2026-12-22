@@ -2832,3 +2832,8 @@ restent révisables par le mainteneur.
     2. **P2-901** : verdict « à arbitrer », aucune régression. « L'infirmière Marchetti » est masqué ; coût accepté pour l'instant, réduit par P2-920.
     3. **P2-911** (#1415) et **P2-904** (#1424) : premier verdict bloquant, reprises.
     4. **P2-880** : règle V1 + C1 retenue, P2-921.
+
+253. **22 décembre, 17 h 15 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-906 (#1412), P2-907 (#1425), P2-917 (#1429), P2-864 (#1433) ; P2-915 (#1430) l'était déjà.
+    1. **Contrôle fait par le pilote** à la place de la sonde pour P2-906 et P2-907 : 25 000 phrases composées au hasard (graine 253), `main` contre les quatre branches réunies : aucun caractère démasqué, aucune restauration fausse, 5 911 phrases plus masquées. Ce contrôle ne compte pas les masquages à tort. Il devient un outil versionné (P2-924).
+    2. **P2-917** : verdict « à arbitrer », aucune régression. « La date de naissance » d'un projet est masquée aussi : accepté.
+    3. **P2-902** (#1427) : premier verdict bloquant. Un tableau « Nom ; Dosage » liste des patients : la reconnaissance des tableaux d'objets est abandonnée.
