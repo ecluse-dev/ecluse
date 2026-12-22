@@ -1570,6 +1570,13 @@ final class NameDetector implements EntityDetector {
   static bool estCiviliteDeGenre(String civilite) =>
       _civilitesDeGenre.contains(civilite.trim());
 
+  /// [titre] (avec ou sans blanc final) est-il un titre professionnel, laissé
+  /// en clair hors du masque (P2-343) ? Même liste que celle que la détection
+  /// écarte d'une valeur ; exposée pour qu'un appelant (le sas Claude Code)
+  /// n'en tienne pas une copie.
+  static bool estTitreProfessionnel(String titre) =>
+      _titresProfessionnels.contains(titre.trim());
+
   static bool _motDeLiaison(String s) => s == 'et' || s == 'ou';
 
   /// Séparateurs de mots d'un nom de fichier ou d'un identifiant (P2-71) :

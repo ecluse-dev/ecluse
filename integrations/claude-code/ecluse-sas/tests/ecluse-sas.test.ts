@@ -249,6 +249,59 @@ test('Write : un jeton à variante seul est restauré avant l\'écriture sur dis
   expect(JSON.stringify(received[0])).not.toContain('[NOM_1.2]')
 })
 
+// Défaut C : le moteur ne connaît plus le jeton (session expirée, moteur
+// redémarré). Il rend le texte inchangé et le signale dans `nonRestaures`.
+// Écrire alors « [NOM_1] » dans le fichier remplacerait le vrai nom : refus.
+const moteurSansTable = ($, e) => {
+  const { text } = JSON.parse(e.init.body)
+  if (e.url.endsWith('/v1/restore')) return ok({ text, nonRestaures: [{ type: 'NOM', numero: 1 }] })
+  return ok({ text, entities: 0 })
+}
+
+for (const appel of [
+  { tool: 'Write', file_path: 'C:/plannings/s45.md', content: 'Garde : [NOM_1]' },
+  { tool: 'Edit', file_path: 'C:/plannings/s45.md', old_string: 'Garde : Paul', new_string: 'Garde : [NOM_1]' },
+]) {
+  test(appel.tool + ' : jeton non restauré, l\'outil est refusé, rien n\'est écrit', async ($, on) => {
+    engine(on, moteurSansTable)
+    const received: unknown[] = []
+    on('tool.call', ($, e) => {
+      received.push(e)
+      return { result: { filePath: e.file_path } }
+    })
+    const out = await $.tool.call(appel)
+    expect(received).toEqual([])
+    expect(out.deny).toMatch(/non restauré/)
+    // Le refus ne cite ni le type ni le numéro du jeton.
+    expect(out.deny).not.toContain('NOM')
+  })
+}
+
+// Un fichier qui contient un vrai « [NOM_1] » littéral : le moteur l'a fait lire
+// à Claude sous la forme [LITTERAL_1], qui se restaure en « [NOM_1] » sans être
+// signalé (P2-400). Le réécrire n'est pas un jeton perdu : l'outil passe.
+const moteurLitteral = ($, e) => {
+  const { text } = JSON.parse(e.init.body)
+  if (e.url.endsWith('/v1/restore')) return ok({ text: text.split('[LITTERAL_1]').join('[NOM_1]'), nonRestaures: [] })
+  return ok({ text: text.split('[NOM_1]').join('[LITTERAL_1]'), entities: 0 })
+}
+
+test('Write : un « [NOM_1] » littéral lu puis réécrit via [LITTERAL_1] n\'est pas refusé', async ($, on) => {
+  engine(on, moteurLitteral)
+  const received: unknown[] = []
+  on('tool.call', ($, e) => {
+    received.push(e)
+    return e.tool === 'Read'
+      ? { result: { type: 'text', file: { filePath: e.file_path, content: 'Exemple : [NOM_1]' } } }
+      : { result: { filePath: e.file_path } }
+  })
+  const lu = await $.tool.call({ tool: 'Read', file_path: 'C:/docs/gabarit.md' })
+  expect(lu.result.file.content).toBe('Exemple : [LITTERAL_1]')
+  const out = await $.tool.call({ tool: 'Write', file_path: 'C:/docs/gabarit.md', content: lu.result.file.content })
+  expect(out.deny).toBeUndefined()
+  expect(received[1]).toMatchObject({ content: 'Exemple : [NOM_1]' })
+})
+
 test('WebFetch : les jetons ne sont JAMAIS restaurés vers l\'extérieur', async ($, on) => {
   engine(on, fakeEngine)
   const received: unknown[] = []

@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
+import 'package:ecluse_core/ecluse_core.dart' show EntityType;
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:shelf/shelf.dart';
 
@@ -24,12 +26,26 @@ final _tokenPattern = RegExp(r'\[([A-Z_]+)_(\d+)(?:\.(\d+))?\]');
 /// conversation : une même valeur garde le même jeton, une nouvelle valeur
 /// reçoit le numéro suivant de son type.
 ///
-/// Limite assumée : entre deux prompts, l'identité d'un nom repose sur la
-/// valeur exacte. « Dupont » seul, après « Jean Dupont » dans un prompt
-/// précédent, reçoit un jeton distinct (la fusion des mentions partielles
-/// d'`Ecluse.redact` ne joue qu'à l'intérieur d'un même texte).
+/// Les mots des noms déjà masqués dans la session sont retenus comme
+/// patronymes connus (`PatronymesConnus`, P2-243) : « Kowalski » seul, après
+/// « M. Kowalski » dans un prompt précédent, est masqué au lieu de partir en
+/// clair. Limite assumée : il reçoit un jeton **distinct** (l'identité d'un nom
+/// entre deux prompts repose sur la valeur exacte, comme la règle N1 d'un
+/// `Dossier`), et un mot retenu écrit en minuscules n'est pas rattrapé.
 final class SasSession {
   SasSession({
+    bool datesDeduites = false,
+    DateTime Function()? horloge,
+    DateTime Function()? maintenant,
+  }) : this._numerotee(_Numerotation(0),
+            datesDeduites: datesDeduites,
+            horloge: horloge,
+            maintenant: maintenant);
+
+  /// Session dont les numéros viennent de [_numeros], que [SasStore] garde
+  /// après l'effacement de la table.
+  SasSession._numerotee(
+    this._numeros, {
     this.datesDeduites = false,
     DateTime Function()? horloge,
     DateTime Function()? maintenant,
@@ -54,7 +70,13 @@ final class SasSession {
 
   final Map<String, String> _valueByToken = {};
   final Map<String, String> _tokenByIdentity = {};
-  final Map<String, int> _counterByLabel = {};
+
+  /// Derniers numéros attribués : **non** vidés par [clear] (défaut A).
+  final _Numerotation _numeros;
+
+  /// Mots des noms masqués dans cette session, retenus comme patronymes
+  /// connus pour les textes suivants. Vidés par [clear], avec la table.
+  final Set<String> _patronymes = {};
 
   /// Dernier numéro de variante attribué par jeton de base de session.
   final Map<String, int> _variantesParBase = {};
@@ -67,32 +89,119 @@ final class SasSession {
   /// la session expire, est fermée ou évincée : la table jeton ↔ valeur est
   /// ce qui permet de ré-identifier, elle ne reste pas en mémoire plus
   /// longtemps que nécessaire. Un objet de session conservé par erreur par un
-  /// appelant ne restaure plus rien.
+  /// appelant ne restaure plus rien. Les patronymes retenus sont effacés
+  /// aussi ; seuls les derniers numéros attribués restent (dans [SasStore]),
+  /// pour qu'un numéro déjà donné à Claude ne désigne jamais une autre
+  /// personne : ils ne portent aucune valeur.
   void clear() {
     _valueByToken.clear();
     _tokenByIdentity.clear();
-    _counterByLabel.clear();
     _variantesParBase.clear();
+    _patronymes.clear();
   }
 
   /// Masque [text] et renvoie le texte masqué avec des jetons de session,
   /// ainsi que le nombre d'entités détectées.
   Future<({String text, int entities})> redact(String text) async {
     lastUse = _maintenant();
-    return _attribue(await _masque(text, datesDeduites ? _horloge() : null));
+    return _attribue(
+        await _masque(
+            text, datesDeduites ? _horloge() : null, _patronymesConnus()),
+        text);
   }
 
   /// Détection et masquage par le moteur, sans aucune table de session : ce
-  /// qui peut refuser le texte passe ici, avant [_attribue] (P2-807).
-  static Future<RedactResult> _masque(String text, DateTime? jour) =>
-      Ecluse.redact(text,
-          dateDeReference:
-              jour == null ? null : (jour.year, jour.month, jour.day));
+  /// qui peut refuser le texte passe ici, avant [_attribue] (P2-807). Avec
+  /// [connus], la détection passe par un `Dossier` d'un seul texte, fermé
+  /// aussitôt : c'est la voie de la bibliothèque pour une liste de patronymes
+  /// (P2-243). Les jetons de ce dossier sont ensuite remplacés par ceux de la
+  /// session, comme sans liste.
+  static Future<RedactResult> _masque(
+      String text, DateTime? jour, PatronymesConnus? connus) async {
+    final date = jour == null ? null : (jour.year, jour.month, jour.day);
+    if (connus == null) return Ecluse.redact(text, dateDeReference: date);
+    final dossier = Dossier(patronymesConnus: connus);
+    try {
+      return await Ecluse.redact(text, dossier: dossier, dateDeReference: date);
+    } finally {
+      dossier.fermer();
+      connus.vider();
+    }
+  }
+
+  /// Copie des patronymes retenus, ou `null` s'il n'y en a aucun.
+  PatronymesConnus? _patronymesConnus() =>
+      _patronymes.isEmpty ? null : PatronymesConnus(_patronymes);
+
+  /// Retient les mots de [valeur] (valeur d'un nom masqué) comme patronymes
+  /// connus, quel que soit leur ordre (« KOWALSKI Paul », « Paul Kowalski ») :
+  /// le dernier mot n'est pas toujours le patronyme. Prénoms compris : un
+  /// prénom déjà masqué dans la session est masqué aussi quand il revient
+  /// seul (surmasquage mesuré par `bench/mesure_sas_session.dart prenoms`).
+  ///
+  /// Apostrophes et tirets sont d'abord ramenés à leur forme simple (’ et ʼ
+  /// en ', tiret insécable U+2011 et trait d'union U+2010 en -). Sont écartés :
+  /// civilités et titres, en toute casse (« MME », « DR », « Mr. »), lus dans
+  /// les listes de `NameDetector` ; particules (« de La Fontaine » ne retient
+  /// que « Fontaine », jamais « La ») ; initiales (« K. »). Une particule
+  /// élidée est détachée (« d'Artigues » retient « Artigues »). Un nom
+  /// composé est retenu en entier et par parties (« Durand-Lefèvre »,
+  /// « Durand », « Lefèvre »). Chaque mot est validé **seul** par
+  /// `PatronymesConnus` : un mot refusé (sigle clinique « EVA », mot d'une
+  /// lettre) est écarté sans bloquer les autres ni la session, et sa valeur
+  /// n'est écrite nulle part.
+  ///
+  /// Seule une mention **complète** est retenue, comme le patronyme établi
+  /// d'un `Dossier` (P2-14) : civilité ou titre dans la valeur, deux mots de
+  /// nom au moins, ou, juste avant l'entité sur la même ligne ([avant] est le
+  /// texte qui la précède), une civilité ou un titre écrit avec une majuscule
+  /// (« DR KOWALSKI » : le titre reste hors de la valeur) ou un mot de nom de
+  /// naissance (« née Kowalski »). Un mot détecté seul sans ce contexte peut
+  /// être un faux positif du détecteur (« Contact » en tête de ligne) : le
+  /// retenir le masquerait dans toute la session.
+  void _retiensPatronymes(String valeur, String avant) {
+    final mots = _normalise(valeur).split(RegExp(r'\s+'))
+      ..removeWhere((m) => m.isEmpty);
+    final noms = <String>[];
+    for (final m in mots) {
+      if (_estCiviliteOuTitre(m) ||
+          _particules.contains(m.toLowerCase()) ||
+          m.endsWith('.')) {
+        continue;
+      }
+      final elision = _particuleElidee.firstMatch(m);
+      noms.add(elision == null ? m : m.substring(elision.end));
+    }
+    final precedent = _motPrecedent.firstMatch(_normalise(avant))?.group(1);
+    final complete = noms.length >= 2 ||
+        mots.any(_estCiviliteOuTitre) ||
+        (precedent != null &&
+            (_marqueursDeNaissance.contains(precedent.toLowerCase()) ||
+                (_majusculeInitiale.hasMatch(precedent) &&
+                    _estCiviliteOuTitre(precedent))));
+    if (!complete) return;
+    for (final mot in noms) {
+      for (final candidat in {mot, ...mot.split('-')}) {
+        if (candidat.isEmpty || _patronymes.contains(candidat)) continue;
+        try {
+          PatronymesConnus([candidat]);
+          _patronymes.add(candidat);
+        } on PatronymesRefusesException {
+          // Écarté seul ; l'exception ne porte que des comptes.
+        }
+      }
+    }
+  }
 
   /// Remplace les jetons du moteur par ceux de la session. Synchrone : deux
   /// prompts simultanés ne se mélangent pas.
-  ({String text, int entities}) _attribue(RedactResult result) {
+  ({String text, int entities}) _attribue(RedactResult result, String texte) {
     lastUse = _maintenant();
+    for (final e in result.entities) {
+      if (e.type != EntityType.nom) continue;
+      _retiensPatronymes(
+          e.value, texte.substring(max(0, e.start - 40), e.start));
+    }
     final sessionTokenByLocal = <String, String>{};
     // Les jetons de base d'abord : une variante locale `[NOM_n.k]` se rattache
     // au jeton de session de sa base locale `[NOM_n]`.
@@ -111,9 +220,7 @@ final class SasSession {
       final identity = '$label:$valeur';
       if (match.group(3) == null) {
         sessionTokenByLocal[jeton] = _tokenByIdentity.putIfAbsent(identity, () {
-          final next = (_counterByLabel[label] ?? 0) + 1;
-          _counterByLabel[label] = next;
-          final token = '[${label}_$next]';
+          final token = '[${label}_${_numeros.suivant(label)}]';
           _valueByToken[token] = valeur;
           return token;
         });
@@ -157,6 +264,59 @@ final class SasSession {
   }
 }
 
+/// Civilité de genre ou titre professionnel des listes de `NameDetector`,
+/// quelle que soit la casse : le mot tel quel, puis avec une seule majuscule
+/// initiale (« DR » → « Dr », « MR. » → « Mr. », « MME » → « Mme »).
+bool _estCiviliteOuTitre(String mot) {
+  if (mot.isEmpty) return false;
+  final casseDeTitre = mot[0].toUpperCase() + mot.substring(1).toLowerCase();
+  return NameDetector.estCiviliteDeGenre(mot) ||
+      NameDetector.estTitreProfessionnel(mot) ||
+      NameDetector.estCiviliteDeGenre(casseDeTitre) ||
+      NameDetector.estTitreProfessionnel(casseDeTitre);
+}
+
+/// Apostrophes typographiques et tirets insécables ramenés à la forme simple.
+String _normalise(String s) =>
+    s.replaceAll(RegExp('[’ʼ]'), "'").replaceAll(RegExp('[‐‑]'), '-');
+
+/// Particule élidée collée à un nom : « d'Artigues », « L'Hermitte ».
+final _particuleElidee = RegExp(r"^[dDlL]'(?=\p{Lu})", unicode: true);
+
+/// Dernier mot avant l'entité, sur la même ligne.
+final _motPrecedent = RegExp(r'(\S+)[ \t ]+$');
+
+final _majusculeInitiale = RegExp(r'^\p{Lu}', unicode: true);
+
+/// Mots qui annoncent un nom de naissance ou d'usage : « Mme Martin née
+/// Kowalski ». Comparés en minuscules.
+const _marqueursDeNaissance = {'né', 'née', 'épouse', 'ép.', 'veuve'};
+
+/// Particules, jamais retenues comme patronymes. Comparées en minuscules.
+const _particules = {
+  'de', 'du', 'des', 'd\'', 'le', 'la', 'les', 'l\'', 'van', 'von', 'der', //
+  'den', 'di', 'da', 'del', 'della',
+};
+
+/// Numérotation d'une session : dernier numéro attribué par libellé de jeton,
+/// à partir d'un décalage. [SasStore] la garde après l'effacement de la table
+/// (expiration, fermeture, éviction) : un numéro donné à Claude n'est jamais
+/// réattribué dans la même session (défaut A). Ne contient aucune valeur.
+final class _Numerotation {
+  _Numerotation(this._depart);
+
+  final int _depart;
+  final Map<String, int> _derniers = {};
+
+  int suivant(String libelle) =>
+      _derniers[libelle] = (_derniers[libelle] ?? _depart) + 1;
+}
+
+/// Bornes du décalage tiré au hasard pour une session (option
+/// `numerotationDecalee` de [SasStore]), celles du `Dossier` de P2-652.
+const _decalageMinimal = 1000;
+const _decalageMaximal = 9000;
+
 /// Sessions en mémoire uniquement : rien n'est jamais écrit sur disque ni
 /// journalisé. Une session disparaît, **table vidée**, dans trois cas : elle
 /// est inactive depuis [inactivite] (60 min par défaut, option A de la spec
@@ -165,6 +325,16 @@ final class SasSession {
 /// plus restaurables : une restauration sur une session disparue se comporte
 /// comme sur une session inconnue (rien n'est restauré, chaque jeton de forme
 /// connue est signalé).
+///
+/// Les **derniers numéros** de chaque session (jamais ses valeurs) survivent à
+/// sa disparition : la même session, rouverte, continue sa numérotation au
+/// lieu de repartir de 1. Avec [numerotationDecalee] (`Random.secure()` au
+/// lancement réel, `bin/sas.dart`), chaque session part d'un décalage tiré dans
+/// [1000, 9000] : après un redémarrage du sas, un jeton d'avant ne désigne une
+/// personne d'après que si les plages de numéros se recouvrent (probabilité
+/// dans `LIMITES.md`, « Restauration »). Sans aléa (tests), les numéros partent
+/// de 1. Limite : une entrée de numérotation par identifiant de session déjà
+/// vu, sans plafond, pour la durée du processus.
 ///
 /// Limite : l'expiration est **paresseuse**, constatée à la prochaine
 /// demande ([sessionFor], [existing], [purge]) ; il n'y a pas de minuterie.
@@ -178,8 +348,10 @@ final class SasStore {
     this.inactivite = const Duration(minutes: 60),
     DateTime Function()? horloge,
     DateTime Function()? maintenant,
+    Random? numerotationDecalee,
   })  : _horloge = horloge,
-        _maintenant = maintenant ?? DateTime.now {
+        _maintenant = maintenant ?? DateTime.now,
+        _alea = numerotationDecalee {
     if (inactivite <= Duration.zero) {
       throw ArgumentError('La durée d\'inactivité doit être positive.');
     }
@@ -194,7 +366,19 @@ final class SasStore {
   final Duration inactivite;
   final DateTime Function()? _horloge;
   final DateTime Function() _maintenant;
+  final Random? _alea;
   final Map<String, SasSession> _sessions = {};
+
+  /// Numérotation de chaque session déjà ouverte, gardée après sa disparition.
+  final Map<String, _Numerotation> _numerotations = {};
+
+  _Numerotation _numerotation(String id) => _numerotations.putIfAbsent(id, () {
+        final alea = _alea;
+        return _Numerotation(alea == null
+            ? 0
+            : _decalageMinimal +
+                alea.nextInt(_decalageMaximal - _decalageMinimal + 1));
+      });
 
   bool _perimee(SasSession s) =>
       _maintenant().difference(s.lastUse) >= inactivite;
@@ -215,7 +399,7 @@ final class SasStore {
     purge();
     final existing = _sessions.remove(id);
     final session = existing ??
-        SasSession(
+        SasSession._numerotee(_numerotation(id),
             datesDeduites: datesDeduites,
             horloge: _horloge,
             maintenant: _maintenant);
@@ -234,10 +418,15 @@ final class SasStore {
   Future<({String text, int entities})> redact(String id, String text) async {
     // Une session déjà ouverte est marquée utilisée dès maintenant : elle ne
     // doit être ni périmée ni évincée pendant la détection.
-    if (existing(id) != null) sessionFor(id).lastUse = _maintenant();
+    // Ses patronymes retenus servent à la détection ; une session absente ou
+    // périmée n'en a aucun.
+    final ouverte = existing(id);
+    if (ouverte != null) sessionFor(id).lastUse = _maintenant();
     final result = await SasSession._masque(
-        text, datesDeduites ? (_horloge ?? DateTime.now)() : null);
-    return sessionFor(id)._attribue(result);
+        text,
+        datesDeduites ? (_horloge ?? DateTime.now)() : null,
+        ouverte?._patronymesConnus());
+    return sessionFor(id)._attribue(result, text);
   }
 
   /// Session existante, ou `null` : une restauration ne crée jamais de

@@ -2,6 +2,12 @@
 
 ## Non publié
 
+- `NameDetector.estTitreProfessionnel` : dit si un mot est un titre
+  professionnel de la liste de la détection (« Dr », « Pr », « Me »…), comme
+  `estCiviliteDeGenre` pour les civilités. Ajout d'API seul, sans changement
+  de détection : le sas Claude Code s'en sert pour ne jamais retenir un titre
+  comme patronyme.
+
 **Changement de comportement par défaut (P2-615, décisions 132 et 133).**
 
 - `prenomsInsee` est **actif par défaut** dans `Ecluse.redact`, `Ecluse.detect`
