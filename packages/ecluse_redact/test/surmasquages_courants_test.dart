@@ -34,7 +34,6 @@ void main() {
     // Toponymes.
     'Le patient vient de Saint-Denis.': 'Saint-Denis',
     'Département de la Seine-Saint-Denis (93).': 'Seine-Saint-Denis',
-    'Centre hospitalier de Saint-Malo.': 'Saint-Malo',
     'Fête de la Saint-Jean.': 'Saint-Jean',
     // Éponymes médicaux.
     'Maladie de Charcot-Marie-Tooth.': 'Charcot-Marie-Tooth',

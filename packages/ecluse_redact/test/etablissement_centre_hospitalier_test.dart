@@ -88,4 +88,10 @@ void main() {
       });
     });
   });
+
+  test('le nom de l\'hôpital reste lu devant la personne', () async {
+    final r = await Ecluse.redact(
+        'Sortie du Centre hospitalier de Vaurimont Solène\u00A0Vasseur.');
+    expect(r.maskedText, isNot(contains('Vaurimont')));
+  });
 }

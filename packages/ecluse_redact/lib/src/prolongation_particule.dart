@@ -141,9 +141,9 @@ Future<T> avecTemoin<T>(TemoinProlongation t, Future<T> Function() corps) =>
 /// listes triées et sans chevauchement. Les entités des deux listes sont
 /// regroupées en amas d'empans qui se chevauchent. Dans chaque amas, la tête est
 /// retenue si l'union de ses empans recouvre l'union de ceux de main ; sinon
-/// main est retenue pour cet amas. Tout caractère masqué par main reste donc
-/// masqué, et la prolongation n'agit que là où elle ne démasque rien. Les amas
-/// sont disjoints : le résultat est trié et sans chevauchement. Ne lit que des
+/// main est retenue pour cet amas, complétée de ce que la tête seule couvre.
+/// Tout caractère lettre ou chiffre masqué par l'une des deux lectures reste
+/// donc masqué. Les amas sont disjoints : le résultat est trié et sans chevauchement. Ne lit que des
 /// positions ; coût O(n log n).
 ///
 /// [tolere] : plages (début, fin) que la tête a le droit de laisser lisibles
@@ -188,12 +188,53 @@ List<DetectedEntity> unionAdditive(
         [...deMain, ...deTete].every((e) => e.type == EntityType.nom)) {
       resultat.add(_fusionNoms(texteNoms, deMain, deTete));
     } else {
-      resultat.addAll(deMain);
+      // P2-906 (décision 251) : ce que la tête seule couvre reste couvert.
+      resultat.addAll(_avecLeReste(deMain, deTete));
     }
     i = j;
   }
   return resultat;
 }
+
+/// Les entités de [deMain], intactes, et les morceaux de [deTete] qu'aucune ne
+/// couvre : un caractère couvert par l'une des deux lectures reste couvert.
+/// Sans cela, un NOM qui commence dans un établissement de main et finit après
+/// lui (« … de Vaurimont Solène⍽Vasseur ») était abandonné, patronyme compris.
+/// Le résultat est trié et sans chevauchement ; un morceau sans lettre ni
+/// chiffre (un blanc, une ponctuation) n'est pas une entité.
+List<DetectedEntity> _avecLeReste(
+    List<DetectedEntity> deMain, List<DetectedEntity> deTete) {
+  final resultat = [...deMain];
+  for (final e in deTete) {
+    var curseur = e.start;
+    void garder(int debut, int fin) {
+      if (debut >= fin) return;
+      final brut = e.value.substring(debut - e.start, fin - e.start);
+      final valeur = brut.trim();
+      if (!_lettreOuChiffre.hasMatch(valeur)) return;
+      final d = debut + brut.indexOf(valeur);
+      resultat.add(DetectedEntity(
+        type: e.type,
+        start: d,
+        end: d + valeur.length,
+        value: valeur,
+        confidence: e.confidence,
+        tier: e.tier,
+        provenance: e.provenance,
+      ));
+    }
+
+    for (final m in deMain) {
+      if (m.end <= curseur || m.start >= e.end) continue;
+      garder(curseur, m.start);
+      curseur = m.end;
+    }
+    garder(curseur, e.end);
+  }
+  return resultat..sort((a, b) => a.start - b.start);
+}
+
+final RegExp _lettreOuChiffre = RegExp(r'[\p{L}\p{N}]', unicode: true);
 
 /// Vrai si l'union des empans de [a] recouvre celle des empans de [b] (deux
 /// empans contigus recouvrent ensemble ce qu'ils touchent). Listes triées.
