@@ -87,6 +87,8 @@ final class NomMinusculesDetector implements EntityDetector {
     if (candidat == null ||
         candidat.length < 3 ||
         _outil(candidat) ||
+        // Sinon la seconde passe masque tous les « c'est » du texte (P2-927).
+        _presentatifs.contains(candidat) ||
         _civilites.contains(candidat) ||
         _qualificatif(candidat)) {
       return null;
@@ -800,13 +802,14 @@ final class NomMinusculesDetector implements EntityDetector {
           _indicesPersonne.contains(mots[i - 1].group(0)!);
     }
 
-    void ajoute(int debut, int fin, double confiance) {
-      // P2-927 : « c'est » reste lisible aux deux bords du masque. Gardé dans
-      // le masque, il devenait un patronyme établi et la seconde passe masquait
-      // tous les « c'est » du texte.
-      if (_presentatifs.contains(mots[debut].group(0))) debut++;
-      if (fin >= debut && _presentatifs.contains(mots[fin].group(0))) fin--;
-      if (fin < debut) return;
+    void ajoute(int debut, int fin, double confiance, {bool civilite = false}) {
+      // P2-927 : « c'est » reste lisible aux deux bords du masque. Derrière une
+      // civilité, le masque est inchangé.
+      if (!civilite) {
+        if (_presentatifs.contains(mots[debut].group(0))) debut++;
+        if (fin >= debut && _presentatifs.contains(mots[fin].group(0))) fin--;
+        if (fin < debut) return;
+      }
       trouves.add(DetectedEntity(
         type: EntityType.nom,
         start: mots[debut].start,
@@ -869,7 +872,7 @@ final class NomMinusculesDetector implements EntityDetector {
         // (P2-145) : l'inverse. « m. antoine lacombe » et « M. Antoine
         // Lacombe » gardent la même identité : `_nameSegments` écarte la
         // civilité de tête.
-        ajoute(_genre.contains(mot) ? i : i + 1, fin, 0.7);
+        ajoute(_genre.contains(mot) ? i : i + 1, fin, 0.7, civilite: true);
         i = fin + 1;
         continue;
       }
@@ -1050,7 +1053,7 @@ final class NomMinusculesDetector implements EntityDetector {
     final pris = [for (final e in trouves) (e.start, e.end)];
     for (var k = 0; k < mots.length; k++) {
       final mot = mots[k].group(0)!;
-      if (!connus.contains(mot) || _presentatifs.contains(mot)) continue;
+      if (!connus.contains(mot)) continue;
       final s = mots[k].start, e = mots[k].end;
       if (pris.any((p) => p.$1 < e && p.$2 > s)) continue;
       trouves.add(DetectedEntity(
