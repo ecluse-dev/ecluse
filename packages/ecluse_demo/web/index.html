@@ -676,6 +676,8 @@
   .warnings[hidden] { display: none; }
   .warnings p { margin: 0; }
   .warnings p + p { margin-top: 0.3rem; }
+  #expliquer-btn { margin-top: 0.4rem; padding: 0.25rem 0.7rem; }
+  #explication { margin-top: 0.4rem; white-space: pre-wrap; }
 
   .panel-content {
     flex: 1;
@@ -1773,6 +1775,25 @@
         : '1 généralisation possible, non appliquée.');
     }
     el.innerHTML = lignes.map((l) => '<p>' + l + '</p>').join('');
+    // Explication à la demande (P2-863) : posée par textContent, car elle
+    // cite des valeurs du texte.
+    if (r.explication) {
+      const bouton = document.createElement('button');
+      bouton.type = 'button';
+      bouton.id = 'expliquer-btn';
+      bouton.textContent = 'Expliquer';
+      bouton.setAttribute('aria-expanded', 'false');
+      bouton.setAttribute('aria-controls', 'explication');
+      const texte = document.createElement('div');
+      texte.id = 'explication';
+      texte.hidden = true;
+      texte.textContent = r.explication;
+      bouton.addEventListener('click', () => {
+        texte.hidden = !texte.hidden;
+        bouton.setAttribute('aria-expanded', String(!texte.hidden));
+      });
+      el.append(bouton, texte);
+    }
     el.hidden = false;
   }
 
