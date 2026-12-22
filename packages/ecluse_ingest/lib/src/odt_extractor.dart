@@ -161,8 +161,11 @@ IngestResult ingestOdt(List<int> bytes,
   String? texte;
   // Suivi des modifications ou commentaire sauté (P2-875).
   var nonLu = false;
+  // Image ou objet en base64, jamais lu (P2-897).
+  var binaire = false;
   try {
-    texte = extractOdtPlainText(xml, surContenuNonLu: () => nonLu = true);
+    texte = extractOdtPlainText(xml,
+        surContenuNonLu: () => nonLu = true, surBinaire: () => binaire = true);
   } on ExtractedTextTooLong {
     return const IngestRefused(
       'Fichier .odt refusé : le texte extrait dépasse la longueur maximale '
@@ -201,14 +204,15 @@ IngestResult ingestOdt(List<int> bytes,
     return const IngestRefused(_refusMalforme, code: refusXmlMalforme);
   }
 
+  final enTetes = _enTetesEtPieds(archive, maxEntryBytes);
   return IngestedText(
     text: text,
     format: IngestFormat.odt,
     warnings: [
       if (text.trim().isEmpty) 'empty',
-      if (nonLu || _hasHeaderFooterText(archive, maxEntryBytes))
-        'ignored_parts',
-      if (_hasImage(archive, xml)) 'images_non_traitees',
+      if (nonLu || enTetes.nonLus) 'ignored_parts',
+      if (binaire || enTetes.binaire || _hasImage(archive, xml))
+        'images_non_traitees',
     ],
   );
 }
@@ -308,22 +312,29 @@ Iterable<String> _headerFooterContents(String xml) sync* {
 }
 
 /// En-têtes et pieds de page ODT : ils vivent dans `styles.xml`, que
-/// l'extracteur ne lit pas. Signalés quand ils contiennent du texte.
-bool _hasHeaderFooterText(Archive archive, int maxEntryBytes) {
+/// l'extracteur ne lit pas. `nonLus` quand ils contiennent du texte ou des
+/// données en base64 (ou sont illisibles), `binaire` pour ces dernières.
+({bool nonLus, bool binaire}) _enTetesEtPieds(
+    Archive archive, int maxEntryBytes) {
+  const illisibles = (nonLus: true, binaire: false);
   final styles = archive.findFile('styles.xml');
-  if (styles == null) return false;
-  if (styles.size > maxEntryBytes) return true;
+  if (styles == null) return (nonLus: false, binaire: false);
+  if (styles.size > maxEntryBytes) return illisibles;
+  var nonLus = false;
+  var binaire = false;
   try {
     final xml = utf8.decode(decompressBounded(styles, maxEntryBytes),
         allowMalformed: true);
     for (final contenu in _headerFooterContents(xml)) {
-      var nonLu = false;
-      final texte =
-          extractOdtPlainText(contenu, surContenuNonLu: () => nonLu = true);
-      if (nonLu || texte.trim().isNotEmpty) return true;
+      final texte = extractOdtPlainText(contenu,
+          surContenuNonLu: () => nonLus = true,
+          surBinaire: () => binaire = true);
+      if (texte.trim().isNotEmpty) nonLus = true;
+      // Les deux signaux acquis : la suite n'apporte plus rien.
+      if (nonLus && binaire) break;
     }
-    return false;
+    return (nonLus: nonLus || binaire, binaire: binaire);
   } catch (_) {
-    return true;
+    return (nonLus: true, binaire: binaire);
   }
 }
