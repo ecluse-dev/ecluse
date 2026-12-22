@@ -68,7 +68,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   texte issu d'un OCR avant de l'envoyer. Voir
   [§ 2](#numéro-écrit-avec-une-lettre-à-la-place-dun-chiffre--téléphone-date-de-naissance-finess-rpps-siren-p2-824-p2-827).
 - **Nom lu dans un tableau** : masqué dans le tableau, mais il reste en clair s'il
-  est repris seul plus loin (« Vu Allard hier. » : 94 % des documents mesurés).
+  est repris seul plus loin (« Vu Allard hier. » : 94 % des documents mesurés,
+  colonnes « Nom » et « Prénom » séparées, noms rares).
   Relire ce qui suit un tableau. Voir [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
 - **Mots ou nombres masqués en trop** : « Il » ou « l' » après certains numéros
   étrangers ou après « né le » sans année ; des séries de mesures de soin ou des
