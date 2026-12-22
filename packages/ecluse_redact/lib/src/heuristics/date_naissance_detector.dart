@@ -274,7 +274,7 @@ final class DateNaissanceDetector implements EntityDetector {
   /// [:] », « naissance : » (deux-points obligatoire, sinon « la naissance
   /// du projet »), « DDN [:] », « DOB [:] ».
   static final String _contexte =
-      '(?<![\\wÀ-ÿ])(?:né(?:e)?(?:\\(e\\))?$_lieu(?:$_b+le)?$_b*:?'
+      '(?<![\\wÀ-ÿ])(?:né(?:e)?(?:\\(e\\))?$_lieu(?:${_bl}le)?$_b*:?'
       '|n\\.$_b+le$_b*:?'
       '|date$_s*(?:de$_s+)?nais(?:s(?:ance)?)?(?:\\.|$_estLe)?$_b*:?'
       // « âge : 87 ans (12/09/1938) » : un âge puis une date entre parenthèses.
