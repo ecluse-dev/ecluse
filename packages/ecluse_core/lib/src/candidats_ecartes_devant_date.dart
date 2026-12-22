@@ -15,13 +15,21 @@ import 'entity.dart';
 /// (un FINESS de neuf chiffres lu en RPPS avec les deux premiers chiffres de la
 /// date) : si une entité masque déjà cette partie, le signaler est un doublon.
 final class CandidatEcarteDevantDate {
+  /// Enregistre un candidat écarté ; `finIdentifiant` vaut `end` par défaut.
   const CandidatEcarteDevantDate(this.type, this.start, this.end,
       [int? finIdentifiant])
       : finIdentifiant = finIdentifiant ?? end;
 
+  /// Type d'entité du candidat écarté.
   final EntityType type;
+
+  /// Position de début du candidat dans le texte.
   final int start;
+
+  /// Position de fin du candidat dans le texte.
   final int end;
+
+  /// Fin de la partie du candidat qui précède son dernier groupe.
   final int finIdentifiant;
 }
 
