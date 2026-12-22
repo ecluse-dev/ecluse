@@ -14,8 +14,14 @@ import 'support/cout.dart';
 /// [_reference] est la même règle écrite naïvement (chaque candidate comparée à
 /// tout, reste calculé caractère par caractère), gardée ici pour comparer.
 List<DetectedEntity> _reference(List<DetectedEntity> entities) {
+  bool cle(DetectedEntity e) =>
+      e.tier == DetectorTier.structural &&
+      e.confidence == 1.0 &&
+      (e.type == EntityType.nir || e.type == EntityType.iban);
   int rang(DetectedEntity e) =>
-      e.tier == DetectorTier.structural && e.confidence == 1.0 ? 1 : 0;
+      cle(e) || e.tier == DetectorTier.structural && e.type == EntityType.iban
+          ? 1
+          : 0;
   final byPriority = [...entities]..sort((a, b) {
       if (rang(a) != rang(b)) return rang(b) - rang(a);
       final lengthA = a.end - a.start;
@@ -37,8 +43,8 @@ List<DetectedEntity> _reference(List<DetectedEntity> entities) {
   }
   for (final e in ecartes) {
     if (e.tier == DetectorTier.structural &&
-        e.confidence != 1.0 &&
-        kept.any((k) => rang(k) == 1 && touche(e, k))) {
+        (e.type == EntityType.rpps || e.type == EntityType.finess) &&
+        kept.any((k) => cle(k) && touche(e, k))) {
       continue;
     }
     bool libre(int i) => !kept.any((k) => k.start <= i && i < k.end);
@@ -82,7 +88,9 @@ void main() {
       EntityType.nir,
       EntityType.nom,
       EntityType.adresse,
-      EntityType.telephone
+      EntityType.telephone,
+      EntityType.rpps,
+      EntityType.iban
     ];
     const tiers = [
       null,

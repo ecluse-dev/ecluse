@@ -369,8 +369,9 @@ List<DetectedEntity> _nomsRognesParCourriel(List<DetectedEntity> entities) {
 /// garde son étendue entière. Règle de priorité :
 ///
 /// 1. l'étendue exacte d'abord (P2-913) : un **secret**, puis un identifiant à
-///    **clé discriminante vérifiée** (structurel à confiance 1 : NIR, IBAN) ne
-///    sont jamais rognés par une lecture plus longue ;
+///    **clé discriminante vérifiée** (structurel à confiance 1 : NIR, IBAN) et
+///    un IBAN de forme française à clé fausse, qu'un NIR lu à l'intérieur ne
+///    doit pas découper ;
 /// 2. l'entité la plus **longue** gagne (elle porte plus de contexte) ;
 /// 3. à longueur égale, la **confiance** la plus haute ;
 /// 4. à confiance égale, le `tier` le plus fiable (structurel > référence
@@ -379,13 +380,15 @@ List<DetectedEntity> _nomsRognesParCourriel(List<DetectedEntity> entities) {
 ///
 /// **Aucun caractère ne redevient lisible** (P2-913, décisions 251 et 252) : ce
 /// qu'une entité écartée couvrait et qu'aucune retenue ne couvre devient un
-/// morceau séparé, du type de l'entité écartée, rogné de ses blancs, dès qu'il
-/// porte une lettre ou un chiffre (tout caractère non blanc pour un secret).
+/// morceau séparé, du type de l'entité écartée, dès qu'il porte une lettre ou un
+/// chiffre ; il va de sa première à sa dernière lettre ou chiffre, sans avaler
+/// la ponctuation ni la fin de ligne qui les entourent (un secret, lui, n'est
+/// rogné que de ses blancs).
 /// Un jeton coupé en deux est acceptable, un caractère en clair ne l'est pas.
 ///
-/// Une seule exception, reprise de P2-362 : une fenêtre **structurelle sans clé
-/// discriminante** (Luhn seul : RPPS, FINESS) qui chevauche un identifiant à
-/// clé discriminante est un hasard de fenêtre, pas une lecture (« NIR … 35 150
+/// Une seule exception, reprise de P2-362 : une fenêtre de **Luhn seul** (RPPS,
+/// FINESS) qui chevauche un identifiant à clé discriminante est un hasard de
+/// fenêtre, pas une lecture (« NIR … 35 150
 /// euros » : « 150 » n'est pas à masquer). Elle ne laisse aucun morceau.
 ///
 /// Retourne une liste triée par position de début, sans chevauchements.
@@ -431,12 +434,18 @@ List<DetectedEntity> resolveOverlaps(List<DetectedEntity> entities) {
 /// longue. Un secret coupé serait rendu en partie à la restauration.
 int _rangEtendueExacte(DetectedEntity e) {
   if (e.type == EntityType.secret) return 2;
-  return _cleDiscriminante(e) ? 1 : 0;
+  final iban = e.type == EntityType.iban && e.tier == DetectorTier.structural;
+  return iban || _cleDiscriminante(e) ? 1 : 0;
 }
 
-/// Identifiant dont la clé et la structure sont vérifiées (NIR, IBAN).
+/// Identifiant dont la structure et une clé discriminante (modulo 97) sont
+/// vérifiées : NIR (ou INS-NIR) et IBAN.
 bool _cleDiscriminante(DetectedEntity e) =>
-    e.tier == DetectorTier.structural && e.confidence == 1.0;
+    e.tier == DetectorTier.structural &&
+    e.confidence == 1.0 &&
+    (e.type == EntityType.nir ||
+        e.type == EntityType.ins ||
+        e.type == EntityType.iban);
 
 /// Confiance d'un morceau de nom : elle n'est celle d'aucune règle qui établit
 /// un patronyme dans un dossier. Un fragment (« Centre », « rue ») établi comme
@@ -444,6 +453,8 @@ bool _cleDiscriminante(DetectedEntity e) =>
 const double _confianceMorceauDeNom = 0.4;
 
 final RegExp _lettreOuChiffre = RegExp(r'[\p{L}\p{N}]', unicode: true);
+final RegExp _lettreChiffreOuAccent =
+    RegExp(r'[\p{L}\p{N}\p{M}]', unicode: true);
 
 /// Ajoute à [kept] ce que les entités [ecartes] (par priorité décroissante)
 /// couvraient et qu'aucune retenue ne couvre.
@@ -498,18 +509,26 @@ void _garderLeReste(
       curseur = couvert[suivant]!;
     }
     for (var (a, b) in libres) {
-      while (a < b && ecarte.value[a - ecarte.start].trim().isEmpty) {
+      // Ce qui se garde en bord de morceau : tout caractère non blanc d'un
+      // secret, sinon une lettre, un chiffre (ou, à droite, son accent).
+      bool bord(int i, RegExp utile) {
+        final c = ecarte.value[i - ecarte.start];
+        // Une demi-paire (lettre hors plan de base) ne se juge pas seule : on
+        // la garde, jamais coupée de sa moitié.
+        if ((c.codeUnitAt(0) & 0xF800) == 0xD800) return true;
+        return ecarte.type == EntityType.secret
+            ? c.trim().isNotEmpty
+            : utile.hasMatch(c);
+      }
+
+      while (a < b && !bord(a, _lettreOuChiffre)) {
         a++;
       }
-      while (b > a && ecarte.value[b - 1 - ecarte.start].trim().isEmpty) {
+      while (b > a && !bord(b - 1, _lettreChiffreOuAccent)) {
         b--;
       }
       if (a >= b) continue;
       final valeur = ecarte.value.substring(a - ecarte.start, b - ecarte.start);
-      if (ecarte.type != EntityType.secret &&
-          !_lettreOuChiffre.hasMatch(valeur)) {
-        continue;
-      }
       kept[a] = DetectedEntity(
         type: ecarte.type,
         start: a,
@@ -526,14 +545,14 @@ void _garderLeReste(
   }
 }
 
-/// Vrai si [ecarte] est l'exception décrite sur [resolveOverlaps] : fenêtre
-/// structurelle sans clé discriminante, à cheval sur un identifiant qui en a
-/// une. Une telle fenêtre est courte : le parcours des retenues est borné.
+/// Vrai si [ecarte] est l'exception décrite sur [resolveOverlaps] : fenêtre de
+/// Luhn seul, à cheval sur un identifiant à clé discriminante. Une telle fenêtre est courte : le parcours des retenues est borné.
 bool _fenetreDeHasard(
   DetectedEntity ecarte,
   SplayTreeMap<int, DetectedEntity> kept,
 ) {
-  if (ecarte.tier != DetectorTier.structural || ecarte.confidence == 1.0) {
+  if (ecarte.tier != DetectorTier.structural ||
+      (ecarte.type != EntityType.rpps && ecarte.type != EntityType.finess)) {
     return false;
   }
   var cle = kept.lastKeyBefore(ecarte.end);

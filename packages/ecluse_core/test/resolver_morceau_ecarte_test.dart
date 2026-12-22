@@ -150,4 +150,46 @@ void main() {
       expect(r.map((e) => e.type), [EntityType.nir]);
     });
   });
+
+  group('resolveOverlaps : bords d\'un morceau (P2-913)', () {
+    DetectedEntity e(String t, EntityType type, int a, int b,
+            {double confiance = 0.6, DetectorTier? tier}) =>
+        DetectedEntity(
+          type: type,
+          start: a,
+          end: b,
+          value: t.substring(a, b),
+          confidence: confiance,
+          tier: tier,
+        );
+
+    test('ni ponctuation ni fin de ligne en tête de morceau', () {
+      const t = 'habite rue du M.\nPaul MAS';
+      final r = resolveOverlaps([
+        e(t, EntityType.adresse, 0, 15),
+        e(t, EntityType.nom, 14, t.length),
+      ]);
+      expect(r.map((x) => x.value), ['habite rue du M', 'Paul MAS']);
+    });
+
+    test('une lettre hors plan de base n\'est ni perdue ni coupée', () {
+      const t = 'abcdefgh ijklmn \u{1D400}\u{1D401}';
+      final r = resolveOverlaps([
+        e(t, EntityType.adresse, 0, 16),
+        e(t, EntityType.nom, 10, t.length),
+      ]);
+      expect(r.last.value, '\u{1D400}\u{1D401}');
+    });
+
+    test('un IBAN à clé fausse n\'est pas découpé par un NIR lu dedans', () {
+      const t = 'FR842086691917160N337543342';
+      final r = resolveOverlaps([
+        e(t, EntityType.iban, 0, t.length,
+            confiance: 0.3, tier: DetectorTier.structural),
+        e(t, EntityType.nir, 2, 17,
+            confiance: 1, tier: DetectorTier.structural),
+      ]);
+      expect(r.single.type, EntityType.iban);
+    });
+  });
 }
