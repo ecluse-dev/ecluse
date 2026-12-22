@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mesure de deux NER ouverts contre `Ecluse.redact` (P2-889, pour P2-625).
+"""Mesure de trois NER ouverts contre `Ecluse.redact` (P2-889, P2-893).
 
 Deux commandes, mode d'emploi dans `LISEZMOI.md` :
 
@@ -10,6 +10,8 @@ Deux commandes, mode d'emploi dans `LISEZMOI.md` :
                  télécharger.
   mesurer      : aucun appel réseau (bloqué dans le processus). Choisit le
                  seuil sur la graine 7, puis mesure une fois sur la graine 42.
+                 Corpus : les corpus flous et le corpus de décision de P2-892,
+                 dont l'empreinte est vérifiée avant la mesure.
 
 Les corpus, le format des prédictions, l'union et le scoreur sont ceux de
 `ner_predict.py` et `score_flou.py`. Aucune intégration : rien n'entre dans
@@ -47,6 +49,25 @@ GRAINE_REGLAGE = 7
 GRAINE_MESURE = 42
 N_DOCUMENTS = 400
 SEUILS = tuple(i / 20 for i in range(2, 19))  # 0,10 à 0,90
+
+# Corpus de décision (P2-892) et empreintes écrites dans
+# `agent/specs/P2-892.md`, à 400 documents : un corpus différent est un refus.
+DECISION = ("decision", "decision_temoin")
+EMPREINTES = {
+    ("decision", 42):
+        "6a0254647d3f3d806335d11391eb92143b916b7f4a47331d08e3e4c7d34c43ff",
+    ("decision_temoin", 42):
+        "4b5d077e8a2d6fdaa80d4248521e41077948c8c7fb495e0a268a2e7415ae047b",
+    ("decision", 7):
+        "c5b9094fff1d265885405129bad36efcddb24020df40b6714da8dfb1613c4082",
+    ("decision_temoin", 7):
+        "7f933bf9c00cc7840011194d07d94435eb24a7802cf7087eea192d3e7ebc2732",
+}
+TOUS = CORPUS + DECISION
+# Au-delà, GLiNER tronque le texte sans le dire : on découpe (en mots et
+# signes), avec recouvrement.
+MOTS_PAR_MORCEAU = 300
+RECOUVREMENT = 64
 
 # Étiquettes demandées à GLiNER2 (prises dans la liste de sa fiche) et leur
 # type du corpus. Aucune étiquette d'établissement n'y figure.
@@ -105,6 +126,14 @@ def verifier_epinglage(e):
                         "(telecharger --relever)")
 
 
+def parties(e, dossier):
+    """(entrée, dossier) du modèle et, s'il en a un, de son modèle de base."""
+    out = [(e, dossier)]
+    if "base" in e:
+        out.append((e["base"], os.path.join(dossier, "base")))
+    return out
+
+
 def sha256(chemin):
     h = hashlib.sha256()
     with open(chemin, "rb") as f:
@@ -122,13 +151,14 @@ def dossier_modele(racine_modeles, nom):
 
 
 def verifier_fichiers(e, dossier):
-    verifier_epinglage(e)
-    for nom, attendu in e["fichiers"].items():
-        chemin = os.path.join(dossier, nom)
-        if not os.path.isfile(chemin):
-            raise Refus(f"fichier absent : {nom} (telecharger)")
-        if sha256(chemin) != attendu:
-            raise Refus(f"SHA-256 différent pour {nom}")
+    for partie, ou in parties(e, dossier):
+        verifier_epinglage(partie)
+        for nom, attendu in partie["fichiers"].items():
+            chemin = os.path.join(ou, nom)
+            if not os.path.isfile(chemin):
+                raise Refus(f"fichier absent : {nom} (telecharger)")
+            if sha256(chemin) != attendu:
+                raise Refus(f"SHA-256 différent pour {nom}")
 
 
 def _hub():
@@ -151,6 +181,14 @@ def relever(manifeste, nom, chemin=MANIFESTE, hub=None):
     """Écrit dans le manifeste la révision et les SHA-256 lus chez l'éditeur."""
     e = entree(manifeste, nom)
     hub = hub or _hub()
+    for partie, _ in parties(e, ""):
+        _relever_un(partie, hub)
+    with open(chemin, "w", encoding="utf-8") as f:
+        json.dump(manifeste, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+
+def _relever_un(e, hub):
     info = hub.HfApi().model_info(
         e["depot"], revision=e["revision"] or None, files_metadata=True)
     par_nom = {s.rfilename: s for s in info.siblings}
@@ -166,24 +204,23 @@ def relever(manifeste, nom, chemin=MANIFESTE, hub=None):
                 e["depot"], n, revision=info.sha, local_dir=tmp))
     e["revision"], e["fichiers"] = info.sha, empreintes
     verifier_epinglage(e)
-    with open(chemin, "w", encoding="utf-8") as f:
-        json.dump(manifeste, f, indent=2, ensure_ascii=False)
-        f.write("\n")
 
 
 def telecharger(manifeste, nom, racine_modeles, hub=None):
     e = entree(manifeste, nom)
-    verifier_epinglage(e)
     dossier = dossier_modele(racine_modeles, nom)
+    for partie, _ in parties(e, dossier):  # tout vérifier avant tout appel
+        verifier_epinglage(partie)
     hub = hub or _hub()
-    os.makedirs(dossier, exist_ok=True)
-    for f, attendu in e["fichiers"].items():
-        hub.hf_hub_download(e["depot"], f, revision=e["revision"],
-                            local_dir=dossier)
-        chemin = os.path.join(dossier, f)
-        if sha256(chemin) != attendu:
-            os.remove(chemin)
-            raise Refus(f"SHA-256 différent pour {f} : fichier supprimé")
+    for partie, ou in parties(e, dossier):
+        os.makedirs(ou, exist_ok=True)
+        for f, attendu in partie["fichiers"].items():
+            hub.hf_hub_download(partie["depot"], f,
+                                revision=partie["revision"], local_dir=ou)
+            chemin = os.path.join(ou, f)
+            if sha256(chemin) != attendu:
+                os.remove(chemin)
+                raise Refus(f"SHA-256 différent pour {f} : fichier supprimé")
     return dossier
 
 
@@ -249,6 +286,36 @@ def entites_openai(jetons, texte):
     return out
 
 
+def morceaux(texte):
+    """(début, morceau) : le texte entier s'il est court, sinon des tranches qui
+    se recouvrent, pour que la fin ne soit pas ignorée en silence."""
+    mots = [m.span() for m in re.finditer(r"\w+(?:[-_]\w+)*|\S", texte)]
+    if len(mots) <= MOTS_PAR_MORCEAU:
+        return [(0, texte)]
+    out = []
+    for i in range(0, len(mots), MOTS_PAR_MORCEAU - RECOUVREMENT):
+        tranche = mots[i:i + MOTS_PAR_MORCEAU]
+        debut = tranche[0][0]
+        out.append((debut, texte[debut:tranche[-1][1]]))
+        if i + MOTS_PAR_MORCEAU >= len(mots):
+            break
+    return out
+
+
+def entites_gliner(predire_morceau, texte):
+    """Sorties `[{start, end, label, score}]` de GLiNER, ramenées au texte."""
+    vues = {}
+    for debut, morceau in morceaux(texte):
+        for t in predire_morceau(morceau):
+            if not {"start", "end", "label", "score"} <= t.keys():
+                raise Refus("sortie GLiNER sans positions ni confiance")
+            cle = (ETIQUETTES_GLINER2.get(t["label"], t["label"]),
+                   debut + int(t["start"]), debut + int(t["end"]))
+            vues[cle] = max(vues.get(cle, 0.0), float(t["score"]))
+    return [{"type": k[0], "start": k[1], "end": k[2], "score": v}
+            for k, v in sorted(vues.items(), key=lambda x: x[0][1:])]
+
+
 def au_seuil(entites, seuil, texte):
     """Entités d'un document au-dessus du seuil, voisines fusionnées."""
     return fusionner([{k: e[k] for k in ("type", "start", "end")}
@@ -291,21 +358,73 @@ def charger_openai(dossier):
     return predire
 
 
-CHARGEURS = {"gliner2": charger_gliner2, "openai": charger_openai}
+def charger_gliner(dossier):
+    from gliner import GLiNER
+    from transformers import AutoConfig
+
+    # Le dépôt du modèle ne contient pas la configuration de son modèle de
+    # base : GLiNER la demanderait au Hub. Elle est lue dans `base/`, vérifiée.
+    origine = AutoConfig.from_pretrained
+
+    def locale(_nom, *args, **kwargs):
+        return origine(os.path.join(dossier, "base"), *args, **kwargs)
+
+    AutoConfig.from_pretrained = locale
+    try:
+        modele = GLiNER.from_pretrained(dossier, local_files_only=True)
+    finally:
+        AutoConfig.from_pretrained = origine
+    modele.eval()
+
+    def predire(texte):
+        return entites_gliner(
+            lambda m: modele.predict_entities(
+                m, list(ETIQUETTES_GLINER2), threshold=SEUILS[0]), texte)
+
+    return predire
+
+
+CHARGEURS = {"gliner2": charger_gliner2, "openai": charger_openai,
+             "gliner": charger_gliner}
 
 
 # --- Mesure -----------------------------------------------------------------
 
+def verifier_decision(dossier, graine):
+    """Range le corpus de décision sous le nom des corpus flous, après
+    vérification de son empreinte."""
+    for c in DECISION:
+        source = os.path.join(dossier, f"corpus_{c}_{graine}.jsonl")
+        if sha256(source) != EMPREINTES.get((c, graine)):
+            raise Refus(f"corpus {c}, graine {graine} : empreinte différente "
+                        "de celle de agent/specs/P2-892.md")
+        os.replace(source, os.path.join(dossier, f"corpus_flou_{c}.jsonl"))
+
+
 def preparer_corpus(dossier, graine, n):
-    """Génère les trois corpus flous et les prédictions d'`Ecluse.redact`."""
+    """Génère les corpus et les prédictions d'`Ecluse.redact`.
+
+    Le corpus de décision n'est pris qu'à sa taille figée."""
     os.makedirs(dossier, exist_ok=True)
     subprocess.run(
         [sys.executable, os.path.join(BENCH, "generate_corpus_flou.py"),
          "--n", str(n), "--seed", str(graine), "--out-dir", dossier],
         check=True, stdout=subprocess.DEVNULL)
-    for c in CORPUS:
+    if n == N_DOCUMENTS:
+        subprocess.run(
+            [sys.executable,
+             os.path.join(BENCH, "generate_corpus_decision_ner.py"),
+             "--n", str(n), "--seed", str(graine), "--out-dir", dossier],
+            check=True, stdout=subprocess.DEVNULL)
+        verifier_decision(dossier, graine)
+    for c in corpus_presents(dossier):
         lancer_ecluse(os.path.join(dossier, f"corpus_flou_{c}.jsonl"),
                       os.path.join(dossier, f"pred_{c}.jsonl"))
+
+
+def corpus_presents(dossier):
+    return [c for c in TOUS if os.path.isfile(
+        os.path.join(dossier, f"corpus_flou_{c}.jsonl"))]
 
 
 def lancer_ecluse(corpus, pred):
@@ -320,7 +439,7 @@ def lancer_ecluse(corpus, pred):
 def predire_corpus(predire, dossier):
     """`{corpus: {id: entités avec score}}` et durées par document (ms)."""
     sorties, durees = {}, []
-    for c in CORPUS:
+    for c in corpus_presents(dossier):
         docs = lire_jsonl(os.path.join(dossier, f"corpus_flou_{c}.jsonl"))
         sorties[c] = {}
         for d in docs:
@@ -331,7 +450,7 @@ def predire_corpus(predire, dossier):
 
 
 def ecrire_predictions(sorties, seuil, dossier, modele):
-    for c in CORPUS:
+    for c in corpus_presents(dossier):
         docs = lire_jsonl(os.path.join(dossier, f"corpus_flou_{c}.jsonl"))
         pred = os.path.join(dossier, f"pred_ner_{modele}_{c}.jsonl")
         with open(pred, "w", encoding="utf-8") as f:
@@ -358,7 +477,7 @@ def choisir_seuil(sorties, dossier, modele):
     for seuil in SEUILS:
         ecrire_predictions(sorties, seuil, dossier, modele)
         total = 0
-        for c in CORPUS:
+        for c in corpus_presents(dossier):
             total += sum(erreurs(
                 load(os.path.join(dossier, f"corpus_flou_{c}.jsonl")),
                 load(os.path.join(dossier, f"pred_ner_{modele}_{c}.jsonl"))))
@@ -407,7 +526,7 @@ def rapport(nom, e, seuil, dossier, durees, taille_mo, memoire):
         "|---|---|---|---|---|",
     ]
     noms = []
-    for c in CORPUS:
+    for c in corpus_presents(dossier):
         corpus = load(os.path.join(dossier, f"corpus_flou_{c}.jsonl"))
         chemins = {
             "Ecluse.redact": f"pred_{c}.jsonl",
@@ -435,7 +554,7 @@ def rapport(nom, e, seuil, dossier, durees, taille_mo, memoire):
 def detail_scoreur(nom, dossier):
     """Précision, rappel et F1 par type : la sortie de `score_flou.py`."""
     blocs = []
-    for c in CORPUS:
+    for c in corpus_presents(dossier):
         r = subprocess.run(
             [sys.executable, os.path.join(BENCH, "score_flou.py"),
              "--corpus", os.path.join(dossier, f"corpus_flou_{c}.jsonl"),
