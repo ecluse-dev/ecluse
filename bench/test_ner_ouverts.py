@@ -60,7 +60,7 @@ class FauxHub:
 class Manifeste(unittest.TestCase):
     def test_le_manifeste_versionne_refuse_tant_qu_il_est_incomplet(self):
         m = no.lire_manifeste()
-        self.assertEqual(sorted(m), ["gliner2", "openai"])
+        self.assertEqual(sorted(m), ["e3jsi", "gliner2", "openai"])
         for nom, e in m.items():
             vides = not e["fichiers"] or "" in e["fichiers"].values()
             if vides:
@@ -157,6 +157,93 @@ class Correspondance(unittest.TestCase):
         union = {1: {"entities": [{"start": 4, "end": 19},
                                   {"start": 23, "end": 32}]}}
         self.assertEqual(no.noms_rattrapes(corpus, ecluse, union), (1, 1, 0))
+
+
+class TroisiemeModele(unittest.TestCase):
+    def test_tous_les_modeles_du_manifeste_ont_un_chargeur(self):
+        for e in no.lire_manifeste().values():
+            self.assertIn(e["famille"], no.CHARGEURS)
+
+    def test_le_modele_de_base_est_releve_verifie_et_exige(self):
+        m, hub = manifeste({}, revision=""), FauxHub()
+        m["faux"]["base"] = {"depot": "org/base", "revision": "",
+                             "fichiers": {"config.json": ""}}
+        with tempfile.TemporaryDirectory() as tmp:
+            no.relever(m, "faux", chemin=os.path.join(tmp, "m.json"), hub=hub)
+            self.assertEqual(m["faux"]["base"]["revision"], REVISION)
+            dossier = no.telecharger(m, "faux", tmp, hub=hub)
+            no.verifier_fichiers(m["faux"], dossier)
+            os.remove(os.path.join(dossier, "base", "config.json"))
+            with self.assertRaises(no.Refus):
+                no.verifier_fichiers(m["faux"], dossier)
+
+    def test_base_non_epinglee_refusee_avant_tout_appel(self):
+        hub = FauxHub()
+        m = manifeste({"config.json": empreinte(b"{}")})
+        m["faux"]["base"] = {"depot": "org/base", "revision": "",
+                             "fichiers": {"config.json": ""}}
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(no.Refus):
+                no.telecharger(m, "faux", tmp, hub=hub)
+        self.assertEqual(hub.appels, [])
+
+    def test_sorties_gliner_decoupees_et_dedoublonnees(self):
+        texte = "mot " * 500 + "Odile"
+
+        def faux(morceau):
+            i = morceau.find("Odile")
+            return [] if i < 0 else [
+                {"start": i, "end": i + 5, "label": "person", "score": .8}]
+
+        self.assertGreater(len(no.morceaux(texte)), 1)
+        self.assertEqual(no.entites_gliner(faux, texte), [
+            {"type": "nom", "start": 2000, "end": 2005, "score": .8}])
+        with self.assertRaises(no.Refus):
+            no.entites_gliner(lambda _: [{"label": "person"}], "Odile")
+
+
+class CorpusDeDecision(unittest.TestCase):
+    def generer(self, dossier, graine):
+        subprocess.run(
+            [sys.executable,
+             os.path.join(ICI, "generate_corpus_decision_ner.py"),
+             "--n", "400", "--seed", str(graine), "--out-dir", dossier],
+            check=True, stdout=subprocess.DEVNULL)
+
+    def test_le_generateur_rend_les_empreintes_publiees(self):
+        for graine in (7, 42):
+            with tempfile.TemporaryDirectory() as tmp:
+                self.generer(tmp, graine)
+                no.verifier_decision(tmp, graine)
+                self.assertTrue(os.path.isfile(
+                    os.path.join(tmp, "corpus_flou_decision.jsonl")))
+
+    def test_corpus_retouche_refuse(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.generer(tmp, 42)
+            with open(os.path.join(tmp, "corpus_decision_42.jsonl"),
+                      "a", encoding="utf-8") as f:
+                f.write("\n")
+            with self.assertRaises(no.Refus):
+                no.verifier_decision(tmp, 42)
+
+    def test_mesure_complete_sur_les_cinq_corpus(self):
+        def ecluse(corpus, pred):
+            with open(pred, "w", encoding="utf-8") as f:
+                for d in no.lire_jsonl(corpus):
+                    f.write(json.dumps({"id": d["id"], "entities": []}) + "\n")
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(no, "lancer_ecluse", ecluse), \
+                mock.patch.object(no, "SEUILS", (0.1,)), \
+                contextlib.redirect_stdout(io.StringIO()):
+            chemin = no.mesurer(manifeste({}), "faux", tmp, sorties_dir=tmp,
+                                predire=lambda _: [])
+            with open(chemin, encoding="utf-8") as f:
+                rapport = f.read()
+        for attendu in ("| decision | union |", "| decision_temoin | NER seul |",
+                        "score_flou.py : decision"):
+            self.assertIn(attendu, rapport)
 
 
 class MesureAvecFauxModele(unittest.TestCase):
