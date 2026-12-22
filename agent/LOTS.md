@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-896, P2-895, P2-863, P2-874
+LOT : P2-896, P2-895, P2-905, P2-874, P2-863
+NOTE DU PILOTE (décision 247) : P2-874 est débloquée : P2-845 est fusionnée, P2-846 est reportée.
 NOTE DU PILOTE (décision 245) : P2-859 et P2-883 sont faites. P2-896 d'abord.
 NOTE DU PILOTE (décision 242) : P2-694 et P2-857 sont fusionnées. Le masquage des listes de nombres dictés est accepté tel quel ; P2-883 l'écrit dans `LIMITES.md`.
 NOTE DU PILOTE (décision 238) : la branche `claude/P2-694-mesure-mise-en-page-1671-1687` est obsolète (elle ne contient que la ligne de statut, sans rapport) : refais P2-694 sur une branche neuve `claude/P2-694-essai-2`. Son message de commit désigne P2-673 : à vérifier, pas à recopier. Rapport dans `agent/specs/P2-694.md`.
@@ -16,7 +17,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-891, P2-894, P2-880, P2-858
+LOT : P2-899, P2-900, P2-894, P2-880, P2-858
+NOTE DU PILOTE (décision 247) : P2-891 est fusionnée ; la fiche que tu proposes devient P2-899, EN PREMIER.
 NOTE DU PILOTE (décision 245) : P2-856 est fusionnée. P2-891 : `agent/specs/P2-890.md` § 1 montre déjà que la fuite est nulle sur les corpus flous ; vérifie-le, réponds à la question centrale, sans construire de nouveau corpus (c'est P2-892, agent D).
 NOTE DU PILOTE (décision 244) : P2-846 est reportée après un second verdict bloquant, #1368 est fermée : ne la reprends pas. P2-891 ouvre le chantier du NER local, une mesure.
 NOTE DU PILOTE (décision 242) : la reprise de #1368 (P2-846) reste la première tâche. P2-880 est une spec, prenable tout de suite.
@@ -34,7 +36,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-885, P2-897, P2-867
+LOT : P2-885, P2-897, P2-903, P2-867
+NOTE DU PILOTE (décision 247) : #1398 (P2-885) attend la sonde. P2-903 : le détecteur de noms concerné est autorisé.
 NOTE DU PILOTE (décision 246) : P2-866 est fusionnée (#1394) ; le défaut que tu as vu devient P2-897. #1389 est fermée, doublon de #1381.
 NOTE DU PILOTE (décision 244) : P2-875 est fusionnée (#1381). P2-885 en premier.
 NOTE DU PILOTE (décision 243) : P2-860 est fusionnée ; ta fiche devient P2-885, à faire juste après P2-875 (`casse.dart` et son test sont autorisés). P2-876 passe à l'agent gratuit : ne la prends pas.
@@ -49,7 +52,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-892, P2-898, P2-881, P2-882, P2-886
+LOT : P2-892, P2-898, P2-907, P2-886
+NOTE DU PILOTE (décision 247) : P2-881 et P2-882 sont faites. P2-892 EN PREMIER : elle conditionne la mesure du NER.
 NOTE DU PILOTE (décision 246) : P2-898 ajoutée, dix minutes.
 NOTE DU PILOTE (décision 245) : P2-892 passe EN PREMIER : elle conditionne la mesure du NER local.
 NOTE DU PILOTE (décision 243) : P2-886 ajoutée, une mesure.
@@ -62,7 +66,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-845, P2-877, P2-878, P2-879, P2-873
+LOT : P2-902, P2-877, P2-901, P2-878, P2-879, P2-873
+NOTE DU PILOTE (décision 247) : P2-845 est fusionnée après arbitrage : aucun caractère moins masqué, mais des masquages à tort à réduire (P2-902).
 NOTE DU PILOTE (décision 242) : P2-847 est fusionnée ; ses trois fiches sont pour toi, P2-877 sans attendre P2-845.
 NOTE DU PILOTE (décision 237) : P2-835 est fusionnée (#1341), #1333 est fermée ; plus aucune reprise en cours. Fais P2-845 : ne touche pas aux détecteurs OCR (agent B).
 NOTE DU PILOTE (décision 235) : REPRISE de la PR #1333 (P2-835) sur une branche neuve depuis `main` : verdict bloquant de la sonde (1er), 46 régressions (un troisième mot masqué sur la base passe en clair après « CONTACTER nom nom prénom ou nom ») ; faux positifs hors liste 53 %, sigles 50 %, communes 21 %. Corriger les régressions, réduire les faux positifs, relancer le contrôle. P2-830 est fusionnée.
@@ -72,7 +77,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-862, P2-893, P2-884, P2-864
+LOT : P2-906, P2-904, P2-862, P2-893, P2-864
+NOTE DU PILOTE (décision 247) : P2-884 est fusionnée : la règle générale n'est pas faite, comme tu le recommandes. P2-906 EN PREMIER. P2-906 et P2-904 touchent `packages/ecluse_redact/` : autorisé pour les seuls détecteurs d'établissement et de courriel.
 NOTE DU PILOTE (décision 245) : P2-861, P2-889 et P2-890 sont faites.
 NOTE DU PILOTE (décision 244) : le mainteneur rouvre le NER local. P2-889 et P2-890 préparent la mesure ; rien n'est intégré dans `packages/` avant un GO de sa part (règle 7).
 NOTE DU PILOTE (décision 242) : P2-884 est une mesure, prenable sans attendre P2-861.
