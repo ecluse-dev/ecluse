@@ -7,7 +7,15 @@ prompts et les LLM.
 **Garanties :** zéro dépendance réseau, zéro effet de bord, 100 % on-device.
 Vos textes ne quittent jamais le processus.
 
+## Installation
+
+```sh
+dart pub add ecluse_core
+```
+
 ## Usage
+
+Détection directe avec un détecteur :
 
 ```dart
 import 'package:ecluse_core/ecluse_core.dart';
@@ -19,6 +27,25 @@ void main() {
     print('${e.type.name} trouvé en [${e.start}, ${e.end})');
   }
   // Affiche : nir trouvé en [8, 29)
+}
+```
+
+### Pseudonymiser puis restaurer (`redact` / `restore`)
+
+Le flux complet (masquer avant envoi à un LLM, puis restaurer la réponse) est
+fourni par le paquet `ecluse_redact`, qui s'appuie sur `ecluse_core` :
+
+```dart
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+Future<void> main() async {
+  final result = await Ecluse.redact('M. Jean Dupont, NIR 1 85 05 78 006 084 91.');
+  print(result.maskedText);
+
+  // ... envoi de result.maskedText à un LLM ...
+
+  final finalText = Ecluse.restore('Réponse avec [NOM_1].', result.mapping);
+  print(finalText);
 }
 ```
 
@@ -54,12 +81,28 @@ isolée (un champ de formulaire, une cellule). Voir `LIMITES.md` § 5.2.
 
 ## Détecteurs disponibles
 
-Tous les détecteurs exportés par `package:ecluse_core/ecluse_core.dart`
-(chiffres rejoués à P2-722 sur des textes synthétiques). `NirDetector`,
-`NirCleInvalideDetector`, `RppsDetector`, les trois détecteurs d'IBAN et
-`InsDetector` rendent la liste directement (`detect(String)`) ;
-`FinessDetector`, `AdeliDetector` et `SecretDetector` se branchent sur
-`EcluseEngine` (`detect(NormalizedText)`, asynchrone).
+Tous les détecteurs exportés par `package:ecluse_core/ecluse_core.dart` :
+
+- **Directs** (`detect(String)`) : `NirDetector`, `NirCleInvalideDetector`,
+  `RppsDetector`, `IbanFrDetector`, `IbanCleInvalideDetector`, `IbanDetector`,
+  `InsDetector`.
+- **Branchés sur le moteur** (`detect(NormalizedText)`, asynchrones) :
+  `FinessDetector`, `AdeliDetector`, `SecretDetector` (à utiliser via
+  `EcluseEngine`).
+
+| Entité | Détecteur | Validation | Confiance |
+|---|---|---|---|
+| NIR (n° de sécurité sociale) | `NirDetector` | Structure + clé mod 97 (2A/2B inclus) | 1.0 |
+| NIR à clé fausse (P2-258) | `NirCleInvalideDetector` | Même forme (« O » admis pour 0), clé fausse : masqué en entier | 0.3 |
+| RPPS (professionnels de santé) | `RppsDetector` | Longueur + clé de Luhn | 0.9 |
+| IBAN français | `IbanFrDetector` | Structure + clé ISO 7064 mod 97 | 1.0 |
+| IBAN français à clé fausse (P2-252) | `IbanCleInvalideDetector` | Même forme, clé fausse : masqué en entier | 0.3 |
+| IBAN de 38 pays SEPA (P2-62) | `IbanDetector` | Longueur du pays + clé mod 97 ; option `cleInvalideFr` : ajoute les IBAN FR à clé fausse (0.3) | 1.0 |
+| INS (identité nationale de santé) | `InsDetector` | OID ANS `1.2.250.1.213.1.4.*` ou marqueur textuel (« INS-NIR »…) | OID connu 0.95 ; marqueur 0.9 ; préfixe ANS inconnu 0.6 |
+| FINESS | `FinessDetector` | 9 chiffres + clé de Luhn | 0.9 avec le mot « FINESS » proche ; 0.5 sans |
+| SIREN, SIRET et TVA intracommunautaire (type `siren`) | `FinessDetector` | Nommés (« SIREN », « SIRET », « TVA ») ; clé de Luhn ou de TVA | clé juste 0.9 ; clé fausse 0.3 |
+| ADELI | `AdeliDetector` | Mot « ADELI » accolé obligatoire ; Luhn | clé juste 0.95 ; clé fausse ou numéro corse 0.6 |
+| Secrets techniques (clés d'API, jetons, PEM, mots de passe d'URL) | `SecretDetector` | Préfixe et longueur du fournisseur ; aucune clé de contrôle | préfixe 0.95 ; PEM complet 1.0, tronqué 0.8 ; URL de connexion 0.7 |
 
 | Entité | Détecteur | Validation | Confiance |
 |---|---|---|---|
@@ -92,6 +135,15 @@ r.entities.forEach(print);
 Téléphones, courriels, adresses, noms, dates de naissance, plaques et les
 autres entités heuristiques ne sont pas dans ce paquet : elles vivent dans
 `ecluse_redact`.
+
+## Limites
+
+Ce paquet détecte des identifiants à structure validable (clé de contrôle).
+Il ne lit pas les images, scans ni PDF-image, ne devine pas un identifiant
+sans sa clé valide, et ne porte pas les détecteurs heuristiques (noms,
+adresses, téléphones, courriels, dates). Pour le détail des formats refusés,
+des faux négatifs connus et du périmètre exact, voir
+[`LIMITES.md`](../../LIMITES.md) à la racine du dépôt.
 
 ## Philosophie de détection
 
