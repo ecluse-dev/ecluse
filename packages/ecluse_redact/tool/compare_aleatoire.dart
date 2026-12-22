@@ -45,7 +45,8 @@ const _ordinaires = [
   'née', 'né le', 'dossier de', 'à la demande de', 'Tél :', 'Nom :',
   'Contact', 'Bonjour', 'Matin', 'Traitement', 'a confirmé', 'a demandé',
   'absent', 'lundi', 'chambre 12', 'à 14h', '2 comprimés', 'voir', 'urgent',
-  'Total', 'CEDEX', 'bis', "c'est",
+  'Total', 'CEDEX', 'bis', "c'est", 'date de naissance :', 'né(e) le',
+  'Centre hospitalier de',
 ];
 
 const _separateurs = {
@@ -174,7 +175,13 @@ Map<String, Object> _phrase(Random r, int id) {
       tirage -= e.value.$1;
       return tirage < 0;
     });
-    texte.write(type.value.$2(r));
+    // Un morceau est lui aussi coupé par la mise en page : une espace sur
+    // huit, à l'intérieur, devient un autre séparateur.
+    texte.write(type.value.$2(r).replaceAllMapped(
+        ' ',
+        (_) => r.nextInt(8) == 0
+            ? _un(r, const ['\u00A0', '\u202F', '\n', '\t'])
+            : ' '));
     composition.add(type.key);
   }
   texte.write('.');
