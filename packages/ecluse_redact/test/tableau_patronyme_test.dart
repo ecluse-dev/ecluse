@@ -98,10 +98,11 @@ void main() {
     expect(sortie, isNot(contains('Dit hier')), reason: sortie);
   });
 
-  // Colonne qui ne contient pas des personnes : plus de rattrapage en
-  // minuscules ; le mot écrit avec capitale reste rattrapé.
-  for (final entete in ['Quantité', 'Qté', 'Stock', 'Dosage']) {
-    test('table d\'objets (« $entete ») : minuscules non rattrapées', () async {
+  // Un objet de la liste fermée n'est plus rattrapé en minuscules ; il le
+  // reste avec sa capitale, quelles que soient les autres colonnes.
+  for (final entete in ['Quantité', 'Ch']) {
+    test('objet de cellule (« $entete ») : minuscules non rattrapées',
+        () async {
       final sortie = await masque(
           'Nom;$entete\nGants;12\n\nMettre des gants. Voir Gants.');
       expect(sortie, contains('des gants.'), reason: sortie);
@@ -109,18 +110,53 @@ void main() {
     });
   }
 
+  // Cas de la sonde de #1427 : la colonne « Nom » reste une colonne de
+  // personnes, quelles que soient les autres colonnes.
+  const entetesDeNom = [
+    'Nom', 'Nom du patient', 'Nom patient', 'Nom de famille', //
+    'Nom de naissance', "Nom d'usage", 'Nom usage', 'Surname', 'Lastname',
+  ];
+  const autres = [
+    'Quantité', 'Qté', 'Stock', 'Dosage', 'Conditionnement', 'Prix unitaire', //
+    'Traitement;Dosage', 'N° chambre;Quantité', 'Lit;Dosage', 'Régime;Quantité',
+    'Médecin traitant;Quantité', 'Adresse;Quantité',
+  ];
+  test('« Nom » reste une colonne de personnes', () async {
+    for (final nom in entetesDeNom) {
+      for (final autre in autres) {
+        final vides = ';2' * autre.split(';').length;
+        final sortie = await masque(
+            '$nom;$autre\nDestrac$vides\n\nAppeler destrac demain.');
+        expect(sortie, isNot(contains('destrac')), reason: '$nom;$autre');
+      }
+    }
+  });
+
   const personnes = {
-    'sans colonne d\'objet': 'Nom;Ch\nAllard;1',
-    'colonne « Prénom » en plus': 'Nom;Prénom;Quantité\nAllard;Lucienne;3',
-    'colonne « Chambre » en plus': 'Nom;Chambre;Quantité\nAllard;12;3',
-    'date de naissance en plus': 'Nom;DDN;Dosage\nAllard;02/03/1941;1 g',
-    'civilité dans une cellule': 'Nom;Quantité\nMme Allard;3',
-    'deux tables': 'Nom;Quantité\nAllard;3\n\nNom;Chambre\nAllard;12',
+    'deux tables collées': 'Nom;Quantité\nGants;12\nNom;Chambre\nAllard;12',
+    'Veuve dans la cellule': 'Nom;Quantité\nVeuve Allard;3',
+    'Melle': 'Nom;Quantité\nMelle Allard;3',
+    'civilité entre parenthèses': 'Nom;Quantité\nAllard (Mme);3',
+    'tabulations': 'Nom\tDosage\nAllard\t500 mg',
+    'Markdown': '| Nom | Qté |\n|---|---|\n| Allard | 2 |',
   };
   for (final MapEntry(key: cas, value: tableau) in personnes.entries) {
     test('table de personnes : $cas', () async {
       final sortie = await masque('$tableau\n\nVu allard hier.');
       expect(sortie, isNot(contains('allard')), reason: sortie);
     });
+  }
+
+  // Cas de la sonde : un patronyme identique à un marqueur, avec un prénom.
+  for (final mot in [
+    'Monsieur', 'Madame', 'MONSIEUR', 'MADAME', 'Veuve', 'Née', 'Nee', //
+    'Épouse',
+  ]) {
+    for (final entete in ['Nom', 'Nom Prénom']) {
+      test('« $mot Paul » sous « $entete » reste établi', () async {
+        final sortie = await masque('$entete;Ch\n$mot Paul;4\n\nVu $mot hier.');
+        expect(sortie, isNot(contains('$mot hier')), reason: sortie);
+      });
+    }
   }
 }

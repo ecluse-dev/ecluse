@@ -19,5 +19,7 @@ void main() {
       'restauré : Fiche de M. Jean Dupont, né le 1 janvier 1980.',
       'jetons non restaurés : 0',
     ]);
-  });
+    // Un second processus Dart à compiler : sous charge, les 30 s par défaut
+    // sont dépassées (P2-898).
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }

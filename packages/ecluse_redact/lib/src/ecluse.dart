@@ -17,6 +17,7 @@ import 'heuristics/identifiant_detector.dart';
 import 'heuristics/identifiant_ocr_detector.dart';
 import 'heuristics/initiale_libelle_detector.dart';
 import 'heuristics/maladie_rare_detector.dart';
+import 'heuristics/metier_patronyme_detector.dart';
 import 'heuristics/prenom_insee_detector.dart';
 import 'heuristics/name_detector.dart';
 import 'heuristics/noms_communs_sujet.dart';
@@ -405,8 +406,42 @@ abstract final class Ecluse {
     // P2-837 : un FINESS, un RPPS ou un SIREN à clé juste lu avec une lettre
     // d'OCR et sans libellé, en dernier et additif : jamais d'entité remplacée
     // (règle 1 du § 7 de `agent/specs/P2-824.md`).
-    return _avecEtablissementsAjoutes(text, avecTelephone,
+    final avecIdentifiants = _avecEtablissementsAjoutes(text, avecTelephone,
         const IdentifiantOcrSansLibelleDetector().detect(text), (e) => e);
+    // P2-901 : un patronyme à capitale derrière un métier, sans civilité, lu
+    // sur la vue de détection (espaces et tirets unifiés) et, lui aussi,
+    // additif.
+    final (vue, positions) = _vueDeDetection(text);
+    return _avecEtablissementsAjoutes(
+        text,
+        avecIdentifiants,
+        const MetierPatronymeDetector().detect(vue),
+        (e) => _auTexte(e, text, positions));
+  }
+
+  /// [e], détectée sur la vue, ramenée au texte d'origine : la table garde la
+  /// valeur exacte (invariant 3).
+  static DetectedEntity _auTexte(
+      DetectedEntity e, String text, List<int>? positions) {
+    if (positions == null) {
+      return DetectedEntity(
+          type: e.type,
+          start: e.start,
+          end: e.end,
+          value: text.substring(e.start, e.end),
+          confidence: e.confidence);
+    }
+    final debut = positions[e.start];
+    var fin = positions[e.end - 1] + 1;
+    while (fin < text.length && _estCombinant(text.codeUnitAt(fin))) {
+      fin++;
+    }
+    return DetectedEntity(
+        type: e.type,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: e.confidence);
   }
 
   static Future<List<DetectedEntity>> _detecterAvantExtension(
@@ -511,12 +546,6 @@ abstract final class Ecluse {
     final deTableau = detectors == null
         ? patronymesDeTableau(vue, ecarte: _motCourantDeCellule)
         : const <String>{};
-    // P2-902 : le rattrapage en minuscules ne vient que des tableaux de
-    // personnes (et du dossier).
-    final dePersonnes = deTableau.isEmpty
-        ? const <String>{}
-        : patronymesDeTableau(vue,
-            ecarte: _motCourantDeCellule, personnesSeulement: true);
     final base = detectors ??
         (etat.patronymes.isEmpty &&
                 etat.fournis.isEmpty &&
@@ -527,7 +556,12 @@ abstract final class Ecluse {
                 {...etat.patronymes, ...deTableau},
                 etat.fournis._noms,
                 formesVerbales,
-                {...etat.patronymes, ...dePersonnes}));
+                // P2-902 : un objet d'une cellule (« Gants ») n'est pas
+                // rattrapé en minuscules ; il le reste avec sa capitale.
+                {
+                  ...etat.patronymes,
+                  ...deTableau.where((m) => !_objetsDeCellule.contains(m)),
+                }));
     // P2-475 : sans date, la liste reste celle de `base`, inchangée.
     final reference =
         detectors == null ? dateDeReference ?? _dateDuDossier(etat) : null;
@@ -1435,6 +1469,14 @@ bool _motCourantDeCellule(String mot) {
   }
   return nomsCommunsSujet.contains(cle.toString());
 }
+
+/// Noms communs d'objets qu'une colonne « Nom » de stock contient (P2-902).
+/// Liste fermée, au pluriel pour ne pas rencontrer un patronyme ; le coût est
+/// une personne ainsi nommée, non rattrapée en minuscules plus loin.
+const _objetsDeCellule = {
+  'gants', 'insuline', 'compresses', 'seringues', 'pansements', 'lingettes', //
+  'perfusions',
+};
 
 /// Les détecteurs par défaut, avec un [NameDetector] amorcé par [patronymes]
 /// (établis par les pièces du dossier) et [fournis] (liste de l'application,
