@@ -1,4 +1,4 @@
-name: Agent gratuit (OpenCode)
+ï»¿name: Agent gratuit (OpenCode)
 
 on:
   schedule:
@@ -69,7 +69,7 @@ jobs:
               tid = m.group(1).strip()
               status = m.group(4).strip()
               agent = m.group(5).strip()
-              if status != 'à faire': continue
+              if 'faire' not in status: continue
               if 'agent gratuit' not in m.group(3).lower(): continue
               print(tid); break
           " || echo "")
@@ -96,3 +96,4 @@ jobs:
           git commit -m "[G1] ${TASK_ID} - agent gratuit (OpenCode)"
           git push origin "$BRANCH"
           gh pr create --title "[G1] ${TASK_ID} - agent gratuit" --body "PR par OpenCode (modele gratuit). Relecture recommandee." --base main --head "$BRANCH"
+
