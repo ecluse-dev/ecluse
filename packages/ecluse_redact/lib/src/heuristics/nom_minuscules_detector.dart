@@ -1,6 +1,7 @@
 import 'package:ecluse_core/ecluse_core.dart';
 
 import 'casse.dart';
+import 'communes_par_departement.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
@@ -294,6 +295,164 @@ final class NomMinusculesDetector implements EntityDetector {
     ['entretien', 'avec'],
   ];
 
+  /// Verbe qui introduit une personne (P2-835, famille F3 de P2-793) :
+  /// « contacter vasseur perrot » restait en clair à 4,0 % des documents des
+  /// corpus adversariaux en minuscules, en capitales et en casse de phrase.
+  /// Lu **seulement** par la règle à deux mots de [detect], jamais par celle du
+  /// mot seul (« contacter » + un mot est le plus souvent un service). Suivi
+  /// d'un titre de fonction (tuteur, notaire…), le nom commence au mot d'après :
+  /// « contacter tuteur vasseur perrot » (le titre reste en clair).
+  static const List<List<String>> _verbesDeNom = [
+    ['contacter'],
+    ['contacter', 'tuteur'],
+    ['contacter', 'curateur'],
+    ['contacter', 'notaire'],
+    ['contacter', 'avocat'],
+    ['contacter', 'médecin'],
+    ['contacter', 'medecin'],
+    ['contacter', 'juge'],
+  ];
+
+  /// Mots d'usage (services, fonctions, lieux, qualificatifs) que l'on
+  /// « contacte » sans que ce soit une personne, **sans aucun équivalent dans le
+  /// fichier INSEE des noms** (formes sans accent, comparées à `_plie`). Un seul
+  /// de ces mots dans la paire suffit à écarter la règle des [_verbesDeNom] :
+  /// aucun nom de personne ne le porte, donc « contacter secrétariat vasseur »
+  /// n'est pas un nom à deux mots. Liste fermée écrite d'après la langue, pas
+  /// tirée d'un corpus de mesure ; `test/nom_derriere_contacter_test.dart`
+  /// vérifie qu'aucun mot n'est un patronyme INSEE. Elle ne retire rien au
+  /// masquage d'avant la règle (décision 136).
+  static const Set<String> _motsDeContacter = {
+    // Sigles d'organismes et de services (sans équivalent dans le fichier INSEE).
+    'cnil',
+    'dsi',
+    'samu',
+    'hdj',
+    'ddcs',
+    'ime',
+    'sessad',
+    'urssaf',
+    'insee',
+    'chru',
+    'sdis',
+    'drh',
+    'dpo',
+    'rgpd',
+    'cse',
+    'udaf',
+    'ase',
+    'pmi',
+    'dgfip',
+    'dreets',
+    'ddets',
+    'agefiph',
+    'apa',
+    'pch',
+    'aah',
+    'cdc',
+    'ssiad',
+    'smti',
+    'cpts',
+    'ght',
+    'aphp',
+    'ugecam',
+    'mgen',
+    'carsat',
+    'cram',
+    'cnav',
+    'accueil', 'administratif', 'administrative', 'adultes', 'agence', //
+    'aile', 'alimentaire', 'ambulance', 'annexe', 'application', 'archives', //
+    'assistant', 'assistante', 'association', 'assurance', 'astreinte', //
+    'atelier', 'banque', 'batiment', 'benevole', 'blanchisserie', //
+    'boulangerie', 'cabinet', 'cantine', 'cardiologie', 'cellule', //
+    'central', 'centrale', 'centre', 'clinique', 'comptabilite', //
+    'consultations', 'conventionne', 'coordination', 'courriel', 'couverte', //
+    'crise', 'curatelle', 'curateur', 'dentiste', 'departement', //
+    'departementaux', 'dieteticienne', 'directe', 'direction', 'educateur', //
+    'educatrice', 'ehpad', 'emploi', 'enfants', 'entree', 'entretien', //
+    'ergotherapeute', 'ergotherapie', 'etage', 'europeen', 'europeenne', //
+    'externe', 'externes', 'federal', 'federale', 'fournisseur', 'garage', //
+    'gestion', 'hebdomadaire', 'hospitaliere', 'hygiene', 'infirmerie', //
+    'informatique', 'interne', 'kinesitherapeute', 'kinesitherapie', //
+    'laboratoire', 'lingerie', 'locaux', 'logiciel', 'logistique', //
+    'magasin', 'maintenance', 'materiel', 'maternite', 'mediatheque', //
+    'medical', 'medicale', 'mobile', 'municipal', 'municipale', 'mutuelle', //
+    'national', 'nationale', 'neurologie', 'nuit', 'numerique', //
+    'ophtalmologue', 'orthophoniste', 'parents', 'partagee', 'patients', //
+    'pediatrie', 'permanence', 'personnel', 'pharmacie', 'pharmacien', //
+    'pharmacienne', 'pilotage', 'piscine', 'plateforme', 'pole', 'portable', //
+    'postale', 'prefecture', 'prestataire', 'privee', 'proche', //
+    'psychiatre', 'psychologique', 'psychomotricien', 'quotidien', //
+    'radiologie', 'reanimation', 'regional', 'regionale', 'reseau', //
+    'residence', 'residents', 'responsable', 'restauration', 'reunion', //
+    'scolaire', 'secretariat', 'securite', 'siege', 'site', 'standard', //
+    'standardiste', 'support', 'syndic', 'systeme', 'technique', //
+    'telephone', 'telephonique', 'traitant', 'transport', 'tribunal', //
+    'tutelle', 'tuteur', 'unite', 'urgence', 'usagers', //
+  };
+
+  /// Mots d'usage qui sont **aussi** des patronymes du fichier INSEE (« maison »,
+  /// « garde », « salle », « centre ») : un seul ne suffit pas à écarter la
+  /// règle (« contacter garde perrot » peut être un nom), il en faut **deux**
+  /// dans la paire, de cette liste ou de [_motsDeContacter] (« salle commune »,
+  /// « centre médical »). Le coût est un sur-masquage assumé (principe 0) :
+  /// « contacter salle perrot » est masqué.
+  static const Set<String> _motsDeContacterHomonymes = {
+    'esat', //
+    'annuel', 'avocat', 'bains', 'bloc', 'bourg', 'bureau', 'commune', //
+    'courrier', 'cuisine', 'equipe', 'fixe', 'foyer', 'garde', 'gare', //
+    'general', 'generale', 'greffe', 'guichet', 'hopital', 'hospitalier', //
+    'jardin', 'juge', 'liberal', 'liberale', 'ligne', 'mail', 'mairie', //
+    'maison', 'medecin', 'medico', 'notaire', 'partage', 'plateau', //
+    'presse', 'prive', 'qualite', 'salle', 'taxi', 'terrain', 'tutelaire', //
+    'unique', 'ville', 'voisin', 'voisine', //
+  };
+
+  /// Titres de fonction que [_verbesDeNom] lit avec le nom qui les suit
+  /// (« contacter tuteur vasseur perrot ») : la règle ne prend jamais la paire
+  /// « titre + mot », le nom commence au mot d'après.
+  static const Set<String> _titresDeFonction = {
+    'tuteur', 'curateur', 'notaire', 'avocat', 'medecin', 'juge', //
+  };
+
+  /// Pour le test de critère INSEE de P2-835 : mots d'usage sans homonyme.
+  static Set<String> get motsDeContacterSansHomonyme => _motsDeContacter;
+
+  /// Pour le test de P2-835 : mots d'usage qui sont aussi des patronymes.
+  static Set<String> get motsDeContacterHomonymes => _motsDeContacterHomonymes;
+
+  /// Communes dont le nom tient en un mot, clés du référentiel public (capitales
+  /// sans accent). Construit une fois, à la première lecture.
+  static final Set<String> _communesUnMot = {
+    for (final bloc in communesParDepartement.values)
+      for (final nom in bloc.split('\n'))
+        if (nom.isNotEmpty && !nom.contains(' ')) nom,
+  };
+
+  static final RegExp _voyelle = RegExp(r'[aeiouyàâäéèêëîïôöùûüÿœæ]');
+
+  /// La paire derrière un verbe de [_verbesDeNom] n'est pas un nom : un mot
+  /// sans voyelle (sigle : « bfc », « hdj »), un mot d'usage sans homonyme dans
+  /// le fichier des noms, ou deux mots d'usage dont un homonyme.
+  static bool _usageDerriereVerbe(String a, String b) {
+    final pa = _plie(a), pb = _plie(b);
+    if (_titresDeFonction.contains(pa)) return true;
+    if (!_voyelle.hasMatch(a) || !_voyelle.hasMatch(b)) return true;
+    if (_motsDeContacter.contains(pa) || _motsDeContacter.contains(pb)) {
+      return true;
+    }
+    final usageA =
+        _motsDeContacterHomonymes.contains(pa) || _motsDeContacter.contains(pa);
+    final usageB =
+        _motsDeContacterHomonymes.contains(pb) || _motsDeContacter.contains(pb);
+    if (usageA && usageB) return true;
+    // « belfort gare », « ornans bourg » : une commune suivie d'un mot de lieu
+    // d'usage (la gare, le bourg, les bains) n'est pas un nom de personne. Le
+    // mot de lieu doit être un mot d'usage connu : « perrot gare » reste masqué
+    // si « perrot » n'est pas une commune.
+    return usageB && _communesUnMot.contains(pa.toUpperCase());
+  }
+
   /// Mots qui, dans l'une des deux places derrière un contexte de
   /// [_contextesDeNom], font de la paire un complément de dossier et non un nom
   /// (formes sans accent, comparées à `_plie`) : compléments courants (« dossier
@@ -516,8 +675,8 @@ final class NomMinusculesDetector implements EntityDetector {
   /// 212 : « l'entretien avec ferrandou clinique mirabeau »).
   static bool _apresContexteDeNom(List<RegExpMatch> mots, int i,
       bool Function(int, int, {bool pointAdmis}) contigu,
-      {bool elision = false}) {
-    for (final contexte in _contextesDeNom) {
+      {bool elision = false, List<List<String>> contextes = _contextesDeNom}) {
+    for (final contexte in contextes) {
       final n = contexte.length;
       if (i < n) continue;
       var ok = contigu(i - 1, i);
@@ -797,6 +956,49 @@ final class NomMinusculesDetector implements EntityDetector {
           !_prenomOuvreLeNom(mots, i + 1, contigu)) {
         ajoute(i, i + 1, 0.5);
         i += 2;
+        continue;
+      }
+      // P2-835 : deux mots pleins derrière « contacter » sont un nom, même si
+      // aucun n'est connu (« contacter vasseur perrot »). Mêmes gardes que la
+      // règle de « dossier de » (jamais en casse ordinaire, jamais un mot de
+      // [_motsDeDossier], jamais un prénom qui ouvre le nom), plus
+      // [_usageDerriereVerbe]. Le nom entier ou rien : un prénom connu (ou un
+      // patronyme fourni) qui suit la paire en fait partie (« contacter vasseur
+      // perrot sophie »), sinon la règle le laissait en clair là où la base
+      // masquait « perrot sophie » (sonde de #1333, 46 régressions en
+      // capitales) ; un nom qui s'ouvre par un prénom plus long est pris
+      // jusqu'à son dernier mot.
+      if (!ordinaire &&
+          i + 1 < mots.length &&
+          contigu(i, i + 1) &&
+          _apresContexteDeNom(mots, i, contigu, contextes: _verbesDeNom) &&
+          _motPlein(mot) &&
+          !_motsDeDossier.contains(_plie(mot)) &&
+          _motPlein(mots[i + 1].group(0)!) &&
+          !_motsDeDossier.contains(_plie(mots[i + 1].group(0)!)) &&
+          !_prenomOuvreLeNom(mots, i + 1, contigu) &&
+          !_usageDerriereVerbe(mot, mots[i + 1].group(0)!)) {
+        var fin = i + 1;
+        if (i + 2 < mots.length && contigu(i + 1, i + 2)) {
+          final suite = mots[i + 2].group(0)!;
+          if (_motPlein(suite) &&
+              !_motsDeDossier.contains(_plie(suite)) &&
+              (_prenom(suite) || knownSurnames.contains(suite))) {
+            fin = i + 2;
+            // En capitales, `NameDetector` lit aussi « nom prénom + mot »
+            // et, plus long d'un mot, l'emporterait sur ce masque en laissant
+            // le premier nom en clair : le mot qui suit le prénom est pris.
+            if (i + 3 < mots.length &&
+                contigu(i + 2, i + 3) &&
+                ((_prenomOuvreLeNom(mots, i + 2, contigu) &&
+                        _motPlein(mots[i + 3].group(0)!)) ||
+                    casse == CasseTexte.capitales)) {
+              fin = i + 3;
+            }
+          }
+        }
+        ajoute(i, fin, 0.5);
+        i = fin + 1;
         continue;
       }
       // P2-799 : un seul mot plein derrière « dossier de », « à la demande de »

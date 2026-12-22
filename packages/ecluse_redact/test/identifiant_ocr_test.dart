@@ -144,9 +144,16 @@ void main() {
       expect(p.entites.single.confiance, 0.3);
     });
 
-    test('RPPS sans libellé : en clair, comme avant (clé faible)', () async {
+    // P2-837 (option W de `agent/specs/P2-824.md`) : la règle « clé faible,
+    // libellé obligatoire » ne vaut plus pour une écriture usuelle ; le test
+    // « en clair, comme avant » de P2-268 est remplacé.
+    test('RPPS sans libellé : masqué à confiance basse (P2-837)', () async {
       final r = await Ecluse.redact('Valeur relevée : $rpps à vérifier.');
-      expect(r.entities.where((e) => e.type == EntityType.rpps), isEmpty);
+      final e = r.entities.single;
+      expect(e.type, EntityType.rpps);
+      expect(e.value, rpps);
+      expect(e.confidence, 0.3);
+      expect(e.provenance, Provenance.lectureOcr);
     });
 
     test('suites ordinaires : aucun masquage, aucun avertissement OCR',
