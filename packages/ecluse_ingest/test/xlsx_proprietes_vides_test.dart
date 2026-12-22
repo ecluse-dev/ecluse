@@ -33,6 +33,14 @@ void main() {
       expect(t.text, contains('Valeur'));
     });
 
+    test('déclaration XML et second espace de noms, comme LibreOffice', () {
+      final t = _lu(_classeurAvecCustom(
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
+          '<Properties xmlns="$_ns" xmlns:vt="http://schemas.openxmlformats.org'
+          '/officeDocument/2006/docPropsVTypes"></Properties>'));
+      expect(t.warnings, isNot(contains('ignored_parts')));
+    });
+
     test('vide en balise auto-fermante', () {
       final t = _lu(_classeurAvecCustom('<Properties xmlns="$_ns"/>'));
       expect(t.warnings, isNot(contains('ignored_parts')));
@@ -54,5 +62,25 @@ void main() {
       final t = _lu(_classeurAvecCustom('<<<pas du xml'));
       expect(t.warnings, contains('ignored_parts'));
     });
+
+    // Contenus que l'essai de relecture faisait écarter en silence.
+    final autres = {
+      'texte sans propriété':
+          '<Properties xmlns="$_ns">Nom Fictif</Properties>',
+      'autre balise': '<Properties xmlns="$_ns"><note>x</note></Properties>',
+      'commentaire':
+          '<Properties xmlns="$_ns"><!-- Nom Fictif --></Properties>',
+      'préfixe interne': '<Properties xmlns="$_ns" xmlns:x="$_ns">'
+          '<x:property name="a"/></Properties>',
+      'DTD': '<!DOCTYPE x [<!ENTITY a "b">]><Properties xmlns="$_ns"/>',
+      'imbrication profonde': '<Properties xmlns="$_ns">${'<a>' * 200000}'
+          '${'</a>' * 200000}</Properties>',
+    };
+    for (final MapEntry(key: nom, value: contenu) in autres.entries) {
+      test(nom, () {
+        expect(_lu(_classeurAvecCustom(contenu)).warnings,
+            contains('ignored_parts'));
+      });
+    }
   });
 }

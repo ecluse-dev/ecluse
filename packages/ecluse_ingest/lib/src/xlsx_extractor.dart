@@ -265,45 +265,24 @@ final class _Parties {
         return true;
       });
 
-  /// `true` seulement si `docProps/custom.xml` est lisible, dans les limites
-  /// de lecture en place, et ne contient aucune balise `property`. Dans tous
-  /// les autres cas (propriété présente, fichier illisible, XML invalide,
-  /// trop gros), on renvoie `false` pour garder l'avertissement `ignored_parts`.
-  bool _estCustomXmlSansPropriete(ArchiveFile fichier) {
-    if (fichier.size > _octets) return false;
-    final Uint8List contenu;
+  /// `true` seulement si `docProps/custom.xml` est la racine vide qu'écrit
+  /// LibreOffice (P2-876). Forme exacte exigée : tout autre contenu (propriété,
+  /// texte, commentaire, DTD, fichier illisible ou trop gros) reste signalé.
+  static bool _estCustomXmlSansPropriete(ArchiveFile fichier) {
+    if (fichier.size > _octetsProprietesVides) return false;
     try {
-      contenu = decompressBounded(fichier, _octets);
+      return _proprietesVides.hasMatch(
+          utf8.decode(decompressBounded(fichier, _octetsProprietesVides)));
     } catch (_) {
       return false;
     }
-    final String texte;
-    try {
-      texte = utf8.decode(contenu);
-    } catch (_) {
-      return false;
-    }
-    final ElementXml document;
-    try {
-      document = lisXml(
-        texte,
-        racine: 'Properties',
-        espace:
-            'http://schemas.openxmlformats.org/officeDocument/2006/custom-properties',
-      );
-    } catch (_) {
-      return false;
-    }
-    return !_contientBalise(document, 'property');
   }
 
-  bool _contientBalise(ElementXml element, String nom) {
-    if (element.nom == nom) return true;
-    for (final enfant in element.enfants) {
-      if (_contientBalise(enfant, nom)) return true;
-    }
-    return false;
-  }
+  static const int _octetsProprietesVides = 4096;
+
+  static final RegExp _proprietesVides = RegExp(r'^\s*(?:<\?xml [^<>]*\?>\s*)?'
+      r'<Properties(?:\s+xmlns(?::\w+)?="[^"<>]*")*\s*'
+      r'(?:/>|>\s*</Properties\s*>)\s*$');
 }
 
 /// Conteneur OLE : `.xls`, ou classeur protégé par mot de passe.
