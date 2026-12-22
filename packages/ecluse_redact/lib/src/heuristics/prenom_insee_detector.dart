@@ -204,7 +204,7 @@ final class PrenomInseeDetector implements EntityDetector {
     'programme', 'protocole', 'procédure', 'procedure', 'annonce', //
     'information', 'informations', //
     // Sigles du soin et du social.
-    'ifsi', 'iem', 'pcpe', 'uhsa', 'cdaph', 'csapa', 'caarud', 'chrs', //
+    'ifsi', 'pcpe', 'uhsa', 'cdaph', 'csapa', 'caarud', 'chrs', //
     'fjt', 'spip', 'pjj', 'uemo', 'ditep', 'emas', 'esms', 'ehpa', 'puv', //
     'uvp', 'marpa', 'eeap', 'ies', 'esrp', 'ueros', 'dac', 'pta', //
   };
