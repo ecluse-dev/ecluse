@@ -74,4 +74,72 @@ void main() {
       }
     });
   }
+
+  // P2-929 : l'étiquette en capitales reste lisible, le prénom reste masqué.
+  const etiquettes = [
+    'ALLERGIES',
+    'TRAITEMENT',
+    'DIAGNOSTIC',
+    'ORDONNANCE',
+    'TRANSMISSIONS',
+    'OBSERVATIONS',
+    'CONCLUSION',
+    'ADRESSE',
+    'TÉLÉPHONE',
+    'TELEPHONE',
+    'PORTABLE',
+    'FAX',
+    'COURRIEL',
+    'LIT',
+    'POIDS',
+    'SORTIE',
+    'ADMISSION',
+    'MUTUELLE',
+    'PROFESSION',
+    'RÉGIME',
+    'CONSIGNES',
+    'PSYCHOLOGUE',
+    'SIGNATURE',
+    'AIDANT',
+    'BÉNÉFICIAIRE',
+    'DEMANDEUR',
+    'CURATRICE',
+    'INTERVENANT',
+    'SECRÉTAIRE',
+    'DIRECTRICE',
+    'ASSISTANTE',
+    'CONJOINT',
+    'AIDE',
+    'SOIGNANTE',
+    'ÉDUCATRICE',
+    'DESTINATAIRE',
+    'ACCUEIL',
+    'ATELIER',
+    'PLANNING',
+    'PROTOCOLE',
+  ];
+  test('étiquette de formulaire lisible, prénom masqué', () async {
+    for (final etiquette in etiquettes) {
+      expect(await masque('$etiquette Josiane'), '$etiquette [NOM_1]',
+          reason: etiquette);
+    }
+  });
+
+  test('particule devant « PATIENT »', () async {
+    expect(await masque('LE PATIENT Josiane'), 'LE PATIENT [NOM_1]');
+    expect(await masque('DU PATIENT Solène ALLARD'), 'DU PATIENT [NOM_1]');
+  });
+
+  test('sigle absent de la liste d\'avant : rien à masquer', () async {
+    for (final sigle in ['IFSI', 'IEM', 'PCPE', 'UHSA', 'CDAPH']) {
+      expect(await masque('Le $sigle Nancy ouvre.'), 'Le $sigle Nancy ouvre.');
+    }
+  });
+
+  // Patronymes de l'INSEE : toujours masqués avec le prénom.
+  test('un patronyme identique à un mot d\'étiquette reste masqué', () async {
+    for (final nom in ['TEL', 'CHAMBRE', 'DOCTEUR', 'MÈRE', 'FILLE', 'SALLE']) {
+      expect(await masque('Vu $nom Josiane.'), 'Vu [NOM_1].', reason: nom);
+    }
+  });
 }

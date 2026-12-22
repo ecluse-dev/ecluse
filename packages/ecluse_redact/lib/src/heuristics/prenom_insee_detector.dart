@@ -160,6 +160,50 @@ final class PrenomInseeDetector implements EntityDetector {
     'urgent', 'urgente', 'important', 'attention', 'nb', 'ps', 'madame', //
     'mme', 'mlle', 'dr', 'pr', 'appeler', 'visite', 'époux', 'épouse', //
     'tuteur', 'référent', 'référente', 'infirmier', 'infirmière', //
+    'ifsi', 'iem', 'pcpe', 'uhsa', 'cdaph', //
+  };
+
+  /// Étiquettes de formulaire et titres en capitales (P2-929) : devant un
+  /// prénom, seul le **prénom** est masqué (« ALLERGIES [NOM_1] »). Principe 0,
+  /// vérifié sur le fichier des noms de l'INSEE (naissances 1891-2000) : aucune
+  /// forme, avec ou sans accent, n'est un patronyme. « TEL », « MÈRE »,
+  /// « DOCTEUR » ou « CHAMBRE » en sont : ils restent masqués, à tort.
+  /// En minuscules.
+  static const Set<String> etiquettesDeDonnee = {
+    'allergies', 'allergie', 'motif', 'motifs', 'traitement', 'traitements', //
+    'diagnostic', 'diagnostics', 'ordonnance', 'antécédents', 'antecedents', //
+    'observations', 'observation', 'transmissions', 'conclusion', //
+    'synthèse', 'synthese', 'certificat', 'adresse', 'téléphone', //
+    'telephone', 'portable', 'fax', 'courriel', 'email', 'lit', 'poids', //
+    'sortie', 'admission', 'hospitalisation', 'prescripteur', 'mutuelle', //
+    'profession', 'régime', 'regime', 'surveillance', 'consignes', //
+    'planning', 'réunion', 'reunion', 'nuit', 'référente', 'referente', //
+    'psychologue', 'sœur', 'signature', 'aidant', 'aidante', 'bénéficiaire', //
+    'beneficiaire', 'demandeur', 'demandeuse', 'curatrice', 'curateur', //
+    'intervenant', 'intervenante', 'secrétaire', 'secretaire', 'directrice', //
+    'directeur', 'assistante', 'assistant', 'conjoint', 'conjointe', 'aide', //
+    'soignante', 'soignant', 'éducatrice', 'educatrice', 'éducateur', //
+    'educateur', 'ergothérapeute', 'ergotherapeute', 'kinésithérapeute', //
+    'kinesitherapeute', 'orthophoniste', 'psychomotricienne', //
+    'diététicienne', 'dieteticienne', 'neuropsychologue', 'psychiatre', //
+    'gériatre', 'geriatre', 'pharmacien', 'sagefemme', 'stagiaire', //
+    'apprenti', 'remplaçant', 'remplacant', 'remplaçante', 'remplacante', //
+    'vacataire', 'bénévole', 'benevole', 'mandataire', 'accompagnant', //
+    'accompagnante', 'animatrice', 'animateur', 'coordinatrice', //
+    'coordinateur', 'adjoint', 'adjointe', 'responsable', 'encadrant', //
+    'encadrante', 'rédacteur', 'redacteur', 'rédactrice', 'redactrice', //
+    'destinataire', 'expéditeur', 'expediteur', 'auteur', 'signataire', //
+    'représentant', 'representant', 'représentante', 'representante', //
+    'titulaire', 'suppléant', 'suppleant', 'suppléante', 'suppleante', //
+    'enfants', 'parents', 'concubin', 'concubine', 'tante', 'cousine', //
+    'repas', 'action', 'secteur', 'bâtiment', 'batiment', 'étage', 'etage', //
+    'unité', 'unite', 'pôle', 'pole', 'annexe', 'atelier', 'accueil', //
+    'urgences', 'consultation', 'consultations', 'visites', 'horaires', //
+    'horaire', 'document', 'documents', 'formulaire', 'questionnaire', //
+    'évaluation', 'evaluation', 'inventaire', 'facture', 'reçu', 'recu', //
+    'attestation', 'convocation', 'invitation', 'relevé', 'releve', 'suivi', //
+    'programme', 'protocole', 'procédure', 'procedure', 'annonce', //
+    'information', 'informations', //
   };
 
   /// Mots du fichier de l'INSEE jamais pris pour un prénom par ce détecteur :
@@ -405,9 +449,10 @@ final class PrenomInseeDetector implements EntityDetector {
           _suiteCourriel.matchAsPrefix(text, fin) != null) {
         continue;
       }
-      // « PRÉNOM Josiane », « PATIENT Solène » : l'étiquette reste lisible,
-      // le prénom est masqué, comme pour [motsEtiquette].
-      final etiquette = _etiquettesCapitales.contains(_plie(nom));
+      // « PRÉNOM Josiane », « LE PATIENT Solène », « ALLERGIES Solène » :
+      // l'étiquette reste lisible, le prénom est masqué.
+      final etiquette = _etiquettesCapitales.contains(_plie(dernier)) ||
+          etiquettesDeDonnee.contains(dernier.toLowerCase());
       yield _nom(text, etiquette ? fin - prenom.length : m.start, fin);
     }
   }
