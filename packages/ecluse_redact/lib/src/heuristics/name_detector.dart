@@ -224,10 +224,28 @@ final class NameDetector implements EntityDetector {
   /// elles, « Dr A. Faure » masquait l'initiale et laissait « Faure ».
   static const String _initiales = '[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)*$_h+';
 
+  /// Mots qui suivent « Prof » sans nommer personne (P2-900) : qualités,
+  /// fonctions et matières d'enseignement.
+  static const String _apresProf =
+      'Principale?|Titulaire|Rempla[cç]ante?|R[ée]f[ée]rente?|Certifi[ée]e?|'
+      'Associ[ée]e?|Adjointe?|Stagiaire|Coordonnat(?:eur|rice)|Sp[ée]cialis[ée]e?|'
+      '[ÉE]m[ée]rite|Documentaliste|Sport|EPS|SVT|Anglais|Fran[cç]ais|Espagnol|'
+      'Allemand|Math[ée]matiques|Maths|Physique|Histoire|Musique|Philosophie|'
+      'Technologie|Lettres';
+
+  /// Autre titre juste derrière « Prof. » : la règle de ce titre s'applique, il
+  /// n'est jamais lu comme le nom.
+  static const String _titresApresProf =
+      '(?:Dre?|Pr|M|Mme|Mlle)\\.|Docteure?|Monsieur|Madame';
+
   static final RegExp _civility = RegExp(
     r'\b(?:M\.|Mrs\.?|Mr\.?|Ms\.?|Mme\.?|Mlle\.?|Mademoiselle|Monsieur|Madame|Mgr|'
     r'[Aa]bbé|Dre\.?|Dr\.?|Docteure|Docteur|Pr\.?|Professeure|Professeur|Maître|'
     r'Maitre|Me|'
+    // P2-900 : « Prof. » (point facultatif). Devant un mot d'usage du métier
+    // (« Prof. Principal », « Prof de Sport »), ce n'est pas une civilité.
+    '(?:Prof|PROF)(?!\\.?$_h+(?:(?:de$_h+|d[\'’])?(?:$_apresProf)|'
+    '$_titresApresProf)(?![\\wÀ-ÿ]))\\.?|'
     // P2-69 : formes abrégées et en majuscules, minuscules du dialogue.
     r'Mdme\.?|Melle\.?|MME|MLLE|MR|MONSIEUR|MADAME|MADEMOISELLE|DOCTEUR|PROFESSEUR|'
     r'[mM]onsieur|[mM]adame|[mM]ademoiselle|docteur|docteure|doctoresse|'
@@ -395,6 +413,52 @@ final class NameDetector implements EntityDetector {
     '(?!(?:Pr[ée]noms?|PR[ÉE]NOMS?|Nom|NOM)\\b)'
     '($_unite(?:$_h+(?!(?:Pr[ée]noms?|PR[ÉE]NOMS?)\\b)$_unite)?)',
   );
+
+  /// Mot qui annonce une personne devant une initiale (P2-900) : « transmis à
+  /// J. Marchetti », « avec A. Marchetti ». Sans lui, rien n'est lu : « A.
+  /// Bilan » en tête de ligne, « salle B. Prévoir », « hépatite B. Contrôle »
+  /// restent intacts.
+  static final RegExp _initialeIntroduite = RegExp(
+    '(?<![\\wÀ-ÿ\'’-])(?:[àÀ]|[Aa]vec|[Pp]ar|[Cc]hez|[Pp]our|[Dd]e|[Vv]u|[Rr]eçue?|'
+    '[Rr]encontrée?|[Cc]ontacter|[Aa]ppeler|[Pp]révenir|[Ii]nformer)'
+    '$_h+$_initiale($_unite)(?![\\wÀ-ÿ])',
+  );
+
+  /// « … et A. Durand » ou « …, A. Durand » derrière un nom ainsi reconnu.
+  static final RegExp _initialeSuivante = RegExp(
+    '(?:$_h*,$_h*|$_h+(?:et|ou)$_h+)$_initiale($_unite)(?![\\wÀ-ÿ])',
+  );
+
+  /// Une initiale de prénom : « J. », « M.-L. ».
+  static const String _initiale = '[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)*$_h*';
+
+  /// Mots courants qu'on lit derrière une lettre suivie d'un point sans qu'ils
+  /// nomment personne (fin de phrase sur une lettre, section numérotée). Sans
+  /// accent, en minuscules.
+  static const Set<String> _apresInitialeNonNoms = {
+    'bilan', 'traitement', 'surveillance', 'conclusion', 'introduction', //
+    'alimentation', 'suivi', 'haute', 'basse', 'prevoir', 'controle', //
+    'resultat', 'resultats', 'patient', 'patiente', 'resident', 'residente', //
+    'reprise', 'retour', 'visite', 'transfusion', 'code', 'liste', 'puis', //
+    'attendu', 'repos', 'soins', 'sortie', 'entree', 'rappel', 'merci', //
+  };
+
+  /// Terminaisons de noms communs (« Amélioration », « Pansement »).
+  static final RegExp _finDeNomCommun =
+      RegExp(r'(?:tion|sion|ment|ance|ence)$');
+
+  /// [mot], lu derrière une initiale, peut-il être un patronyme ?
+  static bool _patronymeApresInitiale(String mot) {
+    final cle = _foldAccents(mot.toLowerCase());
+    return mot.length >= 3 &&
+        _estNomDePersonne(mot) &&
+        !_apresInitialeNonNoms.contains(cle) &&
+        !_finDeNomCommun.hasMatch(cle) &&
+        !_estMotDeRole(mot) &&
+        !estMotNeutre(mot.toLowerCase()) &&
+        !_motsDeContexteNonNoms.contains(mot.toLowerCase()) &&
+        !RegExp('^(?:$_debutsDePhrase)\$').hasMatch(mot);
+  }
 
   /// « Nom : » ou « Patronyme : » **seul sur sa ligne**, sans « Prénom » voisin
   /// (P2-899, décision 247) : la forme la plus ordinaire d'un formulaire
@@ -1088,7 +1152,7 @@ final class NameDetector implements EntityDetector {
   static final RegExp _civiliteDevantStatut = RegExp(
     r'(?<![\wÀ-ÿ])(?:M\.|Mrs\.?|Mr\.?|Ms\.?|Mme\.?|Mlle\.?|Mademoiselle|'
     r'Monsieur|Madame|Dre\.?|Dr\.?|Docteure|Docteur|Pr\.?|Professeure|'
-    r'Professeur|Maître|Maitre|Me|Mdme\.?|Melle\.?|MME|MLLE|MR|MONSIEUR|'
+    r'Professeur|Prof\.?|PROF\.?|Maître|Maitre|Me|Mdme\.?|Melle\.?|MME|MLLE|MR|MONSIEUR|'
     r'MADAME|MADEMOISELLE|DOCTEUR|PROFESSEUR|'
     r'[Ff]amille|[EeÉé]poux|[Cc]onsorts|[SsŒœ]œur|[Ss]oeur|[Ff]rère|Père)'
     '$_h+'
@@ -1498,7 +1562,7 @@ final class NameDetector implements EntityDetector {
     'Dr', 'Dr.', 'Dre', 'Dre.', 'Docteur', 'Docteure', 'Pr', 'Pr.', //
     'Professeur', 'Professeure', 'Me', 'Maître', 'Maitre', 'DOCTEUR', //
     'PROFESSEUR', 'docteur', 'docteure', 'doctoresse', 'professeur', //
-    'professeure', //
+    'professeure', 'Prof', 'Prof.', 'PROF', 'PROF.', //
   };
 
   /// [civilite] (avec ou sans blanc final) est-elle une civilité de genre,
@@ -2666,6 +2730,44 @@ final class NameDetector implements EntityDetector {
       );
       surnameSources.add(name);
       claimed.add(debut, fin);
+    }
+
+    // « transmis à J. Marchetti » (P2-900). Comme pour la deuxième passe,
+    // seul le patronyme est masqué : l'initiale reste, telle une civilité.
+    // La liste se lit aussi derrière un nom à civilité (« avec M. Robert,
+    // D. Marchetti »).
+    bool ajouteApresInitiale(Match m) {
+      final name = m.group(1)!;
+      final debut = m.end - name.length;
+      if (!_patronymeApresInitiale(name) || claimed.overlaps(debut, m.end)) {
+        return false;
+      }
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: debut,
+          end: m.end,
+          value: name,
+          confidence: 0.6,
+        ),
+      );
+      surnameSources.add(name);
+      claimed.add(debut, m.end);
+      return true;
+    }
+
+    void ajouteListeDInitiales(int fin) {
+      var m = _initialeSuivante.matchAsPrefix(text, fin);
+      while (m != null && ajouteApresInitiale(m)) {
+        m = _initialeSuivante.matchAsPrefix(text, m.end);
+      }
+    }
+
+    for (final fin in [for (final e in results) e.end]) {
+      ajouteListeDInitiales(fin);
+    }
+    for (final match in _initialeIntroduite.allMatches(text)) {
+      if (ajouteApresInitiale(match)) ajouteListeDInitiales(match.end);
     }
 
     // Civilités au pluriel : une entité par nom (P2-69).
