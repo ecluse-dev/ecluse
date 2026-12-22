@@ -85,6 +85,16 @@ final class EmailDetector implements EntityDetector {
   static final RegExp _introducteur =
       RegExp(r'(?:[:(<«"]|(?:^|\s)(?:à|a|est|sur))\s*$');
 
+  /// Ce qui finit une adresse web ou un nom de fichier : jamais le début d'une
+  /// partie locale (« www.exemple.fr⏎contact@… », « bilan.pdf⏎jean@… »).
+  static final RegExp _siteOuFichier = RegExp(
+      r'^www\.|\.(?:fr|com|net|org|html|pdf|docx?|xlsx?|odt|jpg|png|txt)$');
+
+  /// Boîtes génériques : « contact@… » est une adresse entière.
+  static const Set<String> _boitesGeneriques = {
+    'contact', 'info', 'infos', 'accueil', 'secretariat', 'direction', //
+  };
+
   static final RegExp _caractereDAdresse = RegExp(r'[A-Za-z0-9._%+@-]');
   static final RegExp _fragmentInitial = RegExp(r'[A-Za-z0-9._%+@-]+');
   static final RegExp _lettre = RegExp(r'\p{L}', unicode: true);
@@ -245,6 +255,11 @@ final class EmailDetector implements EntityDetector {
       final brut = m.group(0)!;
       if (!_extensions.contains(brut.split('.').last.toLowerCase())) continue;
       var admise = true;
+      var seule = origine(m.start);
+      while (seule > 0 && _blancDeLigne.hasMatch(text[seule - 1])) {
+        seule--;
+      }
+      final seuleSurSaLigne = seule == 0 || text[seule - 1] == '\n';
       final debutAdresse = origine(m.start);
       final introduite = _introducteur.hasMatch(text.substring(
           debutAdresse > 16 ? debutAdresse - 16 : 0, debutAdresse));
@@ -256,6 +271,7 @@ final class EmailDetector implements EntityDetector {
           ligne.substring(precedente, dedans[i]),
           ligne.substring(dedans[i], suivante),
           introduite: introduite,
+          seuleSurSaLigne: seuleSurSaLigne,
         );
         precedente = dedans[i];
       }
@@ -272,14 +288,15 @@ final class EmailDetector implements EntityDetector {
   ///    point, ou si le fragment de gauche a une forme d'adresse (point,
   ///    chiffre, « _ », trait d'union final) ;
   ///  - un mot seul n'est recollé que s'il n'est ni un intitulé ni un mot
-  ///    neutre, et si la suite commence par « @ », ou s'il est suivi d'un
+  ///    neutre, et s'il précède « @ » (en minuscules, introduit ou seul sur sa
+  ///    ligne), ou s'il est suivi d'un
   ///    point et qu'il est un prénom (ou que l'adresse est [introduite] et la
   ///    suite un seul mot), ou si, collé à la suite, il forme un prénom (« jea » +
   ///    « n.martin »). Sinon « service⏎jean.martin@… » aspirerait le mot de la
   ///    ligne au-dessus. Coût : une partie locale sans point, ou un prénom hors
   ///    liste, coupés au milieu d'un mot, laissent leur début en clair.
   static bool _coupureAdmise(String avant, String dernier, String apres,
-      {required bool introduite}) {
+      {required bool introduite, required bool seuleSurSaLigne}) {
     if (avant.contains('@')) {
       final complete = _pattern.matchAsPrefix(avant);
       if (complete == null || complete.end != avant.length) return true;
@@ -289,6 +306,16 @@ final class EmailDetector implements EntityDetector {
       return ext == 'co' && apres == 'm';
     }
     if (apres.startsWith('.')) return true;
+    // Sans lettre (« Cedex 06 », un numéro), ce n'est pas un début d'adresse :
+    // l'absorber ôterait à l'adresse postale son entité.
+    if (!RegExp('[A-Za-z]').hasMatch(dernier)) return false;
+    // La suite est-elle déjà une partie locale entière ?
+    final locale = apres.split('@').first;
+    final complete = apres.contains('@') &&
+        (_boitesGeneriques.contains(locale.toLowerCase()) ||
+            locale.contains('.') &&
+                _prenomsSansAccent
+                    .contains(locale.split('.').first.toLowerCase()));
     final finitPar = dernier.endsWith('.');
     final mot = finitPar ? dernier.substring(0, dernier.length - 1) : dernier;
     if (mot.isEmpty) return true;
@@ -297,19 +324,22 @@ final class EmailDetector implements EntityDetector {
         mot.contains('_') ||
         (mot.endsWith('-') && !avantArobase) ||
         RegExp('[0-9]').hasMatch(mot)) {
-      return true;
+      return !complete && !_siteOuFichier.hasMatch(mot.toLowerCase());
     }
     final bas = mot.toLowerCase();
     if (_intitules.contains(bas) ||
         bas.split('-').every((p) => p.isEmpty || estMotNeutre(p))) {
       return false;
     }
-    if (avantArobase) return true;
+    // « jdurand⏎@… » : un mot en minuscules, introduit ou seul sur sa ligne.
+    // Au milieu d'une phrase ou d'une adresse postale (« rue des Lilas⏎@… »),
+    // l'absorber ôterait à l'entité voisine son empan.
+    if (avantArobase) return mot == bas && (introduite || seuleSurSaLigne);
     if (finitPar) {
       // « : zelvina.⏎martin@… » : la suite est un seul mot avant « @ ».
-      final locale = apres.split('@').first;
-      return _prenomsSansAccent.contains(bas) ||
-          introduite && !locale.contains('.');
+      return !complete &&
+          (_prenomsSansAccent.contains(bas) ||
+              introduite && !locale.contains('.'));
     }
     final tete = apres.split(RegExp('[.@_-]')).first.toLowerCase();
     return tete.isNotEmpty && _prenomsSansAccent.contains('$bas$tete');

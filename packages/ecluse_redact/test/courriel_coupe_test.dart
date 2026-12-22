@@ -48,6 +48,11 @@ void main() {
       '« @ » isolé': 'rendez-vous @\nLure.',
       'identifiant de réseau social': 'suivez-nous\n@ecluse_demo',
       'adresse web après une phrase': 'voir notre site.\nwww.exemple.fr',
+      'site puis adresse': 'www.exemple.fr\njean.martin@exemple.fr',
+      'fichier puis adresse': 'bilan.pdf\njean.martin@exemple.fr',
+      'numéro puis adresse': 'Paris Cedex 06\nhugo.roux@exemple.org',
+      'téléphone puis adresse': '03.81.00.00.00\njean.martin@exemple.fr',
+      'prénom en fin de phrase': 'Appeler Marie.\njean.martin@exemple.fr',
     };
     for (final MapEntry(key: nom, value: texte) in temoins.entries) {
       test(nom, () {
