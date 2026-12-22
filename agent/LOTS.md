@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-896, P2-895, P2-905, P2-874, P2-863, P2-912
+LOT : P2-905, P2-874, P2-912, P2-863
+NOTE DU PILOTE (décision 251) : P2-895 et P2-896 sont fusionnées. Dans P2-905, corriger aussi `packages/ecluse_demo/DOCUMENT-SCANNE.md` § 1 : une image dans un `.docx` ou un `.odt` est maintenant signalée.
 NOTE DU PILOTE (décision 250) : tes scripts temporaires vont hors du dépôt. N'efface jamais un dossier versionné pour ranger ; avant chaque push, `git diff --name-status origin/main...HEAD` ne doit montrer aucun « D » que la fiche ne prévoit pas.
 NOTE DU PILOTE (décision 249) : P2-912 ajoutée ; `bench/ETAT.md` est autorisé pour cette tâche.
 NOTE DU PILOTE (décision 247) : P2-874 est débloquée : P2-845 est fusionnée, P2-846 est reportée.
@@ -40,7 +41,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-885, P2-897, P2-911, P2-903, P2-867
+LOT : P2-913, P2-911, P2-916, P2-903, P2-885, P2-867
+NOTE DU PILOTE (décision 251) : P2-897 est fusionnée. #1398 est fermée : P2-913 d'abord, EN PREMIER.
 NOTE DU PILOTE (décision 250) : tes scripts temporaires vont hors du dépôt. N'efface jamais un dossier versionné pour ranger ; avant chaque push, `git diff --name-status origin/main...HEAD` ne doit montrer aucun « D » que la fiche ne prévoit pas.
 NOTE DU PILOTE (décision 249) : REPRISE EN PREMIER de la PR #1398 (P2-885) sur sa branche, premier verdict bloquant. Lis « P2-885, reprise » en bas de QUEUE.md.
 NOTE DU PILOTE (décision 248) : P2-911 ajoutée ; le détecteur d'adresses est autorisé.
@@ -59,7 +61,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-910, P2-909, P2-907
+LOT : P2-917, P2-907, P2-909
+NOTE DU PILOTE (décision 251) : P2-910 est fusionnée. P2-917 et P2-907 dans le même détecteur, une PR chacune.
 NOTE DU PILOTE (décision 250) : tes scripts temporaires vont hors du dépôt. N'efface jamais un dossier versionné pour ranger ; avant chaque push, `git diff --name-status origin/main...HEAD` ne doit montrer aucun « D » que la fiche ne prévoit pas.
 NOTE DU PILOTE (décision 248) : P2-892, P2-886 et P2-898 sont faites. P2-892 est un travail très utile : P2-910 refait la même chose pour les autres types.
 NOTE DU PILOTE (décision 247) : P2-881 et P2-882 sont faites. P2-892 EN PREMIER : elle conditionne la mesure du NER.
@@ -75,7 +78,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-902, P2-877, P2-901, P2-878, P2-879, P2-908, P2-873
+LOT : P2-902, P2-919, P2-901, P2-914, P2-878, P2-879
+NOTE DU PILOTE (décision 251) : P2-877 est fusionnée après arbitrage (P2-914 réduit le coût) ; P2-908 : pas de règle pour l'instant ; P2-873 devient P2-919.
 NOTE DU PILOTE (décision 250) : tes scripts temporaires vont hors du dépôt. N'efface jamais un dossier versionné pour ranger ; avant chaque push, `git diff --name-status origin/main...HEAD` ne doit montrer aucun « D » que la fiche ne prévoit pas.
 NOTE DU PILOTE (décision 248) : P2-908 ajoutée, une mesure.
 NOTE DU PILOTE (décision 247) : P2-845 est fusionnée après arbitrage : aucun caractère moins masqué, mais des masquages à tort à réduire (P2-902).
@@ -88,7 +92,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-906, P2-904, P2-862, P2-893, P2-864
+LOT : P2-906, P2-904, P2-862, P2-915, P2-918, P2-864
+NOTE DU PILOTE (décision 251) : REPRISE EN PREMIER de la PR #1412 (P2-906), voir « P2-906, reprise » en bas de QUEUE.md : le choix A est pris.
 NOTE DU PILOTE (décision 250) : le critère du NER est tranché par le mainteneur ; la fiche P2-893 est complétée en conséquence.
 NOTE DU PILOTE (décision 250) : tes scripts temporaires vont hors du dépôt. N'efface jamais un dossier versionné pour ranger ; avant chaque push, `git diff --name-status origin/main...HEAD` ne doit montrer aucun « D » que la fiche ne prévoit pas.
 NOTE DU PILOTE (décision 248) : le corpus `bench/generate_corpus_decision_ner.py` est réservé à la décision sur le NER. Ne l'utilise ni pour écrire ni pour régler un détecteur.

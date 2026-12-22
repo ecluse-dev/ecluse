@@ -2819,3 +2819,10 @@ restent révisables par le mainteneur.
     5. **Vitesse** : au plus 2 s au 95e centile pour 1 000 mots, sur le PC du mainteneur.
 
     Les conditions B, D et F de P2-01 (identifiants à clé, positions exactes, licences) restent. Pour toutes les tâches : un agent n'efface aucun fichier que sa fiche ne prévoit pas (#1398 avait supprimé six outils, rétablis avant fusion).
+
+251. **22 décembre, 14 h 05 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-877 (#1403), P2-893 (#1413), P2-897 (#1411) ; P2-873, P2-895, P2-908 et P2-910 entrent avec cette décision.
+    1. **P2-877** : verdict « à arbitrer », aucune régression. Coût accepté : un mot en « é » à capitale derrière un prénom rare est souvent masqué à tort ; réduit par P2-914.
+    2. **P2-906** (#1412) : choix A, « Centre hospitalier de Saint-Malo » se masque. Premier verdict bloquant sur l'espace insécable ; la reprise pose la règle générale : l'union de deux lectures ne découvre jamais un caractère.
+    3. **P2-885** (#1398) fermée, second verdict bloquant. La sonde a trouvé la cause, un défaut de `main` : une adresse en minuscules avale le début du courriel voisin. P2-913 passe devant.
+    4. **Second corpus indépendant** (P2-910) : téléphones et IBAN 0 % en clair ; 11,6 % au total en écritures ordinaires, surtout des établissements ; 28,0 % en écritures rares. Même réserve que P2-892, et il est réservé lui aussi.
+    5. **P2-908** : pas de règle sur le second mot en minuscules pour l'instant. La seule qui tienne ne ferme que la moitié des cas ; à revoir après le verdict sur le NER.

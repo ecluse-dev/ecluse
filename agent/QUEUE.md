@@ -940,11 +940,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-870 | code | Dossier `example/` exécuté et testé pour `ecluse_ingest` : lire un fichier texte synthétique, traiter le refus (T5 de `agent/specs/P2-833.md`, moitié `ingest`) (décision 240) | — | fusionnée |
 | P2-871 | mesure | Fichiers enregistrés par LibreOffice (`.docx`, `.xlsx`, `.odt`, `.ods`, `.pdf`), non essayés par P2-832 § 4 : lecture, avertissements et masquage comparés aux mêmes contenus fabriqués par script (décision 240) | — | fusionnée |
 | P2-872 | doc | Champ `repository:` dans les `pubspec.yaml` des paquets à publier qui ne l'ont pas (T3 de `agent/specs/P2-833.md`, moitié `repository` ; `agent/specs/P2-840.md`) (décision 240) | — | fusionnée |
-| P2-873 | mesure | En-têtes de tableau voisins de « Nom » (« Patient », « Résident », « Agent », « Salarié », « Nom de naissance », « Nom usuel », « Bénéficiaire ») : nom masqué dans la colonne, puis rattrapé plus loin dans le texte ? (décision 240) | P2-845 | à faire |
+| P2-873 | mesure | En-têtes de tableau voisins de « Nom » (« Patient », « Résident », « Agent », « Salarié », « Nom de naissance », « Nom usuel », « Bénéficiaire ») : nom masqué dans la colonne, puis rattrapé plus loin dans le texte ? (décision 240) | P2-845 | fusionnée |
 | P2-874 | doc | LIMITES.md après P2-845 et P2-846 : retirer ou corriger les limites levées, chiffres de `main` rejoués (décision 240) | P2-845 | PR ouverte |
 | P2-875 | code | `.odt` : le texte supprimé en suivi des modifications et les commentaires ne sont plus lus, et leur présence est signalée ; aujourd'hui un paragraphe supprimé part au LLM sans avertissement (`agent/specs/P2-871.md` § 3.1 et 3.3) (décision 242) | — | fusionnée |
 | P2-876 | code | Agent gratuit, essai sur du code : `.xlsx` : un `docProps/custom.xml` sans propriété, ajouté par LibreOffice, ne déclenche plus « parties non lues » (`agent/specs/P2-871.md` § 3.4) (décision 242) | — | fusionnée |
-| P2-877 | code | Un patronyme finissant par « é », « és », « ée » ou « ées » après un prénom hors de la liste écrite est masqué : « Solène Dupré attend. » sort en clair (fiche C de `agent/specs/P2-847.md` § 5) (décision 242) | — | PR ouverte |
+| P2-877 | code | Un patronyme finissant par « é », « és », « ée » ou « ées » après un prénom hors de la liste écrite est masqué : « Solène Dupré attend. » sort en clair (fiche C de `agent/specs/P2-847.md` § 5) (décision 242) | — | fusionnée |
 | P2-878 | code | « ALLARD Solène » : nom en capitales suivi d'un prénom hors de la liste écrite, masqué (300 / 300 en clair ; fiche B de `agent/specs/P2-847.md` § 5) (décision 242) | P2-877 | à faire |
 | P2-879 | code | Une paire « Prénom Nom » masquée grâce à l'INSEE établit son patronyme pour le rattrapage (299 / 300 en clair ; fiche A de `agent/specs/P2-847.md` § 5) (décision 242) | P2-845, P2-877 | à faire |
 | P2-880 | spec | Adresse coupée par une fin de ligne à l'intérieur de la voie ou entre le code postal et la commune : options, règle proposée, sur-masquage mesuré de chacune (`agent/specs/P2-871.md` § 3.2) (décision 242) | — | à faire |
@@ -952,19 +952,19 @@ tâches copiées ici sont prises par l'agent.
 | P2-882 | mesure | Donnée coupée par une fin de ligne dans un PDF (nom, NIR, téléphone, IBAN, courriel, date de naissance, établissement) : part restée en clair par type et par endroit de la coupure (décision 242) | — | fusionnée |
 | P2-883 | doc | LIMITES.md : trois constats du 22 décembre (listes de nombres dictés masquées à tort, prénoms hors de la liste écrite, adresse coupée par une fin de ligne) (décision 242) | — | fusionnée |
 | P2-884 | mesure | « Allard Solène » en casse de titre, prénom hors de la liste écrite (300 / 300 en clair) : coût en masquages à tort d'une règle qui le masquerait, avant toute fiche `code` (`agent/specs/P2-847.md` § 5, fiche B) (décision 242) | — | fusionnée |
-| P2-885 | code | Une date ou un numéro lu avec « O » ou « I » majuscule ne fait plus passer le texte pour « à casse ordinaire » : le nom voisin écrit sans capitale part en clair 200 / 200 (`agent/specs/P2-860.md` § 3 et 4) (décision 243) | — | à faire |
+| P2-885 | code | Une date ou un numéro lu avec « O » ou « I » majuscule ne fait plus passer le texte pour « à casse ordinaire » : le nom voisin écrit sans capitale part en clair 200 / 200 (`agent/specs/P2-860.md` § 3 et 4) (décision 243) | P2-913 | à faire |
 | P2-886 | mesure | « vu par mme vasperlac brilmon » : le second mot du nom reste en clair (vu par P2-860 § 5) ; taux par civilité et par nombre de mots, dans un texte tout en minuscules (décision 243) | — | fusionnée |
-| P2-887 | doc | Agent gratuit : commentaires `///` des membres publics sans documentation de `ecluse_core` (constructeurs, getters, méthodes ; `agent/specs/P2-841.md`), sans changer une ligne de code (décision 243) | — | à faire |
+| P2-887 | doc | Agent gratuit : commentaires `///` des membres publics sans documentation de `ecluse_core` (constructeurs, getters, méthodes ; `agent/specs/P2-841.md`), sans changer une ligne de code (décision 243) | — | PR ouverte |
 | P2-888 | mesure | Agent gratuit : liens relatifs et ancres cassés dans les fichiers `.md` du dépôt, liste avec fichier et ligne ; rien n'est corrigé (décision 243) | — | à faire |
 | P2-889 | code | NER local, étape 1 : script de mesure prêt à lancer pour P2-625 (`bench/ner_ouverts/`, GLiNER2-PII et OpenAI Privacy Filter), testé sans réseau avec un faux modèle ; aucune intégration (décision 244) | — | fusionnée |
 | P2-890 | spec | NER local, étape 1 : fiches des candidats de 2026 (licence des poids et des données, français, taille, ONNX) contre les conditions STOP de `agent/specs/P2-01.md` § 5, et voies d'exécution depuis Dart (décision 244) | — | fusionnée |
 | P2-891 | mesure | NER local, étape 1 : référence à battre rejouée sur `main` (`Ecluse.redact`, trois corpus flous) et plafond du gain qu'un NER parfait pourrait apporter (décision 244) | — | fusionnée |
 | P2-892 | mesure | NER local, étape 1 : corpus de décision indépendant, où `Ecluse.redact` laisse encore passer des noms et des adresses ; figé avant toute mesure d'un modèle (T1 de `agent/specs/P2-890.md`) (décision 245) | — | fusionnée |
-| P2-893 | code | NER local, étape 1 : ajouter `E3-JSI/gliner-multi-pii-domains-v1` à `bench/ner_ouverts/`, et y brancher le corpus de P2-892 (T3 de `agent/specs/P2-890.md`) (décision 245) | P2-889, P2-892 | PR ouverte |
+| P2-893 | code | NER local, étape 1 : ajouter `E3-JSI/gliner-multi-pii-domains-v1` à `bench/ner_ouverts/`, et y brancher le corpus de P2-892 (T3 de `agent/specs/P2-890.md`) (décision 245) | P2-889, P2-892 | fusionnée |
 | P2-894 | code | E-mail dicté sans ponctuation : 48,2 % des caractères en clair, 0 / 80 trouvé (fiche 1 du § 5 de `agent/specs/P2-856.md`) (décision 245) | — | à faire |
-| P2-895 | mesure | Texte sorti d'un OCR : taux en clair des formes montrées par `packages/ecluse_demo/DOCUMENT-SCANNE.md` § 2 (téléphone sans libellé connu, code postal avec « O », SIRET coupé, NIR avec « S », « Mrne ») (décision 245) | — | à faire |
+| P2-895 | mesure | Texte sorti d'un OCR : taux en clair des formes montrées par `packages/ecluse_demo/DOCUMENT-SCANNE.md` § 2 (téléphone sans libellé connu, code postal avec « O », SIRET coupé, NIR avec « S », « Mrne ») (décision 245) | — | fusionnée |
 | P2-896 | code | Démo : le message des parties non lues cite aussi le suivi des modifications ; `LIMITES.md` dit ce qui n'est pas lu dans un `.odt` et un `.docx` depuis P2-875 (décision 245) | — | fusionnée |
-| P2-897 | code | `.odt` : une image incluse en base64 (`office:binary-data`) est lue comme du texte et part au LLM ; ne plus la lire (vu par P2-866, #1394) (décision 246) | — | PR ouverte |
+| P2-897 | code | `.odt` : une image incluse en base64 (`office:binary-data`) est lue comme du texte et part au LLM ; ne plus la lire (vu par P2-866, #1394) (décision 246) | — | fusionnée |
 | P2-898 | code | Tests des exemples `ecluse_ingest` et `ecluse_redact` : délai de 30 s dépassé une fois en CI ; délai de deux minutes pour ces deux tests seulement (décision 246) | — | fusionnée |
 | P2-899 | code | « Nom : Marchetti » seul sur sa ligne, sans « Prénom : » à côté, sort en clair ; masquer le nom derrière « Nom : », « Nom de famille : », « Patronyme : » (`agent/specs/P2-891.md` § 6) (décision 247) | — | à faire |
 | P2-900 | code | « Avis du Prof. Marchetti » et « transmis à J. Marchetti » : nom en clair derrière « Prof. » et derrière une initiale (10 / 10 chacun, `agent/specs/P2-891.md` § 4) (décision 247) | P2-899 | à faire |
@@ -975,11 +975,18 @@ tâches copiées ici sont prises par l'agent.
 | P2-905 | doc | LIMITES.md : formes de noms encore en clair (`agent/specs/P2-891.md` § 4), données coupées par une fin de ligne (`agent/specs/P2-882.md`), « Allard Solène » en casse de titre non corrigé et pourquoi (`agent/specs/P2-884.md`) (décision 247) | — | à faire |
 | P2-906 | code | « Centre hospitalier de Vesoul » (C majuscule, h minuscule, graphie courante) et « Centre hospitalier universitaire de X » sortent en clair, 200 / 200 ; masquer (fiches A et B du § 6 de `agent/specs/P2-882.md`) (décision 247) | — | à faire |
 | P2-907 | code | Date de naissance coupée entre « né » et « le » par une fin de ligne : 200 / 200 en clair (fiche E du § 6 de `agent/specs/P2-882.md`) (décision 247) | — | à faire |
-| P2-908 | mesure | Texte tout en minuscules, civilité suivie d'un prénom inconnu ou de deux mots de nom : coût en masquages à tort d'un second mot masqué, avant toute fiche `code` (`agent/specs/P2-886.md` § 3) (décision 248) | — | à faire |
+| P2-908 | mesure | Texte tout en minuscules, civilité suivie d'un prénom inconnu ou de deux mots de nom : coût en masquages à tort d'un second mot masqué, avant toute fiche `code` (`agent/specs/P2-886.md` § 3) (décision 248) | — | fusionnée |
 | P2-909 | doc | README et `bench/ARTICLE.md` : dire à côté des bons chiffres que, sur un corpus écrit sans connaître les détecteurs, un tiers des caractères de noms et d'adresses passe encore (`agent/specs/P2-892.md`) (décision 248) | P2-892 | à faire |
-| P2-910 | mesure | Second corpus indépendant, pour les autres types : établissement, téléphone, courriel, date de naissance, NIR, IBAN ; même méthode que P2-892 (décision 248) | P2-892 | à faire |
+| P2-910 | mesure | Second corpus indépendant, pour les autres types : établissement, téléphone, courriel, date de naissance, NIR, IBAN ; même méthode que P2-892 (décision 248) | P2-892 | fusionnée |
 | P2-911 | code | Adresses en clair : « 87, rue X à Ville », lieu-dit ou hameau, « résidence …, bât. C » (17,2 à 17,3 % des caractères d'adresse sur le corpus de P2-892) (décision 248) | — | à faire |
 | P2-912 | doc | `bench/ETAT.md` remis à jour : rejeu complet de `bench/etat.sh` sur `main`, chaque chiffre périmé corrigé avec la tâche qui l'explique (décision 249) | — | à faire |
+| P2-913 | code | Une adresse en minuscules avale le début du courriel ou du téléphone qui la suit : « habite 12 rue des lilas 25000 besançon a.b@exemple.fr » laisse le nom du courriel en clair, 200 / 200 sur `main` (sonde de #1398) (décision 251) | — | à faire |
+| P2-914 | code | Suite de P2-877 : « Née », « Né », « Âgée », « Âgé » et les participes courants du soin et du dossier ne sont plus pris pour un patronyme derrière un prénom rare (« Solène Née le… », sonde de #1403) (décision 251) | P2-877 | à faire |
+| P2-915 | code | Mesure des NER : choix du seuil selon la décision 250 (au plus 1 % des témoins touchés, puis fuite la plus basse), conditions « tenu / non tenu », fuite par forme de nom (décision 251) | P2-893 | à faire |
+| P2-916 | code | Texte sorti d'un OCR : NIR lu avec « S » pour 5 (200 / 200 en clair) et « Mrne » pour « Mme » (200 / 200) (fiches A et B de `agent/specs/P2-895.md`) (décision 251) | — | à faire |
+| P2-917 | code | « Sa date de naissance est le 12/03/1950 » sort en clair (10 / 10, `agent/specs/P2-910.md`) (décision 251) | — | à faire |
+| P2-918 | code | Établissements ordinaires en clair : « maison de santé de X », « résidence autonomie X », « CCAS de X », puis « C.H. de X » et « Ehpad de X » (`agent/specs/P2-910.md`) (décision 251) | P2-906 | à faire |
+| P2-919 | code | Colonnes « Patient », « Résident », « Agent », « Salarié », « Nom usuel », « Bénéficiaire » lues comme des colonnes de noms : 79 à 88 patronymes sur 100 en clair (`agent/specs/P2-873.md`) (décision 251) | P2-902 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5855,3 +5862,39 @@ Agent C, sur la branche de #1398. Premier verdict bloquant de la sonde : `Signé
 ### P2-912 (décision 249)
 
 Agent A. Fichier autorisé : `bench/ETAT.md` (exception à la règle « tenu par le pilote »). Lancer `bash bench/etat.sh > etat.log` une fois (environ 25 minutes), comparer section par section, corriger les chiffres et citer la tâche en cause quand elle se retrouve, sinon l'écrire. Ajouter une section courte pour le corpus de P2-892, avec sa réserve. Ne pas réécrire l'historique. **Fini quand** : aucun chiffre du fichier ne contredit le journal ; le nombre d'écarts trouvés et corrigés est dans la PR.
+
+### P2-906, reprise (décision 251)
+
+Agent F, sur la branche de #1412, **en premier**.
+
+- **Décision demandée** : choix A. Retirer la ligne « Centre hospitalier de Saint-Malo. » de `packages/ecluse_redact/test/surmasquages_courants_test.dart`, et elle seule : c'est un établissement, à masquer comme « Centre Hospitalier de Saint-Malo ».
+- **Verdict bloquant de la sonde** (1er) : 94 cas où un patronyme masqué sur la base sort en clair, tous avec une espace insécable à cheval sur la fin du nom lu. Cause désignée : `unionAdditive` abandonne un NOM quand les deux lectures diffèrent. Corriger là : **un caractère couvert par l'une des deux lectures reste couvert dans l'union**. Le tester comme une propriété, sur des phrases composées au hasard (graine fixe), pas seulement sur les 94 cas.
+- La fiche B (mot-clé puis fin de ligne) devient une tâche à part si elle retarde celle-ci.
+
+### P2-913 (décision 251)
+
+Agent C, **en premier** : défaut de `main`, indépendant de l'OCR. Chemin `Ecluse.redact`, 200 cas par forme, graine 42 ; restauration exacte ; garde de couverture à 0 document moins masqué ; témoins en familles d'au moins 40, au plus 10 % de masquages à tort nouveaux, sinon la variante la plus étroite et le reste chiffré. Les corpus `generate_corpus_decision_*.py` sont réservés : ne pas s'en servir. Passe par la sonde. Fichiers : le détecteur d'adresses, ou la résolution des chevauchements si la cause est là ; le dire avant de corriger. **Fini quand** : courriel, téléphone, NIR et IBAN placés juste après une adresse ou un établissement en minuscules restent couverts en entier, 0 / 200 chacun, et l'adresse aussi. P2-885 se refait ensuite, depuis la branche de #1398.
+
+### P2-914 (décision 251)
+
+Agent E. Chemin `Ecluse.redact`, 200 cas par forme, graine 42 ; restauration exacte ; garde de couverture à 0 document moins masqué ; témoins en familles d'au moins 40, au plus 10 % de masquages à tort nouveaux, sinon la variante la plus étroite et le reste chiffré. Les corpus `generate_corpus_decision_*.py` sont réservés : ne pas s'en servir. Passe par la sonde. Une donnée ne redevient jamais visible : le mot écarté doit laisser « Solène » et le reste traités comme sur la base d'avant P2-877.
+
+### P2-915 (décision 251)
+
+Agent F, après P2-906. Fichiers autorisés : `bench/ner_ouverts/`, `bench/test_ner_ouverts.py`. Remplace le choix de seuil de P2-893 par celui de la décision 250. Les corpus de `agent/specs/P2-910.md` ne servent qu'à vérifier la condition 3 (aucun recul). **Fini quand** : testé avec un faux modèle ; le rapport se lit sans connaître le script.
+
+### P2-916 (décision 251)
+
+Agent C, après P2-913. Chemin `Ecluse.redact`, 200 cas par forme, graine 42 ; restauration exacte ; garde de couverture à 0 document moins masqué ; témoins en familles d'au moins 40, au plus 10 % de masquages à tort nouveaux, sinon la variante la plus étroite et le reste chiffré. Les corpus `generate_corpus_decision_*.py` sont réservés : ne pas s'en servir. Passe par la sonde. NIR : relire « S » comme 5 seulement si la clé est juste et la longueur exacte. Une PR par forme si l'une bloque.
+
+### P2-917 (décision 251)
+
+Agent D, avec P2-907 (même détecteur). Chemin `Ecluse.redact`, 200 cas par forme, graine 42 ; restauration exacte ; garde de couverture à 0 document moins masqué ; témoins en familles d'au moins 40, au plus 10 % de masquages à tort nouveaux, sinon la variante la plus étroite et le reste chiffré. Les corpus `generate_corpus_decision_*.py` sont réservés : ne pas s'en servir. Passe par la sonde. Essayer aussi « date de naissance » suivie de « : », « du », « le », « est fixée au ». Témoins : dates de rendez-vous, de naissance d'un projet, d'entrée.
+
+### P2-918 (décision 251)
+
+Agent F, après P2-906. Chemin `Ecluse.redact`, 200 cas par forme, graine 42 ; restauration exacte ; garde de couverture à 0 document moins masqué ; témoins en familles d'au moins 40, au plus 10 % de masquages à tort nouveaux, sinon la variante la plus étroite et le reste chiffré. Les corpus `generate_corpus_decision_*.py` sont réservés : ne pas s'en servir. Passe par la sonde. Témoins : « la maison de santé ferme », « une résidence autonomie de proximité », « le CCAS instruit la demande ».
+
+### P2-919 (décision 251)
+
+Agent E, après P2-902, **en priorité ensuite** : c'est le tableau que tout service tient. Chemin `Ecluse.redact`, 200 cas par forme, graine 42 ; restauration exacte ; garde de couverture à 0 document moins masqué ; témoins en familles d'au moins 40, au plus 10 % de masquages à tort nouveaux, sinon la variante la plus étroite et le reste chiffré. Les corpus `generate_corpus_decision_*.py` sont réservés : ne pas s'en servir. Passe par la sonde. Témoins propres : « Agent » chimique, « Patient » rempli par un numéro ou par oui / non. Mesurer les refus nouveaux de tableaux ambigus.
