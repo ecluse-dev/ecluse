@@ -198,9 +198,21 @@ IngestResult ingestOdt(List<int> bytes,
     warnings: [
       if (text.trim().isEmpty) 'empty',
       if (_hasHeaderFooterText(archive, maxEntryBytes)) 'ignored_parts',
+      if (_hasImage(archive, xml)) 'images_non_traitees',
     ],
   );
 }
+
+/// Image dans le corps : incluse (base64 comprise) ou liée.
+final RegExp _imageTag = RegExp(r'<draw:image[\s/>]');
+
+/// `true` si le document porte une image (P2-866). Elle n'est jamais lue ni
+/// masquée : on la signale. Le dossier `Pictures/` couvre aussi les images
+/// des en-têtes et pieds de page ; la miniature (`Thumbnails/`) n'en est pas.
+bool _hasImage(Archive archive, String xml) =>
+    archive.files
+        .any((f) => f.name.startsWith('Pictures/') && !f.name.endsWith('/')) ||
+    _imageTag.hasMatch(xml);
 
 const String _refusMalforme =
     'Fichier .odt refusé : contenu XML de « content.xml » malformé '
