@@ -3534,7 +3534,7 @@ ferrandou » reste en clair, 80/80 en minuscules) ou en capitales. Sur les 80 te
 ### Formes encore en clair, mesurées le 22 décembre 2026 (P2-905)
 
 Toutes les mesures de cette section passent par `Ecluse.redact` sans option, **ce que reçoit le LLM**. Elles ont été
-rejouées sur `main` à `3ae6735`, avec les mêmes nombres que les rapports cités. Ce sont des **taux de phrases
+rejouées sur `main` à `52eb414`, avec les mêmes nombres que les rapports cités. Ce sont des **taux de phrases
 construites**, choisies pour chercher des défauts : ce ne sont pas des fréquences réelles. Chaque forme tient dans un
 paragraphe, à retirer ou corriger quand la tâche citée est fusionnée et la mesure rejouée.
 
