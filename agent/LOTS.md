@@ -15,6 +15,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT B
 LOT : P2-846, P2-856, P2-858
+NOTE DU PILOTE (décision 241) : REPRISE EN PREMIER de la PR #1368 (P2-846) sur sa branche, premier verdict bloquant de la sonde (58 régressions). Lis « P2-846, reprise » en bas de QUEUE.md : deux règles à retirer, trois à resserrer.
 NOTE DU PILOTE (décision 237) : P2-826 et P2-837 sont fusionnées (#1327, #1342) ; plus aucune reprise en cours. Fais P2-846 : ne touche pas à `ecluse.dart` ni à `tableau_csv.dart` (agent E).
 NOTE DU PILOTE (décision 232) : REPRISE de la PR #1327 (P2-826) sur sa branche : verdict bloquant de la sonde (1er), `RangeError` quand le texte commence par le numéro OCR (position 0, `lastIndexOf('\n', start - 1)` avec `start` = 0 dans `_annonce`). Corriger le cas `start == 0`, ajouter les 14 cas du rapport de sonde en test, relancer le contrôle complet.
 NOTE DU PILOTE (décision 231) : un agent E travaille aussi sur la détection ; ne touche pas à `nom_minuscules_detector.dart`.
@@ -28,7 +29,7 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-865, P2-866, P2-867, P2-849, P2-860
+LOT : P2-865, P2-866, P2-867, P2-860
 NOTE DU PILOTE (décision 239) : P2-848 est fusionnée. Tu passes de la mesure à trois corrections d'ingestion ; P2-866 touche aussi la démo, autorisé pour les seuls fichiers de la fiche.
 NOTE DU PILOTE (décision 237) : P2-829 est fusionnée. Deux mesures : rien n'est corrigé.
 NOTE DU PILOTE (décision 230) : pour P2-829, lis les précisions de la décision 230 en bas de QUEUE.md ; repars de main sur une branche neuve, #1323 est fermée.
