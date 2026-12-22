@@ -2810,3 +2810,12 @@ restent révisables par le mainteneur.
     4. **Critère A du NER** : remplacement proposé au mainteneur, à trancher avant toute mesure d'un modèle.
 
 249. **22 décembre, 12 h 35 (décision du pilote, révisable par le mainteneur).** P2-885 (#1398) : premier verdict bloquant, un nom à initiale et chiffre collés redevient lisible ; reprise par l'agent C. `bench/etat.sh` rejoué par le pilote au commit `5d1df8e` : aucun échec ; la remise à jour de `bench/ETAT.md` est confiée à l'agent A (P2-912).
+
+250. **22 décembre, 13 h 19 (mainteneur). Critère GO du NER local**, fixé avant toute mesure d'un modèle. Il remplace la condition A de `agent/specs/P2-01.md` § 4 et confirme les autres seuils de P2-87. Les cinq conditions sont requises ; une seule non tenue vaut STOP pour le modèle.
+    1. **Gain** : sur le corpus de décision (P2-892, graine 42), Écluse avec le NER laisse en clair au plus la moitié des caractères sensibles qu'Écluse seule y laisse. La référence d'Écluse seule est rejouée le jour de la mesure.
+    2. **Masquages à tort** : au plus **1 %** des documents témoins avec une détection, sur le témoin de P2-892 et sur le témoin flou. Le pilote proposait 5 % ; le mainteneur garde 1 %.
+    3. **Aucun recul** : aucune forme de nom ou d'adresse ne fuit davantage avec le NER que sans.
+    4. **Taille** : au plus 300 Mo sur disque, modèle quantifié.
+    5. **Vitesse** : au plus 2 s au 95e centile pour 1 000 mots, sur le PC du mainteneur.
+
+    Les conditions B, D et F de P2-01 (identifiants à clé, positions exactes, licences) restent. Pour toutes les tâches : un agent n'efface aucun fichier que sa fiche ne prévoit pas (#1398 avait supprimé six outils, rétablis avant fusion).
