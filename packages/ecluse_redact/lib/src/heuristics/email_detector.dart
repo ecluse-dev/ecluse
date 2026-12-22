@@ -1,5 +1,8 @@
 import 'package:ecluse_core/ecluse_core.dart';
 
+import 'french_first_names.dart';
+import 'mots_neutres.dart';
+
 /// Détecteur heuristique d'adresses email — **v0 de démonstration**.
 ///
 /// Motif standard `local@domaine.tld`. Une adresse email bien formée est un
@@ -19,6 +22,12 @@ import 'package:ecluse_core/ecluse_core.dart';
 /// « arobase » écrit en clair (`jean at example.fr`) n'est volontairement
 /// **pas** détecté : trop de texte courant ressemble à ce motif (voir
 /// `LIMITES.md`).
+///
+/// **Adresse coupée par une fin de ligne (P2-904).** Le texte lu d'un PDF coupe
+/// une adresse n'importe où (`agent/specs/P2-882.md`). De part et d'autre de
+/// chaque fin de ligne, les deux fragments sont recollés pour la seule lecture ;
+/// l'entité couvre l'adresse dans le texte d'origine, fin de ligne comprise,
+/// qui revient donc à la restauration. Voir [_coupureAdmise].
 final class EmailDetector implements EntityDetector {
   const EmailDetector();
 
@@ -42,6 +51,52 @@ final class EmailDetector implements EntityDetector {
     '[A-Za-z0-9_%+-][A-Za-z0-9._%+-]{0,63}$_at(?:$_label\\.)+[A-Za-z]{2,}',
   );
 
+  /// Extensions reconnues derrière une coupure. Liste FERMÉE : sans elle,
+  /// « x@exemple.⏎Merci » deviendrait une adresse en « .Merci ». Une adresse
+  /// coupée dont l'extension est absente d'ici n'est pas recollée.
+  static const Set<String> _extensions = {
+    'fr', 'com', 'net', 'org', 'eu', 'info', 'io', 'dev', 'be', 'ch', 'lu', //
+    'ca', 'de', 'es', 'it', 'uk', 'biz', 'pro', 're', 'gp', 'mq', 'gf', 'yt',
+    'nc', 'pf', 'health',
+  };
+
+  /// Intitulés que [estMotNeutre] ne connaît pas forcément et qui précèdent une
+  /// adresse sans en faire partie.
+  static const Set<String> _intitules = {
+    'courriel', 'mail', 'email', 'e-mail', 'mel', 'adresse', 'contact', //
+  };
+
+  /// Prénoms connus, sans accent : une adresse s'écrit « elodie.martin ».
+  static final Set<String> _prenomsSansAccent = {
+    for (final p in frenchFirstNames)
+      p
+          .toLowerCase()
+          .replaceAll(RegExp('[éèêë]'), 'e')
+          .replaceAll(RegExp('[àâä]'), 'a')
+          .replaceAll(RegExp('[îï]'), 'i')
+          .replaceAll(RegExp('[ôö]'), 'o')
+          .replaceAll(RegExp('[ùûü]'), 'u')
+          .replaceAll('ç', 'c'),
+  };
+
+  /// Ce qui introduit une adresse, juste avant elle (même ligne ou
+  /// précédente) : « : », une parenthèse, un chevron, un guillemet, « à »,
+  /// « est », « sur ».
+  static final RegExp _introducteur =
+      RegExp(r'(?:[:(<«"]|(?:^|\s)(?:à|a|est|sur))\s*$');
+
+  static final RegExp _caractereDAdresse = RegExp(r'[A-Za-z0-9._%+@-]');
+  static final RegExp _fragmentInitial = RegExp(r'[A-Za-z0-9._%+@-]+');
+  static final RegExp _lettre = RegExp(r'\p{L}', unicode: true);
+  static final RegExp _blancDeLigne = RegExp(r'[ \t\r\u00A0\u202F]');
+
+  /// Longueur maximale d'un fragment lu de chaque côté (RFC 5321) : le coût
+  /// reste linéaire en la taille du texte.
+  static const int _fragmentMax = 254;
+
+  /// Nombre maximal de fins de ligne dans une même adresse (colonne étroite).
+  static const int _coupuresMax = 3;
+
   @override
   List<DetectedEntity> detect(String text) {
     final results = <DetectedEntity>[];
@@ -57,6 +112,206 @@ final class EmailDetector implements EntityDetector {
         ),
       );
     }
-    return results;
+    if (!text.contains('\n') || !text.contains('@')) return results;
+    final coupees = _coupees(text);
+    return coupees.isEmpty ? results : _reunir(text, results, coupees);
+  }
+
+  /// Ajoute les adresses recollées : ce qui était lu avant et les touche est
+  /// absorbé, jamais raccourci. [lues] et [coupees] sont triées et sans
+  /// chevauchement : un seul passage.
+  static List<DetectedEntity> _reunir(
+      String text, List<DetectedEntity> lues, List<(int, int)> coupees) {
+    final sortie = <DetectedEntity>[];
+    var i = 0;
+    for (final (debut, fin) in coupees) {
+      while (i < lues.length && lues[i].end <= debut) {
+        sortie.add(lues[i++]);
+      }
+      var d = debut;
+      var f = fin;
+      while (i < lues.length && lues[i].start < fin) {
+        if (lues[i].start < d) d = lues[i].start;
+        if (lues[i].end > f) f = lues[i].end;
+        i++;
+      }
+      // Une lecture absorbée par l'adresse précédente l'a prolongée.
+      if (sortie.isNotEmpty && sortie.last.end > d) {
+        d = sortie.removeLast().start;
+      }
+      sortie.add(DetectedEntity(
+        type: EntityType.email,
+        start: d,
+        end: f,
+        value: text.substring(d, f),
+        confidence: 0.8,
+      ));
+    }
+    return sortie..addAll(lues.skip(i));
+  }
+
+  /// Fragment qui finit la ligne avant [finDeLigne], ou `null`.
+  static (int, int)? _avant(String text, int finDeLigne) {
+    var fin = finDeLigne;
+    while (fin > 0 && _blancDeLigne.hasMatch(text[fin - 1])) {
+      fin--;
+    }
+    var debut = fin;
+    while (debut > 0 &&
+        fin - debut < _fragmentMax &&
+        _caractereDAdresse.hasMatch(text[debut - 1])) {
+      debut--;
+    }
+    if (debut == fin) return null;
+    // Un fragment collé à une lettre accentuée est un bout de mot français.
+    if (debut > 0 && _lettre.hasMatch(text[debut - 1])) return null;
+    return (debut, fin);
+  }
+
+  /// Fragment qui ouvre la ligne après la fin de ligne en [finDeLigne].
+  static (int, int)? _apres(String text, int finDeLigne) {
+    var debut = finDeLigne + 1;
+    while (debut < text.length && _blancDeLigne.hasMatch(text[debut])) {
+      debut++;
+    }
+    final m = _fragmentInitial.matchAsPrefix(text, debut);
+    if (m == null || m.end - debut > _fragmentMax) return null;
+    if (m.end < text.length && _lettre.hasMatch(text[m.end])) return null;
+    return (debut, m.end);
+  }
+
+  /// Empans (dans [text]) des adresses à cheval sur une ou plusieurs fins de
+  /// ligne.
+  static List<(int, int)> _coupees(String text) {
+    final trouvees = <(int, int)>[];
+    var n = text.indexOf('\n');
+    while (n >= 0) {
+      final gauche = _avant(text, n);
+      if (gauche != null) {
+        final morceaux = [gauche];
+        var coupure = n;
+        while (morceaux.length <= _coupuresMax) {
+          final droite = _apres(text, coupure);
+          if (droite == null) break;
+          morceaux.add(droite);
+          trouvees.addAll(_dansLeRecollage(text, morceaux));
+          // La chaîne ne continue que si ce fragment occupe toute sa ligne.
+          var k = droite.$2;
+          while (k < text.length && _blancDeLigne.hasMatch(text[k])) {
+            k++;
+          }
+          if (k >= text.length || text[k] != '\n') break;
+          coupure = k;
+        }
+      }
+      n = text.indexOf('\n', n + 1);
+    }
+    // Au même début, la plus longue d'abord ; puis jamais de chevauchement.
+    trouvees.sort((a, b) => a.$1 != b.$1 ? a.$1 - b.$1 : b.$2 - a.$2);
+    final gardees = <(int, int)>[];
+    for (final t in trouvees) {
+      if (gardees.isEmpty || t.$1 >= gardees.last.$2) gardees.add(t);
+    }
+    return gardees;
+  }
+
+  static Iterable<(int, int)> _dansLeRecollage(
+    String text,
+    List<(int, int)> morceaux,
+  ) sync* {
+    final recolle = StringBuffer();
+    final bornes = <int>[]; // position de chaque coupure dans le recollage
+    for (final (d, f) in morceaux) {
+      if (recolle.isNotEmpty) bornes.add(recolle.length);
+      recolle.write(text.substring(d, f));
+    }
+    final ligne = recolle.toString();
+    if (!ligne.contains('@')) return;
+    int origine(int i) {
+      var reste = i;
+      for (final (d, f) in morceaux) {
+        if (reste < f - d) return d + reste;
+        reste -= f - d;
+      }
+      return morceaux.last.$2;
+    }
+
+    for (final m in _pattern.allMatches(ligne)) {
+      final dedans = [
+        for (final b in bornes)
+          if (b > m.start && b < m.end) b,
+      ];
+      if (dedans.isEmpty) continue;
+      final brut = m.group(0)!;
+      if (!_extensions.contains(brut.split('.').last.toLowerCase())) continue;
+      var admise = true;
+      final debutAdresse = origine(m.start);
+      final introduite = _introducteur.hasMatch(text.substring(
+          debutAdresse > 16 ? debutAdresse - 16 : 0, debutAdresse));
+      var precedente = m.start;
+      for (var i = 0; i < dedans.length && admise; i++) {
+        final suivante = i + 1 < dedans.length ? dedans[i + 1] : m.end;
+        admise = _coupureAdmise(
+          ligne.substring(m.start, dedans[i]),
+          ligne.substring(precedente, dedans[i]),
+          ligne.substring(dedans[i], suivante),
+          introduite: introduite,
+        );
+        precedente = dedans[i];
+      }
+      if (admise) yield (origine(m.start), origine(m.end - 1) + 1);
+    }
+  }
+
+  /// La fin de ligne entre [avant] (dernière ligne de la partie gauche :
+  /// [dernier]) et [apres] peut-elle être à l'intérieur d'une adresse ?
+  ///  - coupure dans le domaine (« @ » déjà vu) : admise, sauf si ce qui
+  ///    précède est déjà une adresse complète ; il faut alors une suite
+  ///    « .xx » ou les lettres qui manquent à « .com » ;
+  ///  - coupure dans la partie locale : admise si la suite commence par un
+  ///    point, ou si le fragment de gauche a une forme d'adresse (point,
+  ///    chiffre, « _ », trait d'union final) ;
+  ///  - un mot seul n'est recollé que s'il n'est ni un intitulé ni un mot
+  ///    neutre, et si la suite commence par « @ », ou s'il est suivi d'un
+  ///    point et qu'il est un prénom (ou que l'adresse est [introduite] et la
+  ///    suite un seul mot), ou si, collé à la suite, il forme un prénom (« jea » +
+  ///    « n.martin »). Sinon « service⏎jean.martin@… » aspirerait le mot de la
+  ///    ligne au-dessus. Coût : une partie locale sans point, ou un prénom hors
+  ///    liste, coupés au milieu d'un mot, laissent leur début en clair.
+  static bool _coupureAdmise(String avant, String dernier, String apres,
+      {required bool introduite}) {
+    if (avant.contains('@')) {
+      final complete = _pattern.matchAsPrefix(avant);
+      if (complete == null || complete.end != avant.length) return true;
+      final ext = avant.split('.').last.toLowerCase();
+      if (!_extensions.contains(ext)) return true;
+      if (apres.startsWith('.')) return true;
+      return ext == 'co' && apres == 'm';
+    }
+    if (apres.startsWith('.')) return true;
+    final finitPar = dernier.endsWith('.');
+    final mot = finitPar ? dernier.substring(0, dernier.length - 1) : dernier;
+    if (mot.isEmpty) return true;
+    final avantArobase = apres.startsWith('@');
+    if (mot.contains('.') ||
+        mot.contains('_') ||
+        (mot.endsWith('-') && !avantArobase) ||
+        RegExp('[0-9]').hasMatch(mot)) {
+      return true;
+    }
+    final bas = mot.toLowerCase();
+    if (_intitules.contains(bas) ||
+        bas.split('-').every((p) => p.isEmpty || estMotNeutre(p))) {
+      return false;
+    }
+    if (avantArobase) return true;
+    if (finitPar) {
+      // « : zelvina.⏎martin@… » : la suite est un seul mot avant « @ ».
+      final locale = apres.split('@').first;
+      return _prenomsSansAccent.contains(bas) ||
+          introduite && !locale.contains('.');
+    }
+    final tete = apres.split(RegExp('[.@_-]')).first.toLowerCase();
+    return tete.isNotEmpty && _prenomsSansAccent.contains('$bas$tete');
   }
 }
