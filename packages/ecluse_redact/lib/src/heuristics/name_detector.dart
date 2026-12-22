@@ -462,7 +462,6 @@ final class NameDetector implements EntityDetector {
     'tahor',
     'crestor',
     'word',
-    'excel',
     'outlook',
     'windows',
     'chrome',
@@ -472,22 +471,33 @@ final class NameDetector implements EntityDetector {
     'doctolib',
     'planning',
     'classeur',
-    'tableau',
     'formulaire',
     'modele',
     'export',
     'sauvegarde',
     'annexe',
-    'brouillon',
     'fauteuil',
     'deambulateur',
     'matelas',
     'thermometre',
     'tensiometre',
     'glucometre',
-    // Mots de formulaire.
+    // Services.
+    'lingerie', 'restauration', 'animation', 'maternite', 'reanimation',
+    'reeducation', 'logistique', 'maintenance', 'informatique', 'facturation',
+    'admissions', 'hygiene', 'direction', 'secretariat', 'pharmacie',
+    // Mots de formulaire : « Prenom » et « Demande » sont aussi des noms rares
+    // de l'INSEE, laissés en clair ici comme avant P2-899.
     'prenom', 'demande',
   };
+
+  /// Voir [_chosesNommees] ; pour son test seulement.
+  static Set<String> get chosesNommeesPourTest => _chosesNommees;
+
+  /// Spécialités et services (« Cardiologie », « Kinésithérapie ») : aucun nom
+  /// de personne ne finit ainsi.
+  static final RegExp _specialite =
+      RegExp(r'(?:logie|iatrie|therapie|chirurgie)$');
 
   /// La valeur d'un « Nom : » seul désigne-t-elle une personne ? Un mot d'une
   /// liste de noms communs (dont aucun n'est un patronyme, invariant testé de
@@ -511,6 +521,7 @@ final class NameDetector implements EntityDetector {
       final mot = brut.replaceFirst(RegExp("^[DdLl]['’]"), '');
       final cle = _foldAccents(mot.toLowerCase());
       if (_chosesNommees.contains(cle) ||
+          _specialite.hasMatch(cle) ||
           nomsCommunsSujet.contains(cle) ||
           _nomsCommunsDeLibelle.contains(cle) ||
           _motDeFormulaireOuDUsage(mot) ||
