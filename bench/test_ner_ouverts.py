@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import os
+import random
 import re
 import subprocess
 import sys
@@ -289,7 +290,7 @@ class Formes(unittest.TestCase):
         self.assertIs(gen.adresse, a_origine)
 
     def test_formes_d_adresse(self):
-        rng = no.random.Random(1)
+        rng = random.Random(1)
         vues = {no.forme_adresse(no.generateur.adresse(rng))
                 for _ in range(600)}
         self.assertEqual(vues, {
