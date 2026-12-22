@@ -63,6 +63,160 @@ void main() {
     }
   });
 
+  // Les 44 régressions de la sonde sur la première tête (décision 252) : les
+  // intervalles sont ce que `main` masquait ; aucun ne redevient lisible.
+  const sonde = <(String, List<(int, int)>)>[
+    ('12 rue des Lilas\n.kervadec@exemple.fr', [(0, 16), (18, 37)]),
+    ('né le 3 mai 1950\n.kervadec@exemple.fr', [(6, 16), (18, 37)]),
+    ('06 39 98 12 34-zorblan.kerva\ndec@exemple.fr', [(0, 14), (29, 43)]),
+    ('3 rue des Lilas-zorblan.kerva\ndec@exemple.fr', [(0, 23), (30, 44)]),
+    ('06 39 98 12 34-zorblan.kerva\ndec@exemple.fr', [(0, 14), (29, 43)]),
+    ('06 39 98 12 34.zorblan.kerva\ndec@exemple.fr', [(0, 14), (29, 43)]),
+    ('06 39 98 12 34_zorblan.kerva\ndec@exemple.fr', [(0, 14), (29, 43)]),
+    ('06 39 98 12 34+zorblan.kerva\ndec@exemple.fr', [(0, 14), (29, 43)]),
+    ('06 39 98 12 34%zorblan.kerva\ndec@exemple.fr', [(0, 14), (29, 43)]),
+    ('06 39 98 12 34\n.zorblan.kerva\ndec@exemple.fr', [(0, 14), (30, 44)]),
+    ('06 39 98 12 34\n.zorblan.kervadec@exemple.fr', [(0, 14), (16, 43)]),
+    ('+33 6 39 98 12 34-zorblan.kerva\ndec@exemple.fr', [(0, 17), (32, 46)]),
+    ('+33 6 39 98 12 34.zorblan.kerva\ndec@exemple.fr', [(0, 17), (32, 46)]),
+    ('+33 6 39 98 12 34_zorblan.kerva\ndec@exemple.fr', [(0, 17), (32, 46)]),
+    ('+33 6 39 98 12 34+zorblan.kerva\ndec@exemple.fr', [(0, 17), (32, 46)]),
+    ('+33 6 39 98 12 34%zorblan.kerva\ndec@exemple.fr', [(0, 17), (32, 46)]),
+    ('+33 6 39 98 12 34\n.zorblan.kerva\ndec@exemple.fr', [(0, 17), (33, 47)]),
+    ('+33 6 39 98 12 34\n.zorblan.kervadec@exemple.fr', [(0, 17), (19, 46)]),
+    (
+      'FR76 3000 6000 0112 3456 7890 189-zorblan.kerva\ndec@exemple.fr',
+      [(0, 33), (48, 62)]
+    ),
+    (
+      'FR76 3000 6000 0112 3456 7890 189.zorblan.kerva\ndec@exemple.fr',
+      [(0, 33), (48, 62)]
+    ),
+    (
+      'FR76 3000 6000 0112 3456 7890 189_zorblan.kerva\ndec@exemple.fr',
+      [(0, 33), (48, 62)]
+    ),
+    (
+      'FR76 3000 6000 0112 3456 7890 189+zorblan.kerva\ndec@exemple.fr',
+      [(0, 33), (48, 62)]
+    ),
+    (
+      'FR76 3000 6000 0112 3456 7890 189%zorblan.kerva\ndec@exemple.fr',
+      [(0, 33), (48, 62)]
+    ),
+    (
+      'FR76 3000 6000 0112 3456 7890 189\n.zorblan.kerva\ndec@exemple.fr',
+      [(0, 33), (49, 63)]
+    ),
+    (
+      'FR76 3000 6000 0112 3456 7890 189\n.zorblan.kervadec@exemple.fr',
+      [(0, 33), (35, 62)]
+    ),
+    ('12 rue des Lilas-zorblan.kerva\ndec@exemple.fr', [(0, 24), (31, 45)]),
+    ('12 rue des Lilas.zorblan.kerva\ndec@exemple.fr', [(0, 16), (31, 45)]),
+    ('12 rue des Lilas_zorblan.kerva\ndec@exemple.fr', [(0, 24), (31, 45)]),
+    ('12 rue des Lilas+zorblan.kerva\ndec@exemple.fr', [(0, 16), (31, 45)]),
+    ('12 rue des Lilas%zorblan.kerva\ndec@exemple.fr', [(0, 16), (31, 45)]),
+    ('12 rue des Lilas\n.zorblan.kerva\ndec@exemple.fr', [(0, 16), (32, 46)]),
+    ('12 rue des Lilas\n.zorblan.kervadec@exemple.fr', [(0, 16), (18, 45)]),
+    (
+      '3 bis avenue de la Gare-zorblan.kerva\ndec@exemple.fr',
+      [(0, 31), (38, 52)]
+    ),
+    (
+      '3 bis avenue de la Gare.zorblan.kerva\ndec@exemple.fr',
+      [(0, 23), (38, 52)]
+    ),
+    (
+      '3 bis avenue de la Gare_zorblan.kerva\ndec@exemple.fr',
+      [(0, 31), (38, 52)]
+    ),
+    (
+      '3 bis avenue de la Gare+zorblan.kerva\ndec@exemple.fr',
+      [(0, 23), (38, 52)]
+    ),
+    (
+      '3 bis avenue de la Gare%zorblan.kerva\ndec@exemple.fr',
+      [(0, 23), (38, 52)]
+    ),
+    (
+      '3 bis avenue de la Gare\n.zorblan.kerva\ndec@exemple.fr',
+      [(0, 23), (39, 53)]
+    ),
+    (
+      '3 bis avenue de la Gare\n.zorblan.kervadec@exemple.fr',
+      [(0, 23), (25, 52)]
+    ),
+    (
+      'IBAN : FR76 3000 6000 0112 3456 7890 189\n.kervadec@exemple.fr',
+      [(7, 40), (42, 61)]
+    ),
+    (
+      'IBAN FR76 3000 6000 0112 3456 7890 189\n.kervadec@exemple.fr',
+      [(5, 38), (40, 59)]
+    ),
+    (
+      'RIB FR76 3000 6000 0112 3456 7890 189\n.kervadec@exemple.fr',
+      [(4, 37), (39, 58)]
+    ),
+    (
+      'FR76 3000 6000 0112 3456 7890 189\n.kervadec@exemple.fr',
+      [(0, 33), (35, 54)]
+    ),
+    (
+      'Paul Durand 12 rue des Lilas\n.durand@exemple.fr',
+      [(0, 11), (12, 28), (30, 47)]
+    ),
+  ];
+  test('rien de ce que « main » masquait ne sort en clair (sonde de #1424)',
+      () async {
+    for (var n = 0; n < sonde.length; n++) {
+      final (texte, masques) = sonde[n];
+      final r = await Ecluse.redact(texte);
+      for (final (debut, fin) in masques) {
+        for (var i = debut; i < fin; i++) {
+          if (texte[i].trim().isEmpty) continue;
+          expect(r.entities.any((e) => e.start <= i && i < e.end), isTrue,
+              reason: 'cas $n, position $i');
+        }
+      }
+      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+    }
+  });
+
+  group('une donnée structurée suivie d’une adresse garde son type', () {
+    const cas = {
+      'IBAN : FR7630006000011234567890189\nzorblan.kervadec@exemple.fr':
+          EntityType.iban,
+      'Tél. 06.39.98.12.34\nzorblan.kervadec@exemple.fr': EntityType.telephone,
+      'id_285032505601212\nzorblan.kervadec@exemple.fr': EntityType.nir,
+    };
+    for (final MapEntry(key: texte, value: type) in cas.entries) {
+      test(type.name, () async {
+        final r = await Ecluse.redact(texte);
+        expect(r.entities.map((e) => e.type),
+            containsAll([type, EntityType.email]));
+      });
+    }
+  });
+
+  test('un nom collé derrière un numéro reste recollé à la suite', () async {
+    const texte = '06.39.98.12.34-zorblan.kerva\ndec@exemple.fr';
+    final r = await Ecluse.redact(texte);
+    expect(r.maskedText, isNot(contains('zorblan')));
+  });
+
+  test('devant « @ », une ligne qui commence par « . » n’est pas recollée', () {
+    for (final texte in const [
+      '12 rue des Lilas\n.kervadec@exemple.fr',
+      'zelvina.kervadec@exemple.com\n.fr',
+    ]) {
+      for (final e in const EmailDetector().detect(texte)) {
+        expect(texte.substring(e.start, e.end), isNot(contains('\n')));
+      }
+    }
+  });
+
   test('beaucoup d’adresses coupées : empans ordonnés, sans chevauchement', () {
     final texte = 'a.b@exem\nple.fr ; c.d@exemple.fr\n' * 500;
     final lues = const EmailDetector().detect(texte);

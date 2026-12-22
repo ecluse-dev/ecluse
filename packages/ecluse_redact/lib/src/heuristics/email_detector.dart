@@ -104,6 +104,13 @@ final class EmailDetector implements EntityDetector {
   /// reste linéaire en la taille du texte.
   static const int _fragmentMax = 254;
 
+  static final RegExp _chiffre = RegExp('[0-9]');
+  static final RegExp _finEnChiffre = RegExp(r'[0-9]\.?$');
+
+  /// Téléphone, NIR, IBAN, FINESS, SIRET comptent au moins huit chiffres ; une
+  /// partie locale coupée juste après n'en a presque jamais autant.
+  static const int _chiffresDUneDonnee = 8;
+
   /// Nombre maximal de fins de ligne dans une même adresse (colonne étroite).
   static const int _coupuresMax = 3;
 
@@ -284,9 +291,10 @@ final class EmailDetector implements EntityDetector {
   ///  - coupure dans le domaine (« @ » déjà vu) : admise, sauf si ce qui
   ///    précède est déjà une adresse complète ; il faut alors une suite
   ///    « .xx » ou les lettres qui manquent à « .com » ;
-  ///  - coupure dans la partie locale : admise si la suite commence par un
-  ///    point, ou si le fragment de gauche a une forme d'adresse (point,
-  ///    chiffre, « _ », trait d'union final) ;
+  ///  - coupure dans la partie locale : jamais si la suite commence par un
+  ///    point ni si la gauche finit par un nombre d'au moins huit chiffres ; admise si le fragment de
+  ///    gauche a une forme d'adresse (point, chiffre, « _ », trait d'union
+  ///    final) ;
   ///  - un mot seul n'est recollé que s'il n'est ni un intitulé ni un mot
   ///    neutre, et s'il précède « @ » (en minuscules, introduit ou seul sur sa
   ///    ligne), ou s'il est suivi d'un
@@ -302,10 +310,20 @@ final class EmailDetector implements EntityDetector {
       if (complete == null || complete.end != avant.length) return true;
       final ext = avant.split('.').last.toLowerCase();
       if (!_extensions.contains(ext)) return true;
-      if (apres.startsWith('.')) return true;
+      // Déjà complète : une ligne qui commence par « . » n'est pas sa suite.
       return ext == 'co' && apres == 'm';
     }
-    if (apres.startsWith('.')) return true;
+    // Reprise (décision 252) : devant « @ », une ligne qui commence par « . »
+    // n'est pas recollée ; rien ne dit que ce qui la précède est du courriel.
+    if (apres.startsWith('.')) return false;
+    // Une donnée structurée suivie d'une adresse garde son type : une ligne
+    // qui FINIT par un nombre d'au moins huit chiffres n'est pas un début
+    // d'adresse (sauf devant « @ »).
+    if (!apres.startsWith('@') &&
+        _finEnChiffre.hasMatch(dernier) &&
+        _chiffre.allMatches(dernier).length >= _chiffresDUneDonnee) {
+      return false;
+    }
     // Sans lettre (« Cedex 06 », un numéro), ce n'est pas un début d'adresse :
     // l'absorber ôterait à l'adresse postale son entité.
     if (!RegExp('[A-Za-z]').hasMatch(dernier)) return false;
