@@ -235,6 +235,62 @@ final class EtablissementDetector implements EntityDetector {
     'hier', 'demain', 'je', 'il', 'elle', 'on', 'nous', 'vous', 'ils', 'elles',
   };
 
+  /// « Centre hospitalier de Vesoul » (P2-906, fiche A de P2-882) : C
+  /// majuscule, h minuscule, la graphie courante, que ni le mot-clé « Centre »
+  /// (il exige un nom capitalisé juste après) ni « centre hospitalier » (tout
+  /// en minuscules) ne lisaient. La forme exige « de », « du », « des » ou
+  /// « d’ » puis un mot capitalisé : « Centre hospitalier de jour » et un nom
+  /// sans « de » (« Centre hospitalier Louis Pasteur ») ne sont pas lus. Lit
+  /// aussi « centre hospitalier universitaire de X ».
+  static final RegExp _patternCentreHospitalier = RegExp(
+    r'(?<![\wÀ-ÿ])[Cc]entre[ \t\u00A0\u202F]+hospitalier'
+    r'(?:[ \t\u00A0\u202F]+[Uu]niversitaire)?[ \t\u00A0\u202F]+'
+    r"(?:(?:de[ \t]+la|de[ \t]+l['’]|des|de|du|d['’])[ \t]*)"
+    '($_word(?:[ \\t]+$_segment)*)',
+  );
+
+  /// Mots (formes normalisées) qui, derrière « Centre hospitalier de », disent
+  /// une fonction, un service ou une direction et non un lieu. Liste fermée,
+  /// sans nom de lieu ni de personne ; elle complète [_estNomPropre].
+  static const Set<String> _fonctionsDeCentre = {
+    'jour', 'nuit', 'reference', 'proximite', 'secteur', 'rattachement', //
+    'recours', 'territoire', 'garde', 'sante', 'soins', 'direction',
+    'etablissement', 'service',
+  };
+
+  /// Vrai si [mot] peut nommer le lieu d'un centre hospitalier : une commune
+  /// du référentiel, même homonyme d'un mot courant (« Lure »), ou un mot que
+  /// [_estNomPropre] retient et qui n'est pas une fonction.
+  static bool _nommeUnCentre(String mot) {
+    final cle = _normalise(mot);
+    if (_fonctionsDeCentre.contains(cle)) return false;
+    return _communesUnMot.contains(mot.toLowerCase()) || _estNomPropre(mot);
+  }
+
+  /// Lectures de [_patternCentreHospitalier] qui n'ajoutent rien à [deja] et ne
+  /// commencent pas dans un nom de voie (l'adresse garde la main). Règle qui
+  /// AJOUTE du masquage. Ne lit que la forme, jamais n'imprime la valeur.
+  static Iterable<DetectedEntity> _centresHospitaliers(
+      String text, List<DetectedEntity> deja) sync* {
+    for (final match in _patternCentreHospitalier.allMatches(text)) {
+      if (deja.any((e) => e.start < match.end && match.start < e.end)) {
+        continue;
+      }
+      if (_commenceDansUneVoie(text, match)) continue;
+      final mots = match.group(1)!.split(RegExp('[ \\t]+'));
+      if (!mots.any((m) => m[0] != m[0].toLowerCase() && _nommeUnCentre(m))) {
+        continue;
+      }
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: match.end,
+        value: match.group(0)!,
+        confidence: 0.7,
+      );
+    }
+  }
+
   /// Type sans sigle suivi d'un nom propre capitalisé (P2-482) : « le foyer Les
   /// Tilleuls », « la clinique des Cerisiers », « Maison d'Accueil Spécialisée
   /// Les Hirondelles ». Même forme de nom que [_pattern].
@@ -1353,6 +1409,7 @@ final class EtablissementDetector implements EntityDetector {
     }
     if (lectureAjoutee) {
       results.addAll(_typesSansSigle(text, results));
+      results.addAll(_centresHospitaliers(text, results));
       results.addAll(_typesCapitales(text, results));
       _ajouteEnReunissant(text, results, _typesEntreEt(text).toList());
       results.sort((a, b) => a.start - b.start);
