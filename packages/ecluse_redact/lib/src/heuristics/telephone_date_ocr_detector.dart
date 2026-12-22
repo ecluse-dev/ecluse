@@ -76,6 +76,7 @@ final class TelephoneDateOcrDetector implements EntityDetector {
     List<int>? sortie;
     for (final m in _jeton.allMatches(text)) {
       var lettres = false;
+      var chiffre = false;
       var pur = true;
       for (var i = m.start; i < m.end; i++) {
         final c = unites[i];
@@ -84,9 +85,18 @@ final class TelephoneDateOcrDetector implements EntityDetector {
         } else if (c < 0x30 || c > 0x39) {
           pur = false;
           break;
+        } else {
+          chiffre = true;
         }
       }
       if (!pur || !lettres) continue;
+      // P2-846 : un mot fait de lettres seules et plus court que deux
+      // caractères (« l' », « l ») ou le pronom « Il » n'est pas un groupe de
+      // chiffres : aucun groupe d'un numéro ou d'une date n'est une lettre
+      // isolée, et « Il » collait un faux « 11 » derrière une date sans année
+      // ou un numéro étranger (sondes de #1327). « ll », « lO » et « II »,
+      // eux, restent lus.
+      if (!chiffre && (m.end - m.start < 2 || m.group(0) == 'Il')) continue;
       sortie ??= List<int>.of(unites);
       for (var i = m.start; i < m.end; i++) {
         final c = unites[i];

@@ -447,6 +447,54 @@ final class IdentifiantOcrSansLibelleDetector implements EntityDetector {
     [5, 5, 1],
   ];
 
+  /// Nombre de nombres de trois caractères à la suite qui compte pour une
+  /// série (P2-846, fiche : « au moins quatre »).
+  static const int _serieMin = 4;
+
+  /// Mot de la langue plutôt que groupe de chiffres abîmés : un jeton sans
+  /// aucun chiffre, fait des seules lettres « I » et « l », qui est le pronom
+  /// « Il » ou une suite de « I » de deux lettres ou plus (« II », « III »,
+  /// chiffres romains). « ll » et « lI », jamais des mots, restent lus.
+  static bool _estMot(String jeton) {
+    if (jeton == 'Il') return true;
+    if (jeton.length < 2) return false;
+    for (final c in jeton.codeUnits) {
+      if (c != 0x49) return false;
+    }
+    return true;
+  }
+
+  static bool _suivieApostrophe(String text, int position) =>
+      position < text.length &&
+      (text.codeUnitAt(position) == 0x27 ||
+          text.codeUnitAt(position) == 0x2019);
+
+  /// Pour chaque jeton de trois caractères (alphabet d'OCR), la longueur de la
+  /// suite de tels jetons, séparés par des blancs, dont il fait partie.
+  static List<int> _serieDeTrois(
+      String text, List<RegExpMatch> jetons, List<bool> purs) {
+    final taille = List<int>.filled(jetons.length, 0);
+    var i = 0;
+    while (i < jetons.length) {
+      if (!purs[i] || jetons[i].end - jetons[i].start != 3) {
+        i++;
+        continue;
+      }
+      var j = i;
+      while (j + 1 < jetons.length &&
+          purs[j + 1] &&
+          jetons[j + 1].end - jetons[j + 1].start == 3 &&
+          _blancs(text.substring(jetons[j].end, jetons[j + 1].start))) {
+        j++;
+      }
+      for (var k = i; k <= j; k++) {
+        taille[k] = j - i + 1;
+      }
+      i = j + 1;
+    }
+    return taille;
+  }
+
   static bool _blancs(String gap) {
     if (gap.isEmpty || gap.length > 4) return false;
     for (final c in gap.codeUnits) {
@@ -463,9 +511,13 @@ final class IdentifiantOcrSansLibelleDetector implements EntityDetector {
     final purs = [
       for (final j in jetons) IdentifiantOcrDetector._estPur(j.group(0)!)
     ];
+    final mots = [for (final j in jetons) _estMot(j.group(0)!)];
+    // Longueur de la série de nombres de trois caractères (blancs seuls entre
+    // eux) à laquelle appartient chaque jeton, 0 hors série.
+    final serie = _serieDeTrois(text, jetons, purs);
     final resultats = <DetectedEntity>[];
     for (var i = 0; i < jetons.length; i++) {
-      if (!purs[i]) continue;
+      if (!purs[i] || mots[i]) continue;
       for (final ecriture in _ecritures) {
         if (jetons[i].group(0)!.length != ecriture.first) continue;
         if (i + ecriture.length > jetons.length) continue;
@@ -473,11 +525,23 @@ final class IdentifiantOcrSansLibelleDetector implements EntityDetector {
         for (var k = 0; k < ecriture.length && ok; k++) {
           final j = jetons[i + k];
           ok = purs[i + k] &&
+              !mots[i + k] &&
               j.group(0)!.length == ecriture[k] &&
               (k == 0 ||
                   _blancs(text.substring(jetons[i + k - 1].end, j.start)));
         }
         if (!ok) continue;
+        // P2-846 : une série d'au moins quatre nombres de trois caractères
+        // (mesures, numéros de chambre, colonnes d'un tableau) n'est pas un
+        // identifiant : chaque triplet de la série a une chance sur dix d'être
+        // de Luhn juste, la série en contient plusieurs.
+        if (ecriture.length == 3 && serie[i] >= _serieMin) continue;
+        // La clé d'une lettre seule est l'article « l' » quand une apostrophe
+        // la suit : « Sur 95 429 176 l'assurance… ».
+        if (ecriture.last == 1 &&
+            _suivieApostrophe(text, jetons[i + ecriture.length - 1].end)) {
+          continue;
+        }
         final brut = [
           for (var k = 0; k < ecriture.length; k++) jetons[i + k].group(0)!
         ].join();
