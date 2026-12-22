@@ -268,8 +268,7 @@ final class DateNaissanceDetector implements EntityDetector {
   /// phrase, le libellé laissait la date en clair. Le verbe est obligatoire :
   /// un « le » seul après une fin de ligne ouvrirait « date de naissance⏎Le
   /// 12/03, visite ».
-  static const String _estLe =
-      '${_bl}est(?:$_bl(?:le|du|fix[ée]e${_bl}au))?';
+  static const String _estLe = '${_bl}est(?:$_bl(?:le|du|fix[ée]e${_bl}au))?';
 
   /// Contexte déclencheur : « né(e) [à lieu] le [:] », « date de naissance
   /// [:] », « naissance : » (deux-points obligatoire, sinon « la naissance
