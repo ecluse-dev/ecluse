@@ -2810,3 +2810,19 @@ restent révisables par le mainteneur.
     4. **Critère A du NER** : remplacement proposé au mainteneur, à trancher avant toute mesure d'un modèle.
 
 249. **22 décembre, 12 h 35 (décision du pilote, révisable par le mainteneur).** P2-885 (#1398) : premier verdict bloquant, un nom à initiale et chiffre collés redevient lisible ; reprise par l'agent C. `bench/etat.sh` rejoué par le pilote au commit `5d1df8e` : aucun échec ; la remise à jour de `bench/ETAT.md` est confiée à l'agent A (P2-912).
+
+250. **22 décembre, 13 h 19 (mainteneur). Critère GO du NER local**, fixé avant toute mesure d'un modèle. Il remplace la condition A de `agent/specs/P2-01.md` § 4 et confirme les autres seuils de P2-87. Les cinq conditions sont requises ; une seule non tenue vaut STOP pour le modèle.
+    1. **Gain** : sur le corpus de décision (P2-892, graine 42), Écluse avec le NER laisse en clair au plus la moitié des caractères sensibles qu'Écluse seule y laisse. La référence d'Écluse seule est rejouée le jour de la mesure.
+    2. **Masquages à tort** : au plus **1 %** des documents témoins avec une détection, sur le témoin de P2-892 et sur le témoin flou. Le pilote proposait 5 % ; le mainteneur garde 1 %.
+    3. **Aucun recul** : aucune forme de nom ou d'adresse ne fuit davantage avec le NER que sans.
+    4. **Taille** : au plus 300 Mo sur disque, modèle quantifié.
+    5. **Vitesse** : au plus 2 s au 95e centile pour 1 000 mots, sur le PC du mainteneur.
+
+    Les conditions B, D et F de P2-01 (identifiants à clé, positions exactes, licences) restent. Pour toutes les tâches : un agent n'efface aucun fichier que sa fiche ne prévoit pas (#1398 avait supprimé six outils, rétablis avant fusion).
+
+251. **22 décembre, 14 h 05 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-877 (#1403), P2-893 (#1413), P2-897 (#1411) ; P2-873, P2-895, P2-908 et P2-910 entrent avec cette décision.
+    1. **P2-877** : verdict « à arbitrer », aucune régression. Coût accepté : un mot en « é » à capitale derrière un prénom rare est souvent masqué à tort ; réduit par P2-914.
+    2. **P2-906** (#1412) : choix A, « Centre hospitalier de Saint-Malo » se masque. Premier verdict bloquant sur l'espace insécable ; la reprise pose la règle générale : l'union de deux lectures ne découvre jamais un caractère.
+    3. **P2-885** (#1398) fermée, second verdict bloquant. La sonde a trouvé la cause, un défaut de `main` : une adresse en minuscules avale le début du courriel voisin. P2-913 passe devant.
+    4. **Second corpus indépendant** (P2-910) : téléphones et IBAN 0 % en clair ; 11,6 % au total en écritures ordinaires, surtout des établissements ; 28,0 % en écritures rares. Même réserve que P2-892, et il est réservé lui aussi.
+    5. **P2-908** : pas de règle sur le second mot en minuscules pour l'instant. La seule qui tienne ne ferme que la moitié des cas ; à revoir après le verdict sur le NER.
