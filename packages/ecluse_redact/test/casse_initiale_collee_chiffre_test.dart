@@ -26,6 +26,10 @@ void main() {
     // Nom fait des seules lettres que l'OCR confond : plus de lettres que de
     // chiffres, ce n'est pas un nombre.
     'Signé : J.Oli1': 'Signé : [NOM_1]1',
+    // Patronyme qui est aussi un mois : seul le « O » de la date maintenait la
+    // casse ordinaire.
+    'Signé : J.Avril\nVu le 12/O3/1950.': 'Signé : [NOM_1]\nVu le 12/O3/1950.',
+    'Vu par : S.Mars(1)\nréf O3': 'Vu par : [NOM_1](1)\nréf O3',
   };
 
   for (final MapEntry(key: texte, value: attendu) in cas.entries) {

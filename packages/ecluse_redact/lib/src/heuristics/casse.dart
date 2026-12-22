@@ -96,6 +96,15 @@ const Set<String> _joursEtMois = {
   'septembre', 'octobre', 'novembre', 'décembre',
 };
 
+/// Initiale devant un patronyme qui est aussi un jour ou un mois (« J.Avril ») :
+/// ce patronyme, neutre pour la casse, ne la maintient pas à lui seul.
+final RegExp _initialeDevantJourOuMois = RegExp(
+    '\\p{Lu}\\.[ \\t\u00A0\u202F]?'
+    '(?:Lundi|Mardi|Mercredi|Jeudi|Vendredi|Samedi|Dimanche|Janvier|Février|'
+    'Mars|Avril|Mai|Juin|Juillet|Août|Septembre|Octobre|Novembre|Décembre)'
+    r'(?!\p{L})',
+    unicode: true);
+
 /// Titres de civilité ou de fonction (« Dr », « Pr », « Mme », « M. ») : même
 /// raison que [_joursEtMois]. Neutre **seulement** quand un mot en minuscules
 /// le suit (« Dr julien chevrier », « M. julien chevrier ») : devant un mot à
@@ -131,9 +140,14 @@ CasseTexte casseDuTexte(String text) {
   // Ces deux tests lisent tout le texte, nombres mal lus compris.
   if (!_majuscule.hasMatch(text)) return CasseTexte.minuscules;
   if (!_minuscule.hasMatch(text)) return CasseTexte.capitales;
+  // Avec « J.Avril », les nombres mal lus comptent toujours : les écarter
+  // faisait perdre le nom à `InitialeLibelleDetector`.
+  final ecarter = !_initialeDevantJourOuMois.hasMatch(text);
   // Nombres mal lus et mots sont lus dans l'ordre : une seule passe.
-  final malLus =
-      _jeton.allMatches(text).where((j) => _nombreMalLu(j[0]!)).iterator;
+  final malLus = _jeton
+      .allMatches(text)
+      .where((j) => ecarter && _nombreMalLu(j[0]!))
+      .iterator;
   var encore = malLus.moveNext();
   for (final m in _mot.allMatches(text)) {
     while (encore && malLus.current.end <= m.start) {
