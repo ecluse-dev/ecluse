@@ -60,4 +60,10 @@ void main() {
       expect(sortie, contains('$mot est prêt'), reason: sortie);
     });
   }
+
+  test('la lecture des patronymes n\'ajoute aucun refus', () async {
+    // Lue par la seule colonne « Nom », la seconde ligne de ce texte serait un
+    // tableau à virgules ambigu ; `main` le lit avec « ; » et l'accepte.
+    await masque('Prénom;Info,Nom,Age\nZed;a,b,c\nBob;d,e\n');
+  });
 }

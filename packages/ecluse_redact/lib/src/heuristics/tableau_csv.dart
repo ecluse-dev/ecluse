@@ -159,8 +159,8 @@ final _motDeNom =
 /// premier mot (l'ordre est celui de l'en-tête). Une cellule de plusieurs mots
 /// établit chaque mot qui n'est pas une particule : sur-masquer est accepté, une
 /// fuite non. Les mots écartés par [ecarte] (mots courants, décidés par
-/// l'appelant) n'établissent rien. Lève [TableauAmbiguException] comme
-/// [cellulesDeNoms], dont elle lit les mêmes tableaux.
+/// l'appelant) n'établissent rien. Ne lève pas : le refus d'un tableau ambigu
+/// reste à [cellulesDeNoms].
 Set<String> patronymesDeTableau(
   String text, {
   bool Function(String mot)? ecarte,
@@ -181,23 +181,31 @@ Set<String> patronymesDeTableau(
     }
   }
 
-  for (final c in _cellulesDeColonnes(
-    text,
+  // Lue sur un sous-ensemble de colonnes, une table peut se découper avec un
+  // autre séparateur que la lecture des noms et paraître ambiguë : on n'en
+  // tire alors rien, sans ajouter de refus. Un tableau de noms réellement
+  // ambigu reste refusé par [cellulesDeNoms] dans le détecteur.
+  void lit(bool Function(String) estColonne, {required bool premierSeulement}) {
+    final List<CelluleNom> cellules;
+    try {
+      cellules = _cellulesDeColonnes(text, estColonne, filtrerNoms: true);
+    } on TableauAmbiguException {
+      return;
+    }
+    for (final c in cellules) {
+      final valeur = text.substring(c.start, c.end);
+      ajoute(valeur, premierSeulement: premierSeulement);
+    }
+  }
+
+  lit(
     (n) =>
         _colonnesDeNoms.contains(n) &&
         n != 'nomprenom' &&
         !_colonnesDePrenoms.contains(n),
-    filtrerNoms: true,
-  )) {
-    ajoute(text.substring(c.start, c.end), premierSeulement: false);
-  }
-  for (final c in _cellulesDeColonnes(
-    text,
-    (n) => n == 'nomprenom',
-    filtrerNoms: true,
-  )) {
-    ajoute(text.substring(c.start, c.end), premierSeulement: true);
-  }
+    premierSeulement: false,
+  );
+  lit((n) => n == 'nomprenom', premierSeulement: true);
   return sortie;
 }
 
