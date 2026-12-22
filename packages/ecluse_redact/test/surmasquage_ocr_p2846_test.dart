@@ -1,29 +1,21 @@
-import 'dart:math';
-
-import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:ecluse_redact/src/heuristics/identifiant_ocr_detector.dart';
 import 'package:ecluse_redact/src/heuristics/telephone_date_ocr_detector.dart';
 import 'package:test/test.dart';
 
-/// P2-846 : masquages en trop introduits par la relecture des lettres d'OCR
-/// (P2-826 et P2-837), relevés par la sonde sur #1327 (troisième passage) et
-/// #1342.
-///
-/// 1. « Il » (mot) et « l' » (article) sont faits de lettres relues ; ils
-///    prolongeaient un numéro étranger ou une date sans année alors que le
-///    texte ne contient aucune erreur d'OCR (28 cas de la sonde).
-/// 2. Une série d'au moins quatre nombres de trois chiffres (glycémies,
-///    chambres, tableau) n'est pas un identifiant sans libellé ; « III » (chiffre
-///    romain) non plus.
-///
-/// Toutes les valeurs viennent de la graine 42, aucune donnée réelle.
+/// P2-846 (reprise, décision 241) : « Il » (pronom) et « l' » (article) sont
+/// faits de lettres relues et prolongeaient un numéro étranger ou une date sans
+/// année alors que le texte ne contient aucune erreur d'OCR (28 cas de la sonde
+/// sur #1327). Les séries de nombres et « Annexe III » restent masquées en
+/// trop. Valeurs synthétiques.
 void main() {
   const telDate = TelephoneDateOcrDetector();
   const sansLibelle = IdentifiantOcrSansLibelleDetector();
 
   group('« Il » et « l\' » ne prolongent plus un numéro ni une date', () {
-    // 18 cas de numéros étrangers (sonde #1327, 3e passage) + 10 dates.
+    // Les 18 cas de numéros étrangers (sonde #1327, 3e passage). Les 10 autres
+    // cas, des dates sans année, restent masqués comme avant : sans « Il », il
+    // ne resterait aucune date et « 12 mars » partirait en clair.
     final cas = <String>[
       for (final n in ['+352 26 12 34', '+49 30 12345678', '+39 06 1234 567'])
         for (final f in [
@@ -40,20 +32,10 @@ void main() {
           'Contact : {n} l’épouse',
         ])
           f.replaceFirst('{n}', n),
-      'Né le 3 avril. Il pèse 3 kg',
-      'Né le 3 avril Il pèse 3 kg',
-      'Née le 12 mars\nIl y a eu une césarienne',
-      'Mme Lambert, née le 12 mars. Il faut la rappeler',
-      'Projet né le 5 mai. Il avance bien',
-      'Projet né le 5 mai Il avance',
-      'Le service est né le 12 mars. Il compte 20 lits',
-      'Association née le 3 juin\nIl reste à voter les statuts',
-      'Idée née le 14 juillet. Il faut la noter',
-      'Partenariat né le 2 octobre. Il court encore',
     ];
 
-    test('28 cas', () {
-      expect(cas, hasLength(28));
+    test('18 cas', () {
+      expect(cas, hasLength(18));
     });
 
     for (final texte in cas) {
@@ -95,99 +77,70 @@ void main() {
     });
   });
 
-  /// Chiffre de contrôle (Luhn) pour que `corps + clé` soit valide.
-  String abimeNombre(Random rng) {
-    while (true) {
-      final s = '${100 + rng.nextInt(900)}';
-      if (!s.contains(RegExp('[01]'))) continue;
-      return s
-          .replaceAll('0', rng.nextBool() ? 'O' : 'o')
-          .replaceAll('1', rng.nextBool() ? 'l' : 'I');
+  group('une date sans année suivie de « Il » reste masquée', () {
+    for (final texte in [
+      'Né le 3 avril. Il pèse 3 kg',
+      'Né le 3 avril Il pèse 3 kg',
+      'Née le 12 mars\nIl y a eu une césarienne',
+      'Mme Lambert, née le 12 mars. Il faut la rappeler',
+      'Projet né le 5 mai. Il avance bien',
+      'Projet né le 5 mai Il avance',
+      'Le service est né le 12 mars. Il compte 20 lits',
+      'Association née le 3 juin\nIl reste à voter les statuts',
+      'Idée née le 14 juillet. Il faut la noter',
+      'Partenariat né le 2 octobre. Il court encore',
+    ]) {
+      test(texte.replaceAll('\n', '⏎'), () {
+        expect(telDate.detect(texte), hasLength(1));
+      });
     }
-  }
+  });
 
-  String nombre3(Random rng) => '${100 + rng.nextInt(900)}';
-
-  group('séries et chiffres romains : aucun identifiant sans libellé', () {
-    test('« Annexe III » + deux nombres (1 000 tirages)', () {
-      final rng = Random(42);
-      var masques = 0;
-      for (var i = 0; i < 1000; i++) {
-        final texte = 'Annexe III ${nombre3(rng)} ${nombre3(rng)} pages.';
-        if (sansLibelle.detect(texte).isNotEmpty) masques++;
-      }
-      // Mesure d'origine (sonde #1342) : 106 sur 1 000.
-      expect(masques, lessThan(100));
-      expect(masques, 0);
-    });
-
-    for (final n in [4, 6, 7]) {
-      for (final toutes in [false, true]) {
-        test(
-            'série de $n nombres de trois chiffres, '
-            '${toutes ? 'toutes' : 'une'} abîmée(s) (1 000 tirages)', () {
-          final rng = Random(42);
-          var masques = 0;
-          for (var i = 0; i < 1000; i++) {
-            final valeurs = [for (var k = 0; k < n; k++) nombre3(rng)];
-            if (toutes) {
-              for (var k = 0; k < n; k++) {
-                valeurs[k] = abimeNombre(rng);
-              }
-            } else {
-              valeurs[rng.nextInt(n)] = abimeNombre(rng);
-            }
-            final texte = 'Relevé : ${valeurs.join(' ')} mg/dl.';
-            if (sansLibelle.detect(texte).isNotEmpty) masques++;
-          }
-          expect(masques, 0);
-        });
-      }
+  group('une lettre isolée ailleurs est toujours relue', () {
+    for (final texte in [
+      'Tél +33 (O)6 39 98 12 34',
+      'Tél +33 l 99 00 45 67',
+      'Née le l/O3/1952',
+      'Née le l mars 1952',
+      'Née le 12/l/1950',
+      'Née le Il mars 1952',
+      'Tél +49 30 1234 56 Il svp',
+      'Née le 12/05/Il est notée',
+      'Née le 12. 05. Il a été vue',
+      'Tél +44 20 7946 09 l’après-midi',
+    ]) {
+      test(texte, () {
+        expect(telDate.detect(texte), isNotEmpty);
+      });
     }
 
-    test('série à tabulations', () {
-      final rng = Random(42);
-      var masques = 0;
-      for (var i = 0; i < 1000; i++) {
-        final valeurs = [for (var k = 0; k < 4; k++) nombre3(rng)];
-        valeurs[rng.nextInt(4)] = abimeNombre(rng);
-        if (sansLibelle.detect('Relevé\t${valeurs.join('\t')}').isNotEmpty) {
-          masques++;
-        }
+    test('« Il » dernier groupe devant un verbe : le numéro reste masqué', () {
+      for (final texte in [
+        'Joindre la famille au O6 39 98 12 Il a sonné.',
+        'Tél +33 6 39 98 12 Il reste injoignable',
+        'Tél 0033 6 39 98 12 Il rappellera',
+      ]) {
+        final r = telDate.detect(texte);
+        expect(r, hasLength(1), reason: texte);
+        expect(r.single.value, endsWith('Il'), reason: texte);
       }
-      expect(masques, 0);
     });
 
-    test('trois nombres seuls : toujours lus (écriture 3-3-3)', () {
-      // 068 246 289 est de Luhn juste ; le premier groupe est lu « O68 ».
-      final r = sansLibelle.detect('Relevé : O68 246 289 puis fin.');
-      expect(r, hasLength(1));
-      expect(r.single.type, EntityType.finess);
-      // Un quatrième nombre de trois chiffres en fait une série : rien.
-      expect(sansLibelle.detect('Relevé : O68 246 289 123 puis fin.'), isEmpty);
-    });
-
-    test('un numéro de neuf chiffres collé reste lu près d\'une série', () {
-      expect(sansLibelle.detect('Relevé : O68246289 puis 120 130 140 150.'),
-          isNotEmpty);
-    });
-
-    test('« III » après un mot de chiffre romain : pas un numéro', () {
-      // 111 246 005 est de Luhn juste.
-      expect(sansLibelle.detect('Réf. III 246 005 à vérifier.'), hasLength(1));
-      for (final mot in ['Annexe', 'tome', 'Stade', 'Chapitre']) {
-        expect(sansLibelle.detect('$mot III 246 005 pages.'), isEmpty,
-            reason: mot);
+    test('aucun mois n\'est pris pour un verbe', () {
+      for (final mois in [
+        'janvier', 'février', 'fevrier', 'mars', 'avril', 'mai', 'juin',
+        'juillet', 'août', 'aout', 'septembre', 'octobre', 'novembre',
+        'décembre', 'decembre', 'janv', 'févr', 'avr', 'juil', 'sept', 'oct',
+        'nov', 'déc', //
+      ]) {
+        expect(telDate.detect('Née le Il $mois 1952'), isNotEmpty,
+            reason: mois);
       }
-      // Pas le mot entier : « Notre-Annexe » mais aussi « Annexes »
-      expect(sansLibelle.detect('Annexes III 246 005 pages.'), hasLength(1));
     });
+  });
 
-    test('« l’ » collé derrière un numéro n\'est pas sa clé', () {
-      // 5-5-1 : la clé « l » suivie d'une apostrophe est l'article.
-      final r = sansLibelle.detect('Sur 95 429 176 l’assurance paie.');
-      expect(r, isEmpty);
-    });
+  test('« l’ » collé derrière un numéro n\'est pas sa clé', () {
+    expect(sansLibelle.detect('Sur 95 429 176 l’assurance paie.'), isEmpty);
   });
 
   test('le détecteur à libellé n\'est pas touché', () {

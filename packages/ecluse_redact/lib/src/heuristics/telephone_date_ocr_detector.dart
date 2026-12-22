@@ -2,6 +2,7 @@ import 'package:ecluse_core/ecluse_core.dart';
 
 import 'date_naissance_detector.dart';
 import 'telephone_detector.dart';
+import 'verbes_conjugues.dart';
 
 /// Téléphone ou date de naissance lu avec des **lettres d'OCR** à la place de
 /// chiffres (P2-826, § 5 de `agent/specs/P2-824.md`) : « O » ou « o » pour 0,
@@ -22,6 +23,14 @@ import 'telephone_detector.dart';
 /// copie, libellé compris ; les positions sont celles du texte d'origine.
 /// **Le texte n'est jamais réécrit** : la valeur gardée est l'écriture
 /// d'origine, la table de restauration aussi (invariant 3).
+///
+/// Deux mots ordinaires sont faits de ces lettres (P2-846) : l'article « l' »
+/// quand une lettre minuscule suit l'apostrophe, et le pronom « Il » devant un
+/// verbe. Ils prolongeaient un numéro étranger déjà complet. Tout est d'abord
+/// relu ; une entité n'est ensuite **raccourcie** que de ces mots, et seulement
+/// si, sans eux, le même numéro est encore reconnu au même endroit. Sinon elle
+/// reste entière (« née le 12 mars. Il faut ») : sur-masquer est accepté, une
+/// fuite non.
 ///
 /// Un téléphone n'est relu que derrière un mot d'annonce (« tél », « portable »,
 /// « joindre »… : [_annonceTelephone]) ; une date, comme en chiffres, que
@@ -69,25 +78,42 @@ final class TelephoneDateOcrDetector implements EntityDetector {
   static bool _estLettreOcr(int c) =>
       c == 0x4F || c == 0x6F || c == 0x6C || c == 0x49;
 
-  /// Jeton « Il » (pronom) suivi d'un blanc et d'un mot en minuscules : « Il
-  /// rappellera », « Il pèse ». Il peut être aussi le groupe « 11 » d'un
-  /// numéro abîmé, d'où [detect].
-  static final RegExp _ilAmbigu =
-      RegExp(r'(?<![\p{L}\p{N}])Il(?=[ \u00A0]+\p{Ll})', unicode: true);
+  /// « l' » : une apostrophe suivie, sans espace, d'une lettre minuscule.
+  static final RegExp _elision = RegExp('[\'’]\\p{Ll}', unicode: true);
+
+  /// « Il » suivi d'un mot en minuscules (groupe 1), candidat au pronom.
+  static final RegExp _il = RegExp(
+      r'(?<![\p{L}\p{N}])Il(?=[ \u00A0]+(\p{Ll}+)(?![\p{L}\p{N}]))',
+      unicode: true);
+
+  /// Mots qui suivent le pronom et que [estVerbeConjugue] ne connaît pas.
+  /// Aucun mois ici ni dans la liste des verbes : « Il mars 1952 » est une date.
+  static const Set<String> _apresPronom = {
+    'y', 'a', 'faut', 'pèse', 'mesure', 'ne', 'se', 'me', 'nous', 'vous',
+    'lui', 'leur', 'sera', 'était', 'avait', //
+  };
+
+  static final RegExp _lettreOuChiffre = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+  /// Étendues des mots ordinaires de [text] : le pronom « Il » devant un verbe
+  /// (liste fermée ; « Il svp » reste un nombre) et l'article « l' ».
+  static List<(int, int)> _motsOrdinaires(String text) => [
+        for (final m in _il.allMatches(text))
+          if (_apresPronom.contains(m.group(1)) ||
+              estVerbeConjugue(m.group(1)!))
+            (m.start, m.end),
+        for (final m in _jeton.allMatches(text))
+          if (m.group(0) == 'l' && _elision.matchAsPrefix(text, m.end) != null)
+            (m.start, m.end),
+      ];
 
   /// Texte relu : même longueur que [text]. Vide (`null`) si aucun jeton n'est
-  /// à relire. Avec [lireIlAmbigu] faux, le « Il » de [_ilAmbigu] n'est pas
-  /// relu.
-  static String? _relu(String text, {required bool lireIlAmbigu}) {
+  /// à relire. Les jetons qui commencent en [ecartes] ne sont pas relus.
+  static String? _relu(String text, [Set<int> ecartes = const {}]) {
     final unites = text.codeUnits;
-    final ambigus = <int>{
-      if (!lireIlAmbigu)
-        for (final m in _ilAmbigu.allMatches(text)) m.start
-    };
     List<int>? sortie;
     for (final m in _jeton.allMatches(text)) {
       var lettres = false;
-      var chiffre = false;
       var pur = true;
       for (var i = m.start; i < m.end; i++) {
         final c = unites[i];
@@ -96,16 +122,10 @@ final class TelephoneDateOcrDetector implements EntityDetector {
         } else if (c < 0x30 || c > 0x39) {
           pur = false;
           break;
-        } else {
-          chiffre = true;
         }
       }
       if (!pur || !lettres) continue;
-      // P2-846 : une lettre isolée (« l' », « l ») n'est pas un groupe de
-      // chiffres : aucun groupe d'un numéro ou d'une date n'est une lettre
-      // seule. « ll », « lO » et « II » restent lus.
-      if (!chiffre && m.end - m.start < 2) continue;
-      if (ambigus.contains(m.start)) continue;
+      if (ecartes.contains(m.start)) continue;
       sortie ??= List<int>.of(unites);
       for (var i = m.start; i < m.end; i++) {
         final c = unites[i];
@@ -122,16 +142,48 @@ final class TelephoneDateOcrDetector implements EntityDetector {
         ...const DateNaissanceDetector().detect(lu),
       ];
 
+  /// La fin que [e] garde sans les [mots] ordinaires : celle d'une entité de
+  /// même type et de même début dans [sans], quand il ne reste entre les deux
+  /// fins que ces mots et de la ponctuation. `null` : rien à raccourcir.
+  static DetectedEntity? _raccourcie(String text, DetectedEntity e,
+      List<DetectedEntity> sans, List<(int, int)> mots) {
+    for (final j in sans) {
+      if (j.start != e.start || j.type != e.type || j.end >= e.end) continue;
+      var reste = '';
+      var i = j.end;
+      for (final (d, f) in mots.toList()..sort((a, b) => a.$1 - b.$1)) {
+        if (d < i || f > e.end) continue;
+        reste += text.substring(i, d);
+        i = f;
+      }
+      reste += text.substring(i, e.end);
+      if (!_lettreOuChiffre.hasMatch(reste)) return j;
+    }
+    return null;
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
-    final lu = _relu(text, lireIlAmbigu: false);
-    final ambigus = [for (final m in _ilAmbigu.allMatches(text)) m];
-    // Rien à relire : sortie immédiate, comme avant P2-846.
-    if (lu == null && ambigus.isEmpty) return const [];
+    final lu = _relu(text);
+    if (lu == null) return const [];
+    final mots = _motsOrdinaires(text);
+    // Seconde lecture, sans les mots ordinaires : elle ne sert qu'à
+    // raccourcir, jamais à ajouter ni à retirer une entité.
+    final luSans =
+        mots.isEmpty ? lu : _relu(text, {for (final m in mots) m.$1}) ?? text;
+    final sans = mots.isEmpty ? const <DetectedEntity>[] : _juge(luSans);
     final sortie = <DetectedEntity>[];
-
-    void garde(DetectedEntity e) {
-      if (e.type == EntityType.telephone && !_annonce(text, e.start)) return;
+    for (var e in _juge(lu)) {
+      var copie = lu;
+      final courte = _raccourcie(text, e, sans, mots);
+      if (courte != null) {
+        e = courte;
+        copie = luSans;
+      }
+      if (copie.substring(e.start, e.end) == text.substring(e.start, e.end)) {
+        continue;
+      }
+      if (e.type == EntityType.telephone && !_annonce(text, e.start)) continue;
       sortie.add(DetectedEntity(
         type: e.type,
         start: e.start,
@@ -140,37 +192,6 @@ final class TelephoneDateOcrDetector implements EntityDetector {
         confidence: confidence,
         provenance: Provenance.lectureOcr,
       ));
-    }
-
-    final jugees = _juge(lu ?? text);
-    for (final e in jugees) {
-      if ((lu ?? text).substring(e.start, e.end) ==
-          text.substring(e.start, e.end)) {
-        continue;
-      }
-      garde(e);
-    }
-
-    // P2-846 : « Il rappellera » n'est pas « 11 rappellera ». Mais le dernier
-    // groupe d'un numéro français abîmé peut s'écrire « Il » devant un mot
-    // en minuscules (« au 06 39 98 12 Il pour le suivi »). Relu avec ce « Il »,
-    // un téléphone n'est gardé que si, sans lui, aucun jugement ne commence au
-    // même endroit (un numéro étranger de longueur variable est déjà jugé :
-    // le « Il » n'en fait pas partie) ; une date ne l'est jamais (« né le
-    // 3 avril. Il pèse »).
-    if (ambigus.isNotEmpty) {
-      final avec = _relu(text, lireIlAmbigu: true)!;
-      for (final e in _juge(avec)) {
-        if (e.type != EntityType.telephone) continue;
-        if (!ambigus.any((m) => e.start <= m.start && m.end <= e.end)) {
-          continue;
-        }
-        if (jugees.any((j) => j.start == e.start)) continue;
-        if (avec.substring(e.start, e.end) == text.substring(e.start, e.end)) {
-          continue;
-        }
-        garde(e);
-      }
     }
     return sortie..sort((a, b) => a.start - b.start);
   }

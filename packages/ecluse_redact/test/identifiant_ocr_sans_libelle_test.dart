@@ -142,10 +142,7 @@ void main() {
     'Suite : 3 4 5 {v} 6 7.',
     'Tableau : 12 | {v} | 34 |',
     'Le 12 mars 2024, {v}, 30 jours.',
-    // P2-846 : trois nombres de trois chiffres ou plus à la suite du numéro
-    // en feraient une série (au moins quatre nombres de trois chiffres) :
-    // les voisins sont ici de quatre et de trois chiffres.
-    'Pièce 12 3450 {v} 6780 901.',
+    'Pièce 12 345 {v} 678 901.',
   ];
 
   group('3 600 numéros avec voisins, graine 42 (100 par forme et par type)',

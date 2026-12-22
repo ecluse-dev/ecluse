@@ -447,69 +447,9 @@ final class IdentifiantOcrSansLibelleDetector implements EntityDetector {
     [5, 5, 1],
   ];
 
-  /// Nombre de nombres de trois caractères à la suite qui compte pour une
-  /// série (P2-846, fiche : « au moins quatre »).
-  static const int _serieMin = 4;
-
-  /// Mots qui annoncent un chiffre romain (« Annexe III », « Tome II »,
-  /// « stade III »). Liste fermée.
-  static final RegExp _annonceRomain = RegExp(
-      r'(?<![\p{L}])(?:annexe|tome|chapitre|livre|acte|titre|partie|section|article|'
-      r'volume|phase|type|stade|classe|grade|niveau|groupe|tableau|figure)$',
-      caseSensitive: false,
-      unicode: true);
-
-  /// Chiffre romain plutôt que groupe de chiffres abîmés : un jeton sans aucun
-  /// chiffre, fait de deux « I » ou plus (« II », « III »), juste derrière un
-  /// des mots de [_annonceRomain]. « III 988 440 » sous « Annexe » est la suite
-  /// de l'annexe, pas un numéro (sonde de #1342 : 10,6 % de masquages à tort).
-  /// Ailleurs, « III » reste lu comme 111.
-  static bool _estRomain(String text, RegExpMatch jeton) {
-    final s = jeton.group(0)!;
-    if (s.length < 2) return false;
-    for (final c in s.codeUnits) {
-      if (c != 0x49) return false;
-    }
-    var fin = jeton.start;
-    while (
-        fin > 0 && IdentifiantOcrDetector._estBlanc(text.codeUnitAt(fin - 1))) {
-      fin--;
-    }
-    if (fin == jeton.start) return false;
-    final debut = fin > 12 ? fin - 12 : 0;
-    return _annonceRomain.hasMatch(text.substring(debut, fin));
-  }
-
-  static bool _suivieApostrophe(String text, int position) =>
-      position < text.length &&
-      (text.codeUnitAt(position) == 0x27 ||
-          text.codeUnitAt(position) == 0x2019);
-
-  /// Pour chaque jeton de trois caractères (alphabet d'OCR), la longueur de la
-  /// suite de tels jetons, séparés par des blancs, dont il fait partie.
-  static List<int> _serieDeTrois(
-      String text, List<RegExpMatch> jetons, List<bool> purs) {
-    final taille = List<int>.filled(jetons.length, 0);
-    var i = 0;
-    while (i < jetons.length) {
-      if (!purs[i] || jetons[i].end - jetons[i].start != 3) {
-        i++;
-        continue;
-      }
-      var j = i;
-      while (j + 1 < jetons.length &&
-          purs[j + 1] &&
-          jetons[j + 1].end - jetons[j + 1].start == 3 &&
-          _blancs(text.substring(jetons[j].end, jetons[j + 1].start))) {
-        j++;
-      }
-      for (var k = i; k <= j; k++) {
-        taille[k] = j - i + 1;
-      }
-      i = j + 1;
-    }
-    return taille;
-  }
+  /// « l' » : une apostrophe suivie, sans espace, d'une lettre minuscule
+  /// (« l'assurance »). Une apostrophe fermante ne compte pas.
+  static final RegExp _elision = RegExp('[\'’]\\p{Ll}', unicode: true);
 
   static bool _blancs(String gap) {
     if (gap.isEmpty || gap.length > 4) return false;
@@ -527,13 +467,9 @@ final class IdentifiantOcrSansLibelleDetector implements EntityDetector {
     final purs = [
       for (final j in jetons) IdentifiantOcrDetector._estPur(j.group(0)!)
     ];
-    final mots = [for (final j in jetons) _estRomain(text, j)];
-    // Longueur de la série de nombres de trois caractères (blancs seuls entre
-    // eux) à laquelle appartient chaque jeton, 0 hors série.
-    final serie = _serieDeTrois(text, jetons, purs);
     final resultats = <DetectedEntity>[];
     for (var i = 0; i < jetons.length; i++) {
-      if (!purs[i] || mots[i]) continue;
+      if (!purs[i]) continue;
       for (final ecriture in _ecritures) {
         if (jetons[i].group(0)!.length != ecriture.first) continue;
         if (i + ecriture.length > jetons.length) continue;
@@ -541,21 +477,17 @@ final class IdentifiantOcrSansLibelleDetector implements EntityDetector {
         for (var k = 0; k < ecriture.length && ok; k++) {
           final j = jetons[i + k];
           ok = purs[i + k] &&
-              !mots[i + k] &&
               j.group(0)!.length == ecriture[k] &&
               (k == 0 ||
                   _blancs(text.substring(jetons[i + k - 1].end, j.start)));
         }
         if (!ok) continue;
-        // P2-846 : une série d'au moins quatre nombres de trois caractères
-        // (mesures, numéros de chambre, colonnes d'un tableau) n'est pas un
-        // identifiant : chaque triplet de la série a une chance sur dix d'être
-        // de Luhn juste, la série en contient plusieurs.
-        if (ecriture.length == 3 && serie[i] >= _serieMin) continue;
-        // La clé d'une lettre seule est l'article « l' » quand une apostrophe
-        // la suit : « Sur 95 429 176 l'assurance… ».
+        // P2-846 : la clé d'une lettre seule est l'article « l' » quand une
+        // élision la suit (« Sur 95 429 176 l'assurance… »).
         if (ecriture.last == 1 &&
-            _suivieApostrophe(text, jetons[i + ecriture.length - 1].end)) {
+            jetons[i + ecriture.length - 1].group(0) == 'l' &&
+            _elision.matchAsPrefix(text, jetons[i + ecriture.length - 1].end) !=
+                null) {
           continue;
         }
         final brut = [
