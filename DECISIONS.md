@@ -2808,3 +2808,5 @@ restent révisables par le mainteneur.
     2. **Corpus réservé** : il ne sert ni à écrire ni à régler un détecteur, seulement à décider du NER. La référence se rejoue le jour de la mesure.
     3. **À dire publiquement** à côté des autres chiffres (P2-909), avant toute publication de l'article.
     4. **Critère A du NER** : remplacement proposé au mainteneur, à trancher avant toute mesure d'un modèle.
+
+249. **22 décembre, 12 h 35 (décision du pilote, révisable par le mainteneur).** P2-885 (#1398) : premier verdict bloquant, un nom à initiale et chiffre collés redevient lisible ; reprise par l'agent C. `bench/etat.sh` rejoué par le pilote au commit `5d1df8e` : aucun échec ; la remise à jour de `bench/ETAT.md` est confiée à l'agent A (P2-912).

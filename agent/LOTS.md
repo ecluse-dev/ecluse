@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-896, P2-895, P2-905, P2-874, P2-863
+LOT : P2-896, P2-895, P2-905, P2-874, P2-863, P2-912
+NOTE DU PILOTE (décision 249) : P2-912 ajoutée ; `bench/ETAT.md` est autorisé pour cette tâche.
 NOTE DU PILOTE (décision 247) : P2-874 est débloquée : P2-845 est fusionnée, P2-846 est reportée.
 NOTE DU PILOTE (décision 245) : P2-859 et P2-883 sont faites. P2-896 d'abord.
 NOTE DU PILOTE (décision 242) : P2-694 et P2-857 sont fusionnées. Le masquage des listes de nombres dictés est accepté tel quel ; P2-883 l'écrit dans `LIMITES.md`.
@@ -38,6 +39,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT C
 LOT : P2-885, P2-897, P2-911, P2-903, P2-867
+NOTE DU PILOTE (décision 249) : REPRISE EN PREMIER de la PR #1398 (P2-885) sur sa branche, premier verdict bloquant. Lis « P2-885, reprise » en bas de QUEUE.md.
 NOTE DU PILOTE (décision 248) : P2-911 ajoutée ; le détecteur d'adresses est autorisé.
 NOTE DU PILOTE (décision 247) : #1398 (P2-885) attend la sonde. P2-903 : le détecteur de noms concerné est autorisé.
 NOTE DU PILOTE (décision 246) : P2-866 est fusionnée (#1394) ; le défaut que tu as vu devient P2-897. #1389 est fermée, doublon de #1381.
