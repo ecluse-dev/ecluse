@@ -2802,3 +2802,9 @@ restent révisables par le mainteneur.
     3. **Coupures de ligne** (P2-882) : NIR et IBAN tiennent ; noms et courriels fuient. P2-903, P2-904 et P2-907. Vu en passant et plus grave : « Centre hospitalier de X » sort en clair sans aucune coupure (P2-906, priorité de l'agent F).
     4. **« Allard Solène »** en casse de titre (P2-884) : pas de règle générale, elle masquerait à tort 16,5 % des phrases-pièges.
     5. **Critère A du NER** : inatteignable sur les corpus actuels, confirmé par P2-891. Le remplacement est proposé au mainteneur quand le corpus de P2-892 est figé.
+
+248. **22 décembre, 12 h 15 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-892 (#1404), P2-898 (#1406) ; le rapport P2-886 (#1405) entre avec cette décision.
+    1. **Corpus indépendant** (P2-892) : écrit sans lire les détecteurs, il montre que `Ecluse.redact` laisse passer 33,8 % des caractères de noms et d'adresses, contre 0,0 % sur nos corpus habituels, et aucun masquage à tort. Le taux dépend du mélange de formes choisi (surnoms et noms seuls y pèsent autant que « Mme Nom ») : ce n'est pas une estimation en usage réel, mais nos bons chiffres mesuraient surtout ce que nous avions déjà corrigé.
+    2. **Corpus réservé** : il ne sert ni à écrire ni à régler un détecteur, seulement à décider du NER. La référence se rejoue le jour de la mesure.
+    3. **À dire publiquement** à côté des autres chiffres (P2-909), avant toute publication de l'article.
+    4. **Critère A du NER** : remplacement proposé au mainteneur, à trancher avant toute mesure d'un modèle.
