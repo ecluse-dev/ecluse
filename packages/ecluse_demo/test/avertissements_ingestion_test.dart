@@ -91,6 +91,14 @@ void main() {
     expect(b['avertissements'], ['parties_non_lues']);
   });
 
+  test('docx et odt avec une image -> images_non_lues (P2-866)', () async {
+    final d = await post(
+        'a.docx', _docx('Corps', {'word/media/image1.png': 'SECRET-IMAGE'}));
+    expect(d['avertissements'], ['images_non_lues']);
+    final o = await post('a.odt', _odt({'Pictures/1.png': 'SECRET-IMAGE'}));
+    expect(o['avertissements'], ['images_non_lues']);
+  });
+
   test('docx vide -> fichier_vide', () async {
     final b = await post('a.docx', _docx(''));
     expect(b['avertissements'], ['fichier_vide']);
