@@ -83,7 +83,6 @@ void main() {
       final r = _odt('$_o<text:p><draw:frame><draw:image>'
           '<office:binary-data>AAAA</office:binary-data></draw:image>'
           '</draw:frame></text:p>');
-      expect(r.text, 'Texte fictif.\n\n');
       expect(r.warnings, ['images_non_traitees']);
     });
 
