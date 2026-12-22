@@ -44,6 +44,65 @@ final class RiskReport {
   /// n'est appliqué ; l'application choisit et appelle
   /// `appliquerGeneralisationsPathologie`.
   final List<SuggestionPathologie> suggestionsPathologie;
+
+  /// Explique le rapport en clair, pour la personne qui a soumis le texte
+  /// (T1 de `agent/specs/P2-854.md`). [reference] est celle qui a servi au
+  /// rapport. Calculé à la demande : [RiskReport] ne garde rien de plus.
+  ///
+  /// Trois cas : évalué (le récit, avec F et la bande), aucun
+  /// quasi-identifiant, non évaluable (les motifs). Les deux derniers ne
+  /// donnent ni F ni bande : rien n'y a été estimé. Les [limites] suivent
+  /// toujours, et les indices non chiffrés sont comptés par type.
+  ///
+  /// **Le texte rendu contient des valeurs** (commune, âge, profession,
+  /// pathologie restées dans le texte masqué, et F, qui peut désigner une
+  /// commune). Il est destiné à l'écran de l'utilisateur : ne l'envoyez pas à
+  /// un LLM, ne l'écrivez ni dans un journal ni sur disque. Écluse ne le fait
+  /// pas et ne peut pas l'empêcher chez l'appelant.
+  ///
+  /// Lève [StateError], à message fixe, si le rapport est évalué et que
+  /// [reference] ne permet pas de refaire le calcul (non chargée).
+  String expliquer(EcluseReference reference) {
+    final lignes = <String>[];
+    switch (evaluation.statut) {
+      case EvaluationStatut.evalue:
+        try {
+          lignes.add(ReidLoop(reference)
+              .explain(evaluation.qis)
+              .explainNarrative(reference));
+        } catch (_) {
+          // La cause est tue : elle pourrait citer une valeur du texte.
+          throw StateError('explication impossible : la référence fournie ne '
+              'permet pas de refaire le calcul (est-elle chargée ?)');
+        }
+      case EvaluationStatut.aucunQi:
+        lignes.add('Aucun quasi-identifiant repéré : rien n\'a été évalué. '
+            'Ce n\'est pas un risque faible. Écluse réduit le risque, ne '
+            'l\'annule pas.');
+      case EvaluationStatut.nonEvaluable:
+        lignes
+          ..add('Non évaluable : aucun risque n\'a été estimé. Ce n\'est pas '
+              'un risque faible.')
+          ..addAll([for (final m in evaluation.motifs) '- $m']);
+    }
+    for (final type in TypeIndiceMedicoSocial.values) {
+      final n =
+          evaluation.indicesNonChiffres.where((i) => i.type == type).length;
+      if (n == 0) continue;
+      final nom = switch (type) {
+        TypeIndiceMedicoSocial.fonction => 'fonction du médico-social',
+        TypeIndiceMedicoSocial.mesureProtection => 'mesure de protection',
+      };
+      lignes.add('Indice non chiffré ($nom) : $n, resté dans le texte et '
+          'absent de l\'estimation.');
+    }
+    if (limites.isNotEmpty) {
+      lignes
+        ..add('Limites :')
+        ..addAll([for (final l in limites) '- $l']);
+    }
+    return lignes.join('\n');
+  }
 }
 
 /// Une pathologie du texte masqué et le libellé qui la remplacerait (P2-135).
