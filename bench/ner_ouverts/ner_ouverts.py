@@ -760,10 +760,10 @@ def formes_du_corpus_de_decision(nom, dossier):
     return {k: (seule[k][0], avec[k][0], seule[k][1]) for k in sorted(seule)}
 
 
-def section_formes(titre, formes):
+def section_formes(titre, formes, colonne="forme"):
     return "\n".join(
         [f"## {titre}", "",
-         "| forme | en clair, Écluse seule | en clair, avec le NER | "
+         f"| {colonne} | en clair, Écluse seule | en clair, avec le NER | "
          "caractères sensibles |", "|---|---|---|---|"]
         + [f"| {k} | {a} | {b} | {total} |"
            for k, (a, b, total) in formes.items()])
@@ -800,7 +800,8 @@ def verdict_et_formes(nom, seuil, seuil_admis, dossier, types, taille_mo,
             "même.")
     if types is not None:
         sections.append(section_formes(
-            "Fuite par type (corpus de P2-910, pour la condition 3)", types))
+            "Fuite par type (corpus de P2-910, pour la condition 3)", types,
+            "corpus : type"))
     return "\n\n".join(sections)
 
 
