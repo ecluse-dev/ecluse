@@ -16,6 +16,7 @@ import 'etablissement_keywords.dart';
 import 'homonymes_patronymes.dart';
 import 'french_first_names.dart';
 import 'initiale_libelle_detector.dart';
+import 'metier_patronyme_detector.dart';
 import 'mots_neutres.dart';
 import 'nom_minuscules_detector.dart';
 import 'noms_communs_sujet.dart';
@@ -394,6 +395,129 @@ final class NameDetector implements EntityDetector {
     '(?!(?:Pr[ée]noms?|PR[ÉE]NOMS?|Nom|NOM)\\b)'
     '($_unite(?:$_h+(?!(?:Pr[ée]noms?|PR[ÉE]NOMS?)\\b)$_unite)?)',
   );
+
+  /// « Nom : » ou « Patronyme : » **seul sur sa ligne**, sans « Prénom » voisin
+  /// (P2-899, décision 247) : la forme la plus ordinaire d'un formulaire
+  /// sortait en clair. Variante étroite : l'étiquette ouvre la ligne (puce ou
+  /// numéro admis), la valeur est sur la même ligne, à majuscule initiale, et
+  /// rien d'autre ne la suit qu'une ponctuation de champ ou « né(e) ». Une
+  /// étiquette vide ne prend jamais la ligne suivante. « nom: » en minuscules
+  /// reste une clé de données (arbitrage du 27 octobre), jamais lue ici.
+  static final RegExp _nomSeulSurSaLigne = RegExp(
+    '^[ \\t>]*(?:(?:[-•*·–]|\\d{1,2}[.)])[ \\t]+)?'
+    '(?:\\*\\*|__)?(?:Nom|NOM|Patronyme|PATRONYME)$_h*(?:\\*\\*|__)?:'
+    '(?:\\*\\*|__)?$_h*$_valeurVide'
+    '($_unite(?:$_h+(?!(?:Pr[ée]noms?|PR[ÉE]NOMS?)\\b)$_unite){0,2})'
+    '(?=$_h*(?:\\.?\\r?\$|[,;|(]|[-–]$_h)|$_h+(?:[Nn]ée?\\b|\\t)|\t)',
+    multiLine: true,
+  );
+
+  /// Titre sans « : » qui annonce une chose, sur la ligne qui précède
+  /// « Nom : » : « Fiche produit », « Médicament ».
+  static final RegExp _titreDeChose = RegExp(
+    r'(?:^|\n)[ \t>#*]*(?:(?:[Ff]iche|[Rr]éférence)[ \t]+)?'
+    r'(?:[Pp]roduit|[Mm]édicament|[Mm]atériel|[Ll]ogiciel|[Ff]ichier|'
+    r'[Aa]rticle|[Éé]quipement|[Aa]pplication)[ \t*]*\r?\n$',
+  );
+
+  /// Choses qu'on range derrière « Nom : » (produits, logiciels, fichiers),
+  /// sans accent et en minuscules. Liste fermée écrite d'après la langue : un
+  /// nom de produit qui n'y est pas est masqué, c'est le coût connu (dans le
+  /// doute on masque).
+  static const Set<String> _chosesNommees = {
+    'aspirine',
+    'paracetamol',
+    'doliprane',
+    'efferalgan',
+    'dafalgan',
+    'ibuprofene',
+    'amoxicilline',
+    'metformine',
+    'insuline',
+    'morphine',
+    'tramadol',
+    'levothyrox',
+    'kardegic',
+    'lasilix',
+    'previscan',
+    'xarelto',
+    'eliquis',
+    'seresta',
+    'xanax',
+    'lexomil',
+    'stilnox',
+    'imovane',
+    'risperdal',
+    'haldol',
+    'tercian',
+    'loxapac',
+    'depakote',
+    'spasfon',
+    'smecta',
+    'forlax',
+    'movicol',
+    'gaviscon',
+    'inexium',
+    'mopral',
+    'tahor',
+    'crestor',
+    'word',
+    'excel',
+    'outlook',
+    'windows',
+    'chrome',
+    'firefox',
+    'teams',
+    'zoom',
+    'doctolib',
+    'planning',
+    'classeur',
+    'tableau',
+    'formulaire',
+    'modele',
+    'export',
+    'sauvegarde',
+    'annexe',
+    'brouillon',
+    'fauteuil',
+    'deambulateur',
+    'matelas',
+    'thermometre',
+    'tensiometre',
+    'glucometre',
+  };
+
+  /// La valeur d'un « Nom : » seul désigne-t-elle une personne ? Un mot d'une
+  /// liste de noms communs (dont aucun n'est un patronyme, invariant testé de
+  /// ces listes) l'écarte où qu'il soit ; un mot de structure, de service ou
+  /// d'établissement, seulement en tête : « Julie Maison » reste un nom.
+  static bool _estNomDePersonne(String valeur) {
+    if (RegExp(r'[\d_]').hasMatch(valeur)) return false;
+    final mots = valeur
+        .split(RegExp(r'[ \t\u00A0\u202F]+'))
+        .where((m) => !_motDeLiaison(m))
+        .toList();
+    if (mots.isEmpty || mots.last.length < 2) return false;
+    for (final mot in mots) {
+      final cle = _foldAccents(mot.toLowerCase());
+      if (_chosesNommees.contains(cle) ||
+          nomsCommunsSujet.contains(cle) ||
+          _nomsCommunsDeLibelle.contains(cle) ||
+          _motDeFormulaireOuDUsage(mot) ||
+          _motsDUsage.contains(cle) ||
+          _motsVoisinsNeutres.contains(mot.toLowerCase()) ||
+          _estStatut(mot) ||
+          (mot == mot.toUpperCase() && _isExcludedAcronym(mot))) {
+        return false;
+      }
+    }
+    final tete = mots.first;
+    return !_estMotDEtablissement(tete) &&
+        !_nonNoms.contains(tete) &&
+        !_motsStructure.contains(tete) &&
+        !MetierPatronymeDetector.pasUnNom
+            .contains(_foldAccents(tete.toLowerCase()));
+  }
 
   /// Mois et jours : jamais un nom de naissance (« née Lundi »), sous leurs trois
   /// écritures (minuscules, initiale, majuscules).
@@ -2496,6 +2620,31 @@ final class NameDetector implements EntityDetector {
       );
       surnameSources.add(name);
       claimed.add(start, fin);
+    }
+
+    // « Nom : Marchetti » seul sur sa ligne (P2-899).
+    for (final match in _nomSeulSurSaLigne.allMatches(text)) {
+      final name = match.group(1)!;
+      final debut = match.start + match.group(0)!.lastIndexOf(name);
+      final fin = debut + name.length;
+      final avant =
+          text.substring(match.start > 80 ? match.start - 80 : 0, match.start);
+      if (claimed.overlaps(debut, fin) ||
+          _titreDeChose.hasMatch(avant) ||
+          !_estNomDePersonne(name)) {
+        continue;
+      }
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: debut,
+          end: fin,
+          value: name,
+          confidence: 0.6,
+        ),
+      );
+      surnameSources.add(name);
+      claimed.add(debut, fin);
     }
 
     // Civilités au pluriel : une entité par nom (P2-69).
