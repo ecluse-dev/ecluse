@@ -398,8 +398,13 @@ abstract final class Ecluse {
     // P2-826 : un téléphone ou une date de naissance lu avec une lettre d'OCR
     // (« O6 39 98 … », « l2/O3/1950 ») se lit sur le texte d'origine et ne
     // complète, lui aussi, que ce qui reste en clair.
-    return _avecEtablissementsAjoutes(text, avecSuites,
+    final avecTelephone = _avecEtablissementsAjoutes(text, avecSuites,
         const TelephoneDateOcrDetector().detect(text), (e) => e);
+    // P2-837 : un FINESS, un RPPS ou un SIREN à clé juste lu avec une lettre
+    // d'OCR et sans libellé, en dernier et additif : jamais d'entité remplacée
+    // (règle 1 du § 7 de `agent/specs/P2-824.md`).
+    return _avecEtablissementsAjoutes(text, avecTelephone,
+        const IdentifiantOcrSansLibelleDetector().detect(text), (e) => e);
   }
 
   static Future<List<DetectedEntity>> _detecterAvantExtension(
