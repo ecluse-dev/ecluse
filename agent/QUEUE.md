@@ -979,6 +979,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-909 | doc | README et `bench/ARTICLE.md` : dire à côté des bons chiffres que, sur un corpus écrit sans connaître les détecteurs, un tiers des caractères de noms et d'adresses passe encore (`agent/specs/P2-892.md`) (décision 248) | P2-892 | à faire |
 | P2-910 | mesure | Second corpus indépendant, pour les autres types : établissement, téléphone, courriel, date de naissance, NIR, IBAN ; même méthode que P2-892 (décision 248) | P2-892 | à faire |
 | P2-911 | code | Adresses en clair : « 87, rue X à Ville », lieu-dit ou hameau, « résidence …, bât. C » (17,2 à 17,3 % des caractères d'adresse sur le corpus de P2-892) (décision 248) | — | à faire |
+| P2-912 | doc | `bench/ETAT.md` remis à jour : rejeu complet de `bench/etat.sh` sur `main`, chaque chiffre périmé corrigé avec la tâche qui l'explique (décision 249) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5841,3 +5842,14 @@ Agent D, après P2-892. Fichiers autorisés : un générateur sous `bench/`, son
 ### P2-911 (décision 248)
 
 Agent C. Fichiers prévus : le détecteur d'adresses de `packages/ecluse_redact/lib/src/heuristics/` et son test. **Corpus réservé** : `generate_corpus_decision_ner.py` ne sert ni à écrire ni à régler un détecteur (décision 248) ; construire ses propres phrases. 200 cas par forme, graine 42 ; témoins : « rendez-vous rue Haute à 14 h », « de 87 à 90 », « bâtiment C » sans adresse ; restauration exacte ; garde de couverture à 0 document moins masqué ; au plus 10 % de masquages à tort nouveaux. Une PR par forme si l'une bloque. Passe par la sonde.
+
+### P2-885, reprise (décision 249)
+
+Agent C, sur la branche de #1398. Premier verdict bloquant de la sonde : `Signé : J.Martin1` était masqué sur la base et sort en clair (initiale collée au nom, chiffre collé au nom), parce que le texte passe en « minuscules » et que `InitialeLibelleDetector` ne tourne qu'en casse ordinaire.
+
+- Correction conseillée, à vérifier : un jeton à chiffres n'est écarté du jugement de casse que si ses lettres sont toutes des lettres que l'OCR confond avec un chiffre (O, I, l, S, B…) ; « Martin1 » compte de nouveau comme un mot à capitale.
+- **Fini quand** : les dix régressions du rapport sont en test et masquées comme sur la base ; les lignes à 0 / 200 de la PR le restent ; les quatre masquages à tort nouveaux du rapport (« l'hôpital de jour en R2 », « Le SSIAD passe pour la B12 »…) sont revus et chiffrés ; garde de couverture à 0 document moins masqué.
+
+### P2-912 (décision 249)
+
+Agent A. Fichier autorisé : `bench/ETAT.md` (exception à la règle « tenu par le pilote »). Lancer `bash bench/etat.sh > etat.log` une fois (environ 25 minutes), comparer section par section, corriger les chiffres et citer la tâche en cause quand elle se retrouve, sinon l'écrire. Ajouter une section courte pour le corpus de P2-892, avec sa réserve. Ne pas réécrire l'historique. **Fini quand** : aucun chiffre du fichier ne contredit le journal ; le nombre d'écarts trouvés et corrigés est dans la PR.
