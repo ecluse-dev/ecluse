@@ -67,7 +67,7 @@ jobs:
               m = re.match(r'\|\s*(P2-\d+)\s*\|([^|]*)\|([^|]*)\|([^|]*)\|([^|]*)\|', line)
               if not m: continue
               tid = m.group(1).strip()
-              status = m.group(4).strip()
+              status = m.group(5).strip()
               agent = m.group(5).strip()
               if 'faire' not in status: continue
               if 'agent gratuit' not in m.group(3).lower(): continue
@@ -96,4 +96,5 @@ jobs:
           git commit -m "[G1] ${TASK_ID} - agent gratuit (OpenCode)"
           git push origin "$BRANCH"
           gh pr create --title "[G1] ${TASK_ID} - agent gratuit" --body "PR par OpenCode (modele gratuit). Relecture recommandee." --base main --head "$BRANCH"
+
 
