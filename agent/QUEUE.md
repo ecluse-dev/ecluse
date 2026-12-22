@@ -964,7 +964,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-894 | code | E-mail dicté sans ponctuation : 48,2 % des caractères en clair, 0 / 80 trouvé (fiche 1 du § 5 de `agent/specs/P2-856.md`) (décision 245) | — | à faire |
 | P2-895 | mesure | Texte sorti d'un OCR : taux en clair des formes montrées par `packages/ecluse_demo/DOCUMENT-SCANNE.md` § 2 (téléphone sans libellé connu, code postal avec « O », SIRET coupé, NIR avec « S », « Mrne ») (décision 245) | — | à faire |
 | P2-896 | code | Démo : le message des parties non lues cite aussi le suivi des modifications ; `LIMITES.md` dit ce qui n'est pas lu dans un `.odt` et un `.docx` depuis P2-875 (décision 245) | — | fusionnée |
-| P2-897 | code | `.odt` : une image incluse en base64 (`office:binary-data`) est lue comme du texte et part au LLM ; ne plus la lire (vu par P2-866, #1394) (décision 246) | — | à faire |
+| P2-897 | code | `.odt` : une image incluse en base64 (`office:binary-data`) est lue comme du texte et part au LLM ; ne plus la lire (vu par P2-866, #1394) (décision 246) | — | PR ouverte |
 | P2-898 | code | Tests des exemples `ecluse_ingest` et `ecluse_redact` : délai de 30 s dépassé une fois en CI ; délai de deux minutes pour ces deux tests seulement (décision 246) | — | fusionnée |
 | P2-899 | code | « Nom : Marchetti » seul sur sa ligne, sans « Prénom : » à côté, sort en clair ; masquer le nom derrière « Nom : », « Nom de famille : », « Patronyme : » (`agent/specs/P2-891.md` § 6) (décision 247) | — | à faire |
 | P2-900 | code | « Avis du Prof. Marchetti » et « transmis à J. Marchetti » : nom en clair derrière « Prof. » et derrière une initiale (10 / 10 chacun, `agent/specs/P2-891.md` § 4) (décision 247) | P2-899 | à faire |
