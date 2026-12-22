@@ -57,6 +57,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   et, sauf après « à la demande de », de noms de grandes villes masqués à tort,
   P2-228 ; après « à la demande de », seules les communes de 100 000 habitants et
   plus sont écartées, donc une ville plus petite y est masquée, P2-239). Voir [5.2.2](#522-noms-sans-civilité-et-titres) et [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
+- **Nom derrière une étiquette « Nom : » seule, une initiale, un métier ou « les »** : en clair dans les phrases
+  essayées. Voir les [formes encore en clair](#formes-encore-en-clair-mesurées-le-22-décembre-2026-p2-905).
 - **Prénom absent de la liste écrite d'Écluse** (« Solène », « Josiane ») : « Allard
   Solène » reste en clair ; « Solène Allard » est masqué, mais « Vu Allard hier. »
   ne l'est pas ensuite ; « Solène Dupré » reste en clair. Voir
@@ -71,10 +73,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   « Téléphone » ou dans une colonne de tableau, et un SIRET. Relire à la main tout
   texte issu d'un OCR avant de l'envoyer. Voir
   [§ 2](#numéro-écrit-avec-une-lettre-à-la-place-dun-chiffre--téléphone-date-de-naissance-finess-rpps-siren-p2-824-p2-827).
-- **Nom lu dans un tableau** : masqué dans le tableau, mais il reste en clair s'il
-  est repris seul plus loin (« Vu Allard hier. » : 94 % des documents mesurés,
-  colonnes « Nom » et « Prénom » séparées, noms rares).
-  Relire ce qui suit un tableau. Voir [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
+- **Nom lu dans un tableau** : repris seul plus loin dans le même document (« Vu Allard hier. »),
+  il est masqué (P2-845). Il peut rester en clair avec une seule case « Nom Prénom » (6,5 à 13,5 %
+  des documents mesurés), dans le document suivant du même dossier, ou pour une partie d'un nom
+  composé. À l'inverse, une colonne « Nom » qui ne contient pas des personnes (médicaments,
+  inventaire) fait masquer ces mots partout dans le document. Voir
+  [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
 - **Mots ou nombres masqués en trop** : « Il » ou « l' » après certains numéros
   étrangers ou après « né le » sans année ; des séries de mesures de soin ou des
   numéros de chambres pris pour un numéro FINESS ; des listes de mesures de soin
@@ -101,8 +105,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance).
 - **Valeur coupée par la mise en forme** (fin de ligne, tableau) : couverte
   seulement dans les cas listés. Une adresse coupée au milieu de la voie, ou entre
-  le code postal et la ville, reste en partie en clair. Voir [5.2.1](#521-coupures-de-ligne--adresses-et-établissements) et
-  [5.2.6](#526-identifiants-coupés-dates-et-étiquettes-de-champ).
+  le code postal et la ville, reste en partie en clair. Un nom coupé entre prénom et patronyme, un courriel coupé,
+  « clinique⏎Saint-X » et « né⏎le » partent aussi en clair. Voir [5.2.1](#521-coupures-de-ligne--adresses-et-établissements),
+  [5.2.6](#526-identifiants-coupés-dates-et-étiquettes-de-champ) et les
+  [formes encore en clair](#formes-encore-en-clair-mesurées-le-22-décembre-2026-p2-905).
 - **Sur-masquage** : en cas de doute, Écluse masque. C'est un choix. Voir
   [§ 5.1](#51-faux-positifs-assumés).
 
@@ -3369,17 +3375,28 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
 - Un patronyme coïncidant avec un mot du quotidien (au-delà des sigles et
   médicaments déjà exclus) pourrait, en théorie, déclencher un rattrapage à
   tort. Aucune liste ne peut garantir une couverture exhaustive.
-- **Un nom masqué sous un en-tête de tableau (« Nom » / « Prénom ») n'est pas une
-  mention certaine** : le même nom écrit seul plus loin (« Vu Allard hier. »)
-  reste en clair dans 188 documents sur 200 en `.txt` et `.csv` (94,0 %) et 189
-  sur 200 en `.xlsx` (94,5 %), avec ou sans `Dossier`. Quand le nom et le prénom
-  sont dans une même case (« Nom Prénom »), 6,5 à 13,5 % selon le format. Avec une
-  civilité (« Vu Mme Allard hier. »), 0 sur 200. Mesure : `Ecluse.redact`, noms
-  inventés absents du détecteur, 200 documents par ligne (`agent/specs/P2-830.md`) ;
-  un nom fréquent, que le détecteur connaît seul, fuit moins. Voisin, même mesure :
-  après « Solène Allard est venue. » ou « Josiane Allard est venue. » en prose, le
-  nom seul reste en clair dans 27 documents sur 29, contre 0 sur 171 pour les 14
-  autres prénoms essayés. Correction prévue : P2-845.
+- **Un nom masqué sous un en-tête de tableau établit son patronyme pour le même
+  document** (P2-845) : « Vu Allard hier. » après un tableau « Nom » / « Prénom » reste en
+  clair dans **0 document sur 200** en `.txt`, `.csv` et `.xlsx`, avec ou sans `Dossier`
+  (188 à 189 sur 200 avant). Mesure : `Ecluse.redact`, noms inventés absents du détecteur,
+  200 documents par ligne (`agent/specs/P2-830.md`), rejouée sur `main` à `52eb414`.
+  Restent en clair :
+  - avec le nom et le prénom dans une même case (« Nom Prénom »), le nom seul repris plus
+    loin : **6,5 à 13,5 %** selon le format, inchangé ;
+  - après « Solène Allard est venue. » ou « Josiane Allard est venue. » en prose, le nom
+    seul : 27 des 29 documents portant ces deux prénoms (0 des 171 autres), inchangé ;
+  - dans le **document suivant** du même `Dossier` : le patronyme d'un tableau ne sert qu'au
+    document qui le porte (10 noms inventés sur 10 en clair) ;
+  - « Vasseur » seul après « Dupré-Vasseur » dans le tableau, un nom écrit avec « œ »
+    (« Lebœuf ») et un patronyme qui est aussi un mot de document (« Compte »).
+- **Une colonne « Nom » qui ne contient pas des personnes fait masquer ses mots partout**
+  (P2-845 ; à corriger ou retirer après P2-902). « Gants » sous « Nom » fait lire « Mettre
+  des [NOM_1.2] avant la toilette. » ; de même pour un médicament, un établissement ou une
+  étiquette reprise plus loin. La sonde de la PR #1363 compte 160 phrases sur 160 touchées
+  avec 40 mots d'usage hors des listes d'exclusion (chiffre du rapport, non rejoué ici). Même
+  avec une colonne de personnes, « née », « épouse » ou « veuve » écrits dans la case sont
+  ensuite masqués dans tout le document (« La courbe [NOM_2] la forme du dos. »). Ce ne sont
+  pas des fuites ; l'IA reçoit un jeton à la place du mot.
 
 **Prénom absent de la liste écrite (mesure P2-847, à retirer après P2-877 à
 P2-879).** La liste écrite à la main ne contient pas, par exemple, « Solène » ni
@@ -3481,7 +3498,7 @@ synthétiques de `bench/` (400 documents, graines 42 et 7) :
 Écluse relit « O » comme 0 et « l » ou « I » comme 1 pour masquer des numéros abîmés.
 Ces lettres existent aussi dans un texte normal : il arrive donc qu'un mot ou des
 nombres soient masqués **en trop**. Ce ne sont pas des fuites ; l'IA reçoit un jeton
-à la place de l'information. Correction prévue : P2-846. Les taux ci-dessous viennent
+à la place de l'information. La correction (P2-846) est reportée (décision 244). Les taux ci-dessous viennent
 de phrases synthétiques écrites pour provoquer le cas (chemin `Ecluse.redact`) : ils
 ne disent pas à quelle fréquence il survient dans de vrais documents.
 
@@ -3526,6 +3543,67 @@ qu'un sur-masquage. Écartés : jours et mois, sigles, types d'établissement, g
 listes d'exclusion (verbes conjugués, statuts, mots de rôle…). Hors de la règle : le mot écrit en minuscules (« avec
 ferrandou » reste en clair, 80/80 en minuscules) ou en capitales. Sur les 80 textes « mots d'usage » du corpus de P2-543
 (chemin `Ecluse.redact`, graine 42), 80/80 sont masqués à tort ; le chiffre dit ces 20 mots et ce gabarit, pas le français.
+
+### Formes encore en clair, mesurées le 22 décembre 2026 (P2-905)
+
+Toutes les mesures de cette section passent par `Ecluse.redact` sans option, **ce que reçoit le LLM**. Elles ont été
+rejouées sur `main` à `52eb414`, avec les mêmes nombres que les rapports cités. Ce sont des **taux de phrases
+construites**, choisies pour chercher des défauts : ce ne sont pas des fréquences réelles. Chaque forme tient dans un
+paragraphe, à retirer ou corriger quand la tâche citée est fusionnée et la mesure rejouée.
+
+#### Noms (`agent/specs/P2-891.md` § 4)
+
+Dix noms synthétiques par forme, un seul gabarit par forme : un ordre de grandeur, pas un taux.
+
+**Étiquette « Nom : » seule (P2-899).** « Nom : Quenelle », suivi d'une ligne « Service : gériatrie » et sans
+« Prénom : » à proximité : patronyme en clair **10 / 10**.
+
+**Initiale et patronyme (P2-900).** « Compte rendu transmis à J. Quenelle ce soir. » : **10 / 10**. « Avis du Prof.
+Quenelle demandé. » : **10 / 10**, voir aussi la section « Prof. Nom » (P2-761).
+
+**Métier et patronyme (P2-901).** « L'infirmière Quenelle a fait le pansement. » : **10 / 10**.
+
+**Sans indice (aucune tâche de correction ouverte).**
+
+| Forme | Exemple | Patronyme en clair | Prénom en clair |
+|---|---|---:|---:|
+| patronyme seul, sans mention complète | « Hier Quenelle est venu au service. » | 10 / 10 | — |
+| « les » et patronyme | « Les Quenelle viendront dimanche. » | 10 / 10 | — |
+| cellule de tableau sans en-tête | « chambre 12 ; Quenelle ; régime sans sel » | 10 / 10 | — |
+| prénom seul | « Hier Yaroslav est venu au service. » | — | 4 / 10 |
+| prénom et patronyme en minuscules | « hier julie quenelle est venu au service. » | 4 / 10 | 4 / 10 |
+| civilité, prénom et patronyme en minuscules | « vu mme julie quenelle ce matin. » | 4 / 10 | 0 / 10 |
+
+Avec une civilité et une majuscule (« Vu Mme Quenelle ce matin. ») : 0 / 10.
+
+#### Données coupées par une fin de ligne (`agent/specs/P2-882.md`)
+
+200 tirages par ligne (graine 882), la coupure placée à un endroit choisi ; témoin sans coupure à 0 / 200. De vrais PDF
+(reportlab, LibreOffice) produisent ces coupures, même à largeur de texte normale (mesure du rapport, **non rejouée
+ici**). Aucun PDF de Word, d'un navigateur, d'un logiciel métier ou d'un scanner n'a été essayé. NIR et IBAN : aucune
+coupure essayée n'a rien laissé en clair.
+
+**Nom (P2-903).** Coupure entre le prénom et le patronyme : **161 à 162 / 200** (« [NOM_1]⏎Durand » : le patronyme
+part). Après le trait d'union d'un nom composé : **156 à 162 / 200**.
+
+**Courriel (P2-904).** Coupure après le point de la partie locale, avant ou après « @ », après le trait d'union du
+domaine ou avant l'extension : **200 / 200** à chacun de ces endroits.
+
+**Établissement (P2-906).** « à la clinique⏎Saint-Aubrac », et de même « foyer », « résidence », « hôpital » en
+minuscules : **200 / 200** (0 / 200 sans coupure). « Clinique », « EHPAD », « CH », « maison de retraite » : 0 / 200.
+
+**Date de naissance (P2-907).** Coupure entre « né » et « le » : **200 / 200**.
+
+**Téléphone (aucune tâche ouverte).** Coupure au milieu d'un couple de chiffres : **200 / 200** ; aucun des PDF essayés
+par le rapport ne l'a produite.
+
+#### « Allard Solène » en casse de titre : pas de règle générale (`agent/specs/P2-884.md`)
+
+Un patronyme suivi d'un prénom absent de la liste écrite reste en clair : **300 / 300** (§ 5.4). Une règle « mot à
+majuscule suivi d'un prénom INSEE » sur tout le texte a été essayée en prototype et **n'est pas retenue** : au seuil
+d'effectif 20, elle couvre 299 cas sur 300 mais masque à tort **33 phrases-pièges sur 200** (16,5 %, « Fiche Vanille »,
+« Fête Toussaint ») ; au seuil 1 000, les masquages à tort passent sous 10 % (19 / 200) mais elle ne couvre plus que
+**32 cas sur 300**. Une règle limitée à un contexte (cellule « Nom », ligne d'identité) n'a pas été mesurée.
 
 ## 6. Hors périmètre v0
 
@@ -3839,6 +3917,15 @@ son outil de suivi d'erreurs. Depuis P2-170 :
   (P2-445) se journalise par `appliquerGeneralisationsDatesJournalisees` (clé
   `date_naissance.N`, N = rang du palier), et par elle seule : l'appel direct
   d'`appliquerGeneralisationsDates` ne laisse aucune trace.
+
+**Explication du rapport (P2-862).** `RiskReport.expliquer(reference)` rend un
+texte qui **contient des valeurs** : commune, âge, profession ou pathologie
+restés dans le texte masqué, et F, qui pour un lieu seul peut désigner la
+commune. Il est destiné à l'écran de la personne. Écluse ne l'envoie pas et ne
+l'écrit ni dans le journal ni sur disque, mais **une application qui
+l'écrit dans son journal y met ces valeurs**, et Écluse ne peut pas l'en
+empêcher. Il n'explique que les quasi-identifiants repérés : ses limites le
+suivent toujours, même quand le risque estimé est faible.
 
 ## 8. Journal d'audit (`ecluse_audit` v0)
 

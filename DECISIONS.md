@@ -2826,3 +2826,9 @@ restent révisables par le mainteneur.
     3. **P2-885** (#1398) fermée, second verdict bloquant. La sonde a trouvé la cause, un défaut de `main` : une adresse en minuscules avale le début du courriel voisin. P2-913 passe devant.
     4. **Second corpus indépendant** (P2-910) : téléphones et IBAN 0 % en clair ; 11,6 % au total en écritures ordinaires, surtout des établissements ; 28,0 % en écritures rares. Même réserve que P2-892, et il est réservé lui aussi.
     5. **P2-908** : pas de règle sur le second mot en minuscules pour l'instant. La seule qui tienne ne ferme que la moitié des cas ; à revoir après le verdict sur le NER.
+
+252. **22 décembre, 16 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées en une seule PR pour gagner du temps de CI : P2-858, P2-862 (#1426), P2-874 (#1423), P2-880, P2-901 (#1428), P2-905 (#1422), P2-909 (#1419).
+    1. **Cause commune de trois verdicts bloquants** (#1398, #1412, #1424) : quand deux détections se chevauchent, celle qui est écartée emporte ses caractères, qui sortent en clair. P2-913 devient une règle générale et passe avant tout ; P2-904, P2-911, P2-885 et P2-921 l'attendent.
+    2. **P2-901** : verdict « à arbitrer », aucune régression. « L'infirmière Marchetti » est masqué ; coût accepté pour l'instant, réduit par P2-920.
+    3. **P2-911** (#1415) et **P2-904** (#1424) : premier verdict bloquant, reprises.
+    4. **P2-880** : règle V1 + C1 retenue, P2-921.
