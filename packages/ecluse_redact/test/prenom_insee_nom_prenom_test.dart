@@ -150,4 +150,11 @@ void main() {
       expect(await masque('Vu $nom Josiane.'), 'Vu [NOM_1].', reason: nom);
     }
   });
+
+  // Seconde sonde de #1444 : « SERRES-COUSINE » est un patronyme de l'INSEE.
+  test('« COUSINE » reste masqué avec le prénom', () async {
+    for (final texte in ['SERRES COUSINE Josiane', 'Vu COUSINE Josiane.']) {
+      expect(await masque(texte), isNot(contains('COUSINE')), reason: texte);
+    }
+  });
 }

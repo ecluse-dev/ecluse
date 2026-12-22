@@ -197,7 +197,7 @@ final class PrenomInseeDetector implements EntityDetector {
     'destinataire', 'expéditeur', 'expediteur', 'auteur', 'signataire', //
     'représentant', 'representant', 'représentante', 'representante', //
     'titulaire', 'suppléant', 'suppleant', 'suppléante', 'suppleante', //
-    'enfants', 'parents', 'concubin', 'concubine', 'tante', 'cousine', //
+    'enfants', 'parents', 'concubin', 'concubine', 'tante', //
     'repas', 'action', 'secteur', 'bâtiment', 'batiment', 'étage', 'etage', //
     'unité', 'unite', 'pôle', 'pole', 'annexe', 'atelier', 'accueil', //
     'urgences', 'consultation', 'consultations', 'visites', 'horaires', //
