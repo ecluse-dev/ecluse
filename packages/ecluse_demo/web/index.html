@@ -825,6 +825,19 @@
     display: inline-block; margin-right: 0.8rem; padding: 0.35rem 0.7rem;
     border: 1px solid var(--teal); border-radius: 6px; text-decoration: none; color: var(--text);
   }
+
+  /* Texte à tabulations venu d'un tableur (P2-843) : chasse fixe et aucun
+     repli, sinon les colonnes se collent. Le `tab-size` est posé par
+     `ajusteColonnes`. La marge des surlignages décalerait les colonnes. Règle
+     placée en dernier pour l'emporter sur le `pre-wrap` des zones de texte. */
+  .tableur {
+    font-family: "SF Mono", Consolas, "Cascadia Code", monospace;
+    white-space: pre;
+    overflow: auto;
+  }
+  .tableur mark {
+    padding: 0;
+  }
 </style>
 
 <header class="site-header">
@@ -1013,6 +1026,7 @@
       <div class="panel-content empty" id="panel-masked">
         Le texte masqué apparaîtra ici.
       </div>
+      <p class="llm-hint">Le numéro à la fin d'un jeton est un compteur par type, pas un numéro de personne : NOM_2 et NIR_2 ne désignent pas forcément la même personne.</p>
     </section>
 
     <div class="flow-arrow" aria-hidden="true">→</div>
@@ -1559,6 +1573,25 @@
     const el = document.getElementById(id);
     el.innerHTML = html;
     el.classList.toggle('empty', Boolean(isEmpty));
+    ajusteColonnes(el);
+  }
+
+  // Vrai tant que le texte affiché vient d'un tableur (P2-843).
+  let texteDeTableur = false;
+
+  // Aligne les colonnes d'un élément : le `tab-size` dépasse la plus longue
+  // case suivie d'une autre, plafonné pour qu'une remarque en prose ne pousse
+  // pas la colonne suivante hors de vue. Sans tabulation, rien n'est changé :
+  // une réponse en prose doit continuer à revenir à la ligne.
+  function ajusteColonnes(el) {
+    const texte = el.value !== undefined ? el.value : el.textContent;
+    const oui = texteDeTableur && texte.includes('\t');
+    el.classList.toggle('tableur', oui);
+    let large = 0;
+    for (const ligne of texte.split('\n')) {
+      for (const c of ligne.split('\t').slice(0, -1)) large = Math.max(large, c.length);
+    }
+    el.style.tabSize = oui ? String(Math.min(large + 2, 48)) : '';
   }
 
 
@@ -1893,6 +1926,7 @@
     }
     html += `<span data-start="${cur}">${escapeHtml(t.slice(cur))}</span>`;
     document.getElementById('apercu-texte').innerHTML = html;
+    ajusteColonnes(document.getElementById('apercu-texte'));
 
     const liste = document.getElementById('apercu-liste');
     liste.innerHTML = '';
@@ -2161,6 +2195,8 @@
   function effaceIngestion() {
     afficheAvertissementsIngestion([]);
     document.getElementById('dropzone-filename').textContent = '';
+    texteDeTableur = false;
+    ajusteColonnes(document.getElementById('free-text'));
   }
 
   // Un dépôt refusé laisse le champ tel quel : on le dit, pour que le texte
@@ -2192,6 +2228,8 @@
       }
       effaceIngestion();
       document.getElementById('free-text').value = data.text;
+      texteDeTableur = data.format === 'xlsx' || data.format === 'ods';
+      ajusteColonnes(document.getElementById('free-text'));
       invalideApercuTexteRemplace();
       document.getElementById('dropzone-filename').textContent =
         `Fichier chargé : ${file.name}`;

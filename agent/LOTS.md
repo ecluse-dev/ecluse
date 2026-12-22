@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-694, P2-843, P2-844
+LOT : P2-843, P2-844, P2-694, P2-857, P2-859
+NOTE DU PILOTE (décision 238) : la branche `claude/P2-694-mesure-mise-en-page-1671-1687` est obsolète (elle ne contient que la ligne de statut, sans rapport) : refais P2-694 sur une branche neuve `claude/P2-694-essai-2`. Son message de commit désigne P2-673 : à vérifier, pas à recopier. Rapport dans `agent/specs/P2-694.md`.
 NOTE DU PILOTE (décision 237) : toutes tes tâches précédentes sont fusionnées. Fiches en bas de QUEUE.md.
 VEILLE : oui
 AUTRE LOT (ne pas toucher) : B → P2-672 à P2-676 (packages/ecluse_core/, packages/ecluse_redact/) ; C → P2-681 à P2-683 (packages/ecluse_reference/)
@@ -13,7 +14,7 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-846, P2-856
+LOT : P2-846, P2-856, P2-858
 NOTE DU PILOTE (décision 237) : P2-826 et P2-837 sont fusionnées (#1327, #1342) ; plus aucune reprise en cours. Fais P2-846 : ne touche pas à `ecluse.dart` ni à `tableau_csv.dart` (agent E).
 NOTE DU PILOTE (décision 232) : REPRISE de la PR #1327 (P2-826) sur sa branche : verdict bloquant de la sonde (1er), `RangeError` quand le texte commence par le numéro OCR (position 0, `lastIndexOf('\n', start - 1)` avec `start` = 0 dans `_annonce`). Corriger le cas `start == 0`, ajouter les 14 cas du rapport de sonde en test, relancer le contrôle complet.
 NOTE DU PILOTE (décision 231) : un agent E travaille aussi sur la détection ; ne touche pas à `nom_minuscules_detector.dart`.
@@ -27,7 +28,7 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-848, P2-849
+LOT : P2-848, P2-849, P2-860
 NOTE DU PILOTE (décision 237) : P2-829 est fusionnée. Deux mesures : rien n'est corrigé.
 NOTE DU PILOTE (décision 230) : pour P2-829, lis les précisions de la décision 230 en bas de QUEUE.md ; repars de main sur une branche neuve, #1323 est fermée.
 NOTE DU PILOTE (décision 200) : P2-769 est reportée, ne reprends pas la PR #1232. La spec agent/specs/P2-777.md fait foi pour P2-780 et P2-782 (choix D1 à D4 : A).
