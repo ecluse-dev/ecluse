@@ -485,6 +485,8 @@ final class NameDetector implements EntityDetector {
     'thermometre',
     'tensiometre',
     'glucometre',
+    // Mots de formulaire.
+    'prenom', 'demande',
   };
 
   /// La valeur d'un « Nom : » seul désigne-t-elle une personne ? Un mot d'une
@@ -497,8 +499,16 @@ final class NameDetector implements EntityDetector {
         .split(RegExp(r'[ \t\u00A0\u202F]+'))
         .where((m) => !_motDeLiaison(m))
         .toList();
-    if (mots.isEmpty || mots.last.length < 2) return false;
-    for (final mot in mots) {
+    // Une particule seule (« NOM : DE ») n'est pas un nom.
+    if (mots.isEmpty ||
+        mots.last.length < 2 ||
+        (mots.length == 1 &&
+            _particulesCapitales.contains(mots.first.toUpperCase()))) {
+      return false;
+    }
+    for (final brut in mots) {
+      // « L'ÉTABLISSEMENT » se juge sans son article élidé.
+      final mot = brut.replaceFirst(RegExp("^[DdLl]['’]"), '');
       final cle = _foldAccents(mot.toLowerCase());
       if (_chosesNommees.contains(cle) ||
           nomsCommunsSujet.contains(cle) ||
@@ -511,7 +521,7 @@ final class NameDetector implements EntityDetector {
         return false;
       }
     }
-    final tete = mots.first;
+    final tete = mots.first.replaceFirst(RegExp("^[DdLl]['’]"), '');
     return !_estMotDEtablissement(tete) &&
         !_nonNoms.contains(tete) &&
         !_motsStructure.contains(tete) &&
