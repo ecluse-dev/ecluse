@@ -300,7 +300,7 @@ final class EtablissementDetector implements EntityDetector {
     r'([Cc]entre[ \t\u00A0\u202F]+[Mm][eé]dico[- ][Pp]sychologique'
     r'|[Aa]ssociation|SARL|[Pp]harmacie|[Uu]nité|[Ss]ervice)'
     r'[ \t\u00A0\u202F]+'
-    r"((?:[Ll]es|[Ll]a|[Ll]e|[Dd]es|[Dd]e[ \t]+la)[ \t\u00A0\u202F]+"
+    r'((?:[Ll]es|[Ll]a|[Ll]e|[Dd]es|[Dd]e[ \t]+la)[ \t\u00A0\u202F]+'
     r"|(?:[Dd]e[ \t]+)?[Ll]['’])"
     '($_word(?:[ \\t]+$_segment)*)',
   );
