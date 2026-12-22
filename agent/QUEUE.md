@@ -994,7 +994,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-924 | mesure | Test de propriété permanent : phrases composées au hasard, `main` contre une branche, aucun caractère démasqué ; outil versionné utilisable par les agents et les sondes (décision 253) | — | fusionnée |
 | P2-925 | code | « 18 Grande Rue », « 4 petite rue » : voie précédée d'un adjectif, en clair 8 / 8 avec ou sans code postal (fiche 1 du § 7 de `agent/specs/P2-922.md`) (décision 254) | P2-913 | à faire |
 | P2-926 | code | Nom d'établissement derrière « unité », « service », « Association », « SARL », « pharmacie », « Centre médico-psychologique » : 36 / 36 en clair (fiche 2 du § 7 de `agent/specs/P2-922.md`) (décision 254) | P2-918 | à faire |
-| P2-927 | code | « c'est » en tête de ligne, « Coucou », « Hello », « Cher » masqués avec le nom (fiche 3 du § 7 de `agent/specs/P2-922.md`) (décision 254) | — | à faire |
+| P2-927 | code | « c'est » en tête de ligne, « Coucou », « Hello », « Cher » masqués avec le nom (fiche 3 du § 7 de `agent/specs/P2-922.md`) (décision 254) | — | PR ouverte |
 | P2-928 | code | Démo : l'encart « Ce que disent les mesures » affiche à côté de « 100 % » les chiffres du corpus indépendant et ceux des dix textes de P2-922 (décision 254) | — | PR ouverte |
 | P2-929 | code | Suite de P2-878 : derrière « NOM Prénom », ne plus avaler une étiquette ou un sigle en capitales (« TEL Solène », « ALLERGIES Solène »), sans démasquer le prénom (décision 254) | P2-878 | à faire |
 
