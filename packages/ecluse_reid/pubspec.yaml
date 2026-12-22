@@ -13,8 +13,7 @@ environment:
 resolution: workspace
 
 dependencies:
-  ecluse_reference:
-    path: ../ecluse_reference
+  ecluse_reference: ^0.1.0
 
 dev_dependencies:
   lints: ^6.1.0

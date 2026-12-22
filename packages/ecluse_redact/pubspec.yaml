@@ -13,14 +13,10 @@ resolution: workspace
 dependencies:
   # Journal d'audit (P2-96, décision P2-96a n° 2) : tire package:crypto
   # (BSD-3-Clause, déjà approuvé) dans le graphe de ce paquet.
-  ecluse_audit:
-    path: ../ecluse_audit
-  ecluse_core:
-    path: ../ecluse_core
-  ecluse_reference:
-    path: ../ecluse_reference
-  ecluse_reid:
-    path: ../ecluse_reid
+  ecluse_audit: ^0.1.0
+  ecluse_core: ^0.1.0
+  ecluse_reference: ^0.1.0
+  ecluse_reid: ^0.1.0
 
 dev_dependencies:
   # Test P2-423 : noms des détecteurs d'ecluse_ner connus du journal d'audit.

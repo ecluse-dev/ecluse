@@ -15,8 +15,7 @@ dependencies:
   # l'équipe Dart, licence BSD-3-Clause, approuvé pour ce paquet seul
   # (DECISIONS.md, « Audit »).
   crypto: ^3.0.3
-  ecluse_core:
-    path: ../ecluse_core
+  ecluse_core: ^0.1.0
 
 dev_dependencies:
   lints: ^6.1.0
