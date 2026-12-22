@@ -1122,10 +1122,15 @@ final class AdresseDetector implements EntityDetector {
 
   /// « bât. C », « bâtiment 2 », avec l'appartement ou l'escalier qui suit.
   static final RegExp _patternBatiment = RegExp(
-    '(?<![\\wÀ-ÿ])[Bb][âa]t(?:\\.|iment)$_h*(?:[A-Z]|\\d{1,3})(?![\\wÀ-ÿ])'
-    '(?:,?$_h*(?:[Aa]ppartement|[Aa]ppt?\\.?|[Ee]scalier|[Pp]orte)$_h*'
-    '(?:[A-Z]|\\d{1,4})(?![\\wÀ-ÿ]))*',
+    '(?<![\\wÀ-ÿ])[Bb][âa]t(?:\\.|iment)$_h*$_repere'
+    '(?:,?$_h*(?:[Aa]ppartement|[Aa]ppt?\\.?|[Ee]scalier|[Pp]orte)$_h*$_repere)*',
   );
+
+  /// Lettre ou numéro de bâtiment, jamais le début d'une autre donnée
+  /// (téléphone, date, courriel) : l'adresse, plus longue, l'emporterait au
+  /// chevauchement et la fin de la donnée resterait en clair.
+  static const String _repere = '(?:[A-Z](?![\\wÀ-ÿ@+%]|\\.[\\wÀ-ÿ])|'
+      '\\d{1,4}(?![\\wÀ-ÿ@+%]|[ \\t\\u00A0\\u202F./-]?\\d))';
 
   /// Une résidence **nommée** précède, sur la même ligne : sans elle,
   /// « le bâtiment C est fermé » reste intact.
@@ -1134,6 +1139,8 @@ final class AdresseDetector implements EntityDetector {
     "(?:(?:de|du|des|la|le|les)$_h+|[dl]['’])*"
     '[A-ZÀ-ÖØ-ÞŒ][^.;:\\n]{0,60},$_h*\$',
   );
+
+  static final RegExp _cinqChiffres = RegExp(r'^\d{5}$');
 
   static final RegExp _sautSimple = RegExp('$_h*\\r?\\n$_h*');
 
@@ -1164,7 +1171,11 @@ final class AdresseDetector implements EntityDetector {
       var fin = _avecCommune(text, m.end, virgule: true);
       final saut = _sautSimple.matchAsPrefix(text, fin);
       final suivante = saut == null ? null : parDebut[saut.end];
-      if (suivante != null && !claimed.chevauche(m.start, fin)) {
+      // Rien d'autre qu'un code postal seul : une autre adresse allongée
+      // l'emporterait sur un courriel voisin, dont la fin resterait en clair.
+      if (suivante != null &&
+          _cinqChiffres.hasMatch(results[suivante].value) &&
+          !claimed.chevauche(m.start, fin)) {
         absorbes.add(suivante);
         fin = results[suivante].end;
         results.add(DetectedEntity(

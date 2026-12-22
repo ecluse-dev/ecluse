@@ -89,11 +89,26 @@ void main() {
       ('Au hameau des Buis Solène+Vasperlac@exemple.fr', 'Vasperlac'),
       ('Au lieu-dit Les Granges Marie Vasperlac', 'Vasperlac'),
       ('Au hameau de Jean Vasperlac Brilmon', 'Brilmon'),
+      ('hameau Les Buis\n87 rue des Mme Lac+Vasperlac@exemple.fr', 'Vasperlac'),
       ('12 rue de la Gare à Jean Vasperlac', 'Vasperlac'),
     ]) {
       test(texte, () async {
         expect((await Ecluse.redact(texte)).maskedText,
             isNot(contains(patronyme)));
+      });
+    }
+  });
+
+  group('bâtiment : jamais le début d’une autre donnée', () {
+    for (final (suite, reste) in [
+      ('appartement 06 39 98 41 27', '39 98'),
+      ('porte 06.39.98.41.27', '39.98'),
+      ('appartement 12/03/1950', '1950'),
+      ('appartement C.Vasperlac@exemple.fr', 'Vasperlac'),
+    ]) {
+      test(suite, () async {
+        final texte = 'Résidence Les Tilleuls, bât. C, $suite';
+        expect((await Ecluse.redact(texte)).maskedText, isNot(contains(reste)));
       });
     }
   });
