@@ -253,10 +253,57 @@ final class _Parties {
       r'|xl/calcChain\.xml'
       r'|xl/printerSettings/[^/]+\.bin)$');
 
-  bool get resteNonLu => _archive.files.any((f) =>
-      !f.name.endsWith('/') &&
-      !_lues.contains(f.name) &&
-      !_neutre.hasMatch(f.name));
+  bool get resteNonLu => _archive.files.any((f) {
+        if (f.name.endsWith('/') ||
+            _lues.contains(f.name) ||
+            _neutre.hasMatch(f.name)) {
+          return false;
+        }
+        if (f.name == 'docProps/custom.xml') {
+          return !_estCustomXmlSansPropriete(f);
+        }
+        return true;
+      });
+
+  /// `true` seulement si `docProps/custom.xml` est lisible, dans les limites
+  /// de lecture en place, et ne contient aucune balise `property`. Dans tous
+  /// les autres cas (propriété présente, fichier illisible, XML invalide,
+  /// trop gros), on renvoie `false` pour garder l'avertissement `ignored_parts`.
+  bool _estCustomXmlSansPropriete(ArchiveFile fichier) {
+    if (fichier.size > _octets) return false;
+    final Uint8List contenu;
+    try {
+      contenu = decompressBounded(fichier, _octets);
+    } catch (_) {
+      return false;
+    }
+    final String texte;
+    try {
+      texte = utf8.decode(contenu);
+    } catch (_) {
+      return false;
+    }
+    final ElementXml document;
+    try {
+      document = lisXml(
+        texte,
+        racine: 'Properties',
+        espace:
+            'http://schemas.openxmlformats.org/officeDocument/2006/custom-properties',
+      );
+    } catch (_) {
+      return false;
+    }
+    return !_contientBalise(document, 'property');
+  }
+
+  bool _contientBalise(ElementXml element, String nom) {
+    if (element.nom == nom) return true;
+    for (final enfant in element.enfants) {
+      if (_contientBalise(enfant, nom)) return true;
+    }
+    return false;
+  }
 }
 
 /// Conteneur OLE : `.xls`, ou classeur protégé par mot de passe.
