@@ -121,6 +121,10 @@ final class NomMinusculesDetector implements EntityDetector {
     'm', 'mme', 'mlle', 'dr', 'pr', 'mgr', 'prof', //
   };
 
+  /// Jamais une partie d'un nom. Pas dans [_motsOutils] : un prénom suivi d'un
+  /// mot outil n'est plus lu comme un couple, donc pourrait rester en clair.
+  static const Set<String> _presentatifs = {"c'est", 'c’est'};
+
   /// Mots outils et verbes très courants : jamais un patronyme ici.
   static const Set<String> _motsOutils = {
     'le',
@@ -797,6 +801,12 @@ final class NomMinusculesDetector implements EntityDetector {
     }
 
     void ajoute(int debut, int fin, double confiance) {
+      // P2-927 : « c'est » reste lisible aux deux bords du masque. Gardé dans
+      // le masque, il devenait un patronyme établi et la seconde passe masquait
+      // tous les « c'est » du texte.
+      if (_presentatifs.contains(mots[debut].group(0))) debut++;
+      if (fin >= debut && _presentatifs.contains(mots[fin].group(0))) fin--;
+      if (fin < debut) return;
       trouves.add(DetectedEntity(
         type: EntityType.nom,
         start: mots[debut].start,
@@ -1040,7 +1050,7 @@ final class NomMinusculesDetector implements EntityDetector {
     final pris = [for (final e in trouves) (e.start, e.end)];
     for (var k = 0; k < mots.length; k++) {
       final mot = mots[k].group(0)!;
-      if (!connus.contains(mot)) continue;
+      if (!connus.contains(mot) || _presentatifs.contains(mot)) continue;
       final s = mots[k].start, e = mots[k].end;
       if (pris.any((p) => p.$1 < e && p.$2 > s)) continue;
       trouves.add(DetectedEntity(

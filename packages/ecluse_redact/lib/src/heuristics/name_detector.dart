@@ -3885,12 +3885,32 @@ final class NameDetector implements EntityDetector {
     final word = match.group(1)!;
     if (_isExcludedAcronym(word) ||
         _articleFonction.hasMatch(word) ||
-        _motsVoisinsNeutres.contains(word.toLowerCase())) {
+        _motsVoisinsNeutres.contains(word.toLowerCase()) ||
+        _estSalutation(text, debut + match.start, word)) {
       return null;
     }
     // Le groupe capturé est en tête du motif : son début coïncide avec
     // celui du match entier.
     return _WordSpan(debut + match.start, debut + match.start + word.length);
+  }
+
+  /// Salutations absentes de [_motsVoisinsNeutres] (P2-927 : « Coucou
+  /// Marine » partait en un seul jeton). Écrites ainsi seulement : « CHER » et
+  /// « RE » en capitales sont aussi des patronymes.
+  static const Set<String> _salutations = {
+    'Coucou', 'Hello', 'Cher', 'Chère', 'Re', //
+  };
+
+  /// [word], commençant en [start], est-il une salutation ? Seulement en tête
+  /// de ligne ou de phrase : au milieu d'une phrase, « Re » ou « Cher » reste
+  /// lu comme un nom.
+  static bool _estSalutation(String text, int start, String word) {
+    if (!_salutations.contains(word)) return false;
+    var i = start - 1;
+    while (i >= 0 && ' \t\u00A0\u202F'.contains(text[i])) {
+      i--;
+    }
+    return i < 0 || '\n\r.!?…'.contains(text[i]);
   }
 
   /// Mots d'adresse ou de liaison qui précèdent une virgule puis un prénom
