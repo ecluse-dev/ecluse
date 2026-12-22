@@ -2793,3 +2793,5 @@ restent révisables par le mainteneur.
     2. **Agent gratuit, essai sur du code** (P2-876) : le cas demandé était réglé et les tests verts, mais la relecture a trouvé cinq contenus écartés sans avertissement et un classeur désormais refusé à tort. Corrigé par le pilote. Conclusion : pas de tâche de code sans relecture par attaque ; l'agent reste sur la documentation et les mesures.
     3. **P2-856** : NIR et IBAN dictés abîmés, noms en capitales et codes postaux seuls sont presque tous refermés. Restent d'abord les dates, adresses et e-mails dictés ; seul l'e-mail devient une tâche (P2-894).
     4. #1389 fermée : doublon de #1381, deux sessions de l'agent C sur la même tâche.
+
+246. **22 décembre, 10 h 55 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-866, P2-876 (agent gratuit, corrigée par le pilote), P2-883, P2-889. Une image incluse en base64 dans un `.odt` est lue comme du texte et envoyée : P2-897, agent C. Un test d'exemple a dépassé son délai de 30 s en CI, sans défaut du code : P2-898.

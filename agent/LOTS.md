@@ -34,7 +34,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-885, P2-866, P2-867
+LOT : P2-885, P2-897, P2-867
+NOTE DU PILOTE (décision 246) : P2-866 est fusionnée (#1394) ; le défaut que tu as vu devient P2-897. #1389 est fermée, doublon de #1381.
 NOTE DU PILOTE (décision 244) : P2-875 est fusionnée (#1381). P2-885 en premier.
 NOTE DU PILOTE (décision 243) : P2-860 est fusionnée ; ta fiche devient P2-885, à faire juste après P2-875 (`casse.dart` et son test sont autorisés). P2-876 passe à l'agent gratuit : ne la prends pas.
 NOTE DU PILOTE (décision 242) : P2-865 est fusionnée. P2-875 passe EN PREMIER : du texte supprimé d'un `.odt` part au LLM.
@@ -48,7 +49,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-892, P2-881, P2-882, P2-886
+LOT : P2-892, P2-898, P2-881, P2-882, P2-886
+NOTE DU PILOTE (décision 246) : P2-898 ajoutée, dix minutes.
 NOTE DU PILOTE (décision 245) : P2-892 passe EN PREMIER : elle conditionne la mesure du NER local.
 NOTE DU PILOTE (décision 243) : P2-886 ajoutée, une mesure.
 NOTE DU PILOTE (décision 242) : P2-870 à P2-872 sont fusionnées.

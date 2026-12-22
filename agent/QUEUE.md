@@ -933,7 +933,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-863 | code | Démo : bouton « Expliquer » dans le panneau de risque, à la demande (T3 de `agent/specs/P2-854.md`) (décision 239) | P2-862 | à faire |
 | P2-864 | doc | Aligner `ROADMAP.md` (puces 4, 15 et 19) sur `agent/specs/P2-836.md` § 2 et `agent/specs/P2-854.md`, et `LIMITES.md` (règle « date + âge ») sur `agent/specs/P2-853.md` § 7 (décision 239) | P2-862 | à faire |
 | P2-865 | code | Tableur sans valeur lue : texte vide et avertissement `empty`, au lieu d'envoyer « Feuille 1 » alors que la page dit « rien ne sera envoyé » (fiche 1 de `agent/specs/P2-848.md` § 5) (décision 239) | — | fusionnée |
-| P2-866 | code | Image dans un `.docx` ou un `.odt` : signalée par un avertissement, dans l'ingestion et dans la démo (fiche 2 de `agent/specs/P2-848.md` § 5) (décision 239) | P2-865 | PR ouverte |
+| P2-866 | code | Image dans un `.docx` ou un `.odt` : signalée par un avertissement, dans l'ingestion et dans la démo (fiche 2 de `agent/specs/P2-848.md` § 5) (décision 239) | P2-865 | fusionnée |
 | P2-867 | code | `.txt` et `.md` faits de blancs : avertissement `empty`, comme `.docx` et `.odt` (fiche 3 de `agent/specs/P2-848.md` § 5) (décision 239) | P2-866 | à faire |
 | P2-868 | humain | Télécharger les classeurs d'effectifs par département des kinésithérapeutes et des infirmiers (adresses dans `agent/specs/P2-855.md`) et les joindre à une session, avec leur SHA-256 (décision 239) | — | humain |
 | P2-869 | mesure | Âge en toutes lettres avec l'option « date + âge » : taux en clair par gabarit sur `main` et cause lue dans le détecteur (`agent/specs/P2-853.md` § 9, tâche 2) (décision 239) | — | fusionnée |
@@ -943,20 +943,20 @@ tâches copiées ici sont prises par l'agent.
 | P2-873 | mesure | En-têtes de tableau voisins de « Nom » (« Patient », « Résident », « Agent », « Salarié », « Nom de naissance », « Nom usuel », « Bénéficiaire ») : nom masqué dans la colonne, puis rattrapé plus loin dans le texte ? (décision 240) | P2-845 | à faire |
 | P2-874 | doc | LIMITES.md après P2-845 et P2-846 : retirer ou corriger les limites levées, chiffres de `main` rejoués (décision 240) | P2-845 | à faire |
 | P2-875 | code | `.odt` : le texte supprimé en suivi des modifications et les commentaires ne sont plus lus, et leur présence est signalée ; aujourd'hui un paragraphe supprimé part au LLM sans avertissement (`agent/specs/P2-871.md` § 3.1 et 3.3) (décision 242) | — | fusionnée |
-| P2-876 | code | Agent gratuit, essai sur du code : `.xlsx` : un `docProps/custom.xml` sans propriété, ajouté par LibreOffice, ne déclenche plus « parties non lues » (`agent/specs/P2-871.md` § 3.4) (décision 242) | — | PR ouverte |
+| P2-876 | code | Agent gratuit, essai sur du code : `.xlsx` : un `docProps/custom.xml` sans propriété, ajouté par LibreOffice, ne déclenche plus « parties non lues » (`agent/specs/P2-871.md` § 3.4) (décision 242) | — | fusionnée |
 | P2-877 | code | Un patronyme finissant par « é », « és », « ée » ou « ées » après un prénom hors de la liste écrite est masqué : « Solène Dupré attend. » sort en clair (fiche C de `agent/specs/P2-847.md` § 5) (décision 242) | — | à faire |
 | P2-878 | code | « ALLARD Solène » : nom en capitales suivi d'un prénom hors de la liste écrite, masqué (300 / 300 en clair ; fiche B de `agent/specs/P2-847.md` § 5) (décision 242) | P2-877 | à faire |
 | P2-879 | code | Une paire « Prénom Nom » masquée grâce à l'INSEE établit son patronyme pour le rattrapage (299 / 300 en clair ; fiche A de `agent/specs/P2-847.md` § 5) (décision 242) | P2-845, P2-877 | à faire |
 | P2-880 | spec | Adresse coupée par une fin de ligne à l'intérieur de la voie ou entre le code postal et la commune : options, règle proposée, sur-masquage mesuré de chacune (`agent/specs/P2-871.md` § 3.2) (décision 242) | — | à faire |
 | P2-881 | doc | `CHANGELOG.md` des six paquets à publier qui n'en ont pas, sur le modèle de `packages/ecluse_redact/CHANGELOG.md` (T3 de `agent/specs/P2-833.md`, moitié CHANGELOG ; format de `agent/specs/P2-842.md`) (décision 242) | — | à faire |
 | P2-882 | mesure | Donnée coupée par une fin de ligne dans un PDF (nom, NIR, téléphone, IBAN, courriel, date de naissance, établissement) : part restée en clair par type et par endroit de la coupure (décision 242) | — | à faire |
-| P2-883 | doc | LIMITES.md : trois constats du 22 décembre (listes de nombres dictés masquées à tort, prénoms hors de la liste écrite, adresse coupée par une fin de ligne) (décision 242) | — | PR ouverte |
+| P2-883 | doc | LIMITES.md : trois constats du 22 décembre (listes de nombres dictés masquées à tort, prénoms hors de la liste écrite, adresse coupée par une fin de ligne) (décision 242) | — | fusionnée |
 | P2-884 | mesure | « Allard Solène » en casse de titre, prénom hors de la liste écrite (300 / 300 en clair) : coût en masquages à tort d'une règle qui le masquerait, avant toute fiche `code` (`agent/specs/P2-847.md` § 5, fiche B) (décision 242) | — | à faire |
 | P2-885 | code | Une date ou un numéro lu avec « O » ou « I » majuscule ne fait plus passer le texte pour « à casse ordinaire » : le nom voisin écrit sans capitale part en clair 200 / 200 (`agent/specs/P2-860.md` § 3 et 4) (décision 243) | — | à faire |
 | P2-886 | mesure | « vu par mme vasperlac brilmon » : le second mot du nom reste en clair (vu par P2-860 § 5) ; taux par civilité et par nombre de mots, dans un texte tout en minuscules (décision 243) | — | à faire |
 | P2-887 | doc | Agent gratuit : commentaires `///` des membres publics sans documentation de `ecluse_core` (constructeurs, getters, méthodes ; `agent/specs/P2-841.md`), sans changer une ligne de code (décision 243) | — | à faire |
 | P2-888 | mesure | Agent gratuit : liens relatifs et ancres cassés dans les fichiers `.md` du dépôt, liste avec fichier et ligne ; rien n'est corrigé (décision 243) | — | à faire |
-| P2-889 | code | NER local, étape 1 : script de mesure prêt à lancer pour P2-625 (`bench/ner_ouverts/`, GLiNER2-PII et OpenAI Privacy Filter), testé sans réseau avec un faux modèle ; aucune intégration (décision 244) | — | PR ouverte |
+| P2-889 | code | NER local, étape 1 : script de mesure prêt à lancer pour P2-625 (`bench/ner_ouverts/`, GLiNER2-PII et OpenAI Privacy Filter), testé sans réseau avec un faux modèle ; aucune intégration (décision 244) | — | fusionnée |
 | P2-890 | spec | NER local, étape 1 : fiches des candidats de 2026 (licence des poids et des données, français, taille, ONNX) contre les conditions STOP de `agent/specs/P2-01.md` § 5, et voies d'exécution depuis Dart (décision 244) | — | fusionnée |
 | P2-891 | mesure | NER local, étape 1 : référence à battre rejouée sur `main` (`Ecluse.redact`, trois corpus flous) et plafond du gain qu'un NER parfait pourrait apporter (décision 244) | — | à faire |
 | P2-892 | mesure | NER local, étape 1 : corpus de décision indépendant, où `Ecluse.redact` laisse encore passer des noms et des adresses ; figé avant toute mesure d'un modèle (T1 de `agent/specs/P2-890.md`) (décision 245) | — | à faire |
@@ -964,6 +964,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-894 | code | E-mail dicté sans ponctuation : 48,2 % des caractères en clair, 0 / 80 trouvé (fiche 1 du § 5 de `agent/specs/P2-856.md`) (décision 245) | — | à faire |
 | P2-895 | mesure | Texte sorti d'un OCR : taux en clair des formes montrées par `packages/ecluse_demo/DOCUMENT-SCANNE.md` § 2 (téléphone sans libellé connu, code postal avec « O », SIRET coupé, NIR avec « S », « Mrne ») (décision 245) | — | à faire |
 | P2-896 | code | Démo : le message des parties non lues cite aussi le suivi des modifications ; `LIMITES.md` dit ce qui n'est pas lu dans un `.odt` et un `.docx` depuis P2-875 (décision 245) | — | à faire |
+| P2-897 | code | `.odt` : une image incluse en base64 (`office:binary-data`) est lue comme du texte et part au LLM ; ne plus la lire (vu par P2-866, #1394) (décision 246) | — | à faire |
+| P2-898 | code | Tests des exemples `ecluse_ingest` et `ecluse_redact` : délai de 30 s dépassé une fois en CI ; délai de deux minutes pour ces deux tests seulement (décision 246) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5762,3 +5764,11 @@ Agent A. Rapport dans `agent/specs/P2-895.md`, rien n'est corrigé. Chemin `Eclu
 ### P2-896 (décision 245)
 
 Agent A. Fichiers prévus : le message de `ignored_parts` dans `packages/ecluse_demo/` et son test ; `LIMITES.md` § 4. **Fini quand** : le message cite notes, commentaires et suivi des modifications ; `LIMITES.md` dit que le texte supprimé, déplacé et les commentaires ne sont pas lus, que le texte inséré l'est, et que le `.docx` n'avertit pas pour le suivi des modifications.
+
+### P2-897 (décision 246)
+
+Agent C, après P2-885. Fichiers prévus : `packages/ecluse_ingest/lib/src/odt_xml.dart` et un test. Sauter `office:binary-data` où qu'il soit, avec la mécanique de P2-875. **Fini quand** : aucun caractère du base64 dans le texte rendu (image dans un paragraphe, dans une cellule, dans un en-tête) ; `images_non_traitees` reste levé ; texte identique pour un `.odt` sans image ; même vérification écrite en test pour `.ods`, corrigée dans la même PR si le défaut y est.
+
+### P2-898 (décision 246)
+
+Agent D. Fichiers prévus : `packages/ecluse_ingest/test/exemple_ingest_test.dart` et le test équivalent d'`ecluse_redact`. Délai propre à ces tests, qui lancent un second processus Dart ; aucun autre test modifié.
