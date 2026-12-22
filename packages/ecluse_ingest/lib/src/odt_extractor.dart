@@ -159,8 +159,10 @@ IngestResult ingestOdt(List<int> bytes,
   // refusé au plafond, sans payer leurs parcours complets. Toute autre erreur
   // attend ces contrôles, dont le motif est plus précis.
   String? texte;
+  // Suivi des modifications ou commentaire sauté (P2-875).
+  var nonLu = false;
   try {
-    texte = extractOdtPlainText(xml);
+    texte = extractOdtPlainText(xml, surContenuNonLu: () => nonLu = true);
   } on ExtractedTextTooLong {
     return const IngestRefused(
       'Fichier .odt refusé : le texte extrait dépasse la longueur maximale '
@@ -175,6 +177,13 @@ IngestResult ingestOdt(List<int> bytes,
         xml,
         namespace: _odtTextNamespace,
         expectedPrefix: 'text',
+        format: '.odt',
+      ) ??
+      // « office: » aussi : sous un autre préfixe, un commentaire serait lu.
+      namespacePrefixRefusal(
+        xml,
+        namespace: _odtOfficeNamespace,
+        expectedPrefix: 'office',
         format: '.odt',
       ) ??
       unsupportedXmlRefusal(xml, format: '.odt');
@@ -197,14 +206,30 @@ IngestResult ingestOdt(List<int> bytes,
     format: IngestFormat.odt,
     warnings: [
       if (text.trim().isEmpty) 'empty',
-      if (_hasHeaderFooterText(archive, maxEntryBytes)) 'ignored_parts',
+      if (nonLu || _hasHeaderFooterText(archive, maxEntryBytes))
+        'ignored_parts',
+      if (_hasImage(archive, xml)) 'images_non_traitees',
     ],
   );
 }
 
+/// Image dans le corps : incluse (base64 comprise) ou liée.
+final RegExp _imageTag = RegExp(r'<draw:image[\s/>]');
+
+/// `true` si le document porte une image (P2-866). Elle n'est jamais lue ni
+/// masquée : on la signale. Le dossier `Pictures/` couvre aussi les images
+/// des en-têtes et pieds de page ; la miniature (`Thumbnails/`) n'en est pas.
+bool _hasImage(Archive archive, String xml) =>
+    archive.files
+        .any((f) => f.name.startsWith('Pictures/') && !f.name.endsWith('/')) ||
+    _imageTag.hasMatch(xml);
+
 const String _refusMalforme =
     'Fichier .odt refusé : contenu XML de « content.xml » malformé '
     '(entité ou balise illisible).';
+
+const String _odtOfficeNamespace =
+    'urn:oasis:names:tc:opendocument:xmlns:office:1.0';
 
 const String _odtTextNamespace =
     'urn:oasis:names:tc:opendocument:xmlns:text:1.0';
@@ -292,7 +317,10 @@ bool _hasHeaderFooterText(Archive archive, int maxEntryBytes) {
     final xml = utf8.decode(decompressBounded(styles, maxEntryBytes),
         allowMalformed: true);
     for (final contenu in _headerFooterContents(xml)) {
-      if (extractOdtPlainText(contenu).trim().isNotEmpty) return true;
+      var nonLu = false;
+      final texte =
+          extractOdtPlainText(contenu, surContenuNonLu: () => nonLu = true);
+      if (nonLu || texte.trim().isNotEmpty) return true;
     }
     return false;
   } catch (_) {

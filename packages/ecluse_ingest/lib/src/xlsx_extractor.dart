@@ -156,13 +156,16 @@ IngestResult _lis(_Parties parties, int maxCaracteres) {
   if (parties.resteNonLu) contexte.avertissements.add(avertPartiesIgnorees);
 
   return IngestedText(
-    text: sortie.texte,
+    // Sans valeur lue, il ne reste que les en-têtes « Feuille n » : la page
+    // annonce « rien ne sera envoyé », le texte doit le tenir (P2-865).
+    text: aucuneValeur ? '' : sortie.texte,
     format: IngestFormat.xlsx,
     warnings: [
       if (aucuneValeur) 'empty',
       ...contexte.avertissements,
       if (contexte.masquees > 0) '$avertContenuMasque:${contexte.masquees}',
-      if (contexte.avertissementNoms case final a?) a,
+      // Sans texte, aucun onglet n'est renommé « Feuille n » : rien à dire.
+      if (contexte.avertissementNoms case final a? when !aucuneValeur) a,
     ],
   );
 }
@@ -250,10 +253,36 @@ final class _Parties {
       r'|xl/calcChain\.xml'
       r'|xl/printerSettings/[^/]+\.bin)$');
 
-  bool get resteNonLu => _archive.files.any((f) =>
-      !f.name.endsWith('/') &&
-      !_lues.contains(f.name) &&
-      !_neutre.hasMatch(f.name));
+  bool get resteNonLu => _archive.files.any((f) {
+        if (f.name.endsWith('/') ||
+            _lues.contains(f.name) ||
+            _neutre.hasMatch(f.name)) {
+          return false;
+        }
+        if (f.name == 'docProps/custom.xml') {
+          return !_estCustomXmlSansPropriete(f);
+        }
+        return true;
+      });
+
+  /// `true` seulement si `docProps/custom.xml` est la racine vide qu'écrit
+  /// LibreOffice (P2-876). Forme exacte exigée : tout autre contenu (propriété,
+  /// texte, commentaire, DTD, fichier illisible ou trop gros) reste signalé.
+  static bool _estCustomXmlSansPropriete(ArchiveFile fichier) {
+    if (fichier.size > _octetsProprietesVides) return false;
+    try {
+      return _proprietesVides.hasMatch(
+          utf8.decode(decompressBounded(fichier, _octetsProprietesVides)));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static const int _octetsProprietesVides = 4096;
+
+  static final RegExp _proprietesVides = RegExp(r'^\s*(?:<\?xml [^<>]*\?>\s*)?'
+      r'<Properties(?:\s+xmlns(?::\w+)?="[^"<>]*")*\s*'
+      r'(?:/>|>\s*</Properties\s*>)\s*$');
 }
 
 /// Conteneur OLE : `.xls`, ou classeur protégé par mot de passe.

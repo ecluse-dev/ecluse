@@ -2768,3 +2768,30 @@ restent révisables par le mainteneur.
     4. **Option « date + âge »** (P2-853) : reste désactivée par défaut ; 12 familles de témoins sur 13 dépassent 10 % de dates masquées à tort quand elle est activée.
 
 240. **22 décembre, 8 h (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-840 (agent gratuit, sans retouche), P2-844, P2-851. P2-852 (#1367) fermée et reportée : remplacer `path:` par `^0.1.0` laisse tous les contrôles verts, mais casse l'installation depuis git tant qu'aucun paquet n'est sur pub.dev. À reprendre le jour de la publication, de bas en haut (`core` et `reference`, puis `audit` et `reid`, puis `redact`). Cinq fiches, P2-870 à P2-874, pour les agents A, D et E.
+
+241. **22 décembre, 8 h 30 (décision du pilote, révisable par le mainteneur).** P2-846 (#1368) : premier verdict bloquant, 58 cas où un numéro ou une date masqués redeviennent lisibles. Reprise par l'agent B, réduite à « Il » et « l' » ; les séries de soin, les listes de chambres et « Annexe III » restent masquées en trop. Fusionnées : P2-841 (agent gratuit) et P2-849 (aucune fuite trouvée dans les sorties de la démo). Essai de l'agent gratuit : 4 tâches fusionnées sur 4 tentées (P2-838 à P2-841), le critère GO (3 sur 5) est atteint ; la suite revient au mainteneur.
+
+242. **22 décembre, 9 h 15 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-694, P2-847, P2-857, P2-865, P2-870, P2-872 ; P2-871 (#1378) et la spec P2-842 de l'agent gratuit entrent avec cette décision.
+    1. **`.odt`** (P2-871) : un paragraphe supprimé en suivi des modifications est lu et envoyé sans avertissement. P2-875 passe en tête du lot de l'agent C.
+    2. **Prénoms hors de la liste écrite** (P2-847) : trois fuites, trois tâches (P2-877 à P2-879), et une mesure avant toute règle sur « Nom Prénom » en casse de titre (P2-884).
+    3. **Nombres dictés** (P2-857) : le masquage à tort des listes de nombres sans mot entre eux (475 phrases sur 1 500 dans un témoin construit pour cela) est accepté : une fuite est pire qu'un masquage en trop. À écrire dans `LIMITES.md` (P2-883).
+    4. **CHANGELOG** (P2-842) : un fichier par paquet publié, pas un fichier unique à la racine. La spec affirmait qu'il n'en existait aucun ; `ecluse_redact` en a un. Corrigé ici. Essai de l'agent gratuit terminé : 5 tâches fusionnées sur 5, la dernière avec une retouche du pilote. La suite revient au mainteneur.
+
+243. **22 décembre, 9 h 40 (mainteneur pour le point 1, pilote pour le reste, révisable).**
+    1. **Agent gratuit** : gardé pour la documentation et les mesures, plus une seule petite tâche de code comme essai (P2-876). Trois fiches : P2-876, P2-887, P2-888. Le pilote relit chaque branche avant d'ouvrir la PR. Toute autre tâche de code attend le bilan de P2-876.
+    2. **P2-860** (#1380) : aucune valeur dans les messages, journaux et exports. Un défaut trouvé sur le texte envoyé : une date lue avec « O » ou « I » majuscule laisse en clair un nom voisin écrit sans capitale. Corrigé par P2-885, agent C.
+    3. **P2-868** : le mainteneur télécharge les classeurs ; la session du pilote n'a pas accès aux sites de la DREES.
+
+244. **22 décembre, 10 h (mainteneur pour le point 1, pilote pour le reste, révisable).**
+    1. **NER local rouvert** : le mainteneur autorise la reprise du travail, gelé le 8 novembre (P2-90). Le STOP du candidat 1 (CamemBERT PII V2) reste acquis ; la reprise porte sur des candidats nouveaux. Étape 1 : script de mesure (P2-889), fiches des candidats (P2-890), référence à battre (P2-891). Étape 2 : la mesure elle-même (P2-625), là où Hugging Face est accessible. Étape 3 : GO ou STOP du mainteneur. Les seuils de P2-87 restent en vigueur ; aucun code de NER n'entre dans `packages/` avant un GO (règle 7).
+    2. **P2-846** (#1368) fermée et reportée, second verdict bloquant : le gain est un confort de lecture (18 cas sur 28), le coût une donnée qui repasse en clair dans 41 cas construits. P2-858 et P2-874 n'en dépendent plus.
+    3. **P2-869** (#1384) entre avec cette décision : la règle « date + âge » ne lit pas les âges écrits en lettres (300 dates sur 300 en clair). Rien n'est corrigé : l'option est désactivée par défaut et masque déjà trop.
+    4. **P2-875** (#1381) fusionnée : le texte supprimé et les commentaires d'un `.odt` ne partent plus au LLM.
+
+245. **22 décembre, 10 h 40 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-859, P2-861 ; P2-890 (#1391) et P2-856 (#1392) entrent avec cette décision.
+    1. **NER local** (spec P2-890, § 6) : 1 oui, un corpus de décision indépendant est construit d'abord (P2-892), parce que les corpus actuels donnent une fuite nulle et condamneraient tout modèle ; 2 oui, licence des données écrite exigée pour un GO, pas pour une mesure ; 3 le plafond de 300 Mo reste ; 4 aucune voie d'exécution choisie avant la mesure ; 5 oui, E3-JSI ajouté (P2-893). Le nouveau seuil du critère A sera proposé au mainteneur avant la mesure, et tranché par lui.
+    2. **Agent gratuit, essai sur du code** (P2-876) : le cas demandé était réglé et les tests verts, mais la relecture a trouvé cinq contenus écartés sans avertissement et un classeur désormais refusé à tort. Corrigé par le pilote. Conclusion : pas de tâche de code sans relecture par attaque ; l'agent reste sur la documentation et les mesures.
+    3. **P2-856** : NIR et IBAN dictés abîmés, noms en capitales et codes postaux seuls sont presque tous refermés. Restent d'abord les dates, adresses et e-mails dictés ; seul l'e-mail devient une tâche (P2-894).
+    4. #1389 fermée : doublon de #1381, deux sessions de l'agent C sur la même tâche.
+
+246. **22 décembre, 10 h 55 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-866, P2-876 (agent gratuit, corrigée par le pilote), P2-883, P2-889. Une image incluse en base64 dans un `.odt` est lue comme du texte et envoyée : P2-897, agent C. Un test d'exemple a dépassé son délai de 30 s en CI, sans défaut du code : P2-898.

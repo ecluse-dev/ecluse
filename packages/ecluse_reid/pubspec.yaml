@@ -5,6 +5,7 @@ description: >-
   lieu, âge) et suggère une généralisation, sur données publiques françaises.
   Dart pur, consomme ecluse_reference.
 version: 0.1.0
+repository: https://github.com/ecluse-dev/ecluse
 publish_to: none
 
 environment:
