@@ -214,6 +214,32 @@ final class PrenomInseeDetector implements EntityDetector {
     'proximité', 'réalité', 'responsabilité', 'sérénité', 'solidarité', //
     'spécialité', 'stabilité', 'totalité', 'mutualité', 'collectivité', //
     'indemnité', 'invalidité', 'incapacité', //
+    // Participes du soin et du dossier (P2-914).
+    'apaisé', 'prostré', 'constipé', 'habillé', 'cyanosé', 'ballonné', //
+    'luxé', 'fracturé', 'ulcéré', 'nécrosé', 'excorié', 'macéré', //
+    'surinfecté', 'trachéotomisé', 'gastrostomisé', 'stomisé', 'colostomisé', //
+    'désaturé', 'prémédiqué', 'anesthésié', 'suturé', 'drainé', 'ponctionné', //
+    'transfusé', 'supplémenté', 'régulé', 'équilibré', 'aggravé', //
+    'contentionné', 'monitoré', 'scopé', 'aspiré', 'verticalisé', //
+    'brancardé', 'ankylosé', 'sécurisé', 'réassuré', 'stimulé', 'sollicité', //
+    'encouragé', 'recadré', 'repositionné', 'réinstallé', 'raccompagné', //
+    'escorté', 'clôturé', 'arrêté', 'prolongé', 'renouvelé', 'actualisé', //
+    'complété', 'archivé', 'annulé', 'enregistré', 'notifié', 'accepté', //
+    'accordé', 'rejeté', 'ajourné', 'daté', 'numéroté', 'créé', 'modifié', //
+    'relancé', 'titularisé', 'licencié', 'exonéré', 'mensualisé', 'rémunéré', //
+    'indemnisé', 'assuré', 'mutualisé', 'affilié', 'immatriculé', 'confié', //
+    'codé', 'facturé', 'remboursé', 'prélevé', 'administré', 'injecté', //
+    'ausculté', 'dépisté', 'planifié', 'décalé', 'annoncé', 'rappelé', //
+    'recontacté', 'consigné', 'constaté', 'relevé', 'excusé', 'inhumé', //
+    'incinéré', 'tutelé', 'notarié', 'certifié', 'homologué', 'enclenché', //
+    'engagé', 'finalisé', 'envoyé', 'communiqué', 'rédigé', 'imprimé', //
+    'scanné', 'numérisé', 'mentionné', 'précisé', 'indiqué', 'signifié', //
+    'affecté', 'détaché', 'pensionné', 'amené', 'emmené', 'priorisé', //
+    'référencé', 'recensé', 'répertorié', 'identifié', 'anonymisé', //
+    'pseudonymisé', 'préparé', 'avalé', 'recraché', 'ingéré', 'supporté', //
+    'débuté', 'commencé', 'achevé', 'continué', 'augmenté', 'adapté', //
+    'réévalué', 'majoré', 'minoré', 'espacé', 'fractionné', 'écrasé', //
+    'gélifié', //
   };
 
   /// Formes accordées, absentes du fichier des noms, de mots dont une autre
@@ -237,7 +263,39 @@ final class PrenomInseeDetector implements EntityDetector {
     'nommée', 'nommées', 'formés', 'formée', 'formées', 'santés', //
     'santée', 'santées', 'journées', 'musés', 'musée', 'musées', 'durés', //
     'durée', 'durées', 'veillés', 'veillée', 'veillées', //
+    // Participes du soin et du dossier (P2-914).
+    'allongée', 'allongés', 'allongées', 'lavée', 'lavées', 'coiffée', //
+    'coiffés', 'coiffées', 'marbrée', 'marbrés', 'marbrées', 'brûlée', //
+    'brûlés', 'brûlées', 'gavée', 'gavés', 'gavées', 'souillée', 'souillées', //
+    'mouillée', 'mouillés', 'mouillées', 'félicitée', 'félicités', //
+    'félicitées', 'validée', 'validés', 'validées', 'signée', 'signées', //
+    'classée', 'classés', 'classées', 'cotée', 'cotées', 'payée', 'payés', //
+    'payées', 'réglée', 'réglés', 'réglées', 'délivrée', 'délivrés', //
+    'délivrées', 'contrôlée', 'contrôlés', 'contrôlées', 'testée', 'testées', //
+    'notée', 'notés', 'notées', 'mesurée', 'mesurés', 'mesurées', 'décorée', //
+    'décorés', 'décorées', 'distribuée', 'distribués', 'distribuées', //
+    'terminée', 'terminés', 'terminées', 'baissée', 'baissés', 'baissées', //
+    'ajustée', 'ajustés', 'ajustées', 'mixée', 'mixés', 'mixées', 'hachée', //
+    'hachés', 'hachées', //
   };
+
+  /// « Né » et « Âgé » (avec leurs accords) sont aussi des patronymes de
+  /// l'INSEE (« Née » : 1 448 naissances) : on ne les écarte que devant ce qui
+  /// en fait un participe, une date ou un lieu et une date pour « né », un âge
+  /// chiffré pour « âgé » (P2-914). Ailleurs, « Solène Née » reste masquée.
+  static final Map<RegExp, RegExp> _participesEnContexte = {
+    RegExp(r'^Née?s?$'): RegExp('$_espace+(?:le(?:$_espace*:|$_espace+[0-9])'
+        '|en$_espace+(?:19|20)[0-9]{2}(?![0-9])'
+        '|à$_espace[^\\n.;]{1,40}?[ \\u00A0\\u202F,]le$_espace+[0-9])'),
+    RegExp(r'^[ÂA]gée?s?$'):
+        RegExp('$_espace+de$_espace+[0-9]{1,3}$_espace*(?:ans?|mois)(?![a-z])'),
+  };
+
+  static const String _espace = r'[ \t\u00A0\u202F]';
+
+  static bool _participeEnContexte(String mot, String text, int fin) =>
+      _participesEnContexte.entries.any((e) =>
+          e.key.hasMatch(mot) && e.value.matchAsPrefix(text, fin) != null);
 
   /// « e » du féminin et « s » du pluriel, retirés avant de lire [motsEnE].
   static final RegExp _accord = RegExp(r'(?<=é)e?s?$');
@@ -250,11 +308,21 @@ final class PrenomInseeDetector implements EntityDetector {
   List<DetectedEntity> detect(String text) {
     final paires = <DetectedEntity>[];
     final enE = <DetectedEntity>[];
+    final seuls = <DetectedEntity>[];
     for (final m in _motif.allMatches(text)) {
       final prenom = m.group(1)!;
       final patronyme = m.group(3)!;
       final fin = m.end + m.group(2)!.length + patronyme.length;
       if (!_prenomRetenu(prenom)) continue;
+      // Le participe sort de l'entité, le prénom reste masqué seul (P2-914) :
+      // « Solène Hospitalisée » ne rend pas « Solène » lisible.
+      if (_estParticipe(patronyme.toLowerCase()) ||
+          _participeEnContexte(patronyme, text, fin)) {
+        if (!motsEtiquette.contains(_plie(prenom))) {
+          seuls.add(_nom(text, m.start, m.start + prenom.length));
+        }
+        continue;
+      }
       if (!_patronymePlausible(patronyme)) continue;
       if (patronymesExclus.contains(_plie(patronyme)) ||
           pairesExclues.contains('${_plie(prenom)} ${_plie(patronyme)}')) {
@@ -266,7 +334,9 @@ final class PrenomInseeDetector implements EntityDetector {
       (_finEnE.hasMatch(patronyme.toLowerCase()) ? enE : paires)
           .add(_nom(text, debut, fin));
     }
-    final sortie = enE.isEmpty ? paires : _completees(text, paires, enE);
+    var sortie = enE.isEmpty ? paires : _completees(text, paires, enE);
+    // En dernier et sans rien rogner, comme les paires en « -é ».
+    if (seuls.isNotEmpty) sortie = _completees(text, sortie, seuls);
     if (sortie.isNotEmpty) signalePrenomsInsee();
     return sortie;
   }
@@ -339,12 +409,12 @@ final class PrenomInseeDetector implements EntityDetector {
     if (mot.length < 2) return false;
     if (estMotNeutre(bas)) return false;
     if (_motsEtablissement.contains(bas)) return false;
-    if (formesEnE.contains(bas) ||
-        motsEnE.contains(bas.replaceFirst(_accord, ''))) {
-      return false;
-    }
     return true;
   }
+
+  static bool _estParticipe(String bas) =>
+      formesEnE.contains(bas) ||
+      motsEnE.contains(bas.replaceFirst(_accord, ''));
 
   static String _plie(String s) => normName(s).toLowerCase();
 }

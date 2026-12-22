@@ -49,7 +49,8 @@ void main() {
     'Solène Fatiguée.',
   ]) {
     test('participe ou nom commun laissé lisible : $phrase', () async {
-      expect(await noms(phrase), isEmpty);
+      // P2-914 : le prénom seul reste masqué.
+      expect(await noms(phrase), [phrase.split(' ').first]);
     });
   }
 
