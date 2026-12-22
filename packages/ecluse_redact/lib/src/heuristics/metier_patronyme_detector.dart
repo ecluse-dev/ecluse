@@ -79,7 +79,8 @@ final class MetierPatronymeDetector implements EntityDetector {
   /// Mots à capitale qui suivent un métier sans être un nom : temps, poste,
   /// lieu, sigles. Sans accent, en minuscules. Liste fermée écrite d'après la
   /// langue, pas d'après un corpus de mesure.
-  static const Set<String> _pasUnNom = {
+  /// Lu aussi par `NameDetector` derrière « Nom : » seul (P2-899).
+  static const Set<String> pasUnNom = {
     // Temps.
     'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout',
     'septembre', 'octobre', 'novembre', 'decembre', 'lundi', 'mardi',
@@ -146,7 +147,7 @@ final class MetierPatronymeDetector implements EntityDetector {
 
   static bool _estUnNom(String mot) {
     final cle = _cle(mot);
-    if (_pasUnNom.contains(cle) || nomsCommunsSujet.contains(cle)) return false;
+    if (pasUnNom.contains(cle) || nomsCommunsSujet.contains(cle)) return false;
     if (_motsDEtablissement.contains(mot.toLowerCase())) return false;
     if (_estUneCommune(mot)) return false;
     final capitales = mot == mot.toUpperCase();
