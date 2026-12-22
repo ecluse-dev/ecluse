@@ -965,7 +965,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-895 | mesure | Texte sorti d'un OCR : taux en clair des formes montrées par `packages/ecluse_demo/DOCUMENT-SCANNE.md` § 2 (téléphone sans libellé connu, code postal avec « O », SIRET coupé, NIR avec « S », « Mrne ») (décision 245) | — | à faire |
 | P2-896 | code | Démo : le message des parties non lues cite aussi le suivi des modifications ; `LIMITES.md` dit ce qui n'est pas lu dans un `.odt` et un `.docx` depuis P2-875 (décision 245) | — | à faire |
 | P2-897 | code | `.odt` : une image incluse en base64 (`office:binary-data`) est lue comme du texte et part au LLM ; ne plus la lire (vu par P2-866, #1394) (décision 246) | — | à faire |
-| P2-898 | code | Tests des exemples `ecluse_ingest` et `ecluse_redact` : délai de 30 s dépassé une fois en CI ; délai de deux minutes pour ces deux tests seulement (décision 246) | — | à faire |
+| P2-898 | code | Tests des exemples `ecluse_ingest` et `ecluse_redact` : délai de 30 s dépassé une fois en CI ; délai de deux minutes pour ces deux tests seulement (décision 246) | — | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
