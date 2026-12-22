@@ -365,46 +365,36 @@ List<DetectedEntity> _nomsRognesParCourriel(List<DetectedEntity> entities) {
 /// Résout les chevauchements entre entités issues de plusieurs détecteurs.
 ///
 /// Quand deux détections se chevauchent (ex. une fenêtre de 11 chiffres
-/// passant Luhn par hasard à l'intérieur d'un IBAN groupé par 4), une
-/// seule doit survivre. Règle de priorité :
+/// passant Luhn par hasard à l'intérieur d'un IBAN groupé par 4), une seule
+/// garde son étendue entière. Règle de priorité :
 ///
-/// 1. l'entité la plus **longue** gagne (elle porte plus de contexte) ;
-/// 2. à longueur égale, la **confiance** la plus haute ;
-/// 3. à confiance égale, le `tier` le plus fiable (structurel > référence
+/// 1. l'étendue exacte d'abord (P2-913) : un **secret**, puis un identifiant à
+///    **clé discriminante vérifiée** (structurel à confiance 1 : NIR, IBAN) et
+///    un IBAN de forme française à clé fausse, qu'un NIR lu à l'intérieur ne
+///    doit pas découper ;
+/// 2. l'entité la plus **longue** gagne (elle porte plus de contexte) ;
+/// 3. à longueur égale, la **confiance** la plus haute ;
+/// 4. à confiance égale, le `tier` le plus fiable (structurel > référence
 ///    > motif > statistique — voir `DetectorTier`) ;
-/// 4. à tier égal (ou absent des deux côtés), la plus à **gauche**.
+/// 5. à tier égal (ou absent des deux côtés), la plus à **gauche**.
 ///
-/// Un candidat **structurel** écarté (clé de contrôle vérifiée) peut dépasser
-/// de son gagnant : « N° FINESS : 12 785 847 0 1250 jours » donne un FINESS
-/// (« 12 785 847 0 ») et un RPPS plus long (« 785 847 0 1250 »), et le RPPS
-/// l'emporte en laissant « 12 » en clair (P2-362, mesure P2-357). Ce qui
-/// dépasse du gagnant est donc gardé comme entité de même type, à deux
-/// conditions : le candidat est structurel (un candidat de forme, comme un
-/// téléphone ou un établissement, a un reste qui est souvent du texte ordinaire,
-/// et le garder sur-masquerait) et le morceau garde au moins deux chiffres
-/// consécutifs (un chiffre isolé n'est pas une valeur à masquer). Une troisième
-/// condition vient de la mesure : si un gagnant qui le recouvre est **plus
-/// sûr** que le candidat (confiance strictement plus haute), c'est lui qui
-/// dit ce qu'est le nombre, et le débordement du candidat est un hasard de
-/// fenêtre (un NIR à 1,0 suivi de « 150 euros » écartait une fenêtre RPPS à
-/// 0,9 dont le « 150 » ne doit pas être masqué). Exception (P2-397, mesure
-/// P2-395) : un gagnant téléphone ou RPPS qui **commence par une date en
-/// chiffres** ne dit pas ce qu'est le nombre qui suit, il a seulement avalé le début d'un FINESS
-/// groupé sans libellé (0,5) pour former un téléphone (0,8) ou un RPPS (0,9)
-/// plus long ; le reste du FINESS est alors gardé, sans quoi ses derniers
-/// chiffres partaient en clair. La règle ajoute un morceau masqué et n'en
-/// retire aucun. Les entités sans `tier` (appel historique) ne sont jamais
-/// rognées.
+/// **Aucun caractère ne redevient lisible** (P2-913, décisions 251 et 252) : ce
+/// qu'une entité écartée couvrait et qu'aucune retenue ne couvre devient un
+/// morceau séparé, du type de l'entité écartée, dès qu'il porte une lettre ou un
+/// chiffre (tout caractère non blanc pour un secret) ; voir [_rogne].
+/// Un jeton coupé en deux est acceptable, un caractère en clair ne l'est pas.
+///
+/// Une seule exception, reprise de P2-362 : une fenêtre de **Luhn seul** (RPPS,
+/// FINESS) qui chevauche un identifiant à clé discriminante est un hasard de
+/// fenêtre, pas une lecture (« NIR … 35 150 euros » : « 150 » n'est pas à
+/// masquer). Elle ne laisse aucun morceau.
 ///
 /// Retourne une liste triée par position de début, sans chevauchements.
-/// Ce comportement a été ajouté après que le harnais de benchmark a mis
-/// en évidence des faux positifs RPPS enchâssés dans des IBAN (voir
-/// `bench/README.md`). Le critère de `tier` (Jalon 1 du refactor detection/)
-/// n'a d'effet qu'à partir du moment où plusieurs tiers coexistent au même
-/// endroit — un seul tier par position aujourd'hui, donc sortie inchangée.
 List<DetectedEntity> resolveOverlaps(List<DetectedEntity> entities) {
   final byPriority = [..._nomsRognesParCourriel(_nomsRognesParSecret(entities))]
     ..sort((a, b) {
+      final exacte = _rangEtendueExacte(b) - _rangEtendueExacte(a);
+      if (exacte != 0) return exacte;
       final lengthA = a.end - a.start;
       final lengthB = b.end - b.start;
       if (lengthA != lengthB) return lengthB - lengthA;
@@ -422,110 +412,179 @@ List<DetectedEntity> resolveOverlaps(List<DetectedEntity> entities) {
   // triée par début donne cette entité en O(log n) au lieu de comparer le candidat
   // à toutes les retenues (80 000 entités : 18 s, P2-66).
   final kept = SplayTreeMap<int, DetectedEntity>();
-  final ecartesStructurels = <DetectedEntity>[];
+  final ecartes = <DetectedEntity>[];
   for (final candidate in byPriority) {
     final avant = kept.lastKeyBefore(candidate.end);
     final overlaps = avant != null && kept[avant]!.end > candidate.start;
     if (!overlaps) {
       kept[candidate.start] = candidate;
-    } else if (candidate.tier == DetectorTier.structural) {
-      ecartesStructurels.add(candidate);
+    } else {
+      ecartes.add(candidate);
     }
   }
 
-  for (final ecarte in ecartesStructurels) {
-    for (final morceau in _morceauxDebordants(ecarte, kept)) {
-      kept[morceau.start] = morceau;
-    }
-  }
+  if (ecartes.isNotEmpty) _garderLeReste(ecartes, kept);
 
   return kept.values.toList();
 }
 
-final RegExp _deuxChiffres = RegExp(r'\d\d');
+/// Rang d'étendue exacte : ce qui ne doit jamais être rogné par une lecture plus
+/// longue. Un secret coupé serait rendu en partie à la restauration.
+int _rangEtendueExacte(DetectedEntity e) {
+  if (e.type == EntityType.secret) return 2;
+  final iban = e.type == EntityType.iban && e.tier == DetectorTier.structural;
+  return iban || _cleDiscriminante(e) ? 1 : 0;
+}
 
-/// Vrai si [gagnant] est une lecture de téléphone ou de RPPS qui commence par
-/// une date en chiffres : la fenêtre a avalé la date et le début d'un
-/// identifiant (P2-397). Un gagnant d'un autre type (une date de naissance
-/// reconnue, par exemple) dit bien ce qu'est la date : son voisin n'est pas
-/// rendu par cette règle, pour ne rien changer hors de la famille mesurée.
-bool _lectureAvaleeParUneDate(DetectedEntity gagnant) =>
-    (gagnant.type == EntityType.telephone || gagnant.type == EntityType.rpps) &&
-    _commenceParUneDate.hasMatch(gagnant.value);
+/// Identifiant dont la structure et une clé discriminante (modulo 97) sont
+/// vérifiées : NIR (ou INS-NIR) et IBAN.
+bool _cleDiscriminante(DetectedEntity e) =>
+    e.tier == DetectorTier.structural &&
+    e.confidence == 1.0 &&
+    (e.type == EntityType.nir ||
+        e.type == EntityType.ins ||
+        e.type == EntityType.iban);
 
-/// Début d'une date en chiffres : « 09/04/2019 », « 08.05.2026 », ou son
-/// mois et son année seuls (« 07.2023 ») quand la fenêtre du gagnant a
-/// commencé après le jour ; depuis P2-402, aussi « 08 05 1995 » (espaces) et
-/// « 08.11.94 » (année sur deux chiffres). Quatre chiffres d'année, sauf avec
-/// point ou tiret : « 1.25 » (un prix) ne compte pas.
-final RegExp _commenceParUneDate = RegExp(
-  r'^(?:'
-  // Forme de P2-397 : « 09/04/2019 », « 08.05.2026 », « 07.2023 ».
-  r'(?:\d{1,2}[./-]){1,2}\d{4}(?!\d)'
-  // P2-402 : séparée par des espaces (« 08 05 1995 »). Jour et mois bornés
-  // et année à quatre chiffres : « 01 23 45 67 89 » (un téléphone) ne passe pas.
-  r'|(?:0?[1-9]|[12]\d|3[01])[  \t](?:0?[1-9]|1[0-2])[  \t]\d{4}(?!\d)'
-  // P2-402 : année sur deux chiffres (« 08.11.94 »), séparateurs points ou
-  // tirets seulement, et pas suivie d'un autre groupe collé (« 04.12.34.56.78 »
-  // est un téléphone, pas une date).
-  r'|(?:0?[1-9]|[12]\d|3[01])[./-](?:0?[1-9]|1[0-2])[./-]\d{2}(?!\d|[./-]\d)'
-  r')',
-);
+/// Confiance d'un morceau de nom : elle n'est celle d'aucune règle qui établit
+/// un patronyme dans un dossier. Un fragment (« Centre », « rue ») établi comme
+/// patronyme masquerait ce mot dans toutes les pièces suivantes.
+const double _confianceMorceauDeNom = 0.4;
 
-/// Les morceaux de [ecarte] qu'aucune entité de [kept] ne couvre, rognés de
-/// leurs blancs de bord, et seulement ceux qui gardent deux chiffres
-/// consécutifs. Ne lit que `value` : aucune valeur n'est copiée ailleurs.
-List<DetectedEntity> _morceauxDebordants(
+final RegExp _lettreOuChiffre = RegExp(r'[\p{L}\p{N}]', unicode: true);
+
+/// Ajoute à [kept] ce que les entités [ecartes] (par priorité décroissante)
+/// couvraient et qu'aucune retenue ne couvre.
+///
+/// Coût : les étendues couvertes sont fusionnées dans une table à part, pour
+/// qu'une longue entité écartée ne reparcoure pas une à une les retenues
+/// qu'elle recouvre.
+void _garderLeReste(
+  List<DetectedEntity> ecartes,
+  SplayTreeMap<int, DetectedEntity> kept,
+) {
+  // Début → fin des passages couverts, disjoints et non contigus.
+  final couvert = SplayTreeMap<int, int>();
+  void couvrir(int debut, int fin) {
+    var d = debut;
+    var f = fin;
+    final avant = couvert.lastKeyBefore(d + 1);
+    if (avant != null && couvert[avant]! >= d) {
+      d = avant;
+      if (couvert[avant]! > f) f = couvert[avant]!;
+    }
+    var suivant = couvert.firstKeyAfter(d);
+    while (suivant != null && suivant <= f) {
+      final finSuivante = couvert.remove(suivant)!;
+      if (finSuivante > f) f = finSuivante;
+      suivant = couvert.firstKeyAfter(d);
+    }
+    couvert[d] = f;
+  }
+
+  for (final e in kept.values) {
+    couvrir(e.start, e.end);
+  }
+
+  for (final ecarte in ecartes) {
+    // Une valeur qui n'a pas la longueur de son étendue n'est pas découpable
+    // sans risque : on ne devine pas.
+    if (ecarte.value.length != ecarte.end - ecarte.start) continue;
+    if (_fenetreDeHasard(ecarte, kept)) continue;
+    // Les passages libres de l'étendue écartée.
+    final libres = <(int, int)>[];
+    var curseur = ecarte.start;
+    final avant = couvert.lastKeyBefore(curseur + 1);
+    if (avant != null && couvert[avant]! > curseur) curseur = couvert[avant]!;
+    while (curseur < ecarte.end) {
+      final suivant = couvert.firstKeyAfter(curseur - 1);
+      if (suivant == null || suivant >= ecarte.end) {
+        libres.add((curseur, ecarte.end));
+        break;
+      }
+      if (suivant > curseur) libres.add((curseur, suivant));
+      curseur = couvert[suivant]!;
+    }
+    for (var (a, b) in libres) {
+      (a, b) = _rogne(ecarte, a, b);
+      if (a >= b) continue;
+      final valeur = ecarte.value.substring(a - ecarte.start, b - ecarte.start);
+      kept[a] = DetectedEntity(
+        type: ecarte.type,
+        start: a,
+        end: b,
+        value: valeur,
+        confidence: ecarte.type == EntityType.nom
+            ? _confianceMorceauDeNom
+            : ecarte.confidence,
+        tier: ecarte.tier,
+        provenance: ecarte.provenance,
+      );
+      couvrir(a, b);
+    }
+  }
+}
+
+/// Bornes du morceau [a, b) de [e] une fois rogné : les blancs de bord, et les
+/// groupes de signes sans lettre ni chiffre que des blancs séparent du reste
+/// (« . », puis une fin de ligne, devant « Paul » : le morceau est « Paul »).
+/// Un signe collé au mot (« -camille ») reste avec lui. Un secret n'est rogné
+/// que de ses blancs.
+(int, int) _rogne(DetectedEntity e, int a, int b) {
+  bool blanc(int i) => e.value[i - e.start].trim().isEmpty;
+  // Une demi-paire (lettre hors plan de base) ne se juge pas seule : on la
+  // garde.
+  bool utile(int i) {
+    final c = e.value[i - e.start];
+    return (c.codeUnitAt(0) & 0xF800) == 0xD800 || _lettreOuChiffre.hasMatch(c);
+  }
+
+  final secret = e.type == EntityType.secret;
+  while (a < b) {
+    if (blanc(a)) {
+      a++;
+      continue;
+    }
+    var k = a;
+    var porteur = secret;
+    while (k < b && !blanc(k)) {
+      porteur = porteur || utile(k);
+      k++;
+    }
+    if (porteur) break;
+    a = k;
+  }
+  while (b > a) {
+    if (blanc(b - 1)) {
+      b--;
+      continue;
+    }
+    var k = b;
+    var porteur = secret;
+    while (k > a && !blanc(k - 1)) {
+      porteur = porteur || utile(k - 1);
+      k--;
+    }
+    if (porteur) break;
+    b = k;
+  }
+  return (a, b);
+}
+
+/// Vrai si [ecarte] est l'exception décrite sur [resolveOverlaps] : fenêtre de
+/// Luhn seul, à cheval sur un identifiant à clé discriminante. Une telle fenêtre
+/// est courte : le parcours des retenues est borné.
+bool _fenetreDeHasard(
   DetectedEntity ecarte,
   SplayTreeMap<int, DetectedEntity> kept,
 ) {
-  // Une valeur qui n'a pas la longueur de son étendue n'est pas découpable
-  // sans risque : on ne devine pas.
-  if (ecarte.value.length != ecarte.end - ecarte.start) return const [];
-  // Étendues déjà couvertes qui touchent le candidat, de gauche à droite.
-  final couvertes = <(int, int)>[];
-  int? cle = kept.lastKeyBefore(ecarte.end);
+  if (ecarte.tier != DetectorTier.structural ||
+      (ecarte.type != EntityType.rpps && ecarte.type != EntityType.finess)) {
+    return false;
+  }
+  var cle = kept.lastKeyBefore(ecarte.end);
   while (cle != null && kept[cle]!.end > ecarte.start) {
-    couvertes.add((cle, kept[cle]!.end));
+    if (_cleDiscriminante(kept[cle]!)) return true;
     cle = kept.lastKeyBefore(cle);
   }
-  couvertes.sort((a, b) => a.$1 - b.$1);
-  for (final (debut, _) in couvertes) {
-    final gagnant = kept[debut]!;
-    if (gagnant.confidence > ecarte.confidence &&
-        !_lectureAvaleeParUneDate(gagnant)) {
-      return const [];
-    }
-  }
-  final morceaux = <DetectedEntity>[];
-  var curseur = ecarte.start;
-  void morceau(int a, int b) {
-    while (a < b && ecarte.value[a - ecarte.start].trim().isEmpty) {
-      a++;
-    }
-    while (b > a && ecarte.value[b - 1 - ecarte.start].trim().isEmpty) {
-      b--;
-    }
-    if (a >= b) return;
-    final valeur = ecarte.value.substring(a - ecarte.start, b - ecarte.start);
-    if (!_deuxChiffres.hasMatch(valeur)) return;
-    morceaux.add(DetectedEntity(
-      type: ecarte.type,
-      start: a,
-      end: b,
-      value: valeur,
-      confidence: ecarte.confidence,
-      tier: ecarte.tier,
-      provenance: ecarte.provenance,
-    ));
-  }
-
-  for (final (debut, fin) in couvertes) {
-    if (debut > curseur) {
-      morceau(curseur, debut < ecarte.end ? debut : ecarte.end);
-    }
-    if (fin > curseur) curseur = fin;
-  }
-  if (curseur < ecarte.end) morceau(curseur, ecarte.end);
-  return morceaux;
+  return false;
 }

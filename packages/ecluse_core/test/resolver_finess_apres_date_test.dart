@@ -96,23 +96,24 @@ void main() {
           resolveOverlaps([nir, fenetre]).map((e) => e.type), [EntityType.nir]);
     });
 
-    test('une date de naissance reconnue garde la garde (cp_sous_ligne)', () {
+    test('derrière une date de naissance, le reste est gardé (cp_sous_ligne)',
+        () {
       // « Né le 07/03/1928⏎70400 » : la date de naissance (plus sûre) gagne ;
-      // le reste du candidat n'est pas rendu, comme sur `main`.
+      // depuis P2-913, le reste du candidat écarté reste masqué.
       const t = 'Né le 07/03/1928\n70400';
       final naissance = ent(t, '07/03/1928', EntityType.dateNaissance,
           confiance: 0.9, tier: DetectorTier.pattern);
       final candidat = finess(t, '28\n70400');
       expect(resolveOverlaps([naissance, candidat]).map((e) => e.type),
-          [EntityType.dateNaissance]);
+          [EntityType.dateNaissance, EntityType.finess]);
     });
 
-    test('un gagnant plus sûr qui n\'est pas une date garde la garde', () {
+    test('derrière un gagnant plus sûr, le reste est gardé (P2-913)', () {
       const t = 'FINESS 1250 785 847 0 12 fin';
       final long = rpps(t, '1250 785 847 0');
       final court = finess(t, '785 847 0 12');
       expect(resolveOverlaps([long, court]).map((e) => e.value),
-          ['1250 785 847 0']);
+          ['1250 785 847 0', '12']);
     });
 
     test(
@@ -178,7 +179,8 @@ void mainP2402() {
         tel(t, '01 23 45 67 89 15'),
         rpps(t, '45 67 89 150'),
       ]);
-      expect(r.map((e) => e.value), ['01 23 45 67 89 15']);
+      // Le « 0 » que seule la fenêtre RPPS couvrait reste couvert (P2-913).
+      expect(r.map((e) => e.value), ['01 23 45 67 89 15', '0']);
     });
 
     test('NIR suivi de « 150 euros » inchangé', () {
