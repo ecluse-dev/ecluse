@@ -130,9 +130,10 @@ void main() {
     expect(await masque('DU PATIENT Solène ALLARD'), 'DU PATIENT [NOM_1]');
   });
 
-  test('sigle absent de la liste d\'avant : rien à masquer', () async {
-    for (final sigle in ['IFSI', 'PCPE', 'UHSA', 'CDAPH']) {
-      expect(await masque('Le $sigle Nancy ouvre.'), 'Le $sigle Nancy ouvre.');
+  // Le sigle redevient lisible, le prénom qui le suit ne sort jamais.
+  test('sigle : lisible, prénom toujours masqué', () async {
+    for (final sigle in ['IFSI', 'PCPE', 'UHSA', 'CDAPH', 'PJJ', 'SPIP']) {
+      expect(await masque('$sigle Josiane'), '$sigle [NOM_1]', reason: sigle);
     }
   });
 

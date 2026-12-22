@@ -160,7 +160,6 @@ final class PrenomInseeDetector implements EntityDetector {
     'urgent', 'urgente', 'important', 'attention', 'nb', 'ps', 'madame', //
     'mme', 'mlle', 'dr', 'pr', 'appeler', 'visite', 'époux', 'épouse', //
     'tuteur', 'référent', 'référente', 'infirmier', 'infirmière', //
-    'ifsi', 'iem', 'pcpe', 'uhsa', 'cdaph', //
   };
 
   /// Étiquettes de formulaire et titres en capitales (P2-929) : devant un
@@ -204,6 +203,10 @@ final class PrenomInseeDetector implements EntityDetector {
     'attestation', 'convocation', 'invitation', 'relevé', 'releve', 'suivi', //
     'programme', 'protocole', 'procédure', 'procedure', 'annonce', //
     'information', 'informations', //
+    // Sigles du soin et du social.
+    'ifsi', 'iem', 'pcpe', 'uhsa', 'cdaph', 'csapa', 'caarud', 'chrs', //
+    'fjt', 'spip', 'pjj', 'uemo', 'ditep', 'emas', 'esms', 'ehpa', 'puv', //
+    'uvp', 'marpa', 'eeap', 'ies', 'esrp', 'ueros', 'dac', 'pta', //
   };
 
   /// Mots du fichier de l'INSEE jamais pris pour un prénom par ce détecteur :
