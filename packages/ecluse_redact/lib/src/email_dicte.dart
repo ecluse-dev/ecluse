@@ -35,10 +35,32 @@ final RegExp _emailDicte = RegExp(
     caseSensitive: false,
     unicode: true);
 
+/// Point perdu (P2-894) : « prénom nom@example org ». La transcription garde
+/// l'arobase et perd la ponctuation ; `EmailDetector` exige un point avant
+/// l'extension et « @example org » partait en clair.
+///
+/// Trois bornes contre les masquages à tort : la partie locale est collée à
+/// l'arobase ; le domaine, collé lui aussi, n'a aucun point (sinon l'adresse
+/// est entière et le mot suivant n'en fait pas partie) ; l'extension vient
+/// d'une liste fermée. La partie locale seule est prise : le mot qui la
+/// précède (le prénom) relève des détecteurs de noms.
+const String _libellePointPerdu = r'[\p{L}\p{N}][\p{L}\p{M}\p{N}_-]{0,62}';
+
+final RegExp _emailPointPerdu = RegExp(
+    '(?<![\\p{L}\\p{M}\\p{N}._%+@-])'
+    '[\\p{L}\\p{N}_%+-][\\p{L}\\p{M}\\p{N}._%+-]{0,63}'
+    '@$_libellePointPerdu(?:$_blancsDictes$_libellePointPerdu)?'
+    '$_blancsDictes(?:fr|com|org|net|eu)$_finDeMotDicte',
+    caseSensitive: false,
+    unicode: true);
+
 /// E-mails dictés de [text], aux bornes des mots d'origine. Confiance 0,7,
 /// celle des arobases déguisées d'`EmailDetector`.
 List<DetectedEntity> _emailsDictes(String text) => [
-      for (final m in _emailDicte.allMatches(text))
+      for (final m in [
+        ..._emailDicte.allMatches(text),
+        ..._emailPointPerdu.allMatches(text),
+      ])
         DetectedEntity(
           type: EntityType.email,
           start: m.start,
