@@ -761,7 +761,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-691 | mesure | Audit de fuites des motifs de refus d'ingestion après P2-685 (journal, dossier de preuve, réponses HTTP de la démo) avec des fichiers malformés générés ; aucune correction (décision 159) | P2-685 | fusionnée |
 | P2-692 | code | Rapport DPO lisible, rubrique des fichiers refusés : un compte par motif (`pdf_image`, `encrypted`, `unsupported_format`, `too_large`…) au lieu d'un total, sans valeur ni nom de fichier (décision 160) | P2-685 | fusionnée |
 | P2-693 | code | Motifs de refus d'ingestion restants : plafond de pages et archive trop dense en `too_large`, XML malformé et texte illisible en `unreadable`, au lieu de `other` (décision 160) | P2-685 | fusionnée |
-| P2-694 | mesure | Retrouver quelle fusion a fait passer la ligne GLOBAL « mise en page (P2-153) » d'ETAT de 1 671 à 1 687, et dire si le changement est attendu ou un défaut ; aucune correction (décision 160) | P2-685 | PR ouverte |
+| P2-694 | mesure | Retrouver quelle fusion a fait passer la ligne GLOBAL « mise en page (P2-153) » d'ETAT de 1 671 à 1 687, et dire si le changement est attendu ou un défaut ; aucune correction (décision 160) | P2-685 | fusionnée |
 | P2-695 | code | Règle du nom derrière « me » (P2-676) : ne plus masquer les infinitifs courants (« me communiquer », « me fournir »), les fautes me/mes devant un nom commun ni « me » = mercredi, sans démasquer aucun patronyme INSEE (décision 136) ni rouvrir une fuite (faux positifs de la sonde de #1113) (décision 161) | P2-676 | reportée (décision 170) |
 | P2-696 | code | Le refus « format non traité » ne cite l'extension que si elle figure dans une liste fermée d'extensions connues ; sinon message fixe, sans recopier le nom de fichier (constat 1 de l'audit P2-691) (décision 162) | P2-693 | fusionnée |
 | P2-697 | code | Le refus de préfixe XML non standard (docx, odt) ne recopie plus le préfixe lu dans le document, seulement le préfixe attendu (constat 2 de l'audit P2-691) (décision 162) | P2-693 | fusionnée |
@@ -909,12 +909,12 @@ tâches copiées ici sont prises par l'agent.
 | P2-839 | doc | README de `packages/ecluse_ingest/` : ce que fait le paquet, formats acceptés (texte, PDF, docx, odt, xlsx, ods), comment l'appeler, un exemple avec `IngestResult`, les motifs de refus possibles et un renvoi vers `LIMITES.md` § 4 (décision 234, essai agent gratuit) | — | fusionnée |
 | P2-840 | mesure | Vérifier que `dart pub publish --dry-run` passe sur chaque paquet de `packages/` ; lister chaque erreur ou avertissement, classer par paquet, et dire ce qui manque pour une publication réelle (décision 234, essai agent gratuit) | — | fusionnée |
 | P2-841 | mesure | Lancer `dart doc` sur `packages/ecluse_core/` et `packages/ecluse_redact/` ; mesurer le nombre de symboles publics sans commentaire de doc (`///`), lister les 10 premiers par paquet, et dire le pourcentage couvert (décision 234, essai agent gratuit) | — | fusionnée |
-| P2-842 | spec | Spec d'un CHANGELOG.md unifié pour le dépôt : convention de nommage des versions (semver), rubriques (Ajouté, Corrigé, Supprimé), entrées à rédiger pour les 10 dernières PR fusionnées à titre d'exemple, et emplacement du fichier (décision 234, essai agent gratuit) | — | à faire |
+| P2-842 | spec | Spec d'un CHANGELOG.md unifié pour le dépôt : convention de nommage des versions (semver), rubriques (Ajouté, Corrigé, Supprimé), entrées à rédiger pour les 10 dernières PR fusionnées à titre d'exemple, et emplacement du fichier (décision 234, essai agent gratuit) | — | fusionnée |
 | P2-843 | code | Démo : pour un texte issu d'un tableur, colonnes alignées dans la zone de texte et les panneaux (police à chasse fixe, `tab-size`) ; une phrase sous le panneau 2 dit que le suffixe d'un jeton est un compteur par type, pas un numéro de personne (défauts 2 et 3 de `agent/specs/P2-832.md`) (décision 237) | — | fusionnée |
 | P2-844 | doc | LIMITES.md : trois coûts acceptés à écrire. (1) un nom masqué sous un en-tête de tableau ne rattrape pas ses autres mentions, 94 % en clair (`agent/specs/P2-830.md` § 6, texte proposé) ; (2) « Il » et « l' » masqués en trop après un numéro étranger ou une date sans année (sonde de #1327) ; (3) séries de mesures de soin et listes de chambres lues avec une lettre d'OCR masquées en partie comme FINESS, et « Annexe III 988 440 » sans OCR (sonde de #1342) (décision 237) | — | fusionnée |
 | P2-845 | code | Un nom masqué sous un en-tête de tableau (« Nom », « Nom Prénom ») établit son patronyme pour le rattrapage : « Vu Allard hier. » plus loin est masqué (188 / 200 en clair sur `main`, `agent/specs/P2-830.md`) (décision 237) | — | à faire |
 | P2-846 | code | Sur-masquage après P2-826 et P2-837 : « Il » et « l' » (mots faits de lettres relues) ne prolongent plus un numéro ou une date ; une série de mesures ou de numéros de chambre (au moins quatre nombres de trois chiffres à la suite) n'est plus lue comme un identifiant sans libellé (sondes de #1327 et #1342) (décision 237) | — | à faire |
-| P2-847 | mesure | Pourquoi « Solène Allard » et « Josiane Allard » n'établissent pas le patronyme (13 / 14 et 14 / 15 en clair) quand 14 autres prénoms donnent 0 / 150 (`agent/specs/P2-830.md` § 3) : cause dans le code, nombre de prénoms INSEE touchés, fiche `code` proposée (décision 237) | — | PR ouverte |
+| P2-847 | mesure | Pourquoi « Solène Allard » et « Josiane Allard » n'établissent pas le patronyme (13 / 14 et 14 / 15 en clair) quand 14 autres prénoms donnent 0 / 150 (`agent/specs/P2-830.md` § 3) : cause dans le code, nombre de prénoms INSEE touchés, fiche `code` proposée (décision 237) | — | fusionnée |
 | P2-848 | mesure | Fichier vide ou fait de blancs, dans chaque format (`.txt`, `.md`, `.pdf`, `.docx`, `.odt`, `.xlsx`, `.ods`) : résultat d'`ingestFile` et message de la démo ; recommandation garder, refuser ou avertir au regard de la règle 4 (`agent/specs/P2-836.md` § 6, fiche 2) (décision 237) | — | fusionnée |
 | P2-849 | mesure | Audit de fuites des sorties de la démo non essayées par P2-832 : récapitulatif AIPD téléchargé, dossier de preuve, interrupteur « Vérifier avant d'envoyer », glisser-déposer, texte de 400 000 caractères ; aucune valeur d'origine dans un fichier téléchargé, un message ou le journal (décision 237) | — | fusionnée |
 | P2-850 | doc | README des paquets `ecluse_audit`, `ecluse_reference` et `ecluse_reid` : à quoi sert le paquet, un exemple exécuté, renvoi à `LIMITES.md` (T2 de `agent/specs/P2-833.md`, sans `ecluse_ingest`, réservé à P2-839) (décision 237) | — | fusionnée |
@@ -924,24 +924,34 @@ tâches copiées ici sont prises par l'agent.
 | P2-854 | spec | Mode « explication » exposé par `Ecluse.redact` (`ReidTrace`) : forme de l'API, voies de fuite (message, `toString`, journal, export AIPD), découpage en tâches, décisions au mainteneur (`agent/specs/P2-836.md` § 6, fiche 3) (décision 237) | — | fusionnée |
 | P2-855 | spec | Données d'effectifs pour les professions hors des quatre listées (infirmiers, kinésithérapeutes, éducateurs) : source publique, licence, millésime, format d'actif, ce qu'on ne peut pas estimer ; aucun téléchargement (`agent/specs/P2-836.md` § 6, fiche 4) (décision 237) | — | fusionnée |
 | P2-856 | mesure | Inventaire des fuites rejoué sur `main` après P2-823, P2-826, P2-835 et P2-837 : `bench/inventaire_fuites.py` et les corpus de `agent/specs/P2-793.md`, même graine ; tableau avant / après par famille, classement des familles restantes, trois fiches `code` proposées (décision 237) | — | à faire |
-| P2-857 | mesure | Coût du masquage « identifiant » des suites de nombres dictés (P2-811) sur des phrases de soin : taux de masquage à tort par famille (glycémie, tension, poids, dosage, numéro de chambre) ; aujourd'hui 49 phrases sur 630 et 337 documents sur 5 600 du témoin (décision 238) | — | PR ouverte |
+| P2-857 | mesure | Coût du masquage « identifiant » des suites de nombres dictés (P2-811) sur des phrases de soin : taux de masquage à tort par famille (glycémie, tension, poids, dosage, numéro de chambre) ; aujourd'hui 49 phrases sur 630 et 337 documents sur 5 600 du témoin (décision 238) | — | fusionnée |
 | P2-858 | mesure | Origine des faux positifs OCR du témoin négatif (21 / 450) et du témoin durci élargi (223 / 5 000) après P2-826, P2-837 et P2-846 : répartition par lettre relue (O, l, I) et par contexte ; aucune correction (décision 238) | P2-846 | à faire |
 | P2-859 | doc | Une page « Document scanné ou photographié : ce qu'Écluse fait et ne fait pas », pour un référent RGPD : l'image est refusée ; un texte déjà passé par un OCR est lu, avec les limites mesurées (décision 238) | P2-844 | PR ouverte |
-| P2-860 | mesure | Voies de fuite des détecteurs ajoutés depuis P2-828 (P2-826, P2-829, P2-835, P2-837) : messages d'exception, `toString`, journal, export AIPD, réponse de la démo ; valeurs synthétiques repérables, aucune correction (décision 238) | — | à faire |
+| P2-860 | mesure | Voies de fuite des détecteurs ajoutés depuis P2-828 (P2-826, P2-829, P2-835, P2-837) : messages d'exception, `toString`, journal, export AIPD, réponse de la démo ; valeurs synthétiques repérables, aucune correction (décision 238) | — | PR ouverte |
 | P2-861 | code | `ecluse_reid` : le récit d'une évaluation vide n'annonce plus « risque FAIBLE » quand rien n'a été évalué (T2 de `agent/specs/P2-854.md`) (décision 239) | — | à faire |
 | P2-862 | code | `RiskReport.expliquer` : explication du risque exposée par le rapport, sans voie de fuite nouvelle (T1 de `agent/specs/P2-854.md`) (décision 239) | P2-861 | à faire |
 | P2-863 | code | Démo : bouton « Expliquer » dans le panneau de risque, à la demande (T3 de `agent/specs/P2-854.md`) (décision 239) | P2-862 | à faire |
 | P2-864 | doc | Aligner `ROADMAP.md` (puces 4, 15 et 19) sur `agent/specs/P2-836.md` § 2 et `agent/specs/P2-854.md`, et `LIMITES.md` (règle « date + âge ») sur `agent/specs/P2-853.md` § 7 (décision 239) | P2-862 | à faire |
-| P2-865 | code | Tableur sans valeur lue : texte vide et avertissement `empty`, au lieu d'envoyer « Feuille 1 » alors que la page dit « rien ne sera envoyé » (fiche 1 de `agent/specs/P2-848.md` § 5) (décision 239) | — | PR ouverte |
+| P2-865 | code | Tableur sans valeur lue : texte vide et avertissement `empty`, au lieu d'envoyer « Feuille 1 » alors que la page dit « rien ne sera envoyé » (fiche 1 de `agent/specs/P2-848.md` § 5) (décision 239) | — | fusionnée |
 | P2-866 | code | Image dans un `.docx` ou un `.odt` : signalée par un avertissement, dans l'ingestion et dans la démo (fiche 2 de `agent/specs/P2-848.md` § 5) (décision 239) | P2-865 | à faire |
 | P2-867 | code | `.txt` et `.md` faits de blancs : avertissement `empty`, comme `.docx` et `.odt` (fiche 3 de `agent/specs/P2-848.md` § 5) (décision 239) | P2-866 | à faire |
 | P2-868 | humain | Télécharger les classeurs d'effectifs par département des kinésithérapeutes et des infirmiers (adresses dans `agent/specs/P2-855.md`) et les joindre à une session, avec leur SHA-256 (décision 239) | — | humain |
 | P2-869 | mesure | Âge en toutes lettres avec l'option « date + âge » : taux en clair par gabarit sur `main` et cause lue dans le détecteur (`agent/specs/P2-853.md` § 9, tâche 2) (décision 239) | — | à faire |
-| P2-870 | code | Dossier `example/` exécuté et testé pour `ecluse_ingest` : lire un fichier texte synthétique, traiter le refus (T5 de `agent/specs/P2-833.md`, moitié `ingest`) (décision 240) | — | PR ouverte |
-| P2-871 | mesure | Fichiers enregistrés par LibreOffice (`.docx`, `.xlsx`, `.odt`, `.ods`, `.pdf`), non essayés par P2-832 § 4 : lecture, avertissements et masquage comparés aux mêmes contenus fabriqués par script (décision 240) | — | à faire |
-| P2-872 | doc | Champ `repository:` dans les `pubspec.yaml` des paquets à publier qui ne l'ont pas (T3 de `agent/specs/P2-833.md`, moitié `repository` ; `agent/specs/P2-840.md`) (décision 240) | — | PR ouverte |
+| P2-870 | code | Dossier `example/` exécuté et testé pour `ecluse_ingest` : lire un fichier texte synthétique, traiter le refus (T5 de `agent/specs/P2-833.md`, moitié `ingest`) (décision 240) | — | fusionnée |
+| P2-871 | mesure | Fichiers enregistrés par LibreOffice (`.docx`, `.xlsx`, `.odt`, `.ods`, `.pdf`), non essayés par P2-832 § 4 : lecture, avertissements et masquage comparés aux mêmes contenus fabriqués par script (décision 240) | — | fusionnée |
+| P2-872 | doc | Champ `repository:` dans les `pubspec.yaml` des paquets à publier qui ne l'ont pas (T3 de `agent/specs/P2-833.md`, moitié `repository` ; `agent/specs/P2-840.md`) (décision 240) | — | fusionnée |
 | P2-873 | mesure | En-têtes de tableau voisins de « Nom » (« Patient », « Résident », « Agent », « Salarié », « Nom de naissance », « Nom usuel », « Bénéficiaire ») : nom masqué dans la colonne, puis rattrapé plus loin dans le texte ? (décision 240) | P2-845 | à faire |
 | P2-874 | doc | LIMITES.md après P2-845 et P2-846 : retirer ou corriger les limites levées, chiffres de `main` rejoués (décision 240) | P2-845, P2-846 | à faire |
+| P2-875 | code | `.odt` : le texte supprimé en suivi des modifications et les commentaires ne sont plus lus, et leur présence est signalée ; aujourd'hui un paragraphe supprimé part au LLM sans avertissement (`agent/specs/P2-871.md` § 3.1 et 3.3) (décision 242) | — | à faire |
+| P2-876 | code | `.xlsx` : un `docProps/custom.xml` sans propriété, ajouté par LibreOffice, ne déclenche plus « parties non lues » (`agent/specs/P2-871.md` § 3.4) (décision 242) | P2-875 | à faire |
+| P2-877 | code | Un patronyme finissant par « é », « és », « ée » ou « ées » après un prénom hors de la liste écrite est masqué : « Solène Dupré attend. » sort en clair (fiche C de `agent/specs/P2-847.md` § 5) (décision 242) | — | à faire |
+| P2-878 | code | « ALLARD Solène » : nom en capitales suivi d'un prénom hors de la liste écrite, masqué (300 / 300 en clair ; fiche B de `agent/specs/P2-847.md` § 5) (décision 242) | P2-877 | à faire |
+| P2-879 | code | Une paire « Prénom Nom » masquée grâce à l'INSEE établit son patronyme pour le rattrapage (299 / 300 en clair ; fiche A de `agent/specs/P2-847.md` § 5) (décision 242) | P2-845, P2-877 | à faire |
+| P2-880 | spec | Adresse coupée par une fin de ligne à l'intérieur de la voie ou entre le code postal et la commune : options, règle proposée, sur-masquage mesuré de chacune (`agent/specs/P2-871.md` § 3.2) (décision 242) | — | à faire |
+| P2-881 | doc | `CHANGELOG.md` des six paquets à publier qui n'en ont pas, sur le modèle de `packages/ecluse_redact/CHANGELOG.md` (T3 de `agent/specs/P2-833.md`, moitié CHANGELOG ; format de `agent/specs/P2-842.md`) (décision 242) | — | à faire |
+| P2-882 | mesure | Donnée coupée par une fin de ligne dans un PDF (nom, NIR, téléphone, IBAN, courriel, date de naissance, établissement) : part restée en clair par type et par endroit de la coupure (décision 242) | — | à faire |
+| P2-883 | doc | LIMITES.md : trois constats du 22 décembre (listes de nombres dictés masquées à tort, prénoms hors de la liste écrite, adresse coupée par une fin de ligne) (décision 242) | — | à faire |
+| P2-884 | mesure | « Allard Solène » en casse de titre, prénom hors de la liste écrite (300 / 300 en clair) : coût en masquages à tort d'une règle qui le masquerait, avant toute fiche `code` (`agent/specs/P2-847.md` § 5, fiche B) (décision 242) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -5632,3 +5642,47 @@ Cette section remplace le « Fini quand » de la fiche P2-846. Principe : sur-ma
 - **À retirer** : la règle du chiffre romain après un mot d'annonce (R1) et celle des séries de nombres (R2). « Annexe III 988 440 », les séries de glycémies et les listes de chambres restent masquées en trop : limite déjà écrite dans `LIMITES.md`.
 - **À garder, plus étroit** : « l' » (R3, R4) n'est écarté que si l'apostrophe est suivie sans espace d'une lettre minuscule (« l'après-midi ») ; « Il » (R5) seulement s'il est suivi d'un mot en minuscules qui n'est pas un mois. Une lettre isolée dans un numéro ou une date (`+33 (O)6`, `l/O3/1952`, `l mars 1952`, `12/l/1950`) est toujours relue.
 - **Fini quand** : les 58 régressions du rapport de sonde de #1368 sont en test et masquées comme sur la base ; 0 / 500 et 0 / 720 en clair conservés ; garde de couverture : aucun document où une donnée personnelle est moins masquée ; le gain restant est chiffré sur les 28 cas « Il » / « l' ». Si ce gain est nul, le dire et proposer d'abandonner la tâche.
+
+### P2-875 (décision 242)
+
+Agent C, **en premier, avant P2-866** : texte que l'utilisateur ne voit plus à l'écran et qui part au LLM. Fichiers prévus : `packages/ecluse_ingest/lib/src/odt_xml.dart`, `odt_extractor.dart`, un test ; la démo seulement si l'avertissement n'y est pas déjà affiché.
+
+- `text:tracked-changes` et tout son contenu, ainsi que `office:annotation`, ne sont jamais lus. Le texte inséré et non encore accepté reste lu : il est visible.
+- Leur présence lève l'avertissement déjà existant des parties non lues ; pas de nouveau code d'avertissement.
+- **Fini quand** : le cas du § 3.1 ne rend que « Corps conservé. » avec l'avertissement ; un commentaire est absent du texte, avec l'avertissement ; un `.odt` sans suivi ni commentaire rend exactement le même texte qu'avant. Vérifier aussi, en test, le texte supprimé (`w:del`) et déplacé (`w:moveFrom`) d'un `.docx` ; si l'un d'eux est lu, le corriger dans la même PR et le dire.
+
+### P2-876 (décision 242)
+
+Agent C. Fichiers prévus : `packages/ecluse_ingest/lib/src/xlsx_extractor.dart`, un test. **Fini quand** : sans propriété, aucun avertissement ; avec au moins une propriété, ou si le fichier est illisible, l'avertissement reste.
+
+### P2-877 (décision 242)
+
+Agent E, peut commencer sans attendre P2-845. Fichiers prévus et « Fini quand » : fiche C du § 5 de `agent/specs/P2-847.md`. Tirage au sort à graine fixe ; participes courants du soin (« Admise », « Hospitalisée », « Décédé ») dans le témoin. Si le témoin dépasse 10 %, livrer la variante la plus étroite qui tient et chiffrer ce qui reste en clair.
+
+### P2-878 (décision 242)
+
+Agent E, après P2-877. Fichiers prévus et « Fini quand » : fiche B du § 5 de `agent/specs/P2-847.md`. Seulement le nom en capitales ; la casse de titre est mesurée à part par P2-884.
+
+### P2-879 (décision 242)
+
+Agent E, après P2-845 et P2-877 (mêmes fichiers). Fichiers prévus et « Fini quand » : fiche A du § 5 de `agent/specs/P2-847.md`.
+
+### P2-880 (décision 242)
+
+Agent B. Rapport dans `agent/specs/P2-880.md`, aucun code. Partir de la règle actuelle (`LIMITES.md` § 5.2.1) et du tableau du § 3.2 de `agent/specs/P2-871.md`. Au moins deux options, chacune avec un sur-masquage mesuré par un prototype non versionné sur la prose du dépôt et les jeux de `bench/etat.sh`, et l'effet sur les listes où une ligne finit par un code postal. Principe : une fuite est pire qu'un masquage en trop. Finir par des fiches `code` prêtes à copier.
+
+### P2-881 (décision 242)
+
+Agent D. Fichiers prévus : `packages/ecluse_{core,audit,ingest,lexique,reference,reid}/CHANGELOG.md`, rien d'autre. Une section « Non publié » par paquet, entrées tirées de PR réellement fusionnées et vérifiées (numéro cité), les changements de comportement en premier ; pas d'exhaustivité, dix entrées au plus. Aucune date de version : elle appartient au mainteneur. **Fini quand** : `dart pub publish --dry-run` n'avertit plus sur le CHANGELOG dans les six paquets.
+
+### P2-882 (décision 242)
+
+Agent D. Rapport dans `agent/specs/P2-882.md` ; rien n'est corrigé. Valeurs synthétiques, graine fixe, 200 par type et par endroit de coupure ; `Ecluse.redact` d'abord, puis un échantillon de vrais PDF fabriqués (reportlab et LibreOffice) lus par `ingestFile`, pour dire quelles coupures un PDF produit réellement. L'adresse est déjà mesurée (`agent/specs/P2-871.md` § 3.2) : la citer, ne pas la refaire. Une fiche `code` proposée par type au-dessus de 2 % en clair.
+
+### P2-883 (décision 242)
+
+Agent A. Fichier prévu : `LIMITES.md`. Sources : `agent/specs/P2-857.md`, `agent/specs/P2-847.md`, `agent/specs/P2-871.md` § 3.2. Dire que les taux sont ceux de témoins synthétiques, pas des fréquences réelles. Les limites sur les prénoms seront corrigées après P2-877 à P2-879 : les écrire dans un paragraphe distinct, facile à retirer. Compléter un paragraphe existant plutôt que d'en créer un.
+
+### P2-884 (décision 242)
+
+Agent F. Rapport dans `agent/specs/P2-884.md` ; prototype non versionné, aucun code livré. Chiffrer, pour plusieurs seuils d'effectif INSEE, le gain (300 tirages, graine 42) et les masquages à tort sur la prose du dépôt, les jeux de `bench/etat.sh` et 200 phrases « mot capitalisé + mot qui est aussi un prénom ». Conclure par un seuil proposé ou par « ne pas faire ».

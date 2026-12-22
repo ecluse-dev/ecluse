@@ -17,7 +17,7 @@ en a tiré, et les erreurs de cet outil peuvent laisser des données en clair.**
 | PDF avec des pages de texte et des pages image | **refusé** en entier | `partiellement_numerise` |
 | PDF « cherchable » d'un scanner : image, et texte d'OCR invisible | **refusé** | `numerise_couche_ocr` |
 | PDF avec du texte **et une image sur la même page** (tampon, signature) | **accepté** : le texte est lu, l'image ne l'est pas | avertissement `images_non_traitees` |
-| Image insérée dans un Word (`.docx`) ou un LibreOffice (`.odt`), si ces formats sont activés (**la démo les active**) | **accepté** : le texte est lu, l'image ne l'est pas | **aucun avertissement** |
+| Image insérée dans un Word (`.docx`) ou un LibreOffice (`.odt`), si ces formats sont activés (**la démo les active**) | **accepté** : le texte est lu, l'image ne l'est pas | **aucun avertissement** à ce jour (correction prévue : P2-866) |
 
 Sources : [`LIMITES.md` § 4](../../LIMITES.md#4-fichiers-pris-en-charge-ecluse_ingest) ;
 chemin : `ingestFile` (ingestion seule). Rejoué au commit `380ede33` pour les images et pour
@@ -28,8 +28,8 @@ Trois réserves :
 
 - **Word et LibreOffice : un scan collé dans le document passe sans rien signaler.** Essayé
   avec `ingestFile` sur un `.docx` et un `.odt` synthétiques contenant une image : texte
-  lu, liste d'avertissements vide. `LIMITES.md` ne le dit pas encore. Ouvrez ces
-  documents avant de les déposer ;
+  lu, liste d'avertissements vide. La correction est prévue (P2-866) ; `LIMITES.md` ne
+  le dit pas encore. Ouvrez ces documents avant de les déposer ;
 - PDF avec une image sur une page de texte : **le document passe**, et un
   nom écrit dans l'image (tampon, en-tête scanné, capture collée) n'est ni lu ni
   masqué. L'image elle-même n'est pas envoyée au modèle : seul le texte extrait et
