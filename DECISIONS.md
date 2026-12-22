@@ -2776,3 +2776,8 @@ restent révisables par le mainteneur.
     2. **Prénoms hors de la liste écrite** (P2-847) : trois fuites, trois tâches (P2-877 à P2-879), et une mesure avant toute règle sur « Nom Prénom » en casse de titre (P2-884).
     3. **Nombres dictés** (P2-857) : le masquage à tort des listes de nombres sans mot entre eux (475 phrases sur 1 500 dans un témoin construit pour cela) est accepté : une fuite est pire qu'un masquage en trop. À écrire dans `LIMITES.md` (P2-883).
     4. **CHANGELOG** (P2-842) : un fichier par paquet publié, pas un fichier unique à la racine. La spec affirmait qu'il n'en existait aucun ; `ecluse_redact` en a un. Corrigé ici. Essai de l'agent gratuit terminé : 5 tâches fusionnées sur 5, la dernière avec une retouche du pilote. La suite revient au mainteneur.
+
+243. **22 décembre, 9 h 40 (mainteneur pour le point 1, pilote pour le reste, révisable).**
+    1. **Agent gratuit** : gardé pour la documentation et les mesures, plus une seule petite tâche de code comme essai (P2-876). Trois fiches : P2-876, P2-887, P2-888. Le pilote relit chaque branche avant d'ouvrir la PR. Toute autre tâche de code attend le bilan de P2-876.
+    2. **P2-860** (#1380) : aucune valeur dans les messages, journaux et exports. Un défaut trouvé sur le texte envoyé : une date lue avec « O » ou « I » majuscule laisse en clair un nom voisin écrit sans capitale. Corrigé par P2-885, agent C.
+    3. **P2-868** : le mainteneur télécharge les classeurs ; la session du pilote n'a pas accès aux sites de la DREES.
