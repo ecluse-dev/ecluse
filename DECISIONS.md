@@ -2760,3 +2760,13 @@ restent révisables par le mainteneur.
     2. Essai de l'agent gratuit : P2-838 (#1352) et P2-839 (#1353) fusionnées sans retouche, la première au second passage.
     3. Quatre fiches, P2-857 à P2-860, tirées du compte rendu de l'agent A et du suivi de P2-828. Branche de P2-694 du 17 décembre déclarée obsolète.
     4. `bench/ETAT.md` a 47 écarts avec `main` (dernière régénération le 20 décembre) : à régénérer par le pilote après la fusion de P2-845 et P2-846.
+
+239. **22 décembre, 7 h 45 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-843, P2-848, P2-850, P2-853 ; P2-854 (#1360) et P2-855 (#1361) entrent avec cette décision.
+    1. **Explication du risque** (spec P2-854, § 5) : 1 oui, 2 oui, 3 oui à la demande, 4 oui en premier, 5 non. Tâches P2-861 à P2-864.
+    2. **Effectifs des professions** (spec P2-855, § 6) : kinésithérapeutes puis infirmiers ; éducateurs non chiffrés. Rien ne commence avant le téléchargement des classeurs par le mainteneur (P2-868).
+    3. **Fichiers vides** (P2-848, § 4) : recommandations suivies. Tâches P2-865 à P2-867. Le motif affiché pour un PDF de page blanche reste à préciser, sans tâche pour l'instant.
+    4. **Option « date + âge »** (P2-853) : reste désactivée par défaut ; 12 familles de témoins sur 13 dépassent 10 % de dates masquées à tort quand elle est activée.
+
+240. **22 décembre, 8 h (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-840 (agent gratuit, sans retouche), P2-844, P2-851. P2-852 (#1367) fermée et reportée : remplacer `path:` par `^0.1.0` laisse tous les contrôles verts, mais casse l'installation depuis git tant qu'aucun paquet n'est sur pub.dev. À reprendre le jour de la publication, de bas en haut (`core` et `reference`, puis `audit` et `reid`, puis `redact`). Cinq fiches, P2-870 à P2-874, pour les agents A, D et E.
+
+241. **22 décembre, 8 h 30 (décision du pilote, révisable par le mainteneur).** P2-846 (#1368) : premier verdict bloquant, 58 cas où un numéro ou une date masqués redeviennent lisibles. Reprise par l'agent B, réduite à « Il » et « l' » ; les séries de soin, les listes de chambres et « Annexe III » restent masquées en trop. Fusionnées : P2-841 (agent gratuit) et P2-849 (aucune fuite trouvée dans les sorties de la démo). Essai de l'agent gratuit : 4 tâches fusionnées sur 4 tentées (P2-838 à P2-841), le critère GO (3 sur 5) est atteint ; la suite revient au mainteneur.
