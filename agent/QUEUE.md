@@ -963,7 +963,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-893 | code | NER local, étape 1 : ajouter `E3-JSI/gliner-multi-pii-domains-v1` à `bench/ner_ouverts/`, et y brancher le corpus de P2-892 (T3 de `agent/specs/P2-890.md`) (décision 245) | P2-889, P2-892 | à faire |
 | P2-894 | code | E-mail dicté sans ponctuation : 48,2 % des caractères en clair, 0 / 80 trouvé (fiche 1 du § 5 de `agent/specs/P2-856.md`) (décision 245) | — | à faire |
 | P2-895 | mesure | Texte sorti d'un OCR : taux en clair des formes montrées par `packages/ecluse_demo/DOCUMENT-SCANNE.md` § 2 (téléphone sans libellé connu, code postal avec « O », SIRET coupé, NIR avec « S », « Mrne ») (décision 245) | — | à faire |
-| P2-896 | code | Démo : le message des parties non lues cite aussi le suivi des modifications ; `LIMITES.md` dit ce qui n'est pas lu dans un `.odt` et un `.docx` depuis P2-875 (décision 245) | — | PR ouverte |
+| P2-896 | code | Démo : le message des parties non lues cite aussi le suivi des modifications ; `LIMITES.md` dit ce qui n'est pas lu dans un `.odt` et un `.docx` depuis P2-875 (décision 245) | — | fusionnée |
 | P2-897 | code | `.odt` : une image incluse en base64 (`office:binary-data`) est lue comme du texte et part au LLM ; ne plus la lire (vu par P2-866, #1394) (décision 246) | — | à faire |
 | P2-898 | code | Tests des exemples `ecluse_ingest` et `ecluse_redact` : délai de 30 s dépassé une fois en CI ; délai de deux minutes pour ces deux tests seulement (décision 246) | — | fusionnée |
 | P2-899 | code | « Nom : Marchetti » seul sur sa ligne, sans « Prénom : » à côté, sort en clair ; masquer le nom derrière « Nom : », « Nom de famille : », « Patronyme : » (`agent/specs/P2-891.md` § 6) (décision 247) | — | à faire |
@@ -5770,6 +5770,8 @@ Agent D, **en premier**. Fichiers autorisés : `bench/generate_corpus_decision_n
 ### P2-893 (décision 245)
 
 Agent F, après P2-889 et P2-892. Fichiers autorisés : `bench/ner_ouverts/`, `bench/requirements-ner.txt`, `bench/test_ner_ouverts.py`. **Fini quand** : les trois modèles se lancent sur les corpus flous et sur celui de P2-892, testés avec un faux modèle sans réseau ; l'empreinte du corpus est vérifiée avant la mesure ; le mode d'emploi reste en dix lignes.
+
+Ajout de la décision 250 : le seuil de confiance de chaque modèle se choisit sur la graine 7, comme celui qui **réduit le plus la fuite de l'union parmi les seuils qui touchent au plus 1 % des documents témoins** ; si aucun seuil n'y arrive, le dire et rendre le seuil le plus proche. Le rapport donne, sur la graine 42, une ligne par condition de la décision 250 avec « tenu » ou « non tenu », et la fuite par forme de nom, Écluse seule et union.
 
 ### P2-894 (décision 245)
 
