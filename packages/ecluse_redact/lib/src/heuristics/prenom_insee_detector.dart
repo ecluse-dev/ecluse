@@ -315,6 +315,10 @@ final class PrenomInseeDetector implements EntityDetector {
 
   static const Set<String> _etiquettesCapitales = {'patient', 'prenom'};
 
+  /// Ce qui suit l'étiquette « Mél » : deux-points ou adresse de courriel.
+  static final RegExp _suiteCourriel =
+      RegExp(r'[ \t\u00A0\u202F]*(?::|[^ \t\n\u00A0\u202F]*@)');
+
   Iterable<DetectedEntity> _nomPrenom(String text) sync* {
     for (final m in _motifNomPrenom.allMatches(text)) {
       final nom = m.group(1)!;
@@ -326,6 +330,11 @@ final class PrenomInseeDetector implements EntityDetector {
       if (!_patronymePlausible(dernier)) continue;
       final fin = m.end + m.group(2)!.length + prenom.length;
       if (!_prenomRetenu(prenom) || !_patronymePlausible(prenom)) continue;
+      // « PASA Mél contact@… » : « Mél » est ici l'étiquette du courriel.
+      if (_plie(prenom) == 'mel' &&
+          _suiteCourriel.matchAsPrefix(text, fin) != null) {
+        continue;
+      }
       // « PRÉNOM Josiane », « PATIENT Solène » : l'étiquette reste lisible,
       // le prénom est masqué, comme pour [motsEtiquette].
       final etiquette = _etiquettesCapitales.contains(_plie(nom));

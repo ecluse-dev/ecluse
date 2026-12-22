@@ -37,6 +37,7 @@ void main() {
     'Allard Solène est venue.',
     'ALLARD, Solène',
     'ALLARD\nSolène',
+    'Pour PASA Mél : à compléter',
   ]) {
     test('hors règle, laissé tel quel : ${phrase.replaceAll('\n', '⏎')}',
         () async {
