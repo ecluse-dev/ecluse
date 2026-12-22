@@ -57,6 +57,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   et, sauf après « à la demande de », de noms de grandes villes masqués à tort,
   P2-228 ; après « à la demande de », seules les communes de 100 000 habitants et
   plus sont écartées, donc une ville plus petite y est masquée, P2-239). Voir [5.2.2](#522-noms-sans-civilité-et-titres) et [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
+- **Nom derrière une étiquette « Nom : » seule, une initiale, un métier ou « les »** : en clair dans les phrases
+  essayées. Voir les [formes encore en clair](#formes-encore-en-clair-mesurées-le-22-décembre-2026-p2-905).
 - **Prénom absent de la liste écrite d'Écluse** (« Solène », « Josiane ») : « Allard
   Solène » reste en clair ; « Solène Allard » est masqué, mais « Vu Allard hier. »
   ne l'est pas ensuite ; « Solène Dupré » reste en clair. Voir
@@ -101,8 +103,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance).
 - **Valeur coupée par la mise en forme** (fin de ligne, tableau) : couverte
   seulement dans les cas listés. Une adresse coupée au milieu de la voie, ou entre
-  le code postal et la ville, reste en partie en clair. Voir [5.2.1](#521-coupures-de-ligne--adresses-et-établissements) et
-  [5.2.6](#526-identifiants-coupés-dates-et-étiquettes-de-champ).
+  le code postal et la ville, reste en partie en clair. Un nom coupé entre prénom et patronyme, un courriel coupé,
+  « clinique⏎Saint-X » et « né⏎le » partent aussi en clair. Voir [5.2.1](#521-coupures-de-ligne--adresses-et-établissements),
+  [5.2.6](#526-identifiants-coupés-dates-et-étiquettes-de-champ) et les
+  [formes encore en clair](#formes-encore-en-clair-mesurées-le-22-décembre-2026-p2-905).
 - **Sur-masquage** : en cas de doute, Écluse masque. C'est un choix. Voir
   [§ 5.1](#51-faux-positifs-assumés).
 
@@ -3526,6 +3530,67 @@ qu'un sur-masquage. Écartés : jours et mois, sigles, types d'établissement, g
 listes d'exclusion (verbes conjugués, statuts, mots de rôle…). Hors de la règle : le mot écrit en minuscules (« avec
 ferrandou » reste en clair, 80/80 en minuscules) ou en capitales. Sur les 80 textes « mots d'usage » du corpus de P2-543
 (chemin `Ecluse.redact`, graine 42), 80/80 sont masqués à tort ; le chiffre dit ces 20 mots et ce gabarit, pas le français.
+
+### Formes encore en clair, mesurées le 22 décembre 2026 (P2-905)
+
+Toutes les mesures de cette section passent par `Ecluse.redact` sans option, **ce que reçoit le LLM**. Elles ont été
+rejouées sur `main` à `52eb414`, avec les mêmes nombres que les rapports cités. Ce sont des **taux de phrases
+construites**, choisies pour chercher des défauts : ce ne sont pas des fréquences réelles. Chaque forme tient dans un
+paragraphe, à retirer ou corriger quand la tâche citée est fusionnée et la mesure rejouée.
+
+#### Noms (`agent/specs/P2-891.md` § 4)
+
+Dix noms synthétiques par forme, un seul gabarit par forme : un ordre de grandeur, pas un taux.
+
+**Étiquette « Nom : » seule (P2-899).** « Nom : Quenelle », suivi d'une ligne « Service : gériatrie » et sans
+« Prénom : » à proximité : patronyme en clair **10 / 10**.
+
+**Initiale et patronyme (P2-900).** « Compte rendu transmis à J. Quenelle ce soir. » : **10 / 10**. « Avis du Prof.
+Quenelle demandé. » : **10 / 10**, voir aussi la section « Prof. Nom » (P2-761).
+
+**Métier et patronyme (P2-901).** « L'infirmière Quenelle a fait le pansement. » : **10 / 10**.
+
+**Sans indice (aucune tâche de correction ouverte).**
+
+| Forme | Exemple | Patronyme en clair | Prénom en clair |
+|---|---|---:|---:|
+| patronyme seul, sans mention complète | « Hier Quenelle est venu au service. » | 10 / 10 | — |
+| « les » et patronyme | « Les Quenelle viendront dimanche. » | 10 / 10 | — |
+| cellule de tableau sans en-tête | « chambre 12 ; Quenelle ; régime sans sel » | 10 / 10 | — |
+| prénom seul | « Hier Yaroslav est venu au service. » | — | 4 / 10 |
+| prénom et patronyme en minuscules | « hier julie quenelle est venu au service. » | 4 / 10 | 4 / 10 |
+| civilité, prénom et patronyme en minuscules | « vu mme julie quenelle ce matin. » | 4 / 10 | 0 / 10 |
+
+Avec une civilité et une majuscule (« Vu Mme Quenelle ce matin. ») : 0 / 10.
+
+#### Données coupées par une fin de ligne (`agent/specs/P2-882.md`)
+
+200 tirages par ligne (graine 882), la coupure placée à un endroit choisi ; témoin sans coupure à 0 / 200. De vrais PDF
+(reportlab, LibreOffice) produisent ces coupures, même à largeur de texte normale (mesure du rapport, **non rejouée
+ici**). Aucun PDF de Word, d'un navigateur, d'un logiciel métier ou d'un scanner n'a été essayé. NIR et IBAN : aucune
+coupure essayée n'a rien laissé en clair.
+
+**Nom (P2-903).** Coupure entre le prénom et le patronyme : **161 à 162 / 200** (« [NOM_1]⏎Durand » : le patronyme
+part). Après le trait d'union d'un nom composé : **156 à 162 / 200**.
+
+**Courriel (P2-904).** Coupure après le point de la partie locale, avant ou après « @ », après le trait d'union du
+domaine ou avant l'extension : **200 / 200** à chacun de ces endroits.
+
+**Établissement (P2-906).** « à la clinique⏎Saint-Aubrac », et de même « foyer », « résidence », « hôpital » en
+minuscules : **200 / 200** (0 / 200 sans coupure). « Clinique », « EHPAD », « CH », « maison de retraite » : 0 / 200.
+
+**Date de naissance (P2-907).** Coupure entre « né » et « le » : **200 / 200**.
+
+**Téléphone (aucune tâche ouverte).** Coupure au milieu d'un couple de chiffres : **200 / 200** ; aucun des PDF essayés
+par le rapport ne l'a produite.
+
+#### « Allard Solène » en casse de titre : pas de règle générale (`agent/specs/P2-884.md`)
+
+Un patronyme suivi d'un prénom absent de la liste écrite reste en clair : **300 / 300** (§ 5.4). Une règle « mot à
+majuscule suivi d'un prénom INSEE » sur tout le texte a été essayée en prototype et **n'est pas retenue** : au seuil
+d'effectif 20, elle couvre 299 cas sur 300 mais masque à tort **33 phrases-pièges sur 200** (16,5 %, « Fiche Vanille »,
+« Fête Toussaint ») ; au seuil 1 000, les masquages à tort passent sous 10 % (19 / 200) mais elle ne couvre plus que
+**32 cas sur 300**. Une règle limitée à un contexte (cellule « Nom », ligne d'identité) n'a pas été mesurée.
 
 ## 6. Hors périmètre v0
 
