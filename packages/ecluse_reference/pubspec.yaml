@@ -4,6 +4,7 @@ description: >-
   santé, pyramide des âges, gazetteer de prénoms) pour Écluse — Dart pur,
   chargement paresseux, zéro dépendance Flutter.
 version: 0.1.0
+repository: https://github.com/ecluse-dev/ecluse
 publish_to: none
 
 environment:

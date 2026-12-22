@@ -3,6 +3,7 @@ description: >-
   Journal d'audit chaîné et horodaté pour Écluse (v0) : fabrique et vérifie
   des entrées sans aucune donnée personnelle ; ne stocke rien lui-même.
 version: 0.1.0
+repository: https://github.com/ecluse-dev/ecluse
 publish_to: none
 
 environment:

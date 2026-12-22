@@ -3,6 +3,7 @@ description: >-
   Lexique optionnel de formes verbales (dérivé de Morphalou 3.1, LGPL-LR) pour
   Écluse : chargement d'un fichier remplaçable. Dart pur, aucune dépendance.
 version: 0.1.0
+repository: https://github.com/ecluse-dev/ecluse
 publish_to: none
 
 environment:
