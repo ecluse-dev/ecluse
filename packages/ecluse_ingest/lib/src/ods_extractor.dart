@@ -120,13 +120,16 @@ IngestResult _lis(_Parties parties, int maxCaracteres) {
   if (parties.resteNonLu) contexte.avertissements.add(avertPartiesIgnorees);
 
   return IngestedText(
-    text: sortie.texte,
+    // Sans valeur lue, il ne reste que les en-têtes « Feuille n » : la page
+    // annonce « rien ne sera envoyé », le texte doit le tenir (P2-865).
+    text: aucuneValeur ? '' : sortie.texte,
     format: IngestFormat.ods,
     warnings: [
       if (aucuneValeur) 'empty',
       ...contexte.avertissements,
       if (contexte.masquees > 0) '$avertContenuMasque:${contexte.masquees}',
-      if (contexte.avertissementNoms case final a?) a,
+      // Sans texte, aucun onglet n'est renommé « Feuille n » : rien à dire.
+      if (contexte.avertissementNoms case final a? when !aucuneValeur) a,
     ],
   );
 }
