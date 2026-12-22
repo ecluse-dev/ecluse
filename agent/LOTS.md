@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-859, P2-883, P2-863, P2-874
+LOT : P2-896, P2-895, P2-863, P2-874
+NOTE DU PILOTE (décision 245) : P2-859 et P2-883 sont faites. P2-896 d'abord.
 NOTE DU PILOTE (décision 242) : P2-694 et P2-857 sont fusionnées. Le masquage des listes de nombres dictés est accepté tel quel ; P2-883 l'écrit dans `LIMITES.md`.
 NOTE DU PILOTE (décision 238) : la branche `claude/P2-694-mesure-mise-en-page-1671-1687` est obsolète (elle ne contient que la ligne de statut, sans rapport) : refais P2-694 sur une branche neuve `claude/P2-694-essai-2`. Son message de commit désigne P2-673 : à vérifier, pas à recopier. Rapport dans `agent/specs/P2-694.md`.
 NOTE DU PILOTE (décision 237) : toutes tes tâches précédentes sont fusionnées. Fiches en bas de QUEUE.md.
@@ -15,7 +16,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-856, P2-891, P2-880, P2-858
+LOT : P2-891, P2-894, P2-880, P2-858
+NOTE DU PILOTE (décision 245) : P2-856 est fusionnée. P2-891 : `agent/specs/P2-890.md` § 1 montre déjà que la fuite est nulle sur les corpus flous ; vérifie-le, réponds à la question centrale, sans construire de nouveau corpus (c'est P2-892, agent D).
 NOTE DU PILOTE (décision 244) : P2-846 est reportée après un second verdict bloquant, #1368 est fermée : ne la reprends pas. P2-891 ouvre le chantier du NER local, une mesure.
 NOTE DU PILOTE (décision 242) : la reprise de #1368 (P2-846) reste la première tâche. P2-880 est une spec, prenable tout de suite.
 NOTE DU PILOTE (décision 241) : REPRISE EN PREMIER de la PR #1368 (P2-846) sur sa branche, premier verdict bloquant de la sonde (58 régressions). Lis « P2-846, reprise » en bas de QUEUE.md : deux règles à retirer, trois à resserrer.
@@ -32,7 +34,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-885, P2-866, P2-867
+LOT : P2-885, P2-897, P2-867
+NOTE DU PILOTE (décision 246) : P2-866 est fusionnée (#1394) ; le défaut que tu as vu devient P2-897. #1389 est fermée, doublon de #1381.
 NOTE DU PILOTE (décision 244) : P2-875 est fusionnée (#1381). P2-885 en premier.
 NOTE DU PILOTE (décision 243) : P2-860 est fusionnée ; ta fiche devient P2-885, à faire juste après P2-875 (`casse.dart` et son test sont autorisés). P2-876 passe à l'agent gratuit : ne la prends pas.
 NOTE DU PILOTE (décision 242) : P2-865 est fusionnée. P2-875 passe EN PREMIER : du texte supprimé d'un `.odt` part au LLM.
@@ -46,7 +49,9 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-881, P2-882, P2-886
+LOT : P2-892, P2-898, P2-881, P2-882, P2-886
+NOTE DU PILOTE (décision 246) : P2-898 ajoutée, dix minutes.
+NOTE DU PILOTE (décision 245) : P2-892 passe EN PREMIER : elle conditionne la mesure du NER local.
 NOTE DU PILOTE (décision 243) : P2-886 ajoutée, une mesure.
 NOTE DU PILOTE (décision 242) : P2-870 à P2-872 sont fusionnées.
 NOTE DU PILOTE (décision 240) : P2-852 est reportée à la publication, ne reprends pas #1367.
@@ -67,7 +72,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-861, P2-889, P2-890, P2-862, P2-884, P2-864
+LOT : P2-862, P2-893, P2-884, P2-864
+NOTE DU PILOTE (décision 245) : P2-861, P2-889 et P2-890 sont faites.
 NOTE DU PILOTE (décision 244) : le mainteneur rouvre le NER local. P2-889 et P2-890 préparent la mesure ; rien n'est intégré dans `packages/` avant un GO de sa part (règle 7).
 NOTE DU PILOTE (décision 242) : P2-884 est une mesure, prenable sans attendre P2-861.
 NOTE DU PILOTE (décision 239) : tes trois rapports sont fusionnés. Tu peux toucher les fichiers de `packages/*/lib/` nommés par P2-861 et P2-862, et eux seuls.
