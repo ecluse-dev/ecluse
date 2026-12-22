@@ -291,6 +291,75 @@ final class EtablissementDetector implements EntityDetector {
     }
   }
 
+  /// Blanc entre deux mots d'un « Centre hospitalier » coupé par la mise en
+  /// page (P2-923) : une seule fin de ligne, jamais un paragraphe vide.
+  static const String _blancOuCoupure =
+      r'(?:[ \t\u00A0\u202F]+(?:\r?\n[ \t\u00A0\u202F]*)?'
+      r'|\r?\n[ \t\u00A0\u202F]*)';
+
+  /// Suite de P2-906 (P2-923) : les mêmes mots, mais coupés par une fin de
+  /// ligne, suivis de « régional », « intercommunal » ou « spécialisé », ou du
+  /// nom sans « de » (« Centre hospitalier Louis Pasteur »).
+  static final RegExp _patternCentreHospitalierSuite = RegExp(
+    '(?<![\\wÀ-ÿ])[Cc]entre$_blancOuCoupure'
+    'hospitalier'
+    '(?:$_blancOuCoupure(?:[Rr]égional(?:$_blancOuCoupure[Uu]niversitaire)?'
+    '|[Uu]niversitaire|[Ii]ntercommunal|[Ss]pécialisé))?'
+    '$_blancOuCoupure'
+    "((?:(?:de[ \\t]+la|de[ \\t]+l['’]|des|de|du|d['’])"
+    '(?:$_blancOuCoupure)?)?)'
+    '($_word(?:[ \\t]+$_segment)*)',
+  );
+
+  /// Lectures de [_patternCentreHospitalierSuite]. Avec « de », mêmes filtres
+  /// que [_centresHospitaliers]. Sans « de », ce qui suit est souvent une
+  /// rubrique (« Service », « Bulletin ») : seuls sont lus une commune du
+  /// référentiel, ou un prénom connu suivi d'un mot capitalisé (« Louis
+  /// Pasteur »). Un nom seul hors référentiel reste en clair (coût chiffré
+  /// dans P2-923). Règle qui AJOUTE du masquage (l'appelant réunit). Ne lit
+  /// que la forme, jamais n'imprime la valeur.
+  static Iterable<DetectedEntity> _centresHospitaliersSuite(String text) sync* {
+    for (final match in _patternCentreHospitalierSuite.allMatches(text)) {
+      if (_commenceDansUneVoie(text, match)) continue;
+      final mots = match.group(2)!.split(RegExp('[ \\t]+'));
+      if (match.group(1)!.isEmpty) {
+        if (!_nommeSansDe(mots)) continue;
+      } else if (!mots.any((m) =>
+          m[0] != m[0].toLowerCase() &&
+          !_civilites.contains(_normalise(m)) &&
+          !_motsDeCategorie.contains(_normalise(m)) &&
+          _nommeUnCentre(m))) {
+        continue;
+      }
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: match.end,
+        value: match.group(0)!,
+        confidence: 0.7,
+      );
+    }
+  }
+
+  /// Vrai si [mots], lus sans « de » après « Centre hospitalier », ouvrent sur
+  /// une commune ou sur « Prénom Nom ».
+  static bool _nommeSansDe(List<String> mots) {
+    final tete = mots.first;
+    final cle = _normalise(tete);
+    if (_tetesQuiNeNommentPas.contains(cle) ||
+        _motsDeCategorie.contains(cle) ||
+        _fonctionsDeCentre.contains(cle) ||
+        _motsDUsageApresSigle.contains(cle) ||
+        _qualificatifsGeneriques.contains(cle) ||
+        estMotNeutre(tete.toLowerCase())) {
+      return false;
+    }
+    if (_communesUnMot.contains(tete.toLowerCase())) return true;
+    return mots.length > 1 &&
+        frenchFirstNames.contains(cle) &&
+        mots[1][0] != mots[1][0].toLowerCase();
+  }
+
   /// Type sans sigle suivi d'un nom propre capitalisé (P2-482) : « le foyer Les
   /// Tilleuls », « la clinique des Cerisiers », « Maison d'Accueil Spécialisée
   /// Les Hirondelles ». Même forme de nom que [_pattern].
@@ -1411,6 +1480,8 @@ final class EtablissementDetector implements EntityDetector {
       results.addAll(_typesSansSigle(text, results));
       results.addAll(_centresHospitaliers(text, results));
       results.addAll(_typesCapitales(text, results));
+      _ajouteEnReunissant(
+          text, results, _centresHospitaliersSuite(text).toList());
       _ajouteEnReunissant(text, results, _typesEntreEt(text).toList());
       results.sort((a, b) => a.start - b.start);
     }

@@ -990,7 +990,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-920 | code | Suite de P2-901 : derrière un métier, ne plus prendre pour un nom un mot de spécialité, de grade, de matériel, une étiquette (« Médecin Tél : ») ni une particule seule (« L'infirmière Des Quorvaux » laisse le patronyme en clair) (décision 252) | P2-901 | à faire |
 | P2-921 | code | Adresse coupée par une fin de ligne dans la voie, ou entre le code postal et la commune : règle V1 + C1 de `agent/specs/P2-880.md` § 4 (décision 252) | P2-913 | à faire |
 | P2-922 | mesure | Démo jouée de bout en bout sur dix textes de rendez-vous (note de transmission, courrier, planning, mail RH, compte rendu) après les fusions du 22 décembre : ce qui reste en clair, ce qui est masqué à tort, texte par texte (décision 253) | — | à faire |
-| P2-923 | code | « Centre hospitalier » suivi d'une fin de ligne puis du nom, « … régional universitaire / intercommunal / spécialisé de X » et « Centre hospitalier Louis Pasteur » (sans « de ») : 200 / 200 en clair (suite de P2-906) (décision 253) | P2-906 | à faire |
+| P2-923 | code | « Centre hospitalier » suivi d'une fin de ligne puis du nom, « … régional universitaire / intercommunal / spécialisé de X » et « Centre hospitalier Louis Pasteur » (sans « de ») : 200 / 200 en clair (suite de P2-906) (décision 253) | P2-906 | PR ouverte |
 | P2-924 | mesure | Test de propriété permanent : phrases composées au hasard, `main` contre une branche, aucun caractère démasqué ; outil versionné utilisable par les agents et les sondes (décision 253) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
