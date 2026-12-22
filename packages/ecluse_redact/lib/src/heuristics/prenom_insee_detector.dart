@@ -3,9 +3,12 @@ import 'package:ecluse_reference/ecluse_reference.dart'
     show FirstNameFrequencies, normName;
 
 import '../prolongation_particule.dart';
+import 'communes_grandes.dart';
+import 'homonymes_patronymes.dart';
 import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
+import 'name_detector.dart';
 
 /// Option `prenomsInsee` de `Ecluse.redact` (P2-149) : les effectifs de
 /// l'INSEE et le seuil au-dessous duquel un mot n'est pas pris pour un prénom.
@@ -510,6 +513,64 @@ final class PrenomInseeDetector implements EntityDetector {
         value: text.substring(debut, fin),
         confidence: 0.6,
       );
+
+  /// Patronyme établi par la paire « Prénom Nom » de [valeur] (P2-879), ou
+  /// `null`. Pourquoi : la paire était masquée, mais « Vu Allard hier. »
+  /// restait en clair (299 / 300, `agent/specs/P2-847.md`).
+  ///
+  /// Prudence, car le patronyme établi est cherché dans tout le texte : deux
+  /// mots seulement, un premier mot que seul ce détecteur connaît comme prénom
+  /// (la liste écrite à la main établit déjà les siens), et un second mot que
+  /// [motCourant] ne reconnaît pas, qui n'est ni un prénom de cette liste, ni
+  /// un mot outil, un participe, un mot d'établissement ou un sigle.
+  String? patronymeDePaire(String valeur, bool Function(String) motCourant) {
+    final mots = valeur.trim().split(RegExp(r'[ \t\u00A0\u202F]+'));
+    if (mots.length != 2) return null;
+    final [prenom, nom] = mots;
+    if (!_prenomEnTitre.hasMatch(prenom) || !_prenomRetenu(prenom)) return null;
+    if (nom.length < 3 || !_initialeMajuscule.hasMatch(nom)) return null;
+    final bas = nom.toLowerCase();
+    if (!_patronymePlausible(nom) || motCourant(nom) || _estParticipe(bas)) {
+      return null;
+    }
+    if (patronymesExclus.contains(_plie(nom)) ||
+        motsEtiquette.contains(_plie(prenom)) ||
+        pairesExclues.contains('${_plie(prenom)} ${_plie(nom)}')) {
+      return null;
+    }
+    for (final segment in bas.split('-')) {
+      if (frenchFirstNames.contains(segment)) return null;
+    }
+    // Ces exclusions ne découvrent rien : le mot reste traité comme avant.
+    final plie = _plie(nom);
+    if (motsHomonymesDePatronymes.contains(plie) ||
+        _jamaisEtablis.contains(plie) ||
+        communesGrandes.contains(nom.toUpperCase())) {
+      return null;
+    }
+    if (nom == nom.toUpperCase() &&
+        (pasUnNom.contains(bas) || NameDetector.estSigleExclu(nom))) {
+      return null;
+    }
+    return nom;
+  }
+
+  /// Temps, lieux et mots d'un service qui sont aussi des patronymes : un
+  /// patronyme établi à tort les masquerait dans tout le texte. Sans accent.
+  static const Set<String> _jamaisEtablis = {
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', //
+    'janvier', 'fevrier', 'mars', 'mai', 'juin', 'juillet', 'septembre', //
+    'octobre', 'novembre', 'decembre', 'matin', 'soir', 'midi', 'nuit', //
+    'jour', 'semaine', 'sante', 'france', 'europe', 'national', 'nationale', //
+    'travail', 'emploi', 'famille', 'maison', 'mairie', 'accueil', 'bureau', //
+    'service', 'chambre', 'table', 'porte', 'salle', 'repas', 'soin', //
+    'conseil', 'bilan', 'projet', 'dossier', 'courrier',
+  };
+
+  static final RegExp _prenomEnTitre = RegExp('^[$_majuscule][$_minuscule]+'
+      '(?:-[$_majuscule][$_minuscule]+)?\$');
+
+  static final RegExp _initialeMajuscule = RegExp('^[$_majuscule]');
 
   bool _prenomRetenu(String mot) {
     final bas = mot.toLowerCase();
