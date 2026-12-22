@@ -303,10 +303,12 @@ final class PrenomInseeDetector implements EntityDetector {
       (_finEnE.hasMatch(patronyme.toLowerCase()) ? enE : paires)
           .add(_nom(text, debut, fin));
     }
-    // Les paires « NOM Prénom » complètent elles aussi sans rien évincer.
-    final ajouts = [...enE, ..._nomPrenom(text)]
-      ..sort((a, b) => a.start - b.start);
-    final sortie = ajouts.isEmpty ? paires : _completees(text, paires, ajouts);
+    var sortie = enE.isEmpty ? paires : _completees(text, paires, enE);
+    // Les paires « NOM Prénom » viennent **après** : complétées en même temps,
+    // « PERROT Paris » rognait « Paris Santé », que la résolution des
+    // chevauchements pouvait alors découvrir.
+    final nomPrenom = _nomPrenom(text).toList();
+    if (nomPrenom.isNotEmpty) sortie = _completees(text, sortie, nomPrenom);
     if (sortie.isNotEmpty) signalePrenomsInsee();
     return sortie;
   }
@@ -332,8 +334,8 @@ final class PrenomInseeDetector implements EntityDetector {
   }
 
   /// Ajoute à [paires] (rendues telles quelles) ce que les paires à patronyme
-  /// en « -é » (P2-877) et les paires « NOM Prénom » (P2-878), réunies dans
-  /// [enE], couvrent **en plus**.
+  /// en « -é » ([enE], P2-877), puis les paires « NOM Prénom » (P2-878),
+  /// couvrent **en plus**.
   ///
   /// Pourquoi ne pas les rendre entières : dans « Josiane Santé Allard »,
   /// « Josiane Santé » chevauche « Santé Allard », la résolution des

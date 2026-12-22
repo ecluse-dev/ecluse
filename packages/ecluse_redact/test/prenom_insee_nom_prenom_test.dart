@@ -56,10 +56,19 @@ void main() {
     'Vu ALLARD Solène Guimard.',
     'Vu GUIMARD Solène Dupré.',
     'Vu ALLARD Josiane Santé Vasseur.',
+    'Vu Marie VASSEUR-PERROT Paris\tSanté.',
   ]) {
     test('aucun mot du nom en clair : $texte', () async {
       final sortie = await masque(texte);
-      for (final mot in ['ALLARD', 'GUIMARD', 'Guimard', 'Dupré', 'Vasseur']) {
+      const mots = [
+        'ALLARD',
+        'GUIMARD',
+        'Guimard',
+        'Dupré',
+        'Vasseur',
+        'Paris'
+      ];
+      for (final mot in mots) {
         expect(sortie, isNot(contains(mot)));
       }
     });
