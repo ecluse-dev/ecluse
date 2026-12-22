@@ -2837,3 +2837,8 @@ restent révisables par le mainteneur.
     1. **Contrôle fait par le pilote** à la place de la sonde pour P2-906 et P2-907 : 25 000 phrases composées au hasard (graine 253), `main` contre les quatre branches réunies : aucun caractère démasqué, aucune restauration fausse, 5 911 phrases plus masquées. Ce contrôle ne compte pas les masquages à tort. Il devient un outil versionné (P2-924).
     2. **P2-917** : verdict « à arbitrer », aucune régression. « La date de naissance » d'un projet est masquée aussi : accepté.
     3. **P2-902** (#1427) : premier verdict bloquant. Un tableau « Nom ; Dosage » liste des patients : la reconnaissance des tableaux d'objets est abandonnée.
+
+254. **22 décembre, 18 h 10 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-878 (#1435), P2-914 (#1432), P2-922 (#1436), P2-924 (#1438).
+    1. **Dix textes de travail joués dans la démo** (P2-922) : 102 mentions de personnes et 19 identifiants, tous masqués ; 18 lieux ou établissements sur 29 restent en clair, dont 13 communes laissées par choix. Quatre textes montrables tels quels (T03, T05, T06, T07), un avec réserve (T01), cinq à éviter. Dix textes écrits par un agent : ce n'est pas un taux.
+    2. **P2-914** : la première version démasquait le prénom, sur une consigne fautive du pilote ; corrigée. Contrôle du pilote, 25 000 phrases : 362 phrases moins masquées, où seuls « Clôturé », « Né », « Née » et « Âgée » redeviennent lisibles, comme voulu ; aucun nom, aucune restauration fausse.
+    3. **P2-878** : verdict « à arbitrer », aucune régression. « ALLARD Solène » est masqué ; une étiquette en capitales devant un prénom l'est aussi, à réduire par P2-929.
