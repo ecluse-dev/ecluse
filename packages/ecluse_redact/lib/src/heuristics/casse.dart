@@ -60,13 +60,26 @@ final RegExp _elision = RegExp(r"^(?:l|d|qu|jusqu)['’](?=\p{Lu})",
     unicode: true, caseSensitive: false);
 
 /// Jeton : suite de lettres, de chiffres et de barres obliques (« 12/O3/1950 »,
-/// « A4 », « H24 »). S'il porte un chiffre, sa casse ne dit rien du texte : un
-/// « O » ou un « I » y est le plus souvent un « 0 » ou un « 1 » mal lu (OCR).
-/// Sans cela, « 12/O3/1950 » faisait passer le texte pour « à casse
-/// ordinaire » et le nom voisin écrit sans capitale partait en clair (P2-885 :
-/// 200 sur 200). La barre oblique tient la date entière : « lO/03/1950 ».
+/// « lO/03/1950 »). La barre oblique tient la date entière.
 final RegExp _jeton = RegExp(r'[\p{L}\p{Nd}/]+', unicode: true);
 final RegExp _chiffre = RegExp(r'\p{Nd}', unicode: true);
+final RegExp _lettre = RegExp(r'\p{L}', unicode: true);
+final RegExp _lettreAutreQueOcr = RegExp(r'(?![OoIil])\p{L}', unicode: true);
+
+/// Vrai si [jeton] est un nombre mal lu (OCR) : au moins un chiffre, pas plus
+/// de lettres que de chiffres, et ces lettres sont toutes des « O », « I » ou
+/// « l », lus pour « 0 » ou « 1 ». Sa casse ne dit alors rien du texte : sans
+/// cela, « 12/O3/1950 » le faisait passer pour « à casse ordinaire » et le nom
+/// voisin écrit sans capitale partait en clair (P2-885 : 200 sur 200).
+///
+/// Tout autre jeton à chiffres compte : « J.Martin1 » (appel de note) doit
+/// garder le texte en casse ordinaire, sinon l'initiale derrière une étiquette
+/// n'est plus cherchée et le nom part en clair (reprise, décision 249).
+bool _nombreMalLu(String jeton) {
+  if (_lettreAutreQueOcr.hasMatch(jeton)) return false;
+  final chiffres = _chiffre.allMatches(jeton).length;
+  return chiffres > 0 && _lettre.allMatches(jeton).length <= chiffres;
+}
 
 /// Jours et mois : écrits avec une capitale (« Lundi », « en Mars »), ce ne
 /// sont pas des noms propres en français, mais une saisie rapide ou un
@@ -115,19 +128,18 @@ final RegExp _suiteDeTitre =
 
 /// Casse de [text].
 CasseTexte casseDuTexte(String text) {
-  // Ces deux tests lisent aussi les jetons à chiffres : les en retirer ferait
-  // passer « RDV À 10h » en capitales, où moins de règles s'appliquent.
+  // Ces deux tests lisent tout le texte, nombres mal lus compris.
   if (!_majuscule.hasMatch(text)) return CasseTexte.minuscules;
   if (!_minuscule.hasMatch(text)) return CasseTexte.capitales;
-  // Jetons à chiffres et mots sont lus dans l'ordre : une seule passe.
-  final aChiffres =
-      _jeton.allMatches(text).where((j) => _chiffre.hasMatch(j[0]!)).iterator;
-  var encore = aChiffres.moveNext();
+  // Nombres mal lus et mots sont lus dans l'ordre : une seule passe.
+  final malLus =
+      _jeton.allMatches(text).where((j) => _nombreMalLu(j[0]!)).iterator;
+  var encore = malLus.moveNext();
   for (final m in _mot.allMatches(text)) {
-    while (encore && aChiffres.current.end <= m.start) {
-      encore = aChiffres.moveNext();
+    while (encore && malLus.current.end <= m.start) {
+      encore = malLus.moveNext();
     }
-    if (encore && aChiffres.current.start <= m.start) continue;
+    if (encore && malLus.current.start <= m.start) continue;
     var mot = m.group(0)!;
     // Le mot est jugé sans son élision ; `debut` (début de phrase) reste
     // mesuré à l'élision, qui ouvre le mot.

@@ -61,7 +61,7 @@ void main() {
   });
 
   group('casseDuTexte', () {
-    for (final jeton in ['12/O3/1950', '195O', 'I2/03', 'A4', 'H24', 'lO/03']) {
+    for (final jeton in ['12/O3/1950', '195O', 'I2/03', 'lO/03']) {
       test('« $jeton » ne compte pas', () {
         expect(casseDuTexte('Voir la fiche $jeton ce matin.'),
             CasseTexte.minuscules);
