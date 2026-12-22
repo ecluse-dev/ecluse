@@ -57,6 +57,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   et, sauf après « à la demande de », de noms de grandes villes masqués à tort,
   P2-228 ; après « à la demande de », seules les communes de 100 000 habitants et
   plus sont écartées, donc une ville plus petite y est masquée, P2-239). Voir [5.2.2](#522-noms-sans-civilité-et-titres) et [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
+- **Prénom absent de la liste écrite d'Écluse** (« Solène », « Josiane ») : « Allard
+  Solène » reste en clair ; « Solène Allard » est masqué, mais « Vu Allard hier. »
+  ne l'est pas ensuite ; « Solène Dupré » reste en clair. Voir
+  [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
 - **Identifiants hors liste** : BIC, IBAN hors espace SEPA (les IBAN de 38 pays
   le sont depuis P2-62), secrets sans préfixe connu, autres identifiants professionnels, numéro INS lui-même. Voir
   [§ 2](#2-identifiants-non-couverts).
@@ -73,7 +77,9 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   Relire ce qui suit un tableau. Voir [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
 - **Mots ou nombres masqués en trop** : « Il » ou « l' » après certains numéros
   étrangers ou après « né le » sans année ; des séries de mesures de soin ou des
-  numéros de chambres pris pour un numéro FINESS. Le texte reçu par l'IA perd alors
+  numéros de chambres pris pour un numéro FINESS ; des listes de mesures de soin
+  dictées en lettres, sans mot entre les nombres, masquées en « identifiant » ou
+  en « NIR » ([détail](#identifiants-dictés-en-toutes-lettres-p2-267)). Le texte reçu par l'IA perd alors
   de l'information. Voir
   [§ 5.4](#coûts-acceptés-des-numéros-relus-comme-après-un-ocr-p2-826-p2-837).
 - **Dates d'événement** (admission, rendez-vous, échéance, colonne « Date » nue
@@ -94,7 +100,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   couverture partielle. Voir [5.2.7](#527-téléphones-noms-de-naissance-titres-et-particules), [5.2.9](#529-adresses-sans-code-postal-identifiants-étiquetés-iban-téléphones-étrangers) et
   [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance).
 - **Valeur coupée par la mise en forme** (fin de ligne, tableau) : couverte
-  seulement dans les cas listés. Voir [5.2.1](#521-coupures-de-ligne--adresses-et-établissements) et
+  seulement dans les cas listés. Une adresse coupée au milieu de la voie, ou entre
+  le code postal et la ville, reste en partie en clair. Voir [5.2.1](#521-coupures-de-ligne--adresses-et-établissements) et
   [5.2.6](#526-identifiants-coupés-dates-et-étiquettes-de-champ).
 - **Sur-masquage** : en cas de doute, Écluse masque. C'est un choix. Voir
   [§ 5.1](#51-faux-positifs-assumés).
@@ -748,6 +755,16 @@ d'avant P2-271 n'est plus d'actualité). Voir `bench/ETAT.md`.
     construit, **pas une fréquence** ; la part de telles séries dans de vraies dictées
     n'est pas connue. Ces phrases portaient déjà l'avertissement avant P2-811 ; ce qui
     change est que la réponse du modèle ne voit plus la série ;
+  - **taux par famille, sur un second témoin de soin** (P2-857, `Ecluse.redact`,
+    graines 42 et 43, 300 phrases synthétiques par famille, sans aucun identifiant ;
+    masquées à tort, tous types confondus) : glycémies 111 et 95, tensions 84 et 82,
+    poids 75 et 88, dosages 46 et 64, numéros de chambres 159 et 153. **Ce sont les
+    taux de formes de phrases choisies, à parts égales, pas des fréquences réelles.**
+    Est en cause une liste de nombres sans mot entre eux (espaces, virgules, « et ») ;
+    les formes essayées où un mot revient (« puis », « sur », « virgule », une unité,
+    « matin », « chambre ») ne sont pas masquées. Sur 1 500 phrases, 358 et 368 sont
+    masquées en « identifiant » (P2-811) ; 117 et 114 le sont en « nir », comme avant
+    P2-811, parfois dès 7 ou 8 mots-nombres. Coût accepté tel quel (décision 242) ;
   - derrière « code », « digicode » ou « mot de passe » (décision 214, D3 : un digicode
     ou un mot de passe est lui-même un secret), la suite est masquée aussi : 49 phrases
     sur 630 du témoin durci, 41 sur 630 d'un témoin neuf (graine 43), 337 sur 5 600 phrases
@@ -1431,6 +1448,16 @@ suivante » laissait jusqu'ici le numéro et l'odonyme en clair.
   sans rapport. Élargir la règle pour l'absorber romprait la garantie qui
   protège justement contre le bug d'origine (span qui avale une ligne
   quelconque). Résolution correcte prévue en phase 2 (NER local).
+- **La coupure au milieu de la voie, ou entre le code postal et la ville**, comme
+  un PDF ou un retour automatique en produit selon la largeur de page. Mesuré par
+  `Ecluse.redact` sur des textes synthétiques « N rue [de la] X, CP Ville », 200
+  adresses, graine 42, une coupure à la fois (mesure P2-871, refaite le 22 décembre
+  2026 sur un tirage de même forme) : coupée après « rue » ou après le mot de
+  liaison, la voie reste **en clair dans toutes les adresses** (le code postal et la
+  ville sont masqués) ; coupée entre le code postal et la ville, le code postal et la
+  ville restent **en clair dans les 200** (la voie est masquée). Coupée après le
+  numéro ou entre la voie et le code postal : 0 en clair. Ces taux disent ce qui
+  arrive quand la coupure tombe là, pas à quelle fréquence elle y tombe.
 - **Le destinataire** placé au-dessus de la voie (nom de personne ou de
   société sur la ligne précédente) n'est jamais absorbé dans le span
   d'adresse : il relève exclusivement du détecteur de noms.
@@ -3337,6 +3364,24 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   après « Solène Allard est venue. » ou « Josiane Allard est venue. » en prose, le
   nom seul reste en clair dans 27 documents sur 29, contre 0 sur 171 pour les 14
   autres prénoms essayés. Correction prévue : P2-845.
+
+**Prénom absent de la liste écrite (mesure P2-847, à retirer après P2-877 à
+P2-879).** La liste écrite à la main ne contient pas, par exemple, « Solène » ni
+« Josiane » : 22 716 des 24 762 prénoms d'effectif INSEE d'au moins 20 n'y sont pas
+(22,7 % des naissances de 1900 à 2025, ce qui n'est pas la part des patients).
+Mesuré par `Ecluse.redact` sur des phrases synthétiques, 300 prénoms de cette
+catégorie (graine 42), un seul patronyme (« Allard »), un seul gabarit de phrase :
+
+- « Solène Allard est venue. » est masqué, mais « Vu Allard hier. » plus loin reste
+  **en clair dans 299 cas sur 300** (0 sur 300 avec un prénom de la liste) ;
+- « Allard Solène » et « ALLARD Solène » restent **en clair dès la première mention,
+  300 sur 300** (0 sur 300 avec un prénom de la liste) ;
+- un patronyme en « é », « és », « ée » ou « ées » est pris pour un participe :
+  « Solène Dupré attend. » et « Josiane Carré attend. » sortent **en clair** (exemples
+  essayés ; la part des patronymes concernés n'est pas mesurée).
+
+Avec une civilité (« Mme Josiane Allard »), le nom est masqué et rattrapé plus loin.
+Ce sont des taux de phrases construites, pas des fréquences réelles.
 
 **Patronyme seul : ce qui est couvert (P2-14).** Mesure sur les corpus
 synthétiques de `bench/` (400 documents, graines 42 et 7) :

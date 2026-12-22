@@ -28,6 +28,11 @@
 ///   (`table:covered-table-cell`) ou répétée (`table:number-columns-repeated`) garde
 ///   le même nombre de champs ; un tableau imbriqué reste dans la cellule parente.
 ///
+/// - `<text:tracked-changes>` et `<office:annotation>` (P2-875) : rien n'y est
+///   lu. Le texte supprimé en suivi des modifications et les commentaires ne
+///   sont pas à l'écran : l'utilisateur ne peut pas les relire avant l'envoi.
+///   Le texte inséré et non accepté est dans le corps, donc lu.
+///
 /// Tout le reste (styles `<style:*>`, métadonnées `<office:meta>`,
 /// balises de mise en forme inline) est ignoré : hors d'une zone de
 /// capture, aucun texte n'est copié.
@@ -41,11 +46,15 @@ final RegExp _entityPattern =
 
 const _captureTags = {'text:p', 'text:h', 'text:list-item'};
 const _paragraphEndTags = {'text:p', 'text:h'};
+const _blocsNonLus = {'text:tracked-changes', 'office:annotation'};
 
 /// Lève [ExtractedTextTooLong] dès que le texte produit (cellule en cours
 /// comprise) dépasse [maxChars] caractères (P2-742).
+///
+/// [surContenuNonLu] est appelé à chaque bloc sauté, pour que l'appelant le
+/// signale : un contenu écarté ne l'est jamais en silence (règle 4).
 String extractOdtPlainText(String contentXml,
-    {int maxChars = maxSafeExtractedChars}) {
+    {int maxChars = maxSafeExtractedChars, void Function()? surContenuNonLu}) {
   final buffer = StringBuffer();
   // Contenu de la cellule de tableau courante (P2-65), comme pour le docx : la
   // rangée tient sur une ligne, cellules séparées par une tabulation.
@@ -55,9 +64,10 @@ String extractOdtPlainText(String contentXml,
   var celluleDepth = 0;
   var repetition = 1;
   var tabsEnAttente = 0;
+  var nonLuDepth = 0;
 
   for (final match in balisesXml(contentXml)) {
-    if (captureDepth > 0) {
+    if (captureDepth > 0 && nonLuDepth == 0) {
       final brut = contentXml.substring(cursor, match.start);
       verifieLongueur(brut,
           maxChars - buffer.length - (celluleDepth > 0 ? cellule.length : 0));
@@ -66,6 +76,18 @@ String extractOdtPlainText(String contentXml,
 
     final tag = match.group(0)!;
     final name = _tagName(tag);
+    if (_blocsNonLus.contains(name)) {
+      if (_isOpeningTag(tag)) {
+        nonLuDepth++;
+        surContenuNonLu?.call();
+      } else if (_isClosingTag(tag) && nonLuDepth > 0) {
+        nonLuDepth--;
+      }
+    }
+    if (nonLuDepth > 0) {
+      cursor = match.end;
+      continue;
+    }
     final saut = celluleDepth > 0 ? ' ' : '\n';
     if (_captureTags.contains(name)) {
       if (_isOpeningTag(tag)) {
