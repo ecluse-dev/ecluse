@@ -87,14 +87,17 @@ jobs:
           m = re.search(r'(### ${TASK_ID}\b.*?)(?=\n### P2-|\Z)', text, re.DOTALL)
           print(m.group(1) if m else 'Fiche non trouvee')
           ")
-          timeout 20m opencode run "Agent Ecluse. Tache ${TASK_ID}. Regles: donnees synthetiques, code en francais. FICHE: $SPEC" --quiet || true
-          if git diff --quiet && git diff --cached --quiet; then
+          timeout 20m opencode run "Agent Ecluse. Tache ${TASK_ID}. Regles: donnees synthetiques, code en francais. FICHE: $SPEC" --auto -m opencode/big-pickle || true
+          if git diff --auto -m opencode/big-pickle && git diff --cached --auto -m opencode/big-pickle; then
             echo "Aucun changement"
             exit 0
           fi
+          git config user.name 'agent-gratuit'
+          git config user.email 'agent-gratuit@example.invalid'
           git add -A
           git commit -m "[G1] ${TASK_ID} - agent gratuit (OpenCode)"
           git push origin "$BRANCH"
           gh pr create --title "[G1] ${TASK_ID} - agent gratuit" --body "PR par OpenCode (modele gratuit). Relecture recommandee." --base main --head "$BRANCH"
+
 
 
