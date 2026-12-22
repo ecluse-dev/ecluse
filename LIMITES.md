@@ -961,6 +961,8 @@ Test : `formats_en_option_test.dart`.
 - **Commentaires** : non lus.
 - **En-têtes et pieds de page** : non lus. **Notes** de bas de page et de fin : non lues dans un
   `.docx`, mais **lues avec le corps** dans un `.odt`.
+  Dans ce cas, le numéro d'appel est collé au texte de la note et au mot qui le précède : un
+  établissement ou une date de naissance placés au début d'une note peuvent rester en clair.
 - **Avertissement** (`ignored_parts`) : levé pour les en-têtes, pieds de page et notes non lus qui
   portent du texte, pour les commentaires, et pour un `.odt` qui porte un suivi des modifications
   (même fait de seules insertions). **Un `.docx` n'avertit pas pour le suivi des modifications** :
