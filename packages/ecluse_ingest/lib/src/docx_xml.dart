@@ -19,6 +19,11 @@
 ///   espaces ; `<w:gridSpan w:val="N"/>` ajoute N-1 champs vides pour garder le
 ///   même nombre de colonnes ; un tableau imbriqué reste dans la cellule parente.
 ///
+/// - `<w:del>` et `<w:moveFrom>` (P2-875) : tout leur contenu est sauté.
+///   C'est du texte supprimé ou déplacé ailleurs, que l'utilisateur ne voit
+///   plus à cet endroit ; le texte déplacé est lu à son arrivée
+///   (`<w:moveTo>`). La balise vide (marque de paragraphe) ne saute rien.
+///
 /// Tout le reste (mise en forme `w:pPr`/`w:rPr`, styles) est ignoré : ces
 /// balises n'entourent jamais de texte hors `<w:t>` dans un document Word
 /// standard.
@@ -49,6 +54,8 @@ bool tropDeBalises(List<int> xml) {
   }
   return false;
 }
+
+const _retires = {'w:del', 'w:moveFrom'};
 
 final RegExp _tagPattern = RegExp('<[^<>]*>');
 final RegExp _entityPattern =
@@ -102,6 +109,7 @@ String extractDocxPlainText(String documentXml,
   var celluleDepth = 0;
   var span = 1;
   var tabsEnAttente = 0;
+  var retireDepth = 0;
 
   for (final match in balisesXml(documentXml)) {
     if (inTextRun) {
@@ -112,6 +120,19 @@ String extractDocxPlainText(String documentXml,
     }
 
     final tag = match.group(0)!;
+    if (_retires.contains(_tagName(tag)) && !tag.endsWith('/>')) {
+      if (!tag.startsWith('</')) {
+        retireDepth++;
+      } else if (retireDepth > 0) {
+        retireDepth--;
+      }
+      cursor = match.end;
+      continue;
+    }
+    if (retireDepth > 0) {
+      cursor = match.end;
+      continue;
+    }
     if (_isOpeningTag(tag, 'w:t')) {
       inTextRun = true;
     } else if (_isClosingTag(tag, 'w:t')) {
@@ -167,6 +188,10 @@ String extractDocxPlainText(String documentXml,
 
     cursor = match.end;
   }
+
+  // Un bloc sauté jamais refermé (balise citée dans un commentaire XML, « > »
+  // dans un attribut) ferait disparaître la suite du document : refuser.
+  if (retireDepth > 0) throw const FormatException();
 
   return buffer.toString();
 }

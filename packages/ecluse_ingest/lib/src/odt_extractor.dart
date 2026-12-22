@@ -159,8 +159,9 @@ IngestResult ingestOdt(List<int> bytes,
   // refusé au plafond, sans payer leurs parcours complets. Toute autre erreur
   // attend ces contrôles, dont le motif est plus précis.
   String? texte;
+  var nonVisible = false;
   try {
-    texte = extractOdtPlainText(xml);
+    texte = extractOdtPlainText(xml, onNonVisible: () => nonVisible = true);
   } on ExtractedTextTooLong {
     return const IngestRefused(
       'Fichier .odt refusé : le texte extrait dépasse la longueur maximale '
@@ -197,7 +198,8 @@ IngestResult ingestOdt(List<int> bytes,
     format: IngestFormat.odt,
     warnings: [
       if (text.trim().isEmpty) 'empty',
-      if (_hasHeaderFooterText(archive, maxEntryBytes)) 'ignored_parts',
+      if (nonVisible || _hasHeaderFooterText(archive, maxEntryBytes))
+        'ignored_parts',
     ],
   );
 }
@@ -291,8 +293,11 @@ bool _hasHeaderFooterText(Archive archive, int maxEntryBytes) {
   try {
     final xml = utf8.decode(decompressBounded(styles, maxEntryBytes),
         allowMalformed: true);
+    var nonVisible = false;
     for (final contenu in _headerFooterContents(xml)) {
-      if (extractOdtPlainText(contenu).trim().isNotEmpty) return true;
+      final lu =
+          extractOdtPlainText(contenu, onNonVisible: () => nonVisible = true);
+      if (nonVisible || lu.trim().isNotEmpty) return true;
     }
     return false;
   } catch (_) {
