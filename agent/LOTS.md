@@ -5,7 +5,7 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-843, P2-844, P2-694, P2-857, P2-859
+LOT : P2-844, P2-694, P2-857, P2-859, P2-863
 NOTE DU PILOTE (décision 238) : la branche `claude/P2-694-mesure-mise-en-page-1671-1687` est obsolète (elle ne contient que la ligne de statut, sans rapport) : refais P2-694 sur une branche neuve `claude/P2-694-essai-2`. Son message de commit désigne P2-673 : à vérifier, pas à recopier. Rapport dans `agent/specs/P2-694.md`.
 NOTE DU PILOTE (décision 237) : toutes tes tâches précédentes sont fusionnées. Fiches en bas de QUEUE.md.
 VEILLE : oui
@@ -28,7 +28,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-848, P2-849, P2-860
+LOT : P2-865, P2-866, P2-867, P2-849, P2-860
+NOTE DU PILOTE (décision 239) : P2-848 est fusionnée. Tu passes de la mesure à trois corrections d'ingestion ; P2-866 touche aussi la démo, autorisé pour les seuls fichiers de la fiche.
 NOTE DU PILOTE (décision 237) : P2-829 est fusionnée. Deux mesures : rien n'est corrigé.
 NOTE DU PILOTE (décision 230) : pour P2-829, lis les précisions de la décision 230 en bas de QUEUE.md ; repars de main sur une branche neuve, #1323 est fermée.
 NOTE DU PILOTE (décision 200) : P2-769 est reportée, ne reprends pas la PR #1232. La spec agent/specs/P2-777.md fait foi pour P2-780 et P2-782 (choix D1 à D4 : A).
@@ -38,7 +39,7 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-850, P2-851, P2-852
+LOT : P2-851, P2-852
 NOTE DU PILOTE (décision 237) : P2-832 à P2-834 sont fusionnées. P2-851 et P2-852 touchent `packages/ecluse_redact/example/` et les `pubspec.yaml`, jamais `lib/`.
 VEILLE : non
 AUTRE LOT (ne pas toucher) : A → page et serveur de la démo (`packages/ecluse_demo/lib/`, `web/`), LIMITES.md ; B et E → `packages/ecluse_redact/`, `packages/ecluse_core/` ; C → `packages/ecluse_ingest/`
@@ -55,7 +56,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-853, P2-854, P2-855
+LOT : P2-861, P2-869, P2-862, P2-864
+NOTE DU PILOTE (décision 239) : tes trois rapports sont fusionnés. Tu peux toucher les fichiers de `packages/*/lib/` nommés par P2-861 et P2-862, et eux seuls.
 NOTE DU PILOTE (décision 237) : P2-836 est fusionnée. Dans l'ordre : mesure, puis les deux specs.
 VEILLE : non
 AUTRE LOT (ne pas toucher) : tout fichier de `packages/*/lib/` (ta première tâche est une mesure)
