@@ -954,6 +954,20 @@ pour un format inconnu : le rapport DPO ne distingue donc pas les deux cas.
 Les limites de `.docx` et `.odt` décrites plus bas valent quand ces formats sont activés.
 Test : `formats_en_option_test.dart`.
 
+**Ce qui n'est pas lu dans un `.docx` et un `.odt` (P2-875, P2-896).**
+
+- **Texte supprimé** en suivi des modifications : non lu. **Texte déplacé** d'un `.docx` : non lu
+  à son point de départ, lu à son arrivée. **Texte inséré** et non encore accepté : **lu**.
+- **Commentaires** : non lus.
+- **En-têtes et pieds de page** : non lus. **Notes** de bas de page et de fin : non lues dans un
+  `.docx`, mais **lues avec le corps** dans un `.odt`.
+- **Avertissement** (`ignored_parts`) : levé pour les en-têtes, pieds de page et notes non lus qui
+  portent du texte, pour les commentaires, et pour un `.odt` qui porte un suivi des modifications
+  (même fait de seules insertions). **Un `.docx` n'avertit pas pour le suivi des modifications** :
+  le texte supprimé ou déplacé est écarté sans le dire.
+
+Tests : `suivi_des_modifications_test.dart`, `contenus_non_lus_test.dart`.
+
 **PDF.** Un PDF n'est accepté que si Écluse peut affirmer que **tout son
 contenu informatif est du texte lu** ; sinon le document entier est refusé,
 avec un motif stable (`IngestRefused.code`) :
