@@ -122,14 +122,14 @@ final class MetierPatronymeDetector implements EntityDetector {
   /// formulaire qui suivent un métier sans être un nom. Liste fermée, écrite
   /// d'après la langue puis filtrée : **aucun de ces mots n'est un patronyme**
   /// du fichier des noms de l'Insee (naissances 1891-2000), ni seul ni comme
-  /// morceau d'un nom composé. Un mot qui en est un (« Merci », « Barreau »,
+  /// morceau d'un nom composé, ni un prénom du fichier (« Ascension »). Un mot qui en est un (« Merci », « Barreau »,
   /// « Chirurgien ») reste masqué : mieux vaut masquer à tort. Sans accent.
   static final Set<
       String> motsNonPatronymes = ('absolument accompagner actuellement adapei addictologue administrer '
           'adresse afin agence ainsi alerter algologue allergologue allume alors '
           'ambulatoire anesthesiste angiologue annuler antenne appeler apporter '
           'apprenti apprentie apres apres-midi apropos archiver artistique '
-          'ascension assesseur assistant assistante associe attendre aucun aucune '
+          'assesseur assistant assistante associe attendre aucun aucune '
           "aujourd'hui aupres aussi automatique aux avant avec benevole bientot "
           'bilingue biologiste bip camsp cardiaque cardiologue carnaval carsat '
           'ccas cdaph celui central cerebral certains certifiee ceux chaque '
@@ -140,11 +140,11 @@ final class MetierPatronymeDetector implements EntityDetector {
           'defibrillateur delegation demander departiteur deposer dermatologue '
           'diabetologue direction dispensaire distribuer donc ecrire educateur '
           'educatif educatrice egalement ehpad electrocardiographe electronique '
-          'email emg emsp en encore endocrinologue ensuite entre envoyer esat '
+          'email emg emsp encore endocrinologue ensuite entre envoyer '
           'eteint etude evaluer exceptionnellement executif executive exercice '
           'externat fax federation fiscaliste foetal fonction gastro-enterologue '
-          'geriatre gerontologue gynecologue had hematologue holter honoraire '
-          'horaires hormis hospitaliser identifiant il ils ime immediatement '
+          'geriatre gerontologue gynecologue hematologue holter honoraire '
+          'horaires hormis hospitaliser identifiant ils ime immediatement '
           'imperativement infectiologue informatique informer inscription '
           'instructeur internat interniste itep judiciaire juridique liquidateur '
           'lorsque malgre mandataire matinee matricule mco mdph mesurer minuit '
@@ -183,8 +183,8 @@ final class MetierPatronymeDetector implements EntityDetector {
   /// Particules qui ouvrent aussi un titre (« Directeur Des Soins »).
   static const Set<String> _articles = {'des', 'de', 'du', 'la', 'le', 'au'};
 
-  /// Mots qui, derrière un article, font un titre et non un nom. Liste étroite :
-  /// elle décide seule si la particule reste lisible.
+  /// Mots qui, derrière un article, font un titre et non un nom : le masquage
+  /// ne s'étend pas jusqu'à eux. La particule, elle, reste masquée.
   static const Set<String> _motsDeTitre = {
     'soins', 'qualite', 'ressources', 'site', 'pole', 'achats', 'finances', //
     'communication', 'travaux', 'formation', 'services', 'etablissement',
@@ -197,12 +197,17 @@ final class MetierPatronymeDetector implements EntityDetector {
     '$_h(?:(?:der|den|de|la|le|La|Le)$_h|[dlDL][\'’])*($_mot)(?![\\wÀ-ÿ])',
   );
 
+  static final RegExp _dateApresNe =
+      RegExp(r'[ \t\u00A0\u202F]+le[ \t\u00A0\u202F]+\d{1,2}'
+          r'(?:[/.\-]\d{1,2}[/.\-]|[ \u00A0]+[a-zéû]{3,9}[ \u00A0]+)\d{2,4}');
+
   /// Étiquettes qui sont aussi des patronymes : écartées seulement avec leur
   /// accent et la donnée qui les suit.
   static final Map<String, RegExp> _etiquettes = {
-    'Tél': RegExp(r'\.?[ \t\u00A0\u202F]*:?[ \t\u00A0\u202F]*[+(]?\d'),
-    'Né': RegExp(r'[ \t\u00A0\u202F]+le[ \t\u00A0\u202F]+\d'),
-    'Née': RegExp(r'[ \t\u00A0\u202F]+le[ \t\u00A0\u202F]+\d'),
+    'Tél': RegExp(r'\.?[ \t\u00A0\u202F]*:?[ \t\u00A0\u202F]*'
+        r'(?:\+|\(?0)\d(?:[ .\-\u00A0\u202F()]{0,2}\d){8}'),
+    'Né': _dateApresNe,
+    'Née': _dateApresNe,
     'Prénom': RegExp(r'[ \t\u00A0\u202F]*:'),
   };
 
@@ -238,7 +243,6 @@ final class MetierPatronymeDetector implements EntityDetector {
   static bool _estUnNom(String mot) {
     final cle = _cle(mot);
     if (pasUnNom.contains(cle) || nomsCommunsSujet.contains(cle)) return false;
-    if (motsNonPatronymes.contains(cle.replaceAll('’', "'"))) return false;
     if (_motsDEtablissement.contains(mot.toLowerCase())) return false;
     if (_estUneCommune(mot)) return false;
     final capitales = mot == mot.toUpperCase();
@@ -248,18 +252,23 @@ final class MetierPatronymeDetector implements EntityDetector {
   /// Où finit le nom lu en [m], ou `null` si rien n'est à masquer.
   static int? _finDuNom(String text, RegExpMatch m) {
     final mot = m.group(2)!;
-    if (_etiquettes[mot]?.matchAsPrefix(text, m.end) != null) return null;
     final cle = _cle(mot);
+    // Avec une particule devant (« D'Ascension », « Van Tél »), rien n'est
+    // écarté par les règles de P2-920 : la particule resterait lisible.
+    if (m.group(1) == mot) {
+      if (_etiquettes[mot]?.matchAsPrefix(text, m.end) != null) return null;
+      if (motsNonPatronymes.contains(cle.replaceAll('’', "'"))) return null;
+    }
     if (_particules.contains(cle)) {
       final suite = _suiteDeParticule.matchAsPrefix(text, m.end);
       if (suite != null) {
         final suivant = _cle(suite.group(1)!);
         final article = _articles.contains(cle);
-        if (article && _motsDeTitre.contains(suivant)) return null;
         // Derrière « Da » ou « Van », tout mot à capitale est un nom ; derrière
         // un article, seulement s'il n'est pas un mot écarté.
         if (!article ||
             !(pasUnNom.contains(suivant) ||
+                _motsDeTitre.contains(suivant) ||
                 motsNonPatronymes.contains(suivant))) {
           return suite.end;
         }

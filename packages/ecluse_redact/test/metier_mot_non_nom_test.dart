@@ -29,10 +29,6 @@ void main() {
     'La secrétaire Aujourd’hui au plus tard.',
     'Infirmière UHCD ce soir.',
     'La directrice ADAPEI.',
-    'Directeur Des Soins.',
-    'Directrice De La Qualité.',
-    'Juge Des Tutelles.',
-    'Avocat Au Barreau.',
   ];
   for (final phrase in lisibles) {
     test('lisible : $phrase', () async {
