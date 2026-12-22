@@ -68,11 +68,6 @@ final RegExp _elision = RegExp(r"^(?:l|d|qu|jusqu)['’](?=\p{Lu})",
 final RegExp _jeton = RegExp(r'[\p{L}\p{Nd}/]+', unicode: true);
 final RegExp _chiffre = RegExp(r'\p{Nd}', unicode: true);
 
-/// [text] sans ses jetons à chiffres, pour les seuls tests de présence d'une
-/// majuscule ou d'une minuscule.
-String _sansJetonsAChiffres(String text) => text.replaceAllMapped(
-    _jeton, (m) => _chiffre.hasMatch(m.group(0)!) ? ' ' : m.group(0)!);
-
 /// Jours et mois : écrits avec une capitale (« Lundi », « en Mars »), ce ne
 /// sont pas des noms propres en français, mais une saisie rapide ou un
 /// correcteur les capitalise. Neutres pour le seul calcul de la casse, comme
@@ -120,9 +115,10 @@ final RegExp _suiteDeTitre =
 
 /// Casse de [text].
 CasseTexte casseDuTexte(String text) {
-  final lettres = _sansJetonsAChiffres(text);
-  if (!_majuscule.hasMatch(lettres)) return CasseTexte.minuscules;
-  if (!_minuscule.hasMatch(lettres)) return CasseTexte.capitales;
+  // Ces deux tests lisent aussi les jetons à chiffres : les en retirer ferait
+  // passer « RDV À 10h » en capitales, où moins de règles s'appliquent.
+  if (!_majuscule.hasMatch(text)) return CasseTexte.minuscules;
+  if (!_minuscule.hasMatch(text)) return CasseTexte.capitales;
   // Jetons à chiffres et mots sont lus dans l'ordre : une seule passe.
   final aChiffres =
       _jeton.allMatches(text).where((j) => _chiffre.hasMatch(j[0]!)).iterator;

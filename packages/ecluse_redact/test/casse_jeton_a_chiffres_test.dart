@@ -72,11 +72,6 @@ void main() {
       expect(casseDuTexte('Voir Dupont le 12/O3/1950.'), CasseTexte.ordinaire);
       expect(casseDuTexte('Voir O. Dupont, fiche A4.'), CasseTexte.ordinaire);
     });
-
-    test('un texte en capitales le reste malgré un « l » lu pour « 1 »', () {
-      expect(
-          casseDuTexte('NÉ LE l2/03/1950, VU CE MATIN.'), CasseTexte.capitales);
-    });
   });
 
   test('texte en capitales, date « l2/03/1950 » : nom masqué', () async {
