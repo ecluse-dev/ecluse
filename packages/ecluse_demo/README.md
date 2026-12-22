@@ -105,7 +105,12 @@ une bascule automatique).
    partagent les indices restés visibles — âge, lieu, profession —,
    pathologies signalées, généralisations possibles). Ce rapport porte sur
    le texte masqué ; il ne modifie rien et n'est pas une garantie
-   (`LIMITES.md` § 3 et § 7).
+   (`LIMITES.md` § 3 et § 7). Sous le rapport, le bouton **« Expliquer »**
+   déplie, à la demande, le récit du calcul et ses limites
+   (`RiskReport.expliquer`). Le récit cite les indices restés visibles
+   (commune, âge, profession) : il reste sur la page locale, sans nouvelle
+   requête, et n'entre ni dans la console ni dans le journal. Sans référence,
+   il n'y a ni rapport ni bouton.
 5. Quatre panneaux affichent le trajet complet : document d'origine
    (entités surlignées), texte envoyé à l'IA (jetons + compteur), réponse
    brute de l'IA, résultat final restauré.
