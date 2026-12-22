@@ -1135,6 +1135,8 @@ final class AdresseDetector implements EntityDetector {
     '[A-ZÀ-ÖØ-ÞŒ][^.;:\\n]{0,60},$_h*\$',
   );
 
+  static final RegExp _sautSimple = RegExp('$_h*\\r?\\n$_h*');
+
   /// Lieux-dits, hameaux et bâtiments : après les adresses à voie et à code
   /// postal, qui priment quand elles les contiennent.
   void _ajouteLieuxSansVoie(
@@ -1152,8 +1154,33 @@ final class AdresseDetector implements EntityDetector {
     }
 
     claimed.fige();
+    // Code postal seul sur la ligne d'après : une seule adresse avec le
+    // lieu-dit, comme avant qu'il soit lu.
+    final parDebut = {
+      for (var i = 0; i < results.length; i++) results[i].start: i,
+    };
+    final absorbes = <int>{};
     for (final m in _patternLieuDit.allMatches(text)) {
-      ajoute(m.start, _avecCommune(text, m.end, virgule: true));
+      var fin = _avecCommune(text, m.end, virgule: true);
+      final saut = _sautSimple.matchAsPrefix(text, fin);
+      final suivante = saut == null ? null : parDebut[saut.end];
+      if (suivante != null && !claimed.chevauche(m.start, fin)) {
+        absorbes.add(suivante);
+        fin = results[suivante].end;
+        results.add(DetectedEntity(
+          type: EntityType.adresse,
+          start: m.start,
+          end: fin,
+          value: text.substring(m.start, fin),
+          confidence: 0.55,
+        ));
+        claimed.add(_Range(m.start, fin));
+        continue;
+      }
+      ajoute(m.start, fin);
+    }
+    for (final i in absorbes.toList()..sort((a, b) => b - a)) {
+      results.removeAt(i);
     }
     claimed.fige();
     for (final m in _patternBatiment.allMatches(text)) {
@@ -1298,7 +1325,7 @@ final class AdresseDetector implements EntityDetector {
     claimed.fige();
     final sansCodePostal = [
       for (final m in _patternSansCodePostal.allMatches(text))
-        (start: m.start, end: m.end, voisines: false),
+        (start: m.start, end: m.end, voisines: false, etablissement: false),
       for (final m in _patternVoieEtablissement.allMatches(text))
         (
           start: m.start,
@@ -1307,12 +1334,14 @@ final class AdresseDetector implements EntityDetector {
               m.group(1)!.length +
               _finNomVoieEtablissement(m.group(1)!),
           voisines: true,
+          etablissement: true,
         ),
       for (final m in _patternVoieMinusculeCommune.allMatches(text))
         if (_avecCommune(text, m.end) case final fin when fin > m.end)
-          (start: m.start, end: fin, voisines: true),
+          (start: m.start, end: fin, voisines: true, etablissement: false),
     ];
-    for (final (start: debut, end: fin, :voisines) in sansCodePostal) {
+    for (final (start: debut, end: fin, :voisines, :etablissement)
+        in sansCodePostal) {
       var start = debut, end = fin;
       if (voisines) {
         // Voie de P2-521 : une entité voisine (nom, établissement, identifiant)
@@ -1327,7 +1356,9 @@ final class AdresseDetector implements EntityDetector {
           }
         }
       }
-      end = _avecCommune(text, end);
+      // La voie de P2-521 (type d'établissement en minuscules) garde son
+      // étendue : la ville qui la suit reste lisible, comme ses tests l'exigent.
+      if (!etablissement) end = _avecCommune(text, end);
       if (claimed.chevauche(start, end)) continue;
       results.add(
         DetectedEntity(
