@@ -2864,3 +2864,13 @@ restent révisables par le mainteneur.
     3. **P2-925** : « 3 nouveau cours. » ou « 5 nouveau clos. » sont masqués à tort, « 18 grande place depuis mai » reste en clair. Accepté, à écrire dans `LIMITES.md` (P2-947).
     4. **P2-919** (#1462) : premier verdict bloquant, posé par le pilote. Neuf tableaux où un nom masqué redevient lisible. Reprise.
     5. **P2-949** passe en premier chez l'agent C : une fuite de `main`, deux chiffres d'un téléphone placé derrière un NIR.
+
+258. **23 décembre, 3 h (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-940 (#1467), P2-900 (#1470), P2-919 (#1462).
+    1. **Contrôle du pilote** à la place de la sonde pour P2-900 et P2-919, chacune seule contre `main` : 20 000 textes composés (tableaux, titres et initiales, adresses coupées, graine 258), aucune restauration fausse. P2-900 : 726 textes plus masqués ; seul le mot « Prof » redevient lisible (22 fois), comme les autres titres. P2-919 : 2 575 plus masqués, aucun caractère démasqué ; la reprise a corrigé les neuf cas de la décision 257.
+    2. **P2-919**, coûts acceptés : un mot seul sous « Agent » (« Chlore ») est masqué, et un tableau de personnes ambigu est refusé au lieu de passer en partie en clair (règle 4). P2-958 mesure ces refus.
+    3. **P2-921** (#1471) : l'agent s'est arrêté à juste titre. Reprise, l'union des deux lectures est autorisée dans `ecluse.dart`.
+    4. **P2-940** : la forme la plus grave d'e-mail dicté est la partie locale d'un seul mot, 160 / 160 en clair. Trois fiches, P2-954 à P2-956.
+
+259. **23 décembre, 3 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-938 (#1474) et la dernière mesure de P2-625 (#1473).
+    1. **NER local : STOP confirmé** par la règle de la décision 250. Noms seuls, sur une graine jamais regardée : 24 % de gain au mieux pour 50 % demandés (GLiNER2-PII, poids compressés), 0 % pour E3-JSI. Aucune fiche NER n'est créée ; à rouvrir seulement selon le § 8 de `agent/specs/P2-625.md`.
+    2. **P2-938** : contrôle du pilote, 35 000 textes composés (graine 259), aucun caractère démasqué, aucune restauration fausse, 2 471 plus masqués. Coût accepté (principe 0) : derrière un prénom rare, « LE » suivi d'un sigle ou d'un mot courant est souvent masqué à tort (36 sigles de réserve sur 42).
