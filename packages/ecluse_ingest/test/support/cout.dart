@@ -45,9 +45,10 @@ import 'package:test/test.dart';
 /// coûts SIMULÉS, donc sans aucune dépendance à la charge de la machine : le
 /// test « un à-coup isolé ne fait pas échouer un coût linéaire » mesurait de
 /// vraies millisecondes et échouait seul en CI (rapports de 8,4 et 9,4 sur des
-/// tours linéaires, tailles de 4 ms). Les tests qui exigent un REFUS restent
-/// en temps réel : le bruit ne peut les faire échouer que si un coût
-/// quadratique passe sous le seuil, ce qu'ils gardent.
+/// tours linéaires, tailles de 4 ms). Les tests qui exigent un REFUS passent
+/// eux aussi par une horloge simulée (P2-945) : en temps réel, une petite
+/// taille gonflée par la charge faisait passer un coût quadratique, et la CI
+/// échouait sans défaut du code.
 Future<void> expectCroissanceLineaire(
   FutureOr<void> Function(int n) f, {
   required int n,
