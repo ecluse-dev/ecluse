@@ -1900,7 +1900,7 @@ final class NameDetector implements EntityDetector {
       var anciennes = coupe ? _detectUneLecture(text) : null;
       if (prof) {
         _regleProfActive = false;
-        final sansProf = _detectUneLecture(text);
+        final sansProf = _sansTitreProf(text, _detectUneLecture(text));
         _regleProfActive = true;
         anciennes =
             _reunitNoms(text, sansProf, anciennes ?? _detectUneLecture(text));
@@ -1913,6 +1913,26 @@ final class NameDetector implements EntityDetector {
   }
 
   static final RegExp _profDansLeTexte = RegExp(r'\b(?:Prof|PROF)(?![A-Za-z])');
+
+  static final RegExp _profEnTete =
+      RegExp('(?:Prof|PROF)(?![A-Za-z])\\.?(?:$_h+|\$)');
+
+  /// Sans la règle, « Prof Lucie » se lit comme un couple prénom + nom : le
+  /// titre est ôté de l'empan, pour qu'il reste lisible et que le dossier ne
+  /// l'apprenne pas comme un patronyme.
+  static List<DetectedEntity> _sansTitreProf(
+      String text, List<DetectedEntity> entites) {
+    final resultat = <DetectedEntity>[];
+    for (final e in entites) {
+      final titre = _profEnTete.matchAsPrefix(text, e.start);
+      if (titre == null) {
+        resultat.add(e);
+      } else if (titre.end < e.end) {
+        resultat.add(_entiteReduite(text, e, titre.end, e.end) ?? e);
+      }
+    }
+    return resultat;
+  }
 
   /// Patronymes qu'un dossier apprend de [entites], en minuscules. Une lettre
   /// seule (le « M » de « Mme X M. Y ») n'en est pas un à préserver.
@@ -1954,6 +1974,12 @@ final class NameDetector implements EntityDetector {
           if (!g.plancher) g.e
       ];
       final attendus = _appris([...a, ...b]);
+      // La lecture avec la règle suffit quand elle couvre et apprend tout.
+      if (a.every((x) => b.any((y) => y.start <= x.start && x.end <= y.end)) &&
+          _appris(b).containsAll(attendus)) {
+        resultat.addAll(b);
+        continue;
+      }
       var choix = _complete(text, a, b);
       if (!_appris(choix).containsAll(attendus)) {
         choix = _complete(text, b, a);
