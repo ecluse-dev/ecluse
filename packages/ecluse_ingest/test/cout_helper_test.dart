@@ -12,6 +12,10 @@ import 'support/cout.dart';
 
 int _puits = 0;
 
+/// Unités de travail faites depuis le début : l'horloge des essais de refus
+/// (P2-945), qui ne dépend ni de la machine ni de sa charge.
+int _unites = 0;
+
 /// Travail pur proportionnel à [unites], sans effet visible.
 void _travail(int unites) {
   var s = 0;
@@ -19,6 +23,14 @@ void _travail(int unites) {
     s = (s + i * 31) & 0xffff;
   }
   _puits ^= s;
+  _unites += unites;
+}
+
+/// « Temps » d'une fonction : les unités qu'elle a fait travailler, 1 = 1 µs.
+Future<int> _chronoEnUnites(FutureOr<void> Function() f) async {
+  final avant = _unites;
+  await f();
+  return _unites - avant;
 }
 
 const _plancherTest = 5; // ms : les fonctions d'essai sont courtes
@@ -56,26 +68,26 @@ void main() {
         n: n, plancherMs: _plancherTest, raison: 'linéaire', chrono: h.mesure);
   });
 
-  test(
-      'une fonction volontairement quadratique est détectée (2 refus sur 3 '
-      'au moins : un premier tour où la petite taille est gonflée reste '
-      'possible sur une CI chargée)', () async {
-    var refus = 0;
-    for (var i = 0; i < 3; i++) {
-      try {
-        await expectCroissanceLineaire(_quadratique,
-            n: n, plancherMs: _plancherTest, raison: 'quadratique');
-      } on TestFailure {
-        refus++;
-      }
-    }
-    expect(refus, greaterThanOrEqualTo(2));
+  // La fonction fautive est réellement exécutée, mais mesurée en unités de
+  // travail et non en millisecondes : en temps réel, ces deux refus ont rendu
+  // la CI rouge sans défaut du code (P2-945).
+  test('une fonction volontairement quadratique est détectée', () async {
+    await expectLater(
+        expectCroissanceLineaire(_quadratique,
+            n: n ~/ 3,
+            plancherMs: _plancherTest,
+            raison: 'quadratique',
+            chrono: _chronoEnUnites),
+        throwsA(isA<TestFailure>()));
   });
 
   test('un coût cubique est toujours refusé', () async {
     await expectLater(
         expectCroissanceLineaire(_cubique,
-            n: 200, plancherMs: _plancherTest, raison: 'cubique'),
+            n: 200,
+            plancherMs: _plancherTest,
+            raison: 'cubique',
+            chrono: _chronoEnUnites),
         throwsA(isA<TestFailure>()));
   });
 
