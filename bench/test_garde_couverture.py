@@ -144,6 +144,26 @@ class TestGardeCouverture(unittest.TestCase):
         r = subprocess.run(["bash", SCRIPT], capture_output=True, text=True)
         self.assertEqual(r.returncode, 2)
 
+    def test_compilation_qui_echoue_rend_2(self):
+        # P2-952 : un faux `dart` en tête du PATH réussit `pub get` et échoue
+        # à compiler ; la garde s'arrête avant toute génération, sans rien
+        # laisser derrière elle dans le dépôt.
+        with tempfile.TemporaryDirectory() as faux:
+            chemin = os.path.join(faux, "dart")
+            with open(chemin, "w", encoding="utf-8") as f:
+                f.write('#!/bin/sh\n[ "$1" = compile ] && '
+                        f'{{ echo {MARQUE}; exit 1; }}\nexit 0\n')
+            os.chmod(chemin, 0o755)
+            env = dict(os.environ,
+                       PATH=faux + os.pathsep + os.environ["PATH"])
+            r = subprocess.run(["bash", SCRIPT, "HEAD", "HEAD"],
+                               capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("ÉCHEC : compilation avant", r.stdout)
+        self.assertIn("ÉCHEC : compilation apres", r.stdout)
+        self.assertNotIn("corpus générés", r.stdout)
+        self.verifie_sans_texte(r)
+
     def test_revision_inconnue_rend_2(self):
         r = subprocess.run(
             ["bash", SCRIPT, "revision-qui-n-existe-pas", "HEAD"],

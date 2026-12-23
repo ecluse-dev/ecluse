@@ -31,9 +31,6 @@ void main() {
     'La DRH Santé attend.',
     'Le CCAS Paris instruit.',
     'La CPAM France répond.',
-    'NOM Solène',
-    'PATIENTE Solène',
-    'URGENT Solène rappellera.',
     'Allard Solène est venue.',
     'ALLARD, Solène',
     'ALLARD\nSolène',
@@ -48,6 +45,13 @@ void main() {
   for (final etiquette in ['PRÉNOM', 'PRENOM', 'PATIENT']) {
     test('étiquette lisible, prénom masqué : $etiquette', () async {
       expect(await masque('$etiquette Josiane'), '$etiquette [NOM_1]');
+    });
+  }
+
+  // P2-939 : devant une étiquette de personne, le prénom ne part plus en clair.
+  for (final phrase in ['NOM Solène', 'PATIENTE Solène', 'URGENT Solène']) {
+    test('étiquette de personne lisible, prénom masqué : $phrase', () async {
+      expect(await masque(phrase), '${phrase.split(' ').first} [NOM_1]');
     });
   }
 

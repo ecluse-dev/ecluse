@@ -424,6 +424,19 @@ final class NameDetector implements EntityDetector {
     '$_h+$_initiale($_unite)(?![\\wÀ-ÿ])',
   );
 
+  /// Initiale et patronyme sans mot introducteur, **sujet d'un verbe de
+  /// personne** (P2-957) : « J. Marchetti a rappelé », « A. Marchetti est
+  /// venue ». Liste fermée et étroite : une ponctuation de fin ne suffit pas
+  /// (« vitamine D. Injection. »).
+  static final RegExp _initialeSujet = RegExp(
+    '(?<![\\wÀ-ÿ\'’-])$_initiale($_unite)(?=$_h+(?:'
+    'a$_h+(?:rappelé|appelé|téléphoné|signalé|demandé|confirmé|indiqué|'
+    'précisé|écrit|refusé|accepté|prévenu|laissé)|'
+    'est$_h+(?:venu|passé|arrivé|parti|absent)e?|'
+    'rappelle|appelle|demande|téléphone|viendra|passera|souhaite'
+    ')(?![\\wÀ-ÿ]))',
+  );
+
   /// « … et A. Durand » ou « …, A. Durand » derrière un nom ainsi reconnu.
   static final RegExp _initialeSuivante = RegExp(
     '(?:$_h*,$_h*|$_h+(?:et|ou)$_h+)$_initiale($_unite)(?![\\wÀ-ÿ])',
@@ -1855,9 +1868,79 @@ final class NameDetector implements EntityDetector {
     final apresEtiquette = regleEtiquetteActive
         ? _ajouteNomsApresEtiquette(text, apresIntroducteur)
         : apresIntroducteur;
-    return regleListeActive
+    final apresListe = regleListeActive
         ? _ajouteNomApresListe(text, apresEtiquette)
         : apresEtiquette;
+    return _ajouteNomCoupe(text, apresListe);
+  }
+
+  /// Fin de ligne derrière un nom coupé au trait d'union (« Aubert-⏎Lamy »),
+  /// puis la suite. Le trait d'union peut être dans le nom ou juste derrière.
+  static final RegExp _suiteApresTrait = RegExp(
+    '-?$_h*\\r?\\n$_h*(?!(?:$_debutsDePhrase)(?![\\wÀ-ÿ]))'
+    '([$_majuscules](?:[a-zà-öø-ÿ]+|[$_majuscules]+)'
+    "(?:[-'’](?:[$_majuscules]?[a-zà-öø-ÿ]+|[$_majuscules]+))*)"
+    '(?![\\wÀ-ÿ])',
+  );
+
+  /// Règle additive de P2-903 : la seconde moitié d'un nom coupé **au trait
+  /// d'union** par une fin de ligne (« Jeanne Aubert-⏎Lamy »). La coupure dit
+  /// elle-même que le nom continue ; un mot qui ouvre une phrase est écarté.
+  ///
+  /// La coupure **entre le prénom et le patronyme** (« suivi par Camille⏎
+  /// Durand ») n'est pas traitée : rien dans la structure ne distingue le
+  /// patronyme d'une rubrique de soin. Mesuré : la règle large masquait 40
+  /// rubriques sur 40 (« Humeur stable »), la règle étroite (suivi d'une
+  /// ponctuation ou d'un mot de liaison) 100 lignes sur 100 (« Sommeil et
+  /// appétit »).
+  ///
+  /// Le patronyme reçoit sa propre entité : aucune entité existante ne change,
+  /// rien n'est découvert.
+  List<DetectedEntity> _ajouteNomCoupe(String text, List<DetectedEntity> base) {
+    if (!text.contains('\n')) return base;
+    final ajouts = <DetectedEntity>[];
+    final couverts = [
+      for (final e in base)
+        if (e.type == EntityType.nom) e
+    ]..sort((a, b) => a.start - b.start);
+    // Plus grande fin parmi les noms commencés avant chaque rang.
+    final finMax = <int>[];
+    for (final e in couverts) {
+      finMax.add(finMax.isEmpty || e.end > finMax.last ? e.end : finMax.last);
+    }
+    bool pris(int debut, int fin) {
+      var bas = 0, haut = couverts.length;
+      while (bas < haut) {
+        final milieu = (bas + haut) >> 1;
+        if (couverts[milieu].start < fin) {
+          bas = milieu + 1;
+        } else {
+          haut = milieu;
+        }
+      }
+      return bas > 0 && finMax[bas - 1] > debut;
+    }
+
+    final vus = <int>{};
+    for (final nom in couverts) {
+      if (nom.end == 0 || !vus.add(nom.end)) continue;
+      if (text[nom.end - 1] != '-' && !text.startsWith('-', nom.end)) continue;
+      final m = _suiteApresTrait.matchAsPrefix(text, nom.end) as RegExpMatch?;
+      if (m == null) continue;
+      final mot = m.group(1)!;
+      final fin = m.end;
+      final debut = fin - mot.length;
+      if (pris(debut, fin)) continue;
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: mot,
+        confidence: 0.5,
+      ));
+    }
+    if (ajouts.isEmpty) return base;
+    return [...base, ...ajouts]..sort((a, b) => a.start - b.start);
   }
 
   /// Interrupteur de la règle de P2-575, **réservé aux tests** (même usage que
@@ -3265,6 +3348,12 @@ final class NameDetector implements EntityDetector {
     for (final match in _initialeIntroduite.allMatches(text)) {
       if (ajouteApresInitiale(match)) ajouteListeDInitiales(match.end);
     }
+    for (final match in _initialeSujet.allMatches(text)) {
+      final mot = _foldAccents(match.group(1)!.toLowerCase());
+      // « … hépatite B. Laboratoire a confirmé » : un nom commun n'est pas lu.
+      if (nomsCommunsSujet.contains(mot)) continue;
+      ajouteApresInitiale(match);
+    }
 
     // --- Deuxième passe : rattrapage des mentions partielles via un
     // patronyme déjà établi par la première passe (voir le commentaire de
@@ -4247,19 +4336,71 @@ final class NameDetector implements EntityDetector {
   /// Marine » partait en un seul jeton). Écrites ainsi seulement : « CHER » et
   /// « RE » en capitales sont aussi des patronymes.
   static const Set<String> _salutations = {
-    'Coucou', 'Hello', 'Cher', 'Chère', 'Re', //
+    'Coucou', 'Hello', 'Cher', 'Chère', 'Chers', 'Chères', 'Re', //
   };
 
+  /// Salutations reconnues aussi en capitales (P2-935), mais seulement devant
+  /// un « ! » : « COUCOU Julien ! » s'adresse à quelqu'un, alors qu'une liste
+  /// « NOM Prénom » n'a pas cette ponctuation et reste masquée en entier.
+  static const Set<String> _salutationsCapitales = {'COUCOU', 'HELLO'};
+
+  /// Ce qui suit une salutation en capitales : un ou deux mots puis « ! ».
+  static final RegExp _adresseExclamee = RegExp(
+    '(?:$_h+$_cap){1,2}$_h*!',
+  );
+
+  /// Mots qui peuvent ouvrir la phrase devant « , Cher X » (P2-935). Liste
+  /// fermée : derrière un autre mot (« Dupont, Cher Julien »), « Cher » peut
+  /// être un patronyme et reste masqué.
+  static const Set<String> _ouvreursDeSalutation = {
+    'Oui', 'Non', 'Bonjour', 'Bonsoir', 'Salut', 'Merci', 'Alors', 'Bien', //
+    'Ok', 'OK', 'Voilà', 'Coucou', 'Hello', //
+  };
+
+  /// Puces d'une liste, en tête de ligne (« - Cher X », « * Hello X »).
+  static const String _puces = '-*•–—·>';
+
   /// [word], commençant en [start], est-il une salutation ? Seulement en tête
-  /// de ligne ou de phrase : au milieu d'une phrase, « Re » ou « Cher » reste
-  /// lu comme un nom.
+  /// de ligne ou de phrase (puce ou mot d'ouverture admis devant) : au milieu
+  /// d'une phrase, « Re » ou « Cher » reste lu comme un nom.
   static bool _estSalutation(String text, int start, String word) {
-    if (!_salutations.contains(word)) return false;
-    var i = start - 1;
+    if (_salutationsCapitales.contains(word)) {
+      if (_adresseExclamee.matchAsPrefix(text, start + word.length) == null) {
+        return false;
+      }
+    } else if (!_salutations.contains(word)) {
+      return false;
+    }
+    final i = _avantBlancs(text, start);
+    if (_enTete(text, i)) return true;
+    if (text[i] != ',') return false;
+    final fin = _avantBlancs(text, i) + 1;
+    var debut = fin;
+    while (debut > 0 && fin - debut <= 7 && _lettre.hasMatch(text[debut - 1])) {
+      debut--;
+    }
+    return _ouvreursDeSalutation.contains(text.substring(debut, fin)) &&
+        _enTete(text, _avantBlancs(text, debut));
+  }
+
+  static final RegExp _lettre = RegExp(r'\p{L}', unicode: true);
+
+  /// Indice du dernier caractère avant [fin] qui n'est pas un blanc, ou -1.
+  static int _avantBlancs(String text, int fin) {
+    var i = fin - 1;
     while (i >= 0 && ' \t\u00A0\u202F'.contains(text[i])) {
       i--;
     }
-    return i < 0 || '\n\r.!?…'.contains(text[i]);
+    return i;
+  }
+
+  /// La position [i] (dernier caractère qui précède) ouvre-t-elle une ligne ou
+  /// une phrase ? Une puce n'est admise que si elle ouvre elle-même la ligne.
+  static bool _enTete(String text, int i) {
+    if (i < 0 || '\n\r.!?…'.contains(text[i])) return true;
+    if (!_puces.contains(text[i])) return false;
+    final j = _avantBlancs(text, i);
+    return j < 0 || '\n\r'.contains(text[j]);
   }
 
   /// Mots d'adresse ou de liaison qui précèdent une virgule puis un prénom
