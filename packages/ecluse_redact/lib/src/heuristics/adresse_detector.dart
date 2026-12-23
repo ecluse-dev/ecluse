@@ -1458,8 +1458,75 @@ final class AdresseDetector implements EntityDetector {
     return dans < 0 ? null : _finNomExact(text, match.start + dans);
   }
 
+  /// « œ » et « Œ » sont hors de la classe de lettres des noms de voie :
+  /// « rue du Sacré-Cœur » était coupé après « Sacré-C » (P2-971). Le texte est
+  /// RELU avec « é » et « É » à leur place (mêmes positions), comme pour les
+  /// établissements (P2-942), et les deux lectures sont **unies** : élargir les
+  /// classes changerait le verdict des filtres et pourrait démasquer.
   @override
-  List<DetectedEntity> detect(String text) => _detecte(text, null);
+  List<DetectedEntity> detect(String text) {
+    final lues = _detecte(text, null);
+    if (!text.contains('œ') && !text.contains('Œ')) return lues;
+    final relues =
+        _detecte(text.replaceAll('œ', 'é').replaceAll('Œ', 'É'), null);
+    bool nouvelle(DetectedEntity e) =>
+        !lues.any((l) => l.start <= e.start && e.end <= l.end);
+    return _unies(text, [
+      ...lues,
+      ...relues.where((e) => nouvelle(e) && _ajoutSur(text, e)),
+    ]);
+  }
+
+  static final RegExp _motAvecCapitale =
+      RegExp("[A-ZÀ-ÖØ-ÞŒ][A-Za-zÀ-ÖØ-öø-ÿœŒ'’-]*");
+
+  /// Vrai si [e] ajoute une fin de voie sans rien disputer à un nom. Une adresse
+  /// allongée qui en chevauche un le ferait écarter par `resolveOverlaps`, ou
+  /// empêcherait un dossier d'apprendre le nom pour la pièce suivante
+  /// (décision 261). La seconde lecture est donc abandonnée si une entité
+  /// voisine touche l'empan, ou si le mot à « œ » est suivi d'un mot à capitale
+  /// qui n'est ni à « œ » ni une commune (« avenue Lœiz Malvaux » reste lue
+  /// comme avant : la fin de ce nom s'apprenait comme patronyme).
+  static bool _ajoutSur(String text, DetectedEntity e) {
+    final mots = [
+      for (final m
+          in _motAvecCapitale.allMatches(text.substring(e.start, e.end)))
+        m.group(0)!
+    ];
+    bool lie(String mot) => mot.contains('œ') || mot.contains('Œ');
+    final premier = mots.indexWhere((m) => lie(m) && m.length > 1 && m != 'Œ');
+    if (premier >= 0 &&
+        mots.skip(premier + 1).any((m) =>
+            !lie(m) && m.toUpperCase() != 'CEDEX' && !_estCommuneConnue(m))) {
+      return false;
+    }
+    return !_entiteVoisine(text, e.start, e.end);
+  }
+
+  /// Réunit les adresses qui se chevauchent d'une lecture à l'autre ; les
+  /// valeurs sont prises dans [text].
+  static List<DetectedEntity> _unies(
+      String text, List<DetectedEntity> entites) {
+    entites.sort((a, b) => a.start - b.start);
+    final unies = <DetectedEntity>[];
+    for (final e in entites) {
+      final seule = unies.isEmpty || e.start >= unies.last.end;
+      if (!seule && e.end <= unies.last.end) continue;
+      final debut = seule ? e.start : unies.last.start;
+      final confiance = !seule && unies.last.confidence > e.confidence
+          ? unies.last.confidence
+          : e.confidence;
+      if (!seule) unies.removeLast();
+      unies.add(DetectedEntity(
+        type: EntityType.adresse,
+        start: debut,
+        end: e.end,
+        value: text.substring(debut, e.end),
+        confidence: confiance,
+      ));
+    }
+    return unies;
+  }
 
   /// Empans des « code postal + commune » que la garde « commune faite de
   /// confusions d'OCR » (P2-276) a écartés (bornes dans [text], jamais la

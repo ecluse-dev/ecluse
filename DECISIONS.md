@@ -2909,3 +2909,22 @@ restent révisables par le mainteneur.
     3. **P2-959 (#1507) en reprise** : pas une fuite, mais « Salle de BAIN » ou « Santé DU RESIDENT » masqués. Le principe 0 accepte de masquer trop dans le doute ; ici il n'y a pas de doute.
     4. **Somme des sur-masquages** : chaque décision depuis 256 en accepte un peu, et leur total n'est pas connu. P2-981 le mesure, avant toute nouvelle règle coûteuse.
     5. **Tenues en partie** : P2-970 (sans annonce, l'e-mail dicté sans aucun point reste en clair), P2-953 (« le 12 rue des écoles est en travaux » reste en clair). À écrire dans `LIMITES.md` par P2-979.
+
+265. **23 décembre, 13 h 15 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-979 (#1512), P2-980 (#1513), P2-975 (#1511), P2-972 (#1510), P2-969 (#1514).
+    1. **Plantage corrigé ici.** Depuis la décision 258, un tableau « Agent;Poste » dont une cellule porte un prénom et un nombre (« Paul 24 ») levait une `StateError`. Rien n'était envoyé, mais le texte n'était pas traité. Un fragment sans mot n'établit plus de patronyme ; trois tests.
+    2. **Fuite ancienne fermée par P2-969** : un guillemet seul dès la première ligne de données faisait ignorer tout le tableau, noms en clair (200 / 200, puis 0). Le test de P2-966 qui attendait le refus de « Malvaux;" » est modifié, comme l'agent le proposait.
+    3. **Contrôle des cinq réunies et du correctif** contre `main` : 45 000 textes, 22 000 dossiers du pilote et 12 000 de l'outil commun (graines 265 et 266), aucun caractère démasqué, aucune restauration fausse, aucune erreur autre qu'un refus motivé.
+    4. **Version 0.1** (P2-980) : six paquets seraient publiables sans erreur une fois les licences posées et les chemins remplacés. Au mainteneur : paquets, numéros, date, fichiers `LICENSE`, mentions, compte pub.dev.
+    5. **Coût accepté** : derrière un métier, un mot à « œ » avec majuscule (« Cœur ») est masqué (P2-972). Compté dans P2-981.
+
+266. **23 décembre, 13 h 20 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-981 (#1515) et le complément de P2-979 (#1512). Aucun code.
+    1. **Sur-masquage des décisions 256 à 264** : nul sur 655 phrases de travail synthétiques, écrites sans lire les détecteurs. La mesure ne contient ni adresse, ni téléphone, ni courriel : elle ne dit rien des règles de la nuit sur ces formes. Aucune décision n'est annulée.
+    2. **État de `main` sur ces phrases** : 1,0 % des mots ordinaires masqués à tort (63 sur 6 570), surtout dans les textes en capitales, et **7,1 % des mots de noms en clair** (33 sur 467), surtout des prénoms seuls.
+    3. **Priorité** : les noms en clair d'abord (P2-988), puis les deux règles qui font 55 des 63 mots masqués à tort (P2-989, P2-990). Ces deux-là retirent du masquage : aucune lettre de nom ne doit redevenir lisible, sinon l'agent s'arrête.
+    4. **Corpus de travail** (`bench/generate_corpus_travail.py`) : à rejouer dans toute PR de détection qui touche les noms.
+
+267. **23 décembre, 14 h (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-978 (#1518), P2-971 (#1519), P2-977 (#1520).
+    1. **Contrôle des trois réunies** contre `main` : 25 000 textes, 12 000 dossiers du pilote et 12 000 de l'outil commun (graine 267), aucun caractère démasqué, aucune restauration fausse, aucune erreur nouvelle. Corpus de travail de P2-981 rejoué : 63 mots ordinaires masqués sur 6 570, avant comme après.
+    2. **P2-977** : quatre lectures ajoutées en deux jours pour le même défaut du téléphone. P2-991 demande une règle générale avant une cinquième.
+    3. **P2-978**, coût accepté : « DE » masqué avec le nom dans 18 documents de la garde (P2-992).
+    4. **P2-971** tenue en partie : une voie à « œ » collée à un nom ou à un établissement reste lue comme avant.

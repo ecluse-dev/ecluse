@@ -57,7 +57,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   et, sauf après « à la demande de », de noms de grandes villes masqués à tort,
   P2-228 ; après « à la demande de », seules les communes de 100 000 habitants et
   plus sont écartées, donc une ville plus petite y est masquée, P2-239). Voir [5.2.2](#522-noms-sans-civilité-et-titres) et [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
-- **Nom derrière une initiale ou « les »** : en clair dans les phrases essayées. L'étiquette « Nom : » seule
+- **Nom derrière une initiale ou « les »** : derrière « les », en clair ; derrière une initiale, masqué après un mot
+  introducteur ou devant certains verbes seulement (P2-900, P2-957). L'étiquette « Nom : » seule
   (P2-899) et le métier devant le nom (P2-901) sont corrigés sur ces mêmes phrases. Voir les [formes encore en clair](#formes-encore-en-clair-mesurées-le-22-décembre-2026-p2-905).
 - **Prénom absent de la liste écrite d'Écluse** (« Solène », « Josiane ») : « Allard
   Solène » reste en clair ; « Solène Allard » est masqué, mais « Vu Allard hier. »
@@ -105,8 +106,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance).
 - **Valeur coupée par la mise en forme** (fin de ligne, tableau) : couverte
   seulement dans les cas listés. Une adresse coupée au milieu de la voie, ou entre
-  le code postal et la ville, reste en partie en clair. Un nom coupé entre prénom et patronyme, un courriel coupé,
-  « clinique⏎Saint-X » et « né⏎le » partent aussi en clair. Voir [5.2.1](#521-coupures-de-ligne--adresses-et-établissements),
+  le code postal et la ville, reste en partie en clair. Un nom coupé entre prénom et patronyme et
+  « clinique⏎Saint-X » partent aussi en clair. Voir [5.2.1](#521-coupures-de-ligne--adresses-et-établissements),
   [5.2.6](#526-identifiants-coupés-dates-et-étiquettes-de-champ) et les
   [formes encore en clair](#formes-encore-en-clair-mesurées-le-22-décembre-2026-p2-905).
 - **Sur-masquage** : en cas de doute, Écluse masque. C'est un choix. Voir
@@ -3628,8 +3629,12 @@ Dix noms synthétiques par forme, un seul gabarit par forme : un ordre de grande
 clair **0 / 10** chacun (avant : 10 / 10). Le prix est écrit plus bas, dans
 [Masquages à tort acceptés](#masquages-à-tort-acceptés-par-la-décision-255-p2-933).
 
-**Initiale et patronyme (P2-900).** « Compte rendu transmis à J. Quenelle ce soir. » : **10 / 10**. « Avis du Prof.
-Quenelle demandé. » : **10 / 10**, voir aussi la section « Prof. Nom » (P2-761).
+**Initiale et patronyme (P2-900, P2-957), corrigés en partie.** Rejoué le 23 décembre 2026 sur `main` (`61afc77d`),
+une phrase par forme : « Compte rendu transmis à J. Quenelle ce soir. » → `… à J. [NOM_1] ce soir.` ; « Avis du
+Prof. Quenelle demandé. » → `Avis du Prof. [NOM_1] demandé.` (ces deux formes étaient en clair 10 / 10). Sans mot
+introducteur, « J. Nom » n'est lu que devant un verbe de personne d'une liste fermée : « J. Quenelle demande un
+retour. » est masqué, « J. Vauvic pourra venir. » reste **inchangé** (109 cas sur 240 encore en clair, mesure de
+#1486, non rejouée).
 
 **Sans indice (aucune tâche de correction ouverte).**
 
@@ -3651,16 +3656,20 @@ Avec une civilité et une majuscule (« Vu Mme Quenelle ce matin. ») : 0 / 10.
 ici**). Aucun PDF de Word, d'un navigateur, d'un logiciel métier ou d'un scanner n'a été essayé. NIR et IBAN : aucune
 coupure essayée n'a rien laissé en clair.
 
-**Nom (P2-903).** Coupure entre le prénom et le patronyme : **161 à 162 / 200** (« [NOM_1]⏎Durand » : le patronyme
-part). Après le trait d'union d'un nom composé : **156 à 162 / 200**.
+**Nom (P2-903, tenue en partie).** Coupure entre le prénom et le patronyme : **toujours ouverte**, 188 / 200 en clair
+à la mesure de #1491 (« Suivi par Julie⏎Quenelle. » → `Suivi par [NOM_1]⏎Quenelle.`). Après le trait d'union d'un
+nom composé : corrigé (0 / 200 à la mesure de #1491).
 
-**Courriel (P2-904).** Coupure après le point de la partie locale, avant ou après « @ », après le trait d'union du
-domaine ou avant l'extension : **200 / 200** à chacun de ces endroits.
+**Courriel (P2-904), corrigé.** Coupure après le point de la partie locale, avant ou après « @ », après le trait
+d'union du domaine ou avant l'extension : **200 / 200** en clair le 22 décembre ; le 23, un exemple par endroit est
+masqué en entier (les 200 tirages ne sont pas rejoués).
 
-**Établissement (P2-906).** « à la clinique⏎Saint-Aubrac », et de même « foyer », « résidence », « hôpital » en
-minuscules : **200 / 200** (0 / 200 sans coupure). « Clinique », « EHPAD », « CH », « maison de retraite » : 0 / 200.
+**Établissement derrière un type en minuscules, toujours ouvert.** « à la clinique⏎Saint-Aubrac », et de même
+« foyer », « résidence », « hôpital » : **200 / 200** (0 / 200 sans coupure) ; rejoué sur un exemple le 23 décembre,
+inchangé. « Clinique », « EHPAD », « CH », « maison de retraite » : 0 / 200.
 
-**Date de naissance (P2-907).** Coupure entre « né » et « le » : **200 / 200**.
+**Date de naissance (P2-907), corrigé.** Coupure entre « né » et « le » : **200 / 200** en clair le 22 décembre ;
+« Il est né⏎le 12/03/1950. » est masqué le 23.
 
 **Téléphone (aucune tâche ouverte).** Coupure au milieu d'un couple de chiffres : **200 / 200** ; aucun des PDF essayés
 par le rapport ne l'a produite.
@@ -5550,11 +5559,12 @@ des sondes des PR citées, sur des phrases construites : ce ne sont pas des fré
 | « Nom : X » seul sur sa ligne, où X est un produit ou un logiciel (P2-899, #1440) | « Nom : Excel » → `Nom : [NOM_1]` (mais « Nom : Aspirine » reste intact) | produits 35 / 42, logiciels et fichiers 35 / 43 |
 | mot à majuscule derrière « CCAS de » ou « Ehpad de » (P2-918, P2-923, #1441, #1443) | « Le CCAS de Droit commun répond. » → `Le [ETABLISSEMENT_1] commun répond.` | mots d'usage capitalisés 120 / 192 (#1441) ; « Ehpad de Grande capacité » 12 / 40 (#1443) |
 | « mot@mot » suivi de `fr, com, org, net, eu` (P2-894, #1446) | « lot 3@15 net à payer » → `lot [EMAIL_1] à payer` | quantité ou prix 10 / 10, « version app@2 net » 10 / 10 |
-| date collée après un NIR dont la clé va de 01 à 09 (P2-913, #1437) | « NIR 1 85 06 25 056 016 09 06/06/2024 » → `NIR [NIR_1] [TELEPHONE_1]` | dates 12 / 12 après une clé 01 à 09, 0 / 12 après une clé 10 ou plus |
+| date d'avant 2020 collée après un NIR dont la clé va de 01 à 09 (P2-913, #1437 ; réduit par P2-941) | « NIR 1 85 06 25 056 016 09 06/06/2018 » → `NIR [NIR_1] [TELEPHONE_1]` ; la même phrase avec « 06/06/2024 » laisse la date lisible | 12 / 12 après une clé 01 à 09 avant P2-941 ; non rejoué depuis |
 | quantité collée après un IBAN dont les derniers chiffres commencent un numéro de téléphone (P2-913, #1437) | « Virement FR23 3000 4028 3700 1234 0612 345 150 unités. » → `Virement [IBAN_1] [TELEPHONE_1] unités.` | non chiffré par famille |
 
-Avec une virgule entre l'identifiant et la date (« … 016 09, 06/06/2024 »), la date reste lisible. Le cas des dates
-et des quantités collées est l'objet de P2-941. Les mots en minuscules derrière « Ehpad de » (« un Ehpad de grande
+Avec une virgule entre l'identifiant et la date (« … 016 09, 06/06/2018 »), la date n'est pas avalée. Depuis P2-941,
+une date à partir de 2020 collée à la clé reste lisible ; une date d'avant 2020 est encore masquée, parce qu'elle peut
+être une naissance (accepté, décision 257). Les mots en minuscules derrière « Ehpad de » (« un Ehpad de grande
 capacité ») ne sont pas masqués.
 
 #### Compléments des décisions 256 et 257 : masquages à tort acceptés (P2-947)
@@ -5580,6 +5590,39 @@ Les taux viennent des descriptions des PR citées, sur des phrases construites :
 | lieu-dit, hameau (P2-911, repris par P2-943) | « Elle habite lieu-dit Les Vasperlacs. » → inchangé ; « Le courrier part au hameau de Vasperlac. » → inchangé ; « Elle habite au lieu-dit La Croix Brilmon, 25000 Besançon. » → `Elle habite au lieu-dit La Croix Brilmon, [ADRESSE_1].` | 200 / 200 |
 | « bât. C » d'une résidence (P2-943) | « Il habite bât. C, résidence Les Tilleuls. » → `Il habite bât. C, [ETABLISSEMENT_1].` | 200 / 200 |
 | voie à adjectif en minuscules suivie d'un mot (P2-925) | « RDV au 18 grande place depuis mai. » → inchangé (« RDV au 18 grande place. » est masqué) | non chiffré |
+
+#### Compléments des décisions 260 à 264 (P2-979)
+
+Chaque exemple a été exécuté le 23 décembre 2026 sur `main` (`61afc77d`, puis `0ab91650` avec la même sortie) avec
+`Ecluse.redact` sans option, et la sortie est recopiée telle quelle. La restauration a rendu le texte d'origine dans
+tous les cas. `⏎` = fin de ligne. Les taux viennent des descriptions des PR citées, sur des phrases construites : ce ne
+sont pas des fréquences réelles.
+
+| Ce qui est masqué à tort | Exemple → ce que reçoit le LLM | Taux relevé dans la PR |
+|---|---|---|
+| mot inconnu entre guillemets, derrière « unité », « Association », « pharmacie », « C.H. »… (P2-950, #1501) | « Atelier à l’unité « Snoezelen » lundi. » → `Atelier à l’[ETABLISSEMENT_1] lundi.` ; « La pharmacie « Pilote » ferme à midi. » → `La [ETABLISSEMENT_1] ferme à midi.` | 120 / 180 (30 mots capitalisés, 6 phrases) |
+| mot qui suit un nom fini par un trait d'union en bout de ligne (P2-903, #1491) | « Mme Durand-⏎Observations : rien à signaler. » → `[NOM_1]⏎[NOM_2] : rien à signaler.` | non chiffré |
+| « mot arobase domaine point fr » dans une consigne (P2-954, #1482) | « Retirez arobase zanmail point fr » → `[EMAIL_1]` | 18 / 40 |
+| date suivie d'une heure ou de deux nombres (P2-968, #1499) | « Appel le 05/06/24 14 15 au foyer. » → `Appel le [TELEPHONE_1] au foyer.` ; « Appel le 05/06/2024 09 30 au foyer. » → `Appel le [TELEPHONE_1] 30 au foyer.` (« 14 h » et « 14h15 » restent lisibles) | année à 2 chiffres 26 / 40, sans année 6 / 10 |
+
+**Ce qui reste en clair** (même protocole) :
+
+| Forme | Exemple → ce que reçoit le LLM | Taux relevé dans la PR |
+|---|---|---|
+| nom coupé par une fin de ligne entre le prénom et le patronyme (P2-903) | « Suivi par Camille⏎Durand. » → `Suivi par [NOM_1]⏎Durand.` | 188 / 200 |
+| établissement entre guillemets simples ou `<< >>` (P2-950) | « L’Ehpad ‘Les Vasperlacs’ accueille. » → inchangé ; « L’Ehpad << Vasperlac >> accueille. » → inchangé | non chiffré |
+| établissement entre guillemets coupé sur deux lignes, ou derrière un type hors de la liste de P2-950 | « L’Ehpad « Les⏎Vasperlacs » accueille. » → inchangé ; « Le service « Vasperlac » accueille. » → inchangé | non chiffré |
+| « Prénom de NOM » avec un prénom hors des listes écrites (P2-959, en revue au moment d'écrire) | « Tymea de MALVAUX est passée. » → inchangé ; « Yaroslav de QUORVEL est passé. » → inchangé | 200 / 200 (#1507) |
+| le même en casse de titre | « Tymea de Malvaux est passée. » → inchangé | 200 / 200 (#1507) |
+
+**Décision 264** (mêmes conditions, sur `main` `0ab91650`) :
+
+| Forme | Exemple → ce que reçoit le LLM | Taux relevé dans la PR |
+|---|---|---|
+| en clair : e-mail dicté sans aucun point et sans annonce (P2-970, #1504) | « zélvina zanmin arobase example fr » → inchangé ; « Écrivez à zélvina zanmin arobase example fr » → `Écrivez à [EMAIL_1]` | 160 / 160 en clair sans annonce, 0 / 160 avec |
+| en clair : voie en minuscules sans code postal et sans mot qui l'annonce devant le numéro (P2-953, #1505) | « le 12 rue des écoles est en travaux » → inchangé ; « Il habite au 12 rue des écoles. » → `Il habite au [ADRESSE_1].` | 6 / 20 tournures |
+| en clair : « rue de l'hôpital », « rue de la clinique », « rue du foyer » en minuscules (P2-953) | « Il habite au 12 rue de l'hôpital. » → inchangé | non chiffré |
+| masqué à tort : libellé suivi d'une ponctuation, puis numéro et voie (P2-953) | « Séquence 2 : 4 chemin de la mémoire » → `Séquence 2 : [ADRESSE_1]` ; « - 3 rue de la réflexion (atelier) » → `- [ADRESSE_1] (atelier)` | 2 / 40 témoins |
 
 ### Sur-masquage connu derrière un nom : mots ordinaires à majuscule initiale et étiquettes de formulaire (P2-799, P2-800, P2-821, décision 219)
 
@@ -5990,9 +6033,11 @@ puis `python3 bench/rappel_structurel.py --fuite --corpus <corpus> --pred <pred>
 | point perdu | « nadia benali@example org » | 0 / 120 | **120 / 120** | **0,0 %** |
 
 Le « 0 / 80, 48,2 % » du tableau ci-dessus est la même forme « point perdu », mesurée avant P2-894 ; rejouée le 23
-décembre 2026, elle est à 80 / 80. **Restent en clair, sans avertissement** : « nadia benali arobase example org »
-(« arobase » sans « point »), « nadia benali arobase example point org » (aucun « point » avant « arobase »), « nadia benali at example org », et « nadia benali@example ch » (point perdu devant une
-extension hors de la liste `fr, com, org, net, eu`) : « nadia benali » est masqué, le reste ne l'est pas. Réserves : aucune vraie transcription essayée ; un
+décembre 2026, elle est à 80 / 80. **Restent en clair, sans avertissement** (rejoué le 23 décembre 2026 sur `0ab91650`) : « nadia benali arobase
+example org » (aucun point, et aucune annonce ; voir la décision 264 plus bas), « nadia benali at example org », et
+« nadia benali@example ch » (point perdu devant une extension hors de la liste `fr, com, org, net, eu`) : « nadia benali » est
+masqué, le reste ne l'est pas. « nadia benali arobase example point org » et « nadia point benali arobase example
+org » sont maintenant masqués (P2-954, P2-955). Réserves : aucune vraie transcription essayée ; un
 seul domaine ; la règle de P2-776 exige la forme complète (au moins un « point » avant « arobase », puis « point » et une extension) et ne lit
 pas « nadia benali arobase example point org », « at », « tiret » ni « souligné » (voir la description de la PR #1237). **Une adresse dictée peut recevoir
 plusieurs jetons** (`[NOM_1] [EMAIL_1] [NOM_1.2] [EMAIL_2]`) : la restauration est exacte, mais le LLM lit moins bien l'adresse.
@@ -6042,16 +6087,14 @@ compte son travail : une unité par caractère d'une lecture, 12 par caractère 
 - **Avec vos propres `detectors`**, le filtre est coupé : chaque lecture est relue en entier et la limite arrive plus tôt (écrit dans le README du paquet).
 - **Ce que le budget ne couvre pas.**
   - **Un texte long sans nombre dicté** : il ne consomme aucune unité. D'après la spec (calculé, pas rejoué ici), 2 millions de caractères écrits prennent
-    environ 28 s ; la démo accepte 2 Mio et le sas 8 Mio. Borner la taille est à la charge de l'application ; une borne de 500 000 caractères pour la démo et
-    le sas est une tâche distincte (P2-797), **non fusionnée au moment d'écrire**.
+    environ 28 s ; la démo accepte 2 Mio et le sas 8 Mio. La bibliothèque ne borne pas la taille : c'est à la charge de l'application. La démo et le sas refusent
+    au-delà de 500 000 caractères (P2-797).
   - **Le reste du moteur** : le budget borne les nombres dictés, pas toutes les règles. Le pire texte possible n'est pas connu ; les deux textes hostiles
     viennent d'une phrase choisie et d'une sonde au hasard, un texte pire existe peut-être.
   - **Plusieurs requêtes à la fois** : le budget borne chaque requête, pas leur somme. Une requête qui s'approche de la limite occupe encore le moteur
     quelques secondes, et la démo et le sas ne l'isolent pas des autres (décision D4 : pas d'isolat pour l'instant, la démo est locale).
   - **De vraies transcriptions** : aucune n'a été essayée, seulement des textes synthétiques.
-- **Démo et sas, à la date de cette section.** Le message fixe ci-dessus n'est **pas encore affiché** : la démo répond « Erreur interne du serveur de démo. »
-  (500) et le sas « Échec du masquage. » (500, prompt bloqué). Dans les deux cas rien n'est envoyé au LLM et rien n'est journalisé comme texte masqué.
-  Le message lisible est l'objet de P2-795 (en revue, non fusionnée au moment d'écrire) : retirer cette phrase à sa fusion.
+- **Démo et sas.** Les deux affichent le message fixe ci-dessus, avec le code 413 (P2-795). Rien n'est envoyé au LLM.
 - **Conseil d'usage** : écrire les numéros en chiffres, ou envoyer un document en plusieurs parties coupées entre deux paragraphes. Un texte refusé
   n'est jamais masqué en partie : rien ne part.
 

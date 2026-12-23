@@ -104,22 +104,80 @@ String _normalise(String s) {
 
 /// Découpe une ligne `[debut, fin)` en cellules, en respectant les guillemets
 /// doublés. Renvoie `null` si un guillemet reste ouvert.
-List<CelluleNom>? _cellules(String text, int debut, int fin, String sep) {
+///
+/// Avec [seulsLitteraux] (P2-969), un guillemet au milieu ou à la fin d'une
+/// cellule qui ne s'est pas ouverte par un guillemet (pouce « 24" »), ou seul
+/// dans sa cellule (« " » pour idem), est un caractère ordinaire. Une cellule
+/// ouverte par un guillemet garde la lecture stricte jusqu'à son séparateur.
+List<CelluleNom>? _cellules(String text, int debut, int fin, String sep,
+    {bool seulsLitteraux = false}) {
   final cellules = <CelluleNom>[];
   var depart = debut;
   var entre = false;
+  var citee = false; // la cellule courante s'est ouverte par un guillemet
   for (var i = debut; i < fin; i++) {
     final c = text[i];
     if (c == '"') {
+      if (seulsLitteraux && !entre && !citee) {
+        if (!_blancs(text, depart, i) ||
+            _seulDansSaCellule(text, i, fin, sep)) {
+          continue;
+        }
+        citee = true;
+      }
       entre = !entre;
     } else if (!entre && sep.contains(c)) {
       cellules.add((start: depart, end: i));
       depart = i + 1;
+      citee = false;
     }
   }
   if (entre) return null;
   cellules.add((start: depart, end: fin));
   return cellules;
+}
+
+const _blanc = ' \t\u00A0\u202F';
+
+bool _blancs(String text, int debut, int fin) {
+  for (var i = debut; i < fin; i++) {
+    if (!_blanc.contains(text[i])) return false;
+  }
+  return true;
+}
+
+/// Rien que des blancs après le guillemet [i], jusqu'au séparateur ou à la fin
+/// de la ligne.
+bool _seulDansSaCellule(String text, int i, int fin, String sep) {
+  var j = i + 1;
+  while (j < fin && !sep.contains(text[j]) && _blanc.contains(text[j])) {
+    j++;
+  }
+  return j == fin || sep.contains(text[j]);
+}
+
+/// Cellules d'une ligne de données d'un tableau de [nb] colonnes : la lecture
+/// stricte, et, seulement si elle ne donne pas [nb] colonnes, celle où un
+/// guillemet seul est ordinaire, retenue seulement si elle en donne [nb]. Tout
+/// autre cas garde la lecture stricte, donc le même refus (règle 4).
+///
+/// [refuse] dit si la lecture stricte refuse la ligne. Sinon elle l'abandonne
+/// en silence (tableau ignoré ou arrêté là) : la nouvelle lecture peut alors
+/// couper un masquage plus long et rendre un nom voisin lisible. Elle est donc
+/// signalée au témoin, et la façade l'unit à la lecture sans elle, comme les
+/// colonnes de personnes (P2-919).
+List<CelluleNom>? _cellulesDeDonnees(
+    String text, int debut, int fin, String sep, int nb,
+    {required bool Function(List<CelluleNom>? strictes) refuse}) {
+  final strictes = _cellules(text, debut, fin, sep);
+  if (strictes != null && strictes.length == nb) return strictes;
+  final souples = _cellules(text, debut, fin, sep, seulsLitteraux: true);
+  if (souples == null || souples.length != nb) return strictes;
+  if (refuse(strictes)) return souples;
+  if (Zone.current[_cleSansPersonnes] == true) return strictes;
+  final temoin = Zone.current[_cleTemoinPersonnes];
+  if (temoin is TemoinPersonnes) temoin.appliquee = true;
+  return souples;
 }
 
 /// Rogne les blancs et les guillemets d'une cellule.
@@ -135,6 +193,15 @@ CelluleNom _interieur(String text, CelluleNom c) {
   if (e - s >= 2 && text[s] == '"' && text[e - 1] == '"') {
     s++;
     e--;
+  } else if (e > s && text.substring(s, e).split('"').length == 2) {
+    // Un guillemet seul au bord (cellule lue avec [_cellulesDeDonnees]
+    // seulement, la lecture stricte en donne un nombre pair) ne fait pas
+    // partie de la valeur : « Malvaux" » établit « Malvaux » comme « Malvaux ».
+    if (text[s] == '"') {
+      s++;
+    } else if (text[e - 1] == '"') {
+      e--;
+    }
   }
   return (start: s, end: e);
 }
@@ -165,7 +232,9 @@ List<CelluleNom> _cellulesDePersonnes(String text) {
 final Object _cleSansPersonnes = Object();
 final Object _cleTemoinPersonnes = Object();
 
-/// Témoin : mis à vrai quand une cellule de [_colonnesDePersonnes] a été lue.
+/// Témoin : mis à vrai quand une cellule de [_colonnesDePersonnes] a été lue,
+/// ou quand un guillemet seul a fait lire une ligne que la lecture stricte
+/// abandonnait en silence (P2-969).
 class TemoinPersonnes {
   bool appliquee = false;
 }
@@ -176,7 +245,8 @@ Future<T> avecTemoinPersonnes<T>(
     runZoned(corps, zoneValues: {_cleTemoinPersonnes: t});
 
 /// Exécute [corps] sans lire les colonnes de personnes (lecture d'avant
-/// P2-919). Une cellule nouvellement lue découpait un empan qui débordait sur
+/// P2-919), ni les lignes que seul [_cellulesDeDonnees] fait lire sans refus
+/// antérieur (P2-969). Une cellule nouvellement lue découpait un empan qui débordait sur
 /// la cellule voisine, et ce débordement redevenait lisible : la façade unit
 /// les deux lectures, qui ne peuvent alors qu'ajouter.
 Future<T> sansColonnesDePersonnes<T>(Future<T> Function() corps) =>
@@ -395,13 +465,14 @@ List<CelluleNom> _cellulesDeColonnes(
     final (sep, colonnes, nbColonnes) = entete;
     // Première ligne de données : elle doit avoir la forme de l'en-tête, sinon
     // ce n'est pas un tableau (phrase qui commence par « Nom, prénom… »).
-    final premiere =
-        _cellules(text, lignes[i + 1].start, lignes[i + 1].end, sep);
+    final html = sep.contains('\u001F');
+    final premiere = _cellulesDeDonnees(
+        text, lignes[i + 1].start, lignes[i + 1].end, sep, nbColonnes,
+        refuse: (s) => html && s != null && s.length > 1);
     if (premiere == null || premiere.length != nbColonnes) {
       // Tableau HTML (séparateurs U+001E/U+001F posés par la vue de détection) :
       // la structure est certaine, une ligne de largeur différente (cellule
       // fusionnée, colonne manquante) est un refus, non un texte ordinaire.
-      final html = sep.contains('\u001F');
       if (html && premiere != null && premiere.length > 1) {
         throw TableauAmbiguException(
           i + 2,
@@ -415,7 +486,9 @@ List<CelluleNom> _cellulesDeColonnes(
     for (; j < lignes.length; j++) {
       final l = lignes[j];
       if (l.start == l.end) break; // ligne vide : fin du tableau
-      final cells = _cellules(text, l.start, l.end, sep);
+      // Une ligne d'une seule cellule termine le tableau sans refus.
+      final cells = _cellulesDeDonnees(text, l.start, l.end, sep, nbColonnes,
+          refuse: (s) => s == null || s.length != 1);
       if (cells == null) {
         throw TableauAmbiguException(j + 1, 'guillemet non fermé');
       }
