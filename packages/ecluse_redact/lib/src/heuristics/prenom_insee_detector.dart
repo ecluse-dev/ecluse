@@ -141,6 +141,38 @@ final class PrenomInseeDetector implements EntityDetector {
           '([$_majuscule][$_minuscule]+(?:-[$_majuscule][$_minuscule]+)?)'
           '(?![\\w$_minuscule$_majuscule\'’-]))');
 
+  /// « Prénom LE NOM » (P2-938) : « Tymea LE MALVAUX » partait en clair
+  /// (200 / 200), [_motif] n'admettant qu'un mot derrière le prénom. L'article
+  /// « Le » ou « La », à capitale, puis un patronyme en casse de titre ou en
+  /// capitales. « de la », « du » ne sont pas traités ici. Comme pour [_motif],
+  /// seul le prénom est consommé.
+  static final RegExp _motifArticle =
+      RegExp('(?<![\\w$_minuscule$_majuscule\'’-])'
+          '([$_majuscule][$_minuscule]+(?:-[$_majuscule][$_minuscule]+)?)'
+          '(?=([ \\t\\u00A0\\u202F]+(LE|Le|LA|La)[ \\t\\u00A0\\u202F]+)'
+          '((?:[$_majuscule]{2,}|[$_majuscule][$_minuscule]+)'
+          '(?:[\'’-](?:[$_majuscule]+|[$_majuscule]?[$_minuscule]+))*)'
+          '(?![\\w$_minuscule$_majuscule]))');
+
+  /// Sigles du soin et du social écartés derrière « LE » / « LA » seulement,
+  /// en plus de [pasUnNom] et [etiquettesDeDonnee]. Principe 0, vérifié sur
+  /// `patronymes_effectifs.tsv.gz` (naissances 1891-2000) : aucun n'y est un
+  /// patronyme. « PASA », « ARS », « MAIA », « MSA » en sont : ils restent
+  /// masqués, à tort.
+  static const Set<String> _siglesApresArticle = {
+    'aemo', 'caarud', 'cada', 'ccapex', 'cdas', 'clic', 'clsm', //
+    'cme', 'cra', 'crt', 'csirmt', 'cssct', 'cdu', 'clud', 'dssi', 'elsa', //
+    'emasp', 'emg', 'empp', 'emsp', 'essd', 'gem', 'iem', 'ifas', 'lhss', //
+    'mdsi', 'mjpm', 'opco', 'pui', 'rsa', 'siao', 'sipad', 'uapa', //
+    'ugecam', 'uhcd', 'umg', 'upg', 'usp',
+  };
+
+  /// Moments qui suivent un article sans être un patronyme (« Tymea LE LUNDI »).
+  static const Set<String> _momentsApresArticle = {
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', //
+    'matin', 'soir', 'midi',
+  };
+
   /// Sigles et mots d'étiquette en capitales qui ne sont pas un NOM devant un
   /// prénom (« CHU Nancy », « PRÉNOM Josiane »), P2-878. Principe 0 : aucun
   /// n'est un patronyme du fichier de l'INSEE (« IDE », « ARS », « MAS » le
@@ -429,6 +461,9 @@ final class PrenomInseeDetector implements EntityDetector {
     // chevauchements pouvait alors découvrir.
     final nomPrenom = _nomPrenom(text).toList();
     if (nomPrenom.isNotEmpty) sortie = _completees(text, sortie, nomPrenom);
+    // Après les autres, et sans rien rogner : additif.
+    final article = _prenomArticleNom(text).toList();
+    if (article.isNotEmpty) sortie = _completees(text, sortie, article);
     if (sortie.isNotEmpty) signalePrenomsInsee();
     return sortie;
   }
@@ -460,6 +495,37 @@ final class PrenomInseeDetector implements EntityDetector {
       final etiquette = _etiquettesCapitales.contains(_plie(dernier)) ||
           etiquettesDeDonnee.contains(dernier.toLowerCase());
       yield _nom(text, etiquette ? fin - prenom.length : m.start, fin);
+    }
+  }
+
+  Iterable<DetectedEntity> _prenomArticleNom(String text) sync* {
+    for (final m in _motifArticle.allMatches(text)) {
+      final prenom = m.group(1)!;
+      final article = m.group(3)!;
+      final nom = m.group(4)!;
+      final bas = nom.toLowerCase();
+      if (!_prenomRetenu(prenom) || !_patronymePlausible(nom)) continue;
+      if (_momentsApresArticle.contains(bas) ||
+          patronymesExclus.contains(bas)) {
+        continue;
+      }
+      // « LE CMP », « LA MDPH » : un sigle, pas un patronyme.
+      if (nom == nom.toUpperCase() &&
+          (pasUnNom.contains(bas) ||
+              etiquettesDeDonnee.contains(bas) ||
+              _siglesApresArticle.contains(bas) ||
+              NameDetector.estSigleExclu(nom))) {
+        continue;
+      }
+      // « LE HAVRE », « Le Mans » : la commune entière.
+      if (communesGrandes.contains(
+          '${article.toUpperCase()} ${nom.toUpperCase().replaceAll('-', ' ')}')) {
+        continue;
+      }
+      final fin = m.end + m.group(2)!.length + nom.length;
+      final debut =
+          motsEtiquette.contains(_plie(prenom)) ? fin - nom.length : m.start;
+      yield _nom(text, debut, fin);
     }
   }
 
@@ -502,7 +568,7 @@ final class PrenomInseeDetector implements EntityDetector {
     return sortie..sort((a, b) => a.start - b.start);
   }
 
-  static const String _espaces = ' \t\u00A0';
+  static const String _espaces = ' \t\u00A0\u202F';
 
   static final RegExp _finEnE = RegExp(r'(?:ée|ées|é|és)$');
 
