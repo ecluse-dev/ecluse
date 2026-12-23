@@ -61,6 +61,18 @@ void main() {
         'Vu avec M. Faure, P. Trenand et le service.', ['Faure', 'Trenand']);
   });
 
+  test('le patronyme lu derrière une initiale est retrouvé seul ensuite',
+      () async {
+    await masque(
+        'Transmis à J. Zanloquin. Zanloquin rappellera.', ['Zanloquin']);
+  });
+
+  test("« M. » suivi d'un prénom et d'un nom reste masqué en entier", () async {
+    await masque(
+        '13 avril 1992 M.\nKarim Brisemotte de M. Claude Petit 02/04/2019.',
+        ['Claude', 'Petit', 'Brisemotte']);
+  });
+
   test("une lettre suivie d'un point n'est pas une initiale", () async {
     for (final t in [
       'A. Bilan',

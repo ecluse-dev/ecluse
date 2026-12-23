@@ -2732,44 +2732,6 @@ final class NameDetector implements EntityDetector {
       claimed.add(debut, fin);
     }
 
-    // « transmis à J. Marchetti » (P2-900). Comme pour la deuxième passe,
-    // seul le patronyme est masqué : l'initiale reste, telle une civilité.
-    // La liste se lit aussi derrière un nom à civilité (« avec M. Robert,
-    // D. Marchetti »).
-    bool ajouteApresInitiale(Match m) {
-      final name = m.group(1)!;
-      final debut = m.end - name.length;
-      if (!_patronymeApresInitiale(name) || claimed.overlaps(debut, m.end)) {
-        return false;
-      }
-      results.add(
-        DetectedEntity(
-          type: EntityType.nom,
-          start: debut,
-          end: m.end,
-          value: name,
-          confidence: 0.6,
-        ),
-      );
-      surnameSources.add(name);
-      claimed.add(debut, m.end);
-      return true;
-    }
-
-    void ajouteListeDInitiales(int fin) {
-      var m = _initialeSuivante.matchAsPrefix(text, fin);
-      while (m != null && ajouteApresInitiale(m)) {
-        m = _initialeSuivante.matchAsPrefix(text, m.end);
-      }
-    }
-
-    for (final fin in [for (final e in results) e.end]) {
-      ajouteListeDInitiales(fin);
-    }
-    for (final match in _initialeIntroduite.allMatches(text)) {
-      if (ajouteApresInitiale(match)) ajouteListeDInitiales(match.end);
-    }
-
     // Civilités au pluriel : une entité par nom (P2-69).
     for (final match in _civilitePlurielle.allMatches(text)) {
       final groupe = match.group(1)!;
@@ -3187,6 +3149,49 @@ final class NameDetector implements EntityDetector {
         claimed.add(start, end);
         contexteEtablis.add(dernier);
       }
+    }
+
+    // « transmis à J. Marchetti » (P2-900). Comme pour la deuxième passe,
+    // seul le patronyme est masqué : l'initiale reste, telle une civilité.
+    // Placée après toutes les premières passes : elle ne fait qu'ajouter, et
+    // ne réserve jamais un prénom que la règle prénom + nom aurait lu avec son
+    // patronyme (« de M. Claude Petit »).
+    // La liste se lit aussi derrière un nom à civilité (« avec M. Robert,
+    // D. Marchetti »).
+    bool ajouteApresInitiale(Match m) {
+      final name = m.group(1)!;
+      final debut = m.end - name.length;
+      if (!_patronymeApresInitiale(name) || claimed.overlaps(debut, m.end)) {
+        return false;
+      }
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: debut,
+          end: m.end,
+          value: name,
+          confidence: 0.6,
+        ),
+      );
+      surnameSources.add(name);
+      claimed.add(debut, m.end);
+      // Le patronyme seul est rattrapé ensuite, comme derrière une tournure.
+      contexteEtablis.add(name.toLowerCase());
+      return true;
+    }
+
+    void ajouteListeDInitiales(int fin) {
+      var m = _initialeSuivante.matchAsPrefix(text, fin);
+      while (m != null && ajouteApresInitiale(m)) {
+        m = _initialeSuivante.matchAsPrefix(text, m.end);
+      }
+    }
+
+    for (final fin in [for (final e in results) e.end]) {
+      ajouteListeDInitiales(fin);
+    }
+    for (final match in _initialeIntroduite.allMatches(text)) {
+      if (ajouteApresInitiale(match)) ajouteListeDInitiales(match.end);
     }
 
     // --- Deuxième passe : rattrapage des mentions partielles via un
