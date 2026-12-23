@@ -56,4 +56,34 @@ void main() {
     final r = await Ecluse.redact('Sœur Camille passe à 14h.');
     expect(r.maskedText, startsWith('Sœur '));
   });
+
+  test('patronyme collé à un numéro de voie : l’adresse reste masquée',
+      () async {
+    for (final texte in [
+      'Le dossier de Œuvrard-3 bis avenue Œhmichen.',
+      'Entretien avec ŒDÈME’3 bis avenue Œhmichen.',
+      'Le dossier de Œuvrard-3 rue du Sacré-Cœur, 39100 Dole.',
+    ]) {
+      final masque = (await Ecluse.redact(texte)).maskedText;
+      expect(masque, isNot(contains('hmichen')), reason: texte);
+      expect(masque, isNot(contains('Sacré')), reason: texte);
+    }
+  });
+
+  test('mots courants en capitales et dérivés : pas lus comme des noms',
+      () async {
+    for (final mot in [
+      'SŒUR',
+      'ŒIL',
+      'ŒDÈME',
+      'Œillères',
+      'Œstrogènes',
+      'Œnologie',
+      'Œnologues',
+      'Œsophagite',
+    ]) {
+      final texte = 'Le dossier de $mot.';
+      expect((await Ecluse.redact(texte)).maskedText, texte);
+    }
+  });
 }
