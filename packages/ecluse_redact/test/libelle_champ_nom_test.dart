@@ -29,12 +29,12 @@ final List<String> _noms = () {
 }();
 
 final Map<String, String Function(String)> _formes = {
-  'json': (v) => '{"nom": "$v", "id": 4}',
+  'json': (v) => '{"patronyme": "$v", "id": 4}',
   'json apostrophes': (v) => "{'titulaire': '$v'}",
-  'xml': (v) => '<patient><nom>$v</nom></patient>',
+  'xml': (v) => '<patient><name>$v</name></patient>',
   'xml attribut': (v) => '<fiche titulaire="$v"/>',
-  'clé=valeur': (v) => 'id=4&nom=$v;statut=ok',
-  'libellé nom': (v) => 'Bénéficiaire : $v',
+  'clé=valeur': (v) => 'id=4&bénéficiaire=$v;statut=ok',
+  'libellé bénéficiaire': (v) => 'Bénéficiaire : $v',
   'libellé titulaire': (v) => 'Titulaire : $v, compte courant',
   'libellé gras': (v) => '**Destinataire** : $v pour information',
 };
@@ -83,13 +83,23 @@ void main() {
 
   test('une chose ne devient pas un nom', () {
     for (final texte in [
-      '{"nom": "Salle de réunion"}',
-      'Nom : rapport_2026.pdf',
+      '{"name": "Salle de réunion"}',
+      'Titulaire : rapport_2026.pdf',
       'Name=Ecluse Pro 3',
       'Destinataire : Potage de courgettes',
       'Titulaire : TVA 20 %',
-      '<nom>api-gateway-prod</nom>',
+      '<name>api-gateway-prod</name>',
       'Destinataire : Le service informatique',
+    ]) {
+      expect(detecteur.detect(texte), isEmpty, reason: texte);
+    }
+  });
+
+  test('la clé nue « nom » reste exclue (arbitrage du 27 octobre)', () {
+    for (final texte in [
+      '{"nom": "Quorvaux"}',
+      '<nom>Quorvaux</nom>',
+      'nom=Quorvaux;',
     ]) {
       expect(detecteur.detect(texte), isEmpty, reason: texte);
     }
@@ -97,9 +107,9 @@ void main() {
 
   test('empan : ni clé, ni ponctuation, ni mots suivants', () {
     for (final (texte, attendu) in [
-      ('{"nom": "Quorvaux"}', 'Quorvaux'),
-      ('nom=Quorvaux prenom=Tymea', 'Quorvaux'),
-      ('nom=Jean+Quorvaux&x=1', 'Jean+Quorvaux'),
+      ('{"name": "Quorvaux"}', 'Quorvaux'),
+      ('name=Quorvaux prenom=Tymea', 'Quorvaux'),
+      ('lastname=Jean+Quorvaux&x=1', 'Jean+Quorvaux'),
       ('Destinataire : J. Quorvaux.', 'J. Quorvaux'),
       ('Destinataire : Quorvaux 12 rue Haute', 'Quorvaux'),
       ('Titulaire : Quorvaux à contacter', 'Quorvaux'),

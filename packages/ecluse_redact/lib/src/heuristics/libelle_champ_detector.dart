@@ -4,13 +4,12 @@ import 'name_detector.dart';
 import 'noms_communs_sujet.dart';
 
 /// Nom derrière un libellé de champ (P2-1001, décision 269) :
-/// `{"nom": "Quorvaux"}`, `<nom>Quorvaux</nom>`, `nom=Quorvaux;`,
+/// `{"patronyme": "Quorvaux"}`, `<name>Quorvaux</name>`, `titulaire=Quorvaux;`,
 /// « Bénéficiaire : Quorvaux ». Le libellé est le seul indice : un patronyme
 /// seul, hors des listes, sortait en clair de ces exports et formulaires.
 ///
-/// Pourquoi à part de `NameDetector` : celui-ci n'accepte « nom » nu que dans
-/// un formulaire (« Nom : »), parce que la clé désigne aussi un fichier ou un
-/// médicament. Ici la valeur est jugée : elle est écartée si elle a la forme
+/// Pourquoi juger la valeur : un libellé comme « name » ou « destinataire »
+/// désigne aussi un fichier, un produit ou un service. Elle est écartée si elle a la forme
 /// d'une chose (chiffre, `_`, extension de fichier) ou si son **mot de tête**
 /// est un nom commun d'une liste fermée. Seule la tête est jugée : « Paul
 /// Maison » reste un nom. Coût connu : une personne dont le patronyme ouvre la
@@ -28,10 +27,12 @@ final class LibelleChampDetector implements EntityDetector {
   static const String _h = '[ \\t\u00A0\u202F]';
 
   /// Libellés fermés de la fiche, avec les écritures de clé (`last_name`,
-  /// `lastName`, `nom_d_usage`).
+  /// `lastName`, `nom_d_usage`). La clé nue « nom » n'y est **pas** : arbitrage
+  /// du mainteneur du 27 octobre (question 7). « Nom : » reste à
+  /// `NameDetector`.
   static const String _libelle =
-      '(?:nom(?:[ _\u00A0-]?(?:de[ _\u00A0-]?|d[\'’ _\u00A0-]?)?'
-      '(?:famille|usage|naissance))?'
+      '(?:nom[ _\u00A0-]?(?:de[ _\u00A0-]?|d[\'’ _\u00A0-]?)?'
+      '(?:famille|usage|naissance)'
       '|patronyme|name|last[ _-]?name|b[ée]n[ée]ficiaire|titulaire'
       '|destinataire)';
 
