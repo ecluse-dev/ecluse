@@ -2928,3 +2928,9 @@ restent révisables par le mainteneur.
     2. **P2-977** : quatre lectures ajoutées en deux jours pour le même défaut du téléphone. P2-991 demande une règle générale avant une cinquième.
     3. **P2-978**, coût accepté : « DE » masqué avec le nom dans 18 documents de la garde (P2-992).
     4. **P2-971** tenue en partie : une voie à « œ » collée à un nom ou à un établissement reste lue comme avant.
+
+268. **23 décembre, 14 h 40 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-988 (#1522), P2-982 (#1523), et le test de P2-974 (#1525). Aucun fichier de `packages/*/lib/` modifié.
+    1. **Sur-masquage, indicateur de suivi (demande du mainteneur).** Nombre de mots ordinaires masqués à tort sur le corpus de travail de P2-981, toujours donné avec les mots de noms laissés en clair. Rejoué sur les versions du 30 novembre au 23 décembre : 62 → 63 mots sur 6 570, et 89 → 33 mots de noms sur 467. P2-989 et P2-990 visent 55 de ces 63 mots : elles passent devant. P2-995 élargit la mesure à des documents entiers.
+    2. **P2-988** : 113 noms sur 383 en clair sur un corpus écrit à l'aveugle, sans civilité. Deux règles simulées ferment beaucoup pour peu, mais leur coût n'est pas mesuré sur des pièges : P2-993 d'abord, aucun code avant. Les limites non écrites le seront (P2-994).
+    3. **P2-982** : lecture notée, choix D1 à D4 acceptés tels que recommandés. Aucune tâche de code tant qu'un besoin réel de présentations n'est pas constaté (D5).
+    4. **P2-974 abandonnée** : la règle demandée ramenait 23 adresses à tort à 4 sur 5 000 documents, mais laissait en clair 185 adresses de plus. La limite est gardée et verrouillée par un test.
