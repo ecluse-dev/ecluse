@@ -1613,9 +1613,129 @@ final class AdresseDetector implements EntityDetector {
 
     _ajouteCommunesSuiviesDeLeurCodePostal(text, results);
     _ajouteCommunesApresLaVoie(text, results);
+    _ajouteLieuxDitsAncres(text, results);
 
     results.sort((a, b) => a.start - b.start);
     return results;
+  }
+
+  /// Lieu-dit, hameau ou bâtiment, avec son nom sur la même ligne (P2-943).
+  /// Groupe `nom` : le premier mot à majuscule d'un lieu (absent pour un
+  /// bâtiment, désigné par une lettre ou un numéro).
+  static final RegExp _lieuDitOuBatiment = RegExp(
+    '(?<![\\wÀ-ÿ-])(?:'
+    '(?:[Ll]ieu[- ]?[Dd]it|LIEU[- ]?DIT|[Hh]ameau|HAMEAU)'
+    '$_h*(?::$_h*)?'
+    "(?:(?:[Dd]e|[Dd]u|[Dd]es|[Ll]a|[Ll]e|[Ll]es|[Aa]ux|[Aa]u)$_h+|[DdLl]['’])*"
+    "(?<nom>[A-ZÀ-ÖØ-ÞŒ][\\wÀ-ÿœŒ'’-]*)"
+    '(?:$_h+(?:(?:de|du|des|la|le|les|aux)$_h+)?'
+    "[A-ZÀ-ÖØ-ÞŒ][\\wÀ-ÿœŒ'’-]*){0,3}"
+    '|(?:[Bb][âa]t(?:iment|\\.)?|B[ÂA]T(?:IMENT|\\.)?)$_h*[A-Z0-9]{1,2}'
+    ')(?![\\wÀ-ÿ])',
+  );
+
+  /// Mots qui remplissent une rubrique sans nommer un lieu.
+  static const Set<String> _rubriqueVide = {
+    'néant', 'aucun', 'aucune', 'non', 'ras', 'inconnu', 'inconnue', 'nc', //
+  };
+
+  /// Ancre devant, sur la même ligne : une étiquette ou un verbe d'adresse.
+  static final RegExp _ancreDevant = RegExp(
+    r'(?<![\wÀ-ÿ])(?:adresse|domicile|domicili[ée]e?|habite|habitant|'
+    r'demeure|demeurant|r[ée]side)(?![\wÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  /// Ancre derrière : un code postal suivi d'un nom, ou une voie numérotée.
+  static final RegExp _ancreDerriere = RegExp(
+    '(?<![0-9])(?:\\d{5}$_h+[A-ZÀ-ÖØ-ÞŒ]|'
+    '\\d{1,4}$_h*(?:,$_h*)?'
+    '(?:${_voiesSansCodePostal.map(_ci).join('|')})\\.?$_h)',
+  );
+
+  static final RegExp _residence =
+      RegExp(r'(?<![\wÀ-ÿ])r[ée]sidence(?![\wÀ-ÿ])', caseSensitive: false);
+
+  /// Rien devant sur la ligne, ou une puce.
+  static final RegExp _debutDeLigneVide = RegExp('^$_h*(?:[-–•*]$_h*)?\$');
+
+  /// Commune annoncée juste derrière le nom (« , Vesoul », « à Lure »).
+  static final RegExp _communeDerriere = RegExp(
+    '$_h*(?:,|à(?![\\wÀ-ÿ]))$_h*'
+    '([A-ZÀ-ÖØ-ÞŒ][\\wÀ-ÿœŒ\'’-]*)'
+    // La commune termine la ligne ou la phrase : « , Jardin du jour » n'est
+    // pas une adresse, bien que Jardin soit une commune.
+    '(?=$_h*(?:[.;,)\\r\\n]|\$))',
+  );
+
+  /// Règle additive de P2-943 : « Lieu-dit Les Vauges », « hameau de la Roche
+  /// Brune », « bât. C » restaient lisibles. Le mot-clé seul ne suffit pas
+  /// (« HAMEAU FERMÉ POUR TRAVAUX », « réunion bâtiment C ») : une **ancre**
+  /// d'adresse est exigée sur la même ligne ou au début de la suivante. Rien
+  /// n'est retiré ; un empan qui touche une adresse déjà lue est laissé.
+  /// Fenêtres bornées : coût linéaire.
+  void _ajouteLieuxDitsAncres(String text, List<DetectedEntity> results) {
+    final adresses = [...results]..sort((a, b) => a.start - b.start);
+    final finMax = <int>[];
+    for (final e in adresses) {
+      finMax.add(finMax.isEmpty || e.end > finMax.last ? e.end : finMax.last);
+    }
+    bool pris(int debut, int fin) {
+      var bas = 0, haut = adresses.length;
+      while (bas < haut) {
+        final milieu = (bas + haut) >> 1;
+        if (adresses[milieu].start < fin) {
+          bas = milieu + 1;
+        } else {
+          haut = milieu;
+        }
+      }
+      return bas > 0 && finMax[bas - 1] > debut;
+    }
+
+    for (final m in _lieuDitOuBatiment.allMatches(text)) {
+      final nom = m.namedGroup('nom');
+      if (nom != null && _rubriqueVide.contains(nom.toLowerCase())) continue;
+      if (pris(m.start, m.end) ||
+          !_ancre(text, m.start, m.end, lieu: nom != null)) {
+        continue;
+      }
+      results.add(
+        DetectedEntity(
+          type: EntityType.adresse,
+          start: m.start,
+          end: m.end,
+          value: text.substring(m.start, m.end),
+          confidence: 0.55,
+        ),
+      );
+    }
+  }
+
+  /// Vrai si `[debut, fin)` porte une des ancres de [_ajouteLieuxDitsAncres].
+  /// La commune seule n'ancre qu'un [lieu] qui ouvre sa ligne (« Hameau X,
+  /// Vesoul ») : au milieu d'une phrase, ou derrière un bâtiment, « , Jardin. »
+  /// ou « , Marché. » sont des mots ordinaires autant que des communes.
+  static bool _ancre(String text, int debut, int fin, {required bool lieu}) {
+    const portee = 80;
+    final avant = text.substring(debut > portee ? debut - portee : 0, debut);
+    final ligne = avant.substring(avant.lastIndexOf('\n') + 1);
+    // Un bâtiment n'est pris que dans une résidence : seul sur sa ligne entre
+    // la voie et le code postal, il reste hors périmètre (`LIMITES.md`).
+    if (!lieu && !_residence.hasMatch(ligne)) return false;
+    if (_ancreDevant.hasMatch(ligne)) return true;
+    final commune = lieu && _debutDeLigneVide.hasMatch(ligne)
+        ? _communeDerriere.matchAsPrefix(text, fin)
+        : null;
+    if (commune != null && _estCommuneConnue(commune.group(1)!)) {
+      return true;
+    }
+    final apres = text.substring(
+        fin, fin + portee < text.length ? fin + portee : text.length);
+    final lignes = apres.split('\n');
+    if (_ancreDerriere.hasMatch(lignes.first)) return true;
+    return lignes.length > 1 &&
+        _ancreDerriere.matchAsPrefix(lignes[1].trimLeft()) != null;
   }
 
   /// Code postal à cinq chiffres, nu ou entre parenthèses (« 39100 »,
