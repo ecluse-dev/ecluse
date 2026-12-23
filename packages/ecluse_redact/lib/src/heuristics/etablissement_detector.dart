@@ -291,6 +291,90 @@ final class EtablissementDetector implements EntityDetector {
     }
   }
 
+  /// Types qu'aucune liste ne lisait (P2-926, mesure P2-922 : 36 / 36 en
+  /// clair), suivis d'un nom À ARTICLE : « Centre médico-psychologique des
+  /// Sapins », « Association Les Tilleuls », « unité La Roselière ». Sans
+  /// article, rien n'est lu (« service Qualité », « Association Loi 1901 »).
+  static final RegExp _patternTypesAArticle = RegExp(
+    r'(?<![\wÀ-ÿ])'
+    r'([Cc]entre[ \t\u00A0\u202F]+[Mm][eé]dico[- ][Pp]sychologique'
+    r'|[Aa]ssociation|SARL|[Pp]harmacie|[Uu]nité|[Ss]ervice)'
+    r'[ \t\u00A0\u202F]+'
+    r'((?:[Ll]es|[Ll]a|[Ll]e|[Dd]es|[Dd]e[ \t]+la)[ \t\u00A0\u202F]+'
+    r"|(?:[Dd]e[ \t]+)?[Ll]['’])"
+    '($_word(?:[ \\t]+$_segment)*)',
+  );
+
+  /// Noms d'arbres, de fleurs et de lieux naturels (formes normalisées, au
+  /// singulier). Liste fermée : derrière « service des » ou « unité de la »,
+  /// un nom à majuscule est le plus souvent une fonction (« service des
+  /// Admissions ») ; seuls ces mots y sont lus. Coût assumé et chiffré : un
+  /// autre nom reste en clair sous cette forme.
+  static const Set<String> _nomsDeNature = {
+    'acacia', 'alisier', 'amandier', 'aubepine', 'bleuet', 'bouleau', //
+    'bruyere', 'capucine', 'cedre', 'cerisier', 'charme', 'chataignier',
+    'chene', 'clairiere', 'colline', 'coquelicot', 'cypres', 'eglantine',
+    'erable', 'frene', 'genet', 'glycine', 'hetre', 'hirondelle', 'iris',
+    'jonquille', 'lavande', 'lilas', 'magnolia', 'marronnier', 'meleze',
+    'mimosa', 'muguet', 'myosotis', 'noisetier', 'noyer', 'olivier',
+    'orchidee', 'oree', 'orme', 'peuplier', 'pin', 'platane', 'pommier',
+    'prairie', 'primevere', 'roseaux', 'roseliere', 'roseraie', 'sapin',
+    'saule', 'sorbier', 'source', 'tilleul', 'tournesol', 'tulipe',
+    'verger', 'violette', //
+  };
+
+  static bool _motDeNature(String cle) =>
+      _nomsDeNature.contains(cle) ||
+      (cle.endsWith('s') &&
+          _nomsDeNature.contains(cle.substring(0, cle.length - 1)));
+
+  /// Gens, instances et moments (formes normalisées) qui suivent un article
+  /// sans nommer un lieu (« Service Les Équipes », « unité Le Matin »). Liste
+  /// fermée, sans nom de lieu ni de personne.
+  static const Set<String> _nonNomsApresArticle = {
+    'direction', 'conseil', 'coordination', 'equipe', 'equipes', 'service', //
+    'secteur', 'famille', 'familles', 'resident', 'residents', 'patient',
+    'patients', 'usager', 'usagers', 'ville', 'commune', 'demande', 'dossier',
+    'reunion', 'visite', 'courrier', 'semaine', 'matin', 'soir', 'midi',
+    'nuit', 'jour', 'mois', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi',
+    'samedi', 'dimanche', //
+  };
+
+  /// Lectures de [_patternTypesAArticle]. Au moins un mot capitalisé qui peut
+  /// nommer un lieu ([_nommeUnCentre]), ni civilité en tête ni mot de
+  /// catégorie. Derrière « unité » et « service » avec « de » (« des », « de
+  /// la », « de l’ »), seuls les noms de [_nomsDeNature]. Règle qui AJOUTE du
+  /// masquage. Ne lit que la forme, jamais n'imprime la valeur.
+  static Iterable<DetectedEntity> _typesAArticle(String text) sync* {
+    for (final match in _patternTypesAArticle.allMatches(text)) {
+      if (_commenceDansUneVoie(text, match)) continue;
+      final mots = match.group(3)!.split(RegExp('[ \\t]+'));
+      if (_civilites.contains(_normalise(mots.first))) continue;
+      final type = _normalise(match.group(1)!);
+      final avecDe = match.group(2)!.toLowerCase().startsWith('d');
+      if (avecDe &&
+          (type == 'unite' || type == 'service') &&
+          !_motDeNature(_normalise(mots.first))) {
+        continue;
+      }
+      if (!mots.any((m) =>
+          m[0] != m[0].toLowerCase() &&
+          !_motsDeCategorie.contains(_normalise(m)) &&
+          !_tetesQuiNeNommentPas.contains(_normalise(m)) &&
+          !_nonNomsApresArticle.contains(_normalise(m)) &&
+          (_motDeNature(_normalise(m)) || _nommeUnCentre(m)))) {
+        continue;
+      }
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: match.end,
+        value: match.group(0)!,
+        confidence: 0.7,
+      );
+    }
+  }
+
   /// Blanc entre deux mots d'un « Centre hospitalier » coupé par la mise en
   /// page (P2-923) : une seule fin de ligne, jamais un paragraphe vide.
   static const String _blancOuCoupure =
@@ -388,6 +472,72 @@ final class EtablissementDetector implements EntityDetector {
       if (!mots.any((m) =>
           m[0] != m[0].toLowerCase() &&
           !_motsDeCategorie.contains(_normalise(m)) &&
+          _nommeUnCentre(m))) {
+        continue;
+      }
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: match.end,
+        value: match.group(0)!,
+        confidence: 0.7,
+      );
+    }
+  }
+
+  /// Les mêmes types, suivis d'un article au lieu de « de » (P2-936) :
+  /// « Ehpad Les X », « CCAS La X », « C.H. L’X ». L'article fait partie du
+  /// nom, écrit avec ou sans majuscule ; le mot qui le suit en porte une.
+  static final RegExp _patternOrdinairesArticle = RegExp(
+    r'(?<![\wÀ-ÿ])'
+    r'(?:[Mm]aison[ \t\u00A0\u202F]+de[ \t\u00A0\u202F]+santé'
+    r'(?:[ \t\u00A0\u202F]+pluri(?:disciplinaire|professionnelle))?'
+    r'|CCAS|C\.H\.|[Ee]hpad'
+    r'|[Rr]ésidence[- \u00A0\u202F]autonomie)'
+    r'[ \t\u00A0\u202F]+'
+    r"(?:(?:[Ll]es|[Ll]a|[Ll]e)[ \t\u00A0\u202F]+|[Ll]['’])"
+    '($_word(?:[ \\t]+$_segment)*)',
+  );
+
+  /// Mots (formes normalisées, au singulier) qui, derrière l'article, désignent
+  /// les gens, une instance, un moment ou un document : « Ehpad La Direction »,
+  /// « CCAS Les Familles ». Liste fermée, sans nom de lieu ni de personne. Coût
+  /// assumé : un établissement nommé d'un seul de ces mots reste en clair.
+  static const Set<String> _motsDeRoleApresArticle = {
+    'direction', 'directeur', 'directrice', 'president', 'presidente', //
+    'conseil', 'bureau', 'commission', 'comite', 'coordination', 'equipe',
+    'service', 'secteur', 'secretariat', 'accueil', 'cadre', 'medecin',
+    'infirmier', 'infirmiere', 'psychologue', 'soignant', 'agent', 'referent',
+    'referente', 'personnel', 'resident', 'residente', 'famille',
+    'patient', 'patiente', 'usager', 'proche', 'aidant', 'aidante', //
+    'ville', 'commune', 'mairie', 'departement', 'region', 'etat', //
+    'demande', 'dossier', 'bilan', 'projet', 'reunion', 'visite', 'courrier',
+    'admission', 'sortie', 'aide', 'soin', 'repas', 'animation', //
+    'semaine', 'matin', 'soir', 'midi', 'nuit', 'jour', 'mois', 'lundi',
+    'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', //
+  };
+
+  static bool _motDeRole(String cle) =>
+      _motsDeRoleApresArticle.contains(cle) ||
+      (cle.endsWith('s') &&
+          _motsDeRoleApresArticle.contains(cle.substring(0, cle.length - 1)));
+
+  /// Lectures de [_patternOrdinairesArticle] : mêmes filtres que
+  /// [_ordinaires] (ni civilité en tête, au moins un mot capitalisé qui peut
+  /// nommer un lieu), pour que « Ehpad La Direction » ou « CCAS Le Mardi »
+  /// restent lisibles. Règle qui AJOUTE du masquage. Ne lit que la forme,
+  /// jamais n'imprime la valeur.
+  static Iterable<DetectedEntity> _ordinairesArticle(String text) sync* {
+    for (final match in _patternOrdinairesArticle.allMatches(text)) {
+      if (_commenceDansUneVoie(text, match)) continue;
+      final mots = match.group(1)!.split(RegExp('[ \\t]+'));
+      final tete = _normalise(mots.first);
+      if (_civilites.contains(tete) || tete == 'dre') continue;
+      if (!mots.any((m) =>
+          m[0] != m[0].toLowerCase() &&
+          !_motsDeCategorie.contains(_normalise(m)) &&
+          !_tetesQuiNeNommentPas.contains(_normalise(m)) &&
+          !_motDeRole(_normalise(m)) &&
           _nommeUnCentre(m))) {
         continue;
       }
@@ -1521,9 +1671,11 @@ final class EtablissementDetector implements EntityDetector {
       results.addAll(_typesSansSigle(text, results));
       results.addAll(_centresHospitaliers(text, results));
       results.addAll(_typesCapitales(text, results));
+      _ajouteEnReunissant(text, results, _typesAArticle(text).toList());
       _ajouteEnReunissant(
           text, results, _centresHospitaliersSuite(text).toList());
       _ajouteEnReunissant(text, results, _ordinaires(text).toList());
+      _ajouteEnReunissant(text, results, _ordinairesArticle(text).toList());
       _ajouteEnReunissant(text, results, _typesEntreEt(text).toList());
       results.sort((a, b) => a.start - b.start);
     }
