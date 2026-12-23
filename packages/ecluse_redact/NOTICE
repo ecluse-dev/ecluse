@@ -1,0 +1,35 @@
+ecluse_redact
+Copyright Écluse contributors. Code sous licence Apache 2.0.
+
+Données publiques reprises dans le code
+---------------------------------------
+
+Les listes ci-dessous, sous `lib/src/heuristics/`, sont tirées en tout ou partie
+de jeux de l'Insee, extraits et transformés. Pour ces données, la licence est la
+Licence Ouverte v2.0 (Etalab) :
+https://www.etalab.gouv.fr/licence-ouverte-open-licence
+
+Source : Insee. Code officiel géographique au 1er janvier 2026 (mis à jour le
+24/02/2026), https://www.insee.fr/fr/information/8740222
+
+- `communes_par_departement.dart`, `communes_nom_exact.dart` : listes de
+  communes.
+- `communes_grandes.dart` : communes de 100 000 habitants et plus, ou sans
+  population renseignée ; la sélection utilise aussi les populations légales
+  2023 (paru le 18/12/2025), https://www.insee.fr/fr/statistiques/8680726
+- `adresse_detector.dart` : deux listes du projet croisées avec les noms de
+  communes.
+
+Source : Insee. Fichier des noms, noms attribués au moins 30 fois, naissances de
+1891 à 2000 (paru le 22/05/2018), https://www.insee.fr/fr/statistiques/3536630
+
+- `homonymes_patronymes.dart` : mots des listes du projet qui sont aussi des
+  noms de famille de ce fichier.
+
+L'Insee ne cautionne pas cette réutilisation. Détail des vérifications :
+https://github.com/ecluse-dev/ecluse/blob/main/DATA_SOURCES.md
+
+Liste sans source établie
+-------------------------
+
+`french_first_names.dart` (liste `frenchFirstNames`) : provenance non retrouvée.
