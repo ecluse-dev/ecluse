@@ -1841,9 +1841,79 @@ final class NameDetector implements EntityDetector {
     final apresEtiquette = regleEtiquetteActive
         ? _ajouteNomsApresEtiquette(text, apresIntroducteur)
         : apresIntroducteur;
-    return regleListeActive
+    final apresListe = regleListeActive
         ? _ajouteNomApresListe(text, apresEtiquette)
         : apresEtiquette;
+    return _ajouteNomCoupe(text, apresListe);
+  }
+
+  /// Fin de ligne derrière un nom coupé au trait d'union (« Aubert-⏎Lamy »),
+  /// puis la suite. Le trait d'union peut être dans le nom ou juste derrière.
+  static final RegExp _suiteApresTrait = RegExp(
+    '-?$_h*\\r?\\n$_h*(?!(?:$_debutsDePhrase)(?![\\wÀ-ÿ]))'
+    "([$_majuscules](?:[a-zà-öø-ÿ]+|[$_majuscules]+)"
+    "(?:[-'’](?:[$_majuscules]?[a-zà-öø-ÿ]+|[$_majuscules]+))*)"
+    '(?![\\wÀ-ÿ])',
+  );
+
+  /// Règle additive de P2-903 : la seconde moitié d'un nom coupé **au trait
+  /// d'union** par une fin de ligne (« Jeanne Aubert-⏎Lamy »). La coupure dit
+  /// elle-même que le nom continue ; un mot qui ouvre une phrase est écarté.
+  ///
+  /// La coupure **entre le prénom et le patronyme** (« suivi par Camille⏎
+  /// Durand ») n'est pas traitée : rien dans la structure ne distingue le
+  /// patronyme d'une rubrique de soin. Mesuré : la règle large masquait 40
+  /// rubriques sur 40 (« Humeur stable »), la règle étroite (suivi d'une
+  /// ponctuation ou d'un mot de liaison) 100 lignes sur 100 (« Sommeil et
+  /// appétit »).
+  ///
+  /// Le patronyme reçoit sa propre entité : aucune entité existante ne change,
+  /// rien n'est découvert.
+  List<DetectedEntity> _ajouteNomCoupe(String text, List<DetectedEntity> base) {
+    if (!text.contains('\n')) return base;
+    final ajouts = <DetectedEntity>[];
+    final couverts = [
+      for (final e in base)
+        if (e.type == EntityType.nom) e
+    ]..sort((a, b) => a.start - b.start);
+    // Plus grande fin parmi les noms commencés avant chaque rang.
+    final finMax = <int>[];
+    for (final e in couverts) {
+      finMax.add(finMax.isEmpty || e.end > finMax.last ? e.end : finMax.last);
+    }
+    bool pris(int debut, int fin) {
+      var bas = 0, haut = couverts.length;
+      while (bas < haut) {
+        final milieu = (bas + haut) >> 1;
+        if (couverts[milieu].start < fin) {
+          bas = milieu + 1;
+        } else {
+          haut = milieu;
+        }
+      }
+      return bas > 0 && finMax[bas - 1] > debut;
+    }
+
+    final vus = <int>{};
+    for (final nom in couverts) {
+      if (nom.end == 0 || !vus.add(nom.end)) continue;
+      if (text[nom.end - 1] != '-' && !text.startsWith('-', nom.end)) continue;
+      final m = _suiteApresTrait.matchAsPrefix(text, nom.end) as RegExpMatch?;
+      if (m == null) continue;
+      final mot = m.group(1)!;
+      final fin = m.end;
+      final debut = fin - mot.length;
+      if (pris(debut, fin)) continue;
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: mot,
+        confidence: 0.5,
+      ));
+    }
+    if (ajouts.isEmpty) return base;
+    return [...base, ...ajouts]..sort((a, b) => a.start - b.start);
   }
 
   /// Interrupteur de la règle de P2-575, **réservé aux tests** (même usage que
