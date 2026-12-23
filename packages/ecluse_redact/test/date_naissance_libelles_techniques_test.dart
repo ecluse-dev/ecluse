@@ -27,6 +27,8 @@ void main() {
       'Date de naissance du propriétaire : 1984-07-02',
       'Date de naissance de la personne concernée : 1984-07-02',
       'DDN du patient : 1984-07-02',
+      'Date de naissance de M. Zorglub : 1984-07-02',
+      'Date de naissance du Dr. Quenelle Zorglub : 1984-07-02',
       'Date of birth of the employee: 1984-07-02',
     ]) {
       test(texte, () => expect(dates(texte), ['1984-07-02']));

@@ -280,6 +280,8 @@ final class DateNaissanceDetector implements EntityDetector {
   /// mise à jour le … » ouvrirait la détection sur une date de suivi.
   static const String _deQui = "$_b+(?:de$_b+l['’]|de$_b+la$_b+|du$_b+|des$_b+|"
       'de$_b+|of$_b+(?:the$_b+)?)'
+      // Le point d’une civilité ne coupe pas (« de M. X : »).
+      '(?:(?:M|Mr|Dr|Pr)\\.$_b*)?'
       '[\\wÀ-ÿ\'’-]+(?:$_b+[\\wÀ-ÿ\'’-]+){0,2}(?=$_b*[:=])';
 
   /// Contexte déclencheur : « né(e) [à lieu] le [:] », « date de naissance
