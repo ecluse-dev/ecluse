@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'package:ecluse_core/ecluse_core.dart';
 
 /// Détecteur heuristique de numéros de téléphone français — **v0 de
@@ -9,7 +11,8 @@ import 'package:ecluse_core/ecluse_core.dart';
 /// espace insécable (NBSP, U+202F) ou sans séparateur. Les numéros courts
 /// (15, 112, 3114…) ne sont jamais détectés : le motif exige 10 chiffres.
 /// Aucune clé de contrôle n'existe pour un numéro de téléphone : confiance
-/// modérée (0.8), le motif étant néanmoins très spécifique.
+/// modérée (0.8), le motif étant néanmoins très spécifique. Derrière « + » ou
+/// « 00 », tout indicatif réel est lu (P2-1005).
 final class TelephoneDetector implements EntityDetector {
   const TelephoneDetector();
 
@@ -187,8 +190,158 @@ final class TelephoneDetector implements EntityDetector {
         !_quatreNombresDevant.hasMatch(avant);
   }
 
+  /// Indicatifs internationaux attribués (UIT-T E.164), pour [_international].
+  /// La France et l'outre-mer (33, 262, 590, 594, 596) gardent leurs motifs.
+  static final Set<String> _indicatifs = {
+    ...'1 7 20 27 30 31 32 34 36 39 40 41 43 44 45 46 47 48 49 51 52 53 54 55 '
+            '56 57 58 60 61 62 63 64 65 66 81 82 84 86 90 91 92 93 94 95 98 '
+            '211 212 213 216 218 290 291 297 298 299 350 351 352 353 354 355 '
+            '356 357 358 359 370 371 372 373 374 375 376 377 378 380 381 382 '
+            '383 385 386 387 389 420 421 423 591 592 593 595 597 598 599 670 '
+            '672 673 674 675 676 677 678 679 680 681 682 683 685 686 687 688 '
+            '689 690 691 692 850 852 853 855 856 880 886 960 961 962 963 964 '
+            '965 966 967 968 970 971 972 973 974 975 976 977 992 993 994 995 '
+            '996 998'
+        .split(' '),
+    for (var i = 220; i <= 269; i++)
+      if (i != 262 && i != 259) '$i',
+    for (var i = 500; i <= 509; i++) '$i',
+  };
+
+  /// Blanc, point ou tiret entre deux groupes d'un numéro étranger. La barre
+  /// oblique n'en est pas : elle annonce une date.
+  static const String _sepEtranger = r'[ .\-\u00A0\u202F]';
+
+  /// « + » ou « 00 » en tête d'un numéro. « 00 » n'est pas lu derrière un
+  /// chiffre : au milieu d'une suite (IBAN, référence), ce n'est pas un préfixe.
+  static final RegExp _teteInternationale = RegExp(
+    '(?<![0-9A-Za-z+])(?:\\+\\(?|\\(\\+|'
+    '(?<![0-9]$_sepEtranger)00$_sepEtranger?)',
+  );
+
+  /// Ce qui suit l'indicatif : groupes de chiffres, chacun nu ou entre
+  /// parenthèses. Quantificateurs bornés.
+  static final RegExp _groupe = RegExp(
+    '$_sepEtranger{0,2}(?:\\(([0-9]{1,5})\\)|([0-9]{1,15}))',
+  );
+
+  /// Unité ou monnaie derrière le nombre : « +45 125 000 € » est un montant.
+  static final RegExp _unite = RegExp(
+    '$_sepEtranger?(?:€|%|\\\$|£|(?:euros?|EUR|mm|cm|km|kg|m²|m2|unités)'
+    '(?![A-Za-zÀ-ÿ]))',
+  );
+
+  /// Numéros à indicatif réel, quel que soit le pays (P2-1005) : « + » ou
+  /// « 00 », indicatif, puis 7 à 14 chiffres (15 au plus avec l'indicatif),
+  /// parenthèses, tirets et points compris. Derrière « 00 », un séparateur ou
+  /// une parenthèse doit suivre l'indicatif, ou le numéro collé en compte au
+  /// moins onze : « 00458213 » est une référence.
+  static Iterable<(int, int)> _international(String text) sync* {
+    for (final tete in _teteInternationale.allMatches(text)) {
+      final zeros = tete.group(0)!.startsWith('0');
+      var i = tete.end;
+      var indicatif = '';
+      // Un indicatif n'est le préfixe d'aucun autre : le premier trouvé est le
+      // bon.
+      while (i < text.length && indicatif.length < 3 && _estChiffre(text, i)) {
+        indicatif += text[i++];
+        if (_indicatifs.contains(indicatif)) break;
+      }
+      if (!_indicatifs.contains(indicatif)) continue;
+      if (i < text.length && text[i] == ')') i++;
+      final separe = i < text.length && !_estChiffre(text, i);
+
+      var fin = i;
+      var total = 0;
+      var premier = true;
+      (int, int)? dernier; // (fin, total) avant le dernier groupe
+      var dernierLong = 0;
+      while (total < 15) {
+        final g = _groupe.matchAsPrefix(text, fin);
+        if (g == null) break;
+        final nu = g.group(2);
+        final chiffres = nu ?? g.group(1)!;
+        if (indicatif.length + total + chiffres.length > 15) break;
+        // Le premier chiffre d'un numéro nu n'est pas 0 (« +45 000 000 »).
+        if (premier && nu != null && nu.startsWith('0')) break;
+        // Une date qui commence ici n'est pas la suite du numéro.
+        final debutGroupe = g.end - chiffres.length;
+        if (total >= 7 && _dateEnTete.hasMatch(_fenetre(text, debutGroupe))) {
+          break;
+        }
+        dernier = (fin, total);
+        dernierLong = text[g.start] == ' ' ? chiffres.length : 0;
+        premier = false;
+        total += chiffres.length;
+        fin = g.end;
+      }
+      // « … 1120314 12 rue » : un ou deux chiffres détachés par un blanc devant
+      // un mot, derrière un numéro déjà long, sont à ce qui suit.
+      if (dernier != null &&
+          dernierLong > 0 &&
+          dernierLong <= 2 &&
+          dernier.$2 >= 9 &&
+          _motDerriere.matchAsPrefix(text, fin) != null) {
+        fin = dernier.$1;
+        total = dernier.$2;
+      }
+      if (total < 7) continue;
+      if (zeros && !separe && indicatif.length + total < 11) continue;
+      if (fin < text.length && _estChiffre(text, fin)) continue;
+      if (_unite.matchAsPrefix(text, fin) != null) continue;
+      yield (tete.start, fin);
+    }
+  }
+
+  static final RegExp _motDerriere =
+      RegExp(r'[ \u00A0\u202F]\p{L}', unicode: true);
+
+  static String _fenetre(String text, int debut) =>
+      text.substring(debut, min(text.length, debut + 16));
+
+  static bool _estChiffre(String text, int i) {
+    final c = text.codeUnitAt(i);
+    return c >= 0x30 && c <= 0x39;
+  }
+
   static final RegExp _bord = RegExp(r'[\s.\-/\u00A0\u202F]');
   static final RegExp _unChiffre = RegExp(r'[0-9]');
+
+  /// Réunit à [lues] (triées) les numéros de [_international] : une lecture
+  /// qu'un numéro étranger touche est **absorbée** dans leur union, jamais
+  /// raccourcie ; les autres restent telles quelles.
+  static List<DetectedEntity> _avecInternationaux(
+      String text, List<DetectedEntity> lues) {
+    final etrangers = _international(text).toList();
+    if (etrangers.isEmpty) return lues;
+    final sortie = <DetectedEntity>[];
+    var i = 0;
+    for (final (debut, fin) in etrangers) {
+      while (i < lues.length && lues[i].start < debut && lues[i].end <= debut) {
+        sortie.add(lues[i++]);
+      }
+      var d = debut;
+      var f = fin;
+      while (i < lues.length && lues[i].start < f) {
+        if (lues[i].start < d) d = lues[i].start;
+        if (lues[i].end > f) f = lues[i].end;
+        i++;
+      }
+      while (sortie.isNotEmpty && sortie.last.end > d) {
+        final avant = sortie.removeLast();
+        if (avant.start < d) d = avant.start;
+        if (avant.end > f) f = avant.end;
+      }
+      sortie.add(DetectedEntity(
+        type: EntityType.telephone,
+        start: d,
+        end: f,
+        value: text.substring(d, f),
+        confidence: 0.8,
+      ));
+    }
+    return sortie..addAll(lues.skip(i));
+  }
 
   @override
   List<DetectedEntity> detect(String text) {
@@ -298,6 +451,6 @@ final class TelephoneDetector implements EntityDetector {
       _ajouteNonCouvert(text, debut, reel.end, posees, ajoute);
     }
     results.sort((a, b) => a.start - b.start);
-    return results;
+    return _avecInternationaux(text, results);
   }
 }
