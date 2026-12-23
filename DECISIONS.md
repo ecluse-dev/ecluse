@@ -2970,3 +2970,13 @@ restent révisables par le mainteneur.
     4. **P2-943, suite** : la sonde montre des étiquettes de formulaire masquées derrière « lieu-dit » (P2-1020).
     5. **P2-996** : mentions de source ajoutées ; la formulation reste à relire par le mainteneur.
     6. **Contrôle du pilote** (graine 272) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Indicateur inchangé : 50 mots sur 6 570, 33 mots de noms sur 467. Garde de couverture : 0 document moins masqué, 3 plus masqués (codes dictés), 501 467 identiques.
+
+273. **23 décembre, 20 h (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-1010 (#1546, complément), P2-1009 (#1548, corpus seul), P2-998 (#1549), P2-1003 (#1550), P2-1006 (#1552, correctif), P2-999 (#1553), P2-1019 (#1554), P2-1022 (#1555, statut seul), P2-1000 (#1556).
+    1. **Fuite introduite par la décision 272, corrigée** : « Mot de passe : Marie Durand » puis « Durand rappellera » dans la pièce suivante laissait « Durand » en clair. La sonde l'avait signalée quelques minutes avant la fusion, le pilote ne l'avait pas lue. Règle : relire les commentaires des PR portées juste avant de fusionner.
+    2. **P2-999** : « Mme Solène K. Quorvaux », « David B. Nilsson » masqués. Reste en clair après une initiale à point suivie d'une tournure rare (« David B. Melvaux pourra sortir »).
+    3. **P2-1000** : « Jean Paul Quorvaux » masqué. Reste en clair quand le second prénom est aussi un patronyme courant (« Brigitte Thomas Salmon »), faute de le distinguer de « Jean Martin Cuisine ».
+    4. **P2-1019** : les cinq familles seront faites, dates d'abord, une case par famille, éteintes par défaut (P2-1023 à P2-1025).
+    5. **P2-1009** reprise avec ses tests ; **P2-1022** reportée, la règle masquait 37 % de cellules sans personne (P2-1026).
+    6. **P2-998** : `Ecluse.redact` prend 1,04 à 2,75 fois plus de temps qu'avant les lectures multiples, selon le texte ; environ 10 s pour 100 pages au pire. Accepté pour l'instant.
+    7. **P2-973 (#1530) renvoyée une seconde fois** : une adresse dont la voie porte « Œ » redevenait lisible quand un patronyme à « Œ » était lu ailleurs dans le texte (« 8 rue Œhlinger 39100 Dole »).
+    8. **Contrôle du pilote** (graine 273) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Indicateur inchangé : 50 mots sur 6 570, 33 mots de noms sur 467. Garde de couverture : 501 470 documents identiques. La sonde de #1553 relève des mots ordinaires masqués derrière une initiale (« Tél ») : P2-1029, en premier chez B.
