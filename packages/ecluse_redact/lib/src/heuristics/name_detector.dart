@@ -228,8 +228,6 @@ final class NameDetector implements EntityDetector {
     r'\b(?:M\.|Mrs\.?|Mr\.?|Ms\.?|Mme\.?|Mlle\.?|Mademoiselle|Monsieur|Madame|Mgr|'
     r'[Aa]bbé|Dre\.?|Dr\.?|Docteure|Docteur|Pr\.?|Professeure|Professeur|Maître|'
     r'Maitre|Me|'
-    // P2-916 : « Mme » sorti d'un OCR.
-    r'Mrne|'
     // P2-69 : formes abrégées et en majuscules, minuscules du dialogue.
     r'Mdme\.?|Melle\.?|MME|MLLE|MR|MONSIEUR|MADAME|MADEMOISELLE|DOCTEUR|PROFESSEUR|'
     r'[mM]onsieur|[mM]adame|[mM]ademoiselle|docteur|docteure|doctoresse|'
@@ -1713,6 +1711,64 @@ final class NameDetector implements EntityDetector {
   /// un empan qui le recouvre. Le coût reste linéaire : voir [_sigleTouchePar].
   @override
   List<DetectedEntity> detect(String text) {
+    final lus = _detectTelQuel(text);
+    if (!_mmeMalLu.hasMatch(text)) return lus;
+    // P2-916 : seconde lecture où « Mrne » vaut « Mme » (même longueur, donc
+    // mêmes positions). Elle n'**ajoute** que de la couverture : traiter
+    // « Mrne » comme une civilité dans la seule première lecture déplaçait les
+    // bornes des noms voisins et en découvrait.
+    return _unit(text, lus, _detectTelQuel(text.replaceAll(_mmeMalLu, 'Mme ')));
+  }
+
+  static final RegExp _mmeMalLu = RegExp(r'(?<![\wÀ-ÿ])Mrne(?![\wÀ-ÿ])');
+
+  /// Réunion de deux lectures de [text] : les empans de [ajouts] que [lus] ne
+  /// couvre pas entièrement s'ajoutent, fondus avec ceux qu'ils touchent. Aucun
+  /// caractère couvert par [lus] ne redevient visible.
+  static List<DetectedEntity> _unit(
+      String text, List<DetectedEntity> lus, List<DetectedEntity> ajouts) {
+    // Une seule passe sur les empans triés, groupés quand ils se chevauchent.
+    final tous = [
+      for (final e in lus) (entite: e, ajout: false),
+      for (final e in ajouts) (entite: e, ajout: true),
+    ]..sort((x, y) => x.entite.start - y.entite.start);
+    final resultat = <DetectedEntity>[];
+    for (var i = 0; i < tous.length;) {
+      final debut = tous[i].entite.start;
+      var fin = tous[i].entite.end;
+      var j = i + 1;
+      for (; j < tous.length && tous[j].entite.start < fin; j++) {
+        if (tous[j].entite.end > fin) fin = tous[j].entite.end;
+      }
+      final groupe = tous.sublist(i, j);
+      i = j;
+      final anciens = [
+        for (final g in groupe)
+          if (!g.ajout) g.entite
+      ];
+      final couvert = groupe.every((g) =>
+          !g.ajout ||
+          anciens
+              .any((e) => e.start <= g.entite.start && e.end >= g.entite.end));
+      if (couvert) {
+        resultat.addAll(anciens);
+        continue;
+      }
+      final modele = groupe.firstWhere((g) => g.ajout).entite;
+      resultat.add(DetectedEntity(
+        type: modele.type,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: modele.confidence,
+        tier: modele.tier,
+        provenance: modele.provenance,
+      ));
+    }
+    return resultat;
+  }
+
+  List<DetectedEntity> _detectTelQuel(String text) {
     final base = _detectSansTete(text);
     final avecTete = _ajouteNomsEnTete(text, base);
     final apresIntroducteur = regleIntroducteurActive

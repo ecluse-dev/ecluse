@@ -82,9 +82,27 @@ void main() {
   }
 
   test('« Mrne » est masquée avec le nom, comme « Mme »', () async {
-    expect(
-        await _masque('Mrne Vasperlac est là.'),
+    expect(await _masque('Mrne Vasperlac est là.'),
         (await _masque('Mme Vasperlac est là.')));
+  });
+
+  // Le différentiel de la première version : traiter « Mrne » comme une
+  // civilité dans la lecture existante découvrait un nom voisin.
+  group('« Mrne » ne découvre rien de ce qui était masqué', () {
+    for (final (texte, secret) in [
+      ('Jean Vasperlac-Mrne Vasperlac', 'Jean'),
+      ('demain-Mrne.Jean Vasperlac', 'Jean'),
+      ('Mrne Vasperlac NIR\u00A0Jean Vasperlac, demain', 'Jean'),
+      ('RPPS\tMrne Vasperlac\u00A0Mme Seurdru O6 39 98 41 27', 'Seurdru'),
+      (
+        '1 71 O7 25 997 740 81.Mme Seurdru - Mrne Jean Vasperlac Jean Vasperlac',
+        'Vasperlac'
+      ),
+    ]) {
+      test(texte.replaceAll('\t', '⇥'), () async {
+        expect(await _masque(texte), isNot(contains(secret)));
+      });
+    }
   });
 
   group('témoins intacts', () {
