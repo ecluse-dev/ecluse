@@ -1072,7 +1072,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1002 | code | Courriel à lettre accentuée coupé : « hélène.quorvaux@exemple.fr » → « hélè[EMAIL_1] » (décision 269) | — | à faire |
 | P2-1003 | mesure | Prénom inconnu derrière un introducteur fort (« Je soussigné, Charlie T. Ward », « notre client, Susi Hörle ») : gain et coût (décision 269) | P2-993 | fusionnée |
 | P2-1004 | code | Complément d’adresse entre la voie et le code postal : « 12 rue des Lilas, appartement 14, 70000 Vesoul » : « appartement 14 » en clair (décision 269) | P2-943 | à faire |
-| P2-1005 | code | Téléphone étranger à indicatif : « +31(0)55-1120314 » en clair (décision 269) | P2-991 | à faire |
+| P2-1005 | code | Téléphone étranger à indicatif : « +31(0)55-1120314 » en clair (décision 269) | P2-991 | PR ouverte |
 | P2-1006 | code | Mot de passe, code PIN et code d’accès derrière leur libellé masqués (« Mot de passe : Tulipe!2026 ») (décision 270, choix du mainteneur) | — | fusionnée |
 | P2-1007 | code | Numéro de carte bancaire masqué, date d’expiration et CVV compris (décision 270, choix du mainteneur) | P2-1006 | à faire |
 | P2-1008 | code | BIC masqué (décision 270, choix du mainteneur) | P2-1007 | à faire |
