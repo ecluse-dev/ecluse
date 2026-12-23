@@ -9,6 +9,11 @@
 # premiers cas avec leur phrase synthétique). `--predictions` compare des
 # fichiers déjà produits (c'est ce que testent les tests unitaires).
 #
+# `--dossiers` (P2-965) : NOMBRE dossiers de deux pièces au lieu de phrases
+# seules ; un nom de la pièce 1 est repris seul dans la pièce 2, et les deux
+# passent par le même `Dossier`. Chaque pièce se compare à part. Rejouer les
+# deux modes : aucun des deux ne contient l'autre.
+#
 # Complète `garde_couverture.sh`, qui ne voit que les formes de ses corpus.
 # Ne compte PAS les masquages à tort : « plus masqué » peut être un gain ou un
 # excès, à lire dans les cas.
@@ -26,7 +31,7 @@ export PATH="$PATH:/opt/dart-sdk/bin:$HOME/.pub-cache/bin"
 
 echec() { echo "ÉCHEC : $*"; exit 2; }
 usage() {
-  echo "usage : compare_aleatoire.sh [--n N] [--graine G] [--cas FICHIER] <avant> <après>"
+  echo "usage : compare_aleatoire.sh [--dossiers] [--n N] [--graine G] [--cas FICHIER] <avant> <après>"
   echo "        compare_aleatoire.sh [--cas FICHIER] --predictions <corpus> <avant> <après>"
   exit 2
 }
@@ -35,12 +40,14 @@ N=25000
 GRAINE=253
 CAS=""
 PREDICTIONS=""
+GENERE=genere
 while [ $# -gt 0 ]; do
   case "$1" in
     --n) [ $# -ge 2 ] || usage; N=$2; shift 2 ;;
     --graine) [ $# -ge 2 ] || usage; GRAINE=$2; shift 2 ;;
     --cas) [ $# -ge 2 ] || usage; CAS=$2; shift 2 ;;
     --predictions) PREDICTIONS=1; shift ;;
+    --dossiers) GENERE=genere-dossiers; shift ;;
     --*) usage ;;
     *) break ;;
   esac
@@ -102,7 +109,10 @@ for i in sorted(corpus):
     elif cb - ca:
         plus.append((i, sorted(cb - ca)))
 
-print(f"phrases : {len(corpus)}")
+dossiers = {d["dossier"] for d in corpus.values() if "dossier" in d}
+if dossiers:
+    print(f"dossiers : {len(dossiers)}")
+print(f"{'pièces' if dossiers else 'phrases'} : {len(corpus)}")
 print(f"avec un caractère démasqué : {len(demasques)}")
 print(f"avec plus de masquage : {len(plus)}")
 print(f"restaurations fausses : {len(fausses)} (avant : {fausses_avant})")
@@ -116,15 +126,30 @@ graves = ([("démasqué", c) for c in demasques]
           + [("erreur", c) for c in erreurs])
 # Vingt cas : les graves d'abord, complétés par les « plus masqué ».
 montres = (graves + [("plus masqué", c) for c in plus])[:20]
+# Dans un dossier, une pièce ne se rejoue qu'après les précédentes.
+def precedentes(i):
+    d = corpus[i].get("dossier")
+    return [] if d is None else [j for j in sorted(corpus)
+                                 if j < i and corpus[j].get("dossier") == d]
+
 for genre, (i, p) in montres:
-    print(f"  {genre} n° {i} : {corpus[i].get('composition', '?')}"
+    d = corpus[i].get("dossier")
+    ou = "" if d is None else (
+        f" (dossier {d}, pièce {len(precedentes(i)) + 1}"
+        + "".join(f", pièce précédente en erreur d'un côté" for j in
+                  precedentes(i) if ("erreur" in avant[j]) != ("erreur" in apres[j]))
+        + ")")
+    print(f"  {genre} n° {i}{ou} : {corpus[i].get('composition', '?')}"
           f" ; positions {positions(p)}")
 if cas_f:
     with open(cas_f, "w", encoding="utf-8") as f:
         for genre, (i, p) in montres:
-            f.write(json.dumps({"id": i, "genre": genre, "positions": p,
-                                "text": corpus[i]["text"]},
-                               ensure_ascii=False) + "\n")
+            cas = {"id": i, "genre": genre, "positions": p,
+                   "text": corpus[i]["text"]}
+            if precedentes(i):
+                cas["avant_dans_le_dossier"] = [corpus[j]["text"]
+                                                for j in precedentes(i)]
+            f.write(json.dumps(cas, ensure_ascii=False) + "\n")
 sys.exit(1 if graves else 0)
 PY
   local code=$?
@@ -172,7 +197,7 @@ done
 echo "avant : $(git -C "$TMP/avant" rev-parse --short HEAD) ; après : $(git -C "$TMP/apres" rev-parse --short HEAD) ; graine $GRAINE"
 
 (cd "$TMP/apres/packages/ecluse_redact" \
-  && dart run tool/compare_aleatoire.dart genere "$N" "$GRAINE" "$TMP/corpus.jsonl" \
+  && dart run tool/compare_aleatoire.dart "$GENERE" "$N" "$GRAINE" "$TMP/corpus.jsonl" \
   > "$TMP/genere.log" 2>&1) || echec "génération"
 
 rejoue() { # ARBRE : écrit $TMP/pred_ARBRE.jsonl
