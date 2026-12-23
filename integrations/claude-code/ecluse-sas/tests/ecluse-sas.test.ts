@@ -70,6 +70,34 @@ test('erreur 500 du moteur : message général inchangé, pas la phrase du 413 (
   expect(out.drop).not.toMatch(/trop long/)
 })
 
+test('refus 422 du moteur (tableau ambigu) : motif fixe, sans recopier la réponse, prompt bloqué (P2-983)', async ($, on) => {
+  engine(on, () => ({ value: { status: 422, ok: false, headers: {}, text: 'Jean Dupont 1 84 12 75 123 456 78' } }))
+  const out = await $.prompt.submit({ text: ORIGINAL })
+  expect(out.drop).toMatch(/tableau de noms/)
+  expect(out.drop).toMatch(/PAS été envoyé/)
+  expect(out.drop).not.toMatch(/n'a pas répondu/)
+  expect(out.drop).not.toMatch(/Dupont|123 456/)
+  expect(out.text).toBeUndefined()
+})
+
+for (const status of [400, 403, 404, 415]) {
+  test('refus ' + status + ' du moteur : motif fixe, pas « n\'a pas répondu », prompt bloqué (P2-983)', async ($, on) => {
+    engine(on, () => ({ value: { status, ok: false, headers: {}, text: 'Jean Dupont' } }))
+    const out = await $.prompt.submit({ text: ORIGINAL })
+    expect(out.drop).toMatch(/PAS été envoyé/)
+    expect(out.drop).not.toMatch(/n'a pas répondu|Dupont/)
+    expect(out.text).toBeUndefined()
+  })
+}
+
+test('erreur 500 du moteur : une panne garde sa phrase (P2-983)', async ($, on) => {
+  engine(on, () => ({ value: { status: 500, ok: false, headers: {}, text: '' } }))
+  const out = await $.prompt.submit({ text: ORIGINAL })
+  expect(out.drop).toMatch(/n'a pas répondu/)
+  expect(out.drop).toMatch(/PAS été envoyé/)
+  expect(out.text).toBeUndefined()
+})
+
 test('réponse illisible du moteur : le prompt est bloqué', async ($, on) => {
   engine(on, () => ({ value: { status: 200, ok: true, headers: {}, text: '<html>' } }))
   const out = await $.prompt.submit({ text: ORIGINAL })
