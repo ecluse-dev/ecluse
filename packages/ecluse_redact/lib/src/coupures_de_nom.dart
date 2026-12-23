@@ -35,6 +35,15 @@ import 'heuristics/etablissement_keywords.dart';
 /// 4. la coupure tombe dans un mot-clé de plusieurs mots (« centre⏎
 ///    hospitalier », « Maison de⏎retraite »).
 ///
+/// **Adresses** (P2-921, règle V1 + C1 de `agent/specs/P2-880.md`) :
+///
+/// 5. la ligne finit par un numéro et un type de voie, mot de liaison
+///    facultatif (« 12 rue⏎des Lilas », « 3 avenue de la⏎Gare ») ;
+/// 6. la ligne porte une voie numérotée, finit par le code postal, et la
+///    suivante commence par une majuscule (« 12 rue des Lilas 25000⏎
+///    Besançon »). Sans voie numérotée sur la ligne, rien n'est recollé : une
+///    liste de codes postaux reste une liste.
+///
 /// Jamais à travers une ligne vide, et au plus deux fins de ligne de suite
 /// (un nom sur trois lignes) : au-delà, on ne recolle plus.
 ///
@@ -109,6 +118,20 @@ const String _debutDeMot = '(?<![\\wÀ-ÿ])';
 final RegExp _finDeLigne = RegExp(r'[ \t]*\r?\n[ \t]*');
 
 bool _seRecollent(String avant, String apres) {
+  // Cas 5 : voie numérotée coupée après le type de voie ou la liaison.
+  final voie = _finVoieNumerotee.firstMatch(avant);
+  if (voie != null &&
+      !_etiquette.hasMatch(apres) &&
+      !(_finVoieNomCommun.hasMatch(voie.group(0)!) &&
+          !_suiteDeVoie.hasMatch(apres))) {
+    return true;
+  }
+  // Cas 6 : code postal coupé de sa commune, voie numérotée sur la ligne.
+  if (_voiePuisCodePostal.hasMatch(avant) &&
+      _debutMotCommune.hasMatch(apres) &&
+      !_etiquette.hasMatch(apres)) {
+    return true;
+  }
   if (_finCommune.hasMatch(avant) && _debutMotCommune.hasMatch(apres)) {
     return true;
   }
@@ -272,3 +295,39 @@ final RegExp _finCommune = RegExp('(?<!\\d)\\d{5}$_h+'
     '(?:$_motCommune[ \\u00A0\\u202F-]){0,2}(?:$_liaisonsCommune)\$');
 
 final RegExp _debutMotCommune = RegExp('^$_motCommune');
+
+// --- Adresse ---------------------------------------------------------------
+
+/// Types de voie de la règle V1 + C1 (liste de la spec P2-880), première
+/// lettre ou mot entier en capitales admis.
+final String _typesDeVoieCoupes = [
+  for (final v in const [
+    'rue', 'avenue', 'boulevard', 'impasse', 'chemin', 'allée', 'place', //
+    'route', 'cours', 'quai', 'square', 'lotissement', 'faubourg', //
+    'passage', 'sentier', 'av.', 'bd',
+  ]) ...[v, v.toUpperCase(), v[0].toUpperCase() + v.substring(1)],
+].map(RegExp.escape).join('|');
+
+/// « 12 », « 12 bis, » puis le type de voie. Le numéro n'est pas la fin d'un
+/// nombre plus long (un code postal, une référence).
+final String _voieNumerotee = '(?<![\\w/.,-])\\d{1,4}'
+    '(?:$_h?(?:bis|ter|quater|BIS|TER|QUATER))?,?$_h+'
+    '(?:$_typesDeVoieCoupes)(?![\\wÀ-ÿ])';
+
+final RegExp _finVoieNumerotee = RegExp('$_voieNumerotee'
+    '(?:$_h+(?:(?:de|DE)$_h+(?:la|LA)|(?:de|DE)$_h+[lL][\'’]|des|du|de|d[\'’]|'
+    'la|les|le|aux|au|DES|DU|DE|D[\'’]|LA|LES|LE|AUX|AU))?\$');
+
+/// « 3 cours », « 2 passage », « 4 place », « 1 route » : un nombre suivi d'un
+/// nom commun, pas forcément une voie. Sans mot de liaison en fin de ligne, la
+/// suite doit alors se lire comme un nom de voie ([_suiteDeVoie]).
+final RegExp _finVoieNomCommun =
+    RegExp('(?:cours|passage|place|route)\$', caseSensitive: false);
+
+/// Début de ligne qui prolonge visiblement une voie : une liaison, ou un code
+/// postal sur la ligne.
+final RegExp _suiteDeVoie = RegExp(
+    '^(?:(?:de|du|des|la|les|le|aux|au)$_h|d[\'’])|(?<!\\d)\\d{5}(?!\\d)',
+    caseSensitive: false);
+
+final RegExp _voiePuisCodePostal = RegExp('$_voieNumerotee.*(?<!\\d)\\d{5}\$');
