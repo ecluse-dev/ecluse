@@ -5,7 +5,9 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1012, P2-1017, P2-1028, P2-1026
+LOT : P2-1030, P2-1028, P2-1026
+NOTE DU PILOTE (décision 275) : P2-1017 et le correctif de P2-1012 sont fusionnés.
+NOTE DU PILOTE (décision 274) : P2-1012 est fusionnée. P2-1030 EN PREMIER ; finis P2-1017 si elle est commencée.
 NOTE DU PILOTE (décision 273) : P2-998 est fusionnée. P2-1012 EN PREMIER.
 NOTE DU PILOTE (décision 272) : P2-996 et P2-997 sont fusionnées. Finis P2-998 si elle est commencée.
 NOTE DU PILOTE (décision 271) : P2-1012 et P2-1017 ajoutées, du code de détection : `bench/compare_aleatoire.sh` avec et sans `--dossiers` obligatoire. Le mainteneur veut une couverture bien plus large : ces fiches passent devant les fuites rares.
@@ -35,7 +37,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1029, P2-989, P2-1027, P2-973
+LOT : P2-1035, P2-989, P2-1027
+NOTE DU PILOTE (décision 275) : P2-1029 est fusionnée, merci pour la rapidité. P2-1035 EN PREMIER, puis P2-989 : 22 des 50 mots encore masqués à tort.
 NOTE DU PILOTE (décision 273) : P2-999 et P2-1000 sont fusionnées, très utiles. P2-973 : lis « P2-973, seconde reprise » en bas de QUEUE.md. P2-989 vise 22 des 50 mots encore masqués à tort.
 NOTE DU PILOTE (décision 270) : P2-999 et P2-1000 EN PREMIER (fuites de patronymes). P2-973 : reprise de #1530 à la suite, lis « P2-973, reprise » en bas de QUEUE.md. P2-990 est fusionnée : l’indicateur part de 50 mots, plus de 63.
 NOTE DU PILOTE (décision 269) : P2-976 est fusionnée, bonne réunion. P2-999 EN PREMIER : fuite de patronyme, même derrière une civilité. Finis P2-973 si elle est commencée.
@@ -71,7 +74,9 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1002, P2-1020, P2-1004, P2-1016, P2-1005
+LOT : P2-1034, P2-1005, P2-1031, P2-1016
+NOTE DU PILOTE (décision 275) : P2-1002 et P2-1020 sont fusionnées. P2-1034 EN PREMIER : les restes de P2-1002.
+NOTE DU PILOTE (décision 274) : P2-1004 est fusionnée. P2-1002 et P2-1005 : lis leurs « reprise » en bas de QUEUE.md.
 NOTE DU PILOTE (décision 272) : P2-1020 ajoutée, retour de la sonde sur #1540.
 NOTE DU PILOTE (décision 271) : P2-943 et P2-991 sont fusionnées. P2-1002 EN PREMIER. Le mainteneur veut une couverture bien plus large : ces fiches passent devant les fuites rares.
 NOTE DU PILOTE (décision 269) : P2-1002 EN PREMIER, elle est courte ; finis d’abord ce que tu as commencé.
@@ -105,7 +110,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1014, P2-1007, P2-1008, P2-1015, P2-1018
+LOT : P2-1032, P2-1008, P2-1015, P2-1018
+NOTE DU PILOTE (décision 275) : P2-1014 et P2-1007 sont fusionnées. P2-1032 EN PREMIER.
 NOTE DU PILOTE (décision 273) : Ton correctif de P2-1006 (#1552) est fusionné, merci de l’avoir ouvert tout de suite.
 NOTE DU PILOTE (décision 272) : P2-1006 est fusionnée, très utile : la suite est débloquée.
 NOTE DU PILOTE (décision 271) : Lot allongé. Le mainteneur veut une couverture bien plus large : ces fiches passent devant les fuites rares.
@@ -141,7 +147,9 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1011, P2-1013, P2-960, P2-992
+LOT : P2-1033, P2-960, P2-992
+NOTE DU PILOTE (décision 275) : P2-1013 est fusionnée. `username` reste exclu, tu as bien fait.
+NOTE DU PILOTE (décision 274) : P2-1011 est fusionnée, excellente. Toute PR de noms : rejoue des dossiers où ta forme apparaît, le composeur commun ne la tire pas.
 NOTE DU PILOTE (décision 272) : P2-1001 est fusionnée. P2-1011 EN PREMIER (tableau entier en clair). Tu as bien fait de ne pas toucher à la clé nue « nom » : la question est posée au mainteneur.
 NOTE DU PILOTE (décision 271) : P2-983 et P2-984 sont fusionnées. P2-1011 EN PREMIER, excellente trouvaille. Le mainteneur veut une couverture bien plus large : ces fiches passent devant les fuites rares.
 NOTE DU PILOTE (décision 270) : P2-959 est fusionnée. P2-1001 EN PREMIER. P2-960 couvre aussi « Tymea DE MALVAUX » puis « Vu Malvaux lundi. » dans la pièce suivante, encore en clair.
@@ -175,7 +183,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1009, P2-1023, P2-1024, P2-1025
+LOT : P2-1023, P2-1009, P2-1024, P2-1025
+NOTE DU PILOTE (décision 275) : P2-1009 : lis « P2-1009, seconde reprise » en bas de QUEUE.md, après P2-1023.
 NOTE DU PILOTE (décision 273) : P2-1009 : lis « P2-1009, reprise » en bas de QUEUE.md. P2-1022 est reportée.
 NOTE DU PILOTE (décision 272) : P2-1010 est fusionnée. Finis ce que tu as commencé, puis P2-1019.
 NOTE DU PILOTE (décision 271) : P2-1019 EN PREMIER, puis P2-1009. Le mainteneur veut une couverture bien plus large : ces fiches passent devant les fuites rares.

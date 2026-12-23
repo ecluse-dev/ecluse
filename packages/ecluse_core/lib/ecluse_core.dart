@@ -24,6 +24,7 @@ export 'src/detection/normalized_text.dart';
 export 'src/candidats_ecartes_devant_date.dart';
 export 'src/detector.dart';
 export 'src/detectors/adeli_detector.dart';
+export 'src/detectors/carte_bancaire_detector.dart';
 export 'src/detectors/finess_detector.dart';
 export 'src/detectors/iban_detector.dart';
 export 'src/detectors/ins_detector.dart';

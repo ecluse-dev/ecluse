@@ -79,6 +79,11 @@ enum EntityType {
   /// d'un entrepreneur individuel désigne une personne. Voir `FinessDetector`.
   siren,
 
+  /// Carte bancaire : numéro à préfixe de réseau et clé de Luhn, et ce qui
+  /// l'accompagne (date d'expiration, cryptogramme). Voir
+  /// `CarteBancaireDetector`.
+  carteBancaire,
+
   /// Date écrite dans le texte, hors date de naissance (P2-1023). Masquée
   /// seulement sur demande de l'appelant (masquage étendu, éteint par défaut).
   date,

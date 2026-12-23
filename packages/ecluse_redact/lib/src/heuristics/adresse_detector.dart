@@ -1464,7 +1464,10 @@ final class AdresseDetector implements EntityDetector {
   /// établissements (P2-942), et les deux lectures sont **unies** : élargir les
   /// classes changerait le verdict des filtres et pourrait démasquer.
   @override
-  List<DetectedEntity> detect(String text) {
+  List<DetectedEntity> detect(String text) =>
+      _avecComplements(text, _lues(text));
+
+  List<DetectedEntity> _lues(String text) {
     final lues = _detecte(text, null);
     if (!text.contains('œ') && !text.contains('Œ')) return lues;
     final relues =
@@ -1475,6 +1478,96 @@ final class AdresseDetector implements EntityDetector {
       ...lues,
       ...relues.where((e) => nouvelle(e) && _ajoutSur(text, e)),
     ]);
+  }
+
+  /// Mot qui ouvre un complément d'adresse (P2-1004) ; accents facultatifs,
+  /// précomposés ou décomposés.
+  static final String _motComplement = '(?:(?:${[
+    'appartement',
+    'appt',
+    'apt',
+    'escalier',
+    'porte'
+  ].map(_ci).join('|')})'
+      '|[EeÉé]\\u0301?${_ci('tage')}'
+      '|${_ci('b')}[aAâÂ]\\u0302?[Tt](?:${_ci('iment')})?)\\.?';
+
+  /// Numéro (« 14 », « 3B ») ou lettre seule, jamais le début d'un mot.
+  static const _valeurComplement =
+      '(?:(?:[Nn]°|[Nn]uméro)$_h*)?(?:\\d{1,4}[A-Za-z]?|[A-Za-z]\\d{0,3})'
+      '(?![\\p{L}\\p{M}\\p{N}])';
+
+  /// « 3e étage », « au 1er étage ».
+  static final String _etageOrdinal = '(?:[Aa]u$_h+)?'
+      '\\d{1,2}$_h?(?:er|ère|e|ème|è|nd|nde)$_h+'
+      '[EeÉé]\\u0301?${_ci('tage')}(?![\\p{L}\\p{M}])';
+
+  static final String _complement =
+      '(?:$_etageOrdinal|$_motComplement$_h*$_valeurComplement)';
+
+  /// Séparateur entre deux compléments : ponctuation de liste et blancs, **sur
+  /// la même ligne**. Un complément sur sa propre ligne reste hors périmètre
+  /// (`LIMITES.md`).
+  static const _entreComplements = '[ \\t\\u00A0\\u202F,;/–—-]*';
+
+  /// L'intervalle entre deux adresses n'est fait **que** de compléments ; le
+  /// groupe 1 les porte, sans les séparateurs de bord.
+  static final RegExp _intervalleDeComplements = RegExp(
+    '$_entreComplements($_complement(?:$_entreComplements$_complement)*)'
+    '$_entreComplements',
+    unicode: true,
+  );
+
+  /// Le même quand le mot du complément a déjà été pris par la voie
+  /// (« … Escalier » puis « b ») : la valeur seule, puis d'autres compléments.
+  static final RegExp _intervalleApresMot = RegExp(
+    '$_h*($_valeurComplement(?:$_entreComplements$_complement)*)'
+    '$_entreComplements',
+    unicode: true,
+  );
+
+  static final RegExp _finitParMotComplement =
+      RegExp('(?<![\\p{L}\\p{M}])$_motComplement\$', unicode: true);
+
+  /// Au-delà, ce n'est plus un complément d'adresse ; borne aussi le coût.
+  static const _intervalleMax = 80;
+
+  /// Ajoute une adresse sur les compléments écrits entre deux morceaux déjà
+  /// reconnus (« …, appartement 14, 70000 Vesoul », P2-1004). Règle qui
+  /// n'ajoute que des entités : les deux voisines sont inchangées. Sans
+  /// adresse des deux côtés, rien : « Appartement 14 : fuite d'eau » reste
+  /// lisible. [entites] est triée par début.
+  static List<DetectedEntity> _avecComplements(
+      String text, List<DetectedEntity> entites) {
+    if (entites.length < 2) return entites;
+    final sortie = <DetectedEntity>[entites.first];
+    var fin = entites.first.end;
+    for (var i = 1; i < entites.length; i++) {
+      final suivante = entites[i];
+      if (suivante.start > fin && suivante.start - fin <= _intervalleMax) {
+        final intervalle = text.substring(fin, suivante.start);
+        var m = _intervalleDeComplements.matchAsPrefix(intervalle);
+        if ((m == null || m.end != intervalle.length) &&
+            _finitParMotComplement
+                .hasMatch(text.substring(fin > 16 ? fin - 16 : 0, fin))) {
+          m = _intervalleApresMot.matchAsPrefix(intervalle);
+        }
+        if (m != null && m.end == intervalle.length) {
+          final complement = m.group(1)!;
+          final debut = fin + intervalle.indexOf(complement);
+          sortie.add(DetectedEntity(
+            type: EntityType.adresse,
+            start: debut,
+            end: debut + complement.length,
+            value: complement,
+            confidence: 0.55,
+          ));
+        }
+      }
+      sortie.add(suivante);
+      if (suivante.end > fin) fin = suivante.end;
+    }
+    return sortie;
   }
 
   static final RegExp _motAvecCapitale =
@@ -1873,6 +1966,44 @@ final class AdresseDetector implements EntityDetector {
     'néant', 'aucun', 'aucune', 'non', 'ras', 'inconnu', 'inconnue', 'nc', //
   };
 
+  /// Rubrique restée sans lieu (P2-1020), lue à la place du nom. Des
+  /// expressions entières : « Sans Souci » ou « Le Pas » nomment des lieux.
+  static final RegExp _rubriqueSansLieu = RegExp(
+    r'(?:sans[ \t]+(?:objet|adresse)|idem|voir|[àa][ \t]+(?:pr[ée]ciser|'
+    r'compl[ée]ter|renseigner|v[ée]rifier)|ne[ \t]+sai[st][ \t]+pas|'
+    r'(?:pas|non)[ \t]+renseign[ée]e?|n[ée]e?)(?![\wÀ-ÿ-])',
+    caseSensitive: false,
+  );
+
+  /// Étiquette de formulaire, jour ou mois (P2-1020) : un lieu seulement si un
+  /// autre mot à majuscule le complète (« Mars Fontaine »). « Code » couvre
+  /// « Code postal ».
+  /// Sensible à la casse : la garde « pas de majuscule derrière » doit l'être.
+  static final RegExp _etiquetteOuDate = RegExp(
+    '(?:${[
+      'commune', 'code', 'tel', 'tél', 'telephone', 'téléphone', 'nom', //
+      'prenom', 'prénom', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi',
+      'samedi', 'dimanche', 'janvier', 'fevrier', 'février', 'mars', 'avril',
+      'mai', 'juin', 'juillet', 'aout', 'août', 'septembre', 'octobre',
+      'novembre', 'decembre', 'décembre',
+    ].map(_ci).join('|')})'
+    '(?![\\wÀ-ÿ-])(?!$_h+(?:(?:la|le|les|sur|en|de|du|des)$_h+)*[A-ZÀ-ÖØ-ÞŒ])',
+  );
+
+  /// Article entre le mot-clé et le nom : « Le Mai » est un nom de lieu.
+  static final RegExp _articleDevantNom = RegExp(
+    r"(?:(?<![\wÀ-ÿ])(?:de|du|des|la|le|les|aux|au)[ \t\u00A0\u202F]+|[dl]['’])$",
+    caseSensitive: false,
+  );
+
+  /// Vrai si le mot lu comme nom de lieu (à [debut]) est une rubrique vide, une
+  /// étiquette, un jour ou un mois.
+  static bool _sansNomDeLieu(String text, int debut) =>
+      !_articleDevantNom
+          .hasMatch(text.substring(debut > 8 ? debut - 8 : 0, debut)) &&
+      (_rubriqueSansLieu.matchAsPrefix(text, debut) != null ||
+          _etiquetteOuDate.matchAsPrefix(text, debut) != null);
+
   /// Ancre devant, sur la même ligne : une étiquette ou un verbe d'adresse.
   static final RegExp _ancreDevant = RegExp(
     r'(?<![\wÀ-ÿ])(?:adresse|domicile|domicili[ée]e?|habite|habitant|'
@@ -1881,10 +2012,18 @@ final class AdresseDetector implements EntityDetector {
   );
 
   /// Ancre derrière : un code postal suivi d'un nom, ou une voie numérotée.
+  /// Un type de [_voiesAAutreSens] n'ancre que devant un nom à majuscule
+  /// (P2-1020 : « 1 place restante », « 2 cours de gym »).
   static final RegExp _ancreDerriere = RegExp(
     '(?<![0-9])(?:\\d{5}$_h+[A-ZÀ-ÖØ-ÞŒ]|'
-    '\\d{1,4}$_h*(?:,$_h*)?'
-    '(?:${_voiesSansCodePostal.map(_ci).join('|')})\\.?$_h)',
+    '\\d{1,4}$_h*(?:,$_h*)?(?:'
+    '(?:${_voiesSansCodePostal.where((v) => !_voiesAAutreSens.contains(v)).map(_ci).join('|')})'
+    '\\.?$_h|'
+    '(?:${_voiesAAutreSens.map(_ci).join('|')})$_h+'
+    "(?:(?:(?:(?:de|du|des|la|le|les)$_h+|[dDlL]['’]))*[A-ZÀ-ÖØ-ÞŒ]|"
+    // Nom en minuscules derrière un article défini (« 4 place de l’église »,
+    // « 8 cours de la gare ») ; « 2 cours de gym » n'en a pas.
+    "(?:de$_h+(?:la$_h|l['’])|du$_h|des$_h|aux?$_h|à$_h))))",
   );
 
   static final RegExp _residence =
@@ -1929,7 +2068,14 @@ final class AdresseDetector implements EntityDetector {
 
     for (final m in _lieuDitOuBatiment.allMatches(text)) {
       final nom = m.namedGroup('nom');
-      if (nom != null && _rubriqueVide.contains(nom.toLowerCase())) continue;
+      if (nom != null) {
+        // Seul le groupe `nom` peut suivre le mot-clé à cet endroit.
+        final debutNom = m.start + m.group(0)!.indexOf(nom);
+        if (_rubriqueVide.contains(nom.toLowerCase()) ||
+            _sansNomDeLieu(text, debutNom)) {
+          continue;
+        }
+      }
       if (pris(m.start, m.end) ||
           !_ancre(text, m.start, m.end, lieu: nom != null)) {
         continue;

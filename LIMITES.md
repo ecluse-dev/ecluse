@@ -462,6 +462,20 @@ une coupure au milieu d'un groupe ne l'est pas.
 
 ## 2. Identifiants non couverts
 
+- **Cartes bancaires** (P2-1007). Masqué : un numéro de 13 à 19 chiffres,
+  collé ou en groupes (espaces, tirets), à préfixe d'un réseau connu et clé de
+  Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »
+  (avertissement « à vérifier ») ; la date d'expiration et le cryptogramme qui
+  suivent une carte masquée, à 90 caractères au plus. **Restent en clair** : un
+  numéro coupé par une fin de ligne, écrit avec des points ou des barres, ou
+  dicté ; un réseau non listé ; un numéro à clé fausse sans libellé ; un
+  numéro sans libellé précédé d'un autre nombre et d'un blanc (pris pour la
+  fin d'une suite) ; quatorze chiffres collés commençant par 3 qui ont la
+  forme d'un SIRET (environ une carte Diners sur mille) ; une date
+  d'expiration placée avant le numéro. **Masqués à tort** : un long numéro qui
+  réunit par hasard préfixe et clé (34 sur 2 000 numéros de commande, de colis
+  ou de compteur tirés au hasard) ; un SIRET dont le numéro d'établissement ne
+  commence pas par « 00 » et qui a le préfixe d'une carte Diners.
 - **BIC** : non détecté (seul l'IBAN l'est).
 - **IBAN hors espace SEPA** (Maroc, Algérie, Tunisie, Royaume-Uni hors SEPA…) :
   non détecté. Les IBAN de 38 pays (DE, BE, ES, CH, GB…) le sont depuis P2-62, avec
@@ -475,9 +489,9 @@ une coupure au milieu d'un groupe ne l'est pas.
   Anthropic, OpenAI), les blocs PEM de clé privée, le
   `utilisateur:motdepasse` des chaînes de connexion, et les mots de passe et
   codes écrits derrière leur libellé (ci-dessous). **Non détectés** : un
-  mot de passe écrit sans libellé, la clé secrète AWS seule (40 caractères
-  sans préfixe), les clés Stripe de test, tout jeton propriétaire sans
-  préfixe connu, et tout ce que seule l'entropie révélerait (pas de détection
+  mot de passe écrit sans libellé ; sans préfixe **ni libellé** (ci-dessous),
+  la clé secrète AWS, les clés Stripe de test, tout jeton propriétaire ;
+  et tout ce que seule l'entropie révélerait (pas de détection
   par entropie : hachages, UUID et identifiants de commit auraient le même
   aspect). Les préfixes viennent de sources secondaires et évoluent
   (OpenAI, GitHub) : la liste exige un entretien. Un PEM dont les sauts de
@@ -526,6 +540,24 @@ une coupure au milieu d'un groupe ne l'est pas.
   noms le lit, sans avertissement de secret. **Masqués à tort** : une phrase derrière « : » qui ne
   commence pas par un mot écarté (« Clé wifi : réservée au personnel » masque
   « réservée ») : 8 phrases sur 200 écrites à l'aveugle, sans aucune valeur.
+  **Clés et jetons derrière un libellé** (P2-1014). Libellés, liste fermée :
+  « api_key » (et « api-key », « apiKey », « API key »), « clé API »,
+  « token », « jeton », « secret », « bearer », y compris dans un nom de
+  variable ou de champ (`access_token`, `clientSecret`,
+  `AWS_SECRET_ACCESS_KEY`), en JSON, en XML et en paramètre d'adresse. La
+  valeur compte au moins 16 caractères, avec une lettre **et** un chiffre.
+  **Restent en clair** : une valeur plus courte, faite seulement de lettres ou
+  seulement de chiffres ; un autre libellé (« key », « clé », « credential »,
+  « tokens » au pluriel, un nom de champ non listé) ; une valeur à la ligne
+  suivante ou sous son libellé dans un tableau ; la suite d'une valeur coupée
+  par un blanc, une fin de ligne, « " », « < » ou « » », et au-delà de
+  4 096 caractères. Une donnée personnelle écrite comme valeur (courriel,
+  IBAN, NIR derrière `token=`) devient un secret : masquée, mais **non
+  restaurée** par défaut. **Masqués
+  à tort** : ce qui suit le libellé et a cette forme sans être une clé, par
+  exemple une expression de code (`config.oauth2.getToken()`), un chemin de
+  fichier ou une référence à tirets (« clé API documentation-2026-finale »). En mode strict
+  (`refuseSecrets`), ces textes sont refusés.
 - **ADELI.** `AdeliDetector` n'émet qu'avec le mot « ADELI » à moins de
   30 caractères avant le nombre, sans point ni chiffre entre les deux. Avec
   ce mot : clé Luhn valide → confiance 0,95 ; clé invalide ou numéro corse
@@ -2895,6 +2927,18 @@ octets ≤ 255. Tests d'abord (22 rouges) ; 14 contre-exemples intacts ; banc in
 étiquette (une suite de chiffres isolée), SIREN/SIRET (entreprise, hors personne), numéro d'étiquette en minuscules
 sans « n° ». **À arbitrer par le mainteneur** : le choix d'un type dédié (plutôt que des types par catégorie) et le
 libellé du jeton ; retour arrière : retirer `IdentifiantDetector` de `Ecluse.defaultDetectors`.
+
+**Adresses IP sans libellé, IPv6, coordonnées GPS (P2-1012, décision 271).** Ceci remplace, pour l'IP, l'exigence de
+l'étiquette écrite ci-dessus. Sont masquées (type `reseau`, sans étiquette) : une IPv4 à quatre octets valides ; une
+IPv6 complète ou abrégée (« :: ») ; un couple latitude, longitude à quatre décimales ou plus, séparé par « , », « ; »,
+« / », « | » ou des points cardinaux, ou écrit avec les clés `lat` / `lon` / `lng`.
+**Restent en clair** : une IPv4 de quatre nombres d'un seul chiffre (« 8.8.8.8 », prise pour une numérotation) ;
+« ::1 » ; une IPv6 sans aucun chiffre ; une IPv4 collée derrière une lettre (« v10.0.0.12 ») ou derrière un mot de
+version ou de rubrique ; des coordonnées à trois décimales ou moins, en degrés-minutes-secondes, ou séparées par le
+seul espace ou la seule tabulation sans point cardinal ; une latitude seule.
+**Masqué à tort, par choix** : un numéro de version à quatre nombres qu'aucun mot n'annonce (« Le pilote 27.21.14.7 est
+prêt ») ; deux mesures à quatre décimales séparées par une virgule (taux de change, par exemple). Un devant-mot
+(« version », « article »…) laisse aussi en clair une adresse IP écrite juste après, sans « IP » devant.
 
 **Coût d'un mot composé très long (P2-58).** Défaut **introduit par P2-53** (« nom devant `<adresse>` a écrit »),
 trouvé en mesurant P2-57 : un mot en majuscule initiale fait de segments reliés par des tirets (« Aa-Aa-Aa-… »,
