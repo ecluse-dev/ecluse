@@ -10,6 +10,7 @@ import 'server.dart'
     show
         hoteAutorise,
         maxCaracteresTexte,
+        messageTableauAmbigu,
         messageTexteTropLong,
         origineAutorisee,
         readBoundedBody;
@@ -635,6 +636,12 @@ Handler buildSasHandler({SasStore? store}) {
         // l'ouverture de la session : aucune table créée, changée ni effacée.
         stdout.writeln('Écluse sas : trop de nombres dictés, prompt refusé.');
         return Response(413, body: TexteTropLourdException.message);
+      } on TableauAmbiguException {
+        // Refus explicite, même motif et même code que la démo (P2-966,
+        // P2-975). L'exception n'est ni recopiée ni lue, et elle est levée
+        // avant l'ouverture de la session.
+        stdout.writeln('Écluse sas : tableau de noms ambigu, prompt refusé.');
+        return Response(422, body: messageTableauAmbigu);
       } catch (_) {
         stdout.writeln('Écluse sas : échec du masquage, prompt refusé.');
         return Response.internalServerError(body: 'Échec du masquage.');

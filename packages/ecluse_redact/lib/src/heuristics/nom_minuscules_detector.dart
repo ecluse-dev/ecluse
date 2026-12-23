@@ -70,6 +70,9 @@ final class NomMinusculesDetector implements EntityDetector {
     final mots = [
       for (final m in _mot.allMatches(value.toLowerCase())) m.group(0)!
     ];
+    // L'union de deux lectures peut laisser un fragment sans aucun mot (« 24 »
+    // dans une cellule « Paul 24 ») : il n'établit rien.
+    if (mots.isEmpty) return null;
     String? candidat;
     if (confidence == 0.7) {
       // Mention précédée d'une civilité de genre (comprise dans la mention,

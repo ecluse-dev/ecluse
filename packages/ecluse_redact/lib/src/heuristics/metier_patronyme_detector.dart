@@ -268,21 +268,53 @@ final class MetierPatronymeDetector implements EntityDetector {
     return _estUnNom(mot) ? m.end : null;
   }
 
+  /// « œ » et « Œ » sont hors de la classe de lettres de [_mot] : « Lebœuf »
+  /// était coupé après « Leb » et « Œuvrard » jamais lu (P2-972). Le texte est
+  /// RELU avec « é » et « É » à leur place (mêmes positions), comme pour les
+  /// établissements (P2-942), et les deux lectures sont **unies** : élargir la
+  /// classe changerait le verdict des filtres et pourrait démasquer.
   @override
   List<DetectedEntity> detect(String text) {
-    if (casseDuTexte(text) == CasseTexte.capitales) return const [];
-    final noms = <DetectedEntity>[];
-    for (final m in _apresMetier.allMatches(text)) {
-      final fin = _finDuNom(text, m);
-      if (fin == null) continue;
-      final debut = m.end - m.group(1)!.length;
-      noms.add(DetectedEntity(
+    final lus = _lecture(text, text);
+    if (!text.contains('œ') && !text.contains('Œ')) return lus;
+    final relus =
+        _lecture(text.replaceAll('œ', 'é').replaceAll('Œ', 'É'), text);
+    return _union(text, [...lus, ...relus]);
+  }
+
+  /// Réunit les empans qui se chevauchent : laissés tels quels, le patronyme
+  /// tronqué et le patronyme entier donneraient deux jetons pour un nom.
+  static List<DetectedEntity> _union(
+      String text, List<DetectedEntity> entites) {
+    entites.sort((a, b) => a.start - b.start);
+    final unies = <DetectedEntity>[];
+    for (final e in entites) {
+      if (unies.isEmpty || e.start >= unies.last.end) {
+        unies.add(e);
+      } else if (e.end > unies.last.end) {
+        unies.last = _nom(text, unies.last.start, e.end);
+      }
+    }
+    return unies;
+  }
+
+  static DetectedEntity _nom(String text, int debut, int fin) => DetectedEntity(
         type: EntityType.nom,
         start: debut,
         end: fin,
         value: text.substring(debut, fin),
         confidence: 0.6,
-      ));
+      );
+
+  /// Les noms lus dans [text] ; les valeurs sont prises dans [origine], de même
+  /// longueur.
+  static List<DetectedEntity> _lecture(String text, String origine) {
+    if (casseDuTexte(text) == CasseTexte.capitales) return const [];
+    final noms = <DetectedEntity>[];
+    for (final m in _apresMetier.allMatches(text)) {
+      final fin = _finDuNom(text, m);
+      if (fin == null) continue;
+      noms.add(_nom(origine, m.end - m.group(1)!.length, fin));
     }
     return noms;
   }
