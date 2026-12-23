@@ -302,6 +302,70 @@ test('Write : un « [NOM_1] » littéral lu puis réécrit via [LITTERAL_1] n\'e
   expect(received[1]).toMatchObject({ content: 'Exemple : [NOM_1]' })
 })
 
+// Jetons déformés par le modèle. Le moteur seul sait lesquels se restaurent :
+// le mod les lui envoie tous. Faux moteur au contrat de `/v1/restore` : il
+// restaure les formes tolérées de `[NOM_1]` et signale `signales`.
+const moteurDeformes = (signales) => ($, e) => {
+  const { text } = JSON.parse(e.init.body)
+  if (e.url.endsWith('/v1/redact')) return ok({ text: text.split('Jean Dupont').join('[NOM_1]'), entities: 0 })
+  return ok({ text: text.replace(/\\\[NOM_1\\\]|\[\s*nom[_ ]1\s*\]/gi, 'Jean Dupont'), nonRestaures: signales })
+}
+
+for (const forme of ['\\[NOM_1\\]', '[nom_1]', '[ NOM_1 ]', '[NOM 1]']) {
+  test('Write : ' + forme + ' (déformé mais restaurable) est restauré', async ($, on) => {
+    engine(on, moteurDeformes([]))
+    const received: unknown[] = []
+    on('tool.call', ($, e) => {
+      received.push(e)
+      return { result: { filePath: e.file_path } }
+    })
+    const out = await $.tool.call({ tool: 'Write', file_path: 'C:/plannings/equipe.md', content: 'Garde : ' + forme })
+    expect(out.deny).toBeUndefined()
+    expect(received[0]).toMatchObject({ content: 'Garde : Jean Dupont' })
+  })
+}
+
+for (const forme of ['[NOM-1]', '[NOM_1', 'NOM_1', '[NOM_1.2.2]', '[nom-1]']) {
+  for (const appel of [
+    { tool: 'Write', file_path: 'C:/plannings/equipe.md', content: 'Garde : ' + forme },
+    { tool: 'MultiEdit', file_path: 'C:/plannings/equipe.md', edits: [{ old_string: 'Garde : Paul', new_string: 'Garde : ' + forme }] },
+  ]) {
+    test(appel.tool + ' : ' + forme + ' (déformé, non restaurable) fait refuser l\'écriture', async ($, on) => {
+      const signale = ($, e) => {
+        const vu = JSON.parse(e.init.body).text.includes(forme)
+        return moteurDeformes(vu ? [{ type: 'NOM', numero: '1' }] : [])($, e)
+      }
+      engine(on, signale)
+      const received: unknown[] = []
+      on('tool.call', ($, e) => {
+        received.push(e)
+        return { result: { filePath: e.file_path } }
+      })
+      const out = await $.tool.call(appel)
+      expect(received).toEqual([])
+      expect(out.deny).toMatch(/non restauré/)
+      expect(out.deny).not.toContain('NOM')
+    })
+  }
+}
+
+test('Write : du code « [idx_1] » signalé par le moteur n\'est pas un jeton, pas de refus', async ($, on) => {
+  engine(on, moteurDeformes([{ type: 'idx', numero: '1' }]))
+  const received: unknown[] = []
+  on('tool.call', ($, e) => {
+    received.push(e)
+    return { result: { filePath: e.file_path } }
+  })
+  const out = await $.tool.call({ tool: 'Write', file_path: 'C:/src/a.py', content: 'x = t[idx_1]' })
+  expect(out.deny).toBeUndefined()
+  expect(received).toHaveLength(1)
+})
+
+test('affichage : un jeton déformé mais restaurable est restauré', async ($, on) => {
+  engine(on, moteurDeformes([]))
+  expect(await afficheReponse($, on, 'Le dossier de \\[NOM_1\\] (déformé).')).toBe('Le dossier de Jean Dupont (déformé).')
+})
+
 test('WebFetch : les jetons ne sont JAMAIS restaurés vers l\'extérieur', async ($, on) => {
   engine(on, fakeEngine)
   const received: unknown[] = []

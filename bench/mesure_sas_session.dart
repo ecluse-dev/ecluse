@@ -56,13 +56,27 @@ Future<(List<Map<String, Object>>, bool)> _masque(
   final masque = (await store.redact(id, texte)).text;
   final session = store.existing(id)!;
   final mentions = <Map<String, Object>>[];
-  var origine = 0;
+  final jetons = _jeton.allMatches(masque).toList();
+  // Un jeton non restaurable (secret) ne dit pas la longueur de son passage :
+  // elle est retrouvée en alignant le texte masqué sur le texte d'origine.
+  final motif = StringBuffer('^');
   var fin = 0;
-  for (final m in _jeton.allMatches(masque)) {
+  for (final m in jetons) {
+    final (valeur, non) = session.restore(m[0]!);
+    motif
+      ..write(RegExp.escape(masque.substring(fin, m.start)))
+      ..write(non.isEmpty ? '(${RegExp.escape(valeur)})' : r'([\s\S]+?)');
+    fin = m.end;
+  }
+  motif.write('${RegExp.escape(masque.substring(fin))}\$');
+  final alignement = RegExp(motif.toString()).firstMatch(texte);
+  if (alignement == null) throw StateError('Texte masqué non alignable.');
+  var origine = 0;
+  fin = 0;
+  for (final (i, m) in jetons.indexed) {
     origine += m.start - fin;
     fin = m.end;
-    final valeur = session.restore(m[0]!).$1;
-    if (valeur == m[0]) continue; // jeton inconnu : texte tel quel
+    final valeur = alignement[i + 1]!;
     final libelle = m[1]!;
     if (libelle != 'LITTERAL') {
       mentions.add({
@@ -109,6 +123,11 @@ const _fauxAmis = [
   'aurore', 'victoire', 'violette', 'capucine', 'constance', 'noël',
 ];
 
+/// [mot] entier : ni « clairement » pour « claire », ni « rosée » pour « rose »
+/// (`\b` ne connaît pas les lettres accentuées).
+RegExp _motEntier(String mot) =>
+    RegExp('(?<![\\p{L}\\p{N}])$mot(?![\\p{L}\\p{N}])', unicode: true);
+
 String _capitale(String mot) => mot[0].toUpperCase() + mot.substring(1);
 
 Future<void> _prenoms(String entree) async {
@@ -122,7 +141,7 @@ Future<void> _prenoms(String entree) async {
     final texte = (jsonDecode(ligne) as Map<String, dynamic>)['text'] as String;
     final presents = [
       for (final w in _fauxAmis)
-        if (RegExp('\\b$w', unicode: true).hasMatch(texte)) w,
+        if (_motEntier(w).hasMatch(texte)) w,
     ];
     if (presents.isEmpty) continue;
     documents++;
@@ -135,10 +154,7 @@ Future<void> _prenoms(String entree) async {
       var cible = variante ?? texte;
       if (capitales) {
         for (final w in presents) {
-          cible = cible.replaceAll(
-            RegExp('\\b$w', unicode: true),
-            _capitale(w),
-          );
+          cible = cible.replaceAll(_motEntier(w), _capitale(w));
         }
       }
       final (mentions, _) = await _masque(store, id, cible);

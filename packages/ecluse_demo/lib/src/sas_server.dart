@@ -149,7 +149,9 @@ final class SasSession {
   /// « Durand », « Lefèvre »). Chaque mot est validé **seul** par
   /// `PatronymesConnus` : un mot refusé (sigle clinique « EVA », mot d'une
   /// lettre) est écarté sans bloquer les autres ni la session, et sa valeur
-  /// n'est écrite nulle part.
+  /// n'est écrite nulle part. La ponctuation collée est retirée (« Quenelec,
+  /// Odette », « (née Quenelec) ») et un nom de fichier est découpé
+  /// ([_motsDeFichier]).
   ///
   /// Seule une mention **complète** est retenue, comme le patronyme établi
   /// d'un `Dossier` (P2-14) : civilité ou titre dans la valeur, deux mots de
@@ -160,8 +162,10 @@ final class SasSession {
   /// être un faux positif du détecteur (« Contact » en tête de ligne) : le
   /// retenir le masquerait dans toute la session.
   void _retiensPatronymes(String valeur, String avant) {
-    final mots = _normalise(valeur).split(RegExp(r'\s+'))
-      ..removeWhere((m) => m.isEmpty);
+    final mots = [
+      for (final m in _normalise(valeur).split(RegExp(r'\s+')))
+        ..._motsDeFichier(_sansPonctuation(m)),
+    ]..removeWhere((m) => m.isEmpty);
     final noms = <String>[];
     for (final m in mots) {
       if (_estCiviliteOuTitre(m) ||
@@ -172,7 +176,8 @@ final class SasSession {
       final elision = _particuleElidee.firstMatch(m);
       noms.add(elision == null ? m : m.substring(elision.end));
     }
-    final precedent = _motPrecedent.firstMatch(_normalise(avant))?.group(1);
+    final mot = _motPrecedent.firstMatch(_normalise(avant))?.group(1);
+    final precedent = mot == null ? null : _sansPonctuation(mot);
     final complete = noms.length >= 2 ||
         mots.any(_estCiviliteOuTitre) ||
         (precedent != null &&
@@ -182,7 +187,11 @@ final class SasSession {
     if (!complete) return;
     for (final mot in noms) {
       for (final candidat in {mot, ...mot.split('-')}) {
-        if (candidat.isEmpty || _patronymes.contains(candidat)) continue;
+        if (candidat.isEmpty ||
+            _particules.contains(candidat.toLowerCase()) ||
+            _patronymes.contains(candidat)) {
+          continue;
+        }
         try {
           PatronymesConnus([candidat]);
           _patronymes.add(candidat);
@@ -230,10 +239,15 @@ final class SasSession {
       // `Dossier`, la variante naît dans le même texte que sa base). Sans elle,
       // refus : jamais de renumérotation au hasard.
       final baseLocale = '[${label}_${match.group(2)}]';
-      final baseSession = sessionTokenByLocal[baseLocale];
-      if (baseSession == null) {
+      final jetonDeBase = sessionTokenByLocal[baseLocale];
+      if (jetonDeBase == null) {
         throw StateError('Variante de jeton sans base.');
       }
+      // La base locale peut être elle-même une variante de session (« QUENELEC
+      // et Quenelec » après « M. Quenelec, QUENELEC ») : on remonte à sa racine.
+      // `[NOM_1.2.2]` ne serait reconnu ni par la restauration ni par le mod.
+      final racine = _tokenPattern.matchAsPrefix(jetonDeBase)!;
+      final baseSession = '[${racine.group(1)}_${racine.group(2)}]';
       sessionTokenByLocal[jeton] = _tokenByIdentity.putIfAbsent(identity, () {
         final j = (_variantesParBase[baseSession] ?? 1) + 1;
         _variantesParBase[baseSession] = j;
@@ -257,12 +271,69 @@ final class SasSession {
   /// traduits : P2-192). Type et numéro seulement, jamais de valeur.
   (String, List<JetonNonRestaure>) restore(String text) {
     lastUse = _maintenant();
-    return Ecluse.restoreAvecRapport(
-      text,
-      TableDeCorrespondance.depuis(_valueByToken),
-    );
+    return _restaure(text, _valueByToken);
   }
 }
+
+/// Restaure [text] avec [table] et rend les jetons à signaler : ceux du rapport
+/// du moteur, plus les jetons **déformés** que ce rapport ne voit pas
+/// (`[nom-1]`, `[NOM 99]`, `[NOM_1.2.2]`, `NOM\_1`). Sans eux, le mod écrirait
+/// un jeton sur le disque sans rien signaler. Le libellé d'un type connu est
+/// rendu dans sa forme émise (`nom` → `NOM`) : le mod distingue ainsi un jeton
+/// d'un indice de code (`[idx_1]`), que le moteur signale aussi.
+///
+/// La recherche se fait sur le texte **avant** restauration, où chaque jeton
+/// restaurable est effacé : une valeur ou un littéral de forme jeton rendu par
+/// `[LITTERAL_n]` n'est jamais signalé.
+(String, List<JetonNonRestaure>) _restaure(
+    String text, Map<String, String> table) {
+  final (restaure, rapport) =
+      Ecluse.restoreAvecRapport(text, TableDeCorrespondance.depuis(table));
+  final squelette = Ecluse.restoreAvecRapport(text,
+      TableDeCorrespondance.depuis({for (final j in table.keys) j: '[]'})).$1;
+  final vide = TableDeCorrespondance.depuis(const {});
+  return (
+    restaure,
+    [
+      for (final j in rapport)
+        JetonNonRestaure(_libelleEmis(j.type) ?? j.type, j.numero,
+            parRepli: j.parRepli),
+      for (final motif in [_jetonDeforme, _jetonEchappeSansCrochets])
+        for (final m in motif.allMatches(squelette))
+          if (Ecluse.restoreAvecRapport(m[0]!, vide).$2.isEmpty)
+            JetonNonRestaure(_libelleEmis(m[1]!)!, m[2]!),
+    ],
+  );
+}
+
+/// Libellés des jetons émis : ceux des types, et celui des littéraux protégés.
+final _libelles = [
+  for (final t in EntityType.values) entityTypeLabel(t),
+  'LITTERAL',
+];
+
+String _cleDeLibelle(String s) =>
+    s.toUpperCase().replaceAll(RegExp(r'[\s_\\]'), '');
+
+final _libelleParCle = {for (final l in _libelles) _cleDeLibelle(l): l};
+
+/// Libellé émis que [vu] déforme (casse, blancs, échappement), ou `null`.
+String? _libelleEmis(String vu) => _libelleParCle[_cleDeLibelle(vu)];
+
+/// Jeton entre crochets d'un libellé connu, séparateur et casse quelconques.
+final _jetonDeforme = RegExp(
+  '\\\\?\\[\\s*(${_libelles.map((l) => l.replaceAll('_', r'[\s_\\]*')).join('|')})'
+  r'[\s_\\:#–—-]*([0-9]+(?:\.[0-9]+)*)\s*\\?\]',
+  caseSensitive: false,
+);
+
+/// `NOM\_1` : crochets perdus, soulignement échappé (Markdown). En capitales
+/// seulement, comme le signalement du moteur : sans crochets, `nom_1` est un
+/// nom de variable ordinaire.
+final _jetonEchappeSansCrochets = RegExp(
+  '(?<![\\[\\w])(${_libelles.join('|')})'
+  r'\\_([0-9]+(?:\.[0-9]+)*)(?!\w)',
+);
 
 /// Civilité de genre ou titre professionnel des listes de `NameDetector`,
 /// quelle que soit la casse : le mot tel quel, puis avec une seule majuscule
@@ -283,8 +354,30 @@ String _normalise(String s) =>
 /// Particule élidée collée à un nom : « d'Artigues », « L'Hermitte ».
 final _particuleElidee = RegExp(r"^[dDlL]'(?=\p{Lu})", unicode: true);
 
-/// Dernier mot avant l'entité, sur la même ligne.
-final _motPrecedent = RegExp(r'(\S+)[ \t ]+$');
+/// Dernier mot avant l'entité, sur la même ligne (espaces insécables compris,
+/// U+00A0 et U+202F).
+final _motPrecedent = RegExp(r'(\S+)[^\S\r\n]+$');
+
+final _ponctuationCollee =
+    RegExp(r'^[^\p{L}\p{N}]+|[^\p{L}\p{N}.]+$', unicode: true);
+
+/// [mot] sans la ponctuation collée (« Quenelec, », « (née », « « Dr »). Le
+/// point final reste : il distingue une initiale (« K. ») et « ép. ».
+String _sansPonctuation(String mot) => mot.replaceAll(_ponctuationCollee, '');
+
+/// Séparateurs de mots d'un nom de fichier : `_`, et `.` devant une majuscule.
+final _separateurDeFichier = RegExp(r'_|\.(?=\p{Lu})', unicode: true);
+
+/// Mots de [mot] s'il a la forme d'un nom de fichier (« Bilan_Pierre_Dupont »),
+/// sinon [mot] seul. Les mots de document **en tête** (« Bilan », « Rendu »)
+/// sont écartés : retenus, ils seraient masqués dans toute la session.
+/// Ailleurs ils restent : « Pierre_Petit » nomme peut-être M. Petit.
+Iterable<String> _motsDeFichier(String mot) {
+  final mots = mot.split(_separateurDeFichier);
+  return mots.length == 1
+      ? mots
+      : mots.skipWhile((m) => m.isEmpty || NameDetector.estMotDeFichier(m));
+}
 
 final _majusculeInitiale = RegExp(r'^\p{Lu}', unicode: true);
 
@@ -292,10 +385,13 @@ final _majusculeInitiale = RegExp(r'^\p{Lu}', unicode: true);
 /// Kowalski ». Comparés en minuscules.
 const _marqueursDeNaissance = {'né', 'née', 'épouse', 'ép.', 'veuve'};
 
-/// Particules, jamais retenues comme patronymes. Comparées en minuscules.
+/// Particules, jamais retenues comme patronymes : celles que `NameDetector`
+/// reconnaît dans un nom (« Dos Santos », « El Mansouri »). Comparées en
+/// minuscules.
 const _particules = {
   'de', 'du', 'des', 'd\'', 'le', 'la', 'les', 'l\'', 'van', 'von', 'der', //
-  'den', 'di', 'da', 'del', 'della',
+  'den', 'di', 'da', 'del', 'della', 'das', 'do', 'dos', 'el', 'al', 'ben', //
+  'bin', 'bint', 'ibn', 'ter', 'ten', 'zu', 'af',
 };
 
 /// Numérotation d'une session : dernier numéro attribué par libellé de jeton,
@@ -470,9 +566,9 @@ const int maxSasBodyBytes = 8 << 20;
 ///
 /// - `POST /v1/redact`  `{session, text}` → `{text, entities}`
 /// - `POST /v1/restore` `{session, text}` → `{text, nonRestaures}`, où
-///   `nonRestaures` liste `{type, numero}` des jetons de forme connue restés
-///   dans le texte (P2-192) ; le champ `text` est inchangé pour les clients
-///   existants.
+///   `nonRestaures` liste `{type, numero}` des jetons de forme connue ou
+///   déformés restés dans le texte (P2-192) ; le champ `text` est inchangé
+///   pour les clients existants.
 ///
 /// Toute anomalie renvoie un code d'erreur HTTP : le mod bloque alors
 /// l'envoi du prompt. La table de correspondance ne sort jamais du
@@ -548,10 +644,8 @@ Handler buildSasHandler({SasStore? store}) {
     final known = sessions.existing(session);
     // Session inconnue : rien n'est restauré, et tout jeton de forme connue
     // du texte est signalé comme tel.
-    final (restaure, nonRestaures) = known == null
-        ? Ecluse.restoreAvecRapport(
-            text, TableDeCorrespondance.depuis(const {}))
-        : known.restore(text);
+    final (restaure, nonRestaures) =
+        known == null ? _restaure(text, const {}) : known.restore(text);
     // Compteurs seulement : ni texte, ni type, ni numéro dans la sortie.
     stdout.writeln('Écluse sas : réponse restaurée '
         '(${nonRestaures.length} jeton(s) non restauré(s)).');

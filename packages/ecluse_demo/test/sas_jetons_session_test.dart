@@ -138,16 +138,31 @@ void main() {
     });
 
     test(
-        'limite documentée : un nom seul derrière un libellé (« Nom : ») '
-        'n\'est pas détecté, donc rien n\'est retenu', () async {
-      // L'étiquette seule est ambiguë (« Nom : Aspirine », LIMITES.md, P2-36) :
-      // le moteur laisse ce nom en clair dès le premier texte, et la session
-      // n'a aucune valeur à retenir. Ce test casse si le détecteur change.
-      for (final libelle in ['Nom', 'Patient', 'Résident', 'Salarié']) {
-        final id = 'l-$libelle';
-        expect((await store.redact(id, '$libelle : Kowalski')).text,
-            '$libelle : Kowalski');
-        expect((await store.redact(id, 'contact: Kowalski')).text,
+        'limite documentée : « Nom : Kowalski » seul sur sa ligne est masqué '
+        'mais non retenu', () async {
+      // Le détecteur masque le nom, mais l'étiquette n'en fait pas une mention
+      // complète : la session ne le retient pas, il repart ensuite en clair.
+      expect(
+          (await store.redact('s1', 'Nom : Kowalski')).text, 'Nom : [NOM_1]');
+      expect((await store.redact('s1', 'contact: Kowalski')).text,
+          'contact: Kowalski');
+    });
+
+    test(
+        'limite documentée : un nom seul derrière une autre étiquette n\'est '
+        'pas détecté, donc rien n\'est retenu', () async {
+      // L'étiquette est ambiguë (LIMITES.md, P2-36) : le moteur laisse ce nom
+      // en clair dès le premier texte, et la session n'a aucune valeur à
+      // retenir. Ce test casse si le détecteur change.
+      for (final (i, texte) in [
+        'Le Nom : Kowalski est là.',
+        'Nom : Kowalski est là.',
+        'Patient : Kowalski',
+        'Résident : Kowalski',
+        'Salarié : Kowalski',
+      ].indexed) {
+        expect((await store.redact('l$i', texte)).text, texte);
+        expect((await store.redact('l$i', 'contact: Kowalski')).text,
             'contact: Kowalski');
       }
     });
@@ -222,6 +237,169 @@ void main() {
           'contact: Kowalski');
     });
   });
+  group('variantes : un seul niveau, tout se restaure', () {
+    /// Masque [textes] à la suite dans une session : aucun jeton n'a plus d'un
+    /// niveau de variante, chaque texte se restaure à l'identique.
+    Future<List<String>> enchaine(List<String> textes) async {
+      final masques = <String>[];
+      for (final t in textes) {
+        final m = (await store.redact('s1', t)).text;
+        expect(RegExp(r'\.\d+\.').hasMatch(m), isFalse, reason: m);
+        expect(m.toLowerCase(), isNot(contains('quenelec')));
+        final (restaure, non) = store.existing('s1')!.restore(m);
+        expect(restaure, t);
+        expect(non, isEmpty);
+        masques.add(m);
+      }
+      // Les premiers textes restent restaurables après les suivants.
+      for (var i = 0; i < textes.length; i++) {
+        expect(store.existing('s1')!.restore(masques[i]).$1, textes[i]);
+      }
+      return masques;
+    }
+
+    test('« M. Quenelec, QUENELEC » puis « QUENELEC et Quenelec »', () async {
+      await enchaine(['M. Quenelec, QUENELEC', 'QUENELEC et Quenelec']);
+    });
+
+    test('une variante devenue base locale : numéro suivant de la même racine',
+        () async {
+      final masques = await enchaine([
+        'Mme Odette Quenelec arrive. Mme Quenelec part.',
+        'Mme Quenelec arrive. Odette Quenelec part.',
+        'Mme Quenelec arrive. Mme O. Quenelec part.',
+      ]);
+      expect(masques, [
+        '[NOM_1] arrive. [NOM_1.2] part.',
+        '[NOM_1.2] arrive. [NOM_1.3] part.',
+        '[NOM_1.2] arrive. [NOM_1.4] part.',
+      ]);
+    });
+  });
+
+  group('patronymes retenus malgré la mise en forme', () {
+    const suivant = 'contact: Quenelec';
+
+    test('témoin : seul dans une session neuve, ce nom n\'est pas détecté',
+        () async {
+      expect((await store.redact('t', suivant)).text, suivant);
+    });
+
+    for (final premier in [
+      'Quenelec, Odette.',
+      'De : Quenelec, Jean <j@example.fr>',
+      'Mme Martin (née Quenelec) arrive.',
+      'Avis (Dr Quenelec) reçu.',
+      'Avis « Dr Quenelec » reçu.',
+      'Dr\u202FQuenelec arrive.',
+      'Dr\u00A0Quenelec arrive.',
+      'Mme Martin née\u202FQuenelec arrive.',
+      'Mgr Quenelec arrive.',
+      'Abbé Quenelec arrive.',
+      'Fichier Bilan_Pierre_Quenelec.pdf',
+      'Fichier Bilan.Pierre.Quenelec.pdf',
+      'Fichier QUENELEC_Pierre.docx',
+      'Fichier Bilan_Mme_Quenelec.pdf',
+      'M. Pierre_Quenelec arrive.',
+    ]) {
+      test(premier.replaceAll('\u202F', '<202F>').replaceAll('\u00A0', '<A0>'),
+          () async {
+        await store.redact('s1', premier);
+        final m = (await store.redact('s1', suivant)).text;
+        expect(m, isNot(contains('Quenelec')));
+        expect(store.existing('s1')!.restore(m).$1, suivant);
+      });
+    }
+
+    test('nom de fichier : le mot de document en tête n\'est pas retenu',
+        () async {
+      const ensuite = 'Le Bilan est prêt.';
+      expect((await SasStore().redact('t', ensuite)).text, ensuite);
+      await store.redact('s1', 'Fichier Bilan_Pierre_Quenelec.pdf');
+      expect((await store.redact('s1', ensuite)).text, ensuite);
+    });
+  });
+
+  test('particules courantes jamais retenues, seules ou devant un tiret',
+      () async {
+    for (final p in [
+      'El', 'Al', 'Das', 'Do', 'Dos', 'Ben', 'Bin', 'Bint', 'Ibn', //
+      'Ter', 'Ten', 'Zu', 'Af', 'De', 'Van', 'Della',
+    ]) {
+      for (final nom in ['$p Quenelec', '$p-Quenelec']) {
+        final s = SasStore();
+        await s.redact('s1', 'M. Karim $nom arrive.');
+        final suivant = 'contact: $p';
+        expect((await s.redact('s1', suivant)).text,
+            (await SasStore().redact('t', suivant)).text,
+            reason: nom);
+        expect((await s.redact('s1', 'contact: Quenelec')).text,
+            isNot(contains('Quenelec')),
+            reason: nom);
+      }
+    }
+  });
+
+  group('jetons déformés (POST /v1/restore)', () {
+    late Handler handler;
+    setUp(() async {
+      handler = buildSasHandler(store: store);
+      await store.redact('s1', 'M. Quenelec arrive.');
+    });
+
+    for (final forme in [
+      '[NOM_1]', r'\[NOM_1\]', r'[NOM\_1]', '[nom_1]', '[ NOM_1 ]',
+      '[NOM 1]', //
+    ]) {
+      test('$forme : restauré, rien à signaler', () async {
+        final (t, non) = await _restaure(handler, 'Garde : $forme.');
+        expect(t, 'Garde : M. Quenelec.');
+        expect(non, isEmpty);
+      });
+    }
+
+    for (final (forme, signale) in [
+      ('[NOM-1]', 'NOM_1'),
+      ('[nom-1]', 'NOM_1'),
+      ('[NOM_1', 'NOM_1'),
+      ('NOM_1', 'NOM_1'),
+      (r'NOM\_1', 'NOM_1'),
+      ('[NOM_1.2.2]', 'NOM_1.2.2'),
+      ('[NOM 99]', 'NOM_99'),
+      ('[NOM99]', 'NOM_99'),
+      ('[nom_99]', 'NOM_99'),
+      ('[ NOM_99 ]', 'NOM_99'),
+      (r'\[NOM\_99\]', 'NOM_99'),
+      ('[date naissance 99]', 'DATE_NAISSANCE_99'),
+    ]) {
+      test('$forme : laissé tel quel et signalé une fois', () async {
+        final (t, non) = await _restaure(handler, 'Garde : $forme, fin');
+        expect(t, 'Garde : $forme, fin');
+        expect(non, [signale]);
+      });
+    }
+
+    test('session inconnue : un jeton déformé est signalé aussi', () async {
+      final (_, non) =
+          await _restaure(buildSasHandler(store: SasStore()), '[nom-1]');
+      expect(non, ['NOM_1']);
+    });
+
+    test('texte sans jeton, valeur restaurée comprise : rien à signaler',
+        () async {
+      for (final t in ['Voir [1], [note 3] et le nom 1.', 'x[0] + nom_1']) {
+        final (rendu, non) = await _restaure(handler, t);
+        expect(rendu, t);
+        expect(non, isEmpty, reason: t);
+      }
+      // Un littéral de forme jeton revient par [LITTERAL_n] : pas un signal.
+      final lu = (await store.redact('s1', 'Gabarit [NOM 7].')).text;
+      final (rendu, non) = await _restaure(handler, lu);
+      expect(rendu, 'Gabarit [NOM 7].');
+      expect(non, isEmpty);
+    });
+  });
+
   test(
       'C (contrat du moteur) : un « [NOM_1] » littéral lu dans un fichier '
       'revient via [LITTERAL_n] sans être signalé non restauré', () async {
@@ -247,4 +425,23 @@ Future<(int, String)> _masque(Handler handler, String texte) async {
   final corps = await reponse.readAsString();
   if (reponse.statusCode != 200) return (reponse.statusCode, corps);
   return (200, (jsonDecode(corps) as Map<String, dynamic>)['text'] as String);
+}
+
+/// Réponse de `/v1/restore` : texte et jetons signalés (`TYPE_numero`).
+Future<(String, List<String>)> _restaure(Handler handler, String texte) async {
+  final reponse = await handler(Request(
+    'POST',
+    Uri.parse('http://127.0.0.1:8787/v1/restore'),
+    body: jsonEncode({'session': 's1', 'text': texte}),
+    headers: {'content-type': 'application/json', 'host': '127.0.0.1:8787'},
+  ));
+  final corps =
+      jsonDecode(await reponse.readAsString()) as Map<String, dynamic>;
+  return (
+    corps['text'] as String,
+    [
+      for (final j in corps['nonRestaures'] as List)
+        '${(j as Map)['type']}_${j['numero']}'
+    ],
+  );
 }
