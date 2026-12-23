@@ -35,6 +35,18 @@ final RegExp _emailDicte = RegExp(
     caseSensitive: false,
     unicode: true);
 
+/// Point du domaine perdu (P2-955) : « prénom point nom arobase domaine fr ».
+/// Expression à part, jamais une branche de [_emailDicte] : dans deux adresses
+/// qui se suivent, une branche de plus arrêtait la première à « fr » et la
+/// seconde repartait en clair (sonde de #1483).
+final RegExp _emailDomaineSansPoint = RegExp(
+    '(?<![\\p{L}\\p{M}\\p{N}])$_motDicte(?:$_pointDicte$_motDicte){1,5}'
+    '${_blancsDictes}arobase$_blancsDictes$_motDicte'
+    '(?:$_pointDicte$_motDicte){0,3}?$_blancsDictes'
+    '(?:fr|com|org|net|eu)$_finDeMotDicte',
+    caseSensitive: false,
+    unicode: true);
+
 /// Point perdu (P2-894) : « prénom nom@example org ». La transcription garde
 /// l'arobase et perd la ponctuation ; `EmailDetector` exige un point avant
 /// l'extension et « @example org » partait en clair.
@@ -97,6 +109,7 @@ List<DetectedEntity> _emailsDictes(String text) => [
         ..._emailDicteUnMot
             .allMatches(text)
             .where((m) => !_prosePresDeLArobase(m[1]!)),
+        ..._emailDomaineSansPoint.allMatches(text),
         ..._emailPointPerdu.allMatches(text),
       ])
         DetectedEntity(
