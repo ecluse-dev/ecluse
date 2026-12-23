@@ -1593,13 +1593,13 @@ suivante » laissait jusqu'ici le numéro et l'odonyme en clair.
 
 **Ce que l'exception ne couvre pas (hors périmètre v0, assumé) :**
 
-- **Le complément d'adresse intercalé** entre la voie et le code postal
-  (`Bâtiment C`, `Résidence les Tilleuls`, `BP 42`, `Chez M. Dupont`…) coupe
-  le span comme n'importe quelle ligne étrangère : ce n'est pas un motif
-  `CP_COMMUNE`, donc la détection s'interrompt au même titre que du texte
-  sans rapport. Élargir la règle pour l'absorber romprait la garantie qui
-  protège justement contre le bug d'origine (span qui avale une ligne
-  quelconque). Résolution correcte prévue en phase 2 (NER local).
+- **Certains compléments d'adresse intercalés** entre la voie et le code postal
+  (`Résidence les Tilleuls`, `BP 42`, `Chez M. Dupont`…) restent en clair.
+  Depuis P2-1031, une à trois lignes faites **uniquement** de bâtiment,
+  appartement, escalier, porte ou étage (avec leur numéro ou leur lettre),
+  entre deux morceaux d'adresse déjà masqués, sont masquées. Une ligne qui dit
+  autre chose (« Bâtiment C : chauffage en panne ») reste lisible. Une ligne
+  « Porte 3 » seule entre deux adresses d'une liste est masquée elle aussi.
 - **La coupure au milieu de la voie, ou entre le code postal et la ville**, comme
   un PDF ou un retour automatique en produit selon la largeur de page. Mesuré par
   `Ecluse.redact` sur des textes synthétiques « N rue [de la] X, CP Ville », 200
