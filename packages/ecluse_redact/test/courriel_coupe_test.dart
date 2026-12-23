@@ -206,15 +206,35 @@ void main() {
     expect(r.maskedText, isNot(contains('zorblan')));
   });
 
-  test('devant « @ », une ligne qui commence par « . » n’est pas recollée', () {
-    for (final texte in const [
-      '12 rue des Lilas\n.kervadec@exemple.fr',
-      'zelvina.kervadec@exemple.com\n.fr',
-    ]) {
-      for (final e in const EmailDetector().detect(texte)) {
-        expect(texte.substring(e.start, e.end), isNot(contains('\n')));
-      }
+  test('après une adresse complète, une ligne « . » n’est pas recollée', () {
+    const texte = 'zelvina.kervadec@exemple.com\n.fr';
+    for (final e in const EmailDetector().detect(texte)) {
+      expect(texte.substring(e.start, e.end), isNot(contains('\n')));
     }
+  });
+
+  // P2-944 : la coupure avant le point de la partie locale.
+  group('avant le point de la partie locale, l’adresse est masquée', () {
+    for (final adresse in const [
+      'camille\n.martin@exemple.fr',
+      'zorblan\n.kervadec@exemple.fr',
+      'Camille\r\n.Martin@exemple.fr',
+      'rose\n.kervadec\n@exemple.fr',
+    ]) {
+      test(adresse.replaceAll(RegExp('[\r\n]+'), '⏎'), () async {
+        final texte = 'Écrire à $adresse avant lundi.';
+        final r = await Ecluse.redact(texte);
+        final e = r.entities.single;
+        expect(e.type, EntityType.email);
+        expect(texte.substring(e.start, e.end), adresse);
+        expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+      });
+    }
+
+    test('un intitulé sur la ligne du dessus reste lisible', () async {
+      final r = await Ecluse.redact('Courriel\n.kervadec@exemple.fr');
+      expect(r.maskedText, startsWith('Courriel\n'));
+    });
   });
 
   test('beaucoup d’adresses coupées : empans ordonnés, sans chevauchement', () {

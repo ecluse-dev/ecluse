@@ -375,6 +375,38 @@ abstract final class Ecluse {
     ReferenceDate? dateDeReference,
     _BudgetDictes? budget,
   ]) async {
+    // P2-921, reprise (décision 258) : le recollement d'une adresse coupée est
+    // additif sur le RÉSULTAT FINAL. S'il a changé la vue, seconde lecture
+    // complète sans lui : tout caractère masqué sans la règle reste
+    // masqué. Sans adresse coupée, une seule lecture.
+    final temoin = TemoinAdressesRecollees();
+    final tete = await avecTemoinAdresses(
+        temoin,
+        () => _detecterAvecColonnes(text, etat, detectors, supplementaires,
+            formesVerbales, dateDeReference, budget));
+    if (!temoin.appliquee) return tete;
+    final avant = await sansRecollementDAdresses(() => _detecterAvecColonnes(
+        text,
+        etat,
+        detectors,
+        supplementaires,
+        formesVerbales,
+        dateDeReference));
+    // Les entités de la lecture sans recollement restent INTACTES (le dossier
+    // apprend les mêmes noms) ; seuls les caractères qu'elle laisse en clair
+    // sont ajoutés.
+    return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
+  }
+
+  static Future<List<DetectedEntity>> _detecterAvecColonnes(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
     // P2-919, reprise (décision 257) : les colonnes « Patient », « Agent »…
     // sont additives sur le RÉSULTAT FINAL. Si une de leurs cellules a été
     // lue, seconde lecture complète sans elles, puis union : tout caractère

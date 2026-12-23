@@ -988,7 +988,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-918 | code | Établissements ordinaires en clair : « maison de santé de X », « résidence autonomie X », « CCAS de X », puis « C.H. de X » et « Ehpad de X » (`agent/specs/P2-910.md`) (décision 251) | P2-906 | fusionnée |
 | P2-919 | code | Colonnes « Patient », « Résident », « Agent », « Salarié », « Nom usuel », « Bénéficiaire » lues comme des colonnes de noms : 79 à 88 patronymes sur 100 en clair (`agent/specs/P2-873.md`) (décision 251) | P2-902 | fusionnée |
 | P2-920 | code | Suite de P2-901 : derrière un métier, ne plus prendre pour un nom un mot de spécialité, de grade, de matériel, une étiquette (« Médecin Tél : ») ni une particule seule (« L'infirmière Des Quorvaux » laisse le patronyme en clair) (décision 252) | P2-901 | fusionnée |
-| P2-921 | code | Adresse coupée par une fin de ligne dans la voie, ou entre le code postal et la commune : règle V1 + C1 de `agent/specs/P2-880.md` § 4 (décision 252) | P2-913 | à faire |
+| P2-921 | code | Adresse coupée par une fin de ligne dans la voie, ou entre le code postal et la commune : règle V1 + C1 de `agent/specs/P2-880.md` § 4 (décision 252) | P2-913 | fusionnée |
 | P2-922 | mesure | Démo jouée de bout en bout sur dix textes de rendez-vous (note de transmission, courrier, planning, mail RH, compte rendu) après les fusions du 22 décembre : ce qui reste en clair, ce qui est masqué à tort, texte par texte (décision 253) | — | fusionnée |
 | P2-923 | code | « Centre hospitalier » suivi d'une fin de ligne puis du nom, « … régional universitaire / intercommunal / spécialisé de X » et « Centre hospitalier Louis Pasteur » (sans « de ») : 200 / 200 en clair (suite de P2-906) (décision 253) | P2-906 | fusionnée |
 | P2-924 | mesure | Test de propriété permanent : phrases composées au hasard, `main` contre une branche, aucun caractère démasqué ; outil versionné utilisable par les agents et les sondes (décision 253) | — | fusionnée |
@@ -1004,21 +1004,21 @@ tâches copiées ici sont prises par l'agent.
 | P2-934 | code | Prénom seul après une salutation en minuscules (« bonjour julien, ») : 60 / 60 en clair (décision 255) | — | fusionnée |
 | P2-935 | code | Salutation encore avalée avec le nom (« Oui, Cher X, », « Chers X, ») : 50 / 50 (décision 255) | P2-934 | à faire |
 | P2-936 | code | Établissements avec article, sans « de » (« Ehpad Les X », « CCAS Les X ») : 200 / 200 en clair (décision 255) | — | fusionnée |
-| P2-937 | code | Abréviations à points et usage familier (« C.H.U. de X », « E.H.P.A.D. X », « hosto de X ») : 200 / 200 en clair (décision 255) | P2-936 | à faire |
+| P2-937 | code | Abréviations à points et usage familier (« C.H.U. de X », « E.H.P.A.D. X », « hosto de X ») : 200 / 200 en clair (décision 255) | P2-936 | fusionnée |
 | P2-938 | code | « Prénom LE NOM » (« Tymea LE MALVAUX ») : patronyme en clair 200 / 200 (décision 255) | — | fusionnée |
 | P2-939 | code | « NOM ÉTIQUETTE Prénom » (« ALLARD ALLERGIES Solène ») : patronyme en clair 200 / 200 (décision 255) | P2-938 | à faire |
 | P2-940 | mesure | E-mail dicté : autres formes encore en clair (arobase dictée et point perdu, prénom hors liste devant la partie locale) (décision 255) | — | fusionnée |
 | P2-941 | code | Date ou quantité après un NIR ou un IBAN masquée en téléphone : réduire sans rien découvrir (décision 255) | — | fusionnée |
-| P2-942 | code | « Vandœuvre » coupé au « œ » : « EHPAD Les X de Vandœuvre-lès-Nancy » laisse « œuvre-lès-Nancy » en clair (décision 256) | — | à faire |
+| P2-942 | code | « Vandœuvre » coupé au « œ » : « EHPAD Les X de Vandœuvre-lès-Nancy » laisse « œuvre-lès-Nancy » en clair (décision 256) | — | fusionnée |
 | P2-943 | code | Lieu-dit, hameau, « bât. C » d’une résidence : 200 / 200 en clair (reste de P2-911) (décision 256) | P2-911 | à faire |
-| P2-944 | code | Courriel coupé avant le point de la partie locale (« camille⏎.martin@… ») : 200 / 200 en clair (décision 256) | P2-904 | à faire |
+| P2-944 | code | Courriel coupé avant le point de la partie locale (« camille⏎.martin@… ») : 200 / 200 en clair (décision 256) | P2-904 | fusionnée |
 | P2-945 | code | Tests de coût instables : deux CI rouges le 23 décembre sans défaut du code (`cout_helper_test.dart`) (décision 256) | — | à faire |
 | P2-946 | code | Prénom après une salutation et suivi d’un mot (« bonjour julien pour info ») : 20 / 20 en clair par forme (décision 256) | P2-934 | à faire |
-| P2-947 | doc | `LIMITES.md` : masquages à tort acceptés par la décision 256 et formes restant en clair (décision 256) | P2-931 | à faire |
+| P2-947 | doc | `LIMITES.md` : masquages à tort acceptés par la décision 256 et formes restant en clair (décision 256) | P2-931 | fusionnée |
 | P2-948 | doc | Index des rapports de `agent/specs/` : un titre et une phrase par fichier (agent gratuit) (décision 256) | — | à faire |
 | P2-949 | code | Téléphone juste après un NIR à clé 01 à 09 : ses deux derniers chiffres restent en clair, 200 / 200 (décision 257) | P2-941 | à faire |
 | P2-950 | code | Établissement entre guillemets (« Ehpad « Les X » ») : 200 / 200 en clair par type (décision 257) | P2-937 | à faire |
-| P2-951 | mesure | Masquages à tort de « type d’établissement + article + nom commun » sur des textes de travail (décision 257) | — | à faire |
+| P2-951 | mesure | Masquages à tort de « type d’établissement + article + nom commun » sur des textes de travail (décision 257) | — | fusionnée |
 | P2-952 | code | Garde de couverture : compiler le banc une fois par arbre (environ 6 minutes de moins par garde, estimation) (décision 257) | P2-932 | à faire |
 | P2-953 | code | Voie en minuscules sans code postal (« il habite 18 rue des lilas ») : 40 / 40 en clair (décision 257) | P2-921 | à faire |
 | P2-954 | code | E-mail dicté, partie locale d’un seul mot ou collée (« zanmin arobase example point fr ») : 160 / 160 en clair (décision 258) | P2-940 | à faire |
@@ -1028,6 +1028,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-958 | mesure | Tableaux de personnes refusés comme ambigus depuis P2-919 : quelles formes, et le refus est-il lisible dans la démo (décision 258) | P2-919 | à faire |
 | P2-959 | code | « Prénom DE / DU / DE LA / VAN NOM » (prénom hors des listes) : patronyme en clair 200 / 200 (décision 259) | P2-939 | à faire |
 | P2-960 | code | Mention suivante d’un nom à article (« LE MALVAUX sort demain ») après « Tymea LE MALVAUX » : 200 / 200 en clair (décision 259) | P2-959 | à faire |
+| P2-961 | code | « l’EHPAD la … », « résidence autonomie les … », « centre médico-psychologique le … » : article et nom commun en minuscules masqués à tort, 49 / 240 (décision 260) | P2-950 | à faire |
+| P2-962 | mesure | « œ » et « Œ » absents des classes de lettres des autres détecteurs : noms et adresses coupés (décision 260) | P2-942 | à faire |
+| P2-963 | mesure | `bench/ETAT.md` rejoué après les décisions 256 à 260 (décision 260) | P2-952 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6134,3 +6137,15 @@ Agent E. Fichiers prévus : `prenom_insee_detector.dart` et son test. Reste de P
 ### P2-960 (décision 259)
 
 Agent E. Fichiers prévus : `prenom_insee_detector.dart`, `name_detector.dart` et un test. **Fini quand** : 0 / 200 quand le nom complet est dans le même texte ; un nom qui est aussi un mot courant (« LE BUREAU ») compté à part ; 0 caractère démasqué ; comparaison aléatoire jointe.
+
+### P2-961 (décision 260)
+
+Agent F. Fichiers prévus : `etablissement_detector.dart` et un test ; corpus de P2-951. Règle qui RETIRE du masquage, donc prudente : écrire d’abord un corpus positif (vrais noms à article, en minuscules et en capitales, 40 par type) et le montrer inchangé. Le débordement après le nom (28 / 240) est compris. **Fini quand** : la baisse est chiffrée sur les 240 phrases ; 0 nom d’établissement démasqué sur le corpus positif, à la garde et à `compare_aleatoire.sh`. Sinon, s’arrêter : le sur-masquage est accepté.
+
+### P2-962 (décision 260)
+
+Agent D. Rapport dans `agent/specs/P2-962.md`, rien n’est corrigé. Liste de départ : description de #1480. Noms, voies, communes et prénoms à « œ » (« Mme Lebœuf », « rue du Sacré-Cœur », « Lœiz »). **Fini quand** : 200 cas synthétiques par forme et par détecteur, part en clair, et une fiche proposée par défaut réel.
+
+### P2-963 (décision 260)
+
+Agent A. Fichier autorisé : `bench/ETAT.md`. Même méthode que P2-912 : `etat.sh` en entier, sans autre charge, puis `controle_etat.py`. **Fini quand** : 0 écart ; chaque hausse d’un masquage à tort est rattachée à une tâche, ou dite « non retrouvée ».

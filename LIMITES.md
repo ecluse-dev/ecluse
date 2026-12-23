@@ -5557,6 +5557,30 @@ Avec une virgule entre l'identifiant et la date (« … 016 09, 06/06/2024 »), 
 et des quantités collées est l'objet de P2-941. Les mots en minuscules derrière « Ehpad de » (« un Ehpad de grande
 capacité ») ne sont pas masqués.
 
+#### Compléments des décisions 256 et 257 : masquages à tort acceptés (P2-947)
+
+Chaque exemple a été exécuté le 23 décembre 2026 sur `main` (`3fa5cf78`) avec `Ecluse.redact` sans option, et la
+sortie est recopiée telle quelle. La restauration a rendu le texte d'origine dans tous les cas. `⏎` = fin de ligne.
+Les taux viennent des descriptions des PR citées, sur des phrases construites : ce ne sont pas des fréquences réelles.
+
+| Ce qui est masqué à tort | Exemple → ce que reçoit le LLM | Taux relevé dans la PR |
+|---|---|---|
+| nom commun derrière un article, après un type d'établissement (P2-936, #1453) | « Retour à l’Ehpad La Pharmacie lundi. » → `Retour à l’[ETABLISSEMENT_1] lundi.` (même sortie pour « Ehpad La Source », un vrai nom : la forme ne les distingue pas) | familles réservées : 47 / 60 et 60 / 60 |
+| même chose derrière « pharmacie » ou « SARL » (P2-926, #1454) | « Passer à la pharmacie Les Vacances. » → `Passer à la [ETABLISSEMENT_1].` ; « La SARL Les Congés a livré. » → `La [ETABLISSEMENT_1] a livré.` | famille réservée : 26 / 60 (6 / 60 avant la PR) |
+| « cher » ou « merci » devant un mot qui est aussi un prénom (P2-934, #1457) | « merci victoire. » → `merci [NOM_1].` ; « merci rose. » → `merci [NOM_1].` (« merci beaucoup, » et « cher collègue, » restent lisibles) | non chiffré |
+| mot à point, chiffre ou trait d'union en fin de ligne, avant une adresse électronique (P2-904, #1424) | « p.ex⏎zkervadec@exemple.fr » → `[EMAIL_1]` ; « COVID-19⏎zkervadec@exemple.fr » → `[EMAIL_1]` ; « voir ci-⏎zkervadec@exemple.fr » → `voir [EMAIL_1]` | mots ponctués 17 %, sigles 15 %, étiquette et donnée 25 % (48 par famille) |
+| type d'établissement en minuscules près d'une date mal lue (P2-885, #1398) | « né le 12/O3/1950. Retour à l’ehpad prévu. » → `né le [DATE_NAISSANCE_1]. Retour à l’[ETABLISSEMENT_1].` ; la date bien lue, ou absente, donne le même masque | établissements 5 / 8 |
+| « nouveau » devant « cours » ou « clos », après un nombre (P2-925, #1466) | « RDV au 3 nouveau cours. » → `RDV au [ADRESSE_1].` ; « Il a cité 5 nouveau clos. » → `Il a cité [ADRESSE_1].` | non chiffré |
+
+**Ce qui reste en clair** (même protocole) :
+
+| Forme | Exemple → ce que reçoit le LLM | Taux relevé dans la PR |
+|---|---|---|
+| « service » ou « unité » suivi d'un article et d'un nom qui n'est pas un nom de nature (P2-926) | « Courrier transmis au service des Vasperlac. » → inchangé ; « Accueil à l’unité de la Brilmon. » → inchangé (« Accueil à l’unité Les Tilleuls. » est masqué) | « service » 58 / 58, « unité » 57 / 57 |
+| lieu-dit, hameau (P2-911, repris par P2-943) | « Elle habite lieu-dit Les Vasperlacs. » → inchangé ; « Le courrier part au hameau de Vasperlac. » → inchangé ; « Elle habite au lieu-dit La Croix Brilmon, 25000 Besançon. » → `Elle habite au lieu-dit La Croix Brilmon, [ADRESSE_1].` | 200 / 200 |
+| « bât. C » d'une résidence (P2-943) | « Il habite bât. C, résidence Les Tilleuls. » → `Il habite bât. C, [ETABLISSEMENT_1].` | 200 / 200 |
+| voie à adjectif en minuscules suivie d'un mot (P2-925) | « RDV au 18 grande place depuis mai. » → inchangé (« RDV au 18 grande place. » est masqué) | non chiffré |
+
 ### Sur-masquage connu derrière un nom : mots ordinaires à majuscule initiale et étiquettes de formulaire (P2-799, P2-800, P2-821, décision 219)
 
 **Ce que c'est.** Pour ne pas laisser un nom de famille en clair (principe 0 : un nom oublié est une fuite, un mot de trop masqué est un
