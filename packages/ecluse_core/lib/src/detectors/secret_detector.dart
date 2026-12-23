@@ -1,11 +1,14 @@
+import 'dart:math' show min;
+
 import '../detection/detector.dart';
 import '../detection/detector_tier.dart';
 import '../detection/normalized_text.dart';
 import '../entity.dart';
 import '../resolver.dart';
 
-/// Détecteur de secrets techniques : clés d'API, jetons, clés privées,
-/// chaînes de connexion avec mot de passe (spec : `agent/specs/P1-07-secrets.md`).
+/// Détecteur de secrets : clés d'API, jetons, clés privées, chaînes de
+/// connexion avec mot de passe (spec : `agent/specs/P1-07-secrets.md`), et
+/// mots de passe ou codes écrits derrière leur libellé (P2-1006).
 ///
 /// Un secret n'est pas une donnée personnelle, mais le risque est le même :
 /// un texte collé dans un LLM tiers (code, journal, configuration) contient
@@ -34,10 +37,9 @@ import '../resolver.dart';
 ///
 /// **Hors périmètre, volontairement** : détection par entropie (identifiants
 /// de commit, hachages et UUID auraient le même aspect), clé secrète AWS nue
-/// (40 caractères sans préfixe), mot de passe choisi par un humain.
+/// (40 caractères sans préfixe), mot de passe écrit **sans** libellé.
 ///
-/// Pas de `DigitCompaction` : un secret ne contient pas d'espaces à
-/// neutraliser.
+/// Pas de `DigitCompaction` : un secret est lu tel qu'il est écrit.
 final class SecretDetector implements Detector {
   const SecretDetector();
 
@@ -133,6 +135,271 @@ final class SecretDetector implements Detector {
     caseSensitive: false,
   );
 
+  /// Valeur derrière un libellé : indice de contexte, pas un format.
+  static const double _labelConfidence = 0.75;
+
+  /// Un blanc qui ne change pas de ligne (espaces insécables comprises).
+  static const String _blank = r'[^\S\r\n]';
+
+  /// Libellés fermés (décision 270). Pas de garde contre `_` devant :
+  /// `DB_PASSWORD=` est la forme courante d'un fichier de configuration.
+  static final RegExp _labelPattern = RegExp(
+    '(?<![\\p{L}\\p{N}])(?:mot$_blank+de$_blank+passe|mdp|password|pwd'
+    '|passphrase|code$_blank+pin|code$_blank+wi-?fi|cl[ée]$_blank+wi-?fi'
+    '|digicode|code$_blank+d[\'’]acc[èe]s|cvv|pin)(?![\\p{L}\\p{N}])',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// `:` ou `=`, précédé au besoin de quelques mots qui précisent le libellé
+  /// (« Mot de passe de la session : … »). La liste est fermée : « Mot de
+  /// passe oublié : cliquer ici » ne donne pas « cliquer ».
+  static final RegExp _afterPunct = RegExp(
+    '["\'*]{0,2}'
+    '(?:$_blank*\\([^()\\r\\n]{1,30}\\)'
+    '|$_blank+(?:wi-?fi|windows|session|compte|admin|administrateur'
+    '|provisoire|temporaire|initial|actuel|nouveau|est$_blank+le$_blank+suivant'
+    '|(?:du|des|de$_blank+la|au|à$_blank+la)$_blank+[\\p{L}\\p{N}_-]+'
+    '|(?:de$_blank+l|à$_blank+l|d)[\'’][\\p{L}\\p{N}_-]+)){0,3}'
+    '$_blank*(?:est$_blank*)?(?::|=>?)$_blank*',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static final RegExp _afterIs = RegExp(
+    '$_blank+est$_blank+',
+    caseSensitive: false,
+  );
+
+  static final RegExp _afterBlank = RegExp('$_blank+');
+
+  static final RegExp _quoted = RegExp(
+    '«$_blank*([^»\\r\\n]{1,128}?)$_blank*»|"([^"\\r\\n]{1,128})"'
+    "|'([^'\\r\\n]{1,128})'|“([^”\\r\\n]{1,128})”",
+  );
+
+  static final RegExp _token = RegExp(r'\S{1,128}');
+
+  /// Fin d'une valeur dans `pwd=…;Server=…` ou `?password=…&page=2`.
+  static final RegExp _nextParameter = RegExp(r'[;&][A-Za-z_][\w ]{0,30}=');
+
+  /// Groupes qui prolongent un code à chiffres (« 45 21 77 »).
+  static final RegExp _digitGroup =
+      RegExp('$_blank\\d{1,4}(?![\\p{L}\\p{N}]|[/.:-]\\d)', unicode: true);
+
+  /// Chiffres dictés (« six neuf six zéro ») : un code lu à voix haute se
+  /// masque en entier, pas son seul premier mot.
+  static const String _numberWord =
+      r'(?:z[ée]ro|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze'
+      r'|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante'
+      r'|cinquante|soixante|cents?)(?:-(?:et-)?[a-zé]+)*(?![\p{L}\p{N}-])';
+
+  static final RegExp _spelledNumber =
+      RegExp(_numberWord, caseSensitive: false, unicode: true);
+
+  static final RegExp _spelledGroup =
+      RegExp('$_blank+$_numberWord', caseSensitive: false, unicode: true);
+
+  /// « Marie Durand », « DURAND, Marie », « Mme Durand » : la forme d'un nom
+  /// de personne. Lu comme secret, le premier mot privait le détecteur de noms
+  /// du nom entier, et un dossier ne retenait plus le patronyme : il repartait
+  /// en clair dans les pièces suivantes (complément de P2-1006). La valeur est
+  /// laissée au détecteur de noms.
+  static final RegExp _personName = RegExp(
+    '(?:(?:M\\.|Mr|Mme|Mlle|Monsieur|Madame|Dr)(?![\\p{L}\\p{N}])'
+    '|\\p{Lu}[\\p{L}\'’-]*(?:$_blank*,)?$_blank+'
+    '(?:(?:et|ET|[Dd]e|[Dd]u|[Dd]es|[Ll]e|[Ll]a|[Vv]an|[Vv]on|[Bb]en|[Ee]l'
+    '|DE|DU|LE|LA|VAN|VON|BEN|EL)$_blank+|[Dd][\'’])*'
+    '\\p{Lu}[\\p{L}\'’-]*(?![\\p{L}\\p{N}]))',
+    unicode: true,
+  );
+
+  /// « marie durand » : deux mots en minuscules qui ferment le segment ont la
+  /// forme d'un nom tapé sans majuscules, que le détecteur de noms sait lire.
+  static final RegExp _lowerName = RegExp(
+    '\\p{Ll}[\\p{Ll}\'’-]*$_blank+\\p{Ll}[\\p{Ll}\'’-]*'
+    '(?=$_blank*(?:\$|[.,;:!?)»"\r\n]))',
+    unicode: true,
+  );
+
+  static final RegExp _unit = RegExp(
+    '$_blank+(?:caract[èe]res?|chiffres?|lettres?|essais?|tentatives?|fois'
+    '|jours?|mois|ans?|heures?|minutes?|secondes?|m[èe]tres?)(?![\\p{L}])',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Ce qui suit « : » sans être une valeur : mots outils et états d'un mot de
+  /// passe. Liste fermée, car un mot de passe peut être un mot ordinaire.
+  static const Set<String> _notAValue = {
+    'à', 'a', 'de', 'du', 'des', 'le', 'la', 'les', 'un', 'une', 'en', 'au', //
+    'aux', 'ne', 'non', 'oui', 'pas', 'plus', 'voir', 'cf', 'vide', 'néant',
+    'aucun', 'aucune', 'inconnu', 'inconnue', 'oublié', 'oubliée', 'expiré',
+    'expirée', 'changé', 'changée', 'modifié', 'modifiée', 'réinitialisé',
+    'réinitialisée', 'réinitialisation', 'envoyé', 'envoyée', 'transmis',
+    'transmise', 'communiqué', 'communiquée', 'demander', 'demandez',
+    'changer', 'changez', 'renouveler', 'saisir', 'saisissez', 'définir',
+    'choisir', 'choisissez', 'créer', 'contacter', 'confidentiel',
+    'confidentielle', 'masqué', 'identique', 'inchangé', 'obligatoire',
+    'requis', 'personnel', 'merci', 'il', 'elle', 'on', 'vous', 'ils', 'nous',
+    'je', 'ce', 'cette', 'celui', 'se', 'son', 'sa', 'votre', 'notre', 'leur',
+    'ton', 'mon', 'doit', 'minimum', 'null', 'none', 'true', 'false',
+    'undefined', 'string', 'nil', 'todo', 'tbd', 'nc', 'ras',
+  };
+
+  static final RegExp _trailing = RegExp(r'[.,;:]');
+  static final RegExp _sentenceEnd = RegExp(r'[!?…]+$');
+  static final RegExp _letterOrDigit = RegExp(r'[\p{L}\p{N}]', unicode: true);
+  static final RegExp _digit = RegExp(r'\d');
+  static final RegExp _onlyDigits = RegExp(r'^\d+$');
+  static final RegExp _sign = RegExp(r'[!@#$%^&*+=_~|<>{}\[\]\\£€§µ¤?]');
+
+  /// Valeur masquée ailleurs, variable, ou jeton déjà posé.
+  static final RegExp _placeholder = RegExp(
+    r'^(?:[*•●xX.·…_\-]+|<[^>]*>|\$\{[^}]*\}|\$\([^)]*\)|\$[A-Z_][A-Z0-9_]*'
+    r'|\[[A-Z_]+\d*\])$',
+  );
+
+  /// Élision (« l’équipe »), date, heure, rang, numéro, adresse web.
+  static final RegExp _ordinary = RegExp(
+    r'^(?:(?:[ldncsjmt]|qu)[’\x27]\p{L}+'
+    r'|(?:0?[1-9]|[12]\d|3[01])/(?:0?[1-9]|1[0-2])(?:/(?:19|20)?\d\d)?'
+    r'|(?:0?[1-9]|[12]\d|3[01])[.\-](?:0?[1-9]|1[0-2])[.\-](?:19|20)\d\d'
+    r'|\d{1,2}h\d{0,2}|\d+(?:er|re|e|ème)|n°\d*|\d+\s?%|https?://.*)$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Valeurs écrites derrière un libellé de mot de passe ou de code.
+  ///
+  /// Avec « : » ou « = », tout ce qui n'est pas un mot de [_notAValue] est
+  /// lu comme la valeur. Avec « est » ou un simple blanc, la phrase continue
+  /// le plus souvent : la valeur doit alors porter un chiffre ou un signe.
+  static void _detectLabelled(
+    String raw,
+    void Function(int start, int end, double confidence) add,
+  ) {
+    for (final label in _labelPattern.allMatches(raw)) {
+      final word = label.group(0)!.toLowerCase();
+      // « PIN » seul seulement en capitales : « pin » est un arbre.
+      if (word == 'pin' &&
+          (label.group(0) != 'PIN' ||
+              raw.startsWith(
+                  'LE ', label.start - 3 < 0 ? 0 : label.start - 3))) {
+        continue;
+      }
+      var strict = false;
+      var separator = _afterPunct.matchAsPrefix(raw, label.end);
+      if (separator == null) {
+        strict = true;
+        separator = _afterIs.matchAsPrefix(raw, label.end) ??
+            _afterBlank.matchAsPrefix(raw, label.end);
+      }
+      if (separator == null) continue;
+
+      var start = separator.end;
+      int end;
+      final quoted = _quoted.matchAsPrefix(raw, start);
+      if (quoted != null) {
+        final inner = quoted.group(1) ??
+            quoted.group(2) ??
+            quoted.group(3) ??
+            quoted.group(4)!;
+        start += quoted.group(0)!.indexOf(inner);
+        end = start + inner.length;
+      } else {
+        final token = _token.matchAsPrefix(raw, start);
+        if (token == null) continue;
+        end = _trimEnd(raw, start, token.end);
+      }
+      if (end <= start) continue;
+      var value = raw.substring(start, end);
+      final first = quoted == null ? value : value.split(' ').first;
+
+      if (_placeholder.hasMatch(value) ||
+          !_letterOrDigit.hasMatch(value) && !_sign.hasMatch(value) ||
+          _ordinary.hasMatch(first) ||
+          _notAValue
+              .contains(first.toLowerCase().replaceFirst(_sentenceEnd, ''))) {
+        continue;
+      }
+      // `PWD` est aussi le répertoire courant d'un terminal.
+      if (word == 'pwd' && (value.startsWith('/') || value.startsWith('~'))) {
+        continue;
+      }
+      final digits = _onlyDigits.hasMatch(value);
+      if (quoted == null) {
+        if (digits) {
+          var group = _digitGroup.matchAsPrefix(raw, end);
+          while (group != null && _unit.matchAsPrefix(raw, group.end) == null) {
+            end = group.end;
+            group = _digitGroup.matchAsPrefix(raw, end);
+          }
+        }
+      }
+      if (quoted == null && _spelledNumber.matchAsPrefix(raw, start) != null) {
+        var group = _spelledGroup.matchAsPrefix(raw, end);
+        while (group != null) {
+          end = group.end;
+          group = _spelledGroup.matchAsPrefix(raw, end);
+        }
+      }
+      // « 45 21 » compte quatre chiffres : la longueur se lit après les groupes.
+      value = raw.substring(start, end);
+      if (value.length < 3) continue;
+      if ((digits || _digit.hasMatch(first)) &&
+          _unit.matchAsPrefix(raw, start + first.length) != null) {
+        continue;
+      }
+      // Sans chiffre ni signe, ce qui a la forme d'un nom en est peut-être un.
+      final shape = value.replaceFirst(_sentenceEnd, '');
+      if (!_digit.hasMatch(shape) &&
+          !_sign.hasMatch(shape) &&
+          (_personName.matchAsPrefix(raw, start) != null ||
+              _lowerName.matchAsPrefix(raw, start) != null)) {
+        continue;
+      }
+      if (strict) {
+        final body = value.replaceFirst(_sentenceEnd, '');
+        if (!_digit.hasMatch(body) && !_sign.hasMatch(body)) continue;
+        // « mot de passe (8 » n'ouvre pas une valeur.
+        if (value.startsWith('(')) continue;
+        if (value.length < (digits && word != 'pin' ? 3 : 4)) continue;
+      } else if (quoted == null && word == 'passphrase') {
+        // Une phrase secrète contient des blancs : jusqu'à la ponctuation.
+        // Borné : le reste du texte n'est pas recopié à chaque libellé.
+        final rest = raw.substring(end, min(end + 200, raw.length));
+        var length = _passphraseEnd.firstMatch(rest)?.start ?? rest.length;
+        // Ni au-delà du libellé suivant : deux valeurs ne se recouvrent pas.
+        final next = _labelPattern.firstMatch(rest);
+        if (next != null && next.start < length) length = next.start;
+        end = _trimEnd(raw, start, end + length);
+      }
+      add(start, end, _labelConfidence);
+    }
+  }
+
+  static final RegExp _passphraseEnd = RegExp(r'[.;,](?=\s|$)|[\r\n|]');
+
+  /// Retire la ponctuation de la phrase et les fermants qui ne ferment rien
+  /// dans la valeur. « ! » et « ? » restent : ils finissent souvent un mot de
+  /// passe.
+  static int _trimEnd(String raw, int start, int end) {
+    final next = _nextParameter.firstMatch(raw.substring(start, end));
+    if (next != null && next.start > 0) end = start + next.start;
+    const pairs = {')': '(', ']': '[', '}': '{', '>': '<'};
+    while (end > start) {
+      final last = raw[end - 1];
+      final opener = pairs[last];
+      final closes = opener != null
+          ? !raw.substring(start, end - 1).contains(opener)
+          : '»"”\'’'.contains(last) || last.trim().isEmpty;
+      if (!closes && !_trailing.hasMatch(last)) break;
+      end--;
+    }
+    return end;
+  }
+
   static List<DetectedEntity> _detectSync(String raw) {
     final results = <DetectedEntity>[];
 
@@ -163,6 +430,8 @@ final class SecretDetector implements Detector {
       final start = m.start + m.group(0)!.indexOf('://') + 3;
       add(start, start + userinfo.length, _connectionConfidence);
     }
+
+    _detectLabelled(raw, add);
 
     // Le PEM tronqué recouvre un PEM complet : garder le plus long, comme
     // le fait le moteur, pour qu'un même détecteur ne renvoie pas deux

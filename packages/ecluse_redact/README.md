@@ -56,6 +56,13 @@ Future<void> main() async {
 }
 ```
 
+Sortie :
+
+```text
+[NOM_1], né le [DATE_NAISSANCE_1].
+Fiche de M. Jean Dupont, né le 1 janvier 1980.
+```
+
 `result.entities` donne les entités détectées (type et confiance).
 
 `result.mapping` est une `TableDeCorrespondance` (0.2.0, P2-193) : un
@@ -93,45 +100,50 @@ redaction.
 
 ## Détecteurs utilisés
 
-Trois détecteurs à validation structurelle, réutilisés tels quels depuis
-`ecluse_core` :
+La liste exacte est `Ecluse.defaultDetectors` ; `Ecluse.descriptionMoteur()`
+la décrit. La confiance de chaque détection est dans `result.entities`.
 
-| Entité | Détecteur | Confiance |
+Détecteurs à validation structurelle ou de format, repris d'`ecluse_core` :
+
+| Entité | Détecteur |
+|---|---|
+| NIR | `NirDetector` |
+| RPPS | `RppsDetector` |
+| IBAN | `IbanDetector` |
+| INS | `InsDetector` |
+| FINESS | `FinessDetector` |
+| ADELI | `AdeliDetector` |
+| Secret (clé d'API, jeton) | `SecretDetector` |
+
+Détecteurs **heuristiques de démonstration (v0)**, propres à ce paquet :
+
+| Entité | Détecteur | Indices lus |
 |---|---|---|
-| NIR | `NirDetector` | 1.0 |
-| RPPS | `RppsDetector` | 0.9 |
-| IBAN français | `IbanFrDetector` | 1.0 |
+| Nom de personne | `NameDetector`, `NomMinusculesDetector`, `InitialeLibelleDetector` | civilité, titre, étiquette, prénom connu, forme du texte |
+| Date de naissance | `DateNaissanceDetector` | contexte (« né(e) le », « date de naissance », « DDN ») et date |
+| Adresse postale | `AdresseDetector` | numéro, voie, code postal, commune |
+| Téléphone | `TelephoneDetector` | forme d'un numéro |
+| Courriel | `EmailDetector` | forme `local@domaine.tld` |
+| Établissement | `EtablissementDetector` | type de structure (Foyer, IME, EHPAD, Centre…) suivi d'un nom |
+| Identifiant à libellé | `IdentifiantDetector` | libellé suivi d'un identifiant |
 
-Cinq détecteurs **heuristiques de démonstration (v0)**, propres à ce
-package :
+`MinusculesRecapitaliseDetector` relit en plus les adresses et les
+établissements écrits en minuscules.
 
-| Entité | Détecteur | Méthode | Confiance |
-|---|---|---|---|
-| Nom de personne | `NameDetector` | civilité + mot capitalisé, ou prénom connu + mot capitalisé, ou prénom connu isolé | 0.9 / 0.6 / 0.5 |
-| Date de naissance | `DateNaissanceDetector` | contexte (« né(e) le », « date de naissance », « DDN ») + date | 0.7 |
-| Adresse postale | `AdresseDetector` | numéro + voie + code postal + commune | 0.7 |
-| Téléphone FR | `TelephoneDetector` | motif `0X XX XX XX XX` ou `+33 X …` | 0.8 |
-| Email | `EmailDetector` | motif standard `local@domaine.tld` | 0.85 |
-| Établissement | `EtablissementDetector` | mot-clé du secteur médico-social (Foyer, Résidence, IME, ITEP, ESAT, EHPAD, MAS, FAM, Centre) + nom propre | 0.7 |
-
-**⚠️ Ces six détecteurs sont une heuristique de démonstration, pas une
-solution de production.** Contrairement aux détecteurs d'`ecluse_core`,
-ils n'ont aucune clé de contrôle : ce sont des motifs textuels et une
-liste de prénoms français courants (non exhaustive, voir
-`lib/src/heuristics/french_first_names.dart`), pas une validation
-structurelle. Ils seront remplacés en phase 2 par un modèle NER local
-embarqué (voir `ROADMAP.md` à la racine du monorepo). Limite connue et
-assumée dans cette version : deux mentions différentes de la même
-personne (ex. « Mme Sophie Lambert » puis, plus loin, « Sophie ») ne
-reçoivent pas le même jeton — seule une valeur textuelle strictement
-identique garantit la cohérence du jeton. La résolution de coréférence
-inter-mentions est un chantier de phase 2 (« pseudonymes cohérents »).
+**⚠️ Les détecteurs de ce paquet sont une heuristique de démonstration, pas une
+solution de production.** Contrairement à ceux d'`ecluse_core` qui vérifient
+une clé, ils n'ont aucun contrôle : ce sont des motifs textuels et des listes,
+dont une de prénoms (non exhaustive, voir
+`lib/src/heuristics/french_first_names.dart`). Un remplacement par un modèle NER
+local est prévu (voir `ROADMAP.md` à la racine du monorepo).
 
 ## Cohérence des jetons
 
 Une même valeur détectée (chaîne strictement identique) reçoit toujours
 le même jeton dans tout le texte, afin que le LLM garde le fil des
-références. Le jeton est de la forme `[TYPE_N]` (`[NOM_1]`, `[NIR_1]`,
+références. Une autre écriture d'un même nom peut recevoir le même numéro avec
+une variante (`[NOM_1]`, `[NOM_1.2]`), mais ce rapprochement n'est pas garanti :
+il n'y a pas de résolution de coréférence. Le jeton est de la forme `[TYPE_N]` (`[NOM_1]`, `[NIR_1]`,
 `[DATE_NAISSANCE_1]`, …), `N` étant l'ordre d'apparition dans le
 document.
 
@@ -164,11 +176,28 @@ et rend en plus la liste des jetons de forme connue restés dans le texte
 mal recopié) :
 
 ```dart
-final (texteFinal, nonRestaures) =
-    Ecluse.restoreAvecRapport(reponseDuLLM, result.mapping);
-for (final jeton in nonRestaures) {
-  print('jeton non restauré : $jeton'); // ex. « NOM_3 », jamais de valeur
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+Future<void> main() async {
+  final result = await Ecluse.redact('M. Jean Dupont, né le 1 janvier 1980.');
+
+  // Réponse simulée : un jeton intact, un sans crochets, un inventé.
+  const reponseDuLLM = 'Fiche de [NOM_1], voir NOM_1 et [NOM_3].';
+  final (texteFinal, nonRestaures) =
+      Ecluse.restoreAvecRapport(reponseDuLLM, result.mapping);
+  print(texteFinal);
+  for (final jeton in nonRestaures) {
+    print('jeton non restauré : $jeton'); // jamais de valeur
+  }
 }
+```
+
+Sortie :
+
+```text
+Fiche de M. Jean Dupont, voir NOM_1 et [NOM_3].
+jeton non restauré : NOM_3
+jeton non restauré : NOM_1
 ```
 
 Avec un `Dossier`, `dossier.restoreAvecRapport(reponseDuLLM)` fait de même
@@ -193,14 +222,43 @@ de chemin conservé à dessein (P2-72) — n'apparaît jamais dans la liste.
 montrer ce qui serait masqué et laisser l'utilisateur décider :
 
 ```dart
-final proposition = await Apercu.propose(texte, dossier: dossier);
-// proposition.entites : id, type, position, valeur, confiance, tier
-final r = await Apercu.applique(
-  proposition,
-  DecisionApercu(refusees: {2}, ajouts: [AjoutManuel(10, 18, EntityType.nom)]),
-  texteAEnvoyer: texte,
-  dossier: dossier,
-);
+// `EntityType` vient d'`ecluse_core`, installé avec `ecluse_redact`.
+import 'package:ecluse_core/ecluse_core.dart' show EntityType;
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+Future<void> main() async {
+  const texte = 'Mme Sophie Lambert, 06 12 34 56 78, salle Tilleul.';
+  final dossier = Dossier();
+
+  final proposition = await Apercu.propose(texte, dossier: dossier);
+  for (final e in proposition.entites) {
+    print('${e.id} ${e.type.name} : ${e.valeur}');
+  }
+
+  // L'utilisateur laisse le téléphone en clair et masque un mot de plus.
+  final debut = texte.indexOf('Tilleul');
+  final r = await Apercu.applique(
+    proposition,
+    DecisionApercu(
+      refusees: {1},
+      ajouts: [
+        AjoutManuel(debut, debut + 'Tilleul'.length, EntityType.etablissement),
+      ],
+    ),
+    texteAEnvoyer: texte,
+    dossier: dossier,
+  );
+  print(r.maskedText);
+  dossier.fermer();
+}
+```
+
+Sortie :
+
+```text
+0 nom : Mme Sophie Lambert
+1 telephone : 06 12 34 56 78
+[NOM_1], 06 12 34 56 78, salle [ETABLISSEMENT_1].
 ```
 
 Sans refus ni ajout, le résultat est identique à `Ecluse.redact`. Garde-fous :
