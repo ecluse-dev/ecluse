@@ -18,7 +18,18 @@ const String _blancsDictes = r'[ \t\u00A0\u202F]{1,4}';
 /// linéaire sur une longue suite de « a point a point ».
 const String _motDicte = r'[\p{L}\p{N}][\p{L}\p{M}\p{N}_-]{0,63}';
 
-const String _pointDicte = '${_blancsDictes}point$_blancsDictes';
+/// La virgule que la transcription pose entre les morceaux (P2-956).
+const String _sepDicte = ',?$_blancsDictes';
+
+const String _pointDicte = '${_sepDicte}point$_sepDicte';
+
+/// Liaisons de la partie locale : « point », « tiret », « tiret du bas ».
+const String _liaisonLocale = '$_sepDicte(?:point|tiret'
+    '(?:${_blancsDictes}du${_blancsDictes}bas)?)$_sepDicte';
+
+/// Les graphies du signe : « arobase », « arrobase », « a robase ».
+const String _arobaseDictee =
+    '$_sepDicte(?:arr?obase|a${_blancsDictes}robase)$_sepDicte';
 
 const String _finDeMotDicte = r'(?![\p{L}\p{M}\p{N}_-])';
 
@@ -26,8 +37,8 @@ const String _finDeMotDicte = r'(?![\p{L}\p{M}\p{N}_-])';
 /// elle rappelle », le second « point » est la ponctuation dictée, pas la suite
 /// du domaine. À défaut, toute extension en lettres convient.
 final RegExp _emailDicte = RegExp(
-    '(?<![\\p{L}\\p{M}\\p{N}])$_motDicte(?:$_pointDicte$_motDicte){1,5}'
-    '${_blancsDictes}arobase$_blancsDictes$_motDicte'
+    '(?<![\\p{L}\\p{M}\\p{N}])$_motDicte(?:$_liaisonLocale$_motDicte){1,5}'
+    '$_arobaseDictee$_motDicte'
     '(?:(?:$_pointDicte$_motDicte){0,3}?$_pointDicte'
     '(?:fr|com|org|net|eu)$_finDeMotDicte'
     '|(?:$_pointDicte$_motDicte){0,3}$_pointDicte'
