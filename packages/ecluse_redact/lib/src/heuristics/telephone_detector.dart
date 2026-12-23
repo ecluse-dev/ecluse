@@ -93,6 +93,19 @@ final class TelephoneDetector implements EntityDetector {
   /// numéro qui la suit.
   static final RegExp _blancs = RegExp(r'[\s\u00A0\u202F]+');
 
+  /// Groupe de tête d'une fenêtre qui peut être la clé d'un identifiant
+  /// (« 05 ») et non le début d'un numéro (P2-949).
+  static final RegExp _groupeDeTete = RegExp(r'0[1-9][ .\-/\u00A0\u202F]');
+
+  /// Numéro national en cinq paires, à séparateurs tenus : espaces (ordinaires
+  /// ou insécables), ou un même signe quatre fois. Une date à année de quatre
+  /// chiffres (« 01/03/2024 ») n'a pas cette forme : celles que P2-941 a
+  /// rendues lisibles le restent, et « 01/1999 04 54 » n'est pas lu.
+  static final RegExp _cinqPaires = RegExp(
+    r'0[1-9](?:(?:[ \u00A0\u202F][0-9]{2}){4}'
+    r'|([.\-/])[0-9]{2}(?:\1[0-9]{2}){3})(?![0-9])',
+  );
+
   /// Appelle [ajoute] sur chaque morceau de [debut, fin) que les lectures
   /// [posees] (triées par début) ne couvrent pas, sans blancs de rive.
   static void _ajouteNonCouvert(String texte, int debut, int fin,
@@ -163,6 +176,18 @@ final class TelephoneDetector implements EntityDetector {
       if (reel == null) continue;
       ajoute(reel.start, reel.end);
       ajoute(match.start, reel.end);
+    }
+
+    // P2-949 : « NIR … 05 06 39 98 41 27 » : la fenêtre commence sur la clé
+    // (« 05 06 39 98 41 ») et, les lectures ne se chevauchant pas, les deux
+    // derniers chiffres du numéro n'étaient dans aucune. Le numéro qui
+    // commence au groupe suivant est lu **en plus** : la fenêtre reste, rien
+    // n'est retiré ni raccourci.
+    for (final match in fenetres) {
+      final tete = _groupeDeTete.matchAsPrefix(text, match.start);
+      if (tete == null) continue;
+      final reel = _cinqPaires.matchAsPrefix(text, tete.end);
+      if (reel != null) ajoute(reel.start, reel.end);
     }
 
     // P2-414 : formes que la lecture de P2-404 ne couvre pas (date à espaces
