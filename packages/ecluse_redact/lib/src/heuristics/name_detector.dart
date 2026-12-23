@@ -2035,12 +2035,11 @@ final class NameDetector implements EntityDetector {
   static const Set<String> _motsOrdinairesApresInitiale = {
     // Étiquettes.
     'tel', 'telephone', 'portable', 'mobile', 'fax', 'mail', 'courriel', //
-    'email', 'visa', //
+    'email', //
     // Planning et temps.
     'rtt', 'conge', 'conges', 'astreinte', 'maladie', 'recup', //
-    'recuperation', 'coupe', 'journee', 'matinee', 'soiree', 'repos', //
-    'garde', 'nuit', 'jour', 'vacances', 'formation', 'reunion', //
-    'permanence', 'pause', //
+    'recuperation', 'coupe', 'journee', 'matinee', 'soiree', 'nuit', //
+    'vacances', 'formation', 'reunion', 'permanence', //
     // Soins et transmissions.
     'lever', 'coucher', 'repas', 'toilette', 'douche', 'change', 'sieste', //
     'pansement', 'kine', 'selles', 'glycemie', 'perfusion', 'fievre', //

@@ -116,4 +116,13 @@ void main() {
     expect(sortie, isNot(contains('Marche')));
     expect(sortie, isNot(contains('Kelbrun')));
   });
+
+  // « Garde », « Pause » : patronymes fréquents, hors des familles de la sonde,
+  // gardés masqués.
+  test('un patronyme fréquent hors de la liste reste masqué', () async {
+    for (final nom in ['Garde', 'Pause', 'Bernard', 'Petit']) {
+      expect(
+          await masque('Compte rendu de David B. $nom.'), isNot(contains(nom)));
+    }
+  });
 }
