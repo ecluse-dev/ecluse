@@ -50,4 +50,33 @@ void main() {
       expect(await masque(texte), texte, reason: texte);
     }
   });
+
+  test('mot courant du fichier des prénoms : rien', () async {
+    for (final texte in [
+      'Salle de BAIN à nettoyer.',
+      'Devis DE TRAVAUX reçu.',
+      'Santé DU RESIDENT : stable',
+      'Salle de SOINS : 12',
+      'Devis DE TRANSPORT : 450 euros',
+      'Kiné du MALVAUX prévue',
+      'Liberté DE QUORVEL reçue',
+    ]) {
+      expect(await masque(texte), texte, reason: texte);
+    }
+  });
+
+  test('service, lieu, planning, commune derrière la particule : rien',
+      () async {
+    for (final mot in [
+      'PEDIATRIE', 'PAVILLON', 'CUISINE', 'CRECHE', 'CONGES', 'REPOS', //
+      'CODIR', 'PASA', 'AVRIL', 'VESOUL', 'ROCHELLE', 'PONTARLIER',
+    ]) {
+      for (final particule in ['de', 'DE', 'du', 'de la']) {
+        final texte = 'Vu avec Tymea $particule $mot ce matin.';
+        // Le prénom seul peut être masqué par une autre règle, pas le mot.
+        expect(await masque(texte), contains('$particule $mot ce matin.'),
+            reason: texte);
+      }
+    }
+  });
 }

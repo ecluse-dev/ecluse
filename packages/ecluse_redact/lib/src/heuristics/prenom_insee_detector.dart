@@ -4,6 +4,7 @@ import 'package:ecluse_reference/ecluse_reference.dart'
 
 import '../prolongation_particule.dart';
 import 'communes_grandes.dart';
+import 'communes_par_departement.dart';
 import 'homonymes_patronymes.dart';
 import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
@@ -169,6 +170,65 @@ final class PrenomInseeDetector implements EntityDetector {
       '((?:[$_majuscule]{2,}|[$_majuscule][\'’][$_majuscule]{2,})'
       '(?:[\'’-][$_majuscule]+)*)'
       '(?![\\w$_minuscule$_majuscule]))');
+
+  /// Mots courants du fichier des prénoms qui n'ouvrent pas « Prénom de NOM »
+  /// (P2-959) : « Salle de BAIN », « Santé DU RESIDENT », « Devis DE TRAVAUX »
+  /// devenaient un nom, sans aucune personne. Mots de la langue (lieux, actes,
+  /// étiquettes, temps), portés par moins de 1 200 naissances comme prénom ;
+  /// « France » ou « Grâce », prénoms fréquents, n'y sont pas. Ce filtre ne
+  /// touche que la particule : le mot reste traité comme avant ailleurs.
+  /// Minuscules sans accents.
+  static const Set<String> _pasUnPrenomDevantParticule = {
+    'acacia', 'agit', 'alias', 'ami', 'amie', 'amour', 'ascension', //
+    'assomption', 'aura', 'automne', 'avril', 'bel', 'belle', 'cadet', //
+    'ciel', 'clair', 'colline', 'court', 'dev', 'devis', 'dine', 'elle', //
+    'epiphanie', 'iban', 'ide', 'janvier', 'justice', 'kine', 'liberte', //
+    'magnolia', 'mai', 'maman', 'mamy', 'mari', 'mars', 'matine', 'mimosa', //
+    'papa', 'paris', 'patient', 'premier', 'rabat', 'ramadan', 'saint', //
+    'sainte', 'sait', 'salle', 'sante', 'saule', 'severe', 'son', 'the', //
+  };
+
+  /// Ce qui suit la particule et nomme un service, un lieu, un temps, un sigle
+  /// ou un acte plutôt qu'une personne (P2-959). Plusieurs sont aussi des
+  /// patronymes (« PAVILLON », « CUISINE ») : ils restent en clair derrière une
+  /// particule, comme avant cette règle. Minuscules sans accents.
+  static const Set<String> _pasUnNomApresParticule = {
+    // Services.
+    'addictologie', 'administration', 'alzheimer', 'anesthesie', //
+    'cardiologie', 'chirurgie', 'comptabilite', 'dermatologie', //
+    'direction', 'geriatrie', 'gerontologie', 'intendance', 'lingerie', //
+    'maternite', 'medecine', 'nephrologie', 'neurologie', 'oncologie', //
+    'ophtalmologie', 'pediatrie', 'pneumologie', 'psychiatrie', //
+    'radiologie', 'reanimation', 'reeducation', 'restauration', //
+    'rhumatologie', 'secretariat', 'urologie', //
+    // Lieux.
+    'antenne', 'atelier', 'bain', 'bureau', 'cantine', 'centre', 'chambre', //
+    'clinique', 'college', 'creche', 'cuisine', 'foyer', 'garage', //
+    'gymnase', 'hopital', 'infirmerie', 'jardin', 'laboratoire', 'lycee', //
+    'mairie', 'office', 'parking', 'pavillon', 'pharmacie', 'refectoire', //
+    'residence', 'salle', 'salon', 'self', 'vestiaire', //
+    // Temps, planning et congés (jours et moments lus par ailleurs).
+    'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', //
+    'septembre', 'octobre', 'novembre', 'decembre', 'astreinte', 'conge', //
+    'conges', 'delegation', 'formation', 'garde', 'maladie', 'permanence', //
+    'recuperation', 'repos', 'vacances', 'pause', 'sieste', 'reunion', //
+    // Actes, objets et états du soin et de l'administration.
+    'chauffage', 'commande', 'controle', 'lessive', 'linge', 'materiel', //
+    'psychomotricite', 'resident', 'residente', 'soins', 'stockage', //
+    'traitement', 'transport', 'travaux', 'vaisselle', //
+    // Sigles.
+    'codir', 'copil', 'pasa', //
+  };
+
+  /// Communes du référentiel, article initial retiré (« ROCHELLE ») : derrière
+  /// une particule, « Tymea de VESOUL » n'est pas un nom. Coût mesuré : les
+  /// patronymes homographes d'une commune (« BERNARD », « ROUX ») portent
+  /// 9,4 % des naissances du fichier de l'INSEE et restent en clair ici.
+  static final Set<String> _communes = {
+    for (final liste in communesParDepartement.values)
+      for (final commune in liste.split('\n'))
+        if (commune.isNotEmpty) commune,
+  };
 
   /// « NOM ÉTIQUETTE Prénom » (P2-939) : « ALLARD ALLERGIES Solène » laissait
   /// le patronyme en clair (200 / 200), [_motifNomPrenom] prenant l'étiquette
@@ -672,6 +732,11 @@ final class PrenomInseeDetector implements EntityDetector {
       final nom = m.group(3)!;
       final bas = nom.toLowerCase();
       if (!_prenomRetenu(prenom) || !_patronymePlausible(nom)) continue;
+      if (_pasUnPrenomDevantParticule.contains(_plie(prenom)) ||
+          _pasUnNomApresParticule.contains(_plie(nom)) ||
+          _communes.contains(normName(nom).replaceAll('-', ' '))) {
+        continue;
+      }
       // « DU SERVICE », « DE GARDE MATIN », « DU CMP », « VAN DER » : un mot du
       // service, un sigle, une commune ou une autre particule.
       if (pasUnNom.contains(bas) ||
@@ -681,7 +746,6 @@ final class PrenomInseeDetector implements EntityDetector {
           _momentsApresArticle.contains(bas) ||
           patronymesExclus.contains(_plie(nom)) ||
           exclus.contains(_plie(nom)) ||
-          communesGrandes.contains(nom.replaceAll('-', ' ')) ||
           NameDetector.estSigleExclu(nom)) {
         continue;
       }
