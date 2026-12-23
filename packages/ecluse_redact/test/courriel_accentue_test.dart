@@ -1,4 +1,3 @@
-import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
