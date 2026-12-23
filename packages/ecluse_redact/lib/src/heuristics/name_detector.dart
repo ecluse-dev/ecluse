@@ -2046,6 +2046,8 @@ final class NameDetector implements EntityDetector {
       final initiales = chaine.group(0)!.trimRight();
       final ambigue = initiales == 'A' || initiales == 'Y';
       final fenetre = chaine.start > 80 ? chaine.start - 80 : 0;
+      // « À » sans point est la préposition des textes en capitales.
+      if (initiales == 'À') continue;
       final devant =
           _motFinal.firstMatch(text.substring(fenetre, chaine.start));
       if (devant == null) continue;
