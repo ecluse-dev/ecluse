@@ -611,7 +611,9 @@ bool _dateApresUneCle(
   final debut = kept.lastKeyBefore(ecarte.start + 1);
   if (debut == null) return false;
   final porteur = kept[debut]!;
-  if (!_cleDiscriminante(porteur) || porteur.end != ecarte.start + 2) {
+  if (!_cleDiscriminante(porteur) ||
+      porteur.end != ecarte.start + 2 ||
+      ecarte.end <= porteur.end) {
     return false;
   }
   final date = _dateEntiere

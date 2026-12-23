@@ -72,6 +72,17 @@ void main() {
     expect(_restes(5, '12/05/2085'), ['12/05/2085']);
   });
 
+  test('empan écarté plus court que la clé : aucune erreur', () {
+    final texte = _nir(5);
+    for (final fin in [14, 15]) {
+      final entites = [
+        _e(EntityType.nir, texte, 0, 15, 1.0, DetectorTier.structural),
+        _e(EntityType.telephone, texte, 13, fin, 0.8, DetectorTier.pattern),
+      ];
+      expect(resolveOverlaps(entites), hasLength(1));
+    }
+  });
+
   test('téléphone qui ne commence pas sur la clé : rien ne change', () {
     final texte = '${_nir(5)} 12/03/2024';
     final entites = [
