@@ -770,6 +770,7 @@ final class PrenomInseeDetector implements EntityDetector {
   /// vienne de la liste écrite à la main ou de l'INSEE (P2-960) : la liaison
   /// (« LE », « de la »…) et le patronyme.
   Iterable<({String liaison, String nom})> _nomsALiaison(String text) sync* {
+    Set<int>? masques;
     for (final paires in [
       _prenomArticleNom(text, _estPrenomConnu),
       _prenomParticuleNom(text, _estPrenomConnu),
@@ -781,6 +782,15 @@ final class PrenomInseeDetector implements EntityDetector {
           debut--;
         }
         if (debut == mots.length - 1) continue;
+        // Prénom de la liste écrite à la main : `NameDetector` écarte des
+        // lieux et des services (« Claire LA GARE ») ; on ne propage que ce
+        // qu'il masque lui-même.
+        // Lu sur le texte entier : « LA ROCHE » seul serait un nom,
+        // « LA ROCHE SUR YON » ne l'est pas.
+        if (!_prenomRetenu(mots.first) &&
+            !(masques ??= _masquesParNom(text)).contains(e.end - 1)) {
+          continue;
+        }
         yield (
           liaison: mots.sublist(debut, mots.length - 1).join(' '),
           nom: mots.last,
@@ -788,6 +798,12 @@ final class PrenomInseeDetector implements EntityDetector {
       }
     }
   }
+
+  /// Positions de [text] que `NameDetector` masque.
+  static Set<int> _masquesParNom(String text) => {
+        for (final e in const NameDetector().detect(text))
+          for (var i = e.start; i < e.end; i++) i,
+      };
 
   /// Un patronyme qui est aussi un mot courant, un temps, un lieu ou une
   /// commune : seul, il n'est pas rattrapé.
