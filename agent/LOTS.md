@@ -63,7 +63,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-977, P2-943, P2-974
+LOT : P2-943, P2-991, P2-974
+NOTE DU PILOTE (décision 267) : P2-977 est fusionnée. Finis ce que tu as commencé, puis P2-991. Rejoue aussi `bench/generate_corpus_travail.py` pour toute règle sur les noms.
 NOTE DU PILOTE (décision 263) : P2-968 est fusionnée. P2-977 EN PREMIER. `compare_aleatoire.sh --dossiers` est obligatoire pour toute PR de détection.
 NOTE DU PILOTE (décision 262) : P2-974 ajoutée. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 261) : P2-949, P2-945 et P2-903 sont fusionnées. Ne jamais écraser un fichier de test existant : ton test de P2-903 a été renommé. Tout nom masqué doit aussi être contrôlé en dossier de deux pièces (décision 261, point 2).
@@ -92,7 +93,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-971, P2-985
+LOT : P2-985
+NOTE DU PILOTE (décision 267) : P2-971 est fusionnée : P2-985 est débloquée. Rejoue aussi `bench/generate_corpus_travail.py` pour toute règle sur les noms.
 NOTE DU PILOTE (décision 265) : P2-972 est fusionnée.
 NOTE DU PILOTE (décision 264) : P2-953 est fusionnée : P2-971 est débloquée.
 NOTE DU PILOTE (décision 263) : rien de changé. `compare_aleatoire.sh --dossiers` est obligatoire pour toute PR de détection.
@@ -122,7 +124,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-978, P2-959, P2-984, P2-960, P2-983
+LOT : P2-959, P2-984, P2-960, P2-983, P2-992
+NOTE DU PILOTE (décision 267) : P2-978 est fusionnée. REPRISE de #1507 maintenant. Rejoue aussi `bench/generate_corpus_travail.py` pour toute règle sur les noms.
 NOTE DU PILOTE (décision 265) : P2-969 et P2-975 sont fusionnées ; le plantage que tu as trouvé est corrigé. REPRISE de #1507 après P2-978.
 NOTE DU PILOTE (décision 264) : REPRISE de #1507 (P2-959) sur sa branche, après P2-978 : lis « P2-959, reprise » en bas de QUEUE.md.
 NOTE DU PILOTE (décision 263) : P2-967 est fusionnée. P2-978 EN PREMIER. `compare_aleatoire.sh --dossiers` est obligatoire pour toute PR de détection.

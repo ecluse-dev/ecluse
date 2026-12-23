@@ -1038,14 +1038,14 @@ tâches copiées ici sont prises par l'agent.
 | P2-968 | code | Téléphone à séparateurs mêlés derrière une clé (« 05 06 39.98.41 27 ») : ses derniers chiffres en clair, 9 / 9 (décision 261) | P2-949 | fusionnée |
 | P2-969 | code | Tableau bien formé avec un guillemet seul (« 24" », « " » pour idem) refusé 400 / 400 (décision 261) | P2-966 | fusionnée |
 | P2-970 | code | E-mail dicté : « point » perdu dans la partie locale, et « marie.durand arobase … » dont le prénom reste lisible (décision 261) | P2-964 | fusionnée |
-| P2-971 | code | Voie à « œ » coupée (« 1 rue du Sacré-Cœur » → « [ADRESSE_1]œur ») : 200 / 200 (décision 262) | P2-953 | PR ouverte |
+| P2-971 | code | Voie à « œ » coupée (« 1 rue du Sacré-Cœur » → « [ADRESSE_1]œur ») : 200 / 200 (décision 262) | P2-953 | fusionnée |
 | P2-972 | code | Métier suivi d’un patronyme à « œ » (« L’infirmière Lebœuf » → « [NOM_1]œuf ») : 200 / 200 (décision 262) | P2-962 | fusionnée |
 | P2-973 | code | Patronyme à « Œ » initial derrière « le dossier de », « à la demande de », « entretien avec » : 200 / 200 en clair (décision 262) | P2-964 | à faire |
 | P2-974 | code | Cinq caractères lus comme un code postal d’OCR devant un mot ordinaire (« … 70170 o noté ») : adresses masquées à tort 8 → 23 sur 5 000 (décision 262) | P2-968 | à faire |
 | P2-975 | code | Sas local : dire pourquoi un tableau ambigu est refusé, comme la démo (décision 262) | P2-966 | fusionnée |
 | P2-976 | code | Noms oubliés derrière un titre depuis P2-900, en texte seul et en dossier ; même coupure derrière « Dr », « Pr », « M. », « Mme » (décision 263) | P2-964 | à faire |
-| P2-977 | code | Téléphone derrière une date sans année ou une heure (« Rappel le 03/05 06 39 98 41 27 ») : derniers chiffres en clair, 200 / 200 (décision 263) | P2-968 | PR ouverte |
-| P2-978 | code | « NOM ÉTIQUETTE Prénom » avec un prénom accentué (« ALLARD ALLERGIES Hélène ») : patronyme en clair 200 / 200 (décision 263) | P2-967 | PR ouverte |
+| P2-977 | code | Téléphone derrière une date sans année ou une heure (« Rappel le 03/05 06 39 98 41 27 ») : derniers chiffres en clair, 200 / 200 (décision 263) | P2-968 | fusionnée |
+| P2-978 | code | « NOM ÉTIQUETTE Prénom » avec un prénom accentué (« ALLARD ALLERGIES Hélène ») : patronyme en clair 200 / 200 (décision 263) | P2-967 | fusionnée |
 | P2-979 | doc | `LIMITES.md` : compléments des décisions 260 à 263 (décision 263) | P2-965 | fusionnée |
 | P2-980 | mesure | Version 0.1 : ce qui bloque aujourd’hui une publication, paquet par paquet (décision 263) | — | fusionnée |
 | P2-981 | mesure | Masquages à tort sur des textes de travail ordinaires, avant et après les décisions 256 à 264 (décision 264) | — | fusionnée |
@@ -1058,6 +1058,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-988 | mesure | Noms laissés en clair dans des textes de travail (33 mots sur 467) : lesquels, et par quelle règle les fermer (décision 266) | P2-981 | à faire |
 | P2-989 | code | Texte en capitales : la civilité avale les mots qui suivent le nom (« MME X REFUSE L’AIDE ») : 22 mots sur 63 masqués à tort (décision 266) | P2-976 | à faire |
 | P2-990 | code | Mot voisin pris avec un prénom : « CONGÉS DE NOËL », « Toilette⇥Germaine », « Selon Didier » : 33 mots sur 63 masqués à tort (décision 266) | P2-989 | à faire |
+| P2-991 | code | Téléphone derrière deux nombres quelconques (« Chambre 03 72 06 39 98 41 27 ») : derniers chiffres en clair, 200 / 200 (décision 267) | P2-977 | à faire |
+| P2-992 | code | « À LA DEMANDE DE LORET ÉPOUSE MARC » : la préposition « DE » masquée avec le nom (décision 267) | P2-960 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6231,7 +6233,7 @@ Agent B, EN PREMIER. Fichiers prévus : `name_detector.dart` et un test. `compar
 
 ### P2-977 (décision 263)
 
-Agent C, EN PREMIER. Fichiers prévus : `telephone_detector.dart` et un test. Relevé dans #1499 : « 27 » reste lisible après « 03/05 », « 41 27 » après « 09 30 ». Forme courante dans une note. Additif : une lecture de plus qui commence au 0 du vrai numéro. **Fini quand** : 0 / 200 par forme (« / », « . », espace, « h ») ; dates suivies de nombres sans téléphone en famille de 40 à 10 % au plus ; 0 caractère démasqué, texte seul et dossiers.
+Agent C. Fichiers prévus : `telephone_detector.dart` et un test. Relevé dans #1499 : « 27 » reste lisible après « 03/05 », « 41 27 » après « 09 30 ». Forme courante dans une note. Additif : une lecture de plus qui commence au 0 du vrai numéro. **Fini quand** : 0 / 200 par forme (« / », « . », espace, « h ») ; dates suivies de nombres sans téléphone en famille de 40 à 10 % au plus ; 0 caractère démasqué, texte seul et dossiers.
 
 ### P2-978 (décision 263)
 
@@ -6288,3 +6290,11 @@ Agent B. Fichiers prévus : `name_detector.dart` et un test. Première cause de 
 ### P2-990 (décision 266)
 
 Agent B. Fichiers prévus : `name_detector.dart` et un test. Mesure : P2-981, règle 1. Trois formes seulement : fête ou mois (« NOËL ») sans autre indice de personne ; cellule d’étiquette séparée par une tabulation ; préposition en tête (« Selon », « Pour », « Avec »). Règle qui RETIRE du masquage. **Fini quand** : la baisse est chiffrée ; une personne prénommée Noël avec un patronyme reste masquée ; 0 lettre de nom démasquée aux mêmes contrôles que P2-989. Sinon, s’arrêter.
+
+### P2-991 (décision 267)
+
+Agent C. Fichiers prévus : `telephone_detector.dart` et un test. Relevé dans #1520 pour « Chambre », « Lit », « Poste », « Box ». Quatrième lecture d’affilée sur ce défaut (P2-949, 968, 977) : chercher d’abord UNE règle générale (tout numéro complet qui commence dans une fenêtre et va plus loin qu’elle) et dire si elle remplace les précédentes sans rien démasquer. **Fini quand** : 0 / 200 par étiquette, avec un, deux ou trois nombres devant ; suites de nombres sans téléphone (tableaux de constantes, horaires, 40 par famille) : aucun masquage nouveau au-delà de 10 % ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-992 (décision 267)
+
+Agent E. Fichiers prévus : `prenom_insee_detector.dart` et un test. Coût de P2-978 : 18 documents de la garde. Une particule en capitales en tête du nom n’est prise que si le mot d’avant n’appelle pas un complément (« DEMANDE DE », « DOSSIER DE », « FILLE DE »). **Fini quand** : ces 18 documents ne masquent plus « DE » ; « DE LORET » derrière une civilité ou un prénom reste masqué ; 0 lettre de nom démasquée.
