@@ -31,10 +31,19 @@ final RegExp _emailDicte = RegExp(
     '(?:(?:$_pointDicte$_motDicte){0,3}?$_pointDicte'
     '(?:fr|com|org|net|eu)$_finDeMotDicte'
     '|(?:$_pointDicte$_motDicte){0,3}$_pointDicte'
-    '\\p{L}{2,24}$_finDeMotDicte'
-    // P2-955 : point du domaine perdu, extension de la liste fermée.
-    '|(?:$_pointDicte$_motDicte){0,3}?$_blancsDictes'
-    '(?:fr|com|org|net|eu)$_finDeMotDicte)',
+    '\\p{L}{2,24}$_finDeMotDicte)',
+    caseSensitive: false,
+    unicode: true);
+
+/// Point du domaine perdu (P2-955) : « prénom point nom arobase domaine fr ».
+/// Expression à part, jamais une branche de [_emailDicte] : dans deux adresses
+/// qui se suivent, une branche de plus arrêtait la première à « fr » et la
+/// seconde repartait en clair (sonde de #1483).
+final RegExp _emailDomaineSansPoint = RegExp(
+    '(?<![\\p{L}\\p{M}\\p{N}])$_motDicte(?:$_pointDicte$_motDicte){1,5}'
+    '${_blancsDictes}arobase$_blancsDictes$_motDicte'
+    '(?:$_pointDicte$_motDicte){0,3}?$_blancsDictes'
+    '(?:fr|com|org|net|eu)$_finDeMotDicte',
     caseSensitive: false,
     unicode: true);
 
@@ -62,6 +71,7 @@ final RegExp _emailPointPerdu = RegExp(
 List<DetectedEntity> _emailsDictes(String text) => [
       for (final m in [
         ..._emailDicte.allMatches(text),
+        ..._emailDomaineSansPoint.allMatches(text),
         ..._emailPointPerdu.allMatches(text),
       ])
         DetectedEntity(
