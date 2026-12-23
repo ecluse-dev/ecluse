@@ -15,8 +15,8 @@ void main() {
   const valeurs = ['4', '14', '3B', 'C', '127'];
   const dispositions = [
     (', ', ', '),
-    ('\n', '\n'),
-    (', ', '\n'),
+    (' - ', ' - '),
+    (', ', ' '),
     (' ; ', ' ; '),
   ];
   const mots = [
@@ -97,6 +97,11 @@ void main() {
     }
     expect(masque('12 rue des Lilas,\n\nporte 3,\n\n70000 Vesoul'),
         contains('porte 3'));
+  });
+
+  test('complément sur sa propre ligne : hors périmètre, inchangé', () {
+    expect(masque('12 rue des Lilas\nBâtiment C\n70000 Vesoul'),
+        contains('Bâtiment C'));
   });
 
   test('le sas masque le complément et restaure à l\'identique', () async {

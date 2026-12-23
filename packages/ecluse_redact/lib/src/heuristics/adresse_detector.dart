@@ -1505,10 +1505,10 @@ final class AdresseDetector implements EntityDetector {
   static final String _complement =
       '(?:$_etageOrdinal|$_motComplement$_h*$_valeurComplement)';
 
-  /// Séparateur entre deux compléments : ponctuation de liste, blancs et au
-  /// plus un saut de ligne (une ligne vide sépare deux idées).
-  static const _entreComplements =
-      '(?:[ \\t\\u00A0\\u202F,;/–—-]*(?:\\r?\\n[ \\t\\u00A0\\u202F,;/–—-]*)?)';
+  /// Séparateur entre deux compléments : ponctuation de liste et blancs, **sur
+  /// la même ligne**. Un complément sur sa propre ligne reste hors périmètre
+  /// (`LIMITES.md`).
+  static const _entreComplements = '[ \\t\\u00A0\\u202F,;/–—-]*';
 
   /// L'intervalle entre deux adresses n'est fait **que** de compléments ; le
   /// groupe 1 les porte, sans les séparateurs de bord.
