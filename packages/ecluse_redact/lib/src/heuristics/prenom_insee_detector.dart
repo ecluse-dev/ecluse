@@ -548,6 +548,7 @@ final class PrenomInseeDetector implements EntityDetector {
       if (dernier.length < 2 ||
           pasUnNom.contains(dernier.toLowerCase()) ||
           _estEtiquette(dernier) ||
+          patronymesExclus.contains(_plie(dernier)) ||
           !_patronymePlausible(dernier) ||
           NameDetector.estSigleExclu(dernier)) {
         continue;

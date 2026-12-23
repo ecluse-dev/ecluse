@@ -76,6 +76,10 @@ void main() {
     });
   }
 
+  test('« CEDEX » devant une civilité reste lisible', () async {
+    expect(await masque('Voir CEDEX Mme Nguyen.'), startsWith('Voir CEDEX '));
+  });
+
   for (final phrase in [
     'Le CSE Nancy vote.',
     'La DRH Santé attend.',
