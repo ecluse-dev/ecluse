@@ -377,7 +377,7 @@ abstract final class Ecluse {
   ]) async {
     // P2-921, reprise (décision 258) : le recollement d'une adresse coupée est
     // additif sur le RÉSULTAT FINAL. S'il a changé la vue, seconde lecture
-    // complète sans lui, puis union : tout caractère masqué sans la règle reste
+    // complète sans lui : tout caractère masqué sans la règle reste
     // masqué. Sans adresse coupée, une seule lecture.
     final temoin = TemoinAdressesRecollees();
     final tete = await avecTemoinAdresses(
@@ -392,7 +392,10 @@ abstract final class Ecluse {
         supplementaires,
         formesVerbales,
         dateDeReference));
-    return unionAdditive(avant, tete, texteNoms: text);
+    // Les entités de la lecture sans recollement restent INTACTES (le dossier
+    // apprend les mêmes noms) ; seuls les caractères qu'elle laisse en clair
+    // sont ajoutés.
+    return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
   }
 
   static Future<List<DetectedEntity>> _detecterAvecColonnes(

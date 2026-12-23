@@ -60,4 +60,26 @@ void main() {
       await masque(texte, nom);
     }
   });
+
+  // Sonde de #1471 : un nom avalé par l'adresse recollée n'était plus appris
+  // par le dossier et partait en clair dans la pièce suivante.
+  test('dossier : les noms appris sans recollement le restent', () async {
+    for (final (piece, suite, nom) in [
+      (
+        'Adresse : 12 rue des Lilas 25000\nMme Vuillemot Lucie',
+        'Appeler Vuillemot.',
+        'Vuillemot'
+      ),
+      (
+        '12 rue des Lilas 25000\nPaul Brisemotte, né le 3 mai 1950',
+        'Brisemotte refuse le traitement.',
+        'Brisemotte'
+      ),
+    ]) {
+      final dossier = Dossier();
+      await Ecluse.redact(piece, dossier: dossier);
+      final r = await Ecluse.redact(suite, dossier: dossier);
+      expect(r.maskedText, isNot(contains(nom)), reason: piece);
+    }
+  });
 }
