@@ -1890,6 +1890,17 @@ final class NameDetector implements EntityDetector {
   List<DetectedEntity> detect(String text) {
     // Déjà dans une lecture de réunion : une seule lecture.
     if (!_regleProfActive || !_coupeTitreActive) return _detectUneLecture(text);
+    final (avec, appris) = _ajouteApresInitiale(text, _detectReunion(text));
+    final nouveaux = appris.difference(knownSurnames);
+    if (nouveaux.isEmpty) return avec;
+    // Un patronyme lu derrière une initiale vaut aussi pour ses autres mentions
+    // du même texte : seconde lecture, unie à la première.
+    final relu = NameDetector(knownSurnames: {...knownSurnames, ...nouveaux})
+        ._detectReunion(text);
+    return _unit(text, avec, relu);
+  }
+
+  List<DetectedEntity> _detectReunion(String text) {
     _coupeTitreAppliquee = false;
     final tete = _detectUneLecture(text);
     final coupe = _coupeTitreAppliquee;
@@ -1913,6 +1924,203 @@ final class NameDetector implements EntityDetector {
   }
 
   static final RegExp _profDansLeTexte = RegExp(r'\b(?:Prof|PROF)(?![A-Za-z])');
+
+  /// Une à trois initiales, avec ou sans point : « B. », « B », « J. B. ».
+  static final RegExp _chaineDInitiales = RegExp(
+    '(?<![\\wÀ-ÿ\'’.-])(?:[A-ZÀ-Þ](?:\\.(?:-?[A-ZÀ-Þ]\\.)*|(?![\\wÀ-ÿ\'’-]))'
+    '$_h*){1,3}',
+  );
+
+  /// Mot (particules comprises) qui peut suivre une initiale : des lettres
+  /// seulement, jamais un chiffre (un numéro de voie collé resterait à
+  /// l'adresse).
+  static final RegExp _motApresInitiales = RegExp(
+    '((?:$_particules){0,3})'
+    '([$_majuscules][A-Za-zÀ-ÖØ-öø-ÿĀ-ſḀ-ỿ\'’-]*[A-Za-zÀ-ÖØ-öø-ÿĀ-ſḀ-ỿ])'
+    r'(?![\wÀ-ÿ])',
+  );
+
+  static final RegExp _motFinal = RegExp(
+    '([A-Za-zÀ-ÖØ-öø-ÿĀ-ſḀ-ỿ\'’-]+\\.?)$_h+\$',
+  );
+
+  /// Mots qui suivent souvent une initiale de fin de phrase ou de section.
+  static const Set<String> _jamaisApresInitiale = {
+    'rendez-vous', 'rdv', 'service', 'chambre', 'bureau', 'salle', 'unite', //
+    'pole', 'batiment', 'etage', 'rue', 'avenue', 'boulevard', 'chemin', //
+    'allee', 'impasse', 'place', 'route', 'lotissement', 'residence', //
+    'demain', 'hier', 'matin', 'soir', 'apres-midi', 'aujourd\'hui', //
+  };
+
+  /// [mot] peut-il être le patronyme ? Jamais un mot d'ouverture de phrase, un
+  /// jour, un mois ni une civilité. Sans civilité devant, l'initiale peut
+  /// finir une phrase : les mots d'usage sont écartés aussi.
+  bool _patronymeDerriereInitiale(
+      String text, int debut, int fin, bool sousCivilite) {
+    final mot = text.substring(debut, fin);
+    final cle = _foldAccents(mot.toLowerCase());
+    if (_jamaisApresInitiale.contains(cle) ||
+        _moisPourTete.contains(cle) ||
+        _joursPourIntroducteur.contains(cle) ||
+        _debutsDePhraseSansCasse.hasMatch(mot) ||
+        _civility.matchAsPrefix(text, debut) != null) {
+      return false;
+    }
+    return sousCivilite ||
+        (_motDeNomApresIntroducteur(text, debut, fin) &&
+            !_finDeNomCommun.hasMatch(cle) &&
+            !_apresInitialeNonNoms.contains(cle));
+  }
+
+  static final RegExp _verbeApres = RegExp(
+    '$_h+(?:(?:ne|se)$_h+|[ns][\'’])?([a-zà-ÿ]+)(?![\\wÀ-ÿ\'’-])',
+  );
+
+  /// Derrière une civilité, la personne est annoncée : la suite admise est
+  /// plus large (« Mme Claire L. Nom en fauteuil »).
+  static final RegExp _suiteSousCivilite = RegExp(
+    '$_h*[(]|$_h+(?:en|pour|avec|chez|et|ou|né|née|à$_h+la|au$_h+service|'
+    'le$_h+\\d|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)'
+    '(?![\\wÀ-ÿ])',
+  );
+
+  /// Le mot qui suit [fin] est-il un verbe conjugué, une ponctuation ou un
+  /// repère de temps ?
+  static bool _suivieCommeUnNom(String text, int fin, bool sousCivilite) {
+    if (_suiteDUnPatronyme.matchAsPrefix(text, fin) != null) return true;
+    if (sousCivilite && _suiteSousCivilite.matchAsPrefix(text, fin) != null) {
+      return true;
+    }
+    final m = _verbeApres.matchAsPrefix(text, fin);
+    return m != null && estVerbeConjugue(m.group(1)!);
+  }
+
+  /// Ce qui peut suivre le patronyme quand l'initiale à point peut aussi finir
+  /// une phrase (« Vu Claire L. Toilette faite ») : une ponctuation ou la fin
+  /// de ligne, un verbe de personne ou un repère de temps. Devant tout autre
+  /// mot, ou devant « : », c'est le début d'une phrase ou d'une rubrique.
+  static final RegExp _suiteDUnPatronyme = RegExp(
+    '$_h*(?:\$|[,;.!?)\\r\\n])|$_h+(?:a|est|était|avait|sera|vient|rappelle|'
+    'appelle|demande|téléphone|viendra|passera|souhaite|depuis|hier|demain|'
+    'aujourd[\'’]hui|ce$_h+(?:matin|soir)|cet$_h+après-midi|de$_h+retour|'
+    'à$_h+\\d{1,2}$_h*h)(?![\\wÀ-ÿ])',
+  );
+
+  static final RegExp _debutsDePhraseSansCasse =
+      RegExp('^(?:$_debutsDePhrase)\$', caseSensitive: false);
+
+  /// Le ou les deux mots lus à [debut] ont-ils l'allure d'un patronyme plutôt
+  /// que d'un début de phrase ? Vrai pour un nom à particule, un nom en
+  /// capitales dans une ligne qui ne l'est pas, ou des mots suivis de
+  /// [_suiteDUnPatronyme].
+  static bool _patronymeConfirme(String text, int debut, bool sousCivilite) {
+    var m = _motApresInitiales.matchAsPrefix(text, debut);
+    if (m == null) return false;
+    // « de Nilsson », « van der Berg » : la particule en minuscule signe le nom ;
+    // « Les Protections » ouvre une phrase.
+    final particule = m.group(1)!;
+    if (particule.isNotEmpty && particule == particule.toLowerCase()) {
+      return true;
+    }
+    final mot = m.group(2)!;
+    if (mot == mot.toUpperCase()) return true;
+    if (_suivieCommeUnNom(text, m.end, sousCivilite)) return true;
+    final espace = _blancDansNom.matchAsPrefix(text, m.end);
+    if (espace == null) return false;
+    m = _motApresInitiales.matchAsPrefix(text, espace.end);
+    return m != null && _suivieCommeUnNom(text, m.end, sousCivilite);
+  }
+
+  /// « David B. Nilsson », « Mme Solène K. Quorvaux » (P2-999) : le mot (ou
+  /// deux) à majuscule qui suit « Prénom I. » est le patronyme. Il faut, devant
+  /// l'initiale, un prénom connu, une civilité ou un nom déjà lu. Additive :
+  /// seul le patronyme s'ajoute, l'initiale reste lisible. Rend aussi les
+  /// patronymes ajoutés.
+  (List<DetectedEntity>, Set<String>) _ajouteApresInitiale(
+      String text, List<DetectedEntity> base) {
+    final ajouts = <DetectedEntity>[];
+    final appris = <String>{};
+    for (final chaine in _chaineDInitiales.allMatches(text)) {
+      // « A » ou « Y » sans point : une initiale seulement devant un mot en
+      // casse de titre (« MARIE A REFUSÉ » est un verbe).
+      final initiales = chaine.group(0)!.trimRight();
+      final ambigue = initiales == 'A' || initiales == 'Y';
+      final fenetre = chaine.start > 80 ? chaine.start - 80 : 0;
+      final devant =
+          _motFinal.firstMatch(text.substring(fenetre, chaine.start));
+      if (devant == null) continue;
+      final avant = devant.group(1)!;
+      final debutAvant = fenetre + devant.start;
+      final civilite = _civility.matchAsPrefix('$avant Xx', 0) != null;
+      if (!civilite &&
+          !_estPrenomDeCellule(avant) &&
+          !base.any((e) =>
+              e.type == EntityType.nom &&
+              e.start <= debutAvant &&
+              debutAvant + avant.length <= e.end)) {
+        continue;
+      }
+      final sousCivilite = civilite ||
+          base.any((e) =>
+              e.start <= debutAvant &&
+              debutAvant < e.end &&
+              _civility.matchAsPrefix(text, e.start) != null);
+      var curseur = chaine.end;
+      final ajoutesAvant = ajouts.length;
+      // Une initiale à point peut finir une phrase.
+      if (initiales.endsWith('.') &&
+          !_patronymeConfirme(text, curseur, sousCivilite)) {
+        continue;
+      }
+      bool? capitales;
+      for (var k = 0; k < 2; k++) {
+        final m = _motApresInitiales.matchAsPrefix(text, curseur);
+        if (m == null) break;
+        final mot = m.group(2)!;
+        final debut = m.end - mot.length;
+        final enCapitales = mot == mot.toUpperCase();
+        if (ambigue && enCapitales) break;
+        // Le second mot est facultatif : même casse, filtre complet.
+        if (k == 1 && enCapitales != capitales) break;
+        if (!_patronymeDerriereInitiale(
+            text, debut, m.end, sousCivilite && k == 0)) {
+          break;
+        }
+        capitales = enCapitales;
+        final libre = !base.any((e) => e.start < m.end && e.end > m.start) &&
+            !ajouts.any((e) => e.start < m.end && e.end > m.start);
+        if (libre) {
+          ajouts.add(DetectedEntity(
+            type: EntityType.nom,
+            start: m.start,
+            end: m.end,
+            value: text.substring(m.start, m.end),
+            confidence: 0.9,
+          ));
+          appris.add(mot.toLowerCase());
+        }
+        final espace = _blancDansNom.matchAsPrefix(text, m.end);
+        if (espace == null) break;
+        curseur = espace.end;
+      }
+      // « SOLÈNE K. QUORVAUX » : le prénom resté lisible part avec le nom.
+      final finAvant = debutAvant + avant.length;
+      if (ajouts.length > ajoutesAvant &&
+          !civilite &&
+          !base.any((e) => e.start < finAvant && e.end > debutAvant) &&
+          !ajouts.any((e) => e.start < finAvant && e.end > debutAvant)) {
+        ajouts.add(DetectedEntity(
+          type: EntityType.nom,
+          start: debutAvant,
+          end: finAvant,
+          value: avant,
+          confidence: 0.5,
+        ));
+      }
+    }
+    if (ajouts.isEmpty) return (base, appris);
+    return ([...base, ...ajouts]..sort((a, b) => a.start - b.start), appris);
+  }
 
   static final RegExp _profEnTete =
       RegExp('(?:Prof|PROF)(?![A-Za-z])\\.?(?:$_h+|\$)');
