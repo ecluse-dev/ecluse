@@ -2889,3 +2889,9 @@ restent révisables par le mainteneur.
     4. **P2-955** : le verdict bloquant de la sonde portait sur la première version ; la forme est maintenant une expression séparée, et deux adresses dictées de suite sont dans le contrôle ci-dessus.
     5. **Tests rétablis** : #1491 écrasait `nom_coupe_fin_de_ligne_test.dart` (P2-173). L'ancien fichier est remis, le nouveau s'appelle `nom_compose_coupe_trait_union_test.dart`.
     6. **Masquages à tort acceptés** (principe 0), relevés par la sonde : le mot qui suit un nom fini par un trait d'union en bout de ligne ; « mot arobase domaine point fr » dans une consigne ; « DATE Mai 2026 » (repris par P2-967). **Tenues en partie** : P2-903 (« Camille⏎Durand » reste en clair), P2-955, P2-957 (36 cas fermés sur 145).
+
+262. **23 décembre, 10 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-963 (#1495), P2-962 (#1496), P2-966 (#1497). Aucune ne change la détection.
+    1. **Tableau de bord rejoué après la nuit** : 9 écarts, tous des masquages à tort en plus, rattachés à P2-885 et P2-949. Sur le corpus de décision de P2-892, les caractères en clair passent de 31,5 à 29,3 % (graine 42) et de 30,5 à 28,3 % (graine 7).
+    2. **« œ »** : trois défauts réels hors établissements, P2-971 à P2-973.
+    3. **Démo** : un tableau ambigu est refusé avec un motif et quoi corriger, au lieu de « Erreur interne ». Le sas suit (P2-975).
+    4. **Plafond** : `CLAUDE.md` dit 16 PR ouvertes depuis la fusion de #1383, demandée par le mainteneur.

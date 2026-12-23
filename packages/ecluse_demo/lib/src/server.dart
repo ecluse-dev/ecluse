@@ -160,6 +160,25 @@ Future<Response> _refusTropLourd(RedactService redactService) async {
   return _errorResponse(413, TexteTropLourdException.message);
 }
 
+/// Motif du refus d'un tableau de noms ambigu (P2-966). Fixe : ni ligne, ni
+/// cellule, ni mot du document.
+const String messageTableauAmbigu =
+    'Envoi refusé : un tableau de noms n\'a pas pu être lu sans ambiguïté, '
+    'rien n\'a été envoyé. Une ligne qui commence par « Nom », « Patient », '
+    '« Résident » ou « Agent », suivie d\'un séparateur, est lue comme '
+    'l\'en-tête d\'un tableau. Vérifiez que chaque ligne a autant de colonnes '
+    'que l\'en-tête, qu\'aucun guillemet ne reste seul, et qu\'une ligne vide '
+    'sépare le tableau du texte qui le suit ; puis recommencez.';
+
+/// Refus (422) journalisé d'un tableau de noms ambigu (règle 4). Sans ce cas,
+/// la page affichait « Erreur interne » : l'utilisateur ne savait ni que
+/// c'était un refus ni quoi corriger. L'exception n'est ni recopiée ni lue.
+Future<Response> _refusTableauAmbigu(RedactService redactService) async {
+  stdout.writeln('Écluse démo : requête refusée (tableau de noms ambigu).');
+  await redactService.journaliseRefusSansLecture();
+  return _errorResponse(422, messageTableauAmbigu);
+}
+
 /// [_readJsonObject] pour une requête qui porte un texte : un corps au-delà du
 /// plafond est lui aussi un texte refusé, donc journalisé.
 Future<Object> _readCorpsTexte(
@@ -504,6 +523,8 @@ Future<Response> _handleProcess(
     return _jsonResponse({'error': 'Aperçu refusé : dossier fermé.'});
   } on TexteTropLourdException {
     return _refusTropLourd(redactService);
+  } on TableauAmbiguException {
+    return _refusTableauAmbigu(redactService);
   }
 }
 
@@ -648,6 +669,8 @@ Future<Response> _handleApercu(
     return _jsonResponse({'error': error.message});
   } on TexteTropLourdException {
     return _refusTropLourd(redactService);
+  } on TableauAmbiguException {
+    return _refusTableauAmbigu(redactService);
   }
 }
 
