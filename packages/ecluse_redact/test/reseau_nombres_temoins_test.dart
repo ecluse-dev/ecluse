@@ -26,6 +26,8 @@ void main() {
       'Lot 1 : 45.12000, 45.13000 g',
       'Perfusion 12.50000, 13.25000 ml.',
       'La version du logiciel est 4.19.0.27',
+      'La version actuelle est la 4.19.0.27',
+      'Critères 10.11.12.13 et 10.11.12.14',
       'version=10.11.12.13',
       'Version="10.11.12.13"',
       'Version : « 10.11.12.13 »',
@@ -50,6 +52,8 @@ void main() {
     for (final (texte, attendus) in [
       ('Relevé 47.23781, 6.02413 ce matin.', ['47.23781, 6.02413']),
       ('GPS 47.2378, 6.0241', ['47.2378, 6.0241']),
+      ('Elle habite au 47.2378, 6.0241.', ['47.2378, 6.0241']),
+      ('Il réside en 47.2378, 6.0241.', ['47.2378, 6.0241']),
       ('Coordonnées du domicile : 47.2378, 6.0241', ['47.2378, 6.0241']),
       ('Position :\n47.2378, 6.0241', ['47.2378, 6.0241']),
       ('Lieu de vie 47,2378 ; 6,0241', ['47,2378 ; 6,0241']),

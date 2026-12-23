@@ -138,7 +138,8 @@ final class IdentifiantDetector implements EntityDetector {
     r'(?![A-Za-zÀ-ÿ])'
     r'(?:[ \t\u00A0\u202F:°º.]*(?:n[°º]|[A-Za-zÀ-ÿ’\x27]{1,12})){0,2}'
     // « version du logiciel est 4.19.0.27 » (P2-1030).
-    r'(?:[ \t\u00A0\u202F]+(?:est|était|sera)(?![A-Za-zÀ-ÿ]))?'
+    r'(?:[ \t\u00A0\u202F]+(?:est|était|sera)(?:[ \t\u00A0\u202F]+la)?'
+    r'(?![A-Za-zÀ-ÿ]))?'
     r'(?:[ \t\u00A0\u202F:°º,]*(?:[0-9]+(?:\.[0-9]+){2,}|et|ou|à))*'
     // « version=… », « Version : « … » » (P2-1030).
     r'[ \t\u00A0\u202F:°º.,="\x27«“]*$',
@@ -150,7 +151,10 @@ final class IdentifiantDetector implements EntityDetector {
   static final RegExp _annonceurColle = RegExp(
     r'(?<![A-Za-zÀ-ÿ])(?:chrome|rubriques?|crit[èe]res?|exigences?|items?|'
     r'pilote|logiciel(?:[ \t\u00A0\u202F]+en)?|mise[ \t]+[àa][ \t]+niveau)'
-    r'(?![A-Za-zÀ-ÿ])[ \t\u00A0\u202F:="\x27«“]*$',
+    r'(?![A-Za-zÀ-ÿ])[ \t\u00A0\u202F:="\x27«“]*'
+    // « Critères 10.11.12.13 et 10.11.12.14 ».
+    r'(?:(?:[0-9]+\.){3}[0-9]+[ \t\u00A0\u202F]*(?:,|et|ou|à)'
+    r'[ \t\u00A0\u202F]*)*$',
     caseSensitive: false,
   );
 
@@ -289,11 +293,12 @@ final class IdentifiantDetector implements EntityDetector {
   );
 
   /// Mots qui disent que deux nombres décimaux sont un lieu (P2-1030). Au-delà
-  /// de la liste de la fiche, « domicile », « localisation » et « geo: » : ils
-  /// étaient masqués, ils le restent.
+  /// de la liste de la fiche, « domicile », « adresse », « habite », « réside »,
+  /// « localisation » et « geo: » : un couple qu'ils annoncent reste masqué.
   static final RegExp _libelleDeLieu = RegExp(
     r'(?<![A-Za-zÀ-ÿ])(?:gps|coordonn[ée]es?|latitude|longitude|positions?|'
-    r'lieux?|cartes?|domicile|(?:g[ée]o)?localisation|g[ée]o(?=:))'
+    r'lieux?|cartes?|domicile|adresse|habite(?:nt)?|r[ée]side(?:nt)?|'
+    r'(?:g[ée]o)?localisation|g[ée]o(?=:))'
     r'(?![A-Za-zÀ-ÿ])',
     caseSensitive: false,
   );
