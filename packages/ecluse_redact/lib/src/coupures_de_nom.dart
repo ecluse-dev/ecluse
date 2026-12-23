@@ -118,6 +118,7 @@ const String _debutDeMot = '(?<![\\wÀ-ÿ])';
 final RegExp _finDeLigne = RegExp(r'[ \t]*\r?\n[ \t]*');
 
 bool _seRecollent(String avant, String apres) {
+  if (_adresseAutreSurLaSuite(avant, apres)) return _recollentNom(avant, apres);
   // Cas 5 : voie numérotée coupée après le type de voie ou la liaison.
   final voie = _finVoieNumerotee.firstMatch(avant);
   if (voie != null &&
@@ -135,6 +136,16 @@ bool _seRecollent(String avant, String apres) {
   if (_finCommune.hasMatch(avant) && _debutMotCommune.hasMatch(apres)) {
     return true;
   }
+  return _recollentNom(avant, apres);
+}
+
+/// La suite porte sa propre voie numérotée, ou la ligne coupée commence par un
+/// établissement : recoller ferait lire une seule adresse là où il y en a deux,
+/// et la seconde repartirait en clair. Les règles d'adresse s'abstiennent.
+bool _adresseAutreSurLaSuite(String avant, String apres) =>
+    _uneVoieNumerotee.hasMatch(apres) || _motCleDansLaLigne.hasMatch(avant);
+
+bool _recollentNom(String avant, String apres) {
   // Cas 4 : coupure dans un mot-clé de plusieurs mots.
   for (final (debut, suite) in _motsClesCoupes) {
     if (debut.hasMatch(avant) && suite.hasMatch(apres)) return true;
@@ -329,5 +340,10 @@ final RegExp _finVoieNomCommun =
 final RegExp _suiteDeVoie = RegExp(
     '^(?:(?:de|du|des|la|les|le|aux|au)$_h|d[\'’])|(?<!\\d)\\d{5}(?!\\d)',
     caseSensitive: false);
+
+final RegExp _uneVoieNumerotee = RegExp(_voieNumerotee);
+
+final RegExp _motCleDansLaLigne =
+    RegExp('$_debutDeMot(?:$_motsCles)(?![\\wÀ-ÿ])');
 
 final RegExp _voiePuisCodePostal = RegExp('$_voieNumerotee.*(?<!\\d)\\d{5}\$');
