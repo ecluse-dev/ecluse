@@ -2231,7 +2231,7 @@ final class NameDetector implements EntityDetector {
     r'reanimation|rhumato|neuro|cardio|psy|ssr|usld|ehpad|service|unite|pole|'
     r'bureau|chambre|salle|batiment|etage|rue|avenue|boulevard|chemin|allee|'
     r'impasse|place|route|residence|lotissement|matin|soir|demain|hier|bilan|'
-    r'consultation|admission|sortie|entree|transmissions|planning|conge|garde)$',
+    r'consultation|admission|sortie|entree|transmissions|planning|conge|garde|ep|epse|epouse|nee|veuve|vve|dit)$',
   );
 
   /// « Jean Paul Quorvaux », « Brigitte Thomas Salmon » (P2-1000) : sans trait
