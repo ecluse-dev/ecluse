@@ -166,7 +166,8 @@ final class PrenomInseeDetector implements EntityDetector {
       '(?=([ \\t\\u00A0\\u202F]+'
       '(?:(?:de|De)[ \\t\\u00A0\\u202F]+(?:la|La)|de|De|DE|du|Du|DU|van|Van|VAN)'
       '[ \\t\\u00A0\\u202F]+)'
-      '([$_majuscule]{2,}(?:[\'’-][$_majuscule]+)*)'
+      '((?:[$_majuscule]{2,}|[$_majuscule][\'’][$_majuscule]{2,})'
+      '(?:[\'’-][$_majuscule]+)*)'
       '(?![\\w$_minuscule$_majuscule]))');
 
   /// « NOM ÉTIQUETTE Prénom » (P2-939) : « ALLARD ALLERGIES Solène » laissait
