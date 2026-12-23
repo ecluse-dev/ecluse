@@ -1458,8 +1458,43 @@ final class AdresseDetector implements EntityDetector {
     return dans < 0 ? null : _finNomExact(text, match.start + dans);
   }
 
+  /// « œ » et « Œ » sont hors des classes de lettres du nom de voie : « rue du
+  /// Sacré-Cœur » sortait « [ADRESSE_1]œur » (P2-971). Le texte est relu avec
+  /// « é » / « É » à leur place (mêmes positions) et les deux lectures sont
+  /// unies, sans élargir les classes : rien de masqué ne redevient lisible.
   @override
-  List<DetectedEntity> detect(String text) => _detecte(text, null);
+  List<DetectedEntity> detect(String text) {
+    final lus = _detecte(text, null);
+    if (!text.contains('œ') && !text.contains('Œ')) return lus;
+    final relus =
+        _detecte(text.replaceAll('œ', 'é').replaceAll('Œ', 'É'), null);
+    return _unies(text, lus, relus);
+  }
+
+  /// Union des deux lectures, triée : des empans qui se chevauchent n'en font
+  /// qu'un, avec la plus haute confiance. La valeur vient toujours de [text].
+  static List<DetectedEntity> _unies(
+      String text, List<DetectedEntity> lus, List<DetectedEntity> relus) {
+    final tous = [...lus, ...relus]..sort((a, b) => a.start - b.start);
+    final unies = <DetectedEntity>[];
+    for (var i = 0; i < tous.length;) {
+      final debut = tous[i].start;
+      var fin = tous[i].end;
+      var confiance = tous[i].confidence;
+      for (i++; i < tous.length && tous[i].start < fin; i++) {
+        if (tous[i].end > fin) fin = tous[i].end;
+        if (tous[i].confidence > confiance) confiance = tous[i].confidence;
+      }
+      unies.add(DetectedEntity(
+        type: EntityType.adresse,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: confiance,
+      ));
+    }
+    return unies;
+  }
 
   /// Empans des « code postal + commune » que la garde « commune faite de
   /// confusions d'OCR » (P2-276) a écartés (bornes dans [text], jamais la
