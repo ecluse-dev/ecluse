@@ -2100,7 +2100,9 @@ final class NameDetector implements EntityDetector {
     }
     // Verbe conjugué et son complément ; jamais un verbe qui est aussi un
     // patronyme (« PORTE », « MARCHE »), ni un mot derrière des prénoms seuls.
+    // « DIT » fait partie de noms (« MARTIN DIT LE ROUX »).
     if (prenomsSeuls ||
+        mot == 'dit' ||
         !verbesConjuguesCourants.contains(mot) ||
         motsHomonymesDePatronymes.contains(_foldAccents(mot))) {
       return false;

@@ -48,6 +48,8 @@ void main() {
       ('M. MARC DE LA TOUR ARRIVE.', ['TOUR']),
       // « A » suivi d'un prénom n'est pas un auxiliaire.
       ('MME MARIE A ANDRÉ SON FRÈRE.', ['ANDRÉ']),
+      // Surnom d'état civil.
+      ('M. VASSEUR DIT LE ROUX.', ['ROUX']),
       // Le nom seul.
       ('MME REFUSE L\'AIDE.', ['REFUSE']),
     ];
