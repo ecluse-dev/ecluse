@@ -291,8 +291,9 @@ final class EmailDetector implements EntityDetector {
   ///  - coupure dans le domaine (« @ » déjà vu) : admise, sauf si ce qui
   ///    précède est déjà une adresse complète ; il faut alors une suite
   ///    « .xx » ou les lettres qui manquent à « .com » ;
-  ///  - coupure dans la partie locale : jamais si la suite commence par un
-  ///    point ni si la gauche finit par un nombre d'au moins huit chiffres ; admise si le fragment de
+  ///  - coupure dans la partie locale : jamais si la gauche finit par un
+  ///    nombre d'au moins huit chiffres ; admise si la suite commence par un
+  ///    point (hors intitulé ou mot neutre à gauche) ou si le fragment de
   ///    gauche a une forme d'adresse (point, chiffre, « _ », trait d'union
   ///    final) ;
   ///  - un mot seul n'est recollé que s'il n'est ni un intitulé ni un mot
@@ -313,9 +314,6 @@ final class EmailDetector implements EntityDetector {
       // Déjà complète : une ligne qui commence par « . » n'est pas sa suite.
       return ext == 'co' && apres == 'm';
     }
-    // Reprise (décision 252) : devant « @ », une ligne qui commence par « . »
-    // n'est pas recollée ; rien ne dit que ce qui la précède est du courriel.
-    if (apres.startsWith('.')) return false;
     // Une donnée structurée suivie d'une adresse garde son type : une ligne
     // qui FINIT par un nombre d'au moins huit chiffres n'est pas un début
     // d'adresse (sauf devant « @ »).
@@ -327,6 +325,15 @@ final class EmailDetector implements EntityDetector {
     // Sans lettre (« Cedex 06 », un numéro), ce n'est pas un début d'adresse :
     // l'absorber ôterait à l'adresse postale son entité.
     if (!RegExp('[A-Za-z]').hasMatch(dernier)) return false;
+    // P2-944 : une suite qui commence par « . » continue une partie locale
+    // (« camille⏎.martin@… »). Les voisins que ce recollage chassait (P2-904)
+    // gardent leur empan depuis P2-913. Un intitulé ou un mot d'usage qui
+    // n'est pas un prénom (« Courriel », « merci ») reste hors de l'adresse.
+    if (apres.startsWith('.')) {
+      final bas = dernier.toLowerCase().replaceAll(RegExp(r'\.+$'), '');
+      return _prenomsSansAccent.contains(bas) ||
+          !_intitules.contains(bas) && !estMotNeutre(bas);
+    }
     // La suite est-elle déjà une partie locale entière ?
     final locale = apres.split('@').first;
     final complete = apres.contains('@') &&
