@@ -2916,3 +2916,9 @@ restent révisables par le mainteneur.
     3. **Contrôle des cinq réunies et du correctif** contre `main` : 45 000 textes, 22 000 dossiers du pilote et 12 000 de l'outil commun (graines 265 et 266), aucun caractère démasqué, aucune restauration fausse, aucune erreur autre qu'un refus motivé.
     4. **Version 0.1** (P2-980) : six paquets seraient publiables sans erreur une fois les licences posées et les chemins remplacés. Au mainteneur : paquets, numéros, date, fichiers `LICENSE`, mentions, compte pub.dev.
     5. **Coût accepté** : derrière un métier, un mot à « œ » avec majuscule (« Cœur ») est masqué (P2-972). Compté dans P2-981.
+
+266. **23 décembre, 13 h 20 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-981 (#1515) et le complément de P2-979 (#1512). Aucun code.
+    1. **Sur-masquage des décisions 256 à 264** : nul sur 655 phrases de travail synthétiques, écrites sans lire les détecteurs. La mesure ne contient ni adresse, ni téléphone, ni courriel : elle ne dit rien des règles de la nuit sur ces formes. Aucune décision n'est annulée.
+    2. **État de `main` sur ces phrases** : 1,0 % des mots ordinaires masqués à tort (63 sur 6 570), surtout dans les textes en capitales, et **7,1 % des mots de noms en clair** (33 sur 467), surtout des prénoms seuls.
+    3. **Priorité** : les noms en clair d'abord (P2-988), puis les deux règles qui font 55 des 63 mots masqués à tort (P2-989, P2-990). Ces deux-là retirent du masquage : aucune lettre de nom ne doit redevenir lisible, sinon l'agent s'arrête.
+    4. **Corpus de travail** (`bench/generate_corpus_travail.py`) : à rejouer dans toute PR de détection qui touche les noms.

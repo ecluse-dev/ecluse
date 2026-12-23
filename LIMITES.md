@@ -5591,20 +5591,12 @@ Les taux viennent des descriptions des PR citées, sur des phrases construites :
 | « bât. C » d'une résidence (P2-943) | « Il habite bât. C, résidence Les Tilleuls. » → `Il habite bât. C, [ETABLISSEMENT_1].` | 200 / 200 |
 | voie à adjectif en minuscules suivie d'un mot (P2-925) | « RDV au 18 grande place depuis mai. » → inchangé (« RDV au 18 grande place. » est masqué) | non chiffré |
 
-<<<<<<< HEAD
-#### Compléments des décisions 260 à 263 (P2-979)
-
-Chaque exemple a été exécuté le 23 décembre 2026 sur `main` (`61afc77d`) avec `Ecluse.redact` sans option, et la
-sortie est recopiée telle quelle. La restauration a rendu le texte d'origine dans tous les cas. `⏎` = fin de ligne.
-Les taux viennent des descriptions des PR citées, sur des phrases construites : ce ne sont pas des fréquences réelles.
-=======
 #### Compléments des décisions 260 à 264 (P2-979)
 
 Chaque exemple a été exécuté le 23 décembre 2026 sur `main` (`61afc77d`, puis `0ab91650` avec la même sortie) avec
 `Ecluse.redact` sans option, et la sortie est recopiée telle quelle. La restauration a rendu le texte d'origine dans
 tous les cas. `⏎` = fin de ligne. Les taux viennent des descriptions des PR citées, sur des phrases construites : ce ne
 sont pas des fréquences réelles.
->>>>>>> refs/pr/1512
 
 | Ce qui est masqué à tort | Exemple → ce que reçoit le LLM | Taux relevé dans la PR |
 |---|---|---|
@@ -5623,8 +5615,6 @@ sont pas des fréquences réelles.
 | « Prénom de NOM » avec un prénom hors des listes écrites (P2-959, en revue au moment d'écrire) | « Tymea de MALVAUX est passée. » → inchangé ; « Yaroslav de QUORVEL est passé. » → inchangé | 200 / 200 (#1507) |
 | le même en casse de titre | « Tymea de Malvaux est passée. » → inchangé | 200 / 200 (#1507) |
 
-<<<<<<< HEAD
-=======
 **Décision 264** (mêmes conditions, sur `main` `0ab91650`) :
 
 | Forme | Exemple → ce que reçoit le LLM | Taux relevé dans la PR |
@@ -5634,7 +5624,6 @@ sont pas des fréquences réelles.
 | en clair : « rue de l'hôpital », « rue de la clinique », « rue du foyer » en minuscules (P2-953) | « Il habite au 12 rue de l'hôpital. » → inchangé | non chiffré |
 | masqué à tort : libellé suivi d'une ponctuation, puis numéro et voie (P2-953) | « Séquence 2 : 4 chemin de la mémoire » → `Séquence 2 : [ADRESSE_1]` ; « - 3 rue de la réflexion (atelier) » → `- [ADRESSE_1] (atelier)` | 2 / 40 témoins |
 
->>>>>>> refs/pr/1512
 ### Sur-masquage connu derrière un nom : mots ordinaires à majuscule initiale et étiquettes de formulaire (P2-799, P2-800, P2-821, décision 219)
 
 **Ce que c'est.** Pour ne pas laisser un nom de famille en clair (principe 0 : un nom oublié est une fuite, un mot de trop masqué est un
@@ -6044,15 +6033,9 @@ puis `python3 bench/rappel_structurel.py --fuite --corpus <corpus> --pred <pred>
 | point perdu | « nadia benali@example org » | 0 / 120 | **120 / 120** | **0,0 %** |
 
 Le « 0 / 80, 48,2 % » du tableau ci-dessus est la même forme « point perdu », mesurée avant P2-894 ; rejouée le 23
-<<<<<<< HEAD
-décembre 2026, elle est à 80 / 80. **Restent en clair, sans avertissement** (rejoué le 23 décembre 2026 sur `61afc77d`) : « nadia benali arobase
-example org » (ni « point » avant « arobase » ni avant l'extension), « nadia benali at example org », et « nadia
-benali@example ch » (point perdu devant une extension hors de la liste `fr, com, org, net, eu`) : « nadia benali » est
-=======
 décembre 2026, elle est à 80 / 80. **Restent en clair, sans avertissement** (rejoué le 23 décembre 2026 sur `0ab91650`) : « nadia benali arobase
 example org » (aucun point, et aucune annonce ; voir la décision 264 plus bas), « nadia benali at example org », et
 « nadia benali@example ch » (point perdu devant une extension hors de la liste `fr, com, org, net, eu`) : « nadia benali » est
->>>>>>> refs/pr/1512
 masqué, le reste ne l'est pas. « nadia benali arobase example point org » et « nadia point benali arobase example
 org » sont maintenant masqués (P2-954, P2-955). Réserves : aucune vraie transcription essayée ; un
 seul domaine ; la règle de P2-776 exige la forme complète (au moins un « point » avant « arobase », puis « point » et une extension) et ne lit
