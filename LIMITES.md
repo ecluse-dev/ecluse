@@ -489,9 +489,9 @@ une coupure au milieu d'un groupe ne l'est pas.
   Anthropic, OpenAI), les blocs PEM de clé privée, le
   `utilisateur:motdepasse` des chaînes de connexion, et les mots de passe et
   codes écrits derrière leur libellé (ci-dessous). **Non détectés** : un
-  mot de passe écrit sans libellé, la clé secrète AWS seule (40 caractères
-  sans préfixe), les clés Stripe de test, tout jeton propriétaire sans
-  préfixe connu, et tout ce que seule l'entropie révélerait (pas de détection
+  mot de passe écrit sans libellé ; sans préfixe **ni libellé** (ci-dessous),
+  la clé secrète AWS, les clés Stripe de test, tout jeton propriétaire ;
+  et tout ce que seule l'entropie révélerait (pas de détection
   par entropie : hachages, UUID et identifiants de commit auraient le même
   aspect). Les préfixes viennent de sources secondaires et évoluent
   (OpenAI, GitHub) : la liste exige un entretien. Un PEM dont les sauts de
@@ -540,6 +540,24 @@ une coupure au milieu d'un groupe ne l'est pas.
   noms le lit, sans avertissement de secret. **Masqués à tort** : une phrase derrière « : » qui ne
   commence pas par un mot écarté (« Clé wifi : réservée au personnel » masque
   « réservée ») : 8 phrases sur 200 écrites à l'aveugle, sans aucune valeur.
+  **Clés et jetons derrière un libellé** (P2-1014). Libellés, liste fermée :
+  « api_key » (et « api-key », « apiKey », « API key »), « clé API »,
+  « token », « jeton », « secret », « bearer », y compris dans un nom de
+  variable ou de champ (`access_token`, `clientSecret`,
+  `AWS_SECRET_ACCESS_KEY`), en JSON, en XML et en paramètre d'adresse. La
+  valeur compte au moins 16 caractères, avec une lettre **et** un chiffre.
+  **Restent en clair** : une valeur plus courte, faite seulement de lettres ou
+  seulement de chiffres ; un autre libellé (« key », « clé », « credential »,
+  « tokens » au pluriel, un nom de champ non listé) ; une valeur à la ligne
+  suivante ou sous son libellé dans un tableau ; la suite d'une valeur coupée
+  par un blanc, une fin de ligne, « " », « < » ou « » », et au-delà de
+  4 096 caractères. Une donnée personnelle écrite comme valeur (courriel,
+  IBAN, NIR derrière `token=`) devient un secret : masquée, mais **non
+  restaurée** par défaut. **Masqués
+  à tort** : ce qui suit le libellé et a cette forme sans être une clé, par
+  exemple une expression de code (`config.oauth2.getToken()`), un chemin de
+  fichier ou une référence à tirets (« clé API documentation-2026-finale »). En mode strict
+  (`refuseSecrets`), ces textes sont refusés.
 - **ADELI.** `AdeliDetector` n'émet qu'avec le mot « ADELI » à moins de
   30 caractères avant le nombre, sans point ni chiffre entre les deux. Avec
   ce mot : clé Luhn valide → confiance 0,95 ; clé invalide ou numéro corse
