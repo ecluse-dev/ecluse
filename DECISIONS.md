@@ -2980,3 +2980,11 @@ restent révisables par le mainteneur.
     6. **P2-998** : `Ecluse.redact` prend 1,04 à 2,75 fois plus de temps qu'avant les lectures multiples, selon le texte ; environ 10 s pour 100 pages au pire. Accepté pour l'instant.
     7. **P2-973 (#1530) renvoyée une seconde fois** : une adresse dont la voie porte « Œ » redevenait lisible quand un patronyme à « Œ » était lu ailleurs dans le texte (« 8 rue Œhlinger 39100 Dole »).
     8. **Contrôle du pilote** (graine 273) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Indicateur inchangé : 50 mots sur 6 570, 33 mots de noms sur 467. Garde de couverture : 501 470 documents identiques. La sonde de #1553 relève des mots ordinaires masqués derrière une initiale (« Tél ») : P2-1029, en premier chez B.
+
+274. **23 décembre, 21 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-1005 (#1558, statut seul), P2-1011 (#1559), P2-1012 (#1561), P2-1004 (#1562).
+    1. **P2-1011** : un tableau `Chambre;Nom;GIR` dont les lignes finissent et commencent par un chiffre n'est plus lu comme de la prose. Tous les noms y partaient en clair.
+    2. **P2-1012** : adresses IP sans libellé, IPv6 et coordonnées masquées. Des versions de logiciel, des taux et des dosages à quatre décimales le sont aussi : P2-1030, en premier chez A.
+    3. **P2-1004** : « appartement 14 » masqué entre la voie et le code postal, sur une même ligne ; P2-1031 pour la ligne séparée.
+    4. **P2-1002 (#1557) renvoyée** : elle faisait oublier au dossier un nom que `main` apprenait.
+    5. **P2-1005** : option B, tout indicatif téléphonique réel.
+    6. **Contrôle du pilote** (graine 274) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse ; 173 tableaux refusés à tort sont maintenant lus. Indicateur inchangé : 50 mots sur 6 570, 33 mots de noms sur 467. Garde de couverture : 0 moins masqué, 2 plus masqués, 501 468 identiques.
