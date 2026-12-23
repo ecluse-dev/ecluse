@@ -200,6 +200,8 @@ final class NameDetector implements EntityDetector {
   /// derrière le prénom pour porter le patronyme (« Selon Didier Poulmarch »).
   static const Set<String> _prepositionsHomonymes = {'selon', 'pour'};
 
+  static final RegExp _capitaleInitiale = RegExp('^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]');
+
   /// Étiquettes de cellule (actes et rôles) qu'une tabulation sépare d'un nom
   /// (P2-990). Liste fermée, **aucune n'est un patronyme** de l'INSEE : une
   /// colonne « Nom » devant une colonne « Prénom » n'est donc pas touchée.
@@ -219,7 +221,11 @@ final class NameDetector implements EntityDetector {
     if (_prepositionsDeTete.contains(mot)) return true;
     final suite = _matchNextCapitalizedWord(text, prenom.end);
     if (suite == null) return false;
-    if (_prepositionsHomonymes.contains(mot)) return true;
+    if (_prepositionsHomonymes.contains(mot)) {
+      // Le mot de derrière doit s'écrire comme un patronyme à capitale
+      // initiale : « POUR MARIE EST LÀ » garde « POUR », qui peut être un nom.
+      return _capitaleInitiale.hasMatch(text.substring(suite.start, suite.end));
+    }
     return _etiquettesDeCellule.contains(mot) &&
         text.substring(avant.end, prenom.start).contains('\t');
   }

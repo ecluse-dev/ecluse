@@ -44,7 +44,6 @@ void main() {
       ('Avec ', 'Germaine'),
       ('D’après ', 'Youssef'),
       ('VISITE ASSURÉE PAR ', 'THIERRY GOUDALLE'),
-      ('RETOUR POUR ', 'LUCETTE QUORVAUX'),
     ]) {
       expect(await masque('$avant$nom, pas de changement.'),
           '$avant[NOM_1], pas de changement.');
@@ -61,7 +60,13 @@ void main() {
 
   test('« Pour » ou « Selon » seul devant un prénom : patronyme possible',
       () async {
-    expect(await masque('Selon Didier.'), isNot(contains('Selon')));
+    for (final (texte, mot) in const [
+      ('Selon Didier.', 'Selon'),
+      ('POUR MARIE EST LÀ.', 'POUR'),
+      ('AVEC Selon Marie EST LÀ.', 'Selon'),
+    ]) {
+      expect(await masque(texte), isNot(contains(mot)));
+    }
   });
 
   test('aucun mot écarté sans condition n’est un patronyme de l’INSEE', () {
