@@ -2495,6 +2495,28 @@ en montrant la ligne fautive. Après une tâche qui change une mesure : rejouer
 bloc à recoller entre les deux marqueurs (les tableaux d'historique
 au-dessus n'ont pas à être touchés par ce script).
 
+Rejoué le 23 décembre 2026 (P2-963) sur `main` au commit `a2f58bab` (après les
+décisions 256 à 261), `etat.sh` en entier, sans autre charge, graine 42 (23 min 11 s,
+2 cœurs, code 0, aucun `ÉCHEC`) : `controle_etat.py` signalait 9 écarts avec le bloc
+de `a596cfe1` ; le bloc ci-dessous les corrige. Chemin mesuré : `Ecluse.redact`.
+Tous les écarts sont des **masquages à tort en plus**, et leur origine est vérifiée
+en rejouant les trois corpus touchés avant et après la tâche seule :
+
+| Ligne du bloc | Avant | Après | Tâche |
+|---|---|---|---|
+| témoin OCR dur, documents avec une prédiction | 21 / 450 | 22 / 450 (1 `adresse`) | P2-885 |
+| faux accords, témoin OCR durci élargi, documents | 223 / 5 000 | 237 / 5 000 | P2-885 |
+| même témoin, `adresse` | 8 / 5 000 | 23 / 5 000 | P2-885 |
+| même témoin, entités de la ligne « OCR (P2-268) » | 187 | 192 (5 `telephone`, mêmes documents) | P2-949 |
+| libellé fort, documents témoins masqués à tort | 2 / 1 000 | 4 / 1 000 | P2-885 |
+| dont `nombre_sans_libelle` | 2 / 100 | 4 / 100 | P2-885 |
+| dont libellé RPPS, libellé ADELI | 1 / 200 chacun | 2 / 200 chacun | P2-885 |
+
+La forme lue à tort par P2-885 : cinq chiffres dont une lettre O, I ou l, suivis
+d'un mot, pris pour un code postal et sa commune (confiance 0,55). P2-885 lit
+ces lettres devant une commune écrite en majuscules ; elle les lit aussi devant
+un mot ordinaire.
+
 Rejoué le 23 décembre 2026 (P2-912) sur `main` au commit `a596cfe1`, `etat.sh`
 en entier, graine 42 : `controle_etat.py` signalait 51 écarts avec l'ancien bloc,
 daté du commit `c0d21df` ; le bloc ci-dessous les corrige tous. Chemin mesuré :
@@ -2593,7 +2615,7 @@ TOTAL iban sans_libelle couverts 120/120 fuite 0.0 %
 TOTAL finess sans_libelle couverts 120/120 fuite 0.0 %
 TOTAL siren sans_libelle couverts 120/120 fuite 0.0 %
 témoin négatif temoin : 0 / 400 documents avec une prédiction (aucun type)
-témoin négatif temoin_dur : 21 / 450 documents avec une prédiction (finess 15, iban 1, telephone 8)
+témoin négatif temoin_dur : 22 / 450 documents avec une prédiction (adresse 1, finess 15, iban 1, telephone 8)
 ## OCR derrière un libellé, clé fausse (P2-275) : Ecluse.redact (chemin du produit)
 TOTAL nir libelle_cle_fausse couverts 120/120 fuite 0.0 %
 TOTAL rpps libelle_cle_fausse couverts 120/120 fuite 0.0 %
@@ -2637,12 +2659,12 @@ nir n= 1570 masqués= 1569 (dont signalés 316) signalés seulement= 1 rien= 0
 iban n= 850 masqués= 845 (dont signalés 64) signalés seulement= 5 rien= 0
 TOTAL n= 2420 masqués= 2414 (dont signalés 380) signalés seulement= 6 rien= 0
 ## faux accords par détecteur (P2-279, P2-284) : Ecluse.redact (chemin du produit)
-faux accords : témoin durci de P2-268, élargi : 5000 documents, 223 avec au moins une entité
-OCR (P2-268) : 170 / 5000 documents (3.400 %, IC 95 % [2.932 ; 3.939] %), 187 entité(s)
+faux accords : témoin durci de P2-268, élargi : 5000 documents, 237 avec au moins une entité
+OCR (P2-268) : 170 / 5000 documents (3.400 %, IC 95 % [2.932 ; 3.939] %), 192 entité(s)
+adresse : 23 / 5000 documents (0.460 %, IC 95 % [0.307 ; 0.689] %), 23 entité(s)
 NIR à clé fausse (P2-258) : 14 / 5000 documents (0.280 %, IC 95 % [0.167 ; 0.469] %), 14 entité(s)
 IBAN à clé fausse (P2-252) : 13 / 5000 documents (0.260 %, IC 95 % [0.152 ; 0.444] %), 13 entité(s)
 autre : rpps : 9 / 5000 documents (0.180 %, IC 95 % [0.095 ; 0.342] %), 9 entité(s)
-adresse : 8 / 5000 documents (0.160 %, IC 95 % [0.081 ; 0.315] %), 8 entité(s)
 autre : telephone : 6 / 5000 documents (0.120 %, IC 95 % [0.055 ; 0.262] %), 6 entité(s)
 finess : 3 / 5000 documents (0.060 %, IC 95 % [0.020 ; 0.176] %), 3 entité(s)
 IBAN à clé juste par hasard (P2-252 absent, 1 chance sur 97) : 1 / 5000 documents (0.020 %, IC 95 % [0.004 ; 0.113] %), 1 entité(s)
@@ -3349,7 +3371,7 @@ défaut : finess lu « rpps », date_lettres, ligne : 6
 défaut : finess lu « finess+rpps », nombre, espace : 1
 défaut : rpps lu « nir », nombre, ligne : 1
 ## identifiant derrière un libellé fort (P2-194) : Ecluse.redact (chemin du produit)
-libellé fort : 2000 identifiants positifs, 0 en clair, 0 au type faux ; 1000 documents témoins, 2 masqués à tort (2 prédiction(s))
+libellé fort : 2000 identifiants positifs, 0 en clair, 0 au type faux ; 1000 documents témoins, 4 masqués à tort (4 prédiction(s))
 variante=cle_juste : 0 / 300 en clair, 0 au type faux
 variante=cle_fausse : 0 / 300 en clair, 0 au type faux
 variante=ocr_zero : 0 / 300 en clair, 0 au type faux
@@ -3404,13 +3426,13 @@ sans libellé x cle_fausse_sans_libelle : 0 / 200 en clair, 0 au type faux
 témoin négatif=libelle_seul : 0 / 300 masqués à tort (0 prédiction(s))
 témoin négatif=non_communique : 0 / 300 masqués à tort (0 prédiction(s))
 témoin négatif=mot_ordinaire : 0 / 300 masqués à tort (0 prédiction(s))
-témoin négatif=nombre_sans_libelle : 2 / 100 masqués à tort (2 prédiction(s))
+témoin négatif=nombre_sans_libelle : 4 / 100 masqués à tort (4 prédiction(s))
 témoin négatif, libellé=NIR : 0 / 150 masqués à tort
 témoin négatif, libellé=N° de sécurité sociale : 0 / 150 masqués à tort
 témoin négatif, libellé=numéro SS : 0 / 150 masqués à tort
 témoin négatif, libellé=IBAN : 0 / 150 masqués à tort
-témoin négatif, libellé=RPPS : 1 / 200 masqués à tort
-témoin négatif, libellé=ADELI : 1 / 200 masqués à tort
+témoin négatif, libellé=RPPS : 2 / 200 masqués à tort
+témoin négatif, libellé=ADELI : 2 / 200 masqués à tort
 confiance des masquages (chemin : Ecluse.redact) :
 confiance positifs : 0.3=1649, 0.6=50, 0.9=50, 0.95=50, 1=201
 confiance variante=cle_juste : 0.9=50, 0.95=50, 1=200
@@ -3420,7 +3442,7 @@ confiance variante=ocr_un : 0.3=300
 confiance variante=ligne_vide : 0.3=300
 confiance variante=ocr_et_ligne_vide : 0.3=300
 confiance variante=cle_fausse_sans_libelle : 0.3=199, 1=1
-confiance détections des négatifs : 0.55=2
+confiance détections des négatifs : 0.55=4
 avertissement à vérifier : positifs 1699 / 2000, négatifs 1 / 1000
 à vérifier variante=cle_juste : 0 / 300
 à vérifier variante=cle_fausse : 300 / 300
@@ -4083,11 +4105,14 @@ mesuré : `Ecluse.redact`, colonne FUITE de `score_flou.py`. Rejoué le 23
 décembre 2026 sur `a596cfe1` ; la colonne du 22 décembre est celle de la spec,
 mesurée sur `93f03b05`.
 
-| Fuite | Graine 42, 22/12 | Graine 42, 23/12 | Graine 7, 22/12 | Graine 7, 23/12 |
-|---|---|---|---|---|
-| global | 33,8 % | 31,5 % | 32,6 % | 30,5 % |
-| `nom` | 43,4 % | 39,7 % | 41,8 % | 38,4 % |
-| `adresse` | 17,3 % | 17,3 % | 17,2 % | 17,2 % |
+| Fuite | Graine 42, 22/12 | Graine 42, `a596cfe1` | Graine 42, `a2f58bab` | Graine 7, 22/12 | Graine 7, `a596cfe1` | Graine 7, `a2f58bab` |
+|---|---|---|---|---|---|---|
+| global | 33,8 % | 31,5 % | 29,3 % | 32,6 % | 30,5 % | 28,3 % |
+| `nom` | 43,4 % | 39,7 % | 39,2 % | 41,8 % | 38,4 % | 38,0 % |
+| `adresse` | 17,3 % | 17,3 % | 12,5 % | 17,2 % | 17,2 % | 12,1 % |
+
+La colonne `a2f58bab` est rejouée par P2-963 ; la tâche à l'origine de la baisse
+n'a pas été isolée (« non retrouvée »).
 
 Témoin : 0 détection sur les deux graines. La graine 42 rejouée sur `93f03b05`
 redonne 33,8 % et 43,4 % : la baisse vient du code fusionné depuis, sans que la
