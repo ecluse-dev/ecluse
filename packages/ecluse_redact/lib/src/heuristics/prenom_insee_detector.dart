@@ -552,6 +552,13 @@ final class PrenomInseeDetector implements EntityDetector {
   static final RegExp _transparent =
       RegExp('[ \\t\u00A0\u202F"«“‘\\(\\[\\{*_>#•·◦▪□–—\\-]');
 
+  /// Derrière une particule étrangère, le mot continue un patronyme (« dos
+  /// Santos », P2-47) : ce n'est pas un prénom écrit seul.
+  static final RegExp _finitParUneParticule = RegExp(
+      '(?<![\\w$_minuscule$_majuscule])'
+      '(?:van|von|der|den|del|della|di|da|das|do|dos|ben|bin|bint|ibn|ter|ten'
+      '|zu|af)[ \\t\u00A0\u202F]+\$');
+
   /// Vrai si le mot qui commence en [debut] ouvre une phrase ou une ligne : sa
   /// majuscule n'y dit rien.
   static bool _ouvreUnePhrase(String text, int debut) {
@@ -580,6 +587,10 @@ final class PrenomInseeDetector implements EntityDetector {
     'hanouka',
   };
 
+  /// Mots accentués que la table de l'INSEE, sans accents, confond avec un
+  /// prénom (« Marié » lu « Marie ») : comparés tels qu'écrits, en minuscules.
+  static const Set<String> _confondusSansAccent = {'marié', 'mariée', 'gêne'};
+
   /// Un mot que les listes du paquet tiennent déjà pour un mot courant, un
   /// temps, un lieu, une étiquette ou un sigle. Les homonymes de patronymes ne
   /// sont pas repris : « marie » et « eva » y figurent.
@@ -588,6 +599,7 @@ final class PrenomInseeDetector implements EntityDetector {
     final plie = _plie(mot);
     return _mois.contains(plie) ||
         _joursEtFetes.contains(plie) ||
+        _confondusSansAccent.contains(bas) ||
         _momentsApresArticle.contains(bas) ||
         _jamaisEtablis.contains(plie) ||
         _pasUnPrenomDevantParticule.contains(plie) ||
@@ -614,6 +626,8 @@ final class PrenomInseeDetector implements EntityDetector {
       final mot = m.group(0)!;
       if (!estPrenom(normName(mot)) ||
           _ouvreUnePhrase(text, m.start) ||
+          _finitParUneParticule.hasMatch(
+              text.substring(m.start > 12 ? m.start - 12 : 0, m.start)) ||
           _motCourantSeul(mot) ||
           _paireExclueAutour(text, m.start, m.end)) {
         continue;

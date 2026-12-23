@@ -48,6 +48,8 @@ void main() {
       "Le bureau de l'association France Travail est fermé.",
       'Le dossier du Patient est à jour.',
       'Voir la fiche Santé avant la visite.',
+      // Sans accents, « Marié » se lit « Marie » dans la table de l'INSEE.
+      'Le dossier de Marié a été transmis hier.',
     ]) {
       test(texte, () async => expect(await _masque(texte), texte));
     }
