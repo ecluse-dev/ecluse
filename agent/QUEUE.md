@@ -999,7 +999,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-929 | code | Suite de P2-878 : derrière « NOM Prénom », ne plus avaler une étiquette ou un sigle en capitales (« TEL Solène », « ALLERGIES Solène »), sans démasquer le prénom (décision 254) | P2-878 | fusionnée |
 | P2-930 | code | Une commune écrite exactement (« Lure ») n’est plus calculée sur une autre (« Luré ») : le risque affiché peut être sous-estimé (décision 255) | — | fusionnée |
 | P2-931 | code | Démo : l’explication et le panneau disent la même chose des généralisations possibles (décision 255) | P2-930 | PR ouverte |
-| P2-932 | mesure | Où passe le temps du contrôle de fin de tâche (suite de tests, garde de couverture) ; rien n’est corrigé (décision 255) | — | à faire |
+| P2-932 | mesure | Où passe le temps du contrôle de fin de tâche (suite de tests, garde de couverture) ; rien n’est corrigé (décision 255) | — | PR ouverte |
 | P2-933 | doc | `LIMITES.md` : masquages à tort acceptés par la décision 255, e-mail dicté au point perdu (décision 255) | — | fusionnée |
 | P2-934 | code | Prénom seul après une salutation en minuscules (« bonjour julien, ») : 60 / 60 en clair (décision 255) | — | fusionnée |
 | P2-935 | code | Salutation encore avalée avec le nom (« Oui, Cher X, », « Chers X, ») : 50 / 50 (décision 255) | P2-934 | à faire |
