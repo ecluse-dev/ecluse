@@ -1056,7 +1056,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-986 | doc | Installer Écluse aujourd’hui : mode d’emploi par `git:` et exemple de README qui compile (décision 265) | P2-980 | fusionnée |
 | P2-987 | mesure | Mentions de licence à livrer par paquet : inventaire des sources de `ecluse_reference` et `ecluse_redact` (décision 265) | P2-986 | fusionnée |
 | P2-988 | mesure | Noms laissés en clair dans des textes de travail (33 mots sur 467) : lesquels, et par quelle règle les fermer (décision 266) | P2-981 | fusionnée |
-| P2-989 | code | Texte en capitales : la civilité avale les mots qui suivent le nom (« MME X REFUSE L’AIDE ») : 22 mots sur 63 masqués à tort (décision 266) | P2-976 | à faire |
+| P2-989 | code | Texte en capitales : la civilité avale les mots qui suivent le nom (« MME X REFUSE L’AIDE ») : 22 mots sur 63 masqués à tort (décision 266) | P2-976 | PR ouverte |
 | P2-990 | code | Mot voisin pris avec un prénom : « CONGÉS DE NOËL », « Toilette⇥Germaine », « Selon Didier » : 33 mots sur 63 masqués à tort (décision 266) | — | fusionnée |
 | P2-991 | code | Téléphone derrière deux nombres quelconques (« Chambre 03 72 06 39 98 41 27 ») : derniers chiffres en clair, 200 / 200 (décision 267) | P2-977 | fusionnée |
 | P2-992 | code | « À LA DEMANDE DE LORET ÉPOUSE MARC » : la préposition « DE » masquée avec le nom (décision 267) | P2-960 | à faire |
