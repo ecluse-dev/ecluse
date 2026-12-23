@@ -220,6 +220,76 @@ final class NameDetector implements EntityDetector {
     return _devantEponyme.hasMatch(fenetre);
   }
 
+  /// « Noël » nommant la fête (P2-990) : derrière une tournure de calendrier
+  /// d'une liste fermée, ou dans « entre Noël et le jour de l'an », et sans mot
+  /// à majuscule derrière (« Noël Quorvaux » reste une personne). Partout
+  /// ailleurs, « Noël » reste un prénom (« Le frère de Noël »).
+  static final RegExp _devantLaFeteNoel = RegExp(
+    r'(?<!\p{L})(?:congés|vacances|fêtes?|marché|réveillon|veille|jour|sapin)'
+    '$_h+de$_h+\$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static final RegExp _devantEntreNoel = RegExp(
+    '(?<!\\p{L})entre$_h+\$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static final RegExp _jusquAuJourDeLAn = RegExp(
+    '$_h+et$_h+le$_h+(?:jour$_h+de$_h+l[\'’]an|nouvel$_h+an)(?!\\p{L})',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static final RegExp _motCapitaliseDerriere =
+      RegExp('$_h*\\p{Lu}', unicode: true);
+
+  static bool _estLaFeteNoel(String text, Match mot) {
+    final m = mot.group(0)!.toLowerCase();
+    if (m != 'noël' && m != 'noel') return false;
+    final avant = text.substring(mot.start > 24 ? mot.start - 24 : 0, mot.start);
+    if (_devantEntreNoel.hasMatch(avant)) {
+      return _jusquAuJourDeLAn.matchAsPrefix(text, mot.end) != null;
+    }
+    return _devantLaFeteNoel.hasMatch(avant) &&
+        _motCapitaliseDerriere.matchAsPrefix(text, mot.end) == null;
+  }
+
+  /// Libellés de soin qui ouvrent une ligne de tableau (P2-990) : liste
+  /// fermée, sans mot qui soit un patronyme courant (« Bain » en est un).
+  static const Set<String> _libellesDeCellule = {
+    'toilette', 'douche', 'pansement', 'repas', 'traitement', 'transfert', //
+  };
+
+  /// Le mot [avant] le prénom ouvre-t-il la phrase ou la ligne sans faire
+  /// partie du nom (P2-990) ? Deux formes seulement : un libellé de soin en
+  /// première cellule, suivi d'une tabulation ; « Selon », « Pour », « Avec ».
+  /// Le prénom et son voisin de droite restent masqués.
+  static bool _estMotDeTete(
+      String text, _WordSpan avant, int debutPrenom, String prenom) {
+    final mot = text.substring(avant.start, avant.end);
+    final enTeteDeLigne =
+        avant.start == 0 || '\n\r'.contains(text[avant.start - 1]);
+    if (enTeteDeLigne &&
+        _libellesDeCellule.contains(mot.toLowerCase()) &&
+        text.substring(avant.end, debutPrenom).contains('\t')) {
+      return true;
+    }
+    final enTete = _enTete(text, _avantBlancs(text, avant.start));
+    return switch (mot) {
+      // En casse de titre, seulement en tête : « Appeler Pour Marie » peut
+      // nommer un patronyme.
+      'Selon' || 'Pour' || 'Avec' => enTete,
+      'SELON' || 'AVEC' => prenom == prenom.toUpperCase(),
+      // « POUR » est aussi un patronyme : en capitales, « POUR MARIE » en tête
+      // de ligne a la forme « NOM Prénom » et reste masqué.
+      'POUR' => !enTete && prenom == prenom.toUpperCase(),
+      _ => false,
+    };
+  }
+
   /// Une ou plusieurs initiales de prénom avant un patronyme (P2-75) : « A. »,
   /// « J.-P. », « A. B. ». Après une civilité, elles font partie du nom : sans
   /// elles, « Dr A. Faure » masquait l'initiale et laissait « Faure ».
@@ -3173,6 +3243,8 @@ final class NameDetector implements EntityDetector {
         continue;
       }
       if (claimed.overlaps(match.start, match.end)) continue;
+      // « CONGÉS DE NOËL » (P2-990) : la fête, pas une personne.
+      if (_estLaFeteNoel(text, match)) continue;
 
       // Règle bidirectionnelle : un nom de famille supposé peut précéder
       // ou suivre le prénom reconnu, sans condition de casse dans un sens
@@ -3182,6 +3254,7 @@ final class NameDetector implements EntityDetector {
       final hasFreeLastNameBefore = before != null &&
           !claimed.overlaps(before.start, before.end) &&
           !_mApresSaint(text, before) &&
+          !_estMotDeTete(text, before, match.start, word) &&
           // Verbe de consigne en tête de ligne (P2-342) : « Contacter Mei-Ling
           // Aubry ». Le prénom garde son voisin de droite : rien ne devient
           // silencieux, seul le verbe est rendu.
