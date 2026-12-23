@@ -419,7 +419,10 @@ abstract final class Ecluse {
     if (!temoin.appliquee) return tete;
     final avant = await sansColonnesDePersonnes(() => _detecterUneFois(text,
         etat, detectors, supplementaires, formesVerbales, dateDeReference));
-    return unionAdditive(avant, tete, texteNoms: text);
+    // Les entités de la lecture sans la règle restent INTACTES, comme pour
+    // l'adresse coupée : une cellule plus large leur ôtait leur forme, et le
+    // dossier n'apprenait plus un nom qu'il masquait dans les pièces suivantes.
+    return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
   }
 
   static Future<List<DetectedEntity>> _detecterUneFois(
