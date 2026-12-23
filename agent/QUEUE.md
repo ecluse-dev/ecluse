@@ -1028,7 +1028,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-958 | mesure | Tableaux de personnes refusés comme ambigus depuis P2-919 : quelles formes, et le refus est-il lisible dans la démo (décision 258) | P2-919 | fusionnée |
 | P2-959 | code | « Prénom DE / DU / DE LA / VAN NOM » (prénom hors des listes) : patronyme en clair 200 / 200 (décision 259) | P2-939 | à faire |
 | P2-960 | code | Mention suivante d’un nom à article (« LE MALVAUX sort demain ») après « Tymea LE MALVAUX » : 200 / 200 en clair (décision 259) | P2-959 | à faire |
-| P2-961 | code | « l’EHPAD la … », « résidence autonomie les … », « centre médico-psychologique le … » : article et nom commun en minuscules masqués à tort, 49 / 240 (décision 260) | P2-950 | à faire |
+| P2-961 | code | « l’EHPAD la … », « résidence autonomie les … », « centre médico-psychologique le … » : article et nom commun en minuscules masqués à tort, 49 / 240 (décision 260) | P2-950 | PR ouverte |
 | P2-962 | mesure | « œ » et « Œ » absents des classes de lettres des autres détecteurs : noms et adresses coupés (décision 260) | P2-942 | fusionnée |
 | P2-963 | mesure | `bench/ETAT.md` rejoué après les décisions 256 à 260 (décision 260) | P2-952 | fusionnée |
 | P2-964 | code | « Prof X⇥Mme Y » : les deux noms pris en un seul empan, le dossier oublie Y et le laisse en clair dans la pièce suivante (décision 261) | P2-957 | fusionnée |

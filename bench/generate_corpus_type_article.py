@@ -320,6 +320,84 @@ def generer(seed):
     return [{"id": n, **d} for n, d in enumerate(docs)]
 
 
+# Corpus positif (P2-961) : de VRAIS noms d'établissement « type + article +
+# nom », qu'aucune règle ne doit démasquer. Noms synthétiques et génériques,
+# pour les trois seuls types touchés en minuscule (P2-951). Certains sont
+# aussi des mots courants (« le Calme », « la Source ») : c'est voulu.
+NOMS_POSITIFS = [
+    "les tilleuls", "les lilas", "la roselière", "les mimosas", "le verger",
+    "la source", "les cèdres", "la clairière", "les glycines", "le moulin",
+    "les oliviers", "la prairie", "les bleuets", "la roseraie", "les chênes",
+    "le parc", "les hirondelles", "la colline", "les sources", "le bosquet",
+    "les magnolias", "la fontaine", "les peupliers", "le belvédère",
+    "les platanes", "la passerelle", "les jonquilles", "le clos",
+    "les érables", "la sérénité", "le calme", "les acacias", "la pommeraie",
+    "le soleil", "les genêts", "la marelle", "les iris", "le refuge",
+    "les vignes", "la rencontre",
+]
+
+TYPES_POSITIFS = {
+    "EHPAD": "l'EHPAD",
+    "résidence autonomie": "la résidence autonomie",
+    "centre médico-psychologique": "le centre médico-psychologique",
+}
+
+CADRES_POSITIFS = [
+    "Elle vit depuis mars à {}.",
+    "Merci de rappeler {} avant vendredi.",
+    "Le courrier part demain pour {}.",
+    "Un accueil est prévu à {} en juin.",
+]
+
+CASSES_POSITIVES = ("minuscule", "majuscule", "capitales")
+
+# Phrase ajoutée par `--contexte` : un nom propre au milieu d'une phrase fait
+# lire le texte en casse ordinaire.
+CONTEXTE = " Compte rendu transmis à Mme Vasseur."
+
+
+def positifs(seed):
+    """Documents du corpus positif ; `zone` couvre « article nom »."""
+    docs = []
+    for type_, tete in TYPES_POSITIFS.items():
+        for i, nom in enumerate(NOMS_POSITIFS):
+            for casse in CASSES_POSITIVES:
+                article, reste = nom.split(" ", 1)
+                if casse == "majuscule":
+                    reste = reste[0].upper() + reste[1:]
+                cadre = CADRES_POSITIFS[i % len(CADRES_POSITIFS)]
+                groupe = f"{tete} {article} {reste}"
+                texte = cadre.format(groupe)
+                fin = texte.index(groupe) + len(groupe)
+                zone = [fin - len(article) - 1 - len(reste), fin]
+                if casse == "capitales":
+                    texte = texte.upper()
+                docs.append({"type": type_, "phrase": i, "casse": casse,
+                             "text": texte, "zone": zone, "entities": []})
+    random.Random(seed).shuffle(docs)
+    return [{"id": n, **d} for n, d in enumerate(docs)]
+
+
+def mesurer_positifs(docs, spans, chemin="defaut"):
+    """Par type et casse : noms masqués en entier (chaque lettre de la zone
+    est couverte), en partie, ou laissés en clair."""
+    par_id = {s["id"]: s[chemin] for s in spans}
+    if set(par_id) != {d["id"] for d in docs}:
+        raise ValueError("prédictions et corpus ne portent pas les mêmes ids")
+    comptes = {}
+    for d in docs:
+        a, b = d["zone"]
+        lettres = [i for i in range(a, b) if d["text"][i].isalpha()]
+        vus = sum(any(s <= i < e for _, s, e in par_id[d["id"]])
+                  for i in lettres)
+        etat = ("entier" if vus == len(lettres)
+                else "clair" if vus == 0 else "partie")
+        c = comptes.setdefault((d["type"], d["casse"]),
+                               {"entier": 0, "partie": 0, "clair": 0})
+        c[etat] += 1
+    return comptes
+
+
 def serialiser(docs):
     return "".join(json.dumps(d, ensure_ascii=False) + "\n" for d in docs)
 
@@ -394,14 +472,28 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out", help="écrit le corpus et affiche son SHA-256")
     ap.add_argument("--mesurer", nargs=2, metavar=("CORPUS", "SPANS"))
+    ap.add_argument("--positif", action="store_true",
+                    help="corpus positif : vrais noms à article (P2-961)")
+    ap.add_argument("--contexte", action="store_true",
+                    help="ajoute un nom propre à chaque phrase négative")
     args = ap.parse_args()
     if args.out:
-        octets = serialiser(generer(args.seed)).encode("utf-8")
+        docs = positifs(args.seed) if args.positif else generer(args.seed)
+        if args.contexte:
+            docs = [{**d, "text": d["text"] + CONTEXTE} for d in docs]
+        octets = serialiser(docs).encode("utf-8")
         Path(args.out).write_bytes(octets)
         print(hashlib.sha256(octets).hexdigest(), args.out)
     elif args.mesurer:
         docs, spans = lire(args.mesurer[0]), lire(args.mesurer[1])
         for chemin in ("defaut", "inclusion"):
+            if args.positif:
+                print(f"\n### {chemin}")
+                for (t, c), r in sorted(
+                        mesurer_positifs(docs, spans, chemin).items()):
+                    print(f"{t} | {c} : entier {r['entier']}, en partie "
+                          f"{r['partie']}, en clair {r['clair']}")
+                continue
             print(f"\n### {chemin}\n\n{tableau(mesurer(docs, spans, chemin))}")
             for casse, r in detailler(docs, spans, chemin).items():
                 print(f"{casse} : nom atteint {r['nom']} / {r['n']}, type "
