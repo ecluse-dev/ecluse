@@ -106,6 +106,18 @@ final class TelephoneDetector implements EntityDetector {
     r'|([.\-/])[0-9]{2}(?:\1[0-9]{2}){3})(?![0-9])',
   );
 
+  /// Même numéro, à séparateurs mêlés ou groupes collés (P2-968 :
+  /// « 05 06 39.98.41 27 »). Les trois premières jointures sont libres, comme
+  /// dans [_pattern] ; la dernière porte un séparateur, sans quoi la fenêtre
+  /// aurait pris la suite ou n'aurait rien laissé derrière elle.
+  static final RegExp _pairesMelees =
+      RegExp('0[1-9](?:$_sep?[0-9]{2}){3}$_sep[0-9]{2}(?![0-9])');
+
+  /// Date à année de quatre chiffres (« 01/1999 », « 08 03 2006 ») : lue à
+  /// séparateurs libres, « 01/1999 04 54 » aurait la forme d'un numéro.
+  static final RegExp _dateAnneePleine =
+      RegExp('(?:[0-9]{1,2}$_sep){1,2}(?:19|20)[0-9]{2}(?![0-9])');
+
   /// Appelle [ajoute] sur chaque morceau de [debut, fin) que les lectures
   /// [posees] (triées par début) ne couvrent pas, sans blancs de rive.
   static void _ajouteNonCouvert(String texte, int debut, int fin,
@@ -188,6 +200,11 @@ final class TelephoneDetector implements EntityDetector {
       if (tete == null) continue;
       final reel = _cinqPaires.matchAsPrefix(text, tete.end);
       if (reel != null) ajoute(reel.start, reel.end);
+      // P2-968 : lecture à séparateurs libres, retenue seulement si elle va
+      // plus loin que la fenêtre et ne commence pas sur une date.
+      if (_dateAnneePleine.matchAsPrefix(text, tete.end) != null) continue;
+      final mele = _pairesMelees.matchAsPrefix(text, tete.end);
+      if (mele != null && mele.end > match.end) ajoute(mele.start, mele.end);
     }
 
     // P2-414 : formes que la lecture de P2-404 ne couvre pas (date à espaces
