@@ -36,8 +36,9 @@ import '../resolver.dart';
 /// gitleaks n'a pas été lue sur le dépôt, aucun motif n'est recopié.
 ///
 /// **Hors périmètre, volontairement** : détection par entropie (identifiants
-/// de commit, hachages et UUID auraient le même aspect), clé secrète AWS nue
-/// (40 caractères sans préfixe), mot de passe écrit **sans** libellé.
+/// de commit, hachages et UUID auraient le même aspect), clé ou jeton sans
+/// préfixe ni libellé (la clé secrète AWS nue en est une), mot de passe écrit
+/// **sans** libellé.
 ///
 /// Pas de `DigitCompaction` : un secret est lu tel qu'il est écrit.
 final class SecretDetector implements Detector {
@@ -400,6 +401,75 @@ final class SecretDetector implements Detector {
     return end;
   }
 
+  /// Libellés de clés et de jetons (P2-1014, décision 271), y compris dans un
+  /// nom de variable ou de champ : `access_token`, `clientSecret`,
+  /// `AWS_SECRET_ACCESS_KEY`.
+  static final RegExp _keyLabel = RegExp(
+    '(?<![\\p{L}\\p{N}])(?:(?:access|refresh|auth|client|id|session|api)[_-]?)?'
+    '(?:api(?:[_-]|$_blank)?key|cl[ée]$_blank+(?:d[\'’])?api|token|jeton|secret'
+    '|bearer)(?:[_-]?(?:access[_-]?)?key(?:[_-]?base)?)?(?![\\p{L}\\p{N}])',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Entre un libellé de clé et sa valeur : quelques précisions fermées, puis
+  /// « : », « = », « => », « > » (balise), « est » ou un simple blanc. La
+  /// valeur est assez longue et mêlée pour se passer de ponctuation.
+  static final RegExp _keySeparator = RegExp(
+    '["\'\\]\x60*]{0,3}'
+    '(?:$_blank+(?:secr[eè]te?|priv[ée]e?|session|compte|provisoire|temporaire'
+    '|actuel|nouveau|access|refresh|bearer'
+    '|(?:du|des|de$_blank+la|au|à$_blank+la|de)$_blank+[\\p{L}\\p{N}_-]+'
+    '|(?:de$_blank+l|à$_blank+l|d)[\'’][\\p{L}\\p{N}_-]+)){0,3}'
+    '(?:$_blank*(?:est$_blank*)?(?::=|=>|[:=>])|$_blank+est(?=$_blank)'
+    '|(?=$_blank))'
+    '$_blank*(?:bearer$_blank+)?(?:["\'\x60“]|«$_blank*)?',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Valeur d'une clé : tout jusqu'au blanc ou à un fermant. Bornée pour que
+  /// le coût reste proportionnel au texte.
+  static final RegExp _keyValue = RegExp(r'[^\s"<»”\x60]{1,4096}');
+
+  static const int _keyMinLength = 16;
+  static final RegExp _letter = RegExp(r'\p{L}', unicode: true);
+  static final RegExp _webAddress = RegExp(r'^https?://', caseSensitive: false);
+
+  /// Clés et jetons sans préfixe connu : au moins [_keyMinLength] caractères,
+  /// une lettre **et** un chiffre, et seulement derrière un libellé. Sans
+  /// libellé, un UUID ou une empreinte de commit a le même aspect : rien n'est
+  /// lu.
+  static void _detectKeys(
+    String raw,
+    void Function(int start, int end, double confidence) add,
+  ) {
+    // Jusqu'où une valeur a déjà été jugée : un libellé qui y retombe n'a rien
+    // de plus à y trouver, et le texte n'est pas relu à chaque libellé.
+    var judged = 0;
+    for (final label in _keyLabel.allMatches(raw)) {
+      final separator = _keySeparator.matchAsPrefix(raw, label.end);
+      if (separator == null) continue;
+      final start = separator.end;
+      if (start < judged) continue;
+      final token = _keyValue.matchAsPrefix(raw, start);
+      if (token == null) continue;
+      final end = _trimEnd(raw, start, token.end);
+      final value = raw.substring(start, end);
+      if (value.length < _keyMinLength ||
+          !_digit.hasMatch(value) ||
+          !_letter.hasMatch(value)) {
+        judged = end;
+        continue;
+      }
+      if (_placeholder.hasMatch(value) || _webAddress.hasMatch(value)) {
+        continue;
+      }
+      judged = end;
+      add(start, end, _labelConfidence);
+    }
+  }
+
   static List<DetectedEntity> _detectSync(String raw) {
     final results = <DetectedEntity>[];
 
@@ -432,6 +502,7 @@ final class SecretDetector implements Detector {
     }
 
     _detectLabelled(raw, add);
+    _detectKeys(raw, add);
 
     // Le PEM tronqué recouvre un PEM complet : garder le plus long, comme
     // le fait le moteur, pour qu'un même détecteur ne renvoie pas deux
