@@ -536,10 +536,14 @@ une coupure au milieu d'un groupe ne l'est pas.
   seulement de chiffres ; un autre libellé (« key », « clé », « credential »,
   « tokens » au pluriel, un nom de champ non listé) ; une valeur à la ligne
   suivante ou sous son libellé dans un tableau ; la suite d'une valeur coupée
-  par un blanc ou une fin de ligne, et au-delà de 4 096 caractères. **Masqués
+  par un blanc, une fin de ligne, « " », « < » ou « » », et au-delà de
+  4 096 caractères. Une donnée personnelle écrite comme valeur (courriel,
+  IBAN, NIR derrière `token=`) devient un secret : masquée, mais **non
+  restaurée** par défaut. **Masqués
   à tort** : ce qui suit le libellé et a cette forme sans être une clé, par
   exemple une expression de code (`config.oauth2.getToken()`), un chemin de
-  fichier ou une référence à tirets (« clé API documentation-2026-finale »).
+  fichier ou une référence à tirets (« clé API documentation-2026-finale »). En mode strict
+  (`refuseSecrets`), ces textes sont refusés.
 - **ADELI.** `AdeliDetector` n'émet qu'avec le mot « ADELI » à moins de
   30 caractères avant le nombre, sans point ni chiffre entre les deux. Avec
   ce mot : clé Luhn valide → confiance 0,95 ; clé invalide ou numéro corse
