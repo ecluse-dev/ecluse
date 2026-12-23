@@ -1880,7 +1880,7 @@ final class NameDetector implements EntityDetector {
   /// noms.
   static final RegExp _oe =
       RegExp('(?<![\\wÀ-ÿŒœ])([Ss]œurs?|Œdèmes?|œdèmes?|[Œœ]il|'
-          '[Œœ]ufs?|[Œœ]sophages?)(?![\\wÀ-ÿŒœ])|[Œœ]');
+          '[Œœ]ufs?|[Œœ]sophages?|[Cc]h?œurs?|[Œœ]uvres?)(?![\\wÀ-ÿŒœ])|[Œœ]');
 
   List<DetectedEntity> _detectAvecMme(String text) {
     final lus = _detectTelQuel(text);
