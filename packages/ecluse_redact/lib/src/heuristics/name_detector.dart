@@ -189,6 +189,69 @@ final class NameDetector implements EntityDetector {
     'salut', 'cordialement', 'matin', 'soir', 'après-midi', //
   };
 
+  /// Prépositions qui, devant un prénom, ne font pas partie du nom (P2-990) :
+  /// « Avec Germaine », « D'après Youssef ». Aucune n'est un patronyme du
+  /// fichier de l'INSEE (un test le contrôle).
+  static const Set<String> _prepositionsDeTete = {
+    'avec', 'chez', 'par', 'après', "d'après", 'à', //
+  };
+
+  /// Celles qui sont aussi un patronyme : écartées seulement si un mot reste
+  /// derrière le prénom pour porter le patronyme (« Selon Didier Poulmarch »).
+  static const Set<String> _prepositionsHomonymes = {'selon', 'pour'};
+
+  /// Étiquettes de cellule (actes et rôles) qu'une tabulation sépare d'un nom
+  /// (P2-990). Liste fermée, **aucune n'est un patronyme** de l'INSEE : une
+  /// colonne « Nom » devant une colonne « Prénom » n'est donc pas touchée.
+  static const Set<String> _etiquettesDeCellule = {
+    'toilette', 'pansement', 'pesée', 'stagiaire', 'remplaçant', //
+    'remplaçante', 'kinésithérapie', 'ergothérapie', 'orthophonie', //
+    'psychomotricité', 'astreinte', 'consultation', 'hospitalisation', //
+  };
+
+  /// Le mot [avant] le prénom [prenom] est un mot de la phrase ou une
+  /// étiquette, pas un morceau du nom (P2-990).
+  static bool _voisinHorsDuNom(String text, _WordSpan avant, Match prenom) {
+    final mot = text
+        .substring(avant.start, avant.end)
+        .toLowerCase()
+        .replaceAll('’', "'");
+    if (_prepositionsDeTete.contains(mot)) return true;
+    final suite = _matchNextCapitalizedWord(text, prenom.end);
+    if (suite == null) return false;
+    if (_prepositionsHomonymes.contains(mot)) return true;
+    return _etiquettesDeCellule.contains(mot) &&
+        text.substring(avant.end, prenom.start).contains('\t');
+  }
+
+  /// Ce qui, devant « Noël », dit la fête et non la personne.
+  static final RegExp _devantUneFete = RegExp(
+    r'(?<![\wÀ-ÿ])(?:(?:[Mm]arché|MARCHÉ|[Ff]êtes?|FÊTES?|[Cc]ongés?|CONGÉS?|'
+    r'[Vv]acances|VACANCES|[Rr]epas|REPAS|[Vv]eille|VEILLE|[Rr]éveillon|'
+    r'RÉVEILLON|[Ss]apin|SAPIN|[Gg]oûter|GOÛTER|[Dd]écorations|DÉCORATIONS)'
+    r'[ \t\u00A0\u202F]+(?:de|DE|à|À)|[Ee]ntre|ENTRE)[ \t\u00A0\u202F]+$',
+  );
+
+  /// Derrière « entre », seule la suite « et le… » dit la fête : « entre Noël
+  /// et Marie » nomme deux personnes.
+  static final RegExp _etArticle = RegExp(
+    r"[ \t\u00A0\u202F]+(?:et|ET)[ \t\u00A0\u202F]+(?:le|la|LE|LA|l['’]|L['’])",
+  );
+
+  /// « Noël » écrit comme une fête, sans autre indice de personne : ni
+  /// civilité (déjà prise), ni patronyme derrière (P2-990).
+  static bool _estUneFete(String text, Match mot) {
+    final ecrit = mot.group(0)!;
+    if (ecrit != 'Noël' && ecrit != 'NOËL') return false;
+    if (_matchNextCapitalizedWord(text, mot.end) != null) return false;
+    final debut = mot.start > 40 ? mot.start - 40 : 0;
+    final devant =
+        _devantUneFete.firstMatch(text.substring(debut, mot.start))?.group(0);
+    if (devant == null) return false;
+    return !devant.toLowerCase().startsWith('entre') ||
+        _etArticle.matchAsPrefix(text, mot.end) != null;
+  }
+
   /// Un toponyme « Saint-… » (« Saint-Denis », « Seine-Saint-Denis ») n'est pas un
   /// prénom.
   /// « SAINT M HERVE » : le « M » isolé derrière un mot Saint est le début de
@@ -3185,8 +3248,11 @@ final class NameDetector implements EntityDetector {
           // Verbe de consigne en tête de ligne (P2-342) : « Contacter Mei-Ling
           // Aubry ». Le prénom garde son voisin de droite : rien ne devient
           // silencieux, seul le verbe est rendu.
-          !verbesDeConsigne
-              .contains(text.substring(before.start, before.end).toLowerCase());
+          !verbesDeConsigne.contains(
+              text.substring(before.start, before.end).toLowerCase()) &&
+          !_voisinHorsDuNom(text, before, match);
+      // « marché de Noël » : la fête seule n'est pas une personne (P2-990).
+      if (_estUneFete(text, match)) continue;
 
       final after = _matchNextCapitalizedWord(text, match.end);
       final hasFreeLastNameAfter =
