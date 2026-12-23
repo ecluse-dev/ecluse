@@ -1,4 +1,6 @@
 import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_redact/src/heuristics/tableau_csv.dart'
+    show sansColonnesDePersonnes;
 import 'package:test/test.dart';
 
 /// Un tableau de personnes ne dit pas toujours « Nom » (P2-919) : « Patient »,
@@ -108,5 +110,42 @@ void main() {
       Ecluse.redact('Patient;Chambre\nQuorvaux;12\nMaldrin;14;bis'),
       throwsA(isA<TableauAmbiguException>()),
     );
+  });
+
+  // Reprise (décision 257) : la cellule nouvellement lue découpait un empan
+  // qui débordait sur la voisine, et ce débordement redevenait lisible.
+  group('la lecture des colonnes de personnes ne découvre rien', () {
+    test('contrôle du pilote : « CARRÉ Jean » puis « Saint-Aubin »', () async {
+      final sortie = await masque('Bénéficiaire\tSalarié\tAgent\tTel\tNom\n'
+          '07-06/1998\tnon\tCARRÉ Jean\tSaint-Aubin\t25-07.1947');
+      expect(sortie, isNot(contains('CARRÉ')), reason: sortie);
+      expect(sortie, isNot(contains('Saint-Aubin')), reason: sortie);
+    });
+
+    test('nom voisin d\'un nom sous « patient »', () async {
+      final sortie = await masque('Service\tNIR\tpatient\tNIR\n'
+          'oui\t12\tCARRÉ Jean\tLe Goff');
+      expect(sortie, isNot(contains('CARRÉ')), reason: sortie);
+      expect(sortie, isNot(contains('Goff')), reason: sortie);
+    });
+
+    for (final texte in [
+      'Ville\tSalarié\tAdresse\tPatient(e)\tNom\n'
+          '25000 Besançon\tLa Poste\tRAS\tPierre\tMme Vasseur',
+      'NIR\tRésident\nQuorvaux\tMarie Durand\nRAS\tnée Petit',
+    ]) {
+      test('empan débordant : ${texte.split('\t').first}', () async {
+        final attendu = await sansColonnesDePersonnes(
+            () async => (await Ecluse.detect(texte)));
+        final obtenu = await Ecluse.detect(texte);
+        for (final avant in attendu) {
+          for (var i = avant.start; i < avant.end; i++) {
+            if (texte[i].trim().isEmpty) continue;
+            expect(obtenu.any((e) => e.start <= i && i < e.end), isTrue,
+                reason: 'position $i découverte');
+          }
+        }
+      });
+    }
   });
 }

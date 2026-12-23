@@ -8,6 +8,8 @@
 /// « rien à masquer » serait un échec silencieux.
 library;
 
+import 'dart:async';
+
 import 'french_first_names.dart';
 
 /// Levée quand un tableau à en-tête de noms est ambigu. Le message donne la
@@ -144,15 +146,41 @@ List<CelluleNom> cellulesDeNoms(String text) => [
     ];
 
 /// Cellules des colonnes [_colonnesDePersonnes] qui peuvent désigner quelqu'un.
-List<CelluleNom> _cellulesDePersonnes(String text) => [
-      for (final c in _cellulesDeColonnes(
-        text,
-        _colonnesDePersonnes.contains,
-        filtrerNoms: true,
-        refuseEntete: _phraseAVirgules,
-      ))
-        if (_peutEtreUnePersonne(text.substring(c.start, c.end))) c,
-    ];
+List<CelluleNom> _cellulesDePersonnes(String text) {
+  if (Zone.current[_cleSansPersonnes] == true) return const [];
+  final cellules = [
+    for (final c in _cellulesDeColonnes(
+      text,
+      _colonnesDePersonnes.contains,
+      filtrerNoms: true,
+      refuseEntete: _phraseAVirgules,
+    ))
+      if (_peutEtreUnePersonne(text.substring(c.start, c.end))) c,
+  ];
+  final temoin = Zone.current[_cleTemoinPersonnes];
+  if (cellules.isNotEmpty && temoin is TemoinPersonnes) temoin.appliquee = true;
+  return cellules;
+}
+
+final Object _cleSansPersonnes = Object();
+final Object _cleTemoinPersonnes = Object();
+
+/// Témoin : mis à vrai quand une cellule de [_colonnesDePersonnes] a été lue.
+class TemoinPersonnes {
+  bool appliquee = false;
+}
+
+/// Exécute [corps] avec un témoin des colonnes de personnes.
+Future<T> avecTemoinPersonnes<T>(
+        TemoinPersonnes t, Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleTemoinPersonnes: t});
+
+/// Exécute [corps] sans lire les colonnes de personnes (lecture d'avant
+/// P2-919). Une cellule nouvellement lue découpait un empan qui débordait sur
+/// la cellule voisine, et ce débordement redevenait lisible : la façade unit
+/// les deux lectures, qui ne peuvent alors qu'ajouter.
+Future<T> sansColonnesDePersonnes<T>(Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleSansPersonnes: true});
 
 /// « Patient, calme ce matin » ou « Patient ; suivi en cours » ouvrent une
 /// phrase, pas un tableau : une virgule suivie d'un blanc et d'une minuscule,

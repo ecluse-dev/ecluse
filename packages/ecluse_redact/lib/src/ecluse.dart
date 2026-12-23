@@ -24,7 +24,12 @@ import 'heuristics/noms_communs_sujet.dart';
 import 'heuristics/casse.dart';
 import 'heuristics/minuscules_recapitalise_detector.dart';
 import 'heuristics/nom_minuscules_detector.dart';
-import 'heuristics/tableau_csv.dart' show patronymesDeTableau;
+import 'heuristics/tableau_csv.dart'
+    show
+        TemoinPersonnes,
+        avecTemoinPersonnes,
+        patronymesDeTableau,
+        sansColonnesDePersonnes;
 import 'heuristics/telephone_date_ocr_detector.dart';
 import 'heuristics/telephone_detector.dart';
 import 'heuristics/zero_de_tete_detector.dart';
@@ -362,6 +367,30 @@ abstract final class Ecluse {
   /// `civilite_abregee.dart`) ; rien de ce que la lecture de base masque n'est
   /// modifié.
   static Future<List<DetectedEntity>> _detecter(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
+    // P2-919, reprise (décision 257) : les colonnes « Patient », « Agent »…
+    // sont additives sur le RÉSULTAT FINAL. Si une de leurs cellules a été
+    // lue, seconde lecture complète sans elles, puis union : tout caractère
+    // masqué sans la règle reste masqué.
+    final temoin = TemoinPersonnes();
+    final tete = await avecTemoinPersonnes(
+        temoin,
+        () => _detecterUneFois(text, etat, detectors, supplementaires,
+            formesVerbales, dateDeReference, budget));
+    if (!temoin.appliquee) return tete;
+    final avant = await sansColonnesDePersonnes(() => _detecterUneFois(text,
+        etat, detectors, supplementaires, formesVerbales, dateDeReference));
+    return unionAdditive(avant, tete, texteNoms: text);
+  }
+
+  static Future<List<DetectedEntity>> _detecterUneFois(
     String text,
     _Etat etat,
     List<Detector>? detectors, [
