@@ -2857,3 +2857,10 @@ restent révisables par le mainteneur.
     3. **Masquages à tort acceptés** (principe 0) : P2-936 et P2-926 (« Ehpad La Pharmacie » a la forme de « Ehpad La Source »), P2-934, P2-904. Ils entrent dans `LIMITES.md` par P2-947.
     4. **Tenues en partie** : P2-911 (lieu-dit, hameau et bâtiment passent à P2-943), P2-926 (« service des X » hors noms de nature reste en clair), P2-904 (coupure avant le point, P2-944).
     5. **CI rouge de #1458** : un test de chronométrage d'un paquet que la PR ne touche pas, même famille que l'échec de `main`. P2-945 le rend déterministe.
+
+257. **23 décembre, 2 h 45 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-931 (#1463), P2-932 (#1464), P2-941 (#1459), P2-925 (#1466).
+    1. **Contrôle du pilote** à la place de la sonde pour P2-941 et P2-925, chacune seule contre `main` : 15 000 textes composés (tableaux, dates et téléphones derrière une clé, voies à adjectif, graine 257), aucune restauration fausse. P2-925 : aucun caractère démasqué, 4 279 textes plus masqués. P2-941 : 7 textes où une date à partir de 2020 redevient lisible, comme voulu, et rien d'autre.
+    2. **P2-941** est tenue en partie : une date d'avant 2020 reste masquée, elle peut être une naissance. Accepté.
+    3. **P2-925** : « 3 nouveau cours. » ou « 5 nouveau clos. » sont masqués à tort, « 18 grande place depuis mai » reste en clair. Accepté, à écrire dans `LIMITES.md` (P2-947).
+    4. **P2-919** (#1462) : premier verdict bloquant, posé par le pilote. Neuf tableaux où un nom masqué redevient lisible. Reprise.
+    5. **P2-949** passe en premier chez l'agent C : une fuite de `main`, deux chiffres d'un téléphone placé derrière un NIR.
