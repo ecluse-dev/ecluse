@@ -1854,8 +1854,35 @@ final class NameDetector implements EntityDetector {
   /// Aucun caractère masqué par le plancher ne redevient lisible ; la règle ne
   /// fait qu'ajouter des caractères et ne remplace un empan du plancher que par
   /// un empan qui le recouvre. Le coût reste linéaire : voir [_sigleTouchePar].
+  ///
+  /// P2-973 : « œ » et « Œ » sont hors de la classe de lettres des motifs :
+  /// « le dossier de Œstreval » laissait le patronyme en clair. Le texte est
+  /// RELU avec « é » et « É » à leur place (mêmes positions), comme pour les
+  /// établissements (P2-942), et les deux lectures sont unies : élargir la
+  /// classe changerait le verdict des filtres et pourrait démasquer.
   @override
   List<DetectedEntity> detect(String text) {
+    final lus = _detectAvecMme(text);
+    // Les patronymes connus du dossier doivent être relus sous la même forme.
+    if (!text.contains('œ') && !text.contains('Œ')) return lus;
+    final relu = NameDetector(
+        knownSurnames: {for (final nom in knownSurnames) _sansOe(nom)});
+    return _unit(text, lus, relu._detectAvecMme(_sansOe(text)));
+  }
+
+  static String _sansOe(String texte) => texte.replaceAllMapped(
+      _oe,
+      (m) =>
+          m.group(1) != null ? m.group(0)! : (m.group(0) == 'œ' ? 'é' : 'É'));
+
+  /// « œ » à relire, sauf dans les mots courants qu'aucun patronyme ne porte
+  /// seuls (groupe 1) : relus « Séur » ou « Édème », ils passaient pour des
+  /// noms.
+  static final RegExp _oe =
+      RegExp('(?<![\\wÀ-ÿŒœ])([Ss]œurs?|Œdèmes?|œdèmes?|[Œœ]il|'
+          '[Œœ]ufs?|[Œœ]sophages?)(?![\\wÀ-ÿŒœ])|[Œœ]');
+
+  List<DetectedEntity> _detectAvecMme(String text) {
     final lus = _detectTelQuel(text);
     if (!_mmeMalLu.hasMatch(text)) return lus;
     // P2-916 : seconde lecture où « Mrne » vaut « Mme » (même longueur, donc
