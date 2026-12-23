@@ -5511,7 +5511,6 @@ Les taux viennent des descriptions des PR citées, sur des phrases construites :
 | « service » ou « unité » suivi d'un article et d'un nom qui n'est pas un nom de nature (P2-926) | « Courrier transmis au service des Vasperlac. » → inchangé ; « Accueil à l’unité de la Brilmon. » → inchangé (« Accueil à l’unité Les Tilleuls. » est masqué) | « service » 58 / 58, « unité » 57 / 57 |
 | lieu-dit, hameau (P2-911, repris par P2-943) | « Elle habite lieu-dit Les Vasperlacs. » → inchangé ; « Le courrier part au hameau de Vasperlac. » → inchangé ; « Elle habite au lieu-dit La Croix Brilmon, 25000 Besançon. » → `Elle habite au lieu-dit La Croix Brilmon, [ADRESSE_1].` | 200 / 200 |
 | « bât. C » d'une résidence (P2-943) | « Il habite bât. C, résidence Les Tilleuls. » → `Il habite bât. C, [ETABLISSEMENT_1].` | 200 / 200 |
-| courriel coupé par une fin de ligne **avant** le point de la partie locale (P2-904, repris par P2-944) | « Écrire à camille⏎.martin@exemple.fr » → `Écrire à camille⏎.[EMAIL_1]` : le prénom part en clair | 200 / 200 |
 | voie à adjectif en minuscules suivie d'un mot (P2-925) | « RDV au 18 grande place depuis mai. » → inchangé (« RDV au 18 grande place. » est masqué) | non chiffré |
 
 ### Sur-masquage connu derrière un nom : mots ordinaires à majuscule initiale et étiquettes de formulaire (P2-799, P2-800, P2-821, décision 219)

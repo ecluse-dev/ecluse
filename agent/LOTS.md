@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-947, P2-952
+LOT : P2-952, P2-963
+NOTE DU PILOTE (décision 260) : P2-947 est fusionnée. P2-963 après P2-952.
 NOTE DU PILOTE (décision 257) : P2-931 et P2-932 sont fusionnées. P2-947 couvre aussi P2-925 (voir décision 257, point 3).
 NOTE DU PILOTE (décision 256) : P2-912, P2-930 et P2-933 sont fusionnées : P2-931 est débloquée.
 NOTE DU PILOTE (décision 255) : P2-928 et P2-863 sont fusionnées. P2-930 vient de la sonde de #1447 : `packages/ecluse_reid/` ou `packages/ecluse_reference/` est autorisé pour elle.
@@ -25,7 +26,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-921, P2-954, P2-955, P2-956, P2-957
+LOT : P2-954, P2-955, P2-956, P2-957
+NOTE DU PILOTE (décision 260) : P2-921 est fusionnée, ta reprise par union était la bonne.
 NOTE DU PILOTE (décision 258) : P2-900 et P2-940 sont fusionnées. REPRISE EN PREMIER de #1471 (P2-921) : lis « P2-921, reprise » en bas de QUEUE.md, les fichiers que tu demandais sont autorisés.
 NOTE DU PILOTE (décision 256) : aucune de tes PR n’attend ; continue ton lot dans l’ordre.
 NOTE DU PILOTE (décision 255) : P2-899 et P2-894 sont fusionnées : P2-900 est débloquée, P2-921 aussi (P2-913 fusionnée). Le plafond de PR ouvertes est de 16.
@@ -52,6 +54,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT C
 LOT : P2-949, P2-945, P2-903, P2-943
+NOTE DU PILOTE (décision 260) : P2-945 a encore fait échouer une CI sans défaut (#1478) : fais-la juste après P2-949.
 NOTE DU PILOTE (décision 257) : P2-941 est fusionnée. P2-949 EN PREMIER : tu as vu cette fuite, elle est réelle.
 NOTE DU PILOTE (décision 256) : P2-911, P2-885, P2-916 et P2-867 sont fusionnées. #1459 (P2-941) attend sa description et une sonde. P2-945 : les fichiers de test de coût te sont autorisés, elle fait échouer la CI de tous.
 NOTE DU PILOTE (décision 255) : P2-913 est fusionnée. P2-911 : rouvre #1415 sur sa branche, fusionne `main`, rejoue ses cas ; puis P2-885 (#1398) de même. Le plafond de PR ouvertes est de 16.
@@ -76,7 +79,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-935, P2-946, P2-953
+LOT : P2-935, P2-946, P2-953, P2-962
+NOTE DU PILOTE (décision 260) : P2-921 est fusionnée : P2-953 est débloquée.
 NOTE DU PILOTE (décision 257) : P2-925 est fusionnée ; ta fiche « voie en minuscules » devient P2-953. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 256) : P2-934 est fusionnée : P2-935 est débloquée. `name_detector.dart` a changé (P2-916) : repars de `main`.
 NOTE DU PILOTE (décision 255) : P2-927 est fusionnée ; P2-934 et P2-935 viennent de ton rapport. `nom_minuscules_detector.dart` et `name_detector.dart` te sont autorisés pour elles.
@@ -123,7 +127,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-937, P2-944, P2-942, P2-950, P2-951
+LOT : P2-950, P2-961
+NOTE DU PILOTE (décision 260) : P2-937, P2-944, P2-942 et P2-951 sont fusionnées : P2-950 est débloquée.
 NOTE DU PILOTE (décision 257) : tes propositions deviennent P2-944, P2-950 et P2-951. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 256) : P2-936, P2-926 et P2-904 sont fusionnées : P2-937 est débloquée. Le détecteur de courriel t’est autorisé pour P2-944.
 NOTE DU PILOTE (décision 255) : P2-918 et P2-923 sont fusionnées, ta résolution du conflit était la bonne. P2-904 : rouvre #1424 sur sa branche, fusionne `main`, rejoue ses cas.

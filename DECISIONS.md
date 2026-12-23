@@ -2874,3 +2874,9 @@ restent révisables par le mainteneur.
 259. **23 décembre, 3 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-938 (#1474) et la dernière mesure de P2-625 (#1473).
     1. **NER local : STOP confirmé** par la règle de la décision 250. Noms seuls, sur une graine jamais regardée : 24 % de gain au mieux pour 50 % demandés (GLiNER2-PII, poids compressés), 0 % pour E3-JSI. Aucune fiche NER n'est créée ; à rouvrir seulement selon le § 8 de `agent/specs/P2-625.md`.
     2. **P2-938** : contrôle du pilote, 35 000 textes composés (graine 259), aucun caractère démasqué, aucune restauration fausse, 2 471 plus masqués. Coût accepté (principe 0) : derrière un prénom rare, « LE » suivi d'un sigle ou d'un mot courant est souvent masqué à tort (36 sigles de réserve sur 42).
+
+260. **23 décembre, 4 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-947 (#1477), P2-942 (#1480), P2-937 (#1476), P2-944 (#1479), P2-921 (#1471), P2-951 (#1478).
+    1. **Contrôle du pilote** à la place de la sonde, chaque PR de détection seule contre `main` : 25 000 textes composés (établissements à « œ » et à points, courriels et adresses coupés, tableaux, graine 260), aucun caractère démasqué, aucune restauration fausse. L'union posée par la décision 258 ferme le cas qui bloquait P2-921.
+    2. **P2-951** : sur 240 phrases de travail, « type d'établissement + article + nom commun » est masqué à tort 49 fois en minuscules et 143 fois avec majuscule. Suivi de la recommandation du rapport : corriger les minuscules seulement (P2-961) ; avec majuscule, la forme est celle d'un vrai nom, le masquage reste.
+    3. **P2-944 et P2-937**, coûts acceptés (principe 0) : le mot placé au-dessus d'une ligne qui commence par « .nom@ » est pris dans le courriel ; « C.H.U. Toutefois » est parfois masqué.
+    4. **CI rouge de #1478** : le même test de chronométrage que pour #1458, sans rapport avec la PR (P2-945).
