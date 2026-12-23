@@ -16,6 +16,10 @@ import 'tableau_csv.dart';
 /// positifs. Confiance modérée (0.7) : le contexte est un indice textuel,
 /// pas une validation structurelle.
 ///
+/// Libellés anglais ou techniques (P2-1017) : « date_of_birth », « DOB »,
+/// « birth » ou « birthday » comme clé, précédés ou non d'un préfixe à tiret
+/// bas (« patient_birth »).
+///
 /// Formats couverts : `JJ/MM/AAAA`, `JJ-MM-AAAA`, `JJ.MM.AAAA` (année sur 2 ou
 /// 4 chiffres, blancs facultatifs autour des séparateurs : `12 / 03 / 1950`),
 /// blancs seuls (`12 03 1950`, contexte obligatoire), ISO `AAAA-MM-JJ`, et la
@@ -270,12 +274,23 @@ final class DateNaissanceDetector implements EntityDetector {
   /// 12/03, visite ».
   static const String _estLe = '${_bl}est(?:$_bl(?:le|du|fix[ée]e${_bl}au))?';
 
+  /// P2-1017 : de qui est la date (« date de naissance **de l’employé** : »,
+  /// « **du propriétaire** : »), trois mots au plus. Le deux-points ou le signe
+  /// égal qui suit est obligatoire : sans lui, « date de naissance du résident
+  /// mise à jour le … » ouvrirait la détection sur une date de suivi.
+  static const String _deQui = "$_b+(?:de$_b+l['’]|de$_b+la$_b+|du$_b+|des$_b+|"
+      "de$_b+|of$_b+(?:the$_b+)?)"
+      "[\\wÀ-ÿ'’-]+(?:$_b+[\\wÀ-ÿ'’-]+){0,2}(?=$_b*[:=])";
+
   /// Contexte déclencheur : « né(e) [à lieu] le [:] », « date de naissance
   /// [:] », « naissance : » (deux-points obligatoire, sinon « la naissance
   /// du projet »), « DDN [:] », « DOB [:] ».
   static final String _contexte =
-      '(?<![\\wÀ-ÿ])(?:né(?:e)?(?:\\(e\\))?$_lieu(?:${_bl}le)?$_b*:?'
+      // Le tiret bas n'interdit plus le départ : « patient_date_of_birth ».
+      '(?<![A-Za-z0-9À-ÿ])(?:né(?:e)?(?:\\(e\\))?$_lieu(?:${_bl}le)?$_b*:?'
       '|n\\.$_b+le$_b*:?'
+      // Avant le libellé nu, qui s'arrêterait devant « de l'employé ».
+      '|(?:date$_s*(?:de$_s+)?naissance|date$_s*of$_s*birth|DDN|DOB)$_deQui'
       '|date$_s*(?:de$_s+)?nais(?:s(?:ance)?)?(?:\\.|$_estLe)?$_b*:?'
       // « âge : 87 ans (12/09/1938) » : un âge puis une date entre parenthèses.
       '|[aâ]g[ée]e?(?:$_b+de|$_b*:)?$_b*(?:\\d{1,3}|$_ageLettres)$_b*ans$_b*(?=\\()'
@@ -288,7 +303,10 @@ final class DateNaissanceDetector implements EntityDetector {
       '|DOB$_b*:?'
       '|date$_s*of$_s*birth$_b*:?'
       '|birth$_s*date$_b*:?'
-      '|born$_b+on$_b*:?)';
+      '|born$_b+on$_b*:?'
+      // « birth », « birthday » seulement comme clé (« "birth": », « <birth> »),
+      // jamais dans une phrase ni dans une balise fermante (P2-1017).
+      '|birth(?:day)?(?<!</[\\w.:\\-]{0,40}birth(?:day)?)(?=["\']?$_b*[:=>]))';
 
   /// Séparation entre le contexte et la date (P2-39) : des blancs, un `|` ou un
   /// `;` (tableau, CSV), ou **un seul** saut de ligne (étiquette seule sur sa
