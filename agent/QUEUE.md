@@ -1067,7 +1067,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-997 | doc | README et commentaires de `ecluse_redact` en retard sur le code : nombre de détecteurs, sorties d’exemple, fragments non compilés (décision 269) | P2-986 | fusionnée |
 | P2-998 | mesure | Durée de `Ecluse.redact` depuis les lectures multiples : `a596cfe` contre `main`, par type de texte et par taille (décision 269) | P2-976 | PR ouverte |
 | P2-999 | code | « David B. Nilsson », « Mme Solène K. Quorvaux » : patronyme en clair derrière une initiale centrale, même avec une civilité (décision 269) | P2-976 | PR ouverte |
-| P2-1000 | code | « Jean Paul Quorvaux », « Brigitte Thomas Salmon » : patronyme en clair derrière deux prénoms sans civilité (décision 269) | P2-999 | à faire |
+| P2-1000 | code | « Jean Paul Quorvaux », « Brigitte Thomas Salmon » : patronyme en clair derrière deux prénoms sans civilité (décision 269) | P2-999 | PR ouverte |
 | P2-1001 | code | Nom derrière un libellé de champ : `{"nom": "Quorvaux"}`, `nom=Quorvaux;`, `<nom>…</nom>`, « Bénéficiaire : Quorvaux » (décision 269) | — | fusionnée |
 | P2-1002 | code | Courriel à lettre accentuée coupé : « hélène.quorvaux@exemple.fr » → « hélè[EMAIL_1] » (décision 269) | — | à faire |
 | P2-1003 | mesure | Prénom inconnu derrière un introducteur fort (« Je soussigné, Charlie T. Ward », « notre client, Susi Hörle ») : gain et coût (décision 269) | P2-993 | PR ouverte |

@@ -2429,7 +2429,131 @@ final class NameDetector implements EntityDetector {
     final apresListe = regleListeActive
         ? _ajouteNomApresListe(text, apresEtiquette)
         : apresEtiquette;
-    return _ajouteNomCoupe(text, apresListe);
+    return _ajouteNomCoupe(text, _ajouteNomApresDeuxPrenoms(text, apresListe));
+  }
+
+  static final RegExp _lettreOuChiffre = RegExp(r'[\wÀ-ÿ]');
+
+  /// Deux prénoms sans trait d'union, puis un mot à majuscule de la même
+  /// casse, sur la même ligne et dans la même cellule. Le mot est lu en avance :
+  /// les trois mots suivants peuvent aussi former un tel trio.
+  static final RegExp _apresDeuxPrenoms = RegExp(
+    '(?<![\\wÀ-ÿ\'’-])([$_majuscules][A-Za-zÀ-ÖØ-öø-ÿĀ-ſḀ-ỿ\'’-]+)'
+    '(?=[ \\u00A0\\u202F]+([$_majuscules][A-Za-zÀ-ÖØ-öø-ÿĀ-ſḀ-ỿ\'’-]+)'
+    '([ \\u00A0\\u202F]+(?:$_particules){0,3})'
+    '([$_majuscules][A-Za-zÀ-ÖØ-öø-ÿĀ-ſḀ-ỿ\'’-]*[A-Za-zÀ-ÖØ-öø-ÿĀ-ſḀ-ỿ])'
+    r"(?![\wÀ-ÿ'’-]))",
+  );
+
+  /// Prénoms qui sont aussi des patronymes très portés : « Jean Martin
+  /// Cuisine » est alors un prénom, un nom et un mot, et rien ne le distingue de
+  /// trois mots d'un nom. La règle n'y lit le mot suivant que s'il est en
+  /// capitales dans une mention qui ne l'est pas. Sans accent.
+  static const Set<String> _prenomsPatronymes = {
+    'martin', 'bernard', 'thomas', 'robert', 'richard', 'laurent', 'simon', //
+    'michel', 'david', 'bertrand', 'vincent', 'andre', 'francois', 'nicolas', //
+    'henry', 'mathieu', 'robin', 'clement', 'denis', 'roger', 'lucas', //
+    'guillaume', 'julien', 'colin', 'arnaud', 'benoit', 'olivier', 'remy', //
+    'gerard', 'etienne',
+  };
+
+  /// Services, fonctions et rubriques qui suivent un nom sans en faire partie.
+  static final RegExp _service = RegExp(
+    r'(?:logie|iatrie|urgie|therapie|scopie|graphie)$|^(?:urgences|accueil|'
+    r'direction|comptabilite|administration|secretariat|pharmacie|maternite|'
+    r'reanimation|rhumato|neuro|cardio|psy|ssr|usld|ehpad|service|unite|pole|'
+    r'bureau|chambre|salle|batiment|etage|rue|avenue|boulevard|chemin|allee|'
+    r'impasse|place|route|residence|lotissement|matin|soir|demain|hier|bilan|'
+    r'consultation|admission|sortie|entree|transmissions|planning|conge|garde|ep|epse|epouse|nee|veuve|vve|dit)$',
+  );
+
+  /// « Jean Paul Quorvaux », « Brigitte Thomas Salmon » (P2-1000) : sans trait
+  /// d'union ni civilité, les deux prénoms étaient lus comme « prénom + nom » et
+  /// le patronyme restait lisible. Additive : il faut que les deux premiers mots
+  /// soient des prénoms connus et déjà masqués ensemble.
+  List<DetectedEntity> _ajouteNomApresDeuxPrenoms(
+      String text, List<DetectedEntity> base) {
+    final ajouts = <DetectedEntity>[];
+    final appris = <String>{};
+    // Positions couvertes et fins des noms, remplies une fois : le coût reste
+    // linéaire. `debutDe[f]` : début le plus à gauche d'un nom finissant en f.
+    final pris = Uint8List(text.length);
+    final debutDe = <int, int>{};
+    for (final e in base) {
+      pris.fillRange(e.start, e.end, 1);
+      if (e.type != EntityType.nom) continue;
+      final connu = debutDe[e.end];
+      if (connu == null || e.start < connu) debutDe[e.end] = e.start;
+    }
+    bool libre(int debut, int fin) {
+      for (var p = debut; p < fin; p++) {
+        if (pris[p] != 0) return false;
+      }
+      return true;
+    }
+
+    void ajoute(int debut, int fin) {
+      pris.fillRange(debut, fin, 1);
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: 0.9,
+      ));
+    }
+
+    for (final m in _apresDeuxPrenoms.allMatches(text)) {
+      final premier = m.group(1)!;
+      final second = m.group(2)!;
+      if (!_looksLikeKnownFirstName(premier) ||
+          !_looksLikeKnownFirstName(second)) {
+        continue;
+      }
+      // La fin du second prénom, puis celle du patronyme : la lecture en avance
+      // ne les consomme pas.
+      final debutSecond = text.indexOf(second, m.end);
+      final finSecond = debutSecond + second.length;
+      final debutLu = debutDe[finSecond];
+      if (debutLu == null || debutLu > m.start) {
+        continue;
+      }
+      final debut = finSecond + m.group(3)!.length;
+      final mot = m.group(4)!;
+      final fin = debut + mot.length;
+      final enCapitales = second == second.toUpperCase();
+      final cle = _foldAccents(mot.toLowerCase());
+      // « Jean Paul QUORVAUX » : les capitales désignent le patronyme.
+      final patronymeEnCapitales = !enCapitales && mot == mot.toUpperCase();
+      if (!patronymeEnCapitales &&
+              _prenomsPatronymes.contains(_foldAccents(second.toLowerCase())) ||
+          enCapitales && mot != mot.toUpperCase() ||
+          !_motDeNomApresIntroducteur(text, debut, fin) ||
+          _service.hasMatch(cle) ||
+          _finDeNomCommun.hasMatch(cle) ||
+          RegExp('^(?:$_debutsDePhrase)\$', caseSensitive: false)
+              .hasMatch(mot)) {
+        continue;
+      }
+      // La particule part avec le nom.
+      final debutNom =
+          finSecond + m.group(3)!.length - m.group(3)!.trimLeft().length;
+      if (!libre(debutNom, fin)) continue;
+      ajoute(debutNom, fin);
+      appris.add(mot);
+    }
+    // Les autres mentions du patronyme dans le même texte.
+    if (appris.isNotEmpty) {
+      for (final m in _capitalizedWord.allMatches(text)) {
+        final entier =
+            m.start == 0 || !_lettreOuChiffre.hasMatch(text[m.start - 1]);
+        if (entier && appris.contains(m.group(0)) && libre(m.start, m.end)) {
+          ajoute(m.start, m.end);
+        }
+      }
+    }
+    if (ajouts.isEmpty) return base;
+    return [...base, ...ajouts]..sort((a, b) => a.start - b.start);
   }
 
   /// Fin de ligne derrière un nom coupé au trait d'union (« Aubert-⏎Lamy »),
