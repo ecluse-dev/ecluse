@@ -619,6 +619,109 @@ final class EtablissementDetector implements EntityDetector {
     'cordialement', 'bien', 'depuis', 'ensuite', 'nous', 'vous', 'il', 'elle',
   };
 
+  /// Nom entre guillemets derrière l'un de ces types (P2-950) : « Ehpad « Les
+  /// X » », « CCAS "X" », « unité “La X” ». La paire doit se fermer sur la même
+  /// ligne : un guillemet orphelin ne fait rien lire.
+  static final RegExp _patternEntreGuillemets = RegExp(
+    r'(?<![\wÀ-ÿ])'
+    r'(?:[Ee]hpad|EHPAD|CCAS|C\.H\.|C\.H|[Aa]ssociation|[Uu]nité|[Pp]harmacie)'
+    r'[ \t\u00A0\u202F]+'
+    r'(?:«([^«»"“”\r\n]{1,60})»'
+    r'|"([^«»"“”\r\n]{1,60})"'
+    r'|“([^«»"“”\r\n]{1,60})”)',
+  );
+
+  /// Mots (formes normalisées) d'un document ou d'un texte cité après un type,
+  /// qui ne nomment pas un établissement (« Loi 1901 », « Livret d’accueil »).
+  /// Liste fermée, sans nom de lieu ni de personne ; elle complète
+  /// [_motsDUsageApresSigle] et [_motsDeRoleApresArticle].
+  static const Set<String> _motsDeDocument = {
+    'loi', 'note', 'projet', 'reglement', 'livret', 'charte', 'protocole', //
+    'convention', 'contrat', 'registre', 'fiche', 'annexe', 'guide',
+    'interieur', 'annuel', 'rendu', 'accueil', 'benevole', 'benevoles',
+  };
+
+  /// Catégories d'unité, d'association ou de pharmacie (formes normalisées) :
+  /// « unité « Protégée » », « pharmacie « Mutualiste » ». Liste fermée, sans
+  /// nom propre.
+  static const Set<String> _categoriesCitees = {
+    'alzheimer', 'protegee', 'protege', 'fermee', 'ouverte', 'geriatrie', //
+    'psychiatrie', 'temporaire', 'renforcee', 'mutualiste', 'hospitaliere',
+    'mobile', 'agreee', 'conventionnee', 'classique', 'securisee',
+  };
+
+  /// Vrai si le contenu entre guillemets peut nommer un établissement : il
+  /// commence par une majuscule (ou un article puis une majuscule) et porte au
+  /// moins un mot capitalisé qui n'est ni un article, ni une catégorie, ni un
+  /// rôle, ni un moment, ni un document. Des guillemets désignent le plus
+  /// souvent un nom : dans le doute on masque.
+  static bool _nomCite(String contenu) {
+    final mots = contenu
+        .trim()
+        .split(RegExp('[ \\t\u00A0\u202F]+'))
+        .where((m) => m.isNotEmpty)
+        .toList();
+    if (mots.isEmpty) return false;
+    final tete = mots.first;
+    final suivant = mots.length > 1 ? mots[1] : '';
+    // « de garde », « à domicile » : une locution, pas un nom.
+    if (tete[0] == tete[0].toLowerCase() &&
+        !(const {'le', 'la', 'les'}.contains(tete) &&
+            suivant.isNotEmpty &&
+            suivant[0] != suivant[0].toLowerCase()) &&
+        !RegExp("^l['’][A-ZÀ-ÖØ-ÞŒ]").hasMatch(tete)) {
+      return false;
+    }
+    if (_civilites.contains(_normalise(tete))) return true;
+    for (final m in mots) {
+      final nu = m.replaceFirst(RegExp("^[LlDd]['’]"), '');
+      if (nu.isEmpty || nu[0] == nu[0].toLowerCase()) continue;
+      final cle = _normalise(nu);
+      if (_ambigusLieuOuPersonne.contains(cle) || _motDeNature(cle)) {
+        return true;
+      }
+      if (_articlesDeTete.contains(cle) ||
+          _motsDeCategorie.contains(cle) ||
+          _categoriesCitees.contains(cle) ||
+          _motsDeDocument.contains(cle) ||
+          _motsGeneriquesNormalises.contains(cle) ||
+          _jourOuQualificatif.contains(cle) ||
+          _qualificatifsDeType.contains(cle) ||
+          _qualificatifsGeneriques.contains(cle) ||
+          _motsDUsageApresSigle.contains(cle) ||
+          _nonNomsApresArticle.contains(cle) ||
+          _motDeRole(cle) ||
+          !RegExp(r'\p{L}', unicode: true).hasMatch(nu) ||
+          (mots.length == 1 &&
+              nu == m &&
+              !cle.contains('-') &&
+              cle.length > 4 &&
+              _finAdjectif.hasMatch(cle))) {
+        continue;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  /// Lectures de [_patternEntreGuillemets] : le type et le nom cité, guillemets
+  /// compris. Règle qui AJOUTE du masquage (l'appelant réunit). Ne lit que la
+  /// forme, jamais n'imprime la valeur.
+  static Iterable<DetectedEntity> _entreGuillemets(String text) sync* {
+    for (final match in _patternEntreGuillemets.allMatches(text)) {
+      if (_commenceDansUneVoie(text, match)) continue;
+      final contenu = match.group(1) ?? match.group(2) ?? match.group(3)!;
+      if (!_nomCite(contenu)) continue;
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: match.end,
+        value: match.group(0)!,
+        confidence: 0.7,
+      );
+    }
+  }
+
   /// Type sans sigle suivi d'un nom propre capitalisé (P2-482) : « le foyer Les
   /// Tilleuls », « la clinique des Cerisiers », « Maison d'Accueil Spécialisée
   /// Les Hirondelles ». Même forme de nom que [_pattern].
@@ -1758,6 +1861,7 @@ final class EtablissementDetector implements EntityDetector {
       _ajouteEnReunissant(text, results, _ordinairesArticle(text).toList());
       _ajouteEnReunissant(text, results, _siglesEcritsAPoints(text).toList());
       _ajouteEnReunissant(text, results, _typesEntreEt(text).toList());
+      _ajouteEnReunissant(text, results, _entreGuillemets(text).toList());
       _ajouteEnReunissant(text, results, _lecturesSansLettresLiees(text));
       results.sort((a, b) => a.start - b.start);
     }
