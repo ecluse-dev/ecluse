@@ -28,10 +28,18 @@ void main() {
       '18 Grande Rue, 25000 Besançon',
       '18 grande rue des lilas 25000 Besançon',
       '4 petite rue de la Fontaine',
+      '18 GRANDE RUE DE LA FONTAINE',
     ]) {
       expect(await masque('Il habite $adresse.'), 'Il habite [ADRESSE_1].',
           reason: adresse);
     }
+  });
+
+  test('une adresse voisine reste masquée', () async {
+    final masquee = await masque(
+        'Voir 112 chemin de la Fontaine 93 Grande Rue, 75281 Dole.');
+    expect(masquee, isNot(contains('Fontaine')));
+    expect(masquee, isNot(contains('Grande')));
   });
 
   test('sans numéro, ou autre sens en minuscules : inchangé', () async {
