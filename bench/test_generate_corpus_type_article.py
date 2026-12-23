@@ -54,6 +54,17 @@ class CorpusTypeArticleTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             g.mesurer(docs, spans[1:])
 
+    def test_detail_nom_type_seul_et_debordement(self):
+        docs = g.generer(42)
+        spans = [{"id": d["id"], "defaut": []} for d in docs]
+        a, b = docs[0]["zone"]
+        spans[0]["defaut"] = [["x", a, a + len(docs[0]["type"])]]
+        r = g.detailler(docs, spans)[docs[0]["casse"]]
+        self.assertEqual((r["nom"], r["type_seul"], r["deborde"]), (0, 1, 0))
+        spans[0]["defaut"] = [["x", a, b + 3]]
+        r = g.detailler(docs, spans)[docs[0]["casse"]]
+        self.assertEqual((r["nom"], r["type_seul"], r["car"]), (1, 0, 3))
+
 
 if __name__ == "__main__":
     unittest.main()

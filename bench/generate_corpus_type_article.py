@@ -359,6 +359,31 @@ def tableau(comptes):
     return "\n".join(lignes)
 
 
+def detailler(docs, spans, chemin="defaut"):
+    """Ventile les phrases touchées, par casse : nom commun atteint, type
+    seul masqué, ou masque qui déborde après le nom (le texte qui suit est
+    alors retiré au LLM lui aussi). Ajouté après la première mesure : les
+    phrases, elles, n'ont pas changé."""
+    par_id = {s["id"]: s[chemin] for s in spans}
+    res = {c: {"n": 0, "nom": 0, "type_seul": 0, "deborde": 0, "car": 0}
+           for c in CASSES}
+    for d in docs:
+        a, b = d["zone"]
+        nom = a + max(d["text"][a:b].rfind(x) for x in (" ", "'")) + 1
+        dans = [(s, e) for _, s, e in par_id[d["id"]] if s < b and e > a]
+        r = res[d["casse"]]
+        r["n"] += 1
+        if not dans:
+            continue
+        atteint = any(e > nom for _, e in dans)
+        r["nom"] += atteint
+        r["type_seul"] += not atteint
+        depasse = max(e for _, e in dans) - b
+        r["deborde"] += depasse > 0
+        r["car"] += max(depasse, 0)
+    return res
+
+
 def lire(chemin):
     return [json.loads(x) for x in
             Path(chemin).read_text(encoding="utf-8").splitlines() if x]
@@ -378,6 +403,10 @@ def main():
         docs, spans = lire(args.mesurer[0]), lire(args.mesurer[1])
         for chemin in ("defaut", "inclusion"):
             print(f"\n### {chemin}\n\n{tableau(mesurer(docs, spans, chemin))}")
+            for casse, r in detailler(docs, spans, chemin).items():
+                print(f"{casse} : nom atteint {r['nom']} / {r['n']}, type "
+                      f"seul {r['type_seul']}, débordement {r['deborde']} "
+                      f"phrases ({r['car']} caractères)")
     else:
         ap.error("--out ou --mesurer")
 
