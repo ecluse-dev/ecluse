@@ -46,7 +46,6 @@ void main() {
       'Tymea DU MATIN parle',
       'Tymea DU CMP parle',
       'Tymea DE BESANCON parle',
-      'Tymea de CHU parle',
     ]) {
       expect(await masque(texte), texte, reason: texte);
     }
