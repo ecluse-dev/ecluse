@@ -2934,3 +2934,23 @@ restent révisables par le mainteneur.
     2. **P2-988** : 113 noms sur 383 en clair sur un corpus écrit à l'aveugle, sans civilité. Deux règles simulées ferment beaucoup pour peu, mais leur coût n'est pas mesuré sur des pièges : P2-993 d'abord, aucun code avant. Les limites non écrites le seront (P2-994).
     3. **P2-982** : lecture notée, choix D1 à D4 acceptés tels que recommandés. Aucune tâche de code tant qu'un besoin réel de présentations n'est pas constaté (D5).
     4. **P2-974 abandonnée** : la règle demandée ramenait 23 adresses à tort à 4 sur 5 000 documents, mais laissait en clair 185 adresses de plus. La limite est gardée et verrouillée par un test.
+
+269. **23 décembre, 15 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-986 (#1527), P2-987 (#1528), P2-976 (#1529).
+    1. **P2-976** : les noms oubliés derrière « Prof. », « Dr », « M. », « Mme » sont relus par réunion de deux lectures. Contrôle du pilote (graine 269) : 25 000 textes et 12 000 dossiers contre `main`, et 12 000 dossiers contre `a596cfe`, aucun nom démasqué ; restent en clair contre `a596cfe` des titres, des salutations et une dizaine de nombres courts isolés. Garde de couverture : 0 document moins masqué, 0 plus masqué, 501 470 identiques.
+    2. **Indicateur de sur-masquage** : 63 mots sur 6 570, et 33 mots de noms en clair sur 467, inchangés.
+    3. **Coût de P2-976** : un texte plein de titres est lu jusqu'à trois fois ; durée environ doublée sur ce cas, croissance toujours proportionnelle à la taille. P2-998 mesure l'ensemble des lectures ajoutées.
+    4. **P2-987** : le fichier des noms de l'Insee n'est pas attribué dans `NOTICE`. P2-996 le corrige sans attendre la publication ; le texte reste à relire par le mainteneur.
+    5. **Banc d'essai du mainteneur sur un corpus tiers** (180 documents publics en français, jamais vus par les détecteurs) : personnes entièrement masquées 152 sur 276, moins bien que le meilleur des autres outils essayés (213), avec bien moins de sur-masquage (0,8 % des caractères contre 2,4 % à 7,1 %). Les corpus du projet ne montraient pas ces trous. Le pilote a reproduit les défauts sur des phrases inventées et en a trouvé un plus grave que dit : l'initiale centrale laisse le patronyme en clair **même derrière une civilité**. P2-999 à P2-1005, les noms d'abord.
+    6. **Reste au mainteneur** : secrets libres, carte bancaire, BIC, et l'ajout d'autres outils au comparatif (dépendances nouvelles). Rien n'est lancé là-dessus.
+
+270. **23 décembre, 16 h 30 (points 1 et 2 : mainteneur ; le reste : pilote, révisable).** Fusionnées en une PR : P2-959 (#1507), P2-985 (#1532), P2-990 (#1533), P2-993 (#1534), P2-994 (#1535), P2-995 (#1536).
+    1. **Périmètre élargi par le mainteneur** : mots de passe et codes derrière leur libellé (P2-1006), cartes bancaires (P2-1007), BIC (P2-1008).
+    2. **Autres outils au comparatif : non pour l'instant** (mainteneur). Aucune dépendance ajoutée.
+    3. **Sur-masquage : 63 → 50 mots** sur 6 570 (P2-990), noms en clair inchangés à 33 sur 467. Première baisse mesurée de l'indicateur.
+    4. **P2-990, coût accepté** : « Avec Marie a appelé » faisait apprendre « Avec » comme un nom, ce qui masquait par hasard un patronyme dans la pièce suivante ; ce hasard disparaît (1 pièce sur 10 000). La même phrase seule partait déjà en clair.
+    5. **P2-985, coût accepté** : un mot à majuscule derrière un métier peut être appris à tort et masqué dans la suite du dossier. Réversible, et la fuite fermée était de 200 sur 200.
+    6. **P2-959** : après reprise, « Salle de BAIN » et « Santé DU RESIDENT » restent lisibles. Un patronyme qui est aussi une commune reste en clair derrière « de ».
+    7. **P2-993** : la règle « mot après une préposition » est refusée (23,5 % de pièges masqués) ; la règle « prénom seul » est retenue sans les mois, les jours et les fêtes (P2-1009).
+    8. **P2-995** : sur 75 documents entiers, 35 mots ordinaires masqués à tort sur 10 608, hors coordonnées et établissements, et 134 mots de noms en clair sur 1 057 : la fuite des noms est plus forte que sur les phrases isolées. Ces nombres s'ajoutent au suivi.
+    9. **Contrôle du pilote** (graine 270) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Garde de couverture : 461 documents moins masqués sur 501 470, 0 plus masqué. Vérifié en rejouant les jeux touchés contre les noms annotés : seuls « AVEC », « À » et « PAR » redeviennent lisibles, aucun mot de nom.
+    10. **P2-973 (#1530) renvoyée** : une adresse redevenait lisible derrière un nom collé.
