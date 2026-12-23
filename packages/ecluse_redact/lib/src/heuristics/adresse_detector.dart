@@ -1464,7 +1464,10 @@ final class AdresseDetector implements EntityDetector {
   /// établissements (P2-942), et les deux lectures sont **unies** : élargir les
   /// classes changerait le verdict des filtres et pourrait démasquer.
   @override
-  List<DetectedEntity> detect(String text) {
+  List<DetectedEntity> detect(String text) =>
+      _avecComplements(text, _lues(text));
+
+  List<DetectedEntity> _lues(String text) {
     final lues = _detecte(text, null);
     if (!text.contains('œ') && !text.contains('Œ')) return lues;
     final relues =
@@ -1475,6 +1478,96 @@ final class AdresseDetector implements EntityDetector {
       ...lues,
       ...relues.where((e) => nouvelle(e) && _ajoutSur(text, e)),
     ]);
+  }
+
+  /// Mot qui ouvre un complément d'adresse (P2-1004) ; accents facultatifs,
+  /// précomposés ou décomposés.
+  static final String _motComplement = '(?:(?:${[
+    'appartement',
+    'appt',
+    'apt',
+    'escalier',
+    'porte'
+  ].map(_ci).join('|')})'
+      '|[EeÉé]\\u0301?${_ci('tage')}'
+      '|${_ci('b')}[aAâÂ]\\u0302?[Tt](?:${_ci('iment')})?)\\.?';
+
+  /// Numéro (« 14 », « 3B ») ou lettre seule, jamais le début d'un mot.
+  static const _valeurComplement =
+      '(?:(?:[Nn]°|[Nn]uméro)$_h*)?(?:\\d{1,4}[A-Za-z]?|[A-Za-z]\\d{0,3})'
+      '(?![\\p{L}\\p{M}\\p{N}])';
+
+  /// « 3e étage », « au 1er étage ».
+  static final String _etageOrdinal = '(?:[Aa]u$_h+)?'
+      '\\d{1,2}$_h?(?:er|ère|e|ème|è|nd|nde)$_h+'
+      '[EeÉé]\\u0301?${_ci('tage')}(?![\\p{L}\\p{M}])';
+
+  static final String _complement =
+      '(?:$_etageOrdinal|$_motComplement$_h*$_valeurComplement)';
+
+  /// Séparateur entre deux compléments : ponctuation de liste et blancs, **sur
+  /// la même ligne**. Un complément sur sa propre ligne reste hors périmètre
+  /// (`LIMITES.md`).
+  static const _entreComplements = '[ \\t\\u00A0\\u202F,;/–—-]*';
+
+  /// L'intervalle entre deux adresses n'est fait **que** de compléments ; le
+  /// groupe 1 les porte, sans les séparateurs de bord.
+  static final RegExp _intervalleDeComplements = RegExp(
+    '$_entreComplements($_complement(?:$_entreComplements$_complement)*)'
+    '$_entreComplements',
+    unicode: true,
+  );
+
+  /// Le même quand le mot du complément a déjà été pris par la voie
+  /// (« … Escalier » puis « b ») : la valeur seule, puis d'autres compléments.
+  static final RegExp _intervalleApresMot = RegExp(
+    '$_h*($_valeurComplement(?:$_entreComplements$_complement)*)'
+    '$_entreComplements',
+    unicode: true,
+  );
+
+  static final RegExp _finitParMotComplement =
+      RegExp('(?<![\\p{L}\\p{M}])$_motComplement\$', unicode: true);
+
+  /// Au-delà, ce n'est plus un complément d'adresse ; borne aussi le coût.
+  static const _intervalleMax = 80;
+
+  /// Ajoute une adresse sur les compléments écrits entre deux morceaux déjà
+  /// reconnus (« …, appartement 14, 70000 Vesoul », P2-1004). Règle qui
+  /// n'ajoute que des entités : les deux voisines sont inchangées. Sans
+  /// adresse des deux côtés, rien : « Appartement 14 : fuite d'eau » reste
+  /// lisible. [entites] est triée par début.
+  static List<DetectedEntity> _avecComplements(
+      String text, List<DetectedEntity> entites) {
+    if (entites.length < 2) return entites;
+    final sortie = <DetectedEntity>[entites.first];
+    var fin = entites.first.end;
+    for (var i = 1; i < entites.length; i++) {
+      final suivante = entites[i];
+      if (suivante.start > fin && suivante.start - fin <= _intervalleMax) {
+        final intervalle = text.substring(fin, suivante.start);
+        var m = _intervalleDeComplements.matchAsPrefix(intervalle);
+        if ((m == null || m.end != intervalle.length) &&
+            _finitParMotComplement
+                .hasMatch(text.substring(fin > 16 ? fin - 16 : 0, fin))) {
+          m = _intervalleApresMot.matchAsPrefix(intervalle);
+        }
+        if (m != null && m.end == intervalle.length) {
+          final complement = m.group(1)!;
+          final debut = fin + intervalle.indexOf(complement);
+          sortie.add(DetectedEntity(
+            type: EntityType.adresse,
+            start: debut,
+            end: debut + complement.length,
+            value: complement,
+            confidence: 0.55,
+          ));
+        }
+      }
+      sortie.add(suivante);
+      if (suivante.end > fin) fin = suivante.end;
+    }
+    return sortie;
   }
 
   static final RegExp _motAvecCapitale =
