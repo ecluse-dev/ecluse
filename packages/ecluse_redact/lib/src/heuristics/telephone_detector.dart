@@ -164,6 +164,29 @@ final class TelephoneDetector implements EntityDetector {
     if (courant < fin) morceau(courant, fin);
   }
 
+  /// Une paire de plus derrière le numéro. Une heure (« 14 h », « 14:00 »)
+  /// n'en est pas une.
+  static final RegExp _paireDerriere = RegExp('$_sep[0-9]{2}(?![0-9]| ?[hH:])');
+
+  /// Quatre nombres courts ou plus juste devant : une suite, pas une étiquette.
+  static final RegExp _quatreNombresDevant =
+      RegExp('(?:(?<![0-9])[0-9]{1,3}$_sep+){4}\$');
+
+  static final RegExp _barre = RegExp('/');
+  static final RegExp _autreSeparateur = RegExp(r'[ .\-\u00A0\u202F]');
+
+  /// P2-991 : « Chambre 03 72 06 39 98 41 27 ». Sans date ni heure devant, le
+  /// numéro [reel] n'est lu que s'il **termine la suite** de nombres, derrière
+  /// trois nombres au plus ([avant]), et sans « / » mêlé à d'autres
+  /// séparateurs (« 05/03 12/04 » est une liste de dates). Ces trois bornes
+  /// tiennent les tableaux de constantes et les horaires.
+  static bool _finitLaSuite(Match reel, String avant) {
+    final lu = reel.group(0)!;
+    return !(lu.contains(_barre) && lu.contains(_autreSeparateur)) &&
+        _paireDerriere.matchAsPrefix(reel.input, reel.end) == null &&
+        !_quatreNombresDevant.hasMatch(avant);
+  }
+
   static final RegExp _bord = RegExp(r'[\s.\-/\u00A0\u202F]');
   static final RegExp _unChiffre = RegExp(r'[0-9]');
 
@@ -231,9 +254,10 @@ final class TelephoneDetector implements EntityDetector {
 
     // P2-977 : « Rappel le 03/05 06 39 98 41 27 » : la fenêtre commence dans
     // la date ou l'heure (« 03/05 06 39 98 ») et s'arrête avant la fin du
-    // numéro. Tout numéro qui commence **dans** une fenêtre, juste après une
-    // date ou une heure, et qui va plus loin qu'elle, est lu **en plus** :
-    // rien n'est retiré ni raccourci.
+    // numéro. Tout numéro qui commence **dans** une fenêtre et qui va plus
+    // loin qu'elle est lu **en plus** s'il suit une date ou une heure, ou
+    // (P2-991) s'il termine la suite de nombres : rien n'est retiré ni
+    // raccourci.
     for (final match in fenetres) {
       for (var pos = match.start + 3; pos < match.end; pos++) {
         final reel = _pattern.matchAsPrefix(text, pos);
@@ -241,8 +265,10 @@ final class TelephoneDetector implements EntityDetector {
         // « 05 09 09 2019 04 54 » : « 09 2019 » est une date, pas un numéro.
         if (_dateAnneePleine.matchAsPrefix(text, pos) != null) continue;
         if (_entameUneDate(text, pos, reel.end)) continue;
-        final avant = text.substring(pos < 20 ? 0 : pos - 20, pos);
-        if (_finDateOuHeure.hasMatch(avant)) ajoute(reel.start, reel.end);
+        final avant = text.substring(pos < 24 ? 0 : pos - 24, pos);
+        if (_finDateOuHeure.hasMatch(avant) || _finitLaSuite(reel, avant)) {
+          ajoute(reel.start, reel.end);
+        }
       }
     }
 

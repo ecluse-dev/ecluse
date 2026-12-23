@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-996, P2-997, P2-998
+LOT : P2-996, P2-1012, P2-1017, P2-997, P2-998
+NOTE DU PILOTE (décision 271) : P2-1012 et P2-1017 ajoutées, du code de détection : `bench/compare_aleatoire.sh` avec et sans `--dossiers` obligatoire. Le mainteneur veut une couverture bien plus large : ces fiches passent devant les fuites rares.
 NOTE DU PILOTE (décision 269) : P2-986 et P2-987 sont fusionnées.
 NOTE DU PILOTE (décision 265) : P2-979 et P2-980 sont fusionnées.
 NOTE DU PILOTE (décision 264) : P2-979 couvre aussi la décision 264, point 5.
@@ -67,7 +68,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1002, P2-991, P2-943, P2-1004, P2-1005
+LOT : P2-1002, P2-1004, P2-1016, P2-1005
+NOTE DU PILOTE (décision 271) : P2-943 et P2-991 sont fusionnées. P2-1002 EN PREMIER. Le mainteneur veut une couverture bien plus large : ces fiches passent devant les fuites rares.
 NOTE DU PILOTE (décision 269) : P2-1002 EN PREMIER, elle est courte ; finis d’abord ce que tu as commencé.
 NOTE DU PILOTE (décision 268) : P2-974 est abandonnée, bon arrêt. P2-991 EN PREMIER si P2-943 n’est pas commencée. Le mainteneur suit désormais le nombre de mots masqués à tort : donne ce nombre et celui des noms en clair (`bench/generate_corpus_travail.py --compte`), avant et après, dans toute PR sur les noms.
 NOTE DU PILOTE (décision 267) : P2-977 est fusionnée. Finis ce que tu as commencé, puis P2-991. Rejoue aussi `bench/generate_corpus_travail.py` pour toute règle sur les noms.
@@ -99,7 +101,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1006, P2-1007, P2-1008
+LOT : P2-1006, P2-1014, P2-1007, P2-1008, P2-1015, P2-1018
+NOTE DU PILOTE (décision 271) : Lot allongé. Le mainteneur veut une couverture bien plus large : ces fiches passent devant les fuites rares.
 NOTE DU PILOTE (décision 270) : P2-985 et P2-990 sont fusionnées, très utiles. Nouveau périmètre voulu par le mainteneur : secrets derrière un libellé, cartes, BIC.
 NOTE DU PILOTE (décision 268) : P2-990 EN PREMIER, reprise à l’agent B : lis « P2-990, changement d’agent » en bas de QUEUE.md. Le mainteneur suit désormais le nombre de mots masqués à tort : donne ce nombre et celui des noms en clair (`bench/generate_corpus_travail.py --compte`), avant et après, dans toute PR sur les noms.
 NOTE DU PILOTE (décision 267) : P2-971 est fusionnée : P2-985 est débloquée. Rejoue aussi `bench/generate_corpus_travail.py` pour toute règle sur les noms.
@@ -132,7 +135,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1001, P2-960, P2-984, P2-983, P2-992
+LOT : P2-1011, P2-1001, P2-1013, P2-960, P2-992
+NOTE DU PILOTE (décision 271) : P2-983 et P2-984 sont fusionnées. P2-1011 EN PREMIER, excellente trouvaille. Le mainteneur veut une couverture bien plus large : ces fiches passent devant les fuites rares.
 NOTE DU PILOTE (décision 270) : P2-959 est fusionnée. P2-1001 EN PREMIER. P2-960 couvre aussi « Tymea DE MALVAUX » puis « Vu Malvaux lundi. » dans la pièce suivante, encore en clair.
 NOTE DU PILOTE (décision 269) : P2-1001 EN PREMIER, puis la reprise de #1507.
 NOTE DU PILOTE (décision 268) : lot inchangé, reprise de #1507 d’abord. Le mainteneur suit désormais le nombre de mots masqués à tort : donne ce nombre et celui des noms en clair (`bench/generate_corpus_travail.py --compte`), avant et après, dans toute PR sur les noms.
@@ -164,7 +168,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1009, P2-1010, P2-1003
+LOT : P2-1019, P2-1009, P2-1003, P2-1010
+NOTE DU PILOTE (décision 271) : P2-1019 EN PREMIER, puis P2-1009. Le mainteneur veut une couverture bien plus large : ces fiches passent devant les fuites rares.
 NOTE DU PILOTE (décision 270) : P2-993, P2-994 et P2-995 sont fusionnées. P2-1009 EN PREMIER.
 NOTE DU PILOTE (décision 269) : P2-1003 ajoutée.
 NOTE DU PILOTE (décision 268) : P2-988 et P2-982 sont fusionnées. Le mainteneur suit désormais le nombre de mots masqués à tort : donne ce nombre et celui des noms en clair (`bench/generate_corpus_travail.py --compte`), avant et après, dans toute PR sur les noms.
