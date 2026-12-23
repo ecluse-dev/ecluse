@@ -4247,19 +4247,71 @@ final class NameDetector implements EntityDetector {
   /// Marine » partait en un seul jeton). Écrites ainsi seulement : « CHER » et
   /// « RE » en capitales sont aussi des patronymes.
   static const Set<String> _salutations = {
-    'Coucou', 'Hello', 'Cher', 'Chère', 'Re', //
+    'Coucou', 'Hello', 'Cher', 'Chère', 'Chers', 'Chères', 'Re', //
   };
 
+  /// Salutations reconnues aussi en capitales (P2-935), mais seulement devant
+  /// un « ! » : « COUCOU Julien ! » s'adresse à quelqu'un, alors qu'une liste
+  /// « NOM Prénom » n'a pas cette ponctuation et reste masquée en entier.
+  static const Set<String> _salutationsCapitales = {'COUCOU', 'HELLO'};
+
+  /// Ce qui suit une salutation en capitales : un ou deux mots puis « ! ».
+  static final RegExp _adresseExclamee = RegExp(
+    '(?:$_h+$_cap){1,2}$_h*!',
+  );
+
+  /// Mots qui peuvent ouvrir la phrase devant « , Cher X » (P2-935). Liste
+  /// fermée : derrière un autre mot (« Dupont, Cher Julien »), « Cher » peut
+  /// être un patronyme et reste masqué.
+  static const Set<String> _ouvreursDeSalutation = {
+    'Oui', 'Non', 'Bonjour', 'Bonsoir', 'Salut', 'Merci', 'Alors', 'Bien', //
+    'Ok', 'OK', 'Voilà', 'Coucou', 'Hello', //
+  };
+
+  /// Puces d'une liste, en tête de ligne (« - Cher X », « * Hello X »).
+  static const String _puces = '-*•–—·>';
+
   /// [word], commençant en [start], est-il une salutation ? Seulement en tête
-  /// de ligne ou de phrase : au milieu d'une phrase, « Re » ou « Cher » reste
-  /// lu comme un nom.
+  /// de ligne ou de phrase (puce ou mot d'ouverture admis devant) : au milieu
+  /// d'une phrase, « Re » ou « Cher » reste lu comme un nom.
   static bool _estSalutation(String text, int start, String word) {
-    if (!_salutations.contains(word)) return false;
-    var i = start - 1;
+    if (_salutationsCapitales.contains(word)) {
+      if (_adresseExclamee.matchAsPrefix(text, start + word.length) == null) {
+        return false;
+      }
+    } else if (!_salutations.contains(word)) {
+      return false;
+    }
+    final i = _avantBlancs(text, start);
+    if (_enTete(text, i)) return true;
+    if (text[i] != ',') return false;
+    final fin = _avantBlancs(text, i) + 1;
+    var debut = fin;
+    while (debut > 0 && fin - debut <= 7 && _lettre.hasMatch(text[debut - 1])) {
+      debut--;
+    }
+    return _ouvreursDeSalutation.contains(text.substring(debut, fin)) &&
+        _enTete(text, _avantBlancs(text, debut));
+  }
+
+  static final RegExp _lettre = RegExp(r'\p{L}', unicode: true);
+
+  /// Indice du dernier caractère avant [fin] qui n'est pas un blanc, ou -1.
+  static int _avantBlancs(String text, int fin) {
+    var i = fin - 1;
     while (i >= 0 && ' \t\u00A0\u202F'.contains(text[i])) {
       i--;
     }
-    return i < 0 || '\n\r.!?…'.contains(text[i]);
+    return i;
+  }
+
+  /// La position [i] (dernier caractère qui précède) ouvre-t-elle une ligne ou
+  /// une phrase ? Une puce n'est admise que si elle ouvre elle-même la ligne.
+  static bool _enTete(String text, int i) {
+    if (i < 0 || '\n\r.!?…'.contains(text[i])) return true;
+    if (!_puces.contains(text[i])) return false;
+    final j = _avantBlancs(text, i);
+    return j < 0 || '\n\r'.contains(text[j]);
   }
 
   /// Mots d'adresse ou de liaison qui précèdent une virgule puis un prénom
