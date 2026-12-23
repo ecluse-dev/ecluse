@@ -2273,7 +2273,8 @@ final class NameDetector implements EntityDetector {
     for (final m in _apresDeuxPrenoms.allMatches(text)) {
       final premier = m.group(1)!;
       final second = m.group(2)!;
-      if (!_estPrenomDeCellule(premier) || !_estPrenomDeCellule(second)) {
+      if (!_looksLikeKnownFirstName(premier) ||
+          !_looksLikeKnownFirstName(second)) {
         continue;
       }
       // La fin du second prénom, puis celle du patronyme : la lecture en avance
