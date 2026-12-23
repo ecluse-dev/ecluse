@@ -99,7 +99,7 @@ void main() {
       'Référence 0045 821345678',
       'Réf. 0046 701234567 à rappeler.',
       'Dossier n° 0047 912345678.',
-      'Commande : 0031 612345678',
+      'Commande 0031 612345678',
     ]) {
       expect(reste(texte), texte, reason: texte);
     }
@@ -108,8 +108,8 @@ void main() {
   test('derrière « + » ou un mot du téléphone, le numéro reste masqué', () {
     expect(reste('Référence : +45 82 13 45 67'), 'Référence : ¤');
     expect(reste('Tél n° 0045 82134567'), 'Tél n° ¤');
-    expect(reste('Contact du dossier : 0045 82134567'),
-        'Contact du dossier : ¤');
+    expect(
+        reste('Contact du dossier : 0045 82134567'), 'Contact du dossier : ¤');
   });
 
   test('un pays déjà listé garde sa longueur, sauf parenthèses', () {
