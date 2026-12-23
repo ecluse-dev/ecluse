@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:ecluse_core/ecluse_core.dart';
+import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
 import 'adresse_detector.dart';
 import 'casse.dart';
@@ -272,12 +273,24 @@ final class NameDetector implements EntityDetector {
       if (!blanc.group(0)!.contains('\t')) continue;
       final dernierMot =
           text.substring(ouvert, avant).split(_blancDansNom).last;
-      if (_particuleSeule.hasMatch('$dernierMot ')) continue;
+      // « Prénom⇥Nom » est une seule personne : couper ferait perdre au
+      // dossier le patronyme qu'il apprend aujourd'hui.
+      if (_particuleSeule.hasMatch('$dernierMot ') ||
+          _estPrenomDeCellule(dernierMot)) {
+        continue;
+      }
       empans.add((ouvert, avant));
       ouvert = apres;
     }
     return (empans..add((ouvert, fin)), null);
   }
+
+  static final PrenomInseeDetector _prenomsDeReference =
+      PrenomInseeDetector(PrenomsInsee.integre());
+
+  static bool _estPrenomDeCellule(String mot) =>
+      _looksLikeKnownFirstName(mot) ||
+      _prenomsDeReference.estPrenom(normName(mot));
 
   static final RegExp _civility = RegExp(
     r'\b(?:M\.|Mrs\.?|Mr\.?|Ms\.?|Mme\.?|Mlle\.?|Mademoiselle|Monsieur|Madame|Mgr|'
@@ -2840,22 +2853,16 @@ final class NameDetector implements EntityDetector {
       if (_profAbrege.hasMatch(civility)) {
         final (empans, reprise) = _coupeNomDeProf(text, nameStart, match.end);
         if (empans.length > 1 || reprise != null) {
-          final motsDuNom = name.split(_blancDansNom).length;
-          var prenomAvant = false;
           for (var i = 0; i < empans.length; i++) {
             final (start, end) = empans[i];
             final morceau = text.substring(start, end);
             final mots = morceau.split(_blancDansNom);
-            // La cellule suivante n'est apprise par le dossier que si elle
-            // complète le nom : sinon (« Service Cardiologie ») elle est
-            // masquée et rien n'en est retenu, comme avant la coupure.
-            // La confiance 0.6 l'écarte de [patronymeEtabli].
-            final apprise = i == 0 ||
-                prenomAvant ||
-                motsDuNom == 2 ||
-                _looksLikeKnownFirstName(mots.first);
-            prenomAvant =
-                mots.length == 1 && _looksLikeKnownFirstName(mots.first);
+            // Une cellule suivante de plusieurs mots (« Service
+            // Cardiologie ») est masquée sans que le dossier en retienne
+            // rien, comme avant la coupure : la confiance 0.6 l'écarte de
+            // [patronymeEtabli].
+            final apprise =
+                i == 0 || mots.length == 1 || _estPrenomDeCellule(mots.first);
             results.add(
               DetectedEntity(
                 type: EntityType.nom,

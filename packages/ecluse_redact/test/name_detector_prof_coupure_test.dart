@@ -62,13 +62,16 @@ void main() {
     expect(r.maskedText, isNot(contains(y)));
   });
 
-  test(
-      'prénom puis patronyme séparés par une tabulation : les deux masqués '
-      'et le patronyme appris', () async {
-    final (a, b) = await dossierDeDeux('Prof Lucie\t$x', 'Bilan : $x absent.');
-    expect(a, 'Prof [NOM_1]\t[NOM_2]');
-    expect(b, isNot(contains(x)));
-  });
+  // « Brielle » n'est connu que de la table INSEE : couper à la tabulation
+  // laissait le patronyme en clair dans la pièce suivante.
+  for (final prenom in ['Lucie', 'Brielle']) {
+    test('« $prenom⇥$x » reste une seule personne, patronyme appris', () async {
+      final (a, b) =
+          await dossierDeDeux('Prof $prenom\t$x', 'Bilan : $x absent.');
+      expect(a, 'Prof [NOM_1]');
+      expect(b, isNot(contains(x)));
+    });
+  }
 
   test(
       'cellule suivante de plusieurs mots : masquée comme avant, rien de '
