@@ -1623,6 +1623,18 @@ final class EtablissementDetector implements EntityDetector {
     return fin;
   }
 
+  /// « œ » et « Œ » sont hors de l'intervalle À-ÿ des motifs : « Vandœuvre »
+  /// était coupé après « Vand » (P2-942). Élargir la classe des motifs
+  /// changeait le verdict de leurs filtres et démasquait 137 textes composés
+  /// sur 25 000. Le texte est donc RELU avec « é » et « É » à leur place (même
+  /// longueur, mêmes positions) et cette lecture est réunie à la première, dans
+  /// la seule passe ajoutée : règle qui ne fait qu'ajouter. « æ » et « Æ » sont
+  /// déjà dans l'intervalle.
+  List<DetectedEntity> _lecturesSansLettresLiees(String text) {
+    if (!text.contains('œ') && !text.contains('Œ')) return const [];
+    return detect(text.replaceAll('œ', 'é').replaceAll('Œ', 'É'));
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
     final results = <DetectedEntity>[];
@@ -1677,6 +1689,7 @@ final class EtablissementDetector implements EntityDetector {
       _ajouteEnReunissant(text, results, _ordinaires(text).toList());
       _ajouteEnReunissant(text, results, _ordinairesArticle(text).toList());
       _ajouteEnReunissant(text, results, _typesEntreEt(text).toList());
+      _ajouteEnReunissant(text, results, _lecturesSansLettresLiees(text));
       results.sort((a, b) => a.start - b.start);
     }
     return results;
