@@ -33,21 +33,35 @@ let masked = 0
 const REFUS_413 =
   'Écluse : le moteur local a refusé ce prompt, il est trop long ou contient trop de nombres écrits en toutes lettres. Coupe le texte ou écris les numéros en chiffres. Le prompt n\'a PAS été envoyé.'
 
-// `refusal` : pour le prompt seulement, un 413 rend `null` au lieu de lever, afin
-// que l'appelant affiche REFUS_413. Les autres appels gardent l'erreur.
+// Autres refus 4xx du sas, chacun à motif fixe (P2-983). Phrases écrites ici,
+// reprises des motifs du moteur, jamais recopiées de sa réponse. Un refus n'est
+// pas une panne : « le moteur local n'a pas répondu » envoyait chercher un
+// moteur arrêté.
+const REFUS_PAR_CODE: Record<number, string> = {
+  400: 'Écluse : le moteur local a refusé la requête (champs, JSON ou identifiant de session invalides). Le prompt n\'a PAS été envoyé.',
+  403: 'Écluse : le moteur local a refusé la requête (hôte ou origine refusés). Vérifie l\'adresse du moteur. Le prompt n\'a PAS été envoyé.',
+  404: 'Écluse : le moteur local ne connaît pas cette route. Vérifie que l\'adresse est bien celle du sas, et sa version. Le prompt n\'a PAS été envoyé.',
+  413: REFUS_413,
+  415: 'Écluse : le moteur local a refusé la requête (JSON attendu). Le prompt n\'a PAS été envoyé.',
+  422: 'Écluse : un tableau de noms n\'a pas pu être lu sans ambiguïté. Une ligne qui commence par « Nom », « Patient », « Résident » ou « Agent », suivie d\'un séparateur, est lue comme l\'en-tête d\'un tableau. Vérifie que chaque ligne a autant de colonnes que l\'en-tête, qu\'aucun guillemet ne reste seul, et qu\'une ligne vide sépare le tableau du texte qui le suit. Le prompt n\'a PAS été envoyé.',
+}
+
+// `refusal` : pour le prompt seulement, un refus de [REFUS_PAR_CODE] rend sa
+// phrase au lieu de lever, afin que l'appelant l'affiche. Les autres appels
+// gardent l'erreur.
 async function redact($, endpoint: string, session: string, text: string, refusal = false) {
   const res = await $.http.fetch(endpoint + '/v1/redact', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ session, text }),
   })
-  if (refusal && res.status === 413) return null
+  if (refusal && REFUS_PAR_CODE[res.status] !== undefined) return { refus: REFUS_PAR_CODE[res.status] }
   if (!res.ok) throw new Error('moteur Écluse : HTTP ' + res.status)
   const out = JSON.parse(res.text)
   if (typeof out.text !== 'string' || typeof out.entities !== 'number') {
     throw new Error('moteur Écluse : réponse illisible')
   }
-  return out as { text: string; entities: number }
+  return out as { text: string; entities: number; refus?: undefined }
 }
 
 // Nombre de jetons que le moteur n'a pas pu restaurer (P2-197). Champ
@@ -218,7 +232,7 @@ export const register: Register = (on, options) => {
     }
     const session = await $.session.id()
     const out = await redact($, endpoint, session, e.text, true)
-    if (out === null) return { drop: REFUS_413 }
+    if (out.refus !== undefined) return { drop: out.refus }
     masked += out.entities
     $.ui.status('Écluse : ' + masked + ' entité(s) masquée(s)')
     return next({ ...e, text: out.text })
