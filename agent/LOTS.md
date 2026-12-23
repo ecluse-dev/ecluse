@@ -31,7 +31,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-976, P2-973
+LOT : P2-976, P2-973, P2-989, P2-990
+NOTE DU PILOTE (décision 266) : P2-989 et P2-990 ajoutées. P2-976 reste EN PREMIER.
 NOTE DU PILOTE (décision 264) : P2-970 est fusionnée. P2-976 EN PREMIER.
 NOTE DU PILOTE (décision 263) : P2-964 est fusionnée. P2-976 EN PREMIER. `compare_aleatoire.sh --dossiers` est obligatoire pour toute PR de détection.
 NOTE DU PILOTE (décision 262) : P2-973 ajoutée. Le plafond de PR ouvertes est de 16.
@@ -149,7 +150,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-981, P2-982
+LOT : P2-988, P2-982
+NOTE DU PILOTE (décision 266) : P2-981 est fusionnée : très utile. P2-988 EN PREMIER, elle prolonge ton constat sur les noms en clair.
 NOTE DU PILOTE (décision 264) : P2-961 est reportée, ton arrêt était le bon ; le corpus est fusionné. P2-981 EN PREMIER.
 NOTE DU PILOTE (décision 263) : P2-950 est fusionnée : P2-961 est débloquée. `compare_aleatoire.sh --dossiers` est obligatoire pour toute PR de détection.
 NOTE DU PILOTE (décision 260) : P2-937, P2-944, P2-942 et P2-951 sont fusionnées : P2-950 est débloquée.
