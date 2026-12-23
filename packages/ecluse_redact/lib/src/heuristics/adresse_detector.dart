@@ -1462,13 +1462,45 @@ final class AdresseDetector implements EntityDetector {
   /// Sacré-Cœur » sortait « [ADRESSE_1]œur » (P2-971). Le texte est relu avec
   /// « é » / « É » à leur place (mêmes positions) et les deux lectures sont
   /// unies, sans élargir les classes : rien de masqué ne redevient lisible.
+  /// La seconde lecture s'arrête devant l'entité voisine qui suit le mot à
+  /// « œ » ([_avantVoisine]).
   @override
   List<DetectedEntity> detect(String text) {
     final lus = _detecte(text, null);
     if (!text.contains('œ') && !text.contains('Œ')) return lus;
     final relus =
         _detecte(text.replaceAll('œ', 'é').replaceAll('Œ', 'É'), null);
-    return _unies(text, lus, relus);
+    return _unies(text, lus, [for (final e in relus) _avantVoisine(text, e)]);
+  }
+
+  /// Mot qui porte un « œ », entier.
+  static final RegExp _motALigature = RegExp(r'[œŒ]\p{L}*', unicode: true);
+
+  /// Ce qui est retiré devant la voisine : blancs et ponctuation.
+  static final RegExp _finSansSeparateur = RegExp(r'[\s,;:.–—-]+$');
+
+  /// [relu] arrêtée devant la première entité (nom, établissement, téléphone…)
+  /// qui commence après son mot à « œ ». Absorbée par l'adresse, elle n'était
+  /// plus apprise par le dossier (« Vu Lebœuf lundi. » repassait en clair), ou
+  /// un téléphone était coupé en deux ; elle reste lue comme avant P2-971.
+  static DetectedEntity _avantVoisine(String text, DetectedEntity relu) {
+    final mot = _motALigature.firstMatch(text.substring(relu.start, relu.end));
+    if (mot == null) return relu;
+    final apres = relu.start + mot.end;
+    var fin = relu.end;
+    for (final v in _entitesVoisines(text, relu.start, relu.end)) {
+      if (v.start >= apres && v.start < fin) fin = v.start;
+    }
+    if (fin == relu.end) return relu;
+    final valeur =
+        text.substring(relu.start, fin).replaceFirst(_finSansSeparateur, '');
+    return DetectedEntity(
+      type: EntityType.adresse,
+      start: relu.start,
+      end: relu.start + valeur.length,
+      value: valeur,
+      confidence: relu.confidence,
+    );
   }
 
   /// Union des deux lectures, triée : des empans qui se chevauchent n'en font
