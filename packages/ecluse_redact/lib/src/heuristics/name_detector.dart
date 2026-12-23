@@ -1942,6 +1942,85 @@ final class NameDetector implements EntityDetector {
     return (tete: tete, plancher: plancher, compose: true);
   }
 
+  /// P2-973 : « œ » et « Œ » sont hors de la classe de lettres des motifs :
+  /// « le dossier de Œstreval » laissait le patronyme en clair. Le texte est
+  /// RELU avec « é » et « É » à leur place (mêmes positions), comme pour les
+  /// établissements (P2-942) : élargir la classe changerait le verdict des
+  /// filtres et pourrait démasquer. La relecture ne fait qu'ajouter des noms là
+  /// où la première lecture ne lit rien.
+  @override
+  List<DetectedEntity> detect(String text) {
+    final lus = _detectSansOe(text);
+    if (!text.contains('œ') && !text.contains('Œ')) return lus;
+    // Les patronymes connus du dossier doivent être relus sous la même forme.
+    final relu = NameDetector(
+        knownSurnames: {for (final nom in knownSurnames) _sansOe(nom)});
+    return _ajouteRelusOe(text, lus, relu._detectSansOe(_sansOe(text)));
+  }
+
+  /// Ajoute à [lus] les noms de [relus] (positions de [text]). Un nom relu ne
+  /// prend jamais un chiffre (il s'arrête au mot qui le précède : « Œuvrard-3 »
+  /// rend « Œuvrard », le numéro reste à l'adresse) et ne touche à aucune
+  /// entité de la première lecture, qu'il ne fait que compléter.
+  static List<DetectedEntity> _ajouteRelusOe(
+      String text, List<DetectedEntity> lus, List<DetectedEntity> relus) {
+    final ajouts = <DetectedEntity>[];
+    for (final e in relus) {
+      final chiffre = _chiffre.firstMatch(text.substring(e.start, e.end));
+      final fin = chiffre == null ? e.end : e.start + chiffre.start;
+      var curseur = e.start;
+      // Les parties que la première lecture ne couvre pas encore.
+      final couvrants = [
+        for (final r in lus)
+          if (r.start < fin && r.end > e.start) r
+      ]..sort((x, y) => x.start - y.start);
+      for (final r in [...couvrants, null]) {
+        final borne = r == null || r.start > fin ? fin : r.start;
+        var debut = curseur;
+        var bout = borne;
+        while (debut < bout && !_lettreNom.hasMatch(text[debut])) {
+          debut++;
+        }
+        while (bout > debut && !_lettreNom.hasMatch(text[bout - 1])) {
+          bout--;
+        }
+        if (bout - debut > 1) {
+          final entier = debut == e.start && bout == e.end;
+          ajouts.add(DetectedEntity(
+            type: e.type,
+            start: debut,
+            end: bout,
+            value: text.substring(debut, bout),
+            confidence: entier ? e.confidence : 0.6,
+            tier: e.tier,
+            provenance: e.provenance,
+          ));
+        }
+        if (r != null && r.end > curseur) curseur = r.end;
+      }
+    }
+    if (ajouts.isEmpty) return lus;
+    return [...lus, ...ajouts]..sort((a, b) => a.start - b.start);
+  }
+
+  static final RegExp _chiffre = RegExp(r'[0-9]');
+  static final RegExp _lettreNom = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿĀ-ſḀ-ỿ]');
+
+  static String _sansOe(String texte) => texte.replaceAllMapped(
+      _oe,
+      (m) =>
+          m.group(1) != null ? m.group(0)! : (m.group(0) == 'œ' ? 'é' : 'É'));
+
+  /// « œ » à relire, sauf dans les mots courants qu'aucun patronyme ne porte
+  /// seuls (groupe 1) : relus « Séur » ou « Édème », ils passaient pour des
+  /// noms.
+  static final RegExp _oe =
+      RegExp('(?<![\\wÀ-ÿŒœ])([Ss]œurs?|SŒURS?|[Œœ]dèmes?|ŒDÈMES?|[Œœ]il|ŒIL|'
+          '[Œœ]illères?|ŒILLÈRES?|[Œœ]ufs?|ŒUFS?|[Œœ]sophages?|ŒSOPHAGES?|'
+          '[Œœ]sophagites?|ŒSOPHAGITES?|[Œœ]strogènes?|ŒSTROGÈNES?|'
+          '[Œœ]nolog(?:ie|ue)s?|ŒNOLOG(?:IE|UE)S?|[Cc]h?œurs?|CH?ŒURS?|'
+          '[Œœ]uvres?|ŒUVRES?)(?![\\wÀ-ÿŒœ])|[Œœ]');
+
   /// 3e reprise de #793 : la règle de P2-440 est **additive par construction**.
   /// Deux lectures : le plancher (règle éteinte, état de dossier tel que `main`
   /// l'aurait produit) et la lecture avec la règle (état de dossier complet).
@@ -1955,8 +2034,7 @@ final class NameDetector implements EntityDetector {
   /// aussi ce que le dossier apprend. Le texte est donc aussi lu sans la règle
   /// « Prof » et sans la coupure, et les lectures sont réunies par
   /// [_reunitNoms].
-  @override
-  List<DetectedEntity> detect(String text) {
+  List<DetectedEntity> _detectSansOe(String text) {
     // Déjà dans une lecture de réunion : une seule lecture.
     if (!_regleProfActive || !_coupeTitreActive) return _detectUneLecture(text);
     final (avec, appris) = _ajouteApresInitiale(text, _detectReunion(text));
