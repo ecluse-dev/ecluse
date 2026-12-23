@@ -46,12 +46,13 @@ région : Bourgogne-Franche-Comté
 ## Sources des données
 
 - Insee : Code officiel géographique au 1er janvier 2026, populations légales
-  2023, population au 1er janvier par sexe et âge, fichier des prénoms.
+  2023, population au 1er janvier par sexe et âge, fichier des prénoms, fichier
+  des noms (naissances de 1891 à 2000, paru le 22/05/2018).
 - DREES : La démographie des professionnels de santé depuis 2012 (RPPS).
 - Orphanet : pack de nomenclature Orphanet en français, version 2026.
 
 Les conditions de réutilisation de chaque jeu sont dans
-[NOTICE](https://github.com/ecluse-dev/ecluse/blob/main/NOTICE) ; le détail des fichiers est dans
+[NOTICE](NOTICE), livré avec le paquet ; le détail des fichiers est dans
 [DATA_SOURCES.md](https://github.com/ecluse-dev/ecluse/blob/main/DATA_SOURCES.md).
 
 ## Limites
