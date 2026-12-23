@@ -1064,7 +1064,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-994 | doc | Écrire dans `LIMITES.md` les trois limites relevées par P2-988 (décision 268) | P2-988 | à faire |
 | P2-995 | mesure | Sur-masquage : second corpus, des documents entiers, pour que l’indicateur suivi par le mainteneur bouge vraiment (décision 268) | P2-988 | à faire |
 | P2-996 | doc | Mentions de source : corriger `NOTICE`, `DATA_SOURCES.md` et le README de `ecluse_reference`, ajouter les mentions de `ecluse_redact` (décision 269) | P2-987 | à faire |
-| P2-997 | doc | README et commentaires de `ecluse_redact` en retard sur le code : nombre de détecteurs, sorties d’exemple, fragments non compilés (décision 269) | P2-986 | à faire |
+| P2-997 | doc | README et commentaires de `ecluse_redact` en retard sur le code : nombre de détecteurs, sorties d’exemple, fragments non compilés (décision 269) | P2-986 | PR ouverte |
 | P2-998 | mesure | Durée de `Ecluse.redact` depuis les lectures multiples : `a596cfe` contre `main`, par type de texte et par taille (décision 269) | P2-976 | à faire |
 | P2-999 | code | « David B. Nilsson », « Mme Solène K. Quorvaux » : patronyme en clair derrière une initiale centrale, même avec une civilité (décision 269) | P2-976 | à faire |
 | P2-1000 | code | « Jean Paul Quorvaux », « Brigitte Thomas Salmon » : patronyme en clair derrière deux prénoms sans civilité (décision 269) | P2-999 | à faire |
