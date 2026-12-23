@@ -2013,6 +2013,8 @@ final class NameDetector implements EntityDetector {
     r'(?![\wÀ-ÿ])',
   );
 
+  static final RegExp _elisionPossible = RegExp('[AEIOUYHÉÈÊÀÂÎÔŒ]');
+
   static final RegExp _motFinal = RegExp(
     '([A-Za-zÀ-ÖØ-öø-ÿĀ-ſḀ-ỿ\'’-]+\\.?)$_espace+\$',
   );
@@ -2126,6 +2128,13 @@ final class NameDetector implements EntityDetector {
       if (devant == null) continue;
       final avant = devant.group(1)!;
       final debutAvant = fenetre + devant.start;
+      // « ET L ILEX » : un mot outil n'est pas un prénom, même listé comme tel.
+      if (estMotNeutre(avant.toLowerCase())) continue;
+      // « L ILEX », « D ABORD » : l'apostrophe perdue d'une élision.
+      if ((initiales == 'L' || initiales == 'D') &&
+          _elisionPossible.matchAsPrefix(text, chaine.end) != null) {
+        continue;
+      }
       final civilite = _civility.matchAsPrefix('$avant Xx', 0) != null;
       if (!civilite &&
           !_estPrenomDeCellule(avant) &&
