@@ -154,6 +154,21 @@ final class PrenomInseeDetector implements EntityDetector {
           '(?:[\'’-](?:[$_majuscule]+|[$_majuscule]?[$_minuscule]+))*)'
           '(?![\\w$_minuscule$_majuscule]))');
 
+  /// « Prénom de NOM » (P2-959) : « Tymea de MALVAUX » partait en clair. La
+  /// particule « de », « du », « de la » ou « van », puis un patronyme **en
+  /// capitales** : en casse de titre, « Tymea de Vesoul » ne se distingue pas
+  /// d'une commune, et reste en clair. « DE LA » tout en capitales n'est pas lu
+  /// non plus (« DE LA CHAPELLE », une commune autant qu'un nom). Comme pour
+  /// [_motif], seul le prénom est consommé.
+  static final RegExp _motifParticule = RegExp(
+      '(?<![\\w$_minuscule$_majuscule\'’-])'
+      '([$_majuscule][$_minuscule]+(?:-[$_majuscule][$_minuscule]+)?)'
+      '(?=([ \\t\\u00A0\\u202F]+'
+      '(?:(?:de|De)[ \\t\\u00A0\\u202F]+(?:la|La)|de|De|DE|du|Du|DU|van|Van|VAN)'
+      '[ \\t\\u00A0\\u202F]+)'
+      '([$_majuscule]{2,}(?:[\'’-][$_majuscule]+)*)'
+      '(?![\\w$_minuscule$_majuscule]))');
+
   /// « NOM ÉTIQUETTE Prénom » (P2-939) : « ALLARD ALLERGIES Solène » laissait
   /// le patronyme en clair (200 / 200), [_motifNomPrenom] prenant l'étiquette
   /// pour le nom. Même groupe de nom que lui, puis deux ou trois mots lus en
@@ -502,6 +517,8 @@ final class PrenomInseeDetector implements EntityDetector {
     if (etiquete.isNotEmpty) sortie = _completees(text, sortie, etiquete);
     final article = _prenomArticleNom(text).toList();
     if (article.isNotEmpty) sortie = _completees(text, sortie, article);
+    final particule = _prenomParticuleNom(text).toList();
+    if (particule.isNotEmpty) sortie = _completees(text, sortie, particule);
     if (sortie.isNotEmpty) signalePrenomsInsee();
     return sortie;
   }
@@ -597,6 +614,32 @@ final class PrenomInseeDetector implements EntityDetector {
       // « LE HAVRE », « Le Mans » : la commune entière.
       if (communesGrandes.contains(
           '${article.toUpperCase()} ${nom.toUpperCase().replaceAll('-', ' ')}')) {
+        continue;
+      }
+      final fin = m.end + m.group(2)!.length + nom.length;
+      final debut =
+          motsEtiquette.contains(_plie(prenom)) ? fin - nom.length : m.start;
+      yield _nom(text, debut, fin);
+    }
+  }
+
+  Iterable<DetectedEntity> _prenomParticuleNom(String text) sync* {
+    for (final m in _motifParticule.allMatches(text)) {
+      final prenom = m.group(1)!;
+      final nom = m.group(3)!;
+      final bas = nom.toLowerCase();
+      if (!_prenomRetenu(prenom) || !_patronymePlausible(nom)) continue;
+      // « DU SERVICE », « DE GARDE MATIN », « DU CMP », « VAN DER » : un mot du
+      // service, un sigle, une commune ou une autre particule.
+      if (pasUnNom.contains(bas) ||
+          etiquettesDeDonnee.contains(bas) ||
+          _siglesApresArticle.contains(bas) ||
+          _jamaisEtablis.contains(_plie(nom)) ||
+          _momentsApresArticle.contains(bas) ||
+          patronymesExclus.contains(_plie(nom)) ||
+          exclus.contains(_plie(nom)) ||
+          communesGrandes.contains(nom.replaceAll('-', ' ')) ||
+          NameDetector.estSigleExclu(nom)) {
         continue;
       }
       final fin = m.end + m.group(2)!.length + nom.length;
