@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'heuristics/etablissement_keywords.dart';
 
 /// Fins de ligne à neutraliser à l'intérieur d'un nom d'établissement ou
@@ -117,7 +119,48 @@ const String _debutDeMot = '(?<![\\wÀ-ÿ])';
 
 final RegExp _finDeLigne = RegExp(r'[ \t]*\r?\n[ \t]*');
 
+/// P2-921, reprise (décision 258) : recoller une adresse change ce que lisent
+/// les autres règles (une ligne « en minuscules » ne l'est plus, un nom masqué
+/// ressortait en clair). Les règles d'adresse sont donc additives sur le
+/// RÉSULTAT FINAL : si elles ont changé la vue, la façade relit le texte sans
+/// elles et unit les deux lectures.
+class TemoinAdressesRecollees {
+  bool appliquee = false;
+}
+
+final Object _cleTemoinAdresses = Object();
+final Object _cleSansAdresses = Object();
+
+/// Exécute [corps] avec un témoin des recollements d'adresse.
+Future<T> avecTemoinAdresses<T>(
+        TemoinAdressesRecollees t, Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleTemoinAdresses: t});
+
+/// Exécute [corps] sans les règles d'adresse (lecture d'avant P2-921).
+Future<T> sansRecollementDAdresses<T>(Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleSansAdresses: true});
+
 bool _seRecollent(String avant, String apres) {
+  if (Zone.current[_cleSansAdresses] == true) {
+    return _seRecollentSansAdresses(avant, apres);
+  }
+  final recolle = _seRecollentAvecAdresses(avant, apres);
+  final temoin = Zone.current[_cleTemoinAdresses];
+  // La comparaison s'arrête au premier écart : jusque-là, les deux lectures
+  // parcourent les lignes à l'identique.
+  if (temoin is TemoinAdressesRecollees &&
+      !temoin.appliquee &&
+      recolle != _seRecollentSansAdresses(avant, apres)) {
+    temoin.appliquee = true;
+  }
+  return recolle;
+}
+
+bool _seRecollentSansAdresses(String avant, String apres) =>
+    (_finCommune.hasMatch(avant) && _debutMotCommune.hasMatch(apres)) ||
+    _recollentNom(avant, apres);
+
+bool _seRecollentAvecAdresses(String avant, String apres) {
   if (_adresseAutreSurLaSuite(avant, apres)) return _recollentNom(avant, apres);
   // Cas 5 : voie numérotée coupée après le type de voie ou la liaison.
   final voie = _finVoieNumerotee.firstMatch(avant);
@@ -133,10 +176,7 @@ bool _seRecollent(String avant, String apres) {
       !_etiquette.hasMatch(apres)) {
     return true;
   }
-  if (_finCommune.hasMatch(avant) && _debutMotCommune.hasMatch(apres)) {
-    return true;
-  }
-  return _recollentNom(avant, apres);
+  return _seRecollentSansAdresses(avant, apres);
 }
 
 /// La suite porte sa propre voie numérotée, ou la ligne coupée commence par un

@@ -41,4 +41,23 @@ void main() {
       expect(sortie, contains('\n${t.split('\n')[1]}'), reason: t);
     }
   });
+
+  // Reprise (décision 258) : recoller ne doit jamais démasquer un caractère.
+  // Les deux lectures, avec et sans recollement, sont unies.
+  test('un nom masqué sans recollement le reste', () async {
+    for (final (texte, nom) in [
+      ('paul 3 rue des lilas 70112\nSaint\nMalo vasseur', 'vasseur'),
+      (
+        'mme durand habite 3 rue des tilleuls 70112\nSaint\nMalo vasseur',
+        'vasseur'
+      ),
+      (
+        'solène martin FR77 2809\t7617 3526 8883 6997 602\n'
+            '31 place du\nMarché à 14h.',
+        'martin'
+      ),
+    ]) {
+      await masque(texte, nom);
+    }
+  });
 }
