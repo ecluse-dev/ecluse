@@ -8,6 +8,8 @@
 /// « rien à masquer » serait un échec silencieux.
 library;
 
+import 'dart:async';
+
 import 'french_first_names.dart';
 
 /// Levée quand un tableau à en-tête de noms est ambigu. Le message donne la
@@ -38,6 +40,26 @@ const _colonnesDeNoms = {
   'nompatient', 'nomdupatient', 'nomnaissance', 'nomusage', 'nomepouse',
   'lastname', 'firstname', 'surname', 'familyname', 'givenname', 'nomprenom', //
 };
+
+/// En-têtes d'un tableau de personnes qui ne disent pas « Nom » (P2-919) :
+/// « Patient(e) », « Résident(e) », « Agent », « Salarié(e) », « Nom usuel »,
+/// « Bénéficiaire ». Sous eux, un patronyme seul restait en clair (79 à 88 /
+/// 100, P2-873). Lues par une passe à part, ajoutée à celle des noms : elle ne
+/// change ni le séparateur ni les cellules que celle-ci retient.
+const _colonnesDePersonnes = {
+  'patient', 'patiente', 'resident', 'residente', 'agent', 'agente', //
+  'salarie', 'salariee', 'nomusuel', 'beneficiaire',
+};
+
+/// Réponses d'une colonne « Patient » ou « Agent » qui n'est pas une liste.
+const _reponsesDeCellule = {'oui', 'non', 'ouinon'};
+
+/// Mots d'au moins deux lettres d'une cellule.
+final _motDeCellule = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿ]{2,}');
+
+/// Une cellule faite de mots seuls, sans chiffre ni ponctuation.
+final _motsSeuls =
+    RegExp(r"^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[ \u00A0\u202F'’-][A-Za-zÀ-ÖØ-öø-ÿ]+)*$");
 
 /// Colonnes de date de naissance (P2-78), en forme normalisée : « Date de
 /// naissance », « Naissance », « Né(e) le », « DDN », « DN », « DOB »…
@@ -118,8 +140,81 @@ CelluleNom _interieur(String text, CelluleNom c) {
 }
 
 /// Cellules de noms de tous les tableaux à en-tête de [text].
-List<CelluleNom> cellulesDeNoms(String text) =>
-    _cellulesDeColonnes(text, _colonnesDeNoms.contains, filtrerNoms: true);
+List<CelluleNom> cellulesDeNoms(String text) => [
+      ..._cellulesDeColonnes(text, _colonnesDeNoms.contains, filtrerNoms: true),
+      ..._cellulesDePersonnes(text),
+    ];
+
+/// Cellules des colonnes [_colonnesDePersonnes] qui peuvent désigner quelqu'un.
+List<CelluleNom> _cellulesDePersonnes(String text) {
+  if (Zone.current[_cleSansPersonnes] == true) return const [];
+  final cellules = [
+    for (final c in _cellulesDeColonnes(
+      text,
+      _colonnesDePersonnes.contains,
+      filtrerNoms: true,
+      refuseEntete: _phraseAVirgules,
+    ))
+      if (_peutEtreUnePersonne(text.substring(c.start, c.end))) c,
+  ];
+  final temoin = Zone.current[_cleTemoinPersonnes];
+  if (cellules.isNotEmpty && temoin is TemoinPersonnes) temoin.appliquee = true;
+  return cellules;
+}
+
+final Object _cleSansPersonnes = Object();
+final Object _cleTemoinPersonnes = Object();
+
+/// Témoin : mis à vrai quand une cellule de [_colonnesDePersonnes] a été lue.
+class TemoinPersonnes {
+  bool appliquee = false;
+}
+
+/// Exécute [corps] avec un témoin des colonnes de personnes.
+Future<T> avecTemoinPersonnes<T>(
+        TemoinPersonnes t, Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleTemoinPersonnes: t});
+
+/// Exécute [corps] sans lire les colonnes de personnes (lecture d'avant
+/// P2-919). Une cellule nouvellement lue découpait un empan qui débordait sur
+/// la cellule voisine, et ce débordement redevenait lisible : la façade unit
+/// les deux lectures, qui ne peuvent alors qu'ajouter.
+Future<T> sansColonnesDePersonnes<T>(Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleSansPersonnes: true});
+
+/// « Patient, calme ce matin » ou « Patient ; suivi en cours » ouvrent une
+/// phrase, pas un tableau : une virgule suivie d'un blanc et d'une minuscule,
+/// ou un point-virgule entouré de blancs (typographie française) suivi d'une
+/// minuscule. Sans ce tri, deux phrases de même ponctuation puis une troisième
+/// différente faisaient refuser le document.
+bool _phraseAVirgules(String ligne, String sep) =>
+    (sep == ',' && RegExp(r',\s+[a-zà-öø-ÿ]').hasMatch(ligne)) ||
+    (sep == ';' && RegExp(r'\s;\s+[a-zà-öø-ÿ]').hasMatch(ligne));
+
+/// Une cellule d'une colonne de personnes n'en désigne pas une si elle n'a
+/// aucun mot (« 1037 »), si elle répond oui ou non, si ses seuls mots sont
+/// ceux de l'en-tête (« Patient 3 »), ou si elle est une locution faite des
+/// seuls mots, dont un commence par une minuscule, sans capitales entières ni
+/// prénom connu (« Eau de javel », « En attente »). Un chiffre ou une
+/// ponctuation (« Allard (né en 1950) ») garde la cellule masquée.
+bool _peutEtreUnePersonne(String valeur) {
+  if (_reponsesDeCellule.contains(_normalise(valeur))) return false;
+  final mots = [
+    for (final m in _motDeCellule.allMatches(valeur))
+      if (!_colonnesDePersonnes.contains(_normalise(m[0]!))) m[0]!,
+  ];
+  if (mots.isEmpty) return false;
+  if (mots.length == 1) return true;
+  if (!_motsSeuls.hasMatch(valeur) || mots.first == mots.first.toUpperCase()) {
+    return true;
+  }
+  final locution = mots.skip(1).any((m) =>
+      m[0] != m[0].toUpperCase() && !_particulesDeNom.contains(_normalise(m)));
+  return !locution ||
+      mots.any((m) =>
+          frenchFirstNames.contains(m.toLowerCase()) ||
+          frenchFirstNames.contains(_normalise(m)));
+}
 
 /// Colonnes « prénom » : elles désignent une personne mais n'établissent pas de
 /// patronyme (P2-845).
@@ -220,10 +315,11 @@ Set<String> patronymesDeTableau(
   // autre séparateur que la lecture des noms et paraître ambiguë : on n'en
   // tire alors rien, sans ajouter de refus. Un tableau de noms réellement
   // ambigu reste refusé par [cellulesDeNoms] dans le détecteur.
-  void lit(bool Function(String) estColonne, {required bool premierSeulement}) {
+  void lit(List<CelluleNom> Function() cellulesLues,
+      {required bool premierSeulement}) {
     final List<CelluleNom> cellules;
     try {
-      cellules = _cellulesDeColonnes(text, estColonne, filtrerNoms: true);
+      cellules = cellulesLues();
     } on TableauAmbiguException {
       return;
     }
@@ -233,14 +329,17 @@ Set<String> patronymesDeTableau(
     }
   }
 
+  List<CelluleNom> colonnes(bool Function(String) estColonne) =>
+      _cellulesDeColonnes(text, estColonne, filtrerNoms: true);
   lit(
-    (n) =>
+    () => colonnes((n) =>
         _colonnesDeNoms.contains(n) &&
         n != 'nomprenom' &&
-        !_colonnesDePrenoms.contains(n),
+        !_colonnesDePrenoms.contains(n)),
     premierSeulement: false,
   );
-  lit((n) => n == 'nomprenom', premierSeulement: true);
+  lit(() => colonnes((n) => n == 'nomprenom'), premierSeulement: true);
+  lit(() => _cellulesDePersonnes(text), premierSeulement: false);
   return sortie;
 }
 
@@ -271,6 +370,7 @@ List<CelluleNom> _cellulesDeColonnes(
   String text,
   bool Function(String) estColonne, {
   required bool filtrerNoms,
+  bool Function(String ligne, String sep)? refuseEntete,
 }) {
   // Découpe en lignes sans copier le texte.
   final lignes = <CelluleNom>[];
@@ -287,7 +387,7 @@ List<CelluleNom> _cellulesDeColonnes(
   final sortie = <CelluleNom>[];
   var i = 0;
   while (i < lignes.length) {
-    final entete = _entete(text, lignes[i], estColonne);
+    final entete = _entete(text, lignes[i], estColonne, refuseEntete);
     if (entete == null || i + 1 >= lignes.length) {
       i++;
       continue;
@@ -357,11 +457,13 @@ List<CelluleNom> _cellulesDeColonnes(
   String text,
   CelluleNom ligne,
   bool Function(String) estColonne,
+  bool Function(String ligne, String sep)? refuse,
 ) {
   if (ligne.end - ligne.start > 400) return null;
   for (final sep in _separateurs) {
     final brute = text.substring(ligne.start, ligne.end);
     if (!sep.split('').any(brute.contains)) continue;
+    if (refuse != null && refuse(brute, sep)) continue;
     final cells = _cellules(text, ligne.start, ligne.end, sep);
     if (cells == null || cells.length < 2) continue;
     final colonnes = <int>[];

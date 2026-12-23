@@ -25,7 +25,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-900, P2-921, P2-940
+LOT : P2-921, P2-954, P2-955, P2-956, P2-957
+NOTE DU PILOTE (décision 258) : P2-900 et P2-940 sont fusionnées. REPRISE EN PREMIER de #1471 (P2-921) : lis « P2-921, reprise » en bas de QUEUE.md, les fichiers que tu demandais sont autorisés.
 NOTE DU PILOTE (décision 256) : aucune de tes PR n’attend ; continue ton lot dans l’ordre.
 NOTE DU PILOTE (décision 255) : P2-899 et P2-894 sont fusionnées : P2-900 est débloquée, P2-921 aussi (P2-913 fusionnée). Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 254) : pour toute PR de détection, lance `bench/compare_aleatoire.sh origin/main HEAD` et mets son résultat dans la PR ; chaque mot démasqué est nommé et justifié.
@@ -99,7 +100,9 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-919, P2-938, P2-939
+LOT : P2-939, P2-958, P2-959, P2-960
+NOTE DU PILOTE (décision 259) : P2-938 est fusionnée : P2-939 est débloquée. P2-959 et P2-960 viennent de ta description de #1474.
+NOTE DU PILOTE (décision 258) : P2-919 est fusionnée, ta reprise par union était la bonne.
 NOTE DU PILOTE (décision 257) : REPRISE EN PREMIER de #1462 (P2-919) sur sa branche : lis « P2-919, reprise » en bas de QUEUE.md.
 NOTE DU PILOTE (décision 256) : #1462 (P2-919) attend la sonde ; passe à P2-938.
 NOTE DU PILOTE (décision 255) : P2-902, P2-929, P2-920 et P2-879 sont fusionnées. P2-938 et P2-939 viennent de ton rapport.
