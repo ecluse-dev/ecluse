@@ -14,6 +14,10 @@ import 'mots_neutres.dart';
 /// parenthèses, `mailto:`) : l'espace de remplacement ne doit pas manger
 /// un caractère du texte de l'utilisateur.
 ///
+/// **Partie locale accentuée (P2-1002).** Toute lettre Unicode, accents
+/// composés ou décomposés : limitée à l'ASCII, elle laissait « hélè » en clair
+/// devant « [EMAIL_1] ». Le domaine reste en ASCII.
+///
 /// Obfuscations reconnues, car sans risque de faux positif : `[at]`,
 /// `(at)`, `[arobase]`, `(arobase)` (casse indifférente, espaces
 /// facultatifs) **suivis d'un domaine avec TLD**. Confiance abaissée
@@ -48,7 +52,8 @@ final class EmailDetector implements EntityDetector {
   /// motif est quadratique sur une longue suite alphanumérique sans `@`
   /// (16 000 caractères = plus de 5 s, serveur de démo gelé).
   static final RegExp _pattern = RegExp(
-    '[A-Za-z0-9_%+-][A-Za-z0-9._%+-]{0,63}$_at(?:$_label\\.)+[A-Za-z]{2,}',
+    '[\\p{L}0-9_%+-][\\p{L}\\p{M}0-9._%+-]{0,63}$_at(?:$_label\\.)+[A-Za-z]{2,}',
+    unicode: true,
   );
 
   /// Extensions reconnues derrière une coupure. Liste FERMÉE : sans elle,
@@ -68,16 +73,18 @@ final class EmailDetector implements EntityDetector {
 
   /// Prénoms connus, sans accent : une adresse s'écrit « elodie.martin ».
   static final Set<String> _prenomsSansAccent = {
-    for (final p in frenchFirstNames)
-      p
-          .toLowerCase()
-          .replaceAll(RegExp('[éèêë]'), 'e')
-          .replaceAll(RegExp('[àâä]'), 'a')
-          .replaceAll(RegExp('[îï]'), 'i')
-          .replaceAll(RegExp('[ôö]'), 'o')
-          .replaceAll(RegExp('[ùûü]'), 'u')
-          .replaceAll('ç', 'c'),
+    for (final p in frenchFirstNames) _sansAccent(p.toLowerCase()),
   };
+
+  /// [mot] en minuscules, sans accent : précomposé ou décomposé.
+  static String _sansAccent(String mot) => mot
+      .replaceAll(RegExp(r'\p{M}', unicode: true), '')
+      .replaceAll(RegExp('[éèêë]'), 'e')
+      .replaceAll(RegExp('[àâä]'), 'a')
+      .replaceAll(RegExp('[îï]'), 'i')
+      .replaceAll(RegExp('[ôö]'), 'o')
+      .replaceAll(RegExp('[ùûü]'), 'u')
+      .replaceAll('ç', 'c');
 
   /// Ce qui introduit une adresse, juste avant elle (même ligne ou
   /// précédente) : « : », une parenthèse, un chevron, un guillemet, « à »,
@@ -95,8 +102,10 @@ final class EmailDetector implements EntityDetector {
     'contact', 'info', 'infos', 'accueil', 'secretariat', 'direction', //
   };
 
-  static final RegExp _caractereDAdresse = RegExp(r'[A-Za-z0-9._%+@-]');
-  static final RegExp _fragmentInitial = RegExp(r'[A-Za-z0-9._%+@-]+');
+  static final RegExp _caractereDAdresse =
+      RegExp(r'[\p{L}\p{M}0-9._%+@-]', unicode: true);
+  static final RegExp _fragmentInitial =
+      RegExp(r'[\p{L}\p{M}0-9._%+@-]+', unicode: true);
   static final RegExp _lettre = RegExp(r'\p{L}', unicode: true);
   static final RegExp _blancDeLigne = RegExp(r'[ \t\r\u00A0\u202F]');
 
@@ -180,8 +189,6 @@ final class EmailDetector implements EntityDetector {
       debut--;
     }
     if (debut == fin) return null;
-    // Un fragment collé à une lettre accentuée est un bout de mot français.
-    if (debut > 0 && _lettre.hasMatch(text[debut - 1])) return null;
     return (debut, fin);
   }
 
@@ -193,7 +200,6 @@ final class EmailDetector implements EntityDetector {
     }
     final m = _fragmentInitial.matchAsPrefix(text, debut);
     if (m == null || m.end - debut > _fragmentMax) return null;
-    if (m.end < text.length && _lettre.hasMatch(text[m.end])) return null;
     return (debut, m.end);
   }
 
@@ -324,23 +330,21 @@ final class EmailDetector implements EntityDetector {
     }
     // Sans lettre (« Cedex 06 », un numéro), ce n'est pas un début d'adresse :
     // l'absorber ôterait à l'adresse postale son entité.
-    if (!RegExp('[A-Za-z]').hasMatch(dernier)) return false;
+    if (!_lettre.hasMatch(dernier)) return false;
     // P2-944 : une suite qui commence par « . » continue une partie locale
     // (« camille⏎.martin@… »). Les voisins que ce recollage chassait (P2-904)
     // gardent leur empan depuis P2-913. Un intitulé ou un mot d'usage qui
     // n'est pas un prénom (« Courriel », « merci ») reste hors de l'adresse.
     if (apres.startsWith('.')) {
       final bas = dernier.toLowerCase().replaceAll(RegExp(r'\.+$'), '');
-      return _prenomsSansAccent.contains(bas) ||
-          !_intitules.contains(bas) && !estMotNeutre(bas);
+      return _estPrenom(bas) || !_estIntitule(bas) && !estMotNeutre(bas);
     }
     // La suite est-elle déjà une partie locale entière ?
     final locale = apres.split('@').first;
     final complete = apres.contains('@') &&
         (_boitesGeneriques.contains(locale.toLowerCase()) ||
             locale.contains('.') &&
-                _prenomsSansAccent
-                    .contains(locale.split('.').first.toLowerCase()));
+                _estPrenom(locale.split('.').first.toLowerCase()));
     final finitPar = dernier.endsWith('.');
     final mot = finitPar ? dernier.substring(0, dernier.length - 1) : dernier;
     if (mot.isEmpty) return true;
@@ -352,7 +356,7 @@ final class EmailDetector implements EntityDetector {
       return !complete && !_siteOuFichier.hasMatch(mot.toLowerCase());
     }
     final bas = mot.toLowerCase();
-    if (_intitules.contains(bas) ||
+    if (_estIntitule(bas) ||
         bas.split('-').every((p) => p.isEmpty || estMotNeutre(p))) {
       return false;
     }
@@ -363,10 +367,14 @@ final class EmailDetector implements EntityDetector {
     if (finitPar) {
       // « : zelvina.⏎martin@… » : la suite est un seul mot avant « @ ».
       return !complete &&
-          (_prenomsSansAccent.contains(bas) ||
-              introduite && !locale.contains('.'));
+          (_estPrenom(bas) || introduite && !locale.contains('.'));
     }
     final tete = apres.split(RegExp('[.@_-]')).first.toLowerCase();
-    return tete.isNotEmpty && _prenomsSansAccent.contains('$bas$tete');
+    return tete.isNotEmpty && _estPrenom('$bas$tete');
   }
+
+  static bool _estPrenom(String mot) =>
+      _prenomsSansAccent.contains(_sansAccent(mot));
+
+  static bool _estIntitule(String mot) => _intitules.contains(_sansAccent(mot));
 }
