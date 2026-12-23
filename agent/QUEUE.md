@@ -1048,13 +1048,16 @@ tâches copiées ici sont prises par l'agent.
 | P2-978 | code | « NOM ÉTIQUETTE Prénom » avec un prénom accentué (« ALLARD ALLERGIES Hélène ») : patronyme en clair 200 / 200 (décision 263) | P2-967 | à faire |
 | P2-979 | doc | `LIMITES.md` : compléments des décisions 260 à 263 (décision 263) | P2-965 | fusionnée |
 | P2-980 | mesure | Version 0.1 : ce qui bloque aujourd’hui une publication, paquet par paquet (décision 263) | — | fusionnée |
-| P2-981 | mesure | Masquages à tort sur des textes de travail ordinaires, avant et après les décisions 256 à 264 (décision 264) | — | à faire |
+| P2-981 | mesure | Masquages à tort sur des textes de travail ordinaires, avant et après les décisions 256 à 264 (décision 264) | — | fusionnée |
 | P2-982 | spec | Lecture des présentations .pptx et .odp par `ecluse_ingest` (décision 264) | P2-981 | à faire |
 | P2-983 | code | Mod Claude Code : afficher le motif d’un tableau refusé (422), au lieu de « le moteur local n’a pas répondu » (décision 265) | P2-975 | à faire |
 | P2-984 | code | Guillemet seul dans l’EN-TÊTE d’un tableau : tout le tableau est ignoré et les noms partent en clair (décision 265) | P2-969 | à faire |
 | P2-985 | code | Nom lu derrière un métier seul (« L’infirmière Quorvaux ») : oublié dans la pièce suivante d’un dossier (« Vu Quorvaux lundi. » en clair) (décision 265) | P2-971 | à faire |
 | P2-986 | doc | Installer Écluse aujourd’hui : mode d’emploi par `git:` et exemple de README qui compile (décision 265) | P2-980 | à faire |
 | P2-987 | mesure | Mentions de licence à livrer par paquet : inventaire des sources de `ecluse_reference` et `ecluse_redact` (décision 265) | P2-986 | à faire |
+| P2-988 | mesure | Noms laissés en clair dans des textes de travail (33 mots sur 467) : lesquels, et par quelle règle les fermer (décision 266) | P2-981 | à faire |
+| P2-989 | code | Texte en capitales : la civilité avale les mots qui suivent le nom (« MME X REFUSE L’AIDE ») : 22 mots sur 63 masqués à tort (décision 266) | P2-976 | à faire |
+| P2-990 | code | Mot voisin pris avec un prénom : « CONGÉS DE NOËL », « Toilette⇥Germaine », « Selon Didier » : 33 mots sur 63 masqués à tort (décision 266) | P2-989 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6273,3 +6276,15 @@ Agent A. Fichiers prévus : `README.md` et le README de `ecluse_redact`. Correct
 ### P2-987 (décision 265)
 
 Agent A. Rapport dans `agent/specs/P2-987.md`, aucun fichier de licence modifié. Chaque fichier de données ou liste embarquée : source, licence, mention exigée, où elle figure aujourd’hui, « provenance non retrouvée » si c’est le cas. Un brouillon de texte par paquet, à valider par le mainteneur. **Fini quand** : aucune liste de plus de 50 entrées n’est absente du tableau.
+
+### P2-988 (décision 266)
+
+Agent F, EN PREMIER. Rapport dans `agent/specs/P2-988.md`, rien n’est corrigé. Reprendre les 29 noms en clair du corpus de P2-981 et en faire écrire 300 autres par un agent neuf (prénom seul, nom seul, nom complet en capitales, liste de prénoms), sans lire les détecteurs. Séparer : limite déjà écrite, limite non écrite, défaut. Mesurer avec et sans l’option des prénoms de l’INSEE, et avec les réglages de la démo. **Fini quand** : un tableau par forme et par réglage, et au plus cinq fiches proposées, chacune avec le nombre de noms qu’elle fermerait et son coût sur les 655 phrases.
+
+### P2-989 (décision 266)
+
+Agent B. Fichiers prévus : `name_detector.dart` et un test. Première cause de perte de sens mesurée par P2-981. Règle qui RETIRE du masquage, donc prudente : arrêter le nom devant un verbe conjugué, « D’ » ou « DE » + infinitif, une préposition ou un déterminant des listes fermées, seulement après au moins un mot de nom ; un mot qui est aussi un patronyme fréquent reste masqué. **Fini quand** : la baisse est chiffrée sur le corpus de P2-981 ; 0 lettre de nom démasquée sur ce corpus, à la garde, à `compare_aleatoire.sh` (texte et dossiers) et sur 200 noms de deux ou trois mots en capitales. Sinon, s’arrêter.
+
+### P2-990 (décision 266)
+
+Agent B. Fichiers prévus : `name_detector.dart` et un test. Mesure : P2-981, règle 1. Trois formes seulement : fête ou mois (« NOËL ») sans autre indice de personne ; cellule d’étiquette séparée par une tabulation ; préposition en tête (« Selon », « Pour », « Avec »). Règle qui RETIRE du masquage. **Fini quand** : la baisse est chiffrée ; une personne prénommée Noël avec un patronyme reste masquée ; 0 lettre de nom démasquée aux mêmes contrôles que P2-989. Sinon, s’arrêter.
