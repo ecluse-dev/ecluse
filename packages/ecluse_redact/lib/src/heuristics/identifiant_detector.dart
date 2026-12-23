@@ -9,8 +9,9 @@ import 'package:ecluse_core/ecluse_core.dart';
 /// modérée (0.7) et une valeur qui doit en plus ressembler à un identifiant
 /// (au moins 5 chiffres, ou 3 chiffres et une lettre sur 6 caractères). « Dossier
 /// n° 12 », « Passeport 2024 » ou « IPP : à renseigner » ne sont jamais masqués.
-/// Seule exception à l'étiquette : la plaque au format SIV (`AB-123-CD`, sans les
-/// lettres I, O, U), assez spécifique seule.
+/// Exceptions à l'étiquette, assez spécifiques seules : la plaque au format SIV
+/// (`AB-123-CD`, sans les lettres I, O, U), et depuis P2-1012 (type `reseau`)
+/// l'adresse IPv4, l'adresse IPv6 et le couple latitude, longitude.
 final class IdentifiantDetector implements EntityDetector {
   const IdentifiantDetector();
 
@@ -76,6 +77,186 @@ final class IdentifiantDetector implements EntityDetector {
     r'((?:[0-9]{1,3}\.){3}[0-9]{1,3})(?![0-9.]*[0-9])',
     caseSensitive: false,
   );
+
+  /// P2-1012 : IPv4 sans « IP » devant. Ni précédée d'une lettre (« v4.19.0.27 »)
+  /// ni prise dans une suite de nombres pointés plus longue.
+  static final RegExp _ipNue = RegExp(
+    r'(?<![A-Za-zÀ-ÿ0-9])(?<![0-9]\.)'
+    r'(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?!\.?[0-9])',
+  );
+
+  /// Devant quatre nombres pointés, ces mots disent que ce n'est pas une
+  /// adresse : un numéro de version, de chapitre ou d'article. Jusqu'à deux mots
+  /// peuvent s'intercaler (« version du logiciel : »), ainsi que les numéros
+  /// précédents d'une énumération (« versions 4.19.0.27 et »). Un chiffre seul
+  /// (« la version 2 tourne sur … ») rompt le lien.
+  static final RegExp _numeroDeTexte = RegExp(
+    r'(?<![A-Za-zÀ-ÿ])(?:versions?|ver\.|v\.?|r[ée]visions?|r[ée]v\.|build|'
+    r'release|firmware|chapitres?|chap\.|articles?|art\.|sections?|§|'
+    r'paragraphes?|points?|annexes?|parties?|titres?|figures?|tableaux?|'
+    r'normes?|r[èe]gles?|alin[ée]as?)'
+    r'(?:[ \t\u00A0\u202F:°º.]*(?:n[°º]|[A-Za-zÀ-ÿ’\x27]{1,12})){0,2}'
+    r'(?:[ \t\u00A0\u202F:°º,]*(?:[0-9]+(?:\.[0-9]+){2,}|et|ou|à))*'
+    r'[ \t\u00A0\u202F:°º.,]*$',
+    caseSensitive: false,
+  );
+
+  /// Vrai si les quatre nombres pointés qui commencent à [debut] sont un numéro
+  /// de version ou de rubrique. Quatre nombres d'un seul chiffre aussi :
+  /// numérotation (« 1.2.3.4 »), ou résolveurs publics (« 8.8.8.8 ») qui ne
+  /// désignent personne.
+  static bool _estUnNumeroDeTexte(String text, int debut, String valeur) {
+    if (valeur.split('.').every((o) => o.length == 1)) return true;
+    final avant = text.substring(debut > 60 ? debut - 60 : 0, debut);
+    return _numeroDeTexte.hasMatch(avant);
+  }
+
+  /// Suite maximale de lettres, chiffres, points et deux-points qui contient un
+  /// deux-points. Le motif ne part que du début d'une suite : coût linéaire.
+  static final RegExp _suiteADeuxPoints = RegExp(
+    r'(?<![A-Za-z0-9.:])[A-Za-z0-9.]*:[A-Za-z0-9.:]*',
+  );
+  static final RegExp _groupeHexa = RegExp(r'^[0-9A-Fa-f]{1,4}$');
+  static final RegExp _quatreOctets =
+      RegExp(r'^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$');
+
+  /// Vrai si [valeur] est une adresse IPv6 complète (huit groupes) ou abrégée
+  /// (un seul « :: », au moins deux groupes écrits et un chiffre). Six groupes
+  /// (adresse matérielle) et vingt (empreinte) ne passent pas ; « ::1 »
+  /// (la machine elle-même) non plus.
+  static bool _estUneIpv6(String valeur) {
+    var corps = valeur;
+    var attendus = 8;
+    final dernier = corps.substring(corps.lastIndexOf(':') + 1);
+    if (dernier.contains('.')) {
+      if (!_quatreOctets.hasMatch(dernier) ||
+          dernier.split('.').any((o) => int.parse(o) > 255)) {
+        return false;
+      }
+      // La forme IPv4 finale vaut deux groupes.
+      corps = corps.substring(0, corps.length - dernier.length);
+      if (!corps.endsWith('::')) {
+        if (corps.isEmpty) return false;
+        corps = corps.substring(0, corps.length - 1);
+      }
+      attendus = 6;
+    }
+    final moities = corps.split('::');
+    if (moities.length > 2) return false;
+    final groupes = [
+      for (final m in moities)
+        if (m.isNotEmpty) ...m.split(':'),
+    ];
+    if (!groupes.every(_groupeHexa.hasMatch)) return false;
+    if (moities.length == 1) return groupes.length == attendus;
+    return groupes.length >= (attendus == 8 ? 2 : 1) &&
+        groupes.length < attendus &&
+        valeur.contains(RegExp('[0-9]'));
+  }
+
+  /// Bornes de l'adresse IPv6 dans la suite [suite], ou null. Le libellé collé
+  /// (« adresse:2001:db8::1 ») et la ponctuation finale sont écartés.
+  static (int, int)? _ipv6Dans(String suite) {
+    var debut = 0;
+    var fin = suite.length;
+    while (fin > debut &&
+        (suite[fin - 1] == '.' ||
+            (suite[fin - 1] == ':' &&
+                !(fin - 2 >= debut && suite[fin - 2] == ':')))) {
+      fin--;
+    }
+    while (debut < fin) {
+      final deuxPoints = suite.indexOf(':', debut);
+      if (deuxPoints < 0 || deuxPoints >= fin) return null;
+      final tete = suite.substring(debut, deuxPoints);
+      if (tete.isEmpty || _groupeHexa.hasMatch(tete)) break;
+      debut = deuxPoints + 1;
+    }
+    // « IPv6::2001… » : le deux-points resté seul en tête appartient au libellé.
+    if (debut > 0 &&
+        debut + 1 < fin &&
+        suite[debut] == ':' &&
+        suite[debut + 1] != ':') {
+      debut++;
+    }
+    if (fin - debut > 45) return null;
+    return _estUneIpv6(suite.substring(debut, fin)) ? (debut, fin) : null;
+  }
+
+  // --- Coordonnées GPS (P2-1012) ---------------------------------------------
+
+  /// Nombre à quatre décimales ou plus, au point ou à la virgule, qui n'est pas
+  /// la suite d'un autre nombre ou d'un mot.
+  static const String _decimal = r'[-+−]?[0-9]{1,3}[.,][0-9]{4,15}';
+  static const String _avantNombre = r'(?<![A-Za-z0-9])(?<![0-9][.,])';
+  static const String _apresNombre = r'(?![0-9])(?![.,][0-9])';
+
+  /// Latitude puis longitude, séparées par « , », « ; », « / » ou « | », chacune
+  /// avec son point cardinal facultatif. L'espace seul ne suffit qu'avec un
+  /// point cardinal : sans lui, deux colonnes de mesures passeraient.
+  static final RegExp _couple = RegExp(
+    // Après la latitude, la virgule suivie d'un chiffre est admise : c'est le
+    // séparateur (« 47.2378,6.0241 »).
+    '$_avantNombre(?:[NS]$_h?)?($_decimal)(?![0-9])(?![.][0-9])'
+    '(?:(?:$_h?°)?(?:$_h?[NS](?![A-Za-z]))?$_h*[,;/|]$_h*|'
+    '(?:$_h?°)?$_h?[NS]$_h+|$_h+(?=[EOW]$_h?[0-9]))'
+    '(?:[EOW]$_h?)?($_decimal)$_apresNombre'
+    '(?:(?:$_h?°)?(?:$_h?[EOW](?![A-Za-z]))?)',
+  );
+
+  /// Forme à clés : « "lat":47.2378,"lng":6.0241 », « latitude : …, longitude : … ».
+  static final RegExp _coupleACles = RegExp(
+    '\\b(?:lat|latitude)\\b["\']?$_h*[:=]$_h*["\']?($_decimal)$_apresNombre'
+    '["\']?[ \\t\\r\\n\\u00A0\\u202F,;/|]*["\']?'
+    '(?:lon|lng|long|longitude)\\b["\']?$_h*[:=]$_h*["\']?'
+    '($_decimal)$_apresNombre',
+    caseSensitive: false,
+  );
+
+  static bool _estUneCoordonnee(String latitude, String longitude) {
+    double lire(String v) =>
+        double.parse(v.replaceFirst(',', '.').replaceFirst('−', '-'));
+    final la = lire(latitude).abs();
+    final lo = lire(longitude).abs();
+    // Deux valeurs sous 1 : des dosages ou des ratios, pas un domicile.
+    return la <= 90 && lo <= 180 && (la >= 1 || lo >= 1);
+  }
+
+  /// Adresses IP sans libellé et coordonnées GPS (P2-1012).
+  static List<DetectedEntity> _reseauSansLibelle(String text) {
+    final trouves = <DetectedEntity>[];
+    void retenir(int debut, int fin) => trouves.add(DetectedEntity(
+          type: EntityType.reseau,
+          start: debut,
+          end: fin,
+          value: text.substring(debut, fin),
+          confidence: 0.7,
+        ));
+    for (final match in _ipNue.allMatches(text)) {
+      final valeur = match.group(0)!;
+      if (valeur.split('.').any((o) => int.parse(o) > 255)) continue;
+      if (_estUnNumeroDeTexte(text, match.start, valeur)) continue;
+      retenir(match.start, match.end);
+    }
+    for (final match in _suiteADeuxPoints.allMatches(text)) {
+      final bornes = _ipv6Dans(match.group(0)!);
+      if (bornes == null) continue;
+      retenir(match.start + bornes.$1, match.start + bornes.$2);
+    }
+    for (final match in _couple.allMatches(text)) {
+      if (!_estUneCoordonnee(match.group(1)!, match.group(2)!)) continue;
+      retenir(match.start, match.end);
+    }
+    for (final match in _coupleACles.allMatches(text)) {
+      if (!_estUneCoordonnee(match.group(1)!, match.group(2)!)) continue;
+      // Les deux valeurs seulement : les clés restent lisibles.
+      final ensemble = match.group(0)!;
+      final latitude = match.start + ensemble.indexOf(match.group(1)!);
+      retenir(latitude, latitude + match.group(1)!.length);
+      retenir(match.end - match.group(2)!.length, match.end);
+    }
+    return trouves;
+  }
 
   /// Catégorie de l'identifiant d'après son étiquette (P2-59).
   static final RegExp _etiquettePiece = RegExp(
@@ -153,8 +334,9 @@ final class IdentifiantDetector implements EntityDetector {
         confidence: 0.7,
       ));
     }
-    // Une plaque étiquetée est trouvée par les deux motifs : on garde un seul
-    // intervalle par position.
+    trouves.addAll(_reseauSansLibelle(text));
+    // Une plaque ou une adresse IP étiquetée est trouvée par les deux motifs :
+    // on garde un seul intervalle par position.
     trouves
         .sort((a, b) => a.start != b.start ? a.start - b.start : b.end - a.end);
     final sortie = <DetectedEntity>[];
