@@ -462,6 +462,20 @@ une coupure au milieu d'un groupe ne l'est pas.
 
 ## 2. Identifiants non couverts
 
+- **Cartes bancaires** (P2-1007). Masqué : un numéro de 13 à 19 chiffres,
+  collé ou en groupes (espaces, tirets), à préfixe d'un réseau connu et clé de
+  Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »
+  (avertissement « à vérifier ») ; la date d'expiration et le cryptogramme qui
+  suivent une carte masquée, à 90 caractères au plus. **Restent en clair** : un
+  numéro coupé par une fin de ligne, écrit avec des points ou des barres, ou
+  dicté ; un réseau non listé ; un numéro à clé fausse sans libellé ; un
+  numéro sans libellé précédé d'un autre nombre et d'un blanc (pris pour la
+  fin d'une suite) ; quatorze chiffres collés commençant par 3 qui ont la
+  forme d'un SIRET (environ une carte Diners sur mille) ; une date
+  d'expiration placée avant le numéro. **Masqués à tort** : un long numéro qui
+  réunit par hasard préfixe et clé (34 sur 2 000 numéros de commande, de colis
+  ou de compteur tirés au hasard) ; un SIRET dont le numéro d'établissement ne
+  commence pas par « 00 » et qui a le préfixe d'une carte Diners.
 - **BIC** : non détecté (seul l'IBAN l'est).
 - **IBAN hors espace SEPA** (Maroc, Algérie, Tunisie, Royaume-Uni hors SEPA…) :
   non détecté. Les IBAN de 38 pays (DE, BE, ES, CH, GB…) le sont depuis P2-62, avec
@@ -526,20 +540,6 @@ une coupure au milieu d'un groupe ne l'est pas.
   noms le lit, sans avertissement de secret. **Masqués à tort** : une phrase derrière « : » qui ne
   commence pas par un mot écarté (« Clé wifi : réservée au personnel » masque
   « réservée ») : 8 phrases sur 200 écrites à l'aveugle, sans aucune valeur.
-- **Cartes bancaires** (P2-1007). Masqué : un numéro de 13 à 19 chiffres,
-  collé ou en groupes (espaces, tirets), à préfixe d'un réseau connu et clé de
-  Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »
-  (avertissement « à vérifier ») ; la date d'expiration et le cryptogramme qui
-  suivent une carte masquée, à 90 caractères au plus. **Restent en clair** : un
-  numéro coupé par une fin de ligne, écrit avec des points ou des barres, ou
-  dicté ; un réseau non listé ; un numéro à clé fausse sans libellé ; un
-  numéro sans libellé précédé d'un autre nombre et d'un blanc (pris pour la
-  fin d'une suite) ; quatorze chiffres collés commençant par 3 qui ont la
-  forme d'un SIRET (environ une carte Diners sur mille) ; une date
-  d'expiration placée avant le numéro. **Masqués à tort** : un long numéro qui
-  réunit par hasard préfixe et clé (34 sur 2 000 numéros de commande, de colis
-  ou de compteur tirés au hasard) ; un SIRET dont le numéro d'établissement ne
-  commence pas par « 00 » et qui a le préfixe d'une carte Diners.
 - **ADELI.** `AdeliDetector` n'émet qu'avec le mot « ADELI » à moins de
   30 caractères avant le nombre, sans point ni chiffre entre les deux. Avec
   ce mot : clé Luhn valide → confiance 0,95 ; clé invalide ou numéro corse
