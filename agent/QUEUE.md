@@ -967,7 +967,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-897 | code | `.odt` : une image incluse en base64 (`office:binary-data`) est lue comme du texte et part au LLM ; ne plus la lire (vu par P2-866, #1394) (décision 246) | — | fusionnée |
 | P2-898 | code | Tests des exemples `ecluse_ingest` et `ecluse_redact` : délai de 30 s dépassé une fois en CI ; délai de deux minutes pour ces deux tests seulement (décision 246) | — | fusionnée |
 | P2-899 | code | « Nom : Marchetti » seul sur sa ligne, sans « Prénom : » à côté, sort en clair ; masquer le nom derrière « Nom : », « Nom de famille : », « Patronyme : » (`agent/specs/P2-891.md` § 6) (décision 247) | — | fusionnée |
-| P2-900 | code | « Avis du Prof. Marchetti » et « transmis à J. Marchetti » : nom en clair derrière « Prof. » et derrière une initiale (10 / 10 chacun, `agent/specs/P2-891.md` § 4) (décision 247) | P2-899 | à faire |
+| P2-900 | code | « Avis du Prof. Marchetti » et « transmis à J. Marchetti » : nom en clair derrière « Prof. » et derrière une initiale (10 / 10 chacun, `agent/specs/P2-891.md` § 4) (décision 247) | P2-899 | fusionnée |
 | P2-901 | code | « L'infirmière Marchetti a fait le pansement. » : patronyme à capitale en clair derrière un métier (10 / 10, `agent/specs/P2-891.md` § 4) (décision 247) | — | fusionnée |
 | P2-902 | code | Suite de P2-845 : « née », « épouse », « veuve », « dit », « alias », « Madame », « Monsieur » d'une cellule n'établissent plus un patronyme ; le mot d'une cellule n'est plus rattrapé en minuscules quand la colonne ne contient pas des personnes (décision 247) | P2-845 | fusionnée |
 | P2-903 | code | Nom coupé par une fin de ligne entre le prénom et le patronyme, ou après le trait d'union : « [NOM_1]⏎Durand » (environ 160 / 200 en clair, `agent/specs/P2-882.md` § 2) (décision 247) | P2-877 | à faire |
@@ -986,7 +986,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-916 | code | Texte sorti d'un OCR : NIR lu avec « S » pour 5 (200 / 200 en clair) et « Mrne » pour « Mme » (200 / 200) (fiches A et B de `agent/specs/P2-895.md`) (décision 251) | — | fusionnée |
 | P2-917 | code | « Sa date de naissance est le 12/03/1950 » sort en clair (10 / 10, `agent/specs/P2-910.md`) (décision 251) | — | fusionnée |
 | P2-918 | code | Établissements ordinaires en clair : « maison de santé de X », « résidence autonomie X », « CCAS de X », puis « C.H. de X » et « Ehpad de X » (`agent/specs/P2-910.md`) (décision 251) | P2-906 | fusionnée |
-| P2-919 | code | Colonnes « Patient », « Résident », « Agent », « Salarié », « Nom usuel », « Bénéficiaire » lues comme des colonnes de noms : 79 à 88 patronymes sur 100 en clair (`agent/specs/P2-873.md`) (décision 251) | P2-902 | à faire |
+| P2-919 | code | Colonnes « Patient », « Résident », « Agent », « Salarié », « Nom usuel », « Bénéficiaire » lues comme des colonnes de noms : 79 à 88 patronymes sur 100 en clair (`agent/specs/P2-873.md`) (décision 251) | P2-902 | fusionnée |
 | P2-920 | code | Suite de P2-901 : derrière un métier, ne plus prendre pour un nom un mot de spécialité, de grade, de matériel, une étiquette (« Médecin Tél : ») ni une particule seule (« L'infirmière Des Quorvaux » laisse le patronyme en clair) (décision 252) | P2-901 | fusionnée |
 | P2-921 | code | Adresse coupée par une fin de ligne dans la voie, ou entre le code postal et la commune : règle V1 + C1 de `agent/specs/P2-880.md` § 4 (décision 252) | P2-913 | à faire |
 | P2-922 | mesure | Démo jouée de bout en bout sur dix textes de rendez-vous (note de transmission, courrier, planning, mail RH, compte rendu) après les fusions du 22 décembre : ce qui reste en clair, ce qui est masqué à tort, texte par texte (décision 253) | — | fusionnée |
@@ -1005,9 +1005,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-935 | code | Salutation encore avalée avec le nom (« Oui, Cher X, », « Chers X, ») : 50 / 50 (décision 255) | P2-934 | à faire |
 | P2-936 | code | Établissements avec article, sans « de » (« Ehpad Les X », « CCAS Les X ») : 200 / 200 en clair (décision 255) | — | fusionnée |
 | P2-937 | code | Abréviations à points et usage familier (« C.H.U. de X », « E.H.P.A.D. X », « hosto de X ») : 200 / 200 en clair (décision 255) | P2-936 | à faire |
-| P2-938 | code | « Prénom LE NOM » (« Tymea LE MALVAUX ») : patronyme en clair 200 / 200 (décision 255) | — | à faire |
+| P2-938 | code | « Prénom LE NOM » (« Tymea LE MALVAUX ») : patronyme en clair 200 / 200 (décision 255) | — | fusionnée |
 | P2-939 | code | « NOM ÉTIQUETTE Prénom » (« ALLARD ALLERGIES Solène ») : patronyme en clair 200 / 200 (décision 255) | P2-938 | à faire |
-| P2-940 | mesure | E-mail dicté : autres formes encore en clair (arobase dictée et point perdu, prénom hors liste devant la partie locale) (décision 255) | — | à faire |
+| P2-940 | mesure | E-mail dicté : autres formes encore en clair (arobase dictée et point perdu, prénom hors liste devant la partie locale) (décision 255) | — | fusionnée |
 | P2-941 | code | Date ou quantité après un NIR ou un IBAN masquée en téléphone : réduire sans rien découvrir (décision 255) | — | fusionnée |
 | P2-942 | code | « Vandœuvre » coupé au « œ » : « EHPAD Les X de Vandœuvre-lès-Nancy » laisse « œuvre-lès-Nancy » en clair (décision 256) | — | PR ouverte |
 | P2-943 | code | Lieu-dit, hameau, « bât. C » d’une résidence : 200 / 200 en clair (reste de P2-911) (décision 256) | P2-911 | à faire |
@@ -1021,6 +1021,13 @@ tâches copiées ici sont prises par l'agent.
 | P2-951 | mesure | Masquages à tort de « type d’établissement + article + nom commun » sur des textes de travail (décision 257) | — | à faire |
 | P2-952 | code | Garde de couverture : compiler le banc une fois par arbre (environ 6 minutes de moins par garde, estimation) (décision 257) | P2-932 | à faire |
 | P2-953 | code | Voie en minuscules sans code postal (« il habite 18 rue des lilas ») : 40 / 40 en clair (décision 257) | P2-921 | à faire |
+| P2-954 | code | E-mail dicté, partie locale d’un seul mot ou collée (« zanmin arobase example point fr ») : 160 / 160 en clair (décision 258) | P2-940 | à faire |
+| P2-955 | code | E-mail dicté, point perdu avec « arobase » dictée : nom en clair 160 / 160 (décision 258) | P2-954 | à faire |
+| P2-956 | code | E-mail dicté : « arrobase », « a robase », « tiret », « tiret du bas » et virgules de transcription : 160 / 160 en clair (décision 258) | P2-955 | à faire |
+| P2-957 | code | Initiale et patronyme sans mot introducteur (« J. X a rappelé ») : 113 / 200 en clair (décision 258) | P2-900 | à faire |
+| P2-958 | mesure | Tableaux de personnes refusés comme ambigus depuis P2-919 : quelles formes, et le refus est-il lisible dans la démo (décision 258) | P2-919 | à faire |
+| P2-959 | code | « Prénom DE / DU / DE LA / VAN NOM » (prénom hors des listes) : patronyme en clair 200 / 200 (décision 259) | P2-939 | à faire |
+| P2-960 | code | Mention suivante d’un nom à article (« LE MALVAUX sort demain ») après « Tymea LE MALVAUX » : 200 / 200 en clair (décision 259) | P2-959 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6095,3 +6102,35 @@ Agent D. Fichiers prévus : `adresse_detector.dart` et un test. Rue, chemin, imp
 ### P2-919, reprise (décision 257)
 
 Agent E, sur la branche de #1462. Contrôle du pilote, 15 000 textes composés (tableaux, graine 257) : aucune restauration fausse, 1 931 textes plus masqués, mais **9 où un nom masqué par `main` ressort en clair**. La cellule nouvellement lue découpe un empan qui débordait sur la cellule voisine : avec un en-tête « Service ; NIR ; patient ; NIR » en tabulations, la ligne « … ; CARRÉ Jean ; Le Goff » était masquée en entier, « Le Goff » redevient lisible. Un masquage dû au hasard reste un masquage : la passe ajoutée doit faire l'**union** avec les empans existants, jamais les raccourcir. Seconde question : 270 textes de plus sont refusés (`TableauAmbiguException`). Dire de quelles formes ils viennent et ne garder que les refus voulus par la règle 4. **Fini quand** : 0 caractère démasqué sur ces formes, mises en test ; refus nouveaux comptés et expliqués.
+
+### P2-954 (décision 258)
+
+Agent B. Fichiers prévus : `packages/ecluse_redact/lib/src/email_dicte.dart` et un test. Proposition 1 de `agent/specs/P2-940.md`. **Fini quand** : `local_un_seul_mot` et `local_colle` à 0 / 160 ; témoins de prose (« taper arobase puis … point fr ») en famille d’au moins 40 phrases différentes, 10 % au plus ; 0 caractère démasqué ; comparaison aléatoire jointe.
+
+### P2-955 (décision 258)
+
+Agent B. Mêmes fichiers, proposition 2 de `agent/specs/P2-940.md`. **Fini quand** : `point_domaine_perdu`, `point_local_perdu` et `tous_points_perdus` à 0 / 160, mêmes témoins.
+
+### P2-956 (décision 258)
+
+Agent B. Mêmes fichiers, proposition 3 de `agent/specs/P2-940.md`. **Fini quand** : les cinq formes à 0 / 160, mêmes témoins.
+
+### P2-957 (décision 258)
+
+Agent B. Fichiers prévus : `name_detector.dart` et un test. Ancre possible : un verbe conjugué ou une ponctuation de fin derrière le patronyme. **Fini quand** : la part fermée est chiffrée ; témoins (« A. Bilan », « hépatite B. Contrôle », listes numérotées par des lettres, 40 par famille, écrits avant la règle) à 10 % au plus, sinon la variante la plus étroite ; 0 caractère démasqué ; comparaison aléatoire jointe.
+
+### P2-958 (décision 258)
+
+Agent E. Rapport dans `agent/specs/P2-958.md`, rien n’est corrigé. Le pilote compte 348 refus nouveaux sur 20 000 textes composés. **Fini quand** : les formes refusées sont classées avec un exemple synthétique chacune, la part qui vient d’un vrai tableau bien formé est chiffrée, et le message affiché par la démo est recopié.
+
+### P2-921, reprise (décision 258)
+
+Agent B, sur la branche de #1471. L'arrêt était justifié : le contrôle du pilote retrouve le défaut, 2 textes sur 20 000 (« 70112⏎Saint⏎Malo vasseur » : « vasseur », masqué par `main`, ressort en clair). `packages/ecluse_redact/lib/src/ecluse.dart` et `normalisation_du_texte.dart` sont autorisés pour lire avec et sans recollement et garder l'**union**, comme P2-919 le fait avec `unionAdditive`. La seconde lecture ne se fait que si un recollement a eu lieu, pour ne pas doubler le coût ordinaire. **Fini quand** : 0 lettre ni chiffre démasqué (ce cas et « solène martin … place du⏎Marché » en test) ; les trois coupures restent à 0 / 200 ; coût mesuré avec et sans coupure.
+
+### P2-959 (décision 259)
+
+Agent E. Fichiers prévus : `prenom_insee_detector.dart` et son test. Reste de P2-938. **Fini quand** : la part fermée est chiffrée par particule et par casse ; « Prénom DE LA commune », « Prénom DU SERVICE » et « Prénom de Vesoul » en familles de 40, écrites avant la règle, à 10 % au plus, sinon la variante la plus étroite ; 0 caractère démasqué ; comparaison aléatoire jointe.
+
+### P2-960 (décision 259)
+
+Agent E. Fichiers prévus : `prenom_insee_detector.dart`, `name_detector.dart` et un test. **Fini quand** : 0 / 200 quand le nom complet est dans le même texte ; un nom qui est aussi un mot courant (« LE BUREAU ») compté à part ; 0 caractère démasqué ; comparaison aléatoire jointe.
