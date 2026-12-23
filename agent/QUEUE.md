@@ -1049,7 +1049,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-979 | doc | `LIMITES.md` : compléments des décisions 260 à 263 (décision 263) | P2-965 | fusionnée |
 | P2-980 | mesure | Version 0.1 : ce qui bloque aujourd’hui une publication, paquet par paquet (décision 263) | — | fusionnée |
 | P2-981 | mesure | Masquages à tort sur des textes de travail ordinaires, avant et après les décisions 256 à 264 (décision 264) | — | fusionnée |
-| P2-982 | spec | Lecture des présentations .pptx et .odp par `ecluse_ingest` (décision 264) | P2-981 | à faire |
+| P2-982 | spec | Lecture des présentations .pptx et .odp par `ecluse_ingest` (décision 264) | P2-981 | PR ouverte |
 | P2-983 | code | Mod Claude Code : afficher le motif d’un tableau refusé (422), au lieu de « le moteur local n’a pas répondu » (décision 265) | P2-975 | à faire |
 | P2-984 | code | Guillemet seul dans l’EN-TÊTE d’un tableau : tout le tableau est ignoré et les noms partent en clair (décision 265) | P2-969 | à faire |
 | P2-985 | code | Nom lu derrière un métier seul (« L’infirmière Quorvaux ») : oublié dans la pièce suivante d’un dossier (« Vu Quorvaux lundi. » en clair) (décision 265) | P2-971 | à faire |
