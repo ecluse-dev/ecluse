@@ -1029,15 +1029,20 @@ tâches copiées ici sont prises par l'agent.
 | P2-959 | code | « Prénom DE / DU / DE LA / VAN NOM » (prénom hors des listes) : patronyme en clair 200 / 200 (décision 259) | P2-939 | à faire |
 | P2-960 | code | Mention suivante d’un nom à article (« LE MALVAUX sort demain ») après « Tymea LE MALVAUX » : 200 / 200 en clair (décision 259) | P2-959 | à faire |
 | P2-961 | code | « l’EHPAD la … », « résidence autonomie les … », « centre médico-psychologique le … » : article et nom commun en minuscules masqués à tort, 49 / 240 (décision 260) | P2-950 | à faire |
-| P2-962 | mesure | « œ » et « Œ » absents des classes de lettres des autres détecteurs : noms et adresses coupés (décision 260) | P2-942 | PR ouverte |
-| P2-963 | mesure | `bench/ETAT.md` rejoué après les décisions 256 à 260 (décision 260) | P2-952 | PR ouverte |
+| P2-962 | mesure | « œ » et « Œ » absents des classes de lettres des autres détecteurs : noms et adresses coupés (décision 260) | P2-942 | fusionnée |
+| P2-963 | mesure | `bench/ETAT.md` rejoué après les décisions 256 à 260 (décision 260) | P2-952 | fusionnée |
 | P2-964 | code | « Prof X⇥Mme Y » : les deux noms pris en un seul empan, le dossier oublie Y et le laisse en clair dans la pièce suivante (décision 261) | P2-957 | à faire |
 | P2-965 | code | `compare_aleatoire.sh` : comparer aussi des dossiers de deux pièces, avec les formes ajoutées depuis la décision 256 (décision 261) | P2-963 | à faire |
-| P2-966 | code | Démo : afficher le motif quand un tableau est refusé, au lieu de « Erreur interne » (décision 261) | P2-958 | PR ouverte |
+| P2-966 | code | Démo : afficher le motif quand un tableau est refusé, au lieu de « Erreur interne » (décision 261) | P2-958 | fusionnée |
 | P2-967 | code | Étiquette de formulaire suivie d’un mois ou d’une commune masquée comme prénom (« DATE Mai 2026 », « CONTACT Valence ») (décision 261) | P2-939 | à faire |
 | P2-968 | code | Téléphone à séparateurs mêlés derrière une clé (« 05 06 39.98.41 27 ») : ses derniers chiffres en clair, 9 / 9 (décision 261) | P2-949 | à faire |
 | P2-969 | code | Tableau bien formé avec un guillemet seul (« 24" », « " » pour idem) refusé 400 / 400 (décision 261) | P2-966 | à faire |
 | P2-970 | code | E-mail dicté : « point » perdu dans la partie locale, et « marie.durand arobase … » dont le prénom reste lisible (décision 261) | P2-964 | à faire |
+| P2-971 | code | Voie à « œ » coupée (« 1 rue du Sacré-Cœur » → « [ADRESSE_1]œur ») : 200 / 200 (décision 262) | P2-953 | à faire |
+| P2-972 | code | Métier suivi d’un patronyme à « œ » (« L’infirmière Lebœuf » → « [NOM_1]œuf ») : 200 / 200 (décision 262) | P2-962 | à faire |
+| P2-973 | code | Patronyme à « Œ » initial derrière « le dossier de », « à la demande de », « entretien avec » : 200 / 200 en clair (décision 262) | P2-964 | à faire |
+| P2-974 | code | Cinq caractères lus comme un code postal d’OCR devant un mot ordinaire (« … 70170 o noté ») : adresses masquées à tort 8 → 23 sur 5 000 (décision 262) | P2-968 | à faire |
+| P2-975 | code | Sas local : dire pourquoi un tableau ambigu est refusé, comme la démo (décision 262) | P2-966 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6184,3 +6189,23 @@ Agent E. Fichiers prévus : le lecteur de tableaux d’`ecluse_redact` et un tes
 ### P2-970 (décision 261)
 
 Agent B. Fichiers prévus : `email_dicte.dart` et un test. Restes de P2-954 et P2-955 : `point_local_perdu` et `tous_points_perdus`, partie locale déjà ponctuée (« marie.durand », « O’Brinaquin »). Toute forme ajoutée est une expression SÉPARÉE, jamais une branche de plus. **Fini quand** : 0 / 160 par forme ou la part fermée chiffrée ; deux adresses dictées de suite testées ; 0 caractère démasqué.
+
+### P2-971 (décision 262)
+
+Agent D. Fichiers prévus : `adresse_detector.dart` et un test. Méthode : une seconde lecture avec « é » à la place de « œ », UNIE à la première, comme P2-942 ; ne pas élargir la classe de lettres. **Fini quand** : 0 / 200 avec et sans code postal ; 0 caractère démasqué, texte seul et dossier de deux pièces ; comparaison aléatoire jointe.
+
+### P2-972 (décision 262)
+
+Agent D. Fichiers prévus : `metier_patronyme_detector.dart` et un test. Méthode : une seconde lecture avec « é » à la place de « œ », UNIE à la première, comme P2-942 ; ne pas élargir la classe de lettres. **Fini quand** : 0 / 200 ; 0 caractère démasqué, texte seul et dossier de deux pièces.
+
+### P2-973 (décision 262)
+
+Agent B. Fichiers prévus : `name_detector.dart` et un test. Méthode : une seconde lecture avec « é » à la place de « œ », UNIE à la première, comme P2-942 ; ne pas élargir la classe de lettres. **Fini quand** : 0 / 200 ; 0 caractère démasqué, texte seul et dossier de deux pièces ; comparaison aléatoire jointe.
+
+### P2-974 (décision 262)
+
+Agent C. Fichiers prévus : le détecteur touché par P2-885 et un test. Relevé dans `bench/ETAT.md` (P2-963). Règle qui RETIRE du masquage : exiger derrière le code une commune connue ou un mot à majuscule. **Fini quand** : la baisse est chiffrée sur les 5 000 documents ; les cas gagnés par P2-885 restent masqués ; 0 caractère d’adresse démasqué, sinon s’arrêter et garder la limite.
+
+### P2-975 (décision 262)
+
+Agent E. Fichiers prévus : `sas_server.dart` et un test. Il répond encore « Échec du masquage. » (500). Même motif fixe et même code 422 que P2-966, sans aucune valeur du texte. **Fini quand** : la route est testée, et aucun mot du tableau n’est dans la réponse ni dans le journal.

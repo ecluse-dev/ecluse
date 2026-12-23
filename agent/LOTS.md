@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-963, P2-965
+LOT : P2-965
+NOTE DU PILOTE (décision 262) : P2-963 est fusionnée. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 261) : P2-952 est fusionnée. Tout nom masqué doit aussi être contrôlé en dossier de deux pièces (décision 261, point 2).
 NOTE DU PILOTE (décision 260) : P2-947 est fusionnée. P2-963 après P2-952.
 NOTE DU PILOTE (décision 257) : P2-931 et P2-932 sont fusionnées. P2-947 couvre aussi P2-925 (voir décision 257, point 3).
@@ -27,7 +28,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-964, P2-970
+LOT : P2-964, P2-970, P2-973
+NOTE DU PILOTE (décision 262) : P2-973 ajoutée. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 261) : P2-954 à P2-957 sont fusionnées. P2-964 EN PREMIER : une régression de P2-900. Tout nom masqué doit aussi être contrôlé en dossier de deux pièces (décision 261, point 2).
 NOTE DU PILOTE (décision 260) : P2-921 est fusionnée, ta reprise par union était la bonne.
 NOTE DU PILOTE (décision 258) : P2-900 et P2-940 sont fusionnées. REPRISE EN PREMIER de #1471 (P2-921) : lis « P2-921, reprise » en bas de QUEUE.md, les fichiers que tu demandais sont autorisés.
@@ -55,7 +57,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-943, P2-968
+LOT : P2-943, P2-968, P2-974
+NOTE DU PILOTE (décision 262) : P2-974 ajoutée. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 261) : P2-949, P2-945 et P2-903 sont fusionnées. Ne jamais écraser un fichier de test existant : ton test de P2-903 a été renommé. Tout nom masqué doit aussi être contrôlé en dossier de deux pièces (décision 261, point 2).
 NOTE DU PILOTE (décision 260) : P2-945 a encore fait échouer une CI sans défaut (#1478) : fais-la juste après P2-949.
 NOTE DU PILOTE (décision 257) : P2-941 est fusionnée. P2-949 EN PREMIER : tu as vu cette fuite, elle est réelle.
@@ -82,7 +85,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-953, P2-962
+LOT : P2-953, P2-971, P2-972
+NOTE DU PILOTE (décision 262) : P2-962 est fusionnée ; tes trois fiches sont P2-971, P2-972 et P2-973 (agent B). Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 261) : P2-935 et P2-946 sont fusionnées. Tout nom masqué doit aussi être contrôlé en dossier de deux pièces (décision 261, point 2).
 NOTE DU PILOTE (décision 260) : P2-921 est fusionnée : P2-953 est débloquée.
 NOTE DU PILOTE (décision 257) : P2-925 est fusionnée ; ta fiche « voie en minuscules » devient P2-953. Le plafond de PR ouvertes est de 16.
@@ -108,7 +112,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-966, P2-967, P2-959, P2-960, P2-969
+LOT : P2-967, P2-959, P2-960, P2-975, P2-969
+NOTE DU PILOTE (décision 262) : P2-966 est fusionnée ; le sas suit avec P2-975. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 261) : P2-939 et P2-958 sont fusionnées. P2-966 EN PREMIER : elle se voit en démo. Tout nom masqué doit aussi être contrôlé en dossier de deux pièces (décision 261, point 2).
 NOTE DU PILOTE (décision 259) : P2-938 est fusionnée : P2-939 est débloquée. P2-959 et P2-960 viennent de ta description de #1474.
 NOTE DU PILOTE (décision 258) : P2-919 est fusionnée, ta reprise par union était la bonne.
