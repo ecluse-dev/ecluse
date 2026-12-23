@@ -8,7 +8,8 @@ table de correspondance ne quitte jamais le processus.
 ## Installation
 
 Le paquet n'est pas encore sur pub.dev : il s'installe depuis le dépôt, par
-`git`. Depuis un dossier vide, avec Dart et git installés :
+`git`. Depuis un dossier vide, avec git et Dart 3.6 ou plus récent (essayé
+sous Linux avec 3.6.0 et 3.14.5, le 23 décembre 2026) :
 
 ```bash
 dart create -t console essai_ecluse
