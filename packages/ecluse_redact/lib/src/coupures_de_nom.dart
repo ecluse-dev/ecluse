@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'heuristics/etablissement_keywords.dart';
 
 /// Fins de ligne à neutraliser à l'intérieur d'un nom d'établissement ou
@@ -34,6 +36,15 @@ import 'heuristics/etablissement_keywords.dart';
 ///    recollés ;
 /// 4. la coupure tombe dans un mot-clé de plusieurs mots (« centre⏎
 ///    hospitalier », « Maison de⏎retraite »).
+///
+/// **Adresses** (P2-921, règle V1 + C1 de `agent/specs/P2-880.md`) :
+///
+/// 5. la ligne finit par un numéro et un type de voie, mot de liaison
+///    facultatif (« 12 rue⏎des Lilas », « 3 avenue de la⏎Gare ») ;
+/// 6. la ligne porte une voie numérotée, finit par le code postal, et la
+///    suivante commence par une majuscule (« 12 rue des Lilas 25000⏎
+///    Besançon »). Sans voie numérotée sur la ligne, rien n'est recollé : une
+///    liste de codes postaux reste une liste.
 ///
 /// Jamais à travers une ligne vide, et au plus deux fins de ligne de suite
 /// (un nom sur trois lignes) : au-delà, on ne recolle plus.
@@ -108,10 +119,73 @@ const String _debutDeMot = '(?<![\\wÀ-ÿ])';
 
 final RegExp _finDeLigne = RegExp(r'[ \t]*\r?\n[ \t]*');
 
+/// P2-921, reprise (décision 258) : recoller une adresse change ce que lisent
+/// les autres règles (une ligne « en minuscules » ne l'est plus, un nom masqué
+/// ressortait en clair). Les règles d'adresse sont donc additives sur le
+/// RÉSULTAT FINAL : si elles ont changé la vue, la façade relit le texte sans
+/// elles et unit les deux lectures.
+class TemoinAdressesRecollees {
+  bool appliquee = false;
+}
+
+final Object _cleTemoinAdresses = Object();
+final Object _cleSansAdresses = Object();
+
+/// Exécute [corps] avec un témoin des recollements d'adresse.
+Future<T> avecTemoinAdresses<T>(
+        TemoinAdressesRecollees t, Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleTemoinAdresses: t});
+
+/// Exécute [corps] sans les règles d'adresse (lecture d'avant P2-921).
+Future<T> sansRecollementDAdresses<T>(Future<T> Function() corps) =>
+    runZoned(corps, zoneValues: {_cleSansAdresses: true});
+
 bool _seRecollent(String avant, String apres) {
-  if (_finCommune.hasMatch(avant) && _debutMotCommune.hasMatch(apres)) {
+  if (Zone.current[_cleSansAdresses] == true) {
+    return _seRecollentSansAdresses(avant, apres);
+  }
+  final recolle = _seRecollentAvecAdresses(avant, apres);
+  final temoin = Zone.current[_cleTemoinAdresses];
+  // La comparaison s'arrête au premier écart : jusque-là, les deux lectures
+  // parcourent les lignes à l'identique.
+  if (temoin is TemoinAdressesRecollees &&
+      !temoin.appliquee &&
+      recolle != _seRecollentSansAdresses(avant, apres)) {
+    temoin.appliquee = true;
+  }
+  return recolle;
+}
+
+bool _seRecollentSansAdresses(String avant, String apres) =>
+    (_finCommune.hasMatch(avant) && _debutMotCommune.hasMatch(apres)) ||
+    _recollentNom(avant, apres);
+
+bool _seRecollentAvecAdresses(String avant, String apres) {
+  if (_adresseAutreSurLaSuite(avant, apres)) return _recollentNom(avant, apres);
+  // Cas 5 : voie numérotée coupée après le type de voie ou la liaison.
+  final voie = _finVoieNumerotee.firstMatch(avant);
+  if (voie != null &&
+      !_etiquette.hasMatch(apres) &&
+      !(_finVoieNomCommun.hasMatch(voie.group(0)!) &&
+          !_suiteDeVoie.hasMatch(apres))) {
     return true;
   }
+  // Cas 6 : code postal coupé de sa commune, voie numérotée sur la ligne.
+  if (_voiePuisCodePostal.hasMatch(avant) &&
+      _debutMotCommune.hasMatch(apres) &&
+      !_etiquette.hasMatch(apres)) {
+    return true;
+  }
+  return _seRecollentSansAdresses(avant, apres);
+}
+
+/// La suite porte sa propre voie numérotée, ou la ligne coupée commence par un
+/// établissement : recoller ferait lire une seule adresse là où il y en a deux,
+/// et la seconde repartirait en clair. Les règles d'adresse s'abstiennent.
+bool _adresseAutreSurLaSuite(String avant, String apres) =>
+    _uneVoieNumerotee.hasMatch(apres) || _motCleDansLaLigne.hasMatch(avant);
+
+bool _recollentNom(String avant, String apres) {
   // Cas 4 : coupure dans un mot-clé de plusieurs mots.
   for (final (debut, suite) in _motsClesCoupes) {
     if (debut.hasMatch(avant) && suite.hasMatch(apres)) return true;
@@ -272,3 +346,44 @@ final RegExp _finCommune = RegExp('(?<!\\d)\\d{5}$_h+'
     '(?:$_motCommune[ \\u00A0\\u202F-]){0,2}(?:$_liaisonsCommune)\$');
 
 final RegExp _debutMotCommune = RegExp('^$_motCommune');
+
+// --- Adresse ---------------------------------------------------------------
+
+/// Types de voie de la règle V1 + C1 (liste de la spec P2-880), première
+/// lettre ou mot entier en capitales admis.
+final String _typesDeVoieCoupes = [
+  for (final v in const [
+    'rue', 'avenue', 'boulevard', 'impasse', 'chemin', 'allée', 'place', //
+    'route', 'cours', 'quai', 'square', 'lotissement', 'faubourg', //
+    'passage', 'sentier', 'av.', 'bd',
+  ]) ...[v, v.toUpperCase(), v[0].toUpperCase() + v.substring(1)],
+].map(RegExp.escape).join('|');
+
+/// « 12 », « 12 bis, » puis le type de voie. Le numéro n'est pas la fin d'un
+/// nombre plus long (un code postal, une référence).
+final String _voieNumerotee = '(?<![\\w/.,-])\\d{1,4}'
+    '(?:$_h?(?:bis|ter|quater|BIS|TER|QUATER))?,?$_h+'
+    '(?:$_typesDeVoieCoupes)(?![\\wÀ-ÿ])';
+
+final RegExp _finVoieNumerotee = RegExp('$_voieNumerotee'
+    '(?:$_h+(?:(?:de|DE)$_h+(?:la|LA)|(?:de|DE)$_h+[lL][\'’]|des|du|de|d[\'’]|'
+    'la|les|le|aux|au|DES|DU|DE|D[\'’]|LA|LES|LE|AUX|AU))?\$');
+
+/// « 3 cours », « 2 passage », « 4 place », « 1 route » : un nombre suivi d'un
+/// nom commun, pas forcément une voie. Sans mot de liaison en fin de ligne, la
+/// suite doit alors se lire comme un nom de voie ([_suiteDeVoie]).
+final RegExp _finVoieNomCommun =
+    RegExp('(?:cours|passage|place|route)\$', caseSensitive: false);
+
+/// Début de ligne qui prolonge visiblement une voie : une liaison, ou un code
+/// postal sur la ligne.
+final RegExp _suiteDeVoie = RegExp(
+    '^(?:(?:de|du|des|la|les|le|aux|au)$_h|d[\'’])|(?<!\\d)\\d{5}(?!\\d)',
+    caseSensitive: false);
+
+final RegExp _uneVoieNumerotee = RegExp(_voieNumerotee);
+
+final RegExp _motCleDansLaLigne =
+    RegExp('$_debutDeMot(?:$_motsCles)(?![\\wÀ-ÿ])');
+
+final RegExp _voiePuisCodePostal = RegExp('$_voieNumerotee.*(?<!\\d)\\d{5}\$');

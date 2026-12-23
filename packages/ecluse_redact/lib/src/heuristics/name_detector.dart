@@ -1563,12 +1563,20 @@ final class NameDetector implements EntityDetector {
     'Professeur', 'Professeure', 'Me', 'Maître', 'Maitre', 'DOCTEUR', //
     'PROFESSEUR', 'docteur', 'docteure', 'doctoresse', 'professeur', //
     'professeure', 'Prof', 'Prof.', 'PROF', 'PROF.', //
+    'Mgr', 'Abbé', 'abbé', //
   };
 
   /// [civilite] (avec ou sans blanc final) est-elle une civilité de genre,
   /// masquée avec le nom, et non un titre professionnel (P2-343) ?
   static bool estCiviliteDeGenre(String civilite) =>
       _civilitesDeGenre.contains(civilite.trim());
+
+  /// [titre] (avec ou sans blanc final) est-il un titre professionnel, laissé
+  /// en clair hors du masque (P2-343) ? Même liste que celle que la détection
+  /// écarte d'une valeur ; exposée pour qu'un appelant (le sas Claude Code)
+  /// n'en tienne pas une copie.
+  static bool estTitreProfessionnel(String titre) =>
+      _titresProfessionnels.contains(titre.trim());
 
   static bool _motDeLiaison(String s) => s == 'et' || s == 'ou';
 
@@ -1610,6 +1618,12 @@ final class NameDetector implements EntityDetector {
     if (dernier == 0) return text;
     return (tampon..write(text.substring(dernier))).toString();
   }
+
+  /// [mot] est-il un mot de document ou un mot courant qui côtoie un nom dans
+  /// un nom de fichier (« Bilan_Pierre_Dupont.pdf ») ? Exposé pour qu'un
+  /// appelant (le sas Claude Code) n'en tienne pas une copie.
+  static bool estMotDeFichier(String mot) =>
+      _motsCourants.contains(_foldAccents(mot.toLowerCase()));
 
   static String _separateursDeMots(String text) {
     if (!text.contains('_') && !text.contains('.')) return text;

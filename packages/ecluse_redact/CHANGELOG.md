@@ -2,6 +2,15 @@
 
 ## Non publié
 
+- `NameDetector.estTitreProfessionnel` : dit si un mot est un titre
+  professionnel de la liste de la détection (« Dr », « Pr », « Me »…), comme
+  `estCiviliteDeGenre` pour les civilités. Le sas Claude Code s'en sert pour ne
+  jamais retenir un titre comme patronyme. « Mgr » et « Abbé », déjà reconnus
+  par la détection, manquaient à cette liste : ajoutés.
+- `NameDetector.estMotDeFichier` : dit si un mot est un mot de document ou un
+  mot courant d'un nom de fichier (« Bilan_Pierre_Dupont.pdf »). Ajout d'API
+  seul, pour le sas Claude Code.
+
 **Changement de comportement par défaut (P2-615, décisions 132 et 133).**
 
 - `prenomsInsee` est **actif par défaut** dans `Ecluse.redact`, `Ecluse.detect`
