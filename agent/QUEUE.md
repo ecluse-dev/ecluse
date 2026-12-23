@@ -1080,7 +1080,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1010 | mesure | « J. Nom » en cellule de planning ou en liste : combien partent en clair, sur un corpus à l’aveugle (décision 270) | P2-995 | fusionnée |
 | P2-1011 | code | Tableau dont les lignes finissent et commencent par un chiffre (`Chambre;Nom;GIR`) : entièrement en clair dès deux lignes, sans refus (décision 271) | P2-984 | à faire |
 | P2-1012 | code | Adresses IP sans libellé et IPv6, coordonnées GPS (décision 271) | — | à faire |
-| P2-1013 | code | Identifiant de client, de salarié ou d’utilisateur derrière son libellé, lettres comprises (« ID client : G4198U798 », « matricule EMP212968 ») (décision 271) | P2-1001 | à faire |
+| P2-1013 | code | Identifiant de client, de salarié ou d’utilisateur derrière son libellé, lettres comprises (« ID client : G4198U798 », « matricule EMP212968 ») (décision 271) | P2-1001 | PR ouverte |
 | P2-1014 | code | Jetons et clés d’accès sans préfixe connu, derrière un libellé ou dans un champ (décision 271) | P2-1006 | à faire |
 | P2-1015 | code | Compte bancaire étranger ou numéro de routage derrière son libellé (« BBAN », « numéro de compte », « routage », « account ») (décision 271) | P2-1008 | à faire |
 | P2-1016 | code | Adresse étrangère : « 445 Renskedreef, Apt. 938 », « Ringstigen 46, 59136 Karlskrona » (décision 271) | P2-1004 | à faire |

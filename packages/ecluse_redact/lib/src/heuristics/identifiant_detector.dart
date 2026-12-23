@@ -77,6 +77,41 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// Identifiant de compte (P2-1013) : client, salarié, utilisateur. Le libellé
+  /// désigne la valeur, lettres et tirets compris, en prose, en `clé=valeur`,
+  /// en JSON ou en XML. Le groupe 1 est le libellé qui admet une valeur sans
+  /// chiffre (« login », « nom d'utilisateur »), le 2 un séparateur explicite,
+  /// le 3 la valeur.
+  static final RegExp _compte = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:'
+    '(login|user_?name|nom$_h+(?:d[\'’]$_h*)?utilisateur)'
+    '|ID(?:\\.$_h*|$_h+|_)?$_qualite'
+    '|(?:customer|client|employee|user)(?:_|-|$_h)?ID'
+    '|matricule(?:$_h+$_qualite)?'
+    '|identifiant(?:$_h+(?:$_qualite|interne|de$_h+connexion))?'
+    // « user » seul seulement devant un séparateur : « user story » est de la
+    // prose, et `<user login="x">` doit rester lu par son attribut.
+    '|user(?=["\']?$_h*[:=>\\u001F])'
+    ')(?![A-Za-zÀ-ÿ])'
+    // Séparateur : `:`, `=`, cellule, fin de balise XML (guillemets de JSON
+    // ou d'attribut compris), ou à défaut une espace.
+    '(?:(["\']?$_h*[:=>\\u001F]$_h*["\']?)|$_h+)'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    '([A-Za-z0-9À-ÖØ-öø-ÿ][A-Za-z0-9À-ÖØ-öø-ÿ._@\\\\/-]{2,39})',
+    caseSensitive: false,
+  );
+
+  static const String _qualite =
+      '(?:client|salarié|salarie|utilisateur|employé|employe|agent|usager)'
+      '(?:\\(e\\)|e(?![A-Za-zÀ-ÿ]))?';
+
+  /// Mots qui, derrière « login : », disent un état et non un identifiant.
+  static const Set<String> _pasUnLogin = {
+    'impossible', 'oublié', 'oubliée', 'incorrect', 'incorrecte', 'invalide',
+    'inconnu', 'inconnue', 'manquant', 'bloqué', 'bloquée', 'perdu', 'erroné',
+    'refusé', 'non', 'oui', 'null', 'none', 'vide', 'undefined', 'voir', //
+  };
+
   /// Catégorie de l'identifiant d'après son étiquette (P2-59).
   static final RegExp _etiquettePiece = RegExp(
     'passeport|CNI|permis|identité',
@@ -126,6 +161,26 @@ final class IdentifiantDetector implements EntityDetector {
         end: debut + valeur.length,
         value: valeur,
         confidence: 0.7,
+      ));
+    }
+    for (final match in _compte.allMatches(text)) {
+      final separateur = match.group(2);
+      final valeur = match.group(3)!.replaceFirst(RegExp(r'[./_@\\-]+$'), '');
+      if (valeur.length < 3 || _formeDeDate.hasMatch(valeur)) continue;
+      if (!RegExp('[0-9]').hasMatch(valeur) &&
+          (match.group(1) == null ||
+              separateur == null ||
+              _pasUnLogin.contains(valeur.toLowerCase()))) {
+        continue;
+      }
+      final debut = match.end - match.group(3)!.length;
+      trouves.add(DetectedEntity(
+        type: EntityType.identifiant,
+        start: debut,
+        end: debut + valeur.length,
+        value: valeur,
+        // Sous les autres motifs : à étendue égale, ils l'emportent.
+        confidence: 0.6,
       ));
     }
     for (final match in _ip.allMatches(text)) {
