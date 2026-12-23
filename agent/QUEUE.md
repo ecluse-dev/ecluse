@@ -1089,7 +1089,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1019 | spec | Masquage étendu en option : dates, heures, organisations et lieux (décision 271) | — | fusionnée |
 | P2-1020 | code | Lieu-dit, hameau, bâtiment d’une résidence : étiquettes et rubriques vides masquées à tort (sonde sur #1540) (décision 272) | P2-943 | fusionnée |
 | P2-1022 | code | « J. Nom » répété dans une colonne de planning ou une liste (décision 272) | P2-1010 | reportée (décision 273) |
-| P2-1023 | code | Masquage étendu en option, 1 : socle, dates et heures (décision 273) | P2-1019 | à faire |
+| P2-1023 | code | Masquage étendu en option, 1 : socle, dates et heures (décision 273) | P2-1019 | fusionnée |
 | P2-1024 | code | Masquage étendu en option, 2 : communes et pays (décision 273) | P2-1023 | à faire |
 | P2-1025 | code | Masquage étendu en option, 3 : organisations (décision 273) | P2-1023 | à faire |
 | P2-1026 | mesure | « J. Nom » en liste : règle gardée par un en-tête de personnes, ou par le lexique de mots courants (décision 273) | P2-1010 | à faire |
@@ -1102,6 +1102,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-1033 | code | Colonne « Matricule », « ID client », « customer_id » d’un tableau : 200 / 200 en clair (décision 275) | P2-1013 | à faire |
 | P2-1034 | code | Courriel accentué, restes de #1557 : nom appris par le dossier oublié, deux adresses collées (décision 275) | P2-1002 | à faire |
 | P2-1035 | code | Nom à « Œ », reste de #1530 : adresse dont la voie porte « œ » démasquée en partie (décision 275) | P2-973 | PR ouverte |
+| P2-1036 | code | Masquage étendu : temps quadratique sur les listes de nombres, formes collées, légendes du rapport DPO (sonde sur #1572) (décision 276) | P2-1023 | à faire |
+| P2-1037 | code | Démo : une case par famille du masquage étendu, éteintes par défaut (décision 276) | P2-1036 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6536,3 +6538,15 @@ Agent B, EN PREMIER. Fichiers prévus : `name_detector.dart`, `ecluse.dart` et u
 ### P2-1009, seconde reprise (décision 275)
 
 Agent F, après P2-1023, code au commit f5a15b69. Les tests qui affirment qu'un prénom seul reste lisible au milieu d'une phrase changent avec la règle : `prenom_insee_article_nom_test.dart` (« Vu Tymea LE CMP hier. ») entre dans les « Fichiers prévus », en plus des deux fichiers déjà permis. Les autres restent tels quels et sont tenus par la règle : « Nom du projet : Phoenix », « Adresse : Lyon Cedex 03 », « Da Silva », « Relevé : Aube 57100. », « habite Saint-Martin ». Le budget de `nombres_dictes_budget_test.dart` n'est pas relevé : la règle ne relit pas le texte quand rien ne l'exige. **Fini quand** : tous les tests hors de ces trois fichiers inchangés et verts ; au moins 35 noms fermés sur 383 ; 5 % au plus de pièges en plus sur un corpus neuf écrit à l'aveugle.
+
+### P2-1036 (décision 276)
+
+Agent F, EN PREMIER. Fichiers prévus : les deux détecteurs de P2-1023, `packages/ecluse_audit/lib/src/rapport_dpo.dart` (deux légendes), leurs tests, `LIMITES.md`. 1. « 1, 2, 3, … » : 16 000 nombres prennent 50 s contre 1 s sans option ; le temps doit croître comme la taille. 2. « Heure:14:30 », « Arrivée:14h. », « 12/03/2026,14h30 », dates à espaces insécables ou tirets longs : masquées. 3. Heures : 3 % de faux positifs au plus, sur un corpus neuf écrit à l’aveugle. **Fini quand** : les trois points mesurés avant et après ; rappel des dates et des heures au moins égal à #1572. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; option éteinte, sortie identique à `main`.
+
+### P2-1037 (décision 276)
+
+Agent F. Fichiers prévus : `packages/ecluse_redact/lib/src/apercu.dart`, `packages/ecluse_demo/lib/src/redact_service.dart`, `packages/ecluse_demo/web/index.html`, leurs tests. Conception : `agent/specs/P2-1019.md`, « Démo ». Aucune valeur dans une réponse d’erreur ni un journal. **Fini quand** : cocher « dates » change l’aperçu et l’envoi, décocher rend la sortie d’avant ; restauration exacte ; les cases sont utilisables au clavier et sur un téléphone. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; option éteinte, sortie identique à `main`.
+
+### P2-1031, reprise (décision 276)
+
+Agent C. `adresse_complement_test.dart`, « complément sur sa propre ligne : hors périmètre, inchangé », entre dans les « Fichiers prévus » : ce test change de sens avec la fiche. Reprendre le commit 56f7d8e1, puis tous les contrôles de la fiche.

@@ -74,7 +74,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1034, P2-1005, P2-1031, P2-1016
+LOT : P2-1034, P2-1031, P2-1005, P2-1016
+NOTE DU PILOTE (décision 276) : P2-1031 : lis sa « reprise » en bas de QUEUE.md. P2-1034 reste EN PREMIER.
 NOTE DU PILOTE (décision 275) : P2-1002 et P2-1020 sont fusionnées. P2-1034 EN PREMIER : les restes de P2-1002.
 NOTE DU PILOTE (décision 274) : P2-1004 est fusionnée. P2-1002 et P2-1005 : lis leurs « reprise » en bas de QUEUE.md.
 NOTE DU PILOTE (décision 272) : P2-1020 ajoutée, retour de la sonde sur #1540.
@@ -183,7 +184,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1023, P2-1009, P2-1024, P2-1025
+LOT : P2-1036, P2-1037, P2-1009, P2-1024, P2-1025
+NOTE DU PILOTE (décision 276) : P2-1023 est fusionnée, beau travail de mesure. P2-1036 EN PREMIER.
 NOTE DU PILOTE (décision 275) : P2-1009 : lis « P2-1009, seconde reprise » en bas de QUEUE.md, après P2-1023.
 NOTE DU PILOTE (décision 273) : P2-1009 : lis « P2-1009, reprise » en bas de QUEUE.md. P2-1022 est reportée.
 NOTE DU PILOTE (décision 272) : P2-1010 est fusionnée. Finis ce que tu as commencé, puis P2-1019.

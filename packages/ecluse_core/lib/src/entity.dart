@@ -83,6 +83,13 @@ enum EntityType {
   /// l'accompagne (date d'expiration, cryptogramme). Voir
   /// `CarteBancaireDetector`.
   carteBancaire,
+
+  /// Date écrite dans le texte, hors date de naissance (P2-1023). Masquée
+  /// seulement sur demande de l'appelant (masquage étendu, éteint par défaut).
+  date,
+
+  /// Heure du jour (P2-1023). Masquée seulement sur demande de l'appelant.
+  heure,
 }
 
 /// Ce qui a établi une entité, quand ce n'est pas une preuve forte (P2-232).
