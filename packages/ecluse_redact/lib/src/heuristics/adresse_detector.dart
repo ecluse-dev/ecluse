@@ -1409,6 +1409,9 @@ final class AdresseDetector implements EntityDetector {
     for (final m in _patternVoieBasse.allMatches(text)) {
       final mot = m.namedGroup('mot')!;
       if (_horsNomDeVoie.contains(mot)) continue;
+      // « rue de la clinique… » reste à la règle de P2-521, qui exige un nom
+      // propre derrière le type d'établissement.
+      if (_typesEtablissementDansVoie.contains(mot)) continue;
       final avant = m.start > 24 ? m.start - 24 : 0;
       if (!_avantVoieBasse.hasMatch(text.substring(avant, m.start))) continue;
       // « de » sans article : seulement devant un nom reconnu (« rue de
