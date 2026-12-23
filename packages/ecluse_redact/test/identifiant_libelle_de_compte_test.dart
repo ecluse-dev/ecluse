@@ -82,4 +82,14 @@ void main() {
       test(t, () async => expect(await masque(t), t));
     }
   });
+
+  // Une valeur qui ne recouvre que le début d'une adresse IPv6 (P2-1012)
+  // ne doit pas en laisser la fin en clair.
+  test('valeur à cheval sur une IPv6 : rien ne reste en clair', () async {
+    const t = 'login : zkorvel@2001:db8::1 puis fin';
+    final r = await Ecluse.redact(t);
+    expect(r.maskedText, isNot(contains('db8')));
+    expect(r.maskedText, isNot(contains('zkorvel')));
+    expect(Ecluse.restore(r.maskedText, r.mapping), t);
+  });
 }
