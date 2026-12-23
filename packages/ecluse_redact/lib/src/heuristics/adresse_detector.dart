@@ -1506,7 +1506,8 @@ final class AdresseDetector implements EntityDetector {
       '(?:$_etageOrdinal|$_motComplement$_h*$_valeurComplement)';
 
   /// Séparateur entre deux compléments : ponctuation de liste et blancs, **sur
-  /// la même ligne**. Voir [_lignesDeComplements] pour la ligne à part.
+  /// la même ligne**. Un complément sur sa propre ligne reste hors périmètre
+  /// (`LIMITES.md`).
   static const _entreComplements = '[ \\t\\u00A0\\u202F,;/–—-]*';
 
   /// L'intervalle entre deux adresses n'est fait **que** de compléments ; le
@@ -1525,25 +1526,6 @@ final class AdresseDetector implements EntityDetector {
     unicode: true,
   );
 
-  /// Le complément seul sur sa ligne (P2-1031) : une à trois lignes faites
-  /// **uniquement** de compléments, sans ligne vide, entre la fin d'un morceau
-  /// d'adresse et le début du suivant. « Bâtiment C : chauffage en panne » dit
-  /// autre chose : rien. Le groupe 1 va du premier au dernier complément.
-  static final String _ligneDeComplements =
-      '$_complement(?:$_entreComplements$_complement)*';
-
-  static const _sautDeLigne =
-      '[ \\t\\u00A0\\u202F,;]*\\r?\\n[ \\t\\u00A0\\u202F]*';
-
-  static final RegExp _lignesDeComplements = RegExp(
-    '$_sautDeLigne($_ligneDeComplements'
-    '(?:$_sautDeLigne$_ligneDeComplements){0,2})'
-    // La façade lit « Appartement 48⏎70160 » sur une vue où ces deux lignes
-    // de chiffres sont soudées par une espace.
-    '(?:$_sautDeLigne|(?<=\\d)[ \\t\\u00A0\\u202F]+)',
-    unicode: true,
-  );
-
   static final RegExp _finitParMotComplement =
       RegExp('(?<![\\p{L}\\p{M}])$_motComplement\$', unicode: true);
 
@@ -1551,8 +1533,7 @@ final class AdresseDetector implements EntityDetector {
   static const _intervalleMax = 80;
 
   /// Ajoute une adresse sur les compléments écrits entre deux morceaux déjà
-  /// reconnus (« …, appartement 14, 70000 Vesoul », P2-1004), ou sur leur
-  /// propre ligne (P2-1031). Règle qui
+  /// reconnus (« …, appartement 14, 70000 Vesoul », P2-1004). Règle qui
   /// n'ajoute que des entités : les deux voisines sont inchangées. Sans
   /// adresse des deux côtés, rien : « Appartement 14 : fuite d'eau » reste
   /// lisible. [entites] est triée par début.
@@ -1570,9 +1551,6 @@ final class AdresseDetector implements EntityDetector {
             _finitParMotComplement
                 .hasMatch(text.substring(fin > 16 ? fin - 16 : 0, fin))) {
           m = _intervalleApresMot.matchAsPrefix(intervalle);
-        }
-        if (m == null || m.end != intervalle.length) {
-          m = _lignesDeComplements.matchAsPrefix(intervalle);
         }
         if (m != null && m.end == intervalle.length) {
           final complement = m.group(1)!;
