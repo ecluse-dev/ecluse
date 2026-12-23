@@ -1987,12 +1987,12 @@ final class AdresseDetector implements EntityDetector {
       'mai', 'juin', 'juillet', 'aout', 'août', 'septembre', 'octobre',
       'novembre', 'decembre', 'décembre',
     ].map(_ci).join('|')})'
-    '(?![\\wÀ-ÿ-])(?![ \\t]+[A-ZÀ-ÖØ-ÞŒ])',
+    '(?![\\wÀ-ÿ-])(?!$_h+(?:(?:la|le|les|sur|en|de|du|des)$_h+)*[A-ZÀ-ÖØ-ÞŒ])',
   );
 
   /// Article entre le mot-clé et le nom : « Le Mai » est un nom de lieu.
   static final RegExp _articleDevantNom = RegExp(
-    r"(?:(?<![\wÀ-ÿ])(?:de|du|des|la|le|les|aux|au)[ \t]+|[dl]['’])$",
+    r"(?:(?<![\wÀ-ÿ])(?:de|du|des|la|le|les|aux|au)[ \t\u00A0\u202F]+|[dl]['’])$",
     caseSensitive: false,
   );
 
@@ -2020,7 +2020,10 @@ final class AdresseDetector implements EntityDetector {
     '(?:${_voiesSansCodePostal.where((v) => !_voiesAAutreSens.contains(v)).map(_ci).join('|')})'
     '\\.?$_h|'
     '(?:${_voiesAAutreSens.map(_ci).join('|')})$_h+'
-    "(?:(?:(?:de|du|des|la|le|les)$_h+|[dDlL]['’]))*[A-ZÀ-ÖØ-ÞŒ]))",
+    "(?:(?:(?:(?:de|du|des|la|le|les)$_h+|[dDlL]['’]))*[A-ZÀ-ÖØ-ÞŒ]|"
+    // Nom en minuscules derrière un article défini (« 4 place de l’église »,
+    // « 8 cours de la gare ») ; « 2 cours de gym » n'en a pas.
+    "(?:de$_h+(?:la$_h|l['’])|du$_h|des$_h|aux?$_h|à$_h))))",
   );
 
   static final RegExp _residence =
