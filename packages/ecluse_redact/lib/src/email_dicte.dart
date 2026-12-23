@@ -54,11 +54,49 @@ final RegExp _emailPointPerdu = RegExp(
     caseSensitive: false,
     unicode: true);
 
+/// Partie locale d'un seul mot (P2-954) : « zanmin arobase example point fr »,
+/// ou prénom et nom collés par la transcription. Aucun « point » avant
+/// l'arobase : l'adresse doit alors être complète derrière elle, avec une
+/// extension de la liste fermée.
+///
+/// Le mot devant « arobase » n'est pas pris s'il sert à parler du signe
+/// (« tapez arobase orange point fr », « la touche arobase ») : liste fermée.
+final RegExp _emailDicteUnMot = RegExp(
+    '(?<![\\p{L}\\p{M}\\p{N}_-])($_motDicte)'
+    '${_blancsDictes}arobase$_blancsDictes$_motDicte'
+    '(?:$_pointDicte$_motDicte){0,3}?$_pointDicte'
+    '(?:fr|com|org|net|eu)$_finDeMotDicte',
+    caseSensitive: false,
+    unicode: true);
+
+/// Mots-outils et mots qui parlent du signe lui-même.
+const Set<String> _motsAutourDeLArobase = {
+  'a', 'à', 'affiche', 'ajouté', 'ajouter', 'ajoutez', 'après', 'avant', //
+  'avec', 'caractère', 'de', 'devant', 'dicte', 'du', 'écrire', 'écrit',
+  'écrivez', 'en', 'est', 'et', 'l', 'la', 'le', 'manque', 'met', 'mettez',
+  'mettre', 'mot', 'ou', 'oublié', 'par', 'puis', 'que', 'remplacer', 'saisir',
+  'saisissez', 'sans', 'signe', 'sur', 'symbole', 'tape', 'tapez', 'taper',
+  'touche', 'un', 'une',
+};
+
+/// Vrai quand le mot devant « arobase » n'est visiblement pas une adresse :
+/// mot-outil, verbe conjugué ou nom commun des listes fermées du paquet. Un
+/// patronyme homographe d'un de ces mots reste en clair, comme avant P2-954.
+bool _prosePresDeLArobase(String mot) {
+  final bas = mot.toLowerCase();
+  return _motsAutourDeLArobase.contains(bas) ||
+      estVerbeConjugue(bas) ||
+      _motCourantDeCellule(bas);
+}
+
 /// E-mails dictés de [text], aux bornes des mots d'origine. Confiance 0,7,
 /// celle des arobases déguisées d'`EmailDetector`.
 List<DetectedEntity> _emailsDictes(String text) => [
       for (final m in [
         ..._emailDicte.allMatches(text),
+        ..._emailDicteUnMot
+            .allMatches(text)
+            .where((m) => !_prosePresDeLArobase(m[1]!)),
         ..._emailPointPerdu.allMatches(text),
       ])
         DetectedEntity(

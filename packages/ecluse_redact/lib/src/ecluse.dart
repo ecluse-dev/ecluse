@@ -32,6 +32,7 @@ import 'heuristics/tableau_csv.dart'
         sansColonnesDePersonnes;
 import 'heuristics/telephone_date_ocr_detector.dart';
 import 'heuristics/telephone_detector.dart';
+import 'heuristics/verbes_conjugues.dart';
 import 'heuristics/zero_de_tete_detector.dart';
 import 'coupures_de_nom.dart';
 import 'extension_nom.dart';
