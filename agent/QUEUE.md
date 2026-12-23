@@ -1008,7 +1008,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-938 | code | « Prénom LE NOM » (« Tymea LE MALVAUX ») : patronyme en clair 200 / 200 (décision 255) | — | à faire |
 | P2-939 | code | « NOM ÉTIQUETTE Prénom » (« ALLARD ALLERGIES Solène ») : patronyme en clair 200 / 200 (décision 255) | P2-938 | à faire |
 | P2-940 | mesure | E-mail dicté : autres formes encore en clair (arobase dictée et point perdu, prénom hors liste devant la partie locale) (décision 255) | — | à faire |
-| P2-941 | code | Date ou quantité après un NIR ou un IBAN masquée en téléphone : réduire sans rien découvrir (décision 255) | — | à faire |
+| P2-941 | code | Date ou quantité après un NIR ou un IBAN masquée en téléphone : réduire sans rien découvrir (décision 255) | — | PR ouverte |
 | P2-942 | code | « Vandœuvre » coupé au « œ » : « EHPAD Les X de Vandœuvre-lès-Nancy » laisse « œuvre-lès-Nancy » en clair (décision 256) | — | à faire |
 | P2-943 | code | Lieu-dit, hameau, « bât. C » d’une résidence : 200 / 200 en clair (reste de P2-911) (décision 256) | P2-911 | à faire |
 | P2-944 | code | Courriel coupé avant le point de la partie locale (« camille⏎.martin@… ») : 200 / 200 en clair (décision 256) | P2-904 | à faire |
