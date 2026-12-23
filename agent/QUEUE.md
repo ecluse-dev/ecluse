@@ -1088,7 +1088,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1018 | code | Pièces d’identité étrangères ou à libellé long : passeport, permis de conduire, numéro de sécurité sociale étranger (décision 271) | P2-1015 | à faire |
 | P2-1019 | spec | Masquage étendu en option : dates, heures, organisations et lieux (décision 271) | — | à faire |
 | P2-1020 | code | Lieu-dit, hameau, bâtiment d’une résidence : étiquettes et rubriques vides masquées à tort (sonde sur #1540) (décision 272) | P2-943 | à faire |
-| P2-1022 | code | « J. Nom » répété dans une colonne de planning ou une liste (décision 272) | P2-1010 | à faire |
+| P2-1022 | code | « J. Nom » répété dans une colonne de planning ou une liste (décision 272) | P2-1010 | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
