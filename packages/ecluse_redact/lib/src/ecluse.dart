@@ -16,6 +16,7 @@ import 'heuristics/identifiant_cle_invalide_detector.dart';
 import 'heuristics/identifiant_detector.dart';
 import 'heuristics/identifiant_ocr_detector.dart';
 import 'heuristics/initiale_libelle_detector.dart';
+import 'heuristics/libelle_champ_detector.dart';
 import 'heuristics/maladie_rare_detector.dart';
 import 'heuristics/metier_patronyme_detector.dart';
 import 'heuristics/prenom_insee_detector.dart';
@@ -101,6 +102,8 @@ abstract final class Ecluse {
         name: 'nom_minuscules'),
     LegacyDetectorAdapter(InitialeLibelleDetector(), DetectorTier.reference,
         name: 'nom_initiale'),
+    LegacyDetectorAdapter(LibelleChampDetector(), DetectorTier.reference,
+        name: 'nom_champ'),
     LegacyDetectorAdapter(DateNaissanceDetector(), DetectorTier.pattern,
         name: 'date_naissance'),
     LegacyDetectorAdapter(AdresseDetector(), DetectorTier.pattern,

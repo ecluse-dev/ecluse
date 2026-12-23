@@ -297,6 +297,7 @@ abstract final class FormesAudit {
     for (final t in EntityType.values) t.name,
     'nom_minuscules',
     'nom_initiale',
+    'nom_champ',
     'date_naissance',
     'adresse_minuscules',
     'etablissement_minuscules',
