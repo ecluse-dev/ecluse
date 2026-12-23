@@ -32,7 +32,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-999, P2-1000, P2-989, P2-973
+LOT : P2-999, P2-1000, P2-973, P2-989
+NOTE DU PILOTE (décision 270) : P2-999 et P2-1000 EN PREMIER (fuites de patronymes). P2-973 : reprise de #1530 à la suite, lis « P2-973, reprise » en bas de QUEUE.md. P2-990 est fusionnée : l’indicateur part de 50 mots, plus de 63.
 NOTE DU PILOTE (décision 269) : P2-976 est fusionnée, bonne réunion. P2-999 EN PREMIER : fuite de patronyme, même derrière une civilité. Finis P2-973 si elle est commencée.
 NOTE DU PILOTE (décision 268) : P2-976 EN PREMIER, puis P2-989 (22 mots masqués à tort). P2-990 passe à l’agent D. Le mainteneur suit désormais le nombre de mots masqués à tort : donne ce nombre et celui des noms en clair (`bench/generate_corpus_travail.py --compte`), avant et après, dans toute PR sur les noms.
 NOTE DU PILOTE (décision 266) : P2-989 et P2-990 ajoutées. P2-976 reste EN PREMIER.
@@ -98,7 +99,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-990, P2-985
+LOT : P2-1006, P2-1007, P2-1008
+NOTE DU PILOTE (décision 270) : P2-985 et P2-990 sont fusionnées, très utiles. Nouveau périmètre voulu par le mainteneur : secrets derrière un libellé, cartes, BIC.
 NOTE DU PILOTE (décision 268) : P2-990 EN PREMIER, reprise à l’agent B : lis « P2-990, changement d’agent » en bas de QUEUE.md. Le mainteneur suit désormais le nombre de mots masqués à tort : donne ce nombre et celui des noms en clair (`bench/generate_corpus_travail.py --compte`), avant et après, dans toute PR sur les noms.
 NOTE DU PILOTE (décision 267) : P2-971 est fusionnée : P2-985 est débloquée. Rejoue aussi `bench/generate_corpus_travail.py` pour toute règle sur les noms.
 NOTE DU PILOTE (décision 265) : P2-972 est fusionnée.
@@ -130,7 +132,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1001, P2-959, P2-984, P2-960, P2-983, P2-992
+LOT : P2-1001, P2-960, P2-984, P2-983, P2-992
+NOTE DU PILOTE (décision 270) : P2-959 est fusionnée. P2-1001 EN PREMIER. P2-960 couvre aussi « Tymea DE MALVAUX » puis « Vu Malvaux lundi. » dans la pièce suivante, encore en clair.
 NOTE DU PILOTE (décision 269) : P2-1001 EN PREMIER, puis la reprise de #1507.
 NOTE DU PILOTE (décision 268) : lot inchangé, reprise de #1507 d’abord. Le mainteneur suit désormais le nombre de mots masqués à tort : donne ce nombre et celui des noms en clair (`bench/generate_corpus_travail.py --compte`), avant et après, dans toute PR sur les noms.
 NOTE DU PILOTE (décision 267) : P2-978 est fusionnée. REPRISE de #1507 maintenant. Rejoue aussi `bench/generate_corpus_travail.py` pour toute règle sur les noms.
@@ -161,7 +164,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-993, P2-994, P2-995, P2-1003
+LOT : P2-1009, P2-1010, P2-1003
+NOTE DU PILOTE (décision 270) : P2-993, P2-994 et P2-995 sont fusionnées. P2-1009 EN PREMIER.
 NOTE DU PILOTE (décision 269) : P2-1003 ajoutée.
 NOTE DU PILOTE (décision 268) : P2-988 et P2-982 sont fusionnées. Le mainteneur suit désormais le nombre de mots masqués à tort : donne ce nombre et celui des noms en clair (`bench/generate_corpus_travail.py --compte`), avant et après, dans toute PR sur les noms.
 NOTE DU PILOTE (décision 266) : P2-981 est fusionnée : très utile. P2-988 EN PREMIER, elle prolonge ton constat sur les noms en clair.
