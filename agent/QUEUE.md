@@ -997,7 +997,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-927 | code | « c'est » en tête de ligne, « Coucou », « Hello », « Cher » masqués avec le nom (fiche 3 du § 7 de `agent/specs/P2-922.md`) (décision 254) | — | fusionnée |
 | P2-928 | code | Démo : l'encart « Ce que disent les mesures » affiche à côté de « 100 % » les chiffres du corpus indépendant et ceux des dix textes de P2-922 (décision 254) | — | fusionnée |
 | P2-929 | code | Suite de P2-878 : derrière « NOM Prénom », ne plus avaler une étiquette ou un sigle en capitales (« TEL Solène », « ALLERGIES Solène »), sans démasquer le prénom (décision 254) | P2-878 | fusionnée |
-| P2-930 | code | Une commune écrite exactement (« Lure ») n’est plus calculée sur une autre (« Luré ») : le risque affiché peut être sous-estimé (décision 255) | — | à faire |
+| P2-930 | code | Une commune écrite exactement (« Lure ») n’est plus calculée sur une autre (« Luré ») : le risque affiché peut être sous-estimé (décision 255) | — | PR ouverte |
 | P2-931 | code | Démo : l’explication et le panneau disent la même chose des généralisations possibles (décision 255) | P2-930 | à faire |
 | P2-932 | mesure | Où passe le temps du contrôle de fin de tâche (suite de tests, garde de couverture) ; rien n’est corrigé (décision 255) | — | à faire |
 | P2-933 | doc | `LIMITES.md` : masquages à tort acceptés par la décision 255, e-mail dicté au point perdu (décision 255) | — | PR ouverte |
