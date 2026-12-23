@@ -378,6 +378,43 @@ abstract final class Ecluse {
     ReferenceDate? dateDeReference,
     _BudgetDictes? budget,
   ]) async {
+    // P2-1035 : un nom à « Œ » relu (P2-973), ou appris ainsi par le dossier,
+    // pouvait se poser dans une adresse et la rogner (« 8 rue » en clair). La
+    // relecture est additive sur le RÉSULTAT FINAL : la lecture sans elle reste
+    // intacte, seuls les caractères qu'elle laisse en clair sont ajoutés.
+    final temoin = TemoinOe();
+    final tete = await avecTemoinOe(
+        temoin,
+        () => _detecterSelonTableau(text, etat, detectors, supplementaires,
+            formesVerbales, dateDeReference, budget));
+    if (!temoin.appliquee &&
+        !(etat.patronymes.any(_porteOe) && _oeEcrit.hasMatch(text))) {
+      return tete;
+    }
+    final avant = await sansRelectureOe(() => _detecterSelonTableau(text, etat,
+        detectors, supplementaires, formesVerbales, dateDeReference));
+    return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
+  }
+
+  static bool _porteOe(String nom) => nom.contains('œ') || nom.contains('Œ');
+
+  /// Un nom à « Œ » peut aussi se reprendre écrit « Oe ».
+  static final RegExp _oeEcrit = RegExp('[Œœ]|[Oo][Ee]');
+
+  /// [patronymes] appris par le dossier, tels que la lecture courante les voit :
+  /// sans la relecture « Œ », les noms à « Œ » n'ont pas été appris.
+  static Iterable<String> _appris(Set<String> patronymes) =>
+      relectureOeEteinte ? patronymes.where((p) => !_porteOe(p)) : patronymes;
+
+  static Future<List<DetectedEntity>> _detecterSelonTableau(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
     // P2-1011 : la lecture d'un tableau sans recoller ses lignes est additive
     // sur le RÉSULTAT FINAL, comme l'adresse coupée ci-dessous.
     final temoin = _TemoinTableau();
@@ -521,7 +558,7 @@ abstract final class Ecluse {
         text,
         avecMetiers,
         MetierPatronymeDetector.mentions(vue, {
-          for (final p in etat.patronymes)
+          for (final p in _appris(etat.patronymes))
             if (p.startsWith(_marqueMetier)) p.substring(1),
           for (final lu in MetierPatronymeDetector.lecturesApprenables(vue))
             ...MetierPatronymeDetector.nomsDe(lu),
@@ -735,7 +772,7 @@ abstract final class Ecluse {
     // P2-985 : les noms lus derrière un métier n'amorcent pas ces détecteurs
     // (voir `_marqueMetier`).
     final patronymes = {
-      for (final p in etat.patronymes)
+      for (final p in _appris(etat.patronymes))
         if (!p.startsWith(_marqueMetier)) p,
     };
     // P2-845 : un nom sous un en-tête « Nom » établit son patronyme pour les

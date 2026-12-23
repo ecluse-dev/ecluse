@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:ecluse_core/ecluse_core.dart';
@@ -25,6 +26,29 @@ import 'prenom_insee_detector.dart';
 import 'tableau_csv.dart';
 import 'verbes_conjugues.dart';
 import '../prolongation_particule.dart';
+
+/// Clé de zone : la relecture « Œ » → « É » (P2-973) est éteinte dans cette
+/// zone (lecture « sans ma règle »).
+final Object _cleSansOe = Object();
+
+/// Clé de zone du témoin de la relecture « Œ ».
+final Object _cleTemoinOe = Object();
+
+/// Témoin : mis à vrai quand la relecture « Œ » a ajouté au moins un nom.
+class TemoinOe {
+  bool appliquee = false;
+}
+
+/// Vrai dans une lecture qui ne relit pas les noms à « Œ » (P2-1035).
+bool get relectureOeEteinte => Zone.current[_cleSansOe] == true;
+
+/// [lecture], en notant dans [temoin] si la relecture « Œ » a ajouté un nom.
+Future<T> avecTemoinOe<T>(TemoinOe temoin, Future<T> Function() lecture) =>
+    runZoned(lecture, zoneValues: {_cleTemoinOe: temoin});
+
+/// [lecture] sans la relecture « Œ ».
+Future<T> sansRelectureOe<T>(Future<T> Function() lecture) =>
+    runZoned(lecture, zoneValues: {_cleSansOe: true});
 
 /// Détecteur heuristique de noms de personnes — **v0 de démonstration**.
 ///
@@ -1951,7 +1975,9 @@ final class NameDetector implements EntityDetector {
   @override
   List<DetectedEntity> detect(String text) {
     final lus = _detectSansOe(text);
-    if (!text.contains('œ') && !text.contains('Œ')) return lus;
+    if (relectureOeEteinte || (!text.contains('œ') && !text.contains('Œ'))) {
+      return lus;
+    }
     // Les patronymes connus du dossier doivent être relus sous la même forme.
     final relu = NameDetector(
         knownSurnames: {for (final nom in knownSurnames) _sansOe(nom)});
@@ -2000,6 +2026,7 @@ final class NameDetector implements EntityDetector {
       }
     }
     if (ajouts.isEmpty) return lus;
+    (Zone.current[_cleTemoinOe] as TemoinOe?)?.appliquee = true;
     return [...lus, ...ajouts]..sort((a, b) => a.start - b.start);
   }
 
