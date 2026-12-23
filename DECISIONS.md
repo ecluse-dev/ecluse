@@ -2928,3 +2928,17 @@ restent révisables par le mainteneur.
     2. **P2-977** : quatre lectures ajoutées en deux jours pour le même défaut du téléphone. P2-991 demande une règle générale avant une cinquième.
     3. **P2-978**, coût accepté : « DE » masqué avec le nom dans 18 documents de la garde (P2-992).
     4. **P2-971** tenue en partie : une voie à « œ » collée à un nom ou à un établissement reste lue comme avant.
+
+268. **23 décembre, 14 h 40 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-988 (#1522), P2-982 (#1523), et le test de P2-974 (#1525). Aucun fichier de `packages/*/lib/` modifié.
+    1. **Sur-masquage, indicateur de suivi (demande du mainteneur).** Nombre de mots ordinaires masqués à tort sur le corpus de travail de P2-981, toujours donné avec les mots de noms laissés en clair. Rejoué sur les versions du 30 novembre au 23 décembre : 62 → 63 mots sur 6 570, et 89 → 33 mots de noms sur 467. P2-989 et P2-990 visent 55 de ces 63 mots : elles passent devant. P2-995 élargit la mesure à des documents entiers.
+    2. **P2-988** : 113 noms sur 383 en clair sur un corpus écrit à l'aveugle, sans civilité. Deux règles simulées ferment beaucoup pour peu, mais leur coût n'est pas mesuré sur des pièges : P2-993 d'abord, aucun code avant. Les limites non écrites le seront (P2-994).
+    3. **P2-982** : lecture notée, choix D1 à D4 acceptés tels que recommandés. Aucune tâche de code tant qu'un besoin réel de présentations n'est pas constaté (D5).
+    4. **P2-974 abandonnée** : la règle demandée ramenait 23 adresses à tort à 4 sur 5 000 documents, mais laissait en clair 185 adresses de plus. La limite est gardée et verrouillée par un test.
+
+269. **23 décembre, 15 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-986 (#1527), P2-987 (#1528), P2-976 (#1529).
+    1. **P2-976** : les noms oubliés derrière « Prof. », « Dr », « M. », « Mme » sont relus par réunion de deux lectures. Contrôle du pilote (graine 269) : 25 000 textes et 12 000 dossiers contre `main`, et 12 000 dossiers contre `a596cfe`, aucun nom démasqué ; restent en clair contre `a596cfe` des titres, des salutations et une dizaine de nombres courts isolés. Garde de couverture : 0 document moins masqué, 0 plus masqué, 501 470 identiques.
+    2. **Indicateur de sur-masquage** : 63 mots sur 6 570, et 33 mots de noms en clair sur 467, inchangés.
+    3. **Coût de P2-976** : un texte plein de titres est lu jusqu'à trois fois ; durée environ doublée sur ce cas, croissance toujours proportionnelle à la taille. P2-998 mesure l'ensemble des lectures ajoutées.
+    4. **P2-987** : le fichier des noms de l'Insee n'est pas attribué dans `NOTICE`. P2-996 le corrige sans attendre la publication ; le texte reste à relire par le mainteneur.
+    5. **Banc d'essai du mainteneur sur un corpus tiers** (180 documents publics en français, jamais vus par les détecteurs) : personnes entièrement masquées 152 sur 276, moins bien que le meilleur des autres outils essayés (213), avec bien moins de sur-masquage (0,8 % des caractères contre 2,4 % à 7,1 %). Les corpus du projet ne montraient pas ces trous. Le pilote a reproduit les défauts sur des phrases inventées et en a trouvé un plus grave que dit : l'initiale centrale laisse le patronyme en clair **même derrière une civilité**. P2-999 à P2-1005, les noms d'abord.
+    6. **Reste au mainteneur** : secrets libres, carte bancaire, BIC, et l'ajout d'autres outils au comparatif (dépendances nouvelles). Rien n'est lancé là-dessus.
