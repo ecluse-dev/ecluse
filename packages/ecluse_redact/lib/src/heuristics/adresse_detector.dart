@@ -280,6 +280,126 @@ final class AdresseDetector implements EntityDetector {
 
   static final RegExp _codePostalCommuneOnly = RegExp(_codePostalCommune);
 
+  /// Adjectifs qui précèdent un type de voie (P2-925) : « 18 Grande Rue », « 4
+  /// petite rue » restaient en clair, le numéro devant toucher le type.
+  static const _adjectifsDeVoie = [
+    'grande', 'grand', 'petite', 'petit', 'vieille', 'vieux', 'vieil', //
+    'ancienne', 'ancien', 'haute', 'haut', 'basse', 'bas', 'neuve', 'neuf',
+    'nouvelle', 'nouveau',
+  ];
+
+  /// Types de voie qui ont un autre sens courant derrière un adjectif (« 1
+  /// nouvelle place en ESAT », « un petit passage à 8 h », « 3 nouveau cours »).
+  static const _voiesAAutreSens = ['place', 'passage', 'cours'];
+
+  /// Numéro, adjectif, type de voie. Blanc, trait d'union ou apostrophe entre
+  /// les deux derniers (« Grand-Rue », « Grand'Rue »). Un type de
+  /// [_voiesAAutreSens] écrit en minuscules et séparé par un blanc n'est pris que
+  /// devant une ponctuation, une fin de ligne, un chiffre ou un nom à majuscule :
+  /// « 18 grande place depuis mai » reste donc lisible.
+  static final String _numeroAdjectifVoie = () {
+    String majuscule(String t) => '${t[0].toUpperCase()}${_ci(t.substring(1))}';
+    final surs = [
+      for (final t in _voiesSansCodePostal)
+        if (!_voiesAAutreSens.contains(t)) _ci(t),
+    ].join('|');
+    final capitalises = _voiesAAutreSens.map(majuscule).join('|');
+    final tous = _voiesSansCodePostal.map(_ci).join('|');
+    final minuscules = _voiesAAutreSens.map(_ci).join('|');
+    const fin = '(?![\\wÀ-ÿ])';
+    return '(?<![\\wÀ-ÿ])$_numero$_h*(?:,$_h*)?'
+        '(?:${_adjectifsDeVoie.map(_ci).join('|')})'
+        "(?:[-'’](?:$tous)$fin"
+        '|$_h+(?:(?:$surs|$capitalises)$fin'
+        '|(?:$minuscules)$fin'
+        '(?=$_h*(?:[,.;:!?)\\n\\r]|\$|[0-9]|'
+        "(?:(?:de[ \\t]+(?:la[ \\t]+)?|du[ \\t]+|des[ \\t]+|d['’])?)[A-ZÀ-ÖØ-Þ]))))";
+  }();
+
+  /// [_numeroAdjectifVoie] suivi d'un code postal et de sa commune : le
+  /// contexte suffit, le nom de voie peut être en minuscules.
+  static final RegExp _patternAdjectifCp = RegExp(
+    '$_numeroAdjectifVoie(?:$_h+$_nomVoie)??'
+    '$_voieVersCpCommune'
+    '$_codePostalCommune',
+  );
+
+  /// Le même sans code postal. La suite du nom n'est prise que derrière une
+  /// particule (« Grande Rue de la Gare ») : sans elle, le mot qui suit est
+  /// souvent une personne (« 79 Grande Rue M. Untel »), laissée à son détecteur.
+  static final RegExp _patternAdjectif = () {
+    // [_particuleVoie], capitales admises (« GRANDE RUE DE LA GARE »).
+    final particule = '(?:(?:'
+        '${[
+      'de', 'du', 'des', 'la', 'le', 'les', 'aux', 'sur', 'en', //
+    ].map(_ci).join('|')}'
+        ")[ \\t]+|[dDlL]['’])";
+    const mot = '(?!(?:M|Mr|Mme|Mlle|Dr|Pr)\\b)$_motVoie';
+    return RegExp('$_numeroAdjectifVoie'
+        '(?:$_h+(?:$particule)+$mot(?:[ \\t-]+(?:$particule)*$mot){0,2})?');
+  }();
+
+  /// Ajoute à [results] les voies à adjectif (P2-925). Passe à part, **après**
+  /// toutes les autres : une voie déjà reconnue n'est jamais écartée ni
+  /// raccourcie ; deux empans qui se chevauchent n'en font plus qu'un, leur
+  /// union.
+  void _ajouteVoiesAAdjectif(
+      String text, List<DetectedEntity> results, bool capitales) {
+    DetectedEntity adresse(int start, int end, double confiance) =>
+        DetectedEntity(
+          type: EntityType.adresse,
+          start: start,
+          end: end,
+          value: text.substring(start, end),
+          confidence: confiance,
+        );
+    final ajouts = <DetectedEntity>[];
+    for (final match in _patternAdjectifCp.allMatches(text)) {
+      if (_looksLikeUnit(match)) continue;
+      if (!_communeStartsWithUppercase(match)) continue;
+      final exact = _nomExact(text, match, capitales, seul: false);
+      final neutre = capitales && _communeNeutre(match);
+      if (neutre && exact == null) continue;
+      ajouts.add(
+          adresse(match.start, _finRetenue(text, match, exact, neutre), 0.7));
+    }
+    for (final m in _patternAdjectif.allMatches(text)) {
+      ajouts.add(adresse(m.start, m.end, 0.55));
+    }
+    if (ajouts.isEmpty) return;
+
+    final tous = [...results, ...ajouts]..sort((a, b) => a.start - b.start);
+    final nouveaux = Set<DetectedEntity>.identity()..addAll(ajouts);
+    results.clear();
+    var i = 0;
+    while (i < tous.length) {
+      var j = i + 1;
+      var fin = tous[i].end;
+      while (j < tous.length && tous[j].start < fin) {
+        if (tous[j].end > fin) fin = tous[j].end;
+        j++;
+      }
+      final groupe = tous.sublist(i, j);
+      final anciens = [
+        for (final e in groupe)
+          if (!nouveaux.contains(e)) e
+      ];
+      final debut = tous[i].start;
+      // Rien de neuf, ou une adresse déjà reconnue couvre tout : inchangé.
+      if (anciens.length == groupe.length ||
+          anciens.any((e) => e.start == debut && e.end == fin)) {
+        results.addAll(anciens);
+      } else {
+        var confiance = 0.0;
+        for (final e in groupe) {
+          if (e.confidence > confiance) confiance = e.confidence;
+        }
+        results.add(adresse(debut, fin, confiance));
+      }
+      i = j;
+    }
+  }
+
   /// Types de voie reconnus **sans code postal** (P2-56) : en toutes lettres
   /// ou abréviations d'au moins deux lettres sans autre sens courant. « r »,
   /// « pl », « ch », « all », « sq », « crs », « imp » en sont exclus : après un
@@ -1459,6 +1579,8 @@ final class AdresseDetector implements EntityDetector {
       results.add(_codePostalSeul(text, cp));
       claimed.add(_Range(cp, cp + 5));
     }
+
+    _ajouteVoiesAAdjectif(text, results, capitales);
 
     // Arrondissement de Paris, Lyon ou Marseille (P2-277) : « 69003 Lyon 3e ».
     for (var i = 0; i < results.length; i++) {
