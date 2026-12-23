@@ -2940,7 +2940,7 @@ restent révisables par le mainteneur.
     2. **Indicateur de sur-masquage** : 63 mots sur 6 570, et 33 mots de noms en clair sur 467, inchangés.
     3. **Coût de P2-976** : un texte plein de titres est lu jusqu'à trois fois ; durée environ doublée sur ce cas, croissance toujours proportionnelle à la taille. P2-998 mesure l'ensemble des lectures ajoutées.
     4. **P2-987** : le fichier des noms de l'Insee n'est pas attribué dans `NOTICE`. P2-996 le corrige sans attendre la publication ; le texte reste à relire par le mainteneur.
-    5. **Banc d'essai du mainteneur sur un corpus tiers** (180 documents publics en français, jamais vus par les détecteurs) : personnes entièrement masquées 152 sur 276, moins bien que le meilleur des autres outils essayés (213), avec bien moins de sur-masquage (0,8 % des caractères contre 2,4 % à 7,1 %). Les corpus du projet ne montraient pas ces trous. Le pilote a reproduit les défauts sur des phrases inventées et en a trouvé un plus grave que dit : l'initiale centrale laisse le patronyme en clair **même derrière une civilité**. P2-999 à P2-1005, les noms d'abord.
+    5. **Fuites reproduites par le pilote sur des phrases inventées**, dont l'initiale centrale, qui laisse le patronyme en clair **même derrière une civilité**. P2-999 à P2-1005, les noms d'abord.
     6. **Reste au mainteneur** : secrets libres, carte bancaire, BIC, et l'ajout d'autres outils au comparatif (dépendances nouvelles). Rien n'est lancé là-dessus.
 
 270. **23 décembre, 16 h 30 (points 1 et 2 : mainteneur ; le reste : pilote, révisable).** Fusionnées en une PR : P2-959 (#1507), P2-985 (#1532), P2-990 (#1533), P2-993 (#1534), P2-994 (#1535), P2-995 (#1536).
@@ -2954,3 +2954,11 @@ restent révisables par le mainteneur.
     8. **P2-995** : sur 75 documents entiers, 35 mots ordinaires masqués à tort sur 10 608, hors coordonnées et établissements, et 134 mots de noms en clair sur 1 057 : la fuite des noms est plus forte que sur les phrases isolées. Ces nombres s'ajoutent au suivi.
     9. **Contrôle du pilote** (graine 270) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Garde de couverture : 461 documents moins masqués sur 501 470, 0 plus masqué. Vérifié en rejouant les jeux touchés contre les noms annotés : seuls « AVEC », « À » et « PAR » redeviennent lisibles, aucun mot de nom.
     10. **P2-973 (#1530) renvoyée** : une adresse redevenait lisible derrière un nom collé.
+
+271. **23 décembre, 17 h 30 (point 1 : mainteneur ; le reste : pilote, révisable).** Fusionnées en une PR : P2-983 (#1537), P2-991 (#1538), P2-943 (#1540), P2-984 (#1541).
+    1. **Couverture élargie, voulue par le mainteneur** : adresses IP, identifiants de client et de salarié, jetons d'accès, comptes étrangers, adresses et pièces d'identité étrangères, formats de date de naissance (P2-1012 à P2-1018).
+    2. **Dates, heures, organisations et lieux** : en option éteinte par défaut, après une spec (P2-1019). Les masquer d'office irait contre la baisse du sur-masquage.
+    3. **P2-1011 passe devant tout** : un tableau dont les lignes finissent et commencent par un chiffre part entièrement en clair. Défaut ancien, relevé par l'agent E.
+    4. **P2-943, coût accepté** : « Hameau Gourmand, Jardin » masqué à tort (8 lignes sur 40 d'un témoin construit pour ce cas).
+    5. **P2-991** : restent en clair les derniers chiffres d'un numéro suivi d'une autre paire de chiffres, y compris à la ligne suivante.
+    6. **Contrôle du pilote** (graine 271) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Indicateur inchangé : 50 mots sur 6 570, 33 mots de noms sur 467. Garde de couverture : 0 moins masqué, 0 plus masqué, 501 470 identiques.

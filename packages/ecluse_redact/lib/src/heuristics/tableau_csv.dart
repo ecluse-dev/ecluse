@@ -234,7 +234,7 @@ final Object _cleTemoinPersonnes = Object();
 
 /// Témoin : mis à vrai quand une cellule de [_colonnesDePersonnes] a été lue,
 /// ou quand un guillemet seul a fait lire une ligne que la lecture stricte
-/// abandonnait en silence (P2-969).
+/// abandonnait en silence (P2-969), en-tête compris (P2-984).
 class TemoinPersonnes {
   bool appliquee = false;
 }
@@ -245,8 +245,8 @@ Future<T> avecTemoinPersonnes<T>(
     runZoned(corps, zoneValues: {_cleTemoinPersonnes: t});
 
 /// Exécute [corps] sans lire les colonnes de personnes (lecture d'avant
-/// P2-919), ni les lignes que seul [_cellulesDeDonnees] fait lire sans refus
-/// antérieur (P2-969). Une cellule nouvellement lue découpait un empan qui débordait sur
+/// P2-919), ni les lignes que seuls [_cellulesDeDonnees] (P2-969) ou
+/// [_cellulesDEntete] (P2-984) font lire sans refus antérieur. Une cellule nouvellement lue découpait un empan qui débordait sur
 /// la cellule voisine, et ce débordement redevenait lisible : la façade unit
 /// les deux lectures, qui ne peuvent alors qu'ajouter.
 Future<T> sansColonnesDePersonnes<T>(Future<T> Function() corps) =>
@@ -523,6 +523,27 @@ List<CelluleNom> _cellulesDeColonnes(
   return sortie;
 }
 
+/// Cellules d'une ligne d'en-tête, et vrai si un guillemet seul y a été lu
+/// comme un caractère ordinaire (P2-984, même lecture que les cellules de
+/// données, [_cellules]). Un guillemet seul (« Taille (") », « Nom " »)
+/// faisait ignorer tout le tableau, sans refus : les noms partaient en clair.
+/// La lecture souple n'est retenue que si elle sépare **plus** de colonnes que
+/// la stricte, ou si la stricte reste ouverte. Elle est signalée au témoin, et
+/// la façade l'unit à la lecture sans elle : rien n'est moins masqué.
+(List<CelluleNom>?, bool) _cellulesDEntete(
+    String text, int debut, int fin, String sep, String brute) {
+  final strictes = _cellules(text, debut, fin, sep);
+  if (!brute.contains('"') || Zone.current[_cleSansPersonnes] == true) {
+    return (strictes, false);
+  }
+  final souples = _cellules(text, debut, fin, sep, seulsLitteraux: true);
+  if (souples == null ||
+      (strictes != null && souples.length <= strictes.length)) {
+    return (strictes, false);
+  }
+  return (souples, true);
+}
+
 /// Reconnaît un en-tête : au moins 2 champs courts dont un nom de colonne de
 /// personne. Renvoie le séparateur, les index des colonnes de noms et le
 /// nombre de colonnes.
@@ -537,7 +558,8 @@ List<CelluleNom> _cellulesDeColonnes(
     final brute = text.substring(ligne.start, ligne.end);
     if (!sep.split('').any(brute.contains)) continue;
     if (refuse != null && refuse(brute, sep)) continue;
-    final cells = _cellules(text, ligne.start, ligne.end, sep);
+    final (cells, souple) =
+        _cellulesDEntete(text, ligne.start, ligne.end, sep, brute);
     if (cells == null || cells.length < 2) continue;
     final colonnes = <int>[];
     var courts = true;
@@ -548,7 +570,11 @@ List<CelluleNom> _cellulesDeColonnes(
         colonnes.add(k);
       }
     }
-    if (courts && colonnes.isNotEmpty) return (sep, colonnes, cells.length);
+    if (courts && colonnes.isNotEmpty) {
+      final temoin = Zone.current[_cleTemoinPersonnes];
+      if (souple && temoin is TemoinPersonnes) temoin.appliquee = true;
+      return (sep, colonnes, cells.length);
+    }
   }
   return null;
 }
