@@ -2004,7 +2004,7 @@ final class NameDetector implements EntityDetector {
   /// de ligne, un verbe de personne ou un repère de temps. Devant tout autre
   /// mot, ou devant « : », c'est le début d'une phrase ou d'une rubrique.
   static final RegExp _suiteDUnPatronyme = RegExp(
-    '$_h*(?:\$|[,;.!?)\\r\\n])|$_h+(?:a|est|était|avait|sera|vient|rappelle|'
+    '$_h*(?:\$|[,;.!?()\\r\\n])|$_h+et$_h+(?=[A-ZÀ-Þ])|$_h+(?:a|est|était|avait|sera|vient|rappelle|'
     'appelle|demande|téléphone|viendra|passera|souhaite|depuis|hier|demain|'
     'aujourd[\'’]hui|ce$_h+(?:matin|soir)|cet$_h+après-midi|de$_h+retour|'
     'à$_h+\\d{1,2}$_h*h)(?![\\wÀ-ÿ])',
