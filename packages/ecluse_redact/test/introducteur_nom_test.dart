@@ -59,6 +59,9 @@ void main() {
       ('Représenté par Monsieur le Maire.', 'Maire'),
       ('Représentée par Cabinet Juridique.', 'Juridique'),
       ('Représenté par CCAS.', 'CCAS'),
+      // Devant l'initiale, un mot qui n'est pas un prénom.
+      ('À l\'attention de Désenfumage B. Nord.', 'Désenfumage'),
+      ('Signé : Balnéothérapie C. Matin', 'Balnéothérapie'),
       // Hors des six introducteurs, rien ne change.
       ('Voir Salle B. Étage.', 'Étage'),
       ('Signé à Dole le 3 mai.', 'Dole'),

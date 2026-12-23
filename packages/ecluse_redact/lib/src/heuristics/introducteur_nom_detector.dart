@@ -1,17 +1,20 @@
 import 'package:ecluse_core/ecluse_core.dart';
+import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
 import 'mots_neutres.dart';
+import 'prenom_insee_detector.dart';
 
 /// Nom inconnu derrière un introducteur fort (P2-1027, mesure
 /// `agent/specs/P2-1003.md`) : « Je soussigné, Charlie T. Ward » sortait en
 /// clair, aucun de ses mots n'étant dans une liste.
 ///
-/// Deux règles seulement. Derrière six tournures, la forme « [Mot] I. Mot » ;
+/// Deux règles seulement. Derrière six tournures, la forme « [Prénom] I. Nom » ;
 /// derrière « représenté(e) par », qui n'attend qu'une partie, un à trois mots à
 /// majuscule. Aucun article n'est sauté : le français place là des fonctions et
 /// des services (« la Direction », « l'UDAF »). La forme à initiale désigne
-/// aussi des lieux et des lots (« Bâtiment C. Accueil ») : les mots d'une liste
-/// fermée les écartent, elle n'est pas complète.
+/// aussi des lieux et des lots (« Bâtiment C. Accueil ») : devant l'initiale,
+/// seul un prénom de l'INSEE est accepté (sauf derrière « représenté(e) par »).
+/// Un prénom absent de ce fichier laisse donc le nom en clair, comme avant.
 ///
 /// Règle qui n'AJOUTE que des entités. La confiance 0.6 fait que le dossier
 /// n'apprend aucun patronyme de ce seul indice.
@@ -49,6 +52,12 @@ final class IntroducteurNomDetector implements EntityDetector {
   );
 
   static final RegExp _blancs = RegExp('$_h+');
+
+  static final PrenomInseeDetector _prenoms =
+      PrenomInseeDetector(PrenomsInsee.integre());
+
+  static bool _estPrenom(String mot) =>
+      mot.split('-').any((m) => _prenoms.estPrenom(normName(m)));
 
   /// Civilités, titres, déterminants, lieux, lots, services et organismes,
   /// en minuscules. Un de ces mots dans le groupe l'écarte en entier.
@@ -98,7 +107,9 @@ final class IntroducteurNomDetector implements EntityDetector {
       final represente = intro.group(1) != null;
       var m = _aInitiale.matchAsPrefix(text, intro.end);
       if (m != null) {
-        if ([m.group(1), m.group(2)].whereType<String>().any(_ecarte)) {
+        final devant = m.group(1);
+        if ([devant, m.group(2)].whereType<String>().any(_ecarte) ||
+            (!represente && devant != null && !_estPrenom(devant))) {
           continue;
         }
       } else {
