@@ -2115,6 +2115,34 @@ final class NameDetector implements EntityDetector {
       String text, List<DetectedEntity> base) {
     final ajouts = <DetectedEntity>[];
     final appris = <String>{};
+    // Positions couvertes, remplies une fois : le coût reste linéaire.
+    // `nomDe[p]` : entité de nom de [base] qui couvre p (-1 sinon).
+    final nomDe = Int32List(text.length)..fillRange(0, text.length, -1);
+    final pris = Uint8List(text.length);
+    for (var i = 0; i < base.length; i++) {
+      pris.fillRange(base[i].start, base[i].end, 1);
+      if (base[i].type == EntityType.nom) {
+        nomDe.fillRange(base[i].start, base[i].end, i);
+      }
+    }
+    bool libre(int debut, int fin) {
+      for (var p = debut; p < fin; p++) {
+        if (pris[p] != 0) return false;
+      }
+      return true;
+    }
+
+    void ajoute(int debut, int fin, double confiance) {
+      pris.fillRange(debut, fin, 1);
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: confiance,
+      ));
+    }
+
     for (final chaine in _chaineDInitiales.allMatches(text)) {
       // « A » ou « Y » sans point : une initiale seulement devant un mot en
       // casse de titre (« MARIE A REFUSÉ » est un verbe).
@@ -2136,19 +2164,15 @@ final class NameDetector implements EntityDetector {
         continue;
       }
       final civilite = _civility.matchAsPrefix('$avant Xx', 0) != null;
+      final couvrant = nomDe[debutAvant];
       if (!civilite &&
           !_estPrenomDeCellule(avant) &&
-          !base.any((e) =>
-              e.type == EntityType.nom &&
-              e.start <= debutAvant &&
-              debutAvant + avant.length <= e.end)) {
+          !(couvrant >= 0 && debutAvant + avant.length <= base[couvrant].end)) {
         continue;
       }
       final sousCivilite = civilite ||
-          base.any((e) =>
-              e.start <= debutAvant &&
-              debutAvant < e.end &&
-              _civility.matchAsPrefix(text, e.start) != null);
+          couvrant >= 0 &&
+              _civility.matchAsPrefix(text, base[couvrant].start) != null;
       if (chaine.group(0)!.contains('\t')) continue;
       var curseur = chaine.end;
       final ajoutesAvant = ajouts.length;
@@ -2172,16 +2196,8 @@ final class NameDetector implements EntityDetector {
           break;
         }
         capitales = enCapitales;
-        final libre = !base.any((e) => e.start < m.end && e.end > m.start) &&
-            !ajouts.any((e) => e.start < m.end && e.end > m.start);
-        if (libre) {
-          ajouts.add(DetectedEntity(
-            type: EntityType.nom,
-            start: m.start,
-            end: m.end,
-            value: text.substring(m.start, m.end),
-            confidence: 0.9,
-          ));
+        if (libre(m.start, m.end)) {
+          ajoute(m.start, m.end, 0.9);
           appris.add(mot.toLowerCase());
         }
         final espace = _blancDansNom.matchAsPrefix(text, m.end);
@@ -2192,15 +2208,8 @@ final class NameDetector implements EntityDetector {
       final finAvant = debutAvant + avant.length;
       if (ajouts.length > ajoutesAvant &&
           !civilite &&
-          !base.any((e) => e.start < finAvant && e.end > debutAvant) &&
-          !ajouts.any((e) => e.start < finAvant && e.end > debutAvant)) {
-        ajouts.add(DetectedEntity(
-          type: EntityType.nom,
-          start: debutAvant,
-          end: finAvant,
-          value: avant,
-          confidence: 0.5,
-        ));
+          libre(debutAvant, finAvant)) {
+        ajoute(debutAvant, finAvant, 0.5);
       }
     }
     if (ajouts.isEmpty) return (base, appris);
