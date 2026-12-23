@@ -127,6 +127,112 @@ bool _prosePresDeLArobase(String mot) {
       _motCourantDeCellule(bas);
 }
 
+/// Partie locale d'un mot, ou déjà ponctuée par la transcription
+/// (« marie.durand », « O’Brinaquin »).
+const String _localePonctuee = "$_motDicte(?:[.'’]$_motDicte){0,4}";
+
+/// La même, avec au moins un point ou une apostrophe.
+const String _localeAvecSigne = "$_motDicte(?:[.'’]$_motDicte){1,4}";
+
+/// Fin d'adresse : extension de la liste fermée.
+const String _extensionDictee = '(?:fr|com|org|net|eu)$_finDeMotDicte';
+
+/// Domaine dont le point de l'extension est écrit, dicté ou perdu.
+const String _domaineTermine =
+    '$_motDicte(?:(?:\\.|$_pointDicte)$_motDicte){0,3}?'
+    '(?:\\.|$_pointDicte|$_blancsDictes)$_extensionDictee';
+
+const String _debutPonctue = "(?<![\\p{L}\\p{M}\\p{N}._'’-])";
+
+/// Ce qui précède une adresse qu'on donne : « écrivez à », « le mail »,
+/// « c'est », un deux-points.
+const String _apresAnnonce =
+    '(?<=(?:(?<![\\p{L}\\p{M}])(?:à|mail|email|e-mail|mél|courriel|adresse|'
+    'est|voici|donné|donne)|:)$_blancsDictes)';
+
+/// Partie locale ponctuée (P2-970) : « marie.durand arobase example fr »,
+/// « O’Brinaquin arobase example point fr ». Expression à part.
+final RegExp _emailLocalePonctuee = RegExp(
+    '$_debutPonctue($_localeAvecSigne)$_arobaseDictee$_domaineTermine',
+    caseSensitive: false,
+    unicode: true);
+
+/// Point écrit dans le domaine (« zanmin arobase example.fr ») : la partie
+/// locale d'un mot suffit, comme pour le point dicté.
+final RegExp _emailDomaineEcrit = RegExp(
+    '$_debutPonctue($_motDicte)$_arobaseDictee'
+    '$_motDicte(?:\\.$_motDicte){0,3}?\\.$_extensionDictee',
+    caseSensitive: false,
+    unicode: true);
+
+/// Tous les points perdus, partie locale d'un mot (« le mail zanmin arobase
+/// example fr ») : sans annonce, « dictez arobase orange fr » serait pris.
+final RegExp _emailSansAucunPoint = RegExp(
+    '$_apresAnnonce$_debutPonctue($_motDicte)$_arobaseDictee'
+    '$_motDicte$_blancsDictes$_extensionDictee',
+    caseSensitive: false,
+    unicode: true);
+
+/// Point perdu dans la partie locale (P2-970) : « écrivez à zélvina durand
+/// arobase example point fr ». Le mot qui précède n'est pris qu'entre une
+/// annonce et la partie locale : sans cette borne, « le service » ou
+/// « Secrétariat » devant une adresse étaient masqués une fois sur deux.
+final RegExp _emailDeuxMots = RegExp(
+    '$_apresAnnonce$_debutPonctue($_motDicte)$_blancsDictes($_localePonctuee)'
+    '$_arobaseDictee$_domaineTermine',
+    caseSensitive: false,
+    unicode: true);
+
+/// Vrai pour un prénom de la table des prénoms, qui attend des capitales sans
+/// accents.
+bool _estPrenomDicte(String mot) {
+  const avec = 'ÀÂÄÉÈÊËÎÏÔÖÙÛÜŸÇ';
+  const sans = 'AAAEEEEIIOOUUUYC';
+  return Ecluse._lecteurDePaires.estPrenom([
+    for (final c in mot.toUpperCase().split(''))
+      avec.contains(c) ? sans[avec.indexOf(c)] : c,
+  ].join());
+}
+
+/// Mots qui annoncent une adresse sans en faire partie.
+const Set<String> _motsQuiAnnoncent = {
+  'mail', 'mails', 'email', 'mél', 'mel', 'courriel', 'courriels', 'adresse', //
+  'adresses', 'contact', 'contacts', 'identifiant', 'compte', 'destinataire',
+  'expéditeur', 'copie', 'envoi', 'boîte', 'messagerie', 'voici', 'voilà',
+  'merci', 'bonjour', 'bonsoir', 'chez', 'au', 'aux', 'vers', 'pour', 'son',
+  'sa', 'ses', 'mon', 'ma', 'mes', 'ton', 'ta', 'tes', 'notre', 'votre',
+  'leur', 'ce', 'cette', 'pro', 'perso', 'personnel', 'professionnel',
+  'nouveau', 'nouvelle', 'suivant', 'suivante', 'donc', 'alors', 'aussi',
+  'soit', 'là', 'ci', 'ancien', 'ancienne', 'actuel', 'actuelle', 'principal',
+  'secondaire', 'direct', 'directe', 'toujours', 'bien', 'comme', 'sous',
+  'dans', 'ne', 'pas', 'non', 'oui', 'si', 'il', 'elle', 'on', 'je', 'tu',
+  'nous', 'vous', 'ils', 'elles', 'y', 'qui', 'dont', 'où', 'quand', 'les',
+  'des', 'ces', 'tout', 'toute', 'seul', 'seule', 'même', 'autre',
+};
+
+/// Vrai quand [mot], devant la partie locale, n'est visiblement pas un prénom.
+/// Un prénom de la table échappe aux listes de prose : « marie » et « pierre »
+/// sont aussi des mots de la langue.
+bool _motQuiAnnonce(String mot) {
+  final bas = mot.toLowerCase();
+  if (_motsQuiAnnoncent.contains(bas) ||
+      _motsAutourDeLArobase.contains(bas) ||
+      NameDetector.estTitreProfessionnel(mot) ||
+      NameDetector.estCiviliteDeGenre(mot)) {
+    return true;
+  }
+  return !_estPrenomDicte(mot) && _prosePresDeLArobase(mot);
+}
+
+/// Vrai quand la partie locale est de la prose, élision comprise (« c’est
+/// arobase », « l’adresse arobase »).
+bool _localeDeProse(String locale) {
+  final elision = RegExp(r"^(?:[cdjlmnst]|qu)['’]", caseSensitive: false)
+      .firstMatch(locale);
+  return _prosePresDeLArobase(
+      elision == null ? locale : locale.substring(elision.end));
+}
+
 /// E-mails dictés de [text], aux bornes des mots d'origine. Confiance 0,7,
 /// celle des arobases déguisées d'`EmailDetector`.
 List<DetectedEntity> _emailsDictes(String text) => [
@@ -138,6 +244,15 @@ List<DetectedEntity> _emailsDictes(String text) => [
         ..._emailDomaineSansPoint.allMatches(text),
         ..._emailGraphies.allMatches(text),
         ..._emailPointPerdu.allMatches(text),
+        for (final forme in [
+          _emailLocalePonctuee,
+          _emailDomaineEcrit,
+          _emailSansAucunPoint,
+        ])
+          ...forme.allMatches(text).where((m) => !_localeDeProse(m[1]!)),
+        ..._emailDeuxMots
+            .allMatches(text)
+            .where((m) => !_motQuiAnnonce(m[1]!) && !_localeDeProse(m[2]!)),
       ])
         DetectedEntity(
           type: EntityType.email,
