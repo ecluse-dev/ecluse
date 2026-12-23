@@ -2850,3 +2850,23 @@ restent révisables par le mainteneur.
     4. **P2-929** : second verdict bloquant, pour un seul patronyme composé (« SERRES COUSINE »). Le pilote retire « cousine » de la liste et ajoute le test, au lieu de reporter la tâche.
     5. **P2-930** : la sonde a vu que « Lure » est calculée sur « Luré ». Le risque affiché peut être sous-estimé : à corriger en premier après P2-912.
     6. **Plafond de PR ouvertes** : 16 pour A, B et C aussi, demandé par le mainteneur.
+
+256. **23 décembre, 2 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-625 (#1456), P2-912 (#1455), P2-933 (#1452), P2-930 (#1460), P2-867 (#1461), P2-936 (#1453), P2-926 (#1454), P2-934 (#1457), P2-885 (#1398), P2-911 (#1415), P2-904 (#1424), P2-916 (#1458).
+    1. **Contrôle du pilote** sur les douze réunies, deux tirages de 25 000 phrases composées au hasard (graines 256 et 257, formes de ces PR ajoutées) : aucune restauration fausse ; 4 103 phrases plus masquées, 8 moins masquées. Ce qui redevient lisible est une particule ou un article (« Le », « La », « L' », « N' », « À ») devant un nom absorbé par le courriel coupé voisin ; aucun patronyme. Il remplace une nouvelle sonde pour P2-885, P2-911 et P2-904, dont les verdicts bloquants étaient antérieurs à P2-913.
+    2. **P2-625 : GLiNER2-PII, STOP en l'état** selon la décision 250 (gain de 32 % pour 50 % demandés, 128 témoins touchés sur 400). Rien n'est intégré ; la suite appartient au mainteneur.
+    3. **Masquages à tort acceptés** (principe 0) : P2-936 et P2-926 (« Ehpad La Pharmacie » a la forme de « Ehpad La Source »), P2-934, P2-904. Ils entrent dans `LIMITES.md` par P2-947.
+    4. **Tenues en partie** : P2-911 (lieu-dit, hameau et bâtiment passent à P2-943), P2-926 (« service des X » hors noms de nature reste en clair), P2-904 (coupure avant le point, P2-944).
+    5. **CI rouge de #1458** : un test de chronométrage d'un paquet que la PR ne touche pas, même famille que l'échec de `main`. P2-945 le rend déterministe.
+
+257. **23 décembre, 2 h 45 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-931 (#1463), P2-932 (#1464), P2-941 (#1459), P2-925 (#1466).
+    1. **Contrôle du pilote** à la place de la sonde pour P2-941 et P2-925, chacune seule contre `main` : 15 000 textes composés (tableaux, dates et téléphones derrière une clé, voies à adjectif, graine 257), aucune restauration fausse. P2-925 : aucun caractère démasqué, 4 279 textes plus masqués. P2-941 : 7 textes où une date à partir de 2020 redevient lisible, comme voulu, et rien d'autre.
+    2. **P2-941** est tenue en partie : une date d'avant 2020 reste masquée, elle peut être une naissance. Accepté.
+    3. **P2-925** : « 3 nouveau cours. » ou « 5 nouveau clos. » sont masqués à tort, « 18 grande place depuis mai » reste en clair. Accepté, à écrire dans `LIMITES.md` (P2-947).
+    4. **P2-919** (#1462) : premier verdict bloquant, posé par le pilote. Neuf tableaux où un nom masqué redevient lisible. Reprise.
+    5. **P2-949** passe en premier chez l'agent C : une fuite de `main`, deux chiffres d'un téléphone placé derrière un NIR.
+
+258. **23 décembre, 3 h (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-940 (#1467), P2-900 (#1470), P2-919 (#1462).
+    1. **Contrôle du pilote** à la place de la sonde pour P2-900 et P2-919, chacune seule contre `main` : 20 000 textes composés (tableaux, titres et initiales, adresses coupées, graine 258), aucune restauration fausse. P2-900 : 726 textes plus masqués ; seul le mot « Prof » redevient lisible (22 fois), comme les autres titres. P2-919 : 2 575 plus masqués, aucun caractère démasqué ; la reprise a corrigé les neuf cas de la décision 257.
+    2. **P2-919**, coûts acceptés : un mot seul sous « Agent » (« Chlore ») est masqué, et un tableau de personnes ambigu est refusé au lieu de passer en partie en clair (règle 4). P2-958 mesure ces refus.
+    3. **P2-921** (#1471) : l'agent s'est arrêté à juste titre. Reprise, l'union des deux lectures est autorisée dans `ecluse.dart`.
+    4. **P2-940** : la forme la plus grave d'e-mail dicté est la partie locale d'un seul mot, 160 / 160 en clair. Trois fiches, P2-954 à P2-956.

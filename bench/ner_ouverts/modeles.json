@@ -2,39 +2,45 @@
   "gliner2": {
     "depot": "fastino/gliner2-privacy-filter-PII-multi",
     "famille": "gliner2",
-    "revision": "",
-    "fichiers": {}
+    "revision": "bb79244e189b0b5ae62b0abe00922b5931800864",
+    "fichiers": {
+      "config.json": "164f17362bcf9d114067d3465e7374bfdd79ce6b605acb745de5a49dabb9595c",
+      "encoder_config/config.json": "f27dd63cc43a248d2566f0b6ad7a115db353676ce0561dcbca45bac766464c1a",
+      "model.safetensors": "0280f6f39f6012da50b6640bad438d9b7e763a1b0102094115d1b710c4dd79b6",
+      "tokenizer.json": "f6df10ec83bea993035b2dd7c39345a3d4fcf23421c2adb6cb4ffc1e6d1bc4b5",
+      "tokenizer_config.json": "233beed1f1095cccfc7907cde31a8d90a0c6aa4fdfaf6493f8e55fd162e81ae6"
+    }
   },
   "openai": {
     "depot": "openai/privacy-filter",
     "famille": "openai",
     "revision": "7ffa9a043d54d1be65afb281eddf0ffbe629385b",
     "fichiers": {
-      "config.json": "",
-      "model.safetensors": "",
-      "tokenizer.json": "",
-      "tokenizer_config.json": "",
-      "viterbi_calibration.json": ""
+      "config.json": "b2b26a4a4a000639ad30b0c264adbefe365bdb567fbd7bb27303b8c438375bd1",
+      "model.safetensors": "06f66b87650b988b04e218285f9fe3df6a4943416b6ffa8171f07bc56cf12a9d",
+      "tokenizer.json": "0614fe83cadab421296e664e1f48f4261fa8fef6e03e63bb75c20f38e37d07d3",
+      "tokenizer_config.json": "6c14af9ce1a284d3c3c5146b26efe4cd589c68e1dd4e9d94455606ec911ba774",
+      "viterbi_calibration.json": "bbc8611ef08a55ed72d64856cbbbb9a91db8dfa881f0a92e2afbad6e4bbc775a"
     }
   },
   "e3jsi": {
     "depot": "E3-JSI/gliner-multi-pii-domains-v1",
     "famille": "gliner",
-    "revision": "",
+    "revision": "66b7951b1e020535d2f470d4b35bc90149a1ed0d",
     "fichiers": {
-      "added_tokens.json": "",
-      "gliner_config.json": "",
-      "model.safetensors": "",
-      "special_tokens_map.json": "",
-      "spm.model": "",
-      "tokenizer.json": "",
-      "tokenizer_config.json": ""
+      "added_tokens.json": "030e747c4ca7992a3ac794c6fda9919352c88ae722e85178217cd083b450078d",
+      "gliner_config.json": "6f993a5d8c7448b878f85f414ba28643b99bba08532c9b63fb73aed24b6fc0ff",
+      "model.safetensors": "b06ac1ccb0a3ce1b4691824871c3274a008189c8dc5db212593b6a0bccd8ded9",
+      "special_tokens_map.json": "9463f61e1b109a8eb4688b829260d7c6b1e6dff04c98ff7269bb89e2b92369b9",
+      "spm.model": "13c8d666d62a7bc4ac8f040aab68e942c861f93303156cc28f5c7e885d86d6e3",
+      "tokenizer.json": "3d81efd0311d8d5900181604ebe2b6216b7f7f0dd1e209cf69a42bfbed21b97a",
+      "tokenizer_config.json": "c54f420e3ffe178e0771867911d3e00bd22fe6ae639ae28b9e552a9e7c4a5c7e"
     },
     "base": {
       "depot": "microsoft/mdeberta-v3-base",
-      "revision": "",
+      "revision": "a0484667b22365f84929a935b5e50a51f71f159d",
       "fichiers": {
-        "config.json": ""
+        "config.json": "bcffcd343dc5efa5ef2d5a58d2b405eed108f01cc45b48d0a907b333ec41801f"
       }
     }
   }

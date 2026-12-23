@@ -280,6 +280,126 @@ final class AdresseDetector implements EntityDetector {
 
   static final RegExp _codePostalCommuneOnly = RegExp(_codePostalCommune);
 
+  /// Adjectifs qui précèdent un type de voie (P2-925) : « 18 Grande Rue », « 4
+  /// petite rue » restaient en clair, le numéro devant toucher le type.
+  static const _adjectifsDeVoie = [
+    'grande', 'grand', 'petite', 'petit', 'vieille', 'vieux', 'vieil', //
+    'ancienne', 'ancien', 'haute', 'haut', 'basse', 'bas', 'neuve', 'neuf',
+    'nouvelle', 'nouveau',
+  ];
+
+  /// Types de voie qui ont un autre sens courant derrière un adjectif (« 1
+  /// nouvelle place en ESAT », « un petit passage à 8 h », « 3 nouveau cours »).
+  static const _voiesAAutreSens = ['place', 'passage', 'cours'];
+
+  /// Numéro, adjectif, type de voie. Blanc, trait d'union ou apostrophe entre
+  /// les deux derniers (« Grand-Rue », « Grand'Rue »). Un type de
+  /// [_voiesAAutreSens] écrit en minuscules et séparé par un blanc n'est pris que
+  /// devant une ponctuation, une fin de ligne, un chiffre ou un nom à majuscule :
+  /// « 18 grande place depuis mai » reste donc lisible.
+  static final String _numeroAdjectifVoie = () {
+    String majuscule(String t) => '${t[0].toUpperCase()}${_ci(t.substring(1))}';
+    final surs = [
+      for (final t in _voiesSansCodePostal)
+        if (!_voiesAAutreSens.contains(t)) _ci(t),
+    ].join('|');
+    final capitalises = _voiesAAutreSens.map(majuscule).join('|');
+    final tous = _voiesSansCodePostal.map(_ci).join('|');
+    final minuscules = _voiesAAutreSens.map(_ci).join('|');
+    const fin = '(?![\\wÀ-ÿ])';
+    return '(?<![\\wÀ-ÿ])$_numero$_h*(?:,$_h*)?'
+        '(?:${_adjectifsDeVoie.map(_ci).join('|')})'
+        "(?:[-'’](?:$tous)$fin"
+        '|$_h+(?:(?:$surs|$capitalises)$fin'
+        '|(?:$minuscules)$fin'
+        '(?=$_h*(?:[,.;:!?)\\n\\r]|\$|[0-9]|'
+        "(?:(?:de[ \\t]+(?:la[ \\t]+)?|du[ \\t]+|des[ \\t]+|d['’])?)[A-ZÀ-ÖØ-Þ]))))";
+  }();
+
+  /// [_numeroAdjectifVoie] suivi d'un code postal et de sa commune : le
+  /// contexte suffit, le nom de voie peut être en minuscules.
+  static final RegExp _patternAdjectifCp = RegExp(
+    '$_numeroAdjectifVoie(?:$_h+$_nomVoie)??'
+    '$_voieVersCpCommune'
+    '$_codePostalCommune',
+  );
+
+  /// Le même sans code postal. La suite du nom n'est prise que derrière une
+  /// particule (« Grande Rue de la Gare ») : sans elle, le mot qui suit est
+  /// souvent une personne (« 79 Grande Rue M. Untel »), laissée à son détecteur.
+  static final RegExp _patternAdjectif = () {
+    // [_particuleVoie], capitales admises (« GRANDE RUE DE LA GARE »).
+    final particule = '(?:(?:'
+        '${[
+      'de', 'du', 'des', 'la', 'le', 'les', 'aux', 'sur', 'en', //
+    ].map(_ci).join('|')}'
+        ")[ \\t]+|[dDlL]['’])";
+    const mot = '(?!(?:M|Mr|Mme|Mlle|Dr|Pr)\\b)$_motVoie';
+    return RegExp('$_numeroAdjectifVoie'
+        '(?:$_h+(?:$particule)+$mot(?:[ \\t-]+(?:$particule)*$mot){0,2})?');
+  }();
+
+  /// Ajoute à [results] les voies à adjectif (P2-925). Passe à part, **après**
+  /// toutes les autres : une voie déjà reconnue n'est jamais écartée ni
+  /// raccourcie ; deux empans qui se chevauchent n'en font plus qu'un, leur
+  /// union.
+  void _ajouteVoiesAAdjectif(
+      String text, List<DetectedEntity> results, bool capitales) {
+    DetectedEntity adresse(int start, int end, double confiance) =>
+        DetectedEntity(
+          type: EntityType.adresse,
+          start: start,
+          end: end,
+          value: text.substring(start, end),
+          confidence: confiance,
+        );
+    final ajouts = <DetectedEntity>[];
+    for (final match in _patternAdjectifCp.allMatches(text)) {
+      if (_looksLikeUnit(match)) continue;
+      if (!_communeStartsWithUppercase(match)) continue;
+      final exact = _nomExact(text, match, capitales, seul: false);
+      final neutre = capitales && _communeNeutre(match);
+      if (neutre && exact == null) continue;
+      ajouts.add(
+          adresse(match.start, _finRetenue(text, match, exact, neutre), 0.7));
+    }
+    for (final m in _patternAdjectif.allMatches(text)) {
+      ajouts.add(adresse(m.start, m.end, 0.55));
+    }
+    if (ajouts.isEmpty) return;
+
+    final tous = [...results, ...ajouts]..sort((a, b) => a.start - b.start);
+    final nouveaux = Set<DetectedEntity>.identity()..addAll(ajouts);
+    results.clear();
+    var i = 0;
+    while (i < tous.length) {
+      var j = i + 1;
+      var fin = tous[i].end;
+      while (j < tous.length && tous[j].start < fin) {
+        if (tous[j].end > fin) fin = tous[j].end;
+        j++;
+      }
+      final groupe = tous.sublist(i, j);
+      final anciens = [
+        for (final e in groupe)
+          if (!nouveaux.contains(e)) e
+      ];
+      final debut = tous[i].start;
+      // Rien de neuf, ou une adresse déjà reconnue couvre tout : inchangé.
+      if (anciens.length == groupe.length ||
+          anciens.any((e) => e.start == debut && e.end == fin)) {
+        results.addAll(anciens);
+      } else {
+        var confiance = 0.0;
+        for (final e in groupe) {
+          if (e.confidence > confiance) confiance = e.confidence;
+        }
+        results.add(adresse(debut, fin, confiance));
+      }
+      i = j;
+    }
+  }
+
   /// Types de voie reconnus **sans code postal** (P2-56) : en toutes lettres
   /// ou abréviations d'au moins deux lettres sans autre sens courant. « r »,
   /// « pl », « ch », « all », « sq », « crs », « imp » en sont exclus : après un
@@ -1057,6 +1177,110 @@ final class AdresseDetector implements EntityDetector {
   /// et « CEDEX n » n'en contiennent pas).
   static final RegExp _codePostalDansVoie = RegExp('(?<!\\d)\\d{5}$_h');
 
+  // P2-911 : commune derrière « à », après une voie numérotée sans code postal.
+
+  /// Mot à initiale capitale, entier, jamais le début d'un courriel ni une
+  /// civilité, qui annonce une personne lue par son détecteur.
+  static const String _motPropre = '(?!(?:$_titres|M)$_finDeTitre)'
+      '(?![A-ZÀ-ÖØ-ÞŒ]\\.)'
+      "[A-ZÀ-ÖØ-ÞŒ][A-Za-zÀ-ÖØ-öø-ÿœŒ'’-]*"
+      "(?![\\wÀ-ÖØ-öø-ÿœŒ'’@+%-]|\\.[\\wÀ-ÿ])";
+
+  /// « , à Commune » ou « à Commune » juste derrière une voie (groupe 1 : tous
+  /// les mots à capitale qui se suivent, pour ne jamais couper un nom en deux),
+  /// puis le code postal qui la suit (parenthèses, virgule ou tiret). Sans lui,
+  /// l'adresse allongée priverait la lecture « commune + code postal » de sa
+  /// commune et le code postal repasserait en clair.
+  static final RegExp _aCommune = RegExp(
+    ',?$_h+[àÀ]$_h+'
+    '($_motPropre'
+    '(?:(?:[ \\t\\u00A0\\u202F-]+(?:de|du|des|la|le|les|aux|sur|sous|en))*'
+    "[ \\t\\u00A0\\u202F-]+(?:[dl]['’])?$_motPropre)*)"
+    '(?:$_h*(?:[,–—-]$_h*)?(?:\\($_h*)?\\d{5}(?![\\wÀ-ÿ@+%]|[.-]\\d)'
+    '(?:$_h*\\))?)?',
+  );
+
+  static final Set<String> _toutesLesCommunes = {
+    for (final liste in communesParDepartement.values)
+      for (final k in liste.split('\n'))
+        if (k.isNotEmpty) k,
+  };
+
+  /// Vrai si [nom] est une commune du référentiel, en entier. Un mot seul qui
+  /// est aussi un prénom est refusé : il peut désigner une personne.
+  static bool _estCommuneConnue(String nom) =>
+      _toutesLesCommunes.contains(_cleCommune(nom)) &&
+      !frenchFirstNames.contains(normName(nom).toLowerCase());
+
+  /// Voie au nom écrit en minuscules (« 87, rue des vieilles forges à
+  /// Héricourt ») : seule la commune connue derrière « à » en fait une adresse.
+  /// Types de voie sans autre sens courant (ni « cours », ni « place »).
+  static final RegExp _patternVoieMinusculeCommune = RegExp(
+    '(?<![\\wÀ-ÿ])$_numero$_h*(?:,$_h*)?'
+    '(?:${[
+      'rue', 'avenue', 'boulevard', 'impasse', 'chemin', 'allée', //
+    ].map(_ci).join('|')})$_h+'
+    "(?:(?:de|du|des)$_h+(?:la$_h+|l['’])?|d['’])"
+    "[a-zà-öø-ÿœ'’-]+(?:$_h+[a-zà-öø-ÿœ'’-]+){0,3}?"
+    '(?=,?$_h+à$_h)',
+  );
+
+  static final RegExp _codePostalIsole = RegExp(r'(?<!\d)\d{5}(?!\d)');
+
+  /// Agrandit les voies sans code postal jusqu'à la commune qui suit « à ».
+  ///
+  /// Passe **additive** : elle tourne après toutes les autres lectures, et une
+  /// adresse agrandie absorbe en entier celles qu'elle touche. Aucun caractère
+  /// masqué avant elle ne redevient visible.
+  void _ajouteCommunesApresLaVoie(String text, List<DetectedEntity> results) {
+    final voies = <({int start, int end})>[
+      for (final e in results)
+        if (!_codePostalIsole.hasMatch(e.value) &&
+            _patternSansCodePostal.matchAsPrefix(text, e.start) != null &&
+            _patternVoieEtablissement.matchAsPrefix(text, e.start) == null)
+          (start: e.start, end: e.end),
+      for (final m in _patternVoieMinusculeCommune.allMatches(text))
+        (start: m.start, end: m.end),
+    ];
+    final agrandies = <({int start, int end})>[
+      for (final voie in voies)
+        if (_aCommune.matchAsPrefix(text, voie.end) case final m?
+            when _estCommuneConnue(m.group(1)!))
+          (start: voie.start, end: m.end),
+    ];
+    if (agrandies.isEmpty) return;
+
+    // Une seule passe sur les empans triés : ceux qui se chevauchent forment un
+    // groupe, remplacé par une adresse unique s'il contient une voie agrandie.
+    final empans = <({int start, int end, DetectedEntity? entite})>[
+      for (final e in results) (start: e.start, end: e.end, entite: e),
+      for (final a in agrandies) (start: a.start, end: a.end, entite: null),
+    ]..sort((a, b) => a.start - b.start);
+    results.clear();
+    for (var i = 0; i < empans.length;) {
+      final debut = empans[i].start;
+      var fin = empans[i].end;
+      var agrandie = false;
+      var j = i;
+      for (; j < empans.length && empans[j].start < fin; j++) {
+        if (empans[j].end > fin) fin = empans[j].end;
+        agrandie |= empans[j].entite == null;
+      }
+      if (agrandie) {
+        results.add(DetectedEntity(
+          type: EntityType.adresse,
+          start: debut,
+          end: fin,
+          value: text.substring(debut, fin),
+          confidence: 0.55,
+        ));
+      } else {
+        results.addAll([for (var k = i; k < j; k++) empans[k].entite!]);
+      }
+      i = j;
+    }
+  }
+
   /// Fin du nom exact pour [match] en texte tout en capitales, sinon `null`.
   /// [seul] : le motif est « code postal + commune » (le code postal ouvre le
   /// texte reconnu) ; sinon il est cherché derrière la voie.
@@ -1356,6 +1580,8 @@ final class AdresseDetector implements EntityDetector {
       claimed.add(_Range(cp, cp + 5));
     }
 
+    _ajouteVoiesAAdjectif(text, results, capitales);
+
     // Arrondissement de Paris, Lyon ou Marseille (P2-277) : « 69003 Lyon 3e ».
     for (var i = 0; i < results.length; i++) {
       final e = results[i];
@@ -1386,6 +1612,7 @@ final class AdresseDetector implements EntityDetector {
     }
 
     _ajouteCommunesSuiviesDeLeurCodePostal(text, results);
+    _ajouteCommunesApresLaVoie(text, results);
 
     results.sort((a, b) => a.start - b.start);
     return results;

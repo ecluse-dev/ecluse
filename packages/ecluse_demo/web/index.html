@@ -1770,9 +1770,13 @@
         r.pathologies.map((p) => escapeHtml('« ' + p.texte + ' » (' + p.categorie + ')')).join(', ') + '.');
     }
     if (r.suggestions > 0) {
-      lignes.push(r.suggestions > 1
-        ? r.suggestions + ' généralisations possibles, non appliquées.'
-        : '1 généralisation possible, non appliquée.');
+      // La part des pathologies est dite (P2-931) : le récit « Expliquer » ne
+      // calcule rien sur elles.
+      const patho = r.suggestionsPathologie || 0;
+      const dont = patho ? ', dont ' + patho + ' pour des pathologies (hors calcul)' : '';
+      lignes.push((r.suggestions > 1
+        ? r.suggestions + ' généralisations possibles, non appliquées'
+        : '1 généralisation possible, non appliquée') + dont + '.');
     }
     el.innerHTML = lignes.map((l) => '<p>' + l + '</p>').join('');
     // Explication à la demande (P2-863) : posée par textContent, car elle
