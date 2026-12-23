@@ -118,6 +118,14 @@ final class TelephoneDetector implements EntityDetector {
   static final RegExp _dateAnneePleine =
       RegExp('(?:[0-9]{1,2}$_sep){1,2}(?:19|20)[0-9]{2}(?![0-9])');
 
+  /// Date (avec ou sans année) ou heure qui finit juste avant une position
+  /// (P2-977 : « 03/05 », « 03.05 », « 03 05 », « 09 30 », « 9 h 30 »).
+  static final RegExp _finDateOuHeure = RegExp(
+    '(?<![0-9])(?:[0-9]{1,2}$_sep(?:0[1-9]|1[0-2])(?:$_sep(?:20)?[0-9]{2})?'
+    r'|[0-9]{1,2}(?:[ .:\u00A0\u202F]|[ \u00A0\u202F]?[hH][ \u00A0\u202F]?)'
+    r'[0-5][0-9])[\s\u00A0\u202F]+$',
+  );
+
   /// Appelle [ajoute] sur chaque morceau de [debut, fin) que les lectures
   /// [posees] (triées par début) ne couvrent pas, sans blancs de rive.
   static void _ajouteNonCouvert(String texte, int debut, int fin,
@@ -205,6 +213,22 @@ final class TelephoneDetector implements EntityDetector {
       if (_dateAnneePleine.matchAsPrefix(text, tete.end) != null) continue;
       final mele = _pairesMelees.matchAsPrefix(text, tete.end);
       if (mele != null && mele.end > match.end) ajoute(mele.start, mele.end);
+    }
+
+    // P2-977 : « Rappel le 03/05 06 39 98 41 27 » : la fenêtre commence dans
+    // la date ou l'heure (« 03/05 06 39 98 ») et s'arrête avant la fin du
+    // numéro. Tout numéro qui commence **dans** une fenêtre, juste après une
+    // date ou une heure, et qui va plus loin qu'elle, est lu **en plus** :
+    // rien n'est retiré ni raccourci.
+    for (final match in fenetres) {
+      for (var pos = match.start + 3; pos < match.end; pos++) {
+        final reel = _pattern.matchAsPrefix(text, pos);
+        if (reel == null || reel.end <= match.end) continue;
+        // « 05 09 09 2019 04 54 » : « 09 2019 » est une date, pas un numéro.
+        if (_dateAnneePleine.matchAsPrefix(text, pos) != null) continue;
+        final avant = text.substring(pos < 20 ? 0 : pos - 20, pos);
+        if (_finDateOuHeure.hasMatch(avant)) ajoute(reel.start, reel.end);
+      }
     }
 
     // P2-414 : formes que la lecture de P2-404 ne couvre pas (date à espaces
