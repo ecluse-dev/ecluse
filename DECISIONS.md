@@ -2962,3 +2962,11 @@ restent révisables par le mainteneur.
     4. **P2-943, coût accepté** : « Hameau Gourmand, Jardin » masqué à tort (8 lignes sur 40 d'un témoin construit pour ce cas).
     5. **P2-991** : restent en clair les derniers chiffres d'un numéro suivi d'une autre paire de chiffres, y compris à la ligne suivante.
     6. **Contrôle du pilote** (graine 271) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Indicateur inchangé : 50 mots sur 6 570, 33 mots de noms sur 467. Garde de couverture : 0 moins masqué, 0 plus masqué, 501 470 identiques.
+
+272. **23 décembre, 19 h (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-996 (#1542), P2-997 (#1544), P2-1001 (#1545), P2-1010 (#1546), P2-1006 (#1547).
+    1. **P2-1006** : mots de passe, codes PIN, wifi, digicodes et CVV masqués derrière leur libellé. Coût accepté : 8 phrases sans valeur sur 200 (« Clé wifi : réservée au personnel »), pour un seuil de 5 %.
+    2. **P2-1001** : nom masqué derrière « bénéficiaire », « titulaire », « name » et voisins. La clé nue « nom » (`{"nom": "Quorvaux"}`) reste exclue, selon l'arbitrage du mainteneur du 27 octobre (question 7) : la question lui est posée, rien ne change d'ici là.
+    3. **P2-1010** : « J. Nom » en planning ou en liste part en clair 8 fois sur 10. Règle à écrire : P2-1022.
+    4. **P2-943, suite** : la sonde montre des étiquettes de formulaire masquées derrière « lieu-dit » (P2-1020).
+    5. **P2-996** : mentions de source ajoutées ; la formulation reste à relire par le mainteneur.
+    6. **Contrôle du pilote** (graine 272) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Indicateur inchangé : 50 mots sur 6 570, 33 mots de noms sur 467. Garde de couverture : 0 document moins masqué, 3 plus masqués (codes dictés), 501 467 identiques.
