@@ -228,6 +228,8 @@ final class NameDetector implements EntityDetector {
     r'\b(?:M\.|Mrs\.?|Mr\.?|Ms\.?|Mme\.?|Mlle\.?|Mademoiselle|Monsieur|Madame|Mgr|'
     r'[Aa]bbé|Dre\.?|Dr\.?|Docteure|Docteur|Pr\.?|Professeure|Professeur|Maître|'
     r'Maitre|Me|'
+    // P2-916 : « Mme » sorti d'un OCR.
+    r'Mrne|'
     // P2-69 : formes abrégées et en majuscules, minuscules du dialogue.
     r'Mdme\.?|Melle\.?|MME|MLLE|MR|MONSIEUR|MADAME|MADEMOISELLE|DOCTEUR|PROFESSEUR|'
     r'[mM]onsieur|[mM]adame|[mM]ademoiselle|docteur|docteure|doctoresse|'
@@ -1488,7 +1490,7 @@ final class NameDetector implements EntityDetector {
     'M.', 'Mrs', 'Mrs.', 'Mr', 'Mr.', 'Ms', 'Ms.', 'Mme', 'Mme.', 'Mlle', //
     'Mlle.', 'Mademoiselle', 'Monsieur', 'Madame', 'Mdme', 'Mdme.', 'Melle', //
     'Melle.', 'MME', 'MLLE', 'MR', 'MONSIEUR', 'MADAME', 'MADEMOISELLE', //
-    'monsieur', 'madame', 'mademoiselle', //
+    'monsieur', 'madame', 'mademoiselle', 'Mrne', //
   };
 
   /// Titres professionnels, laissés en clair (P2-343). Ils ne figurent plus
