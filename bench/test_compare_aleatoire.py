@@ -90,6 +90,39 @@ class Comparateur(unittest.TestCase):
         self.assertIn("avec un caractère démasqué : 30", r.stdout)
         self.assertEqual(r.stdout.count("démasqué n°"), 20)
 
+    def test_dossiers_la_seconde_piece_demasquee(self):
+        cas = self.dossier / "cas.jsonl"
+        corpus = self.ecrit("corpus.jsonl", [
+            {"id": 0, "dossier": 0, "text": "Mme Brisemotte.",
+             "composition": "nom"},
+            {"id": 1, "dossier": 0, "text": "Vu Brisemotte lundi.",
+             "composition": "nom | reprise"}])
+        r = subprocess.run(
+            ["bash", str(SCRIPT), "--cas", str(cas), "--predictions", corpus,
+             self.ecrit("avant.jsonl", [pred(0, (4, 14)), pred(1, (3, 13))]),
+             self.ecrit("apres.jsonl", [pred(0, (4, 14)), pred(1)])],
+            capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("dossiers : 1", r.stdout)
+        self.assertIn("pièces : 2", r.stdout)
+        self.assertIn("démasqué n° 1 (dossier 0, pièce 2)", r.stdout)
+        self.assertNotIn("Brisemotte", r.stdout + r.stderr)
+        ligne = json.loads(cas.read_text(encoding="utf-8").splitlines()[0])
+        self.assertEqual(ligne["avant_dans_le_dossier"], ["Mme Brisemotte."])
+
+    def test_dossiers_piece_precedente_refusee_d_un_cote(self):
+        corpus = self.ecrit("corpus.jsonl", [
+            {"id": i, "dossier": 0, "text": TEXTE, "composition": "nom"}
+            for i in range(2)])
+        r = subprocess.run(
+            ["bash", str(SCRIPT), "--predictions", corpus,
+             self.ecrit("avant.jsonl", [pred(0, (4, 14)), pred(1, (4, 14))]),
+             self.ecrit("apres.jsonl",
+                        [pred(0, erreur="StateError"), pred(1)])],
+            capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("pièce précédente en erreur d'un côté", r.stdout)
+
     def test_usage(self):
         r = subprocess.run(["bash", str(SCRIPT), "--inconnue"],
                            capture_output=True, text=True)
