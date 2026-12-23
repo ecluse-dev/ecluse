@@ -106,7 +106,8 @@ final class LibelleChampDetector implements EntityDetector {
     'inconnue', 'null', 'none', 'undefined', 'unknown', 'vide', 'anonyme',
     'test', 'exemple', 'idem', 'na', 'nc', 'nr', 'true', 'false', 'a', 'au',
     'aux', 'en', 'ci', 'voici', 'selon', 'pour', 'sans', 'avec', 'merci',
-    'madame', 'monsieur', 'mme', 'mm',
+    'madame', 'monsieur', 'mme', 'mm', 'identique', 'confidentiel',
+    'confidentielle', 'anonymise', 'anonymisee',
   };
 
   /// Noms communs de choses, de lieux, de services et de groupes, écrits
