@@ -526,6 +526,29 @@ final class PrenomInseeDetector implements EntityDetector {
 
   static const Set<String> _etiquettesCapitales = {'patient', 'prenom'};
 
+  /// Étiquettes qui annoncent une date et jamais une personne (P2-967) : un
+  /// mois suivi d'une année derrière elles n'est pas un prénom. « PATIENTE »
+  /// ou « USAGER » n'y sont pas : derrière elles, « Mai » reste masqué.
+  static const Set<String> _etiquettesDeDate = {
+    'date', 'objet', 'visite', 'sortie', 'admission', 'hospitalisation', //
+    'réunion', 'reunion', 'planning',
+  };
+
+  static const Set<String> _mois = {
+    'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', //
+    'septembre', 'octobre', 'novembre', 'decembre',
+  };
+
+  static final RegExp _annee =
+      RegExp(r'[ \t\u00A0\u202F]+(?:19|20)[0-9]{2}(?![0-9])');
+
+  /// Fin du mot entier qui commence en [debut] : les lettres (tiret au milieu
+  /// admis) puis les chiffres collés. [_motifNomEtiquette] peut s'arrêter au
+  /// milieu d'un mot, devant une lettre accentuée (« Sol » de « Solène2 »).
+  static final RegExp _resteDeMot =
+      RegExp('(?:[$_majuscule$_minuscule]|-(?=[$_majuscule$_minuscule]))*');
+  static final RegExp _chiffresColles = RegExp('[0-9]*');
+
   /// Ce qui suit l'étiquette « Mél » : deux-points ou adresse de courriel.
   static final RegExp _suiteCourriel =
       RegExp(r'[ \t\u00A0\u202F]*(?::|[^ \t\n\u00A0\u202F]*@)');
@@ -548,6 +571,12 @@ final class PrenomInseeDetector implements EntityDetector {
       // « PASA Mél contact@… » : « Mél » est ici l'étiquette du courriel.
       if (_plie(prenom) == 'mel' &&
           _suiteCourriel.matchAsPrefix(text, fin) != null) {
+        continue;
+      }
+      // « DATE Mai 2026 » : une date, pas une personne (P2-967).
+      if (_etiquettesDeDate.contains(dernier.toLowerCase()) &&
+          _mois.contains(_plie(prenom)) &&
+          _annee.matchAsPrefix(text, fin) != null) {
         continue;
       }
       // « PRÉNOM Josiane », « LE PATIENT Solène », « ALLERGIES Solène » :
@@ -575,22 +604,35 @@ final class PrenomInseeDetector implements EntityDetector {
       for (var i = 1; i < mots.length; i++) {
         if (!_estEtiquette(mots[i - 1].group(0)!)) break;
         final prenom = mots[i].group(0)!;
-        if (_estEtiquette(prenom) || !_estPrenomConnu(prenom)) continue;
+        if (_estEtiquette(prenom)) continue;
         final debut = m.end + mots[i].start;
+        // Jamais un prénom à moitié (P2-967) : le mot entier est masqué, avec
+        // les chiffres collés.
+        final lettres = _resteDeMot.matchAsPrefix(text, debut)!.end;
+        if (!_estPrenomConnu(prenom) &&
+            !_estPrenomConnu(text.substring(debut, lettres))) {
+          continue;
+        }
         yield _nom(text, m.start, m.end);
-        yield _nom(text, debut, debut + prenom.length);
+        yield _nom(
+            text, debut, _chiffresColles.matchAsPrefix(text, lettres)!.end);
         break;
       }
     }
   }
 
-  /// Prénom en casse de titre, de la liste écrite à la main ou de l'INSEE.
+  /// Prénom en casse de titre ou en capitales, de la liste écrite à la main ou
+  /// de l'INSEE. La liste écrite à la main est aussi lue sans accents (P2-978) :
+  /// elle porte « helene », et « Hélène » laissait le patronyme en clair.
   bool _estPrenomConnu(String mot) {
-    if (!_prenomEnTitre.hasMatch(mot) || !_patronymePlausible(mot)) {
+    if (!(_prenomEnTitre.hasMatch(mot) || _prenomEnCapitales.hasMatch(mot)) ||
+        !_patronymePlausible(mot)) {
       return false;
     }
     return _prenomRetenu(mot) ||
-        mot.toLowerCase().split('-').any(frenchFirstNames.contains);
+        mot.toLowerCase().split('-').any((s) =>
+            frenchFirstNames.contains(s) ||
+            frenchFirstNames.contains(_plie(s)));
   }
 
   Iterable<DetectedEntity> _prenomArticleNom(String text) sync* {
@@ -756,6 +798,9 @@ final class PrenomInseeDetector implements EntityDetector {
 
   static final RegExp _prenomEnTitre = RegExp('^[$_majuscule][$_minuscule]+'
       '(?:-[$_majuscule][$_minuscule]+)?\$');
+
+  static final RegExp _prenomEnCapitales =
+      RegExp('^[$_majuscule]{2,}(?:-[$_majuscule]{2,})?\$');
 
   static final RegExp _initialeMajuscule = RegExp('^[$_majuscule]');
 

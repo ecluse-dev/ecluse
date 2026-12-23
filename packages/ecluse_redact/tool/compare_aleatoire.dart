@@ -2,12 +2,17 @@
 //
 // Usage (lancé par `bench/compare_aleatoire.sh`, qui fait la comparaison) :
 //   dart run tool/compare_aleatoire.dart genere <nombre> <graine> <corpus>
+//   dart run tool/compare_aleatoire.dart genere-dossiers <nombre> <graine> <corpus>
 //   dart run tool/compare_aleatoire.dart rejoue <corpus> <prédictions>
 //
 // Pourquoi : les corpus de la garde de couverture ont des formes écrites à
 // l'avance. Trois verdicts bloquants (#1398, #1412, #1424) venaient de
 // détections voisines ou chevauchantes que personne n'avait écrites. Ici les
 // morceaux sont collés au hasard, avec des séparateurs de mise en page.
+//
+// `genere-dossiers` (P2-965) compose des dossiers de deux pièces : un nom écrit
+// dans la première est repris seul dans la seconde. Un nom que la première
+// n'apprend plus au dossier ne se voit dans aucune lecture d'un texte seul.
 //
 // Tout est synthétique : noms et communes tirés de listes écrites ici,
 // identifiants à clé calculée, téléphones des plages réservées à la fiction.
@@ -111,10 +116,14 @@ String _date(Random r) {
         ][m - 1]} $a';
 }
 
-String _nom(Random r) {
+/// [repris] reçoit le patronyme quand la forme tirée l'écrit : c'est lui que
+/// la seconde pièce d'un dossier reprend.
+String _nom(Random r, [List<String>? repris]) {
   final p = _un(r, _prenoms);
   final n = _un(r, _noms);
-  return switch (r.nextInt(8)) {
+  final forme = r.nextInt(8);
+  if (forme != 6) repris?.add(n);
+  return switch (forme) {
     0 => 'Mme $n',
     1 => 'M. $p $n',
     2 => '$p $n',
@@ -145,20 +154,119 @@ String _courriel(Random r) {
       '${_un(r, const ['org', 'fr', 'com'])}';
 }
 
+/// Courriel passé à la ligne par la mise en page, à un de ses points de coupe.
+String _courrielCoupe(Random r) {
+  final courriel = _courriel(r);
+  final coupes = [
+    for (var i = 1; i < courriel.length; i++)
+      if ('@._-'.contains(courriel[i - 1]) || '@.'.contains(courriel[i])) i
+  ];
+  final i = _un(r, coupes);
+  return '${courriel.substring(0, i)}\n${courriel.substring(i)}';
+}
+
+/// Adresse coupée entre deux de ses mots.
+String _adresseCoupee(Random r) {
+  final mots = ('${1 + r.nextInt(150)} ${_un(r, _voies)}, '
+          '${10000 + r.nextInt(89000)} ${_un(r, _communes)}')
+      .split(' ');
+  final i = 1 + r.nextInt(mots.length - 1);
+  return '${mots.sublist(0, i).join(' ')}\n${mots.sublist(i).join(' ')}';
+}
+
+/// Adresse électronique dictée.
+String _courrielDicte(Random r) {
+  final p = _un(r, _prenoms).toLowerCase();
+  final n = _un(r, _noms).toLowerCase().replaceAll(RegExp("[ ']"), '');
+  final liaison = _un(r, const [' point ', ' tiret ', ' tiret du bas ', ' ']);
+  return '$p$liaison$n arobase example point ${_un(r, const ['org', 'fr'])}';
+}
+
+String _salutation(Random r, List<String>? repris) {
+  final debut = _un(r, const ['Bonjour', 'Bonsoir', 'Cher', 'Chère', 'Salut']);
+  return switch (r.nextInt(3)) {
+    0 => '$debut ${_un(r, _prenoms)},',
+    1 => '$debut ${_nom(r, repris)},',
+    _ => 'Cordialement,\n${_nom(r, repris)}',
+  };
+}
+
+String _titre(Random r, List<String>? repris) {
+  final titre =
+      _un(r, const ['Prof', 'Prof.', 'Pr', 'Dr', 'Docteur', 'Me', 'Maître']);
+  final n = _un(r, _noms);
+  repris?.add(n);
+  return switch (r.nextInt(3)) {
+    0 => '$titre $n',
+    1 => '$titre ${_un(r, _prenoms)[0]}. $n',
+    _ => '$titre ${_un(r, _prenoms)} $n',
+  };
+}
+
+const _colonnesDePersonnes = ['Patient', 'Résident', 'Agent', 'Nom', 'Usager'];
+const _autresColonnes = ['Service', 'Ville', 'NIR', 'Téléphone', 'Date'];
+
+/// Tableau avec en-tête : des colonnes de personnes et d'autres, dont une
+/// cellule sur huit ne contient pas ce que son en-tête annonce.
+String _tableau(Random r, List<String>? repris) {
+  final sep = _un(r, const [';', '\t', ',']);
+  final colonnes = [
+    _un(r, _colonnesDePersonnes),
+    for (var i = 0; i < 1 + r.nextInt(3); i++)
+      _un(r, [..._colonnesDePersonnes, ..._autresColonnes]),
+  ]..shuffle(r);
+  String cellule(String entete) {
+    final annonce = r.nextInt(8) == 0
+        ? _un(r, [..._colonnesDePersonnes, ..._autresColonnes])
+        : entete;
+    return switch (annonce) {
+      'Service' => _un(r, const ['Pédiatrie', 'Accueil', 'Nuit', '338']),
+      'Ville' => _un(r, _communes),
+      'NIR' => _nir(r),
+      'Téléphone' => _telephone(r),
+      'Date' => _date(r),
+      _ => _nom(r, repris),
+    };
+  }
+
+  final enTete = r.nextInt(4) == 0
+      ? [for (final c in colonnes) c.toUpperCase()]
+      : colonnes;
+  return [
+    enTete.join(sep),
+    for (var l = 0; l < 1 + r.nextInt(3); l++)
+      [for (final c in colonnes) cellule(c)].join(sep),
+  ].join('\n');
+}
+
 /// Types de morceaux ; les noms et les mots ordinaires pèsent plus lourd.
-final _morceaux = <String, (int, String Function(Random))>{
+final _morceaux = <String, (int, String Function(Random, List<String>?))>{
   'nom': (4, _nom),
-  'établissement': (1, (r) => _un(r, _etablissements)),
-  'date': (1, _date),
-  'adresse': (2, _adresse),
-  'courriel': (1, _courriel),
-  'téléphone': (1, _telephone),
-  'nir': (1, _nir),
-  'iban': (1, _iban),
-  'mot': (6, (r) => _un(r, _ordinaires)),
+  'établissement': (1, (r, _) => _un(r, _etablissements)),
+  'date': (1, (r, _) => _date(r)),
+  'adresse': (2, (r, _) => _adresse(r)),
+  'adresse coupée': (1, (r, _) => _adresseCoupee(r)),
+  'courriel': (1, (r, _) => _courriel(r)),
+  'courriel coupé': (1, (r, _) => _courrielCoupe(r)),
+  'courriel dicté': (1, (r, _) => _courrielDicte(r)),
+  'téléphone': (1, (r, _) => _telephone(r)),
+  'nir': (1, (r, _) => _nir(r)),
+  'iban': (1, (r, _) => _iban(r)),
+  'salutation': (1, _salutation),
+  'titre': (1, _titre),
+  'mot': (6, (r, _) => _un(r, _ordinaires)),
 };
 
-Map<String, Object> _phrase(Random r, int id) {
+Map<String, Object> _phrase(Random r, int id, [List<String>? repris]) {
+  // Un tableau n'est lu comme tel que s'il occupe le texte : il n'est pas
+  // mélangé aux autres morceaux.
+  if (r.nextInt(6) == 0) {
+    return {
+      'id': id,
+      'text': _tableau(r, repris),
+      'composition': 'tableau',
+    };
+  }
   final total = _morceaux.values.fold(0, (s, m) => s + m.$1);
   final texte = StringBuffer();
   final composition = <String>[];
@@ -177,7 +285,7 @@ Map<String, Object> _phrase(Random r, int id) {
     });
     // Un morceau est lui aussi coupé par la mise en page : une espace sur
     // huit, à l'intérieur, devient un autre séparateur.
-    texte.write(type.value.$2(r).replaceAllMapped(
+    texte.write(type.value.$2(r, repris).replaceAllMapped(
         ' ',
         (_) => r.nextInt(8) == 0
             ? _un(r, const ['\u00A0', '\u202F', '\n', '\t'])
@@ -192,15 +300,45 @@ Map<String, Object> _phrase(Random r, int id) {
   };
 }
 
-Future<Map<String, Object>> _rejoue(int id, String texte) async {
+/// Phrases ordinaires où la seconde pièce reprend un patronyme seul.
+const _reprises = [
+  'Vu @ lundi.', '@ lundi.', '@ absent ce matin.', 'Rappeler @ avant 14h.', //
+  'Nouvelles de @ ce jour.', 'Le traitement de @ est prêt.', 'Mme @ a appelé.',
+];
+
+/// Les deux pièces du dossier [dossier] : identifiants consécutifs, pour que la
+/// comparaison reste pièce à pièce.
+List<Map<String, Object>> _dossier(Random r, int dossier) {
+  final repris = <String>[];
+  var un = _phrase(r, 2 * dossier, repris);
+  while (repris.isEmpty) {
+    un = _phrase(r, 2 * dossier, repris);
+  }
+  final patronyme = _un(r, repris);
+  return [
+    {...un, 'dossier': dossier},
+    {
+      'id': 2 * dossier + 1,
+      'dossier': dossier,
+      'text': _un(r, _reprises).replaceFirst('@', patronyme),
+      'composition': '${un['composition']} | reprise',
+    },
+  ];
+}
+
+Future<Map<String, Object>> _rejoue(int id, String texte,
+    [Dossier? dossier]) async {
   try {
-    final r = await Ecluse.redact(texte);
+    final r = await Ecluse.redact(texte, dossier: dossier);
+    final restaure = dossier == null
+        ? Ecluse.restore(r.maskedText, r.mapping)
+        : dossier.restore(r.maskedText);
     return {
       'id': id,
       'entities': [
         for (final e in r.entities) {'start': e.start, 'end': e.end}
       ],
-      'restauration_fausse': Ecluse.restore(r.maskedText, r.mapping) != texte,
+      'restauration_fausse': restaure != texte,
     };
   } catch (e) {
     // Le type seulement : un message pourrait citer le texte.
@@ -223,17 +361,38 @@ Future<void> main(List<String> args) async {
     await sortie.close();
     return;
   }
-  if (args.length == 3 && args[0] == 'rejoue') {
-    final sortie = File(args[2]).openWrite();
-    for (final ligne in File(args[1]).readAsLinesSync()) {
-      final doc = jsonDecode(ligne) as Map<String, dynamic>;
-      sortie.writeln(
-          jsonEncode(await _rejoue(doc['id'] as int, doc['text'] as String)));
+  if (args.length == 4 && args[0] == 'genere-dossiers') {
+    final nombre = int.parse(args[1]);
+    final r = Random(int.parse(args[2]));
+    final sortie = File(args[3]).openWrite();
+    for (var i = 0; i < nombre; i++) {
+      for (final piece in _dossier(r, i)) {
+        sortie.writeln(jsonEncode(piece));
+      }
     }
     await sortie.close();
     return;
   }
-  stderr.writeln('usage : compare_aleatoire.dart genere <nombre> <graine> '
-      '<corpus> | rejoue <corpus> <prédictions>');
+  if (args.length == 3 && args[0] == 'rejoue') {
+    final sortie = File(args[2]).openWrite();
+    // Les pièces d'un même dossier se suivent : un `Dossier` par numéro.
+    Dossier? dossier;
+    int? numero;
+    for (final ligne in File(args[1]).readAsLinesSync()) {
+      final doc = jsonDecode(ligne) as Map<String, dynamic>;
+      final n = doc['dossier'] as int?;
+      if (n != numero) {
+        dossier?.fermer();
+        dossier = n == null ? null : Dossier();
+        numero = n;
+      }
+      sortie.writeln(jsonEncode(
+          await _rejoue(doc['id'] as int, doc['text'] as String, dossier)));
+    }
+    await sortie.close();
+    return;
+  }
+  stderr.writeln('usage : compare_aleatoire.dart genere|genere-dossiers '
+      '<nombre> <graine> <corpus> | rejoue <corpus> <prédictions>');
   exitCode = 2;
 }

@@ -5,7 +5,11 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-963, P2-965
+LOT : P2-986, P2-987
+NOTE DU PILOTE (décision 265) : P2-979 et P2-980 sont fusionnées.
+NOTE DU PILOTE (décision 264) : P2-979 couvre aussi la décision 264, point 5.
+NOTE DU PILOTE (décision 263) : P2-965 est fusionnée, très utile : elle a montré des noms oubliés. `compare_aleatoire.sh --dossiers` est obligatoire pour toute PR de détection.
+NOTE DU PILOTE (décision 262) : P2-963 est fusionnée. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 261) : P2-952 est fusionnée. Tout nom masqué doit aussi être contrôlé en dossier de deux pièces (décision 261, point 2).
 NOTE DU PILOTE (décision 260) : P2-947 est fusionnée. P2-963 après P2-952.
 NOTE DU PILOTE (décision 257) : P2-931 et P2-932 sont fusionnées. P2-947 couvre aussi P2-925 (voir décision 257, point 3).
@@ -27,7 +31,12 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-964, P2-970
+LOT : P2-976, P2-989, P2-973
+NOTE DU PILOTE (décision 268) : P2-976 EN PREMIER, puis P2-989 (22 mots masqués à tort). P2-990 passe à l’agent D. Le mainteneur suit désormais le nombre de mots masqués à tort : donne ce nombre et celui des noms en clair (`bench/generate_corpus_travail.py --compte`), avant et après, dans toute PR sur les noms.
+NOTE DU PILOTE (décision 266) : P2-989 et P2-990 ajoutées. P2-976 reste EN PREMIER.
+NOTE DU PILOTE (décision 264) : P2-970 est fusionnée. P2-976 EN PREMIER.
+NOTE DU PILOTE (décision 263) : P2-964 est fusionnée. P2-976 EN PREMIER. `compare_aleatoire.sh --dossiers` est obligatoire pour toute PR de détection.
+NOTE DU PILOTE (décision 262) : P2-973 ajoutée. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 261) : P2-954 à P2-957 sont fusionnées. P2-964 EN PREMIER : une régression de P2-900. Tout nom masqué doit aussi être contrôlé en dossier de deux pièces (décision 261, point 2).
 NOTE DU PILOTE (décision 260) : P2-921 est fusionnée, ta reprise par union était la bonne.
 NOTE DU PILOTE (décision 258) : P2-900 et P2-940 sont fusionnées. REPRISE EN PREMIER de #1471 (P2-921) : lis « P2-921, reprise » en bas de QUEUE.md, les fichiers que tu demandais sont autorisés.
@@ -55,7 +64,11 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-943, P2-968
+LOT : P2-991, P2-943
+NOTE DU PILOTE (décision 268) : P2-974 est abandonnée, bon arrêt. P2-991 EN PREMIER si P2-943 n’est pas commencée. Le mainteneur suit désormais le nombre de mots masqués à tort : donne ce nombre et celui des noms en clair (`bench/generate_corpus_travail.py --compte`), avant et après, dans toute PR sur les noms.
+NOTE DU PILOTE (décision 267) : P2-977 est fusionnée. Finis ce que tu as commencé, puis P2-991. Rejoue aussi `bench/generate_corpus_travail.py` pour toute règle sur les noms.
+NOTE DU PILOTE (décision 263) : P2-968 est fusionnée. P2-977 EN PREMIER. `compare_aleatoire.sh --dossiers` est obligatoire pour toute PR de détection.
+NOTE DU PILOTE (décision 262) : P2-974 ajoutée. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 261) : P2-949, P2-945 et P2-903 sont fusionnées. Ne jamais écraser un fichier de test existant : ton test de P2-903 a été renommé. Tout nom masqué doit aussi être contrôlé en dossier de deux pièces (décision 261, point 2).
 NOTE DU PILOTE (décision 260) : P2-945 a encore fait échouer une CI sans défaut (#1478) : fais-la juste après P2-949.
 NOTE DU PILOTE (décision 257) : P2-941 est fusionnée. P2-949 EN PREMIER : tu as vu cette fuite, elle est réelle.
@@ -82,7 +95,13 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-953, P2-962
+LOT : P2-990, P2-985
+NOTE DU PILOTE (décision 268) : P2-990 EN PREMIER, reprise à l’agent B : lis « P2-990, changement d’agent » en bas de QUEUE.md. Le mainteneur suit désormais le nombre de mots masqués à tort : donne ce nombre et celui des noms en clair (`bench/generate_corpus_travail.py --compte`), avant et après, dans toute PR sur les noms.
+NOTE DU PILOTE (décision 267) : P2-971 est fusionnée : P2-985 est débloquée. Rejoue aussi `bench/generate_corpus_travail.py` pour toute règle sur les noms.
+NOTE DU PILOTE (décision 265) : P2-972 est fusionnée.
+NOTE DU PILOTE (décision 264) : P2-953 est fusionnée : P2-971 est débloquée.
+NOTE DU PILOTE (décision 263) : rien de changé. `compare_aleatoire.sh --dossiers` est obligatoire pour toute PR de détection.
+NOTE DU PILOTE (décision 262) : P2-962 est fusionnée ; tes trois fiches sont P2-971, P2-972 et P2-973 (agent B). Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 261) : P2-935 et P2-946 sont fusionnées. Tout nom masqué doit aussi être contrôlé en dossier de deux pièces (décision 261, point 2).
 NOTE DU PILOTE (décision 260) : P2-921 est fusionnée : P2-953 est débloquée.
 NOTE DU PILOTE (décision 257) : P2-925 est fusionnée ; ta fiche « voie en minuscules » devient P2-953. Le plafond de PR ouvertes est de 16.
@@ -108,7 +127,13 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-966, P2-967, P2-959, P2-960, P2-969
+LOT : P2-959, P2-984, P2-960, P2-983, P2-992
+NOTE DU PILOTE (décision 268) : lot inchangé, reprise de #1507 d’abord. Le mainteneur suit désormais le nombre de mots masqués à tort : donne ce nombre et celui des noms en clair (`bench/generate_corpus_travail.py --compte`), avant et après, dans toute PR sur les noms.
+NOTE DU PILOTE (décision 267) : P2-978 est fusionnée. REPRISE de #1507 maintenant. Rejoue aussi `bench/generate_corpus_travail.py` pour toute règle sur les noms.
+NOTE DU PILOTE (décision 265) : P2-969 et P2-975 sont fusionnées ; le plantage que tu as trouvé est corrigé. REPRISE de #1507 après P2-978.
+NOTE DU PILOTE (décision 264) : REPRISE de #1507 (P2-959) sur sa branche, après P2-978 : lis « P2-959, reprise » en bas de QUEUE.md.
+NOTE DU PILOTE (décision 263) : P2-967 est fusionnée. P2-978 EN PREMIER. `compare_aleatoire.sh --dossiers` est obligatoire pour toute PR de détection.
+NOTE DU PILOTE (décision 262) : P2-966 est fusionnée ; le sas suit avec P2-975. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 261) : P2-939 et P2-958 sont fusionnées. P2-966 EN PREMIER : elle se voit en démo. Tout nom masqué doit aussi être contrôlé en dossier de deux pièces (décision 261, point 2).
 NOTE DU PILOTE (décision 259) : P2-938 est fusionnée : P2-939 est débloquée. P2-959 et P2-960 viennent de ta description de #1474.
 NOTE DU PILOTE (décision 258) : P2-919 est fusionnée, ta reprise par union était la bonne.
@@ -132,7 +157,11 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-950, P2-961
+LOT : P2-993, P2-994, P2-995
+NOTE DU PILOTE (décision 268) : P2-988 et P2-982 sont fusionnées. Le mainteneur suit désormais le nombre de mots masqués à tort : donne ce nombre et celui des noms en clair (`bench/generate_corpus_travail.py --compte`), avant et après, dans toute PR sur les noms.
+NOTE DU PILOTE (décision 266) : P2-981 est fusionnée : très utile. P2-988 EN PREMIER, elle prolonge ton constat sur les noms en clair.
+NOTE DU PILOTE (décision 264) : P2-961 est reportée, ton arrêt était le bon ; le corpus est fusionné. P2-981 EN PREMIER.
+NOTE DU PILOTE (décision 263) : P2-950 est fusionnée : P2-961 est débloquée. `compare_aleatoire.sh --dossiers` est obligatoire pour toute PR de détection.
 NOTE DU PILOTE (décision 260) : P2-937, P2-944, P2-942 et P2-951 sont fusionnées : P2-950 est débloquée.
 NOTE DU PILOTE (décision 257) : tes propositions deviennent P2-944, P2-950 et P2-951. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 256) : P2-936, P2-926 et P2-904 sont fusionnées : P2-937 est débloquée. Le détecteur de courriel t’est autorisé pour P2-944.
