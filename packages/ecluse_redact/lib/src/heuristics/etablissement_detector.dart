@@ -638,15 +638,15 @@ final class EtablissementDetector implements EntityDetector {
   static const Set<String> _motsDeDocument = {
     'loi', 'note', 'projet', 'reglement', 'livret', 'charte', 'protocole', //
     'convention', 'contrat', 'registre', 'fiche', 'annexe', 'guide',
-    'interieur', 'annuel', 'rendu', 'accueil', 'benevole', 'benevoles',
+    'interieur', 'annuel', 'rendu', 'accueil', 'benevoles',
   };
 
   /// Catégories d'unité, d'association ou de pharmacie (formes normalisées) :
-  /// « unité « Protégée » », « pharmacie « Mutualiste » ». Liste fermée, sans
+  /// « unité « Protégée » », « association « Agréée » ». Liste fermée, sans
   /// nom propre.
   static const Set<String> _categoriesCitees = {
     'alzheimer', 'protegee', 'protege', 'fermee', 'ouverte', 'geriatrie', //
-    'psychiatrie', 'temporaire', 'renforcee', 'mutualiste', 'hospitaliere',
+    'psychiatrie', 'temporaire', 'renforcee', 'hospitaliere',
     'mobile', 'agreee', 'conventionnee', 'classique', 'securisee',
   };
 
