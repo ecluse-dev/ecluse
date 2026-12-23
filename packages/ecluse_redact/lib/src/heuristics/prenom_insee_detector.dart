@@ -154,6 +154,42 @@ final class PrenomInseeDetector implements EntityDetector {
           '(?:[\'’-](?:[$_majuscule]+|[$_majuscule]?[$_minuscule]+))*)'
           '(?![\\w$_minuscule$_majuscule]))');
 
+  /// « NOM ÉTIQUETTE Prénom » (P2-939) : « ALLARD ALLERGIES Solène » laissait
+  /// le patronyme en clair (200 / 200), [_motifNomPrenom] prenant l'étiquette
+  /// pour le nom. Même groupe de nom que lui, puis deux ou trois mots lus en
+  /// avance : une ou deux étiquettes et le prénom, triés par [_nomEtiquette].
+  /// Seul le nom est consommé.
+  static final RegExp _motifNomEtiquette =
+      RegExp('(?<![\\w$_minuscule$_majuscule\'’-])'
+          '((?:(?:LE|LA|DE|DU|DES|VAN|VON|EL|BEN)[ \\t\\u00A0\\u202F]+){0,2}'
+          '[$_majuscule]+(?:[\'’-][$_majuscule]+)*)'
+          '(?![\\w$_minuscule\'’-])'
+          '(?=((?:[ \\t\\u00A0\\u202F]+'
+          '[$_majuscule$_minuscule]+(?:-[$_majuscule$_minuscule]+)*){2,3})'
+          '(?![\\w\'’]))');
+
+  static final RegExp _mot = RegExp(r'[^ \t\u00A0\u202F]+');
+
+  /// Étiquettes qui désignent une personne (P2-939) : déjà dans [pasUnNom], où
+  /// elles ne sont pas un NOM ; devant un prénom rare, c'est le prénom qui
+  /// partait en clair (« PATIENTE Solène », 157 / 200). Les sigles de
+  /// [pasUnNom] n'en sont pas. En minuscules.
+  static const Set<String> _etiquettesDePersonne = {
+    'nom', 'noms', 'prénoms', 'patiente', 'résident', 'résidente', 'usager', //
+    'usagère', 'salarié', 'salariée', 'agent', 'enfant', 'contact', //
+    'contacter', 'objet', 'date', 'réf', 'service', 'urgent', 'urgente', //
+    'important', 'attention', 'nb', 'ps', 'madame', 'mme', 'mlle', 'dr', //
+    'pr', 'appeler', 'visite', 'époux', 'épouse', 'tuteur', 'référent', //
+    'référente', 'infirmier', 'infirmière',
+  };
+
+  static bool _estEtiquette(String mot) {
+    final bas = mot.toLowerCase();
+    return etiquettesDeDonnee.contains(bas) ||
+        _etiquettesDePersonne.contains(bas) ||
+        _etiquettesCapitales.contains(_plie(mot));
+  }
+
   /// Sigles du soin et du social écartés derrière « LE » / « LA » seulement,
   /// en plus de [pasUnNom] et [etiquettesDeDonnee]. Principe 0, vérifié sur
   /// `patronymes_effectifs.tsv.gz` (naissances 1891-2000) : aucun n'y est un
@@ -462,6 +498,8 @@ final class PrenomInseeDetector implements EntityDetector {
     final nomPrenom = _nomPrenom(text).toList();
     if (nomPrenom.isNotEmpty) sortie = _completees(text, sortie, nomPrenom);
     // Après les autres, et sans rien rogner : additif.
+    final etiquete = _nomEtiquette(text).toList();
+    if (etiquete.isNotEmpty) sortie = _completees(text, sortie, etiquete);
     final article = _prenomArticleNom(text).toList();
     if (article.isNotEmpty) sortie = _completees(text, sortie, article);
     if (sortie.isNotEmpty) signalePrenomsInsee();
@@ -479,10 +517,14 @@ final class PrenomInseeDetector implements EntityDetector {
       final nom = m.group(1)!;
       final prenom = m.group(3)!;
       final dernier = nom.split(RegExp(r'[ \t\u00A0]+')).last;
-      if (dernier.length < 2 || pasUnNom.contains(dernier.toLowerCase())) {
-        continue;
+      // « PATIENTE Solène » : pas un nom, mais le prénom derrière est masqué.
+      final personne = _etiquettesDePersonne.contains(dernier.toLowerCase());
+      if (!personne) {
+        if (dernier.length < 2 || pasUnNom.contains(dernier.toLowerCase())) {
+          continue;
+        }
+        if (!_patronymePlausible(dernier)) continue;
       }
-      if (!_patronymePlausible(dernier)) continue;
       final fin = m.end + m.group(2)!.length + prenom.length;
       if (!_prenomRetenu(prenom) || !_patronymePlausible(prenom)) continue;
       // « PASA Mél contact@… » : « Mél » est ici l'étiquette du courriel.
@@ -492,10 +534,45 @@ final class PrenomInseeDetector implements EntityDetector {
       }
       // « PRÉNOM Josiane », « LE PATIENT Solène », « ALLERGIES Solène » :
       // l'étiquette reste lisible, le prénom est masqué.
-      final etiquette = _etiquettesCapitales.contains(_plie(dernier)) ||
+      final etiquette = personne ||
+          _etiquettesCapitales.contains(_plie(dernier)) ||
           etiquettesDeDonnee.contains(dernier.toLowerCase());
       yield _nom(text, etiquette ? fin - prenom.length : m.start, fin);
     }
+  }
+
+  Iterable<DetectedEntity> _nomEtiquette(String text) sync* {
+    for (final m in _motifNomEtiquette.allMatches(text)) {
+      final nom = m.group(1)!;
+      final dernier = nom.split(RegExp(r'[ \t\u00A0\u202F]+')).last;
+      if (dernier.length < 2 ||
+          pasUnNom.contains(dernier.toLowerCase()) ||
+          _estEtiquette(dernier) ||
+          patronymesExclus.contains(_plie(dernier)) ||
+          !_patronymePlausible(dernier) ||
+          NameDetector.estSigleExclu(dernier)) {
+        continue;
+      }
+      final mots = _mot.allMatches(m.group(2)!).toList();
+      for (var i = 1; i < mots.length; i++) {
+        if (!_estEtiquette(mots[i - 1].group(0)!)) break;
+        final prenom = mots[i].group(0)!;
+        if (_estEtiquette(prenom) || !_estPrenomConnu(prenom)) continue;
+        final debut = m.end + mots[i].start;
+        yield _nom(text, m.start, m.end);
+        yield _nom(text, debut, debut + prenom.length);
+        break;
+      }
+    }
+  }
+
+  /// Prénom en casse de titre, de la liste écrite à la main ou de l'INSEE.
+  bool _estPrenomConnu(String mot) {
+    if (!_prenomEnTitre.hasMatch(mot) || !_patronymePlausible(mot)) {
+      return false;
+    }
+    return _prenomRetenu(mot) ||
+        mot.toLowerCase().split('-').any(frenchFirstNames.contains);
   }
 
   Iterable<DetectedEntity> _prenomArticleNom(String text) sync* {
