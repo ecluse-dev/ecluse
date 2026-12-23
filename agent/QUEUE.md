@@ -1061,7 +1061,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-991 | code | Téléphone derrière deux nombres quelconques (« Chambre 03 72 06 39 98 41 27 ») : derniers chiffres en clair, 200 / 200 (décision 267) | P2-977 | à faire |
 | P2-992 | code | « À LA DEMANDE DE LORET ÉPOUSE MARC » : la préposition « DE » masquée avec le nom (décision 267) | P2-960 | à faire |
 | P2-993 | mesure | Corpus de pièges écrit à l’aveugle pour deux règles simulées : patronyme après une préposition, prénom seul hors début de phrase (décision 268) | P2-988 | PR ouverte |
-| P2-994 | doc | Écrire dans `LIMITES.md` les trois limites relevées par P2-988 (décision 268) | P2-988 | à faire |
+| P2-994 | doc | Écrire dans `LIMITES.md` les trois limites relevées par P2-988 (décision 268) | P2-988 | PR ouverte |
 | P2-995 | mesure | Sur-masquage : second corpus, des documents entiers, pour que l’indicateur suivi par le mainteneur bouge vraiment (décision 268) | P2-988 | à faire |
 | P2-996 | doc | Mentions de source : corriger `NOTICE`, `DATA_SOURCES.md` et le README de `ecluse_reference`, ajouter les mentions de `ecluse_redact` (décision 269) | P2-987 | à faire |
 | P2-997 | doc | README et commentaires de `ecluse_redact` en retard sur le code : nombre de détecteurs, sorties d’exemple, fragments non compilés (décision 269) | P2-986 | à faire |
