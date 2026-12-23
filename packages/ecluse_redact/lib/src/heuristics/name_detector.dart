@@ -5040,7 +5040,25 @@ final class NameDetector implements EntityDetector {
   /// (confiance 0.9) et un couple de deux mots dont **un seul** est un prénom
   /// connu (confiance 0.6). Un prénom seul, un mot isolé ou un couple dont
   /// aucun ou les deux mots sont des prénoms n'établissent rien.
-  static String? patronymeEtabli(String value, double confidence) {
+  static String? patronymeEtabli(String value, double confidence) =>
+      _patronymeDeForme(value, confidence) ??
+      // P2-960 : « Tymea LE MALVAUX », « Tymea de MALVAUX » n'établissaient
+      // rien, et « Vu Malvaux lundi. » partait en clair dans la pièce
+      // suivante. Seulement là où les formes ci-dessus ne lisent rien.
+      (confidence == 0.6 || confidence == 0.9
+          ? PrenomInseeDetector.patronymeALiaison(_sansCivilite(value))
+          : null);
+
+  static String _sansCivilite(String value) {
+    final words = value.trim().split(RegExp(r'\s+'));
+    return words.length > 1 &&
+            (estCiviliteDeGenre(words.first) ||
+                _titresProfessionnels.contains(words.first))
+        ? value.trim().substring(words.first.length).trim()
+        : value.trim();
+  }
+
+  static String? _patronymeDeForme(String value, double confidence) {
     var words = value.trim().split(RegExp(r'\s+'));
     if (words.length > 1 &&
         (estCiviliteDeGenre(words.first) ||
