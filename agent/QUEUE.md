@@ -1005,7 +1005,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-935 | code | Salutation encore avalée avec le nom (« Oui, Cher X, », « Chers X, ») : 50 / 50 (décision 255) | P2-934 | à faire |
 | P2-936 | code | Établissements avec article, sans « de » (« Ehpad Les X », « CCAS Les X ») : 200 / 200 en clair (décision 255) | — | fusionnée |
 | P2-937 | code | Abréviations à points et usage familier (« C.H.U. de X », « E.H.P.A.D. X », « hosto de X ») : 200 / 200 en clair (décision 255) | P2-936 | à faire |
-| P2-938 | code | « Prénom LE NOM » (« Tymea LE MALVAUX ») : patronyme en clair 200 / 200 (décision 255) | — | PR ouverte |
+| P2-938 | code | « Prénom LE NOM » (« Tymea LE MALVAUX ») : patronyme en clair 200 / 200 (décision 255) | — | fusionnée |
 | P2-939 | code | « NOM ÉTIQUETTE Prénom » (« ALLARD ALLERGIES Solène ») : patronyme en clair 200 / 200 (décision 255) | P2-938 | à faire |
 | P2-940 | mesure | E-mail dicté : autres formes encore en clair (arobase dictée et point perdu, prénom hors liste devant la partie locale) (décision 255) | — | fusionnée |
 | P2-941 | code | Date ou quantité après un NIR ou un IBAN masquée en téléphone : réduire sans rien découvrir (décision 255) | — | fusionnée |
@@ -1026,6 +1026,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-956 | code | E-mail dicté : « arrobase », « a robase », « tiret », « tiret du bas » et virgules de transcription : 160 / 160 en clair (décision 258) | P2-955 | à faire |
 | P2-957 | code | Initiale et patronyme sans mot introducteur (« J. X a rappelé ») : 113 / 200 en clair (décision 258) | P2-900 | à faire |
 | P2-958 | mesure | Tableaux de personnes refusés comme ambigus depuis P2-919 : quelles formes, et le refus est-il lisible dans la démo (décision 258) | P2-919 | à faire |
+| P2-959 | code | « Prénom DE / DU / DE LA / VAN NOM » (prénom hors des listes) : patronyme en clair 200 / 200 (décision 259) | P2-939 | à faire |
+| P2-960 | code | Mention suivante d’un nom à article (« LE MALVAUX sort demain ») après « Tymea LE MALVAUX » : 200 / 200 en clair (décision 259) | P2-959 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6124,3 +6126,11 @@ Agent E. Rapport dans `agent/specs/P2-958.md`, rien n’est corrigé. Le pilote 
 ### P2-921, reprise (décision 258)
 
 Agent B, sur la branche de #1471. L'arrêt était justifié : le contrôle du pilote retrouve le défaut, 2 textes sur 20 000 (« 70112⏎Saint⏎Malo vasseur » : « vasseur », masqué par `main`, ressort en clair). `packages/ecluse_redact/lib/src/ecluse.dart` et `normalisation_du_texte.dart` sont autorisés pour lire avec et sans recollement et garder l'**union**, comme P2-919 le fait avec `unionAdditive`. La seconde lecture ne se fait que si un recollement a eu lieu, pour ne pas doubler le coût ordinaire. **Fini quand** : 0 lettre ni chiffre démasqué (ce cas et « solène martin … place du⏎Marché » en test) ; les trois coupures restent à 0 / 200 ; coût mesuré avec et sans coupure.
+
+### P2-959 (décision 259)
+
+Agent E. Fichiers prévus : `prenom_insee_detector.dart` et son test. Reste de P2-938. **Fini quand** : la part fermée est chiffrée par particule et par casse ; « Prénom DE LA commune », « Prénom DU SERVICE » et « Prénom de Vesoul » en familles de 40, écrites avant la règle, à 10 % au plus, sinon la variante la plus étroite ; 0 caractère démasqué ; comparaison aléatoire jointe.
+
+### P2-960 (décision 259)
+
+Agent E. Fichiers prévus : `prenom_insee_detector.dart`, `name_detector.dart` et un test. **Fini quand** : 0 / 200 quand le nom complet est dans le même texte ; un nom qui est aussi un mot courant (« LE BUREAU ») compté à part ; 0 caractère démasqué ; comparaison aléatoire jointe.

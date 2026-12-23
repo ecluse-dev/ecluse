@@ -2870,3 +2870,7 @@ restent révisables par le mainteneur.
     2. **P2-919**, coûts acceptés : un mot seul sous « Agent » (« Chlore ») est masqué, et un tableau de personnes ambigu est refusé au lieu de passer en partie en clair (règle 4). P2-958 mesure ces refus.
     3. **P2-921** (#1471) : l'agent s'est arrêté à juste titre. Reprise, l'union des deux lectures est autorisée dans `ecluse.dart`.
     4. **P2-940** : la forme la plus grave d'e-mail dicté est la partie locale d'un seul mot, 160 / 160 en clair. Trois fiches, P2-954 à P2-956.
+
+259. **23 décembre, 3 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-938 (#1474) et la dernière mesure de P2-625 (#1473).
+    1. **NER local : STOP confirmé** par la règle de la décision 250. Noms seuls, sur une graine jamais regardée : 24 % de gain au mieux pour 50 % demandés (GLiNER2-PII, poids compressés), 0 % pour E3-JSI. Aucune fiche NER n'est créée ; à rouvrir seulement selon le § 8 de `agent/specs/P2-625.md`.
+    2. **P2-938** : contrôle du pilote, 35 000 textes composés (graine 259), aucun caractère démasqué, aucune restauration fausse, 2 471 plus masqués. Coût accepté (principe 0) : derrière un prénom rare, « LE » suivi d'un sigle ou d'un mot courant est souvent masqué à tort (36 sigles de réserve sur 42).
