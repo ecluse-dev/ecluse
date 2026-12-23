@@ -107,4 +107,13 @@ void main() {
     print('témoins masqués : $masques / ${temoins.length}');
     expect(masques * 10, lessThanOrEqualTo(temoins.length));
   });
+
+  // Deux adresses qui se suivent (forme de la sonde de #1483).
+  test('deux adresses qui se suivent : la seconde reste masquée', () async {
+    final sortie = await redige(
+        'Écrivez à paul point roux arobase orange fr point Allard point bo '
+        'arobase exemple point com.');
+    expect(sortie, isNot(contains('Allard')));
+    expect(sortie, isNot(contains('exemple')));
+  });
 }
