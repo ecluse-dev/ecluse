@@ -1010,7 +1010,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-940 | mesure | E-mail dicté : autres formes encore en clair (arobase dictée et point perdu, prénom hors liste devant la partie locale) (décision 255) | — | fusionnée |
 | P2-941 | code | Date ou quantité après un NIR ou un IBAN masquée en téléphone : réduire sans rien découvrir (décision 255) | — | fusionnée |
 | P2-942 | code | « Vandœuvre » coupé au « œ » : « EHPAD Les X de Vandœuvre-lès-Nancy » laisse « œuvre-lès-Nancy » en clair (décision 256) | — | fusionnée |
-| P2-943 | code | Lieu-dit, hameau, « bât. C » d’une résidence : 200 / 200 en clair (reste de P2-911) (décision 256) | P2-911 | à faire |
+| P2-943 | code | Lieu-dit, hameau, « bât. C » d’une résidence : 200 / 200 en clair (reste de P2-911) (décision 256) | P2-911 | fusionnée |
 | P2-944 | code | Courriel coupé avant le point de la partie locale (« camille⏎.martin@… ») : 200 / 200 en clair (décision 256) | P2-904 | fusionnée |
 | P2-945 | code | Tests de coût instables : deux CI rouges le 23 décembre sans défaut du code (`cout_helper_test.dart`) (décision 256) | — | fusionnée |
 | P2-946 | code | Prénom après une salutation et suivi d’un mot (« bonjour julien pour info ») : 20 / 20 en clair par forme (décision 256) | P2-934 | fusionnée |
@@ -1026,7 +1026,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-956 | code | E-mail dicté : « arrobase », « a robase », « tiret », « tiret du bas » et virgules de transcription : 160 / 160 en clair (décision 258) | P2-955 | fusionnée |
 | P2-957 | code | Initiale et patronyme sans mot introducteur (« J. X a rappelé ») : 113 / 200 en clair (décision 258) | P2-900 | fusionnée |
 | P2-958 | mesure | Tableaux de personnes refusés comme ambigus depuis P2-919 : quelles formes, et le refus est-il lisible dans la démo (décision 258) | P2-919 | fusionnée |
-| P2-959 | code | « Prénom DE / DU / DE LA / VAN NOM » (prénom hors des listes) : patronyme en clair 200 / 200 (décision 259) | P2-939 | à faire |
+| P2-959 | code | « Prénom DE / DU / DE LA / VAN NOM » (prénom hors des listes) : patronyme en clair 200 / 200 (décision 259) | P2-939 | fusionnée |
 | P2-960 | code | Mention suivante d’un nom à article (« LE MALVAUX sort demain ») après « Tymea LE MALVAUX » : 200 / 200 en clair (décision 259) | P2-959 | à faire |
 | P2-961 | code | « l’EHPAD la … », « résidence autonomie les … », « centre médico-psychologique le … » : article et nom commun en minuscules masqués à tort, 49 / 240 (décision 260) | P2-950 | reportée |
 | P2-962 | mesure | « œ » et « Œ » absents des classes de lettres des autres détecteurs : noms et adresses coupés (décision 260) | P2-942 | fusionnée |
@@ -1050,19 +1050,19 @@ tâches copiées ici sont prises par l'agent.
 | P2-980 | mesure | Version 0.1 : ce qui bloque aujourd’hui une publication, paquet par paquet (décision 263) | — | fusionnée |
 | P2-981 | mesure | Masquages à tort sur des textes de travail ordinaires, avant et après les décisions 256 à 264 (décision 264) | — | fusionnée |
 | P2-982 | spec | Lecture des présentations .pptx et .odp par `ecluse_ingest` (décision 264) | P2-981 | fusionnée |
-| P2-983 | code | Mod Claude Code : afficher le motif d’un tableau refusé (422), au lieu de « le moteur local n’a pas répondu » (décision 265) | P2-975 | à faire |
-| P2-984 | code | Guillemet seul dans l’EN-TÊTE d’un tableau : tout le tableau est ignoré et les noms partent en clair (décision 265) | P2-969 | à faire |
-| P2-985 | code | Nom lu derrière un métier seul (« L’infirmière Quorvaux ») : oublié dans la pièce suivante d’un dossier (« Vu Quorvaux lundi. » en clair) (décision 265) | P2-971 | à faire |
+| P2-983 | code | Mod Claude Code : afficher le motif d’un tableau refusé (422), au lieu de « le moteur local n’a pas répondu » (décision 265) | P2-975 | fusionnée |
+| P2-984 | code | Guillemet seul dans l’EN-TÊTE d’un tableau : tout le tableau est ignoré et les noms partent en clair (décision 265) | P2-969 | fusionnée |
+| P2-985 | code | Nom lu derrière un métier seul (« L’infirmière Quorvaux ») : oublié dans la pièce suivante d’un dossier (« Vu Quorvaux lundi. » en clair) (décision 265) | P2-971 | fusionnée |
 | P2-986 | doc | Installer Écluse aujourd’hui : mode d’emploi par `git:` et exemple de README qui compile (décision 265) | P2-980 | fusionnée |
 | P2-987 | mesure | Mentions de licence à livrer par paquet : inventaire des sources de `ecluse_reference` et `ecluse_redact` (décision 265) | P2-986 | fusionnée |
 | P2-988 | mesure | Noms laissés en clair dans des textes de travail (33 mots sur 467) : lesquels, et par quelle règle les fermer (décision 266) | P2-981 | fusionnée |
 | P2-989 | code | Texte en capitales : la civilité avale les mots qui suivent le nom (« MME X REFUSE L’AIDE ») : 22 mots sur 63 masqués à tort (décision 266) | P2-976 | à faire |
-| P2-990 | code | Mot voisin pris avec un prénom : « CONGÉS DE NOËL », « Toilette⇥Germaine », « Selon Didier » : 33 mots sur 63 masqués à tort (décision 266) | — | à faire |
-| P2-991 | code | Téléphone derrière deux nombres quelconques (« Chambre 03 72 06 39 98 41 27 ») : derniers chiffres en clair, 200 / 200 (décision 267) | P2-977 | à faire |
+| P2-990 | code | Mot voisin pris avec un prénom : « CONGÉS DE NOËL », « Toilette⇥Germaine », « Selon Didier » : 33 mots sur 63 masqués à tort (décision 266) | — | fusionnée |
+| P2-991 | code | Téléphone derrière deux nombres quelconques (« Chambre 03 72 06 39 98 41 27 ») : derniers chiffres en clair, 200 / 200 (décision 267) | P2-977 | fusionnée |
 | P2-992 | code | « À LA DEMANDE DE LORET ÉPOUSE MARC » : la préposition « DE » masquée avec le nom (décision 267) | P2-960 | à faire |
-| P2-993 | mesure | Corpus de pièges écrit à l’aveugle pour deux règles simulées : patronyme après une préposition, prénom seul hors début de phrase (décision 268) | P2-988 | à faire |
-| P2-994 | doc | Écrire dans `LIMITES.md` les trois limites relevées par P2-988 (décision 268) | P2-988 | à faire |
-| P2-995 | mesure | Sur-masquage : second corpus, des documents entiers, pour que l’indicateur suivi par le mainteneur bouge vraiment (décision 268) | P2-988 | à faire |
+| P2-993 | mesure | Corpus de pièges écrit à l’aveugle pour deux règles simulées : patronyme après une préposition, prénom seul hors début de phrase (décision 268) | P2-988 | fusionnée |
+| P2-994 | doc | Écrire dans `LIMITES.md` les trois limites relevées par P2-988 (décision 268) | P2-988 | fusionnée |
+| P2-995 | mesure | Sur-masquage : second corpus, des documents entiers, pour que l’indicateur suivi par le mainteneur bouge vraiment (décision 268) | P2-988 | fusionnée |
 | P2-996 | doc | Mentions de source : corriger `NOTICE`, `DATA_SOURCES.md` et le README de `ecluse_reference`, ajouter les mentions de `ecluse_redact` (décision 269) | P2-987 | PR ouverte |
 | P2-997 | doc | README et commentaires de `ecluse_redact` en retard sur le code : nombre de détecteurs, sorties d’exemple, fragments non compilés (décision 269) | P2-986 | à faire |
 | P2-998 | mesure | Durée de `Ecluse.redact` depuis les lectures multiples : `a596cfe` contre `main`, par type de texte et par taille (décision 269) | P2-976 | à faire |
@@ -1073,6 +1073,20 @@ tâches copiées ici sont prises par l'agent.
 | P2-1003 | mesure | Prénom inconnu derrière un introducteur fort (« Je soussigné, Charlie T. Ward », « notre client, Susi Hörle ») : gain et coût (décision 269) | P2-993 | à faire |
 | P2-1004 | code | Complément d’adresse entre la voie et le code postal : « 12 rue des Lilas, appartement 14, 70000 Vesoul » : « appartement 14 » en clair (décision 269) | P2-943 | à faire |
 | P2-1005 | code | Téléphone étranger à indicatif : « +31(0)55-1120314 » en clair (décision 269) | P2-991 | à faire |
+| P2-1006 | code | Mot de passe, code PIN et code d’accès derrière leur libellé masqués (« Mot de passe : Tulipe!2026 ») (décision 270, choix du mainteneur) | — | à faire |
+| P2-1007 | code | Numéro de carte bancaire masqué, date d’expiration et CVV compris (décision 270, choix du mainteneur) | P2-1006 | à faire |
+| P2-1008 | code | BIC masqué (décision 270, choix du mainteneur) | P2-1007 | à faire |
+| P2-1009 | code | Prénom seul de la table INSEE, hors début de phrase, sans les mois, les jours ni les fêtes (décision 270) | P2-993 | à faire |
+| P2-1010 | mesure | « J. Nom » en cellule de planning ou en liste : combien partent en clair, sur un corpus à l’aveugle (décision 270) | P2-995 | à faire |
+| P2-1011 | code | Tableau dont les lignes finissent et commencent par un chiffre (`Chambre;Nom;GIR`) : entièrement en clair dès deux lignes, sans refus (décision 271) | P2-984 | à faire |
+| P2-1012 | code | Adresses IP sans libellé et IPv6, coordonnées GPS (décision 271) | — | à faire |
+| P2-1013 | code | Identifiant de client, de salarié ou d’utilisateur derrière son libellé, lettres comprises (« ID client : G4198U798 », « matricule EMP212968 ») (décision 271) | P2-1001 | à faire |
+| P2-1014 | code | Jetons et clés d’accès sans préfixe connu, derrière un libellé ou dans un champ (décision 271) | P2-1006 | à faire |
+| P2-1015 | code | Compte bancaire étranger ou numéro de routage derrière son libellé (« BBAN », « numéro de compte », « routage », « account ») (décision 271) | P2-1008 | à faire |
+| P2-1016 | code | Adresse étrangère : « 445 Renskedreef, Apt. 938 », « Ringstigen 46, 59136 Karlskrona » (décision 271) | P2-1004 | à faire |
+| P2-1017 | code | Date de naissance en libellés anglais ou techniques et au format AAAA-MM-JJ (décision 271) | — | à faire |
+| P2-1018 | code | Pièces d’identité étrangères ou à libellé long : passeport, permis de conduire, numéro de sécurité sociale étranger (décision 271) | P2-1015 | à faire |
+| P2-1019 | spec | Masquage étendu en option : dates, heures, organisations et lieux (décision 271) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6342,7 +6356,7 @@ Agent A. Rapport dans `agent/specs/P2-998.md`, rien n’est corrigé. Plusieurs 
 
 ### P2-999 (décision 269)
 
-Agent B, EN PREMIER. Fichiers prévus : `name_detector.dart` et un test. Relevé par un banc d’essai sur un corpus tiers (3 noms couverts sur 38) et reproduit par le pilote, avec et sans civilité. Le mot (ou deux) à majuscule ou en capitales qui suit « Prénom I. » est le même nom. Phrase qui se termine par une initiale (« Vu Claire L. Rendez-vous lundi ») : mesurer le coût. **Fini quand** : corpus de 200 noms inventés par forme (une ou deux initiales, avec ou sans point, avec ou sans civilité, capitales), 0 en clair ; témoins de fin de phrase masqués à tort 10 % au plus ; le patronyme est appris par le dossier. Le chiffre de l’indicateur (`bench/generate_corpus_travail.py --compte`, mots masqués à tort et noms en clair) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+Agent B, EN PREMIER. Fichiers prévus : `name_detector.dart` et un test. Reproduit par le pilote, avec et sans civilité. Le mot (ou deux) à majuscule ou en capitales qui suit « Prénom I. » est le même nom. Phrase qui se termine par une initiale (« Vu Claire L. Rendez-vous lundi ») : mesurer le coût. **Fini quand** : corpus de 200 noms inventés par forme (une ou deux initiales, avec ou sans point, avec ou sans civilité, capitales), 0 en clair ; témoins de fin de phrase masqués à tort 10 % au plus ; le patronyme est appris par le dossier. Le chiffre de l’indicateur (`bench/generate_corpus_travail.py --compte`, mots masqués à tort et noms en clair) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
 
 ### P2-1000 (décision 269)
 
@@ -6367,3 +6381,63 @@ Agent C. Fichiers prévus : `adresse_detector.dart` et un test. « Appartement �
 ### P2-1005 (décision 269)
 
 Agent C. Fichiers prévus : `telephone_detector.dart` et un test. Seulement avec « + » ou « 00 » et un indicatif réel ; « (0118)4960534 », sans indicatif, reste hors de cette fiche. **Fini quand** : 0 / 200 en clair, parenthèses, tirets et points compris ; témoins (références, dimensions, calculs) à 10 % au plus. Le chiffre de l’indicateur (`bench/generate_corpus_travail.py --compte`, mots masqués à tort et noms en clair) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1006 (décision 270)
+
+Agent D, EN PREMIER. Fichiers prévus : `secret_detector.dart` (ou un détecteur voisin sous `heuristics/`), son test, la partie « Secrets » de `LIMITES.md`. Type `secret` : donc avertissement, pas de restauration par défaut, refus en mode strict, comme les autres secrets. Libellés fermés : mot de passe, mdp, password, pwd, passphrase, code PIN, PIN, code wifi, clé wifi, digicode, code d’accès, CVV ; derrière « : », « = », « est » ou un blanc. Sans deux-points ni « = », la valeur doit porter un chiffre ou un signe. Restent lisibles : « Mot de passe oublié », « Mot de passe à renouveler », « le mot de passe est expiré », « PIN » d’un arbre. **Fini quand** : 0 / 200 en clair par libellé et par séparateur ; 200 phrases sur les mots de passe sans valeur, écrites à l’aveugle, masquées à tort 5 % au plus ; aucune valeur dans un message, un `toString` ou un journal. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1007 (décision 270)
+
+Agent D. Fichiers prévus : un détecteur sous `packages/ecluse_core/lib/src/detectors/`, le type d’entité nécessaire et ses libellés (audit, démo), les tests, `LIMITES.md`. Clé de Luhn et préfixe d’un réseau connu, 13 à 19 chiffres, espaces, tirets ou collés. Clé fausse derrière « carte », « CB » ou « carte bancaire » : masqué, avertissement « à vérifier », comme l’IBAN. Date d’expiration et CVV seulement à côté d’une carte masquée. Numéros de test calculés, jamais copiés d’une carte réelle. Ne doit pas prendre un SIRET, un NIR, un IBAN ni un numéro de dossier : priorités du résolveur testées. **Fini quand** : 0 / 200 en clair par écriture ; 0 changement sur les corpus d’identifiants existants ; témoins de longs numéros (commande, colis, compteur) masqués à tort 5 % au plus sans libellé. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1008 (décision 270)
+
+Agent D. Fichiers prévus : un détecteur sous `packages/ecluse_core/lib/src/detectors/`, le type d’entité, les tests, `LIMITES.md` (« BIC : non détecté »). 8 ou 11 caractères, code pays réel en positions 5 et 6. Un mot de huit lettres en capitales a souvent cette forme (« BONJOURS ») : donc seulement derrière « BIC », « SWIFT », « code banque international », ou voisin d’un IBAN. **Fini quand** : 0 / 200 en clair derrière un libellé ou à côté d’un IBAN ; 0 masquage sur 500 mots de huit ou onze lettres en capitales sans ce contexte. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1009 (décision 270)
+
+Agent F. Fichiers prévus : `prenom_insee_detector.dart` ou un détecteur voisin sous `heuristics/`, et un test. Règle P2 de `agent/specs/P2-993.md` : 42 noms de plus fermés sur 113, contre 49 phrases-pièges sur 732 (31 sans les mois et les jours). Écarter mois, jours, fêtes, et les mots courants déjà listés dans le paquet ; le reste du coût est accepté. **Fini quand** : au moins 35 noms fermés sur les 383 ; pièges à 5 % au plus sur un NOUVEAU corpus écrit à l’aveugle (celui de P2-993 a servi à choisir) ; « rendez-vous en Mai », « la Toussaint » restent lisibles. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1010 (décision 270)
+
+Agent F. Rapport dans `agent/specs/P2-1010.md`. Relevé par P2-995 : un seul planning d’astreinte en porte 25. Plannings, listes d’émargement et tableaux d’astreinte, initiale devant ou derrière le nom, avec et sans point, tabulation, point-virgule et colonnes à espaces. **Fini quand** : taux par forme, témoins (« T. 2 », « B. Salle », abréviations) et une fiche `code` proposée.
+
+### P2-973, reprise (décision 270)
+
+Agent B, sur la branche de #1530, `main` intégrée. La seconde sonde a trouvé une adresse qui redevient lisible quand le patronyme à « Œ » est collé au numéro de voie (« Le dossier de Œuvrard-3 bis avenue Œhmichen. » : 66 cas sur 2 304). Un nom relu par l'équivalence « Œ » → « É » ne prend jamais un chiffre et ne raccourcit jamais une autre entité. Mots courants à ajouter en capitales et dérivés : SŒUR, ŒIL, ŒDÈME, œillères, œstrogènes, œnologie, œsophagite. **Fini quand** : la grille de la sonde à 0 démasqué, le « Fini quand » de la fiche tenu, garde et comparaisons rejouées.
+
+### P2-1011 (décision 271)
+
+Agent E, EN PREMIER : fuite la plus grave de la file. Relevé dans #1541. Fichiers prévus : `normalisation_du_texte.dart` (`_coupuresDeLigne`), `tableau_csv.dart`, un test. La vue recolle « 2⏎14 » et les lignes fusionnent. Reconnaître le tableau sur le texte d’origine avant tout recollage, ou ne pas recoller quand la même séparation revient de ligne en ligne. **Fini quand** : 0 / 200 nom en clair, 2 à 30 lignes, quatre séparateurs, chiffre en première ou dernière colonne ou les deux ; les numéros coupés par une fin de ligne restent réunis hors tableau. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1012 (décision 271)
+
+Agent A, après P2-996. Fichiers prévus : le détecteur du type `reseau`, un test, `LIMITES.md`. IPv4 à quatre octets valides même sans « IP » devant ; IPv6 complète ou abrégée (« :: ») ; couple latitude, longitude à quatre décimales ou plus. Un numéro de version (« 4.19.0.27 » derrière « version », « v »), un numéro d’article ou de chapitre reste lisible. **Fini quand** : 0 / 200 en clair par forme, collée à « / », « : », « " » ou une parenthèse ; témoins (versions, chapitres, heures, empreintes) à 5 % au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1013 (décision 271)
+
+Agent E. Fichiers prévus : le détecteur du type `identifiant`, un test. « N° client 00458213 » est déjà masqué, pas les formes à lettres, à tirets, ni les libellés « ID client », « customer_id », « employee_id », « matricule », « identifiant », « login », « nom d’utilisateur », « user ». Aussi `clé=valeur`, JSON et XML. La valeur porte un chiffre, sauf derrière « login » et « nom d’utilisateur ». **Fini quand** : 0 / 200 en clair par libellé ; « identifiant oublié », « login impossible » restent lisibles ; témoins (référence de produit, numéro de lot) à 10 % au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1014 (décision 271)
+
+Agent D, à la suite de P2-1006. Libellés : « api_key », « clé API », « token », « jeton », « secret », « bearer ». Valeur d’au moins 16 caractères mêlant lettres et chiffres. Toujours pas de détection par entropie seule. **Fini quand** : 0 / 200 en clair par libellé ; un UUID ou une empreinte de commit sans ces libellés reste lisible. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1015 (décision 271)
+
+Agent D. Fichiers prévus : un détecteur sous `heuristics/`, un test. Seulement derrière un libellé fermé, 6 à 30 caractères dont au moins cinq chiffres ; « compte n° 3 » et « compte rendu 2026 » restent lisibles. IBAN français à longueur fausse derrière « IBAN » : masqué, « à vérifier ». **Fini quand** : 0 / 200 en clair par libellé ; témoins comptables à 10 % au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1016 (décision 271)
+
+Agent C. Fichiers prévus : `adresse_detector.dart` et un test. D’abord derrière une étiquette ou un verbe d’adresse (« Adresse : », « demeurant », « domicilié », « address »), jusqu’à la fin de la ligne ou de la cellule ; ensuite, sans étiquette, seulement avec un mot de voie étranger courant (street, road, avenue, via, calle, straat, strasse, gatan…) et un numéro. Le pays derrière une adresse masquée l’est aussi (« 75001 Paris, France »). **Fini quand** : 0 / 200 en clair avec étiquette ; 20 / 200 au plus sans étiquette ; « Adresse : à compléter », « adresse postale » restent lisibles. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1017 (décision 271)
+
+Agent A, après P2-1012. Fichiers prévus : le détecteur de date de naissance et un test. « date_of_birth », « DateOfBirth », « birth », « né(e) le », « DDN », JSON et XML ; « date de naissance de l’employé : », « du propriétaire : » (mots entre le libellé et la date). **Fini quand** : 0 / 200 en clair par forme ; une date de facture dans le même champ XML reste lisible. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1018 (décision 271)
+
+Agent D. Fichiers prévus : le détecteur du type `pieceIdentite` et un test. « Numéro de permis de conduire, N23-5053-953-61 », « SSN », « passport number », « numéro de sécurité sociale : ZZ 30 04 51 T ». Libellé obligatoire. **Fini quand** : 0 / 200 en clair par libellé ; témoins à 5 % au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1019 (décision 271)
+
+Agent F, EN PREMIER. Rapport dans `agent/specs/P2-1019.md`. Le mainteneur veut couvrir aussi ces familles, qui sont des quasi-identifiants : les masquer par défaut rendrait une transmission illisible et ferait monter le sur-masquage. Proposer une option éteinte par défaut, famille par famille, ses noms publics, ce que voit la démo, la restauration, la place de `ecluse_reid`, et la règle de détection de chaque famille (formes de dates ; raisons sociales par forme juridique et introducteur ; communes et pays du référentiel), avec un coût mesuré par simulation sur les corpus existants. **Fini quand** : une fiche `code` par famille, dans l’ordre du gain, avec budget de faux positifs.
