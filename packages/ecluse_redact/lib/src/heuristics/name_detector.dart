@@ -590,8 +590,11 @@ final class NameDetector implements EntityDetector {
     '(?:$_h*,$_h*|$_h+(?:et|ou)$_h+)$_initiale($_unite)(?![\\wÀ-ÿ])',
   );
 
-  /// Une initiale de prénom : « J. », « M.-L. ».
-  static const String _initiale = '[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)*$_h*';
+  /// Une initiale de prénom : « J. », « M.-L. ». « À. » seul n'en est pas une :
+  /// c'est la préposition des textes en capitales, et « À À. SEMAINE » faisait
+  /// prendre « SEMAINE » pour un patronyme, repris dans tout le texte (P2-1028).
+  static const String _initiale =
+      '(?!À\\.(?!-?[A-ZÀ-Þ]\\.))[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)*$_h*';
 
   /// Mots courants qu'on lit derrière une lettre suivie d'un point sans qu'ils
   /// nomment personne (fin de phrase sur une lettre, section numérotée). Sans
