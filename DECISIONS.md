@@ -2909,3 +2909,10 @@ restent révisables par le mainteneur.
     3. **P2-959 (#1507) en reprise** : pas une fuite, mais « Salle de BAIN » ou « Santé DU RESIDENT » masqués. Le principe 0 accepte de masquer trop dans le doute ; ici il n'y a pas de doute.
     4. **Somme des sur-masquages** : chaque décision depuis 256 en accepte un peu, et leur total n'est pas connu. P2-981 le mesure, avant toute nouvelle règle coûteuse.
     5. **Tenues en partie** : P2-970 (sans annonce, l'e-mail dicté sans aucun point reste en clair), P2-953 (« le 12 rue des écoles est en travaux » reste en clair). À écrire dans `LIMITES.md` par P2-979.
+
+265. **23 décembre, 13 h 15 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-979 (#1512), P2-980 (#1513), P2-975 (#1511), P2-972 (#1510), P2-969 (#1514).
+    1. **Plantage corrigé ici.** Depuis la décision 258, un tableau « Agent;Poste » dont une cellule porte un prénom et un nombre (« Paul 24 ») levait une `StateError`. Rien n'était envoyé, mais le texte n'était pas traité. Un fragment sans mot n'établit plus de patronyme ; trois tests.
+    2. **Fuite ancienne fermée par P2-969** : un guillemet seul dès la première ligne de données faisait ignorer tout le tableau, noms en clair (200 / 200, puis 0). Le test de P2-966 qui attendait le refus de « Malvaux;" » est modifié, comme l'agent le proposait.
+    3. **Contrôle des cinq réunies et du correctif** contre `main` : 45 000 textes, 22 000 dossiers du pilote et 12 000 de l'outil commun (graines 265 et 266), aucun caractère démasqué, aucune restauration fausse, aucune erreur autre qu'un refus motivé.
+    4. **Version 0.1** (P2-980) : six paquets seraient publiables sans erreur une fois les licences posées et les chemins remplacés. Au mainteneur : paquets, numéros, date, fichiers `LICENSE`, mentions, compte pub.dev.
+    5. **Coût accepté** : derrière un métier, un mot à « œ » avec majuscule (« Cœur ») est masqué (P2-972). Compté dans P2-981.
