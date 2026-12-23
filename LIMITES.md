@@ -70,7 +70,7 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   (« Pensez à peser Josiane ») ni suivi d'un patronyme dans un texte tout en capitales ou avec ces deux mots en
   capitales (« Vu SOIZIC LEFLOCH »). Voir [les trois formes de P2-988](#prénom-rare-en-capitales-adverbe-prénom-seul-p2-988-p2-994).
 - **Identifiants hors liste** : BIC, IBAN hors espace SEPA (les IBAN de 38 pays
-  le sont depuis P2-62), secrets sans préfixe connu, autres identifiants professionnels, numéro INS lui-même. Voir
+  le sont depuis P2-62), secrets sans préfixe connu ni libellé, autres identifiants professionnels, numéro INS lui-même. Voir
   [§ 2](#2-identifiants-non-couverts).
 - **Numéro ou date lus avec une lettre à la place d'un chiffre** (« O » pour 0, « l »
   ou « I » pour 1, fréquent après un OCR) : masqués dans les formes les plus
@@ -258,7 +258,7 @@ contient sont couverts par ce renvoi.
    (heuristique v0).
 2. **Non détectés** : le BIC, les IBAN hors espace SEPA (les IBAN de 38 pays
    sont détectés depuis P2-62, § 2), les secrets sans préfixe
-   reconnaissable (mots de passe humains, voir § 2), les identifiants ADELI
+   reconnaissable ni libellé (un mot de passe écrit seul, voir § 2), les identifiants ADELI
    **sans le mot « ADELI » accolé** (à clé valide ils sont masqués mais sous
    l'étiquette FINESS ; à clé invalide ou corses, ils ne sont pas détectés),
    les lieux isolés sans structure d'adresse (« reçu à Nantes »).
@@ -472,9 +472,10 @@ une coupure au milieu d'un groupe ne l'est pas.
   chiffres.
 - **Secrets.** `SecretDetector` reconnaît des formats à préfixe (jetons
   GitHub, identifiants d'accès AWS, clés Google `AIza`, Stripe *live*, Slack,
-  Anthropic, OpenAI), les blocs PEM de clé privée et le
-  `utilisateur:motdepasse` des chaînes de connexion. **Non détectés** : un
-  mot de passe choisi par un humain, la clé secrète AWS seule (40 caractères
+  Anthropic, OpenAI), les blocs PEM de clé privée, le
+  `utilisateur:motdepasse` des chaînes de connexion, et les mots de passe et
+  codes écrits derrière leur libellé (ci-dessous). **Non détectés** : un
+  mot de passe écrit sans libellé, la clé secrète AWS seule (40 caractères
   sans préfixe), les clés Stripe de test, tout jeton propriétaire sans
   préfixe connu, et tout ce que seule l'entropie révélerait (pas de détection
   par entropie : hachages, UUID et identifiants de commit auraient le même
@@ -502,6 +503,25 @@ une coupure au milieu d'un groupe ne l'est pas.
   collé à la clé par l'un d'eux est absorbé par elle (masqué avec elle).
   Mesure : 0 détection sur 5 000 documents synthétiques sans secret
   (corpus v3, étendu et trois corpus flous, seed 42).
+  **Mot de passe et codes derrière un libellé** (P2-1006). Libellés, liste
+  fermée : « mot de passe », « mdp », « password », « pwd », « passphrase »,
+  « code PIN », « PIN » (en capitales seulement), « code wifi », « clé wifi »,
+  « digicode », « code d'accès », « CVV ». Derrière « : » ou « = », tout est
+  lu comme la valeur sauf les mots outils et les états courants (« à »,
+  « oublié », « voir »…) ; derrière « est » ou un blanc, la valeur doit porter
+  un chiffre ou un signe. **Restent en clair** : un mot de passe sans libellé ;
+  un autre libellé (« code », « identifiants », « sésame », « mots de passe »
+  au pluriel, un libellé en anglais autre que ceux de la liste) ; une valeur
+  faite de lettres seules sans « : » ni « = » (« le mot de passe est Tulipe »),
+  un « ! » ou un « ? » final ne comptant pas comme signe ; une valeur placée à
+  la ligne suivante ou dans la cellule d'un tableau sous son libellé ; le point,
+  la virgule, le point-virgule ou le deux-points qui terminerait un mot de
+  passe (lu comme ponctuation) ; la suite d'un mot de passe à espaces hors
+  « passphrase » et guillemets ; un mot de passe égal à un mot écarté. Une
+  phrase secrète est masquée jusqu'à la première ponctuation suivie d'un blanc,
+  200 caractères au plus. **Masqués à tort** : une phrase derrière « : » qui ne
+  commence pas par un mot écarté (« Clé wifi : réservée au personnel » masque
+  « réservée ») : 8 phrases sur 200 écrites à l'aveugle, sans aucune valeur.
 - **ADELI.** `AdeliDetector` n'émet qu'avec le mot « ADELI » à moins de
   30 caractères avant le nombre, sans point ni chiffre entre les deux. Avec
   ce mot : clé Luhn valide → confiance 0,95 ; clé invalide ou numéro corse
