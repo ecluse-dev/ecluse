@@ -2027,6 +2027,64 @@ final class NameDetector implements EntityDetector {
     'demain', 'hier', 'matin', 'soir', 'apres-midi', 'aujourd\'hui', //
   };
 
+  /// Mots de planning, de soin, de fonction et étiquettes qui suivent souvent
+  /// « Prénom I. » (« Claire L. RTT », « Claire L. Tél. ») sans nommer personne
+  /// (P2-1029, sonde sur #1553). Sans accent, en minuscules. Plusieurs sont
+  /// aussi des patronymes (« Marche », « Coupé ») : ils restent masqués devant
+  /// un verbe de personne ou un autre mot de nom, voir [_motOrdinaireRetenu].
+  static const Set<String> _motsOrdinairesApresInitiale = {
+    // Étiquettes.
+    'tel', 'telephone', 'portable', 'mobile', 'fax', 'mail', 'courriel', //
+    'email', 'visa', //
+    // Planning et temps.
+    'rtt', 'conge', 'conges', 'astreinte', 'maladie', 'recup', //
+    'recuperation', 'coupe', 'journee', 'matinee', 'soiree', 'repos', //
+    'garde', 'nuit', 'jour', 'vacances', 'formation', 'reunion', //
+    'permanence', 'pause', //
+    // Soins et transmissions.
+    'lever', 'coucher', 'repas', 'toilette', 'douche', 'change', 'sieste', //
+    'pansement', 'kine', 'selles', 'glycemie', 'perfusion', 'fievre', //
+    'marche', 'refus', 'ras', 'appetit', 'tension', 'constipation', //
+    'orientation', 'bilan', 'sortie', 'soins', 'consultation', //
+    'hospitalisation', 'sommeil', 'douleur', 'hydratation', 'famille', //
+    // Fonctions.
+    'asg', 'mk', 'asv', 'ipa', 'avs', 'ide', 'ash', 'aes', 'amp', //
+    // Sigles de structure (ceux de [_siglesApresParticule] s'y ajoutent).
+    'samu', //
+  };
+
+  /// Seuls verbes devant lesquels un mot ordinaire reste lu comme un nom :
+  /// ceux dont le sujet est une personne.
+  static final RegExp _verbeDePersonne = RegExp(
+    '$_h+(?:a$_h+(?:appelé|téléphoné|demandé|rappelé|signalé)|'
+    'est$_h+(?:venue?|passée?)|demande|rappelle|appelle|téléphone|viendra|'
+    'passera|souhaite)(?![\\wÀ-ÿ])',
+  );
+
+  static bool _estMotOrdinaire(String cle) =>
+      _motsOrdinairesApresInitiale.contains(cle) ||
+      _siglesApresParticule.contains(cle);
+
+  /// Un mot de [_motsOrdinairesApresInitiale], en [debut, fin), n'est gardé
+  /// comme patronyme que devant un verbe de personne (« Marche a appelé ») ou
+  /// un autre mot de nom (« Marche Kelbrun »).
+  static bool _motOrdinaireRetenu(String text, int fin) {
+    if (_verbeDePersonne.matchAsPrefix(text, fin) != null) return true;
+    final espace = _blancDansNom.matchAsPrefix(text, fin);
+    if (espace == null) return false;
+    final suivant = _motApresInitiales.matchAsPrefix(text, espace.end);
+    if (suivant == null) return false;
+    final mot = suivant.group(2)!;
+    final cle = _foldAccents(mot.toLowerCase());
+    return !_estMotOrdinaire(cle) &&
+        !_jamaisApresInitiale.contains(cle) &&
+        !_moisPourTete.contains(cle) &&
+        !_joursPourIntroducteur.contains(cle) &&
+        !_apresInitialeNonNoms.contains(cle) &&
+        !_debutsDePhraseSansCasse.hasMatch(mot) &&
+        !_estMotEcarte(mot);
+  }
+
   /// [mot] peut-il être le patronyme ? Jamais un mot d'ouverture de phrase, un
   /// jour, un mois ni une civilité. Sans civilité devant, l'initiale peut
   /// finir une phrase : les mots d'usage sont écartés aussi.
@@ -2041,6 +2099,7 @@ final class NameDetector implements EntityDetector {
         _civility.matchAsPrefix(text, debut) != null) {
       return false;
     }
+    if (_estMotOrdinaire(cle) && !_motOrdinaireRetenu(text, fin)) return false;
     return sousCivilite ||
         (_motDeNomApresIntroducteur(text, debut, fin) &&
             !_finDeNomCommun.hasMatch(cle) &&
@@ -2197,8 +2256,14 @@ final class NameDetector implements EntityDetector {
         }
         capitales = enCapitales;
         if (libre(m.start, m.end)) {
-          ajoute(m.start, m.end, 0.9);
-          appris.add(mot.toLowerCase());
+          // Un mot ordinaire sans civilité n'est qu'un indice faible : masqué
+          // ici, jamais appris (ni relu dans le texte, ni au dossier).
+          final cle = _foldAccents(mot.toLowerCase());
+          final faible = !sousCivilite &&
+              (_estMotOrdinaire(cle) ||
+                  motsHomonymesDePatronymes.contains(cle));
+          ajoute(m.start, m.end, faible ? 0.5 : 0.9);
+          if (!faible) appris.add(mot.toLowerCase());
         }
         final espace = _blancDansNom.matchAsPrefix(text, m.end);
         if (espace == null) break;
