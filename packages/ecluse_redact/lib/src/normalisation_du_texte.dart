@@ -65,7 +65,7 @@ int _versAscii(int c) {
   if (_autresFormes.hasMatch(vue)) {
     vue = String.fromCharCodes([for (final c in vue.codeUnits) _versAscii(c)]);
   }
-  final coupures = _coupuresDeLigne.allMatches(vue).toList();
+  final coupures = _coupuresDetectees(vue);
   // Fins de ligne à l'intérieur d'un nom d'établissement ou de commune
   // (P2-173) : une espace à la place, dans la vue seulement.
   final nomsCoupes = coupuresDeNom(vue);
@@ -239,6 +239,50 @@ bool _finitParDeuxPoints(String vue, int fin) {
 final RegExp _coupuresDeLigne = RegExp(r'(?<=[0-9/.\-]|[0-9][A-Z])'
     '[$_blancsDeLigne]*\\r?\\n[$_blancsDeLigne]*'
     r'(?=[0-9]|[A-Z][0-9])');
+
+/// Les coupures à recoller dans [vue]. Entre deux lignes qui portent le même
+/// séparateur de tableau (P2-1011), « 2⏎14 » n'est pas un numéro coupé mais la
+/// dernière cellule d'une ligne et la première de la suivante : les recoller
+/// faisait disparaître le tableau, noms en clair sans refus. La lecture
+/// ordinaire les recolle toujours et le signale au témoin ; la façade relit
+/// alors le texte sans les recoller et unit les deux lectures.
+List<RegExpMatch> _coupuresDetectees(String vue) {
+  final coupures = _coupuresDeLigne.allMatches(vue).toList();
+  final separees = Zone.current[_cleLignesSeparees] == true;
+  final temoin = Zone.current[_cleTemoinTableau];
+  if (!separees && temoin is! _TemoinTableau) return coupures;
+  final autres = <RegExpMatch>[];
+  for (final m in coupures) {
+    if (!_entreLignesDeTableau(vue, m)) {
+      autres.add(m);
+    } else if (temoin is _TemoinTableau) {
+      temoin.appliquee = true;
+    }
+  }
+  return separees ? autres : coupures;
+}
+
+/// Vrai si la ligne que [coupure] termine et la suivante portent un même
+/// séparateur de tableau.
+bool _entreLignesDeTableau(String vue, RegExpMatch coupure) {
+  final saut = vue.indexOf('\n', coupure.start);
+  final avant =
+      vue.substring(saut == 0 ? 0 : vue.lastIndexOf('\n', saut - 1) + 1, saut);
+  var fin = vue.indexOf('\n', saut + 1);
+  if (fin == -1) fin = vue.length;
+  final apres = vue.substring(saut + 1, fin);
+  return const [';', '\t', '|', ',']
+      .any((s) => avant.contains(s) && apres.contains(s));
+}
+
+final Object _cleTemoinTableau = Object();
+final Object _cleLignesSeparees = Object();
+
+/// Témoin : mis à vrai quand une coupure recollée est entre deux lignes d'un
+/// possible tableau.
+class _TemoinTableau {
+  bool appliquee = false;
+}
 
 /// Blancs horizontaux admis autour d'une fin de ligne d'identifiant : ceux de
 /// `DigitCompaction` (jamais le saut de ligne lui-même).
