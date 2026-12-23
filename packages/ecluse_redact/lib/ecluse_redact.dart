@@ -5,8 +5,9 @@
 ///
 /// void main() async {
 ///   final result = await Ecluse.redact('M. Jean Dupont, né le 1 janvier 1980.');
-///   print(result.maskedText); // '[NOM_1], [DATE_NAISSANCE_1].'
+///   print(result.maskedText); // [NOM_1], né le [DATE_NAISSANCE_1].
 ///   print(Ecluse.restore(result.maskedText, result.mapping));
+///   // M. Jean Dupont, né le 1 janvier 1980.
 /// }
 /// ```
 library;
