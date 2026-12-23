@@ -44,6 +44,9 @@ final RegExp _emailDomaineSansPoint = RegExp(
     '${_blancsDictes}arobase$_blancsDictes$_motDicte'
     '(?:$_pointDicte$_motDicte){0,3}?$_blancsDictes'
     '(?:fr|com|org|net|eu)$_finDeMotDicte',
+    caseSensitive: false,
+    unicode: true);
+
 /// La virgule que la transcription pose entre les morceaux (P2-956).
 const String _sepDicte = ',?$_blancsDictes';
 
