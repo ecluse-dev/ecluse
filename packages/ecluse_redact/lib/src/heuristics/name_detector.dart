@@ -424,6 +424,19 @@ final class NameDetector implements EntityDetector {
     '$_h+$_initiale($_unite)(?![\\wÀ-ÿ])',
   );
 
+  /// Initiale et patronyme sans mot introducteur, **sujet d'un verbe de
+  /// personne** (P2-957) : « J. Marchetti a rappelé », « A. Marchetti est
+  /// venue ». Liste fermée et étroite : une ponctuation de fin ne suffit pas
+  /// (« vitamine D. Injection. »).
+  static final RegExp _initialeSujet = RegExp(
+    '(?<![\\wÀ-ÿ\'’-])$_initiale($_unite)(?=$_h+(?:'
+    'a$_h+(?:rappelé|appelé|téléphoné|signalé|demandé|confirmé|indiqué|'
+    'précisé|écrit|refusé|accepté|prévenu|laissé)|'
+    'est$_h+(?:venu|passé|arrivé|parti|absent)e?|'
+    'rappelle|appelle|demande|téléphone|viendra|passera|souhaite'
+    ')(?![\\wÀ-ÿ]))',
+  );
+
   /// « … et A. Durand » ou « …, A. Durand » derrière un nom ainsi reconnu.
   static final RegExp _initialeSuivante = RegExp(
     '(?:$_h*,$_h*|$_h+(?:et|ou)$_h+)$_initiale($_unite)(?![\\wÀ-ÿ])',
@@ -3264,6 +3277,12 @@ final class NameDetector implements EntityDetector {
     }
     for (final match in _initialeIntroduite.allMatches(text)) {
       if (ajouteApresInitiale(match)) ajouteListeDInitiales(match.end);
+    }
+    for (final match in _initialeSujet.allMatches(text)) {
+      final mot = _foldAccents(match.group(1)!.toLowerCase());
+      // « … hépatite B. Laboratoire a confirmé » : un nom commun n'est pas lu.
+      if (nomsCommunsSujet.contains(mot)) continue;
+      ajouteApresInitiale(match);
     }
 
     // --- Deuxième passe : rattrapage des mentions partielles via un
