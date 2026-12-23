@@ -53,6 +53,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   (« Brisemotte a demandé… » : 100 % → 0 % en clair sur 80 phrases ; « …attendait
   Brisemotte au guichet » : toujours 80/80 en clair, voir la
   [section dédiée](#noms-en-clair-avant-et-après-p2-613-et-p2-615-p2-595-p2-597-p2-606-p2-607-p2-614-décisions-129-132-133-et-134))
+  ; « a **de nouveau** refusé » reste en clair, voir
+  [les trois formes de P2-988](#prénom-rare-en-capitales-adverbe-prénom-seul-p2-988-p2-994)
   (P2-220, au prix de noms communs capitalisés
   et, sauf après « à la demande de », de noms de grandes villes masqués à tort,
   P2-228 ; après « à la demande de », seules les communes de 100 000 habitants et
@@ -64,6 +66,9 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   Solène » reste en clair ; « Solène Allard » est masqué, mais « Vu Allard hier. »
   ne l'est pas ensuite ; « Solène Dupré » reste en clair. Voir
   [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
+- **Prénom seul, ou prénom et patronyme en capitales** : un prénom absent de la liste écrite n'est pas masqué seul
+  (« Pensez à peser Josiane ») ni suivi d'un patronyme dans un texte tout en capitales ou avec ces deux mots en
+  capitales (« Vu SOIZIC LEFLOCH »). Voir [les trois formes de P2-988](#prénom-rare-en-capitales-adverbe-prénom-seul-p2-988-p2-994).
 - **Identifiants hors liste** : BIC, IBAN hors espace SEPA (les IBAN de 38 pays
   le sont depuis P2-62), secrets sans préfixe connu, autres identifiants professionnels, numéro INS lui-même. Voir
   [§ 2](#2-identifiants-non-couverts).
@@ -3648,6 +3653,30 @@ retour. » est masqué, « J. Vauvic pourra venir. » reste **inchangé** (109 c
 | civilité, prénom et patronyme en minuscules | « vu mme julie quenelle ce matin. » | 4 / 10 | 0 / 10 |
 
 Avec une civilité et une majuscule (« Vu Mme Quenelle ce matin. ») : 0 / 10.
+
+#### Prénom rare en capitales, adverbe, prénom seul (P2-988, P2-994)
+
+Exemples exécutés le 23 décembre 2026 sur `main` (`afc1cc0e`), `Ecluse.redact` sans option, une phrase par ligne : ce
+sont des exemples, pas des taux. Aucune tâche de correction n'est ouverte pour les deux premières formes ; la règle
+« prénom seul » est mesurée par P2-993 (#1534).
+
+| Forme | Entrée | Sortie |
+|---|---|---|
+| prénom hors liste écrite et patronyme en capitales, sans civilité | « Vu SOIZIC LEFLOCH ce matin. » | `Vu SOIZIC LEFLOCH ce matin.` (**en clair**) |
+| même chose, texte tout en capitales | « VU SOIZIC LEFLOCH CE MATIN. » | `VU SOIZIC LEFLOCH CE MATIN.` (**en clair**) |
+| témoin : casse de titre | « Vu Soizic Lefloch ce matin. » | `Vu [NOM_1] ce matin.` |
+| témoin : avec civilité | « Vu Mme SOIZIC LEFLOCH ce matin. » | `Vu [NOM_1] ce matin.` |
+| groupe de mots entre « a » et le participe | « Moreau a de nouveau refusé ses gouttes. » | `Moreau a de nouveau refusé ses gouttes.` (**en clair**) |
+| même chose | « Moreau a à nouveau refusé ses gouttes. » | `Moreau a à nouveau refusé ses gouttes.` (**en clair**) |
+| même chose | « Moreau a peut-être refusé ses gouttes. » | `Moreau a peut-être refusé ses gouttes.` (**en clair**) |
+| témoin | « Moreau a encore refusé ses gouttes. » | `[NOM_1] a encore refusé ses gouttes.` |
+| prénom seul absent de la liste écrite | « Pensez à peser Josiane avant le repas. » | `Pensez à peser Josiane avant le repas.` (**en clair**) |
+| même chose | « Pensez à peser Yaroslav avant le repas. » | `Pensez à peser Yaroslav avant le repas.` (**en clair**) |
+| témoin : prénom de la liste écrite | « Pensez à peser Ginette avant le petit-déjeuner. » | `Pensez à peser [NOM_1] avant le petit-déjeuner.` |
+
+« Josiane » et « Yaroslav » seuls restent en clair même avec l'option `prenomsInsee`, active par défaut : elle ne vise
+qu'un prénom suivi d'un patronyme. Sur le corpus écrit à l'aveugle de `agent/specs/P2-988.md`, 15 prénoms seuls sur
+90 restaient en clair.
 
 #### Données coupées par une fin de ligne (`agent/specs/P2-882.md`)
 
