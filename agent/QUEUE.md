@@ -1022,7 +1022,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-952 | code | Garde de couverture : compiler le banc une fois par arbre (environ 6 minutes de moins par garde, estimation) (décision 257) | P2-932 | à faire |
 | P2-953 | code | Voie en minuscules sans code postal (« il habite 18 rue des lilas ») : 40 / 40 en clair (décision 257) | P2-921 | à faire |
 | P2-954 | code | E-mail dicté, partie locale d’un seul mot ou collée (« zanmin arobase example point fr ») : 160 / 160 en clair (décision 258) | P2-940 | à faire |
-| P2-955 | code | E-mail dicté, point perdu avec « arobase » dictée : nom en clair 160 / 160 (décision 258) | P2-954 | à faire |
+| P2-955 | code | E-mail dicté, point perdu avec « arobase » dictée : nom en clair 160 / 160 (décision 258) | P2-954 | PR ouverte |
 | P2-956 | code | E-mail dicté : « arrobase », « a robase », « tiret », « tiret du bas » et virgules de transcription : 160 / 160 en clair (décision 258) | P2-955 | à faire |
 | P2-957 | code | Initiale et patronyme sans mot introducteur (« J. X a rappelé ») : 113 / 200 en clair (décision 258) | P2-900 | à faire |
 | P2-958 | mesure | Tableaux de personnes refusés comme ambigus depuis P2-919 : quelles formes, et le refus est-il lisible dans la démo (décision 258) | P2-919 | à faire |

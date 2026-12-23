@@ -31,7 +31,10 @@ final RegExp _emailDicte = RegExp(
     '(?:(?:$_pointDicte$_motDicte){0,3}?$_pointDicte'
     '(?:fr|com|org|net|eu)$_finDeMotDicte'
     '|(?:$_pointDicte$_motDicte){0,3}$_pointDicte'
-    '\\p{L}{2,24}$_finDeMotDicte)',
+    '\\p{L}{2,24}$_finDeMotDicte'
+    // P2-955 : point du domaine perdu, extension de la liste fermée.
+    '|(?:$_pointDicte$_motDicte){0,3}?$_blancsDictes'
+    '(?:fr|com|org|net|eu)$_finDeMotDicte)',
     caseSensitive: false,
     unicode: true);
 
