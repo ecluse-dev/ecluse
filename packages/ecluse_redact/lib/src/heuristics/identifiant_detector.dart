@@ -98,6 +98,9 @@ final class IdentifiantDetector implements EntityDetector {
     r'release|firmware|chapitres?|chap\.|articles?|art\.|sections?|§|'
     r'paragraphes?|points?|annexes?|parties?|titres?|figures?|tableaux?|'
     r'normes?|r[èe]gles?|alin[ée]as?)'
+    // Le mot entier : sinon « v » prenait « vers », « via » ou « Verneuil », et
+    // l’adresse qui suit restait en clair.
+    r'(?![A-Za-zÀ-ÿ])'
     r'(?:[ \t\u00A0\u202F:°º.]*(?:n[°º]|[A-Za-zÀ-ÿ’\x27]{1,12})){0,2}'
     r'(?:[ \t\u00A0\u202F:°º,]*(?:[0-9]+(?:\.[0-9]+){2,}|et|ou|à))*'
     r'[ \t\u00A0\u202F:°º.,]*$',

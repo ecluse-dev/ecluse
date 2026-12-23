@@ -24,6 +24,11 @@ void main() {
       ('(serveur 203.0.113.55)', '203.0.113.55'),
       ('Réseau 192.168.10.0/24.', '192.168.10.0'),
       ('Connexion depuis 198.51.100.7.', '198.51.100.7'),
+      // Un mot qui commence comme un annonceur n'en est pas un.
+      ('Connexion vers 198.51.100.7 refusée.', '198.51.100.7'),
+      ('Accès via 198.51.100.7.', '198.51.100.7'),
+      ('Camille Verneuil depuis 198.51.100.7.', '198.51.100.7'),
+      ('Le pointeur cible 198.51.100.7.', '198.51.100.7'),
       ('La version 2 du portail tourne sur 192.168.1.20.', '192.168.1.20'),
     ]) {
       test(texte, () => expect(reseau(texte), [attendu]));
