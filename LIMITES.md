@@ -152,8 +152,76 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   requêtes d'un même dossier. Au plus 999 identités distinctes par type et par
   dossier (`NumerotationEpuiseeException` au-delà). Ne protège pas d'un mélange
   à l'intérieur d'un même dossier.
+- **Sas Claude Code (`bin/sas.dart`) : jetons d'avant une expiration ou un
+  redémarrage.** Après expiration (60 min), fermeture ou éviction d'une
+  session, sa table est effacée mais ses derniers numéros sont gardés : la
+  session rouverte continue sa numérotation, un numéro déjà donné à Claude
+  n'est jamais réattribué dans le même processus (garantie). Après un
+  **redémarrage** du sas, tout est perdu, numéros compris : chaque session part
+  alors d'un décalage tiré au hasard dans [1000, 9000] (`Random.secure()`,
+  principe de P2-652). Protection **probabiliste** : si la session d'avant a
+  reçu n jetons d'un type et celle d'après m, leurs plages de numéros se
+  recouvrent avec une probabilité d'au plus (n + m − 1) / 8 001 pour ce type
+  (deux décalages indépendants et uniformes sur 8 001 valeurs), à additionner
+  sur les types : 0,24 % pour n = m = 10, 1,2 % pour n = m = 50. Un
+  recouvrement ne fait de mal que si Claude cite un ancien jeton tombé dans la
+  plage nouvelle : il est alors restauré avec la valeur d'une autre personne,
+  sans signal. Le mod refuse en revanche toute écriture de fichier dont un
+  jeton n'est plus restaurable, ou est déformé au point que le moteur ne le
+  restaure pas (`[NOM-1]`, `[nom-1]`, `NOM_1` sans crochets, `[NOM 99]` sans
+  valeur) ; `\[NOM_1\]`, `[nom_1]` ou `[ NOM_1 ]` sont restaurés. Limites :
+  `nom_1` ou `[nom_1` en minuscules et sans crochet fermant n'est pas signalé
+  (c'est un nom de variable ordinaire) ; à l'inverse, un fichier qui contient
+  vraiment `NOM_1`, `EMAIL_1` ou `[nom-1]` ne peut pas être réécrit par Claude
+  (refus à tort, jamais un jeton écrit), et un indice de code `t[nom_1]` écrit
+  par Claude est lu comme le jeton `[NOM_1]` s'il existe dans la session. Les numéros gardés le sont par identifiant de
+  session, sans plafond, pour la durée du processus.
 - **Table de correspondance** : en mémoire, non chiffrée, non conservée. Voir
   [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
+- **Sas Claude Code : patronyme déjà masqué qui revient seul.** Les mots des
+  noms masqués dans une session (patronymes **et prénoms**, en tout ordre, nom
+  composé en entier et par parties, tiret insécable compris ; particule élidée
+  détachée, apostrophe droite ou typographique : « d'Artigues » retient
+  « Artigues » ; ni civilité ni titre en aucune casse (« Mgr » et « Abbé »
+  compris), ni particule (« Dos », « El »…), ni initiale ; ponctuation collée
+  retirée : « Kowalski, Paul », « (née Kowalski) » ; nom de fichier découpé :
+  « Bilan_Paul_Kowalski.pdf ») sont retenus comme patronymes connus (P2-243) jusqu'à
+  l'effacement de la table : « Kowalski » seul est masqué après
+  « M. Kowalski », « KOWALSKI Paul », « Mr Kowalski », « DR KOWALSKI » ou
+  « Mme Martin née Kowalski ». Limites : il reçoit un jeton **distinct** du nom complet ;
+  un mot retenu écrit **en minuscules** reste en clair ; un nom à particule ne
+  masque que son dernier mot (« de La [NOM_3] ») ; un prénom ou un patronyme
+  qui est aussi un mot courant est masqué partout où il s'écrit avec une
+  majuscule pendant la session : « Petit déjeuner » après « M. Petit ». **Coût
+  mesuré et accepté** (décision du mainteneur, 22 décembre 2026) : 265 sur 265
+  documents de leurre masqués à tort (corpus `patronymes_leurres`, graine 42 ;
+  0 sur 265 avant), le même coût que le rattrapage d'un `Dossier` (§ 5.4).
+  Sur les corpus de dossiers dont toutes les personnes sont annotées, aucune
+  détection hors annotation en plus (11 sur environ 600 au corpus réaliste,
+  avant comme après) ; sur les 390 documents (des 400 du corpus) qui
+  contiennent un prénom « faux ami » en mot entier, écrit avec une majuscule
+  après une personne de ce prénom, les 390 ont une entité `nom`, avant comme
+  après (le prénom capitalisé était déjà masqué seul).
+  Seule une mention **complète** est retenue : civilité ou titre dans le nom
+  masqué, deux mots de nom au moins, ou, juste avant le nom sur la même ligne,
+  une civilité ou un titre à majuscule (« DR ») ou « né », « née »,
+  « épouse », « ép. », « veuve ». Hors de ces formes, le nom est masqué là où il
+  est détecté mais n'est pas retenu : titre en minuscules (« le docteur
+  Kowalski »), saut de ligne après le titre, « née : », « divorcée », « nom de
+  jeune fille », « la famille Kowalski », « Mmes Martin et Kowalski ». Dans un
+  nom de fichier, un mot de document en tête que la liste du détecteur ne
+  connaît pas (« Entretien_Paul_Kowalski.pdf ») est retenu et masqué ensuite.
+  Un patronyme identique à une particule (« Mme Lan Do », « M. Paul Ben ») n'est
+  pas retenu : il passe en clair s'il revient seul (« contact: Do »).
+  Un mot détecté seul sans ce contexte,
+  parfois un faux positif (« Contact » en tête de ligne), n'est pas propagé. Derrière une
+  étiquette, deux cas : « Nom : Kowalski » en début de ligne, sans rien après,
+  est masqué, mais le nom n'est pas retenu, et « contact: Kowalski » passe
+  ensuite en clair ; « Le Nom : Kowalski est là. », « Nom : Kowalski est là. »,
+  « Patient : », « Résident : » et « Salarié : » ne sont pas détectés, et le nom
+  reste en clair dès le premier texte et ensuite (étiquette ambiguë, P2-36,
+  § 5.2.5). Mesure :
+  `bench/mesure_sas_session.dart`.
 - **Dossier** : sans lui, les jetons changent d'un document à l'autre ; avec
   lui, une mention partielle peut recevoir un nouveau jeton. Voir
   [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration) et [§ 5.5](#55-coût-dun-dossier-volumineux).

@@ -53,15 +53,18 @@ void main() {
     expect(store.existing('s1'), isNull);
   });
 
-  test('après expiration, la même session repart à zéro (jeton 1 = autre)',
-      () async {
+  test(
+      'après expiration, la même session repart avec une table vide mais '
+      'continue sa numérotation (jeton 1 jamais réattribué)', () async {
     await masque('s1', 'M. Jean Dupont est présent.');
     maintenant = maintenant.add(const Duration(minutes: 61));
-    // Un nouveau prompt crée une session neuve : [NOM_1] désigne Alice, et
-    // l'ancienne table n'est plus là pour restaurer Jean.
-    expect(await masque('s1', 'Mme Alice Martin part.'), '[NOM_1] part.');
-    final (restaure, _) = store.existing('s1')!.restore('[NOM_1]');
-    expect(restaure, 'Mme Alice Martin');
+    // Un nouveau prompt crée une session neuve : Alice reçoit [NOM_2], et
+    // l'ancienne table n'est plus là pour restaurer Jean. Un [NOM_1] encore
+    // cité par Claude reste tel quel et signalé, jamais restauré en Alice.
+    expect(await masque('s1', 'Mme Alice Martin part.'), '[NOM_2] part.');
+    final (restaure, non) = store.existing('s1')!.restore('[NOM_1] [NOM_2]');
+    expect(restaure, '[NOM_1] Mme Alice Martin');
+    expect(non.map((j) => '${j.type}_${j.numero}'), ['NOM_1']);
   });
 
   test('une session expirée est purgée dès qu\'une autre est demandée',
