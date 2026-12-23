@@ -2895,3 +2895,10 @@ restent révisables par le mainteneur.
     2. **« œ »** : trois défauts réels hors établissements, P2-971 à P2-973.
     3. **Démo** : un tableau ambigu est refusé avec un motif et quoi corriger, au lieu de « Erreur interne ». Le sas suit (P2-975).
     4. **Plafond** : `CLAUDE.md` dit 16 PR ouvertes depuis la fusion de #1383, demandée par le mainteneur.
+
+263. **23 décembre, 11 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-965 (#1502), P2-964 (#1503), P2-967 (#1498), P2-968 (#1499), P2-950 (#1501).
+    1. **`compare_aleatoire.sh --dossiers`** devient obligatoire pour toute PR de détection, en plus du mode texte. Un dossier de deux pièces y montre ce qu'un texte seul cache.
+    2. **Contrôle des cinq réunies** contre `main` : 25 000 textes et 15 000 dossiers du composeur du pilote, aucun caractère démasqué ; 12 000 dossiers de l'outil de P2-965, 18 pièces sur 24 000 démasquées, 17 par un titre (« Dr », « Pr », « Prof ») et 1 par un patronyme. Aucune restauration fausse. Le cas du patronyme est l'ancien défaut derrière « Mme », rendu visible par la coupure : P2-976.
+    3. **Contre `a596cfe`, avant la nuit**, une vingtaine de pièces laissent encore lire un patronyme, presque toutes derrière « Prof » (P2-900, décision 258). Régression reconnue, réduite par P2-964, à fermer par P2-976, en premier chez l'agent B.
+    4. **Masquages à tort acceptés** (principe 0) : P2-950 sur un mot inconnu entre guillemets, P2-968 sur une date courte suivie d'une heure.
+    5. **Tenues en partie** : P2-950 (guillemets simples, nom sur deux lignes), P2-967 (« CONTACT Valence » reste masqué).
