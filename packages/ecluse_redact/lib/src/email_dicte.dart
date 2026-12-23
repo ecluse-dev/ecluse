@@ -44,6 +44,29 @@ final RegExp _emailDomaineSansPoint = RegExp(
     '${_blancsDictes}arobase$_blancsDictes$_motDicte'
     '(?:$_pointDicte$_motDicte){0,3}?$_blancsDictes'
     '(?:fr|com|org|net|eu)$_finDeMotDicte',
+/// La virgule que la transcription pose entre les morceaux (P2-956).
+const String _sepDicte = ',?$_blancsDictes';
+
+const String _pointSouple = '${_sepDicte}point$_sepDicte';
+
+/// Liaisons de la partie locale : « point », « tiret », « tiret du bas ».
+const String _liaisonLocale = '$_sepDicte(?:point|tiret'
+    '(?:${_blancsDictes}du${_blancsDictes}bas)?)$_sepDicte';
+
+/// Les graphies du signe : « arobase », « arrobase », « a robase ».
+const String _arobaseDictee =
+    '$_sepDicte(?:arr?obase|a${_blancsDictes}robase)$_sepDicte';
+
+/// Graphies de transcription (P2-956), dans une expression à part : élargir
+/// [_emailDicte] pouvait déplacer le début ou la fin d'une adresse voisine et
+/// la laisser en clair.
+final RegExp _emailGraphies = RegExp(
+    '(?<![\\p{L}\\p{M}\\p{N}])$_motDicte(?:$_liaisonLocale$_motDicte){1,5}'
+    '$_arobaseDictee$_motDicte'
+    '(?:(?:$_pointSouple$_motDicte){0,3}?$_pointSouple'
+    '(?:fr|com|org|net|eu)$_finDeMotDicte'
+    '|(?:$_pointSouple$_motDicte){0,3}$_pointSouple'
+    '\\p{L}{2,24}$_finDeMotDicte)',
     caseSensitive: false,
     unicode: true);
 
@@ -110,6 +133,7 @@ List<DetectedEntity> _emailsDictes(String text) => [
             .allMatches(text)
             .where((m) => !_prosePresDeLArobase(m[1]!)),
         ..._emailDomaineSansPoint.allMatches(text),
+        ..._emailGraphies.allMatches(text),
         ..._emailPointPerdu.allMatches(text),
       ])
         DetectedEntity(
