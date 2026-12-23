@@ -27,6 +27,7 @@ import 'heuristics/minuscules_recapitalise_detector.dart';
 import 'heuristics/nom_minuscules_detector.dart';
 import 'heuristics/tableau_csv.dart'
     show
+        TableauAmbiguException,
         TemoinPersonnes,
         avecTemoinPersonnes,
         patronymesDeTableau,
@@ -369,6 +370,37 @@ abstract final class Ecluse {
   /// `civilite_abregee.dart`) ; rien de ce que la lecture de base masque n'est
   /// modifié.
   static Future<List<DetectedEntity>> _detecter(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
+    // P2-1011 : la lecture d'un tableau sans recoller ses lignes est additive
+    // sur le RÉSULTAT FINAL, comme l'adresse coupée ci-dessous.
+    final temoin = _TemoinTableau();
+    Future<List<DetectedEntity>> lecture(_BudgetDictes? b) =>
+        _detecterAvecAdresses(text, etat, detectors, supplementaires,
+            formesVerbales, dateDeReference, b);
+    List<DetectedEntity>? avant;
+    try {
+      avant = await runZoned(() => lecture(budget),
+          zoneValues: {_cleTemoinTableau: temoin});
+    } on TableauAmbiguException {
+      // Des lignes recollées peuvent faire refuser un tableau cohérent : la
+      // lecture ci-dessous tranche, et refuse à son tour s'il ne l'est pas.
+      if (!temoin.appliquee) rethrow;
+    }
+    if (!temoin.appliquee) return avant!;
+    final tete = await runZoned(() => lecture(null),
+        zoneValues: {_cleLignesSeparees: true});
+    if (avant == null) return tete;
+    return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
+  }
+
+  static Future<List<DetectedEntity>> _detecterAvecAdresses(
     String text,
     _Etat etat,
     List<Detector>? detectors, [
