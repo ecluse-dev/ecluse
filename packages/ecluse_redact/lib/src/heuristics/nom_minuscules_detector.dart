@@ -26,7 +26,8 @@ import 'verbes_conjugues.dart';
 ///    partie, sous garde : « me » est aussi le pronom (« il me dit ») et
 ///    « prof » un mot courant ; « me » exige un prénom connu puis un
 ///    patronyme, « prof » un prénom connu (ou son point : « prof. »).
-/// 2. Un **prénom connu** suivi d'un mot → confiance 0.5.
+/// 2. Un **prénom connu** suivi d'un mot → confiance 0.5 ; derrière une
+///    salutation, un prénom connu seul suffit (P2-934).
 ///
 /// Dans les deux cas, un mot outil (« le », « est », « de »…) arrête le nom :
 /// « madame la directrice » ou « monsieur est arrivé » ne donnent rien. Les
@@ -714,6 +715,22 @@ final class NomMinusculesDetector implements EntityDetector {
     return !_outil(suivant) && !_civilites.contains(suivant);
   }
 
+  /// Salutations devant un prénom seul (P2-934) : « bonjour julien, » restait
+  /// en clair, la règle « prénom + mot » exigeant un second mot.
+  static const Set<String> _salutations = {
+    'salut', 'bonjour', 'bonsoir', 'coucou', 'hello', 'cher', 'chère', //
+    'merci',
+  };
+
+  /// Ce qui peut suivre un prénom adressé : une ponctuation ou la fin de ligne.
+  /// Un mot qui suit relève de la règle « prénom + mot ».
+  static final RegExp _finDAdresse =
+      RegExp(r'[ \t\u00A0\u202F]*(?:[,;:.!?…\n\r]|$)');
+
+  /// Entre la salutation et le prénom : des blancs, une virgule admise
+  /// (« bonjour, julien. »).
+  static final RegExp _apresSalutation = RegExp(r'^,?[ \t\u00A0\u202F]+$');
+
   /// Mot qui peut faire partie d'un nom derrière un contexte de [_contextesDeNom].
   static bool _motPlein(String mot) =>
       mot.length > 1 &&
@@ -910,6 +927,16 @@ final class NomMinusculesDetector implements EntityDetector {
             _apresContexteDeNom(mots, i, contigu);
         ajoute(i, nomComplet ? i + 2 : i + 1, 0.5);
         i += nomComplet ? 3 : 2;
+        continue;
+      }
+      if (i > 0 &&
+          _prenom(mot) &&
+          _salutations.contains(mots[i - 1].group(0)) &&
+          _apresSalutation
+              .hasMatch(text.substring(mots[i - 1].end, mots[i].start)) &&
+          _finDAdresse.matchAsPrefix(text, mots[i].end) != null) {
+        ajoute(i, i, 0.5);
+        i++;
         continue;
       }
       if (_prenom(mot) &&

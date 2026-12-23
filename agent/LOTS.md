@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-912, P2-930, P2-931, P2-933, P2-932
+LOT : P2-931, P2-932, P2-947
+NOTE DU PILOTE (décision 256) : P2-912, P2-930 et P2-933 sont fusionnées : P2-931 est débloquée.
 NOTE DU PILOTE (décision 255) : P2-928 et P2-863 sont fusionnées. P2-930 vient de la sonde de #1447 : `packages/ecluse_reid/` ou `packages/ecluse_reference/` est autorisé pour elle.
 NOTE DU PILOTE (décision 254) : P2-928 EN PREMIER : c'est ce que voit un visiteur de la démo.
 NOTE DU PILOTE (décision 252) : P2-862, P2-874 et P2-905 sont fusionnées : P2-863 (bouton « Expliquer ») est débloquée.
@@ -24,6 +25,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT B
 LOT : P2-900, P2-921, P2-940
+NOTE DU PILOTE (décision 256) : aucune de tes PR n’attend ; continue ton lot dans l’ordre.
 NOTE DU PILOTE (décision 255) : P2-899 et P2-894 sont fusionnées : P2-900 est débloquée, P2-921 aussi (P2-913 fusionnée). Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 254) : pour toute PR de détection, lance `bench/compare_aleatoire.sh origin/main HEAD` et mets son résultat dans la PR ; chaque mot démasqué est nommé et justifié.
 NOTE DU PILOTE (décision 252) : P2-880 et P2-858 sont fusionnées par le pilote. P2-899 EN PREMIER : fuite la plus ordinaire d'un formulaire.
@@ -47,7 +49,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-911, P2-916, P2-941, P2-867, P2-903, P2-885
+LOT : P2-941, P2-945, P2-903, P2-943
+NOTE DU PILOTE (décision 256) : P2-911, P2-885, P2-916 et P2-867 sont fusionnées. #1459 (P2-941) attend sa description et une sonde. P2-945 : les fichiers de test de coût te sont autorisés, elle fait échouer la CI de tous.
 NOTE DU PILOTE (décision 255) : P2-913 est fusionnée. P2-911 : rouvre #1415 sur sa branche, fusionne `main`, rejoue ses cas ; puis P2-885 (#1398) de même. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 254) : pour toute PR de détection, lance `bench/compare_aleatoire.sh origin/main HEAD` et mets son résultat dans la PR ; chaque mot démasqué est nommé et justifié.
 NOTE DU PILOTE (décision 252) : P2-913 est élargie et passe AVANT TOUT : lis sa fiche en entier. #1415 (P2-911) est en reprise après elle.
@@ -70,7 +73,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-934, P2-935, P2-925
+LOT : P2-935, P2-925, P2-946
+NOTE DU PILOTE (décision 256) : P2-934 est fusionnée : P2-935 est débloquée. `name_detector.dart` a changé (P2-916) : repars de `main`.
 NOTE DU PILOTE (décision 255) : P2-927 est fusionnée ; P2-934 et P2-935 viennent de ton rapport. `nom_minuscules_detector.dart` et `name_detector.dart` te sont autorisés pour elles.
 NOTE DU PILOTE (décision 254) : pour toute PR de détection, lance `bench/compare_aleatoire.sh origin/main HEAD` et mets son résultat dans la PR ; chaque mot démasqué est nommé et justifié.
 NOTE DU PILOTE (décision 254) : P2-922 et P2-924 sont fusionnées, très utiles. Tes deux tâches suivantes viennent de ton rapport.
@@ -93,6 +97,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT E
 LOT : P2-919, P2-938, P2-939
+NOTE DU PILOTE (décision 256) : #1462 (P2-919) attend la sonde ; passe à P2-938.
 NOTE DU PILOTE (décision 255) : P2-902, P2-929, P2-920 et P2-879 sont fusionnées. P2-938 et P2-939 viennent de ton rapport.
 NOTE DU PILOTE (décision 254) : pour toute PR de détection, lance `bench/compare_aleatoire.sh origin/main HEAD` et mets son résultat dans la PR ; chaque mot démasqué est nommé et justifié.
 NOTE DU PILOTE (décision 254) : P2-878 et P2-914 sont fusionnées. P2-902 (#1427) reste la reprise à faire EN PREMIER.
@@ -111,7 +116,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-936, P2-937, P2-926, P2-904
+LOT : P2-937, P2-944, P2-942
+NOTE DU PILOTE (décision 256) : P2-936, P2-926 et P2-904 sont fusionnées : P2-937 est débloquée. Le détecteur de courriel t’est autorisé pour P2-944.
 NOTE DU PILOTE (décision 255) : P2-918 et P2-923 sont fusionnées, ta résolution du conflit était la bonne. P2-904 : rouvre #1424 sur sa branche, fusionne `main`, rejoue ses cas.
 NOTE DU PILOTE (décision 254) : pour toute PR de détection, lance `bench/compare_aleatoire.sh origin/main HEAD` et mets son résultat dans la PR ; chaque mot démasqué est nommé et justifié.
 NOTE DU PILOTE (décision 254) : P2-926 ajoutée après P2-918.
