@@ -1122,27 +1122,42 @@ final class AdresseDetector implements EntityDetector {
       for (final m in _patternVoieMinusculeCommune.allMatches(text))
         (start: m.start, end: m.end),
     ];
-    for (final voie in voies) {
-      final m = _aCommune.matchAsPrefix(text, voie.end);
-      if (m == null || !_estCommuneConnue(m.group(1)!)) continue;
-      var debut = voie.start, fin = m.end;
-      bool touche(DetectedEntity e) => e.start < fin && e.end > debut;
-      for (var change = true; change;) {
-        change = false;
-        for (final e in results.where(touche)) {
-          if (e.start < debut) (debut, change) = (e.start, true);
-          if (e.end > fin) (fin, change) = (e.end, true);
-        }
+    final agrandies = <({int start, int end})>[
+      for (final voie in voies)
+        if (_aCommune.matchAsPrefix(text, voie.end) case final m?
+            when _estCommuneConnue(m.group(1)!))
+          (start: voie.start, end: m.end),
+    ];
+    if (agrandies.isEmpty) return;
+
+    // Une seule passe sur les empans triés : ceux qui se chevauchent forment un
+    // groupe, remplacé par une adresse unique s'il contient une voie agrandie.
+    final empans = <({int start, int end, DetectedEntity? entite})>[
+      for (final e in results) (start: e.start, end: e.end, entite: e),
+      for (final a in agrandies) (start: a.start, end: a.end, entite: null),
+    ]..sort((a, b) => a.start - b.start);
+    results.clear();
+    for (var i = 0; i < empans.length;) {
+      final debut = empans[i].start;
+      var fin = empans[i].end;
+      var agrandie = false;
+      var j = i;
+      for (; j < empans.length && empans[j].start < fin; j++) {
+        if (empans[j].end > fin) fin = empans[j].end;
+        agrandie |= empans[j].entite == null;
       }
-      results
-        ..removeWhere(touche)
-        ..add(DetectedEntity(
+      if (agrandie) {
+        results.add(DetectedEntity(
           type: EntityType.adresse,
           start: debut,
           end: fin,
           value: text.substring(debut, fin),
           confidence: 0.55,
         ));
+      } else {
+        results.addAll([for (var k = i; k < j; k++) empans[k].entite!]);
+      }
+      i = j;
     }
   }
 
