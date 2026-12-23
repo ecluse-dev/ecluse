@@ -2922,3 +2922,9 @@ restent révisables par le mainteneur.
     2. **État de `main` sur ces phrases** : 1,0 % des mots ordinaires masqués à tort (63 sur 6 570), surtout dans les textes en capitales, et **7,1 % des mots de noms en clair** (33 sur 467), surtout des prénoms seuls.
     3. **Priorité** : les noms en clair d'abord (P2-988), puis les deux règles qui font 55 des 63 mots masqués à tort (P2-989, P2-990). Ces deux-là retirent du masquage : aucune lettre de nom ne doit redevenir lisible, sinon l'agent s'arrête.
     4. **Corpus de travail** (`bench/generate_corpus_travail.py`) : à rejouer dans toute PR de détection qui touche les noms.
+
+267. **23 décembre, 14 h (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-978 (#1518), P2-971 (#1519), P2-977 (#1520).
+    1. **Contrôle des trois réunies** contre `main` : 25 000 textes, 12 000 dossiers du pilote et 12 000 de l'outil commun (graine 267), aucun caractère démasqué, aucune restauration fausse, aucune erreur nouvelle. Corpus de travail de P2-981 rejoué : 63 mots ordinaires masqués sur 6 570, avant comme après.
+    2. **P2-977** : quatre lectures ajoutées en deux jours pour le même défaut du téléphone. P2-991 demande une règle générale avant une cinquième.
+    3. **P2-978**, coût accepté : « DE » masqué avec le nom dans 18 documents de la garde (P2-992).
+    4. **P2-971** tenue en partie : une voie à « œ » collée à un nom ou à un établissement reste lue comme avant.
