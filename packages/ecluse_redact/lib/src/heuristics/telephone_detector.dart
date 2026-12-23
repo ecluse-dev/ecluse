@@ -126,6 +126,20 @@ final class TelephoneDetector implements EntityDetector {
     r'[0-5][0-9])[\s\u00A0\u202F]+$',
   );
 
+  /// Date complète (jour, mois, année pleine) à séparateur tenu.
+  static final RegExp _dateComplete = RegExp(
+    r'(?<![0-9])[0-9]{1,2}([ .\-/])[0-9]{1,2}\1(?:19|20)[0-9]{2}(?![0-9])',
+  );
+
+  /// Vrai si une date complète commence dans (debut, fin) : la lecture
+  /// prendrait le début de la date qui suit un numéro (P2-977).
+  static bool _entameUneDate(String texte, int debut, int fin) {
+    for (var q = debut + 1; q < fin; q++) {
+      if (_dateComplete.matchAsPrefix(texte, q) != null) return true;
+    }
+    return false;
+  }
+
   /// Appelle [ajoute] sur chaque morceau de [debut, fin) que les lectures
   /// [posees] (triées par début) ne couvrent pas, sans blancs de rive.
   static void _ajouteNonCouvert(String texte, int debut, int fin,
@@ -226,6 +240,7 @@ final class TelephoneDetector implements EntityDetector {
         if (reel == null || reel.end <= match.end) continue;
         // « 05 09 09 2019 04 54 » : « 09 2019 » est une date, pas un numéro.
         if (_dateAnneePleine.matchAsPrefix(text, pos) != null) continue;
+        if (_entameUneDate(text, pos, reel.end)) continue;
         final avant = text.substring(pos < 20 ? 0 : pos - 20, pos);
         if (_finDateOuHeure.hasMatch(avant)) ajoute(reel.start, reel.end);
       }

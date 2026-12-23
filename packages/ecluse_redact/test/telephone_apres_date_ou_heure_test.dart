@@ -69,6 +69,14 @@ void main() {
     }
   });
 
+  test('la date qui suit un numéro n’est pas entamée', () async {
+    for (final date in ['11/10/1973', '04.07.1972', '26-11-1965']) {
+      final masque = (await Ecluse.redact('Contact 03 53 01 06 05 $date merci'))
+          .maskedText;
+      expect(masque, contains(date), reason: masque);
+    }
+  });
+
   test('témoins : 40 dates ou heures suivies de nombres, au plus 10 %',
       () async {
     const prefixes = [
