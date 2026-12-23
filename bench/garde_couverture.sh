@@ -136,6 +136,30 @@ for t in "$WT_AV:$AVANT" "$WT_AP:$APRES"; do
 done
 echo "avant : $(git -C "$WT_AV" rev-parse --short HEAD) ; après : $(git -C "$WT_AP" rev-parse --short HEAD)"
 
+# --- Compilation du banc (P2-952) ------------------------------------------
+# Une fois par arbre, au lieu d'un `dart run` (environ 3 s) par jeu. Les
+# exécutables vont dans le dossier temporaire, hors du dépôt. Une compilation
+# qui échoue arrête tout (code 2, règle 4) : aucun rejeu n'aurait de sens.
+compile_arbre() { # NOM_ARBRE RACINE_DEPOT_ARBRE
+  local nom=$1 wt=$2 banc
+  mkdir -p "$TMP/exe_$nom"
+  for banc in run_redact_bench run_dossiers_bench; do
+    (cd "$wt/packages/ecluse_redact" \
+      && dart compile exe "bin/$banc.dart" -o "$TMP/exe_$nom/$banc") \
+      < /dev/null > "$TMP/compile_${nom}_$banc.log" 2>&1 \
+      || { echec "compilation $nom : $banc"; return 2; }
+  done
+}
+compile_arbre avant "$WT_AV" &
+PID_AV=$!
+compile_arbre apres "$WT_AP" &
+PID_AP=$!
+CODE_AV=0
+CODE_AP=0
+wait "$PID_AV" || CODE_AV=$?
+wait "$PID_AP" || CODE_AP=$?
+[ "$CODE_AV" -eq 0 ] && [ "$CODE_AP" -eq 0 ] || exit 2
+
 # --- Génération des corpus (une fois, générateurs de la révision APRES) -----
 G=$TMP/gen            # même disposition que bench/ : G/{flou,qi,...}
 JEUX=$TMP/jeux.txt    # dossier|nom|exécuteur|options (une ligne par jeu rejoué)
@@ -294,8 +318,8 @@ rejoue_arbre() { # NOM_ARBRE RACINE_DEPOT_ARBRE
     cp "$G/$dossier/corpus_$jeu_nom.jsonl" "$sortie/bench/$dossier/corpus_$jeu_nom.jsonl"
     local pred=$sortie/bench/$dossier/pred_$jeu_nom.jsonl
     case "$exec" in
-      dossiers) cmd=(dart run bin/run_dossiers_bench.dart "$opt") ;;
-      *) cmd=(dart run bin/run_redact_bench.dart ${opt:+"$opt"}) ;;
+      dossiers) cmd=("$TMP/exe_$nom/run_dossiers_bench" "$opt") ;;
+      *) cmd=("$TMP/exe_$nom/run_redact_bench" ${opt:+"$opt"}) ;;
     esac
     (cd "$wt/packages/ecluse_redact" \
       && "${cmd[@]}" "$G/$dossier/corpus_$jeu_nom.jsonl" "$pred" < /dev/null) \

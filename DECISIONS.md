@@ -2874,3 +2874,57 @@ restent révisables par le mainteneur.
 259. **23 décembre, 3 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-938 (#1474) et la dernière mesure de P2-625 (#1473).
     1. **NER local : STOP confirmé** par la règle de la décision 250. Noms seuls, sur une graine jamais regardée : 24 % de gain au mieux pour 50 % demandés (GLiNER2-PII, poids compressés), 0 % pour E3-JSI. Aucune fiche NER n'est créée ; à rouvrir seulement selon le § 8 de `agent/specs/P2-625.md`.
     2. **P2-938** : contrôle du pilote, 35 000 textes composés (graine 259), aucun caractère démasqué, aucune restauration fausse, 2 471 plus masqués. Coût accepté (principe 0) : derrière un prénom rare, « LE » suivi d'un sigle ou d'un mot courant est souvent masqué à tort (36 sigles de réserve sur 42).
+
+260. **23 décembre, 4 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-947 (#1477), P2-942 (#1480), P2-937 (#1476), P2-944 (#1479), P2-921 (#1471), P2-951 (#1478).
+    1. **Contrôle du pilote** à la place de la sonde, chaque PR de détection seule contre `main` : 25 000 textes composés (établissements à « œ » et à points, courriels et adresses coupés, tableaux, graine 260), aucun caractère démasqué, aucune restauration fausse. L'union posée par la décision 258 ferme le cas qui bloquait P2-921.
+    2. **P2-951** : sur 240 phrases de travail, « type d'établissement + article + nom commun » est masqué à tort 49 fois en minuscules et 143 fois avec majuscule. Suivi de la recommandation du rapport : corriger les minuscules seulement (P2-961) ; avec majuscule, la forme est celle d'un vrai nom, le masquage reste.
+    3. **P2-944 et P2-937**, coûts acceptés (principe 0) : le mot placé au-dessus d'une ligne qui commence par « .nom@ » est pris dans le courriel ; « C.H.U. Toutefois » est parfois masqué.
+    4. **CI rouge de #1478** : le même test de chronométrage que pour #1458, sans rapport avec la PR (P2-945).
+    5. **Ajout du 23 décembre, 8 h 30.** La sonde a trouvé un défaut bloquant dans la première version de P2-921 : en dossier, un nom écrit sous une adresse n'était plus appris et sortait en clair dans la pièce suivante. Le contrôle du pilote ne lisait qu'un texte à la fois. Version corrigée (tête e24bf0d) intégrée ; 12 000 dossiers de deux pièces composés (graine 261) : aucun caractère démasqué contre `main`.
+
+261. **23 décembre, 9 h (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-945 (#1489), P2-949 (#1488), P2-952 (#1485), P2-958 (#1487), P2-935 (#1490), P2-946 (#1493), P2-939 (#1492), P2-957 (#1486), P2-903 (#1491), P2-954 (#1482), P2-955 (#1483), P2-956 (#1484).
+    1. **Régression de la nuit, corrigée ici.** Depuis la décision 258, une colonne « Patient » (P2-919) faisait oublier au dossier le nom de la cellule : masqué dans la pièce 1, il sortait en clair dans la pièce 2 (« Vu Malvaux lundi. »). Le contrôle du pilote ne lisait qu'un texte à la fois. Les entités de la lecture sans la règle restent désormais intactes, comme pour P2-921. Test `tableau_personne_dossier_test.dart`.
+    2. **Nouvelle règle du pilote** : tout contrôle au hasard se fait aussi sur des dossiers de deux pièces. P2-965 l'ajoute à l'outil des agents.
+    3. **Contrôle des douze réunies** : 25 000 textes et 15 000 dossiers composés (graine 262) contre `main`, aucune restauration fausse. Seuls redeviennent lisibles « Cher », « Chers », « Hello » et « Coucou », voulus par P2-935. Contre `a596cfe`, avant la nuit, il reste 5 dossiers sur 15 000, dont 4 derrière « Prof » : P2-964, en premier.
+    4. **P2-955** : le verdict bloquant de la sonde portait sur la première version ; la forme est maintenant une expression séparée, et deux adresses dictées de suite sont dans le contrôle ci-dessus.
+    5. **Tests rétablis** : #1491 écrasait `nom_coupe_fin_de_ligne_test.dart` (P2-173). L'ancien fichier est remis, le nouveau s'appelle `nom_compose_coupe_trait_union_test.dart`.
+    6. **Masquages à tort acceptés** (principe 0), relevés par la sonde : le mot qui suit un nom fini par un trait d'union en bout de ligne ; « mot arobase domaine point fr » dans une consigne ; « DATE Mai 2026 » (repris par P2-967). **Tenues en partie** : P2-903 (« Camille⏎Durand » reste en clair), P2-955, P2-957 (36 cas fermés sur 145).
+
+262. **23 décembre, 10 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-963 (#1495), P2-962 (#1496), P2-966 (#1497). Aucune ne change la détection.
+    1. **Tableau de bord rejoué après la nuit** : 9 écarts, tous des masquages à tort en plus, rattachés à P2-885 et P2-949. Sur le corpus de décision de P2-892, les caractères en clair passent de 31,5 à 29,3 % (graine 42) et de 30,5 à 28,3 % (graine 7).
+    2. **« œ »** : trois défauts réels hors établissements, P2-971 à P2-973.
+    3. **Démo** : un tableau ambigu est refusé avec un motif et quoi corriger, au lieu de « Erreur interne ». Le sas suit (P2-975).
+    4. **Plafond** : `CLAUDE.md` dit 16 PR ouvertes depuis la fusion de #1383, demandée par le mainteneur.
+
+263. **23 décembre, 11 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-965 (#1502), P2-964 (#1503), P2-967 (#1498), P2-968 (#1499), P2-950 (#1501).
+    1. **`compare_aleatoire.sh --dossiers`** devient obligatoire pour toute PR de détection, en plus du mode texte. Un dossier de deux pièces y montre ce qu'un texte seul cache.
+    2. **Contrôle des cinq réunies** contre `main` : 25 000 textes et 15 000 dossiers du composeur du pilote, aucun caractère démasqué ; 12 000 dossiers de l'outil de P2-965, 18 pièces sur 24 000 démasquées, 17 par un titre (« Dr », « Pr », « Prof ») et 1 par un patronyme. Aucune restauration fausse. Le cas du patronyme est l'ancien défaut derrière « Mme », rendu visible par la coupure : P2-976.
+    3. **Contre `a596cfe`, avant la nuit**, une vingtaine de pièces laissent encore lire un patronyme, presque toutes derrière « Prof » (P2-900, décision 258). Régression reconnue, réduite par P2-964, à fermer par P2-976, en premier chez l'agent B.
+    4. **Masquages à tort acceptés** (principe 0) : P2-950 sur un mot inconnu entre guillemets, P2-968 sur une date courte suivie d'une heure.
+    5. **Tenues en partie** : P2-950 (guillemets simples, nom sur deux lignes), P2-967 (« CONTACT Valence » reste masqué).
+
+264. **23 décembre, 12 h 15 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-970 (#1504), P2-953 (#1505), et le corpus de P2-961 (#1508).
+    1. **Contrôle des trois réunies** contre `main` : 25 000 textes, 12 000 dossiers du pilote et 12 000 dossiers de l'outil commun (graine 264), aucun caractère démasqué, aucune restauration fausse.
+    2. **P2-961 reportée.** La cause est dans la relecture des textes tout en minuscules, partagée par d'autres règles. Le défaut ne se voit que si le texte n'a aucun autre nom propre (49 / 240, puis 0 / 240 dès qu'un nom est présent). Le corriger risquerait une fuite pour un gain faible.
+    3. **P2-959 (#1507) en reprise** : pas une fuite, mais « Salle de BAIN » ou « Santé DU RESIDENT » masqués. Le principe 0 accepte de masquer trop dans le doute ; ici il n'y a pas de doute.
+    4. **Somme des sur-masquages** : chaque décision depuis 256 en accepte un peu, et leur total n'est pas connu. P2-981 le mesure, avant toute nouvelle règle coûteuse.
+    5. **Tenues en partie** : P2-970 (sans annonce, l'e-mail dicté sans aucun point reste en clair), P2-953 (« le 12 rue des écoles est en travaux » reste en clair). À écrire dans `LIMITES.md` par P2-979.
+
+265. **23 décembre, 13 h 15 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-979 (#1512), P2-980 (#1513), P2-975 (#1511), P2-972 (#1510), P2-969 (#1514).
+    1. **Plantage corrigé ici.** Depuis la décision 258, un tableau « Agent;Poste » dont une cellule porte un prénom et un nombre (« Paul 24 ») levait une `StateError`. Rien n'était envoyé, mais le texte n'était pas traité. Un fragment sans mot n'établit plus de patronyme ; trois tests.
+    2. **Fuite ancienne fermée par P2-969** : un guillemet seul dès la première ligne de données faisait ignorer tout le tableau, noms en clair (200 / 200, puis 0). Le test de P2-966 qui attendait le refus de « Malvaux;" » est modifié, comme l'agent le proposait.
+    3. **Contrôle des cinq réunies et du correctif** contre `main` : 45 000 textes, 22 000 dossiers du pilote et 12 000 de l'outil commun (graines 265 et 266), aucun caractère démasqué, aucune restauration fausse, aucune erreur autre qu'un refus motivé.
+    4. **Version 0.1** (P2-980) : six paquets seraient publiables sans erreur une fois les licences posées et les chemins remplacés. Au mainteneur : paquets, numéros, date, fichiers `LICENSE`, mentions, compte pub.dev.
+    5. **Coût accepté** : derrière un métier, un mot à « œ » avec majuscule (« Cœur ») est masqué (P2-972). Compté dans P2-981.
+
+266. **23 décembre, 13 h 20 (décision du pilote, révisable par le mainteneur).** Fusionnées : P2-981 (#1515) et le complément de P2-979 (#1512). Aucun code.
+    1. **Sur-masquage des décisions 256 à 264** : nul sur 655 phrases de travail synthétiques, écrites sans lire les détecteurs. La mesure ne contient ni adresse, ni téléphone, ni courriel : elle ne dit rien des règles de la nuit sur ces formes. Aucune décision n'est annulée.
+    2. **État de `main` sur ces phrases** : 1,0 % des mots ordinaires masqués à tort (63 sur 6 570), surtout dans les textes en capitales, et **7,1 % des mots de noms en clair** (33 sur 467), surtout des prénoms seuls.
+    3. **Priorité** : les noms en clair d'abord (P2-988), puis les deux règles qui font 55 des 63 mots masqués à tort (P2-989, P2-990). Ces deux-là retirent du masquage : aucune lettre de nom ne doit redevenir lisible, sinon l'agent s'arrête.
+    4. **Corpus de travail** (`bench/generate_corpus_travail.py`) : à rejouer dans toute PR de détection qui touche les noms.
+
+267. **23 décembre, 14 h (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-978 (#1518), P2-971 (#1519), P2-977 (#1520).
+    1. **Contrôle des trois réunies** contre `main` : 25 000 textes, 12 000 dossiers du pilote et 12 000 de l'outil commun (graine 267), aucun caractère démasqué, aucune restauration fausse, aucune erreur nouvelle. Corpus de travail de P2-981 rejoué : 63 mots ordinaires masqués sur 6 570, avant comme après.
+    2. **P2-977** : quatre lectures ajoutées en deux jours pour le même défaut du téléphone. P2-991 demande une règle générale avant une cinquième.
+    3. **P2-978**, coût accepté : « DE » masqué avec le nom dans 18 documents de la garde (P2-992).
+    4. **P2-971** tenue en partie : une voie à « œ » collée à un nom ou à un établissement reste lue comme avant.

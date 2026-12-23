@@ -93,6 +93,53 @@ final class TelephoneDetector implements EntityDetector {
   /// numéro qui la suit.
   static final RegExp _blancs = RegExp(r'[\s\u00A0\u202F]+');
 
+  /// Groupe de tête d'une fenêtre qui peut être la clé d'un identifiant
+  /// (« 05 ») et non le début d'un numéro (P2-949).
+  static final RegExp _groupeDeTete = RegExp(r'0[1-9][ .\-/\u00A0\u202F]');
+
+  /// Numéro national en cinq paires, à séparateurs tenus : espaces (ordinaires
+  /// ou insécables), ou un même signe quatre fois. Une date à année de quatre
+  /// chiffres (« 01/03/2024 ») n'a pas cette forme : celles que P2-941 a
+  /// rendues lisibles le restent, et « 01/1999 04 54 » n'est pas lu.
+  static final RegExp _cinqPaires = RegExp(
+    r'0[1-9](?:(?:[ \u00A0\u202F][0-9]{2}){4}'
+    r'|([.\-/])[0-9]{2}(?:\1[0-9]{2}){3})(?![0-9])',
+  );
+
+  /// Même numéro, à séparateurs mêlés ou groupes collés (P2-968 :
+  /// « 05 06 39.98.41 27 »). Les trois premières jointures sont libres, comme
+  /// dans [_pattern] ; la dernière porte un séparateur, sans quoi la fenêtre
+  /// aurait pris la suite ou n'aurait rien laissé derrière elle.
+  static final RegExp _pairesMelees =
+      RegExp('0[1-9](?:$_sep?[0-9]{2}){3}$_sep[0-9]{2}(?![0-9])');
+
+  /// Date à année de quatre chiffres (« 01/1999 », « 08 03 2006 ») : lue à
+  /// séparateurs libres, « 01/1999 04 54 » aurait la forme d'un numéro.
+  static final RegExp _dateAnneePleine =
+      RegExp('(?:[0-9]{1,2}$_sep){1,2}(?:19|20)[0-9]{2}(?![0-9])');
+
+  /// Date (avec ou sans année) ou heure qui finit juste avant une position
+  /// (P2-977 : « 03/05 », « 03.05 », « 03 05 », « 09 30 », « 9 h 30 »).
+  static final RegExp _finDateOuHeure = RegExp(
+    '(?<![0-9])(?:[0-9]{1,2}$_sep(?:0[1-9]|1[0-2])(?:$_sep(?:20)?[0-9]{2})?'
+    r'|[0-9]{1,2}(?:[ .:\u00A0\u202F]|[ \u00A0\u202F]?[hH][ \u00A0\u202F]?)'
+    r'[0-5][0-9])[\s\u00A0\u202F]+$',
+  );
+
+  /// Date complète (jour, mois, année pleine) à séparateur tenu.
+  static final RegExp _dateComplete = RegExp(
+    r'(?<![0-9])[0-9]{1,2}([ .\-/])[0-9]{1,2}\1(?:19|20)[0-9]{2}(?![0-9])',
+  );
+
+  /// Vrai si une date complète commence dans (debut, fin) : la lecture
+  /// prendrait le début de la date qui suit un numéro (P2-977).
+  static bool _entameUneDate(String texte, int debut, int fin) {
+    for (var q = debut + 1; q < fin; q++) {
+      if (_dateComplete.matchAsPrefix(texte, q) != null) return true;
+    }
+    return false;
+  }
+
   /// Appelle [ajoute] sur chaque morceau de [debut, fin) que les lectures
   /// [posees] (triées par début) ne couvrent pas, sans blancs de rive.
   static void _ajouteNonCouvert(String texte, int debut, int fin,
@@ -163,6 +210,40 @@ final class TelephoneDetector implements EntityDetector {
       if (reel == null) continue;
       ajoute(reel.start, reel.end);
       ajoute(match.start, reel.end);
+    }
+
+    // P2-949 : « NIR … 05 06 39 98 41 27 » : la fenêtre commence sur la clé
+    // (« 05 06 39 98 41 ») et, les lectures ne se chevauchant pas, les deux
+    // derniers chiffres du numéro n'étaient dans aucune. Le numéro qui
+    // commence au groupe suivant est lu **en plus** : la fenêtre reste, rien
+    // n'est retiré ni raccourci.
+    for (final match in fenetres) {
+      final tete = _groupeDeTete.matchAsPrefix(text, match.start);
+      if (tete == null) continue;
+      final reel = _cinqPaires.matchAsPrefix(text, tete.end);
+      if (reel != null) ajoute(reel.start, reel.end);
+      // P2-968 : lecture à séparateurs libres, retenue seulement si elle va
+      // plus loin que la fenêtre et ne commence pas sur une date.
+      if (_dateAnneePleine.matchAsPrefix(text, tete.end) != null) continue;
+      final mele = _pairesMelees.matchAsPrefix(text, tete.end);
+      if (mele != null && mele.end > match.end) ajoute(mele.start, mele.end);
+    }
+
+    // P2-977 : « Rappel le 03/05 06 39 98 41 27 » : la fenêtre commence dans
+    // la date ou l'heure (« 03/05 06 39 98 ») et s'arrête avant la fin du
+    // numéro. Tout numéro qui commence **dans** une fenêtre, juste après une
+    // date ou une heure, et qui va plus loin qu'elle, est lu **en plus** :
+    // rien n'est retiré ni raccourci.
+    for (final match in fenetres) {
+      for (var pos = match.start + 3; pos < match.end; pos++) {
+        final reel = _pattern.matchAsPrefix(text, pos);
+        if (reel == null || reel.end <= match.end) continue;
+        // « 05 09 09 2019 04 54 » : « 09 2019 » est une date, pas un numéro.
+        if (_dateAnneePleine.matchAsPrefix(text, pos) != null) continue;
+        if (_entameUneDate(text, pos, reel.end)) continue;
+        final avant = text.substring(pos < 20 ? 0 : pos - 20, pos);
+        if (_finDateOuHeure.hasMatch(avant)) ajoute(reel.start, reel.end);
+      }
     }
 
     // P2-414 : formes que la lecture de P2-404 ne couvre pas (date à espaces

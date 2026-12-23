@@ -11,7 +11,17 @@ import type { Register } from 'claude-code'
 // Écluse local (Dart), indexée par l'id de session.
 
 const LOOPBACK = /^http:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/
-const TOKEN = /\[[A-Z_]+_\d+(?:\.\d+)?\]/
+
+// Textes à envoyer au moteur pour restauration. Lui seul sait quels jetons
+// déformés par Claude (`\[NOM_1\]`, `[nom_1]`, `[NOM-1]`) se restaurent : le mod
+// ne trie pas les formes, il écarte seulement ce qui ne peut pas en être une :
+// un texte sans chiffre entre crochets, ni `NOM_1` ou `NOM\_1` aux crochets
+// perdus (en capitales : `nom_1` est un nom de variable ordinaire).
+const JETON_POSSIBLE = /\[[^\[\]\d]*\d[^\[\]]*\]|[A-Z]\\?_\d/
+
+// Type d'un jeton signalé par le moteur : en capitales. Le moteur signale aussi
+// des indices de code (`[idx_1]`, type `idx`) : ce ne sont pas des jetons.
+const TYPE_DE_JETON = /^[A-Z][A-Z_]*$/
 
 // Restaurations déjà calculées, pour ne pas rappeler le moteur à chaque redessin.
 const restored = new Map<string, string>()
@@ -45,9 +55,10 @@ async function redact($, endpoint: string, session: string, text: string, refusa
 // `[{ type, numero }]`. On n'en garde que le NOMBRE : ni le type ni le numéro
 // ni le texte n'atteignent l'écran ou les journaux du mod. Un moteur ancien
 // sans le champ, ou un champ qui n'est pas une liste, vaut zéro : l'affichage
-// se fait comme avant.
+// se fait comme avant. Une entrée sans type lisible compte (prudence).
 function countNotRestored(out: { nonRestaures?: unknown }): number {
-  return Array.isArray(out.nonRestaures) ? out.nonRestaures.length : 0
+  if (!Array.isArray(out.nonRestaures)) return 0
+  return out.nonRestaures.filter((j) => typeof j?.type !== 'string' || TYPE_DE_JETON.test(j.type)).length
 }
 
 async function restoreWithReport($, endpoint: string, session: string, text: string) {
@@ -62,15 +73,19 @@ async function restoreWithReport($, endpoint: string, session: string, text: str
   return { text: out.text as string, notRestored: countNotRestored(out) }
 }
 
-async function restore($, endpoint: string, session: string, text: string) {
-  return (await restoreWithReport($, endpoint, session, text)).text
-}
-
 // Outils qui travaillent sur les fichiers locaux : leurs entrées sont
 // restaurées (Claude n'a vu que des jetons, le disque doit garder les vraies
 // valeurs). Tout autre outil (Bash, WebFetch, WebSearch, MCP…) reçoit les
 // jetons tels quels : aucune vraie valeur ne doit pouvoir sortir par là.
 const RESTORE_INPUT = new Set(['Read', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit', 'Glob', 'Grep'])
+
+// Outils qui écrivent sur le disque. Si un jeton de leur entrée n'a pas pu être
+// restauré (session expirée, moteur redémarré, jeton déformé : `nonRestaures` du
+// moteur), ils
+// écriraient « [NOM_1] » à la place du vrai nom : l'outil est refusé. Pour
+// Read, Glob et Grep, un jeton resté tel quel ne fait qu'une recherche vaine,
+// rien n'est écrit : ils passent.
+const WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit'])
 
 // Champs techniques jamais envoyés au moteur. Pour un résultat d'outil, ils ne
 // sont exclus qu'au PREMIER niveau (P2-504) : plus bas, un `type` ou un `mode`
@@ -78,21 +93,24 @@ const RESTORE_INPUT = new Set(['Read', 'Write', 'Edit', 'MultiEdit', 'NotebookEd
 // et peut porter un nom (sonde P2-500, V1 et V2).
 const SKIP_KEYS = new Set(['tool', 'tool_use_id', 'agentId', 'type', 'mode'])
 
-// Restaure les jetons dans chaque chaîne de `value` (entrée d'un outil).
-async function restoreDeep($, endpoint: string, session: string, value: unknown, key?: string): Promise<unknown> {
+// Restaure les jetons dans chaque chaîne de `value` (entrée d'un outil) et
+// ajoute à `report.notRestored` le nombre de jetons que le moteur n'a pas pu
+// restaurer (nombre seulement, jamais le type ni le numéro).
+async function restoreDeep($, endpoint: string, session: string, report: { notRestored: number }, value: unknown, key?: string): Promise<unknown> {
   if (typeof value === 'string') {
-    return key !== undefined && SKIP_KEYS.has(key) || !TOKEN.test(value)
-      ? value
-      : await restore($, endpoint, session, value)
+    if (key !== undefined && SKIP_KEYS.has(key) || !JETON_POSSIBLE.test(value)) return value
+    const out = await restoreWithReport($, endpoint, session, value)
+    report.notRestored += out.notRestored
+    return out.text
   }
   if (Array.isArray(value)) {
     const out: unknown[] = []
-    for (const item of value) out.push(await restoreDeep($, endpoint, session, item))
+    for (const item of value) out.push(await restoreDeep($, endpoint, session, report, item))
     return out
   }
   if (value !== null && typeof value === 'object') {
     const out: Record<string, unknown> = {}
-    for (const [k, v] of Object.entries(value)) out[k] = await restoreDeep($, endpoint, session, v, k)
+    for (const [k, v] of Object.entries(value)) out[k] = await restoreDeep($, endpoint, session, report, v, k)
     return out
   }
   return value
@@ -221,9 +239,13 @@ export const register: Register = (on, options) => {
   on('tool.call', async ($, e, next) => {
     if (!isLoopback) return { deny: 'Écluse : adresse du moteur refusée, outil bloqué.' }
     const session = await $.session.id()
+    const report = { notRestored: 0 }
     const input = RESTORE_INPUT.has(e.tool)
-      ? ((await restoreDeep($, endpoint, session, e)) as typeof e)
+      ? ((await restoreDeep($, endpoint, session, report, e)) as typeof e)
       : e
+    if (WRITE_TOOLS.has(e.tool) && report.notRestored > 0) {
+      return { deny: 'Écluse : ' + e.tool + ' refusé, jeton(s) non restauré(s) : le moteur local ne connaît pas leur valeur (session expirée, moteur redémarré ou jeton déformé). Rien n\'a été écrit.' }
+    }
     const ran = await next(input)
     if (ran.deny !== undefined) return ran
     const result = await maskDeep($, endpoint, session, ran.result)
@@ -244,7 +266,7 @@ export const register: Register = (on, options) => {
   // 3. Porte de sortie : restauration à l'affichage uniquement.
   on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
     const text = e.props.text
-    if (!isLoopback || !TOKEN.test(text)) return next(e)
+    if (!isLoopback || !JETON_POSSIBLE.test(text)) return next(e)
     let clear = restored.get(text)
     if (clear === undefined) {
       const session = await $.session.id()

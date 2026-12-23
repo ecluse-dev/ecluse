@@ -70,6 +70,9 @@ final class NomMinusculesDetector implements EntityDetector {
     final mots = [
       for (final m in _mot.allMatches(value.toLowerCase())) m.group(0)!
     ];
+    // L'union de deux lectures peut laisser un fragment sans aucun mot (« 24 »
+    // dans une cellule « Paul 24 ») : il n'établit rien.
+    if (mots.isEmpty) return null;
     String? candidat;
     if (confidence == 0.7) {
       // Mention précédée d'une civilité de genre (comprise dans la mention,
@@ -722,6 +725,11 @@ final class NomMinusculesDetector implements EntityDetector {
     'merci',
   };
 
+  /// « merci » et « cher » précèdent aussi un nom commun ou un adjectif
+  /// (« merci pierre par pierre », « cher, rose et fragile ») : devant un mot
+  /// outil, un faux ami de prénom n'y est pas lu comme un prénom (P2-946).
+  static const Set<String> _salutationsAmbigues = {'merci', 'cher', 'chère'};
+
   /// Ce qui peut suivre un prénom adressé : une ponctuation ou la fin de ligne.
   /// Un mot qui suit relève de la règle « prénom + mot ».
   static final RegExp _finDAdresse =
@@ -934,7 +942,11 @@ final class NomMinusculesDetector implements EntityDetector {
           _salutations.contains(mots[i - 1].group(0)) &&
           _apresSalutation
               .hasMatch(text.substring(mots[i - 1].end, mots[i].start)) &&
-          _finDAdresse.matchAsPrefix(text, mots[i].end) != null) {
+          (_finDAdresse.matchAsPrefix(text, mots[i].end) != null ||
+              (contigu(i, i + 1) &&
+                  _outil(mots[i + 1].group(0)!) &&
+                  !(_salutationsAmbigues.contains(mots[i - 1].group(0)) &&
+                      _fauxAmis.contains(_plie(mot)))))) {
         ajoute(i, i, 0.5);
         i++;
         continue;

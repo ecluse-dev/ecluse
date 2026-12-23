@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:ecluse_core/ecluse_core.dart';
+import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
 import 'adresse_detector.dart';
 import 'casse.dart';
@@ -238,6 +239,59 @@ final class NameDetector implements EntityDetector {
   static const String _titresApresProf =
       '(?:Dre?|Pr|M|Mme|Mlle)\\.|Docteure?|Monsieur|Madame';
 
+  /// « Prof » abrégé, seule civilité derrière laquelle le nom est recoupé
+  /// (P2-964) ; « Professeur » n'est pas concerné.
+  static final RegExp _profAbrege = RegExp(r'^(?:Prof|PROF)(?![A-Za-z])');
+
+  static final RegExp _blancDansNom = RegExp('$_h+');
+
+  static final RegExp _finitParInitiales = RegExp('(?:$_initiales){0,3}');
+
+  static final RegExp _particuleSeule = RegExp('^(?:$_particules)\$');
+
+  /// Recoupe le nom lu derrière « Prof » (P2-964). « Prof X⇥Mme Y » ne faisait
+  /// qu'un empan : le dossier n'en apprenait aucun patronyme et laissait X et Y
+  /// en clair dans la pièce suivante.
+  ///
+  /// Rend les empans à masquer. Une civilité ou un titre suivi d'un nom arrête
+  /// la lecture : sa position est rendue dans `reprise`, et [_civility] la relit.
+  /// Une tabulation sépare deux empans, tous deux masqués : la cellule suivante
+  /// ne doit pas repasser en clair.
+  static (List<(int, int)>, int?) _coupeNomDeProf(
+      String text, int debut, int fin) {
+    final empans = <(int, int)>[];
+    var ouvert = debut;
+    final finInitiales =
+        _finitParInitiales.matchAsPrefix(text, debut)?.end ?? debut;
+    for (final blanc in _blancDansNom.allMatches(text.substring(debut, fin))) {
+      final avant = debut + blanc.start;
+      final apres = debut + blanc.end;
+      if (apres <= finInitiales) continue;
+      if (_civility.matchAsPrefix(text, apres) != null) {
+        return (empans..add((ouvert, avant)), apres);
+      }
+      if (!blanc.group(0)!.contains('\t')) continue;
+      final dernierMot =
+          text.substring(ouvert, avant).split(_blancDansNom).last;
+      // « Prénom⇥Nom » est une seule personne : couper ferait perdre au
+      // dossier le patronyme qu'il apprend aujourd'hui.
+      if (_particuleSeule.hasMatch('$dernierMot ') ||
+          _estPrenomDeCellule(dernierMot)) {
+        continue;
+      }
+      empans.add((ouvert, avant));
+      ouvert = apres;
+    }
+    return (empans..add((ouvert, fin)), null);
+  }
+
+  static final PrenomInseeDetector _prenomsDeReference =
+      PrenomInseeDetector(PrenomsInsee.integre());
+
+  static bool _estPrenomDeCellule(String mot) =>
+      _looksLikeKnownFirstName(mot) ||
+      _prenomsDeReference.estPrenom(normName(mot));
+
   static final RegExp _civility = RegExp(
     r'\b(?:M\.|Mrs\.?|Mr\.?|Ms\.?|Mme\.?|Mlle\.?|Mademoiselle|Monsieur|Madame|Mgr|'
     r'[Aa]bbé|Dre\.?|Dr\.?|Docteure|Docteur|Pr\.?|Professeure|Professeur|Maître|'
@@ -422,6 +476,19 @@ final class NameDetector implements EntityDetector {
     '(?<![\\wÀ-ÿ\'’-])(?:[àÀ]|[Aa]vec|[Pp]ar|[Cc]hez|[Pp]our|[Dd]e|[Vv]u|[Rr]eçue?|'
     '[Rr]encontrée?|[Cc]ontacter|[Aa]ppeler|[Pp]révenir|[Ii]nformer)'
     '$_h+$_initiale($_unite)(?![\\wÀ-ÿ])',
+  );
+
+  /// Initiale et patronyme sans mot introducteur, **sujet d'un verbe de
+  /// personne** (P2-957) : « J. Marchetti a rappelé », « A. Marchetti est
+  /// venue ». Liste fermée et étroite : une ponctuation de fin ne suffit pas
+  /// (« vitamine D. Injection. »).
+  static final RegExp _initialeSujet = RegExp(
+    '(?<![\\wÀ-ÿ\'’-])$_initiale($_unite)(?=$_h+(?:'
+    'a$_h+(?:rappelé|appelé|téléphoné|signalé|demandé|confirmé|indiqué|'
+    'précisé|écrit|refusé|accepté|prévenu|laissé)|'
+    'est$_h+(?:venu|passé|arrivé|parti|absent)e?|'
+    'rappelle|appelle|demande|téléphone|viendra|passera|souhaite'
+    ')(?![\\wÀ-ÿ]))',
   );
 
   /// « … et A. Durand » ou « …, A. Durand » derrière un nom ainsi reconnu.
@@ -1563,12 +1630,20 @@ final class NameDetector implements EntityDetector {
     'Professeur', 'Professeure', 'Me', 'Maître', 'Maitre', 'DOCTEUR', //
     'PROFESSEUR', 'docteur', 'docteure', 'doctoresse', 'professeur', //
     'professeure', 'Prof', 'Prof.', 'PROF', 'PROF.', //
+    'Mgr', 'Abbé', 'abbé', //
   };
 
   /// [civilite] (avec ou sans blanc final) est-elle une civilité de genre,
   /// masquée avec le nom, et non un titre professionnel (P2-343) ?
   static bool estCiviliteDeGenre(String civilite) =>
       _civilitesDeGenre.contains(civilite.trim());
+
+  /// [titre] (avec ou sans blanc final) est-il un titre professionnel, laissé
+  /// en clair hors du masque (P2-343) ? Même liste que celle que la détection
+  /// écarte d'une valeur ; exposée pour qu'un appelant (le sas Claude Code)
+  /// n'en tienne pas une copie.
+  static bool estTitreProfessionnel(String titre) =>
+      _titresProfessionnels.contains(titre.trim());
 
   static bool _motDeLiaison(String s) => s == 'et' || s == 'ou';
 
@@ -1610,6 +1685,12 @@ final class NameDetector implements EntityDetector {
     if (dernier == 0) return text;
     return (tampon..write(text.substring(dernier))).toString();
   }
+
+  /// [mot] est-il un mot de document ou un mot courant qui côtoie un nom dans
+  /// un nom de fichier (« Bilan_Pierre_Dupont.pdf ») ? Exposé pour qu'un
+  /// appelant (le sas Claude Code) n'en tienne pas une copie.
+  static bool estMotDeFichier(String mot) =>
+      _motsCourants.contains(_foldAccents(mot.toLowerCase()));
 
   static String _separateursDeMots(String text) {
     if (!text.contains('_') && !text.contains('.')) return text;
@@ -1841,9 +1922,79 @@ final class NameDetector implements EntityDetector {
     final apresEtiquette = regleEtiquetteActive
         ? _ajouteNomsApresEtiquette(text, apresIntroducteur)
         : apresIntroducteur;
-    return regleListeActive
+    final apresListe = regleListeActive
         ? _ajouteNomApresListe(text, apresEtiquette)
         : apresEtiquette;
+    return _ajouteNomCoupe(text, apresListe);
+  }
+
+  /// Fin de ligne derrière un nom coupé au trait d'union (« Aubert-⏎Lamy »),
+  /// puis la suite. Le trait d'union peut être dans le nom ou juste derrière.
+  static final RegExp _suiteApresTrait = RegExp(
+    '-?$_h*\\r?\\n$_h*(?!(?:$_debutsDePhrase)(?![\\wÀ-ÿ]))'
+    '([$_majuscules](?:[a-zà-öø-ÿ]+|[$_majuscules]+)'
+    "(?:[-'’](?:[$_majuscules]?[a-zà-öø-ÿ]+|[$_majuscules]+))*)"
+    '(?![\\wÀ-ÿ])',
+  );
+
+  /// Règle additive de P2-903 : la seconde moitié d'un nom coupé **au trait
+  /// d'union** par une fin de ligne (« Jeanne Aubert-⏎Lamy »). La coupure dit
+  /// elle-même que le nom continue ; un mot qui ouvre une phrase est écarté.
+  ///
+  /// La coupure **entre le prénom et le patronyme** (« suivi par Camille⏎
+  /// Durand ») n'est pas traitée : rien dans la structure ne distingue le
+  /// patronyme d'une rubrique de soin. Mesuré : la règle large masquait 40
+  /// rubriques sur 40 (« Humeur stable »), la règle étroite (suivi d'une
+  /// ponctuation ou d'un mot de liaison) 100 lignes sur 100 (« Sommeil et
+  /// appétit »).
+  ///
+  /// Le patronyme reçoit sa propre entité : aucune entité existante ne change,
+  /// rien n'est découvert.
+  List<DetectedEntity> _ajouteNomCoupe(String text, List<DetectedEntity> base) {
+    if (!text.contains('\n')) return base;
+    final ajouts = <DetectedEntity>[];
+    final couverts = [
+      for (final e in base)
+        if (e.type == EntityType.nom) e
+    ]..sort((a, b) => a.start - b.start);
+    // Plus grande fin parmi les noms commencés avant chaque rang.
+    final finMax = <int>[];
+    for (final e in couverts) {
+      finMax.add(finMax.isEmpty || e.end > finMax.last ? e.end : finMax.last);
+    }
+    bool pris(int debut, int fin) {
+      var bas = 0, haut = couverts.length;
+      while (bas < haut) {
+        final milieu = (bas + haut) >> 1;
+        if (couverts[milieu].start < fin) {
+          bas = milieu + 1;
+        } else {
+          haut = milieu;
+        }
+      }
+      return bas > 0 && finMax[bas - 1] > debut;
+    }
+
+    final vus = <int>{};
+    for (final nom in couverts) {
+      if (nom.end == 0 || !vus.add(nom.end)) continue;
+      if (text[nom.end - 1] != '-' && !text.startsWith('-', nom.end)) continue;
+      final m = _suiteApresTrait.matchAsPrefix(text, nom.end) as RegExpMatch?;
+      if (m == null) continue;
+      final mot = m.group(1)!;
+      final fin = m.end;
+      final debut = fin - mot.length;
+      if (pris(debut, fin)) continue;
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: mot,
+        confidence: 0.5,
+      ));
+    }
+    if (ajouts.isEmpty) return base;
+    return [...base, ...ajouts]..sort((a, b) => a.start - b.start);
   }
 
   /// Interrupteur de la règle de P2-575, **réservé aux tests** (même usage que
@@ -2677,7 +2828,14 @@ final class NameDetector implements EntityDetector {
     final surnameSources = <String>[];
     final claimed = _Reserve(text.length);
 
-    for (final match in _civility.allMatches(text)) {
+    // Boucle à position explicite : un nom coupé par une civilité (P2-964) doit
+    // être relu à partir d'elle.
+    var depuis = 0;
+    while (true) {
+      final suivants = _civility.allMatches(text, depuis).iterator;
+      if (!suivants.moveNext()) break;
+      final match = suivants.current;
+      depuis = match.end;
       final name = match.group(1)!;
       final nameStart =
           match.end - name.length; // groupe 1 ancré en fin de match
@@ -2692,6 +2850,39 @@ final class NameDetector implements EntityDetector {
       // communes du tableau de bord, P2-343). Le nom qui suit reste masqué.
       final includeCivility = estCiviliteDeGenre(civility) &&
           (match.start == 0 || text[match.start - 1] != '-');
+      if (_profAbrege.hasMatch(civility)) {
+        final (empans, reprise) = _coupeNomDeProf(text, nameStart, match.end);
+        if (empans.length > 1 || reprise != null) {
+          for (var i = 0; i < empans.length; i++) {
+            final (start, end) = empans[i];
+            final morceau = text.substring(start, end);
+            final mots = morceau.split(_blancDansNom);
+            // Une cellule suivante de plusieurs mots (« Service
+            // Cardiologie ») est masquée sans que le dossier en retienne
+            // rien, comme avant la coupure : la confiance 0.6 l'écarte de
+            // [patronymeEtabli].
+            final apprise =
+                i == 0 || mots.length == 1 || _estPrenomDeCellule(mots.first);
+            results.add(
+              DetectedEntity(
+                type: EntityType.nom,
+                start: start,
+                end: end,
+                value: morceau,
+                confidence: apprise ? 0.9 : 0.6,
+              ),
+            );
+            surnameSources.add(
+              apprise
+                  ? morceau.replaceFirst(RegExp('^(?:$_initiales)+'), '')
+                  : '',
+            );
+            claimed.add(i == 0 ? match.start : start, end);
+          }
+          depuis = reprise ?? depuis;
+          continue;
+        }
+      }
       // P2-439 : « Mme Claire MAS » — le sigle de structure derrière le prénom
       // est le patronyme, non un établissement.
       final finSigle =
@@ -3250,6 +3441,12 @@ final class NameDetector implements EntityDetector {
     }
     for (final match in _initialeIntroduite.allMatches(text)) {
       if (ajouteApresInitiale(match)) ajouteListeDInitiales(match.end);
+    }
+    for (final match in _initialeSujet.allMatches(text)) {
+      final mot = _foldAccents(match.group(1)!.toLowerCase());
+      // « … hépatite B. Laboratoire a confirmé » : un nom commun n'est pas lu.
+      if (nomsCommunsSujet.contains(mot)) continue;
+      ajouteApresInitiale(match);
     }
 
     // --- Deuxième passe : rattrapage des mentions partielles via un
@@ -4120,6 +4317,7 @@ final class NameDetector implements EntityDetector {
   /// (voir `surnameSources` dans [detect]) : un titre inclus ferait
   /// gonfler le nombre de mots et empêcherait toute extraction.
   static String? _extractSurname(double confidence, String value) {
+    if (value.trim().isEmpty) return null;
     final words = value.trim().split(RegExp(r'\s+'));
     final aParticule = _patronymeAParticuleCapitales(words);
     if (aParticule != null) return aParticule;
@@ -4233,19 +4431,71 @@ final class NameDetector implements EntityDetector {
   /// Marine » partait en un seul jeton). Écrites ainsi seulement : « CHER » et
   /// « RE » en capitales sont aussi des patronymes.
   static const Set<String> _salutations = {
-    'Coucou', 'Hello', 'Cher', 'Chère', 'Re', //
+    'Coucou', 'Hello', 'Cher', 'Chère', 'Chers', 'Chères', 'Re', //
   };
 
+  /// Salutations reconnues aussi en capitales (P2-935), mais seulement devant
+  /// un « ! » : « COUCOU Julien ! » s'adresse à quelqu'un, alors qu'une liste
+  /// « NOM Prénom » n'a pas cette ponctuation et reste masquée en entier.
+  static const Set<String> _salutationsCapitales = {'COUCOU', 'HELLO'};
+
+  /// Ce qui suit une salutation en capitales : un ou deux mots puis « ! ».
+  static final RegExp _adresseExclamee = RegExp(
+    '(?:$_h+$_cap){1,2}$_h*!',
+  );
+
+  /// Mots qui peuvent ouvrir la phrase devant « , Cher X » (P2-935). Liste
+  /// fermée : derrière un autre mot (« Dupont, Cher Julien »), « Cher » peut
+  /// être un patronyme et reste masqué.
+  static const Set<String> _ouvreursDeSalutation = {
+    'Oui', 'Non', 'Bonjour', 'Bonsoir', 'Salut', 'Merci', 'Alors', 'Bien', //
+    'Ok', 'OK', 'Voilà', 'Coucou', 'Hello', //
+  };
+
+  /// Puces d'une liste, en tête de ligne (« - Cher X », « * Hello X »).
+  static const String _puces = '-*•–—·>';
+
   /// [word], commençant en [start], est-il une salutation ? Seulement en tête
-  /// de ligne ou de phrase : au milieu d'une phrase, « Re » ou « Cher » reste
-  /// lu comme un nom.
+  /// de ligne ou de phrase (puce ou mot d'ouverture admis devant) : au milieu
+  /// d'une phrase, « Re » ou « Cher » reste lu comme un nom.
   static bool _estSalutation(String text, int start, String word) {
-    if (!_salutations.contains(word)) return false;
-    var i = start - 1;
+    if (_salutationsCapitales.contains(word)) {
+      if (_adresseExclamee.matchAsPrefix(text, start + word.length) == null) {
+        return false;
+      }
+    } else if (!_salutations.contains(word)) {
+      return false;
+    }
+    final i = _avantBlancs(text, start);
+    if (_enTete(text, i)) return true;
+    if (text[i] != ',') return false;
+    final fin = _avantBlancs(text, i) + 1;
+    var debut = fin;
+    while (debut > 0 && fin - debut <= 7 && _lettre.hasMatch(text[debut - 1])) {
+      debut--;
+    }
+    return _ouvreursDeSalutation.contains(text.substring(debut, fin)) &&
+        _enTete(text, _avantBlancs(text, debut));
+  }
+
+  static final RegExp _lettre = RegExp(r'\p{L}', unicode: true);
+
+  /// Indice du dernier caractère avant [fin] qui n'est pas un blanc, ou -1.
+  static int _avantBlancs(String text, int fin) {
+    var i = fin - 1;
     while (i >= 0 && ' \t\u00A0\u202F'.contains(text[i])) {
       i--;
     }
-    return i < 0 || '\n\r.!?…'.contains(text[i]);
+    return i;
+  }
+
+  /// La position [i] (dernier caractère qui précède) ouvre-t-elle une ligne ou
+  /// une phrase ? Une puce n'est admise que si elle ouvre elle-même la ligne.
+  static bool _enTete(String text, int i) {
+    if (i < 0 || '\n\r.!?…'.contains(text[i])) return true;
+    if (!_puces.contains(text[i])) return false;
+    final j = _avantBlancs(text, i);
+    return j < 0 || '\n\r'.contains(text[j]);
   }
 
   /// Mots d'adresse ou de liaison qui précèdent une virgule puis un prénom

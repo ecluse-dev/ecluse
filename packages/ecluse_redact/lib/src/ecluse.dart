@@ -32,6 +32,7 @@ import 'heuristics/tableau_csv.dart'
         sansColonnesDePersonnes;
 import 'heuristics/telephone_date_ocr_detector.dart';
 import 'heuristics/telephone_detector.dart';
+import 'heuristics/verbes_conjugues.dart';
 import 'heuristics/zero_de_tete_detector.dart';
 import 'coupures_de_nom.dart';
 import 'extension_nom.dart';
@@ -375,6 +376,38 @@ abstract final class Ecluse {
     ReferenceDate? dateDeReference,
     _BudgetDictes? budget,
   ]) async {
+    // P2-921, reprise (décision 258) : le recollement d'une adresse coupée est
+    // additif sur le RÉSULTAT FINAL. S'il a changé la vue, seconde lecture
+    // complète sans lui : tout caractère masqué sans la règle reste
+    // masqué. Sans adresse coupée, une seule lecture.
+    final temoin = TemoinAdressesRecollees();
+    final tete = await avecTemoinAdresses(
+        temoin,
+        () => _detecterAvecColonnes(text, etat, detectors, supplementaires,
+            formesVerbales, dateDeReference, budget));
+    if (!temoin.appliquee) return tete;
+    final avant = await sansRecollementDAdresses(() => _detecterAvecColonnes(
+        text,
+        etat,
+        detectors,
+        supplementaires,
+        formesVerbales,
+        dateDeReference));
+    // Les entités de la lecture sans recollement restent INTACTES (le dossier
+    // apprend les mêmes noms) ; seuls les caractères qu'elle laisse en clair
+    // sont ajoutés.
+    return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
+  }
+
+  static Future<List<DetectedEntity>> _detecterAvecColonnes(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
     // P2-919, reprise (décision 257) : les colonnes « Patient », « Agent »…
     // sont additives sur le RÉSULTAT FINAL. Si une de leurs cellules a été
     // lue, seconde lecture complète sans elles, puis union : tout caractère
@@ -387,7 +420,10 @@ abstract final class Ecluse {
     if (!temoin.appliquee) return tete;
     final avant = await sansColonnesDePersonnes(() => _detecterUneFois(text,
         etat, detectors, supplementaires, formesVerbales, dateDeReference));
-    return unionAdditive(avant, tete, texteNoms: text);
+    // Les entités de la lecture sans la règle restent INTACTES, comme pour
+    // l'adresse coupée : une cellule plus large leur ôtait leur forme, et le
+    // dossier n'apprenait plus un nom qu'il masquait dans les pièces suivantes.
+    return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
   }
 
   static Future<List<DetectedEntity>> _detecterUneFois(
