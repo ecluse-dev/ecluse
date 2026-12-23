@@ -5,7 +5,9 @@ import 'communes_grandes.dart';
 import 'communes_par_departement.dart';
 import 'etablissement_keywords.dart';
 import 'name_detector.dart';
+import 'mots_neutres.dart';
 import 'noms_communs_sujet.dart';
+import 'verbes_conjugues.dart';
 
 /// Patronyme à capitale derrière un métier, sans civilité (P2-901) :
 /// « L'infirmière Marchetti a fait le pansement. » restait en clair (10 / 10,
@@ -267,6 +269,111 @@ final class MetierPatronymeDetector implements EntityDetector {
     }
     return _estUnNom(mot) ? m.end : null;
   }
+
+  /// P2-985 : mots courants qui, derrière un métier, restent masqués comme
+  /// avant mais ne sont **jamais appris** : repris, un mot mal lu se
+  /// propagerait à tout le texte et à tout le dossier. La liste ne retire aucun
+  /// masquage ; un patronyme homonyme (« Malade ») n'est simplement pas repris,
+  /// comme avant P2-985. Liste fermée écrite d'après la langue (présence,
+  /// états, participes, moments, objets du travail) : elle ne couvre que ce
+  /// qu'elle nomme. Sans accent.
+  static final Set<String> _motsNonAppris = <String>{
+    // Accordés : masculin, féminin et pluriels sont formés plus bas.
+    for (final m in ('absent present occupe indisponible disponible injoignable '
+            'joignable malade souriant calme agite inquiet anxieux confus '
+            'oriente somnolent douloureux autonome dependant stable fragile '
+            'fatigue deborde rassurant attentif vacant parti revenu venu '
+            'arrive sorti entre passe reste prevenu informe contacte appele '
+            'recu vu sollicite interroge forme affecte charge mandate mobilise '
+            'choisi designe habituel nouveau ancien seul pret excuse convoque '
+            'nomme recrute mute joint retraite enceinte remplace attendu '
+            'absente confirme signale note demande refuse indique propose '
+            'precise transmis explique accepte evalue verifie prepare '
+            'surveille accompagne alerte rappele effectue realise administre '
+            'contraint inscrit certain urgent important prevu annule reporte '
+            'termine commence repris suivi parfait correct difficile facile '
+            'gentil content satisfait enerve triste agressif opposant cooperant')
+        .split(' ')) ...[m, '${m}e', '${m}s', '${m}es'],
+    ...('ancienne nouvelle habituelle gentille contente anxieuse douloureuse '
+            'inquiete confuse attentive agressive parfaite '
+            // Adverbes et moments.
+            'hier demain aujourdhui ensuite puis alors ainsi cependant '
+            'egalement toujours souvent jamais deja bientot parfois vraiment '
+            'notamment seulement rapidement immediatement actuellement '
+            'aussi encore enfin desormais depuis pendant avant apres ici la '
+            'bien mal tres trop peu plus moins tot tard ok ras oui non '
+            'bonjour bonsoir merci svp attention urgence '
+            // Objets et temps du travail.
+            'matin midi soiree nuit journee semaine weekend week-end equipe '
+            'service unite secteur etage bureau poste planning releve garde '
+            'conge arret reunion synthese bilan projet suivi soin soins '
+            'traitement pansement toilette repas chambre dossier ordonnance '
+            'consigne transmission entretien visite admission atelier pole '
+            'sortant entrant remplacement vacation horaire rappel message '
+            'courrier appel reponse compte-rendu rendez-vous '
+            // Relevés par la mesure à l'aveugle de la PR.
+            'actualise atteste autorise avise bloc cadre cellule chariot '
+            'chirurgien chef classeur commande complete constate coordonne '
+            'declare delegue dentiste dieteticien distribue encadrant epuise '
+            'ergotherapeute estime faxe fixe gastrologue hebdomadaire '
+            'infirmier juriste liaison logiciel observe pharmacien pointe '
+            'psychologue qualifie rassure redige remplit retard senior '
+            'teletravail temporaire brievement vestiaire rtt recuperation '
+            'roulement ferie tournee greffe audience cantine tablette badge '
+            'agenda')
+        .split(' '),
+  };
+
+  static bool _apprenable(String mot) {
+    final bas = mot.toLowerCase();
+    final cle = _cle(mot);
+    return !_motsNonAppris.contains(cle.replaceAll(RegExp("['’]"), '')) &&
+        !motsNeutres.contains(bas) &&
+        !verbesDeConsigne.contains(bas) &&
+        !estVerbeConjugue(bas);
+  }
+
+  /// P2-985 : les lectures de [text] dont le patronyme peut être repris hors
+  /// de derrière le métier (suite du texte, pièces suivantes du dossier).
+  /// L'entité couvre le nom lu, particule comprise ; les mots courants de
+  /// [_motsNonAppris] et les verbes sont écartés.
+  static List<DetectedEntity> lecturesApprenables(String text) => [
+        for (final e in const MetierPatronymeDetector().detect(text))
+          if (_apprenable(dernierMot(e.value))) e,
+      ];
+
+  /// Le patronyme d'un nom lu, sans sa particule (« El Amrani » → « Amrani »).
+  static String dernierMot(String nom) =>
+      nom.split(RegExp(r"[ \t\u00A0\u202F]+|^[DdLl]['’]")).last;
+
+  /// P2-985 : les formes d'une lecture à rechercher ailleurs : le nom lu et
+  /// son dernier mot.
+  static Set<String> nomsDe(DetectedEntity lecture) =>
+      {lecture.value, dernierMot(lecture.value)};
+
+  /// P2-985 : les mentions de [noms] dans [text], écrits comme lus, en
+  /// capitales ou en capitale initiale. Une mention en minuscules n'est pas
+  /// cherchée : un mot mal appris masquerait alors un mot courant partout.
+  static List<DetectedEntity> mentions(String text, Iterable<String> noms) {
+    final formes = <String>{
+      for (final nom in noms) ...[nom, nom.toUpperCase(), _enTitre(nom)],
+    };
+    if (formes.isEmpty) return const [];
+    // La plus longue d'abord : « El Amrani » avant « Amrani ».
+    final choix = (formes.toList()..sort((a, b) => b.length - a.length))
+        .map(RegExp.escape)
+        .join('|');
+    final motif = RegExp('(?<![\\wÀ-ÿŒœ])(?:$choix)(?![\\wÀ-ÿŒœ])');
+    return [
+      for (final m in motif.allMatches(text)) _nom(text, m.start, m.end),
+    ];
+  }
+
+  static final RegExp _separateurDeMots = RegExp(r"[ \t\u00A0\u202F'’-]");
+
+  static String _enTitre(String nom) => nom.splitMapJoin(_separateurDeMots,
+      onNonMatch: (m) =>
+          m.isEmpty ? m : m[0].toUpperCase() + m.substring(1).toLowerCase());
 
   /// « œ » et « Œ » sont hors de la classe de lettres de [_mot] : « Lebœuf »
   /// était coupé après « Leb » et « Œuvrard » jamais lu (P2-972). Le texte est
