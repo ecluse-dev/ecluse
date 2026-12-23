@@ -10,6 +10,7 @@ import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
 import 'identifiant_detector.dart';
 import 'name_detector.dart';
+import 'nom_minuscules_detector.dart';
 import 'mots_neutres.dart';
 import 'telephone_detector.dart';
 
@@ -1281,6 +1282,171 @@ final class AdresseDetector implements EntityDetector {
     }
   }
 
+  /// Ce qui peut précéder le numéro d'une voie en minuscules (P2-953) : début
+  /// de texte ou de ligne, ponctuation, ou mot qui annonce un lieu de vie ou de
+  /// passage. Sans cela, le numéro d'un libellé (« fiche 7 chemin de
+  /// l'autonomie ») était lu comme un numéro de rue. Liste fermée : un mot absent
+  /// laisse l'adresse en clair, comme avant cette règle.
+  static final RegExp _avantVoieBasse = RegExp(
+    '(?:^|[\\n\\r,:;.!?()\\[\\]«»"|•·>–—-]|(?<![\\wÀ-ÿ])(?:${[
+      'au', 'à', 'du', 'chez', 'habite', 'habitent', 'habitant', 'vit', //
+      'vivant', 'réside', 'résidant', 'demeure', 'demeurant', 'loge', 'logé', //
+      'logée', 'adresse', 'domicile', 'domicilié', 'domiciliée', //
+      'actuellement', 'passe', 'passer', 'emménagé',
+    ].map(_ci).join('|')}))[ \\t\\u00A0\\u202F]*\$',
+  );
+
+  /// Voie en minuscules **sans code postal** (P2-953) : « il habite 18 rue des
+  /// lilas ». Numéro collé au type, puis particule et nom. Cinq types seulement,
+  /// ceux de la fiche. Groupe `nu` : « de » ou « d' » sans article, la forme des
+  /// expressions courantes (« 3 chemin de fer », « 1 boulevard de sortie »).
+  static final RegExp _patternVoieBasse = RegExp(
+    '(?<![\\wÀ-ÿ])$_numero$_h*(?:,$_h*)?'
+    '(?:${[
+      'rue',
+      'chemin',
+      'impasse',
+      'avenue',
+      'boulevard'
+    ].map(_ci).join('|')})'
+    '$_h+'
+    "(?:de$_h+la$_h+|de$_h+l['’]|du$_h+|des$_h+|(?<nu>de$_h+|d['’]))"
+    '(?<mot>$_motBas)',
+  );
+
+  static const String _motBas = "[a-zà-öø-ÿœ][a-zà-öø-ÿœ'’-]*";
+
+  static final RegExp _suiteBasse = RegExp(
+    "$_h+(?<lien>(?:de$_h+(?:la$_h+|l['’])?|du$_h+|d['’]))?(?<mot>$_motBas)"
+    '(?![\\wÀ-ÿ])',
+  );
+
+  /// Mots qui en appellent un autre (« vieilles forges », « trois frères »,
+  /// « maréchal foch ») : sans le suivant, la fin du nom resterait en clair.
+  static const Set<String> _amorcesDeNom = {
+    'vieux', 'vieil', 'vieille', 'vieilles', 'grand', 'grande', 'grands', //
+    'grandes', 'petit', 'petite', 'petits', 'petites', 'beau', 'beaux', //
+    'belle', 'belles', 'deux', 'trois', 'quatre', 'cinq', 'sept', 'anciens', //
+    'frères', 'sœurs', 'soeurs', 'général', 'maréchal', 'colonel', //
+    'commandant', 'capitaine', 'docteur', 'professeur', 'président', 'abbé', //
+    'saint', 'sainte',
+  };
+
+  /// Adjectifs qui terminent un nom de voie (« moulin neuf », « côte rouge »).
+  static const Set<String> _epithetesDeVoie = {
+    'neuf', 'neuve', 'vert', 'verte', 'verts', 'vertes', 'blanc', 'blanche', //
+    'blancs', 'blanches', 'rouge', 'rouges', 'noir', 'noire', 'haut',
+    'haute', //
+    'basse', 'fleuri', 'fleurie', 'perdu', 'perdue',
+  };
+
+  /// Têtes de nom suivies d'un complément (« croix de pierre », « champ de
+  /// mars », « général de gaulle »). Liste fermée : « la gare du côté droit »
+  /// ne doit pas entrer dans l'adresse.
+  static const Set<String> _tetesAComplement = {
+    'croix', 'champ', 'pont', 'fontaine', 'général', 'four', 'clos', 'pré', //
+    'puits', 'mont', 'val', 'moulin', 'porte', 'tour', 'source',
+  };
+
+  /// Mots qui ne font jamais partie d'un nom de voie derrière une amorce.
+  static const Set<String> _horsNomDeVoie = {
+    'depuis', 'et', 'ou', 'à', 'a', 'au', 'avec', 'chez', 'pour', 'sans', //
+    'dans', 'est', 'sur', 'en', 'demain', 'hier', 'seul', 'seule', 'le', 'la',
+    'les', 'un', 'une', 'ce', 'il', 'elle', 'vers', 'puis', 'mais',
+  };
+
+  /// Expressions en « de » + nom qui ne sont pas des voies, même quand le nom
+  /// est aussi celui d'une commune.
+  static const Set<String> _locutionsNues = {
+    'fer', 'table', 'vie', 'croix', 'ronde', 'randonnée', 'guérison', //
+  };
+
+  /// Provinces et régions, noms de voie courants qui ne sont pas des communes
+  /// (« rue d'alsace »).
+  static const Set<String> _regionsDeVoie = {
+    'alsace', 'anjou', 'artois', 'auvergne', 'bourgogne', 'bretagne', //
+    'lorraine', 'normandie', 'provence', 'savoie',
+  };
+
+  /// Vrai si le mot qui suit « de » ou « d' » sans article est un nom de voie :
+  /// commune, province, ou nom composé sur un prénom (« jean-jaurès »).
+  static bool _nomApresDeNu(String mot) =>
+      !_locutionsNues.contains(mot) &&
+      (_estCommuneConnue(mot) ||
+          _regionsDeVoie.contains(mot) ||
+          frenchFirstNames.contains(normName(mot).toLowerCase()) ||
+          (mot.contains('-') &&
+              frenchFirstNames
+                  .contains(normName(mot.split('-').first).toLowerCase())));
+
+  /// Fin du nom de voie à partir du premier mot.
+  static int _finNomVoieBasse(String text, int fin, String premier) {
+    var mot = premier;
+    for (var i = 0; i < 2; i++) {
+      final m = _suiteBasse.matchAsPrefix(text, fin) as RegExpMatch?;
+      if (m == null) break;
+      final suivant = m.namedGroup('mot')!;
+      if (_horsNomDeVoie.contains(suivant)) break;
+      final admis = m.namedGroup('lien') != null
+          ? _tetesAComplement.contains(mot)
+          : _amorcesDeNom.contains(mot) ||
+              frenchFirstNames.contains(normName(mot).toLowerCase()) ||
+              _epithetesDeVoie.contains(suivant);
+      if (!admis) break;
+      fin = m.end;
+      mot = suivant;
+    }
+    return fin;
+  }
+
+  /// Ajoute les voies en minuscules (P2-953). Passe **additive** : elle ne
+  /// touche à aucune adresse déjà reconnue, et s'arrête devant le premier nom,
+  /// établissement ou identifiant que les autres détecteurs voient. Un empan qui
+  /// en chevaucherait un le ferait écarter par `resolveOverlaps`, ou empêcherait
+  /// un dossier d'apprendre le nom pour la pièce suivante (décision 261).
+  void _ajouteVoiesEnMinuscules(String text, List<DetectedEntity> results) {
+    final ajouts = <DetectedEntity>[];
+    for (final m in _patternVoieBasse.allMatches(text)) {
+      final mot = m.namedGroup('mot')!;
+      if (_horsNomDeVoie.contains(mot)) continue;
+      // « rue de la clinique… » reste à la règle de P2-521, qui exige un nom
+      // propre derrière le type d'établissement.
+      if (_typesEtablissementDansVoie.contains(mot)) continue;
+      final avant = m.start > 24 ? m.start - 24 : 0;
+      if (!_avantVoieBasse.hasMatch(text.substring(avant, m.start))) continue;
+      // « de » sans article : seulement devant un nom reconnu (« rue de
+      // vesoul »), la forme est sinon celle d'une expression courante.
+      if (m.namedGroup('nu') != null && !_nomApresDeNu(mot)) continue;
+      var fin = _finNomVoieBasse(text, m.end, mot);
+      for (final e in _entitesVoisines(text, m.start, fin)) {
+        if (e.start < fin && e.end > m.start) fin = e.start;
+      }
+      // Les noms en minuscules (« rue de marie curie ») ont leur détecteur à
+      // part, lu sur la seule fenêtre de la voie.
+      final a = _debutDeLigneBorne(text, m.start, _fenetreAvant);
+      final b = _finDeLigneBornee(text, fin, _fenetreApres);
+      for (final e
+          in const NomMinusculesDetector().detect(text.substring(a, b))) {
+        if (e.start + a < fin && e.end + a > m.start) fin = e.start + a;
+      }
+      while (fin > m.start && text[fin - 1].trim().isEmpty) {
+        fin--;
+      }
+      // Coupé avant la particule : il ne reste pas d'adresse à masquer.
+      if (fin <= m.start || fin < m.end - mot.length - 1) continue;
+      final debut = m.start;
+      if (results.any((e) => e.start < fin && e.end > debut)) continue;
+      ajouts.add(DetectedEntity(
+        type: EntityType.adresse,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: 0.55,
+      ));
+    }
+    results.addAll(ajouts);
+  }
+
   /// Fin du nom exact pour [match] en texte tout en capitales, sinon `null`.
   /// [seul] : le motif est « code postal + commune » (le code postal ouvre le
   /// texte reconnu) ; sinon il est cherché derrière la voie.
@@ -1613,6 +1779,7 @@ final class AdresseDetector implements EntityDetector {
 
     _ajouteCommunesSuiviesDeLeurCodePostal(text, results);
     _ajouteCommunesApresLaVoie(text, results);
+    _ajouteVoiesEnMinuscules(text, results);
 
     results.sort((a, b) => a.start - b.start);
     return results;

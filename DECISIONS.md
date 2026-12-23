@@ -2902,3 +2902,17 @@ restent révisables par le mainteneur.
     3. **Contre `a596cfe`, avant la nuit**, une vingtaine de pièces laissent encore lire un patronyme, presque toutes derrière « Prof » (P2-900, décision 258). Régression reconnue, réduite par P2-964, à fermer par P2-976, en premier chez l'agent B.
     4. **Masquages à tort acceptés** (principe 0) : P2-950 sur un mot inconnu entre guillemets, P2-968 sur une date courte suivie d'une heure.
     5. **Tenues en partie** : P2-950 (guillemets simples, nom sur deux lignes), P2-967 (« CONTACT Valence » reste masqué).
+
+264. **23 décembre, 12 h 15 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-970 (#1504), P2-953 (#1505), et le corpus de P2-961 (#1508).
+    1. **Contrôle des trois réunies** contre `main` : 25 000 textes, 12 000 dossiers du pilote et 12 000 dossiers de l'outil commun (graine 264), aucun caractère démasqué, aucune restauration fausse.
+    2. **P2-961 reportée.** La cause est dans la relecture des textes tout en minuscules, partagée par d'autres règles. Le défaut ne se voit que si le texte n'a aucun autre nom propre (49 / 240, puis 0 / 240 dès qu'un nom est présent). Le corriger risquerait une fuite pour un gain faible.
+    3. **P2-959 (#1507) en reprise** : pas une fuite, mais « Salle de BAIN » ou « Santé DU RESIDENT » masqués. Le principe 0 accepte de masquer trop dans le doute ; ici il n'y a pas de doute.
+    4. **Somme des sur-masquages** : chaque décision depuis 256 en accepte un peu, et leur total n'est pas connu. P2-981 le mesure, avant toute nouvelle règle coûteuse.
+    5. **Tenues en partie** : P2-970 (sans annonce, l'e-mail dicté sans aucun point reste en clair), P2-953 (« le 12 rue des écoles est en travaux » reste en clair). À écrire dans `LIMITES.md` par P2-979.
+
+265. **23 décembre, 13 h 15 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-979 (#1512), P2-980 (#1513), P2-975 (#1511), P2-972 (#1510), P2-969 (#1514).
+    1. **Plantage corrigé ici.** Depuis la décision 258, un tableau « Agent;Poste » dont une cellule porte un prénom et un nombre (« Paul 24 ») levait une `StateError`. Rien n'était envoyé, mais le texte n'était pas traité. Un fragment sans mot n'établit plus de patronyme ; trois tests.
+    2. **Fuite ancienne fermée par P2-969** : un guillemet seul dès la première ligne de données faisait ignorer tout le tableau, noms en clair (200 / 200, puis 0). Le test de P2-966 qui attendait le refus de « Malvaux;" » est modifié, comme l'agent le proposait.
+    3. **Contrôle des cinq réunies et du correctif** contre `main` : 45 000 textes, 22 000 dossiers du pilote et 12 000 de l'outil commun (graines 265 et 266), aucun caractère démasqué, aucune restauration fausse, aucune erreur autre qu'un refus motivé.
+    4. **Version 0.1** (P2-980) : six paquets seraient publiables sans erreur une fois les licences posées et les chemins remplacés. Au mainteneur : paquets, numéros, date, fichiers `LICENSE`, mentions, compte pub.dev.
+    5. **Coût accepté** : derrière un métier, un mot à « œ » avec majuscule (« Cœur ») est masqué (P2-972). Compté dans P2-981.
