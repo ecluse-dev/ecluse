@@ -100,7 +100,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-938, P2-939, P2-958
+LOT : P2-939, P2-958, P2-959, P2-960
+NOTE DU PILOTE (décision 259) : P2-938 est fusionnée : P2-939 est débloquée. P2-959 et P2-960 viennent de ta description de #1474.
 NOTE DU PILOTE (décision 258) : P2-919 est fusionnée, ta reprise par union était la bonne.
 NOTE DU PILOTE (décision 257) : REPRISE EN PREMIER de #1462 (P2-919) sur sa branche : lis « P2-919, reprise » en bas de QUEUE.md.
 NOTE DU PILOTE (décision 256) : #1462 (P2-919) attend la sonde ; passe à P2-938.
