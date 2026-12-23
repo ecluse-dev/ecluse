@@ -519,7 +519,11 @@ une coupure au milieu d'un groupe ne l'est pas.
   passe (lu comme ponctuation) ; la suite d'un mot de passe à espaces hors
   « passphrase » et guillemets ; un mot de passe égal à un mot écarté. Une
   phrase secrète est masquée jusqu'à la première ponctuation suivie d'un blanc,
-  200 caractères au plus. **Masqués à tort** : une phrase derrière « : » qui ne
+  200 caractères au plus. **Ce qui a la forme d'un nom n'est pas lu comme un
+  secret** (deux mots à majuscule, une civilité, ou deux mots en minuscules qui
+  ferment la phrase), pour que le nom reste établi dans un
+  dossier : « Mot de passe : Girafe Bleue » n'est masqué que si le détecteur de
+  noms le lit, sans avertissement de secret. **Masqués à tort** : une phrase derrière « : » qui ne
   commence pas par un mot écarté (« Clé wifi : réservée au personnel » masque
   « réservée ») : 8 phrases sur 200 écrites à l'aveugle, sans aucune valeur.
 - **ADELI.** `AdeliDetector` n'émet qu'avec le mot « ADELI » à moins de
