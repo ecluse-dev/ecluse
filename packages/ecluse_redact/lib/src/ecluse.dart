@@ -16,6 +16,7 @@ import 'heuristics/identifiant_cle_invalide_detector.dart';
 import 'heuristics/identifiant_detector.dart';
 import 'heuristics/identifiant_ocr_detector.dart';
 import 'heuristics/initiale_libelle_detector.dart';
+import 'heuristics/libelle_champ_detector.dart';
 import 'heuristics/maladie_rare_detector.dart';
 import 'heuristics/metier_patronyme_detector.dart';
 import 'heuristics/prenom_insee_detector.dart';
@@ -494,16 +495,25 @@ abstract final class Ecluse {
             ...MetierPatronymeDetector.nomsDe(lu),
         }),
         (e) => _auTexte(e, text, positions));
+    // P2-1001 : un nom derrière un libellé de champ (« Bénéficiaire : X »,
+    // `{"patronyme": "X"}`), additif lui aussi. Pas dans [defaultDetectors] :
+    // la description du moteur tient tout juste dans ses 200 caractères, un nom
+    // de plus la réduirait à un nombre dans le journal d'audit.
+    final avecChamps = _avecEtablissementsAjoutes(
+        text,
+        avecReprises,
+        const LibelleChampDetector().detect(vue),
+        (e) => _auTexte(e, text, positions));
     // P2-879 : les autres mentions d'un patronyme lu dans une paire « Prénom
     // Nom » de l'INSEE, en tout dernier et additives elles aussi.
     if (!supplementaires
         .any((d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')) {
-      return avecReprises;
+      return avecChamps;
     }
     return _avecEtablissementsAjoutes(
         text,
-        avecReprises,
-        _mentionsDesPaires(vue, avecReprises),
+        avecChamps,
+        _mentionsDesPaires(vue, avecChamps),
         (e) => _auTexte(e, text, positions));
   }
 

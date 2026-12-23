@@ -1,0 +1,55 @@
+ecluse_reference
+Copyright Écluse contributors. Code sous licence Apache 2.0.
+
+Données de référence embarquées
+-------------------------------
+
+Les fichiers de `assets/`, et la liste de prénoms de
+`lib/src/prenoms_effectifs_integres.dart`, sont des extraits transformés
+(filtrés, normalisés, agrégés) de jeux de données publics. Ces données ne sont
+pas couvertes par la licence Apache 2.0 du code mais par la licence de leurs
+producteurs : la Licence Ouverte v2.0 (Etalab),
+https://www.etalab.gouv.fr/licence-ouverte-open-licence
+(exception : les données Orphanet, plus bas).
+
+Source : Insee. https://www.insee.fr
+
+- Code officiel géographique au 1er janvier 2026 (mis à jour le 24/02/2026) et
+  populations légales 2023 (paru le 18/12/2025) : `geo_communes.csv.gz`,
+  `geo_hierarchie.json`.
+- Population au 1er janvier par sexe et âge (paru le 15/06/2026) :
+  `age_pyramide.json`.
+- Fichier des prénoms (paru le 16/07/2026) : `first_names.txt.gz`,
+  `first_names_effectifs.tsv.gz`, `prenoms_effectifs_integres.dart`.
+- Fichier des noms, noms attribués au moins 30 fois, naissances de 1891 à 2000
+  (paru le 22/05/2018), https://www.insee.fr/fr/statistiques/3536630 :
+  `patronymes_effectifs.tsv.gz`.
+
+Source : DREES. La démographie des professionnels de santé depuis 2012 (RPPS),
+jeu modifié le 2 juillet 2026 : `rarity_medecins.json`,
+`rarity_professions.json`. https://data.drees.solidarites-sante.gouv.fr
+
+Les producteurs ne cautionnent pas cette réutilisation. URL de chaque jeu et
+détail des vérifications :
+https://github.com/ecluse-dev/ecluse/blob/main/DATA_SOURCES.md
+
+Données Orphanet (CC BY 4.0)
+----------------------------
+
+`assets/patho_orphanet.tsv.gz` est dérivé du pack de nomenclature Orphanet en
+français, version 2026. Il est distribué sous la licence Creative Commons
+Attribution 4.0 International :
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+Orphadata: Free access data from Orphanet. © INSERM 1999. Available on
+https://sciences.orphadata.com/. Data version (XML data version) : extraction
+du 23 juin 2026 (pack de nomenclature FR 2026).
+
+Modifications apportées par Écluse : seules les entités ayant un parent
+préférentiel (linéarisation) sont gardées ; la classification est aplatie
+à ce parent ; les mentions de quatre caractères ou moins sont retirées, sauf
+une liste blanche ; les doublons de mention sont retirés.
+
+Écluse s'appuie sur ces données pour signaler et généraliser des mentions de
+maladies rares. Ses résultats peuvent ne pas refléter fidèlement les données
+Orphanet, et Orphanet n'est pas responsable de la qualité de ces résultats.
