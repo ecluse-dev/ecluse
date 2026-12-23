@@ -2207,7 +2207,7 @@ final class NameDetector implements EntityDetector {
     '(?=[ \\u00A0\\u202F]+([$_majuscules][A-Za-zÀ-ÖØ-öø-ÿĀ-ſḀ-ỿ\'’-]+)'
     '([ \\u00A0\\u202F]+(?:$_particules){0,3})'
     '([$_majuscules][A-Za-zÀ-ÖØ-öø-ÿĀ-ſḀ-ỿ\'’-]*[A-Za-zÀ-ÖØ-öø-ÿĀ-ſḀ-ỿ])'
-    r'(?![\wÀ-ÿ\'’-]))',
+    r"(?![\wÀ-ÿ'’-]))",
   );
 
   /// Prénoms qui sont aussi des patronymes très portés : « Jean Martin
