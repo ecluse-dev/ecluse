@@ -1973,7 +1973,10 @@ final class NameDetector implements EntityDetector {
   /// filtres et pourrait démasquer. La relecture ne fait qu'ajouter des noms là
   /// où la première lecture ne lit rien.
   @override
-  List<DetectedEntity> detect(String text) {
+  List<DetectedEntity> detect(String text) =>
+      _rogneSuiteDeCivilite(text, _detectAvecOe(text));
+
+  List<DetectedEntity> _detectAvecOe(String text) {
     final lus = _detectSansOe(text);
     if (relectureOeEteinte || (!text.contains('œ') && !text.contains('Œ'))) {
       return lus;
@@ -2029,6 +2032,135 @@ final class NameDetector implements EntityDetector {
     (Zone.current[_cleTemoinOe] as TemoinOe?)?.appliquee = true;
     return [...lus, ...ajouts]..sort((a, b) => a.start - b.start);
   }
+
+  /// P2-989 : en capitales, la casse ne sépare plus le nom de la suite, et la
+  /// civilité avalait « REFUSE L'AIDE » ou « D'ASSURER LE REMPLACEMENT » : le
+  /// LLM perdait le verbe, donc le sens du soin. Un nom en capitales derrière
+  /// une civilité s'arrête, après au moins un mot, devant une tournure qui ne
+  /// peut pas être un patronyme (voir [_finDeNom]). La règle RETIRE du
+  /// masquage : au moindre doute, rien n'est rogné.
+  static List<DetectedEntity> _rogneSuiteDeCivilite(
+      String text, List<DetectedEntity> lus) {
+    final sortie = <DetectedEntity>[];
+    var rognee = false;
+    for (final e in lus) {
+      final fin = e.type == EntityType.nom ? _finRognee(text, e) : null;
+      if (fin == null) {
+        sortie.add(e);
+        continue;
+      }
+      rognee = true;
+      sortie.add(DetectedEntity(
+        type: e.type,
+        start: e.start,
+        end: fin,
+        value: text.substring(e.start, fin),
+        confidence: e.confidence,
+        tier: e.tier,
+        provenance: e.provenance,
+      ));
+    }
+    return rognee ? sortie : lus;
+  }
+
+  /// Nouvelle fin de [e], ou `null` s'il reste tel quel.
+  static int? _finRognee(String text, DetectedEntity e) {
+    final valeur = text.substring(e.start, e.end);
+    if (valeur != valeur.toUpperCase()) return null;
+    final mots = _motSepare.allMatches(valeur).toList();
+    if (mots.length < 2) return null;
+    final civiliteMasquee = _civiliteEntiere.hasMatch(mots.first.group(0)!);
+    if (!civiliteMasquee &&
+        !_civiliteAvant.hasMatch(
+            text.substring(e.start < 16 ? 0 : e.start - 16, e.start))) {
+      return null;
+    }
+    // Le premier mot derrière la civilité est toujours gardé.
+    final premier = civiliteMasquee ? 1 : 0;
+    var prenomsSeuls = true;
+    for (var i = premier + 1; i < mots.length; i++) {
+      prenomsSeuls =
+          prenomsSeuls && _looksLikeKnownFirstName(mots[i - 1].group(0)!);
+      final debut = e.start + mots[i].start;
+      if (_finDeNom(text, debut, prenomsSeuls)) {
+        return e.start + mots[i - 1].end;
+      }
+    }
+    return null;
+  }
+
+  /// Le mot qui commence à [debut] ouvre-t-il la suite de la phrase ?
+  /// [prenomsSeuls] : seuls des prénoms le précèdent, il peut donc être le
+  /// patronyme (« MME CLAIRE MARCHE »).
+  static bool _finDeNom(String text, int debut, bool prenomsSeuls) {
+    var fin = text.indexOf('\n', debut);
+    if (fin < 0 || fin - debut > 60) {
+      fin = debut + 60 > text.length ? text.length : debut + 60;
+    }
+    final mots = [
+      for (final m in _motSepare.allMatches(text.substring(debut, fin)).take(3))
+        m.group(0)!.toLowerCase().replaceAll('’', "'")
+    ];
+    if (mots.isEmpty) return false;
+    final mot = mots[0];
+    final suite = mots.length > 1 ? _sansPonctuation(mots[1]) : '';
+    final apres = mots.length > 2 ? _sansPonctuation(mots[2]) : '';
+    bool determinant(String m) => _determinants.contains(m) || _elide(m);
+    // « À » accentué n'est ni un nom ni une initiale.
+    if (mot == 'à') return true;
+    if ((mot == 'pour' || mot == 'après') && _determinants.contains(suite)) {
+      return true;
+    }
+    if (mot == 'en' && suite == 'qualité') return true;
+    if (_negations.contains(mot)) return suite == 'pas';
+    if (mot == 'se') return _pronominaux.contains(suite);
+    if (mot == 'a') {
+      return _participes.contains(suite) && determinant(apres);
+    }
+    // « D'ASSURER LE… » : un infinitif et son complément. « D'ANGER » reste.
+    if (mot.startsWith("d'")) {
+      final infinitif = mot.substring(2);
+      return infinitif.endsWith('er') &&
+          verbesConjuguesCourants
+              .contains('${infinitif.substring(0, infinitif.length - 2)}e') &&
+          determinant(suite);
+    }
+    // Verbe conjugué et son complément ; jamais un verbe qui est aussi un
+    // patronyme (« PORTE », « MARCHE »), ni un mot derrière des prénoms seuls.
+    // « DIT » fait partie de noms (« MARTIN DIT LE ROUX »).
+    if (prenomsSeuls ||
+        mot == 'dit' ||
+        !verbesConjuguesCourants.contains(mot) ||
+        motsHomonymesDePatronymes.contains(_foldAccents(mot))) {
+      return false;
+    }
+    return determinant(suite) || (mot == 'prend' && suite == 'fin');
+  }
+
+  static String _sansPonctuation(String mot) =>
+      mot.replaceFirst(RegExp(r'[.,;:!?]+$'), '');
+
+  static bool _elide(String mot) =>
+      mot.startsWith("l'") || mot.startsWith("d'");
+
+  static final RegExp _motSepare = RegExp(r'[^ \t\u00A0\u202F]+');
+  static final RegExp _civiliteEntiere =
+      RegExp(r'^(?:M\.|MR\.?|MME\.?|MLLE\.?|MONSIEUR|MADAME|MADEMOISELLE)$');
+  static final RegExp _civiliteAvant = RegExp(
+      r'(?<![\wÀ-ÿ])(?:M\.|MR\.?|MME\.?|MLLE\.?|MONSIEUR|MADAME|MADEMOISELLE|'
+      r'DR\.?|PR\.?|DOCTEUR|PROFESSEUR)[ \t\u00A0\u202F]+$');
+  static const Set<String> _determinants = {
+    'le', 'la', 'les', 'un', 'une', 'des', 'du', 'au', 'aux', 'son', 'sa', //
+    'ses', 'leur', 'leurs', 'ce', 'cette', 'ces',
+  };
+  static const Set<String> _negations = {"n'a", "n'est", "n'avait", "n'ont"};
+  static const Set<String> _pronominaux = {
+    'plaint', 'plaignait', 'lève', 'sent', 'présente', //
+  };
+  static const Set<String> _participes = {
+    'arraché', 'refusé', 'demandé', 'chuté', 'signalé', 'oublié', 'appelé', //
+    'reçu', 'pris', 'perdu', 'déclaré', 'présenté', 'accepté', 'confirmé',
+  };
 
   static final RegExp _chiffre = RegExp(r'[0-9]');
   static final RegExp _lettreNom = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿĀ-ſḀ-ỿ]');
