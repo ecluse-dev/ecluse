@@ -79,10 +79,13 @@ final class IdentifiantDetector implements EntityDetector {
   );
 
   /// P2-1012 : IPv4 sans « IP » devant. Ni précédée d'une lettre (« v4.19.0.27 »)
-  /// ni prise dans une suite de nombres pointés plus longue.
+  /// ni prise dans une suite pointée plus longue, même quand l'OCR a changé des
+  /// chiffres en lettres (« 0o.93.79.66.0o.33 ») : un ou deux signes collés par
+  /// un point, avant ou après, sont la suite d'un code.
   static final RegExp _ipNue = RegExp(
-    r'(?<![A-Za-zÀ-ÿ0-9])(?<![0-9]\.)'
-    r'(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?!\.?[0-9])',
+    r'(?<![A-Za-zÀ-ÿ0-9])(?<![A-Za-z0-9]{1,2}\.)(?<![0-9][A-Za-z]{1,2}\.)'
+    r'(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9])(?!\.?[A-Za-z]{0,2}\.?[0-9])'
+    r'(?!\.[A-Za-z](?![A-Za-zÀ-ÿ0-9]))',
   );
 
   /// Devant quatre nombres pointés, ces mots disent que ce n'est pas une
