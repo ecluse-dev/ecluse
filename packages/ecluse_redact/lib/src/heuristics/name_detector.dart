@@ -1851,7 +1851,7 @@ final class NameDetector implements EntityDetector {
   /// puis la suite. Le trait d'union peut être dans le nom ou juste derrière.
   static final RegExp _suiteApresTrait = RegExp(
     '-?$_h*\\r?\\n$_h*(?!(?:$_debutsDePhrase)(?![\\wÀ-ÿ]))'
-    "([$_majuscules](?:[a-zà-öø-ÿ]+|[$_majuscules]+)"
+    '([$_majuscules](?:[a-zà-öø-ÿ]+|[$_majuscules]+)'
     "(?:[-'’](?:[$_majuscules]?[a-zà-öø-ÿ]+|[$_majuscules]+))*)"
     '(?![\\wÀ-ÿ])',
   );
