@@ -78,6 +78,41 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// Identifiant de compte (P2-1013) : client, salarié, utilisateur. Le libellé
+  /// désigne la valeur, lettres et tirets compris, en prose, en `clé=valeur`,
+  /// en JSON ou en XML. Le groupe 1 est le libellé qui admet une valeur sans
+  /// chiffre (« login », « nom d'utilisateur »), le 2 un séparateur explicite,
+  /// le 3 la valeur.
+  static final RegExp _compte = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:'
+    '(login|nom$_h+(?:d[\'’]$_h*)?utilisateur)'
+    '|ID(?:\\.$_h*|$_h+|_)?$_qualite'
+    '|(?:customer|client|employee|user)(?:_|-|$_h)?ID'
+    '|matricule(?:$_h+$_qualite)?'
+    '|identifiant(?:$_h+(?:$_qualite|interne|de$_h+connexion))?'
+    // « user » seul seulement devant un séparateur : « user story » est de la
+    // prose, et `<user login="x">` doit rester lu par son attribut.
+    '|user(?=["\']?$_h*[:=>\\u001F])'
+    ')(?![A-Za-zÀ-ÿ])'
+    // Séparateur : `:`, `=`, cellule, fin de balise XML (guillemets de JSON
+    // ou d'attribut compris), ou à défaut une espace.
+    '(?:(["\']?$_h*[:=>\\u001F]$_h*["\']?)|$_h+)'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    '([A-Za-z0-9À-ÖØ-öø-ÿ][A-Za-z0-9À-ÖØ-öø-ÿ._@\\\\/-]{2,39})',
+    caseSensitive: false,
+  );
+
+  static const String _qualite =
+      '(?:client|salarié|salarie|utilisateur|employé|employe|agent|usager)'
+      '(?:\\(e\\)|e(?![A-Za-zÀ-ÿ]))?';
+
+  /// Mots qui, derrière « login : », disent un état et non un identifiant.
+  static const Set<String> _pasUnLogin = {
+    'impossible', 'oublié', 'oubliée', 'incorrect', 'incorrecte', 'invalide',
+    'inconnu', 'inconnue', 'manquant', 'bloqué', 'bloquée', 'perdu', 'erroné',
+    'refusé', 'non', 'oui', 'null', 'none', 'vide', 'undefined', 'voir', //
+  };
+
   /// P2-1012 : IPv4 sans « IP » devant. Ni précédée d'une lettre (« v4.19.0.27 »)
   /// ni prise dans une suite pointée plus longue, même quand l'OCR a changé des
   /// chiffres en lettres (« 0o.93.79.66.0o.33 ») : un ou deux signes collés par
@@ -315,6 +350,26 @@ final class IdentifiantDetector implements EntityDetector {
         confidence: 0.7,
       ));
     }
+    for (final match in _compte.allMatches(text)) {
+      final separateur = match.group(2);
+      final valeur = match.group(3)!.replaceFirst(RegExp(r'[./_@\\-]+$'), '');
+      if (valeur.length < 3 || _formeDeDate.hasMatch(valeur)) continue;
+      if (!RegExp('[0-9]').hasMatch(valeur) &&
+          (match.group(1) == null ||
+              separateur == null ||
+              _pasUnLogin.contains(valeur.toLowerCase()))) {
+        continue;
+      }
+      final debut = match.end - match.group(3)!.length;
+      trouves.add(DetectedEntity(
+        type: EntityType.identifiant,
+        start: debut,
+        end: debut + valeur.length,
+        value: valeur,
+        // Sous les autres motifs : à étendue égale, ils l'emportent.
+        confidence: 0.6,
+      ));
+    }
     for (final match in _ip.allMatches(text)) {
       final valeur = match.group(1)!;
       if (valeur.split('.').any((o) => int.parse(o) > 255)) continue;
@@ -347,7 +402,21 @@ final class IdentifiantDetector implements EntityDetector {
         .sort((a, b) => a.start != b.start ? a.start - b.start : b.end - a.end);
     final sortie = <DetectedEntity>[];
     for (final e in trouves) {
-      if (sortie.isNotEmpty && e.start < sortie.last.end) continue;
+      if (sortie.isNotEmpty && e.start < sortie.last.end) {
+        // Chevauchement partiel (« login : x@2001:db8::1 ») : ce qui dépasse
+        // reste masqué.
+        final fin = sortie.last.end;
+        if (e.end > fin) {
+          sortie.add(DetectedEntity(
+            type: e.type,
+            start: fin,
+            end: e.end,
+            value: text.substring(fin, e.end),
+            confidence: e.confidence,
+          ));
+        }
+        continue;
+      }
       sortie.add(e);
     }
     return sortie;
