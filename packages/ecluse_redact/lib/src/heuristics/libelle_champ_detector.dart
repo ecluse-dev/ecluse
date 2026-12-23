@@ -76,10 +76,12 @@ final class LibelleChampDetector implements EntityDetector {
   static final RegExp _lettreInitiale = RegExp(r'^\p{L}', unicode: true);
 
   /// Ce qu'on écrit derrière un nom seul : « Quorvaux pour information ».
+  /// Ni « est » ni « sera » : « Nom : Quorvaux est là. » est une phrase, où
+  /// l'étiquette reste ambiguë (P2-36) et le nom en clair, comme avant.
   static const Set<String> _suitesDePersonne = {
     'pour', 'depuis', 'demeurant', 'domicilié', 'domiciliée', 'résidant', //
-    'résidante', 'absent', 'absente', 'présent', 'présente', 'qui', 'est',
-    'sera', 'vient', 'merci', 'tel', 'tél', 'mail', 'le', 'né', 'née',
+    'résidante', 'absent', 'absente', 'présent', 'présente', 'qui', 'vient',
+    'merci', 'tel', 'tél', 'mail', 'le', 'né', 'née',
   };
 
   static const Set<String> _aJoindre = {
