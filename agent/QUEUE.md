@@ -1040,7 +1040,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-970 | code | E-mail dicté : « point » perdu dans la partie locale, et « marie.durand arobase … » dont le prénom reste lisible (décision 261) | P2-964 | fusionnée |
 | P2-971 | code | Voie à « œ » coupée (« 1 rue du Sacré-Cœur » → « [ADRESSE_1]œur ») : 200 / 200 (décision 262) | P2-953 | fusionnée |
 | P2-972 | code | Métier suivi d’un patronyme à « œ » (« L’infirmière Lebœuf » → « [NOM_1]œuf ») : 200 / 200 (décision 262) | P2-962 | fusionnée |
-| P2-973 | code | Patronyme à « Œ » initial derrière « le dossier de », « à la demande de », « entretien avec » : 200 / 200 en clair (décision 262) | P2-964 | à faire |
+| P2-973 | code | Patronyme à « Œ » initial derrière « le dossier de », « à la demande de », « entretien avec » : 200 / 200 en clair (décision 262) | P2-964 | fusionnée |
 | P2-974 | code | Cinq caractères lus comme un code postal d’OCR devant un mot ordinaire (« … 70170 o noté ») : adresses masquées à tort 8 → 23 sur 5 000 (décision 262) | P2-968 | abandonnée (décision 268) |
 | P2-975 | code | Sas local : dire pourquoi un tableau ambigu est refusé, comme la démo (décision 262) | P2-966 | fusionnée |
 | P2-976 | code | Noms oubliés derrière un titre depuis P2-900, en texte seul et en dossier ; même coupure derrière « Dr », « Pr », « M. », « Mme » (décision 263) | P2-964 | fusionnée |
@@ -1069,25 +1069,25 @@ tâches copiées ici sont prises par l'agent.
 | P2-999 | code | « David B. Nilsson », « Mme Solène K. Quorvaux » : patronyme en clair derrière une initiale centrale, même avec une civilité (décision 269) | P2-976 | fusionnée |
 | P2-1000 | code | « Jean Paul Quorvaux », « Brigitte Thomas Salmon » : patronyme en clair derrière deux prénoms sans civilité (décision 269) | P2-999 | fusionnée |
 | P2-1001 | code | Nom derrière un libellé de champ : `{"nom": "Quorvaux"}`, `nom=Quorvaux;`, `<nom>…</nom>`, « Bénéficiaire : Quorvaux » (décision 269) | — | fusionnée |
-| P2-1002 | code | Courriel à lettre accentuée coupé : « hélène.quorvaux@exemple.fr » → « hélè[EMAIL_1] » (décision 269) | — | à faire |
+| P2-1002 | code | Courriel à lettre accentuée coupé : « hélène.quorvaux@exemple.fr » → « hélè[EMAIL_1] » (décision 269) | — | fusionnée |
 | P2-1003 | mesure | Prénom inconnu derrière un introducteur fort (« Je soussigné, Charlie T. Ward », « notre client, Susi Hörle ») : gain et coût (décision 269) | P2-993 | fusionnée |
 | P2-1004 | code | Complément d’adresse entre la voie et le code postal : « 12 rue des Lilas, appartement 14, 70000 Vesoul » : « appartement 14 » en clair (décision 269) | P2-943 | fusionnée |
 | P2-1005 | code | Téléphone étranger à indicatif : « +31(0)55-1120314 » en clair (décision 269) | P2-991 | à faire |
 | P2-1006 | code | Mot de passe, code PIN et code d’accès derrière leur libellé masqués (« Mot de passe : Tulipe!2026 ») (décision 270, choix du mainteneur) | — | fusionnée |
-| P2-1007 | code | Numéro de carte bancaire masqué, date d’expiration et CVV compris (décision 270, choix du mainteneur) | P2-1006 | à faire |
+| P2-1007 | code | Numéro de carte bancaire masqué, date d’expiration et CVV compris (décision 270, choix du mainteneur) | P2-1006 | fusionnée |
 | P2-1008 | code | BIC masqué (décision 270, choix du mainteneur) | P2-1007 | à faire |
 | P2-1009 | code | Prénom seul de la table INSEE, hors début de phrase, sans les mois, les jours ni les fêtes (décision 270) | P2-993 | à faire |
 | P2-1010 | mesure | « J. Nom » en cellule de planning ou en liste : combien partent en clair, sur un corpus à l’aveugle (décision 270) | P2-995 | fusionnée |
 | P2-1011 | code | Tableau dont les lignes finissent et commencent par un chiffre (`Chambre;Nom;GIR`) : entièrement en clair dès deux lignes, sans refus (décision 271) | P2-984 | fusionnée |
 | P2-1012 | code | Adresses IP sans libellé et IPv6, coordonnées GPS (décision 271) | — | fusionnée |
-| P2-1013 | code | Identifiant de client, de salarié ou d’utilisateur derrière son libellé, lettres comprises (« ID client : G4198U798 », « matricule EMP212968 ») (décision 271) | P2-1001 | à faire |
-| P2-1014 | code | Jetons et clés d’accès sans préfixe connu, derrière un libellé ou dans un champ (décision 271) | P2-1006 | à faire |
+| P2-1013 | code | Identifiant de client, de salarié ou d’utilisateur derrière son libellé, lettres comprises (« ID client : G4198U798 », « matricule EMP212968 ») (décision 271) | P2-1001 | fusionnée |
+| P2-1014 | code | Jetons et clés d’accès sans préfixe connu, derrière un libellé ou dans un champ (décision 271) | P2-1006 | fusionnée |
 | P2-1015 | code | Compte bancaire étranger ou numéro de routage derrière son libellé (« BBAN », « numéro de compte », « routage », « account ») (décision 271) | P2-1008 | à faire |
 | P2-1016 | code | Adresse étrangère : « 445 Renskedreef, Apt. 938 », « Ringstigen 46, 59136 Karlskrona » (décision 271) | P2-1004 | à faire |
-| P2-1017 | code | Date de naissance en libellés anglais ou techniques et au format AAAA-MM-JJ (décision 271) | — | à faire |
+| P2-1017 | code | Date de naissance en libellés anglais ou techniques et au format AAAA-MM-JJ (décision 271) | — | fusionnée |
 | P2-1018 | code | Pièces d’identité étrangères ou à libellé long : passeport, permis de conduire, numéro de sécurité sociale étranger (décision 271) | P2-1015 | à faire |
 | P2-1019 | spec | Masquage étendu en option : dates, heures, organisations et lieux (décision 271) | — | fusionnée |
-| P2-1020 | code | Lieu-dit, hameau, bâtiment d’une résidence : étiquettes et rubriques vides masquées à tort (sonde sur #1540) (décision 272) | P2-943 | à faire |
+| P2-1020 | code | Lieu-dit, hameau, bâtiment d’une résidence : étiquettes et rubriques vides masquées à tort (sonde sur #1540) (décision 272) | P2-943 | fusionnée |
 | P2-1022 | code | « J. Nom » répété dans une colonne de planning ou une liste (décision 272) | P2-1010 | reportée (décision 273) |
 | P2-1023 | code | Masquage étendu en option, 1 : socle, dates et heures (décision 273) | P2-1019 | à faire |
 | P2-1024 | code | Masquage étendu en option, 2 : communes et pays (décision 273) | P2-1023 | à faire |
@@ -1095,9 +1095,13 @@ tâches copiées ici sont prises par l'agent.
 | P2-1026 | mesure | « J. Nom » en liste : règle gardée par un en-tête de personnes, ou par le lexique de mots courants (décision 273) | P2-1010 | à faire |
 | P2-1027 | code | Prénom inconnu suivi d’une initiale, ou nom derrière « représenté(e) par » (« Je soussigné, Charlie T. Ward ») (décision 273) | P2-999 | à faire |
 | P2-1028 | code | Capitales : « À. » suivi d’un mot fait prendre ce mot pour un nom, repris dans tout le texte (décision 273) | P2-998 | à faire |
-| P2-1029 | code | Mot ordinaire pris pour un patronyme derrière une initiale (« Claire L. Tél : … », planning, soins, fonction) (sonde sur #1553) (décision 273) | P2-999 | à faire |
+| P2-1029 | code | Mot ordinaire pris pour un patronyme derrière une initiale (« Claire L. Tél : … », planning, soins, fonction) (sonde sur #1553) (décision 273) | P2-999 | fusionnée |
 | P2-1030 | code | Nombres pris pour une adresse IP ou des coordonnées : versions annoncées, taux, dosages, `a1::b2` (sonde sur #1561) (décision 274) | P2-1012 | à faire |
 | P2-1031 | code | Complément d’adresse sur sa propre ligne : « 7 impasse des Charmilles⏎Bâtiment C⏎70160 Port-sur-Saône » (décision 274) | P2-1004 | à faire |
+| P2-1032 | code | Donnée personnelle derrière « jeton », « token » ou « secret » : typée `secret`, elle n’est plus restaurée (sonde sur #1567) (décision 275) | P2-1014 | à faire |
+| P2-1033 | code | Colonne « Matricule », « ID client », « customer_id » d’un tableau : 200 / 200 en clair (décision 275) | P2-1013 | à faire |
+| P2-1034 | code | Courriel accentué, restes de #1557 : nom appris par le dossier oublié, deux adresses collées (décision 275) | P2-1002 | à faire |
+| P2-1035 | code | Nom à « Œ », reste de #1530 : adresse dont la voie porte « œ » démasquée en partie (décision 275) | P2-973 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6512,3 +6516,23 @@ Agent C, EN PREMIER, sur la branche de #1557, `main` intégrée. La correction e
 ### P2-1005, reprise (décision 274)
 
 Agent C. Option B de #1558 : tout indicatif réel, un pays déjà listé gardant sa longueur. Les deux tests « États-Unis » changent (`telephone_etranger_test.dart`, `heuristics/telephone_detector_test.dart`), ainsi que la phrase de `LIMITES.md` sur les pays non couverts. « Référence 0045 821345678 » doit rester lisible. **Fini quand** : critères de la fiche, garde et comparaisons rejouées.
+
+### P2-1032 (décision 275)
+
+Agent D, EN PREMIER. Fichiers prévus : `secret_detector.dart`, son test, un test dans `packages/ecluse_redact/test/`. « jeton : jean.martin@exemple.fr » : la valeur qu’un détecteur structurel ou de motif reconnaît en entier (courriel, IBAN, NIR, RPPS, SIREN, téléphone) garde son type et revient à la restauration. Écarter aussi une valeur faite de mots séparés par des tirets et d’un nombre (« REF-2026-000123-ABC », « EHPAD-bâtiment-B2 »). **Fini quand** : cas « mal typé » de la sonde à 0 ; ses familles de témoins à 10 % au plus, ou dites ; les mesures de #1567 tenues. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1033 (décision 275)
+
+Agent E. Relevé dans #1566. Fichiers prévus : `tableau_csv.dart` ou le lecteur d’en-têtes, et un test. Mêmes libellés que P2-1013, en en-tête. **Fini quand** : 0 / 200 en clair, quatre séparateurs ; colonnes « Référence produit », « Lot » intactes. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1034 (décision 275)
+
+Agent C, EN PREMIER. Fichiers prévus : `email_detector.dart`, `ecluse.dart` (réunion des lectures) et un test. Voir « P2-1002, reprise » : « Mme Dupré.martin@exemple.fr » puis « Vu Dupré lundi. » laisse « Dupré » en clair ; `andré@exemple.fr.jean@quorvaux.fr` laisse `@quorvaux.fr`. **Fini quand** : 0 pièce démasquée contre la décision 274 (`e79ba07`) sur 12 000 dossiers à « civilité ou prénom + partie locale accentuée » ; les cas de la sonde à 0 ; adresse accentuée toujours masquée en entier. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1035 (décision 275)
+
+Agent B, EN PREMIER. Fichiers prévus : `name_detector.dart`, `ecluse.dart` et un test. Voir « P2-973, seconde reprise » : « Entretien avec Œhlinger.⏎8 rue Œhlinger 39100 Dole » laisse « 8 rue » en clair. **Fini quand** : tous les cas du second rapport de la sonde à 0 contre la décision 274 (`e79ba07`), texte seul et dossiers ; 0 / 200 nom à « Œ » en clair. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1009, seconde reprise (décision 275)
+
+Agent F, après P2-1023, code au commit f5a15b69. Les tests qui affirment qu'un prénom seul reste lisible au milieu d'une phrase changent avec la règle : `prenom_insee_article_nom_test.dart` (« Vu Tymea LE CMP hier. ») entre dans les « Fichiers prévus », en plus des deux fichiers déjà permis. Les autres restent tels quels et sont tenus par la règle : « Nom du projet : Phoenix », « Adresse : Lyon Cedex 03 », « Da Silva », « Relevé : Aube 57100. », « habite Saint-Martin ». Le budget de `nombres_dictes_budget_test.dart` n'est pas relevé : la règle ne relit pas le texte quand rien ne l'exige. **Fini quand** : tous les tests hors de ces trois fichiers inchangés et verts ; au moins 35 noms fermés sur 383 ; 5 % au plus de pièges en plus sur un corpus neuf écrit à l'aveugle.

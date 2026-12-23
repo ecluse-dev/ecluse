@@ -78,6 +78,11 @@ enum EntityType {
   /// FINESS : seul le mot le distingue. Toujours masqué, parce que le SIREN
   /// d'un entrepreneur individuel désigne une personne. Voir `FinessDetector`.
   siren,
+
+  /// Carte bancaire : numéro à préfixe de réseau et clé de Luhn, et ce qui
+  /// l'accompagne (date d'expiration, cryptogramme). Voir
+  /// `CarteBancaireDetector`.
+  carteBancaire,
 }
 
 /// Ce qui a établi une entité, quand ce n'est pas une preuve forte (P2-232).

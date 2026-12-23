@@ -38,6 +38,7 @@ const Map<String, String> _legendesTypes = {
   'reseau': 'adresse IP étiquetée',
   'maladieRare': 'maladie rare rattachée à une personne',
   'siren': 'numéro SIREN ou SIRET nommé',
+  'carteBancaire': 'carte bancaire (numéro, expiration, cryptogramme)',
 };
 
 /// Libellés en clair des codes de refus (`AuditReason.wire`). Liste fermée.

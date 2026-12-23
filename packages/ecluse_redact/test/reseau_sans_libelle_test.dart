@@ -24,6 +24,11 @@ void main() {
       ('(serveur 203.0.113.55)', '203.0.113.55'),
       ('Réseau 192.168.10.0/24.', '192.168.10.0'),
       ('Connexion depuis 198.51.100.7.', '198.51.100.7'),
+      // Un mot qui commence comme un annonceur n'en est pas un.
+      ('Connexion vers 198.51.100.7 refusée.', '198.51.100.7'),
+      ('Accès via 198.51.100.7.', '198.51.100.7'),
+      ('Camille Verneuil depuis 198.51.100.7.', '198.51.100.7'),
+      ('Le pointeur cible 198.51.100.7.', '198.51.100.7'),
       ('La version 2 du portail tourne sur 192.168.1.20.', '192.168.1.20'),
     ]) {
       test(texte, () => expect(reseau(texte), [attendu]));
@@ -42,6 +47,13 @@ void main() {
       'Point 1.2.3.4 de l’ordre du jour.',
       'Référence 300.168.14.27 à vérifier.',
       'Numéro 1.192.168.14.27 du classement.',
+      // Morceaux de codes abîmés par l'OCR (relevés par le banc).
+      'Suivi du colis 0o.93.79.66.0o.33 en cours.',
+      'Commande oO.28.27.42.25.I7.90 expédiée.',
+      'Bon n° 1O.03.57.97.2I.79.85.52 à rapprocher.',
+      'Lot 5I.28.35.99.9 reçu.',
+      'Identifiant machine 92.44.32.95.o à saisir.',
+      'Lot 76.7o.O7.46.2l.59.16.01.12 reçu.',
     ]) {
       test(texte, () => expect(reseau(texte), isEmpty));
     }

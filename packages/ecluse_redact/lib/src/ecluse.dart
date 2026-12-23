@@ -92,8 +92,8 @@ abstract final class Ecluse {
     // `cleInvalideFr` (P2-252) : un IBAN de forme française à clé invalide est
     // masqué en entier à confiance 0,3, pour qu'une fenêtre FINESS ou
     // téléphone à l'intérieur ne masque jamais qu'une partie du numéro.
-    LegacyDetectorAdapter(
-        IbanDetector(cleInvalideFr: true), DetectorTier.structural,
+    LegacyDetectorAdapter(IbanDetector(cleInvalideFr: true, cartes: true),
+        DetectorTier.structural,
         name: 'iban'),
     LegacyDetectorAdapter(InsDetector(), DetectorTier.structural, name: 'ins'),
     FinessDetector(),
@@ -1158,6 +1158,7 @@ abstract final class Ecluse {
             .where((e) =>
                 (e.type == EntityType.nir ||
                     e.type == EntityType.iban ||
+                    e.type == EntityType.carteBancaire ||
                     e.type == EntityType.rpps ||
                     e.type == EntityType.adeli ||
                     // SIRET nommé à clé de Luhn fausse (P2-259), TVA
