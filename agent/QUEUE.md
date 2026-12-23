@@ -1017,7 +1017,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-947 | doc | `LIMITES.md` : masquages à tort acceptés par la décision 256 et formes restant en clair (décision 256) | P2-931 | fusionnée |
 | P2-948 | doc | Index des rapports de `agent/specs/` : un titre et une phrase par fichier (agent gratuit) (décision 256) | — | à faire |
 | P2-949 | code | Téléphone juste après un NIR à clé 01 à 09 : ses deux derniers chiffres restent en clair, 200 / 200 (décision 257) | P2-941 | fusionnée |
-| P2-950 | code | Établissement entre guillemets (« Ehpad « Les X » ») : 200 / 200 en clair par type (décision 257) | P2-937 | à faire |
+| P2-950 | code | Établissement entre guillemets (« Ehpad « Les X » ») : 200 / 200 en clair par type (décision 257) | P2-937 | fusionnée |
 | P2-951 | mesure | Masquages à tort de « type d’établissement + article + nom commun » sur des textes de travail (décision 257) | — | fusionnée |
 | P2-952 | code | Garde de couverture : compiler le banc une fois par arbre (environ 6 minutes de moins par garde, estimation) (décision 257) | P2-932 | fusionnée |
 | P2-953 | code | Voie en minuscules sans code postal (« il habite 18 rue des lilas ») : 40 / 40 en clair (décision 257) | P2-921 | à faire |
@@ -1031,11 +1031,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-961 | code | « l’EHPAD la … », « résidence autonomie les … », « centre médico-psychologique le … » : article et nom commun en minuscules masqués à tort, 49 / 240 (décision 260) | P2-950 | à faire |
 | P2-962 | mesure | « œ » et « Œ » absents des classes de lettres des autres détecteurs : noms et adresses coupés (décision 260) | P2-942 | fusionnée |
 | P2-963 | mesure | `bench/ETAT.md` rejoué après les décisions 256 à 260 (décision 260) | P2-952 | fusionnée |
-| P2-964 | code | « Prof X⇥Mme Y » : les deux noms pris en un seul empan, le dossier oublie Y et le laisse en clair dans la pièce suivante (décision 261) | P2-957 | à faire |
-| P2-965 | code | `compare_aleatoire.sh` : comparer aussi des dossiers de deux pièces, avec les formes ajoutées depuis la décision 256 (décision 261) | P2-963 | à faire |
+| P2-964 | code | « Prof X⇥Mme Y » : les deux noms pris en un seul empan, le dossier oublie Y et le laisse en clair dans la pièce suivante (décision 261) | P2-957 | fusionnée |
+| P2-965 | code | `compare_aleatoire.sh` : comparer aussi des dossiers de deux pièces, avec les formes ajoutées depuis la décision 256 (décision 261) | P2-963 | fusionnée |
 | P2-966 | code | Démo : afficher le motif quand un tableau est refusé, au lieu de « Erreur interne » (décision 261) | P2-958 | fusionnée |
-| P2-967 | code | Étiquette de formulaire suivie d’un mois ou d’une commune masquée comme prénom (« DATE Mai 2026 », « CONTACT Valence ») (décision 261) | P2-939 | à faire |
-| P2-968 | code | Téléphone à séparateurs mêlés derrière une clé (« 05 06 39.98.41 27 ») : ses derniers chiffres en clair, 9 / 9 (décision 261) | P2-949 | à faire |
+| P2-967 | code | Étiquette de formulaire suivie d’un mois ou d’une commune masquée comme prénom (« DATE Mai 2026 », « CONTACT Valence ») (décision 261) | P2-939 | fusionnée |
+| P2-968 | code | Téléphone à séparateurs mêlés derrière une clé (« 05 06 39.98.41 27 ») : ses derniers chiffres en clair, 9 / 9 (décision 261) | P2-949 | fusionnée |
 | P2-969 | code | Tableau bien formé avec un guillemet seul (« 24" », « " » pour idem) refusé 400 / 400 (décision 261) | P2-966 | à faire |
 | P2-970 | code | E-mail dicté : « point » perdu dans la partie locale, et « marie.durand arobase … » dont le prénom reste lisible (décision 261) | P2-964 | à faire |
 | P2-971 | code | Voie à « œ » coupée (« 1 rue du Sacré-Cœur » → « [ADRESSE_1]œur ») : 200 / 200 (décision 262) | P2-953 | à faire |
@@ -1043,6 +1043,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-973 | code | Patronyme à « Œ » initial derrière « le dossier de », « à la demande de », « entretien avec » : 200 / 200 en clair (décision 262) | P2-964 | à faire |
 | P2-974 | code | Cinq caractères lus comme un code postal d’OCR devant un mot ordinaire (« … 70170 o noté ») : adresses masquées à tort 8 → 23 sur 5 000 (décision 262) | P2-968 | à faire |
 | P2-975 | code | Sas local : dire pourquoi un tableau ambigu est refusé, comme la démo (décision 262) | P2-966 | à faire |
+| P2-976 | code | Noms oubliés derrière un titre depuis P2-900, en texte seul et en dossier ; même coupure derrière « Dr », « Pr », « M. », « Mme » (décision 263) | P2-964 | à faire |
+| P2-977 | code | Téléphone derrière une date sans année ou une heure (« Rappel le 03/05 06 39 98 41 27 ») : derniers chiffres en clair, 200 / 200 (décision 263) | P2-968 | à faire |
+| P2-978 | code | « NOM ÉTIQUETTE Prénom » avec un prénom accentué (« ALLARD ALLERGIES Hélène ») : patronyme en clair 200 / 200 (décision 263) | P2-967 | à faire |
+| P2-979 | doc | `LIMITES.md` : compléments des décisions 260 à 263 (décision 263) | P2-965 | à faire |
+| P2-980 | mesure | Version 0.1 : ce qui bloque aujourd’hui une publication, paquet par paquet (décision 263) | — | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6209,3 +6214,23 @@ Agent C. Fichiers prévus : le détecteur touché par P2-885 et un test. Relevé
 ### P2-975 (décision 262)
 
 Agent E. Fichiers prévus : `sas_server.dart` et un test. Il répond encore « Échec du masquage. » (500). Même motif fixe et même code 422 que P2-966, sans aucune valeur du texte. **Fini quand** : la route est testée, et aucun mot du tableau n’est dans la réponse ni dans le journal.
+
+### P2-976 (décision 263)
+
+Agent B, EN PREMIER. Fichiers prévus : `name_detector.dart` et un test. `compare_aleatoire.sh --dossiers --n 12000 --graine 263 a596cfe HEAD` montre encore une vingtaine de pièces où un patronyme masqué avant P2-900 est lisible : « Prof. Lucie Durand Matin » puis « Le traitement de Durand est prêt. » ; « Prof Pierre Le Goff Pierre Allard » ; « Prof. Nadia Vuillemot la Lucie N’Diaye ». Et « Dr X⇥Mme Y », « Prof N’Diaye Mme Roussel-Tissot Mme Durand » : la civilité suivante est avalée. **Fini quand** : 0 patronyme démasqué contre `a596cfe` à cette commande (graines 263 et 976 ; les titres et salutations peuvent l’être) ; 0 contre `main` ; mesures de P2-900 et P2-964 inchangées.
+
+### P2-977 (décision 263)
+
+Agent C, EN PREMIER. Fichiers prévus : `telephone_detector.dart` et un test. Relevé dans #1499 : « 27 » reste lisible après « 03/05 », « 41 27 » après « 09 30 ». Forme courante dans une note. Additif : une lecture de plus qui commence au 0 du vrai numéro. **Fini quand** : 0 / 200 par forme (« / », « . », espace, « h ») ; dates suivies de nombres sans téléphone en famille de 40 à 10 % au plus ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-978 (décision 263)
+
+Agent E, EN PREMIER. Fichiers prévus : `prenom_insee_detector.dart` et un test. Reste de P2-939, relevé dans #1498. **Fini quand** : 0 / 200 sur prénoms à é, è, ë, ï, ç, en casse de titre et en capitales ; témoins de P2-939 inchangés ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-979 (décision 263)
+
+Agent A. Fichier prévu : `LIMITES.md`. Même méthode que P2-947, exemples exécutés. Masquages à tort : établissement entre guillemets sur un mot inconnu (120 / 180), nom fini par un trait d’union en bout de ligne, « mot arobase domaine point fr », date courte suivie d’une heure. En clair : « Camille⏎Durand », guillemets simples, « Prénom DE NOM ». Retirer toute ligne devenue fausse. **Fini quand** : chaque exemple a été exécuté et sa sortie recopiée.
+
+### P2-980 (décision 263)
+
+Agent A. Rapport dans `agent/specs/P2-980.md`, rien n’est corrigé ni publié. `dart pub publish --dry-run` par paquet sur une copie hors du dépôt où `publish_to` est retiré : erreurs et avertissements recopiés, ordre de publication selon les dépendances, licences manquantes, exemple minimal exécuté depuis un projet vide. Lire d’abord les tâches et specs déjà faites sur ce sujet. **Fini quand** : un tableau par paquet et la liste ordonnée des corrections, celles réservées au mainteneur à part.

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:ecluse_core/ecluse_core.dart';
+import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
 import 'adresse_detector.dart';
 import 'casse.dart';
@@ -237,6 +238,59 @@ final class NameDetector implements EntityDetector {
   /// n'est jamais lu comme le nom.
   static const String _titresApresProf =
       '(?:Dre?|Pr|M|Mme|Mlle)\\.|Docteure?|Monsieur|Madame';
+
+  /// « Prof » abrégé, seule civilité derrière laquelle le nom est recoupé
+  /// (P2-964) ; « Professeur » n'est pas concerné.
+  static final RegExp _profAbrege = RegExp(r'^(?:Prof|PROF)(?![A-Za-z])');
+
+  static final RegExp _blancDansNom = RegExp('$_h+');
+
+  static final RegExp _finitParInitiales = RegExp('(?:$_initiales){0,3}');
+
+  static final RegExp _particuleSeule = RegExp('^(?:$_particules)\$');
+
+  /// Recoupe le nom lu derrière « Prof » (P2-964). « Prof X⇥Mme Y » ne faisait
+  /// qu'un empan : le dossier n'en apprenait aucun patronyme et laissait X et Y
+  /// en clair dans la pièce suivante.
+  ///
+  /// Rend les empans à masquer. Une civilité ou un titre suivi d'un nom arrête
+  /// la lecture : sa position est rendue dans `reprise`, et [_civility] la relit.
+  /// Une tabulation sépare deux empans, tous deux masqués : la cellule suivante
+  /// ne doit pas repasser en clair.
+  static (List<(int, int)>, int?) _coupeNomDeProf(
+      String text, int debut, int fin) {
+    final empans = <(int, int)>[];
+    var ouvert = debut;
+    final finInitiales =
+        _finitParInitiales.matchAsPrefix(text, debut)?.end ?? debut;
+    for (final blanc in _blancDansNom.allMatches(text.substring(debut, fin))) {
+      final avant = debut + blanc.start;
+      final apres = debut + blanc.end;
+      if (apres <= finInitiales) continue;
+      if (_civility.matchAsPrefix(text, apres) != null) {
+        return (empans..add((ouvert, avant)), apres);
+      }
+      if (!blanc.group(0)!.contains('\t')) continue;
+      final dernierMot =
+          text.substring(ouvert, avant).split(_blancDansNom).last;
+      // « Prénom⇥Nom » est une seule personne : couper ferait perdre au
+      // dossier le patronyme qu'il apprend aujourd'hui.
+      if (_particuleSeule.hasMatch('$dernierMot ') ||
+          _estPrenomDeCellule(dernierMot)) {
+        continue;
+      }
+      empans.add((ouvert, avant));
+      ouvert = apres;
+    }
+    return (empans..add((ouvert, fin)), null);
+  }
+
+  static final PrenomInseeDetector _prenomsDeReference =
+      PrenomInseeDetector(PrenomsInsee.integre());
+
+  static bool _estPrenomDeCellule(String mot) =>
+      _looksLikeKnownFirstName(mot) ||
+      _prenomsDeReference.estPrenom(normName(mot));
 
   static final RegExp _civility = RegExp(
     r'\b(?:M\.|Mrs\.?|Mr\.?|Ms\.?|Mme\.?|Mlle\.?|Mademoiselle|Monsieur|Madame|Mgr|'
@@ -2774,7 +2828,14 @@ final class NameDetector implements EntityDetector {
     final surnameSources = <String>[];
     final claimed = _Reserve(text.length);
 
-    for (final match in _civility.allMatches(text)) {
+    // Boucle à position explicite : un nom coupé par une civilité (P2-964) doit
+    // être relu à partir d'elle.
+    var depuis = 0;
+    while (true) {
+      final suivants = _civility.allMatches(text, depuis).iterator;
+      if (!suivants.moveNext()) break;
+      final match = suivants.current;
+      depuis = match.end;
       final name = match.group(1)!;
       final nameStart =
           match.end - name.length; // groupe 1 ancré en fin de match
@@ -2789,6 +2850,39 @@ final class NameDetector implements EntityDetector {
       // communes du tableau de bord, P2-343). Le nom qui suit reste masqué.
       final includeCivility = estCiviliteDeGenre(civility) &&
           (match.start == 0 || text[match.start - 1] != '-');
+      if (_profAbrege.hasMatch(civility)) {
+        final (empans, reprise) = _coupeNomDeProf(text, nameStart, match.end);
+        if (empans.length > 1 || reprise != null) {
+          for (var i = 0; i < empans.length; i++) {
+            final (start, end) = empans[i];
+            final morceau = text.substring(start, end);
+            final mots = morceau.split(_blancDansNom);
+            // Une cellule suivante de plusieurs mots (« Service
+            // Cardiologie ») est masquée sans que le dossier en retienne
+            // rien, comme avant la coupure : la confiance 0.6 l'écarte de
+            // [patronymeEtabli].
+            final apprise =
+                i == 0 || mots.length == 1 || _estPrenomDeCellule(mots.first);
+            results.add(
+              DetectedEntity(
+                type: EntityType.nom,
+                start: start,
+                end: end,
+                value: morceau,
+                confidence: apprise ? 0.9 : 0.6,
+              ),
+            );
+            surnameSources.add(
+              apprise
+                  ? morceau.replaceFirst(RegExp('^(?:$_initiales)+'), '')
+                  : '',
+            );
+            claimed.add(i == 0 ? match.start : start, end);
+          }
+          depuis = reprise ?? depuis;
+          continue;
+        }
+      }
       // P2-439 : « Mme Claire MAS » — le sigle de structure derrière le prénom
       // est le patronyme, non un établissement.
       final finSigle =
@@ -4223,6 +4317,7 @@ final class NameDetector implements EntityDetector {
   /// (voir `surnameSources` dans [detect]) : un titre inclus ferait
   /// gonfler le nombre de mots et empêcherait toute extraction.
   static String? _extractSurname(double confidence, String value) {
+    if (value.trim().isEmpty) return null;
     final words = value.trim().split(RegExp(r'\s+'));
     final aParticule = _patronymeAParticuleCapitales(words);
     if (aParticule != null) return aParticule;
