@@ -1037,7 +1037,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-967 | code | Étiquette de formulaire suivie d’un mois ou d’une commune masquée comme prénom (« DATE Mai 2026 », « CONTACT Valence ») (décision 261) | P2-939 | à faire |
 | P2-968 | code | Téléphone à séparateurs mêlés derrière une clé (« 05 06 39.98.41 27 ») : ses derniers chiffres en clair, 9 / 9 (décision 261) | P2-949 | à faire |
 | P2-969 | code | Tableau bien formé avec un guillemet seul (« 24" », « " » pour idem) refusé 400 / 400 (décision 261) | P2-966 | à faire |
-| P2-970 | code | E-mail dicté : « point » perdu dans la partie locale, et « marie.durand arobase … » dont le prénom reste lisible (décision 261) | P2-964 | à faire |
+| P2-970 | code | E-mail dicté : « point » perdu dans la partie locale, et « marie.durand arobase … » dont le prénom reste lisible (décision 261) | P2-964 | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
