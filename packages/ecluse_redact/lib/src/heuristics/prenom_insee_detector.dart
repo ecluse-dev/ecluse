@@ -603,13 +603,18 @@ final class PrenomInseeDetector implements EntityDetector {
     }
   }
 
-  /// Prénom en casse de titre, de la liste écrite à la main ou de l'INSEE.
+  /// Prénom en casse de titre ou en capitales, de la liste écrite à la main ou
+  /// de l'INSEE. La liste écrite à la main est aussi lue sans accents (P2-978) :
+  /// elle porte « helene », et « Hélène » laissait le patronyme en clair.
   bool _estPrenomConnu(String mot) {
-    if (!_prenomEnTitre.hasMatch(mot) || !_patronymePlausible(mot)) {
+    if (!(_prenomEnTitre.hasMatch(mot) || _prenomEnCapitales.hasMatch(mot)) ||
+        !_patronymePlausible(mot)) {
       return false;
     }
     return _prenomRetenu(mot) ||
-        mot.toLowerCase().split('-').any(frenchFirstNames.contains);
+        mot.toLowerCase().split('-').any((s) =>
+            frenchFirstNames.contains(s) ||
+            frenchFirstNames.contains(_plie(s)));
   }
 
   Iterable<DetectedEntity> _prenomArticleNom(String text) sync* {
@@ -749,6 +754,9 @@ final class PrenomInseeDetector implements EntityDetector {
 
   static final RegExp _prenomEnTitre = RegExp('^[$_majuscule][$_minuscule]+'
       '(?:-[$_majuscule][$_minuscule]+)?\$');
+
+  static final RegExp _prenomEnCapitales =
+      RegExp('^[$_majuscule]{2,}(?:-[$_majuscule]{2,})?\$');
 
   static final RegExp _initialeMajuscule = RegExp('^[$_majuscule]');
 
