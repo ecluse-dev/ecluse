@@ -1004,7 +1004,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-934 | code | Prénom seul après une salutation en minuscules (« bonjour julien, ») : 60 / 60 en clair (décision 255) | — | fusionnée |
 | P2-935 | code | Salutation encore avalée avec le nom (« Oui, Cher X, », « Chers X, ») : 50 / 50 (décision 255) | P2-934 | à faire |
 | P2-936 | code | Établissements avec article, sans « de » (« Ehpad Les X », « CCAS Les X ») : 200 / 200 en clair (décision 255) | — | fusionnée |
-| P2-937 | code | Abréviations à points et usage familier (« C.H.U. de X », « E.H.P.A.D. X », « hosto de X ») : 200 / 200 en clair (décision 255) | P2-936 | à faire |
+| P2-937 | code | Abréviations à points et usage familier (« C.H.U. de X », « E.H.P.A.D. X », « hosto de X ») : 200 / 200 en clair (décision 255) | P2-936 | PR ouverte |
 | P2-938 | code | « Prénom LE NOM » (« Tymea LE MALVAUX ») : patronyme en clair 200 / 200 (décision 255) | — | à faire |
 | P2-939 | code | « NOM ÉTIQUETTE Prénom » (« ALLARD ALLERGIES Solène ») : patronyme en clair 200 / 200 (décision 255) | P2-938 | à faire |
 | P2-940 | mesure | E-mail dicté : autres formes encore en clair (arobase dictée et point perdu, prénom hors liste devant la partie locale) (décision 255) | — | à faire |

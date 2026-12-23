@@ -551,6 +551,74 @@ final class EtablissementDetector implements EntityDetector {
     }
   }
 
+  /// Sigles en capitales des deux listes partagées, plus « CCAS », écrits
+  /// avec des points (« C.H.U. », « E.H.P.A.D » : le dernier point est
+  /// facultatif). Les plus longs d'abord.
+  static final List<String> _siglesAPoints = [
+    for (final s
+        in {..._keywords, ...etablissementTypesDuSoin, 'CCAS'}
+            .where((s) => RegExp(r'^[A-Z]{2,}$').hasMatch(s))
+            .toList()
+          ..sort((a, b) => b.length - a.length))
+      '${s.split('').join(r'\.')}\\.?',
+  ];
+
+  /// Sigle à points suivi d'un nom, avec ou sans « de » ou article, et
+  /// « hosto de X » (P2-937) : les deux laissaient le nom en clair. « hosto »
+  /// exige « de » : seul, il est suivi de n'importe quoi.
+  static final RegExp _patternSiglesAPoints = RegExp(
+    r'(?<![\wÀ-ÿ.])'
+    '(?:(?:${_siglesAPoints.join('|')})'
+    r'[ \t\u00A0\u202F]+'
+    r"(?:(?:de[ \t]+la|de[ \t]+l['’]|des|de|du|d['’]"
+    r"|[Ll]es|[Ll]a|[Ll]e|[Ll]['’])[ \t]*(?=[A-ZÀ-ÖØ-ÞŒ]))?"
+    r'|[Hh]osto[ \t\u00A0\u202F]+'
+    r"(?:de[ \t]+la|de[ \t]+l['’]|des|de|du|d['’])[ \t]*)"
+    '($_word(?:[ \\t]+$_segment)*)',
+  );
+
+  /// Lectures de [_patternSiglesAPoints] : mêmes filtres que
+  /// [_ordinairesArticle]. Le dernier point d'un sigle pouvant finir une
+  /// phrase, un article ou un mot d'ouverture (« E.H.P.A.D. Les repas »,
+  /// « C.H.U. Retour ») ne nomme rien. Règle qui AJOUTE du masquage. Ne lit
+  /// que la forme, jamais n'imprime la valeur.
+  static Iterable<DetectedEntity> _siglesEcritsAPoints(String text) sync* {
+    for (final match in _patternSiglesAPoints.allMatches(text)) {
+      if (_commenceDansUneVoie(text, match)) continue;
+      final mots = match.group(1)!.split(RegExp('[ \\t]+'));
+      final tete = _normalise(mots.first);
+      if (_civilites.contains(tete) || tete == 'dre') continue;
+      if (!mots.any((m) {
+        // « L'accueil ferme » : sans l'article collé, plus de majuscule.
+        final nu = m.replaceFirst(RegExp("^[LlDd]['’]"), '');
+        if (nu.isEmpty || nu[0] == nu[0].toLowerCase()) return false;
+        final cle = _normalise(nu);
+        return !_articlesDeTete.contains(cle) &&
+            !_motsDeCategorie.contains(cle) &&
+            !_tetesQuiNeNommentPas.contains(cle) &&
+            !_ouverturesApresSigle.contains(cle) &&
+            !_motDeRole(cle) &&
+            _nommeUnCentre(nu);
+      })) {
+        continue;
+      }
+      yield DetectedEntity(
+        type: EntityType.etablissement,
+        start: match.start,
+        end: match.end,
+        value: match.group(0)!,
+        confidence: 0.7,
+      );
+    }
+  }
+
+  /// Mots (formes normalisées) qui ouvrent la phrase suivante après le dernier
+  /// point d'un sigle. Liste fermée, sans nom de lieu ni de personne.
+  static const Set<String> _ouverturesApresSigle = {
+    'retour', 'merci', 'prevoir', 'prevu', 'prevue', 'rappel', 'bonjour', //
+    'cordialement', 'bien', 'depuis', 'ensuite', 'nous', 'vous', 'il', 'elle',
+  };
+
   /// Type sans sigle suivi d'un nom propre capitalisé (P2-482) : « le foyer Les
   /// Tilleuls », « la clinique des Cerisiers », « Maison d'Accueil Spécialisée
   /// Les Hirondelles ». Même forme de nom que [_pattern].
@@ -1676,6 +1744,7 @@ final class EtablissementDetector implements EntityDetector {
           text, results, _centresHospitaliersSuite(text).toList());
       _ajouteEnReunissant(text, results, _ordinaires(text).toList());
       _ajouteEnReunissant(text, results, _ordinairesArticle(text).toList());
+      _ajouteEnReunissant(text, results, _siglesEcritsAPoints(text).toList());
       _ajouteEnReunissant(text, results, _typesEntreEt(text).toList());
       results.sort((a, b) => a.start - b.start);
     }
