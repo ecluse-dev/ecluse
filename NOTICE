@@ -14,7 +14,10 @@ https://www.etalab.gouv.fr/licence-ouverte-open-licence
   24/02/2026) ; populations légales 2023 (paru le 18/12/2025) ; population au
   1er janvier par sexe et âge (paru le 15/06/2026) ; fichier des prénoms (paru
   le 16/07/2026 ; liste et effectifs nationaux, ces derniers transformés par
-  `tools/build_prenoms_effectifs.py`). https://www.insee.fr
+  `tools/build_prenoms_effectifs.py`) ; fichier des noms, noms attribués au
+  moins 30 fois, naissances de 1891 à 2000 (paru le 22/05/2018), transformé
+  par `tools/build_patronymes_effectifs.py`
+  (https://www.insee.fr/fr/statistiques/3536630). https://www.insee.fr
 
 - Source : DREES. La démographie des professionnels de santé depuis 2012 (RPPS),
   jeu modifié le 2 juillet 2026.
@@ -24,6 +27,15 @@ Exception : `patho_orphanet.tsv.gz` relève d'une autre licence, ci-dessous.
 
 Les producteurs ne cautionnent pas cette réutilisation. URL de chaque jeu et
 détail des vérifications : DATA_SOURCES.md.
+
+Données reprises dans le code
+-----------------------------
+
+Des listes tirées des mêmes jeux de l'Insee sont aussi écrites dans le code, sous
+la même Licence Ouverte v2.0 : `prenoms_effectifs_integres.dart` (paquet
+`ecluse_reference`) et, pour le paquet `ecluse_redact`, les listes recensées
+dans `packages/ecluse_redact/NOTICE`. Chacun de ces deux paquets porte son
+propre fichier `NOTICE`.
 
 Données Orphanet (CC BY 4.0)
 ----------------------------
