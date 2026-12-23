@@ -490,6 +490,7 @@ void _garderLeReste(
     // sans risque : on ne devine pas.
     if (ecarte.value.length != ecarte.end - ecarte.start) continue;
     if (_fenetreDeHasard(ecarte, kept)) continue;
+    if (_dateApresUneCle(ecarte, kept)) continue;
     // Les passages libres de l'étendue écartée.
     final libres = <(int, int)>[];
     var curseur = ecarte.start;
@@ -588,3 +589,39 @@ bool _fenetreDeHasard(
   }
   return false;
 }
+
+final RegExp _dateEntiere = RegExp(
+    r'^[\s]*(0[1-9]|[12][0-9]|3[01])([ ./\-\u00A0\u202F])(0[1-9]|1[0-2])\2(20[2-9][0-9])$');
+
+/// Vrai si [ecarte] est un « téléphone » fait de la clé d'un NIR ou d'un IBAN
+/// (« 05 ») suivie d'une date : « … 05 12/03/2024 » (P2-941). Ce qui dépasse
+/// de l'identifiant n'est pas la fin d'un numéro et reste lisible.
+///
+/// Condition étroite, le doute profitant au masquage : le numéro commence sur
+/// la clé ; le reste est une date entière à année de quatre chiffres (aucune
+/// écriture de téléphone n'en a), à séparateurs identiques, **à partir de 2020**
+/// (plus ancienne, elle peut être une naissance) ; et, derrière un NIR, ni son
+/// mois ni son année ne sont ceux de la naissance qu'il encode. Une date de
+/// naissance annoncée reste masquée par sa propre détection.
+bool _dateApresUneCle(
+  DetectedEntity ecarte,
+  SplayTreeMap<int, DetectedEntity> kept,
+) {
+  if (ecarte.type != EntityType.telephone) return false;
+  final debut = kept.lastKeyBefore(ecarte.start + 1);
+  if (debut == null) return false;
+  final porteur = kept[debut]!;
+  if (!_cleDiscriminante(porteur) || porteur.end != ecarte.start + 2) {
+    return false;
+  }
+  final date = _dateEntiere
+      .firstMatch(ecarte.value.substring(porteur.end - ecarte.start));
+  if (date == null) return false;
+  if (porteur.type == EntityType.iban) return true;
+  final chiffres = porteur.value.replaceAll(_pasUnChiffre, '');
+  return chiffres.length < 5 ||
+      chiffres.substring(1, 3) != date[4]!.substring(2) ||
+      chiffres.substring(3, 5) != date[3];
+}
+
+final RegExp _pasUnChiffre = RegExp('[^0-9]');

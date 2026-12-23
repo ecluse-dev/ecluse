@@ -1008,7 +1008,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-938 | code | « Prénom LE NOM » (« Tymea LE MALVAUX ») : patronyme en clair 200 / 200 (décision 255) | — | à faire |
 | P2-939 | code | « NOM ÉTIQUETTE Prénom » (« ALLARD ALLERGIES Solène ») : patronyme en clair 200 / 200 (décision 255) | P2-938 | à faire |
 | P2-940 | mesure | E-mail dicté : autres formes encore en clair (arobase dictée et point perdu, prénom hors liste devant la partie locale) (décision 255) | — | à faire |
-| P2-941 | code | Date ou quantité après un NIR ou un IBAN masquée en téléphone : réduire sans rien découvrir (décision 255) | — | à faire |
+| P2-941 | code | Date ou quantité après un NIR ou un IBAN masquée en téléphone : réduire sans rien découvrir (décision 255) | — | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
