@@ -3887,6 +3887,39 @@ d'effectif 20, elle couvre 299 cas sur 300 mais masque à tort **33 phrases-piè
 
 Voir `ROADMAP.md` pour le calendrier de ces briques.
 
+### Masquage étendu en option : dates et heures (P2-1023)
+
+**Éteint par défaut.** `Ecluse.redact(texte, etendu: {FamilleEtendue.dates,
+FamilleEtendue.heures})` ; même paramètre sur `Ecluse.detect`. Sans lui,
+aucune date ni aucune heure n'est masquée (hors date de naissance, masquée
+dans les deux cas). La démo et `Apercu.propose` ne proposent pas cette option.
+
+Les entités ajoutées ne prennent que les passages qu'aucune autre entité ne
+couvre : un nom ou une adresse l'emporte, et un quantième pris dans une autre
+entité peut rester lisible à côté.
+
+| Famille | Témoin écrit à l'aveugle | Rappel | Faux positifs (critère) |
+| --- | --- | --- | --- |
+| dates | `generate_corpus_temoins_dates_heures.py`, premier passage | 307 / 335 (91,6 %) | 3 / 300 (1,0 %, ≤ 2 %) |
+| heures | `generate_corpus_temoins_heures.py`, jamais vu avant la mesure | 319 / 330 (96,7 %) | 9 / 250 (3,6 %, **≤ 3 % non tenu**) |
+
+Chemin : `Ecluse.redact`, sans dossier, par
+`dart run bench/mesure_masquage_etendu.dart <corpus.jsonl>`. Les témoins sont
+synthétiques et écrits par un agent : ils ne disent rien du taux sur des
+écrits réels.
+
+**Restent lisibles** :
+
+- les heures en toutes lettres (« huit heures et quart ») ;
+- « 1h30 » ou « 3 h » de 0 à 5 heures sans mot de moment devant ni « du
+  matin » derrière, lus comme des durées ;
+- « 3 heures » sans « à », « vers », « dès »… devant ;
+- « jj/mm » sur un chiffre sans « le, du, au, depuis, avant » (« 5/10 ») ;
+- les dates avec « - », « . » ou des blancs sans année à quatre chiffres ;
+- les jours nommés sans mois (« vendredi 13 », « lundi prochain »).
+
+Certaines durées sont masquées comme des heures (« une formation de 14 h »).
+
 ## 7. Estimation de ré-identification (`ecluse_reid`, `ecluse_reference`)
 
 **Faux quasi-identifiants (P2-136).** Une durée (« signé pour 9 ans »,

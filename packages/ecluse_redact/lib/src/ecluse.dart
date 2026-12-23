@@ -9,9 +9,11 @@ import 'package:ecluse_reference/ecluse_reference.dart'
 import 'package:ecluse_reid/ecluse_reid.dart' show BirthDate, ReferenceDate;
 
 import 'heuristics/adresse_detector.dart';
+import 'heuristics/date_etendue_detector.dart';
 import 'heuristics/date_naissance_detector.dart';
 import 'heuristics/email_detector.dart';
 import 'heuristics/etablissement_detector.dart';
+import 'heuristics/heure_detector.dart';
 import 'heuristics/identifiant_cle_invalide_detector.dart';
 import 'heuristics/identifiant_detector.dart';
 import 'heuristics/identifiant_ocr_detector.dart';
@@ -55,6 +57,17 @@ part 'nombres_dictes.dart';
 part 'normalisation_du_texte.dart';
 part 'restauration.dart';
 part 'session.dart';
+
+/// Familles du masquage étendu (P2-1023, `agent/specs/P2-1019.md`). Toutes
+/// **éteintes par défaut** : ce sont des quasi-identifiants, dont le masquage
+/// rend le texte moins lisible pour le modèle. L'appelant les demande une à une.
+enum FamilleEtendue {
+  /// Dates écrites dans le texte ([DateEtendueDetector]).
+  dates,
+
+  /// Heures du jour ([HeureDetector]).
+  heures,
+}
 
 /// Façade de pseudonymisation réversible d'Écluse.
 ///
@@ -266,8 +279,11 @@ abstract final class Ecluse {
     PrenomsInsee? prenomsInsee,
     Set<String>? formesVerbales,
     ReferenceDate? dateDeReference,
+    Set<FamilleEtendue> etendu = const {},
   }) {
     _verifieDateDeReference(dateDeReference);
+    // Copie : l'appelant ne change pas l'option pendant que le dossier attend.
+    final familles = Set<FamilleEtendue>.of(etendu);
     final options = _Options(
         detectors,
         restoreSecrets,
@@ -277,12 +293,12 @@ abstract final class Ecluse {
         _supplementaires(maladiesRares, prenomsInsee, detectors == null),
         formesVerbales ?? const {});
     if (dossier == null) {
-      return _redact(text, _Etat(), options, dateDeReference);
+      return _redact(text, _Etat(), options, dateDeReference, familles);
     }
     return dossier._serialise(() {
       final etat = dossier._etat;
       if (etat == null) throw const DossierFermeException();
-      return _redact(text, etat, options, dateDeReference);
+      return _redact(text, etat, options, dateDeReference, familles);
     });
   }
 
@@ -325,20 +341,55 @@ abstract final class Ecluse {
     PrenomsInsee? prenomsInsee,
     Set<String>? formesVerbales,
     ReferenceDate? dateDeReference,
+    Set<FamilleEtendue> etendu = const {},
   }) {
     _verifieDateDeReference(dateDeReference);
+    final familles = Set<FamilleEtendue>.of(etendu);
+    Future<List<DetectedEntity>> lit(
+            _Etat etat, List<Detector> extra, Set<String> formes) async =>
+        _etendues(
+            text,
+            await _detecter(
+                text, etat, detectors, extra, formes, dateDeReference),
+            familles);
     final extra =
         _supplementaires(maladiesRares, prenomsInsee, detectors == null);
     final formes = formesVerbales ?? const <String>{};
-    if (dossier == null) {
-      return _detecter(
-          text, _Etat(), detectors, extra, formes, dateDeReference);
-    }
+    if (dossier == null) return lit(_Etat(), extra, formes);
     return dossier._serialise(() {
       final etat = dossier._etat;
       if (etat == null) throw const DossierFermeException();
-      return _detecter(text, etat, detectors, extra, formes, dateDeReference);
+      return lit(etat, extra, formes);
     });
+  }
+
+  /// Masquage étendu (P2-1023) : ajoute à [resolved] les familles demandées,
+  /// **seulement sur les passages qu'aucune entité ne couvre**. Rien de ce que
+  /// la détection masque n'est modifié : une date de naissance reste
+  /// `dateNaissance`, un nom ou une adresse l'emporte. Sans famille demandée,
+  /// [resolved] est rendu tel quel.
+  static List<DetectedEntity> _etendues(String text,
+      List<DetectedEntity> resolved, Set<FamilleEtendue> familles) {
+    if (familles.isEmpty) return resolved;
+    final candidats = [
+      if (familles.contains(FamilleEtendue.dates))
+        ...const DateEtendueDetector().detect(text),
+      if (familles.contains(FamilleEtendue.heures))
+        ...const HeureDetector().detect(text),
+    ]..sort((a, b) => a.start - b.start);
+    final sortie = [...resolved];
+    var i = 0;
+    var fin = 0;
+    for (final c in candidats) {
+      while (i < resolved.length && resolved[i].end <= c.start) {
+        i++;
+      }
+      final occupe = i < resolved.length && resolved[i].start < c.end;
+      if (occupe || c.start < fin) continue;
+      sortie.add(c);
+      fin = c.end;
+    }
+    return sortie..sort((a, b) => a.start - b.start);
   }
 
   /// Détecteurs ajoutés par les options (P2-143, P2-149). Construits à
@@ -1107,9 +1158,13 @@ abstract final class Ecluse {
     _Etat etat,
     _Options options,
     ReferenceDate? dateDeReference,
+    Set<FamilleEtendue> familles,
   ) async {
-    final resolved = await _detecter(text, etat, options.detectors,
-        options.supplementaires, options.formesVerbales, dateDeReference);
+    final resolved = _etendues(
+        text,
+        await _detecter(text, etat, options.detectors, options.supplementaires,
+            options.formesVerbales, dateDeReference),
+        familles);
 
     final secretCount =
         resolved.where((e) => e.type == EntityType.secret).length;
