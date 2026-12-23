@@ -413,6 +413,64 @@ Set<String> patronymesDeTableau(
   return sortie;
 }
 
+/// Colonnes d'identifiant de compte (P2-1033), en forme normalisée : les
+/// libellés de P2-1013 mis en en-tête (« Matricule », « ID client »,
+/// « customer_id »…). « username » reste exclu, comme dans la prose.
+const _personnesDeCompte = [
+  'client', 'cliente', 'salarie', 'salariee', 'utilisateur', 'utilisatrice', //
+  'employe', 'employee', 'agent', 'agente', 'usager', 'usagere',
+];
+final _colonnesDIdentifiants = <String>{
+  'matricule', 'identifiant', 'identifiantinterne', 'identifiantdeconnexion', //
+  'customerid', 'clientid', 'employeeid', 'userid', 'user',
+  for (final p in _personnesDeCompte) ...[
+    'id$p',
+    'matricule$p',
+    'identifiant$p',
+  ],
+};
+
+/// Colonnes dont la valeur est un identifiant même sans chiffre.
+const _colonnesDeConnexion = {'login', 'nomutilisateur', 'nomdutilisateur'};
+
+/// Valeurs d'une colonne de connexion qui disent un état, pas un identifiant.
+const _etatsDeConnexion = {
+  'oui', 'non', 'actif', 'inactif', 'impossible', 'oublie', 'bloque', //
+};
+
+final _unChiffre = RegExp('[0-9]');
+
+/// Cellules des colonnes d'identifiant des tableaux à en-tête de [text]
+/// (P2-1033) : le libellé est l'en-tête de la colonne. Comme en prose
+/// (P2-1013), la valeur porte un chiffre, sauf sous « Login » et « Nom
+/// d'utilisateur ». Ne lève pas : un tableau de noms ambigu reste refusé par
+/// [cellulesDeNoms], et ces colonnes n'ajoutent aucun refus.
+List<CelluleNom> cellulesDIdentifiants(String text) {
+  List<CelluleNom> lit(Set<String> colonnes) {
+    try {
+      return _cellulesDeColonnes(
+        text,
+        colonnes.contains,
+        filtrerNoms: false,
+        refuseEntete: _phraseAVirgules,
+      );
+    } on TableauAmbiguException {
+      return const [];
+    }
+  }
+
+  return [
+    for (final c in lit(_colonnesDIdentifiants))
+      if (_unChiffre.hasMatch(text.substring(c.start, c.end))) c,
+    for (final c in lit(_colonnesDeConnexion))
+      if (!_etatsDeConnexion
+              .contains(_normalise(text.substring(c.start, c.end))) &&
+          !_sansValeur.contains(_normalise(text.substring(c.start, c.end))) &&
+          _normalise(text.substring(c.start, c.end)).isNotEmpty)
+        c,
+  ];
+}
+
 /// Cellules des colonnes de date de naissance de tous les tableaux à en-tête de
 /// [text] (P2-78) : le contexte de naissance est l'en-tête de la colonne.
 List<CelluleNom> cellulesDeNaissance(String text) => _cellulesDeColonnes(
