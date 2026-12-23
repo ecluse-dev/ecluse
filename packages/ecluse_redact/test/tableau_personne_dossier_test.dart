@@ -26,4 +26,19 @@ void main() {
       });
     }
   });
+
+  // Un nombre dans la cellule d'un prénom levait une StateError (décision 265).
+  for (final texte in const [
+    'Agent;Poste\nPaul 24;IDE',
+    'AGENT;POSTE\nPAUL 24;IDE',
+    'Patient,Chambre\nLucie 3,UHR\nPaul 12,UHR',
+  ]) {
+    test('cellule « prénom nombre » : masquée sans erreur, $texte', () async {
+      final dossier = Dossier();
+      final r = await Ecluse.redact(texte, dossier: dossier);
+      expect(r.maskedText.toLowerCase(), isNot(contains('paul')));
+      expect(r.maskedText, isNot(contains('Lucie')));
+      expect(dossier.restore(r.maskedText), texte);
+    });
+  }
 }
