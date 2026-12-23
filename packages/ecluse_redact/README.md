@@ -5,21 +5,58 @@ masque les entités personnelles d'un texte avant son envoi à un LLM, et
 restaure les vraies valeurs dans la réponse — localement, sans que la
 table de correspondance ne quitte jamais le processus.
 
+## Installation
+
+Le paquet n'est pas encore sur pub.dev : il s'installe depuis le dépôt, par
+`git`. Depuis un dossier vide, avec git et Dart 3.6 ou plus récent (essayé
+sous Linux avec 3.6.0 et 3.14.5, le 23 décembre 2026) :
+
+```bash
+dart create -t console essai_ecluse
+cd essai_ecluse
+dart pub add ecluse_redact --git-url=https://github.com/ecluse-dev/ecluse.git --git-path=packages/ecluse_redact
+```
+
+La dernière commande écrit ceci dans `pubspec.yaml`, et les paquets internes
+dont `ecluse_redact` dépend viennent avec lui, du même dépôt :
+
+```yaml
+dependencies:
+  ecluse_redact:
+    git:
+      url: https://github.com/ecluse-dev/ecluse.git
+      path: packages/ecluse_redact
+```
+
+Sans `ref:`, c'est la branche `main` qui est prise, et elle change souvent.
+`pubspec.lock` retient le commit obtenu ; pour le fixer dans `pubspec.yaml`,
+ajoutez sous `path:` une ligne `ref:` suivie de son identifiant complet (ou
+passez `--git-ref=…` à `dart pub add`).
+
+Pour lire des fichiers avant de les masquer, `ecluse_ingest` s'installe de la
+même façon, avec `packages/ecluse_ingest` comme chemin.
+
 ## Usage
+
+Remplacez le contenu de `bin/essai_ecluse.dart` par ce programme, puis lancez
+`dart run` :
 
 ```dart
 import 'package:ecluse_redact/ecluse_redact.dart';
 
-void main() async {
+Future<void> main() async {
   final result = await Ecluse.redact('M. Jean Dupont, né le 1 janvier 1980.');
-  print(result.maskedText); // '[NOM_1], né le [DATE_NAISSANCE_1].'
-  print(result.entities);   // entités détectées, type + confiance
+  print(result.maskedText); // [NOM_1], né le [DATE_NAISSANCE_1].
 
-  // ... envoi de result.maskedText à un LLM ...
+  // Ici, votre appel au LLM avec result.maskedText. Réponse simulée :
+  final reponseDuLLM = 'Fiche de ${result.maskedText}';
 
   final finalText = Ecluse.restore(reponseDuLLM, result.mapping);
+  print(finalText); // Fiche de M. Jean Dupont, né le 1 janvier 1980.
 }
 ```
+
+`result.entities` donne les entités détectées (type et confiance).
 
 `result.mapping` est une `TableDeCorrespondance` (0.2.0, P2-193) : un
 `print(result.mapping)` n'écrit que le nombre de jetons, jamais une valeur ;
