@@ -16,7 +16,6 @@ import 'heuristics/identifiant_cle_invalide_detector.dart';
 import 'heuristics/identifiant_detector.dart';
 import 'heuristics/identifiant_ocr_detector.dart';
 import 'heuristics/initiale_libelle_detector.dart';
-import 'heuristics/initiale_repetee_detector.dart';
 import 'heuristics/libelle_champ_detector.dart';
 import 'heuristics/maladie_rare_detector.dart';
 import 'heuristics/metier_patronyme_detector.dart';
@@ -505,20 +504,16 @@ abstract final class Ecluse {
         avecReprises,
         const LibelleChampDetector().detect(vue),
         (e) => _auTexte(e, text, positions));
-    // P2-1022 : « J. Nom » répété dans une colonne ou une liste, lu sur le
-    // texte d'origine (la vue unifie les tabulations) et additif.
-    final avecColonnes = _avecEtablissementsAjoutes(text, avecChamps,
-        const InitialeRepeteeDetector().detect(text), (e) => e);
     // P2-879 : les autres mentions d'un patronyme lu dans une paire « Prénom
     // Nom » de l'INSEE, en tout dernier et additives elles aussi.
     if (!supplementaires
         .any((d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')) {
-      return avecColonnes;
+      return avecChamps;
     }
     return _avecEtablissementsAjoutes(
         text,
-        avecColonnes,
-        _mentionsDesPaires(vue, avecColonnes),
+        avecChamps,
+        _mentionsDesPaires(vue, avecChamps),
         (e) => _auTexte(e, text, positions));
   }
 
