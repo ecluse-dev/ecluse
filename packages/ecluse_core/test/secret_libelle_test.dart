@@ -137,6 +137,26 @@ void main() {
       expect((await detect('Digicode : $code.')).single.value, code);
     });
 
+    test('ce qui a la forme d’un nom est laissé au détecteur de noms',
+        () async {
+      for (final texte in [
+        'Mot de passe : Marie Durand',
+        'Code wifi : DURAND Marie, chambre 12',
+        'Digicode : Marie de La Fontaine',
+        'mdp : « Marie Leroy »',
+        'Mot de passe : Mme Durand',
+        'Passphrase : Marie et Paul Durand',
+        'Mot de passe : marie durand.',
+      ]) {
+        expect(await detect(texte), isEmpty, reason: texte);
+      }
+    });
+
+    test('un code ne mange pas la date qui suit', () async {
+      final e = (await detect('Code PIN : 4521 12/03/1950')).single;
+      expect(e.value, '4521');
+    });
+
     test('restent lisibles', () async {
       for (final texte in [
         'Mot de passe oublié',

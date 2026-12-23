@@ -185,7 +185,7 @@ final class SecretDetector implements Detector {
 
   /// Groupes qui prolongent un code à chiffres (« 45 21 77 »).
   static final RegExp _digitGroup =
-      RegExp('$_blank\\d{1,4}(?![\\p{L}\\p{N}])', unicode: true);
+      RegExp('$_blank\\d{1,4}(?![\\p{L}\\p{N}]|[/.:-]\\d)', unicode: true);
 
   /// Chiffres dictés (« six neuf six zéro ») : un code lu à voix haute se
   /// masque en entier, pas son seul premier mot.
@@ -199,6 +199,28 @@ final class SecretDetector implements Detector {
 
   static final RegExp _spelledGroup =
       RegExp('$_blank+$_numberWord', caseSensitive: false, unicode: true);
+
+  /// « Marie Durand », « DURAND, Marie », « Mme Durand » : la forme d'un nom
+  /// de personne. Lu comme secret, le premier mot privait le détecteur de noms
+  /// du nom entier, et un dossier ne retenait plus le patronyme : il repartait
+  /// en clair dans les pièces suivantes (complément de P2-1006). La valeur est
+  /// laissée au détecteur de noms.
+  static final RegExp _personName = RegExp(
+    '(?:(?:M\\.|Mr|Mme|Mlle|Monsieur|Madame|Dr)(?![\\p{L}\\p{N}])'
+    '|\\p{Lu}[\\p{L}\'’-]*(?:$_blank*,)?$_blank+'
+    '(?:(?:et|ET|[Dd]e|[Dd]u|[Dd]es|[Ll]e|[Ll]a|[Vv]an|[Vv]on|[Bb]en|[Ee]l'
+    '|DE|DU|LE|LA|VAN|VON|BEN|EL)$_blank+|[Dd][\'’])*'
+    '\\p{Lu}[\\p{L}\'’-]*(?![\\p{L}\\p{N}]))',
+    unicode: true,
+  );
+
+  /// « marie durand » : deux mots en minuscules qui ferment le segment ont la
+  /// forme d'un nom tapé sans majuscules, que le détecteur de noms sait lire.
+  static final RegExp _lowerName = RegExp(
+    '\\p{Ll}[\\p{Ll}\'’-]*$_blank+\\p{Ll}[\\p{Ll}\'’-]*'
+    '(?=$_blank*(?:\$|[.,;:!?)»"\r\n]))',
+    unicode: true,
+  );
 
   static final RegExp _unit = RegExp(
     '$_blank+(?:caract[èe]res?|chiffres?|lettres?|essais?|tentatives?|fois'
@@ -327,6 +349,14 @@ final class SecretDetector implements Detector {
       if (value.length < 3) continue;
       if ((digits || _digit.hasMatch(first)) &&
           _unit.matchAsPrefix(raw, start + first.length) != null) {
+        continue;
+      }
+      // Sans chiffre ni signe, ce qui a la forme d'un nom en est peut-être un.
+      final shape = value.replaceFirst(_sentenceEnd, '');
+      if (!_digit.hasMatch(shape) &&
+          !_sign.hasMatch(shape) &&
+          (_personName.matchAsPrefix(raw, start) != null ||
+              _lowerName.matchAsPrefix(raw, start) != null)) {
         continue;
       }
       if (strict) {
