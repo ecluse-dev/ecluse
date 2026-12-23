@@ -806,34 +806,62 @@ final class PrenomInseeDetector implements EntityDetector {
   /// capitales et en casse de titre, avec ou sans sa liaison ; un mot courant
   /// (« LE BUREAU ») ne l'est qu'avec elle. Jamais en minuscules.
   List<DetectedEntity> _mentionsDesNomsALiaison(String text) {
-    final motifs = <String>{};
-    for (final paire in _nomsALiaison(text)) {
-      final nom = paire.nom;
-      final formes = {
-        nom,
-        nom.toUpperCase(),
-        nom
-            .split('-')
-            .map((m) => m.isEmpty ? m : m[0] + m.substring(1).toLowerCase())
-            .join('-'),
-      }.map(RegExp.escape).join('|');
-      final liaison = paire.liaison.split(' ').map((mot) {
-        final bas = mot.toLowerCase();
-        return '(?:$bas|${bas.toUpperCase()}|'
-            '${bas[0].toUpperCase()}${bas.substring(1)})';
-      }).join(_entreMots);
-      motifs.add(_nomCommunSeul(nom)
-          ? '$liaison$_entreMots(?:$formes)'
-          : '(?:$liaison$_entreMots)?(?:$formes)');
+    // Forme cherchée -> liaisons lues devant elle, et si le mot seul suffit.
+    final formes = <String, ({Set<String> liaisons, bool seul})>{};
+    // Premier segment de lettres -> formes : un seul parcours du texte, quel
+    // que soit le nombre de noms.
+    final parSegment = <String, List<String>>{};
+    for (final (:liaison, :nom) in _nomsALiaison(text)) {
+      final enTitre = nom
+          .split('-')
+          .map((m) => m.isEmpty ? m : m[0] + m.substring(1).toLowerCase())
+          .join('-');
+      for (final forme in {nom, nom.toUpperCase(), enTitre}) {
+        final lue = formes.putIfAbsent(forme, () {
+          final segment = _segment.matchAsPrefix(forme)![0]!;
+          (parSegment[segment] ??= []).add(forme);
+          return (liaisons: <String>{}, seul: !_nomCommunSeul(nom));
+        });
+        lue.liaisons.add(liaison.toLowerCase());
+      }
     }
-    if (motifs.isEmpty) return const [];
-    final motif = RegExp('(?<![\\w$_minuscule$_majuscule])'
-        '(?:${motifs.join('|')})'
-        '(?![\\w$_minuscule$_majuscule])');
-    return [
-      for (final m in motif.allMatches(text)) _nom(text, m.start, m.end),
-    ];
+    if (formes.isEmpty) return const [];
+    final sortie = <DetectedEntity>[];
+    var couvert = 0;
+    for (final m in _segment.allMatches(text)) {
+      for (final forme in parSegment[m[0]] ?? const <String>[]) {
+        final fin = m.start + forme.length;
+        if (m.start < couvert ||
+            !text.startsWith(forme, m.start) ||
+            _lettreOuChiffre.matchAsPrefix(text, fin) != null) {
+          continue;
+        }
+        final lue = formes[forme]!;
+        // La liaison se lit dans une fenêtre bornée devant le nom.
+        final depuis = m.start > 24 ? m.start - 24 : 0;
+        final devant =
+            _liaisonDevant.firstMatch(text.substring(depuis, m.start));
+        final avecLiaison = devant != null &&
+            lue.liaisons.contains(
+                devant[1]!.toLowerCase().replaceAll(_blancsEntreMots, ' '));
+        if (!avecLiaison && !lue.seul) continue;
+        sortie.add(
+            _nom(text, avecLiaison ? depuis + devant.start : m.start, fin));
+        couvert = fin;
+      }
+    }
+    return sortie;
   }
+
+  /// Suite de lettres qui n'est pas la fin d'un mot plus long.
+  static final RegExp _segment = RegExp('(?<![\\w$_minuscule$_majuscule])'
+      '[$_minuscule$_majuscule]+');
+
+  static final RegExp _lettreOuChiffre = RegExp('[\\w$_minuscule$_majuscule]');
+
+  static final RegExp _liaisonDevant = RegExp('(?<![\\w$_minuscule$_majuscule])'
+      '((?:[Dd][Ee]$_entreMots)?[Ll][Aa]|[Ll][Ee]|[Dd][EeUu]|[Vv][Aa][Nn])'
+      '$_entreMots\$');
 
   static const Set<String> _liaisons = {'le', 'la', 'de', 'du', 'van'};
 
