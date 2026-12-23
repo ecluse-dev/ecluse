@@ -46,25 +46,22 @@ void main() {
     });
   }
 
-  test('sans annonce, un prénom connu suffit', () async {
-    final sortie =
-        await redige('marie zanmin arobase example fr est la bonne.');
-    for (final clair in ['marie', 'zanmin', 'example']) {
-      expect(sortie, isNot(contains(clair)));
+  test('sans annonce, tous les points perdus : reste lisible (limite)',
+      () async {
+    for (final texte in [
+      'zélvina zanmin arobase example fr est la bonne.',
+      'zanmin arobase example fr est la bonne.',
+    ]) {
+      expect(await redige(texte), texte);
     }
-    expect(sortie, endsWith(' est la bonne.'));
-  });
-
-  test('sans annonce ni prénom connu : reste lisible (limite)', () async {
-    const texte = 'zélvina zanmin arobase example fr est la bonne.';
-    expect(await redige(texte), texte);
   });
 
   test('deux adresses dictées de suite', () async {
     for (final texte in [
       'Écrivez à zélvina zanmin arobase example point fr ou à orwan marquin '
           'arobase zanmail point com',
-      'marie zanmin arobase example fr julien marquin arobase zanmail fr',
+      'Écrivez à marie zanmin arobase example fr ou à julien marquin '
+          'arobase zanmail fr',
       'marie.zanmin arobase example.fr paul.marquin arobase zanmail.fr',
     ]) {
       final sortie = await redige(texte);

@@ -194,14 +194,6 @@ bool _estPrenomDicte(String mot) {
   ].join());
 }
 
-/// Sans annonce, les deux mots sont pris quand le premier est un prénom connu
-/// (« marie durand arobase example fr »).
-final RegExp _emailPrenomEtNom = RegExp(
-    '$_debutPonctue($_motDicte)$_blancsDictes($_localePonctuee)'
-    '$_arobaseDictee$_domaineTermine',
-    caseSensitive: false,
-    unicode: true);
-
 /// Mots qui annoncent une adresse sans en faire partie.
 const Set<String> _motsQuiAnnoncent = {
   'mail', 'mails', 'email', 'mél', 'mel', 'courriel', 'courriels', 'adresse', //
@@ -261,10 +253,6 @@ List<DetectedEntity> _emailsDictes(String text) => [
         ..._emailDeuxMots
             .allMatches(text)
             .where((m) => !_motQuiAnnonce(m[1]!) && !_localeDeProse(m[2]!)),
-        ..._emailPrenomEtNom.allMatches(text).where((m) =>
-            _estPrenomDicte(m[1]!) &&
-            !_motQuiAnnonce(m[1]!) &&
-            !_localeDeProse(m[2]!)),
       ])
         DetectedEntity(
           type: EntityType.email,
