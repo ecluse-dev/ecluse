@@ -2199,6 +2199,8 @@ final class NameDetector implements EntityDetector {
     return _ajouteNomCoupe(text, _ajouteNomApresDeuxPrenoms(text, apresListe));
   }
 
+  static final RegExp _lettreOuChiffre = RegExp(r'[\wÀ-ÿ]');
+
   /// Deux prénoms sans trait d'union, puis un mot à majuscule de la même
   /// casse, sur la même ligne et dans la même cellule. Le mot est lu en avance :
   /// les trois mots suivants peuvent aussi former un tel trio.
@@ -2240,16 +2242,34 @@ final class NameDetector implements EntityDetector {
       String text, List<DetectedEntity> base) {
     final ajouts = <DetectedEntity>[];
     final appris = <String>{};
-    bool libre(int debut, int fin) =>
-        !base.any((e) => e.start < fin && e.end > debut) &&
-        !ajouts.any((e) => e.start < fin && e.end > debut);
-    void ajoute(int debut, int fin) => ajouts.add(DetectedEntity(
-          type: EntityType.nom,
-          start: debut,
-          end: fin,
-          value: text.substring(debut, fin),
-          confidence: 0.9,
-        ));
+    // Positions couvertes et fins des noms, remplies une fois : le coût reste
+    // linéaire. `debutDe[f]` : début le plus à gauche d'un nom finissant en f.
+    final pris = Uint8List(text.length);
+    final debutDe = <int, int>{};
+    for (final e in base) {
+      pris.fillRange(e.start, e.end, 1);
+      if (e.type != EntityType.nom) continue;
+      final connu = debutDe[e.end];
+      if (connu == null || e.start < connu) debutDe[e.end] = e.start;
+    }
+    bool libre(int debut, int fin) {
+      for (var p = debut; p < fin; p++) {
+        if (pris[p] != 0) return false;
+      }
+      return true;
+    }
+
+    void ajoute(int debut, int fin) {
+      pris.fillRange(debut, fin, 1);
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: 0.9,
+      ));
+    }
+
     for (final m in _apresDeuxPrenoms.allMatches(text)) {
       final premier = m.group(1)!;
       final second = m.group(2)!;
@@ -2260,10 +2280,8 @@ final class NameDetector implements EntityDetector {
       // ne les consomme pas.
       final debutSecond = text.indexOf(second, m.end);
       final finSecond = debutSecond + second.length;
-      if (!base.any((e) =>
-          e.type == EntityType.nom &&
-          e.start <= m.start &&
-          e.end == finSecond)) {
+      final debutLu = debutDe[finSecond];
+      if (debutLu == null || debutLu > m.start) {
         continue;
       }
       final debut = finSecond + m.group(3)!.length;
@@ -2291,10 +2309,13 @@ final class NameDetector implements EntityDetector {
       appris.add(mot);
     }
     // Les autres mentions du patronyme dans le même texte.
-    for (final mot in appris) {
-      final motif = RegExp('(?<![\\wÀ-ÿ])${RegExp.escape(mot)}(?![\\wÀ-ÿ])');
-      for (final m in motif.allMatches(text)) {
-        if (libre(m.start, m.end)) ajoute(m.start, m.end);
+    if (appris.isNotEmpty) {
+      for (final m in _capitalizedWord.allMatches(text)) {
+        final entier =
+            m.start == 0 || !_lettreOuChiffre.hasMatch(text[m.start - 1]);
+        if (entier && appris.contains(m.group(0)) && libre(m.start, m.end)) {
+          ajoute(m.start, m.end);
+        }
       }
     }
     if (ajouts.isEmpty) return base;
