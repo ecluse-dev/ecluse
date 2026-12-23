@@ -59,6 +59,36 @@ final RegExp _apresAbreviation = RegExp(
 final RegExp _elision = RegExp(r"^(?:l|d|qu|jusqu)['’](?=\p{Lu})",
     unicode: true, caseSensitive: false);
 
+/// Jeton : suite de lettres, de chiffres et de barres obliques (« 12/O3/1950 »,
+/// « lO/03/1950 »). La barre oblique tient la date entière.
+final RegExp _jeton = RegExp(r'[\p{L}\p{Nd}/]+', unicode: true);
+final RegExp _chiffre = RegExp(r'\p{Nd}', unicode: true);
+final RegExp _lettre = RegExp(r'\p{L}', unicode: true);
+final RegExp _lettreAutreQueOcr = RegExp(r'(?![OoIil])\p{L}', unicode: true);
+
+/// Vrai si [jeton] est un nombre mal lu (OCR) : au moins un chiffre, pas plus
+/// de lettres que de chiffres, et ces lettres sont toutes des « O », « I » ou
+/// « l », lus pour « 0 » ou « 1 ». Sa casse ne dit alors rien du texte : sans
+/// cela, « 12/O3/1950 » le faisait passer pour « à casse ordinaire » et le nom
+/// voisin écrit sans capitale partait en clair (P2-885 : 200 sur 200).
+///
+/// Tout autre jeton à chiffres compte : « J.Martin1 » (appel de note) doit
+/// garder le texte en casse ordinaire, sinon l'initiale derrière une étiquette
+/// n'est plus cherchée et le nom part en clair (reprise, décision 249). Un
+/// jeton derrière une initiale (« J.Oli100 ») compte pour la même raison.
+bool _nombreMalLu(String jeton) {
+  if (_lettreAutreQueOcr.hasMatch(jeton)) return false;
+  final chiffres = _chiffre.allMatches(jeton).length;
+  return chiffres > 0 && _lettre.allMatches(jeton).length <= chiffres;
+}
+
+final RegExp _initialeEnFin =
+    RegExp('\\p{Lu}\\.[ \\t\u00A0\u202F]?\$', unicode: true);
+
+/// Vrai si une initiale (« J. ») précède la position [debut].
+bool _suitUneInitiale(String text, int debut) =>
+    _initialeEnFin.hasMatch(text.substring(debut < 3 ? 0 : debut - 3, debut));
+
 /// Jours et mois : écrits avec une capitale (« Lundi », « en Mars »), ce ne
 /// sont pas des noms propres en français, mais une saisie rapide ou un
 /// correcteur les capitalise. Neutres pour le seul calcul de la casse, comme
@@ -73,6 +103,15 @@ const Set<String> _joursEtMois = {
   'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août',
   'septembre', 'octobre', 'novembre', 'décembre',
 };
+
+/// Initiale devant un patronyme qui est aussi un jour ou un mois (« J.Avril ») :
+/// ce patronyme, neutre pour la casse, ne la maintient pas à lui seul.
+final RegExp _initialeDevantJourOuMois = RegExp(
+    '\\p{Lu}\\.[ \\t\u00A0\u202F]?'
+    '(?:Lundi|Mardi|Mercredi|Jeudi|Vendredi|Samedi|Dimanche|Janvier|Février|'
+    'Mars|Avril|Mai|Juin|Juillet|Août|Septembre|Octobre|Novembre|Décembre)'
+    r'(?!\p{L})',
+    unicode: true);
 
 /// Titres de civilité ou de fonction (« Dr », « Pr », « Mme », « M. ») : même
 /// raison que [_joursEtMois]. Neutre **seulement** quand un mot en minuscules
@@ -106,9 +145,24 @@ final RegExp _suiteDeTitre =
 
 /// Casse de [text].
 CasseTexte casseDuTexte(String text) {
+  // Ces deux tests lisent tout le texte, nombres mal lus compris.
   if (!_majuscule.hasMatch(text)) return CasseTexte.minuscules;
   if (!_minuscule.hasMatch(text)) return CasseTexte.capitales;
+  // Avec « J.Avril », les nombres mal lus comptent toujours : les écarter
+  // faisait perdre le nom à `InitialeLibelleDetector`.
+  final ecarter = !_initialeDevantJourOuMois.hasMatch(text);
+  // Nombres mal lus et mots sont lus dans l'ordre : une seule passe.
+  final malLus = _jeton
+      .allMatches(text)
+      .where((j) =>
+          ecarter && _nombreMalLu(j[0]!) && !_suitUneInitiale(text, j.start))
+      .iterator;
+  var encore = malLus.moveNext();
   for (final m in _mot.allMatches(text)) {
+    while (encore && malLus.current.end <= m.start) {
+      encore = malLus.moveNext();
+    }
+    if (encore && malLus.current.start <= m.start) continue;
     var mot = m.group(0)!;
     // Le mot est jugé sans son élision ; `debut` (début de phrase) reste
     // mesuré à l'élision, qui ouvre le mot.
