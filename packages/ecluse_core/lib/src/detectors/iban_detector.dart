@@ -1,6 +1,7 @@
 import '../detector.dart';
 import '../digit_compaction.dart';
 import '../entity.dart';
+import 'carte_bancaire_detector.dart';
 
 /// Détecteur d'IBAN français (International Bank Account Number).
 ///
@@ -283,10 +284,15 @@ final class IbanCleInvalideDetector implements EntityDetector {
 /// d'audit liste les noms des détecteurs et se réduit à leur nombre au-delà de
 /// 200 caractères ; un dix-neuvième nom la ferait basculer.
 final class IbanDetector implements EntityDetector {
-  const IbanDetector({this.cleInvalideFr = false});
+  const IbanDetector({this.cleInvalideFr = false, this.cartes = false});
 
   /// Voir la doc de la classe.
   final bool cleInvalideFr;
+
+  /// Rend aussi les cartes bancaires ([CarteBancaireDetector], P2-1007). Une
+  /// option pour la même raison que [cleInvalideFr] : un détecteur de plus ne
+  /// tiendrait plus dans les 200 caractères de la description du moteur.
+  final bool cartes;
 
   @override
   EntityType get type => EntityType.iban;
@@ -324,6 +330,7 @@ final class IbanDetector implements EntityDetector {
     if (cleInvalideFr) {
       results.addAll(const IbanCleInvalideDetector().detect(text));
     }
+    if (cartes) results.addAll(const CarteBancaireDetector().detect(text));
     // P2-283 : « FR 24 30 00 … » (paires derrière « FR » + séparateur), forme
     // que `_candidate` ne couvre pas. Même clé mod 97, même confiance 1,0.
     for (final match
