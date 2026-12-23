@@ -21,7 +21,7 @@ void main() {
     'ID client', 'Id salarié', 'ID utilisateur', 'ID_client', 'customer_id', //
     'employee_id', 'user_id', 'customerId', 'matricule', 'Matricule salarié',
     'identifiant', 'Identifiant utilisateur', 'login', 'nom d’utilisateur',
-    "Nom d'utilisateur", 'username', 'user',
+    "Nom d'utilisateur", 'user',
   ];
 
   final formes = <String, String Function(String, String)>{

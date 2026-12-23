@@ -84,7 +84,7 @@ final class IdentifiantDetector implements EntityDetector {
   /// le 3 la valeur.
   static final RegExp _compte = RegExp(
     '(?<![A-Za-zÀ-ÿ0-9])(?:'
-    '(login|user_?name|nom$_h+(?:d[\'’]$_h*)?utilisateur)'
+    '(login|nom$_h+(?:d[\'’]$_h*)?utilisateur)'
     '|ID(?:\\.$_h*|$_h+|_)?$_qualite'
     '|(?:customer|client|employee|user)(?:_|-|$_h)?ID'
     '|matricule(?:$_h+$_qualite)?'
