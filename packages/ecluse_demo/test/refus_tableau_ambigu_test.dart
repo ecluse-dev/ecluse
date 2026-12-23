@@ -37,7 +37,7 @@ final class _Capture implements Stdout {
 /// Une forme par motif de refus : colonnes et guillemet non fermé.
 const _tableaux = {
   'colonne de trop': 'Agent;Horaire\nQuorvel;matin\nMalvaux;RH;à voir',
-  'guillemet seul': 'Bénéficiaire;Service\nQuorvel;UHR\nMalvaux;"',
+  'guillemet seul': 'Bénéficiaire;Service\nQuorvel;UHR\nMalvaux;"nuit',
   'colonne Nom': 'Nom;Prénom\nQuorvel;Solène\nMalvaux;Tymea;UHR',
 };
 
