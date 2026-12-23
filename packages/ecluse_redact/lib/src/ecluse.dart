@@ -18,6 +18,7 @@ import 'heuristics/identifiant_cle_invalide_detector.dart';
 import 'heuristics/identifiant_detector.dart';
 import 'heuristics/identifiant_ocr_detector.dart';
 import 'heuristics/initiale_libelle_detector.dart';
+import 'heuristics/introducteur_nom_detector.dart';
 import 'heuristics/libelle_champ_detector.dart';
 import 'heuristics/maladie_rare_detector.dart';
 import 'heuristics/metier_patronyme_detector.dart';
@@ -624,15 +625,21 @@ abstract final class Ecluse {
         avecReprises,
         const LibelleChampDetector().detect(vue),
         (e) => _auTexte(e, text, positions));
+    // P2-1027 : un nom inconnu derrière un introducteur fort, additif lui aussi.
+    final avecIntroducteurs = _avecEtablissementsAjoutes(
+        text,
+        avecChamps,
+        const IntroducteurNomDetector().detect(vue),
+        (e) => _auTexte(e, text, positions));
     // P2-879 : les autres mentions d'un patronyme lu dans une paire « Prénom
     // Nom » de l'INSEE, en tout dernier et additives elles aussi.
     if (!supplementaires
         .any((d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')) {
-      return avecChamps;
+      return avecIntroducteurs;
     }
     return _avecEtablissementsAjoutes(
         text,
-        avecChamps,
+        avecIntroducteurs,
         _mentionsDesPaires(vue, avecChamps),
         (e) => _auTexte(e, text, positions));
   }
