@@ -238,7 +238,10 @@ final class IdentifiantOcrDetector implements EntityDetector {
   @override
   List<DetectedEntity> detect(String text) {
     // Sans lettre d'OCR dans tout le texte, rien à relire : sortie immédiate.
-    if (!_aUneLettreOcr(text)) return const [];
+    // « S » ne compte que près d'un chiffre (P2-916), sinon presque tout texte
+    // passerait ce filtre.
+    final avecS = _sPresDUnChiffre.hasMatch(text);
+    if (!_aUneLettreOcr(text) && !avecS) return const [];
     final jetons = [for (final m in _jeton.allMatches(text)) m];
     if (jetons.isEmpty) return const [];
 
@@ -353,8 +356,68 @@ final class IdentifiantOcrDetector implements EntityDetector {
     derriere(_etiquetteAdeli, 9, EntityType.adeli, _luhn9,
         forme: (d) => _chiffres(d, 9));
 
+    if (avecS) _nirAvecS(text, jetons, lies, emet);
+
     resultats.sort((a, b) => a.start - b.start);
     return resultats;
+  }
+
+  static final RegExp _sPresDUnChiffre =
+      RegExp('[0-9OolI]$_h{0,4}[./-]?S|S[./-]?$_h{0,4}[0-9OolI]');
+
+  static final RegExp _lettresNir = RegExp(r'^[0-9OolIS]+$');
+
+  /// NIR lu avec « S » pour 5 (P2-916), en plus des lettres habituelles.
+  ///
+  /// Passe **à part**, qui n'ajoute que des NIR : mêler « S » à l'alphabet des
+  /// autres passes allongerait leurs suites (« S » isolé voisin) et ferait
+  /// perdre des identifiants aujourd'hui masqués. Contrairement à elles, la
+  /// **clé doit être juste**, même derrière un libellé : « S » ouvre ou ferme
+  /// trop de références pour que la forme suffise.
+  static void _nirAvecS(
+    String text,
+    List<RegExpMatch> jetons,
+    List<bool> lies,
+    void Function(EntityType, int, int) emet,
+  ) {
+    final purs = [for (final j in jetons) _lettresNir.hasMatch(j.group(0)!)];
+    void juge(int i, int j, {required bool sexeLarge}) {
+      final brut = [for (var k = i; k <= j; k++) jetons[k].group(0)!].join();
+      if (brut.contains('S') &&
+          _nirValide(_relue(brut.replaceAll('S', '5')), sexeLarge: sexeLarge)) {
+        emet(EntityType.nir, jetons[i].start, jetons[j].end);
+      }
+    }
+
+    // Sans libellé : une suite entière de 15 caractères.
+    for (var i = 0; i < jetons.length; i++) {
+      if (!purs[i]) continue;
+      var j = i;
+      var longueur = jetons[i].group(0)!.length;
+      while (j + 1 < jetons.length &&
+          lies[j] &&
+          purs[j + 1] &&
+          j + 1 - i < _maxJetons) {
+        j++;
+        longueur += jetons[j].group(0)!.length;
+      }
+      if (longueur == 15) juge(i, j, sexeLarge: false);
+      i = j;
+    }
+
+    // Derrière un libellé : les 15 caractères qui le suivent.
+    for (final e in _etiquetteNir.allMatches(text)) {
+      var k = _jetonA(jetons, e.end);
+      if (k < 0) continue;
+      final debut = k;
+      var longueur = 0;
+      while (k < jetons.length && purs[k] && k - debut < _maxJetons) {
+        longueur += jetons[k].group(0)!.length;
+        if (longueur >= 15 || !lies[k]) break;
+        k++;
+      }
+      if (longueur == 15) juge(debut, k, sexeLarge: true);
+    }
   }
 
   /// Indice du jeton qui commence exactement à [position], ou -1.

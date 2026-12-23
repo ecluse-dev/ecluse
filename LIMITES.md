@@ -57,8 +57,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   et, sauf après « à la demande de », de noms de grandes villes masqués à tort,
   P2-228 ; après « à la demande de », seules les communes de 100 000 habitants et
   plus sont écartées, donc une ville plus petite y est masquée, P2-239). Voir [5.2.2](#522-noms-sans-civilité-et-titres) et [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
-- **Nom derrière une étiquette « Nom : » seule, une initiale, un métier ou « les »** : en clair dans les phrases
-  essayées. Voir les [formes encore en clair](#formes-encore-en-clair-mesurées-le-22-décembre-2026-p2-905).
+- **Nom derrière une initiale ou « les »** : en clair dans les phrases essayées. L'étiquette « Nom : » seule
+  (P2-899) et le métier devant le nom (P2-901) sont corrigés sur ces mêmes phrases. Voir les [formes encore en clair](#formes-encore-en-clair-mesurées-le-22-décembre-2026-p2-905).
 - **Prénom absent de la liste écrite d'Écluse** (« Solène », « Josiane ») : « Allard
   Solène » reste en clair ; « Solène Allard » est masqué, mais « Vu Allard hier. »
   ne l'est pas ensuite ; « Solène Dupré » reste en clair. Voir
@@ -3555,13 +3555,13 @@ paragraphe, à retirer ou corriger quand la tâche citée est fusionnée et la m
 
 Dix noms synthétiques par forme, un seul gabarit par forme : un ordre de grandeur, pas un taux.
 
-**Étiquette « Nom : » seule (P2-899).** « Nom : Quenelle », suivi d'une ligne « Service : gériatrie » et sans
-« Prénom : » à proximité : patronyme en clair **10 / 10**.
+**Étiquette « Nom : » seule (P2-899) et métier (P2-901), corrigés.** Rejoué le 23 décembre 2026 :
+« Nom : Quenelle » suivi de « Service : gériatrie », et « L'infirmière Quenelle a fait le pansement. », patronyme en
+clair **0 / 10** chacun (avant : 10 / 10). Le prix est écrit plus bas, dans
+[Masquages à tort acceptés](#masquages-à-tort-acceptés-par-la-décision-255-p2-933).
 
 **Initiale et patronyme (P2-900).** « Compte rendu transmis à J. Quenelle ce soir. » : **10 / 10**. « Avis du Prof.
 Quenelle demandé. » : **10 / 10**, voir aussi la section « Prof. Nom » (P2-761).
-
-**Métier et patronyme (P2-901).** « L'infirmière Quenelle a fait le pansement. » : **10 / 10**.
 
 **Sans indice (aucune tâche de correction ouverte).**
 
@@ -5470,6 +5470,25 @@ ou « entretien avec » (y compris « l'entretien avec ») est masqué en minusc
 ailleurs dans le texte), un nom seul écrit en minuscules (« dossier de ferrandou, Esat du Val… ») reste en clair, comme les noms à deux mots avant lui ;
 un complément de dossier absent de la liste fermée (« dossier de transport ») est masqué à tort (principe 0).
 
+### Masquages à tort acceptés par la décision 255 (P2-933)
+
+Le mainteneur et le pilote préfèrent masquer un mot de trop que laisser un nom ou une adresse en clair (principe 0).
+Ces coûts sont connus. La restauration remet le texte d'origine, mais **le LLM reçoit une phrase amputée**. Chaque
+exemple a été exécuté le 23 décembre 2026 avec `Ecluse.redact` sans option, ce que reçoit le LLM. Les taux viennent
+des sondes des PR citées, sur des phrases construites : ce ne sont pas des fréquences réelles.
+
+| Ce qui est masqué à tort | Exemple → ce que reçoit le LLM | Taux relevé par la sonde |
+|---|---|---|
+| « Nom : X » seul sur sa ligne, où X est un produit ou un logiciel (P2-899, #1440) | « Nom : Excel » → `Nom : [NOM_1]` (mais « Nom : Aspirine » reste intact) | produits 35 / 42, logiciels et fichiers 35 / 43 |
+| mot à majuscule derrière « CCAS de » ou « Ehpad de » (P2-918, P2-923, #1441, #1443) | « Le CCAS de Droit commun répond. » → `Le [ETABLISSEMENT_1] commun répond.` | mots d'usage capitalisés 120 / 192 (#1441) ; « Ehpad de Grande capacité » 12 / 40 (#1443) |
+| « mot@mot » suivi de `fr, com, org, net, eu` (P2-894, #1446) | « lot 3@15 net à payer » → `lot [EMAIL_1] à payer` | quantité ou prix 10 / 10, « version app@2 net » 10 / 10 |
+| date collée après un NIR dont la clé va de 01 à 09 (P2-913, #1437) | « NIR 1 85 06 25 056 016 09 06/06/2024 » → `NIR [NIR_1] [TELEPHONE_1]` | dates 12 / 12 après une clé 01 à 09, 0 / 12 après une clé 10 ou plus |
+| quantité collée après un IBAN dont les derniers chiffres commencent un numéro de téléphone (P2-913, #1437) | « Virement FR23 3000 4028 3700 1234 0612 345 150 unités. » → `Virement [IBAN_1] [TELEPHONE_1] unités.` | non chiffré par famille |
+
+Avec une virgule entre l'identifiant et la date (« … 016 09, 06/06/2024 »), la date reste lisible. Le cas des dates
+et des quantités collées est l'objet de P2-941. Les mots en minuscules derrière « Ehpad de » (« un Ehpad de grande
+capacité ») ne sont pas masqués.
+
 ### Sur-masquage connu derrière un nom : mots ordinaires à majuscule initiale et étiquettes de formulaire (P2-799, P2-800, P2-821, décision 219)
 
 **Ce que c'est.** Pour ne pas laisser un nom de famille en clair (principe 0 : un nom oublié est une fuite, un mot de trop masqué est un
@@ -5866,20 +5885,22 @@ intact, que le nom soit mal écrit ou bien écrit : **l'orthographe n'est pas le
 nom mal écrit (les 3 manques sont dans « je suis Prénom X ») et à 96 / 96 avec le nom bien écrit. L'avertissement de P2-310 ne vise que les
 mots des quatre listes d'exclusion : il ne s'applique pas ici.
 
-**E-mail dicté : couvert quand le point est gardé ou écrit « point », pas quand il est perdu (P2-771, P2-776).** Chemin mesuré :
+**E-mail dicté : couvert avec « @ », point gardé ou perdu, ou avec « arobase » et « point » (P2-771, P2-776, P2-894).** Chemin mesuré :
 `Ecluse.redact(texte)` sans option, graine 42, 120 e-mails inventés par forme (domaine `example.org`). Rejeu : `bash bench/mesure_dictee_p2768.sh 42`
 construit les trois corpus `email_point_*` dans `bench/transcrit/` ; la mesure de chacun se fait avec
 `cd packages/ecluse_redact && dart run bin/run_redact_bench.dart --confiance ../../bench/transcrit/corpus_dictee_<famille>.jsonl ../../bench/transcrit/pred_dictee_<famille>.jsonl`
 puis `python3 bench/rappel_structurel.py --fuite --corpus <corpus> --pred <pred>`.
 
-| Façon de transcrire le point | Exemple | Couverts avant P2-776 (`863ca3f`) | Couverts sur `main` (`64b9d12`) | Caractères en clair sur `main` |
+| Façon de transcrire le point | Exemple | Couverts avant P2-776 (`863ca3f`) | Couverts sur `main` (rejoué le 23 décembre 2026) | Caractères en clair |
 |---|---|---|---|---|
 | point gardé | « nadia.benali@example.org » | 120 / 120 | 120 / 120 | 0,0 % |
 | point écrit « point » | « nadia point benali arobase example point org » | 0 / 120 (55,7 % en clair) | **120 / 120** | **0,0 %** |
-| point perdu | « nadia benali@example org » | 0 / 120 | **0 / 120** | **48,5 %** |
+| point perdu | « nadia benali@example org » | 0 / 120 | **120 / 120** | **0,0 %** |
 
-Le « 0 / 80, 48,2 % » du tableau ci-dessus est la même forme « point perdu », sur d'autres phrases (famille « sans ponctuation »). **Cette forme
-reste en clair, sans avertissement** : « nadia benali » est masqué, `@example org` ne l'est pas. Réserves : aucune vraie transcription essayée ; un
+Le « 0 / 80, 48,2 % » du tableau ci-dessus est la même forme « point perdu », mesurée avant P2-894 ; rejouée le 23
+décembre 2026, elle est à 80 / 80. **Restent en clair, sans avertissement** : « nadia benali arobase example org »
+(« arobase » sans « point »), « nadia benali arobase example point org » (aucun « point » avant « arobase »), « nadia benali at example org », et « nadia benali@example ch » (point perdu devant une
+extension hors de la liste `fr, com, org, net, eu`) : « nadia benali » est masqué, le reste ne l'est pas. Réserves : aucune vraie transcription essayée ; un
 seul domaine ; la règle de P2-776 exige la forme complète (au moins un « point » avant « arobase », puis « point » et une extension) et ne lit
 pas « nadia benali arobase example point org », « at », « tiret » ni « souligné » (voir la description de la PR #1237). **Une adresse dictée peut recevoir
 plusieurs jetons** (`[NOM_1] [EMAIL_1] [NOM_1.2] [EMAIL_2]`) : la restauration est exacte, mais le LLM lit moins bien l'adresse.
