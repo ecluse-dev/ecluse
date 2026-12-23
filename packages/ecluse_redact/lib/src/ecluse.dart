@@ -482,16 +482,28 @@ abstract final class Ecluse {
         avecIdentifiants,
         const MetierPatronymeDetector().detect(vue),
         (e) => _auTexte(e, text, positions));
+    // P2-985 : les autres mentions d'un nom lu derrière un métier, dans ce
+    // texte ou dans une pièce précédente du dossier, additives elles aussi.
+    final avecReprises = _avecEtablissementsAjoutes(
+        text,
+        avecMetiers,
+        MetierPatronymeDetector.mentions(vue, {
+          for (final p in etat.patronymes)
+            if (p.startsWith(_marqueMetier)) p.substring(1),
+          for (final lu in MetierPatronymeDetector.lecturesApprenables(vue))
+            ...MetierPatronymeDetector.nomsDe(lu),
+        }),
+        (e) => _auTexte(e, text, positions));
     // P2-879 : les autres mentions d'un patronyme lu dans une paire « Prénom
     // Nom » de l'INSEE, en tout dernier et additives elles aussi.
     if (!supplementaires
         .any((d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')) {
-      return avecMetiers;
+      return avecReprises;
     }
     return _avecEtablissementsAjoutes(
         text,
-        avecMetiers,
-        _mentionsDesPaires(vue, avecMetiers),
+        avecReprises,
+        _mentionsDesPaires(vue, avecReprises),
         (e) => _auTexte(e, text, positions));
   }
 
@@ -678,6 +690,12 @@ abstract final class Ecluse {
     // amorcent la détection de noms (P2-14) ; des détecteurs fournis par
     // l'appelant ne sont jamais modifiés.
     final (vue, positions) = _vueDeDetection(text);
+    // P2-985 : les noms lus derrière un métier n'amorcent pas ces détecteurs
+    // (voir `_marqueMetier`).
+    final patronymes = {
+      for (final p in etat.patronymes)
+        if (!p.startsWith(_marqueMetier)) p,
+    };
     // P2-845 : un nom sous un en-tête « Nom » établit son patronyme pour les
     // mentions seules qui suivent (les mots courants n'en établissent pas).
     final marqueurs = <String>{};
@@ -686,10 +704,9 @@ abstract final class Ecluse {
             ecarte: _motCourantDeCellule, marqueurs: marqueurs)
         : const <String>{};
     // P2-902 : un marqueur qu'une autre source établit reste un nom.
-    marqueurs
-        .removeAll({...deTableau, ...etat.patronymes, ...etat.fournis._noms});
+    marqueurs.removeAll({...deTableau, ...patronymes, ...etat.fournis._noms});
     final base = detectors ??
-        (etat.patronymes.isEmpty &&
+        (patronymes.isEmpty &&
                 etat.fournis.isEmpty &&
                 formesVerbales.isEmpty &&
                 deTableau.isEmpty &&
@@ -697,13 +714,13 @@ abstract final class Ecluse {
             ? defaultDetectors
             : _sansMarqueursSeuls(
                 _detecteursAvecPatronymes(
-                    {...etat.patronymes, ...deTableau, ...marqueurs},
+                    {...patronymes, ...deTableau, ...marqueurs},
                     etat.fournis._noms,
                     formesVerbales,
                     // P2-902 : un objet d'une cellule (« Gants ») n'est pas
                     // rattrapé en minuscules ; il le reste avec sa capitale.
                     {
-                      ...etat.patronymes,
+                      ...patronymes,
                       ...marqueurs,
                       ...deTableau.where((m) => !_objetsDeCellule.contains(m)),
                     }),
@@ -1145,6 +1162,19 @@ abstract final class Ecluse {
               : null) ??
           NameDetector.patronymeEtabli(valeur, entity.confidence);
       if (patronyme != null) etat.patronymes.add(patronyme.toLowerCase());
+    }
+    // P2-985 : un nom lu derrière un métier seul est établi lui aussi, s'il est
+    // bien masqué ici (l'aperçu a pu le refuser).
+    final (vue, positions) = _vueDeDetection(text);
+    for (final lu in MetierPatronymeDetector.lecturesApprenables(vue)) {
+      final e = _auTexte(lu, text, positions);
+      if (resolved.any((r) =>
+          r.type == EntityType.nom && r.start < e.end && e.start < r.end)) {
+        etat.patronymes.addAll([
+          for (final nom in MetierPatronymeDetector.nomsDe(lu))
+            '$_marqueMetier$nom',
+        ]);
+      }
     }
     final utilises = <String>{};
     final buffer = StringBuffer();
@@ -1646,6 +1676,12 @@ abstract final class Ecluse {
     return (texteRestaure, [...replis, ..._jetonsNonRestaures(squelette)]);
   }
 }
+
+/// Tête d'un patronyme d'état lu derrière un métier seul (P2-985). Cette
+/// lecture est moins sûre qu'une civilité : le nom n'amorce aucun détecteur et
+/// n'est repris que tel quel, avec sa capitale. Aucun mot d'un texte ne
+/// commence par ce caractère de contrôle.
+const _marqueMetier = '\u0001';
 
 /// Un mot de cellule qui est un mot courant et non un nom (P2-845) : la liste
 /// fermée de `nomsCommunsSujet`, dont aucun mot n'est un patronyme INSEE.

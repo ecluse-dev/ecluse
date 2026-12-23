@@ -41,6 +41,18 @@ Open source au cœur, licence Apache 2.0, pas d'open-core piégé. Hébergement 
 
 Les LLM sont trop utiles pour qu'on s'en passe. Le RGPD est trop réel pour qu'on l'ignore. L'AI Act est trop précis pour qu'on improvise. Et le droit de se servir d'une machine sans se faire cataloguer par elle est trop important pour qu'on l'abandonne. Il faut une couche entre les deux. Quelqu'un va la construire. On préfère que ce soit fait depuis la France, avec une obsession métier née dans la santé — là où une fuite ne se mesure pas en amende mais en vies.
 
+## Essayer aujourd'hui
+
+Écluse n'est pas encore sur pub.dev : on l'installe depuis ce dépôt, par `git`. Depuis un dossier vide, avec Dart et git installés :
+
+```bash
+dart create -t console essai_ecluse
+cd essai_ecluse
+dart pub add ecluse_redact --git-url=https://github.com/ecluse-dev/ecluse.git --git-path=packages/ecluse_redact
+```
+
+Puis remplacez `bin/essai_ecluse.dart` par le [premier exemple](packages/ecluse_redact/README.md#usage) et lancez `dart run`. Le [mode d'emploi complet](packages/ecluse_redact/README.md#installation) dit comment fixer une version. C'est une bibliothèque en cours de construction : lisez `LIMITES.md` avant de lui confier un texte réel.
+
 ## Ce qui vient ensuite
 
 SDK Dart et Python d'abord, JS/TS dans la foulée. Détecteur français complet : NIR, RPPS, FINESS, IBAN, plaques, adresses, identifiants hospitaliers. Modèle NER local embarquable. Généralisation géographique et score de ré-identification. Dashboard d'audit AIPD. Routage on-device/cloud automatique. Tout en construction publique sur GitHub.

@@ -189,6 +189,75 @@ final class NameDetector implements EntityDetector {
     'salut', 'cordialement', 'matin', 'soir', 'après-midi', //
   };
 
+  /// Prépositions qui, devant un prénom, ne font pas partie du nom (P2-990) :
+  /// « Avec Germaine », « D'après Youssef ». Aucune n'est un patronyme du
+  /// fichier de l'INSEE (un test le contrôle).
+  static const Set<String> _prepositionsDeTete = {
+    'avec', 'chez', 'par', 'après', "d'après", 'à', //
+  };
+
+  /// Celles qui sont aussi un patronyme : écartées seulement si un mot reste
+  /// derrière le prénom pour porter le patronyme (« Selon Didier Poulmarch »).
+  static const Set<String> _prepositionsHomonymes = {'selon', 'pour'};
+
+  static final RegExp _capitaleInitiale = RegExp('^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]');
+
+  /// Étiquettes de cellule (actes et rôles) qu'une tabulation sépare d'un nom
+  /// (P2-990). Liste fermée, **aucune n'est un patronyme** de l'INSEE : une
+  /// colonne « Nom » devant une colonne « Prénom » n'est donc pas touchée.
+  static const Set<String> _etiquettesDeCellule = {
+    'toilette', 'pansement', 'pesée', 'stagiaire', 'remplaçant', //
+    'remplaçante', 'kinésithérapie', 'ergothérapie', 'orthophonie', //
+    'psychomotricité', 'astreinte', 'consultation', 'hospitalisation', //
+  };
+
+  /// Le mot [avant] le prénom [prenom] est un mot de la phrase ou une
+  /// étiquette, pas un morceau du nom (P2-990).
+  static bool _voisinHorsDuNom(String text, _WordSpan avant, Match prenom) {
+    final mot = text
+        .substring(avant.start, avant.end)
+        .toLowerCase()
+        .replaceAll('’', "'");
+    if (_prepositionsDeTete.contains(mot)) return true;
+    final suite = _matchNextCapitalizedWord(text, prenom.end);
+    if (suite == null) return false;
+    if (_prepositionsHomonymes.contains(mot)) {
+      // Le mot de derrière doit s'écrire comme un patronyme à capitale
+      // initiale : « POUR MARIE EST LÀ » garde « POUR », qui peut être un nom.
+      return _capitaleInitiale.hasMatch(text.substring(suite.start, suite.end));
+    }
+    return _etiquettesDeCellule.contains(mot) &&
+        text.substring(avant.end, prenom.start).contains('\t');
+  }
+
+  /// Ce qui, devant « Noël », dit la fête et non la personne.
+  static final RegExp _devantUneFete = RegExp(
+    r'(?<![\wÀ-ÿ])(?:(?:[Mm]arché|MARCHÉ|[Ff]êtes?|FÊTES?|[Cc]ongés?|CONGÉS?|'
+    r'[Vv]acances|VACANCES|[Rr]epas|REPAS|[Vv]eille|VEILLE|[Rr]éveillon|'
+    r'RÉVEILLON|[Ss]apin|SAPIN|[Gg]oûter|GOÛTER|[Dd]écorations|DÉCORATIONS)'
+    r'[ \t\u00A0\u202F]+(?:de|DE|à|À)|[Ee]ntre|ENTRE)[ \t\u00A0\u202F]+$',
+  );
+
+  /// Derrière « entre », seule la suite « et le… » dit la fête : « entre Noël
+  /// et Marie » nomme deux personnes.
+  static final RegExp _etArticle = RegExp(
+    r"[ \t\u00A0\u202F]+(?:et|ET)[ \t\u00A0\u202F]+(?:le|la|LE|LA|l['’]|L['’])",
+  );
+
+  /// « Noël » écrit comme une fête, sans autre indice de personne : ni
+  /// civilité (déjà prise), ni patronyme derrière (P2-990).
+  static bool _estUneFete(String text, Match mot) {
+    final ecrit = mot.group(0)!;
+    if (ecrit != 'Noël' && ecrit != 'NOËL') return false;
+    if (_matchNextCapitalizedWord(text, mot.end) != null) return false;
+    final debut = mot.start > 40 ? mot.start - 40 : 0;
+    final devant =
+        _devantUneFete.firstMatch(text.substring(debut, mot.start))?.group(0);
+    if (devant == null) return false;
+    return !devant.toLowerCase().startsWith('entre') ||
+        _etArticle.matchAsPrefix(text, mot.end) != null;
+  }
+
   /// Un toponyme « Saint-… » (« Saint-Denis », « Seine-Saint-Denis ») n'est pas un
   /// prénom.
   /// « SAINT M HERVE » : le « M » isolé derrière un mot Saint est le début de
@@ -249,16 +318,31 @@ final class NameDetector implements EntityDetector {
 
   static final RegExp _particuleSeule = RegExp('^(?:$_particules)\$');
 
-  /// Recoupe le nom lu derrière « Prof » (P2-964). « Prof X⇥Mme Y » ne faisait
+  /// Faux pendant la lecture plancher de [detect] (P2-976) : « Prof » n'y est
+  /// pas une civilité, comme avant P2-900.
+  static bool _regleProfActive = true;
+
+  /// Faux pendant les lectures de [detect] sans la coupure devant une civilité
+  /// derrière un autre titre que « Prof » (P2-976).
+  static bool _coupeTitreActive = true;
+
+  /// Vrai dès que cette coupure a joué : [detect] relit alors sans elle.
+  static bool _coupeTitreAppliquee = false;
+
+  /// Recoupe le nom lu derrière une civilité ou un titre (P2-964, P2-976).
+  /// « Prof X⇥Mme Y » ne faisait
   /// qu'un empan : le dossier n'en apprenait aucun patronyme et laissait X et Y
-  /// en clair dans la pièce suivante.
+  /// en clair dans la pièce suivante. Même défaut derrière « Dr », « M. »,
+  /// « Mme » (« Dr X⇥Mme Y »).
   ///
   /// Rend les empans à masquer. Une civilité ou un titre suivi d'un nom arrête
   /// la lecture : sa position est rendue dans `reprise`, et [_civility] la relit.
-  /// Une tabulation sépare deux empans, tous deux masqués : la cellule suivante
-  /// ne doit pas repasser en clair.
-  static (List<(int, int)>, int?) _coupeNomDeProf(
-      String text, int debut, int fin) {
+  /// Si [auxTabulations] (« Prof » seul), une tabulation sépare aussi deux
+  /// empans, tous deux masqués : la cellule suivante ne doit pas repasser en
+  /// clair.
+  static (List<(int, int)>, int?) _coupeNomDeTitre(
+      String text, int debut, int fin,
+      {required bool auxTabulations}) {
     final empans = <(int, int)>[];
     var ouvert = debut;
     final finInitiales =
@@ -267,10 +351,20 @@ final class NameDetector implements EntityDetector {
       final avant = debut + blanc.start;
       final apres = debut + blanc.end;
       if (apres <= finInitiales) continue;
-      if (_civility.matchAsPrefix(text, apres) != null) {
+      final suivante = _civility.matchAsPrefix(text, apres);
+      // « Dr Jean M. Dupont » : derrière un prénom, « M. » est une initiale.
+      if (suivante != null &&
+          (auxTabulations ||
+              _coupeTitreActive &&
+                  (!text.startsWith('M.', apres) ||
+                      !_estPrenomDeCellule(text
+                          .substring(ouvert, avant)
+                          .split(_blancDansNom)
+                          .last)))) {
+        if (!auxTabulations) _coupeTitreAppliquee = true;
         return (empans..add((ouvert, avant)), apres);
       }
-      if (!blanc.group(0)!.contains('\t')) continue;
+      if (!auxTabulations || !blanc.group(0)!.contains('\t')) continue;
       final dernierMot =
           text.substring(ouvert, avant).split(_blancDansNom).last;
       // « Prénom⇥Nom » est une seule personne : couper ferait perdre au
@@ -1848,27 +1942,69 @@ final class NameDetector implements EntityDetector {
     return (tete: tete, plancher: plancher, compose: true);
   }
 
-  /// 3e reprise de #793 : la règle de P2-440 est **additive par construction**.
-  /// Deux lectures : le plancher (règle éteinte, état de dossier tel que `main`
-  /// l'aurait produit) et la lecture avec la règle (état de dossier complet).
-  /// Aucun caractère masqué par le plancher ne redevient lisible ; la règle ne
-  /// fait qu'ajouter des caractères et ne remplace un empan du plancher que par
-  /// un empan qui le recouvre. Le coût reste linéaire : voir [_sigleTouchePar].
-  ///
   /// P2-973 : « œ » et « Œ » sont hors de la classe de lettres des motifs :
   /// « le dossier de Œstreval » laissait le patronyme en clair. Le texte est
   /// RELU avec « é » et « É » à leur place (mêmes positions), comme pour les
-  /// établissements (P2-942), et les deux lectures sont unies : élargir la
-  /// classe changerait le verdict des filtres et pourrait démasquer.
+  /// établissements (P2-942) : élargir la classe changerait le verdict des
+  /// filtres et pourrait démasquer. La relecture ne fait qu'ajouter des noms là
+  /// où la première lecture ne lit rien.
   @override
   List<DetectedEntity> detect(String text) {
-    final lus = _detectAvecMme(text);
-    // Les patronymes connus du dossier doivent être relus sous la même forme.
+    final lus = _detectSansOe(text);
     if (!text.contains('œ') && !text.contains('Œ')) return lus;
+    // Les patronymes connus du dossier doivent être relus sous la même forme.
     final relu = NameDetector(
         knownSurnames: {for (final nom in knownSurnames) _sansOe(nom)});
-    return _unit(text, lus, relu._detectAvecMme(_sansOe(text)));
+    return _ajouteRelusOe(text, lus, relu._detectSansOe(_sansOe(text)));
   }
+
+  /// Ajoute à [lus] les noms de [relus] (positions de [text]). Un nom relu ne
+  /// prend jamais un chiffre (il s'arrête au mot qui le précède : « Œuvrard-3 »
+  /// rend « Œuvrard », le numéro reste à l'adresse) et ne touche à aucune
+  /// entité de la première lecture, qu'il ne fait que compléter.
+  static List<DetectedEntity> _ajouteRelusOe(
+      String text, List<DetectedEntity> lus, List<DetectedEntity> relus) {
+    final ajouts = <DetectedEntity>[];
+    for (final e in relus) {
+      final chiffre = _chiffre.firstMatch(text.substring(e.start, e.end));
+      final fin = chiffre == null ? e.end : e.start + chiffre.start;
+      var curseur = e.start;
+      // Les parties que la première lecture ne couvre pas encore.
+      final couvrants = [
+        for (final r in lus)
+          if (r.start < fin && r.end > e.start) r
+      ]..sort((x, y) => x.start - y.start);
+      for (final r in [...couvrants, null]) {
+        final borne = r == null || r.start > fin ? fin : r.start;
+        var debut = curseur;
+        var bout = borne;
+        while (debut < bout && !_lettreNom.hasMatch(text[debut])) {
+          debut++;
+        }
+        while (bout > debut && !_lettreNom.hasMatch(text[bout - 1])) {
+          bout--;
+        }
+        if (bout - debut > 1) {
+          final entier = debut == e.start && bout == e.end;
+          ajouts.add(DetectedEntity(
+            type: e.type,
+            start: debut,
+            end: bout,
+            value: text.substring(debut, bout),
+            confidence: entier ? e.confidence : 0.6,
+            tier: e.tier,
+            provenance: e.provenance,
+          ));
+        }
+        if (r != null && r.end > curseur) curseur = r.end;
+      }
+    }
+    if (ajouts.isEmpty) return lus;
+    return [...lus, ...ajouts]..sort((a, b) => a.start - b.start);
+  }
+
+  static final RegExp _chiffre = RegExp(r'[0-9]');
+  static final RegExp _lettreNom = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿĀ-ſḀ-ỿ]');
 
   static String _sansOe(String texte) => texte.replaceAllMapped(
       _oe,
@@ -1879,10 +2015,196 @@ final class NameDetector implements EntityDetector {
   /// seuls (groupe 1) : relus « Séur » ou « Édème », ils passaient pour des
   /// noms.
   static final RegExp _oe =
-      RegExp('(?<![\\wÀ-ÿŒœ])([Ss]œurs?|Œdèmes?|œdèmes?|[Œœ]il|'
-          '[Œœ]ufs?|[Œœ]sophages?|[Cc]h?œurs?|[Œœ]uvres?)(?![\\wÀ-ÿŒœ])|[Œœ]');
+      RegExp('(?<![\\wÀ-ÿŒœ])([Ss]œurs?|SŒURS?|[Œœ]dèmes?|ŒDÈMES?|[Œœ]il|ŒIL|'
+          '[Œœ]illères?|ŒILLÈRES?|[Œœ]ufs?|ŒUFS?|[Œœ]sophages?|ŒSOPHAGES?|'
+          '[Œœ]sophagites?|ŒSOPHAGITES?|[Œœ]strogènes?|ŒSTROGÈNES?|'
+          '[Œœ]nolog(?:ie|ue)s?|ŒNOLOG(?:IE|UE)S?|[Cc]h?œurs?|CH?ŒURS?|'
+          '[Œœ]uvres?|ŒUVRES?)(?![\\wÀ-ÿŒœ])|[Œœ]');
 
-  List<DetectedEntity> _detectAvecMme(String text) {
+  /// 3e reprise de #793 : la règle de P2-440 est **additive par construction**.
+  /// Deux lectures : le plancher (règle éteinte, état de dossier tel que `main`
+  /// l'aurait produit) et la lecture avec la règle (état de dossier complet).
+  /// Aucun caractère masqué par le plancher ne redevient lisible ; la règle ne
+  /// fait qu'ajouter des caractères et ne remplace un empan du plancher que par
+  /// un empan qui le recouvre. Le coût reste linéaire : voir [_sigleTouchePar].
+  ///
+  /// P2-976 : derrière « Prof », le nom lu peut absorber le mot suivant
+  /// (« Prof. Lucie Durand Matin ») et le dossier n'en apprend plus le
+  /// patronyme ; couper devant la civilité suivante (« M. X Mme Y ») déplace
+  /// aussi ce que le dossier apprend. Le texte est donc aussi lu sans la règle
+  /// « Prof » et sans la coupure, et les lectures sont réunies par
+  /// [_reunitNoms].
+  List<DetectedEntity> _detectSansOe(String text) {
+    // Déjà dans une lecture de réunion : une seule lecture.
+    if (!_regleProfActive || !_coupeTitreActive) return _detectUneLecture(text);
+    _coupeTitreAppliquee = false;
+    final tete = _detectUneLecture(text);
+    final coupe = _coupeTitreAppliquee;
+    final prof = text.contains(_profDansLeTexte);
+    if (!coupe && !prof) return tete;
+    try {
+      _coupeTitreActive = false;
+      var anciennes = coupe ? _detectUneLecture(text) : null;
+      if (prof) {
+        _regleProfActive = false;
+        final sansProf = _sansTitreProf(text, _detectUneLecture(text));
+        _regleProfActive = true;
+        anciennes =
+            _reunitNoms(text, sansProf, anciennes ?? _detectUneLecture(text));
+      }
+      return _reunitNoms(text, anciennes!, tete);
+    } finally {
+      _regleProfActive = true;
+      _coupeTitreActive = true;
+    }
+  }
+
+  static final RegExp _profDansLeTexte = RegExp(r'\b(?:Prof|PROF)(?![A-Za-z])');
+
+  static final RegExp _profEnTete =
+      RegExp('(?:Prof|PROF)(?![A-Za-z])\\.?(?:$_h+|\$)');
+
+  /// Sans la règle, « Prof Lucie » se lit comme un couple prénom + nom : le
+  /// titre est ôté de l'empan, pour qu'il reste lisible et que le dossier ne
+  /// l'apprenne pas comme un patronyme.
+  static List<DetectedEntity> _sansTitreProf(
+      String text, List<DetectedEntity> entites) {
+    final resultat = <DetectedEntity>[];
+    for (final e in entites) {
+      final titre = _profEnTete.matchAsPrefix(text, e.start);
+      if (titre == null) {
+        resultat.add(e);
+      } else if (titre.end < e.end) {
+        resultat.add(_entiteReduite(text, e, titre.end, e.end) ?? e);
+      }
+    }
+    return resultat;
+  }
+
+  /// Patronymes qu'un dossier apprend de [entites], en minuscules. Une lettre
+  /// seule (le « M » de « Mme X M. Y ») n'en est pas un à préserver.
+  static Set<String> _appris(Iterable<DetectedEntity> entites) => {
+        for (final e in entites)
+          ...?patronymeEtabli(e.value, e.confidence)
+              ?.toLowerCase()
+              .split(_sepEtat)
+              .where((p) => p.length > 1),
+      };
+
+  /// Réunion des deux lectures d'un texte à « Prof » : aucun caractère couvert
+  /// par l'une ne reste lisible, et aucun patronyme que l'une apprend au dossier
+  /// n'est perdu. Là où les empans se chevauchent, ceux du plancher restent
+  /// intacts et la lecture avec la règle n'ajoute que ce qui dépasse ; l'inverse
+  /// si un patronyme s'y perdait ; et, en dernier recours, chaque patronyme
+  /// devient une entité d'un seul mot.
+  static List<DetectedEntity> _reunitNoms(String text,
+      List<DetectedEntity> plancher, List<DetectedEntity> avecRegle) {
+    final tous = [
+      for (final e in plancher) (e: e, plancher: true),
+      for (final e in avecRegle) (e: e, plancher: false),
+    ]..sort((a, b) => a.e.start - b.e.start);
+    final resultat = <DetectedEntity>[];
+    for (var i = 0; i < tous.length;) {
+      var fin = tous[i].e.end;
+      var j = i + 1;
+      for (; j < tous.length && tous[j].e.start < fin; j++) {
+        if (tous[j].e.end > fin) fin = tous[j].e.end;
+      }
+      final groupe = tous.sublist(i, j);
+      i = j;
+      final a = [
+        for (final g in groupe)
+          if (g.plancher) g.e
+      ];
+      final b = [
+        for (final g in groupe)
+          if (!g.plancher) g.e
+      ];
+      final attendus = _appris([...a, ...b]);
+      // La lecture avec la règle suffit quand elle couvre et apprend tout.
+      if (a.every((x) => b.any((y) => y.start <= x.start && x.end <= y.end)) &&
+          _appris(b).containsAll(attendus)) {
+        resultat.addAll(b);
+        continue;
+      }
+      var choix = _complete(text, a, b);
+      if (!_appris(choix).containsAll(attendus)) {
+        choix = _complete(text, b, a);
+      }
+      if (!_appris(choix).containsAll(attendus)) {
+        choix = _unMotParPatronyme(text, choix, attendus);
+      }
+      resultat.addAll(choix);
+    }
+    return resultat..sort((x, y) => x.start - y.start);
+  }
+
+  /// [gardes] intacts, plus les parties de [autres] qu'ils ne couvrent pas, à
+  /// confiance 0.6 (un reste de nom n'établit pas de patronyme à lui seul).
+  static List<DetectedEntity> _complete(
+      String text, List<DetectedEntity> gardes, List<DetectedEntity> autres) {
+    final resultat = [...gardes];
+    for (final e in autres) {
+      final couvrants = [
+        for (final r in resultat)
+          if (r.start < e.end && r.end > e.start) r
+      ]..sort((x, y) => x.start - y.start);
+      if (couvrants.isEmpty) {
+        resultat.add(e);
+        continue;
+      }
+      var curseur = e.start;
+      for (final r in [...couvrants, null]) {
+        final borne = r?.start ?? e.end;
+        if (borne > curseur) {
+          final reste = _entiteReduite(text, e, curseur, borne);
+          if (reste != null) resultat.add(_aConfiance(reste, 0.6));
+        }
+        if (r != null && r.end > curseur) curseur = r.end;
+      }
+    }
+    return resultat;
+  }
+
+  /// Recoupe [entites] pour que chaque patronyme d'[attendus] soit une entité
+  /// d'un seul mot, apprise par le dossier.
+  static List<DetectedEntity> _unMotParPatronyme(
+      String text, List<DetectedEntity> entites, Set<String> attendus) {
+    final manquants = attendus.difference(_appris(entites));
+    final resultat = <DetectedEntity>[];
+    for (final e in entites) {
+      var curseur = e.start;
+      for (final m
+          in _capitalizedWord.allMatches(text.substring(0, e.end), e.start)) {
+        if (!manquants.contains(m.group(0)!.toLowerCase())) continue;
+        final avant = _entiteReduite(text, e, curseur, m.start);
+        if (avant != null) resultat.add(_aConfiance(avant, 0.6));
+        resultat
+            .add(_aConfiance(_entiteReduite(text, e, m.start, m.end)!, 0.9));
+        curseur = m.end;
+      }
+      if (curseur == e.start) {
+        resultat.add(e);
+      } else {
+        final apres = _entiteReduite(text, e, curseur, e.end);
+        if (apres != null) resultat.add(_aConfiance(apres, 0.6));
+      }
+    }
+    return resultat;
+  }
+
+  static DetectedEntity _aConfiance(DetectedEntity e, double confiance) =>
+      DetectedEntity(
+        type: e.type,
+        start: e.start,
+        end: e.end,
+        value: e.value,
+        confidence: confiance,
+        tier: e.tier,
+        provenance: e.provenance,
+      );
+
+  List<DetectedEntity> _detectUneLecture(String text) {
     final lus = _detectTelQuel(text);
     if (!_mmeMalLu.hasMatch(text)) return lus;
     // P2-916 : seconde lecture où « Mrne » vaut « Mme » (même longueur, donc
@@ -2877,8 +3199,14 @@ final class NameDetector implements EntityDetector {
       // communes du tableau de bord, P2-343). Le nom qui suit reste masqué.
       final includeCivility = estCiviliteDeGenre(civility) &&
           (match.start == 0 || text[match.start - 1] != '-');
-      if (_profAbrege.hasMatch(civility)) {
-        final (empans, reprise) = _coupeNomDeProf(text, nameStart, match.end);
+      final estProf = _profAbrege.hasMatch(civility);
+      if (estProf && !_regleProfActive) {
+        depuis = match.start + 1; // les civilités qu'il couvre sont relues
+        continue;
+      }
+      {
+        final (empans, reprise) = _coupeNomDeTitre(text, nameStart, match.end,
+            auxTabulations: estProf);
         if (empans.length > 1 || reprise != null) {
           for (var i = 0; i < empans.length; i++) {
             final (start, end) = empans[i];
@@ -2890,12 +3218,13 @@ final class NameDetector implements EntityDetector {
             // [patronymeEtabli].
             final apprise =
                 i == 0 || mots.length == 1 || _estPrenomDeCellule(mots.first);
+            final debutMasque = i == 0 && includeCivility ? match.start : start;
             results.add(
               DetectedEntity(
                 type: EntityType.nom,
-                start: start,
+                start: debutMasque,
                 end: end,
-                value: morceau,
+                value: text.substring(debutMasque, end),
                 confidence: apprise ? 0.9 : 0.6,
               ),
             );
@@ -3212,8 +3541,11 @@ final class NameDetector implements EntityDetector {
           // Verbe de consigne en tête de ligne (P2-342) : « Contacter Mei-Ling
           // Aubry ». Le prénom garde son voisin de droite : rien ne devient
           // silencieux, seul le verbe est rendu.
-          !verbesDeConsigne
-              .contains(text.substring(before.start, before.end).toLowerCase());
+          !verbesDeConsigne.contains(
+              text.substring(before.start, before.end).toLowerCase()) &&
+          !_voisinHorsDuNom(text, before, match);
+      // « marché de Noël » : la fête seule n'est pas une personne (P2-990).
+      if (_estUneFete(text, match)) continue;
 
       final after = _matchNextCapitalizedWord(text, match.end);
       final hasFreeLastNameAfter =
