@@ -1071,15 +1071,15 @@ tâches copiées ici sont prises par l'agent.
 | P2-1001 | code | Nom derrière un libellé de champ : `{"nom": "Quorvaux"}`, `nom=Quorvaux;`, `<nom>…</nom>`, « Bénéficiaire : Quorvaux » (décision 269) | — | fusionnée |
 | P2-1002 | code | Courriel à lettre accentuée coupé : « hélène.quorvaux@exemple.fr » → « hélè[EMAIL_1] » (décision 269) | — | à faire |
 | P2-1003 | mesure | Prénom inconnu derrière un introducteur fort (« Je soussigné, Charlie T. Ward », « notre client, Susi Hörle ») : gain et coût (décision 269) | P2-993 | fusionnée |
-| P2-1004 | code | Complément d’adresse entre la voie et le code postal : « 12 rue des Lilas, appartement 14, 70000 Vesoul » : « appartement 14 » en clair (décision 269) | P2-943 | à faire |
+| P2-1004 | code | Complément d’adresse entre la voie et le code postal : « 12 rue des Lilas, appartement 14, 70000 Vesoul » : « appartement 14 » en clair (décision 269) | P2-943 | fusionnée |
 | P2-1005 | code | Téléphone étranger à indicatif : « +31(0)55-1120314 » en clair (décision 269) | P2-991 | à faire |
 | P2-1006 | code | Mot de passe, code PIN et code d’accès derrière leur libellé masqués (« Mot de passe : Tulipe!2026 ») (décision 270, choix du mainteneur) | — | fusionnée |
 | P2-1007 | code | Numéro de carte bancaire masqué, date d’expiration et CVV compris (décision 270, choix du mainteneur) | P2-1006 | à faire |
 | P2-1008 | code | BIC masqué (décision 270, choix du mainteneur) | P2-1007 | à faire |
 | P2-1009 | code | Prénom seul de la table INSEE, hors début de phrase, sans les mois, les jours ni les fêtes (décision 270) | P2-993 | à faire |
 | P2-1010 | mesure | « J. Nom » en cellule de planning ou en liste : combien partent en clair, sur un corpus à l’aveugle (décision 270) | P2-995 | fusionnée |
-| P2-1011 | code | Tableau dont les lignes finissent et commencent par un chiffre (`Chambre;Nom;GIR`) : entièrement en clair dès deux lignes, sans refus (décision 271) | P2-984 | à faire |
-| P2-1012 | code | Adresses IP sans libellé et IPv6, coordonnées GPS (décision 271) | — | à faire |
+| P2-1011 | code | Tableau dont les lignes finissent et commencent par un chiffre (`Chambre;Nom;GIR`) : entièrement en clair dès deux lignes, sans refus (décision 271) | P2-984 | fusionnée |
+| P2-1012 | code | Adresses IP sans libellé et IPv6, coordonnées GPS (décision 271) | — | fusionnée |
 | P2-1013 | code | Identifiant de client, de salarié ou d’utilisateur derrière son libellé, lettres comprises (« ID client : G4198U798 », « matricule EMP212968 ») (décision 271) | P2-1001 | à faire |
 | P2-1014 | code | Jetons et clés d’accès sans préfixe connu, derrière un libellé ou dans un champ (décision 271) | P2-1006 | à faire |
 | P2-1015 | code | Compte bancaire étranger ou numéro de routage derrière son libellé (« BBAN », « numéro de compte », « routage », « account ») (décision 271) | P2-1008 | à faire |
@@ -1096,6 +1096,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-1027 | code | Prénom inconnu suivi d’une initiale, ou nom derrière « représenté(e) par » (« Je soussigné, Charlie T. Ward ») (décision 273) | P2-999 | à faire |
 | P2-1028 | code | Capitales : « À. » suivi d’un mot fait prendre ce mot pour un nom, repris dans tout le texte (décision 273) | P2-998 | à faire |
 | P2-1029 | code | Mot ordinaire pris pour un patronyme derrière une initiale (« Claire L. Tél : … », planning, soins, fonction) (sonde sur #1553) (décision 273) | P2-999 | PR ouverte |
+| P2-1030 | code | Nombres pris pour une adresse IP ou des coordonnées : versions annoncées, taux, dosages, `a1::b2` (sonde sur #1561) (décision 274) | P2-1012 | à faire |
+| P2-1031 | code | Complément d’adresse sur sa propre ligne : « 7 impasse des Charmilles⏎Bâtiment C⏎70160 Port-sur-Saône » (décision 274) | P2-1004 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6494,3 +6496,19 @@ Agent F. Code au commit 4baf9e3d. Les 5 tests qui affirment « jamais un prénom
 ### P2-1029 (décision 273)
 
 Agent B, EN PREMIER. Fichiers prévus : `name_detector.dart` et un test. Rapport de la sonde dans #1553 : aucune régression, mais « Tél », des mots de planning, de soins et de fonction sont pris derrière « Prénom I. », puis repris dans tout le dossier. Écarter les étiquettes et les mots de temps, de soin et de fonction déjà listés dans le paquet ; un mot pris derrière une initiale sans autre indice n’est pas appris par le dossier. **Fini quand** : chaque famille de témoins de la sonde à 10 % au plus ; « Tél » jamais masqué ; les 16 formes de P2-999 toujours à 0 / 200 en clair ; indicateur avant et après ; 0 lettre de vrai nom démasquée, texte seul et dossiers.
+
+### P2-1030 (décision 274)
+
+Agent A, EN PREMIER. Fichiers prévus : `identifiant_detector.dart`, son test, `LIMITES.md`. « Dosages : 2.5000, 5.0000 », « Taux 1.0856, 1.2745 » ne sont pas des coordonnées : sans libellé (GPS, coordonnées, latitude, position, lieu, carte), exiger au moins cinq décimales aux deux nombres et une latitude et une longitude plausibles, jamais suivies d’une unité. « La version du logiciel est 4.19.0.27 », `version=…`, « Version : « … » », « Chrome », « rubrique », « critère », « exigence » devant : lisible. IPv6 abrégée : au moins trois groupes, ou le mot « IP » devant. **Fini quand** : chaque famille de la sonde à 10 % au plus, celles de la fiche à 5 % ; les formes de P2-1012 toujours à 0 / 200 en clair (coordonnées sans libellé à moins de cinq décimales exceptées, et dites). L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1031 (décision 274)
+
+Agent C. Fichiers prévus : `adresse_detector.dart`, `adresse_multiligne_test.dart` (le « cas 6 » change), `LIMITES.md` (la limite « complément intercalé »), un test. Forme courante d’un courrier. La ligne du complément est seule entre deux morceaux d’adresse déjà masqués. **Fini quand** : 0 / 200 en clair par mot ; une ligne « Bâtiment C : chauffage en panne » entre deux adresses reste lisible. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1002, reprise (décision 274)
+
+Agent C, EN PREMIER, sur la branche de #1557, `main` intégrée. La correction est bonne, mais elle fait oublier un nom : « Mme Dupré.martin@exemple.fr » puis « Vu Dupré lundi. » dans la pièce suivante laisse « Dupré » en clair, alors que `main` l'apprenait (172 pièces sur 12 000 au composeur du pilote, graine 274). Garder l'adresse entière masquée ET tout patronyme que l'ancienne lecture apprenait, comme pour P2-976 : réunion des deux lectures. **Fini quand** : 0 pièce démasquée sur 12 000 dossiers qui contiennent « civilité ou prénom + partie locale accentuée » ; les mesures de #1557 tenues.
+
+### P2-1005, reprise (décision 274)
+
+Agent C. Option B de #1558 : tout indicatif réel, un pays déjà listé gardant sa longueur. Les deux tests « États-Unis » changent (`telephone_etranger_test.dart`, `heuristics/telephone_detector_test.dart`), ainsi que la phrase de `LIMITES.md` sur les pays non couverts. « Référence 0045 821345678 » doit rester lisible. **Fini quand** : critères de la fiche, garde et comparaisons rejouées.
