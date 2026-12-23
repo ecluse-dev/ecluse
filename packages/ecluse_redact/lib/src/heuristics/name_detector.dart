@@ -4268,7 +4268,7 @@ final class NameDetector implements EntityDetector {
     } else if (!_salutations.contains(word)) {
       return false;
     }
-    var i = _avantBlancs(text, start);
+    final i = _avantBlancs(text, start);
     if (_enTete(text, i)) return true;
     if (text[i] != ',') return false;
     final fin = _avantBlancs(text, i) + 1;
