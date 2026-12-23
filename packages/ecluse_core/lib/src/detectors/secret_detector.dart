@@ -187,6 +187,19 @@ final class SecretDetector implements Detector {
   static final RegExp _digitGroup =
       RegExp('$_blank\\d{1,4}(?![\\p{L}\\p{N}])', unicode: true);
 
+  /// Chiffres dictés (« six neuf six zéro ») : un code lu à voix haute se
+  /// masque en entier, pas son seul premier mot.
+  static const String _numberWord =
+      r'(?:z[ée]ro|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze'
+      r'|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante'
+      r'|cinquante|soixante|cents?)(?:-(?:et-)?[a-zé]+)*(?![\p{L}\p{N}-])';
+
+  static final RegExp _spelledNumber =
+      RegExp(_numberWord, caseSensitive: false, unicode: true);
+
+  static final RegExp _spelledGroup =
+      RegExp('$_blank+$_numberWord', caseSensitive: false, unicode: true);
+
   static final RegExp _unit = RegExp(
     '$_blank+(?:caract[èe]res?|chiffres?|lettres?|essais?|tentatives?|fois'
     '|jours?|mois|ans?|heures?|minutes?|secondes?|m[èe]tres?)(?![\\p{L}])',
@@ -300,6 +313,13 @@ final class SecretDetector implements Detector {
             end = group.end;
             group = _digitGroup.matchAsPrefix(raw, end);
           }
+        }
+      }
+      if (quoted == null && _spelledNumber.matchAsPrefix(raw, start) != null) {
+        var group = _spelledGroup.matchAsPrefix(raw, end);
+        while (group != null) {
+          end = group.end;
+          group = _spelledGroup.matchAsPrefix(raw, end);
         }
       }
       // « 45 21 » compte quatre chiffres : la longueur se lit après les groupes.

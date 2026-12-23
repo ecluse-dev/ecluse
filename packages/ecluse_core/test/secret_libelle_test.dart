@@ -132,6 +132,11 @@ void main() {
       expect((await detect('Digicode : 45 21 77')).single.value, '45 21 77');
     });
 
+    test('code dicté en lettres : masqué en entier', () async {
+      final code = ['six', 'neuf', 'six', 'zéro', 'trois'].join(' ');
+      expect((await detect('Digicode : $code.')).single.value, code);
+    });
+
     test('restent lisibles', () async {
       for (final texte in [
         'Mot de passe oublié',
