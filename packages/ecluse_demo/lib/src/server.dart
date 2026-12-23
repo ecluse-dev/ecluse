@@ -1018,6 +1018,7 @@ Object? _encodeRisque(RiskReport? r, {EcluseReference? expliqueAvec}) {
       for (final m in r.pathologies) {'texte': m.text, 'categorie': m.categorie}
     ],
     'suggestions': r.suggestions.length + r.suggestionsPathologie.length,
+    'suggestionsPathologie': r.suggestionsPathologie.length,
     if (expliqueAvec != null) 'explication': _explication(r, expliqueAvec),
   };
 }
@@ -1026,7 +1027,13 @@ Object? _encodeRisque(RiskReport? r, {EcluseReference? expliqueAvec}) {
 /// permet pas de refaire le calcul : la page le dit, le résultat reste servi.
 String _explication(RiskReport r, EcluseReference reference) {
   try {
-    return r.expliquer(reference);
+    final recit = r.expliquer(reference);
+    if (r.suggestionsPathologie.isEmpty) return recit;
+    // Le récit ne traite que des indices chiffrés ; le panneau compte aussi
+    // les généralisations de pathologie. Sans cette précision, « Rien à
+    // généraliser » le contredisait (P2-931).
+    return recit.replaceFirst('Rien à généraliser (',
+        'Rien à généraliser parmi les indices chiffrés (');
   } on StateError {
     return 'Explication indisponible : le calcul n\'a pas pu être refait.';
   }

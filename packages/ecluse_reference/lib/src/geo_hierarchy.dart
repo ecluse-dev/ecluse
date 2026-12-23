@@ -160,11 +160,36 @@ class GeoHierarchy {
   }
 
   /// Recherche par nom brut (non normalisé). Candidats homonymes possibles.
+  ///
+  /// La **graphie exacte**, accents compris, l'emporte (P2-930) : « Lure »
+  /// n'est pas « Luré », et calculer l'une sur l'autre affiche le risque d'une
+  /// autre population. Sans graphie exacte, tous les candidats sans accents
+  /// sont rendus, et l'appelant retient le cas prudent.
+  ///
+  /// Un nom écrit tout en capitales et sans accent n'est pas tenu pour exact :
+  /// les accents des capitales sont souvent omis (« LURE » peut être « Luré »).
   List<Commune> communesByName(String rawName) {
     _checkLoaded();
-    final codes = _byNorm![normName(rawName)] ?? const [];
-    return codes.map((code) => _byCode![code]!).toList();
+    final norm = normName(rawName);
+    final codes = _byNorm![norm] ?? const [];
+    final candidats = codes.map((code) => _byCode![code]!).toList();
+    final graphie = _graphie(rawName);
+    if (rawName == rawName.toUpperCase() && graphie == norm) return candidats;
+    final exacts = [
+      for (final c in candidats)
+        if (_graphie(c.libelle) == graphie) c,
+    ];
+    return exacts.isEmpty ? candidats : exacts;
   }
+
+  /// Comme [normName], mais les accents et les ligatures sont gardés.
+  static String _graphie(String s) => s
+      .toUpperCase()
+      .split(_separateurs)
+      .where((mot) => mot.isNotEmpty)
+      .join(' ');
+
+  static final RegExp _separateurs = RegExp(r"[\s'’./-]+");
 
   int? population(String communeCode) {
     _checkLoaded();
