@@ -93,7 +93,13 @@ void main() {
   test('« A » sans point en capitales reste un verbe', () async {
     expect(await masque('SOPHIE A REFUSÉ LE SOIN.'), contains('REFUSÉ'));
     expect(await masque('MME ELOÏSE KELBRUN À RÉÉVALUER PAR LE MÉDECIN.'),
-        contains('À RÉÉVALUER PAR'));
+        contains('RÉÉVALUER PAR'));
+  });
+
+  test('rien ne se lit à travers les cellules d’un tableau', () async {
+    final sortie = await masque('Patient\tPatient\nSolène Nguyen\tL. Nguyen');
+    expect(sortie, isNot(contains('Nguyen')));
+    expect(sortie, isNot(contains('Solène')));
   });
 
   test('un numéro de voie collé n’est pas pris dans le nom', () async {

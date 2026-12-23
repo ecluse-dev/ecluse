@@ -1928,8 +1928,12 @@ final class NameDetector implements EntityDetector {
   /// Une à trois initiales, avec ou sans point : « B. », « B », « J. B. ».
   static final RegExp _chaineDInitiales = RegExp(
     '(?<![\\wÀ-ÿ\'’.-])(?:[A-ZÀ-Þ](?:\\.(?:-?[A-ZÀ-Þ]\\.)*|(?![\\wÀ-ÿ\'’-]))'
-    '$_h*){1,3}',
+    '$_espace*){1,3}',
   );
+
+  /// Blanc sans la tabulation : une initiale et son nom tiennent dans une même
+  /// cellule de tableau.
+  static const String _espace = r'[ \u00A0\u202F]';
 
   /// Mot (particules comprises) qui peut suivre une initiale : des lettres
   /// seulement, jamais un chiffre (un numéro de voie collé resterait à
@@ -1941,7 +1945,7 @@ final class NameDetector implements EntityDetector {
   );
 
   static final RegExp _motFinal = RegExp(
-    '([A-Za-zÀ-ÖØ-öø-ÿĀ-ſḀ-ỿ\'’-]+\\.?)$_h+\$',
+    '([A-Za-zÀ-ÖØ-öø-ÿĀ-ſḀ-ỿ\'’-]+\\.?)$_espace+\$',
   );
 
   /// Mots qui suivent souvent une initiale de fin de phrase ou de section.
@@ -2067,6 +2071,7 @@ final class NameDetector implements EntityDetector {
               e.start <= debutAvant &&
               debutAvant < e.end &&
               _civility.matchAsPrefix(text, e.start) != null);
+      if (chaine.group(0)!.contains('\t')) continue;
       var curseur = chaine.end;
       final ajoutesAvant = ajouts.length;
       // Une initiale à point peut finir une phrase.
