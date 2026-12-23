@@ -844,12 +844,21 @@ final class PrenomInseeDetector implements EntityDetector {
     if (formes.isEmpty) return const [];
     final sortie = <DetectedEntity>[];
     var couvert = 0;
+    Set<int>? masques;
     for (final m in _segment.allMatches(text)) {
       for (final forme in parSegment[m[0]] ?? const <String>[]) {
         final fin = m.start + forme.length;
         if (m.start < couvert ||
             !text.startsWith(forme, m.start) ||
             _lettreOuChiffre.matchAsPrefix(text, fin) != null) {
+          continue;
+        }
+        // Déjà masqué en entier par `NameDetector` (« M. Jean Le Goff ») :
+        // une mention plus courte par-dessus découperait son empan.
+        final dejaLus = masques ??= _masquesParNom(text);
+        if (Iterable<int>.generate(forme.length, (i) => m.start + i)
+            .every(dejaLus.contains)) {
+          couvert = fin;
           continue;
         }
         final lue = formes[forme]!;
