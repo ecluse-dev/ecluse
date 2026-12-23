@@ -6,6 +6,7 @@ de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main e
 
 ## AGENT A
 LOT : P2-979, P2-980
+NOTE DU PILOTE (décision 264) : P2-979 couvre aussi la décision 264, point 5.
 NOTE DU PILOTE (décision 263) : P2-965 est fusionnée, très utile : elle a montré des noms oubliés. `compare_aleatoire.sh --dossiers` est obligatoire pour toute PR de détection.
 NOTE DU PILOTE (décision 262) : P2-963 est fusionnée. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 261) : P2-952 est fusionnée. Tout nom masqué doit aussi être contrôlé en dossier de deux pièces (décision 261, point 2).
@@ -29,7 +30,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-976, P2-970, P2-973
+LOT : P2-976, P2-973
+NOTE DU PILOTE (décision 264) : P2-970 est fusionnée. P2-976 EN PREMIER.
 NOTE DU PILOTE (décision 263) : P2-964 est fusionnée. P2-976 EN PREMIER. `compare_aleatoire.sh --dossiers` est obligatoire pour toute PR de détection.
 NOTE DU PILOTE (décision 262) : P2-973 ajoutée. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 261) : P2-954 à P2-957 sont fusionnées. P2-964 EN PREMIER : une régression de P2-900. Tout nom masqué doit aussi être contrôlé en dossier de deux pièces (décision 261, point 2).
@@ -88,7 +90,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-953, P2-971, P2-972
+LOT : P2-971, P2-972
+NOTE DU PILOTE (décision 264) : P2-953 est fusionnée : P2-971 est débloquée.
 NOTE DU PILOTE (décision 263) : rien de changé. `compare_aleatoire.sh --dossiers` est obligatoire pour toute PR de détection.
 NOTE DU PILOTE (décision 262) : P2-962 est fusionnée ; tes trois fiches sont P2-971, P2-972 et P2-973 (agent B). Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 261) : P2-935 et P2-946 sont fusionnées. Tout nom masqué doit aussi être contrôlé en dossier de deux pièces (décision 261, point 2).
@@ -117,6 +120,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT E
 LOT : P2-978, P2-959, P2-960, P2-975, P2-969
+NOTE DU PILOTE (décision 264) : REPRISE de #1507 (P2-959) sur sa branche, après P2-978 : lis « P2-959, reprise » en bas de QUEUE.md.
 NOTE DU PILOTE (décision 263) : P2-967 est fusionnée. P2-978 EN PREMIER. `compare_aleatoire.sh --dossiers` est obligatoire pour toute PR de détection.
 NOTE DU PILOTE (décision 262) : P2-966 est fusionnée ; le sas suit avec P2-975. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 261) : P2-939 et P2-958 sont fusionnées. P2-966 EN PREMIER : elle se voit en démo. Tout nom masqué doit aussi être contrôlé en dossier de deux pièces (décision 261, point 2).
@@ -142,7 +146,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-961
+LOT : P2-981, P2-982
+NOTE DU PILOTE (décision 264) : P2-961 est reportée, ton arrêt était le bon ; le corpus est fusionné. P2-981 EN PREMIER.
 NOTE DU PILOTE (décision 263) : P2-950 est fusionnée : P2-961 est débloquée. `compare_aleatoire.sh --dossiers` est obligatoire pour toute PR de détection.
 NOTE DU PILOTE (décision 260) : P2-937, P2-944, P2-942 et P2-951 sont fusionnées : P2-950 est débloquée.
 NOTE DU PILOTE (décision 257) : tes propositions deviennent P2-944, P2-950 et P2-951. Le plafond de PR ouvertes est de 16.

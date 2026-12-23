@@ -65,6 +65,28 @@ class CorpusTypeArticleTest(unittest.TestCase):
         r = g.detailler(docs, spans)[docs[0]["casse"]]
         self.assertEqual((r["nom"], r["type_seul"], r["car"]), (1, 0, 3))
 
+    def test_corpus_positif_quarante_noms_par_type_et_par_casse(self):
+        docs = g.positifs(42)
+        self.assertEqual(len(set(g.NOMS_POSITIFS)), 40)
+        self.assertEqual(len(docs), 3 * 40 * 3)
+        for d in docs:
+            a, b = d["zone"]
+            article, nom = d["text"][a:b].split(" ", 1)
+            self.assertIn(f"{article} {nom}".lower(), g.NOMS_POSITIFS)
+            self.assertEqual(nom[0].isupper(), d["casse"] != "minuscule")
+            self.assertEqual(d["text"].isupper(), d["casse"] == "capitales")
+
+    def test_mesure_positive_entier_partie_clair(self):
+        docs = g.positifs(42)
+        spans = [{"id": d["id"], "defaut": []} for d in docs]
+        (a, b), cle = docs[0]["zone"], (docs[0]["type"], docs[0]["casse"])
+        spans[0]["defaut"] = [["x", a, b]]
+        spans_partie = [["x", a, a + 1]]
+        self.assertEqual(g.mesurer_positifs(docs, spans)[cle]["entier"], 1)
+        spans[0]["defaut"] = spans_partie
+        r = g.mesurer_positifs(docs, spans)[cle]
+        self.assertEqual((r["entier"], r["partie"], r["clair"]), (0, 1, 39))
+
 
 if __name__ == "__main__":
     unittest.main()
