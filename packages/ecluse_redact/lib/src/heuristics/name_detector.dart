@@ -224,10 +224,28 @@ final class NameDetector implements EntityDetector {
   /// elles, « Dr A. Faure » masquait l'initiale et laissait « Faure ».
   static const String _initiales = '[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)*$_h+';
 
+  /// Mots qui suivent « Prof » sans nommer personne (P2-900) : qualités,
+  /// fonctions et matières d'enseignement.
+  static const String _apresProf =
+      'Principale?|Titulaire|Rempla[cç]ante?|R[ée]f[ée]rente?|Certifi[ée]e?|'
+      'Associ[ée]e?|Adjointe?|Stagiaire|Coordonnat(?:eur|rice)|Sp[ée]cialis[ée]e?|'
+      '[ÉE]m[ée]rite|Documentaliste|Sport|EPS|SVT|Anglais|Fran[cç]ais|Espagnol|'
+      'Allemand|Math[ée]matiques|Maths|Physique|Histoire|Musique|Philosophie|'
+      'Technologie|Lettres';
+
+  /// Autre titre juste derrière « Prof. » : la règle de ce titre s'applique, il
+  /// n'est jamais lu comme le nom.
+  static const String _titresApresProf =
+      '(?:Dre?|Pr|M|Mme|Mlle)\\.|Docteure?|Monsieur|Madame';
+
   static final RegExp _civility = RegExp(
     r'\b(?:M\.|Mrs\.?|Mr\.?|Ms\.?|Mme\.?|Mlle\.?|Mademoiselle|Monsieur|Madame|Mgr|'
     r'[Aa]bbé|Dre\.?|Dr\.?|Docteure|Docteur|Pr\.?|Professeure|Professeur|Maître|'
     r'Maitre|Me|'
+    // P2-900 : « Prof. » (point facultatif). Devant un mot d'usage du métier
+    // (« Prof. Principal », « Prof de Sport »), ce n'est pas une civilité.
+    '(?:Prof|PROF)(?!\\.?$_h+(?:(?:de$_h+|d[\'’])?(?:$_apresProf)|'
+    '$_titresApresProf)(?![\\wÀ-ÿ]))\\.?|'
     // P2-69 : formes abrégées et en majuscules, minuscules du dialogue.
     r'Mdme\.?|Melle\.?|MME|MLLE|MR|MONSIEUR|MADAME|MADEMOISELLE|DOCTEUR|PROFESSEUR|'
     r'[mM]onsieur|[mM]adame|[mM]ademoiselle|docteur|docteure|doctoresse|'
@@ -395,6 +413,52 @@ final class NameDetector implements EntityDetector {
     '(?!(?:Pr[ée]noms?|PR[ÉE]NOMS?|Nom|NOM)\\b)'
     '($_unite(?:$_h+(?!(?:Pr[ée]noms?|PR[ÉE]NOMS?)\\b)$_unite)?)',
   );
+
+  /// Mot qui annonce une personne devant une initiale (P2-900) : « transmis à
+  /// J. Marchetti », « avec A. Marchetti ». Sans lui, rien n'est lu : « A.
+  /// Bilan » en tête de ligne, « salle B. Prévoir », « hépatite B. Contrôle »
+  /// restent intacts.
+  static final RegExp _initialeIntroduite = RegExp(
+    '(?<![\\wÀ-ÿ\'’-])(?:[àÀ]|[Aa]vec|[Pp]ar|[Cc]hez|[Pp]our|[Dd]e|[Vv]u|[Rr]eçue?|'
+    '[Rr]encontrée?|[Cc]ontacter|[Aa]ppeler|[Pp]révenir|[Ii]nformer)'
+    '$_h+$_initiale($_unite)(?![\\wÀ-ÿ])',
+  );
+
+  /// « … et A. Durand » ou « …, A. Durand » derrière un nom ainsi reconnu.
+  static final RegExp _initialeSuivante = RegExp(
+    '(?:$_h*,$_h*|$_h+(?:et|ou)$_h+)$_initiale($_unite)(?![\\wÀ-ÿ])',
+  );
+
+  /// Une initiale de prénom : « J. », « M.-L. ».
+  static const String _initiale = '[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)*$_h*';
+
+  /// Mots courants qu'on lit derrière une lettre suivie d'un point sans qu'ils
+  /// nomment personne (fin de phrase sur une lettre, section numérotée). Sans
+  /// accent, en minuscules.
+  static const Set<String> _apresInitialeNonNoms = {
+    'bilan', 'traitement', 'surveillance', 'conclusion', 'introduction', //
+    'alimentation', 'suivi', 'haute', 'basse', 'prevoir', 'controle', //
+    'resultat', 'resultats', 'patient', 'patiente', 'resident', 'residente', //
+    'reprise', 'retour', 'visite', 'transfusion', 'code', 'liste', 'puis', //
+    'attendu', 'repos', 'soins', 'sortie', 'entree', 'rappel', 'merci', //
+  };
+
+  /// Terminaisons de noms communs (« Amélioration », « Pansement »).
+  static final RegExp _finDeNomCommun =
+      RegExp(r'(?:tion|sion|ment|ance|ence)$');
+
+  /// [mot], lu derrière une initiale, peut-il être un patronyme ?
+  static bool _patronymeApresInitiale(String mot) {
+    final cle = _foldAccents(mot.toLowerCase());
+    return mot.length >= 3 &&
+        _estNomDePersonne(mot) &&
+        !_apresInitialeNonNoms.contains(cle) &&
+        !_finDeNomCommun.hasMatch(cle) &&
+        !_estMotDeRole(mot) &&
+        !estMotNeutre(mot.toLowerCase()) &&
+        !_motsDeContexteNonNoms.contains(mot.toLowerCase()) &&
+        !RegExp('^(?:$_debutsDePhrase)\$').hasMatch(mot);
+  }
 
   /// « Nom : » ou « Patronyme : » **seul sur sa ligne**, sans « Prénom » voisin
   /// (P2-899, décision 247) : la forme la plus ordinaire d'un formulaire
@@ -1088,7 +1152,7 @@ final class NameDetector implements EntityDetector {
   static final RegExp _civiliteDevantStatut = RegExp(
     r'(?<![\wÀ-ÿ])(?:M\.|Mrs\.?|Mr\.?|Ms\.?|Mme\.?|Mlle\.?|Mademoiselle|'
     r'Monsieur|Madame|Dre\.?|Dr\.?|Docteure|Docteur|Pr\.?|Professeure|'
-    r'Professeur|Maître|Maitre|Me|Mdme\.?|Melle\.?|MME|MLLE|MR|MONSIEUR|'
+    r'Professeur|Prof\.?|PROF\.?|Maître|Maitre|Me|Mdme\.?|Melle\.?|MME|MLLE|MR|MONSIEUR|'
     r'MADAME|MADEMOISELLE|DOCTEUR|PROFESSEUR|'
     r'[Ff]amille|[EeÉé]poux|[Cc]onsorts|[SsŒœ]œur|[Ss]oeur|[Ff]rère|Père)'
     '$_h+'
@@ -1488,7 +1552,7 @@ final class NameDetector implements EntityDetector {
     'M.', 'Mrs', 'Mrs.', 'Mr', 'Mr.', 'Ms', 'Ms.', 'Mme', 'Mme.', 'Mlle', //
     'Mlle.', 'Mademoiselle', 'Monsieur', 'Madame', 'Mdme', 'Mdme.', 'Melle', //
     'Melle.', 'MME', 'MLLE', 'MR', 'MONSIEUR', 'MADAME', 'MADEMOISELLE', //
-    'monsieur', 'madame', 'mademoiselle', //
+    'monsieur', 'madame', 'mademoiselle', 'Mrne', //
   };
 
   /// Titres professionnels, laissés en clair (P2-343). Ils ne figurent plus
@@ -1498,7 +1562,7 @@ final class NameDetector implements EntityDetector {
     'Dr', 'Dr.', 'Dre', 'Dre.', 'Docteur', 'Docteure', 'Pr', 'Pr.', //
     'Professeur', 'Professeure', 'Me', 'Maître', 'Maitre', 'DOCTEUR', //
     'PROFESSEUR', 'docteur', 'docteure', 'doctoresse', 'professeur', //
-    'professeure', //
+    'professeure', 'Prof', 'Prof.', 'PROF', 'PROF.', //
   };
 
   /// [civilite] (avec ou sans blanc final) est-elle une civilité de genre,
@@ -1711,6 +1775,64 @@ final class NameDetector implements EntityDetector {
   /// un empan qui le recouvre. Le coût reste linéaire : voir [_sigleTouchePar].
   @override
   List<DetectedEntity> detect(String text) {
+    final lus = _detectTelQuel(text);
+    if (!_mmeMalLu.hasMatch(text)) return lus;
+    // P2-916 : seconde lecture où « Mrne » vaut « Mme » (même longueur, donc
+    // mêmes positions). Elle n'**ajoute** que de la couverture : traiter
+    // « Mrne » comme une civilité dans la seule première lecture déplaçait les
+    // bornes des noms voisins et en découvrait.
+    return _unit(text, lus, _detectTelQuel(text.replaceAll(_mmeMalLu, 'Mme ')));
+  }
+
+  static final RegExp _mmeMalLu = RegExp(r'(?<![\wÀ-ÿ])Mrne(?![\wÀ-ÿ])');
+
+  /// Réunion de deux lectures de [text] : les empans de [ajouts] que [lus] ne
+  /// couvre pas entièrement s'ajoutent, fondus avec ceux qu'ils touchent. Aucun
+  /// caractère couvert par [lus] ne redevient visible.
+  static List<DetectedEntity> _unit(
+      String text, List<DetectedEntity> lus, List<DetectedEntity> ajouts) {
+    // Une seule passe sur les empans triés, groupés quand ils se chevauchent.
+    final tous = [
+      for (final e in lus) (entite: e, ajout: false),
+      for (final e in ajouts) (entite: e, ajout: true),
+    ]..sort((x, y) => x.entite.start - y.entite.start);
+    final resultat = <DetectedEntity>[];
+    for (var i = 0; i < tous.length;) {
+      final debut = tous[i].entite.start;
+      var fin = tous[i].entite.end;
+      var j = i + 1;
+      for (; j < tous.length && tous[j].entite.start < fin; j++) {
+        if (tous[j].entite.end > fin) fin = tous[j].entite.end;
+      }
+      final groupe = tous.sublist(i, j);
+      i = j;
+      final anciens = [
+        for (final g in groupe)
+          if (!g.ajout) g.entite
+      ];
+      final couvert = groupe.every((g) =>
+          !g.ajout ||
+          anciens
+              .any((e) => e.start <= g.entite.start && e.end >= g.entite.end));
+      if (couvert) {
+        resultat.addAll(anciens);
+        continue;
+      }
+      final modele = groupe.firstWhere((g) => g.ajout).entite;
+      resultat.add(DetectedEntity(
+        type: modele.type,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: modele.confidence,
+        tier: modele.tier,
+        provenance: modele.provenance,
+      ));
+    }
+    return resultat;
+  }
+
+  List<DetectedEntity> _detectTelQuel(String text) {
     final base = _detectSansTete(text);
     final avecTete = _ajouteNomsEnTete(text, base);
     final apresIntroducteur = regleIntroducteurActive
@@ -3085,6 +3207,49 @@ final class NameDetector implements EntityDetector {
         claimed.add(start, end);
         contexteEtablis.add(dernier);
       }
+    }
+
+    // « transmis à J. Marchetti » (P2-900). Comme pour la deuxième passe,
+    // seul le patronyme est masqué : l'initiale reste, telle une civilité.
+    // Placée après toutes les premières passes : elle ne fait qu'ajouter, et
+    // ne réserve jamais un prénom que la règle prénom + nom aurait lu avec son
+    // patronyme (« de M. Claude Petit »).
+    // La liste se lit aussi derrière un nom à civilité (« avec M. Robert,
+    // D. Marchetti »).
+    bool ajouteApresInitiale(Match m) {
+      final name = m.group(1)!;
+      final debut = m.end - name.length;
+      if (!_patronymeApresInitiale(name) || claimed.overlaps(debut, m.end)) {
+        return false;
+      }
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: debut,
+          end: m.end,
+          value: name,
+          confidence: 0.6,
+        ),
+      );
+      surnameSources.add(name);
+      claimed.add(debut, m.end);
+      // Le patronyme seul est rattrapé ensuite, comme derrière une tournure.
+      contexteEtablis.add(name.toLowerCase());
+      return true;
+    }
+
+    void ajouteListeDInitiales(int fin) {
+      var m = _initialeSuivante.matchAsPrefix(text, fin);
+      while (m != null && ajouteApresInitiale(m)) {
+        m = _initialeSuivante.matchAsPrefix(text, m.end);
+      }
+    }
+
+    for (final fin in [for (final e in results) e.end]) {
+      ajouteListeDInitiales(fin);
+    }
+    for (final match in _initialeIntroduite.allMatches(text)) {
+      if (ajouteApresInitiale(match)) ajouteListeDInitiales(match.end);
     }
 
     // --- Deuxième passe : rattrapage des mentions partielles via un

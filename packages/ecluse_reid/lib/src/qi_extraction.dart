@@ -756,24 +756,41 @@ bool _nomDePersonne(String avant) {
 }
 
 List<QiSpan> _lieuSpans(EcluseReference ref, String text) {
-  final mots = RegExp(r"[A-ZÀ-Ý][\wÀ-ÿ'-]*").allMatches(text).toList();
-  final seulementEspaces = RegExp('^[  ]+\$');
+  // « œ » et « æ » font partie du mot (« Vandœuvre-lès-Nancy » était lu
+  // « Nancy »).
+  final mots = RegExp(r"[A-ZÀ-ÝŒÆ][\wÀ-ÿœŒæÆ'-]*").allMatches(text).toList();
+  // Entre deux mots à majuscule d'un même nom : des blancs, au plus un tiret
+  // isolé ou une parenthèse ouvrante, et les particules en minuscules
+  // (« Argences en Aubrac », « Sarroux - Saint Julien »). Sans elles, seul un
+  // mot du nom était lu, donc une autre commune (P2-930). La suite entière
+  // doit ensuite nommer une commune.
+  final liaison = RegExp(
+    r'^[ \u00A0\u202F]+(?:-[ \u00A0\u202F]+|\()?'
+    r'(?:\p{Ll}+(?:[ \u00A0\u202F]+|[\x27’]))*$',
+    unicode: true,
+  );
   final candidats = <QiSpan>[];
   for (var i = 0; i < mots.length; i++) {
     for (var longueur = 1;
-        longueur <= 3 && i + longueur <= mots.length;
+        longueur <= 5 && i + longueur <= mots.length;
         longueur++) {
       var contigus = true;
       for (var k = 0; k < longueur - 1; k++) {
         final entre = text.substring(mots[i + k].end, mots[i + k + 1].start);
-        if (!seulementEspaces.hasMatch(entre)) {
+        if (!liaison.hasMatch(entre)) {
           contigus = false;
           break;
         }
       }
       if (!contigus) break;
       final start = mots[i].start;
-      final end = mots[i + longueur - 1].end;
+      var end = mots[i + longueur - 1].end;
+      // « Château-Chinon (Campagne) » : la parenthèse fermante est du nom.
+      if (end < text.length &&
+          text[end] == ')' &&
+          text.substring(start, end).contains('(')) {
+        end++;
+      }
       final nom = text.substring(start, end);
       final communes = ref.geo.communesByName(nom);
       if (communes.isEmpty) continue;

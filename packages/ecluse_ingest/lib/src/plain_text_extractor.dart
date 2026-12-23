@@ -62,7 +62,8 @@ IngestResult ingestPlainText(List<int> bytes, IngestFormat format) {
   return IngestedText(
     text: text,
     format: format,
-    warnings: text.isEmpty ? const ['empty'] : const [],
+    // Fait de blancs seuls : « vide » aussi, comme `.docx` et `.odt` (P2-867).
+    warnings: text.trim().isEmpty ? const ['empty'] : const [],
   );
 }
 

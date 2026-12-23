@@ -192,10 +192,11 @@ def _hub():
 
 
 def fichiers_utiles(noms):
-    """Racine du dépôt du modèle : ni variantes (`onnx/`, `original/`), ni
-    documentation."""
-    return sorted(n for n in noms if "/" not in n
-                  and n not in (".gitattributes", "README.md"))
+    """Racine du dépôt du modèle, plus la configuration de l'encodeur que lit
+    gliner2 : ni variantes (`onnx/`, `original/`), ni documentation."""
+    return sorted(n for n in noms
+                  if n == "encoder_config/config.json" or "/" not in n
+                  and n != ".gitattributes" and not n.endswith((".md", ".png")))
 
 
 def relever(manifeste, nom, chemin=MANIFESTE, hub=None):
