@@ -934,7 +934,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-864 | doc | Aligner `ROADMAP.md` (puces 4, 15 et 19) sur `agent/specs/P2-836.md` § 2 et `agent/specs/P2-854.md`, et `LIMITES.md` (règle « date + âge ») sur `agent/specs/P2-853.md` § 7 (décision 239) | P2-862 | fusionnée |
 | P2-865 | code | Tableur sans valeur lue : texte vide et avertissement `empty`, au lieu d'envoyer « Feuille 1 » alors que la page dit « rien ne sera envoyé » (fiche 1 de `agent/specs/P2-848.md` § 5) (décision 239) | — | fusionnée |
 | P2-866 | code | Image dans un `.docx` ou un `.odt` : signalée par un avertissement, dans l'ingestion et dans la démo (fiche 2 de `agent/specs/P2-848.md` § 5) (décision 239) | P2-865 | fusionnée |
-| P2-867 | code | `.txt` et `.md` faits de blancs : avertissement `empty`, comme `.docx` et `.odt` (fiche 3 de `agent/specs/P2-848.md` § 5) (décision 239) | P2-866 | à faire |
+| P2-867 | code | `.txt` et `.md` faits de blancs : avertissement `empty`, comme `.docx` et `.odt` (fiche 3 de `agent/specs/P2-848.md` § 5) (décision 239) | P2-866 | PR ouverte |
 | P2-868 | humain | Télécharger les classeurs d'effectifs par département des kinésithérapeutes et des infirmiers (adresses dans `agent/specs/P2-855.md`) et les joindre à une session, avec leur SHA-256 (décision 239) | — | humain |
 | P2-869 | mesure | Âge en toutes lettres avec l'option « date + âge » : taux en clair par gabarit sur `main` et cause lue dans le détecteur (`agent/specs/P2-853.md` § 9, tâche 2) (décision 239) | — | fusionnée |
 | P2-870 | code | Dossier `example/` exécuté et testé pour `ecluse_ingest` : lire un fichier texte synthétique, traiter le refus (T5 de `agent/specs/P2-833.md`, moitié `ingest`) (décision 240) | — | fusionnée |
