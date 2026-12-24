@@ -82,7 +82,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1051, P2-1005, P2-1050, P2-1052
+LOT : P2-1058, P2-1005, P2-1052
+NOTE DU PILOTE (décision 283) : P2-1051 et P2-1050 sont fusionnées. P2-1058 EN PREMIER : « ID patient » est au cœur du projet. P2-1005 : lis « P2-1005, troisième reprise », la solution y est.
 NOTE DU PILOTE (décision 281) : P2-1016 et P2-1044 sont fusionnées : le plus gros gain de couverture de la semaine. P2-1005 : lis « P2-1005, seconde reprise ».
 NOTE DU PILOTE (décision 278) : P2-1034 et P2-1031 sont fusionnées. P2-1005 : lis « P2-1005, seconde reprise ». P2-1016 : lis « P2-1016, complément ».
 NOTE DU PILOTE (décision 277) : P2-1034 EN PREMIER : dernière régression ouverte. P2-1005 : lis « P2-1005, seconde reprise » en bas de QUEUE.md.
@@ -162,7 +163,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-992, P2-1045, P2-1047, P2-1048
+LOT : P2-1045, P2-1047, P2-1048
+NOTE DU PILOTE (décision 283) : P2-992 est fusionnée, contrôle par grille exemplaire.
 NOTE DU PILOTE (décision 280) : P2-960 et P2-1042 sont fusionnées. Très bon contrôle par grille : continue ainsi.
 NOTE DU PILOTE (décision 279) : P2-1040 et P2-1041 passent à l’agent A. P2-960 : lis « P2-960, reprise ».
 NOTE DU PILOTE (décision 278) : P2-960 est renvoyée : lis « P2-960, reprise » en bas de QUEUE.md. P2-1042 ensuite : « Nora s’est blessée » masque « s’est » dans tout le texte.
