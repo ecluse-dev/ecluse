@@ -788,8 +788,6 @@ final class PrenomInseeDetector implements EntityDetector {
     if (article.isNotEmpty) sortie = _completees(text, sortie, article);
     final particule = _prenomParticuleNom(text).toList();
     if (particule.isNotEmpty) sortie = _completees(text, sortie, particule);
-    final mentions = _mentionsDesNomsALiaison(text);
-    if (mentions.isNotEmpty) sortie = _completees(text, sortie, mentions);
     // En tout dernier : un prénom seul ne complète que ce qui reste en clair.
     final isoles = _prenomsSeuls(text).toList();
     if (isoles.isNotEmpty) sortie = _completees(text, sortie, isoles);
@@ -1027,6 +1025,13 @@ final class PrenomInseeDetector implements EntityDetector {
         _communes.contains(normName(nom).replaceAll('-', ' '));
   }
 
+  /// [_mentionsDesNomsALiaison], pour `Ecluse.redact` : ajoutées au résultat
+  /// final, où elles ne complètent que ce qui reste en clair. Rendues par
+  /// [detect], elles disputaient un empan voisin à la résolution des
+  /// chevauchements.
+  List<DetectedEntity> mentionsALiaison(String text) =>
+      _mentionsDesNomsALiaison(text);
+
   /// Mentions suivantes, dans le même texte, des noms lus avec leur liaison
   /// (P2-960) : après « Tymea LE MALVAUX », « LE MALVAUX », « MALVAUX » et
   /// « Malvaux » partaient en clair (200 / 200). Le patronyme est repris en
@@ -1055,21 +1060,12 @@ final class PrenomInseeDetector implements EntityDetector {
     if (formes.isEmpty) return const [];
     final sortie = <DetectedEntity>[];
     var couvert = 0;
-    Set<int>? masques;
     for (final m in _segment.allMatches(text)) {
       for (final forme in parSegment[m[0]] ?? const <String>[]) {
         final fin = m.start + forme.length;
         if (m.start < couvert ||
             !text.startsWith(forme, m.start) ||
             _lettreOuChiffre.matchAsPrefix(text, fin) != null) {
-          continue;
-        }
-        // Déjà masqué en entier par `NameDetector` (« M. Jean Le Goff ») :
-        // une mention plus courte par-dessus découperait son empan.
-        final dejaLus = masques ??= _masquesParNom(text);
-        if (Iterable<int>.generate(forme.length, (i) => m.start + i)
-            .every(dejaLus.contains)) {
-          couvert = fin;
           continue;
         }
         final lue = formes[forme]!;

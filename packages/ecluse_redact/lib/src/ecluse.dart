@@ -431,6 +431,34 @@ abstract final class Ecluse {
     ReferenceDate? dateDeReference,
     _BudgetDictes? budget,
   ]) async {
+    final entites = await _detecterAvantMentions(text, etat, detectors,
+        supplementaires, formesVerbales, dateDeReference, budget);
+    if (detectors != null ||
+        !supplementaires.any(
+            (d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')) {
+      return entites;
+    }
+    // P2-960 : les autres mentions d'un nom lu avec sa liaison. En tout
+    // dernier, après toutes les réunions de lectures : posées avant, elles
+    // laissaient seul le point d'un empan « . Le Goff », qui était alors
+    // écarté.
+    final (vue, positions) = _vueDeDetection(text);
+    return _avecEtablissementsAjoutes(
+        text,
+        entites,
+        _lecteurDePaires.mentionsALiaison(vue),
+        (e) => _auTexte(e, text, positions));
+  }
+
+  static Future<List<DetectedEntity>> _detecterAvantMentions(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
     // P2-1034 : la partie locale accentuée (P2-1002) recouvre des noms que la
     // lecture précédente lisait (« Mme Dupré.martin@… »). Seconde lecture
     // complète avec l'ancien motif : ce qu'elle masque en plus est ajouté, et
