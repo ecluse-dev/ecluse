@@ -572,8 +572,79 @@ abstract final class Ecluse {
     for (final ajout in complet) {
       if (!avecMentions.contains(ajout)) _ajoutsCentraux[ajout] = true;
     }
+    return _avecMentionsCentrales(text, vue, positions, complet);
+  }
+
+  /// P2-1069 (décision 287) : « Vu Margit G. Åkesson lundi. Åkesson
+  /// rappelle. » La pièce suivante d'un dossier masquait ce patronyme, le même
+  /// texte non. La même lecture (`NameDetector` amorcé) est faite ici, une
+  /// seule fois et seulement si un tel patronyme reste en clair ; elle n'ajoute
+  /// que des mentions de ce patronyme et n'apprend rien au dossier.
+  static List<DetectedEntity> _avecMentionsCentrales(String text, String vue,
+      List<int>? positions, List<DetectedEntity> base) {
+    final masques = <int>{
+      for (final e in base)
+        if (e.type == EntityType.nom)
+          for (var i = e.start; i < e.end; i++) i,
+    };
+    final patronymes = <String>{};
+    void retient(String valeur, double confiance) {
+      final nom = NameDetector.patronymeCentral(valeur, confiance);
+      // Un mot courant pris pour patronyme (« Claude A. Petit ») masquerait
+      // ensuite « Petit à petit ».
+      if (nom != null &&
+          !_motCourantDeCellule(nom) &&
+          !estMotNeutre(nom.toLowerCase())) {
+        patronymes.add(nom.toLowerCase());
+      }
+    }
+
+    for (final e in base) {
+      if (e.type == EntityType.nom) retient(e.value, e.confidence);
+    }
+    for (final lu in _lecteurDePaires.initialeCentrale(vue)) {
+      final e = _auTexte(lu, text, positions);
+      if (masques.contains(e.start) || masques.contains(e.end - 1)) {
+        retient(e.value, lu.confidence);
+      }
+    }
+    if (patronymes.isEmpty) return base;
+    // Un seul parcours du texte, quel que soit le nombre de noms.
+    final segments = {
+      for (final nom in patronymes)
+        for (final m in _motCapitalise.allMatches(nom.toUpperCase()))
+          m[0]!.toLowerCase(),
+    };
+    final occurrences = <int>{};
+    for (final m in _motCapitalise.allMatches(text)) {
+      if (segments.contains(m[0]!.toLowerCase()) &&
+          !masques.contains(m.start)) {
+        occurrences.add(m.start);
+      }
+    }
+    if (occurrences.isEmpty) return base;
+    final mentions = [
+      for (final lu in NameDetector(knownSurnames: patronymes).detect(vue))
+        if (lu.type == EntityType.nom) _auTexte(lu, text, positions),
+    ];
+    final complet = _avecEtablissementsAjoutes(
+        text,
+        base,
+        [
+          for (final e in mentions)
+            if (occurrences.any((i) => e.start <= i && i < e.end)) e,
+        ],
+        (e) => e);
+    final avant = {...base};
+    for (final ajout in complet) {
+      if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
+    }
     return complet;
   }
+
+  /// Mot qui commence par une majuscule et n'est pas la fin d'un mot.
+  static final RegExp _motCapitalise =
+      RegExp(r'(?<![\p{L}\p{M}\p{N}])\p{Lu}[\p{L}\p{M}]+', unicode: true);
 
   static bool _avecPrenomsInsee(
           List<Detector>? detectors, List<Detector> supplementaires) =>
