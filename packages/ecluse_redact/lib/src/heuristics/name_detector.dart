@@ -660,6 +660,38 @@ final class NameDetector implements EntityDetector {
         !RegExp('^(?:$_debutsDePhrase)\$').hasMatch(mot);
   }
 
+  /// [mot] peut-il être le patronyme d'un « Prénom I. Nom » (P2-1040) ? Un
+  /// mot d'usage, de planning, de soin ou un jour ne l'est pas.
+  static bool peutSuivreInitialeCentrale(String mot) {
+    final cle = _foldAccents(mot.toLowerCase());
+    return _patronymeApresInitiale(mot) &&
+        !_estMotOrdinaire(cle) &&
+        !_jamaisApresInitiale.contains(cle) &&
+        !_moisPourTete.contains(cle) &&
+        !_joursPourIntroducteur.contains(cle);
+  }
+
+  /// Patronyme d'un « Prénom I. Nom », ou `null` (P2-1040) : sans lui, la
+  /// pièce suivante du dossier rendait le nom seul en clair. Un prénom de la
+  /// liste écrite garde la prudence de P2-1029 : rien n'est appris derrière sa
+  /// seule initiale, sans lettre ni particule étrangère.
+  static String? _patronymeApresInitialeCentrale(List<String> mots,
+      {required bool sousCivilite}) {
+    if (mots.length < 3 || !_initialeSeule.hasMatch(mots[1])) return null;
+    if (!sousCivilite &&
+        _looksLikeKnownFirstName(mots.first) &&
+        !PrenomInseeDetector.porteUnSigneEtranger(mots.join(' '))) {
+      return null;
+    }
+    final dernier = mots.last;
+    return peutSuivreInitialeCentrale(dernier) ? dernier : null;
+  }
+
+  static final RegExp _initialeCollee =
+      RegExp(r'(?<!\p{L})\p{Lu}\.(?=\p{L})', unicode: true);
+
+  static final RegExp _initialeSeule = RegExp(r'^\p{Lu}\.$', unicode: true);
+
   /// « Nom : » ou « Patronyme : » **seul sur sa ligne**, sans « Prénom » voisin
   /// (P2-899, décision 247) : la forme la plus ordinaire d'un formulaire
   /// sortait en clair. Variante étroite : l'étiquette ouvre la ligne (puce ou
@@ -6382,6 +6414,26 @@ final class NameDetector implements EntityDetector {
                 _titresProfessionnels.contains(words.first))
         ? value.trim().substring(words.first.length).trim()
         : value.trim();
+  }
+
+  /// Patronyme d'un « Prénom I. Nom » (P2-1040), lu seulement quand
+  /// [patronymeEtabli] ne trouve rien. Le dossier le garde à part : il complète
+  /// la lecture d'une pièce suivante, il ne la remplace jamais.
+  /// Une civilité (0,9) est un indice à elle seule ; « K.Quorvaux » collé se
+  /// lit comme « K. Quorvaux ».
+  static String? patronymeCentral(String value, double confidence) {
+    if (confidence != 0.6 && confidence != 0.9) return null;
+    var mots = value
+        .trim()
+        .replaceAllMapped(_initialeCollee, (m) => '${m[0]} ')
+        .split(RegExp(r'\s+'));
+    if (mots.length > 1 &&
+        (estCiviliteDeGenre(mots.first) ||
+            _titresProfessionnels.contains(mots.first))) {
+      mots = mots.sublist(1);
+    }
+    return _patronymeApresInitialeCentrale(mots,
+        sousCivilite: confidence == 0.9);
   }
 
   /// Patronyme (casse d'origine) qu'une entité `nom` déjà détectée établit
