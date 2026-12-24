@@ -13,7 +13,7 @@ void main() {
     ('Vu Margit G. Åkesson lundi.', 'Åkesson'),
     ('Compte rendu : Dobroslav T. van Holubek, présent.', 'Holubek'),
     ('Compte rendu : Radomir P. Wróblicz, présent.', 'Wróblicz'),
-    ('Contacter Chidi S. Adebisi demain.', 'Adebisi'),
+    ('Contacter Kenji S. Adebisi demain.', 'Adebisi'),
     ('Kenji L. Brumel-Quorvaux est là.', 'Quorvaux'),
   ]) {
     test('masqué : $texte', () async {
@@ -34,6 +34,12 @@ void main() {
     expect(await masque('Vu Allard lundi.', d), isNot(contains('Allard')));
   });
 
+  test('prénom inconnu et aucun signe étranger : en clair (décision 284)',
+      () async {
+    const texte = 'Contacter Chidi S. Adebisi demain.';
+    expect(await masque(texte), texte);
+  });
+
   test('la règle n’enjambe pas une tabulation', () async {
     expect(await masque('Claude\tK. Brumel'), endsWith('Brumel'));
   });
@@ -50,6 +56,12 @@ void main() {
     'Vu Annexe B. Protocole.',
     'Appeler Pharmacie V. Compte rendu à diffuser.',
     'Tome C. Recueil des délibérations.',
+    // Décision 284 : le mot qui annonce une personne ne suffit plus seul.
+    'Vu Compte B. Rendu.',
+    'Vu Kit A. Pansements.',
+    'Vu Scanner B. Thoracique.',
+    'Chez Leclerc B. Drive.',
+    'Vu Ecg A. Refaire.',
   ]) {
     test('reste lisible : $texte', () async {
       expect(await masque(texte), texte);

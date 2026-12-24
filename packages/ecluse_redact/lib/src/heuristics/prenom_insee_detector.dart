@@ -848,7 +848,8 @@ final class PrenomInseeDetector implements EntityDetector {
       _lettreEtrangere.hasMatch(valeur) || _particuleEtrangere.hasMatch(valeur);
 
   /// Mots qui n'annoncent qu'une personne (« à », « de », « par », « pour »
-  /// annoncent aussi des choses et n'y sont pas).
+  /// annoncent aussi des choses et n'y sont pas). Derrière eux, un mot à
+  /// majuscule devant le prénom n'écarte pas la lecture.
   static final RegExp _annonceUnePersonne = RegExp(
     r'(?<![\p{L}\p{N}])(?:[Vv]ue?|[Rr]evue?|[Aa]vec|[Cc]hez|[Rr]eçue?|'
     r'[Rr]encontrée?|[Cc]ontacter|[Aa]ppeler|[Rr]appeler|[Pp]révenir|'
@@ -881,10 +882,9 @@ final class PrenomInseeDetector implements EntityDetector {
 
   /// Nom à initiale centrale (P2-1040) : « Vu Margit G. Åkesson lundi » sortait
   /// en clair. Deux mots à majuscule autour d'une initiale ne suffisent pas
-  /// (« Annexe B. Protocole ») : il faut **un** indice de personne, un premier
-  /// mot connu comme prénom, une lettre ou une particule qu'un mot français ne
-  /// porte pas, ou un mot qui annonce une personne devant. Sans aucun, le nom
-  /// reste en clair, comme avant.
+  /// (« Annexe B. Protocole ») : il faut un premier mot connu comme prénom ou
+  /// à lettre étrangère sans être un mot d'usage, ou un second à lettre ou
+  /// particule étrangère. Sinon le nom reste en clair, comme avant.
   ///
   /// Hors de [detect] : `Ecluse` ajoute ces empans au RÉSULTAT FINAL. Dans la
   /// chaîne, l'empan plus long absorbait un nom sûr (« … Saint-Claude
@@ -902,8 +902,8 @@ final class PrenomInseeDetector implements EntityDetector {
       // ni sur une commune en « Saint- » : allonger un nom déjà lu lui faisait
       // perdre son patronyme dans le dossier.
       final avant = text.substring(m.start < 40 ? 0 : m.start - 40, m.start);
-      final annonce = _annonceUnePersonne.hasMatch(avant);
-      if ((!annonce && _motCapitaliseDevant.hasMatch(avant)) ||
+      if ((!_annonceUnePersonne.hasMatch(avant) &&
+              _motCapitaliseDevant.hasMatch(avant)) ||
           plie.startsWith('saint-') ||
           plie.startsWith('sainte-')) {
         continue;
@@ -914,15 +914,16 @@ final class PrenomInseeDetector implements EntityDetector {
           !NameDetector.peutSuivreInitialeCentrale(nom)) {
         continue;
       }
+      // Seconde reprise (décision 284) : le mot qui annonce une personne ne
+      // suffit plus (« Vu Compte B. Rendu »). Le signe porté par le second mot
+      // reste un indice, sinon « Margit G. Åkesson » repartait en clair.
       if (prenom.split('-').any((segment) =>
               frenchFirstNames.contains(segment.toLowerCase()) ||
               estPrenom(normName(segment))) ||
-          _lettreEtrangere.hasMatch(prenom) ||
+          (_lettreEtrangere.hasMatch(prenom) &&
+              NameDetector.peutSuivreInitialeCentrale(prenom)) ||
           _lettreEtrangere.hasMatch(nom) ||
-          _particuleEtrangere.hasMatch(m.group(0)!) ||
-          // Seul indice, le mot devant : « Appeler Standard G. » n'est pas un
-          // nom, le premier mot ne doit pas être un mot d'usage.
-          (annonce && NameDetector.peutSuivreInitialeCentrale(prenom))) {
+          _particuleEtrangere.hasMatch(m.group(0)!)) {
         yield _nom(text, m.start, m.end);
       }
     }
