@@ -1102,7 +1102,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1033 | code | Colonne « Matricule », « ID client », « customer_id » d’un tableau : 200 / 200 en clair (décision 275) | P2-1013 | fusionnée |
 | P2-1034 | code | Courriel accentué, restes de #1557 : nom appris par le dossier oublié, deux adresses collées (décision 275) | P2-1002 | fusionnée |
 | P2-1035 | code | Nom à « Œ », reste de #1530 : adresse dont la voie porte « œ » démasquée en partie (décision 275) | P2-973 | fusionnée |
-| P2-1036 | code | Masquage étendu : temps quadratique sur les listes de nombres, formes collées, légendes du rapport DPO (sonde sur #1572) (décision 276) | P2-1023 | à faire |
+| P2-1036 | code | Masquage étendu : temps quadratique sur les listes de nombres, formes collées, légendes du rapport DPO (sonde sur #1572) (décision 276) | P2-1023 | PR ouverte |
 | P2-1037 | code | Démo : une case par famille du masquage étendu, éteintes par défaut (décision 276) | P2-1036 | à faire |
 | P2-1038 | mesure | Les 28 mots encore masqués à tort, et les mots de noms encore en clair : par quelle règle, et quoi faire (décision 277) | P2-989 | fusionnée |
 | P2-1039 | code | Capitales : « MME X DEMANDE LE KINÉ », « DR SOLANGE PERD LE FIL » : verbe encore pris avec le nom (décision 277) | P2-1038 | à faire |

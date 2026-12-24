@@ -3937,6 +3937,20 @@ synthétiques et écrits par un agent : ils ne disent rien du taux sur des
 
 Certaines durées sont masquées comme des heures (« une formation de 14 h »).
 
+**Retour de sonde (P2-1036).** Les heures collées à une étiquette
+(« Heure:14:30 ») ou à une date (« 12/03/2026,14h30 ») et les dates à espaces
+insécables ou tirets longs sont lues. Restent lisibles « _14h30_ », « /10h/ »,
+« -6h30- ». « 1:50 » ou « 3:16 » sans mot de moment (échelle, verset) ne sont
+plus pris pour des heures : écrire « 03:16 » pour qu'ils le soient.
+
+Heures, sur trois corpus écrits à l'aveugle avant de voir la correction
+(`Ecluse.redact`, sans dossier, `bench/mesure_masquage_etendu.dart`) : sur les
+deux qui ont servi à régler, faux positifs 0 / 250 et 4 / 400 ; sur le
+troisième, **jamais vu avant la mesure, rappel 298 / 331 (90,0 %) et faux
+positifs 24 / 400 (6,0 %)**, contre 27 / 400 avant. **Le budget de 3 % n'est
+pas tenu** : environ une durée, un code ou un quota sur vingt écrit comme une
+heure est masqué.
+
 ## 7. Estimation de ré-identification (`ecluse_reid`, `ecluse_reference`)
 
 **Faux quasi-identifiants (P2-136).** Une durée (« signé pour 9 ans »,
