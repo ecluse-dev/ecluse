@@ -1138,21 +1138,29 @@ tâches copiées ici sont prises par l'agent.
 | P2-1069 | code | « Prénom I. Nom » : la seconde mention dans le même texte reste en clair (« Vu Margit G. Åkesson lundi. Åkesson rappelle. ») (décision 287) | P2-1040 | fusionnée |
 | P2-1070 | code | Formulaire à deux colonnes : « Nom client;Quorvaux » puis « Ville;Besançon » (décision 288) | P2-1065 | fusionnée |
 | P2-1071 | code | Code PIN d’une personne nommée : « Code PIN de Mme Quorvaux : 1234 » en clair ; « CVV2 », « PIN code », « security code » (décision 288) | P2-1049 | fusionnée |
-| P2-1072 | code | Dossier, capitales : « MME X APPELLE. » n’apprend pas X, « X RAPPELLERA. » part en clair dans la pièce suivante (50 / 50) (décision 289) | P2-1063 | à faire |
+| P2-1072 | code | Dossier, capitales : « MME X APPELLE. » n’apprend pas X, « X RAPPELLERA. » part en clair dans la pièce suivante (50 / 50) (décision 289) | P2-1063 | fusionnée |
 | P2-1073 | code | Capitales : « SA FEMME X, VUE CE JOUR. X RAPPELLERA. » : la seconde mention d’un nom simple en clair (50 / 50) (décision 289) | P2-1063 | à faire |
-| P2-1074 | code | IBAN français tronqué derrière « IBAN » : la première lettre du nom qui suit est avalée (décision 290, remplace P2-1056) | P2-1015 | à faire |
+| P2-1074 | code | IBAN français tronqué derrière « IBAN » : la première lettre du nom qui suit est avalée (décision 290, remplace P2-1056) | P2-1015 | fusionnée |
 | P2-1075 | code | Capitales : les mots ordinaires autour d’un nom sont masqués avec lui (11,3 % et 8,2 % des mots dans les phrases avec une personne) (décision 290, remplace P2-1064) | P2-1063 | à faire |
-| P2-1076 | code | Démo : montrer le temps écoulé pendant le traitement (décision 290) | P2-1068 | à faire |
-| P2-1077 | spec | Démo : elle ne répond plus pendant un long traitement (décision 290) | P2-1068 | à faire |
+| P2-1076 | code | Démo : montrer le temps écoulé pendant le traitement (décision 290) | P2-1068 | fusionnée |
+| P2-1077 | spec | Démo : elle ne répond plus pendant un long traitement (décision 290) | P2-1068 | fusionnée |
 | P2-1078 | code | Numéro séparé de son libellé par quelques mots : « le numéro de passeport associé à cette demande est le X12345678 », « sécurité sociale (123-45-6789) » (décision 290) | P2-1018 | fusionnée |
-| P2-1079 | code | Clés d’API et mots de passe : préfixes connus et libellés longs (décision 290) | P2-1014 | à faire |
-| P2-1080 | code | Carte bancaire derrière son libellé : 15 chiffres groupés autrement, clé de Luhn fausse (décision 290) | P2-1007 | à faire |
-| P2-1081 | code | Coût, étape 1 : un seul point de passage pour les drapeaux de lecture, sans mémoire (décision 291) | P2-1067 | à faire |
+| P2-1079 | code | Clés d’API et mots de passe : préfixes connus et libellés longs (décision 290) | P2-1014 | fusionnée |
+| P2-1080 | code | Carte bancaire derrière son libellé : 15 chiffres groupés autrement, clé de Luhn fausse (décision 290) | P2-1007 | fusionnée |
+| P2-1081 | code | Coût, étape 1 : un seul point de passage pour les drapeaux de lecture, sans mémoire (décision 291) | P2-1067 | fusionnée |
 | P2-1082 | code | Coût, étape 2 : mémoire des requêtes aux détecteurs voisins (décision 291) | P2-1081 | à faire |
 | P2-1083 | code | Coût, étape 3 : mémoire du détecteur de noms (décision 291) | P2-1082 | à faire |
-| P2-1084 | code | Formulaires : libellé de personne ailleurs qu’en première ligne, libellé inconnu dans le bloc (« Médecin traitant », « Tuteur », « Mutuelle ») (décision 291) | P2-1070 | à faire |
-| P2-1085 | code | « Prénom I. Nom », restes : capitales (« VU MARGIT G. ÅKESSON LUNDI »), titre devant (« Dr Anna K. Wróbel »), particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux rappelle ») (décision 292) | P2-1069 | PR ouverte |
+| P2-1084 | code | Formulaires : libellé de personne ailleurs qu’en première ligne, libellé inconnu dans le bloc (« Médecin traitant », « Tuteur », « Mutuelle ») (décision 291) | P2-1070 | fusionnée |
+| P2-1085 | code | « Prénom I. Nom », restes : capitales (« VU MARGIT G. ÅKESSON LUNDI »), titre devant (« Dr Anna K. Wróbel »), particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux rappelle ») (décision 292) | P2-1069 | fusionnée |
 | P2-1086 | code | Restes du second nom en capitales : « VEUVE DROUVIER » en tête, « NÉE DOS SANTOS », « VEUVE QUORVAUX BRELARD », métier pris pour un nom (« SON FILS AGRICULTEUR ») (décision 292, règles 2 à 4 de P2-1063) | P2-1063 | à faire |
+| P2-1087 | code | Libellé éloigné, restes : « Le numéro de client indiqué est CL-863940 », « le matricule du salarié est le MAT-75386 » en clair ; montants et quantités masqués à tort (décision 293) | P2-1078 | à faire |
+| P2-1088 | code | IBAN tronqué suivi de « O », « I » ou « l » (« O. Vautrin », « Olivier ») : la lecture OCR prend encore le début du mot (20 cas sur 200) (décision 293) | P2-1074 | à faire |
+| P2-1089 | code | Clé d’API qui finit par « _ » ou « - » : lue par le détecteur, perdue par `Ecluse.redact` (3 sur 50 pour `AIza`, 2 sur 50 pour Square) (décision 293) | P2-1079 | à faire |
+| P2-1090 | code | Démo : le compteur de temps est hors de l’écran après « Envoyer à l’IA avec ces choix » (décision 293) | P2-1076 | à faire |
+| P2-1091 | code | Scénario de démo de 10 minutes : le remettre à jour (décision 293) | P2-1037 | à faire |
+| P2-1092 | code | Carte bancaire à distance, restes : saut de ligne franchi, téléphone, SIREN ou numéro de voie voisin amputé, « Visa de M. Paul Durand : » et « Carte bleue » en clair, années, IMEI et colis masqués (décision 294) | P2-1080 | à faire |
+| P2-1093 | code | Formulaires : « Tuteur;Harz », « Médecin traitant;Drouvier », « Personne de confiance », « Référent », « Conjoint » : la valeur est un nom et reste en clair (décision 294) | P2-1084 | à faire |
+| P2-1094 | code | « Prénom I. Nom », restes 2 à 4 : titre devant (« Dr Anna K. Wróbel »), particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux ») (décision 294) | P2-1085 | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6863,3 +6871,35 @@ Agent A. Fuites anciennes listées par la sonde de #1643. Fichiers prévus : `pr
 ### P2-1086 (décision 292)
 
 Agent B. Une règle par PR, dans cet ordre. Fichiers prévus : `name_detector.dart`, un test. Les noms en deux mots s’ajoutent après la lecture, comme `_ajouteNomsComposes`. **Fini quand** : 200 noms par forme, 0 second mot en clair ; tes témoins en capitales ne montent pas, et baissent avec la règle des métiers ; rejoué avec un nom déjà connu ailleurs, dans le texte et le dossier. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1087 (décision 293)
+
+Agent A, EN PREMIER, avant P2-1085. Mesuré par la sonde de #1650 : 240 / 1 500 en clair, tous sur « client » et « matricule du salarié ». Fichiers prévus : `identifiant_detector.dart`, le test de P2-1078. (1) La valeur admise à distance est celle de la lecture directe : préfixe de lettres, trait d’union, « _ », point. (2) Un nombre suivi d’une unité, d’une devise ou d’un nom de chose (« 12 000 dossiers », « 3 500 euros »), ou derrière « solde », « total », « montant », reste lisible. Une règle par PR. **Fini quand** : 5 libellés × 6 tournures × 50 valeurs à préfixe, 5 % en clair au plus ; famille « montants et quantités » de la sonde, 2 sur 12 au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1088 (décision 293)
+
+Agent D. Fichiers prévus : `identifiant_ocr_detector.dart`, un test. Même règle que `_finIban` : les deux derniers signes d’un IBAN français sont des chiffres, ou des lettres d’OCR collées à un chiffre, jamais le début d’un mot. **Fini quand** : 200 IBAN tronqués × ces suites, 0 mot entamé, 0 chiffre en clair ; les IBAN lus par OCR des tests existants inchangés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1089 (décision 293)
+
+Agent D, EN PREMIER : c’est une fuite de secret, ancienne. Trouve d’abord l’étape qui la perd (résolution, rognage de fin, normalisation), écris-la dans la PR ; le fichier désigné est autorisé. **Fini quand** : 500 clés par préfixe finissant par « _ », « - », « _- », 0 en clair par `Ecluse.redact`, texte seul et dossier ; restauration refusée comme pour tout secret ; aucune ponctuation de fin de phrase avalée. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1090 (décision 293)
+
+Agent F. Dit dans #1657. Fichiers prévus : `packages/ecluse_demo/web/index.html`, un test. Le message d’attente et le compteur sont visibles à l’endroit où se trouve le bouton pressé. **Fini quand** : sur 1100 × 800 et sur un téléphone émulé, message et compteur dans la fenêtre après chacun des boutons d’envoi, sans saut de page ; lecteur d’écran non interrompu.
+
+### P2-1091 (décision 293)
+
+Agent F. Documentation seulement : `packages/ecluse_demo/SCENARIO-10-MIN.md`. Rejoue chaque étape sur la démo d’aujourd’hui et corrige ce qui a changé : cases « dates » et « communes », formulaires, noms composés, codes PIN, message de texte long. Exemples inventés, aucun nom de prospect. Chaque phrase dite pendant la démo est vraie de ce que montre l’écran ; ce qu’Écluse ne fait pas est dit aussi. **Fini quand** : le scénario joué de bout en bout en 10 minutes au plus, sortie de chaque étape vérifiée.
+
+### P2-1092 (décision 294)
+
+Agent D. Sonde de #1656 : aucun de ses 57 témoins n’était couvert par les tests. Fichiers prévus : `carte_bancaire_detector.dart`, un test. Une règle par PR : (1) la valeur ne franchit pas une fin de ligne au-delà du premier groupe et ne prend pas une donnée voisine qu’un détecteur plus précis lit seule ; (2) « M. », « Mme » dans l’intervalle, « carte bleue », « CB » ; (3) une suite d’années, un nombre derrière « IMEI », « colis », « suivi », « référence », « plafond » reste comme sur la version d’avant P2-1080. **Fini quand** : tous les cas de la sonde ; 200 cartes × 6 libellés, 0 chiffre en clair ; témoins de la sonde, 6 sur 57 au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1093 (décision 294)
+
+Agent E. Vu par le pilote en contrôlant P2-1084. Fichiers prévus : `tableau_csv.dart`, son test. Libellés de personne ajoutés à une liste fermée : tuteur, curateur, mandataire, médecin traitant, référent, infirmier référent, personne de confiance, personne à prévenir, conjoint, père, mère, employeur excepté. Seulement dans un formulaire prouvé, seulement en ajout. En tableau à en-tête (« Nom;Tuteur;Ville »), mesurer d’abord, puis même règle en seconde PR. **Fini quand** : 200 formulaires inventés, 0 nom en clair ; « Tuteur;Oui », « Référent;à définir » n’apprennent rien ; témoins de la sonde sans hausse. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1094 (décision 294)
+
+Agent A. Suite de P2-1085, une règle par PR, dans cet ordre. Mêmes fichiers, même « Fini quand ».

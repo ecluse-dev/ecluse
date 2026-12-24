@@ -828,6 +828,23 @@ final class PrenomInseeDetector implements EntityDetector {
     unicode: true,
   );
 
+  /// La même forme tout en capitales (P2-1085) : « VU MARGIT G. ÅKESSON
+  /// LUNDI » sortait en clair, [_motifInitialeCentrale] exigeant une
+  /// minuscule à la fin du prénom.
+  static final RegExp _motifInitialeCentraleCapitales = RegExp(
+    '(?<![\\p{L}\\p{M}\\p{N}\'’-])(\\p{Lu}[\\p{Lu}\\p{M}\'’-]*\\p{Lu})'
+    '[ \u00A0\u202F]+(\\p{Lu})\\.[ \u00A0\u202F]*'
+    '(?:(?:${_particulesCentrales.toUpperCase()})[ \u00A0\u202F]+){0,3}'
+    '(\\p{Lu}[\\p{Lu}\\p{M}\'’-]*\\p{Lu})(?![\\p{L}\\p{M}\\p{N}])',
+    unicode: true,
+  );
+
+  /// « ÅKESSON-QUORVAUX » en « Åkesson-Quorvaux » : les listes de mots
+  /// écartés attendent l'écriture ordinaire d'un nom.
+  static String _enCasseDeNom(String mot) => mot.toLowerCase().replaceAllMapped(
+      RegExp(r'(?<![\p{L}\p{M}])\p{L}', unicode: true),
+      (m) => m[0]!.toUpperCase());
+
   /// Lettres qu'aucun mot français ne porte : « Åkesson », « Wróblicz ».
   static final RegExp _lettreEtrangere = RegExp(
     '[åøšžčćńłğışřěůőűąęśźżñáíóúìòãõäöřßăȚțȘș]',
@@ -843,9 +860,19 @@ final class PrenomInseeDetector implements EntityDetector {
     unicode: true,
   );
 
+  /// [_particuleEtrangere] tout en capitales. Un mot doit suivre, hors article :
+  /// ni « B. DOS » ni « J. DOS DE CABILLAUD » ne sont des particules.
+  static final RegExp _particuleEtrangereCapitales = RegExp(
+    r'\.[ \t\u00A0\u202F]*(?:VAN|VON|DER|BIN|BINT|IBN|ZE|ZU|LO|TEN|TER|DA|'
+    r'DOS|DAS|AF)[ \t\u00A0\u202F]+(?!(?:DE|DU|LA|LE|LES)(?!\p{L}))\p{Lu}{2}',
+    unicode: true,
+  );
+
   /// [valeur] porte-t-elle une lettre ou une particule étrangère (P2-1040) ?
   static bool porteUnSigneEtranger(String valeur) =>
-      _lettreEtrangere.hasMatch(valeur) || _particuleEtrangere.hasMatch(valeur);
+      _lettreEtrangere.hasMatch(valeur) ||
+      _particuleEtrangere.hasMatch(valeur) ||
+      _particuleEtrangereCapitales.hasMatch(valeur);
 
   /// Mots qui n'annoncent qu'une personne (« à », « de », « par », « pour »
   /// annoncent aussi des choses et n'y sont pas). Derrière eux, un mot à
@@ -892,10 +919,17 @@ final class PrenomInseeDetector implements EntityDetector {
   /// chaîne, l'empan plus long absorbait un nom sûr (« … Saint-Claude
   /// R. Allard ») et le dossier ne l'apprenait plus.
   Iterable<DetectedEntity> initialeCentrale(String text) sync* {
-    for (final m in _motifInitialeCentrale.allMatches(text)) {
+    yield* _initialeCentrale(text, _motifInitialeCentrale, capitales: false);
+    yield* _initialeCentrale(text, _motifInitialeCentraleCapitales,
+        capitales: true);
+  }
+
+  Iterable<DetectedEntity> _initialeCentrale(String text, RegExp motif,
+      {required bool capitales}) sync* {
+    for (final m in motif.allMatches(text)) {
       final prenom = m.group(1)!;
       final initiale = m.group(2)!;
-      final nom = m.group(3)!;
+      final nom = capitales ? _enCasseDeNom(m.group(3)!) : m.group(3)!;
       final plie = _plie(prenom);
       // « Saint-Claude M. Lucie Blanc » : « M. » devant un prénom est une
       // civilité, pas une initiale.
@@ -903,8 +937,11 @@ final class PrenomInseeDetector implements EntityDetector {
       // Jamais à la suite d'un autre mot à majuscule (« Rose Martin C. Nguyen »)
       // ni sur une commune en « Saint- » : allonger un nom déjà lu lui faisait
       // perdre son patronyme dans le dossier.
+      // En capitales, tout mot porte une majuscule : celui de devant ne dit
+      // rien.
       final avant = text.substring(m.start < 40 ? 0 : m.start - 40, m.start);
-      if ((!_annonceUnePersonne.hasMatch(avant) &&
+      if ((!capitales &&
+              !_annonceUnePersonne.hasMatch(avant) &&
               _motCapitaliseDevant.hasMatch(avant)) ||
           plie.startsWith('saint-') ||
           plie.startsWith('sainte-')) {
@@ -923,9 +960,11 @@ final class PrenomInseeDetector implements EntityDetector {
               frenchFirstNames.contains(segment.toLowerCase()) ||
               estPrenom(normName(segment))) ||
           (_lettreEtrangere.hasMatch(prenom) &&
-              NameDetector.peutSuivreInitialeCentrale(prenom)) ||
+              NameDetector.peutSuivreInitialeCentrale(
+                  capitales ? _enCasseDeNom(prenom) : prenom)) ||
           _lettreEtrangere.hasMatch(nom) ||
-          _particuleEtrangere.hasMatch(m.group(0)!)) {
+          _particuleEtrangere.hasMatch(m.group(0)!) ||
+          _particuleEtrangereCapitales.hasMatch(m.group(0)!)) {
         yield _nom(text, m.start, m.end);
       }
     }

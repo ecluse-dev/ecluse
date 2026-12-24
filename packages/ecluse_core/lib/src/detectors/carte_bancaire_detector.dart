@@ -14,6 +14,12 @@ import '../luhn.dart';
 /// quand même à confiance [confianceCleFausse], comme l'IBAN à clé invalide ;
 /// `Ecluse.redact` l'accompagne de l'avertissement « à vérifier ».
 ///
+/// **Libellé à distance (P2-1080)** : derrière « carte de crédit », « carte
+/// bancaire », « credit card », « Visa », « Mastercard » ou « Amex », avec six
+/// mots au plus avant la valeur, 13 à 19 chiffres sont masqués quels que
+/// soient les groupes et la clé. Coût : un numéro de visa consulaire ou un
+/// long numéro de dossier écrit derrière ces mots est masqué aussi.
+///
 /// **Date d'expiration et cryptogramme** : lus seulement à la suite d'une carte
 /// masquée, jamais seuls.
 ///
@@ -66,6 +72,36 @@ final class CarteBancaireDetector implements EntityDetector {
     caseSensitive: false,
     unicode: true,
   );
+
+  /// Les libellés de la lecture à distance (P2-1080).
+  static final RegExp _libelleLointain = RegExp(
+    '(?<![\\p{L}\\p{N}])(?:carte$_blanc+(?:de$_blanc+cr[ée]dit|bancaire)'
+    '|credit$_blanc+card|visa|mastercard|amex)(?![\\p{L}\\p{N}])',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Ce qui peut séparer deux mots sans finir la phrase. Disjoint des
+  /// lettres, et exigé entre deux mots : le coût reste linéaire.
+  static const String _entreMots = r'[^\p{L}\p{N}\r\n.!?;+]';
+
+  /// Six mots au plus, puis 13 à 19 chiffres en groupes quelconques.
+  static final RegExp _valeurLointaine = RegExp(
+    '(?:$_entreMots+(\\p{L}[\\p{L}\'’]*)(?:°\\.?)?){0,6}$_entreMots*'
+    '(?<![\\p{L}\\p{N}])'
+    '(\\d(?:[ \\u00A0\\u202F.\\-]{0,2}\\d){12,18})'
+    '(?!\\d|[/,.]\\d)',
+    unicode: true,
+  );
+
+  /// La suite de chiffres est un montant : une devise la termine.
+  static final RegExp _devise = RegExp(
+    '(?:$_blanc?\\d+)*(?:[.,]\\d+)?$_blanc?(?:[€\$£]|EUR(?![A-Za-z])|euros?)',
+    caseSensitive: false,
+  );
+
+  /// Deux capitales juste avant les chiffres : un IBAN écrit « FR 76 … ».
+  static final RegExp _pays = RegExp(r'^[A-Z]{2}$');
 
   static final RegExp _nonChiffres = RegExp(r'[^0-9]');
 
@@ -162,6 +198,34 @@ final class CarteBancaireDetector implements EntityDetector {
         resultats.add(
             entite(m.start, m.end, juste ? confiance : confianceCleFausse));
       }
+    }
+
+    for (final libelle in _libelleLointain.allMatches(text)) {
+      final m = _valeurLointaine.matchAsPrefix(text, libelle.end);
+      if (m == null) continue;
+      final brut = m.group(2)!;
+      final fin = m.end;
+      final debut = fin - brut.length;
+      final chiffres = brut.replaceAll(_nonChiffres, '');
+      // « 00 33 … » est un téléphone, pas une carte.
+      if (chiffres.startsWith('00') ||
+          _pays.hasMatch(m.group(1) ?? '') &&
+              RegExp(r'^\d{2}(?!\d)').hasMatch(brut) ||
+          _devise.matchAsPrefix(text, fin) != null) {
+        continue;
+      }
+      // Déjà lue en entier, ou à cheval sur une autre lecture : rien à faire ;
+      // une lecture plus courte contenue dans celle-ci est remplacée.
+      if (cartes.any((c) =>
+          debut < c.$2 && c.$1 < fin && !(c.$1 >= debut && c.$2 <= fin))) {
+        continue;
+      }
+      if (cartes.contains((debut, fin))) continue;
+      cartes.removeWhere((c) => c.$1 >= debut && c.$2 <= fin);
+      resultats.removeWhere((e) => e.start >= debut && e.end <= fin);
+      cartes.add((debut, fin));
+      final juste = _reseauConnu(chiffres) && isLuhnValid(chiffres);
+      resultats.add(entite(debut, fin, juste ? confiance : confianceCleFausse));
     }
 
     for (final (_, fin) in cartes) {

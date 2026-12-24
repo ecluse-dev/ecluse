@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:ecluse_core/ecluse_core.dart';
 
+import 'drapeaux.dart';
+
 /// 3e reprise de #868 (décision 94) : la prolongation d'un nom jusqu'au
 /// patronyme qui suit une particule en capitales (P2-489) est additive **par
 /// construction, sur le résultat final** d'`Ecluse.redact`, et non par une
@@ -59,14 +61,13 @@ class Temoin544 {
 }
 
 /// Vrai si la prolongation P2-544 est éteinte dans la zone courante.
-bool prolongation544Eteinte() => Zone.current[_cleSans544] == true;
+bool prolongation544Eteinte() => drapeau(_cleSans544) == true;
 
 /// Signale que la prolongation P2-544 a allongé un empan (sans effet hors
 /// témoin, et jamais quand la prolongation est éteinte).
 void signaleProlongation544() {
   if (prolongation544Eteinte()) return;
-  final t = Zone.current[_cleTemoin544];
-  if (t is Temoin544) t.appliquee = true;
+  signale<Temoin544>(_cleTemoin544, (t) => t.appliquee = true);
 }
 
 /// Exécute [corps] avec la prolongation P2-544 éteinte (lecture de `main`).
@@ -89,8 +90,7 @@ class TemoinPrenomsInsee {
 /// Signale que le détecteur des prénoms de l'INSEE a trouvé une paire (sans
 /// effet hors témoin).
 void signalePrenomsInsee() {
-  final t = Zone.current[_cleTemoinPrenoms];
-  if (t is TemoinPrenomsInsee) t.appliquee = true;
+  signale<TemoinPrenomsInsee>(_cleTemoinPrenoms, (t) => t.appliquee = true);
 }
 
 /// Exécute [corps] avec un témoin des prénoms de l'INSEE.
@@ -99,17 +99,16 @@ Future<T> avecTemoinPrenoms<T>(
     runZoned(corps, zoneValues: {_cleTemoinPrenoms: t});
 
 /// Vrai si la règle P2-528 est éteinte dans la zone courante.
-bool regle528Eteinte() => Zone.current[_cleSans528] == true;
+bool regle528Eteinte() => drapeau(_cleSans528) == true;
 
 /// Signale que la règle P2-528 a refusé d'absorber un mot (sans effet hors
 /// témoin).
 void signaleRegle528(int debut, int fin) {
   if (regle528Eteinte()) return;
-  final t = Zone.current[_cleTemoin528];
-  if (t is Temoin528) {
+  signale<Temoin528>(_cleTemoin528, (t) {
     t.appliquee = true;
     t.refuses.add((debut, fin));
-  }
+  });
 }
 
 /// Exécute [corps] avec la règle P2-528 éteinte (lecture de `main`).
@@ -121,12 +120,11 @@ Future<T> avecTemoin528<T>(Temoin528 t, Future<T> Function() corps) =>
     runZoned(corps, zoneValues: {_cleTemoin528: t});
 
 /// Vrai si la prolongation est éteinte dans la zone courante.
-bool prolongationEteinte() => Zone.current[_cleSansProlongation] == true;
+bool prolongationEteinte() => drapeau(_cleSansProlongation) == true;
 
 /// Signale que la prolongation a changé un empan (sans effet hors témoin).
 void signaleProlongation() {
-  final t = Zone.current[_cleTemoin];
-  if (t is TemoinProlongation) t.appliquee = true;
+  signale<TemoinProlongation>(_cleTemoin, (t) => t.appliquee = true);
 }
 
 /// Exécute [corps] avec la prolongation éteinte (lecture de `main`).

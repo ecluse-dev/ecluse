@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:ecluse_core/ecluse_core.dart';
 
+import 'drapeaux.dart';
 import 'heuristics/etablissement_keywords.dart';
 import 'heuristics/french_first_names.dart';
 import 'heuristics/mots_neutres.dart';
@@ -84,7 +85,7 @@ class TemoinExtensionNom {
 }
 
 /// Vrai si le contexte [c] est éteint dans la zone courante.
-bool extensionNomEteinte(ContexteNom c) => Zone.current[_clesSans[c]!] == true;
+bool extensionNomEteinte(ContexteNom c) => drapeau(_clesSans[c]!) == true;
 
 /// Exécute [corps] avec le contexte [c] éteint (lecture « sans la règle »).
 Future<T> sansExtensionNom<T>(ContexteNom c, Future<T> Function() corps) =>
@@ -225,7 +226,6 @@ List<DetectedEntity> etendreNoms(
       (identical(regles, reglesDeProduction)
           ? _partieAdmiseK1
           : _aucunePartieAdmise);
-  final temoin = Zone.current[_cleTemoin];
   var courantes = finales;
   for (final MapEntry(key: contexte, value: regle) in regles.entries) {
     if (extensionNomEteinte(contexte)) continue;
@@ -248,10 +248,10 @@ List<DetectedEntity> etendreNoms(
       final nouvelle = _fusionne(texte, courantes, cible, debut, fin);
       if (nouvelle == null) continue;
       courantes = nouvelle;
-      if (temoin is TemoinExtensionNom) {
-        temoin.appliquee = true;
-        temoin.ajouts.add((debut, fin));
-      }
+      signale<TemoinExtensionNom>(_cleTemoin, (t) {
+        t.appliquee = true;
+        t.ajouts.add((debut, fin));
+      });
     }
   }
   return courantes;
