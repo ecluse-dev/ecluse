@@ -68,7 +68,7 @@ int? _debutDuNom(String text, DetectedEntity e) {
     // « LE FRERE DE MAXIME » : le lien de parenté, son déterminant devant lui.
     final parente = _liens.contains(precedent) &&
         devant.length > 1 &&
-        _determinants.contains(devant[devant.length - 2]);
+        const {'le', 'la'}.contains(devant[devant.length - 2]);
     if (i >= tete.length || !(_annonces.contains(precedent) || parente)) {
       return false;
     }
