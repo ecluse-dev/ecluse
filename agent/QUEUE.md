@@ -6793,7 +6793,7 @@ Agent B. Mêmes fichiers. **Fini quand** : 200 noms × 6 annonces, 0 seconde men
 
 ### P2-1063, reprise (décision 289)
 
-Agent B, sur la branche de #1639, `main` intégrée. **Issue A retenue** : un nom à particule que l'utilisateur a lui-même fourni doit être masqué ; `patronymes_connus_test.dart` et `LIMITES.md` § 8 sont autorisés. D'abord la régression que tu as trouvée toi-même : pièce 1 « N'DIAYE Paul Ousmane-Solène N'Diaye … », pièce 2 « Le traitement de N'Diaye est prêt. » : le dossier apprend tout ce que `main` apprenait, plus les noms composés ; réunion, jamais remplacement. Seule la règle 1 est attendue dans cette PR. **Fini quand** : `compare_aleatoire.sh --dossiers`, 0 démasqué sur 25 000 ; tes mesures de seconde mention tenues.
+Agent B, sur la branche de #1639, `main` intégrée. **Issue A retenue** : un nom à particule que l'utilisateur a lui-même fourni doit être masqué ; `patronymes_connus_test.dart` et `LIMITES.md` § 8 sont autorisés. D'abord la régression que tu as trouvée toi-même : pièce 1 « N'DIAYE Paul Ousmane-Solène N'Diaye … », pièce 2 « Le traitement de N'Diaye est prêt. » : le dossier apprend tout ce que `main` apprenait, plus les noms composés ; réunion, jamais remplacement. La sonde de #1639 en donne 37 cas, dont la particule « VAN » en clair devant un courriel : rejoue-les tous. Seule la règle 1 est attendue dans cette PR. **Fini quand** : `compare_aleatoire.sh --dossiers`, 0 démasqué sur 25 000 ; tes mesures de seconde mention tenues.
 
 ### P2-1064, précision (décision 289)
 
