@@ -143,12 +143,18 @@ final class IdentifiantDetector implements EntityDetector {
   static final RegExp _separateurDeCompte = RegExp(r'[ \u00A0\u202F.\-/]');
 
   /// IBAN de forme française dont la **longueur** est fausse (un chiffre perdu
-  /// ou doublé), derrière « IBAN » : masqué, « à vérifier ». La bonne longueur
-  /// relève des détecteurs d'IBAN.
+  /// ou doublé), derrière « IBAN » : masqué. La bonne longueur relève des
+  /// détecteurs d'IBAN.
   static final RegExp _ibanTronque = RegExp(
     '(?<![A-Za-zÀ-ÿ0-9])IBAN(?![A-Za-zÀ-ÿ])$_h*(?:[:=\\u001F]$_h*)?'
-    '(FR$_h?[0-9]{2}(?:[ \\u00A0\\u202F.\\-]?(?=[A-Z]{0,3}[0-9])'
-    '[A-Z0-9]{1,4}){2,10})',
+    // D'un seul tenant, ou par groupes de quatre et un reste : jamais un blanc
+    // derrière la forme compacte, la date qui suit n'en fait pas partie.
+    '(FR$_h?[0-9]{2}(?:[A-Z0-9]{10,30}'
+    '|(?:[ \\u00A0\\u202F.\\-](?!$_pasUnGroupe)(?=[A-Z]{0,3}[0-9])'
+    '[A-Z0-9]{4}){2,7}'
+    '(?:[ \\u00A0\\u202F.\\-](?!$_pasUnGroupe)(?=[A-Z]{0,2}[0-9])'
+    '[A-Z0-9]{1,3}(?![A-Za-z0-9]))?))'
+    '(?![A-Za-z0-9])',
     caseSensitive: false,
   );
 
@@ -525,12 +531,13 @@ final class IdentifiantDetector implements EntityDetector {
       final valeur = match.group(1)!;
       if (_alnum.allMatches(valeur).length == 27) continue;
       trouves.add(DetectedEntity(
-        type: EntityType.iban,
+        // Pas `iban` : ce détecteur est écarté par le filtre des nombres
+        // dictés, il ne produit aucun type validant.
+        type: EntityType.identifiant,
         start: match.end - valeur.length,
         end: match.end,
         value: valeur,
-        // 0,3 : « identifiant à clé invalide masqué : à vérifier ».
-        confidence: 0.3,
+        confidence: 0.6,
       ));
     }
     for (final match in _ip.allMatches(text)) {

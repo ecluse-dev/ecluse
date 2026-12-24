@@ -91,15 +91,31 @@ void main() {
     }
   });
 
-  test('IBAN français de longueur fausse derrière « IBAN » : à vérifier',
-      () async {
+  test('IBAN français de longueur fausse derrière « IBAN » : masqué', () async {
     for (final v in [
       'FR123000400003123456789014',
       'FR12 3000 4000 0312 3456 7890 1234 5',
     ]) {
       final r = await Ecluse.redact('IBAN : $v. Merci.');
-      expect(r.maskedText, 'IBAN : [IBAN_1]. Merci.');
-      expect(r.warnings.join(), contains('à vérifier'));
+      expect(r.maskedText, 'IBAN : [IDENTIFIANT_1]. Merci.');
+    }
+  });
+
+  test('IBAN de bonne longueur : ce qui le suit reste lisible', () async {
+    for (final iban in [
+      'FR6232003688565653523266085',
+      'FR46 2096 8947 9498 3882 0151 456',
+    ]) {
+      for (final suite in [
+        '28-01-2023',
+        '14 septembre 2021',
+        '1 places',
+        '49 ans',
+        '2026'
+      ]) {
+        final m = (await Ecluse.redact('IBAN : $iban $suite noté.')).maskedText;
+        expect(m, endsWith(' $suite noté.'), reason: '$iban $suite');
+      }
     }
   });
 }
