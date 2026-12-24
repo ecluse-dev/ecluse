@@ -6724,7 +6724,7 @@ Agent C, EN PREMIER. Mesuré dans `agent/specs/P2-1055.md`, « Temps ». Un docu
 
 ### P2-1063 (décision 285)
 
-Agent B. Fichiers prévus : `name_detector.dart`, un test. Une règle par PR, dans l’ordre : la seconde mention d’un nom à élision déjà masqué (texte et pièce suivante), puis « VEUVE NOM » en tête de texte. **Fini quand** : 200 noms à particule ou élision, 0 seconde mention en clair ; 200 témoins en capitales écrits à l’aveugle, 5 % masqués au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+Agent B. Fichiers prévus : `name_detector.dart`, un test. Une règle par PR, dans l’ordre : la seconde mention d’un nom à élision déjà masqué (texte et pièce suivante), puis « VEUVE NOM » en tête de texte, puis les noms en deux mots (« NÉE DOS SANTOS », « BEN HADJ SALEM », « VEUVE QUORVAUX BRELARD » : le second mot reste en clair), puis les métiers et les états pris pour un nom (« SON FILS AGRICULTEUR », « SA SŒUR NOTAIRE », sonde de #1620). Rejoue toujours avec le nom déjà connu ailleurs dans le texte ou le dossier. **Fini quand** : 200 noms à particule ou élision, 0 seconde mention en clair ; 200 témoins en capitales écrits à l’aveugle, 5 % masqués au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
 
 ### P2-1064 (décision 285)
 

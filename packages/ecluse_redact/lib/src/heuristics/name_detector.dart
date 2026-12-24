@@ -883,7 +883,10 @@ final class NameDetector implements EntityDetector {
           'absente disponible proche loin autre meme propre aussitot puisque '
           'parce lorsque pendant selon malgre afin ainsi alors assez beaucoup '
           'combien comment pourquoi rien personne quelque quelques certains '
-          'plusieurs accompagne accompagnant seulement toutefois pourtant')
+          'plusieurs accompagne accompagnant seulement toutefois pourtant '
+          'gsm fixe portable tel neant inconnu inconnue dcd sdf svp linge '
+          'document documents tutelle fumeur fumeuse enceinte souffrant '
+          'souffrante autiste sourd sourde')
       .split(' ')
       .toSet();
 
@@ -5525,7 +5528,11 @@ final class NameDetector implements EntityDetector {
 
     // Second nom en capitales derrière une naissance ou une parenté (P2-1054),
     // après les premières passes : « NÉE » demande un nom déjà lu devant lui.
+    // Un patronyme déjà connu est laissé à la deuxième passe, qui prend aussi le
+    // mot suivant : réserver « ZAVRILLEC » seul rendait « KERVELLA » lisible dans
+    // « NÉE ZAVRILLEC KERVELLA » (décision 285).
     Set<int>? apresUnNom;
+    Set<String>? dejaConnus;
     for (final match in _secondNomCapitales.allMatches(text)) {
       final name = match.group(3)!;
       final start = match.end - name.length;
@@ -5533,6 +5540,16 @@ final class NameDetector implements EntityDetector {
           !_estSecondNomEnCapitales(match.group(4)!)) {
         continue;
       }
+      dejaConnus ??= {
+        for (final nom in [
+          ...this.knownSurnames,
+          ...contexteEtablis,
+          for (var i = 0; i < results.length; i++)
+            _extractSurname(results[i].confidence, surnameSources[i]) ?? '',
+        ])
+          nom.toLowerCase(),
+      };
+      if (dejaConnus.contains(match.group(4)!.toLowerCase())) continue;
       if (match.group(1) == null) {
         if (!_suiteDeNom(text, match.end)) continue;
       } else if (match.group(2) == null &&

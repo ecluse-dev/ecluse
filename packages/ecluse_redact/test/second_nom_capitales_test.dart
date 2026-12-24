@@ -103,4 +103,24 @@ void main() {
     // Quatre fois plus de texte : moins de dix fois plus de temps.
     expect(grand, lessThan(10 * petit + 500));
   });
+
+  group('décision 285 : premier mot déjà connu, second élément gardé', () {
+    for (final t in const [
+      'ODILE ZAVRILLEC\nMME VERDELLET ODILE NÉE ZAVRILLEC KERVELLA',
+      'ODILE LE GOFF\nMME VERDELLET ODILE NÉE LE GOFF KERVELLA',
+      'Mme Blanc. MME VERDELLET ODILE NÉE BLANC KERVELLA',
+    ]) {
+      test(t, () async {
+        expect(
+            (await Ecluse.redact(t)).maskedText, isNot(contains('KERVELLA')));
+      });
+    }
+
+    test('dossier : nom connu par une pièce précédente', () async {
+      final d = Dossier();
+      await Ecluse.redact('ODILE QUORVAUX', dossier: d);
+      final r = await Ecluse.redact('NÉE : QUORVAUX BRELARD', dossier: d);
+      expect(r.maskedText, isNot(contains('BRELARD')));
+    });
+  });
 }
