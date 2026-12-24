@@ -536,11 +536,7 @@ abstract final class Ecluse {
   ]) async {
     final entites = await _detecterAvantMentions(text, etat, detectors,
         supplementaires, formesVerbales, dateDeReference, budget);
-    if (detectors != null ||
-        !supplementaires.any(
-            (d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')) {
-      return entites;
-    }
+    if (!_avecPrenomsInsee(detectors, supplementaires)) return entites;
     // P2-960 : les autres mentions d'un nom lu avec sa liaison. En tout
     // dernier, après toutes les réunions de lectures : posées avant, elles
     // laissaient seul le point d'un empan « . Le Goff », qui était alors
@@ -557,7 +553,7 @@ abstract final class Ecluse {
     bool estMasque(int i) =>
         noms.contains(positions == null ? i : positions[i]) ||
         etrangeres.any((e) => e.start <= i && i < e.end);
-    return _avecEtablissementsAjoutes(
+    final avecMentions = _avecEtablissementsAjoutes(
         text,
         entites,
         [
@@ -565,7 +561,100 @@ abstract final class Ecluse {
           ..._lecteurDePaires.mentionsALiaison(vue, estMasque),
         ],
         (e) => _auTexte(e, text, positions));
+    // P2-1040 : « Margit G. Åkesson », en tout dernier. Seuls les caractères
+    // encore en clair sont ajoutés : les entités déjà lues restent intactes, le
+    // dossier en apprend les mêmes noms.
+    final complet = _avecEtablissementsAjoutes(
+        text,
+        avecMentions,
+        _lecteurDePaires.initialeCentrale(vue).toList(),
+        (e) => _auTexte(e, text, positions));
+    for (final ajout in complet) {
+      if (!avecMentions.contains(ajout)) _ajoutsCentraux[ajout] = true;
+    }
+    return _avecMentionsCentrales(text, vue, positions, complet);
   }
+
+  /// P2-1069 (décision 287) : « Vu Margit G. Åkesson lundi. Åkesson
+  /// rappelle. » La pièce suivante d'un dossier masquait ce patronyme, le même
+  /// texte non. La même lecture (`NameDetector` amorcé) est faite ici, une
+  /// seule fois et seulement si un tel patronyme reste en clair ; elle n'ajoute
+  /// que des mentions de ce patronyme et n'apprend rien au dossier.
+  static List<DetectedEntity> _avecMentionsCentrales(String text, String vue,
+      List<int>? positions, List<DetectedEntity> base) {
+    final masques = <int>{
+      for (final e in base)
+        if (e.type == EntityType.nom)
+          for (var i = e.start; i < e.end; i++) i,
+    };
+    final patronymes = <String>{};
+    void retient(String valeur, double confiance) {
+      final nom = NameDetector.patronymeCentral(valeur, confiance);
+      // Un mot courant pris pour patronyme (« Claude A. Petit ») masquerait
+      // ensuite « Petit à petit ».
+      if (nom != null &&
+          !_motCourantDeCellule(nom) &&
+          !estMotNeutre(nom.toLowerCase())) {
+        patronymes.add(nom.toLowerCase());
+      }
+    }
+
+    for (final e in base) {
+      if (e.type == EntityType.nom) retient(e.value, e.confidence);
+    }
+    for (final lu in _lecteurDePaires.initialeCentrale(vue)) {
+      final e = _auTexte(lu, text, positions);
+      if (masques.contains(e.start) || masques.contains(e.end - 1)) {
+        retient(e.value, lu.confidence);
+      }
+    }
+    if (patronymes.isEmpty) return base;
+    // Un seul parcours du texte, quel que soit le nombre de noms.
+    final segments = {
+      for (final nom in patronymes)
+        for (final m in _motCapitalise.allMatches(nom.toUpperCase()))
+          m[0]!.toLowerCase(),
+    };
+    final occurrences = <int>{};
+    for (final m in _motCapitalise.allMatches(text)) {
+      if (segments.contains(m[0]!.toLowerCase()) &&
+          !masques.contains(m.start)) {
+        occurrences.add(m.start);
+      }
+    }
+    if (occurrences.isEmpty) return base;
+    final mentions = [
+      for (final lu in NameDetector(knownSurnames: patronymes).detect(vue))
+        if (lu.type == EntityType.nom) _auTexte(lu, text, positions),
+    ];
+    final complet = _avecEtablissementsAjoutes(
+        text,
+        base,
+        [
+          for (final e in mentions)
+            if (occurrences.any((i) => e.start <= i && i < e.end)) e,
+        ],
+        (e) => e);
+    final avant = {...base};
+    for (final ajout in complet) {
+      if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
+    }
+    return complet;
+  }
+
+  /// Mot qui commence par une majuscule et n'est pas la fin d'un mot.
+  static final RegExp _motCapitalise =
+      RegExp(r'(?<![\p{L}\p{M}\p{N}])\p{Lu}[\p{L}\p{M}]+', unicode: true);
+
+  static bool _avecPrenomsInsee(
+          List<Detector>? detectors, List<Detector> supplementaires) =>
+      detectors == null &&
+      supplementaires
+          .any((d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee');
+
+  /// Empans ajoutés par « Prénom I. Nom » (P2-1040) : rien de ce qu'ils lisent
+  /// n'est appris comme un patronyme ordinaire.
+  static final Expando<bool> _ajoutsCentraux = Expando();
 
   static Future<List<DetectedEntity>> _detecterAvantMentions(
     String text,
@@ -1629,6 +1718,7 @@ abstract final class Ecluse {
     final aApprendre = [...resolved, ...sousCourriel];
     for (final entity in aApprendre) {
       if (entity.type != EntityType.nom) continue;
+      if (_ajoutsCentraux[entity] ?? false) continue;
       // En capitales, `NameDetector` peut aussi avoir rendu la mention.
       // N7 (P2-737) : le patronyme se lit sur la valeur d'avant l'extension.
       final valeur = valeurPourEtat(entity);
@@ -1650,8 +1740,10 @@ abstract final class Ecluse {
         // P2-960 : « Tymea LE MALVAUX », « Tymea de MALVAUX » n'établissaient
         // rien, et « Vu Malvaux lundi. » partait en clair dans la pièce
         // suivante. Marqué à part : voir [_detecterAvecColonnes].
+        // P2-1040 : le patronyme de « Prénom I. Nom » est marqué de même.
         final lie = PrenomInseeDetector.patronymeALiaison(
-            NameDetector.sansCivilite(valeur));
+                NameDetector.sansCivilite(valeur)) ??
+            NameDetector.patronymeCentral(valeur, entity.confidence);
         if (lie != null) {
           etat.patronymes.add('$_marqueLiaison${lie.toLowerCase()}');
         }
@@ -1688,6 +1780,19 @@ abstract final class Ecluse {
           for (final nom in MetierPatronymeDetector.nomsDe(lu))
             '$_marqueMetier$nom',
         ]);
+      }
+    }
+    // P2-1040 : le nom entier « Prénom I. Nom », même quand seul un de ses
+    // morceaux a été ajouté.
+    for (final lu in _lecteurDePaires.initialeCentrale(vue)) {
+      final e = _auTexte(lu, text, positions);
+      if (!resolved.any((r) =>
+          r.type == EntityType.nom && r.start < e.end && e.start < r.end)) {
+        continue;
+      }
+      final nom = NameDetector.patronymeCentral(e.value, lu.confidence);
+      if (nom != null) {
+        etat.patronymes.add('$_marqueLiaison${nom.toLowerCase()}');
       }
     }
     final utilises = <String>{};

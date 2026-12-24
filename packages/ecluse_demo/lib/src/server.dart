@@ -442,6 +442,13 @@ Future<Response> _handleProcess(
         'Le champ « datesDeduites » se choisit à l\'aperçu : refaire l\'aperçu.');
   }
 
+  final etendu = _lireEtendu(body);
+  if (etendu == null) return _errorResponse(400, _etenduIllisible);
+  if (apercuId != null && body.containsKey('etendu')) {
+    return _errorResponse(
+        400, 'Le champ « etendu » se choisit à l\'aperçu : refaire l\'aperçu.');
+  }
+
   // LLM cible : celui demandé par la page, sinon la présélection. Un
   // identifiant inconnu est refusé plutôt que remplacé en silence : le
   // texte masqué ne doit pas partir chez un autre fournisseur que celui
@@ -473,7 +480,8 @@ Future<Response> _handleProcess(
       result = await redactService.process(text,
           instruction: instruction,
           llm: choice?.client,
-          datesDeduites: datesDeduites);
+          datesDeduites: datesDeduites,
+          etendu: etendu);
     } else {
       final DecisionApercu decision;
       try {
@@ -537,6 +545,34 @@ bool? _lireDatesDeduites(Map<String, dynamic> body) {
   if (!body.containsKey('datesDeduites')) return false;
   final valeur = body['datesDeduites'];
   return valeur is bool ? valeur : null;
+}
+
+/// Familles du masquage étendu que la démo propose (P2-1037). Les autres
+/// restent dans l'API de `ecluse_redact` : la mesure P2-1055 ne recommande pas
+/// de les montrer.
+const Map<String, FamilleEtendue> _famillesProposees = {
+  'dates': FamilleEtendue.dates,
+  'communes': FamilleEtendue.communes,
+};
+
+const String _etenduIllisible =
+    'Champ « etendu » illisible : liste attendue, avec seulement « dates » ou '
+    '« communes ».';
+
+/// Champ `etendu` : aucune famille s'il est absent, `null` (refus) si ce n'est
+/// pas une liste de noms proposés. Un nom inconnu n'est pas ignoré : la page
+/// afficherait un masquage qui n'a pas lieu (règle 4).
+Set<FamilleEtendue>? _lireEtendu(Map<String, dynamic> body) {
+  if (!body.containsKey('etendu')) return const {};
+  final valeur = body['etendu'];
+  if (valeur is! List) return null;
+  final familles = <FamilleEtendue>{};
+  for (final nom in valeur) {
+    final famille = _famillesProposees[nom];
+    if (famille == null) return null;
+    familles.add(famille);
+  }
+  return familles;
 }
 
 /// Enregistre les paramètres des LLM cibles envoyés par l'écran
@@ -641,9 +677,11 @@ Future<Response> _handleApercu(
   if (datesDeduites == null) {
     return _errorResponse(400, _datesDeduitesIllisible);
   }
+  final etendu = _lireEtendu(body);
+  if (etendu == null) return _errorResponse(400, _etenduIllisible);
   try {
     final r = await redactService.propose(text,
-        instruction: instruction, datesDeduites: datesDeduites);
+        instruction: instruction, datesDeduites: datesDeduites, etendu: etendu);
     final p = r.proposition;
     stdout.writeln('Écluse démo : aperçu : ${p.entites.length} entités '
         'proposées.');

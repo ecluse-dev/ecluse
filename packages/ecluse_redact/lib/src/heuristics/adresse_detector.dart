@@ -11,6 +11,7 @@ import 'french_first_names.dart';
 import 'identifiant_detector.dart';
 import 'name_detector.dart';
 import 'nom_minuscules_detector.dart';
+import 'noms_communs_sujet.dart';
 import 'mots_neutres.dart';
 import 'telephone_detector.dart';
 
@@ -1465,8 +1466,66 @@ final class AdresseDetector implements EntityDetector {
   /// établissements (P2-942), et les deux lectures sont **unies** : élargir les
   /// classes changerait le verdict des filtres et pourrait démasquer.
   @override
-  List<DetectedEntity> detect(String text) =>
-      _avecEtrangeres(text, _avecComplements(text, _lues(text)));
+  List<DetectedEntity> detect(String text) => _sansCodes(
+      text, _avecEtrangeres(text, _avecComplements(text, _lues(text))));
+
+  /// Cinq chiffres suivis de mots : la forme d'un code postal et sa commune.
+  static final RegExp _codeEtMots =
+      RegExp(r'^\d{5}((?:[ \u00A0\u202F]+\p{L}+)+)$', unicode: true);
+
+  /// Ce qui est collé devant : lettres et tiret.
+  static final RegExp _colle = RegExp(r'(\p{L}*)-?$', unicode: true);
+  static final RegExp _lettreOuTiret = RegExp(r'[\p{L}-]', unicode: true);
+
+  /// Préfixes de pays et de courrier qui précèdent un vrai code postal.
+  static const _prefixesDeCodePostal = {
+    'F', 'FR', 'MC', 'D', 'DE', 'E', 'ES', 'I', 'IT', //
+    'CS', 'BP', 'CP', 'TSA', 'ZA', 'ZI', 'ZAC',
+  };
+
+  /// Réduit à ses chiffres le « code postal » lu au milieu d'un code (« N° X12345 Examen »,
+  /// P2-1059) quand **tous** les mots qui le suivent sont des noms communs de
+  /// [nomsCommunsSujet], dont aucun n'est un patronyme INSEE. Un mot inconnu
+  /// reste masqué : cette lecture est parfois la seule à masquer le patronyme
+  /// écrit derrière un numéro de dossier.
+  static List<DetectedEntity> _sansCodes(
+          String text, List<DetectedEntity> entites) =>
+      [
+        for (final e in entites)
+          if (!_estUnCode(text, e))
+            e
+          else
+            // Les chiffres restent masqués : ce sont ceux d'un dossier ou d'une
+            // pièce (décision 288). Seuls les mots courants redeviennent
+            // lisibles.
+            DetectedEntity(
+              type: EntityType.identifiant,
+              start: e.start,
+              end: e.start + 5,
+              value: e.value.substring(0, 5),
+              confidence: e.confidence,
+            ),
+      ];
+
+  static bool _estUnCode(String text, DetectedEntity e) {
+    if (e.start == 0 || !_lettreOuTiret.hasMatch(text[e.start - 1])) {
+      return false;
+    }
+    final m = _codeEtMots.firstMatch(e.value);
+    if (m == null) return false;
+    final devant = text.substring(e.start > 8 ? e.start - 8 : 0, e.start);
+    final prefixe = _colle.firstMatch(devant)!.group(1)!;
+    if (_prefixesDeCodePostal.contains(prefixe.toUpperCase())) return false;
+    return m.group(1)!.trim().split(RegExp(r'[ \u00A0\u202F]+')).every((mot) =>
+        nomsCommunsSujet.contains(mot
+            .toLowerCase()
+            .replaceAll(RegExp('[éèêë]'), 'e')
+            .replaceAll(RegExp('[àâ]'), 'a')
+            .replaceAll(RegExp('[îï]'), 'i')
+            .replaceAll(RegExp('[ôö]'), 'o')
+            .replaceAll(RegExp('[ùûü]'), 'u')
+            .replaceAll('ç', 'c')));
+  }
 
   /// Fin de mot, lettres accentuées comprises.
   static const _finDeMot = r'(?![\p{L}\p{M}\p{N}])';
@@ -1610,6 +1669,67 @@ final class AdresseDetector implements EntityDetector {
   static final RegExp _finitParMotDeFin =
       RegExp('(?<![\\p{L}\\p{M}])$_motsDeFin\$', unicode: true);
 
+  /// Mots d'usage qu'un mot isolé derrière un complément ne fait pas passer
+  /// pour une ville (P2-1060) : « 12 rue des Lilas, Porte 3, Urgent. ».
+  ///
+  /// Liste fermée, écrite d'après la langue. Principe 0 : aucun de ces mots
+  /// n'est un patronyme du fichier INSEE des noms du dépôt, quel que soit son
+  /// nombre de naissances, ni un prénom d'au moins 20 naissances, ni une
+  /// commune. « Gardien » ou « Cave » sont des
+  /// patronymes : ils restent masqués. Le test de la règle le vérifie contre
+  /// les actifs. Les jours et les mois sont déjà écartés par [_motsHorsVoie].
+  static final Set<
+      String> _motsDUsage = ('absence absent absente accessible actuel actuelle actuellement ainsi '
+          'alors ancienne annuler annulé annulée appeler appelez apporter arrivée '
+          'ascenseur attendez attendre attention aussi autorisé autorisée badge '
+          'bientôt bloquée bâtiment cassée certificat chercher code colis '
+          'collectif complet compléter composer concierge condamné condamnée '
+          'confidentiel confidentielle confirmer confirmez consigne contacter '
+          'contactez contrat cordialement correct dangereuse demander dernière '
+          'descendez difficile digicode directement disponible document donc '
+          'dorénavant droite définitif définitive déposer déposez effectué '
+          'effectuée enfin ensuite entrer entrez entrée envoyer envoyé envoyée '
+          'erroné erronée examen exceptionnellement facture facultatif fermer '
+          'fermeture fermée fuite garage gardienne garer gratuit hier horaire '
+          'humide important importante impossible impérativement inaccessible '
+          'incomplet inconnue incorrect indisponible individuel information '
+          'informer insister interdit interdite interphone intervention invalide '
+          'joindre laissez livraison livrer local modifier nettoyage neuf neuve '
+          'noter notez nuit obligatoire observation occupé occupée ordonnance '
+          'organiser ouvert ouverte ouverture ouvrir parking passer passez '
+          'patienter patientez permanent permanente planifier planning pleine '
+          'possible pousser première prendre privée prochain prochaine propre '
+          'provisoire précédent présence présente prévenez prévenir prévoir prévu '
+          'prévue public publique rapidement rappeler rappelez refusé refusée '
+          'relance relevé remarque remettre remplir rendez repas repasser '
+          'reporter reporté reportée respecter rester retirer revenez revenir '
+          'reçu reçue récent récente récupérer réparation répondre réponse '
+          'réservé réservée réunion seule seulement signalement signaler signalez '
+          'signalé signalée sinon sombre sonner sonnez sortie sortir stationner '
+          'suivi suivre temporaire terminée tirer toujours tournée traitement '
+          'transmettre téléphoner uniquement urgence urgent urgente vacante '
+          'validée venir visite vérifier vérifiez écrire également étage étroite '
+          'éviter')
+      .split(' ')
+      .toSet();
+
+  static final RegExp _finDeSegment =
+      RegExp(r'[ \t\u00A0\u202F]*(?:[.,;:!?)\r\n]|$)');
+
+  /// Vrai si [morceau], lu derrière un complément comme une ville seule et
+  /// finissant à [fin], n'est fait que de mots d'usage. La ponctuation est
+  /// exigée derrière, et rien qui poursuive l'adresse : la suite (code postal,
+  /// ville) perdrait son appui. Un pays derrière lui se lit depuis la ville :
+  /// on la garde alors.
+  static bool _motsSeuls(String text, String morceau, int fin) {
+    final mots = morceau.replaceFirst(RegExp('^,[ ]*'), '').split(RegExp(' +'));
+    return mots.every((m) => _motsDUsage.contains(m.toLowerCase())) &&
+        _finDeSegment.matchAsPrefix(text, fin) != null &&
+        _paysDerriere.matchAsPrefix(text, fin) == null &&
+        // Un morceau d'adresse derrière se lit depuis le mot : on le garde.
+        _suiteEtrangere.matchAsPrefix(text, fin) == null;
+  }
+
   /// Derrière un complément : code postal et ville, ou ville seule derrière
   /// une virgule et que rien en minuscules ne poursuit.
   static final RegExp _villeDeFin = RegExp(
@@ -1663,20 +1783,26 @@ final class AdresseDetector implements EntityDetector {
     }
     if (complement) {
       final m = _villeDeFin.matchAsPrefix(text, f);
-      if (m != null) {
+      if (m != null && !_motsSeuls(text, m.group(0)!, m.end)) {
         ajoute(f + m.group(0)!.indexOf(RegExp(r'[^, ]')), m.end);
       }
     }
     return empans;
   }
 
+  static final String _complementSuite =
+      '(?:,[ ]*|[ ]+)(?:(?:Apt|APT|Appt|Apartment|Suite|Unit|Floor|Flat|'
+      'Appartement|App)$_finDeMot\\.?[ ]*(?:n°[ ]*)?\\d{1,5}[A-Za-z]?$_pasUneDate)';
+
+  static final RegExp _complementEtranger =
+      RegExp(_complementSuite, unicode: true);
+
   /// Ce qui prolonge une voie étrangère, sur la même ligne : complément, code
   /// postal (et sa ville), ville derrière une virgule.
   static final RegExp _suiteEtrangere = RegExp(
     '(?:'
     // Complément.
-    '(?:,[ ]*|[ ]+)(?:(?:Apt|APT|Appt|Apartment|Suite|Unit|Floor|Flat|'
-    'Appartement|App)$_finDeMot\\.?[ ]*(?:n°[ ]*)?\\d{1,5}[A-Za-z]?$_pasUneDate)'
+    '$_complementSuite'
     // Code postal et ville.
     '|$_codePostalEtVille'
     // Ville.
@@ -1710,10 +1836,13 @@ final class AdresseDetector implements EntityDetector {
   /// détecteur.
   static int _finEtrangere(String text, int fin) {
     var f = fin;
+    var complement = false;
     for (var i = 0; i < 4; i++) {
       final m = _suiteEtrangere.matchAsPrefix(text, f);
       if (m == null) break;
       final morceau = m.group(0)!;
+      if (complement && _motsSeuls(text, morceau, m.end)) break;
+      complement = _complementEtranger.matchAsPrefix(morceau) != null;
       if (!morceau.contains(RegExp(r'\d')) &&
           _entiteVoisine(text, f + morceau.indexOf(RegExp(r'[^, ]')), m.end)) {
         break;

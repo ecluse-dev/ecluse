@@ -382,6 +382,78 @@ final class SecretDetector implements Detector {
     }
   }
 
+  /// Libellés d'un code de carte bancaire ou d'un code PIN (P2-1049,
+  /// décision 281). « code de sécurité » seul n'en est pas un (porte,
+  /// protocole) : il doit nommer la carte. L'anglais « security code » est
+  /// lu (P2-1071) et admet, comme un PIN, jusqu'à huit chiffres.
+  static final RegExp _cardLabel = RegExp(
+    '(?<![\\p{L}\\p{N}])(?:(?<pin>pin(?:$_blank+|[_-])?code'
+    '|security(?:$_blank+|[_-])?code'
+    '|(?:code$_blank+|account[_-]?)?pin)'
+    '|cvv2?|cvc2?|cryptogramme(?:$_blank+visuel)?|credit[_-]?card[_-]?security'
+    '[_-]?code|code$_blank+de$_blank+s[ée]curit[ée]$_blank+(?:de$_blank+)?'
+    '(?:la|ma|sa|votre|cette)$_blank+carte(?:$_blank+bancaire)?)'
+    '(?![\\p{L}\\p{N}])',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Trois ou quatre chiffres (huit au plus pour un PIN), rien de collé : ni
+  /// une date, ni une heure, ni un montant.
+  static final RegExp _cardDigits = RegExp(
+    '\\d{3,8}(?![\\p{L}\\p{N}]|[/.:,-]\\d|$_blank?[%€])',
+    unicode: true,
+  );
+
+  /// Une seule ouverture de guillemet entre le séparateur et les chiffres.
+  static final RegExp _openingQuote = RegExp('(?:["\'“]|«$_blank*)?');
+
+  static final RegExp _afterTag = RegExp('>$_blank*');
+
+  /// « Code PIN de Mme X : » (P2-1071) : « de », « du » ou « pour », une
+  /// civilité au besoin, quatre mots au plus, puis « : » ou « = » exigé. Sans
+  /// ce signe, la phrase continue et rien n'est lu. Seuls les chiffres sont
+  /// masqués : le nom reste au détecteur de noms. Un mot fini par un point
+  /// n'est admis que pour une initiale, pour ne pas traverser une phrase.
+  static final RegExp _ofSomeone = RegExp(
+    '(?:$_blank+(?:de|du|pour)$_blank+|$_blank+d[\'’])'
+    '(?:(?:M\\.|Mme|Mlle|Mr|Dr|Monsieur|Madame)(?!\\p{L})$_blank*)?'
+    '(?:\\p{L}\\.|\\p{L}[\\p{L}\'’-]*)'
+    '(?:$_blank+(?:\\p{L}\\.|\\p{L}[\\p{L}\'’-]*)){0,3}'
+    '$_blank*(?::|=>?)$_blank*',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static void _detectCardCodes(
+    String raw,
+    void Function(int start, int end, double confidence) add,
+  ) {
+    for (final label in _cardLabel.allMatches(raw)) {
+      // « pin » seul est un arbre : en capitales seulement, comme plus haut.
+      if (label.group(0)!.toLowerCase() == 'pin' &&
+          (label.group(0) != 'PIN' ||
+              raw.startsWith(
+                  'LE ', label.start - 3 < 0 ? 0 : label.start - 3))) {
+        continue;
+      }
+      // « > » ferme la balise d'un champ : « <cvv>993</cvv> ».
+      final separator = _afterPunct.matchAsPrefix(raw, label.end) ??
+          _ofSomeone.matchAsPrefix(raw, label.end) ??
+          _afterTag.matchAsPrefix(raw, label.end) ??
+          _afterIs.matchAsPrefix(raw, label.end) ??
+          _afterBlank.matchAsPrefix(raw, label.end);
+      if (separator == null) continue;
+      final start = _openingQuote.matchAsPrefix(raw, separator.end)!.end;
+      final digits = _cardDigits.matchAsPrefix(raw, start);
+      if (digits == null) continue;
+      final length = digits.end - start;
+      if (length > (label.namedGroup('pin') == null ? 4 : 8)) continue;
+      if (_unit.matchAsPrefix(raw, digits.end) != null) continue;
+      add(start, digits.end, _labelConfidence);
+    }
+  }
+
   static final RegExp _passphraseEnd = RegExp(r'[.;,](?=\s|$)|[\r\n|]');
 
   /// Retire la ponctuation de la phrase et les fermants qui ne ferment rien
@@ -531,6 +603,7 @@ final class SecretDetector implements Detector {
     }
 
     _detectLabelled(raw, add);
+    _detectCardCodes(raw, add);
     _detectKeys(raw, add);
 
     // Le PEM tronqué recouvre un PEM complet : garder le plus long, comme
