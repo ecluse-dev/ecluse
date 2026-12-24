@@ -158,6 +158,23 @@ void main() {
     expect(r.entities.map((e) => e.type), [EntityType.nir]);
   });
 
+  // Vu à la garde de couverture : le nombre ou le mot qui suit un NIR était
+  // avalé par la valeur. NIR inventés, clés volontairement fausses ou justes.
+  const apresUnNumero = <String, String>{
+    'Numéro de sécurité sociale : 1 85 05 39 999 999 00 1250': '1250',
+    'Numéro de sécurité sociale : 185053999999900 3 fois': '3',
+    'numéro de sécurité sociale : 1.85.05.39.999.999.00 20': '20',
+    'Numéro de sécurité sociale: 185o53999999900 noté': 'noté',
+    'SSN 123-45-6789 3 enfants': '3',
+    'passport number X12345678 42': '42',
+  };
+  for (final MapEntry(key: texte, value: suite) in apresUnNumero.entries) {
+    test('ce qui suit reste lisible : $texte', () async {
+      final r = await Ecluse.redact(texte);
+      expect(r.maskedText, contains('] $suite'), reason: r.maskedText);
+    });
+  }
+
   test('l’étiquette reste lisible', () async {
     final r = await Ecluse.redact('passport number X1234567');
     expect(r.maskedText, 'passport number [PIECE_IDENTITE_1]');
