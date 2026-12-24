@@ -12,6 +12,7 @@ Future<String> _masque(String t, {Dossier? dossier}) async {
 }
 
 void main() {
+  _grilleDeLaSonde();
   const ouvertures = [
     'Tymea LE MALVAUX',
     'Tymea Le Malvaux',
@@ -64,5 +65,65 @@ void main() {
         'MALVAUXVILLE restent.');
     expect(m, contains('malvauxiens'));
     expect(m, contains('MALVAUXVILLE'));
+  });
+}
+
+/// Indices des caractères de [t] masqués, lus sur la sortie : les passages
+/// restés en clair sont ceux du texte masqué hors des jetons, dans l'ordre.
+Set<int> _masques(String t, String masque) {
+  final clairs = masque.split(RegExp(r'\[[A-Z_]+_\d+(?:\.\d+)?\]'));
+  final lus = <int>{for (var i = 0; i < t.length; i++) i};
+  var curseur = 0;
+  for (var i = 0; i < clairs.length; i++) {
+    final morceau = clairs[i];
+    final debut = i == clairs.length - 1
+        ? t.length - morceau.length
+        : t.indexOf(morceau, curseur);
+    for (var j = debut; j < debut + morceau.length; j++) {
+      lus.remove(j);
+    }
+    curseur = debut + morceau.length;
+  }
+  return lus;
+}
+
+/// Grille de la sonde de #1585 : le nom appris ne doit jamais remplacer la
+/// lecture de la pièce, seulement la compléter.
+void _grilleDeLaSonde() {
+  const prenoms = [
+    'Solène', 'Paul', 'Tymea', 'Claire', 'Nora', 'Jean', 'Marie', 'Louis', //
+    'Emma', 'Hugo', 'Léa', 'Lucas', 'Chloé', 'Jules', 'Manon', 'Arthur',
+    'Sophie', 'Pierre', 'Julie', 'Nicolas',
+  ];
+  const noms = [
+    'Malvaux', 'Quorvaux', 'Verdellet', 'Brissonet', 'Kervadec', 'Ostrom', //
+    'Fauchereau', 'Delmasure', 'Trivaudan', 'Pelloquin', 'Marchesseau',
+    'Vautrinot', 'Cazeneuve', 'Rochebrune', 'Lanternier', 'Bellecombe',
+    'Sauvanet', 'Grimaudet', 'Hautefeuille', 'Morvandeau',
+  ];
+  test('dossier : aucun caractère démasqué par le nom appris', () async {
+    var demasques = 0;
+    for (final p in prenoms) {
+      for (final n in noms) {
+        final grand = n.toUpperCase();
+        for (final t in [
+          '$p J. $n',
+          '$p M $n',
+          '$p M.de $grand',
+          '${p.toUpperCase()} M.de $grand',
+          '$p J.-P.$grand',
+          '$p M.La $grand',
+        ]) {
+          final seul = _masques(t, await _masque(t, dossier: Dossier()));
+          final d = Dossier();
+          await _masque('Vu Tymea LE $grand.', dossier: d);
+          final apres = await _masque(t, dossier: d);
+          demasques += seul.difference(_masques(t, apres)).length;
+          expect(apres.toLowerCase(), isNot(contains(n.toLowerCase())),
+              reason: t);
+        }
+      }
+    }
+    expect(demasques, 0);
   });
 }
