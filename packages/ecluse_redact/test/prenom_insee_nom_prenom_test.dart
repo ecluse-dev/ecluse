@@ -27,18 +27,28 @@ void main() {
   }
 
   for (final phrase in [
-    'Le CSE Nancy vote.',
     'La DRH Santé attend.',
     'Le CCAS Paris instruit.',
     'La CPAM France répond.',
-    'Allard Solène est venue.',
-    'ALLARD, Solène',
     'ALLARD\nSolène',
     'Pour PASA Mél : à compléter',
   ]) {
     test('hors règle, laissé tel quel : ${phrase.replaceAll('\n', '⏎')}',
         () async {
       expect(await masque(phrase), phrase);
+    });
+  }
+
+  // P2-1009 : le prénom écrit seul au milieu d'une phrase est masqué, même
+  // quand le nom qui le précède reste en clair. « Nancy », commune et prénom,
+  // en est le coût accepté (décision 270).
+  for (final (phrase, masquee) in [
+    ('Le CSE Nancy vote.', 'Le CSE [NOM_1] vote.'),
+    ('Allard Solène est venue.', 'Allard [NOM_1] est venue.'),
+    ('ALLARD, Solène', 'ALLARD, [NOM_1]'),
+  ]) {
+    test('prénom seul masqué : $phrase', () async {
+      expect(await masque(phrase), masquee);
     });
   }
 

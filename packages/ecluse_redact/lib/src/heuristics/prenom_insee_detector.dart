@@ -92,9 +92,11 @@ final class PrenomsInsee {
 /// - immédiatement suivi d'un patronyme en casse de titre ou en capitales
 ///   (« Guimard », « GUIMARD »), qui n'est ni un mot outil, ni un mot-clé
 ///   d'établissement, ni un mot en « -é » de la liste fermée [motsEnE] / [formesEnE] ;
-/// - jamais un prénom seul ; l'ordre « Nom Prénom » seulement quand le nom est
-///   en capitales (« ALLARD Solène », P2-878) : la liste de l'INSEE contient
-///   des mots courants, une règle plus large les masquerait.
+/// - l'ordre « Nom Prénom » seulement quand le nom est en capitales
+///   (« ALLARD Solène », P2-878) : la liste de l'INSEE contient des mots
+///   courants, une règle plus large les masquerait ;
+/// - un prénom **seul** n'est masqué que hors début de phrase, et hors mois,
+///   jours, fêtes et mots courants (P2-1009, voir [_prenomsSeuls]).
 ///
 /// Confiance 0,6, comme l'appariement prénom + nom de `NameDetector`.
 ///
@@ -535,6 +537,212 @@ final class PrenomInseeDetector implements EntityDetector {
     for (final k in etablissementKeywords) k.toLowerCase(),
   };
 
+  /// Mot en casse de titre, composé admis, qui n'est collé ni à une lettre, ni
+  /// à un chiffre, ni à une adresse. Derrière une apostrophe, seuls « d' » et
+  /// « qu' » passent (« d'Amandine ») : après « l' », c'est un nom commun
+  /// (« l'Ascension », « l'Émeraude »).
+  static final RegExp _motifSeul =
+      RegExp('(?:(?<![\\w$_minuscule$_majuscule\'’@./\\\\-])'
+          '|(?<=(?<![\\w$_minuscule$_majuscule])(?:[dD]|[Qq]u)[\'’]))'
+          '[$_majuscule][$_minuscule]+(?:-[$_majuscule][$_minuscule]+)*'
+          '(?![\\w$_minuscule$_majuscule@]|[-./][\\w$_minuscule$_majuscule])');
+
+  /// Ce qui se traverse en remontant vers le début de la phrase : blancs,
+  /// puces, guillemets ouvrants, parenthèses et l'élision « D' ».
+  static final RegExp _transparent =
+      RegExp('[ \\t\u00A0\u202F"«“‘\\(\\[\\{*_>#•·◦▪□–—\\-]');
+
+  /// Derrière une particule étrangère, le mot continue un patronyme (« dos
+  /// Santos », P2-47) : ce n'est pas un prénom écrit seul.
+  static final RegExp _finitParUneParticule = RegExp(
+      '(?<![\\w$_minuscule$_majuscule])'
+      '(?:van|von|der|den|del|della|di|da|das|do|dos|ben|bin|bint|ibn|ter|ten'
+      '|zu|af)[ \\t\u00A0\u202F]+\$');
+
+  /// Vrai si le mot qui commence en [debut] ouvre une phrase ou une ligne : sa
+  /// majuscule n'y dit rien.
+  static bool _ouvreUnePhrase(String text, int debut) {
+    var i = debut;
+    if (i >= 2 &&
+        (text[i - 1] == '\'' || text[i - 1] == '’') &&
+        (text[i - 2] == 'D' || text[i - 2] == 'Q')) {
+      return true;
+    }
+    if (i >= 2 && (text[i - 1] == '\'' || text[i - 1] == '’')) {
+      i -= text[i - 2] == 'u' ? 3 : 2;
+    }
+    while (i > 0 && _transparent.hasMatch(text[i - 1])) {
+      i--;
+    }
+    return i <= 0 || '.!?…\n\r'.contains(text[i - 1]);
+  }
+
+  /// Jours, fêtes et temps forts qui sont aussi des prénoms du fichier de
+  /// l'INSEE (P2-1009 ; les mois sont dans [_mois]). Minuscules sans accents.
+  static const Set<String> _joursEtFetes = {
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', //
+    'noel', 'paques', 'pentecote', 'ascension', 'assomption', 'toussaint', //
+    'epiphanie', 'chandeleur', 'careme', 'avent', 'rameaux', 'carnaval', //
+    'armistice', 'annonciation', 'halloween', 'ramadan', 'aid', 'kippour', //
+    'hanouka',
+  };
+
+  /// Mots accentués que la table de l'INSEE, sans accents, confond avec un
+  /// prénom (« Marié » lu « Marie ») : comparés tels qu'écrits, en minuscules.
+  static const Set<String> _confondusSansAccent = {'marié', 'mariée', 'gêne'};
+
+  /// Exclusion a (P2-1009, reprise) : derrière « le, la, les, des, du », le mot
+  /// nomme une chose ou un lieu (« Rue des Lilas », « Madame le Maire »).
+  static final RegExp _finitParUnArticle = RegExp(
+      '(?<![\\w$_minuscule$_majuscule])(?:le|la|les|des|du)'
+      '[ \\t\u00A0\u202F]+\$',
+      caseSensitive: false);
+
+  /// Un mot qui ouvre une valeur entre guillemets (`"projet": "Alpha"`) : sa
+  /// majuscule n'y dit pas plus qu'en tête de phrase.
+  static final RegExp _finitParUneValeurCitee =
+      RegExp(':[ \\t\u00A0\u202F]*["\'«“][ \\t\u00A0\u202F]*\$');
+
+  /// « Syndrome de Gilles de la Tourette » : suivi de « de la » et d'une
+  /// majuscule, le mot continue un nom composé que ces règles ne lisent pas.
+  static final RegExp _suiviDeLaMajuscule =
+      RegExp('[ \\t\u00A0\u202F]+de[ \\t\u00A0\u202F]+la'
+          '[ \\t\u00A0\u202F]+[$_majuscule]');
+
+  static final RegExp _saintCompose = RegExp('(?:Saint|Sainte)-');
+
+  static final RegExp _finitParUneCivilite =
+      RegExp('(?<![\\w$_minuscule$_majuscule])'
+          '(?:(?:M|MM|Dr|Pr|Me)\\.?|Mme|Mlle|Monsieur|Madame|Mademoiselle'
+          '|Docteur|Professeur|Maître)[ \\t\u00A0\u202F]+\$');
+
+  static const Set<String> _particulesEnTete = {
+    'da', 'das', 'do', 'dos', 'di', 'de', 'del', 'della', 'van', 'von', //
+    'ben', 'bin', 'ibn', 'el', 'al', //
+  };
+
+  static bool _ouvreUnPatronymeAParticule(String text, String mot, int fin) =>
+      _particulesEnTete.contains(mot) &&
+      _motDerriere.matchAsPrefix(text, fin) != null;
+
+  static final RegExp _finitParUneParticuleCapitalisee =
+      RegExp('(?<![\\w$_minuscule$_majuscule])'
+          '(?:Da|Das|Do|Dos|Di|Del|Della|Van|Von|Ben|Bin|Ibn|El|Al)'
+          '[ \\t\u00A0\u202F]+\$');
+
+  static final RegExp _suiviDUnCodePostal =
+      RegExp('[ \\t\u00A0\u202F]+(?:[Cc]edex|CEDEX|\\d{5}(?!\\d))');
+
+  static final RegExp _finitParUnCodePostal =
+      RegExp('(?<!\\d)\\d{5}[ \\t\u00A0\u202F]+\$');
+
+  /// « Nom du projet : Phoenix » : le libellé demande le nom d'une chose.
+  static final RegExp _nomDeChose = RegExp(
+      '(?:^|[^\\w$_minuscule$_majuscule])[Nn]om[ \\t\u00A0\u202F]+'
+      '(?:du|de[ \\t\u00A0\u202F]+la|de[ \\t\u00A0\u202F]+l[\'’]|des|d[\'’])'
+      '[ \\t\u00A0\u202F]*([$_minuscule$_majuscule]+)'
+      '[ \\t\u00A0\u202F]*:[ \\t\u00A0\u202F]*\$');
+
+  static const Set<String> _personnesDunLibelle = {
+    'patient', 'patiente', 'resident', 'residente', 'usager', 'usagere', //
+    'salarie', 'salariee', 'agent', 'enfant', 'beneficiaire', 'contact', //
+    'tuteur', 'tutrice', 'referent', 'referente', 'conjoint', 'conjointe', //
+    'pere', 'mere', 'aidant', 'aidante', 'medecin', 'infirmier', //
+    'infirmiere', 'curateur', 'curatrice', 'demandeur', 'demandeuse', //
+  };
+
+  static bool _valeurDUnNomDeChose(String text, int debut) {
+    final m = _nomDeChose
+        .firstMatch(text.substring(debut > 48 ? debut - 48 : 0, debut));
+    return m != null && !_personnesDunLibelle.contains(_plie(m.group(1)!));
+  }
+
+  /// Organismes d'un seul mot de la liste de P2-229 (`NameDetector`), en
+  /// minuscules sans accents.
+  static const Set<String> _organismesDUnMot = {'emmaus', 'ameli'};
+
+  /// Les exclusions de la reprise de P2-1009, qui lisent le voisinage du mot.
+  static bool _ecarteParLeVoisinage(String text, int debut, int fin) {
+    final mot = _plie(text.substring(debut, fin));
+    final avant = text.substring(debut > 16 ? debut - 16 : 0, debut);
+    return _organismesDUnMot.contains(mot) ||
+        // Exclusion b : « Fête de la Saint-Jean », « Sainte-Anne ». Lu sur
+        // le mot tel qu'écrit : [_plie] ne garde pas le trait d'union.
+        _saintCompose.matchAsPrefix(text, debut) != null ||
+        // Derrière une civilité, `NameDetector` lit déjà le nom (« Mme
+        // Durand ») : le redire ici ne ferait que payer une seconde lecture.
+        _finitParUneCivilite.hasMatch(avant) ||
+        // « Da Silva » : le mot ouvre un patronyme à particule.
+        _ouvreUnPatronymeAParticule(text, mot, fin) ||
+        _finitParUneParticuleCapitalisee.hasMatch(avant) ||
+        // « Aube 57100 », « Lyon Cedex », « 39100 Dole » : une commune.
+        _suiviDUnCodePostal.matchAsPrefix(text, fin) != null ||
+        _finitParUnCodePostal.hasMatch(avant) ||
+        _valeurDUnNomDeChose(text, debut) ||
+        // Exclusion c : « Mél » étiquette du courriel.
+        (mot == 'mel' && _suiteCourriel.matchAsPrefix(text, fin) != null) ||
+        _finitParUnArticle.hasMatch(avant) ||
+        _finitParUneValeurCitee.hasMatch(avant) ||
+        _suiviDeLaMajuscule.matchAsPrefix(text, fin) != null;
+  }
+
+  /// Un mot que les listes du paquet tiennent déjà pour un mot courant, un
+  /// temps, un lieu, une étiquette ou un sigle. Les homonymes de patronymes ne
+  /// sont pas repris : « marie » et « eva » y figurent.
+  bool _motCourantSeul(String mot) {
+    final bas = mot.toLowerCase();
+    final plie = _plie(mot);
+    return _mois.contains(plie) ||
+        _joursEtFetes.contains(plie) ||
+        _confondusSansAccent.contains(bas) ||
+        _momentsApresArticle.contains(bas) ||
+        _jamaisEtablis.contains(plie) ||
+        _pasUnPrenomDevantParticule.contains(plie) ||
+        motsEtiquette.contains(plie) ||
+        exclus.contains(plie) ||
+        pasUnNom.contains(bas) ||
+        etiquettesDeDonnee.contains(bas) ||
+        estMotNeutre(bas) ||
+        _motsEtablissement.contains(bas) ||
+        _estParticipe(bas);
+  }
+
+  /// Prénom de la table INSEE écrit seul, avec sa majuscule, au milieu d'une
+  /// phrase (P2-1009, règle P2 de `agent/specs/P2-993.md`) : « Nous avons reçu
+  /// Souleymane » partait en clair. Les prénoms de la liste écrite à la main
+  /// comptent aussi ici. Il reste lisible en tête de phrase ou de ligne, où la
+  /// majuscule ne dit rien.
+  ///
+  /// Coût accepté (décision 270) : un nom de salle, de produit, de logiciel ou
+  /// de commune qui est aussi un prénom est masqué. Un mot seul n'établit aucun
+  /// patronyme : il n'est pas repris ailleurs dans le dossier.
+  Iterable<DetectedEntity> _prenomsSeuls(String text) sync* {
+    for (final m in _motifSeul.allMatches(text)) {
+      final mot = m.group(0)!;
+      if (!estPrenom(normName(mot)) ||
+          _ouvreUnePhrase(text, m.start) ||
+          _finitParUneParticule.hasMatch(
+              text.substring(m.start > 12 ? m.start - 12 : 0, m.start)) ||
+          _motCourantSeul(mot) ||
+          _ecarteParLeVoisinage(text, m.start, m.end) ||
+          _paireExclueAutour(text, m.start, m.end)) {
+        continue;
+      }
+      yield _nom(text, m.start, m.end);
+    }
+  }
+
+  static final RegExp _motDerriere =
+      RegExp('[ \\t\u00A0\u202F]+([$_majuscule$_minuscule]+)');
+
+  /// « France Travail », « Ange Gardien » ([pairesExclues], P2-150).
+  static bool _paireExclueAutour(String text, int debut, int fin) {
+    final apres = _motDerriere.matchAsPrefix(text, fin)?.group(1);
+    if (apres == null) return false;
+    return pairesExclues
+        .contains('${_plie(text.substring(debut, fin))} ${_plie(apres)}');
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
     final paires = <DetectedEntity>[];
@@ -580,6 +788,9 @@ final class PrenomInseeDetector implements EntityDetector {
     if (article.isNotEmpty) sortie = _completees(text, sortie, article);
     final particule = _prenomParticuleNom(text).toList();
     if (particule.isNotEmpty) sortie = _completees(text, sortie, particule);
+    // En tout dernier : un prénom seul ne complète que ce qui reste en clair.
+    final isoles = _prenomsSeuls(text).toList();
+    if (isoles.isNotEmpty) sortie = _completees(text, sortie, isoles);
     if (sortie.isNotEmpty) signalePrenomsInsee();
     return sortie;
   }
@@ -695,13 +906,17 @@ final class PrenomInseeDetector implements EntityDetector {
             frenchFirstNames.contains(_plie(s)));
   }
 
-  Iterable<DetectedEntity> _prenomArticleNom(String text) sync* {
+  Iterable<DetectedEntity> _prenomArticleNom(String text,
+      [bool Function(String mot)? estUnPrenom]) sync* {
     for (final m in _motifArticle.allMatches(text)) {
       final prenom = m.group(1)!;
       final article = m.group(3)!;
       final nom = m.group(4)!;
       final bas = nom.toLowerCase();
-      if (!_prenomRetenu(prenom) || !_patronymePlausible(nom)) continue;
+      if (!(estUnPrenom ?? _prenomRetenu)(prenom) ||
+          !_patronymePlausible(nom)) {
+        continue;
+      }
       if (_momentsApresArticle.contains(bas) ||
           patronymesExclus.contains(bas)) {
         continue;
@@ -726,12 +941,16 @@ final class PrenomInseeDetector implements EntityDetector {
     }
   }
 
-  Iterable<DetectedEntity> _prenomParticuleNom(String text) sync* {
+  Iterable<DetectedEntity> _prenomParticuleNom(String text,
+      [bool Function(String mot)? estUnPrenom]) sync* {
     for (final m in _motifParticule.allMatches(text)) {
       final prenom = m.group(1)!;
       final nom = m.group(3)!;
       final bas = nom.toLowerCase();
-      if (!_prenomRetenu(prenom) || !_patronymePlausible(nom)) continue;
+      if (!(estUnPrenom ?? _prenomRetenu)(prenom) ||
+          !_patronymePlausible(nom)) {
+        continue;
+      }
       if (_pasUnPrenomDevantParticule.contains(_plie(prenom)) ||
           _pasUnNomApresParticule.contains(_plie(nom)) ||
           _communes.contains(normName(nom).replaceAll('-', ' '))) {
@@ -754,6 +973,156 @@ final class PrenomInseeDetector implements EntityDetector {
           motsEtiquette.contains(_plie(prenom)) ? fin - nom.length : m.start;
       yield _nom(text, debut, fin);
     }
+  }
+
+  /// Paires « Prénom LE NOM » et « Prénom de NOM » de [text], que le prénom
+  /// vienne de la liste écrite à la main ou de l'INSEE (P2-960) : la liaison
+  /// (« LE », « de la »…) et le patronyme.
+  Iterable<({String liaison, String nom})> _nomsALiaison(String text,
+      [bool Function(int position)? estMasque]) sync* {
+    Set<int>? masques;
+    for (final paires in [
+      _prenomArticleNom(text, _estPrenomConnu),
+      _prenomParticuleNom(text, _estPrenomConnu),
+    ]) {
+      for (final e in paires) {
+        final mots = e.value.split(_blancsEntreMots);
+        var debut = mots.length - 1;
+        while (debut > 0 && _liaisons.contains(mots[debut - 1].toLowerCase())) {
+          debut--;
+        }
+        if (debut == mots.length - 1) continue;
+        // Prénom de la liste écrite à la main : `NameDetector` écarte des
+        // lieux et des services (« Claire LA GARE ») ; on ne propage que ce
+        // qu'il masque lui-même.
+        // Lu sur le texte entier : « LA ROCHE » seul serait un nom,
+        // « LA ROCHE SUR YON » ne l'est pas.
+        if (!_prenomRetenu(mots.first) &&
+            !(estMasque?.call(e.end - 1) ??
+                (masques ??= _masquesParNom(text)).contains(e.end - 1))) {
+          continue;
+        }
+        yield (
+          liaison: mots.sublist(debut, mots.length - 1).join(' '),
+          nom: mots.last,
+        );
+      }
+    }
+  }
+
+  /// Positions de [text] que `NameDetector` masque.
+  static Set<int> _masquesParNom(String text) => {
+        for (final e in const NameDetector().detect(text))
+          for (var i = e.start; i < e.end; i++) i,
+      };
+
+  /// Un patronyme qui est aussi un mot courant, un temps, un lieu ou une
+  /// commune : seul, il n'est pas rattrapé.
+  static bool _nomCommunSeul(String nom) {
+    final plie = _plie(nom);
+    return motsHomonymesDePatronymes.contains(plie) ||
+        _jamaisEtablis.contains(plie) ||
+        _pasUnNomApresParticule.contains(plie) ||
+        communesGrandes.contains(nom.toUpperCase()) ||
+        _communes.contains(normName(nom).replaceAll('-', ' '));
+  }
+
+  /// [_mentionsDesNomsALiaison], pour `Ecluse.redact` : ajoutées au résultat
+  /// final, où elles ne complètent que ce qui reste en clair. Rendues par
+  /// [detect], elles disputaient un empan voisin à la résolution des
+  /// chevauchements.
+  ///
+  /// [estMasque] dit si la lecture finale masque déjà cette position comme un
+  /// nom : relancer `NameDetector` ici, hors du sas, levait sur un tableau
+  /// qu'il lit autrement.
+  List<DetectedEntity> mentionsALiaison(
+          String text, bool Function(int position) estMasque) =>
+      _mentionsDesNomsALiaison(text, estMasque);
+
+  /// Mentions suivantes, dans le même texte, des noms lus avec leur liaison
+  /// (P2-960) : après « Tymea LE MALVAUX », « LE MALVAUX », « MALVAUX » et
+  /// « Malvaux » partaient en clair (200 / 200). Le patronyme est repris en
+  /// capitales et en casse de titre, avec ou sans sa liaison ; un mot courant
+  /// (« LE BUREAU ») ne l'est qu'avec elle. Jamais en minuscules.
+  List<DetectedEntity> _mentionsDesNomsALiaison(
+      String text, bool Function(int position) estMasque) {
+    // Forme cherchée -> liaisons lues devant elle, et si le mot seul suffit.
+    final formes = <String, ({Set<String> liaisons, bool seul})>{};
+    // Premier segment de lettres -> formes : un seul parcours du texte, quel
+    // que soit le nombre de noms.
+    final parSegment = <String, List<String>>{};
+    for (final (:liaison, :nom) in _nomsALiaison(text, estMasque)) {
+      final enTitre = nom
+          .split('-')
+          .map((m) => m.isEmpty ? m : m[0] + m.substring(1).toLowerCase())
+          .join('-');
+      for (final forme in {nom, nom.toUpperCase(), enTitre}) {
+        final lue = formes.putIfAbsent(forme, () {
+          final segment = _segment.matchAsPrefix(forme)![0]!;
+          (parSegment[segment] ??= []).add(forme);
+          return (liaisons: <String>{}, seul: !_nomCommunSeul(nom));
+        });
+        lue.liaisons.add(liaison.toLowerCase());
+      }
+    }
+    if (formes.isEmpty) return const [];
+    final sortie = <DetectedEntity>[];
+    var couvert = 0;
+    for (final m in _segment.allMatches(text)) {
+      for (final forme in parSegment[m[0]] ?? const <String>[]) {
+        final fin = m.start + forme.length;
+        if (m.start < couvert ||
+            !text.startsWith(forme, m.start) ||
+            _lettreOuChiffre.matchAsPrefix(text, fin) != null) {
+          continue;
+        }
+        final lue = formes[forme]!;
+        // La liaison se lit dans une fenêtre bornée devant le nom.
+        final depuis = m.start > 24 ? m.start - 24 : 0;
+        final devant =
+            _liaisonDevant.firstMatch(text.substring(depuis, m.start));
+        final avecLiaison = devant != null &&
+            lue.liaisons.contains(
+                devant[1]!.toLowerCase().replaceAll(_blancsEntreMots, ' '));
+        if (!avecLiaison && !lue.seul) continue;
+        sortie.add(
+            _nom(text, avecLiaison ? depuis + devant.start : m.start, fin));
+        couvert = fin;
+      }
+    }
+    return sortie;
+  }
+
+  /// Suite de lettres qui n'est pas la fin d'un mot plus long.
+  static final RegExp _segment = RegExp('(?<![\\w$_minuscule$_majuscule])'
+      '[$_minuscule$_majuscule]+');
+
+  static final RegExp _lettreOuChiffre = RegExp('[\\w$_minuscule$_majuscule]');
+
+  static final RegExp _liaisonDevant = RegExp('(?<![\\w$_minuscule$_majuscule])'
+      '((?:[Dd][Ee]$_entreMots)?[Ll][Aa]|[Ll][Ee]|[Dd][EeUu]|[Vv][Aa][Nn])'
+      '$_entreMots\$');
+
+  static const Set<String> _liaisons = {'le', 'la', 'de', 'du', 'van'};
+
+  static const String _entreMots = '[ \\t\\u00A0\\u202F]+';
+
+  static final RegExp _blancsEntreMots = RegExp(_entreMots);
+
+  static final PrenomInseeDetector _lecteur =
+      PrenomInseeDetector(PrenomsInsee.integre());
+
+  /// Patronyme que [valeur], entité « Prénom LE NOM » ou « Prénom de NOM »
+  /// entière, établit pour un dossier (P2-960), ou `null` : un mot courant
+  /// établi à tort serait masqué dans toutes les pièces suivantes.
+  static String? patronymeALiaison(String valeur) {
+    final paires = _lecteur._nomsALiaison(valeur).toList();
+    if (paires.length != 1) return null;
+    final (:liaison, :nom) = paires.single;
+    if (!valeur.endsWith(nom) || _nomCommunSeul(nom) || nom.length < 3) {
+      return null;
+    }
+    return nom;
   }
 
   /// Ajoute à [paires] (rendues telles quelles) ce que les paires à patronyme

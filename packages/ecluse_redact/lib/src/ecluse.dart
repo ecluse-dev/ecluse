@@ -5,17 +5,23 @@ import 'package:ecluse_audit/ecluse_audit.dart'
     show AuditChain, FormesAudit, JournalAudit;
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart'
-    show EcluseReference, RareDiseaseCatalog;
+    show EcluseReference, FirstNameFrequencies, RareDiseaseCatalog, normName;
 import 'package:ecluse_reid/ecluse_reid.dart' show BirthDate, ReferenceDate;
 
 import 'heuristics/adresse_detector.dart';
+import 'heuristics/commune_detector.dart';
+import 'heuristics/communes_par_departement.dart';
+import 'heuristics/date_etendue_detector.dart';
 import 'heuristics/date_naissance_detector.dart';
 import 'heuristics/email_detector.dart';
 import 'heuristics/etablissement_detector.dart';
+import 'heuristics/french_first_names.dart';
+import 'heuristics/heure_detector.dart';
 import 'heuristics/identifiant_cle_invalide_detector.dart';
 import 'heuristics/identifiant_detector.dart';
 import 'heuristics/identifiant_ocr_detector.dart';
 import 'heuristics/initiale_libelle_detector.dart';
+import 'heuristics/introducteur_nom_detector.dart';
 import 'heuristics/libelle_champ_detector.dart';
 import 'heuristics/maladie_rare_detector.dart';
 import 'heuristics/metier_patronyme_detector.dart';
@@ -24,13 +30,16 @@ import 'heuristics/name_detector.dart';
 import 'heuristics/noms_communs_sujet.dart';
 import 'heuristics/casse.dart';
 import 'heuristics/minuscules_recapitalise_detector.dart';
+import 'heuristics/mots_neutres.dart';
 import 'heuristics/nom_minuscules_detector.dart';
+import 'heuristics/pays_detector.dart';
 import 'heuristics/tableau_csv.dart'
     show
         TableauAmbiguException,
         TemoinPersonnes,
         avecTemoinPersonnes,
         patronymesDeTableau,
+        cellulesDIdentifiants,
         sansColonnesDePersonnes;
 import 'heuristics/telephone_date_ocr_detector.dart';
 import 'heuristics/telephone_detector.dart';
@@ -42,6 +51,7 @@ import 'prolongation_particule.dart';
 import 'redact_result.dart';
 import 'risque.dart';
 import 'table_de_correspondance.dart';
+import 'tete_de_nom.dart';
 import 'tokenizer.dart';
 
 part 'apercu.dart';
@@ -55,6 +65,23 @@ part 'nombres_dictes.dart';
 part 'normalisation_du_texte.dart';
 part 'restauration.dart';
 part 'session.dart';
+
+/// Familles du masquage étendu (P2-1023, `agent/specs/P2-1019.md`). Toutes
+/// **éteintes par défaut** : ce sont des quasi-identifiants, dont le masquage
+/// rend le texte moins lisible pour le modèle. L'appelant les demande une à une.
+enum FamilleEtendue {
+  /// Dates écrites dans le texte ([DateEtendueDetector]).
+  dates,
+
+  /// Heures du jour ([HeureDetector]).
+  heures,
+
+  /// Communes après une préposition ou un code postal ([CommuneDetector]).
+  communes,
+
+  /// Noms de pays d'une liste fermée ([PaysDetector]).
+  pays,
+}
 
 /// Façade de pseudonymisation réversible d'Écluse.
 ///
@@ -266,8 +293,11 @@ abstract final class Ecluse {
     PrenomsInsee? prenomsInsee,
     Set<String>? formesVerbales,
     ReferenceDate? dateDeReference,
+    Set<FamilleEtendue> etendu = const {},
   }) {
     _verifieDateDeReference(dateDeReference);
+    // Copie : l'appelant ne change pas l'option pendant que le dossier attend.
+    final familles = Set<FamilleEtendue>.of(etendu);
     final options = _Options(
         detectors,
         restoreSecrets,
@@ -277,12 +307,12 @@ abstract final class Ecluse {
         _supplementaires(maladiesRares, prenomsInsee, detectors == null),
         formesVerbales ?? const {});
     if (dossier == null) {
-      return _redact(text, _Etat(), options, dateDeReference);
+      return _redact(text, _Etat(), options, dateDeReference, familles);
     }
     return dossier._serialise(() {
       final etat = dossier._etat;
       if (etat == null) throw const DossierFermeException();
-      return _redact(text, etat, options, dateDeReference);
+      return _redact(text, etat, options, dateDeReference, familles);
     });
   }
 
@@ -325,20 +355,59 @@ abstract final class Ecluse {
     PrenomsInsee? prenomsInsee,
     Set<String>? formesVerbales,
     ReferenceDate? dateDeReference,
+    Set<FamilleEtendue> etendu = const {},
   }) {
     _verifieDateDeReference(dateDeReference);
+    final familles = Set<FamilleEtendue>.of(etendu);
+    Future<List<DetectedEntity>> lit(
+            _Etat etat, List<Detector> extra, Set<String> formes) async =>
+        _etendues(
+            text,
+            await _detecter(
+                text, etat, detectors, extra, formes, dateDeReference),
+            familles);
     final extra =
         _supplementaires(maladiesRares, prenomsInsee, detectors == null);
     final formes = formesVerbales ?? const <String>{};
-    if (dossier == null) {
-      return _detecter(
-          text, _Etat(), detectors, extra, formes, dateDeReference);
-    }
+    if (dossier == null) return lit(_Etat(), extra, formes);
     return dossier._serialise(() {
       final etat = dossier._etat;
       if (etat == null) throw const DossierFermeException();
-      return _detecter(text, etat, detectors, extra, formes, dateDeReference);
+      return lit(etat, extra, formes);
     });
+  }
+
+  /// Masquage étendu (P2-1023) : ajoute à [resolved] les familles demandées,
+  /// **seulement sur les passages qu'aucune entité ne couvre**. Rien de ce que
+  /// la détection masque n'est modifié : une date de naissance reste
+  /// `dateNaissance`, un nom ou une adresse l'emporte. Sans famille demandée,
+  /// [resolved] est rendu tel quel.
+  static List<DetectedEntity> _etendues(String text,
+      List<DetectedEntity> resolved, Set<FamilleEtendue> familles) {
+    if (familles.isEmpty) return resolved;
+    final candidats = [
+      if (familles.contains(FamilleEtendue.dates))
+        ...const DateEtendueDetector().detect(text),
+      if (familles.contains(FamilleEtendue.heures))
+        ...const HeureDetector().detect(text),
+      if (familles.contains(FamilleEtendue.communes))
+        ...const CommuneDetector().detect(text),
+      if (familles.contains(FamilleEtendue.pays))
+        ...const PaysDetector().detect(text),
+    ]..sort((a, b) => a.start != b.start ? a.start - b.start : b.end - a.end);
+    final sortie = [...resolved];
+    var i = 0;
+    var fin = 0;
+    for (final c in candidats) {
+      while (i < resolved.length && resolved[i].end <= c.start) {
+        i++;
+      }
+      final occupe = i < resolved.length && resolved[i].start < c.end;
+      if (occupe || c.start < fin) continue;
+      sortie.add(c);
+      fin = c.end;
+    }
+    return sortie..sort((a, b) => a.start - b.start);
   }
 
   /// Détecteurs ajoutés par les options (P2-143, P2-149). Construits à
@@ -370,6 +439,197 @@ abstract final class Ecluse {
   /// `civilite_abregee.dart`) ; rien de ce que la lecture de base masque n'est
   /// modifié.
   static Future<List<DetectedEntity>> _detecter(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
+    final entites = await _detecterAvantMentions(text, etat, detectors,
+        supplementaires, formesVerbales, dateDeReference, budget);
+    if (detectors != null ||
+        !supplementaires.any(
+            (d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')) {
+      return entites;
+    }
+    // P2-960 : les autres mentions d'un nom lu avec sa liaison. En tout
+    // dernier, après toutes les réunions de lectures : posées avant, elles
+    // laissaient seul le point d'un empan « . Le Goff », qui était alors
+    // écarté.
+    final (vue, positions) = _vueDeDetection(text);
+    final noms = {
+      for (final e in entites)
+        if (e.type == EntityType.nom)
+          for (var i = e.start; i < e.end; i++) i,
+    };
+    return _avecEtablissementsAjoutes(
+        text,
+        entites,
+        _lecteurDePaires.mentionsALiaison(
+            vue, (i) => noms.contains(positions == null ? i : positions[i])),
+        (e) => _auTexte(e, text, positions));
+  }
+
+  static Future<List<DetectedEntity>> _detecterAvantMentions(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
+    // P2-1034 : la partie locale accentuée (P2-1002) recouvre des noms que la
+    // lecture précédente lisait (« Mme Dupré.martin@… »). Seconde lecture
+    // complète avec l'ancien motif : ce qu'elle masque en plus est ajouté, et
+    // les noms passés sous l'adresse restent appris par le dossier. Sans
+    // adresse accentuée, une seule lecture.
+    final tete = await _detecterAvecOe(text, etat, detectors, supplementaires,
+        formesVerbales, dateDeReference, budget);
+    final accentuees = [
+      for (final e in tete)
+        if (e.type == EntityType.email &&
+            EmailDetector.aUneLettreAccentuee(e.value))
+          e
+    ];
+    if (accentuees.isEmpty) return rogneTetesDeNom(text, tete);
+    final avant = await EmailDetector.sansPartieLocaleAccentuee(() =>
+        _detecterAvecOe(text, etat, detectors, supplementaires, formesVerbales,
+            dateDeReference));
+    for (final courriel in accentuees) {
+      final sous = [
+        for (final e in avant)
+          if (e.type == EntityType.nom &&
+              e.start < courriel.end &&
+              courriel.start < e.end)
+            e
+      ];
+      if (sous.isNotEmpty) _nomsSousCourriel[courriel] = sous;
+    }
+    return rogneTetesDeNom(
+        text, _avecEtablissementsAjoutes(text, tete, avant, (e) => e));
+  }
+
+  /// Noms que l'ancienne lecture trouvait sous une adresse accentuée, portés
+  /// par l'entité de cette adresse jusqu'à [_appliquer] : ils ne sont appris
+  /// que si elle est bien masquée (l'aperçu peut la refuser).
+  static final Expando<List<DetectedEntity>> _nomsSousCourriel = Expando();
+
+  /// Vrai si [patronyme], lu dans [valeur] (un nom passé sous une adresse
+  /// accentuée et les quelques caractères qui le précèdent), est un mot d'usage, une civilité ou une commune, et que
+  /// rien autour ne fait la preuve d'une personne (P2-1044) : ni le mot
+  /// lui-même prénom, ni civilité ou prénom devant, ni prénom juste derrière.
+  /// Seul l'apprentissage pour la suite du dossier est retenu : la pièce en
+  /// cours reste masquée.
+  static bool _motDUsageSousCourriel(String valeur, String patronyme) {
+    final mot = patronyme.toLowerCase().replaceAll('.', '');
+    final sansAccent = _sansAccentPourUsage(mot);
+    if (frenchFirstNames.contains(sansAccent)) return false;
+    final mots = valeur.split(RegExp(r'[ \t\r\n\u00A0\u202F]+'));
+    final i = mots.indexWhere((m) => m.toLowerCase().startsWith(mot));
+    if (i < 0) return false;
+    for (final avant in mots.take(i)) {
+      final a = _sansAccentPourUsage(avant.toLowerCase().replaceAll('.', ''));
+      if (_civilitesDUsage.contains(a) || _estPrenomVoisin(a)) {
+        return false;
+      }
+    }
+    if (i + 1 < mots.length &&
+        _estPrenomVoisin(mots[i + 1].split(RegExp('[-.]')).first)) {
+      return false;
+    }
+    return _civilitesDUsage.contains(sansAccent) ||
+        estMotNeutre(mot) ||
+        nomsCommunsSujet.contains(sansAccent) ||
+        _motsDUsageDevantAdresse.contains(sansAccent) ||
+        _communesDUnMot.contains(normName(mot).replaceAll('-', ' '));
+  }
+
+  /// Prénom du fichier INSEE intégré : « Dole Zélie-andré@… ».
+  static bool _estPrenomVoisin(String mot) =>
+      mot.length > 1 && _prenomsInsee.effectif(mot) > 0;
+
+  static final FirstNameFrequencies _prenomsInsee =
+      FirstNameFrequencies.integre();
+
+  static String _sansAccentPourUsage(String mot) => mot
+      .replaceAll(RegExp(r'\p{M}', unicode: true), '')
+      .replaceAll(RegExp('[éèêë]'), 'e')
+      .replaceAll(RegExp('[àâä]'), 'a')
+      .replaceAll(RegExp('[îï]'), 'i')
+      .replaceAll(RegExp('[ôö]'), 'o')
+      .replaceAll(RegExp('[ùûü]'), 'u')
+      .replaceAll('ç', 'c');
+
+  static const Set<String> _civilitesDUsage = {
+    'm', 'mm', 'mr', 'mme', 'mlle', 'madame', 'monsieur', 'mademoiselle', //
+    'dr', 'docteur', 'pr', 'professeur', 'me', 'maitre',
+  };
+
+  /// Étiquettes, fonctions, lieux, sigles et mois vus devant une adresse
+  /// (sonde de #1580), absents de [nomsCommunsSujet] parce que plusieurs sont
+  /// aussi des patronymes : la preuve d'une personne les fait apprendre.
+  static const Set<String> _motsDUsageDevantAdresse = {
+    'vu', 'service', 'courriel', 'planning', 'relance', 'urgent', 'rappel', //
+    'demande', 'bilan', 'objet', 'courrier', 'compte', 'dossier', 'copie',
+    'cadre', 'infirmier', 'infirmiere', 'medecin', 'directeur', 'directrice',
+    'secretaire', 'psychologue', 'educateur', 'educatrice', 'chef',
+    'responsable', 'referent', 'referente',
+    'adresse', 'tel', 'telephone', 'nir', 'nom', 'prenom', 'contact', 'mail',
+    'email', 'destinataire', 'expediteur', 'iban', 'rpps', 'cp', 'ipp',
+    'finess', 'portable', 'domicile', 'fax', 'nee', 'ne',
+    'pharmacie', 'mairie', 'parc', 'tilleuls', 'drh', 'ars', 'cpam', 'admr',
+    'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout',
+    'septembre', 'octobre', 'novembre', 'decembre',
+  };
+
+  /// Communes dont le nom est un seul mot, lues à la première demande.
+  static final Set<String> _communesDUnMot = {
+    for (final liste in communesParDepartement.values)
+      for (final cle in liste.split('\n'))
+        if (cle.isNotEmpty && !cle.contains(' ')) cle,
+  };
+
+  static Future<List<DetectedEntity>> _detecterAvecOe(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
+    // P2-1035 : un nom à « Œ » relu (P2-973), ou appris ainsi par le dossier,
+    // pouvait se poser dans une adresse et la rogner (« 8 rue » en clair). La
+    // relecture est additive sur le RÉSULTAT FINAL : la lecture sans elle reste
+    // intacte, seuls les caractères qu'elle laisse en clair sont ajoutés.
+    final temoin = TemoinOe();
+    final tete = await avecTemoinOe(
+        temoin,
+        () => _detecterSelonTableau(text, etat, detectors, supplementaires,
+            formesVerbales, dateDeReference, budget));
+    if (!temoin.appliquee &&
+        !(etat.patronymes.any(_porteOe) && _oeEcrit.hasMatch(text))) {
+      return tete;
+    }
+    final avant = await sansRelectureOe(() => _detecterSelonTableau(text, etat,
+        detectors, supplementaires, formesVerbales, dateDeReference));
+    return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
+  }
+
+  static bool _porteOe(String nom) => nom.contains('œ') || nom.contains('Œ');
+
+  /// Un nom à « Œ » peut aussi se reprendre écrit « Oe ».
+  static final RegExp _oeEcrit = RegExp('[Œœ]|[Oo][Ee]');
+
+  /// [patronymes] appris par le dossier, tels que la lecture courante les voit :
+  /// sans la relecture « Œ », les noms à « Œ » n'ont pas été appris.
+  static Iterable<String> _appris(Set<String> patronymes) =>
+      relectureOeEteinte ? patronymes.where((p) => !_porteOe(p)) : patronymes;
+
+  static Future<List<DetectedEntity>> _detecterSelonTableau(
     String text,
     _Etat etat,
     List<Detector>? detectors, [
@@ -446,6 +706,34 @@ abstract final class Ecluse {
     // lue, seconde lecture complète sans elles, puis union : tout caractère
     // masqué sans la règle reste masqué.
     final temoin = TemoinPersonnes();
+    Future<List<DetectedEntity>> avecColonnes() => _detecterColonnes(text, etat,
+        detectors, supplementaires, formesVerbales, dateDeReference, budget,
+        temoin: temoin);
+    // P2-960 (reprise, décision 278) : un patronyme appris derrière une
+    // liaison (« Tymea LE MALVAUX ») COMPLÈTE la lecture de la pièce, il ne la
+    // remplace jamais. Amorcé seul, il faisait lire « Malvaux » dans « Solène
+    // J. Malvaux » et le prénom repartait en clair. D'où deux lectures : sans
+    // ces noms (entités intactes), puis avec, qui n'ajoute que des caractères.
+    final sans = await avecColonnes();
+    final minuscules = text.toLowerCase();
+    if (!etat.patronymes.any((p) =>
+        p.startsWith(_marqueLiaison) && minuscules.contains(p.substring(1)))) {
+      return sans;
+    }
+    final avec = await runZoned(avecColonnes, zoneValues: {_cleLiaisons: true});
+    return _avecEtablissementsAjoutes(text, sans, avec, (e) => e);
+  }
+
+  static Future<List<DetectedEntity>> _detecterColonnes(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors,
+    List<Detector> supplementaires,
+    Set<String> formesVerbales,
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget, {
+    required TemoinPersonnes temoin,
+  }) async {
     final tete = await avecTemoinPersonnes(
         temoin,
         () => _detecterUneFois(text, etat, detectors, supplementaires,
@@ -492,10 +780,26 @@ abstract final class Ecluse {
     // règle additive : seuls les caractères que rien ne masque sont ajoutés.
     final avecZero = _avecEtablissementsAjoutes(
         text, avecEmails, const ZeroDeTeteDetector().detect(text), (e) => e);
+    // P2-1033 : les colonnes « Matricule », « ID client »… d'un tableau, lues
+    // sur le texte d'origine et additives, comme le zéro de tête perdu.
+    final avecColonnesDeCompte = _avecEtablissementsAjoutes(
+        text,
+        avecZero,
+        [
+          for (final c in cellulesDIdentifiants(text))
+            DetectedEntity(
+              type: EntityType.identifiant,
+              start: c.start,
+              end: c.end,
+              value: text.substring(c.start, c.end),
+              confidence: 0.7,
+            ),
+        ],
+        (e) => e);
     // P2-811 : en dernier, les suites dictées que rien n'a reconnues ne
     // complètent elles aussi que ce qui reste en clair.
-    final avecSuites = _avecEtablissementsAjoutes(
-        text, avecZero, _suitesAbimees(text, avecZero), (e) => e);
+    final avecSuites = _avecEtablissementsAjoutes(text, avecColonnesDeCompte,
+        _suitesAbimees(text, avecColonnesDeCompte), (e) => e);
     // P2-826 : un téléphone ou une date de naissance lu avec une lettre d'OCR
     // (« O6 39 98 … », « l2/O3/1950 ») se lit sur le texte d'origine et ne
     // complète, lui aussi, que ce qui reste en clair.
@@ -521,7 +825,7 @@ abstract final class Ecluse {
         text,
         avecMetiers,
         MetierPatronymeDetector.mentions(vue, {
-          for (final p in etat.patronymes)
+          for (final p in _appris(etat.patronymes))
             if (p.startsWith(_marqueMetier)) p.substring(1),
           for (final lu in MetierPatronymeDetector.lecturesApprenables(vue))
             ...MetierPatronymeDetector.nomsDe(lu),
@@ -536,15 +840,21 @@ abstract final class Ecluse {
         avecReprises,
         const LibelleChampDetector().detect(vue),
         (e) => _auTexte(e, text, positions));
+    // P2-1027 : un nom inconnu derrière un introducteur fort, additif lui aussi.
+    final avecIntroducteurs = _avecEtablissementsAjoutes(
+        text,
+        avecChamps,
+        const IntroducteurNomDetector().detect(vue),
+        (e) => _auTexte(e, text, positions));
     // P2-879 : les autres mentions d'un patronyme lu dans une paire « Prénom
     // Nom » de l'INSEE, en tout dernier et additives elles aussi.
     if (!supplementaires
         .any((d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')) {
-      return avecChamps;
+      return avecIntroducteurs;
     }
     return _avecEtablissementsAjoutes(
         text,
-        avecChamps,
+        avecIntroducteurs,
         _mentionsDesPaires(vue, avecChamps),
         (e) => _auTexte(e, text, positions));
   }
@@ -735,8 +1045,13 @@ abstract final class Ecluse {
     // P2-985 : les noms lus derrière un métier n'amorcent pas ces détecteurs
     // (voir `_marqueMetier`).
     final patronymes = {
-      for (final p in etat.patronymes)
-        if (!p.startsWith(_marqueMetier)) p,
+      for (final p in _appris(etat.patronymes))
+        if (p.startsWith(_marqueLiaison))
+          // P2-960 : seulement dans la seconde lecture, additive.
+          ...[
+          if (Zone.current[_cleLiaisons] == true) p.substring(1)
+        ] else if (!p.startsWith(_marqueMetier))
+          p,
     };
     // P2-845 : un nom sous un en-tête « Nom » établit son patronyme pour les
     // mentions seules qui suivent (les mots courants n'en établissent pas).
@@ -1107,9 +1422,13 @@ abstract final class Ecluse {
     _Etat etat,
     _Options options,
     ReferenceDate? dateDeReference,
+    Set<FamilleEtendue> familles,
   ) async {
-    final resolved = await _detecter(text, etat, options.detectors,
-        options.supplementaires, options.formesVerbales, dateDeReference);
+    final resolved = _etendues(
+        text,
+        await _detecter(text, etat, options.detectors, options.supplementaires,
+            options.formesVerbales, dateDeReference),
+        familles);
 
     final secretCount =
         resolved.where((e) => e.type == EntityType.secret).length;
@@ -1195,7 +1514,13 @@ abstract final class Ecluse {
     // Sans casse ordinaire, les noms viennent de `NomMinusculesDetector`, qui
     // a ses propres confiances (P2-144).
     final sansCasse = casseDuTexte(text) != CasseTexte.ordinaire;
-    for (final entity in resolved) {
+    // P2-1034 : les noms passés sous une adresse accentuée s'apprennent comme
+    // les autres.
+    final sousCourriel = [
+      for (final e in resolved) ...?_nomsSousCourriel[e],
+    ];
+    final aApprendre = [...resolved, ...sousCourriel];
+    for (final entity in aApprendre) {
       if (entity.type != EntityType.nom) continue;
       // En capitales, `NameDetector` peut aussi avoir rendu la mention.
       // N7 (P2-737) : le patronyme se lit sur la valeur d'avant l'extension.
@@ -1204,14 +1529,33 @@ abstract final class Ecluse {
               ? NomMinusculesDetector.patronymeEtabli(valeur, entity.confidence)
               : null) ??
           NameDetector.patronymeEtabli(valeur, entity.confidence);
-      if (patronyme != null) etat.patronymes.add(patronyme.toLowerCase());
+      if (patronyme != null) {
+        // P2-1044 : « Service Dupré-andré@… » : la lecture sous l'adresse prend
+        // « Service » pour le patronyme.
+        if (!(sousCourriel.contains(entity) &&
+            _motDUsageSousCourriel(
+                // Le titre (« Dr ») peut rester hors de la valeur.
+                '${text.substring(entity.start > 24 ? entity.start - 24 : 0, entity.start)}$valeur',
+                patronyme))) {
+          etat.patronymes.add(patronyme.toLowerCase());
+        }
+      } else if (entity.confidence == 0.6 || entity.confidence == 0.9) {
+        // P2-960 : « Tymea LE MALVAUX », « Tymea de MALVAUX » n'établissaient
+        // rien, et « Vu Malvaux lundi. » partait en clair dans la pièce
+        // suivante. Marqué à part : voir [_detecterAvecColonnes].
+        final lie = PrenomInseeDetector.patronymeALiaison(
+            NameDetector.sansCivilite(valeur));
+        if (lie != null) {
+          etat.patronymes.add('$_marqueLiaison${lie.toLowerCase()}');
+        }
+      }
     }
     // P2-985 : un nom lu derrière un métier seul est établi lui aussi, s'il est
     // bien masqué ici (l'aperçu a pu le refuser).
     final (vue, positions) = _vueDeDetection(text);
     for (final lu in MetierPatronymeDetector.lecturesApprenables(vue)) {
       final e = _auTexte(lu, text, positions);
-      if (resolved.any((r) =>
+      if (aApprendre.any((r) =>
           r.type == EntityType.nom && r.start < e.end && e.start < r.end)) {
         etat.patronymes.addAll([
           for (final nom in MetierPatronymeDetector.nomsDe(lu))
@@ -1725,6 +2069,11 @@ abstract final class Ecluse {
 /// n'est repris que tel quel, avec sa capitale. Aucun mot d'un texte ne
 /// commence par ce caractère de contrôle.
 const _marqueMetier = '\u0001';
+
+/// Tête d'un patronyme d'état lu derrière une liaison (P2-960) : il n'amorce
+/// les détecteurs que dans une seconde lecture, unie à la première.
+const _marqueLiaison = '\u0002';
+const _cleLiaisons = #ecluseLiaisons;
 
 /// Un mot de cellule qui est un mot courant et non un nom (P2-845) : la liste
 /// fermée de `nomsCommunsSujet`, dont aucun mot n'est un patronyme INSEE.

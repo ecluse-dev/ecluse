@@ -132,6 +132,30 @@ void main() {
     }
   });
 
+  test('un NIR à clé juste n’est pas une carte', () {
+    final r = Random(11);
+    for (var i = 0; i < 200; i++) {
+      final corps = '${1 + r.nextInt(2)}${_chiffres(r, 4)}'
+          '${(10 + r.nextInt(85))}${_chiffres(r, 6)}';
+      final cle = 97 - int.parse(corps) % 97;
+      final nir = '$corps${cle.toString().padLeft(2, '0')}';
+      expect(detector.detect('NIR $nir'), isEmpty);
+    }
+  });
+
+  test('un IBAN qui contient un numéro à clé de carte reste un IBAN seul', () {
+    // IBAN synthétique à clé juste dont les groupes du milieu passent Luhn.
+    final r = Random(13);
+    final carte = _numero(r, '4', 16);
+    final bban = '1234$carte'.padRight(23, '0');
+    final reste = BigInt.parse('${bban}152700') % BigInt.from(97);
+    final cle = (98 - reste.toInt()).toString().padLeft(2, '0');
+    final texte = 'IBAN FR$cle $bban';
+    final entites =
+        resolveOverlaps(const IbanDetector(cartes: true).detect(texte));
+    expect(entites.single.type, EntityType.iban);
+  });
+
   test('longs numéros sans libellé : masqués à tort 5 % au plus', () {
     final r = Random(42);
     var aTort = 0;

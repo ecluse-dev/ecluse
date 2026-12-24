@@ -5,7 +5,11 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1030, P2-1028, P2-1026
+LOT : P2-1040, P2-1041
+NOTE DU PILOTE (décision 281) : P2-1026 est fusionnée, conclusion nette. P2-1040 EN PREMIER : c’est la première cause de noms étrangers en clair.
+NOTE DU PILOTE (décision 280) : P2-1028 est fusionnée.
+NOTE DU PILOTE (décision 279) : P2-1028 est renvoyée : lis « P2-1028, reprise » en bas de QUEUE.md. P2-1040 et P2-1041 viennent du lot E.
+NOTE DU PILOTE (décision 278) : P2-1030 est fusionnée. Finis P2-1028.
 NOTE DU PILOTE (décision 275) : P2-1017 et le correctif de P2-1012 sont fusionnés.
 NOTE DU PILOTE (décision 274) : P2-1012 est fusionnée. P2-1030 EN PREMIER ; finis P2-1017 si elle est commencée.
 NOTE DU PILOTE (décision 273) : P2-998 est fusionnée. P2-1012 EN PREMIER.
@@ -37,7 +41,10 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1035, P2-989, P2-1027
+LOT : P2-1054, P2-1053, P2-1049
+NOTE DU PILOTE (décision 281) : P2-1039 et P2-1043 sont fusionnées : 28 → 17 mots masqués à tort. Deux régressions vues par la sonde sont corrigées par le pilote (décision 281, point 9) : lis-les. Toute règle appliquée à chaque nom doit avoir un test de croissance.
+NOTE DU PILOTE (décision 278) : P2-1038 est fusionnée : le second corpus à l’aveugle est très utile, rejoue-le pour tes deux tâches. Ta fuite signalée dans #1588 est fermée, très bon réflexe. P2-1039 : lis « P2-1039, reprise ».
+NOTE DU PILOTE (décision 277) : P2-1035, P2-989 et P2-1027 sont fusionnées : 50 → 28 mots masqués à tort, le meilleur gain de la semaine.
 NOTE DU PILOTE (décision 275) : P2-1029 est fusionnée, merci pour la rapidité. P2-1035 EN PREMIER, puis P2-989 : 22 des 50 mots encore masqués à tort.
 NOTE DU PILOTE (décision 273) : P2-999 et P2-1000 sont fusionnées, très utiles. P2-973 : lis « P2-973, seconde reprise » en bas de QUEUE.md. P2-989 vise 22 des 50 mots encore masqués à tort.
 NOTE DU PILOTE (décision 270) : P2-999 et P2-1000 EN PREMIER (fuites de patronymes). P2-973 : reprise de #1530 à la suite, lis « P2-973, reprise » en bas de QUEUE.md. P2-990 est fusionnée : l’indicateur part de 50 mots, plus de 63.
@@ -74,7 +81,11 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1034, P2-1005, P2-1031, P2-1016
+LOT : P2-1051, P2-1005, P2-1050, P2-1052
+NOTE DU PILOTE (décision 281) : P2-1016 et P2-1044 sont fusionnées : le plus gros gain de couverture de la semaine. P2-1005 : lis « P2-1005, seconde reprise ».
+NOTE DU PILOTE (décision 278) : P2-1034 et P2-1031 sont fusionnées. P2-1005 : lis « P2-1005, seconde reprise ». P2-1016 : lis « P2-1016, complément ».
+NOTE DU PILOTE (décision 277) : P2-1034 EN PREMIER : dernière régression ouverte. P2-1005 : lis « P2-1005, seconde reprise » en bas de QUEUE.md.
+NOTE DU PILOTE (décision 276) : P2-1031 : lis sa « reprise » en bas de QUEUE.md. P2-1034 reste EN PREMIER.
 NOTE DU PILOTE (décision 275) : P2-1002 et P2-1020 sont fusionnées. P2-1034 EN PREMIER : les restes de P2-1002.
 NOTE DU PILOTE (décision 274) : P2-1004 est fusionnée. P2-1002 et P2-1005 : lis leurs « reprise » en bas de QUEUE.md.
 NOTE DU PILOTE (décision 272) : P2-1020 ajoutée, retour de la sonde sur #1540.
@@ -110,7 +121,9 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1032, P2-1008, P2-1015, P2-1018
+LOT : P2-1015, P2-1018
+NOTE DU PILOTE (décision 280) : P2-1032 est fusionnée, la règle « seul le type change » est la bonne.
+NOTE DU PILOTE (décision 279) : P2-1008 est fusionnée, branchée avec le type `identifiant` : P2-1015 est débloquée. P2-1032 : lis « P2-1032, reprise ». P2-1018 ne dépend plus que de P2-1015.
 NOTE DU PILOTE (décision 275) : P2-1014 et P2-1007 sont fusionnées. P2-1032 EN PREMIER.
 NOTE DU PILOTE (décision 273) : Ton correctif de P2-1006 (#1552) est fusionné, merci de l’avoir ouvert tout de suite.
 NOTE DU PILOTE (décision 272) : P2-1006 est fusionnée, très utile : la suite est débloquée.
@@ -147,7 +160,11 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1033, P2-960, P2-992
+LOT : P2-992, P2-1045, P2-1047, P2-1048
+NOTE DU PILOTE (décision 280) : P2-960 et P2-1042 sont fusionnées. Très bon contrôle par grille : continue ainsi.
+NOTE DU PILOTE (décision 279) : P2-1040 et P2-1041 passent à l’agent A. P2-960 : lis « P2-960, reprise ».
+NOTE DU PILOTE (décision 278) : P2-960 est renvoyée : lis « P2-960, reprise » en bas de QUEUE.md. P2-1042 ensuite : « Nora s’est blessée » masque « s’est » dans tout le texte.
+NOTE DU PILOTE (décision 277) : P2-1033 est fusionnée, ton branchement repris tel quel.
 NOTE DU PILOTE (décision 275) : P2-1013 est fusionnée. `username` reste exclu, tu as bien fait.
 NOTE DU PILOTE (décision 274) : P2-1011 est fusionnée, excellente. Toute PR de noms : rejoue des dossiers où ta forme apparaît, le composeur commun ne la tire pas.
 NOTE DU PILOTE (décision 272) : P2-1001 est fusionnée. P2-1011 EN PREMIER (tableau entier en clair). Tu as bien fait de ne pas toucher à la clé nue « nom » : la question est posée au mainteneur.
@@ -183,7 +200,11 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1023, P2-1009, P2-1024, P2-1025
+LOT : P2-1025, P2-1046, P2-1037
+NOTE DU PILOTE (décision 280) : P2-1024 est fusionnée. P2-1025 : lis « P2-1025, reprise ». P2-1037 après P2-1046.
+NOTE DU PILOTE (décision 279) : P2-1036 est fusionnée. #1593 (P2-1024) : `main` a changé dans `rapport_dpo.dart` et `LIMITES.md`, réintègre-la et finis le contrôle. Les fichiers que tu as touchés hors liste sont autorisés.
+NOTE DU PILOTE (décision 278) : P2-1009 est fusionnée : 33 → 20 mots de noms en clair, le meilleur gain du jour.
+NOTE DU PILOTE (décision 276) : P2-1023 est fusionnée, beau travail de mesure. P2-1036 EN PREMIER.
 NOTE DU PILOTE (décision 275) : P2-1009 : lis « P2-1009, seconde reprise » en bas de QUEUE.md, après P2-1023.
 NOTE DU PILOTE (décision 273) : P2-1009 : lis « P2-1009, reprise » en bas de QUEUE.md. P2-1022 est reportée.
 NOTE DU PILOTE (décision 272) : P2-1010 est fusionnée. Finis ce que tu as commencé, puis P2-1019.

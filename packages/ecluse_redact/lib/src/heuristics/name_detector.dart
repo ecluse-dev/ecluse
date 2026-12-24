@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:ecluse_core/ecluse_core.dart';
@@ -25,6 +26,29 @@ import 'prenom_insee_detector.dart';
 import 'tableau_csv.dart';
 import 'verbes_conjugues.dart';
 import '../prolongation_particule.dart';
+
+/// Clé de zone : la relecture « Œ » → « É » (P2-973) est éteinte dans cette
+/// zone (lecture « sans ma règle »).
+final Object _cleSansOe = Object();
+
+/// Clé de zone du témoin de la relecture « Œ ».
+final Object _cleTemoinOe = Object();
+
+/// Témoin : mis à vrai quand la relecture « Œ » a ajouté au moins un nom.
+class TemoinOe {
+  bool appliquee = false;
+}
+
+/// Vrai dans une lecture qui ne relit pas les noms à « Œ » (P2-1035).
+bool get relectureOeEteinte => Zone.current[_cleSansOe] == true;
+
+/// [lecture], en notant dans [temoin] si la relecture « Œ » a ajouté un nom.
+Future<T> avecTemoinOe<T>(TemoinOe temoin, Future<T> Function() lecture) =>
+    runZoned(lecture, zoneValues: {_cleTemoinOe: temoin});
+
+/// [lecture] sans la relecture « Œ ».
+Future<T> sansRelectureOe<T>(Future<T> Function() lecture) =>
+    runZoned(lecture, zoneValues: {_cleSansOe: true});
 
 /// Détecteur heuristique de noms de personnes — **v0 de démonstration**.
 ///
@@ -590,8 +614,23 @@ final class NameDetector implements EntityDetector {
     '(?:$_h*,$_h*|$_h+(?:et|ou)$_h+)$_initiale($_unite)(?![\\wÀ-ÿ])',
   );
 
-  /// Une initiale de prénom : « J. », « M.-L. ».
-  static const String _initiale = '[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)*$_h*';
+  /// Mots courants des textes en capitales qui suivent la préposition « À »
+  /// écrite avec un point. Liste **fermée** et courte : tout mot qui n'y est pas
+  /// peut être un patronyme, et reste masqué (P2-1028, décision 279).
+  static const String _motsApresAAccentue =
+      'SEMAINE|Semaine|BILAN|Bilan|TRAITEMENT|Traitement|'
+      'SURVEILLANCE|Surveillance|CONCLUSION|Conclusion|'
+      'INTRODUCTION|Introduction|R[ÉE]UNION|R[ée]union|'
+      'CONSULTATION|Consultation|CONSIGNES|Consignes|'
+      'TRANSMISSIONS|Transmissions|PLANNING|Planning';
+
+  /// Une initiale de prénom : « J. », « M.-L. ». « À. » n'en est pas une devant
+  /// un mot de [_motsApresAAccentue] : « À À. SEMAINE » faisait prendre
+  /// « SEMAINE » pour un patronyme, repris dans tout le texte (P2-1028). Devant
+  /// tout autre mot elle le reste : « à À. Quorvaux » est masqué.
+  static const String _initiale =
+      '(?!À\\.$_h*(?:$_motsApresAAccentue)(?![\\wÀ-ÿ\'’-]))'
+      '[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)*$_h*';
 
   /// Mots courants qu'on lit derrière une lettre suivie d'un point sans qu'ils
   /// nomment personne (fin de phrase sur une lettre, section numérotée). Sans
@@ -1949,9 +1988,14 @@ final class NameDetector implements EntityDetector {
   /// filtres et pourrait démasquer. La relecture ne fait qu'ajouter des noms là
   /// où la première lecture ne lit rien.
   @override
-  List<DetectedEntity> detect(String text) {
+  List<DetectedEntity> detect(String text) =>
+      _rogneSuiteDeCivilite(text, _detectAvecOe(text));
+
+  List<DetectedEntity> _detectAvecOe(String text) {
     final lus = _detectSansOe(text);
-    if (!text.contains('œ') && !text.contains('Œ')) return lus;
+    if (relectureOeEteinte || (!text.contains('œ') && !text.contains('Œ'))) {
+      return lus;
+    }
     // Les patronymes connus du dossier doivent être relus sous la même forme.
     final relu = NameDetector(
         knownSurnames: {for (final nom in knownSurnames) _sansOe(nom)});
@@ -2000,8 +2044,1024 @@ final class NameDetector implements EntityDetector {
       }
     }
     if (ajouts.isEmpty) return lus;
+    (Zone.current[_cleTemoinOe] as TemoinOe?)?.appliquee = true;
     return [...lus, ...ajouts]..sort((a, b) => a.start - b.start);
   }
+
+  /// P2-989 : en capitales, la casse ne sépare plus le nom de la suite, et la
+  /// civilité avalait « REFUSE L'AIDE » ou « D'ASSURER LE REMPLACEMENT » : le
+  /// LLM perdait le verbe, donc le sens du soin. Un nom en capitales derrière
+  /// une civilité s'arrête, après au moins un mot, devant une tournure qui ne
+  /// peut pas être un patronyme (voir [_finDeNom]). La règle RETIRE du
+  /// masquage : au moindre doute, rien n'est rogné.
+  static List<DetectedEntity> _rogneSuiteDeCivilite(
+      String text, List<DetectedEntity> lus) {
+    final sortie = <DetectedEntity>[];
+    var rognee = false;
+    for (final e in lus) {
+      final coupe = e.type == EntityType.nom ? _coupe(text, e) : null;
+      if (coupe == null) {
+        sortie.add(e);
+        continue;
+      }
+      rognee = true;
+      final (fin, reprise) = coupe;
+      DetectedEntity morceau(int debut, int bout, double confiance) =>
+          DetectedEntity(
+            type: e.type,
+            start: debut,
+            end: bout,
+            value: text.substring(debut, bout),
+            confidence: confiance,
+            tier: e.tier,
+            provenance: e.provenance,
+          );
+      sortie.add(morceau(e.start, fin, e.confidence));
+      // Ce qui reste masqué par prudence n'établit aucun patronyme : appris,
+      // « LE TROUSSEAU » ferait masquer « trousseau » dans tout le dossier.
+      if (reprise != null) {
+        sortie.add(morceau(reprise, e.end, _confianceReste));
+      }
+    }
+    return rognee ? sortie : lus;
+  }
+
+  /// Sous les confiances qu'un patronyme établi exige (0,5 à 0,9).
+  static const double _confianceReste = 0.4;
+
+  /// Ce que [e] garde masqué : sa nouvelle fin et, si la suite peut porter un
+  /// second nom, la position où le masquage reprend. `null` : rien ne change.
+  static (int, int?)? _coupe(String text, DetectedEntity e) {
+    final valeur = text.substring(e.start, e.end);
+    if (valeur != valeur.toUpperCase()) return null;
+    final mots = _motSepare.allMatches(valeur).toList();
+    if (mots.length < 2) return null;
+    final civiliteMasquee = _civiliteEntiere.hasMatch(mots.first.group(0)!);
+    if (!civiliteMasquee &&
+        !_civiliteAvant.hasMatch(
+            text.substring(e.start < 16 ? 0 : e.start - 16, e.start))) {
+      return null;
+    }
+    // Le premier mot derrière la civilité est toujours gardé.
+    final premier = civiliteMasquee ? 1 : 0;
+    var prenomsSeuls = true;
+    for (var i = premier + 1; i < mots.length; i++) {
+      prenomsSeuls =
+          prenomsSeuls && _looksLikeKnownFirstName(mots[i - 1].group(0)!);
+      final debut = e.start + mots[i].start;
+      if (!_finDeNom(text, debut, prenomsSeuls)) continue;
+      final fin = e.start + mots[i - 1].end;
+      if (_queueSansNom(text, debut, e.end)) return (fin, null);
+      // P2-1039 : « DEMANDE LE GOFF » a la forme de « DEMANDE LE KINÉ ». Le
+      // verbe seul redevient lisible, ce qui le suit reste masqué.
+      if (!prenomsSeuls &&
+          i + 1 < mots.length &&
+          _verbeAComplement(_motNu(mots[i].group(0)!)) &&
+          _ouvreComplement(_motNu(mots[i + 1].group(0)!))) {
+        return (fin, e.start + mots[i + 1].start);
+      }
+      return null;
+    }
+    return null;
+  }
+
+  static bool _ouvreComplement(String mot) =>
+      _determinants.contains(mot) || _elide(mot);
+
+  static bool _verbeAComplement(String mot) =>
+      // « ÉPOUSE L'HERMITE » : le nom marital, pas un verbe.
+      mot != 'dit' &&
+      mot != 'épouse' &&
+      (_verbesDeSoin.contains(mot) ||
+          (verbesConjuguesCourants.contains(mot) &&
+              !motsHomonymesDePatronymes.contains(_foldAccents(mot))));
+
+  /// Décision 278 : le passage rendu lisible, de [debut] à [fin], peut-il
+  /// porter un second nom ? « REFUSE LE GOFF » et « VOIT L'HERMITE » ont la
+  /// forme de « REFUSE LE REPAS » et « VOIT L'INFIRMIÈRE » : derrière un
+  /// article, « de » ou « à », seul un complément de la liste fermée
+  /// [_complementsSurs] ou un nombre est tenu pour un mot courant.
+  static bool _queueSansNom(String text, int debut, int fin) {
+    // Le passage et le mot qui le suit, jamais la fin de la ligne : la relire
+    // pour chaque nom rendait le coût quadratique. Un mot coupé à la borne
+    // n'est dans aucune liste : le masquage reste entier.
+    final borne = fin + 80 < text.length ? fin + 80 : text.length;
+    var passage = text.substring(debut, borne);
+    final saut = passage.indexOf('\n');
+    if (saut >= 0) passage = passage.substring(0, saut);
+    final mots = _motSepare.allMatches(passage).toList();
+    for (var i = 0; i < mots.length && debut + mots[i].start < fin; i++) {
+      final mot = _motNu(mots[i].group(0)!);
+      if (_elide(mot)) {
+        final reste = mot.substring(2);
+        final infinitif = i == 0 && mot.startsWith("d'");
+        if (!infinitif && !_complementsSurs.contains(reste)) return false;
+        continue;
+      }
+      if (!_articlesDeNom.contains(mot) || i + 1 >= mots.length) continue;
+      final suivant = _motNu(mots[i + 1].group(0)!);
+      if (_articlesDeNom.contains(suivant) || _elide(suivant)) continue;
+      if (_determinants.contains(suivant) ||
+          _complementsSurs.contains(suivant) ||
+          suivant.startsWith(_chiffre)) {
+        continue;
+      }
+      return false;
+    }
+    return true;
+  }
+
+  static String _motNu(String mot) =>
+      _sansPonctuation(mot.toLowerCase().replaceAll('’', "'"));
+
+  /// Mots qui ouvrent aussi un patronyme (« LE GOFF », « DES ROSIERS »).
+  static const Set<String> _articlesDeNom = {
+    'le', 'la', 'les', 'du', 'des', 'de', 'à', 'au', 'aux', //
+  };
+
+  /// Compléments courants dans un écrit de soin ou de bureau. Liste fermée :
+  /// un mot absent laisse le masquage entier.
+  static const Set<String> _complementsSurs = {
+    'agent', 'aide', 'aide-soignante', 'alimentation', 'ambulance', //
+    'appel', 'après-midi', 'atelier', 'attestation', 'bilan', 'bulletin',
+    'changement', 'chute', 'congé', 'consultation', 'contrat', 'courrier',
+    'dimanche', 'direction', 'dossier', 'douche', 'douleur', 'douleurs',
+    'dîner', 'déjeuner', 'entretien', 'examen', 'famille', 'formation',
+    'genou', 'goûter', 'hospitalisation', 'infirmier', 'infirmière',
+    'injection',
+    'jeudi', 'kiné', 'lit', 'lundi', 'mardi', 'matin', 'mercredi', 'midi',
+    'médecin', 'médicament', 'médicaments', 'nuit', 'ordonnance', 'pansement',
+    'pansements', 'perfusion', 'petit-déjeuner', 'planning', 'prise', 'rapport',
+    'remplacement', 'rendez-vous', 'repas', 'réunion', 'réveil', 'réévaluer',
+    'samedi', 'signature', 'soin', 'soins', 'soir', 'surveillance', 'séance',
+    'toilette', 'traitement', 'traitements', 'transfert', 'transmission',
+    'vendredi', 'visite',
+  };
+
+  /// Le mot qui commence à [debut] ouvre-t-il la suite de la phrase ?
+  /// [prenomsSeuls] : seuls des prénoms le précèdent, il peut donc être le
+  /// patronyme (« MME CLAIRE MARCHE »).
+  static bool _finDeNom(String text, int debut, bool prenomsSeuls) {
+    var fin = text.indexOf('\n', debut);
+    if (fin < 0 || fin - debut > 60) {
+      fin = debut + 60 > text.length ? text.length : debut + 60;
+    }
+    final mots = [
+      for (final m in _motSepare.allMatches(text.substring(debut, fin)).take(3))
+        m.group(0)!.toLowerCase().replaceAll('’', "'")
+    ];
+    if (mots.isEmpty) return false;
+    final mot = mots[0];
+    final suite = mots.length > 1 ? _sansPonctuation(mots[1]) : '';
+    final apres = mots.length > 2 ? _sansPonctuation(mots[2]) : '';
+    bool determinant(String m) => _determinants.contains(m) || _elide(m);
+    // « À » accentué n'est ni un nom ni une initiale.
+    if (mot == 'à') return true;
+    if ((mot == 'pour' || mot == 'après') && _determinants.contains(suite)) {
+      return true;
+    }
+    if (mot == 'en' && suite == 'qualité') return true;
+    if (_negations.contains(mot)) return suite == 'pas';
+    if (mot == 'se') return _pronominaux.contains(suite);
+    if (mot == 'a') {
+      return _participes.contains(suite) && determinant(apres);
+    }
+    // « D'ASSURER LE… » : un infinitif et son complément. « D'ANGER » reste.
+    if (mot.startsWith("d'")) {
+      final infinitif = mot.substring(2);
+      return infinitif.endsWith('er') &&
+          verbesConjuguesCourants
+              .contains('${infinitif.substring(0, infinitif.length - 2)}e') &&
+          determinant(suite);
+    }
+    // Verbe conjugué et son complément ; jamais un verbe qui est aussi un
+    // patronyme (« PORTE », « MARCHE »), ni un mot derrière des prénoms seuls.
+    // « DIT » fait partie de noms (« MARTIN DIT LE ROUX »).
+    if (prenomsSeuls || !_verbeAComplement(mot)) return false;
+    return determinant(suite) || (mot == 'prend' && suite == 'fin');
+  }
+
+  /// P2-1039 : verbes de soin et de bureau, 3e personne, que
+  /// [verbesConjuguesCourants] ne coupait pas. Écrits par champ lexical, puis
+  /// confrontés au fichier INSEE des patronymes : aucun n'y compte 100
+  /// naissances ou plus (un test le vérifie). Ils ne servent qu'ici, derrière
+  /// un nom en capitales et devant un déterminant.
+  static const Set<String> _verbesDeSoin = {
+    'abaisse',
+    'abandonne',
+    'absorbe',
+    'abîme',
+    'accentue',
+    'accumule',
+    'accuse',
+    'achète',
+    'actualise',
+    'additionne',
+    'administre',
+    'adresse',
+    'affectionne',
+    'affiche',
+    'agresse',
+    'agrippe',
+    'allaite',
+    'altère',
+    'amorce',
+    'annule',
+    'anticipe',
+    'apaise',
+    'aperçoit',
+    'appelle',
+    'applaudit',
+    'approuve',
+    'appuie',
+    'archive',
+    'arrache',
+    'articule',
+    'assemble',
+    'assimile',
+    'assume',
+    'attache',
+    'atteste',
+    'autorise',
+    'avale',
+    'bafouille',
+    'baigne',
+    'balbutie',
+    'balise',
+    'barbouille',
+    'bascule',
+    'bave',
+    'bifurque',
+    'bondit',
+    'boycotte',
+    'brandit',
+    'bredouille',
+    'bricole',
+    'brode',
+    'bénéficie',
+    'cajole',
+    'calfeutre',
+    'camoufle',
+    'cantine',
+    'capitule',
+    'capte',
+    'caractérise',
+    'caresse',
+    'certifie',
+    'chahute',
+    'chantonne',
+    'chatouille',
+    'chemine',
+    'chiffonne',
+    'chipote',
+    'chope',
+    'chuchote',
+    'chute',
+    'chérit',
+    'circule',
+    'clame',
+    'clarifie',
+    'claudique',
+    'clignote',
+    'cloisonne',
+    'cohabite',
+    'collabore',
+    'collectionne',
+    'colorie',
+    'colporte',
+    'commande',
+    'commente',
+    'commémore',
+    'compare',
+    'compatit',
+    'complimente',
+    'complète',
+    'compose',
+    'concentre',
+    'conclut',
+    'concourt',
+    'conditionne',
+    'confectionne',
+    'confesse',
+    'confond',
+    'conforte',
+    'confronte',
+    'congédie',
+    'conjugue',
+    'conquiert',
+    'consacre',
+    'conseille',
+    'consigne',
+    'conspire',
+    'constate',
+    'consume',
+    'contemple',
+    'conteste',
+    'contracte',
+    'contraint',
+    'contrarie',
+    'contredit',
+    'contribue',
+    'converse',
+    'convertit',
+    'convoque',
+    'conçoit',
+    'coopère',
+    'coordonne',
+    'corrige',
+    'coud',
+    'couine',
+    'coulisse',
+    'couvre',
+    'crache',
+    'cramponne',
+    'crapahute',
+    'crayonne',
+    'crispe',
+    'critique',
+    'croque',
+    'crève',
+    'cuisine',
+    'cumule',
+    'côtoie',
+    'demande',
+    'dessine',
+    'devance',
+    'diagnostique',
+    'digère',
+    'dilue',
+    'discerne',
+    'disconvient',
+    'disculpe',
+    'disjoncte',
+    'disloque',
+    'dispense',
+    'dissipe',
+    'dissocie',
+    'dissout',
+    'dissuade',
+    'distend',
+    'divague',
+    'diverge',
+    'divertit',
+    'divorce',
+    'domicilie',
+    'dorlote',
+    'doublonne',
+    'dramatise',
+    'dresse',
+    'débarrasse',
+    'débite',
+    'débloque',
+    'déboutonne',
+    'déboîte',
+    'décachette',
+    'décale',
+    'déchausse',
+    'déchiffre',
+    'déchire',
+    'déclare',
+    'déclenche',
+    'décolle',
+    'déconnecte',
+    'déconseille',
+    'décontracte',
+    'décortique',
+    'découpe',
+    'découvre',
+    'décrète',
+    'décède',
+    'dédramatise',
+    'défaille',
+    'défend',
+    'défigure',
+    'défile',
+    'défonce',
+    'déforme',
+    'défèque',
+    'dégouline',
+    'dégrafe',
+    'dégringole',
+    'déguerpit',
+    'déguste',
+    'dégèle',
+    'déjeune',
+    'délibère',
+    'délimite',
+    'démaquille',
+    'démasque',
+    'démissionne',
+    'démolit',
+    'démontre',
+    'démunit',
+    'démêle',
+    'dénonce',
+    'dénude',
+    'dépanne',
+    'dépayse',
+    'dépense',
+    'dépeuple',
+    'déplie',
+    'déploie',
+    'déplore',
+    'déprime',
+    'dépérit',
+    'déracine',
+    'déraille',
+    'déraisonne',
+    'dérange',
+    'déroule',
+    'déréglemente',
+    'désaltère',
+    'désapprend',
+    'désarme',
+    'désavoue',
+    'désempare',
+    'désespère',
+    'déshabille',
+    'déshydrate',
+    'désinfecte',
+    'désobéit',
+    'désoriente',
+    'détache',
+    'détend',
+    'détermine',
+    'déteste',
+    'détériore',
+    'dévale',
+    'dévalorise',
+    'dévoile',
+    'dévore',
+    'efface',
+    'effarouche',
+    'effeuille',
+    'effiloche',
+    'effleure',
+    'efforce',
+    'effraie',
+    'effrite',
+    'emballe',
+    'embarque',
+    'embauche',
+    'embobine',
+    'embouteille',
+    'emboutit',
+    'emboîte',
+    'embrase',
+    'embrasse',
+    'embrouille',
+    'embête',
+    'emmaillote',
+    'emmitoufle',
+    'emménage',
+    'emmêle',
+    'empaquette',
+    'empare',
+    'empeste',
+    'empiffre',
+    'empire',
+    'empiète',
+    'empoigne',
+    'empoisonne',
+    'empourpre',
+    'emprisonne',
+    'emprunte',
+    'encense',
+    'encercle',
+    'enchante',
+    'enchérit',
+    'enclenche',
+    'encombre',
+    'encourage',
+    'encourt',
+    'endoctrine',
+    'endolorit',
+    'endommage',
+    'enfante',
+    'enferme',
+    'enfile',
+    'enfièvre',
+    'enflamme',
+    'enfonce',
+    'enfuit',
+    'engage',
+    'engendre',
+    'englobe',
+    'engloutit',
+    'engonce',
+    'engorge',
+    'engourdit',
+    'engraisse',
+    'engueule',
+    'enhardit',
+    'enivre',
+    'enjambe',
+    'enjolive',
+    'enlace',
+    'enlaidit',
+    'ennoblit',
+    'enorgueillit',
+    'enraye',
+    'enrhume',
+    'enrichit',
+    'enrobe',
+    'enroue',
+    'enroule',
+    'enrôle',
+    'ensoleille',
+    'ensorcelle',
+    'entache',
+    'entaille',
+    'entartre',
+    'entasse',
+    'enterre',
+    'enthousiasme',
+    'entiche',
+    'entonne',
+    'entortille',
+    'entoure',
+    'entraperçoit',
+    'entraîne',
+    'entrecoupe',
+    'entrelace',
+    'entrepose',
+    'entreprend',
+    'entrevoit',
+    'entrouvre',
+    'entérine',
+    'entête',
+    'enveloppe',
+    'envenime',
+    'envie',
+    'envole',
+    'envoûte',
+    'ergote',
+    'esclaffe',
+    'escompte',
+    'escorte',
+    'escrime',
+    'espionne',
+    'espère',
+    'esquisse',
+    'esquive',
+    'essaime',
+    'essouffle',
+    'estampille',
+    'estime',
+    'estomaque',
+    'estropie',
+    'exacerbe',
+    'exalte',
+    'exaspère',
+    'exauce',
+    'excelle',
+    'excentre',
+    'excepte',
+    'excise',
+    'excite',
+    'exclame',
+    'excommunie',
+    'excrète',
+    'excède',
+    'exempte',
+    'exfolie',
+    'exhale',
+    'exhausse',
+    'exhibe',
+    'exhorte',
+    'exhume',
+    'exile',
+    'exonère',
+    'exorcise',
+    'expatrie',
+    'expectore',
+    'expertise',
+    'expie',
+    'expire',
+    'explicite',
+    'exploite',
+    'explose',
+    'exporte',
+    'expulse',
+    'expurge',
+    'expédie',
+    'expérimente',
+    'exsude',
+    'extasie',
+    'extermine',
+    'extirpe',
+    'extorque',
+    'extrade',
+    'extrapole',
+    'exulte',
+    'exècre',
+    'fabrique',
+    'fatigue',
+    'fausse',
+    'fige',
+    'file',
+    'filme',
+    'flatte',
+    'fracasse',
+    'fredonne',
+    'freine',
+    'frictionne',
+    'frissonne',
+    'froisse',
+    'frôle',
+    'gaspille',
+    'gazouille',
+    'geint',
+    'gesticule',
+    'gifle',
+    'gonfle',
+    'goûte',
+    'grelotte',
+    'griffonne',
+    'grignote',
+    'grimace',
+    'grimpe',
+    'grince',
+    'grogne',
+    'grommelle',
+    'gémit',
+    'halète',
+    'harcèle',
+    'heurte',
+    'humecte',
+    'humidifie',
+    'humilie',
+    'hurle',
+    'identifie',
+    'imite',
+    'immerge',
+    'imprime',
+    'inaugure',
+    'incline',
+    'incommode',
+    'inflige',
+    'ingurgite',
+    'ingère',
+    'inhale',
+    'injecte',
+    'injurie',
+    'inonde',
+    'inquiète',
+    'inscrit',
+    'inspecte',
+    'insulte',
+    'interpelle',
+    'interroge',
+    'intimide',
+    'invente',
+    'invoque',
+    'jaunit',
+    'liste',
+    'livre',
+    'lorgne',
+    'lèche',
+    'maigrit',
+    'malaxe',
+    'malmène',
+    'maltraite',
+    'manifeste',
+    'manque',
+    'maquille',
+    'marmonne',
+    'martèle',
+    'mastique',
+    'maudit',
+    'menace',
+    'mendie',
+    'mentionne',
+    'meuble',
+    'miaule',
+    'mijote',
+    'mime',
+    'mitonne',
+    'mixe',
+    'mobilise',
+    'modifie',
+    'moisit',
+    'monopolise',
+    'mordille',
+    'multiplie',
+    'murmure',
+    'mutile',
+    'mâchonne',
+    'médit',
+    'mélange',
+    'mémorise',
+    'méprise',
+    'narre',
+    'nasille',
+    'nettoie',
+    'nie',
+    'noircit',
+    'nomme',
+    'numérote',
+    'observe',
+    'obstrue',
+    'obsède',
+    'offense',
+    'panique',
+    'pardonne',
+    'parfume',
+    'parie',
+    'parle',
+    'partage',
+    'patauge',
+    'patiente',
+    'peint',
+    'perce',
+    'perfore',
+    'perfuse',
+    'persiste',
+    'personnalise',
+    'persécute',
+    'perturbe',
+    'photocopie',
+    'photographie',
+    'picore',
+    'pisse',
+    'piste',
+    'pivote',
+    'piétine',
+    'placarde',
+    'plaide',
+    'plaisante',
+    'planifie',
+    'pleurniche',
+    'plisse',
+    'poireaute',
+    'pommade',
+    'pompe',
+    'ponctionne',
+    'poursuit',
+    'pratique',
+    'privilégie',
+    'proclame',
+    'procure',
+    'prodigue',
+    'profère',
+    'projette',
+    'promène',
+    'prononce',
+    'propose',
+    'proteste',
+    'prélève',
+    'préserve',
+    'prétend',
+    'punaise',
+    'purge',
+    'pèse',
+    'pédale',
+    'pénètre',
+    'pétrit',
+    'questionne',
+    'quémande',
+    'raccommode',
+    'raccorde',
+    'raccroche',
+    'raffole',
+    'rafraîchit',
+    'rajoute',
+    'rajuste',
+    'rallume',
+    'ranime',
+    'rapproche',
+    'rassemble',
+    'rassure',
+    'rate',
+    'rature',
+    'ravale',
+    'recharge',
+    'recherche',
+    'rechigne',
+    'recolle',
+    'reconnaît',
+    'reconstitue',
+    'recopie',
+    'recouche',
+    'recoud',
+    'recouvre',
+    'recrache',
+    'rectifie',
+    'recycle',
+    'redemande',
+    'redit',
+    'redonne',
+    'redresse',
+    'redémarre',
+    'referme',
+    'reformule',
+    'refoule',
+    'regrette',
+    'rehausse',
+    'rejoue',
+    'relate',
+    'relie',
+    'reluque',
+    'relâche',
+    'relève',
+    'remballe',
+    'rembourre',
+    'remonte',
+    'remplace',
+    'remplit',
+    'remporte',
+    'rempote',
+    'remue',
+    'remâche',
+    'renferme',
+    'renifle',
+    'renoue',
+    'renouvelle',
+    'renseigne',
+    'renâcle',
+    'reparle',
+    'repart',
+    'repasse',
+    'repeint',
+    'repense',
+    'repique',
+    'replace',
+    'reporte',
+    'repositionne',
+    'repousse',
+    'représente',
+    'repêche',
+    'requiert',
+    'ressasse',
+    'ressent',
+    'resserre',
+    'ressert',
+    'restaure',
+    'reste',
+    'retape',
+    'retombe',
+    'retouche',
+    'retrace',
+    'retrousse',
+    'retrouve',
+    'revendique',
+    'revisite',
+    'revit',
+    'riposte',
+    'risque',
+    'ruine',
+    'rumine',
+    'râle',
+    'râpe',
+    'règle',
+    'réactive',
+    'récapitule',
+    'réceptionne',
+    'réchauffe',
+    'récite',
+    'récolte',
+    'réconforte',
+    'récrimine',
+    'récure',
+    'réfute',
+    'réinstalle',
+    'répand',
+    'répercute',
+    'répertorie',
+    'réplique',
+    'répond',
+    'réprimande',
+    'réserve',
+    'résume',
+    'rétablit',
+    'rétorque',
+    'rétracte',
+    'ébauche',
+    'éblouit',
+    'ébouillante',
+    'ébranle',
+    'ébroue',
+    'écaille',
+    'échafaude',
+    'échantillonne',
+    'échauffe',
+    'échelonne',
+    'échoit',
+    'éclabousse',
+    'éclate',
+    'éclipse',
+    'éconduit',
+    'écope',
+    'écorche',
+    'écoule',
+    'écourte',
+    'écrase',
+    'écroule',
+    'écrème',
+    'écœure',
+    'édifie',
+    'éduque',
+    'égare',
+    'égaye',
+    'égoutte',
+    'égratigne',
+    'élance',
+    'élargit',
+    'élucubre',
+    'émarge',
+    'émerge',
+    'émerveille',
+    'émeut',
+    'émousse',
+    'émoustille',
+    'émulsionne',
+    'énerve',
+    'énuclée',
+    'éparpille',
+    'épate',
+    'épelle',
+    'éperonne',
+    'épeure',
+    'épingle',
+    'épluche',
+    'éponge',
+    'époumone',
+    'épouvante',
+    'éprend',
+    'éprouve',
+    'épure',
+    'équeute',
+    'équilibre',
+    'équipe',
+    'équivaut',
+    'éradique',
+    'érafle',
+    'éraille',
+    'éreinte',
+    'érige',
+    'érode',
+    'érotise',
+    'établit',
+    'étaie',
+    'étame',
+    'étanche',
+    'étançonne',
+    'étaye',
+    'éteint',
+    'éternise',
+    'étincelle',
+    'étiole',
+    'étiquette',
+    'étire',
+    'étoffe',
+    'étouffe',
+    'étourdit',
+    'étrangle',
+    'étreint',
+    'étrenne',
+    'étrille',
+    'étripe',
+    'évacue',
+    'évade',
+    'évalue',
+    'évanouit',
+    'évapore',
+    'évase',
+    'évente',
+    'éventre',
+    'évertue',
+    'évide',
+    'évince',
+    'évoque',
+  };
+
+  /// La liste, pour le test qui la confronte au fichier INSEE.
+  static Set<String> get verbesDeSoinPourTest => _verbesDeSoin;
+
+  static String _sansPonctuation(String mot) =>
+      mot.replaceFirst(RegExp(r'[.,;:!?]+$'), '');
+
+  static bool _elide(String mot) =>
+      mot.startsWith("l'") || mot.startsWith("d'");
+
+  static final RegExp _motSepare = RegExp(r'[^ \t\u00A0\u202F]+');
+  static final RegExp _civiliteEntiere =
+      RegExp(r'^(?:M\.|MR\.?|MME\.?|MLLE\.?|MONSIEUR|MADAME|MADEMOISELLE)$');
+  static final RegExp _civiliteAvant = RegExp(
+      r'(?<![\wÀ-ÿ])(?:M\.|MR\.?|MME\.?|MLLE\.?|MONSIEUR|MADAME|MADEMOISELLE|'
+      r'DR\.?|PR\.?|DOCTEUR|PROFESSEUR)[ \t\u00A0\u202F]+$');
+  static const Set<String> _determinants = {
+    'le', 'la', 'les', 'un', 'une', 'des', 'du', 'au', 'aux', 'son', 'sa', //
+    'ses', 'leur', 'leurs', 'ce', 'cette', 'ces',
+  };
+  static const Set<String> _negations = {"n'a", "n'est", "n'avait", "n'ont"};
+  static const Set<String> _pronominaux = {
+    'plaint', 'plaignait', 'lève', 'sent', 'présente', //
+  };
+  static const Set<String> _participes = {
+    'arraché', 'refusé', 'demandé', 'chuté', 'signalé', 'oublié', 'appelé', //
+    'reçu', 'pris', 'perdu', 'déclaré', 'présenté', 'accepté', 'confirmé',
+  };
 
   static final RegExp _chiffre = RegExp(r'[0-9]');
   static final RegExp _lettreNom = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿĀ-ſḀ-ỿ]');
@@ -5033,6 +6093,16 @@ final class NameDetector implements EntityDetector {
     return _uniteAt.matchAsPrefix(text, ecart.end) != null;
   }
 
+  /// [value] sans sa civilité ni son titre de tête (P2-960).
+  static String sansCivilite(String value) {
+    final words = value.trim().split(RegExp(r'\s+'));
+    return words.length > 1 &&
+            (estCiviliteDeGenre(words.first) ||
+                _titresProfessionnels.contains(words.first))
+        ? value.trim().substring(words.first.length).trim()
+        : value.trim();
+  }
+
   /// Patronyme (casse d'origine) qu'une entité `nom` déjà détectée établit
   /// sans ambiguïté, ou `null` (P2-14). Sert à amorcer les documents suivants
   /// d'un dossier. [value] peut commencer par une civilité de genre
@@ -5128,6 +6198,9 @@ final class NameDetector implements EntityDetector {
   /// jeton (voir [_capitalizedWord]), donc un prénom composé n'apparaît
   /// jamais tel quel dans [frenchFirstNames] : il faut regarder ses
   /// segments plutôt que le jeton entier.
+  /// Prénom du gazetteer, composé compris (P2-1043, `tete_de_nom.dart`).
+  static bool estPrenomConnu(String mot) => _looksLikeKnownFirstName(mot);
+
   static bool _looksLikeKnownFirstName(String word) {
     if (_isKnownFirstName(word)) return true;
     if (!word.contains('-')) return false;

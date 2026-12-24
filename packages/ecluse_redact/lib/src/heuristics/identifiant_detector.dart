@@ -137,9 +137,32 @@ final class IdentifiantDetector implements EntityDetector {
     // l’adresse qui suit restait en clair.
     r'(?![A-Za-zÀ-ÿ])'
     r'(?:[ \t\u00A0\u202F:°º.]*(?:n[°º]|[A-Za-zÀ-ÿ’\x27]{1,12})){0,2}'
+    // « version du logiciel est 4.19.0.27 » (P2-1030).
+    r'(?:[ \t\u00A0\u202F]+(?:est|était|sera)(?:[ \t\u00A0\u202F]+la)?'
+    r'(?![A-Za-zÀ-ÿ]))?'
     r'(?:[ \t\u00A0\u202F:°º,]*(?:[0-9]+(?:\.[0-9]+){2,}|et|ou|à))*'
-    r'[ \t\u00A0\u202F:°º.,]*$',
+    // « version=… », « Version : « … » » (P2-1030).
+    r'[ \t\u00A0\u202F:°º.,="\x27«“]*$',
     caseSensitive: false,
+  );
+
+  /// Annonceurs ajoutés par P2-1030. Plus stricts que [_numeroDeTexte] : collés
+  /// au numéro, sans mot intercalé (« le pilote habite au … » reste masqué).
+  static final RegExp _annonceurColle = RegExp(
+    r'(?<![A-Za-zÀ-ÿ])(?:chrome|rubriques?|crit[èe]res?|exigences?|items?|'
+    r'pilote|logiciel(?:[ \t\u00A0\u202F]+en)?|mise[ \t]+[àa][ \t]+niveau)'
+    r'(?![A-Za-zÀ-ÿ])[ \t\u00A0\u202F:="\x27«“]*'
+    // « Critères 10.11.12.13 et 10.11.12.14 ».
+    r'(?:(?:[0-9]+\.){3}[0-9]+[ \t\u00A0\u202F]*(?:,|et|ou|à)'
+    r'[ \t\u00A0\u202F]*)*$',
+    caseSensitive: false,
+  );
+
+  /// Plages des réseaux locaux : jamais un numéro de version derrière un
+  /// annonceur de [_annonceurColle]. « 10.x » n'y est pas : c'est aussi un
+  /// numéro de critère ou d'item courant.
+  static final RegExp _plagePrivee = RegExp(
+    r'^(?:192\.168\.|172\.(?:1[6-9]|2[0-9]|3[01])\.)',
   );
 
   /// Vrai si les quatre nombres pointés qui commencent à [debut] sont un numéro
@@ -149,7 +172,8 @@ final class IdentifiantDetector implements EntityDetector {
   static bool _estUnNumeroDeTexte(String text, int debut, String valeur) {
     if (valeur.split('.').every((o) => o.length == 1)) return true;
     final avant = text.substring(debut > 60 ? debut - 60 : 0, debut);
-    return _numeroDeTexte.hasMatch(avant);
+    return _numeroDeTexte.hasMatch(avant) ||
+        (!_plagePrivee.hasMatch(valeur) && _annonceurColle.hasMatch(avant));
   }
 
   /// Suite maximale de lettres, chiffres, points et deux-points qui contient un
@@ -162,10 +186,11 @@ final class IdentifiantDetector implements EntityDetector {
       RegExp(r'^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$');
 
   /// Vrai si [valeur] est une adresse IPv6 complète (huit groupes) ou abrégée
-  /// (un seul « :: », au moins deux groupes écrits et un chiffre). Six groupes
-  /// (adresse matérielle) et vingt (empreinte) ne passent pas ; « ::1 »
-  /// (la machine elle-même) non plus.
-  static bool _estUneIpv6(String valeur) {
+  /// (un seul « :: », au moins deux groupes écrits et un chiffre ; sans « IP »
+  /// devant ([annoncee]), au moins trois groupes, sinon « a1::b2 » passait,
+  /// P2-1030). Six groupes (adresse matérielle) et vingt (empreinte) ne passent
+  /// pas ; « ::1 » (la machine elle-même) non plus.
+  static bool _estUneIpv6(String valeur, {required bool annoncee}) {
     var corps = valeur;
     var attendus = 8;
     final dernier = corps.substring(corps.lastIndexOf(':') + 1);
@@ -190,14 +215,17 @@ final class IdentifiantDetector implements EntityDetector {
     ];
     if (!groupes.every(_groupeHexa.hasMatch)) return false;
     if (moities.length == 1) return groupes.length == attendus;
+    // La forme IPv4 finale compte pour deux groupes écrits.
+    final ecrits = groupes.length + (attendus == 6 ? 2 : 0);
     return groupes.length >= (attendus == 8 ? 2 : 1) &&
+        ecrits >= (annoncee ? 2 : 3) &&
         groupes.length < attendus &&
         valeur.contains(RegExp('[0-9]'));
   }
 
   /// Bornes de l'adresse IPv6 dans la suite [suite], ou null. Le libellé collé
   /// (« adresse:2001:db8::1 ») et la ponctuation finale sont écartés.
-  static (int, int)? _ipv6Dans(String suite) {
+  static (int, int)? _ipv6Dans(String suite, {required bool annoncee}) {
     var debut = 0;
     var fin = suite.length;
     while (fin > debut &&
@@ -221,8 +249,18 @@ final class IdentifiantDetector implements EntityDetector {
       debut++;
     }
     if (fin - debut > 45) return null;
-    return _estUneIpv6(suite.substring(debut, fin)) ? (debut, fin) : null;
+    // Le libellé peut être resté dans la suite (« IP:fe80::1 »).
+    final ip = annoncee || _motIp.hasMatch(suite.substring(0, debut));
+    return _estUneIpv6(suite.substring(debut, fin), annoncee: ip)
+        ? (debut, fin)
+        : null;
   }
+
+  /// « IP », « IPv6 », « ip6 » dans les quelques signes qui précèdent.
+  static final RegExp _motIp = RegExp(
+    r'(?<![A-Za-z])ip(?:v?6)?(?![A-Za-z0-9])',
+    caseSensitive: false,
+  );
 
   // --- Coordonnées GPS (P2-1012) ---------------------------------------------
 
@@ -254,6 +292,40 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// Mots qui disent que deux nombres décimaux sont un lieu (P2-1030). Au-delà
+  /// de la liste de la fiche, « domicile », « adresse », « habite », « réside »,
+  /// « localisation » et « geo: » : un couple qu'ils annoncent reste masqué.
+  static final RegExp _libelleDeLieu = RegExp(
+    r'(?<![A-Za-zÀ-ÿ])(?:gps|coordonn[ée]es?|latitude|longitude|positions?|'
+    r'lieux?|cartes?|domicile|adresse|habite(?:nt)?|r[ée]side(?:nt)?|'
+    r'(?:g[ée]o)?localisation|g[ée]o(?=:))'
+    r'(?![A-Za-zÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  /// Point cardinal ou degré écrit dans le couple : il se désigne seul.
+  static final RegExp _pointCardinal = RegExp('[NSEOW°]');
+
+  static final RegExp _uniteApres = RegExp(
+    r'[ \t\u00A0\u202F]*(?:[%‰€$]|(?:[mµμ]g|kg|g|[mcd]?l|[mcdk]?m|mm[oO]l|mol|'
+    r'UI|ms|min|h|[km]?Hz|[km]?V|mA|k?W|k?Pa|bar|k?cal|[KMG]o|EUR|USD|CHF|GBP)'
+    r'(?![A-Za-zÀ-ÿ’\x27]))',
+  );
+
+  /// Vrai si le couple [match] se lit comme un lieu : un libellé devant, un
+  /// point cardinal, ou à défaut cinq décimales aux deux nombres sans unité
+  /// derrière (sinon « Taux 1.0856, 1.2745 » passait, P2-1030).
+  static bool _ditUnLieu(String text, RegExpMatch match) {
+    if (_pointCardinal.hasMatch(match.group(0)!)) return true;
+    final avant =
+        text.substring(match.start > 60 ? match.start - 60 : 0, match.start);
+    if (_libelleDeLieu.hasMatch(avant)) return true;
+    int decimales(String v) => v.length - v.indexOf(RegExp('[.,]')) - 1;
+    return decimales(match.group(1)!) >= 5 &&
+        decimales(match.group(2)!) >= 5 &&
+        _uniteApres.matchAsPrefix(text, match.end) == null;
+  }
+
   static bool _estUneCoordonnee(String latitude, String longitude) {
     double lire(String v) =>
         double.parse(v.replaceFirst(',', '.').replaceFirst('−', '-'));
@@ -280,12 +352,16 @@ final class IdentifiantDetector implements EntityDetector {
       retenir(match.start, match.end);
     }
     for (final match in _suiteADeuxPoints.allMatches(text)) {
-      final bornes = _ipv6Dans(match.group(0)!);
+      final avant =
+          text.substring(match.start > 20 ? match.start - 20 : 0, match.start);
+      final bornes =
+          _ipv6Dans(match.group(0)!, annoncee: _motIp.hasMatch(avant));
       if (bornes == null) continue;
       retenir(match.start + bornes.$1, match.start + bornes.$2);
     }
     for (final match in _couple.allMatches(text)) {
       if (!_estUneCoordonnee(match.group(1)!, match.group(2)!)) continue;
+      if (!_ditUnLieu(text, match)) continue;
       retenir(match.start, match.end);
     }
     for (final match in _coupleACles.allMatches(text)) {
