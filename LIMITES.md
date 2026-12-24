@@ -6441,3 +6441,9 @@ INSEE). Deux règles ont été mesurées ; toutes deux masquent aussi « Titulai
 Cadre » ou « Émetteur : Banque », bien au-delà du seuil accepté. Avec un prénom,
 une civilité ou une seconde mention établie, le nom est masqué. Rapport :
 `agent/specs/P2-1057.md`.
+
+**Libellés de rôle d'un formulaire (P2-1093).** Derrière « Tuteur », « Curateur », « Médecin traitant », « Référent », « Personne de
+confiance », « Conjoint », « Père », « Mère »…, dans un formulaire qui porte un code postal, un courriel, un téléphone ou une date de
+naissance, le nom est masqué. **Restent en clair** : une valeur toute en minuscules sans titre (« Tuteur ; drouvier ») ; un nom qui est
+aussi un métier ou un état de la liste fermée (« Juge », « Cadre », « Absent ») ; ce qui suit un nom d'organisme (« UDAF, Drouvier ») ;
+la colonne d'un tableau (« Nom;Tuteur;Ville », P2-1102).
