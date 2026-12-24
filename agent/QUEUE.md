@@ -1110,7 +1110,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1041 | code | Nom inconnu derrière un rôle : « Partie emprunteuse : », « Émetteur : », « Titulaire de la police : », « Nous, X, déclarons », « notre client, X, dont » (décision 278) | P2-1040 | à faire |
 | P2-1042 | code | Mot élidé ou « comme » pris avec un prénom seul : « Nora s’est blessée. Elle s’est endormie. » → « [NOM_1] blessée. Elle [NOM_1.2] endormie. » (décision 278) | P2-1009 | à faire |
 | P2-1043 | code | Mot de métier, verbe ou préposition pris DEVANT le nom (décision 278) | P2-1039 | à faire |
-| P2-1044 | code | Courriel accentué, derniers restes : mot ordinaire appris devant « Nom-andré@ », adresses collées dont l’accent est loin du « @ » (décision 278) | P2-1034 | à faire |
+| P2-1044 | code | Courriel accentué, derniers restes : mot ordinaire appris devant « Nom-andré@ », adresses collées dont l’accent est loin du « @ » (décision 278) | P2-1034 | PR ouverte |
 | P2-1045 | code | Colonnes « Nom_Abonné », « Prénom_Abonné », « nom_client » d’un tableau : le patronyme part en clair (décision 278) | P2-992 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
