@@ -1310,11 +1310,25 @@ abstract final class Ecluse {
     // RÉSULTAT FINAL de `main` (après dictées, clés invalides, OCR, NIR à clé
     // fausse), jamais avant : unie plus tôt, elle gagnait un chevauchement
     // contre un identifiant relu plus tard (« CMP Les Tilleuls NIR I 85… »).
+    // P2-1089 : la vue retire un « _ » final comme une marque Markdown
+    // ([_decorations]) ; une clé à longueur fixe n'a alors plus sa longueur.
+    // Les secrets qui finissent par « _ » ou « - » sont donc aussi lus sur le
+    // texte d'origine. Lecture ajoutée : la retirer de la normalisation aurait
+    // défait la lecture d'une clé en italique (`_clé_`).
+    final secretsBruts = detectors != null || identical(vue, text)
+        ? const <DetectedEntity>[]
+        : [
+            for (final e in await const SecretDetector()
+                .detect(NormalizedText.identity(text)))
+              if (e.value.endsWith('_') || e.value.endsWith('-')) e,
+          ];
     List<DetectedEntity> finale(List<DetectedEntity> principale) =>
         detectors == null
             ? _avecEtablissementsAjoutes(
                 text,
-                principale,
+                secretsBruts.isEmpty
+                    ? principale
+                    : resolveOverlaps([...principale, ...secretsBruts]),
                 const EtablissementDetector(lectureAjoutee: true).detect(vue),
                 ramener)
             : principale;
