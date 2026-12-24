@@ -1116,7 +1116,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1047 | code | Capitales : « NORA S’EST BLESSÉE. ELLE S’EST ENDORMIE. » masque encore « S’EST » (décision 280) | P2-1042 | à faire |
 | P2-1048 | code | Dossier : « Kaïs VAN NOM » appris en deux morceaux, la mention suivante part en clair (33 / 200) (décision 280) | P2-960 | à faire |
 | P2-1049 | code | Code de sécurité d’une carte et code PIN derrière leur libellé (« CVV : 993 », « code de sécurité de la carte : 764 », « accountPin ») (décision 281) | P2-1014 | à faire |
-| P2-1050 | code | Identifiant de salarié derrière son libellé : « ID de l’employé : Ra-2757 », « employee_id : EMP632471 », « Employé(e)-ID » (décision 281) | P2-1013 | à faire |
+| P2-1050 | code | Identifiant de salarié derrière son libellé : « ID de l’employé : Ra-2757 », « employee_id : EMP632471 », « Employé(e)-ID » (décision 281) | P2-1013 | PR ouverte |
 | P2-1051 | code | Fin d’adresse encore en clair : « …, Apt. 48 », « Piso 9 », « Studio 84C », « Puerta 5 », et la ville derrière (décision 281) | P2-1016 | à faire |
 | P2-1052 | code | Téléphone derrière « Téléphone : » à longueur inhabituelle : « 016352683 », « (05636) 12047 », « +33 123 456 789 » (décision 281) | P2-1005 | à faire |
 | P2-1053 | mesure | Troisième corpus de travail à l’aveugle : les 655 et les 630 textes ont tous deux servi à régler des règles (décision 281) | P2-1043 | à faire |
