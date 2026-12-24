@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:ecluse_core/ecluse_core.dart';
 
+import '../drapeaux.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
 
@@ -210,7 +211,7 @@ final class EmailDetector implements EntityDetector {
 
   @override
   List<DetectedEntity> detect(String text) {
-    if (Zone.current[_cleSansAccent] == true) {
+    if (drapeau(_cleSansAccent) == true) {
       return _prolonger(text, _lire(text, ascii: true));
     }
     var lues = _lire(text, ascii: false);
