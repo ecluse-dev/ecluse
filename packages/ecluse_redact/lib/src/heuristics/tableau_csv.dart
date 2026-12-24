@@ -10,6 +10,7 @@ library;
 
 import 'dart:async';
 
+import '../drapeaux.dart';
 import 'french_first_names.dart';
 
 /// Levée quand un tableau à en-tête de noms est ambigu. Le message donne la
@@ -202,9 +203,8 @@ List<CelluleNom>? _cellulesDeDonnees(
   final souples = _cellules(text, debut, fin, sep, seulsLitteraux: true);
   if (souples == null || souples.length != nb) return strictes;
   if (refuse(strictes)) return souples;
-  if (Zone.current[_cleSansPersonnes] == true) return strictes;
-  final temoin = Zone.current[_cleTemoinPersonnes];
-  if (temoin is TemoinPersonnes) temoin.appliquee = true;
+  if (drapeau(_cleSansPersonnes) == true) return strictes;
+  signale<TemoinPersonnes>(_cleTemoinPersonnes, (t) => t.appliquee = true);
   return souples;
 }
 
@@ -249,8 +249,7 @@ List<CelluleNom> cellulesDeNoms(String text) => [
 /// témoin commun, la lecture d'avant n'était plus calculée et un nom voisin
 /// repartait en clair (décision 286).
 List<CelluleNom> _cellulesSoudees(String text, Set<String> colonnes) {
-  if (Zone.current[_cleSansSoudees] == true ||
-      Zone.current[_cleSansPersonnes] == true) {
+  if (drapeau(_cleSansSoudees) == true || drapeau(_cleSansPersonnes) == true) {
     return const [];
   }
   final cellules = _cellulesDeColonnes(
@@ -261,14 +260,15 @@ List<CelluleNom> _cellulesSoudees(String text, Set<String> colonnes) {
     refuseEntete: (ligne, sep) =>
         !ligne.contains('_') && _phraseAVirgules(ligne, sep),
   );
-  final temoin = Zone.current[_cleTemoinSoudees];
-  if (cellules.isNotEmpty && temoin is TemoinPersonnes) temoin.appliquee = true;
+  if (cellules.isNotEmpty) {
+    signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
+  }
   return cellules;
 }
 
 /// Cellules des colonnes [_colonnesDePersonnes] qui peuvent désigner quelqu'un.
 List<CelluleNom> _cellulesDePersonnes(String text) {
-  if (Zone.current[_cleSansPersonnes] == true) return const [];
+  if (drapeau(_cleSansPersonnes) == true) return const [];
   final cellules = [
     for (final c in _cellulesDeColonnes(
       text,
@@ -278,8 +278,9 @@ List<CelluleNom> _cellulesDePersonnes(String text) {
     ))
       if (_peutEtreUnePersonne(text.substring(c.start, c.end))) c,
   ];
-  final temoin = Zone.current[_cleTemoinPersonnes];
-  if (cellules.isNotEmpty && temoin is TemoinPersonnes) temoin.appliquee = true;
+  if (cellules.isNotEmpty) {
+    signale<TemoinPersonnes>(_cleTemoinPersonnes, (t) => t.appliquee = true);
+  }
   return cellules;
 }
 
@@ -650,6 +651,62 @@ final _entreMots = RegExp(r'[ \t\u00A0\u202F]+');
   return (rangs, j);
 }
 
+/// Formulaire à libellés inconnus ouvert à la ligne [i] (P2-1084) : « Médecin
+/// traitant », « Tuteur » ou « Mutuelle » à gauche faisaient relire tout le bloc
+/// comme un tableau, et la valeur de « Nom client » restait en clair. La liste
+/// des libellés ne sera jamais complète : ici un libellé inconnu est toléré,
+/// mais seulement si une ligne prouve le formulaire ([_prouveUnFormulaire]).
+/// Chaque ligne du bloc a deux cellules. Ne sert qu'à **ajouter**
+/// ([_valeursDeFormulaire]) : la lecture en tableau n'en tient pas compte. Les
+/// libellés inconnus sont rendus avec les autres ; leur valeur n'est pas lue.
+(List<(String, CelluleNom)>, int)? _formulairePartiel(
+    String text, List<CelluleNom> lignes, int i, String sep) {
+  bool porte(CelluleNom l) {
+    for (var k = l.start; k < l.end; k++) {
+      if (sep.contains(text[k])) return true;
+    }
+    return false;
+  }
+
+  // Un bloc se lit depuis sa première ligne : le reprendre à chacune coûterait
+  // le carré de sa longueur.
+  if (i > 0 && porte(lignes[i - 1])) return null;
+  final rangs = <(String, CelluleNom)>[];
+  var prouve = false;
+  var j = i;
+  for (; j < lignes.length; j++) {
+    final l = lignes[j];
+    if (l.start == l.end || !porte(l)) break;
+    final cells = _cellules(text, l.start, l.end, sep);
+    if (cells == null || cells.length != 2) return null;
+    final g = _interieur(text, cells[0]);
+    final d = _interieur(text, cells[1]);
+    final libelle = _normalise(text.substring(g.start, g.end));
+    prouve =
+        prouve || _prouveUnFormulaire(libelle, text.substring(d.start, d.end));
+    // « Patient ; calme ce matin » ouvre une phrase, pas une ligne de saisie.
+    if (_estLibelleDePersonne(libelle) &&
+        _phraseAVirgules(text.substring(l.start, l.end), sep)) {
+      continue;
+    }
+    // « Oui » et « Non » n'apprennent aucun nom : appris, ils masquaient chaque
+    // « non » de la prose. Ne rien ajouter ne démasque rien.
+    if (_reponsesDeCellule
+        .contains(_normalise(text.substring(d.start, d.end)))) {
+      continue;
+    }
+    rangs.add((libelle, d));
+  }
+  if (!prouve || rangs.isEmpty) return null;
+  // « Nom;Poste » en tête de bloc est un en-tête de tableau, pas une saisie.
+  final premiere = rangs.first.$2;
+  if (_estLibelleDePersonne(rangs.first.$1) &&
+      _estUnEntete(text.substring(premiere.start, premiere.end))) {
+    rangs.removeAt(0);
+  }
+  return (rangs, j);
+}
+
 /// Libellés qu'aucun patronyme ne porte, avec la forme de leur valeur : la
 /// preuve qu'un bloc est un formulaire (P2-1070). « Ville », « Mail »,
 /// « Portable » ou « Tél. » peuvent être des patronymes : « Ville;Dole » sous
@@ -688,15 +745,16 @@ final _uneDate = RegExp(r'^[0-3]?[0-9][/.-][01]?[0-9][/.-](?:19|20)[0-9]{2}$');
 /// (P2-845).
 List<CelluleNom> _valeursDeFormulaire(String text,
     {bool pourApprendre = false}) {
-  if (Zone.current[_cleSansSoudees] == true ||
-      Zone.current[_cleSansPersonnes] == true) {
+  if (drapeau(_cleSansSoudees) == true || drapeau(_cleSansPersonnes) == true) {
     return const [];
   }
   final lignes = _lignes(text);
   final sortie = <CelluleNom>[];
   for (final sep in _separateurs) {
     for (var i = 0; i < lignes.length; i++) {
-      final formulaire = _formulaire(text, lignes, i, sep);
+      // P2-1084 : un libellé inconnu écarte la lecture stricte, pas l'ajout.
+      final formulaire = _formulaire(text, lignes, i, sep) ??
+          _formulairePartiel(text, lignes, i, sep);
       if (formulaire == null) continue;
       for (final (libelle, c) in formulaire.$1) {
         if (!_estLibelleDePersonne(libelle) || c.end <= c.start) continue;
@@ -720,8 +778,9 @@ List<CelluleNom> _valeursDeFormulaire(String text,
       i = formulaire.$2 - 1;
     }
   }
-  final temoin = Zone.current[_cleTemoinSoudees];
-  if (sortie.isNotEmpty && temoin is TemoinPersonnes) temoin.appliquee = true;
+  if (sortie.isNotEmpty) {
+    signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
+  }
   return sortie;
 }
 
@@ -839,7 +898,7 @@ List<CelluleNom> _cellulesDeColonnes(
 (List<CelluleNom>?, bool) _cellulesDEntete(
     String text, int debut, int fin, String sep, String brute) {
   final strictes = _cellules(text, debut, fin, sep);
-  if (!brute.contains('"') || Zone.current[_cleSansPersonnes] == true) {
+  if (!brute.contains('"') || drapeau(_cleSansPersonnes) == true) {
     return (strictes, false);
   }
   final souples = _cellules(text, debut, fin, sep, seulsLitteraux: true);
@@ -877,8 +936,10 @@ List<CelluleNom> _cellulesDeColonnes(
       }
     }
     if (courts && colonnes.isNotEmpty) {
-      final temoin = Zone.current[_cleTemoinPersonnes];
-      if (souple && temoin is TemoinPersonnes) temoin.appliquee = true;
+      if (souple) {
+        signale<TemoinPersonnes>(
+            _cleTemoinPersonnes, (t) => t.appliquee = true);
+      }
       return (sep, colonnes, cells.length);
     }
   }

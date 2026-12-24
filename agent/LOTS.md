@@ -5,7 +5,9 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1087, P2-1085
+LOT : P2-1097, P2-1096, P2-1098
+NOTE DU PILOTE (décision 295) : les règles 1 de P2-1087 et P2-1094 sont fusionnées ; leurs suites sont P2-1097 et P2-1098. P2-1096 vient de la sonde de #1663.
+NOTE DU PILOTE (décision 294) : P2-1085 (règle 1) est fusionnée ; ses trois autres formes sont P2-1094.
 NOTE DU PILOTE (décision 293) : P2-1087 EN PREMIER : la sonde de #1650 montre ce qui reste de P2-1078.
 NOTE DU PILOTE (décision 292) : P2-1078 est fusionnée du premier coup, sans régression. P2-1085 reprend ce que la sonde a trouvé sur les initiales.
 NOTE DU PILOTE (décision 290) : P2-1069 est fusionnée. P2-1078 est pour toi. Ensuite, propose jusqu’à trois fiches sur les noms encore en clair, avec leur mesure.
@@ -49,7 +51,9 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1072, P2-1073, P2-1086, P2-1075
+LOT : P2-1095, P2-1073, P2-1086, P2-1075
+NOTE DU PILOTE (décision 295) : P2-1095 EN PREMIER : P2-1072 apprenait « NE » et effaçait des négations. Le chemin est corrigé, la garde générale est pour toi. Dans toute PR qui apprend un nom, ajoute « Il ne faut pas la lever » en pièce suivante.
+NOTE DU PILOTE (décision 294) : P2-1072 est fusionnée : 4 000 cas en clair sur 4 000 fermés.
 NOTE DU PILOTE (décision 292) : P2-1063 (règle 1) est fusionnée : la lecture ajoutée après coup est la bonne forme, garde-la pour P2-1072, P2-1073 et P2-1086.
 NOTE DU PILOTE (décision 290) : P2-1071 est fusionnée. Très bon arrêt sur P2-1064 : ta fiche corrigée est P2-1075.
 NOTE DU PILOTE (décision 289) : lis « P2-1063, reprise » et « P2-1064, précision » en bas de QUEUE.md. Tes deux propositions sur les capitales sont P2-1072 et P2-1073.
@@ -94,7 +98,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1081, P2-1082, P2-1083
+LOT : P2-1082, P2-1083
+NOTE DU PILOTE (décision 294) : P2-1081 est fusionnée, sans aucun changement de sortie. P2-1082 est débloquée : c’est le gain que verra un utilisateur.
 NOTE DU PILOTE (décision 291) : P2-1066 et P2-1067 sont fusionnées : 47 s → 34 s, sortie identique, et une spec exemplaire. Les trois étapes sont pour toi, une PR chacune, dans l’ordre.
 NOTE DU PILOTE (décision 287) : P2-1061 et P2-1052 sont fusionnées. Ton profil de P2-1062 est très clair : tes propositions 1 et 2 sont pour toi.
 NOTE DU PILOTE (décision 285) : P2-1062 EN PREMIER : la démo ne doit pas mettre une minute sur un long document. P2-1061 est le reste vu par la sonde de P2-1005.
@@ -139,7 +144,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1089, P2-1088
+LOT : P2-1089, P2-1088, P2-1092
+NOTE DU PILOTE (décision 294) : P2-1092 vient de la sonde de tes cartes : écris tes témoins autour de la règle, pas loin d’elle.
 NOTE DU PILOTE (décision 293) : tes cinq PR sont fusionnées, sans régression : très belle série. Ton « défaut plus ancien » sur les clés est P2-1089, à faire EN PREMIER.
 NOTE DU PILOTE (décision 290) : P2-1074 remplace P2-1056 : sa branche existait déjà et ta consigne te la faisait sauter. Pars d’une branche neuve.
 NOTE DU PILOTE (décision 288) : P2-1018 est fusionnée. P2-1056 : lis « P2-1056, reprise ». Ensuite, propose jusqu’à trois fiches sur les pièces d’identité et les comptes.
@@ -184,7 +190,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1084
+LOT : P2-1093
+NOTE DU PILOTE (décision 294) : P2-1084 est fusionnée. P2-1093 est le reste le plus utile en contexte de soin.
 NOTE DU PILOTE (décision 291) : P2-1070 est fusionnée : la preuve par une ligne est la bonne idée. Ensuite, propose jusqu’à trois fiches sur les tableaux et formulaires.
 NOTE DU PILOTE (décision 288) : P2-1065 et P2-1059 sont fusionnées. Sur P2-1059, les chiffres du code restent masqués (décision 288, point 5). #1634 devient P2-1070 : la lecture « formulaire » doit ajouter, jamais retirer.
 NOTE DU PILOTE (décision 287) : P2-1060 est fusionnée. P2-1065 EN PREMIER, puis « P2-1059, reprise ».
@@ -230,7 +237,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1090, P2-1091
+LOT : P2-1099
+NOTE DU PILOTE (décision 295) : P2-1090 et P2-1091 sont fusionnées. Le scénario garde son « raté » assumé jusqu’à P2-1093. P2-1099 est importante : elle mesure le sens, pas les fuites.
 NOTE DU PILOTE (décision 293) : P2-1076 et P2-1077 sont fusionnées. Ta recommandation est suivie : pas de relais tant que le calcul n’est pas plus court.
 NOTE DU PILOTE (décision 290) : P2-1068 est fusionnée, message corrigé d’après ta mesure. Tes propositions 2 et 3 sont P2-1077 et P2-1076.
 NOTE DU PILOTE (décision 288) : P2-1037 est fusionnée : les deux cases sont dans la démo. Après P2-1068, propose jusqu’à trois fiches sur la démo.

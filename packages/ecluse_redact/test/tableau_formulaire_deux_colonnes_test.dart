@@ -152,4 +152,69 @@ void main() {
       expect(sortie, isNot(contains('\n$b;')), reason: sortie);
     }
   });
+
+  // P2-1084 (sonde de #1634, § 4) : un seul libellé inconnu et tout le bloc
+  // était relu comme un tableau.
+  const inconnus = [
+    'Médecin traitant', 'Tuteur', 'Mutuelle', 'Aidant', 'Profession', //
+    'Personne à prévenir', 'N° de dossier', 'Date d’entrée', 'Nationalité',
+    'Lieu de naissance', 'Établissement', 'Montant', 'Région', 'Code client',
+  ];
+  const preuves = [
+    'Code postal;25000',
+    'E-mail;contact@exemple.fr',
+    'Téléphone;06 39 98 12 34',
+    'Date de naissance;12/03/1950',
+  ];
+
+  test('200 formulaires à libellés inconnus : aucun nom en clair', () async {
+    const premiers = ['Nom', 'Nom client', 'Patient', 'Nom_Élève', 'Résident'];
+    for (var i = 0; i < 200; i++) {
+      final sep = [';', '\t', '|'][i % 3];
+      final nom = '${noms[i % 10]}${['', 'ot', 'ec', 'ard'][(i ~/ 10) % 4]}';
+      final lignes = [
+        for (var k = 0; k <= i % 3; k++)
+          '${inconnus[(i + k * 5) % inconnus.length]};à voir',
+        preuves[(i ~/ 3) % 4],
+      ];
+      // Le libellé de personne passe par toutes les positions.
+      lignes.insert(i % (lignes.length + 1), '${premiers[(i ~/ 2) % 5]};$nom');
+      final texte = lignes.join('\n').replaceAll(';', sep);
+      expect(await masque(texte), isNot(contains(nom)), reason: texte);
+    }
+  });
+
+  test('libellé inconnu : la lecture ajoute, les libellés restent comme avant',
+      () async {
+    final sortie = await masque('Médecin traitant;à voir\n'
+        'Nom client;Quorvaux\nCode postal;25000\n\nVu Quorvaux lundi.');
+    expect(sortie, isNot(contains('Quorvaux')), reason: sortie);
+    expect(sortie, contains('Médecin traitant;à voir\nNom client;'),
+        reason: sortie);
+  });
+
+  // Sans ligne qui prouve le formulaire, ou avec une ligne à trois cellules,
+  // rien n'est ajouté : limite écrite.
+  test('sans preuve ou hors deux colonnes, le bloc reste lu comme avant',
+      () async {
+    for (final texte in [
+      'Mutuelle;à voir\nNom client;Quorvaux\nVille;Besançon',
+      'Mutuelle;à voir\nNom client;Quorvaux\nHoraires;matin;soir\n'
+          'Code postal;25000',
+    ]) {
+      expect(await masque(texte), contains(';Quorvaux\n'));
+    }
+  });
+
+  test('libellé inconnu : ni en-tête ni réponse d\'attente n\'apprend de nom',
+      () async {
+    for (final valeur in [
+      'Poste', 'Fonction habituelle', 'En attente', 'Oui', 'Non', //
+    ]) {
+      final sortie = await masque('Nom;$valeur\nMutuelle;à voir\n'
+          'Code postal;25000\n\nPoste en attente, oui, non, fonction.');
+      expect(sortie, endsWith('Poste en attente, oui, non, fonction.'),
+          reason: sortie);
+    }
+  });
 }
