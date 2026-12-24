@@ -219,11 +219,15 @@ final class RedactService {
   ///
   /// [datesDeduites] : masque aussi les dates de naissance déduites d'un âge
   /// (« Mme X, 14/03/1958, 68 ans »), à la demande de l'utilisateur.
+  ///
+  /// [etendu] : familles du masquage étendu (P2-1037), aucune par défaut ;
+  /// elles valent pour le texte et pour la consigne, qui part elle aussi.
   Future<ProcessResult> process(
     String text, {
     required String instruction,
     LlmClient? llm,
     bool datesDeduites = false,
+    Set<FamilleEtendue> etendu = const {},
   }) async {
     // Le texte et la consigne sont masqués séparément, dans un même
     // `Dossier` : une personne citée dans la consigne (« résume le cas de
@@ -233,6 +237,7 @@ final class RedactService {
     // n'était plus « sans majuscule », les détecteurs dédiés (P2-119,
     // P2-120) restaient muets et les noms partaient en clair.
     await _refuseNul(text, instruction);
+    final familles = Set<FamilleEtendue>.unmodifiable(etendu);
     final dossier = _nouveauDossier(datesDeduites: datesDeduites);
     try {
       final redacted = await Ecluse.redact(text,
@@ -240,8 +245,9 @@ final class RedactService {
           riskReference: reference,
           journal: audit?.journal,
           maladiesRares: _rares,
-          prenomsInsee: _prenoms);
-      return await _suite(dossier, text, instruction, redacted, llm);
+          prenomsInsee: _prenoms,
+          etendu: familles);
+      return await _suite(dossier, text, instruction, redacted, llm, familles);
     } finally {
       // La table de correspondance ne survit pas à la requête.
       dossier.fermer();
@@ -255,13 +261,15 @@ final class RedactService {
     String instruction,
     RedactResult redacted,
     LlmClient? llm,
+    Set<FamilleEtendue> etendu,
   ) async {
     final client = llm ?? _llmClient;
     final consigne = await Ecluse.redact(instruction,
         dossier: dossier,
         journal: audit?.journal,
         maladiesRares: _rares,
-        prenomsInsee: _prenoms);
+        prenomsInsee: _prenoms,
+        etendu: etendu);
     final maskedText = redacted.maskedText;
     final maskedInstruction = consigne.maskedText;
 
@@ -291,11 +299,13 @@ final class RedactService {
 
   /// Premier temps du mode « Vérifier avant d'envoyer » : détecte sans rien
   /// masquer ni appeler le LLM, et garde le dossier pour le second temps.
-  /// [datesDeduites] se choisit ici : le second temps reprend le dossier.
+  /// [datesDeduites] et [etendu] se choisissent ici : le second temps reprend
+  /// le dossier et le choix porté par la proposition.
   Future<ApercuPropose> propose(
     String text, {
     required String instruction,
     bool datesDeduites = false,
+    Set<FamilleEtendue> etendu = const {},
   }) async {
     await _refuseNul(text, instruction);
     final dossier = _nouveauDossier(datesDeduites: datesDeduites);
@@ -304,7 +314,8 @@ final class RedactService {
           dossier: dossier,
           riskReference: reference,
           maladiesRares: _rares,
-          prenomsInsee: _prenoms);
+          prenomsInsee: _prenoms,
+          etendu: etendu);
       final id = apercus.ajoute(proposition, dossier);
       return ApercuPropose(
         apercuId: id,
@@ -410,7 +421,8 @@ final class RedactService {
       // masquées.
       await audit?.journal.enregistrerMasquage(
           moteur: _moteur(), comptes: AuditChain.countsOf(redacted.entities));
-      return await _suite(dossier, text, instruction, redacted, llm);
+      return await _suite(
+          dossier, text, instruction, redacted, llm, e.proposition.etendu);
     } finally {
       dossier.fermer();
     }
