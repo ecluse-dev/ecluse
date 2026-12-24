@@ -5346,6 +5346,9 @@ final class NameDetector implements EntityDetector {
   /// jeton (voir [_capitalizedWord]), donc un prénom composé n'apparaît
   /// jamais tel quel dans [frenchFirstNames] : il faut regarder ses
   /// segments plutôt que le jeton entier.
+  /// Prénom du gazetteer, composé compris (P2-1043, `tete_de_nom.dart`).
+  static bool estPrenomConnu(String mot) => _looksLikeKnownFirstName(mot);
+
   static bool _looksLikeKnownFirstName(String word) {
     if (_isKnownFirstName(word)) return true;
     if (!word.contains('-')) return false;
