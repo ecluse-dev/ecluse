@@ -30,8 +30,9 @@ void main() {
         if (temoin.maskedText.contains(date)) continue;
         // « mars », « h30 », « /2026 » : la queue de la date.
         final queue = date.substring(date.length - 3);
-        if (r.maskedText.contains(queue))
+        if (r.maskedText.contains(queue)) {
           perdues.add('$texte → ${r.maskedText}');
+        }
         expect(Ecluse.restore(r.maskedText, r.mapping), texte);
       }
     }
