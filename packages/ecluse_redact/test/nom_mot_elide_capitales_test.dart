@@ -52,7 +52,7 @@ void main() {
   });
 
   test('un nom derrière le mot élidé reste masqué', () async {
-    for (final nom in ['QUORVEL', 'SOLVEIG', 'KERVADEC']) {
+    for (final nom in ['QUORVEL', 'SOLVEIG', 'KERVADEC', 'PORTE', 'ANDRÉ']) {
       final sortie = await _masque('NORA S’EST LEVÉE. ELLE S’EST $nom.');
       expect(sortie, isNot(contains(nom)), reason: nom);
       expect(sortie, contains('S’EST LEVÉE'), reason: nom);

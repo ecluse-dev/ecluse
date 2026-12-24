@@ -2016,7 +2016,8 @@ final class NameDetector implements EntityDetector {
       return true;
     }
     return _ordinairesApresElide.contains(_foldAccents(bas)) ||
-        estVerbeConjugue(bas) ||
+        // « PORTE » est aussi un patronyme : il reste masqué.
+        (estVerbeConjugue(bas) && !_estHomonymeDePatronyme(mot)) ||
         PrenomInseeDetector.formesEnE.contains(bas) ||
         PrenomInseeDetector.motsEnE
             .contains(bas.replaceFirst(RegExp(r'(?<=é)e?s?$'), ''));
