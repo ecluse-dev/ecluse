@@ -99,6 +99,8 @@ void main() {
         masques++;
       }
     }
+    // ignore: avoid_print
+    print('témoins masqués : $masques / 200');
     expect(masques, lessThanOrEqualTo(10));
   });
 }
