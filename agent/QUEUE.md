@@ -1120,6 +1120,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1051 | code | Fin d’adresse encore en clair : « …, Apt. 48 », « Piso 9 », « Studio 84C », « Puerta 5 », et la ville derrière (décision 281) | P2-1016 | à faire |
 | P2-1052 | code | Téléphone derrière « Téléphone : » à longueur inhabituelle : « 016352683 », « (05636) 12047 », « +33 123 456 789 » (décision 281) | P2-1005 | à faire |
 | P2-1053 | mesure | Troisième corpus de travail à l’aveugle : les 655 et les 630 textes ont tous deux servi à régler des règles (décision 281) | P2-1043 | à faire |
+| P2-1054 | code | Capitales : second nom en clair derrière « NÉE », « ÉPOUSE », « SON FILS », « SA SŒUR » : « MME VERDELLET ODILE NÉE LE GOFF » (décision 281) | P2-1039 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6658,3 +6659,7 @@ Agent C. Fichiers prévus : `telephone_detector.dart`, son test. Derrière « T�
 ### P2-1053 (décision 281)
 
 Agent B. Fichiers prévus : un générateur `bench/generate_corpus_travail_neuf_2.py`, son test, `agent/specs/P2-1053.md`. 600 textes au moins, écrits par un agent qui n’a ouvert aucun fichier du dépôt, un tiers avec personne, transmissions, courriels, comptes rendus, notes RH, capitales comprises. Donner mots masqués à tort et mots de noms en clair ; **ne pas lister les phrases ratées** : ce corpus ne sert qu’à mesurer. **Fini quand** : les deux nombres sur `main`, et la règle « ne jamais régler dessus » écrite dans le fichier.
+
+### P2-1054 (décision 281)
+
+Agent B, EN PREMIER. Fuite ancienne, vue par le pilote et la sonde de #1597. En capitales, « MME VERDELLET ODILE NÉE LE GOFF », « … ÉPOUSE LE GOFF », « DEMANDE SON FILS QUORVAUX », « APPELLE SA SŒUR ZAVRILLEC » laissent le second nom en clair. **Fini quand** : « NÉE », « NÉ », « ÉPOUSE », « VEUVE », « SON FILS », « SA FILLE », « SA SŒUR », « SON FRÈRE », « SON MARI », « SA FEMME » × 200 noms, dont 100 à particule ou à élision, 5 % en clair au plus ; 200 témoins sans second nom (« NÉE LE 12 MARS », « SON FILS PASSE »), 5 % au plus. L’indicateur est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.

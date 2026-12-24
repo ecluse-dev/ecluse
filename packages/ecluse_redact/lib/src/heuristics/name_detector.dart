@@ -2129,7 +2129,9 @@ final class NameDetector implements EntityDetector {
       _determinants.contains(mot) || _elide(mot);
 
   static bool _verbeAComplement(String mot) =>
+      // « ÉPOUSE L'HERMITE » : le nom marital, pas un verbe.
       mot != 'dit' &&
+      mot != 'épouse' &&
       (_verbesDeSoin.contains(mot) ||
           (verbesConjuguesCourants.contains(mot) &&
               !motsHomonymesDePatronymes.contains(_foldAccents(mot))));
@@ -2984,7 +2986,6 @@ final class NameDetector implements EntityDetector {
     'épluche',
     'éponge',
     'époumone',
-    'épouse',
     'épouvante',
     'éprend',
     'éprouve',

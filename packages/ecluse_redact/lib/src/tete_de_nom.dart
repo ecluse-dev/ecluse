@@ -56,8 +56,11 @@ int? _debutDuNom(String text, DetectedEntity e) {
   passage = passage.substring(passage.lastIndexOf('\n') + 1);
   final devant = [for (final m in _mot.allMatches(passage)) _nu(m.group(0)!)];
   final avant = devant.isEmpty ? '' : devant.last;
-  // Derrière une civilité, tout ce qui suit peut être le nom.
-  if (_civilites.contains(avant)) return null;
+  // Derrière une civilité ou une étiquette (« Nom : SEUL Marie »), tout ce qui
+  // suit peut être le nom.
+  if (_civilites.contains(avant) || passage.trimRight().endsWith(':')) {
+    return null;
+  }
 
   final tete = [for (final m in mots) _nu(m.group(0)!)];
   bool prenom(int i) {
@@ -76,7 +79,8 @@ int? _debutDuNom(String text, DetectedEntity e) {
       return false;
     }
     if (tete[i] != 'de' && tete[i] != 'a' && tete[i] != 'à') return false;
-    if (!prenom(i + 1)) return false;
+    // « DE MARTIN Hélène » : le patronyme d'abord, « DE » en fait partie.
+    if (!prenom(i + 1) || prenom(i + 2)) return false;
     return i + 2 < mots.length || _voyelle.hasMatch(mots[i + 1].group(0)!);
   }
 
@@ -104,10 +108,9 @@ int? _debutDuNom(String text, DetectedEntity e) {
         devant.length > 1 &&
         devant[devant.length - 2] == 'de' &&
         (avant == 'la' || avant == 'le');
-    // « IDE » est aussi un patronyme : « L' » seul l'annonce.
-    final annonce = metier == 'ide'
-        ? determinant == "l'"
-        : determinant == "l'" || _determinants.contains(determinant);
+    // « Famille Le Kine Marie » : un patronyme derrière « famille ».
+    if (avant == 'famille') return null;
+    final annonce = determinant == "l'" || _determinants.contains(determinant);
     if (_metiers.contains(metier) && annonce && !particule && prenom(i + 1)) {
       rang = i + 1;
     } else if (_liens.contains(metier)) {
@@ -130,11 +133,11 @@ const Set<String> _civilites = {
   'docteur', 'professeur', 'me', 'maître',
 };
 
-/// Verbes et mots de liaison qui ouvrent une phrase et ne sont pas des
-/// patronymes courants (moins de 100 naissances au fichier INSEE).
+/// Mots qui ouvrent une phrase et ne sont pas des patronymes. « Seul »,
+/// « Pour », « Laisser » et « Soussigné » en sont : ils restent masqués
+/// (sonde de #1600).
 const Set<String> _amorces = {
-  'surveiller', 'laisser', 'pour', 'seul', 'sauf', 'soussigné', 'soussignée', //
-  'soussigne', 'soussignee', "c'est",
+  'surveiller', 'sauf', "c'est", //
 };
 
 /// Mots derrière lesquels « de » ou « à » annonce une personne.
@@ -155,7 +158,7 @@ const Set<String> _possessifs = {
 };
 
 const Set<String> _metiers = {
-  'ide', 'aide-soignante', 'aide-soignant', 'infirmière', 'infirmiere', //
+  'aide-soignante', 'aide-soignant', 'infirmière', 'infirmiere', //
   'infirmier', 'interne', 'animatrice', 'animateur', 'kiné', 'kine',
   'stagiaire', 'diététicienne', 'dieteticienne',
   'éducatrice', 'educatrice', 'éducateur', 'educateur', 'psychologue',

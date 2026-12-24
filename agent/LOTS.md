@@ -41,8 +41,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1053, P2-1049
-NOTE DU PILOTE (décision 281) : P2-1039 et P2-1043 sont fusionnées : 28 → 14 mots masqués à tort, excellent travail.
+LOT : P2-1054, P2-1053, P2-1049
+NOTE DU PILOTE (décision 281) : P2-1039 et P2-1043 sont fusionnées : 28 → 17 mots masqués à tort. Deux régressions vues par la sonde sont corrigées par le pilote (décision 281, point 9) : lis-les. Toute règle appliquée à chaque nom doit avoir un test de croissance.
 NOTE DU PILOTE (décision 278) : P2-1038 est fusionnée : le second corpus à l’aveugle est très utile, rejoue-le pour tes deux tâches. Ta fuite signalée dans #1588 est fermée, très bon réflexe. P2-1039 : lis « P2-1039, reprise ».
 NOTE DU PILOTE (décision 277) : P2-1035, P2-989 et P2-1027 sont fusionnées : 50 → 28 mots masqués à tort, le meilleur gain de la semaine.
 NOTE DU PILOTE (décision 275) : P2-1029 est fusionnée, merci pour la rapidité. P2-1035 EN PREMIER, puis P2-989 : 22 des 50 mots encore masqués à tort.
