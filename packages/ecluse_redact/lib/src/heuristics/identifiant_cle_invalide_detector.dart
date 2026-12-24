@@ -45,6 +45,9 @@ import 'package:ecluse_core/ecluse_core.dart';
 /// **ADELI (P2-199)** : même traitement derrière le mot « ADELI » (9
 /// chiffres) ; sans lui, le nombre n'est jamais accepté.
 ///
+/// **IBAN tronqué sans libellé (P2-1074)** : seule exception où la forme suffit,
+/// voir `_detecteIbanTronque`.
+///
 /// **Ne masque jamais** un libellé seul (« NIR : non communiqué »), suivi
 /// d'autre chose qu'une forme d'identifiant (un montant, une date), ou d'un
 /// candidat déjà **valide** (couvert par le détecteur strict correspondant,
@@ -275,6 +278,52 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     }
   }
 
+  /// Longueurs des IBAN reconnus sans libellé (P2-1074).
+  static const Map<String, int> _longueurs = {
+    'AT': 20, 'BE': 16, 'CH': 21, 'DE': 22, 'ES': 24, 'FR': 27, 'GB': 22,
+    'IE': 22, 'IT': 27, 'LU': 20, 'MC': 27, 'NL': 18, 'PL': 28, 'PT': 25, //
+  };
+
+  /// IBAN sans libellé, écrit d'un seul tenant ou par groupes de quatre : le
+  /// pays et la clé, puis des groupes en capitales qui contiennent chacun un
+  /// chiffre — un mot qui suit n'en contient pas et reste hors de l'empan.
+  /// Seul le deuxième groupe peut être tout en lettres (code de banque
+  /// britannique, néerlandais ou irlandais).
+  static final RegExp _candidatTronque = RegExp(
+    '(?<![A-Za-z0-9])([A-Z]{2})[0-9]{2}(?:'
+    '[0-9A-Z]{10,28}(?![A-Za-z0-9])'
+    '|(?:[ \\u00A0\\u202F](?:[A-Z]{4}(?![A-Za-z0-9])|'
+    '(?=[A-Z]{0,3}[0-9])[A-Z0-9]{4}(?![A-Za-z0-9])))'
+    '(?:[ \\u00A0\\u202F](?=[A-Z]{0,3}[0-9])[A-Z0-9]{4}(?![A-Za-z0-9])){1,5}'
+    '(?:[ \\u00A0\\u202F](?=[A-Z]{0,2}[0-9])[A-Z0-9]{1,3}(?![A-Za-z0-9]))?)',
+  );
+
+  static final RegExp _chiffre = RegExp('[0-9]');
+
+  /// IBAN auquel il manque un ou deux caractères, **sans** libellé « IBAN » :
+  /// aucun détecteur ne le voyait, et ses chiffres partaient en clair en tout
+  /// ou partie. La preuve est ici la forme : code d'un pays connu, longueur à
+  /// deux caractères près, douze chiffres au moins.
+  static void _detecteIbanTronque(String text, List<DetectedEntity> resultats) {
+    for (final m in _candidatTronque.allMatches(text)) {
+      final longueur = _longueurs[m.group(1)];
+      if (longueur == null) continue;
+      final compact = m.group(0)!.replaceAll(_separators, '');
+      final manquants = longueur - compact.length;
+      if (manquants < 1 || manquants > 2) continue;
+      if (_chiffre.allMatches(compact).length < 12) continue;
+      resultats.add(
+        DetectedEntity(
+          type: EntityType.iban,
+          start: m.start,
+          end: m.end,
+          value: m.group(0)!,
+          confidence: 0.3,
+        ),
+      );
+    }
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
     final resultats = <DetectedEntity>[];
@@ -290,6 +339,7 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     _detecteType(text, _etiquetteAdeli, _candidatAdeli, 9, _cleAdeliValide,
         EntityType.adeli, resultats,
         iban: false);
+    _detecteIbanTronque(text, resultats);
     resultats.sort((a, b) => a.start - b.start);
     return resultats;
   }
