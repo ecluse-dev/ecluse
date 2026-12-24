@@ -138,7 +138,6 @@ abstract final class Ecluse {
         name: 'etablissement_minuscules'),
     LegacyDetectorAdapter(IdentifiantDetector(), DetectorTier.pattern,
         name: 'identifiant'),
-    LegacyDetectorAdapter(BicDetector(), DetectorTier.pattern, name: 'bic'),
     SecretDetector(),
   ];
 
