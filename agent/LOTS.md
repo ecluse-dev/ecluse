@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1040, P2-1041
+LOT : P2-1040, P2-1057
+NOTE DU PILOTE (décision 282) : P2-1041 est fusionnée. P2-1040 : lis « P2-1040, reprise » en bas de QUEUE.md, `ecluse.dart` est autorisé.
 NOTE DU PILOTE (décision 281) : P2-1026 est fusionnée, conclusion nette. P2-1040 EN PREMIER : c’est la première cause de noms étrangers en clair.
 NOTE DU PILOTE (décision 280) : P2-1028 est fusionnée.
 NOTE DU PILOTE (décision 279) : P2-1028 est renvoyée : lis « P2-1028, reprise » en bas de QUEUE.md. P2-1040 et P2-1041 viennent du lot E.
@@ -121,7 +122,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1015, P2-1018
+LOT : P2-1015, P2-1018, P2-1056
+NOTE DU PILOTE (décision 282) : P2-1015 : lis « P2-1015, reprise », sur la branche de #1604. Deux sessions ont fait la même tâche : pousse ta branche dès le premier commit.
 NOTE DU PILOTE (décision 280) : P2-1032 est fusionnée, la règle « seul le type change » est la bonne.
 NOTE DU PILOTE (décision 279) : P2-1008 est fusionnée, branchée avec le type `identifiant` : P2-1015 est débloquée. P2-1032 : lis « P2-1032, reprise ». P2-1018 ne dépend plus que de P2-1015.
 NOTE DU PILOTE (décision 275) : P2-1014 et P2-1007 sont fusionnées. P2-1032 EN PREMIER.
@@ -200,7 +202,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1025, P2-1046, P2-1037
+LOT : P2-1037, P2-1055
+NOTE DU PILOTE (décision 282) : P2-1025 et P2-1046 sont fusionnées. P2-1037 est débloquée : c’est ce que verra un visiteur de la démo.
 NOTE DU PILOTE (décision 280) : P2-1024 est fusionnée. P2-1025 : lis « P2-1025, reprise ». P2-1037 après P2-1046.
 NOTE DU PILOTE (décision 279) : P2-1036 est fusionnée. #1593 (P2-1024) : `main` a changé dans `rapport_dpo.dart` et `LIMITES.md`, réintègre-la et finis le contrôle. Les fichiers que tu as touchés hors liste sont autorisés.
 NOTE DU PILOTE (décision 278) : P2-1009 est fusionnée : 33 → 20 mots de noms en clair, le meilleur gain du jour.

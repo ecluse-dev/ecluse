@@ -51,6 +51,65 @@ final class CommuneDetector {
       '\\p{Lu}\\p{L}*',
       unicode: true);
 
+  /// Communes qui sont aussi des mots courants (P2-1046, sonde de #1593) :
+  /// « Passer à Table », « AIDE A LA MARCHE » ne sont pas des lieux. Liste
+  /// fermée, faite à la main à partir de l'intersection du référentiel et d'un
+  /// vocabulaire de travail ; elle n'est pas complète. Ces communes ne sont
+  /// lues que derrière un code postal, « commune de » ou « mairie de ».
+  static final Set<String> _motsCourants = ('AIGLE AIGUILLES AIRE ANGLES '
+          'ANGOISSE APPELLE ATTAQUES AUCUN AVOINE BAINS BARRE BILLE BLANC BOIS '
+          'BONNE BONNES BORNE BOULON BOURG BOUTEILLE BRANCHES BRAS BRUYERE BUIS '
+          'CAMPAGNE CASSES CAUSE CELLE CELLES CERISE CHAISE CHAMBRE CHAMPS '
+          'CHANGE CHAPEAU CHAPELLE CHARGE CHATEAU CHAUME CHAUX CHEMIN CHENE '
+          'CHOISIES COLONNE COMTE CONFORT CONTRE COQUILLE CORPS COTE COULEUVRE '
+          'COURANT COURS COURTES CRECHE CROIX CUVE DEGRE DEMIE DON DOUX DOUZE '
+          'DRAP ECHELLE ECOLE EPARGNES EPINE ERR FAUCON FAUX FETE FILLE FINS '
+          'FONTAINE FORCE FORGE FOSSE FOUGERE FOUR FRAIS GARDE GRAND GRANGE '
+          'GRAS GRAVE HOPITAL HOUX ISSUS JARDIN LANCE LANGE LENT LEVES LEVIER '
+          'LIES LIGNE LIME LINGE LOGE LOGES LONG LOUE LOURDE LUE LYS MACHINE '
+          'MAIRE MANOIR MARCHE MARCHES MARQUES MENE MERE MONNAIE MONT MONTE '
+          'MOUCHE MOUSSE MOUTON MOYEN MURE MURET NOUE NOYER OIE ONGLES PAILLE '
+          'PARC PARCE PARENT PAS PASSAGE PEINTURES PERE PIERRE PIN PINCE PLACE '
+          'PLACES PLAINE PLAN PLANCHE PLEURS POISSON PONT PORT PORTES POSES '
+          'PRES PRINCE PUBLIER PUITS PURE QUARTIER RANG RAVES REUNION RICHE ROC '
+          'ROCHE ROCHER ROUGE ROUTES RUE SACHE SAINS SALLE SALLES SALON SELLES '
+          'SENS SERPENT SEUIL SIGNES SIMPLE SON SOUDE SURE TABLE TACHE TALON '
+          'TAMPON TASSE THIS TIERCE TILLEUL TITRE TOMBE TOUCHE TOUCHES TOUR '
+          'TOURNE TRAIT UNION VAL VALLEE VANNE VERGER VERS VERT VEUVE VIEUX VIF '
+          'VILLE VILLES VOISINES VUE')
+      .split(' ')
+      .toSet();
+
+  static final RegExp _communeOuMairie =
+      RegExp('^(?:commune|mairie)', caseSensitive: false, unicode: true);
+
+  /// Un nombre de cinq chiffres ainsi annoncé est une référence, pas un code
+  /// postal. Ne sert que pour les communes de [_motsCourants].
+  static final RegExp _reference = RegExp(
+      r'(?:n[°º]|\b(?:no|num[eé]ro|r[eé]f(?:[eé]rence)?\.?|facture|commande|'
+      r'lot|dossier|total|bon|ticket|code|article|compte|contrat|matricule|'
+      r'archive|r[eé]ception|envoi))[ \t\u00A0\u202F]*[:#]?[ \t\u00A0\u202F]*$',
+      caseSensitive: false,
+      unicode: true);
+
+  /// Ce qui peut suivre « 25300 Charge » dans une adresse : rien d'autre qu'une
+  /// ponctuation, une fin de ligne ou « Cedex ».
+  static final RegExp _finAdresse = RegExp(
+      r'[ \t\u00A0\u202F]*(?:$|[\r\n,.;)\]|/]|cedex\b)',
+      caseSensitive: false,
+      unicode: true);
+
+  /// Un mot courant est-il ici un lieu ? Derrière « commune de » ou « mairie
+  /// de », oui ; derrière cinq chiffres, seulement s'ils font un code postal.
+  static bool _motCourantSitue(String text, Match annonce, int fin) {
+    final mots = annonce.group(0)!;
+    if (_communeOuMairie.hasMatch(mots)) return true;
+    if (!_codePostal.hasMatch(mots)) return false;
+    final avant = annonce.start > 20 ? annonce.start - 20 : 0;
+    return !_reference.hasMatch(text.substring(avant, annonce.start)) &&
+        _finAdresse.matchAsPrefix(text, fin) != null;
+  }
+
   /// Mois, jours et fêtes, qui sont aussi des communes (« au mois de Mars »).
   static const Set<String> _calendrier = {
     'JANVIER', 'FEVRIER', 'MARS', 'AVRIL', 'MAI', 'JUIN', 'JUILLET', 'AOUT', //
@@ -136,6 +195,10 @@ final class CommuneDetector {
         final cle = _cle(text.substring(debut, borne));
         if (_calendrier.contains(cle) || !_communes.contains(cle)) continue;
         if (!_nomEntier(text, borne, annonce.group(0)!, cle)) break;
+        if (_motsCourants.contains(cle) &&
+            !_motCourantSitue(text, annonce, borne)) {
+          break;
+        }
         if (!_annonceSure.hasMatch(annonce.group(0)!) &&
             _enCapitales(text, annonce.start, borne)) {
           break;
