@@ -1500,6 +1500,8 @@ final class AdresseDetector implements EntityDetector {
     'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', 'ans', 'mois',
     'jours', 'heures', 'euros', 'personnes', 'patients', 'résidents',
     'section', 'chapitre', 'point', 'code', 'numéro', 'inconnue', 'même',
+    // « Cedex » appartient aux adresses françaises, lues plus haut.
+    'cedex',
   ].map(_ci).join('|')})$_finDeMot';
 
   /// Civilités : elles annoncent une personne, jamais un mot de voie.
@@ -1563,7 +1565,8 @@ final class AdresseDetector implements EntityDetector {
     'Appartement|App)$_finDeMot\\.?[ ]*(?:n°[ ]*)?\\d{1,5}[A-Za-z]?)'
     // Code postal (chiffres, néerlandais, britannique) et ville.
     '|(?:,[ ]*|[ ]+)(?:\\d{4}[ ]?[A-Z]{2}|[A-Z]{1,2}\\d[A-Z\\d]?[ ]?\\d[A-Z]{2}'
-    '|(?:[A-Z]{1,2}-)?\\d{4,6}|\\d{3}[ ]\\d{2})$_finDeMot'
+    // Quatre chiffres seuls sont souvent une année : la ville est exigée.
+    '|(?:[A-Z]{1,2}-)?\\d{5,6}|\\d{3}[ ]\\d{2}|\\d{4}(?=[ ]+\\p{Lu}))$_finDeMot'
     '(?:[ ]+$_motEtranger){0,3}'
     // Ville.
     '|,[ ]*$_motEtranger(?:[ ]+$_motEtranger){0,2}'
