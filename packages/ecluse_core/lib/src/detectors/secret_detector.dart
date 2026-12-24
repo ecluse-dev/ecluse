@@ -384,10 +384,13 @@ final class SecretDetector implements Detector {
 
   /// Libellés d'un code de carte bancaire ou d'un code PIN (P2-1049,
   /// décision 281). « code de sécurité » seul n'en est pas un (porte,
-  /// protocole) : il doit nommer la carte.
+  /// protocole) : il doit nommer la carte. L'anglais « security code » est
+  /// lu (P2-1071) et admet, comme un PIN, jusqu'à huit chiffres.
   static final RegExp _cardLabel = RegExp(
-    '(?<![\\p{L}\\p{N}])(?:(?<pin>(?:code$_blank+|account[_-]?)?pin)'
-    '|cvv|cvc|cryptogramme(?:$_blank+visuel)?|credit[_-]?card[_-]?security'
+    '(?<![\\p{L}\\p{N}])(?:(?<pin>pin(?:$_blank+|[_-])?code'
+    '|security(?:$_blank+|[_-])?code'
+    '|(?:code$_blank+|account[_-]?)?pin)'
+    '|cvv2?|cvc2?|cryptogramme(?:$_blank+visuel)?|credit[_-]?card[_-]?security'
     '[_-]?code|code$_blank+de$_blank+s[ée]curit[ée]$_blank+(?:de$_blank+)?'
     '(?:la|ma|sa|votre|cette)$_blank+carte(?:$_blank+bancaire)?)'
     '(?![\\p{L}\\p{N}])',
@@ -407,6 +410,21 @@ final class SecretDetector implements Detector {
 
   static final RegExp _afterTag = RegExp('>$_blank*');
 
+  /// « Code PIN de Mme X : » (P2-1071) : « de », « du » ou « pour », une
+  /// civilité au besoin, quatre mots au plus, puis « : » ou « = » exigé. Sans
+  /// ce signe, la phrase continue et rien n'est lu. Seuls les chiffres sont
+  /// masqués : le nom reste au détecteur de noms. Un mot fini par un point
+  /// n'est admis que pour une initiale, pour ne pas traverser une phrase.
+  static final RegExp _ofSomeone = RegExp(
+    '(?:$_blank+(?:de|du|pour)$_blank+|$_blank+d[\'’])'
+    '(?:(?:M\\.|Mme|Mlle|Mr|Dr|Monsieur|Madame)(?!\\p{L})$_blank*)?'
+    '(?:\\p{L}\\.|\\p{L}[\\p{L}\'’-]*)'
+    '(?:$_blank+(?:\\p{L}\\.|\\p{L}[\\p{L}\'’-]*)){0,3}'
+    '$_blank*(?::|=>?)$_blank*',
+    caseSensitive: false,
+    unicode: true,
+  );
+
   static void _detectCardCodes(
     String raw,
     void Function(int start, int end, double confidence) add,
@@ -421,6 +439,7 @@ final class SecretDetector implements Detector {
       }
       // « > » ferme la balise d'un champ : « <cvv>993</cvv> ».
       final separator = _afterPunct.matchAsPrefix(raw, label.end) ??
+          _ofSomeone.matchAsPrefix(raw, label.end) ??
           _afterTag.matchAsPrefix(raw, label.end) ??
           _afterIs.matchAsPrefix(raw, label.end) ??
           _afterBlank.matchAsPrefix(raw, label.end);
