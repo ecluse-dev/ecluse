@@ -39,9 +39,11 @@ import 'heuristics/tableau_csv.dart'
         TableauAmbiguException,
         TemoinPersonnes,
         avecTemoinPersonnes,
+        avecTemoinSoudees,
         patronymesDeTableau,
         cellulesDIdentifiants,
-        sansColonnesDePersonnes;
+        sansColonnesDePersonnes,
+        sansColonnesSoudees;
 import 'heuristics/telephone_date_ocr_detector.dart';
 import 'heuristics/telephone_detector.dart';
 import 'heuristics/verbes_conjugues.dart';
@@ -799,9 +801,21 @@ abstract final class Ecluse {
     // lue, seconde lecture complète sans elles, puis union : tout caractère
     // masqué sans la règle reste masqué.
     final temoin = TemoinPersonnes();
-    Future<List<DetectedEntity>> avecColonnes() => _detecterColonnes(text, etat,
-        detectors, supplementaires, formesVerbales, dateDeReference, budget,
-        temoin: temoin);
+    Future<List<DetectedEntity>> colonnes(_BudgetDictes? budget) =>
+        _detecterColonnes(text, etat, detectors, supplementaires,
+            formesVerbales, dateDeReference, budget,
+            temoin: temoin);
+    // P2-1045 (décision 286) : même règle pour « Nom_Abonné », un étage
+    // au-dessus. La lecture sans ces en-têtes est celle d'avant, colonnes de
+    // personnes comprises.
+    Future<List<DetectedEntity>> avecColonnes() async {
+      final soudees = TemoinPersonnes();
+      final tete = await avecTemoinSoudees(soudees, () => colonnes(budget));
+      if (!soudees.appliquee) return tete;
+      final avant = await sansColonnesSoudees(() => colonnes(null));
+      return _avecEtablissementsAjoutes(text, avant, tete, (e) => e);
+    }
+
     // P2-960 (reprise, décision 278) : un patronyme appris derrière une
     // liaison (« Tymea LE MALVAUX ») COMPLÈTE la lecture de la pièce, il ne la
     // remplace jamais. Amorcé seul, il faisait lire « Malvaux » dans « Solène
