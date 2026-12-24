@@ -31,8 +31,9 @@ import 'telephone_detector.dart';
 ///
 /// Aucune validation possible dans les deux cas (pas d'annuaire des voies ni
 /// des communes embarqué). Ne couvre pas les adresses sans code postal, les
-/// boîtes postales, ni les formats étrangers. Sera affiné en phase 2 (NER +
-/// table INSEE).
+/// boîtes postales. Les formats étrangers (P2-1016) ne sont lus que derrière un
+/// libellé d'adresse ou avec un mot de voie étranger courant et un numéro (voir
+/// [_avecEtrangeres]). Sera affiné en phase 2 (NER + table INSEE).
 final class AdresseDetector implements EntityDetector {
   const AdresseDetector();
 
@@ -1465,7 +1466,190 @@ final class AdresseDetector implements EntityDetector {
   /// classes changerait le verdict des filtres et pourrait démasquer.
   @override
   List<DetectedEntity> detect(String text) =>
-      _avecComplements(text, _lues(text));
+      _avecEtrangeres(text, _avecComplements(text, _lues(text)));
+
+  /// Fin de mot, lettres accentuées comprises.
+  static const _finDeMot = r'(?![\p{L}\p{M}\p{N}])';
+
+  /// Libellé ou verbe qui annonce une adresse (P2-1016) : c'est lui qui fait la
+  /// preuve, aucun type de voie n'est alors exigé.
+  static final RegExp _libelleAdresse = RegExp(
+    r'(?<![\p{L}\p{N}])(?:'
+    // « Adresse : », « Adresse du domicile : », « "street_address": » ; le
+    // deux-points (ou la cellule suivante) est exigé.
+    r'(?:street[ _-]?address|adresse|address)'
+    r'(?:[ \t_-]+[\p{L}’\x27]{1,15}){0,3}'
+    r'[ \t\u00A0\u202F]*["\x27]?[ \t\u00A0\u202F]*(?:[:=>]|\t|\|)'
+    r'[ \t\u00A0\u202F]*(?:\r?\n[ \t]*)?["\x27]?[ \t\u00A0\u202F]*'
+    r'|(?:demeurant|domicili[ée]{1,2}|domicile situé|situ[ée]{1,2})'
+    r'(?:[ \t]*:)?[ \t\u00A0\u202F]+(?:(?:au|à)[ \t\u00A0\u202F]+)?'
+    r')',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Mots à majuscule initiale qui ne nomment jamais une voie : renvois,
+  /// rubriques, pièces d'un bâtiment, mois.
+  static final String _motsHorsVoie = '(?:${[
+    'voir', 'annexe', 'bâtiment', 'batiment', 'page', 'pages', 'chez', //
+    'bureau', 'salle', 'chambre', 'service', 'idem', 'formulaire', 'pièce',
+    'piece', 'dossier', 'tableau', 'article', 'paragraphe', 'courrier',
+    'ligne', 'poste', 'tél', 'tel', 'téléphone', 'étage', 'etage', 'depuis',
+    'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août',
+    'septembre', 'octobre', 'novembre', 'décembre', 'lundi', 'mardi',
+    'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', 'ans', 'mois',
+    'jours', 'heures', 'euros', 'personnes', 'patients', 'résidents',
+    'section', 'chapitre', 'point', 'code', 'numéro', 'inconnue', 'même',
+  ].map(_ci).join('|')})$_finDeMot';
+
+  /// Civilités : elles annoncent une personne, jamais un mot de voie.
+  static final String _civiliteEtrangere =
+      '(?:(?:M|MM|Mr|Mrs|Ms|Mme|Mlle|Dr|Pr|Me|Madame|Monsieur|Mademoiselle|'
+      'MADAME|MONSIEUR)$_finDeMot)';
+
+  /// Mot d'un nom de voie ou de ville : majuscule initiale.
+  static final String _motEtranger =
+      '(?!$_civiliteEtrangere|$_motsHorsVoie)\\p{Lu}[\\p{L}\\p{M}’\x27-]{0,30}';
+
+  static const _particuleEtrangere =
+      '(?:(?:de|del|della|delle|dei|di|da|do|das|dos|la|las|los|le|von|van|der|'
+      'den|het|of|the|upon|am|an)[ ]+)';
+
+  /// Types de voie étrangers écrits en mot à part derrière le nom.
+  static final String _typeAnglais = '(?:${[
+    'street', 'road', 'avenue', 'lane', 'boulevard', 'crescent', 'terrace', //
+    'drive', 'court', 'close', 'way', 'square', 'place',
+  ].map((t) => '${t[0].toUpperCase()}${_ci(t.substring(1))}').join('|')})'
+      '$_finDeMot';
+
+  static const _numeroEtranger = r'\d{1,5}(?:[ ]?[a-zA-Z](?![\p{L}]))?'
+      r'(?:[-/]\d{1,4})?';
+
+  /// Derrière un libellé : un numéro puis des mots (« 75 Grangatan », « 271
+  /// Contrada Verdi »), ou des mots puis un numéro (« Maudlaan 194 »).
+  static final RegExp _voieLibellee = RegExp(
+    '(?:$_numeroEtranger,?[ ]+(?:$_particuleEtrangere){0,2}'
+    '(?:$_motEtranger)(?:[ ]+(?:$_particuleEtrangere){0,2}'
+    '(?!$_typeAnglais)$_motEtranger){0,3}?(?:[ ]+$_typeAnglais|'
+    '(?:[ ]+(?:$_particuleEtrangere){0,2}$_motEtranger){0,3})'
+    '|(?:$_motEtranger)(?:[ ]+(?:$_particuleEtrangere){0,2}$_motEtranger)'
+    '{0,3},?[ ]+$_numeroEtranger)$_finDeMot',
+    unicode: true,
+  );
+
+  /// Sans libellé : il faut un mot de voie étranger **et** un numéro.
+  static final RegExp _voieEtrangere = () {
+    const suffixe = '(?:straat|laan|dreef|gracht|strasse|straße|gasse|platz|'
+        'weg|gatan|vägen|stigen|gade|vej)';
+    final colle = '\\p{Lu}[\\p{L}\\p{M}’\x27-]{2,30}?$suffixe$_finDeMot';
+    final enTete = '(?:Via|VIA|Viale|Calle|CALLE|Corso|Piazza|Contrada|Vicolo|'
+        'Rua|Avenida)$_finDeMot(?:[ ]+(?:$_particuleEtrangere){0,2}'
+        '$_motEtranger){1,3}';
+    return RegExp(
+      r'(?<![\p{L}\p{N}])(?:'
+      '$_numeroEtranger,?[ ]+(?:(?:$_motEtranger[ ]+){1,3}?$_typeAnglais'
+      '|$colle|$enTete)'
+      '|(?:$colle|$enTete),?[ ]+$_numeroEtranger$_finDeMot)',
+      unicode: true,
+    );
+  }();
+
+  /// Ce qui prolonge une voie étrangère, sur la même ligne : complément, code
+  /// postal (et sa ville), ville derrière une virgule.
+  static final RegExp _suiteEtrangere = RegExp(
+    '(?:'
+    // Complément.
+    '(?:,[ ]*|[ ]+)(?:(?:Apt|APT|Appt|Apartment|Suite|Unit|Floor|Flat|'
+    'Appartement|App)$_finDeMot\\.?[ ]*(?:n°[ ]*)?\\d{1,5}[A-Za-z]?)'
+    // Code postal (chiffres, néerlandais, britannique) et ville.
+    '|(?:,[ ]*|[ ]+)(?:\\d{4}[ ]?[A-Z]{2}|[A-Z]{1,2}\\d[A-Z\\d]?[ ]?\\d[A-Z]{2}'
+    '|(?:[A-Z]{1,2}-)?\\d{4,6}|\\d{3}[ ]\\d{2})$_finDeMot'
+    '(?:[ ]+$_motEtranger){0,3}'
+    // Ville.
+    '|,[ ]*$_motEtranger(?:[ ]+$_motEtranger){0,2}'
+    ')$_finDeMot',
+    unicode: true,
+  );
+
+  /// Pays écrit derrière une adresse masquée (« 75001 Paris, France »), jamais
+  /// le début d'un nom d'organisme (« France Travail »).
+  static final RegExp _paysDerriere = () {
+    const pays = [
+      'France', 'Belgique', 'Suisse', 'Luxembourg', 'Allemagne', 'Italie', //
+      'Espagne', 'Portugal', 'Pays-Bas', 'Royaume-Uni', 'Monaco', 'Canada',
+      'Maroc', 'Algérie', 'Tunisie', 'Sénégal', 'Suède', 'Norvège',
+      'Danemark', 'Pologne', 'Autriche', 'Irlande', 'États-Unis', 'Germany',
+      'Italy', 'Spain', 'Netherlands', 'Belgium', 'Switzerland', 'Sweden',
+      'Norway', 'Denmark', 'Poland', 'Austria', 'Ireland', 'United Kingdom',
+      'United States', 'USA', 'UK', 'Sverige', 'Deutschland', 'Italia',
+      'España', 'Nederland', 'Österreich', 'Schweiz',
+    ];
+    final formes = {...pays, ...pays.map((p) => p.toUpperCase())}.join('|');
+    return RegExp(
+      '(?:,[ ]*|[ ]+[-–][ ]+)($formes)$_finDeMot(?![ ]+\\p{Lu})',
+      unicode: true,
+    );
+  }();
+
+  /// Prolonge [fin] par [_suiteEtrangere], quatre fois au plus. Un morceau qui
+  /// touche une personne ou un établissement reconnu est laissé à son
+  /// détecteur.
+  static int _finEtrangere(String text, int fin) {
+    var f = fin;
+    for (var i = 0; i < 4; i++) {
+      final m = _suiteEtrangere.matchAsPrefix(text, f);
+      if (m == null) break;
+      final morceau = m.group(0)!;
+      if (!morceau.contains(RegExp(r'\d')) &&
+          _entiteVoisine(text, f + morceau.indexOf(RegExp(r'[^, ]')), m.end)) {
+        break;
+      }
+      f = m.end;
+    }
+    return f;
+  }
+
+  /// Ajoute les adresses étrangères et le pays derrière une adresse. N'ajoute
+  /// que des caractères masqués : une lecture de [entites] n'est jamais écartée
+  /// ni raccourcie (les chevauchements sont réunis).
+  static List<DetectedEntity> _avecEtrangeres(
+      String text, List<DetectedEntity> entites) {
+    final ajouts = <DetectedEntity>[];
+    void ajoute(int debut, int fin) => ajouts.add(DetectedEntity(
+          type: EntityType.adresse,
+          start: debut,
+          end: fin,
+          value: text.substring(debut, fin),
+          confidence: 0.55,
+        ));
+    for (final l in _libelleAdresse.allMatches(text)) {
+      final m = _voieLibellee.matchAsPrefix(text, l.end);
+      if (m != null) ajoute(m.start, _finEtrangere(text, m.end));
+    }
+    var deja = 0;
+    for (final m in _voieEtrangere.allMatches(text)) {
+      if (m.start < deja) continue;
+      deja = _finEtrangere(text, m.end);
+      ajoute(m.start, deja);
+    }
+    final tous =
+        ajouts.isEmpty ? entites : _unies(text, [...entites, ...ajouts]);
+    final pays = <DetectedEntity>[];
+    for (final e in tous) {
+      final m = _paysDerriere.matchAsPrefix(text, e.end);
+      if (m == null) continue;
+      final debut = m.end - m.group(1)!.length;
+      pays.add(DetectedEntity(
+        type: EntityType.adresse,
+        start: debut,
+        end: m.end,
+        value: m.group(1)!,
+        confidence: 0.55,
+      ));
+    }
+    if (pays.isEmpty) return tous;
+    return [...tous, ...pays]..sort((a, b) => a.start - b.start);
+  }
 
   List<DetectedEntity> _lues(String text) {
     final lues = _detecte(text, null);
