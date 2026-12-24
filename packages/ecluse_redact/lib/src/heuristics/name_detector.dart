@@ -1030,7 +1030,16 @@ final class NameDetector implements EntityDetector {
       }
       couvert = max(couvert, fin);
     }
-    return [...results, ...ajouts]..sort((a, b) => a.start - b.start);
+    if (ajouts.isEmpty) return [...results];
+    // Une mention qui touche une adresse électronique n'est pas ajoutée : la
+    // résolution des chevauchements l'écarterait avec ce qu'elle recouvre, et
+    // « VAN » repartirait en clair devant « DER X@… » (sonde de #1639).
+    final courriels = const EmailDetector().detect(text);
+    return [
+      ...results,
+      for (final a in ajouts)
+        if (!courriels.any((c) => c.start < a.end && c.end > a.start)) a,
+    ]..sort((a, b) => a.start - b.start);
   }
 
   /// Terminaisons d'adjectifs, de participes et de noms communs : « SON FILS
