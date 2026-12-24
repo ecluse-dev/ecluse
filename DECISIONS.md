@@ -3004,3 +3004,12 @@ restent révisables par le mainteneur.
     3. **Démo** : les cases viennent ensuite (P2-1037).
     4. **P2-1031** : le test qui bloquait le complément d'adresse sur sa ligne peut changer.
     5. **Contrôle du pilote** (graine 276) contre `main` : 25 000 textes et 12 000 dossiers, sortie identique. Indicateur inchangé : 50 mots sur 6 570, 33 mots de noms sur 467. Garde de couverture, rejouée par la sonde sur le même code et la même base : 501 470 documents identiques.
+
+277. **24 décembre, 1 h (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-1035 (#1576), P2-989 (#1577), P2-1027 (#1578), P2-1033 (#1579, branchée par le pilote).
+    1. **Sur-masquage : 50 → 28 mots** sur 6 570 (P2-989) ; mots de noms en clair inchangés, 33 sur 467. En capitales, une civilité n'avale plus « REFUSE L'AIDE » ou « SE PLAINT DU GENOU ». La règle a été écrite d'après ces phrases : le chiffre ne vaut pas mesure à l'aveugle (P2-1038).
+    2. **P2-989, coût accepté** : un patronyme « POUR » derrière un prénom et devant un déterminant (« MME CLAIRE POUR LE 12 ») n'est plus masqué.
+    3. **Régression de la décision 275 fermée** : une adresse dont la voie porte « œ » reste masquée (P2-1035). Vérifié sur une grille de 360 textes contre la version d'avant (`e79ba07`) : aucun caractère de moins. Celle des courriels accentués reste ouverte (P2-1034).
+    4. **P2-1027** : « Je soussigné, Charlie T. Ward » et « représentée par Kalevi Ostrom » masqués ; moins de 250 noms fermés sur 420, critère de la fiche non atteint, accepté.
+    5. **P2-1033** : colonnes « Matricule », « ID client », « Login » d'un tableau masquées.
+    6. **P2-1005 (#1575) renvoyée** : un numéro étranger avalait le début d'une date quand l'option est allumée.
+    7. **Contrôle du pilote** (graine 277) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Garde de couverture : 501 470 documents identiques.
