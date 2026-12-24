@@ -574,6 +574,18 @@ une coupure au milieu d'un groupe ne l'est pas.
   noms le lit, sans avertissement de secret. **Masqués à tort** : une phrase derrière « : » qui ne
   commence pas par un mot écarté (« Clé wifi : réservée au personnel » masque
   « réservée ») : 8 phrases sur 200 écrites à l'aveugle, sans aucune valeur.
+  **Codes de carte et codes PIN** (P2-1049). Libellés, liste fermée : « CVV »,
+  « CVC », « cryptogramme » (et « cryptogramme visuel »), « code de sécurité de
+  la (ma, sa, votre, cette) carte », « code PIN », « PIN » (en capitales
+  seulement), « account_pin », « accountPin », « credit_card_security_code ».
+  Valeur : trois ou quatre chiffres collés, huit au plus derrière un PIN.
+  **Restent en clair** : « code de sécurité » sans le mot « carte » (porte,
+  protocole) ; « CVV2 » ; « PIN code », « security code » et les autres libellés
+  anglais ; un libellé suivi d'une précision par « de » sans « : » (« Code PIN
+  de Mme X : 1234 ») ; chiffres écrits en lettres derrière « CVC » ou
+  « cryptogramme » ; une valeur à la ligne ou dans la cellule d'un tableau.
+  **Masqués à tort** : un nombre de trois ou quatre chiffres qui suit le libellé
+  sans être un code (« cryptogramme 2026 »).
   **Clés et jetons derrière un libellé** (P2-1014). Libellés, liste fermée :
   « api_key » (et « api-key », « apiKey », « API key »), « clé API »,
   « token », « jeton », « secret », « bearer », y compris dans un nom de
@@ -3969,7 +3981,7 @@ Voir `ROADMAP.md` pour le calendrier de ces briques.
 **Éteint par défaut.** `Ecluse.redact(texte, etendu: {FamilleEtendue.dates,
 FamilleEtendue.heures})` ; même paramètre sur `Ecluse.detect`. Sans lui,
 aucune date ni aucune heure n'est masquée (hors date de naissance, masquée
-dans les deux cas). La démo et `Apercu.propose` ne proposent pas cette option.
+dans les deux cas). `Apercu.propose` l'accepte ; la démo propose les dates, pas les heures.
 
 Les entités ajoutées ne prennent que les passages qu'aucune autre entité ne
 couvre : un nom ou une adresse l'emporte, et un quantième pris dans une autre
@@ -4014,7 +4026,7 @@ heure est masqué.
 ### Masquage étendu en option : communes et pays (P2-1024)
 
 **Éteint par défaut** : `etendu: {FamilleEtendue.communes, FamilleEtendue.pays}`,
-jeton `[LIEU_1]`. La démo et `Apercu.propose` ne proposent pas cette option. Le
+jeton `[LIEU_1]`. `Apercu.propose` l'accepte ; la démo propose les communes, pas les pays. Le
 score de ré-identification ne compte pas ces masquages.
 
 | Famille | Témoin écrit à l'aveugle | Rappel | Faux positifs (critère) |
@@ -4053,7 +4065,7 @@ lecture de page : elle n'a pas été relue contre le PDF par un humain.
 ### Masquage étendu en option : organisations (P2-1025)
 
 **Éteint par défaut** : `etendu: {FamilleEtendue.organisations}`, jeton
-`[ORGANISATION_1]`. La démo et `Apercu.propose` ne proposent pas cette option.
+`[ORGANISATION_1]`. `Apercu.propose` l'accepte ; la démo ne la propose pas.
 
 **Seul un nom collé à une forme juridique est lu** (SARL, SAS, SASU, SA, SCI,
 EURL, SNC, SELARL, SCM, SCP, GIE). La règle « après association, cabinet,

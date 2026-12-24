@@ -178,6 +178,7 @@ async function fetch() {
 }
 function setBusy() {}
 function optionDates() { return {}; }
+function optionEtendu() { return {}; }
 function selectedLlm() { return null; }
 function afficheRefusDepot() {}
 function renderResult() { throw new Error('résultat affiché'); }

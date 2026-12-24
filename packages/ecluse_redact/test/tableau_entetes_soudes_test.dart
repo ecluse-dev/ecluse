@@ -111,4 +111,49 @@ void main() {
       });
     }
   });
+
+  group('P2-1065 : « du », « de l’ », « de la » et autres mots de personne',
+      () {
+    const entetes = [
+      'Nom du client', 'Nom de l’abonné', "Nom de l'abonnée", //
+      'Nom_Adhérent', 'Nom_Élève', 'Nom_Employé', 'Nom_Bénéficiaire', //
+      'Nom_Aidant', 'Nom_Locataire', 'Nom de la locataire', 'Nom de l’élève',
+      'Prénom du bénéficiaire',
+    ];
+    for (final entete in entetes) {
+      test('$entete : colonne et mention suivante', () async {
+        final mot = entete.split(RegExp('[ _’\']')).last;
+        for (final forme in [
+          entete,
+          entete.replaceAll(' ', '_'),
+          entete.replaceAll(RegExp('[ _]'), '-'),
+          if (!entete.contains(' ')) ...[
+            entete.replaceAll('_', ' '),
+            'nom$mot',
+            '${mot}Nom',
+          ],
+        ]) {
+          final texte = entete.startsWith('Prénom')
+              ? tableau(forme)
+              : '${tableau(forme)}\n\nVu ${noms.first} lundi.';
+          final sortie = await masque(texte);
+          expect(noms.where(sortie.contains), isEmpty, reason: forme);
+        }
+      });
+    }
+
+    test('20 en-têtes de choses restent lisibles', () async {
+      for (final entete in [
+        'Nom du produit', 'Nom du service', 'Nom du fichier', //
+        'Nom de la commune', 'Nom de l’établissement', 'Nom du projet',
+        'Nom de la chambre', 'Nom du document', 'Nom de l’unité',
+        'Nom du médicament', 'Nom de la voie', 'Nom de l’activité',
+        'Nom du dossier', 'Nom de la salle', 'Nom_Logiciel', 'Nom_Atelier',
+        'Nom_Aide', 'Nom_Location', 'Nom_Emploi', 'Nom_Adhésion',
+      ]) {
+        final sortie = await masque(tableau(entete));
+        expect(noms.where((n) => !sortie.contains(n)), isEmpty, reason: entete);
+      }
+    });
+  });
 }
