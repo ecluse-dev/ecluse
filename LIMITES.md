@@ -2930,16 +2930,23 @@ octets ≤ 255. Tests d'abord (22 rouges) ; 14 contre-exemples intacts ; banc in
 sans « n° ». **À arbitrer par le mainteneur** : le choix d'un type dédié (plutôt que des types par catégorie) et le
 libellé du jeton ; retour arrière : retirer `IdentifiantDetector` de `Ecluse.defaultDetectors`.
 
-**Adresses IP sans libellé, IPv6, coordonnées GPS (P2-1012, décision 271).** Ceci remplace, pour l'IP, l'exigence de
-l'étiquette écrite ci-dessus. Sont masquées (type `reseau`, sans étiquette) : une IPv4 à quatre octets valides ; une
-IPv6 complète ou abrégée (« :: ») ; un couple latitude, longitude à quatre décimales ou plus, séparé par « , », « ; »,
-« / », « | » ou des points cardinaux, ou écrit avec les clés `lat` / `lon` / `lng`.
+**Adresses IP sans libellé, IPv6, coordonnées GPS (P2-1012, décision 271 ; resserré par P2-1030, décision 274).** Ceci
+remplace, pour l'IP, l'exigence de l'étiquette écrite ci-dessus. Sont masquées (type `reseau`, sans étiquette) : une
+IPv4 à quatre octets valides ; une IPv6 complète, ou abrégée (« :: ») avec au moins trois groupes écrits (deux si
+« IP » est devant) ; un couple latitude, longitude séparé par « , », « ; », « / », « | » ou des points cardinaux. Le
+couple doit porter un point cardinal ou « ° », **ou** suivre de près « GPS », « coordonnées », « latitude »,
+« longitude », « position », « lieu », « carte », « domicile », « adresse », « habite », « réside »,
+« localisation » ou « geo: » (quatre décimales suffisent alors), **ou** avoir au moins cinq décimales aux deux nombres sans unité derrière. La forme à clés `lat` /
+`lon` / `lng` est inchangée.
 **Restent en clair** : une IPv4 de quatre nombres d'un seul chiffre (« 8.8.8.8 », prise pour une numérotation) ;
-« ::1 » ; une IPv6 sans aucun chiffre ; une IPv4 collée derrière une lettre (« v10.0.0.12 ») ou derrière un mot de
-version ou de rubrique ; des coordonnées à trois décimales ou moins, en degrés-minutes-secondes, ou séparées par le
-seul espace ou la seule tabulation sans point cardinal ; une latitude seule.
-**Masqué à tort, par choix** : un numéro de version à quatre nombres qu'aucun mot n'annonce (« Le pilote 27.21.14.7 est
-prêt ») ; deux mesures à quatre décimales séparées par une virgule (taux de change, par exemple). Un devant-mot
+« ::1 » ; une IPv6 sans aucun chiffre ; une IPv6 abrégée à deux groupes sans « IP » devant (« fe80::1 ») ; une IPv4
+collée derrière une lettre (« v10.0.0.12 ») ou derrière un mot de version ou de rubrique (« Chrome », « critère »,
+« exigence », « item », « pilote », « logiciel » compris, collés au numéro ; les quatre derniers ne libèrent jamais
+une adresse en 192.168 ou 172.16 à 172.31) ; **un couple à quatre décimales sans libellé de lieu ni point cardinal**
+(« Domaine visité : 47.2378, 6.0241 ») ; des coordonnées à trois décimales ou moins, en degrés-minutes-secondes, ou
+séparées par le seul espace ou la seule tabulation sans point cardinal ; une latitude seule.
+**Masqué à tort** : un numéro de version à quatre nombres qu'aucun mot n'annonce ; deux mesures à cinq décimales ou
+plus sans unité ; deux mesures à quatre décimales précédées de « carte », « lieu » ou « position ». Un devant-mot
 (« version », « article »…) laisse aussi en clair une adresse IP écrite juste après, sans « IP » devant.
 
 **Coût d'un mot composé très long (P2-58).** Défaut **introduit par P2-53** (« nom devant `<adresse>` a écrit »),
