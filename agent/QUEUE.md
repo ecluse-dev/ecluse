@@ -1027,7 +1027,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-957 | code | Initiale et patronyme sans mot introducteur (« J. X a rappelé ») : 113 / 200 en clair (décision 258) | P2-900 | fusionnée |
 | P2-958 | mesure | Tableaux de personnes refusés comme ambigus depuis P2-919 : quelles formes, et le refus est-il lisible dans la démo (décision 258) | P2-919 | fusionnée |
 | P2-959 | code | « Prénom DE / DU / DE LA / VAN NOM » (prénom hors des listes) : patronyme en clair 200 / 200 (décision 259) | P2-939 | fusionnée |
-| P2-960 | code | Mention suivante d’un nom à article (« LE MALVAUX sort demain ») après « Tymea LE MALVAUX » : 200 / 200 en clair (décision 259) | P2-959 | à faire |
+| P2-960 | code | Mention suivante d’un nom à article (« LE MALVAUX sort demain ») après « Tymea LE MALVAUX » : 200 / 200 en clair (décision 259) | P2-959 | fusionnée |
 | P2-961 | code | « l’EHPAD la … », « résidence autonomie les … », « centre médico-psychologique le … » : article et nom commun en minuscules masqués à tort, 49 / 240 (décision 260) | P2-950 | reportée |
 | P2-962 | mesure | « œ » et « Œ » absents des classes de lettres des autres détecteurs : noms et adresses coupés (décision 260) | P2-942 | fusionnée |
 | P2-963 | mesure | `bench/ETAT.md` rejoué après les décisions 256 à 260 (décision 260) | P2-952 | fusionnée |
@@ -1090,28 +1090,31 @@ tâches copiées ici sont prises par l'agent.
 | P2-1020 | code | Lieu-dit, hameau, bâtiment d’une résidence : étiquettes et rubriques vides masquées à tort (sonde sur #1540) (décision 272) | P2-943 | fusionnée |
 | P2-1022 | code | « J. Nom » répété dans une colonne de planning ou une liste (décision 272) | P2-1010 | reportée (décision 273) |
 | P2-1023 | code | Masquage étendu en option, 1 : socle, dates et heures (décision 273) | P2-1019 | fusionnée |
-| P2-1024 | code | Masquage étendu en option, 2 : communes et pays (décision 273) | P2-1023 | à faire |
+| P2-1024 | code | Masquage étendu en option, 2 : communes et pays (décision 273) | P2-1023 | fusionnée |
 | P2-1025 | code | Masquage étendu en option, 3 : organisations (décision 273) | P2-1023 | à faire |
 | P2-1026 | mesure | « J. Nom » en liste : règle gardée par un en-tête de personnes, ou par le lexique de mots courants (décision 273) | P2-1010 | à faire |
 | P2-1027 | code | Prénom inconnu suivi d’une initiale, ou nom derrière « représenté(e) par » (« Je soussigné, Charlie T. Ward ») (décision 273) | P2-999 | fusionnée |
-| P2-1028 | code | Capitales : « À. » suivi d’un mot fait prendre ce mot pour un nom, repris dans tout le texte (décision 273) | P2-998 | à faire |
+| P2-1028 | code | Capitales : « À. » suivi d’un mot fait prendre ce mot pour un nom, repris dans tout le texte (décision 273) | P2-998 | fusionnée |
 | P2-1029 | code | Mot ordinaire pris pour un patronyme derrière une initiale (« Claire L. Tél : … », planning, soins, fonction) (sonde sur #1553) (décision 273) | P2-999 | fusionnée |
 | P2-1030 | code | Nombres pris pour une adresse IP ou des coordonnées : versions annoncées, taux, dosages, `a1::b2` (sonde sur #1561) (décision 274) | P2-1012 | fusionnée |
 | P2-1031 | code | Complément d’adresse sur sa propre ligne : « 7 impasse des Charmilles⏎Bâtiment C⏎70160 Port-sur-Saône » (décision 274) | P2-1004 | fusionnée |
-| P2-1032 | code | Donnée personnelle derrière « jeton », « token » ou « secret » : typée `secret`, elle n’est plus restaurée (sonde sur #1567) (décision 275) | P2-1014 | à faire |
+| P2-1032 | code | Donnée personnelle derrière « jeton », « token » ou « secret » : typée `secret`, elle n’est plus restaurée (sonde sur #1567) (décision 275) | P2-1014 | fusionnée |
 | P2-1033 | code | Colonne « Matricule », « ID client », « customer_id » d’un tableau : 200 / 200 en clair (décision 275) | P2-1013 | fusionnée |
 | P2-1034 | code | Courriel accentué, restes de #1557 : nom appris par le dossier oublié, deux adresses collées (décision 275) | P2-1002 | fusionnée |
 | P2-1035 | code | Nom à « Œ », reste de #1530 : adresse dont la voie porte « œ » démasquée en partie (décision 275) | P2-973 | fusionnée |
 | P2-1036 | code | Masquage étendu : temps quadratique sur les listes de nombres, formes collées, légendes du rapport DPO (sonde sur #1572) (décision 276) | P2-1023 | fusionnée |
-| P2-1037 | code | Démo : une case par famille du masquage étendu, éteintes par défaut (décision 276) | P2-1036 | à faire |
+| P2-1037 | code | Démo : une case par famille du masquage étendu, éteintes par défaut (décision 276) | P2-1036, P2-1046 | à faire |
 | P2-1038 | mesure | Les 28 mots encore masqués à tort, et les mots de noms encore en clair : par quelle règle, et quoi faire (décision 277) | P2-989 | fusionnée |
 | P2-1039 | code | Capitales : « MME X DEMANDE LE KINÉ », « DR SOLANGE PERD LE FIL » : verbe encore pris avec le nom (décision 277) | P2-1038 | à faire |
 | P2-1040 | code | Nom à initiale centrale : « Vu Margit G. Åkesson lundi » en clair (décision 278) | P2-1009 | à faire |
 | P2-1041 | code | Nom inconnu derrière un rôle : « Partie emprunteuse : », « Émetteur : », « Titulaire de la police : », « Nous, X, déclarons », « notre client, X, dont » (décision 278) | P2-1040 | à faire |
-| P2-1042 | code | Mot élidé ou « comme » pris avec un prénom seul : « Nora s’est blessée. Elle s’est endormie. » → « [NOM_1] blessée. Elle [NOM_1.2] endormie. » (décision 278) | P2-1009 | à faire |
+| P2-1042 | code | Mot élidé ou « comme » pris avec un prénom seul : « Nora s’est blessée. Elle s’est endormie. » → « [NOM_1] blessée. Elle [NOM_1.2] endormie. » (décision 278) | P2-1009 | fusionnée |
 | P2-1043 | code | Mot de métier, verbe ou préposition pris DEVANT le nom (décision 278) | P2-1039 | PR ouverte |
 | P2-1044 | code | Courriel accentué, derniers restes : mot ordinaire appris devant « Nom-andré@ », adresses collées dont l’accent est loin du « @ » (décision 278) | P2-1034 | à faire |
 | P2-1045 | code | Colonnes « Nom_Abonné », « Prénom_Abonné », « nom_client » d’un tableau : le patronyme part en clair (décision 278) | P2-992 | à faire |
+| P2-1046 | code | Masquage étendu, communes et pays : mots courants pris pour des lieux (« Passer à Table », « AIDE A LA MARCHE ») (décision 280) | P2-1024 | à faire |
+| P2-1047 | code | Capitales : « NORA S’EST BLESSÉE. ELLE S’EST ENDORMIE. » masque encore « S’EST » (décision 280) | P2-1042 | à faire |
+| P2-1048 | code | Dossier : « Kaïs VAN NOM » appris en deux morceaux, la mention suivante part en clair (33 / 200) (décision 280) | P2-960 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6614,3 +6617,19 @@ Agent D, sur la branche de #1587, `main` intégrée. Le changement de type est b
 ### P2-1028, reprise (décision 279)
 
 Agent A, sur la branche de #1589, `main` intégrée. Prendre la variante étroite que tu proposes : « À. » n'est écarté que devant un mot courant (« SEMAINE », « BILAN ») ; « Transmis à À. Quorvaux ce matin. » reste masqué. **Fini quand** : 200 patronymes inventés derrière « à À. », casse de titre et capitales, 0 démasqué contre `main` ; « CONSIGNES À À. SEMAINE » reste lisible.
+
+### P2-1046 (décision 280)
+
+Agent F. Fichiers prévus : le détecteur de communes de P2-1024, son test. Sonde de #1593 : Table, Change, Plan, Chambre, Grand, Signes, Marche, Corps, Bonne, Sens, Angoisse, Port, Charge sont des communes et des mots courants. Une commune homographe d’un mot courant n’est lue que derrière un code postal, « commune de » ou « mairie de ». L’étiquette d’un formulaire (« Type de Table : ») n’est jamais un lieu. Pays en capitales sans accent compris. **Fini quand** : les familles de témoins de la sonde à 5 % au plus ; rappel après préposition 80 % au moins sur le corpus de P2-1024 ; option éteinte, 0 changement.
+
+### P2-1047 (décision 280)
+
+Agent E. Reste de P2-1042, dit dans #1596 : même défaut en capitales, par `NameDetector`. « N’DIAYE », « M’BAREK », « D’ARCY », « L’HERMITE » restent masqués. **Fini quand** : 20 prénoms × 12 suites élidées en capitales, deux apostrophes, 0 mot ordinaire masqué ; grille « suite × second nom » contre `main`, 0 lettre de nom démasquée. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1048 (décision 280)
+
+Agent E. Reste de P2-960, dit dans #1585. **Fini quand** : 200 noms × « VAN », « VAN DER », « VON », « DI », « EL », casse de titre et capitales, mention suivante 5 % en clair au plus, même texte et pièce suivante. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1025, reprise (décision 280)
+
+Agent F, sur la branche de #1595. Fusion acceptée avec la seule règle des formes juridiques : éteinte par défaut, 2,0 % de faux positifs. P2-1024 est fusionnée et touche les mêmes listes : intégrer `main`, garder les deux ajouts, rejouer la garde.
