@@ -608,20 +608,33 @@ const _motsSansNom = {
   'tutelle', 'curatelle', //
 };
 
-/// Une valeur de rôle qui les porte désigne un organisme : la cellule reste
-/// masquée d'un bloc, mais rien n'est appris (« UDAF du Doubs » masquerait chaque
-/// « Doubs »).
+/// Un organisme n'est pas une personne : la valeur n'est lue que jusqu'à lui
+/// (« UDAF du Doubs » masquerait chaque « Doubs » du dossier).
 const _motsDOrganisme = {
   'udaf', 'atmp', 'mjpm', 'association', 'service', 'ehpad', 'chu', 'chs', //
+};
+
+/// Métiers, états et réponses qui peuvent ouvrir une valeur de rôle avec leur
+/// majuscule (« Tuteur ; Absent », « Référent ; Cardiologue »). Pas lus : le
+/// dossier reprend tout nom lu, et le mot disparaîtrait des pièces suivantes.
+const _metiersEtEtats = {
+  'absent', 'absente', 'present', 'presente', 'seul', 'seule', 'social', //
+  'sociale', 'juge', 'medecin', 'cardiologue', 'psychiatre', 'psychologue',
+  'neurologue', 'geriatre', 'generaliste', 'pediatre', 'dentiste', 'infirmier',
+  'infirmiere', 'soignant', 'soignante', 'kine', 'kinesitherapeute',
+  'ergotherapeute', 'orthophoniste', 'assistant', 'assistante', 'educateur',
+  'educatrice', 'cadre', 'secretaire', 'directeur', 'directrice', 'tuteur',
+  'tutrice', 'curateur', 'curatrice', 'mandataire', 'judiciaire', 'referent',
+  'referente', 'equipe', 'refus', 'refuse', 'refusee', 'prevenu',
+  'prevenue', 'prevenir', 'rappeler', 'hopital', 'clinique', 'foyer',
+  'tribunal', 'mairie', 'departement', 'autre', 'autres', 'meme', 'personne',
 };
 
 /// Ce que la valeur [c] d'un libellé de rôle donne à lire : ses mots, sans ses
 /// titres ni les mots de [_motsSansNom]. Un mot par intervalle : une autre
 /// lecture qui prend une partie de la cellule (« Docteur Tymea ») évinçait
-/// l'intervalle entier, et le nom qui suit restait en clair. Une locution
-/// (« à domicile ») ou un organisme restent d'un bloc : leurs mots ne sont pas
-/// des noms à reprendre ailleurs. Avec [pourApprendre], ni l'un ni l'autre ne
-/// rendent rien d'autre que leurs mots à majuscule, et un organisme rien.
+/// l'intervalle entier, et le nom qui suit restait en clair. Ni un organisme ni
+/// une valeur toute en minuscules (« à domicile ») ne sont lus.
 List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
     {required bool pourApprendre}) {
   var debut = c.start;
@@ -644,16 +657,21 @@ List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
     for (final m in _jeton.allMatches(valeur))
       if (_uneLettre.hasMatch(m[0]!)) m,
   ];
-  bool sansNom(String mot) => _motsSansNom.contains(_normalise(mot));
+  // « Hugo Drouvier, service de cardiologie » : la suite n'est pas un nom.
+  final organisme =
+      mots.indexWhere((m) => _motsDOrganisme.contains(_normalise(m[0]!)));
+  if (organisme >= 0) mots.length = organisme;
+  bool sansNom(String mot) =>
+      _motsSansNom.contains(_normalise(mot)) ||
+      _metiersEtEtats.contains(_normalise(mot));
   bool minuscule(String mot) => mot == mot.toLowerCase();
   if (mots.every((m) => sansNom(m[0]!))) return const [];
-  final organisme =
-      mots.any((m) => _motsDOrganisme.contains(_normalise(m[0]!)));
   final locution = mots.any((m) => sansNom(m[0]!)) &&
       mots.every((m) => sansNom(m[0]!) || minuscule(m[0]!));
-  if (pourApprendre && organisme) return const [];
-  if (!pourApprendre && !titre && (organisme || locution)) {
-    return [(start: debut, end: c.end)];
+  // « désigné par le juge », « hospitalisé » : une valeur toute en minuscules,
+  // sans titre, est une réponse. Lue, le dossier la reprenait comme un nom.
+  if (!titre && mots.every((m) => minuscule(m[0]!))) {
+    return const [];
   }
   // « Le » de « Le Goff » fait partie du nom ; « de » de « fille de » non.
   bool particule(int k) =>
@@ -665,7 +683,11 @@ List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
     for (var k = 0; k < mots.length; k++)
       if (particule(k) ||
           (!sansNom(mots[k][0]!) &&
-              !(pourApprendre && locution && minuscule(mots[k][0]!))))
+              // Une minuscule n'est apprise que derrière un titre (« Dr Tymea
+              // quorvaux ») : « désigné par le juge » masquerait chaque « juge ».
+              !(pourApprendre &&
+                  minuscule(mots[k][0]!) &&
+                  (locution || !titre))))
         (start: debut + mots[k].start, end: debut + mots[k].end),
   ];
 }

@@ -60,8 +60,7 @@ void main() {
     }
   });
 
-  test('une locution est masquée en place sans apprendre de mot courant',
-      () async {
+  test('une locution n\'apprend aucun mot courant', () async {
     final sortie = await masque('Code postal;25000\nRéférent;à la maison\n\n'
         'Retour à la maison prévu.');
     expect(sortie, contains('Retour à la maison prévu.'), reason: sortie);
@@ -120,6 +119,25 @@ void main() {
         expect(sortie, contains('$role;$reponse\n'), reason: sortie);
         expect(sortie, contains(texte.split('\n\n').last), reason: sortie);
       }
+    }
+  });
+
+  // Contrôle du pilote (décision 297) : ces réponses étaient apprises, et le
+  // mot disparaissait des pièces suivantes.
+  test('métier, état ou locution : rien n\'est repris dans le dossier',
+      () async {
+    const suite = 'Le juge a appelé le cardiologue. Service social présent, '
+        'elle refuse le rendez-vous. Cardiologue absent, médecin prévenu.';
+    for (final reponse in [
+      'désigné par le juge', 'cardiologue', 'Cardiologue', 'refuse', //
+      'Refuse', 'Absent', 'présent au rendez-vous', 'très présent', 'le même',
+      'Service social', 'pas de médecin', 'Juge',
+    ]) {
+      final dossier = Dossier();
+      await Ecluse.redact('Code postal;25000\nTuteur;$reponse',
+          dossier: dossier);
+      final r = await Ecluse.redact(suite, dossier: dossier);
+      expect(r.maskedText, suite, reason: reponse);
     }
   });
 
