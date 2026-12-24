@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1085
+LOT : P2-1087, P2-1085
+NOTE DU PILOTE (décision 293) : P2-1087 EN PREMIER : la sonde de #1650 montre ce qui reste de P2-1078.
 NOTE DU PILOTE (décision 292) : P2-1078 est fusionnée du premier coup, sans régression. P2-1085 reprend ce que la sonde a trouvé sur les initiales.
 NOTE DU PILOTE (décision 290) : P2-1069 est fusionnée. P2-1078 est pour toi. Ensuite, propose jusqu’à trois fiches sur les noms encore en clair, avec leur mesure.
 NOTE DU PILOTE (décision 289) : P2-1057 est reportée : tes deux mesures sont nettes, merci. Après P2-1069, propose jusqu’à trois fiches sur les noms encore en clair.
@@ -138,7 +139,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1074, P2-1079, P2-1080
+LOT : P2-1089, P2-1088
+NOTE DU PILOTE (décision 293) : tes cinq PR sont fusionnées, sans régression : très belle série. Ton « défaut plus ancien » sur les clés est P2-1089, à faire EN PREMIER.
 NOTE DU PILOTE (décision 290) : P2-1074 remplace P2-1056 : sa branche existait déjà et ta consigne te la faisait sauter. Pars d’une branche neuve.
 NOTE DU PILOTE (décision 288) : P2-1018 est fusionnée. P2-1056 : lis « P2-1056, reprise ». Ensuite, propose jusqu’à trois fiches sur les pièces d’identité et les comptes.
 NOTE DU PILOTE (décision 287) : P2-1056 : lis « P2-1056, reprise » en bas de QUEUE.md, le bon détecteur est autorisé.
@@ -228,7 +230,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1076, P2-1077
+LOT : P2-1090, P2-1091
+NOTE DU PILOTE (décision 293) : P2-1076 et P2-1077 sont fusionnées. Ta recommandation est suivie : pas de relais tant que le calcul n’est pas plus court.
 NOTE DU PILOTE (décision 290) : P2-1068 est fusionnée, message corrigé d’après ta mesure. Tes propositions 2 et 3 sont P2-1077 et P2-1076.
 NOTE DU PILOTE (décision 288) : P2-1037 est fusionnée : les deux cases sont dans la démo. Après P2-1068, propose jusqu’à trois fiches sur la démo.
 NOTE DU PILOTE (décision 287) : P2-1068 ajoutée, après P2-1037.
