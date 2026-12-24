@@ -859,6 +859,37 @@ final class PrenomInseeDetector implements EntityDetector {
     }
   }
 
+  /// Mots qui appellent un complément : derrière eux, « DE » est la
+  /// préposition et non la particule (P2-992, « À LA DEMANDE DE LORET »).
+  /// Minuscules sans accents. Liste fermée : hors d'elle, « DE » reste masqué.
+  /// « nom », « prenom » ou « patient » n'y sont pas : ce sont des libellés,
+  /// derrière lesquels la particule commence la valeur.
+  static const Set<String> _appellentUnComplement = {
+    'demande', 'dossier', 'courrier', 'presence', 'absence', //
+    'fille', 'fils', 'mere', 'pere', 'soeur', 'frere', //
+  };
+
+  static final RegExp _motJusteAvant =
+      RegExp('(?<![\\w$_minuscule$_majuscule\'’-])'
+          '([$_minuscule$_majuscule]+)[ \\t\u00A0\u202F]+\$');
+
+  static final RegExp _prepositionEnTete =
+      RegExp('DE[ \\t\u00A0\u202F]+(?!(?:LA|LE|L)(?![$_majuscule]))');
+
+  /// Où commence le nom [_motifNomEtiquette] placé en [debut] : derrière
+  /// « DE » quand le mot d'avant appelle un complément, sinon en [debut].
+  /// « DE LA » n'est pas rogné.
+  static int _sansPreposition(String text, int debut) {
+    final de = _prepositionEnTete.matchAsPrefix(text, debut);
+    if (de == null) return debut;
+    final avant = _motJusteAvant
+        .firstMatch(text.substring(debut > 24 ? debut - 24 : 0, debut));
+    return avant != null &&
+            _appellentUnComplement.contains(_plie(avant.group(1)!))
+        ? de.end
+        : debut;
+  }
+
   Iterable<DetectedEntity> _nomEtiquette(String text) sync* {
     for (final m in _motifNomEtiquette.allMatches(text)) {
       final nom = m.group(1)!;
@@ -884,7 +915,7 @@ final class PrenomInseeDetector implements EntityDetector {
             !_estPrenomConnu(text.substring(debut, lettres))) {
           continue;
         }
-        yield _nom(text, m.start, m.end);
+        yield _nom(text, _sansPreposition(text, m.start), m.end);
         yield _nom(
             text, debut, _chiffresColles.matchAsPrefix(text, lettres)!.end);
         break;
