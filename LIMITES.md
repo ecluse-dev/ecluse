@@ -2992,7 +2992,10 @@ indicatif écrits à la locale du pays, les extensions. **Depuis P2-1005**, tout
 « + » ou « 00 » (7 à 14 chiffres après lui) ; les pays listés ci-dessus gardent leur longueur exacte, sauf écriture à
 parenthèses. Restent en clair : un numéro « 00 » collé à un mot de référence sans deux-points (« Dossier 0045
 821345678 ») et un numéro « 00 » sans séparateur de moins de onze chiffres. Peut être masqué à tort un nombre signé
-ou précédé de « 00 » de cette longueur, sans unité ni monnaie reconnue (« Référence : 0045 821345678 »). Un numéro
+ou précédé de « 00 » de cette longueur, sans unité ni monnaie reconnue (« Référence : 0045 821345678 »). Sur des témoins
+écrits exprès avec « + » ou « 00 » (sonde de #1575, qui ne disent pas la fréquence dans un texte réel) : 10 références
+sur 13 masquées à tort, 5 sigles sur 11, 4 mots d'usage sur 11. Avec l'option « dates et heures », les dates et les
+heures passent d'abord : le numéro étranger qui les chevauche est rogné à leur bord. Un numéro
 suivi d'un espace et de chiffres (« +32 475 12 34 56 78 ») est masqué sur sa partie valide, le reste restant en clair
 (choix prudent : masquer la partie reconnue plutôt que rien). Les longueurs par pays sont des plages usuelles, non
 une validation d'un plan de numérotation : un numéro réel hors plage serait manqué.
