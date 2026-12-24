@@ -127,6 +127,77 @@ final class CarteBancaireDetector implements EntityDetector {
     unicode: true,
   );
 
+  /// Un téléphone, qui commence par 0 : aucune carte ne commence ainsi.
+  static final RegExp _telephone =
+      RegExp(r'0[1-9](?:[ \u00A0\u202F.\-]?\d\d){4}(?!\d)');
+
+  static final RegExp _date = RegExp(
+    r'(?:0?[1-9]|[12]\d|3[01])([ .\-])(?:0[1-9]|1[0-2])\1(?:19|20)\d\d(?!\d)',
+  );
+
+  /// Ce qui suit une carte et se lit seul : téléphone, numéro de voie, code
+  /// postal suivi de sa commune, date. Un SIREN ou un SIRET est jugé à part,
+  /// sur sa clé.
+  static final RegExp _voisin = RegExp(
+    r'(?:0[1-9](?:[ \u00A0\u202F.\-]?\d\d){4}(?!\d)'
+    r'|\d{1,4}(?: ?(?:bis|ter))?,? (?:rue|avenue|av\.|boulevard|bd|chemin'
+    r'|impasse|all[ée]e|route|place)(?![\p{L}])'
+    r'|\d{5} \p{Lu}\p{Ll}'
+    r'|(?:0?[1-9]|[12]\d|3[01])([ .\-])(?:0[1-9]|1[0-2])\1(?:19|20)\d\d(?!\d))',
+    unicode: true,
+  );
+
+  static final RegExp _siren =
+      RegExp(r'(\d{3} \d{3} \d{3})(?: \d{5})?(?![ ]?\d)');
+
+  static final RegExp _suiteDeChiffres = RegExp(
+    r'\d(?:[ \u00A0\u202F.\-]{0,2}\d){12,18}(?!\d|[/,.]\d)',
+  );
+
+  static final RegExp _separateurs = RegExp(r'[ \u00A0\u202F.\-]+');
+
+  /// L'étendue de [debut] à [fin] sans les données voisines, ou `(-1, -1)`
+  /// s'il n'y reste pas de carte.
+  static (int, int) _sansVoisins(String text, int debut, int fin) {
+    // Devant : des téléphones, ou une date. La date n'est passée que si une
+    // suite assez longue la suit : sinon rien de ce qui était masqué ne doit
+    // redevenir lisible.
+    while (true) {
+      final telephone = _telephone.matchAsPrefix(text, debut);
+      final devant = telephone ?? _date.matchAsPrefix(text, debut);
+      if (devant == null) break;
+      final suivant = _separateurs.matchAsPrefix(text, devant.end)?.end;
+      final suite = suivant == null
+          ? null
+          : _suiteDeChiffres.matchAsPrefix(text, suivant);
+      if (suite == null) {
+        if (telephone == null) break;
+        return (-1, -1);
+      }
+      debut = suite.start;
+      fin = suite.end;
+    }
+    // Derrière : la carte s'arrête au premier voisin, dès treize chiffres.
+    var chiffres = 0;
+    for (var i = debut; i < fin; i++) {
+      final c = text.codeUnitAt(i);
+      if (c >= 0x30 && c <= 0x39) {
+        chiffres++;
+        continue;
+      }
+      if (chiffres < 13) continue;
+      final suivant = _separateurs.matchAsPrefix(text, i)?.end;
+      if (suivant == null) continue;
+      final siren = _siren.matchAsPrefix(text, suivant);
+      if (_voisin.matchAsPrefix(text, suivant) != null ||
+          siren != null &&
+              isLuhnValid(siren[1]!.replaceAll(_nonChiffres, ''))) {
+        return (debut, i);
+      }
+    }
+    return (debut, fin);
+  }
+
   /// Préfixe et longueur des réseaux connus.
   static bool _reseauConnu(String c) {
     final n = c.length;
@@ -173,6 +244,13 @@ final class CarteBancaireDetector implements EntityDetector {
         if (pris(m.start, m.end)) continue;
         final chiffres = m[0]!.replaceAll(_nonChiffres, '');
         if (chiffres.length < 13 || chiffres.length > 19) continue;
+        // P2-1092 : une forme longue qui avale la donnée voisine cède à la
+        // forme plus courte, si celle-ci est une carte à clé juste.
+        final (debut, fin) = _sansVoisins(text, m.start, m.end);
+        if (debut == m.start && fin < m.end) {
+          final court = text.substring(debut, fin).replaceAll(_nonChiffres, '');
+          if (_reseauConnu(court) && isLuhnValid(court)) continue;
+        }
         // Fenêtre bornée : le coût ne dépend pas de la place dans le texte.
         final avant = text.substring(m.start < 48 ? 0 : m.start - 48, m.start);
         final annonce = _libelle.hasMatch(avant);
@@ -203,9 +281,13 @@ final class CarteBancaireDetector implements EntityDetector {
     for (final libelle in _libelleLointain.allMatches(text)) {
       final m = _valeurLointaine.matchAsPrefix(text, libelle.end);
       if (m == null) continue;
-      final brut = m.group(2)!;
-      final fin = m.end;
-      final debut = fin - brut.length;
+      var debut = m.end - m.group(2)!.length;
+      var fin = m.end;
+      // P2-1092 : une donnée voisine qu'un détecteur plus précis lit seule
+      // n'est pas prise dans la carte.
+      (debut, fin) = _sansVoisins(text, debut, fin);
+      if (debut < 0) continue;
+      final brut = text.substring(debut, fin);
       final chiffres = brut.replaceAll(_nonChiffres, '');
       // « 00 33 … » est un téléphone, pas une carte.
       if (chiffres.startsWith('00') ||
