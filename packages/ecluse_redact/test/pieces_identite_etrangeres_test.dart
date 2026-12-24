@@ -165,6 +165,7 @@ void main() {
     'Numéro de sécurité sociale : 185053999999900 3 fois': '3',
     'numéro de sécurité sociale : 1.85.05.39.999.999.00 20': '20',
     'Numéro de sécurité sociale: 185o53999999900 noté': 'noté',
+    'N° de sécurité sociale : 1\t85\t05\t39\t999\t999\t00 10': '10',
     'SSN 123-45-6789 3 enfants': '3',
     'passport number X12345678 42': '42',
   };

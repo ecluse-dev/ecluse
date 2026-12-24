@@ -611,10 +611,10 @@ final class IdentifiantDetector implements EntityDetector {
   /// NIR français avec sa clé, lettres lues par OCR comprises : il relève des
   /// détecteurs de NIR, qui en gardent le type, l'avertissement et les bords.
   static final RegExp _nirComplet = RegExp(
-    r'^[1-8lI](?:[ \u00A0\u202F.\-]?[0-9Oo]{2}){2}'
-    r'[ \u00A0\u202F.\-]?(?:[0-9Oo]{2}|2[ABab])'
-    r'(?:[ \u00A0\u202F.\-]?[0-9OolI]{3}){2}'
-    r'[ \u00A0\u202F.\-]?[0-9Oo]{2}(?![0-9])',
+    r'^[1-8lI](?:[ \t\u00A0\u202F.\-]?[0-9Oo]{2}){2}'
+    r'[ \t\u00A0\u202F.\-]?(?:[0-9Oo]{2}|2[ABab])'
+    r'(?:[ \t\u00A0\u202F.\-]?[0-9OolI]{3}){2}'
+    r'[ \t\u00A0\u202F.\-]?[0-9Oo]{2}(?![0-9])',
   );
 
   /// « passport 2024 2025 » : des années seules ne sont pas un numéro.
