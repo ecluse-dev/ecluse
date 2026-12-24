@@ -136,8 +136,11 @@ void main() {
       expect(detecteur.detect('Téléphone\nO6 39 98 l2 O5'), isEmpty);
     });
 
-    test('numéro trop court une fois relu : rien', () {
-      expect(detecteur.detect('Téléphone : O6 39 98 l2'), isEmpty);
+    // Huit chiffres derrière « Téléphone : » : un numéro depuis P2-1052
+    // (décision 287). Il restait en clair.
+    test('numéro court une fois relu, derrière son libellé : masqué', () {
+      expect(detecteur.detect('Téléphone : O6 39 98 l2').map((e) => e.value),
+          ['O6 39 98 l2']);
     });
   });
 

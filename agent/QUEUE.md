@@ -1106,7 +1106,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1037 | code | Démo : une case par famille du masquage étendu, éteintes par défaut (décision 276) | P2-1036, P2-1046 | à faire |
 | P2-1038 | mesure | Les 28 mots encore masqués à tort, et les mots de noms encore en clair : par quelle règle, et quoi faire (décision 277) | P2-989 | fusionnée |
 | P2-1039 | code | Capitales : « MME X DEMANDE LE KINÉ », « DR SOLANGE PERD LE FIL » : verbe encore pris avec le nom (décision 277) | P2-1038 | fusionnée |
-| P2-1040 | code | Nom à initiale centrale : « Vu Margit G. Åkesson lundi » en clair (décision 278) | P2-960 | PR ouverte |
+| P2-1040 | code | Nom à initiale centrale : « Vu Margit G. Åkesson lundi » en clair (décision 278) | P2-960 | fusionnée |
 | P2-1041 | code | Nom inconnu derrière un rôle : « Partie emprunteuse : », « Émetteur : », « Titulaire de la police : », « Nous, X, déclarons », « notre client, X, dont » (décision 278) | P2-1040 | fusionnée |
 | P2-1042 | code | Mot élidé ou « comme » pris avec un prénom seul : « Nora s’est blessée. Elle s’est endormie. » → « [NOM_1] blessée. Elle [NOM_1.2] endormie. » (décision 278) | P2-1009 | fusionnée |
 | P2-1043 | code | Mot de métier, verbe ou préposition pris DEVANT le nom (décision 278) | P2-1039 | fusionnée |
@@ -1118,20 +1118,24 @@ tâches copiées ici sont prises par l'agent.
 | P2-1049 | code | Code de sécurité d’une carte et code PIN derrière leur libellé (« CVV : 993 », « code de sécurité de la carte : 764 », « accountPin ») (décision 281) | P2-1014 | à faire |
 | P2-1050 | code | Identifiant de salarié derrière son libellé : « ID de l’employé : Ra-2757 », « employee_id : EMP632471 », « Employé(e)-ID » (décision 281) | P2-1013 | fusionnée |
 | P2-1051 | code | Fin d’adresse encore en clair : « …, Apt. 48 », « Piso 9 », « Studio 84C », « Puerta 5 », et la ville derrière (décision 281) | P2-1016 | fusionnée |
-| P2-1052 | code | Téléphone derrière « Téléphone : » à longueur inhabituelle : « 016352683 », « (05636) 12047 », « +33 123 456 789 » (décision 281) | P2-1005 | PR ouverte |
+| P2-1052 | code | Téléphone derrière « Téléphone : » à longueur inhabituelle : « 016352683 », « (05636) 12047 », « +33 123 456 789 » (décision 281) | P2-1005 | fusionnée |
 | P2-1053 | mesure | Troisième corpus de travail à l’aveugle : les 655 et les 630 textes ont tous deux servi à régler des règles (décision 281) | P2-1043 | fusionnée |
 | P2-1054 | code | Capitales : second nom en clair derrière « NÉE », « ÉPOUSE », « SON FILS », « SA SŒUR » : « MME VERDELLET ODILE NÉE LE GOFF » (décision 281) | P2-1039 | fusionnée |
 | P2-1055 | mesure | Masquage étendu, toutes familles allumées ensemble : ce que perd et gagne un texte de travail (décision 282) | P2-1025, P2-1046 | fusionnée |
-| P2-1056 | code | IBAN suivi d’un mot : la première lettre du nom est avalée (« … 7890 18 Maillard » → « [IBAN_1]aillard ») (décision 282) | P2-1015 | PR ouverte |
-| P2-1057 | code | Nom d’un seul mot derrière un rôle : « Titulaire : Quorvaux », « Émetteur : Ostrom » (décision 282) | P2-1041 | PR ouverte |
+| P2-1056 | code | IBAN suivi d’un mot : la première lettre du nom est avalée (« … 7890 18 Maillard » → « [IBAN_1]aillard ») (décision 282) | P2-1015 | à faire |
+| P2-1057 | code | Nom d’un seul mot derrière un rôle : « Titulaire : Quorvaux », « Émetteur : Ostrom » (décision 282) | P2-1041 | à faire |
 | P2-1058 | code | « ID patient », « ID résident », « ID du bénéficiaire », « l’ID client est X12345 » en clair (décision 283) | P2-1050 | fusionnée |
 | P2-1059 | code | Code postal lu au milieu d’un code : « N° X12345 fin » → « N° X[ADRESSE_1] » (décision 284) | P2-1058 | à faire |
-| P2-1060 | code | Mot isolé pris pour une ville derrière un complément : « 12 rue des Lilas, Porte 3, Urgent. » (décision 284) | P2-1051 | PR ouverte |
-| P2-1061 | code | Téléphone étranger de 9 chiffres : les deux derniers en clair devant un nombre (« +48 605 786 14 62 12 mars » → « [TELEPHONE_1] 62 12 mars ») (décision 285) | P2-1005 | PR ouverte |
-| P2-1062 | code | Coût d’un long texte chargé en noms : 34 s à 48 000 caractères, 46 s à 64 000 (décision 285) | P2-1055 | PR ouverte |
+| P2-1060 | code | Mot isolé pris pour une ville derrière un complément : « 12 rue des Lilas, Porte 3, Urgent. » (décision 284) | P2-1051 | fusionnée |
+| P2-1061 | code | Téléphone étranger de 9 chiffres : les deux derniers en clair devant un nombre (« +48 605 786 14 62 12 mars » → « [TELEPHONE_1] 62 12 mars ») (décision 285) | P2-1005 | fusionnée |
+| P2-1062 | code | Coût d’un long texte chargé en noms : 34 s à 48 000 caractères, 46 s à 64 000 (décision 285) | P2-1055 | fusionnée |
 | P2-1063 | code | Restes du second nom en capitales : « VEUVE DROUVIER » en tête, seconde mention de « L’HERMITE », suite inconnue (« SON FILS ZAVRILLEC MENUISIER ») (décision 285) | P2-1054 | à faire |
 | P2-1064 | code | Textes en capitales : les mots ordinaires y sont masqués bien plus souvent qu’en prose (2,7 % contre 0,1 %) (décision 285) | P2-1053, P2-1054 | à faire |
 | P2-1065 | code | Tableaux : « Nom du client », « Nom de l’abonné », « Nom_Adhérent », « Nom_Élève », « Nom_Employé », « Nom_Bénéficiaire », « Nom_Aidant », « Nom_Locataire » en clair (décision 286) | P2-1045 | à faire |
+| P2-1066 | code | Coût : le détecteur de courriel lit tout le texte à chaque relecture (décision 287) | P2-1062 | à faire |
+| P2-1067 | spec | Coût : les lectures additives sans relire tout le texte (décision 287) | P2-1062 | à faire |
+| P2-1068 | code | Démo : prévenir qu’un long texte prendra du temps (décision 287) | P2-1037 | à faire |
+| P2-1069 | code | « Prénom I. Nom » : la seconde mention dans le même texte reste en clair (« Vu Margit G. Åkesson lundi. Åkesson rappelle. ») (décision 287) | P2-1040 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6742,3 +6746,27 @@ Agent E, EN PREMIER. Restes mesurés dans #1623 : 50 noms sur 50 en clair pour c
 ### P2-1059, reprise (décision 286)
 
 Agent E, sur la branche de #1624, `main` intégrée. Tu as eu raison de bloquer : la fiche aurait démasqué 150 noms sur 150. **Voie 1 retenue** : la lecture « code postal » d'un code (« N° X12345 ») n'est écartée que si le mot suivant est un mot courant, par les listes qui existent déjà ; un mot inconnu reste masqué comme aujourd'hui, même si son type est faux. **Fini quand** : tes trois tournures × 50 patronymes inventés, 0 en clair, nom déjà connu ailleurs compris ; 100 mots courants derrière un code, 10 masqués au plus ; « F70000 », « FR-25000 », « CS », « BP », « CP », « TSA », « ZA », « ZI », « ZAC » inchangés ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1066 (décision 287)
+
+Agent C, EN PREMIER. Proposition 1 de `agent/specs/P2-1062.md`. Fichiers prévus : `email_detector.dart`, un test. Ne chercher qu’autour des « @ », « [at] » et des autres formes déjà lues. **Fini quand** : 64 000 caractères 25 % plus vite sur la même machine ; sorties du détecteur identiques, empans et confiances, sur les corpus, les courriels coupés, accentués et dictés ; `garde_couverture.sh`, `compare_aleatoire.sh` et `--dossiers` : sorties identiques.
+
+### P2-1067 (décision 287)
+
+Agent C. Proposition 2 de `agent/specs/P2-1062.md`. Un document, aucune ligne de production. Fichier prévu : `agent/specs/P2-1067.md`. **Fini quand** : tableau drapeau × détecteur ; un prototype hors dépôt mesuré à 64 000 caractères ; la preuve d’équivalence proposée ; le découpage en fiches.
+
+### P2-1068 (décision 287)
+
+Agent F. La démo accepte 500 000 caractères, alors que 64 000 prennent plus de 30 s. Fichiers prévus : `packages/ecluse_demo/web/index.html`, `server.dart` si nécessaire, leurs tests. Au-delà de 40 000 caractères, un message avant l’envoi : « texte long, compter une minute ou plus ». Aucun refus nouveau. **Fini quand** : le message paraît à 40 001 caractères et pas à 40 000, au clavier et sur un téléphone.
+
+### P2-1069 (décision 287)
+
+Agent A. La pièce suivante du dossier la masque déjà ; le même texte, non. Fichiers prévus : `ecluse.dart`, un test. Même règle additive. **Fini quand** : 200 noms étrangers inventés, 0 seconde mention en clair dans le texte et dans la pièce suivante ; 100 témoins, 5 % au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1056, reprise (décision 287)
+
+Agent D. Ta cause est la bonne : `identifiant_cle_invalide_detector.dart` et son test sont autorisés. Ta garde de fin, plus un chiffre exigé en dernière position : la clé d'un IBAN français est numérique, la lettre légitime d'un compte est avant elle. L'IBAN reste masqué en entier, le type peut devenir `identifiant` ; dis ce que devient l'avertissement « à vérifier ». Seconde règle, seconde PR : un IBAN tronqué **sans** libellé, en partie en clair dans 200 cas sur 200, français comme étranger. **Fini quand** : 200 IBAN tronqués suivis d'un nom, 0 lettre du nom avalée, 0 chiffre de l'IBAN en clair, 0 nom démasqué ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1057, reprise (décision 287)
+
+Agent A. Pas de lexique nouveau. Prends l'inverse : ne masque derrière le rôle que ce qui est **reconnu** comme une personne, avec les listes déjà dans le dépôt : patronyme ou prénom des fichiers INSEE, ou mot à lettre ou particule étrangère, et qui n'est pas un mot d'usage. Un nom inventé absent des listes reste en clair : écris-le dans `LIMITES.md`. **Fini quand** : 200 patronymes INSEE tirés avec graine × 9 rôles, 10 % en clair au plus ; tes 200 témoins, 5 % de plus que `main` au plus ; 0 caractère démasqué, texte seul et dossiers.

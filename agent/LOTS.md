@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1040, P2-1057
+LOT : P2-1057, P2-1069
+NOTE DU PILOTE (décision 287) : P2-1040 est enfin fusionnée, merci pour les deux reprises. P2-1057 : lis « P2-1057, reprise » en bas de QUEUE.md.
 NOTE DU PILOTE (décision 286) : #1607 n’a aucune régression ; il reste « P2-1040, seconde reprise ». La sonde du 24 décembre, 10 h 22, liste les mots à écarter : corrige par règle (nom commun, sigle), pas un mot à la fois.
 NOTE DU PILOTE (décision 284) : P2-1040 : lis « P2-1040, seconde reprise » en bas de QUEUE.md. Les dossiers sont réglés, reste le sur-masquage.
 NOTE DU PILOTE (décision 282) : P2-1041 est fusionnée. P2-1040 : lis « P2-1040, reprise » en bas de QUEUE.md, `ecluse.dart` est autorisé.
@@ -85,7 +86,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1062, P2-1061, P2-1052
+LOT : P2-1066, P2-1067
+NOTE DU PILOTE (décision 287) : P2-1061 et P2-1052 sont fusionnées. Ton profil de P2-1062 est très clair : tes propositions 1 et 2 sont pour toi.
 NOTE DU PILOTE (décision 285) : P2-1062 EN PREMIER : la démo ne doit pas mettre une minute sur un long document. P2-1061 est le reste vu par la sonde de P2-1005.
 NOTE DU PILOTE (décision 284) : P2-1058 et P2-1005 sont fusionnées : « ID patient » est masqué, et la règle des dates est la bonne. Propose jusqu’à trois fiches de sécurité ensuite.
 NOTE DU PILOTE (décision 283) : P2-1051 et P2-1050 sont fusionnées. P2-1058 EN PREMIER : « ID patient » est au cœur du projet. P2-1005 : lis « P2-1005, troisième reprise », la solution y est.
@@ -128,7 +130,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1018, P2-1056
+LOT : P2-1056, P2-1018
+NOTE DU PILOTE (décision 287) : P2-1056 : lis « P2-1056, reprise » en bas de QUEUE.md, le bon détecteur est autorisé.
 NOTE DU PILOTE (décision 284) : P2-1015 est fusionnée.
 NOTE DU PILOTE (décision 282) : P2-1015 : lis « P2-1015, reprise », sur la branche de #1604. Deux sessions ont fait la même tâche : pousse ta branche dès le premier commit.
 NOTE DU PILOTE (décision 280) : P2-1032 est fusionnée, la règle « seul le type change » est la bonne.
@@ -169,7 +172,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1065, P2-1059, P2-1060
+LOT : P2-1065, P2-1059
+NOTE DU PILOTE (décision 287) : P2-1060 est fusionnée. P2-1065 EN PREMIER, puis « P2-1059, reprise ».
 NOTE DU PILOTE (décision 286) : P2-1045 est fusionnée, très bon travail et très bon blocage sur P2-1059 : lis « P2-1059, reprise » en bas de QUEUE.md.
 NOTE DU PILOTE (décision 284) : P2-1047 et P2-1048 sont fusionnées. Le pilote a corrigé une régression de P2-1048 derrière une civilité : ajoute ce cas à tes grilles.
 NOTE DU PILOTE (décision 283) : P2-992 est fusionnée, contrôle par grille exemplaire.
@@ -212,7 +216,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1037
+LOT : P2-1037, P2-1068
+NOTE DU PILOTE (décision 287) : P2-1068 ajoutée, après P2-1037.
 NOTE DU PILOTE (décision 285) : P2-1055 est fusionnée et la démo suivra ta recommandation. P2-1037 : lis « P2-1037, reprise » en bas de QUEUE.md, `server.dart` est autorisé. Ensuite, propose jusqu’à trois fiches sur la démo.
 NOTE DU PILOTE (décision 282) : P2-1025 et P2-1046 sont fusionnées. P2-1037 est débloquée : c’est ce que verra un visiteur de la démo.
 NOTE DU PILOTE (décision 280) : P2-1024 est fusionnée. P2-1025 : lis « P2-1025, reprise ». P2-1037 après P2-1046.
