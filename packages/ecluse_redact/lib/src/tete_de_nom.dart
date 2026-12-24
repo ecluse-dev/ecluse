@@ -127,12 +127,13 @@ const Set<String> _civilites = {
   'docteur', 'professeur', 'me', 'maître',
 };
 
-/// Verbes et mots de liaison qui ouvrent une phrase et ne sont pas des
-/// patronymes courants (moins de 100 naissances au fichier INSEE).
-const Set<String> _amorces = {
-  'surveiller', 'laisser', 'pour', 'seul', 'sauf', 'soussigné', 'soussignée', //
-  'soussigne', 'soussignee', "c'est",
-};
+/// Verbes et mots de liaison qui ouvrent une phrase, retirés sans autre
+/// condition : aucun n'est au fichier INSEE des patronymes (un test le
+/// vérifie). « Pour », « Selon », « Seul » y sont, et restent masqués.
+const Set<String> _amorces = {'surveiller', 'sauf', 'soussignée', "c'est"};
+
+/// La liste, pour le test qui la confronte au fichier INSEE.
+Set<String> get amorcesPourTest => _amorces;
 
 /// Mots derrière lesquels « de » ou « à » annonce une personne.
 const Set<String> _annonces = {
@@ -153,7 +154,7 @@ const Set<String> _possessifs = {
 
 const Set<String> _metiers = {
   'ide', 'aide-soignante', 'aide-soignant', 'infirmière', 'infirmiere', //
-  'infirmier', 'interne', 'animatrice', 'animateur', 'kiné', 'kine',
+  'infirmier', 'interne', 'animatrice', 'animateur', 'kiné',
   'stagiaire', 'diététicienne', 'dieteticienne',
   'éducatrice', 'educatrice', 'éducateur', 'educateur', 'psychologue',
   'secrétaire', 'secretaire',
