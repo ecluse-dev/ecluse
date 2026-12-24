@@ -3057,3 +3057,10 @@ restent révisables par le mainteneur.
     3. **Renvoyées** : P2-1015 (#1604 : montants pris pour des comptes ; #1606, doublon, fermée) et P2-1040 (#1607, bloquée à raison par l'agent : 9 dossiers sur 25 000 démasqués).
     4. **Décision 281, ordre des contrôles** : #1603 a été fusionnée par erreur avant la fin de la dernière garde de couverture. La garde de cette décision part donc de la version d'avant la 281 (`4dc56ce`) et couvre les deux ; résultat dans la PR, lu avant la fusion.
     5. **Contrôle du pilote** (graine 282) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Indicateur inchangé : 17 sur 6 570, 20 sur 467.
+
+283. **24 décembre, 7 h 45 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-1051 (#1610), P2-992 (#1611), P2-1050 (#1612).
+    1. **P2-1051** : fin d'adresse masquée (« Apt. 48 », « Piso 9 », « Studio 84C », code postal et ville derrière). Coût connu : un mot isolé derrière un complément est pris pour une ville (« 12 rue des Lilas, Porte 3, Urgent. »).
+    2. **P2-1050** : « ID de l'employé : Ra-2757 », `employee_id`, « Employé(e)-ID » masqués. « ID patient » et « ID résident » restent en clair : P2-1058, prioritaire.
+    3. **P2-992** : « À LA DEMANDE DE [NOM_1] » garde sa préposition, derrière onze mots seulement.
+    4. **P2-1005 (#1575) renvoyée une troisième fois** : avec l'option des dates, un numéro étranger prend encore le début d'une date. La fiche donne maintenant la solution, celle de P2-1025.
+    5. **Contrôle du pilote** (graine 283) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Grille de 2 128 textes : seul « DE » redevient lisible. Indicateur inchangé : 17 sur 6 570, 20 sur 467. Garde de couverture : résultat dans la PR, lu avant la fusion.
