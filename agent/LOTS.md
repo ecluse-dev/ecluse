@@ -39,7 +39,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT B
 LOT : P2-1039, P2-1043
-NOTE DU PILOTE (décision 278) : P2-1038 est fusionnée : le second corpus à l’aveugle est très utile, rejoue-le pour tes deux tâches.
+NOTE DU PILOTE (décision 278) : P2-1038 est fusionnée : le second corpus à l’aveugle est très utile, rejoue-le pour tes deux tâches. Ta fuite signalée dans #1588 est fermée, très bon réflexe. P2-1039 : lis « P2-1039, reprise ».
 NOTE DU PILOTE (décision 277) : P2-1035, P2-989 et P2-1027 sont fusionnées : 50 → 28 mots masqués à tort, le meilleur gain de la semaine.
 NOTE DU PILOTE (décision 275) : P2-1029 est fusionnée, merci pour la rapidité. P2-1035 EN PREMIER, puis P2-989 : 22 des 50 mots encore masqués à tort.
 NOTE DU PILOTE (décision 273) : P2-999 et P2-1000 sont fusionnées, très utiles. P2-973 : lis « P2-973, seconde reprise » en bas de QUEUE.md. P2-989 vise 22 des 50 mots encore masqués à tort.
@@ -153,8 +153,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1042, P2-992, P2-1045, P2-1040, P2-1041
-NOTE DU PILOTE (décision 278) : P2-960 est fusionnée. P2-1042 EN PREMIER : « Nora s’est blessée » masque « s’est » dans tout le texte.
+LOT : P2-960, P2-1042, P2-992, P2-1045, P2-1040, P2-1041
+NOTE DU PILOTE (décision 278) : P2-960 est renvoyée : lis « P2-960, reprise » en bas de QUEUE.md. P2-1042 ensuite : « Nora s’est blessée » masque « s’est » dans tout le texte.
 NOTE DU PILOTE (décision 277) : P2-1033 est fusionnée, ton branchement repris tel quel.
 NOTE DU PILOTE (décision 275) : P2-1013 est fusionnée. `username` reste exclu, tu as bien fait.
 NOTE DU PILOTE (décision 274) : P2-1011 est fusionnée, excellente. Toute PR de noms : rejoue des dossiers où ta forme apparaît, le composeur commun ne la tire pas.

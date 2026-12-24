@@ -6598,3 +6598,11 @@ Agent E. Fichiers prévus : le lecteur d’en-têtes de `ecluse_redact`, un test
 ### P2-1016, complément (décision 278)
 
 Derrière un libellé d'adresse (« Adresse : », « ADRESSE : », « street_address », « situé au », « domicile situé à »), un numéro et une voie étrangère sont masqués même sans type de voie connu : « Adresse : 75 Grangatan », « Adresse : 26 Juliandreef », « Maudlaan 194 », « 271 Contrada Verdi, Pavese ». Le libellé fait la preuve, pas une liste de voies. « Adresse : voir annexe 3 » reste lisible.
+
+### P2-960, reprise (décision 278)
+
+Agent E, sur la branche de #1585, `main` intégrée. Sonde : dossier où « Vu Tymea LE MALVAUX. » est lu, puis « Solène J. Malvaux », « Solène M Malvaux », « Solène M.de MALVAUX », « Solène J.-P.MALVAUX », « Paul M.La MALVAUX » : le prénom ou la particule, masqués sur `main`, repartent en clair. La mention apprise complète la lecture de `main`, elle ne la remplace jamais (réunion des lectures). **Fini quand** : ces formes × 20 prénoms × 20 patronymes, 0 caractère démasqué contre `main` ; le reste de la fiche tenu.
+
+### P2-1039, reprise (décision 278)
+
+Agent B. L'agent a eu raison de s'arrêter (#1588) : la fuite signalée est fermée à la décision 278, point 5. Nouveau périmètre : `name_detector.dart`, `prolongation_particule.dart` et `prenom_insee_detector.dart`. La garde `_queueSansNom` s'applique à tout verbe ajouté. **Fini quand** : sur les 200 phrases écrites à l'aveugle, verbe masqué à tort 40 % au plus ; grille « verbe × second nom » (« LE GOFF », « LA FONTAINE », « L'HERMITE », « SOLVEIG ») contre `main`, 0 lettre démasquée.
