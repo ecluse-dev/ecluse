@@ -1,0 +1,13 @@
+import 'dart:io';
+import 'package:ecluse_redact/src/heuristics/casse.dart';
+import 'package:ecluse_redact/src/heuristics/tableau_csv.dart';
+
+void main() {
+  const tab = 'Nom;Prénom;Chambre\nVaurelec;Odile;12\nVerdellet;Rémi;14';
+  const avant = 'Compte rendu du Service de Nuit. La Chambre Douze reste calme. '
+      'Le Repas du soir est servi à l’Étage. La Famille passe Samedi. ';
+  for (final t in [tab, 'La famille passe samedi.\n\n$tab', '$avant\n\n$tab',
+      'Mme absent est arrivée hier.', '$avant\n\nMme absent est arrivée hier.']) {
+    stdout.writeln('${casseDuTexte(t).name} | ${patronymesDeTableau(t)}');
+  }
+}
