@@ -812,6 +812,123 @@ final class PrenomInseeDetector implements EntityDetector {
     return sortie;
   }
 
+  /// Particules qui peuvent se lire entre l'initiale et le patronyme.
+  static const String _particulesCentrales =
+      'van|von|der|den|de|la|las|los|da|das|do|dos|di|del|du|bin|bint|ibn|ben|'
+      'el|al|lo|le|ze|zu|ter|ten|af';
+
+  /// « Prénom I. Nom » : deux mots à majuscule autour d'**une** capitale suivie
+  /// d'un point. Même ligne et même
+  /// cellule : jamais à travers une tabulation.
+  static final RegExp _motifInitialeCentrale = RegExp(
+    '(?<![\\p{L}\\p{M}\\p{N}\'’-])(\\p{Lu}[\\p{L}\\p{M}\'’-]*\\p{Ll})'
+    '[ \u00A0\u202F]+(\\p{Lu})\\.[ \u00A0\u202F]*'
+    '(?:(?:$_particulesCentrales)[ \u00A0\u202F]+){0,3}'
+    '(\\p{Lu}[\\p{L}\\p{M}\'’-]*[\\p{L}\\p{M}])(?![\\p{L}\\p{M}\\p{N}])',
+    unicode: true,
+  );
+
+  /// Lettres qu'aucun mot français ne porte : « Åkesson », « Wróblicz ».
+  static final RegExp _lettreEtrangere = RegExp(
+    '[åøšžčćńłğışřěůőűąęśźżñáíóúìòãõäöřßăȚțȘș]',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Particules qu'un nom français d'usage ne porte pas entre l'initiale et le
+  /// patronyme (« de », « le » et « du » n'en sont pas : « Salle B. de Réunion »).
+  static final RegExp _particuleEtrangere = RegExp(
+    r'\.[ \t\u00A0\u202F]*(?:van|von|der|den|bin|bint|ibn|ze|zu|lo|ten|ter|da|'
+    r'dos|das|af)(?![\p{L}])',
+    unicode: true,
+  );
+
+  /// [valeur] porte-t-elle une lettre ou une particule étrangère (P2-1040) ?
+  static bool porteUnSigneEtranger(String valeur) =>
+      _lettreEtrangere.hasMatch(valeur) || _particuleEtrangere.hasMatch(valeur);
+
+  /// Mots qui n'annoncent qu'une personne (« à », « de », « par », « pour »
+  /// annoncent aussi des choses et n'y sont pas). Derrière eux, un mot à
+  /// majuscule devant le prénom n'écarte pas la lecture.
+  static final RegExp _annonceUnePersonne = RegExp(
+    r'(?<![\p{L}\p{N}])(?:[Vv]ue?|[Rr]evue?|[Aa]vec|[Cc]hez|[Rr]eçue?|'
+    r'[Rr]encontrée?|[Cc]ontacter|[Aa]ppeler|[Rr]appeler|[Pp]révenir|'
+    r'[Ii]nformer)[ \t\u00A0\u202F]+$',
+    unicode: true,
+  );
+
+  static final RegExp _motCapitaliseDevant = RegExp(
+    r'(?<![\p{L}])\p{Lu}[\p{L}\p{M}\u0027’-]*\.?[ \t\u00A0\u202F]+$',
+    unicode: true,
+  );
+
+  /// Lieux, documents et classements qu'on numérote par une lettre : jamais le
+  /// prénom d'un « Prénom I. Nom ».
+  static const Set<String> _chosesALettre = {
+    'salle', 'lot', 'batiment', 'zone', 'annexe', 'aile', 'porte', 'poste', //
+    'parking', 'escalier', 'unite', 'bureau', 'niveau', 'secteur', 'quai', //
+    'hall', 'bloc', 'pavillon', 'etage', 'chambre', 'pole', 'ilot', 'local', //
+    'entree', 'sortie', 'couloir', 'box', 'module', 'atelier', 'magasin', //
+    'formulaire', 'dossier', 'ligne', 'colonne', 'tableau', 'article', //
+    'chapitre', 'grille', 'fiche', 'modele', 'option', 'type', 'categorie', //
+    'section', 'tranche', 'phase', 'plan', 'rang', 'classe', 'groupe', //
+    'partie', 'volet', 'cahier', 'casier', 'document', 'contrat', 'tome', //
+    'procedure', 'protocole', 'rubrique', 'titre', 'point', 'regime', //
+    'echelle', 'classeur', 'hepatite', 'vitamine', 'service', 'equipe', //
+    // Titres : « Prof L. Durand » est déjà lu comme une civilité.
+    'prof', 'maitre', 'docteur', 'madame', 'monsieur', 'mme', 'mlle', //
+    'pr', 'dr', 'me', 'mr', //
+  };
+
+  /// Nom à initiale centrale (P2-1040) : « Vu Margit G. Åkesson lundi » sortait
+  /// en clair. Deux mots à majuscule autour d'une initiale ne suffisent pas
+  /// (« Annexe B. Protocole ») : il faut un premier mot connu comme prénom ou
+  /// à lettre étrangère sans être un mot d'usage, ou un second à lettre ou
+  /// particule étrangère. Sinon le nom reste en clair, comme avant.
+  ///
+  /// Hors de [detect] : `Ecluse` ajoute ces empans au RÉSULTAT FINAL. Dans la
+  /// chaîne, l'empan plus long absorbait un nom sûr (« … Saint-Claude
+  /// R. Allard ») et le dossier ne l'apprenait plus.
+  Iterable<DetectedEntity> initialeCentrale(String text) sync* {
+    for (final m in _motifInitialeCentrale.allMatches(text)) {
+      final prenom = m.group(1)!;
+      final initiale = m.group(2)!;
+      final nom = m.group(3)!;
+      final plie = _plie(prenom);
+      // « Saint-Claude M. Lucie Blanc » : « M. » devant un prénom est une
+      // civilité, pas une initiale.
+      if (initiale == 'M' && estPrenom(normName(nom))) continue;
+      // Jamais à la suite d'un autre mot à majuscule (« Rose Martin C. Nguyen »)
+      // ni sur une commune en « Saint- » : allonger un nom déjà lu lui faisait
+      // perdre son patronyme dans le dossier.
+      final avant = text.substring(m.start < 40 ? 0 : m.start - 40, m.start);
+      if ((!_annonceUnePersonne.hasMatch(avant) &&
+              _motCapitaliseDevant.hasMatch(avant)) ||
+          plie.startsWith('saint-') ||
+          plie.startsWith('sainte-')) {
+        continue;
+      }
+      if (exclus.contains(plie) ||
+          motsEtiquette.contains(plie) ||
+          _chosesALettre.contains(plie) ||
+          !NameDetector.peutSuivreInitialeCentrale(nom)) {
+        continue;
+      }
+      // Seconde reprise (décision 284) : le mot qui annonce une personne ne
+      // suffit plus (« Vu Compte B. Rendu »). Le signe porté par le second mot
+      // reste un indice, sinon « Margit G. Åkesson » repartait en clair.
+      if (prenom.split('-').any((segment) =>
+              frenchFirstNames.contains(segment.toLowerCase()) ||
+              estPrenom(normName(segment))) ||
+          (_lettreEtrangere.hasMatch(prenom) &&
+              NameDetector.peutSuivreInitialeCentrale(prenom)) ||
+          _lettreEtrangere.hasMatch(nom) ||
+          _particuleEtrangere.hasMatch(m.group(0)!)) {
+        yield _nom(text, m.start, m.end);
+      }
+    }
+  }
+
   static const Set<String> _etiquettesCapitales = {'patient', 'prenom'};
 
   /// Étiquettes qui annoncent une date et jamais une personne (P2-967) : un

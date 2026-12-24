@@ -536,11 +536,7 @@ abstract final class Ecluse {
   ]) async {
     final entites = await _detecterAvantMentions(text, etat, detectors,
         supplementaires, formesVerbales, dateDeReference, budget);
-    if (detectors != null ||
-        !supplementaires.any(
-            (d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')) {
-      return entites;
-    }
+    if (!_avecPrenomsInsee(detectors, supplementaires)) return entites;
     // P2-960 : les autres mentions d'un nom lu avec sa liaison. En tout
     // dernier, après toutes les réunions de lectures : posées avant, elles
     // laissaient seul le point d'un empan « . Le Goff », qui était alors
@@ -557,7 +553,7 @@ abstract final class Ecluse {
     bool estMasque(int i) =>
         noms.contains(positions == null ? i : positions[i]) ||
         etrangeres.any((e) => e.start <= i && i < e.end);
-    return _avecEtablissementsAjoutes(
+    final avecMentions = _avecEtablissementsAjoutes(
         text,
         entites,
         [
@@ -565,7 +561,29 @@ abstract final class Ecluse {
           ..._lecteurDePaires.mentionsALiaison(vue, estMasque),
         ],
         (e) => _auTexte(e, text, positions));
+    // P2-1040 : « Margit G. Åkesson », en tout dernier. Seuls les caractères
+    // encore en clair sont ajoutés : les entités déjà lues restent intactes, le
+    // dossier en apprend les mêmes noms.
+    final complet = _avecEtablissementsAjoutes(
+        text,
+        avecMentions,
+        _lecteurDePaires.initialeCentrale(vue).toList(),
+        (e) => _auTexte(e, text, positions));
+    for (final ajout in complet) {
+      if (!avecMentions.contains(ajout)) _ajoutsCentraux[ajout] = true;
+    }
+    return complet;
   }
+
+  static bool _avecPrenomsInsee(
+          List<Detector>? detectors, List<Detector> supplementaires) =>
+      detectors == null &&
+      supplementaires
+          .any((d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee');
+
+  /// Empans ajoutés par « Prénom I. Nom » (P2-1040) : rien de ce qu'ils lisent
+  /// n'est appris comme un patronyme ordinaire.
+  static final Expando<bool> _ajoutsCentraux = Expando();
 
   static Future<List<DetectedEntity>> _detecterAvantMentions(
     String text,
@@ -1629,6 +1647,7 @@ abstract final class Ecluse {
     final aApprendre = [...resolved, ...sousCourriel];
     for (final entity in aApprendre) {
       if (entity.type != EntityType.nom) continue;
+      if (_ajoutsCentraux[entity] ?? false) continue;
       // En capitales, `NameDetector` peut aussi avoir rendu la mention.
       // N7 (P2-737) : le patronyme se lit sur la valeur d'avant l'extension.
       final valeur = valeurPourEtat(entity);
@@ -1650,8 +1669,10 @@ abstract final class Ecluse {
         // P2-960 : « Tymea LE MALVAUX », « Tymea de MALVAUX » n'établissaient
         // rien, et « Vu Malvaux lundi. » partait en clair dans la pièce
         // suivante. Marqué à part : voir [_detecterAvecColonnes].
+        // P2-1040 : le patronyme de « Prénom I. Nom » est marqué de même.
         final lie = PrenomInseeDetector.patronymeALiaison(
-            NameDetector.sansCivilite(valeur));
+                NameDetector.sansCivilite(valeur)) ??
+            NameDetector.patronymeCentral(valeur, entity.confidence);
         if (lie != null) {
           etat.patronymes.add('$_marqueLiaison${lie.toLowerCase()}');
         }
@@ -1688,6 +1709,19 @@ abstract final class Ecluse {
           for (final nom in MetierPatronymeDetector.nomsDe(lu))
             '$_marqueMetier$nom',
         ]);
+      }
+    }
+    // P2-1040 : le nom entier « Prénom I. Nom », même quand seul un de ses
+    // morceaux a été ajouté.
+    for (final lu in _lecteurDePaires.initialeCentrale(vue)) {
+      final e = _auTexte(lu, text, positions);
+      if (!resolved.any((r) =>
+          r.type == EntityType.nom && r.start < e.end && e.start < r.end)) {
+        continue;
+      }
+      final nom = NameDetector.patronymeCentral(e.value, lu.confidence);
+      if (nom != null) {
+        etat.patronymes.add('$_marqueLiaison${nom.toLowerCase()}');
       }
     }
     final utilises = <String>{};
