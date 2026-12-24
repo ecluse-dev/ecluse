@@ -315,11 +315,13 @@ final class IdentifiantOcrDetector implements EntityDetector {
       final majuscules = 'FR${corps.toUpperCase()}';
       // Valide tel quel : l'affaire de `IbanFrDetector` (confiance 1,0).
       if (_ibanValide(majuscules)) continue;
-      if (_ibanValide('FR${_relue(corps)}'.toUpperCase())) {
+      final valide = _ibanValide('FR${_relue(corps)}'.toUpperCase());
+      if (valide) {
         emet(EntityType.iban, jetons[k].start, jetons[fin].end);
       } else if (apresLibelleIban.contains(jetons[k].start)) {
         // P2-275 : derrière « IBAN », la forme suffit (clé fausse relue).
-        emet(EntityType.iban, jetons[k].start, jetons[fin].end, relue: false);
+        final bout = jetons[fin - (_ouvreLaSuite(text, jetons[fin]) ? 1 : 0)];
+        emet(EntityType.iban, jetons[k].start, bout.end, relue: false);
       }
     }
 
@@ -434,6 +436,18 @@ final class IdentifiantOcrDetector implements EntityDetector {
     }
     return bas < jetons.length && jetons[bas].start == position ? bas : -1;
   }
+
+  /// Vrai si la lettre lue comme dernier signe d'un IBAN tronqué ouvre en fait
+  /// la suite du texte (P2-1088) : une initiale (« O. Vautrin ») ou une élision
+  /// (« l'agent »). Seulement quand la clé est fausse : juste, la lettre est
+  /// bien un signe de l'IBAN, même séparée (sonde de #1674).
+  static bool _ouvreLaSuite(String text, RegExpMatch jeton) =>
+      jeton.group(0)!.length == 1 &&
+      _suiteDInitiale.matchAsPrefix(text, jeton.start) != null;
+
+  static final RegExp _suiteDInitiale =
+      RegExp('[OI](?:\\.[ \u00A0\u202F]?|[ \u00A0\u202F])[A-ZÀ-Ý][A-Za-zÀ-ÿ.]'
+          "|[lO]['’][A-Za-zÀ-ÿ]{2}");
 
   /// Indice du dernier jeton de la fenêtre qui commence au jeton [debut] et
   /// totalise exactement [cible] caractères, ou -1. Avec [pur], tous les jetons

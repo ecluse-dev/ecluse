@@ -572,6 +572,133 @@ const _libellesDeFormulaire = {
   'objet', 'reference', 'dossier', 'numero', 'commentaire', 'observation',
 };
 
+/// Libellés de rôle d'un formulaire dont la valeur désigne une personne
+/// (P2-1093). Liste fermée, « Employeur » excepté. Ils ne sont pas dans
+/// [_estLibelle] : la lecture stricte ne les connaît pas, seule la lecture qui
+/// ajoute ([_formulairePartiel], donc formulaire prouvé) les lit.
+const _libellesDeRole = {
+  'tuteur', 'tutrice', 'curateur', 'curatrice', 'mandataire', //
+  'mandatairejudiciaire', 'medecintraitant', 'referent', 'referente',
+  'infirmierreferent', 'infirmierereferente', 'personnedeconfiance',
+  'personneaprevenir', 'conjoint', 'conjointe', 'pere', 'mere',
+};
+
+/// Titres écartés devant le nom d'une valeur de rôle : « Dr » appris comme un
+/// patronyme masquerait chaque « Dr » du document.
+const _titresDevantUnNom = {
+  'm', 'mr', 'mme', 'mlle', 'monsieur', 'madame', 'dr', 'docteur', 'pr', //
+  'professeur', 'me', 'maitre',
+};
+
+/// Mots qui répondent sous un libellé de rôle sans nommer personne : une valeur
+/// faite d'eux seuls n'est pas lue, et aucun n'est appris. Liste fermée ; un
+/// patronyme fréquent (« Marie », « Voisin », « Neveu », « Maison ») n'y entre
+/// pas.
+const _motsSansNom = {
+  'oui', 'non', 'aucun', 'aucune', 'inconnu', 'inconnue', 'neant', 'pas', //
+  'de', 'du', 'des', 'la', 'le', 'les', 'un', 'une', 'sa', 'son', 'ses', 'en',
+  'a', 'au', 'aux', 'chez', 'domicile', 'tel', 'telephone',
+  'sans', 'voir', 'idem', 'attente', 'cours', 'dossier', 'definir', 'nommer',
+  'designer', 'designe', 'designee', 'decede', 'decedee', 'vivant', 'vivante',
+  'retraite', 'retraitee', 'mariee', 'celibataire', 'veuf', 'veuve', 'divorce',
+  'divorcee', 'separe', 'separee', 'pacse', 'pacsee', 'famille', 'fille',
+  'fils', 'frere', 'soeur', 'epoux', 'epouse', 'compagnon', 'compagne',
+  'concubin', 'concubine', 'conjoint', 'conjointe', 'mere', 'pere', 'enfant',
+  'enfants', 'parents', 'niece', 'voisine', 'amie',
+  'tutelle', 'curatelle', //
+};
+
+/// Un organisme n'est pas une personne : la valeur n'est lue que jusqu'à lui
+/// (« UDAF du Doubs » masquerait chaque « Doubs » du dossier).
+const _motsDOrganisme = {
+  'udaf', 'atmp', 'mjpm', 'association', 'service', 'ehpad', 'chu', 'chs', //
+};
+
+/// Métiers, états et réponses qui peuvent ouvrir une valeur de rôle avec leur
+/// majuscule (« Tuteur ; Absent », « Référent ; Cardiologue »). Pas lus : le
+/// dossier reprend tout nom lu, et le mot disparaîtrait des pièces suivantes.
+const _metiersEtEtats = {
+  'absent', 'absente', 'present', 'presente', 'seul', 'seule', 'social', //
+  'sociale', 'juge', 'medecin', 'cardiologue', 'psychiatre', 'psychologue',
+  'neurologue', 'geriatre', 'generaliste', 'pediatre', 'dentiste', 'infirmier',
+  'infirmiere', 'soignant', 'soignante', 'kine', 'kinesitherapeute',
+  'ergotherapeute', 'orthophoniste', 'assistant', 'assistante', 'educateur',
+  'educatrice', 'cadre', 'secretaire', 'directeur', 'directrice', 'tuteur',
+  'tutrice', 'curateur', 'curatrice', 'mandataire', 'judiciaire', 'referent',
+  'referente', 'equipe', 'refus', 'refuse', 'refusee', 'prevenu',
+  'prevenue', 'prevenir', 'rappeler', 'hopital', 'clinique', 'foyer',
+  'tribunal', 'mairie', 'departement', 'autre', 'autres', 'meme', 'personne',
+};
+
+/// Ce que la valeur [c] d'un libellé de rôle donne à lire : ses mots, sans ses
+/// titres ni les mots de [_motsSansNom]. Un mot par intervalle : une autre
+/// lecture qui prend une partie de la cellule (« Docteur Tymea ») évinçait
+/// l'intervalle entier, et le nom qui suit restait en clair. Ni un organisme ni
+/// une valeur toute en minuscules (« à domicile ») ne sont lus.
+List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
+    {required bool pourApprendre}) {
+  var debut = c.start;
+  var titre = false;
+  for (final m in _jeton.allMatches(text.substring(c.start, c.end))) {
+    if (!_titresDevantUnNom.contains(_normalise(m[0]!))) {
+      debut = c.start + m.start;
+      break;
+    }
+    titre = true;
+    debut = c.start + m.end;
+  }
+  // « M. » laisse son point devant le nom.
+  while (debut < c.end && '. \t\u00A0\u202F'.contains(text[debut])) {
+    debut++;
+  }
+  final valeur = text.substring(debut, c.end);
+  // Un « mot » sans lettre est un numéro : il revient à son détecteur.
+  final mots = [
+    for (final m in _jeton.allMatches(valeur))
+      if (_uneLettre.hasMatch(m[0]!)) m,
+  ];
+  // « Hugo Drouvier, service de cardiologie » : la suite n'est pas un nom.
+  final organisme =
+      mots.indexWhere((m) => _motsDOrganisme.contains(_normalise(m[0]!)));
+  if (organisme >= 0) mots.length = organisme;
+  bool sansNom(String mot) =>
+      _motsSansNom.contains(_normalise(mot)) ||
+      _metiersEtEtats.contains(_normalise(mot));
+  bool minuscule(String mot) => mot == mot.toLowerCase();
+  if (mots.every((m) => sansNom(m[0]!))) return const [];
+  final locution = mots.any((m) => sansNom(m[0]!)) &&
+      mots.every((m) => sansNom(m[0]!) || minuscule(m[0]!));
+  // « désigné par le juge », « hospitalisé » : une valeur toute en minuscules,
+  // sans titre, est une réponse. Lue, le dossier la reprenait comme un nom.
+  if (!titre && mots.every((m) => minuscule(m[0]!))) {
+    return const [];
+  }
+  // « Le » de « Le Goff » fait partie du nom ; « de » de « fille de » non.
+  bool particule(int k) =>
+      !pourApprendre &&
+      k + 1 < mots.length &&
+      _particulesDeNom.contains(_normalise(mots[k][0]!)) &&
+      !minuscule(mots[k + 1][0]!);
+  return [
+    for (var k = 0; k < mots.length; k++)
+      if (particule(k) ||
+          (!sansNom(mots[k][0]!) &&
+              // Une minuscule n'est apprise que derrière un titre (« Dr Tymea
+              // quorvaux ») : « désigné par le juge » masquerait chaque « juge ».
+              !(pourApprendre &&
+                  minuscule(mots[k][0]!) &&
+                  (locution || !titre))))
+        (start: debut + mots[k].start, end: debut + mots[k].end),
+  ];
+}
+
+/// Mot d'une valeur de rôle, toutes écritures (« Wałęsa ») : un chiffre lu à la
+/// place d'une lettre (« V4uquiet ») n'y coupe rien.
+final _jeton =
+    RegExp(r"[\p{L}\p{M}\p{N}]+(?:['’\-][\p{L}\p{M}\p{N}]+)*", unicode: true);
+
+final _uneLettre = RegExp(r'\p{L}', unicode: true);
+
 /// Réponses d'attente d'un formulaire : ce ne sont pas des noms.
 const _reponsesDAttente = {
   'enattente', 'nonrenseigne', 'nonrenseignee', 'apreciser', 'nonprecise', //
@@ -604,6 +731,9 @@ bool _estLibelleDePersonne(String n) =>
     _colonnesDePersonnes.contains(n) ||
     _colonnesDeNomsSoudes.contains(n) ||
     _colonnesDePrenomsSoudes.contains(n);
+
+bool _designeQuelquUn(String n) =>
+    _estLibelleDePersonne(n) || _libellesDeRole.contains(n);
 
 bool _estUnEntete(String valeur) {
   final n = _normalise(valeur);
@@ -685,7 +815,7 @@ final _entreMots = RegExp(r'[ \t\u00A0\u202F]+');
     prouve =
         prouve || _prouveUnFormulaire(libelle, text.substring(d.start, d.end));
     // « Patient ; calme ce matin » ouvre une phrase, pas une ligne de saisie.
-    if (_estLibelleDePersonne(libelle) &&
+    if (_designeQuelquUn(libelle) &&
         _phraseAVirgules(text.substring(l.start, l.end), sep)) {
       continue;
     }
@@ -700,7 +830,7 @@ final _entreMots = RegExp(r'[ \t\u00A0\u202F]+');
   if (!prouve || rangs.isEmpty) return null;
   // « Nom;Poste » en tête de bloc est un en-tête de tableau, pas une saisie.
   final premiere = rangs.first.$2;
-  if (_estLibelleDePersonne(rangs.first.$1) &&
+  if (_designeQuelquUn(rangs.first.$1) &&
       _estUnEntete(text.substring(premiere.start, premiere.end))) {
     rangs.removeAt(0);
   }
@@ -757,7 +887,7 @@ List<CelluleNom> _valeursDeFormulaire(String text,
           _formulairePartiel(text, lignes, i, sep);
       if (formulaire == null) continue;
       for (final (libelle, c) in formulaire.$1) {
-        if (!_estLibelleDePersonne(libelle) || c.end <= c.start) continue;
+        if (!_designeQuelquUn(libelle) || c.end <= c.start) continue;
         if (pourApprendre &&
             (_colonnesDePrenoms.contains(libelle) ||
                 _colonnesDePrenomsSoudes.contains(libelle))) {
@@ -773,7 +903,11 @@ List<CelluleNom> _valeursDeFormulaire(String text,
                 !_peutEtreUnePersonne(valeur))) {
           continue;
         }
-        sortie.add(c);
+        if (_libellesDeRole.contains(libelle)) {
+          sortie.addAll(_nomsDeRole(text, c, pourApprendre: pourApprendre));
+        } else {
+          sortie.add(c);
+        }
       }
       i = formulaire.$2 - 1;
     }
