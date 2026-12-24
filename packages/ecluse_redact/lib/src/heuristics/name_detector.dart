@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:math' show max;
+import 'dart:math' show max, min;
 import 'dart:typed_data';
 
 import 'package:ecluse_core/ecluse_core.dart';
@@ -888,6 +888,53 @@ final class NameDetector implements EntityDetector {
     '(?![\\wÀ-ÿŒœ\'’-])',
   );
 
+  /// P2-1086 : « VEUVE DROUVIER » en tête de texte ou de ligne. Sans nom devant
+  /// ni « : », [_secondNomCapitales] ne le lit pas, et le patronyme partait en
+  /// clair. « DE », « DU » et « DES » ne sont pas lus ici : « VEUVE DE GUERRE »,
+  /// « VEUVE DU MAIRE » nomment un état, pas une personne.
+  static final RegExp _veuveEnTete = RegExp(
+    '^$_h*(?:[-•*>]$_h*)?VEUVE$_h+'
+    '((?:(?:VAN$_h+DER|LE|LA|VAN|VON|DEL|DI|DA|EL|BEN)$_h+'
+    "|[DL]['’]|[MN]['’](?=$_consonne))?"
+    '([A-ZÀ-ÖØ-ÞŒ]{2,}(?:-[A-ZÀ-ÖØ-ÞŒ]{2,}){0,3}))'
+    '(?![\\wÀ-ÿŒœ\'’-])',
+    multiLine: true,
+  );
+
+  /// Négation ou pronom réfléchi : le mot d'avant en est le sujet (« VEUVE
+  /// DROUVIER NE DORT PAS »).
+  static final RegExp _suiteDeSujet =
+      RegExp(r"^[ \t]+(?:(?:NE|SE)(?![\wÀ-ÿ'’-])|[NS]['’])");
+
+  /// Terminaisons d'adjectifs et d'états qui suivent « VEUVE » (« NONAGÉNAIRE »,
+  /// « PARKINSONIENNE », « FRAGILE »). Coût : « LEMAIRE » reste en clair ici,
+  /// comme avant P2-1086.
+  static final RegExp _finDEtatDeVeuve = RegExp(r'(?:AIRE|IENNE|ILE|TRICE)$');
+
+  /// Adjectifs et états d'un écrit de soin derrière « VEUVE », sans accents.
+  /// Liste fermée : un mot absent est tenu pour un nom.
+  static final Set<String> _etatsDeVeuve = ('agee agitee aigrie aimante '
+          'alerte alitee alerte amaigrie angoissee apathique apaisee aphasique '
+          'asthmatique aveugle bavarde bretonne catholique centenaire civile '
+          'confuse constipee contente coquette courtoise croyante curieuse '
+          'delirante demente denutrie deprimee desorientee diabetique digne '
+          'discrete douce dure elegante emue epileptique eploree epuisee '
+          'faible fatiguee fatigable fiere fine fiable forte fortunee fragile '
+          'frele froide gaie gourmande grabataire grande grasse grosse '
+          'heureuse hypertendue immobile impotente inquiete invalide isolee '
+          'jeune joviale joyeuse juive lasse lente libre lucide maigre malade '
+          'marine mariee mefiante mere grand-mere arriere-grand-mere mince '
+          'modeste morose muette musulmane mutique native naive nerveuse '
+          'obese opposante paisible pale paralysee passive pauvre petite '
+          'pieuse placide polie prudente ralentie recente remariee reservee '
+          'riche robuste rurale sage sensible sereine serviable severe '
+          'soignee sombre souriante sourde stoique tetue timide tranquille '
+          'triste vaillante valide vegetarienne veuve vieille vigoureuse vive '
+          'volontaire vulnerable pacs guerre caissiere couturiere cuisiniere '
+          'fermiere infirmiere ouvriere suivie')
+      .split(' ')
+      .toSet();
+
   /// P2-1063 : nom en capitales qui commence par une élision ou une particule.
   /// Sa seconde mention se cherche en entier : le patronyme seul ne le
   /// retrouve pas (« L’HERMITE », « VAN DER X »).
@@ -1024,6 +1071,41 @@ final class NameDetector implements EntityDetector {
         confidence: 0.7,
       ));
       connus.add(_cleCompose(name));
+    }
+    // P2-1086 : confiance 0,5, elle masque ce texte et n'apprend rien au
+    // dossier. Les correspondances et les entités vont croissant.
+    List<DetectedEntity>? lues;
+    var lue = 0;
+    var finDesLues = 0;
+    for (final m in _veuveEnTete.allMatches(text)) {
+      final name = m.group(1)!;
+      final mot = m.group(2)!;
+      final start = m.end - name.length;
+      if (!_estSecondNomEnCapitales(mot) ||
+          _finDEtatDeVeuve.hasMatch(mot) ||
+          _etatsDeVeuve.contains(_foldAccents(mot.toLowerCase())) ||
+          !(_suiteDeNom(text, m.end) ||
+              _suiteDeSujet.hasMatch(
+                  text.substring(m.end, min(m.end + 8, text.length))))) {
+        continue;
+      }
+      lues ??= [...base]..sort((a, b) => a.start - b.start);
+      while (lue < lues.length && lues[lue].start < m.end) {
+        finDesLues = max(finDesLues, lues[lue++].end);
+      }
+      if (finDesLues > start) continue;
+      results.add(DetectedEntity(
+        type: EntityType.nom,
+        start: start,
+        end: m.end,
+        value: name,
+        confidence: 0.5,
+      ));
+      if (name == mot) {
+        simples.add(mot.toLowerCase());
+      } else {
+        connus.add(_cleCompose(name));
+      }
     }
     if (connus.isEmpty && simples.isEmpty) return base;
     results.sort((a, b) => a.start - b.start);
