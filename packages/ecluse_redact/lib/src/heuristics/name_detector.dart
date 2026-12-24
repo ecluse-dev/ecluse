@@ -934,7 +934,20 @@ final class NameDetector implements EntityDetector {
           'soignee sombre souriante sourde stoique tetue timide tranquille '
           'triste vaillante valide vegetarienne veuve vieille vigoureuse vive '
           'volontaire vulnerable pacs guerre caissiere couturiere cuisiniere '
-          'fermiere infirmiere ouvriere suivie')
+          'fermiere infirmiere ouvriere suivie '
+          'bordelaise lyonnaise bisontine francaise portugaise '
+          'espagnole polonaise marocaine comtoise doloise belfortaine '
+          'corse antillaise belge turque italienne algerienne '
+          'tunisienne allemande anglaise marseillaise bmr dnid did '
+          'dmla toc aeg sep mna aah cmu msa avc hta bpco irc apa gir '
+          'aubergiste fleuriste concierge boulangere epiciere '
+          'professeure lingere horlogere cremiere artisane nourrice '
+          'commercante institutrice secretaire coiffeuse vendeuse '
+          'cardiaque schizophrene alzheimer bougonne mignonne '
+          'parkinson mapa nir iban rpps poids regime allergie '
+          'allergies adresse telephone age date traitement diagnostic '
+          'motif mutuelle medecin tuteur enfant enfants dialysee '
+          'sportive')
       .split(' ')
       .toSet();
 

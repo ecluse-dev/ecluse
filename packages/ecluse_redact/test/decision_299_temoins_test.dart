@@ -7,6 +7,7 @@ void main() {
   test('« VEUVE » suivi d’un participe : rien n’est un nom', () async {
     for (final mot in [
       'RETRAITEE', 'RETRAITÉE', 'HOSPITALISEE', 'DECEDEE', 'APPAREILLEE', //
+      'BISONTINE', 'DMLA', 'FLEURISTE', 'CARDIAQUE', 'FRANÇAISE',
     ]) {
       final texte = 'VEUVE $mot, VUE CE JOUR.';
       expect((await Ecluse.redact(texte)).maskedText, texte);
