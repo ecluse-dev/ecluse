@@ -32,6 +32,7 @@ import 'heuristics/casse.dart';
 import 'heuristics/minuscules_recapitalise_detector.dart';
 import 'heuristics/mots_neutres.dart';
 import 'heuristics/nom_minuscules_detector.dart';
+import 'heuristics/organisation_detector.dart';
 import 'heuristics/pays_detector.dart';
 import 'heuristics/tableau_csv.dart'
     show
@@ -81,6 +82,9 @@ enum FamilleEtendue {
 
   /// Noms de pays d'une liste fermée ([PaysDetector]).
   pays,
+
+  /// Noms collés à une forme juridique ou annoncés ([OrganisationDetector]).
+  organisations,
 }
 
 /// Façade de pseudonymisation réversible d'Écluse.
@@ -385,7 +389,7 @@ abstract final class Ecluse {
   static List<DetectedEntity> _etendues(String text,
       List<DetectedEntity> resolved, Set<FamilleEtendue> familles) {
     if (familles.isEmpty) return resolved;
-    final candidats = [
+    final temps = _complete(text, resolved, [
       if (familles.contains(FamilleEtendue.dates))
         ...const DateEtendueDetector().detect(text),
       if (familles.contains(FamilleEtendue.heures))
@@ -394,21 +398,64 @@ abstract final class Ecluse {
         ...const CommuneDetector().detect(text),
       if (familles.contains(FamilleEtendue.pays))
         ...const PaysDetector().detect(text),
-    ]..sort((a, b) => a.start != b.start ? a.start - b.start : b.end - a.end);
-    final sortie = [...resolved];
+    ]);
+    if (!familles.contains(FamilleEtendue.organisations)) return temps;
+    // Après les dates et les heures : « SAS Valmorin Mars 2026 » garde sa date
+    // entière, le nom est rogné, l'année ne reste pas en clair (sonde #1595).
+    return _complete(text, temps, const OrganisationDetector().detect(text),
+        rogne: true);
+  }
+
+  /// Ajoute à [pris] (triées, sans chevauchement) les [candidats] qui tombent
+  /// sur des passages libres. Avec [rogne], un candidat en partie couvert
+  /// garde ses morceaux libres au lieu d'être abandonné en bloc.
+  static List<DetectedEntity> _complete(
+      String text, List<DetectedEntity> pris, List<DetectedEntity> candidats,
+      {bool rogne = false}) {
+    candidats
+        .sort((a, b) => a.start != b.start ? a.start - b.start : b.end - a.end);
+    final sortie = [...pris];
     var i = 0;
     var fin = 0;
     for (final c in candidats) {
-      while (i < resolved.length && resolved[i].end <= c.start) {
+      while (i < pris.length && pris[i].end <= c.start) {
         i++;
       }
-      final occupe = i < resolved.length && resolved[i].start < c.end;
-      if (occupe || c.start < fin) continue;
-      sortie.add(c);
-      fin = c.end;
+      final occupe = i < pris.length && pris[i].start < c.end;
+      if (!occupe && c.start >= fin) {
+        sortie.add(c);
+        fin = c.end;
+        continue;
+      }
+      if (!rogne) continue;
+      var debut = c.start > fin ? c.start : fin;
+      for (var j = i; debut < c.end; j++) {
+        final libre =
+            j < pris.length && pris[j].start < c.end ? pris[j].start : c.end;
+        if (libre > debut) {
+          final morceau = _bords.firstMatch(text.substring(debut, libre));
+          if (morceau != null) {
+            final a = debut + morceau.start, b = debut + morceau.end;
+            sortie.add(DetectedEntity(
+              type: c.type,
+              start: a,
+              end: b,
+              value: text.substring(a, b),
+              confidence: c.confidence,
+            ));
+            fin = b;
+          }
+        }
+        if (libre == c.end) break;
+        if (pris[j].end > debut) debut = pris[j].end;
+      }
     }
     return sortie..sort((a, b) => a.start - b.start);
   }
+
+  /// Du premier au dernier caractère qui porte du sens.
+  static final RegExp _bords =
+      RegExp(r'[\p{L}\p{N}](?:.*[\p{L}\p{N}])?', unicode: true, dotAll: true);
 
   /// Détecteurs ajoutés par les options (P2-143, P2-149). Construits à
   /// l'appel, pour qu'un catalogue ou des effectifs non chargés soient

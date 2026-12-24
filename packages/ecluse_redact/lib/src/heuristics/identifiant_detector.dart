@@ -86,10 +86,13 @@ final class IdentifiantDetector implements EntityDetector {
   static final RegExp _compte = RegExp(
     '(?<![A-Za-zÀ-ÿ0-9])(?:'
     '(login|nom$_h+(?:d[\'’]$_h*)?utilisateur)'
-    '|ID(?:\\.$_h*|$_h+|_)?$_qualite'
-    '|(?:customer|client|employee|user)(?:_|-|$_h)?ID'
+    // « ID client », « ID de l’employé », « IdCollaborateur » (P2-1050).
+    '|ID(?:\\.$_h*|$_h+|_|-)?$_article$_qualite'
+    // « client ID », « employee_id », « Employé(e)-ID ».
+    '|$_qualite(?:_|-|$_h)?ID'
     '|matricule(?:$_h+$_qualite)?'
-    '|identifiant(?:$_h+(?:$_qualite|interne|de$_h+connexion))?'
+    '|identifiant(?:(?:$_h+|_|-)$_article$_qualite|$_h+(?:interne|'
+    'de$_h+connexion))?'
     // « user » seul seulement devant un séparateur : « user story » est de la
     // prose, et `<user login="x">` doit rester lu par son attribut.
     '|user(?=["\']?$_h*[:=>\\u001F])'
@@ -103,8 +106,14 @@ final class IdentifiantDetector implements EntityDetector {
   );
 
   static const String _qualite =
-      '(?:client|salarié|salarie|utilisateur|employé|employe|agent|usager)'
-      '(?:\\(e\\)|e(?![A-Za-zÀ-ÿ]))?';
+      '(?:client|salarié|salarie|utilisateur|employé|employe|agent|usager|'
+      'collaborateur|collaboratrice|customer|employee|staff|worker|user)'
+      '(?:\\(e\\)|\\(trice\\)|e(?![A-Za-zÀ-ÿ]))?';
+
+  /// « de l’ », « du », « de la » entre « ID » et la qualité. « ID de
+  /// l’article » ou « de transaction » ne désignent personne : rien.
+  static const String _article =
+      '(?:(?:de$_h+(?:l[\'’]$_h*|la$_h+)|d[\'’]$_h*|du$_h+))?';
 
   /// Mots qui, derrière « login : », disent un état et non un identifiant.
   static const Set<String> _pasUnLogin = {

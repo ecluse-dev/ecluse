@@ -1577,6 +1577,99 @@ final class AdresseDetector implements EntityDetector {
     );
   }();
 
+  /// Code postal (chiffres, néerlandais, britannique) et sa ville.
+  static final String _codePostalEtVille =
+      '(?:,[ ]*|[ ]+)(?:\\d{4}[ ]?[A-Z]{2}|[A-Z]{1,2}\\d[A-Z\\d]?[ ]?\\d[A-Z]{2}'
+      // Quatre chiffres seuls sont souvent une année : la ville est exigée.
+      '|(?:[A-Z]{1,2}-)?\\d{5,6}|\\d{3}[ ]\\d{2}|\\d{4}(?=[ ]+\\p{Lu}))$_finDeMot'
+      '(?:[ ]+$_motEtranger){0,3}';
+
+  /// Mots qui ouvrent un complément derrière une adresse déjà masquée
+  /// (P2-1051). La capitale est exigée pour ceux qui sont aussi des mots
+  /// français (« suite 2 du signalement » reste lisible).
+  static const _motsDeFin = '(?:Apt|APT|apt|Appt|APPT|appt|Apartment|'
+      'APARTMENT|apartment|Suite|SUITE|Studio|STUDIO|Piso|PISO|Puerta|PUERTA|'
+      'Porte|PORTE|porte|Flat|FLAT|Unit|UNIT)';
+
+  static final String _numeroDeFin = '(?:[Nn]°[ ]*)?'
+      '\\d{1,5}(?:[A-Za-z]|[º°ª])?(?![\\p{L}\\p{N}])$_pasUneDate';
+
+  /// « , Studio 84C » : le mot et son numéro (groupe 1).
+  static final RegExp _complementDeFin = RegExp(
+    '(?:,[ ]*|[ ]+)($_motsDeFin$_finDeMot\\.?[ ]*$_numeroDeFin)',
+    unicode: true,
+  );
+
+  /// La lecture précédente a pris le mot (« Calle Mayor, Piso », « …, Apt ») :
+  /// son numéro (groupe 1) est resté derrière.
+  static final RegExp _numeroApresMot = RegExp(
+    '\\.?[ ]*($_numeroDeFin)',
+    unicode: true,
+  );
+
+  static final RegExp _finitParMotDeFin =
+      RegExp('(?<![\\p{L}\\p{M}])$_motsDeFin\$', unicode: true);
+
+  /// Derrière un complément : code postal et ville, ou ville seule derrière
+  /// une virgule et que rien en minuscules ne poursuit.
+  static final RegExp _villeDeFin = RegExp(
+    '(?:$_codePostalEtVille$_finDeMot'
+    '|,[ ]*$_motEtranger(?:[ ]+$_motEtranger){0,2}$_finDeMot(?![ ]+\\p{Ll}))',
+    unicode: true,
+  );
+
+  /// Numéro collé qui finit la voie (« 14, Ronda Verdi 7 ») : derrière lui,
+  /// seulement de la ponctuation ou la fin de la ligne.
+  static final RegExp _numeroDeVoieApres = RegExp(
+    '[ ]($_numeroDeFin)(?=[ \\t]*(?:[,;)\\r\\n]|\\.(?!\\d)|\$))',
+    unicode: true,
+  );
+
+  static final RegExp _lettreFinale = RegExp(r'\p{L}$', unicode: true);
+  static final RegExp _cinqChiffres = RegExp(r'\d{5}');
+
+  /// Ce qui finit une adresse déjà lue (P2-1051) : numéro de voie, compléments,
+  /// code postal, ville. Rend les empans à ajouter, chacun avant [limite] (le
+  /// début de l'entité suivante) et sans toucher une entité voisine.
+  static List<(int, int)> _finsApres(
+      String text, DetectedEntity e, int limite) {
+    final empans = <(int, int)>[];
+    var f = e.end;
+    bool ajoute(int debut, int fin) {
+      if (debut < f || fin > limite || _entiteVoisine(text, debut, fin)) {
+        return false;
+      }
+      empans.add((debut, fin));
+      f = fin;
+      return true;
+    }
+
+    var complement = false;
+    if (_finitParMotDeFin
+        .hasMatch(text.substring(e.end > 12 ? e.end - 12 : 0, e.end))) {
+      final m = _numeroApresMot.matchAsPrefix(text, f);
+      if (m != null) {
+        complement = ajoute(m.end - m.group(1)!.length, m.end);
+      }
+    } else if (_lettreFinale.hasMatch(e.value) &&
+        !_cinqChiffres.hasMatch(e.value)) {
+      final m = _numeroDeVoieApres.matchAsPrefix(text, f);
+      if (m != null) ajoute(m.end - m.group(1)!.length, m.end);
+    }
+    for (var i = 0; i < 3; i++) {
+      final m = _complementDeFin.matchAsPrefix(text, f);
+      if (m == null || !ajoute(m.end - m.group(1)!.length, m.end)) break;
+      complement = true;
+    }
+    if (complement) {
+      final m = _villeDeFin.matchAsPrefix(text, f);
+      if (m != null) {
+        ajoute(f + m.group(0)!.indexOf(RegExp(r'[^, ]')), m.end);
+      }
+    }
+    return empans;
+  }
+
   /// Ce qui prolonge une voie étrangère, sur la même ligne : complément, code
   /// postal (et sa ville), ville derrière une virgule.
   static final RegExp _suiteEtrangere = RegExp(
@@ -1584,11 +1677,8 @@ final class AdresseDetector implements EntityDetector {
     // Complément.
     '(?:,[ ]*|[ ]+)(?:(?:Apt|APT|Appt|Apartment|Suite|Unit|Floor|Flat|'
     'Appartement|App)$_finDeMot\\.?[ ]*(?:n°[ ]*)?\\d{1,5}[A-Za-z]?$_pasUneDate)'
-    // Code postal (chiffres, néerlandais, britannique) et ville.
-    '|(?:,[ ]*|[ ]+)(?:\\d{4}[ ]?[A-Z]{2}|[A-Z]{1,2}\\d[A-Z\\d]?[ ]?\\d[A-Z]{2}'
-    // Quatre chiffres seuls sont souvent une année : la ville est exigée.
-    '|(?:[A-Z]{1,2}-)?\\d{5,6}|\\d{3}[ ]\\d{2}|\\d{4}(?=[ ]+\\p{Lu}))$_finDeMot'
-    '(?:[ ]+$_motEtranger){0,3}'
+    // Code postal et ville.
+    '|$_codePostalEtVille'
     // Ville.
     '|,[ ]*$_motEtranger(?:[ ]+$_motEtranger){0,2}'
     ')$_finDeMot',
@@ -1656,8 +1746,23 @@ final class AdresseDetector implements EntityDetector {
       deja = _finEtrangere(text, m.end);
       ajoute(m.start, deja);
     }
-    final tous =
-        ajouts.isEmpty ? entites : _unies(text, [...entites, ...ajouts]);
+    var tous = ajouts.isEmpty ? entites : _unies(text, [...entites, ...ajouts]);
+    final fins = <DetectedEntity>[];
+    for (var i = 0; i < tous.length; i++) {
+      final limite = i + 1 < tous.length ? tous[i + 1].start : text.length;
+      for (final (debut, fin) in _finsApres(text, tous[i], limite)) {
+        fins.add(DetectedEntity(
+          type: EntityType.adresse,
+          start: debut,
+          end: fin,
+          value: text.substring(debut, fin),
+          confidence: 0.55,
+        ));
+      }
+    }
+    if (fins.isNotEmpty) {
+      tous = [...tous, ...fins]..sort((a, b) => a.start - b.start);
+    }
     final pays = <DetectedEntity>[];
     for (final e in tous) {
       final m = _paysDerriere.matchAsPrefix(text, e.end);

@@ -1059,7 +1059,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-989 | code | Texte en capitales : la civilité avale les mots qui suivent le nom (« MME X REFUSE L’AIDE ») : 22 mots sur 63 masqués à tort (décision 266) | P2-976 | fusionnée |
 | P2-990 | code | Mot voisin pris avec un prénom : « CONGÉS DE NOËL », « Toilette⇥Germaine », « Selon Didier » : 33 mots sur 63 masqués à tort (décision 266) | — | fusionnée |
 | P2-991 | code | Téléphone derrière deux nombres quelconques (« Chambre 03 72 06 39 98 41 27 ») : derniers chiffres en clair, 200 / 200 (décision 267) | P2-977 | fusionnée |
-| P2-992 | code | « À LA DEMANDE DE LORET ÉPOUSE MARC » : la préposition « DE » masquée avec le nom (décision 267) | P2-960 | à faire |
+| P2-992 | code | « À LA DEMANDE DE LORET ÉPOUSE MARC » : la préposition « DE » masquée avec le nom (décision 267) | P2-960 | fusionnée |
 | P2-993 | mesure | Corpus de pièges écrit à l’aveugle pour deux règles simulées : patronyme après une préposition, prénom seul hors début de phrase (décision 268) | P2-988 | fusionnée |
 | P2-994 | doc | Écrire dans `LIMITES.md` les trois limites relevées par P2-988 (décision 268) | P2-988 | fusionnée |
 | P2-995 | mesure | Sur-masquage : second corpus, des documents entiers, pour que l’indicateur suivi par le mainteneur bouge vraiment (décision 268) | P2-988 | fusionnée |
@@ -1091,7 +1091,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1022 | code | « J. Nom » répété dans une colonne de planning ou une liste (décision 272) | P2-1010 | reportée (décision 273) |
 | P2-1023 | code | Masquage étendu en option, 1 : socle, dates et heures (décision 273) | P2-1019 | fusionnée |
 | P2-1024 | code | Masquage étendu en option, 2 : communes et pays (décision 273) | P2-1023 | fusionnée |
-| P2-1025 | code | Masquage étendu en option, 3 : organisations (décision 273) | P2-1023 | à faire |
+| P2-1025 | code | Masquage étendu en option, 3 : organisations (décision 273) | P2-1023 | fusionnée |
 | P2-1026 | mesure | « J. Nom » en liste : règle gardée par un en-tête de personnes, ou par le lexique de mots courants (décision 273) | P2-1010 | fusionnée |
 | P2-1027 | code | Prénom inconnu suivi d’une initiale, ou nom derrière « représenté(e) par » (« Je soussigné, Charlie T. Ward ») (décision 273) | P2-999 | fusionnée |
 | P2-1028 | code | Capitales : « À. » suivi d’un mot fait prendre ce mot pour un nom, repris dans tout le texte (décision 273) | P2-998 | fusionnée |
@@ -1107,20 +1107,24 @@ tâches copiées ici sont prises par l'agent.
 | P2-1038 | mesure | Les 28 mots encore masqués à tort, et les mots de noms encore en clair : par quelle règle, et quoi faire (décision 277) | P2-989 | fusionnée |
 | P2-1039 | code | Capitales : « MME X DEMANDE LE KINÉ », « DR SOLANGE PERD LE FIL » : verbe encore pris avec le nom (décision 277) | P2-1038 | fusionnée |
 | P2-1040 | code | Nom à initiale centrale : « Vu Margit G. Åkesson lundi » en clair (décision 278) | P2-960 | à faire |
-| P2-1041 | code | Nom inconnu derrière un rôle : « Partie emprunteuse : », « Émetteur : », « Titulaire de la police : », « Nous, X, déclarons », « notre client, X, dont » (décision 278) | P2-1040 | à faire |
+| P2-1041 | code | Nom inconnu derrière un rôle : « Partie emprunteuse : », « Émetteur : », « Titulaire de la police : », « Nous, X, déclarons », « notre client, X, dont » (décision 278) | P2-1040 | fusionnée |
 | P2-1042 | code | Mot élidé ou « comme » pris avec un prénom seul : « Nora s’est blessée. Elle s’est endormie. » → « [NOM_1] blessée. Elle [NOM_1.2] endormie. » (décision 278) | P2-1009 | fusionnée |
 | P2-1043 | code | Mot de métier, verbe ou préposition pris DEVANT le nom (décision 278) | P2-1039 | fusionnée |
 | P2-1044 | code | Courriel accentué, derniers restes : mot ordinaire appris devant « Nom-andré@ », adresses collées dont l’accent est loin du « @ » (décision 278) | P2-1034 | fusionnée |
 | P2-1045 | code | Colonnes « Nom_Abonné », « Prénom_Abonné », « nom_client » d’un tableau : le patronyme part en clair (décision 278) | P2-992 | à faire |
-| P2-1046 | code | Masquage étendu, communes et pays : mots courants pris pour des lieux (« Passer à Table », « AIDE A LA MARCHE ») (décision 280) | P2-1024 | à faire |
+| P2-1046 | code | Masquage étendu, communes et pays : mots courants pris pour des lieux (« Passer à Table », « AIDE A LA MARCHE ») (décision 280) | P2-1024 | fusionnée |
 | P2-1047 | code | Capitales : « NORA S’EST BLESSÉE. ELLE S’EST ENDORMIE. » masque encore « S’EST » (décision 280) | P2-1042 | à faire |
 | P2-1048 | code | Dossier : « Kaïs VAN NOM » appris en deux morceaux, la mention suivante part en clair (33 / 200) (décision 280) | P2-960 | à faire |
 | P2-1049 | code | Code de sécurité d’une carte et code PIN derrière leur libellé (« CVV : 993 », « code de sécurité de la carte : 764 », « accountPin ») (décision 281) | P2-1014 | à faire |
-| P2-1050 | code | Identifiant de salarié derrière son libellé : « ID de l’employé : Ra-2757 », « employee_id : EMP632471 », « Employé(e)-ID » (décision 281) | P2-1013 | à faire |
-| P2-1051 | code | Fin d’adresse encore en clair : « …, Apt. 48 », « Piso 9 », « Studio 84C », « Puerta 5 », et la ville derrière (décision 281) | P2-1016 | à faire |
+| P2-1050 | code | Identifiant de salarié derrière son libellé : « ID de l’employé : Ra-2757 », « employee_id : EMP632471 », « Employé(e)-ID » (décision 281) | P2-1013 | fusionnée |
+| P2-1051 | code | Fin d’adresse encore en clair : « …, Apt. 48 », « Piso 9 », « Studio 84C », « Puerta 5 », et la ville derrière (décision 281) | P2-1016 | fusionnée |
 | P2-1052 | code | Téléphone derrière « Téléphone : » à longueur inhabituelle : « 016352683 », « (05636) 12047 », « +33 123 456 789 » (décision 281) | P2-1005 | à faire |
 | P2-1053 | mesure | Troisième corpus de travail à l’aveugle : les 655 et les 630 textes ont tous deux servi à régler des règles (décision 281) | P2-1043 | à faire |
 | P2-1054 | code | Capitales : second nom en clair derrière « NÉE », « ÉPOUSE », « SON FILS », « SA SŒUR » : « MME VERDELLET ODILE NÉE LE GOFF » (décision 281) | P2-1039 | à faire |
+| P2-1055 | mesure | Masquage étendu, toutes familles allumées ensemble : ce que perd et gagne un texte de travail (décision 282) | P2-1025, P2-1046 | à faire |
+| P2-1056 | code | IBAN suivi d’un mot : la première lettre du nom est avalée (« … 7890 18 Maillard » → « [IBAN_1]aillard ») (décision 282) | P2-1015 | à faire |
+| P2-1057 | code | Nom d’un seul mot derrière un rôle : « Titulaire : Quorvaux », « Émetteur : Ostrom » (décision 282) | P2-1041 | à faire |
+| P2-1058 | code | « ID patient », « ID résident », « ID du bénéficiaire », « l’ID client est X12345 » en clair (décision 283) | P2-1050 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6663,3 +6667,31 @@ Agent B. Fichiers prévus : un générateur `bench/generate_corpus_travail_neuf_
 ### P2-1054 (décision 281)
 
 Agent B, EN PREMIER. Fuite ancienne, vue par le pilote et la sonde de #1597. En capitales, « MME VERDELLET ODILE NÉE LE GOFF », « … ÉPOUSE LE GOFF », « DEMANDE SON FILS QUORVAUX », « APPELLE SA SŒUR ZAVRILLEC » laissent le second nom en clair. **Fini quand** : « NÉE », « NÉ », « ÉPOUSE », « VEUVE », « SON FILS », « SA FILLE », « SA SŒUR », « SON FRÈRE », « SON MARI », « SA FEMME » × 200 noms, dont 100 à particule ou à élision, 5 % en clair au plus ; 200 témoins sans second nom (« NÉE LE 12 MARS », « SON FILS PASSE »), 5 % au plus. L’indicateur est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1055 (décision 282)
+
+Agent F. Rapport dans `agent/specs/P2-1055.md`, rien n’est corrigé. Sur les corpus de travail (655, 630 et, s’il est fusionné, P2-1053) et sur `bench/generate_corpus_documents.py` : mots masqués à tort par famille et ensemble, rappel, temps, lisibilité de dix phrases avant et après. **Fini quand** : un tableau par famille, une recommandation « à montrer dans la démo » ou « non » pour chacune, et au plus trois fiches proposées.
+
+### P2-1056 (décision 282)
+
+Agent D. Sonde de #1604, déjà sur `main`. Fichiers prévus : `iban_detector.dart`, son test. L’empan s’arrête à la longueur du pays, jamais dans un mot. Un IBAN dont la clé porte sur une lettre légitime reste entier. **Fini quand** : 200 IBAN français et 200 étrangers suivis d’un nom ou d’un mot, 0 lettre du mot prise, 0 chiffre d’IBAN en clair. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1057 (décision 282)
+
+Agent A. Reste dit dans #1605. Un seul mot à majuscule, seul jusqu’à la fin de la ligne, derrière un rôle de PERSONNE (titulaire, assuré, locataire, salarié, patient, emprunteur) ; jamais derrière « Émetteur », « Vendeur », « Fournisseur », où c’est souvent une société. Un mot du lexique courant ou une commune n’est pas pris. **Fini quand** : ces rôles × 50 noms, 5 % en clair au plus ; 200 témoins, 5 % au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1015, reprise (décision 282)
+
+Agent D, sur la branche de #1604, `main` intégrée ; #1606 (doublon) est fermée. Sonde de #1604 : (1) un numéro suivi de « € », « EUR », « USD », « euros », d'une virgule et de décimales, d'une année ou de « users » est un montant ou un compte de choses, pas un numéro de compte ; (2) mois et devises ont une frontière de mot : les quatre derniers chiffres ne restent plus en clair devant « Maillard », « Novak » ou « Eurin » ; (3) « Numéro de compte client : », « N° de compte courant : », guillemets et retour à la ligne après le libellé. Le signalement « à vérifier » de #1606 peut être repris dans `identifiant_cle_invalide_detector.dart`, autorisé pour cette tâche. Un numéro de plan comptable (six chiffres derrière « numéro de compte ») reste masqué : accepté. **Fini quand** : les cas de la sonde, 0 chiffre en clair ; familles de témoins à 10 % au plus, plan comptable à part.
+
+### P2-1040, reprise (décision 282)
+
+Agent A, sur la branche de #1607, `main` intégrée. Tu as eu raison de bloquer. `ecluse.dart` est autorisé pour cette tâche : un patronyme lu par `main` (« R. Allard » à 0,9) reste appris par le dossier même si une entité plus longue le recouvre. Réunion des apprentissages, jamais remplacement. **Fini quand** : `compare_aleatoire.sh --dossiers`, 0 caractère démasqué sur 25 000 ; le reste de la fiche tenu ; « même si aucun n'est dans une liste » est assoupli : un indice (prénom connu, lettre étrangère, mot qui annonce une personne) est accepté.
+
+### P2-1058 (décision 283)
+
+Agent C, EN PREMIER. Restes dits dans #1612, les plus utiles en contexte de soin. Fichiers prévus : `identifiant_detector.dart`, son test, `LIMITES.md`. Mots de soin et du médico-social ajoutés à la règle de P2-1050 : patient, résident, bénéficiaire, usager, assuré, adhérent, personne accompagnée, séjour, dossier patient ; mêmes écritures (`patient_id`, « ID-résident », casse mixte). « est », « : », « n° » admis entre le libellé et la valeur. La valeur contient un chiffre. **Fini quand** : ces libellés × 50 valeurs, 0 en clair ; « ID du séjour » suivi d'une date, d'une heure ou d'un nom garde le type de la donnée ; 200 témoins, 5 % au plus ; l’indicateur est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1005, troisième reprise (décision 283)
+
+Agent C, sur la branche de #1575, `main` intégrée. Ne règle plus la frontière chiffre par chiffre : prends la solution de P2-1025 (#1595). Quand les dates et heures étendues sont allumées, elles passent d'abord ; un téléphone étranger qui les chevauche est rogné à leur bord, jamais l'inverse. `ecluse.dart` est autorisé pour cela. Option éteinte, rien ne change. **Fini quand** : tous les cas des deux sondes de #1575, 0 caractère de date ou d'heure démasqué contre `main`, 0 chiffre de téléphone en clair hors du chevauchement ; familles de témoins à 10 % au plus, ou dites.
