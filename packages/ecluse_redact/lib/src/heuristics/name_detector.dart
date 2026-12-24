@@ -1989,7 +1989,92 @@ final class NameDetector implements EntityDetector {
   /// où la première lecture ne lit rien.
   @override
   List<DetectedEntity> detect(String text) =>
-      _rogneSuiteDeCivilite(text, _detectAvecOe(text));
+      _retireMotsElides(text, _rogneSuiteDeCivilite(text, _detectAvecOe(text)));
+
+  /// Mots qui, derrière un mot élidé repris avec eux, ne nomment personne.
+  static const Set<String> _ordinairesApresElide = {
+    'rien', 'tot', 'tard', 'vu', 'venu', 'venue', 'pas', 'bien', 'toujours', //
+    'plus', 'tres', 'au',
+  };
+
+  static final RegExp _motDEntite = RegExp(r'[^ \t\n\r\u00A0\u202F]+');
+
+  /// « S’EST », « N’A », « J’AI » : derrière eux, un mot en « -é » qui n'est
+  /// pas un prénom connu est un participe (« S’ÉTAIT LEVÉ »).
+  static final RegExp _finitParUnAuxiliaire = RegExp(
+      '[\'’](?:a|ai|as|est|était|avait|avaient|aura|auront|aurait|ont)\$',
+      caseSensitive: false,
+      unicode: true);
+
+  static final RegExp _finEnE = RegExp(r'é(?:e?s?)[.,;:!?]*$');
+
+  static bool _ordinaireApresElide(String elide, String mot) {
+    final bas = mot.toLowerCase();
+    if (_finitParUnAuxiliaire.hasMatch(elide) &&
+        _finEnE.hasMatch(bas) &&
+        !_looksLikeKnownFirstName(mot)) {
+      return true;
+    }
+    return _ordinairesApresElide.contains(_foldAccents(bas)) ||
+        estVerbeConjugue(bas) ||
+        PrenomInseeDetector.formesEnE.contains(bas) ||
+        PrenomInseeDetector.motsEnE
+            .contains(bas.replaceFirst(RegExp(r'(?<=é)e?s?$'), ''));
+  }
+
+  /// P2-1047 : « NORA S’EST » était lu comme un prénom et son patronyme, et
+  /// « S’EST » repris partout. Le mot élidé sort des entités, avec le mot
+  /// ordinaire repris derrière lui (« S’EST ENDORMIE »). Tout autre mot de
+  /// l'entité reste masqué. Une civilité en tête arrête la règle : derrière
+  /// elle, le mot peut être le nom.
+  static List<DetectedEntity> _retireMotsElides(
+      String text, List<DetectedEntity> lus) {
+    final sortie = <DetectedEntity>[];
+    for (final e in lus) {
+      if (e.type != EntityType.nom ||
+          !(e.value.contains('\'') || e.value.contains('’')) ||
+          _civility.matchAsPrefix(text, e.start) != null) {
+        sortie.add(e);
+        continue;
+      }
+      final restes = <({int debut, int fin})>[];
+      String? elide;
+      var retire = false;
+      int? debut;
+      var fin = e.start;
+      for (final m in _motDEntite.allMatches(e.value)) {
+        final mot = m.group(0)!;
+        final estElide = NomMinusculesDetector.estMotElide(mot);
+        if (estElide || (elide != null && _ordinaireApresElide(elide, mot))) {
+          elide = estElide ? mot : null;
+          retire = true;
+          if (debut != null) restes.add((debut: debut, fin: fin));
+          debut = null;
+        } else {
+          elide = null;
+          debut ??= e.start + m.start;
+          fin = e.start + m.end;
+        }
+      }
+      if (!retire) {
+        sortie.add(e);
+        continue;
+      }
+      if (debut != null) restes.add((debut: debut, fin: fin));
+      for (final r in restes) {
+        sortie.add(DetectedEntity(
+          type: e.type,
+          start: r.debut,
+          end: r.fin,
+          value: text.substring(r.debut, r.fin),
+          confidence: e.confidence,
+          tier: e.tier,
+          provenance: e.provenance,
+        ));
+      }
+    }
+    return sortie;
+  }
 
   List<DetectedEntity> _detectAvecOe(String text) {
     final lus = _detectSansOe(text);
