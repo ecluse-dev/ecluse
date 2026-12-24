@@ -5251,6 +5251,16 @@ final class NameDetector implements EntityDetector {
     return _uniteAt.matchAsPrefix(text, ecart.end) != null;
   }
 
+  /// [value] sans sa civilité ni son titre de tête (P2-960).
+  static String sansCivilite(String value) {
+    final words = value.trim().split(RegExp(r'\s+'));
+    return words.length > 1 &&
+            (estCiviliteDeGenre(words.first) ||
+                _titresProfessionnels.contains(words.first))
+        ? value.trim().substring(words.first.length).trim()
+        : value.trim();
+  }
+
   /// Patronyme (casse d'origine) qu'une entité `nom` déjà détectée établit
   /// sans ambiguïté, ou `null` (P2-14). Sert à amorcer les documents suivants
   /// d'un dossier. [value] peut commencer par une civilité de genre

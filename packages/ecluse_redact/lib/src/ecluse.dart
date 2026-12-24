@@ -431,6 +431,40 @@ abstract final class Ecluse {
     ReferenceDate? dateDeReference,
     _BudgetDictes? budget,
   ]) async {
+    final entites = await _detecterAvantMentions(text, etat, detectors,
+        supplementaires, formesVerbales, dateDeReference, budget);
+    if (detectors != null ||
+        !supplementaires.any(
+            (d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')) {
+      return entites;
+    }
+    // P2-960 : les autres mentions d'un nom lu avec sa liaison. En tout
+    // dernier, après toutes les réunions de lectures : posées avant, elles
+    // laissaient seul le point d'un empan « . Le Goff », qui était alors
+    // écarté.
+    final (vue, positions) = _vueDeDetection(text);
+    final noms = {
+      for (final e in entites)
+        if (e.type == EntityType.nom)
+          for (var i = e.start; i < e.end; i++) i,
+    };
+    return _avecEtablissementsAjoutes(
+        text,
+        entites,
+        _lecteurDePaires.mentionsALiaison(
+            vue, (i) => noms.contains(positions == null ? i : positions[i])),
+        (e) => _auTexte(e, text, positions));
+  }
+
+  static Future<List<DetectedEntity>> _detecterAvantMentions(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
     // P2-1034 : la partie locale accentuée (P2-1002) recouvre des noms que la
     // lecture précédente lisait (« Mme Dupré.martin@… »). Seconde lecture
     // complète avec l'ancien motif : ce qu'elle masque en plus est ajouté, et
@@ -580,6 +614,34 @@ abstract final class Ecluse {
     // lue, seconde lecture complète sans elles, puis union : tout caractère
     // masqué sans la règle reste masqué.
     final temoin = TemoinPersonnes();
+    Future<List<DetectedEntity>> avecColonnes() => _detecterColonnes(text, etat,
+        detectors, supplementaires, formesVerbales, dateDeReference, budget,
+        temoin: temoin);
+    // P2-960 (reprise, décision 278) : un patronyme appris derrière une
+    // liaison (« Tymea LE MALVAUX ») COMPLÈTE la lecture de la pièce, il ne la
+    // remplace jamais. Amorcé seul, il faisait lire « Malvaux » dans « Solène
+    // J. Malvaux » et le prénom repartait en clair. D'où deux lectures : sans
+    // ces noms (entités intactes), puis avec, qui n'ajoute que des caractères.
+    final sans = await avecColonnes();
+    final minuscules = text.toLowerCase();
+    if (!etat.patronymes.any((p) =>
+        p.startsWith(_marqueLiaison) && minuscules.contains(p.substring(1)))) {
+      return sans;
+    }
+    final avec = await runZoned(avecColonnes, zoneValues: {_cleLiaisons: true});
+    return _avecEtablissementsAjoutes(text, sans, avec, (e) => e);
+  }
+
+  static Future<List<DetectedEntity>> _detecterColonnes(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors,
+    List<Detector> supplementaires,
+    Set<String> formesVerbales,
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget, {
+    required TemoinPersonnes temoin,
+  }) async {
     final tete = await avecTemoinPersonnes(
         temoin,
         () => _detecterUneFois(text, etat, detectors, supplementaires,
@@ -892,7 +954,12 @@ abstract final class Ecluse {
     // (voir `_marqueMetier`).
     final patronymes = {
       for (final p in _appris(etat.patronymes))
-        if (!p.startsWith(_marqueMetier)) p,
+        if (p.startsWith(_marqueLiaison))
+          // P2-960 : seulement dans la seconde lecture, additive.
+          ...[
+          if (Zone.current[_cleLiaisons] == true) p.substring(1)
+        ] else if (!p.startsWith(_marqueMetier))
+          p,
     };
     // P2-845 : un nom sous un en-tête « Nom » établit son patronyme pour les
     // mentions seules qui suivent (les mots courants n'en établissent pas).
@@ -1370,7 +1437,18 @@ abstract final class Ecluse {
               ? NomMinusculesDetector.patronymeEtabli(valeur, entity.confidence)
               : null) ??
           NameDetector.patronymeEtabli(valeur, entity.confidence);
-      if (patronyme != null) etat.patronymes.add(patronyme.toLowerCase());
+      if (patronyme != null) {
+        etat.patronymes.add(patronyme.toLowerCase());
+      } else if (entity.confidence == 0.6 || entity.confidence == 0.9) {
+        // P2-960 : « Tymea LE MALVAUX », « Tymea de MALVAUX » n'établissaient
+        // rien, et « Vu Malvaux lundi. » partait en clair dans la pièce
+        // suivante. Marqué à part : voir [_detecterAvecColonnes].
+        final lie = PrenomInseeDetector.patronymeALiaison(
+            NameDetector.sansCivilite(valeur));
+        if (lie != null) {
+          etat.patronymes.add('$_marqueLiaison${lie.toLowerCase()}');
+        }
+      }
     }
     // P2-985 : un nom lu derrière un métier seul est établi lui aussi, s'il est
     // bien masqué ici (l'aperçu a pu le refuser).
@@ -1891,6 +1969,11 @@ abstract final class Ecluse {
 /// n'est repris que tel quel, avec sa capitale. Aucun mot d'un texte ne
 /// commence par ce caractère de contrôle.
 const _marqueMetier = '\u0001';
+
+/// Tête d'un patronyme d'état lu derrière une liaison (P2-960) : il n'amorce
+/// les détecteurs que dans une seconde lecture, unie à la première.
+const _marqueLiaison = '\u0002';
+const _cleLiaisons = #ecluseLiaisons;
 
 /// Un mot de cellule qui est un mot courant et non un nom (P2-845) : la liste
 /// fermée de `nomsCommunsSujet`, dont aucun mot n'est un patronyme INSEE.
