@@ -5,7 +5,7 @@ import 'package:ecluse_audit/ecluse_audit.dart'
     show AuditChain, FormesAudit, JournalAudit;
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart'
-    show EcluseReference, RareDiseaseCatalog, normName;
+    show EcluseReference, FirstNameFrequencies, RareDiseaseCatalog, normName;
 import 'package:ecluse_reid/ecluse_reid.dart' show BirthDate, ReferenceDate;
 
 import 'heuristics/adresse_detector.dart';
@@ -484,13 +484,12 @@ abstract final class Ecluse {
     if (i < 0) return false;
     for (final avant in mots.take(i)) {
       final a = _sansAccentPourUsage(avant.toLowerCase().replaceAll('.', ''));
-      if (_civilitesDUsage.contains(a) || frenchFirstNames.contains(a)) {
+      if (_civilitesDUsage.contains(a) || _estPrenomVoisin(a)) {
         return false;
       }
     }
     if (i + 1 < mots.length &&
-        frenchFirstNames.contains(
-            _sansAccentPourUsage(mots[i + 1].toLowerCase().split('-').first))) {
+        _estPrenomVoisin(mots[i + 1].split(RegExp('[-.]')).first)) {
       return false;
     }
     return _civilitesDUsage.contains(sansAccent) ||
@@ -499,6 +498,13 @@ abstract final class Ecluse {
         _motsDUsageDevantAdresse.contains(sansAccent) ||
         _communesDUnMot.contains(normName(mot).replaceAll('-', ' '));
   }
+
+  /// Prénom du fichier INSEE intégré : « Dole Zélie-andré@… ».
+  static bool _estPrenomVoisin(String mot) =>
+      mot.length > 1 && _prenomsInsee.effectif(mot) > 0;
+
+  static final FirstNameFrequencies _prenomsInsee =
+      FirstNameFrequencies.integre();
 
   static String _sansAccentPourUsage(String mot) => mot
       .replaceAll(RegExp(r'\p{M}', unicode: true), '')
