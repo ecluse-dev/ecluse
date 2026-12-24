@@ -176,7 +176,9 @@ final class SecretDetector implements Detector {
   static final RegExp _labelPattern = RegExp(
     '(?<![\\p{L}\\p{N}])(?:mot$_blank+de$_blank+passe|mdp|password|pwd'
     '|passphrase|code$_blank+pin|code$_blank+wi-?fi|cl[ée]$_blank+wi-?fi'
-    '|digicode|code$_blank+d[\'’]acc[èe]s|cvv|pin)(?![\\p{L}\\p{N}])',
+    '|digicode|code$_blank+d[\'’]acc[èe]s|cvv|pin'
+    // P2-1079.
+    '|cl[ée]$_blank+de$_blank+chiffrement)(?![\\p{L}\\p{N}])',
     caseSensitive: false,
     unicode: true,
   );
@@ -189,6 +191,8 @@ final class SecretDetector implements Detector {
     '(?:$_blank*\\([^()\\r\\n]{1,30}\\)'
     '|$_blank+(?:wi-?fi|windows|session|compte|admin|administrateur'
     '|provisoire|temporaire|initial|actuel|nouveau|est$_blank+le$_blank+suivant'
+    // P2-1079 : « de connexion », « est la suivante ».
+    '|de$_blank+connexion|est$_blank+la$_blank+suivante|utilisée?'
     '|(?:du|des|de$_blank+la|au|à$_blank+la)$_blank+[\\p{L}\\p{N}_-]+'
     '|(?:de$_blank+l|à$_blank+l|d)[\'’][\\p{L}\\p{N}_-]+)){0,3}'
     '$_blank*(?:est$_blank*)?(?::|=>?)$_blank*',
@@ -518,8 +522,10 @@ final class SecretDetector implements Detector {
   /// valeur est assez longue et mêlée pour se passer de ponctuation.
   static final RegExp _keySeparator = RegExp(
     '["\'\\]\x60*]{0,3}'
+    // P2-1079 : le guillemet fermant d'un libellé cité (« « API Key » »).
+    '(?:$_blank*»)?'
     '(?:$_blank+(?:secr[eè]te?|priv[ée]e?|session|compte|provisoire|temporaire'
-    '|actuel|nouveau|access|refresh|bearer'
+    '|actuel|nouveau|access|refresh|bearer|utilisée?|désigne'
     '|(?:du|des|de$_blank+la|au|à$_blank+la|de)$_blank+[\\p{L}\\p{N}_-]+'
     '|(?:de$_blank+l|à$_blank+l|d)[\'’][\\p{L}\\p{N}_-]+)){0,3}'
     '(?:$_blank*(?:est$_blank*)?(?::=|=>|[:=>])|$_blank+est(?=$_blank)'
