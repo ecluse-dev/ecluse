@@ -927,12 +927,27 @@ final class NameDetector implements EntityDetector {
   static String _cleCompose(String nom) =>
       nom.toLowerCase().replaceAll('’', "'").replaceAll(RegExp(r'\s+'), ' ');
 
+  /// P2-1073 : un mot entier en capitales initiale, candidat à la mention d'un
+  /// nom simple appris ailleurs.
+  static final RegExp _motCandidat = RegExp(
+    '(?<![\\wÀ-ÿŒœ\'’-])[A-ZÀ-ÖØ-ÞŒ][A-Za-zÀ-ÖØ-öø-ÿŒœ]+'
+    '(?:-[A-ZÀ-ÖØ-ÞŒ][A-Za-zÀ-ÖØ-öø-ÿŒœ]+){0,3}'
+    '(?![\\wÀ-ÿŒœ\'’-])',
+  );
+
+  /// P2-1073 : un seul mot, tout en capitales, qui peut être un second nom.
+  static final RegExp _nomSimpleCapitales =
+      RegExp(r'^[A-ZÀ-ÖØ-ÞŒ]{2,}(?:-[A-ZÀ-ÖØ-ÞŒ]{2,}){0,3}$');
+
+  static bool _estNomSimpleAppris(String nom) =>
+      _nomSimpleCapitales.hasMatch(nom) && _estSecondNomEnCapitales(nom);
+
   /// Marque d'une clé d'état qui ne sert qu'à [_ajouteNomsComposes] : elle
   /// n'égale aucun mot, les lectures ordinaires l'ignorent.
   static const String _marqueCompose = '\u0002';
 
-  /// P2-1063 : les noms composés et leurs autres mentions, ajoutés APRÈS toute
-  /// la lecture. Aucune entité de [base] n'est retirée, élargie ni fusionnée :
+  /// P2-1063 : les noms composés et leurs autres mentions, et ceux des seconds
+  /// noms simples en capitales (P2-1073), ajoutés APRÈS toute la lecture. Aucune entité de [base] n'est retirée, élargie ni fusionnée :
   /// un dossier en apprend les mêmes noms. Seuls les caractères restés en clair
   /// d'une mention sont ajoutés, à confiance 0,5 (elle n'établit rien).
   List<DetectedEntity> _ajouteNomsComposes(
@@ -952,7 +967,41 @@ final class NameDetector implements EntityDetector {
             // En prose, « de la Plaine » n'est pas un nom en capitales.
             if (compose[0] == compose[0].toUpperCase()) _cleCompose(compose),
     };
+    // P2-1073 : les noms simples établis, par le dossier ou par ce texte. En
+    // minuscules.
+    final simples = <String>{
+      for (final nom in knownSurnames)
+        if (nom.startsWith(_marqueCompose) &&
+            _estNomSimpleAppris(nom.substring(1).toUpperCase()))
+          nom.substring(1).toLowerCase(),
+    };
     Set<int>? apresUnNom;
+    // P2-1073 : le second nom simple que la lecture a masqué, avec la même
+    // preuve qu'elle (suite de nom, ou nom lu devant « NÉE »). Calculé une fois.
+    List<DetectedEntity>? tries;
+    var courant = 0;
+    var finLue = 0;
+    for (final m in _secondNomCapitales.allMatches(text)) {
+      final name = m.group(3)!;
+      if (name != m.group(4) || !_estSecondNomEnCapitales(name)) continue;
+      if (m.group(1) == null) {
+        if (!_suiteDeNom(text, m.end)) continue;
+      } else if (m.group(2) == null &&
+          !(apresUnNom ??= _positionsApresUnNom(text, base))
+              .contains(m.start)) {
+        continue;
+      }
+      // Les correspondances vont croissant : un seul parcours des entités.
+      tries ??= [
+        for (final e in base)
+          if (e.type == EntityType.nom) e
+      ]..sort((a, b) => a.start - b.start);
+      final start = m.end - name.length;
+      while (courant < tries.length && tries[courant].start <= start) {
+        finLue = max(finLue, tries[courant++].end);
+      }
+      if (finLue >= m.end) simples.add(name.toLowerCase());
+    }
     for (final m in _secondNomEnMN.allMatches(text)) {
       final name = m.group(3)!;
       final start = m.end - name.length;
@@ -976,21 +1025,26 @@ final class NameDetector implements EntityDetector {
       ));
       connus.add(_cleCompose(name));
     }
-    if (connus.isEmpty) return base;
+    if (connus.isEmpty && simples.isEmpty) return base;
     results.sort((a, b) => a.start - b.start);
+    final mentions = <({int debut, int fin})>[
+      if (connus.isNotEmpty)
+        for (final m in _mentionComposee.allMatches(text))
+          if (m.group(2)![0] == m.group(2)![0].toUpperCase() &&
+              connus.contains(_cleCompose(m.group(1)!)))
+            (debut: m.start, fin: m.start + m.group(1)!.length),
+      if (simples.isNotEmpty)
+        for (final m in _motCandidat.allMatches(text))
+          if (simples.contains(m.group(0)!.toLowerCase()))
+            (debut: m.start, fin: m.end),
+    ]..sort((a, b) => a.debut - b.debut);
     final ajouts = <DetectedEntity>[];
     var i = 0;
     // Fin de la couverture des entités qui commencent avant la position lue.
     var couvert = 0;
-    for (final m in _mentionComposee.allMatches(text)) {
-      final mention = m.group(1)!;
-      final mot = m.group(2)!;
-      if (mot[0] != mot[0].toUpperCase() ||
-          !connus.contains(_cleCompose(mention))) {
-        continue;
-      }
-      final fin = m.start + mention.length;
-      var debut = m.start;
+    for (final mention in mentions) {
+      final fin = mention.fin;
+      var debut = mention.debut;
       while (i < results.length && results[i].start <= debut) {
         couvert = max(couvert, results[i++].end);
       }
@@ -6373,34 +6427,16 @@ final class NameDetector implements EntityDetector {
     if (debuts == null ||
         finsMax == null ||
         !identical(_empansVoisinsTexte, text)) {
-      final empans = <(int, int)>[];
-      Interrupteurs.filetEnCours = true;
-      try {
-        for (final d in _voisinsDuSigle) {
-          for (final e in d.detect(text)) {
-            empans.add((e.start, e.end));
-          }
-        }
-      } finally {
-        Interrupteurs.filetEnCours = false;
-      }
-      // Coût linéaire en nombre d'occurrences (P2-452) : relire la liste
-      // entière à chaque appel coûtait un temps quadratique (« Mme Claire MAS »
-      // répété : 1 s à 256 Kio, 9 s à 512 Kio). Triée par début, avec la plus
-      // grande fin des empans qui précèdent : « un empan touche [debut, fin) »
-      // devient une recherche dichotomique et une comparaison.
-      empans.sort((a, b) => a.$1 - b.$1);
-      debuts = List<int>.filled(empans.length, 0);
-      finsMax = List<int>.filled(empans.length, 0);
-      var maxFin = -1;
-      for (var i = 0; i < empans.length; i++) {
-        debuts[i] = empans[i].$1;
-        if (empans[i].$2 > maxFin) maxFin = empans[i].$2;
-        finsMax[i] = maxFin;
-      }
+      final lus = memoire<(List<int>, List<int>)>(
+          'sigle', text, () => _lisEmpansVoisinsDuSigle(text),
+          empreinte: (r) => '${r.$1} ${r.$2}', repere: (r) => r.$1);
+      debuts = lus.$1;
+      finsMax = lus.$2;
       _debutsVoisins = debuts;
       _finsMaxVoisins = finsMax;
       _empansVoisinsTexte = text;
+    } else {
+      depend(debuts);
     }
     // Nombre d'empans qui commencent avant `fin` : parmi eux, un seul qui finit
     // après `debut` suffit, donc la plus grande fin du préfixe.
@@ -6415,6 +6451,37 @@ final class NameDetector implements EntityDetector {
       }
     }
     return bas > 0 && finsMax[bas - 1] > debut;
+  }
+
+  /// Débuts triés des empans que les voisins du sigle lisent dans [text], et
+  /// plus grande fin jusqu'à chaque rang.
+  static (List<int>, List<int>) _lisEmpansVoisinsDuSigle(String text) {
+    final empans = <(int, int)>[];
+    Interrupteurs.filetEnCours = true;
+    try {
+      for (final d in _voisinsDuSigle) {
+        for (final e in d.detect(text)) {
+          empans.add((e.start, e.end));
+        }
+      }
+    } finally {
+      Interrupteurs.filetEnCours = false;
+    }
+    // Coût linéaire en nombre d'occurrences (P2-452) : relire la liste
+    // entière à chaque appel coûtait un temps quadratique (« Mme Claire MAS »
+    // répété : 1 s à 256 Kio, 9 s à 512 Kio). Triée par début, avec la plus
+    // grande fin des empans qui précèdent : « un empan touche [debut, fin) »
+    // devient une recherche dichotomique et une comparaison.
+    empans.sort((a, b) => a.$1 - b.$1);
+    final debuts = List<int>.filled(empans.length, 0);
+    final finsMax = List<int>.filled(empans.length, 0);
+    var maxFin = -1;
+    for (var i = 0; i < empans.length; i++) {
+      debuts[i] = empans[i].$1;
+      if (empans[i].$2 > maxFin) maxFin = empans[i].$2;
+      finsMax[i] = maxFin;
+    }
+    return (debuts, finsMax);
   }
 
   /// Empans des voisins du sigle pour [_empansVoisinsTexte], vidés à la fin de
@@ -6603,7 +6670,9 @@ final class NameDetector implements EntityDetector {
     // marquée : voir [_marqueCompose].
     final compose =
         confidence == 0.9 || confidence == 0.7 ? _nomComposeEnTete(name) : null;
-    final entier = compose == name && name == name.toUpperCase()
+    // P2-1073 : de même un second nom simple en capitales (0,7).
+    final entier = compose == name && name == name.toUpperCase() ||
+            confidence == 0.7 && _estNomSimpleAppris(name)
         ? '$_marqueCompose$name'
         : null;
     if (confidence == 0.7) return entier;
@@ -7123,7 +7192,13 @@ final class NameDetector implements EntityDetector {
   /// adresse, établissement, courriel, téléphone, identifiants, date de
   /// naissance, numéros à clé. Sert à ne jamais poser le patronyme de P2-377
   /// sur un autre candidat, quel que soit son type.
-  static List<(int, int)> _candidatsVoisins(String text) {
+  /// Mémorisé le temps d'un appel à `redact` (P2-1082) : la liste rendue ne
+  /// doit pas être modifiée.
+  static List<(int, int)> _candidatsVoisins(String text) =>
+      memoire('voisins', text, () => _lisCandidatsVoisins(text),
+          empreinte: (plages) => '$plages');
+
+  static List<(int, int)> _lisCandidatsVoisins(String text) {
     const detecteurs = <EntityDetector>[
       AdresseDetector(),
       EtablissementDetector(),

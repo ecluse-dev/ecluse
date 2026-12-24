@@ -8,6 +8,7 @@ import 'package:ecluse_reference/ecluse_reference.dart'
     show EcluseReference, FirstNameFrequencies, RareDiseaseCatalog, normName;
 import 'package:ecluse_reid/ecluse_reid.dart' show BirthDate, ReferenceDate;
 
+import 'drapeaux.dart';
 import 'heuristics/adresse_detector.dart';
 import 'heuristics/commune_detector.dart';
 import 'heuristics/communes_par_departement.dart';
@@ -1641,8 +1642,9 @@ abstract final class Ecluse {
   ) async {
     final resolved = _etendues(
         text,
-        await _detecter(text, etat, options.detectors, options.supplementaires,
-            options.formesVerbales, dateDeReference),
+        // P2-1082 : une mémoire des lectures par appel, vidée avec lui.
+        await avecMemoire(() => _detecter(text, etat, options.detectors,
+            options.supplementaires, options.formesVerbales, dateDeReference)),
         familles);
 
     final secretCount =
