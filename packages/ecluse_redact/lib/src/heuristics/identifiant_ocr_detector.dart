@@ -315,11 +315,13 @@ final class IdentifiantOcrDetector implements EntityDetector {
       final majuscules = 'FR${corps.toUpperCase()}';
       // Valide tel quel : l'affaire de `IbanFrDetector` (confiance 1,0).
       if (_ibanValide(majuscules)) continue;
-      if (_ibanValide('FR${_relue(corps)}'.toUpperCase())) {
-        emet(EntityType.iban, jetons[k].start, jetons[fin].end);
+      final valide = _ibanValide('FR${_relue(corps)}'.toUpperCase());
+      final bout = jetons[_finSansMot(jetons, k, fin)].end;
+      if (valide) {
+        emet(EntityType.iban, jetons[k].start, bout);
       } else if (apresLibelleIban.contains(jetons[k].start)) {
         // P2-275 : derrière « IBAN », la forme suffit (clé fausse relue).
-        emet(EntityType.iban, jetons[k].start, jetons[fin].end, relue: false);
+        emet(EntityType.iban, jetons[k].start, bout, relue: false);
       }
     }
 
@@ -434,6 +436,24 @@ final class IdentifiantOcrDetector implements EntityDetector {
     }
     return bas < jetons.length && jetons[bas].start == position ? bas : -1;
   }
+
+  /// Dernier jeton d'un IBAN FR, une fois rendue au texte la lettre qui
+  /// ouvre la suite (P2-1088). La clé RIB est numérique : une lettre **seule**
+  /// (« O. Vautrin », « l'agent ») n'est pas lue comme le dernier signe d'un
+  /// IBAN tronqué. Un jeton de deux signes ou plus reste dans l'IBAN, même
+  /// sans chiffre : ce peut être un compte à lettre suivi de sa clé mal lue
+  /// (« YII » pour « Y11 »), et un mot court entier reste masqué (P2-1074).
+  static int _finSansMot(List<RegExpMatch> jetons, int debut, int fin) {
+    var f = fin;
+    while (f > debut) {
+      final jeton = jetons[f].group(0)!;
+      if (jeton.length > 1 || _unChiffre.hasMatch(jeton)) break;
+      f--;
+    }
+    return f;
+  }
+
+  static final RegExp _unChiffre = RegExp('[0-9]');
 
   /// Indice du dernier jeton de la fenêtre qui commence au jeton [debut] et
   /// totalise exactement [cible] caractères, ou -1. Avec [pur], tous les jetons
