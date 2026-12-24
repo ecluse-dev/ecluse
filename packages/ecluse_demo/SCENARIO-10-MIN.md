@@ -6,7 +6,7 @@ parlé du [README](README.md) : ce document ajoute les **fichiers déposés**
 (tableur, Word, PDF), les **refus**, et les **questions probables** avec l'endroit
 où se trouve la réponse. Il ne remplace ni l'un ni l'autre.
 
-Tout ce qui suit a été rejoué sur `main` (commit `fb0df3bf`) le 24 décembre 2026
+Tout ce qui suit a été rejoué sur `main` (commit `4c9eed53`) le 24 décembre 2026
 (P2-1091), **mode répétition**, dans Chromium piloté par script, à 1280 px de
 large. Données synthétiques seulement. Aucun nom de
 prospect ni de structure : ne jamais en citer (au plus « entretien #N »).
