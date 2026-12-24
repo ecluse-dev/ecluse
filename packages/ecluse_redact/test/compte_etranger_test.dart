@@ -97,7 +97,7 @@ void main() {
       'FR12 3000 4000 0312 3456 7890 1234 5',
     ]) {
       final r = await Ecluse.redact('IBAN : $v. Merci.');
-      expect(r.maskedText, 'IBAN : [IDENTIFIANT_1]. Merci.');
+      expect(r.maskedText, 'IBAN : [IBAN_1]. Merci.');
     }
   });
 
@@ -117,5 +117,120 @@ void main() {
         expect(m, endsWith(' $suite noté.'), reason: '$iban $suite');
       }
     }
+  });
+
+  // Reprise (décision 282) : cas de la sonde de #1604. Valeurs synthétiques.
+  test('sonde : le numéro reste masqué en entier devant un nom ou un mot',
+      () async {
+    for (final suite in [
+      'Maillard',
+      'MAILLARD',
+      'Maire',
+      'Marsault',
+      'Novak',
+      'Octave',
+      'Décamps',
+      'Septier',
+      'Juillard',
+      'Eurin',
+      'Avrillon',
+      'Janvion',
+      'mars 2026',
+      'euros',
+    ]) {
+      for (final libelle in ['account', 'Compte bancaire :']) {
+        final m =
+            (await Ecluse.redact('$libelle 0041 7265 8394 $suite')).maskedText;
+        expect(m, isNot(contains(RegExp('[0-9]{4} [0-9]|8394'))),
+            reason: '$libelle / $suite : $m');
+      }
+    }
+  });
+
+  test('sonde : un montant ou un compte de choses reste lisible', () async {
+    for (final texte in [
+      'compte bancaire : 125000 €',
+      'compte bancaire : 125000€',
+      'account 2500000 USD',
+      'compte bancaire 2500000 EUR',
+      'account 125000 euros',
+      'compte bancaire 100000,50',
+      'compte bancaire 100000.50 €',
+      'compte bancaire : 100 000,50 €',
+      'routing 100 000 packets',
+      'account 100000 users',
+      'compte bancaire n° 2026/2027',
+      'an account of 1914-1918',
+      'compte bancaire 125000 2026',
+    ]) {
+      expect((await Ecluse.redact(texte)).maskedText, texte);
+    }
+  });
+
+  test('sonde : libellés longs, guillemets, retour à la ligne', () async {
+    for (final avant in [
+      'Numéro de compte :\n',
+      'Numéro de compte :\r\n  ',
+      'Numéro de compte\n',
+      'Numéro de compte : n° ',
+      'Numéro de compte client : ',
+      'N° de compte courant : ',
+      'numéro du compte : ',
+      'Numéro de compte bancaire (BBAN) : ',
+      'Compte bancaire (RIB) : ',
+      'Numéro de compte : « ',
+      'Numéro de compte : “',
+    ]) {
+      for (final v in ['00417265839', '0041 7265 8394']) {
+        final texte = '$avant$v';
+        final r = await Ecluse.redact(texte);
+        expect(r.maskedText, '$avant[IDENTIFIANT_1]', reason: texte);
+        expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+      }
+    }
+  });
+
+  // Un compte n'est pas un montant : zéro en tête, plus de neuf chiffres ou
+  // groupes de quatre.
+  test('un compte suivi d’une devise ou d’une année reste masqué', () async {
+    for (final texte in [
+      'account 00417265839 EUR',
+      'account 40817810099910004312 USD',
+      'account 00417265839 2026',
+      'Numéro de compte : 4081781009 euros',
+    ]) {
+      expect((await Ecluse.redact(texte)).maskedText,
+          isNot(contains(RegExp('[0-9]{8}'))),
+          reason: texte);
+    }
+  });
+
+  test('IBAN français écrit avec des points : aucun groupe en clair', () async {
+    final r = await Ecluse.redact('IBAN : FR76.3000.6000.0112.3456.7890.18');
+    expect(r.maskedText, 'IBAN : [IBAN_1]');
+  });
+
+  test('IBAN de longueur fausse : signalé « à vérifier »', () async {
+    final alea = Random(282);
+    String d(int n) => List.generate(n, (_) => alea.nextInt(10)).join();
+    final fautifs = <int>[];
+    for (var i = 0; i < 200; i++) {
+      var n = 16 + alea.nextInt(17);
+      if (n == 27) n = 26;
+      final brut = 'FR${d(n - 2)}';
+      final v = i.isEven
+          ? brut
+          : [
+              for (var k = 0; k < brut.length; k += 4)
+                brut.substring(k, min(k + 4, brut.length))
+            ].join(' ');
+      final r = await Ecluse.redact('IBAN : $v\nMerci.');
+      if (r.maskedText != 'IBAN : [IBAN_1]\nMerci.' ||
+          !r.warnings.any((w) => w.contains('à vérifier'))) {
+        fautifs.add(i);
+      }
+    }
+    // Les tirages sont nommés par leur rang, jamais par leur valeur.
+    expect(fautifs, isEmpty);
   });
 }
