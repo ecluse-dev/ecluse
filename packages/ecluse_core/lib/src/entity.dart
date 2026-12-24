@@ -90,6 +90,9 @@ enum EntityType {
 
   /// Heure du jour (P2-1023). Masquée seulement sur demande de l'appelant.
   heure,
+
+  /// Nom d'organisation, masquage étendu seulement (P2-1025).
+  organisation,
 }
 
 /// Ce qui a établi une entité, quand ce n'est pas une preuve forte (P2-232).

@@ -27,6 +27,7 @@ String entityTypeLabel(EntityType type) => switch (type) {
       EntityType.carteBancaire => 'CARTE_BANCAIRE',
       EntityType.date => 'DATE',
       EntityType.heure => 'HEURE',
+      EntityType.organisation => 'ORGANISATION',
     };
 
 /// Construit une regex tolérante pour retrouver un jeton comme `[NOM_1]`

@@ -23,7 +23,7 @@ import 'package:ecluse_redact/ecluse_redact.dart';
 Future<void> main(List<String> args) async {
   final cas = args.contains('--cas');
   var lignes = 0, perdues = 0, fausses = 0;
-  final ajouts = {EntityType.date: 0, EntityType.heure: 0};
+  final ajouts = <EntityType, int>{};
   final total = <String, int>{}, bons = <String, int>{};
   final liaisons = <String, int>{};
   final ecarts = <String>[];
@@ -33,18 +33,26 @@ Future<void> main(List<String> args) async {
     final texte = doc['text'] as String;
     lignes++;
     final sans = await Ecluse.redact(texte);
+    final famille = doc['famille'] as String?;
     final avec = await Ecluse.redact(
       texte,
-      etendu: const {FamilleEtendue.dates, FamilleEtendue.heures},
+      etendu: famille?.endsWith('organisation') ?? false
+          ? const {FamilleEtendue.organisations}
+          : const {FamilleEtendue.dates, FamilleEtendue.heures},
     );
     perdues += sans.entities.where((e) => !avec.entities.contains(e)).length;
     if (Ecluse.restore(avec.maskedText, avec.mapping) != texte) fausses++;
     for (final e in avec.entities) {
-      if (ajouts.containsKey(e.type)) ajouts[e.type] = ajouts[e.type]! + 1;
+      if (!sans.entities.contains(e)) {
+        ajouts[e.type] = (ajouts[e.type] ?? 0) + 1;
+      }
     }
-    final famille = doc['famille'] as String?;
     if (famille == null) continue;
-    final type = famille.endsWith('date') ? EntityType.date : EntityType.heure;
+    final type = famille.endsWith('organisation')
+        ? EntityType.organisation
+        : famille.endsWith('date')
+        ? EntityType.date
+        : EntityType.heure;
     if (famille.startsWith('temoin')) {
       total[famille] = (total[famille] ?? 0) + 1;
       final pris = avec.entities.where((e) => e.type == type).toList();
@@ -77,6 +85,11 @@ Future<void> main(List<String> args) async {
         liaisons[famille] = (liaisons[famille] ?? 0) + 1;
       }
       total[famille] = (total[famille] ?? 0) + 1;
+      if (type == EntityType.organisation) {
+        final f = '$famille/${doc['forme']}';
+        total[f] = (total[f] ?? 0) + 1;
+        if (couverte) bons[f] = (bons[f] ?? 0) + 1;
+      }
       if (couverte) {
         bons[famille] = (bons[famille] ?? 0) + 1;
       } else {
@@ -89,8 +102,7 @@ Future<void> main(List<String> args) async {
     'restaurations fausses : $fausses',
   );
   stdout.writeln(
-    'entités ajoutées : date ${ajouts[EntityType.date]}, '
-    'heure ${ajouts[EntityType.heure]}',
+    'entités ajoutées : ${[for (final a in ajouts.entries) '${a.key.name} ${a.value}'].join(', ')}',
   );
   for (final f in total.keys) {
     final n = total[f]!, ok = bons[f] ?? 0;

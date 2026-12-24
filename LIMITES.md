@@ -3937,6 +3937,34 @@ synthétiques et écrits par un agent : ils ne disent rien du taux sur des
 
 Certaines durées sont masquées comme des heures (« une formation de 14 h »).
 
+### Masquage étendu en option : organisations (P2-1025)
+
+**Éteint par défaut** : `etendu: {FamilleEtendue.organisations}`, jeton
+`[ORGANISATION_1]`. La démo et `Apercu.propose` ne proposent pas cette option.
+
+**Seul un nom collé à une forme juridique est lu** (SARL, SAS, SASU, SA, SCI,
+EURL, SNC, SELARL, SCM, SCP, GIE). La règle « après association, cabinet,
+groupe… » a été retirée : 39 faux positifs sur 355 (11,0 %) pour 3 % au plus.
+
+Mesure sur `generate_corpus_temoins_organisations.py`, écrit à l'aveugle par un
+agent, chemin `Ecluse.redact` sans dossier
+(`dart run bench/mesure_masquage_etendu.dart <corpus.jsonl>`) :
+
+| Forme | Rappel |
+| --- | --- |
+| forme juridique devant le nom | 59 / 66 (89,4 % ; 56 / 66 au premier passage aveugle) |
+| forme juridique après le nom | 39 / 43 (90,7 %) |
+| après un introducteur | **9 / 77 (11,7 %)** |
+| nom seul | **7 / 77 (9,1 %)** |
+| faux positifs | 7 / 355 (2,0 %, ≤ 3 %) |
+
+Les rappels hors forme juridique viennent d'autres détecteurs ou d'une forme
+juridique présente ailleurs. **Restent lisibles** aussi : un nom déjà pris en
+partie par un autre détecteur (le reste du nom n'est pas masqué), « SA » dans un
+texte en capitales, les formes pointées (« S.A.R.L. »). **Masqués à tort** : le
+local « SAS » suivi d'un mot à majuscule (« SAS Logistique »), un mot de début
+de phrase collé au nom (« Relancer Toitures … EURL »).
+
 ## 7. Estimation de ré-identification (`ecluse_reid`, `ecluse_reference`)
 
 **Faux quasi-identifiants (P2-136).** Une durée (« signé pour 9 ans »,

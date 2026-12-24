@@ -28,6 +28,7 @@ import 'heuristics/noms_communs_sujet.dart';
 import 'heuristics/casse.dart';
 import 'heuristics/minuscules_recapitalise_detector.dart';
 import 'heuristics/nom_minuscules_detector.dart';
+import 'heuristics/organisation_detector.dart';
 import 'heuristics/tableau_csv.dart'
     show
         TableauAmbiguException,
@@ -69,6 +70,9 @@ enum FamilleEtendue {
 
   /// Heures du jour ([HeureDetector]).
   heures,
+
+  /// Noms collés à une forme juridique ou annoncés ([OrganisationDetector]).
+  organisations,
 }
 
 /// Façade de pseudonymisation réversible d'Écluse.
@@ -378,6 +382,8 @@ abstract final class Ecluse {
         ...const DateEtendueDetector().detect(text),
       if (familles.contains(FamilleEtendue.heures))
         ...const HeureDetector().detect(text),
+      if (familles.contains(FamilleEtendue.organisations))
+        ...const OrganisationDetector().detect(text),
     ]..sort((a, b) => a.start - b.start);
     final sortie = [...resolved];
     var i = 0;
