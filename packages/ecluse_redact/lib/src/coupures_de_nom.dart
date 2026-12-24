@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'drapeaux.dart';
 import 'heuristics/etablissement_keywords.dart';
 
 /// Fins de ligne à neutraliser à l'intérieur d'un nom d'établissement ou
@@ -141,18 +142,17 @@ Future<T> sansRecollementDAdresses<T>(Future<T> Function() corps) =>
     runZoned(corps, zoneValues: {_cleSansAdresses: true});
 
 bool _seRecollent(String avant, String apres) {
-  if (Zone.current[_cleSansAdresses] == true) {
+  if (drapeau(_cleSansAdresses) == true) {
     return _seRecollentSansAdresses(avant, apres);
   }
   final recolle = _seRecollentAvecAdresses(avant, apres);
-  final temoin = Zone.current[_cleTemoinAdresses];
   // La comparaison s'arrête au premier écart : jusque-là, les deux lectures
   // parcourent les lignes à l'identique.
-  if (temoin is TemoinAdressesRecollees &&
-      !temoin.appliquee &&
-      recolle != _seRecollentSansAdresses(avant, apres)) {
-    temoin.appliquee = true;
-  }
+  signale<TemoinAdressesRecollees>(_cleTemoinAdresses, (t) {
+    if (!t.appliquee && recolle != _seRecollentSansAdresses(avant, apres)) {
+      t.appliquee = true;
+    }
+  });
   return recolle;
 }
 
