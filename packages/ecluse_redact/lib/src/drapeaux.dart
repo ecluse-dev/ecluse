@@ -10,7 +10,7 @@
 /// `test/drapeaux_test.dart` refuse une lecture ou une variable ajoutée hors
 /// d'ici.
 ///
-/// P2-1082 : la mémoire des lectures coûteuses ([memoire]). Elle contient du
+/// P2-1082 et P2-1083 : la mémoire des lectures coûteuses ([memoire]). Elle contient du
 /// texte et des positions lues : elle vit dans la zone d'UN appel à `redact`
 /// ([avecMemoire]) et est vidée à la fin de cet appel. Rien en global, rien
 /// dans un message ni un `toString`.
@@ -106,11 +106,14 @@ Future<T> observeMemoire<T>(
 /// Résultat de [calcul], lecture de [texte] de la nature [nature] : repris s'il
 /// a déjà été calculé, dans cet appel, sous les mêmes réglages. Hors d'un appel
 /// à `redact`, simple calcul. [empreinte] sert au seul mode vérification ;
+/// [remplaceCoupe] dit que [calcul] remet lui-même à faux le témoin de coupure
+/// devant une civilité : après lui, la valeur d'avant ne compte plus ;
 /// [repere] désigne l'objet que l'appelant garde, pour [depend].
 /// Le résultat ne doit pas être modifié par l'appelant.
 T memoire<T extends Object>(String nature, String texte, T Function() calcul,
     {required String Function(T resultat) empreinte,
-    Object Function(T resultat)? repere}) {
+    Object Function(T resultat)? repere,
+    bool remplaceCoupe = false}) {
   final m = _memoireCourante;
   if (m == null) return calcul();
   final connus =
@@ -135,10 +138,15 @@ T memoire<T extends Object>(String nature, String texte, T Function() calcul,
     for (final (_, geste) in trace.effets) {
       geste();
     }
-    if (trace.coupeTitre) Interrupteurs.coupeTitreAppliquee = true;
+    if (remplaceCoupe) {
+      Interrupteurs.coupeTitreAppliquee = trace.coupeTitre;
+    } else if (trace.coupeTitre) {
+      Interrupteurs.coupeTitreAppliquee = true;
+    }
     return resultat as T;
   }
   final (trace, resultat) = _calcule(m, calcul);
+  if (remplaceCoupe) Interrupteurs.coupeTitreAppliquee = trace.coupeTitre;
   connus.add((trace, resultat));
   m._parResultat[repere?.call(resultat) ?? resultat] = trace;
   return resultat;

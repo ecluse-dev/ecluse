@@ -2350,10 +2350,63 @@ final class NameDetector implements EntityDetector {
   /// filtres et pourrait démasquer. La relecture ne fait qu'ajouter des noms là
   /// où la première lecture ne lit rien.
   @override
-  List<DetectedEntity> detect(String text) => _ajouteNomsComposes(
+  List<DetectedEntity> detect(String text) {
+    // P2-1083 : la lecture de réunion remet à faux le témoin de coupure avant
+    // de lire ; la reprise doit le laisser comme la lecture le laisserait.
+    final reunion = Interrupteurs.regleProf && Interrupteurs.coupeTitre;
+    // P2-1083 : la façade relit le même texte sous plusieurs réglages ; la
+    // lecture est reprise, le temps d'un appel à `redact`, tant que les
+    // réglages qu'elle a lus n'ont pas changé.
+    final lus = memoire<List<DetectedEntity>>(
+        _natureDeLecture(), text, () => _lisNoms(text),
+        empreinte: (entites) =>
+            [for (final e in entites) '$e ${e.value}'].join(';'),
+        remplaceCoupe: reunion);
+    // Une lecture vide ces caches en finissant : une reprise aussi.
+    _videCachesDeLecture();
+    // Des entités neuves à chaque fois : la façade pose des notes dessus, par
+    // identité, qui ne doivent pas passer d'une lecture à la suivante.
+    return [
+      for (final e in lus)
+        DetectedEntity(
+          type: e.type,
+          start: e.start,
+          end: e.end,
+          value: e.value,
+          confidence: e.confidence,
+          tier: e.tier,
+          provenance: e.provenance,
+        ),
+    ];
+  }
+
+  /// Ce qui, hors du texte et des réglages, change la lecture : les patronymes
+  /// connus, dans leur ordre et préfixés de leur longueur (deux ensembles
+  /// différents n'ont pas la même clé). Contient des noms : ne va que dans la
+  /// mémoire de l'appel, jamais dans un message.
+  String _natureDeLecture() {
+    final cle = StringBuffer('nom:');
+    for (final patronyme in knownSurnames) {
+      cle
+        ..write(patronyme.length)
+        ..write(':')
+        ..write(patronyme);
+    }
+    return cle.toString();
+  }
+
+  List<DetectedEntity> _lisNoms(String text) => _ajouteNomsComposes(
       text,
       _retireMotsElides(
           text, _rogneSuiteDeCivilite(text, _detectAvecOe(text))));
+
+  static void _videCachesDeLecture() {
+    _debutsVoisins = null;
+    _finsMaxVoisins = null;
+    _empansVoisinsTexte = null;
+    _communeTexte = null;
+    _communeMemo.clear();
+  }
 
   /// Mots qui, derrière un mot élidé repris avec eux, ne nomment personne.
   static const Set<String> _ordinairesApresElide = {
@@ -4746,11 +4799,7 @@ final class NameDetector implements EntityDetector {
       return _prolongeParticulesCapitales(
           text, _unionAdditive(text, plancher, principale));
     } finally {
-      _debutsVoisins = null;
-      _finsMaxVoisins = null;
-      _empansVoisinsTexte = null;
-      _communeTexte = null;
-      _communeMemo.clear();
+      _videCachesDeLecture();
     }
   }
 
