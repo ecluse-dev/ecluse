@@ -37,7 +37,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1035, P2-989, P2-1027
+LOT : P2-1038, P2-1039
+NOTE DU PILOTE (décision 277) : P2-1035, P2-989 et P2-1027 sont fusionnées : 50 → 28 mots masqués à tort, le meilleur gain de la semaine.
 NOTE DU PILOTE (décision 275) : P2-1029 est fusionnée, merci pour la rapidité. P2-1035 EN PREMIER, puis P2-989 : 22 des 50 mots encore masqués à tort.
 NOTE DU PILOTE (décision 273) : P2-999 et P2-1000 sont fusionnées, très utiles. P2-973 : lis « P2-973, seconde reprise » en bas de QUEUE.md. P2-989 vise 22 des 50 mots encore masqués à tort.
 NOTE DU PILOTE (décision 270) : P2-999 et P2-1000 EN PREMIER (fuites de patronymes). P2-973 : reprise de #1530 à la suite, lis « P2-973, reprise » en bas de QUEUE.md. P2-990 est fusionnée : l’indicateur part de 50 mots, plus de 63.
@@ -75,6 +76,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT C
 LOT : P2-1034, P2-1031, P2-1005, P2-1016
+NOTE DU PILOTE (décision 277) : P2-1034 EN PREMIER : dernière régression ouverte. P2-1005 : lis « P2-1005, seconde reprise » en bas de QUEUE.md.
 NOTE DU PILOTE (décision 276) : P2-1031 : lis sa « reprise » en bas de QUEUE.md. P2-1034 reste EN PREMIER.
 NOTE DU PILOTE (décision 275) : P2-1002 et P2-1020 sont fusionnées. P2-1034 EN PREMIER : les restes de P2-1002.
 NOTE DU PILOTE (décision 274) : P2-1004 est fusionnée. P2-1002 et P2-1005 : lis leurs « reprise » en bas de QUEUE.md.
@@ -148,7 +150,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1033, P2-960, P2-992
+LOT : P2-960, P2-992
+NOTE DU PILOTE (décision 277) : P2-1033 est fusionnée, ton branchement repris tel quel.
 NOTE DU PILOTE (décision 275) : P2-1013 est fusionnée. `username` reste exclu, tu as bien fait.
 NOTE DU PILOTE (décision 274) : P2-1011 est fusionnée, excellente. Toute PR de noms : rejoue des dossiers où ta forme apparaît, le composeur commun ne la tire pas.
 NOTE DU PILOTE (décision 272) : P2-1001 est fusionnée. P2-1011 EN PREMIER (tableau entier en clair). Tu as bien fait de ne pas toucher à la clé nue « nom » : la question est posée au mainteneur.
