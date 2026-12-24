@@ -848,6 +848,91 @@ final class IdentifiantDetector implements EntityDetector {
     }
   }
 
+  // --- Valeurs jointes (P2-1100) --------------------------------------------
+
+  /// « et », « ou », une virgule ou « / », puis la position d'une valeur. La
+  /// virgule veut un blanc derrière elle : « 4458123,50 » est une décimale.
+  static final RegExp _lienDeValeurs =
+      RegExp('(?:$_h+(?:et|ou)$_h+|$_h*,$_h+|$_h*/$_h*)', caseSensitive: false);
+
+  static final RegExp _valeurJointe =
+      RegExp(r'[A-Za-z0-9]+(?:[._@\\/-][A-Za-z0-9]+)*');
+
+  /// Derrière un nombre : un code postal et sa commune, ou un compte de
+  /// choses (« 450000 personnes »), jamais une seconde valeur.
+  static final RegExp _nombreDAutreChose = RegExp(
+    '$_h+(?:[A-ZÀ-Ý]|(?:personnes|habitants|dossiers|agents|salariés|'
+    'patients|résidents|clients|jours|heures|ans|km)(?![A-Za-zÀ-ÿ]))',
+  );
+
+  static final RegExp _codePostal = RegExp(r'^[0-9]{5}$');
+
+  /// « CL-863940 » et « MAT-75386 » ont la même forme : « A-9 ».
+  static String _forme(String valeur) => valeur
+      .replaceAll(RegExp('[A-Za-z]+'), 'A')
+      .replaceAll(RegExp('[0-9]+'), '9');
+
+  /// [valeur] suit-elle [premiere] dans une même énumération ? Même forme ; un
+  /// nombre nu a aussi la même longueur, à un chiffre près, et ne dit ni un
+  /// montant, ni une année, ni un code postal, ni un compte de choses.
+  static bool _deMemeForme(
+      String text, String premiere, String valeur, int fin) {
+    if (_forme(premiere) != _forme(valeur) ||
+        _chiffres.allMatches(valeur).length < 3 ||
+        _formeDeDate.hasMatch(valeur) ||
+        _telephone.hasMatch(valeur) ||
+        _suiteDeMontant.matchAsPrefix(text, fin) != null) {
+      return false;
+    }
+    if (_forme(valeur) != '9') return true;
+    final autreChose = _nombreDAutreChose.matchAsPrefix(text, fin);
+    return valeur.length >= 4 &&
+        (valeur.length - premiere.length).abs() <= 1 &&
+        !_annee.hasMatch(valeur) &&
+        // Une majuscule derrière n'écarte qu'un code postal.
+        (autreChose == null ||
+            (!_codePostal.hasMatch(valeur) &&
+                _majuscule.hasMatch(autreChose[0]!)));
+  }
+
+  static final RegExp _annee = RegExp(r'^(?:19|20)[0-9]{2}$');
+
+  static final RegExp _majuscule = RegExp(r'[A-ZÀ-Ý]$');
+
+  /// Ajoute jusqu'à trois valeurs jointes derrière chaque valeur lue, sans rien
+  /// retirer : « le numéro de client est CL-863940 et MAT-75386 ».
+  static List<DetectedEntity> _jointes(String text, List<DetectedEntity> lues) {
+    final sortie = [...lues];
+    for (final lue in lues) {
+      if (lue.type != EntityType.identifiant &&
+          lue.type != EntityType.pieceIdentite) {
+        continue;
+      }
+      var precedente = lue.value;
+      var position = lue.end;
+      for (var rang = 1; rang < 4; rang++) {
+        final lien = _lienDeValeurs.matchAsPrefix(text, position);
+        if (lien == null) break;
+        final m = _valeurJointe.matchAsPrefix(text, lien.end);
+        if (m == null || !_deMemeForme(text, precedente, m[0]!, m.end)) break;
+        precedente = m[0]!;
+        position = m.end;
+        if (!sortie.any((e) => e.start < m.end && m.start < e.end)) {
+          sortie.add(DetectedEntity(
+            type: lue.type,
+            start: m.start,
+            end: m.end,
+            value: m[0]!,
+            // Comme la lecture à distance : un détecteur plus précis l'emporte.
+            confidence: 0.25,
+          ));
+        }
+      }
+    }
+    sortie.sort((a, b) => a.start - b.start);
+    return sortie;
+  }
+
   static bool _ressembleAUnIdentifiant(String valeur) {
     final chiffres = RegExp('[0-9]').allMatches(valeur).length;
     final lettres = RegExp('[A-Za-z]').allMatches(valeur).length;
@@ -994,6 +1079,6 @@ final class IdentifiantDetector implements EntityDetector {
       }
       sortie.add(e);
     }
-    return sortie;
+    return _jointes(text, sortie);
   }
 }
