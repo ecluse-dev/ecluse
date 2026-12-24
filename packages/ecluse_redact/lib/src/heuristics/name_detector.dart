@@ -2125,12 +2125,6 @@ final class NameDetector implements EntityDetector {
               .contains('${infinitif.substring(0, infinitif.length - 2)}e') &&
           determinant(suite);
     }
-    // P2-1039 : verbes de soin absents de la liste des verbes courants, ou
-    // patronymes rares (« MME X DEMANDE LE KINÉ »). Derrière des prénoms
-    // seuls, rien : le mot peut être le patronyme.
-    if (!prenomsSeuls && _verbesDeSoin.contains(mot)) {
-      return determinant(suite);
-    }
     // Verbe conjugué et son complément ; jamais un verbe qui est aussi un
     // patronyme (« PORTE », « MARCHE »), ni un mot derrière des prénoms seuls.
     // « DIT » fait partie de noms (« MARTIN DIT LE ROUX »).
@@ -2142,71 +2136,6 @@ final class NameDetector implements EntityDetector {
     }
     return determinant(suite) || (mot == 'prend' && suite == 'fin');
   }
-
-  /// P2-1039 : verbes de soin que [verbesConjuguesCourants] ne coupait pas,
-  /// choisis de tête, sans lire les phrases de contrôle, puis confrontés au
-  /// fichier INSEE des patronymes (naissances 1891-2000) par un test. La
-  /// première liste en est absente (moins de 30 naissances).
-  static const Set<String> _verbesSansPatronyme = {
-    'agresse',
-    'avale',
-    'bénéficie',
-    'chute',
-    'confond',
-    'crache',
-    'déambule',
-    'déchire',
-    'déplie',
-    'déshabille',
-    'déteste',
-    'geint',
-    'grelotte',
-    'grignote',
-    'gémit',
-    'insulte',
-    'interpelle',
-    'menace',
-    'nettoie',
-    'nécessite',
-    'reconnaît',
-    'remplit',
-    'repart',
-    'repousse',
-    'requiert',
-    'régurgite',
-    'saisit',
-    'somnole',
-    'sonne',
-    'titube',
-    'urine',
-  };
-
-  /// Patronymes rares (30 à 99 naissances). Au-delà (« PORTE », « MARCHE »,
-  /// « SORT »), rien ne change.
-  static const Set<String> _verbesPatronymesRares = {
-    'appelle',
-    'arrache',
-    'demande',
-    'espère',
-    'manifeste',
-    'mélange',
-    'ressent',
-    'reste',
-    'sent',
-    'souffre',
-    'souhaite',
-    'tombe',
-  };
-
-  static const Set<String> _verbesDeSoin = {
-    ..._verbesSansPatronyme,
-    ..._verbesPatronymesRares,
-  };
-
-  /// Les deux listes, pour le test qui les confronte au fichier INSEE.
-  static Set<String> get verbesSansPatronymePourTest => _verbesSansPatronyme;
-  static Set<String> get verbesPatronymesRaresPourTest =>
-      _verbesPatronymesRares;
 
   static String _sansPonctuation(String mot) =>
       mot.replaceFirst(RegExp(r'[.,;:!?]+$'), '');
