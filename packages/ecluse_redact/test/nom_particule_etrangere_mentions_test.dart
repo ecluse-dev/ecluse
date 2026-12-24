@@ -83,4 +83,16 @@ void main() {
       expect(r.maskedText, contains(phrase.split(' ').last));
     });
   }
+
+  // Décision 284 : sous une civilité, « van » était lu deux fois et le dossier
+  // n'apprenait plus rien.
+  for (final particule in ['van', 'VAN', 'van der', 'von', 'di', 'el']) {
+    test('civilité et « $particule » : la pièce suivante est masquée',
+        () async {
+      final dossier = Dossier();
+      await Ecluse.redact('Vu M. Paul $particule MALVAUX.', dossier: dossier);
+      final suite = await Ecluse.redact('Vu MALVAUX lundi.', dossier: dossier);
+      expect(suite.maskedText, isNot(contains('MALVAUX')));
+    });
+  }
 }

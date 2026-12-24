@@ -1218,9 +1218,13 @@ final class PrenomInseeDetector implements EntityDetector {
   /// entière, établit pour un dossier (P2-960), ou `null` : un mot courant
   /// établi à tort serait masqué dans toutes les pièces suivantes.
   static String? patronymeALiaison(String valeur) {
-    final paires = _lecteur._nomsALiaison(valeur).toList();
-    if (paires.length != 1) return null;
-    final (:liaison, :nom) = paires.single;
+    // « Paul van MALVAUX » est lu par deux motifs (P2-960 et P2-1048) : deux
+    // lectures du même nom n'en font qu'une.
+    final noms = {
+      for (final (liaison: _, :nom) in _lecteur._nomsALiaison(valeur)) nom
+    };
+    if (noms.length != 1) return null;
+    final nom = noms.single;
     if (!valeur.endsWith(nom) || _nomCommunSeul(nom) || nom.length < 3) {
       return null;
     }
