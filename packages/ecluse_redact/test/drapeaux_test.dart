@@ -6,6 +6,7 @@ library;
 
 import 'dart:io';
 
+import 'package:ecluse_redact/src/drapeaux.dart';
 import 'package:test/test.dart';
 
 const _pointDePassage = 'lib/src/drapeaux.dart';
@@ -162,5 +163,47 @@ class A {
       expect(etat, matches(RegExp('\\b$champ\\b')), reason: champ);
     }
     expect(champs, hasLength(11));
+  });
+
+  test('basculer un réglage change etat(), et lui seul', () {
+    final reglages = <(bool Function(), void Function(bool))>[
+      (() => Interrupteurs.regleProf, (v) => Interrupteurs.regleProf = v),
+      (() => Interrupteurs.coupeTitre, (v) => Interrupteurs.coupeTitre = v),
+      (
+        () => Interrupteurs.regleParticule,
+        (v) => Interrupteurs.regleParticule = v
+      ),
+      (() => Interrupteurs.regleListe, (v) => Interrupteurs.regleListe = v),
+      (
+        () => Interrupteurs.regleIntroducteur,
+        (v) => Interrupteurs.regleIntroducteur = v
+      ),
+      (
+        () => Interrupteurs.regleEtiquette,
+        (v) => Interrupteurs.regleEtiquette = v
+      ),
+      (
+        () => Interrupteurs.lectureDesVoisins,
+        (v) => Interrupteurs.lectureDesVoisins = v
+      ),
+      (() => Interrupteurs.filetEnCours, (v) => Interrupteurs.filetEnCours = v),
+      (() => Interrupteurs.gardeSuite, (v) => Interrupteurs.gardeSuite = v),
+      (
+        () => Interrupteurs.enVerification,
+        (v) => Interrupteurs.enVerification = v
+      ),
+    ];
+    final depart = Interrupteurs.etat();
+    final vus = <String>{depart};
+    for (final (lire, ecrire) in reglages) {
+      final avant = lire();
+      ecrire(!avant);
+      try {
+        expect(vus.add(Interrupteurs.etat()), isTrue);
+      } finally {
+        ecrire(avant);
+      }
+    }
+    expect(Interrupteurs.etat(), depart);
   });
 }
