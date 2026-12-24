@@ -99,9 +99,9 @@ void main() {
         contains('porte 3'));
   });
 
-  test('complément sur sa propre ligne : hors périmètre, inchangé', () {
+  test('complément sur sa propre ligne : masqué (P2-1031)', () {
     expect(masque('12 rue des Lilas\nBâtiment C\n70000 Vesoul'),
-        contains('Bâtiment C'));
+        isNot(contains('Bâtiment C')));
   });
 
   test('le sas masque le complément et restaure à l\'identique', () async {

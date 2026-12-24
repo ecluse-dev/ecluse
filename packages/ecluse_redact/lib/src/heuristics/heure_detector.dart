@@ -13,12 +13,16 @@ final class HeureDetector {
   const HeureDetector();
 
   static const String _e = r'[ \t\u00A0\u202F]';
-  static const String _avant = r'(?<![\p{L}\p{N}.,/:_\-])';
+  // « : » derrière un mot est une étiquette (« Heure:14:30 »), et la virgule
+  // derrière une date la sépare de l'heure (« 12/03/2026,14h30 »).
+  static const String _avant = r'(?:(?<![\p{L}\p{N}.,/:_\-])'
+      r'|(?<=\p{L}[ \u00A0\u202F]?:)'
+      r'|(?<=/\d\d,)|(?<=/(?:19|20)\d\d,))';
   // Derrière : « - » et « / » ne passent que devant une autre heure (plages
   // « 8h-12h », plannings « 10h/18h ») ; « 24h/24 » et « 12H-45 » ne passent
   // pas.
-  static const String _apres =
-      r'(?![\p{L}\p{N}_]|[.,:]\p{N}|[\-/](?!\d{1,2}[ \u00A0\u202F]?[hH:]))';
+  static const String _apres = r'(?![\p{L}\p{N}_]|[.:]\p{N}|,(?!\d\d?/\d)\p{N}'
+      r'|[\-/](?!\d{1,2}[ \u00A0\u202F]?[hH:]))';
   static const String _h24 = r'(?:[01]?\d|2[0-3])';
   static const String _quart =
       '(?:$_e+(?:et$_e+(?:quart|demie?)|moins$_e+(?:le$_e+)?quart))?';
@@ -68,6 +72,15 @@ final class HeureDetector {
       caseSensitive: false,
       unicode: true);
 
+  /// « Salle 14H », « clé n° 14H », « taille 8H » : un code, écrit avec un
+  /// H majuscule et sans minutes.
+  static final RegExp _code = RegExp(
+      '(?<![\\p{L}])(?:[Ss]alle|[Cc]ase|[Vv]estiaire|[Cc]lé|[Tt]aille|[Rr]ayon|'
+      '[Pp]orte|[Bb]ureau|[Cc]hambre|[Bb]ât\\.?|[Bb]âtiment)'
+      '(?:$_e+n°)?$_e+\$',
+      unicode: true);
+  static final RegExp _enHMajuscule = RegExp(r'^\d{1,2}H$');
+
   /// Ce qui précède et fait lire un moment, même devant « de » (« de 8 h à »).
   static final RegExp _moment = RegExp(
       '(?<![\\p{L}])(?:à|vers|dès|jusqu[\'’]à|jusqu[\'’]au|avant|après|entre|'
@@ -83,20 +96,36 @@ final class HeureDetector {
       'au$_e+moins|au$_e+plus|total(?:$_e+de)?|soit|duré|dure|durent|'
       'attendu|attend|attendre|dormi|resté|restée|reste|respecter|met|fait|'
       'postes?$_e+de|solde|moins|encore|prévois|'
-      'prévoir|compter)(?:$_e+de)?$_e*(?::$_e*)?\$',
+      'prévoir|compter|tient|atteint|atteignent|travaillée?s?|travaille|'
+      'comptée?s?|payée?s?|manque|(?:journées?|nuits?|postes?|vacations?)$_e+de|'
+      'solde$_e+d[\'’]heures(?:$_e+\\p{L}+)?|autonomie[^.;!?\\n\\r\\p{N}]{0,30}|'
+      'temps$_e+(?:de$_e+|d[\'’])[^.;!?\\n\\r\\p{N}]{0,24}|'
+      'durée$_e+(?:de$_e+|d[\'’]|de$_e+l[\'’]|du$_e+)\\p{L}+)'
+      '(?:$_e+de)?$_e*(?::$_e*)?\$',
       caseSensitive: false,
       unicode: true);
 
   /// « 3 h de route », « 2 h par jour », « 24 h sur 24 », « 2 h d'attente ».
   static final RegExp _suiteDeDuree = RegExp(
-      '$_e+(?:(?:après|entre|mensuelles?|réparties|disponibles)(?![\\p{L}])|(?:de|par)$_e+(?!\\p{N})\\p{L}|d[\'’]\\p{L}|sur$_e+(?:24|7)|'
+      '$_e+(?:(?:après|entre|mensuelles?|réparties|disponibles|maximum|minimum)'
+      '(?![\\p{L}])|(?:de|par)$_e+(?!\\p{N})\\p{L}|d[\'’]\\p{L}|sur$_e+(?:24|7)|'
       '(?:hebdomadaires?|quotidiennes?|consécutives?|supplémentaires?)'
       '(?![\\p{L}]))',
+      unicode: true);
+
+  /// Une durée même derrière un mot de moment (« à 3 h de récupération »),
+  /// et « 14 H et 16 F », un compte d'hommes et de femmes.
+  static final RegExp _suiteSansDoute = RegExp(
+      '$_e+(?:de$_e+(?:présence|travail|repos|sommeil|récupération)'
+      '(?![\\p{L}])|sans$_e+pause(?![\\p{L}])|'
+      'et$_e+\\d+$_e*F(?![\\p{L}\\p{N}]))',
       unicode: true);
 
   /// « de 2 h à 4 h » : une plage, pas une durée.
   static final RegExp _suiteDePlage =
       RegExp('$_e*(?:à|au|jusqu[\'’]à|-|–)$_e*\\p{N}', unicode: true);
+
+  static final RegExp _petitChiffre = RegExp(r'^[0-5]:\d\d$');
 
   List<DetectedEntity> detect(String text) {
     final sortie = <DetectedEntity>[];
@@ -108,7 +137,7 @@ final class HeureDetector {
           confidence: 0.6,
         ));
     String avant(int debut) =>
-        text.substring(debut > 24 ? debut - 24 : 0, debut);
+        text.substring(debut > 48 ? debut - 48 : 0, debut);
 
     // Ajoute l'heure de [m], avec le début d'une plage elliptique.
     void heure(RegExpMatch m, String contexte) {
@@ -117,7 +146,11 @@ final class HeureDetector {
     }
 
     for (final m in _enH.allMatches(text)) {
+      if (_suiteSansDoute.matchAsPrefix(text, m.end) != null) continue;
       final contexte = avant(m.start);
+      if (_enHMajuscule.hasMatch(m.group(0)!) && _code.hasMatch(contexte)) {
+        continue;
+      }
       // Une plage (« de 13h15 à 14h40 ») n'est pas une durée.
       final suivie = _suiteDePlage.matchAsPrefix(text, m.end) != null;
       if (!_debutDePlage.hasMatch(contexte) &&
@@ -144,12 +177,18 @@ final class HeureDetector {
       final contexte = avant(m.start);
       if (_rapport.hasMatch(contexte) ||
           (!_moment.hasMatch(contexte) &&
-              (contexte.endsWith('+') || _duree.hasMatch(contexte)))) {
+              (contexte.endsWith('+') ||
+                  _duree.hasMatch(contexte) ||
+                  // « 1:50 », « 3:16 » : une échelle, un rapport ou un verset
+                  // plutôt qu'une heure, qui s'écrit alors « 03:16 ».
+                  _petitChiffre.hasMatch(m.group(0)!)))) {
         continue;
       }
       ajoute(m.start, m.end);
     }
     for (final m in _enMots.allMatches(text)) {
+      // « après 6 heures de travail » : une durée.
+      if (_suiteSansDoute.matchAsPrefix(text, m.end) != null) continue;
       heure(m, avant(m.start));
     }
     sortie

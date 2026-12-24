@@ -2086,11 +2086,70 @@ final class NameDetector implements EntityDetector {
           prenomsSeuls && _looksLikeKnownFirstName(mots[i - 1].group(0)!);
       final debut = e.start + mots[i].start;
       if (_finDeNom(text, debut, prenomsSeuls)) {
-        return e.start + mots[i - 1].end;
+        return _queueSansNom(text, debut, e.end)
+            ? e.start + mots[i - 1].end
+            : null;
       }
     }
     return null;
   }
+
+  /// Décision 278 : le passage rendu lisible, de [debut] à [fin], peut-il
+  /// porter un second nom ? « REFUSE LE GOFF » et « VOIT L'HERMITE » ont la
+  /// forme de « REFUSE LE REPAS » et « VOIT L'INFIRMIÈRE » : derrière un
+  /// article, « de » ou « à », seul un complément de la liste fermée
+  /// [_complementsSurs] ou un nombre est tenu pour un mot courant.
+  static bool _queueSansNom(String text, int debut, int fin) {
+    var ligne = text.indexOf('\n', debut);
+    if (ligne < 0) ligne = text.length;
+    final mots = _motSepare.allMatches(text.substring(debut, ligne)).toList();
+    for (var i = 0; i < mots.length && debut + mots[i].start < fin; i++) {
+      final mot = _motNu(mots[i].group(0)!);
+      if (_elide(mot)) {
+        final reste = mot.substring(2);
+        final infinitif = i == 0 && mot.startsWith("d'");
+        if (!infinitif && !_complementsSurs.contains(reste)) return false;
+        continue;
+      }
+      if (!_articlesDeNom.contains(mot) || i + 1 >= mots.length) continue;
+      final suivant = _motNu(mots[i + 1].group(0)!);
+      if (_articlesDeNom.contains(suivant) || _elide(suivant)) continue;
+      if (_determinants.contains(suivant) ||
+          _complementsSurs.contains(suivant) ||
+          suivant.startsWith(_chiffre)) {
+        continue;
+      }
+      return false;
+    }
+    return true;
+  }
+
+  static String _motNu(String mot) =>
+      _sansPonctuation(mot.toLowerCase().replaceAll('’', "'"));
+
+  /// Mots qui ouvrent aussi un patronyme (« LE GOFF », « DES ROSIERS »).
+  static const Set<String> _articlesDeNom = {
+    'le', 'la', 'les', 'du', 'des', 'de', 'à', 'au', 'aux', //
+  };
+
+  /// Compléments courants dans un écrit de soin ou de bureau. Liste fermée :
+  /// un mot absent laisse le masquage entier.
+  static const Set<String> _complementsSurs = {
+    'agent', 'aide', 'aide-soignante', 'alimentation', 'ambulance', //
+    'appel', 'après-midi', 'atelier', 'attestation', 'bilan', 'bulletin',
+    'changement', 'chute', 'congé', 'consultation', 'contrat', 'courrier',
+    'dimanche', 'direction', 'dossier', 'douche', 'douleur', 'douleurs',
+    'dîner', 'déjeuner', 'entretien', 'examen', 'famille', 'formation',
+    'genou', 'goûter', 'hospitalisation', 'infirmier', 'infirmière',
+    'injection',
+    'jeudi', 'kiné', 'lit', 'lundi', 'mardi', 'matin', 'mercredi', 'midi',
+    'médecin', 'médicament', 'médicaments', 'nuit', 'ordonnance', 'pansement',
+    'pansements', 'perfusion', 'petit-déjeuner', 'planning', 'prise', 'rapport',
+    'remplacement', 'rendez-vous', 'repas', 'réunion', 'réveil', 'réévaluer',
+    'samedi', 'signature', 'soin', 'soins', 'soir', 'surveillance', 'séance',
+    'toilette', 'traitement', 'traitements', 'transfert', 'transmission',
+    'vendredi', 'visite',
+  };
 
   /// Le mot qui commence à [debut] ouvre-t-il la suite de la phrase ?
   /// [prenomsSeuls] : seuls des prénoms le précèdent, il peut donc être le

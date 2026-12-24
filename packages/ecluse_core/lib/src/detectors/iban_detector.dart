@@ -1,6 +1,7 @@
 import '../detector.dart';
 import '../digit_compaction.dart';
 import '../entity.dart';
+import 'bic_detector.dart';
 import 'carte_bancaire_detector.dart';
 
 /// Détecteur d'IBAN français (International Bank Account Number).
@@ -268,8 +269,8 @@ final class IbanCleInvalideDetector implements EntityDetector {
 /// [longueurs], dont la France. Même validation que [IbanFrDetector] — clé
 /// ISO 7064 mod 97-10, confiance 1.0 — avec, en plus, la **longueur propre au
 /// pays** : un IBAN belge fait 16 caractères, un maltais 31. Un code pays hors
-/// table (États-Unis, Maroc…) n'est jamais détecté ; le BIC n'est pas traité
-/// (pas de clé, trop de faux positifs).
+/// table (États-Unis, Maroc…) n'est jamais détecté. Le BIC est lu par
+/// [BicDetector] (P2-1008), avec les cartes.
 ///
 /// Les longueurs sont celles du registre IBAN (ISO 13616) ; 23 sur 38 ont été
 /// recoupées avec des documents bancaires publics, les autres sont reprises du
@@ -289,7 +290,8 @@ final class IbanDetector implements EntityDetector {
   /// Voir la doc de la classe.
   final bool cleInvalideFr;
 
-  /// Rend aussi les cartes bancaires ([CarteBancaireDetector], P2-1007). Une
+  /// Rend aussi les cartes bancaires ([CarteBancaireDetector], P2-1007) et les
+  /// BIC ([BicDetector], P2-1008, de type [EntityType.identifiant]). Une
   /// option pour la même raison que [cleInvalideFr] : un détecteur de plus ne
   /// tiendrait plus dans les 200 caractères de la description du moteur.
   final bool cartes;
@@ -330,7 +332,10 @@ final class IbanDetector implements EntityDetector {
     if (cleInvalideFr) {
       results.addAll(const IbanCleInvalideDetector().detect(text));
     }
-    if (cartes) results.addAll(const CarteBancaireDetector().detect(text));
+    if (cartes) {
+      results.addAll(const CarteBancaireDetector().detect(text));
+      results.addAll(const BicDetector().detect(text));
+    }
     // P2-283 : « FR 24 30 00 … » (paires derrière « FR » + séparateur), forme
     // que `_candidate` ne couvre pas. Même clé mod 97, même confiance 1,0.
     for (final match
