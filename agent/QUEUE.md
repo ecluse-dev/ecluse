@@ -1146,7 +1146,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1077 | spec | Démo : elle ne répond plus pendant un long traitement (décision 290) | P2-1068 | à faire |
 | P2-1078 | code | Numéro séparé de son libellé par quelques mots : « le numéro de passeport associé à cette demande est le X12345678 », « sécurité sociale (123-45-6789) » (décision 290) | P2-1018 | à faire |
 | P2-1079 | code | Clés d’API et mots de passe : préfixes connus et libellés longs (décision 290) | P2-1014 | à faire |
-| P2-1080 | code | Carte bancaire derrière son libellé : 15 chiffres groupés autrement, clé de Luhn fausse (décision 290) | P2-1007 | à faire |
+| P2-1080 | code | Carte bancaire derrière son libellé : 15 chiffres groupés autrement, clé de Luhn fausse (décision 290) | P2-1007 | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
