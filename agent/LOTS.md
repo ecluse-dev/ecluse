@@ -6,6 +6,7 @@ de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main e
 
 ## AGENT A
 LOT : P2-1040, P2-1057
+NOTE DU PILOTE (décision 286) : #1607 n’a aucune régression ; il reste « P2-1040, seconde reprise ». La sonde du 24 décembre, 10 h 22, liste les mots à écarter : corrige par règle (nom commun, sigle), pas un mot à la fois.
 NOTE DU PILOTE (décision 284) : P2-1040 : lis « P2-1040, seconde reprise » en bas de QUEUE.md. Les dossiers sont réglés, reste le sur-masquage.
 NOTE DU PILOTE (décision 282) : P2-1041 est fusionnée. P2-1040 : lis « P2-1040, reprise » en bas de QUEUE.md, `ecluse.dart` est autorisé.
 NOTE DU PILOTE (décision 281) : P2-1026 est fusionnée, conclusion nette. P2-1040 EN PREMIER : c’est la première cause de noms étrangers en clair.
@@ -168,7 +169,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1045, P2-1059, P2-1060
+LOT : P2-1065, P2-1059, P2-1060
+NOTE DU PILOTE (décision 286) : P2-1045 est fusionnée, très bon travail et très bon blocage sur P2-1059 : lis « P2-1059, reprise » en bas de QUEUE.md.
 NOTE DU PILOTE (décision 284) : P2-1047 et P2-1048 sont fusionnées. Le pilote a corrigé une régression de P2-1048 derrière une civilité : ajoute ce cas à tes grilles.
 NOTE DU PILOTE (décision 283) : P2-992 est fusionnée, contrôle par grille exemplaire.
 NOTE DU PILOTE (décision 280) : P2-960 et P2-1042 sont fusionnées. Très bon contrôle par grille : continue ainsi.

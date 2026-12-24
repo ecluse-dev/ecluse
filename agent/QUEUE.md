@@ -1111,7 +1111,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1042 | code | Mot élidé ou « comme » pris avec un prénom seul : « Nora s’est blessée. Elle s’est endormie. » → « [NOM_1] blessée. Elle [NOM_1.2] endormie. » (décision 278) | P2-1009 | fusionnée |
 | P2-1043 | code | Mot de métier, verbe ou préposition pris DEVANT le nom (décision 278) | P2-1039 | fusionnée |
 | P2-1044 | code | Courriel accentué, derniers restes : mot ordinaire appris devant « Nom-andré@ », adresses collées dont l’accent est loin du « @ » (décision 278) | P2-1034 | fusionnée |
-| P2-1045 | code | Colonnes « Nom_Abonné », « Prénom_Abonné », « nom_client » d’un tableau : le patronyme part en clair (décision 278) | P2-992 | à faire |
+| P2-1045 | code | Colonnes « Nom_Abonné », « Prénom_Abonné », « nom_client » d’un tableau : le patronyme part en clair (décision 278) | P2-992 | fusionnée |
 | P2-1046 | code | Masquage étendu, communes et pays : mots courants pris pour des lieux (« Passer à Table », « AIDE A LA MARCHE ») (décision 280) | P2-1024 | fusionnée |
 | P2-1047 | code | Capitales : « NORA S’EST BLESSÉE. ELLE S’EST ENDORMIE. » masque encore « S’EST » (décision 280) | P2-1042 | fusionnée |
 | P2-1048 | code | Dossier : « Kaïs VAN NOM » appris en deux morceaux, la mention suivante part en clair (33 / 200) (décision 280) | P2-960 | fusionnée |
@@ -1131,6 +1131,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1062 | code | Coût d’un long texte chargé en noms : 34 s à 48 000 caractères, 46 s à 64 000 (décision 285) | P2-1055 | à faire |
 | P2-1063 | code | Restes du second nom en capitales : « VEUVE DROUVIER » en tête, seconde mention de « L’HERMITE », suite inconnue (« SON FILS ZAVRILLEC MENUISIER ») (décision 285) | P2-1054 | à faire |
 | P2-1064 | code | Textes en capitales : les mots ordinaires y sont masqués bien plus souvent qu’en prose (2,7 % contre 0,1 %) (décision 285) | P2-1053, P2-1054 | à faire |
+| P2-1065 | code | Tableaux : « Nom du client », « Nom de l’abonné », « Nom_Adhérent », « Nom_Élève », « Nom_Employé », « Nom_Bénéficiaire », « Nom_Aidant », « Nom_Locataire » en clair (décision 286) | P2-1045 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6733,3 +6734,11 @@ Agent B. Mesuré sur le troisième corpus (P2-1053), qui ne doit servir à régl
 ### P2-1037, reprise (décision 285)
 
 Agent F. Ton travail de #1618 est fusionné ; tu as eu raison de t'arrêter plutôt que d'afficher des cases sans effet. `packages/ecluse_demo/lib/src/server.dart` et ses tests sont autorisés. Fais les deux points de ta description, avec **deux cases seulement, dates et communes**, décochées (ta mesure P2-1055) ; le serveur refuse les autres familles en 400, sans recopier la valeur reçue. Sous chaque case, sa limite : les mois et les jours seuls restent lisibles ; une commune n'est lue que derrière une préposition ou un code postal. **Fini quand** : le « Fini quand » de la fiche, plus un test HTTP par refus (nom inconnu, type faux, champ envoyé avec `apercuId`).
+
+### P2-1065 (décision 286)
+
+Agent E, EN PREMIER. Restes mesurés dans #1623 : 50 noms sur 50 en clair pour chacun. Fichiers prévus : `tableau_csv.dart`, son test. Mots de personne ajoutés à ta liste fermée, avec « du », « de l’ », « de la » entre « nom » et le mot ; mêmes soudures. « Nom du produit », « Nom du service », « Nom du fichier » restent lus comme sur `main`. **Fini quand** : ces en-têtes × 4 soudures × 50 noms, 0 en clair, colonne et mention suivante ; 20 en-têtes de choses, 0 cellule masquée de plus. Seconde règle, seconde PR, vue par la sonde de #1623 : un formulaire à deux colonnes (« Nom client;Quorvaux » puis « Ville;Besançon ») n'est pas un tableau ; les libellés de gauche restent lisibles et « Quorvaux » est masqué ; les cellules « En attente », « Non renseigné », « À préciser » n'apprennent aucun nom. Essaie toujours l'en-tête à côté de « Patient », « Agent », « Résident », « Bénéficiaire ». L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1059, reprise (décision 286)
+
+Agent E, sur la branche de #1624, `main` intégrée. Tu as eu raison de bloquer : la fiche aurait démasqué 150 noms sur 150. **Voie 1 retenue** : la lecture « code postal » d'un code (« N° X12345 ») n'est écartée que si le mot suivant est un mot courant, par les listes qui existent déjà ; un mot inconnu reste masqué comme aujourd'hui, même si son type est faux. **Fini quand** : tes trois tournures × 50 patronymes inventés, 0 en clair, nom déjà connu ailleurs compris ; 100 mots courants derrière un code, 10 masqués au plus ; « F70000 », « FR-25000 », « CS », « BP », « CP », « TSA », « ZA », « ZI », « ZAC » inchangés ; 0 caractère démasqué, texte seul et dossiers.
