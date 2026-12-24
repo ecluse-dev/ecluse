@@ -92,6 +92,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   composé. À l'inverse, une colonne « Nom » qui ne contient pas des personnes (médicaments,
   inventaire) fait masquer ces mots partout dans le document. Voir
   [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
+- **En-têtes de colonne soudés** (P2-1045) : « nom » ou « prénom » joint à abonné, client,
+  salarié, patient, résident, usager, titulaire ou contact (« Nom_Abonné », « nom client »)
+  désigne des personnes. Tout autre mot joint n'est pas reconnu (« Nom_Adhérent »,
+  « Nom_Locataire », « Nom du client »). Une colonne « Nom client » qui liste des entreprises
+  les fait masquer aussi.
 - **Mots ou nombres masqués en trop** : « Il » ou « l' » après certains numéros
   étrangers ou après « né le » sans année ; des séries de mesures de soin ou des
   numéros de chambres pris pour un numéro FINESS ; des listes de mesures de soin
