@@ -129,6 +129,44 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
 
   static final RegExp _separators = RegExp(r'[ .\-\t\r\n\u00A0\u202F]');
 
+  /// Le dernier groupe d'un candidat IBAN, quand il n'est fait que de
+  /// lettres et qu'un séparateur le précède (P2-1074).
+  static final RegExp _lettresEnFin = RegExp(
+    r'(?:[ .\-]|[ \t\u00A0\u202F]*\r?\n[ \t\u00A0\u202F]*\r?\n'
+    r'[ \t\u00A0\u202F]*)([A-Za-z]+)$',
+  );
+
+  static final RegExp _lettre = RegExp(r'\p{L}', unicode: true);
+
+  static const Set<String> _civilitesCourtes = {
+    'mr', 'mme', 'mlle', 'dr', 'me', 'pr', //
+  };
+
+  /// Où s'arrête vraiment un IBAN FR auquel il manque des caractères
+  /// (P2-1074). Le candidat prend 27 caractères : derrière un IBAN tronqué,
+  /// les derniers viennent du mot suivant (« … 7890 18 Maillard » laissait
+  /// « aillard » lisible, et le reste du nom perdu pour le détecteur de
+  /// noms). La clé RIB est numérique : un groupe final de lettres est rendu
+  /// au texte s'il entame un mot, s'il tient en une lettre (« M. », « A. »)
+  /// ou si c'est une civilité. Un mot de deux lettres ou plus entièrement
+  /// pris reste masqué : ce peut être un patronyme court, qui repartirait en
+  /// clair.
+  static int _finIban(String text, int debut, int fin) {
+    var f = fin;
+    while (true) {
+      final m = _lettresEnFin.firstMatch(text.substring(debut, f));
+      if (m == null) return f;
+      final mot = m.group(1)!;
+      final entame = f < text.length && _lettre.matchAsPrefix(text, f) != null;
+      if (!entame &&
+          mot.length > 1 &&
+          !_civilitesCourtes.contains(mot.toLowerCase())) {
+        return f;
+      }
+      f = debut + m.start;
+    }
+  }
+
   /// Ce qui suit immédiatement ne doit pas être un chiffre : sinon le
   /// candidat déborde dans une séquence plus longue (traité par le
   /// détecteur strict correspondant, ou pas un identifiant du tout).
@@ -223,13 +261,14 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
       // Valide et de forme ordinaire : affaire du détecteur strict
       // correspondant. Valide mais atypique : le détecteur strict ne le voit
       // pas, on le masque ici.
-      if (!atypique && cleValide(normalise)) continue;
+      final fin = iban ? _finIban(text, c.start, c.end) : c.end;
+      if (fin == c.end && !atypique && cleValide(normalise)) continue;
       resultats.add(
         DetectedEntity(
           type: entityType,
           start: c.start,
-          end: c.end,
-          value: brut,
+          end: fin,
+          value: text.substring(c.start, fin),
           confidence: 0.3,
         ),
       );
