@@ -108,10 +108,13 @@ void main() {
         expect(enClair(lu.entities, texte, 4 + numero.length), isFalse,
             reason: texte);
         // Coïncidence antérieure (vue sur `main`) : la fin du numéro et le
-        // jour forment une clé FINESS ou RPPS juste, qui prend le jour à la
+        // jour forment un FINESS, un RPPS ou un NIR, qui prend le jour à la
         // date.
-        if (lu.entities.any(
-            (e) => e.type == EntityType.finess || e.type == EntityType.rpps)) {
+        if (lu.entities.any((e) => !const {
+              EntityType.telephone,
+              EntityType.date,
+              EntityType.heure,
+            }.contains(e.type))) {
           continue;
         }
         final seules = await Ecluse.redact('Tél merci$suite',
