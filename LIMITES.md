@@ -4471,9 +4471,12 @@ l'application déclenche en la fournissant :
   seul écrit en minuscules (texte tout en minuscules) n'est donc pas rattrapé par
   la liste seule.
 - **Comparaison mot à mot, sur les formes écrites dans la liste.** Un nom à
-  particule (« de La Fontaine ») ou à plusieurs mots ne correspond à rien (la
-  liste l'accepte, jusqu'à quatre mots) ; un pluriel, une faute ou une variante
-  d'accent ne sont pas rattrapés.
+  particule ou à élision (« de La Fontaine », « L'Hermite ») est cherché en
+  entier (P2-1063, décision 289), si le mot derrière la particule commence par
+  une majuscule dans le texte et n'est pas un mot courant ; il reste alors aussi
+  masqué dans un lieu homonyme (« Rue de La Fontaine »). Tout autre nom à
+  plusieurs mots ne correspond à rien (la liste l'accepte, jusqu'à quatre
+  mots) ; un pluriel, une faute ou une variante d'accent ne sont pas rattrapés.
 - **Deux noms de la liste côte à côte** (« Verdier Lenoir a confirmé ») donnent
   **un seul** jeton (une seule entité) ; une re-mention par un seul des deux noms
   reçoit une variante (`[NOM_1.2]`) et se restaure telle qu'écrite (P2-400).
