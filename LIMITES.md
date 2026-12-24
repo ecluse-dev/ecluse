@@ -63,6 +63,9 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   étrangère, « vu », « avec », « chez », « appeler »… devant). Sans aucun, le nom reste en clair. Derrière un prénom de la
   liste écrite et sans signe étranger, le patronyme n'est pas repris dans la pièce suivante du dossier. Un de ces indices
   devant une chose (« Vu Glossaire B. Acronymes ») peut la faire masquer.
+- **Nom derrière un rôle** (P2-1041) : masqué après « Rôle : » en tête de ligne, entre virgules après « Nous » ou « notre
+  client », et après un horodatage entre crochets, s'il compte au moins deux mots à majuscule. Un mot seul reste en clair ;
+  un organisme de deux mots à majuscule derrière un rôle (« Vendeur : Garage de la Gare ») est masqué à tort.
 - **Nom derrière une initiale ou « les »** : derrière « les », en clair ; derrière une initiale, masqué après un mot
   introducteur ou devant certains verbes seulement (P2-900, P2-957). L'étiquette « Nom : » seule
   (P2-899) et le métier devant le nom (P2-901) sont corrigés sur ces mêmes phrases. Depuis P2-1028, « À. » n'est pas lu comme une
@@ -4003,6 +4006,33 @@ il ne dit rien du taux sur des écrits réels.
 La liste des pays vient de la « Dénomination des pays et des habitants » (2019)
 du ministère de l'Europe et des Affaires étrangères, recopiée par un outil de
 lecture de page : elle n'a pas été relue contre le PDF par un humain.
+
+### Masquage étendu en option : organisations (P2-1025)
+
+**Éteint par défaut** : `etendu: {FamilleEtendue.organisations}`, jeton
+`[ORGANISATION_1]`. La démo et `Apercu.propose` ne proposent pas cette option.
+
+**Seul un nom collé à une forme juridique est lu** (SARL, SAS, SASU, SA, SCI,
+EURL, SNC, SELARL, SCM, SCP, GIE). La règle « après association, cabinet,
+groupe… » a été retirée : 39 faux positifs sur 355 (11,0 %) pour 3 % au plus.
+
+Mesure sur `generate_corpus_temoins_organisations.py`, écrit à l'aveugle par un
+agent, chemin `Ecluse.redact` sans dossier
+(`dart run bench/mesure_masquage_etendu.dart <corpus.jsonl>`) :
+
+| Forme | Rappel |
+| --- | --- |
+| forme juridique devant le nom | 59 / 66 (89,4 % ; 56 / 66 au premier passage aveugle) |
+| forme juridique après le nom | 39 / 43 (90,7 %) |
+| après un introducteur | **9 / 77 (11,7 %)** |
+| nom seul | **7 / 77 (9,1 %)** |
+| faux positifs | 7 / 355 (2,0 %, ≤ 3 %) |
+
+Les rappels hors forme juridique viennent d'autres détecteurs ou d'une forme
+juridique présente ailleurs. **Restent lisibles** aussi : « SA » dans un
+texte en capitales, les formes pointées (« S.A.R.L. »). **Masqués à tort** : le
+local « SAS » suivi d'un mot à majuscule (« SAS Logistique »), un mot de début
+de phrase collé au nom (« Relancer Toitures … EURL »).
 
 ## 7. Estimation de ré-identification (`ecluse_reid`, `ecluse_reference`)
 

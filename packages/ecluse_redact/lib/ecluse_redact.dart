@@ -28,6 +28,7 @@ export 'src/heuristics/maladie_rare_detector.dart';
 export 'src/heuristics/name_detector.dart';
 export 'src/heuristics/minuscules_recapitalise_detector.dart';
 export 'src/heuristics/nom_minuscules_detector.dart';
+export 'src/heuristics/organisation_detector.dart';
 export 'src/heuristics/pays_detector.dart';
 export 'src/heuristics/prenom_insee_detector.dart';
 export 'src/heuristics/tableau_csv.dart' show TableauAmbiguException;

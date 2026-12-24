@@ -28,6 +28,12 @@ void main() {
         isNot(contains('Åkesson')));
   });
 
+  test('un nom sûr recouvert par un empan plus long reste appris', () async {
+    final d = Dossier();
+    await masque('197 Saint-Claude R. Allard', d);
+    expect(await masque('Vu Allard lundi.', d), isNot(contains('Allard')));
+  });
+
   test('la règle n’enjambe pas une tabulation', () async {
     expect(await masque('Claude\tK. Brumel'), endsWith('Brumel'));
   });

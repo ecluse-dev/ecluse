@@ -6135,22 +6135,12 @@ final class NameDetector implements EntityDetector {
         : value.trim();
   }
 
-  /// Patronyme (casse d'origine) qu'une entité `nom` déjà détectée établit
-  /// sans ambiguïté, ou `null` (P2-14). Sert à amorcer les documents suivants
-  /// d'un dossier. [value] peut commencer par une civilité de genre
-  /// (« Mme Nadia Costa », P2-343), qui est écartée. Retient : un mot après une civilité
-  /// (confiance 0.9) et un couple de deux mots dont **un seul** est un prénom
-  /// connu (confiance 0.6). Un prénom seul, un mot isolé ou un couple dont
-  /// aucun ou les deux mots sont des prénoms n'établissent rien.
-  static String? patronymeEtabli(String value, double confidence) =>
-      _patronymeSansInitiale(value, confidence) ??
-      _patronymeCentral(value, confidence);
-
-  /// Repli de [patronymeEtabli] (P2-1040), lu seulement quand les autres
-  /// lectures ne trouvent rien : il ne remplace jamais ce qu'elles apprennent.
+  /// Patronyme d'un « Prénom I. Nom » (P2-1040), lu seulement quand
+  /// [patronymeEtabli] ne trouve rien. Le dossier le garde à part : il complète
+  /// la lecture d'une pièce suivante, il ne la remplace jamais.
   /// Une civilité (0,9) est un indice à elle seule ; « K.Quorvaux » collé se
   /// lit comme « K. Quorvaux ».
-  static String? _patronymeCentral(String value, double confidence) {
+  static String? patronymeCentral(String value, double confidence) {
     if (confidence != 0.6 && confidence != 0.9) return null;
     var mots = value
         .trim()
@@ -6165,7 +6155,14 @@ final class NameDetector implements EntityDetector {
         sousCivilite: confidence == 0.9);
   }
 
-  static String? _patronymeSansInitiale(String value, double confidence) {
+  /// Patronyme (casse d'origine) qu'une entité `nom` déjà détectée établit
+  /// sans ambiguïté, ou `null` (P2-14). Sert à amorcer les documents suivants
+  /// d'un dossier. [value] peut commencer par une civilité de genre
+  /// (« Mme Nadia Costa », P2-343), qui est écartée. Retient : un mot après une civilité
+  /// (confiance 0.9) et un couple de deux mots dont **un seul** est un prénom
+  /// connu (confiance 0.6). Un prénom seul, un mot isolé ou un couple dont
+  /// aucun ou les deux mots sont des prénoms n'établissent rien.
+  static String? patronymeEtabli(String value, double confidence) {
     var words = value.trim().split(RegExp(r'\s+'));
     if (words.length > 1 &&
         (estCiviliteDeGenre(words.first) ||

@@ -788,9 +788,6 @@ final class PrenomInseeDetector implements EntityDetector {
     if (article.isNotEmpty) sortie = _completees(text, sortie, article);
     final particule = _prenomParticuleNom(text).toList();
     if (particule.isNotEmpty) sortie = _completees(text, sortie, particule);
-    // Additif aussi : « Margit G. Åkesson » (P2-1040).
-    final centrale = _initialeCentrale(text).toList();
-    if (centrale.isNotEmpty) sortie = _completees(text, sortie, centrale);
     // En tout dernier : un prénom seul ne complète que ce qui reste en clair.
     final isoles = _prenomsSeuls(text).toList();
     if (isoles.isNotEmpty) sortie = _completees(text, sortie, isoles);
@@ -871,7 +868,11 @@ final class PrenomInseeDetector implements EntityDetector {
   /// mot connu comme prénom, une lettre ou une particule qu'un mot français ne
   /// porte pas, ou un mot qui annonce une personne devant. Sans aucun, le nom
   /// reste en clair, comme avant.
-  Iterable<DetectedEntity> _initialeCentrale(String text) sync* {
+  ///
+  /// Hors de [detect] : `Ecluse` ajoute ces empans au RÉSULTAT FINAL. Dans la
+  /// chaîne, l'empan plus long absorbait un nom sûr (« … Saint-Claude
+  /// R. Allard ») et le dossier ne l'apprenait plus.
+  Iterable<DetectedEntity> initialeCentrale(String text) sync* {
     for (final m in _motifInitialeCentrale.allMatches(text)) {
       final prenom = m.group(1)!;
       final initiale = m.group(2)!;
