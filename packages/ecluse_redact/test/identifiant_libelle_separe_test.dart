@@ -67,6 +67,12 @@ void main() {
     }
   });
 
+  test('un libellé écarté ne cache pas celui qui le suit', () async {
+    const t = 'Un solde au compte bancaire, le matricule est 882134.';
+    expect((await Ecluse.redact(t)).maskedText,
+        'Un solde au compte bancaire, le matricule est [IDENTIFIANT_1].');
+  });
+
   test('200 témoins : 5 % au plus', () async {
     final formes = <String Function(int)>[
       (n) => 'Le numéro de dossier suivi par le service est le $n.',

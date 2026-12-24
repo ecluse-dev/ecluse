@@ -760,7 +760,15 @@ final class IdentifiantDetector implements EntityDetector {
   /// Ajoute aux [trouves] les valeurs que quelques mots séparent de leur
   /// libellé, sans rien retirer : ce qui est déjà couvert garde son type.
   static void _separes(String text, List<DetectedEntity> trouves) {
-    for (final match in _libelleSepare.allMatches(text)) {
+    // La lecture reprend au signe suivant le début d'un libellé, pas à sa fin :
+    // « un solde au compte bancaire, le matricule est 882134 » écarte le premier
+    // libellé, et le second, pris dans l'intervalle, doit encore être lu.
+    var reprise = 0;
+    while (reprise < text.length) {
+      final lus = _libelleSepare.allMatches(text, reprise).iterator;
+      if (!lus.moveNext()) break;
+      final match = lus.current;
+      reprise = match.start + 1;
       final forme =
           match.namedGroup('piece') != null || match.namedGroup('secu') != null
               ? _pieceIci
