@@ -1531,8 +1531,22 @@ final class AdresseDetector implements EntityDetector {
   ].map((t) => '${t[0].toUpperCase()}${_ci(t.substring(1))}').join('|')})'
       '$_finDeMot';
 
-  static const _numeroEtranger = r'\d{1,5}(?:[ ]?[a-zA-Z](?![\p{L}]))?'
-      r'(?:[-/]\d{1,4})?';
+  /// Jamais la tête d'une date ou d'une heure : l'option « dates et heures »
+  /// écarte en entier celle qu'une adresse entame, et le reste (« mars 2026 »)
+  /// repartait en clair.
+  static final String _pasUneDate =
+      r'(?![-/.:]\d|[ \u00A0\u202F]?[hH](?![\p{L}])'
+      r'|[ \t\u00A0\u202F]+(?:(?:au|et)[ ]+\d|(?:'
+      '${[
+    'janvier', 'février', 'fevrier', 'mars', 'avril', 'mai', 'juin', //
+    'juillet', 'août', 'aout', 'septembre', 'octobre', 'novembre', 'décembre',
+    'decembre', 'janv', 'févr', 'fevr', 'avr', 'juil', 'sept', 'oct', 'nov',
+    'déc', 'dec',
+  ].map(_ci).join('|')})(?![\\p{L}])))';
+
+  static final String _numeroEtranger =
+      r'\d{1,5}(?:[ ]?[a-gi-zA-GI-Z](?![\p{L}]))?(?:[-/]\d{1,4})?'
+      '$_pasUneDate';
 
   /// Derrière un libellé : un numéro puis des mots (« 75 Grangatan », « 271
   /// Contrada Verdi »), ou des mots puis un numéro (« Maudlaan 194 »).
@@ -1569,7 +1583,7 @@ final class AdresseDetector implements EntityDetector {
     '(?:'
     // Complément.
     '(?:,[ ]*|[ ]+)(?:(?:Apt|APT|Appt|Apartment|Suite|Unit|Floor|Flat|'
-    'Appartement|App)$_finDeMot\\.?[ ]*(?:n°[ ]*)?\\d{1,5}[A-Za-z]?)'
+    'Appartement|App)$_finDeMot\\.?[ ]*(?:n°[ ]*)?\\d{1,5}[A-Za-z]?$_pasUneDate)'
     // Code postal (chiffres, néerlandais, britannique) et ville.
     '|(?:,[ ]*|[ ]+)(?:\\d{4}[ ]?[A-Z]{2}|[A-Z]{1,2}\\d[A-Z\\d]?[ ]?\\d[A-Z]{2}'
     // Quatre chiffres seuls sont souvent une année : la ville est exigée.
