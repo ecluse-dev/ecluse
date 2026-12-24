@@ -48,6 +48,7 @@ import 'prolongation_particule.dart';
 import 'redact_result.dart';
 import 'risque.dart';
 import 'table_de_correspondance.dart';
+import 'tete_de_nom.dart';
 import 'tokenizer.dart';
 
 part 'apercu.dart';
@@ -490,7 +491,7 @@ abstract final class Ecluse {
             EmailDetector.aUneLettreAccentuee(e.value))
           e
     ];
-    if (accentuees.isEmpty) return tete;
+    if (accentuees.isEmpty) return rogneTetesDeNom(text, tete);
     final avant = await EmailDetector.sansPartieLocaleAccentuee(() =>
         _detecterAvecOe(text, etat, detectors, supplementaires, formesVerbales,
             dateDeReference));
@@ -504,7 +505,8 @@ abstract final class Ecluse {
       ];
       if (sous.isNotEmpty) _nomsSousCourriel[courriel] = sous;
     }
-    return _avecEtablissementsAjoutes(text, tete, avant, (e) => e);
+    return rogneTetesDeNom(
+        text, _avecEtablissementsAjoutes(text, tete, avant, (e) => e));
   }
 
   /// Noms que l'ancienne lecture trouvait sous une adresse accentuée, portés
