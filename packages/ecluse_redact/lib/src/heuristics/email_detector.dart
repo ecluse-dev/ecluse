@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:ecluse_core/ecluse_core.dart';
 
 import 'french_first_names.dart';
@@ -17,6 +19,12 @@ import 'mots_neutres.dart';
 /// **Partie locale accentuée (P2-1002).** Toute lettre Unicode, accents
 /// composés ou décomposés : limitée à l'ASCII, elle laissait « hélè » en clair
 /// devant « [EMAIL_1] ». Le domaine reste en ASCII.
+///
+/// **Réunion des deux motifs (P2-1034).** Devant une adresse accentuée, le
+/// motif ASCII d'avant P2-1002 est lu lui aussi et ses empans sont réunis aux
+/// nouveaux : collée à une autre (« andré@a.fr.jean@b.fr »), la première
+/// adresse prenait le début de la seconde pour son domaine et laissait la
+/// suite en clair.
 ///
 /// Obfuscations reconnues, car sans risque de faux positif : `[at]`,
 /// `(at)`, `[arobase]`, `(arobase)` (casse indifférente, espaces
@@ -55,6 +63,14 @@ final class EmailDetector implements EntityDetector {
     '[\\p{L}0-9_%+-][\\p{L}\\p{M}0-9._%+-]{0,63}$_at(?:$_label\\.)+[A-Za-z]{2,}',
     unicode: true,
   );
+
+  /// Motif d'avant P2-1002, voir [sansPartieLocaleAccentuee].
+  static final RegExp _patternAscii = RegExp(
+    '[A-Za-z0-9_%+-][A-Za-z0-9._%+-]{0,63}$_at(?:$_label\\.)+[A-Za-z]{2,}',
+  );
+  static final RegExp _caractereAscii = RegExp(r'[A-Za-z0-9._%+@-]');
+  static final RegExp _fragmentAscii = RegExp(r'[A-Za-z0-9._%+@-]+');
+  static final RegExp _lettreAscii = RegExp('[A-Za-z]');
 
   /// Extensions reconnues derrière une coupure. Liste FERMÉE : sans elle,
   /// « x@exemple.⏎Merci » deviendrait une adresse en « .Merci ». Une adresse
@@ -123,10 +139,58 @@ final class EmailDetector implements EntityDetector {
   /// Nombre maximal de fins de ligne dans une même adresse (colonne étroite).
   static const int _coupuresMax = 3;
 
+  /// Exécute [corps] avec le détecteur de courriel d'avant P2-1002 (motif
+  /// ASCII). La façade relit ainsi le texte pour ne rien perdre de ce que
+  /// cette lecture masquait ou apprenait (P2-1034).
+  static Future<T> sansPartieLocaleAccentuee<T>(Future<T> Function() corps) =>
+      runZoned(corps, zoneValues: {_cleSansAccent: true});
+
   @override
   List<DetectedEntity> detect(String text) {
+    if (Zone.current[_cleSansAccent] == true) return _lire(text, ascii: true);
+    final lues = _lire(text, ascii: false);
+    if (!lues.any((e) => aUneLettreAccentuee(e.value))) return lues;
+    return _reunirLectures(text, lues, _lire(text, ascii: true));
+  }
+
+  /// Vrai si la partie locale de [adresse] (ou, déguisée, toute l'adresse)
+  /// porte un caractère hors ASCII : la lecture d'avant P2-1002 diffère alors.
+  static bool aUneLettreAccentuee(String adresse) {
+    final arobase = adresse.indexOf('@');
+    final fin = arobase < 0 ? adresse.length : arobase;
+    for (var i = 0; i < fin; i++) {
+      if (adresse.codeUnitAt(i) > 127) return true;
+    }
+    return false;
+  }
+
+  /// Une seule entité par groupe d'empans qui se chevauchent : rien de ce
+  /// qu'une des deux lectures masque n'est perdu.
+  static List<DetectedEntity> _reunirLectures(
+      String text, List<DetectedEntity> a, List<DetectedEntity> b) {
+    final toutes = [...a, ...b]..sort((x, y) => x.start - y.start);
+    final sortie = <DetectedEntity>[];
+    for (final e in toutes) {
+      if (sortie.isEmpty || e.start >= sortie.last.end) {
+        sortie.add(e);
+        continue;
+      }
+      final avant = sortie.last;
+      if (e.end <= avant.end) continue;
+      sortie.last = DetectedEntity(
+        type: EntityType.email,
+        start: avant.start,
+        end: e.end,
+        value: text.substring(avant.start, e.end),
+        confidence: avant.confidence,
+      );
+    }
+    return sortie;
+  }
+
+  List<DetectedEntity> _lire(String text, {required bool ascii}) {
     final results = <DetectedEntity>[];
-    for (final match in _pattern.allMatches(text)) {
+    for (final match in (ascii ? _patternAscii : _pattern).allMatches(text)) {
       final raw = match.group(0)!;
       results.add(
         DetectedEntity(
@@ -139,7 +203,7 @@ final class EmailDetector implements EntityDetector {
       );
     }
     if (!text.contains('\n') || !text.contains('@')) return results;
-    final coupees = _coupees(text);
+    final coupees = _coupees(text, ascii);
     return coupees.isEmpty ? results : _reunir(text, results, coupees);
   }
 
@@ -177,7 +241,7 @@ final class EmailDetector implements EntityDetector {
   }
 
   /// Fragment qui finit la ligne avant [finDeLigne], ou `null`.
-  static (int, int)? _avant(String text, int finDeLigne) {
+  static (int, int)? _avant(String text, int finDeLigne, bool ascii) {
     var fin = finDeLigne;
     while (fin > 0 && _blancDeLigne.hasMatch(text[fin - 1])) {
       fin--;
@@ -185,39 +249,47 @@ final class EmailDetector implements EntityDetector {
     var debut = fin;
     while (debut > 0 &&
         fin - debut < _fragmentMax &&
-        _caractereDAdresse.hasMatch(text[debut - 1])) {
+        (ascii ? _caractereAscii : _caractereDAdresse)
+            .hasMatch(text[debut - 1])) {
       debut--;
     }
     if (debut == fin) return null;
+    // Lecture ASCII : un fragment collé à une lettre accentuée est un bout de
+    // mot français.
+    if (ascii && debut > 0 && _lettre.hasMatch(text[debut - 1])) return null;
     return (debut, fin);
   }
 
   /// Fragment qui ouvre la ligne après la fin de ligne en [finDeLigne].
-  static (int, int)? _apres(String text, int finDeLigne) {
+  static (int, int)? _apres(String text, int finDeLigne, bool ascii) {
     var debut = finDeLigne + 1;
     while (debut < text.length && _blancDeLigne.hasMatch(text[debut])) {
       debut++;
     }
-    final m = _fragmentInitial.matchAsPrefix(text, debut);
+    final m =
+        (ascii ? _fragmentAscii : _fragmentInitial).matchAsPrefix(text, debut);
     if (m == null || m.end - debut > _fragmentMax) return null;
+    if (ascii && m.end < text.length && _lettre.hasMatch(text[m.end])) {
+      return null;
+    }
     return (debut, m.end);
   }
 
   /// Empans (dans [text]) des adresses à cheval sur une ou plusieurs fins de
   /// ligne.
-  static List<(int, int)> _coupees(String text) {
+  static List<(int, int)> _coupees(String text, bool ascii) {
     final trouvees = <(int, int)>[];
     var n = text.indexOf('\n');
     while (n >= 0) {
-      final gauche = _avant(text, n);
+      final gauche = _avant(text, n, ascii);
       if (gauche != null) {
         final morceaux = [gauche];
         var coupure = n;
         while (morceaux.length <= _coupuresMax) {
-          final droite = _apres(text, coupure);
+          final droite = _apres(text, coupure, ascii);
           if (droite == null) break;
           morceaux.add(droite);
-          trouvees.addAll(_dansLeRecollage(text, morceaux));
+          trouvees.addAll(_dansLeRecollage(text, morceaux, ascii));
           // La chaîne ne continue que si ce fragment occupe toute sa ligne.
           var k = droite.$2;
           while (k < text.length && _blancDeLigne.hasMatch(text[k])) {
@@ -241,6 +313,7 @@ final class EmailDetector implements EntityDetector {
   static Iterable<(int, int)> _dansLeRecollage(
     String text,
     List<(int, int)> morceaux,
+    bool ascii,
   ) sync* {
     final recolle = StringBuffer();
     final bornes = <int>[]; // position de chaque coupure dans le recollage
@@ -259,7 +332,7 @@ final class EmailDetector implements EntityDetector {
       return morceaux.last.$2;
     }
 
-    for (final m in _pattern.allMatches(ligne)) {
+    for (final m in (ascii ? _patternAscii : _pattern).allMatches(ligne)) {
       final dedans = [
         for (final b in bornes)
           if (b > m.start && b < m.end) b,
@@ -285,6 +358,7 @@ final class EmailDetector implements EntityDetector {
           ligne.substring(dedans[i], suivante),
           introduite: introduite,
           seuleSurSaLigne: seuleSurSaLigne,
+          ascii: ascii,
         );
         precedente = dedans[i];
       }
@@ -311,9 +385,11 @@ final class EmailDetector implements EntityDetector {
   ///    ligne au-dessus. Coût : une partie locale sans point, ou un prénom hors
   ///    liste, coupés au milieu d'un mot, laissent leur début en clair.
   static bool _coupureAdmise(String avant, String dernier, String apres,
-      {required bool introduite, required bool seuleSurSaLigne}) {
+      {required bool introduite,
+      required bool seuleSurSaLigne,
+      required bool ascii}) {
     if (avant.contains('@')) {
-      final complete = _pattern.matchAsPrefix(avant);
+      final complete = (ascii ? _patternAscii : _pattern).matchAsPrefix(avant);
       if (complete == null || complete.end != avant.length) return true;
       final ext = avant.split('.').last.toLowerCase();
       if (!_extensions.contains(ext)) return true;
@@ -330,21 +406,22 @@ final class EmailDetector implements EntityDetector {
     }
     // Sans lettre (« Cedex 06 », un numéro), ce n'est pas un début d'adresse :
     // l'absorber ôterait à l'adresse postale son entité.
-    if (!_lettre.hasMatch(dernier)) return false;
+    if (!(ascii ? _lettreAscii : _lettre).hasMatch(dernier)) return false;
     // P2-944 : une suite qui commence par « . » continue une partie locale
     // (« camille⏎.martin@… »). Les voisins que ce recollage chassait (P2-904)
     // gardent leur empan depuis P2-913. Un intitulé ou un mot d'usage qui
     // n'est pas un prénom (« Courriel », « merci ») reste hors de l'adresse.
     if (apres.startsWith('.')) {
       final bas = dernier.toLowerCase().replaceAll(RegExp(r'\.+$'), '');
-      return _estPrenom(bas) || !_estIntitule(bas) && !estMotNeutre(bas);
+      return _estPrenom(bas, ascii) ||
+          !_estIntitule(bas, ascii) && !estMotNeutre(bas);
     }
     // La suite est-elle déjà une partie locale entière ?
     final locale = apres.split('@').first;
     final complete = apres.contains('@') &&
         (_boitesGeneriques.contains(locale.toLowerCase()) ||
             locale.contains('.') &&
-                _estPrenom(locale.split('.').first.toLowerCase()));
+                _estPrenom(locale.split('.').first.toLowerCase(), ascii));
     final finitPar = dernier.endsWith('.');
     final mot = finitPar ? dernier.substring(0, dernier.length - 1) : dernier;
     if (mot.isEmpty) return true;
@@ -356,7 +433,7 @@ final class EmailDetector implements EntityDetector {
       return !complete && !_siteOuFichier.hasMatch(mot.toLowerCase());
     }
     final bas = mot.toLowerCase();
-    if (_estIntitule(bas) ||
+    if (_estIntitule(bas, ascii) ||
         bas.split('-').every((p) => p.isEmpty || estMotNeutre(p))) {
       return false;
     }
@@ -367,14 +444,18 @@ final class EmailDetector implements EntityDetector {
     if (finitPar) {
       // « : zelvina.⏎martin@… » : la suite est un seul mot avant « @ ».
       return !complete &&
-          (_estPrenom(bas) || introduite && !locale.contains('.'));
+          (_estPrenom(bas, ascii) || introduite && !locale.contains('.'));
     }
     final tete = apres.split(RegExp('[.@_-]')).first.toLowerCase();
-    return tete.isNotEmpty && _estPrenom('$bas$tete');
+    return tete.isNotEmpty && _estPrenom('$bas$tete', ascii);
   }
 
-  static bool _estPrenom(String mot) =>
-      _prenomsSansAccent.contains(_sansAccent(mot));
+  /// La lecture ASCII compare les mots tels quels, les autres sans accent.
+  static bool _estPrenom(String mot, bool ascii) =>
+      _prenomsSansAccent.contains(ascii ? mot : _sansAccent(mot));
 
-  static bool _estIntitule(String mot) => _intitules.contains(_sansAccent(mot));
+  static bool _estIntitule(String mot, bool ascii) =>
+      _intitules.contains(ascii ? mot : _sansAccent(mot));
 }
+
+final Object _cleSansAccent = Object();

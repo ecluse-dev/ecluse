@@ -63,6 +63,28 @@ void main() {
     }
   });
 
+  group('décision 278 : un second nom derrière le verbe reste masqué', () {
+    const debuts = ['PREND', 'REFUSE', 'ATTEND', 'CHERCHE', 'VOIT', 'POUR'];
+    const noms = [
+      ('LE BIHAN', 'BIHAN'),
+      ('LE GOFF', 'GOFF'),
+      ('LA FONTAINE', 'FONTAINE'),
+      ('DES ROSIERS', 'ROSIERS'),
+      ('DU PARC', 'PARC'),
+      ("L'HERMITE", 'HERMITE'),
+    ];
+    for (final verbe in debuts) {
+      for (final (nom, mot) in noms) {
+        if (verbe == 'POUR' && nom.startsWith("L'")) continue;
+        test('$verbe $nom', () async {
+          final sortie = await masque('MME VERDELLET $verbe $nom CE SOIR.');
+          expect(sortie, isNot(contains(mot)));
+          expect(sortie, isNot(contains('VERDELLET')));
+        });
+      }
+    }
+  });
+
   test('le dossier apprend le patronyme, pas le verbe', () async {
     final dossier = Dossier();
     await Ecluse.redact('MME VERDELLET REFUSE L\'AIDE.', dossier: dossier);

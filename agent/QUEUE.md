@@ -1076,7 +1076,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1006 | code | Mot de passe, code PIN et code d’accès derrière leur libellé masqués (« Mot de passe : Tulipe!2026 ») (décision 270, choix du mainteneur) | — | fusionnée |
 | P2-1007 | code | Numéro de carte bancaire masqué, date d’expiration et CVV compris (décision 270, choix du mainteneur) | P2-1006 | fusionnée |
 | P2-1008 | code | BIC masqué (décision 270, choix du mainteneur) | P2-1007 | à faire |
-| P2-1009 | code | Prénom seul de la table INSEE, hors début de phrase, sans les mois, les jours ni les fêtes (décision 270) | P2-993 | à faire |
+| P2-1009 | code | Prénom seul de la table INSEE, hors début de phrase, sans les mois, les jours ni les fêtes (décision 270) | P2-993 | fusionnée |
 | P2-1010 | mesure | « J. Nom » en cellule de planning ou en liste : combien partent en clair, sur un corpus à l’aveugle (décision 270) | P2-995 | fusionnée |
 | P2-1011 | code | Tableau dont les lignes finissent et commencent par un chiffre (`Chambre;Nom;GIR`) : entièrement en clair dès deux lignes, sans refus (décision 271) | P2-984 | fusionnée |
 | P2-1012 | code | Adresses IP sans libellé et IPv6, coordonnées GPS (décision 271) | — | fusionnée |
@@ -1096,16 +1096,22 @@ tâches copiées ici sont prises par l'agent.
 | P2-1027 | code | Prénom inconnu suivi d’une initiale, ou nom derrière « représenté(e) par » (« Je soussigné, Charlie T. Ward ») (décision 273) | P2-999 | fusionnée |
 | P2-1028 | code | Capitales : « À. » suivi d’un mot fait prendre ce mot pour un nom, repris dans tout le texte (décision 273) | P2-998 | à faire |
 | P2-1029 | code | Mot ordinaire pris pour un patronyme derrière une initiale (« Claire L. Tél : … », planning, soins, fonction) (sonde sur #1553) (décision 273) | P2-999 | fusionnée |
-| P2-1030 | code | Nombres pris pour une adresse IP ou des coordonnées : versions annoncées, taux, dosages, `a1::b2` (sonde sur #1561) (décision 274) | P2-1012 | à faire |
-| P2-1031 | code | Complément d’adresse sur sa propre ligne : « 7 impasse des Charmilles⏎Bâtiment C⏎70160 Port-sur-Saône » (décision 274) | P2-1004 | à faire |
+| P2-1030 | code | Nombres pris pour une adresse IP ou des coordonnées : versions annoncées, taux, dosages, `a1::b2` (sonde sur #1561) (décision 274) | P2-1012 | fusionnée |
+| P2-1031 | code | Complément d’adresse sur sa propre ligne : « 7 impasse des Charmilles⏎Bâtiment C⏎70160 Port-sur-Saône » (décision 274) | P2-1004 | fusionnée |
 | P2-1032 | code | Donnée personnelle derrière « jeton », « token » ou « secret » : typée `secret`, elle n’est plus restaurée (sonde sur #1567) (décision 275) | P2-1014 | à faire |
 | P2-1033 | code | Colonne « Matricule », « ID client », « customer_id » d’un tableau : 200 / 200 en clair (décision 275) | P2-1013 | fusionnée |
-| P2-1034 | code | Courriel accentué, restes de #1557 : nom appris par le dossier oublié, deux adresses collées (décision 275) | P2-1002 | à faire |
+| P2-1034 | code | Courriel accentué, restes de #1557 : nom appris par le dossier oublié, deux adresses collées (décision 275) | P2-1002 | fusionnée |
 | P2-1035 | code | Nom à « Œ », reste de #1530 : adresse dont la voie porte « œ » démasquée en partie (décision 275) | P2-973 | fusionnée |
 | P2-1036 | code | Masquage étendu : temps quadratique sur les listes de nombres, formes collées, légendes du rapport DPO (sonde sur #1572) (décision 276) | P2-1023 | à faire |
 | P2-1037 | code | Démo : une case par famille du masquage étendu, éteintes par défaut (décision 276) | P2-1036 | à faire |
-| P2-1038 | mesure | Les 28 mots encore masqués à tort, et les mots de noms encore en clair : par quelle règle, et quoi faire (décision 277) | P2-989 | à faire |
+| P2-1038 | mesure | Les 28 mots encore masqués à tort, et les mots de noms encore en clair : par quelle règle, et quoi faire (décision 277) | P2-989 | fusionnée |
 | P2-1039 | code | Capitales : « MME X DEMANDE LE KINÉ », « DR SOLANGE PERD LE FIL » : verbe encore pris avec le nom (décision 277) | P2-1038 | à faire |
+| P2-1040 | code | Nom à initiale centrale : « Vu Margit G. Åkesson lundi » en clair (décision 278) | P2-960 | à faire |
+| P2-1041 | code | Nom inconnu derrière un rôle : « Partie emprunteuse : », « Émetteur : », « Titulaire de la police : », « Nous, X, déclarons », « notre client, X, dont » (décision 278) | P2-1040 | à faire |
+| P2-1042 | code | Mot élidé ou « comme » pris avec un prénom seul : « Nora s’est blessée. Elle s’est endormie. » → « [NOM_1] blessée. Elle [NOM_1.2] endormie. » (décision 278) | P2-1009 | à faire |
+| P2-1043 | code | Mot de métier, verbe ou préposition pris DEVANT le nom (décision 278) | P2-1039 | à faire |
+| P2-1044 | code | Courriel accentué, derniers restes : mot ordinaire appris devant « Nom-andré@ », adresses collées dont l’accent est loin du « @ » (décision 278) | P2-1034 | à faire |
+| P2-1045 | code | Colonnes « Nom_Abonné », « Prénom_Abonné », « nom_client » d’un tableau : le patronyme part en clair (décision 278) | P2-992 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6564,3 +6570,39 @@ Agent B. Fichiers prévus : `name_detector.dart` et `nom_suite_de_civilite_test.
 ### P2-1005, seconde reprise (décision 277)
 
 Agent C, sur la branche de #1575, `main` intégrée. La sonde montre qu'avec l'option « dates et heures » (P2-1023), un numéro étranger avale le début de la date ou de l'heure qui le suit : « … 12 mars 2026 » → « mars 2026 » en clair, « 2026-03-12 » → « -03-12 », « 14h30 » → « h30 ». Un numéro étranger ne prend pas un nombre qui ouvre une date ou une heure. **Fini quand** : les cas de la sonde à 0, option éteinte et allumée ; les références et les montants de la sonde à 10 % au plus, ou dits ; le reste de la fiche tenu.
+
+### P2-1040 (décision 278)
+
+Agent E. Fichiers prévus : `name_detector.dart` ou `prenom_insee_detector.dart`, un test. Trois mots, le deuxième une seule capitale suivie d’un point, les deux autres à majuscule : c’est un nom, même si aucun n’est dans une liste. Accents et trait d’union compris, particules (« van der Sloot ») comprises. **Fini quand** : 200 noms étrangers inventés, 20 en clair au plus, texte seul et pièce suivante du dossier ; 200 témoins écrits à l’aveugle (« Annexe B. Protocole », « Salle A. Bâtiment ») : 5 % masqués au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1041 (décision 278)
+
+Agent E. Fichiers prévus : ceux de P2-1027, un test. Suite de P2-1027. Le rôle seul (« le Prêteur », « Partie demanderesse ») n’est pas un nom et reste lisible. Horodatage de conversation compris : « [14:42:01] Kalevi Ostrom : ». **Fini quand** : ces formes × 50 noms inventés, 10 % en clair au plus ; 200 témoins de contrat (« Émetteur : Banque postale », « Nous, soussignés, ») : 5 % au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1042 (décision 278)
+
+Agent E, EN PREMIER. Défaut trouvé par P2-1038 (`agent/specs/P2-1038.md`, « Un défaut trouvé »). « s’est », « n’a », « l’a », « d’abord », « comme » ne sont ni pris avec le prénom ni repris ailleurs dans le texte. « d’Arcy », « l’Hermite » restent des noms : un mot à majuscule après l’élision reste masqué. **Fini quand** : 20 prénoms × 12 suites élidées, les deux apostrophes, 0 mot ordinaire masqué ; 200 noms à élision, 0 lettre démasquée. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1043 (décision 278)
+
+Agent B. Fiche n° 2 de `agent/specs/P2-1038.md`. « DE » et « LE » sont aussi des particules. **Fini quand** : la moitié au moins des 44 mots relevés redevient lisible ; 0 lettre démasquée sur 200 noms à particule (« LE FLOCH », « DE VILLEMEUR ») ; mesure sur le second corpus de P2-1038, pas seulement sur les 655 phrases. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1044 (décision 278)
+
+Agent C. Sonde de #1580. « Service Dupré-andré@exemple.fr » puis « Le Service est fermé. » → « Le [NOM_1] est fermé. » : un mot du lexique courant, une civilité ou une commune n’est pas appris. « hélène@exemple.fr.jean@quorvaux.fr » laisse « @quorvaux.fr ». **Fini quand** : les cas de la sonde à 0 ; comparaison de 12 000 dossiers contre `e79ba07` : 0 nom de personne démasqué. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1045 (décision 278)
+
+Agent E. Fichiers prévus : le lecteur d’en-têtes de `ecluse_redact`, un test. Constaté : `"ID_Abonné","Nom_Abonné","Prénom_Abonné"` laisse « Quorvaux ». Un en-tête « nom » ou « prénom » suivi ou précédé d’un mot de personne (abonné, client, salarié, patient, résident, usager, titulaire, contact), soudé par « _ », une espace, un tiret ou une majuscule. « Nom_Produit », « Nom_Fichier », « Nom_Service » restent lisibles. **Fini quand** : ces en-têtes × 4 séparateurs × 50 noms, 0 en clair ; les en-têtes de choses, 0 masqué. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1016, complément (décision 278)
+
+Derrière un libellé d'adresse (« Adresse : », « ADRESSE : », « street_address », « situé au », « domicile situé à »), un numéro et une voie étrangère sont masqués même sans type de voie connu : « Adresse : 75 Grangatan », « Adresse : 26 Juliandreef », « Maudlaan 194 », « 271 Contrada Verdi, Pavese ». Le libellé fait la preuve, pas une liste de voies. « Adresse : voir annexe 3 » reste lisible.
+
+### P2-960, reprise (décision 278)
+
+Agent E, sur la branche de #1585, `main` intégrée. Sonde : dossier où « Vu Tymea LE MALVAUX. » est lu, puis « Solène J. Malvaux », « Solène M Malvaux », « Solène M.de MALVAUX », « Solène J.-P.MALVAUX », « Paul M.La MALVAUX » : le prénom ou la particule, masqués sur `main`, repartent en clair. La mention apprise complète la lecture de `main`, elle ne la remplace jamais (réunion des lectures). **Fini quand** : ces formes × 20 prénoms × 20 patronymes, 0 caractère démasqué contre `main` ; le reste de la fiche tenu.
+
+### P2-1039, reprise (décision 278)
+
+Agent B. L'agent a eu raison de s'arrêter (#1588) : la fuite signalée est fermée à la décision 278, point 5. Nouveau périmètre : `name_detector.dart`, `prolongation_particule.dart` et `prenom_insee_detector.dart`. La garde `_queueSansNom` s'applique à tout verbe ajouté. **Fini quand** : sur les 200 phrases écrites à l'aveugle, verbe masqué à tort 40 % au plus ; grille « verbe × second nom » (« LE GOFF », « LA FONTAINE », « L'HERMITE », « SOLVEIG ») contre `main`, 0 lettre démasquée.
