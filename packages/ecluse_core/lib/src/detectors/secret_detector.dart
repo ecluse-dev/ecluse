@@ -34,6 +34,16 @@ import 'nir_detector.dart';
 /// - OpenAI : marqueur `T3BlbkFJ` (« OpenAI » en base64) des clés récentes,
 ///   et ancien format `sk-` + 48 alphanumériques — gitleaks / usage courant ;
 /// - PEM : `-----BEGIN … PRIVATE KEY-----`, RFC 7468.
+///
+/// Ajouts de P2-1079 (pages lues le 24 décembre 2026) :
+/// - documentés par l'éditeur : Slack `xapp-`, `xwfp-`, `xoxe.…`
+///   (docs.slack.dev), SID Twilio = deux lettres + 32 hexadécimaux
+///   (twilio.com, « What is a SID » ; `SK` = clé d'API), Stripe clés
+///   d'organisation `sk_org_live_` (docs.stripe.com/keys). Slack ne documente
+///   ni longueur ni alphabet : un minimum est retenu ;
+/// - **non confirmés chez l'éditeur** (usage courant, sources secondaires) :
+///   Stripe `whsec_`, Square `sq0atp-`, `sq0csp-`, `EAAA`, Google `GOCSPX-`
+///   et `ya29.`, adresse de webhook Slack.
 /// Les expressions ci-dessous sont **réécrites par nous** : la licence de
 /// gitleaks n'a pas été lue sur le dépôt, aucun motif n'est recopié.
 ///
@@ -108,6 +118,23 @@ final class SecretDetector implements Detector {
     RegExp('$_before(?:sk|rk)_live_[A-Za-z0-9]{10,99}$_after'),
     // Slack.
     RegExp('${_before}xox[abprs]-[0-9]{8,}-[A-Za-z0-9\\-]{8,}$_after'),
+    // P2-1079 : Stripe (organisation, secret de webhook).
+    RegExp('${_before}sk_org_live_[A-Za-z0-9]{10,99}$_after'),
+    RegExp('${_before}whsec_[A-Za-z0-9]{32,99}$_after'),
+    // Slack : application, flux de travail, rotation, webhook.
+    RegExp('$_before(?:xoxe\\.)?(?:xapp|xwfp)-[A-Za-z0-9\\-]{20,512}$_after'),
+    RegExp('${_before}xoxe(?:\\.xox[bp])?-[0-9]-[A-Za-z0-9\\-]{20,512}$_after'),
+    RegExp('https://hooks\\.slack\\.com/services/T[A-Z0-9]{6,20}'
+        '/B[A-Z0-9]{6,20}/[A-Za-z0-9]{18,40}$_after'),
+    // Twilio : clé d'API (le SID de compte, `AC…`, n'est pas un secret).
+    RegExp('${_before}SK[0-9a-fA-F]{32}$_after'),
+    // Square.
+    RegExp('${_before}sq0atp-[A-Za-z0-9_\\-]{22}$_after'),
+    RegExp('${_before}sq0csp-[A-Za-z0-9_\\-]{43}$_after'),
+    RegExp('${_before}EAAA[A-Za-z0-9_\\-]{60}$_after'),
+    // Google : secret client et jeton d'accès OAuth.
+    RegExp('${_before}GOCSPX-[A-Za-z0-9_\\-]{28}$_after'),
+    RegExp('${_before}ya29\\.[A-Za-z0-9_\\-]{30,2048}$_after'),
     // Anthropic (voir [_anthropic]).
     _anthropic,
     // OpenAI : format récent (marqueur fixe), puis ancien format.
@@ -149,7 +176,9 @@ final class SecretDetector implements Detector {
   static final RegExp _labelPattern = RegExp(
     '(?<![\\p{L}\\p{N}])(?:mot$_blank+de$_blank+passe|mdp|password|pwd'
     '|passphrase|code$_blank+pin|code$_blank+wi-?fi|cl[ée]$_blank+wi-?fi'
-    '|digicode|code$_blank+d[\'’]acc[èe]s|cvv|pin)(?![\\p{L}\\p{N}])',
+    '|digicode|code$_blank+d[\'’]acc[èe]s|cvv|pin'
+    // P2-1079.
+    '|cl[ée]$_blank+de$_blank+chiffrement)(?![\\p{L}\\p{N}])',
     caseSensitive: false,
     unicode: true,
   );
@@ -162,6 +191,8 @@ final class SecretDetector implements Detector {
     '(?:$_blank*\\([^()\\r\\n]{1,30}\\)'
     '|$_blank+(?:wi-?fi|windows|session|compte|admin|administrateur'
     '|provisoire|temporaire|initial|actuel|nouveau|est$_blank+le$_blank+suivant'
+    // P2-1079 : « de connexion », « est la suivante ».
+    '|de$_blank+connexion|est$_blank+la$_blank+suivante|utilisée?'
     '|(?:du|des|de$_blank+la|au|à$_blank+la)$_blank+[\\p{L}\\p{N}_-]+'
     '|(?:de$_blank+l|à$_blank+l|d)[\'’][\\p{L}\\p{N}_-]+)){0,3}'
     '$_blank*(?:est$_blank*)?(?::|=>?)$_blank*',
@@ -491,8 +522,10 @@ final class SecretDetector implements Detector {
   /// valeur est assez longue et mêlée pour se passer de ponctuation.
   static final RegExp _keySeparator = RegExp(
     '["\'\\]\x60*]{0,3}'
+    // P2-1079 : le guillemet fermant d'un libellé cité (« « API Key » »).
+    '(?:$_blank*»)?'
     '(?:$_blank+(?:secr[eè]te?|priv[ée]e?|session|compte|provisoire|temporaire'
-    '|actuel|nouveau|access|refresh|bearer'
+    '|actuel|nouveau|access|refresh|bearer|utilisée?|désigne'
     '|(?:du|des|de$_blank+la|au|à$_blank+la|de)$_blank+[\\p{L}\\p{N}_-]+'
     '|(?:de$_blank+l|à$_blank+l|d)[\'’][\\p{L}\\p{N}_-]+)){0,3}'
     '(?:$_blank*(?:est$_blank*)?(?::=|=>|[:=>])|$_blank+est(?=$_blank)'

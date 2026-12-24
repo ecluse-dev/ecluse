@@ -497,6 +497,10 @@
     border-radius: 4px;
   }
 
+  /* Temps écoulé (P2-1076), collé sous le message d'état. */
+  #duree { margin: -0.8rem 0 1rem; font-size: 0.9rem; color: var(--muted); }
+  #duree:empty { display: none; }
+
   .legend {
     display: flex;
     flex-wrap: wrap;
@@ -1008,6 +1012,7 @@
   </div>
 
   <div id="status"></div>
+  <div id="duree" role="timer"></div>
 
   <section class="apercu" id="apercu" aria-labelledby="apercu-titre" hidden>
     <h2 id="apercu-titre">Vérifier avant d'envoyer</h2>
@@ -1901,9 +1906,39 @@
     document.getElementById('send-btn').textContent = v ? 'Vérifier, puis envoyer' : "Envoyer à l'IA";
   }
 
+  // Un long traitement ne montrait qu'un message immobile (P2-1076) : on
+  // compte le temps écoulé, sans rien tirer du texte. La zone a le rôle
+  // « timer » : un lecteur d'écran ne l'annonce pas à chaque seconde. Le
+  // compteur entoure les boutons d'aperçu et d'envoi, donc s'arrête au
+  // résultat comme à l'erreur.
+  let minuterieDuree = null;
+
+  async function avecDuree(traitement) {
+    clearInterval(minuterieDuree);
+    const debut = Date.now();
+    const zone = document.getElementById('duree');
+    const ecrit = () => {
+      zone.textContent = 'Temps écoulé : ' + Math.floor((Date.now() - debut) / 1000) + ' s';
+    };
+    ecrit();
+    const mienne = setInterval(ecrit, 1000);
+    minuterieDuree = mienne;
+    try {
+      return await traitement();
+    } finally {
+      // Un fichier déposé pendant un envoi réactive les boutons : un second
+      // traitement a alors pu reprendre le compteur, qu'on lui laisse.
+      if (minuterieDuree === mienne) {
+        clearInterval(mienne);
+        minuterieDuree = null;
+        zone.textContent = '';
+      }
+    }
+  }
+
   function onSendClick() {
-    if (document.getElementById('verif-toggle').checked) return ouvrirApercu();
-    return sendToAi();
+    if (document.getElementById('verif-toggle').checked) return avecDuree(ouvrirApercu);
+    return avecDuree(sendToAi);
   }
 
   // Formats du dépôt (P2-781) : la page les tire de /api/etat, donc de ce que
@@ -2408,7 +2443,7 @@
       if (apercu) { fermerApercu(); setStatus('Option modifiée : refaire l\'aperçu.'); }
     });
   });
-  document.getElementById('apercu-envoyer').addEventListener('click', envoyerApercu);
+  document.getElementById('apercu-envoyer').addEventListener('click', () => avecDuree(envoyerApercu));
   document.getElementById('apercu-annuler').addEventListener('click', fermerApercu);
   document.getElementById('ajout-btn').addEventListener('click', ajouterSelection);
   document.getElementById('free-text').addEventListener('input', () => {
