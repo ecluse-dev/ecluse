@@ -254,28 +254,37 @@ List<CelluleNom> _cellulesDeRoles(String text, {bool pourApprendre = false}) {
   if (drapeau(_cleSansSoudees) == true || drapeau(_cleSansPersonnes) == true) {
     return const [];
   }
-  final List<CelluleNom> cellules;
-  try {
-    cellules = _cellulesDeColonnes(
-      text,
-      _libellesDeRole.contains,
-      filtrerNoms: true,
-      refuseEntete: (ligne, sep) =>
-          _phraseAVirgules(ligne, sep) ||
-          !ligne.split(RegExp('[$sep]')).map(_normalise).any(
-                (n) =>
-                    _estLibelleDePersonne(n) && !_colonnesDePrenoms.contains(n),
-              ),
-    );
-  } on TableauAmbiguException {
-    return const [];
+  List<CelluleNom> lit(Set<String> colonnes) {
+    try {
+      return _cellulesDeColonnes(
+        text,
+        colonnes.contains,
+        filtrerNoms: true,
+        refuseEntete: (ligne, sep) =>
+            _phraseAVirgules(ligne, sep) ||
+            !ligne.split(RegExp('[$sep]')).map(_normalise).any(
+                  (n) =>
+                      _estLibelleDePersonne(n) &&
+                      !_colonnesDePrenoms.contains(n),
+                ),
+      );
+    } on TableauAmbiguException {
+      return const [];
+    }
   }
+
+  // Les colonnes de proches sont lues à part : leurs réponses ordinaires ne
+  // sont écartées que chez elles (P2-1104).
   final sortie = [
-    for (final c in cellules)
-      if (!_reponsesDAttente.contains(
-        _normalise(text.substring(c.start, c.end)),
-      ))
-        ..._nomsDeRole(text, c, pourApprendre: pourApprendre),
+    for (final (colonnes, proche) in const [
+      (_libellesDeRole, false),
+      (_libellesDeProche, true),
+    ])
+      for (final c in lit(colonnes))
+        if (!_reponsesDAttente.contains(
+          _normalise(text.substring(c.start, c.end)),
+        ))
+          ..._nomsDeRole(text, c, pourApprendre: pourApprendre, proche: proche),
   ];
   if (sortie.isNotEmpty) {
     signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
@@ -625,6 +634,35 @@ const _libellesDeRole = {
   'personneaprevenir', 'conjoint', 'conjointe', 'pere', 'mere',
 };
 
+/// Autres libellés et colonnes de personnes (P2-1104) : proches, contacts et
+/// auteurs. Mêmes conditions que [_libellesDeRole]. Liste fermée.
+const _libellesDeProche = {
+  'representantlegal', 'representantelegale', 'tuteurlegal', 'contact', //
+  'personnecontact', 'contactdurgence', 'aidant', 'aidante', 'aidantprincipal',
+  'procheaidant', 'assistantsocial', 'assistantesociale',
+  'medecincoordonnateur', 'accompagnant', 'accompagnante', 'visiteur',
+  'visiteuse', 'interlocuteur', 'interlocutrice', 'signataire', 'redacteur',
+  'redactrice',
+};
+
+/// Services, métiers et moyens de contact qui répondent sous un libellé de
+/// [_libellesDeProche] (« Contact ; Accueil ») : jamais lus sous eux. Ailleurs
+/// rien ne change. Liste fermée, donc incomplète : un autre mot à majuscule y
+/// est lu comme un nom.
+const _reponsesDeProche = {
+  'accueil', 'technique', 'secretariat', 'direction', 'astreinte', //
+  'standard', 'infirmerie', 'sante', 'pompiers', 'samu', 'gendarmerie',
+  'police', 'commissariat', 'ambulance', 'ambulancier', 'taxi', 'sur', 'place',
+  'bureau', 'entrees', 'transport', 'sanitaire', 'pharmacie', 'benevole',
+  'benevoles', 'voisinage', 'voisins', 'proches', 'lingerie', 'animation',
+  'animateur', 'animatrice', 'restauration', 'cuisine', 'entretien', 'interim',
+  'stagiaire', 'remplacant', 'remplacante', 'comptabilite', 'administration',
+  'urgence', 'urgences', 'permanence', 'coordination', 'gouvernante',
+  'auxiliaire', 'vie', 'portage', 'repas', 'unite', 'courriel', 'mail',
+  'portable', 'fax', 'sms', 'ssiad', 'saad', 'had', 'ccas', 'apa', 'mdph',
+  'cpam', 'msa', 'caf', 'mutuelle', 'prefecture',
+};
+
 /// Titres écartés devant le nom d'une valeur de rôle : « Dr » appris comme un
 /// patronyme masquerait chaque « Dr » du document.
 const _titresDevantUnNom = {
@@ -727,13 +765,14 @@ const _motsGrammaticaux = {
 /// (« Docteur Tymea ») évinçait l'intervalle entier, et le nom qui suit restait
 /// en clair.
 List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
-    {required bool pourApprendre}) {
+    {required bool pourApprendre, required bool proche}) {
   bool sansNom(String mot) {
     final n = _normalise(mot);
     return _motsSansNom.contains(n) ||
         _metiersEtEtats.contains(n) ||
         nomsCommunsSujet.contains(n) ||
-        _motsGrammaticaux.contains(n);
+        _motsGrammaticaux.contains(n) ||
+        (proche && _reponsesDeProche.contains(n));
   }
 
   bool minuscule(String mot) => mot == mot.toLowerCase();
@@ -843,7 +882,9 @@ bool _estLibelleDePersonne(String n) =>
     _colonnesDePrenomsSoudes.contains(n);
 
 bool _designeQuelquUn(String n) =>
-    _estLibelleDePersonne(n) || _libellesDeRole.contains(n);
+    _estLibelleDePersonne(n) ||
+    _libellesDeRole.contains(n) ||
+    _libellesDeProche.contains(n);
 
 bool _estUnEntete(String valeur) {
   final n = _normalise(valeur);
@@ -1013,8 +1054,10 @@ List<CelluleNom> _valeursDeFormulaire(String text,
                 !_peutEtreUnePersonne(valeur))) {
           continue;
         }
-        if (_libellesDeRole.contains(libelle)) {
-          sortie.addAll(_nomsDeRole(text, c, pourApprendre: pourApprendre));
+        final proche = _libellesDeProche.contains(libelle);
+        if (proche || _libellesDeRole.contains(libelle)) {
+          sortie.addAll(_nomsDeRole(text, c,
+              pourApprendre: pourApprendre, proche: proche));
         } else {
           sortie.add(c);
         }
