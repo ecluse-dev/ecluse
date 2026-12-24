@@ -240,6 +240,7 @@ List<CelluleNom> cellulesDeNoms(String text) => [
       ..._cellulesDePersonnes(text),
       ..._cellulesSoudees(
           text, _colonnesDeNomsSoudes.union(_colonnesDePrenomsSoudes)),
+      ..._valeursDeFormulaire(text),
     ];
 
 /// Cellules des colonnes [colonnes] d'en-têtes soudés (P2-1045). Lues par une
@@ -475,6 +476,8 @@ Set<String> patronymesDeTableau(
   lit(() => _cellulesDePersonnes(text), premierSeulement: false);
   lit(() => _cellulesSoudees(text, _colonnesDeNomsSoudes),
       premierSeulement: false);
+  lit(() => _valeursDeFormulaire(text, pourApprendre: true),
+      premierSeulement: false);
   return sortie;
 }
 
@@ -571,54 +574,159 @@ const _libellesDeFormulaire = {
 /// Réponses d'attente d'un formulaire : ce ne sont pas des noms.
 const _reponsesDAttente = {
   'enattente', 'nonrenseigne', 'nonrenseignee', 'apreciser', 'nonprecise', //
-  'nonprecisee', 'aconfirmer', 'acompleter', 'neant',
+  'nonprecisee', 'aconfirmer', 'acompleter', 'neant', 'adefinir', //
+  'voirdossier', 'sansobjet', 'aucun', 'aucune', 'encours', 'confidentiel',
+  'obligatoire', 'noncommunique', 'noncommuniquee',
+};
+
+/// Mots qui, à droite de la première ligne, disent un en-tête de tableau
+/// (« Nom;Poste », « Nom;Fonction habituelle ») et non une valeur (P2-1070).
+/// S'y ajoutent les libellés de [_estLibelle].
+const _entetesDeColonne = {
+  'poste', 'lieu', 'fonction', 'note', 'notes', 'role', 'metier', 'grade', //
+  'profession', 'equipe', 'site', 'antenne', 'secteur', 'etablissement',
+  'entreprise', 'valeur', 'type', 'description', 'colonne', 'champ', 'texte',
+  'horaire', 'horaires', 'contrat', 'montant', 'total', 'quantite', 'presence',
+  'remarque', 'remarques', 'nombre', 'identifiant', 'id', 'matricule', //
+  'regime', 'diagnostic', 'traitement', 'medecin', 'referent', 'echelon',
+  'affectation', 'bureau', 'salaire', 'anciennete', 'heure', 'heures', 'jour',
 };
 
 bool _estLibelle(String n) =>
     _libellesDeFormulaire.contains(n) ||
-    _colonnesDeNoms.contains(n) ||
-    _colonnesDePersonnes.contains(n) ||
-    _colonnesDeNomsSoudes.contains(n) ||
-    _colonnesDePrenomsSoudes.contains(n) ||
+    _estLibelleDePersonne(n) ||
     _colonnesDeTelephone.contains(n) ||
     _colonnesDeNaissance.contains(n);
 
-/// Formulaire à deux colonnes ouvert à la ligne [i] : au moins deux lignes de
-/// deux cellules, toutes avec un libellé connu à gauche, et une première valeur
-/// qui n'est pas elle-même un libellé (« Nom;Ville » est un en-tête de
-/// tableau). Rend les lignes (libellé, valeur) et l'index de la ligne suivante,
-/// ou `null` : un seul patronyme à gauche et c'est un tableau.
+bool _estLibelleDePersonne(String n) =>
+    _colonnesDeNoms.contains(n) ||
+    _colonnesDePersonnes.contains(n) ||
+    _colonnesDeNomsSoudes.contains(n) ||
+    _colonnesDePrenomsSoudes.contains(n);
+
+bool _estUnEntete(String valeur) {
+  final n = _normalise(valeur);
+  return _estLibelle(n) ||
+      _entetesDeColonne.contains(n) ||
+      _entetesDeColonne.contains(_normalise(valeur.split(_entreMots).first));
+}
+
+final _entreMots = RegExp(r'[ \t\u00A0\u202F]+');
+
+/// Formulaire à deux colonnes ouvert à la ligne [i] (P2-1065) : un bloc d'au
+/// moins deux lignes de deux cellules, toutes avec un libellé connu à gauche,
+/// dont la première valeur n'est pas un en-tête de colonne (« Nom;Ville »,
+/// « Nom;Poste »). Le bloc commence à [i] : sous une ligne qui porte le même
+/// séparateur, ce sont les rangs d'un tableau. Rend les lignes (libellé,
+/// valeur) et l'index de la ligne suivante, ou `null`.
 (List<(String, CelluleNom)>, int)? _formulaire(
     String text, List<CelluleNom> lignes, int i, String sep) {
+  bool porte(CelluleNom l) {
+    for (var k = l.start; k < l.end; k++) {
+      if (sep.contains(text[k])) return true;
+    }
+    return false;
+  }
+
+  if (i > 0 && porte(lignes[i - 1])) return null;
   final rangs = <(String, CelluleNom)>[];
   var j = i;
   for (; j < lignes.length; j++) {
     final l = lignes[j];
-    if (l.start == l.end) break;
+    if (l.start == l.end || !porte(l)) break;
     final cells = _cellules(text, l.start, l.end, sep);
-    if (cells == null) return null;
-    if (cells.length == 1 && j > i) break;
-    if (cells.length != 2) return null;
+    if (cells == null || cells.length != 2) return null;
     final g = _interieur(text, cells[0]);
     final libelle = _normalise(text.substring(g.start, g.end));
-    if (!_estLibelle(libelle)) return null;
+    if (!_estLibelle(libelle) ||
+        _phraseAVirgules(text.substring(l.start, l.end), sep)) {
+      return null;
+    }
     rangs.add((libelle, _interieur(text, cells[1])));
   }
   if (rangs.length < 2) return null;
   final premiere = rangs.first.$2;
-  if (_estLibelle(_normalise(text.substring(premiere.start, premiere.end)))) {
-    return null;
-  }
+  if (_estUnEntete(text.substring(premiere.start, premiere.end))) return null;
   return (rangs, j);
 }
 
-List<CelluleNom> _cellulesDeColonnes(
-  String text,
-  bool Function(String) estColonne, {
-  required bool filtrerNoms,
-  bool Function(String ligne, String sep)? refuseEntete,
-}) {
-  // Découpe en lignes sans copier le texte.
+/// Libellés qu'aucun patronyme ne porte, avec la forme de leur valeur : la
+/// preuve qu'un bloc est un formulaire (P2-1070). « Ville », « Mail »,
+/// « Portable » ou « Tél. » peuvent être des patronymes : « Ville;Dole » sous
+/// « Nom;Antenne » est un rang de tableau, ils ne prouvent rien.
+const _preuvesDeTelephone = {
+  'telephone', 'telephonefixe', 'telephoneportable', 'telephonedomicile', //
+  'numerodetelephone', 'numerotelephone', 'ndetelephone', 'nodetelephone', //
+};
+
+/// Vrai si [libelle] ne peut pas être un patronyme et que [valeur] a la forme
+/// qu'il annonce (« Code postal;25000 »). Sans une telle ligne, le doute reste
+/// et la lecture en tableau est conservée.
+bool _prouveUnFormulaire(String libelle, String valeur) {
+  if (libelle == 'codepostal') return _unCodePostal.hasMatch(valeur);
+  if (libelle == 'email' || libelle == 'courriel') {
+    return _unCourriel.hasMatch(valeur);
+  }
+  if (_preuvesDeTelephone.contains(libelle)) {
+    return _unTelephone.hasMatch(valeur);
+  }
+  return (libelle == 'datedenaissance' || libelle == 'datenaissance') &&
+      _uneDate.hasMatch(valeur);
+}
+
+final _unCodePostal = RegExp(r'^[0-9]{5}$');
+final _unCourriel = RegExp(r'^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$');
+final _unTelephone = RegExp(
+    r'^(?:\+33[ .\u00A0\u202F-]?|0)[1-9](?:[ .\u00A0\u202F-]?[0-9]{2}){4}$');
+final _uneDate = RegExp(r'^[0-3]?[0-9][/.-][01]?[0-9][/.-](?:19|20)[0-9]{2}$');
+
+/// Valeurs des libellés de personne de tous les formulaires à deux colonnes de
+/// [text]. Cette lecture **ajoute** : la lecture en tableau n'est écartée que
+/// par [_cellulesDeColonnes], quand une ligne prouve le formulaire. Elle est
+/// lue sous le témoin des en-têtes soudés, pour que la façade l'unisse à la
+/// lecture sans elle. Avec [pourApprendre], une colonne « Prénom » ne rend rien
+/// (P2-845).
+List<CelluleNom> _valeursDeFormulaire(String text,
+    {bool pourApprendre = false}) {
+  if (Zone.current[_cleSansSoudees] == true ||
+      Zone.current[_cleSansPersonnes] == true) {
+    return const [];
+  }
+  final lignes = _lignes(text);
+  final sortie = <CelluleNom>[];
+  for (final sep in _separateurs) {
+    for (var i = 0; i < lignes.length; i++) {
+      final formulaire = _formulaire(text, lignes, i, sep);
+      if (formulaire == null) continue;
+      for (final (libelle, c) in formulaire.$1) {
+        if (!_estLibelleDePersonne(libelle) || c.end <= c.start) continue;
+        if (pourApprendre &&
+            (_colonnesDePrenoms.contains(libelle) ||
+                _colonnesDePrenomsSoudes.contains(libelle))) {
+          continue;
+        }
+        final valeur = text.substring(c.start, c.end);
+        final n = _normalise(valeur);
+        if (n.isEmpty ||
+            valeur.length > 60 ||
+            _sansValeur.contains(n) ||
+            _reponsesDAttente.contains(n) ||
+            (_colonnesDePersonnes.contains(libelle) &&
+                !_peutEtreUnePersonne(valeur))) {
+          continue;
+        }
+        sortie.add(c);
+      }
+      i = formulaire.$2 - 1;
+    }
+  }
+  final temoin = Zone.current[_cleTemoinSoudees];
+  if (sortie.isNotEmpty && temoin is TemoinPersonnes) temoin.appliquee = true;
+  return sortie;
+}
+
+/// Découpe en lignes sans copier le texte.
+List<CelluleNom> _lignes(String text) {
   final lignes = <CelluleNom>[];
   var debut = 0;
   while (debut <= text.length) {
@@ -629,6 +737,16 @@ List<CelluleNom> _cellulesDeColonnes(
     lignes.add((start: debut, end: e));
     debut = fin + 1;
   }
+  return lignes;
+}
+
+List<CelluleNom> _cellulesDeColonnes(
+  String text,
+  bool Function(String) estColonne, {
+  required bool filtrerNoms,
+  bool Function(String ligne, String sep)? refuseEntete,
+}) {
+  final lignes = _lignes(text);
 
   final sortie = <CelluleNom>[];
   var i = 0;
@@ -639,22 +757,15 @@ List<CelluleNom> _cellulesDeColonnes(
       continue;
     }
     final (sep, colonnes, nbColonnes) = entete;
+    // P2-1070 : un bloc qu'une ligne prouve être un formulaire n'est pas un
+    // tableau, ses libellés restent lisibles. Ses noms sont lus par
+    // [_valeursDeFormulaire]. Sans preuve, la lecture en tableau reste.
     final formulaire = filtrerNoms && nbColonnes == 2
         ? _formulaire(text, lignes, i, sep)
         : null;
-    if (formulaire != null) {
-      for (final (libelle, c) in formulaire.$1) {
-        if (!estColonne(libelle) || c.end <= c.start) continue;
-        final valeur = text.substring(c.start, c.end);
-        final n = _normalise(valeur);
-        if (n.isEmpty ||
-            _sansValeur.contains(n) ||
-            _reponsesDAttente.contains(n) ||
-            valeur.length > 60) {
-          continue;
-        }
-        sortie.add(c);
-      }
+    if (formulaire != null &&
+        formulaire.$1.any((r) =>
+            _prouveUnFormulaire(r.$1, text.substring(r.$2.start, r.$2.end)))) {
       i = formulaire.$2;
       continue;
     }
