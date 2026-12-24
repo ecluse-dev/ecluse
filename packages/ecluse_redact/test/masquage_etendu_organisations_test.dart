@@ -52,6 +52,27 @@ void main() {
     expect(r.maskedText, 'Devis de la SARL [ORGANISATION_1] reçu.');
   });
 
+  group('chevauchements : rien ne repasse en clair (sonde #1595)', () {
+    const toutes = {
+      FamilleEtendue.dates,
+      FamilleEtendue.heures,
+      FamilleEtendue.organisations,
+    };
+    for (final (texte, secrets) in const [
+      ('SAS Valmorin Mars 2026', ['Valmorin', '2026']),
+      ('EURL Perrin Août 1984', ['Perrin', '1984']),
+      ('SARL Valmorin Mars 2026 à 14h30', ['Valmorin', '2026', '14h30']),
+      ('SCI Vautrin IBAN FR76 3000 6000 0112 3456 7890 189', ['Vautrin']),
+    ]) {
+      test(texte, () async {
+        final r = await _masque(texte, toutes);
+        for (final secret in secrets) {
+          expect(r.maskedText, isNot(contains(secret)), reason: r.maskedText);
+        }
+      });
+    }
+  });
+
   test('option éteinte : rien de masqué', () async {
     final r = await _masque('Devis de la SARL Brumelac reçu.', const {});
     expect(r.entities.where((e) => e.type == EntityType.organisation), isEmpty);
