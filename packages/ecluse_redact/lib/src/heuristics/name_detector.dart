@@ -22,10 +22,10 @@ import 'metier_patronyme_detector.dart';
 import 'mots_neutres.dart';
 import 'nom_minuscules_detector.dart';
 import 'noms_communs_sujet.dart';
-import 'prenom_insee_detector.dart';
 import 'tableau_csv.dart';
 import 'verbes_conjugues.dart';
 import '../prolongation_particule.dart';
+import 'prenom_insee_detector.dart';
 
 /// Clé de zone : la relecture « Œ » → « É » (P2-973) est éteinte dans cette
 /// zone (lecture « sans ma règle »).
@@ -4911,7 +4911,8 @@ final class NameDetector implements EntityDetector {
     if (mots.length < 3) return null;
     final premier = mots.first;
     final dernier = mots.last;
-    if (_looksLikeKnownFirstName(premier) &&
+    if ((_looksLikeKnownFirstName(premier) ||
+            PrenomInseeDetector.etablitUnNom(premier, dernier)) &&
         !_particulesCapitales.contains(premier) &&
         mots.sublist(1, mots.length - 1).every(_particulesCapitales.contains) &&
         _motCapitalesPatronyme(dernier,

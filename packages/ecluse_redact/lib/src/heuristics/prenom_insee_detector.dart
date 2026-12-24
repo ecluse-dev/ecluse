@@ -576,10 +576,14 @@ final class PrenomInseeDetector implements EntityDetector {
     // Après les autres, et sans rien rogner : additif.
     final etiquete = _nomEtiquette(text).toList();
     if (etiquete.isNotEmpty) sortie = _completees(text, sortie, etiquete);
-    final article = _prenomArticleNom(text).toList();
+    final aReprendre = <(String, String)>{};
+    final article = _prenomArticleNom(text, aReprendre).toList();
     if (article.isNotEmpty) sortie = _completees(text, sortie, article);
-    final particule = _prenomParticuleNom(text).toList();
+    final particule = _prenomParticuleNom(text, aReprendre).toList();
     if (particule.isNotEmpty) sortie = _completees(text, sortie, particule);
+    // Après tout le reste, et sans rien rogner : additif.
+    final reprises = _mentionsSuivantes(text, aReprendre);
+    if (reprises.isNotEmpty) sortie = _completees(text, sortie, reprises);
     if (sortie.isNotEmpty) signalePrenomsInsee();
     return sortie;
   }
@@ -695,7 +699,74 @@ final class PrenomInseeDetector implements EntityDetector {
             frenchFirstNames.contains(_plie(s)));
   }
 
-  Iterable<DetectedEntity> _prenomArticleNom(String text) sync* {
+  /// Les autres mentions, dans le même texte, des noms à particule lus
+  /// derrière un prénom (P2-960) : « Tymea LE MALVAUX » était masqué, « LE
+  /// MALVAUX sort demain » partait en clair.
+  ///
+  /// Deux formes, en capitales ou en casse de titre : avec la même particule
+  /// (« Le Malvaux »), ou le nom seul (« Vu Malvaux lundi »). Un mot courant
+  /// (« LE BUREAU ») n'est repris qu'avec sa particule écrite tout en
+  /// capitales ou à capitale, jamais seul.
+  List<DetectedEntity> _mentionsSuivantes(
+      String text, Set<(String, String)> noms) {
+    if (noms.isEmpty) return const [];
+    String formes(String mot) =>
+        {mot.toUpperCase(), _enTitre(mot)}.map(RegExp.escape).join('|');
+    final motifs = <String>[];
+    for (final (particule, nom) in noms) {
+      final plie = _plie(nom);
+      if (nom.length < 3 ||
+          _jamaisEtablis.contains(plie) ||
+          _momentsApresArticle.contains(plie)) {
+        continue;
+      }
+      final devant =
+          particule.split(RegExp('$_espace+')).map((p) => '(?:${formes(p)})');
+      motifs.add('${devant.join('$_espace+')}$_espace+(?:${formes(nom)})');
+      if (_repriseSeule(nom)) motifs.add('(?:${formes(nom)})');
+    }
+    if (motifs.isEmpty) return const [];
+    final motif = RegExp('(?<![\\w$_minuscule$_majuscule-])'
+        '(?:${motifs.join('|')})'
+        '(?![\\w$_minuscule$_majuscule])');
+    return [
+      for (final m in motif.allMatches(text)) _nom(text, m.start, m.end),
+    ];
+  }
+
+  /// Vrai si [nom] peut être repris sans sa particule : ni mot courant, ni
+  /// commune, ni temps ou lieu d'un service.
+  static bool _repriseSeule(String nom) {
+    final plie = _plie(nom);
+    return !motsHomonymesDePatronymes.contains(plie) &&
+        !_jamaisEtablis.contains(plie) &&
+        !_pasUnNomApresParticule.contains(plie) &&
+        !estMotNeutre(nom.toLowerCase()) &&
+        !_communes.contains(normName(nom).replaceAll('-', ' '));
+  }
+
+  /// Vrai si [prenom], devant une particule et [nom] en capitales, établit ce
+  /// nom pour un dossier (P2-960) : `NameDetector` ne connaît que sa liste
+  /// écrite à la main, et « Tymea LE MALVAUX » n'apprenait rien aux pièces
+  /// suivantes.
+  static bool etablitUnNom(String prenom, String nom) =>
+      _prenomEnTitre.hasMatch(prenom) &&
+      _lecteurIntegre._prenomRetenu(prenom) &&
+      !motsEtiquette.contains(_plie(prenom)) &&
+      !_pasUnPrenomDevantParticule.contains(_plie(prenom)) &&
+      _repriseSeule(nom);
+
+  static final PrenomInseeDetector _lecteurIntegre =
+      PrenomInseeDetector(PrenomsInsee.integre());
+
+  static String _enTitre(String mot) => mot
+      .toLowerCase()
+      .split('-')
+      .map((s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1))
+      .join('-');
+
+  Iterable<DetectedEntity> _prenomArticleNom(
+      String text, Set<(String, String)> aReprendre) sync* {
     for (final m in _motifArticle.allMatches(text)) {
       final prenom = m.group(1)!;
       final article = m.group(3)!;
@@ -722,11 +793,13 @@ final class PrenomInseeDetector implements EntityDetector {
       final fin = m.end + m.group(2)!.length + nom.length;
       final debut =
           motsEtiquette.contains(_plie(prenom)) ? fin - nom.length : m.start;
+      aReprendre.add((article, nom));
       yield _nom(text, debut, fin);
     }
   }
 
-  Iterable<DetectedEntity> _prenomParticuleNom(String text) sync* {
+  Iterable<DetectedEntity> _prenomParticuleNom(
+      String text, Set<(String, String)> aReprendre) sync* {
     for (final m in _motifParticule.allMatches(text)) {
       final prenom = m.group(1)!;
       final nom = m.group(3)!;
@@ -752,6 +825,7 @@ final class PrenomInseeDetector implements EntityDetector {
       final fin = m.end + m.group(2)!.length + nom.length;
       final debut =
           motsEtiquette.contains(_plie(prenom)) ? fin - nom.length : m.start;
+      aReprendre.add((m.group(2)!.trim(), nom));
       yield _nom(text, debut, fin);
     }
   }
