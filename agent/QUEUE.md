@@ -1075,7 +1075,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1005 | code | Téléphone étranger à indicatif : « +31(0)55-1120314 » en clair (décision 269) | P2-991 | à faire |
 | P2-1006 | code | Mot de passe, code PIN et code d’accès derrière leur libellé masqués (« Mot de passe : Tulipe!2026 ») (décision 270, choix du mainteneur) | — | fusionnée |
 | P2-1007 | code | Numéro de carte bancaire masqué, date d’expiration et CVV compris (décision 270, choix du mainteneur) | P2-1006 | fusionnée |
-| P2-1008 | code | BIC masqué (décision 270, choix du mainteneur) | P2-1007 | PR ouverte |
+| P2-1008 | code | BIC masqué (décision 270, choix du mainteneur) | P2-1007 | fusionnée |
 | P2-1009 | code | Prénom seul de la table INSEE, hors début de phrase, sans les mois, les jours ni les fêtes (décision 270) | P2-993 | fusionnée |
 | P2-1010 | mesure | « J. Nom » en cellule de planning ou en liste : combien partent en clair, sur un corpus à l’aveugle (décision 270) | P2-995 | fusionnée |
 | P2-1011 | code | Tableau dont les lignes finissent et commencent par un chiffre (`Chambre;Nom;GIR`) : entièrement en clair dès deux lignes, sans refus (décision 271) | P2-984 | fusionnée |
@@ -1102,11 +1102,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-1033 | code | Colonne « Matricule », « ID client », « customer_id » d’un tableau : 200 / 200 en clair (décision 275) | P2-1013 | fusionnée |
 | P2-1034 | code | Courriel accentué, restes de #1557 : nom appris par le dossier oublié, deux adresses collées (décision 275) | P2-1002 | fusionnée |
 | P2-1035 | code | Nom à « Œ », reste de #1530 : adresse dont la voie porte « œ » démasquée en partie (décision 275) | P2-973 | fusionnée |
-| P2-1036 | code | Masquage étendu : temps quadratique sur les listes de nombres, formes collées, légendes du rapport DPO (sonde sur #1572) (décision 276) | P2-1023 | PR ouverte |
+| P2-1036 | code | Masquage étendu : temps quadratique sur les listes de nombres, formes collées, légendes du rapport DPO (sonde sur #1572) (décision 276) | P2-1023 | fusionnée |
 | P2-1037 | code | Démo : une case par famille du masquage étendu, éteintes par défaut (décision 276) | P2-1036 | à faire |
 | P2-1038 | mesure | Les 28 mots encore masqués à tort, et les mots de noms encore en clair : par quelle règle, et quoi faire (décision 277) | P2-989 | fusionnée |
 | P2-1039 | code | Capitales : « MME X DEMANDE LE KINÉ », « DR SOLANGE PERD LE FIL » : verbe encore pris avec le nom (décision 277) | P2-1038 | à faire |
-| P2-1040 | code | Nom à initiale centrale : « Vu Margit G. Åkesson lundi » en clair (décision 278) | P2-960 | à faire |
+| P2-1040 | code | Nom à initiale centrale : « Vu Margit G. Åkesson lundi » en clair (décision 278) | P2-1009 | à faire |
 | P2-1041 | code | Nom inconnu derrière un rôle : « Partie emprunteuse : », « Émetteur : », « Titulaire de la police : », « Nous, X, déclarons », « notre client, X, dont » (décision 278) | P2-1040 | à faire |
 | P2-1042 | code | Mot élidé ou « comme » pris avec un prénom seul : « Nora s’est blessée. Elle s’est endormie. » → « [NOM_1] blessée. Elle [NOM_1.2] endormie. » (décision 278) | P2-1009 | à faire |
 | P2-1043 | code | Mot de métier, verbe ou préposition pris DEVANT le nom (décision 278) | P2-1039 | à faire |
@@ -6606,3 +6606,11 @@ Agent E, sur la branche de #1585, `main` intégrée. Sonde : dossier où « Vu T
 ### P2-1039, reprise (décision 278)
 
 Agent B. L'agent a eu raison de s'arrêter (#1588) : la fuite signalée est fermée à la décision 278, point 5. Nouveau périmètre : `name_detector.dart`, `prolongation_particule.dart` et `prenom_insee_detector.dart`. La garde `_queueSansNom` s'applique à tout verbe ajouté. **Fini quand** : sur les 200 phrases écrites à l'aveugle, verbe masqué à tort 40 % au plus ; grille « verbe × second nom » (« LE GOFF », « LA FONTAINE », « L'HERMITE », « SOLVEIG ») contre `main`, 0 lettre démasquée.
+
+### P2-1032, reprise (décision 279)
+
+Agent D, sur la branche de #1587, `main` intégrée. Le changement de type est bon, le démasquage non : `secret: Soleil-Jardin-2026-Maison` et `jeton Zorvanec-Ilda-1957`, masqués sur `main`, repartaient en clair. Règle : la valeur derrière « jeton », « token », « secret » ou « clé API » ne change que de TYPE. Si un autre détecteur la couvre en entier (courriel, IBAN, nom, identifiant), son type gagne ; sinon elle reste `[SECRET]`, même faite de mots. **Fini quand** : les cas « mal typé » de la sonde de #1567 à 5 au plus sur 62 ; contre `main`, 0 caractère démasqué sur 200 valeurs × ces libellés, valeurs faites de mots comprises ; `LIMITES.md`, section « Secrets », à jour.
+
+### P2-1028, reprise (décision 279)
+
+Agent A, sur la branche de #1589, `main` intégrée. Prendre la variante étroite que tu proposes : « À. » n'est écarté que devant un mot courant (« SEMAINE », « BILAN ») ; « Transmis à À. Quorvaux ce matin. » reste masqué. **Fini quand** : 200 patronymes inventés derrière « à À. », casse de titre et capitales, 0 démasqué contre `main` ; « CONSIGNES À À. SEMAINE » reste lisible.
