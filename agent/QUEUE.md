@@ -1161,15 +1161,17 @@ tâches copiées ici sont prises par l'agent.
 | P2-1092 | code | Carte bancaire à distance, restes : saut de ligne franchi, téléphone, SIREN ou numéro de voie voisin amputé, « Visa de M. Paul Durand : » et « Carte bleue » en clair, années, IMEI et colis masqués (décision 294) | P2-1080 | à faire |
 | P2-1093 | code | Formulaires : « Tuteur;Harz », « Médecin traitant;Drouvier », « Personne de confiance », « Référent », « Conjoint » : la valeur est un nom et reste en clair (décision 294) | P2-1084 | fusionnée |
 | P2-1094 | code | « Prénom I. Nom », restes 2 à 4 : titre devant (« Dr Anna K. Wróbel »), particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux ») (décision 294) | P2-1085 | fusionnée |
-| P2-1095 | code | Dossier : aucun mot grammatical (« ne », « pas », « très », « toujours ») n’est jamais appris comme nom, quel que soit le chemin (décision 295) | P2-1072 | à faire |
+| P2-1095 | code | Dossier : aucun mot grammatical (« ne », « pas », « très », « toujours ») n’est jamais appris comme nom, quel que soit le chemin (décision 295) | P2-1072 | remplacée par P2-1105 |
 | P2-1096 | code | « Prénom I. Nom », faux noms : « PRENDRE B. TER BESANÇON », « Prendre B. ter Besançon » masqués, puis « Besançon » appris (décision 295) | P2-1094 | à faire |
 | P2-1097 | code | Libellé éloigné, règle 2 : montants et quantités masqués à tort ; seconde valeur en clair (« est CL-863940 et MAT-75386 ») (décision 295) | P2-1087 | remplacée par P2-1100 et P2-1101 |
 | P2-1098 | code | « Prénom I. Nom », restes 3 et 4 : particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux ») (décision 295) | P2-1094 | à faire |
-| P2-1099 | mesure | Ce que le LLM comprend d’un texte masqué : les consignes de soin gardent-elles leur sens ? (décision 295) | P2-1095 | à faire |
+| P2-1099 | mesure | Ce que le LLM comprend d’un texte masqué : les consignes de soin gardent-elles leur sens ? (décision 295) | P2-1105 | à faire |
 | P2-1100 | code | Libellé éloigné : la seconde valeur jointe reste en clair (« est CL-863940 et MAT-75386 ») (décision 296) | - | à faire |
 | P2-1101 | code | Montants et quantités lisibles derrière un libellé éloigné, version stricte (décision 296) | P2-1100 | à faire |
-| P2-1102 | code | Tableaux : colonne de rôle « Nom;Tuteur;Ville », règle 2 de P2-1093 (décision 297) | P2-1093 | à faire |
+| P2-1102 | code | Tableaux : colonne de rôle « Nom;Tuteur;Ville », règle 2 de P2-1093 (décision 297) | P2-1093 | fusionnée |
 | P2-1103 | mesure | Relecture : quels mots courants un dossier apprend-il comme des noms ? (décision 297) | - | à faire |
+| P2-1104 | code | Formulaires et tableaux : quinze autres libellés et colonnes de personnes, mesure puis règle (décision 298) | P2-1102 | à faire |
+| P2-1105 | code | Dossier : un mot grammatical appris comme nom n’est repris qu’avec sa capitale (décision 298, remplace P2-1095) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6948,3 +6950,11 @@ Agent E, EN PREMIER. Fichiers prévus : `tableau_csv.dart`, un test. La colonne 
 ### P2-1103 (décision 297)
 
 Agent F. Type `mesure` : ne rien corriger. Pour chaque voie d’apprentissage du dossier (civilité, parenté, « NÉE », formulaire, tableau, en-tête de courriel, signature, « Le docteur »), 60 mots courants du soin et du bureau (états, métiers, repas, verbes) placés à la place du nom ; compter ceux qui sont masqués dans la pièce suivante « Il ne faut pas la lever, très bien… » et dans une phrase qui les contient. Rendre un tableau voie × nombre, dix exemples par voie, et la voie la plus coûteuse. **Fini quand** : tableau dans `agent/specs/P2-1103.md`, commande et graine écrites.
+
+### P2-1104 (décision 298)
+
+Agent E, EN PREMIER. Fichiers prévus : `tableau_csv.dart`, un test. D’abord mesurer, sur 40 libellés courants (« Assistante sociale », « Visiteur », « Interlocuteur », « Représentant légal », « Contact », « Rédacteur », « Demandeur », « Signataire », « Responsable », « Chauffeur », « Accompagnant »…), lesquels laissent un nom en clair en formulaire et en colonne. Puis ajouter à `_libellesDeRole` les quinze plus utiles. **Fini quand** : le tableau de mesure est dans la PR, 0 nom en clair pour les libellés ajoutés, et vingt réponses ordinaires par libellé (« Oui », « En vacances », « Accueil », « Service technique »…) ne changent ni le texte ni la pièce suivante. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1105 (décision 298)
+
+Agent B. Reprise de P2-1095 : #1677 est écartée, sa sonde montre que « Sans » (3 548 naissances), « Celle », « Deux », « Bien », « Tard », « Car » sont des patronymes attestés, dont la seconde mention partait en clair. Fichiers prévus : `ecluse.dart`, `name_detector.dart`, un test. Construction : le mot reste appris, mais marqué, comme `_marqueMetier` le fait déjà : (1) en minuscules (« ne », « pas », « sans », « trois »), il n’est jamais repris ; (2) avec sa capitale (« Sans refuse », « Voir Deux demain »), il l’est, y compris en tête de phrase ; (3) dans une phrase toute en capitales, il l’est sauf devant ou derrière un autre mot grammatical ou un infinitif (« NE PAS LEVER », « SANS SEL »). Même règle dans un texte seul. **Fini quand** : les cas en régression de la sonde de #1677 restent masqués comme sur `main`, et « Il ne faut pas la lever, très bien, toujours elle. NE PAS LEVER. » est intact après chacun des mots de la liste et chacune des vingt amorces du test de #1677. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; tout caractère démasqué est un mot grammatical en minuscules, nommé dans la PR.

@@ -12,6 +12,7 @@ import 'dart:async';
 
 import '../drapeaux.dart';
 import 'french_first_names.dart';
+import 'noms_communs_sujet.dart';
 
 /// Levée quand un tableau à en-tête de noms est ambigu. Le message donne la
 /// ligne et le motif, jamais le contenu d'une cellule.
@@ -241,7 +242,46 @@ List<CelluleNom> cellulesDeNoms(String text) => [
       ..._cellulesSoudees(
           text, _colonnesDeNomsSoudes.union(_colonnesDePrenomsSoudes)),
       ..._valeursDeFormulaire(text),
+      ..._cellulesDeRoles(text),
     ];
+
+/// Colonnes de rôle ([_libellesDeRole], P2-1093) des tableaux à en-tête qui ont
+/// aussi une colonne de noms (« Nom;Tuteur;Ville »). Sans elle, « Tuteur » en
+/// première ligne ouvre un formulaire, dont les libellés seraient pris pour des
+/// noms. Lecture **ajoutée**, sous le témoin des en-têtes soudés ; elle n'ajoute
+/// aucun refus. Avec [pourApprendre], voir [_nomsDeRole].
+List<CelluleNom> _cellulesDeRoles(String text, {bool pourApprendre = false}) {
+  if (drapeau(_cleSansSoudees) == true || drapeau(_cleSansPersonnes) == true) {
+    return const [];
+  }
+  final List<CelluleNom> cellules;
+  try {
+    cellules = _cellulesDeColonnes(
+      text,
+      _libellesDeRole.contains,
+      filtrerNoms: true,
+      refuseEntete: (ligne, sep) =>
+          _phraseAVirgules(ligne, sep) ||
+          !ligne.split(RegExp('[$sep]')).map(_normalise).any(
+                (n) =>
+                    _estLibelleDePersonne(n) && !_colonnesDePrenoms.contains(n),
+              ),
+    );
+  } on TableauAmbiguException {
+    return const [];
+  }
+  final sortie = [
+    for (final c in cellules)
+      if (!_reponsesDAttente.contains(
+        _normalise(text.substring(c.start, c.end)),
+      ))
+        ..._nomsDeRole(text, c, pourApprendre: pourApprendre),
+  ];
+  if (sortie.isNotEmpty) {
+    signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
+  }
+  return sortie;
+}
 
 /// Cellules des colonnes [colonnes] d'en-têtes soudés (P2-1045). Lues par une
 /// passe à part, sous leur propre témoin : la façade unit la lecture d'avant
@@ -479,6 +519,8 @@ Set<String> patronymesDeTableau(
       premierSeulement: false);
   lit(() => _valeursDeFormulaire(text, pourApprendre: true),
       premierSeulement: false);
+  lit(() => _cellulesDeRoles(text, pourApprendre: true),
+      premierSeulement: false);
   return sortie;
 }
 
@@ -590,8 +632,7 @@ const _titresDevantUnNom = {
   'professeur', 'me', 'maitre',
 };
 
-/// Mots qui répondent sous un libellé de rôle sans nommer personne : une valeur
-/// faite d'eux seuls n'est pas lue, et aucun n'est appris. Liste fermée ; un
+/// Mots qui répondent sous un libellé de rôle sans nommer personne : jamais lus. Liste fermée ; un
 /// patronyme fréquent (« Marie », « Voisin », « Neveu », « Maison ») n'y entre
 /// pas.
 const _motsSansNom = {
@@ -628,69 +669,138 @@ const _metiersEtEtats = {
   'referente', 'equipe', 'refus', 'refuse', 'refusee', 'prevenu',
   'prevenue', 'prevenir', 'rappeler', 'hopital', 'clinique', 'foyer',
   'tribunal', 'mairie', 'departement', 'autre', 'autres', 'meme', 'personne',
+  'hospitalise', 'hospitalisee', 'malade', 'disponible', 'joignable', 'actif',
+  'active', 'vit', 'vacances', 'conge', 'parti', 'partie', 'sorti', 'sortie',
+  'conseil', 'departemental', 'departementale', 'regional', 'aide', 'ide',
+  'as', 'ash', 'ras', 'rpps', 'finess', 'siret', 'nir', 'iban', 'notaire',
+  'avocat', 'avocate', 'pharmacien', 'pharmacienne', 'dieteticien',
+  'dieteticienne', 'medicale', 'medical', 'mesure', 'demande', 'signe',
+  'signee', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi',
+  'dimanche', 'matin', 'soir', 'midi', 'nuit', 'jour', 'jours', 'semaine',
+  'passe', 'vient', 'appelle', 'habite', 'souhaite', 'accepte', 'contacter',
 };
 
-/// Ce que la valeur [c] d'un libellé de rôle donne à lire : ses mots, sans ses
-/// titres ni les mots de [_motsSansNom]. Un mot par intervalle : une autre
-/// lecture qui prend une partie de la cellule (« Docteur Tymea ») évinçait
-/// l'intervalle entier, et le nom qui suit restait en clair. Ni un organisme ni
-/// une valeur toute en minuscules (« à domicile ») ne sont lus.
+/// Mots grammaticaux : la valeur d'un libellé de rôle qui en est un n'est pas un
+/// nom (P2-1102). **Pas une garde de l'apprentissage** : « Sans », « Celle »,
+/// « Deux » sont aussi des patronymes attestés (sonde de #1677).
+const _motsGrammaticaux = {
+  'actuellement', 'afin', 'ainsi', 'alors', 'apres', 'assez', 'au',
+  'aucun', //
+  'aucune', 'aussi', 'aussitot', 'autant', 'aux', 'avant', 'avec',
+  'beaucoup', //
+  'bien', 'bientot', 'car', 'ce', 'celle', 'celles', 'celui', 'cependant', //
+  'certaines', 'certains', 'ces', 'cet', 'cette', 'ceux', 'chacun',
+  'chacune', //
+  'chaque', 'chez', 'cinq', 'combien', 'comme', 'comment', 'contre',
+  'dans', //
+  'davantage', 'deja', 'demain', 'depuis', 'desormais', 'deux', 'donc',
+  'dont', //
+  'dorenavant', 'doucement', 'egalement', 'elle', 'elles', 'en', 'encore',
+  'enfin', //
+  'ensemble', 'ensuite', 'entre', 'envers', 'environ', 'et', 'eux',
+  'guere', //
+  'hier', 'hors', 'ici', 'il', 'jamais', 'je', 'jusque', 'laquelle', //
+  'lentement', 'lequel', 'lesquels', 'leur', 'leurs', 'longtemps', 'lors',
+  'lorsque', //
+  'maintenant', 'mais', 'malgre', 'me', 'meme', 'memes', 'mes', 'mieux', //
+  'moins', 'mon', 'ne', 'neanmoins', 'non', 'nos', 'nous', 'oui', //
+  'outre', 'par', 'parce', 'parfois', 'parmi', 'partout', 'pas', 'pendant', //
+  'peu', 'plus', 'plusieurs', 'plutot', 'pour', 'pourquoi', 'pourtant',
+  'presque', //
+  'puis', 'puisque', 'quand', 'quasi', 'quasiment', 'quatre', 'que',
+  'quelque', //
+  'quelquefois', 'quelques', 'qui', 'quoi', 'quoique', 'rarement', 'rien',
+  'sa', //
+  'sans', 'sauf', 'se', 'selon', 'ses', 'seule', 'seulement', 'sinon', //
+  'sous', 'souvent', 'sur', 'surtout', 'ta', 'tantot', 'tard', 'te', //
+  'tellement', 'tot', 'toujours', 'tous', 'tout', 'toute', 'toutes',
+  'tres', //
+  'trois', 'trop', 'un', 'une', 'uniquement', 'vers', 'vite', 'voici', //
+  'voila', 'vos', 'vous', 'vraiment', //
+};
+
+/// Ce que la valeur [c] d'un libellé de rôle donne à lire : dans chaque segment
+/// (« Quorvaux, sa fille » en a deux), les mots à majuscule qui se suivent, sans
+/// titre ni lien de parenté. La suite est une remarque : lue, « Quorvaux, très
+/// disponible » masquait « très » dans tout le dossier (sonde de #1679). Un mot
+/// par intervalle : une autre lecture qui prend une partie de la cellule
+/// (« Docteur Tymea ») évinçait l'intervalle entier, et le nom qui suit restait
+/// en clair.
 List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
     {required bool pourApprendre}) {
-  var debut = c.start;
-  var titre = false;
-  for (final m in _jeton.allMatches(text.substring(c.start, c.end))) {
-    if (!_titresDevantUnNom.contains(_normalise(m[0]!))) {
-      debut = c.start + m.start;
-      break;
-    }
-    titre = true;
-    debut = c.start + m.end;
+  bool sansNom(String mot) {
+    final n = _normalise(mot);
+    return _motsSansNom.contains(n) ||
+        _metiersEtEtats.contains(n) ||
+        nomsCommunsSujet.contains(n) ||
+        _motsGrammaticaux.contains(n);
   }
-  // « M. » laisse son point devant le nom.
-  while (debut < c.end && '. \t\u00A0\u202F'.contains(text[debut])) {
-    debut++;
-  }
-  final valeur = text.substring(debut, c.end);
-  // Un « mot » sans lettre est un numéro : il revient à son détecteur.
-  final mots = [
-    for (final m in _jeton.allMatches(valeur))
-      if (_uneLettre.hasMatch(m[0]!)) m,
-  ];
-  // « Hugo Drouvier, service de cardiologie » : la suite n'est pas un nom.
-  final organisme =
-      mots.indexWhere((m) => _motsDOrganisme.contains(_normalise(m[0]!)));
-  if (organisme >= 0) mots.length = organisme;
-  bool sansNom(String mot) =>
-      _motsSansNom.contains(_normalise(mot)) ||
-      _metiersEtEtats.contains(_normalise(mot));
+
   bool minuscule(String mot) => mot == mot.toLowerCase();
-  if (mots.every((m) => sansNom(m[0]!))) return const [];
-  final locution = mots.any((m) => sansNom(m[0]!)) &&
-      mots.every((m) => sansNom(m[0]!) || minuscule(m[0]!));
-  // « désigné par le juge », « hospitalisé » : une valeur toute en minuscules,
-  // sans titre, est une réponse. Lue, le dossier la reprenait comme un nom.
-  if (!titre && mots.every((m) => minuscule(m[0]!))) {
-    return const [];
-  }
-  // « Le » de « Le Goff » fait partie du nom ; « de » de « fille de » non.
-  bool particule(int k) =>
-      !pourApprendre &&
-      k + 1 < mots.length &&
-      _particulesDeNom.contains(_normalise(mots[k][0]!)) &&
-      !minuscule(mots[k + 1][0]!);
-  return [
-    for (var k = 0; k < mots.length; k++)
-      if (particule(k) ||
-          (!sansNom(mots[k][0]!) &&
-              // Une minuscule n'est apprise que derrière un titre (« Dr Tymea
-              // quorvaux ») : « désigné par le juge » masquerait chaque « juge ».
-              !(pourApprendre &&
-                  minuscule(mots[k][0]!) &&
-                  (locution || !titre))))
-        (start: debut + mots[k].start, end: debut + mots[k].end),
+  final mots = [
+    for (final m in _jeton.allMatches(text.substring(c.start, c.end)))
+      (start: c.start + m.start, end: c.start + m.end, mot: m[0]!),
   ];
+  // Rien ne sépare « a » et « b » qu'un blanc, un point ou un trait.
+  bool liees(int k) =>
+      k < mots.length &&
+      !_finDeSegment.hasMatch(text.substring(mots[k - 1].end, mots[k].start)) &&
+      !_liaisonsDeNoms.contains(mots[k].mot.toLowerCase());
+
+  final sortie = <CelluleNom>[];
+  var k = 0;
+  while (k < mots.length) {
+    var titre = false;
+    var noms = 0;
+    var ouvert = true;
+    do {
+      final (:start, :end, :mot) = mots[k];
+      k++;
+      if (!ouvert || !_uneLettre.hasMatch(mot)) {
+        // « 39100 Dole » : une adresse, pas un nom.
+        if (_codePostalSeul.hasMatch(mot)) ouvert = false;
+        continue;
+      }
+      if (noms == 0 && _titresDevantUnNom.contains(_normalise(mot))) {
+        titre = true;
+      } else if (_motsDOrganisme.contains(_normalise(mot))) {
+        ouvert = false;
+      } else if (_particulesDeNom.contains(_normalise(mot)) &&
+          liees(k) &&
+          !minuscule(mots[k].mot)) {
+        // « Le » de « Le Goff » fait partie du nom ; il n'est pas appris.
+        if (!pourApprendre && !minuscule(mot)) {
+          sortie.add((start: start, end: end));
+        }
+      } else if (sansNom(mot)) {
+        ouvert = noms == 0;
+      } else if (!minuscule(mot)) {
+        noms++;
+        sortie.add((start: start, end: end));
+      } else {
+        // « Tymea quorvaux », « Dr quorvaux » : une minuscule n'est un nom
+        // qu'en fin de segment, et n'est apprise que derrière un titre.
+        if (!liees(k) && (noms == 1 || titre) && !(pourApprendre && !titre)) {
+          sortie.add((start: start, end: end));
+        }
+        ouvert = false;
+      }
+    } while (liees(k));
+    if (k < mots.length &&
+        _liaisonsDeNoms.contains(mots[k].mot.toLowerCase())) {
+      k++;
+    }
+  }
+  return sortie;
 }
+
+/// Fin de segment d'une valeur de rôle : « Quorvaux, sa fille (tél. …) ».
+final _finDeSegment =
+    RegExp(r'[,;:()/&+\n]|[ \u00A0\u202F][-–—][ \u00A0\u202F]');
+
+const _liaisonsDeNoms = {'et', 'ou', 'puis'};
+
+final _codePostalSeul = RegExp(r'^[0-9]{5}$');
 
 /// Mot d'une valeur de rôle, toutes écritures (« Wałęsa ») : un chiffre lu à la
 /// place d'une lettre (« V4uquiet ») n'y coupe rien.
