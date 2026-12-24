@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show max, min;
 import 'dart:typed_data';
 
 import 'package:ecluse_core/ecluse_core.dart';
@@ -844,10 +845,99 @@ final class NameDetector implements EntityDetector {
     '(?:SON|SA)$_h+(?:FILS|FILLE|S(?:Œ|OE)UR|FR[ÈE]RE|MARI|FEMME))'
     '(?![\\wÀ-ÿ\'’-])($_h*:)?$_h+'
     '((?!(?:NÉE?|NEE|ÉPOUSE|VEUVE)$_h)(?:(?:DE$_h+LA|VAN$_h+DER|LE|LA|DE|DU|DES|VAN|VON|DEL|DI|DA|EL|BEN)$_h+'
-    "|[DL]['’])?"
+    "|[DL]['’]|[MN]['’](?=$_consonne))?"
     '([A-ZÀ-ÖØ-ÞŒ]{2,}(?:-[A-ZÀ-ÖØ-ÞŒ]{2,}){0,3}))'
     '(?![\\wÀ-ÿŒœ\'’-])',
   );
+
+  /// Derrière « M’ » et « N’ », une consonne : « N’DIAYE », « M’BAREK ». Devant
+  /// une voyelle ou un h, c'est un pronom (« SA FILLE M’APPELLE »).
+  static const String _consonne = '[BCDFGJKLMNPQRSTVWXZ]';
+
+  /// P2-1063 : nom en capitales qui commence par une élision ou une particule.
+  /// Sa seconde mention se cherche en entier : le patronyme seul ne le
+  /// retrouve pas (« L’HERMITE », « VAN DER X »).
+  static final RegExp _nomComposeCapitales = RegExp(
+    '(?:(?:(?:DE$_h+LA|VAN$_h+DER|LE|LA|DE|DU|DES|VAN|VON|DEL|DI|DA|EL|BEN)$_h+'
+    "|[DL]['’]|[MN]['’](?=$_consonne))"
+    '([A-ZÀ-ÖØ-ÞŒ]{2,}(?:-[A-ZÀ-ÖØ-ÞŒ]{2,}){0,3}))'
+    '(?![\\wÀ-ÿŒœ\'’-])',
+  );
+
+  /// Le nom composé en tête de [value] (civilité écartée), ou `null` : un mot
+  /// courant derrière la particule (« DE LA DIRECTION ») n'en fait pas un nom.
+  static String? _nomComposeEnTete(String value) {
+    final nom = sansCivilite(value);
+    final lu = _nomComposeCapitales.matchAsPrefix(nom);
+    if (lu == null || !_estSecondNomEnCapitales(lu.group(1)!)) return null;
+    return lu.group(0);
+  }
+
+  /// Toutes les positions où commence un nom composé, chevauchements compris :
+  /// un seul parcours du texte, quel que soit le nombre de noms connus.
+  static final RegExp _mentionComposee = RegExp(
+    '(?<![\\wÀ-ÿŒœ\'’-])(?=(${_nomComposeCapitales.pattern}))',
+    caseSensitive: false,
+  );
+
+  /// Forme de comparaison d'un nom composé : casse, apostrophe et blancs égaux.
+  static String _cleCompose(String nom) =>
+      nom.toLowerCase().replaceAll('’', "'").replaceAll(RegExp(r'\s+'), ' ');
+
+  /// P2-1063 : les autres mentions des noms composés de [connus]. Elle ajoute
+  /// ou élargit, jamais ne raccourcit : une entité partielle (« VAN » seul) est
+  /// réunie avec la mention entière.
+  static void _mentionsComposees(
+    String text,
+    Set<String> connus,
+    _Reserve claimed,
+    List<DetectedEntity> results,
+  ) {
+    if (connus.isEmpty) return;
+    results.sort((a, b) => a.start - b.start);
+    final gardes = <DetectedEntity>[];
+    var i = 0;
+    var finAjout = 0;
+    for (final m in _mentionComposee.allMatches(text)) {
+      final mention = m.group(1)!;
+      var debut = m.start;
+      var fin = m.start + mention.length;
+      // « de la plaine » en prose n'est pas le nom « DE LA PLAINE ».
+      final mot = m.group(2)!;
+      if (debut < finAjout ||
+          mot[0] != mot[0].toUpperCase() ||
+          !connus.contains(_cleCompose(mention))) {
+        continue;
+      }
+      while (i < results.length && results[i].end <= debut) {
+        gardes.add(results[i++]);
+      }
+      var confiance = 0.6;
+      if (i < results.length && results[i].start < fin) {
+        if (results[i].start <= debut && results[i].end >= fin) continue;
+        confiance = results[i].confidence;
+        while (i < results.length && results[i].start < fin) {
+          debut = min(debut, results[i].start);
+          fin = max(fin, results[i++].end);
+        }
+      }
+      gardes.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: debut,
+          end: fin,
+          value: text.substring(debut, fin),
+          confidence: confiance,
+        ),
+      );
+      claimed.add(debut, fin);
+      finAjout = fin;
+    }
+    gardes.addAll(results.skip(i));
+    results
+      ..clear()
+      ..addAll(gardes);
+  }
 
   /// Terminaisons d'adjectifs, de participes et de noms communs : « SON FILS
   /// HOSPITALISÉ », « SA FILLE PRÉSENTE ». Coût : un patronyme de cette forme
@@ -5649,6 +5739,17 @@ final class NameDetector implements EntityDetector {
       }
     }
 
+    _mentionsComposees(
+      text,
+      {
+        for (final nom in [...surnameSources, ...this.knownSurnames])
+          if (_nomComposeEnTete(nom.toUpperCase()) case final compose?)
+            _cleCompose(compose),
+      },
+      claimed,
+      results,
+    );
+
     if (_regleParticuleActive) _motApresParticule(text, claimed, results);
 
     results.sort((a, b) => a.start - b.start);
@@ -6399,7 +6500,13 @@ final class NameDetector implements EntityDetector {
       words = words.sublist(1);
     }
     final name = words.join(' ');
-    if (confidence == 0.9) return _extractSurname(confidence, name);
+    // P2-1063 : « MME VAN DER X », et « SA FEMME L’X » (second nom, 0,7),
+    // établissent le nom composé entier quand rien d'autre n'en sort.
+    final compose =
+        confidence == 0.9 || confidence == 0.7 ? _nomComposeEnTete(name) : null;
+    final entier = compose == name ? compose : null;
+    if (confidence == 0.9) return _extractSurname(confidence, name) ?? entier;
+    if (confidence == 0.7) return entier;
     if (confidence == 0.6) {
       final aParticule = _patronymeAParticuleCapitales(words);
       if (aParticule != null) return _cleDEtat(aParticule, value);
