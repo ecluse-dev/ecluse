@@ -18,7 +18,9 @@ import '../luhn.dart';
 /// bancaire », « credit card », « Visa », « Mastercard » ou « Amex », avec six
 /// mots au plus avant la valeur, 13 à 19 chiffres sont masqués quels que
 /// soient les groupes et la clé. Coût : un numéro de visa consulaire ou un
-/// long numéro de dossier écrit derrière ces mots est masqué aussi.
+/// long numéro de dossier écrit derrière ces mots est masqué aussi. Ne sont
+/// pas lus à distance (P2-1092) : une suite d'années, un nombre juste derrière
+/// « IMEI », « colis », « suivi », « référence », « plafond » ou « solde ».
 ///
 /// **Date d'expiration et cryptogramme** : lus seulement à la suite d'une carte
 /// masquée, jamais seuls.
@@ -96,8 +98,22 @@ final class CarteBancaireDetector implements EntityDetector {
 
   /// La suite de chiffres est un montant : une devise la termine.
   static final RegExp _devise = RegExp(
-    '(?:$_blanc?\\d+)*(?:[.,]\\d+)?$_blanc?(?:[€\$£]|EUR(?![A-Za-z])|euros?)',
+    '(?:$_blanc?\\d+)*(?:[.,]\\d+)?$_blanc?'
+    '(?:[€\$£]|EUR(?![A-Za-z])|euros?|dollars?)',
     caseSensitive: false,
+  );
+
+  /// Le mot juste devant les chiffres qui les donne pour autre chose qu'une
+  /// carte (P2-1092).
+  static final RegExp _autreNumero = RegExp(
+    r'^(?:IMEI|colis|suivi|r[ée]f[ée]rence|r[ée]f|plafond|solde)$',
+    caseSensitive: false,
+  );
+
+  /// Une suite d'années, avec ou sans leur mois (« 01.2026 02.2026 »).
+  static final RegExp _annees = RegExp(
+    r'^(?:(?:(?:0[1-9]|1[0-2])[.\-])?(?:19\d\d|20[0-4]\d)'
+    r'(?:[ \u00A0\u202F]+|$))+$',
   );
 
   /// Deux capitales juste avant les chiffres : un IBAN écrit « FR 76 … ».
@@ -209,6 +225,8 @@ final class CarteBancaireDetector implements EntityDetector {
       final chiffres = brut.replaceAll(_nonChiffres, '');
       // « 00 33 … » est un téléphone, pas une carte.
       if (chiffres.startsWith('00') ||
+          _autreNumero.hasMatch(m.group(1) ?? '') ||
+          _annees.hasMatch(brut) ||
           _pays.hasMatch(m.group(1) ?? '') &&
               RegExp(r'^\d{2}(?!\d)').hasMatch(brut) ||
           _devise.matchAsPrefix(text, fin) != null) {
