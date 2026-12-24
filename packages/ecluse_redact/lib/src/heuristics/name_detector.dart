@@ -645,6 +645,33 @@ final class NameDetector implements EntityDetector {
         !RegExp('^(?:$_debutsDePhrase)\$').hasMatch(mot);
   }
 
+  /// [mot] peut-il être le patronyme d'un « Prénom I. Nom » (P2-1040) ? Un
+  /// mot d'usage, de planning, de soin ou un jour ne l'est pas.
+  static bool peutSuivreInitialeCentrale(String mot) {
+    final cle = _foldAccents(mot.toLowerCase());
+    return _patronymeApresInitiale(mot) &&
+        !_estMotOrdinaire(cle) &&
+        !_jamaisApresInitiale.contains(cle) &&
+        !_moisPourTete.contains(cle) &&
+        !_joursPourIntroducteur.contains(cle);
+  }
+
+  /// Patronyme d'un « Prénom I. Nom », ou `null` (P2-1040) : sans lui, la
+  /// pièce suivante du dossier rendait le nom seul en clair. Un prénom de la
+  /// liste écrite garde la prudence de P2-1029 : rien n'est appris derrière sa
+  /// seule initiale, sans lettre ni particule étrangère.
+  static String? _patronymeApresInitialeCentrale(List<String> mots) {
+    if (mots.length < 3 || !_initialeSeule.hasMatch(mots[1])) return null;
+    if (_looksLikeKnownFirstName(mots.first) &&
+        !PrenomInseeDetector.porteUnSigneEtranger(mots.join(' '))) {
+      return null;
+    }
+    final dernier = mots.last;
+    return peutSuivreInitialeCentrale(dernier) ? dernier : null;
+  }
+
+  static final RegExp _initialeSeule = RegExp(r'^\p{Lu}\.$', unicode: true);
+
   /// « Nom : » ou « Patronyme : » **seul sur sa ligne**, sans « Prénom » voisin
   /// (P2-899, décision 247) : la forme la plus ordinaire d'un formulaire
   /// sortait en clair. Variante étroite : l'étiquette ouvre la ligne (puce ou
@@ -5270,6 +5297,10 @@ final class NameDetector implements EntityDetector {
     if (confidence == 0.6) {
       final aParticule = _patronymeAParticuleCapitales(words);
       if (aParticule != null) return _cleDEtat(aParticule, value);
+    }
+    if (confidence == 0.6) {
+      final centrale = _patronymeApresInitialeCentrale(words);
+      if (centrale != null) return centrale;
     }
     if (confidence == 0.6 && words.length == 2) {
       final firstIsFirstName = _looksLikeKnownFirstName(words[0]);

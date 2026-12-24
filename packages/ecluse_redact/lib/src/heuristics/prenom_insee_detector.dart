@@ -788,11 +788,102 @@ final class PrenomInseeDetector implements EntityDetector {
     if (article.isNotEmpty) sortie = _completees(text, sortie, article);
     final particule = _prenomParticuleNom(text).toList();
     if (particule.isNotEmpty) sortie = _completees(text, sortie, particule);
+    // Additif aussi : « Margit G. Åkesson » (P2-1040).
+    final centrale = _initialeCentrale(text).toList();
+    if (centrale.isNotEmpty) sortie = _completees(text, sortie, centrale);
     // En tout dernier : un prénom seul ne complète que ce qui reste en clair.
     final isoles = _prenomsSeuls(text).toList();
     if (isoles.isNotEmpty) sortie = _completees(text, sortie, isoles);
     if (sortie.isNotEmpty) signalePrenomsInsee();
     return sortie;
+  }
+
+  /// Particules qui peuvent se lire entre l'initiale et le patronyme.
+  static const String _particulesCentrales =
+      'van|von|der|den|de|la|las|los|da|das|do|dos|di|del|du|bin|bint|ibn|ben|'
+      'el|al|lo|le|ze|zu|ter|ten|af';
+
+  /// « Prénom I. Nom » : deux mots à majuscule autour d'**une** capitale suivie
+  /// d'un point. Même ligne seulement.
+  static final RegExp _motifInitialeCentrale = RegExp(
+    '(?<![\\p{L}\\p{M}\\p{N}\'’-])(\\p{Lu}[\\p{L}\\p{M}\'’-]*\\p{Ll})'
+    '[ \\t\u00A0\u202F]+\\p{Lu}\\.[ \\t\u00A0\u202F]*'
+    '(?:(?:$_particulesCentrales)[ \\t\u00A0\u202F]+){0,3}'
+    '(\\p{Lu}[\\p{L}\\p{M}\'’-]*[\\p{L}\\p{M}])(?![\\p{L}\\p{M}\\p{N}])',
+    unicode: true,
+  );
+
+  /// Lettres qu'aucun mot français ne porte : « Åkesson », « Wróblicz ».
+  static final RegExp _lettreEtrangere = RegExp(
+    '[åøšžčćńłğışřěůőűąęśźżñáíóúìòãõäöřßăȚțȘș]',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Particules qu'un nom français d'usage ne porte pas entre l'initiale et le
+  /// patronyme (« de », « le » et « du » n'en sont pas : « Salle B. de Réunion »).
+  static final RegExp _particuleEtrangere = RegExp(
+    r'\.[ \t\u00A0\u202F]*(?:van|von|der|den|bin|bint|ibn|ze|zu|lo|ten|ter|da|'
+    r'dos|das|af)(?![\p{L}])',
+    unicode: true,
+  );
+
+  /// [valeur] porte-t-elle une lettre ou une particule étrangère (P2-1040) ?
+  static bool porteUnSigneEtranger(String valeur) =>
+      _lettreEtrangere.hasMatch(valeur) || _particuleEtrangere.hasMatch(valeur);
+
+  /// Mots qui n'annoncent qu'une personne (« à », « de », « par », « pour »
+  /// annoncent aussi des choses et n'y sont pas).
+  static final RegExp _annonceUnePersonne = RegExp(
+    r'(?<![\p{L}\p{N}])(?:[Vv]ue?|[Rr]evue?|[Aa]vec|[Cc]hez|[Rr]eçue?|'
+    r'[Rr]encontrée?|[Cc]ontacter|[Aa]ppeler|[Rr]appeler|[Pp]révenir|'
+    r'[Ii]nformer)[ \t\u00A0\u202F]+$',
+    unicode: true,
+  );
+
+  /// Lieux, documents et classements qu'on numérote par une lettre : jamais le
+  /// prénom d'un « Prénom I. Nom ».
+  static const Set<String> _chosesALettre = {
+    'salle', 'lot', 'batiment', 'zone', 'annexe', 'aile', 'porte', 'poste', //
+    'parking', 'escalier', 'unite', 'bureau', 'niveau', 'secteur', 'quai', //
+    'hall', 'bloc', 'pavillon', 'etage', 'chambre', 'pole', 'ilot', 'local', //
+    'entree', 'sortie', 'couloir', 'box', 'module', 'atelier', 'magasin', //
+    'formulaire', 'dossier', 'ligne', 'colonne', 'tableau', 'article', //
+    'chapitre', 'grille', 'fiche', 'modele', 'option', 'type', 'categorie', //
+    'section', 'tranche', 'phase', 'plan', 'rang', 'classe', 'groupe', //
+    'partie', 'volet', 'cahier', 'casier', 'document', 'contrat', 'tome', //
+    'procedure', 'protocole', 'rubrique', 'titre', 'point', 'regime', //
+    'echelle', 'classeur', 'hepatite', 'vitamine', 'service', 'equipe', //
+  };
+
+  /// Nom à initiale centrale (P2-1040) : « Vu Margit G. Åkesson lundi » sortait
+  /// en clair. Deux mots à majuscule autour d'une initiale ne suffisent pas
+  /// (« Annexe B. Protocole ») : il faut **un** indice de personne, un premier
+  /// mot connu comme prénom, une lettre ou une particule qu'un mot français ne
+  /// porte pas, ou un mot qui annonce une personne devant. Sans aucun, le nom
+  /// reste en clair, comme avant.
+  Iterable<DetectedEntity> _initialeCentrale(String text) sync* {
+    for (final m in _motifInitialeCentrale.allMatches(text)) {
+      final prenom = m.group(1)!;
+      final nom = m.group(2)!;
+      final plie = _plie(prenom);
+      if (exclus.contains(plie) ||
+          motsEtiquette.contains(plie) ||
+          _chosesALettre.contains(plie) ||
+          !NameDetector.peutSuivreInitialeCentrale(nom)) {
+        continue;
+      }
+      if (prenom.split('-').any((segment) =>
+              frenchFirstNames.contains(segment.toLowerCase()) ||
+              estPrenom(normName(segment))) ||
+          _lettreEtrangere.hasMatch(prenom) ||
+          _lettreEtrangere.hasMatch(nom) ||
+          _particuleEtrangere.hasMatch(m.group(0)!) ||
+          _annonceUnePersonne.hasMatch(
+              text.substring(m.start < 16 ? 0 : m.start - 16, m.start))) {
+        yield _nom(text, m.start, m.end);
+      }
+    }
   }
 
   static const Set<String> _etiquettesCapitales = {'patient', 'prenom'};
