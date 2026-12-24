@@ -87,8 +87,9 @@ const _reponsesDeCellule = {'oui', 'non', 'ouinon'};
 final _motDeCellule = RegExp(r'[A-Za-zÀ-ÖØ-öø-ÿ]{2,}');
 
 /// Une cellule faite de mots seuls, sans chiffre ni ponctuation.
-final _motsSeuls =
-    RegExp(r"^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[ \u00A0\u202F'’-][A-Za-zÀ-ÖØ-öø-ÿ]+)*$");
+final _motsSeuls = RegExp(
+  r"^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[ \u00A0\u202F'’-][A-Za-zÀ-ÖØ-öø-ÿ]+)*$",
+);
 
 /// Colonnes de date de naissance (P2-78), en forme normalisée : « Date de
 /// naissance », « Naissance », « Né(e) le », « DDN », « DN », « DOB »…
@@ -138,8 +139,13 @@ String _normalise(String s) {
 /// cellule qui ne s'est pas ouverte par un guillemet (pouce « 24" »), ou seul
 /// dans sa cellule (« " » pour idem), est un caractère ordinaire. Une cellule
 /// ouverte par un guillemet garde la lecture stricte jusqu'à son séparateur.
-List<CelluleNom>? _cellules(String text, int debut, int fin, String sep,
-    {bool seulsLitteraux = false}) {
+List<CelluleNom>? _cellules(
+  String text,
+  int debut,
+  int fin,
+  String sep, {
+  bool seulsLitteraux = false,
+}) {
   final cellules = <CelluleNom>[];
   var depart = debut;
   var entre = false;
@@ -196,8 +202,13 @@ bool _seulDansSaCellule(String text, int i, int fin, String sep) {
 /// signalée au témoin, et la façade l'unit à la lecture sans elle, comme les
 /// colonnes de personnes (P2-919).
 List<CelluleNom>? _cellulesDeDonnees(
-    String text, int debut, int fin, String sep, int nb,
-    {required bool Function(List<CelluleNom>? strictes) refuse}) {
+  String text,
+  int debut,
+  int fin,
+  String sep,
+  int nb, {
+  required bool Function(List<CelluleNom>? strictes) refuse,
+}) {
   final strictes = _cellules(text, debut, fin, sep);
   if (strictes != null && strictes.length == nb) return strictes;
   final souples = _cellules(text, debut, fin, sep, seulsLitteraux: true);
@@ -239,8 +250,11 @@ List<CelluleNom> cellulesDeNoms(String text) => [
       ..._cellulesDeColonnes(text, _colonnesDeNoms.contains, filtrerNoms: true),
       ..._cellulesDePersonnes(text),
       ..._cellulesSoudees(
-          text, _colonnesDeNomsSoudes.union(_colonnesDePrenomsSoudes)),
+        text,
+        _colonnesDeNomsSoudes.union(_colonnesDePrenomsSoudes),
+      ),
       ..._valeursDeFormulaire(text),
+      ..._cellulesDeRoles(text),
     ];
 
 /// Cellules des colonnes [colonnes] d'en-têtes soudés (P2-1045). Lues par une
@@ -264,6 +278,44 @@ List<CelluleNom> _cellulesSoudees(String text, Set<String> colonnes) {
     signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
   }
   return cellules;
+}
+
+/// Colonnes de rôle ([_libellesDeRole], P2-1093) des tableaux à en-tête qui ont
+/// aussi une colonne de noms (« Nom;Tuteur;Ville »). Sans elle, « Tuteur » en
+/// première ligne ouvre un formulaire, dont les libellés seraient pris pour des
+/// noms. Lecture **ajoutée**, sous le témoin des en-têtes soudés ; elle n'ajoute
+/// aucun refus. Avec [pourApprendre], voir [_nomsDeRole].
+List<CelluleNom> _cellulesDeRoles(String text, {bool pourApprendre = false}) {
+  if (drapeau(_cleSansSoudees) == true || drapeau(_cleSansPersonnes) == true) {
+    return const [];
+  }
+  final List<CelluleNom> cellules;
+  try {
+    cellules = _cellulesDeColonnes(
+      text,
+      _libellesDeRole.contains,
+      filtrerNoms: true,
+      refuseEntete: (ligne, sep) =>
+          _phraseAVirgules(ligne, sep) ||
+          !ligne.split(RegExp('[$sep]')).map(_normalise).any(
+                (n) =>
+                    _estLibelleDePersonne(n) && !_colonnesDePrenoms.contains(n),
+              ),
+    );
+  } on TableauAmbiguException {
+    return const [];
+  }
+  final sortie = [
+    for (final c in cellules)
+      if (!_reponsesDAttente.contains(
+        _normalise(text.substring(c.start, c.end)),
+      ))
+        ..._nomsDeRole(text, c, pourApprendre: pourApprendre),
+  ];
+  if (sortie.isNotEmpty) {
+    signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
+  }
+  return sortie;
 }
 
 /// Cellules des colonnes [_colonnesDePersonnes] qui peuvent désigner quelqu'un.
@@ -298,7 +350,9 @@ class TemoinPersonnes {
 
 /// Exécute [corps] avec un témoin des colonnes de personnes.
 Future<T> avecTemoinPersonnes<T>(
-        TemoinPersonnes t, Future<T> Function() corps) =>
+  TemoinPersonnes t,
+  Future<T> Function() corps,
+) =>
     runZoned(corps, zoneValues: {_cleTemoinPersonnes: t});
 
 /// Exécute [corps] avec un témoin des en-têtes soudés (P2-1045).
@@ -343,12 +397,17 @@ bool _peutEtreUnePersonne(String valeur) {
   if (!_motsSeuls.hasMatch(valeur) || mots.first == mots.first.toUpperCase()) {
     return true;
   }
-  final locution = mots.skip(1).any((m) =>
-      m[0] != m[0].toUpperCase() && !_particulesDeNom.contains(_normalise(m)));
+  final locution = mots.skip(1).any(
+        (m) =>
+            m[0] != m[0].toUpperCase() &&
+            !_particulesDeNom.contains(_normalise(m)),
+      );
   return !locution ||
-      mots.any((m) =>
-          frenchFirstNames.contains(m.toLowerCase()) ||
-          frenchFirstNames.contains(_normalise(m)));
+      mots.any(
+        (m) =>
+            frenchFirstNames.contains(m.toLowerCase()) ||
+            frenchFirstNames.contains(_normalise(m)),
+      );
 }
 
 /// Colonnes « prénom » : elles désignent une personne mais n'établissent pas de
@@ -393,8 +452,9 @@ const _motsDeDocument = {
 
 /// Un mot qui peut être un nom de famille : des lettres, avec tiret ou
 /// apostrophe au milieu, au moins deux lettres.
-final _motDeNom =
-    RegExp(r"^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ'’-]*[A-Za-zÀ-ÖØ-öø-ÿ]$");
+final _motDeNom = RegExp(
+  r"^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ'’-]*[A-Za-zÀ-ÖØ-öø-ÿ]$",
+);
 
 /// Patronymes (minuscules) que les cellules des colonnes de noms de famille des
 /// tableaux à en-tête de [text] établissent (P2-845). Une valeur masquée sous un
@@ -426,7 +486,8 @@ Set<String> patronymesDeTableau(
         frenchFirstNames.contains(m.toLowerCase()) ||
         frenchFirstNames.contains(_normalise(m));
     final aUnAutreNom = noms.any(
-        (m) => !_marqueursDeCivilite.contains(_normalise(m)) && !estPrenom(m));
+      (m) => !_marqueursDeCivilite.contains(_normalise(m)) && !estPrenom(m),
+    );
     for (final mot in noms) {
       final bas = mot.toLowerCase();
       final cle = _normalise(bas);
@@ -450,8 +511,10 @@ Set<String> patronymesDeTableau(
   // autre séparateur que la lecture des noms et paraître ambiguë : on n'en
   // tire alors rien, sans ajouter de refus. Un tableau de noms réellement
   // ambigu reste refusé par [cellulesDeNoms] dans le détecteur.
-  void lit(List<CelluleNom> Function() cellulesLues,
-      {required bool premierSeulement}) {
+  void lit(
+    List<CelluleNom> Function() cellulesLues, {
+    required bool premierSeulement,
+  }) {
     final List<CelluleNom> cellules;
     try {
       cellules = cellulesLues();
@@ -467,18 +530,28 @@ Set<String> patronymesDeTableau(
   List<CelluleNom> colonnes(bool Function(String) estColonne) =>
       _cellulesDeColonnes(text, estColonne, filtrerNoms: true);
   lit(
-    () => colonnes((n) =>
-        _colonnesDeNoms.contains(n) &&
-        n != 'nomprenom' &&
-        !_colonnesDePrenoms.contains(n)),
+    () => colonnes(
+      (n) =>
+          _colonnesDeNoms.contains(n) &&
+          n != 'nomprenom' &&
+          !_colonnesDePrenoms.contains(n),
+    ),
     premierSeulement: false,
   );
   lit(() => colonnes((n) => n == 'nomprenom'), premierSeulement: true);
   lit(() => _cellulesDePersonnes(text), premierSeulement: false);
-  lit(() => _cellulesSoudees(text, _colonnesDeNomsSoudes),
-      premierSeulement: false);
-  lit(() => _valeursDeFormulaire(text, pourApprendre: true),
-      premierSeulement: false);
+  lit(
+    () => _cellulesSoudees(text, _colonnesDeNomsSoudes),
+    premierSeulement: false,
+  );
+  lit(
+    () => _valeursDeFormulaire(text, pourApprendre: true),
+    premierSeulement: false,
+  );
+  lit(
+    () => _cellulesDeRoles(text, pourApprendre: true),
+    premierSeulement: false,
+  );
   return sortie;
 }
 
@@ -532,8 +605,9 @@ List<CelluleNom> cellulesDIdentifiants(String text) {
     for (final c in lit(_colonnesDIdentifiants))
       if (_unChiffre.hasMatch(text.substring(c.start, c.end))) c,
     for (final c in lit(_colonnesDeConnexion))
-      if (!_etatsDeConnexion
-              .contains(_normalise(text.substring(c.start, c.end))) &&
+      if (!_etatsDeConnexion.contains(
+            _normalise(text.substring(c.start, c.end)),
+          ) &&
           !_sansValeur.contains(_normalise(text.substring(c.start, c.end))) &&
           _normalise(text.substring(c.start, c.end)).isNotEmpty)
         c,
@@ -557,11 +631,8 @@ List<CelluleNom> cellulesDeTelephone(String text) => _cellulesDeColonnes(
     );
 
 /// Cellules des colonnes FINESS des tableaux à en-tête de [text] (P2-818).
-List<CelluleNom> cellulesDeFiness(String text) => _cellulesDeColonnes(
-      text,
-      _colonnesDeFiness.contains,
-      filtrerNoms: false,
-    );
+List<CelluleNom> cellulesDeFiness(String text) =>
+    _cellulesDeColonnes(text, _colonnesDeFiness.contains, filtrerNoms: false);
 
 /// Libellés qu'un formulaire à deux colonnes porte à gauche, en plus des
 /// en-têtes de personne (P2-1065). Liste fermée.
@@ -622,8 +693,11 @@ const _motsDOrganisme = {
 /// (« à domicile ») ou un organisme restent d'un bloc : leurs mots ne sont pas
 /// des noms à reprendre ailleurs. Avec [pourApprendre], ni l'un ni l'autre ne
 /// rendent rien d'autre que leurs mots à majuscule, et un organisme rien.
-List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
-    {required bool pourApprendre}) {
+List<CelluleNom> _nomsDeRole(
+  String text,
+  CelluleNom c, {
+  required bool pourApprendre,
+}) {
   var debut = c.start;
   var titre = false;
   for (final m in _jeton.allMatches(text.substring(c.start, c.end))) {
@@ -647,8 +721,9 @@ List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
   bool sansNom(String mot) => _motsSansNom.contains(_normalise(mot));
   bool minuscule(String mot) => mot == mot.toLowerCase();
   if (mots.every((m) => sansNom(m[0]!))) return const [];
-  final organisme =
-      mots.any((m) => _motsDOrganisme.contains(_normalise(m[0]!)));
+  final organisme = mots.any(
+    (m) => _motsDOrganisme.contains(_normalise(m[0]!)),
+  );
   final locution = mots.any((m) => sansNom(m[0]!)) &&
       mots.every((m) => sansNom(m[0]!) || minuscule(m[0]!));
   if (pourApprendre && organisme) return const [];
@@ -672,8 +747,10 @@ List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
 
 /// Mot d'une valeur de rôle, toutes écritures (« Wałęsa ») : un chiffre lu à la
 /// place d'une lettre (« V4uquiet ») n'y coupe rien.
-final _jeton =
-    RegExp(r"[\p{L}\p{M}\p{N}]+(?:['’\-][\p{L}\p{M}\p{N}]+)*", unicode: true);
+final _jeton = RegExp(
+  r"[\p{L}\p{M}\p{N}]+(?:['’\-][\p{L}\p{M}\p{N}]+)*",
+  unicode: true,
+);
 
 final _uneLettre = RegExp(r'\p{L}', unicode: true);
 
@@ -729,7 +806,11 @@ final _entreMots = RegExp(r'[ \t\u00A0\u202F]+');
 /// séparateur, ce sont les rangs d'un tableau. Rend les lignes (libellé,
 /// valeur) et l'index de la ligne suivante, ou `null`.
 (List<(String, CelluleNom)>, int)? _formulaire(
-    String text, List<CelluleNom> lignes, int i, String sep) {
+  String text,
+  List<CelluleNom> lignes,
+  int i,
+  String sep,
+) {
   bool porte(CelluleNom l) {
     for (var k = l.start; k < l.end; k++) {
       if (sep.contains(text[k])) return true;
@@ -768,7 +849,11 @@ final _entreMots = RegExp(r'[ \t\u00A0\u202F]+');
 /// ([_valeursDeFormulaire]) : la lecture en tableau n'en tient pas compte. Les
 /// libellés inconnus sont rendus avec les autres ; leur valeur n'est pas lue.
 (List<(String, CelluleNom)>, int)? _formulairePartiel(
-    String text, List<CelluleNom> lignes, int i, String sep) {
+  String text,
+  List<CelluleNom> lignes,
+  int i,
+  String sep,
+) {
   bool porte(CelluleNom l) {
     for (var k = l.start; k < l.end; k++) {
       if (sep.contains(text[k])) return true;
@@ -799,8 +884,9 @@ final _entreMots = RegExp(r'[ \t\u00A0\u202F]+');
     }
     // « Oui » et « Non » n'apprennent aucun nom : appris, ils masquaient chaque
     // « non » de la prose. Ne rien ajouter ne démasque rien.
-    if (_reponsesDeCellule
-        .contains(_normalise(text.substring(d.start, d.end)))) {
+    if (_reponsesDeCellule.contains(
+      _normalise(text.substring(d.start, d.end)),
+    )) {
       continue;
     }
     rangs.add((libelle, d));
@@ -842,7 +928,8 @@ bool _prouveUnFormulaire(String libelle, String valeur) {
 final _unCodePostal = RegExp(r'^[0-9]{5}$');
 final _unCourriel = RegExp(r'^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$');
 final _unTelephone = RegExp(
-    r'^(?:\+33[ .\u00A0\u202F-]?|0)[1-9](?:[ .\u00A0\u202F-]?[0-9]{2}){4}$');
+  r'^(?:\+33[ .\u00A0\u202F-]?|0)[1-9](?:[ .\u00A0\u202F-]?[0-9]{2}){4}$',
+);
 final _uneDate = RegExp(r'^[0-3]?[0-9][/.-][01]?[0-9][/.-](?:19|20)[0-9]{2}$');
 
 /// Valeurs des libellés de personne de tous les formulaires à deux colonnes de
@@ -851,8 +938,10 @@ final _uneDate = RegExp(r'^[0-3]?[0-9][/.-][01]?[0-9][/.-](?:19|20)[0-9]{2}$');
 /// lue sous le témoin des en-têtes soudés, pour que la façade l'unisse à la
 /// lecture sans elle. Avec [pourApprendre], une colonne « Prénom » ne rend rien
 /// (P2-845).
-List<CelluleNom> _valeursDeFormulaire(String text,
-    {bool pourApprendre = false}) {
+List<CelluleNom> _valeursDeFormulaire(
+  String text, {
+  bool pourApprendre = false,
+}) {
   if (drapeau(_cleSansSoudees) == true || drapeau(_cleSansPersonnes) == true) {
     return const [];
   }
@@ -935,8 +1024,10 @@ List<CelluleNom> _cellulesDeColonnes(
         ? _formulaire(text, lignes, i, sep)
         : null;
     if (formulaire != null &&
-        formulaire.$1.any((r) =>
-            _prouveUnFormulaire(r.$1, text.substring(r.$2.start, r.$2.end)))) {
+        formulaire.$1.any(
+          (r) =>
+              _prouveUnFormulaire(r.$1, text.substring(r.$2.start, r.$2.end)),
+        )) {
       i = formulaire.$2;
       continue;
     }
@@ -944,8 +1035,13 @@ List<CelluleNom> _cellulesDeColonnes(
     // ce n'est pas un tableau (phrase qui commence par « Nom, prénom… »).
     final html = sep.contains('\u001F');
     final premiere = _cellulesDeDonnees(
-        text, lignes[i + 1].start, lignes[i + 1].end, sep, nbColonnes,
-        refuse: (s) => html && s != null && s.length > 1);
+      text,
+      lignes[i + 1].start,
+      lignes[i + 1].end,
+      sep,
+      nbColonnes,
+      refuse: (s) => html && s != null && s.length > 1,
+    );
     if (premiere == null || premiere.length != nbColonnes) {
       // Tableau HTML (séparateurs U+001E/U+001F posés par la vue de détection) :
       // la structure est certaine, une ligne de largeur différente (cellule
@@ -964,8 +1060,14 @@ List<CelluleNom> _cellulesDeColonnes(
       final l = lignes[j];
       if (l.start == l.end) break; // ligne vide : fin du tableau
       // Une ligne d'une seule cellule termine le tableau sans refus.
-      final cells = _cellulesDeDonnees(text, l.start, l.end, sep, nbColonnes,
-          refuse: (s) => s == null || s.length != 1);
+      final cells = _cellulesDeDonnees(
+        text,
+        l.start,
+        l.end,
+        sep,
+        nbColonnes,
+        refuse: (s) => s == null || s.length != 1,
+      );
       if (cells == null) {
         throw TableauAmbiguException(j + 1, 'guillemet non fermé');
       }
@@ -1008,7 +1110,12 @@ List<CelluleNom> _cellulesDeColonnes(
 /// la stricte, ou si la stricte reste ouverte. Elle est signalée au témoin, et
 /// la façade l'unit à la lecture sans elle : rien n'est moins masqué.
 (List<CelluleNom>?, bool) _cellulesDEntete(
-    String text, int debut, int fin, String sep, String brute) {
+  String text,
+  int debut,
+  int fin,
+  String sep,
+  String brute,
+) {
   final strictes = _cellules(text, debut, fin, sep);
   if (!brute.contains('"') || drapeau(_cleSansPersonnes) == true) {
     return (strictes, false);
@@ -1035,8 +1142,13 @@ List<CelluleNom> _cellulesDeColonnes(
     final brute = text.substring(ligne.start, ligne.end);
     if (!sep.split('').any(brute.contains)) continue;
     if (refuse != null && refuse(brute, sep)) continue;
-    final (cells, souple) =
-        _cellulesDEntete(text, ligne.start, ligne.end, sep, brute);
+    final (cells, souple) = _cellulesDEntete(
+      text,
+      ligne.start,
+      ligne.end,
+      sep,
+      brute,
+    );
     if (cells == null || cells.length < 2) continue;
     final colonnes = <int>[];
     var courts = true;
@@ -1050,7 +1162,9 @@ List<CelluleNom> _cellulesDeColonnes(
     if (courts && colonnes.isNotEmpty) {
       if (souple) {
         signale<TemoinPersonnes>(
-            _cleTemoinPersonnes, (t) => t.appliquee = true);
+          _cleTemoinPersonnes,
+          (t) => t.appliquee = true,
+        );
       }
       return (sep, colonnes, cells.length);
     }
