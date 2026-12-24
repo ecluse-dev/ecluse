@@ -131,6 +131,7 @@ T memoire<T extends Object>(String nature, String texte, T Function() calcul,
           !refaits.containsAll(gestes)) {
         m.divergences++;
       }
+      _poseCoupe(trace, remplaceCoupe);
       return resultat;
     }
     final dehors = m._trace;
@@ -138,18 +139,23 @@ T memoire<T extends Object>(String nature, String texte, T Function() calcul,
     for (final (_, geste) in trace.effets) {
       geste();
     }
-    if (remplaceCoupe) {
-      Interrupteurs.coupeTitreAppliquee = trace.coupeTitre;
-    } else if (trace.coupeTitre) {
-      Interrupteurs.coupeTitreAppliquee = true;
-    }
+    _poseCoupe(trace, remplaceCoupe);
     return resultat as T;
   }
   final (trace, resultat) = _calcule(m, calcul);
-  if (remplaceCoupe) Interrupteurs.coupeTitreAppliquee = trace.coupeTitre;
+  if (remplaceCoupe) _poseCoupe(trace, true);
   connus.add((trace, resultat));
   m._parResultat[repere?.call(resultat) ?? resultat] = trace;
   return resultat;
+}
+
+/// Laisse le témoin de coupure comme le calcul que [trace] décrit le laisse.
+void _poseCoupe(_Trace trace, bool remplace) {
+  if (remplace) {
+    Interrupteurs.coupeTitreAppliquee = trace.coupeTitre;
+  } else if (trace.coupeTitre) {
+    Interrupteurs.coupeTitreAppliquee = true;
+  }
 }
 
 /// Le calcul englobant se sert d'un résultat mémorisé que son appelant a gardé

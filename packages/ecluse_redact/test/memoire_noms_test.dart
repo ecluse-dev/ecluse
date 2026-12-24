@@ -92,4 +92,25 @@ void main() {
     });
     expect(m.entrees, 0);
   });
+
+  test(
+      'une lecture qui remet le témoin de coupure à faux le fait aussi reprise',
+      () async {
+    void lire() => memoire<String>('essai', 't', () {
+          Interrupteurs.coupeTitreAppliquee = false;
+          return 'r';
+        }, empreinte: (r) => r, remplaceCoupe: true);
+    for (final verifie in [false, true]) {
+      await _observe((m) async {
+        for (var passage = 0; passage < 2; passage++) {
+          Interrupteurs.coupeTitreAppliquee = true;
+          lire();
+          expect(Interrupteurs.coupeTitreAppliquee, isFalse,
+              reason: 'passage $passage, vérification $verifie');
+        }
+        expect(m.reprises, 1);
+        expect(m.divergences, 0);
+      }, verifie: verifie);
+    }
+  });
 }
