@@ -7,7 +7,7 @@ import 'package:test/test.dart';
 /// suivant (« O. Vautrin », « l'agent »), parce que « O », « I » et « l » sont
 /// des lettres d'OCR. IBAN tirés avec graine, aucun n'est réel.
 bool _cleJuste(String tronque, String suite, int manque) {
-  final lettres = suite.replaceAll(RegExp('[^A-Za-z]'), '');
+  final lettres = suite.replaceAll(RegExp('[^A-Za-z0-9]'), '');
   final s = tronque.replaceAll(' ', '') + lettres.substring(0, manque);
   if (s.length != 27) return false;
   final chiffres = (s.substring(4) + s.substring(0, 4))
@@ -62,7 +62,15 @@ void main() {
             if (manque == 2 && suite.startsWith('Il ')) continue;
             // Clé juste par hasard avec les lettres du mot (environ 1 sur
             // 97) : c'est un IBAN valide pour le détecteur strict.
-            if (_cleJuste(tronque, suite, manque)) continue;
+            // Clé juste avec la lettre lue « 0 » ou « 1 » : la lettre est le
+            // dernier signe de l'IBAN, elle reste masquée (sonde de #1674).
+            final relue = suite
+                .replaceFirst(RegExp('^O'), '0')
+                .replaceFirst(RegExp('^[Il]'), '1');
+            if (_cleJuste(tronque, suite, manque) ||
+                manque == 1 && _cleJuste(tronque, relue, 1)) {
+              continue;
+            }
             final r = await Ecluse.redact('$libelle$tronque $suite');
             // Le premier mot reste lisible, ou est masqué en entier à part.
             final masque = r.maskedText;
@@ -110,5 +118,19 @@ void main() {
       vus++;
     }
     expect(vus, greaterThan(5));
+  });
+
+  test('dernier signe séparé, clé juste ou non : rien de l’IBAN en clair',
+      () async {
+    for (final lu in [
+      'FR81 5523 6632 2o01 4448 7600 75 o',
+      'FR70 96403 04574 51596392204 2 l',
+      'FR18 I643 5921 2447 3363 9082 1 O O',
+      'FR62 4009 605o 7535 1424 O143 88 S',
+      'FR28 6757 6589 9554 3421 0193 OI I',
+    ]) {
+      final r = await Ecluse.redact('IBAN $lu.');
+      expect(r.maskedText, matches(r'^IBAN \[[A-Z]+_1\]\.$'), reason: lu);
+    }
   });
 }
