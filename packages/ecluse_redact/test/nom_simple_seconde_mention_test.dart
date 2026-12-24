@@ -76,8 +76,9 @@ void main() {
         final sorties = '${await _masque(phrase, dossier)} '
             '${await _masque('$nom RAPPELLERA.', dossier)}';
         if (sorties.contains(nom)) clairs++;
-        if (phrase.startsWith('MME $autre') && sorties.contains(autre))
+        if (phrase.startsWith('MME $autre') && sorties.contains(autre)) {
           clairs++;
+        }
       }
     }
     expect(clairs, 0);
