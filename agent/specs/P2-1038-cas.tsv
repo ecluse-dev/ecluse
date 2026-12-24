@@ -1,0 +1,457 @@
+corpus	id	sorte	mot	cause
+travail	216	masqué à tort	ESAT	F6 établissement et lieu rattaché
+travail	216	masqué à tort	trois	F6 établissement et lieu rattaché
+travail	216	masqué à tort	semaines	F6 établissement et lieu rattaché
+travail	356	masqué à tort	Santé	F4 aucune personne dans l'empan
+travail	452	nom en clair	Philomène	N6 un mot, en tête de phrase, de ligne ou de puce
+travail	456	nom en clair	Issa	N0 fermé par #1583
+travail	457	masqué à tort	A	F1 après le nom, capitales
+travail	459	masqué à tort	A	F1 après le nom, capitales
+travail	459	masqué à tort	A	F4 aucune personne dans l'empan
+travail	461	masqué à tort	POUR	F2 avant le nom, capitales
+travail	462	masqué à tort	DE	F2 avant le nom, capitales
+travail	465	masqué à tort	CALME	F1 après le nom, capitales
+travail	490	nom en clair	Sékou	N0 fermé par #1583
+travail	503	masqué à tort	SOUSSIGNÉE	F2 avant le nom, capitales
+travail	508	nom en clair	ZAMBELLI	N5 un mot, en capitales
+travail	509	nom en clair	VICTORINE	N3 deux mots, phrase en capitales
+travail	509	nom en clair	PAUTRAT	N3 deux mots, phrase en capitales
+travail	510	nom en clair	GWENDAL	N5 un mot, en capitales
+travail	511	masqué à tort	DE	F2 avant le nom, capitales
+travail	521	nom en clair	Prunelle	N6 un mot, en tête de phrase, de ligne ou de puce
+travail	525	masqué à tort	C	F3 avant le nom, casse ordinaire
+travail	525	masqué à tort	est	F3 avant le nom, casse ordinaire
+travail	536	nom en clair	Jocelyn	N0 fermé par #1583
+travail	543	nom en clair	Ghislaine	N0 fermé par #1583
+travail	545	nom en clair	ROMUALD	N3 deux mots, phrase en capitales
+travail	545	nom en clair	KERBRAT	N3 deux mots, phrase en capitales
+travail	546	masqué à tort	PASSE	F1 après le nom, capitales
+travail	549	masqué à tort	DE	F2 avant le nom, capitales
+travail	551	masqué à tort	ET	F1 après le nom, capitales
+travail	554	nom en clair	NOLWENN	N5 un mot, en capitales
+travail	556	nom en clair	Armelle	N0 fermé par #1583
+travail	556	nom en clair	Sofiane	N0 fermé par #1583
+travail	556	nom en clair	Perpétue	N0 fermé par #1583
+travail	560	nom en clair	Adama	N0 fermé par #1583
+travail	566	nom en clair	Gervaise	N0 fermé par #1583
+travail	580	nom en clair	Josiane	N0 fermé par #1583
+travail	591	masqué à tort	DE	F2 avant le nom, capitales
+travail	593	masqué à tort	CDLT	F4 aucune personne dans l'empan
+travail	594	nom en clair	RYAN	N5 un mot, en capitales
+travail	595	masqué à tort	DE	F2 avant le nom, capitales
+travail	597	masqué à tort	POUR	F1 après le nom, capitales
+travail	598	masqué à tort	A	F2 avant le nom, capitales
+travail	599	nom en clair	OUKACHA	N5 un mot, en capitales
+travail	602	nom en clair	Pierrick	N6 un mot, en tête de phrase, de ligne ou de puce
+travail	602	nom en clair	Samira	N6 un mot, en tête de phrase, de ligne ou de puce
+travail	614	nom en clair	Célestine	N0 fermé par #1583
+travail	618	nom en clair	Josépha	N0 fermé par #1583
+travail	626	masqué à tort	Seul	F3 avant le nom, casse ordinaire
+travail	630	nom en clair	Nino	N6 un mot, en tête de phrase, de ligne ou de puce
+travail	634	nom en clair	VASSEUR	N3 deux mots, phrase en capitales
+travail	634	nom en clair	LINDQVIST	N3 deux mots, phrase en capitales
+travail	636	nom en clair	SERAPHIN	N3 deux mots, phrase en capitales
+travail	636	nom en clair	GALLOIS	N3 deux mots, phrase en capitales
+travail	637	masqué à tort	DE	F2 avant le nom, capitales
+travail	639	masqué à tort	DE	F2 avant le nom, capitales
+travail	640	masqué à tort	SURVEILLER	F2 avant le nom, capitales
+travail	640	masqué à tort	PENDANT	F1 après le nom, capitales
+travail	641	masqué à tort	PRÉVENIR	F4 aucune personne dans l'empan
+travail	642	nom en clair	MARYVONNE	N5 un mot, en capitales
+travail	645	nom en clair	Suzon	N6 un mot, en tête de phrase, de ligne ou de puce
+travail	651	nom en clair	Barthélemy	N0 fermé par #1583
+neuf	91	nom en clair	Josiane	N0 fermé par #1583
+neuf	93	masqué à tort	L	F3 avant le nom, casse ordinaire
+neuf	93	masqué à tort	aide	F3 avant le nom, casse ordinaire
+neuf	93	masqué à tort	soignante	F3 avant le nom, casse ordinaire
+neuf	99	masqué à tort	Selon	F3 avant le nom, casse ordinaire
+neuf	102	masqué à tort	L	F3 avant le nom, casse ordinaire
+neuf	102	masqué à tort	interne	F3 avant le nom, casse ordinaire
+neuf	105	masqué à tort	A	F1 après le nom, capitales
+neuf	106	masqué à tort	DEMANDE	F1 après le nom, capitales
+neuf	106	masqué à tort	A	F1 après le nom, capitales
+neuf	107	masqué à tort	SOUILLÉ	F1 après le nom, capitales
+neuf	109	masqué à tort	L	F2 avant le nom, capitales
+neuf	109	masqué à tort	IDE	F2 avant le nom, capitales
+neuf	109	masqué à tort	A	F1 après le nom, capitales
+neuf	111	nom en clair	MOREAU	N5 un mot, en capitales
+neuf	112	masqué à tort	FAIT	F1 après le nom, capitales
+neuf	114	masqué à tort	PENDANT	F1 après le nom, capitales
+neuf	114	masqué à tort	LA	F1 après le nom, capitales
+neuf	114	masqué à tort	DISTRIBUTION	F1 après le nom, capitales
+neuf	115	masqué à tort	CONTESTE	F1 après le nom, capitales
+neuf	115	masqué à tort	LA	F1 après le nom, capitales
+neuf	115	masqué à tort	CONTENTION	F1 après le nom, capitales
+neuf	120	nom en clair	Petitjean	N6 un mot, en tête de phrase, de ligne ou de puce
+neuf	120	nom en clair	Rossi	N6 un mot, en tête de phrase, de ligne ou de puce
+neuf	124	nom en clair	Le	N4 deux mots, casse ordinaire ou liste
+neuf	124	nom en clair	Bihan	N4 deux mots, casse ordinaire ou liste
+neuf	124	nom en clair	Garnier	N6 un mot, en tête de phrase, de ligne ou de puce
+neuf	136	masqué à tort	mutation	F4 aucune personne dans l'empan
+neuf	136	masqué à tort	interne	F4 aucune personne dans l'empan
+neuf	236	masqué à tort	FRERE	F2 avant le nom, capitales
+neuf	236	masqué à tort	DEMANDE	F1 après le nom, capitales
+neuf	239	masqué à tort	A	F1 après le nom, capitales
+neuf	240	masqué à tort	A	F2 avant le nom, capitales
+neuf	241	masqué à tort	RELÈVE	F1 après le nom, capitales
+neuf	241	masqué à tort	D	F1 après le nom, capitales
+neuf	241	masqué à tort	UN	F1 après le nom, capitales
+neuf	247	nom en clair	Lacroix	N7 un mot, au milieu d'une phrase ou d'une cellule
+neuf	306	masqué à tort	ENTRE	F4 aucune personne dans l'empan
+neuf	306	masqué à tort	NOEL	F4 aucune personne dans l'empan
+neuf	306	masqué à tort	ET	F4 aucune personne dans l'empan
+neuf	325	masqué à tort	R	F4 aucune personne dans l'empan
+neuf	342	nom en clair	Leroy	N0 fermé par #1583
+neuf	343	nom en clair	Le	N4 deux mots, casse ordinaire ou liste
+neuf	343	nom en clair	Floch	N4 deux mots, casse ordinaire ou liste
+neuf	347	masqué à tort	L	F3 avant le nom, casse ordinaire
+neuf	347	masqué à tort	animatrice	F3 avant le nom, casse ordinaire
+neuf	349	nom en clair	Minh	N4 deux mots, casse ordinaire ou liste
+neuf	353	nom en clair	Idriss	N0 fermé par #1583
+neuf	355	nom en clair	Van	N4 deux mots, casse ordinaire ou liste
+neuf	355	nom en clair	Acker	N4 deux mots, casse ordinaire ou liste
+neuf	355	nom en clair	Meunier	N7 un mot, au milieu d'une phrase ou d'une cellule
+neuf	357	masqué à tort	SERA	F1 après le nom, capitales
+neuf	358	masqué à tort	EST	F1 après le nom, capitales
+neuf	358	masqué à tort	DEPLACE	F1 après le nom, capitales
+neuf	359	nom en clair	SAMIRA	N3 deux mots, phrase en capitales
+neuf	359	nom en clair	EL	N3 deux mots, phrase en capitales
+neuf	359	nom en clair	AMRANI	N3 deux mots, phrase en capitales
+neuf	360	masqué à tort	A	F1 après le nom, capitales
+neuf	360	masqué à tort	ANTICIPER	F1 après le nom, capitales
+neuf	362	masqué à tort	KINE	F2 avant le nom, capitales
+neuf	362	masqué à tort	DECALE	F1 après le nom, capitales
+neuf	364	masqué à tort	DE	F2 avant le nom, capitales
+neuf	365	masqué à tort	A	F1 après le nom, capitales
+neuf	365	masqué à tort	RENDEZ	F1 après le nom, capitales
+neuf	365	masqué à tort	VOUS	F1 après le nom, capitales
+neuf	366	nom en clair	O	N1 initiale et nom
+neuf	366	nom en clair	BRIEN	N3 deux mots, phrase en capitales
+neuf	367	masqué à tort	LE	F2 avant le nom, capitales
+neuf	367	masqué à tort	VEILLEUR	F2 avant le nom, capitales
+neuf	367	masqué à tort	FAIT	F1 après le nom, capitales
+neuf	368	nom en clair	Franck	N0 fermé par #1583
+neuf	368	nom en clair	Koffi	N0 fermé par #1583
+neuf	376	nom en clair	DUBOIS	N4 deux mots, casse ordinaire ou liste
+neuf	376	nom en clair	LEGRAND	N4 deux mots, casse ordinaire ou liste
+neuf	413	masqué à tort	S	F4 aucune personne dans l'empan
+neuf	440	masqué à tort	DE	F4 aucune personne dans l'empan
+neuf	440	masqué à tort	NOEL	F4 aucune personne dans l'empan
+neuf	440	masqué à tort	A	F4 aucune personne dans l'empan
+neuf	466	nom en clair	Nico	N0 fermé par #1583
+neuf	473	nom en clair	Hamidou	N6 un mot, en tête de phrase, de ligne ou de puce
+neuf	478	nom en clair	Gwenaëlle	N0 fermé par #1583
+neuf	480	nom en clair	Tiago	N0 fermé par #1583
+neuf	484	masqué à tort	SERA	F1 après le nom, capitales
+neuf	484	masqué à tort	LA	F1 après le nom, capitales
+neuf	484	masqué à tort	NOUVELLE	F1 après le nom, capitales
+neuf	485	masqué à tort	LE	F2 avant le nom, capitales
+neuf	485	masqué à tort	STAGIAIRE	F2 avant le nom, capitales
+neuf	486	masqué à tort	A	F2 avant le nom, capitales
+neuf	486	masqué à tort	DANS	F1 après le nom, capitales
+neuf	487	masqué à tort	ARRIVE	F1 après le nom, capitales
+neuf	487	masqué à tort	DE	F1 après le nom, capitales
+neuf	487	masqué à tort	LOIN	F1 après le nom, capitales
+neuf	489	masqué à tort	DE	F2 avant le nom, capitales
+neuf	489	masqué à tort	JEUDI	F1 après le nom, capitales
+neuf	492	masqué à tort	A	F1 après le nom, capitales
+neuf	492	masqué à tort	OUBLIE	F1 après le nom, capitales
+neuf	495	nom en clair	Solène	N0 fermé par #1583
+neuf	498	nom en clair	Soraya	N6 un mot, en tête de phrase, de ligne ou de puce
+neuf	590	masqué à tort	Si	F3 avant le nom, casse ordinaire
+neuf	594	masqué à tort	face	F4 aucune personne dans l'empan
+neuf	598	masqué à tort	Lever	F3 avant le nom, casse ordinaire
+neuf	610	masqué à tort	SURVEILLER	F2 avant le nom, capitales
+neuf	610	masqué à tort	PENDANT	F1 après le nom, capitales
+neuf	611	masqué à tort	EST	F1 après le nom, capitales
+neuf	611	masqué à tort	SOURD	F1 après le nom, capitales
+neuf	613	masqué à tort	LAISSER	F2 avant le nom, capitales
+neuf	615	nom en clair	ROBIN	N5 un mot, en capitales
+neuf	618	masqué à tort	DIETETICIENNE	F2 avant le nom, capitales
+neuf	619	masqué à tort	GARDE	F1 après le nom, capitales
+neuf	621	nom en clair	Lilian	N0 fermé par #1583
+neuf	626	nom en clair	Nour	N6 un mot, en tête de phrase, de ligne ou de puce
+neuf	626	nom en clair	Basile	N6 un mot, en tête de phrase, de ligne ou de puce
+neuf	627	nom en clair	Ledoux	N6 un mot, en tête de phrase, de ligne ou de puce
+neuf	627	nom en clair	Amara	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	0	masqué à tort	Unité	F6 établissement et lieu rattaché
+documents	0	masqué à tort	Les	F6 établissement et lieu rattaché
+documents	0	masqué à tort	Glycines	F6 établissement et lieu rattaché
+documents	0	nom en clair	Mai	N7 un mot, au milieu d'une phrase ou d'une cellule
+documents	1	nom en clair	PERRIN	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	1	nom en clair	Da	N4 deux mots, casse ordinaire ou liste
+documents	1	nom en clair	HAMMOUDI	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	2	masqué à tort	Foyer	F6 établissement et lieu rattaché
+documents	2	masqué à tort	La	F6 établissement et lieu rattaché
+documents	2	masqué à tort	Passerelle	F6 établissement et lieu rattaché
+documents	2	nom en clair	Sofiane	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	2	masqué à tort	06	F5 coordonnées (voulu)
+documents	2	masqué à tort	00	F5 coordonnées (voulu)
+documents	2	masqué à tort	00	F5 coordonnées (voulu)
+documents	2	masqué à tort	00	F5 coordonnées (voulu)
+documents	2	masqué à tort	12	F5 coordonnées (voulu)
+documents	2	nom en clair	Sofiane	N0 fermé par #1583
+documents	4	nom en clair	D	N1 initiale et nom
+documents	4	nom en clair	Mbarga	N1 initiale et nom
+documents	4	nom en clair	HV	N2 initiales seules
+documents	6	masqué à tort	triche	F4 aucune personne dans l'empan
+documents	6	nom en clair	Josiane	N0 fermé par #1583
+documents	7	nom en clair	T	N1 initiale et nom
+documents	7	nom en clair	Morel	N1 initiale et nom
+documents	7	masqué à tort	Fils	F3 avant le nom, casse ordinaire
+documents	7	masqué à tort	DxCare	F4 aucune personne dans l'empan
+documents	8	masqué à tort	MAS	F6 établissement et lieu rattaché
+documents	8	masqué à tort	L	F6 établissement et lieu rattaché
+documents	8	masqué à tort	Orée	F6 établissement et lieu rattaché
+documents	8	nom en clair	Lison	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	8	nom en clair	Solène	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	10	masqué à tort	crèche	F6 établissement et lieu rattaché
+documents	10	masqué à tort	Les	F6 établissement et lieu rattaché
+documents	10	masqué à tort	Petits	F6 établissement et lieu rattaché
+documents	10	masqué à tort	Galets	F6 établissement et lieu rattaché
+documents	10	nom en clair	Aaron	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	11	nom en clair	Issa	N0 fermé par #1583
+documents	11	masqué à tort	prévenir	F4 aucune personne dans l'empan
+documents	12	masqué à tort	CMP	F6 établissement et lieu rattaché
+documents	12	masqué à tort	de	F6 établissement et lieu rattaché
+documents	12	masqué à tort	Pontarlier	F6 établissement et lieu rattaché
+documents	13	masqué à tort	Pour	F3 avant le nom, casse ordinaire
+documents	13	nom en clair	Ethan	N0 fermé par #1583
+documents	13	masqué à tort	Pour	F3 avant le nom, casse ordinaire
+documents	13	masqué à tort	école	F6 établissement et lieu rattaché
+documents	13	masqué à tort	de	F6 établissement et lieu rattaché
+documents	13	masqué à tort	Pour	F4 aucune personne dans l'empan
+documents	13	nom en clair	Lilian	N0 fermé par #1583
+documents	14	nom en clair	Priscillia	N0 fermé par #1583
+documents	15	masqué à tort	EHPAD	F6 établissement et lieu rattaché
+documents	15	masqué à tort	Les	F6 établissement et lieu rattaché
+documents	15	masqué à tort	Mirabelles	F6 établissement et lieu rattaché
+documents	15	nom en clair	IG	N2 initiales seules
+documents	15	nom en clair	PM	N2 initiales seules
+documents	16	nom en clair	Gégé	N7 un mot, au milieu d'une phrase ou d'une cellule
+documents	17	masqué à tort	IME	F6 établissement et lieu rattaché
+documents	17	masqué à tort	Les	F6 établissement et lieu rattaché
+documents	17	masqué à tort	Coteaux	F6 établissement et lieu rattaché
+documents	18	nom en clair	Steve	N0 fermé par #1583
+documents	18	nom en clair	Steve	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	18	nom en clair	Steve	N0 fermé par #1583
+documents	18	nom en clair	AD	N2 initiales seules
+documents	19	masqué à tort	Résidence	F6 établissement et lieu rattaché
+documents	19	masqué à tort	autonomie	F6 établissement et lieu rattaché
+documents	19	masqué à tort	Le	F6 établissement et lieu rattaché
+documents	19	masqué à tort	Val	F6 établissement et lieu rattaché
+documents	19	masqué à tort	Fleuri	F6 établissement et lieu rattaché
+documents	19	masqué à tort	Noël	F4 aucune personne dans l'empan
+documents	19	masqué à tort	de	F4 aucune personne dans l'empan
+documents	19	masqué à tort	Montbéliard	F4 aucune personne dans l'empan
+documents	19	nom en clair	S	N1 initiale et nom
+documents	21	masqué à tort	FAM	F6 établissement et lieu rattaché
+documents	21	masqué à tort	Les	F6 établissement et lieu rattaché
+documents	21	masqué à tort	Charmilles	F6 établissement et lieu rattaché
+documents	21	nom en clair	Y	N1 initiale et nom
+documents	22	nom en clair	Idrissi	N4 deux mots, casse ordinaire ou liste
+documents	22	nom en clair	IDRISSI	N4 deux mots, casse ordinaire ou liste
+documents	23	nom en clair	Tiago	N0 fermé par #1583
+documents	25	masqué à tort	Salle	F4 aucune personne dans l'empan
+documents	25	masqué à tort	Vauban	F4 aucune personne dans l'empan
+documents	25	nom en clair	Kurt	N0 fermé par #1583
+documents	26	masqué à tort	foyer	F6 établissement et lieu rattaché
+documents	26	masqué à tort	de	F6 établissement et lieu rattaché
+documents	26	masqué à tort	vie	F6 établissement et lieu rattaché
+documents	26	masqué à tort	Le	F6 établissement et lieu rattaché
+documents	26	masqué à tort	Hameau	F6 établissement et lieu rattaché
+documents	26	nom en clair	Toufik	N0 fermé par #1583
+documents	26	nom en clair	Toufik	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	27	masqué à tort	comme	F4 aucune personne dans l'empan
+documents	27	nom en clair	V	N1 initiale et nom
+documents	27	masqué à tort	DUERP	F4 aucune personne dans l'empan
+documents	27	nom en clair	C	N1 initiale et nom
+documents	28	masqué à tort	s	F4 aucune personne dans l'empan
+documents	28	masqué à tort	est	F4 aucune personne dans l'empan
+documents	28	nom en clair	Rayan	N0 fermé par #1583
+documents	28	nom en clair	Rayan	N0 fermé par #1583
+documents	28	nom en clair	Rayan	N0 fermé par #1583
+documents	29	masqué à tort	4	F5 coordonnées (voulu)
+documents	29	masqué à tort	rue	F5 coordonnées (voulu)
+documents	29	masqué à tort	des	F5 coordonnées (voulu)
+documents	29	masqué à tort	Exemples	F5 coordonnées (voulu)
+documents	29	nom en clair	R	N1 initiale et nom
+documents	29	nom en clair	Y	N1 initiale et nom
+documents	30	nom en clair	Toni	N0 fermé par #1583
+documents	31	nom en clair	Manu	N0 fermé par #1583
+documents	31	nom en clair	Peggy	N0 fermé par #1583
+documents	31	nom en clair	Manu	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	32	masqué à tort	03	F5 coordonnées (voulu)
+documents	32	masqué à tort	00	F5 coordonnées (voulu)
+documents	32	masqué à tort	00	F5 coordonnées (voulu)
+documents	32	masqué à tort	00	F5 coordonnées (voulu)
+documents	32	masqué à tort	00	F5 coordonnées (voulu)
+documents	34	nom en clair	Cindy	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	34	masqué à tort	l	F4 aucune personne dans l'empan
+documents	34	masqué à tort	aide	F4 aucune personne dans l'empan
+documents	36	masqué à tort	institut	F6 établissement et lieu rattaché
+documents	36	masqué à tort	de	F6 établissement et lieu rattaché
+documents	36	masqué à tort	Besançon	F6 établissement et lieu rattaché
+documents	37	nom en clair	Aziz	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	37	nom en clair	Seb	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	38	nom en clair	Timéo	N0 fermé par #1583
+documents	38	nom en clair	Mado	N0 fermé par #1583
+documents	38	nom en clair	Mado	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	38	nom en clair	E	N1 initiale et nom
+documents	39	nom en clair	Kenza	N0 fermé par #1583
+documents	39	nom en clair	Kenza	N0 fermé par #1583
+documents	41	nom en clair	Florentin	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	41	nom en clair	Rémy	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	42	nom en clair	Ingrid	N0 fermé par #1583
+documents	42	masqué à tort	Iris	F4 aucune personne dans l'empan
+documents	42	masqué à tort	Iris	F4 aucune personne dans l'empan
+documents	43	nom en clair	DS	N2 initiales seules
+documents	44	nom en clair	Soan	N0 fermé par #1583
+documents	45	masqué à tort	unité	F6 établissement et lieu rattaché
+documents	45	masqué à tort	Les	F6 établissement et lieu rattaché
+documents	45	masqué à tort	Tilleuls	F6 établissement et lieu rattaché
+documents	45	masqué à tort	N	F1b après le nom, casse ordinaire
+documents	45	masqué à tort	RH	F1b après le nom, casse ordinaire
+documents	45	masqué à tort	CA	F1b après le nom, casse ordinaire
+documents	45	masqué à tort	Intérim	F4 aucune personne dans l'empan
+documents	45	nom en clair	C	N1 initiale et nom
+documents	46	masqué à tort	Résidence	F6 établissement et lieu rattaché
+documents	46	masqué à tort	Les	F6 établissement et lieu rattaché
+documents	46	masqué à tort	Sorbiers	F6 établissement et lieu rattaché
+documents	46	masqué à tort	Noël	F4 aucune personne dans l'empan
+documents	47	nom en clair	D	N1 initiale et nom
+documents	47	nom en clair	Girard	N1 initiale et nom
+documents	47	nom en clair	F	N1 initiale et nom
+documents	47	nom en clair	Lopes	N1 initiale et nom
+documents	47	masqué à tort	06	F5 coordonnées (voulu)
+documents	47	masqué à tort	00	F5 coordonnées (voulu)
+documents	47	masqué à tort	00	F5 coordonnées (voulu)
+documents	47	masqué à tort	00	F5 coordonnées (voulu)
+documents	47	masqué à tort	01	F5 coordonnées (voulu)
+documents	47	nom en clair	F	N1 initiale et nom
+documents	47	nom en clair	Lopes	N1 initiale et nom
+documents	47	nom en clair	A	N1 initiale et nom
+documents	47	nom en clair	Meyer	N1 initiale et nom
+documents	47	masqué à tort	06	F5 coordonnées (voulu)
+documents	47	masqué à tort	00	F5 coordonnées (voulu)
+documents	47	masqué à tort	00	F5 coordonnées (voulu)
+documents	47	masqué à tort	00	F5 coordonnées (voulu)
+documents	47	masqué à tort	02	F5 coordonnées (voulu)
+documents	47	nom en clair	A	N1 initiale et nom
+documents	47	nom en clair	Meyer	N1 initiale et nom
+documents	47	nom en clair	D	N1 initiale et nom
+documents	47	nom en clair	Girard	N1 initiale et nom
+documents	47	masqué à tort	06	F5 coordonnées (voulu)
+documents	47	masqué à tort	00	F5 coordonnées (voulu)
+documents	47	masqué à tort	00	F5 coordonnées (voulu)
+documents	47	masqué à tort	00	F5 coordonnées (voulu)
+documents	47	masqué à tort	03	F5 coordonnées (voulu)
+documents	47	nom en clair	J	N1 initiale et nom
+documents	47	nom en clair	Petit	N1 initiale et nom
+documents	47	nom en clair	F	N1 initiale et nom
+documents	47	nom en clair	Lopes	N1 initiale et nom
+documents	47	masqué à tort	06	F5 coordonnées (voulu)
+documents	47	masqué à tort	00	F5 coordonnées (voulu)
+documents	47	masqué à tort	00	F5 coordonnées (voulu)
+documents	47	masqué à tort	00	F5 coordonnées (voulu)
+documents	47	masqué à tort	04	F5 coordonnées (voulu)
+documents	47	nom en clair	D	N1 initiale et nom
+documents	47	nom en clair	Girard	N1 initiale et nom
+documents	47	nom en clair	J	N1 initiale et nom
+documents	47	nom en clair	Petit	N1 initiale et nom
+documents	47	masqué à tort	06	F5 coordonnées (voulu)
+documents	47	masqué à tort	00	F5 coordonnées (voulu)
+documents	47	masqué à tort	00	F5 coordonnées (voulu)
+documents	47	masqué à tort	00	F5 coordonnées (voulu)
+documents	47	masqué à tort	01	F5 coordonnées (voulu)
+documents	47	nom en clair	F	N1 initiale et nom
+documents	47	nom en clair	Lopes	N1 initiale et nom
+documents	47	nom en clair	A	N1 initiale et nom
+documents	47	nom en clair	Meyer	N1 initiale et nom
+documents	47	masqué à tort	06	F5 coordonnées (voulu)
+documents	47	masqué à tort	00	F5 coordonnées (voulu)
+documents	47	masqué à tort	00	F5 coordonnées (voulu)
+documents	47	masqué à tort	00	F5 coordonnées (voulu)
+documents	47	masqué à tort	02	F5 coordonnées (voulu)
+documents	47	nom en clair	LV	N2 initiales seules
+documents	48	nom en clair	Jacky	N0 fermé par #1583
+documents	48	masqué à tort	SAUF	F3 avant le nom, casse ordinaire
+documents	48	nom en clair	Momo	N7 un mot, au milieu d'une phrase ou d'une cellule
+documents	49	nom en clair	Rosa	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	49	nom en clair	Ilan	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	49	nom en clair	Maud	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	49	nom en clair	Maud	N0 fermé par #1583
+documents	49	nom en clair	Rosa	N0 fermé par #1583
+documents	49	nom en clair	Ilan	N0 fermé par #1583
+documents	50	nom en clair	Josiane	N0 fermé par #1583
+documents	50	nom en clair	Marius	N0 fermé par #1583
+documents	50	nom en clair	Marius	N0 fermé par #1583
+documents	50	nom en clair	Marius	N0 fermé par #1583
+documents	50	nom en clair	Abel	N0 fermé par #1583
+documents	51	nom en clair	Lenny	N0 fermé par #1583
+documents	51	nom en clair	Nasser	N0 fermé par #1583
+documents	51	nom en clair	Lenny	N0 fermé par #1583
+documents	51	nom en clair	Romuald	N0 fermé par #1583
+documents	51	nom en clair	Lenny	N0 fermé par #1583
+documents	52	nom en clair	Koumba	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	52	nom en clair	Koumba	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	53	nom en clair	Yohann	N0 fermé par #1583
+documents	53	nom en clair	Hicham	N0 fermé par #1583
+documents	53	nom en clair	Hicham	N0 fermé par #1583
+documents	53	nom en clair	Maïwenn	N0 fermé par #1583
+documents	53	nom en clair	Maïwenn	N0 fermé par #1583
+documents	54	masqué à tort	Maison	F6 établissement et lieu rattaché
+documents	54	masqué à tort	de	F6 établissement et lieu rattaché
+documents	54	masqué à tort	santé	F6 établissement et lieu rattaché
+documents	54	masqué à tort	du	F6 établissement et lieu rattaché
+documents	54	masqué à tort	Plateau	F6 établissement et lieu rattaché
+documents	54	nom en clair	T	N1 initiale et nom
+documents	54	nom en clair	Munier	N1 initiale et nom
+documents	54	masqué à tort	Mer	F3 avant le nom, casse ordinaire
+documents	54	masqué à tort	IPA	F1b après le nom, casse ordinaire
+documents	54	nom en clair	N	N1 initiale et nom
+documents	54	nom en clair	Sarrazin	N1 initiale et nom
+documents	54	nom en clair	Murielle	N0 fermé par #1583
+documents	54	nom en clair	Ghislaine	N0 fermé par #1583
+documents	54	nom en clair	Murielle	N0 fermé par #1583
+documents	55	nom en clair	Gwen	N0 fermé par #1583
+documents	57	nom en clair	Sékou	N0 fermé par #1583
+documents	57	nom en clair	Arnould	N0 fermé par #1583
+documents	57	nom en clair	Sékou	N0 fermé par #1583
+documents	57	nom en clair	Sékou	N0 fermé par #1583
+documents	57	nom en clair	Franck	N0 fermé par #1583
+documents	58	nom en clair	Aurélia	N6 un mot, en tête de phrase, de ligne ou de puce
+documents	58	nom en clair	Aurélia	N0 fermé par #1583
+documents	59	nom en clair	Carole	N0 fermé par #1583
+documents	60	masqué à tort	12	F5 coordonnées (voulu)
+documents	60	masqué à tort	rue	F5 coordonnées (voulu)
+documents	60	masqué à tort	de	F5 coordonnées (voulu)
+documents	60	masqué à tort	l	F5 coordonnées (voulu)
+documents	60	masqué à tort	Exemple	F5 coordonnées (voulu)
+documents	60	masqué à tort	00000	F5 coordonnées (voulu)
+documents	60	masqué à tort	Villefictive	F5 coordonnées (voulu)
+documents	60	masqué à tort	EHPAD	F6 établissement et lieu rattaché
+documents	60	masqué à tort	Les	F6 établissement et lieu rattaché
+documents	60	masqué à tort	Aubépines	F6 établissement et lieu rattaché
+documents	60	nom en clair	V	N1 initiale et nom
+documents	61	masqué à tort	référent	F4 aucune personne dans l'empan
+documents	65	nom en clair	Wassila	N0 fermé par #1583
+documents	65	nom en clair	L	N1 initiale et nom
+documents	67	masqué à tort	Association	F6 établissement et lieu rattaché
+documents	67	masqué à tort	Les	F6 établissement et lieu rattaché
+documents	67	masqué à tort	Chemins	F6 établissement et lieu rattaché
+documents	67	masqué à tort	Partagés	F6 établissement et lieu rattaché
+documents	68	nom en clair	Akosua	N7 un mot, au milieu d'une phrase ou d'une cellule
+documents	70	masqué à tort	maeva	F5 coordonnées (voulu)
+documents	70	masqué à tort	exemple	F5 coordonnées (voulu)
+documents	70	masqué à tort	courriel	F5 coordonnées (voulu)
+documents	70	masqué à tort	invalid	F5 coordonnées (voulu)
+documents	70	masqué à tort	institut	F6 établissement et lieu rattaché
+documents	70	masqué à tort	de	F6 établissement et lieu rattaché
+documents	70	masqué à tort	Nancy	F6 établissement et lieu rattaché
+documents	72	nom en clair	Jo	N7 un mot, au milieu d'une phrase ou d'une cellule
+documents	72	nom en clair	Lolo	N7 un mot, au milieu d'une phrase ou d'une cellule
+documents	73	masqué à tort	l	F4 aucune personne dans l'empan
+documents	73	masqué à tort	Inspectrice	F4 aucune personne dans l'empan
+documents	73	masqué à tort	l	F4 aucune personne dans l'empan
+documents	73	masqué à tort	Inspectrice	F4 aucune personne dans l'empan
