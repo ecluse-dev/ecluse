@@ -210,6 +210,26 @@ final class IdentifiantDetector implements EntityDetector {
   static final RegExp _alnum = RegExp('[A-Za-z0-9]');
   static final RegExp _separateurDeCompte = RegExp(r'[ \u00A0\u202F.\-/]');
 
+  /// IBAN de forme française dont la **longueur** est fausse (un chiffre perdu
+  /// ou doublé), derrière « IBAN » : masqué. La bonne longueur relève des
+  /// détecteurs d'IBAN. Entre des points, seule une date arrête la lecture :
+  /// « 7890.18 » n'est pas un montant.
+  static final RegExp _ibanTronque = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])IBAN(?![A-Za-zÀ-ÿ])$_h*(?:[:=\\u001F]$_h*)?'
+    // D'un seul tenant, ou par groupes de quatre et un reste : jamais un blanc
+    // derrière la forme compacte, la date qui suit n'en fait pas partie.
+    '(FR$_h?[0-9]{2}(?:[A-Z0-9]{10,30}'
+    '|(?:(?:(?:$_h|-)(?!$_pasUnGroupe)|\\.(?!$_dateCollee))'
+    '(?=[A-Z]{0,3}[0-9])[A-Z0-9]{4}){2,7}'
+    '(?:(?:(?:$_h|-)(?!$_pasUnGroupe)|\\.(?!$_dateCollee))'
+    '(?=[A-Z]{0,2}[0-9])[A-Z0-9]{1,3}(?![A-Za-z0-9]))?))'
+    '(?![A-Za-z0-9])',
+    caseSensitive: false,
+  );
+
+  static const String _dateCollee =
+      r'[0-9]{1,2}[/.\-][0-9]{1,2}[/.\-][0-9]{2,4}';
+
   static const String _qualite =
       '(?:client|salarié|salarie|utilisateur|employé|employe|agent|usager)'
       '(?:\\(e\\)|e(?![A-Za-zÀ-ÿ]))?';
@@ -576,6 +596,19 @@ final class IdentifiantDetector implements EntityDetector {
         type: EntityType.identifiant,
         start: debut,
         end: debut + valeur.length,
+        value: valeur,
+        confidence: 0.6,
+      ));
+    }
+    for (final match in _ibanTronque.allMatches(text)) {
+      final valeur = match.group(1)!;
+      if (_alnum.allMatches(valeur).length == 27) continue;
+      trouves.add(DetectedEntity(
+        // Pas `iban` : ce détecteur est écarté par le filtre des nombres
+        // dictés, il ne produit aucun type validant.
+        type: EntityType.identifiant,
+        start: match.end - valeur.length,
+        end: match.end,
         value: valeur,
         confidence: 0.6,
       ));

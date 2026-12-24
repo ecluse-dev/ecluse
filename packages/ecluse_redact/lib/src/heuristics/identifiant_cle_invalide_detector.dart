@@ -114,36 +114,6 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     '[Ff][Rr]$_d{2}(?:$_sepGroupe[0-9A-Za-z]){23}',
   );
 
-  /// IBAN de forme française dont la **longueur** est fausse (un chiffre perdu
-  /// ou doublé), derrière « IBAN » (P2-1015). La bonne longueur relève de
-  /// [_candidatIban] et du détecteur strict. D'un seul tenant, ou par groupes
-  /// de quatre et un reste : jamais un blanc derrière la forme compacte, la
-  /// date qui suit n'en fait pas partie.
-  static final RegExp _ibanTronque = RegExp(
-    '(?<![A-Za-zÀ-ÿ0-9])IBAN(?![A-Za-zÀ-ÿ])$_h*(?:[:=\\u001F]$_h*)?'
-    '(FR$_h?[0-9]{2}(?:[A-Z0-9]{10,30}'
-    '|(?:(?:$_h|-)(?!$_pasUnGroupe)(?=[A-Z]{0,3}[0-9])[A-Z0-9]{4}'
-    '|\\.(?!$_dateCollee)(?=[A-Z]{0,3}[0-9])[A-Z0-9]{4}){2,7}'
-    '(?:(?:(?:$_h|-)(?!$_pasUnGroupe)|\\.(?!$_dateCollee))(?=[A-Z]{0,2}[0-9])'
-    '[A-Z0-9]{1,3}(?![A-Za-z0-9]))?))'
-    '(?![A-Za-z0-9])',
-    caseSensitive: false,
-  );
-
-  static const String _dateCollee =
-      r'[0-9]{1,2}[/.\-][0-9]{1,2}[/.\-][0-9]{2,4}';
-
-  /// Ce qui, après un blanc, n'est pas un groupe de l'IBAN : une date, une
-  /// heure, un montant. Entre des points, seule une date compte : « 7890.18 »
-  /// n'est pas un montant.
-  static const String _pasUnGroupe = '(?:$_dateCollee'
-      r'|[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2}/[0-9]|[0-9]{1,2}[h:][0-9]{2}'
-      r'|[0-9]+[.,][0-9]{2}(?![0-9.,\-])'
-      '|[0-9]{1,4}$_h?(?:€|(?:EUR|euros?)(?![A-Za-zÀ-ÿ]))'
-      '|[0-9]{1,2}$_h?(?:janv(?:ier)?|févr(?:ier)?|mars|avr(?:il)?|mai|juin'
-      '|juil(?:let)?|août|sept(?:embre)?|oct(?:obre)?|nov(?:embre)?'
-      '|déc(?:embre)?)(?![A-Za-zÀ-ÿ]))';
-
   /// Même forme que `RppsDetector._candidate` (11 chiffres), avec les
   /// confusions de lecture (P2-191).
   static final RegExp _candidatRpps = RegExp(
@@ -281,17 +251,6 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     _detecteType(text, _etiquetteAdeli, _candidatAdeli, 9, _cleAdeliValide,
         EntityType.adeli, resultats,
         iban: false);
-    for (final match in _ibanTronque.allMatches(text)) {
-      final valeur = match.group(1)!;
-      if (valeur.replaceAll(_separators, '').length == 27) continue;
-      resultats.add(DetectedEntity(
-        type: EntityType.iban,
-        start: match.end - valeur.length,
-        end: match.end,
-        value: valeur,
-        confidence: 0.3,
-      ));
-    }
     resultats.sort((a, b) => a.start - b.start);
     return resultats;
   }
