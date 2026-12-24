@@ -95,4 +95,20 @@ void main() {
     }
     expect(vus, greaterThan(100));
   });
+
+  test('compte à lettre et clé « 11 » lue « II » : IBAN masqué en entier',
+      () async {
+    // « YII » ne porte aucun chiffre et appartient pourtant à l'IBAN.
+    var vus = 0;
+    for (final complet in ibans(3000)) {
+      final compact = complet.replaceAll(' ', '');
+      if (!compact.endsWith('11')) continue;
+      final debut = compact.substring(0, 24);
+      final lu = '${debut.replaceRange(2, 4, '00')}YII';
+      final r = await Ecluse.redact('IBAN $lu.');
+      expect(r.maskedText.contains('YII'), isFalse);
+      vus++;
+    }
+    expect(vus, greaterThan(5));
+  });
 }
