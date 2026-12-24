@@ -5,6 +5,8 @@ import '../detection/detector_tier.dart';
 import '../detection/normalized_text.dart';
 import '../entity.dart';
 import '../resolver.dart';
+import 'iban_detector.dart';
+import 'nir_detector.dart';
 
 /// Détecteur de secrets : clés d'API, jetons, clés privées, chaînes de
 /// connexion avec mot de passe (spec : `agent/specs/P1-07-secrets.md`), et
@@ -436,13 +438,38 @@ final class SecretDetector implements Detector {
   static final RegExp _letter = RegExp(r'\p{L}', unicode: true);
   static final RegExp _webAddress = RegExp(r'^https?://', caseSensitive: false);
 
+  /// Volontairement **plus étroit** que le détecteur de courriels : au moindre
+  /// doute (« Abc!123@hote.fr »), la valeur reste un secret.
+  static final RegExp _emailAlone = RegExp(
+    r'^[A-Za-z0-9_%+-][A-Za-z0-9._%+-]{0,63}@'
+    r'(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.){1,8}[A-Za-z]{2,24}$',
+  );
+
+  /// Le type d'une [value] lue derrière un libellé de clé (P2-1032) : celui de
+  /// la donnée personnelle qu'elle est **en entier**, qui revient alors à la
+  /// restauration, sinon `secret`. Seul le type change, jamais l'étendue : une
+  /// valeur masquée le reste, même faite de mots. Les noms ne sont pas reconnus
+  /// ici, leur détecteur n'est pas dans ce paquet.
+  static EntityType _keyType(String value) {
+    if (_emailAlone.hasMatch(value)) return EntityType.email;
+    bool covers(List<DetectedEntity> found, EntityType type) => found
+        .any((e) => e.type == type && e.start == 0 && e.end == value.length);
+    if (covers(const IbanDetector().detect(value), EntityType.iban)) {
+      return EntityType.iban;
+    }
+    if (covers(const NirDetector().detect(value), EntityType.nir)) {
+      return EntityType.nir;
+    }
+    return EntityType.secret;
+  }
+
   /// Clés et jetons sans préfixe connu : au moins [_keyMinLength] caractères,
   /// une lettre **et** un chiffre, et seulement derrière un libellé. Sans
   /// libellé, un UUID ou une empreinte de commit a le même aspect : rien n'est
   /// lu.
   static void _detectKeys(
     String raw,
-    void Function(int start, int end, double confidence) add,
+    void Function(int start, int end, double confidence, [EntityType type]) add,
   ) {
     // Jusqu'où une valeur a déjà été jugée : un libellé qui y retombe n'a rien
     // de plus à y trouver, et le texte n'est pas relu à chaque libellé.
@@ -466,16 +493,18 @@ final class SecretDetector implements Detector {
         continue;
       }
       judged = end;
-      add(start, end, _labelConfidence);
+      add(start, end, _labelConfidence, _keyType(value));
     }
   }
 
   static List<DetectedEntity> _detectSync(String raw) {
     final results = <DetectedEntity>[];
 
-    void add(int start, int end, double confidence) => results.add(
+    void add(int start, int end, double confidence,
+            [EntityType type = EntityType.secret]) =>
+        results.add(
           DetectedEntity(
-            type: EntityType.secret,
+            type: type,
             start: start,
             end: end,
             value: raw.substring(start, end),

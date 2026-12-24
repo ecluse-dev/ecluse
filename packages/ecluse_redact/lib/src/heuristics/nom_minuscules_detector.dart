@@ -131,6 +131,45 @@ final class NomMinusculesDetector implements EntityDetector {
   /// mot outil n'est plus lu comme un couple, donc pourrait rester en clair.
   static const Set<String> _presentatifs = {"c'est", 'c’est'};
 
+  /// Mot élidé par son préfixe et ce qui suit l'apostrophe.
+  static final RegExp _elision =
+      RegExp(r"^(c|s|j|qu|jusqu|lorsqu|puisqu|n|m|t|d|l)['’](.+)$");
+
+  /// L'élision française n'a lieu que devant une voyelle ou un « h » :
+  /// « n'diaye », « m'barek » sont des noms.
+  static final RegExp _voyelleOuH = RegExp(r'^[aeiouyàâäéèêëîïôöùûüœæh]');
+
+  /// Ce qui suit « d' », « l' », « n' », « m' » ou « t' » dans une tournure
+  /// courante. Liste fermée : ces préfixes ouvrent aussi des noms (« d'arcy »,
+  /// « l'hermite », « l'ami »), qui doivent rester masqués.
+  static const Set<String> _suitesElidees = {
+    'a', 'ai', 'as', 'est', 'était', 'avait', 'avaient', 'aura', 'auront', //
+    'aurait', 'ont', 'on', 'il', 'ils', 'elle', 'elles', 'en', 'y', 'un',
+    'une', 'abord', 'ailleurs', 'accord', 'après', 'autant', 'aide', 'aider',
+    'appelle', 'appelé', 'accompagne', 'attend', 'autres', 'urgence', 'office',
+    'emblée', 'habitude', 'ici', 'heure',
+  };
+
+  /// « s'est », « n'a », « d'abord », « comme » (P2-1042) : un mot de la phrase
+  /// et jamais un patronyme. Pris avec le prénom, il était ensuite masqué
+  /// partout dans le texte.
+  static bool _motDeLaPhrase(String mot) {
+    if (mot == 'comme') return true;
+    final m = _elision.firstMatch(mot);
+    if (m == null) return false;
+    final prefixe = m[1]!, suite = m[2]!;
+    if (!_voyelleOuH.hasMatch(suite)) return false;
+    return switch (prefixe) {
+      'd' || 'l' => _suitesElidees.contains(suite),
+      'n' ||
+      'm' ||
+      't' =>
+        _suitesElidees.contains(suite) || estVerbeConjugue(suite),
+      // « s' », « j' », « qu' » n'ouvrent aucun nom.
+      _ => true,
+    };
+  }
+
   /// Mots outils et verbes très courants : jamais un patronyme ici.
   static const Set<String> _motsOutils = {
     'le',
@@ -864,6 +903,7 @@ final class NomMinusculesDetector implements EntityDetector {
           for (var k = 0; k < 2; k++) {
             if (!contigu(fin, fin + 1)) break;
             final suivant = mots[fin + 1].group(0)!;
+            if (_motDeLaPhrase(suivant)) break;
             if (!_outil(suivant)) {
               fin++;
               continue;
@@ -959,7 +999,7 @@ final class NomMinusculesDetector implements EntityDetector {
         // Verbe conjugué (« sophie rappelle ») : seul le prénom est masqué, le
         // verbe reste lisible (P2-240). Pas de test de faux ami : le sujet
         // d'un verbe est une personne (« rose pousse » : « rose » seul).
-        if (estVerbeConjugue(suivant)) {
+        if (estVerbeConjugue(suivant) || _motDeLaPhrase(suivant)) {
           ajoute(i, i, 0.5);
           i += 2;
           continue;
