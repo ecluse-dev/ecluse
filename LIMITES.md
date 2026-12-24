@@ -59,6 +59,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   et, sauf après « à la demande de », de noms de grandes villes masqués à tort,
   P2-228 ; après « à la demande de », seules les communes de 100 000 habitants et
   plus sont écartées, donc une ville plus petite y est masquée, P2-239). Voir [5.2.2](#522-noms-sans-civilité-et-titres) et [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
+- **« Prénom I. Nom »** (P2-1040) : masqué quand un indice accompagne l'initiale (prénom connu, lettre ou particule
+  étrangère, « vu », « avec », « chez », « appeler »… devant). Sans aucun, le nom reste en clair. Derrière un prénom de la
+  liste écrite et sans signe étranger, le patronyme n'est pas repris dans la pièce suivante du dossier. Un de ces indices
+  devant une chose (« Vu Glossaire B. Acronymes ») peut la faire masquer.
 - **Nom derrière une initiale ou « les »** : derrière « les », en clair ; derrière une initiale, masqué après un mot
   introducteur ou devant certains verbes seulement (P2-900, P2-957). L'étiquette « Nom : » seule
   (P2-899) et le métier devant le nom (P2-901) sont corrigés sur ces mêmes phrases. Voir les [formes encore en clair](#formes-encore-en-clair-mesurées-le-22-décembre-2026-p2-905).
