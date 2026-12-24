@@ -11,6 +11,7 @@ import 'french_first_names.dart';
 import 'identifiant_detector.dart';
 import 'name_detector.dart';
 import 'nom_minuscules_detector.dart';
+import 'noms_communs_sujet.dart';
 import 'mots_neutres.dart';
 import 'telephone_detector.dart';
 
@@ -1465,8 +1466,66 @@ final class AdresseDetector implements EntityDetector {
   /// établissements (P2-942), et les deux lectures sont **unies** : élargir les
   /// classes changerait le verdict des filtres et pourrait démasquer.
   @override
-  List<DetectedEntity> detect(String text) =>
-      _avecEtrangeres(text, _avecComplements(text, _lues(text)));
+  List<DetectedEntity> detect(String text) => _sansCodes(
+      text, _avecEtrangeres(text, _avecComplements(text, _lues(text))));
+
+  /// Cinq chiffres suivis de mots : la forme d'un code postal et sa commune.
+  static final RegExp _codeEtMots =
+      RegExp(r'^\d{5}((?:[ \u00A0\u202F]+\p{L}+)+)$', unicode: true);
+
+  /// Ce qui est collé devant : lettres et tiret.
+  static final RegExp _colle = RegExp(r'(\p{L}*)-?$', unicode: true);
+  static final RegExp _lettreOuTiret = RegExp(r'[\p{L}-]', unicode: true);
+
+  /// Préfixes de pays et de courrier qui précèdent un vrai code postal.
+  static const _prefixesDeCodePostal = {
+    'F', 'FR', 'MC', 'D', 'DE', 'E', 'ES', 'I', 'IT', //
+    'CS', 'BP', 'CP', 'TSA', 'ZA', 'ZI', 'ZAC',
+  };
+
+  /// Réduit à ses chiffres le « code postal » lu au milieu d'un code (« N° X12345 Examen »,
+  /// P2-1059) quand **tous** les mots qui le suivent sont des noms communs de
+  /// [nomsCommunsSujet], dont aucun n'est un patronyme INSEE. Un mot inconnu
+  /// reste masqué : cette lecture est parfois la seule à masquer le patronyme
+  /// écrit derrière un numéro de dossier.
+  static List<DetectedEntity> _sansCodes(
+          String text, List<DetectedEntity> entites) =>
+      [
+        for (final e in entites)
+          if (!_estUnCode(text, e))
+            e
+          else
+            // Les chiffres restent masqués : ce sont ceux d'un dossier ou d'une
+            // pièce (décision 288). Seuls les mots courants redeviennent
+            // lisibles.
+            DetectedEntity(
+              type: EntityType.identifiant,
+              start: e.start,
+              end: e.start + 5,
+              value: e.value.substring(0, 5),
+              confidence: e.confidence,
+            ),
+      ];
+
+  static bool _estUnCode(String text, DetectedEntity e) {
+    if (e.start == 0 || !_lettreOuTiret.hasMatch(text[e.start - 1])) {
+      return false;
+    }
+    final m = _codeEtMots.firstMatch(e.value);
+    if (m == null) return false;
+    final devant = text.substring(e.start > 8 ? e.start - 8 : 0, e.start);
+    final prefixe = _colle.firstMatch(devant)!.group(1)!;
+    if (_prefixesDeCodePostal.contains(prefixe.toUpperCase())) return false;
+    return m.group(1)!.trim().split(RegExp(r'[ \u00A0\u202F]+')).every((mot) =>
+        nomsCommunsSujet.contains(mot
+            .toLowerCase()
+            .replaceAll(RegExp('[éèêë]'), 'e')
+            .replaceAll(RegExp('[àâ]'), 'a')
+            .replaceAll(RegExp('[îï]'), 'i')
+            .replaceAll(RegExp('[ôö]'), 'o')
+            .replaceAll(RegExp('[ùûü]'), 'u')
+            .replaceAll('ç', 'c')));
+  }
 
   /// Fin de mot, lettres accentuées comprises.
   static const _finDeMot = r'(?![\p{L}\p{M}\p{N}])';

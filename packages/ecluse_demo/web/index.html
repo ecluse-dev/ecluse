@@ -712,6 +712,8 @@
   .tag-telephone { background: var(--tag-telephone-bg); color: var(--tag-telephone-fg); }
   .tag-email { background: var(--tag-email-bg); color: var(--tag-email-fg); }
   .tag-etablissement { background: var(--tag-etablissement-bg); color: var(--tag-etablissement-fg); }
+  .tag-date { background: var(--tag-datenaissance-bg); color: var(--tag-datenaissance-fg); }
+  .tag-lieu { background: var(--tag-adresse-bg); color: var(--tag-adresse-fg); }
 
   .site-footer {
     border-top: 1px solid var(--border);
@@ -804,6 +806,15 @@
   }
   .repetition-banner[hidden] { display: none; }
   .verif { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; }
+  .etendu {
+    border: 1px solid var(--border); border-radius: 8px; margin: 0.6rem 0;
+    padding: 0.4rem 0.8rem 0.6rem; min-inline-size: 0;
+    display: flex; flex-wrap: wrap; gap: 0.4rem 1.5rem;
+  }
+  .etendu legend { font-size: 0.85rem; padding: 0 0.3rem; }
+  .etendu-choix { flex: 1 1 14rem; }
+  .etendu-choix .verif { min-height: 2rem; }
+  .etendu-choix p { margin: 0; font-size: 0.8rem; color: var(--muted); }
   .apercu {
     border: 2px solid var(--teal); border-radius: 10px; background: var(--panel-bg);
     padding: 0.9rem 1rem; margin: 0.8rem 0;
@@ -955,6 +966,26 @@
       </span>
     </div>
   </dialog>
+
+  <fieldset class="etendu">
+    <legend>Masquer en plus (le texte devient moins lisible pour le modèle)</legend>
+    <div class="etendu-choix">
+      <label class="verif" for="etendu-dates">
+        <input type="checkbox" id="etendu-dates" autocomplete="off"
+            aria-describedby="etendu-dates-limite" />
+        Les dates écrites
+      </label>
+      <p id="etendu-dates-limite">Les mois et les jours seuls (« en juin », « le 20 ») restent lisibles.</p>
+    </div>
+    <div class="etendu-choix">
+      <label class="verif" for="etendu-communes">
+        <input type="checkbox" id="etendu-communes" autocomplete="off"
+            aria-describedby="etendu-communes-limite" />
+        Les communes
+      </label>
+      <p id="etendu-communes-limite">Une commune n'est lue que derrière une préposition (« à », « de »…) ou un code postal.</p>
+    </div>
+  </fieldset>
 
   <div class="controls">
     <label class="verif" for="verif-toggle">
@@ -1162,6 +1193,7 @@
     etablissement: 'établissements',
     ins: 'INS', maladieRare: 'maladies rares',
     carteBancaire: 'cartes bancaires',
+    date: 'dates', lieu: 'communes',
   };
 
   // Singulier des libellés du compteur (« 1 nom », pas « 1 noms »).
@@ -1171,6 +1203,7 @@
     telephone: 'téléphone', email: 'email', etablissement: 'établissement',
     ins: 'INS', maladieRare: 'maladie rare',
     carteBancaire: 'carte bancaire',
+    date: 'date', lieu: 'commune',
   };
 
   let samples = [];
@@ -1219,6 +1252,7 @@
     document.querySelectorAll('#samples-btns button').forEach((b) => { b.disabled = busy; });
     document.getElementById('apercu-envoyer').disabled = busy;
     document.getElementById('dates-toggle').disabled = busy;
+    FAMILLES_ETENDUES.forEach((f) => { document.getElementById('etendu-' + f).disabled = busy; });
     document.getElementById('browse-btn').disabled = busy;
     document.getElementById('settings-btn').disabled = busy;
     document.getElementById('dial-knob').setAttribute('aria-disabled', String(busy));
@@ -1685,7 +1719,13 @@
 
   function renderLegend() {
     const legend = document.getElementById('legend');
+    // « dates » et « communes » ne sont annoncées que case cochée : les lister
+    // éteintes ferait croire qu'elles sont masquées.
+    const eteints = new Set();
+    if (!document.getElementById('etendu-dates').checked) eteints.add('date');
+    if (!document.getElementById('etendu-communes').checked) eteints.add('lieu');
     legend.innerHTML = Object.entries(TYPE_LABELS)
+      .filter(([type]) => !eteints.has(type))
       .map(([type, label]) => {
         const cls = 'tag-' + normalizeType(type);
         return `<span><mark class="${cls}">&nbsp;&nbsp;</mark>${escapeHtml(label)}</span>`;
@@ -1911,6 +1951,15 @@
     return document.getElementById('dates-toggle').checked ? { datesDeduites: true } : {};
   }
 
+  // Cases du masquage étendu (P2-1037) : rien n'est envoyé si aucune n'est
+  // cochée.
+  const FAMILLES_ETENDUES = ['dates', 'communes'];
+
+  function optionEtendu() {
+    const choisies = FAMILLES_ETENDUES.filter((f) => document.getElementById('etendu-' + f).checked);
+    return choisies.length ? { etendu: choisies } : {};
+  }
+
   async function ouvrirApercu() {
     const text = document.getElementById('free-text').value;
     const instruction = document.getElementById('instruction').value;
@@ -1924,7 +1973,7 @@
       const res = await fetch('/api/apercu', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text, instruction, ...optionDates() }),
+        body: JSON.stringify({ text, instruction, ...optionDates(), ...optionEtendu() }),
       });
       const data = await res.json();
       if (res.status === 413) afficheRefusDepot(data.error);
@@ -2168,7 +2217,7 @@
       const res = await fetch('/api/process', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(Object.assign({ text, instruction, ...optionDates() },
+        body: JSON.stringify(Object.assign({ text, instruction, ...optionDates(), ...optionEtendu() },
           selectedLlm() ? { llm: selectedLlm().id } : {})),
       });
       const data = await res.json();
@@ -2331,6 +2380,12 @@
   // L'aperçu porte le choix fait à son ouverture : le changer oblige à le refaire.
   document.getElementById('dates-toggle').addEventListener('change', () => {
     if (apercu) { fermerApercu(); setStatus('Option modifiée : refaire l\'aperçu.'); }
+  });
+  FAMILLES_ETENDUES.forEach((f) => {
+    document.getElementById('etendu-' + f).addEventListener('change', () => {
+      renderLegend();
+      if (apercu) { fermerApercu(); setStatus('Option modifiée : refaire l\'aperçu.'); }
+    });
   });
   document.getElementById('apercu-envoyer').addEventListener('click', envoyerApercu);
   document.getElementById('apercu-annuler').addEventListener('click', fermerApercu);
