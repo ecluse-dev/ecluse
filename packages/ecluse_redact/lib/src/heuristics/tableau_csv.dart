@@ -51,6 +51,26 @@ const _colonnesDePersonnes = {
   'salarie', 'salariee', 'nomusuel', 'beneficiaire',
 };
 
+/// Mots de personne qu'un en-tête soude à « nom » ou « prénom » (P2-1045) :
+/// « Nom_Abonné », « nom client », « PrénomUsager », « Patient-Nom ». La liste
+/// est fermée : « Nom_Produit », « Nom_Fichier » ou « Nom_Service » désignent
+/// des choses. La forme normalisée efface la soudure (« _ », espace, tiret,
+/// majuscule).
+const _motsDePersonne = [
+  'abonne', 'abonnee', 'client', 'cliente', 'salarie', 'salariee', 'patient', //
+  'patiente', 'resident', 'residente', 'usager', 'usagere', 'titulaire',
+  'contact',
+];
+
+final Set<String> _colonnesDeNomsSoudes = {
+  for (final p in _motsDePersonne) ...['nom$p', '${p}nom'],
+}.difference(_colonnesDeNoms);
+
+final Set<String> _colonnesDePrenomsSoudes = {
+  for (final p in _motsDePersonne)
+    for (final n in ['prenom', 'prenoms']) ...['$n$p', '$p$n'],
+};
+
 /// Réponses d'une colonne « Patient » ou « Agent » qui n'est pas une liste.
 const _reponsesDeCellule = {'oui', 'non', 'ouinon'};
 
@@ -210,7 +230,27 @@ CelluleNom _interieur(String text, CelluleNom c) {
 List<CelluleNom> cellulesDeNoms(String text) => [
       ..._cellulesDeColonnes(text, _colonnesDeNoms.contains, filtrerNoms: true),
       ..._cellulesDePersonnes(text),
+      ..._cellulesSoudees(
+          text, _colonnesDeNomsSoudes.union(_colonnesDePrenomsSoudes)),
     ];
+
+/// Cellules des colonnes [colonnes] d'en-têtes soudés (P2-1045). Lues par une
+/// passe à part, sous le même témoin que [_colonnesDePersonnes] : la façade
+/// unit les lectures avec et sans elles, qui ne peuvent qu'ajouter.
+List<CelluleNom> _cellulesSoudees(String text, Set<String> colonnes) {
+  if (Zone.current[_cleSansPersonnes] == true) return const [];
+  final cellules = _cellulesDeColonnes(
+    text,
+    colonnes.contains,
+    filtrerNoms: true,
+    // « nom_client, prenom_client » est un en-tête, pas une phrase.
+    refuseEntete: (ligne, sep) =>
+        !ligne.contains('_') && _phraseAVirgules(ligne, sep),
+  );
+  final temoin = Zone.current[_cleTemoinPersonnes];
+  if (cellules.isNotEmpty && temoin is TemoinPersonnes) temoin.appliquee = true;
+  return cellules;
+}
 
 /// Cellules des colonnes [_colonnesDePersonnes] qui peuvent désigner quelqu'un.
 List<CelluleNom> _cellulesDePersonnes(String text) {
@@ -410,6 +450,8 @@ Set<String> patronymesDeTableau(
   );
   lit(() => colonnes((n) => n == 'nomprenom'), premierSeulement: true);
   lit(() => _cellulesDePersonnes(text), premierSeulement: false);
+  lit(() => _cellulesSoudees(text, _colonnesDeNomsSoudes),
+      premierSeulement: false);
   return sortie;
 }
 
