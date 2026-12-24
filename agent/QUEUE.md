@@ -1157,7 +1157,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1088 | code | IBAN tronqué suivi de « O », « I » ou « l » (« O. Vautrin », « Olivier ») : la lecture OCR prend encore le début du mot (20 cas sur 200) (décision 293) | P2-1074 | à faire |
 | P2-1089 | code | Clé d’API qui finit par « _ » ou « - » : lue par le détecteur, perdue par `Ecluse.redact` (3 sur 50 pour `AIza`, 2 sur 50 pour Square) (décision 293) | P2-1079 | à faire |
 | P2-1090 | code | Démo : le compteur de temps est hors de l’écran après « Envoyer à l’IA avec ces choix » (décision 293) | P2-1076 | PR ouverte |
-| P2-1091 | code | Scénario de démo de 10 minutes : le remettre à jour (décision 293) | P2-1037 | à faire |
+| P2-1091 | code | Scénario de démo de 10 minutes : le remettre à jour (décision 293) | P2-1037 | PR ouverte |
 | P2-1092 | code | Carte bancaire à distance, restes : saut de ligne franchi, téléphone, SIREN ou numéro de voie voisin amputé, « Visa de M. Paul Durand : » et « Carte bleue » en clair, années, IMEI et colis masqués (décision 294) | P2-1080 | à faire |
 | P2-1093 | code | Formulaires : « Tuteur;Harz », « Médecin traitant;Drouvier », « Personne de confiance », « Référent », « Conjoint » : la valeur est un nom et reste en clair (décision 294) | P2-1084 | à faire |
 | P2-1094 | code | « Prénom I. Nom », restes 2 à 4 : titre devant (« Dr Anna K. Wróbel »), particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux ») (décision 294) | P2-1085 | PR ouverte |
