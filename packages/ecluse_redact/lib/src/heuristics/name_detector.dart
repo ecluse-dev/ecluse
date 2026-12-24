@@ -2140,9 +2140,14 @@ final class NameDetector implements EntityDetector {
   /// article, « de » ou « à », seul un complément de la liste fermée
   /// [_complementsSurs] ou un nombre est tenu pour un mot courant.
   static bool _queueSansNom(String text, int debut, int fin) {
-    var ligne = text.indexOf('\n', debut);
-    if (ligne < 0) ligne = text.length;
-    final mots = _motSepare.allMatches(text.substring(debut, ligne)).toList();
+    // Le passage et le mot qui le suit, jamais la fin de la ligne : la relire
+    // pour chaque nom rendait le coût quadratique. Un mot coupé à la borne
+    // n'est dans aucune liste : le masquage reste entier.
+    final borne = fin + 80 < text.length ? fin + 80 : text.length;
+    var passage = text.substring(debut, borne);
+    final saut = passage.indexOf('\n');
+    if (saut >= 0) passage = passage.substring(0, saut);
+    final mots = _motSepare.allMatches(passage).toList();
     for (var i = 0; i < mots.length && debut + mots[i].start < fin; i++) {
       final mot = _motNu(mots[i].group(0)!);
       if (_elide(mot)) {

@@ -3047,3 +3047,4 @@ restent révisables par le mainteneur.
     5. **P2-1026** : « J. Nom » en liste, aucune des trois gardes ne tient le budget de faux positifs. Non livré.
     6. **P2-1025 (#1595)** reste ouverte : conflits avec P2-1024, reprise par l'agent F.
     7. **Contrôle du pilote** (graine 281) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Grille « règle × second nom » de 5 640 textes : hors point 4, seuls des mots ordinaires redeviennent lisibles. Garde de couverture : résultat dans la PR, lu avant la fusion.
+    8. **Coût** : les règles qui rognent un nom relisaient la ligne entière pour chaque nom ; 65 000 caractères sur une ligne prenaient 21 s au lieu de 2. Vu parce que la CI ne finissait pas, corrigé par le pilote avant la fusion, avec un test de croissance. Le contrôle du pilote comprend désormais une mesure de temps à quatre tailles.

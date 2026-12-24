@@ -34,6 +34,9 @@ List<DetectedEntity> rogneTetesDeNom(String text, List<DetectedEntity> lus) {
   return rognee ? sortie : lus;
 }
 
+/// Caractères relus devant un nom : de quoi tenir ses deux derniers mots.
+const int _fenetre = 120;
+
 final RegExp _mot = RegExp(r'[^ \t\u00A0\u202F]+');
 final RegExp _majuscule = RegExp(r'^\p{Lu}', unicode: true);
 final RegExp _voyelle = RegExp(r'^[AEIOUÀÂÉÈÊËÎÏÔÖÛÙÜ]');
@@ -46,12 +49,12 @@ String _nu(String mot) =>
 int? _debutDuNom(String text, DetectedEntity e) {
   final mots = _mot.allMatches(e.value).toList();
   if (mots.length < 2) return null;
-  var ligne = e.start == 0 ? -1 : text.lastIndexOf('\n', e.start - 1);
-  ligne++;
-  final devant = [
-    for (final m in _mot.allMatches(text.substring(ligne, e.start)))
-      _nu(m.group(0)!)
-  ];
+  // Seuls les deux derniers mots de la ligne servent. Relire la ligne entière
+  // pour chaque nom rendait le coût quadratique (21 s pour 65 000 caractères).
+  final borne = e.start > _fenetre ? e.start - _fenetre : 0;
+  var passage = text.substring(borne, e.start);
+  passage = passage.substring(passage.lastIndexOf('\n') + 1);
+  final devant = [for (final m in _mot.allMatches(passage)) _nu(m.group(0)!)];
   final avant = devant.isEmpty ? '' : devant.last;
   // Derrière une civilité, tout ce qui suit peut être le nom.
   if (_civilites.contains(avant)) return null;
