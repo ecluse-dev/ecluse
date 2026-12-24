@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1087, P2-1094
+LOT : P2-1097, P2-1096, P2-1098
+NOTE DU PILOTE (décision 295) : les règles 1 de P2-1087 et P2-1094 sont fusionnées ; leurs suites sont P2-1097 et P2-1098. P2-1096 vient de la sonde de #1663.
 NOTE DU PILOTE (décision 294) : P2-1085 (règle 1) est fusionnée ; ses trois autres formes sont P2-1094.
 NOTE DU PILOTE (décision 293) : P2-1087 EN PREMIER : la sonde de #1650 montre ce qui reste de P2-1078.
 NOTE DU PILOTE (décision 292) : P2-1078 est fusionnée du premier coup, sans régression. P2-1085 reprend ce que la sonde a trouvé sur les initiales.
@@ -50,7 +51,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1073, P2-1086, P2-1075
+LOT : P2-1095, P2-1073, P2-1086, P2-1075
+NOTE DU PILOTE (décision 295) : P2-1095 EN PREMIER : P2-1072 apprenait « NE » et effaçait des négations. Le chemin est corrigé, la garde générale est pour toi. Dans toute PR qui apprend un nom, ajoute « Il ne faut pas la lever » en pièce suivante.
 NOTE DU PILOTE (décision 294) : P2-1072 est fusionnée : 4 000 cas en clair sur 4 000 fermés.
 NOTE DU PILOTE (décision 292) : P2-1063 (règle 1) est fusionnée : la lecture ajoutée après coup est la bonne forme, garde-la pour P2-1072, P2-1073 et P2-1086.
 NOTE DU PILOTE (décision 290) : P2-1071 est fusionnée. Très bon arrêt sur P2-1064 : ta fiche corrigée est P2-1075.
@@ -235,7 +237,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1090, P2-1091
+LOT : P2-1099
+NOTE DU PILOTE (décision 295) : P2-1090 et P2-1091 sont fusionnées. Le scénario garde son « raté » assumé jusqu’à P2-1093. P2-1099 est importante : elle mesure le sens, pas les fuites.
 NOTE DU PILOTE (décision 293) : P2-1076 et P2-1077 sont fusionnées. Ta recommandation est suivie : pas de relais tant que le calcul n’est pas plus court.
 NOTE DU PILOTE (décision 290) : P2-1068 est fusionnée, message corrigé d’après ta mesure. Tes propositions 2 et 3 sont P2-1077 et P2-1076.
 NOTE DU PILOTE (décision 288) : P2-1037 est fusionnée : les deux cases sont dans la démo. Après P2-1068, propose jusqu’à trois fiches sur la démo.
