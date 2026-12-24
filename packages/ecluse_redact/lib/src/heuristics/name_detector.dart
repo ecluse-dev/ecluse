@@ -896,8 +896,8 @@ final class NameDetector implements EntityDetector {
 
   static bool _suiteDeNom(String text, int fin) {
     // Une fenêtre courte : jamais la fin de la ligne (coût).
-    final suite = text.substring(
-        fin, fin + 40 < text.length ? fin + 40 : text.length);
+    final suite =
+        text.substring(fin, fin + 40 < text.length ? fin + 40 : text.length);
     if (_finDeProposition.hasMatch(suite)) return true;
     final mot = _motSuivant.firstMatch(suite)?.group(1)?.toLowerCase();
     return mot != null &&
@@ -907,17 +907,24 @@ final class NameDetector implements EntityDetector {
   /// Entre un nom déjà lu et « NÉE » : des blancs, une virgule ou une parenthèse.
   static final RegExp _lienAvantNaissance = RegExp(r'^[ \t,(\-–]*$');
 
-  /// Un nom déjà lu finit-il juste devant [debut], ou le couvre-t-il ? La
-  /// lecture d'une civilité peut avoir pris « NÉE » avec le nom, rogné ensuite
-  /// par [_rogneSuiteDeCivilite].
-  static bool _apresUnNom(
-          String text, int debut, List<DetectedEntity> resultats) =>
-      resultats.any((e) =>
-          e.type == EntityType.nom &&
-          e.start < debut &&
-          e.end >= debut - 3 &&
-          (e.end >= debut ||
-              _lienAvantNaissance.hasMatch(text.substring(e.end, debut))));
+  /// Positions de marqueur « NÉE » devant lesquelles un nom est déjà lu : de la
+  /// fin du nom (un à trois caractères de liaison) ou à l'intérieur, la lecture
+  /// d'une civilité pouvant avoir pris « NÉE » avec lui. Calculé une fois par
+  /// texte : parcourir les entités à chaque marqueur serait quadratique.
+  static Set<int> _positionsApresUnNom(
+      String text, List<DetectedEntity> resultats) {
+    final positions = <int>{};
+    for (final e in resultats) {
+      if (e.type != EntityType.nom) continue;
+      for (var i = e.start + 1; i <= e.end + 3 && i <= text.length; i++) {
+        if (i <= e.end ||
+            _lienAvantNaissance.hasMatch(text.substring(e.end, i))) {
+          positions.add(i);
+        }
+      }
+    }
+    return positions;
+  }
 
   static bool _estSecondNomEnCapitales(String mot) {
     final bas = mot.toLowerCase();
@@ -5404,6 +5411,7 @@ final class NameDetector implements EntityDetector {
 
     // Second nom en capitales derrière une naissance ou une parenté (P2-1054),
     // après les premières passes : « NÉE » demande un nom déjà lu devant lui.
+    Set<int>? apresUnNom;
     for (final match in _secondNomCapitales.allMatches(text)) {
       final name = match.group(3)!;
       final start = match.end - name.length;
@@ -5414,7 +5422,8 @@ final class NameDetector implements EntityDetector {
       if (match.group(1) == null) {
         if (!_suiteDeNom(text, match.end)) continue;
       } else if (match.group(2) == null &&
-          !_apresUnNom(text, match.start, results)) {
+          !(apresUnNom ??= _positionsApresUnNom(text, results))
+              .contains(match.start)) {
         continue;
       }
       results.add(

@@ -3823,7 +3823,8 @@ avec sa particule. Restent en clair :
 
 Coût connu : un adjectif absent de la liste est masqué à tort (« MME X NÉE
 GAUCHÈRE » ; 26 phrases de ce genre sur 116 écrites pour l'essai, « SA FILLE
-ENCEINTE »), et un mot ainsi lu est ensuite masqué ailleurs dans le texte.
+ENCEINTE », « SON MARI LA STIMULE » en fin de phrase), et un mot ainsi lu est
+ensuite masqué ailleurs dans le texte.
 
 ## 6. Hors périmètre v0
 

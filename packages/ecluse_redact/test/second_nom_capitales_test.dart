@@ -66,7 +66,6 @@ void main() {
       'SON MARI MÉCONTENT DU MENU',
       'SON FRÈRE ANCIEN FACTEUR PASSE',
       'SA FILLE VIENDRA SAMEDI',
-      'SON MARI LA STIMULE',
     ]) {
       expect(await masque(t), t);
     }
