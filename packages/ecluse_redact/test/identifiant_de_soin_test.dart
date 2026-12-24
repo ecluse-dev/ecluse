@@ -103,4 +103,19 @@ void main() {
     print('témoins masqués : $masques / 200');
     expect(masques, lessThanOrEqualTo(10));
   });
+
+  group('décision 284 : un libellé suivi d\'un autre libellé', () {
+    for (final (texte, valeur) in const [
+      ('ID patient : Matricule : 88213', '88213'),
+      ('Dossier patient - login : jdubreuil', 'jdubreuil'),
+      ('ID client est matricule 88213', '88213'),
+      ('Identifiant interne est employee_id=E99120', 'E99120'),
+      ('ID résident : ID client : X4471', 'X4471'),
+    ]) {
+      test(texte, () async {
+        expect(
+            (await Ecluse.redact(texte)).maskedText, isNot(contains(valeur)));
+      });
+    }
+  });
 }

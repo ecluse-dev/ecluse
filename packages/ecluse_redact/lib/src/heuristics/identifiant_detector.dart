@@ -590,7 +590,14 @@ final class IdentifiantDetector implements EntityDetector {
         confidence: 0.7,
       ));
     }
-    for (final match in _compte.allMatches(text)) {
+    // Une valeur écartée peut être le libellé suivant (« ID patient : Matricule :
+    // 88213 ») : la lecture reprend à son début, pas à sa fin (décision 284).
+    var reprise = 0;
+    while (reprise < text.length) {
+      final lus = _compte.allMatches(text, reprise).iterator;
+      if (!lus.moveNext()) break;
+      final match = lus.current;
+      reprise = match.end - match.group(3)!.length;
       final separateur = match.group(2);
       final valeur = match.group(3)!.replaceFirst(RegExp(r'[./_@\\-]+$'), '');
       if (valeur.length < 3 || _formeDeDate.hasMatch(valeur)) continue;
@@ -605,6 +612,7 @@ final class IdentifiantDetector implements EntityDetector {
               _pasUnLogin.contains(valeur.toLowerCase()))) {
         continue;
       }
+      reprise = match.end;
       trouves.add(DetectedEntity(
         type: EntityType.identifiant,
         start: debut,
