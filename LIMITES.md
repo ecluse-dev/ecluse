@@ -469,12 +469,17 @@ une coupure au milieu d'un groupe ne l'est pas.
 
 ## 2. Identifiants non couverts
 
-- **Identifiants de client, de salarié ou d'utilisateur** (P2-1013, P2-1050).
-  Masqués derrière leur libellé (« ID de l’employé », « employee_id »,
-  « Employé(e)-ID », « matricule », « login »…). **Restent en clair** : une
-  valeur sans aucun chiffre (sauf derrière « login » ou « nom d’utilisateur »),
-  un libellé d'une autre qualité (« ID patient », « ID résident », « ID du
-  bénéficiaire ») et un libellé suivi d'un verbe (« l’ID client est X12 »).
+- **Identifiants de client, de salarié, d'utilisateur ou de personne
+  accompagnée** (P2-1013, P2-1050, P2-1058). Masqués derrière leur libellé
+  (« ID de l’employé », « employee_id », « ID patient », « resident_id »,
+  « ID du bénéficiaire », « ID du séjour », « matricule », « login »…).
+  **Restent en clair** : une valeur sans aucun chiffre (sauf derrière « login »
+  ou « nom d’utilisateur »), et un libellé d'une autre qualité (« ID du
+  locataire », « ID élève »). Derrière un libellé de soin, une date, une heure
+  ou un rang (« 1er », « 3ème ») n'est pas pris pour un identifiant : un
+  identifiant de la forme « 12-03 » y reste donc en clair. **Masqué à tort** :
+  un autre nombre d'au moins trois caractères écrit juste derrière le libellé
+  (« ID séjour 2026 »).
 - **Cartes bancaires** (P2-1007). Masqué : un numéro de 13 à 19 chiffres,
   collé ou en groupes (espaces, tirets), à préfixe d'un réseau connu et clé de
   Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »
@@ -2986,9 +2991,16 @@ facultatif, tous les séparateurs déjà admis, et un **nombre de chiffres propr
 Suisse, 8 pour la Tunisie, 8 à 13 pour l'Allemagne). Tests d'abord (25 rouges) ; 10 contre-exemples intacts (numéro
 trop court ou trop long, pays non couvert, `+1 202 555 0143`, indicatif sans `+`). Un test existant a changé
 d'attendu : « 0044 20 7946 0958 » était rejeté comme « préfixe 00 non FR » ; il est maintenant détecté, et le
-rejet porte sur « 001 202 555 0143 » (États-Unis). Banc inchangé octet pour octet ; 937 tests ; coût linéaire sur
-7 entrées pathologiques de 0,8 à 0,9 Mo (2,2 à 6,1 s). **Non traité** : les autres pays (États-Unis, Canada, reste de
-l'Afrique, Asie, Europe de l'Est…), les numéros sans indicatif écrits à la locale du pays, les extensions. Un numéro
+rejet portait sur « 001 202 555 0143 » (États-Unis, lus depuis P2-1005). Banc inchangé octet pour octet ; 937 tests ; coût linéaire sur
+7 entrées pathologiques de 0,8 à 0,9 Mo (2,2 à 6,1 s). **Non traité** : les numéros sans
+indicatif écrits à la locale du pays, les extensions. **Depuis P2-1005**, tout indicatif attribué est lu derrière
+« + » ou « 00 » (7 à 14 chiffres après lui) ; les pays listés ci-dessus gardent leur longueur exacte, sauf écriture à
+parenthèses. Restent en clair : un numéro « 00 » collé à un mot de référence sans deux-points (« Dossier 0045
+821345678 ») et un numéro « 00 » sans séparateur de moins de onze chiffres. Peut être masqué à tort un nombre signé
+ou précédé de « 00 » de cette longueur, sans unité ni monnaie reconnue (« Référence : 0045 821345678 »). Sur des témoins
+écrits exprès avec « + » ou « 00 » (sonde de #1575, qui ne disent pas la fréquence dans un texte réel) : 10 références
+sur 13 masquées à tort, 5 sigles sur 11, 4 mots d'usage sur 11. Avec l'option « dates et heures », les dates et les
+heures passent d'abord : le numéro étranger qui les chevauche est rogné à leur bord. Un numéro
 suivi d'un espace et de chiffres (« +32 475 12 34 56 78 ») est masqué sur sa partie valide, le reste restant en clair
 (choix prudent : masquer la partie reconnue plutôt que rien). Les longueurs par pays sont des plages usuelles, non
 une validation d'un plan de numérotation : un numéro réel hors plage serait manqué.

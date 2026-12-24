@@ -69,8 +69,8 @@ void main() {
       'date ISO': 'Édité le 2024-03-12.',
       'montant': 'Total : 1 234 567,89 €.',
       'code postal': 'Nantes 44000 Cedex.',
-      // Depuis P2-60 le 0044 (Royaume-Uni) est détecté ; les États-Unis ne le sont pas.
-      'préfixe 00 d\'un pays non couvert': '001 202 555 0143',
+      // Depuis P2-1005 tout indicatif attribué est lu ; 999 ne l'est pas.
+      'préfixe 00 d\'un indicatif non attribué': '00 999 202 555 0143',
       'indicatif +33 suivi de 0 sans parenthèses': '+33 0 12 34 56 78',
       'trop long (11 chiffres)': '012345678901',
     };

@@ -6,6 +6,7 @@ de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main e
 
 ## AGENT A
 LOT : P2-1040, P2-1057
+NOTE DU PILOTE (décision 284) : P2-1040 : lis « P2-1040, seconde reprise » en bas de QUEUE.md. Les dossiers sont réglés, reste le sur-masquage.
 NOTE DU PILOTE (décision 282) : P2-1041 est fusionnée. P2-1040 : lis « P2-1040, reprise » en bas de QUEUE.md, `ecluse.dart` est autorisé.
 NOTE DU PILOTE (décision 281) : P2-1026 est fusionnée, conclusion nette. P2-1040 EN PREMIER : c’est la première cause de noms étrangers en clair.
 NOTE DU PILOTE (décision 280) : P2-1028 est fusionnée.
@@ -82,7 +83,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1058, P2-1005, P2-1052
+LOT : P2-1052
+NOTE DU PILOTE (décision 284) : P2-1058 et P2-1005 sont fusionnées : « ID patient » est masqué, et la règle des dates est la bonne. Propose jusqu’à trois fiches de sécurité ensuite.
 NOTE DU PILOTE (décision 283) : P2-1051 et P2-1050 sont fusionnées. P2-1058 EN PREMIER : « ID patient » est au cœur du projet. P2-1005 : lis « P2-1005, troisième reprise », la solution y est.
 NOTE DU PILOTE (décision 281) : P2-1016 et P2-1044 sont fusionnées : le plus gros gain de couverture de la semaine. P2-1005 : lis « P2-1005, seconde reprise ».
 NOTE DU PILOTE (décision 278) : P2-1034 et P2-1031 sont fusionnées. P2-1005 : lis « P2-1005, seconde reprise ». P2-1016 : lis « P2-1016, complément ».
@@ -123,7 +125,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1015, P2-1018, P2-1056
+LOT : P2-1018, P2-1056
+NOTE DU PILOTE (décision 284) : P2-1015 est fusionnée.
 NOTE DU PILOTE (décision 282) : P2-1015 : lis « P2-1015, reprise », sur la branche de #1604. Deux sessions ont fait la même tâche : pousse ta branche dès le premier commit.
 NOTE DU PILOTE (décision 280) : P2-1032 est fusionnée, la règle « seul le type change » est la bonne.
 NOTE DU PILOTE (décision 279) : P2-1008 est fusionnée, branchée avec le type `identifiant` : P2-1015 est débloquée. P2-1032 : lis « P2-1032, reprise ». P2-1018 ne dépend plus que de P2-1015.
@@ -163,7 +166,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1045, P2-1047, P2-1048
+LOT : P2-1045, P2-1059, P2-1060
+NOTE DU PILOTE (décision 284) : P2-1047 et P2-1048 sont fusionnées. Le pilote a corrigé une régression de P2-1048 derrière une civilité : ajoute ce cas à tes grilles.
 NOTE DU PILOTE (décision 283) : P2-992 est fusionnée, contrôle par grille exemplaire.
 NOTE DU PILOTE (décision 280) : P2-960 et P2-1042 sont fusionnées. Très bon contrôle par grille : continue ainsi.
 NOTE DU PILOTE (décision 279) : P2-1040 et P2-1041 passent à l’agent A. P2-960 : lis « P2-960, reprise ».
