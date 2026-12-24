@@ -71,7 +71,6 @@ void main() {
       ('Passeport du Mali présenté.', 'Mali'),
       ('NÉ AU MAROC EN 1950.', 'MAROC'),
       ('NÉ EN ALGERIE EN 1950.', 'ALGERIE'),
-      ('Il part en Israël bientôt.', 'Israël'),
     ]) {
       test('$texte → $valeur', () async {
         final r = await _masque(texte, _pays);
@@ -84,6 +83,14 @@ void main() {
     const d = PaysDetector();
     expect(d.detect('Voyage à l’île Maurice.').single.value, 'Maurice');
     expect(d.detect('Maurice a bien dormi.'), isEmpty);
+  });
+
+  test('« en Israël » est lu comme un pays ; le prénom seul l\'emporte',
+      () async {
+    expect(const PaysDetector().detect('Il part en Israël.').single.value,
+        'Israël');
+    final r = await _masque('Il part en Israël bientôt.', _pays);
+    expect(r.maskedText, isNot(contains('Israël')));
   });
 
   group('pays : mots laissés', () {
