@@ -1,4 +1,4 @@
-/// Mesure du masquage étendu (P2-1023, P2-1024) sur un corpus JSONL, par le chemin
+/// Mesure du masquage étendu (P2-1023, P2-1024, P2-1025) sur un corpus JSONL, par le chemin
 /// `Ecluse.redact` (chaîne complète, sans dossier).
 ///
 /// ```bash
@@ -8,9 +8,11 @@
 ///
 /// Communes et pays (P2-1024) :
 /// `python3 bench/generate_corpus_temoins_communes_pays.py`.
+/// Organisations (P2-1025) :
+/// `python3 bench/generate_corpus_temoins_organisations.py`.
 ///
 /// Pour chaque ligne, masque sans puis avec les familles du corpus (ou celles
-/// de `--familles=dates,heures,communes,pays`). Publie :
+/// de `--familles=dates,heures,communes,pays,organisations`). Publie :
 /// entités perdues et restaurations fausses (attendu : 0) ; volume ajouté par
 /// famille ; et, si le corpus est annoté (`famille`, `valeurs`), le rappel
 /// (valeur entièrement couverte) et les faux positifs (phrase témoin où
@@ -24,7 +26,12 @@ import 'dart:io';
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
 
-const _types = [EntityType.date, EntityType.heure, EntityType.lieu];
+const _types = [
+  EntityType.date,
+  EntityType.heure,
+  EntityType.lieu,
+  EntityType.organisation,
+];
 
 Future<void> main(List<String> args) async {
   final cas = args.contains('--cas');
@@ -47,6 +54,8 @@ Future<void> main(List<String> args) async {
     final genre = famille?.split('_').last;
     final etendu = choix.isNotEmpty
         ? choix
+        : genre == 'organisation'
+        ? const {FamilleEtendue.organisations}
         : genre == 'commune' || genre == 'pays'
         ? const {FamilleEtendue.communes, FamilleEtendue.pays}
         : const {FamilleEtendue.dates, FamilleEtendue.heures};
@@ -60,11 +69,12 @@ Future<void> main(List<String> args) async {
       }
     }
     if (famille == null) continue;
-    final type = genre == 'date'
-        ? EntityType.date
-        : genre == 'heure'
-        ? EntityType.heure
-        : EntityType.lieu;
+    final type = switch (genre) {
+      'organisation' => EntityType.organisation,
+      'date' => EntityType.date,
+      'heure' => EntityType.heure,
+      _ => EntityType.lieu,
+    };
     if (famille.startsWith('temoin')) {
       total[famille] = (total[famille] ?? 0) + 1;
       final pris = avec.entities.where((e) => e.type == type).toList();
@@ -97,7 +107,7 @@ Future<void> main(List<String> args) async {
         liaisons[famille] = (liaisons[famille] ?? 0) + 1;
       }
       total[famille] = (total[famille] ?? 0) + 1;
-      if (genre == 'commune' || genre == 'pays') {
+      if (genre == 'commune' || genre == 'pays' || genre == 'organisation') {
         final f = '$famille/${doc['forme']}';
         total[f] = (total[f] ?? 0) + 1;
         if (couverte) bons[f] = (bons[f] ?? 0) + 1;
