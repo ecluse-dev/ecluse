@@ -93,6 +93,9 @@ enum EntityType {
 
   /// Commune ou pays, masquage étendu seulement (P2-1024).
   lieu,
+
+  /// Nom d'organisation, masquage étendu seulement (P2-1025).
+  organisation,
 }
 
 /// Ce qui a établi une entité, quand ce n'est pas une preuve forte (P2-232).
