@@ -1153,14 +1153,19 @@ tâches copiées ici sont prises par l'agent.
 | P2-1084 | code | Formulaires : libellé de personne ailleurs qu’en première ligne, libellé inconnu dans le bloc (« Médecin traitant », « Tuteur », « Mutuelle ») (décision 291) | P2-1070 | fusionnée |
 | P2-1085 | code | « Prénom I. Nom », restes : capitales (« VU MARGIT G. ÅKESSON LUNDI »), titre devant (« Dr Anna K. Wróbel »), particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux rappelle ») (décision 292) | P2-1069 | fusionnée |
 | P2-1086 | code | Restes du second nom en capitales : « VEUVE DROUVIER » en tête, « NÉE DOS SANTOS », « VEUVE QUORVAUX BRELARD », métier pris pour un nom (« SON FILS AGRICULTEUR ») (décision 292, règles 2 à 4 de P2-1063) | P2-1063 | à faire |
-| P2-1087 | code | Libellé éloigné, restes : « Le numéro de client indiqué est CL-863940 », « le matricule du salarié est le MAT-75386 » en clair ; montants et quantités masqués à tort (décision 293) | P2-1078 | à faire |
+| P2-1087 | code | Libellé éloigné, restes : « Le numéro de client indiqué est CL-863940 », « le matricule du salarié est le MAT-75386 » en clair ; montants et quantités masqués à tort (décision 293) | P2-1078 | fusionnée |
 | P2-1088 | code | IBAN tronqué suivi de « O », « I » ou « l » (« O. Vautrin », « Olivier ») : la lecture OCR prend encore le début du mot (20 cas sur 200) (décision 293) | P2-1074 | à faire |
 | P2-1089 | code | Clé d’API qui finit par « _ » ou « - » : lue par le détecteur, perdue par `Ecluse.redact` (3 sur 50 pour `AIza`, 2 sur 50 pour Square) (décision 293) | P2-1079 | à faire |
-| P2-1090 | code | Démo : le compteur de temps est hors de l’écran après « Envoyer à l’IA avec ces choix » (décision 293) | P2-1076 | à faire |
-| P2-1091 | code | Scénario de démo de 10 minutes : le remettre à jour (décision 293) | P2-1037 | à faire |
+| P2-1090 | code | Démo : le compteur de temps est hors de l’écran après « Envoyer à l’IA avec ces choix » (décision 293) | P2-1076 | fusionnée |
+| P2-1091 | code | Scénario de démo de 10 minutes : le remettre à jour (décision 293) | P2-1037 | fusionnée |
 | P2-1092 | code | Carte bancaire à distance, restes : saut de ligne franchi, téléphone, SIREN ou numéro de voie voisin amputé, « Visa de M. Paul Durand : » et « Carte bleue » en clair, années, IMEI et colis masqués (décision 294) | P2-1080 | à faire |
 | P2-1093 | code | Formulaires : « Tuteur;Harz », « Médecin traitant;Drouvier », « Personne de confiance », « Référent », « Conjoint » : la valeur est un nom et reste en clair (décision 294) | P2-1084 | PR ouverte |
-| P2-1094 | code | « Prénom I. Nom », restes 2 à 4 : titre devant (« Dr Anna K. Wróbel »), particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux ») (décision 294) | P2-1085 | à faire |
+| P2-1094 | code | « Prénom I. Nom », restes 2 à 4 : titre devant (« Dr Anna K. Wróbel »), particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux ») (décision 294) | P2-1085 | fusionnée |
+| P2-1095 | code | Dossier : aucun mot grammatical (« ne », « pas », « très », « toujours ») n’est jamais appris comme nom, quel que soit le chemin (décision 295) | P2-1072 | à faire |
+| P2-1096 | code | « Prénom I. Nom », faux noms : « PRENDRE B. TER BESANÇON », « Prendre B. ter Besançon » masqués, puis « Besançon » appris (décision 295) | P2-1094 | à faire |
+| P2-1097 | code | Libellé éloigné, règle 2 : montants et quantités masqués à tort ; seconde valeur en clair (« est CL-863940 et MAT-75386 ») (décision 295) | P2-1087 | à faire |
+| P2-1098 | code | « Prénom I. Nom », restes 3 et 4 : particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux ») (décision 295) | P2-1094 | à faire |
+| P2-1099 | mesure | Ce que le LLM comprend d’un texte masqué : les consignes de soin gardent-elles leur sens ? (décision 295) | P2-1095 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6903,3 +6908,23 @@ Agent E. Vu par le pilote en contrôlant P2-1084. Fichiers prévus : `tableau_cs
 ### P2-1094 (décision 294)
 
 Agent A. Suite de P2-1085, une règle par PR, dans cet ordre. Mêmes fichiers, même « Fini quand ».
+
+### P2-1095 (décision 295)
+
+Agent B, EN PREMIER. Le pilote a corrigé le chemin de P2-1072 ; « DR TOUJOURS APPELLE » apprend encore « TOUJOURS ». Une consigne de soin qui perd sa négation change de sens : c’est plus grave qu’un sur-masquage. Fichiers prévus : `ecluse.dart` ou `name_detector.dart`, là où le dossier apprend, un test. Une garde unique au moment d’apprendre, sur la liste `_grammaticauxAvantVerbe` (déplace-la, complète-la : mots grammaticaux seulement, jamais un patronyme INSEE porté couramment). **Fini quand** : 60 mots grammaticaux × 20 amorces, 0 mot de « Il ne faut pas la lever, jamais seule, toujours avec l’aide de deux personnes » masqué dans la pièce suivante ; 200 patronymes INSEE, aucun de moins appris que sur `main` ; un test de la même phrase dans un texte seul. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1096 (décision 295)
+
+Agent A. Sonde de #1663 : la particule ou la lettre étrangère suffit, quel que soit le mot de devant ; 23 propagations sur 24. Fichiers prévus : `prenom_insee_detector.dart`, un test. Quand le seul indice est la particule, le premier mot ne doit pas être un mot courant, un verbe ni un mot de trajet, dans les deux casses. **Fini quand** : témoins de la sonde, 10 % au plus par famille ; 200 noms étrangers inventés, 0 en clair de plus que sur `main`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1097 (décision 295)
+
+Agent A. Règle 2 de P2-1087, plus un reste vu par le pilote : deux valeurs jointes par « et », « ou », une virgule ou « / ». Mêmes fichiers. **Fini quand** : le « Fini quand » de P2-1087 pour les montants ; 200 paires de valeurs, 0 en clair. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1098 (décision 295)
+
+Agent A. Suite de P2-1094, une règle par PR. Mêmes fichiers, même « Fini quand ».
+
+### P2-1099 (décision 295)
+
+Agent F. Rapport `agent/specs/P2-1099.md`, aucune ligne de production. Écris 150 consignes de soin inventées, à l’aveugle, avec négation, quantité, horaire, latéralité ou exception, en prose et en capitales, dans des dossiers de trois pièces. Compte celles où un mot qui porte le sens (négation, nombre, côté, « sauf ») est masqué. **Fini quand** : le tableau par type et par écriture, la cause de chaque cas, et trois fiches au plus.

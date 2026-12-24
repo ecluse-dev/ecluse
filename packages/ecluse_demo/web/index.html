@@ -501,6 +501,17 @@
   #duree { margin: -0.8rem 0 1rem; font-size: 0.9rem; color: var(--muted); }
   #duree:empty { display: none; }
 
+  /* Attente au bouton pressé (P2-1090) : la recopie prend la case du bouton,
+     rendu transparent mais laissé en place pour le lecteur d'écran. */
+  .au-bouton { display: inline-grid; }
+  .au-bouton > * { grid-area: 1 / 1; }
+  .attente {
+    align-self: center; justify-self: stretch; text-align: center;
+    white-space: pre-line; font-size: 0.8rem; line-height: 1.25; font-weight: 700;
+  }
+  .attente:empty { display: none; }
+  .au-bouton > button:has(+ .attente:not(:empty)) { opacity: 0; }
+
   .legend {
     display: flex;
     flex-wrap: wrap;
@@ -1008,7 +1019,10 @@
       <input type="checkbox" id="dates-toggle" autocomplete="off" />
       Masquer les dates de naissance déduites d'un âge
     </label>
-    <button id="send-btn" type="button">Envoyer à l'IA</button>
+    <span class="au-bouton">
+      <button id="send-btn" type="button">Envoyer à l'IA</button>
+      <span id="attente-envoi" class="attente" aria-hidden="true"></span>
+    </span>
   </div>
 
   <div id="status"></div>
@@ -1036,7 +1050,10 @@
     </div>
     <div class="warnings" id="apercu-avertissement" role="alert" hidden></div>
     <div class="actions">
-      <button id="apercu-envoyer" type="button">Envoyer à l'IA avec ces choix</button>
+      <span class="au-bouton">
+        <button id="apercu-envoyer" type="button">Envoyer à l'IA avec ces choix</button>
+        <span id="attente-apercu" class="attente" aria-hidden="true"></span>
+      </span>
       <button id="apercu-annuler" type="button">Annuler</button>
     </div>
   </section>
@@ -1911,20 +1928,32 @@
   // « timer » : un lecteur d'écran ne l'annonce pas à chaque seconde. Le
   // compteur entoure les boutons d'aperçu et d'envoi, donc s'arrête au
   // résultat comme à l'erreur.
+  // Le bouton pressé peut être loin de ces deux lignes (P2-1090) : message et
+  // compteur sont recopiés à sa place, dans une zone cachée au lecteur d'écran.
   let minuterieDuree = null;
 
-  async function avecDuree(traitement) {
+  async function avecDuree(traitement, idAttente) {
     clearInterval(minuterieDuree);
+    ['attente-envoi', 'attente-apercu'].forEach((id) => {
+      document.getElementById(id).textContent = '';
+    });
     const debut = Date.now();
     const zone = document.getElementById('duree');
+    const attente = idAttente ? document.getElementById(idAttente) : null;
+    let message = '';
     const ecrit = () => {
       zone.textContent = 'Temps écoulé : ' + Math.floor((Date.now() - debut) / 1000) + ' s';
+      if (attente && message) attente.textContent = message + '\n' + zone.textContent;
     };
     ecrit();
     const mienne = setInterval(ecrit, 1000);
     minuterieDuree = mienne;
     try {
-      return await traitement();
+      const fini = traitement();
+      // Le traitement a posé son message avant sa première attente.
+      if (attente) message = document.getElementById('status').textContent;
+      ecrit();
+      return await fini;
     } finally {
       // Un fichier déposé pendant un envoi réactive les boutons : un second
       // traitement a alors pu reprendre le compteur, qu'on lui laisse.
@@ -1932,13 +1961,14 @@
         clearInterval(mienne);
         minuterieDuree = null;
         zone.textContent = '';
+        if (attente) attente.textContent = '';
       }
     }
   }
 
   function onSendClick() {
-    if (document.getElementById('verif-toggle').checked) return avecDuree(ouvrirApercu);
-    return avecDuree(sendToAi);
+    if (document.getElementById('verif-toggle').checked) return avecDuree(ouvrirApercu, 'attente-envoi');
+    return avecDuree(sendToAi, 'attente-envoi');
   }
 
   // Formats du dépôt (P2-781) : la page les tire de /api/etat, donc de ce que
@@ -2443,7 +2473,7 @@
       if (apercu) { fermerApercu(); setStatus('Option modifiée : refaire l\'aperçu.'); }
     });
   });
-  document.getElementById('apercu-envoyer').addEventListener('click', () => avecDuree(envoyerApercu));
+  document.getElementById('apercu-envoyer').addEventListener('click', () => avecDuree(envoyerApercu, 'attente-apercu'));
   document.getElementById('apercu-annuler').addEventListener('click', fermerApercu);
   document.getElementById('ajout-btn').addEventListener('click', ajouterSelection);
   document.getElementById('free-text').addEventListener('input', () => {
