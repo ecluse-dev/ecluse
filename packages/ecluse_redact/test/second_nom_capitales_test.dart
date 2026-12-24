@@ -50,6 +50,12 @@ void main() {
     }
   });
 
+  test('« NE » n’est pas « NÉ »', () async {
+    final sortie =
+        await masque('LE POSTE DE MATHILDE AUGEREAU NE DÉMARRE PLUS.');
+    expect(sortie, contains('NE DÉMARRE PLUS'));
+  });
+
   test('les champs « NÉE : » sont lus', () async {
     expect(await masque('NÉE : ZAVRILLEC'), isNot(contains('ZAVRILLEC')));
   });

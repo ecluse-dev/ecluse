@@ -832,13 +832,15 @@ final class NameDetector implements EntityDetector {
   /// et nom en capitales seulement ; une particule ou une élision fait partie du
   /// nom. Le mot lu est écarté par [_estSecondNomEnCapitales].
   ///
+  /// « NE » sans accent n'est pas lu : c'est la négation (« NE DÉMARRE PLUS »).
+  ///
   /// Le mot derrière ces tournures est le plus souvent un mot courant (« SON
   /// MARI MÉCONTENT DU MENU »), d'où une seconde preuve : derrière une
   /// naissance ou une alliance, un nom déjà lu juste avant ou un « : » ;
   /// derrière une parenté, un nom qui finit la proposition ou que suit un verbe
   /// connu ([_suiteDeNom]).
   static final RegExp _secondNomCapitales = RegExp(
-    r'(?<![\wÀ-ÿ])(?:(N[ÉE]E?|[ÉE]POUSE|[ÉE]P\.|VEUVE)|'
+    r'(?<![\wÀ-ÿ])(?:(NÉE?|NEE|[ÉE]POUSE|[ÉE]P\.|VEUVE)|'
     '(?:SON|SA)$_h+(?:FILS|FILLE|S(?:Œ|OE)UR|FR[ÈE]RE|MARI|FEMME))'
     '(?![\\wÀ-ÿ\'’-])($_h*:)?$_h+'
     '((?:(?:DE$_h+LA|VAN$_h+DER|LE|LA|DE|DU|DES|VAN|VON|DEL|DI|DA|EL|BEN)$_h+'
