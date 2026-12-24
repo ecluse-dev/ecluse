@@ -138,7 +138,9 @@ void main() {
         'Pour le solde de tout compte, son matricule est $v.',
         'Le matricule est le $v. Jours de repos compris.',
         'Le numéro de passeport est le $v dossiersuite.',
-      ][i % 8];
+        'Le numéro de compte du client est le 4$v EUR.',
+        'Le numéro de client est le 4$v dossiers compris.',
+      ][i % 10];
       if ((await Ecluse.redact(t)).maskedText.contains(v)) clairs++;
     }
     expect(clairs, 0);

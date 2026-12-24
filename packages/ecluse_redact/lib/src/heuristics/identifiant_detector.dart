@@ -795,10 +795,14 @@ final class IdentifiantDetector implements EntityDetector {
       String text, String intervalle, int debut, String valeur) {
     if (!_nombreSeul.hasMatch(valeur)) return false;
     final fin = debut + valeur.length;
-    return valeur.replaceAll(_separateurDeCompte, '').endsWith('000000') ||
-        _suiteDeQuantite.matchAsPrefix(text, fin) != null ||
-        _suiteEntreParentheses.matchAsPrefix(text, fin) != null ||
-        (_formeDeMontant.hasMatch(valeur) &&
+    if (valeur.replaceAll(_separateurDeCompte, '').endsWith('000000')) {
+      return true;
+    }
+    // Huit chiffres d'un seul tenant sont un numéro, devise ou nom de chose
+    // derrière ou non : « account … 12345678 GBP » reste masqué.
+    return _formeDeMontant.hasMatch(valeur) &&
+        (_suiteDeQuantite.matchAsPrefix(text, fin) != null ||
+            _suiteEntreParentheses.matchAsPrefix(text, fin) != null ||
             _motDeMontantTouche.hasMatch(intervalle));
   }
 

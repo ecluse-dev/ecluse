@@ -2988,8 +2988,8 @@ X12345678 », « numéro de sécurité sociale (123-45-6789) » : la valeur est 
 d'un libellé de pièce d'identité, de compte, de routage, de client ou de salarié, et que ces mots finissent par « est »,
 « est le », « est la », « : » ou une parenthèse ouvrante (« est le » compte dans les huit mots). La valeur garde la forme
 que chaque règle exige déjà ; une date, un montant ou un téléphone gardent leur type. Restent lisibles à distance
-(P2-1087) : un nombre suivi d'une devise, d'une unité ou d'un nom de chose au pluriel (liste fermée), un million rond,
-et un nombre de la forme d'un montant juste derrière « solde », « total » ou « montant ». Un numéro écrit ainsi reste
+(P2-1087) : un nombre de la forme d'un montant (sept chiffres d'un seul tenant au plus, ou groupés par milliers) suivi d'une
+devise, d'une unité ou d'un nom de chose au pluriel (liste fermée), un million rond, et un tel nombre de la forme d'un montant juste derrière « solde », « total » ou « montant ». Un numéro écrit ainsi reste
 donc en clair. « sécurité sociale » seule est lue
 de cette façon, avec neuf chiffres au moins. **Restent en clair** : plus de huit mots ; un point, un point-virgule, une
 fin de ligne ou une parenthèse fermée dans l'intervalle (« M. », « Dr. » et « Pr. » admis) ; un autre verbe (« porte la
