@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1097, P2-1096, P2-1098
+LOT : P2-1100, P2-1096, P2-1098
+NOTE DU PILOTE (décision 296) : P2-1097 est fusionnée pour les montants ; P2-1100 en est le reste.
 NOTE DU PILOTE (décision 295) : les règles 1 de P2-1087 et P2-1094 sont fusionnées ; leurs suites sont P2-1097 et P2-1098. P2-1096 vient de la sonde de #1663.
 NOTE DU PILOTE (décision 294) : P2-1085 (règle 1) est fusionnée ; ses trois autres formes sont P2-1094.
 NOTE DU PILOTE (décision 293) : P2-1087 EN PREMIER : la sonde de #1650 montre ce qui reste de P2-1078.
@@ -144,7 +145,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1089, P2-1088, P2-1092
+LOT : P2-1088, P2-1092
+NOTE DU PILOTE (décision 296) : P2-1089 est fusionnée : la vraie cause était dans la normalisation, bien trouvé.
 NOTE DU PILOTE (décision 294) : P2-1092 vient de la sonde de tes cartes : écris tes témoins autour de la règle, pas loin d’elle.
 NOTE DU PILOTE (décision 293) : tes cinq PR sont fusionnées, sans régression : très belle série. Ton « défaut plus ancien » sur les clés est P2-1089, à faire EN PREMIER.
 NOTE DU PILOTE (décision 290) : P2-1074 remplace P2-1056 : sa branche existait déjà et ta consigne te la faisait sauter. Pars d’une branche neuve.
