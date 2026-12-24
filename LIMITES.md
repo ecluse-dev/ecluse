@@ -59,6 +59,13 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   et, sauf après « à la demande de », de noms de grandes villes masqués à tort,
   P2-228 ; après « à la demande de », seules les communes de 100 000 habitants et
   plus sont écartées, donc une ville plus petite y est masquée, P2-239). Voir [5.2.2](#522-noms-sans-civilité-et-titres) et [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
+- **« Prénom I. Nom »** (P2-1040) : masqué quand le premier mot est un prénom connu (liste écrite ou INSEE) ou porte une
+  lettre étrangère sans être un mot d'usage, ou quand le second porte une lettre ou une particule étrangère. Sinon le nom
+  reste en clair, même derrière « vu » ou « appeler » (« Contacter Chidi S. Adebisi ») : ce mot seul faisait masquer des
+  choses (« Vu Compte B. Rendu »). À l'inverse, un mot étranger à lettre étrangère est pris pour une personne
+  (« Forró B. Danse ») : aucune liste ne dit que ce n'en est pas une. Derrière un prénom de la liste écrite et sans signe
+  étranger, le patronyme n'est pas repris dans la pièce suivante du dossier. Quand une partie du nom était déjà masquée,
+  il peut sortir en plusieurs jetons accolés (« [NOM_1][NOM_2] »).
 - **Nom derrière un rôle** (P2-1041) : masqué après « Rôle : » en tête de ligne, entre virgules après « Nous » ou « notre
   client », et après un horodatage entre crochets, s'il compte au moins deux mots à majuscule. Un mot seul reste en clair ;
   un organisme de deux mots à majuscule derrière un rôle (« Vendeur : Garage de la Gare ») est masqué à tort.
