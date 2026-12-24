@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1078
+LOT : P2-1085
+NOTE DU PILOTE (décision 292) : P2-1078 est fusionnée du premier coup, sans régression. P2-1085 reprend ce que la sonde a trouvé sur les initiales.
 NOTE DU PILOTE (décision 290) : P2-1069 est fusionnée. P2-1078 est pour toi. Ensuite, propose jusqu’à trois fiches sur les noms encore en clair, avec leur mesure.
 NOTE DU PILOTE (décision 289) : P2-1057 est reportée : tes deux mesures sont nettes, merci. Après P2-1069, propose jusqu’à trois fiches sur les noms encore en clair.
 NOTE DU PILOTE (décision 287) : P2-1040 est enfin fusionnée, merci pour les deux reprises. P2-1057 : lis « P2-1057, reprise » en bas de QUEUE.md.
@@ -47,7 +48,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1063, P2-1072, P2-1073, P2-1075
+LOT : P2-1072, P2-1073, P2-1086, P2-1075
+NOTE DU PILOTE (décision 292) : P2-1063 (règle 1) est fusionnée : la lecture ajoutée après coup est la bonne forme, garde-la pour P2-1072, P2-1073 et P2-1086.
 NOTE DU PILOTE (décision 290) : P2-1071 est fusionnée. Très bon arrêt sur P2-1064 : ta fiche corrigée est P2-1075.
 NOTE DU PILOTE (décision 289) : lis « P2-1063, reprise » et « P2-1064, précision » en bas de QUEUE.md. Tes deux propositions sur les capitales sont P2-1072 et P2-1073.
 NOTE DU PILOTE (décision 288) : P2-1049 est fusionnée. P2-1071 en est le reste.
