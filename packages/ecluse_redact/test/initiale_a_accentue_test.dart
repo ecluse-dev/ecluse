@@ -1,5 +1,5 @@
-/// P2-1028 (décision 273) : « À » accentué n'est pas une initiale. Phrases
-/// synthétiques.
+/// P2-1028 (décisions 273 et 279) : « À. » devant un mot courant n'est pas une
+/// initiale ; devant tout autre mot, elle le reste. Phrases et noms inventés.
 library;
 
 import 'package:ecluse_redact/ecluse_redact.dart';
@@ -17,6 +17,32 @@ void main() {
   ]) {
     test('reste lisible : $texte', () async {
       expect(await masque(texte), texte);
+    });
+  }
+
+  // Décision 279 : les formes relevées par la sonde de #1589.
+  for (final texte in [
+    'Transmis à À. Quorvaux ce matin.',
+    'Transmis à À. QUORVAUX ce matin.',
+    'Vu avec À. Le Brumel lundi.',
+    'Vu avec À. d’Oustrel lundi.',
+    'À. Zellvik appelle ce matin.',
+    'Transmis à J. Brumel et À. Quorvaux.',
+    'Transmis à À. Bilange ce matin.',
+    'Transmis à À. Semaine-Quorvaux ce matin.',
+  ]) {
+    test('reste masqué : $texte', () async {
+      final sortie = await masque(texte);
+      for (final nom in [
+        'Quorvaux',
+        'QUORVAUX',
+        'Brumel',
+        'Oustrel',
+        'Zellvik',
+        'Bilange',
+      ]) {
+        expect(sortie, isNot(contains(nom)));
+      }
     });
   }
 

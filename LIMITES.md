@@ -61,8 +61,9 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   plus sont écartées, donc une ville plus petite y est masquée, P2-239). Voir [5.2.2](#522-noms-sans-civilité-et-titres) et [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
 - **Nom derrière une initiale ou « les »** : derrière « les », en clair ; derrière une initiale, masqué après un mot
   introducteur ou devant certains verbes seulement (P2-900, P2-957). L'étiquette « Nom : » seule
-  (P2-899) et le métier devant le nom (P2-901) sont corrigés sur ces mêmes phrases. Depuis P2-1028, « À. » seul n'est plus lu comme une
-  initiale derrière un mot introducteur : « transmis à À. Quorvaux » reste en clair (masqué auparavant). Voir les [formes encore en clair](#formes-encore-en-clair-mesurées-le-22-décembre-2026-p2-905).
+  (P2-899) et le métier devant le nom (P2-901) sont corrigés sur ces mêmes phrases. Depuis P2-1028, « À. » n'est pas lu comme une
+  initiale devant quelques mots courants (« SEMAINE », « BILAN », liste fermée) : une personne qui porterait un de ces
+  mots pour nom, écrite « à À. Bilan », reste en clair. Voir les [formes encore en clair](#formes-encore-en-clair-mesurées-le-22-décembre-2026-p2-905).
 - **Prénom absent de la liste écrite d'Écluse** (« Solène », « Josiane ») : « Allard
   Solène » reste en clair ; « Solène Allard » est masqué, mais « Vu Allard hier. »
   ne l'est pas ensuite ; « Solène Dupré » reste en clair. Voir
