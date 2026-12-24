@@ -3038,3 +3038,12 @@ restent révisables par le mainteneur.
     4. **P2-1032** : derrière « jeton » ou « secret », un courriel, un IBAN ou un NIR entier garde son type, donc revient à la restauration ; toute autre valeur reste `[SECRET]`.
     5. **P2-1024** (éteinte par défaut) : communes et pays, jeton `[LIEU_1]`. Des mots courants qui sont aussi des communes sont masqués (« Passer à Table »). Accepté le temps de P2-1046, l'option étant éteinte et la démo ne la montrant pas encore ; P2-1037 attend P2-1046.
     6. **Contrôle du pilote** (graine 280) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+281. **24 décembre, 5 h (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-1039 (#1597), P2-1016 (#1598), P2-1044 (#1599), P2-1043 (#1600), P2-1026 (#1601, mesure).
+    1. **Sur-masquage : 28 → 14 mots** sur 6 570 ; sur le second corpus, 82 → 60 sur 6 809 ; noms en clair inchangés (20 sur 467, 27 sur 377). « SURVEILLER [NOM_1] », « LE FRERE DE [NOM_1] », « [NOM_1] DEMANDE LE KINÉ » : le verbe ou le métier reste lisible. Les deux corpus ont servi à écrire ces règles : aucun des deux ne mesure plus à l'aveugle (P2-1053).
+    2. **P2-1039** : seuil de 40 % tenu à la limite sur un jeu (40,0 %), non tenu sur l'autre (44,8 %). Accepté : 75 % avant, et le second nom reste masqué.
+    3. **P2-1016** : une adresse étrangère derrière « Adresse : » ou avec un mot de voie étranger est masquée, comme le pays qui la suit. Reste la fin d'adresse (P2-1051).
+    4. **P2-1044, coût accepté** : après « Vu Dupré-andré@… », « Vu Dupré lundi. » n'est plus masqué. `main` ne le faisait que parce qu'il prenait « Vu » pour le patronyme.
+    5. **P2-1026** : « J. Nom » en liste, aucune des trois gardes ne tient le budget de faux positifs. Non livré.
+    6. **P2-1025 (#1595)** reste ouverte : conflits avec P2-1024, reprise par l'agent F.
+    7. **Contrôle du pilote** (graine 281) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Grille « règle × second nom » de 5 640 textes : hors point 4, seuls des mots ordinaires redeviennent lisibles. Garde de couverture : résultat dans la PR, lu avant la fusion.

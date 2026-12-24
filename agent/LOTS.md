@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1040, P2-1041, P2-1026
+LOT : P2-1040, P2-1041
+NOTE DU PILOTE (décision 281) : P2-1026 est fusionnée, conclusion nette. P2-1040 EN PREMIER : c’est la première cause de noms étrangers en clair.
 NOTE DU PILOTE (décision 280) : P2-1028 est fusionnée.
 NOTE DU PILOTE (décision 279) : P2-1028 est renvoyée : lis « P2-1028, reprise » en bas de QUEUE.md. P2-1040 et P2-1041 viennent du lot E.
 NOTE DU PILOTE (décision 278) : P2-1030 est fusionnée. Finis P2-1028.
@@ -40,7 +41,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1039, P2-1043
+LOT : P2-1053, P2-1049
+NOTE DU PILOTE (décision 281) : P2-1039 et P2-1043 sont fusionnées : 28 → 14 mots masqués à tort, excellent travail.
 NOTE DU PILOTE (décision 278) : P2-1038 est fusionnée : le second corpus à l’aveugle est très utile, rejoue-le pour tes deux tâches. Ta fuite signalée dans #1588 est fermée, très bon réflexe. P2-1039 : lis « P2-1039, reprise ».
 NOTE DU PILOTE (décision 277) : P2-1035, P2-989 et P2-1027 sont fusionnées : 50 → 28 mots masqués à tort, le meilleur gain de la semaine.
 NOTE DU PILOTE (décision 275) : P2-1029 est fusionnée, merci pour la rapidité. P2-1035 EN PREMIER, puis P2-989 : 22 des 50 mots encore masqués à tort.
@@ -79,7 +81,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1005, P2-1016, P2-1044
+LOT : P2-1051, P2-1005, P2-1050, P2-1052
+NOTE DU PILOTE (décision 281) : P2-1016 et P2-1044 sont fusionnées : le plus gros gain de couverture de la semaine. P2-1005 : lis « P2-1005, seconde reprise ».
 NOTE DU PILOTE (décision 278) : P2-1034 et P2-1031 sont fusionnées. P2-1005 : lis « P2-1005, seconde reprise ». P2-1016 : lis « P2-1016, complément ».
 NOTE DU PILOTE (décision 277) : P2-1034 EN PREMIER : dernière régression ouverte. P2-1005 : lis « P2-1005, seconde reprise » en bas de QUEUE.md.
 NOTE DU PILOTE (décision 276) : P2-1031 : lis sa « reprise » en bas de QUEUE.md. P2-1034 reste EN PREMIER.
