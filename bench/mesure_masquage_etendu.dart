@@ -1,4 +1,4 @@
-/// Mesure du masquage étendu (P2-1023) sur un corpus JSONL, par le chemin
+/// Mesure du masquage étendu (P2-1023, P2-1024, P2-1025) sur un corpus JSONL, par le chemin
 /// `Ecluse.redact` (chaîne complète, sans dossier).
 ///
 /// ```bash
@@ -6,7 +6,13 @@
 /// dart run bench/mesure_masquage_etendu.dart /tmp/t.jsonl [--cas]
 /// ```
 ///
-/// Pour chaque ligne, masque sans puis avec les deux familles. Publie :
+/// Communes et pays (P2-1024) :
+/// `python3 bench/generate_corpus_temoins_communes_pays.py`.
+/// Organisations (P2-1025) :
+/// `python3 bench/generate_corpus_temoins_organisations.py`.
+///
+/// Pour chaque ligne, masque sans puis avec les familles du corpus (ou celles
+/// de `--familles=dates,heures,communes,pays,organisations`). Publie :
 /// entités perdues et restaurations fausses (attendu : 0) ; volume ajouté par
 /// famille ; et, si le corpus est annoté (`famille`, `valeurs`), le rappel
 /// (valeur entièrement couverte) et les faux positifs (phrase témoin où
@@ -20,8 +26,20 @@ import 'dart:io';
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
 
+const _types = [
+  EntityType.date,
+  EntityType.heure,
+  EntityType.lieu,
+  EntityType.organisation,
+];
+
 Future<void> main(List<String> args) async {
   final cas = args.contains('--cas');
+  final choix = args
+      .where((a) => a.startsWith('--familles='))
+      .expand((a) => a.substring('--familles='.length).split(','))
+      .map(FamilleEtendue.values.byName)
+      .toSet();
   var lignes = 0, perdues = 0, fausses = 0;
   final ajouts = <EntityType, int>{};
   final total = <String, int>{}, bons = <String, int>{};
@@ -32,27 +50,31 @@ Future<void> main(List<String> args) async {
     final doc = jsonDecode(ligne) as Map<String, dynamic>;
     final texte = doc['text'] as String;
     lignes++;
-    final sans = await Ecluse.redact(texte);
     final famille = doc['famille'] as String?;
-    final avec = await Ecluse.redact(
-      texte,
-      etendu: famille?.endsWith('organisation') ?? false
-          ? const {FamilleEtendue.organisations}
-          : const {FamilleEtendue.dates, FamilleEtendue.heures},
-    );
+    final genre = famille?.split('_').last;
+    final etendu = choix.isNotEmpty
+        ? choix
+        : genre == 'organisation'
+        ? const {FamilleEtendue.organisations}
+        : genre == 'commune' || genre == 'pays'
+        ? const {FamilleEtendue.communes, FamilleEtendue.pays}
+        : const {FamilleEtendue.dates, FamilleEtendue.heures};
+    final sans = await Ecluse.redact(texte);
+    final avec = await Ecluse.redact(texte, etendu: etendu);
     perdues += sans.entities.where((e) => !avec.entities.contains(e)).length;
     if (Ecluse.restore(avec.maskedText, avec.mapping) != texte) fausses++;
     for (final e in avec.entities) {
-      if (!sans.entities.contains(e)) {
+      if (_types.contains(e.type) && !sans.entities.contains(e)) {
         ajouts[e.type] = (ajouts[e.type] ?? 0) + 1;
       }
     }
     if (famille == null) continue;
-    final type = famille.endsWith('organisation')
-        ? EntityType.organisation
-        : famille.endsWith('date')
-        ? EntityType.date
-        : EntityType.heure;
+    final type = switch (genre) {
+      'organisation' => EntityType.organisation,
+      'date' => EntityType.date,
+      'heure' => EntityType.heure,
+      _ => EntityType.lieu,
+    };
     if (famille.startsWith('temoin')) {
       total[famille] = (total[famille] ?? 0) + 1;
       final pris = avec.entities.where((e) => e.type == type).toList();
@@ -85,7 +107,7 @@ Future<void> main(List<String> args) async {
         liaisons[famille] = (liaisons[famille] ?? 0) + 1;
       }
       total[famille] = (total[famille] ?? 0) + 1;
-      if (type == EntityType.organisation) {
+      if (genre == 'commune' || genre == 'pays' || genre == 'organisation') {
         final f = '$famille/${doc['forme']}';
         total[f] = (total[f] ?? 0) + 1;
         if (couverte) bons[f] = (bons[f] ?? 0) + 1;
@@ -102,7 +124,7 @@ Future<void> main(List<String> args) async {
     'restaurations fausses : $fausses',
   );
   stdout.writeln(
-    'entités ajoutées : ${[for (final a in ajouts.entries) '${a.key.name} ${a.value}'].join(', ')}',
+    'entités ajoutées : ${[for (final t in _types) '${t.name} ${ajouts[t] ?? 0}'].join(', ')}',
   );
   for (final f in total.keys) {
     final n = total[f]!, ok = bons[f] ?? 0;

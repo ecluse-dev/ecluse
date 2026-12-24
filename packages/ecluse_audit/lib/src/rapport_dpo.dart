@@ -8,7 +8,7 @@ import 'audit_verifier.dart';
 /// incrémenter à chaque changement d'un texte : la page cite la version qui l'a
 /// produite et le test d'or la compare. Distincte de [versionTextesAipd], dont
 /// la liste de limites est reprise telle quelle (une seule source).
-const int versionTextesDpo = 4;
+const int versionTextesDpo = 5;
 
 /// Contenu de la balise de politique de sécurité : défense en profondeur si la
 /// page était un jour modifiée puis ouverte dans un navigateur.
@@ -41,6 +41,7 @@ const Map<String, String> _legendesTypes = {
   'carteBancaire': 'carte bancaire (numéro, expiration, cryptogramme)',
   'date': 'date écrite dans le texte (masquage étendu, estimation heuristique)',
   'heure': 'heure du jour (masquage étendu, estimation heuristique)',
+  'lieu': 'commune ou pays (masquage en option, estimation)',
   'organisation': 'nom d\'organisation (masquage en option, estimation)',
 };
 

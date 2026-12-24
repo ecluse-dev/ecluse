@@ -3030,3 +3030,11 @@ restent révisables par le mainteneur.
     2. **P2-1036** (masquage étendu, éteint par défaut) : 16 000 petits nombres, 35 s → 1 s ; « Heure:14:30 » et « 12/03/2026,14h30 » masqués. Budget de 3 % de faux positifs sur les heures non tenu : 6,0 % sur un corpus neuf. Accepté, l'option étant éteinte par défaut ; à dire dans la démo (P2-1037).
     3. **P2-1032 (#1587) et P2-1028 (#1589) renvoyées** : chacune démasquait une valeur que `main` masque. Principe 0 : changer un type ou lever un sur-masquage ne doit rien rendre lisible qui puisse nommer quelqu'un.
     4. **Contrôle du pilote** (graine 279) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+280. **24 décembre, 4 h (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-960 (#1585), P2-1032 (#1587), P2-1028 (#1589), P2-1024 (#1593), P2-1042 (#1596).
+    1. **Trois PR renvoyées aux décisions 278 et 279 sont corrigées** : P2-960, P2-1032 et P2-1028 ne démasquent plus rien. Rejoué par le pilote : 5 622 textes (mots élidés, « À. », valeurs derrière « jeton », mentions en dossier), chacun suivi d'un second nom ; les seuls caractères rendus lisibles sont des mots ordinaires.
+    2. **P2-960** : « LE MALVAUX sort demain » après « Tymea LE MALVAUX » masqué, texte et pièce suivante. Reste « VAN » (P2-1048).
+    3. **P2-1042** : « Nora s'est blessée. Elle s'est endormie. » ne masque plus « s'est ». Reste la forme en capitales (P2-1047).
+    4. **P2-1032** : derrière « jeton » ou « secret », un courriel, un IBAN ou un NIR entier garde son type, donc revient à la restauration ; toute autre valeur reste `[SECRET]`.
+    5. **P2-1024** (éteinte par défaut) : communes et pays, jeton `[LIEU_1]`. Des mots courants qui sont aussi des communes sont masqués (« Passer à Table »). Accepté le temps de P2-1046, l'option étant éteinte et la démo ne la montrant pas encore ; P2-1037 attend P2-1046.
+    6. **Contrôle du pilote** (graine 280) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Garde de couverture : résultat dans la PR, lu avant la fusion.

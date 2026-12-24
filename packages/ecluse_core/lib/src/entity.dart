@@ -91,6 +91,9 @@ enum EntityType {
   /// Heure du jour (P2-1023). Masquée seulement sur demande de l'appelant.
   heure,
 
+  /// Commune ou pays, masquage étendu seulement (P2-1024).
+  lieu,
+
   /// Nom d'organisation, masquage étendu seulement (P2-1025).
   organisation,
 }

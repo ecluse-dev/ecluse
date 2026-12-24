@@ -27,6 +27,7 @@ String entityTypeLabel(EntityType type) => switch (type) {
       EntityType.carteBancaire => 'CARTE_BANCAIRE',
       EntityType.date => 'DATE',
       EntityType.heure => 'HEURE',
+      EntityType.lieu => 'LIEU',
       EntityType.organisation => 'ORGANISATION',
     };
 
