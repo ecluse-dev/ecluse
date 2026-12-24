@@ -100,10 +100,9 @@ int? _debutDuNom(String text, DetectedEntity e) {
         devant.length > 1 &&
         devant[devant.length - 2] == 'de' &&
         (avant == 'la' || avant == 'le');
-    // « IDE » est aussi un patronyme : « L' » seul l'annonce.
-    final annonce = metier == 'ide'
-        ? determinant == "l'"
-        : determinant == "l'" || _determinants.contains(determinant);
+    // « IDE » n'est pas un métier retiré : « L'IDE Sophie » peut nommer une
+    // personne à particule élidée.
+    final annonce = determinant == "l'" || _determinants.contains(determinant);
     if (_metiers.contains(metier) && annonce && !particule && prenom(i + 1)) {
       rang = i + 1;
     } else if (_liens.contains(metier)) {
@@ -152,7 +151,7 @@ const Set<String> _possessifs = {
 };
 
 const Set<String> _metiers = {
-  'ide', 'aide-soignante', 'aide-soignant', 'infirmière', 'infirmiere', //
+  'aide-soignante', 'aide-soignant', 'infirmière', 'infirmiere', //
   'infirmier', 'interne', 'animatrice', 'animateur', 'kiné',
   'stagiaire', 'diététicienne', 'dieteticienne',
   'éducatrice', 'educatrice', 'éducateur', 'educateur', 'psychologue',
