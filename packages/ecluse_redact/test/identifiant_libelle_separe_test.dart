@@ -93,4 +93,54 @@ void main() {
     }
     expect(masques, lessThanOrEqualTo(10));
   });
+
+  // P2-1087, règle 2 : un montant ou une quantité derrière un libellé éloigné
+  // reste lisible. Famille de témoins relevée par la sonde de #1650.
+  test('montants et quantités : 2 sur 12 au plus', () async {
+    const temoins = [
+      'Le déficit de la sécurité sociale est : 18000000000',
+      'La sécurité sociale compte désormais (175 000 000) feuilles.',
+      'Le numéro de client figure sur les factures, soit : 125000 exemplaires',
+      'Le matricule est demandé aux agents (1500 personnes).',
+      'Le passeport est délivré chaque année à (250000) personnes.',
+      'Le compte bancaire présente un découvert de : 125000',
+      'account history shows transactions: 125000',
+      'Le compte bancaire contient à ce jour : 125000',
+      'Le matricule est attribué à environ (350 agents).',
+      'Le permis de conduire est détenu par la population suivante : '
+          '38 000 000',
+      'Le numéro de client est connu, le total est : 48250',
+    ];
+    var masques = 0;
+    for (final t in temoins) {
+      if ((await Ecluse.redact(t)).maskedText != t) masques++;
+    }
+    expect(masques, lessThanOrEqualTo(2));
+  });
+
+  test('le douzième témoin : seul le détecteur FINESS y touche', () async {
+    const t = 'Le budget de la sécurité sociale est : 662 000 000 000 euros';
+    expect((await Ecluse.redact(t)).maskedText,
+        'Le budget de la sécurité sociale est : 662 [FINESS_1] euros');
+  });
+
+  test('un numéro suivi d’un mot qui n’est pas une chose reste masqué',
+      () async {
+    var clairs = 0;
+    for (var i = 0; i < 200; i++) {
+      final v = chiffres(7 + i % 3);
+      final t = [
+        'Le numéro de client est le $v depuis mars.',
+        'Le numéro de client est le $v, factures jointes.',
+        'Le matricule du salarié est le $v mais il change.',
+        'Le numéro de client ($v) factures impayées à part.',
+        'Le numéro de compte du client au solde débiteur est le $v.',
+        'Pour le solde de tout compte, son matricule est $v.',
+        'Le matricule est le $v. Jours de repos compris.',
+        'Le numéro de passeport est le $v dossiersuite.',
+      ][i % 8];
+      if ((await Ecluse.redact(t)).maskedText.contains(v)) clairs++;
+    }
+    expect(clairs, 0);
+  });
 }
