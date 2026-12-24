@@ -11,8 +11,6 @@ const _valeurs = {
   'FR0730004008170001234567890': 'IBAN',
   'FR07-3000-4008170001234567890': 'IBAN',
   '1.85.05.2A.123.456.33': 'NIR',
-  'Jean-Pierre.Delmas-1957': 'NOM',
-  'DURAND-Marie-1955-03-12': 'NOM',
 };
 
 void main() {
@@ -21,17 +19,21 @@ void main() {
       for (final v in _valeurs.entries) {
         final texte = '$libelle${v.key}';
         final r = await Ecluse.redact(texte);
-        expect(r.maskedText, contains('[${v.value}_1]'), reason: texte);
-        expect(r.maskedText, isNot(contains('SECRET')), reason: texte);
+        expect(r.maskedText, '$libelle[${v.value}_1]', reason: texte);
         expect(Ecluse.restore(r.maskedText, r.mapping), texte);
       }
     }
   });
 
-  test('une clé suivie d’un nom reste un secret, le nom reste un nom',
-      () async {
-    final r =
-        await Ecluse.redact('token : AB12cd34EF56gh78,Mme,Sophie,Vautrin');
-    expect(r.maskedText, startsWith('token : [SECRET_1],Mme,[NOM_1]'));
+  test('une valeur faite de mots reste masquée en entier', () async {
+    for (final texte in [
+      'secret: Soleil-Jardin-2026-Maison',
+      'jeton Zorvanec-Ilda-1957',
+    ]) {
+      final r = await Ecluse.redact(texte);
+      expect(r.maskedText, endsWith('[SECRET_1]'), reason: texte);
+      expect(r.maskedText, isNot(contains('Zorvanec')));
+      expect(r.maskedText, isNot(contains('Soleil')));
+    }
   });
 }

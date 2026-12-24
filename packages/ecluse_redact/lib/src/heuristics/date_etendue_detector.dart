@@ -16,8 +16,14 @@ final class DateEtendueDetector {
   const DateEtendueDetector();
 
   static const String _e = r'[ \t\u00A0\u202F]';
-  static const String _avant = r'(?<![\p{L}\p{N}_/\\]|\p{N}[.,:\-])';
-  static const String _apres = r'(?![\p{L}\p{N}_/\\]|[.,:\-]\p{N})';
+  // Une virgule collée à une heure ne colle pas la date : « 14h30,12/03 ».
+  static const String _avant =
+      r'(?:(?<![\p{L}\p{N}_/\\]|\p{N}[.,:\-])|(?<=[hH][0-5]\d,))';
+  static const String _apres =
+      r'(?![\p{L}\p{N}_/\\]|[.:\-]\p{N}|,(?!\d{1,2}[ \u00A0\u202F]?[hH:])\p{N})';
+
+  /// Tirets d'un traitement de texte : insécable, demi-cadratin, moins…
+  static const String _tirets = r'\-\u2010-\u2015\u2212';
   static const String _jour = r'(?:3[01]|[12]\d|0?[1-9])';
   static const String _mm = r'(?:1[0-2]|0?[1-9])';
   static const String _annee = r'(?:19|20)\d\d';
@@ -36,21 +42,26 @@ final class DateEtendueDetector {
         '(?:3[01]|[12]\\d|0[1-9])/(?:1[0-2]|0[1-9])/\\d\\d)$_apres',
         unicode: true),
     // jj-mm-aaaa, jj.mm.aaaa, jj mm aaaa : même séparateur deux fois.
-    RegExp('$_avant$_jour([ .\\-])(?:1[0-2]|0[1-9])\\1$_annee$_apres',
+    RegExp(
+        '$_avant$_jour([ .\u00A0\u202F$_tirets])(?:1[0-2]|0[1-9])\\1'
+        '$_annee$_apres',
         unicode: true),
     // ISO et sa variante à barres.
     RegExp(
-        '$_avant$_annee([\\-/])(?:1[0-2]|0[1-9])\\1'
+        '$_avant$_annee([/$_tirets])(?:1[0-2]|0[1-9])\\1'
         '(?:3[01]|[12]\\d|0[1-9])(?=T\\d|$_apres)',
         unicode: true),
     // mm/aaaa.
     RegExp('$_avant(?:1[0-2]|0[1-9])/$_annee$_apres', unicode: true),
     // « 12 mars », « 1er janvier 2026 », « 3 au 7 février », « 14 et 16 mai ».
     RegExp(
-        '$_avant(?:$_quantieme$_e*(?:au|et|à|-|–|,)$_e*)*$_quantieme$_e+'
+        // Répétition bornée : sans borne, chaque nombre d'une longue liste
+        // la parcourait jusqu'au bout (temps quadratique, P2-1036). Un mois
+        // a 31 jours.
+        '$_avant(?:$_quantieme$_e*(?:au|et|à|,|[$_tirets])$_e*){0,30}'
+        '$_quantieme$_e+'
         '$_mois(?![\\p{L}])(?:$_e+$_annee(?![\\p{N}]))?',
-        caseSensitive: false,
-        unicode: true),
+        caseSensitive: false, unicode: true),
     // « mars 2026 », « sept. 2025 ».
     RegExp('(?<![\\p{L}])$_mois$_e+$_annee(?![\\p{N}])',
         caseSensitive: false, unicode: true),

@@ -43,6 +43,17 @@ String _visible(String html) => html
 void main() {
   final html = RapportDpo.htmlLisible(_export());
 
+  test('dates et heures du masquage étendu ont leur légende (P2-1036)', () {
+    final export = _export(counts: const {'date': 2, 'heure': 1});
+    for (final page in [
+      RapportDpo.html(export),
+      RapportDpo.htmlLisible(export),
+    ]) {
+      expect(page, isNot(contains('type non documenté')));
+      expect(page, contains('heure du jour (masquage étendu'));
+    }
+  });
+
   test('les cinq rubriques de la fiche, dans l\'ordre, puis le glossaire', () {
     final titres = [
       '1. Combien',

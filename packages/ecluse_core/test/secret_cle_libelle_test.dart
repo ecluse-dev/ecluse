@@ -150,100 +150,42 @@ void main() {
     expect(montre.elapsedMilliseconds, lessThan(5000));
   });
 
-  // P2-1032 : ni une référence faite de mots et de nombres, ni une donnée
-  // personnelle entière ne sont des clés.
-  test('mots et nombres séparés : 10 % au plus de témoins masqués', () async {
-    var masques = 0;
-    for (final texte in _references) {
-      if ((await detect(texte)).isNotEmpty) masques++;
-    }
-    expect(masques, lessThanOrEqualTo(_references.length ~/ 10));
-  });
+  // P2-1032 : derrière un libellé de clé, seul le type change, jamais
+  // l'étendue.
+  const personnelles = {
+    'ilda.z1957@exemple.fr': EntityType.email,
+    'Marie.Durand1987@exemple.fr': EntityType.email,
+    'FR0730004008170001234567890': EntityType.iban,
+    'FR07-3000-4008170001234567890': EntityType.iban,
+    '1.85.05.2A.123.456.33': EntityType.nir,
+    '1-85-05-2A-123-456-33': EntityType.nir,
+  };
 
-  test('courriel et IBAN entiers : laissés à leur détecteur', () async {
-    for (final v in [
-      'ilda.z1957@exemple.fr',
-      'FR0730004008170001234567890',
-      '1.85.05.2A.123.456.33',
-    ]) {
-      expect(await detect('token : $v'), isEmpty);
-    }
-  });
-
-  test('0 clé en blocs en clair (UUID, hexadécimal, licence)', () async {
-    const hexa = '0123456789abcdef';
-    const majuscules = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
-    final r = Random(7);
-    String bloc(int n, String a) => _tire(r, n, a);
-    final formes = <String Function()>[
-      () => '${bloc(8, hexa)}-${bloc(4, hexa)}-${bloc(4, hexa)}-'
-          '${bloc(4, hexa)}-${bloc(12, hexa)}',
-      () => List.generate(6, (_) => bloc(4, hexa)).join('-'),
-      () => List.generate(5, (_) => bloc(5, majuscules)).join('-'),
-    ];
-    var enClair = 0;
-    for (final forme in formes) {
-      for (var i = 0; i < 2000; i++) {
-        final v = forme();
-        if (!v.contains(RegExp(r'\d')) || !v.contains(RegExp('[A-Za-z]'))) {
-          continue;
-        }
-        if ((await detect('token : $v')).isEmpty) enClair++;
+  test('donnée personnelle entière : son type, sur la même étendue', () async {
+    for (final libelle in ['token : ', 'jeton=', 'Le secret ', 'clé API : ']) {
+      for (final v in personnelles.entries) {
+        final found = await detect('$libelle${v.key}');
+        expect(found.map((e) => (e.type, e.start, e.value)),
+            [(v.value, libelle.length, v.key)],
+            reason: '$libelle${v.key}');
       }
     }
-    expect(enClair, 0);
+  });
+
+  test('donnée en partie, mots ou nom : reste un secret entier', () async {
+    for (final v in [
+      'Soleil-Jardin-2026-Maison',
+      'Zorvanec-Ilda-1957',
+      'REF-2026-000123-ABC',
+      '06.12.34.56.78/a',
+      '10123456781-Durand',
+      'DURAND-Marie-1955-03-12',
+      'Ab!cd1234@exemple.fr',
+      'ilda.z1957@exemple.fr:Kv8pQ2',
+      'AB12cd34EF56gh78,Mme,Sophie,Vautrin',
+    ]) {
+      final found = await detect('token : $v');
+      expect(found.map((e) => (e.type, e.value)), [(EntityType.secret, v)]);
+    }
   });
 }
-
-/// Témoins de la sonde sur #1567, tous inventés.
-const _references = [
-  r'Un secret bien-gardé-depuis-1998-env.',
-  r'Le secret de fabrication AB-2026-000123456 reste.',
-  r'Renouveler le token avant-le-31/12/2026.',
-  r'Jeton : lundi-23-décembre-2026',
-  r'Token : 2026-12-23T19:00:00Z',
-  r'token 23/12/2026-14h30-16h00',
-  r'secret : septembre2026-octobre2026',
-  r'Jeton: 1er-trimestre-2027',
-  r'secret du planning : semaine-52-2026-nuit',
-  r'token de mardi : 24/12/2026-matin',
-  r'jeton janvier/février/mars-2027',
-  r'secret : du-01/01-au-31/03',
-  r'token : J+1/J+7/J+30-après-sortie',
-  r'Secret : Saint-Vit-25410-centre',
-  r'jeton Besançon-25000-Planoise',
-  r'token : Lons-le-Saunier-39000',
-  r'Token: Vesoul-70000-agence2',
-  r'jeton de Belfort : Belfort-90000-gare',
-  r'secret : Montbéliard-2e-secteur',
-  r'token Saint-Claude-39200-ville',
-  r'jeton Ornans-25290-bourg',
-  r'token Arbois-39600-mairie',
-  r'jeton EHPAD-bâtiment-B2-étage3',
-  r'token : CHU-service-3B-psychiatrie',
-  r'secret de l’établissement : FAM-unité-2-nord',
-  r'Jeton ESAT-atelier-4-blanchisserie',
-  r'secret : IME-groupe-6-12ans',
-  r'token Clinique-aile-A-niveau-1',
-  r'jeton : SSIAD-secteur-2-tournée-B',
-  r'secret du service : USLD-24-lits-RdC',
-  r'Secret : hôpital-de-jour-salle-12',
-  r'jeton CMP-adultes-pôle-4',
-  r'clé API documentation-2026-finale',
-  r'token = config.oauth2.getToken()',
-  r'secret: /run/secrets/database_password_v2',
-  r'token: process.env.API_TOKEN_V2',
-  r'Le token OAuth2/OpenID-Connect est requis.',
-  r'secret : HMAC-SHA256-obligatoire',
-  r'jeton JWT/RS256/OAuth2.0',
-  r'secret_key_base: Rails.application.v7',
-  r'Bearer RFC6750-section-2.1',
-  r'Token : REF-2026-000123-ABC',
-  r'Secret : Dossier-CNIL-2026-0042',
-  r'Token : commande-CMD20261223001',
-  r'jeton : lot-AB12345678901234',
-  r'secret: version-3.14.159-beta2',
-  r'api_key: YOUR_API_KEY_HERE_123',
-  r'secret: {{vault.prod.db2.password}}',
-  r'Token : %API_TOKEN_PROD_2026%',
-];

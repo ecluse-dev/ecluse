@@ -431,6 +431,50 @@ abstract final class Ecluse {
     ReferenceDate? dateDeReference,
     _BudgetDictes? budget,
   ]) async {
+    // P2-1034 : la partie locale accentuée (P2-1002) recouvre des noms que la
+    // lecture précédente lisait (« Mme Dupré.martin@… »). Seconde lecture
+    // complète avec l'ancien motif : ce qu'elle masque en plus est ajouté, et
+    // les noms passés sous l'adresse restent appris par le dossier. Sans
+    // adresse accentuée, une seule lecture.
+    final tete = await _detecterAvecOe(text, etat, detectors, supplementaires,
+        formesVerbales, dateDeReference, budget);
+    final accentuees = [
+      for (final e in tete)
+        if (e.type == EntityType.email &&
+            EmailDetector.aUneLettreAccentuee(e.value))
+          e
+    ];
+    if (accentuees.isEmpty) return tete;
+    final avant = await EmailDetector.sansPartieLocaleAccentuee(() =>
+        _detecterAvecOe(text, etat, detectors, supplementaires, formesVerbales,
+            dateDeReference));
+    for (final courriel in accentuees) {
+      final sous = [
+        for (final e in avant)
+          if (e.type == EntityType.nom &&
+              e.start < courriel.end &&
+              courriel.start < e.end)
+            e
+      ];
+      if (sous.isNotEmpty) _nomsSousCourriel[courriel] = sous;
+    }
+    return _avecEtablissementsAjoutes(text, tete, avant, (e) => e);
+  }
+
+  /// Noms que l'ancienne lecture trouvait sous une adresse accentuée, portés
+  /// par l'entité de cette adresse jusqu'à [_appliquer] : ils ne sont appris
+  /// que si elle est bien masquée (l'aperçu peut la refuser).
+  static final Expando<List<DetectedEntity>> _nomsSousCourriel = Expando();
+
+  static Future<List<DetectedEntity>> _detecterAvecOe(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
     // P2-1035 : un nom à « Œ » relu (P2-973), ou appris ainsi par le dossier,
     // pouvait se poser dans une adresse et la rogner (« 8 rue » en clair). La
     // relecture est additive sur le RÉSULTAT FINAL : la lecture sans elle reste
@@ -1311,7 +1355,13 @@ abstract final class Ecluse {
     // Sans casse ordinaire, les noms viennent de `NomMinusculesDetector`, qui
     // a ses propres confiances (P2-144).
     final sansCasse = casseDuTexte(text) != CasseTexte.ordinaire;
-    for (final entity in resolved) {
+    // P2-1034 : les noms passés sous une adresse accentuée s'apprennent comme
+    // les autres.
+    final aApprendre = [
+      ...resolved,
+      for (final e in resolved) ...?_nomsSousCourriel[e],
+    ];
+    for (final entity in aApprendre) {
       if (entity.type != EntityType.nom) continue;
       // En capitales, `NameDetector` peut aussi avoir rendu la mention.
       // N7 (P2-737) : le patronyme se lit sur la valeur d'avant l'extension.
@@ -1327,7 +1377,7 @@ abstract final class Ecluse {
     final (vue, positions) = _vueDeDetection(text);
     for (final lu in MetierPatronymeDetector.lecturesApprenables(vue)) {
       final e = _auTexte(lu, text, positions);
-      if (resolved.any((r) =>
+      if (aApprendre.any((r) =>
           r.type == EntityType.nom && r.start < e.end && e.start < r.end)) {
         etat.patronymes.addAll([
           for (final nom in MetierPatronymeDetector.nomsDe(lu))

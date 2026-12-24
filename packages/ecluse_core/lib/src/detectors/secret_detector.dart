@@ -6,6 +6,7 @@ import '../detection/normalized_text.dart';
 import '../entity.dart';
 import '../resolver.dart';
 import 'iban_detector.dart';
+import 'nir_detector.dart';
 
 /// Détecteur de secrets : clés d'API, jetons, clés privées, chaînes de
 /// connexion avec mot de passe (spec : `agent/specs/P1-07-secrets.md`), et
@@ -437,111 +438,38 @@ final class SecretDetector implements Detector {
   static final RegExp _letter = RegExp(r'\p{L}', unicode: true);
   static final RegExp _webAddress = RegExp(r'^https?://', caseSensitive: false);
 
-  /// Une partie de l'adresse électronique ou de l'IBAN qui suit un libellé de
-  /// clé. Volontairement **plus étroits** que les détecteurs qui les
-  /// reprendront : un doute laisse la valeur au secret.
+  /// Volontairement **plus étroit** que le détecteur de courriels : au moindre
+  /// doute (« Abc!123@hote.fr »), la valeur reste un secret.
   static final RegExp _emailAlone = RegExp(
     r'^[A-Za-z0-9_%+-][A-Za-z0-9._%+-]{0,63}@'
     r'(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.){1,8}[A-Za-z]{2,24}$',
   );
 
-  static final RegExp _uuid = RegExp(
-    r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
-    caseSensitive: false,
-  );
-
-  /// Ce qui sépare les mots d'une référence. « = » n'y est pas : le bourrage
-  /// d'une valeur en base64 ne doit pas la faire passer pour des mots.
-  static final RegExp _segmentSeparator = RegExp(r"[-_.,;:/+(){}%\[\]|\\'’]+");
-
-  static const int _segmentMaxLength = 24;
-
-  /// Un segment ordinaire : un mot (minuscules, capitales, majuscule
-  /// initiale ou casse chameau), un nombre, un sigle suivi d'un nombre
-  /// (« B2 », « SHA256 »), un mot suivi d'au plus quatre chiffres
-  /// (« septembre2026 »), un nombre suivi de quelques lettres (« 3B »,
-  /// « 12ans ») ou une heure (« 14h30 », « 23T19 »).
-  static final RegExp _ordinarySegment = RegExp(
-    r'^(?:(?:\p{Ll}+|\p{Lu}*)(?:\p{Lu}\p{Ll}+)*\p{Lu}*\d{0,4}'
-    r'|\p{Lu}{1,4}\d+|\d+\p{L}{0,4}|\d{1,2}[hT]\d{0,2})$',
-    unicode: true,
-  );
-
-  /// Un mot : au moins trois lettres seules, ou quatre en tête de segment.
-  static final RegExp _word = RegExp(r'^(?:\p{L}{3}$|\p{L}{4})', unicode: true);
-
-  /// Une heure n'est pas un mélange de lettres et de chiffres.
-  static final RegExp _time = RegExp(r'^\d{1,2}[hT]\d{0,2}$');
-
-  /// Vrai si [value] est faite de plusieurs mots et nombres séparés
-  /// (« REF-2026-000123-ABC », « Durand,Marie,12/03/1957 ») : une clé tirée au
-  /// hasard ne se découpe pas en mots. Un segment long n'en est pas un, et une
-  /// clé en blocs (« 4f2a-b81c-9d0e ») en mêle trop : deux segments au plus
-  /// portent à la fois lettres et chiffres, un seul s'il n'y a aucun mot.
-  static bool _isWordsAndNumbers(String value) {
-    if (_uuid.hasMatch(value)) return false;
-    final lengths = <int>{};
-    var segments = 0;
-    var mixed = 0;
-    var hasWord = false;
-    for (final segment in value.split(_segmentSeparator)) {
-      if (segment.isEmpty) continue;
-      if (segment.length > _segmentMaxLength ||
-          !_ordinarySegment.hasMatch(segment)) {
-        return false;
-      }
-      segments++;
-      lengths.add(segment.length);
-      if (_word.hasMatch(segment)) hasWord = true;
-      if (_digit.hasMatch(segment) &&
-          _letter.hasMatch(segment) &&
-          !_time.hasMatch(segment)) {
-        mixed++;
-      }
+  /// Le type d'une [value] lue derrière un libellé de clé (P2-1032) : celui de
+  /// la donnée personnelle qu'elle est **en entier**, qui revient alors à la
+  /// restauration, sinon `secret`. Seul le type change, jamais l'étendue : une
+  /// valeur masquée le reste, même faite de mots. Les noms ne sont pas reconnus
+  /// ici, leur détecteur n'est pas dans ce paquet.
+  static EntityType _keyType(String value) {
+    if (_emailAlone.hasMatch(value)) return EntityType.email;
+    bool covers(List<DetectedEntity> found, EntityType type) => found
+        .any((e) => e.type == type && e.start == 0 && e.end == value.length);
+    if (covers(const IbanDetector().detect(value), EntityType.iban)) {
+      return EntityType.iban;
     }
-    // Des blocs de même longueur sont la forme d'une clé de licence.
-    if (segments > 2 && lengths.length == 1 && lengths.single >= 4) {
-      return false;
+    if (covers(const NirDetector().detect(value), EntityType.nir)) {
+      return EntityType.nir;
     }
-    return segments > 1 && mixed <= (hasWord ? 2 : 1);
+    return EntityType.secret;
   }
-
-  /// Vrai si [value] est, en entier, une donnée qu'un autre détecteur sait
-  /// restaurer (P2-1032) : lue comme un secret, elle ne revenait plus. NIR
-  /// corse, téléphone ou identifiant ponctués relèvent déjà de
-  /// [_isWordsAndNumbers].
-  static bool _isPersonalData(String value) {
-    if (_emailAlone.hasMatch(value)) return true;
-    final iban = const IbanDetector().detect(value);
-    return iban.length == 1 &&
-        iban.first.start == 0 &&
-        iban.first.end == value.length;
-  }
-
-  /// Coupe une clé devant « ,Mme,Marie,Durand » : ce qui suit la première
-  /// virgule n'en fait pas partie s'il n'est fait que de mots et de nombres.
-  static int _cutBeforeList(String value) {
-    final comma = value.indexOf(_listSeparator);
-    if (comma < _keyMinLength) return value.length;
-    for (final segment in value.substring(comma).split(_segmentSeparator)) {
-      if (segment.length > _segmentMaxLength ||
-          segment.isNotEmpty && !_ordinarySegment.hasMatch(segment)) {
-        return value.length;
-      }
-    }
-    return comma;
-  }
-
-  static final RegExp _listSeparator = RegExp('[,;]');
 
   /// Clés et jetons sans préfixe connu : au moins [_keyMinLength] caractères,
   /// une lettre **et** un chiffre, et seulement derrière un libellé. Sans
   /// libellé, un UUID ou une empreinte de commit a le même aspect : rien n'est
-  /// lu. Une donnée personnelle entière, ou une référence faite de mots et de
-  /// nombres séparés, n'est pas lue non plus (P2-1032).
+  /// lu.
   static void _detectKeys(
     String raw,
-    void Function(int start, int end, double confidence) add,
+    void Function(int start, int end, double confidence, [EntityType type]) add,
   ) {
     // Jusqu'où une valeur a déjà été jugée : un libellé qui y retombe n'a rien
     // de plus à y trouver, et le texte n'est pas relu à chaque libellé.
@@ -553,8 +481,7 @@ final class SecretDetector implements Detector {
       if (start < judged) continue;
       final token = _keyValue.matchAsPrefix(raw, start);
       if (token == null) continue;
-      var end = _trimEnd(raw, start, token.end);
-      end = start + _cutBeforeList(raw.substring(start, end));
+      final end = _trimEnd(raw, start, token.end);
       final value = raw.substring(start, end);
       if (value.length < _keyMinLength ||
           !_digit.hasMatch(value) ||
@@ -562,23 +489,22 @@ final class SecretDetector implements Detector {
         judged = end;
         continue;
       }
-      if (_placeholder.hasMatch(value) ||
-          _webAddress.hasMatch(value) ||
-          _isPersonalData(value) ||
-          _isWordsAndNumbers(value)) {
+      if (_placeholder.hasMatch(value) || _webAddress.hasMatch(value)) {
         continue;
       }
       judged = end;
-      add(start, end, _labelConfidence);
+      add(start, end, _labelConfidence, _keyType(value));
     }
   }
 
   static List<DetectedEntity> _detectSync(String raw) {
     final results = <DetectedEntity>[];
 
-    void add(int start, int end, double confidence) => results.add(
+    void add(int start, int end, double confidence,
+            [EntityType type = EntityType.secret]) =>
+        results.add(
           DetectedEntity(
-            type: EntityType.secret,
+            type: type,
             start: start,
             end: end,
             value: raw.substring(start, end),
