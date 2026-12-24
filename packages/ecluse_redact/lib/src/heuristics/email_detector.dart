@@ -147,10 +147,49 @@ final class EmailDetector implements EntityDetector {
 
   @override
   List<DetectedEntity> detect(String text) {
-    if (Zone.current[_cleSansAccent] == true) return _lire(text, ascii: true);
-    final lues = _lire(text, ascii: false);
-    if (!lues.any((e) => aUneLettreAccentuee(e.value))) return lues;
-    return _reunirLectures(text, lues, _lire(text, ascii: true));
+    if (Zone.current[_cleSansAccent] == true) {
+      return _prolonger(text, _lire(text, ascii: true));
+    }
+    var lues = _lire(text, ascii: false);
+    if (lues.any((e) => aUneLettreAccentuee(e.value))) {
+      lues = _reunirLectures(text, lues, _lire(text, ascii: true));
+    }
+    return _prolonger(text, lues);
+  }
+
+  /// Un « @domaine » collé à la fin d'une adresse (P2-1044) : dans
+  /// « hélène@a.fr.jean@b.fr », le domaine lu avale « .jean » et « @b.fr »
+  /// restait en clair. L'empan est prolongé tant qu'un domaine suit.
+  static final RegExp _suiteCollee = RegExp('$_at(?:$_label\\.)+[A-Za-z]{2,}');
+
+  static List<DetectedEntity> _prolonger(
+      String text, List<DetectedEntity> lues) {
+    var change = false;
+    final prolongees = <DetectedEntity>[];
+    var couvert = 0;
+    for (final e in lues) {
+      var fin = e.end;
+      // Une adresse déjà prise par le prolongement précédent n'est pas relue.
+      if (e.start >= couvert) {
+        var m = _suiteCollee.matchAsPrefix(text, fin);
+        while (m != null) {
+          fin = m.end;
+          m = _suiteCollee.matchAsPrefix(text, fin);
+        }
+      }
+      if (fin > couvert) couvert = fin;
+      if (fin != e.end) change = true;
+      prolongees.add(fin == e.end
+          ? e
+          : DetectedEntity(
+              type: EntityType.email,
+              start: e.start,
+              end: fin,
+              value: text.substring(e.start, fin),
+              confidence: e.confidence,
+            ));
+    }
+    return change ? _reunirLectures(text, prolongees, const []) : lues;
   }
 
   /// Vrai si la partie locale de [adresse] (ou, déguisée, toute l'adresse)
