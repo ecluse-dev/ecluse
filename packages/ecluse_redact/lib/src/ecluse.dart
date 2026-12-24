@@ -383,17 +383,23 @@ abstract final class Ecluse {
 
   /// Masquage étendu (P2-1023) : ajoute à [resolved] les familles demandées,
   /// **seulement sur les passages qu'aucune entité ne couvre**. Rien de ce que
-  /// la détection masque n'est modifié : une date de naissance reste
-  /// `dateNaissance`, un nom ou une adresse l'emporte. Sans famille demandée,
+  /// la détection masque n'est démasqué : une date de naissance reste
+  /// `dateNaissance`, un nom ou une adresse l'emporte. Seule exception au type,
+  /// un téléphone étranger qui mord sur une date ou une heure lui cède ces
+  /// caractères ([_rogneTelephonesEtrangers]). Sans famille demandée,
   /// [resolved] est rendu tel quel.
   static List<DetectedEntity> _etendues(String text,
       List<DetectedEntity> resolved, Set<FamilleEtendue> familles) {
     if (familles.isEmpty) return resolved;
-    final temps = _complete(text, resolved, [
+    final moments = [
       if (familles.contains(FamilleEtendue.dates))
         ...const DateEtendueDetector().detect(text),
       if (familles.contains(FamilleEtendue.heures))
         ...const HeureDetector().detect(text),
+    ];
+    final base = _rogneTelephonesEtrangers(text, resolved, moments);
+    final temps = _complete(text, base, [
+      ...moments,
       if (familles.contains(FamilleEtendue.communes))
         ...const CommuneDetector().detect(text),
       if (familles.contains(FamilleEtendue.pays))
@@ -406,12 +412,43 @@ abstract final class Ecluse {
         rogne: true);
   }
 
+  /// Indicatif autre que celui de la France et de l'outre-mer.
+  static final RegExp _teteEtrangere = RegExp(
+    r'^\(?(?:\+(?!\(?(?:33|262|590|594|596))'
+    r'|00(?![ .\-\u00A0\u202F]?(?:33|262|590|594|596)))',
+  );
+
+  /// Comme [_bords], en gardant le « + » ou « (+ » de tête d'un numéro.
+  static final RegExp _bordsDeNumero =
+      RegExp(r'(?:\(?\+|[0-9])(?:.*[0-9])?', dotAll: true);
+
+  /// P2-1005 : un numéro étranger n'a pas de longueur fixe, sa lecture peut
+  /// prendre le début de la date ou de l'heure qui le suit (« … 29, 12 mars »),
+  /// et le reste repartait en clair. Les [moments] passent alors d'abord, et le
+  /// numéro est rogné à leur bord. Il ne cède que les caractères qu'une date ou
+  /// une heure reprend : rien n'est démasqué.
+  static List<DetectedEntity> _rogneTelephonesEtrangers(String text,
+      List<DetectedEntity> resolved, List<DetectedEntity> moments) {
+    if (moments.isEmpty) return resolved;
+    final touches = <DetectedEntity>[];
+    final autres = <DetectedEntity>[];
+    for (final e in resolved) {
+      final touche = e.type == EntityType.telephone &&
+          _teteEtrangere.hasMatch(e.value) &&
+          moments.any((m) => m.start < e.end && e.start < m.end);
+      (touche ? touches : autres).add(e);
+    }
+    if (touches.isEmpty) return resolved;
+    return _complete(text, _complete(text, autres, [...moments]), touches,
+        rogne: true, bords: _bordsDeNumero);
+  }
+
   /// Ajoute à [pris] (triées, sans chevauchement) les [candidats] qui tombent
   /// sur des passages libres. Avec [rogne], un candidat en partie couvert
   /// garde ses morceaux libres au lieu d'être abandonné en bloc.
   static List<DetectedEntity> _complete(
       String text, List<DetectedEntity> pris, List<DetectedEntity> candidats,
-      {bool rogne = false}) {
+      {bool rogne = false, RegExp? bords}) {
     candidats
         .sort((a, b) => a.start != b.start ? a.start - b.start : b.end - a.end);
     final sortie = [...pris];
@@ -433,7 +470,8 @@ abstract final class Ecluse {
         final libre =
             j < pris.length && pris[j].start < c.end ? pris[j].start : c.end;
         if (libre > debut) {
-          final morceau = _bords.firstMatch(text.substring(debut, libre));
+          final morceau =
+              (bords ?? _bords).firstMatch(text.substring(debut, libre));
           if (morceau != null) {
             final a = debut + morceau.start, b = debut + morceau.end;
             sortie.add(DetectedEntity(
@@ -511,11 +549,19 @@ abstract final class Ecluse {
         if (e.type == EntityType.nom)
           for (var i = e.start; i < e.end; i++) i,
     };
+    // P2-1048 : « Claire VON Malvaux », puis ses mentions. Ces paires sont
+    // masquées elles aussi : leur patronyme se reprend comme les autres.
+    final etrangeres = _lecteurDePaires.particulesEtrangeres(vue);
+    bool estMasque(int i) =>
+        noms.contains(positions == null ? i : positions[i]) ||
+        etrangeres.any((e) => e.start <= i && i < e.end);
     return _avecEtablissementsAjoutes(
         text,
         entites,
-        _lecteurDePaires.mentionsALiaison(
-            vue, (i) => noms.contains(positions == null ? i : positions[i])),
+        [
+          ...etrangeres,
+          ..._lecteurDePaires.mentionsALiaison(vue, estMasque),
+        ],
         (e) => _auTexte(e, text, positions));
   }
 
@@ -1595,6 +1641,26 @@ abstract final class Ecluse {
         if (lie != null) {
           etat.patronymes.add('$_marqueLiaison${lie.toLowerCase()}');
         }
+      }
+    }
+    // P2-1048 : un nom à particule étrangère est établi pour la pièce suivante,
+    // s'il est bien masqué ici. Marqué comme les autres noms à liaison.
+    final (vueLiee, positionsLiees) = _vueDeDetection(text);
+    for (final lu
+        in PrenomInseeDetector.patronymesAParticuleEtrangere(vueLiee)) {
+      final e = _auTexte(
+          DetectedEntity(
+            type: EntityType.nom,
+            start: lu.start,
+            end: lu.end,
+            value: lu.nom,
+            confidence: 0.6,
+          ),
+          text,
+          positionsLiees);
+      if (aApprendre.any((r) =>
+          r.type == EntityType.nom && r.start < e.end && e.start < r.end)) {
+        etat.patronymes.add('$_marqueLiaison${lu.nom.toLowerCase()}');
       }
     }
     // P2-985 : un nom lu derrière un métier seul est établi lui aussi, s'il est

@@ -1072,7 +1072,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1002 | code | Courriel à lettre accentuée coupé : « hélène.quorvaux@exemple.fr » → « hélè[EMAIL_1] » (décision 269) | — | fusionnée |
 | P2-1003 | mesure | Prénom inconnu derrière un introducteur fort (« Je soussigné, Charlie T. Ward », « notre client, Susi Hörle ») : gain et coût (décision 269) | P2-993 | fusionnée |
 | P2-1004 | code | Complément d’adresse entre la voie et le code postal : « 12 rue des Lilas, appartement 14, 70000 Vesoul » : « appartement 14 » en clair (décision 269) | P2-943 | fusionnée |
-| P2-1005 | code | Téléphone étranger à indicatif : « +31(0)55-1120314 » en clair (décision 269) | P2-991 | à faire |
+| P2-1005 | code | Téléphone étranger à indicatif : « +31(0)55-1120314 » en clair (décision 269) | P2-991 | fusionnée |
 | P2-1006 | code | Mot de passe, code PIN et code d’accès derrière leur libellé masqués (« Mot de passe : Tulipe!2026 ») (décision 270, choix du mainteneur) | — | fusionnée |
 | P2-1007 | code | Numéro de carte bancaire masqué, date d’expiration et CVV compris (décision 270, choix du mainteneur) | P2-1006 | fusionnée |
 | P2-1008 | code | BIC masqué (décision 270, choix du mainteneur) | P2-1007 | fusionnée |
@@ -1082,7 +1082,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1012 | code | Adresses IP sans libellé et IPv6, coordonnées GPS (décision 271) | — | fusionnée |
 | P2-1013 | code | Identifiant de client, de salarié ou d’utilisateur derrière son libellé, lettres comprises (« ID client : G4198U798 », « matricule EMP212968 ») (décision 271) | P2-1001 | fusionnée |
 | P2-1014 | code | Jetons et clés d’accès sans préfixe connu, derrière un libellé ou dans un champ (décision 271) | P2-1006 | fusionnée |
-| P2-1015 | code | Compte bancaire étranger ou numéro de routage derrière son libellé (« BBAN », « numéro de compte », « routage », « account ») (décision 271) | P2-1008 | à faire |
+| P2-1015 | code | Compte bancaire étranger ou numéro de routage derrière son libellé (« BBAN », « numéro de compte », « routage », « account ») (décision 271) | P2-1008 | fusionnée |
 | P2-1016 | code | Adresse étrangère : « 445 Renskedreef, Apt. 938 », « Ringstigen 46, 59136 Karlskrona » (décision 271) | P2-1004 | fusionnée |
 | P2-1017 | code | Date de naissance en libellés anglais ou techniques et au format AAAA-MM-JJ (décision 271) | — | fusionnée |
 | P2-1018 | code | Pièces d’identité étrangères ou à libellé long : passeport, permis de conduire, numéro de sécurité sociale étranger (décision 271) | P2-1015 | à faire |
@@ -1113,8 +1113,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-1044 | code | Courriel accentué, derniers restes : mot ordinaire appris devant « Nom-andré@ », adresses collées dont l’accent est loin du « @ » (décision 278) | P2-1034 | fusionnée |
 | P2-1045 | code | Colonnes « Nom_Abonné », « Prénom_Abonné », « nom_client » d’un tableau : le patronyme part en clair (décision 278) | P2-992 | à faire |
 | P2-1046 | code | Masquage étendu, communes et pays : mots courants pris pour des lieux (« Passer à Table », « AIDE A LA MARCHE ») (décision 280) | P2-1024 | fusionnée |
-| P2-1047 | code | Capitales : « NORA S’EST BLESSÉE. ELLE S’EST ENDORMIE. » masque encore « S’EST » (décision 280) | P2-1042 | à faire |
-| P2-1048 | code | Dossier : « Kaïs VAN NOM » appris en deux morceaux, la mention suivante part en clair (33 / 200) (décision 280) | P2-960 | à faire |
+| P2-1047 | code | Capitales : « NORA S’EST BLESSÉE. ELLE S’EST ENDORMIE. » masque encore « S’EST » (décision 280) | P2-1042 | fusionnée |
+| P2-1048 | code | Dossier : « Kaïs VAN NOM » appris en deux morceaux, la mention suivante part en clair (33 / 200) (décision 280) | P2-960 | fusionnée |
 | P2-1049 | code | Code de sécurité d’une carte et code PIN derrière leur libellé (« CVV : 993 », « code de sécurité de la carte : 764 », « accountPin ») (décision 281) | P2-1014 | à faire |
 | P2-1050 | code | Identifiant de salarié derrière son libellé : « ID de l’employé : Ra-2757 », « employee_id : EMP632471 », « Employé(e)-ID » (décision 281) | P2-1013 | fusionnée |
 | P2-1051 | code | Fin d’adresse encore en clair : « …, Apt. 48 », « Piso 9 », « Studio 84C », « Puerta 5 », et la ville derrière (décision 281) | P2-1016 | fusionnée |
@@ -1124,7 +1124,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-1055 | mesure | Masquage étendu, toutes familles allumées ensemble : ce que perd et gagne un texte de travail (décision 282) | P2-1025, P2-1046 | à faire |
 | P2-1056 | code | IBAN suivi d’un mot : la première lettre du nom est avalée (« … 7890 18 Maillard » → « [IBAN_1]aillard ») (décision 282) | P2-1015 | à faire |
 | P2-1057 | code | Nom d’un seul mot derrière un rôle : « Titulaire : Quorvaux », « Émetteur : Ostrom » (décision 282) | P2-1041 | à faire |
-| P2-1058 | code | « ID patient », « ID résident », « ID du bénéficiaire », « l’ID client est X12345 » en clair (décision 283) | P2-1050 | à faire |
+| P2-1058 | code | « ID patient », « ID résident », « ID du bénéficiaire », « l’ID client est X12345 » en clair (décision 283) | P2-1050 | fusionnée |
+| P2-1059 | code | Code postal lu au milieu d’un code : « N° X12345 fin » → « N° X[ADRESSE_1] » (décision 284) | P2-1058 | à faire |
+| P2-1060 | code | Mot isolé pris pour une ville derrière un complément : « 12 rue des Lilas, Porte 3, Urgent. » (décision 284) | P2-1051 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6695,3 +6697,15 @@ Agent C, EN PREMIER. Restes dits dans #1612, les plus utiles en contexte de soin
 ### P2-1005, troisième reprise (décision 283)
 
 Agent C, sur la branche de #1575, `main` intégrée. Ne règle plus la frontière chiffre par chiffre : prends la solution de P2-1025 (#1595). Quand les dates et heures étendues sont allumées, elles passent d'abord ; un téléphone étranger qui les chevauche est rogné à leur bord, jamais l'inverse. `ecluse.dart` est autorisé pour cela. Option éteinte, rien ne change. **Fini quand** : tous les cas des deux sondes de #1575, 0 caractère de date ou d'heure démasqué contre `main`, 0 chiffre de téléphone en clair hors du chevauchement ; familles de témoins à 10 % au plus, ou dites.
+
+### P2-1059 (décision 284)
+
+Agent E. Fichiers prévus : `adresse_detector.dart`, un test. Cinq chiffres collés à une lettre ou à un tiret devant ne sont pas un code postal. « F-70000 Vesoul », « F70000 », « B-1000 Bruxelles », « CH-1200 » restent lus. **Fini quand** : 200 codes à lettre suivis d’un mot, 0 `[ADRESSE_n]` ; 200 adresses à préfixe de pays, 0 en clair. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1060 (décision 284)
+
+Agent E. Coût accepté à la décision 283. Un adjectif, un verbe, un jour, un mois ou un mot du lexique courant n’est pas une ville ; un mot à majuscule inconnu le reste. **Fini quand** : 100 mots d’usage derrière un complément, 5 % masqués au plus ; 200 villes étrangères inventées, 0 en clair de plus que sur `main`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1040, seconde reprise (décision 284)
+
+Agent A, sur la branche de #1607, `main` intégrée. Les 9 dossiers démasqués sont réglés, bien. Reste la sonde : « Compte », « Rendu », « Kit », « Pansements », « Scanner », « Thoracique », « Radio », « Stade », « Permis », « Norme », « Fontaine », « Menu » suivis d'une lettre et d'un point sont pris pour un prénom et une initiale. Règle : le premier mot n'est lu que s'il est un prénom connu (liste écrite ou INSEE) ou porte une lettre étrangère, et n'est pas un nom commun ; le mot qui annonce une personne ne suffit plus seul. **Fini quand** : chaque famille de témoins de la sonde à 10 % au plus, 5 % en tout ; « Vu X lundi. » sur les 200 noms aveugles, 40 en clair au plus ; `compare_aleatoire.sh --dossiers`, 0 démasqué. Mets la description de la PR à jour.

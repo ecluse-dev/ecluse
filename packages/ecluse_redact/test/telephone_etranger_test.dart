@@ -45,12 +45,17 @@ void main() {
     });
   }
 
+  // P2-1005 : tout indicatif réel est lu, États-Unis compris.
+  test('masqué : +1 202 555 0143', () {
+    final lues = const TelephoneDetector().detect('Voir +1 202 555 0143 svp.');
+    expect(lues.map((e) => e.value), ['+1 202 555 0143']);
+  });
+
   const intacts = [
     '+32 12',
     '+32 475 123456789',
     '+41 79 123 45',
     '+99 123 456 789',
-    '+1 202 555 0143',
     '+34 12 34',
     '+216 20 123 4567',
     'ref +32/1234',
