@@ -382,6 +382,59 @@ final class SecretDetector implements Detector {
     }
   }
 
+  /// Libellés d'un code de carte bancaire ou d'un code PIN (P2-1049,
+  /// décision 281). « code de sécurité » seul n'en est pas un (porte,
+  /// protocole) : il doit nommer la carte.
+  static final RegExp _cardLabel = RegExp(
+    '(?<![\\p{L}\\p{N}])(?:(?<pin>(?:code$_blank+|account[_-]?)?pin)'
+    '|cvv|cvc|cryptogramme(?:$_blank+visuel)?|credit[_-]?card[_-]?security'
+    '[_-]?code|code$_blank+de$_blank+s[ée]curit[ée]$_blank+(?:de$_blank+)?'
+    '(?:la|ma|sa|votre|cette)$_blank+carte(?:$_blank+bancaire)?)'
+    '(?![\\p{L}\\p{N}])',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Trois ou quatre chiffres (huit au plus pour un PIN), rien de collé : ni
+  /// une date, ni une heure, ni un montant.
+  static final RegExp _cardDigits = RegExp(
+    '\\d{3,8}(?![\\p{L}\\p{N}]|[/.:,-]\\d|$_blank?[%€])',
+    unicode: true,
+  );
+
+  /// Une seule ouverture de guillemet entre le séparateur et les chiffres.
+  static final RegExp _openingQuote = RegExp('(?:["\'“]|«$_blank*)?');
+
+  static final RegExp _afterTag = RegExp('>$_blank*');
+
+  static void _detectCardCodes(
+    String raw,
+    void Function(int start, int end, double confidence) add,
+  ) {
+    for (final label in _cardLabel.allMatches(raw)) {
+      // « pin » seul est un arbre : en capitales seulement, comme plus haut.
+      if (label.group(0)!.toLowerCase() == 'pin' &&
+          (label.group(0) != 'PIN' ||
+              raw.startsWith(
+                  'LE ', label.start - 3 < 0 ? 0 : label.start - 3))) {
+        continue;
+      }
+      // « > » ferme la balise d'un champ : « <cvv>993</cvv> ».
+      final separator = _afterPunct.matchAsPrefix(raw, label.end) ??
+          _afterTag.matchAsPrefix(raw, label.end) ??
+          _afterIs.matchAsPrefix(raw, label.end) ??
+          _afterBlank.matchAsPrefix(raw, label.end);
+      if (separator == null) continue;
+      final start = _openingQuote.matchAsPrefix(raw, separator.end)!.end;
+      final digits = _cardDigits.matchAsPrefix(raw, start);
+      if (digits == null) continue;
+      final length = digits.end - start;
+      if (length > (label.namedGroup('pin') == null ? 4 : 8)) continue;
+      if (_unit.matchAsPrefix(raw, digits.end) != null) continue;
+      add(start, digits.end, _labelConfidence);
+    }
+  }
+
   static final RegExp _passphraseEnd = RegExp(r'[.;,](?=\s|$)|[\r\n|]');
 
   /// Retire la ponctuation de la phrase et les fermants qui ne ferment rien
@@ -531,6 +584,7 @@ final class SecretDetector implements Detector {
     }
 
     _detectLabelled(raw, add);
+    _detectCardCodes(raw, add);
     _detectKeys(raw, add);
 
     // Le PEM tronqué recouvre un PEM complet : garder le plus long, comme
