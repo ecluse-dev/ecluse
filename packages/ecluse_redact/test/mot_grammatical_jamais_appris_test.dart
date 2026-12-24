@@ -26,9 +26,6 @@ const _amorces = [
   'Pr % signale.', 'Infirmière %.', 'Monsieur % attend.', 'Docteur % revient.',
 ];
 
-/// Mots aussi patronymes : derrière un prénom connu, ils restent appris.
-const _aussiPatronymes = {'le', 'ni', 'ou', 'si'};
-
 String _phrase(String amorce, String mot) => amorce.replaceFirst(
     '%',
     amorce == amorce.toUpperCase()
@@ -70,11 +67,6 @@ void main() {
     final perdues = <String>[];
     for (final mot in _mots) {
       for (final amorce in _amorces) {
-        // « Claire Le » reste appris : patronyme porté.
-        if (_aussiPatronymes.contains(mot) &&
-            amorce.toLowerCase().contains('claire')) {
-          continue;
-        }
         for (final suite in ['$_consigne.', '${_consigne.toUpperCase()}.']) {
           if (await _suite(_phrase(amorce, mot), suite) != suite) {
             perdues.add('$mot × $amorce');
@@ -89,10 +81,6 @@ void main() {
     final perdues = <String>[];
     for (final mot in _mots) {
       for (final amorce in _amorces) {
-        if (_aussiPatronymes.contains(mot) &&
-            amorce.toLowerCase().contains('claire')) {
-          continue;
-        }
         final texte = '${_phrase(amorce, mot)} $_consigne.';
         final masque = (await Ecluse.redact(texte)).maskedText;
         if (!masque.endsWith('$_consigne.')) perdues.add('$mot × $amorce');
@@ -113,8 +101,10 @@ void main() {
     expect(clairs, isEmpty);
   });
 
-  test('« Le » derrière un prénom connu reste appris', () async {
-    expect(await _suite('Mme Claire Le.', 'Voir Le demain.'),
-        isNot(contains('Voir Le ')));
+  test('« Le » et « Du », patronymes portés, restent appris', () async {
+    for (final nom in const ['Le', 'Du']) {
+      expect(await _suite('Mme $nom dort.', 'Voir $nom demain.'),
+          isNot(contains('Voir $nom ')));
+    }
   });
 }

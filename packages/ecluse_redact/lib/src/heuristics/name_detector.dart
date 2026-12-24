@@ -6646,13 +6646,15 @@ final class NameDetector implements EntityDetector {
   }
 
   static const Set<String> _grammaticauxAvantVerbe = {
-    ..._motsGrammaticaux, 'point', 'stagiaire', 'veuve', 'voisine', //
+    ..._motsGrammaticaux, 'du', 'le', 'lui', 'ni', 'on', 'ou', 'point', //
+    'si', 'son', 'stagiaire', 'tu', 'veuve', 'voisine', //
   };
 
   /// P2-1095 : mots grammaticaux, qu'aucun chemin n'apprend comme patronyme.
   /// Appris, « Ne » ou « Toujours » étaient ensuite masqués partout : « Il ne
   /// faut pas la lever » perdait sa négation. Mots grammaticaux seulement,
-  /// jamais un patronyme porté couramment (« Six », « Vu » n'y sont pas).
+  /// jamais un patronyme porté couramment : « Le », « Du », « Son », « Ni »,
+  /// « Tu », « Six », « Vu » n'y sont pas, ils restent appris.
   static const Set<String> _motsGrammaticaux = {
     'actuellement', 'afin', 'ainsi', 'alors', 'apres', 'assez', 'au',
     'aucun', //
@@ -6665,43 +6667,38 @@ final class NameDetector implements EntityDetector {
     'dans', //
     'davantage', 'de', 'deja', 'demain', 'depuis', 'des', 'desormais',
     'deux', //
-    'donc', 'dont', 'dorenavant', 'doucement', 'du', 'egalement', 'elle',
-    'elles', //
-    'en', 'encore', 'enfin', 'ensemble', 'ensuite', 'entre', 'envers',
-    'environ', //
-    'et', 'eux', 'guere', 'hier', 'hors', 'ici', 'il', 'jamais', //
-    'je', 'jusque', 'la', 'laquelle', 'le', 'lentement', 'lequel', 'les', //
-    'lesquels', 'leur', 'leurs', 'longtemps', 'lors', 'lorsque', 'lui',
-    'maintenant', //
-    'mais', 'malgre', 'me', 'meme', 'memes', 'mes', 'mieux', 'moins', //
-    'mon', 'ne', 'neanmoins', 'ni', 'non', 'nos', 'nous', 'on', //
-    'ou', 'oui', 'outre', 'par', 'parce', 'parfois', 'parmi', 'partout', //
-    'pas', 'pendant', 'peu', 'plus', 'plusieurs', 'plutot', 'pour',
-    'pourquoi', //
-    'pourtant', 'presque', 'puis', 'puisque', 'quand', 'quasi', 'quasiment',
-    'quatre', //
-    'que', 'quelque', 'quelquefois', 'quelques', 'qui', 'quoi', 'quoique',
-    'rarement', //
-    'rien', 'sa', 'sans', 'sauf', 'se', 'selon', 'ses', 'seule', //
-    'seulement', 'si', 'sinon', 'son', 'sous', 'souvent', 'sur', 'surtout', //
+    'donc', 'dont', 'dorenavant', 'doucement', 'egalement', 'elle', 'elles',
+    'en', //
+    'encore', 'enfin', 'ensemble', 'ensuite', 'entre', 'envers', 'environ',
+    'et', //
+    'eux', 'guere', 'hier', 'hors', 'ici', 'il', 'jamais', 'je', //
+    'jusque', 'la', 'laquelle', 'lentement', 'lequel', 'les', 'lesquels',
+    'leur', //
+    'leurs', 'longtemps', 'lors', 'lorsque', 'maintenant', 'mais', 'malgre',
+    'me', //
+    'meme', 'memes', 'mes', 'mieux', 'moins', 'mon', 'ne', 'neanmoins', //
+    'non', 'nos', 'nous', 'oui', 'outre', 'par', 'parce', 'parfois', //
+    'parmi', 'partout', 'pas', 'pendant', 'peu', 'plus', 'plusieurs',
+    'plutot', //
+    'pour', 'pourquoi', 'pourtant', 'presque', 'puis', 'puisque', 'quand',
+    'quasi', //
+    'quasiment', 'quatre', 'que', 'quelque', 'quelquefois', 'quelques', 'qui',
+    'quoi', //
+    'quoique', 'rarement', 'rien', 'sa', 'sans', 'sauf', 'se', 'selon', //
+    'ses', 'seule', 'seulement', 'sinon', 'sous', 'souvent', 'sur',
+    'surtout', //
     'ta', 'tantot', 'tard', 'te', 'tellement', 'tot', 'toujours', 'tous', //
-    'tout', 'toute', 'toutes', 'tres', 'trois', 'trop', 'tu', 'un', //
-    'une', 'uniquement', 'vers', 'vite', 'voici', 'voila', 'vos', 'vous', //
+    'tout', 'toute', 'toutes', 'tres', 'trois', 'trop', 'un', 'une', //
+    'uniquement', 'vers', 'vite', 'voici', 'voila', 'vos', 'vous',
     'vraiment', //
   };
 
-  /// Mots de la liste qui sont aussi des patronymes (« Le », « Du ») : à côté
-  /// d'un prénom connu, ils restent appris.
-  static const Set<String> _grammaticauxAussiPatronymes = {
-    'de', 'du', 'le', 'lui', 'ni', 'on', 'ou', 'si', 'son', 'tu', //
-  };
-
   /// P2-1095 : la garde unique au moment d'apprendre [mot]. [apresPrenom] : la
-  /// mention le joint à un prénom connu.
+  /// mention le joint à un prénom connu ; « Claire De » garde alors « De »,
+  /// sans lequel « De Fabre rappelle. » était moins masqué (#793).
   static bool jamaisAppris(String mot, {bool apresPrenom = false}) {
     final cle = _foldAccents(mot.toLowerCase());
-    return _motsGrammaticaux.contains(cle) &&
-        !(apresPrenom && _grammaticauxAussiPatronymes.contains(cle));
+    return _motsGrammaticaux.contains(cle) && !(apresPrenom && cle == 'de');
   }
 
   /// P2-1072 : « MME X APPELLE. » est lu comme un nom de deux mots, et le
