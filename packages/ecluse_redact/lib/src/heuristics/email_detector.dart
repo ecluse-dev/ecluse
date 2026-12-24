@@ -40,6 +40,11 @@ import 'mots_neutres.dart';
 /// chaque fin de ligne, les deux fragments sont recollés pour la seule lecture ;
 /// l'entité couvre l'adresse dans le texte d'origine, fin de ligne comprise,
 /// qui revient donc à la restauration. Voir [_coupureAdmise].
+///
+/// **Recherche autour des séparateurs (P2-1066).** Le motif n'est essayé que
+/// devant un « @ » ou une forme déguisée, jamais sur tout le texte : le
+/// détecteur est relu des dizaines de fois sur un long texte. Voir
+/// [_occurrences].
 final class EmailDetector implements EntityDetector {
   const EmailDetector();
 
@@ -63,6 +68,64 @@ final class EmailDetector implements EntityDetector {
     '[\\p{L}0-9_%+-][\\p{L}\\p{M}0-9._%+-]{0,63}$_at(?:$_label\\.)+[A-Za-z]{2,}',
     unicode: true,
   );
+
+  /// Ce qui peut ouvrir un séparateur [_at] : sans eux, aucune adresse.
+  static final RegExp _ancre = RegExp(r'[@\[(]');
+  static final RegExp _separateur = RegExp(_at);
+
+  /// Ce qu'une partie locale peut contenir, accentuée ou non. Ni « @ », ni
+  /// blanc, ni crochet : deux séparateurs n'ont donc jamais la même fenêtre.
+  static final RegExp _caractereLocal =
+      RegExp(r'[\p{L}\p{M}0-9._%+-]', unicode: true);
+  static final RegExp _caractereLocalAscii = RegExp(r'[A-Za-z0-9._%+-]');
+
+  /// Longueur maximale d'une partie locale, en points de code (celle des deux
+  /// motifs ci-dessus).
+  static const int _localeMax = 64;
+
+  /// Les correspondances de [_pattern] (ou de [_patternAscii]) dans [text],
+  /// les mêmes que `allMatches`, sans balayer le texte (P2-1066) : une
+  /// correspondance commence au plus 64 caractères de partie locale avant son
+  /// séparateur. Ces départs sont essayés de gauche à droite, hors de ce qui
+  /// est déjà pris.
+  static Iterable<RegExpMatch> _occurrences(String text, bool ascii) sync* {
+    final motif = ascii ? _patternAscii : _pattern;
+    final local = ascii ? _caractereLocalAscii : _caractereLocal;
+    var couvert = 0;
+    final departs = <int>[];
+    for (final ancre in _ancre.allMatches(text)) {
+      var separateur = ancre.start;
+      if (text[separateur] != '@') {
+        while (separateur > 0 &&
+            (text[separateur - 1] == ' ' || text[separateur - 1] == '\t')) {
+          separateur--;
+        }
+      }
+      if (_separateur.matchAsPrefix(text, separateur) == null) continue;
+      departs.clear();
+      var i = separateur;
+      while (i > couvert && departs.length < _localeMax) {
+        var avant = i - 1;
+        // Une lettre hors du plan de base tient sur deux unités de code.
+        if (!ascii &&
+            avant > 0 &&
+            (text.codeUnitAt(avant) & 0xFC00) == 0xDC00 &&
+            (text.codeUnitAt(avant - 1) & 0xFC00) == 0xD800) {
+          avant--;
+        }
+        if (local.matchAsPrefix(text, avant) == null) break;
+        departs.add(avant);
+        i = avant;
+      }
+      for (var k = departs.length - 1; k >= 0; k--) {
+        final m = motif.matchAsPrefix(text, departs[k]) as RegExpMatch?;
+        if (m == null) continue;
+        couvert = m.end;
+        yield m;
+        break;
+      }
+    }
+  }
 
   /// Motif d'avant P2-1002, voir [sansPartieLocaleAccentuee].
   static final RegExp _patternAscii = RegExp(
@@ -229,7 +292,7 @@ final class EmailDetector implements EntityDetector {
 
   List<DetectedEntity> _lire(String text, {required bool ascii}) {
     final results = <DetectedEntity>[];
-    for (final match in (ascii ? _patternAscii : _pattern).allMatches(text)) {
+    for (final match in _occurrences(text, ascii)) {
       final raw = match.group(0)!;
       results.add(
         DetectedEntity(
@@ -319,8 +382,21 @@ final class EmailDetector implements EntityDetector {
   static List<(int, int)> _coupees(String text, bool ascii) {
     final trouvees = <(int, int)>[];
     var n = text.indexOf('\n');
-    while (n >= 0) {
-      final gauche = _avant(text, n, ascii);
+    var arobase = text.indexOf('@');
+    var debutDeLigne = 0;
+    while (n >= 0 && arobase >= 0) {
+      // Un recollage contient un « @ », entre la ligne finie en [n] et les
+      // [_coupuresMax] suivantes : ailleurs, rien à lire (P2-1066).
+      while (arobase >= 0 && arobase < debutDeLigne) {
+        arobase = text.indexOf('@', arobase + 1);
+      }
+      debutDeLigne = n + 1;
+      var limite = n;
+      for (var i = 0; i < _coupuresMax && limite >= 0; i++) {
+        limite = text.indexOf('\n', limite + 1);
+      }
+      final procheDUnArobase = arobase >= 0 && (limite < 0 || arobase < limite);
+      final gauche = procheDUnArobase ? _avant(text, n, ascii) : null;
       if (gauche != null) {
         final morceaux = [gauche];
         var coupure = n;
