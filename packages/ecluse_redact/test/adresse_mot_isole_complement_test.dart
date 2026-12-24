@@ -65,6 +65,16 @@ void main() {
         isNot(anyOf(contains('Urgent'), contains('France'))));
   });
 
+  test('un morceau d\'adresse derrière le mot d\'usage : inchangé', () {
+    for (final base in [_bases.last]) {
+      for (final suite in ['Zavrillec', '25000 Zavrillec', '1011 AB']) {
+        final texte = '$base, Livraison, $suite.';
+        final sortie = _masque(texte);
+        expect(sortie, isNot(contains(suite.split(' ').first)), reason: texte);
+      }
+    }
+  });
+
   test('aucun mot de la liste n\'est un patronyme, un prénom ni une commune',
       () {
     String norme(String s) => s

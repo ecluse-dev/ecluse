@@ -1659,13 +1659,16 @@ final class AdresseDetector implements EntityDetector {
 
   /// Vrai si [morceau], lu derrière un complément comme une ville seule et
   /// finissant à [fin], n'est fait que de mots d'usage. La ponctuation est
-  /// exigée derrière : sinon la suite (code postal) perdrait son appui. Un
-  /// pays derrière lui se lit depuis la ville : on la garde alors.
+  /// exigée derrière, et rien qui poursuive l'adresse : la suite (code postal,
+  /// ville) perdrait son appui. Un pays derrière lui se lit depuis la ville :
+  /// on la garde alors.
   static bool _motsSeuls(String text, String morceau, int fin) {
     final mots = morceau.replaceFirst(RegExp('^,[ ]*'), '').split(RegExp(' +'));
     return mots.every((m) => _motsDUsage.contains(m.toLowerCase())) &&
         _finDeSegment.matchAsPrefix(text, fin) != null &&
-        _paysDerriere.matchAsPrefix(text, fin) == null;
+        _paysDerriere.matchAsPrefix(text, fin) == null &&
+        // Un morceau d'adresse derrière se lit depuis le mot : on le garde.
+        _suiteEtrangere.matchAsPrefix(text, fin) == null;
   }
 
   /// Derrière un complément : code postal et ville, ou ville seule derrière
