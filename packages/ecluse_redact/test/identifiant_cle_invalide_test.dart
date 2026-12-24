@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
@@ -95,5 +97,74 @@ void main() {
       r.warnings.any((w) => w.contains('identifiant à clé invalide')),
       isFalse,
     );
+  });
+
+  // P2-1074 : derrière « IBAN », un IBAN FR auquel il manque des caractères
+  // faisait avaler le début du mot suivant (« [IBAN_1]aillard »).
+  group('P2-1074 : IBAN tronqué suivi d’un mot', () {
+    // « O », « I » et « l » restent à part : `IdentifiantOcrDetector` les lit
+    // comme des chiffres.
+    const suites = [
+      'Maillard',
+      'Quorvaux',
+      'Zoé Quorvaux',
+      'M. Vautrin',
+      'A. Vautrin',
+      'Mme Vautrin',
+      'Dr Vautrin',
+      "D'Aubray",
+      'KERVELLA',
+      'merci',
+    ];
+
+    for (final manquants in [1, 2]) {
+      test('200 IBAN, $manquants caractère(s) en moins', () async {
+        final alea = Random(1074 + manquants);
+        for (var i = 0; i < 200; i++) {
+          final bban = List.generate(23, (_) => alea.nextInt(10)).join();
+          var reste = 0;
+          for (final u in '${bban}152700'.codeUnits) {
+            reste = (reste * 10 + u - 0x30) % 97;
+          }
+          final cle = (98 - reste).toString().padLeft(2, '0');
+          final complet = 'FR$cle$bban';
+          final tronque = complet.substring(0, complet.length - manquants);
+          final ecrit = [
+            for (var d = 0; d < tronque.length; d += 4)
+              tronque.substring(d, min(d + 4, tronque.length)),
+          ].join(i % 5 == 0 ? '' : ' ');
+          final suite = suites[i % suites.length];
+          final r = await Ecluse.redact('IBAN $ecrit $suite');
+          final avant = r.maskedText.split(RegExp(r'\[[A-Z]+_1\]'));
+          expect(avant.first, 'IBAN ',
+              reason: 'graine ${1074 + manquants}, $i');
+          // La suite est intacte, ou remplacée par un jeton de nom : jamais
+          // entamée. Et aucun chiffre de l'IBAN ne reste.
+          final sortie = r.maskedText
+              .replaceFirst(RegExp(r'^IBAN \[(IBAN|IDENTIFIANT)_1\]'), '');
+          expect(sortie.startsWith(' '), isTrue, reason: 'cas $i : $suite');
+          for (final mot in suite.split(RegExp(r"[ .']"))) {
+            if (mot.isEmpty) continue;
+            expect(sortie.contains(mot) || sortie.contains('[NOM_'), isTrue,
+                reason: 'cas $i : $suite');
+          }
+          expect(sortie.replaceAll(RegExp(r'\[[A-Z]+_\d+\]'), ''),
+              isNot(contains(RegExp('[0-9]'))),
+              reason: 'cas $i : $suite');
+        }
+      });
+    }
+
+    test('un mot de deux lettres entièrement pris reste masqué', () async {
+      final r = await Ecluse.redact('IBAN FR76 3000 6000 0112 3456 7890 1 Ly');
+      expect(r.maskedText, isNot(contains('Ly')));
+    });
+
+    test('un IBAN complet à clé fausse reste masqué en entier', () async {
+      final r = await Ecluse.redact(
+          'IBAN FR77 3000 6000 0112 3456 7890 189 Maillard');
+      expect(r.maskedText, 'IBAN [IBAN_1] Maillard');
+      expect(r.warnings.any((w) => w.contains('clé invalide')), isTrue);
+    });
   });
 }
