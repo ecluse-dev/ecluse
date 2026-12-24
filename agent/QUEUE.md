@@ -1097,7 +1097,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1028 | code | Capitales : « À. » suivi d’un mot fait prendre ce mot pour un nom, repris dans tout le texte (décision 273) | P2-998 | à faire |
 | P2-1029 | code | Mot ordinaire pris pour un patronyme derrière une initiale (« Claire L. Tél : … », planning, soins, fonction) (sonde sur #1553) (décision 273) | P2-999 | fusionnée |
 | P2-1030 | code | Nombres pris pour une adresse IP ou des coordonnées : versions annoncées, taux, dosages, `a1::b2` (sonde sur #1561) (décision 274) | P2-1012 | à faire |
-| P2-1031 | code | Complément d’adresse sur sa propre ligne : « 7 impasse des Charmilles⏎Bâtiment C⏎70160 Port-sur-Saône » (décision 274) | P2-1004 | à faire |
+| P2-1031 | code | Complément d’adresse sur sa propre ligne : « 7 impasse des Charmilles⏎Bâtiment C⏎70160 Port-sur-Saône » (décision 274) | P2-1004 | PR ouverte |
 | P2-1032 | code | Donnée personnelle derrière « jeton », « token » ou « secret » : typée `secret`, elle n’est plus restaurée (sonde sur #1567) (décision 275) | P2-1014 | à faire |
 | P2-1033 | code | Colonne « Matricule », « ID client », « customer_id » d’un tableau : 200 / 200 en clair (décision 275) | P2-1013 | fusionnée |
 | P2-1034 | code | Courriel accentué, restes de #1557 : nom appris par le dossier oublié, deux adresses collées (décision 275) | P2-1002 | PR ouverte |
