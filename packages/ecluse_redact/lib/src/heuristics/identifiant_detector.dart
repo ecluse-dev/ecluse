@@ -554,6 +554,95 @@ final class IdentifiantDetector implements EntityDetector {
     return EntityType.identifiant;
   }
 
+  /// P2-1018 : libellés longs ou étrangers d'une pièce d'identité (passeport,
+  /// permis de conduire, sécurité sociale), liste fermée en français et en
+  /// anglais, clés de JSON et de XML comprises.
+  static const String _libellePiece = '(?:'
+      '(?:numéro|num\\.?|n[°º]|no\\.?)$_h*(?:(?:de$_h+|du$_h+|d[\'’]$_h*)'
+      '(?:(?:la|son|sa)$_h+)?)?'
+      '(?:passeport|permis$_h+de$_h+conduire|sécurité$_h+sociale|'
+      'assurance$_h+(?:sociale|nationale|maladie)|titre$_h+de$_h+séjour|'
+      '(?:carte|pièce)$_h+(?:nationale$_h+)?d[\'’]$_h*identité)'
+      '|passeport|permis$_h+de$_h+conduire|(?:carte|pièce)$_h+d[\'’]identité'
+      '|passport(?:$_joint(?:number|num\\.?|no\\.?|#))?'
+      '|(?:driver|driving)(?:[\'’]?s)?$_joint?licen[cs]e'
+      '(?:$_joint(?:number|no\\.?|#))?'
+      '|(?:social$_joint?(?:security|insurance)|national$_joint?insurance)'
+      '(?:$_joint?(?:number|no\\.?|#))?'
+      '|SSN|NI$_h+number|national$_h+ID(?:$_h+number)?'
+      '|(?:ID|identity)$_h+card$_h+(?:number|no\\.?|#)'
+      ')';
+
+  static const String _joint = '(?:$_h|[_-])*';
+
+  /// La valeur est le groupe 1. Entre le libellé et elle : une nationalité, un
+  /// séparateur (deux points, virgule, tiret, cellule, balise), « est », « n° »
+  /// et une fin de ligne au plus. Des mots quelconques (« du salarié ») ne sont
+  /// admis que devant un deux-points ou un signe égal.
+  static final RegExp _pieceEtrangere = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])$_libellePiece(?![A-Za-zÀ-ÿ])'
+    '(?:$_h+(?:étrang(?:er|ère)|britannique|américaine?|belge|suisse|'
+    'allemande?|italien(?:ne)?|espagnole?|canadien(?:ne)?|marocaine?|'
+    'algérien(?:ne)?|tunisien(?:ne)?)(?![A-Za-zÀ-ÿ]))?'
+    '(?:(?:$_h+[A-Za-zÀ-ÿ’\'()]{1,14}){1,3}(?=$_h*[:=]))?'
+    '(?:$_h+(?:est|is)(?![A-Za-zÀ-ÿ]))?'
+    '["\']?$_h*(?:(?:[:=>#,\\u001F]|[–—-](?=$_h))$_h*)?'
+    '(?:\\r?\\n$_h*)?(?:["\'«“]$_h*)?'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    '('
+    // Assurance nationale britannique, lettre finale comprise.
+    '[A-Za-z]{2}(?:(?:$_h|-)?[0-9]{2}){3}(?:$_h|-)?[A-Za-z](?![A-Za-zÀ-ÿ0-9])'
+    // Autres : des lettres de tête, puis des groupes qui portent des chiffres.
+    '|(?:[A-Za-z]{1,3}$_h)?[A-Za-z0-9]{0,20}[0-9][A-Za-z0-9]{0,20}'
+    '(?:(?:[.\\-/]|$_h(?!$_pasUnGroupe|$_quantite))'
+    '(?=[A-Za-z]{0,2}[0-9])[A-Za-z0-9]{1,20}){0,8}'
+    ')',
+    caseSensitive: false,
+  );
+
+  /// « 123456789 42 ans » : un nombre suivi d'une durée n'est pas un groupe.
+  static const String _quantite =
+      r'[0-9]{1,3}[ \u00A0\u202F]?(?:ans?|jours?|mois|semaines?|points?)'
+      '(?![A-Za-zÀ-ÿ])';
+
+  /// « passport 2024 2025 » : des années seules ne sont pas un numéro.
+  static final RegExp _desAnnees = RegExp(
+    r'^(?:19|20)[0-9]{2}(?:[ \u00A0\u202F.\-/](?:19|20)[0-9]{2})*$',
+  );
+
+  /// Lettres minuscules de tête ou de queue prises pour un code : « de 12345 »,
+  /// « … 04 51 a ».
+  static final RegExp _motEnTete =
+      RegExp(r'^(?![A-Z]{1,3}[ \u00A0\u202F])[A-Za-z]{1,3}[ \u00A0\u202F]');
+
+  static List<DetectedEntity> _pieces(String text) {
+    final trouves = <DetectedEntity>[];
+    for (final match in _pieceEtrangere.allMatches(text)) {
+      final brut = match.group(1)!;
+      final valeur = brut.replaceFirst(_motEnTete, '');
+      final debut = match.end - brut.length + (brut.length - valeur.length);
+      final longueur = _alnum.allMatches(valeur).length;
+      if (longueur < 6 ||
+          longueur > 24 ||
+          !_ressembleAUnIdentifiant(valeur) ||
+          _formeDeDate.hasMatch(valeur) ||
+          _desAnnees.hasMatch(valeur) ||
+          _estUnMontant(text, debut, valeur)) {
+        continue;
+      }
+      trouves.add(DetectedEntity(
+        type: EntityType.pieceIdentite,
+        start: debut,
+        end: match.end,
+        value: valeur,
+        // Sous 0,3 : à étendue égale, un NIR (même à clé fausse), un
+        // téléphone ou un motif plus précis garde son type.
+        confidence: 0.25,
+      ));
+    }
+    return trouves;
+  }
+
   static bool _ressembleAUnIdentifiant(String valeur) {
     final chiffres = RegExp('[0-9]').allMatches(valeur).length;
     final lettres = RegExp('[A-Za-z]').allMatches(valeur).length;
@@ -687,6 +776,7 @@ final class IdentifiantDetector implements EntityDetector {
         confidence: 0.7,
       ));
     }
+    trouves.addAll(_pieces(text));
     trouves.addAll(_reseauSansLibelle(text));
     // Une plaque ou une adresse IP étiquetée est trouvée par les deux motifs :
     // on garde un seul intervalle par position.

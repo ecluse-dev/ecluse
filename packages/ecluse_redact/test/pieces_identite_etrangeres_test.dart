@@ -10,7 +10,8 @@ import 'package:test/test.dart';
 /// qui portent le libellé sans numéro) restent lisibles à 95 % au moins.
 const _lettres = 'ABCDEFGHJKLMNPRSTUVWXYZ';
 
-String _c(Random r, int n) => [for (var i = 0; i < n; i++) r.nextInt(10)].join();
+String _c(Random r, int n) =>
+    [for (var i = 0; i < n; i++) r.nextInt(10)].join();
 String _l(Random r, int n) =>
     [for (var i = 0; i < n; i++) _lettres[r.nextInt(_lettres.length)]].join();
 
