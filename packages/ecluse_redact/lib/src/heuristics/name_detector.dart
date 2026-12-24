@@ -660,15 +660,20 @@ final class NameDetector implements EntityDetector {
   /// pièce suivante du dossier rendait le nom seul en clair. Un prénom de la
   /// liste écrite garde la prudence de P2-1029 : rien n'est appris derrière sa
   /// seule initiale, sans lettre ni particule étrangère.
-  static String? _patronymeApresInitialeCentrale(List<String> mots) {
+  static String? _patronymeApresInitialeCentrale(List<String> mots,
+      {required bool sousCivilite}) {
     if (mots.length < 3 || !_initialeSeule.hasMatch(mots[1])) return null;
-    if (_looksLikeKnownFirstName(mots.first) &&
+    if (!sousCivilite &&
+        _looksLikeKnownFirstName(mots.first) &&
         !PrenomInseeDetector.porteUnSigneEtranger(mots.join(' '))) {
       return null;
     }
     final dernier = mots.last;
     return peutSuivreInitialeCentrale(dernier) ? dernier : null;
   }
+
+  static final RegExp _initialeCollee =
+      RegExp(r'(?<!\p{L})\p{Lu}\.(?=\p{L})', unicode: true);
 
   static final RegExp _initialeSeule = RegExp(r'^\p{Lu}\.$', unicode: true);
 
@@ -5293,14 +5298,16 @@ final class NameDetector implements EntityDetector {
       words = words.sublist(1);
     }
     final name = words.join(' ');
+    // P2-1040 : avant les autres lectures. Une civilité (0,9) est un indice à
+    // elle seule ; « K.Quorvaux » collé se lit comme « K. Quorvaux ».
+    final centrale = _patronymeApresInitialeCentrale(
+        name.replaceAllMapped(_initialeCollee, (m) => '${m[0]} ').split(' '),
+        sousCivilite: confidence == 0.9);
+    if (centrale != null) return centrale;
     if (confidence == 0.9) return _extractSurname(confidence, name);
     if (confidence == 0.6) {
       final aParticule = _patronymeAParticuleCapitales(words);
       if (aParticule != null) return _cleDEtat(aParticule, value);
-    }
-    if (confidence == 0.6) {
-      final centrale = _patronymeApresInitialeCentrale(words);
-      if (centrale != null) return centrale;
     }
     if (confidence == 0.6 && words.length == 2) {
       final firstIsFirstName = _looksLikeKnownFirstName(words[0]);
