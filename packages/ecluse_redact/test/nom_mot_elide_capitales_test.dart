@@ -51,6 +51,15 @@ void main() {
     expect(fautes, isEmpty, reason: '${fautes.length} / 480');
   });
 
+  test('le participe repris dans la phrase suivante reste lisible', () async {
+    for (final participe in [
+      'ENDORMIE', 'ASSISE', 'SORTIE', 'PLAINTE', 'PARTIE', 'LEVÉE', //
+    ]) {
+      final t = 'NORA S’EST BLESSÉE. ELLE S’EST $participe.';
+      expect(await _masque(t), contains('ELLE S’EST $participe.'));
+    }
+  });
+
   test('un nom derrière le mot élidé reste masqué', () async {
     for (final nom in ['QUORVEL', 'SOLVEIG', 'KERVADEC', 'PORTE', 'ANDRÉ']) {
       final sortie = await _masque('NORA S’EST LEVÉE. ELLE S’EST $nom.');

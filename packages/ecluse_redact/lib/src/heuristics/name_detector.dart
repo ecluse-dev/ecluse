@@ -2008,11 +2008,21 @@ final class NameDetector implements EntityDetector {
 
   static final RegExp _finEnE = RegExp(r'é(?:e?s?)[.,;:!?]*$');
 
+  /// Participes courants qui ne finissent pas en « -é », lus derrière un
+  /// auxiliaire seulement. Liste fermée, sans accent.
+  static const Set<String> _participesApresAuxiliaire = {
+    'assis', 'assise', 'endormi', 'endormie', 'rendormi', 'rendormie', //
+    'mis', 'mise', 'remis', 'remise', 'pris', 'prise', 'parti', 'partie', //
+    'sorti', 'sortie', 'senti', 'sentie', 'plaint', 'plainte', //
+    'perdu', 'perdue', 'rendu', 'rendue', 'revenu', 'revenue', //
+    'descendu', 'descendue', 'mordu', 'mordue', 'fait', 'faite', //
+  };
+
   static bool _ordinaireApresElide(String elide, String mot) {
     final bas = mot.toLowerCase();
     if (_finitParUnAuxiliaire.hasMatch(elide) &&
-        _finEnE.hasMatch(bas) &&
-        !_looksLikeKnownFirstName(mot)) {
+        (_finEnE.hasMatch(bas) && !_looksLikeKnownFirstName(mot) ||
+            _participesApresAuxiliaire.contains(_foldAccents(bas)))) {
       return true;
     }
     return _ordinairesApresElide.contains(_foldAccents(bas)) ||
