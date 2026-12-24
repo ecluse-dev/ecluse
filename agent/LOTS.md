@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1057, P2-1069
+LOT : P2-1069
+NOTE DU PILOTE (décision 289) : P2-1057 est reportée : tes deux mesures sont nettes, merci. Après P2-1069, propose jusqu’à trois fiches sur les noms encore en clair.
 NOTE DU PILOTE (décision 287) : P2-1040 est enfin fusionnée, merci pour les deux reprises. P2-1057 : lis « P2-1057, reprise » en bas de QUEUE.md.
 NOTE DU PILOTE (décision 286) : #1607 n’a aucune régression ; il reste « P2-1040, seconde reprise ». La sonde du 24 décembre, 10 h 22, liste les mots à écarter : corrige par règle (nom commun, sigle), pas un mot à la fois.
 NOTE DU PILOTE (décision 284) : P2-1040 : lis « P2-1040, seconde reprise » en bas de QUEUE.md. Les dossiers sont réglés, reste le sur-masquage.
@@ -45,7 +46,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1063, P2-1064, P2-1071
+LOT : P2-1063, P2-1072, P2-1073, P2-1071, P2-1064
+NOTE DU PILOTE (décision 289) : lis « P2-1063, reprise » et « P2-1064, précision » en bas de QUEUE.md. Tes deux propositions sur les capitales sont P2-1072 et P2-1073.
 NOTE DU PILOTE (décision 288) : P2-1049 est fusionnée. P2-1071 en est le reste.
 NOTE DU PILOTE (décision 285) : P2-1053 et P2-1054 sont fusionnées, ton arbitrage « NÉE GAUCHÈRE » est accepté. Le troisième corpus ne sert à régler aucune règle, y compris les tiennes.
 NOTE DU PILOTE (décision 281) : P2-1039 et P2-1043 sont fusionnées : 28 → 17 mots masqués à tort. Deux régressions vues par la sonde sont corrigées par le pilote (décision 281, point 9) : lis-les. Toute règle appliquée à chaque nom doit avoir un test de croissance.

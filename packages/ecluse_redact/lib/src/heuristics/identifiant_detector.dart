@@ -594,9 +594,9 @@ final class IdentifiantDetector implements EntityDetector {
     '[A-Za-z]{2}(?:(?:$_h|-)?[0-9]{2}){3}(?:$_h|-)?[A-Za-z](?![A-Za-zÀ-ÿ0-9])'
     // Autres : des lettres de tête, puis des groupes qui portent des chiffres.
     '|(?:[A-Za-z]{1,3}$_h)?[A-Za-z0-9]{0,20}[0-9][A-Za-z0-9]{0,20}'
-    // Un blanc ne prolonge pas un numéro déjà complet : ni huit signes d'un
+    // Un blanc ne prolonge pas un numéro déjà complet : ni neuf signes d'un
     // seul tenant, ni une forme à traits d'union ou à points.
-    '(?:(?:[.\\-/]|(?<![A-Za-z0-9]{8})(?<![.\\-/][A-Za-z0-9]{1,7})'
+    '(?:(?:[.\\-/]|(?<![A-Za-z0-9]{9})(?<![.\\-/][A-Za-z0-9]{1,7})'
     '$_h(?!$_pasUnGroupe|$_quantite))'
     '(?=[A-Za-z]{0,2}[0-9])[A-Za-z0-9]{1,20}){0,8}'
     ')',
