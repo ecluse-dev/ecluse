@@ -106,14 +106,13 @@ void main() {
   });
 
   group('limites assumées (LIMITES.md § 8), figées ici', () {
-    test('un nom à particule de la liste ne correspond à rien', () async {
+    test('un nom à particule de la liste est cherché en entier (P2-1063)',
+        () async {
       final d =
           Dossier(patronymesConnus: PatronymesConnus(const ['de La Fontaine']));
       final r =
           await Ecluse.redact('Courrier pour De La Fontaine.', dossier: d);
-      final sans = await Ecluse.redact('Courrier pour De La Fontaine.',
-          dossier: Dossier());
-      expect(r.maskedText, sans.maskedText);
+      expect(r.maskedText, 'Courrier pour [NOM_1].');
     });
 
     test('un mot courant fourni comme nom est masqué (« Petit déjeuner »)',
