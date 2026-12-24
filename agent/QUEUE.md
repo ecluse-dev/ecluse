@@ -1135,7 +1135,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1066 | code | Coût : le détecteur de courriel lit tout le texte à chaque relecture (décision 287) | P2-1062 | à faire |
 | P2-1067 | spec | Coût : les lectures additives sans relire tout le texte (décision 287) | P2-1062 | à faire |
 | P2-1068 | code | Démo : prévenir qu’un long texte prendra du temps (décision 287) | P2-1037 | à faire |
-| P2-1069 | code | « Prénom I. Nom » : la seconde mention dans le même texte reste en clair (« Vu Margit G. Åkesson lundi. Åkesson rappelle. ») (décision 287) | P2-1040 | à faire |
+| P2-1069 | code | « Prénom I. Nom » : la seconde mention dans le même texte reste en clair (« Vu Margit G. Åkesson lundi. Åkesson rappelle. ») (décision 287) | P2-1040 | PR ouverte |
 | P2-1070 | code | Formulaire à deux colonnes : « Nom client;Quorvaux » puis « Ville;Besançon » (décision 288) | P2-1065 | à faire |
 | P2-1071 | code | Code PIN d’une personne nommée : « Code PIN de Mme Quorvaux : 1234 » en clair ; « CVV2 », « PIN code », « security code » (décision 288) | P2-1049 | à faire |
 | P2-1072 | code | Dossier, capitales : « MME X APPELLE. » n’apprend pas X, « X RAPPELLERA. » part en clair dans la pièce suivante (50 / 50) (décision 289) | P2-1063 | à faire |
