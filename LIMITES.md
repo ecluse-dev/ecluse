@@ -62,7 +62,9 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 - **« Prénom I. Nom »** (P2-1040) : masqué quand un indice accompagne l'initiale (prénom connu, lettre ou particule
   étrangère, « vu », « avec », « chez », « appeler »… devant). Sans aucun, le nom reste en clair. Derrière un prénom de la
   liste écrite et sans signe étranger, le patronyme n'est pas repris dans la pièce suivante du dossier. Un de ces indices
-  devant une chose (« Vu Glossaire B. Acronymes ») peut la faire masquer.
+  devant une chose (« Vu Glossaire B. Acronymes ») peut la faire masquer ; quand c'est le seul indice, le premier mot
+  ne doit pas être un mot d'usage. Quand une partie du nom était déjà masquée, il peut sortir en plusieurs jetons
+  accolés (« [NOM_1][NOM_2] »).
 - **Nom derrière un rôle** (P2-1041) : masqué après « Rôle : » en tête de ligne, entre virgules après « Nous » ou « notre
   client », et après un horodatage entre crochets, s'il compte au moins deux mots à majuscule. Un mot seul reste en clair ;
   un organisme de deux mots à majuscule derrière un rôle (« Vendeur : Garage de la Gare ») est masqué à tort.

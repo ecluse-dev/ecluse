@@ -48,6 +48,7 @@ void main() {
     'Voir Salle A. Bâtiment principal.',
     'Zone C. Couloir des consultations.',
     'Vu Annexe B. Protocole.',
+    'Appeler Pharmacie V. Compte rendu à diffuser.',
     'Tome C. Recueil des délibérations.',
   ]) {
     test('reste lisible : $texte', () async {
