@@ -2,6 +2,9 @@ import 'dart:math' show max, min;
 
 import 'package:ecluse_core/ecluse_core.dart';
 
+import 'date_etendue_detector.dart';
+import 'heure_detector.dart';
+
 /// Détecteur heuristique de numéros de téléphone français — **v0 de
 /// démonstration**.
 ///
@@ -237,6 +240,8 @@ final class TelephoneDetector implements EntityDetector {
   /// une parenthèse doit suivre l'indicatif, ou le numéro collé en compte au
   /// moins onze : « 00458213 » est une référence.
   static Iterable<(int, int)> _international(String text) sync* {
+    // Lu une fois, et seulement si un numéro assez long le demande.
+    Set<int>? datesEtHeures;
     for (final tete in _teteInternationale.allMatches(text)) {
       final zeros = tete.group(0)!.startsWith('0');
       var i = tete.end;
@@ -266,8 +271,16 @@ final class TelephoneDetector implements EntityDetector {
         if (premier && nu != null && nu.startsWith('0')) break;
         // Une date qui commence ici n'est pas la suite du numéro.
         final debutGroupe = g.end - chiffres.length;
-        if (total >= 7 && _dateEnTete.hasMatch(_fenetre(text, debutGroupe))) {
-          break;
+        if (total >= 7) {
+          final fenetre = _fenetre(text, debutGroupe);
+          if (_dateEnTete.hasMatch(fenetre)) break;
+          // Détaché par un blanc : « 41 64-52-29 » reste un seul numéro.
+          if (_blancs.matchAsPrefix(text, debutGroupe - 1) != null &&
+              (_dateAPoints.hasMatch(fenetre) ||
+                  (datesEtHeures ??= _debutsDeDateOuHeure(text))
+                      .contains(debutGroupe))) {
+            break;
+          }
         }
         dernier = (fin, total);
         dernierLong = text[g.start] == ' ' ? chiffres.length : 0;
@@ -317,6 +330,20 @@ final class TelephoneDetector implements EntityDetector {
 
   static final RegExp _motDerriere =
       RegExp(r'[ \u00A0\u202F]\p{L}', unicode: true);
+
+  /// « 2026.03.01 » : la date à points en tête, que [DateEtendueDetector] ne
+  /// lit pas et que [_dateEnTete] ne reconnaît pas.
+  static final RegExp _dateAPoints = RegExp(
+      r'^(?:19|20)[0-9]{2}\.(?:0[1-9]|1[0-2])\.(?:0[1-9]|[12][0-9]|3[01])'
+      r'(?![0-9])');
+
+  /// Où commencent les dates et les heures de [text], telles que les lit
+  /// l'option « dates et heures » : elle écarte en entier celle qu'un numéro
+  /// entame, et le reste (« mars 2026 », « h30 ») repartait en clair.
+  static Set<int> _debutsDeDateOuHeure(String text) => {
+        for (final e in const DateEtendueDetector().detect(text)) e.start,
+        for (final e in const HeureDetector().detect(text)) e.start,
+      };
 
   static String _fenetre(String text, int debut) =>
       text.substring(debut, min(text.length, debut + 16));
