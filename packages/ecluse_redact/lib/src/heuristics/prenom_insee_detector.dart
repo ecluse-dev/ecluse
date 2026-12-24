@@ -978,7 +978,8 @@ final class PrenomInseeDetector implements EntityDetector {
   /// Paires « Prénom LE NOM » et « Prénom de NOM » de [text], que le prénom
   /// vienne de la liste écrite à la main ou de l'INSEE (P2-960) : la liaison
   /// (« LE », « de la »…) et le patronyme.
-  Iterable<({String liaison, String nom})> _nomsALiaison(String text) sync* {
+  Iterable<({String liaison, String nom})> _nomsALiaison(String text,
+      [bool Function(int position)? estMasque]) sync* {
     Set<int>? masques;
     for (final paires in [
       _prenomArticleNom(text, _estPrenomConnu),
@@ -997,7 +998,8 @@ final class PrenomInseeDetector implements EntityDetector {
         // Lu sur le texte entier : « LA ROCHE » seul serait un nom,
         // « LA ROCHE SUR YON » ne l'est pas.
         if (!_prenomRetenu(mots.first) &&
-            !(masques ??= _masquesParNom(text)).contains(e.end - 1)) {
+            !(estMasque?.call(e.end - 1) ??
+                (masques ??= _masquesParNom(text)).contains(e.end - 1))) {
           continue;
         }
         yield (
@@ -1029,21 +1031,27 @@ final class PrenomInseeDetector implements EntityDetector {
   /// final, où elles ne complètent que ce qui reste en clair. Rendues par
   /// [detect], elles disputaient un empan voisin à la résolution des
   /// chevauchements.
-  List<DetectedEntity> mentionsALiaison(String text) =>
-      _mentionsDesNomsALiaison(text);
+  ///
+  /// [estMasque] dit si la lecture finale masque déjà cette position comme un
+  /// nom : relancer `NameDetector` ici, hors du sas, levait sur un tableau
+  /// qu'il lit autrement.
+  List<DetectedEntity> mentionsALiaison(
+          String text, bool Function(int position) estMasque) =>
+      _mentionsDesNomsALiaison(text, estMasque);
 
   /// Mentions suivantes, dans le même texte, des noms lus avec leur liaison
   /// (P2-960) : après « Tymea LE MALVAUX », « LE MALVAUX », « MALVAUX » et
   /// « Malvaux » partaient en clair (200 / 200). Le patronyme est repris en
   /// capitales et en casse de titre, avec ou sans sa liaison ; un mot courant
   /// (« LE BUREAU ») ne l'est qu'avec elle. Jamais en minuscules.
-  List<DetectedEntity> _mentionsDesNomsALiaison(String text) {
+  List<DetectedEntity> _mentionsDesNomsALiaison(
+      String text, bool Function(int position) estMasque) {
     // Forme cherchée -> liaisons lues devant elle, et si le mot seul suffit.
     final formes = <String, ({Set<String> liaisons, bool seul})>{};
     // Premier segment de lettres -> formes : un seul parcours du texte, quel
     // que soit le nombre de noms.
     final parSegment = <String, List<String>>{};
-    for (final (:liaison, :nom) in _nomsALiaison(text)) {
+    for (final (:liaison, :nom) in _nomsALiaison(text, estMasque)) {
       final enTitre = nom
           .split('-')
           .map((m) => m.isEmpty ? m : m[0] + m.substring(1).toLowerCase())

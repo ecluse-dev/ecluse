@@ -443,10 +443,16 @@ abstract final class Ecluse {
     // laissaient seul le point d'un empan « . Le Goff », qui était alors
     // écarté.
     final (vue, positions) = _vueDeDetection(text);
+    final noms = {
+      for (final e in entites)
+        if (e.type == EntityType.nom)
+          for (var i = e.start; i < e.end; i++) i,
+    };
     return _avecEtablissementsAjoutes(
         text,
         entites,
-        _lecteurDePaires.mentionsALiaison(vue),
+        _lecteurDePaires.mentionsALiaison(
+            vue, (i) => noms.contains(positions == null ? i : positions[i])),
         (e) => _auTexte(e, text, positions));
   }
 
