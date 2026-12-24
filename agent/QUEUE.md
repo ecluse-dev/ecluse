@@ -1114,7 +1114,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1045 | code | Colonnes « Nom_Abonné », « Prénom_Abonné », « nom_client » d’un tableau : le patronyme part en clair (décision 278) | P2-992 | à faire |
 | P2-1046 | code | Masquage étendu, communes et pays : mots courants pris pour des lieux (« Passer à Table », « AIDE A LA MARCHE ») (décision 280) | P2-1024 | à faire |
 | P2-1047 | code | Capitales : « NORA S’EST BLESSÉE. ELLE S’EST ENDORMIE. » masque encore « S’EST » (décision 280) | P2-1042 | à faire |
-| P2-1048 | code | Dossier : « Kaïs VAN NOM » appris en deux morceaux, la mention suivante part en clair (33 / 200) (décision 280) | P2-960 | à faire |
+| P2-1048 | code | Dossier : « Kaïs VAN NOM » appris en deux morceaux, la mention suivante part en clair (33 / 200) (décision 280) | P2-960 | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
