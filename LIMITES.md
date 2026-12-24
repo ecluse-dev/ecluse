@@ -469,12 +469,17 @@ une coupure au milieu d'un groupe ne l'est pas.
 
 ## 2. Identifiants non couverts
 
-- **Identifiants de client, de salarié ou d'utilisateur** (P2-1013, P2-1050).
-  Masqués derrière leur libellé (« ID de l’employé », « employee_id »,
-  « Employé(e)-ID », « matricule », « login »…). **Restent en clair** : une
-  valeur sans aucun chiffre (sauf derrière « login » ou « nom d’utilisateur »),
-  un libellé d'une autre qualité (« ID patient », « ID résident », « ID du
-  bénéficiaire ») et un libellé suivi d'un verbe (« l’ID client est X12 »).
+- **Identifiants de client, de salarié, d'utilisateur ou de personne
+  accompagnée** (P2-1013, P2-1050, P2-1058). Masqués derrière leur libellé
+  (« ID de l’employé », « employee_id », « ID patient », « resident_id »,
+  « ID du bénéficiaire », « ID du séjour », « matricule », « login »…).
+  **Restent en clair** : une valeur sans aucun chiffre (sauf derrière « login »
+  ou « nom d’utilisateur »), et un libellé d'une autre qualité (« ID du
+  locataire », « ID élève »). Derrière un libellé de soin, une date, une heure
+  ou un rang (« 1er », « 3ème ») n'est pas pris pour un identifiant : un
+  identifiant de la forme « 12-03 » y reste donc en clair. **Masqué à tort** :
+  un autre nombre d'au moins trois caractères écrit juste derrière le libellé
+  (« ID séjour 2026 »).
 - **Cartes bancaires** (P2-1007). Masqué : un numéro de 13 à 19 chiffres,
   collé ou en groupes (espaces, tirets), à préfixe d'un réseau connu et clé de
   Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »

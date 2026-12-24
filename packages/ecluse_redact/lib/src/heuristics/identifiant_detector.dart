@@ -78,7 +78,8 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
-  /// Identifiant de compte (P2-1013) : client, salarié, utilisateur. Le libellé
+  /// Identifiant de compte (P2-1013) : client, salarié, utilisateur, et depuis
+  /// P2-1058 personne soignée ou accompagnée. Le libellé
   /// désigne la valeur, lettres et tirets compris, en prose, en `clé=valeur`,
   /// en JSON ou en XML. Le groupe 1 est le libellé qui admet une valeur sans
   /// chiffre (« login », « nom d'utilisateur »), le 2 un séparateur explicite,
@@ -97,6 +98,9 @@ final class IdentifiantDetector implements EntityDetector {
     // prose, et `<user login="x">` doit rester lu par son attribut.
     '|user(?=["\']?$_h*[:=>\\u001F])'
     ')(?![A-Za-zÀ-ÿ])'
+    // « l’ID client est X12345 » (P2-1058). Ce n'est pas un séparateur
+    // explicite : « login est oublié » ne change pas.
+    '(?:$_h+est(?![A-Za-zÀ-ÿ]))?'
     // Séparateur : `:`, `=`, cellule, fin de balise XML (guillemets de JSON
     // ou d'attribut compris), ou à défaut une espace.
     '(?:(["\']?$_h*[:=>\\u001F]$_h*["\']?)|$_h+)'
@@ -107,8 +111,31 @@ final class IdentifiantDetector implements EntityDetector {
 
   static const String _qualite =
       '(?:client|salarié|salarie|utilisateur|employé|employe|agent|usager|'
-      'collaborateur|collaboratrice|customer|employee|staff|worker|user)'
+      'collaborateur|collaboratrice|customer|employee|staff|worker|user|'
+      '$_qualiteDeSoin)'
       '(?:\\(e\\)|\\(trice\\)|e(?![A-Za-zÀ-ÿ]))?';
+
+  /// Soin et médico-social (P2-1058) : personne soignée ou accompagnée, son
+  /// séjour, son dossier.
+  static const String _qualiteDeSoin = '(?:'
+      'dossier(?:$_h+|_|-)?(?:du$_h+)?patient|patient|r[ée]sident|'
+      'b[ée]n[ée]ficiaire|assur[ée]|adh[ée]rent|s[ée]jour|'
+      'personne(?:$_h+|_|-)?accompagn[ée]e)';
+
+  /// Vrai si le libellé porte un mot de [_qualiteDeSoin].
+  static final RegExp _libelleDeSoin =
+      RegExp(_qualiteDeSoin, caseSensitive: false);
+
+  /// Ce qui suit « ID du séjour » est souvent une date, une heure ou un rang :
+  /// la donnée garde alors son type (ou reste lisible). Écarté derrière les
+  /// seuls libellés de soin, pour ne rien démasquer derrière les autres.
+  static final RegExp _momentOuRang = RegExp(
+    r'^(?:\d{1,2}[/.-]\d{1,2}(?:-\d{1,2}[/.-]\d{1,2})?'
+    r'|\d{4}-\d{2}-\d{2}T\d{2}.*'
+    r'|\d{1,2}[hH](?:\d{2})?(?:-\d{1,2}[hH](?:\d{2})?)?'
+    r'|\d{1,3}(?:er|ère|e|ème|eme))$',
+    caseSensitive: false,
+  );
 
   /// « de l’ », « du », « de la » entre « ID » et la qualité. « ID de
   /// l’article » ou « de transaction » ne désignent personne : rien.
@@ -439,13 +466,17 @@ final class IdentifiantDetector implements EntityDetector {
       final separateur = match.group(2);
       final valeur = match.group(3)!.replaceFirst(RegExp(r'[./_@\\-]+$'), '');
       if (valeur.length < 3 || _formeDeDate.hasMatch(valeur)) continue;
+      final debut = match.end - match.group(3)!.length;
+      if (_momentOuRang.hasMatch(valeur) &&
+          _libelleDeSoin.hasMatch(text.substring(match.start, debut))) {
+        continue;
+      }
       if (!RegExp('[0-9]').hasMatch(valeur) &&
           (match.group(1) == null ||
               separateur == null ||
               _pasUnLogin.contains(valeur.toLowerCase()))) {
         continue;
       }
-      final debut = match.end - match.group(3)!.length;
       trouves.add(DetectedEntity(
         type: EntityType.identifiant,
         start: debut,

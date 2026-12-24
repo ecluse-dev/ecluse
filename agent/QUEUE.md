@@ -1124,7 +1124,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1055 | mesure | Masquage étendu, toutes familles allumées ensemble : ce que perd et gagne un texte de travail (décision 282) | P2-1025, P2-1046 | à faire |
 | P2-1056 | code | IBAN suivi d’un mot : la première lettre du nom est avalée (« … 7890 18 Maillard » → « [IBAN_1]aillard ») (décision 282) | P2-1015 | à faire |
 | P2-1057 | code | Nom d’un seul mot derrière un rôle : « Titulaire : Quorvaux », « Émetteur : Ostrom » (décision 282) | P2-1041 | à faire |
-| P2-1058 | code | « ID patient », « ID résident », « ID du bénéficiaire », « l’ID client est X12345 » en clair (décision 283) | P2-1050 | à faire |
+| P2-1058 | code | « ID patient », « ID résident », « ID du bénéficiaire », « l’ID client est X12345 » en clair (décision 283) | P2-1050 | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
