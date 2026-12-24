@@ -3961,6 +3961,45 @@ positifs 24 / 400 (6,0 %)**, contre 27 / 400 avant. **Le budget de 3 % n'est
 pas tenu** : environ une durée, un code ou un quota sur vingt écrit comme une
 heure est masqué.
 
+### Masquage étendu en option : communes et pays (P2-1024)
+
+**Éteint par défaut** : `etendu: {FamilleEtendue.communes, FamilleEtendue.pays}`,
+jeton `[LIEU_1]`. La démo et `Apercu.propose` ne proposent pas cette option. Le
+score de ré-identification ne compte pas ces masquages.
+
+| Famille | Témoin écrit à l'aveugle | Rappel | Faux positifs (critère) |
+| --- | --- | --- | --- |
+| communes, derrière une préposition | `generate_corpus_temoins_communes_pays.py` | 85 / 97 (87,6 %) | 7 / 300 (2,3 %, ≤ 3 %) |
+| communes, derrière un code postal | même corpus | 56 / 56 | (compris ci-dessus) |
+| communes, sans préposition | même corpus | **3 / 80 (3,8 %)** | (compris ci-dessus) |
+| pays | même corpus | 126 / 129 (97,7 %) | **5 / 210 (2,4 %) à l'aveugle, ≤ 2 % non tenu** ; 4 / 210 (1,9 %) après l'ajout de « square » aux noms de voie, mesure qui n'est plus aveugle |
+
+Chemin : `Ecluse.redact`, sans dossier, une famille à la fois, par
+`dart run bench/mesure_masquage_etendu.dart <corpus.jsonl> --familles=…`. Le
+témoin est synthétique et écrit par un agent qui n'avait pas lu les détecteurs :
+il ne dit rien du taux sur des écrits réels.
+
+**Restent lisibles** :
+
+- une commune sans préposition de la liste ni code postal : en tête, en liste,
+  après « secteur », « antenne », « habite », « entre … et » ;
+- après « au, aux, du, des » (« au Valdahon », « des Rousses ») ;
+- un nom d'un seul mot suivi d'un mot à majuscule (« à Dole Centre ») ;
+- en capitales, après « DE, D', SUR, A, DEPUIS » (« DE MORTEAU ») : seuls « À,
+  VERS, PRÈS DE, MAIRIE DE, COMMUNE DE » et un code postal y sont lus ;
+- la France, les régions, les départements, les villes étrangères, les
+  adjectifs de nationalité ;
+- « Maurice », « Dominique », « Salomon », « Grenade », « Kenya », « Israël »
+  sans le mot qui en fait un pays.
+
+**Masqués à tort** : une commune homonyme d'un mot derrière une préposition
+(« à Table », « à Change ») ; un prénom ou une expression homonyme d'un pays
+(« Géorgie », « Malte », « cochon d'Inde », « le Pérou »).
+
+La liste des pays vient de la « Dénomination des pays et des habitants » (2019)
+du ministère de l'Europe et des Affaires étrangères, recopiée par un outil de
+lecture de page : elle n'a pas été relue contre le PDF par un humain.
+
 ## 7. Estimation de ré-identification (`ecluse_reid`, `ecluse_reference`)
 
 **Faux quasi-identifiants (P2-136).** Une durée (« signé pour 9 ans »,
