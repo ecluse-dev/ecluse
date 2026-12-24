@@ -1056,7 +1056,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-986 | doc | Installer Écluse aujourd’hui : mode d’emploi par `git:` et exemple de README qui compile (décision 265) | P2-980 | fusionnée |
 | P2-987 | mesure | Mentions de licence à livrer par paquet : inventaire des sources de `ecluse_reference` et `ecluse_redact` (décision 265) | P2-986 | fusionnée |
 | P2-988 | mesure | Noms laissés en clair dans des textes de travail (33 mots sur 467) : lesquels, et par quelle règle les fermer (décision 266) | P2-981 | fusionnée |
-| P2-989 | code | Texte en capitales : la civilité avale les mots qui suivent le nom (« MME X REFUSE L’AIDE ») : 22 mots sur 63 masqués à tort (décision 266) | P2-976 | à faire |
+| P2-989 | code | Texte en capitales : la civilité avale les mots qui suivent le nom (« MME X REFUSE L’AIDE ») : 22 mots sur 63 masqués à tort (décision 266) | P2-976 | fusionnée |
 | P2-990 | code | Mot voisin pris avec un prénom : « CONGÉS DE NOËL », « Toilette⇥Germaine », « Selon Didier » : 33 mots sur 63 masqués à tort (décision 266) | — | fusionnée |
 | P2-991 | code | Téléphone derrière deux nombres quelconques (« Chambre 03 72 06 39 98 41 27 ») : derniers chiffres en clair, 200 / 200 (décision 267) | P2-977 | fusionnée |
 | P2-992 | code | « À LA DEMANDE DE LORET ÉPOUSE MARC » : la préposition « DE » masquée avec le nom (décision 267) | P2-960 | à faire |
@@ -1093,17 +1093,19 @@ tâches copiées ici sont prises par l'agent.
 | P2-1024 | code | Masquage étendu en option, 2 : communes et pays (décision 273) | P2-1023 | à faire |
 | P2-1025 | code | Masquage étendu en option, 3 : organisations (décision 273) | P2-1023 | à faire |
 | P2-1026 | mesure | « J. Nom » en liste : règle gardée par un en-tête de personnes, ou par le lexique de mots courants (décision 273) | P2-1010 | à faire |
-| P2-1027 | code | Prénom inconnu suivi d’une initiale, ou nom derrière « représenté(e) par » (« Je soussigné, Charlie T. Ward ») (décision 273) | P2-999 | à faire |
+| P2-1027 | code | Prénom inconnu suivi d’une initiale, ou nom derrière « représenté(e) par » (« Je soussigné, Charlie T. Ward ») (décision 273) | P2-999 | fusionnée |
 | P2-1028 | code | Capitales : « À. » suivi d’un mot fait prendre ce mot pour un nom, repris dans tout le texte (décision 273) | P2-998 | à faire |
 | P2-1029 | code | Mot ordinaire pris pour un patronyme derrière une initiale (« Claire L. Tél : … », planning, soins, fonction) (sonde sur #1553) (décision 273) | P2-999 | fusionnée |
 | P2-1030 | code | Nombres pris pour une adresse IP ou des coordonnées : versions annoncées, taux, dosages, `a1::b2` (sonde sur #1561) (décision 274) | P2-1012 | à faire |
 | P2-1031 | code | Complément d’adresse sur sa propre ligne : « 7 impasse des Charmilles⏎Bâtiment C⏎70160 Port-sur-Saône » (décision 274) | P2-1004 | à faire |
 | P2-1032 | code | Donnée personnelle derrière « jeton », « token » ou « secret » : typée `secret`, elle n’est plus restaurée (sonde sur #1567) (décision 275) | P2-1014 | PR ouverte |
-| P2-1033 | code | Colonne « Matricule », « ID client », « customer_id » d’un tableau : 200 / 200 en clair (décision 275) | P2-1013 | à faire |
+| P2-1033 | code | Colonne « Matricule », « ID client », « customer_id » d’un tableau : 200 / 200 en clair (décision 275) | P2-1013 | fusionnée |
 | P2-1034 | code | Courriel accentué, restes de #1557 : nom appris par le dossier oublié, deux adresses collées (décision 275) | P2-1002 | à faire |
-| P2-1035 | code | Nom à « Œ », reste de #1530 : adresse dont la voie porte « œ » démasquée en partie (décision 275) | P2-973 | à faire |
+| P2-1035 | code | Nom à « Œ », reste de #1530 : adresse dont la voie porte « œ » démasquée en partie (décision 275) | P2-973 | fusionnée |
 | P2-1036 | code | Masquage étendu : temps quadratique sur les listes de nombres, formes collées, légendes du rapport DPO (sonde sur #1572) (décision 276) | P2-1023 | à faire |
 | P2-1037 | code | Démo : une case par famille du masquage étendu, éteintes par défaut (décision 276) | P2-1036 | à faire |
+| P2-1038 | mesure | Les 28 mots encore masqués à tort, et les mots de noms encore en clair : par quelle règle, et quoi faire (décision 277) | P2-989 | à faire |
+| P2-1039 | code | Capitales : « MME X DEMANDE LE KINÉ », « DR SOLANGE PERD LE FIL » : verbe encore pris avec le nom (décision 277) | P2-1038 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6550,3 +6552,15 @@ Agent F. Fichiers prévus : `packages/ecluse_redact/lib/src/apercu.dart`, `packa
 ### P2-1031, reprise (décision 276)
 
 Agent C. `adresse_complement_test.dart`, « complément sur sa propre ligne : hors périmètre, inchangé », entre dans les « Fichiers prévus » : ce test change de sens avec la fiche. Reprendre le commit 56f7d8e1, puis tous les contrôles de la fiche.
+
+### P2-1038 (décision 277)
+
+Agent B. Rapport dans `agent/specs/P2-1038.md`, rien n’est corrigé. Reprendre `bench/generate_corpus_travail.py --cas` et `bench/generate_corpus_documents.py --mesure --cas` : une ligne par mot masqué à tort et par nom en clair, la règle en cause, le coût d’une correction. **Fini quand** : au plus cinq fiches proposées, triées par gain, et la part que l’on doit accepter, dite pourquoi. Un second corpus de phrases de travail, écrit à l’aveugle, redonne les deux nombres : les 655 phrases ont servi à régler P2-989 et P2-990.
+
+### P2-1039 (décision 277)
+
+Agent B. Fichiers prévus : `name_detector.dart` et `nom_suite_de_civilite_test.dart`. Restes de P2-989, relevés par le pilote. Verbes de soin courants devant un déterminant, sans toucher aux verbes qui sont aussi des patronymes fréquents. **Fini quand** : 200 phrases en capitales écrites à l’aveugle, verbe masqué à tort 20 % au plus ; 0 lettre de nom démasquée sur 200 noms de deux ou trois mots. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1005, seconde reprise (décision 277)
+
+Agent C, sur la branche de #1575, `main` intégrée. La sonde montre qu'avec l'option « dates et heures » (P2-1023), un numéro étranger avale le début de la date ou de l'heure qui le suit : « … 12 mars 2026 » → « mars 2026 » en clair, « 2026-03-12 » → « -03-12 », « 14h30 » → « h30 ». Un numéro étranger ne prend pas un nombre qui ouvre une date ou une heure. **Fini quand** : les cas de la sonde à 0, option éteinte et allumée ; les références et les montants de la sonde à 10 % au plus, ou dits ; le reste de la fiche tenu.
