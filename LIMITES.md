@@ -2983,6 +2983,17 @@ octets ≤ 255. Tests d'abord (22 rouges) ; 14 contre-exemples intacts ; banc in
 sans « n° ». **À arbitrer par le mainteneur** : le choix d'un type dédié (plutôt que des types par catégorie) et le
 libellé du jeton ; retour arrière : retirer `IdentifiantDetector` de `Ecluse.defaultDetectors`.
 
+**Numéro séparé de son libellé (P2-1078, décision 290).** « Le numéro de passeport associé à cette demande est le
+X12345678 », « numéro de sécurité sociale (123-45-6789) » : la valeur est masquée quand huit mots au plus la séparent
+d'un libellé de pièce d'identité, de compte, de routage, de client ou de salarié, et que ces mots finissent par « est »,
+« est le », « est la », « : » ou une parenthèse ouvrante (« est le » compte dans les huit mots). La valeur garde la forme
+que chaque règle exige déjà ; une date, un montant ou un téléphone gardent leur type. « sécurité sociale » seule est lue
+de cette façon, avec neuf chiffres au moins. **Restent en clair** : plus de huit mots ; un point, un point-virgule, une
+fin de ligne ou une parenthèse fermée dans l'intervalle (« M. », « Dr. » et « Pr. » admis) ; un autre verbe (« porte la
+référence 4458123 », « vaut ») ; après « compte bancaire » ou « account » sans « numéro », une phrase qui parle d'un
+solde, d'un montant, d'un total, d'une somme ou d'un prix. **Masqué à tort** : un autre nombre de la forme attendue
+placé là (« Le numéro de client est perdu, la commande est le 4458123 »).
+
 **Adresses IP sans libellé, IPv6, coordonnées GPS (P2-1012, décision 271 ; resserré par P2-1030, décision 274).** Ceci
 remplace, pour l'IP, l'exigence de l'étiquette écrite ci-dessus. Sont masquées (type `reseau`, sans étiquette) : une
 IPv4 à quatre octets valides ; une IPv6 complète, ou abrégée (« :: ») avec au moins trois groupes écrits (deux si
@@ -4471,9 +4482,12 @@ l'application déclenche en la fournissant :
   seul écrit en minuscules (texte tout en minuscules) n'est donc pas rattrapé par
   la liste seule.
 - **Comparaison mot à mot, sur les formes écrites dans la liste.** Un nom à
-  particule (« de La Fontaine ») ou à plusieurs mots ne correspond à rien (la
-  liste l'accepte, jusqu'à quatre mots) ; un pluriel, une faute ou une variante
-  d'accent ne sont pas rattrapés.
+  particule ou à élision (« de La Fontaine », « L'Hermite ») est cherché en
+  entier (P2-1063, décision 289), si le mot derrière la particule commence par
+  une majuscule dans le texte et n'est pas un mot courant ; il reste alors aussi
+  masqué dans un lieu homonyme (« Rue de La Fontaine »). Tout autre nom à
+  plusieurs mots ne correspond à rien (la liste l'accepte, jusqu'à quatre
+  mots) ; un pluriel, une faute ou une variante d'accent ne sont pas rattrapés.
 - **Deux noms de la liste côte à côte** (« Verdier Lenoir a confirmé ») donnent
   **un seul** jeton (une seule entité) ; une re-mention par un seul des deux noms
   reçoit une variante (`[NOM_1.2]`) et se restaure telle qu'écrite (P2-400).

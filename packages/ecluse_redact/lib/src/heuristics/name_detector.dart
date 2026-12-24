@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' show max;
 import 'dart:typed_data';
 
 import 'package:ecluse_core/ecluse_core.dart';
@@ -870,6 +871,166 @@ final class NameDetector implements EntityDetector {
     '([A-ZÀ-ÖØ-ÞŒ]{2,}(?:-[A-ZÀ-ÖØ-ÞŒ]{2,}){0,3}))'
     '(?![\\wÀ-ÿŒœ\'’-])',
   );
+
+  /// Derrière « M’ » et « N’ », une consonne : « N’DIAYE », « M’BAREK ». Devant
+  /// une voyelle ou un h, c'est un pronom (« SA FILLE M’APPELLE »).
+  static const String _consonne = '[BCDFGJKLMNPQRSTVWXZ]';
+
+  /// P2-1063 : les tournures de [_secondNomCapitales], devant un nom en « M’ »
+  /// ou « N’ » qu'elle ne lit pas. Motif à part : ses entités ne sont posées
+  /// qu'après toute la lecture (voir [_ajouteNomsComposes]).
+  static final RegExp _secondNomEnMN = RegExp(
+    r'(?<![\wÀ-ÿ])(?:(NÉE?|NEE|[ÉE]POUSE|[ÉE]P\.|VEUVE)|'
+    '(?:SON|SA)$_h+(?:FILS|FILLE|S(?:Œ|OE)UR|FR[ÈE]RE|MARI|FEMME))'
+    '(?![\\wÀ-ÿ\'’-])($_h*:)?$_h+'
+    "([MN]['’](?=$_consonne)"
+    '([A-ZÀ-ÖØ-ÞŒ]{2,}(?:-[A-ZÀ-ÖØ-ÞŒ]{2,}){0,3}))'
+    '(?![\\wÀ-ÿŒœ\'’-])',
+  );
+
+  /// P2-1063 : nom en capitales qui commence par une élision ou une particule.
+  /// Sa seconde mention se cherche en entier : le patronyme seul ne le
+  /// retrouve pas (« L’HERMITE », « VAN DER X »).
+  static final RegExp _nomComposeCapitales = RegExp(
+    '(?:(?:(?:DE$_h+LA|VAN$_h+DER|LE|LA|DE|DU|DES|VAN|VON|DEL|DI|DA|EL|BEN)$_h+'
+    "|[DL]['’]|[MN]['’](?=$_consonne))"
+    '([A-ZÀ-ÖØ-ÞŒ]{2,}(?:-[A-ZÀ-ÖØ-ÞŒ]{2,}){0,3}))'
+    '(?![\\wÀ-ÿŒœ\'’-])',
+  );
+
+  /// Le nom composé en tête de [value] (civilité ou titre écarté), ou `null` :
+  /// un mot courant derrière la particule (« DE LA DIRECTION ») n'en fait pas
+  /// un nom.
+  static String? _nomComposeEnTete(String value) {
+    var nom = value.trim();
+    final blanc = nom.indexOf(RegExp(r'\s'));
+    if (blanc > 0) {
+      final premier = nom.substring(0, blanc);
+      if (estCiviliteDeGenre(premier) ||
+          _titresProfessionnels.contains(premier)) {
+        nom = nom.substring(blanc).trimLeft();
+      }
+    }
+    final lu = _nomComposeCapitales.matchAsPrefix(nom.toUpperCase());
+    if (lu == null || !_estSecondNomEnCapitales(lu.group(1)!)) return null;
+    return nom.substring(0, lu.end);
+  }
+
+  /// Toutes les positions où commence un nom composé, chevauchements compris :
+  /// un seul parcours du texte, quel que soit le nombre de noms connus.
+  static final RegExp _mentionComposee = RegExp(
+    '(?<![\\wÀ-ÿŒœ\'’-])(?=(${_nomComposeCapitales.pattern}))',
+    caseSensitive: false,
+  );
+
+  /// Forme de comparaison d'un nom composé : casse, apostrophe et blancs égaux.
+  static String _cleCompose(String nom) =>
+      nom.toLowerCase().replaceAll('’', "'").replaceAll(RegExp(r'\s+'), ' ');
+
+  /// Marque d'une clé d'état qui ne sert qu'à [_ajouteNomsComposes] : elle
+  /// n'égale aucun mot, les lectures ordinaires l'ignorent.
+  static const String _marqueCompose = '\u0002';
+
+  /// P2-1063 : les noms composés et leurs autres mentions, ajoutés APRÈS toute
+  /// la lecture. Aucune entité de [base] n'est retirée, élargie ni fusionnée :
+  /// un dossier en apprend les mêmes noms. Seuls les caractères restés en clair
+  /// d'une mention sont ajoutés, à confiance 0,5 (elle n'établit rien).
+  List<DetectedEntity> _ajouteNomsComposes(
+    String text,
+    List<DetectedEntity> base,
+  ) {
+    final results = [...base];
+    final connus = <String>{
+      for (final nom in knownSurnames)
+        if (_nomComposeEnTete(
+                nom.startsWith(_marqueCompose) ? nom.substring(1) : nom)
+            case final compose?)
+          _cleCompose(compose),
+      for (final e in base)
+        if (e.type == EntityType.nom)
+          if (_nomComposeEnTete(e.value) case final compose?)
+            // En prose, « de la Plaine » n'est pas un nom en capitales.
+            if (compose[0] == compose[0].toUpperCase()) _cleCompose(compose),
+    };
+    Set<int>? apresUnNom;
+    for (final m in _secondNomEnMN.allMatches(text)) {
+      final name = m.group(3)!;
+      final start = m.end - name.length;
+      if (!_estSecondNomEnCapitales(m.group(4)!) ||
+          base.any((e) => e.start < m.end && e.end > start)) {
+        continue;
+      }
+      if (m.group(1) == null) {
+        if (!_suiteDeNom(text, m.end)) continue;
+      } else if (m.group(2) == null &&
+          !(apresUnNom ??= _positionsApresUnNom(text, base))
+              .contains(m.start)) {
+        continue;
+      }
+      results.add(DetectedEntity(
+        type: EntityType.nom,
+        start: start,
+        end: m.end,
+        value: name,
+        confidence: 0.7,
+      ));
+      connus.add(_cleCompose(name));
+    }
+    if (connus.isEmpty) return base;
+    results.sort((a, b) => a.start - b.start);
+    final ajouts = <DetectedEntity>[];
+    var i = 0;
+    // Fin de la couverture des entités qui commencent avant la position lue.
+    var couvert = 0;
+    for (final m in _mentionComposee.allMatches(text)) {
+      final mention = m.group(1)!;
+      final mot = m.group(2)!;
+      if (mot[0] != mot[0].toUpperCase() ||
+          !connus.contains(_cleCompose(mention))) {
+        continue;
+      }
+      final fin = m.start + mention.length;
+      var debut = m.start;
+      while (i < results.length && results[i].start <= debut) {
+        couvert = max(couvert, results[i++].end);
+      }
+      debut = max(debut, couvert);
+      var j = i;
+      while (debut < fin) {
+        final suivante =
+            j < results.length && results[j].start < fin ? results[j] : null;
+        final finTrou = suivante?.start ?? fin;
+        if (finTrou > debut) {
+          final trou = text.substring(debut, finTrou);
+          final valeur = trou.trim();
+          if (valeur.isNotEmpty) {
+            final d = debut + trou.indexOf(valeur);
+            ajouts.add(DetectedEntity(
+              type: EntityType.nom,
+              start: d,
+              end: d + valeur.length,
+              value: valeur,
+              confidence: 0.5,
+            ));
+          }
+        }
+        if (suivante == null) break;
+        debut = max(debut, suivante.end);
+        j++;
+      }
+      couvert = max(couvert, fin);
+    }
+    if (ajouts.isEmpty) return [...results];
+    // Une mention qui touche une adresse électronique n'est pas ajoutée : la
+    // résolution des chevauchements l'écarterait avec ce qu'elle recouvre, et
+    // « VAN » repartirait en clair devant « DER X@… » (sonde de #1639).
+    final courriels = const EmailDetector().detect(text);
+    return [
+      ...results,
+      for (final a in ajouts)
+        if (!courriels.any((c) => c.start < a.end && c.end > a.start)) a,
+    ]..sort((a, b) => a.start - b.start);
+  }
 
   /// Terminaisons d'adjectifs, de participes et de noms communs : « SON FILS
   /// HOSPITALISÉ », « SA FILLE PRÉSENTE ». Coût : un patronyme de cette forme
@@ -2135,8 +2296,10 @@ final class NameDetector implements EntityDetector {
   /// filtres et pourrait démasquer. La relecture ne fait qu'ajouter des noms là
   /// où la première lecture ne lit rien.
   @override
-  List<DetectedEntity> detect(String text) =>
-      _retireMotsElides(text, _rogneSuiteDeCivilite(text, _detectAvecOe(text)));
+  List<DetectedEntity> detect(String text) => _ajouteNomsComposes(
+      text,
+      _retireMotsElides(
+          text, _rogneSuiteDeCivilite(text, _detectAvecOe(text))));
 
   /// Mots qui, derrière un mot élidé repris avec eux, ne nomment personne.
   static const Set<String> _ordinairesApresElide = {
@@ -6435,7 +6598,23 @@ final class NameDetector implements EntityDetector {
       words = words.sublist(1);
     }
     final name = words.join(' ');
-    if (confidence == 0.9) return _extractSurname(confidence, name);
+    // P2-1063 : « MME VAN DER X », et « SA FEMME L’X » (second nom, 0,7),
+    // établissent le nom composé entier quand rien d'autre n'en sort. Clé
+    // marquée : voir [_marqueCompose].
+    final compose =
+        confidence == 0.9 || confidence == 0.7 ? _nomComposeEnTete(name) : null;
+    final entier = compose == name && name == name.toUpperCase()
+        ? '$_marqueCompose$name'
+        : null;
+    if (confidence == 0.7) return entier;
+    if (confidence == 0.9) {
+      return _extractSurname(confidence, name) ??
+          // Sans repli sur la liaison que le dossier apprend déjà de ce nom.
+          (PrenomInseeDetector.patronymeALiaison(name) == null &&
+                  patronymeCentral(value, confidence) == null
+              ? entier
+              : null);
+    }
     if (confidence == 0.6) {
       final aParticule = _patronymeAParticuleCapitales(words);
       if (aParticule != null) return _cleDEtat(aParticule, value);
