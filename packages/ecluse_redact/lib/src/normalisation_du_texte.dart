@@ -54,7 +54,8 @@ int _versAscii(int c) {
 /// retirés. Renvoie aussi, si des caractères ont été retirés, la position
 /// d'origine de chaque caractère conservé. Sans caractère concerné, le texte
 /// d'origine lui-même (`identical`) : la détection est alors celle d'avant.
-(String, List<int>?) _vueDeDetection(String text) {
+(String, List<int>?) _vueDeDetection(String text,
+    {List<DetectedEntity> secrets = const []}) {
   var vue = text;
   if (_espacesUnicode.hasMatch(vue)) {
     vue = vue.replaceAll(_espacesUnicode, ' ');
@@ -124,10 +125,19 @@ int _versAscii(int c) {
       retires.add(i);
     }
   }
-  // Marques de gras, d'italique et de code (P2-51) : retirées de la vue.
+  // Marques de gras, d'italique et de code (P2-51) : retirées de la vue, sauf
+  // le « _ » qui appartient à un secret lu sur le texte (P2-1089) : la clé
+  // amputée n'avait plus sa longueur et partait en clair. Une valeur à la fois
+  // ouverte et fermée par « _ » reste une mise en italique.
+  final gardes = <int>{
+    for (final s in secrets)
+      if (!(s.value.startsWith('_') && s.value.endsWith('_')))
+        for (var i = s.start; i < s.end; i++)
+          if (vue.codeUnitAt(i) == 0x5F) i,
+  };
   for (final m in decorations) {
     for (var i = m.start; i < m.end; i++) {
-      retires.add(i);
+      if (!gardes.contains(i)) retires.add(i);
     }
   }
   // Balises de tableau et de bloc HTML (P2-63) : retirées, un séparateur subsiste.

@@ -1237,7 +1237,13 @@ abstract final class Ecluse {
     // Dans un dossier, les patronymes établis par les documents précédents
     // amorcent la détection de noms (P2-14) ; des détecteurs fournis par
     // l'appelant ne sont jamais modifiés.
-    final (vue, positions) = _vueDeDetection(text);
+    // P2-1089 : la vue ne doit pas amputer un secret de ses « _ ». Lu seulement
+    // s'il y en a, et si le détecteur de secrets fait partie de la lecture.
+    final secrets = text.contains('_') &&
+            (detectors == null || detectors.any((d) => d is SecretDetector))
+        ? await const SecretDetector().detect(NormalizedText.identity(text))
+        : const <DetectedEntity>[];
+    final (vue, positions) = _vueDeDetection(text, secrets: secrets);
     // P2-985 : les noms lus derrière un métier n'amorcent pas ces détecteurs
     // (voir `_marqueMetier`).
     final patronymes = {
