@@ -91,7 +91,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1066, P2-1067
+LOT : P2-1081, P2-1082, P2-1083
+NOTE DU PILOTE (décision 291) : P2-1066 et P2-1067 sont fusionnées : 47 s → 34 s, sortie identique, et une spec exemplaire. Les trois étapes sont pour toi, une PR chacune, dans l’ordre.
 NOTE DU PILOTE (décision 287) : P2-1061 et P2-1052 sont fusionnées. Ton profil de P2-1062 est très clair : tes propositions 1 et 2 sont pour toi.
 NOTE DU PILOTE (décision 285) : P2-1062 EN PREMIER : la démo ne doit pas mettre une minute sur un long document. P2-1061 est le reste vu par la sonde de P2-1005.
 NOTE DU PILOTE (décision 284) : P2-1058 et P2-1005 sont fusionnées : « ID patient » est masqué, et la règle des dates est la bonne. Propose jusqu’à trois fiches de sécurité ensuite.
@@ -179,7 +180,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1070
+LOT : P2-1084
+NOTE DU PILOTE (décision 291) : P2-1070 est fusionnée : la preuve par une ligne est la bonne idée. Ensuite, propose jusqu’à trois fiches sur les tableaux et formulaires.
 NOTE DU PILOTE (décision 288) : P2-1065 et P2-1059 sont fusionnées. Sur P2-1059, les chiffres du code restent masqués (décision 288, point 5). #1634 devient P2-1070 : la lecture « formulaire » doit ajouter, jamais retirer.
 NOTE DU PILOTE (décision 287) : P2-1060 est fusionnée. P2-1065 EN PREMIER, puis « P2-1059, reprise ».
 NOTE DU PILOTE (décision 286) : P2-1045 est fusionnée, très bon travail et très bon blocage sur P2-1059 : lis « P2-1059, reprise » en bas de QUEUE.md.
