@@ -133,8 +133,7 @@ abstract final class Ecluse {
     FinessDetector(),
     AdeliDetector(),
     LegacyDetectorAdapter(NameDetector(), DetectorTier.reference, name: 'nom'),
-    LegacyDetectorAdapter(
-        _SansMotsGrammaticaux(NomMinusculesDetector()), DetectorTier.reference,
+    LegacyDetectorAdapter(NomMinusculesDetector(), DetectorTier.reference,
         name: 'nom_minuscules'),
     LegacyDetectorAdapter(InitialeLibelleDetector(), DetectorTier.reference,
         name: 'nom_initiale'),
@@ -1026,8 +1025,7 @@ abstract final class Ecluse {
           for (final p in _appris(etat.patronymes))
             if (p.startsWith(_marqueMetier)) p.substring(1),
           for (final lu in MetierPatronymeDetector.lecturesApprenables(vue))
-            for (final nom in MetierPatronymeDetector.nomsDe(lu))
-              if (!NameDetector.jamaisAppris(nom)) nom,
+            ...MetierPatronymeDetector.nomsDe(lu),
         }),
         (e) => _auTexte(e, text, positions));
     // P2-1001 : un nom derrière un libellé de champ (« Bénéficiaire : X »,
@@ -1739,26 +1737,16 @@ abstract final class Ecluse {
       for (final e in resolved) ...?_nomsSousCourriel[e],
     ];
     final aApprendre = [...resolved, ...sousCourriel];
-    // P2-1095 : les lectures annexes passent par la même garde que
-    // `patronymeEtabli`.
-    void apprend(String cle, String marque) {
-      if (!NameDetector.jamaisAppris(cle)) etat.patronymes.add('$marque$cle');
-    }
-
     for (final entity in aApprendre) {
       if (entity.type != EntityType.nom) continue;
       if (_ajoutsCentraux[entity] ?? false) continue;
       // En capitales, `NameDetector` peut aussi avoir rendu la mention.
       // N7 (P2-737) : le patronyme se lit sur la valeur d'avant l'extension.
       final valeur = valeurPourEtat(entity);
-      var minuscule = sansCasse
-          ? NomMinusculesDetector.patronymeEtabli(valeur, entity.confidence)
-          : null;
-      if (minuscule != null && NameDetector.jamaisAppris(minuscule)) {
-        minuscule = null;
-      }
-      final patronyme =
-          minuscule ?? NameDetector.patronymeEtabli(valeur, entity.confidence);
+      final patronyme = (sansCasse
+              ? NomMinusculesDetector.patronymeEtabli(valeur, entity.confidence)
+              : null) ??
+          NameDetector.patronymeEtabli(valeur, entity.confidence);
       if (patronyme != null) {
         // P2-1044 : « Service Dupré-andré@… » : la lecture sous l'adresse prend
         // « Service » pour le patronyme.
@@ -1777,7 +1765,9 @@ abstract final class Ecluse {
         final lie = PrenomInseeDetector.patronymeALiaison(
                 NameDetector.sansCivilite(valeur)) ??
             NameDetector.patronymeCentral(valeur, entity.confidence);
-        if (lie != null) apprend(lie.toLowerCase(), _marqueLiaison);
+        if (lie != null) {
+          etat.patronymes.add('$_marqueLiaison${lie.toLowerCase()}');
+        }
       }
     }
     // P2-1048 : un nom à particule étrangère est établi pour la pièce suivante,
@@ -1797,7 +1787,7 @@ abstract final class Ecluse {
           positionsLiees);
       if (aApprendre.any((r) =>
           r.type == EntityType.nom && r.start < e.end && e.start < r.end)) {
-        apprend(lu.nom.toLowerCase(), _marqueLiaison);
+        etat.patronymes.add('$_marqueLiaison${lu.nom.toLowerCase()}');
       }
     }
     // P2-985 : un nom lu derrière un métier seul est établi lui aussi, s'il est
@@ -1807,9 +1797,10 @@ abstract final class Ecluse {
       final e = _auTexte(lu, text, positions);
       if (aApprendre.any((r) =>
           r.type == EntityType.nom && r.start < e.end && e.start < r.end)) {
-        for (final nom in MetierPatronymeDetector.nomsDe(lu)) {
-          apprend(nom, _marqueMetier);
-        }
+        etat.patronymes.addAll([
+          for (final nom in MetierPatronymeDetector.nomsDe(lu))
+            '$_marqueMetier$nom',
+        ]);
       }
     }
     // P2-1040 : le nom entier « Prénom I. Nom », même quand seul un de ses
@@ -1821,7 +1812,9 @@ abstract final class Ecluse {
         continue;
       }
       final nom = NameDetector.patronymeCentral(e.value, lu.confidence);
-      if (nom != null) apprend(nom.toLowerCase(), _marqueLiaison);
+      if (nom != null) {
+        etat.patronymes.add('$_marqueLiaison${nom.toLowerCase()}');
+      }
     }
     final utilises = <String>{};
     final buffer = StringBuffer();
@@ -2375,37 +2368,19 @@ List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
         else if (detecteur is LegacyDetectorAdapter &&
             detecteur.name == 'nom_minuscules')
           LegacyDetectorAdapter(
-            _SansMotsGrammaticaux(NomMinusculesDetector(
+            NomMinusculesDetector(
               // Clés composées de P2-440 : décomposées, comme pour `NameDetector`.
               knownSurnames: Set.of(
                 NameDetector.etatsDePatronymes(enMinuscules ?? patronymes).tete,
               ),
               formesVerbales: formesVerbales,
-            )),
+            ),
             DetectorTier.reference,
             name: 'nom_minuscules',
           )
         else
           detecteur,
     ];
-
-/// P2-1095 : la reprise d'un nom seul (confiance 0,6) par
-/// `NomMinusculesDetector` ne porte jamais sur un mot grammatical : « DR
-/// TOUJOURS APPELLE » effaçait ensuite « toujours » du même texte.
-final class _SansMotsGrammaticaux implements EntityDetector {
-  const _SansMotsGrammaticaux(this._base);
-
-  final EntityDetector _base;
-
-  @override
-  EntityType get type => _base.type;
-
-  @override
-  List<DetectedEntity> detect(String text) => [
-        for (final e in _base.detect(text))
-          if (e.confidence != 0.6 || !NameDetector.jamaisAppris(e.value)) e,
-      ];
-}
 
 /// [base] dont les détecteurs de noms ne rendent plus un marqueur seul
 /// (« née », « Madame » d'une cellule, P2-902). Le marqueur reste connu d'eux :

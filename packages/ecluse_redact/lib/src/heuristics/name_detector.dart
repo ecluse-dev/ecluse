@@ -3873,7 +3873,7 @@ final class NameDetector implements EntityDetector {
               (_estMotOrdinaire(cle) ||
                   motsHomonymesDePatronymes.contains(cle));
           ajoute(m.start, m.end, faible ? 0.5 : 0.9);
-          if (!faible && !jamaisAppris(mot)) appris.add(mot.toLowerCase());
+          if (!faible) appris.add(mot.toLowerCase());
         }
         final espace = _blancDansNom.matchAsPrefix(text, m.end);
         if (espace == null) break;
@@ -4215,7 +4215,7 @@ final class NameDetector implements EntityDetector {
           finSecond + m.group(3)!.length - m.group(3)!.trimLeft().length;
       if (!libre(debutNom, fin)) continue;
       ajoute(debutNom, fin);
-      if (!jamaisAppris(mot)) appris.add(mot);
+      appris.add(mot);
     }
     // Les autres mentions du patronyme dans le même texte.
     if (appris.isNotEmpty) {
@@ -6606,7 +6606,7 @@ final class NameDetector implements EntityDetector {
         ),
       );
       claimed.add(mot.start, mot.end);
-      if (!jamaisAppris(bas)) knownSurnames.add(bas);
+      knownSurnames.add(bas);
       fin = mot.end;
       premier = false;
     }
@@ -6699,8 +6699,7 @@ final class NameDetector implements EntityDetector {
       final firstIsFirstName = _looksLikeKnownFirstName(words[0]);
       final secondIsFirstName = _looksLikeKnownFirstName(words[1]);
       if (firstIsFirstName == secondIsFirstName) return null;
-      final nom = firstIsFirstName ? words[1] : words[0];
-      return jamaisAppris(nom) ? null : nom;
+      return firstIsFirstName ? words[1] : words[0];
     }
     return null;
   }
@@ -6715,56 +6714,22 @@ final class NameDetector implements EntityDetector {
   }
 
   static const Set<String> _grammaticauxAvantVerbe = {
-    ..._motsGrammaticaux, 'de', 'des', 'du', 'la', 'le', 'les', 'lui', 'ni', //
-    'on', 'ou', 'point', 'si', 'son', 'stagiaire', 'tu', 'veuve', 'voisine', //
+    'actuellement', 'ainsi', 'alors', 'assez', 'au', 'aucun', 'aucune', //
+    'aussi', 'aux', 'avec', 'bien', 'car', 'ce', 'celle', 'celles', //
+    'celui', 'cependant', 'ces', 'cet', 'cette', 'ceux', 'chacun', //
+    'chacune', 'chez', 'comme', 'dans', 'de', 'deja', 'demain', 'depuis', //
+    'des', 'donc', 'dont', 'du', 'egalement', 'elle', 'elles', 'en', //
+    'encore', 'enfin', 'ensuite', 'et', 'eux', 'hier', 'il', 'jamais', //
+    'je', 'la', 'laquelle', 'le', 'lequel', 'les', 'lesquels', 'leur', //
+    'leurs', 'lui', 'maintenant', 'mais', 'me', 'mes', 'mieux', 'moins', //
+    'mon', 'ne', 'neanmoins', 'ni', 'non', 'nos', 'nous', 'on', 'ou', //
+    'par', 'parfois', 'pas', 'peu', 'plus', 'plutot', 'point', 'pour', //
+    'pourtant', 'presque', 'puis', 'quasi', 'que', 'qui', 'quoi', //
+    'rarement', 'sa', 'sans', 'se', 'ses', 'seule', 'si', 'son', 'sous', //
+    'souvent', 'stagiaire', 'sur', 'surtout', 'ta', 'tantot', 'te', //
+    'toujours', 'tous', 'tout', 'toute', 'toutes', 'tres', 'trop', 'tu', //
+    'un', 'une', 'vers', 'veuve', 'voisine', 'vos', 'vous', 'vraiment', //
   };
-
-  /// P2-1095 : mots grammaticaux, qu'aucun chemin n'apprend comme patronyme.
-  /// Appris, « Ne » ou « Toujours » étaient ensuite masqués partout : « Il ne
-  /// faut pas la lever » perdait sa négation. Mots grammaticaux seulement,
-  /// jamais un patronyme porté couramment (« Du », « Son », « Ni », « Tu »,
-  /// « Six », « Vu ») ni une particule (« de », « la », « le », « les ») : sans
-  /// elles, « De La Tour » coupé par une fin de ligne était moins masqué dans
-  /// la pièce suivante. Ceux-là restent appris.
-  static const Set<String> _motsGrammaticaux = {
-    'actuellement', 'afin', 'ainsi', 'alors', 'apres', 'assez', 'au',
-    'aucun', //
-    'aucune', 'aussi', 'aussitot', 'autant', 'aux', 'avant', 'avec',
-    'beaucoup', //
-    'bien', 'bientot', 'car', 'ce', 'celle', 'celles', 'celui', 'cependant', //
-    'certaines', 'certains', 'ces', 'cet', 'cette', 'ceux', 'chacun',
-    'chacune', //
-    'chaque', 'chez', 'cinq', 'combien', 'comme', 'comment', 'contre',
-    'dans', //
-    'davantage', 'deja', 'demain', 'depuis', 'desormais', 'deux', 'donc',
-    'dont', //
-    'dorenavant', 'doucement', 'egalement', 'elle', 'elles', 'en', 'encore',
-    'enfin', //
-    'ensemble', 'ensuite', 'entre', 'envers', 'environ', 'et', 'eux',
-    'guere', //
-    'hier', 'hors', 'ici', 'il', 'jamais', 'je', 'jusque', 'laquelle', //
-    'lentement', 'lequel', 'lesquels', 'leur', 'leurs', 'longtemps', 'lors',
-    'lorsque', //
-    'maintenant', 'mais', 'malgre', 'me', 'meme', 'memes', 'mes', 'mieux', //
-    'moins', 'mon', 'ne', 'neanmoins', 'non', 'nos', 'nous', 'oui', //
-    'outre', 'par', 'parce', 'parfois', 'parmi', 'partout', 'pas', 'pendant', //
-    'peu', 'plus', 'plusieurs', 'plutot', 'pour', 'pourquoi', 'pourtant',
-    'presque', //
-    'puis', 'puisque', 'quand', 'quasi', 'quasiment', 'quatre', 'que',
-    'quelque', //
-    'quelquefois', 'quelques', 'qui', 'quoi', 'quoique', 'rarement', 'rien',
-    'sa', //
-    'sans', 'sauf', 'se', 'selon', 'ses', 'seule', 'seulement', 'sinon', //
-    'sous', 'souvent', 'sur', 'surtout', 'ta', 'tantot', 'tard', 'te', //
-    'tellement', 'tot', 'toujours', 'tous', 'tout', 'toute', 'toutes',
-    'tres', //
-    'trois', 'trop', 'un', 'une', 'uniquement', 'vers', 'vite', 'voici', //
-    'voila', 'vos', 'vous', 'vraiment', //
-  };
-
-  /// P2-1095 : la garde unique au moment d'apprendre [mot].
-  static bool jamaisAppris(String mot) =>
-      _motsGrammaticaux.contains(_foldAccents(mot.toLowerCase()));
 
   /// P2-1072 : « MME X APPELLE. » est lu comme un nom de deux mots, et le
   /// dossier apprenait « APPELLE » : « X RAPPELLERA. » partait en clair dans la
@@ -6820,12 +6785,6 @@ final class NameDetector implements EntityDetector {
   /// (voir `surnameSources` dans [detect]) : un titre inclus ferait
   /// gonfler le nombre de mots et empêcherait toute extraction.
   static String? _extractSurname(double confidence, String value) {
-    final nom = _patronymeDe(confidence, value);
-    if (nom == null) return null;
-    return jamaisAppris(nom) ? null : nom;
-  }
-
-  static String? _patronymeDe(double confidence, String value) {
     if (value.trim().isEmpty) return null;
     final words = value.trim().split(RegExp(r'\s+'));
     final aParticule = _patronymeAParticuleCapitales(words);

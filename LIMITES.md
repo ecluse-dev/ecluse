@@ -6440,9 +6440,5 @@ une civilité ou une seconde mention établie, le nom est masqué. Rapport :
 **Libellés de rôle d'un formulaire (P2-1093).** Derrière « Tuteur », « Curateur », « Médecin traitant », « Référent », « Personne de
 confiance », « Conjoint », « Père », « Mère »…, dans un formulaire qui porte un code postal, un courriel, un téléphone ou une date de
 naissance, le nom est masqué. **Restent en clair** : une valeur toute en minuscules sans titre (« Tuteur ; drouvier ») ; un nom qui est
-aussi un métier ou un état de la liste fermée (« Juge », « Cadre », « Absent ») ; ce qui suit un nom d'organisme (« UDAF, Drouvier ») ;
+aussi un métier, un état ou un mot grammatical des listes fermées (« Juge », « Absent », « Sans ») ; ce qui suit un nom d'organisme (« UDAF, Drouvier ») ;
 la colonne d'un tableau qui n'a pas aussi une colonne de noms (« Tuteur;Ville »).
-
-**Noms de famille qui sont des mots grammaticaux (P2-1095).** « Mme Avant », « M. Tard », « Mme Rien » sont masqués derrière la
-civilité, mais le nom seul (« Avant rappelle ») **reste en clair** : appris, le mot disparaissait de tout le dossier, et « Il ne faut pas
-la lever » perdait sa négation. La liste est fermée ; « Son », « Du », « Six », « Vu » n'y sont pas.

@@ -52,8 +52,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1086, P2-1075
-NOTE DU PILOTE (décision 298) : P2-1095 est fusionnée : un point de passage unique, c’est la bonne forme. Complète la description de tes PR avant de rendre la main.
+LOT : P2-1105, P2-1086, P2-1075
+NOTE DU PILOTE (décision 298) : #1677 (P2-1095) est écartée : « Sans », « Celle », « Deux » sont de vrais patronymes. P2-1105 EN PREMIER, la construction est dans la fiche. Le point de passage unique était la bonne idée.
 NOTE DU PILOTE (décision 297) : P2-1073 est fusionnée. P2-1095 EN PREMIER, comme déjà demandé : deux agents en dépendent.
 NOTE DU PILOTE (décision 295) : P2-1095 EN PREMIER : P2-1072 apprenait « NE » et effaçait des négations. Le chemin est corrigé, la garde générale est pour toi. Dans toute PR qui apprend un nom, ajoute « Il ne faut pas la lever » en pièce suivante.
 NOTE DU PILOTE (décision 294) : P2-1072 est fusionnée : 4 000 cas en clair sur 4 000 fermés.
@@ -246,7 +246,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT F
 LOT : P2-1103, P2-1099
-NOTE DU PILOTE (décision 298) : P2-1095 est fusionnée : P2-1099 est débloquée.
+NOTE DU PILOTE (décision 298) : P2-1099 attend maintenant P2-1105. Après P2-1103, propose jusqu’à trois mesures utiles à la publication 0.1.
 NOTE DU PILOTE (décision 297) : P2-1103 ajoutée, prenable tout de suite ; P2-1099 attend P2-1095.
 NOTE DU PILOTE (décision 295) : P2-1090 et P2-1091 sont fusionnées. Le scénario garde son « raté » assumé jusqu’à P2-1093. P2-1099 est importante : elle mesure le sens, pas les fuites.
 NOTE DU PILOTE (décision 293) : P2-1076 et P2-1077 sont fusionnées. Ta recommandation est suivie : pas de relais tant que le calcul n’est pas plus court.

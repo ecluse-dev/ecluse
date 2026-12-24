@@ -12,7 +12,6 @@ import 'dart:async';
 
 import '../drapeaux.dart';
 import 'french_first_names.dart';
-import 'name_detector.dart';
 import 'noms_communs_sujet.dart';
 
 /// Levée quand un tableau à en-tête de noms est ambigu. Le message donne la
@@ -681,6 +680,45 @@ const _metiersEtEtats = {
   'passe', 'vient', 'appelle', 'habite', 'souhaite', 'accepte', 'contacter',
 };
 
+/// Mots grammaticaux : la valeur d'un libellé de rôle qui en est un n'est pas un
+/// nom (P2-1102). **Pas une garde de l'apprentissage** : « Sans », « Celle »,
+/// « Deux » sont aussi des patronymes attestés (sonde de #1677).
+const _motsGrammaticaux = {
+  'actuellement', 'afin', 'ainsi', 'alors', 'apres', 'assez', 'au',
+  'aucun', //
+  'aucune', 'aussi', 'aussitot', 'autant', 'aux', 'avant', 'avec',
+  'beaucoup', //
+  'bien', 'bientot', 'car', 'ce', 'celle', 'celles', 'celui', 'cependant', //
+  'certaines', 'certains', 'ces', 'cet', 'cette', 'ceux', 'chacun',
+  'chacune', //
+  'chaque', 'chez', 'cinq', 'combien', 'comme', 'comment', 'contre',
+  'dans', //
+  'davantage', 'deja', 'demain', 'depuis', 'desormais', 'deux', 'donc',
+  'dont', //
+  'dorenavant', 'doucement', 'egalement', 'elle', 'elles', 'en', 'encore',
+  'enfin', //
+  'ensemble', 'ensuite', 'entre', 'envers', 'environ', 'et', 'eux',
+  'guere', //
+  'hier', 'hors', 'ici', 'il', 'jamais', 'je', 'jusque', 'laquelle', //
+  'lentement', 'lequel', 'lesquels', 'leur', 'leurs', 'longtemps', 'lors',
+  'lorsque', //
+  'maintenant', 'mais', 'malgre', 'me', 'meme', 'memes', 'mes', 'mieux', //
+  'moins', 'mon', 'ne', 'neanmoins', 'non', 'nos', 'nous', 'oui', //
+  'outre', 'par', 'parce', 'parfois', 'parmi', 'partout', 'pas', 'pendant', //
+  'peu', 'plus', 'plusieurs', 'plutot', 'pour', 'pourquoi', 'pourtant',
+  'presque', //
+  'puis', 'puisque', 'quand', 'quasi', 'quasiment', 'quatre', 'que',
+  'quelque', //
+  'quelquefois', 'quelques', 'qui', 'quoi', 'quoique', 'rarement', 'rien',
+  'sa', //
+  'sans', 'sauf', 'se', 'selon', 'ses', 'seule', 'seulement', 'sinon', //
+  'sous', 'souvent', 'sur', 'surtout', 'ta', 'tantot', 'tard', 'te', //
+  'tellement', 'tot', 'toujours', 'tous', 'tout', 'toute', 'toutes',
+  'tres', //
+  'trois', 'trop', 'un', 'une', 'uniquement', 'vers', 'vite', 'voici', //
+  'voila', 'vos', 'vous', 'vraiment', //
+};
+
 /// Ce que la valeur [c] d'un libellé de rôle donne à lire : dans chaque segment
 /// (« Quorvaux, sa fille » en a deux), les mots à majuscule qui se suivent, sans
 /// titre ni lien de parenté. La suite est une remarque : lue, « Quorvaux, très
@@ -695,7 +733,7 @@ List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
     return _motsSansNom.contains(n) ||
         _metiersEtEtats.contains(n) ||
         nomsCommunsSujet.contains(n) ||
-        NameDetector.jamaisAppris(mot);
+        _motsGrammaticaux.contains(n);
   }
 
   bool minuscule(String mot) => mot == mot.toLowerCase();
