@@ -1315,12 +1315,17 @@ abstract final class Ecluse {
     // Les secrets qui finissent par « _ » ou « - » sont donc aussi lus sur le
     // texte d'origine. Lecture ajoutée : la retirer de la normalisation aurait
     // défait la lecture d'une clé en italique (`_clé_`).
+    // Seules les clés reconnues à leur préfixe (confiance ≥ 0,9) sont gardées :
+    // derrière un libellé, « mot de passe _provisoire_ » serait pris pour un
+    // secret, et un secret n'est jamais restitué (sonde de #1671).
     final secretsBruts = detectors != null || identical(vue, text)
         ? const <DetectedEntity>[]
         : [
             for (final e in await const SecretDetector()
                 .detect(NormalizedText.identity(text)))
-              if (e.value.endsWith('_') || e.value.endsWith('-')) e,
+              if (e.confidence >= 0.9 &&
+                  (e.value.endsWith('_') || e.value.endsWith('-')))
+                e,
           ];
     List<DetectedEntity> finale(List<DetectedEntity> principale) =>
         detectors == null
