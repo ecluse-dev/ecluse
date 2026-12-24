@@ -9,6 +9,7 @@ import 'package:ecluse_reference/ecluse_reference.dart'
 import 'package:ecluse_reid/ecluse_reid.dart' show BirthDate, ReferenceDate;
 
 import 'heuristics/adresse_detector.dart';
+import 'heuristics/commune_detector.dart';
 import 'heuristics/date_etendue_detector.dart';
 import 'heuristics/date_naissance_detector.dart';
 import 'heuristics/email_detector.dart';
@@ -28,6 +29,7 @@ import 'heuristics/noms_communs_sujet.dart';
 import 'heuristics/casse.dart';
 import 'heuristics/minuscules_recapitalise_detector.dart';
 import 'heuristics/nom_minuscules_detector.dart';
+import 'heuristics/pays_detector.dart';
 import 'heuristics/tableau_csv.dart'
     show
         TableauAmbiguException,
@@ -69,6 +71,12 @@ enum FamilleEtendue {
 
   /// Heures du jour ([HeureDetector]).
   heures,
+
+  /// Communes après une préposition ou un code postal ([CommuneDetector]).
+  communes,
+
+  /// Noms de pays d'une liste fermée ([PaysDetector]).
+  pays,
 }
 
 /// Façade de pseudonymisation réversible d'Écluse.
@@ -378,7 +386,11 @@ abstract final class Ecluse {
         ...const DateEtendueDetector().detect(text),
       if (familles.contains(FamilleEtendue.heures))
         ...const HeureDetector().detect(text),
-    ]..sort((a, b) => a.start - b.start);
+      if (familles.contains(FamilleEtendue.communes))
+        ...const CommuneDetector().detect(text),
+      if (familles.contains(FamilleEtendue.pays))
+        ...const PaysDetector().detect(text),
+    ]..sort((a, b) => a.start != b.start ? a.start - b.start : b.end - a.end);
     final sortie = [...resolved];
     var i = 0;
     var fin = 0;

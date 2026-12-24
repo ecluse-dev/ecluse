@@ -43,23 +43,31 @@ String genere(String profil, int pages) {
           b.writeln('Mme ${un(_prenoms)} ${nom()} a été reçue au foyer.');
         }
       case 'liste':
-        b.writeln('- ${un(_prenoms)} ${nom().toUpperCase()}, né le '
-            '${1 + r.nextInt(28)}/0${1 + r.nextInt(9)}/19${50 + r.nextInt(49)}, '
-            '06 39 98 ${10 + r.nextInt(89)} ${10 + r.nextInt(89)}, '
-            '${1 + r.nextInt(90)} rue des Lilas, 70000 Vesoul');
+        b.writeln(
+          '- ${un(_prenoms)} ${nom().toUpperCase()}, né le '
+          '${1 + r.nextInt(28)}/0${1 + r.nextInt(9)}/19${50 + r.nextInt(49)}, '
+          '06 39 98 ${10 + r.nextInt(89)} ${10 + r.nextInt(89)}, '
+          '${1 + r.nextInt(90)} rue des Lilas, 70000 Vesoul',
+        );
       case 'tableau':
-        b.writeln('${un(_prenoms)} ${nom()};${nom()} ${un(_prenoms)};'
-            '06 39 98 ${10 + r.nextInt(89)} ${10 + r.nextInt(89)};Vesoul;'
-            '${un(_mots)} ${un(_mots)}');
+        b.writeln(
+          '${un(_prenoms)} ${nom()};${nom()} ${un(_prenoms)};'
+          '06 39 98 ${10 + r.nextInt(89)} ${10 + r.nextInt(89)};Vesoul;'
+          '${un(_mots)} ${un(_mots)}',
+        );
       case 'capitales':
         b.write('${phrase().toUpperCase()} ');
         if (n % 3 == 0) {
-          b.writeln('M. ${un(_prenoms).toUpperCase()} ${nom().toUpperCase()} '
-              'RÉSIDENCE LES TILLEULS À VESOUL.');
+          b.writeln(
+            'M. ${un(_prenoms).toUpperCase()} ${nom().toUpperCase()} '
+            'RÉSIDENCE LES TILLEULS À VESOUL.',
+          );
         }
       case 'titres':
-        b.writeln('Le Prof. ${nom()} et Mme ${nom()} voient M. ${nom()}, '
-            'Dr ${nom()} et Mme la directrice ${nom()} à l’EHPAD Les Tilleuls.');
+        b.writeln(
+          'Le Prof. ${nom()} et Mme ${nom()} voient M. ${nom()}, '
+          'Dr ${nom()} et Mme la directrice ${nom()} à l’EHPAD Les Tilleuls.',
+        );
       default:
         throw ArgumentError('profil inconnu');
     }
@@ -88,6 +96,8 @@ Future<void> main(List<String> args) async {
     dossier?.fermer();
   }
   durees.sort();
-  stdout.writeln('$profil;$pages;${args[2]};${texte.length};'
-      '${(durees[durees.length ~/ 2] / 1000).toStringAsFixed(1)};$entites');
+  stdout.writeln(
+    '$profil;$pages;${args[2]};${texte.length};'
+    '${(durees[durees.length ~/ 2] / 1000).toStringAsFixed(1)};$entites',
+  );
 }
