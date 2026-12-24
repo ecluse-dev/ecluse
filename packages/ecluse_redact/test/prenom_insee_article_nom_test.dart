@@ -32,21 +32,28 @@ void main() {
     });
   }
 
-  for (final texte in [
-    'Vu Tymea LE CMP hier.',
-    'Vu Tymea LA MDPH hier.',
-    'Vu Tymea LE SAMSAH hier.',
-    'Vu Tymea LE LUNDI matin.',
-    'Vu Tymea LE MATIN.',
-    'Vu Tymea LE HAVRE.',
-    'Vu Tymea Le Mans.',
-    'Vu Tymea la veille.',
-    'Vu Tymea LE\nMALVAUX',
-    'Vu Tymea DE LA MADELEINE hier.',
+  // Depuis P2-1009, un prénom écrit seul au milieu d'une phrase est masqué :
+  // ces phrases vérifient que ce qui le suit n'est pas pris pour son nom.
+  for (final (texte, suite) in [
+    ('Vu Tymea LE CMP hier.', ' LE CMP hier.'),
+    ('Vu Tymea LA MDPH hier.', ' LA MDPH hier.'),
+    ('Vu Tymea LE SAMSAH hier.', ' LE SAMSAH hier.'),
+    ('Vu Tymea LE LUNDI matin.', ' LE LUNDI matin.'),
+    ('Vu Tymea LE MATIN.', ' LE MATIN.'),
+    ('Vu Tymea LE HAVRE.', ' LE HAVRE.'),
+    ('Vu Tymea Le Mans.', ' Le Mans.'),
+    ('Vu Tymea la veille.', ' la veille.'),
+    ('Vu Tymea LE\nMALVAUX', ' LE\nMALVAUX'),
   ]) {
-    test('inchangé : ${texte.replaceAll('\n', ' / ')}', () async {
-      final sortie = await masque(texte);
-      expect(sortie, contains('Tymea'), reason: sortie);
+    test('la suite reste lisible : ${texte.replaceAll('\n', ' / ')}', () async {
+      expect(await masque(texte), 'Vu [NOM_1]$suite');
     });
   }
+
+  // Coût de P2-1009 : le prénom une fois masqué, la prolongation d'un nom à
+  // particule prend aussi « LA MADELEINE », qui peut être une commune.
+  test('prénom suivi de « DE LA » : la suite est masquée avec lui', () async {
+    expect(await masque('Vu Tymea DE LA MADELEINE hier.'),
+        'Vu [NOM_1] DE [NOM_2] hier.');
+  });
 }

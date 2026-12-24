@@ -76,12 +76,16 @@ void main() {
     expect(r.maskedText, isNot(contains('Pasteur')));
   });
 
-  test('prénom seul, ordre « Nom Prénom », patronyme en minuscules : intacts',
+  test(
+      'en tête de phrase, le prénom seul reste lisible ; ailleurs il est masqué',
       () async {
     const texte = 'Oleksandr arrive. Bintou est là. Wassim appelle. '
         'Guimard Oleksandr.';
     final r = await Ecluse.redact(texte, prenomsInsee: prenoms);
-    expect(r.maskedText, texte);
+    // P2-1009 : « Oleksandr », écrit seul après « Guimard », est au milieu de
+    // la phrase. Le patronyme en tête reste en clair.
+    expect(r.maskedText,
+        'Oleksandr arrive. Bintou est là. Wassim appelle. Guimard [NOM_1].');
   });
 
   test('patronyme qui est un mot outil, un établissement ou un participe',

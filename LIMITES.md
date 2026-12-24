@@ -66,10 +66,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   Solène » reste en clair ; « Solène Allard » est masqué, mais « Vu Allard hier. »
   ne l'est pas ensuite ; « Solène Dupré » reste en clair. Voir
   [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
-- **Prénom seul, ou prénom et patronyme en capitales** : un prénom absent de la liste écrite n'est pas masqué seul
-  (« Pensez à peser Josiane ») ni suivi d'un patronyme dans un texte tout en capitales ou avec ces deux mots en
-  capitales (« Vu SOIZIC LEFLOCH »). Voir [les trois formes de P2-988](#prénom-rare-en-capitales-adverbe-prénom-seul-p2-988-p2-994).
-- **Identifiants hors liste** : BIC, IBAN hors espace SEPA (les IBAN de 38 pays
+- **Prénom seul en tête de phrase, ou prénom et patronyme en capitales** : un prénom absent de la liste écrite est
+  masqué seul au milieu d'une phrase (P2-1009), mais pas en tête de phrase ou de ligne (« Josiane est à peser »),
+  ni en minuscules, ni en capitales, ni derrière « le, la, les, des, du ». « Vu SOIZIC LEFLOCH » reste en clair.
+  En contrepartie, un nom de salle, de logiciel ou de commune qui est aussi un prénom est masqué à tort. Voir
+  [les trois formes de P2-988](#prénom-rare-en-capitales-adverbe-prénom-seul-p2-988-p2-994).
+- **Identifiants hors liste** : IBAN hors espace SEPA (les IBAN de 38 pays
   le sont depuis P2-62), secrets sans préfixe connu ni libellé, autres identifiants professionnels, numéro INS lui-même. Voir
   [§ 2](#2-identifiants-non-couverts).
 - **Numéro ou date lus avec une lettre à la place d'un chiffre** (« O » pour 0, « l »
@@ -256,7 +258,7 @@ contient sont couverts par ce renvoi.
 1. **Deux niveaux de confiance.** Un `[NIR_1]` masqué est une quasi-certitude
    (clé de contrôle vérifiée) ; un `[NOM_1]` masqué est une estimation
    (heuristique v0).
-2. **Non détectés** : le BIC, les IBAN hors espace SEPA (les IBAN de 38 pays
+2. **Non détectés** : les IBAN hors espace SEPA (les IBAN de 38 pays
    sont détectés depuis P2-62, § 2), les secrets sans préfixe
    reconnaissable ni libellé (un mot de passe écrit seul, voir § 2), les identifiants ADELI
    **sans le mot « ADELI » accolé** (à clé valide ils sont masqués mais sous
@@ -476,7 +478,11 @@ une coupure au milieu d'un groupe ne l'est pas.
   réunit par hasard préfixe et clé (34 sur 2 000 numéros de commande, de colis
   ou de compteur tirés au hasard) ; un SIRET dont le numéro d'établissement ne
   commence pas par « 00 » et qui a le préfixe d'une carte Diners.
-- **BIC** : non détecté (seul l'IBAN l'est).
+- **BIC** (P2-1008) : masqué (`[IDENTIFIANT_n]`) derrière « BIC », « SWIFT » ou
+  « code banque international », ou à côté d'un IBAN du même pays. Un BIC n'a pas
+  de clé de contrôle et a la forme d'un mot en capitales : seul dans une phrase,
+  écrit en minuscules, ou dans une colonne de tableau sans libellé sur sa ligne,
+  il reste en clair.
 - **IBAN hors espace SEPA** (Maroc, Algérie, Tunisie, Royaume-Uni hors SEPA…) :
   non détecté. Les IBAN de 38 pays (DE, BE, ES, CH, GB…) le sont depuis P2-62, avec
   la longueur propre au pays et la clé mod 97 (`IbanDetector`, § 5.2.9 ;
@@ -1443,8 +1449,8 @@ l'appelant), un prénom du fichier de l'INSEE (au moins
 20 naissances depuis 1900) absent de la liste écrite à la main, suivi d'un
 patronyme en casse de titre ou en capitales, est masqué : « Souleymane
 Aubry », « Łukasz Kowalski ». Limites : casse ordinaire seulement (en
-minuscules, ces noms partent encore en clair) ; jamais un prénom seul ni
-l'ordre « Nom Prénom » ; sur-masquage possible d'un mot courant qui est aussi
+minuscules, ces noms partent encore en clair) ; pas d'ordre « Nom Prénom »
+(sauf nom en capitales, P2-878) ; un prénom seul n'est masqué que hors début de phrase (P2-1009) ; sur-masquage possible d'un mot courant qui est aussi
 un vrai prénom, suivi d'un mot capitalisé. « France Travail » et « Ange
 Gardien » sont exclus comme paires (P2-150) : « France Dupuis » reste
 masquée. Une autre paire de ce genre serait masquée à tort. L'application qui ne veut pas
@@ -1593,13 +1599,13 @@ suivante » laissait jusqu'ici le numéro et l'odonyme en clair.
 
 **Ce que l'exception ne couvre pas (hors périmètre v0, assumé) :**
 
-- **Le complément d'adresse intercalé** entre la voie et le code postal
-  (`Bâtiment C`, `Résidence les Tilleuls`, `BP 42`, `Chez M. Dupont`…) coupe
-  le span comme n'importe quelle ligne étrangère : ce n'est pas un motif
-  `CP_COMMUNE`, donc la détection s'interrompt au même titre que du texte
-  sans rapport. Élargir la règle pour l'absorber romprait la garantie qui
-  protège justement contre le bug d'origine (span qui avale une ligne
-  quelconque). Résolution correcte prévue en phase 2 (NER local).
+- **Certains compléments d'adresse intercalés** entre la voie et le code postal
+  (`Résidence les Tilleuls`, `BP 42`, `Chez M. Dupont`…) restent en clair.
+  Depuis P2-1031, une à trois lignes faites **uniquement** de bâtiment,
+  appartement, escalier, porte ou étage (avec leur numéro ou leur lettre),
+  entre deux morceaux d'adresse déjà masqués, sont masquées. Une ligne qui dit
+  autre chose (« Bâtiment C : chauffage en panne ») reste lisible. Une ligne
+  « Porte 3 » seule entre deux adresses d'une liste est masquée elle aussi.
 - **La coupure au milieu de la voie, ou entre le code postal et la ville**, comme
   un PDF ou un retour automatique en produit selon la largeur de page. Mesuré par
   `Ecluse.redact` sur des textes synthétiques « N rue [de la] X, CP Ville », 200
@@ -2928,16 +2934,23 @@ octets ≤ 255. Tests d'abord (22 rouges) ; 14 contre-exemples intacts ; banc in
 sans « n° ». **À arbitrer par le mainteneur** : le choix d'un type dédié (plutôt que des types par catégorie) et le
 libellé du jeton ; retour arrière : retirer `IdentifiantDetector` de `Ecluse.defaultDetectors`.
 
-**Adresses IP sans libellé, IPv6, coordonnées GPS (P2-1012, décision 271).** Ceci remplace, pour l'IP, l'exigence de
-l'étiquette écrite ci-dessus. Sont masquées (type `reseau`, sans étiquette) : une IPv4 à quatre octets valides ; une
-IPv6 complète ou abrégée (« :: ») ; un couple latitude, longitude à quatre décimales ou plus, séparé par « , », « ; »,
-« / », « | » ou des points cardinaux, ou écrit avec les clés `lat` / `lon` / `lng`.
+**Adresses IP sans libellé, IPv6, coordonnées GPS (P2-1012, décision 271 ; resserré par P2-1030, décision 274).** Ceci
+remplace, pour l'IP, l'exigence de l'étiquette écrite ci-dessus. Sont masquées (type `reseau`, sans étiquette) : une
+IPv4 à quatre octets valides ; une IPv6 complète, ou abrégée (« :: ») avec au moins trois groupes écrits (deux si
+« IP » est devant) ; un couple latitude, longitude séparé par « , », « ; », « / », « | » ou des points cardinaux. Le
+couple doit porter un point cardinal ou « ° », **ou** suivre de près « GPS », « coordonnées », « latitude »,
+« longitude », « position », « lieu », « carte », « domicile », « adresse », « habite », « réside »,
+« localisation » ou « geo: » (quatre décimales suffisent alors), **ou** avoir au moins cinq décimales aux deux nombres sans unité derrière. La forme à clés `lat` /
+`lon` / `lng` est inchangée.
 **Restent en clair** : une IPv4 de quatre nombres d'un seul chiffre (« 8.8.8.8 », prise pour une numérotation) ;
-« ::1 » ; une IPv6 sans aucun chiffre ; une IPv4 collée derrière une lettre (« v10.0.0.12 ») ou derrière un mot de
-version ou de rubrique ; des coordonnées à trois décimales ou moins, en degrés-minutes-secondes, ou séparées par le
-seul espace ou la seule tabulation sans point cardinal ; une latitude seule.
-**Masqué à tort, par choix** : un numéro de version à quatre nombres qu'aucun mot n'annonce (« Le pilote 27.21.14.7 est
-prêt ») ; deux mesures à quatre décimales séparées par une virgule (taux de change, par exemple). Un devant-mot
+« ::1 » ; une IPv6 sans aucun chiffre ; une IPv6 abrégée à deux groupes sans « IP » devant (« fe80::1 ») ; une IPv4
+collée derrière une lettre (« v10.0.0.12 ») ou derrière un mot de version ou de rubrique (« Chrome », « critère »,
+« exigence », « item », « pilote », « logiciel » compris, collés au numéro ; les quatre derniers ne libèrent jamais
+une adresse en 192.168 ou 172.16 à 172.31) ; **un couple à quatre décimales sans libellé de lieu ni point cardinal**
+(« Domaine visité : 47.2378, 6.0241 ») ; des coordonnées à trois décimales ou moins, en degrés-minutes-secondes, ou
+séparées par le seul espace ou la seule tabulation sans point cardinal ; une latitude seule.
+**Masqué à tort** : un numéro de version à quatre nombres qu'aucun mot n'annonce ; deux mesures à cinq décimales ou
+plus sans unité ; deux mesures à quatre décimales précédées de « carte », « lieu » ou « position ». Un devant-mot
 (« version », « article »…) laisse aussi en clair une adresse IP écrite juste après, sans « IP » devant.
 
 **Coût d'un mot composé très long (P2-58).** Défaut **introduit par P2-53** (« nom devant `<adresse>` a écrit »),
@@ -3726,7 +3739,8 @@ Avec une civilité et une majuscule (« Vu Mme Quenelle ce matin. ») : 0 / 10.
 
 Exemples exécutés le 23 décembre 2026 sur `main` (`afc1cc0e`), `Ecluse.redact` sans option, une phrase par ligne : ce
 sont des exemples, pas des taux. Aucune tâche de correction n'est ouverte pour les deux premières formes ; la règle
-« prénom seul » est mesurée par P2-993 (#1534).
+« prénom seul » a été mesurée par P2-993 (#1534) puis
+livrée par P2-1009.
 
 | Forme | Entrée | Sortie |
 |---|---|---|
@@ -3738,13 +3752,20 @@ sont des exemples, pas des taux. Aucune tâche de correction n'est ouverte pour 
 | même chose | « Moreau a à nouveau refusé ses gouttes. » | `Moreau a à nouveau refusé ses gouttes.` (**en clair**) |
 | même chose | « Moreau a peut-être refusé ses gouttes. » | `Moreau a peut-être refusé ses gouttes.` (**en clair**) |
 | témoin | « Moreau a encore refusé ses gouttes. » | `[NOM_1] a encore refusé ses gouttes.` |
-| prénom seul absent de la liste écrite | « Pensez à peser Josiane avant le repas. » | `Pensez à peser Josiane avant le repas.` (**en clair**) |
-| même chose | « Pensez à peser Yaroslav avant le repas. » | `Pensez à peser Yaroslav avant le repas.` (**en clair**) |
-| témoin : prénom de la liste écrite | « Pensez à peser Ginette avant le petit-déjeuner. » | `Pensez à peser [NOM_1] avant le petit-déjeuner.` |
+| prénom seul en tête de phrase | « Josiane est à peser avant le repas. » | `Josiane est à peser avant le repas.` (**en clair**) |
+| prénom seul en minuscules | « Pensez à peser josiane avant le repas. » | `Pensez à peser josiane avant le repas.` (**en clair**) |
+| prénom seul en capitales | « Pensez à peser JOSIANE avant le repas. » | `Pensez à peser JOSIANE avant le repas.` (**en clair**) |
+| prénom seul au milieu d'une phrase (P2-1009) | « Pensez à peser Josiane avant le repas. » | `Pensez à peser [NOM_1] avant le repas.` |
+| coût : une salle au nom de prénom | « La visio se tient dans la salle Émeraude. » | `La visio se tient dans la salle [NOM_1].` |
 
-« Josiane » et « Yaroslav » seuls restent en clair même avec l'option `prenomsInsee`, active par défaut : elle ne vise
-qu'un prénom suivi d'un patronyme. Sur le corpus écrit à l'aveugle de `agent/specs/P2-988.md`, 15 prénoms seuls sur
-90 restaient en clair.
+Depuis P2-1009 (décision 270), l'option `prenomsInsee`, active par défaut, masque un prénom de la table écrit seul
+avec sa majuscule au milieu d'une phrase, hors mois, jours, fêtes et mots courants ; un tel prénom n'établit aucun
+patronyme dans le dossier. Les trois premières lignes « en clair » ci-dessus ont été exécutées le 23 décembre 2026.
+
+Mesures (`Ecluse.redact`, texte seul, `bench/run_spans_reglages.dart`, contre `04c56e7f`) : sur les 383 noms de
+`generate_corpus_noms_isoles.py`, 113 → 71 en clair ; sur 800 phrases sans personne écrites à l'aveugle après la
+règle précédente, 64 → 93 phrases masquées (29 de plus, 3,6 %), dont les salles 13 → 28 sur 100 et les logiciels
+15 → 22 sur 100.
 
 #### Données coupées par une fin de ligne (`agent/specs/P2-882.md`)
 
@@ -3919,6 +3940,20 @@ synthétiques et écrits par un agent : ils ne disent rien du taux sur des
 - les jours nommés sans mois (« vendredi 13 », « lundi prochain »).
 
 Certaines durées sont masquées comme des heures (« une formation de 14 h »).
+
+**Retour de sonde (P2-1036).** Les heures collées à une étiquette
+(« Heure:14:30 ») ou à une date (« 12/03/2026,14h30 ») et les dates à espaces
+insécables ou tirets longs sont lues. Restent lisibles « _14h30_ », « /10h/ »,
+« -6h30- ». « 1:50 » ou « 3:16 » sans mot de moment (échelle, verset) ne sont
+plus pris pour des heures : écrire « 03:16 » pour qu'ils le soient.
+
+Heures, sur trois corpus écrits à l'aveugle avant de voir la correction
+(`Ecluse.redact`, sans dossier, `bench/mesure_masquage_etendu.dart`) : sur les
+deux qui ont servi à régler, faux positifs 0 / 250 et 4 / 400 ; sur le
+troisième, **jamais vu avant la mesure, rappel 298 / 331 (90,0 %) et faux
+positifs 24 / 400 (6,0 %)**, contre 27 / 400 avant. **Le budget de 3 % n'est
+pas tenu** : environ une durée, un code ou un quota sur vingt écrit comme une
+heure est masqué.
 
 ### Masquage étendu en option : communes et pays (P2-1024)
 
