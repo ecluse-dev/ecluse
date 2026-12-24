@@ -315,11 +315,13 @@ final class IdentifiantOcrDetector implements EntityDetector {
       final majuscules = 'FR${corps.toUpperCase()}';
       // Valide tel quel : l'affaire de `IbanFrDetector` (confiance 1,0).
       if (_ibanValide(majuscules)) continue;
-      if (_ibanValide('FR${_relue(corps)}'.toUpperCase())) {
-        emet(EntityType.iban, jetons[k].start, jetons[fin].end);
+      final valide = _ibanValide('FR${_relue(corps)}'.toUpperCase());
+      final bout = jetons[_finSansMot(jetons, k, fin, valide)].end;
+      if (valide) {
+        emet(EntityType.iban, jetons[k].start, bout);
       } else if (apresLibelleIban.contains(jetons[k].start)) {
         // P2-275 : derrière « IBAN », la forme suffit (clé fausse relue).
-        emet(EntityType.iban, jetons[k].start, jetons[fin].end, relue: false);
+        emet(EntityType.iban, jetons[k].start, bout, relue: false);
       }
     }
 
@@ -434,6 +436,26 @@ final class IdentifiantOcrDetector implements EntityDetector {
     }
     return bas < jetons.length && jetons[bas].start == position ? bas : -1;
   }
+
+  /// Dernier jeton d'un IBAN FR, une fois rendu au texte le début du mot
+  /// suivant (P2-1088). La clé RIB est numérique : un jeton final sans aucun
+  /// chiffre (« O. Vautrin », « l'agent », « Il ») n'est pas lu comme ses
+  /// derniers signes, derrière un IBAN tronqué. Exception : quand la clé est
+  /// juste, un jeton de plusieurs lettres d'OCR (« lO ») reste dans l'IBAN, ce
+  /// sont ses chiffres mal lus.
+  static int _finSansMot(
+      List<RegExpMatch> jetons, int debut, int fin, bool cleJuste) {
+    var f = fin;
+    while (f > debut) {
+      final jeton = jetons[f].group(0)!;
+      if (_unChiffre.hasMatch(jeton)) break;
+      if (cleJuste && jeton.length > 1 && _estPur(jeton)) break;
+      f--;
+    }
+    return f;
+  }
+
+  static final RegExp _unChiffre = RegExp('[0-9]');
 
   /// Indice du dernier jeton de la fenêtre qui commence au jeton [debut] et
   /// totalise exactement [cible] caractères, ou -1. Avec [pur], tous les jetons
