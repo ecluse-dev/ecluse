@@ -42,7 +42,7 @@ final class EntiteProposee {
 /// masqué. Liée au texte exact qui l'a produite.
 final class Proposition {
   Proposition._(this.texte, this._brutes, this._dossier, this._documents,
-      this.risque, this._moteur)
+      this.risque, this._moteur, this.etendu)
       : entites = List.unmodifiable([
           for (var i = 0; i < _brutes.length; i++)
             EntiteProposee(
@@ -60,6 +60,12 @@ final class Proposition {
   /// Texte analysé : seul texte que [Apercu.applique] accepte.
   final String texte;
   final List<EntiteProposee> entites;
+
+  /// Familles du masquage étendu demandées à [Apercu.propose] (P2-1037), non
+  /// modifiable. Portées par la proposition pour que l'appelant masque avec le
+  /// même choix ce qu'il envoie à côté du texte (une consigne) : le second
+  /// temps ne le redemande pas, il ne peut donc pas diverger de l'aperçu.
+  final Set<FamilleEtendue> etendu;
 
   /// Identifiants des entités [EntiteProposee.aVerifier], dans l'ordre.
   List<int> get aVerifier => List.unmodifiable([
@@ -168,7 +174,9 @@ final class ApercuException implements Exception {
 abstract final class Apercu {
   /// Détecte comme [Ecluse.detect] (aucun effet de bord). Avec
   /// [refuseSecrets], un secret détecté lève [SecretsRefusedException] avant
-  /// toute proposition.
+  /// toute proposition. [etendu] : comme pour [Ecluse.redact], les familles
+  /// sont proposées à la suite des entités habituelles, qu'elles ne modifient
+  /// pas ; elles se refusent comme les autres.
   static Future<Proposition> propose(
     String text, {
     List<Detector>? detectors,
@@ -177,7 +185,10 @@ abstract final class Apercu {
     Dossier? dossier,
     RareDiseaseCatalog? maladiesRares,
     PrenomsInsee? prenomsInsee,
+    Set<FamilleEtendue> etendu = const {},
   }) async {
+    // Copie : l'appelant ne change pas l'option pendant que le dossier attend.
+    final familles = Set<FamilleEtendue>.unmodifiable(etendu);
     final extra =
         Ecluse._supplementaires(maladiesRares, prenomsInsee, detectors == null);
     final moteur = Ecluse.descriptionMoteur(extra.isEmpty
@@ -187,25 +198,30 @@ abstract final class Apercu {
         List<DetectedEntity> entites, int documents, _Etat etat) {
       final secrets = entites.where((e) => e.type == EntityType.secret).length;
       if (refuseSecrets && secrets > 0) throw SecretsRefusedException(secrets);
-      final base =
-          Proposition._(text, entites, dossier, documents, null, moteur);
+      final base = Proposition._(
+          text, entites, dossier, documents, null, moteur, familles);
       if (riskReference == null) return base;
       final risque = _simuleRisque(
           base, const DecisionApercu(), false, riskReference, etat);
-      return Proposition._(text, entites, dossier, documents, risque, moteur);
+      return Proposition._(
+          text, entites, dossier, documents, risque, moteur, familles);
     }
 
     if (dossier == null) {
       final etat = _Etat();
       return construire(
-          await Ecluse._detecter(text, etat, detectors, extra), 0, etat);
+          Ecluse._etendues(text,
+              await Ecluse._detecter(text, etat, detectors, extra), familles),
+          0,
+          etat);
     }
     // Détection, lecture du compteur et simulation dans la même section
     // sérialisée.
     return dossier._serialise(() async {
       final etat = dossier._etat;
       if (etat == null) throw const DossierFermeException();
-      final entites = await Ecluse._detecter(text, etat, detectors, extra);
+      final entites = Ecluse._etendues(
+          text, await Ecluse._detecter(text, etat, detectors, extra), familles);
       return construire(entites, etat.documents, etat);
     });
   }

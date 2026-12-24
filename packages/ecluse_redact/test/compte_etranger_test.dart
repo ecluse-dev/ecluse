@@ -197,6 +197,8 @@ void main() {
       'account 00417265839 EUR',
       'account 40817810099910004312 USD',
       'account 00417265839 2026',
+      'account 41726583 GBP',
+      'numéro de compte 41726583 EUR',
       'Numéro de compte : 4081781009 euros',
     ]) {
       expect((await Ecluse.redact(texte)).maskedText,
