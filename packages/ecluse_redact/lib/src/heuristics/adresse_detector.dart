@@ -1524,6 +1524,13 @@ final class AdresseDetector implements EntityDetector {
   ].map((t) => '${t[0].toUpperCase()}${_ci(t.substring(1))}').join('|')})'
       '$_finDeMot';
 
+  /// Sans libellé, seulement les types qui n'ont pas d'autre usage courant :
+  /// « Drive », « Court », « Way », « Square » nomment aussi des outils.
+  static final String _typeAnglaisSur = '(?:${[
+    'street', 'road', 'avenue', 'lane', 'boulevard', 'crescent', 'terrace', //
+  ].map((t) => '${t[0].toUpperCase()}${_ci(t.substring(1))}').join('|')})'
+      '$_finDeMot';
+
   static const _numeroEtranger = r'\d{1,5}(?:[ ]?[a-zA-Z](?![\p{L}]))?'
       r'(?:[-/]\d{1,4})?';
 
@@ -1549,7 +1556,7 @@ final class AdresseDetector implements EntityDetector {
         '$_motEtranger){1,3}';
     return RegExp(
       r'(?<![\p{L}\p{N}])(?:'
-      '$_numeroEtranger,?[ ]+(?:(?:$_motEtranger[ ]+){1,3}?$_typeAnglais'
+      '$_numeroEtranger,?[ ]+(?:(?:$_motEtranger[ ]+){1,3}?$_typeAnglaisSur'
       '|$colle|$enTete)'
       '|(?:$colle|$enTete),?[ ]+$_numeroEtranger$_finDeMot)',
       unicode: true,

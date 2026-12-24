@@ -118,6 +118,9 @@ void main() {
       'Nous avons reçu 12 personnes via le portail 3 fois.',
       'La Regata 12 est annulée.',
       'Le 3 Way Handshake est décrit.',
+      'Déposé sur 2 Google Drive partagés.',
+      'Voir 4 Time Square.',
+      'Atelier 2 Open Way prévu.',
     ]) {
       expect(_masque(texte), texte, reason: texte);
     }
