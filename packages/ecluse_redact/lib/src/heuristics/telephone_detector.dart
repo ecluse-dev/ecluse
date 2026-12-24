@@ -427,6 +427,13 @@ final class TelephoneDetector implements EntityDetector {
                     .contains(debutGroupe))) {
           break;
         }
+        // Un numéro déjà entier, puis un autre numéro (deux lignes recollées) :
+        // deux numéros, pas un.
+        if (total >= 9 &&
+            _blancs.matchAsPrefix(text, debutGroupe - 1) != null &&
+            _pattern.matchAsPrefix(text, debutGroupe) != null) {
+          break;
+        }
         // Un numéro de voie ou un code postal qui suit est à l'adresse.
         if (total >= 7 &&
             (_voieDerriere.matchAsPrefix(text, g.end) != null ||

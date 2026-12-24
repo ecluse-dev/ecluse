@@ -116,6 +116,11 @@ void main() {
     expect(lu.maskedText, isNot(contains('Lilas')));
   });
 
+  test('deux numéros à la suite restent deux numéros', () {
+    final lu = detector.detect('Tél : 01 99 00 12 34 01 99 00 56 78');
+    expect(lu.map((e) => e.value), ['01 99 00 12 34', '01 99 00 56 78']);
+  });
+
   test('avec les autres détecteurs : aucun chiffre en clair', () async {
     final r = Random(10520);
     for (var i = 0; i < 200; i++) {
