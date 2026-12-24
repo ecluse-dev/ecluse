@@ -886,13 +886,16 @@ final class NameDetector implements EntityDetector {
   /// une voyelle ou un h, c'est un pronom (« SA FILLE M’APPELLE »).
   static const String _consonne = '[BCDFGJKLMNPQRSTVWXZ]';
 
-  /// P2-1063 : les tournures de [_secondNomCapitales], devant un nom en « M’ »
-  /// ou « N’ » qu'elle ne lit pas. Motif à part : ses entités ne sont posées
-  /// qu'après toute la lecture (voir [_ajouteNomsComposes]).
-  static final RegExp _secondNomEnMN = RegExp(
-    r'(?<![\wÀ-ÿ])(?:(NÉE?|NEE|[ÉE]POUSE|[ÉE]P\.|VEUVE)|'
-    '(?:SON|SA)$_h+(?:FILS|FILLE|S(?:Œ|OE)UR|FR[ÈE]RE|MARI|FEMME))'
-    '(?![\\wÀ-ÿ\'’-])($_h*:)?$_h+'
+  /// P2-1063 : « SON FILS », « SA SŒUR »… devant un nom en « M’ » ou « N’ »,
+  /// que [_secondNomCapitales] ne lit pas. Motif à part : ses entités ne sont
+  /// posées qu'après toute la lecture (voir [_ajouteNomsComposes]). Les
+  /// naissances et alliances (« ÉPOUSE N’X ») en sont exclues : une entité posée
+  /// là empêchait l'extension du nom précédent, et « ÉPOUSE » redevenait
+  /// lisible.
+  static final RegExp _parenteDevantMN = RegExp(
+    r'(?<![\wÀ-ÿ])(?:SON|SA)'
+    '$_h+(?:FILS|FILLE|S(?:Œ|OE)UR|FR[ÈE]RE|MARI|FEMME)'
+    '(?![\\wÀ-ÿ\'’-])(?:$_h*:)?$_h+'
     "([MN]['’](?=$_consonne)"
     '([A-ZÀ-ÖØ-ÞŒ]{2,}(?:-[A-ZÀ-ÖØ-ÞŒ]{2,}){0,3}))'
     '(?![\\wÀ-ÿŒœ\'’-])',
@@ -962,19 +965,12 @@ final class NameDetector implements EntityDetector {
             // En prose, « de la Plaine » n'est pas un nom en capitales.
             if (compose[0] == compose[0].toUpperCase()) _cleCompose(compose),
     };
-    Set<int>? apresUnNom;
-    for (final m in _secondNomEnMN.allMatches(text)) {
-      final name = m.group(3)!;
+    for (final m in _parenteDevantMN.allMatches(text)) {
+      final name = m.group(1)!;
       final start = m.end - name.length;
-      if (!_estSecondNomEnCapitales(m.group(4)!) ||
+      if (!_estSecondNomEnCapitales(m.group(2)!) ||
+          !_suiteDeNom(text, m.end) ||
           base.any((e) => e.start < m.end && e.end > start)) {
-        continue;
-      }
-      if (m.group(1) == null) {
-        if (!_suiteDeNom(text, m.end)) continue;
-      } else if (m.group(2) == null &&
-          !(apresUnNom ??= _positionsApresUnNom(text, base))
-              .contains(m.start)) {
         continue;
       }
       results.add(DetectedEntity(
