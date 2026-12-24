@@ -140,6 +140,7 @@ const Set<String> _detecteursNonValidants = {
   'adresse_minuscules',
   'etablissement_minuscules',
   'identifiant',
+  'bic',
   'secret',
   'maladie_rare',
   'prenom_insee',

@@ -10,8 +10,8 @@ import 'iban_detector.dart';
 /// libellé (« BIC », « SWIFT », « code banque international ») ou à côté d'un
 /// IBAN du même pays (« VIREMENT » a la forme d'un BIC monténégrin).
 ///
-/// **Pas encore branché** : ni type d'entité propre, ni inscription dans
-/// `Ecluse.defaultDetectors`. En attendant, le type est [EntityType.identifiant].
+/// Rendu avec le type [EntityType.identifiant] : un type propre obligerait
+/// chaque application qui énumère les types à le traiter (décision 279).
 final class BicDetector implements EntityDetector {
   const BicDetector();
 

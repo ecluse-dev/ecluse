@@ -71,7 +71,7 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   ni en minuscules, ni en capitales, ni derrière « le, la, les, des, du ». « Vu SOIZIC LEFLOCH » reste en clair.
   En contrepartie, un nom de salle, de logiciel ou de commune qui est aussi un prénom est masqué à tort. Voir
   [les trois formes de P2-988](#prénom-rare-en-capitales-adverbe-prénom-seul-p2-988-p2-994).
-- **Identifiants hors liste** : BIC, IBAN hors espace SEPA (les IBAN de 38 pays
+- **Identifiants hors liste** : IBAN hors espace SEPA (les IBAN de 38 pays
   le sont depuis P2-62), secrets sans préfixe connu ni libellé, autres identifiants professionnels, numéro INS lui-même. Voir
   [§ 2](#2-identifiants-non-couverts).
 - **Numéro ou date lus avec une lettre à la place d'un chiffre** (« O » pour 0, « l »
@@ -258,7 +258,7 @@ contient sont couverts par ce renvoi.
 1. **Deux niveaux de confiance.** Un `[NIR_1]` masqué est une quasi-certitude
    (clé de contrôle vérifiée) ; un `[NOM_1]` masqué est une estimation
    (heuristique v0).
-2. **Non détectés** : le BIC, les IBAN hors espace SEPA (les IBAN de 38 pays
+2. **Non détectés** : les IBAN hors espace SEPA (les IBAN de 38 pays
    sont détectés depuis P2-62, § 2), les secrets sans préfixe
    reconnaissable ni libellé (un mot de passe écrit seul, voir § 2), les identifiants ADELI
    **sans le mot « ADELI » accolé** (à clé valide ils sont masqués mais sous
@@ -478,7 +478,11 @@ une coupure au milieu d'un groupe ne l'est pas.
   réunit par hasard préfixe et clé (34 sur 2 000 numéros de commande, de colis
   ou de compteur tirés au hasard) ; un SIRET dont le numéro d'établissement ne
   commence pas par « 00 » et qui a le préfixe d'une carte Diners.
-- **BIC** : non détecté (seul l'IBAN l'est).
+- **BIC** (P2-1008) : masqué (`[IDENTIFIANT_n]`) derrière « BIC », « SWIFT » ou
+  « code banque international », ou à côté d'un IBAN du même pays. Un BIC n'a pas
+  de clé de contrôle et a la forme d'un mot en capitales : seul dans une phrase,
+  écrit en minuscules, ou dans une colonne de tableau sans libellé sur sa ligne,
+  il reste en clair.
 - **IBAN hors espace SEPA** (Maroc, Algérie, Tunisie, Royaume-Uni hors SEPA…) :
   non détecté. Les IBAN de 38 pays (DE, BE, ES, CH, GB…) le sont depuis P2-62, avec
   la longueur propre au pays et la clé mod 97 (`IbanDetector`, § 5.2.9 ;

@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:ecluse_core/src/detectors/bic_detector.dart';
+import 'package:ecluse_core/ecluse_core.dart';
 import 'package:test/test.dart';
 
 // BIC (P2-1008, décision 270). Toutes les valeurs sont tirées d'une graine
