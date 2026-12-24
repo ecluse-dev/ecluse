@@ -3977,8 +3977,7 @@ agent, chemin `Ecluse.redact` sans dossier
 | faux positifs | 7 / 355 (2,0 %, ≤ 3 %) |
 
 Les rappels hors forme juridique viennent d'autres détecteurs ou d'une forme
-juridique présente ailleurs. **Restent lisibles** aussi : un nom déjà pris en
-partie par un autre détecteur (le reste du nom n'est pas masqué), « SA » dans un
+juridique présente ailleurs. **Restent lisibles** aussi : « SA » dans un
 texte en capitales, les formes pointées (« S.A.R.L. »). **Masqués à tort** : le
 local « SAS » suivi d'un mot à majuscule (« SAS Logistique »), un mot de début
 de phrase collé au nom (« Relancer Toitures … EURL »).
