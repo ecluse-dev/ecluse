@@ -775,59 +775,6 @@ final class IdentifiantDetector implements EntityDetector {
 
   static final RegExp _finDePhrase = RegExp(r'[.!?;\n\u001F]');
 
-  /// P2-1097 : unité, devise ou nom de chose au pluriel derrière un nombre,
-  /// groupes de milliers restants compris. Liste fermée : un mot quelconque en
-  /// « s » (« depuis », « mais ») laisserait en clair un vrai numéro.
-  static const String _chose = '(?:[€\$£%]|(?:k€|M€|EUR|USD|CHF|GBP|euros?|'
-      'dollars?|millions?|milliards?|kg|km|heures|jours|mois|ans|points|'
-      'dossiers|personnes|agents|salariés|clients|patients|résidents|'
-      'habitants|bénéficiaires|assurés|exemplaires|feuilles|pages|factures|'
-      'documents|transactions|demandes|actes|places|unités|lignes|users|'
-      r'utilisateurs)(?![A-Za-zÀ-ÿ0-9]))';
-
-  static final RegExp _suiteDeQuantite = RegExp(
-    '(?:$_h?[0-9]{3}(?![0-9]))*$_h*$_chose',
-    caseSensitive: false,
-  );
-
-  /// « (250000) personnes. » : derrière une parenthèse fermée, le nom de chose
-  /// doit finir la proposition.
-  static final RegExp _suiteEntreParentheses = RegExp(
-    '\\)$_h*$_chose(?=$_h*(?:[.!?;,\\n]|\$))',
-    caseSensitive: false,
-  );
-
-  /// Un nombre et rien d'autre : ni lettre, ni zéro de tête.
-  static final RegExp _nombreSeul = RegExp(
-    r'^(?:[1-9][0-9]*|[1-9][0-9]{0,2}(?:[ \u00A0\u202F.][0-9]{3})+)$',
-  );
-
-  /// « solde de : », « total est : » : le mot touche presque la valeur. Plus
-  /// loin (« pour le solde de tout compte, est le »), elle reste masquée.
-  static final RegExp _motDeMontantTouche = RegExp(
-    '(?<![A-Za-zÀ-ÿ])(?:solde|montant|total|somme|prix|balance|amount|'
-    'découvert)(?:$_h+(?:de|est|à|is|of))?$_h*(?::|(?<![A-Za-zÀ-ÿ])est(?:$_h+de)?)'
-    '$_h*\$',
-    caseSensitive: false,
-  );
-
-  /// Vrai si la valeur lue à distance est un montant ou un compte de choses.
-  /// Un million rond n'est pas un numéro : « 38 000 000 ».
-  static bool _estUneQuantite(
-      String text, String intervalle, int debut, String valeur) {
-    if (!_nombreSeul.hasMatch(valeur)) return false;
-    final fin = debut + valeur.length;
-    if (valeur.replaceAll(_separateurDeCompte, '').endsWith('000000')) {
-      return true;
-    }
-    // Huit chiffres d'un seul tenant sont un numéro, devise ou nom de chose
-    // derrière ou non : « account … 12345678 GBP » reste masqué.
-    return _formeDeMontant.hasMatch(valeur) &&
-        (_suiteDeQuantite.matchAsPrefix(text, fin) != null ||
-            _suiteEntreParentheses.matchAsPrefix(text, fin) != null ||
-            _motDeMontantTouche.hasMatch(intervalle));
-  }
-
   static final RegExp _telephone = RegExp(
     r'^(?:0|33|0033)[1-9](?:[ \u00A0\u202F.\-]?[0-9]{2}){4}$',
   );
@@ -886,9 +833,7 @@ final class IdentifiantDetector implements EntityDetector {
         }
       }
       final fin = debut + valeur.length;
-      if (_estUneQuantite(
-              text, text.substring(match.start, debut), debut, valeur) ||
-          _telephone.hasMatch(valeur) ||
+      if (_telephone.hasMatch(valeur) ||
           trouves.any((e) => e.start <= debut && e.end >= fin)) {
         continue;
       }

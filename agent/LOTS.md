@@ -5,8 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1100, P2-1096, P2-1098
-NOTE DU PILOTE (décision 296) : P2-1097 est fusionnée pour les montants ; P2-1100 en est le reste.
+LOT : P2-1100, P2-1096, P2-1098, P2-1101
+NOTE DU PILOTE (décision 296) : #1669 (P2-1097) n'est pas fusionnée : 127 numéros redevenaient lisibles. Reprise stricte en P2-1101.
 NOTE DU PILOTE (décision 295) : les règles 1 de P2-1087 et P2-1094 sont fusionnées ; leurs suites sont P2-1097 et P2-1098. P2-1096 vient de la sonde de #1663.
 NOTE DU PILOTE (décision 294) : P2-1085 (règle 1) est fusionnée ; ses trois autres formes sont P2-1094.
 NOTE DU PILOTE (décision 293) : P2-1087 EN PREMIER : la sonde de #1650 montre ce qui reste de P2-1078.

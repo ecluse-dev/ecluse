@@ -1163,10 +1163,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-1094 | code | « Prénom I. Nom », restes 2 à 4 : titre devant (« Dr Anna K. Wróbel »), particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux ») (décision 294) | P2-1085 | fusionnée |
 | P2-1095 | code | Dossier : aucun mot grammatical (« ne », « pas », « très », « toujours ») n’est jamais appris comme nom, quel que soit le chemin (décision 295) | P2-1072 | à faire |
 | P2-1096 | code | « Prénom I. Nom », faux noms : « PRENDRE B. TER BESANÇON », « Prendre B. ter Besançon » masqués, puis « Besançon » appris (décision 295) | P2-1094 | à faire |
-| P2-1097 | code | Libellé éloigné, règle 2 : montants et quantités masqués à tort ; seconde valeur en clair (« est CL-863940 et MAT-75386 ») (décision 295) | P2-1087 | fusionnée |
+| P2-1097 | code | Libellé éloigné, règle 2 : montants et quantités masqués à tort ; seconde valeur en clair (« est CL-863940 et MAT-75386 ») (décision 295) | P2-1087 | remplacée par P2-1100 et P2-1101 |
 | P2-1098 | code | « Prénom I. Nom », restes 3 et 4 : particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux ») (décision 295) | P2-1094 | à faire |
 | P2-1099 | mesure | Ce que le LLM comprend d’un texte masqué : les consignes de soin gardent-elles leur sens ? (décision 295) | P2-1095 | à faire |
-| P2-1100 | code | Libellé éloigné : la seconde valeur jointe reste en clair (« est CL-863940 et MAT-75386 ») (décision 296) | P2-1097 | à faire |
+| P2-1100 | code | Libellé éloigné : la seconde valeur jointe reste en clair (« est CL-863940 et MAT-75386 ») (décision 296) | - | à faire |
+| P2-1101 | code | Montants et quantités lisibles derrière un libellé éloigné, version stricte (décision 296) | P2-1100 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6933,3 +6934,7 @@ Agent F. Rapport `agent/specs/P2-1099.md`, aucune ligne de production. Écris 15
 ### P2-1100 (décision 296)
 
 Agent A, EN PREMIER. Reste de P2-1097. Fichiers prévus : `identifiant_detector.dart`, un test. Deux à quatre valeurs jointes par « et », « ou », une virgule ou « / », de la même forme que la première. **Fini quand** : 200 paires et 100 triplets, 0 en clair, lecture directe et éloignée ; « CL-863940 et 12 dossiers », « CL-863940, 70000 Vesoul » gardent le sort de `main`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1101 (décision 296)
+
+Agent A. Reprise de P2-1097 : #1669 a été écartée, sa sonde a trouvé 127 numéros masqués par `main` et rendus lisibles (« Le numéro de client est le 4458123 Patients : », « de Mme Total est : », « 4458123 100 patients suivis », « 30001000000 »). Fichiers prévus : `identifiant_detector.dart`, un test, `LIMITES.md`. Un nombre ne redevient lisible que si TOUTES ces conditions tiennent : la valeur n'est pas annoncée par « est », « est le », « est la » ou « n° » dont le sujet est le libellé ; le nom de chose, en minuscules, au pluriel, finit la proposition et n'est pas suivi de « : » ; un seul nombre ; aucun mot de montant à majuscule ou derrière un titre ; pas d'exception « million rond ». Si ces conditions laissent moins de 6 des 12 témoins de P2-1097 lisibles, s'arrêter et le dire : le masquage actuel est alors le bon choix. **Fini quand** : les cas de la sonde de #1669 (commentaire de la PR), écrits en test, restent tous masqués. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers, hors les témoins de la fiche.
