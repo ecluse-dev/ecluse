@@ -68,4 +68,28 @@ void main() {
       expect(suite.maskedText, contains(mot));
     }
   });
+
+  group('décision 295 : un mot grammatical n\'est pas appris', () {
+    for (final amorce in const [
+      'MME NE DORT PAS.',
+      'M. SE LAISSE FAIRE.',
+      'MME BIEN DORT.',
+      'MME TOUJOURS REFUSE.',
+      'M. PLUS MARCHE.',
+      'MME VOISINE APPELLE.',
+      'MME STAGIAIRE DEMANDE.',
+    ]) {
+      test(amorce, () async {
+        final d = Dossier();
+        await Ecluse.redact(amorce, dossier: d);
+        for (final suite in const [
+          'Il ne faut pas la lever, elle se laisse bien faire, toujours plus.',
+          'NE PAS LEVER. PATIENT À NE PAS LAISSER SEUL.',
+          'La voisine et la stagiaire sont là.',
+        ]) {
+          expect((await Ecluse.redact(suite, dossier: d)).maskedText, suite);
+        }
+      });
+    }
+  });
 }

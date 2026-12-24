@@ -93,4 +93,48 @@ void main() {
     }
     expect(masques, lessThanOrEqualTo(10));
   });
+
+  // P2-1087 : la valeur admise à distance est celle de la lecture directe,
+  // préfixe de lettres, trait d’union, « _ » et point compris.
+  final formesAPrefixe = <String Function()>[
+    () => 'CL-${chiffres(6)}',
+    () => 'MAT-${chiffres(5)}',
+    () => 'MDN_${chiffres(4)}',
+    () => 'RH.${chiffres(5)}',
+    () => 'X-${chiffres(7)}',
+    () => 'c-${chiffres(5)}-ab',
+  ];
+  for (final l in const [
+    'numéro de client',
+    'numéro de salarié',
+    'matricule',
+    'matricule du salarié',
+    'identifiant du client',
+  ]) {
+    test('$l : valeurs à préfixe, 5 % en clair au plus', () async {
+      final courtes = <String Function(String, String)>[
+        (l, v) => 'Le $l retenu est le $v.',
+        (l, v) => 'Son $l, communiqué hier, est $v.',
+        (l, v) => '$l indiqué sur le formulaire : $v',
+        (l, v) => 'Le $l ($v) est joint.',
+        (l, v) => 'Voici le $l retenu : $v.',
+        (l, v) => 'Le $l de M. Quorvaux est le $v.',
+      ];
+      var clairs = 0;
+      for (var i = 0; i < 300; i++) {
+        final v = formesAPrefixe[(i ~/ 6) % 6]();
+        final t = courtes[i % 6](l, v);
+        final r = await Ecluse.redact(t);
+        expect(Ecluse.restore(r.maskedText, r.mapping), t);
+        if (r.maskedText.contains(v)) clairs++;
+      }
+      expect(clairs, lessThanOrEqualTo(15));
+    });
+  }
+
+  test('la seconde passe n’enlève rien à la première', () async {
+    // La forme à préfixe, lue la première, ne doit pas arrêter l’intervalle.
+    const t = 'Le matricule est la page-2, soit : 882134.';
+    expect((await Ecluse.redact(t)).maskedText, isNot(contains('882134')));
+  });
 }

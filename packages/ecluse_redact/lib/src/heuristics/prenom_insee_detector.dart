@@ -876,11 +876,13 @@ final class PrenomInseeDetector implements EntityDetector {
 
   /// Mots qui n'annoncent qu'une personne (« à », « de », « par », « pour »
   /// annoncent aussi des choses et n'y sont pas). Derrière eux, un mot à
-  /// majuscule devant le prénom n'écarte pas la lecture.
+  /// majuscule devant le prénom n'écarte pas la lecture. Les titres en sont
+  /// (P2-1085) : « Vu Dr Anna K. Wróbel » laissait « Wróbel » en clair.
   static final RegExp _annonceUnePersonne = RegExp(
     r'(?<![\p{L}\p{N}])(?:[Vv]ue?|[Rr]evue?|[Aa]vec|[Cc]hez|[Rr]eçue?|'
     r'[Rr]encontrée?|[Cc]ontacter|[Aa]ppeler|[Rr]appeler|[Pp]révenir|'
-    r'[Ii]nformer)[ \t\u00A0\u202F]+$',
+    r'[Ii]nformer|(?:Dr|Dre|Pr|Prof|Mme|Mlle|Mr)\.?|M\.|Docteur|Professeur|'
+    r'Madame|Mademoiselle|Monsieur)[ \t\u00A0\u202F]+$',
     unicode: true,
   );
 
