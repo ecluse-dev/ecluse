@@ -1009,6 +1009,12 @@ final class PrenomInseeDetector implements EntityDetector {
           motsEtiquette.contains(_plie(prenom))) {
         continue;
       }
+      // Derrière une civilité, `NameDetector` lit le nom et ses réserves
+      // (« M. Paul VAN DER CODE ») : on ne les défait pas.
+      if (_finitParUneCivilite
+          .hasMatch(text.substring(m.start > 16 ? m.start - 16 : 0, m.start))) {
+        continue;
+      }
       // « EL BUREAU », « DI Service » : un mot du service ou un sigle.
       if (_pasUnNomApresParticule.contains(_plie(nom)) ||
           pasUnNom.contains(bas) ||
