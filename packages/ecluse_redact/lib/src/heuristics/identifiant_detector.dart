@@ -152,10 +152,11 @@ final class IdentifiantDetector implements EntityDetector {
       '|déc(?:embre)?)(?![A-Za-zÀ-ÿ]))';
 
   /// Forme d'un montant ou d'un compte de choses : d'un seul tenant sans zéro
-  /// en tête, ou par milliers, neuf chiffres au plus. Un numéro de compte plus
-  /// long, à zéro de tête ou groupé autrement n'est jamais lu ainsi.
+  /// en tête et sept chiffres au plus (un numéro de compte en compte
+  /// d'ordinaire huit ou plus, « account 12345678 GBP » reste masqué), ou par
+  /// milliers. À zéro de tête ou groupé autrement, jamais un montant.
   static final RegExp _formeDeMontant = RegExp(
-    r'^(?:[1-9][0-9]{0,8}|[1-9][0-9]{0,2}(?:[ \u00A0\u202F.][0-9]{3}){1,2})$',
+    r'^(?:[1-9][0-9]{0,6}|[1-9][0-9]{0,2}(?:[ \u00A0\u202F.][0-9]{3}){1,2})$',
   );
 
   /// Ce qui, derrière un tel nombre, dit un montant ou un compte de choses :
