@@ -6648,6 +6648,33 @@ final class NameDetector implements EntityDetector {
     return null;
   }
 
+  /// Mots grammaticaux et noms communs qu'une civilité peut précéder devant un
+  /// verbe : « MME NE DORT PAS. » apprenait « NE », et « Il ne faut pas la
+  /// lever. » perdait sa négation dans la pièce suivante (décision 295).
+  static bool _jamaisAvantVerbe(String nom) {
+    final cle = _foldAccents(nom.toLowerCase());
+    return _grammaticauxAvantVerbe.contains(cle) ||
+        nomsCommunsSujet.contains(cle);
+  }
+
+  static const Set<String> _grammaticauxAvantVerbe = {
+    'actuellement', 'ainsi', 'alors', 'assez', 'au', 'aucun', 'aucune', //
+    'aussi', 'aux', 'avec', 'bien', 'car', 'ce', 'celle', 'celles', //
+    'celui', 'cependant', 'ces', 'cet', 'cette', 'ceux', 'chacun', //
+    'chacune', 'chez', 'comme', 'dans', 'de', 'deja', 'demain', 'depuis', //
+    'des', 'donc', 'dont', 'du', 'egalement', 'elle', 'elles', 'en', //
+    'encore', 'enfin', 'ensuite', 'et', 'eux', 'hier', 'il', 'jamais', //
+    'je', 'la', 'laquelle', 'le', 'lequel', 'les', 'lesquels', 'leur', //
+    'leurs', 'lui', 'maintenant', 'mais', 'me', 'mes', 'mieux', 'moins', //
+    'mon', 'ne', 'neanmoins', 'ni', 'non', 'nos', 'nous', 'on', 'ou', //
+    'par', 'parfois', 'pas', 'peu', 'plus', 'plutot', 'point', 'pour', //
+    'pourtant', 'presque', 'puis', 'quasi', 'que', 'qui', 'quoi', //
+    'rarement', 'sa', 'sans', 'se', 'ses', 'seule', 'si', 'son', 'sous', //
+    'souvent', 'stagiaire', 'sur', 'surtout', 'ta', 'tantot', 'te', //
+    'toujours', 'tous', 'tout', 'toute', 'toutes', 'tres', 'trop', 'tu', //
+    'un', 'une', 'vers', 'veuve', 'voisine', 'vos', 'vous', 'vraiment', //
+  };
+
   /// P2-1072 : « MME X APPELLE. » est lu comme un nom de deux mots, et le
   /// dossier apprenait « APPELLE » : « X RAPPELLERA. » partait en clair dans la
   /// pièce suivante. Rend X quand [mots] est un nom en capitales suivi d'un
@@ -6660,6 +6687,7 @@ final class NameDetector implements EntityDetector {
         verbe != verbe.toUpperCase() ||
         !estVerbeConjugue(verbe.toLowerCase()) ||
         _looksLikeKnownFirstName(nom) ||
+        _jamaisAvantVerbe(nom) ||
         !_motCapitalesPatronyme(nom)) {
       return null;
     }

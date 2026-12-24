@@ -705,23 +705,45 @@ final class IdentifiantDetector implements EntityDetector {
   static const String _personne =
       '(?:client(?:e)?|salarié(?:e)?|salarie|employé(?:e)?)(?![A-Za-zÀ-ÿ])';
 
+  static const String _numeroDePersonne =
+      '(?<numero>(?:numéro|num\\.?|n[°º])$_h*(?:de$_h+|d[\'’])?$_personne)';
+
+  static const String _idDePersonne =
+      '(?<id>(?:ID|identifiant)(?:$_h+|_|-)$_article$_personne'
+      '|$_personne(?:_|-|$_h)ID|matricule(?:$_h+$_personne)?)';
+
+  /// Un libellé, l'intervalle, puis la position d'une valeur de forme [valeur].
+  static RegExp _separe(String libelles, String valeur) => RegExp(
+        '(?<![A-Za-zÀ-ÿ0-9])(?:$libelles)(?![A-Za-zÀ-ÿ])'
+        '$_intervalle'
+        '$_h*(?:\\r?\\n$_h*)?(?:["\'«“]$_h*)?'
+        '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+        // Sinon l'intervalle s'arrête plus loin : « (délivré à Lure) : X… ».
+        '(?=$valeur)',
+        caseSensitive: false,
+      );
+
   /// Libellés déjà lus, et « sécurité sociale » seule : ici, neuf chiffres au
   /// moins sont exigés derrière elle.
-  static final RegExp _libelleSepare = RegExp(
-    '(?<![A-Za-zÀ-ÿ0-9])(?:'
+  static final RegExp _libelleSepare = _separe(
     '(?<piece>$_libellePiece)'
-    '|(?<secu>sécurité$_h+sociale)'
-    '|(?<compte>$_libelleCompte)'
-    '|(?<numero>(?:numéro|num\\.?|n[°º])$_h*(?:de$_h+|d[\'’])?$_personne)'
-    '|(?<id>(?:ID|identifiant)(?:$_h+|_|-)$_article$_personne'
-    '|$_personne(?:_|-|$_h)ID|matricule(?:$_h+$_personne)?)'
-    ')(?![A-Za-zÀ-ÿ])'
-    '$_intervalle'
-    '$_h*(?:\\r?\\n$_h*)?(?:["\'«“]$_h*)?'
-    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
-    // Sinon l'intervalle s'arrête plus loin : « (délivré à Lure) : X… ».
-    '(?=(?:[A-Za-z]{1,3}$_h?)?[A-Za-z]{0,20}[0-9])',
-    caseSensitive: false,
+        '|(?<secu>sécurité$_h+sociale)'
+        '|(?<compte>$_libelleCompte)'
+        '|$_numeroDePersonne'
+        '|$_idDePersonne',
+    '(?:[A-Za-z]{1,3}$_h?)?[A-Za-z]{0,20}[0-9]',
+  );
+
+  /// P2-1087 : derrière un numéro ou un identifiant de personne, la valeur
+  /// admise à distance est celle de la lecture directe, « CL-863940 » ou
+  /// « RH.44812 » compris. Une passe à part : élargir la forme attendue
+  /// ci-dessus arrêterait l'intervalle plus tôt, et laisserait en clair une
+  /// valeur lue plus loin. `(?!)` : ces groupes existent mais ne prennent rien.
+  static final RegExp _libelleSepareAPrefixe = _separe(
+    '(?<piece>(?!))|(?<secu>(?!))|(?<compte>(?!))'
+        '|$_numeroDePersonne'
+        '|$_idDePersonne',
+    '(?:[A-Za-zÀ-ÿ]{0,20}[._@\\\\/-]){1,3}[A-Za-zÀ-ÿ]{0,20}[0-9]',
   );
 
   static final RegExp _pieceIci = RegExp(_valeurPiece, caseSensitive: false);
@@ -759,13 +781,14 @@ final class IdentifiantDetector implements EntityDetector {
 
   /// Ajoute aux [trouves] les valeurs que quelques mots séparent de leur
   /// libellé, sans rien retirer : ce qui est déjà couvert garde son type.
-  static void _separes(String text, List<DetectedEntity> trouves) {
+  static void _separes(
+      RegExp libelle, String text, List<DetectedEntity> trouves) {
     // La lecture reprend au signe suivant le début d'un libellé, pas à sa fin :
     // « un solde au compte bancaire, le matricule est 882134 » écarte le premier
     // libellé, et le second, pris dans l'intervalle, doit encore être lu.
     var reprise = 0;
     while (reprise < text.length) {
-      final lus = _libelleSepare.allMatches(text, reprise).iterator;
+      final lus = libelle.allMatches(text, reprise).iterator;
       if (!lus.moveNext()) break;
       final match = lus.current;
       reprise = match.start + 1;
@@ -946,7 +969,8 @@ final class IdentifiantDetector implements EntityDetector {
     }
     trouves.addAll(_pieces(text));
     trouves.addAll(_reseauSansLibelle(text));
-    _separes(text, trouves);
+    _separes(_libelleSepare, text, trouves);
+    _separes(_libelleSepareAPrefixe, text, trouves);
     // Une plaque ou une adresse IP étiquetée est trouvée par les deux motifs :
     // on garde un seul intervalle par position.
     trouves
