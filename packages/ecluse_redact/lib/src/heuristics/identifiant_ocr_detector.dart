@@ -229,6 +229,7 @@ final class IdentifiantOcrDetector implements EntityDetector {
   }
 
   static final RegExp _etiquetteIban = _etiquette('IBAN');
+  static final RegExp _aUnChiffre = RegExp('[0-9]');
 
   static bool _luhn9(String d) =>
       d.length == 9 && isLuhnValid(d.padLeft(11, '0'));
@@ -309,6 +310,12 @@ final class IdentifiantOcrDetector implements EntityDetector {
       }
       final fin = _fenetre(jetons, lies, k, 27, pur: false);
       if (fin < 0) continue;
+      // P2-1088 : les deux derniers signes d'un IBAN français sont des
+      // chiffres. Un dernier groupe sans aucun chiffre (« O. Vautrin »,
+      // « l’agent ») est le mot suivant : derrière un IBAN tronqué, il
+      // complétait les 27 caractères. Une lettre d'OCR n'est admise que collée
+      // à un chiffre.
+      if (!_aUnChiffre.hasMatch(jetons[fin].group(0)!)) continue;
       final brut = [for (var m = k; m <= fin; m++) jetons[m].group(0)!].join();
       final corps = brut.substring(2);
       if (!_aUneLettreOcr(corps)) continue;
