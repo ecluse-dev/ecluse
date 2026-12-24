@@ -6631,7 +6631,7 @@ final class NameDetector implements EntityDetector {
       final secondIsFirstName = _looksLikeKnownFirstName(words[1]);
       if (firstIsFirstName == secondIsFirstName) return null;
       final nom = firstIsFirstName ? words[1] : words[0];
-      return jamaisAppris(nom, apresPrenom: true) ? null : nom;
+      return jamaisAppris(nom) ? null : nom;
     }
     return null;
   }
@@ -6646,15 +6646,17 @@ final class NameDetector implements EntityDetector {
   }
 
   static const Set<String> _grammaticauxAvantVerbe = {
-    ..._motsGrammaticaux, 'du', 'le', 'lui', 'ni', 'on', 'ou', 'point', //
-    'si', 'son', 'stagiaire', 'tu', 'veuve', 'voisine', //
+    ..._motsGrammaticaux, 'de', 'des', 'du', 'la', 'le', 'les', 'lui', 'ni', //
+    'on', 'ou', 'point', 'si', 'son', 'stagiaire', 'tu', 'veuve', 'voisine', //
   };
 
   /// P2-1095 : mots grammaticaux, qu'aucun chemin n'apprend comme patronyme.
   /// Appris, « Ne » ou « Toujours » étaient ensuite masqués partout : « Il ne
   /// faut pas la lever » perdait sa négation. Mots grammaticaux seulement,
-  /// jamais un patronyme porté couramment : « Le », « Du », « Son », « Ni »,
-  /// « Tu », « Six », « Vu » n'y sont pas, ils restent appris.
+  /// jamais un patronyme porté couramment (« Du », « Son », « Ni », « Tu »,
+  /// « Six », « Vu ») ni une particule (« de », « la », « le », « les ») : sans
+  /// elles, « De La Tour » coupé par une fin de ligne était moins masqué dans
+  /// la pièce suivante. Ceux-là restent appris.
   static const Set<String> _motsGrammaticaux = {
     'actuellement', 'afin', 'ainsi', 'alors', 'apres', 'assez', 'au',
     'aucun', //
@@ -6665,41 +6667,35 @@ final class NameDetector implements EntityDetector {
     'chacune', //
     'chaque', 'chez', 'cinq', 'combien', 'comme', 'comment', 'contre',
     'dans', //
-    'davantage', 'de', 'deja', 'demain', 'depuis', 'des', 'desormais',
-    'deux', //
-    'donc', 'dont', 'dorenavant', 'doucement', 'egalement', 'elle', 'elles',
-    'en', //
-    'encore', 'enfin', 'ensemble', 'ensuite', 'entre', 'envers', 'environ',
-    'et', //
-    'eux', 'guere', 'hier', 'hors', 'ici', 'il', 'jamais', 'je', //
-    'jusque', 'la', 'laquelle', 'lentement', 'lequel', 'les', 'lesquels',
-    'leur', //
-    'leurs', 'longtemps', 'lors', 'lorsque', 'maintenant', 'mais', 'malgre',
-    'me', //
-    'meme', 'memes', 'mes', 'mieux', 'moins', 'mon', 'ne', 'neanmoins', //
-    'non', 'nos', 'nous', 'oui', 'outre', 'par', 'parce', 'parfois', //
-    'parmi', 'partout', 'pas', 'pendant', 'peu', 'plus', 'plusieurs',
-    'plutot', //
-    'pour', 'pourquoi', 'pourtant', 'presque', 'puis', 'puisque', 'quand',
-    'quasi', //
-    'quasiment', 'quatre', 'que', 'quelque', 'quelquefois', 'quelques', 'qui',
-    'quoi', //
-    'quoique', 'rarement', 'rien', 'sa', 'sans', 'sauf', 'se', 'selon', //
-    'ses', 'seule', 'seulement', 'sinon', 'sous', 'souvent', 'sur',
-    'surtout', //
-    'ta', 'tantot', 'tard', 'te', 'tellement', 'tot', 'toujours', 'tous', //
-    'tout', 'toute', 'toutes', 'tres', 'trois', 'trop', 'un', 'une', //
-    'uniquement', 'vers', 'vite', 'voici', 'voila', 'vos', 'vous',
-    'vraiment', //
+    'davantage', 'deja', 'demain', 'depuis', 'desormais', 'deux', 'donc',
+    'dont', //
+    'dorenavant', 'doucement', 'egalement', 'elle', 'elles', 'en', 'encore',
+    'enfin', //
+    'ensemble', 'ensuite', 'entre', 'envers', 'environ', 'et', 'eux',
+    'guere', //
+    'hier', 'hors', 'ici', 'il', 'jamais', 'je', 'jusque', 'laquelle', //
+    'lentement', 'lequel', 'lesquels', 'leur', 'leurs', 'longtemps', 'lors',
+    'lorsque', //
+    'maintenant', 'mais', 'malgre', 'me', 'meme', 'memes', 'mes', 'mieux', //
+    'moins', 'mon', 'ne', 'neanmoins', 'non', 'nos', 'nous', 'oui', //
+    'outre', 'par', 'parce', 'parfois', 'parmi', 'partout', 'pas', 'pendant', //
+    'peu', 'plus', 'plusieurs', 'plutot', 'pour', 'pourquoi', 'pourtant',
+    'presque', //
+    'puis', 'puisque', 'quand', 'quasi', 'quasiment', 'quatre', 'que',
+    'quelque', //
+    'quelquefois', 'quelques', 'qui', 'quoi', 'quoique', 'rarement', 'rien',
+    'sa', //
+    'sans', 'sauf', 'se', 'selon', 'ses', 'seule', 'seulement', 'sinon', //
+    'sous', 'souvent', 'sur', 'surtout', 'ta', 'tantot', 'tard', 'te', //
+    'tellement', 'tot', 'toujours', 'tous', 'tout', 'toute', 'toutes',
+    'tres', //
+    'trois', 'trop', 'un', 'une', 'uniquement', 'vers', 'vite', 'voici', //
+    'voila', 'vos', 'vous', 'vraiment', //
   };
 
-  /// P2-1095 : la garde unique au moment d'apprendre [mot]. [apresPrenom] : la
-  /// mention le joint à un prénom connu ; « Claire De » garde alors « De »,
-  /// sans lequel « De Fabre rappelle. » était moins masqué (#793).
-  static bool jamaisAppris(String mot, {bool apresPrenom = false}) {
-    final cle = _foldAccents(mot.toLowerCase());
-    return _motsGrammaticaux.contains(cle) && !(apresPrenom && cle == 'de');
-  }
+  /// P2-1095 : la garde unique au moment d'apprendre [mot].
+  static bool jamaisAppris(String mot) =>
+      _motsGrammaticaux.contains(_foldAccents(mot.toLowerCase()));
 
   /// P2-1072 : « MME X APPELLE. » est lu comme un nom de deux mots, et le
   /// dossier apprenait « APPELLE » : « X RAPPELLERA. » partait en clair dans la
@@ -6757,10 +6753,7 @@ final class NameDetector implements EntityDetector {
   static String? _extractSurname(double confidence, String value) {
     final nom = _patronymeDe(confidence, value);
     if (nom == null) return null;
-    final mots = value.trim().split(RegExp(r'\s+'));
-    final apresPrenom =
-        mots.length == 2 && mots.any((m) => m != nom && estPrenomConnu(m));
-    return jamaisAppris(nom, apresPrenom: apresPrenom) ? null : nom;
+    return jamaisAppris(nom) ? null : nom;
   }
 
   static String? _patronymeDe(double confidence, String value) {

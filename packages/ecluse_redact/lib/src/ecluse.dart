@@ -1720,10 +1720,8 @@ abstract final class Ecluse {
     final aApprendre = [...resolved, ...sousCourriel];
     // P2-1095 : les lectures annexes passent par la même garde que
     // `patronymeEtabli`.
-    void apprend(String nom, String marque) {
-      if (!NameDetector.jamaisAppris(nom)) {
-        etat.patronymes.add('$marque${nom.toLowerCase()}');
-      }
+    void apprend(String cle, String marque) {
+      if (!NameDetector.jamaisAppris(cle)) etat.patronymes.add('$marque$cle');
     }
 
     for (final entity in aApprendre) {
@@ -1758,7 +1756,7 @@ abstract final class Ecluse {
         final lie = PrenomInseeDetector.patronymeALiaison(
                 NameDetector.sansCivilite(valeur)) ??
             NameDetector.patronymeCentral(valeur, entity.confidence);
-        if (lie != null) apprend(lie, _marqueLiaison);
+        if (lie != null) apprend(lie.toLowerCase(), _marqueLiaison);
       }
     }
     // P2-1048 : un nom à particule étrangère est établi pour la pièce suivante,
@@ -1778,7 +1776,7 @@ abstract final class Ecluse {
           positionsLiees);
       if (aApprendre.any((r) =>
           r.type == EntityType.nom && r.start < e.end && e.start < r.end)) {
-        apprend(lu.nom, _marqueLiaison);
+        apprend(lu.nom.toLowerCase(), _marqueLiaison);
       }
     }
     // P2-985 : un nom lu derrière un métier seul est établi lui aussi, s'il est
@@ -1802,7 +1800,7 @@ abstract final class Ecluse {
         continue;
       }
       final nom = NameDetector.patronymeCentral(e.value, lu.confidence);
-      if (nom != null) apprend(nom, _marqueLiaison);
+      if (nom != null) apprend(nom.toLowerCase(), _marqueLiaison);
     }
     final utilises = <String>{};
     final buffer = StringBuffer();

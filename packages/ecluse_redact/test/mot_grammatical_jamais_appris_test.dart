@@ -7,9 +7,11 @@ import 'package:test/test.dart';
 const _consigne = 'Il ne faut pas la lever, jamais seule, toujours avec '
     'l’aide de deux personnes';
 
+// Ni les particules (« de », « la »), ni les patronymes portés (« Le », « Du ») :
+// ceux-là restent appris.
 const _mots = [
   'ne', 'pas', 'très', 'toujours', 'jamais', 'seule', 'avec', 'deux', 'il', //
-  'elle', 'la', 'le', 'les', 'un', 'une', 'et', 'ou', 'mais', 'car', 'que', //
+  'elle', 'un', 'une', 'et', 'ou', 'mais', 'car', 'que', //
   'qui', 'si', 'ni', 'non', 'oui', 'plus', 'moins', 'peu', 'trop', 'bien', //
   'aussi', 'encore', 'enfin', 'souvent', 'parfois', 'rarement', 'sans', //
   'sauf', 'sous', 'sur', 'dans', 'chez', 'pour', 'par', 'vers', 'entre', //
@@ -101,8 +103,8 @@ void main() {
     expect(clairs, isEmpty);
   });
 
-  test('« Le » et « Du », patronymes portés, restent appris', () async {
-    for (final nom in const ['Le', 'Du']) {
+  test('particules et patronymes portés restent appris', () async {
+    for (final nom in const ['Le', 'Du', 'La', 'De']) {
       expect(await _suite('Mme $nom dort.', 'Voir $nom demain.'),
           isNot(contains('Voir $nom ')));
     }
