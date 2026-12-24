@@ -843,7 +843,7 @@ final class NameDetector implements EntityDetector {
     r'(?<![\wÀ-ÿ])(?:(NÉE?|NEE|[ÉE]POUSE|[ÉE]P\.|VEUVE)|'
     '(?:SON|SA)$_h+(?:FILS|FILLE|S(?:Œ|OE)UR|FR[ÈE]RE|MARI|FEMME))'
     '(?![\\wÀ-ÿ\'’-])($_h*:)?$_h+'
-    '((?:(?:DE$_h+LA|VAN$_h+DER|LE|LA|DE|DU|DES|VAN|VON|DEL|DI|DA|EL|BEN)$_h+'
+    '((?!(?:NÉE?|NEE|ÉPOUSE|VEUVE)$_h)(?:(?:DE$_h+LA|VAN$_h+DER|LE|LA|DE|DU|DES|VAN|VON|DEL|DI|DA|EL|BEN)$_h+'
     "|[DL]['’])?"
     '([A-ZÀ-ÖØ-ÞŒ]{2,}(?:-[A-ZÀ-ÖØ-ÞŒ]{2,}){0,3}))'
     '(?![\\wÀ-ÿŒœ\'’-])',
@@ -907,10 +907,15 @@ final class NameDetector implements EntityDetector {
   }
 
   /// Entre un nom déjà lu et « NÉE » : des blancs, une virgule ou une parenthèse.
-  static final RegExp _lienAvantNaissance = RegExp(r'^[ \t,(\-–]*$');
+  /// Un premier marqueur peut s'intercaler : « MR X, ÉPOUSE NÉE Y ».
+  static final RegExp _lienAvantNaissance = RegExp(
+    r'^[ \t,(\-–]*(?:(?:ÉPOUSE|VEUVE)[ \t,]+)?$',
+  );
+
+  static const int _portee = 12;
 
   /// Positions de marqueur « NÉE » devant lesquelles un nom est déjà lu : de la
-  /// fin du nom (un à trois caractères de liaison) ou à l'intérieur, la lecture
+  /// fin du nom (douze caractères de liaison au plus) ou à l'intérieur, la lecture
   /// d'une civilité pouvant avoir pris « NÉE » avec lui. Calculé une fois par
   /// texte : parcourir les entités à chaque marqueur serait quadratique.
   static Set<int> _positionsApresUnNom(
@@ -918,7 +923,7 @@ final class NameDetector implements EntityDetector {
     final positions = <int>{};
     for (final e in resultats) {
       if (e.type != EntityType.nom) continue;
-      for (var i = e.start + 1; i <= e.end + 3 && i <= text.length; i++) {
+      for (var i = e.start + 1; i <= e.end + _portee && i <= text.length; i++) {
         if (i <= e.end ||
             _lienAvantNaissance.hasMatch(text.substring(e.end, i))) {
           positions.add(i);

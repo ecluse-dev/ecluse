@@ -56,6 +56,15 @@ void main() {
     expect(sortie, contains('NE DÉMARRE PLUS'));
   });
 
+  test('deux marqueurs de suite', () async {
+    for (final t in [
+      'MR ZAVRILLEC JEAN, ÉPOUSE NÉE QUORVAUX',
+      'MME VERDELLET ODILE VEUVE NÉE QUORVAUX',
+    ]) {
+      expect(await masque(t), isNot(contains('QUORVAUX')), reason: t);
+    }
+  });
+
   test('les champs « NÉE : » sont lus', () async {
     expect(await masque('NÉE : ZAVRILLEC'), isNot(contains('ZAVRILLEC')));
   });
