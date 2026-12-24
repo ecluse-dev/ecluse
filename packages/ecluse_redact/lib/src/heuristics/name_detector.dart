@@ -2048,6 +2048,17 @@ final class NameDetector implements EntityDetector {
         sortie.add(e);
         continue;
       }
+      // En tête d'entité, le mot élidé n'est retiré que si un mot ordinaire
+      // le suit (« S’EST ENDORMIE ») : « D’EN Marc » reste entier.
+      final mots = [
+        for (final m in _motDEntite.allMatches(e.value)) m.group(0)!
+      ];
+      if (mots.length > 1 &&
+          NomMinusculesDetector.estMotElide(mots.first) &&
+          !_ordinaireApresElide(mots.first, mots[1])) {
+        sortie.add(e);
+        continue;
+      }
       final restes = <({int debut, int fin})>[];
       String? elide;
       var retire = false;
