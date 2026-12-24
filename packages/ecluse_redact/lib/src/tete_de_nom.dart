@@ -46,12 +46,11 @@ String _nu(String mot) =>
 int? _debutDuNom(String text, DetectedEntity e) {
   final mots = _mot.allMatches(e.value).toList();
   if (mots.length < 2) return null;
-  var ligne = e.start == 0 ? -1 : text.lastIndexOf('\n', e.start - 1);
-  ligne++;
-  final devant = [
-    for (final m in _mot.allMatches(text.substring(ligne, e.start)))
-      _nu(m.group(0)!)
-  ];
+  // Une fenêtre courte : relire la ligne entière à chaque nom coûterait le
+  // carré de sa longueur.
+  final fenetre =
+      text.substring(e.start < 64 ? 0 : e.start - 64, e.start).split('\n').last;
+  final devant = [for (final m in _mot.allMatches(fenetre)) _nu(m.group(0)!)];
   final avant = devant.isEmpty ? '' : devant.last;
   // Derrière une civilité, tout ce qui suit peut être le nom.
   if (_civilites.contains(avant)) return null;
