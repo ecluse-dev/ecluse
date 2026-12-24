@@ -614,8 +614,23 @@ final class NameDetector implements EntityDetector {
     '(?:$_h*,$_h*|$_h+(?:et|ou)$_h+)$_initiale($_unite)(?![\\wÀ-ÿ])',
   );
 
-  /// Une initiale de prénom : « J. », « M.-L. ».
-  static const String _initiale = '[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)*$_h*';
+  /// Mots courants des textes en capitales qui suivent la préposition « À »
+  /// écrite avec un point. Liste **fermée** et courte : tout mot qui n'y est pas
+  /// peut être un patronyme, et reste masqué (P2-1028, décision 279).
+  static const String _motsApresAAccentue =
+      'SEMAINE|Semaine|BILAN|Bilan|TRAITEMENT|Traitement|'
+      'SURVEILLANCE|Surveillance|CONCLUSION|Conclusion|'
+      'INTRODUCTION|Introduction|R[ÉE]UNION|R[ée]union|'
+      'CONSULTATION|Consultation|CONSIGNES|Consignes|'
+      'TRANSMISSIONS|Transmissions|PLANNING|Planning';
+
+  /// Une initiale de prénom : « J. », « M.-L. ». « À. » n'en est pas une devant
+  /// un mot de [_motsApresAAccentue] : « À À. SEMAINE » faisait prendre
+  /// « SEMAINE » pour un patronyme, repris dans tout le texte (P2-1028). Devant
+  /// tout autre mot elle le reste : « à À. Quorvaux » est masqué.
+  static const String _initiale =
+      '(?!À\\.$_h*(?:$_motsApresAAccentue)(?![\\wÀ-ÿ\'’-]))'
+      '[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)*$_h*';
 
   /// Mots courants qu'on lit derrière une lettre suivie d'un point sans qu'ils
   /// nomment personne (fin de phrase sur une lettre, section numérotée). Sans
