@@ -557,9 +557,13 @@ une coupure au milieu d'un groupe ne l'est pas.
   « tokens » au pluriel, un nom de champ non listé) ; une valeur à la ligne
   suivante ou sous son libellé dans un tableau ; la suite d'une valeur coupée
   par un blanc, une fin de ligne, « " », « < » ou « » », et au-delà de
-  4 096 caractères. Une donnée personnelle écrite comme valeur (courriel,
-  IBAN, NIR derrière `token=`) devient un secret : masquée, mais **non
-  restaurée** par défaut. **Masqués
+  4 096 caractères. **Type de la valeur** (P2-1032) : un courriel, un IBAN ou
+  un NIR qui est la valeur **en entier** garde son type et revient à la
+  restauration. Tout le reste devient `[SECRET]`, masqué mais **non restauré**
+  par défaut : un nom (« token : DURAND-Marie-1955-03-12 »), un courriel à
+  caractère inhabituel avant « @ », une valeur dont une partie seulement est
+  personnelle (« 10123456781-Durand », « 06.12.34.56.78/a »). Sur les 62
+  formes d'une sonde, 41 restent `[SECRET]`. **Masqués
   à tort** : ce qui suit le libellé et a cette forme sans être une clé, par
   exemple une expression de code (`config.oauth2.getToken()`), un chemin de
   fichier ou une référence à tirets (« clé API documentation-2026-finale »). En mode strict
