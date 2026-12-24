@@ -6608,12 +6608,19 @@ final class NameDetector implements EntityDetector {
         : null;
     if (confidence == 0.7) return entier;
     if (confidence == 0.9) {
-      return _extractSurname(confidence, name) ??
-          // Sans repli sur la liaison que le dossier apprend déjà de ce nom.
-          (PrenomInseeDetector.patronymeALiaison(name) == null &&
-                  patronymeCentral(value, confidence) == null
-              ? entier
-              : null);
+      final appris = _extractSurname(confidence, name);
+      final avantLeVerbe = _nomAvantVerbe(words);
+      if (appris != null) {
+        // P2-1072 : le patronyme en plus, rien de moins (voir [_cleDEtat]).
+        return avantLeVerbe != null && appris == words[1]
+            ? '$avantLeVerbe$_sepEtat$appris'
+            : appris;
+      }
+      // Sans repli sur la liaison que le dossier apprend déjà de ce nom.
+      return PrenomInseeDetector.patronymeALiaison(name) == null &&
+              patronymeCentral(value, confidence) == null
+          ? avantLeVerbe ?? entier
+          : null;
     }
     if (confidence == 0.6) {
       final aParticule = _patronymeAParticuleCapitales(words);
@@ -6626,6 +6633,24 @@ final class NameDetector implements EntityDetector {
       return firstIsFirstName ? words[1] : words[0];
     }
     return null;
+  }
+
+  /// P2-1072 : « MME X APPELLE. » est lu comme un nom de deux mots, et le
+  /// dossier apprenait « APPELLE » : « X RAPPELLERA. » partait en clair dans la
+  /// pièce suivante. Rend X quand [mots] est un nom en capitales suivi d'un
+  /// verbe conjugué en capitales, puis éventuellement d'un complément.
+  static String? _nomAvantVerbe(List<String> mots) {
+    if (mots.length < 2) return null;
+    final nom = mots[0];
+    final verbe = mots[1];
+    if (nom != nom.toUpperCase() ||
+        verbe != verbe.toUpperCase() ||
+        !estVerbeConjugue(verbe.toLowerCase()) ||
+        _looksLikeKnownFirstName(nom) ||
+        !_motCapitalesPatronyme(nom)) {
+      return null;
+    }
+    return nom;
   }
 
   /// Clé d'état de dossier d'un nom à particule en capitales : le patronyme que
