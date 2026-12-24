@@ -909,7 +909,10 @@ final class NameDetector implements EntityDetector {
   /// Terminaisons d'adjectifs et d'états qui suivent « VEUVE » (« NONAGÉNAIRE »,
   /// « PARKINSONIENNE », « FRAGILE »). Coût : « LEMAIRE » reste en clair ici,
   /// comme avant P2-1086.
-  static final RegExp _finDEtatDeVeuve = RegExp(r'(?:AIRE|IENNE|ILE|TRICE)$');
+  /// Un participe (« RETRAITÉE », « HOSPITALISEE ») compte six lettres au moins :
+  /// « LEE » est un nom.
+  static final RegExp _finDEtatDeVeuve =
+      RegExp(r'(?:AIRE|IENNE|ILE|TRICE|[A-ZÀ-Þ]{4}[EÉ]E)$');
 
   /// Adjectifs et états d'un écrit de soin derrière « VEUVE », sans accents.
   /// Liste fermée : un mot absent est tenu pour un nom.

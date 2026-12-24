@@ -1152,7 +1152,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1083 | code | Coût, étape 3 : mémoire du détecteur de noms (décision 291) | P2-1082 | à faire |
 | P2-1084 | code | Formulaires : libellé de personne ailleurs qu’en première ligne, libellé inconnu dans le bloc (« Médecin traitant », « Tuteur », « Mutuelle ») (décision 291) | P2-1070 | fusionnée |
 | P2-1085 | code | « Prénom I. Nom », restes : capitales (« VU MARGIT G. ÅKESSON LUNDI »), titre devant (« Dr Anna K. Wróbel »), particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux rappelle ») (décision 292) | P2-1069 | fusionnée |
-| P2-1086 | code | Restes du second nom en capitales : « VEUVE DROUVIER » en tête, « NÉE DOS SANTOS », « VEUVE QUORVAUX BRELARD », métier pris pour un nom (« SON FILS AGRICULTEUR ») (décision 292, règles 2 à 4 de P2-1063) | P2-1063 | PR ouverte |
+| P2-1086 | code | Restes du second nom en capitales : « VEUVE DROUVIER » en tête, « NÉE DOS SANTOS », « VEUVE QUORVAUX BRELARD », métier pris pour un nom (« SON FILS AGRICULTEUR ») (décision 292, règles 2 à 4 de P2-1063) | P2-1063 | à faire |
 | P2-1087 | code | Libellé éloigné, restes : « Le numéro de client indiqué est CL-863940 », « le matricule du salarié est le MAT-75386 » en clair ; montants et quantités masqués à tort (décision 293) | P2-1078 | fusionnée |
 | P2-1088 | code | IBAN tronqué suivi de « O », « I » ou « l » (« O. Vautrin », « Olivier ») : la lecture OCR prend encore le début du mot (20 cas sur 200) (décision 293) | P2-1074 | fusionnée |
 | P2-1089 | code | Clé d’API qui finit par « _ » ou « - » : lue par le détecteur, perdue par `Ecluse.redact` (3 sur 50 pour `AIza`, 2 sur 50 pour Square) (décision 293) | P2-1079 | fusionnée |
@@ -1162,16 +1162,19 @@ tâches copiées ici sont prises par l'agent.
 | P2-1093 | code | Formulaires : « Tuteur;Harz », « Médecin traitant;Drouvier », « Personne de confiance », « Référent », « Conjoint » : la valeur est un nom et reste en clair (décision 294) | P2-1084 | fusionnée |
 | P2-1094 | code | « Prénom I. Nom », restes 2 à 4 : titre devant (« Dr Anna K. Wróbel »), particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux ») (décision 294) | P2-1085 | fusionnée |
 | P2-1095 | code | Dossier : aucun mot grammatical (« ne », « pas », « très », « toujours ») n’est jamais appris comme nom, quel que soit le chemin (décision 295) | P2-1072 | remplacée par P2-1105 |
-| P2-1096 | code | « Prénom I. Nom », faux noms : « PRENDRE B. TER BESANÇON », « Prendre B. ter Besançon » masqués, puis « Besançon » appris (décision 295) | P2-1094 | à faire |
+| P2-1096 | code | « Prénom I. Nom », faux noms : « PRENDRE B. TER BESANÇON », « Prendre B. ter Besançon » masqués, puis « Besançon » appris (décision 295) | P2-1094 | remplacée par P2-1108 |
 | P2-1097 | code | Libellé éloigné, règle 2 : montants et quantités masqués à tort ; seconde valeur en clair (« est CL-863940 et MAT-75386 ») (décision 295) | P2-1087 | remplacée par P2-1100 et P2-1101 |
 | P2-1098 | code | « Prénom I. Nom », restes 3 et 4 : particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux ») (décision 295) | P2-1094 | à faire |
 | P2-1099 | mesure | Ce que le LLM comprend d’un texte masqué : les consignes de soin gardent-elles leur sens ? (décision 295) | P2-1095 | à faire |
-| P2-1100 | code | Libellé éloigné : la seconde valeur jointe reste en clair (« est CL-863940 et MAT-75386 ») (décision 296) | - | PR ouverte |
+| P2-1100 | code | Libellé éloigné : la seconde valeur jointe reste en clair (« est CL-863940 et MAT-75386 ») (décision 296) | - | fusionnée |
 | P2-1101 | code | Montants et quantités lisibles derrière un libellé éloigné, version stricte (décision 296) | P2-1100 | à faire |
 | P2-1102 | code | Tableaux : colonne de rôle « Nom;Tuteur;Ville », règle 2 de P2-1093 (décision 297) | P2-1093 | fusionnée |
-| P2-1103 | mesure | Relecture : quels mots courants un dossier apprend-il comme des noms ? (décision 297) | - | PR ouverte |
+| P2-1103 | mesure | Relecture : quels mots courants un dossier apprend-il comme des noms ? (décision 297) | - | fusionnée |
 | P2-1104 | code | Formulaires et tableaux : quinze autres libellés et colonnes de personnes, mesure puis règle (décision 298) | P2-1102 | à faire |
 | P2-1105 | code | Dossier : un mot grammatical appris comme nom n’est repris qu’avec sa capitale (décision 298, remplace P2-1095) | - | à faire |
+| P2-1106 | code | Fuite : un nom masqué derrière « Nom : », « Sa fille », « née » ou une signature reste en clair dans la pièce suivante (décision 299) | P2-1103 | à faire |
+| P2-1107 | code | Sur-masquage : « Mme refuse la toilette », « Le docteur absent ce matin » : le verbe ou l’état en minuscules est masqué comme un nom (décision 299) | P2-1103 | à faire |
+| P2-1108 | code | « Prendre B. ter Besançon », seconde construction : retirer le premier mot, garder le nom (décision 299, remplace P2-1096) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6958,3 +6961,15 @@ Agent E, EN PREMIER. Fichiers prévus : `tableau_csv.dart`, un test. D’abord m
 ### P2-1105 (décision 298)
 
 Agent B. Reprise de P2-1095 : #1677 est écartée, sa sonde montre que « Sans » (3 548 naissances), « Celle », « Deux », « Bien », « Tard », « Car » sont des patronymes attestés, dont la seconde mention partait en clair. Fichiers prévus : `ecluse.dart`, `name_detector.dart`, un test. Construction : le mot reste appris, mais marqué, comme `_marqueMetier` le fait déjà : (1) en minuscules (« ne », « pas », « sans », « trois »), il n’est jamais repris ; (2) avec sa capitale (« Sans refuse », « Voir Deux demain »), il l’est, y compris en tête de phrase ; (3) dans une phrase toute en capitales, il l’est sauf devant ou derrière un autre mot grammatical ou un infinitif (« NE PAS LEVER », « SANS SEL »). Même règle dans un texte seul. **Fini quand** : les cas en régression de la sonde de #1677 restent masqués comme sur `main`, et « Il ne faut pas la lever, très bien, toujours elle. NE PAS LEVER. » est intact après chacun des mots de la liste et chacune des vingt amorces du test de #1677. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; tout caractère démasqué est un mot grammatical en minuscules, nommé dans la PR.
+
+### P2-1106 (décision 299)
+
+Agent F, EN PREMIER. Fichiers prévus : `ecluse.dart`, `name_detector.dart` (`patronymeEtabli`), un test. `agent/specs/P2-1103.md` montre 5 témoins sur 5 en clair par voie. Apprendre ces noms par la voie marquée qui existe (`_marqueMetier` : repris tel quel, avec sa capitale seulement), jamais par la voie forte. Un mot courant (`nomsCommunsSujet`, métiers, états, verbes conjugués, mots grammaticaux) n’est pas appris par ces voies. **Fini quand** : 200 noms inventés par voie, pièce courte et longue, 0 en clair dans la seconde pièce ; les 60 mots courants de P2-1103 n’y sont pas plus masqués que sur `main` ; « Il ne faut pas la lever » reste intact. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1107 (décision 299)
+
+Agent E, EN PREMIER. Fichiers prévus : `name_detector.dart`, `nom_minuscules_detector.dart`, un test, `LIMITES.md`. 58 mots courants sur 60 sont masqués derrière une civilité, même en note longue (`agent/specs/P2-1103.md`). Un verbe conjugué, un état ou un métier **en minuscules**, dans un texte de casse ordinaire, n’est pas un nom. Un mot inconnu en minuscules reste masqué (« Mme quorvaux »). **Fini quand** : les 60 mots restent lisibles dans les quatre tournures du rapport ; 200 noms inventés en minuscules et les patronymes INSEE qui sont aussi un verbe ou un état : aucun en clair de plus que sur `main`, sauf ceux de la liste des mots courants, comptés et nommés dans la PR. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1108 (décision 299)
+
+Agent A. #1681 est écartée : sa sonde montre « Bilan J. von Hartzen » et « Résident J. van Holubek » en clair (176 cas). Fichiers prévus : `prenom_insee_detector.dart`, un test, `LIMITES.md`. Quand le premier mot est courant, il sort de l’intervalle et « J. von Hartzen » reste masqué (« Bilan [NOM_1] ») ; il n’y a rien à démasquer d’autre, et une commune qui suit « TER » n’est pas apprise. **Fini quand** : les 176 cas de la sonde gardent l’initiale et le patronyme masqués, texte seul et dossiers ; les cinq familles de P2-1096 gardent leur premier mot lisible. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.

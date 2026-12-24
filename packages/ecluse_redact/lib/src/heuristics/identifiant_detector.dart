@@ -862,7 +862,8 @@ final class IdentifiantDetector implements EntityDetector {
   /// choses (« 450000 personnes »), jamais une seconde valeur.
   static final RegExp _nombreDAutreChose = RegExp(
     '$_h+(?:[A-ZÀ-Ý]|(?:personnes|habitants|dossiers|agents|salariés|'
-    'patients|résidents|clients|jours|heures|ans|km)(?![A-Za-zÀ-ÿ]))',
+    'patients|résidents|clients|jours|heures|ans|km|mg|ml|UI|kcal|pas|'
+    'pages)(?![A-Za-zÀ-ÿ]))',
   );
 
   static final RegExp _codePostal = RegExp(r'^[0-9]{5}$');
