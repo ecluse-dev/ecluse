@@ -511,11 +511,19 @@ abstract final class Ecluse {
         if (e.type == EntityType.nom)
           for (var i = e.start; i < e.end; i++) i,
     };
+    // P2-1048 : « Claire VON Malvaux », puis ses mentions. Ces paires sont
+    // masquées elles aussi : leur patronyme se reprend comme les autres.
+    final etrangeres = _lecteurDePaires.particulesEtrangeres(vue);
+    bool estMasque(int i) =>
+        noms.contains(positions == null ? i : positions[i]) ||
+        etrangeres.any((e) => e.start <= i && i < e.end);
     return _avecEtablissementsAjoutes(
         text,
         entites,
-        _lecteurDePaires.mentionsALiaison(
-            vue, (i) => noms.contains(positions == null ? i : positions[i])),
+        [
+          ...etrangeres,
+          ..._lecteurDePaires.mentionsALiaison(vue, estMasque),
+        ],
         (e) => _auTexte(e, text, positions));
   }
 
@@ -1595,6 +1603,26 @@ abstract final class Ecluse {
         if (lie != null) {
           etat.patronymes.add('$_marqueLiaison${lie.toLowerCase()}');
         }
+      }
+    }
+    // P2-1048 : un nom à particule étrangère est établi pour la pièce suivante,
+    // s'il est bien masqué ici. Marqué comme les autres noms à liaison.
+    final (vueLiee, positionsLiees) = _vueDeDetection(text);
+    for (final lu
+        in PrenomInseeDetector.patronymesAParticuleEtrangere(vueLiee)) {
+      final e = _auTexte(
+          DetectedEntity(
+            type: EntityType.nom,
+            start: lu.start,
+            end: lu.end,
+            value: lu.nom,
+            confidence: 0.6,
+          ),
+          text,
+          positionsLiees);
+      if (aApprendre.any((r) =>
+          r.type == EntityType.nom && r.start < e.end && e.start < r.end)) {
+        etat.patronymes.add('$_marqueLiaison${lu.nom.toLowerCase()}');
       }
     }
     // P2-985 : un nom lu derrière un métier seul est établi lui aussi, s'il est

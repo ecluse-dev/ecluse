@@ -173,6 +173,23 @@ final class PrenomInseeDetector implements EntityDetector {
       '(?:[\'’-][$_majuscule]+)*)'
       '(?![\\w$_minuscule$_majuscule]))');
 
+  /// « Prénom van NOM » (P2-1048) : « van », « van der », « von », « di » ou
+  /// « el », en minuscules, en titre ou en capitales, puis un patronyme en
+  /// casse de titre ou en capitales. « Claire VON Malvaux » laissait le
+  /// patronyme en clair. Ces particules ne sont pas des mots français : la
+  /// casse de titre est lue, contrairement à « de ».
+  static final RegExp _motifParticuleEtrangere =
+      RegExp('(?<![\\w$_minuscule$_majuscule\'’-])'
+          '([$_majuscule](?:[$_minuscule]+|[$_majuscule]+)'
+          '(?:-[$_majuscule](?:[$_minuscule]+|[$_majuscule]+))?)'
+          '(?=([ \\t\\u00A0\\u202F]+'
+          '(?:(?:van|Van|VAN)(?:[ \\t\\u00A0\\u202F]+(?:der|Der|DER))?'
+          '|von|Von|VON|di|Di|DI|el|El|EL)'
+          '[ \\t\\u00A0\\u202F]+)'
+          '((?:[$_majuscule]{2,}|[$_majuscule][$_minuscule]+)'
+          '(?:[\'’-](?:[$_majuscule]+|[$_majuscule]?[$_minuscule]+))*)'
+          '(?![\\w$_minuscule$_majuscule]))');
+
   /// Mots courants du fichier des prénoms qui n'ouvrent pas « Prénom de NOM »
   /// (P2-959) : « Salle de BAIN », « Santé DU RESIDENT », « Devis DE TRAVAUX »
   /// devenaient un nom, sans aucune personne. Mots de la langue (lieux, actes,
@@ -1006,6 +1023,56 @@ final class PrenomInseeDetector implements EntityDetector {
     }
   }
 
+  /// Paires « Prénom van NOM » de [text] (P2-1048). Pour `Ecluse.redact`,
+  /// ajoutées au résultat final comme [mentionsALiaison].
+  List<DetectedEntity> particulesEtrangeres(String text) =>
+      _prenomParticuleEtrangere(text, _estPrenomConnu).toList();
+
+  Iterable<DetectedEntity> _prenomParticuleEtrangere(
+      String text, bool Function(String mot) estUnPrenom) sync* {
+    for (final m in _motifParticuleEtrangere.allMatches(text)) {
+      final prenom = m.group(1)!;
+      final nom = m.group(3)!;
+      final bas = nom.toLowerCase();
+      if (!estUnPrenom(prenom) ||
+          !_patronymePlausible(nom) ||
+          _pasUnPrenomDevantParticule.contains(_plie(prenom)) ||
+          motsEtiquette.contains(_plie(prenom))) {
+        continue;
+      }
+      // Derrière une civilité, `NameDetector` lit le nom et ses réserves
+      // (« M. Paul VAN DER CODE ») : on ne les défait pas.
+      if (_finitParUneCivilite
+          .hasMatch(text.substring(m.start > 16 ? m.start - 16 : 0, m.start))) {
+        continue;
+      }
+      // « EL BUREAU », « DI Service » : un mot du service ou un sigle.
+      if (_pasUnNomApresParticule.contains(_plie(nom)) ||
+          pasUnNom.contains(bas) ||
+          etiquettesDeDonnee.contains(bas) ||
+          _siglesApresArticle.contains(bas) ||
+          _jamaisEtablis.contains(_plie(nom)) ||
+          _momentsApresArticle.contains(bas) ||
+          patronymesExclus.contains(_plie(nom)) ||
+          exclus.contains(_plie(nom)) ||
+          NameDetector.estSigleExclu(nom)) {
+        continue;
+      }
+      yield _nom(text, m.start, m.end + m.group(2)!.length + nom.length);
+    }
+  }
+
+  /// Patronymes que les paires « Prénom van NOM » de [text] établissent pour un
+  /// dossier (P2-1048), avec la position de chacun.
+  static Iterable<({String nom, int start, int end})>
+      patronymesAParticuleEtrangere(String text) sync* {
+    for (final e in _lecteur.particulesEtrangeres(text)) {
+      final nom = e.value.split(_blancsEntreMots).last;
+      if (nom.length < 3 || _nomCommunSeul(nom)) continue;
+      yield (nom: nom, start: e.end - nom.length, end: e.end);
+    }
+  }
+
   /// Paires « Prénom LE NOM » et « Prénom de NOM » de [text], que le prénom
   /// vienne de la liste écrite à la main ou de l'INSEE (P2-960) : la liaison
   /// (« LE », « de la »…) et le patronyme.
@@ -1015,6 +1082,7 @@ final class PrenomInseeDetector implements EntityDetector {
     for (final paires in [
       _prenomArticleNom(text, _estPrenomConnu),
       _prenomParticuleNom(text, _estPrenomConnu),
+      _prenomParticuleEtrangere(text, _estPrenomConnu),
     ]) {
       for (final e in paires) {
         final mots = e.value.split(_blancsEntreMots);
@@ -1131,10 +1199,13 @@ final class PrenomInseeDetector implements EntityDetector {
   static final RegExp _lettreOuChiffre = RegExp('[\\w$_minuscule$_majuscule]');
 
   static final RegExp _liaisonDevant = RegExp('(?<![\\w$_minuscule$_majuscule])'
-      '((?:[Dd][Ee]$_entreMots)?[Ll][Aa]|[Ll][Ee]|[Dd][EeUu]|[Vv][Aa][Nn])'
+      '((?:[Dd][Ee]$_entreMots)?[Ll][Aa]|[Ll][Ee]|[Dd][EeUu]'
+      '|[Vv][Aa][Nn](?:$_entreMots[Dd][Ee][Rr])?|[Vv][Oo][Nn]|[Dd][Ii]|[Ee][Ll])'
       '$_entreMots\$');
 
-  static const Set<String> _liaisons = {'le', 'la', 'de', 'du', 'van'};
+  static const Set<String> _liaisons = {
+    'le', 'la', 'de', 'du', 'van', 'der', 'von', 'di', 'el', //
+  };
 
   static const String _entreMots = '[ \\t\\u00A0\\u202F]+';
 
