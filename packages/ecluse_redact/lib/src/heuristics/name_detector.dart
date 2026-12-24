@@ -7527,7 +7527,8 @@ final class _Reserve {
 }
 
 /// P2-1105 : dans un texte, les passages où un mot grammatical appris comme
-/// nom n'est pas repris. En minuscules, jamais ; avec sa capitale, toujours ;
+/// nom n'est pas repris. Derrière une civilité, toujours. Sinon : en
+/// minuscules, jamais ; avec sa capitale, toujours ;
 /// dans une phrase toute en capitales, sauf à côté d'un autre mot grammatical
 /// ou d'un infinitif (« NE PAS LEVER », « SANS SEL »). Ne garde que des
 /// positions.
@@ -7543,6 +7544,14 @@ final class ReprisesRefusees {
       RegExp(r"(\p{L}[\p{L}\p{M}]*)[ \t\u00A0\u202F'’-]+$", unicode: true);
   static final RegExp _motApres =
       RegExp(r"[ \t\u00A0\u202F'’-]+(\p{L}[\p{L}\p{M}]*)", unicode: true);
+
+  /// « mme sans » : derrière une civilité, c'est un nom, quelle que soit sa
+  /// casse. « me » n'en est pas une ici : « il me sans… » reste un pronom.
+  static final RegExp _civiliteAvant = RegExp(
+      r'(?<![\p{L}\p{M}])(?:m|mm|mr|mme|mlle|madame|monsieur|mademoiselle|dr|'
+      r'docteur|pr|professeur|maître|maitre)\.?[ \t\u00A0\u202F]+$',
+      caseSensitive: false,
+      unicode: true);
 
   /// Fins de phrase, et phrases qui portent une minuscule : un seul parcours.
   late final List<int> _fins = [
@@ -7580,13 +7589,13 @@ final class ReprisesRefusees {
 
   bool _reprenable(int debut, int fin) {
     final mot = _text.substring(debut, fin);
+    final devant = _text.substring(debut > 40 ? debut - 40 : 0, debut);
+    if (_civiliteAvant.hasMatch(devant)) return true;
     if (mot == mot.toLowerCase()) return false;
     if (mot != mot.toUpperCase() || _enProse.contains(_phrase(debut))) {
       return true;
     }
-    final avant = _motAvant
-        .firstMatch(_text.substring(debut > 40 ? debut - 40 : 0, debut))
-        ?.group(1);
+    final avant = _motAvant.firstMatch(devant)?.group(1);
     if (avant != null && _voisinRefusant(avant)) return false;
     final apres = _motApres.matchAsPrefix(_text, fin)?.group(1);
     if (apres == null) return true;

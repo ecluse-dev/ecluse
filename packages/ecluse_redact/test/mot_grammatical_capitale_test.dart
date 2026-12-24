@@ -135,6 +135,12 @@ void main() {
     }
   });
 
+  test('derrière une civilité, le nom reste masqué en minuscules', () async {
+    final masque = await _suite('Mme Sans dort.', 'mme sans, sans sel.');
+    expect(masque, startsWith('mme [NOM_'));
+    expect(masque, endsWith(', sans sel.'));
+  });
+
   test('un voisin lu avec le mot écarté reste masqué', () async {
     final masque = await _suite('Mme Pas dort.', 'M. Quorvel Martin, pas là.');
     expect(masque, isNot(contains('Quorvel')));
