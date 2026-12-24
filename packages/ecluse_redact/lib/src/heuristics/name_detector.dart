@@ -826,6 +826,119 @@ final class NameDetector implements EntityDetector {
     '($_unite(?:$_h+$_unite)?)',
   );
 
+  /// P2-1054 : second nom en capitales derrière « NÉE », « ÉPOUSE », « SON
+  /// FILS », « SA SŒUR »… Ces tournures ne lisaient que les minuscules, ou rien :
+  /// « MME VERDELLET ODILE NÉE LE GOFF » envoyait « LE GOFF » au LLM. Marqueur
+  /// et nom en capitales seulement ; une particule ou une élision fait partie du
+  /// nom. Le mot lu est écarté par [_estSecondNomEnCapitales].
+  ///
+  /// Le mot derrière ces tournures est le plus souvent un mot courant (« SON
+  /// MARI MÉCONTENT DU MENU »), d'où une seconde preuve : derrière une
+  /// naissance ou une alliance, un nom déjà lu juste avant ou un « : » ;
+  /// derrière une parenté, un nom qui finit la proposition ou que suit un verbe
+  /// connu ([_suiteDeNom]).
+  static final RegExp _secondNomCapitales = RegExp(
+    r'(?<![\wÀ-ÿ])(?:(N[ÉE]E?|[ÉE]POUSE|[ÉE]P\.|VEUVE)|'
+    '(?:SON|SA)$_h+(?:FILS|FILLE|S(?:Œ|OE)UR|FR[ÈE]RE|MARI|FEMME))'
+    '(?![\\wÀ-ÿ\'’-])($_h*:)?$_h+'
+    '((?:(?:DE$_h+LA|VAN$_h+DER|LE|LA|DE|DU|DES|VAN|VON|DEL|DI|DA|EL|BEN)$_h+'
+    "|[DL]['’])?"
+    '([A-ZÀ-ÖØ-ÞŒ]{2,}(?:-[A-ZÀ-ÖØ-ÞŒ]{2,}){0,3}))'
+    '(?![\\wÀ-ÿŒœ\'’-])',
+  );
+
+  /// Terminaisons d'adjectifs, de participes et de noms communs : « SON FILS
+  /// HOSPITALISÉ », « SA FILLE PRÉSENTE ». Coût : un patronyme de cette forme
+  /// (« LABBÉ ») reste en clair derrière ces tournures, comme avant P2-1054.
+  static final RegExp _finDeMotCourant = RegExp(
+    r'(?:É|ÉE|ÉS|ÉES|MENT|TION|SION|IQUE|ABLE|IBLE|EUX|EUSE|ENTE|ANTE|IF|IVE|AIT)$',
+  );
+
+  /// Mots courants derrière ces tournures dans un écrit de soin ou de bureau,
+  /// sans accents. Liste fermée : un mot absent est tenu pour un nom.
+  static final Set<String> _motsApresParente = ('a absent accord aide aine '
+          'aussi autour avant avec bien bientot bon bonne cadet calme car ce '
+          'ces cet cette chaque chez comme contre dans de depuis des deja '
+          'demain dernier derniere deux dit donc doit du elle en encore enfin '
+          'ensemble ensuite entre envers est et etait hier hors ici il ils '
+          'inquiet jamais jeune la le les leur lors lui ma mais mal malade '
+          'mardi me mes mieux mon ne neveu ni niece non nos notre nous ou oui '
+          'par pas passe peu peut plus pour pourra pres presque prete puis '
+          'quand que qui sa sans sauf se ses seul seule si soit son sont sous '
+          'souvent suite sur ta te tel tard tot toujours tous tout toute tres '
+          'trois trop un une unique va vers veut via vient vit voici voit '
+          'votre vous y actuellement aujourd hui apres midi matin soir nuit '
+          'semaine mois annee lundi mercredi jeudi vendredi samedi dimanche '
+          'janvier fevrier mars avril mai juin juillet aout septembre octobre '
+          'novembre decembre noel paques printemps ete automne hiver premier '
+          'premiere second seconde domicile hopital clinique ehpad foyer '
+          'institution etablissement bureau travail vacances retraite couches '
+          'jumeau jumeaux jumelle handicap trisomie urgence urgences visite '
+          'retour repos repas route passage menage chambre charge confiance '
+          'garde service conge sortie entree deuil instance colere pleurs '
+          'larmes detresse difficulte sante forme soins soin traitement '
+          'nouveau nouvelle aimant aidant aidante gentil gentille present '
+          'absente disponible proche loin autre meme propre aussitot puisque '
+          'parce lorsque pendant selon malgre afin ainsi alors assez beaucoup '
+          'combien comment pourquoi rien personne quelque quelques certains '
+          'plusieurs accompagne accompagnant seulement toutefois pourtant')
+      .split(' ')
+      .toSet();
+
+  /// Ce qui suit un nom derrière « SON FILS » : la fin de la proposition, un
+  /// nombre ou un mot de liaison. Un verbe connu est accepté à part.
+  static final RegExp _finDeProposition = RegExp(
+    r'^[ \t]*(?:$|[\r\n.,;:!?()/«»"]|[-–—][ \t]|\d|'
+    r"(?:À|AU|ET|OU|QUI|CE|CET|CETTE|DEMAIN|HIER|EST|A|VA|VIENT)(?![\wÀ-ÿ'’-]))",
+  );
+
+  static final RegExp _motSuivant = RegExp(r'^[ \t]+([A-ZÀ-ÖØ-ÞŒ]+)');
+
+  static bool _suiteDeNom(String text, int fin) {
+    // Une fenêtre courte : jamais la fin de la ligne (coût).
+    final suite = text.substring(
+        fin, fin + 40 < text.length ? fin + 40 : text.length);
+    if (_finDeProposition.hasMatch(suite)) return true;
+    final mot = _motSuivant.firstMatch(suite)?.group(1)?.toLowerCase();
+    return mot != null &&
+        (_verbesDeSoin.contains(mot) || estVerbeConjugue(mot));
+  }
+
+  /// Entre un nom déjà lu et « NÉE » : des blancs, une virgule ou une parenthèse.
+  static final RegExp _lienAvantNaissance = RegExp(r'^[ \t,(\-–]*$');
+
+  /// Un nom déjà lu finit-il juste devant [debut], ou le couvre-t-il ? La
+  /// lecture d'une civilité peut avoir pris « NÉE » avec le nom, rogné ensuite
+  /// par [_rogneSuiteDeCivilite].
+  static bool _apresUnNom(
+          String text, int debut, List<DetectedEntity> resultats) =>
+      resultats.any((e) =>
+          e.type == EntityType.nom &&
+          e.start < debut &&
+          e.end >= debut - 3 &&
+          (e.end >= debut ||
+              _lienAvantNaissance.hasMatch(text.substring(e.end, debut))));
+
+  static bool _estSecondNomEnCapitales(String mot) {
+    final bas = mot.toLowerCase();
+    return !_motsApresParente.contains(_foldAccents(bas)) &&
+        !_finDeMotCourant.hasMatch(mot) &&
+        !_particulesCapitales.contains(mot) &&
+        !_verbesDeSoin.contains(bas) &&
+        !_motsDUsage.contains(_foldAccents(bas)) &&
+        !_motsDeStructure.contains(bas) &&
+        !_siglesDeStructure.contains(mot) &&
+        !_motsCadreCapitales.contains(mot) &&
+        !_isExcludedAcronym(mot) &&
+        !_estMotDEtablissement(mot) &&
+        !_estStatut(mot) &&
+        !_estMotDeRole(mot) &&
+        !_motsVoisinsNeutres.contains(bas) &&
+        !_motsDeContexteNonNoms.contains(bas) &&
+        !estMotNeutre(bas) &&
+        !estVerbeConjugue(bas);
+  }
+
   /// Prénom(s) derrière l'étiquette « Prénom » (P2-40) : toujours une personne
   /// (« Prénom usuel », « Prénom de naissance »…), de 1 à 3 mots, sans jamais
   /// absorber l'étiquette suivante (« Nom », « Prénom »). « Prénom du chat : »
@@ -5287,6 +5400,34 @@ final class NameDetector implements EntityDetector {
       // « … hépatite B. Laboratoire a confirmé » : un nom commun n'est pas lu.
       if (nomsCommunsSujet.contains(mot)) continue;
       ajouteApresInitiale(match);
+    }
+
+    // Second nom en capitales derrière une naissance ou une parenté (P2-1054),
+    // après les premières passes : « NÉE » demande un nom déjà lu devant lui.
+    for (final match in _secondNomCapitales.allMatches(text)) {
+      final name = match.group(3)!;
+      final start = match.end - name.length;
+      if (claimed.overlaps(start, match.end) ||
+          !_estSecondNomEnCapitales(match.group(4)!)) {
+        continue;
+      }
+      if (match.group(1) == null) {
+        if (!_suiteDeNom(text, match.end)) continue;
+      } else if (match.group(2) == null &&
+          !_apresUnNom(text, match.start, results)) {
+        continue;
+      }
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: start,
+          end: match.end,
+          value: name,
+          confidence: 0.7,
+        ),
+      );
+      surnameSources.add(name);
+      claimed.add(start, match.end);
     }
 
     // --- Deuxième passe : rattrapage des mentions partielles via un
