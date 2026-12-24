@@ -28,6 +28,16 @@ void main() {
         isNot(contains('Åkesson')));
   });
 
+  test('aucun nom à cheval sur deux cellules', () async {
+    final r = await Ecluse.redact('Claude\tK. Brumel');
+    expect(r.entities.where((e) => e.value.contains('\t')), isEmpty);
+  });
+
+  test('une civilité « M. » devant un prénom n’est pas une initiale', () async {
+    expect(await masque('Saint-Claude M. Lucie Blanc.'),
+        startsWith('Saint-Claude'));
+  });
+
   for (final texte in [
     'Annexe B. Protocole de nettoyage.',
     'Voir Salle A. Bâtiment principal.',

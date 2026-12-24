@@ -804,11 +804,12 @@ final class PrenomInseeDetector implements EntityDetector {
       'el|al|lo|le|ze|zu|ter|ten|af';
 
   /// « Prénom I. Nom » : deux mots à majuscule autour d'**une** capitale suivie
-  /// d'un point. Même ligne seulement.
+  /// d'un point. Même ligne et même
+  /// cellule : jamais à travers une tabulation.
   static final RegExp _motifInitialeCentrale = RegExp(
     '(?<![\\p{L}\\p{M}\\p{N}\'’-])(\\p{Lu}[\\p{L}\\p{M}\'’-]*\\p{Ll})'
-    '[ \\t\u00A0\u202F]+\\p{Lu}\\.[ \\t\u00A0\u202F]*'
-    '(?:(?:$_particulesCentrales)[ \\t\u00A0\u202F]+){0,3}'
+    '[ \u00A0\u202F]+(\\p{Lu})\\.[ \u00A0\u202F]*'
+    '(?:(?:$_particulesCentrales)[ \u00A0\u202F]+){0,3}'
     '(\\p{Lu}[\\p{L}\\p{M}\'’-]*[\\p{L}\\p{M}])(?![\\p{L}\\p{M}\\p{N}])',
     unicode: true,
   );
@@ -854,6 +855,8 @@ final class PrenomInseeDetector implements EntityDetector {
     'partie', 'volet', 'cahier', 'casier', 'document', 'contrat', 'tome', //
     'procedure', 'protocole', 'rubrique', 'titre', 'point', 'regime', //
     'echelle', 'classeur', 'hepatite', 'vitamine', 'service', 'equipe', //
+    // Titres : « Prof L. Durand » est déjà lu comme une civilité.
+    'prof', 'maitre', 'docteur', 'madame', 'monsieur', 'mme', 'mlle', //
   };
 
   /// Nom à initiale centrale (P2-1040) : « Vu Margit G. Åkesson lundi » sortait
@@ -865,8 +868,12 @@ final class PrenomInseeDetector implements EntityDetector {
   Iterable<DetectedEntity> _initialeCentrale(String text) sync* {
     for (final m in _motifInitialeCentrale.allMatches(text)) {
       final prenom = m.group(1)!;
-      final nom = m.group(2)!;
+      final initiale = m.group(2)!;
+      final nom = m.group(3)!;
       final plie = _plie(prenom);
+      // « Saint-Claude M. Lucie Blanc » : « M. » devant un prénom est une
+      // civilité, pas une initiale.
+      if (initiale == 'M' && estPrenom(normName(nom))) continue;
       if (exclus.contains(plie) ||
           motsEtiquette.contains(plie) ||
           _chosesALettre.contains(plie) ||
