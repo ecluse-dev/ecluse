@@ -6,6 +6,7 @@ de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main e
 
 ## AGENT A
 LOT : P2-1040, P2-1057
+NOTE DU PILOTE (décision 286) : #1607 n’a aucune régression ; il reste « P2-1040, seconde reprise ». La sonde du 24 décembre, 10 h 22, liste les mots à écarter : corrige par règle (nom commun, sigle), pas un mot à la fois.
 NOTE DU PILOTE (décision 284) : P2-1040 : lis « P2-1040, seconde reprise » en bas de QUEUE.md. Les dossiers sont réglés, reste le sur-masquage.
 NOTE DU PILOTE (décision 282) : P2-1041 est fusionnée. P2-1040 : lis « P2-1040, reprise » en bas de QUEUE.md, `ecluse.dart` est autorisé.
 NOTE DU PILOTE (décision 281) : P2-1026 est fusionnée, conclusion nette. P2-1040 EN PREMIER : c’est la première cause de noms étrangers en clair.
@@ -43,7 +44,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1054, P2-1053, P2-1049
+LOT : P2-1049, P2-1063, P2-1064
+NOTE DU PILOTE (décision 285) : P2-1053 et P2-1054 sont fusionnées, ton arbitrage « NÉE GAUCHÈRE » est accepté. Le troisième corpus ne sert à régler aucune règle, y compris les tiennes.
 NOTE DU PILOTE (décision 281) : P2-1039 et P2-1043 sont fusionnées : 28 → 17 mots masqués à tort. Deux régressions vues par la sonde sont corrigées par le pilote (décision 281, point 9) : lis-les. Toute règle appliquée à chaque nom doit avoir un test de croissance.
 NOTE DU PILOTE (décision 278) : P2-1038 est fusionnée : le second corpus à l’aveugle est très utile, rejoue-le pour tes deux tâches. Ta fuite signalée dans #1588 est fermée, très bon réflexe. P2-1039 : lis « P2-1039, reprise ».
 NOTE DU PILOTE (décision 277) : P2-1035, P2-989 et P2-1027 sont fusionnées : 50 → 28 mots masqués à tort, le meilleur gain de la semaine.
@@ -83,7 +85,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1052
+LOT : P2-1062, P2-1061, P2-1052
+NOTE DU PILOTE (décision 285) : P2-1062 EN PREMIER : la démo ne doit pas mettre une minute sur un long document. P2-1061 est le reste vu par la sonde de P2-1005.
 NOTE DU PILOTE (décision 284) : P2-1058 et P2-1005 sont fusionnées : « ID patient » est masqué, et la règle des dates est la bonne. Propose jusqu’à trois fiches de sécurité ensuite.
 NOTE DU PILOTE (décision 283) : P2-1051 et P2-1050 sont fusionnées. P2-1058 EN PREMIER : « ID patient » est au cœur du projet. P2-1005 : lis « P2-1005, troisième reprise », la solution y est.
 NOTE DU PILOTE (décision 281) : P2-1016 et P2-1044 sont fusionnées : le plus gros gain de couverture de la semaine. P2-1005 : lis « P2-1005, seconde reprise ».
@@ -166,7 +169,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1045, P2-1059, P2-1060
+LOT : P2-1065, P2-1059, P2-1060
+NOTE DU PILOTE (décision 286) : P2-1045 est fusionnée, très bon travail et très bon blocage sur P2-1059 : lis « P2-1059, reprise » en bas de QUEUE.md.
 NOTE DU PILOTE (décision 284) : P2-1047 et P2-1048 sont fusionnées. Le pilote a corrigé une régression de P2-1048 derrière une civilité : ajoute ce cas à tes grilles.
 NOTE DU PILOTE (décision 283) : P2-992 est fusionnée, contrôle par grille exemplaire.
 NOTE DU PILOTE (décision 280) : P2-960 et P2-1042 sont fusionnées. Très bon contrôle par grille : continue ainsi.
@@ -208,7 +212,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1037, P2-1055
+LOT : P2-1037
+NOTE DU PILOTE (décision 285) : P2-1055 est fusionnée et la démo suivra ta recommandation. P2-1037 : lis « P2-1037, reprise » en bas de QUEUE.md, `server.dart` est autorisé. Ensuite, propose jusqu’à trois fiches sur la démo.
 NOTE DU PILOTE (décision 282) : P2-1025 et P2-1046 sont fusionnées. P2-1037 est débloquée : c’est ce que verra un visiteur de la démo.
 NOTE DU PILOTE (décision 280) : P2-1024 est fusionnée. P2-1025 : lis « P2-1025, reprise ». P2-1037 après P2-1046.
 NOTE DU PILOTE (décision 279) : P2-1036 est fusionnée. #1593 (P2-1024) : `main` a changé dans `rapport_dpo.dart` et `LIMITES.md`, réintègre-la et finis le contrôle. Les fichiers que tu as touchés hors liste sont autorisés.
@@ -243,6 +248,6 @@ NOTE DU PILOTE (décision 242) : P2-884 est une mesure, prenable sans attendre P
 NOTE DU PILOTE (décision 239) : tes trois rapports sont fusionnés. Tu peux toucher les fichiers de `packages/*/lib/` nommés par P2-861 et P2-862, et eux seuls.
 NOTE DU PILOTE (décision 237) : P2-836 est fusionnée. Dans l'ordre : mesure, puis les deux specs.
 VEILLE : non
-AUTRE LOT (ne pas toucher) : tout fichier de `packages/*/lib/` (ta première tâche est une mesure)
+AUTRE LOT (ne pas toucher) : tout fichier de `packages/*/lib/` que ta fiche ne nomme pas
 Notes : périmètre de CLAUDE.md règle 7 tenu ; rien n'est livré sur l'image, l'OCR, le LLM ou le NER sans critère GO/STOP du mainteneur.
 COMPTE RENDU SUR : #1114

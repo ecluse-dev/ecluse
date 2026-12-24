@@ -92,6 +92,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   composé. À l'inverse, une colonne « Nom » qui ne contient pas des personnes (médicaments,
   inventaire) fait masquer ces mots partout dans le document. Voir
   [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
+- **En-têtes de colonne soudés** (P2-1045) : « nom » ou « prénom » joint à abonné, client,
+  salarié, patient, résident, usager, titulaire ou contact (« Nom_Abonné », « nom client »)
+  désigne des personnes. Tout autre mot joint n'est pas reconnu (« Nom_Adhérent »,
+  « Nom_Locataire », « Nom du client »). Une colonne « Nom client » qui liste des entreprises
+  les fait masquer aussi.
 - **Mots ou nombres masqués en trop** : « Il » ou « l' » après certains numéros
   étrangers ou après « né le » sans année ; des séries de mesures de soin ou des
   numéros de chambres pris pour un numéro FINESS ; des listes de mesures de soin
@@ -3826,6 +3831,23 @@ majuscule suivi d'un prénom INSEE » sur tout le texte a été essayée en prot
 d'effectif 20, elle couvre 299 cas sur 300 mais masque à tort **33 phrases-pièges sur 200** (16,5 %, « Fiche Vanille »,
 « Fête Toussaint ») ; au seuil 1 000, les masquages à tort passent sous 10 % (19 / 200) mais elle ne couvre plus que
 **32 cas sur 300**. Une règle limitée à un contexte (cellule « Nom », ligne d'identité) n'a pas été mesurée.
+
+### Second nom en capitales derrière une naissance ou une parenté (P2-1054)
+
+Derrière « NÉE », « NÉ », « ÉPOUSE », « VEUVE » (après un nom déjà lu, ou suivis
+de « : ») et « SON FILS », « SA FILLE », « SA SŒUR », « SON FRÈRE », « SON MARI »,
+« SA FEMME », un mot en capitales qui n'est pas un mot courant connu est masqué,
+avec sa particule. Restent en clair :
+
+- derrière une parenté, un nom suivi d'un mot qui n'est ni un verbe connu ni un
+  mot de liaison (« SON FILS ZAVRILLEC MENUISIER ») ;
+- un patronyme à terminaison d'adjectif ou de participe (« LABBÉ ») ;
+- les mêmes tournures en casse ordinaire (« Demande son fils Quorvaux »).
+
+Coût connu : un adjectif absent de la liste est masqué à tort (« MME X NÉE
+GAUCHÈRE » ; 26 phrases de ce genre sur 116 écrites pour l'essai, « SA FILLE
+ENCEINTE », « SON MARI LA STIMULE » en fin de phrase), et un mot ainsi lu est
+ensuite masqué ailleurs dans le texte.
 
 ## 6. Hors périmètre v0
 
