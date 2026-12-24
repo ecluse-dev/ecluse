@@ -6373,34 +6373,16 @@ final class NameDetector implements EntityDetector {
     if (debuts == null ||
         finsMax == null ||
         !identical(_empansVoisinsTexte, text)) {
-      final empans = <(int, int)>[];
-      Interrupteurs.filetEnCours = true;
-      try {
-        for (final d in _voisinsDuSigle) {
-          for (final e in d.detect(text)) {
-            empans.add((e.start, e.end));
-          }
-        }
-      } finally {
-        Interrupteurs.filetEnCours = false;
-      }
-      // Coût linéaire en nombre d'occurrences (P2-452) : relire la liste
-      // entière à chaque appel coûtait un temps quadratique (« Mme Claire MAS »
-      // répété : 1 s à 256 Kio, 9 s à 512 Kio). Triée par début, avec la plus
-      // grande fin des empans qui précèdent : « un empan touche [debut, fin) »
-      // devient une recherche dichotomique et une comparaison.
-      empans.sort((a, b) => a.$1 - b.$1);
-      debuts = List<int>.filled(empans.length, 0);
-      finsMax = List<int>.filled(empans.length, 0);
-      var maxFin = -1;
-      for (var i = 0; i < empans.length; i++) {
-        debuts[i] = empans[i].$1;
-        if (empans[i].$2 > maxFin) maxFin = empans[i].$2;
-        finsMax[i] = maxFin;
-      }
+      final lus = memoire<(List<int>, List<int>)>(
+          'sigle', text, () => _lisEmpansVoisinsDuSigle(text),
+          empreinte: (r) => '${r.$1} ${r.$2}', repere: (r) => r.$1);
+      debuts = lus.$1;
+      finsMax = lus.$2;
       _debutsVoisins = debuts;
       _finsMaxVoisins = finsMax;
       _empansVoisinsTexte = text;
+    } else {
+      depend(debuts);
     }
     // Nombre d'empans qui commencent avant `fin` : parmi eux, un seul qui finit
     // après `debut` suffit, donc la plus grande fin du préfixe.
@@ -6415,6 +6397,37 @@ final class NameDetector implements EntityDetector {
       }
     }
     return bas > 0 && finsMax[bas - 1] > debut;
+  }
+
+  /// Débuts triés des empans que les voisins du sigle lisent dans [text], et
+  /// plus grande fin jusqu'à chaque rang.
+  static (List<int>, List<int>) _lisEmpansVoisinsDuSigle(String text) {
+    final empans = <(int, int)>[];
+    Interrupteurs.filetEnCours = true;
+    try {
+      for (final d in _voisinsDuSigle) {
+        for (final e in d.detect(text)) {
+          empans.add((e.start, e.end));
+        }
+      }
+    } finally {
+      Interrupteurs.filetEnCours = false;
+    }
+    // Coût linéaire en nombre d'occurrences (P2-452) : relire la liste
+    // entière à chaque appel coûtait un temps quadratique (« Mme Claire MAS »
+    // répété : 1 s à 256 Kio, 9 s à 512 Kio). Triée par début, avec la plus
+    // grande fin des empans qui précèdent : « un empan touche [debut, fin) »
+    // devient une recherche dichotomique et une comparaison.
+    empans.sort((a, b) => a.$1 - b.$1);
+    final debuts = List<int>.filled(empans.length, 0);
+    final finsMax = List<int>.filled(empans.length, 0);
+    var maxFin = -1;
+    for (var i = 0; i < empans.length; i++) {
+      debuts[i] = empans[i].$1;
+      if (empans[i].$2 > maxFin) maxFin = empans[i].$2;
+      finsMax[i] = maxFin;
+    }
+    return (debuts, finsMax);
   }
 
   /// Empans des voisins du sigle pour [_empansVoisinsTexte], vidés à la fin de
@@ -7095,7 +7108,13 @@ final class NameDetector implements EntityDetector {
   /// adresse, établissement, courriel, téléphone, identifiants, date de
   /// naissance, numéros à clé. Sert à ne jamais poser le patronyme de P2-377
   /// sur un autre candidat, quel que soit son type.
-  static List<(int, int)> _candidatsVoisins(String text) {
+  /// Mémorisé le temps d'un appel à `redact` (P2-1082) : la liste rendue ne
+  /// doit pas être modifiée.
+  static List<(int, int)> _candidatsVoisins(String text) =>
+      memoire('voisins', text, () => _lisCandidatsVoisins(text),
+          empreinte: (plages) => '$plages');
+
+  static List<(int, int)> _lisCandidatsVoisins(String text) {
     const detecteurs = <EntityDetector>[
       AdresseDetector(),
       EtablissementDetector(),
