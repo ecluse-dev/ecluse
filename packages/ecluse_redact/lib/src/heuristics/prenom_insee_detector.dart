@@ -842,6 +842,11 @@ final class PrenomInseeDetector implements EntityDetector {
     unicode: true,
   );
 
+  static final RegExp _motCapitaliseDevant = RegExp(
+    r'(?<![\p{L}])\p{Lu}[\p{L}\p{M}\u0027’-]*\.?[ \t\u00A0\u202F]+$',
+    unicode: true,
+  );
+
   /// Lieux, documents et classements qu'on numérote par une lettre : jamais le
   /// prénom d'un « Prénom I. Nom ».
   static const Set<String> _chosesALettre = {
@@ -857,6 +862,7 @@ final class PrenomInseeDetector implements EntityDetector {
     'echelle', 'classeur', 'hepatite', 'vitamine', 'service', 'equipe', //
     // Titres : « Prof L. Durand » est déjà lu comme une civilité.
     'prof', 'maitre', 'docteur', 'madame', 'monsieur', 'mme', 'mlle', //
+    'pr', 'dr', 'me', 'mr', //
   };
 
   /// Nom à initiale centrale (P2-1040) : « Vu Margit G. Åkesson lundi » sortait
@@ -874,6 +880,16 @@ final class PrenomInseeDetector implements EntityDetector {
       // « Saint-Claude M. Lucie Blanc » : « M. » devant un prénom est une
       // civilité, pas une initiale.
       if (initiale == 'M' && estPrenom(normName(nom))) continue;
+      // Jamais à la suite d'un autre mot à majuscule (« Rose Martin C. Nguyen »)
+      // ni sur une commune en « Saint- » : allonger un nom déjà lu lui faisait
+      // perdre son patronyme dans le dossier.
+      final avant = text.substring(m.start < 40 ? 0 : m.start - 40, m.start);
+      final annonce = _annonceUnePersonne.hasMatch(avant);
+      if ((!annonce && _motCapitaliseDevant.hasMatch(avant)) ||
+          plie.startsWith('saint-') ||
+          plie.startsWith('sainte-')) {
+        continue;
+      }
       if (exclus.contains(plie) ||
           motsEtiquette.contains(plie) ||
           _chosesALettre.contains(plie) ||
@@ -886,8 +902,7 @@ final class PrenomInseeDetector implements EntityDetector {
           _lettreEtrangere.hasMatch(prenom) ||
           _lettreEtrangere.hasMatch(nom) ||
           _particuleEtrangere.hasMatch(m.group(0)!) ||
-          _annonceUnePersonne.hasMatch(
-              text.substring(m.start < 16 ? 0 : m.start - 16, m.start))) {
+          annonce) {
         yield _nom(text, m.start, m.end);
       }
     }

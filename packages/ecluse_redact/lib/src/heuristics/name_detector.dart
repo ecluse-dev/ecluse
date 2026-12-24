@@ -5290,7 +5290,30 @@ final class NameDetector implements EntityDetector {
   /// (confiance 0.9) et un couple de deux mots dont **un seul** est un prénom
   /// connu (confiance 0.6). Un prénom seul, un mot isolé ou un couple dont
   /// aucun ou les deux mots sont des prénoms n'établissent rien.
-  static String? patronymeEtabli(String value, double confidence) {
+  static String? patronymeEtabli(String value, double confidence) =>
+      _patronymeSansInitiale(value, confidence) ??
+      _patronymeCentral(value, confidence);
+
+  /// Repli de [patronymeEtabli] (P2-1040), lu seulement quand les autres
+  /// lectures ne trouvent rien : il ne remplace jamais ce qu'elles apprennent.
+  /// Une civilité (0,9) est un indice à elle seule ; « K.Quorvaux » collé se
+  /// lit comme « K. Quorvaux ».
+  static String? _patronymeCentral(String value, double confidence) {
+    if (confidence != 0.6 && confidence != 0.9) return null;
+    var mots = value
+        .trim()
+        .replaceAllMapped(_initialeCollee, (m) => '${m[0]} ')
+        .split(RegExp(r'\s+'));
+    if (mots.length > 1 &&
+        (estCiviliteDeGenre(mots.first) ||
+            _titresProfessionnels.contains(mots.first))) {
+      mots = mots.sublist(1);
+    }
+    return _patronymeApresInitialeCentrale(mots,
+        sousCivilite: confidence == 0.9);
+  }
+
+  static String? _patronymeSansInitiale(String value, double confidence) {
     var words = value.trim().split(RegExp(r'\s+'));
     if (words.length > 1 &&
         (estCiviliteDeGenre(words.first) ||
@@ -5298,12 +5321,6 @@ final class NameDetector implements EntityDetector {
       words = words.sublist(1);
     }
     final name = words.join(' ');
-    // P2-1040 : avant les autres lectures. Une civilité (0,9) est un indice à
-    // elle seule ; « K.Quorvaux » collé se lit comme « K. Quorvaux ».
-    final centrale = _patronymeApresInitialeCentrale(
-        name.replaceAllMapped(_initialeCollee, (m) => '${m[0]} ').split(' '),
-        sousCivilite: confidence == 0.9);
-    if (centrale != null) return centrale;
     if (confidence == 0.9) return _extractSurname(confidence, name);
     if (confidence == 0.6) {
       final aParticule = _patronymeAParticuleCapitales(words);
