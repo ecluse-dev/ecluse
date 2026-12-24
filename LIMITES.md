@@ -574,6 +574,18 @@ une coupure au milieu d'un groupe ne l'est pas.
   noms le lit, sans avertissement de secret. **Masqués à tort** : une phrase derrière « : » qui ne
   commence pas par un mot écarté (« Clé wifi : réservée au personnel » masque
   « réservée ») : 8 phrases sur 200 écrites à l'aveugle, sans aucune valeur.
+  **Codes de carte et codes PIN** (P2-1049). Libellés, liste fermée : « CVV »,
+  « CVC », « cryptogramme » (et « cryptogramme visuel »), « code de sécurité de
+  la (ma, sa, votre, cette) carte », « code PIN », « PIN » (en capitales
+  seulement), « account_pin », « accountPin », « credit_card_security_code ».
+  Valeur : trois ou quatre chiffres collés, huit au plus derrière un PIN.
+  **Restent en clair** : « code de sécurité » sans le mot « carte » (porte,
+  protocole) ; « CVV2 » ; « PIN code », « security code » et les autres libellés
+  anglais ; un libellé suivi d'une précision par « de » sans « : » (« Code PIN
+  de Mme X : 1234 ») ; chiffres écrits en lettres derrière « CVC » ou
+  « cryptogramme » ; une valeur à la ligne ou dans la cellule d'un tableau.
+  **Masqués à tort** : un nombre de trois ou quatre chiffres qui suit le libellé
+  sans être un code (« cryptogramme 2026 »).
   **Clés et jetons derrière un libellé** (P2-1014). Libellés, liste fermée :
   « api_key » (et « api-key », « apiKey », « API key »), « clé API »,
   « token », « jeton », « secret », « bearer », y compris dans un nom de
