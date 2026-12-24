@@ -559,6 +559,59 @@ List<CelluleNom> cellulesDeFiness(String text) => _cellulesDeColonnes(
       filtrerNoms: false,
     );
 
+/// Libellés qu'un formulaire à deux colonnes porte à gauche, en plus des
+/// en-têtes de personne (P2-1065). Liste fermée.
+const _libellesDeFormulaire = {
+  'ville', 'commune', 'adresse', 'codepostal', 'cp', 'pays', 'email', //
+  'courriel', 'mail', 'fax', 'statut', 'date', 'service', 'unite', 'chambre',
+  'fonction', 'societe', 'organisme', 'civilite', 'sexe', 'age', 'motif',
+  'objet', 'reference', 'dossier', 'numero', 'commentaire', 'observation',
+};
+
+/// Réponses d'attente d'un formulaire : ce ne sont pas des noms.
+const _reponsesDAttente = {
+  'enattente', 'nonrenseigne', 'nonrenseignee', 'apreciser', 'nonprecise', //
+  'nonprecisee', 'aconfirmer', 'acompleter', 'neant',
+};
+
+bool _estLibelle(String n) =>
+    _libellesDeFormulaire.contains(n) ||
+    _colonnesDeNoms.contains(n) ||
+    _colonnesDePersonnes.contains(n) ||
+    _colonnesDeNomsSoudes.contains(n) ||
+    _colonnesDePrenomsSoudes.contains(n) ||
+    _colonnesDeTelephone.contains(n) ||
+    _colonnesDeNaissance.contains(n);
+
+/// Formulaire à deux colonnes ouvert à la ligne [i] : au moins deux lignes de
+/// deux cellules, toutes avec un libellé connu à gauche, et une première valeur
+/// qui n'est pas elle-même un libellé (« Nom;Ville » est un en-tête de
+/// tableau). Rend les lignes (libellé, valeur) et l'index de la ligne suivante,
+/// ou `null` : un seul patronyme à gauche et c'est un tableau.
+(List<(String, CelluleNom)>, int)? _formulaire(
+    String text, List<CelluleNom> lignes, int i, String sep) {
+  final rangs = <(String, CelluleNom)>[];
+  var j = i;
+  for (; j < lignes.length; j++) {
+    final l = lignes[j];
+    if (l.start == l.end) break;
+    final cells = _cellules(text, l.start, l.end, sep);
+    if (cells == null) return null;
+    if (cells.length == 1 && j > i) break;
+    if (cells.length != 2) return null;
+    final g = _interieur(text, cells[0]);
+    final libelle = _normalise(text.substring(g.start, g.end));
+    if (!_estLibelle(libelle)) return null;
+    rangs.add((libelle, _interieur(text, cells[1])));
+  }
+  if (rangs.length < 2) return null;
+  final premiere = rangs.first.$2;
+  if (_estLibelle(_normalise(text.substring(premiere.start, premiere.end)))) {
+    return null;
+  }
+  return (rangs, j);
+}
+
 List<CelluleNom> _cellulesDeColonnes(
   String text,
   bool Function(String) estColonne, {
@@ -586,6 +639,25 @@ List<CelluleNom> _cellulesDeColonnes(
       continue;
     }
     final (sep, colonnes, nbColonnes) = entete;
+    final formulaire = filtrerNoms && nbColonnes == 2
+        ? _formulaire(text, lignes, i, sep)
+        : null;
+    if (formulaire != null) {
+      for (final (libelle, c) in formulaire.$1) {
+        if (!estColonne(libelle) || c.end <= c.start) continue;
+        final valeur = text.substring(c.start, c.end);
+        final n = _normalise(valeur);
+        if (n.isEmpty ||
+            _sansValeur.contains(n) ||
+            _reponsesDAttente.contains(n) ||
+            valeur.length > 60) {
+          continue;
+        }
+        sortie.add(c);
+      }
+      i = formulaire.$2;
+      continue;
+    }
     // Première ligne de données : elle doit avoir la forme de l'en-tête, sinon
     // ce n'est pas un tableau (phrase qui commence par « Nom, prénom… »).
     final html = sep.contains('\u001F');
