@@ -613,32 +613,42 @@ const _motsDOrganisme = {
   'udaf', 'atmp', 'mjpm', 'association', 'service', 'ehpad', 'chu', 'chs', //
 };
 
-/// Ce que la valeur [c] d'un libellé de rôle donne à lire : la cellule sans ses
-/// titres, ou, avec [pourApprendre], chacun des mots qui peuvent nommer
-/// quelqu'un.
+/// Ce que la valeur [c] d'un libellé de rôle donne à lire : ses mots, sans ses
+/// titres. Un mot par intervalle : une autre lecture qui prend une partie de la
+/// cellule (« Docteur Tymea ») évinçait l'intervalle entier, et le nom qui
+/// suit restait en clair. Une locution (« à la maison ») reste d'un bloc : ses
+/// mots ne sont pas des noms à reprendre ailleurs. Avec [pourApprendre], seuls
+/// les mots qui peuvent nommer quelqu'un sont rendus.
 List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
     {required bool pourApprendre}) {
   var debut = c.start;
+  var titre = false;
   for (final m in _jeton.allMatches(text.substring(c.start, c.end))) {
     if (!_titresDevantUnNom.contains(_normalise(m[0]!))) {
       debut = c.start + m.start;
       break;
     }
+    titre = true;
     debut = c.start + m.end;
   }
   final valeur = text.substring(debut, c.end);
   final mots = _motDeCellule.allMatches(valeur).toList();
-  if (mots.every((m) => _motsSansNom.contains(_normalise(m[0]!))) ||
-      !_peutEtreUnePersonne(valeur)) {
-    return const [];
-  }
-  if (!pourApprendre) return [(start: debut, end: c.end)];
-  if (mots.any((m) => _motsDOrganisme.contains(_normalise(m[0]!)))) {
-    return const [];
+  bool sansNom(String mot) => _motsSansNom.contains(_normalise(mot));
+  if (mots.every((m) => sansNom(m[0]!))) return const [];
+  final locution =
+      !_peutEtreUnePersonne(valeur) && mots.any((m) => sansNom(m[0]!));
+  if (pourApprendre) {
+    if (mots.any((m) => _motsDOrganisme.contains(_normalise(m[0]!)))) {
+      return const [];
+    }
+  } else if (locution && !titre) {
+    return [(start: debut, end: c.end)];
   }
   return [
     for (final m in _jeton.allMatches(valeur))
-      if (!_motsSansNom.contains(_normalise(m[0]!)))
+      if (_motDeCellule.hasMatch(m[0]!) &&
+          !(pourApprendre &&
+              (sansNom(m[0]!) || (locution && m[0] == m[0]!.toLowerCase()))))
         (start: debut + m.start, end: debut + m.end),
   ];
 }

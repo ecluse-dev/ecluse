@@ -51,6 +51,41 @@ void main() {
     }
   });
 
+  test('prénom inconnu puis nom en minuscules : rien en clair', () async {
+    for (final nom in noms) {
+      final sortie =
+          await masque('Code postal;25000\nTuteur;Tymea ${nom.toLowerCase()}');
+      expect(sortie, isNot(contains(nom.toLowerCase())), reason: sortie);
+      expect(sortie, isNot(contains('Tymea')), reason: sortie);
+    }
+  });
+
+  test('une locution est masquée en place sans apprendre de mot courant',
+      () async {
+    final sortie = await masque('Code postal;25000\nRéférent;à la maison\n\n'
+        'Retour à la maison prévu.');
+    expect(sortie, contains('Retour à la maison prévu.'), reason: sortie);
+  });
+
+  test('titre, prénom inconnu, nom en minuscules : rien en clair', () async {
+    for (final titre in ['Docteur', 'Dr', 'Mme']) {
+      for (final prenom in ['Tymea', 'Paul']) {
+        final sortie =
+            await masque('Code postal;25000\nTuteur;$titre $prenom quorvaux');
+        expect(sortie, isNot(contains('quorvaux')), reason: sortie);
+        expect(sortie, isNot(contains(prenom)), reason: sortie);
+      }
+    }
+  });
+
+  test('« Le Goff » : ses mots ne sont pas repris en particules', () async {
+    final sortie = await masque('Code postal;25000\nTuteur;Le Goff\n\n'
+        'Le dossier de la famille est prêt.');
+    expect(sortie, isNot(contains('Goff')), reason: sortie);
+    expect(sortie, contains('Le dossier de la famille est prêt.'),
+        reason: sortie);
+  });
+
   test('une réponse qui n\'est pas un nom n\'apprend rien', () async {
     for (final reponse in [
       'Oui', 'Non', 'à définir', 'À nommer', 'Aucun', 'Inconnu', //
