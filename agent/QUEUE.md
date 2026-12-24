@@ -1127,7 +1127,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1058 | code | « ID patient », « ID résident », « ID du bénéficiaire », « l’ID client est X12345 » en clair (décision 283) | P2-1050 | fusionnée |
 | P2-1059 | code | Code postal lu au milieu d’un code : « N° X12345 fin » → « N° X[ADRESSE_1] » (décision 284) | P2-1058 | à faire |
 | P2-1060 | code | Mot isolé pris pour une ville derrière un complément : « 12 rue des Lilas, Porte 3, Urgent. » (décision 284) | P2-1051 | PR ouverte |
-| P2-1061 | code | Téléphone étranger de 9 chiffres : les deux derniers en clair devant un nombre (« +48 605 786 14 62 12 mars » → « [TELEPHONE_1] 62 12 mars ») (décision 285) | P2-1005 | à faire |
+| P2-1061 | code | Téléphone étranger de 9 chiffres : les deux derniers en clair devant un nombre (« +48 605 786 14 62 12 mars » → « [TELEPHONE_1] 62 12 mars ») (décision 285) | P2-1005 | PR ouverte |
 | P2-1062 | code | Coût d’un long texte chargé en noms : 34 s à 48 000 caractères, 46 s à 64 000 (décision 285) | P2-1055 | PR ouverte |
 | P2-1063 | code | Restes du second nom en capitales : « VEUVE DROUVIER » en tête, seconde mention de « L’HERMITE », suite inconnue (« SON FILS ZAVRILLEC MENUISIER ») (décision 285) | P2-1054 | à faire |
 | P2-1064 | code | Textes en capitales : les mots ordinaires y sont masqués bien plus souvent qu’en prose (2,7 % contre 0,1 %) (décision 285) | P2-1053, P2-1054 | à faire |

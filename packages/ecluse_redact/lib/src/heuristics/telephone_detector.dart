@@ -256,67 +256,87 @@ final class TelephoneDetector implements EntityDetector {
       if (i < text.length && text[i] == ')') i++;
       final separe = i < text.length && !_estChiffre(text, i);
 
-      var fin = i;
-      var total = 0;
-      var premier = true;
-      (int, int)? dernier; // (fin, total) avant le dernier groupe
-      var dernierLong = 0;
-      while (total < 15) {
-        final g = _groupe.matchAsPrefix(text, fin);
-        if (g == null) break;
-        final nu = g.group(2);
-        final chiffres = nu ?? g.group(1)!;
-        if (indicatif.length + total + chiffres.length > 15) break;
-        // Le premier chiffre d'un numéro nu n'est pas 0 (« +45 000 000 »).
-        if (premier && nu != null && nu.startsWith('0')) break;
-        // Une date qui commence ici n'est pas la suite du numéro.
-        final debutGroupe = g.end - chiffres.length;
-        if (total >= 7) {
-          final fenetre = _fenetre(text, debutGroupe);
-          if (_dateEnTete.hasMatch(fenetre)) break;
-          // Détaché par un blanc : « 41 64-52-29 » reste un seul numéro.
-          if (_blancs.matchAsPrefix(text, debutGroupe - 1) != null &&
-              (_dateAPoints.hasMatch(fenetre) ||
-                  (datesEtHeures ??= _debutsDeDateOuHeure(text))
-                      .contains(debutGroupe))) {
-            break;
+      /// Fin du numéro, ou `null` s'il est refusé.
+      int? lis({required bool dateAuJour}) {
+        var fin = i;
+        var total = 0;
+        var premier = true;
+        (int, int)? dernier; // (fin, total) avant le dernier groupe
+        var dernierLong = 0;
+        while (total < 15) {
+          final g = _groupe.matchAsPrefix(text, fin);
+          if (g == null) break;
+          final nu = g.group(2);
+          final chiffres = nu ?? g.group(1)!;
+          if (indicatif.length + total + chiffres.length > 15) break;
+          // Le premier chiffre d'un numéro nu n'est pas 0 (« +45 000 000 »).
+          if (premier && nu != null && nu.startsWith('0')) break;
+          // Une date qui commence ici n'est pas la suite du numéro.
+          final debutGroupe = g.end - chiffres.length;
+          if (total >= 7) {
+            final fenetre = _fenetre(text, debutGroupe);
+            if (dateAuJour
+                ? _vraieDate.hasMatch(fenetre)
+                : _dateEnTete.hasMatch(fenetre)) {
+              break;
+            }
+            final detache =
+                _blancs.matchAsPrefix(text, debutGroupe - 1) != null;
+            // Un numéro allongé ne prend pas l'année qui le suit.
+            if (dateAuJour && detache && _annee.hasMatch(fenetre)) break;
+            // Détaché par un blanc : « 41 64-52-29 » reste un seul numéro.
+            if (detache &&
+                (_dateAPoints.hasMatch(fenetre) ||
+                    (datesEtHeures ??= _debutsDeDateOuHeure(text))
+                        .contains(debutGroupe))) {
+              break;
+            }
           }
+          dernier = (fin, total);
+          dernierLong = text[g.start] == ' ' ? chiffres.length : 0;
+          premier = false;
+          total += chiffres.length;
+          fin = g.end;
         }
-        dernier = (fin, total);
-        dernierLong = text[g.start] == ' ' ? chiffres.length : 0;
-        premier = false;
-        total += chiffres.length;
-        fin = g.end;
+        // « … 1120314 12 rue » : un ou deux chiffres détachés par un blanc devant
+        // un mot, derrière un numéro déjà long, sont à ce qui suit.
+        if (dernier != null &&
+            dernierLong > 0 &&
+            dernierLong <= 2 &&
+            dernier.$2 >= 9 &&
+            _motDerriere.matchAsPrefix(text, fin) != null) {
+          fin = dernier.$1;
+          total = dernier.$2;
+        }
+        if (total < 7) return null;
+        // Un pays déjà listé garde sa longueur exacte : hors écriture à
+        // parenthèses, ses numéros restent à la charge des motifs de [_pays].
+        if (_pays.any((p) => p.$1 == indicatif) &&
+            !text.substring(tete.start, fin).contains('(')) {
+          return null;
+        }
+        // « Référence 0045 821345678 » : collé à un mot de référence, « 00 »
+        // ouvre un numéro de dossier. Ni « + » ni un deux-points ne sont
+        // concernés : dans le doute, on masque.
+        if (zeros &&
+            _motDeReference.hasMatch(
+                text.substring(max(0, tete.start - 24), tete.start))) {
+          return null;
+        }
+        if (zeros && !separe && indicatif.length + total < 11) return null;
+        if (fin < text.length && _estChiffre(text, fin)) return null;
+        if (_unite.matchAsPrefix(text, fin) != null) return null;
+        return fin;
       }
-      // « … 1120314 12 rue » : un ou deux chiffres détachés par un blanc devant
-      // un mot, derrière un numéro déjà long, sont à ce qui suit.
-      if (dernier != null &&
-          dernierLong > 0 &&
-          dernierLong <= 2 &&
-          dernier.$2 >= 9 &&
-          _motDerriere.matchAsPrefix(text, fin) != null) {
-        fin = dernier.$1;
-        total = dernier.$2;
-      }
-      if (total < 7) continue;
-      // Un pays déjà listé garde sa longueur exacte : hors écriture à
-      // parenthèses, ses numéros restent à la charge des motifs de [_pays].
-      if (_pays.any((p) => p.$1 == indicatif) &&
-          !text.substring(tete.start, fin).contains('(')) {
-        continue;
-      }
-      // « Référence 0045 821345678 » : collé à un mot de référence, « 00 »
-      // ouvre un numéro de dossier. Ni « + » ni un deux-points ne sont
-      // concernés : dans le doute, on masque.
-      if (zeros &&
-          _motDeReference
-              .hasMatch(text.substring(max(0, tete.start - 24), tete.start))) {
-        continue;
-      }
-      if (zeros && !separe && indicatif.length + total < 11) continue;
-      if (fin < text.length && _estChiffre(text, fin)) continue;
-      if (_unite.matchAsPrefix(text, fin) != null) continue;
-      yield (tete.start, fin);
+
+      // P2-1061 : « … 62 12 mars » : « 62 12 » a la forme d'une date en tête,
+      // mais aucune date ne commence à « 62 ». La seconde lecture n'est retenue
+      // que si elle va plus loin : rien n'est retiré de la première.
+      final court = lis(dateAuJour: false);
+      final long = lis(dateAuJour: true);
+      final fin =
+          long != null && (court == null || long > court) ? long : court;
+      if (fin != null) yield (tete.start, fin);
     }
   }
 
@@ -333,6 +353,23 @@ final class TelephoneDetector implements EntityDetector {
 
   /// « 2026.03.01 » : la date à points en tête, que [DateEtendueDetector] ne
   /// lit pas et que [_dateEnTete] ne reconnaît pas.
+  /// Date qui commence à son jour (ou à son mois, devant une année). Sans année
+  /// pleine, jour et mois demandent « / », « . » ou « - » : « 14 06 12 » est
+  /// aussi bien la suite d'un numéro. Une date à espaces que le détecteur de
+  /// dates sait lire est arrêtée par [_debutsDeDateOuHeure].
+  static final RegExp _vraieDate = RegExp(
+    '^(?:'
+    '$_jour$_sep$_mois$_sep(?:19|20)[0-9]{2}'
+    '|$_jour[./\\-]$_mois'
+    '|$_mois$_sep(?:19|20)[0-9]{2}'
+    ')(?![0-9])',
+  );
+
+  static const String _jour = '(?:0?[1-9]|[12][0-9]|3[01])';
+  static const String _mois = '(?:0?[1-9]|1[0-2])';
+
+  static final RegExp _annee = RegExp(r'^(?:19|20)[0-9]{2}(?![0-9])');
+
   static final RegExp _dateAPoints = RegExp(
       r'^(?:19|20)[0-9]{2}\.(?:0[1-9]|1[0-2])\.(?:0[1-9]|[12][0-9]|3[01])'
       r'(?![0-9])');
