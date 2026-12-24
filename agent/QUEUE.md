@@ -1085,7 +1085,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1015 | code | Compte bancaire étranger ou numéro de routage derrière son libellé (« BBAN », « numéro de compte », « routage », « account ») (décision 271) | P2-1008 | fusionnée |
 | P2-1016 | code | Adresse étrangère : « 445 Renskedreef, Apt. 938 », « Ringstigen 46, 59136 Karlskrona » (décision 271) | P2-1004 | fusionnée |
 | P2-1017 | code | Date de naissance en libellés anglais ou techniques et au format AAAA-MM-JJ (décision 271) | — | fusionnée |
-| P2-1018 | code | Pièces d’identité étrangères ou à libellé long : passeport, permis de conduire, numéro de sécurité sociale étranger (décision 271) | P2-1015 | à faire |
+| P2-1018 | code | Pièces d’identité étrangères ou à libellé long : passeport, permis de conduire, numéro de sécurité sociale étranger (décision 271) | P2-1015 | fusionnée |
 | P2-1019 | spec | Masquage étendu en option : dates, heures, organisations et lieux (décision 271) | — | fusionnée |
 | P2-1020 | code | Lieu-dit, hameau, bâtiment d’une résidence : étiquettes et rubriques vides masquées à tort (sonde sur #1540) (décision 272) | P2-943 | fusionnée |
 | P2-1022 | code | « J. Nom » répété dans une colonne de planning ou une liste (décision 272) | P2-1010 | reportée (décision 273) |
@@ -1103,7 +1103,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1034 | code | Courriel accentué, restes de #1557 : nom appris par le dossier oublié, deux adresses collées (décision 275) | P2-1002 | fusionnée |
 | P2-1035 | code | Nom à « Œ », reste de #1530 : adresse dont la voie porte « œ » démasquée en partie (décision 275) | P2-973 | fusionnée |
 | P2-1036 | code | Masquage étendu : temps quadratique sur les listes de nombres, formes collées, légendes du rapport DPO (sonde sur #1572) (décision 276) | P2-1023 | fusionnée |
-| P2-1037 | code | Démo : une case par famille du masquage étendu, éteintes par défaut (décision 276) | P2-1036, P2-1046 | à faire |
+| P2-1037 | code | Démo : une case par famille du masquage étendu, éteintes par défaut (décision 276) | P2-1036, P2-1046 | fusionnée |
 | P2-1038 | mesure | Les 28 mots encore masqués à tort, et les mots de noms encore en clair : par quelle règle, et quoi faire (décision 277) | P2-989 | fusionnée |
 | P2-1039 | code | Capitales : « MME X DEMANDE LE KINÉ », « DR SOLANGE PERD LE FIL » : verbe encore pris avec le nom (décision 277) | P2-1038 | fusionnée |
 | P2-1040 | code | Nom à initiale centrale : « Vu Margit G. Åkesson lundi » en clair (décision 278) | P2-960 | fusionnée |
@@ -1115,7 +1115,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1046 | code | Masquage étendu, communes et pays : mots courants pris pour des lieux (« Passer à Table », « AIDE A LA MARCHE ») (décision 280) | P2-1024 | fusionnée |
 | P2-1047 | code | Capitales : « NORA S’EST BLESSÉE. ELLE S’EST ENDORMIE. » masque encore « S’EST » (décision 280) | P2-1042 | fusionnée |
 | P2-1048 | code | Dossier : « Kaïs VAN NOM » appris en deux morceaux, la mention suivante part en clair (33 / 200) (décision 280) | P2-960 | fusionnée |
-| P2-1049 | code | Code de sécurité d’une carte et code PIN derrière leur libellé (« CVV : 993 », « code de sécurité de la carte : 764 », « accountPin ») (décision 281) | P2-1014 | à faire |
+| P2-1049 | code | Code de sécurité d’une carte et code PIN derrière leur libellé (« CVV : 993 », « code de sécurité de la carte : 764 », « accountPin ») (décision 281) | P2-1014 | fusionnée |
 | P2-1050 | code | Identifiant de salarié derrière son libellé : « ID de l’employé : Ra-2757 », « employee_id : EMP632471 », « Employé(e)-ID » (décision 281) | P2-1013 | fusionnée |
 | P2-1051 | code | Fin d’adresse encore en clair : « …, Apt. 48 », « Piso 9 », « Studio 84C », « Puerta 5 », et la ville derrière (décision 281) | P2-1016 | fusionnée |
 | P2-1052 | code | Téléphone derrière « Téléphone : » à longueur inhabituelle : « 016352683 », « (05636) 12047 », « +33 123 456 789 » (décision 281) | P2-1005 | fusionnée |
@@ -1125,17 +1125,19 @@ tâches copiées ici sont prises par l'agent.
 | P2-1056 | code | IBAN suivi d’un mot : la première lettre du nom est avalée (« … 7890 18 Maillard » → « [IBAN_1]aillard ») (décision 282) | P2-1015 | à faire |
 | P2-1057 | code | Nom d’un seul mot derrière un rôle : « Titulaire : Quorvaux », « Émetteur : Ostrom » (décision 282) | P2-1041 | à faire |
 | P2-1058 | code | « ID patient », « ID résident », « ID du bénéficiaire », « l’ID client est X12345 » en clair (décision 283) | P2-1050 | fusionnée |
-| P2-1059 | code | Code postal lu au milieu d’un code : « N° X12345 fin » → « N° X[ADRESSE_1] » (décision 284) | P2-1058 | à faire |
+| P2-1059 | code | Code postal lu au milieu d’un code : « N° X12345 fin » → « N° X[ADRESSE_1] » (décision 284) | P2-1058 | fusionnée |
 | P2-1060 | code | Mot isolé pris pour une ville derrière un complément : « 12 rue des Lilas, Porte 3, Urgent. » (décision 284) | P2-1051 | fusionnée |
 | P2-1061 | code | Téléphone étranger de 9 chiffres : les deux derniers en clair devant un nombre (« +48 605 786 14 62 12 mars » → « [TELEPHONE_1] 62 12 mars ») (décision 285) | P2-1005 | fusionnée |
 | P2-1062 | code | Coût d’un long texte chargé en noms : 34 s à 48 000 caractères, 46 s à 64 000 (décision 285) | P2-1055 | fusionnée |
 | P2-1063 | code | Restes du second nom en capitales : « VEUVE DROUVIER » en tête, seconde mention de « L’HERMITE », suite inconnue (« SON FILS ZAVRILLEC MENUISIER ») (décision 285) | P2-1054 | à faire |
 | P2-1064 | code | Textes en capitales : les mots ordinaires y sont masqués bien plus souvent qu’en prose (2,7 % contre 0,1 %) (décision 285) | P2-1053, P2-1054 | à faire |
-| P2-1065 | code | Tableaux : « Nom du client », « Nom de l’abonné », « Nom_Adhérent », « Nom_Élève », « Nom_Employé », « Nom_Bénéficiaire », « Nom_Aidant », « Nom_Locataire » en clair (décision 286) | P2-1045 | à faire |
+| P2-1065 | code | Tableaux : « Nom du client », « Nom de l’abonné », « Nom_Adhérent », « Nom_Élève », « Nom_Employé », « Nom_Bénéficiaire », « Nom_Aidant », « Nom_Locataire » en clair (décision 286) | P2-1045 | fusionnée |
 | P2-1066 | code | Coût : le détecteur de courriel lit tout le texte à chaque relecture (décision 287) | P2-1062 | à faire |
 | P2-1067 | spec | Coût : les lectures additives sans relire tout le texte (décision 287) | P2-1062 | à faire |
 | P2-1068 | code | Démo : prévenir qu’un long texte prendra du temps (décision 287) | P2-1037 | à faire |
 | P2-1069 | code | « Prénom I. Nom » : la seconde mention dans le même texte reste en clair (« Vu Margit G. Åkesson lundi. Åkesson rappelle. ») (décision 287) | P2-1040 | à faire |
+| P2-1070 | code | Formulaire à deux colonnes : « Nom client;Quorvaux » puis « Ville;Besançon » (décision 288) | P2-1065 | à faire |
+| P2-1071 | code | Code PIN d’une personne nommée : « Code PIN de Mme Quorvaux : 1234 » en clair ; « CVV2 », « PIN code », « security code » (décision 288) | P2-1049 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6770,3 +6772,11 @@ Agent D. Ta cause est la bonne : `identifiant_cle_invalide_detector.dart` et son
 ### P2-1057, reprise (décision 287)
 
 Agent A. Pas de lexique nouveau. Prends l'inverse : ne masque derrière le rôle que ce qui est **reconnu** comme une personne, avec les listes déjà dans le dépôt : patronyme ou prénom des fichiers INSEE, ou mot à lettre ou particule étrangère, et qui n'est pas un mot d'usage. Un nom inventé absent des listes reste en clair : écris-le dans `LIMITES.md`. **Fini quand** : 200 patronymes INSEE tirés avec graine × 9 rôles, 10 % en clair au plus ; tes 200 témoins, 5 % de plus que `main` au plus ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1070 (décision 288)
+
+Agent E, EN PREMIER, sur la branche de #1634, `main` intégrée. La sonde y voit 50 régressions : un vrai tableau « Nom;Poste » dont tous les noms sont des mots de ta liste (« Ville », « Chambre ») repart en clair. Remède : la lecture « formulaire » AJOUTE la valeur de droite, elle ne retire rien de ce que `main` masque tant qu’un doute existe ; les libellés de gauche ne redeviennent lisibles que si l’en-tête n’est suivi d’aucun en-tête de colonne connu et si deux libellés au moins sont dans la liste. « À définir », « Voir dossier », « Sans objet », « Aucun », « En cours », « Confidentiel », « Obligatoire » n’apprennent aucun nom. **Fini quand** : tous les cas de la sonde de #1634 ; 200 formulaires inventés, 0 valeur en clair ; 200 tableaux « Nom;X », 0 nom en clair de plus que sur `main`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1071 (décision 288)
+
+Agent B. Restes dits dans #1636. Fichiers prévus : `secret_detector.dart`, un test. « de », « du », « pour » et un nom de quatre mots au plus sont admis entre le libellé et un deux-points ou un signe égal. **Fini quand** : ces libellés × 50 valeurs, 0 code en clair, 0 nom démasqué ; 200 témoins, 5 % au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
