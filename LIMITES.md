@@ -59,6 +59,9 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   et, sauf après « à la demande de », de noms de grandes villes masqués à tort,
   P2-228 ; après « à la demande de », seules les communes de 100 000 habitants et
   plus sont écartées, donc une ville plus petite y est masquée, P2-239). Voir [5.2.2](#522-noms-sans-civilité-et-titres) et [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
+- **Nom derrière un rôle** (P2-1041) : masqué après « Rôle : » en tête de ligne, entre virgules après « Nous » ou « notre
+  client », et après un horodatage entre crochets, s'il compte au moins deux mots à majuscule. Un mot seul reste en clair ;
+  un organisme de deux mots à majuscule derrière un rôle (« Vendeur : Garage de la Gare ») est masqué à tort.
 - **Nom derrière une initiale ou « les »** : derrière « les », en clair ; derrière une initiale, masqué après un mot
   introducteur ou devant certains verbes seulement (P2-900, P2-957). L'étiquette « Nom : » seule
   (P2-899) et le métier devant le nom (P2-901) sont corrigés sur ces mêmes phrases. Voir les [formes encore en clair](#formes-encore-en-clair-mesurées-le-22-décembre-2026-p2-905).
