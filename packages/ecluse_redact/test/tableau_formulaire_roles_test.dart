@@ -86,6 +86,26 @@ void main() {
         reason: sortie);
   });
 
+  test('ponctuation, numéro et lien de parenté restent lisibles', () async {
+    final sortie = await masque('Code postal;25000\n'
+        'Personne à prévenir;Harzuzzi, sa fille (tél. 06 12 34 56 78)');
+    expect(sortie, isNot(contains('Harzuzzi')), reason: sortie);
+    expect(sortie, contains(', sa fille (tél. '), reason: sortie);
+  });
+
+  test('lettres hors du latin-1 : le nom entier est masqué', () async {
+    for (final nom in ['Zełmande', 'Šorvaux', 'Harzuzž']) {
+      final sortie = await masque('Code postal;25000\nTuteur;Docteur $nom');
+      expect(sortie, endsWith('Tuteur;Docteur [NOM_1]'), reason: sortie);
+    }
+  });
+
+  test('« à domicile » : le mot n\'est pas repris ailleurs', () async {
+    final sortie = await masque('Code postal;25000\nRéférent;à domicile\n\n'
+        'Retour à domicile prévu.');
+    expect(sortie, contains('Retour à domicile prévu.'), reason: sortie);
+  });
+
   test('une réponse qui n\'est pas un nom n\'apprend rien', () async {
     for (final reponse in [
       'Oui', 'Non', 'à définir', 'À nommer', 'Aucun', 'Inconnu', //

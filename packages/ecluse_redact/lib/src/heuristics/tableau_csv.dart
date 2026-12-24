@@ -592,33 +592,36 @@ const _titresDevantUnNom = {
 
 /// Mots qui répondent sous un libellé de rôle sans nommer personne : une valeur
 /// faite d'eux seuls n'est pas lue, et aucun n'est appris. Liste fermée ; un
-/// patronyme qui est aussi un prénom (« Marie ») n'y entre pas.
+/// patronyme fréquent (« Marie », « Voisin », « Neveu », « Maison ») n'y entre
+/// pas.
 const _motsSansNom = {
   'oui', 'non', 'aucun', 'aucune', 'inconnu', 'inconnue', 'neant', 'pas', //
   'de', 'du', 'des', 'la', 'le', 'les', 'un', 'une', 'sa', 'son', 'ses', 'en',
+  'a', 'au', 'aux', 'chez', 'domicile', 'tel', 'telephone',
   'sans', 'voir', 'idem', 'attente', 'cours', 'dossier', 'definir', 'nommer',
   'designer', 'designe', 'designee', 'decede', 'decedee', 'vivant', 'vivante',
   'retraite', 'retraitee', 'mariee', 'celibataire', 'veuf', 'veuve', 'divorce',
   'divorcee', 'separe', 'separee', 'pacse', 'pacsee', 'famille', 'fille',
   'fils', 'frere', 'soeur', 'epoux', 'epouse', 'compagnon', 'compagne',
   'concubin', 'concubine', 'conjoint', 'conjointe', 'mere', 'pere', 'enfant',
-  'enfants', 'parents', 'neveu', 'niece', 'voisin', 'voisine', 'amie',
+  'enfants', 'parents', 'niece', 'voisine', 'amie',
   'tutelle', 'curatelle', //
 };
 
 /// Une valeur de rôle qui les porte désigne un organisme : la cellule reste
-/// masquée, mais rien n'est appris (« UDAF du Doubs » masquerait chaque
+/// masquée d'un bloc, mais rien n'est appris (« UDAF du Doubs » masquerait chaque
 /// « Doubs »).
 const _motsDOrganisme = {
   'udaf', 'atmp', 'mjpm', 'association', 'service', 'ehpad', 'chu', 'chs', //
 };
 
 /// Ce que la valeur [c] d'un libellé de rôle donne à lire : ses mots, sans ses
-/// titres. Un mot par intervalle : une autre lecture qui prend une partie de la
-/// cellule (« Docteur Tymea ») évinçait l'intervalle entier, et le nom qui
-/// suit restait en clair. Une locution (« à la maison ») reste d'un bloc : ses
-/// mots ne sont pas des noms à reprendre ailleurs. Avec [pourApprendre], seuls
-/// les mots qui peuvent nommer quelqu'un sont rendus.
+/// titres ni les mots de [_motsSansNom]. Un mot par intervalle : une autre
+/// lecture qui prend une partie de la cellule (« Docteur Tymea ») évinçait
+/// l'intervalle entier, et le nom qui suit restait en clair. Une locution
+/// (« à domicile ») ou un organisme restent d'un bloc : leurs mots ne sont pas
+/// des noms à reprendre ailleurs. Avec [pourApprendre], ni l'un ni l'autre ne
+/// rendent rien d'autre que leurs mots à majuscule, et un organisme rien.
 List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
     {required bool pourApprendre}) {
   var debut = c.start;
@@ -631,29 +634,48 @@ List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
     titre = true;
     debut = c.start + m.end;
   }
+  // « M. » laisse son point devant le nom.
+  while (debut < c.end && '. \t\u00A0\u202F'.contains(text[debut])) {
+    debut++;
+  }
   final valeur = text.substring(debut, c.end);
-  final mots = _motDeCellule.allMatches(valeur).toList();
+  // Un « mot » sans lettre est un numéro : il revient à son détecteur.
+  final mots = [
+    for (final m in _jeton.allMatches(valeur))
+      if (_uneLettre.hasMatch(m[0]!)) m,
+  ];
   bool sansNom(String mot) => _motsSansNom.contains(_normalise(mot));
+  bool minuscule(String mot) => mot == mot.toLowerCase();
   if (mots.every((m) => sansNom(m[0]!))) return const [];
-  final locution =
-      !_peutEtreUnePersonne(valeur) && mots.any((m) => sansNom(m[0]!));
-  if (pourApprendre) {
-    if (mots.any((m) => _motsDOrganisme.contains(_normalise(m[0]!)))) {
-      return const [];
-    }
-  } else if (locution && !titre) {
+  final organisme =
+      mots.any((m) => _motsDOrganisme.contains(_normalise(m[0]!)));
+  final locution = mots.any((m) => sansNom(m[0]!)) &&
+      mots.every((m) => sansNom(m[0]!) || minuscule(m[0]!));
+  if (pourApprendre && organisme) return const [];
+  if (!pourApprendre && !titre && (organisme || locution)) {
     return [(start: debut, end: c.end)];
   }
+  // « Le » de « Le Goff » fait partie du nom ; « de » de « fille de » non.
+  bool particule(int k) =>
+      !pourApprendre &&
+      k + 1 < mots.length &&
+      _particulesDeNom.contains(_normalise(mots[k][0]!)) &&
+      !minuscule(mots[k + 1][0]!);
   return [
-    for (final m in _jeton.allMatches(valeur))
-      if (_motDeCellule.hasMatch(m[0]!) &&
-          !(pourApprendre &&
-              (sansNom(m[0]!) || (locution && m[0] == m[0]!.toLowerCase()))))
-        (start: debut + m.start, end: debut + m.end),
+    for (var k = 0; k < mots.length; k++)
+      if (particule(k) ||
+          (!sansNom(mots[k][0]!) &&
+              !(pourApprendre && locution && minuscule(mots[k][0]!))))
+        (start: debut + mots[k].start, end: debut + mots[k].end),
   ];
 }
 
-final _jeton = RegExp(r'[^ \t\u00A0\u202F]+');
+/// Mot d'une valeur de rôle, toutes écritures (« Wałęsa ») : un chiffre lu à la
+/// place d'une lettre (« V4uquiet ») n'y coupe rien.
+final _jeton =
+    RegExp(r"[\p{L}\p{M}\p{N}]+(?:['’\-][\p{L}\p{M}\p{N}]+)*", unicode: true);
+
+final _uneLettre = RegExp(r'\p{L}', unicode: true);
 
 /// Réponses d'attente d'un formulaire : ce ne sont pas des noms.
 const _reponsesDAttente = {
