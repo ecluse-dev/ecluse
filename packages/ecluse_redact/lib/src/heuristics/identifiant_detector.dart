@@ -594,7 +594,10 @@ final class IdentifiantDetector implements EntityDetector {
     '[A-Za-z]{2}(?:(?:$_h|-)?[0-9]{2}){3}(?:$_h|-)?[A-Za-z](?![A-Za-zÀ-ÿ0-9])'
     // Autres : des lettres de tête, puis des groupes qui portent des chiffres.
     '|(?:[A-Za-z]{1,3}$_h)?[A-Za-z0-9]{0,20}[0-9][A-Za-z0-9]{0,20}'
-    '(?:(?:[.\\-/]|$_h(?!$_pasUnGroupe|$_quantite))'
+    // Un blanc ne prolonge pas un numéro déjà complet : ni neuf signes d'un
+    // seul tenant, ni une forme à traits d'union ou à points.
+    '(?:(?:[.\\-/]|(?<![A-Za-z0-9]{9})(?<![.\\-/][A-Za-z0-9]{1,7})'
+    '$_h(?!$_pasUnGroupe|$_quantite))'
     '(?=[A-Za-z]{0,2}[0-9])[A-Za-z0-9]{1,20}){0,8}'
     ')',
     caseSensitive: false,
@@ -604,6 +607,15 @@ final class IdentifiantDetector implements EntityDetector {
   static const String _quantite =
       r'[0-9]{1,3}[ \u00A0\u202F]?(?:ans?|jours?|mois|semaines?|points?)'
       '(?![A-Za-zÀ-ÿ])';
+
+  /// NIR français avec sa clé, lettres lues par OCR comprises : il relève des
+  /// détecteurs de NIR, qui en gardent le type, l'avertissement et les bords.
+  static final RegExp _nirComplet = RegExp(
+    r'^[1-8lI](?:[ \t\u00A0\u202F.\-]?[0-9Oo]{2}){2}'
+    r'[ \t\u00A0\u202F.\-]?(?:[0-9Oo]{2}|2[ABab])'
+    r'(?:[ \t\u00A0\u202F.\-]?[0-9OolI]{3}){2}'
+    r'[ \t\u00A0\u202F.\-]?[0-9Oo]{2}(?![0-9])',
+  );
 
   /// « passport 2024 2025 » : des années seules ne sont pas un numéro.
   static final RegExp _desAnnees = RegExp(
@@ -624,6 +636,7 @@ final class IdentifiantDetector implements EntityDetector {
       final longueur = _alnum.allMatches(valeur).length;
       if (longueur < 6 ||
           longueur > 24 ||
+          _nirComplet.hasMatch(valeur) ||
           !_ressembleAUnIdentifiant(valeur) ||
           _formeDeDate.hasMatch(valeur) ||
           _desAnnees.hasMatch(valeur) ||

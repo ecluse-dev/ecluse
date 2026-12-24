@@ -6411,3 +6411,12 @@ LibreOffice (lecture de tableaux, en-têtes ignorés) n'a pas été essayé.
 **Ce que cela veut dire pour l'utilisateur.** La dictée vocale reste **absente** (§ 6) : Écluse ne reçoit pas d'audio. Un texte déjà
 transcrit à partir d'une dictée peut laisser en clair un téléphone, une date de naissance, une adresse ou un nom en minuscules, **sans
 aucun avertissement**. Relire l'aperçu avant tout envoi.
+
+## Nom d'un seul mot derrière un rôle (P2-1057, reportée)
+
+« Titulaire : Quorvaux », « Émetteur : Ostrom » : un nom **seul** derrière un
+rôle reste le plus souvent en clair (1 544 cas sur 1 800 avec des patronymes
+INSEE). Deux règles ont été mesurées ; toutes deux masquent aussi « Titulaire :
+Cadre » ou « Émetteur : Banque », bien au-delà du seuil accepté. Avec un prénom,
+une civilité ou une seconde mention établie, le nom est masqué. Rapport :
+`agent/specs/P2-1057.md`.
