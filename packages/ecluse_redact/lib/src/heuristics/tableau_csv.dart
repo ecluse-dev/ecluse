@@ -52,23 +52,31 @@ const _colonnesDePersonnes = {
 };
 
 /// Mots de personne qu'un en-tête soude à « nom » ou « prénom » (P2-1045) :
-/// « Nom_Abonné », « nom client », « PrénomUsager », « Patient-Nom ». La liste
+/// « Nom_Abonné », « nom client », « PrénomUsager », « Patient-Nom », « Nom du
+/// client ». La liste
 /// est fermée : « Nom_Produit », « Nom_Fichier » ou « Nom_Service » désignent
 /// des choses. La forme normalisée efface la soudure (« _ », espace, tiret,
 /// majuscule).
 const _motsDePersonne = [
   'abonne', 'abonnee', 'client', 'cliente', 'salarie', 'salariee', 'patient', //
   'patiente', 'resident', 'residente', 'usager', 'usagere', 'titulaire',
-  'contact',
+  'contact', 'adherent', 'adherente', 'eleve', 'employe', 'employee',
+  'beneficiaire', 'aidant', 'aidante', 'locataire',
 ];
 
+/// Ce qui peut lier « nom » au mot de personne, en forme normalisée
+/// (P2-1065) : rien, « du », « de l’ », « de la » (« Nom de l’abonné »).
+const _liaisons = ['', 'du', 'del', 'dela'];
+
 final Set<String> _colonnesDeNomsSoudes = {
-  for (final p in _motsDePersonne) ...['nom$p', '${p}nom'],
+  for (final p in _motsDePersonne)
+    for (final l in _liaisons) ...['nom$l$p', if (l.isEmpty) '${p}nom'],
 }.difference(_colonnesDeNoms);
 
 final Set<String> _colonnesDePrenomsSoudes = {
   for (final p in _motsDePersonne)
-    for (final n in ['prenom', 'prenoms']) ...['$n$p', '$p$n'],
+    for (final n in ['prenom', 'prenoms'])
+      for (final l in _liaisons) ...['$n$l$p', if (l.isEmpty) '$p$n'],
 };
 
 /// Réponses d'une colonne « Patient » ou « Agent » qui n'est pas une liste.
