@@ -1150,7 +1150,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1081 | code | Coût, étape 1 : un seul point de passage pour les drapeaux de lecture, sans mémoire (décision 291) | P2-1067 | à faire |
 | P2-1082 | code | Coût, étape 2 : mémoire des requêtes aux détecteurs voisins (décision 291) | P2-1081 | à faire |
 | P2-1083 | code | Coût, étape 3 : mémoire du détecteur de noms (décision 291) | P2-1082 | à faire |
-| P2-1084 | code | Formulaires : libellé de personne ailleurs qu’en première ligne, libellé inconnu dans le bloc (« Médecin traitant », « Tuteur », « Mutuelle ») (décision 291) | P2-1070 | à faire |
+| P2-1084 | code | Formulaires : libellé de personne ailleurs qu’en première ligne, libellé inconnu dans le bloc (« Médecin traitant », « Tuteur », « Mutuelle ») (décision 291) | P2-1070 | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 

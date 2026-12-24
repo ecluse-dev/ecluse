@@ -650,6 +650,62 @@ final _entreMots = RegExp(r'[ \t\u00A0\u202F]+');
   return (rangs, j);
 }
 
+/// Formulaire à libellés inconnus ouvert à la ligne [i] (P2-1084) : « Médecin
+/// traitant », « Tuteur » ou « Mutuelle » à gauche faisaient relire tout le bloc
+/// comme un tableau, et la valeur de « Nom client » restait en clair. La liste
+/// des libellés ne sera jamais complète : ici un libellé inconnu est toléré,
+/// mais seulement si une ligne prouve le formulaire ([_prouveUnFormulaire]).
+/// Chaque ligne du bloc a deux cellules. Ne sert qu'à **ajouter**
+/// ([_valeursDeFormulaire]) : la lecture en tableau n'en tient pas compte. Les
+/// libellés inconnus sont rendus avec les autres ; leur valeur n'est pas lue.
+(List<(String, CelluleNom)>, int)? _formulairePartiel(
+    String text, List<CelluleNom> lignes, int i, String sep) {
+  bool porte(CelluleNom l) {
+    for (var k = l.start; k < l.end; k++) {
+      if (sep.contains(text[k])) return true;
+    }
+    return false;
+  }
+
+  // Un bloc se lit depuis sa première ligne : le reprendre à chacune coûterait
+  // le carré de sa longueur.
+  if (i > 0 && porte(lignes[i - 1])) return null;
+  final rangs = <(String, CelluleNom)>[];
+  var prouve = false;
+  var j = i;
+  for (; j < lignes.length; j++) {
+    final l = lignes[j];
+    if (l.start == l.end || !porte(l)) break;
+    final cells = _cellules(text, l.start, l.end, sep);
+    if (cells == null || cells.length != 2) return null;
+    final g = _interieur(text, cells[0]);
+    final d = _interieur(text, cells[1]);
+    final libelle = _normalise(text.substring(g.start, g.end));
+    prouve =
+        prouve || _prouveUnFormulaire(libelle, text.substring(d.start, d.end));
+    // « Patient ; calme ce matin » ouvre une phrase, pas une ligne de saisie.
+    if (_estLibelleDePersonne(libelle) &&
+        _phraseAVirgules(text.substring(l.start, l.end), sep)) {
+      continue;
+    }
+    // « Oui » et « Non » n'apprennent aucun nom : appris, ils masquaient chaque
+    // « non » de la prose. Ne rien ajouter ne démasque rien.
+    if (_reponsesDeCellule
+        .contains(_normalise(text.substring(d.start, d.end)))) {
+      continue;
+    }
+    rangs.add((libelle, d));
+  }
+  if (!prouve || rangs.isEmpty) return null;
+  // « Nom;Poste » en tête de bloc est un en-tête de tableau, pas une saisie.
+  final premiere = rangs.first.$2;
+  if (_estLibelleDePersonne(rangs.first.$1) &&
+      _estUnEntete(text.substring(premiere.start, premiere.end))) {
+    rangs.removeAt(0);
+  }
+  return (rangs, j);
+}
+
 /// Libellés qu'aucun patronyme ne porte, avec la forme de leur valeur : la
 /// preuve qu'un bloc est un formulaire (P2-1070). « Ville », « Mail »,
 /// « Portable » ou « Tél. » peuvent être des patronymes : « Ville;Dole » sous
@@ -696,7 +752,9 @@ List<CelluleNom> _valeursDeFormulaire(String text,
   final sortie = <CelluleNom>[];
   for (final sep in _separateurs) {
     for (var i = 0; i < lignes.length; i++) {
-      final formulaire = _formulaire(text, lignes, i, sep);
+      // P2-1084 : un libellé inconnu écarte la lecture stricte, pas l'ajout.
+      final formulaire = _formulaire(text, lignes, i, sep) ??
+          _formulairePartiel(text, lignes, i, sep);
       if (formulaire == null) continue;
       for (final (libelle, c) in formulaire.$1) {
         if (!_estLibelleDePersonne(libelle) || c.end <= c.start) continue;
