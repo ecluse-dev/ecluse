@@ -413,7 +413,7 @@ final class IdentifiantDetector implements EntityDetector {
   /// Groupe suivant : une seule espace ou un tiret, et des chiffres ou des
   /// capitales avec un chiffre. Ni date ni heure (« 12/03 », « 14:30 »).
   static final RegExp _groupeSuivant = RegExp(
-    r'[ \u00A0\u202F-](?=[A-Z]*[0-9])([A-Z0-9]+)(?![A-Za-zÀ-ÿ0-9])'
+    r'[ \u00A0\u202F-](?=[A-Z]*[0-9])([A-Z0-9]{2,})(?![A-Za-zÀ-ÿ0-9])'
     r'(?![/:.,][0-9])',
   );
 
