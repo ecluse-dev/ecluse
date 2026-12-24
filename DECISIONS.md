@@ -3013,3 +3013,13 @@ restent révisables par le mainteneur.
     5. **P2-1033** : colonnes « Matricule », « ID client », « Login » d'un tableau masquées.
     6. **P2-1005 (#1575) renvoyée** : un numéro étranger avalait le début d'une date quand l'option est allumée.
     7. **Contrôle du pilote** (graine 277) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Garde de couverture : 501 470 documents identiques.
+
+278. **24 décembre, 2 h (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-1034 (#1580), P2-1031 (#1582), P2-1009 (#1583), P2-1030 (#1584), P2-960 (#1585), P2-1038 (#1586).
+    1. **Noms en clair : 33 → 20 mots** sur 467 (P2-1009 : un prénom seul au milieu d'une phrase est masqué) ; mots masqués à tort inchangés, 28 sur 6 570. Coût mesuré par l'agent sur 800 pièges neufs : 3,6 % de phrases masquées en plus, surtout des salles et des logiciels à prénom (« salle Azur » → « salle [NOM_1] »). Accepté.
+    2. **Dernière régression de la décision 275 fermée** (P2-1034) : comparaison de 12 000 dossiers contre la version d'avant (`e79ba07`), 0 caractère démasqué. Reste un sur-masquage qu'avait déjà cette version : « Service Dupré-andré@… » fait masquer « Service » dans la pièce suivante. Suite : P2-1044.
+    3. **P2-1031, coût accepté** : « Porte 3 » seule sur sa ligne entre deux adresses est masquée.
+    4. **P2-1030, coût accepté** : un couple de nombres à quatre décimales sans libellé (« Vu à 47.6832, 6.0391 ») et une IPv6 à deux groupes sans « IP » devant ne sont plus masqués. Ces formes ne se distinguent pas d'un dosage ou d'une mesure ; avec un libellé ou cinq décimales, elles restent masquées.
+    5. **P2-960** : « LE MALVAUX sort demain » après « Tymea LE MALVAUX » masqué, texte et pièce suivante. Reste « VAN ».
+    6. **P2-1038** : sur 630 textes neufs, écrits à l'aveugle, 77 mots masqués à tort sur 6 809 (1,1 %) contre 0,4 % sur les 655 phrases de réglage. Le chiffre de l'indicateur est donc optimiste. Suites : P2-1042, P2-1043.
+    7. Nouvelles fiches P2-1040, P2-1041 et P2-1045 : noms inconnus à initiale centrale, derrière un rôle, dans une colonne composée.
+    8. **Contrôle du pilote** (graine 278) contre `main` : 25 000 textes et 12 000 dossiers ; un seul texte moins masqué, « 28-05.1997 », une date que `main` prenait pour des coordonnées (point 4) ; aucune restauration fausse. Garde de couverture : résultat dans la PR, lu avant la fusion.
