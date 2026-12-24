@@ -1138,7 +1138,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1069 | code | « Prénom I. Nom » : la seconde mention dans le même texte reste en clair (« Vu Margit G. Åkesson lundi. Åkesson rappelle. ») (décision 287) | P2-1040 | fusionnée |
 | P2-1070 | code | Formulaire à deux colonnes : « Nom client;Quorvaux » puis « Ville;Besançon » (décision 288) | P2-1065 | à faire |
 | P2-1071 | code | Code PIN d’une personne nommée : « Code PIN de Mme Quorvaux : 1234 » en clair ; « CVV2 », « PIN code », « security code » (décision 288) | P2-1049 | fusionnée |
-| P2-1072 | code | Dossier, capitales : « MME X APPELLE. » n’apprend pas X, « X RAPPELLERA. » part en clair dans la pièce suivante (50 / 50) (décision 289) | P2-1063 | à faire |
+| P2-1072 | code | Dossier, capitales : « MME X APPELLE. » n’apprend pas X, « X RAPPELLERA. » part en clair dans la pièce suivante (50 / 50) (décision 289) | P2-1063 | PR ouverte |
 | P2-1073 | code | Capitales : « SA FEMME X, VUE CE JOUR. X RAPPELLERA. » : la seconde mention d’un nom simple en clair (50 / 50) (décision 289) | P2-1063 | à faire |
 | P2-1074 | code | IBAN français tronqué derrière « IBAN » : la première lettre du nom qui suit est avalée (décision 290, remplace P2-1056) | P2-1015 | à faire |
 | P2-1075 | code | Capitales : les mots ordinaires autour d’un nom sont masqués avec lui (11,3 % et 8,2 % des mots dans les phrases avec une personne) (décision 290, remplace P2-1064) | P2-1063 | à faire |

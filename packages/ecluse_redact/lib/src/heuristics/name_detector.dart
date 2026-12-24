@@ -6451,7 +6451,13 @@ final class NameDetector implements EntityDetector {
       words = words.sublist(1);
     }
     final name = words.join(' ');
-    if (confidence == 0.9) return _extractSurname(confidence, name);
+    if (confidence == 0.9) {
+      final appris = _extractSurname(confidence, name);
+      final avantLeVerbe = _nomAvantVerbe(words);
+      if (avantLeVerbe == null || appris != words[1]) return appris;
+      // P2-1072 : le patronyme en plus, rien de moins (voir [_cleDEtat]).
+      return '$avantLeVerbe$_sepEtat$appris';
+    }
     if (confidence == 0.6) {
       final aParticule = _patronymeAParticuleCapitales(words);
       if (aParticule != null) return _cleDEtat(aParticule, value);
@@ -6463,6 +6469,24 @@ final class NameDetector implements EntityDetector {
       return firstIsFirstName ? words[1] : words[0];
     }
     return null;
+  }
+
+  /// P2-1072 : « MME X APPELLE. » est lu comme un nom de deux mots, et le
+  /// dossier apprenait « APPELLE » : « X RAPPELLERA. » partait en clair dans la
+  /// pièce suivante. Rend X quand [mots] est un nom en capitales suivi d'un
+  /// verbe conjugué en capitales.
+  static String? _nomAvantVerbe(List<String> mots) {
+    if (mots.length != 2) return null;
+    final nom = mots[0];
+    final verbe = mots[1];
+    if (nom != nom.toUpperCase() ||
+        verbe != verbe.toUpperCase() ||
+        !estVerbeConjugue(verbe.toLowerCase()) ||
+        _looksLikeKnownFirstName(nom) ||
+        !_motCapitalesPatronyme(nom)) {
+      return null;
+    }
+    return nom;
   }
 
   /// Clé d'état de dossier d'un nom à particule en capitales : le patronyme que
