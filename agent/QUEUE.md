@@ -1106,7 +1106,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1037 | code | Démo : une case par famille du masquage étendu, éteintes par défaut (décision 276) | P2-1036 | à faire |
 | P2-1038 | mesure | Les 28 mots encore masqués à tort, et les mots de noms encore en clair : par quelle règle, et quoi faire (décision 277) | P2-989 | fusionnée |
 | P2-1039 | code | Capitales : « MME X DEMANDE LE KINÉ », « DR SOLANGE PERD LE FIL » : verbe encore pris avec le nom (décision 277) | P2-1038 | à faire |
-| P2-1040 | code | Nom à initiale centrale : « Vu Margit G. Åkesson lundi » en clair (décision 278) | P2-1009 | à faire |
+| P2-1040 | code | Nom à initiale centrale : « Vu Margit G. Åkesson lundi » en clair (décision 278) | P2-1009 | PR ouverte |
 | P2-1041 | code | Nom inconnu derrière un rôle : « Partie emprunteuse : », « Émetteur : », « Titulaire de la police : », « Nous, X, déclarons », « notre client, X, dont » (décision 278) | P2-1040 | à faire |
 | P2-1042 | code | Mot élidé ou « comme » pris avec un prénom seul : « Nora s’est blessée. Elle s’est endormie. » → « [NOM_1] blessée. Elle [NOM_1.2] endormie. » (décision 278) | P2-1009 | à faire |
 | P2-1043 | code | Mot de métier, verbe ou préposition pris DEVANT le nom (décision 278) | P2-1039 | à faire |
