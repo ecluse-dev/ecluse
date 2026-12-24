@@ -67,6 +67,12 @@ void main() {
     });
   }
 
+  test('la mention est reprise après un prénom hors de la table', () async {
+    final d = Dossier(regle: RegleNoms.inclusion);
+    final sortie = await _masque('Claire VON Malvaux sort. Vu Malvaux.', d);
+    expect(sortie, isNot(contains('Malvaux')));
+  });
+
   for (final phrase in [
     'Claire EL BUREAU est ouvert.',
     'Paul VON DE GARDE ce soir.',

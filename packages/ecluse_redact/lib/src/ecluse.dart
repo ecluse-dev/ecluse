@@ -460,14 +460,18 @@ abstract final class Ecluse {
         if (e.type == EntityType.nom)
           for (var i = e.start; i < e.end; i++) i,
     };
+    // P2-1048 : « Claire VON Malvaux », puis ses mentions. Ces paires sont
+    // masquées elles aussi : leur patronyme se reprend comme les autres.
+    final etrangeres = _lecteurDePaires.particulesEtrangeres(vue);
+    bool estMasque(int i) =>
+        noms.contains(positions == null ? i : positions[i]) ||
+        etrangeres.any((e) => e.start <= i && i < e.end);
     return _avecEtablissementsAjoutes(
         text,
         entites,
         [
-          // P2-1048 : « Claire VON Malvaux », puis ses mentions.
-          ..._lecteurDePaires.particulesEtrangeres(vue),
-          ..._lecteurDePaires.mentionsALiaison(
-              vue, (i) => noms.contains(positions == null ? i : positions[i])),
+          ...etrangeres,
+          ..._lecteurDePaires.mentionsALiaison(vue, estMasque),
         ],
         (e) => _auTexte(e, text, positions));
   }
