@@ -241,7 +241,46 @@ List<CelluleNom> cellulesDeNoms(String text) => [
       ..._cellulesSoudees(
           text, _colonnesDeNomsSoudes.union(_colonnesDePrenomsSoudes)),
       ..._valeursDeFormulaire(text),
+      ..._cellulesDeRoles(text),
     ];
+
+/// Colonnes de rôle ([_libellesDeRole], P2-1093) des tableaux à en-tête qui ont
+/// aussi une colonne de noms (« Nom;Tuteur;Ville »). Sans elle, « Tuteur » en
+/// première ligne ouvre un formulaire, dont les libellés seraient pris pour des
+/// noms. Lecture **ajoutée**, sous le témoin des en-têtes soudés ; elle n'ajoute
+/// aucun refus. Avec [pourApprendre], voir [_nomsDeRole].
+List<CelluleNom> _cellulesDeRoles(String text, {bool pourApprendre = false}) {
+  if (drapeau(_cleSansSoudees) == true || drapeau(_cleSansPersonnes) == true) {
+    return const [];
+  }
+  final List<CelluleNom> cellules;
+  try {
+    cellules = _cellulesDeColonnes(
+      text,
+      _libellesDeRole.contains,
+      filtrerNoms: true,
+      refuseEntete: (ligne, sep) =>
+          _phraseAVirgules(ligne, sep) ||
+          !ligne.split(RegExp('[$sep]')).map(_normalise).any(
+                (n) =>
+                    _estLibelleDePersonne(n) && !_colonnesDePrenoms.contains(n),
+              ),
+    );
+  } on TableauAmbiguException {
+    return const [];
+  }
+  final sortie = [
+    for (final c in cellules)
+      if (!_reponsesDAttente.contains(
+        _normalise(text.substring(c.start, c.end)),
+      ))
+        ..._nomsDeRole(text, c, pourApprendre: pourApprendre),
+  ];
+  if (sortie.isNotEmpty) {
+    signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
+  }
+  return sortie;
+}
 
 /// Cellules des colonnes [colonnes] d'en-têtes soudés (P2-1045). Lues par une
 /// passe à part, sous leur propre témoin : la façade unit la lecture d'avant
@@ -479,6 +518,8 @@ Set<String> patronymesDeTableau(
       premierSeulement: false);
   lit(() => _valeursDeFormulaire(text, pourApprendre: true),
       premierSeulement: false);
+  lit(() => _cellulesDeRoles(text, pourApprendre: true),
+      premierSeulement: false);
   return sortie;
 }
 
@@ -670,7 +711,10 @@ List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
       mots.every((m) => sansNom(m[0]!) || minuscule(m[0]!));
   // « désigné par le juge », « hospitalisé » : une valeur toute en minuscules,
   // sans titre, est une réponse. Lue, le dossier la reprenait comme un nom.
-  if (!titre && mots.every((m) => minuscule(m[0]!))) {
+  // De même « En vacances », « Pas joignable » ; « Le goff » reste lu.
+  if (!titre &&
+      (mots.every((m) => minuscule(m[0]!)) ||
+          locution && !_particulesDeNom.contains(_normalise(mots.first[0]!)))) {
     return const [];
   }
   // « Le » de « Le Goff » fait partie du nom ; « de » de « fille de » non.

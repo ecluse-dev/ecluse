@@ -131,7 +131,8 @@ void main() {
     for (final reponse in [
       'désigné par le juge', 'cardiologue', 'Cardiologue', 'refuse', //
       'Refuse', 'Absent', 'présent au rendez-vous', 'très présent', 'le même',
-      'Service social', 'pas de médecin', 'Juge',
+      'Service social', 'pas de médecin', 'En vacances', 'Pas joignable',
+      'Juge',
     ]) {
       final dossier = Dossier();
       await Ecluse.redact('Code postal;25000\nTuteur;$reponse',
