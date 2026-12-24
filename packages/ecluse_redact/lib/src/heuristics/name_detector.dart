@@ -25,6 +25,7 @@ import 'noms_communs_sujet.dart';
 import 'prenom_insee_detector.dart';
 import 'tableau_csv.dart';
 import 'verbes_conjugues.dart';
+import '../drapeaux.dart';
 import '../prolongation_particule.dart';
 
 /// Clé de zone : la relecture « Œ » → « É » (P2-973) est éteinte dans cette
@@ -40,7 +41,7 @@ class TemoinOe {
 }
 
 /// Vrai dans une lecture qui ne relit pas les noms à « Œ » (P2-1035).
-bool get relectureOeEteinte => Zone.current[_cleSansOe] == true;
+bool get relectureOeEteinte => drapeau(_cleSansOe) == true;
 
 /// [lecture], en notant dans [temoin] si la relecture « Œ » a ajouté un nom.
 Future<T> avecTemoinOe<T>(TemoinOe temoin, Future<T> Function() lecture) =>
@@ -342,17 +343,6 @@ final class NameDetector implements EntityDetector {
 
   static final RegExp _particuleSeule = RegExp('^(?:$_particules)\$');
 
-  /// Faux pendant la lecture plancher de [detect] (P2-976) : « Prof » n'y est
-  /// pas une civilité, comme avant P2-900.
-  static bool _regleProfActive = true;
-
-  /// Faux pendant les lectures de [detect] sans la coupure devant une civilité
-  /// derrière un autre titre que « Prof » (P2-976).
-  static bool _coupeTitreActive = true;
-
-  /// Vrai dès que cette coupure a joué : [detect] relit alors sans elle.
-  static bool _coupeTitreAppliquee = false;
-
   /// Recoupe le nom lu derrière une civilité ou un titre (P2-964, P2-976).
   /// « Prof X⇥Mme Y » ne faisait
   /// qu'un empan : le dossier n'en apprenait aucun patronyme et laissait X et Y
@@ -379,13 +369,13 @@ final class NameDetector implements EntityDetector {
       // « Dr Jean M. Dupont » : derrière un prénom, « M. » est une initiale.
       if (suivante != null &&
           (auxTabulations ||
-              _coupeTitreActive &&
+              Interrupteurs.coupeTitre &&
                   (!text.startsWith('M.', apres) ||
                       !_estPrenomDeCellule(text
                           .substring(ouvert, avant)
                           .split(_blancDansNom)
                           .last)))) {
-        if (!auxTabulations) _coupeTitreAppliquee = true;
+        if (!auxTabulations) Interrupteurs.coupeTitreAppliquee = true;
         return (empans..add((ouvert, avant)), apres);
       }
       if (!auxTabulations || !blanc.group(0)!.contains('\t')) continue;
@@ -2095,11 +2085,6 @@ final class NameDetector implements EntityDetector {
     return ajouts;
   }
 
-  /// P2-440 (3e reprise de #793) : interrupteur de la règle « particule en
-  /// capitales ». Éteint, tout le code de la règle est neutre et la lecture est
-  /// celle de `main`. Lu seulement pendant l'exécution synchrone de [detect].
-  static bool _regleParticuleActive = true;
-
   /// Une particule en capitales, mot entier : sans elle, la règle de P2-440
   /// n'a aucune prise et sa lecture est identique à celle de `main`.
   static final RegExp _uneParticuleCapitales = RegExp(
@@ -2313,7 +2298,7 @@ final class NameDetector implements EntityDetector {
       }
     }
     if (ajouts.isEmpty) return lus;
-    (Zone.current[_cleTemoinOe] as TemoinOe?)?.appliquee = true;
+    signale<TemoinOe>(_cleTemoinOe, (t) => t.appliquee = true);
     return [...lus, ...ajouts]..sort((a, b) => a.start - b.start);
   }
 
@@ -3365,7 +3350,9 @@ final class NameDetector implements EntityDetector {
   /// [_reunitNoms].
   List<DetectedEntity> _detectSansOe(String text) {
     // Déjà dans une lecture de réunion : une seule lecture.
-    if (!_regleProfActive || !_coupeTitreActive) return _detectUneLecture(text);
+    if (!Interrupteurs.regleProf || !Interrupteurs.coupeTitre) {
+      return _detectUneLecture(text);
+    }
     final (avec, appris) = _ajouteApresInitiale(text, _detectReunion(text));
     final nouveaux = appris.difference(knownSurnames);
     if (nouveaux.isEmpty) return avec;
@@ -3377,25 +3364,25 @@ final class NameDetector implements EntityDetector {
   }
 
   List<DetectedEntity> _detectReunion(String text) {
-    _coupeTitreAppliquee = false;
+    Interrupteurs.coupeTitreAppliquee = false;
     final tete = _detectUneLecture(text);
-    final coupe = _coupeTitreAppliquee;
+    final coupe = Interrupteurs.coupeTitreAppliquee;
     final prof = text.contains(_profDansLeTexte);
     if (!coupe && !prof) return tete;
     try {
-      _coupeTitreActive = false;
+      Interrupteurs.coupeTitre = false;
       var anciennes = coupe ? _detectUneLecture(text) : null;
       if (prof) {
-        _regleProfActive = false;
+        Interrupteurs.regleProf = false;
         final sansProf = _sansTitreProf(text, _detectUneLecture(text));
-        _regleProfActive = true;
+        Interrupteurs.regleProf = true;
         anciennes =
             _reunitNoms(text, sansProf, anciennes ?? _detectUneLecture(text));
       }
       return _reunitNoms(text, anciennes!, tete);
     } finally {
-      _regleProfActive = true;
-      _coupeTitreActive = true;
+      Interrupteurs.regleProf = true;
+      Interrupteurs.coupeTitre = true;
     }
   }
 
@@ -4098,7 +4085,8 @@ final class NameDetector implements EntityDetector {
 
   /// Interrupteur de la règle de P2-575, **réservé aux tests** (même usage que
   /// [regleIntroducteurActive]). Toujours allumé en production.
-  static bool regleListeActive = true;
+  static bool get regleListeActive => Interrupteurs.regleListe;
+  static set regleListeActive(bool v) => Interrupteurs.regleListe = v;
 
   /// Mots jamais lus comme dernier nom d'une liste : fêtes du calendrier et
   /// mots de raison sociale. Mesuré
@@ -4191,11 +4179,14 @@ final class NameDetector implements EntityDetector {
   /// rejouer `main` (règle éteinte) et la tête (règle allumée) dans le même
   /// processus pour vérifier l'additivité du résultat final. Toujours allumé en
   /// production.
-  static bool regleIntroducteurActive = true;
+  static bool get regleIntroducteurActive => Interrupteurs.regleIntroducteur;
+  static set regleIntroducteurActive(bool v) =>
+      Interrupteurs.regleIntroducteur = v;
 
   /// Interrupteur de la règle de P2-568, **réservé aux tests** (même usage que
   /// [regleIntroducteurActive]). Toujours allumé en production.
-  static bool regleEtiquetteActive = true;
+  static bool get regleEtiquetteActive => Interrupteurs.regleEtiquette;
+  static set regleEtiquetteActive(bool v) => Interrupteurs.regleEtiquette = v;
 
   /// Introducteurs après lesquels un mot capitalisé seul est lu comme un nom
   /// (« Elle est venue avec Ferrandou », « Le groupe est parti, puis
@@ -4521,7 +4512,7 @@ final class NameDetector implements EntityDetector {
       }
       final principale =
           NameDetector(knownSurnames: etats.tete)._detectLecture(text);
-      final avant = _regleParticuleActive;
+      final avant = Interrupteurs.regleParticule;
       List<DetectedEntity> plancher;
       // Les voisins relisent les noms avec la règle : leurs empans ne valent pas
       // pour la lecture sans règle.
@@ -4529,11 +4520,11 @@ final class NameDetector implements EntityDetector {
       _finsMaxVoisins = null;
       _empansVoisinsTexte = null;
       try {
-        _regleParticuleActive = false;
+        Interrupteurs.regleParticule = false;
         plancher =
             NameDetector(knownSurnames: etats.plancher)._detectLecture(text);
       } finally {
-        _regleParticuleActive = avant;
+        Interrupteurs.regleParticule = avant;
       }
       return _prolongeParticulesCapitales(
           text, _unionAdditive(text, plancher, principale));
@@ -4589,12 +4580,6 @@ final class NameDetector implements EntityDetector {
     'seance', 'releve', 'cmu', 'aah', //
   };
 
-  /// 2e reprise de #868 : vrai pendant la lecture des détecteurs voisins de
-  /// [_prolongationTouche]. Certains d'entre eux (adresse, date de naissance)
-  /// appellent `NameDetector` ; ce passage-là ne prolonge rien (comportement de
-  /// `main`), ce qui évite toute récursion.
-  static bool _lectureDesVoisins = false;
-
   /// Marge de texte lue de part et d'autre de l'empan prolongé, dans la limite
   /// de la ligne : borne le coût d'une prolongation sur un texte sans saut de
   /// ligne.
@@ -4615,7 +4600,7 @@ final class NameDetector implements EntityDetector {
   /// ici : toute forme que `EmailDetector` accepte est vue. Ne lit que des
   /// positions ; n'imprime rien.
   static bool _prolongationTouche(String text, int debut, int fin) {
-    if (_lectureDesVoisins) return false;
+    if (Interrupteurs.lectureDesVoisins) return false;
     var a = debut - _margeDesVoisins;
     if (a < 0) a = 0;
     var b = fin + _margeDesVoisins;
@@ -4626,7 +4611,7 @@ final class NameDetector implements EntityDetector {
     if (suivant != -1 && suivant < b) b = suivant;
     if (a >= b) return false;
     final fenetre = text.substring(a, b);
-    _lectureDesVoisins = true;
+    Interrupteurs.lectureDesVoisins = true;
     try {
       for (final detecteur in const <EntityDetector>[
         EmailDetector(),
@@ -4641,7 +4626,7 @@ final class NameDetector implements EntityDetector {
         }
       }
     } finally {
-      _lectureDesVoisins = false;
+      Interrupteurs.lectureDesVoisins = false;
     }
     return false;
   }
@@ -4660,8 +4645,8 @@ final class NameDetector implements EntityDetector {
   /// ligne ([_h] : blancs horizontaux). Ne lit que la forme, n'imprime rien.
   static List<DetectedEntity> _prolongeParticulesCapitales(
       String text, List<DetectedEntity> entites) {
-    if (!_regleParticuleActive ||
-        _lectureDesVoisins ||
+    if (!Interrupteurs.regleParticule ||
+        Interrupteurs.lectureDesVoisins ||
         prolongationEteinte() ||
         entites.isEmpty) {
       return entites;
@@ -4950,7 +4935,7 @@ final class NameDetector implements EntityDetector {
       final includeCivility = estCiviliteDeGenre(civility) &&
           (match.start == 0 || text[match.start - 1] != '-');
       final estProf = _profAbrege.hasMatch(civility);
-      if (estProf && !_regleProfActive) {
+      if (estProf && !Interrupteurs.regleProf) {
         depuis = match.start + 1; // les civilités qu'il couvre sont relues
         continue;
       }
@@ -5364,7 +5349,7 @@ final class NameDetector implements EntityDetector {
       // « VERDIER, Sophie est suivie… » (P2-377) : le prénom vient d'être
       // posé comme sur `main` ; le patronyme en capitales qui le précède est
       // un candidat distinct, jamais un élargissement.
-      if (before == null && !_enVerification) {
+      if (before == null && !Interrupteurs.enVerification) {
         final patro =
             _matchPrevVirguleEnCapitales(text, match.start, match.end) ??
                 _matchPrevVirguleEspacee(text, match.start, match.end) ??
@@ -5681,7 +5666,9 @@ final class NameDetector implements EntityDetector {
       }
     }
 
-    if (_regleParticuleActive) _motApresParticule(text, claimed, results);
+    if (Interrupteurs.regleParticule) {
+      _motApresParticule(text, claimed, results);
+    }
 
     results.sort((a, b) => a.start - b.start);
     return results;
@@ -5692,8 +5679,8 @@ final class NameDetector implements EntityDetector {
   /// Sur `main`, « Dupont » restait lisible.
   ///
   /// Additive par construction, comme P2-440 : la règle ne tourne que sous
-  /// [_regleParticuleActive] (le plancher de [detect], règle éteinte, ne la
-  /// connaît pas) ; elle AJOUTE une entité séparée sur le seul mot, sans toucher
+  /// [Interrupteurs.regleParticule] (le plancher de [detect], règle éteinte,
+  /// ne la connaît pas) ; elle AJOUTE une entité séparée sur le seul mot, sans toucher
   /// ni raccourcir ni fusionner l'entité du nom, donc sans changer l'état de
   /// dossier que `main` établissait (`patronymeEtabli` lit l'entité du nom
   /// seule). Le mot doit pouvoir être un nom (mêmes refus que
@@ -6025,7 +6012,7 @@ final class NameDetector implements EntityDetector {
   /// capitales (« DE FABRE », « DE LA ROCHE ») suivies d'un mot en capitales
   /// qui peut être un patronyme, ou `null`. Blancs horizontaux seulement.
   static int? _finParticuleCapitales(String text, int debut) {
-    if (!_regleParticuleActive) return null;
+    if (!Interrupteurs.regleParticule) return null;
     var i = debut;
     var nb = 0;
     var derniere = '';
@@ -6068,7 +6055,7 @@ final class NameDetector implements EntityDetector {
     int fin, {
     List<String>? titreParticules,
   }) {
-    if (!_regleParticuleActive) return null;
+    if (!Interrupteurs.regleParticule) return null;
     // P2-457 : un homonyme de lieu (« VAL ») n'est lu comme patronyme que si la
     // particule qui le touche est DE, DU ou DES (vérifié après la lecture).
     var homonyme = false;
@@ -6121,7 +6108,7 @@ final class NameDetector implements EntityDetector {
   /// Comme [_patronymeAParticuleCapitales], avec les particules (en
   /// minuscules, dans l'ordre) qui le précèdent dans cette première mention.
   static (String, List<String>)? _nomAParticuleCapitales(List<String> mots) {
-    if (!_regleParticuleActive) return null;
+    if (!Interrupteurs.regleParticule) return null;
     if (mots.length < 3) return null;
     final premier = mots.first;
     final dernier = mots.last;
@@ -6196,10 +6183,6 @@ final class NameDetector implements EntityDetector {
     IdentifiantDetector(),
   ];
 
-  /// Vrai pendant le filet : `AdresseDetector` relit les noms de sa fenêtre avec
-  /// `NameDetector`, qui rejouerait le filet sans fin.
-  static bool _filetEnCours = false;
-
   /// Filet (reprise 1, décision du pilote ; étendu en reprise 2) : vrai si une
   /// entité d'un autre détecteur ([_voisinsDuSigle]) touche l'empan COMPLET que
   /// la règle produirait `[debut, fin)` (civilité + prénom + sigle) sur le même
@@ -6217,7 +6200,7 @@ final class NameDetector implements EntityDetector {
   /// garde ignorerait encore tombe ici. Sans cet appel, aucune lecture de plus :
   /// il n'a lieu que lorsque la règle du sigle allait s'appliquer.
   static bool _sigleTouchePar(String text, int debut, int fin) {
-    if (_filetEnCours) return false;
+    if (Interrupteurs.filetEnCours) return false;
     // Les voisins relisent le texte ENTIER à chaque appel : sur un long texte
     // plein de noms à particule, cela coûtait un temps quadratique (3e reprise
     // de #793 : × 72 à 16 Kio). Ils sont purs : leurs empans sont calculés une
@@ -6228,7 +6211,7 @@ final class NameDetector implements EntityDetector {
         finsMax == null ||
         !identical(_empansVoisinsTexte, text)) {
       final empans = <(int, int)>[];
-      _filetEnCours = true;
+      Interrupteurs.filetEnCours = true;
       try {
         for (final d in _voisinsDuSigle) {
           for (final e in d.detect(text)) {
@@ -6236,7 +6219,7 @@ final class NameDetector implements EntityDetector {
           }
         }
       } finally {
-        _filetEnCours = false;
+        Interrupteurs.filetEnCours = false;
       }
       // Coût linéaire en nombre d'occurrences (P2-452) : relire la liste
       // entière à chaque appel coûtait un temps quadratique (« Mme Claire MAS »
@@ -6287,7 +6270,8 @@ final class NameDetector implements EntityDetector {
   /// civilité refuse tout mot-clé d'établissement comme patronyme. Un sigle
   /// sans prénom devant (« Mme MAS ») ou derrière une virgule n'est pas touché.
   /// Réservé aux tests (prouver le filet seul) : jamais à `false` en production.
-  static bool gardeSuiteActive = true;
+  static bool get gardeSuiteActive => Interrupteurs.gardeSuite;
+  static set gardeSuiteActive(bool v) => Interrupteurs.gardeSuite = v;
 
   static int? _finSigleCommePatronyme(
     String text,
@@ -6474,16 +6458,16 @@ final class NameDetector implements EntityDetector {
   /// pareil (« LE GALL Claire ») garde une clé simple.
   static String _cleDEtat(String patronyme, String value) {
     final anciens = <String>{};
-    final avant = _regleParticuleActive;
+    final avant = Interrupteurs.regleParticule;
     try {
-      _regleParticuleActive = false;
+      Interrupteurs.regleParticule = false;
       for (final e in const NameDetector()._detectLecture(value)) {
         if (e.type != EntityType.nom) continue;
         final a = patronymeEtabli(e.value, e.confidence);
         if (a != null) anciens.add(a);
       }
     } finally {
-      _regleParticuleActive = avant;
+      Interrupteurs.regleParticule = avant;
     }
     anciens.remove(patronyme);
     if (anciens.isEmpty) return patronyme;
@@ -6903,13 +6887,6 @@ final class NameDetector implements EntityDetector {
     return _WordSpan(debut + match.start, debut + match.start + word.length);
   }
 
-  /// Vrai pendant que [_candidatsVoisins] interroge d'autres détecteurs : le
-  /// détecteur d'adresses rappelle [NameDetector] sur des fenêtres du texte, et
-  /// ce rappel ne doit ni boucler ni voir le patronyme de P2-377 (il garde la
-  /// vue de `main`). Drapeau de réentrance, sans effet hors de l'appel :
-  /// la détection est synchrone.
-  static bool _enVerification = false;
-
   /// Plages que les autres détecteurs de texte retiendraient sur [text] :
   /// adresse, établissement, courriel, téléphone, identifiants, date de
   /// naissance, numéros à clé. Sert à ne jamais poser le patronyme de P2-377
@@ -6930,7 +6907,7 @@ final class NameDetector implements EntityDetector {
       InsDetector(),
     ];
     final plages = <(int, int)>[];
-    _enVerification = true;
+    Interrupteurs.enVerification = true;
     try {
       for (final d in detecteurs) {
         for (final e in d.detect(text)) {
@@ -6938,7 +6915,7 @@ final class NameDetector implements EntityDetector {
         }
       }
     } finally {
-      _enVerification = false;
+      Interrupteurs.enVerification = false;
     }
     return plages;
   }

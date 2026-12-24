@@ -10,6 +10,7 @@ library;
 
 import 'dart:async';
 
+import '../drapeaux.dart';
 import 'french_first_names.dart';
 
 /// Levée quand un tableau à en-tête de noms est ambigu. Le message donne la
@@ -202,9 +203,8 @@ List<CelluleNom>? _cellulesDeDonnees(
   final souples = _cellules(text, debut, fin, sep, seulsLitteraux: true);
   if (souples == null || souples.length != nb) return strictes;
   if (refuse(strictes)) return souples;
-  if (Zone.current[_cleSansPersonnes] == true) return strictes;
-  final temoin = Zone.current[_cleTemoinPersonnes];
-  if (temoin is TemoinPersonnes) temoin.appliquee = true;
+  if (drapeau(_cleSansPersonnes) == true) return strictes;
+  signale<TemoinPersonnes>(_cleTemoinPersonnes, (t) => t.appliquee = true);
   return souples;
 }
 
@@ -249,8 +249,7 @@ List<CelluleNom> cellulesDeNoms(String text) => [
 /// témoin commun, la lecture d'avant n'était plus calculée et un nom voisin
 /// repartait en clair (décision 286).
 List<CelluleNom> _cellulesSoudees(String text, Set<String> colonnes) {
-  if (Zone.current[_cleSansSoudees] == true ||
-      Zone.current[_cleSansPersonnes] == true) {
+  if (drapeau(_cleSansSoudees) == true || drapeau(_cleSansPersonnes) == true) {
     return const [];
   }
   final cellules = _cellulesDeColonnes(
@@ -261,14 +260,15 @@ List<CelluleNom> _cellulesSoudees(String text, Set<String> colonnes) {
     refuseEntete: (ligne, sep) =>
         !ligne.contains('_') && _phraseAVirgules(ligne, sep),
   );
-  final temoin = Zone.current[_cleTemoinSoudees];
-  if (cellules.isNotEmpty && temoin is TemoinPersonnes) temoin.appliquee = true;
+  if (cellules.isNotEmpty) {
+    signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
+  }
   return cellules;
 }
 
 /// Cellules des colonnes [_colonnesDePersonnes] qui peuvent désigner quelqu'un.
 List<CelluleNom> _cellulesDePersonnes(String text) {
-  if (Zone.current[_cleSansPersonnes] == true) return const [];
+  if (drapeau(_cleSansPersonnes) == true) return const [];
   final cellules = [
     for (final c in _cellulesDeColonnes(
       text,
@@ -278,8 +278,9 @@ List<CelluleNom> _cellulesDePersonnes(String text) {
     ))
       if (_peutEtreUnePersonne(text.substring(c.start, c.end))) c,
   ];
-  final temoin = Zone.current[_cleTemoinPersonnes];
-  if (cellules.isNotEmpty && temoin is TemoinPersonnes) temoin.appliquee = true;
+  if (cellules.isNotEmpty) {
+    signale<TemoinPersonnes>(_cleTemoinPersonnes, (t) => t.appliquee = true);
+  }
   return cellules;
 }
 
@@ -688,8 +689,7 @@ final _uneDate = RegExp(r'^[0-3]?[0-9][/.-][01]?[0-9][/.-](?:19|20)[0-9]{2}$');
 /// (P2-845).
 List<CelluleNom> _valeursDeFormulaire(String text,
     {bool pourApprendre = false}) {
-  if (Zone.current[_cleSansSoudees] == true ||
-      Zone.current[_cleSansPersonnes] == true) {
+  if (drapeau(_cleSansSoudees) == true || drapeau(_cleSansPersonnes) == true) {
     return const [];
   }
   final lignes = _lignes(text);
@@ -720,8 +720,9 @@ List<CelluleNom> _valeursDeFormulaire(String text,
       i = formulaire.$2 - 1;
     }
   }
-  final temoin = Zone.current[_cleTemoinSoudees];
-  if (sortie.isNotEmpty && temoin is TemoinPersonnes) temoin.appliquee = true;
+  if (sortie.isNotEmpty) {
+    signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
+  }
   return sortie;
 }
 
@@ -839,7 +840,7 @@ List<CelluleNom> _cellulesDeColonnes(
 (List<CelluleNom>?, bool) _cellulesDEntete(
     String text, int debut, int fin, String sep, String brute) {
   final strictes = _cellules(text, debut, fin, sep);
-  if (!brute.contains('"') || Zone.current[_cleSansPersonnes] == true) {
+  if (!brute.contains('"') || drapeau(_cleSansPersonnes) == true) {
     return (strictes, false);
   }
   final souples = _cellules(text, debut, fin, sep, seulsLitteraux: true);
@@ -877,8 +878,10 @@ List<CelluleNom> _cellulesDeColonnes(
       }
     }
     if (courts && colonnes.isNotEmpty) {
-      final temoin = Zone.current[_cleTemoinPersonnes];
-      if (souple && temoin is TemoinPersonnes) temoin.appliquee = true;
+      if (souple) {
+        signale<TemoinPersonnes>(
+            _cleTemoinPersonnes, (t) => t.appliquee = true);
+      }
       return (sep, colonnes, cells.length);
     }
   }
