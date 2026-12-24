@@ -903,7 +903,9 @@ final class PrenomInseeDetector implements EntityDetector {
           _lettreEtrangere.hasMatch(prenom) ||
           _lettreEtrangere.hasMatch(nom) ||
           _particuleEtrangere.hasMatch(m.group(0)!) ||
-          annonce) {
+          // Seul indice, le mot devant : « Appeler Standard G. » n'est pas un
+          // nom, le premier mot ne doit pas être un mot d'usage.
+          (annonce && NameDetector.peutSuivreInitialeCentrale(prenom))) {
         yield _nom(text, m.start, m.end);
       }
     }
