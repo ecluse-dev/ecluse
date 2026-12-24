@@ -1155,7 +1155,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1086 | code | Restes du second nom en capitales : « VEUVE DROUVIER » en tête, « NÉE DOS SANTOS », « VEUVE QUORVAUX BRELARD », métier pris pour un nom (« SON FILS AGRICULTEUR ») (décision 292, règles 2 à 4 de P2-1063) | P2-1063 | à faire |
 | P2-1087 | code | Libellé éloigné, restes : « Le numéro de client indiqué est CL-863940 », « le matricule du salarié est le MAT-75386 » en clair ; montants et quantités masqués à tort (décision 293) | P2-1078 | à faire |
 | P2-1088 | code | IBAN tronqué suivi de « O », « I » ou « l » (« O. Vautrin », « Olivier ») : la lecture OCR prend encore le début du mot (20 cas sur 200) (décision 293) | P2-1074 | à faire |
-| P2-1089 | code | Clé d’API qui finit par « _ » ou « - » : lue par le détecteur, perdue par `Ecluse.redact` (3 sur 50 pour `AIza`, 2 sur 50 pour Square) (décision 293) | P2-1079 | à faire |
+| P2-1089 | code | Clé d’API qui finit par « _ » ou « - » : lue par le détecteur, perdue par `Ecluse.redact` (3 sur 50 pour `AIza`, 2 sur 50 pour Square) (décision 293) | P2-1079 | PR ouverte |
 | P2-1090 | code | Démo : le compteur de temps est hors de l’écran après « Envoyer à l’IA avec ces choix » (décision 293) | P2-1076 | à faire |
 | P2-1091 | code | Scénario de démo de 10 minutes : le remettre à jour (décision 293) | P2-1037 | à faire |
 
