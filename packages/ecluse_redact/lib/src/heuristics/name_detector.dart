@@ -6454,9 +6454,15 @@ final class NameDetector implements EntityDetector {
     if (confidence == 0.9) {
       final appris = _extractSurname(confidence, name);
       final avantLeVerbe = _nomAvantVerbe(words);
-      if (avantLeVerbe == null || appris != words[1]) return appris;
+      if (avantLeVerbe == null) return appris;
       // P2-1072 : le patronyme en plus, rien de moins (voir [_cleDEtat]).
-      return '$avantLeVerbe$_sepEtat$appris';
+      if (appris == words[1]) return '$avantLeVerbe$_sepEtat$appris';
+      // Sans repli sur la liaison que le dossier apprend déjà de ce nom.
+      return appris ??
+          (PrenomInseeDetector.patronymeALiaison(name) == null &&
+                  patronymeCentral(value, confidence) == null
+              ? avantLeVerbe
+              : null);
     }
     if (confidence == 0.6) {
       final aParticule = _patronymeAParticuleCapitales(words);
@@ -6474,9 +6480,9 @@ final class NameDetector implements EntityDetector {
   /// P2-1072 : « MME X APPELLE. » est lu comme un nom de deux mots, et le
   /// dossier apprenait « APPELLE » : « X RAPPELLERA. » partait en clair dans la
   /// pièce suivante. Rend X quand [mots] est un nom en capitales suivi d'un
-  /// verbe conjugué en capitales.
+  /// verbe conjugué en capitales, puis éventuellement d'un complément.
   static String? _nomAvantVerbe(List<String> mots) {
-    if (mots.length != 2) return null;
+    if (mots.length < 2) return null;
     final nom = mots[0];
     final verbe = mots[1];
     if (nom != nom.toUpperCase() ||

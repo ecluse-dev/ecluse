@@ -47,6 +47,19 @@ void main() {
     expect(clairs, 0);
   });
 
+  test('le verbe suivi d’un complément : le patronyme est appris', () async {
+    for (final phrase in [
+      'M. MALVAUX MARCHE SEUL.',
+      'M. QUORVAUX ARRIVE DE VESOUL.',
+    ]) {
+      final dossier = Dossier();
+      await Ecluse.redact(phrase, dossier: dossier);
+      final nom = phrase.split(' ')[1];
+      final suite = await Ecluse.redact('$nom RAPPELLERA.', dossier: dossier);
+      expect(suite.maskedText, isNot(contains(nom)));
+    }
+  });
+
   test('un mot courant devant le verbe n’est pas appris', () async {
     for (final mot in ['FILS', 'DOCTEUR', 'ACCUEIL']) {
       final dossier = Dossier();
