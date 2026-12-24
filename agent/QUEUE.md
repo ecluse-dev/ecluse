@@ -1122,7 +1122,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1053 | mesure | Troisième corpus de travail à l’aveugle : les 655 et les 630 textes ont tous deux servi à régler des règles (décision 281) | P2-1043 | fusionnée |
 | P2-1054 | code | Capitales : second nom en clair derrière « NÉE », « ÉPOUSE », « SON FILS », « SA SŒUR » : « MME VERDELLET ODILE NÉE LE GOFF » (décision 281) | P2-1039 | fusionnée |
 | P2-1055 | mesure | Masquage étendu, toutes familles allumées ensemble : ce que perd et gagne un texte de travail (décision 282) | P2-1025, P2-1046 | fusionnée |
-| P2-1056 | code | IBAN suivi d’un mot : la première lettre du nom est avalée (« … 7890 18 Maillard » → « [IBAN_1]aillard ») (décision 282) | P2-1015 | à faire |
+| P2-1056 | code | IBAN suivi d’un mot : la première lettre du nom est avalée (« … 7890 18 Maillard » → « [IBAN_1]aillard ») (décision 282) | P2-1015 | remplacée par P2-1074 |
 | P2-1057 | code | Nom d’un seul mot derrière un rôle : « Titulaire : Quorvaux », « Émetteur : Ostrom » (décision 282) | P2-1041 | reportée |
 | P2-1058 | code | « ID patient », « ID résident », « ID du bénéficiaire », « l’ID client est X12345 » en clair (décision 283) | P2-1050 | fusionnée |
 | P2-1059 | code | Code postal lu au milieu d’un code : « N° X12345 fin » → « N° X[ADRESSE_1] » (décision 284) | P2-1058 | fusionnée |
@@ -1130,16 +1130,23 @@ tâches copiées ici sont prises par l'agent.
 | P2-1061 | code | Téléphone étranger de 9 chiffres : les deux derniers en clair devant un nombre (« +48 605 786 14 62 12 mars » → « [TELEPHONE_1] 62 12 mars ») (décision 285) | P2-1005 | fusionnée |
 | P2-1062 | code | Coût d’un long texte chargé en noms : 34 s à 48 000 caractères, 46 s à 64 000 (décision 285) | P2-1055 | fusionnée |
 | P2-1063 | code | Restes du second nom en capitales : « VEUVE DROUVIER » en tête, seconde mention de « L’HERMITE », suite inconnue (« SON FILS ZAVRILLEC MENUISIER ») (décision 285) | P2-1054 | à faire |
-| P2-1064 | code | Textes en capitales : les mots ordinaires y sont masqués bien plus souvent qu’en prose (2,7 % contre 0,1 %) (décision 285) | P2-1053, P2-1054 | à faire |
+| P2-1064 | code | Textes en capitales : les mots ordinaires y sont masqués bien plus souvent qu’en prose (2,7 % contre 0,1 %) (décision 285) | P2-1053, P2-1054 | remplacée par P2-1075 |
 | P2-1065 | code | Tableaux : « Nom du client », « Nom de l’abonné », « Nom_Adhérent », « Nom_Élève », « Nom_Employé », « Nom_Bénéficiaire », « Nom_Aidant », « Nom_Locataire » en clair (décision 286) | P2-1045 | fusionnée |
 | P2-1066 | code | Coût : le détecteur de courriel lit tout le texte à chaque relecture (décision 287) | P2-1062 | à faire |
 | P2-1067 | spec | Coût : les lectures additives sans relire tout le texte (décision 287) | P2-1062 | PR ouverte |
-| P2-1068 | code | Démo : prévenir qu’un long texte prendra du temps (décision 287) | P2-1037 | à faire |
-| P2-1069 | code | « Prénom I. Nom » : la seconde mention dans le même texte reste en clair (« Vu Margit G. Åkesson lundi. Åkesson rappelle. ») (décision 287) | P2-1040 | à faire |
+| P2-1068 | code | Démo : prévenir qu’un long texte prendra du temps (décision 287) | P2-1037 | fusionnée |
+| P2-1069 | code | « Prénom I. Nom » : la seconde mention dans le même texte reste en clair (« Vu Margit G. Åkesson lundi. Åkesson rappelle. ») (décision 287) | P2-1040 | fusionnée |
 | P2-1070 | code | Formulaire à deux colonnes : « Nom client;Quorvaux » puis « Ville;Besançon » (décision 288) | P2-1065 | à faire |
-| P2-1071 | code | Code PIN d’une personne nommée : « Code PIN de Mme Quorvaux : 1234 » en clair ; « CVV2 », « PIN code », « security code » (décision 288) | P2-1049 | à faire |
+| P2-1071 | code | Code PIN d’une personne nommée : « Code PIN de Mme Quorvaux : 1234 » en clair ; « CVV2 », « PIN code », « security code » (décision 288) | P2-1049 | fusionnée |
 | P2-1072 | code | Dossier, capitales : « MME X APPELLE. » n’apprend pas X, « X RAPPELLERA. » part en clair dans la pièce suivante (50 / 50) (décision 289) | P2-1063 | à faire |
 | P2-1073 | code | Capitales : « SA FEMME X, VUE CE JOUR. X RAPPELLERA. » : la seconde mention d’un nom simple en clair (50 / 50) (décision 289) | P2-1063 | à faire |
+| P2-1074 | code | IBAN français tronqué derrière « IBAN » : la première lettre du nom qui suit est avalée (décision 290, remplace P2-1056) | P2-1015 | à faire |
+| P2-1075 | code | Capitales : les mots ordinaires autour d’un nom sont masqués avec lui (11,3 % et 8,2 % des mots dans les phrases avec une personne) (décision 290, remplace P2-1064) | P2-1063 | à faire |
+| P2-1076 | code | Démo : montrer le temps écoulé pendant le traitement (décision 290) | P2-1068 | à faire |
+| P2-1077 | spec | Démo : elle ne répond plus pendant un long traitement (décision 290) | P2-1068 | à faire |
+| P2-1078 | code | Numéro séparé de son libellé par quelques mots : « le numéro de passeport associé à cette demande est le X12345678 », « sécurité sociale (123-45-6789) » (décision 290) | P2-1018 | à faire |
+| P2-1079 | code | Clés d’API et mots de passe : préfixes connus et libellés longs (décision 290) | P2-1014 | à faire |
+| P2-1080 | code | Carte bancaire derrière son libellé : 15 chiffres groupés autrement, clé de Luhn fausse (décision 290) | P2-1007 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6798,3 +6805,31 @@ Agent B, sur la branche de #1639, `main` intégrée. **Issue A retenue** : un no
 ### P2-1064, précision (décision 289)
 
 Agent B. Tu as raison, 300 phrases ne mesurent rien à 0,2 %. Les phrases en capitales de `generate_corpus_travail_neuf.py` (deuxième corpus) sont autorisées pour régler ; le troisième corpus (`neuf_2`) reste interdit au réglage et sert de mesure. **Fini quand** : les capitales du troisième corpus passent de 2,7 % à 1,8 % de mots masqués à tort au plus, aucun nom de plus en clair sur les trois.
+
+### P2-1074 (décision 290)
+
+Agent D. Branche neuve. Lis « P2-1056, reprise (décision 287) » plus haut : la cause, le fichier autorisé (`identifiant_cle_invalide_detector.dart`), les deux règles et le « Fini quand » valent ici tels quels.
+
+### P2-1075 (décision 290)
+
+Agent B, d’après ta mesure de #1642. Jeu à l’aveugle de 600 phrases en capitales **avec** une personne, le nom entouré de mots ordinaires (verbe après, état, métier, lieu de soin), en deux moitiés ; `travail` et `travail_neuf` peuvent orienter, jamais le troisième corpus. C’est la correction la plus risquée pour les fuites : toute règle qui raccourcit un nom est rejouée avec un second nom juste derrière, un nom déjà connu ailleurs dans le texte et dans le dossier, et une particule. Un mot n’est rendu lisible que s’il est dans une liste de mots courants sans patronyme INSEE. **Fini quand** : la seconde moitié perd un tiers de ses mots masqués à tort ; aucun nom de plus en clair, sur ce jeu et sur les trois corpus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1076 (décision 290)
+
+Agent F. Ta proposition 3. Fichiers prévus : `packages/ecluse_demo/web/index.html`, un test. **Fini quand** : les secondes s’affichent à l’envoi et à l’aperçu, le compteur s’arrête au résultat comme à l’erreur ; un lecteur d’écran n’est pas interrompu à chaque seconde ; aucune valeur du texte n’apparaît.
+
+### P2-1077 (décision 290)
+
+Agent F. Ta proposition 2. Fichier prévu : `agent/specs/P2-1077.md`. **Fini quand** : routes bloquées listées avec leur temps, options (isolate, autre) avec coût, effet sur l’aperçu à usage unique et l’audit de session, découpage en fiches.
+
+### P2-1078 (décision 290)
+
+Agent A. Fichiers prévus : `identifiant_detector.dart`, un test, `LIMITES.md`. Libellés déjà lus (pièce d’identité, compte, routage, client, salarié) ; entre eux et la valeur, huit mots au plus sans fin de phrase, finis par « est », « est le », « : » ou une parenthèse ouvrante. La valeur garde la forme que chaque règle exige déjà ; une date, un montant, un téléphone gardent leur type. **Fini quand** : 5 libellés × 6 tournures inventées × 50 valeurs, 5 % en clair au plus ; un nom, une adresse ou un nombre d’usage dans l’intervalle garde son sort de `main` ; 200 témoins (« le numéro de dossier suivi par le service est le 4 »), 5 % au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1079 (décision 290)
+
+Agent D, après P2-1074. Fichiers prévus : `packages/ecluse_core/lib/src/detectors/secret_detector.dart`, un test. (1) Préfixes publics de clés documentés par leurs éditeurs (AWS, Square, Slack, Twilio, Stripe, GitHub, Google) : dis lesquels sont déjà lus, ajoute les autres, longueur et alphabet exacts. (2) Libellés : « API Key utilisée : », « « API Key » désigne », « mot de passe de connexion : », « la clé de chiffrement est la suivante : ». Valeurs fabriquées seulement, jamais une vraie clé. Une règle par PR. **Fini quand** : 50 valeurs par forme, 0 en clair ; 200 témoins (hachages de commit, références, noms de fichier), 5 % au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1080 (décision 290)
+
+Agent D. Fichiers prévus : le détecteur de cartes de P2-1007, un test. Seulement derrière « carte de crédit », « carte bancaire », « credit card », « Visa », « Mastercard », « Amex » (six mots au plus avant la valeur) : 13 à 19 chiffres, groupes quelconques, même si la clé est fausse ; ailleurs, rien ne change. **Fini quand** : 200 valeurs × 5 libellés, 0 chiffre en clair ; un montant, un téléphone ou un IBAN derrière ces mots garde son type ; 200 témoins, 5 % au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.

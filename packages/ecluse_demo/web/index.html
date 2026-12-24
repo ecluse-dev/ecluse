@@ -477,6 +477,11 @@
     display: none;
   }
 
+  /* Vide, la ligne reste dans la page : un lecteur d'écran annonce alors le
+     texte qui y arrive (P2-1068). */
+  #texte-long { font-size: 0.9rem; font-weight: 600; }
+  #texte-long:empty { margin: 0; }
+
   #status {
     min-height: 1.4rem;
     margin: 0.4rem 0 1rem;
@@ -986,6 +991,8 @@
       <p id="etendu-communes-limite">Une commune n'est lue que derrière une préposition (« à », « de »…) ou un code postal.</p>
     </div>
   </fieldset>
+
+  <p id="texte-long" role="status"></p>
 
   <div class="controls">
     <label class="verif" for="verif-toggle">
@@ -1861,12 +1868,25 @@
     }
   }
 
+  // Un long texte est lent à traiter : on le dit avant l'envoi, sans rien
+  // refuser (P2-1068).
+  const SEUIL_TEXTE_LONG = 40000;
+
+  function majTexteLong() {
+    const long = document.getElementById('free-text').value.length > SEUIL_TEXTE_LONG;
+    const message = long ? 'Texte long : le traitement peut prendre plusieurs minutes.' : '';
+    const ligne = document.getElementById('texte-long');
+    // Ne réécrire que si l'état change : sinon l'annonce se répète à la frappe.
+    if (ligne.textContent !== message) ligne.textContent = message;
+  }
+
   function loadSample(index) {
     const sample = samples[index];
     if (!sample) return;
     effaceIngestion();
     document.getElementById('free-text').value = sample.text;
     document.getElementById('instruction').value = sample.instruction;
+    majTexteLong();
     // `.value = …` n'émet pas d'événement `input` : sans cet appel l'aperçu
     // du texte précédent restait ouvert sous le nouveau texte (P2-774).
     invalideApercuTexteRemplace();
@@ -2313,6 +2333,7 @@
       }
       effaceIngestion();
       document.getElementById('free-text').value = data.text;
+      majTexteLong();
       texteDeTableur = data.format === 'xlsx' || data.format === 'ods';
       ajusteColonnes(document.getElementById('free-text'));
       invalideApercuTexteRemplace();
@@ -2391,6 +2412,7 @@
   document.getElementById('apercu-annuler').addEventListener('click', fermerApercu);
   document.getElementById('ajout-btn').addEventListener('click', ajouterSelection);
   document.getElementById('free-text').addEventListener('input', () => {
+    majTexteLong();
     // L'avertissement reste jusqu'à l'effacement complet du texte (décision 195).
     if (!document.getElementById('free-text').value) effaceIngestion();
     if (apercu) { fermerApercu(); setStatus('Texte modifié : refaire l\'aperçu.'); }
