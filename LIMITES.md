@@ -66,6 +66,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   (« Forró B. Danse ») : aucune liste ne dit que ce n'en est pas une. Derrière un prénom de la liste écrite et sans signe
   étranger, le patronyme n'est pas repris dans la pièce suivante du dossier. Quand une partie du nom était déjà masquée,
   il peut sortir en plusieurs jetons accolés (« [NOM_1][NOM_2] »).
+  Depuis P2-1096, quand la lettre ou la particule du second mot est le **seul** indice, un premier mot courant (liste
+  fermée de trajets, documents, soins et objets ; verbe dont une forme conjuguée est connue) n'est plus lu comme un
+  prénom (« PRENDRE B. TER BESANÇON »), sauf derrière un mot qui annonce une personne. Coût : une personne absente des
+  prénoms retenus dont le prénom serait un de ces mots, à nom étranger, reste en clair. Un mot courant hors de ces listes
+  (« AFFICHE M. AF ENTRÉE ») reste masqué à tort et peut se propager dans le dossier.
 - **Nom derrière un rôle** (P2-1041) : masqué après « Rôle : » en tête de ligne, entre virgules après « Nous » ou « notre
   client », et après un horodatage entre crochets, s'il compte au moins deux mots à majuscule. Un mot seul reste en clair ;
   un organisme de deux mots à majuscule derrière un rôle (« Vendeur : Garage de la Gare ») est masqué à tort.

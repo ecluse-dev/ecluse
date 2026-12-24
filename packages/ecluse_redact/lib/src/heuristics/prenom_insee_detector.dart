@@ -10,6 +10,7 @@ import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
+import 'verbes_conjugues.dart';
 
 /// Option `prenomsInsee` de `Ecluse.redact` (P2-149) : les effectifs de
 /// l'INSEE et le seuil au-dessous duquel un mot n'est pas pris pour un prénom.
@@ -909,6 +910,69 @@ final class PrenomInseeDetector implements EntityDetector {
     'pr', 'dr', 'me', 'mr', //
   };
 
+  /// Mots de la langue qui, devant « B. ter » ou « X. Röntgen », ne sont pas
+  /// un prénom (P2-1096) : « PRENDRE B. TER BESANÇON », « MENU B. DAS
+  /// KARTOFFEL » devenaient un nom, puis « Besançon » était appris au dossier.
+  /// Liste fermée écrite par famille d'après la langue ; elle ne couvre que ce
+  /// qu'elle nomme. Minuscules sans accents.
+  static const Set<String> _motsCourantsDevantSigne = {
+    // Trajets.
+    'prendre', 'partir', 'arriver', 'revenir', 'rentrer', 'rejoindre', //
+    'attendre', 'reserver', 'annuler', 'descendre', 'monter', 'train', //
+    'car', 'bus', 'vol', 'navette', 'voie', 'quai', 'gare', 'arret', //
+    'ligne', 'ticket', 'billet', 'trajet', 'retour', 'depart', 'arrivee', //
+    'horaire', 'itineraire', 'correspondance', 'terminus', 'taxi', 'colis', //
+    // Documents et administration.
+    'signaler', 'verifier', 'classer', 'ranger', 'signer', 'envoyer', //
+    'remplir', 'imprimer', 'archiver', 'relire', 'trier', 'preparer', //
+    'alinea', 'paragraphe', 'piece', 'courrier', 'facture', 'devis', //
+    'convention', 'avenant', 'attestation', 'bordereau', 'registre', //
+    'classeur', 'planning', 'agenda', 'note', 'circulaire', 'reglement', //
+    'enquete', 'budget', 'audit', 'subvention', 'inscription', 'releve', //
+    'transmission', 'consigne', 'compte-rendu', 'badge', 'examen', //
+    'antecedent', 'activite', 'sortie', 'reunion', 'inventaire', 'stock', //
+    'livraison', 'commande', //
+    // Soins.
+    'radio', 'cliche', 'scanner', 'bilan', 'ecg', 'test', 'maladie', //
+    'syndrome', 'facteur', 'cure', 'soin', 'pansement', 'perfusion', //
+    'toilette', 'tension', 'temperature', 'kine', 'vaccination', //
+    'prelevement', 'transfert', 'ordonnance', 'pilulier', 'protocole', //
+    'douleur', 'allergie', 'regime', 'traitement', 'dose', 'injection', //
+    // Repas, lieux, matériel et activités.
+    'menu', 'cuisine', 'plat', 'produit', 'repas', 'gouter', 'collation', //
+    'dessert', 'entree', 'soupe', 'salade', 'sauce', 'recette', 'potage', //
+    'servir', 'cuire', 'commander', 'livrer', 'nettoyer', 'chariot', //
+    'frigo', 'four', 'lit', 'fauteuil', 'jeu', 'atelier', 'chorale', //
+    'cinema', 'lecture', 'loto', 'visite', 'excursion', 'exposition', //
+    'marche', 'soir', 'matin', 'midi', //
+  };
+
+  /// Infinitif d'un verbe dont les listes connaissent une forme conjuguée :
+  /// « fermer » par « ferme », « ouvrir » par « ouvre », « prendre » par
+  /// « prend ». La terminaison seule ne décide pas : « Evander », absent des
+  /// prénoms retenus, doit rester masqué. La liste des verbes de soin est lue
+  /// par son accesseur public, faute de toucher à `name_detector.dart`.
+  static bool _estInfinitif(String bas) {
+    bool verbe(String forme) =>
+        NameDetector.verbesDeSoinPourTest.contains(forme) ||
+        estVerbeConjugue(forme);
+    if (bas.length < 4) return false;
+    final racine = bas.substring(0, bas.length - 2);
+    return (bas.endsWith('er') && verbe('${racine}e')) ||
+        (bas.endsWith('ir') && verbe('${racine}e')) ||
+        (bas.endsWith('re') && verbe(racine));
+  }
+
+  /// Le premier mot d'un « Prénom I. Nom » est-il un mot courant (P2-1096) ?
+  /// Un mot de moins de trois lettres (« Li », « Bo ») ne l'est jamais.
+  static bool _motCourantDevantSigne(String mot, String plie) =>
+      plie.length >= 3 &&
+      (_motsCourantsDevantSigne.contains(plie) ||
+          !NameDetector.peutSuivreInitialeCentrale(mot) ||
+          verbesDeConsigne.contains(mot.toLowerCase()) ||
+          estVerbeConjugue(mot.toLowerCase()) ||
+          _estInfinitif(mot.toLowerCase()));
+
   /// Nom à initiale centrale (P2-1040) : « Vu Margit G. Åkesson lundi » sortait
   /// en clair. Deux mots à majuscule autour d'une initiale ne suffisent pas
   /// (« Annexe B. Protocole ») : il faut un premier mot connu comme prénom ou
@@ -956,15 +1020,21 @@ final class PrenomInseeDetector implements EntityDetector {
       // Seconde reprise (décision 284) : le mot qui annonce une personne ne
       // suffit plus (« Vu Compte B. Rendu »). Le signe porté par le second mot
       // reste un indice, sinon « Margit G. Åkesson » repartait en clair.
-      if (prenom.split('-').any((segment) =>
+      // S'il est le seul, le premier mot ne doit pas être un mot courant
+      // (P2-1096), sauf derrière un mot qui annonce une personne.
+      final prenomEnCasse = capitales ? _enCasseDeNom(prenom) : prenom;
+      final prenomSigne = prenom.split('-').any((segment) =>
               frenchFirstNames.contains(segment.toLowerCase()) ||
               estPrenom(normName(segment))) ||
           (_lettreEtrangere.hasMatch(prenom) &&
-              NameDetector.peutSuivreInitialeCentrale(
-                  capitales ? _enCasseDeNom(prenom) : prenom)) ||
-          _lettreEtrangere.hasMatch(nom) ||
+              NameDetector.peutSuivreInitialeCentrale(prenomEnCasse));
+      final nomSigne = _lettreEtrangere.hasMatch(nom) ||
           _particuleEtrangere.hasMatch(m.group(0)!) ||
-          _particuleEtrangereCapitales.hasMatch(m.group(0)!)) {
+          _particuleEtrangereCapitales.hasMatch(m.group(0)!);
+      if (prenomSigne ||
+          (nomSigne &&
+              (_annonceUnePersonne.hasMatch(avant) ||
+                  !_motCourantDevantSigne(prenomEnCasse, plie)))) {
         yield _nom(text, m.start, m.end);
       }
     }
