@@ -102,6 +102,56 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// P2-1015 : compte bancaire étranger ou numéro de routage, **seulement**
+  /// derrière un libellé de cette liste fermée. « compte » seul n'en est pas un
+  /// (« compte 606100 » est une écriture comptable). Le groupe 1 est la valeur.
+  static final RegExp _compteBancaire = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:BBAN'
+    '|(?:numéro|num\\.?|n[°º]|no\\.?)$_h*(?:de$_h+)?compte(?:$_h+bancaire)?'
+    '|compte$_h+(?:bancaire(?:$_h*(?:n[°º]|no\\.|numéro))?'
+    '|n[°º]|no\\.|numéro)'
+    '|account(?:(?:$_h|[_-])*(?:number|num\\.?|no\\.?|nr\\.?|#))?'
+    '|routing(?:(?:$_h|[_-])*(?:number|no\\.?|#))?'
+    '|(?:(?:numéro|n[°º]|code)$_h*(?:de$_h+)?)?routage'
+    '|ABA(?:$_h+routing)?(?:$_h+(?:number|no\\.?|#))?'
+    ')(?![A-Za-zÀ-ÿ])'
+    '["\']?$_h*(?:(?:est|is)$_h+|[:=>#\\u001F]$_h*)?["\']?'
+    // Un code de pays ou de banque, puis des groupes de chiffres.
+    '((?:[A-Za-z]{2}$_h?)?[A-Za-z0-9]{0,30}?[0-9][A-Za-z0-9]{0,30}'
+    '(?:(?:[.\\-/]|$_h(?!$_pasUnGroupe))[A-Za-z]{0,2}[0-9]{2,30}'
+    '[A-Za-z0-9]{0,8}){0,10})',
+    caseSensitive: false,
+  );
+
+  static final RegExp _motOutil =
+      RegExp(r'^(?![A-Z]{2}[ \u00A0\u202F])[A-Za-z]{2}[ \u00A0\u202F]');
+  static final RegExp _codePays = RegExp(r'^[A-Za-z]{2}[ \u00A0\u202F]');
+
+  /// Après un blanc, ce qui n'est pas la suite d'un numéro de compte : une
+  /// date, une heure, un montant.
+  static const String _pasUnGroupe = '(?:'
+      r'[0-9]{1,2}[/.\-][0-9]{1,2}[/.\-][0-9]{2,4}'
+      r'|[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2}/[0-9]|[0-9]{1,2}[h:][0-9]{2}'
+      r'|[0-9]+[.,][0-9]{2}(?![0-9.,\-])'
+      '|[0-9]{1,4}$_h?(?:€|EUR|euros?|janv|févr|mars|avril|mai|juin|juil'
+      '|août|sept|oct|nov|déc))';
+
+  /// Caractères (lettres et chiffres) qu'un numéro de compte compte au plus.
+  static const int _compteMax = 30;
+
+  static final RegExp _alnum = RegExp('[A-Za-z0-9]');
+  static final RegExp _separateurDeCompte = RegExp(r'[ \u00A0\u202F.\-/]');
+
+  /// IBAN de forme française dont la **longueur** est fausse (un chiffre perdu
+  /// ou doublé), derrière « IBAN » : masqué, « à vérifier ». La bonne longueur
+  /// relève des détecteurs d'IBAN.
+  static final RegExp _ibanTronque = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])IBAN(?![A-Za-zÀ-ÿ])$_h*(?:[:=\\u001F]$_h*)?'
+    '(FR$_h?[0-9]{2}(?:[ \\u00A0\\u202F.\\-]?(?=[A-Z]{0,3}[0-9])'
+    '[A-Z0-9]{1,4}){2,10})',
+    caseSensitive: false,
+  );
+
   static const String _qualite =
       '(?:client|salarié|salarie|utilisateur|employé|employe|agent|usager)'
       '(?:\\(e\\)|e(?![A-Za-zÀ-ÿ]))?';
@@ -444,6 +494,43 @@ final class IdentifiantDetector implements EntityDetector {
         value: valeur,
         // Sous les autres motifs : à étendue égale, ils l'emportent.
         confidence: 0.6,
+      ));
+    }
+    for (final match in _compteBancaire.allMatches(text)) {
+      // « account du 12/03/2026 » : un mot de deux lettres n'est un code de
+      // pays devant un blanc qu'écrit en capitales.
+      var valeur = match.group(1)!.replaceFirst(_motOutil, '');
+      final debut = match.end - valeur.length;
+      // Au-delà de [_compteMax], les derniers groupes ne sont plus le compte.
+      while (_alnum.allMatches(valeur).length > _compteMax &&
+          valeur.lastIndexOf(_separateurDeCompte) > 0) {
+        valeur = valeur.substring(0, valeur.lastIndexOf(_separateurDeCompte));
+      }
+      final longueur = _alnum.allMatches(valeur).length;
+      if (longueur < 6 ||
+          longueur > _compteMax ||
+          _formeDeDate.hasMatch(valeur.replaceFirst(_codePays, '')) ||
+          RegExp('[0-9]').allMatches(valeur).length < 5) {
+        continue;
+      }
+      trouves.add(DetectedEntity(
+        type: EntityType.identifiant,
+        start: debut,
+        end: debut + valeur.length,
+        value: valeur,
+        confidence: 0.6,
+      ));
+    }
+    for (final match in _ibanTronque.allMatches(text)) {
+      final valeur = match.group(1)!;
+      if (_alnum.allMatches(valeur).length == 27) continue;
+      trouves.add(DetectedEntity(
+        type: EntityType.iban,
+        start: match.end - valeur.length,
+        end: match.end,
+        value: valeur,
+        // 0,3 : « identifiant à clé invalide masqué : à vérifier ».
+        confidence: 0.3,
       ));
     }
     for (final match in _ip.allMatches(text)) {
