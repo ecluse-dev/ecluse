@@ -28,9 +28,8 @@ void main() {
         isNot(contains('Åkesson')));
   });
 
-  test('aucun nom à cheval sur deux cellules', () async {
-    final r = await Ecluse.redact('Claude\tK. Brumel');
-    expect(r.entities.where((e) => e.value.contains('\t')), isEmpty);
+  test('la règle n’enjambe pas une tabulation', () async {
+    expect(await masque('Claude\tK. Brumel'), endsWith('Brumel'));
   });
 
   test('une civilité « M. » devant un prénom n’est pas une initiale', () async {
