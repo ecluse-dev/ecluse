@@ -66,4 +66,10 @@ void main() {
       expect(await masque(texte), isNot(contains('12345')), reason: texte);
     }
   });
+
+  test('décision 288 : les chiffres du code restent masqués', () async {
+    for (final code in codes) {
+      expect(await masque('$code Examen.'), isNot(contains('12345')));
+    }
+  });
 }

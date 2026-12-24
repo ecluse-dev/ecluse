@@ -3096,3 +3096,12 @@ restent révisables par le mainteneur.
     4. **P2-1060** : « 12 rue des Lilas, Porte 3, Urgent. » garde « Urgent » lisible. Liste fermée, sans patronyme ni commune.
     5. **P2-1062** : le détecteur de noms relit le texte jusqu'à huit fois ; pas de correction locale sûre. P2-1066, P2-1067, P2-1068 ouvertes.
     6. **Contrôle du pilote** (graine 287) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Grille de 25 362 textes (initiale, ville, téléphone × voisins, deux numéros à la suite, cas des sondes) : seuls des mots d'usage derrière une adresse redeviennent lisibles. Indicateur inchangé sur les trois corpus : 17 sur 6 570 et 20 sur 467 ; 61 sur 6 809 et 23 sur 377 ; 59 sur 8 782 et 56 sur 394. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+288. **24 décembre, 13 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-1037 (#1632), P2-1065 (#1633), P2-1049 (#1636), P2-1018 (#1637), P2-1059 (#1624).
+    1. **P2-1037** : la démo montre deux cases, « dates » et « communes », décochées, avec leur limite écrite dessous. Les autres familles sont refusées par le serveur.
+    2. **P2-1018** : passeport, permis de conduire, numéro de sécurité sociale étranger et carte d'identité étrangère masqués derrière leur libellé, en français et en anglais.
+    3. **P2-1049** : « CVV : 993 », « code PIN 4821 », « accountPin » masqués comme des secrets, donc jamais restitués. Reste : « Code PIN de Mme Quorvaux : 1234 » (P2-1071).
+    4. **P2-1065** : « Nom du client », « Nom de l'abonné », « Nom_Élève » et cinq autres en-têtes masqués. Un tableau aux colonnes inégales sous ces en-têtes est désormais refusé.
+    5. **P2-1059, modifiée par le pilote** : « N° X12345 Examen » ne masque plus « Examen », mais **les cinq chiffres restent masqués** : la version proposée rendait lisible un numéro de dossier ou de passeport.
+    6. **#1634 renvoyée** (P2-1070) : la lecture des formulaires démasquait 50 noms de tableau.
+    7. **Contrôle du pilote** (graine 288) contre `main` : 25 000 textes et 12 000 dossiers, @@CTL@@ Grille de 24 717 textes (code, pièce, carte, tableau × voisins) : seuls « Examen » et « Contrat » redeviennent lisibles derrière un code. @@IND@@ Garde de couverture : résultat dans la PR, lu avant la fusion.

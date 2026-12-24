@@ -1483,7 +1483,7 @@ final class AdresseDetector implements EntityDetector {
     'CS', 'BP', 'CP', 'TSA', 'ZA', 'ZI', 'ZAC',
   };
 
-  /// Écarte le « code postal » lu au milieu d'un code (« N° X12345 Examen »,
+  /// Réduit à ses chiffres le « code postal » lu au milieu d'un code (« N° X12345 Examen »,
   /// P2-1059) quand **tous** les mots qui le suivent sont des noms communs de
   /// [nomsCommunsSujet], dont aucun n'est un patronyme INSEE. Un mot inconnu
   /// reste masqué : cette lecture est parfois la seule à masquer le patronyme
@@ -1492,7 +1492,19 @@ final class AdresseDetector implements EntityDetector {
           String text, List<DetectedEntity> entites) =>
       [
         for (final e in entites)
-          if (!_estUnCode(text, e)) e,
+          if (!_estUnCode(text, e))
+            e
+          else
+            // Les chiffres restent masqués : ce sont ceux d'un dossier ou d'une
+            // pièce (décision 288). Seuls les mots courants redeviennent
+            // lisibles.
+            DetectedEntity(
+              type: EntityType.identifiant,
+              start: e.start,
+              end: e.start + 5,
+              value: e.value.substring(0, 5),
+              confidence: e.confidence,
+            ),
       ];
 
   static bool _estUnCode(String text, DetectedEntity e) {

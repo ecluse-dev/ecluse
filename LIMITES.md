@@ -3981,7 +3981,7 @@ Voir `ROADMAP.md` pour le calendrier de ces briques.
 **Éteint par défaut.** `Ecluse.redact(texte, etendu: {FamilleEtendue.dates,
 FamilleEtendue.heures})` ; même paramètre sur `Ecluse.detect`. Sans lui,
 aucune date ni aucune heure n'est masquée (hors date de naissance, masquée
-dans les deux cas). La démo et `Apercu.propose` ne proposent pas cette option.
+dans les deux cas). `Apercu.propose` l'accepte ; la démo propose les dates, pas les heures.
 
 Les entités ajoutées ne prennent que les passages qu'aucune autre entité ne
 couvre : un nom ou une adresse l'emporte, et un quantième pris dans une autre
@@ -4026,7 +4026,7 @@ heure est masqué.
 ### Masquage étendu en option : communes et pays (P2-1024)
 
 **Éteint par défaut** : `etendu: {FamilleEtendue.communes, FamilleEtendue.pays}`,
-jeton `[LIEU_1]`. La démo et `Apercu.propose` ne proposent pas cette option. Le
+jeton `[LIEU_1]`. `Apercu.propose` l'accepte ; la démo propose les communes, pas les pays. Le
 score de ré-identification ne compte pas ces masquages.
 
 | Famille | Témoin écrit à l'aveugle | Rappel | Faux positifs (critère) |
@@ -4065,7 +4065,7 @@ lecture de page : elle n'a pas été relue contre le PDF par un humain.
 ### Masquage étendu en option : organisations (P2-1025)
 
 **Éteint par défaut** : `etendu: {FamilleEtendue.organisations}`, jeton
-`[ORGANISATION_1]`. La démo et `Apercu.propose` ne proposent pas cette option.
+`[ORGANISATION_1]`. `Apercu.propose` l'accepte ; la démo ne la propose pas.
 
 **Seul un nom collé à une forme juridique est lu** (SARL, SAS, SASU, SA, SCI,
 EURL, SNC, SELARL, SCM, SCP, GIE). La règle « après association, cabinet,
