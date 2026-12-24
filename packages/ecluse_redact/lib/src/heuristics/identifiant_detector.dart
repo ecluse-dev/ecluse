@@ -12,6 +12,10 @@ import 'package:ecluse_core/ecluse_core.dart';
 /// Exceptions à l'étiquette, assez spécifiques seules : la plaque au format SIV
 /// (`AB-123-CD`, sans les lettres I, O, U), et depuis P2-1012 (type `reseau`)
 /// l'adresse IPv4, l'adresse IPv6 et le couple latitude, longitude.
+///
+/// Depuis P2-1015, les comptes bancaires étrangers et les numéros de routage
+/// derrière un libellé fermé, et l'IBAN français de longueur fausse derrière
+/// « IBAN » ([_comptesBancaires]).
 final class IdentifiantDetector implements EntityDetector {
   const IdentifiantDetector();
 
@@ -375,6 +379,116 @@ final class IdentifiantDetector implements EntityDetector {
     return trouves;
   }
 
+  // --- Comptes bancaires étrangers (P2-1015) ---------------------------------
+
+  /// Libellés fermés de la fiche : « BBAN », « numéro de compte », « routage »,
+  /// « account », et leurs écritures de clé (`account_number`,
+  /// `routingNumber`). « compte » seul et « compte n° » n'y sont pas : ce sont
+  /// les écritures du plan comptable.
+  static final RegExp _libelleDeCompte = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:'
+    'BBAN'
+    '|(?:num[ée]ros?|num\\.|n[°º]|no\\.)[ _\\t\\u00A0-]*(?:de[ _\\t\\u00A0-]*)?'
+    'comptes?(?:[ _\\t\\u00A0-]*(?:bancaires?|courant|client|[ée]tranger|'
+    'd[\'’][ _\\t\\u00A0-]*[ée]pargne)(?![A-Za-zÀ-ÿ])){0,2}'
+    '|accounts?(?:[ _\\t\\u00A0-]*(?:numbers?|num\\.?|no\\.?))?'
+    '|(?:(?:num[ée]ro|code|n[°º])[ _\\t\\u00A0-]*(?:de[ _\\t\\u00A0-]*)?)?'
+    'routage(?:[ _\\t\\u00A0-]*bancaire)?'
+    '|routing(?:[ _\\t\\u00A0-]*(?:numbers?|num\\.?|no\\.?|code))?'
+    ')(?![A-Za-zÀ-ÿ])'
+    // Précision entre parenthèses, séparateur, puis « n° » facultatif.
+    '(?:$_h*\\([^)\\n]{1,20}\\))?'
+    '["\']?$_h*(?:[:=#,>\\u001F]|est(?![A-Za-zÀ-ÿ])|is(?![A-Za-zÀ-ÿ]))?'
+    '$_h*["\']?'
+    '(?:(?:n[°º]|no\\.|number|num[ée]ro)$_h*:?$_h*)?',
+    caseSensitive: false,
+  );
+
+  /// Premier groupe d'un compte : un mot qui porte un chiffre (« account for
+  /// 150000 units » n'en est pas un), ou les quatre capitales d'un code banque
+  /// (« NWBK 6016 … »).
+  static final RegExp _premierGroupe =
+      RegExp('[A-Z]{4}(?=[ \\u00A0-][0-9])|(?=[A-Za-z]*[0-9])[A-Za-z0-9]+');
+
+  /// Groupe suivant : une seule espace ou un tiret, et des chiffres ou des
+  /// capitales avec un chiffre. Ni date ni heure (« 12/03 », « 14:30 »).
+  static final RegExp _groupeSuivant = RegExp(
+    r'[ \u00A0\u202F-](?=[A-Z]*[0-9])([A-Z0-9]+)(?![A-Za-zÀ-ÿ0-9])'
+    r'(?![/:.,][0-9])',
+  );
+
+  static final RegExp _chiffre = RegExp('[0-9]');
+
+  /// « IBAN » suivi d'un début d'IBAN français.
+  static final RegExp _libelleIban = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])IBAN(?![A-Za-zÀ-ÿ])'
+    '["\']?$_h*(?:[:=#,>\\u001F]|est(?![A-Za-zÀ-ÿ]))?$_h*["\']?'
+    r'(?=FR[0-9]{2})',
+    caseSensitive: false,
+  );
+  static final RegExp _debutIban = RegExp('[Ff][Rr][0-9A-Z]+');
+  static final RegExp _groupeIban = RegExp(
+    r'[ \u00A0\u202F.-](?=[A-Z]*[0-9])([A-Z0-9]+)(?![A-Za-zÀ-ÿ0-9])'
+    r'(?![/:,][0-9])',
+  );
+
+  /// Comptes bancaires derrière leur libellé (P2-1015), et IBAN français de
+  /// longueur fausse derrière « IBAN » : les détecteurs d'IBAN exigent 27
+  /// caractères, un chiffre oublié ou doublé laissait tout le numéro en clair.
+  /// Il est rendu à confiance 0,3, ce qui le fait signaler « à vérifier ».
+  static List<DetectedEntity> _comptesBancaires(String text) {
+    final trouves = <DetectedEntity>[];
+    void retenir(int debut, int fin, EntityType type, double confiance) =>
+        trouves.add(DetectedEntity(
+          type: type,
+          start: debut,
+          end: fin,
+          value: text.substring(debut, fin),
+          confidence: confiance,
+        ));
+
+    for (final libelle in _libelleDeCompte.allMatches(text)) {
+      final premier = _premierGroupe.matchAsPrefix(text, libelle.end);
+      if (premier == null) continue;
+      var fin = premier.end;
+      var longueur = fin - premier.start;
+      var suivant = _groupeSuivant.matchAsPrefix(text, fin);
+      while (suivant != null && longueur + suivant.group(1)!.length <= 30) {
+        fin = suivant.end;
+        longueur += suivant.group(1)!.length;
+        suivant = _groupeSuivant.matchAsPrefix(text, fin);
+      }
+      final valeur = text.substring(premier.start, fin);
+      if (longueur < 6 || longueur > 30) continue;
+      if (_chiffre.allMatches(valeur).length < 5) continue;
+      if (_formeDeDate.hasMatch(valeur)) continue;
+      // Sous les autres motifs : à étendue égale, ils l'emportent.
+      retenir(premier.start, fin, EntityType.identifiant, 0.6);
+    }
+
+    for (final libelle in _libelleIban.allMatches(text)) {
+      final premier = _debutIban.matchAsPrefix(text, libelle.end);
+      if (premier == null) continue;
+      var fin = premier.end;
+      var longueur = fin - premier.start;
+      // Un numéro qui atteint 27 caractères à la fin d'un groupe a la bonne
+      // longueur : il reste aux détecteurs d'IBAN, qui jugent sa clé.
+      var bonneLongueur = longueur == 27;
+      var suivant = _groupeIban.matchAsPrefix(text, fin);
+      while (!bonneLongueur &&
+          suivant != null &&
+          longueur + suivant.group(1)!.length <= 34) {
+        fin = suivant.end;
+        longueur += suivant.group(1)!.length;
+        bonneLongueur = longueur == 27;
+        suivant = _groupeIban.matchAsPrefix(text, fin);
+      }
+      if (bonneLongueur || longueur < 14 || longueur > 34) continue;
+      retenir(premier.start, fin, EntityType.iban, 0.3);
+    }
+    return trouves;
+  }
+
   /// Catégorie de l'identifiant d'après son étiquette (P2-59).
   static final RegExp _etiquettePiece = RegExp(
     'passeport|CNI|permis|identité',
@@ -472,6 +586,7 @@ final class IdentifiantDetector implements EntityDetector {
       ));
     }
     trouves.addAll(_reseauSansLibelle(text));
+    trouves.addAll(_comptesBancaires(text));
     // Une plaque ou une adresse IP étiquetée est trouvée par les deux motifs :
     // on garde un seul intervalle par position.
     trouves
