@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
@@ -13,6 +15,50 @@ import 'package:test/test.dart';
 /// RPPS `10001234565`, toutes à clé valide), avec le dernier chiffre de la
 /// clé changé pour obtenir une clé fausse — jamais une valeur réelle.
 void main() {
+  // P2-1074, seconde règle : un IBAN tronqué sans libellé partait en clair.
+  group('P2-1074 : IBAN tronqué sans libellé', () {
+    const longueurs = {'FR': 27, 'DE': 22, 'ES': 24, 'BE': 16, 'PT': 25};
+
+    for (final entree in longueurs.entries) {
+      test('200 IBAN ${entree.key} : aucun chiffre en clair', () async {
+        final alea = Random(1074 + entree.value);
+        for (var i = 0; i < 200; i++) {
+          final corps =
+              List.generate(entree.value - 2, (_) => alea.nextInt(10)).join();
+          final complet = '${entree.key}$corps';
+          final tronque = complet.substring(0, complet.length - 1 - (i % 2));
+          final ecrit = [
+            for (var d = 0; d < tronque.length; d += 4)
+              tronque.substring(d, min(d + 4, tronque.length)),
+          ].join(i % 5 == 0 ? '' : ' ');
+          final r = await Ecluse.redact('Virement vers $ecrit Maillard');
+          final sortie = r.maskedText.replaceAll(RegExp(r'\[[A-Z]+_\d+\]'), '');
+          expect(sortie, isNot(contains(RegExp('[0-9]'))),
+              reason: '${entree.key} cas $i');
+          expect(r.maskedText, endsWith(' Maillard'),
+              reason: '${entree.key} cas $i');
+        }
+      });
+    }
+
+    test('témoins : références et codes, rien de masqué en IBAN', () async {
+      const temoins = [
+        'Référence FR12 3456 7890 AB12',
+        'Article DE12 3456 7890 12',
+        'Commande XY12 3456 7890 1234 5678 9012 345',
+        'Lot FR12 ABCD EFGH IJKL MNOP QRST U',
+        'Norme EN12 3456 2024 et ISO 9001',
+        'Code fr76 3000 6000 0112 3456',
+        'BE68 BONNE JOURNEE A TOUS',
+      ];
+      for (final t in temoins) {
+        final r = await Ecluse.redact(t);
+        expect(r.entities.where((e) => e.type == EntityType.iban), isEmpty,
+            reason: t);
+      }
+    });
+  });
+
   group('témoin positif : libellé fort + clé fausse, masqué', () {
     const cas = {
       'NIR, libellé "NIR"': (
