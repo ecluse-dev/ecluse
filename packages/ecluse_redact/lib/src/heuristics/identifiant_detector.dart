@@ -112,30 +112,36 @@ final class IdentifiantDetector implements EntityDetector {
   /// P2-1015 : compte bancaire étranger ou numéro de routage, **seulement**
   /// derrière un libellé de cette liste fermée. « compte » seul n'en est pas un
   /// (« compte 606100 » est une écriture comptable). Le groupe 1 est la valeur.
+  static const String _libelleCompte = '(?:BBAN'
+      '|(?:numéro|num\\.?|n[°º]|no\\.?)$_h*(?:(?:de|du)$_h+)?compte'
+      '(?:$_h+(?:bancaire|client|courant)(?![A-Za-zÀ-ÿ])){0,2}'
+      '|compte$_h+(?:bancaire(?:$_h*(?:n[°º]|no\\.|numéro))?'
+      '|n[°º]|no\\.|numéro)'
+      '|account(?:(?:$_h|[_-])*(?:number|num\\.?|no\\.?|nr\\.?|#))?'
+      '|routing(?:(?:$_h|[_-])*(?:number|no\\.?|#))?'
+      '|(?:(?:numéro|n[°º]|code)$_h*(?:de$_h+)?)?routage'
+      '|ABA(?:$_h+routing)?(?:$_h+(?:number|no\\.?|#))?'
+      ')';
+
+  static const String
+      _valeurCompte = // Un code de pays ou de banque, puis des groupes de chiffres.
+      '(?:[A-Za-z]{2}$_h?)?[A-Za-z0-9]{0,30}?[0-9][A-Za-z0-9]{0,30}'
+      // Des groupes de quatre qui se suivent sont tous du compte : « 0041 7265
+      // 8394 euros » ne laisse pas « 8394 » en clair.
+      '(?:(?:[.\\-/]|$_h(?:(?<=[0-9]{4}.)(?=[0-9]{4}(?![0-9]|[.,/\\-][0-9]))'
+      '|(?!$_pasUnGroupe)))[A-Za-z]{0,2}[0-9]{2,30}'
+      '[A-Za-z0-9]{0,8}){0,10}';
+
   static final RegExp _compteBancaire = RegExp(
-    '(?<![A-Za-zÀ-ÿ0-9])(?:BBAN'
-    '|(?:numéro|num\\.?|n[°º]|no\\.?)$_h*(?:(?:de|du)$_h+)?compte'
-    '(?:$_h+(?:bancaire|client|courant)(?![A-Za-zÀ-ÿ])){0,2}'
-    '|compte$_h+(?:bancaire(?:$_h*(?:n[°º]|no\\.|numéro))?'
-    '|n[°º]|no\\.|numéro)'
-    '|account(?:(?:$_h|[_-])*(?:number|num\\.?|no\\.?|nr\\.?|#))?'
-    '|routing(?:(?:$_h|[_-])*(?:number|no\\.?|#))?'
-    '|(?:(?:numéro|n[°º]|code)$_h*(?:de$_h+)?)?routage'
-    '|ABA(?:$_h+routing)?(?:$_h+(?:number|no\\.?|#))?'
-    ')(?![A-Za-zÀ-ÿ])'
+    '(?<![A-Za-zÀ-ÿ0-9])$_libelleCompte'
+    '(?![A-Za-zÀ-ÿ])'
     // Précision entre parenthèses (« (BBAN) », « (RIB) »), séparateur, une fin
     // de ligne au plus, guillemet ouvrant, « n° ».
     '(?:$_h*\\([^)\\n]{1,20}\\))?'
     '["\']?$_h*(?:(?:est|is)$_h+|[:=>#\\u001F]$_h*)?'
     '(?:\\r?\\n$_h*)?(?:["\'«“]$_h*)?'
     '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
-    // Un code de pays ou de banque, puis des groupes de chiffres.
-    '((?:[A-Za-z]{2}$_h?)?[A-Za-z0-9]{0,30}?[0-9][A-Za-z0-9]{0,30}'
-    // Des groupes de quatre qui se suivent sont tous du compte : « 0041 7265
-    // 8394 euros » ne laisse pas « 8394 » en clair.
-    '(?:(?:[.\\-/]|$_h(?:(?<=[0-9]{4}.)(?=[0-9]{4}(?![0-9]|[.,/\\-][0-9]))'
-    '|(?!$_pasUnGroupe)))[A-Za-z]{0,2}[0-9]{2,30}'
-    '[A-Za-z0-9]{0,8}){0,10})',
+    '($_valeurCompte)',
     caseSensitive: false,
   );
 
@@ -575,6 +581,17 @@ final class IdentifiantDetector implements EntityDetector {
 
   static const String _joint = '(?:$_h|[_-])*';
 
+  static const String
+      _valeurPiece = // Assurance nationale britannique, lettre finale comprise.
+      '[A-Za-z]{2}(?:(?:$_h|-)?[0-9]{2}){3}(?:$_h|-)?[A-Za-z](?![A-Za-zÀ-ÿ0-9])'
+      // Autres : des lettres de tête, puis des groupes qui portent des chiffres.
+      '|(?:[A-Za-z]{1,3}$_h)?[A-Za-z0-9]{0,20}[0-9][A-Za-z0-9]{0,20}'
+      // Un blanc ne prolonge pas un numéro déjà complet : ni neuf signes d'un
+      // seul tenant, ni une forme à traits d'union ou à points.
+      '(?:(?:[.\\-/]|(?<![A-Za-z0-9]{9})(?<![.\\-/][A-Za-z0-9]{1,7})'
+      '$_h(?!$_pasUnGroupe|$_quantite))'
+      '(?=[A-Za-z]{0,2}[0-9])[A-Za-z0-9]{1,20}){0,8}';
+
   /// La valeur est le groupe 1. Entre le libellé et elle : une nationalité, un
   /// séparateur (deux points, virgule, tiret, cellule, balise), « est », « n° »
   /// et une fin de ligne au plus. Des mots quelconques (« du salarié ») ne sont
@@ -589,17 +606,7 @@ final class IdentifiantDetector implements EntityDetector {
     '["\']?$_h*(?:(?:[:=>#,\\u001F]|[–—-](?=$_h))$_h*)?'
     '(?:\\r?\\n$_h*)?(?:["\'«“]$_h*)?'
     '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
-    '('
-    // Assurance nationale britannique, lettre finale comprise.
-    '[A-Za-z]{2}(?:(?:$_h|-)?[0-9]{2}){3}(?:$_h|-)?[A-Za-z](?![A-Za-zÀ-ÿ0-9])'
-    // Autres : des lettres de tête, puis des groupes qui portent des chiffres.
-    '|(?:[A-Za-z]{1,3}$_h)?[A-Za-z0-9]{0,20}[0-9][A-Za-z0-9]{0,20}'
-    // Un blanc ne prolonge pas un numéro déjà complet : ni neuf signes d'un
-    // seul tenant, ni une forme à traits d'union ou à points.
-    '(?:(?:[.\\-/]|(?<![A-Za-z0-9]{9})(?<![.\\-/][A-Za-z0-9]{1,7})'
-    '$_h(?!$_pasUnGroupe|$_quantite))'
-    '(?=[A-Za-z]{0,2}[0-9])[A-Za-z0-9]{1,20}){0,8}'
-    ')',
+    '($_valeurPiece)',
     caseSensitive: false,
   );
 
@@ -633,16 +640,7 @@ final class IdentifiantDetector implements EntityDetector {
       final brut = match.group(1)!;
       final valeur = brut.replaceFirst(_motEnTete, '');
       final debut = match.end - brut.length + (brut.length - valeur.length);
-      final longueur = _alnum.allMatches(valeur).length;
-      if (longueur < 6 ||
-          longueur > 24 ||
-          _nirComplet.hasMatch(valeur) ||
-          !_ressembleAUnIdentifiant(valeur) ||
-          _formeDeDate.hasMatch(valeur) ||
-          _desAnnees.hasMatch(valeur) ||
-          _estUnMontant(text, debut, valeur)) {
-        continue;
-      }
+      if (!_estUnePiece(text, debut, valeur)) continue;
       trouves.add(DetectedEntity(
         type: EntityType.pieceIdentite,
         start: debut,
@@ -654,6 +652,153 @@ final class IdentifiantDetector implements EntityDetector {
       ));
     }
     return trouves;
+  }
+
+  static bool _estUnePiece(String text, int debut, String valeur) {
+    final longueur = _alnum.allMatches(valeur).length;
+    return longueur >= 6 &&
+        longueur <= 24 &&
+        !_nirComplet.hasMatch(valeur) &&
+        _ressembleAUnIdentifiant(valeur) &&
+        !_formeDeDate.hasMatch(valeur) &&
+        !_desAnnees.hasMatch(valeur) &&
+        !_estUnMontant(text, debut, valeur);
+  }
+
+  /// Numéro de compte lu à partir de [brut], qui finit à [fin] ; null s'il n'en
+  /// a pas la forme.
+  static (int, String)? _compteLu(String text, String brut, int fin) {
+    // « account du 12/03/2026 » : un mot de deux lettres n'est un code de pays
+    // devant un blanc qu'écrit en capitales.
+    var valeur = brut.replaceFirst(_motOutil, '');
+    final debut = fin - valeur.length;
+    // Au-delà de [_compteMax], les derniers groupes ne sont plus le compte.
+    while (_alnum.allMatches(valeur).length > _compteMax &&
+        valeur.lastIndexOf(_separateurDeCompte) > 0) {
+      valeur = valeur.substring(0, valeur.lastIndexOf(_separateurDeCompte));
+    }
+    final longueur = _alnum.allMatches(valeur).length;
+    if (longueur < 6 ||
+        longueur > _compteMax ||
+        _formeDeDate.hasMatch(valeur.replaceFirst(_codePays, '')) ||
+        RegExp('[0-9]').allMatches(valeur).length < 5 ||
+        _estUnMontant(text, debut, valeur)) {
+      return null;
+    }
+    return (debut, valeur);
+  }
+
+  // --- Libellé séparé de sa valeur (P2-1078) ---------------------------------
+
+  /// Un mot de l'intervalle, civilité abrégée comprise : « M. » ne finit pas une
+  /// phrase. Ni point, ni fin de ligne, ni cellule : on ne change pas de phrase.
+  static const String _mot = '(?:(?:$_h|,)+(?:(?:M|MM|Dr|Pr)\\.|'
+      '[A-Za-zÀ-ÿ0-9°º]+(?:[-\'’/][A-Za-zÀ-ÿ0-9°º]+)*))';
+
+  /// Huit mots au plus entre le libellé et la valeur, « est le » compris.
+  static const String _intervalle = '(?:'
+      '$_mot{0,6}?$_h+est$_h+(?:le|la)(?![A-Za-zÀ-ÿ])'
+      '|$_mot{0,7}?$_h+est(?![A-Za-zÀ-ÿ])'
+      '|$_mot{0,8}?$_h*[:(]'
+      ')';
+
+  static const String _personne =
+      '(?:client(?:e)?|salarié(?:e)?|salarie|employé(?:e)?)(?![A-Za-zÀ-ÿ])';
+
+  /// Libellés déjà lus, et « sécurité sociale » seule : ici, neuf chiffres au
+  /// moins sont exigés derrière elle.
+  static final RegExp _libelleSepare = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:'
+    '(?<piece>$_libellePiece)'
+    '|(?<secu>sécurité$_h+sociale)'
+    '|(?<compte>$_libelleCompte)'
+    '|(?<numero>(?:numéro|num\\.?|n[°º])$_h*(?:de$_h+|d[\'’])?$_personne)'
+    '|(?<id>(?:ID|identifiant)(?:$_h+|_|-)$_article$_personne'
+    '|$_personne(?:_|-|$_h)ID|matricule(?:$_h+$_personne)?)'
+    ')(?![A-Za-zÀ-ÿ])'
+    '$_intervalle'
+    '$_h*(?:\\r?\\n$_h*)?(?:["\'«“]$_h*)?'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    // Sinon l'intervalle s'arrête plus loin : « (délivré à Lure) : X… ».
+    '(?=(?:[A-Za-z]{1,3}$_h?)?[A-Za-z]{0,20}[0-9])',
+    caseSensitive: false,
+  );
+
+  static final RegExp _pieceIci = RegExp(_valeurPiece, caseSensitive: false);
+  static final RegExp _compteIci = RegExp(_valeurCompte, caseSensitive: false);
+  static final RegExp _numeroIci = RegExp('[A-Za-z0-9][A-Za-z0-9/._-]{2,24}');
+  static final RegExp _idIci =
+      RegExp('[A-Za-z0-9À-ÖØ-öø-ÿ][A-Za-z0-9À-ÖØ-öø-ÿ._@\\\\/-]{2,39}');
+
+  /// Ce nombre-là est un montant : « le compte bancaire affiche un solde de : ».
+  static final RegExp _motDeMontant = RegExp(
+    r'(?<![A-Za-zÀ-ÿ])(?:solde|montant|total|somme|prix|balance|amount)'
+    r'(?![A-Za-zÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  static final RegExp _telephone = RegExp(
+    r'^(?:0|33|0033)[1-9](?:[ \u00A0\u202F.\-]?[0-9]{2}){4}$',
+  );
+
+  /// Ajoute aux [trouves] les valeurs que quelques mots séparent de leur
+  /// libellé, sans rien retirer : ce qui est déjà couvert garde son type.
+  static void _separes(String text, List<DetectedEntity> trouves) {
+    for (final match in _libelleSepare.allMatches(text)) {
+      final forme =
+          match.namedGroup('piece') != null || match.namedGroup('secu') != null
+              ? _pieceIci
+              : match.namedGroup('compte') != null
+                  ? _compteIci
+                  : match.namedGroup('numero') != null
+                      ? _numeroIci
+                      : _idIci;
+      final lu = forme.matchAsPrefix(text, match.end);
+      if (lu == null || _motDeMontant.hasMatch(match.group(0)!)) continue;
+      var debut = match.end;
+      var valeur = lu.group(0)!;
+      var type = EntityType.identifiant;
+      if (forme == _compteIci) {
+        final compte = _compteLu(text, valeur, lu.end);
+        if (compte == null) continue;
+        (debut, valeur) = compte;
+      } else if (forme == _pieceIci) {
+        final mot = _motEnTete.firstMatch(valeur)?.end ?? 0;
+        debut += mot;
+        valeur = valeur.substring(mot);
+        if (!_estUnePiece(text, debut, valeur) ||
+            (match.namedGroup('secu') != null &&
+                _chiffres.allMatches(valeur).length < 9)) {
+          continue;
+        }
+        type = EntityType.pieceIdentite;
+      } else {
+        valeur = valeur.replaceFirst(RegExp(r'[./_@\\-]+$'), '');
+        final forte = forme == _numeroIci
+            ? _ressembleAUnIdentifiant(valeur)
+            : valeur.length >= 3 && _chiffres.hasMatch(valeur);
+        if (!forte ||
+            _formeDeDate.hasMatch(valeur) ||
+            _momentOuRang.hasMatch(valeur) ||
+            _suiteDeMontant.matchAsPrefix(text, debut + valeur.length) !=
+                null) {
+          continue;
+        }
+      }
+      final fin = debut + valeur.length;
+      if (_telephone.hasMatch(valeur) ||
+          trouves.any((e) => e.start <= debut && e.end >= fin)) {
+        continue;
+      }
+      trouves.add(DetectedEntity(
+        type: type,
+        start: debut,
+        end: fin,
+        value: valeur,
+        // Comme les pièces : tout détecteur plus précis garde son type.
+        confidence: 0.25,
+      ));
+    }
   }
 
   static bool _ressembleAUnIdentifiant(String valeur) {
@@ -726,23 +871,9 @@ final class IdentifiantDetector implements EntityDetector {
       ));
     }
     for (final match in _compteBancaire.allMatches(text)) {
-      // « account du 12/03/2026 » : un mot de deux lettres n'est un code de
-      // pays devant un blanc qu'écrit en capitales.
-      var valeur = match.group(1)!.replaceFirst(_motOutil, '');
-      final debut = match.end - valeur.length;
-      // Au-delà de [_compteMax], les derniers groupes ne sont plus le compte.
-      while (_alnum.allMatches(valeur).length > _compteMax &&
-          valeur.lastIndexOf(_separateurDeCompte) > 0) {
-        valeur = valeur.substring(0, valeur.lastIndexOf(_separateurDeCompte));
-      }
-      final longueur = _alnum.allMatches(valeur).length;
-      if (longueur < 6 ||
-          longueur > _compteMax ||
-          _formeDeDate.hasMatch(valeur.replaceFirst(_codePays, '')) ||
-          RegExp('[0-9]').allMatches(valeur).length < 5 ||
-          _estUnMontant(text, debut, valeur)) {
-        continue;
-      }
+      final compte = _compteLu(text, match.group(1)!, match.end);
+      if (compte == null) continue;
+      final (debut, valeur) = compte;
       trouves.add(DetectedEntity(
         type: EntityType.identifiant,
         start: debut,
@@ -791,6 +922,7 @@ final class IdentifiantDetector implements EntityDetector {
     }
     trouves.addAll(_pieces(text));
     trouves.addAll(_reseauSansLibelle(text));
+    _separes(text, trouves);
     // Une plaque ou une adresse IP étiquetée est trouvée par les deux motifs :
     // on garde un seul intervalle par position.
     trouves
