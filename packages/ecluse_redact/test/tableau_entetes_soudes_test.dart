@@ -96,4 +96,19 @@ void main() {
         'Nom client, merci de vérifier\nquorvaux à revoir, sans suite');
     expect(sortie.split('\n').last, 'quorvaux à revoir, sans suite');
   });
+
+  group('décision 286 : à côté d\'une colonne de personnes', () {
+    for (final (texte, nom) in const [
+      ('Nom_Client\tConjoint\tAgent\nMalvaux\tDRUTANDE\tMalvaux', 'DRUTANDE'),
+      (
+        'Salarié\tContact nom\tSuppléant\nDrutande\tDrutande\tPenvoreau',
+        'Penvoreau'
+      ),
+      ('Agent\tNom_Client\tRéférent\nMALVAUX\tMalvaux\tHarzuzzi', 'Harzuzzi'),
+    ]) {
+      test('$nom reste masqué', () async {
+        expect(await masque(texte), isNot(contains(nom)));
+      });
+    }
+  });
 }
