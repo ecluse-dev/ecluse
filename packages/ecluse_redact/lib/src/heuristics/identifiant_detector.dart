@@ -697,9 +697,9 @@ final class IdentifiantDetector implements EntityDetector {
 
   /// Huit mots au plus entre le libellé et la valeur, « est le » compris.
   static const String _intervalle = '(?:'
-      '$_mot{0,6}?$_h+est$_h+(?:le|la)(?![A-Za-zÀ-ÿ])'
-      '|$_mot{0,7}?$_h+est(?![A-Za-zÀ-ÿ])'
-      '|$_mot{0,8}?$_h*[:(]'
+      '$_mot{0,6}?(?:$_h|,)+est$_h+(?:le|la)(?![A-Za-zÀ-ÿ])'
+      '|$_mot{0,7}?(?:$_h|,)+est(?![A-Za-zÀ-ÿ])'
+      '|$_mot{0,8}?(?:$_h|,)*[:(]'
       ')';
 
   static const String _personne =
@@ -737,6 +737,22 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// Derrière « compte bancaire » ou « account » sans « numéro » : « le solde
+  /// du compte bancaire au 31 décembre : 125000 » reste lisible.
+  static bool _estUnSolde(String text, RegExpMatch match) {
+    final compte = match.namedGroup('compte')?.toLowerCase();
+    if (compte == null ||
+        !(compte.startsWith('compte') || compte.startsWith('account'))) {
+      return false;
+    }
+    final debut = match.start > 40 ? match.start - 40 : 0;
+    // La phrase du libellé seulement.
+    final avant = text.substring(debut, match.start).split(_finDePhrase).last;
+    return _motDeMontant.hasMatch('$avant ${match.group(0)}');
+  }
+
+  static final RegExp _finDePhrase = RegExp(r'[.!?;\n\u001F]');
+
   static final RegExp _telephone = RegExp(
     r'^(?:0|33|0033)[1-9](?:[ \u00A0\u202F.\-]?[0-9]{2}){4}$',
   );
@@ -754,7 +770,7 @@ final class IdentifiantDetector implements EntityDetector {
                       ? _numeroIci
                       : _idIci;
       final lu = forme.matchAsPrefix(text, match.end);
-      if (lu == null || _motDeMontant.hasMatch(match.group(0)!)) continue;
+      if (lu == null || _estUnSolde(text, match)) continue;
       var debut = match.end;
       var valeur = lu.group(0)!;
       var type = EntityType.identifiant;
