@@ -1125,7 +1125,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1056 | code | IBAN suivi d’un mot : la première lettre du nom est avalée (« … 7890 18 Maillard » → « [IBAN_1]aillard ») (décision 282) | P2-1015 | à faire |
 | P2-1057 | code | Nom d’un seul mot derrière un rôle : « Titulaire : Quorvaux », « Émetteur : Ostrom » (décision 282) | P2-1041 | à faire |
 | P2-1058 | code | « ID patient », « ID résident », « ID du bénéficiaire », « l’ID client est X12345 » en clair (décision 283) | P2-1050 | fusionnée |
-| P2-1059 | code | Code postal lu au milieu d’un code : « N° X12345 fin » → « N° X[ADRESSE_1] » (décision 284) | P2-1058 | à faire |
+| P2-1059 | code | Code postal lu au milieu d’un code : « N° X12345 fin » → « N° X[ADRESSE_1] » (décision 284) | P2-1058 | PR ouverte |
 | P2-1060 | code | Mot isolé pris pour une ville derrière un complément : « 12 rue des Lilas, Porte 3, Urgent. » (décision 284) | P2-1051 | fusionnée |
 | P2-1061 | code | Téléphone étranger de 9 chiffres : les deux derniers en clair devant un nombre (« +48 605 786 14 62 12 mars » → « [TELEPHONE_1] 62 12 mars ») (décision 285) | P2-1005 | fusionnée |
 | P2-1062 | code | Coût d’un long texte chargé en noms : 34 s à 48 000 caractères, 46 s à 64 000 (décision 285) | P2-1055 | fusionnée |
