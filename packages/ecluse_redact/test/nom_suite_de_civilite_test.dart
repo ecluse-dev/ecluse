@@ -1,4 +1,8 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_redact/src/heuristics/name_detector.dart';
 import 'package:test/test.dart';
 
 /// P2-989 : en capitales, la civilité avalait les mots qui suivent le nom.
@@ -99,4 +103,85 @@ void main() {
     final resultat = await Ecluse.redact(texte);
     expect(Ecluse.restore(resultat.maskedText, resultat.mapping), texte);
   });
+
+  group('P2-1039 : verbes de soin, le second nom reste masqué', () {
+    test('le verbe redevient lisible', () async {
+      for (final texte in [
+        'MME VERDELLET DÉCHIRE LE COURRIER.',
+        'MME VERDELLET DEMANDE LE KINÉ.',
+        'M. BRASCOUET ÉPLUCHE UNE POMME.',
+      ]) {
+        final verbe = texte.split(' ')[2];
+        expect(await masque(texte), contains(verbe), reason: texte);
+      }
+    });
+
+    // Grille « verbe × second nom » (décision 278).
+    test('aucune lettre du second nom ne reste en clair', () async {
+      const verbes = ['DEMANDE', 'DÉCHIRE', 'VOIT', 'REFUSE', 'PREND'];
+      const noms = [
+        'LE GOFF', 'LA FONTAINE', "L'HERMITE", 'SOLVEIG', 'LE BIHAN', //
+        'DES ROSIERS', 'DU PARC', 'DE LA TOUR',
+      ];
+      for (final verbe in verbes) {
+        for (final nom in noms) {
+          final sortie = await masque('MME VERDELLET $verbe $nom CE SOIR.');
+          for (final mot in nom.split(RegExp(r"[ ']"))) {
+            if (mot.length > 3) {
+              expect(sortie, isNot(contains(mot)), reason: '$verbe $nom');
+            }
+          }
+        }
+      }
+    });
+
+    test('le reste gardé masqué n\'établit aucun patronyme', () async {
+      final dossier = Dossier(regle: RegleNoms.inclusion);
+      await Ecluse.redact('MME VERDELLET DÉCHIRE LE TROUSSEAU.',
+          dossier: dossier);
+      final suite =
+          await Ecluse.redact('Le trousseau est rangé.', dossier: dossier);
+      expect(suite.maskedText, 'Le trousseau est rangé.');
+    });
+
+    test('derrière un prénom seul, le mot reste masqué', () async {
+      expect(
+          await masque('MME CLAIRE BERCE LE SOIR.'), isNot(contains('BERCE')));
+      expect(await masque('MME CLAIRE DÉCHIRE LE SOIR.'),
+          isNot(contains('DÉCHIRE')));
+    });
+
+    test('aucun verbe de la liste n\'est un patronyme courant', () {
+      final lignes = utf8
+          .decode(gzip.decode(
+              File('../ecluse_reference/assets/patronymes_effectifs.tsv.gz')
+                  .readAsBytesSync()))
+          .split('\n');
+      final effectifs = <String, int>{};
+      for (final ligne in lignes) {
+        if (ligne.startsWith('#') || !ligne.contains('\t')) continue;
+        final champs = ligne.split('\t');
+        final cle = _plie(champs[0]);
+        effectifs[cle] = (effectifs[cle] ?? 0) + int.parse(champs[1]);
+      }
+      expect([
+        for (final v in NameDetector.verbesDeSoinPourTest)
+          if ((effectifs[_plie(v)] ?? 0) >= 100) v
+      ], isEmpty);
+    });
+  });
+}
+
+String _plie(String mot) {
+  const sans = {
+    'à': 'a', 'â': 'a', 'ç': 'c', 'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e', //
+    'î': 'i', 'ï': 'i', 'ô': 'o', 'ö': 'o', 'û': 'u', 'ù': 'u', 'ü': 'u',
+  };
+  return mot
+      .toLowerCase()
+      .split('')
+      .map((c) => sans[c] ?? c)
+      .join()
+      .replaceAll('œ', 'oe')
+      .toUpperCase();
 }
