@@ -1123,7 +1123,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1054 | code | Capitales : second nom en clair derrière « NÉE », « ÉPOUSE », « SON FILS », « SA SŒUR » : « MME VERDELLET ODILE NÉE LE GOFF » (décision 281) | P2-1039 | fusionnée |
 | P2-1055 | mesure | Masquage étendu, toutes familles allumées ensemble : ce que perd et gagne un texte de travail (décision 282) | P2-1025, P2-1046 | fusionnée |
 | P2-1056 | code | IBAN suivi d’un mot : la première lettre du nom est avalée (« … 7890 18 Maillard » → « [IBAN_1]aillard ») (décision 282) | P2-1015 | à faire |
-| P2-1057 | code | Nom d’un seul mot derrière un rôle : « Titulaire : Quorvaux », « Émetteur : Ostrom » (décision 282) | P2-1041 | à faire |
+| P2-1057 | code | Nom d’un seul mot derrière un rôle : « Titulaire : Quorvaux », « Émetteur : Ostrom » (décision 282) | P2-1041 | reportée |
 | P2-1058 | code | « ID patient », « ID résident », « ID du bénéficiaire », « l’ID client est X12345 » en clair (décision 283) | P2-1050 | fusionnée |
 | P2-1059 | code | Code postal lu au milieu d’un code : « N° X12345 fin » → « N° X[ADRESSE_1] » (décision 284) | P2-1058 | fusionnée |
 | P2-1060 | code | Mot isolé pris pour une ville derrière un complément : « 12 rue des Lilas, Porte 3, Urgent. » (décision 284) | P2-1051 | fusionnée |
@@ -1138,6 +1138,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-1069 | code | « Prénom I. Nom » : la seconde mention dans le même texte reste en clair (« Vu Margit G. Åkesson lundi. Åkesson rappelle. ») (décision 287) | P2-1040 | à faire |
 | P2-1070 | code | Formulaire à deux colonnes : « Nom client;Quorvaux » puis « Ville;Besançon » (décision 288) | P2-1065 | à faire |
 | P2-1071 | code | Code PIN d’une personne nommée : « Code PIN de Mme Quorvaux : 1234 » en clair ; « CVV2 », « PIN code », « security code » (décision 288) | P2-1049 | à faire |
+| P2-1072 | code | Dossier, capitales : « MME X APPELLE. » n’apprend pas X, « X RAPPELLERA. » part en clair dans la pièce suivante (50 / 50) (décision 289) | P2-1063 | à faire |
+| P2-1073 | code | Capitales : « SA FEMME X, VUE CE JOUR. X RAPPELLERA. » : la seconde mention d’un nom simple en clair (50 / 50) (décision 289) | P2-1063 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6780,3 +6782,19 @@ Agent E, EN PREMIER, sur la branche de #1634, `main` intégrée. La sonde y voit
 ### P2-1071 (décision 288)
 
 Agent B. Restes dits dans #1636. Fichiers prévus : `secret_detector.dart`, un test. « de », « du », « pour » et un nom de quatre mots au plus sont admis entre le libellé et un deux-points ou un signe égal. **Fini quand** : ces libellés × 50 valeurs, 0 code en clair, 0 nom démasqué ; 200 témoins, 5 % au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1072 (décision 289)
+
+Agent B. Fichiers prévus : `name_detector.dart`, un test. Le verbe est avalé par le nom : le nom reste masqué comme aujourd’hui, mais le dossier apprend le patronyme sans le verbe. Ajouter à ce qui est appris, ne rien retirer. **Fini quand** : 200 noms × 20 verbes, 0 en clair en pièce 2 ; aucun mot de plus masqué sur les trois corpus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1073 (décision 289)
+
+Agent B. Mêmes fichiers. **Fini quand** : 200 noms × 6 annonces, 0 seconde mention en clair, texte et pièce suivante ; 200 témoins en capitales sans hausse ; rejoué avec un second nom juste derrière et un nom déjà connu ailleurs. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1063, reprise (décision 289)
+
+Agent B, sur la branche de #1639, `main` intégrée. **Issue A retenue** : un nom à particule que l'utilisateur a lui-même fourni doit être masqué ; `patronymes_connus_test.dart` et `LIMITES.md` § 8 sont autorisés. D'abord la régression que tu as trouvée toi-même : pièce 1 « N'DIAYE Paul Ousmane-Solène N'Diaye … », pièce 2 « Le traitement de N'Diaye est prêt. » : le dossier apprend tout ce que `main` apprenait, plus les noms composés ; réunion, jamais remplacement. La sonde de #1639 en donne 37 cas, dont la particule « VAN » en clair devant un courriel : rejoue-les tous. Seule la règle 1 est attendue dans cette PR. **Fini quand** : `compare_aleatoire.sh --dossiers`, 0 démasqué sur 25 000 ; tes mesures de seconde mention tenues.
+
+### P2-1064, précision (décision 289)
+
+Agent B. Tu as raison, 300 phrases ne mesurent rien à 0,2 %. Les phrases en capitales de `generate_corpus_travail_neuf.py` (deuxième corpus) sont autorisées pour régler ; le troisième corpus (`neuf_2`) reste interdit au réglage et sert de mesure. **Fini quand** : les capitales du troisième corpus passent de 2,7 % à 1,8 % de mots masqués à tort au plus, aucun nom de plus en clair sur les trois.

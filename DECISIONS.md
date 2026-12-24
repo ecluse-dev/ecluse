@@ -3105,3 +3105,9 @@ restent révisables par le mainteneur.
     5. **P2-1059, modifiée par le pilote** : « N° X12345 Examen » ne masque plus « Examen », mais **les cinq chiffres restent masqués** : la version proposée rendait lisible un numéro de dossier ou de passeport.
     6. **#1634 renvoyée** (P2-1070) : la lecture des formulaires démasquait 50 noms de tableau.
     7. **Contrôle du pilote** (graine 288) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Grille de 24 717 textes (code, pièce, carte, tableau × voisins) : seuls « Examen » et « Contrat » redeviennent lisibles derrière un code. Indicateur inchangé sur les trois corpus : 17 sur 6 570 et 20 sur 467 ; 61 sur 6 809 et 23 sur 377 ; 59 sur 8 782 et 56 sur 394. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+289. **24 décembre, 14 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnés en une PR : la fin de P2-1018 (#1637) et le rapport de P2-1057 (#1640).
+    1. **P2-1018, fin** : un numéro complet n'avale plus ce qui le suit (« SSN 123-45-6789 3 enfants » garde « 3 ») et un NIR français garde son type. Le pilote a relevé le seuil de huit à neuf signes d'un seul tenant, pour ne pas couper « 12345678 901 ».
+    2. **P2-1057 reportée** : masquer un nom seul derrière un rôle demanderait un lexique de noms communs ; deux règles mesurées dépassent le budget. Limite écrite dans `LIMITES.md`.
+    3. **P2-1063 (#1639)** : issue A retenue, à reprendre après correction d'une régression en dossier trouvée par l'agent lui-même.
+    4. **Contrôle du pilote** (graine 289) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Grille de 5 508 textes (pièce × numéro × suite) : seuls des nombres placés derrière un numéro complet redeviennent lisibles. Indicateur inchangé : 17 sur 6 570 et 20 sur 467. Garde de couverture : résultat dans la PR, lu avant la fusion.
