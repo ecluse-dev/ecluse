@@ -1151,7 +1151,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1082 | code | Coût, étape 2 : mémoire des requêtes aux détecteurs voisins (décision 291) | P2-1081 | à faire |
 | P2-1083 | code | Coût, étape 3 : mémoire du détecteur de noms (décision 291) | P2-1082 | à faire |
 | P2-1084 | code | Formulaires : libellé de personne ailleurs qu’en première ligne, libellé inconnu dans le bloc (« Médecin traitant », « Tuteur », « Mutuelle ») (décision 291) | P2-1070 | à faire |
-| P2-1085 | code | « Prénom I. Nom », restes : capitales (« VU MARGIT G. ÅKESSON LUNDI »), titre devant (« Dr Anna K. Wróbel »), particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux rappelle ») (décision 292) | P2-1069 | à faire |
+| P2-1085 | code | « Prénom I. Nom », restes : capitales (« VU MARGIT G. ÅKESSON LUNDI »), titre devant (« Dr Anna K. Wróbel »), particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux rappelle ») (décision 292) | P2-1069 | PR ouverte |
 | P2-1086 | code | Restes du second nom en capitales : « VEUVE DROUVIER » en tête, « NÉE DOS SANTOS », « VEUVE QUORVAUX BRELARD », métier pris pour un nom (« SON FILS AGRICULTEUR ») (décision 292, règles 2 à 4 de P2-1063) | P2-1063 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
