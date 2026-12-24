@@ -3030,3 +3030,23 @@ restent révisables par le mainteneur.
     2. **P2-1036** (masquage étendu, éteint par défaut) : 16 000 petits nombres, 35 s → 1 s ; « Heure:14:30 » et « 12/03/2026,14h30 » masqués. Budget de 3 % de faux positifs sur les heures non tenu : 6,0 % sur un corpus neuf. Accepté, l'option étant éteinte par défaut ; à dire dans la démo (P2-1037).
     3. **P2-1032 (#1587) et P2-1028 (#1589) renvoyées** : chacune démasquait une valeur que `main` masque. Principe 0 : changer un type ou lever un sur-masquage ne doit rien rendre lisible qui puisse nommer quelqu'un.
     4. **Contrôle du pilote** (graine 279) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+280. **24 décembre, 4 h (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-960 (#1585), P2-1032 (#1587), P2-1028 (#1589), P2-1024 (#1593), P2-1042 (#1596).
+    1. **Trois PR renvoyées aux décisions 278 et 279 sont corrigées** : P2-960, P2-1032 et P2-1028 ne démasquent plus rien. Rejoué par le pilote : 5 622 textes (mots élidés, « À. », valeurs derrière « jeton », mentions en dossier), chacun suivi d'un second nom ; les seuls caractères rendus lisibles sont des mots ordinaires.
+    2. **P2-960** : « LE MALVAUX sort demain » après « Tymea LE MALVAUX » masqué, texte et pièce suivante. Reste « VAN » (P2-1048).
+    3. **P2-1042** : « Nora s'est blessée. Elle s'est endormie. » ne masque plus « s'est ». Reste la forme en capitales (P2-1047).
+    4. **P2-1032** : derrière « jeton » ou « secret », un courriel, un IBAN ou un NIR entier garde son type, donc revient à la restauration ; toute autre valeur reste `[SECRET]`.
+    5. **P2-1024** (éteinte par défaut) : communes et pays, jeton `[LIEU_1]`. Des mots courants qui sont aussi des communes sont masqués (« Passer à Table »). Accepté le temps de P2-1046, l'option étant éteinte et la démo ne la montrant pas encore ; P2-1037 attend P2-1046.
+    6. **Contrôle du pilote** (graine 280) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+281. **24 décembre, 5 h (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-1039 (#1597), P2-1016 (#1598), P2-1044 (#1599), P2-1043 (#1600), P2-1026 (#1601, mesure).
+    1. **Sur-masquage : 28 → 17 mots** sur 6 570 ; sur le second corpus, 82 → 63 sur 6 809 ; noms en clair inchangés (20 sur 467, 27 sur 377). « SURVEILLER [NOM_1] », « LE FRERE DE [NOM_1] », « [NOM_1] DEMANDE LE KINÉ » : le verbe ou le métier reste lisible. Les deux corpus ont servi à écrire ces règles : aucun des deux ne mesure plus à l'aveugle (P2-1053).
+    2. **P2-1039** : seuil de 40 % tenu à la limite sur un jeu (40,0 %), non tenu sur l'autre (44,8 %). Accepté : 75 % avant, et le second nom reste masqué.
+    3. **P2-1016** : une adresse étrangère derrière « Adresse : » ou avec un mot de voie étranger est masquée, comme le pays qui la suit. Reste la fin d'adresse (P2-1051).
+    4. **P2-1044, coût accepté** : après « Vu Dupré-andré@… », « Vu Dupré lundi. » n'est plus masqué. `main` ne le faisait que parce qu'il prenait « Vu » pour le patronyme.
+    5. **P2-1026** : « J. Nom » en liste, aucune des trois gardes ne tient le budget de faux positifs. Non livré.
+    6. **P2-1025 (#1595)** reste ouverte : conflits avec P2-1024, reprise par l'agent F.
+    7. **Contrôle du pilote** (graine 281) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Grille « règle × second nom » de 5 640 textes : hors point 4, seuls des mots ordinaires redeviennent lisibles. Garde de couverture : résultat dans la PR, lu avant la fusion.
+    8. **Coût** : les règles qui rognent un nom relisaient la ligne entière pour chaque nom ; 65 000 caractères sur une ligne prenaient 21 s au lieu de 2. Vu parce que la CI ne finissait pas, corrigé par le pilote avant la fusion, avec un test de croissance. Le contrôle du pilote comprend désormais une mesure de temps à quatre tailles.
+    9. **Deux régressions relevées par les sondes, corrigées avant la fusion** : « MME VERDELLET ODILE ÉPOUSE L'HERMITE » laissait le nom marital en clair (« épouse » n'est plus un verbe coupé) ; « Nom : SEUL Marie », « LAISSER Julie, née le… », « Dossier: DE MARTIN Hélène » laissaient un patronyme possible. « Seul », « Pour », « Laisser », « Soussigné » et « IDE » ne sont plus rendus lisibles : 3 mots de gain en moins. Les cas des deux sondes sont en tests.
+    10. **Fuite ancienne vue au passage** : « MME VERDELLET ODILE NÉE LE GOFF » laisse « LE GOFF » en clair, sur `main` aussi (P2-1054).
