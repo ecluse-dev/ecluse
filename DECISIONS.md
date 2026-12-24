@@ -3057,3 +3057,19 @@ restent révisables par le mainteneur.
     3. **Renvoyées** : P2-1015 (#1604 : montants pris pour des comptes ; #1606, doublon, fermée) et P2-1040 (#1607, bloquée à raison par l'agent : 9 dossiers sur 25 000 démasqués).
     4. **Décision 281, ordre des contrôles** : #1603 a été fusionnée par erreur avant la fin de la dernière garde de couverture. La garde de cette décision part donc de la version d'avant la 281 (`4dc56ce`) et couvre les deux ; résultat dans la PR, lu avant la fusion.
     5. **Contrôle du pilote** (graine 282) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Indicateur inchangé : 17 sur 6 570, 20 sur 467.
+
+283. **24 décembre, 7 h 45 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-1051 (#1610), P2-992 (#1611), P2-1050 (#1612).
+    1. **P2-1051** : fin d'adresse masquée (« Apt. 48 », « Piso 9 », « Studio 84C », code postal et ville derrière). Coût connu : un mot isolé derrière un complément est pris pour une ville (« 12 rue des Lilas, Porte 3, Urgent. »).
+    2. **P2-1050** : « ID de l'employé : Ra-2757 », `employee_id`, « Employé(e)-ID » masqués. « ID patient » et « ID résident » restent en clair : P2-1058, prioritaire.
+    3. **P2-992** : « À LA DEMANDE DE [NOM_1] » garde sa préposition, derrière onze mots seulement.
+    4. **P2-1005 (#1575) renvoyée une troisième fois** : avec l'option des dates, un numéro étranger prend encore le début d'une date. La fiche donne maintenant la solution, celle de P2-1025.
+    5. **Contrôle du pilote** (graine 283) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Grille de 2 128 textes : seul « DE » redevient lisible. Indicateur inchangé : 17 sur 6 570, 20 sur 467. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+284. **24 décembre, 9 h (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-1005 (#1575), P2-1015 (#1604), P2-1047 (#1614), P2-1048 (#1615), P2-1058 (#1616).
+    1. **P2-1058** : « ID patient », « ID résident », `patient_id`, « Dossier patient », « l'ID client est X12345 » masqués. Coût : « ID séjour 2026 » masqué ; un identifiant écrit comme une date courte (« 12-03 ») reste en clair. Corrigé avant fusion : un libellé suivi d'un autre libellé (« ID patient : Matricule : 88213 ») laissait en clair un identifiant que `main` masquait.
+    2. **P2-1005** : tout numéro étranger à indicatif réel est masqué. Avec l'option des dates, la date passe d'abord et le numéro est rogné à son bord : les cas des deux sondes et 540 combinaisons rejoués, aucune date ni heure démasquée.
+    3. **P2-1015** : compte étranger et numéro de routage masqués derrière leur libellé. Coût accepté : un numéro de plan comptable derrière « numéro de compte ».
+    4. **P2-1048** : « Claire VON Malvaux » masqué dès la première mention, et repris. **Régression corrigée par le pilote** : derrière une civilité, « van » était lu par deux motifs et le dossier n'apprenait plus le nom.
+    5. **P2-1047** : « NORA S'EST BLESSÉE » garde « S'EST » en capitales.
+    6. **P2-1040 (#1607) renvoyée** : trop de mots courants masqués devant une initiale (« Scanner », « Permis »).
+    7. **Contrôle du pilote** (graine 284) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Grille de 6 940 textes, cas des sondes compris : seuls des mots élidés redeviennent lisibles. Indicateur : 17 sur 6 570 et 20 sur 467, inchangé ; second corpus 63 → 61 sur 6 809 et 27 → 23 sur 377. Garde de couverture : résultat dans la PR, lu avant la fusion.

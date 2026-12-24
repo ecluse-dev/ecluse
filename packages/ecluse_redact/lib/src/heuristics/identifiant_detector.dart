@@ -78,7 +78,8 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
-  /// Identifiant de compte (P2-1013) : client, salarié, utilisateur. Le libellé
+  /// Identifiant de compte (P2-1013) : client, salarié, utilisateur, et depuis
+  /// P2-1058 personne soignée ou accompagnée. Le libellé
   /// désigne la valeur, lettres et tirets compris, en prose, en `clé=valeur`,
   /// en JSON ou en XML. Le groupe 1 est le libellé qui admet une valeur sans
   /// chiffre (« login », « nom d'utilisateur »), le 2 un séparateur explicite,
@@ -86,14 +87,20 @@ final class IdentifiantDetector implements EntityDetector {
   static final RegExp _compte = RegExp(
     '(?<![A-Za-zÀ-ÿ0-9])(?:'
     '(login|nom$_h+(?:d[\'’]$_h*)?utilisateur)'
-    '|ID(?:\\.$_h*|$_h+|_)?$_qualite'
-    '|(?:customer|client|employee|user)(?:_|-|$_h)?ID'
+    // « ID client », « ID de l’employé », « IdCollaborateur » (P2-1050).
+    '|ID(?:\\.$_h*|$_h+|_|-)?$_article$_qualite'
+    // « client ID », « employee_id », « Employé(e)-ID ».
+    '|$_qualite(?:_|-|$_h)?ID'
     '|matricule(?:$_h+$_qualite)?'
-    '|identifiant(?:$_h+(?:$_qualite|interne|de$_h+connexion))?'
+    '|identifiant(?:(?:$_h+|_|-)$_article$_qualite|$_h+(?:interne|'
+    'de$_h+connexion))?'
     // « user » seul seulement devant un séparateur : « user story » est de la
     // prose, et `<user login="x">` doit rester lu par son attribut.
     '|user(?=["\']?$_h*[:=>\\u001F])'
     ')(?![A-Za-zÀ-ÿ])'
+    // « l’ID client est X12345 » (P2-1058). Ce n'est pas un séparateur
+    // explicite : « login est oublié » ne change pas.
+    '(?:$_h+est(?![A-Za-zÀ-ÿ]))?'
     // Séparateur : `:`, `=`, cellule, fin de balise XML (guillemets de JSON
     // ou d'attribut compris), ou à défaut une espace.
     '(?:(["\']?$_h*[:=>\\u001F]$_h*["\']?)|$_h+)'
@@ -102,9 +109,166 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
+  /// P2-1015 : compte bancaire étranger ou numéro de routage, **seulement**
+  /// derrière un libellé de cette liste fermée. « compte » seul n'en est pas un
+  /// (« compte 606100 » est une écriture comptable). Le groupe 1 est la valeur.
+  static final RegExp _compteBancaire = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:BBAN'
+    '|(?:numéro|num\\.?|n[°º]|no\\.?)$_h*(?:(?:de|du)$_h+)?compte'
+    '(?:$_h+(?:bancaire|client|courant)(?![A-Za-zÀ-ÿ])){0,2}'
+    '|compte$_h+(?:bancaire(?:$_h*(?:n[°º]|no\\.|numéro))?'
+    '|n[°º]|no\\.|numéro)'
+    '|account(?:(?:$_h|[_-])*(?:number|num\\.?|no\\.?|nr\\.?|#))?'
+    '|routing(?:(?:$_h|[_-])*(?:number|no\\.?|#))?'
+    '|(?:(?:numéro|n[°º]|code)$_h*(?:de$_h+)?)?routage'
+    '|ABA(?:$_h+routing)?(?:$_h+(?:number|no\\.?|#))?'
+    ')(?![A-Za-zÀ-ÿ])'
+    // Précision entre parenthèses (« (BBAN) », « (RIB) »), séparateur, une fin
+    // de ligne au plus, guillemet ouvrant, « n° ».
+    '(?:$_h*\\([^)\\n]{1,20}\\))?'
+    '["\']?$_h*(?:(?:est|is)$_h+|[:=>#\\u001F]$_h*)?'
+    '(?:\\r?\\n$_h*)?(?:["\'«“]$_h*)?'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    // Un code de pays ou de banque, puis des groupes de chiffres.
+    '((?:[A-Za-z]{2}$_h?)?[A-Za-z0-9]{0,30}?[0-9][A-Za-z0-9]{0,30}'
+    // Des groupes de quatre qui se suivent sont tous du compte : « 0041 7265
+    // 8394 euros » ne laisse pas « 8394 » en clair.
+    '(?:(?:[.\\-/]|$_h(?:(?<=[0-9]{4}.)(?=[0-9]{4}(?![0-9]|[.,/\\-][0-9]))'
+    '|(?!$_pasUnGroupe)))[A-Za-z]{0,2}[0-9]{2,30}'
+    '[A-Za-z0-9]{0,8}){0,10})',
+    caseSensitive: false,
+  );
+
+  static final RegExp _motOutil =
+      RegExp(r'^(?![A-Z]{2}[ \u00A0\u202F])[A-Za-z]{2}[ \u00A0\u202F]');
+  static final RegExp _codePays = RegExp(r'^[A-Za-z]{2}[ \u00A0\u202F]');
+
+  /// Après un blanc, ce qui n'est pas la suite d'un numéro de compte : une
+  /// date, une heure, un montant. Mois et devises sont des mots entiers :
+  /// « 8394 Maillard » n'est pas un « 8394 mai ».
+  static const String _pasUnGroupe = '(?:'
+      r'[0-9]{1,2}[/.\-][0-9]{1,2}[/.\-][0-9]{2,4}'
+      r'|[0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2}/[0-9]|[0-9]{1,2}[h:][0-9]{2}'
+      r'|[0-9]+[.,][0-9]{2}(?![0-9.,\-])'
+      '|[0-9]{1,4}$_h?(?:€|(?:EUR|euros?)(?![A-Za-zÀ-ÿ]))'
+      '|[0-9]{1,2}$_h?(?:janv(?:ier)?|févr(?:ier)?|mars|avr(?:il)?|mai|juin'
+      '|juil(?:let)?|août|sept(?:embre)?|oct(?:obre)?|nov(?:embre)?'
+      '|déc(?:embre)?)(?![A-Za-zÀ-ÿ]))';
+
+  /// Forme d'un montant ou d'un compte de choses : d'un seul tenant sans zéro
+  /// en tête, ou par milliers, neuf chiffres au plus. Un numéro de compte plus
+  /// long, à zéro de tête ou groupé autrement n'est jamais lu ainsi.
+  static final RegExp _formeDeMontant = RegExp(
+    r'^(?:[1-9][0-9]{0,8}|[1-9][0-9]{0,2}(?:[ \u00A0\u202F.][0-9]{3}){1,2})$',
+  );
+
+  /// Ce qui, derrière un tel nombre, dit un montant ou un compte de choses :
+  /// décimales, devise, « users ».
+  static final RegExp _suiteDeMontant = RegExp(
+    '(?:[.,][0-9]{1,2}(?![0-9])'
+    '|$_h*(?:[€\$£]|(?:EUR|USD|CHF|GBP|euros?|dollars?|users?|utilisateurs?'
+    '|packets?|paquets?)(?![A-Za-zÀ-ÿ])))',
+    caseSensitive: false,
+  );
+
+  /// Une année derrière le nombre : lue comme un montant jusqu'à sept chiffres
+  /// seulement, un numéro de compte en compte d'ordinaire huit ou plus.
+  static final RegExp _anneeApres = RegExp(
+    '$_h+(?:19|20)[0-9]{2}(?![0-9]|[.,/\\-][0-9])',
+  );
+
+  static final RegExp _anneeEnQueue =
+      RegExp(r'[ \u00A0\u202F](?:19|20)[0-9]{2}$');
+
+  static final RegExp _plageDAnnees =
+      RegExp(r'^(?:19|20)[0-9]{2}[/\-](?:19|20)[0-9]{2}$');
+
+  static bool _estUnMontant(String text, int debut, String valeur) {
+    if (_plageDAnnees.hasMatch(valeur)) return true;
+    // « 100000.50 € » : le point et les décimales sont déjà dans la valeur.
+    final decimales = _decimalesAuPoint.firstMatch(valeur);
+    if (decimales != null &&
+        _formeDeMontant.hasMatch(valeur.substring(0, decimales.start)) &&
+        _suiteDeMontant.matchAsPrefix(text, debut + valeur.length) != null) {
+      return true;
+    }
+    // « 125000 2026 » : l'année, lue comme un groupe, est dans la valeur.
+    final annee = _anneeEnQueue.firstMatch(valeur);
+    if (annee != null) {
+      final tete = valeur.substring(0, annee.start);
+      if (_formeDeMontant.hasMatch(tete) &&
+          _chiffres.allMatches(tete).length <= 7) {
+        return true;
+      }
+    }
+    if (!_formeDeMontant.hasMatch(valeur)) return false;
+    final fin = debut + valeur.length;
+    return _suiteDeMontant.matchAsPrefix(text, fin) != null ||
+        (_chiffres.allMatches(valeur).length <= 7 &&
+            _anneeApres.matchAsPrefix(text, fin) != null);
+  }
+
+  static final RegExp _chiffres = RegExp('[0-9]');
+  static final RegExp _decimalesAuPoint = RegExp(r'\.[0-9]{2}$');
+
+  /// Caractères (lettres et chiffres) qu'un numéro de compte compte au plus.
+  static const int _compteMax = 30;
+
+  static final RegExp _alnum = RegExp('[A-Za-z0-9]');
+  static final RegExp _separateurDeCompte = RegExp(r'[ \u00A0\u202F.\-/]');
+
+  /// IBAN de forme française dont la **longueur** est fausse (un chiffre perdu
+  /// ou doublé), derrière « IBAN » : masqué. La bonne longueur relève des
+  /// détecteurs d'IBAN. Entre des points, seule une date arrête la lecture :
+  /// « 7890.18 » n'est pas un montant.
+  static final RegExp _ibanTronque = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])IBAN(?![A-Za-zÀ-ÿ])$_h*(?:[:=\\u001F]$_h*)?'
+    // D'un seul tenant, ou par groupes de quatre et un reste : jamais un blanc
+    // derrière la forme compacte, la date qui suit n'en fait pas partie.
+    '(FR$_h?[0-9]{2}(?:[A-Z0-9]{10,30}'
+    '|(?:(?:(?:$_h|-)(?!$_pasUnGroupe)|\\.(?!$_dateCollee))'
+    '(?=[A-Z]{0,3}[0-9])[A-Z0-9]{4}){2,7}'
+    '(?:(?:(?:$_h|-)(?!$_pasUnGroupe)|\\.(?!$_dateCollee))'
+    '(?=[A-Z]{0,2}[0-9])[A-Z0-9]{1,3}(?![A-Za-z0-9]))?))'
+    '(?![A-Za-z0-9])',
+    caseSensitive: false,
+  );
+
+  static const String _dateCollee =
+      r'[0-9]{1,2}[/.\-][0-9]{1,2}[/.\-][0-9]{2,4}';
+
   static const String _qualite =
-      '(?:client|salarié|salarie|utilisateur|employé|employe|agent|usager)'
-      '(?:\\(e\\)|e(?![A-Za-zÀ-ÿ]))?';
+      '(?:client|salarié|salarie|utilisateur|employé|employe|agent|usager|'
+      'collaborateur|collaboratrice|customer|employee|staff|worker|user|'
+      '$_qualiteDeSoin)'
+      '(?:\\(e\\)|\\(trice\\)|e(?![A-Za-zÀ-ÿ]))?';
+
+  /// Soin et médico-social (P2-1058) : personne soignée ou accompagnée, son
+  /// séjour, son dossier.
+  static const String _qualiteDeSoin = '(?:'
+      'dossier(?:$_h+|_|-)?(?:du$_h+)?patient|patient|r[ée]sident|'
+      'b[ée]n[ée]ficiaire|assur[ée]|adh[ée]rent|s[ée]jour|'
+      'personne(?:$_h+|_|-)?accompagn[ée]e)';
+
+  /// Vrai si le libellé porte un mot de [_qualiteDeSoin].
+  static final RegExp _libelleDeSoin =
+      RegExp(_qualiteDeSoin, caseSensitive: false);
+
+  /// Ce qui suit « ID du séjour » est souvent une date, une heure ou un rang :
+  /// la donnée garde alors son type (ou reste lisible). Écarté derrière les
+  /// seuls libellés de soin, pour ne rien démasquer derrière les autres.
+  static final RegExp _momentOuRang = RegExp(
+    r'^(?:\d{1,2}[/.-]\d{1,2}(?:-\d{1,2}[/.-]\d{1,2})?'
+    r'|\d{4}-\d{2}-\d{2}T\d{2}.*'
+    r'|\d{1,2}[hH](?:\d{2})?(?:-\d{1,2}[hH](?:\d{2})?)?'
+    r'|\d{1,3}(?:er|ère|e|ème|eme))$',
+    caseSensitive: false,
+  );
+
+  /// « de l’ », « du », « de la » entre « ID » et la qualité. « ID de
+  /// l’article » ou « de transaction » ne désignent personne : rien.
+  static const String _article =
+      '(?:(?:de$_h+(?:l[\'’]$_h*|la$_h+)|d[\'’]$_h*|du$_h+))?';
 
   /// Mots qui, derrière « login : », disent un état et non un identifiant.
   static const Set<String> _pasUnLogin = {
@@ -426,23 +590,74 @@ final class IdentifiantDetector implements EntityDetector {
         confidence: 0.7,
       ));
     }
-    for (final match in _compte.allMatches(text)) {
+    // Une valeur écartée peut être le libellé suivant (« ID patient : Matricule :
+    // 88213 ») : la lecture reprend à son début, pas à sa fin (décision 284).
+    var reprise = 0;
+    while (reprise < text.length) {
+      final lus = _compte.allMatches(text, reprise).iterator;
+      if (!lus.moveNext()) break;
+      final match = lus.current;
+      reprise = match.end - match.group(3)!.length;
       final separateur = match.group(2);
       final valeur = match.group(3)!.replaceFirst(RegExp(r'[./_@\\-]+$'), '');
       if (valeur.length < 3 || _formeDeDate.hasMatch(valeur)) continue;
+      final debut = match.end - match.group(3)!.length;
+      if (_momentOuRang.hasMatch(valeur) &&
+          _libelleDeSoin.hasMatch(text.substring(match.start, debut))) {
+        continue;
+      }
       if (!RegExp('[0-9]').hasMatch(valeur) &&
           (match.group(1) == null ||
               separateur == null ||
               _pasUnLogin.contains(valeur.toLowerCase()))) {
         continue;
       }
-      final debut = match.end - match.group(3)!.length;
+      reprise = match.end;
       trouves.add(DetectedEntity(
         type: EntityType.identifiant,
         start: debut,
         end: debut + valeur.length,
         value: valeur,
         // Sous les autres motifs : à étendue égale, ils l'emportent.
+        confidence: 0.6,
+      ));
+    }
+    for (final match in _compteBancaire.allMatches(text)) {
+      // « account du 12/03/2026 » : un mot de deux lettres n'est un code de
+      // pays devant un blanc qu'écrit en capitales.
+      var valeur = match.group(1)!.replaceFirst(_motOutil, '');
+      final debut = match.end - valeur.length;
+      // Au-delà de [_compteMax], les derniers groupes ne sont plus le compte.
+      while (_alnum.allMatches(valeur).length > _compteMax &&
+          valeur.lastIndexOf(_separateurDeCompte) > 0) {
+        valeur = valeur.substring(0, valeur.lastIndexOf(_separateurDeCompte));
+      }
+      final longueur = _alnum.allMatches(valeur).length;
+      if (longueur < 6 ||
+          longueur > _compteMax ||
+          _formeDeDate.hasMatch(valeur.replaceFirst(_codePays, '')) ||
+          RegExp('[0-9]').allMatches(valeur).length < 5 ||
+          _estUnMontant(text, debut, valeur)) {
+        continue;
+      }
+      trouves.add(DetectedEntity(
+        type: EntityType.identifiant,
+        start: debut,
+        end: debut + valeur.length,
+        value: valeur,
+        confidence: 0.6,
+      ));
+    }
+    for (final match in _ibanTronque.allMatches(text)) {
+      final valeur = match.group(1)!;
+      if (_alnum.allMatches(valeur).length == 27) continue;
+      trouves.add(DetectedEntity(
+        // Pas `iban` : ce détecteur est écarté par le filtre des nombres
+        // dictés, il ne produit aucun type validant.
+        type: EntityType.identifiant,
+        start: match.end - valeur.length,
+        end: match.end,
+        value: valeur,
         confidence: 0.6,
       ));
     }

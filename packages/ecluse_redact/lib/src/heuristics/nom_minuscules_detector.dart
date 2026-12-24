@@ -170,6 +170,14 @@ final class NomMinusculesDetector implements EntityDetector {
     };
   }
 
+  /// [mot], écrit en capitales, est-il un mot élidé de la phrase (P2-1047) ?
+  /// Même liste que [_motDeLaPhrase], sans « comme » qui n'est pas élidé.
+  static bool estMotElide(String mot) =>
+      mot == mot.toUpperCase() &&
+      mot.length > 2 &&
+      _motDeLaPhrase(mot.toLowerCase()) &&
+      mot != 'COMME';
+
   /// Mots outils et verbes très courants : jamais un patronyme ici.
   static const Set<String> _motsOutils = {
     'le',
