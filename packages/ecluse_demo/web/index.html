@@ -1874,7 +1874,7 @@
 
   function majTexteLong() {
     const long = document.getElementById('free-text').value.length > SEUIL_TEXTE_LONG;
-    const message = long ? 'Texte long, compter une minute ou plus.' : '';
+    const message = long ? 'Texte long : le traitement peut prendre plusieurs minutes.' : '';
     const ligne = document.getElementById('texte-long');
     // Ne réécrire que si l'état change : sinon l'annonce se répète à la frappe.
     if (ligne.textContent !== message) ligne.textContent = message;

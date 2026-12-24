@@ -3111,3 +3111,11 @@ restent révisables par le mainteneur.
     2. **P2-1057 reportée** : masquer un nom seul derrière un rôle demanderait un lexique de noms communs ; deux règles mesurées dépassent le budget. Limite écrite dans `LIMITES.md`.
     3. **P2-1063 (#1639)** : issue A retenue, à reprendre après correction d'une régression en dossier trouvée par l'agent lui-même.
     4. **Contrôle du pilote** (graine 289) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Grille de 5 508 textes (pièce × numéro × suite) : seuls des nombres placés derrière un numéro complet redeviennent lisibles. Indicateur inchangé : 17 sur 6 570 et 20 sur 467. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+290. **24 décembre, 15 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-1069 (#1643), P2-1068 (#1644), P2-1071 (#1645), et l'arrêt motivé de P2-1064 (#1642).
+    1. **P2-1069** : « Vu Margit G. Åkesson lundi. Åkesson rappelle. » : la seconde mention est masquée dans le même texte. Reste, voulu depuis P2-1029 : après un prénom français et un nom sans lettre étrangère, le nom repris seul reste en clair.
+    2. **P2-1071** : « Code PIN de Mme Quorvaux : 1234 », « CVV2 », « PIN code », « security code » masqués ; le signe « : » ou « = » est exigé derrière le nom.
+    3. **P2-1068** : au-delà de 40 000 caractères, la démo prévient. Le pilote a changé le message (« peut prendre plusieurs minutes ») : l'agent a mesuré de 1,6 s à plus de 4 minutes selon le texte.
+    4. **P2-1064 devient P2-1075** : l'agent a montré que le sur-masquage des capitales est dans les phrases qui contiennent une personne ; la fiche visait les autres.
+    5. **P2-1056 devient P2-1074** : une branche du même nom existait et la consigne de l'agent lui faisait sauter la tâche. Une reprise dont la PR est fermée reçoit désormais un identifiant neuf.
+    6. **Contrôle du pilote** (graine 290) contre `main` : 25 000 textes et 12 000 dossiers, @@CTL@@ Grille de 14 615 textes (seconde mention, code nommé × voisins, texte et dossier) : aucun caractère démasqué. @@IND@@ Garde de couverture : résultat dans la PR, lu avant la fusion.

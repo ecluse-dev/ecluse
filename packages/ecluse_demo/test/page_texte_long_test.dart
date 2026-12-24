@@ -10,7 +10,7 @@ import 'package:test/test.dart';
 /// saisie au clavier et le téléphone sont rejoués dans la PR avec Chromium.
 void main() {
   final html = File('web/index.html').readAsStringSync();
-  const message = 'Texte long, compter une minute ou plus.';
+  const message = 'Texte long : le traitement peut prendre plusieurs minutes.';
 
   /// Corps complet d'une fonction nommée du script de la page.
   String fonction(String nom) {
