@@ -66,9 +66,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   Solène » reste en clair ; « Solène Allard » est masqué, mais « Vu Allard hier. »
   ne l'est pas ensuite ; « Solène Dupré » reste en clair. Voir
   [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
-- **Prénom seul, ou prénom et patronyme en capitales** : un prénom absent de la liste écrite n'est pas masqué seul
-  (« Pensez à peser Josiane ») ni suivi d'un patronyme dans un texte tout en capitales ou avec ces deux mots en
-  capitales (« Vu SOIZIC LEFLOCH »). Voir [les trois formes de P2-988](#prénom-rare-en-capitales-adverbe-prénom-seul-p2-988-p2-994).
+- **Prénom seul en tête de phrase, ou prénom et patronyme en capitales** : un prénom absent de la liste écrite est
+  masqué seul au milieu d'une phrase (P2-1009), mais pas en tête de phrase ou de ligne (« Josiane est à peser »),
+  ni en minuscules, ni en capitales, ni derrière « le, la, les, des, du ». « Vu SOIZIC LEFLOCH » reste en clair.
+  En contrepartie, un nom de salle, de logiciel ou de commune qui est aussi un prénom est masqué à tort. Voir
+  [les trois formes de P2-988](#prénom-rare-en-capitales-adverbe-prénom-seul-p2-988-p2-994).
 - **Identifiants hors liste** : BIC, IBAN hors espace SEPA (les IBAN de 38 pays
   le sont depuis P2-62), secrets sans préfixe connu ni libellé, autres identifiants professionnels, numéro INS lui-même. Voir
   [§ 2](#2-identifiants-non-couverts).
@@ -1443,8 +1445,8 @@ l'appelant), un prénom du fichier de l'INSEE (au moins
 20 naissances depuis 1900) absent de la liste écrite à la main, suivi d'un
 patronyme en casse de titre ou en capitales, est masqué : « Souleymane
 Aubry », « Łukasz Kowalski ». Limites : casse ordinaire seulement (en
-minuscules, ces noms partent encore en clair) ; jamais un prénom seul ni
-l'ordre « Nom Prénom » ; sur-masquage possible d'un mot courant qui est aussi
+minuscules, ces noms partent encore en clair) ; pas d'ordre « Nom Prénom »
+(sauf nom en capitales, P2-878) ; un prénom seul n'est masqué que hors début de phrase (P2-1009) ; sur-masquage possible d'un mot courant qui est aussi
 un vrai prénom, suivi d'un mot capitalisé. « France Travail » et « Ange
 Gardien » sont exclus comme paires (P2-150) : « France Dupuis » reste
 masquée. Une autre paire de ce genre serait masquée à tort. L'application qui ne veut pas
@@ -3726,7 +3728,8 @@ Avec une civilité et une majuscule (« Vu Mme Quenelle ce matin. ») : 0 / 10.
 
 Exemples exécutés le 23 décembre 2026 sur `main` (`afc1cc0e`), `Ecluse.redact` sans option, une phrase par ligne : ce
 sont des exemples, pas des taux. Aucune tâche de correction n'est ouverte pour les deux premières formes ; la règle
-« prénom seul » est mesurée par P2-993 (#1534).
+« prénom seul » a été mesurée par P2-993 (#1534) puis
+livrée par P2-1009.
 
 | Forme | Entrée | Sortie |
 |---|---|---|
@@ -3738,13 +3741,20 @@ sont des exemples, pas des taux. Aucune tâche de correction n'est ouverte pour 
 | même chose | « Moreau a à nouveau refusé ses gouttes. » | `Moreau a à nouveau refusé ses gouttes.` (**en clair**) |
 | même chose | « Moreau a peut-être refusé ses gouttes. » | `Moreau a peut-être refusé ses gouttes.` (**en clair**) |
 | témoin | « Moreau a encore refusé ses gouttes. » | `[NOM_1] a encore refusé ses gouttes.` |
-| prénom seul absent de la liste écrite | « Pensez à peser Josiane avant le repas. » | `Pensez à peser Josiane avant le repas.` (**en clair**) |
-| même chose | « Pensez à peser Yaroslav avant le repas. » | `Pensez à peser Yaroslav avant le repas.` (**en clair**) |
-| témoin : prénom de la liste écrite | « Pensez à peser Ginette avant le petit-déjeuner. » | `Pensez à peser [NOM_1] avant le petit-déjeuner.` |
+| prénom seul en tête de phrase | « Josiane est à peser avant le repas. » | `Josiane est à peser avant le repas.` (**en clair**) |
+| prénom seul en minuscules | « Pensez à peser josiane avant le repas. » | `Pensez à peser josiane avant le repas.` (**en clair**) |
+| prénom seul en capitales | « Pensez à peser JOSIANE avant le repas. » | `Pensez à peser JOSIANE avant le repas.` (**en clair**) |
+| prénom seul au milieu d'une phrase (P2-1009) | « Pensez à peser Josiane avant le repas. » | `Pensez à peser [NOM_1] avant le repas.` |
+| coût : une salle au nom de prénom | « La visio se tient dans la salle Émeraude. » | `La visio se tient dans la salle [NOM_1].` |
 
-« Josiane » et « Yaroslav » seuls restent en clair même avec l'option `prenomsInsee`, active par défaut : elle ne vise
-qu'un prénom suivi d'un patronyme. Sur le corpus écrit à l'aveugle de `agent/specs/P2-988.md`, 15 prénoms seuls sur
-90 restaient en clair.
+Depuis P2-1009 (décision 270), l'option `prenomsInsee`, active par défaut, masque un prénom de la table écrit seul
+avec sa majuscule au milieu d'une phrase, hors mois, jours, fêtes et mots courants ; un tel prénom n'établit aucun
+patronyme dans le dossier. Les trois premières lignes « en clair » ci-dessus ont été exécutées le 23 décembre 2026.
+
+Mesures (`Ecluse.redact`, texte seul, `bench/run_spans_reglages.dart`, contre `04c56e7f`) : sur les 383 noms de
+`generate_corpus_noms_isoles.py`, 113 → 71 en clair ; sur 800 phrases sans personne écrites à l'aveugle après la
+règle précédente, 64 → 93 phrases masquées (29 de plus, 3,6 %), dont les salles 13 → 28 sur 100 et les logiciels
+15 → 22 sur 100.
 
 #### Données coupées par une fin de ligne (`agent/specs/P2-882.md`)
 
