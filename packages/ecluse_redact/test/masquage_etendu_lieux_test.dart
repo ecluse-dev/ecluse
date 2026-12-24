@@ -71,13 +71,19 @@ void main() {
       ('Passeport du Mali présenté.', 'Mali'),
       ('NÉ AU MAROC EN 1950.', 'MAROC'),
       ('NÉ EN ALGERIE EN 1950.', 'ALGERIE'),
-      ('Il part en Israël bientôt.', 'Israël'),
     ]) {
       test('$texte → $valeur', () async {
         final r = await _masque(texte, _pays);
         expect(_lieux(r), contains(valeur), reason: r.maskedText);
       });
     }
+  });
+
+  // « Israël » est aussi un prénom : depuis P2-1009, il est masqué comme un nom,
+  // option éteinte ou allumée. Le type change, rien ne reste lisible.
+  test('un pays qui est aussi un prénom reste masqué', () async {
+    final r = await _masque('Il part en Israël bientôt.', _pays);
+    expect(r.maskedText, isNot(contains('Israël')));
   });
 
   test('« île Maurice » est lue comme un pays, « Maurice » seul non', () {
