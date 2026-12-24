@@ -149,4 +149,43 @@ void main() {
     expect(await detect(texte), isEmpty);
     expect(montre.elapsedMilliseconds, lessThan(5000));
   });
+
+  // P2-1032 : derrière un libellé de clé, seul le type change, jamais
+  // l'étendue.
+  const personnelles = {
+    'ilda.z1957@exemple.fr': EntityType.email,
+    'Marie.Durand1987@exemple.fr': EntityType.email,
+    'FR0730004008170001234567890': EntityType.iban,
+    'FR07-3000-4008170001234567890': EntityType.iban,
+    '1.85.05.2A.123.456.33': EntityType.nir,
+    '1-85-05-2A-123-456-33': EntityType.nir,
+  };
+
+  test('donnée personnelle entière : son type, sur la même étendue', () async {
+    for (final libelle in ['token : ', 'jeton=', 'Le secret ', 'clé API : ']) {
+      for (final v in personnelles.entries) {
+        final found = await detect('$libelle${v.key}');
+        expect(found.map((e) => (e.type, e.start, e.value)),
+            [(v.value, libelle.length, v.key)],
+            reason: '$libelle${v.key}');
+      }
+    }
+  });
+
+  test('donnée en partie, mots ou nom : reste un secret entier', () async {
+    for (final v in [
+      'Soleil-Jardin-2026-Maison',
+      'Zorvanec-Ilda-1957',
+      'REF-2026-000123-ABC',
+      '06.12.34.56.78/a',
+      '10123456781-Durand',
+      'DURAND-Marie-1955-03-12',
+      'Ab!cd1234@exemple.fr',
+      'ilda.z1957@exemple.fr:Kv8pQ2',
+      'AB12cd34EF56gh78,Mme,Sophie,Vautrin',
+    ]) {
+      final found = await detect('token : $v');
+      expect(found.map((e) => (e.type, e.value)), [(EntityType.secret, v)]);
+    }
+  });
 }

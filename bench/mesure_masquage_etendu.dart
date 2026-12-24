@@ -1,4 +1,4 @@
-/// Mesure du masquage étendu (P2-1023) sur un corpus JSONL, par le chemin
+/// Mesure du masquage étendu (P2-1023, P2-1024) sur un corpus JSONL, par le chemin
 /// `Ecluse.redact` (chaîne complète, sans dossier).
 ///
 /// ```bash
@@ -6,7 +6,11 @@
 /// dart run bench/mesure_masquage_etendu.dart /tmp/t.jsonl [--cas]
 /// ```
 ///
-/// Pour chaque ligne, masque sans puis avec les deux familles. Publie :
+/// Communes et pays (P2-1024) :
+/// `python3 bench/generate_corpus_temoins_communes_pays.py`.
+///
+/// Pour chaque ligne, masque sans puis avec les familles du corpus (ou celles
+/// de `--familles=dates,heures,communes,pays`). Publie :
 /// entités perdues et restaurations fausses (attendu : 0) ; volume ajouté par
 /// famille ; et, si le corpus est annoté (`famille`, `valeurs`), le rappel
 /// (valeur entièrement couverte) et les faux positifs (phrase témoin où
@@ -20,10 +24,17 @@ import 'dart:io';
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_redact/ecluse_redact.dart';
 
+const _types = [EntityType.date, EntityType.heure, EntityType.lieu];
+
 Future<void> main(List<String> args) async {
   final cas = args.contains('--cas');
+  final choix = args
+      .where((a) => a.startsWith('--familles='))
+      .expand((a) => a.substring('--familles='.length).split(','))
+      .map(FamilleEtendue.values.byName)
+      .toSet();
   var lignes = 0, perdues = 0, fausses = 0;
-  final ajouts = {EntityType.date: 0, EntityType.heure: 0};
+  final ajouts = <EntityType, int>{};
   final total = <String, int>{}, bons = <String, int>{};
   final liaisons = <String, int>{};
   final ecarts = <String>[];
@@ -32,19 +43,28 @@ Future<void> main(List<String> args) async {
     final doc = jsonDecode(ligne) as Map<String, dynamic>;
     final texte = doc['text'] as String;
     lignes++;
+    final famille = doc['famille'] as String?;
+    final genre = famille?.split('_').last;
+    final etendu = choix.isNotEmpty
+        ? choix
+        : genre == 'commune' || genre == 'pays'
+        ? const {FamilleEtendue.communes, FamilleEtendue.pays}
+        : const {FamilleEtendue.dates, FamilleEtendue.heures};
     final sans = await Ecluse.redact(texte);
-    final avec = await Ecluse.redact(
-      texte,
-      etendu: const {FamilleEtendue.dates, FamilleEtendue.heures},
-    );
+    final avec = await Ecluse.redact(texte, etendu: etendu);
     perdues += sans.entities.where((e) => !avec.entities.contains(e)).length;
     if (Ecluse.restore(avec.maskedText, avec.mapping) != texte) fausses++;
     for (final e in avec.entities) {
-      if (ajouts.containsKey(e.type)) ajouts[e.type] = ajouts[e.type]! + 1;
+      if (_types.contains(e.type) && !sans.entities.contains(e)) {
+        ajouts[e.type] = (ajouts[e.type] ?? 0) + 1;
+      }
     }
-    final famille = doc['famille'] as String?;
     if (famille == null) continue;
-    final type = famille.endsWith('date') ? EntityType.date : EntityType.heure;
+    final type = genre == 'date'
+        ? EntityType.date
+        : genre == 'heure'
+        ? EntityType.heure
+        : EntityType.lieu;
     if (famille.startsWith('temoin')) {
       total[famille] = (total[famille] ?? 0) + 1;
       final pris = avec.entities.where((e) => e.type == type).toList();
@@ -77,6 +97,11 @@ Future<void> main(List<String> args) async {
         liaisons[famille] = (liaisons[famille] ?? 0) + 1;
       }
       total[famille] = (total[famille] ?? 0) + 1;
+      if (genre == 'commune' || genre == 'pays') {
+        final f = '$famille/${doc['forme']}';
+        total[f] = (total[f] ?? 0) + 1;
+        if (couverte) bons[f] = (bons[f] ?? 0) + 1;
+      }
       if (couverte) {
         bons[famille] = (bons[famille] ?? 0) + 1;
       } else {
@@ -89,8 +114,7 @@ Future<void> main(List<String> args) async {
     'restaurations fausses : $fausses',
   );
   stdout.writeln(
-    'entités ajoutées : date ${ajouts[EntityType.date]}, '
-    'heure ${ajouts[EntityType.heure]}',
+    'entités ajoutées : ${[for (final t in _types) '${t.name} ${ajouts[t] ?? 0}'].join(', ')}',
   );
   for (final f in total.keys) {
     final n = total[f]!, ok = bons[f] ?? 0;
