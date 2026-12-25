@@ -1350,8 +1350,15 @@ abstract final class Ecluse {
     final reference =
         detectors == null ? dateDeReference ?? _dateDuDossier(etat) : null;
     final dates = reference == null ? base : _detecteursDates(base, reference);
-    final engine = EcluseEngine(
-        supplementaires.isEmpty ? dates : [...dates, ...supplementaires]);
+    // P2-1129 : la façade relit le même texte sous plusieurs réglages ; ce
+    // qu'un détecteur d'Écluse a déjà lu dans cet appel est repris. Jamais avec
+    // les détecteurs de l'application, ni pour les noms (leur propre mémoire).
+    final engine = EcluseEngine(detectors != null
+        ? [...dates, ...supplementaires]
+        : [
+            for (final d in [...dates, ...supplementaires])
+              d.name == 'nom' ? d : _Memorise(d),
+          ]);
     final entites = (await engine.run(vue)).entities;
     // Les positions et la valeur sont ramenées au texte d'origine : le texte
     // n'est jamais réécrit, la table garde la valeur exacte (invariant 3).
@@ -2518,6 +2525,28 @@ final class _SansMarqueurs implements Detector {
         for (final e in await _base.detect(text))
           if (!_marqueurs.contains(e.value.toLowerCase())) e,
       ];
+}
+
+/// P2-1129 : [_base], dont les lectures sont gardées le temps d'un appel.
+final class _Memorise implements Detector {
+  const _Memorise(this._base);
+
+  final Detector _base;
+
+  @override
+  DetectorTier get tier => _base.tier;
+
+  @override
+  String get name => _base.name;
+
+  @override
+  Future<List<DetectedEntity>> detect(NormalizedText text) =>
+      memoireDuMoteur(_base, text.raw, () => _base.detect(text),
+          empreinte: (lues) => [
+                for (final e in lues)
+                  '${e.type.name}:${e.start}:${e.end}:${e.confidence}:'
+                      '${e.value}:${e.tier}:${e.provenance}',
+              ].join('|'));
 }
 
 /// [base] avec le détecteur de dates de naissance remplacé par sa version à
