@@ -1500,6 +1500,19 @@ List<CelluleNom> _cellulesDeColonnes(
           '${premiere.length} colonnes au lieu de $nbColonnes',
         );
       }
+      // P2-1158 : hors HTML, ce rang faisait ignorer tout le tableau sans rien
+      // dire, noms en clair. Refus quand l'en-tête et le rang ont une forme de
+      // tableau ; une phrase reste un texte ordinaire.
+      if (filtrerNoms &&
+          !html &&
+          _premierRangAmbigu(text, lignes[i], lignes[i + 1], sep, premiere)) {
+        throw TableauAmbiguException(
+          i + 2,
+          premiere == null
+              ? 'guillemet non fermé'
+              : '${premiere.length} colonnes au lieu de $nbColonnes',
+        );
+      }
       i++;
       continue;
     }
@@ -1531,8 +1544,19 @@ List<CelluleNom> _cellulesDeColonnes(
         throw TableauAmbiguException(j + 1, 'guillemet non fermé');
       }
       if (cells.length != nbColonnes) {
-        // Une ligne sans séparateur est du texte qui suit le tableau.
-        if (cells.length == 1) break;
+        // Une ligne sans séparateur est du texte qui suit le tableau, sauf un
+        // nom seul suivi d'un rang juste : c'est un rang tronqué, et s'arrêter
+        // là laisserait en clair les rangs suivants (P2-1158).
+        if (cells.length == 1 &&
+            !(filtrerNoms &&
+                !html &&
+                j + 1 < lignes.length &&
+                _peutEtreUnRangTronque(text.substring(l.start, l.end)) &&
+                _cellules(text, lignes[j + 1].start, lignes[j + 1].end, sep)
+                        ?.length ==
+                    nbColonnes)) {
+          break;
+        }
         throw TableauAmbiguException(
           j + 1,
           '${cells.length} colonnes au lieu de $nbColonnes',
@@ -1572,6 +1596,59 @@ List<CelluleNom> _cellulesDeColonnes(
   }
   return sortie;
 }
+
+/// Vrai si [rang], premier sous [entete] et d'une autre largeur ([cellules],
+/// `null` pour un guillemet resté ouvert), appartient à un tableau de noms
+/// (P2-1158). Refuser une phrase bloquerait l'envoi à tort : l'en-tête et le
+/// rang doivent être faits de cellules courtes, et, à virgules, s'écrire de la
+/// même façon (« Merci, à bientôt » sous « Nom,Poste » est une phrase).
+bool _premierRangAmbigu(
+  String text,
+  CelluleNom entete,
+  CelluleNom rang,
+  String sep,
+  List<CelluleNom>? cellules,
+) {
+  final haut = text.substring(entete.start, entete.end);
+  final bas = text.substring(rang.start, rang.end);
+  if (_phraseAVirgules(haut, sep) || !_cellulesCourtes(haut, sep)) {
+    return false;
+  }
+  final espacee = sep == ',' &&
+      _virguleEspacee.hasMatch(bas) != _virguleEspacee.hasMatch(haut);
+  if (cellules != null && cellules.length == 1) {
+    return !(sep == ',' && _virguleEspacee.hasMatch(haut)) &&
+        _peutEtreUnRangTronque(bas);
+  }
+  if (espacee || !_cellulesCourtes(bas, sep)) return false;
+  // « Nom, Prénom » en titre, puis la vraie ligne d'en-tête.
+  return !bas
+      .split(RegExp('[$sep]'))
+      .any((c) => _estLibelleDePersonne(_normalise(c)));
+}
+
+final _virguleEspacee = RegExp(r',\s');
+
+bool _cellulesCourtes(String ligne, String sep) => ligne
+    .split(RegExp('[$sep]'))
+    .every((c) => c.trim().split(_entreMots).length <= 4);
+
+/// Une ligne sans séparateur qui peut être un nom resté seul : un mot, ou trois
+/// au plus dont le premier a sa capitale, sans chiffre ni ponctuation, et qui
+/// n'est ni un libellé connu ni une réponse vide.
+bool _peutEtreUnRangTronque(String ligne) {
+  final v = ligne.trim();
+  if (v.length > 40 || !_nomResteSeul.hasMatch(v)) return false;
+  final n = _normalise(v);
+  return !_sansValeur.contains(n) &&
+      !_reponsesDAttente.contains(n) &&
+      !_libellesSansPatronyme.contains(n) &&
+      !_estUnEntete(v);
+}
+
+final _nomResteSeul = RegExp(
+    r"^(?:[\p{L}\p{M}'’\-]+|\p{Lu}[\p{L}\p{M}'’\-]*(?:[ \u00A0\u202F]+[\p{L}\p{M}'’\-]+){1,2})$",
+    unicode: true);
 
 /// Cellules d'une ligne d'en-tête, et vrai si un guillemet seul y a été lu
 /// comme un caractère ordinaire (P2-984, même lecture que les cellules de
