@@ -1774,6 +1774,23 @@ phase 2.
 même `Dossier` est désormais masqué ; le patronyme seul en première mention
 reste non couvert. Mesures et coût : voir § 5.4.
 
+**Mot courant en minuscules derrière une civilité (P2-1151).** « Mme refuse la
+toilette » ou « Le docteur absent ce matin » ne sont plus masqués : un verbe
+conjugué, un état, un métier ou un repas d'une liste fermée, **qui n'est ni un
+patronyme INSEE ni un prénom**, écrit en minuscules derrière « Mme », « M. »,
+« Monsieur », « Madame », « Mlle », « Docteur » ou « Le docteur », et suivi
+comme un verbe ou un état. La règle s'applique à la fin : le mot reste masqué
+partout s'il est masqué ailleurs dans le texte ou dans le dossier, ou écrit
+comme un nom (capitale hors tête de phrase), y compris dans une pièce
+précédente. **Reste masqué à tort** : les mots de la liste qui sont aussi des
+noms de famille (« mange », « dort », « juge », « pain »…) ; « Dr absent »,
+« MME refuse » ; un état ou un métier suivi de « de », « du », « la »…
+(« M. absent de la chambre ») ; une pièce tout en minuscules ou en capitales.
+**Reste en clair** : un nom absent du fichier INSEE et identique à un mot de la
+liste, écrit partout en minuscules derrière une civilité capitalisée (« Vu
+M. absent ce matin », « Vu M absent de Dole » reste masqué). « Nom : ABSENT »
+n'est pas masqué, avant comme après cette règle.
+
 > **Remplacé par P2-343 (décision du 30 novembre 2026, point 24, précision de
 > 12 h 33).** Les paragraphes ci-dessous décrivent l'état d'avant : c'est
 > aujourd'hui l'inverse. La **civilité de genre est masquée avec le nom** ; le

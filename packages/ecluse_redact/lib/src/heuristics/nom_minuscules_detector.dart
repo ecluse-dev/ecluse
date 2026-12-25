@@ -122,6 +122,204 @@ final class NomMinusculesDetector implements EntityDetector {
     'm', 'mme', 'mlle', 'monsieur', 'madame', 'mademoiselle', //
   };
 
+  // P2-1151 : « Mme refuse la toilette », « Le docteur absent ce matin ».
+
+  static const String _espace = r'[ \t\u00A0\u202F]';
+
+  /// Civilité écrite avec sa capitale, au bout du texte qui précède le mot, ou
+  /// en tête de l'entité. « M » sans point, « MME », « LE DOCTEUR », « dr » et
+  /// les minuscules n'y sont pas : le mot y reste masqué.
+  static final RegExp _civiliteCapitalisee = RegExp(
+      r'(?<![\p{L}\p{M}])(?:(?:Mme|Mlle|Monsieur|Madame|Mademoiselle|Docteur|'
+      r'Professeur)\.?|M\.|(?:Le|La)'
+      '$_espace'
+      r'+(?:docteur|professeur))'
+      '$_espace+\$',
+      unicode: true);
+
+  static final RegExp _motEnMinuscules = RegExp(r'\p{Ll}+$', unicode: true);
+
+  /// Verbes des notes absents de [verbesConjuguesCourants].
+  static const Set<String> _verbesDesNotes = {'chute', 'déambule', 'somnole'};
+
+  /// Ce qui suit un verbe ou un état et pas, sauf exception, un nom. Ni « est »,
+  /// « a » ou « va » (le mot est alors un sujet), ni « et » ou « ou ».
+  static const Set<String> _suitesDeMotCourant = {
+    'le', 'la', 'les', 'un', 'une', 'des', 'du', 'de', 'au', 'aux', 'à', //
+    'ce', 'cet', 'cette', 'ces', 'sa', 'son', 'ses', 'leur', 'leurs',
+    'en', 'dans', 'sur', 'sous', 'chez', 'vers', 'avec', 'sans', 'pour',
+    'depuis', 'pendant', 'avant', 'après',
+    'pas', 'plus', 'très', 'trop', 'bien', 'mal', 'peu', 'beaucoup', 'encore',
+    'toujours', 'jamais', 'rien', 'aussi', 'seul', 'seule',
+    'tout', 'toute', 'tous', 'toutes', 'hier', 'demain', "aujourd'hui",
+    'aujourd’hui',
+  };
+
+  /// Derrière un état ou un métier, ces mots ouvrent un nom de lieu ou de
+  /// famille (« M. absent du verger ») : le mot reste masqué.
+  static const Set<String> _suitesDeNom = {
+    'de', 'du', 'des', 'le', 'la', 'les', //
+  };
+
+  static final RegExp _finDeProposition =
+      RegExp('$_espace' r'*(?:[.;:!?…)»\r\n]|$)');
+
+  /// Virgule puis mot : « Mme triste, julie » peut être « NOM, prénom ».
+  static final RegExp _virgule =
+      RegExp('$_espace*,$_espace' r'*([\p{L}\p{M}]*)', unicode: true);
+
+  static final RegExp _motSuivant = RegExp(
+      '$_espace'
+      r"+(?:([ld])['’]|([\p{L}\p{M}]+(?:['’]hui)?))"
+      '(?:$_espace*'
+      r'([\p{L}\p{M}]+))?',
+      unicode: true);
+
+  static bool _suiteDeVerbeOuDEtat(String texte, int fin, String mot) {
+    if (_finDeProposition.matchAsPrefix(texte, fin) != null) return true;
+    final virgule = _virgule.matchAsPrefix(texte, fin);
+    if (virgule != null) return !_prenom(virgule.group(1)!.toLowerCase());
+    final m = _motSuivant.matchAsPrefix(texte, fin);
+    if (m == null) return false;
+    final elision = m.group(1);
+    final suite = elision == null ? m.group(2)! : '${elision}e';
+    if (!_suitesDeMotCourant.contains(suite)) return false;
+    // « Mme tousse de Dole » : une capitale derrière la suite, c'est un lieu ou
+    // un nom, le mot qui précède peut en être un aussi.
+    final apres = m.group(3);
+    if (apres != null && apres[0] != apres[0].toLowerCase()) return false;
+    final verbe =
+        verbesConjuguesCourants.contains(mot) || _verbesDesNotes.contains(mot);
+    return verbe || apres == null || !_suitesDeNom.contains(suite);
+  }
+
+  /// Minuscules sans accents ni diacritiques : « AGITE » et « agité » sont le
+  /// même mot quand il s'agit de ne pas rendre un nom.
+  static String _plieCourant(String texte) {
+    var plie =
+        texte.toLowerCase().replaceAll(RegExp(r'\p{M}', unicode: true), '');
+    for (final (accents, lettre) in _accentsPlies) {
+      plie = plie.replaceAll(accents, lettre);
+    }
+    return plie;
+  }
+
+  static final List<(RegExp, String)> _accentsPlies = [
+    (RegExp('[éèêë]'), 'e'), (RegExp('[àâä]'), 'a'), (RegExp('[îï]'), 'i'), //
+    (RegExp('[ôö]'), 'o'), (RegExp('[ùûü]'), 'u'), (RegExp('ç'), 'c'),
+  ];
+
+  /// Fin de phrase devant une position. Le point d'une civilité (« M. Absent »)
+  /// n'en est pas une.
+  static final RegExp _teteDePhrase = RegExp(
+      r'(?:^|[\r\n]|(?<!(?<![\p{L}])(?:M|Mr|Dr|Pr|Mme|Mlle|St))\.|[!?…])'
+      '$_espace'
+      r'*(?:[-–—•*«"(]'
+      '$_espace'
+      r'*)?$',
+      unicode: true);
+
+  /// [mot] est-il écrit dans [texte] avec une capitale, hors tête de phrase
+  /// (« Les Triste », « Paul Le Confus », « Nom : ABSENT ») ?
+  static bool _ecritAvecCapitale(String texte, String mot) {
+    for (final m in RegExp('(?<![\\p{L}])$mot(?![\\p{L}])',
+            caseSensitive: false, unicode: true)
+        .allMatches(texte)) {
+      final initiale = texte[m.start];
+      if (initiale != initiale.toLowerCase() &&
+          !_enTeteDePhrase(texte, m.start)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Les mots de la règle que [texte] écrit comme des noms (capitale hors tête
+  /// de phrase, ou tout en capitales), pliés : « Nom : ABSENT » n'est pas masqué,
+  /// mais « Vu M. absent » doit le rester dans la pièce suivante d'un dossier.
+  static Set<String> motsEcritsCommeNoms(String texte) {
+    final mots = <String>{};
+    for (final m in _motAvecCapitale.allMatches(texte)) {
+      final ecrit = m.group(0)!;
+      final mot = ecrit.toLowerCase();
+      if (mots.contains(_plieCourant(mot)) ||
+          !NameDetector.estMotCourantApresCivilite(mot) ||
+          NameDetector.estAussiPatronyme(mot)) {
+        continue;
+      }
+      if ((ecrit.length > 1 && ecrit == ecrit.toUpperCase()) ||
+          !_enTeteDePhrase(texte, m.start)) {
+        mots.add(_plieCourant(mot));
+      }
+    }
+    return mots;
+  }
+
+  static final RegExp _motAvecCapitale =
+      RegExp(r'(?<![\p{L}\p{M}])\p{Lu}[\p{L}\p{M}]*', unicode: true);
+
+  static bool _enTeteDePhrase(String texte, int position) {
+    final debut = position > 12 ? position - 12 : 0;
+    final tete = _teteDePhrase.firstMatch(texte.substring(debut, position));
+    // Au bord de la fenêtre, « ^ » ne dit pas le début du texte.
+    return tete != null && !(debut > 0 && tete.start == 0 && tete.end == 0);
+  }
+
+  /// [entites] sans les mots courants pris pour des noms derrière une civilité.
+  ///
+  /// La règle retire du masquage, sur le résultat final. Un mot n'est rendu que
+  /// s'il est de la liste, n'est ni un patronyme INSEE ni un prénom, est écrit
+  /// en minuscules derrière une civilité capitalisée, suivi comme un verbe ou un
+  /// état, et **n'est masqué nulle part ailleurs** : ni dans ce texte (une autre
+  /// entité, ou une de ses mentions qui ne remplit pas ces conditions), ni dans
+  /// ce que le dossier a déjà masqué ([masquesDuDossier]).
+  static List<DetectedEntity> sansMotsCourants(String texte,
+      List<DetectedEntity> entites, Iterable<String> masquesDuDossier) {
+    final rendables = <DetectedEntity, String>{};
+    for (final e in entites) {
+      if (e.type != EntityType.nom) continue;
+      final valeur = texte.substring(e.start, e.end);
+      final mot = _motEnMinuscules.firstMatch(valeur)?.group(0);
+      if (mot == null ||
+          !NameDetector.estMotCourantApresCivilite(mot) ||
+          NameDetector.estAussiPatronyme(mot) ||
+          _prenom(mot)) {
+        continue;
+      }
+      final motDebut = e.end - mot.length;
+      final avant =
+          texte.substring(motDebut > 40 ? motDebut - 40 : 0, motDebut);
+      final civilite = _civiliteCapitalisee.firstMatch(avant);
+      // L'entité ne porte rien d'autre que la civilité et le mot.
+      if (civilite == null ||
+          e.start < motDebut - (avant.length - civilite.start) ||
+          !_suiteDeVerbeOuDEtat(texte, e.end, mot)) {
+        continue;
+      }
+      rendables[e] = _plieCourant(mot);
+    }
+    if (rendables.isEmpty) return entites;
+    final ailleurs = _plieCourant([
+      for (final e in entites)
+        if (!rendables.containsKey(e)) e.value,
+      ...masquesDuDossier,
+    ].join('\n'));
+    final gardes = <String>{
+      for (final mot in rendables.values.toSet())
+        if (RegExp('(?<![\\p{L}])$mot(?![\\p{L}])', unicode: true)
+            .hasMatch(ailleurs))
+          mot
+    };
+    for (final e in rendables.keys) {
+      final mot = _motEnMinuscules.firstMatch(e.value)!.group(0)!;
+      if (_ecritAvecCapitale(texte, mot)) gardes.add(rendables[e]!);
+    }
+    return [
+      for (final e in entites)
+        if (!rendables.containsKey(e) || gardes.contains(rendables[e])) e,
+    ];
+  }
+
   /// Civilités abrégées qu'un point peut suivre (« m. », « dr. »).
   static const Set<String> _abregees = {
     'm', 'mme', 'mlle', 'dr', 'pr', 'mgr', 'prof', //

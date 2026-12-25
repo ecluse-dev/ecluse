@@ -2400,6 +2400,55 @@ final class NameDetector implements EntityDetector {
     'doit', 'fait', 'va', 'vient', 'demain', 'matin', 'soir', //
   };
 
+  /// P2-1151 : états, métiers, repas et infinitifs qu'une civilité précède dans
+  /// les notes de soin (« M. absent », « Le docteur cardiologue ») et qui ne
+  /// sont pas des noms. Liste fermée, écrite depuis la mesure P2-1103 ; les
+  /// verbes conjugués viennent de [verbesConjuguesCourants]. Ceux qui sont
+  /// aussi des patronymes restent masqués ([estAussiPatronyme], P2-1151).
+  static const Set<String> _motsCourantsApresCivilite = {
+    // États.
+    'absent', 'absente', 'agité', 'agitée', 'algique', 'anxieux', 'anxieuse', //
+    'bien', 'calme', 'confus', 'confuse', 'douloureux', 'douloureuse',
+    'épuisé', 'épuisée', 'fatigué', 'fatiguée', 'fébrile', 'opposant',
+    'opposante', 'somnolent', 'somnolente', 'souriant', 'souriante', 'stable',
+    'triste',
+    // Métiers.
+    'animateur', 'animatrice', 'brancardier', 'brancardière', 'cardiologue',
+    'comptable', 'cuisinier', 'cuisinière', 'directeur', 'directrice',
+    'éducateur', 'éducatrice', 'infirmier', 'infirmière', 'juge',
+    'kinésithérapeute', 'médecin', 'pharmacien', 'pharmacienne',
+    'psychologue', 'secrétaire', 'veilleur', 'veilleuse',
+    // Repas.
+    'café', 'collation', 'compote', 'déjeuner', 'dessert', 'dîner', 'eau',
+    'goûter', 'pain', 'potage', 'purée', 'repas', 'soupe', 'tisane', 'yaourt',
+    // Infinitifs.
+    'appeler', 'attendre', 'boire', 'classer', 'coucher', 'dormir', 'envoyer',
+    'lever', 'manger', 'marcher', 'noter', 'prévenir', 'signer', 'sortir',
+    'surveiller',
+    // Verbes conjugués des notes, absents de la liste des verbes.
+    'chute', 'déambule', 'somnole',
+  };
+
+  /// Ceux de [_motsCourantsApresCivilite] qui sont aussi un patronyme INSEE et
+  /// que [motsHomonymesDePatronymes], tiré d'autres listes, ne porte pas (un
+  /// test compare au fichier).
+  static const Set<String> motsCourantsPatronymes = {
+    'bien', 'boire', 'café', 'cuisinier', 'dessert', 'dîner', 'lever', //
+    'manger', 'marcher', 'pain', 'potage', 'signer', 'soupe', 'souriant',
+    'stable', 'tisane', 'veilleur',
+  };
+
+  /// [mot] courant de [estMotCourantApresCivilite] est-il aussi porté comme
+  /// nom de famille ?
+  static bool estAussiPatronyme(String mot) =>
+      motsCourantsPatronymes.contains(mot) || _estHomonymeDePatronyme(mot);
+
+  /// [mot] (en minuscules, avec accents) est-il un mot courant qui, écrit sans
+  /// capitale derrière une civilité, n'est pas un nom (P2-1151) ?
+  static bool estMotCourantApresCivilite(String mot) =>
+      _motsCourantsApresCivilite.contains(mot) ||
+      verbesConjuguesCourants.contains(mot);
+
   /// « dossier de », « à la demande de », « entretien avec » puis un mot en
   /// minuscules, pour [homonymesEcartes] (P2-315) : « le dossier de avril ».
   /// [_contexteAvant] exige une majuscule (« dossier de presse » n'est pas un

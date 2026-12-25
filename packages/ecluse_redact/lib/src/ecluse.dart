@@ -522,13 +522,41 @@ abstract final class Ecluse {
     ];
   }
 
+  /// P2-1151 : la lecture, puis les mots courants rendus derrière une civilité
+  /// (« Mme refuse la toilette »), jamais un mot que le texte ou le dossier
+  /// masque ailleurs. Avec les détecteurs de l'application, rien n'est retiré.
+  static Future<List<DetectedEntity>> _detecter(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
+    final lues = await _detecterSansRetrait(text, etat, detectors,
+        supplementaires, formesVerbales, dateDeReference, budget);
+    if (detectors != null) return lues;
+    return NomMinusculesDetector.sansMotsCourants(text, lues, [
+      ...etat.patronymes,
+      ...etat.fournis._noms,
+      ...?_motsEcritsCommeNoms[etat],
+      for (final e in etat.mapping.entries)
+        if (e.key.startsWith('[NOM')) e.value,
+    ]);
+  }
+
+  /// P2-1151 : par dossier, les mots de la liste courante qu'une pièce a écrits
+  /// comme des noms. Aucune autre valeur d'un texte n'y entre.
+  static final Expando<Set<String>> _motsEcritsCommeNoms = Expando();
+
   /// P2-1105 (décision 298) : un mot grammatical appris comme nom (« Sans »,
   /// « Deux », « Pas » : patronymes attestés) n'est repris qu'avec sa capitale.
   /// Les entités de la lecture ordinaire restent INTACTES, sauf celles que
   /// [ReprisesRefusees] écarte ; une seconde lecture, sans reprise de ces mots,
   /// rend alors ce qui n'en dépendait pas (une première mention, un voisin).
   /// Sans entité écartée, une seule lecture.
-  static Future<List<DetectedEntity>> _detecter(
+  static Future<List<DetectedEntity>> _detecterSansRetrait(
     String text,
     _Etat etat,
     List<Detector>? detectors, [
@@ -1815,6 +1843,8 @@ abstract final class Ecluse {
     final litteraux = etat.jetonsLitteraux(etat.zoneValeurs);
     final protegesDuTexte = _litterauxHorsEntites(text, resolved);
     final docId = etat.documents++;
+    (_motsEcritsCommeNoms[etat] ??= {})
+        .addAll(NomMinusculesDetector.motsEcritsCommeNoms(text));
     // Sans casse ordinaire, les noms viennent de `NomMinusculesDetector`, qui
     // a ses propres confiances (P2-144).
     final sansCasse = casseDuTexte(text) != CasseTexte.ordinaire;
