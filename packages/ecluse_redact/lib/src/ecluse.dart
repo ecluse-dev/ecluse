@@ -669,6 +669,16 @@ abstract final class Ecluse {
         retient(e.value, lu.confidence);
       }
     }
+    // P2-1142 : de même derrière « J. von Nom », sans prénom.
+    for (final lu in PrenomInseeDetector.patronymesAInitialeParticule(vue)) {
+      final debut = positions == null ? lu.start : positions[lu.start];
+      if (masques.contains(debut) &&
+          !repriseEcartee(lu.nom) &&
+          !_motCourantDeCellule(lu.nom) &&
+          !estMotNeutre(lu.nom.toLowerCase())) {
+        patronymes.add(lu.nom.toLowerCase());
+      }
+    }
     if (patronymes.isEmpty) return base;
     // Un seul parcours du texte, quel que soit le nombre de noms.
     final segments = {
@@ -1864,8 +1874,12 @@ abstract final class Ecluse {
     // P2-1048 : un nom à particule étrangère est établi pour la pièce suivante,
     // s'il est bien masqué ici. Marqué comme les autres noms à liaison.
     final (vueLiee, positionsLiees) = _vueDeDetection(text);
-    for (final lu
-        in PrenomInseeDetector.patronymesAParticuleEtrangere(vueLiee)) {
+    for (final lu in [
+      ...PrenomInseeDetector.patronymesAParticuleEtrangere(vueLiee),
+      // P2-1142 : « J. von Nom », sans prénom.
+      ...PrenomInseeDetector.patronymesAInitialeParticule(vueLiee)
+          .where((lu) => !_motCourantDeCellule(lu.nom)),
+    ]) {
       final e = _auTexte(
           DetectedEntity(
             type: EntityType.nom,
