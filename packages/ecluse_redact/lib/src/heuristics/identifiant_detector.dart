@@ -634,8 +634,44 @@ final class IdentifiantDetector implements EntityDetector {
   static final RegExp _motEnTete =
       RegExp(r'^(?![A-Z]{1,3}[ \u00A0\u202F])[A-Za-z]{1,3}[ \u00A0\u202F]');
 
+  /// P2-1116 : un numéro de carte d'identité de neuf signes peut ne compter
+  /// qu'un ou deux chiffres, sous le seuil de [_ressembleAUnIdentifiant].
+  /// Derrière ce seul libellé : neuf signes d'un seul tenant, en capitales, avec
+  /// un chiffre au moins.
+  static final RegExp _cni = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:CNI|(?:carte|pièce)$_h+(?:nationale$_h+)?'
+    'd[\'’]$_h*identité)(?![A-Za-zÀ-ÿ])'
+    '(?:$_h+porte$_h+(?:le$_h+)?(?:numéro|n[°º]))?'
+    '(?:$_h+est(?![A-Za-zÀ-ÿ]))?'
+    '["\']?$_h*(?:(?:[:=>#,\\u001F]|[–—-](?=$_h))$_h*)?'
+    '(?:\\r?\\n$_h*)?(?:["\'«“]$_h*)?'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    '([A-Za-z0-9]{9})(?![A-Za-zÀ-ÿ0-9])',
+    caseSensitive: false,
+  );
+
+  static final RegExp _minuscule = RegExp('[a-z]');
+
+  /// « COVID2019 » : un mot suivi de son année, pas un numéro.
+  static final RegExp _motEtAnnee = RegExp(r'^[A-Z]+(?:19|20)[0-9]{2}$');
+
   static List<DetectedEntity> _pieces(String text) {
     final trouves = <DetectedEntity>[];
+    for (final match in _cni.allMatches(text)) {
+      final valeur = match.group(1)!;
+      if (_minuscule.hasMatch(valeur) ||
+          !_chiffres.hasMatch(valeur) ||
+          _motEtAnnee.hasMatch(valeur)) {
+        continue;
+      }
+      trouves.add(DetectedEntity(
+        type: EntityType.pieceIdentite,
+        start: match.end - valeur.length,
+        end: match.end,
+        value: valeur,
+        confidence: 0.25,
+      ));
+    }
     for (final match in _pieceEtrangere.allMatches(text)) {
       final brut = match.group(1)!;
       final valeur = brut.replaceFirst(_motEnTete, '');
