@@ -6507,6 +6507,9 @@ la casse ordinaire pour une consigne.
 **Tableaux et formulaires avec un établissement (décision 304).** Un nom d'établissement coupé par une fin de ligne à l'intérieur d'une
 cellule (« Centre hospitalier Louis⏎Pasteur;Dole ») laisse le mot de la seconde ligne en clair : elle est lue comme un autre rang.
 
+**Nom double en capitales sans civilité (P2-1139).** « VEUVE QUORVAUX BRELARD », « SA FEMME QUORVAUX BRELARD » : les deux mots restent
+en clair (200 cas inventés sur 200) quand aucun des deux n'est lu ailleurs. Derrière une civilité ou un nom déjà lu, ils sont masqués.
+
 **« G. dos » derrière une partie du corps (décision 305).** « Appui côté G. DOS Calé » se lit gauche et dos : un « G. Dos Santos »
 écrit juste derrière « côté », « bras » ou « hanche » reste donc en clair.
 

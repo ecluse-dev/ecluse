@@ -5,8 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1142, P2-1132, P2-1149, P2-1139
-NOTE DU PILOTE (décision 306) : P2-1149 est ajoutée : un recul trouvé par l’agent F.
+LOT : P2-1149, P2-1150
+NOTE DU PILOTE (décision 306) : P2-1142 et P2-1132 sont fusionnées. P2-1139 : réponse C, la limite est écrite ; ton arrêt était juste. P2-1149 est un recul trouvé par l’agent F.
 NOTE DU PILOTE (décision 305) : P2-1131 est fusionnée ; le pilote a ajouté les particules « Das », « Do », « Bint »… que le test de la démo protégeait. P2-1142 d’abord.
 NOTE DU PILOTE (décision 304) : P2-1139 est ajoutée après tes deux premières tâches.
 NOTE DU PILOTE (décision 303) : P2-1109, P2-1120, P2-1121 et P2-1122 sont fusionnées : cinq fuites fermées en une nuit. P2-1131 et P2-1132 sont tes propositions. « Margit G. Le Goff » sans civilité : non, la particule française seule n’est pas un indice.
