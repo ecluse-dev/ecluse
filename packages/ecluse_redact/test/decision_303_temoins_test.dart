@@ -20,4 +20,13 @@ void main() {
     final r = await Ecluse.redact('Visite Solène prévue lundi.');
     expect(r.maskedText, isNot(contains('Solène')));
   });
+
+  test('« Nom : EL HADJ X » est repris dans la pièce suivante', () async {
+    for (final tete in ['EL HADJ', 'BEN HADJ']) {
+      final dossier = Dossier();
+      await Ecluse.redact('Nom : $tete ZAVRILLEC', dossier: dossier);
+      final r = await Ecluse.redact('$tete ZAVRILLEC AUSSI.', dossier: dossier);
+      expect(r.maskedText, isNot(contains(tete)), reason: r.maskedText);
+    }
+  });
 }

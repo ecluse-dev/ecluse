@@ -7166,7 +7166,9 @@ final class NameDetector implements EntityDetector {
     }
     // P2-1086 : la particule d'un nom double n'est jamais apprise (« DOS »
     // est aussi le dos).
-    if (_ouvrentUnNomDouble.contains(dernier) && _precedeUnNom(text, end)) {
+    if (mots.length == 1 &&
+        _ouvrentUnNomDouble.contains(dernier) &&
+        _precedeUnNom(text, end)) {
       return null;
     }
     return _estSurUneVoie(text, start, end) ? nom : null;
