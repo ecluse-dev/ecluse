@@ -16,7 +16,7 @@ import '../luhn.dart';
 ///
 /// **Libellé à distance (P2-1080)** : derrière « carte de crédit », « carte
 /// bancaire », « carte bleue », « CB », « credit card », « Visa »,
-/// « Mastercard » ou « Amex », avec six
+/// « Mastercard », « Amex », « carte à débiter » ou « carte de M./Mme », avec six
 /// mots au plus avant la valeur, 13 à 19 chiffres sont masqués quels que
 /// soient les groupes et la clé. Coût : un numéro de visa consulaire ou un
 /// long numéro de dossier écrit derrière ces mots est masqué aussi. Ne sont
@@ -79,7 +79,10 @@ final class CarteBancaireDetector implements EntityDetector {
   /// Les libellés de la lecture à distance (P2-1080).
   static final RegExp _libelleLointain = RegExp(
     '(?<![\\p{L}\\p{N}])(?:carte$_blanc+(?:de$_blanc+cr[ée]dit|bancaire|bleue)'
-    '|credit$_blanc+card|visa|mastercard|amex|CB)(?![\\p{L}\\p{N}])',
+    '|credit$_blanc+card|visa|mastercard|amex|CB'
+    // « carte » seule ne suffit pas : il y faut la personne ou le débit.
+    '|carte(?=$_blanc+de$_blanc+(?:M\\.|(?:M|Mme|Mlle|Monsieur|Madame)$_blanc))'
+    '|carte,?$_blanc+à$_blanc+d[ée]biter)(?![\\p{L}\\p{N}])',
     caseSensitive: false,
     unicode: true,
   );
@@ -91,10 +94,12 @@ final class CarteBancaireDetector implements EntityDetector {
   /// Six mots au plus, puis 13 à 19 chiffres en groupes quelconques. Le point
   /// d'une civilité (« M. ») ne finit pas la phrase (P2-1092).
   static final RegExp _valeurLointaine = RegExp(
+    // La valeur peut être à la ligne, derrière les deux-points du libellé.
+    '(?:$_blanc*:$_blanc*\\r?\\n)?'
     '(?:$_entreMots+((?:M|MM|Mme|Mlle|Dr)\\.(?!\\p{L})|\\p{L}[\\p{L}\'’]*)'
     '(?:°\\.?)?){0,6}$_entreMots*'
     '(?<![\\p{L}\\p{N}])'
-    '(\\d(?:[ \\u00A0\\u202F.\\-]{0,2}\\d){12,18})'
+    '(\\d(?:(?:[ \\u00A0\\u202F.\\-]{0,2}| - )\\d){12,18})'
     '(?!\\d|[/,.]\\d)',
     unicode: true,
   );
@@ -102,9 +107,16 @@ final class CarteBancaireDetector implements EntityDetector {
   /// La suite de chiffres est un montant : une devise la termine.
   static final RegExp _devise = RegExp(
     '(?:$_blanc?\\d+)*(?:[.,]\\d+)?$_blanc?'
-    '(?:[€\$£]|EUR(?![A-Za-z])|euros?|dollars?)',
+    '(?:[€\$£]|EUR(?![A-Za-z])|euros?(?!\\p{L})|dollars?)',
     caseSensitive: false,
+    unicode: true,
   );
+
+  /// Le dernier groupe, qui peut être le montant écrit derrière la carte.
+  static final RegExp _dernierGroupe = RegExp(r'[ \u00A0\u202F]+\d{1,6}$');
+
+  /// Un nombre groupé par milliers n'est pas une carte suivie d'un montant.
+  static final RegExp _milliers = RegExp(r'^\d{1,3}(?:[ \u00A0\u202F]\d{3})+$');
 
   /// Le mot juste devant les chiffres qui les donne pour autre chose qu'une
   /// carte (P2-1092).
@@ -115,8 +127,8 @@ final class CarteBancaireDetector implements EntityDetector {
 
   /// Une suite d'années, avec ou sans leur mois (« 01.2026 02.2026 »).
   static final RegExp _annees = RegExp(
-    r'^(?:(?:(?:0[1-9]|1[0-2])[.\-])?(?:19\d\d|20[0-4]\d)'
-    r'(?:[ \u00A0\u202F]+|$))+$',
+    r'^(?:(?:(?:0[1-9]|1[0-2])[.\- \u00A0\u202F])?(?:19\d\d|20[0-4]\d)'
+    r'(?:[ \u00A0\u202F\-]+|$))+$',
   );
 
   /// Deux capitales juste avant les chiffres : un IBAN écrit « FR 76 … ».
@@ -306,6 +318,17 @@ final class CarteBancaireDetector implements EntityDetector {
       // n'est pas prise dans la carte.
       (debut, fin) = _sansVoisins(text, debut, fin);
       if (debut < 0) continue;
+      // Une devise suit : ou tout est un montant, ou le dernier groupe seul.
+      if (_devise.matchAsPrefix(text, fin) != null) {
+        final entier = text.substring(debut, fin);
+        final reste = entier.replaceFirst(_dernierGroupe, '');
+        if (reste == entier ||
+            reste.replaceAll(_nonChiffres, '').length < 13 ||
+            _milliers.hasMatch(reste)) {
+          continue;
+        }
+        fin = debut + reste.length;
+      }
       final brut = text.substring(debut, fin);
       final chiffres = brut.replaceAll(_nonChiffres, '');
       // « 00 33 … » est un téléphone, pas une carte.
@@ -314,8 +337,7 @@ final class CarteBancaireDetector implements EntityDetector {
           _annees.hasMatch(brut) ||
           _pays.hasMatch(m.group(1) ?? '') &&
               m.group(1) != 'CB' &&
-              RegExp(r'^\d{2}(?!\d)').hasMatch(brut) ||
-          _devise.matchAsPrefix(text, fin) != null) {
+              RegExp(r'^\d{2}(?!\d)').hasMatch(brut)) {
         continue;
       }
       // Déjà lue en entier, ou à cheval sur une autre lecture : rien à faire ;
