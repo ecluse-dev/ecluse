@@ -384,6 +384,19 @@ final class NomMinusculesDetector implements EntityDetector {
     'mord', 'griffe', 'pince', 'suit', 'fuit', 'evite', 'ignore', 'exige', //
   };
 
+  /// Participes passés courants sans « -é » (« monsieur de venu »), sans
+  /// accent.
+  static const Set<String> _participes = {
+    'venu', 'venue', 'revenu', 'revenue', 'devenu', 'prevenu', 'tenu', //
+    'retenu', 'obtenu', 'vu', 'vue', 'revu', 'recu', 'recue', 'parti', //
+    'partie', 'sorti', 'fini', 'choisi', 'servi', 'dormi', 'pris', 'prise', //
+    'repris', 'compris', 'appris', 'mis', 'mise', 'remis', 'permis', //
+    'admis', 'transmis', 'rendu', 'rendue', 'attendu', 'entendu', //
+    'descendu', 'perdu', 'perdue', 'repondu', 'bu', 'lu', 'pu', 'su', 'du', //
+    'eu', 'connu', 'connue', 'reconnu', 'voulu', 'fallu', 'vecu', 'couru', //
+    'apercu', 'ouvert', 'offert', 'mort', 'morte', 'ne', 'nee', //
+  };
+
   /// Verbes qui annoncent une information (« informer mme de la
   /// prolongation ») : la suite y est le plus souvent un complément.
   static final RegExp _verbeDInformation =
@@ -464,6 +477,7 @@ final class NomMinusculesDetector implements EntityDetector {
         _particulesDeNom.contains(mot) ||
         _motDeLaPhrase(mot) ||
         _motsApresParticule.contains(nu) ||
+        _participes.contains(nu) ||
         _motsDeContacter.contains(nu) ||
         _motsDeContacterHomonymes.contains(nu) ||
         _motsDeDossier.contains(nu) ||
