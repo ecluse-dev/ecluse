@@ -2704,10 +2704,92 @@ final class NameDetector implements EntityDetector {
     return cle.toString();
   }
 
-  List<DetectedEntity> _lisNoms(String text) => _ajouteNomsComposes(
+  List<DetectedEntity> _lisNoms(String text) => _retireMetiersSeuls(
       text,
-      _retireMotsElides(
-          text, _rogneSuiteDeCivilite(text, _detectAvecOe(text))));
+      _ajouteNomsComposes(
+          text,
+          _retireMotsElides(
+              text, _rogneSuiteDeCivilite(text, _detectAvecOe(text)))));
+
+  /// P2-1133 : métiers et états qu'un écrit de soin met derrière « SON FILS »,
+  /// « VEUVE » ou « ÉPOUSE », sans accents. Ils étaient masqués, puis appris par
+  /// le dossier. Liste fermée, et seulement des mots absents du fichier INSEE
+  /// des patronymes (moins de 30 naissances) : « NOTAIRE », « MENUISIER » ou
+  /// « GARDIEN », portés, restent masqués.
+  static final Set<String> _metiersSansPatronyme = ('agriculteur agricultrice '
+          'ambulancier architecte artisan aveugle banquier bijoutier bipolaire '
+          'caissier cantonnier carreleur chauffeur chomeur coiffeur commercant '
+          'concierge cooperant dentiste electricien eleveur enseignant '
+          'envahissant etudiant facteur fleuriste fonctionnaire fraiseur '
+          'fugueur horloger informaticien ingenieur instituteur interimaire '
+          'invalide livreur magasinier magistrat malentendant malvoyant '
+          'manutentionnaire mecanicien militaire opposant paysagiste plombier '
+          'policier postier protecteur schizophrene serveur soudeur '
+          'veterinaire viticulteur')
+      .split(' ')
+      .toSet();
+
+  /// Ce qui précède immédiatement un métier à rendre lisible.
+  static final RegExp _tournureAvantMetier = RegExp(
+    r'(?<![\wÀ-ÿ])(?:NÉE?|NEE|[ÉE]POUSE|[ÉE]P\.|VEUVE|'
+    '(?:SON|SA)$_h+(?:FILS|FILLE|S(?:Œ|OE)UR|FR[ÈE]RE|MARI|FEMME))'
+    '(?:$_h*:)?$_h+\$',
+  );
+
+  /// Fin de ligne ou de texte, ou ponctuation suivie d'un blanc : « / » ou
+  /// « ( » collés annoncent souvent un nom.
+  static final RegExp _finNette =
+      RegExp(r'^[ \t]*(?:$|[\r\n]|[.,;:!?)](?=\s|$))');
+
+  /// Le métier ou l'état [mot] n'est rendu lisible que si CHACUNE de ses
+  /// occurrences suit une de ces tournures et clôt la proposition ou précède un
+  /// verbe. Écrit ailleurs (« Nom : BANQUIER »), il est peut-être un nom : il
+  /// reste lu comme avant.
+  static bool _neSertQueDeMetier(String text, String mot) {
+    final occurrences = RegExp(
+      '(?<![\\wÀ-ÿ])${RegExp.escape(mot)}(?![\\wÀ-ÿ])',
+      caseSensitive: false,
+    );
+    for (final m in occurrences.allMatches(text)) {
+      if (!_tournureAvantMetier
+          .hasMatch(text.substring(max(0, m.start - 30), m.start))) {
+        return false;
+      }
+      final suite = text.substring(m.end, min(m.end + 40, text.length));
+      if (_finNette.hasMatch(suite)) continue;
+      final verbe = _motSuivant.firstMatch(suite)?.group(1)?.toLowerCase();
+      if (verbe == null ||
+          !(_verbesDeSoin.contains(verbe) || estVerbeConjugue(verbe))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// P2-1133 : retiré APRÈS toute la lecture. Le métier lu comme un nom sert
+  /// d'appui aux lectures voisines (« SA SŒUR FLEURISTE, NÉE X ») : l'écarter
+  /// plus tôt laissait « X » en clair. Seule l'entité faite du métier seul sort.
+  List<DetectedEntity> _retireMetiersSeuls(
+    String text,
+    List<DetectedEntity> lus,
+  ) {
+    final rendus = <String, bool>{};
+    bool rendu(DetectedEntity e) {
+      final mot = e.value;
+      if (e.type != EntityType.nom ||
+          !_metiersSansPatronyme.contains(_foldAccents(mot.toLowerCase()))) {
+        return false;
+      }
+      return rendus[mot] ??= !knownSurnames
+              .any((nom) => nom.toLowerCase().contains(mot.toLowerCase())) &&
+          _neSertQueDeMetier(text, mot);
+    }
+
+    return [
+      for (final e in lus)
+        if (!rendu(e)) e,
+    ];
+  }
 
   static void _videCachesDeLecture() {
     _debutsVoisins = null;
