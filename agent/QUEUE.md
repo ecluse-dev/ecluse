@@ -1200,7 +1200,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1131 | code | Fuite : « Mme Drouvier-Quorvaux est là. Quorvaux rappelle. » : une partie seule d’un nom double reste en clair (décision 303) | - | fusionnée |
 | P2-1132 | code | « Mme Brelard… Brelard-Quorvaux » : nom doublé français en clair après le nom simple (décision 303) | P2-1131 | à faire |
 | P2-1133 | code | Règle des métiers et des états de P2-1086, reprise sous un identifiant neuf (décision 304) | - | fusionnée |
-| P2-1134 | code | Fuite : la lecture éloignée d’un numéro s’arrête sur une parenthèse (décision 304) | - | à faire |
+| P2-1134 | code | Fuite : la lecture éloignée d’un numéro s’arrête sur une parenthèse (décision 304) | - | PR ouverte |
 | P2-1135 | code | Date sans libellé derrière une carte bancaire : entamée (décision 304) | - | PR ouverte |
 | P2-1136 | code | Restes de P2-1116 et P2-1117 : carte d’identité et plaque en minuscules, en groupes, ou à une distance de quelques mots du libellé (décision 304) | - | PR ouverte |
 | P2-1137 | code | Sur-masquage : les libellés d’un formulaire masqués comme des noms (décision 304) | P2-1119 | à faire |

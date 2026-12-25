@@ -907,10 +907,21 @@ final class IdentifiantDetector implements EntityDetector {
       '(?<id>(?:ID|identifiant)(?:$_h+|_|-)$_article$_personne'
       '|$_personne(?:_|-|$_h)ID|matricule(?:$_h+$_personne)?)';
 
+  /// P2-1134 : une précision entre parenthèses, puis un séparateur explicite :
+  /// « N° demandeur d'emploi (à rappeler) : … ». Sans séparateur derrière la
+  /// parenthèse (« (voir page 12) »), rien n'est lu.
+  static const String _intervalleAParenthese = '$_mot{0,4}?(?:$_h|,)*'
+      r'\([^()\n\r\u001F]{1,40}\)'
+      '$_mot{0,4}?'
+      '(?:(?:$_h|,)*[:=\\u001F]'
+      '|(?:$_h|,)+est(?:$_h+(?:le|la))?(?![A-Za-zÀ-ÿ]))';
+
   /// Un libellé, l'intervalle, puis la position d'une valeur de forme [valeur].
-  static RegExp _separe(String libelles, String valeur) => RegExp(
+  static RegExp _separe(String libelles, String valeur,
+          [String intervalle = _intervalle]) =>
+      RegExp(
         '(?<![A-Za-zÀ-ÿ0-9])(?:$libelles)(?![A-Za-zÀ-ÿ])'
-        '$_intervalle'
+        '$intervalle'
         '$_h*(?:\\r?\\n$_h*)?(?:["\'«“]$_h*)?'
         '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
         // Sinon l'intervalle s'arrête plus loin : « (délivré à Lure) : X… ».
@@ -984,6 +995,25 @@ final class IdentifiantDetector implements EntityDetector {
     _aPrefixe,
   );
 
+  /// P2-1134 : tous les libellés d'un numéro, quand une parenthèse les sépare
+  /// de leur valeur. Une passe à part, qui ne fait qu'ajouter. Les étiquettes
+  /// de la lecture directe passent par le groupe `droit`, qui garde leur
+  /// catégorie (pièce, véhicule).
+  static final RegExp _libelleAParenthese = _separe(
+    '(?<piece>$_libellePiece)'
+        '|(?<secu>sécurité$_h+sociale)'
+        '|(?<compte>$_libelleCompte)'
+        '|$_numeroDePersonne'
+        '|$_idDePersonne'
+        // « ID patient », « numéro de dossier » : comme les passes de dossier.
+        '|(?<dossier>(?:numéro|num\\.?|n[°º])$_h*(?:de$_h+)?dossier'
+        '|(?:ID|identifiant)(?:$_h+|_|-)patiente?'
+        '|patiente?(?:$_h+|_|-)ID)'
+        '|(?<droit>$_libelleDroit|$_etiquettes)',
+    '(?=[A-Za-z0-9._/-]{0,30}[0-9])',
+    _intervalleAParenthese,
+  );
+
   /// [_separes] attend ces groupes ; ils ne prennent rien.
   static const String _groupesVides =
       '(?<piece>(?!))|(?<secu>(?!))|(?<compte>(?!))|(?<id>(?!))';
@@ -1051,7 +1081,9 @@ final class IdentifiantDetector implements EntityDetector {
           ? _pieceIci
           : match.namedGroup('compte') != null
               ? _compteIci
-              : match.namedGroup('numero') != null
+              : match.groupNames.contains('dossier') &&
+                          match.namedGroup('dossier') != null ||
+                      match.namedGroup('numero') != null
                   ? _numeroIci
                   : _idIci;
       final lu = forme.matchAsPrefix(text, match.end);
@@ -1396,6 +1428,7 @@ final class IdentifiantDetector implements EntityDetector {
         horsQuantites: true);
     _separes(_libelleSepareDeCompteAPrefixe, text, trouves,
         horsQuantites: true);
+    _separes(_libelleAParenthese, text, trouves, horsQuantites: true);
     // Une plaque ou une adresse IP étiquetée est trouvée par les deux motifs :
     // on garde un seul intervalle par position.
     trouves
