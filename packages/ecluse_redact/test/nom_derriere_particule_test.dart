@@ -39,6 +39,8 @@ void main() {
   test('les tournures ordinaires restent lisibles', () async {
     for (final t in [
       'mme de la chambre 12 dort.',
+      'le professeur de sport.',
+      'le docteur de campagne.',
       'Monsieur de venu ce soir.',
       'Madame le reçu hier.',
       'mme de parti ce matin.',

@@ -460,6 +460,11 @@ final class NomMinusculesDetector implements EntityDetector {
       k++;
     }
     if (k == i + 1) return null;
+    // « professeur de sport », « docteur de garde » : une discipline, un rôle.
+    if ((civilite == 'professeur' || civilite == 'docteur') &&
+        mots[i + 1].group(0) == 'de') {
+      return null;
+    }
     // « de la », « de l' » introduisent un complément (« mme de la tension »)
     // bien plus souvent qu'un nom : laissés comme avant.
     final chaine = [for (var n = i + 1; n < k; n++) mots[n].group(0)!];
