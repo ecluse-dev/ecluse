@@ -909,12 +909,24 @@ final class PrenomInseeDetector implements EntityDetector {
       final avant = _motColleDevant
           .firstMatch(text.substring(m.start < 40 ? 0 : m.start - 40, m.start))
           ?.group(1);
-      if (avant != null &&
-          (_chosesALettre.contains(_plie(avant)) ||
-              _chiffres.hasMatch(avant))) {
-        continue;
+      final particule = m.group(1)!.trim().toLowerCase();
+      if (avant != null) {
+        final plie = _plie(avant);
+        // « ter » et « dos » sont aussi des mots français. Sinon, un numéro
+        // (« Chambre 12 J. von Hartzen ») ou un dossier précède bien un nom
+        // (décision 305).
+        final motFrancais = particule == 'ter' || particule == 'dos';
+        if (_chosesALettre.contains(plie) &&
+                (motFrancais || plie != 'dossier' && plie != 'fiche') ||
+            motFrancais && _chiffres.hasMatch(avant) ||
+            particule == 'dos' &&
+                'GD'.contains(text[m.start]) &&
+                _cotesDuCorps.contains(plie)) {
+          continue;
+        }
       }
-      if (m.group(1)!.trim().toLowerCase() == 'ter' &&
+      if (_siglesDeSoin.contains(m.group(2))) continue;
+      if (particule == 'ter' &&
           (communesGrandes.contains(nom.toUpperCase()) ||
               _communes.contains(normName(nom).replaceAll('-', ' ')))) {
         continue;
@@ -924,6 +936,20 @@ final class PrenomInseeDetector implements EntityDetector {
   }
 
   static final RegExp _chiffres = RegExp(r'^[0-9]+$');
+
+  /// « Appui côté G. DOS Calé », « Escarre hanche D. DOS Rougeur » : G. et D.
+  /// sont la gauche et la droite (sonde de #1705). Sans accents.
+  static const Set<String> _cotesDuCorps = {
+    'cote', 'flanc', 'hanche', 'epaule', 'bras', 'avant-bras', 'jambe', //
+    'pied', 'main', 'genou', 'coude', 'cuisse', 'talon', 'fesse', 'cheville', //
+    'poignet', 'rachis', 'appui', 'lateral', 'oeil', 'sein', 'poumon', //
+  };
+
+  /// Étiquettes et sigles qui suivent une phrase, jamais un patronyme.
+  static const Set<String> _siglesDeSoin = {
+    'DDN', 'GIR', 'IBAN', 'BIC', 'SIRET', 'SIREN', 'NIR', 'IPP', 'RPPS', //
+    'HAD', 'ARS', 'IMC', 'EHPAD', 'SSIAD', 'CHU', //
+  };
 
   /// « ÅKESSON-QUORVAUX » en « Åkesson-Quorvaux » : les listes de mots
   /// écartés attendent l'écriture ordinaire d'un nom.

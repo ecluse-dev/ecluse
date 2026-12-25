@@ -1505,6 +1505,11 @@ final class NameDetector implements EntityDetector {
       .split(' ')
       .toSet();
 
+  static final RegExp _etatCivilApres = RegExp(
+      r'^[^\p{L}\p{N}]*(?:n[ée]e?|[ée]p(?:ouse|oux|se|\.)?|veu(?:ve|f)|vve|'
+      r'alias|dite?|divorc[ée]e?)(?![\p{L}\p{N}])',
+      unicode: true);
+
   /// Fin de ligne ou de texte, ou ponctuation suivie d'un blanc : « / » ou
   /// « ( » collés annoncent souvent un nom.
   static final RegExp _finNette =
@@ -1514,10 +1519,22 @@ final class NameDetector implements EntityDetector {
   /// proposition ou précède un verbe. Suivi d'un autre mot (« NÉE BANQUIER
   /// ZAVRILLEC », « DOS BANQUIER ZAVRILLEC »), il reste lu comme avant : le
   /// rendre lisible laissait le nom voisin en clair.
-  static bool _estMetierSeul(String text, int fin, String mot) {
-    if (!_metiersSansPatronyme.contains(_foldAccents(mot.toLowerCase()))) {
+  ///
+  /// Sonde de #1717 : rien n'est rendu devant « , NÉE X » (X n'était plus lu),
+  /// ni quand le mot est écrit ailleurs dans le texte ou connu du dossier
+  /// (« Résident : BANQUIER »).
+  bool _estMetierSeul(String text, int fin, String mot) {
+    final bas = mot.toLowerCase();
+    if (!_metiersSansPatronyme.contains(_foldAccents(bas))) return false;
+    if (_etatCivilApres.hasMatch(
+        text.substring(fin, min(fin + 40, text.length)).toLowerCase())) {
       return false;
     }
+    if (knownSurnames.any((n) => n.toLowerCase().contains(bas))) return false;
+    final ailleurs = RegExp(RegExp.escape(mot), caseSensitive: false)
+        .allMatches(text)
+        .take(2);
+    if (ailleurs.length > 1) return false;
     final suite = text.substring(fin, min(fin + 40, text.length));
     if (_finNette.hasMatch(suite)) return true;
     final verbe = _motSuivant.firstMatch(suite)?.group(1)?.toLowerCase();
