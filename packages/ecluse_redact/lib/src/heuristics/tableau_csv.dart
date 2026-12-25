@@ -113,6 +113,19 @@ const _colonnesDeFiness = {
   'finessgeographique', 'finessjuridique', 'finessej', 'finessgeo', //
 };
 
+/// Libellés de formulaire absents du fichier des noms de l'INSEE (noms
+/// attribués au moins 30 fois) : sous un « Nom » qui ouvre la première colonne,
+/// ils ne sont pas lus comme des noms (P2-1137). « Ville », « Tél », « Pays »,
+/// « Tutrice » ou « Dossier » sont des patronymes : ils restent masqués.
+/// « Date », « Service » et « Fax » aussi : un vrai tableau « Nom;X » de ces
+/// mots doit rester masqué (P2-1070). Liste fermée, donc incomplète.
+const _libellesSansPatronyme = {
+  'statut', 'etablissement', 'structure', 'codepostal', 'civilite', //
+  'datedenaissance', 'tuteur', 'curateur', 'curatrice', 'mandataire',
+  'mandatairejudiciaire', 'referent', 'referente', 'medecintraitant',
+  'personnedeconfiance', 'personneaprevenir',
+};
+
 const _sansValeur = {
   'null', 'none', 'nan', 'inconnu', 'inconnue', 'vide', 'na', 'nc', 'nr', //
 };
@@ -1484,6 +1497,23 @@ List<CelluleNom> _cellulesDeColonnes(
       i++;
       continue;
     }
+    // P2-1137 : « Nom;Quorvaux » puis « Statut;actif » : deux colonnes dont la
+    // première ne porte que des libellés. Un seul autre mot dans cette colonne,
+    // ou un en-tête de colonne à droite (« Nom;Poste »), et rien ne change.
+    var libellesSeuls = filtrerNoms &&
+        nbColonnes == 2 &&
+        colonnes.length == 1 &&
+        colonnes.first == 0;
+    if (libellesSeuls) {
+      // Lecture de [_entete] : la stricte échoue sur un guillemet seul.
+      final l = lignes[i];
+      final cellules = _cellulesDEntete(
+              text, l.start, l.end, sep, text.substring(l.start, l.end))
+          .$1!;
+      final droite = _interieur(text, cellules.last);
+      libellesSeuls = !_estUnEntete(text.substring(droite.start, droite.end));
+    }
+    final aRendre = <CelluleNom>[];
     var j = i + 1;
     for (; j < lignes.length; j++) {
       final l = lignes[j];
@@ -1517,9 +1547,16 @@ List<CelluleNom> _cellulesDeColonnes(
           continue;
         }
         if (valeur.length > 60) continue;
+        if (libellesSeuls) {
+          libellesSeuls = _estLibelle(n) ||
+              _designeQuelquUn(n) ||
+              _libellesSansPatronyme.contains(n);
+          if (_libellesSansPatronyme.contains(n)) aRendre.add(c);
+        }
         sortie.add(c);
       }
     }
+    if (libellesSeuls) aRendre.forEach(sortie.remove);
     i = j;
   }
   return sortie;
