@@ -802,16 +802,12 @@ final class IdentifiantDetector implements EntityDetector {
     'cl',
     'ml',
     'mn',
-    'v',
-    'w',
-    'kw',
-    'hz',
   };
 
   /// « Plaque d'eczéma : 12 mm 30 », « plaque de cuisson : … » (décision 306).
   static final RegExp _plaqueSansVehicule = RegExp(
       'eczéma|psoriasis|dentaire|athérome|érythém|cutané|urticaire|lésion'
-      '|cuisson|chauffante|induction|four|tôle|plâtre|métal|polystyrène',
+      '|cuisson|chauffante|induction|four(?![a-z])|tôle|plâtre|polystyrène',
       caseSensitive: false);
 
   /// « COVID2019 » : un mot suivi de son année, pas un numéro.
