@@ -1213,8 +1213,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-1144 | mesure | Coût : après P2-1129 et P2-1130, où passent les secondes d’un document de 64 000 caractères ? (décision 305) | P2-1130 | à faire |
 | P2-1145 | code | Fuite : « Mme le quorvaux », « M. de quorvaux », « Mme van quorvaux » en minuscules : nom en clair (décision 306) | - | à faire |
 | P2-1146 | code | Fuite : « Vu Mr quorvaux », « Vu M.quorvaux », « Mme «quorvaux» » en minuscules : nom en clair (décision 306) | P2-1145 | à faire |
-| P2-1147 | code | Chevauchements : une carte lue en entier ne laisse plus un téléphone ou un RPPS déborder sur la date voisine (décision 306) | - | fusionnée |
-| P2-1148 | mesure | Quels autres numéros restent en clair ? (décision 306) | P2-1147 | à faire |
+| P2-1147 | code | Chevauchements : une carte lue en entier ne laisse plus un téléphone ou un RPPS déborder sur la date voisine (décision 306) | - | remplacée par P2-1161 |
+| P2-1148 | mesure | Quels autres numéros restent en clair ? (décision 306) | - | à faire |
 | P2-1149 | code | « boulevard Pasteur », « réside à Nancy » : une voie ou une commune masquée comme une personne (décision 306) | P2-1142 | à faire |
 | P2-1150 | mesure | Quels noms restent en clair dans une transmission ordinaire ? (décision 306) | P2-1149 | fusionnée |
 | P2-1151 | code | « Mme refuse la toilette » reste lisible, seconde reprise après la sonde de #1716 (décision 307) | - | à faire |
@@ -1227,6 +1227,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1158 | code | Fuite : un rang plus large que son en-tête, « Nom;Poste⏎Quorvaux;Tuteur;Drouvier », laisse les noms en clair au lieu d’être refusé (décision 307) | - | à faire |
 | P2-1159 | mesure | Noms en clair dans les formes « champ, valeur » d’un export (décision 307) | P2-1148 | à faire |
 | P2-1160 | code | Fuite : « Référent Zavrillec contacté ce jour », « Structure et Brelard » : nom derrière un rôle en prose (décision 307) | P2-1153 | à faire |
+| P2-1161 | code | Une date derrière une carte bancaire n’est plus entamée, reprise après la sonde de #1739 (décision 307) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -7237,3 +7238,7 @@ Agent D. `<input name="nom" value="X">`, `{"champ": "nom", "valeur": "X"}`, `nom
 ### P2-1160 (décision 307)
 
 Agent B. Sonde de #1734 : le nom écrit derrière « Référent(e) », « Curateur », « Mandataire », sans deux-points ni civilité, part en clair ; « Tuteur Zavrillec » est déjà masqué : même règle. Fichiers prévus : `introducteur_nom_detector.dart`, un test. **Fini quand** : 200 phrases, 5 % en clair au plus ; « Référent qualité », « Référente hygiène », « Mandataire judiciaire » et 200 témoins, 5 % masqués au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1161 (décision 307)
+
+Agent D. Repars de la branche de #1739 (autorisé), branche neuve. Sa sonde montre des chiffres de téléphone, masqués sur `main`, qui repartent en clair derrière une carte. Mêmes fichiers prévus et même « Fini quand » que P2-1147, plus : tous les cas du tableau de la sonde de #1739 restent aussi masqués que sur `main`. Dans le doute, la date reste entamée : masquer deux chiffres de trop est accepté, en rendre un ne l’est pas.

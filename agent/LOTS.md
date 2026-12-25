@@ -171,8 +171,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1148, P2-1159
-NOTE DU PILOTE (décision 307) : P2-1147 est fusionnée.
+LOT : P2-1161, P2-1148, P2-1159
+NOTE DU PILOTE (décision 307) : #1739 est écartée, ton alerte a évité une fuite. Reprise dans P2-1161.
 NOTE DU PILOTE (décision 306) : P2-1134 et P2-1136 sont fusionnées. P2-1135 : bon arrêt, `resolver.dart` est autorisé dans P2-1147.
 NOTE DU PILOTE (décision 304) : P2-1114 à P2-1117 sont fusionnées : quatre fuites fermées en une session. Pardon pour les heures perdues sur P2-1092. Tes deux propositions sont P2-1134 et P2-1135. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 302) : tu avais raison, et tes comptes rendus auraient dû être lus : pardon pour ces passages à vide. P2-1114 t’autorise à reprendre tes trois branches ; tes trois propositions suivent.
