@@ -49,7 +49,9 @@ void main() {
         if (!(await masque(texte)).contains(suite)) masques.add(texte);
       }
     }
-    expect(masques.length, lessThanOrEqualTo(1), reason: masques.join('\n'));
+    // « Compte B. Da Vinci » est aussi « J. von Nom » (P2-1121) : masqué à dessein,
+    // « Compte J. von Hartzen » nomme une personne.
+    expect(masques.length, lessThanOrEqualTo(3), reason: masques.join('\n'));
   });
 
   // Fiche : rien de nouveau appris au dossier pour « Prénom I. La Poste ».

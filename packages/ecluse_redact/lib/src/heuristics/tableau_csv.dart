@@ -691,6 +691,7 @@ const _libellesDeSuite = {
 /// qui sont aussi des patronymes courants (« Cousin », « Voisin », « Parent »,
 /// « Cadet », « Légal ») n'y entrent pas : ils restent masqués.
 const _reponsesDeSuite = {
+  'nombreuse', 'nombreux', 'mariee', 'antalgiques', 'doliprane', //
   'luimeme', 'ellememe', 'coordonnateur', 'coordonnatrice', 'traitant', //
   'suppleant', 'suppleante', 'informe', 'informee', 'contacte', 'contactee',
   'eloigne', 'eloignee', 'occupe', 'occupee', 'indisponible', 'injoignable',

@@ -399,6 +399,10 @@ final class PrenomInseeDetector implements EntityDetector {
   /// nouvelles) : « Patient Stable » (état d'un patient, 3 fois) ; « Paris
   /// Cedex » (7 fois) et ses semblables relèvent de [patronymesExclus].
   static const Set<String> pairesExclues = {
+    'renault master',
+    'renault trafic',
+    'renault kangoo',
+    'renault clio',
     'france travail',
     'ange gardien',
     'patient stable',
@@ -417,7 +421,11 @@ final class PrenomInseeDetector implements EntityDetector {
   /// **patronyme** est masqué (« Patient [NOM_1] »), le mot d'étiquette reste
   /// lisible. Sans cela, l'option active par défaut (P2-615) masquait
   /// « Patient » avec le nom. Minuscules sans accents.
-  static const Set<String> motsEtiquette = {'patient'};
+  static const Set<String> motsEtiquette = {
+    // Logiciels, prénoms très rares à l'INSEE : « Livraison Excel prévue ».
+    'excel', 'osiris', 'pix', 'oracle', 'zoom', 'siri',
+    'patient',
+  };
 
   /// Participes, adjectifs et noms communs en « -é » qu'un prénom du fichier
   /// de l'INSEE peut précéder (« Solène Hospitalisée », « France Université ») :
