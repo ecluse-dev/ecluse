@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1109, P2-1120, P2-1121, P2-1122
+LOT : P2-1131, P2-1132
+NOTE DU PILOTE (décision 303) : P2-1109, P2-1120, P2-1121 et P2-1122 sont fusionnées : cinq fuites fermées en une nuit. P2-1131 et P2-1132 sont tes propositions. « Margit G. Le Goff » sans civilité : non, la particule française seule n’est pas un indice.
 NOTE DU PILOTE (décision 302) : tes propositions sont devenues P2-1120 à P2-1122.
 NOTE DU PILOTE (décision 301) : P2-1108 est fusionnée ; deux restes de sa sonde sont corrigés par le pilote. Après P2-1109, propose jusqu’à trois fiches sur les noms encore en clair.
 NOTE DU PILOTE (décision 300) : P2-1098 (règle 3) est fusionnée ; ses autres formes sont P2-1109. P2-1101 : bon arrêt, la fiche est abandonnée. Ensuite, propose jusqu’à trois fiches sur les noms encore en clair.
@@ -57,6 +58,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT B
 LOT : P2-1112, P2-1086, P2-1123, P2-1075
+NOTE DU PILOTE (décision 303) : P2-1086 (règle 2) est fusionnée ; reste sa règle des métiers et des états. P2-1112 d’abord. Merci pour les écarts d’`ETAT.md` : ils ont fait trouver un vrai recul.
 NOTE DU PILOTE (décision 302) : P2-1112 EN PREMIER, avant toute autre règle de P2-1086 : une consigne au sens inversé est le pire effet du masquage.
 NOTE DU PILOTE (décision 301) : P2-1112 EN PREMIER : une consigne au sens inversé est le pire effet du masquage.
 NOTE DU PILOTE (décision 300) : P2-1105 est fusionnée : la double lecture est propre et la négation est sauvée. P2-1086 : règles 2 à 4.
@@ -109,7 +111,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1110, P2-1111
+LOT : P2-1111, P2-1129, P2-1130
+NOTE DU PILOTE (décision 303) : P2-1110 est fusionnée, mesure très claire ; tes deux propositions sont P2-1129 et P2-1130.
 NOTE DU PILOTE (décision 302) : rien ne change ; après P2-1111, propose jusqu’à trois fiches de coût.
 NOTE DU PILOTE (décision 300) : P2-1083 est fusionnée, sortie identique. Les trois étapes de ta spec sont faites : mesure ce qui reste.
 NOTE DU PILOTE (décision 297) : P2-1082 est fusionnée, sortie identique : le mode vérification est exemplaire. Même exigence pour P2-1083. Ensuite, propose jusqu’à trois fiches de coût, avec leur gain mesuré.
@@ -207,7 +210,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1107, P2-1113, P2-1118, P2-1119
+LOT : P2-1118, P2-1128, P2-1119
+NOTE DU PILOTE (décision 303) : P2-1113 est fusionnée. P2-1107 est écartée : P2-1128 dit les trois gardes qui manquent.
 NOTE DU PILOTE (décision 302) : P2-1118 dès que tes PR en cours sont ouvertes : c’est la fuite la plus grave de la file, bien vue.
 NOTE DU PILOTE (décision 301) : P2-1104 est fusionnée, très bonne mesure. P2-1107 EN PREMIER.
 NOTE DU PILOTE (décision 299) : P2-1107 EN PREMIER : « Mme refuse la toilette » est une phrase de tous les jours.
@@ -259,7 +263,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-412, P2-411, P2-1124, P2-1125
+LOT : P2-412, P2-1126, P2-1125, P2-1127
+NOTE DU PILOTE (décision 303) : P2-411 et P2-1124 sont fusionnées. Ton rapport a révélé un recul que l’indicateur du pilote ne voyait pas : excellent.
 NOTE DU PILOTE (décision 302) : tes propositions pour la 0.1 sont P2-1124 et P2-1125.
 NOTE DU PILOTE (décision 301) : P2-1106 et P2-1099 sont fusionnées : une fuite fermée et la mesure la plus utile de la semaine. P2-412 et P2-411 sont anciennes : mesure d’abord sur `main` ce qui fuit encore, et si c’est déjà fermé, écris-le et arrête-toi. Ensuite, propose jusqu’à trois fiches pour la publication 0.1 : ce qu’un premier utilisateur rencontrera.
 NOTE DU PILOTE (décision 299) : P2-1103 est fusionnée, excellent rapport : tes deux constats sont P2-1106 (pour toi, EN PREMIER, `ecluse_redact` est autorisé) et P2-1107 (agent E).
