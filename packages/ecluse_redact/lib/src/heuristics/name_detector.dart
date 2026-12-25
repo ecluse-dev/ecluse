@@ -3010,7 +3010,10 @@ final class NameDetector implements EntityDetector {
     'de', 'du', 'des', 'le', 'la', 'les', 'van', 'von', 'der', 'den', 'del', //
     'della', 'di', 'da', 'dos', 'das', 'ter', 'ten', 'el', 'al', 'ben', 'bin',
     'ait', 'abou', 'san', 'saint', 'sainte', 'st', 'ste', 'mac', 'né', 'née',
-    'épouse', 'ép', 'veuve', 'vve', 'dit', 'dite', 'et', 'ou', 'y',
+    'épouse', 'ép', 'veuve', 'vve', 'dit', 'dite', 'et', 'ou', 'y', //
+    'nee', 'epouse', 'ep', 'eps', 'épse', 'epse', 'veuf', 'alias', //
+    'divorcée', 'divorcee', 'ould', 'lo', 'bou', 'af', 'zu', 'o', 'aït', //
+    'usage', "d'usage", 'nom',
   };
 
   /// P2-1112 : le mot qui commence à [debut] ouvre-t-il la consigne écrite
@@ -3042,6 +3045,15 @@ final class NameDetector implements EntityDetector {
           _participes.contains(suite);
     }
     if (!_motsDeConsigne.contains(mot)) return false;
+    // « MARCHE 12/03/1950 », « BOIT LE 12/03/1950 », « SANS 25000 BESANÇON » :
+    // une donnée derrière le second nom, pas une consigne. Seule une quantité
+    // compte (« BOIT 1500 ML »).
+    final nombre = _premierChiffre.firstMatch(passage);
+    if (nombre != null &&
+        !_quantite.hasMatch(passage.substring(nombre.start)) &&
+        _motSepare.allMatches(passage.substring(0, nombre.start)).length <= 2) {
+      return false;
+    }
     return _determinants.contains(suite) ||
         _liaisonsDeConsigne.contains(suite) ||
         verbesConjuguesCourants.contains(suite) ||
@@ -3052,6 +3064,14 @@ final class NameDetector implements EntityDetector {
         _elide(suite) ||
         suite.startsWith(_chiffre);
   }
+
+  static final _premierChiffre = RegExp('[0-9]');
+  static final _quantite = RegExp(
+      r'^[0-9]{1,4}(?:[.,][0-9]+)?[ \u00A0\u202F]*'
+      r'(?:ml|cl|l|g|kg|mg|h|heures?|min|minutes?|jours?|semaines?|mois|fois'
+      r'|verres?|repas|comprimés?|cp|gouttes?|oreillers?|personnes?|soignants?)'
+      r'(?![A-Za-zÀ-ÿ])',
+      caseSensitive: false);
 
   /// La position du premier mot de [debut] à [fin] qu'aucune liste de mots
   /// courants ne connaît, `null` s'ils sont tous connus.

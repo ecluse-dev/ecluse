@@ -154,6 +154,30 @@ void main() {
     expect(suite, isNot(contains('VAURELEC')));
   });
 
+  // Sonde de #1710 : ce qui suit est une donnée ou un nom, pas une consigne.
+  test('second nom devant une donnée, ou derrière un état civil : masqué',
+      () async {
+    for (final mot in ['MARCHE', 'SANS', 'PLUS', 'BOIT']) {
+      for (final suite in [
+        '12/03/1950',
+        'LE 12/03/1950',
+        '1950',
+        '25000 BESANÇON',
+        '06 12 34 56 78',
+        'AU 06 12 34 56 78',
+      ]) {
+        final texte = 'MME QUORVAUX $mot $suite';
+        expect(await masque(texte), isNot(contains(mot)), reason: texte);
+      }
+      for (final etat in ['NEE', 'EPOUSE', 'EPSE', 'VEUF', 'ALIAS', 'AÏT']) {
+        final texte = 'MME QUORVAUX $etat $mot DE BESANÇON.';
+        expect(await masque(texte), isNot(contains(mot)), reason: texte);
+      }
+    }
+    expect(await masque('MME QUORVAUX BOIT 1500 ML PAR JOUR.'),
+        '[NOM_1] BOIT 1500 ML PAR JOUR.');
+  });
+
   // Décision 304 : patronymes courants qui sont aussi des prénoms.
   test('patronyme aussi prénom : « NE » suivi d’un verbe reste lisible',
       () async {
