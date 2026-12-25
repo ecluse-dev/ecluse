@@ -2554,6 +2554,10 @@ GLOBAL 1 656 → 1 677) ; #1109 (P2-675) pour les « adversarial » minuscules e
 adresses laissées par Ecluse.redact) ; #1098 (P2-673) pour la ligne GLOBAL « mise en
 page » (1 671 → 1 687). Chemin mesuré : Ecluse.redact pour toutes ces sections.
 
+Rejoué le 25 décembre 2026 (P2-1126) sur `main` au commit `4b9dab55`, `etat.sh` en entier,
+graine 42, chemins indiqués par chaque titre de section : le bloc ci-dessous remplace l'ancien
+(36 lignes en écart). Cause et verdict de chaque écart : `agent/specs/P2-1126.md`.
+
 <!-- controle:debut -->
 ```
 ## v3 (identifiants structurels)
@@ -2598,10 +2602,10 @@ fuite au caractère : finess 0.0 % iban 0.0 % nir 0.0 % rpps 0.0 % siren 0.0 % T
 ## témoin mots-nombres (P2-160) : Ecluse.redact, aucune entité annotée
 témoin mots-nombres : 0 prédictions sur 300 phrases
 ## mots-nombres durci (P2-270, P2-275) : Ecluse.redact, aucune entité annotée
-mots-nombres durci : 49 prédictions sur 630 phrases
+mots-nombres durci : 63 prédictions sur 630 phrases
 ## signalements « nombre dicté non reconnu » à tort (P2-291) : Ecluse.redact (chemin du produit)
-signalements à tort, témoin durci (630, graine 42) : 0 signalées à tort, 49 masquées à tort sur 630 phrases ; 49 avertissements « mot voisin »
-signalements à tort, témoin neuf (630, graine 43) : 0 signalées à tort, 41 masquées à tort sur 630 phrases ; 41 avertissements « mot voisin »
+signalements à tort, témoin durci (630, graine 42) : 0 signalées à tort, 63 masquées à tort sur 630 phrases ; 47 avertissements « mot voisin »
+signalements à tort, témoin neuf (630, graine 43) : 0 signalées à tort, 60 masquées à tort sur 630 phrases ; 38 avertissements « mot voisin »
 signalements à tort, témoin d'origine (300, graine 42) : 0 signalées à tort, 0 masquées à tort sur 300 phrases ; 0 avertissements « mot voisin »
 ## fuite par OCR (P2-264, P2-268) : Ecluse.redact (chemin du produit)
 TOTAL nir libelle couverts 120/120 fuite 0.0 %
@@ -2652,15 +2656,15 @@ sonde TOTAL : couverts 820/860 ; non couverts signalés 40/40
 ## identifiants dictés abîmés (P2-274, P2-278) : Ecluse.redact (chemin du produit)
 # mot_perdu
 nir n= 1570 masqués= 1563 (dont signalés 794) signalés seulement= 3 rien= 4
-iban n= 850 masqués= 845 (dont signalés 181) signalés seulement= 5 rien= 0
-TOTAL n= 2420 masqués= 2408 (dont signalés 975) signalés seulement= 8 rien= 4
+iban n= 850 masqués= 799 (dont signalés 325) signalés seulement= 51 rien= 0
+TOTAL n= 2420 masqués= 2362 (dont signalés 1119) signalés seulement= 54 rien= 4
 # cle_fausse
-nir n= 1570 masqués= 1569 (dont signalés 316) signalés seulement= 1 rien= 0
-iban n= 850 masqués= 845 (dont signalés 64) signalés seulement= 5 rien= 0
-TOTAL n= 2420 masqués= 2414 (dont signalés 380) signalés seulement= 6 rien= 0
+nir n= 1570 masqués= 1570 (dont signalés 317) signalés seulement= 0 rien= 0
+iban n= 850 masqués= 847 (dont signalés 66) signalés seulement= 3 rien= 0
+TOTAL n= 2420 masqués= 2417 (dont signalés 383) signalés seulement= 3 rien= 0
 ## faux accords par détecteur (P2-279, P2-284) : Ecluse.redact (chemin du produit)
-faux accords : témoin durci de P2-268, élargi : 5000 documents, 237 avec au moins une entité
-OCR (P2-268) : 170 / 5000 documents (3.400 %, IC 95 % [2.932 ; 3.939] %), 192 entité(s)
+faux accords : témoin durci de P2-268, élargi : 5000 documents, 240 avec au moins une entité
+OCR (P2-268) : 173 / 5000 documents (3.460 %, IC 95 % [2.988 ; 4.003] %), 197 entité(s)
 adresse : 23 / 5000 documents (0.460 %, IC 95 % [0.307 ; 0.689] %), 23 entité(s)
 NIR à clé fausse (P2-258) : 14 / 5000 documents (0.280 %, IC 95 % [0.167 ; 0.469] %), 14 entité(s)
 IBAN à clé fausse (P2-252) : 13 / 5000 documents (0.260 %, IC 95 % [0.152 ; 0.444] %), 13 entité(s)
@@ -2669,8 +2673,8 @@ autre : telephone : 6 / 5000 documents (0.120 %, IC 95 % [0.055 ; 0.262] %), 6 e
 finess : 3 / 5000 documents (0.060 %, IC 95 % [0.020 ; 0.176] %), 3 entité(s)
 IBAN à clé juste par hasard (P2-252 absent, 1 chance sur 97) : 1 / 5000 documents (0.020 %, IC 95 % [0.004 ; 0.113] %), 1 entité(s)
 autre : nom : 1 / 5000 documents (0.020 %, IC 95 % [0.004 ; 0.113] %), 1 entité(s)
-faux accords : mots-nombres durci, élargi : 5600 documents, 337 avec au moins une entité
-nombres dictés (P2-267) : 337 / 5600 documents (6.018 %, IC 95 % [5.425 ; 6.671] %), 337 entité(s)
+faux accords : mots-nombres durci, élargi : 5600 documents, 483 avec au moins une entité
+nombres dictés (P2-267) : 483 / 5600 documents (8.625 %, IC 95 % [7.918 ; 9.389] %), 483 entité(s)
 ## flou (entités floues) et variantes de casse
 # realiste
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
@@ -2717,8 +2721,8 @@ entites predites 1677
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
 adresse 155 155 100.0% 100.0% 100.0% 100.0% 0.0%
 etablissement 114 16 100.0% 14.0% 24.6% 24.6% 0.0%
-nom 594 780 46.7% 61.3% 53.0% 86.5% 0.0%
-GLOBAL 1082 1170 64.4% 69.7% 67.0% 87.4% 0.0%
+nom 594 780 59.7% 78.5% 67.8% 86.5% 0.0%
+GLOBAL 1082 1170 73.2% 79.1% 76.0% 87.4% 0.0%
 entites predites 1170
 # temoin_majuscules
 restaurations non identiques (harmonisation, LIMITES 5.3) : 0
@@ -2767,19 +2771,19 @@ documents : 400
 patronyme en clair : 4 document(s)
 ## généralisation appliquée
 # realiste
-documents avec suggestion : 170 (42.5 %)
+documents avec suggestion : 165 (41.3 %)
 refus ou exception à l'application : 0
 F médian : avant 74.0, après 1er tour 2002.0, à la fin 7116.0
-bande après 1er tour : faible=170
-bande à la fin : faible=170
-arrêt : plus de suggestion=170
+bande après 1er tour : faible=165
+bande à la fin : faible=165
+arrêt : plus de suggestion=165
 # adversarial
-documents avec suggestion : 118 (29.5 %)
+documents avec suggestion : 117 (29.3 %)
 refus ou exception à l'application : 0
-F médian : avant 7.0, après 1er tour 2320.0, à la fin 9042.3
-bande après 1er tour : eleve=1, faible=110, moyen=7
-bande à la fin : faible=111, moyen=7
-arrêt : plus de suggestion=118
+F médian : avant 7.0, après 1er tour 2320.0, à la fin 8926.9
+bande après 1er tour : eleve=1, faible=109, moyen=7
+bande à la fin : faible=110, moyen=7
+arrêt : plus de suggestion=117
 # temoin
 documents avec suggestion : 0 (0.0 %)
 refus ou exception à l'application : 0
@@ -2787,9 +2791,9 @@ F médian : avant n/a, après 1er tour n/a, à la fin n/a
 bande après 1er tour :
 bande à la fin :
 # lieu
-bande recalculée : eleve=1, faible=3, moyen=20
-QI lieu dans l'évaluation après application : un QI lieu relu=24
-F recalculé vs F simulé : F recalculé = F simulé=24
+bande recalculée : eleve=1, faible=3, moyen=19
+QI lieu dans l'évaluation après application : un QI lieu relu=23
+F recalculé vs F simulé : F recalculé = F simulé=23
 ## dossiers (avec Dossier)
 # realiste
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
@@ -2821,15 +2825,15 @@ Restaurations non identiques : 0 / 397 documents 0.0 %
 Mentions annotées non détectées (exclues) : aucune
 # realiste_majuscules
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
-nom 3 / 161 1.9 %
-Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 697 jetons 0.0 %
+nom 8 / 161 5.0 %
+Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 666 jetons 0.0 %
 Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 935 0.0 %
 Restaurations non identiques : 0 / 397 documents 0.0 %
 Mentions annotées non détectées (exclues) : aucune
 # realiste_mixte
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
 nom 1 / 161 0.6 %
-Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 751 jetons 0.0 %
+Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 749 jetons 0.0 %
 Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 935 0.0 %
 Restaurations non identiques : 0 / 397 documents 0.0 %
 Mentions annotées non détectées (exclues) : aucune
@@ -2843,7 +2847,7 @@ Mentions annotées non détectées (exclues) : nom 2
 # adversarial_mixte
 Cohérence (identités citées ≥ 2 fois dans un dossier, un seul jeton)
 nom 0 / 128 0.0 %
-Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 546 jetons 0.0 %
+Collisions (jeton désignant plusieurs identités dans un dossier) : 0 / 544 jetons 0.0 %
 Fausses fusions (jeton couvrant plusieurs identités dans un même document) : 0 / 612 0.0 %
 Restaurations non identiques : 0 / 398 documents 0.0 %
 Mentions annotées non détectées (exclues) : nom 1
@@ -2876,7 +2880,7 @@ types sur les masquages à tort : nom 141
 # patronyme seul en première mention (corpus b, 400 mentions) : détecté / annoté
 # b, liste sans_liste
 b_debut 137 / 201 68.2 %
-b_milieu 130 / 199 65.3 %
+b_milieu 139 / 199 69.8 %
 # b, liste exacte
 b_debut 201 / 201 100.0 %
 b_milieu 199 / 199 100.0 %
@@ -2885,12 +2889,12 @@ b_debut 201 / 201 100.0 %
 b_milieu 199 / 199 100.0 %
 # b, liste sans
 b_debut 137 / 201 68.2 %
-b_milieu 130 / 199 65.3 %
+b_milieu 139 / 199 69.8 %
 # leurres (un mot courant fourni comme nom, document seul dans son dossier)
-leurres, liste sans_liste : 0 / 265 documents sans personne avec un nom masqué
+leurres, liste sans_liste : 47 / 265 documents sans personne avec un nom masqué
 leurres, liste exacte : 265 / 265 documents sans personne avec un nom masqué
 leurres, liste large : 265 / 265 documents sans personne avec un nom masqué
-leurres, liste sans : 0 / 265 documents sans personne avec un nom masqué
+leurres, liste sans : 47 / 265 documents sans personne avec un nom masqué
 # corpus de dossiers réaliste (116 patronymes seuls) : manqués en session
 liste exacte : noms hors civilité, patronyme seul : 116 mentions, manquées document par document 0, en session 0
 liste large : noms hors civilité, patronyme seul : 116 mentions, manquées document par document 0, en session 0
@@ -3520,8 +3524,8 @@ colonne de 10 nombres de 11 chiffres (tirage uniforme) : 0 détection(s) travers
 colonne de 2 nombres de 13 chiffres (tirage uniforme) : 0 détection(s) traversant une coupure sur 2000 colonnes
 colonne de 10 nombres de 13 chiffres (tirage uniforme) : 0 détection(s) traversant une coupure sur 2000 colonnes
 ## prose et option prenomsInsee (P2-415)
-TOTAL nouvelles détections : 1
-par premier mot : France 1
+TOTAL nouvelles détections : 2
+par premier mot : Souleymane 1, France 1
 ## avertissements homonymes sur les témoins (P2-320) : Ecluse.redact (chemin du produit)
 avertissements homonymes, casse ordinaire : 47 corpus, 93176 documents, 0 avertis, pire 0.00 %
 avertissements homonymes, minuscules, mixte, phrase et transcrit : 27 corpus, 14613 documents, 28 avertis, pire 2.25 % (corpus_flou_realiste_minuscules)
@@ -3546,6 +3550,7 @@ apres_nom_types : mots masqués 3 / 13 (23.1 %), phrases touchées 3 / 13
 apres_nom_jours_mois : mots masqués 7 / 19 (36.8 %), phrases touchées 7 / 19
 voies_generiques : mots masqués 0 / 43 (0.0 %), phrases touchées 0 / 10
 ensemble : mots masqués 461 / 1318 (35.0 %), phrases touchées 240 / 414
+AVERTISSEMENT : types d'entité absents de la table de run_redact_bench.dart, comptés tels quels : carteBancaire,secret
 ```
 <!-- controle:fin -->
 

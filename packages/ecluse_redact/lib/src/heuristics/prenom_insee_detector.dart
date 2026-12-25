@@ -1524,6 +1524,41 @@ final class PrenomInseeDetector implements EntityDetector {
     }
   }
 
+  /// P2-1142 : « J. von Hartzen consulte. Hartzen part. » — les patronymes de
+  /// [_initialeParticule] qu'une autre mention peut reprendre. Une particule
+  /// toute en capitales est aussi un mot ou un sigle (« A. VAN UTILITAIRE »,
+  /// « B. DA SILICE ») : rien n'est repris derrière elle, sauf « VON », « IBN »,
+  /// « BINT » ou deux particules. Une commune n'est pas reprise non plus.
+  static Iterable<({String nom, int start, int end})>
+      patronymesAInitialeParticule(String text) sync* {
+    for (final e in _lecteur._initialeParticule(text)) {
+      final mots = e.value
+          .substring(e.value.indexOf('.') + 1)
+          .trim()
+          .split(_blancsEntreMots);
+      final nom = mots.removeLast();
+      if (nom.length < 3 || _nomCommunSeul(nom)) continue;
+      if (mots.length == 1 &&
+          mots.single == mots.single.toUpperCase() &&
+          !_particulesSansHomographe.contains(mots.single)) {
+        continue;
+      }
+      if (communesGrandes.contains(nom.toUpperCase()) ||
+          _communes.contains(normName(nom).replaceAll('-', ' '))) {
+        continue;
+      }
+      // « G. dos », « D. dos » : la gauche, la droite et le dos.
+      if (mots.length == 1 &&
+          mots.single.toLowerCase() == 'dos' &&
+          'GD'.contains(e.value[0])) {
+        continue;
+      }
+      yield (nom: nom, start: e.end - nom.length, end: e.end);
+    }
+  }
+
+  static const Set<String> _particulesSansHomographe = {'VON', 'IBN', 'BINT'};
+
   /// Paires « Prénom LE NOM » et « Prénom de NOM » de [text], que le prénom
   /// vienne de la liste écrite à la main ou de l'INSEE (P2-960) : la liaison
   /// (« LE », « de la »…) et le patronyme.
