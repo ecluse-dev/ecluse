@@ -1023,6 +1023,15 @@ final class NameDetector implements EntityDetector {
       .split(' ')
       .toSet();
 
+  static final RegExp _motColle = RegExp('$_h+($_motDeNomDouble)');
+
+  /// Un autre mot du nom double suit la position [fin].
+  static bool _precedeUnNom(String text, int fin) {
+    final mot = _motColle.matchAsPrefix(text, fin)?.group(1);
+    return mot != null &&
+        (_ouvrentUnNomDouble.contains(mot) || _peutContinuerUnNom(mot));
+  }
+
   static final RegExp _motsSepares = RegExp(_motDeNomDouble);
 
   /// Un mot qui peut continuer un nom : ni courant, ni un état.
@@ -7037,6 +7046,11 @@ final class NameDetector implements EntityDetector {
         verbesDeConsigne.contains(bas) ||
         estVerbeConjugue(bas) ||
         (dernier == dernier.toUpperCase() && estSigleExclu(dernier))) {
+      return null;
+    }
+    // P2-1086 : la particule d'un nom double n'est jamais apprise (« DOS »
+    // est aussi le dos).
+    if (_ouvrentUnNomDouble.contains(dernier) && _precedeUnNom(text, end)) {
       return null;
     }
     return _estSurUneVoie(text, start, end) ? nom : null;
