@@ -4466,7 +4466,79 @@ final class NameDetector implements EntityDetector {
     final apresListe = regleListeActive
         ? _ajouteNomApresListe(text, apresEtiquette)
         : apresEtiquette;
-    return _ajouteNomCoupe(text, _ajouteNomApresDeuxPrenoms(text, apresListe));
+    return _ajouteNomCoupe(
+        text,
+        _ajouteNomApresDeuxPrenoms(
+            text, _ajoutePrenomsEnTeteDeListe(text, apresListe)));
+  }
+
+  /// Ce qui précède un prénom en tête de liste : début de texte, de ligne ou
+  /// de phrase, puce éventuelle. Ailleurs, les règles d'avant le lisent déjà.
+  static final RegExp _ouvertureDeListe =
+      RegExp(r'(?:^|[\n.!?])[ \t\u00A0\u202F]*(?:[-–—•*·][ \t\u00A0\u202F]*)?'
+          r'(?=[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ-]*[a-zà-öø-ÿ][ \t\u00A0\u202F]*,)');
+
+  /// Un élément de la liste.
+  static final RegExp _elementDeListe = RegExp(
+      r'[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+(?:-[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+)*(?![\wÀ-ÿ])');
+
+  /// Entre deux éléments : une virgule, « et » ou « ou ».
+  static final RegExp _suiteDeListe = RegExp(r'(?:[ \t\u00A0\u202F]*(,)|'
+      r'[ \t\u00A0\u202F]+(?:et|ou)(?![\wÀ-ÿ]))[ \t\u00A0\u202F]*');
+
+  /// P2-411 : « Nolwenn, Joris et Maëlle Querlin » en tête de ligne laissait
+  /// « Nolwenn » en clair. Le mot capitalisé qui ouvre une phrase peut être
+  /// n'importe quoi ; il n'est lu que si trois signaux se cumulent : chaque
+  /// élément est un prénom (liste écrite ou fichier INSEE), séparé du suivant
+  /// par une virgule, et la liste se ferme par « et » ou « ou » sur un prénom
+  /// suivi d'un patronyme déjà masqué. Additive : ne retire rien.
+  List<DetectedEntity> _ajoutePrenomsEnTeteDeListe(
+      String text, List<DetectedEntity> base) {
+    final composes = <int>{
+      for (final e in base)
+        if (e.type == EntityType.nom && _blancDansNom.hasMatch(e.value)) e.start
+    };
+    if (composes.isEmpty) return base;
+    final ajouts = <DetectedEntity>[];
+    for (final ouverture in _ouvertureDeListe.allMatches(text)) {
+      var position = ouverture.end;
+      final elements = <(int, int)>[];
+      var ferme = false;
+      for (var i = 0; i < 6 && !ferme; i++) {
+        final mot = _elementDeListe.matchAsPrefix(text, position);
+        if (mot == null || !_estPrenomDeListe(text, mot.start, mot.end)) break;
+        final lien = _suiteDeListe.matchAsPrefix(text, mot.end);
+        if (lien == null) break;
+        elements.add((mot.start, mot.end));
+        position = lien.end;
+        // Seul « et » ou « ou » ferme la liste.
+        ferme = lien.group(1) == null && composes.contains(position);
+        if (lien.group(1) == null) break;
+      }
+      if (!ferme) continue;
+      for (final (debut, fin) in elements) {
+        if (base.any((e) => e.start < fin && e.end > debut)) continue;
+        ajouts.add(DetectedEntity(
+          type: EntityType.nom,
+          start: debut,
+          end: fin,
+          value: text.substring(debut, fin),
+          confidence: 0.5,
+        ));
+      }
+    }
+    if (ajouts.isEmpty) return base;
+    return [...base, ...ajouts]..sort((a, b) => a.start - b.start);
+  }
+
+  bool _estPrenomDeListe(String text, int debut, int fin) {
+    final mot = text.substring(debut, fin);
+    final plie = _foldAccents(mot.toLowerCase());
+    return _estPrenomDeCellule(mot) &&
+        !PrenomInseeDetector.exclus.contains(plie) &&
+        !_motsDUsage.contains(plie) &&
+        !_fetesPourListe.contains(plie) &&
+        _motDeNomApresIntroducteur(text, debut, fin);
   }
 
   static final RegExp _lettreOuChiffre = RegExp(r'[\wÀ-ÿ]');
