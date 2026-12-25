@@ -399,6 +399,10 @@ final class PrenomInseeDetector implements EntityDetector {
   /// nouvelles) : « Patient Stable » (état d'un patient, 3 fois) ; « Paris
   /// Cedex » (7 fois) et ses semblables relèvent de [patronymesExclus].
   static const Set<String> pairesExclues = {
+    'renault master',
+    'renault trafic',
+    'renault kangoo',
+    'renault clio',
     'france travail',
     'ange gardien',
     'patient stable',
@@ -417,7 +421,11 @@ final class PrenomInseeDetector implements EntityDetector {
   /// **patronyme** est masqué (« Patient [NOM_1] »), le mot d'étiquette reste
   /// lisible. Sans cela, l'option active par défaut (P2-615) masquait
   /// « Patient » avec le nom. Minuscules sans accents.
-  static const Set<String> motsEtiquette = {'patient'};
+  static const Set<String> motsEtiquette = {
+    // Logiciels, prénoms très rares à l'INSEE : « Livraison Excel prévue ».
+    'excel', 'osiris', 'pix', 'oracle', 'zoom', 'siri',
+    'patient',
+  };
 
   /// Participes, adjectifs et noms communs en « -é » qu'un prénom du fichier
   /// de l'INSEE peut précéder (« Solène Hospitalisée », « France Université ») :
@@ -852,6 +860,71 @@ final class PrenomInseeDetector implements EntityDetector {
     unicode: true,
   );
 
+  /// Particules étrangères écrites avec leur majuscule (P2-1120) : « Vu Anne
+  /// G. Da Brumel » masquait « Anne G. » et laissait « Da Brumel » en clair.
+  static const String _particulesEtrangeresMajuscules =
+      'Van|Von|Der|Den|Las|Los|Da|Das|Do|Dos|Di|Del|Bin|Bint|Ibn|Ben|El|Al|'
+      'Lo|Ze|Zu|Ter|Ten|Af';
+
+  /// Lecture à part, qui **exige** une de ces particules : elle ne fait
+  /// qu'ajouter des empans, sans rien changer à ce que les deux autres motifs
+  /// lisent. Mêmes indices et même prudence que la particule française.
+  static final RegExp _motifInitialeCentraleParticuleMajuscule = RegExp(
+    '(?<![\\p{L}\\p{M}\\p{N}\'’-])(\\p{Lu}[\\p{L}\\p{M}\'’-]*\\p{Ll})'
+    '[ \u00A0\u202F]+(\\p{Lu})\\.[ \u00A0\u202F]*'
+    '(?:(?:$_particulesCentrales|$_particulesFrancaises)'
+    '[ \u00A0\u202F]+){0,2}'
+    '(?:(?:$_particulesEtrangeresMajuscules)[ \u00A0\u202F]+){1,2}'
+    '(?:(?:$_particulesCentrales|$_particulesFrancaises)'
+    '[ \u00A0\u202F]+){0,2}'
+    '(\\p{Lu}[\\p{L}\\p{M}\'’-]*[\\p{L}\\p{M}])(?![\\p{L}\\p{M}\\p{N}])',
+    unicode: true,
+  );
+
+  /// « J. von Nom » sans prénom (P2-1121) : « J. von Hartzen passe ce matin »
+  /// partait en clair. L'initiale **et** la particule étrangère sont exigées ;
+  /// ni « Von » seul, ni « J. de Nom » ne sont lus ici.
+  static final RegExp _motifInitialeParticule = RegExp(
+    '(?<![\\p{L}\\p{M}\\p{N}.\'’-])\\p{Lu}\\.[ \u00A0\u202F]*'
+    '((?:(?:van|Van|VAN|von|Von|VON|der|Der|DER|den|Den|DEN|bin|Bin|BIN|'
+    'bint|Bint|BINT|ibn|Ibn|IBN|ze|Ze|ZE|zu|Zu|ZU|lo|Lo|LO|ten|Ten|TEN|'
+    'ter|Ter|TER|da|Da|DA|dos|Dos|DOS|das|Das|DAS|af|Af|AF)'
+    '[ \u00A0\u202F]+){1,3})'
+    '(\\p{Lu}[\\p{L}\\p{M}\'’-]*[\\p{L}\\p{M}])(?![\\p{L}\\p{M}\\p{N}])',
+    unicode: true,
+  );
+
+  static final RegExp _motColleDevant = RegExp(
+    r'([\p{L}\p{M}\p{N}]+)[ \t\u00A0\u202F]+$',
+    unicode: true,
+  );
+
+  /// La lecture s'ajoute au résultat final, comme le nom à initiale centrale.
+  /// Écartés : « Salle B. ter », un numéro de voie (« 12 B. ter ») et le
+  /// train (« B. ter Besançon »).
+  Iterable<DetectedEntity> _initialeParticule(String text) sync* {
+    for (final m in _motifInitialeParticule.allMatches(text)) {
+      final nom = _enCasseDeNom(m.group(2)!);
+      if (!NameDetector.peutSuivreInitialeCentrale(nom)) continue;
+      final avant = _motColleDevant
+          .firstMatch(text.substring(m.start < 40 ? 0 : m.start - 40, m.start))
+          ?.group(1);
+      if (avant != null &&
+          (_chosesALettre.contains(_plie(avant)) ||
+              _chiffres.hasMatch(avant))) {
+        continue;
+      }
+      if (m.group(1)!.trim().toLowerCase() == 'ter' &&
+          (communesGrandes.contains(nom.toUpperCase()) ||
+              _communes.contains(normName(nom).replaceAll('-', ' ')))) {
+        continue;
+      }
+      yield _nom(text, m.start, m.end);
+    }
+  }
+
+  static final RegExp _chiffres = RegExp(r'^[0-9]+$');
+
   /// « ÅKESSON-QUORVAUX » en « Åkesson-Quorvaux » : les listes de mots
   /// écartés attendent l'écriture ordinaire d'un nom.
   static String _enCasseDeNom(String mot) => mot.toLowerCase().replaceAllMapped(
@@ -898,6 +971,18 @@ final class PrenomInseeDetector implements EntityDetector {
     r'Madame|Mademoiselle|Monsieur)[ \t\u00A0\u202F]+$',
     unicode: true,
   );
+
+  /// Civilité ou titre qui touche le prénom (P2-1120) : « Vu Dr Margit G. Le
+  /// Brumel ». Elle annonce une personne, pas seulement un prénom inconnu.
+  static final RegExp _civiliteDevant = RegExp(
+    r'(?<![\p{L}\p{N}])(?:(?:Dr|Dre|Pr|Prof|Mme|Mlle|Mr)\.?|M\.|Docteure?|'
+    r'Professeure?|Madame|Mademoiselle|Monsieur)[ \t\u00A0\u202F]+$',
+    unicode: true,
+  );
+
+  /// Confiance d'une lecture que seule la civilité justifie : ni 0,6 ni 0,9,
+  /// le dossier n'en apprend donc aucun patronyme (« Dr Margit B. La Poste »).
+  static const double _confianceSousCiviliteSeule = 0.55;
 
   static final RegExp _motCapitaliseDevant = RegExp(
     r'(?<![\p{L}])\p{Lu}[\p{L}\p{M}\u0027’-]*\.?[ \t\u00A0\u202F]+$',
@@ -969,6 +1054,7 @@ final class PrenomInseeDetector implements EntityDetector {
   /// chaîne, l'empan plus long absorbait un nom sûr (« … Saint-Claude
   /// R. Allard ») et le dossier ne l'apprenait plus.
   Iterable<DetectedEntity> initialeCentrale(String text) sync* {
+    yield* _initialeParticule(text);
     final abrege = <({DetectedEntity lu, String? patronyme})>[];
     for (final lecture in _lecturesCentrales(text)) {
       yield lecture.lu;
@@ -984,6 +1070,8 @@ final class PrenomInseeDetector implements EntityDetector {
     yield* _initialeCentrale(text, _motifInitialeCentrale, capitales: false);
     yield* _initialeCentrale(text, _motifInitialeCentraleCapitales,
         capitales: true);
+    yield* _initialeCentrale(text, _motifInitialeCentraleParticuleMajuscule,
+        capitales: false);
   }
 
   /// Les autres mentions du patronyme d'une lecture abrégée (P2-1108) :
@@ -1081,17 +1169,22 @@ final class PrenomInseeDetector implements EntityDetector {
       // dossier n'apprend rien de neuf (prénom de la liste écrite, prudence de
       // P2-1029) ou dont le nom porte lui-même le signe. Sinon « Soline B. La
       // Poste » apprenait « Poste », masqué dans toute la pièce suivante.
+      var sousCiviliteSeule = false;
       if (!capitales &&
-          _porteUneParticuleFrancaise.hasMatch(m.group(0)!) &&
-          !_lettreEtrangere.hasMatch(nom) &&
-          (_lettreEtrangere.hasMatch(prenom) ||
-              // « Vu Claude B. La MSA est à revoir. » : une phrase neuve.
-              nom == nom.toUpperCase() ||
-              nomsCommunsSujet.contains(_plie(nom)) ||
-              !prenom.split('-').any((segment) =>
-                  frenchFirstNames.contains(segment.toLowerCase()) ||
-                  frenchFirstNames.contains(_plie(segment))))) {
-        continue;
+          (_porteUneParticuleFrancaise.hasMatch(m.group(0)!) ||
+              identical(motif, _motifInitialeCentraleParticuleMajuscule)) &&
+          !_lettreEtrangere.hasMatch(nom)) {
+        // « Vu Claude B. La MSA est à revoir. » : une phrase neuve.
+        if (nom == nom.toUpperCase() || nomsCommunsSujet.contains(_plie(nom))) {
+          continue;
+        }
+        if (_lettreEtrangere.hasMatch(prenom) ||
+            !prenom.split('-').any((segment) =>
+                frenchFirstNames.contains(segment.toLowerCase()) ||
+                frenchFirstNames.contains(_plie(segment)))) {
+          if (!_civiliteDevant.hasMatch(avant)) continue;
+          sousCiviliteSeule = true;
+        }
       }
       // Seconde reprise (décision 284) : le mot qui annonce une personne ne
       // suffit plus (« Vu Compte B. Rendu »). Le signe porté par le second mot
@@ -1102,6 +1195,15 @@ final class PrenomInseeDetector implements EntityDetector {
               estPrenom(normName(segment))) ||
           (_lettreEtrangere.hasMatch(prenom) &&
               NameDetector.peutSuivreInitialeCentrale(prenomEnCasse));
+      if (sousCiviliteSeule) {
+        yield (
+          lu: _nom(text, m.start, m.end,
+              confiance: _confianceSousCiviliteSeule),
+          abregee: false,
+          patronyme: null
+        );
+        continue;
+      }
       if (!prenomSigne &&
           !_lettreEtrangere.hasMatch(nom) &&
           !_particuleEtrangere.hasMatch(m.group(0)!) &&
@@ -1597,12 +1699,14 @@ final class PrenomInseeDetector implements EntityDetector {
 
   static final RegExp _finEnE = RegExp(r'(?:ée|ées|é|és)$');
 
-  static DetectedEntity _nom(String text, int debut, int fin) => DetectedEntity(
+  static DetectedEntity _nom(String text, int debut, int fin,
+          {double confiance = 0.6}) =>
+      DetectedEntity(
         type: EntityType.nom,
         start: debut,
         end: fin,
         value: text.substring(debut, fin),
-        confidence: 0.6,
+        confidence: confiance,
       );
 
   /// Patronyme établi par la paire « Prénom Nom » de [valeur] (P2-879), ou

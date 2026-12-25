@@ -814,6 +814,53 @@ final class IdentifiantDetector implements EntityDetector {
     '(?:[A-Za-z]{1,3}$_h?)?[0-9]',
   );
 
+  // --- Restes (P2-1122) ------------------------------------------------------
+
+  static const String _numeroDeCompte =
+      '(?:numéro|num\\.?|n[°º])$_h*(?:(?:de|du)$_h+)?compte'
+      '(?:$_h+(?:bancaire|client|courant)(?![A-Za-zÀ-ÿ])){0,2}';
+
+  /// Valeur à préfixe : « CL-863940 », « DOS-2026-414348 », « CPT/58751 ».
+  static const String _aPrefixe =
+      '(?:[A-Za-zÀ-ÿ]{1,20}[._\\\\/-]){1,3}[A-Za-z]{0,20}[0-9]';
+
+  /// « numéro de dossier » et « ID patient » séparés de leur valeur, et
+  /// « numéro de compte » quand la valeur porte un préfixe. Trois passes à
+  /// part, pour ne pas déplacer l'intervalle des passes ci-dessus : elles ne
+  /// font qu'ajouter. La valeur doit ressembler à un identifiant.
+  static final RegExp _libelleSepareDeDossier = _separe(
+    '$_groupesVides'
+        '|(?<numero>(?:numéro|num\\.?|n[°º])$_h*(?:de$_h+)?dossier'
+        '|(?:ID|identifiant)(?:$_h+|_|-)patiente?'
+        '|patiente?(?:$_h+|_|-)ID)',
+    '(?:[A-Za-z]{1,3}$_h?)?[A-Za-z]{0,20}[0-9]',
+  );
+
+  static final RegExp _libelleSepareDeDossierAPrefixe = _separe(
+    '$_groupesVides'
+    '|(?<numero>(?:numéro|num\\.?|n[°º])$_h*(?:de$_h+)?dossier'
+    '|(?:ID|identifiant)(?:$_h+|_|-)patiente?'
+    '|patiente?(?:$_h+|_|-)ID)',
+    _aPrefixe,
+  );
+
+  static final RegExp _libelleSepareDeCompteAPrefixe = _separe(
+    '$_groupesVides|(?<numero>$_numeroDeCompte)',
+    _aPrefixe,
+  );
+
+  /// [_separes] attend ces groupes ; ils ne prennent rien.
+  static const String _groupesVides =
+      '(?<piece>(?!))|(?<secu>(?!))|(?<compte>(?!))|(?<id>(?!))';
+
+  /// La même valeur collée à son libellé : « Numéro de compte CL-863940 ».
+  static final RegExp _compteAPrefixe = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])$_numeroDeCompte(?![A-Za-zÀ-ÿ])'
+    '$_h*(?:est$_h+(?:le$_h+)?|[:=>#\\u001F]$_h*)?'
+    '((?=$_aPrefixe)[A-Za-zÀ-ÿ0-9._\\\\/-]{4,30})',
+    caseSensitive: false,
+  );
+
   static final RegExp _pieceIci = RegExp(_valeurPiece, caseSensitive: false);
   static final RegExp _compteIci = RegExp(_valeurCompte, caseSensitive: false);
   static final RegExp _numeroIci = RegExp('[A-Za-z0-9][A-Za-z0-9/._-]{2,24}');
@@ -850,7 +897,8 @@ final class IdentifiantDetector implements EntityDetector {
   /// Ajoute aux [trouves] les valeurs que quelques mots séparent de leur
   /// libellé, sans rien retirer : ce qui est déjà couvert garde son type.
   static void _separes(
-      RegExp libelle, String text, List<DetectedEntity> trouves) {
+      RegExp libelle, String text, List<DetectedEntity> trouves,
+      {bool horsQuantites = false}) {
     // La lecture reprend au signe suivant le début d'un libellé, pas à sa fin :
     // « un solde au compte bancaire, le matricule est 882134 » écarte le premier
     // libellé, et le second, pris dans l'intervalle, doit encore être lu.
@@ -906,6 +954,13 @@ final class IdentifiantDetector implements EntityDetector {
         }
       }
       final fin = debut + valeur.length;
+      // « manque pour : 12000 personnes » (P2-1122) : un compte de choses.
+      if (horsQuantites &&
+          valeur.length <= 6 &&
+          _queDesChiffres.hasMatch(valeur) &&
+          _nombreDAutreChose.matchAsPrefix(text, fin)?.group(1) != null) {
+        continue;
+      }
       if (_telephone.hasMatch(valeur) ||
           trouves.any((e) => e.start <= debut && e.end >= fin)) {
         continue;
@@ -946,6 +1001,8 @@ final class IdentifiantDetector implements EntityDetector {
       'AGENTS|JOURS|HEURES|EUROS|MG|ML|KG|KCAL)';
 
   static final RegExp _codePostal = RegExp(r'^[0-9]{5}$');
+
+  static final RegExp _queDesChiffres = RegExp(r'^[0-9]+$');
 
   /// « CL-863940 » et « MAT-75386 » ont la même forme : « A-9 ».
   static String _forme(String valeur) => valeur
@@ -1145,6 +1202,23 @@ final class IdentifiantDetector implements EntityDetector {
     _separes(_libelleSepare, text, trouves);
     _separes(_libelleSepareAPrefixe, text, trouves);
     _separes(_libelleSepareDroit, text, trouves);
+    for (final match in _compteAPrefixe.allMatches(text)) {
+      final valeur = match.group(1)!.replaceFirst(RegExp(r'[./_\\-]+$'), '');
+      if (!_ressembleAUnIdentifiant(valeur)) continue;
+      final debut = match.end - match.group(1)!.length;
+      trouves.add(DetectedEntity(
+        type: EntityType.identifiant,
+        start: debut,
+        end: debut + valeur.length,
+        value: valeur,
+        confidence: 0.25,
+      ));
+    }
+    _separes(_libelleSepareDeDossier, text, trouves, horsQuantites: true);
+    _separes(_libelleSepareDeDossierAPrefixe, text, trouves,
+        horsQuantites: true);
+    _separes(_libelleSepareDeCompteAPrefixe, text, trouves,
+        horsQuantites: true);
     // Une plaque ou une adresse IP étiquetée est trouvée par les deux motifs :
     // on garde un seul intervalle par position.
     trouves
