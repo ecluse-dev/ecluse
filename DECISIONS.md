@@ -3205,4 +3205,4 @@ restent révisables par le mainteneur.
     3. Deux autres écarts de `bench/ETAT.md` sont sans gravité : une seule phrase (« Lecture du Petit Prince ») pour les leurres ; une espace finale que la lecture n'avale plus pour les IBAN dictés abîmés, toujours masqués en entier.
     4. **P2-1107 écartée** : un patronyme déjà connu repartait en clair (« Paul Serre… Mme serre de Vesoul »). Reprise : P2-1128.
     5. **P2-1124, mesure** : cinq chiffres publiés sont périmés, quatre parce que `main` fait mieux. Correction : P2-1127.
-    6. **Contrôle du pilote** (graine 303) contre `main` : @@CTL@@ Grille de 26 336 textes et pièces : aucun nom ne redevient lisible. Indicateur : @@IND@@ Garde de couverture : résultat dans la PR, lu avant la fusion.
+    6. **Contrôle du pilote** (graine 303) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Grille de 26 336 textes et pièces : aucun nom ne redevient lisible. Indicateur : 17 sur 6 570 et 20 sur 467, inchangé. Garde de couverture : résultat dans la PR, lu avant la fusion.

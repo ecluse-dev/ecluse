@@ -210,7 +210,7 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1128, P2-1118, P2-1119
+LOT : P2-1118, P2-1128, P2-1119
 NOTE DU PILOTE (décision 303) : P2-1113 est fusionnée. P2-1107 est écartée : P2-1128 dit les trois gardes qui manquent.
 NOTE DU PILOTE (décision 302) : P2-1118 dès que tes PR en cours sont ouvertes : c’est la fuite la plus grave de la file, bien vue.
 NOTE DU PILOTE (décision 301) : P2-1104 est fusionnée, très bonne mesure. P2-1107 EN PREMIER.
