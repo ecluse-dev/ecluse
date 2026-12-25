@@ -83,6 +83,15 @@ void main() {
     expect(sortie, isNot(contains('CHUTE')));
   });
 
+  test('« A » auxiliaire est rendu, le conjoint reste masqué', () async {
+    for (final nom in noms.take(50)) {
+      final sortie = await masque('DOSSIER DE $nom EP HÉLÈNE A ÉTÉ REÇU.');
+      expect(sortie, isNot(contains(nom)));
+      expect(sortie, isNot(contains('HÉLÈNE')));
+      expect(sortie, contains(' A ÉTÉ '), reason: sortie);
+    }
+  });
+
   test('aucun mot rendu lisible n\'est un nom ni un prénom de l\'INSEE',
       () async {
     String sansAccent(String m) => m.toLowerCase().replaceAllMapped(
