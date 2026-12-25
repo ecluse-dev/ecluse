@@ -922,6 +922,20 @@ final class NameDetector implements EntityDetector {
     multiLine: true,
   );
 
+  /// P2-1123 : « APPEL DE LA VEUVE X CE MATIN ». L'article annonce une
+  /// personne : la suite de la phrase n'a pas à le prouver, contrairement à
+  /// [_veuveEnTete]. « DE », « DU » et « DES » restent non lus. Seule la
+  /// tournure est consommée, le nom est lu en avant.
+  static final RegExp _articleDevantVeuve = RegExp(
+    '(?<![\\wÀ-ÿ\'’-])(?:LA|LE|AU|DU|CETTE|CE)'
+    '$_h+(?:VEUVE|VEUF)$_h+'
+    '(?=((?:(?:VAN$_h+DER|LE|LA|VAN|VON|DEL|DI|DA|EL|BEN)$_h+'
+    "|[DL]['’]|[MN]['’](?=$_consonne))?"
+    '$_motDeNomDouble(?:$_h+$_motDeNomDouble)?))',
+  );
+
+  static final RegExp _deDuDes = RegExp('(?:DE|DU|DES)$_h');
+
   /// Négation ou pronom réfléchi : le mot d'avant en est le sujet (« VEUVE
   /// DROUVIER NE DORT PAS »).
   static final RegExp _suiteDeSujet =
@@ -1256,6 +1270,56 @@ final class NameDetector implements EntityDetector {
         simples.add(mot.toLowerCase());
       } else {
         connus.add(_cleCompose(name));
+      }
+    }
+    // P2-1123 : confiance 0,7, le dossier apprend le nom ; sinon la pièce
+    // suivante l'enverrait en clair.
+    List<DetectedEntity>? annonces;
+    var annonce = 0;
+    var finAnnonce = 0;
+    for (final m in _articleDevantVeuve.allMatches(text)) {
+      final suite = m.group(1)!;
+      // « LA VEUVE DU VOISIN » : « DE », « DU » et « DES » ne sont pas lus.
+      final compose = suite.startsWith(_deDuDes)
+          ? null
+          : _nomComposeCapitales.matchAsPrefix(suite);
+      final depuis =
+          compose == null ? 0 : compose.end - compose.group(1)!.length;
+      final mots = _motsSepares.allMatches(suite, depuis).toList();
+      if (mots.isEmpty || !_peutContinuerUnNom(mots.first.group(0)!)) continue;
+      // Un second mot (prénom, nom double) exige de finir la proposition.
+      var dernier = mots.first;
+      if (mots.length > 1 &&
+          _peutContinuerUnNom(mots[1].group(0)!) &&
+          _suiteDeNom(text, m.end + mots[1].end)) {
+        dernier = mots[1];
+      }
+      final fin = m.end + dernier.end;
+      annonces ??= [
+        for (final e in results)
+          if (e.type == EntityType.nom) e
+      ]..sort((a, b) => a.start - b.start);
+      while (annonce < annonces.length && annonces[annonce].start < fin) {
+        finAnnonce = max(finAnnonce, annonces[annonce++].end);
+      }
+      if (compose == null && dernier == mots.first) {
+        simples.add(dernier.group(0)!.toLowerCase());
+      }
+      // Déjà couvert en partie : seul le reste du nom est ajouté.
+      var debut = max(m.end, finAnnonce);
+      while (debut < fin && text[debut].trim().isEmpty) {
+        debut++;
+      }
+      if (debut >= fin) continue;
+      results.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: 0.7,
+      ));
+      if (compose != null || dernier != mots.first) {
+        simples.add(dernier.group(0)!.toLowerCase());
       }
     }
     // P2-1086 (règle 2) : une entité par mot resté en clair. Le mot du nom
