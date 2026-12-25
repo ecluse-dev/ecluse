@@ -292,10 +292,14 @@ final class MetierPatronymeDetector implements EntityDetector {
   /// « transmis à », « relais pris par ».
   static final RegExp _personneAvant = RegExp(
     r'(?<![\wÀ-ÿ])(?:avec|par|chez|voir|à|auprès de|appel de|demande de|'
-    'signé|signature|merci)$_h'
+    'signé|signature|merci|appeler|rappeler|selon|pour|dixit|cf|retour|'
+    'info|binôme|c[\'’]est)$_h'
     r"(?:(?:l['’]|la |le |notre |une |un ))?$",
     caseSensitive: false,
   );
+
+  static final RegExp _signature = RegExp('[.!?]$_h\$');
+  static final RegExp _finDeLigne = RegExp('(?:$_h)?\\.?(?:$_h)?(?=\r?\n|\$)');
 
   /// Fin de la proposition derrière le nom, ou complément de temps ou de but
   /// (« ce soir », « à 14 h », « pour le linge ») : admis seulement après
@@ -357,6 +361,9 @@ final class MetierPatronymeDetector implements EntityDetector {
           'aller aura avoir bien boire dire dois doit donner dort eu etre '
           'faire faut lieu mettre mis pris pu recu su venir venu venue voir '
           'voit vu vue peux peut veux veut vais viens vient '
+          // Postes, horaires et services relevés à l'aveugle.
+          'doublure binome matinale nocturne ergonome junior senior pivot '
+          'sentinelle dialyse diabeto psychogeriatrie mefiante mefiant '
           // Participes irréguliers et mots outils.
           'mais aussi avertie averti surprise surpris reunie reunies reuni '
           'reunis partie sortie endormie assise assis prise remise mise admise '
@@ -389,7 +396,7 @@ final class MetierPatronymeDetector implements EntityDetector {
     r'(?:ée?s?|[ée]es?|ique|iques|ible|ibles|able|ables|tion|tions|sion|sions|'
     r'ment|ité|ive|ives|if|ifs|euse|euses|ante|antes|ente|entes|çant|aire|'
     r'aires|iste|istes|ance|ence|eur|eurs|trice|trices|ienne|iennes|'
-    r'gie|gies|thie|thies|phie|ose|ite|ites|oire|oires)$',
+    r'logie|logies|pathie|pathies|graphie|algie|algies|rgie|rgies|ose|ite|ites|oire|oires)$',
   );
 
   /// [mot] peut-il être le nom d'un soignant derrière sa fonction abrégée ?
@@ -420,6 +427,11 @@ final class MetierPatronymeDetector implements EntityDetector {
   static bool _preuveDePersonne(String text, int fonction, int fin) {
     if (_predicatDePersonne.matchAsPrefix(text, fin) != null) return true;
     final avant = text.substring(fonction > 24 ? fonction - 24 : 0, fonction);
+    // « RAS cette nuit. AS Brelard » : signature en fin de ligne.
+    if (_signature.hasMatch(avant) &&
+        _finDeLigne.matchAsPrefix(text, fin) != null) {
+      return true;
+    }
     return _personneAvant.hasMatch(avant) &&
         _finDeProposition.matchAsPrefix(text, fin) != null;
   }
