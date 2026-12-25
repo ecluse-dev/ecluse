@@ -997,11 +997,17 @@ final class PrenomInseeDetector implements EntityDetector {
           a.patronyme!.toLowerCase(),
     };
     if (patronymes.isEmpty) return;
+    // « Hartzen-Quorvaux », « O’Hartzen » : [_motCapitalise] s'arrête au tiret
+    // et à l'apostrophe, on compare donc morceau à morceau, comme `Ecluse`.
+    final segments = {
+      for (final nom in patronymes)
+        for (final m in _motCapitalise.allMatches(nom.toUpperCase()))
+          m[0]!.toLowerCase(),
+    };
     bool dejaLu(int i) => abrege.any((a) => a.lu.start <= i && i < a.lu.end);
     final occurrences = [
       for (final m in _motCapitalise.allMatches(text))
-        if (patronymes.contains(m[0]!.toLowerCase()) && !dejaLu(m.start))
-          m.start,
+        if (segments.contains(m[0]!.toLowerCase()) && !dejaLu(m.start)) m.start,
     ];
     if (occurrences.isEmpty) return;
     for (final lu in NameDetector(knownSurnames: patronymes).detect(text)) {

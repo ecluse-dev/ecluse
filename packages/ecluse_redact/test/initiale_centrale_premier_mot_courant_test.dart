@@ -309,6 +309,23 @@ void main() {
     }
   });
 
+  test('un patronyme composé ou à apostrophe est repris dans le même texte',
+      () async {
+    for (final nom in [
+      'von Hartzen-Quorvaux',
+      'von O’Hartzen',
+      "van D'Holubek",
+      'Åkesson-Quorvaux',
+    ]) {
+      final dernier = nom.split(' ').last;
+      for (final suite in [dernier, dernier.toUpperCase()]) {
+        final sortie =
+            (await masquer(['Bilan J. $nom fait. Voir $suite.'])).single;
+        expect(sortie, isNot(contains(suite)), reason: sortie);
+      }
+    }
+  });
+
   test('un patronyme répandu devant l\'initiale reste masqué', () async {
     for (final nom in ['Lemaitre', 'Flament', 'Delaitre', 'Serre', 'Petit']) {
       final sortie = (await masquer(['$nom J. von Hartzen ce matin.'])).single;
