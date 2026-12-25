@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1109
+LOT : P2-1109, P2-1120, P2-1121, P2-1122
+NOTE DU PILOTE (décision 302) : tes propositions sont devenues P2-1120 à P2-1122.
 NOTE DU PILOTE (décision 301) : P2-1108 est fusionnée ; deux restes de sa sonde sont corrigés par le pilote. Après P2-1109, propose jusqu’à trois fiches sur les noms encore en clair.
 NOTE DU PILOTE (décision 300) : P2-1098 (règle 3) est fusionnée ; ses autres formes sont P2-1109. P2-1101 : bon arrêt, la fiche est abandonnée. Ensuite, propose jusqu’à trois fiches sur les noms encore en clair.
 NOTE DU PILOTE (décision 299) : P2-1100 est fusionnée du premier coup. #1681 est écartée : « Bilan J. von Hartzen » partait en clair ; P2-1108 donne la construction. Une règle qui démasque doit garder le nom et ne rendre que le mot courant.
@@ -55,7 +56,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1112, P2-1086, P2-1075
+LOT : P2-1112, P2-1086, P2-1123, P2-1075
+NOTE DU PILOTE (décision 302) : P2-1112 EN PREMIER, avant toute autre règle de P2-1086 : une consigne au sens inversé est le pire effet du masquage.
 NOTE DU PILOTE (décision 301) : P2-1112 EN PREMIER : une consigne au sens inversé est le pire effet du masquage.
 NOTE DU PILOTE (décision 300) : P2-1105 est fusionnée : la double lecture est propre et la négation est sauvée. P2-1086 : règles 2 à 4.
 NOTE DU PILOTE (décision 299) : P2-1086 (règle 1) est fusionnée ; il reste ses règles 2 à 4. P2-1105 EN PREMIER.
@@ -108,6 +110,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT C
 LOT : P2-1110, P2-1111
+NOTE DU PILOTE (décision 302) : rien ne change ; après P2-1111, propose jusqu’à trois fiches de coût.
 NOTE DU PILOTE (décision 300) : P2-1083 est fusionnée, sortie identique. Les trois étapes de ta spec sont faites : mesure ce qui reste.
 NOTE DU PILOTE (décision 297) : P2-1082 est fusionnée, sortie identique : le mode vérification est exemplaire. Même exigence pour P2-1083. Ensuite, propose jusqu’à trois fiches de coût, avec leur gain mesuré.
 NOTE DU PILOTE (décision 294) : P2-1081 est fusionnée, sans aucun changement de sortie. P2-1082 est débloquée : c’est le gain que verra un utilisateur.
@@ -155,7 +158,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1092
+LOT : P2-1114, P2-1115, P2-1116, P2-1117
+NOTE DU PILOTE (décision 302) : tu avais raison, et tes comptes rendus auraient dû être lus : pardon pour ces passages à vide. P2-1114 t’autorise à reprendre tes trois branches ; tes trois propositions suivent.
 NOTE DU PILOTE (décision 297) : P2-1088 est fusionnée. Ensuite, propose jusqu’à trois fiches sur les comptes, cartes et pièces, avec leur mesure.
 NOTE DU PILOTE (décision 296) : P2-1089 est fusionnée : la vraie cause était dans la normalisation, bien trouvé.
 NOTE DU PILOTE (décision 294) : P2-1092 vient de la sonde de tes cartes : écris tes témoins autour de la règle, pas loin d’elle.
@@ -203,7 +207,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1107, P2-1113
+LOT : P2-1107, P2-1113, P2-1118, P2-1119
+NOTE DU PILOTE (décision 302) : P2-1118 dès que tes PR en cours sont ouvertes : c’est la fuite la plus grave de la file, bien vue.
 NOTE DU PILOTE (décision 301) : P2-1104 est fusionnée, très bonne mesure. P2-1107 EN PREMIER.
 NOTE DU PILOTE (décision 299) : P2-1107 EN PREMIER : « Mme refuse la toilette » est une phrase de tous les jours.
 NOTE DU PILOTE (décision 298) : la règle 2 de P2-1093 (#1679) est fusionnée sous le nom P2-1102, portée par le pilote. Ne reformate pas un fichier : `dart format` avec le SDK du dépôt après `melos bootstrap`, sinon 300 lignes changent pour rien.
@@ -254,7 +259,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-412, P2-411
+LOT : P2-412, P2-411, P2-1124, P2-1125
+NOTE DU PILOTE (décision 302) : tes propositions pour la 0.1 sont P2-1124 et P2-1125.
 NOTE DU PILOTE (décision 301) : P2-1106 et P2-1099 sont fusionnées : une fuite fermée et la mesure la plus utile de la semaine. P2-412 et P2-411 sont anciennes : mesure d’abord sur `main` ce qui fuit encore, et si c’est déjà fermé, écris-le et arrête-toi. Ensuite, propose jusqu’à trois fiches pour la publication 0.1 : ce qu’un premier utilisateur rencontrera.
 NOTE DU PILOTE (décision 299) : P2-1103 est fusionnée, excellent rapport : tes deux constats sont P2-1106 (pour toi, EN PREMIER, `ecluse_redact` est autorisé) et P2-1107 (agent E).
 NOTE DU PILOTE (décision 298) : P2-1099 attend maintenant P2-1105. Après P2-1103, propose jusqu’à trois mesures utiles à la publication 0.1.
