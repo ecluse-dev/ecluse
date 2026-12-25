@@ -1173,7 +1173,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1104 | code | Formulaires et tableaux : quinze autres libellés et colonnes de personnes, mesure puis règle (décision 298) | P2-1102 | à faire |
 | P2-1105 | code | Dossier : un mot grammatical appris comme nom n’est repris qu’avec sa capitale (décision 298, remplace P2-1095) | - | fusionnée |
 | P2-1106 | code | Fuite : un nom masqué derrière « Nom : », « Sa fille », « née » ou une signature reste en clair dans la pièce suivante (décision 299) | P2-1103 | à faire |
-| P2-1107 | code | Sur-masquage : « Mme refuse la toilette », « Le docteur absent ce matin » : le verbe ou l’état en minuscules est masqué comme un nom (décision 299) | P2-1103 | à faire |
+| P2-1107 | code | Sur-masquage : « Mme refuse la toilette », « Le docteur absent ce matin » : le verbe ou l’état en minuscules est masqué comme un nom (décision 299) | P2-1103 | PR ouverte |
 | P2-1108 | code | « Prendre B. ter Besançon », seconde construction : retirer le premier mot, garder le nom (décision 299, remplace P2-1096) | - | à faire |
 | P2-1109 | code | Restes de P2-1098 : ses deux autres formes, après la règle 3 (décision 300) | - | à faire |
 | P2-1110 | mesure | Coût : d’où viennent les secondes restantes sur un long document, mesure (décision 300) | P2-1083 | à faire |
