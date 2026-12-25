@@ -1019,7 +1019,7 @@ final class NameDetector implements EntityDetector {
           'insuline invalide jovial lucide marcheur mutique nocturne opere '
           'parti perdu present rassure somnolent souriant stresse tremblant '
           'vegetarien volubile dormeur '
-          'courbe droit plat raide rond')
+          'courbe droit plat raide rond saint sainte')
       .split(' ')
       .toSet();
 
