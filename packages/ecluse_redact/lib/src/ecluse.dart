@@ -1824,7 +1824,15 @@ abstract final class Ecluse {
                 patronyme))) {
           etat.patronymes.add(patronyme.toLowerCase());
         }
-      } else if (entity.confidence == 0.6 || entity.confidence == 0.9) {
+      } else if (NameDetector.patronymeDeVoie(
+              text, entity.start, entity.end, entity.value)
+          case final nom?) {
+        // P2-1106 : « Nom : X », « Sa fille X », « née X », signature. Marqué :
+        // repris tel quel, avec sa capitale seulement.
+        etat.patronymes.add('$_marqueMetier$nom');
+      }
+      if (patronyme == null &&
+          (entity.confidence == 0.6 || entity.confidence == 0.9)) {
         // P2-960 : « Tymea LE MALVAUX », « Tymea de MALVAUX » n'établissaient
         // rien, et « Vu Malvaux lundi. » partait en clair dans la pièce
         // suivante. Marqué à part : voir [_detecterAvecColonnes].
@@ -2384,7 +2392,8 @@ abstract final class Ecluse {
   }
 }
 
-/// Tête d'un patronyme d'état lu derrière un métier seul (P2-985). Cette
+/// Tête d'un patronyme d'état lu derrière un métier seul (P2-985) ou sur une
+/// voie faible (P2-1106, `NameDetector.patronymeDeVoie`). Cette
 /// lecture est moins sûre qu'une civilité : le nom n'amorce aucun détecteur et
 /// n'est repris que tel quel, avec sa capitale. Aucun mot d'un texte ne
 /// commence par ce caractère de contrôle.

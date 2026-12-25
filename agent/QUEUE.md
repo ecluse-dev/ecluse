@@ -1165,19 +1165,21 @@ tâches copiées ici sont prises par l'agent.
 | P2-1096 | code | « Prénom I. Nom », faux noms : « PRENDRE B. TER BESANÇON », « Prendre B. ter Besançon » masqués, puis « Besançon » appris (décision 295) | P2-1094 | remplacée par P2-1108 |
 | P2-1097 | code | Libellé éloigné, règle 2 : montants et quantités masqués à tort ; seconde valeur en clair (« est CL-863940 et MAT-75386 ») (décision 295) | P2-1087 | remplacée par P2-1100 et P2-1101 |
 | P2-1098 | code | « Prénom I. Nom », restes 3 et 4 : particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux ») (décision 295) | P2-1094 | règle 3 fusionnée, reste P2-1109 |
-| P2-1099 | mesure | Ce que le LLM comprend d’un texte masqué : les consignes de soin gardent-elles leur sens ? (décision 295) | P2-1105 | à faire |
+| P2-1099 | mesure | Ce que le LLM comprend d’un texte masqué : les consignes de soin gardent-elles leur sens ? (décision 295) | P2-1105 | fusionnée |
 | P2-1100 | code | Libellé éloigné : la seconde valeur jointe reste en clair (« est CL-863940 et MAT-75386 ») (décision 296) | - | fusionnée |
 | P2-1101 | code | Montants et quantités lisibles derrière un libellé éloigné, version stricte (décision 296) | P2-1100 | abandonnée (décision 300) |
 | P2-1102 | code | Tableaux : colonne de rôle « Nom;Tuteur;Ville », règle 2 de P2-1093 (décision 297) | P2-1093 | fusionnée |
 | P2-1103 | mesure | Relecture : quels mots courants un dossier apprend-il comme des noms ? (décision 297) | - | fusionnée |
-| P2-1104 | code | Formulaires et tableaux : quinze autres libellés et colonnes de personnes, mesure puis règle (décision 298) | P2-1102 | à faire |
+| P2-1104 | code | Formulaires et tableaux : quinze autres libellés et colonnes de personnes, mesure puis règle (décision 298) | P2-1102 | fusionnée |
 | P2-1105 | code | Dossier : un mot grammatical appris comme nom n’est repris qu’avec sa capitale (décision 298, remplace P2-1095) | - | fusionnée |
-| P2-1106 | code | Fuite : un nom masqué derrière « Nom : », « Sa fille », « née » ou une signature reste en clair dans la pièce suivante (décision 299) | P2-1103 | à faire |
+| P2-1106 | code | Fuite : un nom masqué derrière « Nom : », « Sa fille », « née » ou une signature reste en clair dans la pièce suivante (décision 299) | P2-1103 | fusionnée |
 | P2-1107 | code | Sur-masquage : « Mme refuse la toilette », « Le docteur absent ce matin » : le verbe ou l’état en minuscules est masqué comme un nom (décision 299) | P2-1103 | à faire |
-| P2-1108 | code | « Prendre B. ter Besançon », seconde construction : retirer le premier mot, garder le nom (décision 299, remplace P2-1096) | - | à faire |
+| P2-1108 | code | « Prendre B. ter Besançon », seconde construction : retirer le premier mot, garder le nom (décision 299, remplace P2-1096) | - | fusionnée |
 | P2-1109 | code | Restes de P2-1098 : ses deux autres formes, après la règle 3 (décision 300) | - | à faire |
 | P2-1110 | mesure | Coût : d’où viennent les secondes restantes sur un long document, mesure (décision 300) | P2-1083 | à faire |
 | P2-1111 | code | Coût : la seconde lecture de P2-1105 ne relit que les lignes concernées (décision 300) | P2-1110 | à faire |
+| P2-1112 | code | En capitales, le nom avale les mots qui suivent : « MME X N’A AUCUNE RESTRICTION » devient « [NOM] RESTRICTION », sens inversé (décision 301) | P2-1099 | à faire |
+| P2-1113 | code | Les vingt libellés suivants de la mesure de P2-1104 : « Responsable », « Demandeur », « Destinataire », « Famille », « Époux », « Infirmière »… (décision 301) | P2-1104 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6988,3 +6990,11 @@ Agent C. Type `mesure` : ne rien corriger. Document de 64 000 caractères du rap
 ### P2-1111 (décision 300)
 
 Agent C. Fichiers prévus : `ecluse.dart`, un test. P2-1105 relit tout le texte dès qu’une entité écartée porte un mot grammatical : le document de mesure de 64 000 caractères passe de 16 à 22 secondes. Ne relire que ce qui peut changer (le paragraphe, ou l’étage des noms seul), ou décider sans relire quand l’empan ne porte que des mots grammaticaux (« ET NE », « POUR TROIS » ; attention à « DE SA », vrai patronyme). Un essai du pilote qui limitait la relecture aux mots appris a été abandonné : il remasquait « POUR TROIS ANS » dans les textes en capitales. **Fini quand** : au plus 5 % de temps en plus par rapport à la lecture sans P2-1105, et sortie identique à `main` sur les trois corpus de travail bout à bout, 25 000 textes et 12 000 dossiers aléatoires.
+
+### P2-1112 (décision 301)
+
+Agent B, EN PREMIER. Fichiers prévus : `name_detector.dart`, un test, `LIMITES.md`. `agent/specs/P2-1099.md` donne les 24 cas. Derrière un patronyme déjà lu, tout en capitales, le nom s’arrête devant une négation (`NE`, `N’`, `PAS`, `PLUS`, `JAMAIS`, `AUCUN`, `SANS`), puis, dans une seconde règle de la même PR, devant une préposition, un moment ou un verbe conjugué (`AVANT`, `APRÈS`, `AU`, `PAR`, `SUR`, `EN`, `TOUTES`, `DOIT`, `MANGE`, `RESTE`…). Le premier mot derrière la civilité, ou derrière un prénom, reste toujours masqué (« MME SANS », « MME CLAIRE MARCHE »). Un second nom homonyme (« MME QUORVAUX MARCHE ») n’est rendu que si un autre mot de phrase le suit. **Fini quand** : les 24 cas gardent tous leurs mots ; 200 patronymes simples, composés et à particule, avec et sans prénom : aucun mot de nom en clair ; les patronymes INSEE homonymes sont comptés et nommés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, sur les trois corpus ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1113 (décision 301)
+
+Agent E, après P2-1107. Fichiers prévus : `tableau_csv.dart`, un test. La mesure de #1689 montre 10 noms sur 10 en clair, en formulaire et en colonne, pour une trentaine d’autres libellés. Ajouter ceux dont la valeur est d’ordinaire une personne ; les laisser de côté, avec la raison, quand la valeur est d’ordinaire un service. **Fini quand** : 0 nom en clair pour les libellés ajoutés ; trente réponses ordinaires par libellé ne changent ni le texte ni la pièce suivante. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, sur les trois corpus ; 0 nom démasqué, texte seul et dossiers.
