@@ -83,6 +83,15 @@ void main() {
     expect(changes.length, lessThanOrEqualTo(36), reason: changes.join('\n'));
   });
 
+  test('un compte à lettre reste lisible', () async {
+    for (final texte in [
+      'Vu Compte B. Da Vinci à revoir.',
+      'Vu Compte B. Van Gogh à revoir.',
+    ]) {
+      expect(await masque(texte), texte);
+    }
+  });
+
   test('restauration exacte', () async {
     const texte = 'J. von Hartzen passe ce matin.';
     final r = await Ecluse.redact(texte);

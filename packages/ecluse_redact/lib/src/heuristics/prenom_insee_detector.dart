@@ -885,6 +885,14 @@ final class PrenomInseeDetector implements EntityDetector {
               _chiffres.hasMatch(avant))) {
         continue;
       }
+      // « Vu Compte B. Da Vinci » : un compte, pas une personne. Seulement
+      // devant une particule à majuscule : « Compte B. van Gogh » est déjà
+      // masqué par la lecture à initiale centrale.
+      if (avant != null &&
+          _plie(avant) == 'compte' &&
+          m.group(1)![0] == m.group(1)![0].toUpperCase()) {
+        continue;
+      }
       if (m.group(1)!.trim().toLowerCase() == 'ter' &&
           (communesGrandes.contains(nom.toUpperCase()) ||
               _communes.contains(normName(nom).replaceAll('-', ' ')))) {
