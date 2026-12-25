@@ -276,15 +276,19 @@ List<CelluleNom> _cellulesDeRoles(String text, {bool pourApprendre = false}) {
   // Les colonnes de proches sont lues à part : leurs réponses ordinaires ne
   // sont écartées que chez elles (P2-1104).
   final sortie = [
-    for (final (colonnes, proche) in const [
-      (_libellesDeRole, false),
-      (_libellesDeProche, true),
+    for (final colonnes in const [
+      _libellesDeRole,
+      _libellesDeProche,
+      _libellesDeSuite,
     ])
       for (final c in lit(colonnes))
         if (!_reponsesDAttente.contains(
           _normalise(text.substring(c.start, c.end)),
         ))
-          ..._nomsDeRole(text, c, pourApprendre: pourApprendre, proche: proche),
+          ..._nomsDeRole(text, c,
+              pourApprendre: pourApprendre,
+              proche: !identical(colonnes, _libellesDeRole),
+              suite: identical(colonnes, _libellesDeSuite)),
   ];
   if (sortie.isNotEmpty) {
     signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
@@ -665,6 +669,224 @@ const _reponsesDeProche = {
   'livreur', 'fournisseur', 'prestataire', 'facteur', 'coiffeur', 'coiffeuse',
 };
 
+/// Suite de [_libellesDeProche] (P2-1113) : famille, soignants et démarches.
+/// Liste fermée. « Destinataire » et « Expéditeur » n'y sont pas : leur valeur
+/// est d'ordinaire un service ou un organisme. « sur » est « Sœur » une fois
+/// normalisé : le « œ » n'a pas de décomposition.
+const _libellesDeSuite = {
+  'redigepar', 'signepar', 'demandeur', 'demandeuse', 'responsable', //
+  'responsablelegal', 'responsablelegale', 'chauffeur', 'chauffeuse',
+  'accompagnateur', 'accompagnatrice', 'medecin', 'psychologue',
+  'kinesitherapeute', 'kine', 'infirmier', 'infirmiere',
+  'aidesoignant', 'aidesoignante', 'educateur', 'educatrice',
+  'educateurreferent', 'educatricereferente', 'famille', 'proche', 'enfant',
+  'fils', 'fille', 'frere', 'soeur', 'sur', 'epoux', 'epouse', 'titulaire',
+  'coordinateur', 'coordinatrice', 'intervenant', 'intervenante', 'mandant',
+  'heritier', 'heritiere',
+};
+
+/// Réponses ordinaires propres à [_libellesDeSuite] (« Fille ; Aînée »,
+/// « Demandeur ; Lui-même »), en plus de [_reponsesDeProche]. À part pour ne
+/// rien retirer aux libellés déjà lus. Liste fermée, donc incomplète. Les mots
+/// qui sont aussi des patronymes courants (« Cousin », « Voisin », « Parent »,
+/// « Cadet », « Légal ») n'y entrent pas : ils restent masqués.
+const _reponsesDeSuite = {
+  'luimeme', 'ellememe', 'coordonnateur', 'coordonnatrice', 'traitant', //
+  'suppleant', 'suppleante', 'informe', 'informee', 'contacte', 'contactee',
+  'eloigne', 'eloignee', 'occupe', 'occupee', 'indisponible', 'injoignable',
+  'aine', 'ainee', 'cadette', 'unique', 'majeur', 'majeure', 'mineur',
+  'mineure', 'aidant', 'aidante', 'liberal', 'liberale', 'specialise',
+  'specialisee', 'interne', 'externe', 'exterieur', 'exterieure', 'vacataire',
+  'contractuel', 'contractuelle', 'intervenant', 'intervenante',
+  'accord',
+  'adjoint',
+  'administratif',
+  'adopte',
+  'adoptee',
+  'adoptive',
+  'agite',
+  'agitee',
+  'allergique',
+  'anesthesiste',
+  'apresmidi',
+  'arttherapeute',
+  'assure',
+  'assuree',
+  'aumonier',
+  'autonome',
+  'ayant',
+  'bilan',
+  'binome',
+  'blanchisserie',
+  'bloc',
+  'caisse',
+  'calme',
+  'cardiologie',
+  'chef',
+  'cheffe',
+  'chirurgien',
+  'clinicien',
+  'clinicienne',
+  'collectif',
+  'compte',
+  'conducteur',
+  'confie',
+  'confiee',
+  'conflit',
+  'coordinateur',
+  'coordinatrice',
+  'coreferent',
+  'croixrouge',
+  'daccord',
+  'daccueil',
+  'dastreinte',
+  'delegation',
+  'demifrere',
+  'demisur',
+  'dependant',
+  'dependante',
+  'dermatologue',
+  'descolarise',
+  'diplome',
+  'diplomee',
+  'domicilie',
+  'domiciliee',
+  'educatif',
+  'endormi',
+  'endormie',
+  'enseignant',
+  'enseignante',
+  'epuise',
+  'epuisee',
+  'etage',
+  'etudiant',
+  'etudiante',
+  'externat',
+  'favorable',
+  'fin',
+  'fonctionnaire',
+  'geriatrie',
+  'gestion',
+  'handicape',
+  'handicapee',
+  'hebergeant',
+  'hebergeante',
+  'hygiene',
+  'hygieniste',
+  'identique',
+  'impossibilite',
+  'indirect',
+  'inquiet',
+  'inquiete',
+  'institutionnalise',
+  'institutionnalisee',
+  'interesse',
+  'interessee',
+  'interimaire',
+  'internat',
+  'interprete',
+  'lassociation',
+  'lassure',
+  'lemployeur',
+  'letablissement',
+  'logistique',
+  'lusager',
+  'maintenance',
+  'minibus',
+  'mitemps',
+  'mobilisation',
+  'moniteur',
+  'moniteureducateur',
+  'monitrice',
+  'monoparentale',
+  'musicotherapeute',
+  'nephrologue',
+  'neuropsychologue',
+  'nourrisson',
+  'nouveaune',
+  'occasionnel',
+  'ophtalmologue',
+  'oppose',
+  'opposee',
+  'organisme',
+  'partenaire',
+  'passera',
+  'pedicure',
+  'permis',
+  'personnel',
+  'plateforme',
+  'pneumologue',
+  'pool',
+  'praticien',
+  'premature',
+  'prescripteur',
+  'presomptif',
+  'procuration',
+  'protection',
+  'psychiatrie',
+  'psychomotricien',
+  'psychomotricienne',
+  'puericultrice',
+  'qualite',
+  'radiologie',
+  'radiologue',
+  'recherche',
+  'recomposee',
+  'reeducation',
+  'renoncant',
+  'reseau',
+  'reservataire',
+  'residant',
+  'responsable',
+  'ressources',
+  'rez',
+  'rhumatologue',
+  'rupture',
+  'scolaire',
+  'scolarise',
+  'scolarisee',
+  'services',
+  'socioestheticienne',
+  'soins',
+  'soussigne',
+  'soutenante',
+  'specialiste',
+  'sportif',
+  'succession',
+  'technicien',
+  'technicienne',
+  'temps',
+  'testamentaire',
+  'titulaire',
+  'transmissions',
+  'transporteur',
+  'universel',
+  'urgentiste',
+  'usager',
+  'vaccine',
+  'vaccinee',
+  'vehicule',
+  'veilleur',
+  'visites',
+  'volante',
+  'weekend', //
+  // Une colonne « Famille » d’un tableau de médicaments dit une classe.
+  'neuroleptique',
+  'antipsychotique',
+  'antalgique',
+  'anxiolytique',
+  'antidepresseur',
+  'hypnotique',
+  'antibiotique',
+  'anticoagulant',
+  'antiepileptique',
+  'antihypertenseur',
+  'diuretique',
+  'laxatif',
+  'benzodiazepine',
+  'thymoregulateur', //
+};
+
 /// Titres écartés devant le nom d'une valeur de rôle : « Dr » appris comme un
 /// patronyme masquerait chaque « Dr » du document.
 const _titresDevantUnNom = {
@@ -769,14 +991,15 @@ const _motsGrammaticaux = {
 /// (« Docteur Tymea ») évinçait l'intervalle entier, et le nom qui suit restait
 /// en clair.
 List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
-    {required bool pourApprendre, required bool proche}) {
+    {required bool pourApprendre, required bool proche, required bool suite}) {
   bool sansNom(String mot) {
     final n = _normalise(mot);
     return _motsSansNom.contains(n) ||
         _metiersEtEtats.contains(n) ||
         nomsCommunsSujet.contains(n) ||
         _motsGrammaticaux.contains(n) ||
-        (proche && _reponsesDeProche.contains(n));
+        (proche && _reponsesDeProche.contains(n)) ||
+        (suite && _reponsesDeSuite.contains(n));
   }
 
   bool minuscule(String mot) => mot == mot.toLowerCase();
@@ -888,7 +1111,8 @@ bool _estLibelleDePersonne(String n) =>
 bool _designeQuelquUn(String n) =>
     _estLibelleDePersonne(n) ||
     _libellesDeRole.contains(n) ||
-    _libellesDeProche.contains(n);
+    _libellesDeProche.contains(n) ||
+    _libellesDeSuite.contains(n);
 
 bool _estUnEntete(String valeur) {
   final n = _normalise(valeur);
@@ -1058,10 +1282,11 @@ List<CelluleNom> _valeursDeFormulaire(String text,
                 !_peutEtreUnePersonne(valeur))) {
           continue;
         }
-        final proche = _libellesDeProche.contains(libelle);
+        final suite = _libellesDeSuite.contains(libelle);
+        final proche = suite || _libellesDeProche.contains(libelle);
         if (proche || _libellesDeRole.contains(libelle)) {
           sortie.addAll(_nomsDeRole(text, c,
-              pourApprendre: pourApprendre, proche: proche));
+              pourApprendre: pourApprendre, proche: proche, suite: suite));
         } else {
           sortie.add(c);
         }
