@@ -358,7 +358,9 @@ List<CelluleNom> _cellulesDePersonnes(String text) {
 final Object _cleSansRefusDeRang = Object();
 
 /// Exécute [corps] sans les refus de largeur de P2-1158, pour une lecture qui
-/// avale le refus et perdrait alors tout ce qu'elle lisait.
+/// avale le refus et perdrait alors tout ce qu'elle lisait. Posé et lu dans la
+/// même lecture, ce réglage n'est pas un [drapeau] : noté comme tel, il
+/// empêcherait la reprise en mémoire (P2-1083).
 T _sansRefusDeRang<T>(T Function() corps) =>
     runZoned(corps, zoneValues: {_cleSansRefusDeRang: true});
 
@@ -1471,7 +1473,7 @@ List<CelluleNom> _cellulesDeColonnes(
   bool Function(String ligne, String sep)? refuseEntete,
 }) {
   final lignes = _lignes(text);
-  final refuseLargeur = drapeau(_cleSansRefusDeRang) != true;
+  final refuseLargeur = Zone.current[_cleSansRefusDeRang] != true;
 
   final sortie = <CelluleNom>[];
   var i = 0;
