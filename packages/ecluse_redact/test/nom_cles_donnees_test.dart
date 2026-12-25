@@ -3,12 +3,15 @@ import 'package:test/test.dart';
 
 /// Noms derrière une clé de données explicite (P2-61) : `nom_patient`,
 /// `nom_famille`, `nom_naissance`, `lastname`, `firstname`, `prenom`… en JSON,
-/// XML, YAML ou paramètres d'URL. La clé nue « nom » reste exclue (« nom »
-/// désigne aussi un fichier, un projet, un médicament). La valeur peut être en
+/// XML, YAML ou paramètres d'URL. La clé nue « nom » est lue depuis le 25
+/// décembre 2026, sauf devant un nom de chose. La valeur peut être en
 /// minuscules : la clé explicite est l'indice.
 void main() {
   const masques = {
     '{"nom_patient": "Quenelle"}': 'Quenelle',
+    '{"nom": "Quenelle"}': 'Quenelle',
+    '<nom>quenelle</nom>': 'quenelle',
+    'nom=Quenelle&prenom=Zorglub': 'Zorglub',
     '{"nom_famille": "Quenelle", "prenom": "Zorglub"}': 'Quenelle',
     '{"lastname": "Quenelle"}': 'Quenelle',
     '{"lastName": "Quenelle"}': 'Quenelle',
@@ -41,7 +44,7 @@ void main() {
 
   const intacts = {
     '{"nom": "Aspirine"}': 'Aspirine',
-    '{"nom": "Quenelle"}': 'Quenelle',
+    '{"nom": "Salle de réunion"}': 'Salle de réunion',
     '{"nom_fichier": "rapport"}': 'rapport',
     '{"nom_projet": "Alpha"}': 'Alpha',
     '{"nom_patient": null}': 'null',

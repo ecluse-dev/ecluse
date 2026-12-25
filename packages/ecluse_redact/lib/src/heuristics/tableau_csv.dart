@@ -1235,6 +1235,7 @@ final _entreMots = RegExp(r'[ \t\u00A0\u202F]+');
   var prouve = false;
   var nom = false;
   var prenom = false;
+  var libelleSur = false;
   var j = i;
   for (; j < lignes.length; j++) {
     final l = lignes[j];
@@ -1250,7 +1251,10 @@ final _entreMots = RegExp(r'[ \t\u00A0\u202F]+');
     // ainsi (décision 304).
     nom = nom || libelle == 'nom' || libelle == 'nomdefamille';
     prenom = prenom || _colonnesDePrenoms.contains(libelle);
-    prouve = prouve || nom && prenom;
+    // Même preuve avec un libellé qu'aucun patronyme ne porte : « Nom;X » puis
+    // « Tuteur;Y » laissait les deux noms en clair (décision 307).
+    libelleSur = libelleSur || _libellesSansPatronyme.contains(libelle);
+    prouve = prouve || nom && (prenom || libelleSur);
     // « Patient ; calme ce matin » ouvre une phrase, pas une ligne de saisie.
     if (_designeQuelquUn(libelle) &&
         _phraseAVirgules(text.substring(l.start, l.end), sep)) {

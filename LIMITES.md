@@ -3105,8 +3105,10 @@ IBAN hors espace SEPA (Maroc, Algérie, Tunisie, Royaume-Uni hors SEPA…), IBAN
 `surname`, `firstname`, `given_name`, `prenom(s)` (snake_case, kebab-case ou camelCase) sont reconnues en JSON
 (`"cle": "v"`), XML (`<cle>v</cle>`), paramètres (`cle=v`) et texte brut ou YAML (`cle: Valeur`, majuscule initiale). La
 valeur peut être en minuscules hors du texte brut (la clé est l'indice) ; `null`, `inconnu`, `vide`, `oui`, `non`, `n/a`, un
-nombre, une valeur absente ne sont jamais des noms. **La clé nue « nom » reste exclue** (`"nom": "Aspirine"`,
-`nom_fichier`, `nom_projet`). *CSV* : une ligne d'au moins 2 champs courts dont l'un est une colonne de personne (« Nom »,
+nombre, une valeur absente ne sont jamais des noms. **La clé nue « nom » est lue** en JSON, en XML
+et en `nom=v` depuis l'arbitrage du 25 décembre 2026 (P2-1021), sauf devant un nom de chose d'une liste fermée (« Aspirine »,
+« Salle de réunion »). Coût : un produit, un lieu ou un logiciel que la liste ne connaît pas est masqué. `nom_fichier` et
+`nom_projet` restent exclus. *CSV* : une ligne d'au moins 2 champs courts dont l'un est une colonne de personne (« Nom »,
 « Prénom », « Nom de naissance », « Nom d'usage », `LastName`, `FirstName`…), suivie d'une ligne de données de même largeur,
 est un tableau : les cellules de ces colonnes sont masquées, quelle que soit leur casse. Séparateurs `;`, tabulation, `|`,
 `,` ; guillemets doublés admis. **Refus explicite** : une ligne de données qui n'a pas le nombre de colonnes de l'en-tête

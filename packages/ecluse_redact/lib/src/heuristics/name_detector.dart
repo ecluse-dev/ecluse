@@ -1080,7 +1080,25 @@ final class NameDetector implements EntityDetector {
       _estSecondNomEnCapitales(mot) &&
       !_finDEtatDeVeuve.hasMatch(mot) &&
       !_etatsDeVeuve.contains(_foldAccents(mot.toLowerCase())) &&
-      !_neProlongePasUnNom.contains(_foldAccents(mot.toLowerCase()));
+      !_neProlongePasUnNom.contains(_foldAccents(mot.toLowerCase())) &&
+      !_etiquettesEtSigles.contains(_foldAccents(mot.toLowerCase()));
+
+  /// Décision 307, sondes de #1732 et #1735 : étiquettes de formulaire, sigles
+  /// et mots d'usage qui suivent un métier ou « LA VEUVE » en capitales. Absents
+  /// du fichier INSEE des patronymes ou, pour les sigles, jamais un nom de trois
+  /// ou quatre lettres seul derrière ces tournures.
+  static final Set<
+      String> _etiquettesEtSigles = ('ddn dob nir ipp ins nda rpps '
+          'insee matricule contact fax tel port portable mail code postal '
+          'etage bat appt appartement batiment mdt pap ss bmi imc gir '
+          'sncf edf ratp rsa urssaf cdi cdd tgv ptt asg uhr pasa unaf orl admr '
+          'asv aspa dnr avs tisf caf cpam mdph ehpad ssiad had chu chs '
+          'francilien urbain urbaine rural rurale maritime national nationale '
+          'public publique cantonal fluvial international provisoire debutant '
+          'debutante surde perseverant perseverante prevenue revenue recue '
+          'endormie deambule partie arrivee sortie rentree')
+      .split(' ')
+      .toSet();
 
   /// Le nom lu derrière le métier, dans [suite] (position [debut] dans
   /// [text]) : un à trois mots qui ne sont ni courants, ni des états, et qui

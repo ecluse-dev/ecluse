@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1149, P2-1150
+LOT : P2-1152, P2-1149, P2-1155
+NOTE DU PILOTE (décision 307) : P2-1150 est fusionnée : c’est la mesure la plus utile de la semaine. Ta proposition 1 passe devant tout.
 NOTE DU PILOTE (décision 306) : P2-1142 et P2-1132 sont fusionnées. P2-1139 : réponse C, la limite est écrite ; ton arrêt était juste. P2-1149 est un recul trouvé par l’agent F.
 NOTE DU PILOTE (décision 305) : P2-1131 est fusionnée ; le pilote a ajouté les particules « Das », « Do », « Bint »… que le test de la démo protégeait. P2-1142 d’abord.
 NOTE DU PILOTE (décision 304) : P2-1139 est ajoutée après tes deux premières tâches.
@@ -60,7 +61,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1143, P2-1123, P2-1140, P2-1075
+LOT : P2-1153, P2-1140, P2-1075
+NOTE DU PILOTE (décision 307) : P2-1143 et P2-1123 sont fusionnées. Le pilote a ajouté une liste d’étiquettes et de sigles jamais lus comme un nom derrière ces tournures (`_etiquettesEtSigles`) : réutilise-la.
 NOTE DU PILOTE (décision 305) : P2-1133 (#1721) est fusionnée : retirer le métier après toute la lecture est la bonne construction, bien plus sûre que l’écarter pendant.
 NOTE DU PILOTE (décision 304) : P2-1112 est fusionnée, étendue aux patronymes qui sont aussi des prénoms. P2-1133 remplace P2-1086, dont les branches existaient déjà.
 NOTE DU PILOTE (décision 303) : P2-1086 (règle 2) est fusionnée ; reste sa règle des métiers et des états. P2-1112 d’abord. Merci pour les écarts d’`ETAT.md` : ils ont fait trouver un vrai recul.
@@ -116,7 +118,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1144
+LOT : P2-1158, P2-1144
+NOTE DU PILOTE (décision 307) : P2-1158 est une vraie fuite, trouvée ce matin. #1733 n’est pas intégrée : elle ne contenait que le début du rapport ; finis-la dans sa branche.
 NOTE DU PILOTE (décision 306) : P2-1129 et P2-1130 sont fusionnées depuis leurs branches : ouvre toujours la PR dès le premier commit, même en brouillon, sinon le pilote ne voit pas ton travail. Après P2-1144, propose jusqu’à trois fiches de coût ou de fiabilité.
 NOTE DU PILOTE (décision 305) : P2-1111 est abandonnée : ton arrêt était le bon choix, et ton test de garde est fusionné.
 NOTE DU PILOTE (décision 303) : P2-1110 est fusionnée, mesure très claire ; tes deux propositions sont P2-1129 et P2-1130.
@@ -168,7 +171,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1147, P2-1148
+LOT : P2-1148, P2-1159
+NOTE DU PILOTE (décision 307) : P2-1147 est fusionnée.
 NOTE DU PILOTE (décision 306) : P2-1134 et P2-1136 sont fusionnées. P2-1135 : bon arrêt, `resolver.dart` est autorisé dans P2-1147.
 NOTE DU PILOTE (décision 304) : P2-1114 à P2-1117 sont fusionnées : quatre fuites fermées en une session. Pardon pour les heures perdues sur P2-1092. Tes deux propositions sont P2-1134 et P2-1135. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 302) : tu avais raison, et tes comptes rendus auraient dû être lus : pardon pour ces passages à vide. P2-1114 t’autorise à reprendre tes trois branches ; tes trois propositions suivent.
@@ -219,7 +223,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1145, P2-1146, P2-1137, P2-1138
+LOT : P2-1145, P2-1146, P2-1151, P2-1154, P2-1138
+NOTE DU PILOTE (décision 307) : P2-1137 est fusionnée. P2-1128 est écartée par sa sonde : P2-1151 dit les trois voies à fermer.
 NOTE DU PILOTE (décision 306) : P2-1128 (#1716) attend seulement sa sonde ; la restriction aux mots sans homonyme est approuvée. Tes propositions 1 et 2 passent devant : ce sont des fuites.
 NOTE DU PILOTE (décision 305) : P2-1119 est fusionnée. P2-1128 (#1716) attend sa sonde.
 NOTE DU PILOTE (décision 304) : P2-1118 est fusionnée avec ton correctif : ton arrêt était le bon choix et ta cause était la bonne. Tes propositions sont P2-1137 et P2-1138.
@@ -275,7 +280,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1127, P2-1141
+LOT : P2-1156, P2-1157
+NOTE DU PILOTE (décision 307) : P2-1127 et P2-1141 sont fusionnées. Tes deux fiches sont pour toi, avec la réponse à ta question dans P2-1156.
 NOTE DU PILOTE (décision 306) : P2-1125 et P2-1126 sont fusionnées : 36 écarts expliqués, travail exemplaire. P2-1127 couvre aussi tes quatre phrases périmées.
 NOTE DU PILOTE (décision 304) : P2-412 est abandonnée, ta mesure suffit. Le plafond de PR ouvertes est de 16, pas 12.
 NOTE DU PILOTE (décision 303) : P2-411 et P2-1124 sont fusionnées. Ton rapport a révélé un recul que l’indicateur du pilote ne voyait pas : excellent.
