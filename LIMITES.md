@@ -3918,7 +3918,15 @@ courte : toute autre tournure reste avalée par le nom. Restent aussi avalés :
   « N’ » ou « NE » suivi d’un verbe (« M. MARTIN NE DOIT PAS SORTIR » reste
   lisible, « M. MARTIN SANS SEL » masque « SANS ») ;
 - « PORTE » suivi de son complément (« MME QUORVAUX PORTE SES LUNETTES ») ;
-- les mentions sans civilité d’un nom déjà établi (« QUORVAUX REFUSE »).
+- derrière un nom déjà établi repris sans civilité, le verbe qui est aussi un
+  patronyme (« QUORVAUX DORT », « QUORVAUX MANGE », « QUORVAUX SORT »), le
+  verbe absent des listes (« QUORVAUX SOMNOLE »), et « EST », « DOIT ».
+
+Depuis P2-1140, la reprise sans civilité d’un nom établi rend la négation sûre
+(« NE DORT PAS ») et le verbe absent du fichier INSEE des patronymes (« QUORVAUX
+REFUSE LA TOILETTE »). Ce que la règle peut découvrir : un second nom écrit
+comme un verbe, assez rare pour être absent du fichier (moins de 30 naissances),
+jamais lu comme un nom ailleurs, et suivi d’un mot de phrase ou de rien.
 
 Coût : des patronymes sont aussi des mots de consigne (INSEE : SANS, MARCHE,
 MANGE, BOIT, SUR, PLUS, JAMAIS, TOUS, NE, DOIT, PAS, DORT, RESTE, AU, EST).
