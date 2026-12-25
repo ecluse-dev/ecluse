@@ -51,7 +51,46 @@ final class MetierPatronymeDetector implements EntityDetector {
     'avocate', 'avocat', 'notaire', 'juge', 'greffière', 'greffier',
     // Ressources humaines et encadrement.
     'DRH', 'recruteuse', 'recruteur', 'secrétaire', 'directrice', 'directeur',
+    ..._personnesSuivies,
   ];
+
+  /// La personne suivie elle-même : « La patiente Quorvaux dort » restait en
+  /// clair (200 noms inventés sur 200, relevé de l'agent E du 25 décembre) ;
+  /// seul « Patient » était lu, parce que c'est aussi un prénom.
+  static const List<String> _personnesSuivies = [
+    'patiente', 'patient', 'résidente', 'résident', 'usagère', 'usager',
+    'bénéficiaire', 'hébergée', 'hébergé', 'pensionnaire', //
+  ];
+
+  static final RegExp _derrierePersonne = RegExp(
+    '^(?:${_personnesSuivies.map(_motif).join('|')})',
+  );
+
+  /// États et qualificatifs écrits avec une capitale derrière une personne
+  /// suivie (« Résidente Agitée », « Patient Alzheimer »). Un mot porté comme
+  /// patronyme par 100 naissances ou plus (fichier de l'Insee) n'y est pas : il
+  /// reste masqué. Sans accent ; féminin et pluriel sont formés à la lecture.
+  static final Set<String> _etatsDePersonne =
+      ('absent agite inquiet anxieux anxieuse confus confuse oriente '
+              'desoriente somnolent douloureux douloureuse autonome dependant '
+              'instable fatigue agressif agressive opposant cooperant sortant '
+              'entrant sorti entre parti hospitalise transfere decede refere revu '
+              'recu admis installe change alite perfuse sonde seul malade '
+              'souffrant geriatrique psychiatrique diabetique hypertendu '
+              'epileptique schizophrene bipolaire depressif depressive dement '
+              'demente parkinsonien parkinsonienne alzheimer parkinson covid '
+              'insuline dialyse porteur porteuse atteint fragile vulnerable '
+              'chuteur fumeur fugueur fugueuse mutique apathique apyretique '
+              'febrile conscient inconscient intube obese denutri deshydrate '
+              'externe interne ambulatoire concerne anonyme suivante precedent '
+              'precedente prioritaire handicape isole decompense refuse demande '
+              'signale accepte tombe pleure est a reste semble reguliere habituel '
+              'habituelle partenaire inscrit adherent assure connu signataire '
+              'votre notre ')
+          .trim()
+          .split(' ')
+          .expand((m) => [m, '${m}e', '${m}s', '${m}es'])
+          .toSet();
 
   /// Précisions de poste admises entre le métier et le nom.
   static const String _precision =
@@ -252,6 +291,10 @@ final class MetierPatronymeDetector implements EntityDetector {
     final mot = m.group(2)!;
     if (_etiquettes[mot]?.matchAsPrefix(text, m.end) != null) return null;
     final cle = _cle(mot);
+    if (_etatsDePersonne.contains(cle) &&
+        _derrierePersonne.hasMatch(m.group(0)!)) {
+      return null;
+    }
     if (_particules.contains(cle)) {
       final suite = _suiteDeParticule.matchAsPrefix(text, m.end);
       if (suite != null) {
