@@ -10,10 +10,10 @@
 /// `test/drapeaux_test.dart` refuse une lecture ou une variable ajoutée hors
 /// d'ici.
 ///
-/// P2-1082 et P2-1083 : la mémoire des lectures coûteuses ([memoire]). Elle contient du
-/// texte et des positions lues : elle vit dans la zone d'UN appel à `redact`
-/// ([avecMemoire]) et est vidée à la fin de cet appel. Rien en global, rien
-/// dans un message ni un `toString`.
+/// P2-1082 et P2-1083 : la mémoire des lectures coûteuses ([memoire]). Elle
+/// contient du texte et des positions lues : elle vit dans la zone d'UN appel à
+/// `redact` ([avecMemoire]) et est vidée à la fin de cet appel. Rien en global,
+/// rien dans un message ni un `toString`.
 library;
 
 import 'dart:async';
