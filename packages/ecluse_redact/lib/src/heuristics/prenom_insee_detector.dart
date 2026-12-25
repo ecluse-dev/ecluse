@@ -10,6 +10,7 @@ import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
+import 'noms_communs_sujet.dart';
 
 /// Option `prenomsInsee` de `Ecluse.redact` (P2-149) : les effectifs de
 /// l'INSEE et le seuil au-dessous duquel un mot n'est pas pris pour un prénom.
@@ -817,13 +818,25 @@ final class PrenomInseeDetector implements EntityDetector {
       'van|von|der|den|de|la|las|los|da|das|do|dos|di|del|du|bin|bint|ibn|ben|'
       'el|al|lo|le|ze|zu|ter|ten|af';
 
+  /// Particules françaises écrites avec leur majuscule (P2-1098) : « Vu Anne
+  /// G. Le Goff » masquait « Anne G. » et laissait « Le Goff ». Elles ne sont
+  /// pas un indice : il en faut toujours un autre. La forme en capitales les
+  /// lisait déjà.
+  static const String _particulesFrancaises = 'Le|La|Du|Des|De';
+
+  static final RegExp _porteUneParticuleFrancaise = RegExp(
+    '\\.[ \u00A0\u202F]*(?:[^ \u00A0\u202F]+[ \u00A0\u202F]+)*'
+    '(?:$_particulesFrancaises)[ \u00A0\u202F]',
+  );
+
   /// « Prénom I. Nom » : deux mots à majuscule autour d'**une** capitale suivie
   /// d'un point. Même ligne et même
   /// cellule : jamais à travers une tabulation.
   static final RegExp _motifInitialeCentrale = RegExp(
     '(?<![\\p{L}\\p{M}\\p{N}\'’-])(\\p{Lu}[\\p{L}\\p{M}\'’-]*\\p{Ll})'
     '[ \u00A0\u202F]+(\\p{Lu})\\.[ \u00A0\u202F]*'
-    '(?:(?:$_particulesCentrales)[ \u00A0\u202F]+){0,3}'
+    '(?:(?:$_particulesCentrales|$_particulesFrancaises)'
+    '[ \u00A0\u202F]+){0,3}'
     '(\\p{Lu}[\\p{L}\\p{M}\'’-]*[\\p{L}\\p{M}])(?![\\p{L}\\p{M}\\p{N}])',
     unicode: true,
   );
@@ -1050,6 +1063,22 @@ final class PrenomInseeDetector implements EntityDetector {
           motsEtiquette.contains(plie) ||
           _chosesALettre.contains(plie) ||
           !NameDetector.peutSuivreInitialeCentrale(nom)) {
+        continue;
+      }
+      // P2-1098 : derrière « Le », « La »…, seuls sont lus les cas dont le
+      // dossier n'apprend rien de neuf (prénom de la liste écrite, prudence de
+      // P2-1029) ou dont le nom porte lui-même le signe. Sinon « Soline B. La
+      // Poste » apprenait « Poste », masqué dans toute la pièce suivante.
+      if (!capitales &&
+          _porteUneParticuleFrancaise.hasMatch(m.group(0)!) &&
+          !_lettreEtrangere.hasMatch(nom) &&
+          (_lettreEtrangere.hasMatch(prenom) ||
+              // « Vu Claude B. La MSA est à revoir. » : une phrase neuve.
+              nom == nom.toUpperCase() ||
+              nomsCommunsSujet.contains(_plie(nom)) ||
+              !prenom.split('-').any((segment) =>
+                  frenchFirstNames.contains(segment.toLowerCase()) ||
+                  frenchFirstNames.contains(_plie(segment))))) {
         continue;
       }
       // Seconde reprise (décision 284) : le mot qui annonce une personne ne
