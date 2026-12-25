@@ -57,8 +57,8 @@ void main() {
     final suivantes = <String>[];
     for (final (etabli, double) in doubles) {
       final d = Dossier();
-      final premier = await masque(
-          'Vu Margit G. $etabli lundi. $double rappelle.', d);
+      final premier =
+          await masque('Vu Margit G. $etabli lundi. $double rappelle.', d);
       if (premier.contains(etabli) || premier.contains(double)) {
         seuls.add(double);
       }
@@ -72,11 +72,10 @@ void main() {
   });
 
   test('derrière une civilité aussi, et en capitales', () async {
-    expect(await masque('Mme Brelard. Brelard-Quorvaux rappelle.'),
+    expect(await masque('Mme Åkesson. Åkesson-Quorvaux rappelle.'),
         isNot(contains('Quorvaux')));
     expect(
-        await masque(
-            'VU MARGIT G. ÅKESSON LUNDI. ÅKESSON-QUORVAUX RAPPELLE.'),
+        await masque('VU MARGIT G. ÅKESSON LUNDI. ÅKESSON-QUORVAUX RAPPELLE.'),
         isNot(contains('QUORVAUX')));
   });
 

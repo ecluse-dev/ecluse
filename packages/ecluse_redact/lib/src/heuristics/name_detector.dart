@@ -1144,9 +1144,11 @@ final class NameDetector implements EntityDetector {
         connus.add(_cleCompose(name));
       }
     }
-    if (connus.isEmpty && simples.isEmpty) return base;
+    final doubles = _mentionsDoublees(text, base);
+    if (connus.isEmpty && simples.isEmpty && doubles.isEmpty) return base;
     results.sort((a, b) => a.start - b.start);
     final mentions = <({int debut, int fin})>[
+      ...doubles,
       if (connus.isNotEmpty)
         for (final m in _mentionComposee.allMatches(text))
           if (m.group(2)![0] == m.group(2)![0].toUpperCase() &&
@@ -1203,6 +1205,48 @@ final class NameDetector implements EntityDetector {
       for (final a in ajouts)
         if (!courriels.any((c) => c.start < a.end && c.end > a.start)) a,
     ]..sort((a, b) => a.start - b.start);
+  }
+
+  /// Deux noms ou plus liés par un trait d'union, chacun à majuscule, sans
+  /// autre trait d'union autour (« La Roche-sur-Yon » n'en est pas).
+  static final RegExp _nomDouble = RegExp(
+    r"(?<![\p{L}\p{M}\p{N}_@./-])\p{Lu}[\p{L}\p{M}'’]*"
+    r"(?:-\p{Lu}[\p{L}\p{M}'’]*)+(?![\p{L}\p{M}\p{N}_@-]|\.[\p{L}\p{N}])",
+    unicode: true,
+  );
+
+  /// P2-1109 : « Åkesson » établi (ici ou dans une pièce précédente), puis
+  /// « Åkesson-Quorvaux » : le nom doublé sortait en clair. Seul un morceau
+  /// établi à **lettre étrangère** compte : « Petit », « Grand » ou « Pont »
+  /// ouvrent aussi des mots composés (« Petit-Déjeuner »). Coût : un nom doublé
+  /// purement français reste en clair, comme avant.
+  List<({int debut, int fin})> _mentionsDoublees(
+    String text,
+    List<DetectedEntity> base,
+  ) {
+    // La lettre étrangère d'abord : presque aucun texte ne va plus loin.
+    final doubles = [
+      for (final m in _nomDouble.allMatches(text))
+        if (PrenomInseeDetector.porteUnSigneEtranger(m[0]!)) m,
+    ];
+    if (doubles.isEmpty) return const [];
+    // Les clés marquées (nom composé) n'égalent aucun morceau.
+    final etablis = <String>{
+      ...knownSurnames,
+      for (final e in base)
+        if (e.type == EntityType.nom)
+          if (patronymeEtabli(e.value, e.confidence) ??
+                  patronymeCentral(e.value, e.confidence)
+              case final nom?)
+            nom.toLowerCase(),
+    };
+    return [
+      for (final m in doubles)
+        if (m[0]!.split('-').any((n) =>
+            PrenomInseeDetector.porteUnSigneEtranger(n) &&
+            etablis.contains(n.toLowerCase())))
+          (debut: m.start, fin: m.end),
+    ];
   }
 
   /// Terminaisons d'adjectifs, de participes et de noms communs : « SON FILS
