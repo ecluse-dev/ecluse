@@ -1365,23 +1365,21 @@ final class NameDetector implements EntityDetector {
   );
 
   /// P2-1109 : « Åkesson » établi (ici ou dans une pièce précédente), puis
-  /// « Åkesson-Quorvaux » : le nom doublé sortait en clair. Seul un morceau
-  /// établi à **lettre étrangère** compte : « Petit », « Grand » ou « Pont »
-  /// ouvrent aussi des mots composés (« Petit-Déjeuner »). Coût : un nom doublé
-  /// purement français reste en clair, comme avant.
+  /// « Åkesson-Quorvaux » : le nom doublé sortait en clair. Un morceau établi à
+  /// **lettre étrangère** suffit. Sinon (P2-1132, « Mme Brelard… » puis
+  /// « Brelard-Quorvaux »), le composé doit avoir deux morceaux, dont l'autre a
+  /// la forme d'un patronyme ([_secondPatronyme]) : « Petit », « Grand » ou
+  /// « Pont » ouvrent aussi des mots composés (« Petit-Déjeuner »).
   List<({int debut, int fin})> _mentionsDoublees(
     String text,
     List<DetectedEntity> base,
   ) {
-    // La lettre étrangère d'abord : presque aucun texte ne va plus loin.
-    final doubles = [
-      for (final m in _nomATraitDUnion.allMatches(text))
-        if (PrenomInseeDetector.porteUnSigneEtranger(m[0]!)) m,
-    ];
+    // Le composé d'abord : presque aucun texte ne va plus loin.
+    final doubles = _nomATraitDUnion.allMatches(text).toList();
     if (doubles.isEmpty) return const [];
     // Les clés marquées (nom composé) n'égalent aucun morceau.
     final etablis = <String>{
-      ...knownSurnames,
+      for (final nom in knownSurnames) nom.toLowerCase(),
       for (final e in base)
         if (e.type == EntityType.nom)
           if (patronymeEtabli(e.value, e.confidence) ??
@@ -1389,13 +1387,53 @@ final class NameDetector implements EntityDetector {
               case final nom?)
             nom.toLowerCase(),
     };
+    if (etablis.isEmpty) return const [];
+    bool retenu(String compose) {
+      final morceaux = compose.split('-');
+      if (morceaux.any((n) =>
+          PrenomInseeDetector.porteUnSigneEtranger(n) &&
+          etablis.contains(n.toLowerCase()))) {
+        return true;
+      }
+      // « Dubois-Colombes », « Roche-Posay » : une commune n'est pas un nom.
+      if (morceaux.length != 2 ||
+          communesGrandes.contains(compose.toUpperCase()) ||
+          _communesComposees.contains(_foldAccents(compose.toLowerCase())
+              .toUpperCase()
+              .replaceAll('-', ' '))) {
+        return false;
+      }
+      final [a, b] = morceaux;
+      return etablis.contains(a.toLowerCase()) && _secondPatronyme(b, a) ||
+          etablis.contains(b.toLowerCase()) && _secondPatronyme(a, b);
+    }
+
     return [
       for (final m in doubles)
-        if (m[0]!.split('-').any((n) =>
-            PrenomInseeDetector.porteUnSigneEtranger(n) &&
-            etablis.contains(n.toLowerCase())))
-          (debut: m.start, fin: m.end),
+        if (retenu(m[0]!)) (debut: m.start, fin: m.end),
     ];
+  }
+
+  /// Morceaux de lieux composés (« Mont-Blanc », « Port-Royal », « X-Nord »).
+  static const Set<String> _morceauxDeLieu = {
+    'mont', 'pont', 'val', 'port', 'puy', 'nord', 'sud', 'est', 'ouest', //
+  };
+
+  /// [autre], lié par un trait d'union au patronyme établi [etabli], a-t-il la
+  /// forme d'un second patronyme ? Ni mot courant, ni jour, ni étiquette, ni
+  /// sigle (« Brelard-EHPAD »), ni morceau de lieu.
+  static bool _secondPatronyme(String autre, String etabli) {
+    if (autre == autre.toUpperCase() && etabli != etabli.toUpperCase()) {
+      return false;
+    }
+    final bas = autre.toLowerCase();
+    return !_morceauxDeLieu.contains(bas) &&
+        // « Ferrandou-Prof. Ferrandou » : un titre, une civilité.
+        !_titresProfessionnels.contains(autre) &&
+        !estCiviliteDeGenre(autre) &&
+        _peutEtreReprise(autre) &&
+        peutSuivreInitialeCentrale(
+            '${autre[0].toUpperCase()}${bas.substring(1)}');
   }
 
   /// Mot à capitale seul, hors d'un mot composé, d'un identifiant ou d'une
