@@ -899,6 +899,18 @@ final class PrenomInseeDetector implements EntityDetector {
     unicode: true,
   );
 
+  /// Civilité ou titre qui touche le prénom (P2-1120) : « Vu Dr Margit G. Le
+  /// Brumel ». Elle annonce une personne, pas seulement un prénom inconnu.
+  static final RegExp _civiliteDevant = RegExp(
+    r'(?<![\p{L}\p{N}])(?:(?:Dr|Dre|Pr|Prof|Mme|Mlle|Mr)\.?|M\.|Docteure?|'
+    r'Professeure?|Madame|Mademoiselle|Monsieur)[ \t\u00A0\u202F]+$',
+    unicode: true,
+  );
+
+  /// Confiance d'une lecture que seule la civilité justifie : ni 0,6 ni 0,9,
+  /// le dossier n'en apprend donc aucun patronyme (« Dr Margit B. La Poste »).
+  static const double _confianceSousCiviliteSeule = 0.55;
+
   static final RegExp _motCapitaliseDevant = RegExp(
     r'(?<![\p{L}])\p{Lu}[\p{L}\p{M}\u0027’-]*\.?[ \t\u00A0\u202F]+$',
     unicode: true,
@@ -1081,17 +1093,21 @@ final class PrenomInseeDetector implements EntityDetector {
       // dossier n'apprend rien de neuf (prénom de la liste écrite, prudence de
       // P2-1029) ou dont le nom porte lui-même le signe. Sinon « Soline B. La
       // Poste » apprenait « Poste », masqué dans toute la pièce suivante.
+      var sousCiviliteSeule = false;
       if (!capitales &&
           _porteUneParticuleFrancaise.hasMatch(m.group(0)!) &&
-          !_lettreEtrangere.hasMatch(nom) &&
-          (_lettreEtrangere.hasMatch(prenom) ||
-              // « Vu Claude B. La MSA est à revoir. » : une phrase neuve.
-              nom == nom.toUpperCase() ||
-              nomsCommunsSujet.contains(_plie(nom)) ||
-              !prenom.split('-').any((segment) =>
-                  frenchFirstNames.contains(segment.toLowerCase()) ||
-                  frenchFirstNames.contains(_plie(segment))))) {
-        continue;
+          !_lettreEtrangere.hasMatch(nom)) {
+        // « Vu Claude B. La MSA est à revoir. » : une phrase neuve.
+        if (nom == nom.toUpperCase() || nomsCommunsSujet.contains(_plie(nom))) {
+          continue;
+        }
+        if (_lettreEtrangere.hasMatch(prenom) ||
+            !prenom.split('-').any((segment) =>
+                frenchFirstNames.contains(segment.toLowerCase()) ||
+                frenchFirstNames.contains(_plie(segment)))) {
+          if (!_civiliteDevant.hasMatch(avant)) continue;
+          sousCiviliteSeule = true;
+        }
       }
       // Seconde reprise (décision 284) : le mot qui annonce une personne ne
       // suffit plus (« Vu Compte B. Rendu »). Le signe porté par le second mot
@@ -1102,6 +1118,15 @@ final class PrenomInseeDetector implements EntityDetector {
               estPrenom(normName(segment))) ||
           (_lettreEtrangere.hasMatch(prenom) &&
               NameDetector.peutSuivreInitialeCentrale(prenomEnCasse));
+      if (sousCiviliteSeule) {
+        yield (
+          lu: _nom(text, m.start, m.end,
+              confiance: _confianceSousCiviliteSeule),
+          abregee: false,
+          patronyme: null
+        );
+        continue;
+      }
       if (!prenomSigne &&
           !_lettreEtrangere.hasMatch(nom) &&
           !_particuleEtrangere.hasMatch(m.group(0)!) &&
@@ -1597,12 +1622,14 @@ final class PrenomInseeDetector implements EntityDetector {
 
   static final RegExp _finEnE = RegExp(r'(?:ée|ées|é|és)$');
 
-  static DetectedEntity _nom(String text, int debut, int fin) => DetectedEntity(
+  static DetectedEntity _nom(String text, int debut, int fin,
+          {double confiance = 0.6}) =>
+      DetectedEntity(
         type: EntityType.nom,
         start: debut,
         end: fin,
         value: text.substring(debut, fin),
-        confidence: 0.6,
+        confidence: confiance,
       );
 
   /// Patronyme établi par la paire « Prénom Nom » de [valeur] (P2-879), ou
