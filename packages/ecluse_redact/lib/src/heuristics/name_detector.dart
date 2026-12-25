@@ -1290,7 +1290,10 @@ final class NameDetector implements EntityDetector {
         ));
       }
     }
-    final doubles = _mentionsDoublees(text, base);
+    final doubles = [
+      ..._mentionsDoublees(text, base),
+      ..._mentionsDeParties(text, base),
+    ];
     if (connus.isEmpty && simples.isEmpty && doubles.isEmpty) return base;
     results.sort((a, b) => a.start - b.start);
     final mentions = <({int debut, int fin})>[
@@ -1391,6 +1394,103 @@ final class NameDetector implements EntityDetector {
         if (m[0]!.split('-').any((n) =>
             PrenomInseeDetector.porteUnSigneEtranger(n) &&
             etablis.contains(n.toLowerCase())))
+          (debut: m.start, fin: m.end),
+    ];
+  }
+
+  /// Mot à capitale seul, hors d'un mot composé, d'un identifiant ou d'une
+  /// adresse : candidat à la reprise d'une partie de nom double (P2-1131).
+  static final RegExp _partieCandidate = RegExp(
+    r'(?<![\p{L}\p{M}\p{N}_@/-])\p{Lu}[\p{L}\p{M}]+(?![\p{L}\p{M}\p{N}_@-])',
+    unicode: true,
+  );
+
+  /// Ce qui ouvre ou ferme un mot composé sans désigner la personne
+  /// (« Grand-Mère », « Petit-Déjeuner », « Saint-X », « Sous-X »), sans
+  /// accents. S'ajoute aux listes de mots courants déjà tenues.
+  static final Set<String> _motsDeCompose = ('saint sainte sous demi mi beau '
+          'bel belle vieux nouveau nouvel arriere apres avant porte garde '
+          'aide court long bas haut fort air temps sejour midi soir nuit jour '
+          'matin chef fils fille oncle tante frere soeur sœur pere mere')
+      .split(' ')
+      .toSet();
+
+  /// Les moitiés de [compose] à reprendre seules. Un composé de prénoms seuls
+  /// n'en a pas (« Jean-Claude » ferait masquer « Claude » partout), mais
+  /// « Martin » de « Drouvier-Martin » est repris.
+  static List<String> _moitiesReprenables(String compose) {
+    final parties = compose.split('-');
+    return parties.every(_isKnownFirstName)
+        ? const []
+        : [
+            for (final partie in parties)
+              if (_peutEtreReprise(partie)) partie,
+          ];
+  }
+
+  /// « Mère » ou « Déjeuner » ne se reprennent pas seuls.
+  static bool _peutEtreReprise(String partie) {
+    final bas = partie.toLowerCase();
+    final cle = _foldAccents(bas);
+    return partie.length > 2 &&
+        !_motsDeCompose.contains(cle) &&
+        !_motsCourants.contains(cle) &&
+        !_courantsSurUneVoie.contains(cle) &&
+        !_motsApresParente.contains(cle) &&
+        !_motsDeRole.contains(cle) &&
+        !MetierPatronymeDetector.motsNonPatronymes.contains(cle) &&
+        !_particulesDeVoie.contains(bas) &&
+        !_annoncentUnNom.contains(bas) &&
+        !const {
+          'aït',
+          'bint',
+          'ibn',
+          'ze',
+          'zu',
+          'lo',
+          'do',
+          'af',
+          'dal',
+          'delle'
+        }.contains(bas) &&
+        !estMotNeutre(bas) &&
+        !estGrammatical(partie) &&
+        !verbesDeConsigne.contains(bas) &&
+        !estVerbeConjugue(bas);
+  }
+
+  /// P2-1131 : les moitiés reprenables des noms doubles que [value], une entité
+  /// `nom` de confiance [confidence], contient, telles qu'écrites. La valeur
+  /// peut porter un prénom ou un mot de tête (« Vu Camille X-Y ») : seuls ses
+  /// mots à trait d'union sont lus. Un ajout prudent (0,5) n'établit rien.
+  static List<String> partiesDeNomDouble(String value, double confidence) => [
+        if (confidence > 0.5 && value.contains('-'))
+          for (final m in _nomATraitDUnion.allMatches(value))
+            ..._moitiesReprenables(m[0]!),
+      ];
+
+  /// P2-1131 : « Mme Drouvier-Quorvaux est là. Quorvaux rappelle. » — chaque
+  /// moitié d'un nom double établi (ici ou donné par l'appelant) est reprise
+  /// seule, avec sa capitale.
+  List<({int debut, int fin})> _mentionsDeParties(
+    String text,
+    List<DetectedEntity> base,
+  ) {
+    final parties = <String>{
+      for (final nom in knownSurnames)
+        if (!nom.startsWith(_marqueCompose) && !nom.contains(_sepEtat))
+          if (nom.contains('-'))
+            for (final partie in _moitiesReprenables(nom)) partie.toLowerCase(),
+      for (final e in base)
+        if (e.type == EntityType.nom)
+          for (final partie in partiesDeNomDouble(e.value, e.confidence))
+            partie.toLowerCase(),
+    };
+    // Un seul parcours du texte, quel que soit le nombre de noms.
+    if (parties.isEmpty) return const [];
+    return [
+      for (final m in _partieCandidate.allMatches(text))
+        if (parties.contains(m[0]!.toLowerCase()) && !repriseEcartee(m[0]!))
           (debut: m.start, fin: m.end),
     ];
   }
@@ -2704,10 +2804,92 @@ final class NameDetector implements EntityDetector {
     return cle.toString();
   }
 
-  List<DetectedEntity> _lisNoms(String text) => _ajouteNomsComposes(
+  List<DetectedEntity> _lisNoms(String text) => _retireMetiersSeuls(
       text,
-      _retireMotsElides(
-          text, _rogneSuiteDeCivilite(text, _detectAvecOe(text))));
+      _ajouteNomsComposes(
+          text,
+          _retireMotsElides(
+              text, _rogneSuiteDeCivilite(text, _detectAvecOe(text)))));
+
+  /// P2-1133 : métiers et états qu'un écrit de soin met derrière « SON FILS »,
+  /// « VEUVE » ou « ÉPOUSE », sans accents. Ils étaient masqués, puis appris par
+  /// le dossier. Liste fermée, et seulement des mots absents du fichier INSEE
+  /// des patronymes (moins de 30 naissances) : « NOTAIRE », « MENUISIER » ou
+  /// « GARDIEN », portés, restent masqués.
+  static final Set<String> _metiersSansPatronyme = ('agriculteur agricultrice '
+          'ambulancier architecte artisan aveugle banquier bijoutier bipolaire '
+          'caissier cantonnier carreleur chauffeur chomeur coiffeur commercant '
+          'concierge cooperant dentiste electricien eleveur enseignant '
+          'envahissant etudiant facteur fleuriste fonctionnaire fraiseur '
+          'fugueur horloger informaticien ingenieur instituteur interimaire '
+          'invalide livreur magasinier magistrat malentendant malvoyant '
+          'manutentionnaire mecanicien militaire opposant paysagiste plombier '
+          'policier postier protecteur schizophrene serveur soudeur '
+          'veterinaire viticulteur')
+      .split(' ')
+      .toSet();
+
+  /// Ce qui précède immédiatement un métier à rendre lisible.
+  static final RegExp _tournureAvantMetier = RegExp(
+    r'(?<![\wÀ-ÿ])(?:NÉE?|NEE|[ÉE]POUSE|[ÉE]P\.|VEUVE|'
+    '(?:SON|SA)$_h+(?:FILS|FILLE|S(?:Œ|OE)UR|FR[ÈE]RE|MARI|FEMME))'
+    '(?:$_h*:)?$_h+\$',
+  );
+
+  /// Fin de ligne ou de texte, ou ponctuation suivie d'un blanc : « / » ou
+  /// « ( » collés annoncent souvent un nom.
+  static final RegExp _finNette =
+      RegExp(r'^[ \t]*(?:$|[\r\n]|[.,;:!?)](?=\s|$))');
+
+  /// Le métier ou l'état [mot] n'est rendu lisible que si CHACUNE de ses
+  /// occurrences suit une de ces tournures et clôt la proposition ou précède un
+  /// verbe. Écrit ailleurs (« Nom : BANQUIER »), il est peut-être un nom : il
+  /// reste lu comme avant.
+  static bool _neSertQueDeMetier(String text, String mot) {
+    final occurrences = RegExp(
+      '(?<![\\wÀ-ÿ])${RegExp.escape(mot)}(?![\\wÀ-ÿ])',
+      caseSensitive: false,
+    );
+    for (final m in occurrences.allMatches(text)) {
+      if (!_tournureAvantMetier
+          .hasMatch(text.substring(max(0, m.start - 30), m.start))) {
+        return false;
+      }
+      final suite = text.substring(m.end, min(m.end + 40, text.length));
+      if (_finNette.hasMatch(suite)) continue;
+      final verbe = _motSuivant.firstMatch(suite)?.group(1)?.toLowerCase();
+      if (verbe == null ||
+          !(_verbesDeSoin.contains(verbe) || estVerbeConjugue(verbe))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /// P2-1133 : retiré APRÈS toute la lecture. Le métier lu comme un nom sert
+  /// d'appui aux lectures voisines (« SA SŒUR FLEURISTE, NÉE X ») : l'écarter
+  /// plus tôt laissait « X » en clair. Seule l'entité faite du métier seul sort.
+  List<DetectedEntity> _retireMetiersSeuls(
+    String text,
+    List<DetectedEntity> lus,
+  ) {
+    final rendus = <String, bool>{};
+    bool rendu(DetectedEntity e) {
+      final mot = e.value;
+      if (e.type != EntityType.nom ||
+          !_metiersSansPatronyme.contains(_foldAccents(mot.toLowerCase()))) {
+        return false;
+      }
+      return rendus[mot] ??= !knownSurnames
+              .any((nom) => nom.toLowerCase().contains(mot.toLowerCase())) &&
+          _neSertQueDeMetier(text, mot);
+    }
+
+    return [
+      for (final e in lus)
+        if (!rendu(e)) e,
+    ];
+  }
 
   static void _videCachesDeLecture() {
     _debutsVoisins = null;

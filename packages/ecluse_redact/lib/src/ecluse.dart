@@ -1834,6 +1834,12 @@ abstract final class Ecluse {
         // repris tel quel, avec sa capitale seulement.
         etat.patronymes.add('$_marqueMetier$nom');
       }
+      // P2-1131 : chaque moitié d'un nom double est reprise dans la pièce
+      // suivante, telle quelle, avec sa capitale seulement.
+      for (final partie
+          in NameDetector.partiesDeNomDouble(valeur, entity.confidence)) {
+        etat.patronymes.add('$_marqueMetier$partie');
+      }
       if (patronyme == null &&
           (entity.confidence == 0.6 || entity.confidence == 0.9)) {
         // P2-960 : « Tymea LE MALVAUX », « Tymea de MALVAUX » n'établissaient

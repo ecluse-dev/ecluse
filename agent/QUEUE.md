@@ -1177,7 +1177,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1108 | code | « Prendre B. ter Besançon », seconde construction : retirer le premier mot, garder le nom (décision 299, remplace P2-1096) | - | fusionnée |
 | P2-1109 | code | Restes de P2-1098 : ses deux autres formes, après la règle 3 (décision 300) | - | fusionnée |
 | P2-1110 | mesure | Coût : d’où viennent les secondes restantes sur un long document, mesure (décision 300) | P2-1083 | fusionnée |
-| P2-1111 | code | Coût : la seconde lecture de P2-1105 ne relit que les lignes concernées (décision 300) | P2-1110 | à faire |
+| P2-1111 | code | Coût : la seconde lecture de P2-1105 ne relit que les lignes concernées (décision 300) | P2-1110 | abandonnée (décision 305) |
 | P2-1112 | code | En capitales, le nom avale les mots qui suivent : « MME X N’A AUCUNE RESTRICTION » devient « [NOM] RESTRICTION », sens inversé (décision 301) | P2-1099 | fusionnée |
 | P2-1113 | code | Les vingt libellés suivants de la mesure de P2-1104 : « Responsable », « Demandeur », « Destinataire », « Famille », « Époux », « Infirmière »… (décision 301) | P2-1104 | fusionnée |
 | P2-1114 | code | Cartes bancaires à distance, reprise des trois branches de P2-1092 (décision 302) | P2-1080 | fusionnée |
@@ -1185,7 +1185,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1116 | code | Carte d’identité à neuf signes qui compte moins de trois chiffres : en clair (décision 302) | - | fusionnée |
 | P2-1117 | code | Ancienne plaque d’immatriculation « 1234 AB 56 » derrière son libellé (décision 302) | - | fusionnée |
 | P2-1118 | code | Fuite : une ligne « Établissement » dans un formulaire fait partir le nom en clair, ou refuser tout le formulaire (décision 302) | - | fusionnée |
-| P2-1119 | code | « Tuteur : Quorvaux » sous une ligne « Nom : Allard » : nom seul en clair avec deux-points (décision 302) | P2-1118 | à faire |
+| P2-1119 | code | « Tuteur : Quorvaux » sous une ligne « Nom : Allard » : nom seul en clair avec deux-points (décision 302) | P2-1118 | fusionnée |
 | P2-1120 | code | « Anne G. Da Brumel », « Vu Dr Margit G. Le Brumel » : particule à majuscule en clair (décision 302) | - | fusionnée |
 | P2-1121 | code | « J. von Hartzen passe ce matin », « Nom Bilan J. von Hartzen » : initiale et particule étrangère sans prénom (décision 302) | - | fusionnée |
 | P2-1122 | code | « Numéro de dossier », « ID patient » éloignés, « numéro de compte » à préfixe : en clair (décision 302) | - | fusionnée |
@@ -1197,17 +1197,20 @@ tâches copiées ici sont prises par l'agent.
 | P2-1128 | code | « Mme refuse la toilette » reste lisible, reprise de P2-1107 (décision 303) | - | à faire |
 | P2-1129 | code | Coût : mémoire des détecteurs du moteur, le temps d’un appel (décision 303) | P2-1110 | à faire |
 | P2-1130 | code | Coût : e-mails dictés, ne rien chercher sans signe (décision 303) | P2-1110 | à faire |
-| P2-1131 | code | Fuite : « Mme Drouvier-Quorvaux est là. Quorvaux rappelle. » : une partie seule d’un nom double reste en clair (décision 303) | - | à faire |
+| P2-1131 | code | Fuite : « Mme Drouvier-Quorvaux est là. Quorvaux rappelle. » : une partie seule d’un nom double reste en clair (décision 303) | - | fusionnée |
 | P2-1132 | code | « Mme Brelard… Brelard-Quorvaux » : nom doublé français en clair après le nom simple (décision 303) | P2-1131 | à faire |
-| P2-1133 | code | Règle des métiers et des états de P2-1086, reprise sous un identifiant neuf (décision 304) | - | à faire |
+| P2-1133 | code | Règle des métiers et des états de P2-1086, reprise sous un identifiant neuf (décision 304) | - | fusionnée |
 | P2-1134 | code | Fuite : la lecture éloignée d’un numéro s’arrête sur une parenthèse (décision 304) | - | PR ouverte |
 | P2-1135 | code | Date sans libellé derrière une carte bancaire : entamée (décision 304) | - | à faire |
 | P2-1136 | code | Restes de P2-1116 et P2-1117 : carte d’identité et plaque en minuscules, en groupes, ou à une distance de quelques mots du libellé (décision 304) | - | à faire |
 | P2-1137 | code | Sur-masquage : les libellés d’un formulaire masqués comme des noms (décision 304) | P2-1119 | à faire |
 | P2-1138 | mesure | Réponses ordinaires sous les libellés de proches et de soignants (décision 304) | P2-1137 | à faire |
 | P2-1139 | code | « QUORVAUX BRELARD » : nom double en capitales sans particule, seconde moitié en clair (décision 304) | P2-1132 | à faire |
-| P2-1140 | code | Mention sans civilité en capitales qui avale le verbe : « QUORVAUX REFUSE LA TOILETTE », « QUORVAUX RAPPELLE » (décision 304) | P2-1133 | à faire |
+| P2-1140 | code | Mention sans civilité en capitales qui avale le verbe : « QUORVAUX REFUSE LA TOILETTE », « QUORVAUX RAPPELLE » (décision 304) | - | à faire |
 | P2-1141 | mesure | Ce qu’un dossier propage à tort d’une pièce à l’autre (décision 304) | P2-1125 | à faire |
+| P2-1142 | code | « J. von Hartzen consulte. Hartzen part. » : le nom à particule étrangère n’est pas repris (décision 305) | - | à faire |
+| P2-1143 | code | « VEUVE AGRICULTEUR ZAVRILLEC », « NÉE BANQUIER, ZAVRILLEC », « SA SŒUR FLEURISTE⏎NÉE ZAVRILLEC » : nom en clair (décision 305) | - | à faire |
+| P2-1144 | mesure | Coût : après P2-1129 et P2-1130, où passent les secondes d’un document de 64 000 caractères ? (décision 305) | P2-1130 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -7138,3 +7141,15 @@ Agent B. Suite de P2-1112 : le verbe est masqué avec le nom quand le nom est d�
 ### P2-1141 (décision 304)
 
 Agent F. 300 dossiers inventés de trois pièces : quels mots courants sont masqués dans la deuxième ou la troisième pièce seulement parce que la première les a appris ? **Fini quand** : `agent/specs/P2-1141.md` donne les causes classées par fréquence, avec un exemple et le fichier fautif pour chacune ; trois fiches proposées au plus.
+
+### P2-1142 (décision 305)
+
+Agent A, EN PREMIER. Sonde de #1705 : « J. van Quorvaux revient. Quorvaux part. » laisse la seconde mention en clair, dans le texte et dans la pièce suivante. Fichiers prévus : `name_detector.dart`, `prenom_insee_detector.dart`, `ecluse.dart`, un test. **Fini quand** : 200 noms inventés, 10 % en clair au plus, texte seul et pièce suivante ; « Côté G. DOS Calé » et `initiale_particule_cote_du_corps_test.dart` intacts. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1143 (décision 305)
+
+Agent B, EN PREMIER. Fuites anciennes trouvées par la sonde de #1717. Fichiers prévus : `name_detector.dart`, un test. **Fini quand** : 200 textes inventés par tournure, 10 % en clair au plus ; `metier_apres_parente_test.dart` intact. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1144 (décision 305)
+
+Agent C. Même méthode que P2-1110. Dis si la seconde lecture de P2-1105 vaut une spec : #1719 montre qu’elle ne peut pas être limitée à la ligne. **Fini quand** : `agent/specs/P2-1144.md` donne le temps par étage avant et après, et deux propositions au plus.
