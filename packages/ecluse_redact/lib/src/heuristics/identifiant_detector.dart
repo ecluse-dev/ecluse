@@ -1344,14 +1344,25 @@ final class IdentifiantDetector implements EntityDetector {
     }
     for (final match in _plaqueEloignee.allMatches(text)) {
       final valeur = match.group(1)!;
+      // Les paires de lettres d'une plaque SIV écrite sans trait d'union
+      // peuvent aussi être des mots : « la plaque est de 120 cm ».
       final lettres = match.group(3);
-      if (lettres != null && _uneMinuscule.hasMatch(lettres)) {
-        final bas = lettres.toLowerCase();
-        if (_motsPasPlaque.contains(bas) ||
-            _unitesDePlaque.contains(bas) &&
-                !_immatriculation.hasMatch(match.group(0)!)) {
-          continue;
-        }
+      final suites = lettres != null
+          ? [lettres]
+          : valeur.contains('-')
+              ? const <String>[]
+              : [
+                  valeur.substring(0, 2),
+                  valeur.substring(valeur.length - 2),
+                ];
+      final immatriculation = _immatriculation.hasMatch(match.group(0)!);
+      if (suites.any((suite) {
+        final bas = suite.toLowerCase();
+        return _uneMinuscule.hasMatch(suite) &&
+            (_motsPasPlaque.contains(bas) ||
+                !immatriculation && _unitesDePlaque.contains(bas));
+      })) {
+        continue;
       }
       trouves.add(DetectedEntity(
         type: EntityType.vehicule,
