@@ -1415,14 +1415,24 @@ final class NameDetector implements EntityDetector {
       .split(' ')
       .toSet();
 
-  /// Vrai si [partie], moitié d'un nom double, peut être reprise seule : « Mère »
-  /// ou « Déjeuner » ne le sont pas, ni un prénom (« Jean-Claude » ferait
-  /// masquer « Claude » partout).
+  /// Les moitiés de [compose] à reprendre seules. Un composé de prénoms seuls
+  /// n'en a pas (« Jean-Claude » ferait masquer « Claude » partout), mais
+  /// « Martin » de « Drouvier-Martin » est repris.
+  static List<String> _moitiesReprenables(String compose) {
+    final parties = compose.split('-');
+    return parties.every(_isKnownFirstName)
+        ? const []
+        : [
+            for (final partie in parties)
+              if (_peutEtreReprise(partie)) partie,
+          ];
+  }
+
+  /// « Mère » ou « Déjeuner » ne se reprennent pas seuls.
   static bool _peutEtreReprise(String partie) {
     final bas = partie.toLowerCase();
     final cle = _foldAccents(bas);
     return partie.length > 2 &&
-        !_isKnownFirstName(partie) &&
         !_motsDeCompose.contains(cle) &&
         !_motsCourants.contains(cle) &&
         !_courantsSurUneVoie.contains(cle) &&
@@ -1443,8 +1453,7 @@ final class NameDetector implements EntityDetector {
   static List<String> partiesDeNomDouble(String value, double confidence) => [
         if (confidence > 0.5 && value.contains('-'))
           for (final m in _nomATraitDUnion.allMatches(value))
-            for (final partie in m[0]!.split('-'))
-              if (_peutEtreReprise(partie)) partie,
+            ..._moitiesReprenables(m[0]!),
       ];
 
   /// P2-1131 : « Mme Drouvier-Quorvaux est là. Quorvaux rappelle. » — chaque
@@ -1458,8 +1467,7 @@ final class NameDetector implements EntityDetector {
       for (final nom in knownSurnames)
         if (!nom.startsWith(_marqueCompose) && !nom.contains(_sepEtat))
           if (nom.contains('-'))
-            for (final partie in nom.split('-'))
-              if (_peutEtreReprise(partie)) partie.toLowerCase(),
+            for (final partie in _moitiesReprenables(nom)) partie.toLowerCase(),
       for (final e in base)
         if (e.type == EntityType.nom)
           for (final partie in partiesDeNomDouble(e.value, e.confidence))

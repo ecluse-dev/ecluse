@@ -81,6 +81,12 @@ void main() {
     expect(Ecluse.restore(r.maskedText, r.mapping), 'QUORVAUX rappelle.');
   });
 
+  test('patronyme aussi prénom repris, composé de prénoms non', () async {
+    expect(await masque('Mme Drouvier-Martin est là. Martin rappelle.'),
+        isNot(contains('Martin')));
+    expect(NameDetector.partiesDeNomDouble('Jean-Claude', 0.9), isEmpty);
+  });
+
   test('200 témoins : la moitié d\'un mot composé reste lisible', () async {
     final masques = <String>[];
     for (final (compose, moitie) in temoins) {
