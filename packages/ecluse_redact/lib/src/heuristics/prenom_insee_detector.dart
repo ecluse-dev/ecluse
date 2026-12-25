@@ -852,6 +852,27 @@ final class PrenomInseeDetector implements EntityDetector {
     unicode: true,
   );
 
+  /// Particules étrangères écrites avec leur majuscule (P2-1120) : « Vu Anne
+  /// G. Da Brumel » masquait « Anne G. » et laissait « Da Brumel » en clair.
+  static const String _particulesEtrangeresMajuscules =
+      'Van|Von|Der|Den|Las|Los|Da|Das|Do|Dos|Di|Del|Bin|Bint|Ibn|Ben|El|Al|'
+      'Lo|Ze|Zu|Ter|Ten|Af';
+
+  /// Lecture à part, qui **exige** une de ces particules : elle ne fait
+  /// qu'ajouter des empans, sans rien changer à ce que les deux autres motifs
+  /// lisent. Mêmes indices et même prudence que la particule française.
+  static final RegExp _motifInitialeCentraleParticuleMajuscule = RegExp(
+    '(?<![\\p{L}\\p{M}\\p{N}\'’-])(\\p{Lu}[\\p{L}\\p{M}\'’-]*\\p{Ll})'
+    '[ \u00A0\u202F]+(\\p{Lu})\\.[ \u00A0\u202F]*'
+    '(?:(?:$_particulesCentrales|$_particulesFrancaises)'
+    '[ \u00A0\u202F]+){0,2}'
+    '(?:(?:$_particulesEtrangeresMajuscules)[ \u00A0\u202F]+){1,2}'
+    '(?:(?:$_particulesCentrales|$_particulesFrancaises)'
+    '[ \u00A0\u202F]+){0,2}'
+    '(\\p{Lu}[\\p{L}\\p{M}\'’-]*[\\p{L}\\p{M}])(?![\\p{L}\\p{M}\\p{N}])',
+    unicode: true,
+  );
+
   /// « ÅKESSON-QUORVAUX » en « Åkesson-Quorvaux » : les listes de mots
   /// écartés attendent l'écriture ordinaire d'un nom.
   static String _enCasseDeNom(String mot) => mot.toLowerCase().replaceAllMapped(
@@ -984,6 +1005,8 @@ final class PrenomInseeDetector implements EntityDetector {
     yield* _initialeCentrale(text, _motifInitialeCentrale, capitales: false);
     yield* _initialeCentrale(text, _motifInitialeCentraleCapitales,
         capitales: true);
+    yield* _initialeCentrale(text, _motifInitialeCentraleParticuleMajuscule,
+        capitales: false);
   }
 
   /// Les autres mentions du patronyme d'une lecture abrégée (P2-1108) :
@@ -1082,7 +1105,8 @@ final class PrenomInseeDetector implements EntityDetector {
       // P2-1029) ou dont le nom porte lui-même le signe. Sinon « Soline B. La
       // Poste » apprenait « Poste », masqué dans toute la pièce suivante.
       if (!capitales &&
-          _porteUneParticuleFrancaise.hasMatch(m.group(0)!) &&
+          (_porteUneParticuleFrancaise.hasMatch(m.group(0)!) ||
+              identical(motif, _motifInitialeCentraleParticuleMajuscule)) &&
           !_lettreEtrangere.hasMatch(nom) &&
           (_lettreEtrangere.hasMatch(prenom) ||
               // « Vu Claude B. La MSA est à revoir. » : une phrase neuve.
