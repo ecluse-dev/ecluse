@@ -1182,7 +1182,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1113 | code | Les vingt libellés suivants de la mesure de P2-1104 : « Responsable », « Demandeur », « Destinataire », « Famille », « Époux », « Infirmière »… (décision 301) | P2-1104 | fusionnée |
 | P2-1114 | code | Cartes bancaires à distance, reprise des trois branches de P2-1092 (décision 302) | P2-1080 | PR ouverte |
 | P2-1115 | code | Numéros de droits et de comptes en clair : permis, mutuelle, AMC, CAF, AME, France Travail, CESU, URSSAF (décision 302) | - | PR ouverte |
-| P2-1116 | code | Carte d’identité à neuf signes qui compte moins de trois chiffres : en clair (décision 302) | - | à faire |
+| P2-1116 | code | Carte d’identité à neuf signes qui compte moins de trois chiffres : en clair (décision 302) | - | PR ouverte |
 | P2-1117 | code | Ancienne plaque d’immatriculation « 1234 AB 56 » derrière son libellé (décision 302) | - | à faire |
 | P2-1118 | code | Fuite : une ligne « Établissement » dans un formulaire fait partir le nom en clair, ou refuser tout le formulaire (décision 302) | - | PR ouverte |
 | P2-1119 | code | « Tuteur : Quorvaux » sous une ligne « Nom : Allard » : nom seul en clair avec deux-points (décision 302) | P2-1118 | à faire |
