@@ -27,27 +27,32 @@ final class LibelleChampDetector implements EntityDetector {
   static const String _h = '[ \\t\u00A0\u202F]';
 
   /// Libellés fermés de la fiche, avec les écritures de clé (`last_name`,
-  /// `lastName`, `nom_d_usage`). La clé nue « nom » n'y est **pas** : arbitrage
-  /// du mainteneur du 27 octobre (question 7). « Nom : » reste à
-  /// `NameDetector`.
+  /// `lastName`, `nom_d_usage`). La clé nue « nom » est dans [_libelleOuNom] ;
+  /// « Nom : » reste à `NameDetector`.
   static const String _libelle =
       '(?:nom[ _\u00A0-]?(?:de[ _\u00A0-]?|d[\'’ _\u00A0-]?)?'
       '(?:famille|usage|naissance)'
       '|patronyme|name|last[ _-]?name|b[ée]n[ée]ficiaire|titulaire'
       '|destinataire)';
 
+  /// La clé nue « nom » d'une donnée (`{"nom": "Quorvaux"}`, `<nom>…</nom>`,
+  /// `nom=…`), exclue le 27 octobre, est lue depuis l'arbitrage du mainteneur
+  /// du 25 décembre 2026 (P2-1021). Les noms de choses restent lisibles
+  /// ([_estChose]).
+  static const String _libelleOuNom = '(?:$_libelle|nom)';
+
   static final RegExp _json = RegExp(
-    '(["\'])$_libelle\\1$_h*:$_h*(?:"([^"\\\\\\n]{1,120})"|\'([^\'\\\\\\n]{1,120})\')',
+    '(["\'])$_libelleOuNom\\1$_h*:$_h*(?:"([^"\\\\\\n]{1,120})"|\'([^\'\\\\\\n]{1,120})\')',
     caseSensitive: false,
   );
 
   static final RegExp _xml = RegExp(
-    '<($_libelle)(?:$_h[^<>\\n]{0,200})?>([^<>\\n]{1,120})(?=</\\1$_h*>)',
+    '<($_libelleOuNom)(?:$_h[^<>\\n]{0,200})?>([^<>\\n]{1,120})(?=</\\1$_h*>)',
     caseSensitive: false,
   );
 
   static final RegExp _egal = RegExp(
-    '(?<![\\p{L}\\p{N}_.-])$_libelle$_h*=$_h*'
+    '(?<![\\p{L}\\p{N}_.-])$_libelleOuNom$_h*=$_h*'
     '(?:"([^"\\n]{1,120})"|\'([^\'\\n]{1,120})\'|([^\\s&;,|<>"\'=][^&;,|<>"\'=\\n]{0,119}))',
     caseSensitive: false,
     unicode: true,

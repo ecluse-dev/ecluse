@@ -2,9 +2,10 @@
 
 > **Version du 8 novembre 2026, dépassée.** Depuis : SIREN nommé `siren`
 > (P2-248, précision FINESS 100 %), IBAN à clé invalide masqué en entier
-> (P2-252) et annoté comme donnée personnelle dans le corpus (22 novembre :
-> 826 entités, dont 262 IBAN ; Écluse 95,2 % / 100 % / 97,5 %, Presidio par
-> défaut 17,8 % de rappel). Chiffres à jour : `bench/README.md` et
+> (P2-252) et annoté comme donnée personnelle dans le corpus (rejoué le
+> 25 décembre 2026 sur `49375cf6`, moteur seul, 1 000 documents, graine 42 :
+> 871 entités hors `siren`, dont 262 IBAN ; Écluse 100 % de précision, de
+> rappel et de F1 ; Presidio n'a pas été rejoué à cette date). Chiffres à jour : `bench/README.md` et
 > `bench/ETAT.md`. Une nouvelle version de l'article remplacera celle-ci à la
 > publication ; le texte ci-dessous est laissé tel quel.
 
@@ -53,7 +54,7 @@ correspondre [C4].
 
 Sources : [C2] pour Écluse, [C3] pour Presidio, [C4] pour le tableau.
 
-**À lire à côté de ce tableau.** Il porte sur un corpus d'identifiants que les détecteurs d'Écluse connaissent, et ne mesure ni les noms ni les adresses. Sur un autre corpus synthétique, écrit sans connaître les détecteurs (400 documents, graine 42, `Ecluse.redact`, 22 décembre 2026, [rapport](../agent/specs/P2-892.md)), un nom derrière une civilité ne fuit pas (0 %), un nom de famille seul reste en clair à 76,8 % ; toutes formes et adresses réunies, 33,8 % des caractères sensibles passent encore. Ce n'est pas une estimation de la fuite en usage réel.
+**À lire à côté de ce tableau.** Il porte sur un corpus d'identifiants que les détecteurs d'Écluse connaissent, et ne mesure ni les noms ni les adresses. Sur un autre corpus synthétique, écrit sans connaître les détecteurs (400 documents, graine 42, `Ecluse.redact`, [rapport](../agent/specs/P2-892.md), rejoué le 25 décembre 2026 sur `49375cf6`), un nom derrière une civilité ne fuit pas (0 %), un nom de famille seul reste en clair à 71,2 % ; toutes formes et adresses réunies, 22,1 % des caractères sensibles passent encore. Ce n'est pas une estimation de la fuite en usage réel.
 
 ## Ce que disent ces chiffres
 

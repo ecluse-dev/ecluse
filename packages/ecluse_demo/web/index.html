@@ -1139,10 +1139,11 @@
       branchée. Écluse réduit le risque, il ne l'annule pas.
     </p>
     <!-- P2-928 : à lire avec « 100 % ». Sources : agent/specs/P2-892.md et
-         agent/specs/P2-922.md, mesures du 22 décembre 2026. -->
+         agent/specs/P2-922.md, mesures du 22 décembre 2026 ; part en clair
+         rejouée le 25 décembre (agent/specs/P2-1124.md, puis P2-1127). -->
     <div class="mesures-hors-corpus" id="mesures-hors-corpus">
       <p><strong>100 %</strong> : sur nos textes d'essai, que nos détecteurs connaissent.</p>
-      <p>Sur des textes d'essai écrits sans connaître Écluse, <strong>33,8&nbsp;% des caractères de noms et d'adresses restaient en clair</strong> (22 décembre 2026, avant les corrections du jour).</p>
+      <p>Sur des textes d'essai écrits sans connaître Écluse, <strong>22,1&nbsp;% des caractères de noms et d'adresses restent en clair</strong> (25 décembre 2026, commit 49375cf6).</p>
       <p>Dix textes de travail écrits par un agent : masqués, 102 mentions de personnes sur 102 et 19 identifiants et coordonnées sur 19 ; en clair, <strong>18 lieux ou établissements sur 29</strong>. Ce ne sont pas des taux en usage réel.</p>
     </div>
     <div class="mesures-grille">
@@ -1187,17 +1188,19 @@
         <h3>Documents sans donnée personnelle masqués à tort</h3>
         <p class="mesure-sous">480 documents du soin et du social, aucune donnée personnelle. Plus bas est mieux.</p>
         <ul class="barres">
-          <li class="ecluse"><span>Écluse</span><span class="piste"><span style="--w:2%"></span></span><span class="valeur">2 %</span></li>
+          <li class="ecluse"><span>Écluse</span><span class="piste"><span style="--w:0%"></span></span><span class="valeur">0 %</span></li>
           <li><span>EDS-Pseudo (règles)</span><span class="piste"><span style="--w:54%"></span></span><span class="valeur">54 %</span></li>
           <li><span>Presidio, par défaut</span><span class="piste"><span style="--w:93%"></span></span><span class="valeur">93 %</span></li>
           <li><span>Presidio, en français</span><span class="piste"><span style="--w:95%"></span></span><span class="valeur">95 %</span></li>
           <li><span>spaCy, français seul</span><span class="piste"><span style="--w:100%"></span></span><span class="valeur">100 %</span></li>
         </ul>
         <figcaption class="reserve">
-          <strong>Réserve.</strong> 2 % n'est pas 0 : Écluse masque encore à
-          tort 11 documents sur 480, des mots pris pour des noms. Corpus
-          fabriqué par le projet. <strong>Mesuré</strong> en décembre 2026
-          (<code>bench/COMPARATIF.md</code>).
+          <strong>Réserve.</strong> Aucun sur 480 ne veut pas dire jamais : ce
+          corpus est fabriqué par le projet, et sur d'autres textes Écluse
+          prend encore une voie ou une commune pour une personne. Les autres
+          outils n'ont pas été rejoués avec elle. <strong>Mesuré</strong> le
+          25 décembre 2026 pour Écluse (commit 49375cf6), en décembre 2026 pour
+          les autres (<code>bench/COMPARATIF.md</code>).
         </figcaption>
       </figure>
     </div>
