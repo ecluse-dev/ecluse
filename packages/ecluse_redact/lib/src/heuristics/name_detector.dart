@@ -1440,6 +1440,9 @@ final class NameDetector implements EntityDetector {
         !_motsDeRole.contains(cle) &&
         !MetierPatronymeDetector.motsNonPatronymes.contains(cle) &&
         !_particulesDeVoie.contains(bas) &&
+        // « Das-X », « Aït-X » : une particule ne se reprend jamais seule.
+        !_particulesDeTete.contains(cle) &&
+        cle != 'ait' &&
         !estMotNeutre(bas) &&
         !estGrammatical(partie) &&
         !verbesDeConsigne.contains(bas) &&
