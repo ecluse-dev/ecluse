@@ -1023,6 +1023,33 @@ final class NameDetector implements EntityDetector {
       .split(' ')
       .toSet();
 
+  /// P2-1143 : qualificatifs d'un métier, sans accents. La règle ne fait
+  /// qu'ajouter un masque : un mot de cette liste reste comme avant elle.
+  static final Set<String> _qualificatifsDeMetier = ('adjoint agricole '
+          'ambulant apprenti benevole bio communal diplome diplomee '
+          'independant independante interimaire liberal liberale municipal '
+          'municipale principal principale saisonnier saisonniere salarie '
+          'stagiaire titulaire cerealier forestier frigoriste frontalier '
+          'hospitalier laitier polyvalent territorial')
+      .split(' ')
+      .toSet();
+
+  /// P2-1143 : tournure, métier, puis le patronyme (« VEUVE AGRICULTEUR X »,
+  /// « NÉE BANQUIER, X », « SA SŒUR FLEURISTE⏎NÉE X »). Le métier prenait la
+  /// place du nom, qui partait en clair. Un saut de ligne n'est franchi que
+  /// vers un second marqueur : sans lui, la ligne suivante est un autre champ.
+  /// Seule la tournure est consommée, le nom est lu en avant.
+  static final RegExp _metierAvantLeNom = RegExp(
+    r'(?<![\wÀ-ÿ])(?:(NÉE?|NEE|[ÉE]POUSE|[ÉE]P\.|VEUVE)|'
+    '(?:SON|SA)$_h+(?:FILS|FILLE|S(?:Œ|OE)UR|FR[ÈE]RE|MARI|FEMME))'
+    '(?![\\wÀ-ÿ\'’-])(?:$_h*:)?$_h+'
+    '([A-ZÀ-ÖØ-Þ]{4,})(?![\\wÀ-ÿ\'’-])'
+    '(?:$_h*,?$_h*\r?\n$_h*(?=(?:NÉE|NEE|ÉPOUSE|VEUVE)$_h)|$_h*,$_h*|$_h+)'
+    '(?:(NÉE|NEE|ÉPOUSE|VEUVE)$_h+)?'
+    '(?=((?:(?:DE$_h+LA|VAN$_h+DER|LE|LA|DE|DU|DES|VAN|VON|DEL|DI|DA|EL|BEN)'
+    "$_h+|[DL]['’])?$_motDeNomDouble(?:$_h+$_motDeNomDouble){0,2}))",
+  );
+
   static final RegExp _motColle = RegExp('$_h+($_motDeNomDouble)');
 
   /// Un autre mot du nom double suit la position [fin].
@@ -1040,6 +1067,36 @@ final class NameDetector implements EntityDetector {
       !_finDEtatDeVeuve.hasMatch(mot) &&
       !_etatsDeVeuve.contains(_foldAccents(mot.toLowerCase())) &&
       !_neProlongePasUnNom.contains(_foldAccents(mot.toLowerCase()));
+
+  /// Le nom lu derrière le métier, dans [suite] (position [debut] dans
+  /// [text]) : un à trois mots qui ne sont ni courants, ni des états, et qui
+  /// finissent la proposition. `null` sans cette preuve.
+  static ({int debut, int fin, String dernier, bool simple})? _nomApresMetier(
+      String text, int debut, String suite) {
+    final compose = _nomComposeCapitales.matchAsPrefix(suite);
+    final depuis = compose == null ? 0 : compose.end - compose.group(1)!.length;
+    final mots = _motsSepares.allMatches(suite, depuis).toList();
+    var n = 0;
+    while (n < mots.length &&
+        _peutContinuerUnNom(mots[n].group(0)!) &&
+        !_qualificatifsDeMetier
+            .contains(_foldAccents(mots[n].group(0)!.toLowerCase()))) {
+      n++;
+    }
+    if (n == 0) return null;
+    final fin = debut + mots[n - 1].end;
+    if (!_suiteDeNom(text, fin) &&
+        !_suiteDeSujet
+            .hasMatch(text.substring(fin, min(fin + 8, text.length)))) {
+      return null;
+    }
+    return (
+      debut: debut,
+      fin: fin,
+      dernier: mots[n - 1].group(0)!,
+      simple: compose == null && n == 1,
+    );
+  }
 
   /// Les mots d'un nom double lu dans [suite] (position [debut] dans [text]),
   /// vide sans preuve. Derrière une particule, un ou deux mots ; le second doit
@@ -1289,6 +1346,44 @@ final class NameDetector implements EntityDetector {
           confidence: mot.particule ? 0.5 : 0.7,
         ));
       }
+    }
+    // P2-1143 : le nom écrit derrière un métier. Confiance 0,7 : le dossier
+    // l'apprend, sinon la pièce suivante l'enverrait en clair.
+    List<DetectedEntity>? avant;
+    var suivante = 0;
+    var finAvant = 0;
+    for (final m in _metierAvantLeNom.allMatches(text)) {
+      if (m.group(1) == null && m.group(3) == null) continue;
+      final metier = _foldAccents(m.group(2)!.toLowerCase());
+      if (!_metiersSansPatronyme.contains(metier) &&
+          !_neProlongePasUnNom.contains(metier)) {
+        continue;
+      }
+      final nom = _nomApresMetier(text, m.end, m.group(4)!);
+      if (nom == null) continue;
+      avant ??= [
+        for (final e in results)
+          if (e.type == EntityType.nom) e
+      ]..sort((a, b) => a.start - b.start);
+      while (suivante < avant.length && avant[suivante].start < nom.fin) {
+        finAvant = max(finAvant, avant[suivante++].end);
+      }
+      // Déjà couvert en partie : seul le reste du nom est ajouté.
+      var d = max(nom.debut, finAvant);
+      while (d < nom.fin && text[d].trim().isEmpty) {
+        d++;
+      }
+      if (nom.simple) simples.add(nom.dernier.toLowerCase());
+      if (d >= nom.fin) continue;
+      final valeur = text.substring(d, nom.fin);
+      results.add(DetectedEntity(
+        type: EntityType.nom,
+        start: d,
+        end: nom.fin,
+        value: valeur,
+        confidence: 0.7,
+      ));
+      if (!nom.simple) simples.add(nom.dernier.toLowerCase());
     }
     final doubles = [
       ..._mentionsDoublees(text, base),
