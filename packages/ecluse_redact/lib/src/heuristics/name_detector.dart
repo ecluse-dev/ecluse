@@ -1401,7 +1401,7 @@ final class NameDetector implements EntityDetector {
   /// Mot à capitale seul, hors d'un mot composé, d'un identifiant ou d'une
   /// adresse : candidat à la reprise d'une partie de nom double (P2-1131).
   static final RegExp _partieCandidate = RegExp(
-    r"(?<![\p{L}\p{M}\p{N}_@/-])\p{Lu}[\p{L}\p{M}]+(?![\p{L}\p{M}\p{N}_@-])",
+    r'(?<![\p{L}\p{M}\p{N}_@/-])\p{Lu}[\p{L}\p{M}]+(?![\p{L}\p{M}\p{N}_@-])',
     unicode: true,
   );
 
