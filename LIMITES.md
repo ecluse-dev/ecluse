@@ -82,7 +82,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   mots pour nom, écrite « à À. Bilan », reste en clair. Voir les [formes encore en clair](#formes-encore-en-clair-mesurées-le-22-décembre-2026-p2-905).
 - **Prénom absent de la liste écrite d'Écluse** (« Solène », « Josiane ») : « Allard
   Solène » reste en clair ; « Solène Allard » est masqué, mais « Vu Allard hier. »
-  ne l'est pas ensuite ; « Solène Dupré » reste en clair. Voir
+  ne l'est pas ensuite ; « SOLÈNE DUPRÉ » et « solène dupré est venue. » restent en clair
+  (« Solène Dupré est venue. » est masqué, 25 décembre 2026). Voir
   [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
 - **Prénom seul en tête de phrase, ou prénom et patronyme en capitales** : un prénom absent de la liste écrite est
   masqué seul au milieu d'une phrase (P2-1009), mais pas en tête de phrase ou de ligne (« Josiane est à peser »),
@@ -105,10 +106,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   composé. À l'inverse, une colonne « Nom » qui ne contient pas des personnes (médicaments,
   inventaire) fait masquer ces mots partout dans le document. Voir
   [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
-- **En-têtes de colonne soudés** (P2-1045) : « nom » ou « prénom » joint à abonné, client,
-  salarié, patient, résident, usager, titulaire ou contact (« Nom_Abonné », « nom client »)
-  désigne des personnes. Tout autre mot joint n'est pas reconnu (« Nom_Adhérent »,
-  « Nom_Locataire », « Nom du client »). Une colonne « Nom client » qui liste des entreprises
+- **En-têtes de colonne soudés** (P2-1045, P2-1065) : « nom » ou « prénom » joint à un mot de
+  personne d'une liste fermée (abonné, client, salarié, patient, résident, usager, titulaire,
+  contact, adhérent, élève, employé, bénéficiaire, aidant, locataire ; « Nom_Abonné », « Nom du
+  client ») désigne des personnes. Un mot hors de la liste n'est pas reconnu
+  (« Nom_Fournisseur », « Nom du fournisseur ») : la colonne reste en clair, 50 cellules sur
+  50 (25 décembre 2026). Une colonne « Nom client » qui liste des entreprises
   les fait masquer aussi.
 - **Mots ou nombres masqués en trop** : « Il » ou « l' » après certains numéros
   étrangers ou après « né le » sans année ; des séries de mesures de soin ou des
@@ -135,8 +138,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   couverture partielle. Voir [5.2.7](#527-téléphones-noms-de-naissance-titres-et-particules), [5.2.9](#529-adresses-sans-code-postal-identifiants-étiquetés-iban-téléphones-étrangers) et
   [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance).
 - **Valeur coupée par la mise en forme** (fin de ligne, tableau) : couverte
-  seulement dans les cas listés. Une adresse coupée au milieu de la voie, ou entre
-  le code postal et la ville, reste en partie en clair. Un nom coupé entre prénom et patronyme et
+  seulement dans les cas listés. Une adresse coupée au milieu d'un nom de voie de
+  plusieurs mots, ou suivie d'une ligne vide avant la ville, reste en partie en clair. Un nom coupé entre prénom et patronyme et
   « clinique⏎Saint-X » partent aussi en clair. Voir [5.2.1](#521-coupures-de-ligne--adresses-et-établissements),
   [5.2.6](#526-identifiants-coupés-dates-et-étiquettes-de-champ) et les
   [formes encore en clair](#formes-encore-en-clair-mesurées-le-22-décembre-2026-p2-905).
@@ -1662,15 +1665,16 @@ suivante » laissait jusqu'ici le numéro et l'odonyme en clair.
   autre chose (« Bâtiment C : chauffage en panne ») reste lisible. Une ligne
   « Porte 3 » seule entre deux adresses d'une liste est masquée elle aussi.
 - **La coupure au milieu de la voie, ou entre le code postal et la ville**, comme
-  un PDF ou un retour automatique en produit selon la largeur de page. Mesuré par
-  `Ecluse.redact` sur des textes synthétiques « N rue [de la] X, CP Ville », 200
-  adresses, graine 42, une coupure à la fois (mesure P2-871, refaite le 22 décembre
-  2026 sur un tirage de même forme) : coupée après « rue » ou après le mot de
-  liaison, la voie reste **en clair dans toutes les adresses** (le code postal et la
-  ville sont masqués) ; coupée entre le code postal et la ville, le code postal et la
-  ville restent **en clair dans les 200** (la voie est masquée). Coupée après le
-  numéro ou entre la voie et le code postal : 0 en clair. Ces taux disent ce qui
-  arrive quand la coupure tombe là, pas à quelle fréquence elle y tombe.
+  un PDF ou un retour automatique en produit selon la largeur de page. Rejoué le
+  25 décembre 2026 (`49375cf6`) par `Ecluse.redact`, textes synthétiques, graine 42,
+  200 adresses par forme : coupée après le numéro, après « rue » ou le mot de
+  liaison, entre la voie et le code postal, ou entre le code postal et la ville,
+  0 en clair. Restent en clair : dans un nom de voie de deux mots coupé entre les
+  deux (« rue des Trois⏎Fontaines »), le second mot (170 sur 200) ; avec une ligne
+  vide entre le code postal et la ville, la ville et le dernier chiffre du code
+  postal (200 sur 200) ; ce dernier chiffre reste aussi lisible quand aucune ville
+  ne suit (« 3 rue des Lilas 25000 »). Ces taux disent ce qui arrive quand la coupure tombe là,
+  pas à quelle fréquence elle y tombe.
 - **Le destinataire** placé au-dessus de la voie (nom de personne ou de
   société sur la ligne précédente) n'est jamais absorbé dans le span
   d'adresse : il relève exclusivement du détecteur de noms.
@@ -3654,9 +3658,10 @@ catégorie (graine 42), un seul patronyme (« Allard »), un seul gabarit de phr
   **en clair dans 299 cas sur 300** (0 sur 300 avec un prénom de la liste) ;
 - « Allard Solène » et « ALLARD Solène » restent **en clair dès la première mention,
   300 sur 300** (0 sur 300 avec un prénom de la liste) ;
-- un patronyme en « é », « és », « ée » ou « ées » est pris pour un participe :
-  « Solène Dupré attend. » et « Josiane Carré attend. » sortent **en clair** (exemples
-  essayés ; la part des patronymes concernés n'est pas mesurée).
+- un patronyme en « é » n'est plus pris pour un participe dans les formes essayées :
+  « Solène Dupré attend. » et « Josiane Carré attend. » sont masqués (0 en clair sur 40
+  phrases, 2 prénoms, 10 patronymes, 2 gabarits, 25 décembre 2026). En capitales ou en
+  minuscules, « SOLÈNE DUPRÉ » et « solène dupré est venue. » restent en clair.
 
 Avec une civilité (« Mme Josiane Allard »), le nom est masqué et rattrapé plus loin.
 Ce sont des taux de phrases construites, pas des fréquences réelles.

@@ -212,8 +212,8 @@ Objectif : occuper le coin vide de la carte.
   P2-475 et P2-488, #846). Elle exige une **date de référence fournie par
   l'appelant** (`dateDeReference`) : sans elle, la règle est inactive et
   71,5 % des dates de naissance implicites de la mesure P2-470 (143 sur 200)
-  partent en clair par `Ecluse.redact`, la démo et le sas ; avec elle, 50 %
-  (100 sur 200). Reste pour le vert : la sonde de #846 mesure plus de 10 % de
+  partent en clair par `Ecluse.redact`, la démo et le sas ; avec elle, 0 %
+  (0 sur 200 ; les deux chiffres rejoués le 25 décembre 2026 sur `49375cf6`). Reste pour le vert : la sonde de #846 mesure plus de 10 % de
   faux positifs dans sept familles de témoins, et l'activation par défaut
   attend que chacune passe sous 10 % ; une date et un âge sans personne
   désignée, un nom inconnu du détecteur de noms et une personne sur une autre
@@ -228,8 +228,8 @@ Objectif : occuper le coin vide de la carte.
   22 décembre 2026 : `bench/generate_corpus_flou.py`,
   `bench/variantes_casse.py`, `bin/run_redact_bench.dart` (`ecluse_redact`),
   `bench/score_flou.py`. **Ces corpus ont servi à régler les détecteurs** : sur
-  un corpus écrit sans les lire, 33,8 % des caractères de noms et d'adresses
-  passaient à la mesure du 22 décembre (`agent/specs/P2-892.md`). Avertissement si le texte n'a
+  un corpus écrit sans les lire, 22,1 % des caractères de noms et d'adresses
+  passaient encore au rejeu du 25 décembre, `49375cf6` (`agent/specs/P2-892.md`). Avertissement si le texte n'a
   aucune majuscule. **Limites écrites** : une voie sans code postal
   ni indice en minuscules (« rdv au 3 route de vellexon ») n'est pas détectée,
   choix assumé pour ne pas masquer « 3 chemin de fer » ; un patronyme seul sans

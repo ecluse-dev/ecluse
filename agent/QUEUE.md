@@ -1193,7 +1193,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1124 | mesure | Les chiffres publiés sont-ils encore vrais ? README, ROADMAP, article, page de démo (décision 302) | - | fusionnée |
 | P2-1125 | mesure | Les phrases vérifiables de `LIMITES.md` sont-elles encore vraies ? (décision 302) | P2-1124 | fusionnée |
 | P2-1126 | mesure | `bench/ETAT.md` régénéré, chaque écart daté et expliqué (décision 303) | - | fusionnée |
-| P2-1127 | doc | Corriger les chiffres périmés de P2-1124 : README, ROADMAP, article, page de démo (décision 303) | P2-1126 | à faire |
+| P2-1127 | doc | Corriger les chiffres périmés de P2-1124 : README, ROADMAP, article, page de démo (décision 303) | P2-1126 | PR ouverte |
 | P2-1128 | code | « Mme refuse la toilette » reste lisible, reprise de P2-1107 (décision 303) | - | à faire |
 | P2-1129 | code | Coût : mémoire des détecteurs du moteur, le temps d’un appel (décision 303) | P2-1110 | fusionnée |
 | P2-1130 | code | Coût : e-mails dictés, ne rien chercher sans signe (décision 303) | P2-1110 | fusionnée |
