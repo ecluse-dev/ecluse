@@ -1411,7 +1411,8 @@ final class NameDetector implements EntityDetector {
   static final Set<String> _motsDeCompose = ('saint sainte sous demi mi beau '
           'bel belle vieux nouveau nouvel arriere apres avant porte garde '
           'aide court long bas haut fort air temps sejour midi soir nuit jour '
-          'matin chef fils fille oncle tante frere soeur sœur pere mere')
+          'matin chef fils fille oncle tante frere soeur sœur pere mere '
+          'prof total chu chs chr ehpad ime esat ssr ssiad cmp ccas')
       .split(' ')
       .toSet();
 
@@ -1443,6 +1444,9 @@ final class NameDetector implements EntityDetector {
         // « Das-X », « Aït-X » : une particule ne se reprend jamais seule.
         !_particulesDeTete.contains(cle) &&
         cle != 'ait' &&
+        !estCiviliteDeGenre(partie) &&
+        !_titresProfessionnels.contains(partie) &&
+        !(partie == partie.toUpperCase() && estSigleExclu(partie)) &&
         !estMotNeutre(bas) &&
         !estGrammatical(partie) &&
         !verbesDeConsigne.contains(bas) &&

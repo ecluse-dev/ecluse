@@ -97,6 +97,15 @@ void main() {
     }
   });
 
+  test('un titre ou un sigle collé au nom n\'est pas repris', () async {
+    for (final colle in ['Prof', 'Total', 'IME', 'CHU']) {
+      final d = Dossier();
+      await masque('Mme Quorvaux-$colle arrive.', d);
+      final suivant = 'contact: $colle';
+      expect(await masque(suivant, d), await masque(suivant), reason: colle);
+    }
+  });
+
   test('200 témoins : la moitié d\'un mot composé reste lisible', () async {
     final masques = <String>[];
     for (final (compose, moitie) in temoins) {
