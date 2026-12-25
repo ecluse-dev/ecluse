@@ -3006,6 +3006,16 @@ département) n'est masquée que derrière « immatriculation », « immatricul�
 (« : », « est », « sous le numéro », « n° » admis entre les deux). Restent **en clair** : la même plaque sans libellé,
 séparée de lui par d'autres mots, écrite en minuscules, ou avec deux séparateurs différents (« 1234 AB-56 »).
 
+**Carte d'identité et plaque à distance (P2-1136).** La phrase ci-dessus sur les autres mots et les minuscules ne vaut
+plus telle quelle. Une plaque (ancienne ou SIV, aussi « 2 610 WP 25 » et « AB 123 CD ») est masquée derrière
+« immatriculation » ou « plaque » suivis de quelques mots et de « : » ou « est », ou derrière « immatriculé à Vesoul » ;
+les neuf signes d'une carte d'identité aussi. Restent **en clair** : sans « : » ni « est » (« CNI de Mme X RJHM9T4ZX »),
+après un point ou une fin de ligne dans l'intervalle ; en minuscules, derrière « plaque » seul, les lettres qui sont une
+unité (« mm », « mn », « m »…) et, partout, celles qui sont un mot (« de », « le », « an ») : 5 à 7 sur 200 en
+fabrication ; une carte d'identité en minuscules faite de lettres puis d'un chiffre, avec deux voyelles ou plus
+(5 sur 200). En contrepartie, derrière ces libellés, une référence de neuf signes à la place d'une carte d'identité,
+ou de la forme d'une plaque, est masquée aussi.
+
 **Numéro séparé de son libellé (P2-1078, décision 290).** « Le numéro de passeport associé à cette demande est le
 X12345678 », « numéro de sécurité sociale (123-45-6789) » : la valeur est masquée quand huit mots au plus la séparent
 d'un libellé de pièce d'identité, de compte, de routage, de client ou de salarié, et que ces mots finissent par « est »,

@@ -729,6 +729,81 @@ final class IdentifiantDetector implements EntityDetector {
 
   static final RegExp _minuscule = RegExp('[a-z]');
 
+  static final RegExp _capitale = RegExp('[A-Z]');
+
+  /// « demande2 » : un mot suivi d'un rang, pas un numéro.
+  static final RegExp _motEtRang = RegExp(r'^[a-z]+[0-9]+$');
+
+  static final RegExp _immatriculation =
+      RegExp('^immatricul', caseSensitive: false);
+
+  static final RegExp _deuxVoyelles =
+      RegExp('[aeiouy][^0-9]*[aeiouy]', caseSensitive: false);
+
+  /// P2-1136 : la casse mêlée est un mot ; tout en minuscules, un numéro n'est
+  /// écarté que s'il a la forme d'un mot suivi d'un rang ou d'une année.
+  static bool _estUnNumeroDeCni(String valeur) =>
+      _chiffres.hasMatch(valeur) &&
+      !(_minuscule.hasMatch(valeur) && _capitale.hasMatch(valeur)) &&
+      !(_motEtRang.hasMatch(valeur) && _deuxVoyelles.hasMatch(valeur)) &&
+      !_motEtAnnee.hasMatch(valeur.toUpperCase());
+
+  /// P2-1136 : quelques mots, et au besoin une parenthèse, entre un libellé et
+  /// sa valeur, fermés par un séparateur explicite ou « est ».
+  static const String _quelquesMots = '(?:'
+      '$_mot{0,8}?(?:$_h|,)*(?:\\([^()\\n\\r\\u001F]{1,40}\\))?'
+      '$_mot{0,4}?(?:$_h|,)*[:=\\u001F]'
+      '|$_mot{0,7}?$_h+est(?:$_h+(?:le|la))?(?![A-Za-zÀ-ÿ]))';
+
+  static final RegExp _cniEloignee = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:CNI|(?:carte|pièce)$_h+(?:nationale$_h+)?'
+    'd[\'’]$_h*identité)(?![A-Za-zÀ-ÿ])'
+    '$_quelquesMots'
+    '$_h*(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    '([A-Za-z0-9]{9})(?![A-Za-zÀ-ÿ0-9])',
+    caseSensitive: false,
+  );
+
+  /// P2-1136 : plaque ancienne ou au format SIV, à quelques mots de son libellé,
+  /// en minuscules ou en groupes. Les groupes 1 et 3 sont les séparateurs, le
+  /// groupe 2 les lettres d'une plaque ancienne.
+  static final RegExp _plaqueEloignee = RegExp(
+    '(?<![A-Za-zÀ-ÿ])(?:immatriculation|immatriculée?'
+    '|plaque(?:$_h+d[\'’]$_h*immatriculation)?)(?![A-Za-zÀ-ÿ])'
+    '(?:$_quelquesMots'
+    // Sans séparateur : la valeur collée, ou derrière une commune.
+    '|(?:$_h+sous$_h+le$_h+(?:numéro|n[°º]))?'
+    '(?:$_h+(?:à|en)$_h+[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\'’-]{1,30})?)'
+    '$_h*$_numero'
+    r'((?:(?:[0-9]{1,4}|[1-9][ \u00A0\u202F][0-9]{3})'
+    r'([ \u00A0\u202F-]?)([A-Za-z]{1,3})\2(?:2[ABab]|97[0-9]|[0-9]{2})'
+    r'|[A-HJ-NP-TV-Z]{2}([ \u00A0\u202F-]?)[0-9]{3}\4[A-HJ-NP-TV-Z]{2}))'
+    r'(?![A-Za-zÀ-ÿ0-9])',
+    caseSensitive: false,
+  );
+
+  /// Lettres minuscules qui disent un mot de la phrase, pas une plaque.
+  static const Set<String> _motsPasPlaque = {
+    'de', 'à', 'et', 'ou', 'le', 'la', 'au', 'du', 'en', 'un', 'une', 'par', //
+    'sur', 'les', 'des', 'ne', 'pas', 'non', 'an', 'ans', 'mai', 'lot',
+  };
+
+  /// Unités de mesure, écartées derrière « plaque » seul (une tôle, un mur) :
+  /// derrière « immatriculation », la même suite est une plaque.
+  static const Set<String> _unitesDePlaque = {
+    'x',
+    'm',
+    'h',
+    'mm',
+    'cm',
+    'km',
+    'kg',
+    'mg',
+    'cl',
+    'ml',
+    'mn',
+  };
+
   /// « COVID2019 » : un mot suivi de son année, pas un numéro.
   static final RegExp _motEtAnnee = RegExp(r'^[A-Z]+(?:19|20)[0-9]{2}$');
 
@@ -736,11 +811,18 @@ final class IdentifiantDetector implements EntityDetector {
     final trouves = <DetectedEntity>[];
     for (final match in _cni.allMatches(text)) {
       final valeur = match.group(1)!;
-      if (_minuscule.hasMatch(valeur) ||
-          !_chiffres.hasMatch(valeur) ||
-          _motEtAnnee.hasMatch(valeur)) {
-        continue;
-      }
+      if (!_estUnNumeroDeCni(valeur)) continue;
+      trouves.add(DetectedEntity(
+        type: EntityType.pieceIdentite,
+        start: match.end - valeur.length,
+        end: match.end,
+        value: valeur,
+        confidence: 0.25,
+      ));
+    }
+    for (final match in _cniEloignee.allMatches(text)) {
+      final valeur = match.group(1)!;
+      if (!_estUnNumeroDeCni(valeur)) continue;
       trouves.add(DetectedEntity(
         type: EntityType.pieceIdentite,
         start: match.end - valeur.length,
@@ -1258,6 +1340,37 @@ final class IdentifiantDetector implements EntityDetector {
         end: match.end,
         value: valeur,
         confidence: 0.7,
+      ));
+    }
+    for (final match in _plaqueEloignee.allMatches(text)) {
+      final valeur = match.group(1)!;
+      // Les paires de lettres d'une plaque SIV écrite sans trait d'union
+      // peuvent aussi être des mots : « la plaque est de 120 cm ».
+      final lettres = match.group(3);
+      final suites = lettres != null
+          ? [lettres]
+          : valeur.contains('-')
+              ? const <String>[]
+              : [
+                  valeur.substring(0, 2),
+                  valeur.substring(valeur.length - 2),
+                ];
+      final immatriculation = _immatriculation.hasMatch(match.group(0)!);
+      if (suites.any((suite) {
+        final bas = suite.toLowerCase();
+        return _uneMinuscule.hasMatch(suite) &&
+            (_motsPasPlaque.contains(bas) ||
+                !immatriculation && _unitesDePlaque.contains(bas));
+      })) {
+        continue;
+      }
+      trouves.add(DetectedEntity(
+        type: EntityType.vehicule,
+        start: match.end - valeur.length,
+        end: match.end,
+        value: valeur,
+        // Sous les lectures directes : à étendue égale, elles l'emportent.
+        confidence: 0.6,
       ));
     }
     trouves.addAll(_pieces(text));
