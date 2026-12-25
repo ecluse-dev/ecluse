@@ -272,21 +272,20 @@ List<CelluleNom> _cellulesDeRoles(String text, {bool pourApprendre = false}) {
   }
   List<CelluleNom> lit(Set<String> colonnes) {
     try {
-      return _cellulesDeColonnes(
-        text,
-        colonnes.contains,
-        filtrerNoms: true,
-        // Elle avale le refus : en lever un de plus (P2-1158) perdrait les
-        // rôles des autres tableaux du document.
-        refuseLargeur: false,
-        refuseEntete: (ligne, sep) =>
-            _phraseAVirgules(ligne, sep) ||
-            !ligne.split(RegExp('[$sep]')).map(_normalise).any(
-                  (n) =>
-                      _estLibelleDePersonne(n) &&
-                      !_colonnesDePrenoms.contains(n),
-                ),
-      );
+      // Elle avale le refus : en lever un de plus (P2-1158) perdrait les rôles
+      // des autres tableaux du document.
+      return _sansRefusDeRang(() => _cellulesDeColonnes(
+            text,
+            colonnes.contains,
+            filtrerNoms: true,
+            refuseEntete: (ligne, sep) =>
+                _phraseAVirgules(ligne, sep) ||
+                !ligne.split(RegExp('[$sep]')).map(_normalise).any(
+                      (n) =>
+                          _estLibelleDePersonne(n) &&
+                          !_colonnesDePrenoms.contains(n),
+                    ),
+          ));
     } on TableauAmbiguException {
       return const [];
     }
@@ -355,6 +354,13 @@ List<CelluleNom> _cellulesDePersonnes(String text) {
   }
   return cellules;
 }
+
+final Object _cleSansRefusDeRang = Object();
+
+/// Exécute [corps] sans les refus de largeur de P2-1158, pour une lecture qui
+/// avale le refus et perdrait alors tout ce qu'elle lisait.
+T _sansRefusDeRang<T>(T Function() corps) =>
+    runZoned(corps, zoneValues: {_cleSansRefusDeRang: true});
 
 final Object _cleSansPersonnes = Object();
 final Object _cleTemoinPersonnes = Object();
@@ -526,7 +532,7 @@ Set<String> patronymesDeTableau(
       {required bool premierSeulement}) {
     final List<CelluleNom> cellules;
     try {
-      cellules = cellulesLues();
+      cellules = _sansRefusDeRang(cellulesLues);
     } on TableauAmbiguException {
       return;
     }
@@ -1462,10 +1468,10 @@ List<CelluleNom> _cellulesDeColonnes(
   String text,
   bool Function(String) estColonne, {
   required bool filtrerNoms,
-  bool refuseLargeur = true,
   bool Function(String ligne, String sep)? refuseEntete,
 }) {
   final lignes = _lignes(text);
+  final refuseLargeur = drapeau(_cleSansRefusDeRang) != true;
 
   final sortie = <CelluleNom>[];
   var i = 0;
