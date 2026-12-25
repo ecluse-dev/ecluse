@@ -1770,18 +1770,17 @@ phase 2.
 même `Dossier` est désormais masqué ; le patronyme seul en première mention
 reste non couvert. Mesures et coût : voir § 5.4.
 
-**Mot courant en minuscules derrière une civilité (P2-1107).** « Mme refuse la
+**Mot courant en minuscules derrière une civilité (P2-1128).** « Mme refuse la
 toilette » ou « Le docteur absent ce matin » ne sont plus masqués : un verbe
-conjugué, un état, un métier ou un repas d'une liste fermée, écrit sans
-capitale par un auteur qui en met ailleurs, reste lisible quand la suite est
-celle d'un verbe ou d'un état (« la », « ce », « de »…). **Coût** : 189 de ces
-mots sont aussi des patronymes INSEE (« serre », « porte », « juge », « pain »…).
-Un tel nom tapé **tout en minuscules** reste en clair dans « M. serre de
-Vesoul » ou « Mme porte la tenue ». Un avertissement « à vérifier » le signale.
-Il reste masqué avec une majuscule (« Mme Serre »), devant « est » ou « a »
-(« Mme serre est venue »), en fin de phrase (« Vu Mme serre. »), ou quand le
-texte ou le dossier a déjà écrit « Mme Serre ». Un mot courant absent de la
-liste, et tout texte sans aucune majuscule, restent masqués comme avant.
+conjugué, un état, un métier ou un repas d'une liste fermée, **qui n'est pas un
+patronyme INSEE**, écrit sans capitale par un auteur qui en met ailleurs, reste
+lisible quand la suite est celle d'un verbe ou d'un état (« la », « ce »,
+« de »…). **Reste masqué à tort** : les mots de la liste qui sont aussi des noms
+de famille (« mange », « dort », « porte », « calme », « juge », « pain »…) : dans
+un dossier, un nom appris derrière « Nom : » ou en signature n'arrive pas
+jusqu'à la règle, qui ne peut donc pas le protéger. Reste en clair, en théorie,
+un nom absent du fichier INSEE et identique à un mot de la liste, écrit ensuite
+en minuscules dans une **autre pièce** du dossier.
 
 > **Remplacé par P2-343 (décision du 30 novembre 2026, point 24, précision de
 > 12 h 33).** Les paragraphes ci-dessous décrivent l'état d'avant : c'est

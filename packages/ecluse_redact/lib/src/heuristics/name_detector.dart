@@ -2085,23 +2085,11 @@ final class NameDetector implements EntityDetector {
     'doit', 'fait', 'va', 'vient', 'demain', 'matin', 'soir', //
   };
 
-  /// P2-1107 : une civilité, puis un mot en minuscules, pour [homonymesEcartes].
-  /// Plus large que [_civiliteCapitaliseeDevantMinuscule] (abréviations et
-  /// titres) parce que la règle de [estMotCourantApresCivilite] l'est aussi.
-  static final RegExp _civiliteDevantMotCourant = RegExp(
-    r'(?<![\wÀ-ÿ])(?:[Mm]onsieur|[Mm]adame|[Mm]ademoiselle|M\.|Mme\.?|Mlle\.?|'
-    r'Dr\.?|Pr\.?|[Dd]octeur|[Pp]rofesseur)'
-    '$_h+'
-    r"(\p{Ll}[\p{Ll}'’-]*)(?![\wÀ-ÿ])",
-    unicode: true,
-  );
-
-  /// P2-1107 : états, métiers, repas et infinitifs qu'une civilité précède dans
+  /// P2-1128 : états, métiers, repas et infinitifs qu'une civilité précède dans
   /// les notes de soin (« M. absent », « Le docteur cardiologue ») et qui ne
   /// sont pas des noms. Liste fermée, écrite depuis la mesure P2-1103 ; les
-  /// verbes conjugués viennent de [verbesConjuguesCourants]. **Coût** : un
-  /// patronyme homographe écrit tout en minuscules (« Mme juge ») reste en
-  /// clair ; il est signalé par [homonymesEcartes].
+  /// verbes conjugués viennent de [verbesConjuguesCourants]. Ceux qui sont
+  /// aussi des patronymes restent masqués ([estAussiPatronyme], P2-1128).
   static const Set<String> _motsCourantsApresCivilite = {
     // États.
     'absent', 'absente', 'agité', 'agitée', 'algique', 'anxieux', 'anxieuse', //
@@ -2141,7 +2129,7 @@ final class NameDetector implements EntityDetector {
       motsCourantsPatronymes.contains(mot) || _estHomonymeDePatronyme(mot);
 
   /// [mot] (en minuscules, avec accents) est-il un mot courant qui, écrit sans
-  /// capitale derrière une civilité, n'est pas un nom (P2-1107) ?
+  /// capitale derrière une civilité, n'est pas un nom (P2-1128) ?
   static bool estMotCourantApresCivilite(String mot) =>
       _motsCourantsApresCivilite.contains(mot) ||
       verbesConjuguesCourants.contains(mot);
@@ -2318,13 +2306,6 @@ final class NameDetector implements EntityDetector {
       if (_motsPleinsDevantCivilite.contains(mot) &&
           _estHomonymeDePatronyme(mot) &&
           _estMotEcarte(mot)) {
-        ajoute(m.end - mot.length, m.end, sansMajuscule: true);
-      }
-    }
-    // P2-1107 : le mot courant laissé lisible derrière une civilité.
-    for (final m in _civiliteDevantMotCourant.allMatches(text)) {
-      final mot = m.group(1)!;
-      if (estMotCourantApresCivilite(mot) && estAussiPatronyme(mot)) {
         ajoute(m.end - mot.length, m.end, sansMajuscule: true);
       }
     }
