@@ -16,7 +16,8 @@ import '../luhn.dart';
 ///
 /// **Libellé à distance (P2-1080)** : derrière « carte de crédit », « carte
 /// bancaire », « carte bleue », « CB », « credit card », « Visa »,
-/// « Mastercard » ou « Amex », avec six
+/// « Mastercard », « Amex », « carte de Mme Nom » ou « carte à débiter »
+/// (P2-1114 ; aussi à la ligne après « : »), avec six
 /// mots au plus avant la valeur, 13 à 19 chiffres sont masqués quels que
 /// soient les groupes et la clé. Coût : un numéro de visa consulaire ou un
 /// long numéro de dossier écrit derrière ces mots est masqué aussi. Ne sont
@@ -79,7 +80,11 @@ final class CarteBancaireDetector implements EntityDetector {
   /// Les libellés de la lecture à distance (P2-1080).
   static final RegExp _libelleLointain = RegExp(
     '(?<![\\p{L}\\p{N}])(?:carte$_blanc+(?:de$_blanc+cr[ée]dit|bancaire|bleue)'
-    '|credit$_blanc+card|visa|mastercard|amex|CB)(?![\\p{L}\\p{N}])',
+    '|credit$_blanc+card|visa|mastercard|amex|CB'
+    // P2-1114 : la carte d'une personne nommée, ou une carte à débiter.
+    '|carte$_blanc+de$_blanc+(?:M\\.|MM\\.|Mme|Mlle|Monsieur|Madame)'
+    '(?:$_blanc+\\p{Lu}[\\p{L}\'’\\-]*){1,3}'
+    '|carte,?$_blanc+à$_blanc+(?:débiter|prélever))(?![\\p{L}\\p{N}])',
     caseSensitive: false,
     unicode: true,
   );
@@ -93,8 +98,10 @@ final class CarteBancaireDetector implements EntityDetector {
   static final RegExp _valeurLointaine = RegExp(
     '(?:$_entreMots+((?:M|MM|Mme|Mlle|Dr)\\.(?!\\p{L})|\\p{L}[\\p{L}\'’]*)'
     '(?:°\\.?)?){0,6}$_entreMots*'
+    // P2-1114 : la valeur peut suivre « : » à la ligne.
+    '(?:(?<=:$_blanc{0,3})\\r?\\n$_blanc*)?'
     '(?<![\\p{L}\\p{N}])'
-    '(\\d(?:[ \\u00A0\\u202F.\\-]{0,2}\\d){12,18})'
+    '(\\d(?:(?:[ \\u00A0\\u202F.\\-]{0,2}|$_blanc-$_blanc)\\d){12,18})'
     '(?!\\d|[/,.]\\d)',
     unicode: true,
   );
@@ -102,7 +109,8 @@ final class CarteBancaireDetector implements EntityDetector {
   /// La suite de chiffres est un montant : une devise la termine.
   static final RegExp _devise = RegExp(
     '(?:$_blanc?\\d+)*(?:[.,]\\d+)?$_blanc?'
-    '(?:[€\$£]|EUR(?![A-Za-z])|euros?|dollars?)',
+    '(?:[€\$£]|EUR(?![A-Za-z])|(?:euros?|dollars?)(?![\\p{L}]))',
+    unicode: true,
     caseSensitive: false,
   );
 
@@ -116,8 +124,33 @@ final class CarteBancaireDetector implements EntityDetector {
   /// Une suite d'années, avec ou sans leur mois (« 01.2026 02.2026 »).
   static final RegExp _annees = RegExp(
     r'^(?:(?:(?:0[1-9]|1[0-2])[.\-])?(?:19\d\d|20[0-4]\d)'
-    r'(?:[ \u00A0\u202F]+|$))+$',
+    r'(?:[ \u00A0\u202F\-]+|$))+$',
   );
+
+  /// Fin du dernier groupe de la carte quand un montant la suit (« … 0366
+  /// 1 250 € »), ou -1. La tête doit être un numéro de réseau, et commencer
+  /// par un groupe de trois chiffres au moins : un montant groupé par
+  /// milliers n'en a souvent qu'un ou deux (P2-1114).
+  static int _finAvantMontant(String text, int debut, int fin) {
+    var coupe = fin;
+    for (var i = 0; i < 2; i++) {
+      final avant = _dernierGroupe.firstMatch(text.substring(debut, coupe));
+      if (avant == null) break;
+      coupe = debut + avant.start;
+      final tete = text.substring(debut, coupe);
+      final chiffres = tete.replaceAll(_nonChiffres, '');
+      if (chiffres.length >= 13 &&
+          _reseauConnu(chiffres) &&
+          _teteDeCarte.hasMatch(tete)) {
+        return coupe;
+      }
+    }
+    return -1;
+  }
+
+  static final RegExp _dernierGroupe = RegExp(r'[ \u00A0\u202F]\d{1,3}$');
+
+  static final RegExp _teteDeCarte = RegExp(r'^\d{3}');
 
   /// Deux capitales juste avant les chiffres : un IBAN écrit « FR 76 … ».
   static final RegExp _pays = RegExp(r'^[A-Z]{2}$');
@@ -306,6 +339,10 @@ final class CarteBancaireDetector implements EntityDetector {
       // n'est pas prise dans la carte.
       (debut, fin) = _sansVoisins(text, debut, fin);
       if (debut < 0) continue;
+      if (_devise.matchAsPrefix(text, fin) != null) {
+        fin = _finAvantMontant(text, debut, fin);
+        if (fin < 0) continue;
+      }
       final brut = text.substring(debut, fin);
       final chiffres = brut.replaceAll(_nonChiffres, '');
       // « 00 33 … » est un téléphone, pas une carte.
@@ -314,8 +351,7 @@ final class CarteBancaireDetector implements EntityDetector {
           _annees.hasMatch(brut) ||
           _pays.hasMatch(m.group(1) ?? '') &&
               m.group(1) != 'CB' &&
-              RegExp(r'^\d{2}(?!\d)').hasMatch(brut) ||
-          _devise.matchAsPrefix(text, fin) != null) {
+              RegExp(r'^\d{2}(?!\d)').hasMatch(brut)) {
         continue;
       }
       // Déjà lue en entier, ou à cheval sur une autre lecture : rien à faire ;
