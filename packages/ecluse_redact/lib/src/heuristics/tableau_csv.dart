@@ -1550,11 +1550,7 @@ List<CelluleNom> _cellulesDeColonnes(
         if (cells.length == 1 &&
             !(filtrerNoms &&
                 !html &&
-                j + 1 < lignes.length &&
-                _peutEtreUnRangTronque(text.substring(l.start, l.end)) &&
-                _cellules(text, lignes[j + 1].start, lignes[j + 1].end, sep)
-                        ?.length ==
-                    nbColonnes)) {
+                _tableauReprend(text, lignes, j, sep, nbColonnes))) {
           break;
         }
         throw TableauAmbiguException(
@@ -1599,9 +1595,10 @@ List<CelluleNom> _cellulesDeColonnes(
 
 /// Vrai si [rang], premier sous [entete] et d'une autre largeur ([cellules],
 /// `null` pour un guillemet resté ouvert), appartient à un tableau de noms
-/// (P2-1158). Refuser une phrase bloquerait l'envoi à tort : l'en-tête et le
-/// rang doivent être faits de cellules courtes, et, à virgules, s'écrire de la
-/// même façon (« Merci, à bientôt » sous « Nom,Poste » est une phrase).
+/// (P2-1158). Refuser une phrase bloquerait l'envoi à tort. À virgules, la
+/// première virgule du rang s'écrit comme celle de l'en-tête (« Merci, à
+/// bientôt » sous « Nom,Poste » est une phrase) ; ailleurs, le rang s'ouvre sur
+/// une cellule courte, pas sur une phrase.
 bool _premierRangAmbigu(
   String text,
   CelluleNom entete,
@@ -1611,33 +1608,49 @@ bool _premierRangAmbigu(
 ) {
   final haut = text.substring(entete.start, entete.end);
   final bas = text.substring(rang.start, rang.end);
-  if (_phraseAVirgules(haut, sep) || !_cellulesCourtes(haut, sep)) {
+  if (_phraseAVirgules(haut, sep)) return false;
+  final espacee = sep == ',' && _premiereVirguleEspacee(haut);
+  if (cellules != null && cellules.length == 1) {
+    return !espacee && _peutEtreUnRangTronque(bas);
+  }
+  final cases = bas.split(RegExp('[$sep]'));
+  if (sep == ',') {
+    if (_premiereVirguleEspacee(bas) != espacee) return false;
+    // « Nom, Prénom » s'écrit comme une phrase : les cellules la départagent.
+    if (espacee && !cases.every(_courte)) return false;
+  } else if (!_courte(cases.first)) {
     return false;
   }
-  final espacee = sep == ',' &&
-      _virguleEspacee.hasMatch(bas) != _virguleEspacee.hasMatch(haut);
-  if (cellules != null && cellules.length == 1) {
-    return !(sep == ',' && _virguleEspacee.hasMatch(haut)) &&
-        _peutEtreUnRangTronque(bas);
-  }
-  if (espacee || !_cellulesCourtes(bas, sep)) return false;
   // « Nom, Prénom » en titre, puis la vraie ligne d'en-tête.
-  return !bas
-      .split(RegExp('[$sep]'))
-      .any((c) => _estLibelleDePersonne(_normalise(c)));
+  return !cases.any((c) => _estLibelleDePersonne(_normalise(c)));
 }
 
-final _virguleEspacee = RegExp(r',\s');
+bool _premiereVirguleEspacee(String ligne) {
+  final i = ligne.indexOf(',');
+  return i >= 0 && i + 1 < ligne.length && _blanc.contains(ligne[i + 1]);
+}
 
-bool _cellulesCourtes(String ligne, String sep) => ligne
-    .split(RegExp('[$sep]'))
-    .every((c) => c.trim().split(_entreMots).length <= 4);
+bool _courte(String cellule) => cellule.trim().split(_entreMots).length <= 6;
+
+/// Vrai si, à partir de la ligne [j], des noms restés seuls sont suivis d'un
+/// rang de [nb] colonnes (P2-1158).
+bool _tableauReprend(
+    String text, List<CelluleNom> lignes, int j, String sep, int nb) {
+  var k = j;
+  while (k < lignes.length &&
+      _peutEtreUnRangTronque(text.substring(lignes[k].start, lignes[k].end))) {
+    k++;
+  }
+  return k > j &&
+      k < lignes.length &&
+      _cellules(text, lignes[k].start, lignes[k].end, sep)?.length == nb;
+}
 
 /// Une ligne sans séparateur qui peut être un nom resté seul : un mot, ou trois
 /// au plus dont le premier a sa capitale, sans chiffre ni ponctuation, et qui
 /// n'est ni un libellé connu ni une réponse vide.
 bool _peutEtreUnRangTronque(String ligne) {
-  final v = ligne.trim();
+  final v = ligne.trim().replaceFirst(_civiliteEnTete, '');
   if (v.length > 40 || !_nomResteSeul.hasMatch(v)) return false;
   final n = _normalise(v);
   return !_sansValeur.contains(n) &&
@@ -1645,6 +1658,9 @@ bool _peutEtreUnRangTronque(String ligne) {
       !_libellesSansPatronyme.contains(n) &&
       !_estUnEntete(v);
 }
+
+final _civiliteEnTete =
+    RegExp(r'^(?:M\.|Mme|Mlle|Mr\.?|Dr\.?)[ \u00A0\u202F]+');
 
 final _nomResteSeul = RegExp(
     r"^(?:[\p{L}\p{M}'’\-]+|\p{Lu}[\p{L}\p{M}'’\-]*(?:[ \u00A0\u202F]+[\p{L}\p{M}'’\-]+){1,2})$",

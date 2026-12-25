@@ -20,8 +20,19 @@ void main() {
         'Nom;Poste\nQuorvaux\nBrelard;IDE',
     'rang réduit à un nom au milieu du tableau':
         'Nom;Poste\nBrelard;IDE\nQuorvaux\nDrouvier;AS',
+    'deux noms restés seuls de suite':
+        'Nom;Poste\nBrelard;IDE\nQuorvaux\nZavrillec\nDrouvier;AS',
+    'nom resté seul avec sa civilité': 'Nom;Poste\nM. Quorvaux\nBrelard;IDE',
     'virgules suivies d’une espace':
         'Nom, Prénom, Ville\nQuorvaux, Anne, Dole, 12',
+    'commentaire long en trop':
+        'Nom;Poste\nQuorvaux;IDE;très bonne intégration dans toute l’équipe de nuit',
+    'commentaire long en trop, virgule':
+        'Nom,Poste\nQuorvaux,IDE,très bonne intégration dans toute l’équipe de nuit',
+    'virgule dans le commentaire':
+        'Nom,Poste\nQuorvaux,IDE,calme, mais fatigué',
+    'en-tête au libellé long':
+        'Nom;Date de la dernière visite\nQuorvaux;12;nuit',
   };
   for (final MapEntry(key: cas, value: texte) in refus.entries) {
     test('refus explicite : $cas', () async {
@@ -46,6 +57,11 @@ void main() {
     'libellé seul sous l’en-tête': 'Nom;Poste\nStatut',
     'texte après le tableau':
         'Nom;Poste\nQuorvaux;IDE\nTransmissions du soir\nRien à signaler.',
+    'courriel sous l’en-tête':
+        'Nom,Poste\nBonjour, je vous envoie la liste, merci',
+    'longue phrase à point-virgule':
+        'Nom;Poste\nMerci de me renvoyer la liste complète avant vendredi ; '
+            'je la transmets ensuite ; bonne journée',
   };
   for (final MapEntry(key: cas, value: texte) in acceptes.entries) {
     test('pas de refus : $cas', () async {
