@@ -1215,7 +1215,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1146 | code | Fuite : « Vu Mr quorvaux », « Vu M.quorvaux », « Mme «quorvaux» » en minuscules : nom en clair (décision 306) | P2-1145 | à faire |
 | P2-1147 | code | Chevauchements : une carte lue en entier ne laisse plus un téléphone ou un RPPS déborder sur la date voisine (décision 306) | - | à faire |
 | P2-1148 | mesure | Quels autres numéros restent en clair ? (décision 306) | P2-1147 | à faire |
-| P2-1149 | code | « boulevard Pasteur », « réside à Nancy » : une voie ou une commune masquée comme une personne (décision 306) | P2-1142 | à faire |
+| P2-1149 | code | « boulevard Pasteur », « réside à Nancy » : une voie ou une commune masquée comme une personne (décision 306) | P2-1142 | PR ouverte |
 | P2-1150 | mesure | Quels noms restent en clair dans une transmission ordinaire ? (décision 306) | P2-1149 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.

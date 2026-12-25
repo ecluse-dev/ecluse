@@ -733,6 +733,62 @@ final class PrenomInseeDetector implements EntityDetector {
         _estParticipe(bas);
   }
 
+  static const String _es = '[ \\t\u00A0\u202F]';
+
+  /// Verbe de résidence ou de naissance : après lui, « à » ouvre un lieu.
+  /// « résident » n'y est pas : c'est le plus souvent la personne.
+  static const String _verbeDeLieu = '(?<![\\w$_minuscule$_majuscule])'
+      '(?:[Hh]abit(?:e|es|ent|ait|ant)|[Rr]éside|[Rr]ésidait|[Rr]ésidant|'
+      '[Dd]emeur(?:e|ait|ant)|[Vv](?:it|ivait|ivant)|[Nn]ée?s?|'
+      '[Dd]omiciliée?s?)';
+
+  static final RegExp _residenceA = RegExp('$_verbeDeLieu$_es+à$_es+\$');
+
+  /// Rue, boulevard, avenue, impasse : des mots qui ne servent qu'à une voie.
+  static const String _voieSure =
+      '(?:[Rr]ue|[Bb]oulevard|[Bb]d\\.?|[Aa]venue|[Ii]mpasse)';
+
+  /// Ces voies-là, et celles qui sont aussi des mots courants (« à sa place »,
+  /// « en cours ») : elles exigent un verbe de résidence devant.
+  static final RegExp _residenceVoie = RegExp('$_verbeDeLieu$_es+'
+      '(?:au$_es+\\d{1,4}$_es+)?'
+      '(?:(?:à|dans|sur)$_es+)?'
+      '(?:(?:au|la|le|du|de$_es+la|de$_es+l[\'’])$_es*)?'
+      '(?:$_voieSure|[Aa]llée|[Cc]hemin|[Pp]lace|[Cc]ours|[Qq]uai|'
+      '[Ss]quare|[Rr]oute)$_es+\$');
+
+  static final RegExp _apresVoieSure =
+      RegExp('(?<![\\w$_minuscule$_majuscule])$_voieSure$_es+\$');
+
+  /// « dans la rue Kevin crie » : derrière une préposition, le nom peut être le
+  /// sujet de la phrase et non celui de la voie.
+  static final RegExp _voieApresPreposition =
+      RegExp('(?<![\\w$_minuscule$_majuscule])'
+          '(?:[Dd]ans|[Ss]ur|[Dd]epuis|[Pp]ar|[Vv]ers|[Dd]e|[Àà])$_es+'
+          '(?:(?:la|le|sa|son)$_es+|l[\'’])?$_voieSure$_es+\$');
+
+  /// Ce qui peut suivre le nom d'une voie sans qu'il soit le sujet d'un verbe.
+  static final RegExp _finDeVoie = RegExp(
+      '$_es*(?:\$|[.,;:!?()\\r\\n]|(?:à|au|depuis|est|sera|était)(?!\\p{L}))',
+      unicode: true);
+
+  /// Le mot nomme une voie (« boulevard Pasteur ») ou la commune de résidence
+  /// ou de naissance (« réside à Nancy ») : ce n'est pas une personne (P2-1149,
+  /// causes A et D de `agent/specs/P2-1126.md`). Le mot reste lisible, ce qui
+  /// rend le lieu à l'estimation du risque. Un « à » nu ne suffit pas :
+  /// « parlé à Nancy » désigne une personne.
+  static bool _nommeUnLieu(String text, int debut, int fin) {
+    final avant = text.substring(debut > 48 ? debut - 48 : 0, debut);
+    if (_residenceA.hasMatch(avant)) {
+      return _communes
+          .contains(normName(text.substring(debut, fin)).replaceAll('-', ' '));
+    }
+    if (_residenceVoie.hasMatch(avant)) return true;
+    return _apresVoieSure.hasMatch(avant) &&
+        !_voieApresPreposition.hasMatch(avant) &&
+        _finDeVoie.matchAsPrefix(text, fin) != null;
+  }
+
   /// Prénom de la table INSEE écrit seul, avec sa majuscule, au milieu d'une
   /// phrase (P2-1009, règle P2 de `agent/specs/P2-993.md`) : « Nous avons reçu
   /// Souleymane » partait en clair. Les prénoms de la liste écrite à la main
@@ -740,7 +796,8 @@ final class PrenomInseeDetector implements EntityDetector {
   /// majuscule ne dit rien.
   ///
   /// Coût accepté (décision 270) : un nom de salle, de produit, de logiciel ou
-  /// de commune qui est aussi un prénom est masqué. Un mot seul n'établit aucun
+  /// de commune qui est aussi un prénom est masqué, sauf derrière une voie ou
+  /// un verbe de résidence ([_nommeUnLieu]). Un mot seul n'établit aucun
   /// patronyme : il n'est pas repris ailleurs dans le dossier.
   Iterable<DetectedEntity> _prenomsSeuls(String text) sync* {
     for (final m in _motifSeul.allMatches(text)) {
@@ -751,6 +808,7 @@ final class PrenomInseeDetector implements EntityDetector {
               text.substring(m.start > 12 ? m.start - 12 : 0, m.start)) ||
           _motCourantSeul(mot) ||
           _ecarteParLeVoisinage(text, m.start, m.end) ||
+          _nommeUnLieu(text, m.start, m.end) ||
           _paireExclueAutour(text, m.start, m.end)) {
         continue;
       }
