@@ -1,0 +1,334 @@
+diff --git a/packages/ecluse_core/lib/src/detection/ecluse_engine.dart b/packages/ecluse_core/lib/src/detection/ecluse_engine.dart
+index 10dc7b6a..fa618169 100644
+--- a/packages/ecluse_core/lib/src/detection/ecluse_engine.dart
++++ b/packages/ecluse_core/lib/src/detection/ecluse_engine.dart
+@@ -35,7 +35,7 @@ class EcluseEngine {
+       );
+     }
+ 
+-    final resolved = resolveOverlaps(all);
++    final resolved = resolveOverlaps(all, texte: raw);
+     return DetectionResult(resolved, text);
+   }
+ 
+diff --git a/packages/ecluse_core/lib/src/resolver.dart b/packages/ecluse_core/lib/src/resolver.dart
+index 268ae422..a7ca3e58 100644
+--- a/packages/ecluse_core/lib/src/resolver.dart
++++ b/packages/ecluse_core/lib/src/resolver.dart
+@@ -1,6 +1,7 @@
+ import 'dart:collection';
+ 
+ import 'detection/detector_tier.dart';
++import 'detectors/carte_bancaire_detector.dart';
+ import 'entity.dart';
+ 
+ final RegExp _uneLettre = RegExp(r'\p{L}', unicode: true);
+@@ -389,8 +390,15 @@ List<DetectedEntity> _nomsRognesParCourriel(List<DetectedEntity> entities) {
+ /// fenêtre, pas une lecture (« NIR … 35 150 euros » : « 150 » n'est pas à
+ /// masquer). Elle ne laisse aucun morceau.
+ ///
++/// Seconde exception (P2-1147) : le morceau qui a la forme d'un début de date et
++/// dépasse d'une carte bancaire à clé juste ; voir [_dateApresUneCarte].
++///
++/// [texte], s'il est donné, est le texte dont [entities] portent les positions ;
++/// il ne sert qu'à la seconde exception, et ne retire rien sans elle.
++///
+ /// Retourne une liste triée par position de début, sans chevauchements.
+-List<DetectedEntity> resolveOverlaps(List<DetectedEntity> entities) {
++List<DetectedEntity> resolveOverlaps(List<DetectedEntity> entities,
++    {String? texte}) {
+   final byPriority = [..._nomsRognesParCourriel(_nomsRognesParSecret(entities))]
+     ..sort((a, b) {
+       final exacte = _rangEtendueExacte(b) - _rangEtendueExacte(a);
+@@ -423,7 +431,7 @@ List<DetectedEntity> resolveOverlaps(List<DetectedEntity> entities) {
+     }
+   }
+ 
+-  if (ecartes.isNotEmpty) _garderLeReste(ecartes, kept);
++  if (ecartes.isNotEmpty) _garderLeReste(ecartes, kept, texte);
+ 
+   return kept.values.toList();
+ }
+@@ -461,6 +469,7 @@ final RegExp _lettreOuChiffre = RegExp(r'[\p{L}\p{N}]', unicode: true);
+ void _garderLeReste(
+   List<DetectedEntity> ecartes,
+   SplayTreeMap<int, DetectedEntity> kept,
++  String? texte,
+ ) {
+   // Début → fin des passages couverts, disjoints et non contigus.
+   final couvert = SplayTreeMap<int, int>();
+@@ -491,6 +500,7 @@ void _garderLeReste(
+     if (ecarte.value.length != ecarte.end - ecarte.start) continue;
+     if (_fenetreDeHasard(ecarte, kept)) continue;
+     if (_dateApresUneCle(ecarte, kept)) continue;
++    if (_dateApresUneCarte(ecarte, kept, texte)) continue;
+     // Les passages libres de l'étendue écartée.
+     final libres = <(int, int)>[];
+     var curseur = ecarte.start;
+@@ -627,3 +637,49 @@ bool _dateApresUneCle(
+ }
+ 
+ final RegExp _pasUnChiffre = RegExp('[^0-9]');
++
++/// Ce qui suit une carte : un séparateur, puis une date « jour mois année »
++/// **entière**, à année de quatre chiffres d'un seul tenant (19xx ou 20xx) et à
++/// séparateurs identiques. Aucune écriture de téléphone en groupes de deux ne
++/// porte une telle année.
++final RegExp _dateEntiereApresCarte = RegExp(
++    r'[ .\-/\u00A0\u202F]+(?:0[1-9]|[12][0-9]|3[01])([ .\-/\u00A0\u202F])'
++    r'(?:0[1-9]|1[0-2])\1(?:19|20)[0-9]{2}(?![0-9])');
++
++/// Vrai si [ecarte] est un « téléphone », un « RPPS » ou un « FINESS » qui
++/// commence **dans** une carte bancaire à clé juste et n'en dépasse que sur le
++/// début d'une date (« Visa : `<carte>` 12 03 1985 », P2-1161). Ce n'est pas la
++/// fin d'un numéro : la carte est lue en entier, la date reste lisible.
++///
++/// Sans [texte], rien ne change : un dépassement « 06 » a la même forme qu'il
++/// soit le jour d'une date ou le début d'un téléphone (« `<carte>` 06 75 96 09
++/// 39 12 ans », sonde de #1739). Seule la lecture du texte après la carte les
++/// distingue ; dans le doute, le morceau reste masqué.
++bool _dateApresUneCarte(
++  DetectedEntity ecarte,
++  SplayTreeMap<int, DetectedEntity> kept,
++  String? texte,
++) {
++  if (texte == null) return false;
++  if (ecarte.type != EntityType.telephone &&
++      ecarte.type != EntityType.rpps &&
++      ecarte.type != EntityType.finess) {
++    return false;
++  }
++  final debut = kept.lastKeyBefore(ecarte.start);
++  if (debut == null) return false;
++  final carte = kept[debut]!;
++  if (carte.type != EntityType.carteBancaire ||
++      carte.confidence != CarteBancaireDetector.confiance ||
++      carte.end <= ecarte.start ||
++      carte.end >= ecarte.end) {
++    return false;
++  }
++  // Les positions doivent être celles de [texte] : sinon, on ne devine pas.
++  if (ecarte.end > texte.length ||
++      texte.substring(ecarte.start, ecarte.end) != ecarte.value) {
++    return false;
++  }
++  final date = _dateEntiereApresCarte.matchAsPrefix(texte, carte.end);
++  return date != null && ecarte.end <= date.end;
++}
+diff --git a/packages/ecluse_core/test/resolver_date_apres_carte_test.dart b/packages/ecluse_core/test/resolver_date_apres_carte_test.dart
+new file mode 100644
+index 00000000..cf6d5242
+--- /dev/null
++++ b/packages/ecluse_core/test/resolver_date_apres_carte_test.dart
+@@ -0,0 +1,99 @@
++import 'package:ecluse_core/ecluse_core.dart';
++import 'package:test/test.dart';
++
++// P2-1161 : un téléphone ou un RPPS qui commence dans une carte bancaire et
++// déborde sur la date voisine ne laisse plus de morceau masqué dans la date.
++// Données synthétiques.
++
++const _carte = '4422 4007 0724 5621';
++
++DetectedEntity _e(EntityType t, String texte, int debut, int fin, double c,
++        [DetectorTier? tier]) =>
++    DetectedEntity(
++      type: t,
++      start: debut,
++      end: fin,
++      value: texte.substring(debut, fin),
++      confidence: c,
++      tier: tier,
++    );
++
++/// La carte, puis [suite] ; la lecture écartée commence dans le dernier groupe et va à la fin.
++List<String> _restes(String suite,
++    {EntityType type = EntityType.telephone,
++    double confiance = CarteBancaireDetector.confiance,
++    String apres = '',
++    bool avecTexte = true}) {
++  final texte = '$_carte$suite$apres';
++  final entites = [
++    _e(EntityType.carteBancaire, texte, 0, _carte.length, confiance),
++    _e(type, texte, 15, _carte.length + suite.length, 0.8,
++        DetectorTier.pattern),
++  ];
++  return [
++    for (final e in resolveOverlaps(entites, texte: avecTexte ? texte : null))
++      if (e.type == type) e.value
++  ];
++}
++
++void main() {
++  for (final type in [
++    EntityType.telephone,
++    EntityType.rpps,
++    EntityType.finess
++  ]) {
++    test('$type : le début d’une date entière reste lisible', () {
++      for (final (suite, apres) in [
++        (' 0', '4 07 1984'),
++        (' 04', ' 07 1984'),
++        ('.04.07.19', '84'),
++        ('-31-12-1985', ''),
++        ('/04', '/07/1984'),
++      ]) {
++        expect(_restes(suite, apres: apres, type: type), isEmpty,
++            reason: '$suite$apres');
++      }
++    });
++  }
++
++  test('un dépassement sans date entière derrière la carte reste masqué', () {
++    for (final (suite, apres) in [
++      (' 06', ' 75 96 09 39 12 ans'),
++      (' 06 10 19', ' 21 39'),
++      (' 12', ' 27'),
++      (' 12', ' 345 678'),
++      (' 04', ''),
++      ('-04', '/29'),
++      (' 04', ' 07 84'),
++      (' 04', ' 07-1984'),
++      (' 42', ''),
++      (' 04 07 1984 12', ''),
++    ]) {
++      expect(_restes(suite, apres: apres), isNotEmpty, reason: '$suite$apres');
++    }
++  });
++
++  test('sans le texte, rien ne change', () {
++    expect(_restes(' 04', apres: ' 07 1984', avecTexte: false), isNotEmpty);
++  });
++
++  test('une carte à clé fausse ne change rien', () {
++    expect(
++        _restes(' 04',
++            apres: ' 07 1984',
++            confiance: CarteBancaireDetector.confianceCleFausse),
++        isNotEmpty);
++  });
++
++  test('un numéro qui commence après la carte reste entier', () {
++    const tel = '06 12 34 56 78';
++    const texte = '$_carte $tel';
++    final r = resolveOverlaps([
++      _e(EntityType.carteBancaire, texte, 0, _carte.length,
++          CarteBancaireDetector.confiance),
++      _e(EntityType.telephone, texte, _carte.length + 1, texte.length, 0.8,
++          DetectorTier.pattern),
++    ]);
++    expect(r.map((e) => e.value), [_carte, tel]);
++  });
++}
+diff --git a/packages/ecluse_redact/test/carte_puis_date_test.dart b/packages/ecluse_redact/test/carte_puis_date_test.dart
+new file mode 100644
+index 00000000..9e939d2e
+--- /dev/null
++++ b/packages/ecluse_redact/test/carte_puis_date_test.dart
+@@ -0,0 +1,106 @@
++import 'dart:math';
++
++import 'package:ecluse_redact/ecluse_redact.dart';
++import 'package:test/test.dart';
++
++/// P2-1161 : « Visa : `<carte>` 12 03 1985 » ne mange plus le jour de la date.
++/// Cartes et numéros fabriqués (graine fixe), clé de Luhn calculée.
++
++bool _luhn(String chiffres) {
++  var somme = 0;
++  for (var i = 0; i < chiffres.length; i++) {
++    var v = int.parse(chiffres[chiffres.length - 1 - i]);
++    if (i.isOdd) v = v * 2 > 9 ? v * 2 - 9 : v * 2;
++    somme += v;
++  }
++  return somme % 10 == 0;
++}
++
++/// Visa de 13 ou 16 chiffres à clé juste.
++String _carte(Random r, int n) {
++  var c = '4';
++  while (c.length < n - 1) {
++    c += '${r.nextInt(10)}';
++  }
++  for (var k = 0;; k++) {
++    if (_luhn('$c$k')) return '$c$k';
++  }
++}
++
++String _groupe(String c, String sep) => [
++      for (var i = 0; i < c.length; i += 4) c.substring(i, min(i + 4, c.length))
++    ].join(sep);
++
++String _deux(int v) => '$v'.padLeft(2, '0');
++
++void main() {
++  const libelles = ['Visa : ', 'CB ', 'Carte bancaire : ', '', 'Le numéro : '];
++  for (final (nom, n, sep) in [
++    ('16 chiffres à blancs', 16, ' '),
++    ('16 chiffres à traits d’union', 16, '-'),
++    ('13 chiffres par quatre', 13, ' '),
++  ]) {
++    test('200 cartes, $nom : date intacte, carte masquée en entier', () async {
++      final r = Random(1147);
++      final fautes = <int>[];
++      for (var i = 0; i < 200; i++) {
++        final s = [' ', '.', '-'][i % 3];
++        final date = '${_deux(1 + r.nextInt(28))}$s'
++            '${_deux(1 + r.nextInt(12))}$s${1940 + r.nextInt(80)}';
++        final debut = libelles[i % libelles.length];
++        final texte = '$debut${_groupe(_carte(r, n), sep)} $date';
++        final masque = (await Ecluse.redact(texte)).maskedText;
++        if (masque != '$debut[CARTE_BANCAIRE_1] $date') fautes.add(i);
++      }
++      expect(fautes, isEmpty);
++    });
++  }
++
++  test('un téléphone qui suit la carte reste masqué en entier', () async {
++    final r = Random(7);
++    for (var i = 0; i < 50; i++) {
++      final tel =
++          '06 ${List.generate(4, (_) => _deux(r.nextInt(100))).join(' ')}';
++      final texte = 'Carte bancaire : ${_groupe(_carte(r, 16), ' ')} $tel';
++      final masque = (await Ecluse.redact(texte)).maskedText;
++      expect(masque, 'Carte bancaire : [CARTE_BANCAIRE_1] [TELEPHONE_1]',
++          reason: '$i');
++    }
++  });
++
++  test('les formes de la sonde de #1739 restent aussi masquées', () async {
++    for (final (texte, attendu) in [
++      (
++        'Visa : 4790 0727 0316 0106 06 75 96 09 39 12 ans',
++        'Visa : [CARTE_BANCAIRE_1] [TELEPHONE_1] 75 96 09 39 12 ans'
++      ),
++      (
++        'Visa : 4686 0559 9808 0805 06 10 19 21 39 07 11 22 33 44',
++        'Visa : [CARTE_BANCAIRE_1] [TELEPHONE_1] 21 39 [TELEPHONE_2]'
++      ),
++      (
++        'Visa : 4790 0727 0316 0106 06 86 10 71 95 07 11 22 33 44',
++        'Visa : [CARTE_BANCAIRE_1] [TELEPHONE_1] 86 10 71 95 [TELEPHONE_2]'
++      ),
++      (
++        'Visa : 4790 0727 0316 0106 06 08 18 58 05 24/24',
++        'Visa : [CARTE_BANCAIRE_1] [TELEPHONE_1] [TELEPHONE_2]/24'
++      ),
++      (
++        'Visa : 4790 0727 0316 0106 06 03 35 52 40 30 rue des Lilas',
++        'Visa : [CARTE_BANCAIRE_1] [TELEPHONE_1] [TELEPHONE_2] [ADRESSE_1]'
++      ),
++      (
++        '4047 1848 0780 1955 12 345 678',
++        '[CARTE_BANCAIRE_1] [TELEPHONE_1] 345 678'
++      ),
++      ('4047 1848 0780 1955 12 27', '[CARTE_BANCAIRE_1] [TELEPHONE_1] 27'),
++      (
++        'Visa : 4978 0252 0161 2840-04/29',
++        'Visa : [CARTE_BANCAIRE_1][TELEPHONE_1]/29'
++      ),
++    ]) {
++      expect((await Ecluse.redact(texte)).maskedText, attendu, reason: texte);
++    }
++  });
++}
