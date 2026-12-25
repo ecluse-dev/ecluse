@@ -71,13 +71,20 @@ class Memoire {
 
   /// Résultats gardés, par nature de lecture, réglages et texte.
   final Map<(String, String, String), List<(_Trace, Object)>> _resultats = {};
+
+  /// P2-1129 : résultats des détecteurs du moteur, par instance de détecteur,
+  /// réglages et texte.
+  final Map<(Object, String, String), List<(_Trace, Object)>> _moteur = {};
+  int reprisesDuMoteur = 0;
   final Map<Object, _Trace> _parResultat = Map.identity();
   _Trace? _trace;
 
-  int get entrees => _resultats.values.fold(0, (n, l) => n + l.length);
+  int get entrees =>
+      [..._resultats.values, ..._moteur.values].fold(0, (n, l) => n + l.length);
 
   void _vide() {
     _resultats.clear();
+    _moteur.clear();
     _parResultat.clear();
     _trace = null;
   }
@@ -134,12 +141,7 @@ T memoire<T extends Object>(String nature, String texte, T Function() calcul,
       _poseCoupe(trace, remplaceCoupe);
       return resultat;
     }
-    final dehors = m._trace;
-    if (dehors != null) _reporte(dehors, trace);
-    for (final (_, geste) in trace.effets) {
-      geste();
-    }
-    _poseCoupe(trace, remplaceCoupe);
+    _rejoue(m, trace, remplaceCoupe);
     return resultat as T;
   }
   final (trace, resultat) = _calcule(m, calcul);
@@ -147,6 +149,62 @@ T memoire<T extends Object>(String nature, String texte, T Function() calcul,
   connus.add((trace, resultat));
   m._parResultat[repere?.call(resultat) ?? resultat] = trace;
   return resultat;
+}
+
+/// Refait, pour le calcul englobant et les témoins posés, ce que la lecture
+/// reprise avait fait.
+void _rejoue(Memoire m, _Trace trace, bool remplaceCoupe) {
+  final dehors = m._trace;
+  if (dehors != null) _reporte(dehors, trace);
+  for (final (_, geste) in trace.effets) {
+    geste();
+  }
+  _poseCoupe(trace, remplaceCoupe);
+}
+
+/// P2-1129 : [calcul], la lecture de [texte] par [detecteur], reprise si ce
+/// même détecteur (l'instance, donc ses réglages) l'a déjà faite dans cet
+/// appel sous les mêmes drapeaux. Hors d'un appel à `redact`, simple calcul.
+///
+/// [calcul] doit avoir tout lu avant de rendre son futur : c'est le cas des
+/// détecteurs d'Écluse, synchrones en interne. Ne pas y passer un détecteur de
+/// l'application, ni un NER.
+Future<T> memoireDuMoteur<T>(
+    Object detecteur, String texte, Future<T> Function() calcul,
+    {required String Function(T resultat) empreinte}) {
+  final m = _memoireCourante;
+  if (m == null) return calcul();
+  final connus =
+      m._moteur.putIfAbsent((detecteur, Interrupteurs.etat(), texte), () => []);
+  for (final (trace, resultat) in connus) {
+    if (!trace.vaut()) continue;
+    m.reprisesDuMoteur++;
+    if (m.verifie) {
+      final (neuve, recalcul) = _calcule(m, calcul);
+      _poseCoupe(trace, false);
+      return _compare(
+          m, resultat as Future<T>, recalcul, trace, neuve, empreinte);
+    }
+    _rejoue(m, trace, false);
+    return resultat as Future<T>;
+  }
+  final (trace, resultat) = _calcule(m, calcul);
+  connus.add((trace, resultat as Object));
+  return resultat;
+}
+
+Future<T> _compare<T>(Memoire m, Future<T> gardee, Future<T> neuve,
+    _Trace trace, _Trace refaite, String Function(T) empreinte) async {
+  final avant = await gardee;
+  final gestes = {for (final (cle, _) in trace.effets) cle};
+  final refaits = {for (final (cle, _) in refaite.effets) cle};
+  if (empreinte(avant) != empreinte(await neuve) ||
+      refaite.coupeTitre != trace.coupeTitre ||
+      refaits.length != gestes.length ||
+      !refaits.containsAll(gestes)) {
+    m.divergences++;
+  }
+  return avant;
 }
 
 /// Laisse le témoin de coupure comme le calcul que [trace] décrit le laisse.
