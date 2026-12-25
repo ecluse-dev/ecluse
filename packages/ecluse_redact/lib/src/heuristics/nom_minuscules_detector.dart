@@ -316,7 +316,7 @@ final class NomMinusculesDetector implements EntityDetector {
   /// P2-1145 : particules qui peuvent séparer une civilité du nom (« mme le
   /// quorvaux », « m. de quorvaux », « mme van der quorvaux »).
   static const Set<String> _particulesDeNom = {
-    ..._articles, 'de', 'du', 'des', //
+    ..._articles, 'de', //
     'van', 'von', 'der', 'den', 'ter', 'ten', 'zu', 'af', 'da', 'das', 'do', //
     'dos', 'di', 'del', 'della', 'el', 'al', 'ben', 'bin', 'bint', 'ibn', //
   };
@@ -370,6 +370,18 @@ final class NomMinusculesDetector implements EntityDetector {
     'suivi', 'projet', 'vie', 'sante', 'etat', 'chute', 'crise', 'risque', //
     'besoin', 'droit', 'droits', 'choix', 'refus', 'accord', 'avis', //
     'reveil', 'coucher', 'lever', 'change', 'bain', 'linge', 'affaires', //
+    'memoire', 'temps', 'moins', 'quoi', 'rien', 'peu', 'trop', //
+  };
+
+  /// Formes conjuguées absentes de [estVerbeConjugue], fréquentes derrière un
+  /// pronom (« mme le conteste », « m. les confond »). Sans accent.
+  static const Set<String> _verbesApresPronom = {
+    'conteste', 'redemande', 'sollicite', 'confond', 'croise', 'nie', //
+    'reconnait', 'redit', 'redonne', 'reprend', 'repousse', 'rejoint', //
+    'ecrase', 'recrache', 'retourne', 'reclame', 'redoute', 'deteste', //
+    'adore', 'apprecie', 'supporte', 'tolere', 'refuse', 'confie', //
+    'consulte', 'appelle', 'interpelle', 'agresse', 'insulte', 'frappe', //
+    'mord', 'griffe', 'pince', 'suit', 'fuit', 'evite', 'ignore', 'exige', //
   };
 
   /// Verbes qui annoncent une information (« informer mme de la
@@ -396,6 +408,17 @@ final class NomMinusculesDetector implements EntityDetector {
     'amener', 'emmener', 'ramener', 'preciser', 'reflechir', 'aller', //
     'rester', 'manger', 'ranger', 'changer', 'bouger', 'payer', 'essayer', //
     'nettoyer', 'envoyer', 'renvoyer', 'appuyer', 'ceder', 'reposer', //
+    'patienter', 'repartir', 'completer', 'fournir', 'regler', 'fumer', //
+    'jeter', 'deambuler', 'sonner', 'consulter', 'participer', 'quitter', //
+    'cesser', 'crier', 'habiller', 'deshabiller', 'coucher', 'doucher', //
+    'laver', 'alimenter', 'hydrater', 'mobiliser', 'transferer', //
+    'surveiller', 'verifier', 'controler', 'signer', 'retirer', //
+    'deposer', 'recuperer', 'apporter', 'ramasser', 'accompagner', //
+    'rentrer', 'entrer', 'monter', 'marcher', //
+    'retourner', 'garder', 'demander', 'informer', 'contacter', //
+    'joindre', 'arreter', 'commencer', 'continuer', //
+    'utiliser', 'porter', 'mouiller', 'uriner', 'avaler', 'macher', //
+    'respirer', 'tousser', 'vomir', 'hurler', 'frapper', 'pleurer', //
   };
 
   static bool _infinitif(String mot) =>
@@ -424,6 +447,13 @@ final class NomMinusculesDetector implements EntityDetector {
       k++;
     }
     if (k == i + 1) return null;
+    // « de la », « de l' » introduisent un complément (« mme de la tension »)
+    // bien plus souvent qu'un nom : laissés comme avant.
+    final chaine = [for (var n = i + 1; n < k; n++) mots[n].group(0)!];
+    if (chaine.first == 'de' &&
+        (chaine.length > 1 || mots[k].group(0)!.startsWith(RegExp(r"l['’]")))) {
+      return null;
+    }
     final particule = mots[k - 1].group(0)!;
     final mot = mots[k].group(0)!;
     final nu = _plie(mot.replaceFirst(RegExp(r"^[dl]['’]"), ''));
@@ -440,10 +470,7 @@ final class NomMinusculesDetector implements EntityDetector {
         _complementsSeuls.contains(nu)) {
       return null;
     }
-    final francaise = _articles.contains(particule) ||
-        particule == 'de' ||
-        particule == 'du' ||
-        particule == 'des';
+    final francaise = _articles.contains(particule) || particule == 'de';
     // Derrière « ben » ou « van », qui sont aussi des noms (« mme ben
     // arrive ») : un verbe ou un participe laisse la lecture d'avant.
     if (!francaise) {
@@ -454,10 +481,12 @@ final class NomMinusculesDetector implements EntityDetector {
           : k;
     }
     if (_articles.contains(particule) &&
-        (estVerbeConjugue(mot) || formesVerbales.contains(mot))) {
+        (estVerbeConjugue(mot) ||
+            formesVerbales.contains(mot) ||
+            _verbesApresPronom.contains(nu))) {
       return null;
     }
-    if (!_articles.contains(particule) && _infinitif(mot)) return null;
+    if (particule == 'de' && _infinitif(mot)) return null;
     if (i > 0 &&
         _abstrait.hasMatch(mot) &&
         (_verbeDInformation.hasMatch(mots[i - 1].group(0)!) ||

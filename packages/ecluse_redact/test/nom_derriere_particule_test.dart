@@ -18,7 +18,7 @@ void main() {
   ];
 
   const particules = [
-    'le', 'la', 'les', 'de', 'du', 'des', 'de la', 'van', 'von', 'van der', //
+    'le', 'la', 'les', 'de', 'van', 'von', 'van der', //
     'ben', 'da', 'dos', 'di', 'del', 'el',
   ];
 
@@ -50,6 +50,11 @@ void main() {
       'prévenir m. de venir lundi.',
       'informer mme de la sortie.',
       'informer mme de la modification du traitement.',
+      'mme de la tension à contrôler.',
+      'mme du déambulateur au lit.',
+      'mme des lunettes neuves.',
+      'mme le conteste toujours.',
+      'mme de patienter un peu.',
       'm. a avisé mme du changement.',
       'mme de retour dans le service.',
       'dr de garde prévenu.',
