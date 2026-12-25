@@ -105,7 +105,7 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1110
+LOT : P2-1110, P2-1111
 NOTE DU PILOTE (décision 300) : P2-1083 est fusionnée, sortie identique. Les trois étapes de ta spec sont faites : mesure ce qui reste.
 NOTE DU PILOTE (décision 297) : P2-1082 est fusionnée, sortie identique : le mode vérification est exemplaire. Même exigence pour P2-1083. Ensuite, propose jusqu’à trois fiches de coût, avec leur gain mesuré.
 NOTE DU PILOTE (décision 294) : P2-1081 est fusionnée, sans aucun changement de sortie. P2-1082 est débloquée : c’est le gain que verra un utilisateur.

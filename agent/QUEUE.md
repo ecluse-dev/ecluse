@@ -1177,6 +1177,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1108 | code | « Prendre B. ter Besançon », seconde construction : retirer le premier mot, garder le nom (décision 299, remplace P2-1096) | - | à faire |
 | P2-1109 | code | Restes de P2-1098 : ses deux autres formes, après la règle 3 (décision 300) | - | à faire |
 | P2-1110 | mesure | Coût : d’où viennent les secondes restantes sur un long document, mesure (décision 300) | P2-1083 | à faire |
+| P2-1111 | code | Coût : la seconde lecture de P2-1105 ne relit que les lignes concernées (décision 300) | P2-1110 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6983,3 +6984,7 @@ Agent A. Lis la fiche P2-1098 : sa règle 3 (« Anne G. Le Goff ») est fusionn�
 ### P2-1110 (décision 300)
 
 Agent C. Type `mesure` : ne rien corriger. Document de 64 000 caractères du rapport P2-1062, après P2-1082 et P2-1083. Rendre la part de chaque étage de `redact`, le nombre de lectures du détecteur de noms, reprises comprises, et le temps à 8 000, 16 000, 32 000 et 64 000 caractères, pour dire si le coût reste plus que linéaire. Jusqu’à trois propositions avec leur gain attendu. **Fini quand** : rapport `agent/specs/P2-1110.md`, commandes écrites.
+
+### P2-1111 (décision 300)
+
+Agent C. Fichiers prévus : `ecluse.dart`, un test. P2-1105 relit tout le texte dès qu’une entité écartée porte un mot grammatical : le document de mesure de 64 000 caractères passe de 16 à 22 secondes. Ne relire que ce qui peut changer (le paragraphe, ou l’étage des noms seul), ou décider sans relire quand l’empan ne porte que des mots grammaticaux (« ET NE », « POUR TROIS » ; attention à « DE SA », vrai patronyme). Un essai du pilote qui limitait la relecture aux mots appris a été abandonné : il remasquait « POUR TROIS ANS » dans les textes en capitales. **Fini quand** : au plus 5 % de temps en plus par rapport à la lecture sans P2-1105, et sortie identique à `main` sur les trois corpus de travail bout à bout, 25 000 textes et 12 000 dossiers aléatoires.
