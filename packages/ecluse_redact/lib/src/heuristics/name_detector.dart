@@ -7009,6 +7009,142 @@ final class NameDetector implements EntityDetector {
     return null;
   }
 
+  /// P2-1106 : nom masqué derrière « Nom : », « Sa fille », « née » ou sous
+  /// une formule de clôture, que [patronymeEtabli] ne retient pas (un mot seul,
+  /// confiance 0,6 ou 0,7) : il partait en clair dans la pièce suivante. Rend le
+  /// nom à reprendre **tel quel, avec sa capitale** (jamais comme amorce des
+  /// détecteurs), ou `null`. [start] et [end] situent l'entité dans [text].
+  static String? patronymeDeVoie(
+      String text, int start, int end, String value) {
+    final nom = sansCivilite(value);
+    final mots = nom.split(RegExp(r'[ \t\u00A0\u202F]+'));
+    final dernier = mots.last;
+    if (mots
+            .take(mots.length - 1)
+            .any((m) => !_particulesDeVoie.contains(m.toLowerCase())) ||
+        !_formeDeNomDeVoie.hasMatch(dernier)) {
+      return null;
+    }
+    final cle = _foldAccents(dernier.toLowerCase());
+    final bas = dernier.toLowerCase();
+    if (_jamaisAvantVerbe(dernier) ||
+        _motsDeRole.contains(cle) ||
+        _suffixesDeMetier.hasMatch(cle) ||
+        _courantsSurUneVoie.contains(cle) ||
+        MetierPatronymeDetector.motsNonPatronymes
+            .contains(cle.replaceAll('’', "'")) ||
+        estMotNeutre(bas) ||
+        verbesDeConsigne.contains(bas) ||
+        estVerbeConjugue(bas) ||
+        (dernier == dernier.toUpperCase() && estSigleExclu(dernier))) {
+      return null;
+    }
+    return _estSurUneVoie(text, start, end) ? nom : null;
+  }
+
+  static bool _estSurUneVoie(String text, int start, int end) {
+    // Fenêtre bornée (P2-50) : le libellé ou la parenté touche le nom.
+    final avant = text.substring(start > 80 ? start - 80 : 0, start);
+    final ligne = avant.substring(avant.lastIndexOf('\n') + 1);
+    if (_parenteDeVoie.hasMatch(ligne) || _naissanceDeVoie.hasMatch(ligne)) {
+      return true;
+    }
+    // Le libellé ouvre sa ligne : « Le nom : … » d'une phrase n'en est pas un.
+    if ((start - ligne.length == 0 || text[start - ligne.length - 1] == '\n') &&
+        _libelleNomDeVoie.hasMatch(ligne)) {
+      return true;
+    }
+    // Signature : le nom finit sa ligne, sous une formule de clôture.
+    final finDeLigne = text.indexOf('\n', end);
+    if (text
+        .substring(end, finDeLigne < 0 ? text.length : finDeLigne)
+        .trim()
+        .isNotEmpty) {
+      return false;
+    }
+    final lignes = avant.trimRight().split('\n');
+    final precedente = (ligne.trim().isEmpty ? lignes.last : ligne)
+        .trim()
+        .toLowerCase()
+        .replaceFirst(RegExp(r'[ \t]*[,.!]+$'), '');
+    return _formulesCloture.contains(precedente);
+  }
+
+  static final RegExp _formeDeNomDeVoie = RegExp(
+      "^(?:[dlDL]['’])?[A-ZÀ-ÖØ-ÞŒ][A-Za-zÀ-ÖØ-öø-ÿŒœ'’-]*[A-Za-zÀ-ÖØ-öø-ÿŒœ]\$");
+
+  static const Set<String> _particulesDeVoie = {
+    'le', 'la', 'de', 'du', 'des', 'van', 'von', 'der', 'del', 'di', 'da', //
+    'el', 'ben',
+  };
+
+  static final RegExp _parenteDeVoie = RegExp(
+    r'(?<![\wÀ-ÿ])(?:sa|son|ma|mon)[ \t\u00A0\u202F]+'
+    '(?:fille|fils|femme|mari|épouse|époux|sœur|soeur|frère|mère|père|'
+    'compagne|compagnon|conjointe|conjoint|nièce|neveu|tante|oncle|'
+    'petite-fille|petit-fils|voisine|voisin|amie|ami)'
+    r'[ \t\u00A0\u202F]+$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static final RegExp _naissanceDeVoie = RegExp(
+    r'(?<![\wÀ-ÿ])(?:née|épouse|ép\.|veuve|divorcée|nom de jeune fille)'
+    r'[ \t\u00A0\u202F]*:?[ \t\u00A0\u202F]*$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static final RegExp _libelleNomDeVoie = RegExp(
+    r'^[ \t\u00A0\u202F]*(?:[-•*>][ \t]*)?nom'
+    '(?:[ \t]+(?:de naissance|de famille|de jeune fille|d[\'’]usage|marital|'
+    'du patient|de la patiente|du résident|de la résidente))?'
+    r'[ \t\u00A0\u202F]*:[ \t\u00A0\u202F]*$',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Mots qu'un formulaire, une parenté ou une signature porte à la place d'un
+  /// nom : repris, ils disparaîtraient des pièces suivantes. Liste fermée, sans
+  /// accent ; un mot absent est tenu pour un nom. Coût : un patronyme homonyme
+  /// (« Juge ») n'est pas repris, comme avant P2-1106.
+  static final Set<String> _courantsSurUneVoie = ('absent absente present '
+          'presente agite agitee calme confus confuse douloureux douloureuse '
+          'epuise epuisee fatigue fatiguee febrile stable souriant souriante '
+          'triste opposant opposante somnolent somnolente refuse bien malade '
+          'medecin infirmier infirmiere juge psychologue educateur educatrice '
+          'veilleur veilleuse cuisinier cuisiniere secretaire pharmacien '
+          'brancardier animateur animatrice comptable directeur directrice '
+          'repas dejeuner diner gouter soupe compote puree yaourt pain cafe '
+          'tisane dessert potage collation eau lever coucher marcher manger '
+          'boire dormir sortir appeler prevenir surveiller noter classer '
+          'signer envoyer attendre inconnu inconnue neant aucun aucune oui non '
+          'confidentiel anonyme equipe service direction secretariat accueil '
+          'famille '
+          // Services, lieux et fonctions qui signent ou remplissent une case.
+          'infirmerie pharmacie administration comptabilite restauration '
+          'lingerie animation bureau mairie tribunal prefecture hopital '
+          'clinique foyer residence unite pole cadre coiffeur pedicure '
+          'dentiste ophtalmo cardio notaire avocat '
+          // Réponses, états et formules.
+          'decede decedee hospitalise hospitalisee transfere transferee sorti '
+          'sortie rentre rentree parti partie venu venue content contente '
+          'mecontent mecontente inquiet inquiete urgent important personnel '
+          'divers autre rien suite voir ci-joint ok ras bientot merci bonjour '
+          'cordialement '
+          // Objets du courrier et moments.
+          'bilan devis fiche liste planning horaire lieu entree repos conge '
+          'maladie matin soir nuit midi lundi mardi mercredi jeudi vendredi '
+          'samedi dimanche janvier fevrier avril juin juillet aout septembre '
+          'octobre novembre decembre '
+          // Objets et matériel d'un inventaire (« Nom : Fauteuil »).
+          'fauteuil table lit chambre salle chaise lampe armoire matelas '
+          'medicament medicaments traitement paracetamol doliprane vacances '
+          'refus malvoyante malentendante diabetique aveugle sourde valide '
+          'autonome mariee veuve celibataire divorcee retraite retraitee')
+      .split(' ')
+      .toSet();
+
   /// Mots grammaticaux et noms communs qu'une civilité peut précéder devant un
   /// verbe : « MME NE DORT PAS. » apprenait « NE », et « Il ne faut pas la
   /// lever. » perdait sa négation dans la pièce suivante (décision 295).

@@ -922,6 +922,43 @@ final class PrenomInseeDetector implements EntityDetector {
     'pr', 'dr', 'me', 'mr', //
   };
 
+  /// Mots de la langue qui, devant « B. ter » ou « X. Röntgen », ne sont pas
+  /// un prénom (P2-1108) : « PRENDRE B. TER BESANÇON ». Liste fermée écrite
+  /// par famille d'après la langue ; elle ne couvre que ce qu'elle nomme.
+  /// Aucune règle plus large (verbes, terminaisons) : elle rendait lisibles des
+  /// patronymes répandus (« Lemaitre », « Serre »). Minuscules sans accents.
+  static const Set<String> _motsCourantsDevantSigne = {
+    // Trajets.
+    'prendre', 'partir', 'arriver', 'revenir', 'rentrer', 'rejoindre', //
+    'attendre', 'reserver', 'annuler', 'descendre', 'monter', 'train', //
+    'car', 'bus', 'vol', 'navette', 'voie', 'quai', 'gare', 'arret', //
+    'ligne', 'ticket', 'billet', 'trajet', 'retour', 'depart', 'arrivee', //
+    'horaire', 'itineraire', 'correspondance', 'terminus', 'taxi', 'colis', //
+    // Documents et administration.
+    'signaler', 'verifier', 'classer', 'ranger', 'signer', 'envoyer', //
+    'remplir', 'imprimer', 'archiver', 'relire', 'trier', 'preparer', //
+    'alinea', 'paragraphe', 'piece', 'courrier', 'facture', 'devis', //
+    'convention', 'avenant', 'attestation', 'bordereau', 'registre', //
+    'classeur', 'planning', 'agenda', 'note', 'circulaire', 'reglement', //
+    'enquete', 'budget', 'audit', 'subvention', 'inscription', 'releve', //
+    'transmission', 'consigne', 'compte-rendu', 'badge', 'examen', //
+    'antecedent', 'activite', 'sortie', 'reunion', 'inventaire', 'stock', //
+    'livraison', 'commande', //
+    // Soins.
+    'radio', 'cliche', 'scanner', 'bilan', 'ecg', 'test', 'maladie', //
+    'syndrome', 'facteur', 'cure', 'soin', 'pansement', 'perfusion', //
+    'toilette', 'tension', 'temperature', 'kine', 'vaccination', //
+    'prelevement', 'transfert', 'ordonnance', 'pilulier', 'protocole', //
+    'douleur', 'allergie', 'regime', 'traitement', 'dose', 'injection', //
+    // Repas, lieux, matériel et activités.
+    'menu', 'cuisine', 'plat', 'produit', 'repas', 'gouter', 'collation', //
+    'dessert', 'entree', 'soupe', 'salade', 'sauce', 'recette', 'potage', //
+    'servir', 'cuire', 'commander', 'livrer', 'nettoyer', 'chariot', //
+    'frigo', 'four', 'lit', 'fauteuil', 'jeu', 'atelier', 'chorale', //
+    'cinema', 'lecture', 'loto', 'visite', 'excursion', 'exposition', //
+    'marche', 'soir', 'matin', 'midi', //
+  };
+
   /// Nom à initiale centrale (P2-1040) : « Vu Margit G. Åkesson lundi » sortait
   /// en clair. Deux mots à majuscule autour d'une initiale ne suffisent pas
   /// (« Annexe B. Protocole ») : il faut un premier mot connu comme prénom ou
@@ -932,13 +969,87 @@ final class PrenomInseeDetector implements EntityDetector {
   /// chaîne, l'empan plus long absorbait un nom sûr (« … Saint-Claude
   /// R. Allard ») et le dossier ne l'apprenait plus.
   Iterable<DetectedEntity> initialeCentrale(String text) sync* {
+    final abrege = <({DetectedEntity lu, String? patronyme})>[];
+    for (final lecture in _lecturesCentrales(text)) {
+      yield lecture.lu;
+      if (lecture.abregee) {
+        abrege.add((lu: lecture.lu, patronyme: lecture.patronyme));
+      }
+    }
+    yield* _mentionsAbregees(text, abrege);
+  }
+
+  Iterable<({DetectedEntity lu, bool abregee, String? patronyme})>
+      _lecturesCentrales(String text) sync* {
     yield* _initialeCentrale(text, _motifInitialeCentrale, capitales: false);
     yield* _initialeCentrale(text, _motifInitialeCentraleCapitales,
         capitales: true);
   }
 
-  Iterable<DetectedEntity> _initialeCentrale(String text, RegExp motif,
-      {required bool capitales}) sync* {
+  /// Les autres mentions du patronyme d'une lecture abrégée (P2-1108) :
+  /// `Ecluse` reprend un patronyme dans le même texte à partir du nom entier
+  /// « Prénom I. Nom », que « I. Nom » seul ne lui donne plus.
+  Iterable<DetectedEntity> _mentionsAbregees(String text,
+      List<({DetectedEntity lu, String? patronyme})> abrege) sync* {
+    final patronymes = <String>{
+      for (final a in abrege)
+        if (a.patronyme != null && !estMotNeutre(a.patronyme!.toLowerCase()))
+          a.patronyme!.toLowerCase(),
+    };
+    if (patronymes.isEmpty) return;
+    bool dejaLu(int i) => abrege.any((a) => a.lu.start <= i && i < a.lu.end);
+    final occurrences = [
+      for (final m in _motCapitalise.allMatches(text))
+        if (patronymes.contains(m[0]!.toLowerCase()) && !dejaLu(m.start))
+          m.start,
+    ];
+    if (occurrences.isEmpty) return;
+    for (final lu in NameDetector(knownSurnames: patronymes).detect(text)) {
+      if (lu.type == EntityType.nom &&
+          occurrences.any((i) => lu.start <= i && i < lu.end)) {
+        yield lu;
+      }
+    }
+  }
+
+  /// Trait d'union et apostrophe compris : « Hartzen-Quorvaux », « O’Hartzen ».
+  static final RegExp _motCapitalise = RegExp(
+      r"(?<![\p{L}\p{M}\p{N}])\p{Lu}[\p{L}\p{M}]*(?:['’\-][\p{L}\p{M}]+)*",
+      unicode: true);
+
+  static final RegExp _blancsOuPas = RegExp(r'[^ \u00A0\u202F]');
+
+  /// Patronyme que la lecture abrégée laisse établir (P2-1108) : le même que
+  /// pour le nom entier, sauf une commune derrière un trajet et « ter », qui est
+  /// un train : « Toilette J. ter Morre » nomme une personne.
+  static String? _patronymeAbrege(String premier, String lu, String nom) {
+    final dernier = lu.split(_blancsEntreMots).last.split('.').last;
+    if (!NameDetector.peutSuivreInitialeCentrale(nom.split(' ').last)) {
+      return null;
+    }
+    if (_trajets.contains(premier) &&
+        _terDevant.hasMatch(lu) &&
+        (communesGrandes.contains(dernier.toUpperCase()) ||
+            _communes.contains(normName(dernier).replaceAll('-', ' ')))) {
+      return null;
+    }
+    return dernier;
+  }
+
+  static const Set<String> _trajets = {
+    'prendre', 'partir', 'arriver', 'revenir', 'rentrer', 'rejoindre', //
+    'attendre', 'reserver', 'annuler', 'descendre', 'monter', 'train', //
+    'navette', 'voie', 'quai', 'gare', 'arret', 'ligne', 'ticket', //
+    'billet', 'trajet', 'retour', 'depart', 'arrivee', 'horaire', //
+    'itineraire', 'correspondance', 'terminus', //
+  };
+
+  static final RegExp _terDevant =
+      RegExp(r'\.[ \t\u00A0\u202F]*(?:ter|Ter|TER)[ \t\u00A0\u202F]+');
+
+  Iterable<({DetectedEntity lu, bool abregee, String? patronyme})>
+      _initialeCentrale(String text, RegExp motif,
+          {required bool capitales}) sync* {
     for (final m in motif.allMatches(text)) {
       final prenom = m.group(1)!;
       final initiale = m.group(2)!;
@@ -985,17 +1096,35 @@ final class PrenomInseeDetector implements EntityDetector {
       // Seconde reprise (décision 284) : le mot qui annonce une personne ne
       // suffit plus (« Vu Compte B. Rendu »). Le signe porté par le second mot
       // reste un indice, sinon « Margit G. Åkesson » repartait en clair.
-      if (prenom.split('-').any((segment) =>
+      final prenomEnCasse = capitales ? _enCasseDeNom(prenom) : prenom;
+      final prenomSigne = prenom.split('-').any((segment) =>
               frenchFirstNames.contains(segment.toLowerCase()) ||
               estPrenom(normName(segment))) ||
           (_lettreEtrangere.hasMatch(prenom) &&
-              NameDetector.peutSuivreInitialeCentrale(
-                  capitales ? _enCasseDeNom(prenom) : prenom)) ||
-          _lettreEtrangere.hasMatch(nom) ||
-          _particuleEtrangere.hasMatch(m.group(0)!) ||
-          _particuleEtrangereCapitales.hasMatch(m.group(0)!)) {
-        yield _nom(text, m.start, m.end);
+              NameDetector.peutSuivreInitialeCentrale(prenomEnCasse));
+      if (!prenomSigne &&
+          !_lettreEtrangere.hasMatch(nom) &&
+          !_particuleEtrangere.hasMatch(m.group(0)!) &&
+          !_particuleEtrangereCapitales.hasMatch(m.group(0)!)) {
+        continue;
       }
+      // P2-1108 : quand seul le second mot fait signe et que le premier est
+      // courant, celui-ci sort de l'empan (« Bilan [NOM_1] »). L'initiale et
+      // le patronyme restent masqués.
+      // Un mot de moins de trois lettres (« Li », « Bo ») n'est pas dans la
+      // liste : il reste dans l'empan.
+      if (!prenomSigne && _motsCourantsDevantSigne.contains(plie)) {
+        final debut =
+            m.start + m.group(0)!.indexOf(_blancsOuPas, prenom.length);
+        final lu = _nom(text, debut, m.end);
+        yield (
+          lu: lu,
+          abregee: true,
+          patronyme: _patronymeAbrege(plie, lu.value, nom),
+        );
+        continue;
+      }
+      yield (lu: _nom(text, m.start, m.end), abregee: false, patronyme: null);
     }
   }
 
@@ -1250,13 +1379,20 @@ final class PrenomInseeDetector implements EntityDetector {
   }
 
   /// Patronymes que les paires « Prénom van NOM » de [text] établissent pour un
-  /// dossier (P2-1048), avec la position de chacun.
+  /// dossier (P2-1048), avec la position de chacun. S'y ajoutent ceux des
+  /// lectures abrégées de « Mot I. Nom » (P2-1108), que `Ecluse` n'apprend pas
+  /// d'un nom entier.
   static Iterable<({String nom, int start, int end})>
       patronymesAParticuleEtrangere(String text) sync* {
     for (final e in _lecteur.particulesEtrangeres(text)) {
       final nom = e.value.split(_blancsEntreMots).last;
       if (nom.length < 3 || _nomCommunSeul(nom)) continue;
       yield (nom: nom, start: e.end - nom.length, end: e.end);
+    }
+    for (final lecture in _lecteur._lecturesCentrales(text)) {
+      final nom = lecture.patronyme;
+      if (nom == null) continue;
+      yield (nom: nom, start: lecture.lu.end - nom.length, end: lecture.lu.end);
     }
   }
 
