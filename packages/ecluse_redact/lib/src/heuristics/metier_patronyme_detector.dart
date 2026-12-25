@@ -132,6 +132,8 @@ final class MetierPatronymeDetector implements EntityDetector {
           'vulnerable week-end ')
       .trim()
       .split(' ')
+      // « Patient Stable » : lisible depuis P2-150, malgré 127 naissances.
+      .followedBy(const ['stable'])
       .expand((m) => [m, '${m}e', '${m}s', '${m}es'])
       .toSet();
 
