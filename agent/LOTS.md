@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1131, P2-1132
+LOT : P2-1131, P2-1132, P2-1139
+NOTE DU PILOTE (décision 304) : P2-1139 est ajoutée après tes deux premières tâches.
 NOTE DU PILOTE (décision 303) : P2-1109, P2-1120, P2-1121 et P2-1122 sont fusionnées : cinq fuites fermées en une nuit. P2-1131 et P2-1132 sont tes propositions. « Margit G. Le Goff » sans civilité : non, la particule française seule n’est pas un indice.
 NOTE DU PILOTE (décision 302) : tes propositions sont devenues P2-1120 à P2-1122.
 NOTE DU PILOTE (décision 301) : P2-1108 est fusionnée ; deux restes de sa sonde sont corrigés par le pilote. Après P2-1109, propose jusqu’à trois fiches sur les noms encore en clair.
@@ -57,7 +58,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1112, P2-1086, P2-1123, P2-1075
+LOT : P2-1133, P2-1123, P2-1140, P2-1075
+NOTE DU PILOTE (décision 304) : P2-1112 est fusionnée, étendue aux patronymes qui sont aussi des prénoms. P2-1133 remplace P2-1086, dont les branches existaient déjà.
 NOTE DU PILOTE (décision 303) : P2-1086 (règle 2) est fusionnée ; reste sa règle des métiers et des états. P2-1112 d’abord. Merci pour les écarts d’`ETAT.md` : ils ont fait trouver un vrai recul.
 NOTE DU PILOTE (décision 302) : P2-1112 EN PREMIER, avant toute autre règle de P2-1086 : une consigne au sens inversé est le pire effet du masquage.
 NOTE DU PILOTE (décision 301) : P2-1112 EN PREMIER : une consigne au sens inversé est le pire effet du masquage.
@@ -161,7 +163,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1114, P2-1115, P2-1116, P2-1117
+LOT : P2-1134, P2-1135, P2-1136
+NOTE DU PILOTE (décision 304) : P2-1114 à P2-1117 sont fusionnées : quatre fuites fermées en une session. Pardon pour les heures perdues sur P2-1092. Tes deux propositions sont P2-1134 et P2-1135. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 302) : tu avais raison, et tes comptes rendus auraient dû être lus : pardon pour ces passages à vide. P2-1114 t’autorise à reprendre tes trois branches ; tes trois propositions suivent.
 NOTE DU PILOTE (décision 297) : P2-1088 est fusionnée. Ensuite, propose jusqu’à trois fiches sur les comptes, cartes et pièces, avec leur mesure.
 NOTE DU PILOTE (décision 296) : P2-1089 est fusionnée : la vraie cause était dans la normalisation, bien trouvé.
@@ -210,7 +213,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1118, P2-1128, P2-1119
+LOT : P2-1128, P2-1119, P2-1137, P2-1138
+NOTE DU PILOTE (décision 304) : P2-1118 est fusionnée avec ton correctif : ton arrêt était le bon choix et ta cause était la bonne. Tes propositions sont P2-1137 et P2-1138.
 NOTE DU PILOTE (décision 303) : P2-1113 est fusionnée. P2-1107 est écartée : P2-1128 dit les trois gardes qui manquent.
 NOTE DU PILOTE (décision 302) : P2-1118 dès que tes PR en cours sont ouvertes : c’est la fuite la plus grave de la file, bien vue.
 NOTE DU PILOTE (décision 301) : P2-1104 est fusionnée, très bonne mesure. P2-1107 EN PREMIER.
@@ -263,7 +267,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-412, P2-1126, P2-1125, P2-1127
+LOT : P2-1126, P2-1125, P2-1127, P2-1141
+NOTE DU PILOTE (décision 304) : P2-412 est abandonnée, ta mesure suffit. Le plafond de PR ouvertes est de 16, pas 12.
 NOTE DU PILOTE (décision 303) : P2-411 et P2-1124 sont fusionnées. Ton rapport a révélé un recul que l’indicateur du pilote ne voyait pas : excellent.
 NOTE DU PILOTE (décision 302) : tes propositions pour la 0.1 sont P2-1124 et P2-1125.
 NOTE DU PILOTE (décision 301) : P2-1106 et P2-1099 sont fusionnées : une fuite fermée et la mesure la plus utile de la semaine. P2-412 et P2-411 sont anciennes : mesure d’abord sur `main` ce qui fuit encore, et si c’est déjà fermé, écris-le et arrête-toi. Ensuite, propose jusqu’à trois fiches pour la publication 0.1 : ce qu’un premier utilisateur rencontrera.

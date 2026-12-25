@@ -1370,7 +1370,7 @@ abstract final class Ecluse {
       while (fin < text.length && _estCombinant(text.codeUnitAt(fin))) {
         fin++;
       }
-      return DetectedEntity(
+      final ramenee = DetectedEntity(
         type: e.type,
         start: debut,
         end: fin,
@@ -1379,6 +1379,9 @@ abstract final class Ecluse {
         tier: e.tier,
         provenance: e.provenance,
       );
+      return e.type == EntityType.etablissement
+          ? EtablissementDetector.arreteAvantLaSaisie(text, ramenee)
+          : ramenee;
     }
 
     // P2-462 (reprise 4/5) : la lecture d'établissement ajoutée est unie au
