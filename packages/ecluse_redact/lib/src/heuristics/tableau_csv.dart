@@ -1247,8 +1247,14 @@ final _entreMots = RegExp(r'[ \t\u00A0\u202F]+');
     }
     rangs.add((libelle, d));
   }
-  // « Nom;X » seul dans son bloc : un tableau aurait un rang sous son en-tête.
-  prouve = prouve || nom && j == i + 1;
+  // « EHPAD Les Tilleuls⏎Nom;X » : une seule ligne sous un titre. Sans titre,
+  // « Nom;Aspirine » reste un étiquetage quelconque.
+  if (nom && j == i + 1) {
+    for (var k = i - 1; k >= 0 && k >= i - 3; k--) {
+      prouve = prouve ||
+          text.substring(lignes[k].start, lignes[k].end).trim().isNotEmpty;
+    }
+  }
   if (!prouve || rangs.isEmpty) return null;
   // « Nom;Poste » en tête de bloc est un en-tête de tableau, pas une saisie.
   final premiere = rangs.first.$2;
