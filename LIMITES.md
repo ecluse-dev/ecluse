@@ -1770,18 +1770,6 @@ phase 2.
 même `Dossier` est désormais masqué ; le patronyme seul en première mention
 reste non couvert. Mesures et coût : voir § 5.4.
 
-**Mot courant en minuscules derrière une civilité (P2-1128).** « Mme refuse la
-toilette » ou « Le docteur absent ce matin » ne sont plus masqués : un verbe
-conjugué, un état, un métier ou un repas d'une liste fermée, **qui n'est pas un
-patronyme INSEE**, écrit sans capitale par un auteur qui en met ailleurs, reste
-lisible quand la suite est celle d'un verbe ou d'un état (« la », « ce »,
-« de »…). **Reste masqué à tort** : les mots de la liste qui sont aussi des noms
-de famille (« mange », « dort », « porte », « calme », « juge », « pain »…) : dans
-un dossier, un nom appris derrière « Nom : » ou en signature n'arrive pas
-jusqu'à la règle, qui ne peut donc pas le protéger. Reste en clair, en théorie,
-un nom absent du fichier INSEE et identique à un mot de la liste, écrit ensuite
-en minuscules dans une **autre pièce** du dossier.
-
 > **Remplacé par P2-343 (décision du 30 novembre 2026, point 24, précision de
 > 12 h 33).** Les paragraphes ci-dessous décrivent l'état d'avant : c'est
 > aujourd'hui l'inverse. La **civilité de genre est masquée avec le nom** ; le

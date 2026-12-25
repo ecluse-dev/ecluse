@@ -1194,7 +1194,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1125 | mesure | Les phrases vérifiables de `LIMITES.md` sont-elles encore vraies ? (décision 302) | P2-1124 | fusionnée |
 | P2-1126 | mesure | `bench/ETAT.md` régénéré, chaque écart daté et expliqué (décision 303) | - | fusionnée |
 | P2-1127 | doc | Corriger les chiffres périmés de P2-1124 : README, ROADMAP, article, page de démo (décision 303) | P2-1126 | à faire |
-| P2-1128 | code | « Mme refuse la toilette » reste lisible, reprise de P2-1107 (décision 303) | - | fusionnée |
+| P2-1128 | code | « Mme refuse la toilette » reste lisible, reprise de P2-1107 (décision 303) | - | à faire |
 | P2-1129 | code | Coût : mémoire des détecteurs du moteur, le temps d’un appel (décision 303) | P2-1110 | fusionnée |
 | P2-1130 | code | Coût : e-mails dictés, ne rien chercher sans signe (décision 303) | P2-1110 | fusionnée |
 | P2-1131 | code | Fuite : « Mme Drouvier-Quorvaux est là. Quorvaux rappelle. » : une partie seule d’un nom double reste en clair (décision 303) | - | fusionnée |
@@ -7162,7 +7162,7 @@ Agent C. Même méthode que P2-1110. Dis si la seconde lecture de P2-1105 vaut u
 
 ### P2-1145 (décision 306)
 
-Agent E, EN PREMIER. 10 sur 10 en clair par tournure. Fichiers prévus : `nom_minuscules_detector.dart`, un test, `LIMITES.md`. **Fini quand** : 200 noms inventés et ces particules, 5 % en clair au plus ; « Mme de la chambre 12 » et vingt tournures ordinaires inchangées ; `mot_courant_apres_civilite_test.dart` intact. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+Agent E, EN PREMIER. 10 sur 10 en clair par tournure. Fichiers prévus : `nom_minuscules_detector.dart`, un test, `LIMITES.md`. **Fini quand** : 200 noms inventés et ces particules, 5 % en clair au plus ; « Mme de la chambre 12 » et vingt tournures ordinaires inchangées. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
 
 ### P2-1146 (décision 306)
 

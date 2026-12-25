@@ -122,55 +122,6 @@ final class NomMinusculesDetector implements EntityDetector {
     'm', 'mme', 'mlle', 'monsieur', 'madame', 'mademoiselle', //
   };
 
-  /// Civilités derrière lesquelles un mot courant reste lisible (P2-1128).
-  /// « me », « mgr » et « prof » gardent leurs gardes propres.
-  static const Set<String> _civilitesDevantMotCourant = {
-    'm', 'mme', 'mlle', 'monsieur', 'madame', 'mademoiselle', //
-    'dr', 'docteur', 'pr', 'professeur', //
-  };
-
-  static final RegExp _capitale = RegExp(r'\p{Lu}', unicode: true);
-
-  /// Ce qui suit un verbe ou un état et pas, sauf exception, un nom (P2-1128) :
-  /// déterminants, prépositions, adverbes. Ni « est », « a » ou « va » (un verbe
-  /// derrière le mot en fait un sujet, donc un nom), ni « et » ou « ou ».
-  static const Set<String> _suitesDeMotCourant = {
-    'le', 'la', 'les', 'un', 'une', 'des', 'du', 'de', 'au', 'aux', 'à', //
-    'ce', 'cet', 'cette', 'ces', 'sa', 'son', 'ses', 'leur', 'leurs',
-    'en', 'dans', 'sur', 'sous', 'chez', 'vers', 'avec', 'sans', 'pour',
-    'depuis', 'pendant', 'avant', 'après',
-    'pas', 'plus', 'très', 'trop', 'bien', 'mal', 'peu', 'beaucoup', 'encore',
-    'toujours', 'jamais', 'rien', 'aussi', 'seul', 'seule',
-    'tout', 'toute', 'tous', 'toutes', 'hier', 'demain', "aujourd'hui",
-    'aujourd’hui',
-  };
-
-  static final RegExp _elisionDeComplement = RegExp(r"^[ld]['’]");
-
-  static final RegExp _finDeProposition =
-      RegExp(r'[ \t\u00A0\u202F]*(?:[.,;:!?…)»\r\n]|$)');
-
-  /// [mot] est-il écrit ailleurs dans [texte] avec une capitale, sans
-  /// déterminant devant (« Paul Absent », « Nom : Absent », pas « Le Repas ») ?
-  /// Il est alors porté comme un nom et reste masqué derrière une civilité.
-  static bool _ecritCommeUnNom(String texte, String mot) {
-    for (final m in RegExp('(?<![\\p{L}])${RegExp.escape(mot)}(?![\\p{L}])',
-            caseSensitive: false, unicode: true)
-        .allMatches(texte)) {
-      if (!_capitale.hasMatch(m.group(0)!)) continue;
-      final debut = m.start > 8 ? m.start - 8 : 0;
-      if (!_determinantDevant.hasMatch(texte.substring(debut, m.start))) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  static final RegExp _determinantDevant = RegExp(
-      r'(?<![\p{L}])(?:[Ll]e|[Ll]a|[Ll]es|[Uu]n|[Uu]ne|[Dd]u|[Dd]es|[Cc]e)'
-      r'[ \t\u00A0\u202F]+$',
-      unicode: true);
-
   /// Civilités abrégées qu'un point peut suivre (« m. », « dr. »).
   static const Set<String> _abregees = {
     'm', 'mme', 'mlle', 'dr', 'pr', 'mgr', 'prof', //
@@ -912,44 +863,6 @@ final class NomMinusculesDetector implements EntityDetector {
       };
     }
 
-    /// P2-1128 : « Mme refuse la toilette », « Le docteur absent ce matin ».
-    /// Le mot qui suit la civilité d'indice [i] est un mot courant, pas un nom.
-    /// La règle retire du masquage, elle exige donc que le mot **ne soit pas un
-    /// patronyme INSEE** : un nom appris par un dossier derrière « Nom : » ou en
-    /// signature n'arrive pas jusqu'ici, la forme seule ne peut pas le protéger.
-    /// Elle exige aussi que le mot n'ait pas de capitale là où l'auteur en met
-    /// (civilité « Mme », « Le docteur », ou casse ordinaire), que ni le texte
-    /// ni le dossier ne le portent comme un nom, et que la suite soit celle d'un
-    /// verbe ou d'un état (« la », « ce », « de »…), ou la fin de proposition.
-    bool motCourant(int i) {
-      final mot = mots[i + 1].group(0)!;
-      if (!_civilitesDevantMotCourant.contains(mots[i].group(0)) ||
-          !NameDetector.estMotCourantApresCivilite(mot) ||
-          NameDetector.estAussiPatronyme(mot) ||
-          _prenom(mot) ||
-          knownSurnames.contains(mot) ||
-          _ecritCommeUnNom(original, mot) ||
-          _capitale.hasMatch(
-              original.substring(mots[i + 1].start, mots[i + 1].end))) {
-        return false;
-      }
-      if (!ordinaire &&
-          _capitale.matchAsPrefix(original, mots[i].start) == null &&
-          !(i > 0 &&
-              contigu(i - 1, i) &&
-              const {'le', 'la'}.contains(mots[i - 1].group(0)) &&
-              _capitale.matchAsPrefix(original, mots[i - 1].start) != null)) {
-        return false;
-      }
-      if (contigu(i + 1, i + 2)) {
-        final suite = mots[i + 2].group(0)!;
-        return (_suitesDeMotCourant.contains(suite) ||
-                _elisionDeComplement.hasMatch(suite)) &&
-            original.substring(mots[i + 2].start, mots[i + 2].end) == suite;
-      }
-      return _finDeProposition.matchAsPrefix(original, mots[i + 1].end) != null;
-    }
-
     /// Le mot [i] suit-il un champ (« : », « , ») ou un mot qui introduit
     /// une personne (« par », « avec »…), sur la même ligne ?
     bool apresIndice(int i) {
@@ -993,12 +906,6 @@ final class NomMinusculesDetector implements EntityDetector {
           contigu(i, i + 1, pointAdmis: _abregees.contains(mot)) &&
           !_outil(mots[i + 1].group(0)!) &&
           titreAdmis(i)) {
-        // Les deux mots sont passés : « m. absent » derrière « avec » serait
-        // sinon relu comme une initiale suivie d'un patronyme.
-        if (motCourant(i)) {
-          i += 2;
-          continue;
-        }
         var fin = i + 1;
         if (_prenom(mots[fin].group(0)!)) {
           for (var k = 0; k < 2; k++) {

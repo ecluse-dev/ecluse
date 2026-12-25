@@ -220,7 +220,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT E
 LOT : P2-1145, P2-1146, P2-1137, P2-1138
-NOTE DU PILOTE (décision 306) : P2-1128 est fusionnée ; la restriction aux mots sans homonyme est approuvée. Tes propositions 1 et 2 passent devant : ce sont des fuites.
+NOTE DU PILOTE (décision 306) : P2-1128 (#1716) attend seulement sa sonde ; la restriction aux mots sans homonyme est approuvée. Tes propositions 1 et 2 passent devant : ce sont des fuites.
 NOTE DU PILOTE (décision 305) : P2-1119 est fusionnée. P2-1128 (#1716) attend sa sonde.
 NOTE DU PILOTE (décision 304) : P2-1118 est fusionnée avec ton correctif : ton arrêt était le bon choix et ta cause était la bonne. Tes propositions sont P2-1137 et P2-1138.
 NOTE DU PILOTE (décision 303) : P2-1113 est fusionnée. P2-1107 est écartée : P2-1128 dit les trois gardes qui manquent.
