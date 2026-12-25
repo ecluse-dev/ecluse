@@ -2472,6 +2472,18 @@ après (carte de P2-341).
   suivi d'une commune que le dernier passage retient de toute façon ; sinon le
   motif est celui d'avant, au caractère près.
 
+- **Civilité, particule, nom en minuscules** (P2-1145). « mme le quorvaux »,
+  « m. de quorvaux », « mme van quorvaux » sont masqués. Restent en clair :
+  « mme du quorvaux », « mme des quorvaux », « mme de la quorvaux »
+  (ces formes introduisent presque toujours un complément), ainsi qu'un patronyme égal à une fonction, un lieu ou un
+  complément courant (« le maire », « de garde ») ou, derrière « le, la, les »,
+  à un verbe conjugué. **Coût** : un mot ordinaire absent des listes fermées
+  est masqué à tort (« m. le plaignant », « mme de corvée », « mme le
+  dément »), comme l'était déjà le même mot collé à la civilité (« mme
+  corvée ») ; dans un dossier, ce mot est ensuite repris seul. Sur 480 textes
+  synthétiques construits pour cela avec des mots absents des listes,
+  `Ecluse.redact` en masque 360 (0 avant).
+
 #### 5.2.5 Variantes d'écriture : noms, dates, civilités, voies, CEDEX
 
 **Lettres hors du jeu français usuel dans un nom (P2-33).** La majuscule initiale d'un mot de
