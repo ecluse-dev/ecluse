@@ -2996,10 +2996,15 @@ une valeur qui ressemble à un identifiant (au moins 5 chiffres, ou 3 chiffres +
 moins) : « Dossier n° 12 », « Passeport 2024 », « IPP : à renseigner » restent intacts. Seule la plaque au format SIV
 (`AB-123-CD`, sans les lettres I, O, U) est masquée sans étiquette ; une adresse IPv4 exige l'étiquette `IP` et des
 octets ≤ 255. Tests d'abord (22 rouges) ; 14 contre-exemples intacts ; banc inchangé octet pour octet ; 898 tests
-(`ecluse_redact`), tous les paquets verts. **Non traité** : ancienne plaque (`1234 AB 56`), IPv6, identifiants sans
+(`ecluse_redact`), tous les paquets verts. **Non traité** : ancienne plaque (`1234 AB 56`, traitée depuis par P2-1117, voir plus bas), IPv6, identifiants sans
 étiquette (une suite de chiffres isolée), SIREN/SIRET (entreprise, hors personne), numéro d'étiquette en minuscules
 sans « n° ». **À arbitrer par le mainteneur** : le choix d'un type dédié (plutôt que des types par catégorie) et le
 libellé du jeton ; retour arrière : retirer `IdentifiantDetector` de `Ecluse.defaultDetectors`.
+
+**Ancienne plaque (P2-1117, décision 302).** « 1234 AB 56 » (un à quatre chiffres, une à trois lettres en capitales,
+département) n'est masquée que derrière « immatriculation », « immatriculé(e) » ou « plaque », collés à la valeur
+(« : », « est », « sous le numéro », « n° » admis entre les deux). Restent **en clair** : la même plaque sans libellé,
+séparée de lui par d'autres mots, écrite en minuscules, ou avec deux séparateurs différents (« 1234 AB-56 »).
 
 **Numéro séparé de son libellé (P2-1078, décision 290).** « Le numéro de passeport associé à cette demande est le
 X12345678 », « numéro de sécurité sociale (123-45-6789) » : la valeur est masquée quand huit mots au plus la séparent
@@ -3903,6 +3908,24 @@ Coût connu : un adjectif absent de la liste est masqué à tort (« MME X NÉE
 GAUCHÈRE » ; 26 phrases de ce genre sur 116 écrites pour l'essai, « SA FILLE
 ENCEINTE », « SON MARI LA STIMULE » en fin de phrase), et un mot ainsi lu est
 ensuite masqué ailleurs dans le texte.
+
+### Consigne écrite derrière un nom en capitales (P2-1112)
+
+« MME QUORVAUX N’A AUCUNE RESTRICTION » : derrière une civilité, un nom en
+capitales s’arrête devant une négation, et devant une liste fermée de
+prépositions, de moments et de verbes suivis d’un mot de phrase. La liste est
+courte : toute autre tournure reste avalée par le nom. Restent aussi avalés :
+
+- la consigne écrite derrière un nom qui est aussi un prénom, sauf devant
+  « N’ » ou « NE » suivi d’un verbe (« M. MARTIN NE DOIT PAS SORTIR » reste
+  lisible, « M. MARTIN SANS SEL » masque « SANS ») ;
+- « PORTE » suivi de son complément (« MME QUORVAUX PORTE SES LUNETTES ») ;
+- les mentions sans civilité d’un nom déjà établi (« QUORVAUX REFUSE »).
+
+Coût : des patronymes sont aussi des mots de consigne (INSEE : SANS, MARCHE,
+MANGE, BOIT, SUR, PLUS, JAMAIS, TOUS, NE, DOIT, PAS, DORT, RESTE, AU, EST).
+Écrit en second nom et suivi d’un mot de phrase (« MME QUORVAUX MARCHE AVEC »),
+ce second nom reste en clair.
 
 ## 6. Hors périmètre v0
 
@@ -6467,9 +6490,12 @@ clair** : le nom écrit en minuscules (« sans refuse ») ; tout en capitales, �
 DEMAIN ») ; les noms « Pas », « Plus », « Jamais » en capitales à côté d'une particule (« DOSSIER DE PAS »). À l'inverse, « Sans sel » en tête de phrase est masqué quand une « Mme Sans » est dans le dossier.
 
 **Consignes de soin tout en capitales (P2-1099).** Derrière une civilité, le nom peut avaler un à trois mots qui suivent : « MME X N'A
-AUCUNE RESTRICTION HYDRIQUE » part « [NOM_1] RESTRICTION HYDRIQUE », de sens contraire (24 consignes inventées sur 150 perdent au moins
-un mot ; aucune en prose). Rien ne fuit et la restauration rend le texte exact, mais **le modèle lit une consigne tronquée**. Préférer
-la casse ordinaire pour une consigne, en attendant P2-1112.
+AUCUNE RESTRICTION HYDRIQUE » partait « [NOM_1] RESTRICTION HYDRIQUE », de sens contraire (mesure d'avant P2-1112 : 24 consignes inventées
+sur 150 perdaient au moins un mot ; aucune en prose). P2-1112 en corrige l'essentiel, pas tout. Rien ne fuit et la restauration rend le texte exact, mais **le modèle lit une consigne tronquée**. Préférer
+la casse ordinaire pour une consigne.
+
+**Tableaux et formulaires avec un établissement (décision 304).** Un nom d'établissement coupé par une fin de ligne à l'intérieur d'une
+cellule (« Centre hospitalier Louis⏎Pasteur;Dole ») laisse le mot de la seconde ligne en clair : elle est lue comme un autre rang.
 
 **Nom repris d'une pièce à l'autre (P2-1106).** Un mot à capitale écrit derrière « Nom : », « Sa fille », « née » ou en signature est
 repris dans les pièces suivantes, même s'il n'est pas un nom (« Nom : Besançon »), sauf ceux d'une liste fermée. En minuscules, il ne
