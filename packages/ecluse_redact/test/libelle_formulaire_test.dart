@@ -20,13 +20,11 @@ void main() {
     ('Structure', 'foyer'),
     ('Tuteur', 'Brelard'),
     ('Code postal', '25000'),
-    ('Service', 'gériatrie'),
-    ('Fonction', 'aide'),
-    ('Observation', 'calme'),
-    ('Référent', 'Brelard'),
-    ('Mutuelle', 'oui'),
     ('CODE POSTAL', '39100'),
-    ('Contact', 'Accueil'),
+    ('Civilité', 'à voir'),
+    ('Référent', 'Brelard'),
+    ('Médecin traitant', 'à voir'),
+    ('Personne à prévenir', 'à voir'),
   ];
   const noms = ['Quorvaux', 'Zavrillec', 'Brumel', 'DROUVIER', 'Le Brumel'];
 
@@ -44,12 +42,13 @@ void main() {
       ].join('\n');
       final sortie = await masque(texte);
       for (final (l, _) in pris) {
-        expect(sortie, contains('$l$sep'), reason: '#$i $sortie');
+        expect(sortie, contains('$l$sep'), reason: '#$i $texte => $sortie');
       }
       // Le nom en tête n'est lu que dans un bloc de libellés tous connus de la
       // lecture de formulaire (limite antérieure, inchangée).
       const inconnus = {
-        'Structure', 'Tuteur', 'Référent', 'Mutuelle', 'Contact', //
+        'Structure', 'Tuteur', 'Référent', 'Médecin traitant', //
+        'Personne à prévenir',
       };
       if (!pris.any((p) => inconnus.contains(p.$1))) {
         expect(sortie, isNot(contains(nom)), reason: '#$i $sortie');
@@ -67,8 +66,9 @@ void main() {
         'Brelard'
       ),
       'en-tête de colonne à droite': ('Nom;Poste\nContact;cuisine', 'Contact'),
-      'deux colonnes de noms': ('Nom;Prénom\nContact;Lucienne', 'Contact'),
-      'trois colonnes': ('Nom;Ville;Note\nContact;Dole;ras', 'Contact'),
+      'mot hors liste': ('Nom;Quorvaux\nService;gériatrie', 'Service'),
+      'deux colonnes de noms': ('Nom;Prénom\nStatut;Lucienne', 'Statut'),
+      'trois colonnes': ('Nom;Ville;Note\nStatut;Dole;ras', 'Statut'),
     };
     for (final MapEntry(key: titre, value: (texte, mot)) in cas.entries) {
       test(titre, () async {

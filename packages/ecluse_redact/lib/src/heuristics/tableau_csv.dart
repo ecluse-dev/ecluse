@@ -116,17 +116,14 @@ const _colonnesDeFiness = {
 /// Libellés de formulaire absents du fichier des noms de l'INSEE (noms
 /// attribués au moins 30 fois) : sous un « Nom » qui ouvre la première colonne,
 /// ils ne sont pas lus comme des noms (P2-1137). « Ville », « Tél », « Pays »,
-/// « Tutrice » ou « Dossier » sont des patronymes : ils restent masqués. Liste
-/// fermée.
+/// « Tutrice » ou « Dossier » sont des patronymes : ils restent masqués.
+/// « Date », « Service » et « Fax » aussi : un vrai tableau « Nom;X » de ces
+/// mots doit rester masqué (P2-1070). Liste fermée, donc incomplète.
 const _libellesSansPatronyme = {
-  'statut', 'etablissement', 'structure', 'tuteur', 'curateur', 'curatrice', //
-  'mandataire', 'mandatairejudiciaire', 'referent', 'referente', 'conjoint',
-  'medecintraitant', 'personnedeconfiance', 'personneaprevenir', 'contact',
-  'aidant', 'mutuelle', 'employeur', 'codepostal', 'cp', 'civilite',
-  'service', 'unite', 'adresse', 'date', 'datedenaissance', 'fonction',
-  'societe', 'organisme', 'motif', 'objet', 'reference', 'numero',
-  'commentaire', 'observation', 'email', 'courriel', 'fax', 'telephone',
-  'portable', 'mobile',
+  'statut', 'etablissement', 'structure', 'codepostal', 'civilite', //
+  'datedenaissance', 'tuteur', 'curateur', 'curatrice', 'mandataire',
+  'mandatairejudiciaire', 'referent', 'referente', 'medecintraitant',
+  'personnedeconfiance', 'personneaprevenir',
 };
 
 const _sansValeur = {
