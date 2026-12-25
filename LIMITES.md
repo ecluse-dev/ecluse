@@ -6525,3 +6525,9 @@ en clair (200 cas inventés sur 200) quand aucun des deux n'est lu ailleurs. Der
 **Nom repris d'une pièce à l'autre (P2-1106).** Un mot à capitale écrit derrière « Nom : », « Sa fille », « née » ou en signature est
 repris dans les pièces suivantes, même s'il n'est pas un nom (« Nom : Besançon »), sauf ceux d'une liste fermée. En minuscules, il ne
 l'est pas.
+
+**Nom derrière une personne suivie (décision 309).** « La patiente Quorvaux dort », « Résident X », « Usager X », « Bénéficiaire X »,
+« Hébergée X », « Pensionnaire X » : le mot à capitale est masqué, et repris seul dans le texte et dans la pièce suivante. **Coût** : un
+qualificatif écrit avec une capitale (« Résidente Retraitée ») est masqué s'il n'est pas dans une liste fermée ; sur 138 qualificatifs
+écrits après la liste, 87 l'étaient (ajoutés depuis) ; en minuscules (« résidente agitée »), aucun ne l'est. **Restent en clair** : un nom qui est aussi une
+commune ou un de ces qualificatifs, et le second nom de « Résidentes Quorvaux et Drouvier ».

@@ -70,27 +70,70 @@ final class MetierPatronymeDetector implements EntityDetector {
   /// suivie (« Résidente Agitée », « Patient Alzheimer »). Un mot porté comme
   /// patronyme par 100 naissances ou plus (fichier de l'Insee) n'y est pas : il
   /// reste masqué. Sans accent ; féminin et pluriel sont formés à la lecture.
-  static final Set<String> _etatsDePersonne =
-      ('absent agite inquiet anxieux anxieuse confus confuse oriente '
-              'desoriente somnolent douloureux douloureuse autonome dependant '
-              'instable fatigue agressif agressive opposant cooperant sortant '
-              'entrant sorti entre parti hospitalise transfere decede refere revu '
-              'recu admis installe change alite perfuse sonde seul malade '
-              'souffrant geriatrique psychiatrique diabetique hypertendu '
-              'epileptique schizophrene bipolaire depressif depressive dement '
-              'demente parkinsonien parkinsonienne alzheimer parkinson covid '
-              'insuline dialyse porteur porteuse atteint fragile vulnerable '
-              'chuteur fumeur fugueur fugueuse mutique apathique apyretique '
-              'febrile conscient inconscient intube obese denutri deshydrate '
-              'externe interne ambulatoire concerne anonyme suivante precedent '
-              'precedente prioritaire handicape isole decompense refuse demande '
-              'signale accepte tombe pleure est a reste semble reguliere habituel '
-              'habituelle partenaire inscrit adherent assure connu signataire '
-              'votre notre ')
-          .trim()
-          .split(' ')
-          .expand((m) => [m, '${m}e', '${m}s', '${m}es'])
-          .toSet();
+  static final Set<
+      String> _etatsDePersonne = ('aah absent accepte accompagne accompagnee accueil accueilli actif '
+          'adherent admis admission adolescent adolescente adulte age agee '
+          'agite agonisant agreable agressif agressive aide alcoolique '
+          'algique alimentation alite alitee allergique alzheimer amaigri '
+          'ambulance ambulatoire ampute anemique anonyme anorexique anuique '
+          'anxieuse anxieux apa apaise apathique aphasique appareille '
+          'apyretique aspire aspirine assure asthmatique attache atteint '
+          'attele aujourd’hui autiste autonome avc averti aveugle ayant '
+          'benevole bhre bipolaire blesse bmr bpco cachectique caf cardiaque '
+          'carence celibataire change chomeur chute chuteur cible cirrhotique '
+          'clinique collation comateuse comateux communicant compliant '
+          'concerne confus confuse connu conscient consentant constipe '
+          'consultation contacte contagieux contention contentionne '
+          'convalescent convoque cooperant covid cpam creancier curatelise '
+          'curatelle cyanose date deambulant deambulateur debiteur decede '
+          'decompense decu delirant demande dement demente denutri dependant '
+          'deperfuse depressif depressive deprime deprimee desagreable '
+          'deshydrate desorganise desoriente diabetique dialyse difficile '
+          'direct diurese divorce doliprane domicile douleur douloureuse '
+          'douloureux douteux dyspneique effectif ehpad eleve eligible elu '
+          'encombre enregistre entrant entre enuretique epileptique escarre '
+          'est etage etudiant euphorique evacue evaluation exclu exemple '
+          'exigeant exonere externe extrait extube facture fatigue fauteuil '
+          'febrile fictif fievreux final fragile fugueur fugueuse fumeur '
+          'geriatrique glycemie gouter grabataire gueri habille habitant '
+          'habituel habituelle hallucine handicap handicape hebergement '
+          'hemiplegique hier hopital hospitalise hta hydratation hydrate '
+          'hyperactif hypertendu hypotendu icterique immobilise immunodeprime '
+          'impatient inactif inconscient incontinent incurable indirect '
+          'infecte informe injection inquiet insatisfait inscrit insomniaque '
+          'instable installe instruit insuline insulino-dependant interne '
+          'intolerant intoxique intube invalide irm irritable isole isolee '
+          'isolement jeun kinesitherapie lit locataire logorrheique lovenox '
+          'lundi lunettes lyceen maintenu majeur malade malentendant '
+          'malvoyant maniaque matin mdph mecontent mici mobile mobilise '
+          'motive mutique nauseeux nom non notre nuit numero obese observant '
+          'observation oedematie operant opere opposant oppose oriente '
+          'orientee orphelin palliatif pansement paracetamol paralyse '
+          'paranoiaque paraplegique parkinson parkinsonien parkinsonienne '
+          'partenaire parti participant perfuse perfusion pese petit-dejeuner '
+          'pilote plaie plaignant pleure poids polypathologique porteur '
+          'porteuse potentiel precedent precedente prenom preoccupe '
+          'prescription prevenu principal prioritaire propre prostre protege '
+          'prothese psychiatrique psychotique public radiologie ralenti '
+          'rapatrie rassure readmis recense recent reclamant reconvoque '
+          'recouche recu reevalue refere referent refusant refuse reguliere '
+          'rehospitalise rembourse renseigne reoriente repas reperfuse '
+          'represente resistant responsable reste reticent retraite retrouve '
+          'reunion revu rsa salarie satisfait saturation sature scanner '
+          'schizophrene sedate sejour semaine semble sensible service seul '
+          'shampoing signale signataire social soir solvable somnolent sonde '
+          'sortant sorti sortie souffrant souriant ssr stabilise standard '
+          'suicidaire suicidant suivante suivie synthese tachycarde temoin '
+          'tendu tension terminal test tetraplegique toilette tombe '
+          'toxicomane toxique traceur trachee tracheotomise traite traitement '
+          'transfere transfert transfuse transmission tremblant trisomique '
+          'triste tutelaire tutelle type unite urines vaccine ventile '
+          'verticalise veuf vigile vih violent vip visiteur vomissant votre '
+          'vulnerable week-end ')
+      .trim()
+      .split(' ')
+      .expand((m) => [m, '${m}e', '${m}s', '${m}es'])
+      .toSet();
 
   /// Précisions de poste admises entre le métier et le nom.
   static const String _precision =
