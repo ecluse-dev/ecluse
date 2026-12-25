@@ -634,6 +634,66 @@ final class IdentifiantDetector implements EntityDetector {
   static final RegExp _motEnTete =
       RegExp(r'^(?![A-Z]{1,3}[ \u00A0\u202F])[A-Za-z]{1,3}[ \u00A0\u202F]');
 
+  /// P2-1115 : numéros de droits et de comptes (permis, mutuelle, CAF, AME,
+  /// France Travail, CESU, URSSAF). Liste fermée : le nom de l'organisme seul
+  /// (« la CAF a versé ») n'annonce rien, il faut « numéro » ou « n° ».
+  static const String _libelleDroit = '(?:'
+      '(?:numéro|num\\.?|n[°º]|no\\.?)$_h*'
+      '(?:(?:de$_h+|du$_h+|d[\'’]$_h*)(?:(?:la|son|sa)$_h+)?)?'
+      '(?:mutuelle|AMC|CAF|AME|CESU|(?:employeur$_h+)?URSSAF|permis'
+      '|allocataire$_h+CAF|demandeur$_h+d[\'’]$_h*emploi)'
+      '|(?:mutuelle|AMC|CAF|AME|CESU|URSSAF|permis|allocataire(?:$_h+CAF)?'
+      '|demandeur$_h+d[\'’]$_h*emploi)$_h*(?:n[°º]|no\\.|numéro)'
+      '|permis(?:$_h+de$_h+conduire)?$_h+porte$_h+(?:le$_h+)?(?:numéro|n[°º])'
+      '|identifiant$_h+(?:France$_h+Travail|CAF)'
+      '|$_virement'
+      ')';
+
+  /// « compte » seul est une écriture comptable (P2-1015) : derrière un
+  /// virement, sept chiffres au moins sont exigés.
+  static const String _virement =
+      'virements?$_h+(?:sur|vers)$_h+(?:le|mon|son)$_h+compte';
+
+  static final RegExp _droit = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])$_libelleDroit(?![A-Za-zÀ-ÿ])'
+    '(?:$_h+est(?:$_h+(?:le|la))?(?![A-Za-zÀ-ÿ]))?'
+    '["\']?$_h*(?:(?:[:=>#,\\u001F]|[–—-](?=$_h))$_h*)?'
+    '(?:\\r?\\n$_h*)?(?:["\'«“]$_h*)?'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    '($_valeurPiece)',
+    caseSensitive: false,
+  );
+
+  static final RegExp _debutDeVirement =
+      RegExp('^virement', caseSensitive: false);
+
+  /// La valeur lue derrière [libelle] est-elle un numéro de droit ?
+  static bool _estUnDroit(
+          String text, String libelle, int debut, String valeur) =>
+      _estUnePiece(text, debut, valeur) &&
+      (!_debutDeVirement.hasMatch(libelle) ||
+          _chiffres.allMatches(valeur).length >= 7);
+
+  static List<DetectedEntity> _droits(String text) {
+    final trouves = <DetectedEntity>[];
+    for (final match in _droit.allMatches(text)) {
+      final brut = match.group(1)!;
+      final valeur = brut.replaceFirst(_motEnTete, '');
+      final debut = match.end - valeur.length;
+      final libelle = text.substring(match.start, match.end - brut.length);
+      if (!_estUnDroit(text, libelle, debut, valeur)) continue;
+      trouves.add(DetectedEntity(
+        type: _categorie(libelle),
+        start: debut,
+        end: match.end,
+        value: valeur,
+        // Comme les pièces : tout détecteur plus précis garde son type.
+        confidence: 0.25,
+      ));
+    }
+    return trouves;
+  }
+
   static List<DetectedEntity> _pieces(String text) {
     final trouves = <DetectedEntity>[];
     for (final match in _pieceEtrangere.allMatches(text)) {
@@ -746,6 +806,14 @@ final class IdentifiantDetector implements EntityDetector {
     '(?:[A-Za-zÀ-ÿ]{0,20}[._@\\\\/-]){1,3}[A-Za-zÀ-ÿ]{0,20}[0-9]',
   );
 
+  /// P2-1115 : les mêmes libellés de droits, à distance. Une passe à part,
+  /// pour ne rien changer à la position où s'arrêtent les deux autres.
+  static final RegExp _libelleSepareDroit = _separe(
+    '(?<piece>(?!))|(?<secu>(?!))|(?<compte>(?!))|(?<numero>(?!))|(?<id>(?!))'
+        '|(?<droit>$_libelleDroit)',
+    '(?:[A-Za-z]{1,3}$_h?)?[0-9]',
+  );
+
   // --- Restes (P2-1122) ------------------------------------------------------
 
   static const String _numeroDeCompte =
@@ -840,14 +908,17 @@ final class IdentifiantDetector implements EntityDetector {
       if (!lus.moveNext()) break;
       final match = lus.current;
       reprise = match.start + 1;
-      final forme =
-          match.namedGroup('piece') != null || match.namedGroup('secu') != null
-              ? _pieceIci
-              : match.namedGroup('compte') != null
-                  ? _compteIci
-                  : match.namedGroup('numero') != null
-                      ? _numeroIci
-                      : _idIci;
+      final droit =
+          match.groupNames.contains('droit') ? match.namedGroup('droit') : null;
+      final forme = droit != null ||
+              match.namedGroup('piece') != null ||
+              match.namedGroup('secu') != null
+          ? _pieceIci
+          : match.namedGroup('compte') != null
+              ? _compteIci
+              : match.namedGroup('numero') != null
+                  ? _numeroIci
+                  : _idIci;
       final lu = forme.matchAsPrefix(text, match.end);
       if (lu == null || _estUnSolde(text, match)) continue;
       var debut = match.end;
@@ -861,12 +932,14 @@ final class IdentifiantDetector implements EntityDetector {
         final mot = _motEnTete.firstMatch(valeur)?.end ?? 0;
         debut += mot;
         valeur = valeur.substring(mot);
-        if (!_estUnePiece(text, debut, valeur) ||
+        if (!(droit == null
+                ? _estUnePiece(text, debut, valeur)
+                : _estUnDroit(text, droit, debut, valeur)) ||
             (match.namedGroup('secu') != null &&
                 _chiffres.allMatches(valeur).length < 9)) {
           continue;
         }
-        type = EntityType.pieceIdentite;
+        type = droit == null ? EntityType.pieceIdentite : _categorie(droit);
       } else {
         valeur = valeur.replaceFirst(RegExp(r'[./_@\\-]+$'), '');
         final forte = forme == _numeroIci
@@ -1124,9 +1197,11 @@ final class IdentifiantDetector implements EntityDetector {
       ));
     }
     trouves.addAll(_pieces(text));
+    trouves.addAll(_droits(text));
     trouves.addAll(_reseauSansLibelle(text));
     _separes(_libelleSepare, text, trouves);
     _separes(_libelleSepareAPrefixe, text, trouves);
+    _separes(_libelleSepareDroit, text, trouves);
     for (final match in _compteAPrefixe.allMatches(text)) {
       final valeur = match.group(1)!.replaceFirst(RegExp(r'[./_\\-]+$'), '');
       if (!_ressembleAUnIdentifiant(valeur)) continue;
