@@ -1189,7 +1189,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1120 | code | « Anne G. Da Brumel », « Vu Dr Margit G. Le Brumel » : particule à majuscule en clair (décision 302) | - | fusionnée |
 | P2-1121 | code | « J. von Hartzen passe ce matin », « Nom Bilan J. von Hartzen » : initiale et particule étrangère sans prénom (décision 302) | - | fusionnée |
 | P2-1122 | code | « Numéro de dossier », « ID patient » éloignés, « numéro de compte » à préfixe : en clair (décision 302) | - | fusionnée |
-| P2-1123 | code | Capitales : « APPEL DE LA VEUVE QUORVAUX CE MATIN » laisse le nom en clair (décision 302) | P2-1112 | à faire |
+| P2-1123 | code | Capitales : « APPEL DE LA VEUVE QUORVAUX CE MATIN » laisse le nom en clair (décision 302) | P2-1112 | PR ouverte |
 | P2-1124 | mesure | Les chiffres publiés sont-ils encore vrais ? README, ROADMAP, article, page de démo (décision 302) | - | fusionnée |
 | P2-1125 | mesure | Les phrases vérifiables de `LIMITES.md` sont-elles encore vraies ? (décision 302) | P2-1124 | fusionnée |
 | P2-1126 | mesure | `bench/ETAT.md` régénéré, chaque écart daté et expliqué (décision 303) | - | fusionnée |
