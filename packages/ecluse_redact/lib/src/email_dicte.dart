@@ -233,33 +233,42 @@ bool _localeDeProse(String locale) {
       elision == null ? locale : locale.substring(elision.end));
 }
 
+/// P2-1130 : sans « @ » ni « obase » (« arobase », « arrobase », « a robase »),
+/// aucune des expressions de ce fichier ne peut aboutir. Mêmes réglages de casse
+/// et d'Unicode qu'elles : ce qu'elles lisent comme un « s », celle-ci aussi.
+final RegExp _signeDArobase =
+    RegExp('@|obase', caseSensitive: false, unicode: true);
+
 /// E-mails dictés de [text], aux bornes des mots d'origine. Confiance 0,7,
 /// celle des arobases déguisées d'`EmailDetector`.
-List<DetectedEntity> _emailsDictes(String text) => [
-      for (final m in [
-        ..._emailDicte.allMatches(text),
-        ..._emailDicteUnMot
-            .allMatches(text)
-            .where((m) => !_prosePresDeLArobase(m[1]!)),
-        ..._emailDomaineSansPoint.allMatches(text),
-        ..._emailGraphies.allMatches(text),
-        ..._emailPointPerdu.allMatches(text),
-        for (final forme in [
-          _emailLocalePonctuee,
-          _emailDomaineEcrit,
-          _emailSansAucunPoint,
-        ])
-          ...forme.allMatches(text).where((m) => !_localeDeProse(m[1]!)),
-        ..._emailDeuxMots
-            .allMatches(text)
-            .where((m) => !_motQuiAnnonce(m[1]!) && !_localeDeProse(m[2]!)),
+List<DetectedEntity> _emailsDictes(String text) {
+  if (!_signeDArobase.hasMatch(text)) return const [];
+  return [
+    for (final m in [
+      ..._emailDicte.allMatches(text),
+      ..._emailDicteUnMot
+          .allMatches(text)
+          .where((m) => !_prosePresDeLArobase(m[1]!)),
+      ..._emailDomaineSansPoint.allMatches(text),
+      ..._emailGraphies.allMatches(text),
+      ..._emailPointPerdu.allMatches(text),
+      for (final forme in [
+        _emailLocalePonctuee,
+        _emailDomaineEcrit,
+        _emailSansAucunPoint,
       ])
-        DetectedEntity(
-          type: EntityType.email,
-          start: m.start,
-          end: m.end,
-          value: m[0]!,
-          confidence: 0.7,
-          tier: DetectorTier.pattern,
-        ),
-    ];
+        ...forme.allMatches(text).where((m) => !_localeDeProse(m[1]!)),
+      ..._emailDeuxMots
+          .allMatches(text)
+          .where((m) => !_motQuiAnnonce(m[1]!) && !_localeDeProse(m[2]!)),
+    ])
+      DetectedEntity(
+        type: EntityType.email,
+        start: m.start,
+        end: m.end,
+        value: m[0]!,
+        confidence: 0.7,
+        tier: DetectorTier.pattern,
+      ),
+  ];
+}
