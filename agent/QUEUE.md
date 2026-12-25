@@ -1149,7 +1149,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1080 | code | Carte bancaire derrière son libellé : 15 chiffres groupés autrement, clé de Luhn fausse (décision 290) | P2-1007 | fusionnée |
 | P2-1081 | code | Coût, étape 1 : un seul point de passage pour les drapeaux de lecture, sans mémoire (décision 291) | P2-1067 | fusionnée |
 | P2-1082 | code | Coût, étape 2 : mémoire des requêtes aux détecteurs voisins (décision 291) | P2-1081 | fusionnée |
-| P2-1083 | code | Coût, étape 3 : mémoire du détecteur de noms (décision 291) | P2-1082 | à faire |
+| P2-1083 | code | Coût, étape 3 : mémoire du détecteur de noms (décision 291) | P2-1082 | fusionnée |
 | P2-1084 | code | Formulaires : libellé de personne ailleurs qu’en première ligne, libellé inconnu dans le bloc (« Médecin traitant », « Tuteur », « Mutuelle ») (décision 291) | P2-1070 | fusionnée |
 | P2-1085 | code | « Prénom I. Nom », restes : capitales (« VU MARGIT G. ÅKESSON LUNDI »), titre devant (« Dr Anna K. Wróbel »), particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux rappelle ») (décision 292) | P2-1069 | fusionnée |
 | P2-1086 | code | Restes du second nom en capitales : « VEUVE DROUVIER » en tête, « NÉE DOS SANTOS », « VEUVE QUORVAUX BRELARD », métier pris pour un nom (« SON FILS AGRICULTEUR ») (décision 292, règles 2 à 4 de P2-1063) | P2-1063 | PR ouverte |
@@ -1164,17 +1164,20 @@ tâches copiées ici sont prises par l'agent.
 | P2-1095 | code | Dossier : aucun mot grammatical (« ne », « pas », « très », « toujours ») n’est jamais appris comme nom, quel que soit le chemin (décision 295) | P2-1072 | remplacée par P2-1105 |
 | P2-1096 | code | « Prénom I. Nom », faux noms : « PRENDRE B. TER BESANÇON », « Prendre B. ter Besançon » masqués, puis « Besançon » appris (décision 295) | P2-1094 | remplacée par P2-1108 |
 | P2-1097 | code | Libellé éloigné, règle 2 : montants et quantités masqués à tort ; seconde valeur en clair (« est CL-863940 et MAT-75386 ») (décision 295) | P2-1087 | remplacée par P2-1100 et P2-1101 |
-| P2-1098 | code | « Prénom I. Nom », restes 3 et 4 : particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux ») (décision 295) | P2-1094 | à faire |
-| P2-1099 | mesure | Ce que le LLM comprend d’un texte masqué : les consignes de soin gardent-elles leur sens ? (décision 295) | P2-1095 | à faire |
+| P2-1098 | code | « Prénom I. Nom », restes 3 et 4 : particule française (« Margit G. Le Goff »), nom doublé repris (« Åkesson-Quorvaux ») (décision 295) | P2-1094 | règle 3 fusionnée, reste P2-1109 |
+| P2-1099 | mesure | Ce que le LLM comprend d’un texte masqué : les consignes de soin gardent-elles leur sens ? (décision 295) | P2-1105 | à faire |
 | P2-1100 | code | Libellé éloigné : la seconde valeur jointe reste en clair (« est CL-863940 et MAT-75386 ») (décision 296) | - | fusionnée |
-| P2-1101 | code | Montants et quantités lisibles derrière un libellé éloigné, version stricte (décision 296) | P2-1100 | à faire |
+| P2-1101 | code | Montants et quantités lisibles derrière un libellé éloigné, version stricte (décision 296) | P2-1100 | abandonnée (décision 300) |
 | P2-1102 | code | Tableaux : colonne de rôle « Nom;Tuteur;Ville », règle 2 de P2-1093 (décision 297) | P2-1093 | fusionnée |
 | P2-1103 | mesure | Relecture : quels mots courants un dossier apprend-il comme des noms ? (décision 297) | - | fusionnée |
 | P2-1104 | code | Formulaires et tableaux : quinze autres libellés et colonnes de personnes, mesure puis règle (décision 298) | P2-1102 | à faire |
-| P2-1105 | code | Dossier : un mot grammatical appris comme nom n’est repris qu’avec sa capitale (décision 298, remplace P2-1095) | - | à faire |
+| P2-1105 | code | Dossier : un mot grammatical appris comme nom n’est repris qu’avec sa capitale (décision 298, remplace P2-1095) | - | fusionnée |
 | P2-1106 | code | Fuite : un nom masqué derrière « Nom : », « Sa fille », « née » ou une signature reste en clair dans la pièce suivante (décision 299) | P2-1103 | à faire |
 | P2-1107 | code | Sur-masquage : « Mme refuse la toilette », « Le docteur absent ce matin » : le verbe ou l’état en minuscules est masqué comme un nom (décision 299) | P2-1103 | à faire |
 | P2-1108 | code | « Prendre B. ter Besançon », seconde construction : retirer le premier mot, garder le nom (décision 299, remplace P2-1096) | - | à faire |
+| P2-1109 | code | Restes de P2-1098 : ses deux autres formes, après la règle 3 (décision 300) | - | à faire |
+| P2-1110 | mesure | Coût : d’où viennent les secondes restantes sur un long document, mesure (décision 300) | P2-1083 | à faire |
+| P2-1111 | code | Coût : la seconde lecture de P2-1105 ne relit que les lignes concernées (décision 300) | P2-1110 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -6973,3 +6976,15 @@ Agent E, EN PREMIER. Fichiers prévus : `name_detector.dart`, `nom_minuscules_de
 ### P2-1108 (décision 299)
 
 Agent A. #1681 est écartée : sa sonde montre « Bilan J. von Hartzen » et « Résident J. van Holubek » en clair (176 cas). Fichiers prévus : `prenom_insee_detector.dart`, un test, `LIMITES.md`. Quand le premier mot est courant, il sort de l’intervalle et « J. von Hartzen » reste masqué (« Bilan [NOM_1] ») ; il n’y a rien à démasquer d’autre, et une commune qui suit « TER » n’est pas apprise. **Fini quand** : les 176 cas de la sonde gardent l’initiale et le patronyme masqués, texte seul et dossiers ; les cinq familles de P2-1096 gardent leur premier mot lisible. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1109 (décision 300)
+
+Agent A. Lis la fiche P2-1098 : sa règle 3 (« Anne G. Le Goff ») est fusionnée par #1685. Fais les formes restantes, une PR par forme, sur une branche neuve. Fichiers prévus : ceux de P2-1098. **Fini quand** : ceux de P2-1098, forme par forme. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 caractère démasqué, texte seul et dossiers.
+
+### P2-1110 (décision 300)
+
+Agent C. Type `mesure` : ne rien corriger. Document de 64 000 caractères du rapport P2-1062, après P2-1082 et P2-1083. Rendre la part de chaque étage de `redact`, le nombre de lectures du détecteur de noms, reprises comprises, et le temps à 8 000, 16 000, 32 000 et 64 000 caractères, pour dire si le coût reste plus que linéaire. Jusqu’à trois propositions avec leur gain attendu. **Fini quand** : rapport `agent/specs/P2-1110.md`, commandes écrites.
+
+### P2-1111 (décision 300)
+
+Agent C. Fichiers prévus : `ecluse.dart`, un test. P2-1105 relit tout le texte dès qu’une entité écartée porte un mot grammatical : le document de mesure de 64 000 caractères passe de 16 à 22 secondes. Ne relire que ce qui peut changer (le paragraphe, ou l’étage des noms seul), ou décider sans relire quand l’empan ne porte que des mots grammaticaux (« ET NE », « POUR TROIS » ; attention à « DE SA », vrai patronyme). Un essai du pilote qui limitait la relecture aux mots appris a été abandonné : il remasquait « POUR TROIS ANS » dans les textes en capitales. **Fini quand** : au plus 5 % de temps en plus par rapport à la lecture sans P2-1105, et sortie identique à `main` sur les trois corpus de travail bout à bout, 25 000 textes et 12 000 dossiers aléatoires.

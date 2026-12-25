@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1098, P2-1108, P2-1101
+LOT : P2-1108, P2-1109
+NOTE DU PILOTE (décision 300) : P2-1098 (règle 3) est fusionnée ; ses autres formes sont P2-1109. P2-1101 : bon arrêt, la fiche est abandonnée. Ensuite, propose jusqu’à trois fiches sur les noms encore en clair.
 NOTE DU PILOTE (décision 299) : P2-1100 est fusionnée du premier coup. #1681 est écartée : « Bilan J. von Hartzen » partait en clair ; P2-1108 donne la construction. Une règle qui démasque doit garder le nom et ne rendre que le mot courant.
 NOTE DU PILOTE (décision 296) : #1669 (P2-1097) n'est pas fusionnée : 127 numéros redevenaient lisibles. Reprise stricte en P2-1101.
 NOTE DU PILOTE (décision 295) : les règles 1 de P2-1087 et P2-1094 sont fusionnées ; leurs suites sont P2-1097 et P2-1098. P2-1096 vient de la sonde de #1663.
@@ -53,7 +54,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1105, P2-1086, P2-1075
+LOT : P2-1086, P2-1075
+NOTE DU PILOTE (décision 300) : P2-1105 est fusionnée : la double lecture est propre et la négation est sauvée. P2-1086 : règles 2 à 4.
 NOTE DU PILOTE (décision 299) : P2-1086 (règle 1) est fusionnée ; il reste ses règles 2 à 4. P2-1105 EN PREMIER.
 NOTE DU PILOTE (décision 298) : #1677 (P2-1095) est écartée : « Sans », « Celle », « Deux » sont de vrais patronymes. P2-1105 EN PREMIER, la construction est dans la fiche. Le point de passage unique était la bonne idée.
 NOTE DU PILOTE (décision 297) : P2-1073 est fusionnée. P2-1095 EN PREMIER, comme déjà demandé : deux agents en dépendent.
@@ -103,7 +105,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1083
+LOT : P2-1110, P2-1111
+NOTE DU PILOTE (décision 300) : P2-1083 est fusionnée, sortie identique. Les trois étapes de ta spec sont faites : mesure ce qui reste.
 NOTE DU PILOTE (décision 297) : P2-1082 est fusionnée, sortie identique : le mode vérification est exemplaire. Même exigence pour P2-1083. Ensuite, propose jusqu’à trois fiches de coût, avec leur gain mesuré.
 NOTE DU PILOTE (décision 294) : P2-1081 est fusionnée, sans aucun changement de sortie. P2-1082 est débloquée : c’est le gain que verra un utilisateur.
 NOTE DU PILOTE (décision 291) : P2-1066 et P2-1067 sont fusionnées : 47 s → 34 s, sortie identique, et une spec exemplaire. Les trois étapes sont pour toi, une PR chacune, dans l’ordre.
