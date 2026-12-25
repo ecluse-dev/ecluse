@@ -274,18 +274,19 @@ List<CelluleNom> _cellulesDeRoles(String text, {bool pourApprendre = false}) {
     try {
       // Elle avale le refus : en lever un de plus (P2-1158) perdrait les rôles
       // des autres tableaux du document.
-      return _sansRefusDeRang(() => _cellulesDeColonnes(
-            text,
-            colonnes.contains,
-            filtrerNoms: true,
-            refuseEntete: (ligne, sep) =>
-                _phraseAVirgules(ligne, sep) ||
-                !ligne.split(RegExp('[$sep]')).map(_normalise).any(
-                      (n) =>
-                          _estLibelleDePersonne(n) &&
-                          !_colonnesDePrenoms.contains(n),
-                    ),
-          ));
+      return _cellulesDeColonnes(
+        text,
+        colonnes.contains,
+        filtrerNoms: true,
+        refuseLargeur: false,
+        refuseEntete: (ligne, sep) =>
+            _phraseAVirgules(ligne, sep) ||
+            !ligne.split(RegExp('[$sep]')).map(_normalise).any(
+                  (n) =>
+                      _estLibelleDePersonne(n) &&
+                      !_colonnesDePrenoms.contains(n),
+                ),
+      );
     } on TableauAmbiguException {
       return const [];
     }
@@ -319,7 +320,8 @@ List<CelluleNom> _cellulesDeRoles(String text, {bool pourApprendre = false}) {
 /// P2-1045, colonnes de [_colonnesDePersonnes] comprises, et celle-ci. Sous le
 /// témoin commun, la lecture d'avant n'était plus calculée et un nom voisin
 /// repartait en clair (décision 286).
-List<CelluleNom> _cellulesSoudees(String text, Set<String> colonnes) {
+List<CelluleNom> _cellulesSoudees(String text, Set<String> colonnes,
+    {bool refuseLargeur = true}) {
   if (drapeau(_cleSansSoudees) == true || drapeau(_cleSansPersonnes) == true) {
     return const [];
   }
@@ -327,6 +329,7 @@ List<CelluleNom> _cellulesSoudees(String text, Set<String> colonnes) {
     text,
     colonnes.contains,
     filtrerNoms: true,
+    refuseLargeur: refuseLargeur,
     // « nom_client, prenom_client » est un en-tête, pas une phrase.
     refuseEntete: (ligne, sep) =>
         !ligne.contains('_') && _phraseAVirgules(ligne, sep),
@@ -338,13 +341,15 @@ List<CelluleNom> _cellulesSoudees(String text, Set<String> colonnes) {
 }
 
 /// Cellules des colonnes [_colonnesDePersonnes] qui peuvent désigner quelqu'un.
-List<CelluleNom> _cellulesDePersonnes(String text) {
+List<CelluleNom> _cellulesDePersonnes(String text,
+    {bool refuseLargeur = true}) {
   if (drapeau(_cleSansPersonnes) == true) return const [];
   final cellules = [
     for (final c in _cellulesDeColonnes(
       text,
       _colonnesDePersonnes.contains,
       filtrerNoms: true,
+      refuseLargeur: refuseLargeur,
       refuseEntete: _phraseAVirgules,
     ))
       if (_peutEtreUnePersonne(text.substring(c.start, c.end))) c,
@@ -354,15 +359,6 @@ List<CelluleNom> _cellulesDePersonnes(String text) {
   }
   return cellules;
 }
-
-final Object _cleSansRefusDeRang = Object();
-
-/// Exécute [corps] sans les refus de largeur de P2-1158, pour une lecture qui
-/// avale le refus et perdrait alors tout ce qu'elle lisait. Posé et lu dans la
-/// même lecture, ce réglage n'est pas un [drapeau] : noté comme tel, il
-/// empêcherait la reprise en mémoire (P2-1083).
-T _sansRefusDeRang<T>(T Function() corps) =>
-    runZoned(corps, zoneValues: {_cleSansRefusDeRang: true});
 
 final Object _cleSansPersonnes = Object();
 final Object _cleTemoinPersonnes = Object();
@@ -534,7 +530,7 @@ Set<String> patronymesDeTableau(
       {required bool premierSeulement}) {
     final List<CelluleNom> cellules;
     try {
-      cellules = _sansRefusDeRang(cellulesLues);
+      cellules = cellulesLues();
     } on TableauAmbiguException {
       return;
     }
@@ -545,7 +541,8 @@ Set<String> patronymesDeTableau(
   }
 
   List<CelluleNom> colonnes(bool Function(String) estColonne) =>
-      _cellulesDeColonnes(text, estColonne, filtrerNoms: true);
+      _cellulesDeColonnes(text, estColonne,
+          filtrerNoms: true, refuseLargeur: false);
   lit(
     () => colonnes((n) =>
         _colonnesDeNoms.contains(n) &&
@@ -554,8 +551,9 @@ Set<String> patronymesDeTableau(
     premierSeulement: false,
   );
   lit(() => colonnes((n) => n == 'nomprenom'), premierSeulement: true);
-  lit(() => _cellulesDePersonnes(text), premierSeulement: false);
-  lit(() => _cellulesSoudees(text, _colonnesDeNomsSoudes),
+  lit(() => _cellulesDePersonnes(text, refuseLargeur: false),
+      premierSeulement: false);
+  lit(() => _cellulesSoudees(text, _colonnesDeNomsSoudes, refuseLargeur: false),
       premierSeulement: false);
   lit(() => _valeursDeFormulaire(text, pourApprendre: true),
       premierSeulement: false);
@@ -1470,10 +1468,12 @@ List<CelluleNom> _cellulesDeColonnes(
   String text,
   bool Function(String) estColonne, {
   required bool filtrerNoms,
+  // Faux pour une lecture qui avale le refus de P2-1158 : elle perdrait tout
+  // ce qu'elle lisait.
+  bool refuseLargeur = true,
   bool Function(String ligne, String sep)? refuseEntete,
 }) {
   final lignes = _lignes(text);
-  final refuseLargeur = Zone.current[_cleSansRefusDeRang] != true;
 
   final sortie = <CelluleNom>[];
   var i = 0;
