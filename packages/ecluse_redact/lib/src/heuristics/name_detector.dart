@@ -17,6 +17,7 @@ import 'telephone_detector.dart';
 import 'etablissement_detector.dart';
 import 'etablissement_keywords.dart';
 import 'homonymes_patronymes.dart';
+import 'mots_ordinaires_capitales.dart';
 import 'french_first_names.dart';
 import 'initiale_libelle_detector.dart';
 import 'metier_patronyme_detector.dart';
@@ -2842,12 +2843,114 @@ final class NameDetector implements EntityDetector {
     return cle.toString();
   }
 
-  List<DetectedEntity> _lisNoms(String text) => _retireMetiersSeuls(
+  List<DetectedEntity> _lisNoms(String text) => _rendMotsOrdinairesEnFin(
       text,
-      _ajouteNomsComposes(
+      _retireMetiersSeuls(
           text,
-          _retireMotsElides(
-              text, _rogneSuiteDeCivilite(text, _detectAvecOe(text)))));
+          _ajouteNomsComposes(
+              text,
+              _retireMotsElides(
+                  text, _rogneSuiteDeCivilite(text, _detectAvecOe(text))))));
+
+  static final Set<String> _motsOrdinairesEnFin = () {
+    final bases = {..._verbesDeSoin, ...verbesConjuguesCourants};
+    final formes = <String>{
+      ...bases,
+      ...etatsRolesEtLieux,
+      ..._participes,
+      ..._participesApresAuxiliaire,
+    };
+    for (final verbe in bases) {
+      formes.addAll(['$verbe' 'ra', '$verbe' 'nt']);
+      if (!verbe.endsWith('e') || verbe.endsWith('nte')) continue;
+      final racine = verbe.substring(0, verbe.length - 1);
+      if (racine.isEmpty || racine.endsWith('é') || racine.endsWith('è')) {
+        continue;
+      }
+      formes.addAll(['$racine' 'é', '$racine' 'ée', '$racine' 'er']);
+    }
+    return {
+      for (final m in formes)
+        if (m.length > 1 && !formesPortees.contains(_foldAccents(m))) m,
+    };
+  }();
+
+  /// La liste, pour le test qui la confronte aux fichiers INSEE.
+  static Set<String> get motsOrdinairesEnFinPourTest => _motsOrdinairesEnFin;
+
+  static final RegExp _motDeFin = RegExp(r"^[\p{L}'’-]+$", unicode: true);
+
+  /// « A » ne part que devant un participe : « DUPONT A. » est une initiale.
+  static final RegExp _participeDerriere =
+      RegExp('^$_h+[A-ZÀ-Þ]{2,}(?:ÉE?S?|Û|U|I|IS|IT)(?![A-Za-zÀ-ÿ])');
+
+  /// Ce qu'une civilité ou un libellé « NOM » désigne quelque part dans le
+  /// texte : ce mot est un nom ici, il le reste partout.
+  static final RegExp _motAnnonce = RegExp(
+      '(?<![\\wÀ-ÿ])(?:(?:M|MR|MME|MLLE|DR|PR)(?![A-Za-zÀ-ÿ])\\.?|MONSIEUR|'
+      'MADAME|(?:PATRONYME|NOM)$_h*:)$_h*([\\p{L}\'’-]+)',
+      caseSensitive: false,
+      unicode: true);
+
+  static Set<String> _annonces(String text) => {
+        for (final m in _motAnnonce.allMatches(text))
+          m.group(1)!.toLowerCase().replaceAll('’', "'"),
+      };
+
+  /// P2-1075 : en capitales, tout mot a la majuscule d'un nom. Les mots
+  /// ordinaires qui FINISSENT une entité sont rendus, un à un depuis la fin :
+  /// le premier mot inconnu arrête tout, un second nom reste donc masqué avec
+  /// ce qui le précède. Appliqué après toute la lecture, comme P2-1133.
+  List<DetectedEntity> _rendMotsOrdinairesEnFin(
+    String text,
+    List<DetectedEntity> lus,
+  ) {
+    // Lus une seule fois par texte : la recherche par mot serait quadratique.
+    Set<String>? nomsAnnonces;
+    DetectedEntity rogne(DetectedEntity e) {
+      final valeur = e.value;
+      if (e.type != EntityType.nom || valeur != valeur.toUpperCase()) return e;
+      final mots = _motSepare.allMatches(valeur).toList();
+      var n = mots.length;
+      while (n > 1) {
+        final mot = mots[n - 1].group(0)!;
+        final avant = mots[n - 2].group(0)!;
+        if (!_motDeFin.hasMatch(mot) || !_peutFinirUnPatronyme(avant)) break;
+        // Il doit rester autre chose qu'une civilité.
+        if (n == 2 &&
+            _civilitesEtTitres
+                .contains(avant.toLowerCase().replaceAll('.', ''))) {
+          break;
+        }
+        final bas = mot.toLowerCase().replaceAll('’', "'");
+        final fin = e.start + mots[n - 1].end;
+        final ordinaire = bas == 'à' ||
+            bas == 'a' &&
+                _participeDerriere.hasMatch(
+                    text.substring(fin, min(fin + 30, text.length))) ||
+            _motsOrdinairesEnFin.contains(bas);
+        if (!ordinaire ||
+            knownSurnames.any((nom) => nom.toLowerCase() == bas) ||
+            (nomsAnnonces ??= _annonces(text)).contains(bas)) {
+          break;
+        }
+        n--;
+      }
+      if (n == mots.length) return e;
+      final fin = e.start + mots[n - 1].end;
+      return DetectedEntity(
+        type: e.type,
+        start: e.start,
+        end: fin,
+        value: text.substring(e.start, fin),
+        confidence: e.confidence,
+        tier: e.tier,
+        provenance: e.provenance,
+      );
+    }
+
+    return [for (final e in lus) rogne(e)];
+  }
 
   /// P2-1133 : métiers et états qu'un écrit de soin met derrière « SON FILS »,
   /// « VEUVE » ou « ÉPOUSE », sans accents. Ils étaient masqués, puis appris par
