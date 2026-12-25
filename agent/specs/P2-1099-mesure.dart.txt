@@ -1,0 +1,282 @@
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+// Mesure P2-1099. Données synthétiques. Aucun aléa : listes écrites.
+// {P} = la personne (civilité comprise). Une ligne par consigne.
+const consignes = <String, String>{
+  'négation': '''
+{P} ne doit pas être levée avant la visite.
+Ne pas donner à boire à {P} avant la prise de sang.
+{P} ne prend plus de sucre dans son café.
+Jamais de bas de contention sur la peau lésée de {P}.
+{P} n'a aucune restriction hydrique.
+Ne pas la laisser seule aux toilettes.
+Pas de viande hachée pour {P}.
+Ne jamais écraser le comprimé de {P}.
+{P} ne porte pas son appareil la nuit.
+Sans sel au déjeuner pour {P}.
+Ni café ni thé après le goûter.
+Ne plus proposer la canne à {P}.
+{P} refuse la douche, ne pas insister.
+Aucune visite pour {P} aujourd'hui.
+Ne rien donner par la bouche à {P}.
+Pas de prise de tension au bras opéré.
+{P} ne doit plus marcher sans aide.
+Ne pas prévenir la famille la nuit.
+La barrière ne doit pas rester baissée.
+{P} n'est pas allergique à la pénicilline.
+Ne pas retirer le pansement avant jeudi.
+Jamais deux comprimés à la fois.
+{P} ne mange pas de poisson.
+Aucun antalgique donné ce matin.
+Pas de bain tant que la plaie coule.
+Ne pas mobiliser l'épaule de {P}.
+Sans lunettes, {P} ne voit rien.
+Ne pas laisser le plateau hors de portée.
+Plus d'anticoagulant depuis lundi.
+Pas avant d'avoir revu {P}.''',
+  'quantité': '''
+Donner 1 comprimé à {P} au lever.
+{P} doit boire 1500 ml par jour.
+Deux couches de crème sur les talons de {P}.
+Trois gouttes dans chaque œil.
+Limiter {P} à 750 ml d'eau.
+Une demi-dose si la douleur persiste.
+Injecter 10 unités d'insuline à {P}.
+Proposer 2 yaourts au dîner.
+{P} a droit à une seule cigarette.
+Cinq minutes de marche, pas davantage.
+Poser 2 patchs, retirer l'ancien.
+Oxygène à 3 litres par minute.
+Maximum 4 g de paracétamol par jour.
+{P} prend un quart de comprimé.
+Vingt gouttes dans un demi-verre.
+Changer {P} de position 6 fois par jour.
+Servir une portion double à {P}.
+Perfusion de 500 ml sur 8 heures.
+Pas plus de 2 verres au repas.
+Mettre quatre doses d'épaississant.
+{P} a perdu 3 kg en un mois.
+Glycémie à 1,80 g ce matin.
+Température à 38,5 chez {P}.
+Tension à 9 sur 6 au réveil.
+Donner la moitié du sachet.
+Deux personnes pour le transfert de {P}.
+Une bouteille d'eau entière avant midi.
+Appliquer 2 noisettes de gel.
+Saturation à 88 pour cent sans oxygène.
+Trois prises réparties dans la journée.''',
+  'horaire': '''
+Lever {P} à 7 h 30.
+Coucher {P} après 21 h.
+Antibiotique toutes les 8 heures.
+{P} prend son traitement à midi.
+Pansement le matin et le soir.
+Glycémie avant chaque repas.
+Somnifère à 22 h, pas plus tard.
+Kiné les lundis et jeudis à 10 h.
+Jeûne à partir de minuit pour {P}.
+Surveiller {P} toutes les deux heures.
+Comprimé à jeun, 30 minutes avant le petit déjeuner.
+Retirer les bas au coucher.
+Visite de la fille à 15 h.
+Transport prévu à 8 h 45 pour {P}.
+Aérosol matin, midi et soir.
+Diurétique le matin seulement.
+Change à 6 h, à 14 h et à 20 h.
+Pesée chaque dimanche matin.
+Sieste entre 13 h et 14 h 30.
+Appeler le fils après 18 h.
+Collation à 16 h pour {P}.
+Patch à changer tous les trois jours.
+Prise de sang demain avant 9 h.
+Mise au fauteuil de 11 h à 13 h.
+Nutrition de nuit, de 20 h à 6 h.
+Contrôle de tension une heure après la prise.
+Injection le 1er et le 15 du mois.
+Repas servi à 11 h 45 en chambre.
+Arrêt du traitement dans cinq jours.
+Revoir {P} en fin de semaine.''',
+  'latéralité': '''
+Pansement au talon gauche de {P}.
+Injection dans la cuisse droite.
+Ne pas piquer le bras gauche.
+{P} est hémiplégique du côté droit.
+Installer {P} sur le côté gauche.
+Œil droit : deux gouttes le soir.
+Appui interdit sur la jambe droite.
+Escarre à la hanche gauche.
+Oreille gauche appareillée, pas la droite.
+Attelle au poignet droit la nuit.
+Fistule au bras gauche, ni tension ni prise de sang.
+Prothèse de hanche droite, pas de croisement.
+Rougeur au coude droit de {P}.
+Approcher {P} par la droite.
+Poser la sonnette à main gauche.
+Œdème des deux chevilles.
+Bas de contention jambe gauche uniquement.
+Douleur au genou droit à la marche.
+Canne tenue à droite par {P}.
+Plaie au mollet gauche à surveiller.
+Négligence de l'hémicorps gauche.
+Perfusion au pli du coude droit.
+Glace sur l'épaule gauche de {P}.
+Surdité à droite, parler à gauche.
+Cataracte opérée à gauche.
+Kinésithérapie de la main droite.
+Aide à l'habillage, commencer par le côté atteint droit.
+Hématome à la tempe gauche.
+Lit contre le mur, sortie par la gauche.
+Photo de la plaie du pied droit demain.''',
+  'exception': '''
+{P} mange de tout sauf du porc.
+Lever tous les jours, sauf le dimanche.
+Traitement habituel, excepté l'anticoagulant.
+Visites autorisées hormis le soir.
+Aucun dessert sucré à part les compotes.
+{P} marche seule sauf dans l'escalier.
+Ne réveiller {P} qu'en cas de fièvre.
+Morphine seulement si la douleur dépasse 6.
+Donner le somnifère uniquement à la demande.
+Boissons épaissies, à l'exception de la soupe.
+Pas de sortie sauf avec la fille.
+Toilette au lit sauf avis du kiné.
+Tout aliment permis sauf les noix.
+Appeler le médecin si la température dépasse 39.
+Insuline uniquement si la glycémie dépasse 2 g.
+Barrières la nuit, sauf demande de {P}.
+Aucun appel, excepté celui du tuteur.
+Repas en salle sauf le soir.
+Comprimés écrasés, sauf la gélule rouge.
+Pansement tous les 2 jours, sauf s'il se décolle.
+Ne pas sonder sauf rétention.
+Contention seulement sur prescription.
+Régime normal hormis le sel.
+Douche chaque jour, à moins d'un refus.
+{P} reste à jeun sauf contre-ordre.
+Pas d'aide au repas, hormis la découpe.
+Kiné tous les jours hors week-end.
+Oxygène arrêté sauf si essoufflement.
+Famille à prévenir seulement le jour.
+Sortie au jardin, sauf par temps froid.''',
+};
+
+// Personnes inventées : trois par dossier, civilité et patronyme.
+const patronymes = [
+  'Vaurelec', 'Quenardin', 'Tallivet', 'Morvanec', 'Brisselot', 'Gaudroux', //
+  'Pelvimard', 'Drouvennec', 'Scarmobin', 'Holvruchet',
+];
+const prenoms = ['Odile', 'Rémi', 'Lucette', 'Armand', 'Josiane'];
+
+/// Les mots qui portent le sens.
+final sens = <String, RegExp>{
+  'négation': _mots('ne|n|pas|plus|jamais|aucun|aucune|sans|ni|rien|interdit'),
+  'nombre': _mots(r'\d+(?:[,.]\d+)?|un|une|deux|trois|quatre|cinq|six|dix|'
+      'vingt|demi|demi-dose|demi-verre|quart|moitié|double|seule|midi|minuit'),
+  'côté': _mots('gauche|droit|droite|deux'),
+  'exception': _mots('sauf|excepté|hormis|à part|exception|seulement|'
+      'uniquement|hors|à moins|si'),
+  'moment': _mots('matin|soir|nuit|midi|minuit|avant|après|lever|coucher|'
+      'demain|jour|jours|h|heure|heures'),
+};
+
+RegExp _mots(String alt) => RegExp(
+    '(?<![A-Za-zÀ-ÿŒœ0-9])(?:$alt)(?![A-Za-zÀ-ÿŒœ0-9])',
+    caseSensitive: false);
+
+class Cas {
+  Cas(this.type, this.ecriture, this.consigne);
+  final String type, ecriture, consigne;
+  bool sensMasque = false, autreMasque = false;
+  String detail = '';
+}
+
+Future<void> main() async {
+  final lignes = [
+    for (final e in consignes.entries)
+      for (final l in e.value.split('\n')) (e.key, l.trim()),
+  ];
+  stdout.writeln('consignes : ${lignes.length}');
+  final cas = <Cas>[];
+  for (final capitales in [false, true]) {
+    // Trois pièces par dossier, une consigne par pièce, types mêlés.
+    final ordre = [
+      for (var i = 0; i < 30; i++)
+        for (var t = 0; t < 5; t++) lignes[t * 30 + i],
+    ];
+    for (var d = 0; d < ordre.length ~/ 3; d++) {
+      final dossier = Dossier();
+      for (var p = 0; p < 3; p++) {
+        final (type, modele) = ordre[d * 3 + p];
+        final n = d * 3 + p;
+        final civ = n.isEven ? 'Mme' : 'M.';
+        final nom = patronymes[n % patronymes.length];
+        final personne = modele.startsWith('{P}')
+            ? '$civ $nom'
+            : (n % 3 == 0 ? '$civ ${prenoms[n % prenoms.length]} $nom'
+                : '$civ $nom');
+        var consigne = modele.replaceAll('{P}', personne);
+        var entete = 'Consigne pour $civ $nom, chambre ${10 + n % 30}.';
+        if (capitales) {
+          consigne = consigne.toUpperCase();
+          entete = entete.toUpperCase();
+        }
+        final texte = '$entete\n$consigne';
+        final debut = entete.length + 1;
+        final r = await Ecluse.redact(texte, dossier: dossier);
+        final seul = await Ecluse.redact(texte);
+        final c = Cas(type, capitales ? 'capitales' : 'prose', consigne);
+        final personnes = _mots('$civ|$nom|${prenoms.join('|')}|'
+                'mme|m\\.')
+            .allMatches(texte)
+            .toList();
+        final details = <String>[];
+        for (final e in r.entities) {
+          if (e.end <= debut) continue;
+          final sansDossier =
+              seul.entities.any((s) => s.start < e.end && e.start < s.end);
+          final touches = <String>[
+            for (final s in sens.entries)
+              if (s.value.allMatches(texte).any((m) =>
+                  m.start >= debut && e.start < m.end && e.end > m.start))
+                s.key,
+          ];
+          // Caractères de l'entité hors de la personne.
+          var reste = '';
+          for (var i = e.start; i < e.end; i++) {
+            if (!personnes.any((m) => i >= m.start && i < m.end)) {
+              reste += texte[i];
+            }
+          }
+          final autre = RegExp('[A-Za-zÀ-ÿ0-9]').hasMatch(reste);
+          if (touches.isNotEmpty) c.sensMasque = true;
+          if (autre) c.autreMasque = true;
+          if (touches.isNotEmpty || autre) {
+            details.add('${e.type.name} ${e.confidence} '
+                '« ${texte.substring(e.start, e.end).replaceAll('\n', ' ')} » '
+                '(${touches.isEmpty ? 'autre' : touches.join('+')}'
+                '${sansDossier ? '' : ', dossier seul'})');
+          }
+        }
+        c.detail = details.join(' ; ');
+        cas.add(c);
+      }
+    }
+  }
+  for (final ecriture in ['prose', 'capitales']) {
+    stdout.writeln('\n## $ecriture\n| type | consignes | sens masqué | '
+        'autre mot masqué |\n|---|---|---|---|');
+    for (final type in consignes.keys) {
+      final l =
+          cas.where((c) => c.type == type && c.ecriture == ecriture).toList();
+      stdout.writeln('| $type | ${l.length} | '
+          '${l.where((c) => c.sensMasque).length} | '
+          '${l.where((c) => c.autreMasque).length} |');
+    }
+  }
+  stdout.writeln('\n## Cas');
+  for (final c in cas.where((c) => c.sensMasque || c.autreMasque)) {
+    stdout.writeln('- [${c.ecriture}, ${c.type}] ${c.consigne} → ${c.detail}');
+  }
+}
