@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
-/// P2-1086 (métiers et états) : « SON FILS AGRICULTEUR » était lu comme un
+/// P2-1133 (métiers et états) : « SON FILS AGRICULTEUR » était lu comme un
 /// nom, masqué, puis appris. Tous les noms sont inventés.
 void main() {
   Future<String> masque(String texte, {Dossier? dossier}) async {
@@ -83,6 +83,33 @@ void main() {
         expect(await masque(texte), isNot(contains('ZAVRILLEC')),
             reason: texte);
       }
+    }
+  });
+
+  test('le nom de naissance qui suit le métier reste masqué et appris',
+      () async {
+    // Sonde de #1717 : le métier lu comme un nom servait d'appui à « NÉE ».
+    for (final m in metiers) {
+      for (final marque in ['NÉE', 'NÉ', 'ÉPOUSE', 'VEUVE', 'ÉP.']) {
+        final dossier = Dossier();
+        final texte = 'SA SŒUR $m, $marque ZAVRILLEC.';
+        expect(
+            await masque(texte, dossier: dossier), isNot(contains('ZAVRILLEC')),
+            reason: texte);
+        expect(await masque('Appel de ZAVRILLEC ce soir.', dossier: dossier),
+            isNot(contains('ZAVRILLEC')),
+            reason: texte);
+      }
+    }
+  });
+
+  test('un mot déclaré comme nom reste masqué partout', () async {
+    for (final texte in [
+      'Nom : BANQUIER\nPrénom : Odette\nSA SŒUR BANQUIER APPELLE.',
+      'BANQUIER, Odette\nSA SŒUR BANQUIER APPELLE.',
+      'Résident : BANQUIER\nSA SŒUR BANQUIER APPELLE.',
+    ]) {
+      expect(await masque(texte), isNot(contains('BANQUIER')), reason: texte);
     }
   });
 

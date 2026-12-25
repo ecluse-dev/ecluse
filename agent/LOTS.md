@@ -60,7 +60,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT B
 LOT : P2-1143, P2-1123, P2-1140, P2-1075
-NOTE DU PILOTE (décision 305) : P2-1086 est entièrement fusionnée, avec les deux corrections que demandait sa sonde. P2-1133 est abandonnée, elle faisait double emploi.
+NOTE DU PILOTE (décision 305) : P2-1133 (#1721) est fusionnée : retirer le métier après toute la lecture est la bonne construction, bien plus sûre que l’écarter pendant.
 NOTE DU PILOTE (décision 304) : P2-1112 est fusionnée, étendue aux patronymes qui sont aussi des prénoms. P2-1133 remplace P2-1086, dont les branches existaient déjà.
 NOTE DU PILOTE (décision 303) : P2-1086 (règle 2) est fusionnée ; reste sa règle des métiers et des états. P2-1112 d’abord. Merci pour les écarts d’`ETAT.md` : ils ont fait trouver un vrai recul.
 NOTE DU PILOTE (décision 302) : P2-1112 EN PREMIER, avant toute autre règle de P2-1086 : une consigne au sens inversé est le pire effet du masquage.
