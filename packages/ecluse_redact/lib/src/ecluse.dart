@@ -133,7 +133,8 @@ abstract final class Ecluse {
     FinessDetector(),
     AdeliDetector(),
     LegacyDetectorAdapter(NameDetector(), DetectorTier.reference, name: 'nom'),
-    LegacyDetectorAdapter(NomMinusculesDetector(), DetectorTier.reference,
+    LegacyDetectorAdapter(
+        _SansReprise(NomMinusculesDetector()), DetectorTier.reference,
         name: 'nom_minuscules'),
     LegacyDetectorAdapter(InitialeLibelleDetector(), DetectorTier.reference,
         name: 'nom_initiale'),
@@ -521,12 +522,70 @@ abstract final class Ecluse {
     ];
   }
 
+  /// P2-1105 (décision 298) : un mot grammatical appris comme nom (« Sans »,
+  /// « Deux », « Pas » : patronymes attestés) n'est repris qu'avec sa capitale.
+  /// Les entités de la lecture ordinaire restent INTACTES, sauf celles que
+  /// [ReprisesRefusees] écarte ; une seconde lecture, sans reprise de ces mots,
+  /// rend alors ce qui n'en dépendait pas (une première mention, un voisin).
+  /// Sans entité écartée, une seule lecture.
+  static Future<List<DetectedEntity>> _detecter(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
+    final tete = await _detecterToutesMentions(text, etat, detectors,
+        supplementaires, formesVerbales, dateDeReference, budget);
+    if (detectors != null) return tete;
+    final reprises = ReprisesRefusees(text);
+    final ecartees = {
+      for (final e in tete)
+        if (e.type == EntityType.nom && reprises.refuse(e.start, e.end)) e,
+    };
+    if (ecartees.isEmpty) return tete;
+    final sans = await sansRepriseGrammaticale(() => _detecterToutesMentions(
+        text,
+        etat,
+        detectors,
+        supplementaires,
+        formesVerbales,
+        dateDeReference));
+    // Une entité que la seconde lecture trouve à l'identique ne devait rien à
+    // la reprise : elle reste telle quelle.
+    final independantes = {
+      for (final e in sans)
+        if (e.type == EntityType.nom) (e.start, e.end),
+    };
+    ecartees.removeWhere((e) => independantes.contains((e.start, e.end)));
+    if (ecartees.isEmpty) return tete;
+    final rendus = ecartees.toList()..sort((a, b) => a.start - b.start);
+    var i = 0;
+    final ajouts = <DetectedEntity>[];
+    for (final e in [...sans]..sort((a, b) => a.start - b.start)) {
+      while (i < rendus.length && rendus[i].end <= e.start) {
+        i++;
+      }
+      if (i < rendus.length && rendus[i].start < e.end) ajouts.add(e);
+    }
+    return _avecEtablissementsAjoutes(
+        text,
+        [
+          for (final e in tete)
+            if (!ecartees.contains(e)) e,
+        ],
+        ajouts,
+        (e) => e);
+  }
+
   /// Détection pure : lit [etat] (patronymes établis) sans jamais le modifier.
   /// P2-450 : le résultat résolu reçoit, en plus, les noms qui suivent une
   /// civilité abrégée en fin d'adresse ou d'établissement (voir
   /// `civilite_abregee.dart`) ; rien de ce que la lecture de base masque n'est
   /// modifié.
-  static Future<List<DetectedEntity>> _detecter(
+  static Future<List<DetectedEntity>> _detecterToutesMentions(
     String text,
     _Etat etat,
     List<Detector>? detectors, [
@@ -594,6 +653,7 @@ abstract final class Ecluse {
       // Un mot courant pris pour patronyme (« Claude A. Petit ») masquerait
       // ensuite « Petit à petit ».
       if (nom != null &&
+          !repriseEcartee(nom) &&
           !_motCourantDeCellule(nom) &&
           !estMotNeutre(nom.toLowerCase())) {
         patronymes.add(nom.toLowerCase());
@@ -811,8 +871,14 @@ abstract final class Ecluse {
 
   /// [patronymes] appris par le dossier, tels que la lecture courante les voit :
   /// sans la relecture « Œ », les noms à « Œ » n'ont pas été appris.
-  static Iterable<String> _appris(Set<String> patronymes) =>
-      relectureOeEteinte ? patronymes.where((p) => !_porteOe(p)) : patronymes;
+  static Iterable<String> _appris(Set<String> patronymes) {
+    final lus =
+        relectureOeEteinte ? patronymes.where((p) => !_porteOe(p)) : patronymes;
+    // P2-1105 : la lecture sans reprise n'amorce rien avec ces mots.
+    return repriseGrammaticaleEteinte
+        ? lus.where((p) => !repriseEcartee(p))
+        : lus;
+  }
 
   static Future<List<DetectedEntity>> _detecterSelonTableau(
     String text,
@@ -1025,7 +1091,8 @@ abstract final class Ecluse {
           for (final p in _appris(etat.patronymes))
             if (p.startsWith(_marqueMetier)) p.substring(1),
           for (final lu in MetierPatronymeDetector.lecturesApprenables(vue))
-            ...MetierPatronymeDetector.nomsDe(lu),
+            for (final nom in MetierPatronymeDetector.nomsDe(lu))
+              if (!repriseEcartee(nom)) nom,
         }),
         (e) => _auTexte(e, text, positions));
     // P2-1001 : un nom derrière un libellé de champ (« Bénéficiaire : X »,
@@ -1088,7 +1155,7 @@ abstract final class Ecluse {
       if (e.type != EntityType.nom || e.confidence != 0.6) continue;
       final p =
           _lecteurDePaires.patronymeDePaire(e.value, _motCourantDeCellule);
-      if (p == null) continue;
+      if (p == null || repriseEcartee(p)) continue;
       formes
         ..add(p)
         ..add(p.toUpperCase())
@@ -2368,19 +2435,36 @@ List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
         else if (detecteur is LegacyDetectorAdapter &&
             detecteur.name == 'nom_minuscules')
           LegacyDetectorAdapter(
-            NomMinusculesDetector(
+            _SansReprise(NomMinusculesDetector(
               // Clés composées de P2-440 : décomposées, comme pour `NameDetector`.
               knownSurnames: Set.of(
                 NameDetector.etatsDePatronymes(enMinuscules ?? patronymes).tete,
               ),
               formesVerbales: formesVerbales,
-            ),
+            )),
             DetectorTier.reference,
             name: 'nom_minuscules',
           )
         else
           detecteur,
     ];
+
+/// P2-1105 : dans la lecture sans reprise, `NomMinusculesDetector` ne rend
+/// plus la mention seule (confiance 0,6) d'un mot grammatical.
+final class _SansReprise implements EntityDetector {
+  const _SansReprise(this._base);
+
+  final EntityDetector _base;
+
+  @override
+  EntityType get type => _base.type;
+
+  @override
+  List<DetectedEntity> detect(String text) => [
+        for (final e in _base.detect(text))
+          if (e.confidence != 0.6 || !repriseEcartee(e.value)) e,
+      ];
+}
 
 /// [base] dont les détecteurs de noms ne rendent plus un marqueur seul
 /// (« née », « Madame » d'une cellule, P2-902). Le marqueur reste connu d'eux :
