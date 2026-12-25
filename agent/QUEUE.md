@@ -1226,6 +1226,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1157 | code | Ne pas apprendre le mot de métier d’une raison sociale : « Menuiserie Lambert » (décision 307) | P2-1156 | à faire |
 | P2-1158 | code | Fuite : un rang plus large que son en-tête, « Nom;Poste⏎Quorvaux;Tuteur;Drouvier », laisse les noms en clair au lieu d’être refusé (décision 307) | - | à faire |
 | P2-1159 | mesure | Noms en clair dans les formes « champ, valeur » d’un export (décision 307) | P2-1148 | à faire |
+| P2-1160 | code | Fuite : « Référent Zavrillec contacté ce jour », « Structure et Brelard » : nom derrière un rôle en prose (décision 307) | P2-1153 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -7232,3 +7233,7 @@ Agent C, EN PREMIER. `LIMITES.md` § 5.2.10 promet un refus (`TableauAmbiguExcep
 ### P2-1159 (décision 307)
 
 Agent D. `<input name="nom" value="X">`, `{"champ": "nom", "valeur": "X"}`, `nom => X`, `nom: X` en YAML, SQL (`INSERT INTO … (nom) VALUES ('X')`), vCard, HL7 (`PID|…|X^Paul`), FHIR (`"family": "X"`). **Fini quand** : `agent/specs/P2-1159.md` donne le taux en clair par forme sur 20 noms, et trois fiches au plus.
+
+### P2-1160 (décision 307)
+
+Agent B. Sonde de #1734 : le nom écrit derrière « Référent(e) », « Curateur », « Mandataire », sans deux-points ni civilité, part en clair ; « Tuteur Zavrillec » est déjà masqué : même règle. Fichiers prévus : `introducteur_nom_detector.dart`, un test. **Fini quand** : 200 phrases, 5 % en clair au plus ; « Référent qualité », « Référente hygiène », « Mandataire judiciaire » et 200 témoins, 5 % masqués au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 nom démasqué, texte seul et dossiers.

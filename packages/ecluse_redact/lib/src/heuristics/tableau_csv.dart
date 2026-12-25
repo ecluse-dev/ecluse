@@ -126,6 +126,8 @@ const _libellesSansPatronyme = {
   'personnedeconfiance', 'personneaprevenir',
 };
 
+final _lettresLatines = RegExp(r"^[A-Za-zÀ-ÿ\s'’().:*/-]+$");
+
 const _sansValeur = {
   'null', 'none', 'nan', 'inconnu', 'inconnue', 'vide', 'na', 'nc', 'nr', //
 };
@@ -1555,7 +1557,12 @@ List<CelluleNom> _cellulesDeColonnes(
           libellesSeuls = _estLibelle(n) ||
               _designeQuelquUn(n) ||
               _libellesSansPatronyme.contains(n);
-          if (_libellesSansPatronyme.contains(n)) aRendre.add(c);
+          // « Référent 王伟 » se normalise en « referent » : le nom resterait
+          // en clair (sonde de #1734).
+          if (_libellesSansPatronyme.contains(n) &&
+              _lettresLatines.hasMatch(valeur)) {
+            aRendre.add(c);
+          }
         }
         sortie.add(c);
       }

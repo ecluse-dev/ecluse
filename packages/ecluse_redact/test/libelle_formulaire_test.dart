@@ -6,6 +6,14 @@ import 'package:test/test.dart';
 /// Sous « Nom » en première colonne, les libellés d'un formulaire restent
 /// lisibles (P2-1137). Tout est inventé.
 void main() {
+  // Sonde de #1734 : un nom d'une autre écriture derrière le libellé.
+  test('« Référent 王伟 » en première colonne reste masqué', () async {
+    for (final nom in ['王伟', 'Αλέξης', 'Đỗ']) {
+      final r = await Ecluse.redact('Nom;Quorvaux\nRéférent $nom;actif');
+      expect(r.maskedText, isNot(contains(nom)));
+    }
+  });
+
   Future<String> masque(String texte) async {
     final r = await Ecluse.redact(texte);
     expect(Ecluse.restore(r.maskedText, r.mapping), texte,
