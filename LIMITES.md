@@ -2984,10 +2984,15 @@ une valeur qui ressemble à un identifiant (au moins 5 chiffres, ou 3 chiffres +
 moins) : « Dossier n° 12 », « Passeport 2024 », « IPP : à renseigner » restent intacts. Seule la plaque au format SIV
 (`AB-123-CD`, sans les lettres I, O, U) est masquée sans étiquette ; une adresse IPv4 exige l'étiquette `IP` et des
 octets ≤ 255. Tests d'abord (22 rouges) ; 14 contre-exemples intacts ; banc inchangé octet pour octet ; 898 tests
-(`ecluse_redact`), tous les paquets verts. **Non traité** : ancienne plaque (`1234 AB 56`), IPv6, identifiants sans
+(`ecluse_redact`), tous les paquets verts. **Non traité** : ancienne plaque (`1234 AB 56`, traitée depuis par P2-1117, voir plus bas), IPv6, identifiants sans
 étiquette (une suite de chiffres isolée), SIREN/SIRET (entreprise, hors personne), numéro d'étiquette en minuscules
 sans « n° ». **À arbitrer par le mainteneur** : le choix d'un type dédié (plutôt que des types par catégorie) et le
 libellé du jeton ; retour arrière : retirer `IdentifiantDetector` de `Ecluse.defaultDetectors`.
+
+**Ancienne plaque (P2-1117, décision 302).** « 1234 AB 56 » (un à quatre chiffres, une à trois lettres en capitales,
+département) n'est masquée que derrière « immatriculation », « immatriculé(e) » ou « plaque », collés à la valeur
+(« : », « est », « sous le numéro », « n° » admis entre les deux). Restent **en clair** : la même plaque sans libellé,
+séparée de lui par d'autres mots, écrite en minuscules, ou avec deux séparateurs différents (« 1234 AB-56 »).
 
 **Numéro séparé de son libellé (P2-1078, décision 290).** « Le numéro de passeport associé à cette demande est le
 X12345678 », « numéro de sécurité sociale (123-45-6789) » : la valeur est masquée quand huit mots au plus la séparent
