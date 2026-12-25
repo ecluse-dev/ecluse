@@ -313,6 +313,210 @@ final class NomMinusculesDetector implements EntityDetector {
   /// Particules d'un nom (« de la fontaine »), sous-ensemble des mots outils.
   static const Set<String> _particules = {'de', 'du', 'des', 'la', 'le'};
 
+  /// P2-1145 : particules qui peuvent séparer une civilité du nom (« mme le
+  /// quorvaux », « m. de quorvaux », « mme van der quorvaux »).
+  static const Set<String> _particulesDeNom = {
+    ..._articles, 'de', //
+    'van', 'von', 'der', 'den', 'ter', 'ten', 'zu', 'af', 'da', 'das', 'do', //
+    'dos', 'di', 'del', 'della', 'el', 'al', 'ben', 'bin', 'bint', 'ibn', //
+  };
+
+  /// « le », « la », « les » sont aussi des pronoms (« mme le refuse »).
+  static const Set<String> _articles = {'le', 'la', 'les'};
+
+  /// Ce qui suit « civilité + particule » sans être un nom (formes sans
+  /// accent) : fonctions, liens, lieux, moments et compléments courants. Liste
+  /// fermée, en plus de [_motsDeContacter], [_motsDeContacterHomonymes],
+  /// [_motsDeDossier] et [_complementsSeuls]. Un patronyme qui y figure (« le
+  /// maire », « de la salle ») reste en clair à cette place, comme avant.
+  static const Set<String> _motsApresParticule = {
+    // Fonctions et liens.
+    'maire', 'adjoint', 'adjointe', 'president', 'presidente', 'docteur', //
+    'docteure', 'professeur', 'juge', 'prefet', 'depute', 'ministre', //
+    'cure', 'pere', 'mere', 'fils', 'fille', 'frere', 'soeur', 'sœur', //
+    'mari', 'epoux', 'epouse', 'conjoint', 'conjointe', 'veuve', 'veuf', //
+    'cousin', 'cousine', 'oncle', 'tante', 'neveu', 'niece', 'enfant', //
+    'tutrice', 'curatrice', 'mandataire', 'chef', 'cheffe', 'chercheur', //
+    'cadre', 'medecin', 'kine', 'psychologue', 'psychiatre', 'pharmacien', //
+    'aide-soignant', 'aide-soignante', 'soignant', 'soignante', 'aidant', //
+    'aidante', 'resident', 'residente', 'usager', 'usagere', 'patiente', //
+    'voisin', 'voisine', 'collegue', 'stagiaire', 'interne', 'externe', //
+    'directeur', 'directrice', 'gerant', 'gerante', 'proviseur', //
+    'principal', 'principale', 'consul', 'commissaire', 'greffier', //
+    'greffiere', 'huissier', 'facteur', 'ambulancier', 'ambulanciere', //
+    'secretaire', 'comptable', 'animateur', 'animatrice', 'benevole', //
+    'nouveau', 'nouvelle', 'meme', 'premier', 'premiere', 'second', //
+    'seconde', 'plupart',
+    // Lieux.
+    'chambre', 'lit', 'couloir', 'etage', 'batiment', 'aile', 'service', //
+    'unite', 'secteur', 'pavillon', 'foyer', 'accueil', 'table', 'porte', //
+    'fenetre', 'fauteuil', 'douche', 'toilettes', 'refectoire', 'quartier', //
+    // Moments et compléments.
+    'garde', 'nuit', 'jour', 'journee', 'matinee', 'soiree', 'veille', //
+    'lendemain', 'semaine', 'fois', 'suite', 'retour', 'passage', //
+    'permanence', 'astreinte', 'repos', 'conge', 'conges', 'vacances', //
+    'repas', 'dejeuner', 'diner', 'gouter', 'petit', 'petite', 'bonne', //
+    'bon', 'mauvaise', 'mauvais', 'grande', 'grand', 'belle', 'beau', //
+    'nature', 'preference', 'rigueur', 'coutume', 'nouveaute', 'fait', //
+    'fin', 'debut', 'milieu', 'cours', 'part', 'cote', 'tour', 'sorte', //
+    'maniere', 'facon', 'peur', 'crainte', 'mal', 'douleur', 'douleurs', //
+    'date', 'heure', 'duree', 'liste', 'note', 'fiche', 'lettre', //
+    'courrier', 'facture', 'somme', 'montant', 'prix', 'cout', 'frais', //
+    'resultat', 'resultats', 'examen', 'examens', 'analyse', 'analyses', //
+    'traitement', 'ordonnance', 'medicament', 'medicaments', 'dose', //
+    'soin', 'aide', 'marche', 'distance', 'large', 'long', 'haut', //
+    'sortie', 'entree', 'visite', 'venue', 'absence', 'presence', 'arrivee', //
+    'depart', 'demande', 'reponse', 'decision', 'situation', 'famille', //
+    'suivi', 'projet', 'vie', 'sante', 'etat', 'chute', 'crise', 'risque', //
+    'besoin', 'droit', 'droits', 'choix', 'refus', 'accord', 'avis', //
+    'reveil', 'coucher', 'lever', 'change', 'bain', 'linge', 'affaires', //
+    'memoire', 'temps', 'moins', 'quoi', 'rien', 'peu', 'trop', //
+  };
+
+  /// Formes conjuguées absentes de [estVerbeConjugue], fréquentes derrière un
+  /// pronom (« mme le conteste », « m. les confond »). Sans accent.
+  static const Set<String> _verbesApresPronom = {
+    'conteste', 'redemande', 'sollicite', 'confond', 'croise', 'nie', //
+    'reconnait', 'redit', 'redonne', 'reprend', 'repousse', 'rejoint', //
+    'ecrase', 'recrache', 'retourne', 'reclame', 'redoute', 'deteste', //
+    'adore', 'apprecie', 'supporte', 'tolere', 'refuse', 'confie', //
+    'consulte', 'appelle', 'interpelle', 'agresse', 'insulte', 'frappe', //
+    'mord', 'griffe', 'pince', 'suit', 'fuit', 'evite', 'ignore', 'exige', //
+  };
+
+  /// Participes passés courants sans « -é » (« monsieur de venu »), sans
+  /// accent.
+  static const Set<String> _participes = {
+    'venu', 'venue', 'revenu', 'revenue', 'devenu', 'prevenu', 'tenu', //
+    'retenu', 'obtenu', 'vu', 'vue', 'revu', 'recu', 'recue', 'parti', //
+    'partie', 'sorti', 'fini', 'choisi', 'servi', 'dormi', 'pris', 'prise', //
+    'repris', 'compris', 'appris', 'mis', 'mise', 'remis', 'permis', //
+    'admis', 'transmis', 'rendu', 'rendue', 'attendu', 'entendu', //
+    'descendu', 'perdu', 'perdue', 'repondu', 'bu', 'lu', 'pu', 'su', 'du', //
+    'eu', 'connu', 'connue', 'reconnu', 'voulu', 'fallu', 'vecu', 'couru', //
+    'apercu', 'ouvert', 'offert', 'mort', 'morte', 'ne', 'nee', //
+  };
+
+  /// Verbes qui annoncent une information (« informer mme de la
+  /// prolongation ») : la suite y est le plus souvent un complément.
+  static final RegExp _verbeDInformation =
+      RegExp(r'^(?:inform|pr[ée]v[ei]|avis|avert|rappel|demand|propos|annonc)');
+
+  /// Terminaisons de noms abstraits, lues seulement derrière
+  /// [_verbeDInformation] : « -ment » ou « -ance » finissent aussi des noms.
+  static final RegExp _abstrait =
+      RegExp(r'(?:tion|sion|ment|ité|ance|ence)s?$');
+
+  /// Infinitifs courants absents des formes déduites de [estVerbeConjugue]
+  /// (formes sans accent), pour « demander à mme de venir ».
+  static const Set<String> _infinitifs = {
+    'venir', 'revenir', 'prevenir', 'tenir', 'retenir', 'obtenir', 'sortir', //
+    'partir', 'finir', 'choisir', 'dormir', 'ouvrir', 'offrir', 'reagir', //
+    'prendre', 'reprendre', 'apprendre', 'comprendre', 'mettre', 'remettre', //
+    'permettre', 'transmettre', 'repondre', 'entendre', 'attendre', 'rendre', //
+    'descendre', 'vendre', 'ecrire', 'inscrire', 'dire', 'faire', 'refaire', //
+    'boire', 'lire', 'conduire', 'suivre', 'vivre', 'mordre', 'perdre', //
+    'voir', 'revoir', 'recevoir', 'vouloir', 'pouvoir', 'savoir', 'devoir', //
+    'asseoir', 'rappeler', 'appeler', 'lever', 'relever', 'acheter', //
+    'amener', 'emmener', 'ramener', 'preciser', 'reflechir', 'aller', //
+    'rester', 'manger', 'ranger', 'changer', 'bouger', 'payer', 'essayer', //
+    'nettoyer', 'envoyer', 'renvoyer', 'appuyer', 'ceder', 'reposer', //
+    'patienter', 'repartir', 'completer', 'fournir', 'regler', 'fumer', //
+    'jeter', 'deambuler', 'sonner', 'consulter', 'participer', 'quitter', //
+    'cesser', 'crier', 'habiller', 'deshabiller', 'coucher', 'doucher', //
+    'laver', 'alimenter', 'hydrater', 'mobiliser', 'transferer', //
+    'surveiller', 'verifier', 'controler', 'signer', 'retirer', //
+    'deposer', 'recuperer', 'apporter', 'ramasser', 'accompagner', //
+    'rentrer', 'entrer', 'monter', 'marcher', //
+    'retourner', 'garder', 'demander', 'informer', 'contacter', //
+    'joindre', 'arreter', 'commencer', 'continuer', //
+    'utiliser', 'porter', 'mouiller', 'uriner', 'avaler', 'macher', //
+    'respirer', 'tousser', 'vomir', 'hurler', 'frapper', 'pleurer', //
+  };
+
+  static bool _infinitif(String mot) =>
+      _infinitifs.contains(_plie(mot)) ||
+      (mot.endsWith('r') && estVerbeConjugue(mot.substring(0, mot.length - 1)));
+
+  /// Indice du nom qui suit la civilité [i] et une à trois particules, ou
+  /// `null`. Le mot doit ressembler à un nom : ni mot outil, ni fonction, ni
+  /// lieu, ni verbe.
+  int? _nomDerriereParticule(String text, List<RegExpMatch> mots, int i,
+      bool Function(int, int, {bool pointAdmis}) contigu) {
+    final civilite = mots[i].group(0)!;
+    // « me le dire » : pronom. « prof de sport » : le mot courant.
+    if (civilite == 'me' || civilite == 'prof') return null;
+    // « à 5 m de distance » : des mètres.
+    if (civilite == 'm' &&
+        RegExp(r'\d[ \t\u00A0\u202F]*$').hasMatch(
+            text.substring(i == 0 ? 0 : mots[i - 1].end, mots[i].start))) {
+      return null;
+    }
+    var k = i + 1;
+    if (!contigu(i, k, pointAdmis: _abregees.contains(civilite))) return null;
+    while (k < i + 4 &&
+        _particulesDeNom.contains(mots[k].group(0)) &&
+        contigu(k, k + 1)) {
+      k++;
+    }
+    if (k == i + 1) return null;
+    // « professeur de sport », « docteur de garde » : une discipline, un rôle.
+    if ((civilite == 'professeur' || civilite == 'docteur') &&
+        mots[i + 1].group(0) == 'de') {
+      return null;
+    }
+    // « de la », « de l' » introduisent un complément (« mme de la tension »)
+    // bien plus souvent qu'un nom : laissés comme avant.
+    final chaine = [for (var n = i + 1; n < k; n++) mots[n].group(0)!];
+    if (chaine.first == 'de' &&
+        (chaine.length > 1 || mots[k].group(0)!.startsWith(RegExp(r"l['’]")))) {
+      return null;
+    }
+    final particule = mots[k - 1].group(0)!;
+    final mot = mots[k].group(0)!;
+    final nu = _plie(mot.replaceFirst(RegExp(r"^[dl]['’]"), ''));
+    if (nu.length < 2 ||
+        _outil(mot) ||
+        estMotNeutre(mot) ||
+        _civilites.contains(mot) ||
+        _particulesDeNom.contains(mot) ||
+        _motDeLaPhrase(mot) ||
+        _motsApresParticule.contains(nu) ||
+        _participes.contains(nu) ||
+        _motsDeContacter.contains(nu) ||
+        _motsDeContacterHomonymes.contains(nu) ||
+        _motsDeDossier.contains(nu) ||
+        _complementsSeuls.contains(nu)) {
+      return null;
+    }
+    final francaise = _articles.contains(particule) || particule == 'de';
+    // Derrière « ben » ou « van », qui sont aussi des noms (« mme ben
+    // arrive ») : un verbe ou un participe laisse la lecture d'avant.
+    if (!francaise) {
+      return estVerbeConjugue(mot) ||
+              formesVerbales.contains(mot) ||
+              _suffixeParticipe.hasMatch(mot)
+          ? null
+          : k;
+    }
+    if (_articles.contains(particule) &&
+        (estVerbeConjugue(mot) ||
+            formesVerbales.contains(mot) ||
+            _verbesApresPronom.contains(nu))) {
+      return null;
+    }
+    if (particule == 'de' && _infinitif(mot)) return null;
+    if (i > 0 &&
+        _abstrait.hasMatch(mot) &&
+        (_verbeDInformation.hasMatch(mots[i - 1].group(0)!) ||
+            (i > 1 &&
+                mots[i - 1].group(0) == 'à' &&
+                _verbeDInformation.hasMatch(mots[i - 2].group(0)!)))) {
+      return null;
+    }
+    return k;
+  }
+
   /// Mots qui introduisent une personne juste avant son nom (P2-139).
   static const Set<String> _indicesPersonne = {
     'par', 'avec', 'chez', 'pour', 'contacter', 'appeler', 'rappeler', //
@@ -891,6 +1095,45 @@ final class NomMinusculesDetector implements EntityDetector {
       ));
     }
 
+    /// Dernier mot du nom qui s'ouvre au mot [tete], derrière une civilité.
+    int finDuNom(int tete) {
+      var fin = tete;
+      if (_prenom(mots[fin].group(0)!)) {
+        for (var k = 0; k < 2; k++) {
+          if (!contigu(fin, fin + 1)) break;
+          final suivant = mots[fin + 1].group(0)!;
+          if (_motDeLaPhrase(suivant)) break;
+          if (!_outil(suivant)) {
+            fin++;
+            continue;
+          }
+          // Particule (« jean de la fontaine », P2-139) : gardée si un mot
+          // non outil la suit, deux particules au plus.
+          var j = fin + 1;
+          var particules = 0;
+          while (j < mots.length &&
+              particules < 2 &&
+              _particules.contains(mots[j].group(0)!) &&
+              contigu(j - 1, j)) {
+            j++;
+            particules++;
+          }
+          if (particules == 0 ||
+              j >= mots.length ||
+              !contigu(j - 1, j) ||
+              _outil(mots[j].group(0)!) ||
+              // « de la part du service » n'est pas une particule.
+              mots[j].group(0)! == 'part') {
+            break;
+          }
+          fin = j;
+          break; // un seul groupe de particules
+        }
+      }
+      return fin;
+    }
+
+    final etablisAvant = <String>{};
     var i = 0;
     while (i < mots.length) {
       final mot = mots[i].group(0)!;
@@ -901,43 +1144,36 @@ final class NomMinusculesDetector implements EntityDetector {
       final colleAChiffre = ordinaire &&
           mots[i].start > 0 &&
           RegExp(r'\d').hasMatch(text[mots[i].start - 1]);
-      if (!colleAChiffre &&
-          _civilites.contains(mot) &&
-          contigu(i, i + 1, pointAdmis: _abregees.contains(mot)) &&
-          !_outil(mots[i + 1].group(0)!) &&
-          titreAdmis(i)) {
-        var fin = i + 1;
-        if (_prenom(mots[fin].group(0)!)) {
-          for (var k = 0; k < 2; k++) {
-            if (!contigu(fin, fin + 1)) break;
-            final suivant = mots[fin + 1].group(0)!;
-            if (_motDeLaPhrase(suivant)) break;
-            if (!_outil(suivant)) {
-              fin++;
-              continue;
-            }
-            // Particule (« jean de la fontaine », P2-139) : gardée si un mot
-            // non outil la suit, deux particules au plus.
-            var j = fin + 1;
-            var particules = 0;
-            while (j < mots.length &&
-                particules < 2 &&
-                _particules.contains(mots[j].group(0)!) &&
-                contigu(j - 1, j)) {
-              j++;
-              particules++;
-            }
-            if (particules == 0 ||
-                j >= mots.length ||
-                !contigu(j - 1, j) ||
-                _outil(mots[j].group(0)!) ||
-                // « de la part du service » n'est pas une particule.
-                mots[j].group(0)! == 'part') {
-              break;
-            }
-            fin = j;
-            break; // un seul groupe de particules
+      // La lecture d'avant, puis celle derrière une particule (P2-1145) : le
+      // masque va jusqu'à la plus longue des deux, jamais moins loin qu'avant.
+      int? direct, parParticule;
+      if (!colleAChiffre && _civilites.contains(mot)) {
+        if (contigu(i, i + 1, pointAdmis: _abregees.contains(mot)) &&
+            !_outil(mots[i + 1].group(0)!) &&
+            titreAdmis(i)) {
+          direct = finDuNom(i + 1);
+        }
+        final k = _nomDerriereParticule(text, mots, i, contigu);
+        if (k != null) {
+          var bout = finDuNom(k);
+          // « mme de marie brelin rappelle » : le verbe n'est pas du nom, et
+          // serait ensuite repris comme patronyme.
+          while (bout > k && estVerbeConjugue(mots[bout].group(0)!)) {
+            bout--;
           }
+          parParticule = bout;
+        }
+      }
+      if (direct != null || parParticule != null) {
+        var fin = direct ?? parParticule!;
+        if (parParticule != null && parParticule > fin) {
+          // « ben » ou « van », établis par la lecture d'avant, restent repris.
+          if (direct != null) {
+            final avant = original.substring(
+                mots[_genre.contains(mot) ? i : i + 1].start, mots[direct].end);
+            if (patronymeEtabli(avant, 0.7) case final p?) etablisAvant.add(p);
+          }
+          fin = parParticule;
         }
         // P2-343 (décision du 30 novembre, point 24) : la civilité de genre est
         // masquée avec le nom, comme avec `NameDetector` ; un titre (« dr »,
@@ -1133,6 +1369,7 @@ final class NomMinusculesDetector implements EntityDetector {
     // dossier, repris seuls.
     final connus = <String>{
       ...knownSurnames,
+      ...etablisAvant,
       for (final e in trouves)
         if (patronymeEtabli(e.value, e.confidence) case final p?) p,
     };
