@@ -46,6 +46,7 @@ final class NomMinusculesDetector implements EntityDetector {
   const NomMinusculesDetector({
     this.knownSurnames = const {},
     this.formesVerbales = const {},
+    this.avecArticle = const {},
   });
 
   /// Formes verbales (minuscules, accents conservés) fournies par
@@ -60,6 +61,10 @@ final class NomMinusculesDetector implements EntityDetector {
   /// Patronymes (minuscules) établis ailleurs que dans le texte, par les
   /// documents précédents d'un dossier (P2-14, P2-144).
   final Set<String> knownSurnames;
+
+  /// Noms à article établis par le dossier (« le petit », pour « Mme Le
+  /// Petit ») : derrière cet article, le mot est toujours repris (P2-1156).
+  final Set<String> avecArticle;
 
   /// Patronyme qu'une entité rendue par ce détecteur établit, ou `null`.
   /// Civilité (confiance 0.7) : le dernier mot, s'il n'est ni un prénom ni la
@@ -851,11 +856,12 @@ final class NomMinusculesDetector implements EntityDetector {
   /// Le mot d'indice [k] est-il un mot courant de la phrase et non un nom
   /// repris (P2-1156) ? Jamais dans un texte sans majuscule ou tout en
   /// capitales, où la casse ne dit rien : le nom y est toujours repris.
-  static bool _motDeSaTournure(
+  bool _motDeSaTournure(
           String original, String text, List<RegExpMatch> mots, int k) =>
       k > 0 &&
       _motsCourants.contains(_plie(mots[k].group(0)!)) &&
       _avantMotCourant.contains(mots[k - 1].group(0)) &&
+      !avecArticle.contains('${mots[k - 1].group(0)} ${mots[k].group(0)}') &&
       _blancs.hasMatch(text.substring(mots[k - 1].end, mots[k].start)) &&
       _capitaleDeNom.hasMatch(original) &&
       casseDuTexte(original) != CasseTexte.capitales &&

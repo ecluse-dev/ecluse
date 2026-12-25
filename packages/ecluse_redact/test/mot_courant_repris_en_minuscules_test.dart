@@ -105,6 +105,16 @@ void main() {
     }
   });
 
+  test('un nom à article (« Le Petit ») est repris derrière son article',
+      () async {
+    expect(
+        await pieceSuivante('Mme Le Petit est arrivée.', 'Vu le petit hier.'),
+        isNot(contains('petit')));
+    expect(
+        await pieceSuivante('Mme Le Petit est arrivée.', 'Un petit malaise.'),
+        'Un petit malaise.');
+  });
+
   test('tout en capitales : rien ne change', () async {
     expect(await pieceSuivante('Mme Petit est arrivée.', 'LE PETIT DORT.'),
         isNot(contains('PETIT')));

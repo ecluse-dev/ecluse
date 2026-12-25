@@ -1324,7 +1324,8 @@ abstract final class Ecluse {
           // P2-960 : seulement dans la seconde lecture, additive.
           ...[
           if (Zone.current[_cleLiaisons] == true) p.substring(1)
-        ] else if (!p.startsWith(_marqueMetier))
+        ] else if (!p.startsWith(_marqueMetier) &&
+            !p.startsWith(_marqueArticle))
           p,
     };
     // P2-845 : un nom sous un en-tête « Nom » établit son patronyme pour les
@@ -1354,6 +1355,10 @@ abstract final class Ecluse {
                       ...patronymes,
                       ...marqueurs,
                       ...deTableau.where((m) => !_objetsDeCellule.contains(m)),
+                    },
+                    {
+                      for (final p in etat.patronymes)
+                        if (p.startsWith(_marqueArticle)) p.substring(1),
                     }),
                 marqueurs));
     // P2-475 : sans date, la liste reste celle de `base`, inchangée.
@@ -1843,6 +1848,18 @@ abstract final class Ecluse {
                 '${text.substring(entity.start > 24 ? entity.start - 24 : 0, entity.start)}$valeur',
                 patronyme))) {
           etat.patronymes.add(patronyme.toLowerCase());
+          // P2-1156 : « Le Petit » n'établit que « Petit » ; l'article est
+          // gardé à part pour que « vu le petit » reste une reprise.
+          final article = RegExp(
+                  '(?<!\\p{L})(le|la)[ \t\u00A0\u202F]+'
+                  '${RegExp.escape(patronyme)}(?!\\p{L})',
+                  unicode: true,
+                  caseSensitive: false)
+              .firstMatch(valeur)?[1];
+          if (article != null) {
+            etat.patronymes.add('$_marqueArticle'
+                '${article.toLowerCase()} ${patronyme.toLowerCase()}');
+          }
         }
       } else if (NameDetector.patronymeDeVoie(
               text, entity.start, entity.end, entity.value)
@@ -2432,6 +2449,9 @@ const _marqueMetier = '\u0001';
 /// Tête d'un patronyme d'état lu derrière une liaison (P2-960) : il n'amorce
 /// les détecteurs que dans une seconde lecture, unie à la première.
 const _marqueLiaison = '\u0002';
+
+/// P2-1156 : marque « le petit », nom à article appris d'une mention.
+const _marqueArticle = '\u0003';
 const _cleLiaisons = #ecluseLiaisons;
 
 /// Un mot de cellule qui est un mot courant et non un nom (P2-845) : la liste
@@ -2462,7 +2482,8 @@ const _objetsDeCellule = {
 List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
         [Set<String> fournis = const {},
         Set<String> formesVerbales = const {},
-        Set<String>? enMinuscules]) =>
+        Set<String>? enMinuscules,
+        Set<String> avecArticle = const {}]) =>
     [
       for (final detecteur in Ecluse.defaultDetectors)
         if (detecteur is LegacyDetectorAdapter && detecteur.name == 'nom')
@@ -2480,6 +2501,7 @@ List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
                 NameDetector.etatsDePatronymes(enMinuscules ?? patronymes).tete,
               ),
               formesVerbales: formesVerbales,
+              avecArticle: avecArticle,
             )),
             DetectorTier.reference,
             name: 'nom_minuscules',
