@@ -41,7 +41,7 @@ void main() {
     expect(clairs, 0);
   });
 
-  test('ligne « Nom » après, titre, remarque, pièce suivante', () async {
+  test('ligne « Nom » après, titre, remarque, mention plus loin', () async {
     for (final nom in noms) {
       for (final texte in [
         'Tuteur : $nom\nNom : Allard',
@@ -52,9 +52,7 @@ void main() {
       ]) {
         expect(await masque(texte), isNot(contains(nom)), reason: texte);
       }
-      final dossier = Dossier();
-      await masque('Nom : Allard\nTuteur : $nom', dossier: dossier);
-      expect(await masque('Vu $nom lundi.', dossier: dossier),
+      expect(await masque('Nom : Allard\nTuteur : $nom\n\nVu $nom lundi.'),
           isNot(contains(nom)));
     }
   });
@@ -73,8 +71,8 @@ void main() {
     for (final reponse in reponses) {
       for (final libelle in ['Tuteur', 'Référent', 'Contact', 'Famille']) {
         final dossier = Dossier();
-        final un = await masque('Nom : Allard\n$libelle : $reponse',
-            dossier: dossier);
+        final un =
+            await masque('Nom : Allard\n$libelle : $reponse', dossier: dossier);
         expect(un, contains('$libelle : $reponse'), reason: un);
         final suite = 'Point fait : $reponse. Suite à voir : $reponse.';
         expect(await masque(suite, dossier: dossier), suite, reason: un);
@@ -88,8 +86,7 @@ void main() {
       'Nom : Allard\nRéunion tenue ce matin.\nTuteur : Quorvaux',
       'Code postal : voir plus loin\nTuteur : Quorvaux',
     ]) {
-      expect(await masque(texte), contains('Tuteur : Quorvaux'),
-          reason: texte);
+      expect(await masque(texte), contains('Tuteur : Quorvaux'), reason: texte);
     }
   });
 }
