@@ -66,6 +66,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   (« Forró B. Danse ») : aucune liste ne dit que ce n'en est pas une. Derrière un prénom de la liste écrite et sans signe
   étranger, le patronyme n'est pas repris dans la pièce suivante du dossier. Quand une partie du nom était déjà masquée,
   il peut sortir en plusieurs jetons accolés (« [NOM_1][NOM_2] »).
+  Quand seul le second mot fait signe et que le premier est un mot courant (« Bilan J. von Hartzen », « PRENDRE B. TER
+  BESANÇON »), ce premier mot reste lisible ; l'initiale et ce qui la suit restent masqués, même quand ils ne nomment
+  personne (« B. TER BESANÇON »). La liste des mots courants est fermée : hors d'elle, le premier mot est masqué comme
+  avant. À l’inverse, un nom de famille qui est aussi un de ces mots (« Menu », « Marche », « Car ») écrit devant l’initiale n’est
+  plus masqué (P2-1108). Derrière « ter », une commune n'est pas reprise par le dossier, même si elle est aussi un
+  patronyme.
 - **Nom derrière un rôle** (P2-1041) : masqué après « Rôle : » en tête de ligne, entre virgules après « Nous » ou « notre
   client », et après un horodatage entre crochets, s'il compte au moins deux mots à majuscule. Un mot seul reste en clair ;
   un organisme de deux mots à majuscule derrière un rôle (« Vendeur : Garage de la Gare ») est masqué à tort.
@@ -6460,3 +6466,12 @@ la colonne d'un tableau qui n'a pas aussi une colonne de noms (« Tuteur;Ville �
 une civilité, ils ne sont repris dans la suite du texte et du dossier qu'avec leur capitale (« Sans refuse le repas »). **Restent en
 clair** : le nom écrit en minuscules (« sans refuse ») ; tout en capitales, à côté d'un autre mot grammatical ou d'un infinitif (« VOIR DEUX
 DEMAIN ») ; les noms « Pas », « Plus », « Jamais » en capitales à côté d'une particule (« DOSSIER DE PAS »). À l'inverse, « Sans sel » en tête de phrase est masqué quand une « Mme Sans » est dans le dossier.
+
+**Consignes de soin tout en capitales (P2-1099).** Derrière une civilité, le nom peut avaler un à trois mots qui suivent : « MME X N'A
+AUCUNE RESTRICTION HYDRIQUE » part « [NOM_1] RESTRICTION HYDRIQUE », de sens contraire (24 consignes inventées sur 150 perdent au moins
+un mot ; aucune en prose). Rien ne fuit et la restauration rend le texte exact, mais **le modèle lit une consigne tronquée**. Préférer
+la casse ordinaire pour une consigne, en attendant P2-1112.
+
+**Nom repris d'une pièce à l'autre (P2-1106).** Un mot à capitale écrit derrière « Nom : », « Sa fille », « née » ou en signature est
+repris dans les pièces suivantes, même s'il n'est pas un nom (« Nom : Besançon »), sauf ceux d'une liste fermée. En minuscules, il ne
+l'est pas.
