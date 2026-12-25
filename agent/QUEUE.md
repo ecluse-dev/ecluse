@@ -1179,7 +1179,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1110 | mesure | Coût : d’où viennent les secondes restantes sur un long document, mesure (décision 300) | P2-1083 | à faire |
 | P2-1111 | code | Coût : la seconde lecture de P2-1105 ne relit que les lignes concernées (décision 300) | P2-1110 | à faire |
 | P2-1112 | code | En capitales, le nom avale les mots qui suivent : « MME X N’A AUCUNE RESTRICTION » devient « [NOM] RESTRICTION », sens inversé (décision 301) | P2-1099 | à faire |
-| P2-1113 | code | Les vingt libellés suivants de la mesure de P2-1104 : « Responsable », « Demandeur », « Destinataire », « Famille », « Époux », « Infirmière »… (décision 301) | P2-1104 | à faire |
+| P2-1113 | code | Les vingt libellés suivants de la mesure de P2-1104 : « Responsable », « Demandeur », « Destinataire », « Famille », « Époux », « Infirmière »… (décision 301) | P2-1104 | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
