@@ -2945,7 +2945,7 @@ final class NameDetector implements EntityDetector {
       final fin = e.start + mots[i - 1].end;
       // P2-1112 : la consigne qui suit un patronyme. « DEMANDE LE GOFF » reste
       // protégé par [_queueSansNom].
-      if (!prenomsSeuls &&
+      if ((!prenomsSeuls || _negationSure(text, debut)) &&
           _peutFinirUnPatronyme(mots[i - 1].group(0)!) &&
           _ouvreConsigne(text, debut) &&
           _queueSansNom(text, debut, e.end, _complementsDeConsigne)) {
@@ -2966,6 +2966,33 @@ final class NameDetector implements EntityDetector {
       return null;
     }
     return null;
+  }
+
+  /// « M. MARTIN NE DOIT PAS SORTIR », « MME ROSE N'A RIEN MANGÉ » : beaucoup de
+  /// patronymes courants sont aussi des prénoms. Derrière eux, seuls ne
+  /// comptent que « N' » et « NE » suivi d'un verbe : « MME CLAIRE SANS » reste
+  /// masqué en entier.
+  static bool _negationSure(String text, int debut) {
+    final borne = debut + 60 > text.length ? text.length : debut + 60;
+    final mots = [
+      for (final m in _motSepare
+          .allMatches(text.substring(debut, borne).split('\n').first)
+          .take(3))
+        _sansPonctuation(m.group(0)!.toLowerCase().replaceAll('’', "'"))
+    ];
+    if (mots.isEmpty) return false;
+    if (mots[0].startsWith("n'") && _consigneSansSuite.contains(mots[0])) {
+      return true;
+    }
+    return mots[0] == 'ne' &&
+        mots.length > 1 &&
+        (_suitesDeConsigne.contains(mots[1]) ||
+            verbesConjuguesCourants.contains(mots[1]) ||
+            _verbesDeSoin.contains(mots[1]) ||
+            _motsDeConsigne.contains(mots[1]) ||
+            mots.length > 2 &&
+                const {'pas', 'plus', 'jamais', 'rien', 'que'}
+                    .contains(mots[2]));
   }
 
   /// P2-1112 : [mot] peut-il être le dernier mot d'un nom ? Derrière une

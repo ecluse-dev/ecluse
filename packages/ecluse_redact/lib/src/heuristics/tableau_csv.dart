@@ -625,6 +625,8 @@ const _libellesDeFormulaire = {
   'courriel', 'mail', 'fax', 'statut', 'date', 'service', 'unite', 'chambre',
   'fonction', 'societe', 'organisme', 'civilite', 'sexe', 'age', 'motif',
   'objet', 'reference', 'dossier', 'numero', 'commentaire', 'observation',
+  // P2-1118 : sans lui, un formulaire était lu comme un tableau.
+  'etablissement',
 };
 
 /// Libellés de rôle d'un formulaire dont la valeur désigne une personne
@@ -1109,6 +1111,37 @@ bool _estLibelleDePersonne(String n) =>
     _colonnesDeNomsSoudes.contains(n) ||
     _colonnesDePrenomsSoudes.contains(n);
 
+/// Vrai si [ligne] et [suivante] sont deux rangs d'un même tableau : autant de
+/// [sep], et la première ne s'arrête pas sur une liaison (« EHPAD Les »).
+/// « Quorvaux;EHPAD Les Tilleuls⏎Brelard;… » : l'établissement avalait
+/// « Brelard », et tous les noms de la colonne partaient en clair (décision
+/// 304). Coût : « Centre hospitalier Louis⏎Pasteur;Dole », coupé dans sa
+/// cellule, laisse « Pasteur » en clair.
+bool sontDeuxRangs(String ligne, String suivante, String sep) {
+  int compte(String l) => sep.allMatches(l).length;
+  final n = compte(ligne);
+  return n > 0 && n == compte(suivante) && !_finSurLiaison.hasMatch(ligne);
+}
+
+final _finSurLiaison = RegExp(
+    r"(?:(?<![\wÀ-ÿ])(?:de|du|des|la|le|les|et|sur|en|saint|sainte|st|ste)|[dl]['’])\s*$",
+    caseSensitive: false);
+
+/// Vrai si la ligne qui commence à [debut] est une ligne de saisie : un libellé
+/// connu, puis [sep] (P2-1118). La lecture d'établissement s'arrête devant
+/// elle : « Les Tilleuls⏎Nom;… » avalait le libellé « Nom », et le nom partait
+/// en clair. Une suite de nom (« EHPAD Les⏎Tilleuls ») n'en est pas une.
+bool ouvreUneLigneDeSaisie(String text, int debut, String sep) {
+  var i = debut;
+  while (i < text.length && !sep.contains(text[i])) {
+    if (text[i] == '\n' || i - debut > 60) return false;
+    i++;
+  }
+  if (i == text.length) return false;
+  final n = _normalise(text.substring(debut, i));
+  return _estLibelle(n) || _designeQuelquUn(n);
+}
+
 bool _designeQuelquUn(String n) =>
     _estLibelleDePersonne(n) ||
     _libellesDeRole.contains(n) ||
@@ -1183,6 +1216,8 @@ final _entreMots = RegExp(r'[ \t\u00A0\u202F]+');
   if (i > 0 && porte(lignes[i - 1])) return null;
   final rangs = <(String, CelluleNom)>[];
   var prouve = false;
+  var nom = false;
+  var prenom = false;
   var j = i;
   for (; j < lignes.length; j++) {
     final l = lignes[j];
@@ -1194,6 +1229,11 @@ final _entreMots = RegExp(r'[ \t\u00A0\u202F]+');
     final libelle = _normalise(text.substring(g.start, g.end));
     prouve =
         prouve || _prouveUnFormulaire(libelle, text.substring(d.start, d.end));
+    // « Nom;X » et « Prénom;Y » sur deux lignes : aucun tableau ne s'écrit
+    // ainsi (décision 304).
+    nom = nom || libelle == 'nom' || libelle == 'nomdefamille';
+    prenom = prenom || _colonnesDePrenoms.contains(libelle);
+    prouve = prouve || nom && prenom;
     // « Patient ; calme ce matin » ouvre une phrase, pas une ligne de saisie.
     if (_designeQuelquUn(libelle) &&
         _phraseAVirgules(text.substring(l.start, l.end), sep)) {

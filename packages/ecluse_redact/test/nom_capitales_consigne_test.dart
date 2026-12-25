@@ -154,6 +154,19 @@ void main() {
     expect(suite, isNot(contains('VAURELEC')));
   });
 
+  // Décision 304 : patronymes courants qui sont aussi des prénoms.
+  test('patronyme aussi prénom : « NE » suivi d’un verbe reste lisible',
+      () async {
+    for (final nom in ['MARTIN', 'BERNARD', 'THOMAS', 'ROSE', 'LAURENT']) {
+      expect(await masque('M. $nom NE DOIT PAS SORTIR.'),
+          '[NOM_1] NE DOIT PAS SORTIR.');
+      expect(
+          await masque("MME $nom N'A RIEN MANGÉ."), "[NOM_1] N'A RIEN MANGÉ.");
+    }
+    // Sans négation certaine, tout reste masqué.
+    expect(await masque('MME CLAIRE SANS.'), '[NOM_1].');
+  });
+
   test('les mots rendus sans suite ne sont pas des patronymes', () {
     final connus = {
       for (final ligne in utf8

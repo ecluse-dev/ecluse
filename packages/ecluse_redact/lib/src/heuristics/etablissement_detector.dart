@@ -4,6 +4,7 @@ import 'communes_par_departement.dart';
 import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
+import 'tableau_csv.dart';
 
 /// Détecteur heuristique de noms d'établissements — **v0 de
 /// démonstration**.
@@ -1865,6 +1866,41 @@ final class EtablissementDetector implements EntityDetector {
       _ajouteEnReunissant(text, results, _lecturesSansLettresLiees(text));
       results.sort((a, b) => a.start - b.start);
     }
-    return results;
+    return [for (final e in results) arreteAvantLaSaisie(text, e)];
+  }
+
+  /// Coupe [e] à la fin de sa ligne quand la suivante est une ligne de saisie
+  /// qui porte le même séparateur qu'elle (P2-1118). [e] est en positions de
+  /// [text] : la vue de détection recolle des lignes, la façade l'applique donc
+  /// aussi après être revenue au texte d'origine.
+  static DetectedEntity arreteAvantLaSaisie(String text, DetectedEntity e) {
+    for (var i = e.value.indexOf('\n');
+        i >= 0;
+        i = e.value.indexOf('\n', i + 1)) {
+      final saut = e.start + i;
+      final debutDeLigne = text.lastIndexOf('\n', saut - 1) + 1;
+      final ligne = text.substring(debutDeLigne, saut);
+      for (final sep in const [';', '\t', '|']) {
+        final finSuivante = text.indexOf('\n', saut + 1);
+        final suivante = text.substring(
+            saut + 1, finSuivante < 0 ? text.length : finSuivante);
+        if (!ligne.contains(sep) ||
+            !ouvreUneLigneDeSaisie(text, saut + 1, sep) &&
+                !sontDeuxRangs(ligne, suivante, sep)) {
+          continue;
+        }
+        final valeur = text.substring(e.start, saut).trimRight();
+        return DetectedEntity(
+          type: e.type,
+          start: e.start,
+          end: e.start + valeur.length,
+          value: valeur,
+          confidence: e.confidence,
+          tier: e.tier,
+          provenance: e.provenance,
+        );
+      }
+    }
+    return e;
   }
 }

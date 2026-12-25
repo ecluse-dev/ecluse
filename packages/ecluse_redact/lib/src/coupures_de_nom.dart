@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'drapeaux.dart';
 import 'heuristics/etablissement_keywords.dart';
+import 'heuristics/tableau_csv.dart';
 
 /// Fins de ligne à neutraliser à l'intérieur d'un nom d'établissement ou
 /// d'un nom de commune (P2-173).
@@ -186,6 +187,13 @@ bool _adresseAutreSurLaSuite(String avant, String apres) =>
     _uneVoieNumerotee.hasMatch(apres) || _motCleDansLaLigne.hasMatch(avant);
 
 bool _recollentNom(String avant, String apres) {
+  for (final sep in const [';', '\t', '|']) {
+    if (avant.contains(sep) &&
+        (ouvreUneLigneDeSaisie(apres, 0, sep) ||
+            sontDeuxRangs(avant, apres, sep))) {
+      return false;
+    }
+  }
   // Cas 4 : coupure dans un mot-clé de plusieurs mots.
   for (final (debut, suite) in _motsClesCoupes) {
     if (debut.hasMatch(avant) && suite.hasMatch(apres)) return true;
