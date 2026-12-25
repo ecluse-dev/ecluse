@@ -1503,8 +1503,13 @@ List<CelluleNom> _cellulesDeColonnes(
       // P2-1158 : hors HTML, ce rang faisait ignorer tout le tableau sans rien
       // dire, noms en clair. Refus quand l'en-tête et le rang ont une forme de
       // tableau ; une phrase reste un texte ordinaire.
+      // Pas dans la lecture sans colonnes de personnes, qui ne tolère pas le
+      // guillemet seul (P2-969) : la lecture normale décide. Ni au milieu d'un
+      // bloc : une ligne sous une ligne à même séparateur n'est pas un en-tête.
       if (filtrerNoms &&
           !html &&
+          drapeau(_cleSansPersonnes) != true &&
+          !(i > 0 && _porte(text, lignes[i - 1], sep)) &&
           _premierRangAmbigu(text, lignes[i], lignes[i + 1], sep, premiere)) {
         throw TableauAmbiguException(
           i + 2,
@@ -1550,6 +1555,7 @@ List<CelluleNom> _cellulesDeColonnes(
         if (cells.length == 1 &&
             !(filtrerNoms &&
                 !html &&
+                drapeau(_cleSansPersonnes) != true &&
                 _tableauReprend(text, lignes, j, sep, nbColonnes))) {
           break;
         }
@@ -1591,6 +1597,14 @@ List<CelluleNom> _cellulesDeColonnes(
     i = j;
   }
   return sortie;
+}
+
+/// Vrai si [ligne] contient [sep].
+bool _porte(String text, CelluleNom ligne, String sep) {
+  for (var k = ligne.start; k < ligne.end; k++) {
+    if (sep.contains(text[k])) return true;
+  }
+  return false;
 }
 
 /// Vrai si [rang], premier sous [entete] et d'une autre largeur ([cellules],
