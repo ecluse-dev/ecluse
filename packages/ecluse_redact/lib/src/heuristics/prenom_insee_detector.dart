@@ -744,6 +744,19 @@ final class PrenomInseeDetector implements EntityDetector {
 
   static final RegExp _residenceA = RegExp('$_verbeDeLieu$_es+à$_es+\$');
 
+  /// « Dr X, dermatologue à Nancy », « X est chirurgien à Nancy » : le métier
+  /// en apposition ou en attribut situe la personne. La virgule ou « est » est
+  /// exigé : « il a présenté l'infirmière à Nancy » désigne une personne.
+  static final RegExp _metierA = RegExp(
+      '(?:,|(?<![\\p{L}])est)$_es+'
+      '(?:(?:un|une)$_es+)?'
+      '(?:(?:\\p{Ll}+-)?\\p{Ll}+(?:logue|logiste|iatre)|médecin|'
+      'chirurgien(?:ne)?|anesthésiste|généraliste|dentiste|pharmacien(?:ne)?|'
+      'infirmi(?:er|ère)|kinésithérapeute|orthophoniste|ergothérapeute|'
+      'sage-femme)'
+      '$_es+à$_es+\$',
+      unicode: true);
+
   /// Rue, boulevard, avenue, impasse : des mots qui ne servent qu'à une voie.
   static const String _voieSure =
       '(?:[Rr]ue|[Bb]oulevard|[Bb]d\\.?|[Aa]venue|[Ii]mpasse)';
@@ -772,14 +785,14 @@ final class PrenomInseeDetector implements EntityDetector {
       '$_es*(?:\$|[.,;:!?()\\r\\n]|(?:à|au|depuis|est|sera|était)(?!\\p{L}))',
       unicode: true);
 
-  /// Le mot nomme une voie (« boulevard Pasteur ») ou la commune de résidence
-  /// ou de naissance (« réside à Nancy ») : ce n'est pas une personne (P2-1149,
+  /// Le mot nomme une voie (« boulevard Pasteur ») ou la commune de résidence,
+  /// de naissance ou d'exercice (« réside à Nancy ») : ce n'est pas une personne (P2-1149,
   /// causes A et D de `agent/specs/P2-1126.md`). Le mot reste lisible, ce qui
   /// rend le lieu à l'estimation du risque. Un « à » nu ne suffit pas :
   /// « parlé à Nancy » désigne une personne.
   static bool _nommeUnLieu(String text, int debut, int fin) {
     final avant = text.substring(debut > 48 ? debut - 48 : 0, debut);
-    if (_residenceA.hasMatch(avant)) {
+    if (_residenceA.hasMatch(avant) || _metierA.hasMatch(avant)) {
       return _communes
           .contains(normName(text.substring(debut, fin)).replaceAll('-', ' '));
     }
@@ -796,8 +809,8 @@ final class PrenomInseeDetector implements EntityDetector {
   /// majuscule ne dit rien.
   ///
   /// Coût accepté (décision 270) : un nom de salle, de produit, de logiciel ou
-  /// de commune qui est aussi un prénom est masqué, sauf derrière une voie ou
-  /// un verbe de résidence ([_nommeUnLieu]). Un mot seul n'établit aucun
+  /// de commune qui est aussi un prénom est masqué, sauf derrière une voie, un
+  /// verbe de résidence ou un métier ([_nommeUnLieu]). Un mot seul n'établit aucun
   /// patronyme : il n'est pas repris ailleurs dans le dossier.
   Iterable<DetectedEntity> _prenomsSeuls(String text) sync* {
     for (final m in _motifSeul.allMatches(text)) {

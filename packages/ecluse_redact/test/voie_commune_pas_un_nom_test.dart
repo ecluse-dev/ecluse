@@ -25,6 +25,8 @@ const residences = [
   'Il est né à {} en mai.',
   'Elle est domiciliée à {}.',
   'Il vit à {} avec sa fille.',
+  'Il est chirurgien à {}.',
+  'Vu avec son médecin, dermatologue à {}, ce matin.',
 ];
 
 /// 205 phrases « type de voie + nom ».
@@ -47,7 +49,7 @@ final phrasesDeVoie = [
   ],
 ];
 
-/// 100 phrases « à + commune ».
+/// 140 phrases « à + commune ».
 final phrasesDeCommune = [
   for (final c in communes)
     for (final forme in residences) ...[
@@ -68,6 +70,8 @@ const personnes = [
   ('Dans la cour rue Yaroslav pleure.', 'Yaroslav'),
   ('Il habite chez Nancy.', 'Nancy'),
   ('Il habite à côté de Nancy.', 'Nancy'),
+  ('Il a présenté l’infirmière à Nancy.', 'Nancy'),
+  ('Le médecin demande à Nancy de venir.', 'Nancy'),
 ];
 
 void main() {
