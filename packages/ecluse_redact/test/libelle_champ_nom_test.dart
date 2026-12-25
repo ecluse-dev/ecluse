@@ -95,14 +95,48 @@ void main() {
     }
   });
 
-  test('la clé nue « nom » reste exclue (arbitrage du 27 octobre)', () {
-    for (final texte in [
-      '{"nom": "Quorvaux"}',
-      '<nom>Quorvaux</nom>',
-      'nom=Quorvaux;',
-    ]) {
-      expect(detecteur.detect(texte), isEmpty, reason: texte);
-    }
+  test(
+    'la clé nue « nom » d’une donnée est lue (arbitrage du 25 décembre)',
+    () {
+      for (final (texte, attendu) in [
+        ('{"nom": "Quorvaux"}', 'Quorvaux'),
+        ("{'nom': 'quorvaux'}", 'quorvaux'),
+        ('{"Nom" : "Le Goff"}', 'Le Goff'),
+        ('<nom>Quorvaux</nom>', 'Quorvaux'),
+        ('nom=Quorvaux;', 'Quorvaux'),
+        ('?nom=Quorvaux&x=1', 'Quorvaux'),
+      ]) {
+        expect(
+          [for (final e in detecteur.detect(texte)) e.value],
+          [attendu],
+          reason: texte,
+        );
+      }
+      for (final texte in [
+        '{"nom": "Aspirine"}',
+        '{"nom": "Salle de réunion"}',
+        '{"nom": "rapport_2026.pdf"}',
+        '{"nom": null}',
+        '{"nom": ""}',
+        '{"nom": "inconnu"}',
+        '{"nom_fichier": "Quorvaux"}',
+        '{"prenom_nom_projet": "Alpha"}',
+        '<nom>Service de cardiologie</nom>',
+        'nom=logiciel de planning;',
+      ]) {
+        expect(detecteur.detect(texte), isEmpty, reason: texte);
+      }
+    },
+  );
+
+  test('clé nue « nom », témoins à l’aveugle : au plus 15 %', () {
+    final masques = [
+      for (final t in _temoins)
+        if (detecteur.detect('{"nom": "$t"}').isNotEmpty) t,
+    ];
+    // ignore: avoid_print
+    print('clé nue, témoins masqués : ${masques.length} / ${_temoins.length}');
+    expect(masques.length, lessThanOrEqualTo(_temoins.length * 15 ~/ 100));
   });
 
   test('empan : ni clé, ni ponctuation, ni mots suivants', () {

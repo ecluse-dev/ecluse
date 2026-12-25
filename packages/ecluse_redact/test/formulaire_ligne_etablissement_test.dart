@@ -65,6 +65,20 @@ void main() {
     }
   });
 
+  // Décision 307 : un libellé sans patronyme homonyme prouve le formulaire.
+  test('« Nom » puis « Tuteur », « Référent » ou « Structure »', () async {
+    for (final sep in [';', '\t', '|']) {
+      for (final nom in noms.take(60)) {
+        for (final ligne in ['Tuteur${sep}Brelandier', 'Structure${sep}MAS']) {
+          final m = await masque('Nom$sep$nom\n$ligne');
+          expect(m, isNot(contains(nom)), reason: m);
+          expect(m, isNot(contains('Brelandier')), reason: m);
+          expect(m, contains(ligne.split(sep).first), reason: m);
+        }
+      }
+    }
+  });
+
   test('établissement en titre au-dessus du formulaire : nom masqué', () async {
     for (final sep in [';', '\t', '|']) {
       for (final nom in noms.take(60)) {
