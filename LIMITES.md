@@ -2487,6 +2487,8 @@ après (carte de P2-341).
   corvée ») ; dans un dossier, ce mot est ensuite repris seul. Sur 480 textes
   synthétiques construits pour cela avec des mots absents des listes,
   `Ecluse.redact` en masque 360 (0 avant).
+  Une commune aussi (« mme de besançon appelle »). Quand deux noms suivent un
+  prénom (« mme de marie brelin perrot »), le second reste en clair.
 
 #### 5.2.5 Variantes d'écriture : noms, dates, civilités, voies, CEDEX
 
