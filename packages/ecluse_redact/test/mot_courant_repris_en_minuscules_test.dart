@@ -115,6 +115,20 @@ void main() {
         'Un petit malaise.');
   });
 
+  test('nom à particule : le mot reste repris', () async {
+    for (final texte in const [
+      'M. Rose De La Tour est là. claude de la tour aussi.',
+      'Usager;Nom\nocéane de la tour;ALLARD Océane\nLe Goff;R. De La Tour',
+      'Mme Petit est là. paul le petit signe. Vu le petit.',
+      'Mme Pont est là. Vu jean du pont.',
+    ]) {
+      final sortie = await memePiece(texte);
+      expect(sortie, isNot(contains('la tour')), reason: texte);
+      expect(sortie, isNot(contains('le petit')), reason: texte);
+      expect(sortie, isNot(contains('du pont')), reason: texte);
+    }
+  });
+
   test('tout en capitales : rien ne change', () async {
     expect(await pieceSuivante('Mme Petit est arrivée.', 'LE PETIT DORT.'),
         isNot(contains('PETIT')));

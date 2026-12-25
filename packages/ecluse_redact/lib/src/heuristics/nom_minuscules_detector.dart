@@ -837,10 +837,11 @@ final class NomMinusculesDetector implements EntityDetector {
 
   /// Déterminants, pronoms et formes d'« être » et « avoir » derrière lesquels
   /// un mot de [_motsCourants] est lu comme un mot de la phrase (P2-1156).
-  /// Ni « de » ni « à » (« appel de petit »), ni « me » (titre de maître).
+  /// Ni « de » ni « à » (« appel de petit »), ni « me » (titre de maître), ni
+  /// « du » et « des », particules de nom (« jean du pont »).
   static const Set<String> _avantMotCourant = {
     // Déterminants.
-    'un', 'une', 'le', 'la', 'les', 'des', 'du', 'au', 'aux', 'ce', 'cet', //
+    'un', 'une', 'le', 'la', 'les', 'au', 'aux', 'ce', 'cet', //
     'cette', 'ces', 'mon', 'ma', 'mes', 'ton', 'ta', 'tes', 'son', 'sa', //
     'ses', 'notre', 'votre', 'nos', 'vos', 'leur', 'leurs', 'quel', 'quelle', //
     'chaque', 'quelque', 'quelques', 'aucun', 'aucune',
@@ -853,15 +854,29 @@ final class NomMinusculesDetector implements EntityDetector {
     'auront', 'aurait',
   };
 
+  /// Paires « article mot » que [text] écrit comme un nom à particule, derrière
+  /// « de », une civilité ou un prénom (« solène de la tour », « paul le
+  /// petit ») : le mot y reste repris partout dans le texte (P2-1156).
+  static Set<String> _paires(String text, List<RegExpMatch> mots) => {
+        for (var k = 2; k < mots.length; k++)
+          if (_blancs.hasMatch(
+                  text.substring(mots[k - 2].end, mots[k - 1].start)) &&
+              _particules.contains(mots[k - 1].group(0)) &&
+              (mots[k - 2].group(0) == 'de' ||
+                  _civilites.contains(mots[k - 2].group(0)) ||
+                  _prenom(mots[k - 2].group(0)!)))
+            '${mots[k - 1].group(0)} ${mots[k].group(0)}',
+      };
+
   /// Le mot d'indice [k] est-il un mot courant de la phrase et non un nom
   /// repris (P2-1156) ? Jamais dans un texte sans majuscule ou tout en
   /// capitales, où la casse ne dit rien : le nom y est toujours repris.
-  bool _motDeSaTournure(
-          String original, String text, List<RegExpMatch> mots, int k) =>
+  bool _motDeSaTournure(String original, String text, List<RegExpMatch> mots,
+          int k, Set<String> particules) =>
       k > 0 &&
       _motsCourants.contains(_plie(mots[k].group(0)!)) &&
       _avantMotCourant.contains(mots[k - 1].group(0)) &&
-      !avecArticle.contains('${mots[k - 1].group(0)} ${mots[k].group(0)}') &&
+      !particules.contains('${mots[k - 1].group(0)} ${mots[k].group(0)}') &&
       _blancs.hasMatch(text.substring(mots[k - 1].end, mots[k].start)) &&
       _capitaleDeNom.hasMatch(original) &&
       casseDuTexte(original) != CasseTexte.capitales &&
@@ -1210,12 +1225,13 @@ final class NomMinusculesDetector implements EntityDetector {
     };
     if (connus.isEmpty) return _retenus(trouves, ordinaire);
     final pris = [for (final e in trouves) (e.start, e.end)];
+    final particules = {...avecArticle, ..._paires(text, mots)};
     for (var k = 0; k < mots.length; k++) {
       final mot = mots[k].group(0)!;
       if (!connus.contains(mot)) continue;
       final s = mots[k].start, e = mots[k].end;
       if (pris.any((p) => p.$1 < e && p.$2 > s)) continue;
-      if (_motDeSaTournure(original, text, mots, k)) continue;
+      if (_motDeSaTournure(original, text, mots, k, particules)) continue;
       trouves.add(DetectedEntity(
         type: EntityType.nom,
         start: s,
