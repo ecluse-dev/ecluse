@@ -44,7 +44,7 @@ void main() {
 
   test('témoins : rien de masqué', () async {
     for (final t in [
-      "Le numéro de contrat (voir page 12) sera communiqué plus tard.",
+      'Le numéro de contrat (voir page 12) sera communiqué plus tard.',
       'N° de mutuelle (voir page 123456) à compléter.',
       'Numéro de dossier (ouvert le 12/03/2026) : 14/04/2026.',
       'N° de dossier (effectif) : 12000 personnes.',
