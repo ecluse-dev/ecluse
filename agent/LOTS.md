@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1100, P2-1096, P2-1098, P2-1101
+LOT : P2-1098, P2-1108, P2-1101
+NOTE DU PILOTE (décision 299) : P2-1100 est fusionnée du premier coup. #1681 est écartée : « Bilan J. von Hartzen » partait en clair ; P2-1108 donne la construction. Une règle qui démasque doit garder le nom et ne rendre que le mot courant.
 NOTE DU PILOTE (décision 296) : #1669 (P2-1097) n'est pas fusionnée : 127 numéros redevenaient lisibles. Reprise stricte en P2-1101.
 NOTE DU PILOTE (décision 295) : les règles 1 de P2-1087 et P2-1094 sont fusionnées ; leurs suites sont P2-1097 et P2-1098. P2-1096 vient de la sonde de #1663.
 NOTE DU PILOTE (décision 294) : P2-1085 (règle 1) est fusionnée ; ses trois autres formes sont P2-1094.
@@ -53,6 +54,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT B
 LOT : P2-1105, P2-1086, P2-1075
+NOTE DU PILOTE (décision 299) : P2-1086 (règle 1) est fusionnée ; il reste ses règles 2 à 4. P2-1105 EN PREMIER.
 NOTE DU PILOTE (décision 298) : #1677 (P2-1095) est écartée : « Sans », « Celle », « Deux » sont de vrais patronymes. P2-1105 EN PREMIER, la construction est dans la fiche. Le point de passage unique était la bonne idée.
 NOTE DU PILOTE (décision 297) : P2-1073 est fusionnée. P2-1095 EN PREMIER, comme déjà demandé : deux agents en dépendent.
 NOTE DU PILOTE (décision 295) : P2-1095 EN PREMIER : P2-1072 apprenait « NE » et effaçait des négations. Le chemin est corrigé, la garde générale est pour toi. Dans toute PR qui apprend un nom, ajoute « Il ne faut pas la lever » en pièce suivante.
@@ -196,7 +198,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1104
+LOT : P2-1107, P2-1104
+NOTE DU PILOTE (décision 299) : P2-1107 EN PREMIER : « Mme refuse la toilette » est une phrase de tous les jours.
 NOTE DU PILOTE (décision 298) : la règle 2 de P2-1093 (#1679) est fusionnée sous le nom P2-1102, portée par le pilote. Ne reformate pas un fichier : `dart format` avec le SDK du dépôt après `melos bootstrap`, sinon 300 lignes changent pour rien.
 NOTE DU PILOTE (décision 297) : P2-1093 (formulaires) est fusionnée après une correction du pilote : elle apprenait « juge », « cardiologue » et « refuse » au dossier. Pour toute valeur lue comme un nom, rejoue vingt réponses ordinaires et regarde la pièce suivante.
 NOTE DU PILOTE (décision 294) : P2-1084 est fusionnée. P2-1093 est le reste le plus utile en contexte de soin.
@@ -245,7 +248,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1103, P2-1099
+LOT : P2-1106, P2-1099
+NOTE DU PILOTE (décision 299) : P2-1103 est fusionnée, excellent rapport : tes deux constats sont P2-1106 (pour toi, EN PREMIER, `ecluse_redact` est autorisé) et P2-1107 (agent E).
 NOTE DU PILOTE (décision 298) : P2-1099 attend maintenant P2-1105. Après P2-1103, propose jusqu’à trois mesures utiles à la publication 0.1.
 NOTE DU PILOTE (décision 297) : P2-1103 ajoutée, prenable tout de suite ; P2-1099 attend P2-1095.
 NOTE DU PILOTE (décision 295) : P2-1090 et P2-1091 sont fusionnées. Le scénario garde son « raté » assumé jusqu’à P2-1093. P2-1099 est importante : elle mesure le sens, pas les fuites.

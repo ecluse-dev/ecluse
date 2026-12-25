@@ -1,0 +1,183 @@
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+// Mesure P2-1103. Données synthétiques. Aucun aléa : listes et gabarits écrits.
+const mots = <String, List<String>>{
+  'état': [
+    'absent', 'agité', 'calme', 'confus', 'douloureux', 'épuisé', 'fatigué',
+    'fébrile', 'stable', 'souriant', 'triste', 'opposant', 'somnolent',
+    'refuse', 'bien',
+  ],
+  'métier': [
+    'médecin', 'infirmier', 'juge', 'cardiologue', 'kinésithérapeute',
+    'psychologue', 'éducateur', 'veilleur', 'cuisinier', 'secrétaire',
+    'pharmacien', 'brancardier', 'animateur', 'comptable', 'directeur',
+  ],
+  'repas': [
+    'repas', 'déjeuner', 'dîner', 'goûter', 'soupe', 'compote', 'purée',
+    'yaourt', 'pain', 'café', 'tisane', 'dessert', 'potage', 'collation',
+    'eau',
+  ],
+  'verbe': [
+    'lever', 'coucher', 'marcher', 'manger', 'boire', 'dormir', 'sortir',
+    'appeler', 'prévenir', 'surveiller', 'noter', 'classer', 'signer',
+    'envoyer', 'attendre',
+  ],
+};
+
+// Témoins : noms inventés, pour vérifier que la voie apprend bien.
+const temoins = ['Vaurelec', 'Quenardin', 'Tallivet', 'Morvanec', 'Brisselot'];
+
+String maj(String m) => m[0].toUpperCase() + m.substring(1);
+
+/// Voie → gabarit de la première pièce ({N} = « Mot », {C} = « MOT »).
+const voies = <String, String>{
+  'civilité, seul': 'Mme {N} est arrivée hier.',
+  'civilité, avec prénom': 'Mme Odile {N} est arrivée hier.',
+  'parenté, seul': 'Sa fille {N} est venue hier.',
+  'parenté, avec prénom': 'Sa fille Odile {N} est venue hier.',
+  '« NÉE », capitales': 'MME VERDELLET ODILE NÉE {C} EST ARRIVÉE HIER.',
+  '« NÉE », prose': 'Mme Odile Verdellet née {N} est arrivée hier.',
+  'formulaire, seul': 'Nom : {N}\nChambre : 12',
+  'formulaire, avec prénom': 'Nom : {N}\nPrénom : Odile\nChambre : 12',
+  'tableau, colonne Nom': 'Nom;Prénom;Chambre\n{N};Odile;12\nVerdellet;Rémi;14',
+  'en-tête de courriel, avec prénom':
+      'De : Odile {N} <contact@exemple.test>\nObjet : visite\n\nBonjour.',
+  'signature, avec prénom': 'Merci pour votre retour.\n\nCordialement,\nOdile {N}',
+  'signature, seul': 'Merci pour votre retour.\n\nCordialement,\n{N}',
+  '« Le docteur »': 'Le docteur {N} passera demain.',
+};
+
+const fixe = 'Il ne faut pas la lever, très bien…';
+
+const phrases = <String, String>{
+  'état': 'Ce matin il est resté {w} au fauteuil.',
+  'métier': 'Un rendez-vous avec le {w} est prévu lundi.',
+  'repas': 'Elle a pris son {w} sans aide.',
+  'verbe': 'Il faut {w} avec elle avant midi.',
+};
+
+/// Vrai si une entité recouvre une occurrence entière de [w] dans [texte].
+bool masque(RedactResult r, String texte, String w) {
+  final re = RegExp('(?<![A-Za-zÀ-ÿ])${RegExp.escape(w)}(?![A-Za-zÀ-ÿ])',
+      caseSensitive: false);
+  return re.allMatches(texte).any(
+      (m) => r.entities.any((e) => e.start < m.end && e.end > m.start));
+}
+
+class Essai {
+  Essai(this.p1, this.fixe, this.phrase, this.majuscule, this.temoinSans,
+      this.milieu, this.basP1, this.basPhrase);
+  final bool p1, fixe, phrase, majuscule, temoinSans, milieu, basP1, basPhrase;
+}
+
+const avant = 'Compte rendu du Service de Nuit. La Chambre Douze reste calme. '
+    'Le Repas du soir est servi à l’Étage. La Famille passe Samedi. ';
+const apresNote = ' Le Point sera fait Mardi avec l’Équipe.';
+var long = false;
+
+/// Pièce 1 longue : la ligne mesurée entre deux paragraphes ordinaires.
+String entoure(String t) => long ? '$avant\n\n$t\n\n$apresNote' : t;
+
+Future<Essai> essai(String gabarit, String mot, String cat) async {
+  final piece1 = entoure(gabarit
+      .replaceAll('{N}', maj(mot))
+      .replaceAll('{C}', mot.toUpperCase()));
+  final phrase = phrases[cat]!.replaceAll('{w}', mot);
+  final enTete = '${maj(mot)} : à revoir demain.';
+  final d = Dossier();
+  final r1 = await Ecluse.redact(piece1, dossier: d);
+  // Une pièce par question, chacune dans un dossier neuf après la pièce 1.
+  Future<RedactResult> apres(String t) async {
+    final d2 = Dossier();
+    await Ecluse.redact(piece1, dossier: d2);
+    return Ecluse.redact(t, dossier: d2);
+  }
+
+  final rf = await apres(fixe);
+  final rp = await Ecluse.redact(phrase, dossier: d);
+  final rm = await apres(enTete);
+  final sans = await Ecluse.redact(phrase, dossier: Dossier());
+  final milieu = 'Nous avons revu ${maj(mot)} ce matin.';
+  final rn = await apres(milieu);
+  final sansMilieu = await Ecluse.redact(milieu, dossier: Dossier());
+  // Pièce 1 avec le mot écrit en minuscules (sans objet en capitales).
+  final bas = entoure(gabarit.replaceAll('{N}', mot).replaceAll('{C}', mot));
+  final d3 = Dossier();
+  final rb1 = await Ecluse.redact(bas, dossier: d3);
+  final rb = await Ecluse.redact(phrase, dossier: d3);
+  return Essai(
+      masque(r1, piece1, mot),
+      rf.maskedText != fixe,
+      masque(rp, phrase, mot),
+      masque(rm, enTete, mot),
+      masque(sans, phrase, mot),
+      masque(rn, milieu, mot) && !masque(sansMilieu, milieu, mot),
+      masque(rb1, bas, mot),
+      masque(rb, phrase, mot) && !masque(sans, phrase, mot));
+}
+
+Future<void> main() async {
+  for (final l in [false, true]) {
+    long = l;
+    stdout.writeln('\n## ${long ? 'Pièce 1 longue' : 'Pièce 1 courte'}\n');
+    await mesure();
+  }
+}
+
+Future<void> mesure() async {
+  stdout.writeln('mots : ${mots.values.expand((l) => l).length}');
+  stdout.writeln('| voie | témoins appris / 5 | masqués en pièce 1 | '
+      'phrase, minuscule | début de ligne, majuscule | milieu, majuscule | '
+      'pièce fixe changée | pièce 1 en minuscules : masqués / repris | '
+      'par catégorie (minuscule) |');
+  stdout.writeln('|---|---|---|---|---|---|---|---|---|');
+  final details = StringBuffer();
+  for (final v in voies.entries) {
+    var appris = 0;
+    for (final t in temoins) {
+      final e = await essai(v.value, t.toLowerCase(), 'métier');
+      // Témoin : repris dans « avec le {w} » ou en tête de ligne.
+      if (e.phrase || e.majuscule || e.milieu) appris++;
+    }
+    var p1 = 0, ph = 0, mj = 0, fx = 0, sans = 0, mi = 0, b1 = 0, bp = 0;
+    final exBas = <String>[];
+    final parCat = <String>[];
+    final ex = <String>[];
+    final exMaj = <String>[];
+    for (final c in mots.entries) {
+      var n = 0;
+      for (final w in c.value) {
+        final e = await essai(v.value, w, c.key);
+        if (e.p1) p1++;
+        if (e.fixe) fx++;
+        if (e.milieu) mi++;
+        if (e.basP1) b1++;
+        if (e.basPhrase) {
+          bp++;
+          exBas.add(w);
+        }
+        if (e.temoinSans) sans++;
+        if (e.phrase && !e.temoinSans) {
+          ph++;
+          n++;
+          ex.add(w);
+        }
+        if (e.majuscule) {
+          mj++;
+          exMaj.add(w);
+        }
+      }
+      parCat.add('${c.key} $n');
+    }
+    stdout.writeln('| ${v.key} | $appris | $p1 | $ph | $mj | $mi | $fx | '
+        '$b1 / $bp | ${parCat.join(', ')} |');
+    details.writeln('- **${v.key}** — minuscule ($ph) : '
+        '${ex.take(10).join(', ')} ; majuscule ($mj) : '
+        '${exMaj.take(10).join(', ')} ; pièce 1 en minuscules ($bp) : '
+        '${exBas.take(10).join(', ')} ; masqués sans dossier : $sans');
+  }
+  stdout.writeln();
+  stdout.writeln(details);
+}
