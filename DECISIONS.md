@@ -3194,3 +3194,7 @@ restent révisables par le mainteneur.
     3. **P2-1108** : « Bilan J. von Hartzen » devient « Bilan [NOM_1] ». Le pilote a corrigé deux défauts vus par la sonde de #1691 : les autres mentions d'un nom à trait d'union ou à apostrophe, et un nom qui est aussi une commune.
     4. **P2-1099, mesure** : en prose, 0 consigne de soin sur 150 perd un mot. **Tout en capitales, 24 sur 150 en perdent, et « MME X N'A AUCUNE RESTRICTION HYDRIQUE » devient « [NOM] RESTRICTION HYDRIQUE »** : le sens est inversé. Correction en premier : P2-1112.
     5. **Contrôle du pilote** (graine 301) contre `main` : aucun caractère démasqué, aucune restauration fausse. Grille de 7 870 textes et pièces : rien ne redevient lisible. Indicateur : 17 sur 6 570 et 20 sur 467, inchangé. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+302. **25 décembre, 4 h 50 (décision du pilote, révisable par le mainteneur).** Lots et fiches seulement, aucun code.
+    1. **Erreur du pilote** : l'agent D n'a rien pu faire depuis le 24 décembre à 21 h. Sa seule tâche, P2-1092, avait déjà des branches, et sa consigne la lui faisait sauter. Il l'a écrit six fois sous #1114, sans être lu. Règle : le pilote lit les comptes rendus de #1114 à chaque décision, et tout lot compte au moins deux tâches prenables.
+    2. Douze fiches (P2-1114 à P2-1125), tirées des propositions mesurées des agents. En tête, P2-1118 : une ligne « Établissement » dans un formulaire fait partir le nom en clair.
