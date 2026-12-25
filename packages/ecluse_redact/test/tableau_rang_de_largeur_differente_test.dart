@@ -59,6 +59,8 @@ void main() {
         'Nom;Poste\nQuorvaux;IDE\nTransmissions du soir\nRien à signaler.',
     'courriel sous l’en-tête':
         'Nom,Poste\nBonjour, je vous envoie la liste, merci',
+    'saisie « libellé : valeur » après une tabulation':
+        'Nom\t: Ornans BLANC Ousmane Cordialement,\nMarie Vuillemot',
     'longue phrase à point-virgule':
         'Nom;Poste\nMerci de me renvoyer la liste complète avant vendredi ; '
             'je la transmets ensuite ; bonne journée',

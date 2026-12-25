@@ -276,6 +276,9 @@ List<CelluleNom> _cellulesDeRoles(String text, {bool pourApprendre = false}) {
         text,
         colonnes.contains,
         filtrerNoms: true,
+        // Elle avale le refus : en lever un de plus (P2-1158) perdrait les
+        // rôles des autres tableaux du document.
+        refuseLargeur: false,
         refuseEntete: (ligne, sep) =>
             _phraseAVirgules(ligne, sep) ||
             !ligne.split(RegExp('[$sep]')).map(_normalise).any(
@@ -1459,6 +1462,7 @@ List<CelluleNom> _cellulesDeColonnes(
   String text,
   bool Function(String) estColonne, {
   required bool filtrerNoms,
+  bool refuseLargeur = true,
   bool Function(String ligne, String sep)? refuseEntete,
 }) {
   final lignes = _lignes(text);
@@ -1506,7 +1510,8 @@ List<CelluleNom> _cellulesDeColonnes(
       // Pas dans la lecture sans colonnes de personnes, qui ne tolère pas le
       // guillemet seul (P2-969) : la lecture normale décide. Ni au milieu d'un
       // bloc : une ligne sous une ligne à même séparateur n'est pas un en-tête.
-      if (filtrerNoms &&
+      if (refuseLargeur &&
+          filtrerNoms &&
           !html &&
           drapeau(_cleSansPersonnes) != true &&
           !(i > 0 && _porte(text, lignes[i - 1], sep)) &&
@@ -1553,7 +1558,8 @@ List<CelluleNom> _cellulesDeColonnes(
         // nom seul suivi d'un rang juste : c'est un rang tronqué, et s'arrêter
         // là laisserait en clair les rangs suivants (P2-1158).
         if (cells.length == 1 &&
-            !(filtrerNoms &&
+            !(refuseLargeur &&
+                filtrerNoms &&
                 !html &&
                 drapeau(_cleSansPersonnes) != true &&
                 _tableauReprend(text, lignes, j, sep, nbColonnes))) {
@@ -1622,7 +1628,10 @@ bool _premierRangAmbigu(
 ) {
   final haut = text.substring(entete.start, entete.end);
   final bas = text.substring(rang.start, rang.end);
-  if (_phraseAVirgules(haut, sep)) return false;
+  // « Nom⇥: Quorvaux » est une saisie « libellé : valeur », pas un en-tête.
+  if (_phraseAVirgules(haut, sep) || _celluleADeuxPoints(haut, sep)) {
+    return false;
+  }
   final espacee = sep == ',' && _premiereVirguleEspacee(haut);
   if (cellules != null && cellules.length == 1) {
     return !espacee && _peutEtreUnRangTronque(bas);
@@ -1638,6 +1647,9 @@ bool _premierRangAmbigu(
   // « Nom, Prénom » en titre, puis la vraie ligne d'en-tête.
   return !cases.any((c) => _estLibelleDePersonne(_normalise(c)));
 }
+
+bool _celluleADeuxPoints(String ligne, String sep) =>
+    ligne.split(RegExp('[$sep]')).any((c) => c.trimLeft().startsWith(':'));
 
 bool _premiereVirguleEspacee(String ligne) {
   final i = ligne.indexOf(',');
