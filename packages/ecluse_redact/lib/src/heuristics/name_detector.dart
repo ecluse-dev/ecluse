@@ -972,6 +972,120 @@ final class NameDetector implements EntityDetector {
       .split(' ')
       .toSet();
 
+  /// P2-1086 (règle 2) : nom en deux mots derrière ces tournures, ou derrière
+  /// « VEUVE » en tête de ligne. Les lectures précédentes s'arrêtaient au
+  /// premier mot (« BEN HADJ SALEM » laissait « SALEM ») ou ne lisaient rien
+  /// (« SA FEMME DOS SANTOS »). Seule la tournure est consommée : la suite est
+  /// lue en avant, au plus quatre mots.
+  static final RegExp _tournureDeNomDouble = RegExp(
+    '(?:^$_h*(?:[-•*>]$_h*)?(VEUVE)'
+    r'|(?<![\wÀ-ÿ])(?:(NÉE?|NEE|[ÉE]POUSE|[ÉE]P\.|VEUVE)|'
+    '(?:SON|SA)$_h+(?:FILS|FILLE|S(?:Œ|OE)UR|FR[ÈE]RE|MARI|FEMME)))'
+    '(?![\\wÀ-ÿ\'’-])(?:$_h*:)?$_h+'
+    '(?=((?:$_motDeNomDouble)(?:$_h+$_motDeNomDouble){1,3}))',
+    multiLine: true,
+  );
+
+  static const String _motDeNomDouble =
+      '[A-ZÀ-ÖØ-ÞŒ]{2,}(?:-[A-ZÀ-ÖØ-ÞŒ]{2,}){0,3}(?![\\wÀ-ÿŒœ\'’@-])';
+
+  /// Particules qui ouvrent un nom en deux ou trois mots. Elles sont masquées
+  /// avec lui, mais jamais apprises seules : « DOS » est aussi le dos.
+  static const Set<String> _ouvrentUnNomDouble = {
+    'ABOU', 'AIT', 'AL', 'BEN', 'BOU', 'DA', 'DEL', 'DOS', 'EL', //
+    'HADJ', 'HAJ', 'SAN',
+  };
+
+  /// Métiers et états qui suivent souvent un nom en capitales (« NÉE X
+  /// MENUISIER »), sans accents. Ne sert qu'à ne PAS étendre un nom double :
+  /// la sortie reste alors celle de la lecture précédente. Un patronyme de la
+  /// liste en second mot reste en clair, comme avant.
+  static final Set<String> _neProlongePasUnNom = ('agriculteur ambulancier '
+          'animateur artisan assistant auxiliaire avocat boucher boulanger '
+          'bucheron caissier cantonnier carreleur carrossier charpentier '
+          'chauffeur chomeur cheminot coiffeur commercant comptable cuisinier '
+          'dentiste docteur ebeniste educateur electricien eleveur employe '
+          'enseignant etudiant facteur fleuriste fonctionnaire gardien '
+          'gendarme infirmier ingenieur instituteur interimaire jardinier '
+          'kine livreur macon magasinier manutentionnaire maraicher '
+          'mecanicien medecin menuisier militaire musicien notaire ouvrier '
+          'patissier paysan peintre pharmacien plombier policier pompier '
+          'postier professeur retraite routier secretaire serrurier serveur '
+          'soignant soudeur tailleur technicien vendeur veilleur veterinaire '
+          'vigneron viticulteur '
+          'agite alite allergique angoisse anxieux appareille autonome '
+          'chauve chuteur confus curatelle dement denutri deprime enerve '
+          'fragile fugueur fumeur gaucher gueri grincheux hemiplegique '
+          'insuline invalide jovial lucide marcheur mutique nocturne opere '
+          'parti perdu present rassure somnolent souriant stresse tremblant '
+          'vegetarien volubile dormeur '
+          'courbe droit plat raide rond saint sainte')
+      .split(' ')
+      .toSet();
+
+  static final RegExp _motColle = RegExp('$_h+($_motDeNomDouble)');
+
+  /// Un autre mot du nom double suit la position [fin].
+  static bool _precedeUnNom(String text, int fin) {
+    final mot = _motColle.matchAsPrefix(text, fin)?.group(1);
+    return mot != null &&
+        (_ouvrentUnNomDouble.contains(mot) || _peutContinuerUnNom(mot));
+  }
+
+  static final RegExp _motsSepares = RegExp(_motDeNomDouble);
+
+  /// Un mot qui peut continuer un nom : ni courant, ni un état.
+  static bool _peutContinuerUnNom(String mot) =>
+      _estSecondNomEnCapitales(mot) &&
+      !_finDEtatDeVeuve.hasMatch(mot) &&
+      !_etatsDeVeuve.contains(_foldAccents(mot.toLowerCase())) &&
+      !_neProlongePasUnNom.contains(_foldAccents(mot.toLowerCase()));
+
+  /// Les mots d'un nom double lu dans [suite] (position [debut] dans [text]),
+  /// vide sans preuve. Derrière une particule, un ou deux mots ; le second doit
+  /// finir la proposition. Sans particule, deux ou trois mots qui finissent la
+  /// proposition ; l'appelant exige en plus que le premier soit déjà lu comme
+  /// un nom : « AGENT IMMOBILIER » a la même forme qu'un patronyme double.
+  static List<({int debut, int fin, bool particule})> _nomDouble(
+      String text, int debut, String suite) {
+    final mots = _motsSepares.allMatches(suite).toList();
+    bool finit(Match m) {
+      final fin = debut + m.end;
+      return _suiteDeNom(text, fin) ||
+          _suiteDeSujet
+              .hasMatch(text.substring(fin, min(fin + 8, text.length)));
+    }
+
+    var tete = 0;
+    while (tete < 2 &&
+        tete < mots.length &&
+        _ouvrentUnNomDouble.contains(mots[tete].group(0))) {
+      tete++;
+    }
+    var fin = tete;
+    while (fin < mots.length &&
+        fin - tete < (tete == 0 ? 3 : 2) &&
+        _peutContinuerUnNom(mots[fin].group(0)!) &&
+        (tete == 0 || fin == tete || finit(mots[fin]))) {
+      fin++;
+    }
+    if (tete == 0
+        ? fin < 2 ||
+            mots.take(fin).any((m) => m.group(0)!.length < 3) ||
+            !finit(mots[fin - 1])
+        : fin == tete) {
+      return const [];
+    }
+    return [
+      for (var i = 0; i < fin; i++)
+        (
+          debut: debut + mots[i].start,
+          fin: debut + mots[i].end,
+          particule: i < tete
+        ),
+    ];
+  }
+
   /// P2-1063 : nom en capitales qui commence par une élision ou une particule.
   /// Sa seconde mention se cherche en entier : le patronyme seul ne le
   /// retrouve pas (« L’HERMITE », « VAN DER X »).
@@ -1144,9 +1258,43 @@ final class NameDetector implements EntityDetector {
         connus.add(_cleCompose(name));
       }
     }
-    if (connus.isEmpty && simples.isEmpty) return base;
+    // P2-1086 (règle 2) : une entité par mot resté en clair. Le mot du nom
+    // (0,7) est appris par un dossier, la particule (0,5) ne l'est pas.
+    List<DetectedEntity>? couvertes;
+    var prochaine = 0;
+    var finCouverte = 0;
+    for (final m in _tournureDeNomDouble.allMatches(text)) {
+      final mots = _nomDouble(text, m.end, m.group(3)!);
+      for (var i = 0; i < mots.length; i++) {
+        final mot = mots[i];
+        couvertes ??= [
+          for (final e in results)
+            if (e.type == EntityType.nom) e
+        ]..sort((a, b) => a.start - b.start);
+        while (prochaine < couvertes.length &&
+            couvertes[prochaine].start < mot.fin) {
+          finCouverte = max(finCouverte, couvertes[prochaine++].end);
+        }
+        final couvert = finCouverte > mot.debut;
+        // Sans particule, la preuve est le premier mot, déjà lu comme un nom.
+        if (i == 0 && !mot.particule && !couvert) break;
+        final valeur = text.substring(mot.debut, mot.fin);
+        if (!mot.particule) simples.add(valeur.toLowerCase());
+        if (couvert) continue;
+        results.add(DetectedEntity(
+          type: EntityType.nom,
+          start: mot.debut,
+          end: mot.fin,
+          value: valeur,
+          confidence: mot.particule ? 0.5 : 0.7,
+        ));
+      }
+    }
+    final doubles = _mentionsDoublees(text, base);
+    if (connus.isEmpty && simples.isEmpty && doubles.isEmpty) return base;
     results.sort((a, b) => a.start - b.start);
     final mentions = <({int debut, int fin})>[
+      ...doubles,
       if (connus.isNotEmpty)
         for (final m in _mentionComposee.allMatches(text))
           if (m.group(2)![0] == m.group(2)![0].toUpperCase() &&
@@ -1203,6 +1351,48 @@ final class NameDetector implements EntityDetector {
       for (final a in ajouts)
         if (!courriels.any((c) => c.start < a.end && c.end > a.start)) a,
     ]..sort((a, b) => a.start - b.start);
+  }
+
+  /// Deux noms ou plus liés par un trait d'union, chacun à majuscule, sans
+  /// autre trait d'union autour (« La Roche-sur-Yon » n'en est pas).
+  static final RegExp _nomATraitDUnion = RegExp(
+    r"(?<![\p{L}\p{M}\p{N}_@./-])\p{Lu}[\p{L}\p{M}'’]*"
+    r"(?:-\p{Lu}[\p{L}\p{M}'’]*)+(?![\p{L}\p{M}\p{N}_@-]|\.[\p{L}\p{N}])",
+    unicode: true,
+  );
+
+  /// P2-1109 : « Åkesson » établi (ici ou dans une pièce précédente), puis
+  /// « Åkesson-Quorvaux » : le nom doublé sortait en clair. Seul un morceau
+  /// établi à **lettre étrangère** compte : « Petit », « Grand » ou « Pont »
+  /// ouvrent aussi des mots composés (« Petit-Déjeuner »). Coût : un nom doublé
+  /// purement français reste en clair, comme avant.
+  List<({int debut, int fin})> _mentionsDoublees(
+    String text,
+    List<DetectedEntity> base,
+  ) {
+    // La lettre étrangère d'abord : presque aucun texte ne va plus loin.
+    final doubles = [
+      for (final m in _nomATraitDUnion.allMatches(text))
+        if (PrenomInseeDetector.porteUnSigneEtranger(m[0]!)) m,
+    ];
+    if (doubles.isEmpty) return const [];
+    // Les clés marquées (nom composé) n'égalent aucun morceau.
+    final etablis = <String>{
+      ...knownSurnames,
+      for (final e in base)
+        if (e.type == EntityType.nom)
+          if (patronymeEtabli(e.value, e.confidence) ??
+                  patronymeCentral(e.value, e.confidence)
+              case final nom?)
+            nom.toLowerCase(),
+    };
+    return [
+      for (final m in doubles)
+        if (m[0]!.split('-').any((n) =>
+            PrenomInseeDetector.porteUnSigneEtranger(n) &&
+            etablis.contains(n.toLowerCase())))
+          (debut: m.start, fin: m.end),
+    ];
   }
 
   /// Terminaisons d'adjectifs, de participes et de noms communs : « SON FILS
@@ -4276,7 +4466,79 @@ final class NameDetector implements EntityDetector {
     final apresListe = regleListeActive
         ? _ajouteNomApresListe(text, apresEtiquette)
         : apresEtiquette;
-    return _ajouteNomCoupe(text, _ajouteNomApresDeuxPrenoms(text, apresListe));
+    return _ajouteNomCoupe(
+        text,
+        _ajouteNomApresDeuxPrenoms(
+            text, _ajoutePrenomsEnTeteDeListe(text, apresListe)));
+  }
+
+  /// Ce qui précède un prénom en tête de liste : début de texte, de ligne ou
+  /// de phrase, puce éventuelle. Ailleurs, les règles d'avant le lisent déjà.
+  static final RegExp _ouvertureDeListe =
+      RegExp(r'(?:^|[\n.!?])[ \t\u00A0\u202F]*(?:[-–—•*·][ \t\u00A0\u202F]*)?'
+          r'(?=[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ-]*[a-zà-öø-ÿ][ \t\u00A0\u202F]*,)');
+
+  /// Un élément de la liste.
+  static final RegExp _elementDeListe = RegExp(
+      r'[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+(?:-[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ]+)*(?![\wÀ-ÿ])');
+
+  /// Entre deux éléments : une virgule, « et » ou « ou ».
+  static final RegExp _suiteDeListe = RegExp(r'(?:[ \t\u00A0\u202F]*(,)|'
+      r'[ \t\u00A0\u202F]+(?:et|ou)(?![\wÀ-ÿ]))[ \t\u00A0\u202F]*');
+
+  /// P2-411 : « Nolwenn, Joris et Maëlle Querlin » en tête de ligne laissait
+  /// « Nolwenn » en clair. Le mot capitalisé qui ouvre une phrase peut être
+  /// n'importe quoi ; il n'est lu que si trois signaux se cumulent : chaque
+  /// élément est un prénom (liste écrite ou fichier INSEE), séparé du suivant
+  /// par une virgule, et la liste se ferme par « et » ou « ou » sur un prénom
+  /// suivi d'un patronyme déjà masqué. Additive : ne retire rien.
+  List<DetectedEntity> _ajoutePrenomsEnTeteDeListe(
+      String text, List<DetectedEntity> base) {
+    final composes = <int>{
+      for (final e in base)
+        if (e.type == EntityType.nom && _blancDansNom.hasMatch(e.value)) e.start
+    };
+    if (composes.isEmpty) return base;
+    final ajouts = <DetectedEntity>[];
+    for (final ouverture in _ouvertureDeListe.allMatches(text)) {
+      var position = ouverture.end;
+      final elements = <(int, int)>[];
+      var ferme = false;
+      for (var i = 0; i < 6 && !ferme; i++) {
+        final mot = _elementDeListe.matchAsPrefix(text, position);
+        if (mot == null || !_estPrenomDeListe(text, mot.start, mot.end)) break;
+        final lien = _suiteDeListe.matchAsPrefix(text, mot.end);
+        if (lien == null) break;
+        elements.add((mot.start, mot.end));
+        position = lien.end;
+        // Seul « et » ou « ou » ferme la liste.
+        ferme = lien.group(1) == null && composes.contains(position);
+        if (lien.group(1) == null) break;
+      }
+      if (!ferme) continue;
+      for (final (debut, fin) in elements) {
+        if (base.any((e) => e.start < fin && e.end > debut)) continue;
+        ajouts.add(DetectedEntity(
+          type: EntityType.nom,
+          start: debut,
+          end: fin,
+          value: text.substring(debut, fin),
+          confidence: 0.5,
+        ));
+      }
+    }
+    if (ajouts.isEmpty) return base;
+    return [...base, ...ajouts]..sort((a, b) => a.start - b.start);
+  }
+
+  bool _estPrenomDeListe(String text, int debut, int fin) {
+    final mot = text.substring(debut, fin);
+    final plie = _foldAccents(mot.toLowerCase());
+    return _estPrenomDeCellule(mot) &&
+        !PrenomInseeDetector.exclus.contains(plie) &&
+        !_motsDUsage.contains(plie) &&
+        !_fetesPourListe.contains(plie) &&
+        _motDeNomApresIntroducteur(text, debut, fin);
   }
 
   static final RegExp _lettreOuChiffre = RegExp(r'[\wÀ-ÿ]');
@@ -6900,6 +7162,13 @@ final class NameDetector implements EntityDetector {
         verbesDeConsigne.contains(bas) ||
         estVerbeConjugue(bas) ||
         (dernier == dernier.toUpperCase() && estSigleExclu(dernier))) {
+      return null;
+    }
+    // P2-1086 : la particule d'un nom double n'est jamais apprise (« DOS »
+    // est aussi le dos).
+    if (mots.length == 1 &&
+        _ouvrentUnNomDouble.contains(dernier) &&
+        _precedeUnNom(text, end)) {
       return null;
     }
     return _estSurUneVoie(text, start, end) ? nom : null;
