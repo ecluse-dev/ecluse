@@ -860,11 +860,17 @@ final class IdentifiantDetector implements EntityDetector {
 
   /// Derrière un nombre : un code postal et sa commune, ou un compte de
   /// choses (« 450000 personnes »), jamais une seconde valeur.
+  /// L'unité est essayée avant la majuscule : « 2500 UI » n'est pas un nom.
   static final RegExp _nombreDAutreChose = RegExp(
-    '$_h+(?:[A-ZÀ-Ý]|(?:personnes|habitants|dossiers|agents|salariés|'
-    'patients|résidents|clients|jours|heures|ans|km|mg|ml|UI|kcal|pas|'
-    'pages)(?![A-Za-zÀ-ÿ]))',
+    '$_h*(?:($_unites)(?![A-Za-zÀ-ÿ])|[€\\\$£%]|$_h[A-ZÀ-Ý])',
   );
+
+  static const String _unites = '(?:personnes?|habitants|dossiers?|agents|'
+      'salariés|patients|résidents|clients|repas|actes|lits|places|feuilles|'
+      'exemplaires|factures|pages|pas|points|jours?|heures|minutes|mois|ans|'
+      'fois|km|m|cm|mm|kg|g|mg|µg|ml|l|cl|dl|kcal|cal|hPa|UI|ui|cp|k€|M€|kEUR|'
+      'euros?|EUR|francs|F|FCFA|CHF|USD|HT|TTC|DOSSIERS|PERSONNES|PATIENTS|'
+      'AGENTS|JOURS|HEURES|EUROS|MG|ML|KG|KCAL)';
 
   static final RegExp _codePostal = RegExp(r'^[0-9]{5}$');
 
@@ -885,7 +891,13 @@ final class IdentifiantDetector implements EntityDetector {
         _suiteDeMontant.matchAsPrefix(text, fin) != null) {
       return false;
     }
-    if (_forme(valeur) != '9') return true;
+    // « CL-863940, CHU-100 », « et J-365 » : un sigle, pas une valeur jointe.
+    if (_forme(valeur) != '9') {
+      return (_chiffres.allMatches(valeur).length -
+                  _chiffres.allMatches(premiere).length)
+              .abs() <=
+          1;
+    }
     final autreChose = _nombreDAutreChose.matchAsPrefix(text, fin);
     return valeur.length >= 4 &&
         (valeur.length - premiere.length).abs() <= 1 &&
@@ -893,6 +905,7 @@ final class IdentifiantDetector implements EntityDetector {
         // Une majuscule derrière n'écarte qu'un code postal.
         (autreChose == null ||
             (!_codePostal.hasMatch(valeur) &&
+                autreChose.group(1) == null &&
                 _majuscule.hasMatch(autreChose[0]!)));
   }
 
