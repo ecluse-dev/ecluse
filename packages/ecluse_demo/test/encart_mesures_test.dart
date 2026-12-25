@@ -47,14 +47,14 @@ void main() {
     }
   });
 
-  test('masqués à tort : 480 documents, Écluse 2 %, spaCy 100 %', () {
+  test('masqués à tort : 480 documents, Écluse 0 %, spaCy 100 %', () {
     final b = bloc('mesure-a-tort');
     expect(b, contains('480 documents'));
-    for (final v in ['2 %', '54 %', '93 %', '95 %', '100 %']) {
+    for (final v in ['0 %', '54 %', '93 %', '95 %', '100 %']) {
       expect(b, contains('>$v<'), reason: v);
     }
-    // Sous-promettre : la réserve dit que 2 % n'est pas 0.
-    expect(b, contains('2 % n\'est pas 0'));
+    // Sous-promettre : la réserve dit qu'aucun sur 480 n'est pas jamais.
+    expect(b, contains('Aucun sur 480 ne veut pas dire jamais'));
   });
 
   test('l\'encart dit que Écluse réduit le risque sans l\'annuler', () {
@@ -77,8 +77,8 @@ void main() {
         .replaceAll(RegExp(r'\s+'), ' ');
     for (final v in [
       '100 %',
-      '33,8 % des caractères de noms et d\'adresses',
-      'avant les corrections',
+      '22,1 % des caractères de noms et d\'adresses',
+      '25 décembre 2026',
       '102 mentions de personnes sur 102',
       '19 identifiants et coordonnées sur 19',
       '18 lieux ou établissements sur 29',
@@ -89,9 +89,9 @@ void main() {
   });
 
   test('les chiffres hors corpus sont ceux des rapports (P2-928)', () {
-    final p892 = File('../../agent/specs/P2-892.md').readAsStringSync();
+    final p1124 = File('../../agent/specs/P2-1124.md').readAsStringSync();
     final p922 = File('../../agent/specs/P2-922.md').readAsStringSync();
-    expect(p892, contains('33,8 %'));
+    expect(p1124, contains('22,1 %'));
     expect(p922, contains('| Personnes | 102 | 0 | 0 |'));
     expect(p922, contains('| Identifiants et coordonnées | 19 | 0 | 0 |'));
     expect(p922, contains('| Lieux et établissements | 29 | 18 | 0 |'));

@@ -193,10 +193,12 @@ Limites : la règle ne voit que les personnes posées par les listes du généra
 
 Chemin mesuré : `Ecluse.redact` (ce que reçoit le LLM) pour les deux colonnes Écluse ; la détection propre de chaque outil pour les autres.
 
+**Colonnes Écluse de ce témoin rejouées le 25 décembre 2026 sur `49375cf6`** (P2-1127 : `python3 bench/comparatif.py --outils ecluse_document,ecluse_session --temoin`, graine 42) ; les autres colonnes n'ont pas été rejouées et gardent les valeurs des versions notées plus haut.
+
 | | Écluse, document par document | Écluse, session de dossier | Presidio par défaut | Presidio en français | spaCy fr_core_news_lg seul | EDS-Pseudo (règles) |
 |---|---:|---:|---:|---:|---:|---:|
-| Documents masqués à tort | 11/480 (2 %) | 11/480 (2 %) | 447/480 (93 %) | 456/480 (95 %) | 480/480 (100 %) | 257/480 (54 %) |
-| Caractères (hors blancs) masqués à tort | 143/141910 (0 %) | 143/141910 (0 %) | 9459/141910 (7 %) | 11521/141910 (8 %) | 24311/141910 (17 %) | 2471/141910 (2 %) |
+| Documents masqués à tort | 0/480 (0 %) | 0/480 (0 %) | 447/480 (93 %) | 456/480 (95 %) | 480/480 (100 %) | 257/480 (54 %) |
+| Caractères (hors blancs) masqués à tort | 0/141910 (0 %) | 0/141910 (0 %) | 9459/141910 (7 %) | 11521/141910 (8 %) | 24311/141910 (17 %) | 2471/141910 (2 %) |
 | type prédit `DATE` (documents / caractères) | — | — | — | — | — | 257/2469 |
 | type prédit `DATE_TIME` (documents / caractères) | — | — | 80/579 | — | — | — |
 | type prédit `LOC` (documents / caractères) | — | — | — | — | 348/4754 | — |
@@ -209,9 +211,8 @@ Chemin mesuré : `Ecluse.redact` (ce que reçoit le LLM) pour les deux colonnes 
 | type prédit `PER` (documents / caractères) | — | — | — | — | 242/3880 | — |
 | type prédit `PERSON` (documents / caractères) | — | — | 361/6888 | 242/3880 | — | — |
 | type prédit `PHONE_NUMBER` (documents / caractères) | — | — | 3/16 | 3/16 | — | — |
-| type prédit `nom` (documents / caractères) | 11/143 | 11/143 | — | — | — | — |
 
-Écluse (document par document), documents masqués à tort par famille : compte_rendu 0/80 ; consigne_service 3/80 ; courrier_type 0/80 ; note_logistique 4/80 ; planning_salles 0/80 ; protocole 4/80.
+Écluse (document par document), documents masqués à tort par famille : compte_rendu 0/80 ; consigne_service 0/80 ; courrier_type 0/80 ; note_logistique 0/80 ; planning_salles 0/80 ; protocole 0/80.
 
 Aucun masquage à tort d'Écluse sur ce témoin (0 document sur 480, 0 caractère) depuis P2-301. Avant P2-301, 9 documents (type `etablissement` seul, 180 caractères), toutes des notes logistiques, portaient un type d'établissement suivi d'un mot générique en casse de titre (« Résidence Autonomie » dans 6, « Foyer D'accueil Médicalisé » dans 3) : « Note Logistique La Résidence Autonomie. » masquait « Résidence Autonomie ». Ils ne sont plus masqués parce que ces deux écritures sont dans une liste fermée de mots génériques (`EtablissementDetector.motsGeneriques`, `LIMITES.md` § 5.1) : **le 0 / 480 vaut pour les mots de cette liste, pas pour un établissement réellement nommé ainsi**, qui ne serait pas masqué. La famille « sigle ou type d'établissement suivi de « à » et d'une ville » (8 comptes rendus avant P2-289, par exemple « CHU à Lille ») n'est plus masquée non plus : 0 / 80 comptes rendus.
 
