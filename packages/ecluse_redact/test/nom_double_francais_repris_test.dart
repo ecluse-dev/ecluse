@@ -75,4 +75,11 @@ void main() {
     expect(temoins.length, 200);
     expect(masques.length, lessThanOrEqualTo(10), reason: '$masques');
   });
+
+  test('un titre ou une civilité collés ne sont pas un second nom', () async {
+    for (final colle in ['Prof', 'Dr', 'Docteur', 'Mme', 'Monsieur']) {
+      final texte = await masque('Mme Brelard est là. Voir Brelard-$colle.');
+      expect(texte, contains('-$colle'), reason: texte);
+    }
+  });
 }

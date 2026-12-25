@@ -1428,6 +1428,9 @@ final class NameDetector implements EntityDetector {
     }
     final bas = autre.toLowerCase();
     return !_morceauxDeLieu.contains(bas) &&
+        // « Ferrandou-Prof. Ferrandou » : un titre, une civilité.
+        !_titresProfessionnels.contains(autre) &&
+        !estCiviliteDeGenre(autre) &&
         _peutEtreReprise(autre) &&
         peutSuivreInitialeCentrale(
             '${autre[0].toUpperCase()}${bas.substring(1)}');
