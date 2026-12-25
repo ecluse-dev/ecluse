@@ -52,6 +52,27 @@ Future<T> avecTemoinOe<T>(TemoinOe temoin, Future<T> Function() lecture) =>
 Future<T> sansRelectureOe<T>(Future<T> Function() lecture) =>
     runZoned(lecture, zoneValues: {_cleSansOe: true});
 
+/// Clé de zone : aucun mot grammatical n'est repris comme nom (P2-1105).
+final Object _cleSansReprise = Object();
+
+/// Vrai dans la lecture « sans reprise des mots grammaticaux » (P2-1105).
+bool get repriseGrammaticaleEteinte => drapeau(_cleSansReprise) == true;
+
+/// [lecture] sans reprise d'un mot grammatical appris comme nom.
+Future<T> sansRepriseGrammaticale<T>(Future<T> Function() lecture) =>
+    runZoned(lecture, zoneValues: {_cleSansReprise: true});
+
+/// P2-1105 : vrai si [mot] ne doit pas être repris dans la lecture courante.
+/// Les marques d'un patronyme d'état (caractères de contrôle) sont ignorées.
+bool repriseEcartee(String mot) {
+  var i = 0;
+  while (i < mot.length && mot.codeUnitAt(i) < 0x20) {
+    i++;
+  }
+  return NameDetector.estGrammatical(mot.substring(i)) &&
+      repriseGrammaticaleEteinte;
+}
+
 /// Détecteur heuristique de noms de personnes — **v0 de démonstration**.
 ///
 /// Contrairement aux détecteurs d'`ecluse_core`, il n'y a ici aucune clé
@@ -4024,7 +4045,7 @@ final class NameDetector implements EntityDetector {
               (_estMotOrdinaire(cle) ||
                   motsHomonymesDePatronymes.contains(cle));
           ajoute(m.start, m.end, faible ? 0.5 : 0.9);
-          if (!faible) appris.add(mot.toLowerCase());
+          if (!faible && !repriseEcartee(mot)) appris.add(mot.toLowerCase());
         }
         final espace = _blancDansNom.matchAsPrefix(text, m.end);
         if (espace == null) break;
@@ -4366,7 +4387,7 @@ final class NameDetector implements EntityDetector {
           finSecond + m.group(3)!.length - m.group(3)!.trimLeft().length;
       if (!libre(debutNom, fin)) continue;
       ajoute(debutNom, fin);
-      appris.add(mot);
+      if (!repriseEcartee(mot)) appris.add(mot);
     }
     // Les autres mentions du patronyme dans le même texte.
     if (appris.isNotEmpty) {
@@ -6753,7 +6774,7 @@ final class NameDetector implements EntityDetector {
         ),
       );
       claimed.add(mot.start, mot.end);
-      knownSurnames.add(bas);
+      if (!repriseEcartee(bas)) knownSurnames.add(bas);
       fin = mot.end;
       premier = false;
     }
@@ -6860,6 +6881,69 @@ final class NameDetector implements EntityDetector {
         nomsCommunsSujet.contains(cle);
   }
 
+  /// P2-1105 : mots grammaticaux que le dossier apprend quand un patronyme
+  /// s'écrit ainsi (« Sans », « Deux », « Pas »), et qui ne sont repris qu'avec
+  /// une capitale qui parle (voir [repriseRefusee]). Les particules (« de »,
+  /// « la », « les ») n'y sont pas : sans elles, « DE LA TOUR » repris d'une
+  /// pièce à l'autre serait moins masqué.
+  static const Set<String> _motsGrammaticaux = {
+    'actuellement', 'afin', 'ainsi', 'alors', 'apres', 'assez', 'au', //
+    'aucun', 'aucune', 'aussi', 'aussitot', 'autant', 'aux', 'avant', //
+    'avec', 'beaucoup', 'bien', 'bientot', 'car', 'ce', 'celle', 'celles', //
+    'celui', 'cependant', 'certaines', 'certains', 'ces', 'cet', 'cette', //
+    'ceux', 'chacun', 'chacune', 'chaque', 'chez', 'cinq', 'combien', //
+    'comme', 'comment', 'contre', 'dans', 'davantage', 'deja', 'demain', //
+    'depuis', 'desormais', 'deux', 'donc', 'dont', 'dorenavant', //
+    'doucement', 'egalement', 'elle', 'elles', 'en', 'encore', 'enfin', //
+    'ensemble', 'ensuite', 'entre', 'envers', 'environ', 'et', 'eux', //
+    'guere', 'hier', 'hors', 'ici', 'il', 'jamais', 'je', 'jusque', //
+    'laquelle', 'lentement', 'lequel', 'lesquels', 'leur', 'leurs', //
+    'longtemps', 'lors', 'lorsque', 'lui', 'maintenant', 'mais', 'malgre', //
+    'me', 'meme', 'memes', 'mes', 'mieux', 'moins', 'mon', 'ne', //
+    'neanmoins', 'ni', 'non', 'nos', 'nous', 'on', 'ou', 'oui', 'outre', //
+    'par', 'parce', 'parfois', 'parmi', 'partout', 'pas', 'pendant', 'peu', //
+    'plus', 'plusieurs', 'plutot', 'pour', 'pourquoi', 'pourtant', //
+    'presque', 'puis', 'puisque', 'quand', 'quasi', 'quasiment', 'quatre', //
+    'que', 'quelque', 'quelquefois', 'quelques', 'qui', 'quoi', 'quoique', //
+    'rarement', 'rien', 'sa', 'sans', 'sauf', 'se', 'selon', 'ses', //
+    'seule', 'seulement', 'si', 'sinon', 'son', 'sous', 'souvent', 'sur', //
+    'surtout', 'ta', 'tantot', 'tard', 'te', 'tellement', 'tot', //
+    'toujours', 'tous', 'tout', 'toute', 'toutes', 'tres', 'trois', 'trop', //
+    'tu', 'un', 'une', 'uniquement', 'vers', 'vite', 'voici', 'voila', //
+    'vos', 'vous', 'vraiment', //
+  };
+
+  /// Particules : voisines grammaticales, sans être elles-mêmes écartées.
+  static const Set<String> _particulesVoisines = {
+    'a', 'd', 'de', 'des', 'du', 'l', 'la', 'le', 'les', //
+  };
+
+  /// Infinitifs des consignes de soin. Liste fermée : une terminaison en
+  /// « -er » désignerait aussi « BERGER » ou « MERCIER ».
+  static const Set<String> _infinitifsDeConsigne = {
+    'alimenter', 'aller', 'arreter', 'asseoir', 'assoir', 'attacher', //
+    'attendre', 'boire', 'bouger', 'changer', 'contenir', 'contrarier', //
+    'coucher', 'couper', 'crier', 'deplacer', 'descendre', 'donner', //
+    'dormir', 'doucher', 'enlever', 'entrer', 'faire', 'fermer', 'forcer', //
+    'fumer', 'habiller', 'hydrater', 'insister', 'installer', 'isoler', //
+    'laisser', 'laver', 'lever', 'manger', 'marcher', 'mettre', //
+    'mobiliser', 'monter', 'oublier', 'ouvrir', 'parler', 'peser', //
+    'porter', 'prendre', 'rester', 'retirer', 'reveiller', 'servir', //
+    'sortir', 'stimuler', 'toucher', 'tourner', 'transferer', 'venir', //
+  };
+
+  /// « SANS SEL » : compléments de « sans » dans une consigne.
+  static const Set<String> _complementsDeSans = {
+    'aide', 'gluten', 'lactose', 'sel', 'sucre', //
+  };
+
+  static String _cleGrammaticale(String mot) => _foldAccents(mot.toLowerCase())
+      .replaceAll(RegExp(r'\p{M}', unicode: true), '');
+
+  /// P2-1105 : vrai si [mot] est un mot grammatical.
+  static bool estGrammatical(String mot) =>
+      _motsGrammaticaux.contains(_cleGrammaticale(mot));
+
   static const Set<String> _grammaticauxAvantVerbe = {
     'actuellement', 'ainsi', 'alors', 'assez', 'au', 'aucun', 'aucune', //
     'aussi', 'aux', 'avec', 'bien', 'car', 'ce', 'celle', 'celles', //
@@ -6932,6 +7016,11 @@ final class NameDetector implements EntityDetector {
   /// (voir `surnameSources` dans [detect]) : un titre inclus ferait
   /// gonfler le nombre de mots et empêcherait toute extraction.
   static String? _extractSurname(double confidence, String value) {
+    final nom = _patronymeDe(confidence, value);
+    return nom == null || repriseEcartee(nom) ? null : nom;
+  }
+
+  static String? _patronymeDe(double confidence, String value) {
     if (value.trim().isEmpty) return null;
     final words = value.trim().split(RegExp(r'\s+'));
     final aParticule = _patronymeAParticuleCapitales(words);
@@ -7581,5 +7670,92 @@ final class _Reserve {
       if (_pris[i] != 0) return true;
     }
     return false;
+  }
+}
+
+/// P2-1105 : dans un texte, les passages où un mot grammatical appris comme
+/// nom n'est pas repris. Derrière une civilité, toujours. Sinon : en
+/// minuscules, jamais ; avec sa capitale, toujours ;
+/// dans une phrase toute en capitales, sauf à côté d'un autre mot grammatical
+/// ou d'un infinitif (« NE PAS LEVER », « SANS SEL »). Ne garde que des
+/// positions.
+final class ReprisesRefusees {
+  ReprisesRefusees(this._text);
+
+  final String _text;
+
+  static final RegExp _mot = RegExp(r'\p{L}[\p{L}\p{M}]*', unicode: true);
+  static final RegExp _finDePhrase = RegExp(r'[.!?;:\n\r]');
+  static final RegExp _minuscule = RegExp(r'\p{Ll}', unicode: true);
+  static final RegExp _motAvant =
+      RegExp(r"(\p{L}[\p{L}\p{M}]*)[ \t\u00A0\u202F'’-]+$", unicode: true);
+  static final RegExp _motApres =
+      RegExp(r"[ \t\u00A0\u202F'’-]+(\p{L}[\p{L}\p{M}]*)", unicode: true);
+
+  /// « mme sans » : derrière une civilité, c'est un nom, quelle que soit sa
+  /// casse. « me » n'en est pas une ici : « il me sans… » reste un pronom.
+  static final RegExp _civiliteAvant = RegExp(
+      r'(?<![\p{L}\p{M}])(?:m|mm|mr|mme|mlle|madame|monsieur|mademoiselle|dr|'
+      r'docteur|pr|professeur|maître|maitre)\.?[ \t\u00A0\u202F]+$',
+      caseSensitive: false,
+      unicode: true);
+
+  /// Fins de phrase, et phrases qui portent une minuscule : un seul parcours.
+  late final List<int> _fins = [
+    for (final m in _finDePhrase.allMatches(_text)) m.start,
+  ];
+  late final Set<int> _enProse = {
+    for (final m in _minuscule.allMatches(_text)) _phrase(m.start),
+  };
+
+  int _phrase(int position) {
+    var bas = 0;
+    var haut = _fins.length;
+    while (bas < haut) {
+      final milieu = (bas + haut) >> 1;
+      if (_fins[milieu] < position) {
+        bas = milieu + 1;
+      } else {
+        haut = milieu;
+      }
+    }
+    return bas;
+  }
+
+  /// Vrai si l'empan contient un mot grammatical et qu'aucun de ceux qu'il
+  /// contient ne peut être repris.
+  bool refuse(int start, int end) {
+    var refus = false;
+    for (final m in _mot.allMatches(_text.substring(start, end))) {
+      if (!NameDetector.estGrammatical(m[0]!)) continue;
+      if (_reprenable(start + m.start, start + m.end)) return false;
+      refus = true;
+    }
+    return refus;
+  }
+
+  bool _reprenable(int debut, int fin) {
+    final mot = _text.substring(debut, fin);
+    final devant = _text.substring(debut > 40 ? debut - 40 : 0, debut);
+    if (_civiliteAvant.hasMatch(devant)) return true;
+    if (mot == mot.toLowerCase()) return false;
+    if (mot != mot.toUpperCase() || _enProse.contains(_phrase(debut))) {
+      return true;
+    }
+    final avant = _motAvant.firstMatch(devant)?.group(1);
+    if (avant != null && _voisinRefusant(avant)) return false;
+    final apres = _motApres.matchAsPrefix(_text, fin)?.group(1);
+    if (apres == null) return true;
+    if (_voisinRefusant(apres)) return false;
+    return !(NameDetector._cleGrammaticale(mot) == 'sans' &&
+        NameDetector._complementsDeSans
+            .contains(NameDetector._cleGrammaticale(apres)));
+  }
+
+  static bool _voisinRefusant(String mot) {
+    final cle = NameDetector._cleGrammaticale(mot);
+    return NameDetector._motsGrammaticaux.contains(cle) ||
+        NameDetector._particulesVoisines.contains(cle) ||
+        NameDetector._infinitifsDeConsigne.contains(cle);
   }
 }
