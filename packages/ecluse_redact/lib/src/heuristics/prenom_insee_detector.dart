@@ -852,6 +852,50 @@ final class PrenomInseeDetector implements EntityDetector {
     unicode: true,
   );
 
+  /// « J. von Nom » sans prénom (P2-1121) : « J. von Hartzen passe ce matin »
+  /// partait en clair. L'initiale **et** la particule étrangère sont exigées ;
+  /// ni « Von » seul, ni « J. de Nom » ne sont lus ici.
+  static final RegExp _motifInitialeParticule = RegExp(
+    '(?<![\\p{L}\\p{M}\\p{N}.\'’-])\\p{Lu}\\.[ \u00A0\u202F]*'
+    '((?:(?:van|Van|VAN|von|Von|VON|der|Der|DER|den|Den|DEN|bin|Bin|BIN|'
+    'bint|Bint|BINT|ibn|Ibn|IBN|ze|Ze|ZE|zu|Zu|ZU|lo|Lo|LO|ten|Ten|TEN|'
+    'ter|Ter|TER|da|Da|DA|dos|Dos|DOS|das|Das|DAS|af|Af|AF)'
+    '[ \u00A0\u202F]+){1,3})'
+    '(\\p{Lu}[\\p{L}\\p{M}\'’-]*[\\p{L}\\p{M}])(?![\\p{L}\\p{M}\\p{N}])',
+    unicode: true,
+  );
+
+  static final RegExp _motColleDevant = RegExp(
+    r'([\p{L}\p{M}\p{N}]+)[ \t\u00A0\u202F]+$',
+    unicode: true,
+  );
+
+  /// La lecture s'ajoute au résultat final, comme le nom à initiale centrale.
+  /// Écartés : « Salle B. ter », un numéro de voie (« 12 B. ter ») et le
+  /// train (« B. ter Besançon »).
+  Iterable<DetectedEntity> _initialeParticule(String text) sync* {
+    for (final m in _motifInitialeParticule.allMatches(text)) {
+      final nom = _enCasseDeNom(m.group(2)!);
+      if (!NameDetector.peutSuivreInitialeCentrale(nom)) continue;
+      final avant = _motColleDevant
+          .firstMatch(text.substring(m.start < 40 ? 0 : m.start - 40, m.start))
+          ?.group(1);
+      if (avant != null &&
+          (_chosesALettre.contains(_plie(avant)) ||
+              _chiffres.hasMatch(avant))) {
+        continue;
+      }
+      if (m.group(1)!.trim().toLowerCase() == 'ter' &&
+          (communesGrandes.contains(nom.toUpperCase()) ||
+              _communes.contains(normName(nom).replaceAll('-', ' ')))) {
+        continue;
+      }
+      yield _nom(text, m.start, m.end);
+    }
+  }
+
+  static final RegExp _chiffres = RegExp(r'^[0-9]+$');
+
   /// « ÅKESSON-QUORVAUX » en « Åkesson-Quorvaux » : les listes de mots
   /// écartés attendent l'écriture ordinaire d'un nom.
   static String _enCasseDeNom(String mot) => mot.toLowerCase().replaceAllMapped(
@@ -969,6 +1013,7 @@ final class PrenomInseeDetector implements EntityDetector {
   /// chaîne, l'empan plus long absorbait un nom sûr (« … Saint-Claude
   /// R. Allard ») et le dossier ne l'apprenait plus.
   Iterable<DetectedEntity> initialeCentrale(String text) sync* {
+    yield* _initialeParticule(text);
     final abrege = <({DetectedEntity lu, String? patronyme})>[];
     for (final lecture in _lecturesCentrales(text)) {
       yield lecture.lu;
