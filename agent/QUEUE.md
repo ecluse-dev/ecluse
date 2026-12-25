@@ -1212,7 +1212,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1143 | code | « VEUVE AGRICULTEUR ZAVRILLEC », « NÉE BANQUIER, ZAVRILLEC », « SA SŒUR FLEURISTE⏎NÉE ZAVRILLEC » : nom en clair (décision 305) | - | fusionnée |
 | P2-1144 | mesure | Coût : après P2-1129 et P2-1130, où passent les secondes d’un document de 64 000 caractères ? (décision 305) | P2-1130 | fusionnée |
 | P2-1145 | code | Fuite : « Mme le quorvaux », « M. de quorvaux », « Mme van quorvaux » en minuscules : nom en clair (décision 306) | - | fusionnée |
-| P2-1146 | code | Fuite : « Vu Mr quorvaux », « Vu M.quorvaux », « Mme «quorvaux» » en minuscules : nom en clair (décision 306) | P2-1145 | à faire |
+| P2-1146 | code | Fuite : « Vu Mr quorvaux », « Vu M.quorvaux », « Mme «quorvaux» » en minuscules : nom en clair (décision 306) | P2-1145 | PR ouverte |
 | P2-1147 | code | Chevauchements : une carte lue en entier ne laisse plus un téléphone ou un RPPS déborder sur la date voisine (décision 306) | - | remplacée par P2-1161 |
 | P2-1148 | mesure | Quels autres numéros restent en clair ? (décision 306) | - | fusionnée |
 | P2-1149 | code | « boulevard Pasteur », « réside à Nancy » : une voie ou une commune masquée comme une personne (décision 306) | P2-1142 | remplacée par P2-1163 |

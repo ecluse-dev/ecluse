@@ -517,6 +517,100 @@ final class NomMinusculesDetector implements EntityDetector {
     return k;
   }
 
+  /// P2-1146 : civilités qu'on écrit collées au nom (« m.quorvaux ») ou
+  /// devant un signe (« mme «quorvaux» »). « me » et « prof » gardent leur
+  /// garde et n'y sont pas. « mr » n'est pas ajouté à [_civilites] : il y
+  /// changerait la lecture d'avant (« claire mr x » laisserait « claire »).
+  static const Set<String> _civilitesCollees = {
+    'm', 'mr', 'mme', 'mlle', 'dr', 'pr', 'mgr', //
+  };
+
+  /// Ce qui ouvre un nom entre signes, après un éventuel point et des blancs.
+  static final RegExp _signeOuvrant =
+      RegExp(r'^\.?[ \t\u00A0\u202F]*[«"“‘][ \t\u00A0\u202F]*$');
+
+  /// « mr x », « mr. x » : des blancs, un point admis.
+  static final RegExp _pointEtBlancs = RegExp(r'^\.?[ \t\u00A0\u202F]+$');
+
+  /// Indice du nom que la civilité [i] introduit sans le blanc attendu, ou
+  /// `null` (P2-1146). [entreSignes] : le masque ne prend que le nom, pour ne
+  /// pas couper la paire de guillemets.
+  ({int nom, bool entreSignes})? _nomColle(
+      String original, String text, List<RegExpMatch> mots, int i) {
+    final civilite = mots[i].group(0)!;
+    final signes =
+        _civilites.contains(civilite) && civilite != 'me' && civilite != 'prof';
+    if (!signes && civilite != 'mr') return null;
+    final avant = text.substring(0, mots[i].start);
+    // « 3m.x » : des mètres ; « www.dr.x », « a_m.x » : une adresse, un nom de
+    // fichier.
+    if (avant.isNotEmpty &&
+        RegExp(r'[\p{N}./@_\\-]$', unicode: true).hasMatch(avant)) {
+      return null;
+    }
+    // « à 5 m.environ » : des mètres ; « Ch 12 M.x » : la civilité.
+    if (civilite == 'm' &&
+        original[mots[i].start] != 'M' &&
+        RegExp(r'\d[ \t\u00A0\u202F]*$').hasMatch(avant)) {
+      return null;
+    }
+    final entre = text.substring(mots[i].end, mots[i + 1].start);
+    final entreSignes = _signeOuvrant.hasMatch(entre);
+    final colle = entre == '.' && _civilitesCollees.contains(civilite);
+    final k = i + 1;
+    if (civilite == 'mr' && _pointEtBlancs.hasMatch(entre)) {
+      // « mr le x » : la particule se lit comme derrière « m. ».
+      if (_particulesDeNom.contains(mots[k].group(0))) {
+        final n = _nomDerriereParticule(text, mots, i, (a, b,
+            {bool pointAdmis = false}) {
+          if (b >= mots.length) return false;
+          var e = text.substring(mots[a].end, mots[b].start);
+          if (a == i && e.startsWith('.')) e = e.substring(1);
+          return _blancs.hasMatch(e);
+        });
+        return n == null ? null : (nom: n, entreSignes: false);
+      }
+    } else if (!colle && !(entreSignes && (signes || civilite == 'mr'))) {
+      return null;
+    }
+    final mot = mots[k].group(0)!;
+    final nu = _plie(mot);
+    if (mot.length < 2 ||
+        _outil(mot) ||
+        _civilites.contains(mot) ||
+        _motDeLaPhrase(mot)) {
+      return null;
+    }
+    // « mr hier » se lit comme « m. hier » ; collé ou entre signes, le mot doit
+    // en plus ressembler à un nom (« m.pdf », « mme «absente» »).
+    if ((colle || entreSignes) &&
+        (mot.length < 3 ||
+            estMotNeutre(mot) ||
+            // Pas la terminaison « -aux » : elle écarterait « quorvaux ».
+            _adjectifs.contains(mot) ||
+            _suffixeParticipe.hasMatch(mot) ||
+            estVerbeConjugue(mot) ||
+            formesVerbales.contains(mot) ||
+            _extensions.contains(nu) ||
+            _motsApresParticule.contains(nu) ||
+            _motsDeDossier.contains(nu) ||
+            _complementsSeuls.contains(nu))) {
+      return null;
+    }
+    // « m.quorvaux@… », « dr.quorvaux.fr » : une adresse.
+    if (colle &&
+        RegExp(r'^(?:@|\.\p{Ll})', unicode: true)
+            .hasMatch(text.substring(mots[k].end))) {
+      return null;
+    }
+    return (nom: k, entreSignes: entreSignes);
+  }
+
+  /// « m.pdf », « dr.doc » : un nom de fichier.
+  static const Set<String> _extensions = {
+    'pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'txt', 'jpg', 'png', //
+  };
+
   /// Mots qui introduisent une personne juste avant son nom (P2-139).
   static const Set<String> _indicesPersonne = {
     'par', 'avec', 'chez', 'pour', 'contacter', 'appeler', 'rappeler', //
@@ -872,8 +966,10 @@ final class NomMinusculesDetector implements EntityDetector {
           enMinuscules(text),
       };
 
-  static final RegExp _debutCivilite =
-      RegExp(r'^(\p{L}+)\.?[ \t\u00A0\u202F]+', unicode: true);
+  static final RegExp _debutCivilite = RegExp(
+      // « M.x » : le point suffit, sans blanc (P2-1146).
+      r'^(\p{L}+)(?:\.[ \t\u00A0\u202F]*|[ \t\u00A0\u202F]+)',
+      unicode: true);
   static final RegExp _motLettres = RegExp(r"\p{L}[\p{L}'’-]*", unicode: true);
 
   /// Capitale qui n'est pas collée à une apostrophe : une capitale après une
@@ -906,10 +1002,12 @@ final class NomMinusculesDetector implements EntityDetector {
   static DetectedEntity? _enMinuscules(DetectedEntity e) {
     final valeur = e.value;
     final debut = _debutCivilite.firstMatch(valeur);
-    final depart =
-        debut != null && _civilites.contains(debut.group(1)!.toLowerCase())
-            ? debut.end
-            : 0;
+    final depart = debut != null &&
+            _civilitesCollees
+                .union(_civilites)
+                .contains(debut.group(1)!.toLowerCase())
+        ? debut.end
+        : 0;
     final mots = _motLettres.allMatches(valeur, depart).toList();
     for (var i = 0; i < mots.length; i++) {
       if (!_capitaleDeNom.hasMatch(mots[i].group(0)!)) continue;
@@ -1374,6 +1472,32 @@ final class NomMinusculesDetector implements EntityDetector {
       }
       i++;
     }
+
+    // P2-1146 : « mr x », « m.x », « mme «x» ». Passe à part, qui ne fait
+    // qu'ajouter : la lecture ci-dessus, dont dépendent les mots déjà masqués,
+    // reste telle quelle.
+    for (var i = 0; i + 1 < mots.length; i++) {
+      final k = _nomColle(original, text, mots, i);
+      if (k == null) continue;
+      final debut = k.entreSignes ? k.nom : i;
+      var fin = finDuNom(k.nom);
+      // « «quorvaux sophie» » : le prénom écrit après le nom.
+      if (k.entreSignes &&
+          fin == k.nom &&
+          contigu(fin, fin + 1) &&
+          _prenom(mots[fin + 1].group(0)!)) {
+        fin++;
+      }
+      while (fin > k.nom && estVerbeConjugue(mots[fin].group(0)!)) {
+        fin--;
+      }
+      if (trouves
+          .any((e) => e.start <= mots[debut].start && e.end >= mots[fin].end)) {
+        continue;
+      }
+      ajoute(debut, fin, 0.7, civilite: true);
+    }
+    trouves.sort((a, b) => a.start - b.start);
 
     // Seconde passe (P2-144) : patronymes établis ci-dessus ou par le
     // dossier, repris seuls.

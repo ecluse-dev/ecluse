@@ -2489,6 +2489,15 @@ après (carte de P2-341).
   `Ecluse.redact` en masque 360 (0 avant).
   Une commune aussi (« mme de besançon appelle »). Quand deux noms suivent un
   prénom (« mme de marie brelin perrot »), le second reste en clair.
+- **Civilité collée, « Mr », nom entre guillemets** (P2-1146). En minuscules,
+  « vu mr quorvaux », « m.quorvaux » et « mme «quorvaux» » sont masqués (entre
+  guillemets, le nom seul). Restent en clair : « mme (quorvaux) », « mme
+  'quorvaux' » (apostrophes droites), « me.quorvaux », « m.li » (collé ou entre
+  signes, trois lettres au moins), et un patronyme égal à un mot écarté
+  (fonction, lieu, participe, forme conjuguée). En casse ordinaire, le nom de
+  « Vu M.quorvaux » n'est pas repris par la pièce suivante d'un dossier.
+  **Coût** : « mr » suivi d'un mot quelconque (« mr propre ») est masqué, comme
+  « m. » l'était déjà ; un identifiant technique (« pr.title ») peut l'être.
 
 #### 5.2.5 Variantes d'écriture : noms, dates, civilités, voies, CEDEX
 
