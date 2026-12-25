@@ -6511,3 +6511,12 @@ en clair (200 cas inventés sur 200) quand aucun des deux n'est lu ailleurs. Der
 **Nom repris d'une pièce à l'autre (P2-1106).** Un mot à capitale écrit derrière « Nom : », « Sa fille », « née » ou en signature est
 repris dans les pièces suivantes, même s'il n'est pas un nom (« Nom : Besançon »), sauf ceux d'une liste fermée. En minuscules, il ne
 l'est pas.
+
+**Nom derrière un numéro de chambre ou de lit (P2-1152).** « Ch 7 Chevalier », « lit 4 drouvier », « 112 : Marvezin » : le mot écrit
+derrière le numéro est masqué, dans les trois casses, sauf s'il figure dans une liste fermée de mots du soin ou porte une terminaison de
+participe. **Masqué à tort, et souvent** : tout mot absent de cette liste. Sur 200 lignes inventées par une personne qui ne voyait pas le
+code, avec du vocabulaire technique et d'entretien (« Ch 34 Siphon bouché », « lit 13 Punaises suspectées »), 51 à 52 ont été masquées
+(26 %) ; le modèle lit alors « [NOM_1] bouché ». La restauration rend le texte exact. **Restent en clair** : un patient dont le nom est un mot
+de la liste (« Porte », « Marche ») ou finit comme un participe (« Lassée ») ; le second patient d'une même ligne sans numéro ; le nom
+repris seul plus loin, sans numéro ni civilité ; un numéro sans « ch », « chambre » ou « lit » devant, sauf trois chiffres en tête de ligne
+suivis de « : ».
