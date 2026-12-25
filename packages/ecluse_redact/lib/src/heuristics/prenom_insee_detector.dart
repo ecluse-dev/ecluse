@@ -10,7 +10,6 @@ import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
-import 'verbes_conjugues.dart';
 
 /// Option `prenomsInsee` de `Ecluse.redact` (P2-149) : les effectifs de
 /// l'INSEE et le seuil au-dessous duquel un mot n'est pas pris pour un prénom.
@@ -913,7 +912,8 @@ final class PrenomInseeDetector implements EntityDetector {
   /// Mots de la langue qui, devant « B. ter » ou « X. Röntgen », ne sont pas
   /// un prénom (P2-1108) : « PRENDRE B. TER BESANÇON ». Liste fermée écrite
   /// par famille d'après la langue ; elle ne couvre que ce qu'elle nomme.
-  /// Minuscules sans accents.
+  /// Aucune règle plus large (verbes, terminaisons) : elle rendait lisibles des
+  /// patronymes répandus (« Lemaitre », « Serre »). Minuscules sans accents.
   static const Set<String> _motsCourantsDevantSigne = {
     // Trajets.
     'prendre', 'partir', 'arriver', 'revenir', 'rentrer', 'rejoindre', //
@@ -945,32 +945,6 @@ final class PrenomInseeDetector implements EntityDetector {
     'cinema', 'lecture', 'loto', 'visite', 'excursion', 'exposition', //
     'marche', 'soir', 'matin', 'midi', //
   };
-
-  /// Infinitif d'un verbe dont les listes connaissent une forme conjuguée
-  /// (« fermer » par « ferme ») : la terminaison seule ne décide pas, un
-  /// prénom inconnu en « -er » (« Evander ») doit rester masqué. La liste des
-  /// verbes de soin est lue par son accesseur public, faute de toucher à
-  /// `name_detector.dart`.
-  static bool _estInfinitif(String bas) {
-    bool verbe(String forme) =>
-        NameDetector.verbesDeSoinPourTest.contains(forme) ||
-        estVerbeConjugue(forme);
-    if (bas.length < 4) return false;
-    final racine = bas.substring(0, bas.length - 2);
-    return (bas.endsWith('er') && verbe('${racine}e')) ||
-        (bas.endsWith('ir') && verbe('${racine}e')) ||
-        (bas.endsWith('re') && verbe(racine));
-  }
-
-  /// Le premier mot d'un « Prénom I. Nom » est-il un mot courant ? Un mot de
-  /// moins de trois lettres (« Li », « Bo ») ne l'est jamais.
-  static bool _motCourantDevantSigne(String mot, String plie) =>
-      plie.length >= 3 &&
-      (_motsCourantsDevantSigne.contains(plie) ||
-          !NameDetector.peutSuivreInitialeCentrale(mot) ||
-          verbesDeConsigne.contains(mot.toLowerCase()) ||
-          estVerbeConjugue(mot.toLowerCase()) ||
-          _estInfinitif(mot.toLowerCase()));
 
   /// Nom à initiale centrale (P2-1040) : « Vu Margit G. Åkesson lundi » sortait
   /// en clair. Deux mots à majuscule autour d'une initiale ne suffisent pas
@@ -1096,7 +1070,9 @@ final class PrenomInseeDetector implements EntityDetector {
       // P2-1108 : quand seul le second mot fait signe et que le premier est
       // courant, celui-ci sort de l'empan (« Bilan [NOM_1] »). L'initiale et
       // le patronyme restent masqués.
-      if (!prenomSigne && _motCourantDevantSigne(prenomEnCasse, plie)) {
+      // Un mot de moins de trois lettres (« Li », « Bo ») n'est pas dans la
+      // liste : il reste dans l'empan.
+      if (!prenomSigne && _motsCourantsDevantSigne.contains(plie)) {
         final debut =
             m.start + m.group(0)!.indexOf(_blancsOuPas, prenom.length);
         final lu = _nom(text, debut, m.end);

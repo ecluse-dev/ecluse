@@ -264,7 +264,7 @@ void main() {
   });
 
   test('le patronyme reste repris dans le même texte et le dossier', () async {
-    for (final mot in ['Bilan', 'Transmission', 'Appelle', 'Infirmière']) {
+    for (final mot in ['Bilan', 'Transmission', 'Pansement', 'Signaler']) {
       for (final nom in ['von Hartzen', 'van Holubek', 'Åkesson']) {
         final dernier = nom.split(' ').last;
         final meme =
@@ -306,6 +306,13 @@ void main() {
       final avec = (await Ecluse.redact(suite, dossier: d)).maskedText;
       final sans = (await Ecluse.redact(suite)).maskedText;
       expect(avec, sans, reason: train);
+    }
+  });
+
+  test('un patronyme répandu devant l\'initiale reste masqué', () async {
+    for (final nom in ['Lemaitre', 'Flament', 'Delaitre', 'Serre', 'Petit']) {
+      final sortie = (await masquer(['$nom J. von Hartzen ce matin.'])).single;
+      expect(sortie, isNot(contains(nom)), reason: sortie);
     }
   });
 

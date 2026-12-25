@@ -69,7 +69,7 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   Quand seul le second mot fait signe et que le premier est un mot courant (« Bilan J. von Hartzen », « PRENDRE B. TER
   BESANÇON »), ce premier mot reste lisible ; l'initiale et ce qui la suit restent masqués, même quand ils ne nomment
   personne (« B. TER BESANÇON »). La liste des mots courants est fermée : hors d'elle, le premier mot est masqué comme
-  avant. À l'inverse, un nom de famille qui est aussi un de ces mots (« Menu », « Car ») écrit devant l'initiale n'est
+  avant. À l’inverse, un nom de famille qui est aussi un de ces mots (« Menu », « Marche », « Car ») écrit devant l’initiale n’est
   plus masqué (P2-1108). Derrière « ter », une commune n'est pas reprise par le dossier, même si elle est aussi un
   patronyme.
 - **Nom derrière un rôle** (P2-1041) : masqué après « Rôle : » en tête de ligne, entre virgules après « Nous » ou « notre
