@@ -71,6 +71,12 @@ void main() {
     }
   });
 
+  test('le verbe qui suit le nom reste lisible', () async {
+    expect(await masque('mme de marie brelin rappelle mardi.'),
+        endsWith(' rappelle mardi.'));
+    expect(await masque('m. le julie brelin refuse.'), endsWith(' refuse.'));
+  });
+
   test('le nom est repris et restauré', () async {
     const t = 'mme le brelin est là. brelin rappelle.';
     final r = await Ecluse.redact(t);

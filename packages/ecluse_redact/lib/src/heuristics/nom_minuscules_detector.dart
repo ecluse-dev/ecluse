@@ -1135,7 +1135,15 @@ final class NomMinusculesDetector implements EntityDetector {
           direct = finDuNom(i + 1);
         }
         final k = _nomDerriereParticule(text, mots, i, contigu);
-        if (k != null) parParticule = finDuNom(k);
+        if (k != null) {
+          var bout = finDuNom(k);
+          // « mme de marie brelin rappelle » : le verbe n'est pas du nom, et
+          // serait ensuite repris comme patronyme.
+          while (bout > k && estVerbeConjugue(mots[bout].group(0)!)) {
+            bout--;
+          }
+          parParticule = bout;
+        }
       }
       if (direct != null || parParticule != null) {
         var fin = direct ?? parParticule!;
