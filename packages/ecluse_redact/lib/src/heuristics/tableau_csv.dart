@@ -661,6 +661,8 @@ const _reponsesDeProche = {
   'auxiliaire', 'vie', 'portage', 'repas', 'unite', 'courriel', 'mail',
   'portable', 'fax', 'sms', 'ssiad', 'saad', 'had', 'ccas', 'apa', 'mdph',
   'cpam', 'msa', 'caf', 'mutuelle', 'prefecture',
+  'poste', 'plombier', 'electricien', 'ascensoriste', 'chauffagiste',
+  'livreur', 'fournisseur', 'prestataire', 'facteur', 'coiffeur', 'coiffeuse',
 };
 
 /// Titres écartés devant le nom d'une valeur de rôle : « Dr » appris comme un
@@ -691,6 +693,8 @@ const _motsSansNom = {
 /// (« UDAF du Doubs » masquerait chaque « Doubs » du dossier).
 const _motsDOrganisme = {
   'udaf', 'atmp', 'mjpm', 'association', 'service', 'ehpad', 'chu', 'chs', //
+  'mairie', 'societe', 'entreprise', 'ets', 'garage', 'cabinet', 'tribunal',
+  'hopital', 'clinique', 'foyer', 'residence', 'conseil', 'agence', 'office',
 };
 
 /// Métiers, états et réponses qui peuvent ouvrir une valeur de rôle avec leur

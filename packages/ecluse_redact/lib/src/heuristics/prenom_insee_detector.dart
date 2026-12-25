@@ -1012,25 +1012,37 @@ final class PrenomInseeDetector implements EntityDetector {
     }
   }
 
-  static final RegExp _motCapitalise =
-      RegExp(r'(?<![\p{L}\p{M}\p{N}])\p{Lu}[\p{L}\p{M}]+', unicode: true);
+  /// Trait d'union et apostrophe compris : « Hartzen-Quorvaux », « O’Hartzen ».
+  static final RegExp _motCapitalise = RegExp(
+      r"(?<![\p{L}\p{M}\p{N}])\p{Lu}[\p{L}\p{M}]*(?:['’\-][\p{L}\p{M}]+)*",
+      unicode: true);
 
   static final RegExp _blancsOuPas = RegExp(r'[^ \u00A0\u202F]');
 
   /// Patronyme que la lecture abrégée laisse établir (P2-1108) : le même que
-  /// pour le nom entier, sauf une commune derrière « ter », qui est un train.
-  static String? _patronymeAbrege(String lu, String nom) {
+  /// pour le nom entier, sauf une commune derrière un trajet et « ter », qui est
+  /// un train : « Toilette J. ter Morre » nomme une personne.
+  static String? _patronymeAbrege(String premier, String lu, String nom) {
     final dernier = lu.split(_blancsEntreMots).last.split('.').last;
     if (!NameDetector.peutSuivreInitialeCentrale(nom.split(' ').last)) {
       return null;
     }
-    if (_terDevant.hasMatch(lu) &&
+    if (_trajets.contains(premier) &&
+        _terDevant.hasMatch(lu) &&
         (communesGrandes.contains(dernier.toUpperCase()) ||
             _communes.contains(normName(dernier).replaceAll('-', ' ')))) {
       return null;
     }
     return dernier;
   }
+
+  static const Set<String> _trajets = {
+    'prendre', 'partir', 'arriver', 'revenir', 'rentrer', 'rejoindre', //
+    'attendre', 'reserver', 'annuler', 'descendre', 'monter', 'train', //
+    'navette', 'voie', 'quai', 'gare', 'arret', 'ligne', 'ticket', //
+    'billet', 'trajet', 'retour', 'depart', 'arrivee', 'horaire', //
+    'itineraire', 'correspondance', 'terminus', //
+  };
 
   static final RegExp _terDevant =
       RegExp(r'\.[ \t\u00A0\u202F]*(?:ter|Ter|TER)[ \t\u00A0\u202F]+');
@@ -1108,7 +1120,7 @@ final class PrenomInseeDetector implements EntityDetector {
         yield (
           lu: lu,
           abregee: true,
-          patronyme: _patronymeAbrege(lu.value, nom),
+          patronyme: _patronymeAbrege(plie, lu.value, nom),
         );
         continue;
       }

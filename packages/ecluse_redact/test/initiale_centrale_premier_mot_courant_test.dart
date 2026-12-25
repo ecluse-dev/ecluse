@@ -325,4 +325,18 @@ void main() {
       expect(sortie, isNot(contains('Hartzen')), reason: sortie);
     }
   });
+
+  test('les autres mentions du patronyme restent masquées (sonde de #1691)',
+      () async {
+    for (final (texte, nom) in [
+      ('Bilan J. von Hartzen-Quorvaux fait. Voir Hartzen-Quorvaux.', 'Hartzen'),
+      ('Bilan J. von O’Hartzen fait. O’Hartzen, chambre 12.', 'Hartzen'),
+      ("Radio J. von O'Hartzen prévue. O'Hartzen est à jeun.", 'Hartzen'),
+      ('Bilan J. Åkesson-Quorvaux fait. Åkesson-Quorvaux dort.', 'Quorvaux'),
+      ('Toilette J. ter Morre faite. La fille de Morre appelle.', 'Morre'),
+    ]) {
+      final r = await Ecluse.redact(texte);
+      expect(r.maskedText, isNot(contains(nom)), reason: texte);
+    }
+  });
 }

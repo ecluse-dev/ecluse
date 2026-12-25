@@ -6453,3 +6453,12 @@ la colonne d'un tableau qui n'a pas aussi une colonne de noms (« Tuteur;Ville �
 une civilité, ils ne sont repris dans la suite du texte et du dossier qu'avec leur capitale (« Sans refuse le repas »). **Restent en
 clair** : le nom écrit en minuscules (« sans refuse ») ; tout en capitales, à côté d'un autre mot grammatical ou d'un infinitif (« VOIR DEUX
 DEMAIN ») ; les noms « Pas », « Plus », « Jamais » en capitales à côté d'une particule (« DOSSIER DE PAS »). À l'inverse, « Sans sel » en tête de phrase est masqué quand une « Mme Sans » est dans le dossier.
+
+**Consignes de soin tout en capitales (P2-1099).** Derrière une civilité, le nom peut avaler un à trois mots qui suivent : « MME X N'A
+AUCUNE RESTRICTION HYDRIQUE » part « [NOM_1] RESTRICTION HYDRIQUE », de sens contraire (24 consignes inventées sur 150 perdent au moins
+un mot ; aucune en prose). Rien ne fuit et la restauration rend le texte exact, mais **le modèle lit une consigne tronquée**. Préférer
+la casse ordinaire pour une consigne, en attendant P2-1112.
+
+**Nom repris d'une pièce à l'autre (P2-1106).** Un mot à capitale écrit derrière « Nom : », « Sa fille », « née » ou en signature est
+repris dans les pièces suivantes, même s'il n'est pas un nom (« Nom : Besançon »), sauf ceux d'une liste fermée. En minuscules, il ne
+l'est pas.

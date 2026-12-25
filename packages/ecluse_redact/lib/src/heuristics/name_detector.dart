@@ -6998,7 +6998,13 @@ final class NameDetector implements EntityDetector {
           // Objets du courrier et moments.
           'bilan devis fiche liste planning horaire lieu entree repos conge '
           'maladie matin soir nuit midi lundi mardi mercredi jeudi vendredi '
-          'samedi dimanche')
+          'samedi dimanche janvier fevrier avril juin juillet aout septembre '
+          'octobre novembre decembre '
+          // Objets et matériel d'un inventaire (« Nom : Fauteuil »).
+          'fauteuil table lit chambre salle chaise lampe armoire matelas '
+          'medicament medicaments traitement paracetamol doliprane vacances '
+          'refus malvoyante malentendante diabetique aveugle sourde valide '
+          'autonome mariee veuve celibataire divorcee retraite retraitee')
       .split(' ')
       .toSet();
 
