@@ -5,6 +5,20 @@ import 'package:test/test.dart';
 /// clair (« Mme le quorvaux », « M. de quorvaux », « Mme van quorvaux »).
 /// Noms inventés, fabriqués par syllabes.
 void main() {
+  // Sonde de #1744 : un masque trop long n'apprenait que le dernier mot.
+  test('« mme de marie brelin perrot » : « brelin » seul reste repris',
+      () async {
+    for (final particule in ['le', 'de', 'van', 'van der', 'ben', 'el', 'da']) {
+      final d = Dossier();
+      final un = await Ecluse.redact(
+          'mme $particule marie brelin perrot est là. brelin rappelle.',
+          dossier: d);
+      expect(un.maskedText, isNot(contains('brelin')), reason: particule);
+      final deux = await Ecluse.redact('brelin rappelle mardi.', dossier: d);
+      expect(deux.maskedText, isNot(contains('brelin')), reason: particule);
+    }
+  });
+
   Future<String> masque(String t) async => (await Ecluse.redact(t)).maskedText;
 
   const debuts = ['quor', 'brel', 'drou', 'zav', 'kel', 'mor', 'trib', 'vast'];

@@ -1156,6 +1156,16 @@ final class NomMinusculesDetector implements EntityDetector {
         final k = _nomDerriereParticule(text, mots, i, contigu);
         if (k != null) {
           var bout = finDuNom(k);
+          // « mme de marie brelin perrot » : la lecture « prénom nom » d'avant
+          // apprenait « brelin ». Un masque plus long n'apprendrait que le
+          // dernier mot, et « brelin rappelle » partirait en clair (sonde de
+          // #1744) : le masque s'arrête au premier nom.
+          if (bout > k + 1 && _prenom(mots[k].group(0)!)) {
+            final composeAvecNom = _prenom(mots[k + 1].group(0)!) &&
+                !_outil(mots[k + 2].group(0)!) &&
+                !_prenom(mots[k + 2].group(0)!);
+            bout = composeAvecNom ? k + 2 : k + 1;
+          }
           // « mme de marie brelin rappelle » : le verbe n'est pas du nom, et
           // serait ensuite repris comme patronyme.
           while (bout > k && estVerbeConjugue(mots[bout].group(0)!)) {
