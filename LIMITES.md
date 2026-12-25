@@ -3892,6 +3892,23 @@ GAUCHÈRE » ; 26 phrases de ce genre sur 116 écrites pour l'essai, « SA FILLE
 ENCEINTE », « SON MARI LA STIMULE » en fin de phrase), et un mot ainsi lu est
 ensuite masqué ailleurs dans le texte.
 
+### Consigne écrite derrière un nom en capitales (P2-1112)
+
+« MME QUORVAUX N’A AUCUNE RESTRICTION » : derrière une civilité, un nom en
+capitales s’arrête devant une négation, et devant une liste fermée de
+prépositions, de moments et de verbes suivis d’un mot de phrase. La liste est
+courte : toute autre tournure reste avalée par le nom. Restent aussi avalés :
+
+- la consigne écrite derrière un nom qui est aussi un prénom (« M. MARTIN NE
+  DOIT PAS SORTIR » garde « NE » masqué) ;
+- « PORTE » suivi de son complément (« MME QUORVAUX PORTE SES LUNETTES ») ;
+- les mentions sans civilité d’un nom déjà établi (« QUORVAUX REFUSE »).
+
+Coût : des patronymes sont aussi des mots de consigne (INSEE : SANS, MARCHE,
+MANGE, BOIT, SUR, PLUS, JAMAIS, TOUS, NE, DOIT, PAS, DORT, RESTE, AU, EST).
+Écrit en second nom et suivi d’un mot de phrase (« MME QUORVAUX MARCHE AVEC »),
+ce second nom reste en clair.
+
 ## 6. Hors périmètre v0
 
 - Généralisation **automatique** du texte envoyé : le moteur ne généralise
