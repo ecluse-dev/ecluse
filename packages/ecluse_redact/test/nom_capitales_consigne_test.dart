@@ -98,6 +98,26 @@ void main() {
     expect(enClair, isEmpty);
   });
 
+  test('un nom avalé derrière la consigne reste masqué', () async {
+    for (var i = 0; i < racines.length; i++) {
+      for (final consigne in [
+        'AUJOURD\'HUI',
+        'NE PAS',
+        'EN PLUS',
+        'NE VOIT',
+      ]) {
+        final texte = 'MME VAURELEC $consigne ${racines[i]} PASSE.';
+        final avant = await masque(texte);
+        // Ce que la règle rend ne contient jamais le mot inconnu quand le nom
+        // l'avalait avec la consigne (« AUJOURD'HUI BRELARD »).
+        if (consigne == 'AUJOURD\'HUI') {
+          expect(avant, isNot(contains(racines[i])), reason: texte);
+        }
+        expect(avant, isNot(contains('VAURELEC')), reason: texte);
+      }
+    }
+  });
+
   // Patronymes du fichier INSEE qui sont aussi des mots de consigne.
   const homonymes = [
     'NE', 'PAS', 'PLUS', 'JAMAIS', 'SANS', 'AU', 'SUR', 'TOUS', 'DOIT', //

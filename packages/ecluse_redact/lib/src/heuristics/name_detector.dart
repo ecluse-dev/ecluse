@@ -2759,7 +2759,9 @@ final class NameDetector implements EntityDetector {
           _peutFinirUnPatronyme(mots[i - 1].group(0)!) &&
           _ouvreConsigne(text, debut) &&
           _queueSansNom(text, debut, e.end, _complementsDeConsigne)) {
-        return (fin, null);
+        // « AUJOURD'HUI BRELARD » : un mot inconnu derrière la consigne reste
+        // masqué, c'est peut-être un nom.
+        return (fin, _premierMotInconnu(text, debut, e.end));
       }
       if (!_finDeNom(text, debut, prenomsSeuls)) continue;
       if (_queueSansNom(text, debut, e.end)) return (fin, null);
@@ -2834,6 +2836,29 @@ final class NameDetector implements EntityDetector {
         suite.startsWith(_chiffre);
   }
 
+  /// La position du premier mot de [debut] à [fin] qu'aucune liste de mots
+  /// courants ne connaît, `null` s'ils sont tous connus.
+  static int? _premierMotInconnu(String text, int debut, int fin) {
+    for (final m in _motSepare.allMatches(text.substring(debut, fin))) {
+      final mot = _motNu(m.group(0)!);
+      final connu = _motsDeConsigne.contains(mot) ||
+          _consigneSansSuite.contains(mot) ||
+          _determinants.contains(mot) ||
+          _liaisonsDeConsigne.contains(mot) ||
+          _suitesDeConsigne.contains(mot) ||
+          _complementsDeConsigne.contains(mot) ||
+          _complementsSurs.contains(mot) ||
+          _participes.contains(mot) ||
+          verbesConjuguesCourants.contains(mot) ||
+          _verbesDeSoin.contains(mot) ||
+          mot.isEmpty ||
+          mot.startsWith(_chiffre) ||
+          (_elide(mot) && _complementsSurs.contains(mot.substring(2)));
+      if (!connu) return debut + m.start;
+    }
+    return null;
+  }
+
   /// Négations, prépositions, moments et verbes qui ouvrent une consigne et
   /// sont (ou pourraient être) des patronymes : une suite est exigée. « PORTE »
   /// n'y est pas : « MME VASSEUR PORTE LE DOSSIER » reste masqué en entier.
@@ -2866,6 +2891,7 @@ final class NameDetector implements EntityDetector {
     'dort', //
     'sait', 'fait', 'va', 'vient', 'sort', 'est', 'a', 'être', 'manger',
     'boire', 'marcher', 'lever', 'coucher', 'seul', 'seule', 'hémiplégique',
+    'perdu',
   };
 
   /// Compléments d'une consigne que [_queueSansNom] ne connaît pas.
