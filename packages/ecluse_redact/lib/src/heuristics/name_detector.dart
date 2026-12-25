@@ -2942,8 +2942,18 @@ final class NameDetector implements EntityDetector {
       prenomsSeuls =
           prenomsSeuls && _looksLikeKnownFirstName(mots[i - 1].group(0)!);
       final debut = e.start + mots[i].start;
-      if (!_finDeNom(text, debut, prenomsSeuls)) continue;
       final fin = e.start + mots[i - 1].end;
+      // P2-1112 : la consigne qui suit un patronyme. « DEMANDE LE GOFF » reste
+      // protégé par [_queueSansNom].
+      if (!prenomsSeuls &&
+          _peutFinirUnPatronyme(mots[i - 1].group(0)!) &&
+          _ouvreConsigne(text, debut) &&
+          _queueSansNom(text, debut, e.end, _complementsDeConsigne)) {
+        // « AUJOURD'HUI BRELARD » : un mot inconnu derrière la consigne reste
+        // masqué, c'est peut-être un nom.
+        return (fin, _premierMotInconnu(text, debut, e.end));
+      }
+      if (!_finDeNom(text, debut, prenomsSeuls)) continue;
       if (_queueSansNom(text, debut, e.end)) return (fin, null);
       // P2-1039 : « DEMANDE LE GOFF » a la forme de « DEMANDE LE KINÉ ». Le
       // verbe seul redevient lisible, ce qui le suit reste masqué.
@@ -2957,6 +2967,129 @@ final class NameDetector implements EntityDetector {
     }
     return null;
   }
+
+  /// P2-1112 : [mot] peut-il être le dernier mot d'un nom ? Derrière une
+  /// particule, « NÉE », « DIT », une initiale, une virgule ou un trait
+  /// d'union, le mot suivant est encore le nom (« NÉE SANS », « LE PLUS »).
+  static bool _peutFinirUnPatronyme(String mot) {
+    if (mot.endsWith('.') || mot.endsWith(',') || mot.endsWith('-')) {
+      return false;
+    }
+    final bas = _motNu(mot);
+    return !_annoncentUnNom.contains(bas) && !_elide(bas);
+  }
+
+  static const Set<String> _annoncentUnNom = {
+    'de', 'du', 'des', 'le', 'la', 'les', 'van', 'von', 'der', 'den', 'del', //
+    'della', 'di', 'da', 'dos', 'das', 'ter', 'ten', 'el', 'al', 'ben', 'bin',
+    'ait', 'abou', 'san', 'saint', 'sainte', 'st', 'ste', 'mac', 'né', 'née',
+    'épouse', 'ép', 'veuve', 'vve', 'dit', 'dite', 'et', 'ou', 'y',
+  };
+
+  /// P2-1112 : le mot qui commence à [debut] ouvre-t-il la consigne écrite
+  /// derrière le nom (« NE DOIT PAS », « AVANT LA VISITE ») ? En capitales, le
+  /// nom l'avalait et le LLM recevait la consigne inversée. Plusieurs de ces
+  /// mots sont des patronymes (« SANS », « MARCHE », « PLUS ») : ils ne sont
+  /// rendus que si un autre mot de phrase les suit, sur la même ligne et sans
+  /// ponctuation entre eux. Seuls ceux que l'INSEE ne connaît pas comme
+  /// patronymes ([_consigneSansSuite]) se passent de suite.
+  static bool _ouvreConsigne(String text, int debut) {
+    final borne = debut + 60 > text.length ? text.length : debut + 60;
+    var passage = text.substring(debut, borne);
+    final saut = passage.indexOf('\n');
+    if (saut >= 0) passage = passage.substring(0, saut);
+    final mots = [
+      for (final m in _motSepare.allMatches(passage).take(2))
+        m.group(0)!.toLowerCase().replaceAll('’', "'")
+    ];
+    if (mots.isEmpty) return false;
+    final mot = mots[0];
+    if (_consigneSansSuite.contains(_sansPonctuation(mot))) return true;
+    if (mots.length < 2) return false;
+    final suite = _sansPonctuation(mots[1]);
+    // « DE » ouvre surtout des noms : deux compléments seulement.
+    if (mot == 'de') return suite == 'position' || suite == 'tout';
+    if (mot == 'a') {
+      return suite == 'droit' ||
+          suite == 'perdu' ||
+          _participes.contains(suite);
+    }
+    if (!_motsDeConsigne.contains(mot)) return false;
+    return _determinants.contains(suite) ||
+        _liaisonsDeConsigne.contains(suite) ||
+        verbesConjuguesCourants.contains(suite) ||
+        _verbesDeSoin.contains(suite) ||
+        _suitesDeConsigne.contains(suite) ||
+        _complementsDeConsigne.contains(suite) ||
+        _complementsSurs.contains(suite) ||
+        _elide(suite) ||
+        suite.startsWith(_chiffre);
+  }
+
+  /// La position du premier mot de [debut] à [fin] qu'aucune liste de mots
+  /// courants ne connaît, `null` s'ils sont tous connus.
+  static int? _premierMotInconnu(String text, int debut, int fin) {
+    for (final m in _motSepare.allMatches(text.substring(debut, fin))) {
+      final mot = _motNu(m.group(0)!);
+      final connu = _motsDeConsigne.contains(mot) ||
+          _consigneSansSuite.contains(mot) ||
+          _determinants.contains(mot) ||
+          _liaisonsDeConsigne.contains(mot) ||
+          _suitesDeConsigne.contains(mot) ||
+          _complementsDeConsigne.contains(mot) ||
+          _complementsSurs.contains(mot) ||
+          _participes.contains(mot) ||
+          verbesConjuguesCourants.contains(mot) ||
+          _verbesDeSoin.contains(mot) ||
+          mot.isEmpty ||
+          mot.startsWith(_chiffre) ||
+          (_elide(mot) && _complementsSurs.contains(mot.substring(2)));
+      if (!connu) return debut + m.start;
+    }
+    return null;
+  }
+
+  /// Négations, prépositions, moments et verbes qui ouvrent une consigne et
+  /// sont (ou pourraient être) des patronymes : une suite est exigée. « PORTE »
+  /// n'y est pas : « MME VASSEUR PORTE LE DOSSIER » reste masqué en entier.
+  static const Set<String> _motsDeConsigne = {
+    'ne', 'pas', 'plus', 'jamais', 'sans', //
+    'avant', 'après', 'au', 'par', 'sur', 'en', 'toutes', 'tous',
+    'doit', 'mange', 'reste', 'marche', 'boit', 'dort', 'prend',
+    'voit', 'peut', 'veut', 'est',
+  };
+
+  /// Absents du fichier des patronymes, donc rendus même en fin de phrase.
+  static const Set<String> _consigneSansSuite = {
+    'aucun', 'aucune', "aujourd'hui", //
+    "n'a", "n'est", "n'ont", "n'avait", "n'aura", "n'en", "n'y",
+    "qu'à", "qu'au", "qu'avec", "qu'en",
+  };
+
+  /// La liste, pour le test qui la confronte au fichier INSEE.
+  static Set<String> get consigneSansSuitePourTest => _consigneSansSuite;
+
+  static const Set<String> _liaisonsDeConsigne = {
+    'à', 'au', 'aux', 'de', 'des', 'en', 'sur', 'sous', 'dans', 'avec', //
+    'sans', 'par', 'pour', 'pas', 'plus', 'jamais', 'rien', 'aucun', 'aucune',
+    'se', 'me', 'lui', 'y',
+  };
+
+  /// Verbes, infinitifs et états qui suivent ces mots dans un écrit de soin.
+  static const Set<String> _suitesDeConsigne = {
+    'doit', 'mange', 'prend', 'porte', 'voit', 'peut', 'veut', 'boit',
+    'dort', //
+    'sait', 'fait', 'va', 'vient', 'sort', 'est', 'a', 'être', 'manger',
+    'boire', 'marcher', 'lever', 'coucher', 'seul', 'seule', 'hémiplégique',
+    'perdu',
+  };
+
+  /// Compléments d'une consigne que [_queueSansNom] ne connaît pas.
+  static const Set<String> _complementsDeConsigne = {
+    'côté', 'droit', 'droite', 'gauche', 'prise', 'position', 'tout', 'jeun', //
+    'lever', 'coucher', 'cas', 'fin', 'jour', 'sang', 'poisson', 'porc',
+    'sucre', 'fièvre', 'deux',
+  };
 
   static bool _ouvreComplement(String mot) =>
       _determinants.contains(mot) || _elide(mot);
@@ -2974,7 +3107,8 @@ final class NameDetector implements EntityDetector {
   /// forme de « REFUSE LE REPAS » et « VOIT L'INFIRMIÈRE » : derrière un
   /// article, « de » ou « à », seul un complément de la liste fermée
   /// [_complementsSurs] ou un nombre est tenu pour un mot courant.
-  static bool _queueSansNom(String text, int debut, int fin) {
+  static bool _queueSansNom(String text, int debut, int fin,
+      [Set<String> aussiSurs = const {}]) {
     // Le passage et le mot qui le suit, jamais la fin de la ligne : la relire
     // pour chaque nom rendait le coût quadratique. Un mot coupé à la borne
     // n'est dans aucune liste : le masquage reste entier.
@@ -2988,7 +3122,11 @@ final class NameDetector implements EntityDetector {
       if (_elide(mot)) {
         final reste = mot.substring(2);
         final infinitif = i == 0 && mot.startsWith("d'");
-        if (!infinitif && !_complementsSurs.contains(reste)) return false;
+        if (!infinitif &&
+            !_complementsSurs.contains(reste) &&
+            !aussiSurs.contains(reste)) {
+          return false;
+        }
         continue;
       }
       if (!_articlesDeNom.contains(mot) || i + 1 >= mots.length) continue;
@@ -2996,6 +3134,7 @@ final class NameDetector implements EntityDetector {
       if (_articlesDeNom.contains(suivant) || _elide(suivant)) continue;
       if (_determinants.contains(suivant) ||
           _complementsSurs.contains(suivant) ||
+          aussiSurs.contains(suivant) ||
           suivant.startsWith(_chiffre)) {
         continue;
       }
