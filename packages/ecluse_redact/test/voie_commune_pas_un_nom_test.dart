@@ -85,8 +85,9 @@ void main() {
         final m = (await lire(p)).maskedText;
         final lieux = nom == 'voie' ? nomsDeVoie : communes;
         final lieu = lieux.lastWhere((l) => RegExp('\\b$l\\b').hasMatch(p));
-        if (!m.contains(lieu) && !m.contains('[ADRESSE_'))
+        if (!m.contains(lieu) && !m.contains('[ADRESSE_')) {
           fautes.add('$p -> $m');
+        }
       }
       expect(fautes, isEmpty);
       expect(
