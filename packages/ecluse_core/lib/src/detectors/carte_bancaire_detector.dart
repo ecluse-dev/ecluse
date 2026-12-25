@@ -15,10 +15,14 @@ import '../luhn.dart';
 /// `Ecluse.redact` l'accompagne de l'avertissement « à vérifier ».
 ///
 /// **Libellé à distance (P2-1080)** : derrière « carte de crédit », « carte
-/// bancaire », « credit card », « Visa », « Mastercard » ou « Amex », avec six
+/// bancaire », « carte bleue », « CB », « credit card », « Visa »,
+/// « Mastercard », « Amex », « carte de Mme Nom » ou « carte à débiter »
+/// (P2-1114 ; aussi à la ligne après « : »), avec six
 /// mots au plus avant la valeur, 13 à 19 chiffres sont masqués quels que
 /// soient les groupes et la clé. Coût : un numéro de visa consulaire ou un
-/// long numéro de dossier écrit derrière ces mots est masqué aussi.
+/// long numéro de dossier écrit derrière ces mots est masqué aussi. Ne sont
+/// pas lus à distance (P2-1092) : une suite d'années, un nombre juste derrière
+/// « IMEI », « colis », « suivi », « référence », « plafond » ou « solde ».
 ///
 /// **Date d'expiration et cryptogramme** : lus seulement à la suite d'une carte
 /// masquée, jamais seuls.
@@ -75,8 +79,12 @@ final class CarteBancaireDetector implements EntityDetector {
 
   /// Les libellés de la lecture à distance (P2-1080).
   static final RegExp _libelleLointain = RegExp(
-    '(?<![\\p{L}\\p{N}])(?:carte$_blanc+(?:de$_blanc+cr[ée]dit|bancaire)'
-    '|credit$_blanc+card|visa|mastercard|amex)(?![\\p{L}\\p{N}])',
+    '(?<![\\p{L}\\p{N}])(?:carte$_blanc+(?:de$_blanc+cr[ée]dit|bancaire|bleue)'
+    '|credit$_blanc+card|visa|mastercard|amex|CB'
+    // P2-1114 : la carte d'une personne nommée, ou une carte à débiter.
+    '|carte$_blanc+de$_blanc+(?:M\\.|MM\\.|Mme|Mlle|Monsieur|Madame)'
+    '(?:$_blanc+\\p{Lu}[\\p{L}\'’\\-]*){1,3}'
+    '|carte,?$_blanc+à$_blanc+(?:débiter|prélever))(?![\\p{L}\\p{N}])',
     caseSensitive: false,
     unicode: true,
   );
@@ -85,20 +93,64 @@ final class CarteBancaireDetector implements EntityDetector {
   /// lettres, et exigé entre deux mots : le coût reste linéaire.
   static const String _entreMots = r'[^\p{L}\p{N}\r\n.!?;+]';
 
-  /// Six mots au plus, puis 13 à 19 chiffres en groupes quelconques.
+  /// Six mots au plus, puis 13 à 19 chiffres en groupes quelconques. Le point
+  /// d'une civilité (« M. ») ne finit pas la phrase (P2-1092).
   static final RegExp _valeurLointaine = RegExp(
-    '(?:$_entreMots+(\\p{L}[\\p{L}\'’]*)(?:°\\.?)?){0,6}$_entreMots*'
+    '(?:$_entreMots+((?:M|MM|Mme|Mlle|Dr)\\.(?!\\p{L})|\\p{L}[\\p{L}\'’]*)'
+    '(?:°\\.?)?){0,6}$_entreMots*'
+    // P2-1114 : la valeur peut suivre « : » à la ligne.
+    '(?:(?<=:$_blanc{0,3})\\r?\\n$_blanc*)?'
     '(?<![\\p{L}\\p{N}])'
-    '(\\d(?:[ \\u00A0\\u202F.\\-]{0,2}\\d){12,18})'
+    '(\\d(?:(?:[ \\u00A0\\u202F.\\-]{0,2}|$_blanc-$_blanc)\\d){12,18})'
     '(?!\\d|[/,.]\\d)',
     unicode: true,
   );
 
   /// La suite de chiffres est un montant : une devise la termine.
   static final RegExp _devise = RegExp(
-    '(?:$_blanc?\\d+)*(?:[.,]\\d+)?$_blanc?(?:[€\$£]|EUR(?![A-Za-z])|euros?)',
+    '(?:$_blanc?\\d+)*(?:[.,]\\d+)?$_blanc?'
+    '(?:[€\$£]|EUR(?![A-Za-z])|(?:euros?|dollars?)(?![\\p{L}]))',
+    unicode: true,
     caseSensitive: false,
   );
+
+  /// Le mot juste devant les chiffres qui les donne pour autre chose qu'une
+  /// carte (P2-1092).
+  static final RegExp _autreNumero = RegExp(
+    r'^(?:IMEI|colis|suivi|r[ée]f[ée]rence|r[ée]f|plafond|solde)$',
+    caseSensitive: false,
+  );
+
+  /// Une suite d'années, avec ou sans leur mois (« 01.2026 02.2026 »).
+  static final RegExp _annees = RegExp(
+    r'^(?:(?:(?:0[1-9]|1[0-2])[.\-])?(?:19\d\d|20[0-4]\d)'
+    r'(?:[ \u00A0\u202F\-]+|$))+$',
+  );
+
+  /// Fin du dernier groupe de la carte quand un montant la suit (« … 0366
+  /// 1 250 € »), ou -1. La tête doit être un numéro de réseau, et commencer
+  /// par un groupe de trois chiffres au moins : un montant groupé par
+  /// milliers n'en a souvent qu'un ou deux (P2-1114).
+  static int _finAvantMontant(String text, int debut, int fin) {
+    var coupe = fin;
+    for (var i = 0; i < 2; i++) {
+      final avant = _dernierGroupe.firstMatch(text.substring(debut, coupe));
+      if (avant == null) break;
+      coupe = debut + avant.start;
+      final tete = text.substring(debut, coupe);
+      final chiffres = tete.replaceAll(_nonChiffres, '');
+      if (chiffres.length >= 13 &&
+          _reseauConnu(chiffres) &&
+          _teteDeCarte.hasMatch(tete)) {
+        return coupe;
+      }
+    }
+    return -1;
+  }
+
+  static final RegExp _dernierGroupe = RegExp(r'[ \u00A0\u202F]\d{1,3}$');
+
+  static final RegExp _teteDeCarte = RegExp(r'^\d{3}');
 
   /// Deux capitales juste avant les chiffres : un IBAN écrit « FR 76 … ».
   static final RegExp _pays = RegExp(r'^[A-Z]{2}$');
@@ -126,6 +178,77 @@ final class CarteBancaireDetector implements EntityDetector {
     caseSensitive: false,
     unicode: true,
   );
+
+  /// Un téléphone, qui commence par 0 : aucune carte ne commence ainsi.
+  static final RegExp _telephone =
+      RegExp(r'0[1-9](?:[ \u00A0\u202F.\-]?\d\d){4}(?!\d)');
+
+  static final RegExp _date = RegExp(
+    r'(?:0?[1-9]|[12]\d|3[01])([ .\-])(?:0[1-9]|1[0-2])\1(?:19|20)\d\d(?!\d)',
+  );
+
+  /// Ce qui suit une carte et se lit seul : téléphone, numéro de voie, code
+  /// postal suivi de sa commune, date. Un SIREN ou un SIRET est jugé à part,
+  /// sur sa clé.
+  static final RegExp _voisin = RegExp(
+    r'(?:0[1-9](?:[ \u00A0\u202F.\-]?\d\d){4}(?!\d)'
+    r'|\d{1,4}(?: ?(?:bis|ter))?,? (?:rue|avenue|av\.|boulevard|bd|chemin'
+    r'|impasse|all[ée]e|route|place)(?![\p{L}])'
+    r'|\d{5} \p{Lu}\p{Ll}'
+    r'|(?:0?[1-9]|[12]\d|3[01])([ .\-])(?:0[1-9]|1[0-2])\1(?:19|20)\d\d(?!\d))',
+    unicode: true,
+  );
+
+  static final RegExp _siren =
+      RegExp(r'(\d{3} \d{3} \d{3})(?: \d{5})?(?![ ]?\d)');
+
+  static final RegExp _suiteDeChiffres = RegExp(
+    r'\d(?:[ \u00A0\u202F.\-]{0,2}\d){12,18}(?!\d|[/,.]\d)',
+  );
+
+  static final RegExp _separateurs = RegExp(r'[ \u00A0\u202F.\-]+');
+
+  /// L'étendue de [debut] à [fin] sans les données voisines, ou `(-1, -1)`
+  /// s'il n'y reste pas de carte.
+  static (int, int) _sansVoisins(String text, int debut, int fin) {
+    // Devant : des téléphones, ou une date. La date n'est passée que si une
+    // suite assez longue la suit : sinon rien de ce qui était masqué ne doit
+    // redevenir lisible.
+    while (true) {
+      final telephone = _telephone.matchAsPrefix(text, debut);
+      final devant = telephone ?? _date.matchAsPrefix(text, debut);
+      if (devant == null) break;
+      final suivant = _separateurs.matchAsPrefix(text, devant.end)?.end;
+      final suite = suivant == null
+          ? null
+          : _suiteDeChiffres.matchAsPrefix(text, suivant);
+      if (suite == null) {
+        if (telephone == null) break;
+        return (-1, -1);
+      }
+      debut = suite.start;
+      fin = suite.end;
+    }
+    // Derrière : la carte s'arrête au premier voisin, dès treize chiffres.
+    var chiffres = 0;
+    for (var i = debut; i < fin; i++) {
+      final c = text.codeUnitAt(i);
+      if (c >= 0x30 && c <= 0x39) {
+        chiffres++;
+        continue;
+      }
+      if (chiffres < 13) continue;
+      final suivant = _separateurs.matchAsPrefix(text, i)?.end;
+      if (suivant == null) continue;
+      final siren = _siren.matchAsPrefix(text, suivant);
+      if (_voisin.matchAsPrefix(text, suivant) != null ||
+          siren != null &&
+              isLuhnValid(siren[1]!.replaceAll(_nonChiffres, ''))) {
+        return (debut, i);
+      }
+    }
+    return (debut, fin);
+  }
 
   /// Préfixe et longueur des réseaux connus.
   static bool _reseauConnu(String c) {
@@ -173,6 +296,13 @@ final class CarteBancaireDetector implements EntityDetector {
         if (pris(m.start, m.end)) continue;
         final chiffres = m[0]!.replaceAll(_nonChiffres, '');
         if (chiffres.length < 13 || chiffres.length > 19) continue;
+        // P2-1092 : une forme longue qui avale la donnée voisine cède à la
+        // forme plus courte, si celle-ci est une carte à clé juste.
+        final (debut, fin) = _sansVoisins(text, m.start, m.end);
+        if (debut == m.start && fin < m.end) {
+          final court = text.substring(debut, fin).replaceAll(_nonChiffres, '');
+          if (_reseauConnu(court) && isLuhnValid(court)) continue;
+        }
         // Fenêtre bornée : le coût ne dépend pas de la place dans le texte.
         final avant = text.substring(m.start < 48 ? 0 : m.start - 48, m.start);
         final annonce = _libelle.hasMatch(avant);
@@ -203,15 +333,25 @@ final class CarteBancaireDetector implements EntityDetector {
     for (final libelle in _libelleLointain.allMatches(text)) {
       final m = _valeurLointaine.matchAsPrefix(text, libelle.end);
       if (m == null) continue;
-      final brut = m.group(2)!;
-      final fin = m.end;
-      final debut = fin - brut.length;
+      var debut = m.end - m.group(2)!.length;
+      var fin = m.end;
+      // P2-1092 : une donnée voisine qu'un détecteur plus précis lit seule
+      // n'est pas prise dans la carte.
+      (debut, fin) = _sansVoisins(text, debut, fin);
+      if (debut < 0) continue;
+      if (_devise.matchAsPrefix(text, fin) != null) {
+        fin = _finAvantMontant(text, debut, fin);
+        if (fin < 0) continue;
+      }
+      final brut = text.substring(debut, fin);
       final chiffres = brut.replaceAll(_nonChiffres, '');
       // « 00 33 … » est un téléphone, pas une carte.
       if (chiffres.startsWith('00') ||
+          _autreNumero.hasMatch(m.group(1) ?? '') ||
+          _annees.hasMatch(brut) ||
           _pays.hasMatch(m.group(1) ?? '') &&
-              RegExp(r'^\d{2}(?!\d)').hasMatch(brut) ||
-          _devise.matchAsPrefix(text, fin) != null) {
+              m.group(1) != 'CB' &&
+              RegExp(r'^\d{2}(?!\d)').hasMatch(brut)) {
         continue;
       }
       // Déjà lue en entier, ou à cheval sur une autre lecture : rien à faire ;
