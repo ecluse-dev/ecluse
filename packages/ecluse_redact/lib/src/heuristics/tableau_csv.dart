@@ -1508,8 +1508,12 @@ List<CelluleNom> _cellulesDeColonnes(
         colonnes.length == 1 &&
         colonnes.first == 0;
     if (libellesSeuls) {
-      final droite = _interieur(
-          text, _cellules(text, lignes[i].start, lignes[i].end, sep)!.last);
+      // Lecture de [_entete] : la stricte échoue sur un guillemet seul.
+      final l = lignes[i];
+      final cellules = _cellulesDEntete(
+              text, l.start, l.end, sep, text.substring(l.start, l.end))
+          .$1!;
+      final droite = _interieur(text, cellules.last);
       libellesSeuls = !_estUnEntete(text.substring(droite.start, droite.end));
     }
     final aRendre = <CelluleNom>[];
