@@ -1445,6 +1445,19 @@ final class NameDetector implements EntityDetector {
         !_motsDeRole.contains(cle) &&
         !MetierPatronymeDetector.motsNonPatronymes.contains(cle) &&
         !_particulesDeVoie.contains(bas) &&
+        !_annoncentUnNom.contains(bas) &&
+        !const {
+          'aït',
+          'bint',
+          'ibn',
+          'ze',
+          'zu',
+          'lo',
+          'do',
+          'af',
+          'dal',
+          'delle'
+        }.contains(bas) &&
         !estMotNeutre(bas) &&
         !estGrammatical(partie) &&
         !verbesDeConsigne.contains(bas) &&

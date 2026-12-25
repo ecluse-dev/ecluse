@@ -929,6 +929,7 @@ const _motsDOrganisme = {
 /// majuscule (« Tuteur ; Absent », « Référent ; Cardiologue »). Pas lus : le
 /// dossier reprend tout nom lu, et le mot disparaîtrait des pièces suivantes.
 const _metiersEtEtats = {
+  'presence', 'entente', 'divorce', 'divorcee', 'divorces', 'rassurante', //
   'absent', 'absente', 'present', 'presente', 'seul', 'seule', 'social', //
   'sociale', 'juge', 'medecin', 'cardiologue', 'psychiatre', 'psychologue',
   'neurologue', 'geriatre', 'generaliste', 'pediatre', 'dentiste', 'infirmier',
