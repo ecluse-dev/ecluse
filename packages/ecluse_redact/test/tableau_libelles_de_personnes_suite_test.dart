@@ -26,6 +26,8 @@ void main() {
     'Présente', 'Prévenue', 'Informée', 'Décédé', 'Libérale', 'De garde',
     'Lui-même', 'Elle-même', 'Coordonnateur', 'Traitant', 'Ambulancier',
     'Suppléant', 'Aîné', 'Éloignée', 'Contactée', 'Occupé', 'Indisponible',
+    'Neuroleptique', 'Antalgique', 'Intérimaire', 'Chef de service',
+    'Favorable',
   ];
 
   Future<String> masque(String texte, {Dossier? dossier}) async {

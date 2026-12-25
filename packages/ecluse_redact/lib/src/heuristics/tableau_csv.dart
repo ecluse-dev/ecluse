@@ -870,6 +870,21 @@ const _reponsesDeSuite = {
   'visites',
   'volante',
   'weekend', //
+  // Une colonne « Famille » d’un tableau de médicaments dit une classe.
+  'neuroleptique',
+  'antipsychotique',
+  'antalgique',
+  'anxiolytique',
+  'antidepresseur',
+  'hypnotique',
+  'antibiotique',
+  'anticoagulant',
+  'antiepileptique',
+  'antihypertenseur',
+  'diuretique',
+  'laxatif',
+  'benzodiazepine',
+  'thymoregulateur', //
 };
 
 /// Titres écartés devant le nom d'une valeur de rôle : « Dr » appris comme un
