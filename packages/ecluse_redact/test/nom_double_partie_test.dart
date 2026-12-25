@@ -87,6 +87,16 @@ void main() {
     expect(NameDetector.partiesDeNomDouble('Jean-Claude', 0.9), isEmpty);
   });
 
+  test('une particule liée au nom n\'est pas reprise', () async {
+    for (final particule in ['El', 'Al', 'Das', 'Dos', 'Ben', 'Aït', 'Van']) {
+      final d = Dossier();
+      await masque('M. Karim $particule-Quorvaux arrive.', d);
+      final suivant = 'contact: $particule';
+      expect(await masque(suivant, d), await masque(suivant),
+          reason: particule);
+    }
+  });
+
   test('200 témoins : la moitié d\'un mot composé reste lisible', () async {
     final masques = <String>[];
     for (final (compose, moitie) in temoins) {
