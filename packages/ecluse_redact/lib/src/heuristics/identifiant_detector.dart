@@ -65,6 +65,23 @@ final class IdentifiantDetector implements EntityDetector {
     r'(?![A-Za-z0-9-])',
   );
 
+  /// Ancienne plaque « 1234 AB 56 » (P2-1117), **seulement** derrière son
+  /// libellé : sans lui, la forme est celle d'une référence quelconque. Le
+  /// groupe 1 est la plaque ; les deux séparateurs sont les mêmes.
+  static final RegExp _anciennePlaque = RegExp(
+    '(?<![A-Za-zÀ-ÿ])(?:immatriculation|immatriculée?'
+    '|plaque(?:$_h+d[\'’]immatriculation)?)(?![A-Za-zÀ-ÿ])'
+    '(?:$_h+sous$_h+le$_h+(?:numéro|n[°º]))?'
+    '(?:$_h+est(?![A-Za-zÀ-ÿ]))?'
+    '$_h*(?:[:=\\u001F]$_h*)?$_numero'
+    r'([0-9]{1,4}([ \u00A0\u202F-]?)[A-Za-z]{1,3}\2(?:2[ABab]|97[0-9]|[0-9]{2}))'
+    r'(?![A-Za-zÀ-ÿ0-9])',
+    caseSensitive: false,
+  );
+
+  /// Des lettres minuscules dans la plaque : une mesure (« 1200 mm 75 »).
+  static final RegExp _uneMinuscule = RegExp('[a-z]');
+
   static final RegExp _contexteDeLot = RegExp(
     r'(?:lot|s[ée]rie|r[ée]f[ée]rence|r[ée]f|catalogue|mod[èe]le|article|code)'
     r'[ \t.:°n]*$',
@@ -1229,6 +1246,17 @@ final class IdentifiantDetector implements EntityDetector {
         start: match.start,
         end: match.end,
         value: match.group(0)!,
+        confidence: 0.7,
+      ));
+    }
+    for (final match in _anciennePlaque.allMatches(text)) {
+      final valeur = match.group(1)!;
+      if (_uneMinuscule.hasMatch(valeur)) continue;
+      trouves.add(DetectedEntity(
+        type: EntityType.vehicule,
+        start: match.end - valeur.length,
+        end: match.end,
+        value: valeur,
         confidence: 0.7,
       ));
     }
