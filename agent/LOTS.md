@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1152, P2-1163, P2-1167
+LOT : P2-1177, P2-1163, P2-1167
+NOTE DU PILOTE (décision 309) : #1746 est renvoyée, bonne fermeture mais trop de mots ordinaires masqués : P2-1177 demande un indice, pas une liste plus longue.
 NOTE DU PILOTE (décision 308) : P2-1155 est fusionnée, recommandation retenue : P2-1167. Finis #1746 dans sa branche. #1742 est écartée : P2-1163 n’en garde que les deux voies sûres.
 NOTE DU PILOTE (décision 307) : P2-1150 est fusionnée : c’est la mesure la plus utile de la semaine. Ta proposition 1 passe devant tout.
 NOTE DU PILOTE (décision 306) : P2-1142 et P2-1132 sont fusionnées. P2-1139 : réponse C, la limite est écrite ; ton arrêt était juste. P2-1149 est un recul trouvé par l’agent F.
@@ -62,7 +63,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1153, P2-1162, P2-1160, P2-1164, P2-1165
+LOT : P2-1153, P2-1162, P2-1178, P2-1160, P2-1164, P2-1165
+NOTE DU PILOTE (décision 309) : P2-1178 est ajoutée. « Patiente », « Résident », « Usager » sont maintenant lus par `metier_patronyme_detector.dart` : pars de `main` à jour.
 NOTE DU PILOTE (décision 308) : #1741 et #1743 sont écartées par leurs sondes ; P2-1164 et P2-1165 disent quoi fermer. Les fuites passent devant.
 NOTE DU PILOTE (décision 307) : P2-1143 et P2-1123 sont fusionnées. Le pilote a ajouté une liste d’étiquettes et de sigles jamais lus comme un nom derrière ces tournures (`_etiquettesEtSigles`) : réutilise-la.
 NOTE DU PILOTE (décision 305) : P2-1133 (#1721) est fusionnée : retirer le métier après toute la lecture est la bonne construction, bien plus sûre que l’écarter pendant.
@@ -174,7 +176,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1161, P2-1148, P2-1159, P2-1171
+LOT : P2-1174, P2-1171, P2-1159, P2-1175, P2-1176
+NOTE DU PILOTE (décision 309) : P2-1161 et P2-1148 sont fusionnées ; ton correctif est appliqué tel quel. Trois fiches viennent de ta mesure.
 NOTE DU PILOTE (décision 308) : P2-1171 est ajoutée.
 NOTE DU PILOTE (décision 307) : #1739 est écartée, ton alerte a évité une fuite. Reprise dans P2-1161.
 NOTE DU PILOTE (décision 306) : P2-1134 et P2-1136 sont fusionnées. P2-1135 : bon arrêt, `resolver.dart` est autorisé dans P2-1147.
@@ -227,7 +230,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1146, P2-1154, P2-1166, P2-1151, P2-1138
+LOT : P2-1146, P2-1154, P2-1166, P2-1151, P2-1172, P2-1173, P2-1138
+NOTE DU PILOTE (décision 309) : Ta proposition 1 (« Patiente X ») est corrigée par le pilote ; les deux autres sont P2-1172 et P2-1173. Très bon relevé.
 NOTE DU PILOTE (décision 308) : P2-1145 est fusionnée ; le pilote a corrigé la reprise du premier nom (« mme de marie brelin perrot »). P2-1146 est débloquée.
 NOTE DU PILOTE (décision 307) : P2-1137 est fusionnée. P2-1128 est écartée par sa sonde : P2-1151 dit les trois voies à fermer.
 NOTE DU PILOTE (décision 306) : P2-1128 (#1716) attend seulement sa sonde ; la restriction aux mots sans homonyme est approuvée. Tes propositions 1 et 2 passent devant : ce sont des fuites.
