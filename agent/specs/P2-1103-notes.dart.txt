@@ -1,0 +1,95 @@
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+// Mesure P2-1103, parties 2 et 3. Données synthétiques, aucun aléa.
+const verbes = [
+  'refuse', 'mange', 'dort', 'marche', 'sort', 'appelle', 'attend', 'signe',
+  'boit', 'crie', 'déambule', 'somnole', 'pleure', 'chute', 'tousse',
+];
+const etats = [
+  'absent', 'agité', 'calme', 'confus', 'douloureux', 'épuisé', 'fatigué',
+  'fébrile', 'stable', 'souriant', 'triste', 'opposant', 'somnolent',
+  'anxieux', 'algique',
+];
+
+/// (libellé, pièce 1, pièce 2), {w} remplacé par le mot.
+const notes = <(String, List<String>, String, String)>[
+  ('Mme + verbe', verbes, 'Mme {w} la toilette.', 'Le résident {w} encore.'),
+  ('M. + état', etats, 'M. {w} ce matin.', 'Le résident reste {w} ce soir.'),
+  ('Le docteur + état', etats, 'Le docteur {w} ce lundi.',
+      'Le résident reste {w} ce soir.'),
+  ('Le docteur + verbe', verbes, 'Le docteur {w} de venir.',
+      'Le résident {w} encore.'),
+];
+
+const temoins = ['Vaurelec', 'Quenardin', 'Tallivet', 'Morvanec', 'Brisselot'];
+
+const voiesTemoins = <String, String>{
+  'parenté, seul': 'Sa fille {N} est venue hier.',
+  '« NÉE », prose': 'Mme Odile Verdellet née {N} est arrivée hier.',
+  'formulaire, seul': 'Nom : {N}\nChambre : 12',
+  'formulaire, avec prénom': 'Nom : {N}\nPrénom : Odile\nChambre : 12',
+  'signature, seul': 'Merci pour votre retour.\n\nCordialement,\n{N}',
+};
+
+bool masque(RedactResult r, String texte, String w) {
+  final re = RegExp('(?<![A-Za-zÀ-ÿ])${RegExp.escape(w)}(?![A-Za-zÀ-ÿ])',
+      caseSensitive: false);
+  return re.allMatches(texte).any(
+      (m) => r.entities.any((e) => e.start < m.end && e.end > m.start));
+}
+
+const avant = 'Compte rendu du Service de Nuit. La Chambre Douze reste calme. '
+    'Le Repas du soir est servi à l’Étage. La Famille passe Samedi. ';
+const apresNote = ' Le Point sera fait Mardi avec l’Équipe.';
+var long = false;
+String entoure(String t) => long ? '$avant$t$apresNote' : t;
+
+Future<void> main() async {
+  for (final l in [false, true]) {
+    long = l;
+    stdout.writeln(long ? '\nPièce 1 longue, majuscules fréquentes :' : 'Pièce 1 courte :');
+    await mesure();
+  }
+}
+
+Future<void> mesure() async {
+  stdout.writeln('| note | mots | masqués en pièce 1 | masqués en pièce 2 | '
+      'exemples en pièce 2 |');
+  stdout.writeln('|---|---|---|---|---|');
+  for (final (nom, liste, g1, g2) in notes) {
+    var n1 = 0;
+    final repris = <String>[];
+    for (final w in liste) {
+      final t1 = entoure(g1.replaceAll('{w}', w)), t2 = g2.replaceAll('{w}', w);
+      final d = Dossier();
+      if (masque(await Ecluse.redact(t1, dossier: d), t1, w)) n1++;
+      final r2 = await Ecluse.redact(t2, dossier: d);
+      final sans = await Ecluse.redact(t2, dossier: Dossier());
+      if (masque(r2, t2, w) && !masque(sans, t2, w)) repris.add(w);
+    }
+    stdout.writeln('| $nom | ${liste.length} | $n1 | ${repris.length} | '
+        '${repris.take(10).join(', ')} |');
+  }
+
+  if (long) await temoinsVoies();
+}
+
+Future<void> temoinsVoies() async {
+  stdout.writeln();
+  stdout.writeln('| voie | témoins masqués en pièce 1 | restés en clair en '
+      'pièce 2 « Nous avons revu X ce matin. » |');
+  stdout.writeln('|---|---|---|');
+  for (final v in voiesTemoins.entries) {
+    var m1 = 0, clair = 0;
+    for (final w in temoins) {
+      final t1 = v.value.replaceAll('{N}', w);
+      final t2 = 'Nous avons revu $w ce matin.';
+      final d = Dossier();
+      if (masque(await Ecluse.redact(t1, dossier: d), t1, w)) m1++;
+      if (!masque(await Ecluse.redact(t2, dossier: d), t2, w)) clair++;
+    }
+    stdout.writeln('| ${v.key} | $m1 / 5 | $clair / 5 |');
+  }
+}
