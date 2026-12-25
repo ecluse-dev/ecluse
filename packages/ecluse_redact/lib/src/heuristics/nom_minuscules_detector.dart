@@ -795,6 +795,72 @@ final class NomMinusculesDetector implements EntityDetector {
       !_qualificatif(mot) &&
       !estVerbeConjugue(mot);
 
+  /// Patronymes qui sont d'abord un mot courant (« Petit », « Porte »,
+  /// « Court ») : adjectifs, noms communs et formes verbales d'usage, sans
+  /// accent ni prénom. Liste fermée écrite d'après la langue (P2-1156) : un
+  /// patronyme absent d'ici est repris comme avant.
+  static const Set<String> _motsCourants = {
+    // Adjectifs.
+    'beau', 'blanc', 'blond', 'bon', 'brave', 'brun', 'chaud', 'court', //
+    'doux', 'droit', 'dur', 'faible', 'fier', 'fin', 'fort', 'franc',
+    'frais', //
+    'gai', 'gentil', 'grand', 'gras', 'gris', 'gros', 'haut', 'jeune',
+    'joli', //
+    'juste', 'large', 'leger', 'libre', 'long', 'lourd', 'maigre', 'mince', //
+    'neuf', 'noir', 'pauvre', 'petit', 'plein', 'riche', 'roux', 'rouge', //
+    'sage', 'sain', 'seul', 'simple', 'sourd', 'tendre', 'vert', 'vieux', //
+    'vif', 'calme', 'clair', 'net', 'plat', 'rond', 'sec',
+    // Noms communs : métiers et personnes.
+    'barbier', 'berger', 'boucher', 'boulanger', 'charpentier', 'charron', //
+    'chevalier', 'cordier', 'couturier', 'fermier', 'forestier', 'garde', //
+    'jardinier', 'maire', 'marchand', 'marechal', 'marin', 'meunier', //
+    'moine', 'pasteur', 'pecheur', 'potier', 'prince', 'roi', 'tanneur', //
+    'tisserand', 'vacher', 'vigneron',
+    // Noms communs : lieux, choses, bêtes, plantes.
+    'banc', 'bois', 'bouchon', 'carre', 'chambre', 'champ', 'chat', //
+    'chateau', 'chene', 'clos', 'coq', 'cour', 'croix', 'foin', 'fontaine', //
+    'four', 'fosse', 'gare', 'grange', 'haie', 'jardin', 'lac', //
+    'lait', 'lion', 'loup', 'maison', 'mare', 'merle', 'mont', //
+    'moulin', 'mur', 'noyer', 'pain', 'parc', 'pierre', 'pin', 'pinson', //
+    'place', 'plume', 'poirier', 'pommier', 'pont', 'porte', 'pre', //
+    'pré', 'renard', 'riviere', 'roche', 'rose', 'sable', 'salle', 'sel', //
+    'source', 'table', 'tour', 'val', 'verger', 'vigne', 'ville',
+    // Formes verbales d'usage.
+    'aime', 'chante', 'coupe', 'danse', 'marche', 'monte', 'ferme', 'pense', //
+    'sauve', 'vient', 'bouge', 'casse', 'cache', 'guette', 'sert',
+  };
+
+  /// Déterminants, pronoms et formes d'« être » et « avoir » derrière lesquels
+  /// un mot de [_motsCourants] est lu comme un mot de la phrase (P2-1156).
+  /// Ni « de » ni « à » (« appel de petit »), ni « me » (titre de maître).
+  static const Set<String> _avantMotCourant = {
+    // Déterminants.
+    'un', 'une', 'le', 'la', 'les', 'des', 'du', 'au', 'aux', 'ce', 'cet', //
+    'cette', 'ces', 'mon', 'ma', 'mes', 'ton', 'ta', 'tes', 'son', 'sa', //
+    'ses', 'notre', 'votre', 'nos', 'vos', 'leur', 'leurs', 'quel', 'quelle', //
+    'chaque', 'quelque', 'quelques', 'aucun', 'aucune',
+    // Pronoms.
+    'il', 'elle', 'ils', 'elles', 'on', 'je', 'tu', 'nous', 'vous', 'se', //
+    'qui', 'lui', 'ne',
+    // Auxiliaires.
+    'est', 'sont', 'était', 'étaient', 'sera', 'seront', 'serait', //
+    'seraient', 'soit', 'été', 'fut', 'ont', 'avait', 'avaient', 'aura', //
+    'auront', 'aurait',
+  };
+
+  /// Le mot d'indice [k] est-il un mot courant de la phrase et non un nom
+  /// repris (P2-1156) ? Jamais dans un texte sans majuscule ou tout en
+  /// capitales, où la casse ne dit rien : le nom y est toujours repris.
+  static bool _motDeSaTournure(
+          String original, String text, List<RegExpMatch> mots, int k) =>
+      k > 0 &&
+      _motsCourants.contains(_plie(mots[k].group(0)!)) &&
+      _avantMotCourant.contains(mots[k - 1].group(0)) &&
+      _blancs.hasMatch(text.substring(mots[k - 1].end, mots[k].start)) &&
+      _capitaleDeNom.hasMatch(original) &&
+      casseDuTexte(original) != CasseTexte.capitales &&
+      original.substring(mots[k].start, mots[k].end) == mots[k].group(0);
+
   @override
   List<DetectedEntity> detect(String original) {
     final text = _base(original);
@@ -1143,6 +1209,7 @@ final class NomMinusculesDetector implements EntityDetector {
       if (!connus.contains(mot)) continue;
       final s = mots[k].start, e = mots[k].end;
       if (pris.any((p) => p.$1 < e && p.$2 > s)) continue;
+      if (_motDeSaTournure(original, text, mots, k)) continue;
       trouves.add(DetectedEntity(
         type: EntityType.nom,
         start: s,
