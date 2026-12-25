@@ -1181,7 +1181,11 @@ final class NameDetector implements EntityDetector {
     var finLue = 0;
     for (final m in _secondNomCapitales.allMatches(text)) {
       final name = m.group(3)!;
-      if (name != m.group(4) || !_estSecondNomEnCapitales(name)) continue;
+      if (name != m.group(4) ||
+          !_estSecondNomEnCapitales(name) ||
+          _estMetierSeul(text, m.end, name)) {
+        continue;
+      }
       if (m.group(1) == null) {
         if (!_suiteDeNom(text, m.end)) continue;
       } else if (m.group(2) == null &&
@@ -1233,6 +1237,7 @@ final class NameDetector implements EntityDetector {
       final mot = m.group(2)!;
       final start = m.end - name.length;
       if (!_estSecondNomEnCapitales(mot) ||
+          _estMetierSeul(text, m.end, mot) ||
           _finDEtatDeVeuve.hasMatch(mot) ||
           _etatsDeVeuve.contains(_foldAccents(mot.toLowerCase())) ||
           !(_suiteDeNom(text, m.end) ||
@@ -1500,10 +1505,29 @@ final class NameDetector implements EntityDetector {
       .split(' ')
       .toSet();
 
+  /// Fin de ligne ou de texte, ou ponctuation suivie d'un blanc : « / » ou
+  /// « ( » collés annoncent souvent un nom.
+  static final RegExp _finNette =
+      RegExp(r'^[ \t]*(?:$|[\r\n]|[.,;:!?)](?=\s|$))');
+
+  /// Le métier ou l'état [mot], fini en [fin], n'est écarté que s'il clôt la
+  /// proposition ou précède un verbe. Suivi d'un autre mot (« NÉE BANQUIER
+  /// ZAVRILLEC », « DOS BANQUIER ZAVRILLEC »), il reste lu comme avant : le
+  /// rendre lisible laissait le nom voisin en clair.
+  static bool _estMetierSeul(String text, int fin, String mot) {
+    if (!_metiersSansPatronyme.contains(_foldAccents(mot.toLowerCase()))) {
+      return false;
+    }
+    final suite = text.substring(fin, min(fin + 40, text.length));
+    if (_finNette.hasMatch(suite)) return true;
+    final verbe = _motSuivant.firstMatch(suite)?.group(1)?.toLowerCase();
+    return verbe != null &&
+        (_verbesDeSoin.contains(verbe) || estVerbeConjugue(verbe));
+  }
+
   static bool _estSecondNomEnCapitales(String mot) {
     final bas = mot.toLowerCase();
     return !_motsApresParente.contains(_foldAccents(bas)) &&
-        !_metiersSansPatronyme.contains(_foldAccents(bas)) &&
         !_finDeMotCourant.hasMatch(mot) &&
         !_particulesCapitales.contains(mot) &&
         !_verbesDeSoin.contains(bas) &&
@@ -6220,7 +6244,8 @@ final class NameDetector implements EntityDetector {
       final name = match.group(3)!;
       final start = match.end - name.length;
       if (claimed.overlaps(start, match.end) ||
-          !_estSecondNomEnCapitales(match.group(4)!)) {
+          !_estSecondNomEnCapitales(match.group(4)!) ||
+          _estMetierSeul(text, match.end, match.group(4)!)) {
         continue;
       }
       dejaConnus ??= {

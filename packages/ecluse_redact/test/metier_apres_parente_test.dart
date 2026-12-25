@@ -69,6 +69,23 @@ void main() {
     }
   });
 
+  test('un nom accolé au métier reste masqué comme avant', () async {
+    // Les formes que la première version de cette règle démasquait.
+    for (final m in [
+      'BANQUIER', 'PAYSAGISTE', 'ARCHITECTE', 'INFORMATICIEN', 'HORLOGER', //
+      'BIJOUTIER', 'MAGISTRAT', 'MALVOYANT', 'OPPOSANT',
+    ]) {
+      for (final texte in [
+        'MME VERDELLET NÉE $m ZAVRILLEC.',
+        'SA FEMME DOS $m ZAVRILLEC.',
+        'SON FILS $m/ZAVRILLEC.',
+      ]) {
+        expect(await masque(texte), isNot(contains('ZAVRILLEC')),
+            reason: texte);
+      }
+    }
+  });
+
   test('un métier porté comme patronyme reste masqué', () async {
     for (final nom in ['NOTAIRE', 'MENUISIER', 'BOULANGER', 'GARDIEN']) {
       expect(await masque('SA SŒUR $nom APPELLE.'), isNot(contains(nom)));
