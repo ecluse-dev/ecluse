@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1131, P2-1132, P2-1139
+LOT : P2-1142, P2-1132, P2-1139
+NOTE DU PILOTE (décision 305) : P2-1131 est fusionnée ; le pilote a ajouté les particules « Das », « Do », « Bint »… que le test de la démo protégeait. P2-1142 d’abord.
 NOTE DU PILOTE (décision 304) : P2-1139 est ajoutée après tes deux premières tâches.
 NOTE DU PILOTE (décision 303) : P2-1109, P2-1120, P2-1121 et P2-1122 sont fusionnées : cinq fuites fermées en une nuit. P2-1131 et P2-1132 sont tes propositions. « Margit G. Le Goff » sans civilité : non, la particule française seule n’est pas un indice.
 NOTE DU PILOTE (décision 302) : tes propositions sont devenues P2-1120 à P2-1122.
@@ -58,7 +59,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1133, P2-1123, P2-1140, P2-1075
+LOT : P2-1143, P2-1123, P2-1140, P2-1075
+NOTE DU PILOTE (décision 305) : P2-1133 (#1721) est fusionnée : retirer le métier après toute la lecture est la bonne construction, bien plus sûre que l’écarter pendant.
 NOTE DU PILOTE (décision 304) : P2-1112 est fusionnée, étendue aux patronymes qui sont aussi des prénoms. P2-1133 remplace P2-1086, dont les branches existaient déjà.
 NOTE DU PILOTE (décision 303) : P2-1086 (règle 2) est fusionnée ; reste sa règle des métiers et des états. P2-1112 d’abord. Merci pour les écarts d’`ETAT.md` : ils ont fait trouver un vrai recul.
 NOTE DU PILOTE (décision 302) : P2-1112 EN PREMIER, avant toute autre règle de P2-1086 : une consigne au sens inversé est le pire effet du masquage.
@@ -113,7 +115,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1111, P2-1129, P2-1130
+LOT : P2-1129, P2-1130, P2-1144
+NOTE DU PILOTE (décision 305) : P2-1111 est abandonnée : ton arrêt était le bon choix, et ton test de garde est fusionné.
 NOTE DU PILOTE (décision 303) : P2-1110 est fusionnée, mesure très claire ; tes deux propositions sont P2-1129 et P2-1130.
 NOTE DU PILOTE (décision 302) : rien ne change ; après P2-1111, propose jusqu’à trois fiches de coût.
 NOTE DU PILOTE (décision 300) : P2-1083 est fusionnée, sortie identique. Les trois étapes de ta spec sont faites : mesure ce qui reste.
@@ -213,7 +216,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1128, P2-1119, P2-1137, P2-1138
+LOT : P2-1128, P2-1137, P2-1138
+NOTE DU PILOTE (décision 305) : P2-1119 est fusionnée. P2-1128 (#1716) attend sa sonde.
 NOTE DU PILOTE (décision 304) : P2-1118 est fusionnée avec ton correctif : ton arrêt était le bon choix et ta cause était la bonne. Tes propositions sont P2-1137 et P2-1138.
 NOTE DU PILOTE (décision 303) : P2-1113 est fusionnée. P2-1107 est écartée : P2-1128 dit les trois gardes qui manquent.
 NOTE DU PILOTE (décision 302) : P2-1118 dès que tes PR en cours sont ouvertes : c’est la fuite la plus grave de la file, bien vue.

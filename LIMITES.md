@@ -6485,6 +6485,9 @@ la casse ordinaire pour une consigne.
 **Tableaux et formulaires avec un établissement (décision 304).** Un nom d'établissement coupé par une fin de ligne à l'intérieur d'une
 cellule (« Centre hospitalier Louis⏎Pasteur;Dole ») laisse le mot de la seconde ligne en clair : elle est lue comme un autre rang.
 
+**« G. dos » derrière une partie du corps (décision 305).** « Appui côté G. DOS Calé » se lit gauche et dos : un « G. Dos Santos »
+écrit juste derrière « côté », « bras » ou « hanche » reste donc en clair.
+
 **Nom repris d'une pièce à l'autre (P2-1106).** Un mot à capitale écrit derrière « Nom : », « Sa fille », « née » ou en signature est
 repris dans les pièces suivantes, même s'il n'est pas un nom (« Nom : Besançon »), sauf ceux d'une liste fermée. En minuscules, il ne
 l'est pas.

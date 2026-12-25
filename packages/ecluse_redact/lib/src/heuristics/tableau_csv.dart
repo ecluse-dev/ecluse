@@ -243,6 +243,7 @@ List<CelluleNom> cellulesDeNoms(String text) => [
           text, _colonnesDeNomsSoudes.union(_colonnesDePrenomsSoudes)),
       ..._valeursDeFormulaire(text),
       ..._cellulesDeRoles(text),
+      ..._rolesADeuxPoints(text),
     ];
 
 /// Colonnes de rôle ([_libellesDeRole], P2-1093) des tableaux à en-tête qui ont
@@ -533,6 +534,8 @@ Set<String> patronymesDeTableau(
   lit(() => _valeursDeFormulaire(text, pourApprendre: true),
       premierSeulement: false);
   lit(() => _cellulesDeRoles(text, pourApprendre: true),
+      premierSeulement: false);
+  lit(() => _rolesADeuxPoints(text, pourApprendre: true),
       premierSeulement: false);
   return sortie;
 }
@@ -926,6 +929,7 @@ const _motsDOrganisme = {
 /// majuscule (« Tuteur ; Absent », « Référent ; Cardiologue »). Pas lus : le
 /// dossier reprend tout nom lu, et le mot disparaîtrait des pièces suivantes.
 const _metiersEtEtats = {
+  'presence', 'entente', 'divorce', 'divorcee', 'divorces', 'rassurante', //
   'absent', 'absente', 'present', 'presente', 'seul', 'seule', 'social', //
   'sociale', 'juge', 'medecin', 'cardiologue', 'psychiatre', 'psychologue',
   'neurologue', 'geriatre', 'generaliste', 'pediatre', 'dentiste', 'infirmier',
@@ -1343,6 +1347,74 @@ List<CelluleNom> _valeursDeFormulaire(String text,
       i = formulaire.$2 - 1;
     }
   }
+  if (sortie.isNotEmpty) {
+    signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
+  }
+  return sortie;
+}
+
+/// « Libellé : valeur », puce et gras compris. Le libellé est court et sans
+/// autre séparateur : une phrase qui porte un deux-points n'en est pas une.
+final _ligneADeuxPoints =
+    RegExp(r'^[ \t\u00A0\u202F]*(?:[-*•–][ \t\u00A0\u202F]+)?'
+        r'([^:;|\t\n]{1,40}):[ \t\u00A0\u202F]*(.*)$');
+
+/// Valeurs des libellés de rôle et de proche d'un formulaire à deux-points
+/// (P2-1119) : « Tuteur : Quorvaux » sous « Nom : Allard » restait en clair.
+///
+/// Un bloc est une suite de lignes « libellé : valeur », lignes vides
+/// comprises ; une ligne de prose le ferme. Il n'est lu que si l'une de ses
+/// lignes nomme une personne (« Nom : Allard ») ou prouve un formulaire
+/// ([_prouveUnFormulaire]) : « Contact : Mediapart » seul reste lisible. Lecture
+/// **ajoutée**, sous le témoin des en-têtes soudés. Les mots sont choisis par
+/// [_nomsDeRole], qui écarte les réponses ordinaires.
+List<CelluleNom> _rolesADeuxPoints(String text, {bool pourApprendre = false}) {
+  if (drapeau(_cleSansSoudees) == true || drapeau(_cleSansPersonnes) == true) {
+    return const [];
+  }
+  final sortie = <CelluleNom>[];
+  final roles = <CelluleNom>[];
+  var prouve = false;
+
+  void ferme() {
+    if (prouve) {
+      for (final c in roles) {
+        // Un deux-points s'écrit aussi en prose : toutes les réponses
+        // ordinaires des proches et des soignants sont écartées, quel que soit
+        // le libellé.
+        sortie.addAll(_nomsDeRole(text, c,
+            pourApprendre: pourApprendre, proche: true, suite: true));
+      }
+    }
+    roles.clear();
+    prouve = false;
+  }
+
+  for (final l in _lignes(text)) {
+    final ligne = text.substring(l.start, l.end);
+    if (ligne.trim().isEmpty) continue;
+    final m = _ligneADeuxPoints.firstMatch(ligne);
+    if (m == null) {
+      ferme();
+      continue;
+    }
+    final libelle = _normalise(m[1]!);
+    final valeur = m[2]!.replaceAll('*', ' ').trim();
+    if (valeur.isEmpty) continue;
+    prouve = prouve ||
+        _estLibelleDePersonne(libelle) ||
+        libelle == 'nometprenom' ||
+        libelle == 'prenometnom' ||
+        _prouveUnFormulaire(libelle, valeur);
+    if ((_libellesDeRole.contains(libelle) ||
+            _libellesDeProche.contains(libelle) ||
+            _libellesDeSuite.contains(libelle)) &&
+        !_reponsesDAttente.contains(_normalise(valeur))) {
+      // `.*` va jusqu'au bout de la ligne : la valeur la termine.
+      roles.add((start: l.end - m[2]!.length, end: l.end));
+    }
+  }
+  ferme();
   if (sortie.isNotEmpty) {
     signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
   }
