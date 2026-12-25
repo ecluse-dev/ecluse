@@ -438,10 +438,10 @@ final class IntroducteurNomDetector implements EntityDetector {
       final m = _nomDeChambre.matchAsPrefix(text, numero.end);
       if (m == null) continue;
       final mot = m.group(2)!;
-      // « Petit déjeuner » : « Petit » seul est un patronyme.
+      // « Petit déjeuner », « petit passage » : « Petit » seul est un patronyme.
       if (_motDeSoin(mot) ||
           _sigleDeSoin(mot) ||
-          _petitDejeuner.matchAsPrefix(text, m.start) != null) {
+          _adjectifDeSoin.matchAsPrefix(text, m.start) != null) {
         continue;
       }
       var fin = m.end;
@@ -463,8 +463,11 @@ final class IntroducteurNomDetector implements EntityDetector {
   static bool _sigleDeSoin(String mot) =>
       mot == mot.toUpperCase() && NameDetector.estSigleExclu(mot);
 
-  static final RegExp _petitDejeuner = RegExp(
-    'petit$_h+d[ée]j',
+  /// Adjectif qui est aussi un patronyme courant, devant un mot du soin.
+  static final RegExp _adjectifDeSoin = RegExp(
+    '(?:petite?|grande?|grosse?|bon|bonne|forte?|longue?)$_h+'
+    '(?:d[ée]j|passage|malaise|repas|saignement|creux|moment|probl[èe]me|'
+    'souci|mot|appétit|lit|hématome|sieste|selle|toilette|douleur|fièvre)',
     caseSensitive: false,
     unicode: true,
   );
