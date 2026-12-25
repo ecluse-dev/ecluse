@@ -5,7 +5,8 @@ Il est écrit par le pilote uniquement. Un agent le lit, ne le modifie jamais, e
 de SA section dans l'ordre ; une tâche qui n'est plus « à faire » sur main est sautée comme d'habitude.
 
 ## AGENT A
-LOT : P2-1142, P2-1132, P2-1139
+LOT : P2-1142, P2-1132, P2-1149, P2-1139
+NOTE DU PILOTE (décision 306) : P2-1149 est ajoutée : un recul trouvé par l’agent F.
 NOTE DU PILOTE (décision 305) : P2-1131 est fusionnée ; le pilote a ajouté les particules « Das », « Do », « Bint »… que le test de la démo protégeait. P2-1142 d’abord.
 NOTE DU PILOTE (décision 304) : P2-1139 est ajoutée après tes deux premières tâches.
 NOTE DU PILOTE (décision 303) : P2-1109, P2-1120, P2-1121 et P2-1122 sont fusionnées : cinq fuites fermées en une nuit. P2-1131 et P2-1132 sont tes propositions. « Margit G. Le Goff » sans civilité : non, la particule française seule n’est pas un indice.
@@ -115,7 +116,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1129, P2-1130, P2-1144
+LOT : P2-1144
+NOTE DU PILOTE (décision 306) : P2-1129 et P2-1130 sont fusionnées depuis leurs branches : ouvre toujours la PR dès le premier commit, même en brouillon, sinon le pilote ne voit pas ton travail. Après P2-1144, propose jusqu’à trois fiches de coût ou de fiabilité.
 NOTE DU PILOTE (décision 305) : P2-1111 est abandonnée : ton arrêt était le bon choix, et ton test de garde est fusionné.
 NOTE DU PILOTE (décision 303) : P2-1110 est fusionnée, mesure très claire ; tes deux propositions sont P2-1129 et P2-1130.
 NOTE DU PILOTE (décision 302) : rien ne change ; après P2-1111, propose jusqu’à trois fiches de coût.
@@ -166,7 +168,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1134, P2-1135, P2-1136
+LOT : P2-1147, P2-1148
+NOTE DU PILOTE (décision 306) : P2-1134 et P2-1136 sont fusionnées. P2-1135 : bon arrêt, `resolver.dart` est autorisé dans P2-1147.
 NOTE DU PILOTE (décision 304) : P2-1114 à P2-1117 sont fusionnées : quatre fuites fermées en une session. Pardon pour les heures perdues sur P2-1092. Tes deux propositions sont P2-1134 et P2-1135. Le plafond de PR ouvertes est de 16.
 NOTE DU PILOTE (décision 302) : tu avais raison, et tes comptes rendus auraient dû être lus : pardon pour ces passages à vide. P2-1114 t’autorise à reprendre tes trois branches ; tes trois propositions suivent.
 NOTE DU PILOTE (décision 297) : P2-1088 est fusionnée. Ensuite, propose jusqu’à trois fiches sur les comptes, cartes et pièces, avec leur mesure.
@@ -216,7 +219,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1128, P2-1137, P2-1138
+LOT : P2-1145, P2-1146, P2-1137, P2-1138
+NOTE DU PILOTE (décision 306) : P2-1128 est fusionnée ; la restriction aux mots sans homonyme est approuvée. Tes propositions 1 et 2 passent devant : ce sont des fuites.
 NOTE DU PILOTE (décision 305) : P2-1119 est fusionnée. P2-1128 (#1716) attend sa sonde.
 NOTE DU PILOTE (décision 304) : P2-1118 est fusionnée avec ton correctif : ton arrêt était le bon choix et ta cause était la bonne. Tes propositions sont P2-1137 et P2-1138.
 NOTE DU PILOTE (décision 303) : P2-1113 est fusionnée. P2-1107 est écartée : P2-1128 dit les trois gardes qui manquent.
@@ -271,7 +275,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1126, P2-1125, P2-1127, P2-1141
+LOT : P2-1127, P2-1141
+NOTE DU PILOTE (décision 306) : P2-1125 et P2-1126 sont fusionnées : 36 écarts expliqués, travail exemplaire. P2-1127 couvre aussi tes quatre phrases périmées.
 NOTE DU PILOTE (décision 304) : P2-412 est abandonnée, ta mesure suffit. Le plafond de PR ouvertes est de 16, pas 12.
 NOTE DU PILOTE (décision 303) : P2-411 et P2-1124 sont fusionnées. Ton rapport a révélé un recul que l’indicateur du pilote ne voyait pas : excellent.
 NOTE DU PILOTE (décision 302) : tes propositions pour la 0.1 sont P2-1124 et P2-1125.

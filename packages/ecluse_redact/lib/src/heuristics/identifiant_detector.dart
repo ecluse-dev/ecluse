@@ -802,7 +802,17 @@ final class IdentifiantDetector implements EntityDetector {
     'cl',
     'ml',
     'mn',
+    'v',
+    'w',
+    'kw',
+    'hz',
   };
+
+  /// « Plaque d'eczéma : 12 mm 30 », « plaque de cuisson : … » (décision 306).
+  static final RegExp _plaqueSansVehicule = RegExp(
+      'eczéma|psoriasis|dentaire|athérome|érythém|cutané|urticaire|lésion'
+      '|cuisson|chauffante|induction|four|tôle|plâtre|métal|polystyrène',
+      caseSensitive: false);
 
   /// « COVID2019 » : un mot suivi de son année, pas un numéro.
   static final RegExp _motEtAnnee = RegExp(r'^[A-Z]+(?:19|20)[0-9]{2}$');
@@ -1390,10 +1400,12 @@ final class IdentifiantDetector implements EntityDetector {
       final immatriculation = _immatriculation.hasMatch(match.group(0)!);
       if (suites.any((suite) {
         final bas = suite.toLowerCase();
-        return _uneMinuscule.hasMatch(suite) &&
-            (_motsPasPlaque.contains(bas) ||
-                !immatriculation && _unitesDePlaque.contains(bas));
+        return _uneMinuscule.hasMatch(suite) && _motsPasPlaque.contains(bas) ||
+            !immatriculation && _unitesDePlaque.contains(bas);
       })) {
+        continue;
+      }
+      if (!immatriculation && _plaqueSansVehicule.hasMatch(match.group(0)!)) {
         continue;
       }
       trouves.add(DetectedEntity(

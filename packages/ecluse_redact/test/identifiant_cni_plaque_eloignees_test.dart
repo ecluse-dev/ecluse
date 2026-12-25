@@ -47,6 +47,18 @@ Future<int> _enClair(
 }
 
 void main() {
+  // Décision 306 : une plaque n'est pas toujours celle d'un véhicule.
+  test('plaque de peau, de cuisson ou mesure en capitales : lisible', () async {
+    for (final t in [
+      'PLAQUE D’ECZÉMA : 12 MM 30',
+      'La plaque de cuisson : 230 v 50 hz',
+      'plaque dentaire : 12 ab 34',
+      'PLAQUE DE 13 MM : 45 ML 30',
+    ]) {
+      expect((await Ecluse.redact(t)).maskedText, t);
+    }
+  });
+
   final cas = <String, (String Function(Random), String Function(String))>{
     'CNI de Mme': (_cni, (v) => 'CNI de Mme Quorvaux : $v.'),
     'carte d’identité du patient': (
