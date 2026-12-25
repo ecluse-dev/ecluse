@@ -175,7 +175,14 @@ final class NomMinusculesDetector implements EntityDetector {
       r'([\p{L}\p{M}]+))?',
       unicode: true);
 
+  /// Un âge, une adresse ou « née » ensuite : la ligne désigne une personne,
+  /// même après une virgule ou un retour à la ligne.
+  static final RegExp _ficheDePersonne = RegExp(
+      r'[ \t\u00A0\u202F]*,?\s*(?:\p{N}|n[ée]e?(?![\p{L}]))',
+      unicode: true);
+
   static bool _suiteDeVerbeOuDEtat(String texte, int fin, String mot) {
+    if (_ficheDePersonne.matchAsPrefix(texte, fin) != null) return false;
     if (_finDeProposition.matchAsPrefix(texte, fin) != null) return true;
     final virgule = _virgule.matchAsPrefix(texte, fin);
     if (virgule != null) return !_prenom(virgule.group(1)!.toLowerCase());
@@ -242,9 +249,9 @@ final class NomMinusculesDetector implements EntityDetector {
     for (final m in _motAvecCapitale.allMatches(texte)) {
       final ecrit = m.group(0)!;
       final mot = ecrit.toLowerCase();
-      if (mots.contains(_plieCourant(mot)) ||
-          !NameDetector.estMotCourantApresCivilite(mot) ||
-          NameDetector.estAussiPatronyme(mot)) {
+      if (!NameDetector.estMotCourantApresCivilite(mot) ||
+          NameDetector.estAussiPatronyme(mot) ||
+          mots.contains(_plieCourant(mot))) {
         continue;
       }
       if ((ecrit.length > 1 && ecrit == ecrit.toUpperCase()) ||
@@ -310,9 +317,13 @@ final class NomMinusculesDetector implements EntityDetector {
             .hasMatch(ailleurs))
           mot
     };
-    for (final e in rendables.keys) {
-      final mot = _motEnMinuscules.firstMatch(e.value)!.group(0)!;
-      if (_ecritAvecCapitale(texte, mot)) gardes.add(rendables[e]!);
+    // Une seule lecture du texte par mot, quel que soit son nombre de mentions.
+    final mots = {
+      for (final e in rendables.keys)
+        _motEnMinuscules.firstMatch(e.value)!.group(0)!,
+    };
+    for (final mot in mots) {
+      if (_ecritAvecCapitale(texte, mot)) gardes.add(_plieCourant(mot));
     }
     return [
       for (final e in entites)
