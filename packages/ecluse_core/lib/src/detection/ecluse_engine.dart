@@ -35,7 +35,7 @@ class EcluseEngine {
       );
     }
 
-    final resolved = resolveOverlaps(all);
+    final resolved = resolveOverlaps(all, texte: raw);
     return DetectionResult(resolved, text);
   }
 
