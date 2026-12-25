@@ -6445,5 +6445,5 @@ la colonne d'un tableau qui n'a pas aussi une colonne de noms (« Tuteur;Ville �
 
 **Noms de famille qui sont des mots grammaticaux (P2-1105).** « Sans », « Deux », « Celle », « Pas »… sont aussi des noms. Masqués derrière
 une civilité, ils ne sont repris dans la suite du texte et du dossier qu'avec leur capitale (« Sans refuse le repas »). **Restent en
-clair** : le nom écrit en minuscules (« sans refuse ») ; tout en capitales, à côté d'un autre mot grammatical ou d'un infinitif (« LA FILLE
-DE SANS », « VOIR DEUX DEMAIN »). À l'inverse, « Sans sel » en tête de phrase est masqué quand une « Mme Sans » est dans le dossier.
+clair** : le nom écrit en minuscules (« sans refuse ») ; tout en capitales, à côté d'un autre mot grammatical ou d'un infinitif (« VOIR DEUX
+DEMAIN ») ; les noms « Pas », « Plus », « Jamais » en capitales à côté d'une particule (« DOSSIER DE PAS »). À l'inverse, « Sans sel » en tête de phrase est masqué quand une « Mme Sans » est dans le dossier.

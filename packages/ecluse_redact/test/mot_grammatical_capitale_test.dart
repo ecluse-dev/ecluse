@@ -162,4 +162,20 @@ void main() {
     final grand = await temps(800);
     expect(grand, lessThan(petit * 10 + 500));
   });
+
+  // Sonde de #1688 : une particule voisine ne suffit pas à démasquer.
+  test('en capitales, à côté d’une particule : le nom reste masqué', () async {
+    for (final nom in ['Sans', 'Deux', 'Tard', 'Bien', 'Vite']) {
+      for (final gabarit in [
+        'VOIR % LE 12 MARS.', 'REPAS DE %.', 'DOSSIER DE %', '% A CHUTE.', //
+        'SORTIE DE % PREVUE.',
+      ]) {
+        final d = Dossier();
+        await Ecluse.redact('Mme $nom dort.', dossier: d);
+        final suite = gabarit.replaceFirst('%', nom.toUpperCase());
+        final r = await Ecluse.redact(suite, dossier: d);
+        expect(r.maskedText, isNot(contains(nom.toUpperCase())), reason: suite);
+      }
+    }
+  });
 }

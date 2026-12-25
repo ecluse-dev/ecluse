@@ -6913,6 +6913,25 @@ final class NameDetector implements EntityDetector {
     'vos', 'vous', 'vraiment', //
   };
 
+  /// Mots grammaticaux qui sont aussi un patronyme d'au moins 30 naissances au
+  /// fichier INSEE des noms : tout en capitales, une particule voisine ne suffit
+  /// pas à écarter leur reprise (« DOSSIER DE SANS », « VOIR DEUX LE 12 »).
+  /// Exclus : « pour » (« RÉGLÉ POUR LA NUIT ») et les négations (« PAS DE SEL »,
+  /// « PLUS DE VIANDE »), dont dépend une consigne.
+  static const Set<String> _grammaticauxAttestes = {
+    'assez', 'au', 'autant', 'beaucoup', 'bien', 'car', 'ce', 'celle', //
+    'celles', 'ces', 'cette', 'chacun', 'cinq', 'comme', 'comment', //
+    'contre', 'dans', 'deja', 'demain', 'depuis', 'desormais', 'deux', //
+    'dont', 'doucement', 'elle', 'elles', 'guere', 'hors', //
+    'lentement', 'leur', 'leurs', 'lui', 'maintenant', 'mais', 'meme', //
+    'memes', 'mieux', 'moins', 'mon', 'nos', 'nous', 'on', //
+    'ou', 'oui', 'outre', 'parce', 'partout', 'pendant', 'peu', //
+    'plutot', 'puis', 'quatre', 'quoi', 'rien', 'sa', 'sans', //
+    'selon', 'son', 'sous', 'souvent', 'sur', 'ta', 'tantot', 'tard', //
+    'te', 'tot', 'tous', 'tout', 'tres', 'trois', 'tu', 'un', 'une', //
+    'vers', 'vite', 'vos',
+  };
+
   /// Particules : voisines grammaticales, sans être elles-mêmes écartées.
   static const Set<String> _particulesVoisines = {
     'a', 'd', 'de', 'des', 'du', 'l', 'la', 'le', 'les', //
@@ -7742,20 +7761,22 @@ final class ReprisesRefusees {
     if (mot != mot.toUpperCase() || _enProse.contains(_phrase(debut))) {
       return true;
     }
+    final atteste = NameDetector._grammaticauxAttestes
+        .contains(NameDetector._cleGrammaticale(mot));
     final avant = _motAvant.firstMatch(devant)?.group(1);
-    if (avant != null && _voisinRefusant(avant)) return false;
+    if (avant != null && _voisinRefusant(avant, atteste)) return false;
     final apres = _motApres.matchAsPrefix(_text, fin)?.group(1);
     if (apres == null) return true;
-    if (_voisinRefusant(apres)) return false;
+    if (_voisinRefusant(apres, atteste)) return false;
     return !(NameDetector._cleGrammaticale(mot) == 'sans' &&
         NameDetector._complementsDeSans
             .contains(NameDetector._cleGrammaticale(apres)));
   }
 
-  static bool _voisinRefusant(String mot) {
+  static bool _voisinRefusant(String mot, bool atteste) {
     final cle = NameDetector._cleGrammaticale(mot);
     return NameDetector._motsGrammaticaux.contains(cle) ||
-        NameDetector._particulesVoisines.contains(cle) ||
+        !atteste && NameDetector._particulesVoisines.contains(cle) ||
         NameDetector._infinitifsDeConsigne.contains(cle);
   }
 }

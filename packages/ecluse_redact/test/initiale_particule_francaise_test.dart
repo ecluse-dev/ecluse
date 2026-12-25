@@ -82,4 +82,11 @@ void main() {
     final r = await Ecluse.redact(texte);
     expect(Ecluse.restore(r.maskedText, r.mapping), texte);
   });
+
+  test('un sigle ou un nom commun ouvre une phrase neuve', () async {
+    for (final suite in ['La MSA est à revoir.', 'Le Traitement est changé.']) {
+      final r = await Ecluse.redact('Vu Claude B. $suite');
+      expect(r.maskedText, endsWith(suite));
+    }
+  });
 }

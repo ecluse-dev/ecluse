@@ -10,6 +10,7 @@ import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
+import 'noms_communs_sujet.dart';
 
 /// Option `prenomsInsee` de `Ecluse.redact` (P2-149) : les effectifs de
 /// l'INSEE et le seuil au-dessous duquel un mot n'est pas pris pour un prénom.
@@ -973,6 +974,9 @@ final class PrenomInseeDetector implements EntityDetector {
           _porteUneParticuleFrancaise.hasMatch(m.group(0)!) &&
           !_lettreEtrangere.hasMatch(nom) &&
           (_lettreEtrangere.hasMatch(prenom) ||
+              // « Vu Claude B. La MSA est à revoir. » : une phrase neuve.
+              nom == nom.toUpperCase() ||
+              nomsCommunsSujet.contains(_plie(nom)) ||
               !prenom.split('-').any((segment) =>
                   frenchFirstNames.contains(segment.toLowerCase()) ||
                   frenchFirstNames.contains(_plie(segment))))) {
