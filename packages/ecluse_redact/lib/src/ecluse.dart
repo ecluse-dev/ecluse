@@ -540,15 +540,10 @@ abstract final class Ecluse {
     return NomMinusculesDetector.sansMotsCourants(text, lues, [
       ...etat.patronymes,
       ...etat.fournis._noms,
-      ...?_motsEcritsCommeNoms[etat],
       for (final e in etat.mapping.entries)
         if (e.key.startsWith('[NOM')) e.value,
     ]);
   }
-
-  /// P2-1151 : par dossier, les mots de la liste courante qu'une pièce a écrits
-  /// comme des noms. Aucune autre valeur d'un texte n'y entre.
-  static final Expando<Set<String>> _motsEcritsCommeNoms = Expando();
 
   /// P2-1105 (décision 298) : un mot grammatical appris comme nom (« Sans »,
   /// « Deux », « Pas » : patronymes attestés) n'est repris qu'avec sa capitale.
@@ -910,8 +905,8 @@ abstract final class Ecluse {
   /// [patronymes] appris par le dossier, tels que la lecture courante les voit :
   /// sans la relecture « Œ », les noms à « Œ » n'ont pas été appris.
   static Iterable<String> _appris(Set<String> patronymes) {
-    final lus =
-        relectureOeEteinte ? patronymes.where((p) => !_porteOe(p)) : patronymes;
+    final noms = patronymes.where((p) => !p.startsWith(_marqueMotEcrit));
+    final lus = relectureOeEteinte ? noms.where((p) => !_porteOe(p)) : noms;
     // P2-1105 : la lecture sans reprise n'amorce rien avec ces mots.
     return repriseGrammaticaleEteinte
         ? lus.where((p) => !repriseEcartee(p))
@@ -1843,8 +1838,11 @@ abstract final class Ecluse {
     final litteraux = etat.jetonsLitteraux(etat.zoneValeurs);
     final protegesDuTexte = _litterauxHorsEntites(text, resolved);
     final docId = etat.documents++;
-    (_motsEcritsCommeNoms[etat] ??= {})
-        .addAll(NomMinusculesDetector.motsEcritsCommeNoms(text));
+    // P2-1151 : les mots de la liste courante écrits comme des noms, marqués :
+    // ils n'amorcent aucun détecteur, ils empêchent seulement de les rendre.
+    for (final mot in NomMinusculesDetector.motsEcritsCommeNoms(text)) {
+      etat.patronymes.add('$_marqueMotEcrit$mot');
+    }
     // Sans casse ordinaire, les noms viennent de `NomMinusculesDetector`, qui
     // a ses propres confiances (P2-144).
     final sansCasse = casseDuTexte(text) != CasseTexte.ordinaire;
@@ -2462,6 +2460,10 @@ const _marqueMetier = '\u0001';
 /// Tête d'un patronyme d'état lu derrière une liaison (P2-960) : il n'amorce
 /// les détecteurs que dans une seconde lecture, unie à la première.
 const _marqueLiaison = '\u0002';
+
+/// Préfixe d'un mot de la liste courante (P2-1151) qu'une pièce a écrit comme
+/// un nom. Écarté par `Ecluse._appris` : il n'amorce rien.
+const _marqueMotEcrit = '\u0003';
 const _cleLiaisons = #ecluseLiaisons;
 
 /// Un mot de cellule qui est un mot courant et non un nom (P2-845) : la liste
