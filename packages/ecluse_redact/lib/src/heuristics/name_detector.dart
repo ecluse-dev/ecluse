@@ -1482,9 +1482,28 @@ final class NameDetector implements EntityDetector {
     return positions;
   }
 
+  /// P2-1086 : métiers et états qu'un écrit de soin met derrière « SON FILS »,
+  /// « VEUVE » ou « ÉPOUSE », sans accents. Ils étaient masqués, puis appris par
+  /// le dossier. Liste fermée, et seulement des mots absents du fichier INSEE
+  /// des patronymes (moins de 30 naissances) : « NOTAIRE », « MENUISIER » ou
+  /// « GARDIEN », portés, restent masqués.
+  static final Set<String> _metiersSansPatronyme = ('agriculteur agricultrice '
+          'ambulancier architecte artisan aveugle banquier bijoutier bipolaire '
+          'caissier cantonnier carreleur chauffeur chomeur coiffeur commercant '
+          'concierge cooperant dentiste electricien eleveur enseignant '
+          'envahissant etudiant facteur fleuriste fonctionnaire fraiseur '
+          'fugueur horloger informaticien ingenieur instituteur interimaire '
+          'invalide livreur magasinier magistrat malentendant malvoyant '
+          'manutentionnaire mecanicien militaire opposant paysagiste plombier '
+          'policier postier protecteur schizophrene serveur soudeur '
+          'veterinaire viticulteur')
+      .split(' ')
+      .toSet();
+
   static bool _estSecondNomEnCapitales(String mot) {
     final bas = mot.toLowerCase();
     return !_motsApresParente.contains(_foldAccents(bas)) &&
+        !_metiersSansPatronyme.contains(_foldAccents(bas)) &&
         !_finDeMotCourant.hasMatch(mot) &&
         !_particulesCapitales.contains(mot) &&
         !_verbesDeSoin.contains(bas) &&
