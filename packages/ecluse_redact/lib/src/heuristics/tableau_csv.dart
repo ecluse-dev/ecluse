@@ -1640,7 +1640,10 @@ bool _premierRangAmbigu(
   }
   final espacee = sep == ',' && _premiereVirguleEspacee(haut);
   if (cellules != null && cellules.length == 1) {
-    return !espacee && _peutEtreUnRangTronque(bas);
+    // Un en-tête n'a pas de chiffre : « Nom;M. Le Goff 27 » est une saisie.
+    return !espacee &&
+        !haut.contains(_unChiffre) &&
+        _peutEtreUnRangTronque(bas);
   }
   final cases = bas.split(RegExp('[$sep]'));
   if (sep == ',') {
@@ -1654,8 +1657,10 @@ bool _premierRangAmbigu(
   return !cases.any((c) => _estLibelleDePersonne(_normalise(c)));
 }
 
-bool _celluleADeuxPoints(String ligne, String sep) =>
-    ligne.split(RegExp('[$sep]')).any((c) => c.trimLeft().startsWith(':'));
+bool _celluleADeuxPoints(String ligne, String sep) => ligne
+    .split(RegExp('[$sep]'))
+    .map((c) => c.trim())
+    .any((c) => c.startsWith(':') || c.endsWith(':'));
 
 bool _premiereVirguleEspacee(String ligne) {
   final i = ligne.indexOf(',');

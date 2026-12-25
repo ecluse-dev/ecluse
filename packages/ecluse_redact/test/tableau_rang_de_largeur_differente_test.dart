@@ -61,6 +61,8 @@ void main() {
         'Nom,Poste\nBonjour, je vous envoie la liste, merci',
     'saisie « libellé : valeur » après une tabulation':
         'Nom\t: Ornans BLANC Ousmane Cordialement,\nMarie Vuillemot',
+    'saisie « Nom : » puis une adresse coupée':
+        'Nom :\tM. Pierre Quorvaux 27\nchemin\nde la Fontaine, 58822 Saint-Claude.',
     'longue phrase à point-virgule':
         'Nom;Poste\nMerci de me renvoyer la liste complète avant vendredi ; '
             'je la transmets ensuite ; bonne journée',
