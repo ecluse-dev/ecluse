@@ -1197,7 +1197,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1128 | code | « Mme refuse la toilette » reste lisible, reprise de P2-1107 (décision 303) | - | à faire |
 | P2-1129 | code | Coût : mémoire des détecteurs du moteur, le temps d’un appel (décision 303) | P2-1110 | à faire |
 | P2-1130 | code | Coût : e-mails dictés, ne rien chercher sans signe (décision 303) | P2-1110 | à faire |
-| P2-1131 | code | Fuite : « Mme Drouvier-Quorvaux est là. Quorvaux rappelle. » : une partie seule d’un nom double reste en clair (décision 303) | - | à faire |
+| P2-1131 | code | Fuite : « Mme Drouvier-Quorvaux est là. Quorvaux rappelle. » : une partie seule d’un nom double reste en clair (décision 303) | - | PR ouverte |
 | P2-1132 | code | « Mme Brelard… Brelard-Quorvaux » : nom doublé français en clair après le nom simple (décision 303) | P2-1131 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
