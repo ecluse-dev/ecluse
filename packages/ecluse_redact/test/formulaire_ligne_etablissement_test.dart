@@ -65,6 +65,16 @@ void main() {
     }
   });
 
+  test('établissement en titre au-dessus du formulaire : nom masqué', () async {
+    for (final sep in [';', '\t', '|']) {
+      for (final nom in noms.take(60)) {
+        final m = await masque('EHPAD Les Tilleuls\nNom$sep$nom');
+        expect(m, isNot(contains(nom)));
+        expect(m, isNot(contains('Tilleuls')));
+      }
+    }
+  });
+
   test('« Nom » et « Prénom » sur deux lignes suffisent', () async {
     for (final sep in [';', '\t', '|']) {
       for (final nom in noms.take(60)) {

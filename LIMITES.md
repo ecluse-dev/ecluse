@@ -3904,8 +3904,9 @@ capitales s’arrête devant une négation, et devant une liste fermée de
 prépositions, de moments et de verbes suivis d’un mot de phrase. La liste est
 courte : toute autre tournure reste avalée par le nom. Restent aussi avalés :
 
-- la consigne écrite derrière un nom qui est aussi un prénom (« M. MARTIN NE
-  DOIT PAS SORTIR » garde « NE » masqué) ;
+- la consigne écrite derrière un nom qui est aussi un prénom, sauf devant
+  « N’ » ou « NE » suivi d’un verbe (« M. MARTIN NE DOIT PAS SORTIR » reste
+  lisible, « M. MARTIN SANS SEL » masque « SANS ») ;
 - « PORTE » suivi de son complément (« MME QUORVAUX PORTE SES LUNETTES ») ;
 - les mentions sans civilité d’un nom déjà établi (« QUORVAUX REFUSE »).
 
@@ -6477,9 +6478,12 @@ clair** : le nom écrit en minuscules (« sans refuse ») ; tout en capitales, �
 DEMAIN ») ; les noms « Pas », « Plus », « Jamais » en capitales à côté d'une particule (« DOSSIER DE PAS »). À l'inverse, « Sans sel » en tête de phrase est masqué quand une « Mme Sans » est dans le dossier.
 
 **Consignes de soin tout en capitales (P2-1099).** Derrière une civilité, le nom peut avaler un à trois mots qui suivent : « MME X N'A
-AUCUNE RESTRICTION HYDRIQUE » part « [NOM_1] RESTRICTION HYDRIQUE », de sens contraire (24 consignes inventées sur 150 perdent au moins
-un mot ; aucune en prose). Rien ne fuit et la restauration rend le texte exact, mais **le modèle lit une consigne tronquée**. Préférer
-la casse ordinaire pour une consigne, en attendant P2-1112.
+AUCUNE RESTRICTION HYDRIQUE » partait « [NOM_1] RESTRICTION HYDRIQUE », de sens contraire (mesure d'avant P2-1112 : 24 consignes inventées
+sur 150 perdaient au moins un mot ; aucune en prose). P2-1112 en corrige l'essentiel, pas tout. Rien ne fuit et la restauration rend le texte exact, mais **le modèle lit une consigne tronquée**. Préférer
+la casse ordinaire pour une consigne.
+
+**Tableaux et formulaires avec un établissement (décision 304).** Un nom d'établissement coupé par une fin de ligne à l'intérieur d'une
+cellule (« Centre hospitalier Louis⏎Pasteur;Dole ») laisse le mot de la seconde ligne en clair : elle est lue comme un autre rang.
 
 **Nom repris d'une pièce à l'autre (P2-1106).** Un mot à capitale écrit derrière « Nom : », « Sa fille », « née » ou en signature est
 repris dans les pièces suivantes, même s'il n'est pas un nom (« Nom : Besançon »), sauf ceux d'une liste fermée. En minuscules, il ne

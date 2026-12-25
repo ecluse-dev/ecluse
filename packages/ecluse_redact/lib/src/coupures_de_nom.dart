@@ -188,9 +188,8 @@ bool _adresseAutreSurLaSuite(String avant, String apres) =>
 
 bool _recollentNom(String avant, String apres) {
   for (final sep in const [';', '\t', '|']) {
-    if (avant.contains(sep) &&
-        (ouvreUneLigneDeSaisie(apres, 0, sep) ||
-            sontDeuxRangs(avant, apres, sep))) {
+    if (ouvreUneLigneDeSaisie(apres, 0, sep) ||
+        sontDeuxRangs(avant, apres, sep)) {
       return false;
     }
   }

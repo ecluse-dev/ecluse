@@ -1247,6 +1247,8 @@ final _entreMots = RegExp(r'[ \t\u00A0\u202F]+');
     }
     rangs.add((libelle, d));
   }
+  // « Nom;X » seul dans son bloc : un tableau aurait un rang sous son en-tête.
+  prouve = prouve || nom && j == i + 1;
   if (!prouve || rangs.isEmpty) return null;
   // « Nom;Poste » en tête de bloc est un en-tête de tableau, pas une saisie.
   final premiere = rangs.first.$2;

@@ -1870,7 +1870,7 @@ final class EtablissementDetector implements EntityDetector {
   }
 
   /// Coupe [e] à la fin de sa ligne quand la suivante est une ligne de saisie
-  /// qui porte le même séparateur qu'elle (P2-1118). [e] est en positions de
+  /// ou un rang du même tableau (P2-1118, décision 304). [e] est en positions de
   /// [text] : la vue de détection recolle des lignes, la façade l'applique donc
   /// aussi après être revenue au texte d'origine.
   static DetectedEntity arreteAvantLaSaisie(String text, DetectedEntity e) {
@@ -1884,9 +1884,10 @@ final class EtablissementDetector implements EntityDetector {
         final finSuivante = text.indexOf('\n', saut + 1);
         final suivante = text.substring(
             saut + 1, finSuivante < 0 ? text.length : finSuivante);
-        if (!ligne.contains(sep) ||
-            !ouvreUneLigneDeSaisie(text, saut + 1, sep) &&
-                !sontDeuxRangs(ligne, suivante, sep)) {
+        // Un titre seul sur sa ligne (« EHPAD Les Tilleuls⏎Nom;… ») s'arrête
+        // aussi devant une ligne de saisie (décision 304).
+        if (!ouvreUneLigneDeSaisie(text, saut + 1, sep) &&
+            !sontDeuxRangs(ligne, suivante, sep)) {
           continue;
         }
         final valeur = text.substring(e.start, saut).trimRight();
