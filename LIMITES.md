@@ -6442,3 +6442,8 @@ confiance », « Conjoint », « Père », « Mère »…, dans un formulaire qu
 naissance, le nom est masqué. **Restent en clair** : une valeur toute en minuscules sans titre (« Tuteur ; drouvier ») ; un nom qui est
 aussi un métier, un état ou un mot grammatical des listes fermées (« Juge », « Absent », « Sans ») ; ce qui suit un nom d'organisme (« UDAF, Drouvier ») ;
 la colonne d'un tableau qui n'a pas aussi une colonne de noms (« Tuteur;Ville »).
+
+**Noms de famille qui sont des mots grammaticaux (P2-1105).** « Sans », « Deux », « Celle », « Pas »… sont aussi des noms. Masqués derrière
+une civilité, ils ne sont repris dans la suite du texte et du dossier qu'avec leur capitale (« Sans refuse le repas »). **Restent en
+clair** : le nom écrit en minuscules (« sans refuse ») ; tout en capitales, à côté d'un autre mot grammatical ou d'un infinitif (« LA FILLE
+DE SANS », « VOIR DEUX DEMAIN »). À l'inverse, « Sans sel » en tête de phrase est masqué quand une « Mme Sans » est dans le dossier.

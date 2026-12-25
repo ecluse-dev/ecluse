@@ -3179,3 +3179,11 @@ restent révisables par le mainteneur.
     3. **P2-1103, mesure** : un dossier apprend n'importe quel mot écrit derrière une civilité ; « Mme refuse la toilette » masque « refuse ». À l'inverse, un nom masqué derrière « Nom : », « Sa fille », « née » ou dans une signature d'un mot n'est pas repris dans la pièce suivante. Le second point, une fuite, passe en premier (P2-1106), puis le premier (P2-1107).
     4. **P2-1096 écartée** : « Bilan J. von Hartzen » partait en clair (176 cas, sonde). Reprise : P2-1108.
     5. **Contrôle du pilote** (graine 299) contre `main` : 25 000 textes et 12 000 dossiers, aucun caractère démasqué, aucune restauration fausse. Grille de 18 468 textes et pièces : aucune valeur ne redevient lisible. Indicateur : 17 sur 6 570 et 20 sur 467, inchangé. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+300. **25 décembre, 2 h 30 (décision du pilote, révisable par le mainteneur).** Fusionnées en une PR : P2-1098 règle 3 (#1685), P2-1083 (#1687), P2-1105 (#1688), P2-1101 (#1690, arrêt).
+    1. **P2-1083** : la lecture des noms est gardée en mémoire le temps d'un seul appel à `redact`, puis effacée. @@PERF@@ Sortie identique.
+    2. **P2-1105** : un mot grammatical appris comme nom (« Sans », « Deux », « Pas » sont des patronymes attestés) n'est repris qu'avec sa capitale. « Mme Pas dort » ne fait plus perdre sa négation à « Il ne faut pas la lever », et « Pas refuse le repas » reste masqué. Limite, écrite dans `LIMITES.md` : tout en capitales, à côté d'un autre mot grammatical (« LA FILLE DE SANS PASSE »), le nom reste en clair.
+    3. **P2-1098, règle 3** : « Vu Anne G. Le Goff » masque le nom entier.
+    4. **P2-1101 abandonnée** : les conditions strictes ne rendraient lisibles que 5 témoins sur 12 ; le masquage actuel est le bon choix.
+    5. **Correction du pilote sur P2-1100**, d'après la sonde de #1683 arrivée après la fusion : une quantité (« 2500 UI », « 1500 repas », « 125000 k€ ») ou un sigle (« CHU-100 », « COVID-2019 ») joint à un identifiant redevient lisible.
+    6. **Contrôle du pilote** (graine 300) contre `main` : @@CTL@@ Grille de 20 306 textes et pièces : ne redeviennent lisibles que des mots grammaticaux. Indicateur : @@IND@@ Garde de couverture : résultat dans la PR, lu avant la fusion.
