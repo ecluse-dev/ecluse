@@ -918,9 +918,18 @@ final class IdentifiantDetector implements EntityDetector {
   /// parenthèse (« (voir page 12) »), rien n'est lu.
   static const String _intervalleAParenthese = '$_mot{0,4}?(?:$_h|,)*'
       r'\([^()\n\r\u001F]{1,40}\)'
-      '$_mot{0,4}?'
-      '(?:(?:$_h|,)*[:=\\u001F]'
-      '|(?:$_h|,)+est(?:$_h+(?:le|la))?(?![A-Za-zÀ-ÿ]))';
+      // Aucun mot derrière la parenthèse : « (ancien), poste : 4512 » est le
+      // champ suivant.
+      '(?:$_h*[:=\\u001F]'
+      '|$_h+est(?:$_h+(?:le|la))?(?![A-Za-zÀ-ÿ]))';
+
+  /// « (effectif total) : 12000 », « (année) : 2024 » : la parenthèse dit que
+  /// ce qui suit est un compte, un montant ou une date.
+  static final RegExp _parentheseDeCompte = RegExp(
+    r'\([^()]*(?<![A-Za-zÀ-ÿ])(?:montant|nombre|effectif|total|ann[ée]e|'
+    r'chiffre|capital|p[ée]riode)(?![A-Za-zÀ-ÿ])[^()]*\)',
+    caseSensitive: false,
+  );
 
   /// Un libellé, l'intervalle, puis la position d'une valeur de forme [valeur].
   static RegExp _separe(String libelles, String valeur,
@@ -1094,6 +1103,10 @@ final class IdentifiantDetector implements EntityDetector {
                   : _idIci;
       final lu = forme.matchAsPrefix(text, match.end);
       if (lu == null || _estUnSolde(text, match)) continue;
+      if (identical(libelle, _libelleAParenthese) &&
+          _parentheseDeCompte.hasMatch(match.group(0)!)) {
+        continue;
+      }
       var debut = match.end;
       var valeur = lu.group(0)!;
       var type = EntityType.identifiant;

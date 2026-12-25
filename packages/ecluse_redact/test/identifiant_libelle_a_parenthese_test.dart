@@ -50,6 +50,12 @@ void main() {
       'N° de dossier (effectif) : 12000 personnes.',
       'N° de compte (solde) : 125000 € au 31 décembre.',
       'Matricule (à demander).\nRéunion : 2026.',
+      'Matricule (voir badge), poste : 4512',
+      'N° de contrat (voir annexe), montant : 125000',
+      'N° client (pro), réf produit : ART-55821',
+      "Matricule (année d'attribution) : 2024",
+      'Numéro de salarié (effectif total) : 12000',
+      'N° de contrat (montant annuel) : 125000',
     ]) {
       final r = await Ecluse.redact(t);
       expect(r.maskedText, t);
