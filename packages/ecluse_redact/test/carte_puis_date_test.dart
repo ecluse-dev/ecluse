@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
-/// P2-1147 : « Visa : <carte> 12 03 1985 » ne mange plus le jour de la date.
+/// P2-1147 : « Visa : `<carte>` 12 03 1985 » ne mange plus le jour de la date.
 /// Cartes et numéros fabriqués (graine fixe), clé de Luhn calculée.
 
 bool _luhn(String chiffres) {

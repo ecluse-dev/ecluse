@@ -642,7 +642,7 @@ final RegExp _debutDeDate =
 
 /// Vrai si [ecarte] est un « téléphone », un « RPPS » ou un « FINESS » qui
 /// commence **dans** une carte bancaire à clé juste et n'en dépasse que sur le
-/// début d'une date (« Visa : <carte> 12 03 1985 », P2-1147). Ce n'est pas la
+/// début d'une date (« Visa : `<carte>` 12 03 1985 », P2-1147). Ce n'est pas la
 /// fin d'un numéro : la carte est lue en entier, la date reste lisible.
 ///
 /// Condition étroite : le numéro écarté commence strictement après le début de
