@@ -1952,6 +1952,27 @@ abstract final class Ecluse {
         ]);
       }
     }
+    // P2-1242 : un nom lu dans une colonne « Nom » n'était repris que dans le
+    // même texte ; dans la pièce suivante, « Vu Malvaux ce matin. » partait en
+    // clair. Repris seul, tel quel, s'il est bien masqué ici.
+    final deTableau =
+        patronymesDeTableau(vue, ecarte: _motCourantDeCellule, marqueurs: {});
+    if (deTableau.isNotEmpty) {
+      for (final e in aApprendre) {
+        if (e.type != EntityType.nom) continue;
+        for (final m in _motDeCellule.allMatches(e.value)) {
+          final nom = m[0]!;
+          final bas = nom.toLowerCase();
+          if (deTableau.contains(bas) &&
+              !_objetsDeCellule.contains(bas) &&
+              !frenchFirstNames.contains(bas) &&
+              !estMotNeutre(bas) &&
+              !repriseEcartee(nom)) {
+            etat.patronymes.add('$_marqueMetier$nom');
+          }
+        }
+      }
+    }
     // P2-1040 : le nom entier « Prénom I. Nom », même quand seul un de ses
     // morceaux a été ajouté.
     for (final lu in _lecteurDePaires.initialeCentrale(vue)) {
@@ -2494,6 +2515,10 @@ bool _motCourantDeCellule(String mot) {
 /// Noms communs d'objets qu'une colonne « Nom » de stock contient (P2-902).
 /// Liste fermée, au pluriel pour ne pas rencontrer un patronyme ; le coût est
 /// une personne ainsi nommée, non rattrapée en minuscules plus loin.
+final _motDeCellule = RegExp(
+    r"\p{Lu}[\p{L}\p{M}]{2,}(?:['’-]\p{L}[\p{L}\p{M}]*)*",
+    unicode: true);
+
 const _objetsDeCellule = {
   'gants', 'insuline', 'compresses', 'seringues', 'pansements', 'lingettes', //
   'perfusions',

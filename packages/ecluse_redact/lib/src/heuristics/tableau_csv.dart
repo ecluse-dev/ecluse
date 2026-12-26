@@ -1429,6 +1429,8 @@ List<CelluleNom> _rolesADeuxPoints(String text, {bool pourApprendre = false}) {
   final sortie = <CelluleNom>[];
   final roles = <CelluleNom>[];
   var prouve = false;
+  // Deux lignes de rôle qui se suivent (P2-1225).
+  var suivies = false;
 
   void ferme() {
     if (prouve) {
@@ -1442,6 +1444,7 @@ List<CelluleNom> _rolesADeuxPoints(String text, {bool pourApprendre = false}) {
     }
     roles.clear();
     prouve = false;
+    suivies = false;
   }
 
   for (final l in _lignes(text)) {
@@ -1455,18 +1458,20 @@ List<CelluleNom> _rolesADeuxPoints(String text, {bool pourApprendre = false}) {
     final libelle = _normalise(m[1]!);
     final valeur = m[2]!.replaceAll('*', ' ').trim();
     if (valeur.isEmpty) continue;
+    final role = _libellesDeRole.contains(libelle) ||
+        _libellesDeProche.contains(libelle) ||
+        _libellesDeSuite.contains(libelle);
     prouve = prouve ||
+        role && suivies ||
         _estLibelleDePersonne(libelle) ||
         libelle == 'nometprenom' ||
         libelle == 'prenometnom' ||
         _prouveUnFormulaire(libelle, valeur);
-    if ((_libellesDeRole.contains(libelle) ||
-            _libellesDeProche.contains(libelle) ||
-            _libellesDeSuite.contains(libelle)) &&
-        !_reponsesDAttente.contains(_normalise(valeur))) {
+    if (role && !_reponsesDAttente.contains(_normalise(valeur))) {
       // `.*` va jusqu'au bout de la ligne : la valeur la termine.
       roles.add((start: l.end - m[2]!.length, end: l.end));
     }
+    suivies = role;
   }
   ferme();
   if (sortie.isNotEmpty) {
