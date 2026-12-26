@@ -3068,12 +3068,11 @@ final class NameDetector implements EntityDetector {
       final avant = text.substring(m.start > 32 ? m.start - 32 : 0, m.start);
       // « LA CLASSE B. », « EN ZONE P. » : un nom commun a son déterminant.
       if (_determinantDevant.hasMatch(avant)) continue;
-      // Même en tête de ligne, il faut une preuve : « ARMOIRE L. : CLÉ
-      // PERDUE » n'est personne.
-      if (_personneDevantInitiale.hasMatch(avant) ||
-          _deDevant.hasMatch(avant) ||
-          _personneDerriereNom.matchAsPrefix(text, m.end) != null ||
-          _verbeDerriere(text, m.end)) {
+      // La forme la plus trompeuse : « CARTE B. », « FICHE A. » s'écrivent
+      // derrière « VOIR », « PAR » ou devant « : ». Seuls comptent une
+      // tournure qui nomme quelqu'un et ce qui ne se dit que d'une personne.
+      if (_tournureNommante.hasMatch(avant) ||
+          _predicatSansDeuxPoints(text, m.end)) {
         ajoute(m.start, m.start + mot.length);
       }
     }
@@ -3116,12 +3115,20 @@ final class NameDetector implements EntityDetector {
     'FILS|FILLE|FAMILLE|DOSSIER|VISITE|APPEL|DEMANDE|TRANSPORT|SYNTH[ÈE]SE|'
     'AGITATION|CHUTE|GLYC[ÉE]MIE|ORDONNANCE|SITUATION|ACCOMPAGNEMENT)'
     '$_h+(?:DE|POUR)|RAPPELER|CONTACTER|APPELER|PR[ÉE]VENIR|INFORMER|REÇU|'
-    'MOBILIS[ÉE]|R[ÉE]DIG[ÉE]$_h+PAR|VU|VOIR|TRANSMIS$_h+À)$_h+\$',
+    'MOBILIS[ÉE]|R[ÉE]DIG[ÉE]$_h+PAR)$_h+\$',
+  );
+
+  /// Devant « X P. » : une tournure qui ne s'écrit que d'une personne.
+  static final RegExp _tournureNommante = RegExp(
+    '(?<![\\wÀ-ÿ])(?:(?:M[ÈE]RE|P[ÈE]RE|S[ŒO]EUR|FR[ÈE]RE|FILS|FILLE|'
+    'FAMILLE|DOSSIER|VISITE|APPEL|TRANSPORT|AGITATION|CHUTE|GLYC[ÉE]MIE|'
+    'REPAS|PANSEMENT|LINGE|CHAMBRE|LIT)$_h+DE|RAPPELER|CONTACTER|APPELER|'
+    'PR[ÉE]VENIR)$_h+\$',
   );
 
   /// Ce qui, derrière, ne s'écrit que d'une personne.
   static final RegExp _personneDerriereNom = RegExp(
-    "$_h*(?::|(?:(?:A|N[’']A)$_h+(?:PAS$_h+)?(?:[A-ZÀ-Þ]{2,}(?:É|ÉE|I|IS|U)|EU|FAIT|PRIS|REFUS[ÉE]|"
+    "$_h*(?::|(?:(?:A|N[’']A)$_h+(?:PAS$_h+)?(?!ÉT[ÉE])(?:[A-ZÀ-Þ]{2,}(?:É|ÉE|I|IS|U)|EU|FAIT|PRIS|REFUS[ÉE]|"
     'RE[ÇC]U|DEMAND[ÉE]|SIGNAL[ÉE]|BESOIN|MAL|BIEN|MANG[ÉE]|DORMI|CHUT[ÉE]|'
     'APPEL[ÉE]|RETIR[ÉE]|SOLLICIT[ÉE]|PARTICIP[ÉE]|UNE?)|A$_h+RIEN|'
     "S[’']EST|SE$_h+(?:PLAINT|SENT|L[ÈE]VE)|NE$_h+[A-ZÀ-Þ]{4,}|"

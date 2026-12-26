@@ -48,6 +48,11 @@ void main() {
     'ARMOIRE L. : CLÉ PERDUE',
     'P. PLOMBERIE : PRIORITÉ DE LA SEMAINE',
     'IL NE FAUT PAS LA LEVER.',
+    'VOIR FICHE A. : REMPLIE',
+    'CARTE B. EXPIRE EN MAI',
+    'PAYÉ PAR CARTE B.',
+    'BON E. A ÉTÉ SIGNÉ',
+    'LIVRET A. A ÉTÉ FERMÉ',
   ]) {
     test('témoin intact : $temoin', () async {
       expect(await masque(temoin), temoin);
