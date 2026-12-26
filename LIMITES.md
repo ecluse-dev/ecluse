@@ -257,7 +257,9 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   § 5.2.5). Mesure :
   `bench/mesure_sas_session.dart`.
 - **Dossier** : sans lui, les jetons changent d'un document à l'autre ; avec
-  lui, une mention partielle peut recevoir un nouveau jeton. Voir
+  lui, une mention partielle peut recevoir un nouveau numéro, et un nom écrit
+  seul ou avec sa seule civilité en reçoit toujours un nouveau, même écrit à
+  l'identique (règle par défaut). Voir
   [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration) et [§ 5.5](#55-coût-dun-dossier-volumineux).
 
 ### Carte du § 5.2 (entités coupées ou mal formées)
@@ -3547,6 +3549,40 @@ jeton ; une mention partielle (« Mme Verdier » après « Mme Sophie Verdier »
 reçoit un **nouveau** jeton, car la fusion par patronyme entre documents
 exposerait à de fausses fusions sans qu'on puisse les mesurer. Conséquence
 assumée mais coûteuse : le LLM voit deux personnes là où il n'y en a qu'une.
+
+**Un seul mot change toujours de numéro (P2-1170, P2-1192).** « M. Quorvaux. »
+puis « M. Quorvaux. » dans la pièce suivante donne `[NOM_1]` puis `[NOM_2]` :
+une identité d'un seul mot, civilité écartée, n'est jamais rejointe d'une pièce
+à l'autre. Sur 200 dossiers inventés (graine 1170, casse ordinaire) qui
+écrivent la même personne sous des formes variées, elle garde son numéro 59
+fois : seulement quand les deux pièces portent prénom et nom (59 sur 65) ;
+cinq pièces qui écrivent « M. X » donnent cinq numéros
+(200 dossiers sur 200). Programme et commande : `agent/specs/P2-1170.md` § 2
+et § 7.
+
+Sur les corpus de dossiers (400 documents demandés, graines 42 puis 7, ligne
+« nom » du scoreur, identités citées au moins deux fois) :
+
+| Corpus | un seul jeton (N1 comme N2) | un seul numéro, N1 | un seul numéro, N2 |
+|---|---:|---:|---:|
+| réaliste | 9 / 161 ; 8 / 168 | 28 / 161 ; 31 / 168 | 161 / 161 ; 168 / 168 |
+| adversarial | 25 / 128 ; 23 / 119 | 36 / 128 ; 40 / 119 | 100 / 128 ; 90 / 119 |
+| témoin | 0 / 129 ; 0 / 137 | 0 / 129 ; 0 / 137 | 129 / 129 ; 137 / 137 |
+
+Au jeton exact, `[NOM_1]` et `[NOM_1.2]` comptent pour deux : c'est la colonne
+« numéro » qui dit ce que le LLM peut suivre. Aucune restauration non identique
+sur ces douze passages ; 3 fausses fusions sur 664 jetons de document
+(adversarial, graine 7, N1), aucune ailleurs. Commandes, pour chaque graine et
+chaque corpus (`--regle=n2` pour N2, `<dossier>` existant) :
+
+```bash
+python3 bench/generate_corpus_dossiers.py --n 400 --seed 42 --out-dir <dossier>
+cd packages/ecluse_redact && dart run bin/run_dossiers_bench.dart \
+  <dossier>/corpus_dossiers_realiste.jsonl <dossier>/pred.jsonl --dossier
+python3 ../../bench/score_dossiers.py \
+  --corpus <dossier>/corpus_dossiers_realiste.jsonl --pred <dossier>/pred.jsonl
+```
+
 Mesure sur les corpus synthétiques de dossiers (P2-06) : les collisions
 disparaissent (réaliste 16–17 % → 0 %), mais la cohérence des noms baisse
 (réaliste 63 % → 44–46 %) car l'ancienne valeur tenait en partie à la
@@ -3568,6 +3604,12 @@ restaurés à l'identique). Les chiffres de cohérence des noms ci-dessus resten
 de la mesure d'origine. Le corpus
 ne contient pas de vrais homonymes inconnus du dossier ; le risque de fausse
 fusion entre documents, non mesuré hors ce corpus, reste entier.
+**Le risque de N2 est mesuré sur une grille construite pour lui** (P2-1170 § 3,
+graine 1170) : deux personnes différentes de même patronyme reçoivent le même
+numéro 75 fois sur 200 en casse ordinaire et en minuscules, 10 sur 200 en
+capitales (N1 : 0). Ce sont « M. N » puis « M. N », « M. Paul N » puis « M. N »
+et « M. N » puis « M. Marc N » : quand la civilité ou les deux prénoms
+diffèrent, N2 les sépare.
 Un **passage du texte qui a la forme d'un jeton** (`[NOM_1]`, `[NOM_1.2]`,
 `[ADRESSE_1.2]`, `[ nom_1 ]`…, tous types, avec la tolérance de la restauration) est
 protégé dès `redact` (P2-400, reprise 1) : il reçoit un jeton neuf `[LITTERAL_n]`
@@ -6554,3 +6596,32 @@ aussi une commune, seul en fin de ligne (« Ch 7 Roux. ») ; un numéro sans « 
 chiffres en tête de ligne suivis de « : ». **Masqué à tort** : un mot à majuscule qui n'est pas un nom et qui porte le même
 indice (« Ch 34 Pyrexie », « Ch 3 Siphon bouché ») ; en minuscules après le numéro, il reste lisible. La restauration rend le
 texte exact.
+
+**Prénom en minuscules devant un nom à capitale (P2-1182).** « La toilette de josette Brelard » : le prénom et le nom sont
+masqués quand le prénom est dans la liste écrite à la main ou compte au moins 500 naissances à l'Insee. **Restent en clair** :
+un prénom qui est aussi un mot courant (« pierre », « violette », « olivier », « claire », « constant »), un prénom plus rare,
+un patronyme qui est aussi une grande commune, un temps ou un sigle, un nom coupé par une fin de ligne. Le patronyme lu ainsi **n'est pas appris** par le dossier :
+repris seul dans une autre pièce, il reste en clair. Sur 200 lignes
+fabriquées (prénoms tirés selon les effectifs de l'Insee) : 11 gardent le prénom ou le nom en clair (200 avant). **Masqué à
+tort** : un mot courant absent de la liste, homonyme d'un prénom, devant un mot à majuscule ; un mot à majuscule qui suit un prénom sans point (« merci sylvie Doliprane »). La restauration rend le texte
+exact.
+
+**Prénom en capitales derrière une fonction du soin (P2-1199).** « L'IDE JOSIANE », « LA PSYCHOLOGUE DANIELLE » : le prénom est
+masqué derrière « IDE », « AIDE-SOIGNANT(E) », « INFIRMIER », « INFIRMIÈRE », « L'AS », « ASH », « AMP », « AES »,
+« ÉDUCATEUR », « ÉDUCATRICE », « PSYCHOLOGUE », s'il compte au moins 100 naissances à l'Insee, sur une ligne tout en capitales.
+**Restent en clair** : un prénom qui est aussi un mot courant (« ROSE », « CLAIRE », « REINE », « PRUDENCE »), un prénom plus
+rare, « AS » sans article, un prénom derrière une particule (« L'IDE DE MALVAUX JOSIANE ») ou derrière un nom (« L'INFIRMIÈRE
+BRELARD JOSIANE »). Sur 200 lignes fabriquées : 4 prénoms en clair (41 avant). Le prénom lu ainsi n'est pas appris par le dossier.
+
+**Prénom seul dans un texte tout en minuscules (P2-1167).** Dans un texte sans aucune majuscule, un prénom d'au moins 1 000
+naissances à l'Insee est masqué. Un prénom qui est aussi un mot courant ou une commune (« rose », « marie », « leon ») ne l'est que
+derrière un verbe ou un mot de liaison (« de » excepté). **Restent en clair** : les prénoms plus rares, les mois, jours et fêtes (« avril »,
+« noël »), un homographe en tête de phrase (« francois a manqué le transport »). Sur 300 phrases écrites à l'aveugle : 26
+prénoms en clair (218 avant). **Masqué à tort** : un mot courant absent de la liste, homonyme d'un prénom. Le dossier n'apprend
+rien de cette lecture.
+
+**« Nom I. : » en tête de ligne (P2-1178).** « Quorvaux J. : pansement fait » est masqué. **Restent en clair** : sans point (« Quorvaux J : »),
+sans deux-points (« Quorvaux J. refuse »), et le nom repris seul plus loin.
+
+**Numéros d'une personne soignée (P2-1174).** « Numéro de séjour », « n° de venue », « d'ordonnance »… suivis d'au moins cinq chiffres sont
+masqués, en prose, en colonne et en clé JSON. **Restent en clair** : les libellés abrégés (« N° séj. ») ou suivis d'un qualificatif.
