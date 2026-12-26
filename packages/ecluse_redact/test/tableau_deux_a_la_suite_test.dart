@@ -20,8 +20,6 @@ void main() {
     'formulaire à date puis liste':
         'Nom\tPerrquin\nDate de naissance\t14/07/1941\n'
             'Chambre\tNom\tObservation\n101\tTassvaux\tRAS',
-    'second tableau sans colonne de noms': 'Nom;Poste\nPerrquin;IDE\n'
-        'Heure;Service;Observation\n8 h;Accueil;RAS',
   };
   for (final MapEntry(key: cas, value: texte) in lus.entries) {
     test('lu, noms masqués : $cas', () async {
@@ -33,7 +31,24 @@ void main() {
     });
   }
 
+  // Sonde de #1876 : textes qui partaient avec un nom en clair.
+  const debut = 'Nom;Poste\nPerrquin;IDE\n';
+  const second = '${debut}Chambre;Nom;Observation\n101;Gauvoni;RAS\n';
   const refus = {
+    'second tableau sans colonne de noms':
+        '${debut}Heure;Service;Observation\n8 h;Accueil;RAS',
+    'colonne « Référent » dans le second tableau':
+        '${debut}Chambre;Nom;Référent\n101;Gauvoni;Tassvaux',
+    'colonne « Référent » dans le premier': 'Nom;Référent\nPerrquin;Tassvaux\n'
+        'Chambre;Nom;Observation\n101;Gauvoni;RAS',
+    'rang dont le premier mot est un intitulé':
+        '${debut}Référent Tassvaux;Nom;Jour\nx;Gauvoni;RAS',
+    'nom resté seul dans le second': '${second}Tassvaux\n102;Gauvoni;RAS',
+    'prose après le second': '${second}Merci, Tassvaux',
+    'virgules': 'Nom,Poste\nPerrquin,IDE\n'
+        'Chambre,Nom,Observation\n101,Gauvoni,RAS',
+    'formulaire au nom non latin':
+        'Nom;王伟\nService;Accueil\nChambre;Nom;Observation\n101;Gauvoni;RAS',
     'premier en-tête inconnu': 'Nom;Zorglub\nPerrquin;x\n'
         'Chambre;Nom;Observation\n101;Tassvaux;RAS',
     'rang tronqué': 'Chambre;Nom;Observation\n101;Perrquin;RAS\n102;Tassvaux',
