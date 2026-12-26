@@ -49,6 +49,8 @@ const autresTemoins = [
   'Tension T.A. : stable.',
   'Voir annexe B. : jointe.',
   'Le patient prend sa vitamine D. : oui.',
+  'Température C. : 37,2.',
+  'Glycémie J. : à jeun.',
 ];
 
 Future<String> masque(String t) async => (await Ecluse.redact(t)).maskedText;

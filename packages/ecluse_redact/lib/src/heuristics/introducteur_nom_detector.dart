@@ -123,7 +123,10 @@ final class IntroducteurNomDetector implements EntityDetector {
           'materiel classeur armoire tiroir étagère etagere chariot onglet '
           'fichier pièce piece avis motif objet note remarque titre rubrique '
           'exemple schéma schema photo scénario scenario équipe lundi mardi '
-          'mercredi jeudi vendredi samedi dimanche matin midi soir nuit')
+          'mercredi jeudi vendredi samedi dimanche matin midi soir nuit '
+          'température temperature tension glycémie glycemie pouls saturation '
+          'hémoglobine hemoglobine contrôle controle cure chimio poids taille '
+          'diurèse diurese transit selles urines douleur sommeil appétit appetit')
       .split(' ')
       .toSet();
 
