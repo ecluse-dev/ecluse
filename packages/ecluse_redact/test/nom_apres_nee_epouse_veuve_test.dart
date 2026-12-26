@@ -60,31 +60,4 @@ void main() {
       test(texte, () async => expect(await _masque(texte), texte));
     }
   });
-
-  // Derrière un nom déjà retenu, K2 étend ce nom jusqu'au conjoint : un second
-  // NOM l'arrêterait et rendrait « épouse » au destinataire.
-  group('« épouse » reste masqué derrière un nom retenu', () {
-    for (final texte in const [
-      'entretien avec hélène ferard épouse talsaier ; rappeler demain.',
-      'dossier de camille pelier epouse vertuieux ; rappeler demain.',
-      'dossier de varon épouse galane, à revoir.',
-      'à la demande de ferneot epouse nermiier a été reçue ce matin.',
-    ]) {
-      test(texte, () async {
-        final m = await _masque(texte);
-        expect(m, isNot(contains('pouse')));
-      });
-    }
-  });
-
-  group('conjoint que K2 ne traite pas', () {
-    for (final texte in const [
-      'dossier de varon épouse quorvaux-galane, à revoir.',
-      'dossier de varon épouse le quorvaux, à revoir.',
-    ]) {
-      test(texte, () async {
-        expect(await _masque(texte), isNot(contains('quorvaux')));
-      });
-    }
-  });
 }

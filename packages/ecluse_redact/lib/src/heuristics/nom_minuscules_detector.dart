@@ -1971,21 +1971,6 @@ final class NomMinusculesDetector implements EntityDetector {
     for (var i = 0; casse != CasseTexte.capitales && i + 1 < mots.length; i++) {
       final n = _nomAnnonce(mots, i, contigu);
       if (n == null) continue;
-      // « hélène ferard épouse talsaier » : le nom déjà retenu s'étend par
-      // [regleK2] jusqu'au conjoint, lien compris. Un second NOM ici
-      // l'arrêterait et rendrait « épouse » et les blancs.
-      if ((mots[i].group(0) == 'épouse' || mots[i].group(0) == 'epouse') &&
-          i > 0 &&
-          contigu(i - 1, i) &&
-          // Les cas que [regleK2] ne traite pas restent à cette passe.
-          !mots[i + 1].group(0)!.contains('-') &&
-          !_particulesDeNom.contains(mots[i + 1].group(0)) &&
-          trouves.any((e) =>
-              e.value == e.value.toLowerCase() &&
-              e.start < mots[i - 1].end &&
-              e.end >= mots[i - 1].end)) {
-        continue;
-      }
       if (trouves.any(
           (e) => e.start <= mots[n.debut].start && e.end >= mots[n.fin].end)) {
         continue;
