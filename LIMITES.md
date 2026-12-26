@@ -6531,3 +6531,8 @@ l'est pas.
 qualificatif écrit avec une capitale (« Résidente Retraitée ») est masqué s'il n'est pas dans une liste fermée ; sur 138 qualificatifs
 écrits après la liste, 87 l'étaient (ajoutés depuis) ; en minuscules (« résidente agitée »), aucun ne l'est. **Restent en clair** : un nom qui est aussi une
 commune ou un de ces qualificatifs, et le second nom de « Résidentes Quorvaux et Drouvier ».
+
+**Nom derrière une fonction abrégée (P2-1153).** « IDE benali informée », « vu avec l'AS BRELARD » : le mot est masqué si un indice de personne
+l'entoure, et n'est jamais appris. **Restent en clair** : 112 noms sur 200 lignes écrites à l'aveugle (178 avant). **Masqués à tort** : 11 témoins
+sur 200 (0 avant).
+Une commune derrière « transmis à IDE » est masquée comme un nom.

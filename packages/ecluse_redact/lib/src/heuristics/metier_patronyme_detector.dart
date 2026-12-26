@@ -361,10 +361,12 @@ final class MetierPatronymeDetector implements EntityDetector {
   /// n'est lu : derrière « AS » ou « IDE » vient le plus souvent un mot
   /// ordinaire (« as rasage accepté »), et aucune liste ne les nomme tous.
   static final RegExp _predicatDePersonne = RegExp(
-    '$_h(?:(?:inform|pr[ée]ven|avert|absent|pr[ée]sent)(?:ée?|ue?|ie?|e)?|'
+    '$_h(?:(?:(?:est|sera|[ée]tait|a$_h[ée]t[ée]|bien|pas|non)$_h)?'
+    '(?:inform|pr[ée]ven|avert|absent|pr[ée]sent)(?:ée?|ue?|ie?|e)?|'
     'a$_h(?:refait|fait|vu|pris|signal[ée]|not[ée]|appel[ée]|constat[ée]|'
     'pr[ée]venu|inform[ée]|transmis|administr[ée]|dit)|'
     '(?:re)?passe(?:ra)?|assure(?:ra)?|prend(?:ra)?|fera|reviendra|revient|'
+    'pr[ée]vient|informe|informera|pr[ée]viendra|'
     'remplace|s[’\']occupe|signale|confirme|pr[ée]cise|au$_h(?:courant|poste)|'
     'en$_h(?:renfort|repos|cong[ée]|arr[êe]t|poste|formation|pause))'
     r'(?![\wÀ-ÿ])',
@@ -466,6 +468,12 @@ final class MetierPatronymeDetector implements EntityDetector {
           'lunettes appareil auditif dentier stimule incite aide installe '
           'accompagne propose rassure sollicite encourage surveille remplace '
           'signale constate note rapporte observe informe alerte refuse '
+          // Relevés par la sonde de #1752 : abréviations de poste, étiquettes.
+          'coordo coord coordinatrice coordinateur interim interimaire respi '
+          'puer stomato stomatherapeute hospi satisfaisant algo diabete aprem '
+          'pavillon avq prenom prenoms nom visa sexe age dest destinataire '
+          'cachet paraphe ref reference date signature grade fonction telephone '
+          'adresse mobile observation observations motif objet numero '
           // Sigles et étiquettes.
           'ddn dob nir ipp ins nda rpps insee matricule contact fax tel port '
           'portable mail code postal etage bat appt appartement batiment mdt '

@@ -5,6 +5,24 @@ import 'package:test/test.dart';
 /// P2-1153 : nom derrière une fonction abrégée (« IDE BENALI »), sur preuve de
 /// personne. Noms inventés ou très courants, aucune donnée réelle.
 void main() {
+  test('sonde de #1752 : postes abrégés et étiquettes restent lisibles',
+      () async {
+    for (final t in [
+      'IDE coordo informée.', 'Voir kiné respi.', 'VOIR IDE COORDO.', //
+      'Voir IDE pavillon.', 'Signature AS Visa : OK', 'Signature AS Ref : 12',
+      'Signature AS Âge : 84 ans', 'Retour kiné satisfaisant.',
+    ]) {
+      expect((await Ecluse.redact(t)).maskedText, t);
+    }
+    for (final t in [
+      'ide benali a été informée.', 'IDE BENALI EST INFORMÉE.', //
+      'ide benali prévient la famille.',
+    ]) {
+      expect((await Ecluse.redact(t)).maskedText.toLowerCase(),
+          isNot(contains('benali')));
+    }
+  });
+
   const detecteur = MetierPatronymeDetector();
 
   List<String> lus(String texte) => [
