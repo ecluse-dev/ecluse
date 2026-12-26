@@ -16,11 +16,15 @@ final Set<String> _nomsSousAccord = {
 };
 
 /// [mot] est-il un mot ordinaire, tel quel ou accordé ? En minuscules sans
-/// accent. [fins] sont les accords essayés.
-bool estMotCourant(String mot, [List<String> fins = const ['s', 'e']]) =>
-    vocabulaireCourant.contains(mot) ||
-    (!_nomsSousAccord.contains(mot) &&
-        fins.any((fin) =>
-            mot.endsWith(fin) &&
-            vocabulaireCourant
-                .contains(mot.substring(0, mot.length - fin.length))));
+/// accent. [aussiEs] essaie aussi l'accord « es ».
+bool estMotCourant(String mot, {bool aussiEs = false}) {
+  if (vocabulaireCourant.contains(mot)) return true;
+  if (_nomsSousAccord.contains(mot)) return false;
+  return [
+    's',
+    'e',
+    if (aussiEs) 'es',
+  ].any((fin) =>
+      mot.endsWith(fin) &&
+      vocabulaireCourant.contains(mot.substring(0, mot.length - fin.length)));
+}
