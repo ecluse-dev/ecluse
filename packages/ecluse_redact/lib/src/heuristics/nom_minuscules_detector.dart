@@ -932,7 +932,11 @@ final class NomMinusculesDetector implements EntityDetector {
     } else if (particule != 'du' && particule != 'des') {
       return null;
     }
-    if (!contigu(k - 1, k) || !_nomPossible(mots[k].group(0)!)) return null;
+    final mot = mots[k].group(0)!;
+    // P2-1251 : « mme du fauteuil », « mr des couches » restent lisibles.
+    if (!contigu(k - 1, k) || !_nomPossible(mot) || estMotCourant(_plie(mot))) {
+      return null;
+    }
     return k;
   }
 
