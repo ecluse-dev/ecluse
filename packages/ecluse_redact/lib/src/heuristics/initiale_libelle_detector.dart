@@ -43,10 +43,11 @@ final class InitialeLibelleDetector implements EntityDetector {
   /// Particule d'un nom derrière l'initiale (« A. du Plessac », « J. Le
   /// Gall »). Sans elle, la ligne n'était pas lue.
   static const String _particule =
-      r'(?:(?:(?:de|De)[ \t]+(?:la|La)|du|Du|de|De|des|Des|le|Le|la|La|El|Al|van|'
+      r'(?:(?:(?:de|De)[ \t]+(?:la|La)|du|Du|DU|de|De|DE|des|Des|le|Le|LE|la|La|LA|El|EL|Al|van|'
       r"Van|von|Von|Ben)[ \t]+|[dD]['’])";
 
-  static const String _nom = r'[A-ZÀ-ÖØ-Ý]\.[ \t\u00A0\u202F]?'
+  static const String _nom = r'[A-ZÀ-ÖØ-Ý]\.(?:-?[A-ZÀ-ÖØ-Ý]\.)?'
+      r'[ \t\u00A0\u202F]?'
       '(?:$_particule){0,2}'
       r'[A-ZÀ-ÖØ-Ý](?:[a-zà-öø-ÿ]+|[A-ZÀ-ÖØ-Ý]{2,}(?![a-zà-öø-ÿ]))'
       r"(?:[-'’][A-ZÀ-ÖØ-Ý]?[a-zà-öø-ÿ]+)*";
@@ -89,7 +90,7 @@ final class InitialeLibelleDetector implements EntityDetector {
       final base = ligne.end - liste.length;
       for (final m in _unNom.allMatches(liste)) {
         final patronyme =
-            m.group(0)!.substring(m.group(0)!.indexOf('.') + 1).trimLeft();
+            m.group(0)!.substring(m.group(0)!.lastIndexOf('.') + 1).trimLeft();
         if (_motOutil(patronyme)) continue;
         // « J. Le Directeur » : derrière une particule, un nom commun reste
         // lisible.

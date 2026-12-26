@@ -41,6 +41,16 @@ void main() {
     expect(sortie, isNot(contains('Plessac')));
   });
 
+  test('initiale composée et particule en capitales', () async {
+    for (final texte in const [
+      'De : M.-C. Vaurelec',
+      'De : M.C. Vaurelec',
+      'De : A. EL Vaurelec',
+    ]) {
+      expect(await masque(texte), isNot(contains('Vaurelec')), reason: texte);
+    }
+  });
+
   test('ce qui ne nomme personne reste inchangé', () async {
     for (final texte in const [
       'Visa : B.',
