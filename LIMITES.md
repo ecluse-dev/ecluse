@@ -2510,6 +2510,20 @@ après (carte de P2-341).
   « Vu M.quorvaux » n'est pas repris par la pièce suivante d'un dossier.
   **Coût** : « mr » suivi d'un mot quelconque (« mr propre ») est masqué, comme
   « m. » l'était déjà ; un identifiant technique (« pr.title ») peut l'être.
+- **« née », « épouse », « veuve » en minuscules** (P2-1172). Le mot écrit en
+  minuscules qui suit (« née quorvaux », « l'épouse quorvaux », « veuve josette
+  quorvaux ») est masqué et repris dans le texte et le dossier. **Coût fort** :
+  un adjectif ou un nom commun absent de la liste fermée est masqué de même
+  (« épouse accablée » l'est par la terminaison, « épouse lucide. » est
+  masqué) et repris ensuite : sur 240 textes dont le vocabulaire a été écrit
+  après la règle, 144 sont masqués. Une phrase dont seule la première lettre est capitale
+  compte comme « en minuscules » : le coût vaut aussi pour elle. Restent en clair : après « son, sa, mon, ma,
+  ton, ta, ses, une, notre, votre, leur », le nom derrière « épouse » ou
+  « veuve » (« son épouse quorvaux ») ; un nom égal à un mot de la liste, à une
+  forme conjuguée ou terminé comme un participe (« -é », « -ée », « -ant »,
+  « -inte »), comme un adjectif en « -euse », « -ible », « -able », « -ique »,
+  « -ive » ; et « né x ». Un texte
+  tout en capitales n'est pas lu par cette règle.
 
 #### 5.2.5 Variantes d'écriture : noms, dates, civilités, voies, CEDEX
 
