@@ -102,7 +102,10 @@ final class LibelleChampDetector implements EntityDetector {
     'adjoint', 'adjointe', 'coordinateur', 'coordinatrice', 'infirmier',
     'infirmiere', 'salarie', 'salariee', 'patient', 'patiente', 'resident',
     'residente', 'usager', 'client', 'cliente', 'surnom', 'pseudonyme', //
-    'alias',
+    'alias', 'coordonnees', 'fournisseur', 'personne', 'designation', //
+    'intitule', 'variable', 'parametre', 'attribut', 'utilisateur', 'login',
+    'pseudo', 'identite', 'validation', 'renseigne', 'version', 'actif',
+    'inactif',
   };
 
   static final RegExp _mot =

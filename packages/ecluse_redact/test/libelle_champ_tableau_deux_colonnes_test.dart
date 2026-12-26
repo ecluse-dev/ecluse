@@ -72,6 +72,8 @@ void main() {
       '| Nom | Affectation |',
       '| Nom | Valeur |',
       '| Nom | Surnom |',
+      '| Nom | Coordonnées |',
+      '| Nom | Désignation |',
       '| Manager | Directrice adjointe |',
       '| Manager | Chef de service |',
       '| Manager | Responsable |',
