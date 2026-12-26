@@ -35,6 +35,7 @@ import 'heuristics/mots_neutres.dart';
 import 'heuristics/nom_minuscules_detector.dart';
 import 'heuristics/organisation_detector.dart';
 import 'heuristics/pays_detector.dart';
+import 'heuristics/positions_fixes_detector.dart';
 import 'heuristics/tableau_csv.dart'
     show
         TableauAmbiguException,
@@ -1120,15 +1121,20 @@ abstract final class Ecluse {
         avecChamps,
         const IntroducteurNomDetector().detect(vue),
         (e) => _auTexte(e, text, positions));
+    // P2-1202 : un nom désigné par sa position (`INSERT` SQL, vCard, HL7,
+    // FHIR), additif lui aussi. Lu sur le texte d'origine : la vue soude des
+    // lignes, ce qui défait un segment HL7.
+    final avecPositions = _avecEtablissementsAjoutes(text, avecIntroducteurs,
+        const PositionsFixesDetector().detect(text), (e) => e);
     // P2-879 : les autres mentions d'un patronyme lu dans une paire « Prénom
     // Nom » de l'INSEE, en tout dernier et additives elles aussi.
     if (!supplementaires
         .any((d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')) {
-      return avecIntroducteurs;
+      return avecPositions;
     }
     return _avecEtablissementsAjoutes(
         text,
-        avecIntroducteurs,
+        avecPositions,
         _mentionsDesPaires(vue, avecChamps),
         (e) => _auTexte(e, text, positions));
   }
@@ -1759,11 +1765,34 @@ abstract final class Ecluse {
         text, resolved, etat, options.restoreSecrets, options.riskReference);
   }
 
+  /// P2-1195 : vrai si le dernier texte relu pour numéroter les jetons est
+  /// encore retenu. Rend un booléen, jamais le texte.
+  static bool get retientDuTextePourTest =>
+      _texteExamine != null || _zoneExaminee.isNotEmpty;
+
   /// Masque [resolved] (entités triées, sans chevauchement) dans [text] et
   /// met à jour [etat]. Seule étape qui modifie l'état : [_redact] et
   /// l'aperçu (`Apercu.applique`) passent par ici, pour que « tout accepté »
   /// reste identique à [redact].
   static RedactResult _appliquer(
+    String text,
+    List<DetectedEntity> resolved,
+    _Etat etat,
+    bool restoreSecrets,
+    EcluseReference? riskReference,
+  ) {
+    try {
+      return _appliquerEtRetenir(
+          text, resolved, etat, restoreSecrets, riskReference);
+    } finally {
+      // P2-1195 : la numérotation des jetons garde le dernier texte relu, ici
+      // toutes les valeurs masquées en clair : rien ne reste après l'appel.
+      _texteExamine = null;
+      _zoneExaminee = '';
+    }
+  }
+
+  static RedactResult _appliquerEtRetenir(
     String text,
     List<DetectedEntity> resolved,
     _Etat etat,

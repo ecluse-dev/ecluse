@@ -64,7 +64,8 @@ void main() {
     });
 
     test('pas de nom à travers une ponctuation', () {
-      expect(_noms('vu par julien. chevrier passera'), isEmpty);
+      // « julien » seul est lu (P2-1167) ; le point arrête toujours le nom.
+      expect(_noms('vu par julien. chevrier passera'), ['julien']);
     });
   });
 
