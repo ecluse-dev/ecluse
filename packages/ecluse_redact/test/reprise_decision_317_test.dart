@@ -23,6 +23,40 @@ void main() {
     });
   }
 
+  // Sonde de #1795 : rang terminé par un séparateur de trop.
+  test('séparateur final en trop : le nom reste appris', () async {
+    for (final sep in [';', '\t', ',', '|']) {
+      for (final nom in [
+        'Paul Malvaux',
+        'MALVAUX Paul',
+        'Malvaux Paul',
+        'Jean-Paul Le Malvaux',
+      ]) {
+        for (final fin in [
+          sep,
+          '$sep$sep',
+          '$sep ',
+          '$sep\u00A0',
+          '$sep""',
+          "$sep''",
+          '$sep-',
+        ]) {
+          final d = Dossier();
+          final piece = 'Nom${sep}Poste\n$nom${sep}IDE$fin';
+          final un = await Ecluse.redact(piece, dossier: d);
+          expect(un.maskedText.toLowerCase(), isNot(contains('malvaux')),
+              reason: piece);
+          final r = await Ecluse.redact('Vu Malvaux ce matin.', dossier: d);
+          expect(r.maskedText, isNot(contains('Malvaux')), reason: piece);
+        }
+      }
+    }
+    final d = Dossier();
+    await Ecluse.redact('Nom|Poste\n|Paul Malvaux|IDE|', dossier: d);
+    final r = await Ecluse.redact('Vu Malvaux ce matin.', dossier: d);
+    expect(r.maskedText, isNot(contains('Malvaux')));
+  });
+
   test('une colonne d’objets n’apprend rien', () async {
     final d = Dossier();
     await Ecluse.redact('Nom;Quantité\nGants;12', dossier: d);

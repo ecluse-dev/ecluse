@@ -226,6 +226,8 @@ List<CelluleNom>? _cellulesDeDonnees(
   return souples;
 }
 
+final _horsVideEnTrop = RegExp(r'''[^ \t\r\n\u00A0\u202F"'-]''');
+
 /// Retire les cellules vides au-delà des [nb] colonnes de l'en-tête : un
 /// export termine souvent un rang par un séparateur de trop
 /// (« Quorvaux;IDE; », P2-1216). Une cellule en trop qui porte un caractère
@@ -233,15 +235,19 @@ List<CelluleNom>? _cellulesDeDonnees(
 List<CelluleNom>? _sansVidesEnTrop(
     String text, List<CelluleNom>? cellules, String sep, int nb) {
   if (cellules == null || sep.contains('\u001F')) return cellules;
+  // Une cellule faite de guillemets vides ou d'un tiret est vide aussi (sonde
+  // de #1795) : refuser ce rang ferait perdre son nom au dossier.
+  bool vide(CelluleNom c) =>
+      !text.substring(c.start, c.end).contains(_horsVideEnTrop);
   var n = cellules.length;
-  while (n > nb &&
-      text
-          .substring(cellules[n - 1].start, cellules[n - 1].end)
-          .trim()
-          .isEmpty) {
+  while (n > nb && vide(cellules[n - 1])) {
     n--;
   }
-  return n == cellules.length ? cellules : cellules.sublist(0, n);
+  // « |Quorvaux|IDE| » sous « Nom|Poste » : la bordure de gauche.
+  final debut = n > nb && vide(cellules.first) ? 1 : 0;
+  return n == cellules.length && debut == 0
+      ? cellules
+      : cellules.sublist(debut, n);
 }
 
 /// Rogne les blancs et les guillemets d'une cellule.
