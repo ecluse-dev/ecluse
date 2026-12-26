@@ -2508,7 +2508,8 @@ après (carte de P2-341).
   époux, les enfants » est masqué et repris. **Coût fort** : un mot ordinaire
   absent des listes fermées l'est de même (« les enfants lucides ») : 6 témoins
   sur 200 écrits avant la règle, mais 66 sur 126 (52 %) sur un vocabulaire qui
-  n'a pas servi à l'écrire. **Restent en clair** : la casse ordinaire, un nom
+  n'a pas servi à l'écrire. Une phrase dont seule la première lettre est capitale
+  compte comme « en minuscules » : le coût vaut aussi pour elle. **Restent en clair** : la casse ordinaire, un nom
   égal à un mot des listes ou à une forme conjuguée, ou terminé comme un
   participe, un nom abstrait (« -ence », « -ment ») ou un adjectif.
 
