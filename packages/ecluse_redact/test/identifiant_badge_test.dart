@@ -3,33 +3,28 @@ import 'dart:math';
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
-/// P2-1240 (relevé dans `agent/specs/P2-1220.md`) : badge et poste interne
-/// derrière leur libellé. Valeurs tirées avec une graine, toutes inventées.
+/// P2-1240 (relevé dans `agent/specs/P2-1220.md`) : badge derrière son
+/// libellé. Le poste interne reste lisible (décision 319). Valeurs tirées avec une graine, toutes inventées.
 void main() {
   final alea = Random(1240);
   String chiffres(int n) =>
       List.generate(n, (i) => i == 0 ? 1 + alea.nextInt(9) : alea.nextInt(10))
           .join();
 
-  // (phrase avec `%`, valeur) : dix formes, dix valeurs chacune.
+  // (phrase avec `%`, valeur) : cinq formes, vingt valeurs chacune.
   final formes = <(String, String Function())>[
     ('Badge : %', () => chiffres(4)),
     ('Badge % désactivé ce matin.', () => chiffres(5)),
     ('badge n° %', () => 'B-${chiffres(4)}'),
     ('N° de badge : %', () => chiffres(3)),
     ('| Badge | % |', () => 'AB${chiffres(4)}'),
-    ('Poste : %', () => chiffres(4)),
-    ('Poste interne % pour le service.', () => chiffres(4)),
-    ('Joignable au poste %.', () => chiffres(4)),
-    ('poste n° %', () => chiffres(3)),
-    ('Poste téléphonique : %', () => chiffres(5)),
   ];
 
   test('0 valeur en clair sur 100', () async {
     final clairs = <String>[];
     var total = 0;
     for (final (phrase, tire) in formes) {
-      for (var i = 0; i < 10; i++) {
+      for (var i = 0; i < 20; i++) {
         final valeur = tire();
         final texte = phrase.replaceFirst('%', valeur);
         final r = await Ecluse.redact(texte);
@@ -55,6 +50,7 @@ void main() {
       'Le poste 2 est libre.',
       'Envoi par la poste, 2500 exemplaires.',
       'Poste : 2 100 € bruts.',
+      'Contact : lingerie, poste interne 214.',
       'Le badge est perdu depuis 3 jours.',
       'Badge : à refaire.',
       'Remettre 250 badges à l’accueil.',

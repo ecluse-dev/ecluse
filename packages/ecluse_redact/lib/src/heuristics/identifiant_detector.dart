@@ -1377,7 +1377,7 @@ final class IdentifiantDetector implements EntityDetector {
     return trouves;
   }
 
-  // --- Badge et poste interne (P2-1240) -------------------------------------
+  // --- Badge (P2-1240) ---------------------------------------------------------
 
   /// Entre le libellé et la valeur : « n° », « : », une cellule.
   static const String _liaisonDeBadge = '$_h*(?:(?:[Nn][°º]|[Nn]uméro)$_h*)?'
@@ -1393,30 +1393,16 @@ final class IdentifiantDetector implements EntityDetector {
     '((?:[A-Z]{1,3}[ \\u00A0\\u202F\\-]?)?[0-9]{3,10})$_pasUneMesure',
   );
 
-  /// Poste téléphonique. Sans « interne », « n° » ni « : », un nombre en forme
-  /// d'année est laissé (« fiche de poste 2026 ») ; « la poste » est le
-  /// courrier.
-  static final RegExp _posteInterne = RegExp(
-    '(?<![A-Za-zÀ-ÿ])(?<![Ll]a[ \\u00A0])[Pp](?:oste|OSTE)'
-    '(?:'
-    '(?:$_h+(?:interne|téléphonique|INTERNE)$_liaisonDeBadge'
-    '|$_h*(?:(?:[Nn][°º]|[Nn]uméro)$_h*(?:[:=|#\\u001F]$_h*)?'
-    '|[:=|#\\u001F]$_h*))'
-    '|$_h+(?!(?:19|20)[0-9]{2}(?![0-9])))'
-    '([0-9]{3,5})$_pasUneMesure',
-  );
-
-  static List<DetectedEntity> _badgesEtPostes(String text) => [
-        for (final motif in [_numeroDeBadge, _posteInterne])
-          for (final match in motif.allMatches(text))
-            DetectedEntity(
-              type: EntityType.identifiant,
-              start: match.end - match.group(1)!.length,
-              end: match.end,
-              value: match.group(1)!,
-              // Comme les pièces : un détecteur plus précis garde son type.
-              confidence: 0.25,
-            ),
+  static List<DetectedEntity> _badges(String text) => [
+        for (final match in _numeroDeBadge.allMatches(text))
+          DetectedEntity(
+            type: EntityType.identifiant,
+            start: match.end - match.group(1)!.length,
+            end: match.end,
+            value: match.group(1)!,
+            // Comme les pièces : un détecteur plus précis garde son type.
+            confidence: 0.25,
+          ),
       ];
 
   static bool _ressembleAUnIdentifiant(String valeur) {
@@ -1586,7 +1572,7 @@ final class IdentifiantDetector implements EntityDetector {
     trouves.addAll(_droits(text));
     trouves.addAll(_reseauSansLibelle(text));
     trouves.addAll(_numerosDeSoignee(text));
-    trouves.addAll(_badgesEtPostes(text));
+    trouves.addAll(_badges(text));
     _separes(_libelleSepare, text, trouves);
     _separes(_libelleSepareAPrefixe, text, trouves);
     _separes(_libelleSepareDroit, text, trouves);
