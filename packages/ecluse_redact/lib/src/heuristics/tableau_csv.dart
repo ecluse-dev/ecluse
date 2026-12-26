@@ -1434,8 +1434,12 @@ List<CelluleNom> _rolesADeuxPoints(String text, {bool pourApprendre = false}) {
     }
   }
   ferme();
+  // P2-1168 : sous le témoin des colonnes de personnes, et non celui des
+  // en-têtes soudés. La relecture « sans les colonnes de personnes » coupe
+  // déjà cette règle ; un témoin de plus, un étage au-dessus, doublait les
+  // lectures (spec P2-1144).
   if (sortie.isNotEmpty) {
-    signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
+    signale<TemoinPersonnes>(_cleTemoinPersonnes, (t) => t.appliquee = true);
   }
   return sortie;
 }
