@@ -50,7 +50,7 @@ void main() {
     expect(
         _lu([
           enTete,
-          [(72, 'Tassvaux'), (160, 'Cuisine'), (300, 'Visite')],
+          [(72, 'Tassvaux'), (160, 'Cuisine'), (300, 'Visite ')],
           [(300, 'prevue lundi')],
           [(72, 'Gauvoni'), (160, 'Accueil'), (300, 'RAS')],
         ]),
@@ -62,13 +62,37 @@ void main() {
     expect(
         _lu([
           enTete,
-          [(72, 'Tassvaux'), (160, 'Cuisine'), (300, 'Visite')],
-          [(300, 'prevue lundi')],
+          [(72, 'Tassvaux'), (160, 'Cuisine'), (300, 'Visite ')],
+          [(300, 'prevue lundi ')],
           [(300, 'au matin')],
           [(72, 'Gauvoni'), (160, 'Accueil'), (300, 'RAS')],
         ]),
         'Nom\tService\tObservation\nTassvaux\tCuisine\t'
         'Visite prevue lundi au matin\nGauvoni\tAccueil\tRAS');
+  });
+
+  test('mot coupé sans espace : laissé à part', () {
+    expect(
+        _lu([
+          enTete,
+          [(72, 'Tassvaux'), (160, 'Cuisine'), (300, 'visite')],
+          [(300, 'prevue')],
+          [(72, 'Gauvoni'), (160, 'Accueil'), (300, 'RAS')],
+        ]),
+        contains('visite\nprevue\n'));
+  });
+
+  test('adresse de courriel coupée : recollée telle quelle', () {
+    expect(
+        _lu([
+          enTete,
+          [(72, 'Tassvaux'), (160, 'Cuisine'), (300, 'a.zavril')],
+          [(300, 'lec@etablisse')],
+          [(300, 'ment-')],
+          [(300, 'exemple.fr')],
+          [(72, 'Gauvoni'), (160, 'Accueil'), (300, 'RAS')],
+        ]),
+        contains('\ta.zavrillec@etablissement-exemple.fr\n'));
   });
 
   test('ligne à majuscule sous la dernière colonne : laissée à part', () {

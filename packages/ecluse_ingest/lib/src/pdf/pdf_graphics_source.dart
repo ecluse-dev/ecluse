@@ -4202,6 +4202,36 @@ const double _interligneDeCellule = 1.6;
 
 final _debutEnMinuscule = RegExp(r'\p{Ll}', unicode: true);
 
+final _finDeMot = RegExp(r'\S+$');
+final _debutDeMot = RegExp(r'\S+');
+final _debutDeCourriel = RegExp(r'^[a-z0-9]+[._-][a-z0-9._-]*$');
+final _suiteDeCourriel = RegExp(r'^[a-z0-9._@-]+$');
+final _courrielEntier = RegExp(r'^[^@\s]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}$');
+
+/// Le saut de ligne juste avant [debut] coupe-t-il une adresse de courriel ?
+/// Les lignes de [suites] déjà recollées font partie du mot.
+bool _courrielCoupe(
+    String text, int debut, Set<int> suites, List<(int, double)?> premiers) {
+  final sauts = {for (final l in suites) premiers[l]!.$1 - 1};
+  var mot = '';
+  var fin = debut - 1;
+  while (true) {
+    final ligne = text.lastIndexOf('\n', fin - 1) + 1;
+    final bout = _finDeMot.stringMatch(text.substring(ligne, fin)) ?? '';
+    mot = bout + mot;
+    if (bout.length < fin - ligne || !sauts.contains(ligne - 1)) break;
+    fin = ligne - 1;
+  }
+  final suite = _debutDeMot.matchAsPrefix(text, debut)?.group(0) ?? '';
+  // « …@exemple.or » puis « g » : l'adresse n'était entière qu'en apparence.
+  if (!_suiteDeCourriel.hasMatch(suite) ||
+      _courrielEntier.hasMatch(mot) && suite.length > 2) {
+    return false;
+  }
+  return mot.contains('@') ||
+      suite.contains('@') && _debutDeCourriel.hasMatch(mot);
+}
+
 /// Texte de [page] où l'espace entre deux colonnes devient une tabulation
 /// (P2-1260). L'extracteur rendait la frontière d'un tableau par une espace :
 /// la détection, qui lit les colonnes à la tabulation, laissait les noms en
@@ -4405,7 +4435,13 @@ final _debutEnMinuscule = RegExp(r'\p{Ll}', unicode: true);
         interligne > 0 &&
         interligne <= _interligneDeCellule * hauteur &&
         text.codeUnitAt(debut - 1) == 0x0A &&
-        _debutEnMinuscule.matchAsPrefix(text, debut) != null &&
+        // Une espace écrite avant le saut : le mot est entier. Sans elle, il
+        // est peut-être coupé ; seule une adresse de courriel est recollée,
+        // telle quelle (« zavril⏎lec@… »), sinon la suite reste à part.
+        debut >= 2 &&
+        (text.codeUnitAt(debut - 2) == 0x20 &&
+                _debutEnMinuscule.matchAsPrefix(text, debut) != null ||
+            _courrielCoupe(text, debut, suites, premiers)) &&
         memeBord({(retenus[rangee].last.$2 * 10).round()}, x) &&
         sautees(rangee, droites[rangee], double.infinity) == 0) {
       suites.add(l);
@@ -4419,9 +4455,7 @@ final _debutEnMinuscule = RegExp(r'\p{Ll}', unicode: true);
   for (var l = 0; l < lignes.length; l++) {
     if (suites.contains(l)) {
       final debut = premiers[l]!.$1;
-      sortie
-        ..write(text.substring(copie, debut - 1))
-        ..write(text.codeUnitAt(debut - 2) == 0x20 ? '' : ' ');
+      sortie.write(text.substring(copie, debut - 1));
       copie = debut;
       continue;
     }
