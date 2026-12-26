@@ -1392,7 +1392,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1323 | spec | Prénoms d’autres langues absents des deux listes : chinois, vietnamiens, africains, d’Europe de l’Est (décision 329) | - | à faire |
 | P2-1324 | code | Sur-masquage : « Voyez Julie Quorvaux », le mot de tête avalé par le nom (décision 330) | - | bloquée (réponse du mainteneur attendue) |
 | P2-1325 | mesure | « Salle Victor Hugo », « Résidence Jean Moulin » : ce que le sas retient d’un mot de lieu (décision 330) | - | à faire |
-| P2-1326 | mesure | Signatures de courriel et cartes de visite collées (décision 330) | - | à faire |
+| P2-1326 | mesure | Signatures de courriel et cartes de visite collées (décision 330) | - | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 

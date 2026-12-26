@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""P2-1326 : 200 signatures inventées, avec la position de chaque donnée.
+Usage : python3 gen1326.py gabarits.json patronymes.tsv.gz prenoms.tsv.gz graine courants|rares sortie.jsonl"""
+import gzip, json, random, re, sys, unicodedata
+
+FEM = "Marie Claire Sophie Julie Camille Nathalie Isabelle Sandrine Céline Aurélie Émilie Laura Manon Chloé Léa Sylvie Martine Catherine Valérie Nadia Fatima Josiane Monique Hélène Pauline".split()
+MASC = "Paul Louis Hugo Lucas Thomas Nicolas Julien Sébastien Mathieu Antoine Pierre Michel Philippe Alain Patrick Christophe Olivier Karim Mehdi Romain Florian Jérôme Damien Arnaud Yann".split()
+SYL = 'quor vau zel mar tig ouan bre dak lim gof nar vel mon dri pel'.split()
+VOIES = ['12 rue des Lilas', '3 avenue de la Gare', '47 bis chemin des Vignes', '8 place du Marché', '21 route de Belfort', '5 impasse des Tanneurs', '16 boulevard Carnot', '2 allée des Tilleuls']
+VILLES = [('25000', 'Besançon'), ('70000', 'Vesoul'), ('90000', 'Belfort'), ('39100', 'Dole'), ('25200', 'Montbéliard'), ('70200', 'Lure'), ('21000', 'Dijon'), ('68100', 'Mulhouse')]
+
+def plat(s):
+    return ''.join(c for c in unicodedata.normalize('NFD', s) if unicodedata.category(c) != 'Mn').lower()
+
+def lit(chemin):
+    out = []
+    with gzip.open(chemin, 'rt', encoding='utf-8') as f:
+        for l in f:
+            if not l.startswith('#'):
+                n = l.split('\t')[0]
+                if re.fullmatch(r'[A-Za-z]{3,}', n):
+                    out.append((n.lower(), int(l.rstrip('\n').split('\t')[1])))
+    return out
+
+def main():
+    gabarits = json.load(open(sys.argv[1], encoding='utf-8'))
+    noms = lit(sys.argv[2])
+    r = random.Random(int(sys.argv[4]))
+    connus = {n for n, _ in noms}
+    liste, poids = [n for n, _ in noms], [c for _, c in noms]
+    rares = []
+    with gzip.open(sys.argv[3], 'rt', encoding='utf-8') as f:
+        for l in f:
+            n = l.split('\t')[0]
+            if not l.startswith('#') and re.fullmatch(r'[A-Za-zÀ-ÿ-]{3,}', n):
+                rares.append(n.title())
+    with open(sys.argv[6], 'w', encoding='utf-8') as out:
+        for i in range(200):
+            g = gabarits[i % len(gabarits)]
+            src = i // len(gabarits) % 3
+            if src == 0:
+                nom = r.choices(liste, weights=poids, k=1)[0]
+            elif src == 1:
+                nom = r.choice(liste)
+            else:
+                nom = 'x'
+                while nom == 'x' or nom in connus:
+                    nom = ''.join(r.choice(SYL) for _ in range(3))
+            nom = nom.capitalize()
+            prenom = r.choice(rares) if sys.argv[5] == 'rares' else r.choice(FEM + MASC)
+            cp, ville = r.choice(VILLES)
+            v = dict(PRENOM=prenom, NOM=nom, NOM_MAJ=nom.upper(), PRENOM_MAJ=prenom.upper(),
+                     INITIALE=prenom[0], CP=cp, VILLE=ville, ADRESSE=r.choice(VOIES),
+                     TEL='06 39 98 %02d %02d' % (r.randrange(100), r.randrange(100)),
+                     TEL2='03 53 01 %02d %02d' % (r.randrange(100), r.randrange(100)),
+                     EMAIL='%s.%s@exemple.fr' % (plat(prenom), plat(nom)))
+            texte, spans, n = [], [], 0
+            for bout in re.split(r'(\{[A-Z_0-9]+\})', g):
+                m = re.fullmatch(r'\{([A-Z_0-9]+)\}', bout)
+                s = v[m.group(1)] if m else bout
+                if m:
+                    spans.append([n, n + len(s), m.group(1)])
+                texte.append(s)
+                n += len(s)
+            out.write(json.dumps(dict(id=i, g=i % len(gabarits), src=src, text=''.join(texte), spans=spans), ensure_ascii=False) + '\n')
+
+main()
