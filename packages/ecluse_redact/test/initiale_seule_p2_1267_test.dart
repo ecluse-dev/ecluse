@@ -37,7 +37,6 @@ void main() {
       'G. Moyens',
       'P. Ci-joint',
       'B. Besançon',
-      'De : S. Comptabilité',
     ]) {
       expect(await envoye(texte), texte);
     }

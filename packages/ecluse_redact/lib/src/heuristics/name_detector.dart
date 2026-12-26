@@ -6246,7 +6246,7 @@ final class NameDetector implements EntityDetector {
   /// Intertitres d'un plan lettré (« A. Faits », « V. Discussion »).
   static const Set<String> _intertitres = {
     'accueil', 'analyse', 'annexe', 'annexes', 'article', 'attente',
-    'autonomie', 'bilan', 'comptabilite', 'conclusion', 'conclusions',
+    'autonomie', 'bilan', 'conclusion', 'conclusions',
     'contexte', 'demandes',
     'depens', 'discussion', 'dispositif', 'evaluation', 'faits', 'fond',
     'frais', 'introduction', 'jurisprudence', 'matin', 'motifs', 'moyens',
