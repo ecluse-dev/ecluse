@@ -6,9 +6,11 @@ Mesure ce que fait un masquage appele document par document sur un dossier
 `generate_corpus_dossiers.py`). Six mesures, jamais une seule :
 
   1. COHERENCE     — part des identites citees au moins deux fois dans un
-                     dossier qui recoivent un SEUL jeton. Une identite a
-                     deux jetons est une personne que le LLM ne peut pas
-                     suivre d'un document a l'autre.
+                     dossier qui recoivent un SEUL jeton, au jeton exact puis
+                     au numero (P2-1192 : [NOM_1] et [NOM_1.2], deux ecritures
+                     d'une personne, ont le meme numero). Une identite a deux
+                     numeros est une personne que le LLM ne peut pas suivre
+                     d'un document a l'autre.
   2. COLLISIONS    — jetons qui, dans un dossier, designent plusieurs
                      identites (« [NOM_1] » est Mme A au document 1 et
                      M. B au document 2). C'est le defaut dangereux : une
@@ -49,8 +51,17 @@ Usage :
 
 import argparse
 import json
+import re
 from collections import Counter, defaultdict
 from itertools import combinations
+
+
+_VARIANTE = re.compile(r"\.\d+(?=\]$)")
+
+
+def _numero(jeton):
+    """« [NOM_1.2] » -> « [NOM_1] » : le numero sans la variante d'ecriture."""
+    return _VARIANTE.sub("", jeton)
 
 
 def charge(path):
@@ -143,14 +154,15 @@ def mesure(corpus, preds):
 
     # 1. Coherence : identites citees >= 2 fois dans un dossier.
     coherence = defaultdict(lambda: [0, 0])  # type -> [un seul jeton, total]
+    coherence_numero = defaultdict(lambda: [0, 0])  # idem, au numero
     for (dossier, ident, t), jetons in par_ident.items():
         if len(jetons) < 2:
             continue
-        coherence[t][1] += 1
-        coherence["tous"][1] += 1
-        if len(set(jetons)) == 1:
-            coherence[t][0] += 1
-            coherence["tous"][0] += 1
+        for table, vus in ((coherence, set(jetons)),
+                           (coherence_numero, {_numero(j) for j in jetons})):
+            for cle in (t, "tous"):
+                table[cle][1] += 1
+                table[cle][0] += len(vus) == 1
 
     # 2. Collisions et 3. fausses fusions.
     collisions = sum(1 for ids in par_jeton.values() if len(ids) > 1)
@@ -205,6 +217,7 @@ def mesure(corpus, preds):
         "dossiers": len({d["dossier"] for d in corpus.values()}),
         "non_detectees": dict(non_detectees),
         "coherence": {t: tuple(v) for t, v in coherence.items()},
+        "coherence_numero": {t: tuple(v) for t, v in coherence_numero.items()},
         "collisions": (collisions, jetons_total),
         "fausses_fusions": (fusions, jetons_doc_total),
         "non_restaures": (non_restaures, nb_docs),
@@ -225,13 +238,15 @@ def _pct(a, b):
 
 def affiche(nom, m):
     print(f"=== {nom} : {m['documents']} documents, {m['dossiers']} dossiers")
-    coh = m["coherence"]
-    print("  Cohérence (identités citées ≥ 2 fois dans un dossier, un seul "
-          "jeton)")
+    coh, num = m["coherence"], m["coherence_numero"]
+    print("  Cohérence (identités citées ≥ 2 fois dans un dossier) : un seul "
+          "jeton ; un seul numéro")
     for t in ["tous", "nom", "email", "telephone"]:
         if t in coh:
             a, b = coh[t]
-            print(f"    {t:10s} {a:5d} / {b:5d}  {_pct(a, b)}")
+            c, d = num[t]
+            print(f"    {t:10s} {a:5d} / {b:5d}  {_pct(a, b)} ; "
+                  f"{c:5d} / {d:5d}  {_pct(c, d)}")
     if not coh:
         print("    (aucune identité citée deux fois)")
     a, b = m["collisions"]

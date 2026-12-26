@@ -17,6 +17,7 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 
 ## AGENT A
 LOT : P2-1182, P2-1197, P2-1163, P2-1167, P2-1199, P2-410
+NOTE DU PILOTE (décision 313) : rien de neuf ; le pilote a complété la liste de « Ch 7 » d’après la sonde.
 NOTE DU PILOTE (décision 312) : P2-1177 est fusionnée, bien resserrée.
 NOTE DU PILOTE (décision 310) : lot allongé : cinq tâches prenables. Lis les règles communes en tête de fichier.
 NOTE DU PILOTE (décision 309) : #1746 est renvoyée, bonne fermeture mais trop de mots ordinaires masqués : P2-1177 demande un indice, pas une liste plus longue.
@@ -76,7 +77,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1183, P2-1184, P2-1178, P2-1198, P2-1164, P2-1160, P2-1165
+LOT : P2-1207, P2-1183, P2-1208, P2-1198, P2-1164, P2-1165
+NOTE DU PILOTE (décision 313) : P2-1178 et P2-1184 sont fusionnées ; la question des patronymes est posée au mainteneur. P2-1160 attend sa réponse.
 NOTE DU PILOTE (décision 312) : P2-1162 est fusionnée. P2-1184 décide de la suite de P2-1177 et P2-1153 : fais-la tôt.
 NOTE DU PILOTE (décision 310) : P2-1183 est proche de P2-1162 : si la cause est la même, une seule PR. P2-1184 est ta proposition, elle décidera de P2-1153 et P2-1160. #1752 attend sa sonde.
 NOTE DU PILOTE (décision 309) : P2-1178 est ajoutée. « Patiente », « Résident », « Usager » sont maintenant lus par `metier_patronyme_detector.dart` : pars de `main` à jour.
@@ -137,7 +139,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1195, P2-1179, P2-1181, P2-484, P2-1168, P2-1169
+LOT : P2-1195, P2-1179, P2-1214, P2-1215, P2-484, P2-1169
+NOTE DU PILOTE (décision 313) : P2-1181 est fusionnée. P2-1168 est reportée : ton constat après la sonde est honnête et juste.
 NOTE DU PILOTE (décision 312) : P2-1180 est fusionnée : ton défaut de cache passe devant tout. Finis #1761 dans sa branche.
 NOTE DU PILOTE (décision 310) : `ecluse.dart` est autorisé pour P2-1179. Ton arrêt sur #1745 était juste.
 NOTE DU PILOTE (décision 308) : P2-1144 est fusionnée. La CI de #1745 est rouge sur le premier commit : finis-la dans sa branche.
@@ -193,7 +196,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1174, P2-1202, P2-1185, P2-1194, P2-1200, P2-1186, P2-1175, P2-1201, P2-1187, P2-1176, P2-1188
+LOT : P2-1202, P2-1185, P2-1210, P2-1194, P2-1200, P2-1175, P2-1186, P2-1201, P2-1176, P2-1187, P2-1188
+NOTE DU PILOTE (décision 313) : P2-1174 est fusionnée.
 NOTE DU PILOTE (décision 312) : P2-1171 et P2-1159 sont fusionnées. HL7 et FHIR (P2-1202) comptent pour l’hôpital.
 NOTE DU PILOTE (décision 310) : la lecture de PowerPoint est demandée par le mainteneur.
 NOTE DU PILOTE (décision 309) : P2-1161 et P2-1148 sont fusionnées ; ton correctif est appliqué tel quel. Trois fiches viennent de ta mesure.
@@ -310,7 +314,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1191, P2-1196, P2-1190, P2-1192, P2-1205, P2-1193, P2-1157, P2-948
+LOT : P2-1191, P2-1196, P2-1206, P2-1211, P2-1209, P2-1205, P2-1213
+NOTE DU PILOTE (décision 313) : P2-1192, P2-1193 et P2-948 sont fusionnées. #1775 (P2-1157) attend sa sonde.
 NOTE DU PILOTE (décision 312) : #1758 est renvoyée par sa sonde : P2-1196 dit les quatre voies à fermer.
 NOTE DU PILOTE (décision 310) : le pilote ouvre la PR de ta branche P2-1156. P2-1191 fera gagner du temps à tous.
 NOTE DU PILOTE (décision 308) : P2-1170 est ajoutée, sans dépendance.
