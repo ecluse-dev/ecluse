@@ -11,16 +11,10 @@ import 'package:test/test.dart';
 
 const _pointDePassage = 'lib/src/drapeaux.dart';
 
-/// Lectures de zone faites hors des détecteurs, liste fermée. Les deux vues de
-/// `normalisation_du_texte.dart` changent le texte lu (la clé « texte » suffit),
-/// `_cleLiaisons` change les patronymes connus (dans la clé), le budget des
+/// Lectures de zone faites hors des détecteurs, liste fermée. `_cleLiaisons` change les patronymes connus (dans la clé), le budget des
 /// nombres dictés ne change la lecture d'aucun détecteur.
 const _zonesAdmises = {
   'lib/src/ecluse.dart': ['_cleLiaisons', '_cleBudgetDictes'],
-  'lib/src/normalisation_du_texte.dart': [
-    '_cleLignesSeparees',
-    '_cleTemoinTableau',
-  ],
 };
 
 /// Variables modifiables hors du point de passage, liste fermée : des caches et

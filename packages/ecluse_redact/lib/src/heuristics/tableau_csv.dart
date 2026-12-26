@@ -277,7 +277,11 @@ CelluleNom _interieur(String text, CelluleNom c) {
 }
 
 /// Cellules de noms de tous les tableaux à en-tête de [text].
-List<CelluleNom> cellulesDeNoms(String text) => [
+List<CelluleNom> cellulesDeNoms(String text) =>
+    List.of(memoire('cellulesDeNoms', text, () => _cellulesDeNomsLues(text),
+        empreinte: (c) => c.join()));
+
+List<CelluleNom> _cellulesDeNomsLues(String text) => [
       ..._cellulesDeColonnes(text, _colonnesDeNoms.contains, filtrerNoms: true),
       ..._cellulesDePersonnes(text),
       ..._cellulesSoudees(
@@ -525,6 +529,22 @@ Set<String> patronymesDeTableau(
   bool Function(String mot)? ecarte,
   Set<String>? marqueurs,
 }) {
+  // P2-1241 : reprise dans un même appel à `redact`. La présence de [ecarte]
+  // est dans la clé : ses deux emplois ne rendent pas la même chose.
+  final (noms, marques) =
+      memoire('patronymesDeTableau:${ecarte != null}', text, () {
+    final m = <String>{};
+    return (_patronymesLus(text, ecarte: ecarte, marqueurs: m), m);
+  }, empreinte: (r) => '${r.$1.join(',')}|${r.$2.join(',')}');
+  marqueurs?.addAll(marques);
+  return {...noms};
+}
+
+Set<String> _patronymesLus(
+  String text, {
+  required bool Function(String mot)? ecarte,
+  required Set<String> marqueurs,
+}) {
   final sortie = <String>{};
   void ajoute(String valeur, {required bool premierSeulement}) {
     final mots = valeur.split(RegExp(r'[ \t\u00A0\u202F]+'));
@@ -544,7 +564,7 @@ Set<String> patronymesDeTableau(
       if ((_civilitesAbregees.contains(cle) && noms.length > 1) ||
           (aUnAutreNom && _marqueursDeCivilite.contains(cle)) ||
           (avant && _marqueursDeSurnom.contains(cle))) {
-        marqueurs?.add(bas);
+        marqueurs.add(bas);
         continue;
       }
       if (!estPrenom(mot)) avant = true;
