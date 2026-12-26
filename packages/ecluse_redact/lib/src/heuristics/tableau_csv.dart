@@ -272,10 +272,13 @@ List<CelluleNom> _cellulesDeRoles(String text, {bool pourApprendre = false}) {
   }
   List<CelluleNom> lit(Set<String> colonnes) {
     try {
+      // Elle avale le refus : en lever un de plus (P2-1158) perdrait les rôles
+      // des autres tableaux du document.
       return _cellulesDeColonnes(
         text,
         colonnes.contains,
         filtrerNoms: true,
+        refuseLargeur: false,
         refuseEntete: (ligne, sep) =>
             _phraseAVirgules(ligne, sep) ||
             !ligne.split(RegExp('[$sep]')).map(_normalise).any(
@@ -317,7 +320,8 @@ List<CelluleNom> _cellulesDeRoles(String text, {bool pourApprendre = false}) {
 /// P2-1045, colonnes de [_colonnesDePersonnes] comprises, et celle-ci. Sous le
 /// témoin commun, la lecture d'avant n'était plus calculée et un nom voisin
 /// repartait en clair (décision 286).
-List<CelluleNom> _cellulesSoudees(String text, Set<String> colonnes) {
+List<CelluleNom> _cellulesSoudees(String text, Set<String> colonnes,
+    {bool refuseLargeur = true}) {
   if (drapeau(_cleSansSoudees) == true || drapeau(_cleSansPersonnes) == true) {
     return const [];
   }
@@ -325,6 +329,7 @@ List<CelluleNom> _cellulesSoudees(String text, Set<String> colonnes) {
     text,
     colonnes.contains,
     filtrerNoms: true,
+    refuseLargeur: refuseLargeur,
     // « nom_client, prenom_client » est un en-tête, pas une phrase.
     refuseEntete: (ligne, sep) =>
         !ligne.contains('_') && _phraseAVirgules(ligne, sep),
@@ -336,13 +341,15 @@ List<CelluleNom> _cellulesSoudees(String text, Set<String> colonnes) {
 }
 
 /// Cellules des colonnes [_colonnesDePersonnes] qui peuvent désigner quelqu'un.
-List<CelluleNom> _cellulesDePersonnes(String text) {
+List<CelluleNom> _cellulesDePersonnes(String text,
+    {bool refuseLargeur = true}) {
   if (drapeau(_cleSansPersonnes) == true) return const [];
   final cellules = [
     for (final c in _cellulesDeColonnes(
       text,
       _colonnesDePersonnes.contains,
       filtrerNoms: true,
+      refuseLargeur: refuseLargeur,
       refuseEntete: _phraseAVirgules,
     ))
       if (_peutEtreUnePersonne(text.substring(c.start, c.end))) c,
@@ -352,6 +359,12 @@ List<CelluleNom> _cellulesDePersonnes(String text) {
   }
   return cellules;
 }
+
+/// Pour la façade : relire sans les refus de largeur (P2-1158).
+T sansRefusDeRang<T>(T Function() corps) =>
+    runZoned(corps, zoneValues: {_cleSansRefusDeLaFacade: true});
+
+final Object _cleSansRefusDeLaFacade = Object();
 
 final Object _cleSansPersonnes = Object();
 final Object _cleTemoinPersonnes = Object();
@@ -534,7 +547,8 @@ Set<String> patronymesDeTableau(
   }
 
   List<CelluleNom> colonnes(bool Function(String) estColonne) =>
-      _cellulesDeColonnes(text, estColonne, filtrerNoms: true);
+      _cellulesDeColonnes(text, estColonne,
+          filtrerNoms: true, refuseLargeur: false);
   lit(
     () => colonnes((n) =>
         _colonnesDeNoms.contains(n) &&
@@ -543,8 +557,9 @@ Set<String> patronymesDeTableau(
     premierSeulement: false,
   );
   lit(() => colonnes((n) => n == 'nomprenom'), premierSeulement: true);
-  lit(() => _cellulesDePersonnes(text), premierSeulement: false);
-  lit(() => _cellulesSoudees(text, _colonnesDeNomsSoudes),
+  lit(() => _cellulesDePersonnes(text, refuseLargeur: false),
+      premierSeulement: false);
+  lit(() => _cellulesSoudees(text, _colonnesDeNomsSoudes, refuseLargeur: false),
       premierSeulement: false);
   lit(() => _valeursDeFormulaire(text, pourApprendre: true),
       premierSeulement: false);
@@ -1459,9 +1474,13 @@ List<CelluleNom> _cellulesDeColonnes(
   String text,
   bool Function(String) estColonne, {
   required bool filtrerNoms,
+  // Faux pour une lecture qui avale le refus de P2-1158 : elle perdrait tout
+  // ce qu'elle lisait.
+  bool refuseLargeur = true,
   bool Function(String ligne, String sep)? refuseEntete,
 }) {
   final lignes = _lignes(text);
+  if (drapeau(_cleSansRefusDeLaFacade) == true) refuseLargeur = false;
 
   final sortie = <CelluleNom>[];
   var i = 0;
@@ -1500,6 +1519,33 @@ List<CelluleNom> _cellulesDeColonnes(
           '${premiere.length} colonnes au lieu de $nbColonnes',
         );
       }
+      // P2-1158 : hors HTML, ce rang faisait ignorer tout le tableau sans rien
+      // dire, noms en clair. Refus quand l'en-tête et le rang ont une forme de
+      // tableau ; une phrase reste un texte ordinaire.
+      // Pas dans la lecture sans colonnes de personnes, qui ne tolère pas le
+      // guillemet seul (P2-969) : la lecture normale décide. Ni au milieu d'un
+      // bloc : une ligne sous une ligne à même séparateur n'est pas un en-tête.
+      if (refuseLargeur &&
+          filtrerNoms &&
+          !html &&
+          drapeau(_cleSansPersonnes) != true &&
+          !(i > 0 && _porte(text, lignes[i - 1], sep))) {
+        if (_premierRangAmbigu(text, lignes, i, sep, premiere, nbColonnes)) {
+          throw TableauAmbiguException(
+            i + 2,
+            premiere == null
+                ? 'guillemet non fermé'
+                : '${premiere.length} colonnes au lieu de $nbColonnes',
+          );
+        }
+        // Le nom resté seul sous l'en-tête, sans rang après lui : masqué.
+        if (premiere != null &&
+            premiere.length == 1 &&
+            _sansChiffreNiEspace(text, lignes[i], sep)) {
+          final seul = _nomSeulEnFin(text, lignes, i + 1);
+          if (seul != null) sortie.add(seul);
+        }
+      }
       i++;
       continue;
     }
@@ -1531,8 +1577,26 @@ List<CelluleNom> _cellulesDeColonnes(
         throw TableauAmbiguException(j + 1, 'guillemet non fermé');
       }
       if (cells.length != nbColonnes) {
-        // Une ligne sans séparateur est du texte qui suit le tableau.
-        if (cells.length == 1) break;
+        // Une ligne sans séparateur est du texte qui suit le tableau, sauf un
+        // nom seul suivi d'un rang juste : c'est un rang tronqué, et s'arrêter
+        // là laisserait en clair les rangs suivants (P2-1158).
+        if (cells.length == 1 &&
+            !(refuseLargeur &&
+                filtrerNoms &&
+                !html &&
+                drapeau(_cleSansPersonnes) != true &&
+                _tableauReprend(text, lignes, j, sep, nbColonnes))) {
+          // Un nom seul qui finit le tableau est un rang tronqué : masqué.
+          if (j > i + 1 &&
+              refuseLargeur &&
+              filtrerNoms &&
+              !html &&
+              drapeau(_cleSansPersonnes) != true) {
+            final seul = _nomSeulEnFin(text, lignes, j);
+            if (seul != null) sortie.add(seul);
+          }
+          break;
+        }
         throw TableauAmbiguException(
           j + 1,
           '${cells.length} colonnes au lieu de $nbColonnes',
@@ -1572,6 +1636,165 @@ List<CelluleNom> _cellulesDeColonnes(
   }
   return sortie;
 }
+
+/// Vrai si [ligne] contient [sep].
+bool _porte(String text, CelluleNom ligne, String sep) {
+  for (var k = ligne.start; k < ligne.end; k++) {
+    if (sep.contains(text[k])) return true;
+  }
+  return false;
+}
+
+/// Vrai si le premier rang sous l'en-tête de la ligne [i], d'une autre largeur
+/// ([cellules], `null` pour un guillemet resté ouvert), appartient à un tableau
+/// de noms (P2-1158). Refuser une phrase bloquerait l'envoi à tort. Une ligne
+/// d'une seule cellule finit le tableau, sauf si un rang juste le reprend
+/// (P2-1179). À virgules, la première virgule du rang s'écrit comme celle de
+/// l'en-tête (« Merci, à bientôt » sous « Nom,Poste » est une phrase) ;
+/// ailleurs, le rang s'ouvre sur une cellule courte, pas sur une phrase.
+bool _premierRangAmbigu(
+  String text,
+  List<CelluleNom> lignes,
+  int i,
+  String sep,
+  List<CelluleNom>? cellules,
+  int nbColonnes,
+) {
+  final haut = text.substring(lignes[i].start, lignes[i].end);
+  final bas = text.substring(lignes[i + 1].start, lignes[i + 1].end);
+  // « Nom⇥: Quorvaux » est une saisie « libellé : valeur », pas un en-tête.
+  if (_phraseAVirgules(haut, sep) || _celluleADeuxPoints(haut, sep)) {
+    return false;
+  }
+  if (cellules != null && cellules.length == 1) {
+    return _sansChiffreNiEspace(text, lignes[i], sep) &&
+        _tableauReprend(text, lignes, i + 1, sep, nbColonnes);
+  }
+  final espacee = sep == ',' && _premiereVirguleEspacee(haut);
+  final cases = bas.split(RegExp('[$sep]'));
+  if (sep == ',') {
+    if (_premiereVirguleEspacee(bas) != espacee) return false;
+    // « Nom, Prénom » s'écrit comme une phrase : les cellules la départagent,
+    // et « Bonjour, je reviens vers vous » reste une phrase.
+    if (espacee && (!cases.every(_courte) || _ligneOrdinaire(cases.first))) {
+      return false;
+    }
+  } else if (!_courte(cases.first)) {
+    return false;
+  }
+  // « Nom, Prénom » en titre, puis la vraie ligne d'en-tête.
+  return !cases.any((c) => _estLibelleDePersonne(_normalise(c)));
+}
+
+/// Un en-tête n'a ni chiffre (« Nom;M. Le Goff 27 » est une saisie) ni, à
+/// virgules, d'espace après la première.
+bool _sansChiffreNiEspace(String text, CelluleNom ligne, String sep) {
+  final haut = text.substring(ligne.start, ligne.end);
+  return !haut.contains(_unChiffre) &&
+      !(sep == ',' && _premiereVirguleEspacee(haut)) &&
+      !_phraseAVirgules(haut, sep) &&
+      !_celluleADeuxPoints(haut, sep);
+}
+
+/// La ligne [j] si elle porte un nom resté seul qui finit le tableau : rien ou
+/// une ligne vide après elle, et aucun mot ordinaire (P2-1179).
+CelluleNom? _nomSeulEnFin(String text, List<CelluleNom> lignes, int j) {
+  final l = lignes[j];
+  final ligne = text.substring(l.start, l.end);
+  if (j + 1 < lignes.length &&
+      text
+          .substring(lignes[j + 1].start, lignes[j + 1].end)
+          .trim()
+          .isNotEmpty) {
+    return null;
+  }
+  if (!_peutEtreUnRangTronque(ligne) || _ligneOrdinaire(ligne)) return null;
+  return _interieur(text, l);
+}
+
+/// Mots d'une ligne qui n'est pas un nom : formules de courriel, jours, mois,
+/// services, sigles du soin et libellés sans valeur. Liste fermée, donc
+/// incomplète ; elle ne sert qu'aux lignes d'une seule cellule et aux phrases à
+/// virgules, où l'oublier ne fait que masquer ou refuser à tort.
+const _motsOrdinaires = {
+  'merci', 'cordialement', 'bonjour', 'bonsoir', 'salut', 'bien', 'bonne', //
+  'journee', 'voila', 'vous', 'vu', 'approuve', 'completer', 'voir', 'joint',
+  'jointe', 'page', 'suivante', 'suite', 'verso', 'liste', 'exemple',
+  'attention', 'fin', 'total', 'effectif', 'complet', 'signaler', 'nouvelles',
+  'tous', 'moment', 'neant', 'transmissions', 'observations', //
+  'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', //
+  'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', //
+  'septembre', 'octobre', 'novembre', 'decembre', 'weekend', 'week', //
+  'semaine', 'prochaine', 'matin', 'soir', 'midi', 'nuit', 'jour', //
+  'ras', 'ide', 'as', 'ash', 'amp', 'aes', 'idec', 'uhr', 'upad', 'pasa', //
+  'ehpad', 'ssr', 'usld', 'cmp', 'hdj', 'ssiad', 'ccas', 'smr', 'had', 'uga',
+  'admr', 'cadre', 'sante', //
+  'clinique', 'hopital', 'service', 'unite', 'foyer', 'pharmacie', 'cuisine',
+  'lingerie', 'accueil', 'pole', 'residence', 'infirmerie', 'secretariat', //
+  'adresse', 'date', 'chambre', 'etage', 'statut', 'mutuelle', 'tel', 'nee', //
+  'inconnu', 'inconnue', 'renseigne', 'renseignee', 'aucune', 'prevue', //
+  'regime', 'horaires', 'variables',
+};
+
+/// Vrai si [ligne] n'a aucune lettre (« ----- ») ou porte un mot ordinaire.
+bool _ligneOrdinaire(String ligne) =>
+    !_uneLettre.hasMatch(ligne) ||
+    ligne
+        .split(_entreMotsEtTraits)
+        .any((m) => _motsOrdinaires.contains(_normalise(m)));
+
+final _entreMotsEtTraits = RegExp(r"[ \t\u00A0\u202F\-'’]+");
+
+bool _celluleADeuxPoints(String ligne, String sep) => ligne
+    .split(RegExp('[$sep]'))
+    .map((c) => c.trim())
+    .any((c) => c.startsWith(':') || c.endsWith(':'));
+
+bool _premiereVirguleEspacee(String ligne) {
+  final i = ligne.indexOf(',');
+  return i >= 0 && i + 1 < ligne.length && _blanc.contains(ligne[i + 1]);
+}
+
+bool _courte(String cellule) => cellule.trim().split(_entreMots).length <= 6;
+
+/// Vrai si, à partir de la ligne [j], des noms restés seuls sont suivis d'un
+/// rang de [nb] colonnes (P2-1158).
+bool _tableauReprend(
+    String text, List<CelluleNom> lignes, int j, String sep, int nb) {
+  var k = j;
+  while (k < lignes.length &&
+      _peutEtreUnRangTronque(text.substring(lignes[k].start, lignes[k].end))) {
+    k++;
+  }
+  if (k == j || k >= lignes.length) return false;
+  final cellules = _cellules(text, lignes[k].start, lignes[k].end, sep);
+  if (cellules == null || cellules.length != nb) return false;
+  // « Heure;Tâche » ouvre un autre tableau, « Cadre de santé ; EHPAD » est une
+  // signature : ce ne sont pas des rangs qui reprennent (P2-1179).
+  final premiere = _interieur(text, cellules.first);
+  final valeur = text.substring(premiere.start, premiere.end);
+  return !_estUnEntete(valeur) && !_ligneOrdinaire(valeur);
+}
+
+/// Une ligne sans séparateur qui peut être un nom resté seul : un mot, ou trois
+/// au plus dont le premier a sa capitale, sans chiffre ni ponctuation, et qui
+/// n'est ni un libellé connu ni une réponse vide.
+bool _peutEtreUnRangTronque(String ligne) {
+  final v = ligne.trim().replaceFirst(_civiliteEnTete, '');
+  if (v.length > 40 || !_nomResteSeul.hasMatch(v)) return false;
+  final n = _normalise(v);
+  return !_sansValeur.contains(n) &&
+      !_reponsesDAttente.contains(n) &&
+      !_libellesSansPatronyme.contains(n) &&
+      !_estUnEntete(v);
+}
+
+final _civiliteEnTete =
+    RegExp(r'^(?:M\.|Mme|Mlle|Mr\.?|Dr\.?)[ \u00A0\u202F]+');
+
+final _nomResteSeul = RegExp(
+    r"^(?:[\p{L}\p{M}'’\-]+|\p{Lu}[\p{L}\p{M}'’\-]*(?:[ \u00A0\u202F]+[\p{L}\p{M}'’\-]+){1,2})$",
+    unicode: true);
 
 /// Cellules d'une ligne d'en-tête, et vrai si un guillemet seul y a été lu
 /// comme un caractère ordinaire (P2-984, même lecture que les cellules de

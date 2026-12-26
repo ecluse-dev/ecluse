@@ -44,7 +44,8 @@ import 'heuristics/tableau_csv.dart'
         patronymesDeTableau,
         cellulesDIdentifiants,
         sansColonnesDePersonnes,
-        sansColonnesSoudees;
+        sansColonnesSoudees,
+        sansRefusDeRang;
 import 'heuristics/telephone_date_ocr_detector.dart';
 import 'heuristics/telephone_detector.dart';
 import 'heuristics/verbes_conjugues.dart';
@@ -913,6 +914,15 @@ abstract final class Ecluse {
       // Des lignes recollées peuvent faire refuser un tableau cohérent : la
       // lecture ci-dessous tranche, et refuse à son tour s'il ne l'est pas.
       if (!temoin.appliquee) rethrow;
+      // P2-1158 : sur la vue recollée, deux rangs sains paraissent un rang trop
+      // large. Sans ce refus, cette lecture garde ce qu'elle lisait ; celle qui
+      // suit, ligne à ligne, refuse le tableau réellement ambigu.
+      try {
+        avant = await sansRefusDeRang(() => runZoned(() => lecture(budget),
+            zoneValues: {_cleTemoinTableau: temoin}));
+      } on TableauAmbiguException {
+        // Ambigu aussi sans le refus de rang : la lecture suivante tranche.
+      }
     }
     if (!temoin.appliquee) return avant!;
     final tete = await runZoned(() => lecture(null),
