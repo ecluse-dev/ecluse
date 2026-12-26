@@ -6,8 +6,8 @@ parlé du [README](README.md) : ce document ajoute les **fichiers déposés**
 (tableur, Word, PDF), les **refus**, et les **questions probables** avec l'endroit
 où se trouve la réponse. Il ne remplace ni l'un ni l'autre.
 
-Tout ce qui suit a été rejoué sur `main` (commit `4c9eed53`) le 24 décembre 2026
-(P2-1091), **mode répétition**, dans Chromium piloté par script, à 1280 px de
+Tout ce qui suit a été rejoué sur `main` (commit `91a15207`) le 26 décembre 2026
+(P2-1221), **mode répétition**, dans Chromium piloté par script, à 1280 px de
 large. Données synthétiques seulement. Aucun nom de
 prospect ni de structure : ne jamais en citer (au plus « entretien #N »).
 
@@ -62,7 +62,7 @@ puis le `.ods` (4:45), puis le `.docx` et le `.pdf` (5:00).
 | 6:00 | Dépôt de fichier | `photo.png` | « Format « .png » non traité (formats gérés : …). Écluse ne traite ni l'image, ni le scan, ni le manuscrit pour le moment. Le texte affiché est celui d'avant : il ne vient pas de ce fichier. » | « Une photo de document est refusée, pas lue à moitié. C'est une limite : je ne vous promets pas l'image. » |
 | 6:30 | Risque | Texte A (ci-dessous), « Envoyer » | 2 noms masqués ; âge « 78 ans » et lieu « Nantes » restés visibles ; « Pathologies restées visibles … « maladie de Parkinson » … « diabète » » ; « 4 généralisations possibles, non appliquées » | « Même sans nom, on peut reconnaître quelqu'un. Les pathologies courantes restent en clair : elles sont signalées, pas masquées. » |
 | 7:15 | Nom composé, code, cases | Texte B, cocher « Les dates écrites » et « Les communes », « Envoyer », puis **décocher les deux cases** | 5 éléments : 2 noms, 1 date, 1 commune, 1 secret ; les deux écritures du nom portent le même numéro (`[NOM_n]` et `[NOM_n.2]`) ; le code devient `[SECRET_n]` ; « ⚠ Un secret … a été masqué » et « ⚠ 1 jeton non restauré » ; « lieu « PIN » » resté visible | « Le nom composé est lu entier, et repris la seconde fois. Un code masqué n'est jamais remis dans la réponse : la page le signale. « PIN » affiché comme un lieu est une erreur : c'est aussi le nom d'une commune. » |
-| 8:15 | Formulaire | Texte C, « Envoyer » | 1 nom et 1 téléphone masqués ; **« Drouvier » reste en clair** ; « lieu « Besançon » » visible | « Et voici un raté : dans ce formulaire, le nom du tuteur, sans « Mme » ni « M. », part en clair. C'est pour cela qu'on relit. » |
+| 8:15 | Rôle sans civilité | Texte C, « Envoyer » | « Aucun élément détecté. » ; **« Drouvier » reste en clair** ; « lieu « Besançon » » visible | « Et voici un raté : derrière « Tuteur », sans « Mme » ni « M. » et sans autre indice qu'il s'agit d'un formulaire, le nom part en clair. C'est pour cela qu'on relit. » |
 | 8:45 | Export | Cliquer « Dossier de preuve (zip …) » | téléchargement `ecluse-dossier-de-preuve-session-demo-simulee.zip` : `LISEZ-MOI.txt`, `rapport-dpo.html`, `export-aipd-imprimable.html`, `journal-audit.jsonl` | « Des comptes par type, pas les valeurs. De la matière première pour votre analyse d'impact, à relire : ni registre, ni attestation. » |
 | 9:30 | — | Rien à cliquer | — | « Voici ce que je n'ai pas essayé : un vrai modèle, vos documents, un fichier enregistré par Word. À vous de me dire sur quoi vous voulez qu'on mesure. » |
 
@@ -78,14 +78,16 @@ Mme Lucie Martin, 78 ans, habite à Nantes, ancienne infirmière, suivie pour un
 Mme Anne-Sophie Le Goff, vue le 12 mars à Besançon. Code PIN de Mme Le Goff : 4821.
 ```
 
-**Texte C** (inventé, quatre lignes) :
+**Texte C** (inventé, deux lignes, sans ligne « Nom : » ni téléphone) :
 
 ```
-Nom : Anne-Sophie Le Goff
-Tuteur : Drouvier
 Ville : Besançon
-Téléphone : 06 39 98 04 12
+Tuteur : Drouvier
 ```
+
+**Ce qui reste affiché d'un fichier précédent.** Après 6:00, pour les textes A, B et C,
+« Fichier chargé : contrat.pdf » et l'avertissement sur les métadonnées du PDF restent
+sous la zone de dépôt. Ils concernent le fichier d'avant, pas le texte collé.
 
 L'ordre a une logique : le chemin simple (1:00 et 1:45), la **maîtrise** (2:30), les
 **fichiers** (3:30 à 6:00), ce qui reste visible (6:30), ce qui est nouveau et ce qui
@@ -167,7 +169,7 @@ pendant le rendez-vous.
 |---|---|---|
 | « Où vont mes données ? » | Le fournisseur reçoit le texte **masqué** et la consigne, jamais l'original. Avec un modèle distant, ce texte masqué quitte le poste. | README, question 1 ; test `redact_service_test.dart` |
 | « Le point vert "local" me garantit que rien ne sort ? » | Non : il repose sur l'adresse et le nom du modèle. | README, question 1 ; `LIMITES.md` § 6 |
-| « Et un formulaire ? » | Un libellé « Nom : » aide ; un nom derrière « Tuteur », sans civilité, est resté en clair à l'essai. | étape 8:15 |
+| « Et un formulaire ? » | Derrière « Tuteur », le nom est masqué quand une autre ligne prouve le formulaire (essayé avec un téléphone, ou une ligne « Nom : ») ; sans elle, il est resté en clair à l'essai. | étape 8:15 ; `LIMITES.md`, « Libellés de rôle d'un formulaire » |
 | « Que garde Écluse ? » | La table jeton ↔ valeur reste en mémoire, non chiffrée, perdue à l'arrêt. | README, question 2 ; `LIMITES.md` § 5.3 |
 | « Qui a accès, plusieurs utilisateurs ? » | Pas d'authentification : un utilisateur par poste. | `LIMITES.md` § 6, « Poste partagé » ; GUIDE-DPO § 1 |
 | « Et ce qu'il ne lit pas ? » | Voir § 4 ci-dessus. | README, question 3 ; GUIDE-DPO § 2 |
@@ -180,7 +182,7 @@ pendant le rendez-vous.
 Si une question n'a pas de ligne ici : ne pas improviser. Dire « je ne sais pas, je
 vérifie et je reviens vers vous », et le noter pour le mainteneur.
 
-## 6. Écarts relevés en rejouant ce document (24 décembre 2026)
+## 6. Écarts relevés en rejouant ce document (24 décembre 2026, revus le 26)
 
 À signaler au mainteneur, non corrigés ici (fichiers hors de la fiche) :
 

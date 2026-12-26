@@ -746,22 +746,77 @@ final class IntroducteurNomDetector implements EntityDetector {
     'mongodb', 'kafka', 'grafana', 'jenkins', 'git', 'gitlab', 'github',
   };
 
-  /// P2-1200 : le nom d'une donnée YAML ou d'un tableau associatif, jugé comme
-  /// celui d'une donnée `<nom>…</nom>` (liste fermée des noms de choses).
+  /// P2-1201 : [_cleDeNom] et ses écritures anglaises, valeur d'un attribut
+  /// `name` ou d'un champ `champ`/`field`.
+  static final RegExp _champDeNom = RegExp(
+    '^(?:$_cleDeNom|(?:last|family)[_-]?name|surname)\$',
+    caseSensitive: false,
+  );
+
+  /// Balise ouvrante ou objet sans imbrication : le bloc où la paire se lit.
+  /// Bornés, pour que le coût reste linéaire sur une ouverture jamais fermée.
+  static final RegExp _balise = RegExp(r'<[A-Za-z][^<>]{0,500}>');
+  static final RegExp _objet = RegExp(r'\{[^{}]{0,500}\}');
+
+  static final RegExp _attribut = RegExp(
+    '(?<![\\w-])(name|value)$_h{0,5}=$_h{0,5}'
+    '(?:"([^"<>\\r\\n]{1,120})"|\'([^\'<>\\r\\n]{1,120})\')',
+    caseSensitive: false,
+  );
+
+  static final RegExp _membre = RegExp(
+    '"(champ|field|valeur|value)"$_h{0,5}:$_h{0,5}'
+    '"([^"\\\\<>\\r\\n]{1,120})"',
+    caseSensitive: false,
+  );
+
+  /// P2-1201 : `<input name="nom" value="X">` et
+  /// `{"champ": "nom", "valeur": "X"}`, dans les deux ordres. La valeur est
+  /// jugée comme celle d'une donnée `<nom>…</nom>`.
+  static Iterable<DetectedEntity> _derrierePaire(String text) sync* {
+    for (final (bloc, paire) in [(_balise, _attribut), (_objet, _membre)]) {
+      for (final b in bloc.allMatches(text)) {
+        final contenu = b.group(0)!;
+        var deNom = false;
+        final valeurs = <(int, String)>[];
+        for (final a in paire.allMatches(contenu)) {
+          final cle = a.group(1)!.toLowerCase();
+          final lu = a.group(2) ?? a.group(3)!;
+          if (cle == 'name' || cle == 'champ' || cle == 'field') {
+            deNom = deNom || _champDeNom.hasMatch(lu);
+          } else {
+            // La valeur finit juste avant son guillemet fermant.
+            valeurs.add((b.start + a.end - 1 - lu.length, lu));
+          }
+        }
+        if (!deNom) continue;
+        for (final (debut, valeur) in valeurs) {
+          yield* _commeDonnee(text, debut, valeur);
+        }
+      }
+    }
+  }
+
+  /// Le nom de [valeur], écrite en [debut], lue comme `<nom>valeur</nom>`
+  /// (liste fermée des noms de choses et de logiciels).
+  static Iterable<DetectedEntity> _commeDonnee(
+      String text, int debut, String valeur) sync* {
+    if (_logiciels.contains(valeur.toLowerCase())) return;
+    for (final e in const LibelleChampDetector().detect('<nom>$valeur</nom>')) {
+      yield _entite(text, debut + e.start - 5, debut + e.end - 5);
+    }
+  }
+
+  /// P2-1200 : le nom d'une donnée YAML ou d'un tableau associatif, jugé par
+  /// [_commeDonnee].
   static Iterable<DetectedEntity> _derriereCle(String text) sync* {
     for (final forme in [_yaml, _fleche]) {
       for (final m in forme.allMatches(text)) {
         final valeur = m.group(2) ?? m.group(3) ?? m.group(4)!;
-        if (_logiciels.contains(valeur.toLowerCase()) ||
-            forme == _yaml && !_enDonnee(text, m)) {
-          continue;
-        }
+        if (forme == _yaml && !_enDonnee(text, m)) continue;
         // La valeur est le dernier texte de la correspondance qui l'égale.
-        final debut = m.start + m.group(0)!.lastIndexOf(valeur);
-        for (final e
-            in const LibelleChampDetector().detect('<nom>$valeur</nom>')) {
-          yield _entite(text, debut + e.start - 5, debut + e.end - 5);
-        }
+        yield* _commeDonnee(
+            text, m.start + m.group(0)!.lastIndexOf(valeur), valeur);
       }
     }
   }
@@ -773,6 +828,7 @@ final class IntroducteurNomDetector implements EntityDetector {
     final sortie = <DetectedEntity>[
       ..._derriereChambre(text),
       ..._derriereCle(text),
+      ..._derrierePaire(text),
       ..._prenomDerriereFonction(text),
     ];
     // P2-1041 : un nom complet derrière un rôle, entre deux virgules ou après
