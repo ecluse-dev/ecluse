@@ -62,4 +62,15 @@ void main() {
       expect(r.maskedText, texte);
     }
   });
+
+  test('repris plus loin et dans la pièce suivante du dossier', () async {
+    final dossier = Dossier();
+    final r = await Ecluse.redact(
+      'On note que Quorvaux refuse. Quorvaux dort ensuite.',
+      dossier: dossier,
+    );
+    expect(r.maskedText, isNot(contains('Quorvaux')));
+    final s = await Ecluse.redact('Vu Quorvaux lundi.', dossier: dossier);
+    expect(s.maskedText, isNot(contains('Quorvaux')));
+  });
 }

@@ -1117,6 +1117,10 @@ abstract final class Ecluse {
           for (final lu in MetierPatronymeDetector.lecturesApprenables(vue))
             for (final nom in MetierPatronymeDetector.nomsDe(lu))
               if (!repriseEcartee(nom)) nom,
+          // P2-1265 : un patronyme seul derrière « que » ou une virgule,
+          // devant un verbe de personne, et ses autres mentions.
+          for (final lu in const NomDerriereQueDetector().detect(vue))
+            for (final nom in MetierPatronymeDetector.nomsDe(lu)) nom,
         }),
         (e) => _auTexte(e, text, positions));
     // P2-1001 : un nom derrière un libellé de champ (« Bénéficiaire : X »,
@@ -1139,22 +1143,15 @@ abstract final class Ecluse {
     // lignes, ce qui défait un segment HL7.
     final avecPositions = _avecEtablissementsAjoutes(text, avecIntroducteurs,
         const PositionsFixesDetector().detect(text), (e) => e);
-    // P2-1265 : un patronyme seul derrière « que » ou une virgule, devant un
-    // verbe de personne, additif lui aussi.
-    final avecVerbes = _avecEtablissementsAjoutes(
-        text,
-        avecPositions,
-        const NomDerriereQueDetector().detect(vue),
-        (e) => _auTexte(e, text, positions));
     // P2-879 : les autres mentions d'un patronyme lu dans une paire « Prénom
     // Nom » de l'INSEE, en tout dernier et additives elles aussi.
     if (!supplementaires
         .any((d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')) {
-      return avecVerbes;
+      return avecPositions;
     }
     return _avecEtablissementsAjoutes(
         text,
-        avecVerbes,
+        avecPositions,
         _mentionsDesPaires(vue, avecChamps),
         (e) => _auTexte(e, text, positions));
   }
@@ -2045,7 +2042,10 @@ abstract final class Ecluse {
     // P2-985 : un nom lu derrière un métier seul est établi lui aussi, s'il est
     // bien masqué ici (l'aperçu a pu le refuser).
     final (vue, positions) = _vueDeDetection(text);
-    for (final lu in MetierPatronymeDetector.lecturesApprenables(vue)) {
+    for (final lu in [
+      ...MetierPatronymeDetector.lecturesApprenables(vue),
+      ...const NomDerriereQueDetector().detect(vue),
+    ]) {
       final e = _auTexte(lu, text, positions);
       if (aApprendre.any((r) =>
           r.type == EntityType.nom && r.start < e.end && e.start < r.end)) {
