@@ -731,6 +731,7 @@ final class NomMinusculesDetector implements EntityDetector {
           'maintenant tard tot longtemps jamais surtout plutot vraiment '
           'assez fort peu beaucoup trop tellement si tres fois suite cause '
           'infirmiere medecin psychologue assistante auxiliaire employee '
+          'noire grise verte bleue rouge jaune blanche claire vive pale '
           'agricultrice commercante enseignante secretaire ouvriere cadre '
           'parmi personne')
       .split(' ')
