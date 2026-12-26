@@ -1,22 +1,17 @@
-import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:archive/archive.dart';
 
 import 'docx_xml.dart' show maxSafeXmlTags;
 import 'ingest_result.dart';
 import 'magic_bytes.dart';
 import 'motif_refus.dart';
+import 'parties_archive.dart';
 import 'pdf/pdf_guard.dart' show pdfRefusalEncrypted;
 import 'refus_archive.dart';
 import 'xlsx_xml.dart';
-import 'xml_guards.dart';
 import 'zip_guard.dart';
 
 const String _espaceTableur =
     'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
-const String _espaceRelations =
-    'http://schemas.openxmlformats.org/package/2006/relationships';
 const String _typeRelation =
     'http://schemas.openxmlformats.org/officeDocument/2006/relationships/';
 
@@ -70,7 +65,14 @@ IngestResult ingestXlsx(List<int> bytes,
     );
   }
 
-  final parties = _Parties(archive, maxOctets, maxBalises);
+  final parties = PartiesArchive(archive,
+      octets: maxOctets,
+      balises: maxBalises,
+      format: '.xlsx',
+      contenant: 'le classeur',
+      etape: 'partie du classeur',
+      neutre: _neutre,
+      absente: _introuvable);
   try {
     return _lis(parties, maxCaracteres);
   } on RefusTableur catch (e) {
@@ -96,7 +98,7 @@ IngestResult ingestXlsx(List<int> bytes,
   }
 }
 
-IngestResult _lis(_Parties parties, int maxCaracteres) {
+IngestResult _lis(PartiesArchive parties, int maxCaracteres) {
   final depart = parties.relations('_rels/.rels').values.where(
         (r) => r.type == '${_typeRelation}officeDocument',
       );
@@ -177,6 +179,16 @@ Never _introuvable() => throw const RefusTableur(IngestRefused(
       "l'archive, ambiguë ou située hors du fichier.",
     ));
 
+/// Parties sans texte de l'utilisateur : réglages, thème, relations et
+/// propriétés du fichier (comme pour `.docx`). Liste fermée : une partie
+/// oubliée ici est signalée, jamais tue.
+final RegExp _neutre = RegExp(r'^(?:\[Content_Types\]\.xml'
+    r'|(?:.*/)?_rels/[^/]*\.rels'
+    r'|docProps/(?:app|core)\.xml'
+    r'|xl/theme/[^/]+\.xml'
+    r'|xl/calcChain\.xml'
+    r'|xl/printerSettings/[^/]+\.bin)$');
+
 /// Nom, dans l'archive, de la partie citée par [relation] depuis [dossier].
 String _cible(Relation relation, String dossier) {
   if (relation.externe) _introuvable();
@@ -193,96 +205,6 @@ String _cible(Relation relation, String dossier) {
     }
   }
   return morceaux.join('/');
-}
-
-/// Parties de l'archive : lues sous un budget commun, et relevées, pour que
-/// toute partie **non lue** soit signalée.
-final class _Parties {
-  _Parties(this._archive, this._octets, this._balises);
-
-  final Archive _archive;
-  int _octets;
-  int _balises;
-  final Set<String> _lues = {};
-
-  ElementXml xml(String nom, String racine, String espace) {
-    final fichier = _archive.findFile(nom);
-    // Une partie lue deux fois (deux feuilles, une seule partie) ferait
-    // grossir le texte sans que le fichier grossisse.
-    if (fichier == null || !_lues.add(nom)) _introuvable();
-    if (fichier.size > _octets) throw const ZipBombDetected();
-    final Uint8List contenu;
-    try {
-      contenu = decompressBounded(fichier, _octets);
-    } on ZipBombDetected {
-      rethrow;
-    } catch (error) {
-      throw RefusTableur(
-          refusArchive('.xlsx', error, etape: 'partie du classeur'));
-    }
-    _octets -= contenu.length;
-    for (final octet in contenu) {
-      if (octet == 0x3C && --_balises < 0) {
-        throw const RefusTableur(IngestRefused(
-          'Fichier .xlsx refusé : le classeur contient trop de balises '
-          '(document trop dense).',
-          code: refusArchiveTropDense,
-        ));
-      }
-    }
-    final texte = utf8.decode(contenu);
-    final refus = namespacePrefixRefusal(texte,
-            namespace: espace, expectedPrefix: null, format: '.xlsx') ??
-        unsupportedXmlRefusal(texte, format: '.xlsx');
-    if (refus != null) {
-      throw RefusTableur(IngestRefused(refus, code: refusXmlMalforme));
-    }
-    return lisXml(texte, racine: racine, espace: espace);
-  }
-
-  Map<String, Relation> relations(String nom) =>
-      lisRelations(xml(nom, 'Relationships', _espaceRelations));
-
-  /// Parties sans texte de l'utilisateur : réglages, thème, relations et
-  /// propriétés du fichier (comme pour `.docx`). Liste fermée : une partie
-  /// oubliée ici est signalée, jamais tue.
-  static final RegExp _neutre = RegExp(r'^(?:\[Content_Types\]\.xml'
-      r'|(?:.*/)?_rels/[^/]*\.rels'
-      r'|docProps/(?:app|core)\.xml'
-      r'|xl/theme/[^/]+\.xml'
-      r'|xl/calcChain\.xml'
-      r'|xl/printerSettings/[^/]+\.bin)$');
-
-  bool get resteNonLu => _archive.files.any((f) {
-        if (f.name.endsWith('/') ||
-            _lues.contains(f.name) ||
-            _neutre.hasMatch(f.name)) {
-          return false;
-        }
-        if (f.name == 'docProps/custom.xml') {
-          return !_estCustomXmlSansPropriete(f);
-        }
-        return true;
-      });
-
-  /// `true` seulement si `docProps/custom.xml` est la racine vide qu'écrit
-  /// LibreOffice (P2-876). Forme exacte exigée : tout autre contenu (propriété,
-  /// texte, commentaire, DTD, fichier illisible ou trop gros) reste signalé.
-  static bool _estCustomXmlSansPropriete(ArchiveFile fichier) {
-    if (fichier.size > _octetsProprietesVides) return false;
-    try {
-      return _proprietesVides.hasMatch(
-          utf8.decode(decompressBounded(fichier, _octetsProprietesVides)));
-    } catch (_) {
-      return false;
-    }
-  }
-
-  static const int _octetsProprietesVides = 4096;
-
-  static final RegExp _proprietesVides = RegExp(r'^\s*(?:<\?xml [^<>]*\?>\s*)?'
-      r'<Properties(?:\s+xmlns(?::\w+)?="[^"<>]*")*\s*'
-      r'(?:/>|>\s*</Properties\s*>)\s*$');
 }
 
 /// Conteneur OLE : `.xls`, ou classeur protégé par mot de passe.
