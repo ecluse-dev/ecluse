@@ -399,6 +399,48 @@ final class MetierPatronymeDetector implements EntityDetector {
       .split(' ')
       .toSet();
 
+  /// P2-1250 : intitulés de poste, spécialités et publics relevés par la mesure
+  /// P2-1193, tous absents du fichier des noms (un test le vérifie). Lus
+  /// **seulement** derrière un métier : ajoutés à [motsNonPatronymes], ils
+  /// faisaient aussi abandonner le nom voisin derrière un numéro de chambre
+  /// (sonde de #1824).
+  static final Set<
+      String> _intitulesDePoste = ('accueil achats addictologie adjoint administratif admissions'
+          ' adolescents adultes agree aidants alternants anesthesie apprentis'
+          ' archives assermente associatif autonome biologie blanchisserie'
+          ' cardiologie certifie chirurgical communication convalescent'
+          ' coordinateur curatelle demandeurs demissionnaire departemental'
+          ' dependant dermatologie detache detenus diabetologie dialogue'
+          ' endocrinologie enfants enqueteur entrant ergotherapie etudiants'
+          ' experimente externes extrahospitalier facturation familles filiere'
+          ' financier formation gastro-enterologie geriatrique gestion gynecologie'
+          ' hematologie hospitalise hygiene imagerie immunologie infectiologie'
+          ' interimaire internes intra-hospitalier invalide isole jeunes'
+          ' kinesitherapie licencie logistique maintenance majeurs medecine'
+          ' medical medico-social mineurs mobilite mute national neonatologie'
+          ' nephrologie neurologie nourrissons nutrition obstetrique oncologie'
+          ' ophtalmologie orthopedie orthophonie paie paramedical patients'
+          ' pediatrie pediatrique penitentiaire personnes pharmacie pneumologie'
+          ' pole prevention principal protection psychiatrique psychologie'
+          ' psychomotricite public qualifie radiologie radiotherapie rapporteur'
+          ' reanimation reclasse recrutement referent regional relations'
+          ' remplacant remuneration residents responsable ressources restauration'
+          ' rhumatologie sanitaire secteur securite seniors service signataire'
+          ' social socio-educatif soins specialise stagiaire sterilisation'
+          ' technique territorial titulaire transport traumatologie tutelle'
+          ' universitaire urologie usagers victimes')
+      .split(' ')
+      .toSet();
+
+  /// « Psychologue Addictologie » : un intitulé, pas un nom. Derrière une
+  /// particule (« Da X »), le mot reste lu comme un nom.
+  static bool _intitule(RegExpMatch m) {
+    final mot = m.group(2)!;
+    if (m.group(1) != mot) return false;
+    final cle = _cle(mot);
+    return _intitulesDePoste.contains(cle) || vocabulaireCourant.contains(cle);
+  }
+
   /// P2-920 : particules de nom. Seules, elles étaient prises pour le nom et le
   /// patronyme restait en clair (« L'infirmière Des Quorvaux »).
   static const Set<String> _particules = {
@@ -897,6 +939,7 @@ final class MetierPatronymeDetector implements EntityDetector {
     for (final motif in [_apresMetier, _apresRole, _apresAgeOuCouple]) {
       for (final m in motif.allMatches(text)) {
         if (motif == _apresAgeOuCouple && _qualiteDAge(m.group(2)!)) continue;
+        if (motif == _apresMetier && _intitule(m)) continue;
         final fin = _finDuNom(text, m);
         if (fin == null) continue;
         noms.add(_nom(origine, m.end - m.group(1)!.length, fin));

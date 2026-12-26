@@ -1136,6 +1136,11 @@ Salles ») n'est plus lu ; le rapport de risque l'ignore (fausse rassurance poss
 d'un F plus grand), le masquage du texte n'est pas concerné. « Plan » seul est aussi dans
 la liste (sans lui, exclure « Le Plan » laissait « Plan »).
 
+**Intitulé de poste derrière un métier (P2-1250).** « Psychologue Addictologie » reste lisible : le mot est écarté s'il est
+dans la liste des intitulés ou dans le vocabulaire courant, tous absents des fichiers de l'Insee. Un nom absent de
+ces fichiers mais présent dans l'une des deux listes resterait en clair derrière un métier. Les intitulés que ni l'une
+ni l'autre ne nomme sont encore masqués à tort.
+
 **QI par `Ecluse.redact` : patronyme en clair derrière un métier sans
 civilité (P2-175, non corrigé).** La ligne « QI par `Ecluse.redact` » du
 tableau de bord (`bench/score_qi_redact.py`) mesure, sur le texte que
