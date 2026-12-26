@@ -1290,7 +1290,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1221 | doc | Scénario de démo à jour : « Drouvier » n’est plus en clair (décision 314) | - | fusionnée |
 | P2-1222 | mesure | Plusieurs lignes de rôle font-elles un formulaire ? (décision 314) | - | fusionnée |
 | P2-1223 | code | Fuite : « Secteur 2⏎08h00 Quorvaux J. : … », deux lignes recollées, 200 noms sur 200 en clair (décision 315) | - | fusionnée |
-| P2-1224 | mesure | Une heure ou une date devant le nom : « 08h00 Quorvaux : » (décision 315) | P2-1223 | à faire |
+| P2-1224 | mesure | Une heure ou une date devant le nom : « 08h00 Quorvaux : » (décision 315) | P2-1223 | PR ouverte |
 | P2-1225 | code | Fuite : deux lignes de rôle qui se suivent valent un formulaire, 513 noms sur 513 en clair (décision 315) | - | fusionnée |
 | P2-1226 | code | Sur-masquage : mots ordinaires derrière un rôle dans un formulaire (décision 315) | P2-1225 | à faire |
 | P2-1227 | spec | Restauration : un jeton placé dans la destination d’un lien (décision 315) | - | fusionnée |
