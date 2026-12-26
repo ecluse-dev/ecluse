@@ -12,7 +12,7 @@ import 'mots_neutres.dart';
 import 'name_detector.dart';
 import 'prenom_insee_detector.dart';
 import 'verbes_conjugues.dart';
-import 'vocabulaire_courant.dart';
+import 'mot_courant.dart';
 
 /// Noms de personnes dans un texte **sans aucune majuscule** (P2-119), ou
 /// **sans aucune minuscule** (texte en capitales, P2-123).
@@ -695,15 +695,6 @@ final class NomMinusculesDetector implements EntityDetector {
         !ecarte(_complementsSeuls);
   }
 
-  /// Mot ordinaire du français, au singulier ou au pluriel, absent des
-  /// fichiers de l'Insee (décision 318). [nu] est en minuscules sans accent.
-  static bool _estCourant(String nu) =>
-      vocabulaireCourant.contains(nu) ||
-      (nu.endsWith('s') &&
-          vocabulaireCourant.contains(nu.substring(0, nu.length - 1))) ||
-      (nu.endsWith('e') &&
-          vocabulaireCourant.contains(nu.substring(0, nu.length - 1)));
-
   /// P2-1172 : ce qui annonce un nom de naissance ou d'épouse.
   static const Set<String> _annoncesDeNom = {
     'née', 'nee', 'épouse', 'epouse', 'veuve', //
@@ -770,7 +761,7 @@ final class NomMinusculesDetector implements EntityDetector {
         !_suffixeDAdjectif.hasMatch(mot) &&
         !estVerbeConjugue(mot) &&
         !formesVerbales.contains(mot) &&
-        !_estCourant(nu) &&
+        !estMotCourant(nu) &&
         !_suitesDAnnonce.contains(nu) &&
         !_verbesApresPronom.contains(nu) &&
         !_annoncesDeNom.contains(mot) &&
@@ -849,7 +840,7 @@ final class NomMinusculesDetector implements EntityDetector {
     final singulier = nu.endsWith('s') ? nu.substring(0, nu.length - 1) : nu;
     return _nomPossible(mot) &&
         !RegExp(r'(?:euses?|ibles?|ables?|iques?|ives?|ifs)$').hasMatch(mot) &&
-        !_estCourant(nu) &&
+        !estMotCourant(nu) &&
         !_suitesDeFamille.contains(nu) &&
         !_suitesDeFamille.contains(singulier) &&
         !_annoncesDeFamille.contains(mot) &&
@@ -904,7 +895,7 @@ final class NomMinusculesDetector implements EntityDetector {
       !_adjectifDeRole.hasMatch(mot) &&
       !estVerbeConjugue(mot) &&
       !formesVerbales.contains(mot) &&
-      !_estCourant(_plie(mot)) &&
+      !estMotCourant(_plie(mot)) &&
       !MetierPatronymeDetector.estOrdinaireDerriereRole(mot);
 
   /// Bornes du nom qui suit le rôle au mot [i], ou `null` (P2-1231).
