@@ -60,7 +60,7 @@ sournois stable stressé studieux surexcité surmené susceptible taciturne
 taquin téméraire tenace terrifié têtu tolérant tonique tourmenté traumatisé
 travailleur tremblant turbulent vexé vigilant vigoureux violent volontaire
 voûté vulnérable aisé recomposé désuni endetté expatrié nombreux soudé uni
-voisin amie marraine parrain tutrice belle-mère nièce locataire acheteur
+voisin amie marraine parrain tutrice nièce locataire acheteur
 assuré consommateur abonné adhérent redevable solvable fidélisé démarché
 livré remboursé facturé relancé prospecté régulier occasionnel fenêtre
 armoire assiette balcon bassine bouteille brosse canapé casquette ceinture
@@ -68,6 +68,41 @@ chaussette chemise couverture cuillère écharpe fourchette gamelle gilet lampe
 manteau matelas miroir montre oreiller panier parapluie peigne pantalon
 pantoufle peluche poubelle poupée pyjama rasoir rideau robe serviette
 tabouret tasse télécommande tiroir trousse valise veste
+abcès acouphène agitation agnosie algie allergie alopécie amnésie amyotrophie
+anémie anévrisme angine angoisse ankylose anorexie anxiété aphasie aphte apnée
+apraxie arthrite arthrose ascite asthénie asthme ataxie athérome atrophie
+bradycardie bronchite brûlure bursite calcul cancer candidose cardiopathie
+cataracte cécité céphalée cholestérol cirrhose colique colite collapsus coma
+commotion confusion conjonctivite constipation contracture contusion
+convulsion coqueluche coronaropathie coxarthrose crampe cyanose cyphose
+cystite déglutition délire démence dénutrition dépression dermatite
+dermatose déshydratation désorientation diabète diarrhée diplopie
+diverticule diverticulite douleur dyslexie dyslipidémie dysphagie dysphasie
+dyspnée dysurie ecchymose eczéma embolie emphysème encéphalite énurésie
+épilepsie épistaxis érythème escarre étourdissement fibrillation fibrome
+fibromyalgie fièvre fissure fistule fracture gangrène gastrite gelure
+gingivite glaucome goitre gonalgie gonarthrose gonflement grippe
+hallucination hématome hématurie hémiplégie hémorragie hémorroïde hépatite
+hernie herpès hypercholestérolémie hyperglycémie hypertension hyperthermie
+hyperthyroïdie hypoglycémie hypotension hypothermie hypothyroïdie ictère
+impétigo incontinence infarctus infection inflammation insomnie insuffisance
+intertrigo intoxication ischémie kyste leucémie lombalgie lordose lumbago
+lupus luxation lymphome lymphoedème macération malaise malnutrition mélanome
+méningite métastase migraine mucite mycose myopathie myopie nausée nécrose
+néphrite neuropathie névralgie névrose obésité oedème ostéoporose otite
+palpitation pancréatite paralysie paraplégie paresthésie pelade péritonite
+phlébite phlyctène phobie pleurésie pneumonie pneumopathie polyarthrite
+polypathologie presbytie prostatite prurit pseudarthrose psoriasis psychose
+pyélonéphrite rachitisme rétention rhinite rhumatisme rhume rougeole rubéole
+saignement sarcopénie schizophrénie sciatique scoliose sepsis septicémie
+sinusite spasticité stéatose sténose surdité syncope syphilis tachycardie
+tendinite tétanos tétraplégie thrombose thyroïdite toux tremblement
+trisomie tuberculose tumeur ulcère urétrite urticaire varicelle varice
+vascularite vertige vitiligo vomissement zona sévère modéré discret bénin
+malin aigu chronique récurrent transitoire bilatéral unilatéral infecté
+surinfecté cicatrisé cicatrisant suintant purulent hémorragique oedématié
+hyperthermique hypotherme polymédiqué appareillé perfusé sondé trachéotomisé
+dialysé transfusé vacciné opéré plâtré contentionné sédaté extubé intubé
 '''
 
 
