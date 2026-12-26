@@ -100,17 +100,25 @@ final class IntroducteurNomDetector implements EntityDetector {
     unicode: true,
   );
 
+  /// P2-1247 : « 12/03 », « 12/03/2026 » (le mois sur deux chiffres : « 1/2 »
+  /// d'une posologie n'en est pas une), « 08h00 », « 08 h 00 ».
+  static const String _dateOuHeure =
+      '(?:\\d{1,2}/\\d{2}(?:/(?:\\d{4}|\\d{2}))?(?!\\d)'
+      '|\\d{1,2}(?:[h:]|$_h+h(?![\\p{L}]))(?:$_h*\\d{2})?)';
+
   /// P2-1178 : « Quorvaux J. : pansement fait. », nom puis initiale en tête de
   /// ligne (liste de service, transmissions). Trois conditions bornent la
-  /// forme : la tête de ligne (une puce ou une heure admise), le point de
-  /// l'initiale (« Vitamine C : » n'en a pas) et, derrière elle, un
+  /// forme : la tête de ligne (une puce, une date ou une heure admises), le
+  /// point de l'initiale (« Vitamine C : » n'en a pas) et, derrière elle, un
   /// deux-points, un tiret ou une parenthèse. Une seule initiale, ou deux liées
   /// par un trait d'union : « B.U. », « E.C.G. » sont des sigles.
   static final RegExp _nomPuisInitiale = RegExp(
     // La vue de détection colle « Matin.\n08h00 » en « Matin.08h00 » : une
-    // heure derrière un point vaut tête de ligne.
-    '(?:^|(?<=[.!?])(?=\\d{1,2}[h:]))'
-    '$_h*(?:(?:[-•*·–—]|\\d{1,2}[h:]\\d{0,2}$_h*[:–—-]?)$_h*){0,2}'
+    // date ou une heure derrière un point vaut tête de ligne. Elle change
+    // aussi en espace le saut de « Secteur 2\n12/03 » : une date derrière un
+    // chiffre et une espace est donc admise.
+    '(?:^|(?<=[.!?])(?=$_dateOuHeure)|(?<=\\d )(?=\\d{1,2}/\\d{2}(?!\\d)))'
+    '$_h*(?:(?:[-•*·–—]|$_dateOuHeure$_h*[:–—-]?)$_h*){0,2}'
     '($_mot(?:$_h+$_mot)?$_h+\\p{Lu}(?:\\.-\\p{Lu})?\\.)'
     '(?=$_h*[:(–—]|$_h+-$_h)',
     multiLine: true,
@@ -746,25 +754,83 @@ final class IntroducteurNomDetector implements EntityDetector {
     'mongodb', 'kafka', 'grafana', 'jenkins', 'git', 'gitlab', 'github',
   };
 
-  /// P2-1200 : le nom d'une donnée YAML ou d'un tableau associatif, jugé comme
-  /// celui d'une donnée `<nom>…</nom>` (liste fermée des noms de choses).
-  static Iterable<DetectedEntity> _derriereCle(String text) sync* {
-    for (final forme in [_yaml, _fleche]) {
-      for (final m in forme.allMatches(text)) {
-        final valeur = m.group(2) ?? m.group(3) ?? m.group(4)!;
-        if (_logiciels.contains(valeur.toLowerCase()) ||
-            forme == _yaml && !_enDonnee(text, m)) {
-          continue;
+  /// P2-1201 : [_cleDeNom] et ses écritures anglaises, valeur d'un attribut
+  /// `name` ou d'un champ `champ`/`field`.
+  static final RegExp _champDeNom = RegExp(
+    '^(?:$_cleDeNom|(?:last|family)[_-]?name|surname)\$',
+    caseSensitive: false,
+  );
+
+  /// Balise ouvrante ou objet sans imbrication : le bloc où la paire se lit.
+  /// Bornés, pour que le coût reste linéaire sur une ouverture jamais fermée.
+  static final RegExp _balise = RegExp(r'<[A-Za-z][^<>]{0,500}>');
+  static final RegExp _objet = RegExp(r'\{[^{}]{0,500}\}');
+
+  static final RegExp _attribut = RegExp(
+    '(?<![\\w-])(name|value)$_h{0,5}=$_h{0,5}'
+    '(?:"([^"<>\\r\\n]{1,120})"|\'([^\'<>\\r\\n]{1,120})\')',
+    caseSensitive: false,
+  );
+
+  static final RegExp _membre = RegExp(
+    '"(champ|field|valeur|value)"$_h{0,5}:$_h{0,5}'
+    '"([^"\\\\<>\\r\\n]{1,120})"',
+    caseSensitive: false,
+  );
+
+  /// P2-1201 : `<input name="nom" value="X">` et
+  /// `{"champ": "nom", "valeur": "X"}`, dans les deux ordres. La valeur est
+  /// jugée comme celle d'une donnée `<nom>…</nom>`.
+  static Iterable<DetectedEntity> _derrierePaire(String text) sync* {
+    for (final (bloc, paire) in [(_balise, _attribut), (_objet, _membre)]) {
+      for (final b in bloc.allMatches(text)) {
+        final contenu = b.group(0)!;
+        var deNom = false;
+        final valeurs = <(int, String)>[];
+        for (final a in paire.allMatches(contenu)) {
+          final cle = a.group(1)!.toLowerCase();
+          final lu = a.group(2) ?? a.group(3)!;
+          if (cle == 'name' || cle == 'champ' || cle == 'field') {
+            deNom = deNom || _champDeNom.hasMatch(lu);
+          } else {
+            // La valeur finit juste avant son guillemet fermant.
+            valeurs.add((b.start + a.end - 1 - lu.length, lu));
+          }
         }
-        // La valeur est le dernier texte de la correspondance qui l'égale.
-        final debut = m.start + m.group(0)!.lastIndexOf(valeur);
-        for (final e
-            in const LibelleChampDetector().detect('<nom>$valeur</nom>')) {
-          yield _entite(text, debut + e.start - 5, debut + e.end - 5);
+        if (!deNom) continue;
+        for (final (debut, valeur) in valeurs) {
+          yield* _commeDonnee(text, debut, valeur);
         }
       }
     }
   }
+
+  /// Le nom de [valeur], écrite en [debut], lue comme `<nom>valeur</nom>`
+  /// (liste fermée des noms de choses et de logiciels).
+  static Iterable<DetectedEntity> _commeDonnee(
+      String text, int debut, String valeur) sync* {
+    if (_logiciels.contains(valeur.toLowerCase())) return;
+    for (final e in const LibelleChampDetector().detect('<nom>$valeur</nom>')) {
+      yield _entite(text, debut + e.start - 5, debut + e.end - 5);
+    }
+  }
+
+  /// P2-1200 : le nom d'une donnée YAML ou d'un tableau associatif, jugé par
+  /// [_commeDonnee].
+  static Iterable<DetectedEntity> _derriereCle(String text) sync* {
+    for (final forme in [_yaml, _fleche]) {
+      for (final m in forme.allMatches(text)) {
+        final valeur = m.group(2) ?? m.group(3) ?? m.group(4)!;
+        if (forme == _yaml && !_enDonnee(text, m)) continue;
+        // La valeur est le dernier texte de la correspondance qui l'égale.
+        yield* _commeDonnee(
+            text, m.start + m.group(0)!.lastIndexOf(valeur), valeur);
+      }
+    }
+  }
+
+  static final RegExp _motEntier =
+      RegExp(r'(?<![\p{L}\p{N}])\p{L}[\p{L}\p{M}-]*', unicode: true);
 
   static bool _capitale(String mot) => mot[0] != mot[0].toLowerCase();
 
@@ -773,6 +839,7 @@ final class IntroducteurNomDetector implements EntityDetector {
     final sortie = <DetectedEntity>[
       ..._derriereChambre(text),
       ..._derriereCle(text),
+      ..._derrierePaire(text),
       ..._prenomDerriereFonction(text),
     ];
     // P2-1041 : un nom complet derrière un rôle, entre deux virgules ou après
@@ -790,10 +857,27 @@ final class IntroducteurNomDetector implements EntityDetector {
         sortie.add(_entite(text, m.end - valeur.length, m.end));
       }
     }
+    // P2-1208 : le patronyme est aussi repris seul dans le reste du texte, tel
+    // quel ou tout en capitales.
+    final repris = <String>{};
+    final dejaPris = <int>{};
     for (final m in _nomPuisInitiale.allMatches(text)) {
       final valeur = m.group(1)!;
       if (_nomDevantInitiale(valeur)) {
         sortie.add(_entite(text, m.end - valeur.length, m.end));
+        if (NameDetector.patronymeDevantInitiale(valeur) case final nom?) {
+          repris
+            ..add(nom)
+            ..add(nom.toUpperCase());
+          dejaPris.add(m.end - valeur.length);
+        }
+      }
+    }
+    if (repris.isNotEmpty) {
+      for (final m in _motEntier.allMatches(text)) {
+        if (repris.contains(m.group(0)) && !dejaPris.contains(m.start)) {
+          sortie.add(_entite(text, m.start, m.end));
+        }
       }
     }
     for (final intro in _introducteur.allMatches(text)) {

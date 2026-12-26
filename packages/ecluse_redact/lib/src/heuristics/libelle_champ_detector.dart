@@ -33,6 +33,8 @@ final class LibelleChampDetector implements EntityDetector {
       '(?:nom[ _\u00A0-]?(?:de[ _\u00A0-]?|d[\'’ _\u00A0-]?)?'
       '(?:famille|usage|naissance)'
       '|patronyme|name|last[ _-]?name|b[ée]n[ée]ficiaire|titulaire'
+      // P2-1211 : « Nom client », « nom du client », `nom_client`.
+      '|nom[ _\u00A0-]?(?:(?:du|de)[ _\u00A0-]?)?client'
       '|destinataire)';
 
   /// La clé nue « nom » d'une donnée (`{"nom": "Quorvaux"}`, `<nom>…</nom>`,
@@ -64,6 +66,47 @@ final class LibelleChampDetector implements EntityDetector {
     caseSensitive: false,
     unicode: true,
   );
+
+  /// « | Nom | Quorvaux | » (P2-1236) : le libellé est la première cellule d'un
+  /// rang de **deux** cellules, barres de début et de fin comprises. Une seule
+  /// ligne suffit, là où la lecture des formulaires en demande deux.
+  static final RegExp _cellulesDeRang = RegExp(
+    '^$_h*\\|$_h*(?:\\*\\*|__)?(?:$_libelleOuNom|manager)(?:\\*\\*|__)?$_h*(?::$_h*)?'
+    '\\|$_h*(?:\\*\\*|__)?([^|*\\s][^|*\\n\\r]{0,119}?)(?:\\*\\*|__)?$_h*\\|$_h*\$',
+    caseSensitive: false,
+    multiLine: true,
+  );
+
+  static final RegExp _civiliteEnTete = RegExp(
+    '^(?:(?:m|mm|mr|mme|mlle|dr|pr|me)\\.?|madame|monsieur|mademoiselle|docteure?'
+    '|professeure?|ma[îi]tre)$_h+',
+    caseSensitive: false,
+  );
+
+  /// Mots qui, à droite d'un libellé de cellule, sont le titre d'une autre
+  /// colonne (« | Nom | Fonction | »), une réponse d'attente ou un poste, pas
+  /// une personne. Jugés en tête, sans accent. Liste fermée, donc incomplète :
+  /// un titre inconnu à majuscule est masqué à tort.
+  static const Set<String> _titresDeColonne = {
+    'prenom', 'prenoms', 'nom', 'fonction', 'poste', 'role', 'metier',
+    'grade', //
+    'profession', 'statut', 'adresse', 'ville', 'email', 'e-mail', 'mail',
+    'matricule', 'numero', 'identifiant', 'date', 'age', 'sexe', 'civilite',
+    'valeur', 'contenu', 'description', 'type', 'reponse', 'donnee', 'detail',
+    'information', 'libelle', 'titre', 'champ', 'colonne', 'texte', 'format',
+    'observation', 'observations', 'commentaire', 'remarque', 'signature',
+    'affectation', 'secteur', 'antenne', 'horaire', 'horaires', 'montant',
+    'total', 'quantite', 'motif', 'objet', 'diagnostic', 'traitement',
+    'medecin', 'obligatoire', 'facultatif', 'manager', 'directeur',
+    'directrice', 'direction', 'chef', 'cheffe', 'responsable', 'cadre',
+    'adjoint', 'adjointe', 'coordinateur', 'coordinatrice', 'infirmier',
+    'infirmiere', 'salarie', 'salariee', 'patient', 'patiente', 'resident',
+    'residente', 'usager', 'client', 'cliente', 'surnom', 'pseudonyme', //
+    'alias', 'coordonnees', 'fournisseur', 'personne', 'designation', //
+    'intitule', 'variable', 'parametre', 'attribut', 'utilisateur', 'login',
+    'pseudo', 'identite', 'validation', 'renseigne', 'version', 'actif',
+    'inactif',
+  };
 
   static final RegExp _mot =
       RegExp('[^ \\t\u00A0\u202F+]+', caseSensitive: false);
@@ -187,9 +230,12 @@ final class LibelleChampDetector implements EntityDetector {
   @override
   List<DetectedEntity> detect(String text) {
     final out = <DetectedEntity>[];
-    void lire(int debut, String? valeur, {required bool libre}) {
+    void lire(int libelle, int debut, String? valeur, {required bool libre}) {
       if (valeur == null) return;
-      final empan = _empanDeNom(valeur, libre: libre);
+      final empan = _empanDeNom(valeur,
+          libre: libre,
+          client:
+              text.substring(libelle, debut).toLowerCase().contains('client'));
       if (empan == null) return;
       final d = debut + empan.$1;
       final f = debut + empan.$2;
@@ -206,16 +252,17 @@ final class LibelleChampDetector implements EntityDetector {
     // un guillemet près.
     for (final m in _json.allMatches(text)) {
       final v = m.group(2) ?? m.group(3);
-      lire(m.end - 1 - v!.length, v, libre: true);
+      lire(m.start, m.end - 1 - v!.length, v, libre: true);
     }
     for (final m in _xml.allMatches(text)) {
       final v = m.group(2)!;
-      lire(m.end - v.length, v, libre: true);
+      lire(m.start, m.end - v.length, v, libre: true);
     }
     for (final m in _egal.allMatches(text)) {
       final entreGuillemets = m.group(1) ?? m.group(2);
       if (entreGuillemets != null) {
-        lire(m.end - 1 - entreGuillemets.length, entreGuillemets, libre: true);
+        lire(m.start, m.end - 1 - entreGuillemets.length, entreGuillemets,
+            libre: true);
       } else {
         var v = m.group(3)!;
         final debut = m.end - v.length;
@@ -224,21 +271,48 @@ final class LibelleChampDetector implements EntityDetector {
           final coupe = v.trimRight().lastIndexOf(RegExp('[ \\t+]'));
           v = coupe < 0 ? '' : v.substring(0, coupe);
         }
-        lire(debut, v, libre: true);
+        lire(m.start, debut, v, libre: true);
       }
     }
     for (final m in _deuxPoints.allMatches(text)) {
       final v = m.group(1)!;
-      lire(m.end - v.length, v, libre: false);
+      lire(m.start, m.end - v.length, v, libre: false);
+    }
+    for (final m in _cellulesDeRang.allMatches(text)) {
+      final cellule = m.group(1)!;
+      // « Dr Quorvaux » : la civilité reste lisible, et n'est pas apprise.
+      final v = cellule.replaceFirst(_civiliteEnTete, '');
+      if (!_peutOuvrirUneCelluleDeNom(v)) continue;
+      // La valeur est le seul groupe : son dernier emploi dans le rang.
+      final debut = m.start + m[0]!.lastIndexOf(cellule);
+      lire(m.start, debut + cellule.length - v.length, v, libre: true);
     }
     return out;
+  }
+
+  /// Une cellule de nom porte une majuscule, derrière une particule au besoin
+  /// (« de Quorvaux ») : « obligatoire » ou « à préciser » n'en sont pas. Un
+  /// titre de colonne non plus.
+  static bool _peutOuvrirUneCelluleDeNom(String valeur) {
+    final mots = _mot.allMatches(valeur).map((m) => m[0]!).toList();
+    if (mots.isEmpty || _titresDeColonne.contains(_cle(mots.first))) {
+      return false;
+    }
+    final nom = mots.indexWhere((m) => _capitale.hasMatch(m));
+    return nom >= 0 &&
+        mots.take(nom).every((m) => _liaisons.contains(m.toLowerCase()));
   }
 
   /// Empan `(début, fin)` du nom dans [valeur], ou `null`. [libre] : valeur
   /// d'une donnée (JSON, XML, `clé=valeur`), dont la casse ne dit rien ; sinon
   /// la suite d'un « libellé : », où la lecture s'arrête au premier mot
   /// ordinaire en minuscules.
-  static (int, int)? _empanDeNom(String valeur, {required bool libre}) {
+  ///
+  /// [client] : libellé « Nom client ». Une raison sociale s'ouvre souvent sur
+  /// un nom de chose (« Garage Quorvaux ») : elle est alors gardée si un mot à
+  /// majuscule qui n'en est pas un la suit (P2-1211).
+  static (int, int)? _empanDeNom(String valeur,
+      {required bool libre, required bool client}) {
     // Seul le premier segment : « Quorvaux, 12 rue … ».
     final coupe = valeur.indexOf(RegExp(r'[,;|(]'));
     final segment = coupe < 0 ? valeur : valeur.substring(0, coupe);
@@ -291,7 +365,15 @@ final class LibelleChampDetector implements EntityDetector {
     if (fin - debut < 2) return null;
 
     final tete = _cle(mots.first[0]!);
-    if (_jamaisEnTete.contains(tete) || _estChose(tete)) return null;
+    if (_jamaisEnTete.contains(tete)) return null;
+    if (_estChose(tete)) {
+      final nomDerriere = client &&
+          mots.take(retenus).skip(1).any((m) =>
+              _capitale.hasMatch(m[0]!) &&
+              !_liaisons.contains(m[0]!.toLowerCase()) &&
+              !_estChose(_cle(m[0]!)));
+      if (!nomDerriere) return null;
+    }
     // « Le Bureau », « La Salle de soins ».
     if ((tete == 'le' || tete == 'la' || tete.startsWith('l\'')) &&
         retenus > 1 &&
