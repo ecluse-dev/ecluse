@@ -6706,11 +6706,15 @@ rien de cette lecture.
 
 **« Nom I. : » en tête de ligne (P2-1178).** « Quorvaux J. : pansement fait » est masqué. **Restent en clair** : sans point (« Quorvaux J : »),
 sans deux-points (« Quorvaux J. refuse »), et le nom repris seul plus loin.
+La date (« 12/03 ») et l’heure espacée (« 08 h 00 ») ouvrent la ligne comme l’heure collée (P2-1247) ; une date derrière un
+chiffre et une espace (« Secteur 2 12/03 ») aussi.
 
 **Numéros d'une personne soignée (P2-1174).** « Numéro de séjour », « n° de venue », « d'ordonnance »… suivis d'au moins cinq chiffres sont
 masqués, en prose, en colonne et en clé JSON. **Restent en clair** : les libellés abrégés (« N° séj. ») ou suivis d'un qualificatif.
 
-**« M. JEAN X DORT. » (P2-1207).** En capitales, X est repris, seul, dans le texte et les pièces suivantes quand il suit un prénom connu et précède un verbe ou « EST », « A », « CE »… **Restent en clair** : un patronyme qui est aussi un verbe, un mot courant ou un mot du soin (« M. JEAN CHUTE DORT. »), la reprise en minuscules, « M. JEAN X » suivi d’un second nom de famille, et, aux pièces suivantes, X quand le verbe est suivi d’un « à » (« M. JEAN X DORT À LA CHAMBRE. »). Un mot hors de la liste du soin écrit à cette place (« M. SIMON CAMION EST LÀ. ») est pris pour un nom et masqué aux pièces suivantes.
+**« M. JEAN X DORT. » (P2-1207).** En capitales, X est repris, seul, dans le texte et les pièces suivantes quand il suit un prénom connu et précède un verbe ou « EST », « A », « CE »… **Restent en clair** : un patronyme qui est aussi un verbe, un mot courant ou un mot du soin (« M. JEAN CHUTE DORT. »), la reprise en minuscules et « M. JEAN X » suivi d’un second nom de famille. Depuis P2-1246, X est repris aussi quand le verbe est suivi d’un « à » (« M. JEAN X DORT À LA CHAMBRE. »). Le verbe de ces phrases reste masqué quand il revient dans la pièce suivante (« X DORT. »), comme avant. Un mot hors de la liste du soin écrit à cette place (« M. SIMON CAMION EST LÀ. ») est pris pour un nom et masqué aux pièces suivantes.
+
+**« X J. : », puis X seul (P2-1208).** Derrière un nom suivi de son initiale en tête de ligne, X est repris, avec sa capitale ou en capitales, dans le texte et les pièces suivantes. **Restent en clair** : la reprise en minuscules, un prénom connu, un patronyme qui est aussi un mot courant ou un verbe, et la forme « Nom Prénom J. ». **Coût** : un mot ordinaire écrit à cette place (« Budget B. : ») est pris pour un nom et masqué partout ensuite ; sur 226 mots d’un témoin sans donnée écrits ainsi, 104. Les mots qui portent couramment une lettre (« Annexe », « Salle », « Feuille ») sont écartés par une liste fermée, donc incomplète.
 
 **Deux lignes de rôle qui se suivent (P2-1225).** « Tuteur : Malvaux » puis « Médecin : Quorvaux » : les deux noms sont masqués. **Reste en
 clair** : une seule ligne de rôle sans autre preuve de formulaire. **Coût** : une valeur ordinaire à majuscule est masquée (« Responsable :
@@ -6726,3 +6730,8 @@ liste.
 Un accord (« s », « e ») d'un mot de la liste ne rend pas lisible un nom de l'Insee (« Chèze », « Gardère », P2-1251).
 Derrière « client », « salarié », « élève », « stagiaire » à capitale (« Le client Fauteuil »), un mot de la liste reste
 lisible, sauf devant un autre mot à capitale. « Le client Fauteuil est venu » reste masqué par la lecture « X est venu ».
+
+**Badge et poste interne (P2-1240).** « Badge : 4512 » est masqué. Un numéro de poste interne (« poste interne 214 ») reste lisible.
+
+**« | Nom | X | » (P2-1236).** Un rang de deux cellules dont la première est « Nom » ou « Manager » est lu. **Masqué à tort** : un titre de colonne
+absent de la liste fermée (« | Nom | Kubernetes | »).
