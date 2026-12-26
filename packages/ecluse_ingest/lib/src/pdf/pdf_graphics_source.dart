@@ -583,8 +583,10 @@ final class _Open implements PdfOpenDocument {
     _checkDecodedSize(page);
     _judgedPages.add(index);
     final content = page.contentBytes();
+    final text = _extract(index);
     return PdfPageInfo(
-      text: _extract(index),
+      text: text,
+      hasDoubtfulColumns: _doubtfulPages.contains(index),
       hasContent: content.any((b) => b > 0x20),
       hasImage: _drawsImage(page, content),
       hasInvisibleText: montreTexteInvisible(content),
@@ -605,8 +607,13 @@ final class _Open implements PdfOpenDocument {
       work.pagesExtracted++;
       if (!_judgedPages.contains(index)) work.pagesExtractedBeforeJudgment++;
     }
-    return avecColonnes(PdfTextExtractor.extract(_doc, index));
+    final lu = avecColonnes(PdfTextExtractor.extract(_doc, index));
+    if (lu.frontiereDouteuse) _doubtfulPages.add(index);
+    return lu.texte;
   }
+
+  /// Pages dont une frontière de colonne est douteuse (P2-1271).
+  final Set<int> _doubtfulPages = {};
 
   /// La page **dessine** une image : un opérateur `Do` dont le nom désigne
   /// un XObject de sous-type `Image`, ou une image en ligne. Un XObject
@@ -4172,6 +4179,9 @@ const double _blancVisible = 0.5;
 /// Différence, en points, sous laquelle les blancs d'une ligne sont égaux.
 const double _ecartDeJustification = 0.2;
 
+/// Blanc, en hauteurs de fragment, qu'aucune justification courante n'atteint.
+const double _ecartSurementColonne = 3.0;
+
 /// Colonnes comptées au plus par ligne pour les cellules vides : borne le
 /// coût d'une ligne faite de milliers de fragments.
 const int _colonnesMax = 64;
@@ -4194,7 +4204,13 @@ const int _voisinage = 3;
 /// Une cellule vide ne dessine rien : sa colonne, connue par les lignes
 /// voisines, reçoit sa tabulation. Sans elle, la rangée a une colonne de moins
 /// que l'en-tête et l'envoi est refusé.
-String avecColonnes(PdfPageText page) {
+///
+/// Colonnes centrées ou alignées à droite, rangée unique : rien ne confirme la
+/// frontière, le blanc reste une espace et les noms peuvent rester lisibles.
+/// `frontiereDouteuse` le signale (P2-1271) : un grand blanc d'une ligne non
+/// justifiée qui n'est pas devenu une tabulation, ou une ligne aux blancs
+/// égaux qui ressemble à une rangée.
+({String texte, bool frontiereDouteuse}) avecColonnes(PdfPageText page) {
   final text = page.text;
   // Par ligne du texte : position et bord gauche de chaque grand blanc.
   final lignes = <List<(int, double, double)>>[[]];
@@ -4205,6 +4221,9 @@ String avecColonnes(PdfPageText page) {
   final droites = <double>[double.infinity];
   // Position et bord gauche du premier fragment de chaque ligne.
   final premiers = <(int, double)?>[null];
+  // Lignes qui portent un grand blanc, et un blanc très large.
+  final espacees = <int>{};
+  final larges = <int>{};
   PdfExtractedRun? avant;
   var lu = 0;
   for (final run in page.runs) {
@@ -4231,6 +4250,10 @@ String avecColonnes(PdfPageText page) {
         text.codeUnitAt(debut - 1) == 0x20 &&
         blanc > _ecartDeColonne * hauteur) {
       lignes.last.add((debut - 1, run.bounds.left, avant.bounds.right));
+      espacees.add(lignes.length - 1);
+      if (blanc > _ecartSurementColonne * hauteur) {
+        larges.add(lignes.length - 1);
+      }
     }
     premiers.last ??= (debut, run.bounds.left);
     avant = run;
@@ -4240,9 +4263,14 @@ String avecColonnes(PdfPageText page) {
   }
   // La justification étire tous les blancs d'une ligne d'autant : des blancs
   // égaux ne sont pas des colonnes.
+  // Lignes écartées ainsi : une rangée de tableau peut y tomber (P2-1271).
+  final egales = <int, List<(int, double, double)>>{};
   for (var l = 0; l < lignes.length; l++) {
     final (petit, grand, n) = blancs[l];
-    if (n > 1 && grand - petit <= _ecartDeJustification) lignes[l] = const [];
+    if (n > 1 && grand - petit <= _ecartDeJustification) {
+      if (lignes[l].isNotEmpty) egales[l] = lignes[l];
+      lignes[l] = const [];
+    }
   }
   // Bords d'une ligne au dixième de point : les cellules d'une colonne alignée
   // à gauche commencent à la même abscisse, les mots d'un texte justifié
@@ -4278,6 +4306,40 @@ String avecColonnes(PdfPageText page) {
         for (final (_, bord, _) in ligne.take(_colonnesMax)) (bord * 10).round()
       },
   ];
+  // Frontière douteuse : un grand blanc resté une espace, ou une ligne aux
+  // blancs égaux, très larges ou alignés sur les colonnes d'une voisine.
+  bool alignee(int l) => egales[l]!.any((blanc) {
+        final x = (blanc.$2 * 10).round();
+        for (var v = max(0, l - _voisinage);
+            v <= min(lignes.length - 1, l + _voisinage);
+            v++) {
+          if (memeBord(colonnesDe[v], x)) return true;
+        }
+        return false;
+      });
+  // Une ligne justifiée lâche a les deux bords d'une ligne de prose voisine,
+  // sans grand blanc : une rangée de tableau n'en a pas.
+  bool justifiee(int l) {
+    for (var v = max(0, l - _voisinage);
+        v <= min(lignes.length - 1, l + _voisinage);
+        v++) {
+      // Une ligne sans fragment n'a pas de bords.
+      if (espacees.contains(v)) continue;
+      final autre = premiers[v];
+      if (autre != null &&
+          (autre.$2 - premiers[l]!.$2).abs() < 1 &&
+          (droites[v] - droites[l]).abs() < 1) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  final douteuse = espacees.any((l) =>
+      !justifiee(l) &&
+      (retenus[l].length < lignes[l].length ||
+          egales.containsKey(l) && (larges.contains(l) || alignee(l))));
+
   Iterable<int> memeTableau(int l) sync* {
     for (var v = max(0, l - _voisinage);
         v <= min(lignes.length - 1, l + _voisinage);
@@ -4323,7 +4385,7 @@ String avecColonnes(PdfPageText page) {
       ..write('\t' * sautees(l, droites[l], double.infinity));
     copie = fins[l];
   }
-  if (copie == 0) return text;
+  if (copie == 0) return (texte: text, frontiereDouteuse: douteuse);
   sortie.write(text.substring(copie));
-  return sortie.toString();
+  return (texte: sortie.toString(), frontiereDouteuse: douteuse);
 }

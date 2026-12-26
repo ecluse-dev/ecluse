@@ -20,6 +20,7 @@ import 'homonymes_patronymes.dart';
 import 'french_first_names.dart';
 import 'initiale_libelle_detector.dart';
 import 'metier_patronyme_detector.dart';
+import 'mot_courant.dart';
 import 'mots_neutres.dart';
 import 'nom_minuscules_detector.dart';
 import 'noms_communs_sujet.dart';
@@ -6195,7 +6196,7 @@ final class NameDetector implements EntityDetector {
   static final RegExp _libelleDePersonne = RegExp(
       '(?<![\\p{L}\\p{N}_])(?:'
       '(?:(?:salarié|employé|agent|intéressé|patient|résident|référent)e?'
-      '|collaborat(?:eur|rice)|stagiaire|bénéficiaire)'
+      '|collaborat(?:eur|rice)|stagiaire|bénéficiaire|déclarante?)'
       '(?:$_h+concernée?)?$_h*:'
       '|(?:signalée?|rédigée?|validée?|vu)$_h+par$_h*:?'
       '|(?:visa|signature(?:$_h+(?:salariée?|employeur))?)$_h*:'
@@ -6231,6 +6232,51 @@ final class NameDetector implements EntityDetector {
       '((?:MAC|MC|AÏT|BEN|DE|DU|LE|LA|VAN|VON)$_h+)'
       "(\\p{Lu}{3,}(?:[-'’]\\p{Lu}+)*)$_h+($_motCapital)$_finDeNomDeLibelle",
       unicode: true);
+
+  /// « NOM Prénom » sans particule (P2-1269) : le patronyme en capitales
+  /// suffit à dire l'ordre, même si le prénom est absent des listes.
+  static final RegExp _nomPuisPrenomRare = RegExp(
+      "(\\p{Lu}{3,}(?:[-'’]\\p{Lu}+)*)$_h+"
+      "(\\p{Lu}\\p{Ll}+(?:[-'’]\\p{Lu}?\\p{Ll}+)*)$_finDeNomDeLibelle",
+      unicode: true);
+
+  /// Sigles qui ouvrent un intitulé de stage (« Stagiaire : CAPA
+  /// Horticulture »), pas un patronyme.
+  static const Set<String> _siglesDeFormation = {
+    'AFPA', 'BAFA', 'BAFD', 'BEPA', 'CAPA', 'CERFA', 'DEUST', 'LEGTA', //
+    'SEGPA', 'UNIFAF',
+  };
+
+  /// « Stagiaire : CUISINE Collective », « Agent : LUNDI Matin » : un intitulé
+  /// ou un moment, pas « NOM Prénom » (sonde de #1870). Ces lignes étaient
+  /// lisibles avant P2-1269.
+  static bool _intituleOuMoment(String premier, String second) {
+    final a = _foldAccents(premier.toLowerCase());
+    final b = _foldAccents(second.toLowerCase());
+    return _ouvreUnIntitule.contains(a) ||
+        RegExp(r'(?:erie|tion|iture|isme|logie|ment)$').hasMatch(a) ||
+        estMotCourant(b) ||
+        RegExp(r'(?:ive|if|ique|elle|iel|ielle|agere|ale|aux|euse|able|ible)$')
+                .hasMatch(b) &&
+            !_estPrenomDeLibelle(second);
+  }
+
+  static const Set<String> _ouvreUnIntitule = {
+    'cuisine', 'vente', 'horticulture', 'soudure', 'couture', 'coiffure', //
+    'electricite', 'commerce', 'accueil', 'entretien', 'secretariat', //
+    'compta', 'comptabilite', 'logistique', 'mecanique', 'peinture', //
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', //
+    'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', //
+    'septembre', 'octobre', 'novembre', 'decembre', 'matin', 'midi', 'soir', //
+    'nuit', 'neant', 'refus', 'rappel', 'urgent', 'absent', 'absente', //
+    'aucun', 'aucune', 'merci', 'voir', 'idem', 'inconnu', 'inconnue', //
+  };
+
+  /// Le mot qui suit un sigle ou un nom d'enseigne est souvent le lieu
+  /// (« LIDL Morteau ») : une commune n'est pas prise pour un prénom rare.
+  static final Set<String> _communesDuReferentiel = {
+    for (final liste in communesParDepartement.values) ...liste.split('\n'),
+  };
 
   /// « PATRONYME, Prénom » en tête de ligne, derrière un deux-points ou un
   /// tiret long.
@@ -6308,6 +6354,27 @@ final class NameDetector implements EntityDetector {
     return communesGrandes.contains(_cleCommune(nom)) ? null : portee;
   }
 
+  /// Intertitres d'un plan lettré (« A. Faits », « V. Discussion »).
+  static const Set<String> _intertitres = {
+    'accueil', 'analyse', 'annexe', 'annexes', 'article', 'attente',
+    'autonomie', 'bilan', 'conclusion', 'conclusions',
+    'contexte', 'demandes',
+    'depens', 'discussion', 'dispositif', 'evaluation', 'faits', 'fond',
+    'frais', 'introduction', 'jurisprudence', 'matin', 'motifs', 'moyens',
+    'neant', 'objectifs', 'oui', 'pieces', 'presentation', 'pretentions',
+    'procedure',
+    'projet', 'rappel', 'recevabilite', 'repas', 'sante', 'signature', 'soir',
+    'synthese', 'titre', 'toilette', 'total', 'travail', //
+  };
+
+  /// P2-1267 : « L. Patronyme » seul sur sa ligne (signature d'avocat), avec
+  /// ou sans « De : ». La ligne entière est l'indice.
+  static final RegExp _signatureInitiale = RegExp(
+      '^$_h*(?:(?:De|DE)$_h*:$_h*)?'
+      '(?<nom>[A-Z]\\.$_h*(?<patronyme>$_motCapital))$_h*(?=\\r?\$)',
+      multiLine: true,
+      unicode: true);
+
   /// Vrai si [mot] peut finir un nom derrière un libellé : ni mot ordinaire,
   /// ni rubrique, ni sigle, ni établissement.
   static bool _patronymePossibleDeLibelle(String mot) {
@@ -6352,6 +6419,16 @@ final class NameDetector implements EntityDetector {
         ajouts.add((m.start, m.end));
         continue;
       }
+      final r = _nomPuisPrenomRare.matchAsPrefix(text, libelle.end);
+      if (r != null &&
+          _patronymePossibleDeLibelle(r.group(1)!) &&
+          !_siglesDeFormation.contains(r.group(1)!) &&
+          !_intituleOuMoment(r.group(1)!, r.group(2)!) &&
+          _patronymePossibleDeLibelle(r.group(2)!) &&
+          !_communesDuReferentiel.contains(_cleCommune(r.group(2)!))) {
+        ajouts.add((r.start, r.end));
+        continue;
+      }
       final p = _prenomPuisPatronyme.matchAsPrefix(text, libelle.end);
       if (p == null || !_estPrenomDeLibelle(p.group(1)!)) continue;
       final particule = p.group(2)!;
@@ -6393,6 +6470,18 @@ final class NameDetector implements EntityDetector {
       if (droite != null) {
         ajouts.add((debutB + droite.$1, debutB + droite.$2));
       }
+    }
+    for (final m in _signatureInitiale.allMatches(text)) {
+      final patronyme = m.namedGroup('patronyme')!;
+      if (!_patronymePossibleDeLibelle(patronyme) ||
+          _intertitres.contains(_foldAccents(patronyme.toLowerCase())) ||
+          patronyme.startsWith('Ci-') ||
+          communesGrandes.contains(_cleCommune(patronyme))) {
+        continue;
+      }
+      final nom = m.namedGroup('nom')!;
+      final debut = m.start + m.group(0)!.indexOf(nom);
+      ajouts.add((debut, debut + nom.length));
     }
     for (final m in _nomVirgulePrenom.allMatches(text)) {
       final nom = m.namedGroup('nom')!;
