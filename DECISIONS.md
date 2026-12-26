@@ -3253,3 +3253,28 @@ restent révisables par le mainteneur.
     3. **P2-1148** : presque tous les numéros d'une personne derrière un libellé rare restent en clair (1 932 à 1 966 sur 1 980 selon la forme). Trois fiches : P2-1174 à P2-1176.
     4. **P2-1152 (#1746) est renvoyée** : la fuite est fermée, mais les témoins de la sonde sont masqués à 41 à 63 % dans cinq familles. P2-1177 demande un indice au lieu d'une liste plus longue.
     5. **Contrôle du pilote** (graine 309) contre `main`, décision 308 comprise : 25 000 textes et 12 000 dossiers, aucun mot démasqué, 53 textes masqués en plus ; témoin de 480 textes : 0 ; grille de 3 694 textes et pièces : aucun mot ne redevient lisible. Indicateur : phrases masquées à tort 13 / 655, mots 16 / 6 570, mots de noms en clair 20 / 467, inchangé. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+310. **26 décembre, 1 h 15 (décision du pilote, révisable par le mainteneur ; à sa demande : les agents sont trop au repos).** P2-1138 (#1755) et P2-1170 (#1756), deux mesures ; seize fiches ; lots allongés. Aucun code.
+    1. **Pourquoi les agents attendaient** : une fusion bloquée neuf heures le 25 décembre ; le plafond de 16 PR atteint à 22 h 50 ; des lots courts dont chaque tâche attendait la précédente ; la suite de tests entière (28 à 40 minutes) relancée sur `main` à chaque départ ; et une garde de 45 minutes qui bloquait l'agent après une session pourtant finie.
+    2. **Règles communes** écrites en tête de `agent/LOTS.md` : la CI verte de `main` vaut passage des tests au départ ; pendant un contrôle long, la tâche suivante commence ; une session qui a publié son compte rendu est finie.
+    3. **Chaque lot a au moins quatre tâches prenables sans attendre une fusion.** Plusieurs dépendances sont levées : le pilote résout les conflits.
+    4. **P2-1151 est reportée** : deux sondes (#1716, #1754) montrent des noms qui repartent en clair pour rendre un mot lisible. P2-1158 est reprise en P2-1179.
+    5. **Le mainteneur demande la lecture de PowerPoint** : P2-1185 à P2-1188, d'après `agent/specs/P2-982.md`, choix D1 à D4 acceptés.
+    6. **Règle de numéro N1 gardée** (P2-1170) : un numéro de trop vaut mieux que deux patients réunis.
+
+311. **26 décembre, 1 h 30 (décision du pilote, révisable par le mainteneur).** P2-1153 (#1752), et l'origine de `frenchFirstNames`.
+    1. **« IDE benali informée », « vu avec l'AS BRELARD »** : le nom est masqué quand un indice de personne l'entoure ; il n'est jamais appris. Objectif de la fiche non atteint : 112 noms sur 200 encore en clair à l'aveugle (178 avant), avant l'ajout par le pilote de « a été », « est », « sera informée ». La suite dépend de P2-1184.
+    2. **Sonde de #1752** : aucune régression, mais des abréviations de poste (« coordo », « respi ») et des étiquettes (« Visa », « Âge ») étaient masquées ; le pilote les a écartées. Une commune derrière « transmis à IDE » est masquée comme un nom : accepté, écrit dans `LIMITES.md`.
+    3. **`frenchFirstNames`** : le mainteneur indique que la liste vient du fichier de l'Insee. Vérifié : ses 606 prénoms y figurent tous ; un test tient cette phrase vraie. Le choix des prénoms reste non documenté, et le `NOTICE` le dit.
+    4. **P2-1156 (#1758) attend le mainteneur** : elle rend lisible « vu le petit » après « M. Petit », qui peut désigner la personne.
+    5. **Fusions** : le mainteneur autorise le pilote à fusionner sans redemander, sous conditions écrites, jusqu'au 9 janvier 2027.
+    6. **Contrôle du pilote** (graine 312) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0 ; grille de 2 808 textes et pièces : aucun mot ne redevient lisible. Indicateur : mots 16 / 6 570, mots de noms en clair 20 / 467, inchangé. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+312. **26 décembre, 2 h 30 (décision du pilote, révisable par le mainteneur).** Six tâches en une PR : P2-1177 (#1760), P2-1146 (#1764), P2-1162 (#1765), P2-1171 (#1762), P2-1159 (#1763), P2-1180 (#1767).
+    1. **« Ch 7 Chevalier : selles ce matin » est masqué** en casse ordinaire : 151 noms sur 200 en clair avant, 14 après. Rien ne change dans une ligne toute en minuscules ou toute en capitales : la suite dépend de P2-1184. Coût accepté : un mot du soin écrit avec une majuscule derrière le numéro (« Ch 7 Pyrexie ») est masqué ; une commune suivie de « : » aussi.
+    2. **« vu mr quorvaux », « M.quorvaux », « mme «quorvaux» »** en minuscules sont masqués ; « mr propre » aussi, coût accepté.
+    3. **En capitales, un nom en « -AUX »** est repris dans le texte et la pièce suivante (200 sur 200 en clair avant, 0 après).
+    4. **Sécurité** (P2-1180) : aucune exception, aucun journal ni export ne porte une valeur du texte, mais un cache de mots survit à `Dossier.fermer()` en mémoire. P2-1195 passe en tête du lot C.
+    5. **Mesures** : en capitales, « MAÎTRE X », « LE DOSSIER X », « J. X » laissent le nom en clair ; dans un export, 13 formes sur 18 aussi, dont HL7 et FHIR. Six fiches, P2-1197 à P2-1202.
+    6. **P2-1156 (#1758) est renvoyée** par sa sonde ; reprise plus étroite en P2-1196.
+    7. **Contrôle du pilote** (graine 312) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0 ; grille de 9 950 textes et pièces : aucun mot ne redevient lisible. Indicateur : mots 16 / 6 570, mots de noms en clair 20 / 467, inchangé. Garde de couverture : résultat dans la PR, lu avant la fusion.

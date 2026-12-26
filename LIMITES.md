@@ -2489,6 +2489,15 @@ après (carte de P2-341).
   `Ecluse.redact` en masque 360 (0 avant).
   Une commune aussi (« mme de besançon appelle »). Quand deux noms suivent un
   prénom (« mme de marie brelin perrot »), le second reste en clair.
+- **Civilité collée, « Mr », nom entre guillemets** (P2-1146). En minuscules,
+  « vu mr quorvaux », « m.quorvaux » et « mme «quorvaux» » sont masqués (entre
+  guillemets, le nom seul). Restent en clair : « mme (quorvaux) », « mme
+  'quorvaux' » (apostrophes droites), « me.quorvaux », « m.li » (collé ou entre
+  signes, trois lettres au moins), et un patronyme égal à un mot écarté
+  (fonction, lieu, participe, forme conjuguée). En casse ordinaire, le nom de
+  « Vu M.quorvaux » n'est pas repris par la pièce suivante d'un dossier.
+  **Coût** : « mr » suivi d'un mot quelconque (« mr propre ») est masqué, comme
+  « m. » l'était déjà ; un identifiant technique (« pr.title ») peut l'être.
 
 #### 5.2.5 Variantes d'écriture : noms, dates, civilités, voies, CEDEX
 
@@ -6531,3 +6540,17 @@ l'est pas.
 qualificatif écrit avec une capitale (« Résidente Retraitée ») est masqué s'il n'est pas dans une liste fermée ; sur 138 qualificatifs
 écrits après la liste, 87 l'étaient (ajoutés depuis) ; en minuscules (« résidente agitée »), aucun ne l'est. **Restent en clair** : un nom qui est aussi une
 commune ou un de ces qualificatifs, et le second nom de « Résidentes Quorvaux et Drouvier ».
+
+**Nom derrière une fonction abrégée (P2-1153).** « IDE benali informée », « vu avec l'AS BRELARD » : le mot est masqué si un indice de personne
+l'entoure, et n'est jamais appris. **Restent en clair** : 112 noms sur 200 lignes écrites à l'aveugle (178 avant). **Masqués à tort** : 11 témoins
+sur 200 (0 avant).
+Une commune derrière « transmis à IDE » est masquée comme un nom.
+
+**Nom derrière un numéro de chambre ou de lit (P2-1177).** « Ch 7 Chevalier : selles », « lit 4 Drouvier agité » : le mot à
+majuscule écrit derrière le numéro est masqué s'il est suivi d'un indice (« : », virgule, tiret détaché, fin de ligne, verbe,
+état, « RAS »). **Restent en clair** : toute ligne écrite tout en minuscules ou tout en capitales ; un nom suivi d'autre chose
+(« Ch 7 Chevalier hier soir ») ; un patient homonyme d'un mot du soin ou d'une étiquette de formulaire ; un patronyme qui est
+aussi une commune, seul en fin de ligne (« Ch 7 Roux. ») ; un numéro sans « ch », « chambre » ou « lit » devant, sauf trois
+chiffres en tête de ligne suivis de « : ». **Masqué à tort** : un mot à majuscule qui n'est pas un nom et qui porte le même
+indice (« Ch 34 Pyrexie », « Ch 3 Siphon bouché ») ; en minuscules après le numéro, il reste lisible. La restauration rend le
+texte exact.

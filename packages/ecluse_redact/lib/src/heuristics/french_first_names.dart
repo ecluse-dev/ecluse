@@ -6,6 +6,10 @@
 /// Comparaisons insensibles à la casse (voir [frenchFirstNames], déjà en
 /// minuscules).
 ///
+/// Sélection du projet : chacun de ces prénoms figure dans le fichier des
+/// prénoms de l'Insee (`first_names.txt.gz` d'`ecluse_reference`, Licence
+/// Ouverte v2.0), ce que vérifie `test/french_first_names_origine_test.dart`.
+///
 /// Remplacée en phase 2 par un modèle NER local (voir ROADMAP.md).
 const Set<String> frenchFirstNames = <String>{
   // Prénoms féminins classiques et courants
