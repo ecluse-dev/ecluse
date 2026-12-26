@@ -1,20 +1,29 @@
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
+import 'metier_patronyme_detector.dart';
+import 'communes_par_departement.dart';
 import 'mots_neutres.dart';
+import 'name_detector.dart';
+import 'noms_communs_sujet.dart';
 import 'prenom_insee_detector.dart';
+import 'verbes_conjugues.dart';
 
 /// Nom inconnu derrière un introducteur fort (P2-1027, mesure
 /// `agent/specs/P2-1003.md`) : « Je soussigné, Charlie T. Ward » sortait en
 /// clair, aucun de ses mots n'étant dans une liste.
 ///
-/// Deux règles seulement. Derrière six tournures, la forme « [Prénom] I. Nom » ;
+/// Derrière six tournures, la forme « [Prénom] I. Nom » ;
 /// derrière « représenté(e) par », qui n'attend qu'une partie, un à trois mots à
 /// majuscule. Aucun article n'est sauté : le français place là des fonctions et
 /// des services (« la Direction », « l'UDAF »). La forme à initiale désigne
 /// aussi des lieux et des lots (« Bâtiment C. Accueil ») : devant l'initiale,
 /// seul un prénom de l'INSEE est accepté (sauf derrière « représenté(e) par »).
 /// Un prénom absent de ce fichier laisse donc le nom en clair, comme avant.
+///
+/// Troisième règle (P2-1152, resserrée en P2-1177) : le mot à majuscule écrit
+/// derrière un numéro de chambre ou de lit, sur une ligne en casse ordinaire,
+/// s'il est suivi d'un indice qu'on parle d'une personne.
 ///
 /// Règle qui n'AJOUTE que des entités. La confiance 0.6 fait que le dossier
 /// n'apprend aucun patronyme de ce seul indice.
@@ -174,9 +183,400 @@ final class IntroducteurNomDetector implements EntityDetector {
   /// Un mot seul tout en capitales et court est un sigle (« CCAS »).
   static bool _sigle(String mot) => mot.length <= 5 && mot == mot.toUpperCase();
 
+  /// P2-1152 : numéro de chambre ou de lit, forme la plus courante d'une
+  /// transmission (« Ch 7 Chevalier : selles ce matin », 42 / 48 en clair,
+  /// `agent/specs/P2-1150.md`). « ch7 », « Ch. 7 », « Chambre 7 », « lit 4 », et
+  /// un numéro de trois chiffres en tête de ligne suivi de « : ».
+  static final RegExp _chambre = RegExp(
+    '(?:(?<![\\p{L}\\p{N}])(?:chambre|ch\\.?|lit)$_h*(?:n°$_h*)?\\d{1,4}'
+    '(?![\\p{L}\\p{N}]|[.,/]\\d)$_h*[:,–—-]?'
+    '|^$_h*\\d{3}$_h*:)$_h*',
+    multiLine: true,
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Un mot, particules admises devant (« Da Silva », « le goff »).
+  static final RegExp _nomDeChambre = RegExp(
+    '((?:(?:da|de|des|del|di|dos|das|du|le|la|van|vander|vanden|von|el|al|ben|aït)$_h+){0,2})'
+    "(\\p{L}[\\p{L}\\p{M}'’-]*[\\p{L}\\p{M}])(?![\\p{L}\\p{N}])",
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static final RegExp _motSuivant = RegExp(
+    "$_h+(\\p{L}[\\p{L}\\p{M}'’-]*[\\p{L}\\p{M}])(?![\\p{L}\\p{N}'’])",
+    unicode: true,
+  );
+
+  /// Ce qui s'écrit derrière un numéro de chambre sans être un nom. Liste
+  /// fermée écrite d'après la langue du soin ; féminin et pluriel sont reconnus
+  /// par [_motDeSoin]. Les mots qui sont un patronyme fréquent du fichier des
+  /// noms de l'Insee (3 000 naissances et plus : « Grand », « Voisin »,
+  /// « Poisson ») en sont retirés et restent masqués, sauf quelques mots très
+  /// courants en chambre (« porte », « marche »). Sans accent.
+  static final Set<
+      String> _motsDeChambre = ('a-faire abdomen abilify abime absent accepte accompagnement accueil '
+          'actiskenan activite activites adaptable admission adresse aeration '
+          'aere aerer aerosol affaires agitation agite agrafes agressif '
+          'agressivite aide aide-soignante aiguille aile alarme alcool alerte '
+          'alese aleses alimentation alite allergie allergies alliance allonge '
+          'allume allumettes ambulance ambulancier ami amie amoxicilline '
+          'ampoule analyse angoisse animateur animation animatrice annexe '
+          'anniversaire annule annuler anormal antalgique antecedents '
+          'antibiotique anticipees anticoagulant anurie anxiete anxieux apaise '
+          'apathie aphasie apnee appareil appareils appel appele appeler '
+          'appetit apporte apporter apres apres-midi argent armoire arret '
+          'arrive arrivee ash assiette assis assise assistance assistante '
+          'atelier atrovent attelle attendre attendu attention attitude '
+          'attribue audition augmentin aujourdhui aumonier autonome '
+          'autorisation autorise avant avant-bras avec avis badge baignoire '
+          'bain baisse balance ballonnement bandage bande bandelette '
+          'bandelettes bas-de-contention bassin bavoir bebe benevole bequille '
+          'bequilles besoin biberon bien bientot biere bijoux bilan biologie '
+          'bionettoyage biopsie biscuits blessure bloque boisson bol bouche '
+          'bouge bouilloire bracelet brancard brancardier branche bras bricanyl '
+          'brossage brosse bruit brulure bruyant cadre cafe cafetiere calecon '
+          'calme canne cannes capteur car carafe cardio cardiologie carte casse '
+          'cassee catheter cauchemars ce ce-matin ce-soir ceinture certificat '
+          'ces cet cette cf chaise change changer changes charge chargeur '
+          'chariot chaud chauffage chaussette chaussons chaussure chaussures '
+          'chemise chevet cheville chez chirurgie choc chocolat chute cicatrice '
+          'cigarette cigarettes classeur cle clef cles climatisation '
+          'climatiseur cloison coccyx coeur cognitif coiffage coiffeur coiffure '
+          'colere colis collant collation collyre coloscopie coma commande '
+          'commander comme commence commode complement complements comportement '
+          'compote compresse compresses comprime comprimes conclusion condamne '
+          'confirme confirmer confort confus confusion conscient consentement '
+          'consigne consignes constante constantes constipation consultation '
+          'contacte contacter contagieux contention contrainte controle '
+          'controler convocation convulsions coproculture correct corset cou '
+          'couche coucher couches coude couette couloir coup coupure '
+          'courbatures courrier coussin coussins couteau couverture covid '
+          'crachat crachats crachoir crampe creme cri cris crise crp cuillere '
+          'cuir-chevelu cuisine cuisse culotte culottes curateur cuvette '
+          'cyanose dafalgan dame danger deambulateur deambulation debloque '
+          'debout debranche debut decede deces decharge dechet dechire declare '
+          'degage deja dejeuner delirant delire delires demain demande demander '
+          'demangeaisons demeler dent dentier dentifrice dentiste depakote '
+          'depart depistage deplacement deplie depression depuis deranger '
+          'dermato dernier descendu deshabillage desinfecte desinfecter '
+          'desinfection desorientation desoriente dessert dextro diabete '
+          'diagnostic dialyse diarrhee diete dieteticien dieteticienne '
+          'difficile dimanche diner directives discours disponible diurese '
+          'docteur doigt doliprane donc donne donner doppler dormi dort dos '
+          'dose doses dossier double douche doudou douleur douleurs douloureux '
+          'drain drap drap-housse drogue dynamique dysarthrie dyspnee eau ecbu '
+          'ecchymose ecg echelle echo echographie ecoute ecran eczema eeg '
+          'effectuer efferalgan effets efficace effleurage elimination eliquis '
+          'elle elles emporte emprunte en en-cours encombre encombrement encore '
+          'endormi enerve enfant enfants enfin enlever ensuite entrant entree '
+          'entretien epaississant epaule epilepsie epistaxis epouse epuise '
+          'equilibre equipe ergo ergotherapeute erytheme escarre essai '
+          'estheticienne estomac et etage etat eteint etiquette evacuation '
+          'evaluation eveil eveille examen excite exterieur externe facile '
+          'faible faim faire fait faite famille fatigue fausse fausses fauteuil '
+          'fauteuils faux fecalome femme fenetre ferme fermer fesse fete feu '
+          'feuille fibrillation fibroscopie fiche fievre fille fils fin fini '
+          'fixe fixer flacon foie fois fonctionne force forlax formulaire '
+          'fourchette fracture frais frequence frigo frisson frissons froid '
+          'front fruit fruits fugue fugues fuite gale gant gants garde gastro '
+          'gaviscon gaz gel gelifiee gelule gencive genou glace glycemie '
+          'gobelet gonfle gonflement gorge gouter goutte gouttes grabataire '
+          'grave griffure grille grippe guidon gyneco habillage habille habits '
+          'hachee haldol haleine hall hallucination hallucinations hanche '
+          'haricot haut hebergement hematome hematurie hemiplegie hemoculture '
+          'hemodialyse hemoglucotest hemorragie heure hier homme hopital hoquet '
+          'horaire hospitalisation hotel humeur humide hydratation hydrate '
+          'hygiene hypertension hyperthermie hypoglycemie hypotension '
+          'hypothermie ictere idee idees idem il ils immobilisation important '
+          'impossible incident incontinence incontinent incorrect indisponible '
+          'inefficace inexium infection infirmerie infirmiere inflammation '
+          'information informe inhalateur inhalation injection inoccupe '
+          'inondation inonde inquiet inr inscrit insomnie instable installation '
+          'installe insuline interdit interne intervention intestin '
+          'introduction inutile inventaire ionogramme irm irrigation irritation '
+          'isole isolement ivre jamais jambe jete jeudi jeun jeux joue jour '
+          'journal journee jus kardegic keppra kine kinesitherapeute '
+          'laboratoire lait lampe lancette langue lantus lasilix lavabo lavage '
+          'lave lavement laver lecteur lecture legume legumes lendemain lent '
+          'leponex lessive lettre leucorrhees leve-malade lever levothyrox '
+          'levre lexomil libere liberer libre lien linge lingette liquide lit '
+          'literie lithium livraison livre logement logorrhee lombaire '
+          'lombaires lotion loto lourd lovenox loxapac lucide lumiere lundi '
+          'lunettes magazine main maintenant mais mal malade malaise manger '
+          'manie manipulation manque manteau marche mardi mari masque massage '
+          'matelas matelas-air materiel matin matinee mauvais maux medecin '
+          'medical medicalise medicament melange meleana menage menton mercredi '
+          'mere message messe mesure mettre meuble micro-ondes miction midi '
+          'mieux minerve miroir mis mise mixe mixee mobile mobilisation '
+          'mobilite moins mois molle moniteur montauban monte montre mopral '
+          'moral morphine morsure mort moteur mouche mouille moulinee mouvement '
+          'movicol moyen mucus muet multiple mutation mutisme mycose narine '
+          'nausee nausees ne nebulisation necessaire negatif negative neige '
+          'nerveux nettoyage nettoye nettoyer neuf neurologie nez nfs ni nid '
+          'niece noir nok nom non normal note noter nourri nourriture nouveau '
+          'nouvel nouvelle novorapid nuit numero nuque nurse nursing objets '
+          'obligatoire observation occlusion occupe oedeme oedemes oeil office '
+          'ok on ongle ophtalmo opposition ordinateur ordonnance ordre oreille '
+          'oreiller orientation orl orteil orthese orthophoniste orthoptiste ou '
+          'oubli oublie oui ouvert ouvrir ovule oxygene oxynorm paille pain '
+          'pale paleur palliatif pancarte panne pansement pansements pantalon '
+          'pantoufle papa papier papiers par paracetamol paragraphe paralysie '
+          'paravent parfois parole partage parti partiel pas passage passer '
+          'patch patient paupiere pause peau pedicure peinture pendant penderie '
+          'penible percee perdu perf perfuse perfusion periode permission '
+          'persecution personne perte pese pesee petit-dej petit-dejeuner '
+          'petit-fils petite-fille peu peur pharmacie pharmacien phobie photo '
+          'photos physique pied pied-a-perfusion pieds pilulier piqure piscine '
+          'placard plafond plaie plainte plan plat plateau platre plein pleurs '
+          'pli plie pluie plus pneumo poche podologue poids poignet point '
+          'poitrine pole pommade pompe ponction portable porte portefeuille '
+          'pose poser positif position positionnement positive posologie '
+          'possible poste pot potage potence pouce pouls poumon pour '
+          'pousse-seringue poussee pouvoir pre precaution precautions '
+          'prelevement premier prendre prepare preparer prescription presence '
+          'present pression prete prevenir prevention prevenu previscan prevoir '
+          'prevu pris prise prise-de-sang prive probleme prochain proche '
+          'proches produit programme programmer projet promenade pronostic '
+          'propos propre proprete prostration protection protections prothese '
+          'protocole provisoire prudence prurit psy psychiatre psychologue '
+          'psychomotricien psychomotricienne pudding puis pull puree purulent '
+          'pyjama quand quart quotidien radiateur radio radiographie radiologie '
+          'raideur rail ramasser rampe range rangement rappel rappele rappeler '
+          'ras rasage rase rasoir rdv reanimation reapprovisionner rectorragie '
+          'recu recupere reeducation refaire refait refection refectoire reflux '
+          'refrigerateur refus refuse regard regime regle regles regulier rein '
+          'releve religieux remarque remettre remis remise remplace '
+          'remplacement remplacer rempli rendez-vous rendu renouveler rentre '
+          'reorientation reparation repare reparer repas repit reponse reporte '
+          'reporter repos repris reprise reservation reserve reservee residence '
+          'resident respiration responsable restaurant reste resultat retard '
+          'retention retire retirer retour retournement retrait retrouve '
+          'reunion reveil reveille revenu revoir revu rhumato rhume rideau '
+          'rideaux rien risperdal risque rituels robe rocephine rollator rond '
+          'ronflement rotation rougeur roulant rouleau rythme sac sachet sacrum '
+          'saignement sain sale salon samedi samu sang sanitaire sans sante sas '
+          'satisfait saturation saturometre sauf savon scanner scelle scope '
+          'score se sec seche secretion secteur secu sedation sein sejour sel '
+          'selle selles semaine semelle semelles senior sensible sepsis seresta '
+          'seringue seringues serum servi serviette seul severe shampoing '
+          'shampooing si siege sieste signal signale signaler silence simple '
+          'sirop situation skenan slip smecta smur sodium soeur soif soignant '
+          'soin soins soir soiree sol solide solliciter solution sommaire '
+          'sommeil somnifere somnolence somnolent sondage sonde sonner sonnette '
+          'sortant sorti sortie souci souffle souffrance souille soulage '
+          'soulever soupe souriant sous sous-vetement soutien-gorge souvent '
+          'sparadrap spasfon spasme specialiste stable stagiaire stationnaire '
+          'sterile stimulation stomato stomie stop store stress stylo sucre '
+          'sueur sueurs suite suivi suivre sujet suppositoire sur surdite '
+          'surveillance surveiller suture sutures symptome syncope synthese '
+          'systeme tabac table tablette tabouret tache taie taille tampon tasse '
+          'taux taxi tegretol teint tele telecommande telephone television '
+          'temoin temperature temporaire temps tendu tensiometre tension tente '
+          'tercian terminal termine terrain test tete texture the therapie '
+          'thermometre thorax tibia tiede tiroir tisane tissu tocs toilette '
+          'toilettes tolerance tombe tonique tonus torse toucher toujours tour '
+          'tousse toux trace traitement traitements tramadol tranchants '
+          'transfert transfusion transit transmission transport travail travaux '
+          'traversin tremblements trempe tres triste trop trou trouble '
+          'trousseau trouve tube tubulure tumeur tuteur tuyau ulcere ultime '
+          'urgence urgences urgent urinal urine urinoir urologie usage usager '
+          'use utile vacant vaccin vaccination vaisselle valeur valide valise '
+          'valium vase veille veilleuse vein veine velo vendredi ventilateur '
+          'ventilation ventoline ventre verifie verifier verre verrou vers '
+          'verticalisateur verticalisation vertige vertiges vessie veste '
+          'vetement veuf viande vide video vieux vigilance vigile vin virus '
+          'visage visite visiteur vitre vivre voie voir voisine voix volet vomi '
+          'vomissement vomissements vsl vu vue wc week-end xanax xarelto yaourt '
+          'yeux zona zyprexa')
+      .split(' ')
+      .toSet();
+
+  /// Participes, noms d'action et adjectifs reconnus à leur terminaison. « -é »
+  /// au masculin, « -ant », « -ique » et « -eux » n'y sont pas : des patronymes
+  /// les portent (« Barré », « Durant », « Lignereux »).
+  static final RegExp _terminaisonDeSoin =
+      RegExp(r'(?:ée|ées|és|tion|sion|ement|euse)$');
+
+  static String _sansAccent(String mot) {
+    const avec = 'àâäéèêëîïôöùûüÿç';
+    const sans = 'aaaeeeeiioouuuyc';
+    return mot.split('').map((c) {
+      final i = avec.indexOf(c);
+      return i < 0 ? c : sans[i];
+    }).join();
+  }
+
+  static bool _motDeSoin(String mot) {
+    var bas = mot.toLowerCase().replaceAll('’', '\'');
+    if (bas.startsWith('l\'')) return true;
+    if (bas.startsWith('d\'')) bas = bas.substring(2);
+    if (_jamais.contains(bas) ||
+        estMotNeutre(bas) ||
+        estVerbeConjugue(bas) ||
+        verbesDeConsigne.contains(bas) ||
+        _terminaisonDeSoin.hasMatch(bas)) {
+      return true;
+    }
+    final plat = _sansAccent(bas);
+    if (MetierPatronymeDetector.pasUnNom.contains(plat) ||
+        MetierPatronymeDetector.motsNonPatronymes.contains(plat) ||
+        nomsCommunsSujet.contains(plat)) {
+      return true;
+    }
+    // Féminin et pluriel : « occupées » → « occupe », « fermée » → « ferme ».
+    return [
+      plat,
+      for (final fin in const ['s', 'e', 'es', 'x'])
+        if (plat.endsWith(fin)) plat.substring(0, plat.length - fin.length)
+    ].any(_motsDeChambre.contains);
+  }
+
+  /// P2-1177 : ce qui suit le nom. « : », virgule, tiret détaché ou fin de
+  /// ligne ; l'absence d'indice laisse le mot lisible (« Ch 34 Siphon neuf »).
+  static final RegExp _separateurDeNom = RegExp(
+    '$_h*(?:[:,]|[.!?…]*$_h*(?=[\\r\\n]|\$))|$_h+[–—-](?=$_h)',
+  );
+
+  /// Négation, pronom réfléchi ou auxiliaire : un verbe suit.
+  static final RegExp _ouvreUnVerbe = RegExp(
+    '$_h+(?:(?:a|va|est|était|sera|avait|se|ne)(?![\\p{L}\\p{N}\'’-])'
+    '|[sn][\'’](?=\\p{Ll}))',
+    unicode: true,
+  );
+
+  /// Mot en minuscules qui suit, un adverbe sauté (« bien dormi »).
+  static final RegExp _motDApres = RegExp(
+    '$_h+(?:(?:très|bien|mal|toujours|encore|plus|moins)$_h+)?'
+    '(\\p{Ll}[\\p{Ll}\\p{M}]*)(?![\\p{L}\\p{N}\'’-])',
+    unicode: true,
+  );
+
+  /// États usuels que ni les verbes ni la terminaison « -é » ne reconnaissent.
+  static final Set<String> _etats = ('calme stable confus confuse somnolent '
+          'somnolente algique anxieux anxieuse douloureux douloureuse fébrile '
+          'apyrétique mutique asthénique dyspnéique nauséeux nauséeuse triste '
+          'inquiet inquiète agressif agressive opposant opposante absent '
+          'absente présent présente sorti sortie parti partie endormi endormie '
+          'dormi')
+      .split(' ')
+      .toSet();
+
+  static final RegExp _participe = RegExp(r'é(?:e|s|es)?$');
+
+  /// Étiquette de formulaire devant sa donnée (« Tél : 06… », « DDN 12/03 ») :
+  /// le « : » n'annonce pas ici ce qu'on dit d'une personne.
+  static final Set<String> _etiquettes = ('tél tel port portable gsm mail '
+          'courriel e-mail ddn né née ipp iep ins nir prénom nom sexe âge age '
+          'poids taille température tension pouls dextro allergie allergies '
+          'autonomie objectif régime contention transmission')
+      .split(' ')
+      .toSet();
+
+  static final RegExp _donnee = RegExp('$_h*[:\\d]');
+
+  /// « RAS » : le seul état écrit en capitales.
+  static final RegExp _rienASignaler =
+      RegExp('$_h+RAS(?![\\p{L}])', unicode: true);
+
+  static bool _suiviDUnIndice(String text, int fin) {
+    if (_rienASignaler.matchAsPrefix(text, fin) != null ||
+        _separateurDeNom.matchAsPrefix(text, fin) != null ||
+        _ouvreUnVerbe.matchAsPrefix(text, fin) != null) {
+      return true;
+    }
+    final mot = _motDApres.matchAsPrefix(text, fin)?.group(1);
+    if (mot == null) return false;
+    return estVerbeConjugue(mot) ||
+        _etats.contains(mot) ||
+        _participe.hasMatch(mot);
+  }
+
+  static final RegExp _minuscule = RegExp(r'\p{Ll}', unicode: true);
+  static final RegExp _majuscule = RegExp(r'\p{Lu}', unicode: true);
+
+  /// Sur une ligne toute en minuscules ou toute en capitales, la casse ne dit
+  /// plus rien et l'indice seul prendrait « siphon bouché » : rien n'est lu.
+  static bool _casseOrdinaire(String text, int position) {
+    final debut = position == 0 ? 0 : text.lastIndexOf('\n', position) + 1;
+    var fin = text.indexOf('\n', position);
+    if (fin < 0) fin = text.length;
+    final ligne = text.substring(debut, fin);
+    return _minuscule.hasMatch(ligne) && _majuscule.hasMatch(ligne);
+  }
+
+  static final Set<String> _communes = {
+    for (final liste in communesParDepartement.values) ...liste.split('\n'),
+  };
+
+  /// Commune seule en fin de ligne (« Ch 7 Besançon ») : rien ne dit que c'est
+  /// une personne. Avec un autre indice, le patronyme homonyme reste masqué.
+  static bool _communeEnFinDeLigne(String text, String mot, int fin) {
+    if (!_finDeLigne.hasMatch(text.substring(fin))) return false;
+    final cle = _sansAccent(mot.toLowerCase())
+        .toUpperCase()
+        .replaceAll(RegExp('[^A-Z]+'), ' ')
+        .replaceFirst(RegExp(r'^(?:LE|LA|LES|L) '), '')
+        .replaceFirst(RegExp(r'^ST '), 'SAINT ');
+    return _communes.contains(cle.trim());
+  }
+
+  static final RegExp _finDeLigne = RegExp('^$_h*[.!?…]*$_h*(?:\$|[\\r\\n])');
+
+  /// P2-1152 : le nom écrit derrière un numéro de chambre, avec le prénom ou le
+  /// nom qui le suit.
+  static Iterable<DetectedEntity> _derriereChambre(String text) sync* {
+    for (final numero in _chambre.allMatches(text)) {
+      final m = _nomDeChambre.matchAsPrefix(text, numero.end);
+      if (m == null) continue;
+      final mot = m.group(2)!;
+      // « Petit déjeuner », « petit passage » : « Petit » seul est un patronyme.
+      if (!_capitale(mot) && !_capitale(m.group(0)!) ||
+          !_casseOrdinaire(text, m.start) ||
+          _motDeSoin(mot) ||
+          _sigleDeSoin(mot) ||
+          _etiquettes.contains(mot.toLowerCase()) &&
+              _donnee.matchAsPrefix(text, m.end) != null ||
+          _adjectifDeSoin.matchAsPrefix(text, m.start) != null) {
+        continue;
+      }
+      var fin = m.end;
+      final suite = _motSuivant.matchAsPrefix(text, fin);
+      if (suite != null) {
+        final second = suite.group(1)!;
+        if (_capitale(second) && !_motDeSoin(second) && !_sigleDeSoin(second)) {
+          fin = suite.end;
+        }
+      }
+      if (!_suiviDUnIndice(text, fin) ||
+          _communeEnFinDeLigne(text, text.substring(m.start, fin), fin)) {
+        continue;
+      }
+      yield _entite(text, m.start, fin);
+    }
+  }
+
+  /// « ECG », « HTA » : sigle connu, écrit en capitales.
+  static bool _sigleDeSoin(String mot) =>
+      mot == mot.toUpperCase() &&
+      (mot.length <= 3 || NameDetector.estSigleExclu(mot));
+
+  /// Adjectif qui est aussi un patronyme courant, devant un mot du soin.
+  static final RegExp _adjectifDeSoin = RegExp(
+    '(?:petite?|grande?|grosse?|bon|bonne|forte?|longue?)$_h+'
+    '(?:d[ée]j(?:eun[eé]r?)?|passage|malaise|repas|saignement|creux|moment|'
+    'probl[èe]me|souci|mot|appétit|lit|hématome|sieste|selle|toilette|'
+    'douleur|fièvre)s?(?![\\p{L}])',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static bool _capitale(String mot) => mot[0] != mot[0].toLowerCase();
+
   @override
   List<DetectedEntity> detect(String text) {
-    final sortie = <DetectedEntity>[];
+    final sortie = <DetectedEntity>[..._derriereChambre(text)];
     // P2-1041 : un nom complet derrière un rôle, entre deux virgules ou après
     // un horodatage de conversation.
     final champs = [

@@ -6536,3 +6536,12 @@ commune ou un de ces qualificatifs, et le second nom de « Résidentes Quorvaux 
 l'entoure, et n'est jamais appris. **Restent en clair** : 112 noms sur 200 lignes écrites à l'aveugle (178 avant). **Masqués à tort** : 11 témoins
 sur 200 (0 avant).
 Une commune derrière « transmis à IDE » est masquée comme un nom.
+
+**Nom derrière un numéro de chambre ou de lit (P2-1177).** « Ch 7 Chevalier : selles », « lit 4 Drouvier agité » : le mot à
+majuscule écrit derrière le numéro est masqué s'il est suivi d'un indice (« : », virgule, tiret détaché, fin de ligne, verbe,
+état, « RAS »). **Restent en clair** : toute ligne écrite tout en minuscules ou tout en capitales ; un nom suivi d'autre chose
+(« Ch 7 Chevalier hier soir ») ; un patient homonyme d'un mot du soin ou d'une étiquette de formulaire ; un patronyme qui est
+aussi une commune, seul en fin de ligne (« Ch 7 Roux. ») ; un numéro sans « ch », « chambre » ou « lit » devant, sauf trois
+chiffres en tête de ligne suivis de « : ». **Masqué à tort** : un mot à majuscule qui n'est pas un nom et qui porte le même
+indice (« Ch 34 Pyrexie », « Ch 3 Siphon bouché ») ; en minuscules après le numéro, il reste lisible. La restauration rend le
+texte exact.
