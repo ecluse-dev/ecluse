@@ -1910,9 +1910,6 @@ final class NameDetector implements EntityDetector {
     'bonne soirée', 'bonne continuation', 'respectueusement',
     'respectueuses salutations', 'salutations distinguées',
     'sincères salutations', 'amicalement', 'bien amicalement', 'cdt',
-    // P2-1266 : formules d'un écrit d'avocat.
-    'confraternellement', 'bien confraternellement', 'votre bien dévoué',
-    'votre bien dévouée', 'votre dévoué', 'votre dévouée',
     'best regards', 'kind regards', 'regards', 'sincerely', //
   ];
 
@@ -1928,13 +1925,39 @@ final class NameDetector implements EntityDetector {
   /// d'établissement), une ligne vide tolérée entre les deux.
   static final RegExp _signature = RegExp(
     '^[ \\t>]*(?:${_formulesCloture.map((f) => '[${f[0].toUpperCase()}${f[0]}]${f.substring(1)}').join('|')})'
-    // Sur la ligne suivante, ou sur la même derrière une virgule (P2-1266).
-    '(?:$_h*[,.!]?$_h*\\r?\\n(?:$_h*\\r?\\n)?|$_h*,'
-    '(?!$_h*(?:Le|La|Les)$_h+(?:${_motsStructure.join('|')})\\b))$_h*'
-    '(?!(?:Merci|Maître)\\b)'
+    '$_h*[,.!]?$_h*\\r?\\n(?:$_h*\\r?\\n)?$_h*'
     "(?![Ll]['\u2019])"
     '(?!(?:${[...etablissementKeywords, ..._motsStructure].join('|')})\\b)'
     // Initiale(s) devant le nom (« N. Haddad ») ou derrière (« Haddad N. ») : P2-81.
+    '((?:$_initiales){0,2}$_unite(?:$_h+$_unite){0,2}'
+    '|$_unite$_h+[A-ZÀ-Þ]\\.)$_h*\\r?\$',
+    multiLine: true,
+  );
+
+  /// Formules d'un écrit d'avocat (P2-1266), absentes de [_formulesCloture].
+  static const String _formulesAvocat =
+      '(?:(?:[Bb]ien )?[Cc]onfraternellement|[Vv]otre (?:bien )?dévouée?)';
+
+  /// P2-1266 : la signature derrière une formule d'avocat (ligne suivante), ou
+  /// sur la même ligne derrière la virgule d'une formule. À part de
+  /// [_signature], pour pouvoir écarter ce qui n'est pas un nom (« Le
+  /// Bâtonnier », « Votre Conseil », « RH ») sans rien démasquer.
+  static final RegExp _signatureSuite = RegExp(
+    '^[ \\t>]*(?:$_formulesAvocat$_h*[,.!]?$_h*\\r?\\n(?:$_h*\\r?\\n)?'
+    '|(?:$_formulesAvocat|${_formulesCloture.map((f) => '[${f[0].toUpperCase()}${f[0]}]${f.substring(1)}').join('|')})$_h*,)$_h*'
+    "(?![Ll]['\u2019])"
+    '(?!(?:Votre|Notre|Merci|Maître|[A-Z]{2,3}$_h*\\r?\$)\\b)'
+    '(?!(?:(?:Le|La|Les)$_h+)?(?:${[
+      ...etablissementKeywords,
+      ..._motsStructure,
+      'Bâtonnier',
+      'Président',
+      'Présidente',
+      'Directeur',
+      'Directrice',
+      'Greffier',
+      'Conseil'
+    ].join('|')})\\b)'
     '((?:$_initiales){0,2}$_unite(?:$_h+$_unite){0,2}'
     '|$_unite$_h+[A-ZÀ-Þ]\\.)$_h*\\r?\$',
     multiLine: true,
@@ -6632,6 +6655,7 @@ final class NameDetector implements EntityDetector {
       (_enteteMail, true),
       (_aEcrit, false),
       (_signature, true),
+      (_signatureSuite, true),
       (_etiquetteRole, true),
       (_cleDonneeLax, true),
       (_cleDonneePlain, true)
@@ -6645,7 +6669,7 @@ final class NameDetector implements EntityDetector {
         final name = match.group(1)!;
         // Signature : trois mots tout en majuscules (« POUR LE SERVICE »)
         // sont une mention, non un nom.
-        if (identical(re, _signature) &&
+        if ((identical(re, _signature) || identical(re, _signatureSuite)) &&
             name == name.toUpperCase() &&
             name.split(RegExp(r'\s+')).length > 2) {
           continue;

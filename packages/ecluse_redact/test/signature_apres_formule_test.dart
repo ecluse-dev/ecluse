@@ -45,6 +45,9 @@ void main() {
   test('structures, communes et mots de politesse restent lisibles', () async {
     for (final t in [
       'Cordialement, Le secrétariat',
+      'Confraternellement, Le Bâtonnier',
+      'Confraternellement,\nVotre Conseil',
+      'Cordialement, RH',
       'Confraternellement, Le Cabinet',
       'Cordialement, Service Paie',
       'Cordialement, La Direction',
