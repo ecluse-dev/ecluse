@@ -164,8 +164,8 @@ void main() {
 
   // P2-1312 : colonnes centrées, alignées à droite ou en dernière place.
   // Liste de trois colonnes, sans trait, dont seule la colonne des noms coupe.
-  List<(double, double, String)> liste(
-          double Function(String) x, {double autre = 250}) =>
+  List<(double, double, String)> liste(double Function(String) x,
+          {double autre = 250}) =>
       [
         (x('NOM'), 700, 'NOM'),
         (autre, 700, 'Prenom'),
@@ -175,7 +175,7 @@ void main() {
       ];
 
   double largeur(String t) =>
-      {'NOM': 22.8, 'FOURNI': 41.7, 'ER': 13.9}[t] ?? 0;
+      {'NOM': 23.33, 'FOURNI': 38.33, 'ER': 13.89}[t] ?? 0;
 
   test('colonne centrée, voisine lointaine : refusé', () {
     _refuse(liste((t) => 117 - largeur(t) / 2));
@@ -215,6 +215,26 @@ void main() {
         (60.0, 700.0 - 12 * i, 'Les notes'),
         (125.0, 700.0 - 12 * i, 'Relues'),
         (200.0, 700.0 - 12 * i, 'Ensemble'),
+      ],
+    ]);
+  });
+
+  test('colonne très étroite : pile de morceaux de deux capitales, refusé', () {
+    _refuse([
+      (90, 700, 'GR'),
+      (90, 688, 'AN'),
+      (90, 676, 'DF'),
+      (90, 664, 'RA'),
+      (90, 652, 'NL'),
+      (200, 700, 'Claire'),
+    ]);
+  });
+
+  test('codes d\'une grille empilés, chaque rangée remplie : lu', () {
+    _lu([
+      for (var i = 0; i < 5; i++) ...[
+        (90.0, 700.0 - 12 * i, 'RH'),
+        (200.0, 700.0 - 12 * i, 'Claire'),
       ],
     ]);
   });
