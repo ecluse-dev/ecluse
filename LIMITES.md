@@ -6557,7 +6557,7 @@ texte exact.
 
 **Prénom seul dans un texte tout en minuscules (P2-1167).** Dans un texte sans aucune majuscule, un prénom d'au moins 1 000
 naissances à l'Insee est masqué. Un prénom qui est aussi un mot courant ou une commune (« rose », « marie », « leon ») ne l'est que
-derrière un verbe ou un mot de liaison. **Restent en clair** : les prénoms plus rares, les mois, jours et fêtes (« avril »,
-« noël »), un homographe en tête de phrase (« francois a manqué le transport »). Sur 300 phrases écrites à l'aveugle : 20
+derrière un verbe ou un mot de liaison (« de » excepté). **Restent en clair** : les prénoms plus rares, les mois, jours et fêtes (« avril »,
+« noël »), un homographe en tête de phrase (« francois a manqué le transport »). Sur 300 phrases écrites à l'aveugle : 26
 prénoms en clair (218 avant). **Masqué à tort** : un mot courant absent de la liste, homonyme d'un prénom. Le dossier n'apprend
 rien de cette lecture.
