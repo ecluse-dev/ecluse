@@ -9,6 +9,7 @@ import 'package:pdf_graphics/pdf_graphics.dart';
 
 import '../zip_guard.dart';
 import 'pdf_executed_tokens.dart';
+import 'pdf_mots_coupes.dart';
 import 'pdf_releves_octets.dart';
 import 'pdf_text_source.dart';
 import 'pdf_texte_taille_nulle.dart';
@@ -587,6 +588,7 @@ final class _Open implements PdfOpenDocument {
     return PdfPageInfo(
       text: text,
       hasDoubtfulColumns: _doubtfulPages.contains(index),
+      hasSplitWords: _splitPages.contains(index),
       hasContent: content.any((b) => b > 0x20),
       hasImage: _drawsImage(page, content),
       hasInvisibleText: montreTexteInvisible(content),
@@ -607,13 +609,18 @@ final class _Open implements PdfOpenDocument {
       work.pagesExtracted++;
       if (!_judgedPages.contains(index)) work.pagesExtractedBeforeJudgment++;
     }
-    final lu = avecColonnes(PdfTextExtractor.extract(_doc, index));
+    final extrait = PdfTextExtractor.extract(_doc, index);
+    if (motsCoupes(extrait)) _splitPages.add(index);
+    final lu = avecColonnes(extrait);
     if (lu.frontiereDouteuse) _doubtfulPages.add(index);
     return lu.texte;
   }
 
   /// Pages dont une frontière de colonne est douteuse (P2-1271).
   final Set<int> _doubtfulPages = {};
+
+  /// Pages dont un mot est coupé par une colonne étroite (P2-1293).
+  final Set<int> _splitPages = {};
 
   /// La page **dessine** une image : un opérateur `Do` dont le nom désigne
   /// un XObject de sous-type `Image`, ou une image en ligne. Un XObject

@@ -1,0 +1,61 @@
+"""P2-1305 : 30 noms par famille dans dix phrases de travail.
+Usage : python3 g1305.py <sortie.jsonl>. Noms courants ou inventés, appariés au rang : aucune personne réelle visée."""
+import json, sys
+
+F = {
+ "français": ("Marie Julien Sophie Nicolas Claire Thomas Camille Pierre Julie Antoine Céline Laurent Aurélie Olivier Sandrine Mathieu Élodie Vincent Pauline Romain Manon Hugo Chloé Maxime Léa Guillaume Sarah Philippe Hélène Bruno",
+              "Martin Bernard Dubois Durand Leroy Moreau Simon Lefebvre Michel Garnier Bertrand Roux Fournier Morel Girard Mercier Dupont Lambert Bonnet Faure Rousseau Blanc Guérin Muller Henry Roussel Perrin Morin Gauthier Dumont"),
+ "arabe": ("Mohamed Fatima Youssef Khadija Ahmed Amina Karim Samira Mehdi Leïla Rachid Nadia Hicham Zineb Bilal Salma Omar Yasmine Abdelkader Houda Sofiane Meriem Nabil Sanae Tarik Imane Walid Naïma Hamza Rokia",
+           "Benali Haddad Mansouri Bouzid Cherif Belkacem Amrani Ziani Saïdi Khelifi Brahimi Alaoui Idrissi Benjelloun Toumi Gharbi Jaziri Slimani Ouali Benamar Ferhat Lahlou Bennani Hamdi Meziane Boukhari Trabelsi Chaouch Kaddour Mebarki"),
+ "africain subsaharien": ("Mamadou Aïssatou Moussa Fatoumata Ibrahima Awa Ousmane Mariama Kofi Adjoa Chidi Ngozi Sékou Kadiatou Boubacar Aminata Kwame Abena Yannick Grâce Souleymane Ramata Cheikh Coumba Lamine Binta Emeka Chiamaka Modibo Oumou",
+           "Diallo Traoré Ndiaye Diop Camara Koné Keïta Cissé Sylla Coulibaly Sow Fofana Touré Sissoko Dembélé Mensah Okafor Adebayo Mbemba Ngoma Kouassi Yao Ouédraogo Sawadogo Mbaye Gueye Sarr Bamba Doumbia Eze"),
+ "turc": ("Mehmet Ayşe Mustafa Fatma Ahmet Emine Ali Hatice Hüseyin Zeynep Hasan Elif İbrahim Meryem Osman Şerife Murat Zehra Emre Büşra Burak Merve Yusuf Esra Kemal Derya Serkan Gülsüm Onur Sevgi",
+           "Yılmaz Kaya Demir Şahin Çelik Yıldız Yıldırım Öztürk Aydın Özdemir Arslan Doğan Kılıç Aslan Çetin Kara Koç Kurt Özkan Şimşek Polat Korkmaz Erdoğan Güneş Aktaş Bulut Keskin Tekin Turan Acar"),
+ "portugais": ("João Maria José Ana Antonio Fernanda Manuel Isabel Carlos Lúcia Paulo Conceição Rui Filipa Tiago Inês Nuno Catarina Miguel Joana Pedro Beatriz Diogo Mariana Vítor Sónia Joaquim Graça Luís Mónica",
+           "Silva Santos Ferreira Pereira Oliveira Costa Rodrigues Martins Jesus Sousa Fernandes Gonçalves Gomes Lopes Marques Alves Almeida Ribeiro Pinto Carvalho Teixeira Moreira Correia Mendes Nunes Soares Vieira Monteiro Cardoso Rocha"),
+ "vietnamien": ("Minh Lan Huy Linh Duc Mai Tuan Huong Hai Thu Long Ngoc Nam Trang Phong Hoa Quang Yen Khoa Nhung Son Thao Dung Hanh Binh Anh Tien Kim Vinh Phuong",
+           "Nguyen Tran Le Pham Hoang Huynh Phan Vu Vo Dang Bui Do Ho Ngo Duong Ly Nguyễn Trần Lê Phạm Dinh Truong Lam Trinh Doan Mai Dao Cao Luong Ta"),
+ "chinois": ("Wei Fang Min Jing Lei Na Qiang Xiu Jun Yan Yong Juan Jie Ting Tao Hui Ming Ying Chao Xia Ping Mei Gang Hong Bo Ling Peng Qing Yu Xin",
+           "Wang Li Zhang Liu Chen Yang Huang Zhao Wu Zhou Xu Sun Ma Zhu Hu Guo He Lin Gao Luo Zheng Liang Xie Song Tang Deng Han Feng Cao Peng"),
+ "Europe de l'Est": ("Piotr Agnieszka Andrei Ioana Dmytro Olena Ivan Svetlana Krzysztof Katarzyna Mihai Elena Oleksandr Iryna Georgi Daniela Marek Zuzana Luka Ivana Tomasz Magdalena Vlad Oksana Bogdan Ewa Nikolai Tatiana Arben Jelena",
+           "Kowalski Nowak Popescu Ionescu Shevchenko Kovalenko Ivanov Petrova Wiśniewski Wójcik Popa Stan Melnyk Bondarenko Dimitrov Georgieva Novák Horváth Horvat Kovač Lewandowski Zielinski Dumitru Tkachenko Rusu Kaminski Volkov Sokolova Hoxha Jovanović"),
+}
+PHRASES = {
+ "civilité + nom": "{civ} [F] a appelé ce matin.",
+ "civilité + prénom nom": "Compte rendu : {civ} [P] [F] est absente.",
+ "prénom nom en phrase": "J'ai vu [P] [F] hier.",
+ "prénom seul": "Merci à [P] pour son aide.",
+ "tableau": "Nom\tPrénom\tPoste\n[F]\t[P]\tcomptable\n",
+ "signature": "Cordialement,\n[P] [F]\nResponsable de site\n",
+ "capitales NOM Prénom": "- [FU] [P] : présent à la réunion.",
+ "initiale + nom": "- [I]. [F] : planning validé.",
+ "minuscules": "rdv avec [p] [f] demain",
+ "minuscules avec civilité": "mme [f] rappellera lundi",
+}
+F_FEMMES = 2  # un prénom sur deux est féminin : civilité au rang
+
+def fabrique(gabarit, pre, fam, civ):
+    t, noms, i = "", [], 0
+    g = gabarit.replace("{civ}", civ)
+    vals = {"P": pre, "F": fam, "FU": fam.upper(), "I": pre[0], "p": pre.lower(), "f": fam.lower()}
+    while i < len(g):
+        if g[i] == "[":
+            k = g[i + 1:g.index("]", i)]
+            noms.append([len(t), len(t) + len(vals[k]), "prénom" if k in ("P", "I", "p") else "patronyme"])
+            t += vals[k]; i += len(k) + 2
+        else:
+            t += g[i]; i += 1
+    return t, noms
+
+with open(sys.argv[1], "w", encoding="utf-8") as f:
+    n = 0
+    for fam_nom, (pres, fams) in F.items():
+        pres, fams = pres.split(), fams.split()
+        assert len(pres) == len(fams) == 30 and len(set(fams)) == 30, (fam_nom, len(pres), len(fams), len(set(fams)))
+        for k, (pre, fam) in enumerate(zip(pres, fams)):
+            civ = "M." if k % 2 == 0 else "Mme"
+            for ph, gab in PHRASES.items():
+                t, noms = fabrique(gab, pre, fam, civ)
+                f.write(json.dumps({"id": n, "famille": fam_nom, "phrase": ph, "pre": pre, "fam": fam, "text": t,
+                                    "noms": noms, "personnes": [[a, b] for a, b, _ in noms]}, ensure_ascii=False) + "\n")
+                n += 1
