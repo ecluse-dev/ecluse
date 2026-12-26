@@ -1377,6 +1377,83 @@ final class IdentifiantDetector implements EntityDetector {
     return trouves;
   }
 
+  // --- Numéros de procédure (P2-1239) ---------------------------------------
+
+  /// Entre le libellé et la valeur : « n° », « : » ou les deux.
+  static const String _liaisonDeProcedure =
+      '$_h*(?:(?:[Nn][°º]|[Nn]o\\.|[Nn]uméro|NUMÉRO)$_h*)?'
+      '(?:[:=#\\u001F]$_h*)?';
+
+  /// Répertoire général : l'année, une barre, le rang, précédés au besoin de la
+  /// lettre de section (« F 22/00123 »). Cette forme seule : « RG » suivi d'un
+  /// mot reste lisible.
+  static final RegExp _numeroRg = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:[Rr]\\.?[ ]?[Gg]\\.?|[Rr]épertoire$_h+[Gg]énéral)'
+    '(?![A-Za-zÀ-ÿ])$_liaisonDeProcedure'
+    '((?:[A-Z]$_h?)?(?:[0-9]{2}|20[0-9]{2})/[0-9]{3,6})(?![0-9/])',
+  );
+
+  /// Identifiant Portalis : groupes de lettres et de chiffres à traits d'union.
+  static final RegExp _numeroPortalis = RegExp(
+    '(?<![A-Za-zÀ-ÿ])[Pp](?:ortalis|ORTALIS)(?![A-Za-zÀ-ÿ])'
+    '$_liaisonDeProcedure'
+    '([A-Z0-9]{2,6}(?:-[A-Z0-9]{1,6}){2,5})(?![A-Za-z0-9])',
+  );
+
+  /// Case de l'avocat au palais : « S2389 », « B 456 », « 1234 ». Au singulier,
+  /// et jamais devant « % » : « 3 toques », « une toque 100 % coton ».
+  static final RegExp _numeroDeToque = RegExp(
+    '(?<![A-Za-zÀ-ÿ])[Tt](?:oque|OQUE)(?![A-Za-zÀ-ÿ])$_liaisonDeProcedure'
+    '((?:[A-Z]{1,2}$_h?)?[0-9]{2,5})(?![A-Za-z0-9]|[.,/:h][0-9]|$_h?[%€])',
+  );
+
+  /// Numéro de police d'assurance, groupé ou non (« BG 6340 004 »). Il faut
+  /// « n° », « : » ou un préfixe de lettres : « la police au 17 » reste lisible.
+  /// Un groupe suivi d'une devise ou de décimales est un montant.
+  static final RegExp _numeroDePolice = RegExp(
+    '(?<![A-Za-zÀ-ÿ])[Pp](?:olice|OLICE)(?:$_h+d[\'’]assurance)?'
+    '(?![A-Za-zÀ-ÿ])'
+    '(?:$_h*(?:(?:[Nn][°º]|[Nn]o\\.|[Nn]uméro|NUMÉRO)$_h*(?:[:=#\\u001F]$_h*)?'
+    '|[:=#\\u001F]$_h*)|$_h+(?=[A-Z]{1,4}$_h?[0-9]{3}))'
+    '((?:[A-Z]{1,4}[ \\u00A0\\u202F.\\-]?)?[0-9][A-Z0-9]*'
+    '(?:[ \\u00A0\\u202F.\\-/][0-9]{2,}'
+    '(?![0-9A-Za-z]|[.,/][0-9]|$_h?(?:€|EUR|euros?)))*)',
+  );
+
+  /// Référence d'un dossier : « Dossier D40169 », « Dossier n° 24/183 », « N/Réf.
+  /// : LS-24183 ». La valeur porte un préfixe de lettres ou deux parties ;
+  /// jamais un mot suivi d'une année (« dossier APA 2026 »), ni une norme.
+  static final RegExp _referenceDeDossier = RegExp(
+    '(?<![A-Za-zÀ-ÿ])(?:[Dd]ossier|DOSSIER|[NV]/$_h?[Rr][ée]f\\.?'
+    '|[Rr]éférence$_h+(?:de$_h+|du$_h+)?dossier)'
+    '(?![A-Za-zÀ-ÿ])$_liaisonDeProcedure'
+    '((?!(?:ISO|NF|EN|CIM|DSM)(?![A-Za-z]))'
+    '(?![A-Z]{1,4}$_h(?:19|20)[0-9]{2}(?![0-9]))'
+    '[A-Z]{1,4}[ \\u00A0\\u202F\\-./]?[0-9]{4,}(?:[\\-./][A-Z0-9]+)*'
+    '|[0-9]{2}[\\-/](?!(?:19|20)[0-9]{2}(?![0-9]))[0-9]{3,6}'
+    '(?:[\\-./][A-Z0-9]+)*)(?![A-Za-z0-9])',
+  );
+
+  static List<DetectedEntity> _numerosDeProcedure(String text) => [
+        for (final motif in [
+          _numeroRg,
+          _numeroPortalis,
+          _numeroDeToque,
+          _numeroDePolice,
+          _referenceDeDossier,
+        ])
+          for (final match in motif.allMatches(text))
+            if (!_formeDeDate.hasMatch(match.group(1)!))
+              DetectedEntity(
+                type: EntityType.identifiant,
+                start: match.end - match.group(1)!.length,
+                end: match.end,
+                value: match.group(1)!,
+                // Comme les pièces : un détecteur plus précis garde son type.
+                confidence: 0.25,
+              ),
+      ];
+
   // --- Badge (P2-1240) ---------------------------------------------------------
 
   /// Entre le libellé et la valeur : « n° », « : », une cellule.
@@ -1572,6 +1649,7 @@ final class IdentifiantDetector implements EntityDetector {
     trouves.addAll(_droits(text));
     trouves.addAll(_reseauSansLibelle(text));
     trouves.addAll(_numerosDeSoignee(text));
+    trouves.addAll(_numerosDeProcedure(text));
     trouves.addAll(_badges(text));
     _separes(_libelleSepare, text, trouves);
     _separes(_libelleSepareAPrefixe, text, trouves);
