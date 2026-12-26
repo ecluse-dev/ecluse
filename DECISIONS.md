@@ -3305,3 +3305,8 @@ restent révisables par le mainteneur.
     5. **Sécurité** : le cache des communes lues est vidé (P2-1217). Une réponse de LLM malveillante peut ranger toute la table dans une adresse d’image, sans signal (P2-1214) : P2-1227 prépare le choix.
     6. **Lots** : les notes d’avant la décision 308 sont retirées de `agent/LOTS.md` (elles restent dans l’historique), leurs consignes durables passent dans les règles communes.
     7. **Contrôle du pilote** (graine 315) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0 ; grille de 1 674 textes et pièces : aucun mot ne redevient lisible. Indicateur : mots 16 / 6 570, mots de noms en clair 20 / 467, inchangé. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+316. **26 décembre, 7 h 20 (décision du pilote, révisable par le mainteneur).** Trois rapports, aucun code : P2-1219 (#1802), P2-1220 (#1803), P2-1169 (#1805 ; #1801 est son doublon).
+    1. **Écrits d’avocat** (200 textes inventés) : 35 noms sur 421 en clair, 125 numéros sur 272 (RG, Portalis, toque, police). **Écrits de ressources humaines** : 52 noms sur 570, 57 numéros sur 163 (badge, poste). Le plus grave : le prénom masqué et le patronyme envoyé (« [NOM_1] de Montrévault »).
+    2. Huit fiches, P2-1234 à P2-1241.
+    3. **P2-1163 (#1789) n’est pas intégrée** : la sonde donne 37 régressions (« mise en demeure à X »). La ville de résidence reste masquée comme un nom : sur-masquage accepté.
