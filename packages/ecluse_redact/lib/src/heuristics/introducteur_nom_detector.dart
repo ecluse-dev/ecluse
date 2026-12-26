@@ -654,6 +654,19 @@ final class IntroducteurNomDetector implements EntityDetector {
     unicode: true,
   );
 
+  /// Une ligne « clé: valeur » : deux au moins font un document de données.
+  static final RegExp _ligneDeDonnee = RegExp(
+    '^$_h*(?:-$_h+)?[a-z_][a-z0-9_-]*:(?=$_h|\r?\$)',
+    multiLine: true,
+  );
+
+  /// « nom: Quenelle » seul, sans retrait, sans tiret, sans guillemets et sans
+  /// autre clé, reste ambigu : une ligne de prose, laissée lisible.
+  static bool _enDonnee(String text, RegExpMatch m) =>
+      m.group(4) == null ||
+      !m.group(0)!.startsWith('nom') && !m.group(0)!.startsWith('patronyme') ||
+      _ligneDeDonnee.allMatches(text).take(2).length > 1;
+
   /// Tableau associatif : « nom => X », « 'nom' => 'X' », « :nom => "X" ».
   static final RegExp _fleche = RegExp(
     '(?<![\\p{L}\\p{N}_.\\\$-])(["\']?)$_cleDeNom\\1$_h{0,20}=>$_h{0,20}'
@@ -676,7 +689,10 @@ final class IntroducteurNomDetector implements EntityDetector {
     for (final forme in [_yaml, _fleche]) {
       for (final m in forme.allMatches(text)) {
         final valeur = m.group(2) ?? m.group(3) ?? m.group(4)!;
-        if (_logiciels.contains(valeur.toLowerCase())) continue;
+        if (_logiciels.contains(valeur.toLowerCase()) ||
+            forme == _yaml && !_enDonnee(text, m)) {
+          continue;
+        }
         // La valeur est le dernier texte de la correspondance qui l'égale.
         final debut = m.start + m.group(0)!.lastIndexOf(valeur);
         for (final e

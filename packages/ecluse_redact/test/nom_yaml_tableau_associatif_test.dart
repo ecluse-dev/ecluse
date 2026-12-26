@@ -19,7 +19,7 @@ final List<String> _noms = () {
 }();
 
 final List<String Function(String)> _formes = [
-  (v) => 'nom: $v',
+  (v) => 'id: 4\nnom: $v',
   (v) => 'patient:\n  nom: $v\n  chambre: 12',
   (v) => 'patient:\n  nom: "$v"',
   (v) => "- nom: '$v'  # à vérifier",
@@ -56,6 +56,13 @@ void main() {
       expect(Ecluse.restore(lu.maskedText, lu.mapping), texte);
     }
     expect(restes.length, lessThanOrEqualTo(10), reason: restes.join(' | '));
+  });
+
+  test('une ligne « nom: X » seule reste lisible', () async {
+    for (final nom in _noms) {
+      final texte = 'nom: $nom';
+      expect((await Ecluse.redact(texte)).maskedText, texte);
+    }
   });
 
   test('200 témoins : 5 % masqués au plus', () async {

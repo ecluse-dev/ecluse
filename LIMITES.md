@@ -2946,7 +2946,7 @@ CSV (« Nom;Prénom;Date de naissance⏎Quenelle;Zorglub;12/03/1950 ») ne sont 
 
 
 **« nom: X » et « nom => X » (P2-1200).** En YAML (clé « nom » en tête de ligne, deux-points collé) et dans un tableau associatif
-(« 'nom' => 'X' »), la valeur est lue, sauf devant un nom de chose d'une liste fermée. **Restent en clair** : une valeur nue en
+(« 'nom' => 'X' »), la valeur est lue, sauf devant un nom de chose d'une liste fermée. **Restent en clair** : une ligne « nom: Quorvaux » seule, sans retrait, tiret, guillemets ni autre clé ; une valeur nue en
 minuscules (« nom: quorvaux », écrite comme un identifiant technique) ; « nom: X » au milieu d'une ligne ou dans une
 écriture en ligne (« {nom: X} ») ; un patronyme qui est aussi un nom de logiciel ou de chose de ces listes. À l'inverse, une
 chose à majuscule absente des listes (« nom: Kubernetes ») est masquée.
