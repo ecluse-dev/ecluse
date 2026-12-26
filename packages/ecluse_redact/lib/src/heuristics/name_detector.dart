@@ -6553,6 +6553,9 @@ final class NameDetector implements EntityDetector {
     for (final match in _civiliteTitreDeFonction.allMatches(text)) {
       final groupe = match.group(1)!;
       final debut = match.end - groupe.length;
+      // « M. le Président Paul Drouvier » est déjà masqué, titre compris : la
+      // lecture d'avant reste, pour ne rien rendre lisible.
+      if (_looksLikeKnownFirstName(groupe.split(_blancDansNom).first)) continue;
       var fin = debut;
       // « Président Drouvier Vaurelec » : deux mots ; « Président Drouvier
       // Adjoint » : le second reste lisible.
@@ -8067,19 +8070,6 @@ final class NameDetector implements EntityDetector {
         _courantsSurUneVoie.contains(cle) ||
         _portentUneLettre.contains(cle) ||
         vocabulaireCourant.contains(cle) ||
-        // « Tél B. : … » puis « Tél 06… » (sonde de #1829).
-        PrenomInseeDetector.etiquettesDeDonnee.contains(bas) ||
-        const {
-          'nee',
-          'ne',
-          'nir',
-          'iban',
-          'mail',
-          'tel',
-          'age',
-          'sexe',
-          'ville'
-        }.contains(cle) ||
         MetierPatronymeDetector.motsNonPatronymes
             .contains(cle.replaceAll('’', "'")) ||
         nomsCommunsSujet.contains(cle) ||
