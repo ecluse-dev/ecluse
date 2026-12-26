@@ -1242,7 +1242,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1173 | code | Fuite : « la famille x », « les époux x », « LA FAMILLE X » (décision 309) | P2-1172 | fusionnée |
 | P2-1174 | code | Fuite : numéros d’une personne soignée (séjour, venue, prélèvement, ordonnance…) (décision 309) | - | fusionnée |
 | P2-1175 | code | Fuite : numéros d’un salarié (agent, badge, candidature, arrêt de travail…) (décision 309) | P2-1174 | fusionnée |
-| P2-1176 | code | Fuite : numéros d’un dossier judiciaire, social ou fiscal (décision 309) | P2-1175 | à faire |
+| P2-1176 | code | Fuite : numéros d’un dossier judiciaire, social ou fiscal (décision 309) | P2-1175 | fusionnée |
 | P2-1177 | code | Fuite : « Ch 7 Chevalier : selles ce matin », reprise resserrée après la sonde de #1746 (décision 309) | - | fusionnée |
 | P2-1178 | code | Fuite : « Quorvaux J. : pansement fait. », nom suivi d’une initiale en tête de ligne (décision 309) | - | fusionnée |
 | P2-1179 | code | Fuite : un rang plus large que son en-tête, reprise de P2-1158 avec `ecluse.dart` autorisé (décision 310) | - | remplacée par P2-1216 |
@@ -1253,7 +1253,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1184 | spec | Les patronymes de l’Insee comme preuve de nom : gain, poids, licence (décision 310) | - | fusionnée |
 | P2-1185 | code | Présentations : budget commun d’octets et de balises entre les parties d’une archive (décision 310) | - | fusionnée |
 | P2-1186 | code | Lire les présentations `.pptx` (décision 310) | P2-1185 | remplacée par P2-1243 |
-| P2-1187 | code | Lire les présentations `.odp` (décision 310) | P2-1243 | à faire |
+| P2-1187 | code | Lire les présentations `.odp` (décision 310) | P2-1243 | fusionnée |
 | P2-1188 | code | Présentations dans la démo et dans `LIMITES.md` (décision 310) | P2-1187 | à faire |
 | P2-1189 | code | Fuite : « Nom : Absent », « M. Absent est venu. » (décision 310) | - | à faire |
 | P2-1190 | code | En capitales, le dossier reprend les mots courants d’un nom homonyme (décision 310) | - | remplacée par P2-1213 |
@@ -1305,7 +1305,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1236 | code | Fuite : tableau à deux colonnes « / Nom / X / » (décision 316) | - | fusionnée |
 | P2-1237 | code | Un texte en « libellé : valeur » n’est pas un tableau : refus à tort (décision 316) | P2-1216 | fusionnée |
 | P2-1238 | code | Fuite : « Mme la Présidente X », « M. le Bâtonnier X » (décision 316) | - | fusionnée |
-| P2-1239 | code | Fuite : numéros de procédure (RG, Portalis, toque, police, dossier), 125 numéros sur 272 en clair (décision 316) | - | à faire |
+| P2-1239 | code | Fuite : numéros de procédure (RG, Portalis, toque, police, dossier), 125 numéros sur 272 en clair (décision 316) | - | fusionnée |
 | P2-1240 | code | Fuite : badge et poste interne derrière leur libellé, 39 sur 39 en clair (décision 316) | P2-1175 | fusionnée |
 | P2-1241 | code | Coût : reprendre les calculs identiques de la seconde lecture, 25,8 s → 20,8 s (décision 316) | - | fusionnée |
 | P2-1242 | code | Fuite : un nom lu dans un tableau repart en clair dans la pièce suivante (décision 317) | - | fusionnée |
@@ -1314,21 +1314,21 @@ tâches copiées ici sont prises par l'agent.
 | P2-1245 | mesure | Ce que le dossier oublie d’une pièce à la suivante (décision 317) | - | fusionnée |
 | P2-1246 | code | Fuite : « M. JEAN X DORT À LA CHAMBRE. », X en clair à la pièce suivante, 200 sur 200 (décision 317) | - | fusionnée |
 | P2-1247 | code | Fuite : « 12/03 Quorvaux J. : » et « 08 h 00 Quorvaux J. : », 200 sur 200 en clair (décision 318) | - | fusionnée |
-| P2-1248 | mesure | Ce que coûterait de lire « Quorvaux : » en tête de ligne et « Patient : Quorvaux » (décision 318) | - | à faire |
+| P2-1248 | mesure | Ce que coûterait de lire « Quorvaux : » en tête de ligne et « Patient : Quorvaux » (décision 318) | - | fusionnée |
 | P2-1249 | code | Fuite à moitié : le patronyme qui suit un prénom masqué, derrière un libellé seulement (décision 318) | - | fusionnée |
 | P2-1250 | code | Sur-masquage : intitulés de poste derrière un métier, reprise de P2-1206 (décision 318) | - | à faire |
-| P2-1251 | code | Sur-masquage : le vocabulaire courant pour les autres règles qui masquent le mot suivant (décision 318) | - | à faire |
+| P2-1251 | code | Sur-masquage : le vocabulaire courant pour les autres règles qui masquent le mot suivant (décision 318) | - | PR ouverte |
 | P2-1252 | code | Fuite : « Patient : X », « Résident : X » avec un nom inconnu, 100 sur 100 en clair (décision 319) | - | fusionnée |
 | P2-1253 | code | Fuite : le dossier oublie un nom lu dans un JSON, un SQL, un HL7, un FHIR ou une adresse électronique (décision 319) | - | fusionnée |
 | P2-1254 | code | Fuite : « sa fille x », « son fils x » en minuscules, nom inconnu, 100 sur 100 en clair (décision 319) | - | à faire |
 | P2-1255 | code | Sur-masquage : mots ordinaires derrière un rôle dans un formulaire, reprise de P2-1226 (décision 319) | - | fusionnée |
-| P2-1256 | code | Fuite : HL7 `PID-6`, `NK1`, `PV1` et FHIR en XML (décision 319) | - | à faire |
+| P2-1256 | code | Fuite : HL7 `PID-6`, `NK1`, `PV1` et FHIR en XML (décision 319) | - | fusionnée |
 | P2-1257 | mesure | Le même texte en `.docx`, `.xlsx`, `.pptx`, `.pdf` et collé : quels noms fuient dans un format et pas dans l’autre ? (décision 319) | - | fusionnée |
 | P2-1258 | mesure | Secrets dans un message ordinaire : mots de passe, clés, codes d’accès (décision 319) | - | fusionnée |
 | P2-1259 | mesure | Noms et numéros en clair dans des écrits du médico-social (décision 319) | - | fusionnée |
 | P2-1260 | code | Fuite : dans un PDF, les colonnes d’un tableau se perdent et 60 noms sur 480 partent en clair (décision 320) | - | fusionnée |
 | P2-1261 | code | Fuite : prénom en fin de ligne, nom au début de la suivante (décision 320) | - | PR ouverte |
-| P2-1262 | code | Secret : codes d’accès d’un lieu, porte, portail, alarme, coffre, boîte à clés (décision 320) | - | à faire |
+| P2-1262 | code | Secret : codes d’accès d’un lieu, porte, portail, alarme, coffre, boîte à clés (décision 320) | - | fusionnée |
 | P2-1263 | code | Secret : « le mot de passe c’est X », « MDP temporaire X », « Identifiants : u / X » (décision 320) | P2-1262 | à faire |
 | P2-1264 | code | Secret : clé de sécurité, clé réseau, `psk=`, `value=` (décision 320) | P2-1263 | à faire |
 | P2-1265 | code | Fuite : « On note que X refuse », le nom seul derrière « que », 78 sur 700 en clair (décision 320) | - | à faire |
@@ -1340,6 +1340,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-1271 | code | PDF : colonnes centrées ou à droite, rangée unique ; avertir quand la frontière est douteuse (décision 321) | - | à faire |
 | P2-1272 | code | Deux tableaux de largeurs différentes à la suite : lire chacun au lieu de refuser (décision 321) | - | à faire |
 | P2-1273 | mesure | Noms en clair dans des messages courts, écrits vite, entre collègues (décision 321) | - | à faire |
+| P2-1274 | code | Sur-masquage : jours, médicaments, logiciels et étiquettes masqués derrière « Salariée : Prénom Nom » (décision 322) | - | à faire |
+| P2-1275 | mesure | « X : » en tête de ligne avec un second indice (décision 322) | - | à faire |
+| P2-1276 | mesure | Noms en clair dans un échange complet : question, réponse de l’IA, relance (décision 322) | - | à faire |
+| P2-1277 | code | Fuite : `PID-9`, `NK1-30`, `display` d’une référence FHIR, entités XML (décision 323) | - | à faire |
+| P2-1278 | mesure | Les limites écrites dans `LIMITES.md` sont-elles encore vraies ? (décision 323) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -7808,3 +7813,23 @@ Agent C. Un PDF, un `.docx` ou un texte collé avec deux tableaux qui se suivent
 ### P2-1273 (décision 321)
 
 Agent B. 200 messages inventés par un sous-agent sans accès au dépôt : sans majuscules, abréviations (« tt », « pr », « rdv »), fautes, prénom seul, nom seul, surnoms, sans ponctuation. C’est ce qu’on colle vraiment dans une IA. **Fini quand** : `agent/specs/P2-1273.md`, par forme, noms en clair et mots masqués à tort, trois fiches au plus.
+
+### P2-1274 (décision 322)
+
+Agent E. Sonde de #1842 (P2-1249) : « Lovenox », « Netsoins », « Urgent », « Matr » sont pris pour un second nom. Fichier prévu : `name_detector.dart` (`_patronymePossibleDeLibelle`), un test. Les mots absents des trois fichiers de l’Insee redeviennent lisibles ; ceux qui y figurent (« Lundi ») restent masqués et sont listés dans la PR. **Fini quand** : les témoins de la sonde rejoués, avant et après ; 200 noms de P2-1249 inchangés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1275 (décision 322)
+
+Agent F. Fiche F2 de `agent/specs/P2-1248.md`.
+
+### P2-1276 (décision 322)
+
+Agent A. La réponse d’un modèle revient avec des jetons, puis l’utilisateur la cite et ajoute des noms. 100 échanges inventés de quatre tours, dans une même session de `ecluse_demo`. Un modèle factice répond : il accorde, coupe, traduit ou répète les jetons. Aucun appel réseau. **Fini quand** : `agent/specs/P2-1276.md` donne, par tour, les noms en clair, les jetons mal restaurés et les noms qui changent de jeton ; trois fiches au plus.
+
+### P2-1277 (décision 323)
+
+Agent D. Restes de P2-1256, mêmes fichiers. **Fini quand** : 100 noms par champ, 0 en clair ; « Consultation de suivi » dans un `display` reste lisible. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1278 (décision 323)
+
+Agent C. Une quarantaine de décisions en trois jours : des phrases « reste en clair » sont périmées. Relève chaque phrase « reste(nt) en clair » ou « masqué à tort » qui cite un exemple, rejoue l’exemple avec `Ecluse.redact` sur `main`. **Fini quand** : `agent/specs/P2-1278.md` donne la liste des phrases fausses, avec la ligne, l’exemple et la sortie d’aujourd’hui ; aucune correction de `LIMITES.md` dans cette tâche.

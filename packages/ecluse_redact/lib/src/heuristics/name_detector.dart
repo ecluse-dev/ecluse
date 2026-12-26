@@ -5302,13 +5302,28 @@ final class NameDetector implements EntityDetector {
 
   /// Le mot qui ouvre la ligne suivante : **un seul** saut de ligne, des
   /// blancs, une particule éventuelle, un mot à capitale (composé compris).
+  /// Toute lettre compte : « Nguyễn » n'est pas coupé à son accent.
   static final RegExp _motLigneSuivante = RegExp(
-    '$_h*\\r?\\n$_h*'
-    '((?:(?:de$_h+(?:la$_h+)?|du$_h+|des$_h+|van$_h+|von$_h+|d[\'’])?)'
-    '([$_majuscules](?:[a-zà-öø-ÿ]+|[$_majuscules]+)'
-    "(?:[-'’](?:[$_majuscules]?[a-zà-öø-ÿ]+|[$_majuscules]+))*"
-    "|[DLOM][’'][$_majuscules](?:[a-zà-öø-ÿ]+|[$_majuscules]+)))"
-    r'(?![\wÀ-ÿ])',
+    r'[ \t\u00A0\u202F]*\r?\n[ \t\u00A0\u202F]*'
+    r'((?:(?:de[ \t\u00A0\u202F]+(?:la[ \t\u00A0\u202F]+)?|'
+    r'du[ \t\u00A0\u202F]+|des[ \t\u00A0\u202F]+|van[ \t\u00A0\u202F]+|'
+    r"von[ \t\u00A0\u202F]+|d['’])?)"
+    r'(\p{Lu}(?:[\p{Ll}\p{M}]+|[\p{Lu}\p{M}]+)'
+    r"(?:[-'’](?:\p{Lu}?[\p{Ll}\p{M}]+|[\p{Lu}\p{M}]+))*"
+    r"|[DLOM]['’]\p{Lu}(?:[\p{Ll}\p{M}]+|[\p{Lu}\p{M}]+)))"
+    r'(?![\p{L}\p{M}\p{N}])',
+    unicode: true,
+  );
+
+  /// Ce qui, derrière un de ces mots, en fait une étiquette et sa donnée
+  /// (« Tél : 03… », « IBAN FR76… ») et non un patronyme.
+  static const Set<String> _etiquettesDeDonnee = {
+    'rpps', 'iban', 'nir', 'ins', 'siret', 'finess', 'bic', 'ipp', 'tel', //
+    'port', 'mob', 'gsm', 'fax', 'mail', 'poste', 'bip',
+  };
+
+  static final RegExp _donneeDerriere = RegExp(
+    r'\.?[ \t\u00A0\u202F]*(?::|\+|n°|\d|[A-Z]{2}\d)',
   );
 
   static final RegExp _debutDePhraseSeul =
@@ -5417,13 +5432,19 @@ final class NameDetector implements EntityDetector {
         _estMotDEtablissement(mot)) {
       return false;
     }
+    if (_etiquettesDeDonnee.contains(nu) &&
+        _donneeDerriere.matchAsPrefix(text, fin) != null) {
+      return false;
+    }
     final civilite = _civility.matchAsPrefix(text, debut);
     if (civilite != null && civilite.end >= fin) return false;
     return !_estOrganisme(text, debut, fin);
   }
 
   /// « ⏎CEDEX 8 », « ⏎Vu le 12/03 » : la suite d'une adresse ou d'un visa.
-  static const Set<String> _ouvreUneAutreLigne = {'cedex', 'vu', 'vue'};
+  static const Set<String> _ouvreUneAutreLigne = {
+    'cedex', 'vu', 'vue', 'ras', 'ok', //
+  };
 
   /// La ligne qui porte [position] est-elle un rang de tableau, avant elle ?
   static bool _dansUnRang(String text, int position) {

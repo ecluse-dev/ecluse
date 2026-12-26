@@ -596,6 +596,16 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   noms le lit, sans avertissement de secret. **Masqués à tort** : une phrase derrière « : » qui ne
   commence pas par un mot écarté (« Clé wifi : réservée au personnel » masque
   « réservée ») : 8 phrases sur 200 écrites à l'aveugle, sans aucune valeur.
+  **Codes d'accès d'un lieu** (P2-1262). « code » (ou « codes ») suivi de
+  « porte », « portail », « entrée », « alarme », « coffre », « coffre-fort »,
+  « interphone » ou « boîte à clés », et la boîte à clés elle-même (« La boîte
+  à clés s'ouvre avec le 4512 »). Valeur : trois à huit chiffres, au plus une
+  lettre. **Restent en clair** : moins de trois chiffres ; « code » sans le
+  lieu (« Le code est 4512 ») ; un autre lieu (garage, cave, local, vestiaire,
+  pharmacie seule) ; le code avant le libellé (« 4512 pour la porte ») ; une
+  valeur à la ligne ou dans la cellule d'un tableau ; des chiffres écrits en
+  lettres. **Masqués à tort** : un nombre de trois à huit chiffres qui suit le
+  libellé sans être un code (« code entrée 2026 » d'un bordereau).
   **Codes de carte et codes PIN** (P2-1049, P2-1071). Libellés, liste fermée :
   « CVV », « CVV2 », « CVC », « CVC2 », « cryptogramme » (et « cryptogramme
   visuel »), « code de sécurité de la (ma, sa, votre, cette) carte », « code
@@ -4095,6 +4105,20 @@ MANGE, BOIT, SUR, PLUS, JAMAIS, TOUS, NE, DOIT, PAS, DORT, RESTE, AU, EST).
 Écrit en second nom et suivi d’un mot de phrase (« MME QUORVAUX MARCHE AVEC »),
 ce second nom reste en clair.
 
+### Noms à position fixe dans un format d'échange (P2-1202, P2-1256)
+
+Aucun libellé ne touche la valeur : la place la désigne. Sont lus : la colonne
+de nom d'un `INSERT` SQL, `N:` d'une vCard ; en HL7, `PID-5`, `PID-6` (nom de
+la mère), `NK1-2` (proche), `PV1-7`, `PV1-8`, `PV1-9` et `PV1-17` (médecins) ;
+en FHIR, JSON ou XML, `family`, `given` et l'extension
+`patient-mothersMaidenName`. **Restent en clair** : `PID-9` (alias), `NK1-30`
+et les autres champs HL7 ; en FHIR, le `display` d'une référence
+(`generalPractitioner`, `requester`) et le `text` d'un nom, sauf si le
+détecteur de noms les lit ; en XML, une valeur qui porte une entité
+(`d&apos;Arc`) ou une balise d'un autre préfixe que `f:` ; dans `PV1`, un nom
+écrit seul, sans « ^ » (la norme y met un identifiant : un code de service
+reste ainsi lisible).
+
 ## 6. Hors périmètre v0
 
 - Généralisation **automatique** du texte envoyé : le moteur ne généralise
@@ -6766,6 +6790,7 @@ masqué ; un mot ordinaire à cette place (« Gants ») l'est aussi. **Restent e
 `vocabulaire_courant.dart` reste lisible. Les taux de masquage à tort donnés plus haut pour P2-1172, P2-1173, P2-1204 et P2-1231 datent
 d'avant cette liste. **Reste masqué à tort** : un mot ordinaire qui est aussi un nom de famille (« modeste », « lucide »), ou absent de la
 liste.
+Un accord (« s », « e ») d'un mot de la liste ne rend pas lisible un nom de l'Insee (« Chèze », « Gardère », P2-1251).
 
 **Badge et poste interne (P2-1240).** « Badge : 4512 » est masqué. Un numéro de poste interne (« poste interne 214 ») reste lisible.
 
@@ -6777,3 +6802,7 @@ de Montrévault »).
 
 **« Visa : », « Signature : », « À : », « De : » (P2-1235).** « Visa : A. du Plessac » est masqué. **Reste en clair** : un second libellé sur la même
 ligne. **Masqué à tort** : « De : A. Prévoir un envoi ».
+
+**Numéros de procédure et de dossier (P2-1239, P2-1176).** « RG 24/8394 », « Toque S2389 », « Dossier D40169 », « numéro de tutelle : 445566 » sont
+masqués. **Restent en clair** : une référence de moins de quatre chiffres, « police » sans « n° », « : » ni lettres, un libellé abrégé ou hors
+liste. **Masqué à tort** : un numéro technique écrit ainsi (sinistre ou prêt de matériel, projet).

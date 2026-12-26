@@ -45,6 +45,8 @@ void main() {
     'Vu Josiane\nde Montrévault au salon.': ['Montrévault'],
     'Vu Josiane\nTassvaux-Nervaux au salon.': ['Tassvaux', 'Nervaux'],
     'Vu Josiane\nL’Hermitte au salon.': ['Hermitte'],
+    'Vu Josiane\nNguyễn au salon.': ['Nguy', 'ễn'],
+    'Vu Josiane\nŠimić au salon.': ['imi'],
   };
   for (final MapEntry(key: texte, value: restes) in passesALaLigne.entries) {
     test('passé à la ligne : ${texte.replaceAll('\n', '⏎')}', () async {
@@ -67,6 +69,9 @@ void main() {
     'Vu Josiane\nIDE de nuit informée.',
     'Vu Josiane\nRepas pris en entier.',
     'Vu Josiane\n- Toilette faite.',
+    'Cordialement,\nJosiane\nTél : voir la fiche',
+    'Cordialement,\nJosiane\nPoste 214',
+    'Vu Josiane\nRAS.',
   ];
   for (final texte in sansPatronyme) {
     test('seconde ligne intacte : ${texte.replaceAll('\n', '⏎')}', () async {

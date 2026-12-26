@@ -37,6 +37,12 @@ final Map<IngestFormat, List<int>> _valides = {
     'ppt/presentation.xml': '<p:presentation xmlns:p="http://schemas.'
         'openxmlformats.org/presentationml/2006/main"/>',
   }),
+  IngestFormat.odp: buildStoredZip({
+    'mimetype': 'application/vnd.oasis.opendocument.presentation',
+    'content.xml': '<office:document-content xmlns:office="urn:oasis:names:'
+        'tc:opendocument:xmlns:office:1.0"><office:body><office:presentation/>'
+        '</office:body></office:document-content>',
+  }),
   IngestFormat.pdf:
       File('../../bench/pdf/metadonnees_annotation.pdf').readAsBytesSync(),
 };

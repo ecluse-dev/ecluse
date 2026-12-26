@@ -3353,3 +3353,16 @@ restent révisables par le mainteneur.
     5. **P2-1255 démasque** : un mot du vocabulaire courant derrière un rôle (« Référent : Douleur ») redevient lisible. Aucun n’est dans les trois fichiers de l’Insee, un test l’exige pour toute la liste.
     6. **P2-1164 (#1830) est abandonnée** : 173 régressions au troisième essai.
     7. **Contrôle du pilote** (graine 321) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0. Indicateur inchangé : mots 16 / 6 570, mots de noms en clair 19 / 467. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+322. **26 décembre, 14 h (décision du pilote, révisable par le mainteneur).** P2-1251, première partie (#1858), et P2-1248 (#1862).
+    1. **Erreur du pilote corrigée.** Depuis la décision 318, l’accord du vocabulaire courant (« e » ou « s » ôté) prenait une cinquantaine de noms de l’Insee pour des mots ordinaires : « née Chèze », « la famille Gardère » restaient en clair. Le test ne lisait que la liste, pas ses accords. L’agent E l’a trouvé ; `mot_courant.dart` porte désormais les exceptions, et un test relit les trois fichiers de l’Insee, accords compris. Le pilote applique la même fonction à « Patient : X » (décision 321), qui avait le même défaut.
+    2. **P2-1248** : lire tout mot seul devant « : » masquerait 368 rubriques sur 546. Non retenu.
+    3. #1859 et #1860 (P2-1251) attendent : la sonde de #1860 est bloquante, #1859 n’en a pas encore.
+    4. **Contrôle du pilote** (graine 322) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+323. **26 décembre, 14 h 40 (décision du pilote, révisable par le mainteneur).** Cinq tâches de l’agent D : P2-1239 (#1863), P2-1262 (#1864), P2-1256 (#1865), P2-1187 (#1866), P2-1176 (#1867).
+    1. **Numéros de procédure** : RG, Portalis, toque, police d’assurance, référence de dossier ; 96 sur 100 en clair avant, aucun après. **Dossiers judiciaires, sociaux et fiscaux** : 257 sur 260 avant, aucun après.
+    2. **Codes d’accès d’un lieu** (porte, portail, alarme, coffre, boîte à clés) : 200 sur 200 en clair avant, aucun après, sur les formes de la fiche. C’est un secret : il n’est pas restauré dans la réponse, et le mode strict refuse l’envoi. Un code sans le mot « code » (« porte 4512 ») reste en clair.
+    3. **HL7 et FHIR** : mère, proche et médecins (`PID-6`, `NK1`, `PV1`), FHIR en XML. Aucun message d’un vrai logiciel n’a été essayé.
+    4. **LibreOffice Impress** : `.odp` lu sur activation, patch de l’agent appliqué sur deux fichiers.
+    5. **Contrôle du pilote** (graine 323) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0 ; aucun mot de la grille ne redevient lisible. Indicateur inchangé : mots 16 / 6 570, mots de noms en clair 19 / 467. Garde de couverture : résultat dans la PR, lu avant la fusion.
