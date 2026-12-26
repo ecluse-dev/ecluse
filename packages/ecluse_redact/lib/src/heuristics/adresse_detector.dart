@@ -1470,12 +1470,94 @@ final class AdresseDetector implements EntityDetector {
   @override
   List<DetectedEntity> detect(String text) {
     try {
-      return _sansCodes(
-          text, _avecEtrangeres(text, _avecComplements(text, _lues(text))));
+      return _avecNumeroAvant(
+          text,
+          _sansCodes(text,
+              _avecEtrangeres(text, _avecComplements(text, _lues(text)))));
     } finally {
       // P2-1217 : les clés disent les départements des adresses lues.
       _communesLues.clear();
     }
+  }
+
+  /// Numéro de voie coupé de sa voie par une fin de ligne (P2-1319). Ni une
+  /// année (19xx, 20xx), ni un morceau de nombre, de date ou de référence.
+  static final String _numeroCoupe = '(?<![\\wÀ-ÿ/.:,°-])'
+      '(?!(?:19|20)\\d\\d(?!\\d))$_numero';
+
+  /// La fin de ligne entre le numéro et sa voie, une virgule admise.
+  static const _finDeLigneApresNumero = ',?$_h*\\r?\\n$_h*';
+
+  /// Numéro en fin de la ligne qui précède une voie **déjà reconnue** comme
+  /// adresse. Devant le numéro : le début de la ligne, ou un mot (un nombre
+  /// avant lui ferait mordre sur un téléphone ou un identifiant), et jamais
+  /// un mot qui numérote autre chose (« page 3 », « chambre 4 »).
+  static final RegExp _numeroEnBoutDeLigne = RegExp(
+    '(?:(?:^|\\n)$_h*'
+    '|(?<![A-Za-zÀ-ÿ])'
+    '(?!(?:${[
+      'page',
+      'pages',
+      'p',
+      'chambre',
+      'ch',
+      'lit'
+    ].map(_ci).join('|')})'
+    '(?![A-Za-zÀ-ÿ]))'
+    '[A-Za-zÀ-ÿ]+\\.?$_h*[:,]?$_h+)'
+    '($_numeroCoupe)$_finDeLigneApresNumero\$',
+  );
+
+  /// Sans code postal, la voie seule n'est pas lue : le numéro doit alors
+  /// ouvrir sa ligne ou suivre un mot d'adresse. « Il y a 12⏎cours » reste.
+  static final RegExp _patternNumeroLigneAvant = RegExp(
+    '(?<![\\wÀ-ÿ])(?=\\d)'
+    '(?<=^$_h*|(?<![A-Za-zÀ-ÿ])(?:${[
+      'demeurant', 'demeure', 'habite', 'habitant', 'domicilié', //
+      'domiciliée', 'domicile', 'résidant', 'réside', 'adresse', 'sis', 'sise',
+      'au',
+    ].map(_ci).join('|')})$_h*:?$_h*)'
+    '$_numeroCoupe$_finDeLigneApresNumero'
+    '(?:${_voiesSansCodePostal.map(_ci).join('|')})\\.?$_h+'
+    '(?:$_particuleVoie)*$_motVoie'
+    '(?:[ \\t-]+(?:$_particuleVoie)*$_motVoie){0,4}'
+    // Jamais la moitié d'un code postal : « 70150 » donnait « [ADRESSE_1]0 ».
+    '(?![\\wÀ-ÿ])',
+    multiLine: true,
+  );
+
+  static final RegExp _voieEnTete = RegExp('$_voieMotif(?![\\wÀ-ÿ])');
+
+  /// Fenêtre relue avant une voie pour y trouver son numéro.
+  static const _fenetreNumero = 60;
+
+  /// Rattache à sa voie le numéro resté sur la ligne du dessus. Règle qui
+  /// n'ajoute que du masquage : les empans qui se chevauchent sont unis.
+  static List<DetectedEntity> _avecNumeroAvant(
+      String text, List<DetectedEntity> entites) {
+    if (!text.contains('\n')) return entites;
+    DetectedEntity adresse(int start, int end) => DetectedEntity(
+          type: EntityType.adresse,
+          start: start,
+          end: end,
+          value: text.substring(start, end),
+          confidence: 0.55,
+        );
+    final ajouts = <DetectedEntity>[
+      for (final m in _patternNumeroLigneAvant.allMatches(text))
+        adresse(m.start, m.end),
+    ];
+    for (final e in entites) {
+      if (_voieEnTete.matchAsPrefix(text, e.start) == null) continue;
+      final depart = e.start > _fenetreNumero ? e.start - _fenetreNumero : 0;
+      final avant = text.substring(depart, e.start);
+      final m = _numeroEnBoutDeLigne.firstMatch(avant);
+      if (m == null) continue;
+      final debut = depart + avant.lastIndexOf(m.group(1)!);
+      ajouts.add(adresse(debut, e.end));
+    }
+    if (ajouts.isEmpty) return entites;
+    return _unies(text, [...entites, ...ajouts]);
   }
 
   /// Cinq chiffres suivis de mots : la forme d'un code postal et sa commune.

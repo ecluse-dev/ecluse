@@ -216,6 +216,17 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   session, sans plafond, pour la durée du processus.
 - **Table de correspondance** : en mémoire, non chiffrée, non conservée. Voir
   [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
+- **Sas Claude Code : mémoire de détection par session** (P2-1313). Chaque
+  session garde un `Dossier`, qui apprend aussi un nom lu seul par son contexte
+  (« que Zebesque a chuté », « Nom : Kowalski ») ; les numéros restent ceux de la
+  session. Mesure (`SasStore.redact`, 100 échanges inventés de dix messages,
+  P2-1306) : noms en clair de 332 à 84 (patronymes inventés), de 316 à 86
+  (Insee), de 313 à 141 (les 400 plus fréquents). Restent en clair : un prénom
+  absent des listes et un nom jamais masqué ; un nom appris par le seul dossier
+  puis récrit **tout en minuscules**, ou refusé comme patronyme (sigle) : le
+  dossier masquerait « un petit pain » après « Mme Petit », ces ajouts sont donc
+  abandonnés. Un mot pris à tort pour un nom est appris comme un nom (P2-1291).
+  Le texte est alors lu deux fois.
 - **Sas Claude Code : patronyme déjà masqué qui revient seul.** Les mots des
   noms masqués dans une session (patronymes **et prénoms**, en tout ordre, nom
   composé en entier et par parties, tiret insécable compris ; particule élidée
@@ -398,7 +409,8 @@ ligne ou un trait d'union de césure.
 **Fichiers : contenus non lus.** Quand l'application les active (§ 4), `.docx`
 et `.odt` ne sont lus que dans leur corps (`word/document.xml`, `content.xml`).
 Les **en-têtes, pieds de page,
-notes de bas de page et de fin, commentaires** (docx) et les **en-têtes et
+notes de bas de page et de fin, commentaires, SmartArt, graphiques, équations,
+contenu importé** (docx) et les **en-têtes et
 pieds de page** (odt) ne sont ni extraits ni masqués ; quand ils contiennent
 du texte, l'ingestion le signale par l'avertissement `ignored_parts`. Un
 document dont l'espace de noms XML utilise un autre préfixe que `w:` /
@@ -1238,6 +1250,10 @@ Test : `formats_en_option_test.dart`.
   portent du texte, pour les commentaires, et pour un `.odt` qui porte un suivi des modifications
   (même fait de seules insertions). **Un `.docx` n'avertit pas pour le suivi des modifications** :
   le texte supprimé ou déplacé est écarté sans le dire.
+- **SmartArt, graphiques, équations et contenu importé** (`altChunk`) d'un `.docx` : affichés par
+  Word mais non lus, avec l'avertissement `ignored_parts` (P2-1316).
+- **Sans lecture ni avertissement** dans un `.docx` : texte de remplacement d'une forme, propriétés
+  du fichier, auteur d'une modification suivie, code de champ, cible d'un lien.
 
 Tests : `suivi_des_modifications_test.dart`, `contenus_non_lus_test.dart`.
 
@@ -3084,10 +3100,19 @@ citée ou non par `>`) suivie d'un nom de 1 à 3 mots puis de `<` (« Nom, Prén
 devant `<adresse>` suivi de « a écrit », « wrote », « ha scritto » ou « schrieb ». Banc inchangé octet pour octet ;
 coût identique à la base sur 7 entrées pathologiques de 0,5 à 1 Mo. Contre-exemples intacts (5) : « Service
 Qualité <…> » (mot-clé d'établissement), « De : <…> », « Voir la note <…> » (pas d'étiquette), minuscules.
+**« Nom, Prénom <adresse> a écrit » (P2-1310)** est lu quand le nom ouvre la ligne (citée ou non) ou suit une
+virgule. **Non traité** : « Le 3 mars Zavrillec, Ouandrine » sans virgule après la date, ligne « a écrit » coupée en
+deux, adresse absente, et un patronyme qui est aussi un jour, un mois ou un mot courant.
 **Traité depuis** : « Cordialement,⏎Zorglub Quenelle » sort `Cordialement,⏎[NOM_1]`, et les deux destinataires
 de « À : Zorglub Quenelle <a@…>, Yaroslav Quorvaux <b@…> » sont masqués (rejoué le 26 décembre 2026).
-**Non traité** : nom d'affichage sans chevrons (« De : Zorglub
-Quenelle ») ; un nom de service hors liste des mots-clés devant `<…>` après « De : » est masqué à tort.
+**En-tête sans adresse (P2-1309).** « De : ZAVRILLEC Ouandrine » est lu quand la ligne commence par l'étiquette et
+qu'un morceau entre « ; » est fait de deux ou trois mots à majuscule, rien d'autre. Un mot de service, de rôle,
+d'établissement ou du vocabulaire courant écarte le morceau. **Non traité** : « Nom, Prénom » sans adresse, nom tout
+en capitales, nom suivi d'une mention (« , IDE », « (Secrétariat) »), un seul mot, prénom seul repris plus loin.
+**Masqué à tort** : deux mots à majuscule qui sont aussi des noms de l'Insee (« À : Lure Héricourt », « De : Franche
+Comté ») : 5 sur 60 sur une liste de rubriques écrite pour la mesure.
+
+Un nom de service hors liste des mots-clés devant `<…>` après « De : » est masqué à tort.
 
 **Nom de signature sous une formule de clôture (P2-54).** Sonde : « Cordialement,⏎Zorglub Quenelle⏎Infirmier » laissait
 le nom en clair quand le prénom n'est pas au gazetteer (10 cas rouges). Une formule de clôture seule sur sa ligne
@@ -3312,6 +3337,20 @@ octet pour octet ; 962 tests. **Conséquence à connaître** : `Ecluse.redact` e
 silencieux). **Non traité** : cellules sur plusieurs lignes entre guillemets, colonnes dont l'en-tête est une autre langue ou
 une abréviation (`NOM_USUEL`, `patient`), tableaux sans en-tête, colonnes combinées « Nom Prénom » dans la clé nue.
 Un tableau à virgule suivi directement d'une phrase qui contient une virgule est refusé : séparer par une ligne vide.
+
+**Tableau sans en-tête reconnu (P2-1295, décision 326).** « QUORVAUX;Sophie » sous « NOM_PAT;PRE_PAT » ou sans en-tête
+laissait le patronyme en clair une fois sur deux (P2-1290). Désormais : au moins trois lignes de même largeur, une
+colonne faite de prénoms (liste de la détection et fichier de l'Insee, mois et jours exceptés) et, à côté, une colonne
+en capitales : la colonne est masquée. Preuve à moitié là (entre la moitié et les quatre cinquièmes) : l'envoi est
+**refusé** (`TableauAmbiguException`). **Restent en clair** : un patronyme en minuscules (« Quorvaux;Sophie »), une
+colonne de noms qui n'est pas voisine de celle des prénoms, un tableau de moins de trois lignes, une colonne de
+prénoms qui répète le même, un tableau HTML sans en-tête ; et le patronyme ainsi trouvé n'est pas repris plus loin
+dans le texte ni dans le dossier. **Masqué à tort** : un mot en capitales à côté d'une colonne de prénoms qui n'en
+est pas une (couleurs ou fleurs à côté d'articles) ; en tableau à tabulations, le service voisin du prénom est plus
+souvent avalé (mesure P2-1290 : 335 cellules contre 270 sur 3 000). **Mise à jour (décision 330)** : une colonne dont la moitié
+des valeurs sont des mots ordinaires, des états, des services, des sigles ou de grandes villes reste lisible, comme tout
+tableau dont un en-tête de personne est connu. Restent masqués à tort une colonne de médicaments ou de petites communes en
+capitales à côté de prénoms. Le mot ainsi masqué peut être repris dans le dossier.
 
 **Tableaux et blocs HTML (P2-63).** Arbitrage du 27 octobre (question 9). *Mesuré d'abord* : les titres Markdown
 (`## Date de naissance⏎12/03/1950`, `### Né le …`) étaient déjà traités ; `## Nom : Quenelle` reste en clair à cause de la
@@ -3650,6 +3689,11 @@ de quelques dizaines de personnes** (un établissement, une équipe, un atelier)
 quand le nom est masqué. **Écluse ne promet donc pas que les dates d'événement sont protégées** : le rapport de risque ne les compte pas non plus ([§ 7](#7-estimation-de-ré-identification-ecluse_reid-ecluse_reference)). **Pas de réglage
 aujourd'hui** : une option qui masquerait ou généraliserait les dates d'événements n'est ajoutée **que si un client la demande**, avec sa mesure avant/après et son coût en
 lisibilité (un planning sans date n'a plus de sens pour le LLM).
+
+**Deux signataires sur une ligne (P2-1320).** Une ligne faite seulement de « X. Patronyme » séparés par un tiret,
+« / », « , » ou « ; » (libellé « Signatures : » ou « Signé : » facultatif) masque chaque signataire. **Non traité** :
+« et » entre les deux, une qualité « (avocat) », une ville ou une date sur la même ligne. Un intertitre hors du
+vocabulaire (« B. Méthode ») est masqué, comme déjà quand il est seul sur sa ligne.
 
 **Signature avec initiale, nom de naissance « (ex-X) » (P2-81).** Deux fuites sûres signalées par la relecture indépendante (« sage » n° 1), reproduites avant correction : (1) la
 signature « N. Haddad » (ou « Haddad N. ») derrière une formule de clôture laissait le nom en clair, l'initiale empêchant la règle de P2-54 ; (2) « Mme Roux (ex-Garnier) » masquait

@@ -1,0 +1,12 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:ecluse_redact/ecluse_redact.dart';
+Future<void> main(List<String> a) async {
+  final out = File(a[1]).openWrite();
+  for (final l in File(a[0]).readAsLinesSync()) {
+    final d = jsonDecode(l) as Map<String, dynamic>;
+    final r = await Ecluse.redact(d['text'] as String);
+    out.writeln(jsonEncode({'id': d['id'], 'e': [for (final e in r.entities) [e.start, e.end, e.type.name]]}));
+  }
+  await out.close();
+}

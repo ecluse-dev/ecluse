@@ -1946,12 +1946,131 @@ final class NameDetector implements EntityDetector {
     multiLine: true,
   );
 
+  /// P2-1309 : en-tête sans adresse (« De : ZAVRILLEC Ouandrine »). Le groupe 1
+  /// est le reste de la ligne, découpé ensuite aux « ; ». La ligne doit
+  /// commencer par l'étiquette (« Sortie de : » n'en est pas une).
+  static final RegExp _enteteSansAdresse = RegExp(
+    '^[ \\t>]*(?:De|DE|From|FROM|[ÀA]|To|TO|Cc|CC|Cci|CCI|Bcc|BCC|'
+    'Exp[ée]diteur|Destinataire)$_h*:([^\\r\\n]*)',
+    multiLine: true,
+  );
+
+  /// Un correspondant sans adresse : deux ou trois mots à majuscule, rien
+  /// d'autre entre deux « ; ». Une adresse, des chevrons ou une ponctuation
+  /// écartent le morceau (les formes à adresse ont leurs règles).
+  static final RegExp _correspondantSeul = RegExp(
+    '^$_h*(?:["\u0027\u201C]$_h*)?($_unite(?:$_h+$_unite){1,2})'
+    '(?:$_h*["\u0027\u201D])?$_h*\$',
+  );
+
+  /// Mots de destinataire collectif que les listes générales n'ont pas : ce
+  /// sont aussi, pour certains, des patronymes, d'où leur usage ici seulement.
+  static const Set<String> _motsDeService = {
+    'accueil', 'admissions', 'astreinte', 'bureau', 'cadre', 'cellule', //
+    'comite', 'conseil', 'direction', 'equipe', 'ergos', 'groupe', 'hopital',
+    'infirmerie', 'info', 'kines', 'lingerie', 'liste', 'medecin', 'mission',
+    'nuit', 'pharmacie', 'planning', 'pole', 'restauration', 'secretariat',
+    'service', 'tous', 'toutes', 'unite', 'veilleurs', 'lundi', 'mardi', //
+    'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', 'matin', 'midi',
+    'soir', 'boite', 'compte', 'gestion', 'maison', 'plan', 'rendu', //
+    'residence',
+  };
+
+  /// Marques, produits et services absents des fichiers de l'Insee (sonde de
+  /// #1921). Le correspondant n'est écarté que s'il n'est fait que d'eux :
+  /// « Microsoft Teams », mais pas « Support Quorvaux » ni « Doctolib Santé ».
+  static const Set<String> _marquesEtServices = {
+    'microsoft', 'teams', 'outlook', 'google', 'agenda', 'doctolib', //
+    'word', 'powerpoint', 'sharepoint', 'onedrive', 'gmail', 'doliprane', //
+    'biogaran', 'sanofi', 'funebres', 'pompes', 'education', 'assurance', //
+    'telephone', 'portable', 'fax', 'nom', 'chorus', 'netsoins', 'ikea', //
+    'amazon', 'sfr', 'kangoo', 'support', 'newsletter', 'noreply', //
+    'notification', 'notifications', 'facturation', 'comptabilite', //
+    'logistique', 'communication', 'informatique', 'maintenance', //
+    'urgences', //
+  };
+
+  /// Les noms lus derrière un en-tête sans adresse, avec leur position. Un seul
+  /// mot de service, de métier, de rôle ou du vocabulaire courant (absent des
+  /// fichiers des noms et des prénoms de l'Insee) écarte le morceau entier.
+  /// Tout en capitales, rien ne distingue « NOTE SERVICE » d'un nom : écarté.
+  static Iterable<(int, String)> _correspondantsSansAdresse(String text) sync* {
+    for (final ligne in _enteteSansAdresse.allMatches(text)) {
+      final reste = ligne.group(1)!;
+      var position = ligne.end - reste.length;
+      for (final morceau in reste.split(';')) {
+        final debut = position;
+        position += morceau.length + 1;
+        final lu = _correspondantSeul.firstMatch(morceau);
+        if (lu == null) continue;
+        final name = lu.group(1)!;
+        final mots = name.split(_ecart);
+        if (mots.every((m) => m == m.toUpperCase())) continue;
+        final sansCapitales = mots.every((m) => m != m.toUpperCase());
+        final horsNom = mots.any((mot) {
+          final bas = mot.toLowerCase();
+          final plat = _foldAccents(bas);
+          return _motsDeService.contains(plat) ||
+              estMotCourant(plat, aussiEs: true) ||
+              _isExcludedAcronym(mot) ||
+              _siglesDeStructure.contains(mot) ||
+              _motsStructure.any((s) => s.toLowerCase() == bas) ||
+              _estStatut(mot) ||
+              estMotNeutre(bas) ||
+              _motsDeContexteNonNoms.contains(bas) ||
+              _estMotDeRole(mot) ||
+              _estMotDEtablissement(mot) ||
+              (sansCapitales && communesGrandes.contains(_cleCommune(mot)));
+        });
+        if (horsNom ||
+            mots.every((mot) =>
+                _marquesEtServices.contains(_foldAccents(mot.toLowerCase())))) {
+          continue;
+        }
+        yield (debut + morceau.indexOf(name), name);
+      }
+    }
+  }
+
   static final RegExp _aEcrit = RegExp(
     // Début de mot strict (tiret et apostrophe compris) : sinon le motif
     // repart de chaque segment d'un mot composé très long, en temps cubique.
     "(?<![\\wÀ-ÿ'’-])($_unite(?:$_h+$_unite){0,2})$_h*<[^<>\\s]+@[^<>\\s]+>:?$_h*"
     r'(?:a[ \t]+[ée]crit|wrote|ha[ \t]+scritto|schrieb)',
   );
+
+  /// P2-1310 : « Nom, Prénom `<adresse>` a écrit ». [_aEcrit] ne franchit pas la
+  /// virgule et laissait le nom de famille en clair. Le nom ouvre la ligne
+  /// (citée ou non) ou suit une virgule : « Le 3 mars à Vesoul, Paul » n'est
+  /// pas pris.
+  static final RegExp _aEcritNomVirgule = RegExp(
+    '(?:^[ \\t>]*|(?<=,)$_h*)(?<nom>$_unite(?:$_h+$_unite)?),$_h*'
+    '(?<prenom>$_unite(?:$_h+$_unite)?)$_h*<[^<>\\s]+@[^<>\\s]+>:?$_h*'
+    r'(?:a[ \t]+[ée]crit|wrote|ha[ \t]+scritto|schrieb)',
+    multiLine: true,
+  );
+
+  /// Ce qui précède une virgule dans une ligne « a écrit » sans être un nom :
+  /// salutations, jours, mois, services.
+  static const Set<String> _avantVirguleNonNom = {
+    'bonjour', 'bonsoir', 'salut', 'merci', 'cordialement', 'service', //
+    'secretariat', 'direction', 'equipe', 'lundi', 'mardi', 'mercredi',
+    'jeudi', 'vendredi', 'samedi', 'dimanche', 'monday', 'tuesday',
+    'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'janvier',
+    'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout',
+    'septembre', 'octobre', 'novembre', 'decembre', 'january', 'february',
+    'march', 'april', 'may', 'june', 'july', 'august', 'september',
+    'october', 'november', 'december', 'soir', 'matin',
+  };
+
+  static bool _nomDevantVirgule(String nom) => nom.split(_ecart).every((mot) {
+        final plat = _foldAccents(mot.toLowerCase());
+        return !_avantVirguleNonNom.contains(plat) &&
+            !estMotCourant(plat, aussiEs: true) &&
+            !_estStatut(mot) &&
+            !_estMotDeRole(mot) &&
+            !_estMotDEtablissement(mot);
+      });
 
   /// Formules de clôture d'un courrier (P2-54). Le nom de signature est la
   /// ligne qui suit : la structure, non le prénom, désigne la personne.
@@ -6654,6 +6773,36 @@ final class NameDetector implements EntityDetector {
       multiLine: true,
       unicode: true);
 
+  /// P2-1320 : deux signataires « X. Patronyme » ou plus sur une même ligne,
+  /// séparés par un tiret entouré de blancs, « / », « , » ou « ; ». La ligne ne
+  /// porte rien d'autre qu'eux et un libellé de signature facultatif.
+  static const String _initialeEtNom =
+      '[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)?$_h*$_motCapital';
+
+  static final RegExp _ligneDeSignataires = RegExp(
+      '^$_h*(?:(?:Signatures?|SIGNATURES?|Signé|De|DE)$_h*:$_h*)?'
+      '(?<liste>$_initialeEtNom'
+      '(?:(?:$_h+[—–-]$_h+|$_h*[/,;—–]$_h*)$_initialeEtNom)+)'
+      '$_h*(?=\\r?\$)',
+      multiLine: true,
+      unicode: true);
+
+  /// Des initiales dans l'ordre de l'alphabet (« A. … B. … ») : une
+  /// énumération, pas des signataires (sonde de #1929).
+  static bool _lettresQuiSeSuivent(String liste) {
+    final lettres = [
+      for (final m in _unSignataire.allMatches(liste)) m.group(0)!.codeUnitAt(0)
+    ];
+    for (var i = 1; i < lettres.length; i++) {
+      if (lettres[i] != lettres[i - 1] + 1) return false;
+    }
+    return lettres.length > 1;
+  }
+
+  static final RegExp _unSignataire = RegExp(
+      '[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)?$_h*(?<patronyme>$_motCapital)',
+      unicode: true);
+
   /// Vrai si [mot] peut finir un nom derrière un libellé : ni mot ordinaire,
   /// ni rubrique, ni sigle, ni établissement.
   static bool _patronymePossibleDeLibelle(String mot) {
@@ -6750,17 +6899,28 @@ final class NameDetector implements EntityDetector {
         ajouts.add((debutB + droite.$1, debutB + droite.$2));
       }
     }
+    bool signataire(String patronyme) =>
+        _patronymePossibleDeLibelle(patronyme) &&
+        !_intertitres.contains(_foldAccents(patronyme.toLowerCase())) &&
+        !patronyme.startsWith('Ci-') &&
+        !communesGrandes.contains(_cleCommune(patronyme));
     for (final m in _signatureInitiale.allMatches(text)) {
-      final patronyme = m.namedGroup('patronyme')!;
-      if (!_patronymePossibleDeLibelle(patronyme) ||
-          _intertitres.contains(_foldAccents(patronyme.toLowerCase())) ||
-          patronyme.startsWith('Ci-') ||
-          communesGrandes.contains(_cleCommune(patronyme))) {
-        continue;
-      }
+      if (!signataire(m.namedGroup('patronyme')!)) continue;
       final nom = m.namedGroup('nom')!;
       final debut = m.start + m.group(0)!.indexOf(nom);
       ajouts.add((debut, debut + nom.length));
+    }
+    for (final ligne in _ligneDeSignataires.allMatches(text)) {
+      final liste = ligne.namedGroup('liste')!;
+      // « A. Lundi, B. Mardi » énumère. Un libellé de signature lève le doute.
+      if (!ligne.group(0)!.contains(':') && _lettresQuiSeSuivent(liste)) {
+        continue;
+      }
+      final base = ligne.start + ligne.group(0)!.indexOf(liste);
+      for (final m in _unSignataire.allMatches(liste)) {
+        if (!signataire(m.namedGroup('patronyme')!)) continue;
+        ajouts.add((base + m.start, base + m.end));
+      }
     }
     for (final m in _nomVirgulePrenom.allMatches(text)) {
       final nom = m.namedGroup('nom')!;
@@ -7422,6 +7582,30 @@ final class NameDetector implements EntityDetector {
       claimed.add(start, match.end);
     }
 
+    // « Nom, Prénom <adresse> a écrit » (P2-1310), avant la forme sans virgule.
+    for (final match in _aEcritNomVirgule.allMatches(text)) {
+      final nom = match.namedGroup('nom')!;
+      final prenom = match.namedGroup('prenom')!;
+      if (!_nomDevantVirgule(nom)) continue;
+      final start = match.start + match.group(0)!.indexOf(nom);
+      final end = match.start +
+          match.group(0)!.indexOf(prenom, start - match.start + nom.length) +
+          prenom.length;
+      if (claimed.overlaps(start, end)) continue;
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: start,
+          end: end,
+          value: text.substring(start, end),
+          confidence: 0.6,
+        ),
+      );
+      // Le patronyme en dernier, où `_extractSurname` le lit.
+      surnameSources.add('$prenom $nom');
+      claimed.add(start, end);
+    }
+
     // Nom d'un correspondant dans un en-tête de courriel (P2-53).
     for (final (re, enTete) in [
       (_enteteMail, true),
@@ -7465,6 +7649,30 @@ final class NameDetector implements EntityDetector {
         surnameSources.add(name);
         claimed.add(start, end);
       }
+    }
+
+    // Correspondant sans adresse derrière un en-tête de courriel (P2-1309).
+    for (final (start, name) in _correspondantsSansAdresse(text)) {
+      final end = start + name.length;
+      if (claimed.overlaps(start, end)) continue;
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: start,
+          end: end,
+          value: name,
+          confidence: 0.6,
+        ),
+      );
+      // « ZAVRILLEC Ouandrine » : le patronyme est le mot en capitales. La
+      // source le place en dernier, où `_extractSurname` le lit.
+      final mots = name.split(_ecart);
+      surnameSources.add(
+        mots.length == 2 && mots[0] == mots[0].toUpperCase()
+            ? '${mots[1]} ${mots[0]}'
+            : name,
+      );
+      claimed.add(start, end);
     }
 
     // Cellules de noms d'un tableau CSV à en-tête (P2-61).

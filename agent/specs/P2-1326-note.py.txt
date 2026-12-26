@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Compte par donnée et par forme de ligne. Usage : note1326.py corpus.jsonl sortie.jsonl [cas.txt]"""
+import collections, json, re, sys
+
+FORMULE = re.compile(r'cordialement|bien à vous|respectueusement|salutations|bonne (journée|soirée)|amicalement|cdt|à bientôt|sincèrement', re.I)
+
+def forme(texte, a, b):
+    d = texte.rfind('\n', 0, a) + 1
+    f = texte.find('\n', b)
+    ligne = texte[d:f if f >= 0 else len(texte)]
+    avant = [l for l in texte[:d].split('\n') if l.strip()]
+    autour = (ligne[:a - d] + ligne[b - d:]).strip()
+    if not autour:
+        ou = 'seul'
+    elif re.fullmatch(r'[\w\-’\'. ]{1,20}', autour):
+        ou = 'avec prénom, initiale ou civilité'
+    else:
+        ou = 'sur une ligne chargée'
+    return ou
+
+def main():
+    docs = [json.loads(l) for l in open(sys.argv[1], encoding='utf-8')]
+    out = {d['id']: d for d in map(json.loads, open(sys.argv[2], encoding='utf-8'))}
+    tot, clair, par_forme, forme_tot = (collections.Counter() for _ in range(4))
+    faux, etab, sig = collections.Counter(), collections.Counter(), set()
+    cas = []
+    for d in docs:
+        t = d['text']
+        # Dart compte en unités UTF-16, Python en points de code (émojis).
+        u16 = []
+        for i, c in enumerate(t):
+            u16.extend([i] * (2 if ord(c) > 0xFFFF else 1))
+        u16.append(len(t))
+        ents = [(u16[s], u16[e], k) for s, e, k in out[d['id']]['e']]
+        cv = {i for s, e, _ in ents for i in range(s, e)}
+        valeurs = set()
+        # « {PRENOM} {NOM} » : une ligne ne porte « que » le nom si le reste est le prénom.
+        prenoms = [(a, b) for a, b, k in d['spans'] if k.startswith('PRENOM') or k == 'INITIALE']
+        for a, b, k in d['spans']:
+            valeurs.update(range(a, b))
+            k = {'NOM_MAJ': 'nom', 'NOM': 'nom', 'PRENOM': 'prénom', 'PRENOM_MAJ': 'prénom', 'INITIALE': 'initiale',
+                 'TEL': 'téléphone', 'TEL2': 'téléphone', 'EMAIL': 'courriel', 'ADRESSE': 'voie', 'CP': 'code postal', 'VILLE': 'ville'}[k]
+            if k == 'initiale':
+                continue
+            tot[k] += 1
+            manque = any(i not in cv for i in range(a, b))
+            clair[k] += manque
+            if manque:
+                sig.add(d['id'])
+                cas.append('%d g%d %s | %r' % (d['id'], d['g'], k, t[t.rfind('\n', 0, a) + 1:(t.find('\n', b) + 1 or len(t) + 1) - 1]))
+            if k == 'nom':
+                f = forme(t, a, b)
+                forme_tot[f] += 1
+                par_forme[f] += manque
+        for s, e, typ in ents:
+            if any(i in valeurs for i in range(s, e)):
+                libre = [i for i in range(s, e) if i not in valeurs]
+            else:
+                libre = list(range(s, e))
+            for m in re.finditer(r'[^\W\d_]{2,}', t):
+                if libre and m.start() in libre:
+                    (etab if typ == 'etablissement' else faux)[(typ, m.group(0))] += 1
+    print('données en clair :', ', '.join('%s %d / %d' % (k, clair[k], tot[k]) for k in tot))
+    print('noms selon la ligne :', ', '.join('%s %d / %d' % (k, par_forme[k], forme_tot[k]) for k in forme_tot))
+    print('signatures avec au moins une donnée en clair : %d / %d' % (len(sig), len(docs)))
+    print('mots masqués à tort (hors établissement) : %d' % sum(faux.values()), faux.most_common(30))
+    print('mots pris dans un établissement : %d' % sum(etab.values()), etab.most_common(30))
+    if len(sys.argv) > 3:
+        open(sys.argv[3], 'w', encoding='utf-8').write('\n'.join(cas))
+
+main()

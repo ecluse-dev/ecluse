@@ -43,6 +43,82 @@ String _lu(List<List<(double, String)>> lignes) =>
     (ingestFile(_page(lignes), filename: 'a.pdf') as IngestedText).text;
 
 void main() {
+  // P2-1308 : la suite d'une cellule à la ligne n'est pas une rangée.
+  const enTete = [(72.0, 'Nom'), (160.0, 'Service'), (300.0, 'Observation')];
+
+  test('dernière cellule sur deux lignes : la suite la rejoint', () {
+    expect(
+        _lu([
+          enTete,
+          [(72, 'Tassvaux'), (160, 'Cuisine'), (300, 'Visite ')],
+          [(300, 'prevue lundi')],
+          [(72, 'Gauvoni'), (160, 'Accueil'), (300, 'RAS')],
+        ]),
+        'Nom\tService\tObservation\nTassvaux\tCuisine\tVisite prevue lundi\n'
+        'Gauvoni\tAccueil\tRAS');
+  });
+
+  test('suite sur deux lignes : les deux la rejoignent', () {
+    expect(
+        _lu([
+          enTete,
+          [(72, 'Tassvaux'), (160, 'Cuisine'), (300, 'Visite ')],
+          [(300, 'prevue lundi ')],
+          [(300, 'au matin')],
+          [(72, 'Gauvoni'), (160, 'Accueil'), (300, 'RAS')],
+        ]),
+        'Nom\tService\tObservation\nTassvaux\tCuisine\t'
+        'Visite prevue lundi au matin\nGauvoni\tAccueil\tRAS');
+  });
+
+  test('mot coupé sans espace : laissé à part', () {
+    expect(
+        _lu([
+          enTete,
+          [(72, 'Tassvaux'), (160, 'Cuisine'), (300, 'visite')],
+          [(300, 'prevue')],
+          [(72, 'Gauvoni'), (160, 'Accueil'), (300, 'RAS')],
+        ]),
+        contains('visite\nprevue\n'));
+  });
+
+  test('adresse de courriel coupée : recollée telle quelle', () {
+    expect(
+        _lu([
+          enTete,
+          [(72, 'Tassvaux'), (160, 'Cuisine'), (300, 'a.zavril')],
+          [(300, 'lec@etablisse')],
+          [(300, 'ment-')],
+          [(300, 'exemple.fr')],
+          [(72, 'Gauvoni'), (160, 'Accueil'), (300, 'RAS')],
+        ]),
+        contains('\ta.zavrillec@etablissement-exemple.fr\n'));
+  });
+
+  test('ligne à majuscule sous la dernière colonne : laissée à part', () {
+    expect(
+        _lu([
+          enTete,
+          [(72, 'Tassvaux'), (160, 'Cuisine'), (300, 'Visite')],
+          [(300, 'Perrquin')],
+          [(72, 'Gauvoni'), (160, 'Accueil'), (300, 'RAS')],
+        ]),
+        contains('Visite\nPerrquin\n'));
+  });
+
+  test('ligne en minuscules sous la première colonne : laissée à part', () {
+    expect(
+        _lu([
+          enTete,
+          [(72, 'Tassvaux'), (160, 'Cuisine'), (300, 'Visite')],
+          [(72, 'perrquin')],
+          // Plus large que « Tassvaux » : la ligne du dessous n'est pas la suite
+          // d'un mot coupé (P2-1312), ce qui ferait refuser le document.
+          [(72, 'Gauvonnier'), (160, 'Accueil'), (300, 'RAS')],
+        ]),
+        contains('Visite\nperrquin\n'));
+  });
+
   test('tableau : la colonne devient une tabulation', () {
     expect(
         _lu([

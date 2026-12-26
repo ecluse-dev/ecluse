@@ -14,6 +14,14 @@
 /// - `<w:br/>` / `<w:cr/>` : saut de ligne -> `\n`.
 /// - `</w:p>` : fin de paragraphe -> `\n`.
 ///
+/// - Aucun mot affiché n'est collé ni amputé (P2-1315), sinon un nom collé à
+///   ce qui le précède (« SignatureMme X ») part en clair : `<w:ptab/>`
+///   (tabulation de position) vaut une tabulation ; `<w:noBreakHyphen/>` rend
+///   un trait d'union ; le texte d'une zone de texte (`<w:txbxContent>`) est
+///   séparé de ce qui précède son ancre. La séparation n'est posée que si la
+///   zone porte du texte ou un tableau : une zone vide ancrée au milieu d'un
+///   mot ne doit pas le couper.
+///
 /// - Tableaux (P2-65) : `</w:tc>` -> tabulation entre cellules, `</w:tr>` -> `\n` ;
 ///   dans une cellule, paragraphes, tabulations et sauts de ligne deviennent des
 ///   espaces ; `<w:gridSpan w:val="N"/>` ajoute N-1 champs vides pour garder le
@@ -106,13 +114,20 @@ String extractDocxPlainText(String documentXml,
   var span = 1;
   var tabsEnAttente = 0;
   var nonLuDepth = 0;
+  // Zone de texte ouverte dont rien n'est encore écrit (P2-1315).
+  var zoneASeparer = false;
 
   for (final match in balisesXml(documentXml)) {
     if (inTextRun && nonLuDepth == 0) {
       final brut = documentXml.substring(cursor, match.start);
       verifieLongueur(brut,
           maxChars - buffer.length - (celluleDepth > 0 ? cellule.length : 0));
-      (celluleDepth > 0 ? cellule : buffer).write(_decodeXmlEntities(brut));
+      final cible = celluleDepth > 0 ? cellule : buffer;
+      if (zoneASeparer && brut.isNotEmpty) {
+        cible.write(celluleDepth > 0 ? ' ' : '\n');
+        zoneASeparer = false;
+      }
+      cible.write(_decodeXmlEntities(brut));
     }
 
     final tag = match.group(0)!;
@@ -133,7 +148,12 @@ String extractDocxPlainText(String documentXml,
       inTextRun = true;
     } else if (_isClosingTag(tag, 'w:t')) {
       inTextRun = false;
-    } else if (_isStandaloneTag(tag, 'w:tab')) {
+    } else if (nom == 'w:txbxContent') {
+      zoneASeparer = !tag.startsWith('</') && !tag.endsWith('/>');
+    } else if (_isStandaloneTag(tag, 'w:noBreakHyphen')) {
+      (celluleDepth > 0 ? cellule : buffer).write('-');
+    } else if (_isStandaloneTag(tag, 'w:tab') ||
+        _isStandaloneTag(tag, 'w:ptab')) {
       (celluleDepth > 0 ? cellule : buffer)
           .write(celluleDepth > 0 ? ' ' : '\t');
     } else if (_isStandaloneTag(tag, 'w:br') || _isStandaloneTag(tag, 'w:cr')) {
@@ -145,6 +165,12 @@ String extractDocxPlainText(String documentXml,
     } else if (_tagName(tag) == 'w:tc' && !tag.startsWith('</')) {
       final vide = tag.endsWith('/>');
       if (celluleDepth == 0) {
+        // Zone de texte qui commence par un tableau : la cellule est nettoyée
+        // de ses blancs, la séparation se pose avant elle.
+        if (zoneASeparer) {
+          buffer.write('\n');
+          zoneASeparer = false;
+        }
         buffer.write('\t' * tabsEnAttente);
         tabsEnAttente = 0;
         cellule.clear();

@@ -161,4 +161,81 @@ void main() {
       (90, 664, 'courte du moulin'),
     ]);
   });
+
+  // P2-1312 : colonnes centrées, alignées à droite ou en dernière place.
+  // Liste de trois colonnes, sans trait, dont seule la colonne des noms coupe.
+  List<(double, double, String)> liste(double Function(String) x,
+          {double autre = 250}) =>
+      [
+        (x('NOM'), 700, 'NOM'),
+        (autre, 700, 'Prenom'),
+        (x('FOURNI'), 686, 'FOURNI'),
+        (x('ER'), 674, 'ER'),
+        (autre, 686, 'Paul'),
+      ];
+
+  double largeur(String t) =>
+      {'NOM': 23.33, 'FOURNI': 38.33, 'ER': 13.89}[t] ?? 0;
+
+  test('colonne centrée, voisine lointaine : refusé', () {
+    _refuse(liste((t) => 117 - largeur(t) / 2));
+  });
+
+  test('colonne alignée à droite, voisine lointaine : refusé', () {
+    _refuse(liste((t) => 140 - largeur(t)));
+  });
+
+  test('dernière colonne étroite, loin de sa voisine : refusé', () {
+    _refuse(liste((_) => 300, autre: 90));
+  });
+
+  test('cellule voisine sur deux lignes : la coupure reste vue', () {
+    _refuse(_grille([
+      (90, 686, 'FOURNI'),
+      (90, 674, 'ER'),
+      (144, 686, 'Agent de'),
+      (144, 674, 'service'),
+    ]));
+  });
+
+  test('mot sans majuscule coupé au retour à la ligne : lu', () {
+    // « médicale » puis « prévue » : un moteur HTML n'écrit pas l'espace.
+    _lu(_grille([
+      (90, 686, 'medicale'),
+      (90, 674, 'prevue'),
+      (144, 686, 'Paul'),
+      (198, 686, 'Accueil'),
+    ]));
+  });
+
+  test('prose justifiée : deux mots l\'un sous l\'autre en fin de ligne : lu',
+      () {
+    _lu([
+      for (var i = 0; i < 3; i++) ...[
+        (60.0, 700.0 - 12 * i, 'Les notes'),
+        (125.0, 700.0 - 12 * i, 'Relues'),
+        (200.0, 700.0 - 12 * i, 'Ensemble'),
+      ],
+    ]);
+  });
+
+  test('colonne très étroite : pile de morceaux de deux capitales, refusé', () {
+    _refuse([
+      (90, 700, 'GR'),
+      (90, 688, 'AN'),
+      (90, 676, 'DF'),
+      (90, 664, 'RA'),
+      (90, 652, 'NL'),
+      (200, 700, 'Claire'),
+    ]);
+  });
+
+  test('codes d\'une grille empilés, chaque rangée remplie : lu', () {
+    _lu([
+      for (var i = 0; i < 5; i++) ...[
+        (90.0, 700.0 - 12 * i, 'RH'),
+        (200.0, 700.0 - 12 * i, 'Claire'),
+      ],
+    ]);
+  });
 }

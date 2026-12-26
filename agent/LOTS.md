@@ -20,7 +20,9 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1309, P2-1310, P2-1311, P2-1320
+LOT : P2-1330, P2-1311
+NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
+NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
 NOTE DU PILOTE (décision 329) : continue #1921 (P2-1309).
 NOTE DU PILOTE (décision 328) : P2-1300 et P2-1301 sont fusionnées. P2-1300 change l’avis du pilote : c’est à cela que sert une mesure.
 NOTE DU PILOTE (décision 327) : P2-1292 et P2-1287 sont fusionnées. P2-1284 est abandonnée : ton arrêt était juste.
@@ -38,7 +40,9 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1291, P2-1313, P2-1314
+LOT : P2-1329, P2-1325
+NOTE DU PILOTE (décision 331) : P2-1313 et P2-1314 sont fusionnées.
+NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
 NOTE DU PILOTE (décision 329) : P2-1285 et P2-1306 sont fusionnées : la voie B est la bonne. P2-1291 d’abord, elle dit ce que cela coûterait.
 NOTE DU PILOTE (décision 328) : rien de neuf.
 NOTE DU PILOTE (décision 327) : P2-1279 est fusionnée : la plus grosse fuite d’une conversation est fermée. P2-1285 après P2-1306 : dis si un `Dossier` par session sert encore.
@@ -53,7 +57,9 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1295, P2-1312, P2-1308, P2-1296
+LOT : P2-1296, P2-1333
+NOTE DU PILOTE (décision 331) : P2-1308 et P2-1312 sont fusionnées : mes 60 documents passent tous.
+NOTE DU PILOTE (décision 330) : P2-1295 est fusionnée, resserrée par le pilote après la sonde.
 NOTE DU PILOTE (décision 329) : #1913 : le pilote corrige lui-même « Sophie;MATIN », « Karim;ABSENT » à la décision suivante ; passe à P2-1312.
 NOTE DU PILOTE (décision 328) : P2-1293 est fusionnée, aucun refus de trop dans mes 60 documents. P2-1295 : dans ta branche, « Sophie;MATIN », « Karim;ABSENT », « Julie;CARDIOLOGIE », « Rose;ROUGE » deviennent des noms, et le dossier les reprend partout. Exige au moins deux capitales **différentes**, et écarte la colonne quand la moitié de ses valeurs sont des mots courants, des moments, des états, des services ou des villes ; ces tableaux entrent dans tes témoins.
 NOTE DU PILOTE (décision 327) : #1907 (P2-1293) : le refus avec motif suffit. C’est la dernière fuite connue de la démonstration.
@@ -70,7 +76,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1315, P2-1319, P2-1318, P2-1316, P2-1317
+LOT : P2-1318, P2-1331, P2-1332
+NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
 NOTE DU PILOTE (décision 329) : P2-1302 et P2-1303 sont fusionnées : deux mesures très utiles.
 NOTE DU PILOTE (décision 328) : rien de neuf.
 NOTE DU PILOTE (décision 327) : P2-1297, P2-1298 et P2-1299 sont fusionnées.
@@ -87,7 +94,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1294, P2-1307, P2-1251
+LOT : P2-1327, P2-1328, P2-1294, P2-1251
+NOTE DU PILOTE (décision 331) : P2-1307 est fusionnée : la mesure la plus honnête du jour. #1859 est mise de côté.
 NOTE DU PILOTE (décision 329) : rien de neuf.
 NOTE DU PILOTE (décision 328) : P2-1189 est fusionnée depuis ta branche. Ouvre la PR de P2-1294 : elle démasque, il lui faut une sonde.
 NOTE DU PILOTE (décision 327) : P2-1274 est fusionnée. #1860 est mise de côté.
@@ -104,6 +112,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT F
 LOT : P2-1321, P2-1323, P2-1322, P2-1250, P2-1196, P2-1213
+NOTE DU PILOTE (décision 331) : le plafond t’a encore arrêté à 22 h 29 : il est redescendu.
 NOTE DU PILOTE (décision 329) : P2-1304 et P2-1305 sont fusionnées.
 NOTE DU PILOTE (décision 328) : rien de neuf.
 NOTE DU PILOTE (décision 327) : P2-1275 est fusionnée. P2-1282 et P2-1283 attendent le mainteneur : tes deux arrêts étaient justes.
