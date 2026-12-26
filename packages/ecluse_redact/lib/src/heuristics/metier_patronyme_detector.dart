@@ -10,7 +10,7 @@ import 'mots_neutres.dart';
 import 'noms_communs_sujet.dart';
 import 'prenom_insee_detector.dart';
 import 'verbes_conjugues.dart';
-import 'vocabulaire_courant.dart';
+import 'mot_courant.dart';
 
 /// Patronyme à capitale derrière un métier, sans civilité (P2-901) :
 /// « L'infirmière Marchetti a fait le pansement. » restait en clair (10 / 10,
@@ -259,9 +259,9 @@ final class MetierPatronymeDetector implements EntityDetector {
     ];
     return RegExp(r'(?:euses?|ibles?|ables?|iques?|ives?|ées?)$')
             .hasMatch(mot.toLowerCase()) ||
+        estMotCourant(cle, const ['s', 'e', 'es']) ||
         formes.any((f) =>
             _apresAgeSansNom.contains(f) ||
-            vocabulaireCourant.contains(f) ||
             _suitesDeFonction.contains(f) ||
             _qualitesDeRole.contains(f) ||
             _etatsDePersonne.contains(f));
