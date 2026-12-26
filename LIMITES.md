@@ -6718,3 +6718,8 @@ Achats »), 91 sur 490 dans `bench/generate_corpus_roles.py --seed 42`.
 
 **Rang tronqué d'un tableau (P2-1216).** Un nom resté seul sur sa ligne entre deux rangs fait refuser le tableau. À la fin du tableau, il est
 masqué ; un mot ordinaire à cette place (« Gants ») l'est aussi. **Restent en clair** à la toute fin : « J. Quorvaux », « Quorvaux 12 ».
+
+**Vocabulaire courant (décision 318).** Derrière « née », « la famille », « la salariée », « La petite »…, un mot de
+`vocabulaire_courant.dart` reste lisible. Les taux de masquage à tort donnés plus haut pour P2-1172, P2-1173, P2-1204 et P2-1231 datent
+d'avant cette liste. **Reste masqué à tort** : un mot ordinaire qui est aussi un nom de famille (« modeste », « lucide »), ou absent de la
+liste.

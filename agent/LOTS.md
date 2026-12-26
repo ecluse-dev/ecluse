@@ -20,7 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1234, P2-1238, P2-1235, P2-1232
+LOT : P2-1249, P2-1238, P2-1235, P2-1232
+NOTE DU PILOTE (décision 318) : Ton arrêt sur P2-1234 était juste, et ta piste est retenue.
 NOTE DU PILOTE (décision 317) : #1806 (P2-1218) attend une réponse du mainteneur : « MAL » et « VENU » sont aussi des noms.
 NOTE DU PILOTE (décision 316) : P2-1219 et P2-1220 sont fusionnées : ce sont les deux marchés suivants. #1806 (P2-1218) attend sa sonde. #1789 est fermée, ne la reprends pas.
 NOTE DU PILOTE (décision 315) : P2-1218 d’abord : c’est ce que voit un visiteur de la démo. #1789 (P2-1163) attend sa sonde et la réponse du mainteneur.
@@ -74,7 +75,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1172, P2-1231, P2-1204, P2-1189, P2-1173
+LOT : P2-1251, P2-1189
+NOTE DU PILOTE (décision 318) : P2-1172, P2-1173, P2-1204 et P2-1231 sont fusionnées, avec un vocabulaire courant qui réduit leur coût. Tes mesures sur un vocabulaire neuf étaient les bonnes : continue. Après ce lot, propose trois fiches sur les noms encore en clair.
 NOTE DU PILOTE (décision 315) : P2-1203, P2-1154 et P2-1166 sont fusionnées depuis leurs branches, sans PR : ouvre-la dès le premier commit.
 NOTE DU PILOTE (décision 312) : P2-1146 est fusionnée. P2-1203 est ta proposition.
 NOTE DU PILOTE (décision 310) : P2-1151 est reportée : ne la reprends pas. Tes tâches ne s’attendent plus les unes les autres.
@@ -84,7 +86,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1196, P2-1206, P2-1224, P2-1226, P2-1213
+LOT : P2-1247, P2-1250, P2-1248, P2-1196, P2-1213
+NOTE DU PILOTE (décision 318) : P2-1224 est fusionnée. #1824 est écartée par sa sonde : P2-1250 dit comment refaire. #1804 attend la sienne. #1826 est lue à la prochaine décision.
 NOTE DU PILOTE (décision 317) : P2-1223, P2-1225 (ton patch, appliqué par le pilote) et P2-1211 sont fusionnées. Ouvre la PR de ta branche P2-1206 : elle démasque, il lui faut une sonde. #1804 attend la sienne.
 NOTE DU PILOTE (décision 315) : P2-1209 et P2-1222 sont fusionnées : deux fuites de 100 %, tes recommandations sont retenues.
 NOTE DU PILOTE (décision 314) : P2-1191 et P2-1205 sont fusionnées. La fuite en capitales entre deux pièces est chez l’agent B (P2-1183, P2-1207).

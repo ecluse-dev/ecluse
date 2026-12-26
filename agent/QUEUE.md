@@ -1238,8 +1238,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-1169 | spec | Seconde lecture de P2-1105 : construction à sortie identique (décision 308) | - | fusionnée |
 | P2-1170 | mesure | Numéro de personne perdu d’une pièce à l’autre : « M. QUORVAUX. » puis « QUORVAUX REFUSE TOUT. » (décision 308) | - | fusionnée |
 | P2-1171 | mesure | Noms en clair dans les phrases en capitales (décision 308) | - | fusionnée |
-| P2-1172 | code | Fuite : « née x », « épouse x », « veuve x » en minuscules (décision 309) | P2-1154 | PR ouverte |
-| P2-1173 | code | Fuite : « la famille x », « les époux x », « LA FAMILLE X » (décision 309) | P2-1172 | PR ouverte |
+| P2-1172 | code | Fuite : « née x », « épouse x », « veuve x » en minuscules (décision 309) | P2-1154 | fusionnée |
+| P2-1173 | code | Fuite : « la famille x », « les époux x », « LA FAMILLE X » (décision 309) | P2-1172 | fusionnée |
 | P2-1174 | code | Fuite : numéros d’une personne soignée (séjour, venue, prélèvement, ordonnance…) (décision 309) | - | fusionnée |
 | P2-1175 | code | Fuite : numéros d’un salarié (agent, badge, candidature, arrêt de travail…) (décision 309) | P2-1174 | fusionnée |
 | P2-1176 | code | Fuite : numéros d’un dossier judiciaire, social ou fiscal (décision 309) | P2-1175 | à faire |
@@ -1270,9 +1270,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-1201 | code | Fuite : paire champ et valeur, `<input name="nom" value="X">`, `{"champ": "nom", "valeur": "X"}` (décision 312) | P2-1200 | fusionnée |
 | P2-1202 | code | Fuite : positions fixes, SQL `INSERT`, vCard `N:`, HL7 `PID-5`, FHIR `family` (décision 312) | - | fusionnée |
 | P2-1203 | code | Fuite : « La salariée X », « Le stagiaire X », « L’élève X », « Le client X » (décision 312) | - | fusionnée |
-| P2-1204 | code | Fuite : « La petite X », « La jeune X », « Le couple X », « LES CONSORTS X » (décision 312) | P2-1203 | PR ouverte |
+| P2-1204 | code | Fuite : « La petite X », « La jeune X », « Le couple X », « LES CONSORTS X » (décision 312) | P2-1203 | fusionnée |
 | P2-1205 | mesure | Couper un texte en deux pièces d’un dossier ne doit rien démasquer (décision 312) | - | fusionnée |
-| P2-1206 | code | Sur-masquage : intitulés de poste derrière un métier, « Infirmière Coordinatrice » (décision 313) | - | à faire |
+| P2-1206 | code | Sur-masquage : intitulés de poste derrière un métier, « Infirmière Coordinatrice » (décision 313) | - | remplacée par P2-1250 |
 | P2-1207 | code | Fuite : en capitales, « M. JEAN X DORT. X RAPPELLE. » : le nom n’est pas repris (décision 313) | - | fusionnée |
 | P2-1208 | code | Fuite : « Quorvaux J. : pansement fait. Quorvaux dort. » : la seconde mention reste en clair (décision 313) | - | à faire |
 | P2-1209 | mesure | La vue de détection colle « Matin.⏎08h00 » : quelles règles ancrées en tête de ligne ne voient plus la ligne ? (décision 313) | - | fusionnée |
@@ -1290,17 +1290,17 @@ tâches copiées ici sont prises par l'agent.
 | P2-1221 | doc | Scénario de démo à jour : « Drouvier » n’est plus en clair (décision 314) | - | fusionnée |
 | P2-1222 | mesure | Plusieurs lignes de rôle font-elles un formulaire ? (décision 314) | - | fusionnée |
 | P2-1223 | code | Fuite : « Secteur 2⏎08h00 Quorvaux J. : … », deux lignes recollées, 200 noms sur 200 en clair (décision 315) | - | fusionnée |
-| P2-1224 | mesure | Une heure ou une date devant le nom : « 08h00 Quorvaux : » (décision 315) | P2-1223 | PR ouverte |
+| P2-1224 | mesure | Une heure ou une date devant le nom : « 08h00 Quorvaux : » (décision 315) | P2-1223 | fusionnée |
 | P2-1225 | code | Fuite : deux lignes de rôle qui se suivent valent un formulaire, 513 noms sur 513 en clair (décision 315) | - | fusionnée |
 | P2-1226 | code | Sur-masquage : mots ordinaires derrière un rôle dans un formulaire (décision 315) | P2-1225 | à faire |
 | P2-1227 | spec | Restauration : un jeton placé dans la destination d’un lien (décision 315) | - | fusionnée |
 | P2-1228 | code | Restauration : signaler les jetons coupés ou encodés (décision 315) | - | fusionnée |
 | P2-1229 | code | Dossier de preuve : lier les pièces par leur empreinte (décision 315) | - | remplacée par P2-1244 |
 | P2-1230 | code | Dossier de preuve : une commande qui le vérifie (décision 315) | P2-1229 | à faire |
-| P2-1231 | code | Fuite : « la salariée quorvaux », « LE CLIENT X », « l’élève x » hors casse ordinaire (décision 315) | - | PR ouverte |
+| P2-1231 | code | Fuite : « la salariée quorvaux », « LE CLIENT X », « l’élève x » hors casse ordinaire (décision 315) | - | fusionnée |
 | P2-1232 | code | Numéro après « Cedex », ligne vide entre code postal et commune, reprise de P2-410 (décision 315) | - | à faire |
 | P2-1233 | code | PDF : sur-refus d’une police Type3 sans `/Resources`, reprise de P2-484 (décision 315) | - | à faire |
-| P2-1234 | code | Fuite à moitié : le patronyme qui suit un prénom masqué, « Marjorie de Montrévault », « MAC AULAY Loïc » (décision 316) | - | à faire |
+| P2-1234 | code | Fuite à moitié : le patronyme qui suit un prénom masqué, « Marjorie de Montrévault », « MAC AULAY Loïc » (décision 316) | - | remplacée par P2-1249 |
 | P2-1235 | code | Fuite : « Visa : A. du Plessac », « Signature : H. X », « À : S. X » (décision 316) | - | à faire |
 | P2-1236 | code | Fuite : tableau à deux colonnes « / Nom / X / » (décision 316) | - | à faire |
 | P2-1237 | code | Un texte en « libellé : valeur » n’est pas un tableau : refus à tort (décision 316) | P2-1216 | à faire |
@@ -1313,6 +1313,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-1244 | code | Dossier de preuve : lier les pièces par leur empreinte, reprise de P2-1229 (décision 317) | - | à faire |
 | P2-1245 | mesure | Ce que le dossier oublie d’une pièce à la suivante (décision 317) | - | à faire |
 | P2-1246 | code | Fuite : « M. JEAN X DORT À LA CHAMBRE. », X en clair à la pièce suivante, 200 sur 200 (décision 317) | - | à faire |
+| P2-1247 | code | Fuite : « 12/03 Quorvaux J. : » et « 08 h 00 Quorvaux J. : », 200 sur 200 en clair (décision 318) | - | à faire |
+| P2-1248 | mesure | Ce que coûterait de lire « Quorvaux : » en tête de ligne et « Patient : Quorvaux » (décision 318) | - | à faire |
+| P2-1249 | code | Fuite à moitié : le patronyme qui suit un prénom masqué, derrière un libellé seulement (décision 318) | - | à faire |
+| P2-1250 | code | Sur-masquage : intitulés de poste derrière un métier, reprise de P2-1206 (décision 318) | - | à faire |
+| P2-1251 | code | Sur-masquage : le vocabulaire courant pour les autres règles qui masquent le mot suivant (décision 318) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -7673,3 +7678,23 @@ Agent B, EN PREMIER. P2-1242 était une fuite très ordinaire, restée cachée p
 ### P2-1246 (décision 317)
 
 Agent B. Reste de P2-1207 ; `ecluse.dart` est autorisé. Préfère la forme de P2-1183 (`patronymeDevantSuite`) au caractère de marque écrit dans `patronymeEtabli`. **Fini quand** : 200 noms, 0 en clair, « NE », « SE », « À » jamais avalés dans la pièce suivante. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1247 (décision 318)
+
+Agent F, EN PREMIER. Fiche F1 de `agent/specs/P2-1224.md`, avec ses fichiers et son « Fini quand ». L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1248 (décision 318)
+
+Agent F. Fiche F2 de `agent/specs/P2-1224.md`, étendue à « Patient : <un mot> ». Mesure aussi la variante qui écarte les mots de `vocabulaire_courant.dart`.
+
+### P2-1249 (décision 318)
+
+Agent A, EN PREMIER. Reprise de P2-1234 (#1823), branche neuve. Suis ta piste : étends seulement derrière un libellé de personne (« Salarié : », « Signalée par », « Visa : ») ou avant « , Prénom », jamais en prose. Un mot de `vocabulaire_courant.dart`, une rubrique ou un sigle n’est jamais absorbé. **Fini quand** : les exemples de `agent/specs/P2-1220.md` derrière un libellé masqués en entier, 200 noms ; la suite de `ecluse_redact` verte sans modifier un test. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1250 (décision 318)
+
+Agent F. La sonde de #1824 donne 160 régressions : les 143 mots ajoutés à `motsNonPatronymes` retiraient aussi des noms derrière un numéro de chambre ou de lit. N’ajoute rien à cette liste partagée : écarte le mot **seulement** derrière un métier, s’il est dans `vocabulaire_courant.dart` ou dans ta liste, et absent des fichiers de l’Insee. **Fini quand** : les cas de la sonde identiques à `main` ; les deux jeux de témoins de #1824 rejoués, avant et après. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1251 (décision 318)
+
+Agent E, EN PREMIER. `vocabulaire_courant.dart` (6 900 mots absents des trois fichiers de l’Insee) ne sert encore qu’aux règles de la décision 318. Relève les règles qui masquent un mot parce qu’il en suit un autre (« mme du x », « Le client X », colonne ou formulaire, « Ch 7 X », « IDE X ») et, pour chacune, le nombre de témoins masqués à tort avant et après ce filtre. Une règle par PR. Cette règle démasque : attends-toi à une sonde. **Fini quand** : un tableau par règle ; 200 noms inventés par règle aussi masqués qu’avant ; aucun mot des fichiers de l’Insee ne redevient lisible. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
