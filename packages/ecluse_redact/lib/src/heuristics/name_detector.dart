@@ -8339,9 +8339,11 @@ final class NameDetector implements EntityDetector {
   );
 
   static final RegExp _libelleNomDeVoie = RegExp(
-    r'^[ \t\u00A0\u202F]*(?:[-•*>][ \t]*)?nom'
+    r'^[ \t\u00A0\u202F]*(?:[-•*>][ \t]*)?(?:nom'
     '(?:[ \t]+(?:de naissance|de famille|de jeune fille|d[\'’]usage|marital|'
     'du patient|de la patiente|du résident|de la résidente))?'
+    // P2-1252 : « Patient : X », « Résidente : X ».
+    r'|patient(?:e|\(e\))?|résident(?:e|\(e\))?)'
     r'[ \t\u00A0\u202F]*:[ \t\u00A0\u202F]*$',
     caseSensitive: false,
     unicode: true,

@@ -1,7 +1,11 @@
 import 'package:ecluse_core/ecluse_core.dart';
 
+import 'etablissement_keywords.dart';
+import 'metier_patronyme_detector.dart';
 import 'name_detector.dart';
 import 'noms_communs_sujet.dart';
+import 'verbes_conjugues.dart';
+import 'vocabulaire_courant.dart';
 
 /// Nom derrière un libellé de champ (P2-1001, décision 269) :
 /// `{"patronyme": "Quorvaux"}`, `<name>Quorvaux</name>`, `titulaire=Quorvaux;`,
@@ -76,6 +80,68 @@ final class LibelleChampDetector implements EntityDetector {
     caseSensitive: false,
     multiLine: true,
   );
+
+  /// « Patient : Quorvaux », « Résident : QUORVAUX » (P2-1252) : une seule
+  /// valeur, qui remplit le champ. P2-55 n'en lisait que deux ou trois, « Patient
+  /// : Oui » étant un état ; [vocabulaireCourant] et les listes d'états écartent
+  /// désormais les valeurs ordinaires.
+  ///
+  /// La valeur doit finir le champ : « Patient : Diabétique de type 2 » est une
+  /// description, pas un nom.
+  static final RegExp _roleSeul = RegExp(
+    '(?<![\\p{L}\\p{N}_-])(?:\\*\\*|__)?(?:[Pp]atient(?:e|\\(e\\))?|[Rr]ésident(?:e|\\(e\\))?|PATIENTE?|RÉSIDENTE?)'
+    '(?:\\*\\*|__)?$_h*[:\u001F\t](?:\\*\\*|__)?$_h*'
+    '((?:(?:Le|La|De|Du|Van|de|du|LE|LA|DE|DU|VAN)$_h+|[DdLl][\'’])?'
+    '(\\p{Lu}(?:\\p{Ll}+|\\p{Lu}{2,})'
+    '(?:[-\'’]\\p{Lu}?(?:\\p{Ll}+|\\p{Lu}+))*))'
+    '(?=(?:\\*\\*|__)?$_h*(?:\\r?\$|[,;|(<\\t]|[.!?](?:\\s|\$)|[-–—/]$_h'
+    '|\\d|(?:né|née|âgée?)(?![\\p{L}])))',
+    multiLine: true,
+    unicode: true,
+  );
+
+  /// Vrai si le mot seul derrière « Patient : » ne désigne pas une personne.
+  static bool _estOrdinaireDerriereRole(String mot) {
+    final bas = mot.toLowerCase();
+    final cle = _cle(mot);
+    bool courant(String c) =>
+        vocabulaireCourant.contains(c) ||
+        (c.endsWith('s') &&
+            vocabulaireCourant.contains(c.substring(0, c.length - 1))) ||
+        (c.endsWith('e') &&
+            vocabulaireCourant.contains(c.substring(0, c.length - 1)));
+    return courant(cle) ||
+        MetierPatronymeDetector.estOrdinaireDerriereRole(bas) ||
+        estVerbeConjugue(bas) ||
+        _jamaisEnTete.contains(cle) ||
+        _titresDeColonne.contains(cle) ||
+        _choses.contains(cle) ||
+        _motsDeChamp.contains(cle) ||
+        etablissementKeywords.any((k) => _cle(k) == cle);
+  }
+
+  /// Réponses, sigles et états d'un champ de soin, sans accent. Liste fermée,
+  /// écrite d'après la langue du métier, donc incomplète. **Invariant** : aucun
+  /// n'est un patronyme porté par 100 naissances ou plus (fichier de l'Insee) ;
+  /// « Levé », « Couché » ou « Vivant » restent donc masqués. Un test le vérifie.
+  static final Set<String> _motsDeChamp =
+      ('ras ok nc nr gir hta avc bpco dnid did sep sla dmla mrsa bmr covid '
+              'ehpad ssr usld hdj pasa uhr uvp insulinodependant continent '
+              'incontinent asthenique apyretique dyspneique asymptomatique '
+              'symptomatique endormi assis recouche installe change habille '
+              'alimente hydrate mixe impoli loquace taciturne mefiant docile '
+              'angoisse larmoyant vegetarien pacse divorce refus renal hepatique '
+              'pulmonaire digestif urinaire cutane demence schizophrenie '
+              'depression asthme diabete cancer epilepsie anemie cirrhose stenose '
+              'dysphagie aphasie cecite surdite gale nausee vertige douleur chute '
+              'fracture infection escarre grippe mixte adulte enfant feminin '
+              'masculin ')
+          .trim()
+          .split(' ')
+          .toSet();
+
+  /// Voir [_motsDeChamp] ; pour son test seulement.
+  static Set<String> get motsDeChampPourTest => _motsDeChamp;
 
   static final RegExp _civiliteEnTete = RegExp(
     '^(?:(?:m|mm|mr|mme|mlle|dr|pr|me)\\.?|madame|monsieur|mademoiselle|docteure?'
@@ -284,6 +350,11 @@ final class LibelleChampDetector implements EntityDetector {
     for (final m in _deuxPoints.allMatches(text)) {
       final v = m.group(1)!;
       lire(m.start, m.end - v.length, v, libre: false);
+    }
+    for (final m in _roleSeul.allMatches(text)) {
+      final valeur = m.group(1)!;
+      if (_estOrdinaireDerriereRole(m.group(2)!)) continue;
+      lire(m.start, m.start + m[0]!.lastIndexOf(valeur), valeur, libre: true);
     }
     for (final m in _cellulesDeRang.allMatches(text)) {
       final cellule = m.group(1)!;
