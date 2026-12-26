@@ -6289,6 +6289,71 @@ final class NameDetector implements EntityDetector {
       multiLine: true,
       unicode: true);
 
+  /// Un mot d'une partie à une affaire : civilité, puis mots à capitale.
+  static const String _partie =
+      '(?:(?:M\\.|Mme|Mlle)$_h+)?$_motCapital(?:$_h+$_motCapital){0,3}';
+
+  /// P2-1267 : « X c/ Y » (toute ligne) et « X / Y » (derrière « Affaire » ou
+  /// « Dossier » seulement : « Nord / Sud » n'oppose personne). Derrière
+  /// « Dossier », il faut en plus une civilité ou un prénom d'un côté
+  /// (« Dossier : Santé / Travail » est un classement).
+  static final RegExp _contre = RegExp(
+      // Jamais au milieu d'un mot composé : repartir de chaque segment de
+      // « Aa-Aa-Aa… » coûtait un temps quadratique. « d’Artigues » reste lu.
+      '(?<![\\p{L}\\p{N}_]|\\p{L}-|\\p{L}\\p{L}[\'’])'
+      '(?<a>$_partie)$_h+[cC]/$_h*(?<b>$_partie)'
+      r'(?![\p{L}\p{N}_@])', unicode: true);
+  static final RegExp _affaireBarre = RegExp(
+      '(?<libelle>[Aa]ffaire|AFFAIRE|[Dd]ossier|DOSSIER)$_h*:$_h*'
+      '(?<a>$_partie)$_h+/$_h+(?<b>$_partie)'
+      r'(?![\p{L}\p{N}_@])',
+      unicode: true);
+
+  /// Ce qui est partie à une affaire sans être une personne.
+  static const Set<String> _partiesSansPersonne = {
+    'affaire', 'dossier', 'jugement', 'arret', 'appel', 'recours', 'plainte',
+    'ministere', 'prefet', 'prefecture', 'procureur', 'etat', 'commune',
+    'departement', 'region', 'syndicat', 'caisse', 'societe', 'sci', 'sarl',
+    'consorts', 'epoux', 'maitre', 'conseil', 'tribunal', 'cour',
+    'coproprietaires', 'heritiers', 'banque', 'credit', 'mutuelle', 'office',
+    'compagnie', 'association', 'fondation', 'groupe', 'assurance',
+    'assurances', 'courrier', 'decision', 'arrete', 'employeur', //
+  };
+
+  static bool _designeUnePersonne(String partie) {
+    final mots = partie.split(RegExp(r'[ \t\u00A0\u202F]+'));
+    return const {'M.', 'Mme', 'Mlle'}.contains(mots.first) ||
+        (mots.length > 1 && _estPrenomDeLibelle(mots.first));
+  }
+
+  /// Les mots de [partie] qui peuvent nommer une personne : la plus longue
+  /// suite du côté qui touche le séparateur ([aGauche] : les derniers mots).
+  static (int, int)? _nomDePartie(String partie, {required bool aGauche}) {
+    final mots = RegExp(_motCapital, unicode: true).allMatches(partie).toList();
+    // « Société Générale » : la partie entière est une raison sociale.
+    if (mots.any((m) =>
+        const {'Société', 'SOCIÉTÉ', 'SCI', 'SARL'}.contains(m.group(0)))) {
+      return null;
+    }
+    final ordre = aGauche ? mots.reversed : mots;
+    (int, int)? portee;
+    for (final mot in ordre) {
+      final valeur = mot.group(0)!;
+      if (const {'Mme', 'Mlle'}.contains(valeur) ||
+          _partiesSansPersonne.contains(_foldAccents(valeur.toLowerCase())) ||
+          !(_estPrenomDeLibelle(valeur) ||
+              _patronymePossibleDeLibelle(valeur))) {
+        break;
+      }
+      portee = portee == null
+          ? (mot.start, mot.end)
+          : (aGauche ? (mot.start, portee.$2) : (portee.$1, mot.end));
+    }
+    if (portee == null) return null;
+    final nom = partie.substring(portee.$1, portee.$2);
+    return communesGrandes.contains(_cleCommune(nom)) ? null : portee;
+  }
+
   /// Intertitres d'un plan lettré (« A. Faits », « V. Discussion »).
   static const Set<String> _intertitres = {
     'accueil', 'analyse', 'annexe', 'annexes', 'article', 'attente',
@@ -6380,6 +6445,30 @@ final class NameDetector implements EntityDetector {
           _finDeSecondNom.matchAsPrefix(text, p.end) != null &&
           !communesGrandes.contains(_cleCommune(second))) {
         ajouts.add((p.end - second.length, p.end));
+      }
+    }
+    for (final m in [
+      ..._contre.allMatches(text),
+      ..._affaireBarre.allMatches(text),
+    ]) {
+      final a = m.namedGroup('a')!;
+      final b = m.namedGroup('b')!;
+      if (m.groupNames.contains('libelle') &&
+          m.namedGroup('libelle')!.toLowerCase() == 'dossier' &&
+          !_designeUnePersonne(a) &&
+          !_designeUnePersonne(b)) {
+        continue;
+      }
+      final debutA = m.start + m.group(0)!.indexOf(a);
+      final debutB = m.end - b.length;
+      final gauche = _nomDePartie(a, aGauche: true);
+      if (gauche != null) {
+        ajouts.add((debutA + gauche.$1, debutA + gauche.$2));
+      }
+      // Derrière « M. » ou « Mme », la civilité désigne déjà la personne.
+      final droite = _nomDePartie(b, aGauche: false);
+      if (droite != null) {
+        ajouts.add((debutB + droite.$1, debutB + droite.$2));
       }
     }
     for (final m in _signatureInitiale.allMatches(text)) {
