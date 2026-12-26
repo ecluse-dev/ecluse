@@ -338,6 +338,29 @@ final class NameDetector implements EntityDetector {
     return _devantEponyme.hasMatch(fenetre);
   }
 
+  /// Particule en minuscules puis capitale : « Julie de Fabre », « Julie
+  /// d'Orval », « Julie van der Zelgof ».
+  static final RegExp _suiteAParticule = RegExp(
+    r"[ \t\u00A0\u202F]+(?:(?:de|du|des|van|von|del|della|di|da|ben|el)"
+    r"(?:[ \t\u00A0\u202F]+(?:la|der|den))?[ \t\u00A0\u202F]+|d['’])"
+    r'(?=[A-ZÀ-Þ])',
+  );
+
+  /// Un prénom connu suivi d'un nom est une personne, même derrière « maladie
+  /// de » (P2-1327) : « l'arrêt maladie de Julie Quorvaux » laissait le
+  /// patronyme en clair. Un éponyme d'un seul mot (« Crohn », « Charcot-Marie »)
+  /// n'est suivi d'aucun nom et reste lisible.
+  static bool _suiviDUnNom(String text, Match prenom) =>
+      _gillesDeLaTourette.matchAsPrefix(text, prenom.start) == null &&
+      (_matchNextCapitalizedWord(text, prenom.end) != null ||
+          _suiteAParticule.matchAsPrefix(text, prenom.end) != null);
+
+  /// Le seul éponyme courant écrit « Prénom de Nom ».
+  static final RegExp _gillesDeLaTourette = RegExp(
+    r'gilles\s+de\s+la\s+tourette(?![\wÀ-ÿ])',
+    caseSensitive: false,
+  );
+
   /// Une ou plusieurs initiales de prénom avant un patronyme (P2-75) : « A. »,
   /// « J.-P. », « A. B. ». Après une civilité, elles font partie du nom : sans
   /// elles, « Dr A. Faure » masquait l'initiale et laissait « Faure ».
@@ -7739,10 +7762,12 @@ final class NameDetector implements EntityDetector {
       if (_isExcludedAcronym(word)) continue;
       if (!_looksLikeKnownFirstName(word)) continue;
       // Statut (« Marié »), toponyme (« Saint-Denis ») ou éponyme médical
-      // (« maladie de Charcot-Marie-Tooth ») : pas un prénom (P2-77).
+      // (« maladie de Charcot-Marie-Tooth ») : pas un prénom (P2-77), sauf suivi
+      // d'un nom (P2-1327).
       if (_estStatut(word) ||
           _estToponymeSaint(word) ||
-          _precedeParEponyme(text, match.start)) {
+          (_precedeParEponyme(text, match.start) &&
+              !_suiviDUnNom(text, match))) {
         continue;
       }
       if (claimed.overlaps(match.start, match.end)) continue;
