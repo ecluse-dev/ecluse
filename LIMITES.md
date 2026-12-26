@@ -2065,10 +2065,9 @@ la commune masquée comme nom échappait au score de ré-identification. Non mes
 ces graphies dans des textes réels. (1) **Aucun avertissement** n'est émis pour ces noms : l'avertissement
 de casse de phrase n'existe qu'en casse de phrase, le texte reste ici « ordinaire » ; le nom est
 masqué, mais l'utilisateur n'est pas informé qu'il aurait pu ne pas l'être. (2) Un patronyme
-établi par `NameDetector` dans le même texte n'amorce pas le détecteur en minuscules : « DUBREUIL
-Thomas ouvre la séance. dubreuil thomas clôt la séance. » masque maintenant le prénom de la
-seconde mention (jeton propre, « thomas » étant suivi d'un verbe), mais « dubreuil » reste en
-clair ; avant, les deux mots l'étaient. (3) « 3M » collé à un mot : la même confusion existe en
+établi par `NameDetector` dans le même texte n'amorçait pas le détecteur en minuscules : « DUBREUIL
+Thomas ouvre la séance. dubreuil thomas clôt la séance. » laissait « dubreuil » en clair ;
+depuis P2-1279 il est repris (voir § 5.4 pour ce qui reste). (3) « 3M » collé à un mot : la même confusion existe en
 casse de phrase, non corrigée ici (« Formation sur syndrome 3M proposée… » masque « proposée »).
 (4) Le gazetteer de prénoms reste la limite : un prénom hors liste n'est pas reconnu. (5) Corpus
 synthétique, un nom par phrase : la fréquence de ces tournures dans des textes réels reste
