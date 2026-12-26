@@ -1376,7 +1376,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1307 | mesure | Sur-masquage : quatrième corpus de travail à l’aveugle, 300 textes (décision 327) | - | à faire |
 | P2-1308 | code | PDF : un tableau dont une cellule passe à la ligne est refusé, 6 sur 10 (décision 328) | - | à faire |
 | P2-1309 | code | Fuite : « De : ZAVRILLEC Ouandrine », en-tête de courriel sans adresse (décision 328) | - | à faire |
-| P2-1310 | code | Fuite : « Le 3 mars, Zavrillec, Ouandrine <…> a écrit » (décision 328) | - | à faire |
+| P2-1310 | code | Fuite : « Le 3 mars, Zavrillec, Ouandrine <…> a écrit » (décision 328) | - | PR ouverte |
 | P2-1311 | code | Sur-masquage : « Cc » lu comme un nom, « Tél » avalé par l’établissement de la ligne d’avant (décision 328) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
