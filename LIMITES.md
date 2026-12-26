@@ -534,6 +534,13 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   libellé du numéro. **Masqué à tort** : un autre nombre d'au moins cinq
   chiffres écrit juste derrière (« NDA 75001 »). Les formats réels n'ont pas été
   vérifiés.
+
+- **Contrat, bail, locataire, abonné, licence, casier et lecteur** (P2-1299).
+  Masqués : cinq chiffres au moins (trois pour un casier), derrière « numéro »
+  ou « n° » joint à l'un de ces mots. **Restent en clair** : la valeur sans
+  libellé ou derrière « licence : », « casier : » seuls, et un numéro de moins
+  de cinq chiffres (casier : de moins de trois). **Masqué à tort** : un autre
+  nombre assez long écrit juste derrière (« Contrat n° 75001 salariés »).
 - **Cartes bancaires** (P2-1007). Masqué : un numéro de 13 à 19 chiffres,
   collé ou en groupes (espaces, tirets), à préfixe d'un réseau connu et clé de
   Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »
