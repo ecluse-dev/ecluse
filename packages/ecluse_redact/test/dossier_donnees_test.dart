@@ -48,7 +48,8 @@ void main() {
       final dossier = Dossier();
       await Ecluse.redact(piece, dossier: dossier);
       final r = await Ecluse.redact(suite, dossier: dossier);
-      expect(r.maskedText, suite);
+      // La pièce est lue comme si elle était seule.
+      expect(r.maskedText, (await Ecluse.redact(suite)).maskedText);
     });
   }
 }
