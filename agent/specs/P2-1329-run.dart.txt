@@ -1,0 +1,14 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+Future<void> main(List<String> a) async {
+  final d = jsonDecode(File('${a[0]}/in.json').readAsStringSync()) as Map;
+  final out = <String, List<String>>{};
+  for (final k in d.keys) {
+    out[k as String] = [
+      for (final c in d[k] as List) (await Ecluse.redact(c['t'] as String)).maskedText
+    ];
+  }
+  File('${a[0]}/out.json').writeAsStringSync(jsonEncode(out));
+}
