@@ -5423,6 +5423,8 @@ final class NameDetector implements EntityDetector {
         nu.split(_separateurDeMorceaux).every(_estOrdinaire)) {
       return false;
     }
+    // « ⏎Doliprane 1 g » : un médicament et sa dose.
+    if (_dose.matchAsPrefix(text, fin) != null) return false;
     if (_debutDePhraseSeul.hasMatch(mot) ||
         _estStatut(mot) ||
         _moisPourTete.contains(bas) ||
@@ -5445,6 +5447,16 @@ final class NameDetector implements EntityDetector {
   /// « ⏎CEDEX 8 », « ⏎Vu le 12/03 » : la suite d'une adresse ou d'un visa.
   static const Set<String> _ouvreUneAutreLigne = {
     'cedex', 'vu', 'vue', 'ras', 'ok', //
+    // Étiquettes et lignes de formulaire sous une signature (sonde de #1869,
+    // décision 325) : elles étaient lisibles avant P2-1261.
+    'tel', 'telephone', 'portable', 'port', 'mobile', 'mob', 'gsm', 'fax', //
+    'mail', 'email', 'courriel', 'ne', 'nee', 'date', 'heure', 'visa', //
+    'copie', 'pj', 'ta', 'fc', 'spo', 'imc', 'evs', 'eva', 'hgt', 'valide', //
+    'validee', 'present', 'presente', 'signe', 'signee', 'oncologie', //
+    'cardiologie', 'neurologie', 'pneumologie', 'urologie', 'nephrologie', //
+    'dermatologie', 'radiologie', 'rhumatologie', 'gynecologie', //
+    'ophtalmologie', 'hematologie', 'chirurgie', 'pediatrie', 'geriatrie', //
+    'psychiatrie', 'reanimation',
   };
 
   /// La ligne qui porte [position] est-elle un rang de tableau, avant elle ?
@@ -5455,6 +5467,12 @@ final class NameDetector implements EntityDetector {
     }
     return false;
   }
+
+  static final RegExp _dose = RegExp(
+    r'[ \t\u00A0\u202F]+\d+(?:[.,]\d+)?[ \t\u00A0\u202F]?'
+    r'(?:mg|g|µg|mcg|ml|ui|cp|gel|gtt?es?)(?![\wÀ-ÿ])',
+    caseSensitive: false,
+  );
 
   static final RegExp _pronomPostpose =
       RegExp(r'-(?:je|tu|il|elle|on|nous|vous|ils|elles|moi|toi)$');
@@ -6496,6 +6514,7 @@ final class NameDetector implements EntityDetector {
     'coproprietaires', 'heritiers', 'banque', 'credit', 'mutuelle', 'office',
     'compagnie', 'association', 'fondation', 'groupe', 'assurance',
     'assurances', 'courrier', 'decision', 'arrete', 'employeur', //
+    'garde', 'dommages', 'divorce', 'pension', 'succession', 'tutelle', //
   };
 
   static bool _designeUnePersonne(String partie) {

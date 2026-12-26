@@ -1897,6 +1897,7 @@ bool _ouvreUnAutreTableau(
   if (sep.contains(',')) return false;
   final entetes = _cellulesDEnTetesSurs(text, lignes[j], sep);
   if (entetes == null) return false;
+  final titres = _cellules(text, lignes[j].start, lignes[j].end, sep)!;
   var rangs = 0;
   for (var k = j + 1; k < lignes.length; k++) {
     final l = lignes[k];
@@ -1907,6 +1908,20 @@ bool _ouvreUnAutreTableau(
     if (cellules.length != entetes) {
       if (_cellulesDEnTetesSurs(text, l, sep) == null) return false;
       break;
+    }
+    // Un nom sous « Heure » ou « Date » : les colonnes sont décalées, le nom
+    // partirait en clair (sonde de #1876). Le refus reste.
+    for (var c = 0; c < entetes; c++) {
+      final entete = _interieur(text, titres[c]);
+      final cellule = _interieur(text, cellules[c]);
+      if (cellule.end > cellule.start &&
+          _entetesChiffres
+              .contains(_normalise(text.substring(entete.start, entete.end))) &&
+          !text
+              .substring(cellule.start, cellule.end)
+              .contains(RegExp('[0-9]'))) {
+        return false;
+      }
     }
     rangs++;
   }
@@ -1933,6 +1948,12 @@ int? _cellulesDEnTetesSurs(String text, CelluleNom ligne, String sep) {
   }
   return personnes ? cellules.length : null;
 }
+
+/// Colonnes dont chaque valeur porte un chiffre.
+const _entetesChiffres = {
+  'date', 'heure', 'heures', 'horaire', 'horaires', 'age', 'codepostal', //
+  'cp', 'montant', 'total', 'quantite', 'nombre',
+};
 
 /// Intitulés dont la colonne ne désigne personne. Liste fermée : « Référent »,
 /// « Médecin », « Tuteur », « Commentaire » n'y sont pas.

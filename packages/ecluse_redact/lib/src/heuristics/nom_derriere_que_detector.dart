@@ -96,7 +96,10 @@ final class NomDerriereQueDetector implements EntityDetector {
   /// Pronoms qui sont aussi des patronymes attestés (« que Personne ne dort »).
   static const Set<String> _pronoms = {
     'aucun', 'aucune', 'chacun', 'chacune', 'certains', 'elle', 'il', 'lui', //
-    'nul', 'personne', 'plusieurs', 'quelqu', 'rien', 'tout', 'tous',
+    'nul', 'personne', 'plusieurs', 'quelqu', 'rien', 'tout', 'tous', //
+    // Personne de nommé (décision 325) : lisibles avant P2-1265.
+    'papa', 'maman', 'papy', 'papi', 'mamie', 'mamy', 'dieu', 'paques', //
+    'cuisine',
   };
 
   static bool _estUnNom(String mot) {
