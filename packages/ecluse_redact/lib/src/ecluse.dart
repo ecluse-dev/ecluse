@@ -1763,7 +1763,30 @@ abstract final class Ecluse {
   /// met à jour [etat]. Seule étape qui modifie l'état : [_redact] et
   /// l'aperçu (`Apercu.applique`) passent par ici, pour que « tout accepté »
   /// reste identique à [redact].
+  /// P2-1195 : vrai si le dernier texte relu pour numéroter les jetons est
+  /// encore retenu. Rend un booléen, jamais le texte.
+  static bool get retientDuTextePourTest =>
+      _texteExamine != null || _zoneExaminee.isNotEmpty;
+
   static RedactResult _appliquer(
+    String text,
+    List<DetectedEntity> resolved,
+    _Etat etat,
+    bool restoreSecrets,
+    EcluseReference? riskReference,
+  ) {
+    try {
+      return _appliquerEtRetenir(
+          text, resolved, etat, restoreSecrets, riskReference);
+    } finally {
+      // P2-1195 : la numérotation des jetons garde le dernier texte relu, ici
+      // toutes les valeurs masquées en clair : rien ne reste après l'appel.
+      _texteExamine = null;
+      _zoneExaminee = '';
+    }
+  }
+
+  static RedactResult _appliquerEtRetenir(
     String text,
     List<DetectedEntity> resolved,
     _Etat etat,
