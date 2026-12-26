@@ -6827,7 +6827,15 @@ final class NameDetector implements EntityDetector {
     // Costa »), ce qui ferait échouer `_extractSurname` (borné à 1 ou 2
     // mots). `surnameSources[i]` reste le nom seul dans tous les cas.
     final knownSurnames = <String>{...this.knownSurnames, ...contexteEtablis};
+    // P2-1162 : repris seuls, sans le mot qui suit (voir [_nomEnAux]).
+    final enAux = <String>{};
     for (var i = 0; i < results.length; i++) {
+      if (results[i].confidence == 0.9) {
+        if (_nomEnAux(surnameSources[i].trim().split(_blancDansNom))
+            case final nom?) {
+          enAux.add(nom);
+        }
+      }
       final surname = _extractSurname(results[i].confidence, surnameSources[i]);
       if (surname == null || _isExcludedAcronym(surname)) continue;
       knownSurnames.add(surname.toLowerCase());
@@ -6893,6 +6901,21 @@ final class NameDetector implements EntityDetector {
         if (!hasFreeWordAfter) {
           _enumeration(text, end, claimed, results, knownSurnames);
         }
+      }
+    }
+
+    if (enAux.isNotEmpty) {
+      for (final match in _capitalizedWord.allMatches(text)) {
+        if (!enAux.contains(match.group(0))) continue;
+        if (claimed.overlaps(match.start, match.end)) continue;
+        results.add(DetectedEntity(
+          type: EntityType.nom,
+          start: match.start,
+          end: match.end,
+          value: match.group(0)!,
+          confidence: 0.6,
+        ));
+        claimed.add(match.start, match.end);
       }
     }
 
@@ -7690,6 +7713,7 @@ final class NameDetector implements EntityDetector {
         : null;
     if (confidence == 0.7) return entier;
     if (confidence == 0.9) {
+      if (_nomEnAux(words) case final nom?) return nom;
       final appris = _extractSurname(confidence, name);
       final avantLeVerbe = _nomAvantVerbe(words);
       if (appris != null) {
@@ -7968,6 +7992,58 @@ final class NameDetector implements EntityDetector {
     'toujours', 'tous', 'tout', 'toute', 'toutes', 'tres', 'trop', 'tu', //
     'un', 'une', 'vers', 'veuve', 'voisine', 'vos', 'vous', 'vraiment', //
   };
+
+  /// P2-1162 : « MME QUORVAUX EST LÀ » : la civilité désigne QUORVAUX, mais la
+  /// mention a avalé la suite, et la terminaison « -aux » écarte ce mot de
+  /// l'apprentissage en minuscules (`NomMinusculesDetector`, « -aux » d'un
+  /// adjectif : « LOCAUX »). Rend le premier mot de [mots] (la mention sans sa
+  /// civilité) qui n'est pas un prénom, s'il est en capitales, finit par
+  /// « AUX », n'est pas un mot courant et précède d'autres mots. Un mot seul
+  /// (« MME QUORVAUX. ») est déjà appris par ailleurs.
+  static String? _nomEnAux(List<String> mots) {
+    var i = 0;
+    while (i < mots.length - 1 && _looksLikeKnownFirstName(mots[i])) {
+      i++;
+    }
+    if (i >= mots.length - 1) return null;
+    final nom = mots[i];
+    if (nom.length < 4 ||
+        !nom.endsWith('AUX') ||
+        nom != nom.toUpperCase() ||
+        !_nomSimpleCapitales.hasMatch(nom) ||
+        _motsCourantsEnAux.contains(_foldAccents(nom.toLowerCase())) ||
+        !_estSecondNomEnCapitales(nom) ||
+        repriseEcartee(nom)) {
+      return null;
+    }
+    return nom;
+  }
+
+  /// Noms communs et adjectifs en « -aux » d'un écrit de soin ou de bureau,
+  /// sans accents. Liste fermée : un mot absent est tenu pour un nom quand une
+  /// civilité le désigne.
+  static final Set<String> _motsCourantsEnAux = ('travaux journaux locaux '
+          'animaux chevaux hopitaux tribunaux bureaux bocaux canaux signaux '
+          'metaux mineraux vegetaux cristaux capitaux materiaux coraux '
+          'vitraux emaux baux coteaux cadeaux bateaux chateaux gateaux '
+          'couteaux marteaux manteaux plateaux rideaux tableaux niveaux '
+          'reseaux oiseaux ciseaux morceaux drapeaux anneaux panneaux '
+          'tonneaux rouleaux bandeaux fardeaux fuseaux museaux oripeaux '
+          'peaux eaux veaux maux taux faux chaux joyaux tuyaux boyaux noyaux '
+          'aloyaux etaux preaux beaux nouveaux jumeaux royaux loyaux moraux '
+          'oraux nasaux dorsaux lombaires centraux generaux normaux medicaux '
+          'sociaux familiaux speciaux initiaux partiaux martiaux cordiaux '
+          'filiaux nuptiaux spatiaux glaciaux vitaux fatals totaux brutaux '
+          'mentaux dentaux frontaux horizontaux verticaux inguinaux '
+          'abdominaux intestinaux vaginaux cervicaux buccaux digitaux '
+          'vocaux radicaux tropicaux musicaux lacrymaux thermaux anormaux '
+          'matinaux finaux banaux nationaux regionaux communaux '
+          'departementaux principaux municipaux ideaux egaux legaux illegaux '
+          'inegaux provinciaux commerciaux raciaux sacerdotaux sanitaux '
+          'hospitaliers vertebraux cerebraux sternaux costaux arteriaux '
+          'veineux visceraux palliatifs')
+      .split(' ')
+      .toSet();
 
   /// P2-1072 : « MME X APPELLE. » est lu comme un nom de deux mots, et le
   /// dossier apprenait « APPELLE » : « X RAPPELLERA. » partait en clair dans la
