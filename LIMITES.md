@@ -6554,3 +6554,10 @@ aussi une commune, seul en fin de ligne (« Ch 7 Roux. ») ; un numéro sans « 
 chiffres en tête de ligne suivis de « : ». **Masqué à tort** : un mot à majuscule qui n'est pas un nom et qui porte le même
 indice (« Ch 34 Pyrexie », « Ch 3 Siphon bouché ») ; en minuscules après le numéro, il reste lisible. La restauration rend le
 texte exact.
+
+**Prénom en capitales derrière une fonction du soin (P2-1199).** « L'IDE JOSIANE », « LA PSYCHOLOGUE DANIELLE » : le prénom est
+masqué derrière « IDE », « AIDE-SOIGNANT(E) », « INFIRMIER », « INFIRMIÈRE », « L'AS », « ASH », « AMP », « AES »,
+« ÉDUCATEUR », « ÉDUCATRICE », « PSYCHOLOGUE », s'il compte au moins 100 naissances à l'Insee, sur une ligne tout en capitales.
+**Restent en clair** : un prénom qui est aussi un mot courant (« ROSE », « CLAIRE », « REINE », « PRUDENCE »), un prénom plus
+rare, « AS » sans article, un prénom derrière une particule (« L'IDE DE MALVAUX JOSIANE ») ou derrière un nom (« L'INFIRMIÈRE
+BRELARD JOSIANE »). Sur 200 lignes fabriquées : 4 prénoms en clair (41 avant). Le prénom lu ainsi n'est pas appris par le dossier.
