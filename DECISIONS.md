@@ -3334,3 +3334,22 @@ restent révisables par le mainteneur.
     4. **Poste interne** (P2-1240) : reste lisible. Derrière une fonction (« lingerie, poste interne 214 »), il ne désigne personne, et le masquer touchait 80 textes témoins sur 480.
     5. **P2-1245** montre trois fuites entières : « Patient : X », les données JSON, SQL, HL7 et FHIR d’une pièce à l’autre, « sa fille x ». Fiches P2-1252 à P2-1254.
     6. **Contrôle du pilote** (graine 319) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0 ; grille de 1 012 textes et pièces : aucun mot ne redevient lisible. Indicateur inchangé : mots 16 / 6 570, mots de noms en clair 19 / 467. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+320. **26 décembre, 12 h 10 (décision du pilote, révisable par le mainteneur).** P2-1257 (#1843), P2-1258 (#1847), P2-1238 (#1844), P2-1235 (#1845), P2-1232 (#1846), P2-1241 (#1838).
+    1. **« Mme la Présidente X », « M. le Bâtonnier X »** : 187 noms sur 200 en clair avant, aucun après. **« Visa : A. du Plessac », « Signature : H. X »** : 175 sur 200 avant, aucun après. Un mot du vocabulaire courant derrière un titre reste lisible.
+    2. **Adresses** : « Cédex 07 », ligne vide entre code postal et ville ; 399 documents sur 1 350 avec un reste en clair avant, 120 après.
+    3. **Temps** : quatre calculs repris au lieu d’être refaits, 21 % de moins sur 64 000 caractères, sortie identique.
+    4. **PDF** (P2-1257) : 60 noms sur 480 en clair dans les tableaux et formulaires d’un PDF, aucun dans les autres formats. C’est la première tâche de l’agent C (P2-1260).
+    5. **Secrets** (P2-1258) : codes de porte, d’alarme, de coffre en clair 30 fois sur 40. Fiches P2-1262 à P2-1264.
+    6. **P2-1165 (#1832) est abandonnée** : l’agent a montré que rogner un nom en capitales empêchait le dossier de l’apprendre. **P2-1233 (#1848)** était déjà corrigée.
+    7. **Non corrigé** : « Tél B. : voir fiche. » fait masquer « Tél » plus loin (sonde de #1829). « Tél », « Née » et « Mail » sont aussi des noms de l’Insee : les rendre lisibles demande l’accord du mainteneur.
+    8. **Contrôle du pilote** (graine 320) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0 ; aucun mot de la grille ne redevient lisible. Indicateur inchangé : mots 16 / 6 570, mots de noms en clair 19 / 467. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+321. **26 décembre, 13 h 20 (décision du pilote, révisable par le mainteneur).** P2-1252 (#1850), P2-1260 (#1856), P2-1253 (#1851), P2-1249 (#1842), P2-1255 (#1841), P2-1266 (#1857, première forme), P2-1259 (#1855).
+    1. **« Patient : X », « Résident : X »** (P2-1252) : un nom inconnu partait en clair 100 fois sur 100, aucun après. Cela revient sur la limite de P2-36 et P2-55 et change un test de la démo. Coût relevé par l’agent : 30 % des valeurs ordinaires masquées ; le pilote ajoute un millier de mots médicaux et leurs accords au vocabulaire courant (« tachycardie », « perfusé »).
+    2. **PDF** (P2-1260) : la frontière des colonnes devient une tabulation. 60 noms sur 480 en clair avant, aucun après. **Coût** : deux tableaux de largeurs différentes à la suite sont maintenant refusés, comme en texte collé (P2-1272). Le pilote a relu et autorisé `PdfPageText` et `PdfExtractedRun` dans la garde des entrées de la bibliothèque : ce sont des résultats, ils n’exécutent rien.
+    3. **P2-1253** : le nom lu dans un JSON, un SQL, un HL7, un FHIR ou une adresse électronique est repris à la pièce suivante. Une grande ville, un jour ou « total » ne le sont pas (sonde de #1851).
+    4. **P2-1249** : « Salariée : Marjorie de Montrévault » est masqué en entier. **P2-1266** : « Confraternellement, X ».
+    5. **P2-1255 démasque** : un mot du vocabulaire courant derrière un rôle (« Référent : Douleur ») redevient lisible. Aucun n’est dans les trois fichiers de l’Insee, un test l’exige pour toute la liste.
+    6. **P2-1164 (#1830) est abandonnée** : 173 régressions au troisième essai.
+    7. **Contrôle du pilote** (graine 321) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0. Indicateur inchangé : mots 16 / 6 570, mots de noms en clair 19 / 467. Garde de couverture : résultat dans la PR, lu avant la fusion.

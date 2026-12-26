@@ -157,13 +157,21 @@ void main() {
       for (final (i, texte) in [
         'Le Nom : Kowalski est là.',
         'Nom : Kowalski est là.',
-        'Patient : Kowalski',
-        'Résident : Kowalski',
         'Salarié : Kowalski',
       ].indexed) {
         expect((await store.redact('l$i', texte)).text, texte);
         expect((await store.redact('l$i', 'contact: Kowalski')).text,
             'contact: Kowalski');
+      }
+    });
+
+    test('« Patient : Kowalski » est masqué (P2-1252)', () async {
+      for (final (i, texte) in [
+        'Patient : Kowalski',
+        'Résident : Kowalski',
+      ].indexed) {
+        expect((await store.redact('p$i', texte)).text,
+            isNot(contains('Kowalski')));
       }
     });
 

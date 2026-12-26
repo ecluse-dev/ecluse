@@ -13,6 +13,7 @@ import 'dart:async';
 import '../drapeaux.dart';
 import 'french_first_names.dart';
 import 'noms_communs_sujet.dart';
+import 'vocabulaire_courant.dart';
 
 /// Levée quand un tableau à en-tête de noms est ambigu. Le message donne la
 /// ligne et le motif, jamais le contenu d'une cellule.
@@ -277,7 +278,11 @@ CelluleNom _interieur(String text, CelluleNom c) {
 }
 
 /// Cellules de noms de tous les tableaux à en-tête de [text].
-List<CelluleNom> cellulesDeNoms(String text) => [
+List<CelluleNom> cellulesDeNoms(String text) =>
+    List.of(memoire('cellulesDeNoms', text, () => _cellulesDeNomsLues(text),
+        empreinte: (c) => c.join()));
+
+List<CelluleNom> _cellulesDeNomsLues(String text) => [
       ..._cellulesDeColonnes(text, _colonnesDeNoms.contains, filtrerNoms: true),
       ..._cellulesDePersonnes(text),
       ..._cellulesSoudees(
@@ -525,6 +530,22 @@ Set<String> patronymesDeTableau(
   bool Function(String mot)? ecarte,
   Set<String>? marqueurs,
 }) {
+  // P2-1241 : reprise dans un même appel à `redact`. La présence de [ecarte]
+  // est dans la clé : ses deux emplois ne rendent pas la même chose.
+  final (noms, marques) =
+      memoire('patronymesDeTableau:${ecarte != null}', text, () {
+    final m = <String>{};
+    return (_patronymesLus(text, ecarte: ecarte, marqueurs: m), m);
+  }, empreinte: (r) => '${r.$1.join(',')}|${r.$2.join(',')}');
+  marqueurs?.addAll(marques);
+  return {...noms};
+}
+
+Set<String> _patronymesLus(
+  String text, {
+  required bool Function(String mot)? ecarte,
+  required Set<String> marqueurs,
+}) {
   final sortie = <String>{};
   void ajoute(String valeur, {required bool premierSeulement}) {
     final mots = valeur.split(RegExp(r'[ \t\u00A0\u202F]+'));
@@ -544,7 +565,7 @@ Set<String> patronymesDeTableau(
       if ((_civilitesAbregees.contains(cle) && noms.length > 1) ||
           (aUnAutreNom && _marqueursDeCivilite.contains(cle)) ||
           (avant && _marqueursDeSurnom.contains(cle))) {
-        marqueurs?.add(bas);
+        marqueurs.add(bas);
         continue;
       }
       if (!estPrenom(mot)) avant = true;
@@ -1054,13 +1075,20 @@ const _motsGrammaticaux = {
 /// (« Docteur Tymea ») évinçait l'intervalle entier, et le nom qui suit restait
 /// en clair.
 List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
-    {required bool pourApprendre, required bool proche, required bool suite}) {
+    {required bool pourApprendre,
+    required bool proche,
+    required bool suite,
+    bool courant = false}) {
   bool sansNom(String mot) {
     final n = _normalise(mot);
     return _motsSansNom.contains(n) ||
         _metiersEtEtats.contains(n) ||
         nomsCommunsSujet.contains(n) ||
         _motsGrammaticaux.contains(n) ||
+        // P2-1255 : « Référent : Douleur ». Ces mots sont absents des fichiers de
+        // l'Insee : les rendre lisibles ne montre aucun nom connu. Lignes
+        // « Rôle : valeur » seules : les tableaux gardent leur lecture.
+        (courant && vocabulaireCourant.contains(n)) ||
         (proche && _reponsesDeProche.contains(n)) ||
         (suite && _reponsesDeSuite.contains(n));
   }
@@ -1445,7 +1473,10 @@ List<CelluleNom> _rolesADeuxPoints(String text, {bool pourApprendre = false}) {
         // ordinaires des proches et des soignants sont écartées, quel que soit
         // le libellé.
         sortie.addAll(_nomsDeRole(text, c,
-            pourApprendre: pourApprendre, proche: true, suite: true));
+            pourApprendre: pourApprendre,
+            proche: true,
+            suite: true,
+            courant: true));
       }
     }
     roles.clear();
