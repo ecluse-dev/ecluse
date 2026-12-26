@@ -6980,6 +6980,126 @@ final class NameDetector implements EntityDetector {
     return [...resultats, ...slugs]..sort((a, b) => a.start - b.start);
   }
 
+  /// Des mots à majuscule, puis d'autres entre parenthèses : « Quorvaux
+  /// (Karim) », « Karim (Quorvaux) ».
+  static final RegExp _motsPuisParentheses = RegExp(
+    '(?<![\\wÀ-ÿ\'’-])'
+    '((?:(?:$_particules){0,3}$_cap$_h+){0,2}(?:$_particules){0,3}$_cap)'
+    '$_h*\\($_h*'
+    '((?:$_particules){0,3}$_cap(?:$_h+(?:$_particules){0,3}$_cap){0,2})'
+    '$_h*\\)',
+  );
+
+  /// Ce qui fait d'une grande commune devant « (Prénom) » un lieu : « Site de
+  /// Besançon (Karim) ».
+  static final RegExp _prepositionDeLieu =
+      RegExp('(?<![\\wÀ-ÿ])(?:[àÀ]|[Dd]e|[Ss]ur|[Ee]n|[Vv]ers)$_h+\$');
+
+  /// [mot], à côté d'un prénom entre parenthèses ou devant elles, peut-il être
+  /// son patronyme ? Un mot du vocabulaire courant, un sigle, une chose nommée
+  /// ou un mot de métier reste lisible : « Atelier (Rose) », « Karim (RDC) ».
+  static bool _patronymeDeParenthese(String mot) {
+    final majuscules = mot == mot.toUpperCase();
+    // Trois capitales au plus font un sigle.
+    if (mot.length < 2 || majuscules && mot.length < 4) return false;
+    if (majuscules && _isExcludedAcronym(mot)) return false;
+    final nu = _foldAccents(mot.toLowerCase());
+    return !_ouvreUneAutreLigne.contains(nu) &&
+        !_joursPourIntroducteur.contains(nu) &&
+        !_moisPourTete.contains(mot.toLowerCase()) &&
+        !nu.split(_separateurDeMorceaux).every(_estOrdinaire) &&
+        _estNomDePersonne(mot) &&
+        _peutNommerUnProche(mot);
+  }
+
+  static void _nomsEntreParentheses(String text, List<DetectedEntity> results,
+      List<String> surnameSources, _Reserve claimed) {
+    void ajoute(int debut, int fin, {bool appris = true}) {
+      final valeur = text.substring(debut, fin);
+      results.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: valeur,
+        // Le patronyme est appris et repris, comme derrière une civilité.
+        confidence: appris ? 0.9 : 0.5,
+      ));
+      surnameSources.add(appris ? valeur : '');
+      claimed.add(debut, fin);
+    }
+
+    bool estPrenom(String mot) =>
+        _estUnPrenom(mot) && !_estMotEcarte(mot) && !_estStatut(mot);
+
+    for (final m in _motsPuisParentheses.allMatches(text)) {
+      final avant = m.group(1)!;
+      final dedans = m.group(2)!;
+      final debutDedans = m.start + m.group(0)!.lastIndexOf(dedans);
+      final finDedans = debutDedans + dedans.length;
+      final mots = _uniteAt.allMatches(avant).toList();
+      if (mots.isEmpty) continue;
+      final finAvant = m.start + mots.last.end;
+      final dernier = mots.last.group(0)!.split(_blancDansNom).last;
+      final debutDernier = finAvant - dernier.length;
+
+      // « NOM (Prénom) ».
+      if (!dedans.contains(_blancDansNom) && estPrenom(dedans)) {
+        if (claimed.overlaps(m.start + mots.last.start, finAvant) ||
+            !_patronymeDeParenthese(dernier) ||
+            communesGrandes.contains(_cleCommune(dernier)) &&
+                _prepositionDeLieu.hasMatch(text.substring(
+                    debutDernier > 12 ? debutDernier - 12 : 0, debutDernier))) {
+          continue;
+        }
+        var premier = mots.length - 1;
+        // « Stelmont Quorvaux (Karim) » : deux patronymes.
+        while (premier > 0) {
+          final precedent = mots[premier - 1];
+          final mot = precedent.group(0)!.split(_blancDansNom).last;
+          if (!_patronymeDeParenthese(mot) ||
+              claimed.overlaps(
+                  m.start + precedent.start, m.start + precedent.end)) {
+            break;
+          }
+          premier--;
+        }
+        final debut = m.start + mots[premier].start;
+        if (_estOrganisme(text, debut, finAvant)) continue;
+        ajoute(debut, finAvant);
+        if (!claimed.overlaps(debutDedans, finDedans)) {
+          ajoute(debutDedans, finDedans, appris: false);
+        }
+        continue;
+      }
+
+      // « Prénom (NOM) » : le prénom seul. « Sophie Martin (Cuisine) » et
+      // « Quorvaux Karim (Cuisine) » portent déjà leur patronyme.
+      if (!estPrenom(dernier) || claimed.overlaps(debutDedans, finDedans)) {
+        continue;
+      }
+      if (mots.length > 1) {
+        final precedent =
+            mots[mots.length - 2].group(0)!.split(_blancDansNom).last;
+        if (estPrenom(precedent) || _patronymeDeParenthese(precedent)) {
+          continue;
+        }
+      }
+      final noms = dedans
+          .split(_blancDansNom)
+          .where((mot) => !RegExp('^(?:$_particules)\$').hasMatch('$mot '));
+      if (noms.isEmpty ||
+          !noms.every(_patronymeDeParenthese) ||
+          communesGrandes.contains(_cleCommune(dedans)) ||
+          _estOrganisme(text, debutDedans, finDedans)) {
+        continue;
+      }
+      ajoute(debutDedans, finDedans);
+      if (!claimed.overlaps(debutDernier, finAvant)) {
+        ajoute(debutDernier, finAvant, appris: false);
+      }
+    }
+  }
+
   List<DetectedEntity> _detecter(String text) {
     final results = <DetectedEntity>[];
     // Parallèle à `results` (même index) : le nom seul, sans le titre
@@ -7552,6 +7672,14 @@ final class NameDetector implements EntityDetector {
         _estEnCapitales(premier) && !_estEnCapitales(second) ? premier : name,
       );
       claimed.add(start, fin);
+    }
+
+    // « NOM (Prénom) » et « Prénom (NOM) » (P2-1292). La parenthèse sépare les
+    // deux mots, la règle prénom + patronyme ne les rapprochait pas, et le
+    // patronyme partait en clair. Un prénom connu est exigé d'un côté :
+    // « Doliprane (Sanofi) » a la même forme.
+    if (text.contains('(')) {
+      _nomsEntreParentheses(text, results, surnameSources, claimed);
     }
 
     // Patronyme seul derrière une tournure de personne (P2-220). Après les

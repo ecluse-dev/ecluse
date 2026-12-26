@@ -6881,6 +6881,14 @@ sont masqués devant une **liste fermée** de verbes de personne. Devant tout au
 Lire tout verbe conjugué en aurait laissé 29, mais masquait 93 témoins sur 200 (noms de produits, de logiciels) : écarté.
 Un produit absent du vocabulaire courant qui « refuse » ou « chute » est masqué à tort (4 témoins sur 200).
 
+**« NOM (Prénom) » et « Prénom (NOM) » (P2-1292).** « Quorvaux (Karim) » et « Karim (Quorvaux) » sont masqués, et le
+patronyme est repris seul dans le même texte et le dossier. Un **prénom connu** (listes d'Écluse ou de l'Insee) est exigé
+d'un côté : « Quorvaux (Priyan) », prénom absent des listes, **reste en clair**. Restent aussi en clair : un patronyme qui
+est un mot du vocabulaire courant, trois capitales au plus (« LUC (Karim) »), derrière « Prénom » un patronyme qui est une
+grande commune (« Karim (Besançon) »), une parenthèse qui porte autre chose (« Quorvaux (Karim, IDE) »). **Masqué à tort** :
+une chose dont le nom n'est ni du vocabulaire courant ni une chose connue, devant un prénom (« Salle (Karim) »,
+« Seresta (Teva) » quand le laboratoire se lit comme un prénom) — 2 témoins sur 200 en fabrication.
+
 **Numéros de procédure et de dossier (P2-1239, P2-1176).** « RG 24/8394 », « Toque S2389 », « Dossier D40169 », « numéro de tutelle : 445566 » sont
 masqués. **Restent en clair** : une référence de moins de quatre chiffres, « police » sans « n° », « : » ni lettres, un libellé abrégé ou hors
 liste. **Masqué à tort** : un numéro technique écrit ainsi (sinistre ou prêt de matériel, projet).
