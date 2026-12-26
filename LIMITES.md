@@ -6845,6 +6845,12 @@ de Montrévault »).
 **« Visa : », « Signature : », « À : », « De : » (P2-1235).** « Visa : A. du Plessac » est masqué. **Reste en clair** : un second libellé sur la même
 ligne. **Masqué à tort** : « De : A. Prévoir un envoi ».
 
+**Patronyme seul derrière « que » ou une virgule (P2-1265).** « On note que Quorvaux refuse » et « Ce matin, Quorvaux dort »
+sont masqués devant une **liste fermée** de verbes de personne. Devant tout autre verbe (« demande », « sonne », « marche »,
+« semble »), le nom reste en clair : sur 200 phrases de soin écrites à l'aveugle, 114 noms restent en clair (171 avant).
+Lire tout verbe conjugué en aurait laissé 29, mais masquait 93 témoins sur 200 (noms de produits, de logiciels) : écarté.
+Un produit absent du vocabulaire courant qui « refuse » ou « chute » est masqué à tort (4 témoins sur 200).
+
 **Numéros de procédure et de dossier (P2-1239, P2-1176).** « RG 24/8394 », « Toque S2389 », « Dossier D40169 », « numéro de tutelle : 445566 » sont
 masqués. **Restent en clair** : une référence de moins de quatre chiffres, « police » sans « n° », « : » ni lettres, un libellé abrégé ou hors
 liste. **Masqué à tort** : un numéro technique écrit ainsi (sinistre ou prêt de matériel, projet).

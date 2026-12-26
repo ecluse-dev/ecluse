@@ -27,6 +27,7 @@ import 'heuristics/introducteur_nom_detector.dart';
 import 'heuristics/libelle_champ_detector.dart';
 import 'heuristics/maladie_rare_detector.dart';
 import 'heuristics/metier_patronyme_detector.dart';
+import 'heuristics/nom_derriere_que_detector.dart';
 import 'heuristics/prenom_insee_detector.dart';
 import 'heuristics/name_detector.dart';
 import 'heuristics/noms_communs_sujet.dart';
@@ -1116,6 +1117,10 @@ abstract final class Ecluse {
           for (final lu in MetierPatronymeDetector.lecturesApprenables(vue))
             for (final nom in MetierPatronymeDetector.nomsDe(lu))
               if (!repriseEcartee(nom)) nom,
+          // P2-1265 : un patronyme seul derrière « que » ou une virgule,
+          // devant un verbe de personne, et ses autres mentions.
+          for (final lu in const NomDerriereQueDetector().detect(vue))
+            for (final nom in MetierPatronymeDetector.nomsDe(lu)) nom,
         }),
         (e) => _auTexte(e, text, positions));
     // P2-1001 : un nom derrière un libellé de champ (« Bénéficiaire : X »,
@@ -2037,7 +2042,10 @@ abstract final class Ecluse {
     // P2-985 : un nom lu derrière un métier seul est établi lui aussi, s'il est
     // bien masqué ici (l'aperçu a pu le refuser).
     final (vue, positions) = _vueDeDetection(text);
-    for (final lu in MetierPatronymeDetector.lecturesApprenables(vue)) {
+    for (final lu in [
+      ...MetierPatronymeDetector.lecturesApprenables(vue),
+      ...const NomDerriereQueDetector().detect(vue),
+    ]) {
       final e = _auTexte(lu, text, positions);
       if (aApprendre.any((r) =>
           r.type == EntityType.nom && r.start < e.end && e.start < r.end)) {
