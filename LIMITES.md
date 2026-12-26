@@ -6679,7 +6679,7 @@ mot qui n'est pas un verbe reconnu, un lien absent de la liste (« amie », « v
 un mot ordinaire est masqué, établi et repris par le dossier. Mesuré sur 200 lignes à noms inventés (chemin `Ecluse.redact`) : 200
 en clair avant, 0 après. **Coût** : sur 215 qualificatifs écrits derrière un proche, 9 sont masqués (1 avant), surtout des métiers ;
 sur un second jeu de 165 adjectifs et métiers écrit après la liste d'exclusion, **63 le sont** (0 avant), et le mot mal lu est alors
-repris dans les pièces suivantes. **Restent en clair** : un patronyme qui est aussi un mot ordinaire, un état ou un rang
+repris dans les pièces suivantes. Dans un nom écrit avec une capitale, la règle ne fait rien. **Restent en clair** : un patronyme qui est aussi un mot ordinaire, un état ou un rang
 (« cadet », « veuf »), derrière une particule (« sa fille de quorvaux ») ou une élision (« sa fille l’hermitte ») ou un lien absent de la liste.
 
 **Nom derrière une personne suivie (décision 309).** « La patiente Quorvaux dort », « Résident X », « Usager X », « Bénéficiaire X »,

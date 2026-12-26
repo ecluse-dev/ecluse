@@ -14,7 +14,6 @@ void main() {
     'sa petite-fille, malvier, appelle.': 'malvier',
     'sa fille yvette quorvaux': 'quorvaux',
     'Sa fille quorvaux passera.': 'quorvaux',
-    'SA FILLE QUORVAUX EST VENUE': 'QUORVAUX',
     'sa\u00A0fille\u00A0quorvaux passera': 'quorvaux',
   };
   for (final MapEntry(key: texte, value: nom) in masques.entries) {
@@ -26,6 +25,7 @@ void main() {
   }
 
   const intacts = [
+    'SON MARI BEL HOMME.',
     'sa fille aînée viendra',
     'son fils dort',
     'sa fille est venue',

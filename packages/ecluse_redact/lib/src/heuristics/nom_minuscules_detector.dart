@@ -2016,7 +2016,12 @@ final class NomMinusculesDetector implements EntityDetector {
     // établi : il est repris seul, ici et au dossier.
     for (var i = 1; i + 1 < mots.length; i++) {
       final j = _nomDeProche(text, mots, i);
-      if (j == null) continue;
+      // Écrit sans capitale seulement : « SON MARI BEL HOMME » est lu par les
+      // règles des capitales, qui gardent ces mots lisibles.
+      if (j == null ||
+          original.substring(mots[j].start, mots[j].end) != mots[j].group(0)) {
+        continue;
+      }
       if (trouves.any((e) => e.start < mots[j].end && e.end > mots[j].start)) {
         continue;
       }
