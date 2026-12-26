@@ -1141,7 +1141,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1072 | code | Dossier, capitales : « MME X APPELLE. » n’apprend pas X, « X RAPPELLERA. » part en clair dans la pièce suivante (50 / 50) (décision 289) | P2-1063 | fusionnée |
 | P2-1073 | code | Capitales : « SA FEMME X, VUE CE JOUR. X RAPPELLERA. » : la seconde mention d’un nom simple en clair (50 / 50) (décision 289) | P2-1063 | fusionnée |
 | P2-1074 | code | IBAN français tronqué derrière « IBAN » : la première lettre du nom qui suit est avalée (décision 290, remplace P2-1056) | P2-1015 | fusionnée |
-| P2-1075 | code | Capitales : les mots ordinaires autour d’un nom sont masqués avec lui (11,3 % et 8,2 % des mots dans les phrases avec une personne) (décision 290, remplace P2-1064) | P2-1063 | à faire |
+| P2-1075 | code | Capitales : les mots ordinaires autour d’un nom sont masqués avec lui (11,3 % et 8,2 % des mots dans les phrases avec une personne) (décision 290, remplace P2-1064) | P2-1063 | remplacée par P2-1165 |
 | P2-1076 | code | Démo : montrer le temps écoulé pendant le traitement (décision 290) | P2-1068 | fusionnée |
 | P2-1077 | spec | Démo : elle ne répond plus pendant un long traitement (décision 290) | P2-1068 | fusionnée |
 | P2-1078 | code | Numéro séparé de son libellé par quelques mots : « le numéro de passeport associé à cette demande est le X12345678 », « sécurité sociale (123-45-6789) » (décision 290) | P2-1018 | fusionnée |
@@ -1206,28 +1206,45 @@ tâches copiées ici sont prises par l'agent.
 | P2-1137 | code | Sur-masquage : les libellés d’un formulaire masqués comme des noms (décision 304) | P2-1119 | fusionnée |
 | P2-1138 | mesure | Réponses ordinaires sous les libellés de proches et de soignants (décision 304) | P2-1137 | à faire |
 | P2-1139 | code | « QUORVAUX BRELARD » : nom double en capitales sans particule, seconde moitié en clair (décision 304) | P2-1132 | abandonnée (décision 306) |
-| P2-1140 | code | Mention sans civilité en capitales qui avale le verbe : « QUORVAUX REFUSE LA TOILETTE », « QUORVAUX RAPPELLE » (décision 304) | - | à faire |
+| P2-1140 | code | Mention sans civilité en capitales qui avale le verbe : « QUORVAUX REFUSE LA TOILETTE », « QUORVAUX RAPPELLE » (décision 304) | - | remplacée par P2-1164 |
 | P2-1141 | mesure | Ce qu’un dossier propage à tort d’une pièce à l’autre (décision 304) | P2-1125 | fusionnée |
 | P2-1142 | code | « J. von Hartzen consulte. Hartzen part. » : le nom à particule étrangère n’est pas repris (décision 305) | - | fusionnée |
 | P2-1143 | code | « VEUVE AGRICULTEUR ZAVRILLEC », « NÉE BANQUIER, ZAVRILLEC », « SA SŒUR FLEURISTE⏎NÉE ZAVRILLEC » : nom en clair (décision 305) | - | fusionnée |
-| P2-1144 | mesure | Coût : après P2-1129 et P2-1130, où passent les secondes d’un document de 64 000 caractères ? (décision 305) | P2-1130 | à faire |
-| P2-1145 | code | Fuite : « Mme le quorvaux », « M. de quorvaux », « Mme van quorvaux » en minuscules : nom en clair (décision 306) | - | à faire |
+| P2-1144 | mesure | Coût : après P2-1129 et P2-1130, où passent les secondes d’un document de 64 000 caractères ? (décision 305) | P2-1130 | fusionnée |
+| P2-1145 | code | Fuite : « Mme le quorvaux », « M. de quorvaux », « Mme van quorvaux » en minuscules : nom en clair (décision 306) | - | fusionnée |
 | P2-1146 | code | Fuite : « Vu Mr quorvaux », « Vu M.quorvaux », « Mme «quorvaux» » en minuscules : nom en clair (décision 306) | P2-1145 | à faire |
 | P2-1147 | code | Chevauchements : une carte lue en entier ne laisse plus un téléphone ou un RPPS déborder sur la date voisine (décision 306) | - | remplacée par P2-1161 |
-| P2-1148 | mesure | Quels autres numéros restent en clair ? (décision 306) | - | à faire |
-| P2-1149 | code | « boulevard Pasteur », « réside à Nancy » : une voie ou une commune masquée comme une personne (décision 306) | P2-1142 | à faire |
+| P2-1148 | mesure | Quels autres numéros restent en clair ? (décision 306) | - | fusionnée |
+| P2-1149 | code | « boulevard Pasteur », « réside à Nancy » : une voie ou une commune masquée comme une personne (décision 306) | P2-1142 | remplacée par P2-1163 |
 | P2-1150 | mesure | Quels noms restent en clair dans une transmission ordinaire ? (décision 306) | P2-1149 | fusionnée |
 | P2-1151 | code | « Mme refuse la toilette » reste lisible, seconde reprise après la sonde de #1716 (décision 307) | - | PR ouverte |
-| P2-1152 | code | Fuite : « Ch 7 Chevalier : selles ce matin », nom écrit derrière un numéro de chambre (décision 307) | - | à faire |
+| P2-1152 | code | Fuite : « Ch 7 Chevalier : selles ce matin », nom écrit derrière un numéro de chambre (décision 307) | - | remplacée par P2-1177 |
 | P2-1153 | code | Fuite : « IDE BENALI », « ide benali » : nom d’un soignant derrière sa fonction abrégée (décision 307) | - | à faire |
 | P2-1154 | code | Fuite : « sa fille yvette », « son frère, simone » en minuscules (décision 307) | P2-1146 | à faire |
-| P2-1155 | mesure | Prénom seul dans un texte tout en minuscules : « elle réclame colette depuis ce matin » (décision 307) | P2-1152 | à faire |
+| P2-1155 | mesure | Prénom seul dans un texte tout en minuscules : « elle réclame colette depuis ce matin » (décision 307) | P2-1152 | fusionnée |
 | P2-1156 | code | Sur-masquage : « M. Petit est arrivé. Il a eu un petit malaise. » : le mot courant en minuscules est masqué (décision 307) | - | à faire |
 | P2-1157 | code | Ne pas apprendre le mot de métier d’une raison sociale : « Menuiserie Lambert » (décision 307) | P2-1156 | à faire |
 | P2-1158 | code | Fuite : un rang plus large que son en-tête, « Nom;Poste⏎Quorvaux;Tuteur;Drouvier », laisse les noms en clair au lieu d’être refusé (décision 307) | - | à faire |
 | P2-1159 | mesure | Noms en clair dans les formes « champ, valeur » d’un export (décision 307) | P2-1148 | à faire |
 | P2-1160 | code | Fuite : « Référent Zavrillec contacté ce jour », « Structure et Brelard » : nom derrière un rôle en prose (décision 307) | P2-1153 | à faire |
-| P2-1161 | code | Une date derrière une carte bancaire n’est plus entamée, reprise après la sonde de #1739 (décision 307) | - | à faire |
+| P2-1161 | code | Une date derrière une carte bancaire n’est plus entamée, reprise après la sonde de #1739 (décision 307) | - | fusionnée |
+| P2-1162 | code | Fuite : en capitales, un nom en « -AUX » n’est pas repris (« MME QUORVAUX EST LÀ. QUORVAUX RAPPELLE. ») (décision 308) | - | à faire |
+| P2-1163 | code | « boulevard Pasteur », « réside à Nancy » ne sont plus typés NOM, reprise stricte après la sonde de #1742 (décision 308) | - | à faire |
+| P2-1164 | code | En capitales, le verbe derrière un nom établi reste lisible, reprise après la sonde de #1741 (décision 308) | P2-1162 | à faire |
+| P2-1165 | code | En capitales, les mots ordinaires qui finissent un nom sont rendus, reprise après la sonde de #1743 (décision 308) | P2-1164 | à faire |
+| P2-1166 | code | Fuite : « mme du quorvaux », « mme de la quorvaux », et le second nom de « mme de marie brelin perrot » en minuscules (décision 308) | P2-1146 | à faire |
+| P2-1167 | code | Fuite : prénom seul dans un texte tout en minuscules, « elle réclame colette depuis ce matin » (décision 308) | P2-1177 | à faire |
+| P2-1168 | code | Long document : relire la règle de P2-1119 sous le témoin des colonnes de personnes (décision 308) | P2-1158 | à faire |
+| P2-1169 | spec | Seconde lecture de P2-1105 : construction à sortie identique (décision 308) | P2-1168 | à faire |
+| P2-1170 | mesure | Numéro de personne perdu d’une pièce à l’autre : « M. QUORVAUX. » puis « QUORVAUX REFUSE TOUT. » (décision 308) | - | à faire |
+| P2-1171 | mesure | Noms en clair dans les phrases en capitales (décision 308) | - | à faire |
+| P2-1172 | code | Fuite : « née x », « épouse x », « veuve x » en minuscules (décision 309) | P2-1154 | à faire |
+| P2-1173 | code | Fuite : « la famille x », « les époux x », « LA FAMILLE X » (décision 309) | P2-1172 | à faire |
+| P2-1174 | code | Fuite : numéros d’une personne soignée (séjour, venue, prélèvement, ordonnance…) (décision 309) | - | à faire |
+| P2-1175 | code | Fuite : numéros d’un salarié (agent, badge, candidature, arrêt de travail…) (décision 309) | P2-1174 | à faire |
+| P2-1176 | code | Fuite : numéros d’un dossier judiciaire, social ou fiscal (décision 309) | P2-1175 | à faire |
+| P2-1177 | code | Fuite : « Ch 7 Chevalier : selles ce matin », reprise resserrée après la sonde de #1746 (décision 309) | - | à faire |
+| P2-1178 | code | Fuite : « Quorvaux J. : pansement fait. », nom suivi d’une initiale en tête de ligne (décision 309) | P2-1162 | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -7237,8 +7254,78 @@ Agent D. `<input name="nom" value="X">`, `{"champ": "nom", "valeur": "X"}`, `nom
 
 ### P2-1160 (décision 307)
 
+Ajout (décision 308) : le rôle « Aidant » laisse aussi le nom en clair (20 sur 20) ; couvre-le.
+
 Agent B. Sonde de #1734 : le nom écrit derrière « Référent(e) », « Curateur », « Mandataire », sans deux-points ni civilité, part en clair ; « Tuteur Zavrillec » est déjà masqué : même règle. Fichiers prévus : `introducteur_nom_detector.dart`, un test. **Fini quand** : 200 phrases, 5 % en clair au plus ; « Référent qualité », « Référente hygiène », « Mandataire judiciaire » et 200 témoins, 5 % masqués au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après ; 0 nom démasqué, texte seul et dossiers.
 
 ### P2-1161 (décision 307)
 
 Agent D. Repars de la branche de #1739 (autorisé), branche neuve. Sa sonde montre des chiffres de téléphone, masqués sur `main`, qui repartent en clair derrière une carte. Mêmes fichiers prévus et même « Fini quand » que P2-1147, plus : tous les cas du tableau de la sonde de #1739 restent aussi masqués que sur `main`. Dans le doute, la date reste entamée : masquer deux chiffres de trop est accepté, en rendre un ne l’est pas.
+
+### P2-1162 (décision 308)
+
+Agent B. Proposition 1 de ton compte rendu sur #1741 : 40 sur 40 en clair pour -VAUX, -NAUX, -DAUX, -EAUX ; 0 sur 60 pour les autres terminaisons. Cherche la cause d’abord. Fichiers prévus : `name_detector.dart`, un test. **Fini quand** : 200 noms inventés en -AUX, 0 en clair dans le texte et dans la pièce suivante ; « TRAVAUX », « JOURNAUX » et 50 mots courants en -AUX ne sont pas masqués en plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1163 (décision 308)
+
+Agent A. Repars de la branche de #1742 (autorisé), branche neuve. Ne garde que deux voies : verbe de résidence + « à » + commune, quand la commune est suivie d’une ponctuation, d’une fin de ligne ou d’une date ; numéro + type de voie + nom. Abandonne la voie du métier (« infirmière à Lucy ») et la voie sans numéro ni verbe (« en pleine rue Yaroslav »). **Fini quand** : aucune des 43 régressions de la sonde de #1742 ; la généralisation réaliste ne recule pas. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1164 (décision 308)
+
+Agent B. Repars de la branche de #1741 (autorisé), branche neuve. La sonde montre trois voies à fermer : (1) un mot masqué dans une pièce précédente ne redevient jamais lisible ; (2) rien n’est rendu derrière un libellé (« Nom : »), un titre ou une fonction ; (3) un prénom seul n’est pas un nom établi. Le verbe n’est rendu que si un mot de phrase le suit ou s’il termine la phrase. Réponse à ta question : non, les verbes qui sont aussi des patronymes de l’Insee restent masqués. **Fini quand** : aucun des 158 cas de la sonde ne redevient lisible, sauf « M. QUORVAUX. QUORVAUX TOUSSE. » (coût déjà écrit) ; consignes entamées en baisse d’un tiers au moins sur tes 200. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1165 (décision 308)
+
+Agent B. Repars de la branche de #1743 (autorisé), branche neuve. Rien n’est rendu quand le mot est suivi de « / », avec ou sans espace, puis d’un autre mot que la base masquait ; ni derrière un nom de quatre lettres au plus (« M. BA HIER »). **Fini quand** : aucune des 22 régressions de la sonde ; le gain de #1743 (9 %) est gardé aux deux tiers. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1166 (décision 308)
+
+Agent E. Ta proposition : 200 sur 200 en clair. Fichiers prévus : `nom_minuscules_detector.dart`, un test, `LIMITES.md`. Un mot du soin, un lieu ou un service derrière « du, des, de la » reste lisible (« mme de la chambre 4 », « m. du premier étage »). Le second nom doit être masqué sans que le premier cesse d’être repris seul plus loin (sonde de #1744). **Fini quand** : 200 lignes, 5 % en clair au plus ; 200 témoins, 5 % masqués au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1167 (décision 308)
+
+Agent A. Voie A+B à 1 000 naissances de `agent/specs/P2-1155.md` § 4, avec ses deux conditions : la liste d’homographes (mois, jours, fêtes, fleurs, fruits, couleurs, adjectifs, pays) est écrite avant tout essai ; les communes homographes passent par la voie B. Le prénom pris ainsi n’est jamais appris par le dossier. Seulement dans un texte sans majuscule. Fichiers prévus : `nom_minuscules_detector.dart`, un test, `LIMITES.md`. **Fini quand** : 300 phrases neuves, 5 % en clair au plus ; le témoin de 480 textes, mis en minuscules, à 1 % au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1168 (décision 308)
+
+Agent C. Proposition 1 de `agent/specs/P2-1144.md`, avec ses « Fichiers prévus » et son « Fini quand ». Aucun nom ne redevient lisible : ajoute au dépôt un test qui voit la règle P2-1119, puisque les corpus ne la voient pas. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1169 (décision 308)
+
+Agent C. Proposition 2 de `agent/specs/P2-1144.md`. **Fini quand** : celui de la proposition.
+
+### P2-1170 (décision 308)
+
+Agent F. La pièce suivante donne `[NOM_2]` au lieu de `[NOM_1.2]` : le modèle peut lire deux personnes. Relevé deux fois par l’agent B. **Fini quand** : `agent/specs/P2-1170.md` chiffre la fréquence sur 200 dossiers inventés, dans les trois casses, avec la cause et une fiche au plus.
+
+### P2-1171 (décision 308)
+
+Agent D. Sur `main`, 135 / 385 et 146 / 380 mots de noms en clair sur le jeu à l’aveugle de P2-1075 (particules comprises, non analysé). **Fini quand** : `agent/specs/P2-1171.md` donne la répartition par forme sur un second jeu écrit sans lire le code, et trois fiches au plus.
+
+### P2-1172 (décision 309)
+
+Agent E. Ta proposition 2 du 25 décembre : 200 sur 200 en clair. Fichiers prévus : `nom_minuscules_detector.dart`, un test, `LIMITES.md`. **Fini quand** : 200 noms, 5 % en clair au plus ; 200 témoins (« veuve depuis 2019 », « épouse inquiète », « née à domicile »), 5 % masqués au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1173 (décision 309)
+
+Agent E. Ta proposition 3 du 25 décembre. Minuscules d’abord, capitales dans une seconde PR. **Fini quand** : 200 noms par casse, 5 % en clair au plus ; 200 témoins (« la famille appelle », « les enfants dorment »), 5 % masqués au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1174 (décision 309)
+
+Agent D, EN PREMIER. Fiche 1 de `agent/specs/P2-1148.md`, avec sa liste de libellés, ses « Fichiers prévus » et son « Fini quand ». Témoins : les libellés de chose (facture, devis, commande, lit, lot de vaccin) restent lisibles. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1175 (décision 309)
+
+Agent D. Fiche 2 de `agent/specs/P2-1148.md`, avec sa liste de libellés, ses « Fichiers prévus » et son « Fini quand ». Témoins : les libellés de chose (facture, devis, commande, lit, lot de vaccin) restent lisibles. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1176 (décision 309)
+
+Agent D. Fiche 3 de `agent/specs/P2-1148.md`, avec sa liste de libellés, ses « Fichiers prévus » et son « Fini quand ». Témoins : les libellés de chose (facture, devis, commande, lit, lot de vaccin) restent lisibles. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1177 (décision 309)
+
+Agent A, EN PREMIER. Repars de la branche de #1746 (autorisé), branche neuve. La fuite est bien fermée, mais un mot ordinaire sur deux derrière un numéro est masqué (« Ch 34 siphon bouché », « Ch 7 BMR isolement »). N’allonge plus la liste : demande un indice. Le mot est un nom s’il porte une capitale en casse ordinaire **et** qu’il est suivi de « : », d’une virgule, d’un verbe conjugué, d’un état ou de la fin de ligne ; en minuscules ou en capitales, s’il est en plus un patronyme du fichier de l’Insee. Écarte les sigles, les étiquettes suivies de leur donnée (« Tél », « DDN », « IPP ») et les communes. « Petit Mottet » reste masqué : limite de mot à droite du garde « adjectif + mot ». **Fini quand** : 200 lignes en casse ordinaire, 5 % en clair au plus ; minuscules et capitales, 25 % au plus ; aucune famille de témoins de la sonde au-dessus de 10 %. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1178 (décision 309)
+
+Agent B. Relevé de l’agent E : 200 noms inventés sur 200 en clair. Fichiers prévus : `introducteur_nom_detector.dart` ou `name_detector.dart` (à dire dans la PR), un test. **Fini quand** : 200 lignes, 5 % en clair au plus ; 200 témoins (« Vitamine C : prise », « Annexe B : jointe »), 5 % masqués au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.

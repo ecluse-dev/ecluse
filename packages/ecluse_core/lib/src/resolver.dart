@@ -1,6 +1,7 @@
 import 'dart:collection';
 
 import 'detection/detector_tier.dart';
+import 'detectors/carte_bancaire_detector.dart';
 import 'entity.dart';
 
 final RegExp _uneLettre = RegExp(r'\p{L}', unicode: true);
@@ -389,8 +390,15 @@ List<DetectedEntity> _nomsRognesParCourriel(List<DetectedEntity> entities) {
 /// fenêtre, pas une lecture (« NIR … 35 150 euros » : « 150 » n'est pas à
 /// masquer). Elle ne laisse aucun morceau.
 ///
+/// Seconde exception (P2-1147) : le morceau qui a la forme d'un début de date et
+/// dépasse d'une carte bancaire à clé juste ; voir [_dateApresUneCarte].
+///
+/// [texte], s'il est donné, est le texte dont [entities] portent les positions ;
+/// il ne sert qu'à la seconde exception, et ne retire rien sans elle.
+///
 /// Retourne une liste triée par position de début, sans chevauchements.
-List<DetectedEntity> resolveOverlaps(List<DetectedEntity> entities) {
+List<DetectedEntity> resolveOverlaps(List<DetectedEntity> entities,
+    {String? texte}) {
   final byPriority = [..._nomsRognesParCourriel(_nomsRognesParSecret(entities))]
     ..sort((a, b) {
       final exacte = _rangEtendueExacte(b) - _rangEtendueExacte(a);
@@ -423,7 +431,7 @@ List<DetectedEntity> resolveOverlaps(List<DetectedEntity> entities) {
     }
   }
 
-  if (ecartes.isNotEmpty) _garderLeReste(ecartes, kept);
+  if (ecartes.isNotEmpty) _garderLeReste(ecartes, kept, texte);
 
   return kept.values.toList();
 }
@@ -461,6 +469,7 @@ final RegExp _lettreOuChiffre = RegExp(r'[\p{L}\p{N}]', unicode: true);
 void _garderLeReste(
   List<DetectedEntity> ecartes,
   SplayTreeMap<int, DetectedEntity> kept,
+  String? texte,
 ) {
   // Début → fin des passages couverts, disjoints et non contigus.
   final couvert = SplayTreeMap<int, int>();
@@ -491,6 +500,7 @@ void _garderLeReste(
     if (ecarte.value.length != ecarte.end - ecarte.start) continue;
     if (_fenetreDeHasard(ecarte, kept)) continue;
     if (_dateApresUneCle(ecarte, kept)) continue;
+    if (_dateApresUneCarte(ecarte, kept, texte)) continue;
     // Les passages libres de l'étendue écartée.
     final libres = <(int, int)>[];
     var curseur = ecarte.start;
@@ -627,3 +637,49 @@ bool _dateApresUneCle(
 }
 
 final RegExp _pasUnChiffre = RegExp('[^0-9]');
+
+/// Ce qui suit une carte : un séparateur, puis une date « jour mois année »
+/// **entière**, à année de quatre chiffres d'un seul tenant (19xx ou 20xx) et à
+/// séparateurs identiques. Aucune écriture de téléphone en groupes de deux ne
+/// porte une telle année.
+final RegExp _dateEntiereApresCarte = RegExp(
+    r'[ .\-/\u00A0\u202F]+(?:0[1-9]|[12][0-9]|3[01])([ .\-/\u00A0\u202F])'
+    r'(?:0[1-9]|1[0-2])\1(?:19|20)[0-9]{2}(?![0-9])');
+
+/// Vrai si [ecarte] est un « téléphone », un « RPPS » ou un « FINESS » qui
+/// commence **dans** une carte bancaire à clé juste et n'en dépasse que sur le
+/// début d'une date (« Visa : `<carte>` 12 03 1985 », P2-1161). Ce n'est pas la
+/// fin d'un numéro : la carte est lue en entier, la date reste lisible.
+///
+/// Sans [texte], rien ne change : un dépassement « 06 » a la même forme qu'il
+/// soit le jour d'une date ou le début d'un téléphone (« `<carte>` 06 75 96 09
+/// 39 12 ans », sonde de #1739). Seule la lecture du texte après la carte les
+/// distingue ; dans le doute, le morceau reste masqué.
+bool _dateApresUneCarte(
+  DetectedEntity ecarte,
+  SplayTreeMap<int, DetectedEntity> kept,
+  String? texte,
+) {
+  if (texte == null) return false;
+  if (ecarte.type != EntityType.telephone &&
+      ecarte.type != EntityType.rpps &&
+      ecarte.type != EntityType.finess) {
+    return false;
+  }
+  final debut = kept.lastKeyBefore(ecarte.start);
+  if (debut == null) return false;
+  final carte = kept[debut]!;
+  if (carte.type != EntityType.carteBancaire ||
+      carte.confidence != CarteBancaireDetector.confiance ||
+      carte.end <= ecarte.start ||
+      carte.end >= ecarte.end) {
+    return false;
+  }
+  // Les positions doivent être celles de [texte] : sinon, on ne devine pas.
+  if (ecarte.end > texte.length ||
+      texte.substring(ecarte.start, ecarte.end) != ecarte.value) {
+    return false;
+  }
+  final date = _dateEntiereApresCarte.matchAsPrefix(texte, carte.end);
+  return date != null && ecarte.end <= date.end;
+}

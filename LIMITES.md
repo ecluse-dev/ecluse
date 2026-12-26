@@ -2493,6 +2493,20 @@ après (carte de P2-341).
   suivi d'une commune que le dernier passage retient de toute façon ; sinon le
   motif est celui d'avant, au caractère près.
 
+- **Civilité, particule, nom en minuscules** (P2-1145). « mme le quorvaux »,
+  « m. de quorvaux », « mme van quorvaux » sont masqués. Restent en clair :
+  « mme du quorvaux », « mme des quorvaux », « mme de la quorvaux »
+  (ces formes introduisent presque toujours un complément), ainsi qu'un patronyme égal à une fonction, un lieu ou un
+  complément courant (« le maire », « de garde ») ou, derrière « le, la, les »,
+  à un verbe conjugué. **Coût** : un mot ordinaire absent des listes fermées
+  est masqué à tort (« m. le plaignant », « mme de corvée », « mme le
+  dément »), comme l'était déjà le même mot collé à la civilité (« mme
+  corvée ») ; dans un dossier, ce mot est ensuite repris seul. Sur 480 textes
+  synthétiques construits pour cela avec des mots absents des listes,
+  `Ecluse.redact` en masque 360 (0 avant).
+  Une commune aussi (« mme de besançon appelle »). Quand deux noms suivent un
+  prénom (« mme de marie brelin perrot »), le second reste en clair.
+
 #### 5.2.5 Variantes d'écriture : noms, dates, civilités, voies, CEDEX
 
 **Lettres hors du jeu français usuel dans un nom (P2-33).** La majuscule initiale d'un mot de
@@ -6528,3 +6542,9 @@ en clair (200 cas inventés sur 200) quand aucun des deux n'est lu ailleurs. Der
 **Nom repris d'une pièce à l'autre (P2-1106).** Un mot à capitale écrit derrière « Nom : », « Sa fille », « née » ou en signature est
 repris dans les pièces suivantes, même s'il n'est pas un nom (« Nom : Besançon »), sauf ceux d'une liste fermée. En minuscules, il ne
 l'est pas.
+
+**Nom derrière une personne suivie (décision 309).** « La patiente Quorvaux dort », « Résident X », « Usager X », « Bénéficiaire X »,
+« Hébergée X », « Pensionnaire X » : le mot à capitale est masqué, et repris seul dans le texte et dans la pièce suivante. **Coût** : un
+qualificatif écrit avec une capitale (« Résidente Retraitée ») est masqué s'il n'est pas dans une liste fermée ; sur 138 qualificatifs
+écrits après la liste, 87 l'étaient (ajoutés depuis) ; en minuscules (« résidente agitée »), aucun ne l'est. **Restent en clair** : un nom qui est aussi une
+commune ou un de ces qualificatifs, et le second nom de « Résidentes Quorvaux et Drouvier ».
