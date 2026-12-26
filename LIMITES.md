@@ -2509,7 +2509,8 @@ après (carte de P2-341).
   un adjectif ou un nom commun absent de la liste fermée est masqué de même
   (« épouse accablée » l'est par la terminaison, « épouse lucide. » est
   masqué) et repris ensuite : sur 240 textes dont le vocabulaire a été écrit
-  après la règle, 144 sont masqués. Restent en clair : après « son, sa, mon, ma,
+  après la règle, 144 sont masqués. Une phrase dont seule la première lettre est capitale
+  compte comme « en minuscules » : le coût vaut aussi pour elle. Restent en clair : après « son, sa, mon, ma,
   ton, ta, ses, une, notre, votre, leur », le nom derrière « épouse » ou
   « veuve » (« son épouse quorvaux ») ; un nom égal à un mot de la liste, à une
   forme conjuguée ou terminé comme un participe (« -é », « -ée », « -ant »,
