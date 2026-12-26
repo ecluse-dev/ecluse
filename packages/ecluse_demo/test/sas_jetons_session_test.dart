@@ -137,15 +137,14 @@ void main() {
       });
     });
 
-    test(
-        'limite documentée : « Nom : Kowalski » seul sur sa ligne est masqué '
-        'mais non retenu', () async {
-      // Le détecteur masque le nom, mais l'étiquette n'en fait pas une mention
-      // complète : la session ne le retient pas, il repart ensuite en clair.
+    test('« Nom : Kowalski » seul sur sa ligne est retenu par le dossier',
+        () async {
+      // Avant P2-1313, l'étiquette n'en faisait pas une mention complète pour
+      // la session, et le nom repartait en clair au message suivant.
       expect(
           (await store.redact('s1', 'Nom : Kowalski')).text, 'Nom : [NOM_1]');
       expect((await store.redact('s1', 'contact: Kowalski')).text,
-          'contact: Kowalski');
+          'contact: [NOM_1]');
     });
 
     test(

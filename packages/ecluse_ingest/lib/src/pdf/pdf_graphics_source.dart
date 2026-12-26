@@ -4197,6 +4197,41 @@ const int _colonnesMax = 64;
 /// cellule sur plusieurs lignes sépare deux rangées.
 const int _voisinage = 3;
 
+/// Écart de ligne, en hauteurs, entre deux lignes d'une même cellule.
+const double _interligneDeCellule = 1.6;
+
+final _debutEnMinuscule = RegExp(r'\p{Ll}', unicode: true);
+
+final _finDeMot = RegExp(r'\S+$');
+final _debutDeMot = RegExp(r'\S+');
+final _debutDeCourriel = RegExp(r'^[a-z0-9]+[._-][a-z0-9._-]*$');
+final _suiteDeCourriel = RegExp(r'^[a-z0-9._@-]+$');
+final _courrielEntier = RegExp(r'^[^@\s]+@[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}$');
+
+/// Le saut de ligne juste avant [debut] coupe-t-il une adresse de courriel ?
+/// Les lignes de [suites] déjà recollées font partie du mot.
+bool _courrielCoupe(
+    String text, int debut, Set<int> suites, List<(int, double)?> premiers) {
+  final sauts = {for (final l in suites) premiers[l]!.$1 - 1};
+  var mot = '';
+  var fin = debut - 1;
+  while (true) {
+    final ligne = text.lastIndexOf('\n', fin - 1) + 1;
+    final bout = _finDeMot.stringMatch(text.substring(ligne, fin)) ?? '';
+    mot = bout + mot;
+    if (bout.length < fin - ligne || !sauts.contains(ligne - 1)) break;
+    fin = ligne - 1;
+  }
+  final suite = _debutDeMot.matchAsPrefix(text, debut)?.group(0) ?? '';
+  // « …@exemple.or » puis « g » : l'adresse n'était entière qu'en apparence.
+  if (!_suiteDeCourriel.hasMatch(suite) ||
+      _courrielEntier.hasMatch(mot) && suite.length > 2) {
+    return false;
+  }
+  return mot.contains('@') ||
+      suite.contains('@') && _debutDeCourriel.hasMatch(mot);
+}
+
 /// Texte de [page] où l'espace entre deux colonnes devient une tabulation
 /// (P2-1260). L'extracteur rendait la frontière d'un tableau par une espace :
 /// la détection, qui lit les colonnes à la tabulation, laissait les noms en
@@ -4228,6 +4263,8 @@ const int _voisinage = 3;
   final droites = <double>[double.infinity];
   // Position et bord gauche du premier fragment de chaque ligne.
   final premiers = <(int, double)?>[null];
+  // Bas et hauteur du premier fragment de chaque ligne.
+  final appuis = <(double, double)>[(0, 0)];
   // Lignes qui portent un grand blanc, et un blanc très large.
   final espacees = <int>{};
   final larges = <int>{};
@@ -4243,6 +4280,7 @@ const int _voisinage = 3;
         fins.add(i);
         droites.add(double.infinity);
         premiers.add(null);
+        appuis.add((0, 0));
         avant = null;
       }
     }
@@ -4262,7 +4300,10 @@ const int _voisinage = 3;
         larges.add(lignes.length - 1);
       }
     }
-    premiers.last ??= (debut, run.bounds.left);
+    if (premiers.last == null) {
+      premiers.last = (debut, run.bounds.left);
+      appuis.last = (run.bounds.bottom, hauteur);
+    }
     avant = run;
     lu = debut;
     fins.last = min(debut + run.text.length, text.length);
@@ -4367,9 +4408,57 @@ const int _voisinage = 3;
     return colonnes.length;
   }
 
+  // P2-1308 : la suite d'une cellule passée à la ligne sortait comme une
+  // rangée d'une seule colonne, et le tableau était refusé à l'envoi. Elle
+  // rejoint sa cellule quand la position le prouve : seule sur sa ligne,
+  // juste dessous, au bord de la dernière colonne. En minuscules seulement :
+  // un patronyme en tête de rangée ne l'est pas.
+  final suites = <int>{};
+  // Rangée dont la ligne précédente fait partie, ou -1.
+  var rangee = -1;
+  for (var l = 0; l < lignes.length; l++) {
+    if (retenus[l].isNotEmpty) {
+      rangee = l;
+      continue;
+    }
+    final premier = premiers[l];
+    if (rangee < 0 || premier == null) {
+      rangee = -1;
+      continue;
+    }
+    final (debut, bord) = premier;
+    final (bas, hauteur) = appuis[l];
+    final interligne = appuis[l - 1].$1 - bas;
+    final x = (bord * 10).round();
+    if (lignes[l].isEmpty &&
+        !egales.containsKey(l) &&
+        interligne > 0 &&
+        interligne <= _interligneDeCellule * hauteur &&
+        text.codeUnitAt(debut - 1) == 0x0A &&
+        // Une espace écrite avant le saut : le mot est entier. Sans elle, il
+        // est peut-être coupé ; seule une adresse de courriel est recollée,
+        // telle quelle (« zavril⏎lec@… »), sinon la suite reste à part.
+        debut >= 2 &&
+        (text.codeUnitAt(debut - 2) == 0x20 &&
+                _debutEnMinuscule.matchAsPrefix(text, debut) != null ||
+            _courrielCoupe(text, debut, suites, premiers)) &&
+        memeBord({(retenus[rangee].last.$2 * 10).round()}, x) &&
+        sautees(rangee, droites[rangee], double.infinity) == 0) {
+      suites.add(l);
+    } else {
+      rangee = -1;
+    }
+  }
+
   final sortie = StringBuffer();
   var copie = 0;
   for (var l = 0; l < lignes.length; l++) {
+    if (suites.contains(l)) {
+      final debut = premiers[l]!.$1;
+      sortie.write(text.substring(copie, debut - 1));
+      copie = debut;
+      continue;
+    }
     if (retenus[l].isEmpty) continue;
     // Première cellule vide : la ligne commence sur une colonne des voisines.
     if (premiers[l] case (final debut, final bord)?) {

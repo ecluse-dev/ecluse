@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import 'package:ecluse_core/ecluse_core.dart' show EntityType;
+import 'package:ecluse_core/ecluse_core.dart' show DetectedEntity, EntityType;
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:shelf/shelf.dart';
 
@@ -30,9 +30,14 @@ final _tokenPattern = RegExp(r'\[([A-Z_]+)_(\d+)(?:\.(\d+))?\]');
 /// Les mots des noms déjà masqués dans la session sont retenus comme
 /// patronymes connus (`PatronymesConnus`, P2-243) : « Kowalski » seul, après
 /// « M. Kowalski » dans un prompt précédent, est masqué au lieu de partir en
-/// clair. Limite assumée : il reçoit un jeton **distinct** (l'identité d'un nom
-/// entre deux prompts repose sur la valeur exacte, comme la règle N1 d'un
-/// `Dossier`), et un mot retenu écrit en minuscules n'est pas rattrapé.
+/// clair.
+///
+/// La détection passe aussi par un [Dossier] gardé avec la session (P2-1313),
+/// qui apprend un nom seul lu par son contexte (« que Zebesque a chuté »). Il
+/// sert de **mémoire de détection seulement** : ses numéros ne sortent pas, la
+/// session numérote par valeur écrite. Avec ses numéros, une mention ambiguë
+/// (deux « Quorvaux ») en recevrait un nouveau à chaque message. Limite
+/// assumée : « Kowalski » seul reçoit un jeton distinct du nom complet.
 final class SasSession {
   SasSession({
     bool datesDeduites = false,
@@ -86,11 +91,16 @@ final class SasSession {
   /// par inactivité de [SasStore].
   late DateTime lastUse;
 
+  /// Mémoire de détection de la session (P2-1313), ouverte au premier texte
+  /// masqué avec succès. Elle porte des valeurs : [clear] la ferme.
+  Dossier? _dossier;
+
   /// Vide la table de correspondance de cette session (P2-647). Appelé quand
   /// la session expire, est fermée ou évincée : la table jeton ↔ valeur est
   /// ce qui permet de ré-identifier, elle ne reste pas en mémoire plus
   /// longtemps que nécessaire. Un objet de session conservé par erreur par un
-  /// appelant ne restaure plus rien. Les patronymes retenus sont effacés
+  /// appelant ne restaure plus rien, et ne masque plus : son dossier, fermé,
+  /// refuse ([DossierFermeException]). Les patronymes retenus sont effacés
   /// aussi ; seuls les derniers numéros attribués restent (dans [SasStore]),
   /// pour qu'un numéro déjà donné à Claude ne désigne jamais une autre
   /// personne : ils ne portent aucune valeur.
@@ -99,38 +109,132 @@ final class SasSession {
     _tokenByIdentity.clear();
     _variantesParBase.clear();
     _patronymes.clear();
+    _dossier?.fermer();
   }
 
   /// Masque [text] et renvoie le texte masqué avec des jetons de session,
   /// ainsi que le nombre d'entités détectées.
   Future<({String text, int entities})> redact(String text) async {
     lastUse = _maintenant();
-    return _attribue(
-        await _masque(
-            text, datesDeduites ? _horloge() : null, _patronymesConnus()),
-        text);
+    final dossier = _dossier ?? Dossier();
+    final result = await _masque(
+        text, datesDeduites ? _horloge() : null, _patronymesConnus(), dossier);
+    _garde(dossier);
+    return _attribue(result, text);
+  }
+
+  /// Attache [dossier] à la session après un masquage réussi : un texte refusé
+  /// n'en laisse aucun (P2-807). Un dossier fermé entre-temps (session effacée
+  /// pendant la détection) n'est pas repris, et celui d'un premier message
+  /// simultané déjà attaché reste.
+  void _garde(Dossier dossier) {
+    if (dossier.estFerme) return;
+    if (_dossier == null) {
+      _dossier = dossier;
+    } else if (!identical(_dossier, dossier)) {
+      dossier.fermer();
+    }
   }
 
   /// Détection et masquage par le moteur, sans aucune table de session : ce
-  /// qui peut refuser le texte passe ici, avant [_attribue] (P2-807). Avec
-  /// [connus], la détection passe par un `Dossier` d'un seul texte, fermé
-  /// aussitôt : c'est la voie de la bibliothèque pour une liste de patronymes
-  /// (P2-243). Les jetons de ce dossier sont ensuite remplacés par ceux de la
-  /// session, comme sans liste.
-  static Future<RedactResult> _masque(
-      String text, DateTime? jour, PatronymesConnus? connus) async {
+  /// qui peut refuser le texte passe ici, avant [_attribue] (P2-807). La
+  /// détection lit [dossier] (P2-1313) et, avec [connus], les noms que la
+  /// session a retenus : le dossier n'apprend que le patronyme d'une mention
+  /// complète, la session retient aussi les prénoms. Les jetons du dossier
+  /// sont ensuite remplacés par ceux de la session.
+  static Future<RedactResult> _masque(String text, DateTime? jour,
+      PatronymesConnus? connus, Dossier dossier) async {
     final date = jour == null ? null : (jour.year, jour.month, jour.day);
+    try {
+      if (connus != null) {
+        dossier
+          ..ajouterPatronymes(connus)
+          // P2-1279 : ces noms ont déjà été masqués dans la session,
+          // « quorvaux » en minuscules compris.
+          ..ajouterNomsDejaMasques(connus);
+      }
+      final avec =
+          await Ecluse.redact(text, dossier: dossier, dateDeReference: date);
+      // La seconde lecture ne coûte que si un ajout est à vérifier.
+      if (!avec.entities.any(_aVerifier)) return avec;
+      return _sansAjoutsDouteux(
+          avec, await _masqueSansMemoire(text, date, connus));
+    } finally {
+      connus?.vider();
+    }
+  }
+
+  /// Masquage sans le dossier de la session : les seuls noms retenus, lus par
+  /// un dossier d'un seul texte fermé aussitôt (P2-243).
+  static Future<RedactResult> _masqueSansMemoire(
+      String text, (int, int, int)? date, PatronymesConnus? connus) async {
     if (connus == null) return Ecluse.redact(text, dateDeReference: date);
-    final dossier = Dossier(patronymesConnus: connus)
-      // P2-1279 : ces noms ont déjà été masqués dans la session, « quorvaux »
-      // en minuscules compris.
+    final seul = Dossier(patronymesConnus: connus)
       ..ajouterNomsDejaMasques(connus);
     try {
-      return await Ecluse.redact(text, dossier: dossier, dateDeReference: date);
+      return await Ecluse.redact(text, dossier: seul, dateDeReference: date);
     } finally {
-      dossier.fermer();
-      connus.vider();
+      seul.fermer();
     }
+  }
+
+  /// Un nom tout en minuscules, ou que [PatronymesConnus] refuse (sigle
+  /// clinique, mot d'une lettre) : la mémoire du dossier ne suffit pas à le
+  /// masquer. Elle reprendrait « un petit pain » après « Mme Petit »
+  /// (P2-1279) ou « EVA ».
+  static bool _aVerifier(DetectedEntity e) {
+    if (e.type != EntityType.nom) return false;
+    if (e.value == e.value.toLowerCase()) return true;
+    try {
+      PatronymesConnus([e.value]).vider();
+      return false;
+    } on PatronymesRefusesException {
+      return true;
+    }
+  }
+
+  /// [avec] moins les noms à vérifier que [sans] ne touche à aucun caractère :
+  /// ils repartent en clair, comme avant le dossier. Les jetons `[NOM_…]` du
+  /// texte masqué suivent l'ordre des entités ; au moindre écart entre les
+  /// deux, le jeton reste.
+  static RedactResult _sansAjoutsDouteux(RedactResult avec, RedactResult sans) {
+    final noms = [
+      for (final e in avec.entities)
+        if (e.type == EntityType.nom) e
+    ];
+    final valeurs = {for (final (jeton, v) in avec.mapping.entrees) jeton: v};
+    final rendus = <DetectedEntity>{};
+    final gardes = <String>{};
+    var rang = 0;
+    final texte = avec.maskedText.replaceAllMapped(_tokenPattern, (m) {
+      final jeton = m[0]!;
+      if (m[1] != entityTypeLabel(EntityType.nom)) {
+        gardes.add(jeton);
+        return jeton;
+      }
+      final e = rang < noms.length ? noms[rang] : null;
+      rang++;
+      if (e != null &&
+          valeurs[jeton] == e.value &&
+          _aVerifier(e) &&
+          !sans.entities.any((s) => s.start < e.end && s.end > e.start)) {
+        rendus.add(e);
+        return e.value;
+      }
+      gardes.add(jeton);
+      return jeton;
+    });
+    return RedactResult(
+      maskedText: texte,
+      mapping: TableDeCorrespondance.depuis({
+        for (final (jeton, v) in avec.mapping.entrees)
+          if (gardes.contains(jeton)) jeton: v
+      }),
+      entities: [
+        for (final e in avec.entities)
+          if (!rendus.contains(e)) e
+      ],
+    );
   }
 
   /// Copie des patronymes retenus, ou `null` s'il n'y en a aucun.
@@ -239,13 +343,19 @@ final class SasSession {
         });
         continue;
       }
-      // Variante : sa base locale est toujours dans la même table (sans
-      // `Dossier`, la variante naît dans le même texte que sa base). Sans elle,
-      // refus : jamais de renumérotation au hasard.
+      // Variante : rattachée au numéro de sa base quand celle-ci est dans le
+      // même texte. Sinon (base lue dans un message précédent du dossier,
+      // P2-1313), numéro neuf : une écriture nouvelle d'une personne, comme
+      // entre deux messages avant le dossier.
       final baseLocale = '[${label}_${match.group(2)}]';
       final jetonDeBase = sessionTokenByLocal[baseLocale];
       if (jetonDeBase == null) {
-        throw StateError('Variante de jeton sans base.');
+        sessionTokenByLocal[jeton] = _tokenByIdentity.putIfAbsent(identity, () {
+          final token = '[${label}_${_numeros.suivant(label)}]';
+          _valueByToken[token] = valeur;
+          return token;
+        });
+        continue;
       }
       // La base locale peut être elle-même une variante de session (« QUENELEC
       // et Quenelec » après « M. Quenelec, QUENELEC ») : on remonte à sa racine.
@@ -522,11 +632,14 @@ final class SasStore {
     // périmée n'en a aucun.
     final ouverte = existing(id);
     if (ouverte != null) sessionFor(id).lastUse = _maintenant();
+    final dossier = ouverte?._dossier ?? Dossier();
     final result = await SasSession._masque(
         text,
         datesDeduites ? (_horloge ?? DateTime.now)() : null,
-        ouverte?._patronymesConnus());
-    return sessionFor(id)._attribue(result, text);
+        ouverte?._patronymesConnus(),
+        dossier);
+    final session = sessionFor(id).._garde(dossier);
+    return session._attribue(result, text);
   }
 
   /// Session existante, ou `null` : une restauration ne crée jamais de

@@ -1976,6 +1976,20 @@ final class NameDetector implements EntityDetector {
     'residence',
   };
 
+  /// Marques, produits et services absents des fichiers de l'Insee (sonde de
+  /// #1921). Le correspondant n'est écarté que s'il n'est fait que d'eux :
+  /// « Microsoft Teams », mais pas « Support Quorvaux » ni « Doctolib Santé ».
+  static const Set<String> _marquesEtServices = {
+    'microsoft', 'teams', 'outlook', 'google', 'agenda', 'doctolib', //
+    'word', 'powerpoint', 'sharepoint', 'onedrive', 'gmail', 'doliprane', //
+    'biogaran', 'sanofi', 'funebres', 'pompes', 'education', 'assurance', //
+    'telephone', 'portable', 'fax', 'nom', 'chorus', 'netsoins', 'ikea', //
+    'amazon', 'sfr', 'kangoo', 'support', 'newsletter', 'noreply', //
+    'notification', 'notifications', 'facturation', 'comptabilite', //
+    'logistique', 'communication', 'informatique', 'maintenance', //
+    'urgences', //
+  };
+
   /// Les noms lus derrière un en-tête sans adresse, avec leur position. Un seul
   /// mot de service, de métier, de rôle ou du vocabulaire courant (absent des
   /// fichiers des noms et des prénoms de l'Insee) écarte le morceau entier.
@@ -2008,7 +2022,11 @@ final class NameDetector implements EntityDetector {
               _estMotDEtablissement(mot) ||
               (sansCapitales && communesGrandes.contains(_cleCommune(mot)));
         });
-        if (horsNom) continue;
+        if (horsNom ||
+            mots.every((mot) =>
+                _marquesEtServices.contains(_foldAccents(mot.toLowerCase())))) {
+          continue;
+        }
         yield (debut + morceau.indexOf(name), name);
       }
     }
@@ -6755,6 +6773,36 @@ final class NameDetector implements EntityDetector {
       multiLine: true,
       unicode: true);
 
+  /// P2-1320 : deux signataires « X. Patronyme » ou plus sur une même ligne,
+  /// séparés par un tiret entouré de blancs, « / », « , » ou « ; ». La ligne ne
+  /// porte rien d'autre qu'eux et un libellé de signature facultatif.
+  static const String _initialeEtNom =
+      '[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)?$_h*$_motCapital';
+
+  static final RegExp _ligneDeSignataires = RegExp(
+      '^$_h*(?:(?:Signatures?|SIGNATURES?|Signé|De|DE)$_h*:$_h*)?'
+      '(?<liste>$_initialeEtNom'
+      '(?:(?:$_h+[—–-]$_h+|$_h*[/,;—–]$_h*)$_initialeEtNom)+)'
+      '$_h*(?=\\r?\$)',
+      multiLine: true,
+      unicode: true);
+
+  /// Des initiales dans l'ordre de l'alphabet (« A. … B. … ») : une
+  /// énumération, pas des signataires (sonde de #1929).
+  static bool _lettresQuiSeSuivent(String liste) {
+    final lettres = [
+      for (final m in _unSignataire.allMatches(liste)) m.group(0)!.codeUnitAt(0)
+    ];
+    for (var i = 1; i < lettres.length; i++) {
+      if (lettres[i] != lettres[i - 1] + 1) return false;
+    }
+    return lettres.length > 1;
+  }
+
+  static final RegExp _unSignataire = RegExp(
+      '[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)?$_h*(?<patronyme>$_motCapital)',
+      unicode: true);
+
   /// Vrai si [mot] peut finir un nom derrière un libellé : ni mot ordinaire,
   /// ni rubrique, ni sigle, ni établissement.
   static bool _patronymePossibleDeLibelle(String mot) {
@@ -6851,17 +6899,28 @@ final class NameDetector implements EntityDetector {
         ajouts.add((debutB + droite.$1, debutB + droite.$2));
       }
     }
+    bool signataire(String patronyme) =>
+        _patronymePossibleDeLibelle(patronyme) &&
+        !_intertitres.contains(_foldAccents(patronyme.toLowerCase())) &&
+        !patronyme.startsWith('Ci-') &&
+        !communesGrandes.contains(_cleCommune(patronyme));
     for (final m in _signatureInitiale.allMatches(text)) {
-      final patronyme = m.namedGroup('patronyme')!;
-      if (!_patronymePossibleDeLibelle(patronyme) ||
-          _intertitres.contains(_foldAccents(patronyme.toLowerCase())) ||
-          patronyme.startsWith('Ci-') ||
-          communesGrandes.contains(_cleCommune(patronyme))) {
-        continue;
-      }
+      if (!signataire(m.namedGroup('patronyme')!)) continue;
       final nom = m.namedGroup('nom')!;
       final debut = m.start + m.group(0)!.indexOf(nom);
       ajouts.add((debut, debut + nom.length));
+    }
+    for (final ligne in _ligneDeSignataires.allMatches(text)) {
+      final liste = ligne.namedGroup('liste')!;
+      // « A. Lundi, B. Mardi » énumère. Un libellé de signature lève le doute.
+      if (!ligne.group(0)!.contains(':') && _lettresQuiSeSuivent(liste)) {
+        continue;
+      }
+      final base = ligne.start + ligne.group(0)!.indexOf(liste);
+      for (final m in _unSignataire.allMatches(liste)) {
+        if (!signataire(m.namedGroup('patronyme')!)) continue;
+        ajouts.add((base + m.start, base + m.end));
+      }
     }
     for (final m in _nomVirgulePrenom.allMatches(text)) {
       final nom = m.namedGroup('nom')!;

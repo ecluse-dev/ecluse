@@ -1,0 +1,81 @@
+[
+"--\n{PRENOM} {NOM_MAJ}\nCadre de santé — Unité Les Tilleuls\nCentre hospitalier du Val d'Orbe\n{ADRESSE}\n{CP} {VILLE}\nTél. : {TEL}\nCourriel : {EMAIL}\n\nCe message et ses pièces jointes sont confidentiels et destinés exclusivement à leur destinataire. Si vous l'avez reçu par erreur, merci de le détruire et d'en avertir l'expéditeur.",
+
+"{NOM_MAJ} {PRENOM}\nInfirmier coordinateur | SSIAD Les Trois Sources\n{TEL} | {EMAIL}\n{ADRESSE} | {CP} {VILLE}",
+
+"Bien cordialement,\n\n{PRENOM} {NOM}\nSecrétaire médicale • Cabinet des Acacias\n☎ {TEL}\n✉ {EMAIL}\n\nEnvoyé de mon iPhone",
+
+"Dr {PRENOM} {NOM_MAJ}\nPraticien hospitalier – Gériatrie\nPôle Autonomie et Vieillissement\nHôpital Sainte-Aubane\nSecrétariat : {TEL}\nLigne directe : {TEL2}\n{EMAIL}\n\nCONFIDENTIALITÉ : ce courriel peut contenir des informations couvertes par le secret médical. Toute diffusion non autorisée est interdite.",
+
+"MAÎTRE {PRENOM_MAJ} {NOM_MAJ}\nAVOCAT AU BARREAU\nSELARL LORMIER & ASSOCIÉS\n{ADRESSE} - {CP} {VILLE}\nT. {TEL} - F. {TEL2}\n{EMAIL}\n\nLe présent message est couvert par le secret professionnel. Si vous n'en êtes pas le destinataire, veuillez le supprimer sans en prendre copie et nous en informer immédiatement.",
+
+"{PRENOM} {NOM}\nResponsable des ressources humaines\nGroupe Ventoline\n\nPortable\t{TEL}\nFixe\t{TEL2}\nMail\t{EMAIL}\nAdresse\t{ADRESSE}, {CP} {VILLE}",
+
+"[LOGO] ASSOCIATION LA PASSERELLE BLEUE\n« Avancer ensemble, à chaque pas »\n\n{PRENOM} {NOM_MAJ}\nDirectrice adjointe\n{ADRESSE}\n{CP} {VILLE}\nMob. {TEL}\n{EMAIL}",
+
+"--\n{INITIALE}. {NOM}\nComptabilité / Paie\nMenuiserie du Haut-Plateau\n{TEL}",
+
+"{PRENOM} {NOM} / Éducateur spécialisé / Foyer de vie La Clairière / {TEL} / {EMAIL}\n\nAvant d'imprimer ce message, pensez à l'environnement.",
+
+"{NOM_MAJ}, {PRENOM}\nMandataire judiciaire à la protection des majeurs\nService tutélaire Arc-en-Terre\n---\nStandard : {TEL}\nDirect : {TEL2}\n---\n{EMAIL}\n---\nLes informations contenues dans ce courrier électronique sont strictement confidentielles. Leur utilisation par toute autre personne que le destinataire est prohibée.",
+
+"{PRENOM} {NOM_MAJ}\nPsychologue clinicienne\nCMP La Fontaine Ronde | Secteur adulte\n{ADRESSE}, {CP} {VILLE}\n{TEL}\nAbsente le mercredi.\n\nCe courriel et les documents joints sont confidentiels et protégés par le secret professionnel.",
+
+"{PRENOM} {NOM}\n{TEL}\n\nEnvoyé de mon iPhone",
+
+"EHPAD LES GLYCINES DU COTEAU\n{ADRESSE}\n{CP} {VILLE}\n\nVotre contact : {PRENOM} {NOM}\nAnimatrice\nTéléphone : {TEL}\nE-mail : {EMAIL}",
+
+"{PRENOM} {NOM_MAJ} | Directeur\nIME Les Passereaux — Association Horizon Partagé\n📞 {TEL} 📱 {TEL2}\n📧 {EMAIL}\n📍 {ADRESSE}, {CP} {VILLE}\n\nCe message, ainsi que tout fichier joint, est établi à l'intention exclusive de ses destinataires. L'association décline toute responsabilité en cas d'altération ou de falsification.",
+
+"Cordialement\n{PRENOM}\n\n{PRENOM} {NOM}\nAssistante de service social\nPôle accompagnement\n{TEL} (lundi, mardi, jeudi)\n{EMAIL}",
+
+"{PRENOM_MAJ} {NOM_MAJ}\nGÉRANT\nSARL BOUVRELLE PLOMBERIE CHAUFFAGE\nDEPANNAGE - INSTALLATION - ENTRETIEN\n{ADRESSE}\n{CP} {VILLE}\nPORT. {TEL}\n{EMAIL}",
+
+"{NOM} {PRENOM}\nKinésithérapeute D.E.\n{ADRESSE}\n{CP} {VILLE}\nSur rendez-vous au {TEL}\n{EMAIL}",
+
+"--\n{PRENOM} {NOM}\nJuriste en droit social\nCabinet Aubrac-Delmas (fictif) | Département Contentieux\nLD : {TEL}\nGSM : {TEL2}\n{EMAIL}\n\nAvertissement : ce message est confidentiel et peut être soumis au secret professionnel. Toute reproduction ou communication à des tiers est interdite sans autorisation écrite préalable.",
+
+"{PRENOM} {NOM_MAJ} • Chargé de recrutement • Novalys Intérim Santé • {TEL} • {EMAIL}\n\nConformément au règlement sur la protection des données, vous disposez d'un droit d'accès, de rectification et d'effacement des informations vous concernant.",
+
+"{INITIALE}{NOM}\n\n{PRENOM} {NOM}\nAide-soignante de nuit\nRésidence Le Clos Vermeil\n\nEnvoyé depuis mon téléphone, excusez la brièveté.\n{TEL}",
+
+"===============================\n{PRENOM} {NOM_MAJ}\nPharmacien titulaire\nPharmacie du Vieux Lavoir\n===============================\n{ADRESSE}\n{CP} {VILLE}\nTel {TEL}\nFax {TEL2}\n{EMAIL}\n===============================\nMessage confidentiel. En cas d'erreur de destinataire, merci de le signaler et de le supprimer.",
+
+"{PRENOM} {NOM}\nChef de service éducatif\nDITEP La Grande Ourse\n\n{EMAIL}\n{TEL}\n\nCe mail est confidentiel. Il peut contenir des données relatives à des personnes accompagnées : ne le transférez pas sans nécessité.",
+
+"AIDE À DOMICILE DU PAYS DES COMBES — L'aide à domicile près de chez vous\n{PRENOM} {NOM_MAJ}, responsable de secteur\nPermanence : {TEL}\nAstreinte week-end : {TEL2}\n{ADRESSE} — {CP} {VILLE}\n{EMAIL}",
+
+"{PRENOM} {NOM}\nAssistant RH\t|\tDirection des ressources humaines\nClinique du Parc des Ormes\nPoste : {TEL}\n{EMAIL}\n\nLes documents transmis peuvent comporter des données personnelles. Ils ne doivent être ni copiés ni diffusés au-delà des personnes habilitées.",
+
+"{PRENOM} {NOM_MAJ}\nExpert-comptable associé\n┌─────────────────┐\n  CABINET MIRVAL\n  AUDIT & CONSEIL\n└─────────────────┘\n{ADRESSE}\n{CP} {VILLE} Cedex\n{TEL}\n{EMAIL}",
+
+"-- \n{NOM_MAJ} {PRENOM}\nMédecin coordonnateur\nEHPAD La Roseraie de Chantemerle\nTél : {TEL} / Mobile : {TEL2}\nMSSanté : {EMAIL}\n\nSecret médical : ce message est destiné au seul professionnel désigné. Sa lecture par un tiers est interdite.",
+
+"{PRENOM} {NOM}\nBénévole — trésorière\nLes Jardins Solidaires de la Butte\n{EMAIL} - {TEL}\nNe pas répondre avant lundi, je relève la boîte une fois par semaine !",
+
+"Me {PRENOM} {NOM}\nAvocate — Droit de la famille et des personnes\n{ADRESSE}\n{CP} {VILLE}\n{TEL}\n{EMAIL}\nCase palais sur demande\n\nCe courriel est confidentiel. Il ne peut être produit en justice sauf mention « officiel ».",
+
+"{PRENOM} {NOM_MAJ}\nDiététicienne\nService de soins de suite — Bâtiment C, 2e étage\nCentre de réadaptation Belle-Combe\nDECT : {TEL}\n{EMAIL}",
+
+"{NOM_MAJ}\n{PRENOM}\nAGENT D'ACCUEIL\nMAISON DE SANTÉ DES QUATRE VENTS\n{TEL}\n{ADRESSE}\n{CP} {VILLE}",
+
+"{PRENOM} {NOM} - Ergothérapeute - SAMSAH L'Envol - {TEL} - {EMAIL}\n\nEnvoyé de mon iPhone",
+
+"Bonne journée,\n{PRENOM}\n--\n{PRENOM} {NOM_MAJ}\nDéléguée à la protection des données (DPO)\nUnion mutualiste Cap Sérénité\n> {EMAIL}\n> {TEL}\n> {ADRESSE}, {CP} {VILLE}\n\nCe message est à usage interne. S'il ne vous est pas adressé, supprimez-le ; toute utilisation est susceptible d'engager votre responsabilité.",
+
+"{PRENOM} {NOM}\nConducteur de travaux\nÉtablissements Roussel-Varenne Bâtiment\nContact chantier {TEL}\nBureau {TEL2}\nDevis et SAV : {EMAIL}\n« Construire solide, depuis deux générations »",
+
+"{NOM_MAJ} {PRENOM}\nDirecteur des soins\nCentre hospitalier spécialisé Les Hauts de Sorne\n\nAssistante : {TEL}\nCourriel : {EMAIL}\nCourrier : {ADRESSE}, {CP} {VILLE} Cedex\n\nAVIS : les informations contenues dans ce message sont confidentielles. L'établissement ne saurait être tenu responsable de leur usage par un tiers.",
+
+"{PRENOM} {NOM}\nOrthophoniste\n{TEL}\n{EMAIL}\n{CP} {VILLE}",
+
+"MJC DU FAUBOURG DES TANNEURS\n~ culture, sport, lien social ~\n\n{PRENOM_MAJ} {NOM_MAJ}\nCOORDINATEUR ENFANCE-JEUNESSE\n\n{ADRESSE}\n{CP} {VILLE}\n\n{TEL}\n{EMAIL}",
+
+"{PRENOM} {NOM}\nGestionnaire paie et administration du personnel\nAssociation Les Chemins Ouverts | Siège\nTél. direct {TEL} | {EMAIL}\n\nCe message peut contenir des informations personnelles et confidentielles relatives aux salariés. Merci de le détruire s'il vous est parvenu par erreur.",
+
+"--\nSecrétariat de Me {NOM}\n{PRENOM} {NOM_MAJ}, clerc\nÉtude Valombre\n{ADRESSE}\n{CP} {VILLE}\nOuvert de 9 h à 12 h et de 14 h à 18 h\n{TEL}\n{EMAIL}",
+
+"{PRENOM} {NOM_MAJ}\nSage-femme libérale\n{ADRESSE}, {CP} {VILLE}\nConsultations : {TEL}\nUrgences : composer le 15\n{EMAIL}\n\nCe courriel est confidentiel et ne remplace pas une consultation.",
+
+"{PRENOM} {NOM}\nMoniteur d'atelier — ESAT Le Fil d'Or\nAtelier conditionnement\n{TEL}\t{EMAIL}\n\nEnvoyé de mon iPhone"
+]

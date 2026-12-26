@@ -216,6 +216,17 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   session, sans plafond, pour la durée du processus.
 - **Table de correspondance** : en mémoire, non chiffrée, non conservée. Voir
   [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
+- **Sas Claude Code : mémoire de détection par session** (P2-1313). Chaque
+  session garde un `Dossier`, qui apprend aussi un nom lu seul par son contexte
+  (« que Zebesque a chuté », « Nom : Kowalski ») ; les numéros restent ceux de la
+  session. Mesure (`SasStore.redact`, 100 échanges inventés de dix messages,
+  P2-1306) : noms en clair de 332 à 84 (patronymes inventés), de 316 à 86
+  (Insee), de 313 à 141 (les 400 plus fréquents). Restent en clair : un prénom
+  absent des listes et un nom jamais masqué ; un nom appris par le seul dossier
+  puis récrit **tout en minuscules**, ou refusé comme patronyme (sigle) : le
+  dossier masquerait « un petit pain » après « Mme Petit », ces ajouts sont donc
+  abandonnés. Un mot pris à tort pour un nom est appris comme un nom (P2-1291).
+  Le texte est alors lu deux fois.
 - **Sas Claude Code : patronyme déjà masqué qui revient seul.** Les mots des
   noms masqués dans une session (patronymes **et prénoms**, en tout ordre, nom
   composé en entier et par parties, tiret insécable compris ; particule élidée
@@ -398,7 +409,8 @@ ligne ou un trait d'union de césure.
 **Fichiers : contenus non lus.** Quand l'application les active (§ 4), `.docx`
 et `.odt` ne sont lus que dans leur corps (`word/document.xml`, `content.xml`).
 Les **en-têtes, pieds de page,
-notes de bas de page et de fin, commentaires** (docx) et les **en-têtes et
+notes de bas de page et de fin, commentaires, SmartArt, graphiques, équations,
+contenu importé** (docx) et les **en-têtes et
 pieds de page** (odt) ne sont ni extraits ni masqués ; quand ils contiennent
 du texte, l'ingestion le signale par l'avertissement `ignored_parts`. Un
 document dont l'espace de noms XML utilise un autre préfixe que `w:` /
@@ -1238,6 +1250,10 @@ Test : `formats_en_option_test.dart`.
   portent du texte, pour les commentaires, et pour un `.odt` qui porte un suivi des modifications
   (même fait de seules insertions). **Un `.docx` n'avertit pas pour le suivi des modifications** :
   le texte supprimé ou déplacé est écarté sans le dire.
+- **SmartArt, graphiques, équations et contenu importé** (`altChunk`) d'un `.docx` : affichés par
+  Word mais non lus, avec l'avertissement `ignored_parts` (P2-1316).
+- **Sans lecture ni avertissement** dans un `.docx` : texte de remplacement d'une forme, propriétés
+  du fichier, auteur d'une modification suivie, code de champ, cible d'un lien.
 
 Tests : `suivi_des_modifications_test.dart`, `contenus_non_lus_test.dart`.
 
@@ -3673,6 +3689,11 @@ de quelques dizaines de personnes** (un établissement, une équipe, un atelier)
 quand le nom est masqué. **Écluse ne promet donc pas que les dates d'événement sont protégées** : le rapport de risque ne les compte pas non plus ([§ 7](#7-estimation-de-ré-identification-ecluse_reid-ecluse_reference)). **Pas de réglage
 aujourd'hui** : une option qui masquerait ou généraliserait les dates d'événements n'est ajoutée **que si un client la demande**, avec sa mesure avant/après et son coût en
 lisibilité (un planning sans date n'a plus de sens pour le LLM).
+
+**Deux signataires sur une ligne (P2-1320).** Une ligne faite seulement de « X. Patronyme » séparés par un tiret,
+« / », « , » ou « ; » (libellé « Signatures : » ou « Signé : » facultatif) masque chaque signataire. **Non traité** :
+« et » entre les deux, une qualité « (avocat) », une ville ou une date sur la même ligne. Un intertitre hors du
+vocabulaire (« B. Méthode ») est masqué, comme déjà quand il est seul sur sa ligne.
 
 **Signature avec initiale, nom de naissance « (ex-X) » (P2-81).** Deux fuites sûres signalées par la relecture indépendante (« sage » n° 1), reproduites avant correction : (1) la
 signature « N. Haddad » (ou « Haddad N. ») derrière une formule de clôture laissait le nom en clair, l'initiale empêchant la règle de P2-54 ; (2) « Mme Roux (ex-Garnier) » masquait

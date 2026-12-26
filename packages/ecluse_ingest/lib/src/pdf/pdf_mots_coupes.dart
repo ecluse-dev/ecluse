@@ -35,6 +35,24 @@ final _finitParUneLettre = RegExp(r'\p{L}$', unicode: true);
 final _commenceParUneLettre = RegExp(r'^\p{L}', unicode: true);
 final _minuscule = RegExp(r'^\p{Ll}', unicode: true);
 final _blanc = RegExp(r'\s');
+final _majuscule = RegExp(r'^\p{Lu}', unicode: true);
+
+/// Une suite en minuscules suivie d'un autre mot en minuscules (« avec la
+/// famille ») : la phrase continue, ce n'est pas le reste d'un nom (P2-1312).
+final _phraseSuivie = RegExp(r'^\p{Ll}[^\s]*\s+\p{Ll}', unicode: true);
+
+final _capitales = RegExp(r'^\p{Lu}{1,3}$', unicode: true);
+
+/// Fin de ligne d'une phrase : un mot grammatical seul, ou plusieurs mots.
+final _finDePhrase = RegExp(
+  r'^\s*(le|la|les|de|des|du|un|une|et|ou|à|au|aux|en|par|sur|pour|avec|sont|est)'
+  r'\s*$|\S\s+\S',
+  caseSensitive: false,
+);
+
+/// Blanc, en hauteurs, sous lequel deux fragments sont pris dans la même ligne
+/// d'un paragraphe : la justification n'écarte pas plus ses mots.
+const double _blancDeParagraphe = 2.5;
 
 /// Fragments contigus d'une même ligne : le contenu d'une cellule.
 class _Morceau {
@@ -116,10 +134,15 @@ bool motsCoupes(PdfPageText page) {
   // Rangée suivante ou non : la réponse vaut pour une paire de lignes.
   final rangees = <(int, int), bool>{};
 
+  if (_pileDeFragments(morceaux, text)) return true;
+
   for (var i = 0; i < morceaux.length; i++) {
     final a = morceaux[i];
     if (a.suiviDUneEspace || a.hauteur <= 0 || a.hauteur > 100) continue;
     final debut = text.substring(a.debut, a.fin);
+    // Un nom commence par une majuscule. « médicale » puis « prévue », sans
+    // espace écrite au retour à la ligne, est une phrase (P2-1312).
+    if (!_majuscule.hasMatch(debut)) continue;
     // Moins de trois lettres : un code de grille (« M », « RH ») plutôt qu'un
     // début de mot, qu'une colonne ne coupe pas si court.
     if (debut.length < 3 ||
@@ -149,9 +172,17 @@ bool motsCoupes(PdfPageText page) {
           !_minuscule.hasMatch(suite)) {
         continue;
       }
+      if (_phraseSuivie.hasMatch(suite)) continue;
       // Largeur moyenne d'un caractère de la suite : ce qui ne tenait pas.
       final lettre = (b.droite - b.gauche) / suite.length;
-      if (!_remplitSaColonne(a, b, lettre, voisins)) continue;
+      if (!_remplitSaColonne(a, b, lettre, voisins) &&
+          !_plusLargeDeSaColonne(a, b, lettre, voisins)) {
+        continue;
+      }
+      if (_lignesJustifiees(a, b, morceaux)) continue;
+      if (_minuscule.hasMatch(suite) && _margeDeProse(a, voisins, text)) {
+        continue;
+      }
       final lignes = ((a.bas * 10).round(), (b.bas * 10).round());
       if (!(rangees[lignes] ??= _rangeeSuivante(a, b, text, voisins))) {
         return true;
@@ -180,6 +211,9 @@ bool _rangeeSuivante(
     if (identical(haut, b) ||
         haut.suiviDUneEspace ||
         (haut.bas - a.bas).abs() >= 1 ||
+        // Une cellule de plusieurs mots (« Agent de ») passe elle aussi à la
+        // ligne : elle ne prouve pas une nouvelle rangée (P2-1312).
+        _blanc.hasMatch(text.substring(haut.debut, haut.fin).trim()) ||
         text.substring(haut.debut, haut.fin).endsWith('-')) {
       continue;
     }
@@ -249,6 +283,121 @@ bool _remplitSaColonne(
     if (partage) {
       return a.droite - a.gauche + lettre >= a.gauche - x - _marges;
     }
+  }
+  return false;
+}
+
+/// Colonne centrée, alignée à droite ou placée en dernier (P2-1312) : la
+/// colonne voisine n'en donne pas le bord. Le mot coupé est alors le plus large
+/// de ceux qui partagent son alignement, à une lettre près, et une autre
+/// colonne montre qu'on est dans un tableau.
+bool _plusLargeDeSaColonne(
+    _Morceau a, _Morceau b, double lettre, List<_Morceau> voisins) {
+  pdfComparaisonsDeMotsCoupes += voisins.length;
+  // Le reste d'un mot coupé n'est pas plus large que son début : « SERVICE »
+  // sous « MARTIN » est un autre mot.
+  final suitePlusLarge = b.droite - b.gauche > a.droite - a.gauche + lettre / 2;
+  var autreColonne = false;
+  for (final v in voisins) {
+    if (identical(v, b)) continue;
+    // La voisine n'est pas forcément à la hauteur de [a] : au troisième
+    // morceau d'un nom, elle est restée en haut de la rangée.
+    if ((v.bas - a.bas).abs() <= 2.5 * a.hauteur &&
+        (v.gauche > a.droite + _margesMin ||
+            v.droite < a.gauche - _margesMin)) {
+      autreColonne = true;
+      if (suitePlusLarge && v.gauche > a.droite) return false;
+    }
+    if (_alignes(a, v) && v.droite - v.gauche > a.droite - a.gauche + lettre) {
+      return false;
+    }
+  }
+  return autreColonne;
+}
+
+/// Deux lignes d'un paragraphe justifié : de mêmes bords gauche et droit, et
+/// [a] n'est pas seul sur la sienne. Deux mots l'un sous l'autre en fin de
+/// ligne n'y sont pas un mot coupé (P2-1312).
+bool _lignesJustifiees(_Morceau a, _Morceau b, List<_Morceau> morceaux) {
+  (double, double, int) ligne(_Morceau m) {
+    final memes = <_Morceau>[m];
+    // La page est triée de haut en bas : les fragments d'une ligne se suivent.
+    final depart = morceaux.indexOf(m);
+    for (var j = depart - 1;
+        j >= 0 && depart - j <= _voisinsMax && morceaux[j].bas - m.bas < 1;
+        j--) {
+      memes.add(morceaux[j]);
+    }
+    for (var j = depart + 1;
+        j < morceaux.length &&
+            j - depart <= _voisinsMax &&
+            m.bas - morceaux[j].bas < 1;
+        j++) {
+      memes.add(morceaux[j]);
+    }
+    pdfComparaisonsDeMotsCoupes += morceaux.length;
+    memes.sort((x, y) => x.gauche.compareTo(y.gauche));
+    final k = memes.indexOf(m);
+    final blanc = _blancDeParagraphe * m.hauteur;
+    var debut = k, fin = k;
+    while (
+        debut > 0 && memes[debut].gauche - memes[debut - 1].droite <= blanc) {
+      debut--;
+    }
+    while (fin + 1 < memes.length &&
+        memes[fin + 1].gauche - memes[fin].droite <= blanc) {
+      fin++;
+    }
+    return (memes[debut].gauche, memes[fin].droite, fin - debut + 1);
+  }
+
+  final (gaucheA, droiteA, motsA) = ligne(a);
+  if (motsA < 3) return false;
+  final (gaucheB, droiteB, _) = ligne(b);
+  return (gaucheA - gaucheB).abs() <= _alignement &&
+      (droiteA - droiteB).abs() <= _alignement;
+}
+
+/// [a] finit sur le même bord droit que des fins de phrase : la marge d'un
+/// texte justifié. Ne vaut que pour une suite en minuscules, jamais pour un nom en
+/// capitales (P2-1312).
+bool _margeDeProse(_Morceau a, List<_Morceau> voisins, String text) {
+  pdfComparaisonsDeMotsCoupes += voisins.length;
+  var fins = 0;
+  for (final v in voisins) {
+    if ((v.droite - a.droite).abs() <= _alignement &&
+        _finDePhrase.hasMatch(text.substring(v.debut, v.fin)) &&
+        ++fins >= 2) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// Colonne très étroite (P2-1312) : un mot y descend par morceaux d'une à
+/// trois capitales, chacun seul sur sa ligne. Quatre morceaux empilés ne sont
+/// pas des codes de grille : ceux-ci ont d'autres colonnes à leur hauteur.
+bool _pileDeFragments(List<_Morceau> morceaux, String text) {
+  bool court(_Morceau m) =>
+      !m.suiviDUneEspace && _capitales.hasMatch(text.substring(m.debut, m.fin));
+  var pile = 0;
+  _Morceau? dessus;
+  for (var i = 0; i < morceaux.length; i++) {
+    final m = morceaux[i];
+    // Seul sur sa ligne : les fragments d'une ligne se suivent dans la liste.
+    final seul = (i == 0 || morceaux[i - 1].bas - m.bas >= 1) &&
+        (i + 1 == morceaux.length || m.bas - morceaux[i + 1].bas >= 1);
+    if (!seul || !court(m)) {
+      pile = 0;
+      dessus = null;
+      continue;
+    }
+    final suit = dessus != null &&
+        dessus.bas - m.haut <= 0.8 * m.hauteur &&
+        _alignes(dessus, m);
+    pile = suit ? pile + 1 : 1;
+    dessus = m;
+    if (pile >= 4) return true;
   }
   return false;
 }
