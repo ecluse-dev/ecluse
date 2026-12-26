@@ -216,6 +216,17 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   session, sans plafond, pour la durée du processus.
 - **Table de correspondance** : en mémoire, non chiffrée, non conservée. Voir
   [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
+- **Sas Claude Code : mémoire de détection par session** (P2-1313). Chaque
+  session garde un `Dossier`, qui apprend aussi un nom lu seul par son contexte
+  (« que Zebesque a chuté », « Nom : Kowalski ») ; les numéros restent ceux de la
+  session. Mesure (`SasStore.redact`, 100 échanges inventés de dix messages,
+  P2-1306) : noms en clair de 332 à 84 (patronymes inventés), de 316 à 86
+  (Insee), de 313 à 141 (les 400 plus fréquents). Restent en clair : un prénom
+  absent des listes et un nom jamais masqué ; un nom appris par le seul dossier
+  puis récrit **tout en minuscules**, ou refusé comme patronyme (sigle) : le
+  dossier masquerait « un petit pain » après « Mme Petit », ces ajouts sont donc
+  abandonnés. Un mot pris à tort pour un nom est appris comme un nom (P2-1291).
+  Le texte est alors lu deux fois.
 - **Sas Claude Code : patronyme déjà masqué qui revient seul.** Les mots des
   noms masqués dans une session (patronymes **et prénoms**, en tout ordre, nom
   composé en entier et par parties, tiret insécable compris ; particule élidée
