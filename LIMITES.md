@@ -604,6 +604,18 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   **Restent en clair** : X fait de lettres seules ; « identifiants » sans
   « / » (« Identifiants : accueil X »), sans « : » ni « = », un compte à
   blancs ou fait de chiffres seuls, « login : u / X » ; « Passe : X ».
+  **Clés de réseau et configuration** (P2-1264). « clé de sécurité » (avec
+  « réseau » ou « wifi » au besoin), « clé réseau », « clé du wifi », `psk=`,
+  et `value=` placé après un `key` ou un `name` qui finit par `mdp`,
+  `password` ou `pwd`. X compte huit caractères au moins ; derrière les
+  libellés de clé, il porte un chiffre ou un signe, même après « : ».
+  **Restent en clair** : une clé faite de lettres seules (le tiret ne compte
+  pas comme signe) hors `value=` ; une clé écrite en groupes de lettres et de
+  chiffres séparés par des blancs (« 2A4F 9C1B 77DE ») ; « Wi-Fi : réseau /
+  X » ; `psk:` ou « PSK X » sans « = » ; `value` écrit avant `key`, ou séparé
+  de lui par un autre attribut ; `mysql -pX`, `net use … X /user:`.
+  **Masqués à tort** : un modèle d'au moins huit caractères avec un chiffre
+  derrière « clé de sécurité » (« Clé de sécurité : YubiKey5 »).
   **Masqués à tort** : derrière « Identifiants : u / », un code ou un nom à
   chiffre ou signe (« Identifiants : IDE / AS-2 », « GIR1/GIR2 »).
   **Codes d'accès d'un lieu** (P2-1262). « code » (ou « codes ») suivi de
