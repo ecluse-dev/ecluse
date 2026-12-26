@@ -1309,7 +1309,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1240 | code | Fuite : badge et poste interne derrière leur libellé, 39 sur 39 en clair (décision 316) | P2-1175 | à faire |
 | P2-1241 | code | Coût : reprendre les calculs identiques de la seconde lecture, 25,8 s → 20,8 s (décision 316) | - | à faire |
 | P2-1242 | code | Fuite : un nom lu dans un tableau repart en clair dans la pièce suivante (décision 317) | - | fusionnée |
-| P2-1243 | code | Lire les présentations `.pptx`, reprise de P2-1186 (décision 317) | - | PR ouverte |
+| P2-1243 | code | Lire les présentations `.pptx`, reprise de P2-1186 (décision 317) | - | bloquée |
 | P2-1244 | code | Dossier de preuve : lier les pièces par leur empreinte, reprise de P2-1229 (décision 317) | - | à faire |
 | P2-1245 | mesure | Ce que le dossier oublie d’une pièce à la suivante (décision 317) | - | à faire |
 | P2-1246 | code | Fuite : « M. JEAN X DORT À LA CHAMBRE. », X en clair à la pièce suivante, 200 sur 200 (décision 317) | - | à faire |
