@@ -3275,9 +3275,17 @@ deux champs ne l'est jamais (« Prénom ⇥ Service ⇥ Chambre » n'est pas un 
 masquage de bout en bout, 5 rouges sur 9 pour la tabulation) ; contre-exemples : tableau sans colonne de personne, « Nom ⇥ Aspirine » seul, texte hors
 tableau ; banc inchangé octet pour octet ; ingest 136 tests, redact 1042. Coût : 6 entrées pathologiques de 0,35 à 8,6 Mo en 0,2 à 3,5 s
 (extraction) ; un tableau de 50 000 rangées (8,6 Mo) met 4,3 s d'extraction et 28 s de détection, le reste étant le coût quadratique du
-résolveur de chevauchements (`resolveOverlaps`), traité en P2-66. **Non traité** : tableaux des PDF (hors périmètre), formules de champs et zones de texte flottantes, en-têtes et pieds de page (déjà signalés dans
+résolveur de chevauchements (`resolveOverlaps`), traité en P2-66. **Non traité** : tableaux des PDF (hors périmètre ; voir la frontière des colonnes, P2-1260, ci-dessous), formules de champs et zones de texte flottantes, en-têtes et pieds de page (déjà signalés dans
 `ignored_parts`), cellules à plusieurs lignes dont le contenu relève d'une seule valeur (les paragraphes d'une cellule sont joints
 par une espace).
+
+**Colonnes d’un PDF (P2-1260).** Un PDF ne dit pas où finit une colonne. L’espace devient une tabulation seulement
+quand le blanc dépasse la hauteur du texte, que la suite commence à la même abscisse qu’une autre suite de grand blanc
+à trois lignes au plus, et que les blancs de la ligne ne sont pas tous égaux (justification). Une cellule vide garde sa
+tabulation. Mesure sur PDF construits (`reportlab`, LibreOffice), noms inventés : 60 noms sur 480 en clair avant,
+0 après ; 0 tabulation dans 300 textes justifiés et 30 pages à deux colonnes. **Restent comme avant, sans
+avertissement** : colonnes centrées ou alignées à droite (116 noms sur 160 en clair), tableau d’une seule rangée (29 sur
+40), colonnes séparées de moins d’une hauteur de texte. Aucun PDF réel ni produit par Word n’a été essayé.
 
 **Formats texte structurés à l'ingestion (P2-67).** Les fichiers `.csv`, `.tsv`, `.json`, `.html`/`.htm` et `.xml` étaient refusés
 (« Format non traité ») alors que la détection lit désormais leur structure : en-tête CSV (P2-61), clés de données explicites (P2-61), tableaux

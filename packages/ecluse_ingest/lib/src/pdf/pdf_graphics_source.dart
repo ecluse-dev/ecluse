@@ -605,7 +605,7 @@ final class _Open implements PdfOpenDocument {
       work.pagesExtracted++;
       if (!_judgedPages.contains(index)) work.pagesExtractedBeforeJudgment++;
     }
-    return PdfTextExtractor.extract(_doc, index).text;
+    return avecColonnes(PdfTextExtractor.extract(_doc, index));
   }
 
   /// La page **dessine** une image : un opérateur `Do` dont le nom désigne
@@ -4160,4 +4160,161 @@ final class _BoundedChunks extends OutputStream {
       ..add(out);
     return out;
   }
+}
+
+/// Écart, en hauteurs de fragment, au-delà duquel une espace peut séparer deux
+/// colonnes. Une espace ordinaire en vaut environ 0,3.
+const double _ecartDeColonne = 1.0;
+
+/// Blanc, en points, sous lequel deux fragments se touchent.
+const double _blancVisible = 0.5;
+
+/// Différence, en points, sous laquelle les blancs d'une ligne sont égaux.
+const double _ecartDeJustification = 0.2;
+
+/// Colonnes comptées au plus par ligne pour les cellules vides : borne le
+/// coût d'une ligne faite de milliers de fragments.
+const int _colonnesMax = 64;
+
+/// Nombre de lignes, de part et d'autre, où chercher le même bord : une
+/// cellule sur plusieurs lignes sépare deux rangées.
+const int _voisinage = 3;
+
+/// Texte de [page] où l'espace entre deux colonnes devient une tabulation
+/// (P2-1260). L'extracteur rendait la frontière d'un tableau par une espace :
+/// la détection, qui lit les colonnes à la tabulation, laissait les noms en
+/// clair.
+///
+/// Un grand blanc ne suffit pas : un texte justifié en a de plus larges qu'un
+/// tableau. Il faut aussi que le fragment qui le suit commence à la même
+/// abscisse qu'un autre fragment précédé d'un grand blanc, sur une ligne
+/// voisine, et que les blancs de la ligne ne soient pas tous égaux, comme les
+/// laisse la justification.
+///
+/// Une cellule vide ne dessine rien : sa colonne, connue par les lignes
+/// voisines, reçoit sa tabulation. Sans elle, la rangée a une colonne de moins
+/// que l'en-tête et l'envoi est refusé.
+String avecColonnes(PdfPageText page) {
+  final text = page.text;
+  // Par ligne du texte : position et bord gauche de chaque grand blanc.
+  final lignes = <List<(int, double, double)>>[[]];
+  // Plus petit et plus grand blanc de chaque ligne, et leur nombre.
+  final blancs = <(double, double, int)>[(double.infinity, 0, 0)];
+  // Fin de chaque ligne dans le texte, et bord droit de son dernier fragment.
+  final fins = <int>[0];
+  final droites = <double>[double.infinity];
+  // Position et bord gauche du premier fragment de chaque ligne.
+  final premiers = <(int, double)?>[null];
+  PdfExtractedRun? avant;
+  var lu = 0;
+  for (final run in page.runs) {
+    final debut = run.startIndex;
+    if (debut < lu || debut > text.length) continue;
+    for (var i = lu; i < debut; i++) {
+      if (text.codeUnitAt(i) == 0x0A) {
+        lignes.add([]);
+        blancs.add((double.infinity, 0, 0));
+        fins.add(i);
+        droites.add(double.infinity);
+        premiers.add(null);
+        avant = null;
+      }
+    }
+    final hauteur = run.bounds.top - run.bounds.bottom;
+    final blanc = avant == null ? 0.0 : run.bounds.left - avant.bounds.right;
+    if (blanc > _blancVisible) {
+      final (petit, grand, n) = blancs.last;
+      blancs.last = (min(petit, blanc), max(grand, blanc), n + 1);
+    }
+    if (avant != null &&
+        debut == avant.startIndex + avant.text.length + 1 &&
+        text.codeUnitAt(debut - 1) == 0x20 &&
+        blanc > _ecartDeColonne * hauteur) {
+      lignes.last.add((debut - 1, run.bounds.left, avant.bounds.right));
+    }
+    premiers.last ??= (debut, run.bounds.left);
+    avant = run;
+    lu = debut;
+    fins.last = min(debut + run.text.length, text.length);
+    droites.last = run.bounds.right;
+  }
+  // La justification étire tous les blancs d'une ligne d'autant : des blancs
+  // égaux ne sont pas des colonnes.
+  for (var l = 0; l < lignes.length; l++) {
+    final (petit, grand, n) = blancs[l];
+    if (n > 1 && grand - petit <= _ecartDeJustification) lignes[l] = const [];
+  }
+  // Bords d'une ligne au dixième de point : les cellules d'une colonne alignée
+  // à gauche commencent à la même abscisse, les mots d'un texte justifié
+  // rarement. La recherche ne dépend pas du nombre de blancs d'une ligne.
+  final bords = [
+    for (final ligne in lignes)
+      {for (final (_, bord, _) in ligne) (bord * 10).round()},
+  ];
+  bool memeBord(Set<int> autres, int x) =>
+      autres.contains(x) || autres.contains(x - 1) || autres.contains(x + 1);
+
+  final retenus =
+      List.generate(lignes.length, (_) => <(int, double, double)>[]);
+  for (var l = 0; l < lignes.length; l++) {
+    for (final blanc in lignes[l]) {
+      final x = (blanc.$2 * 10).round();
+      for (var v = max(0, l - _voisinage);
+          v <= min(lignes.length - 1, l + _voisinage);
+          v++) {
+        if (v != l && memeBord(bords[v], x)) {
+          retenus[l].add(blanc);
+          break;
+        }
+      }
+    }
+  }
+  // Colonnes des lignes voisines comprises strictement entre deux abscisses :
+  // celles qu'une ligne a sautées.
+  int sautees(int l, double apres, double jusqua) {
+    final colonnes = <int>{};
+    for (var v = max(0, l - _voisinage);
+        v <= min(lignes.length - 1, l + _voisinage);
+        v++) {
+      for (final (_, bord, _) in retenus[v].take(_colonnesMax)) {
+        if (bord > apres && bord < jusqua - 1) colonnes.add(bord.round());
+      }
+    }
+    return colonnes.length;
+  }
+
+  final sortie = StringBuffer();
+  var copie = 0;
+  for (var l = 0; l < lignes.length; l++) {
+    if (retenus[l].isEmpty) continue;
+    // Première cellule vide : la ligne commence sur une colonne des voisines.
+    if (premiers[l] case (final debut, final bord)?) {
+      var colonne = false;
+      for (var v = max(0, l - _voisinage);
+          !colonne && v <= min(lignes.length - 1, l + _voisinage);
+          v++) {
+        colonne =
+            retenus[v].take(_colonnesMax).any((c) => (c.$2 - bord).abs() < 0.2);
+      }
+      if (colonne) {
+        sortie
+          ..write(text.substring(copie, debut))
+          ..write('\t' * (1 + sautees(l, double.negativeInfinity, bord)));
+        copie = debut;
+      }
+    }
+    for (final (position, bord, gauche) in retenus[l]) {
+      sortie
+        ..write(text.substring(copie, position))
+        ..write('\t' * (1 + sautees(l, gauche, bord)));
+      copie = position + 1;
+    }
+    sortie
+      ..write(text.substring(copie, fins[l]))
+      ..write('\t' * sautees(l, droites[l], double.infinity));
+    copie = fins[l];
+  }
+  if (copie == 0) return text;
+  sortie.write(text.substring(copie));
+  return sortie.toString();
 }
