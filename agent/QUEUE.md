@@ -1235,7 +1235,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1166 | code | Fuite : « mme du quorvaux », « mme de la quorvaux », et le second nom de « mme de marie brelin perrot » en minuscules (décision 308) | - | fusionnée |
 | P2-1167 | code | Fuite : prénom seul dans un texte tout en minuscules, « elle réclame colette depuis ce matin » (décision 308) | - | fusionnée |
 | P2-1168 | code | Long document : relire la règle de P2-1119 sous le témoin des colonnes de personnes (décision 308) | - | reportée (sonde bloquante, décision 313) |
-| P2-1169 | spec | Seconde lecture de P2-1105 : construction à sortie identique (décision 308) | P2-1168 | à faire |
+| P2-1169 | spec | Seconde lecture de P2-1105 : construction à sortie identique (décision 308) | - | PR ouverte |
 | P2-1170 | mesure | Numéro de personne perdu d’une pièce à l’autre : « M. QUORVAUX. » puis « QUORVAUX REFUSE TOUT. » (décision 308) | - | fusionnée |
 | P2-1171 | mesure | Noms en clair dans les phrases en capitales (décision 308) | - | fusionnée |
 | P2-1172 | code | Fuite : « née x », « épouse x », « veuve x » en minuscules (décision 309) | P2-1154 | à faire |
