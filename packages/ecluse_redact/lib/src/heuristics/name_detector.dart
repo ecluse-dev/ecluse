@@ -5344,6 +5344,12 @@ final class NameDetector implements EntityDetector {
     for (final prenom in _motFinDeLigne.allMatches(text)) {
       final m = _motLigneSuivante.matchAsPrefix(text, prenom.end);
       if (m == null || !prenom[1]!.split('-').any(_estUnPrenom)) continue;
+      // « IDE » est aussi un prénom : c'est ici le sigle. Et un rang de
+      // tableau (« ;Anne⏎Bonne journée ») ne continue pas sur la ligne
+      // suivante.
+      if (_isExcludedAcronym(prenom[1]!) || _dansUnRang(text, prenom.start)) {
+        continue;
+      }
       final fin = m.end;
       final debut = fin - m[1]!.length;
       while (rang < noms.length && noms[rang].start < prenom.end) {
@@ -5394,7 +5400,8 @@ final class NameDetector implements EntityDetector {
     // qui sont aussi des noms (« Sommeil », « Marche ») sont des rubriques.
     final nu = _foldAccents(bas);
     // « Pensez-vous », « Dis-moi » : un verbe et son pronom.
-    if (_pronomPostpose.hasMatch(nu) ||
+    if (_ouvreUneAutreLigne.contains(nu) ||
+        _pronomPostpose.hasMatch(nu) ||
         _rubriquesDeSoin.contains(nu) ||
         _motsDuSoinApresPrenom.contains(nu) ||
         nu.split(_separateurDeMorceaux).every(_estOrdinaire)) {
@@ -5413,6 +5420,18 @@ final class NameDetector implements EntityDetector {
     final civilite = _civility.matchAsPrefix(text, debut);
     if (civilite != null && civilite.end >= fin) return false;
     return !_estOrganisme(text, debut, fin);
+  }
+
+  /// « ⏎CEDEX 8 », « ⏎Vu le 12/03 » : la suite d'une adresse ou d'un visa.
+  static const Set<String> _ouvreUneAutreLigne = {'cedex', 'vu', 'vue'};
+
+  /// La ligne qui porte [position] est-elle un rang de tableau, avant elle ?
+  static bool _dansUnRang(String text, int position) {
+    for (var i = position - 1; i >= 0 && text[i] != '\n'; i--) {
+      final c = text[i];
+      if (c == ';' || c == '|' || c == '\t') return true;
+    }
+    return false;
   }
 
   static final RegExp _pronomPostpose =
