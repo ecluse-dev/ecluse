@@ -2491,7 +2491,8 @@ après (carte de P2-341).
   « mme du quorvaux » ; depuis P2-1166, « mme du quorvaux », « mme des quorvaux » et « mme de la quorvaux » sont masqués
   et le nom repris, sauf s'il figure dans une liste fermée de lieux, de services et de soins. **Coût** : tout autre mot derrière
   ces formes est masqué et repris ensuite (« mme du tableau ») : 63 textes sur 176 (avant l'ajout de 35 mots, décision 315) composés à partir des mots qui suivent « du,
-  des, de la » dans les corpus de travail et témoin. Restent aussi en clair un patronyme égal à une fonction, un lieu ou un
+  des, de la » dans les corpus de travail et témoin. Depuis P2-1251, un mot de `vocabulaire_courant.dart` reste lisible derrière « du, des, de la »
+  (« mme du fauteuil ») : sur 200 noms communs du soin, 72 masqués au lieu de 96. Restent aussi en clair un patronyme égal à une fonction, un lieu ou un
   complément courant (« le maire », « de garde ») ou, derrière « le, la, les »,
   à un verbe conjugué. **Coût** : un mot ordinaire absent des listes fermées
   est masqué à tort (« m. le plaignant », « mme de corvée », « mme le
@@ -6727,6 +6728,7 @@ masqué ; un mot ordinaire à cette place (« Gants ») l'est aussi. **Restent e
 `vocabulaire_courant.dart` reste lisible. Les taux de masquage à tort donnés plus haut pour P2-1172, P2-1173, P2-1204 et P2-1231 datent
 d'avant cette liste. **Reste masqué à tort** : un mot ordinaire qui est aussi un nom de famille (« modeste », « lucide »), ou absent de la
 liste.
+Un accord (« s », « e ») d'un mot de la liste ne rend pas lisible un nom de l'Insee (« Chèze », « Gardère », P2-1251).
 
 **Badge et poste interne (P2-1240).** « Badge : 4512 » est masqué. Un numéro de poste interne (« poste interne 214 ») reste lisible.
 
