@@ -3175,10 +3175,180 @@ final class NameDetector implements EntityDetector {
 
   List<DetectedEntity> _lisNoms(String text) => _retireMetiersSeuls(
       text,
-      _ajouteNomsComposes(
+      _etendPatronyme(
           text,
-          _retireMotsElides(
-              text, _rogneSuiteDeCivilite(text, _detectAvecOe(text)))));
+          _ajouteNomsComposes(
+              text,
+              _retireMotsElides(
+                  text, _rogneSuiteDeCivilite(text, _detectAvecOe(text))))));
+
+  /// P2-1234 : « [NOM] de Montrévault », « MAC [NOM] », « ESCAFFIT, [NOM] » :
+  /// le prénom était masqué et le patronyme partait, la sortie paraissait
+  /// traitée. La règle n'AJOUTE que du masquage à une entité déjà établie.
+  static List<DetectedEntity> _etendPatronyme(
+      String text, List<DetectedEntity> lus) {
+    var etendu = false;
+    final sortie = <DetectedEntity>[];
+    for (final e in lus) {
+      if (e.type != EntityType.nom) {
+        sortie.add(e);
+        continue;
+      }
+      var debut = e.start;
+      var fin = e.end;
+      final mots = _motSepare
+          .allMatches(e.value)
+          .map((m) => _sansPonctuation(m.group(0)!))
+          .toList();
+      if (mots.isEmpty) {
+        sortie.add(e);
+        continue;
+      }
+      final prenom = mots.any(_looksLikeKnownFirstName);
+      final avant = text.substring(debut < 60 ? 0 : debut - 60, debut);
+      // « MAC AULAY Loïc », « AÏT BELKACEM Quentin ».
+      final particule = _particuleCollee.firstMatch(avant);
+      if (particule != null) {
+        debut -= particule.group(0)!.length;
+      }
+      if (prenom ||
+          mots.length == 1 ||
+          _annonceUnPatronyme.hasMatch(mots.last)) {
+        final borne = fin + 60 > text.length ? text.length : fin + 60;
+        final apres = text.substring(fin, borne);
+        // « Marjorie de Montrévault », « Loïc MAC AULAY ».
+        final suite = (_annonceUnPatronyme.hasMatch(mots.last)
+                ? _secondOuSuite
+                : _particuleEtNom)
+            .firstMatch(apres);
+        if (suite != null && _motDePatronyme(suite.group(1)!)) {
+          fin += suite.end;
+        } else if (mots.length == 2 &&
+            !_looksLikeKnownFirstName(mots.last) &&
+            _motDePatronyme(mots.last) &&
+            !text.substring(debut, fin).endsWith('.')) {
+          // « Karine Ibáñez Carrasco » : le second nom clôt la mention.
+          final second = _secondOuSuite.firstMatch(apres);
+          if (second != null &&
+              !_looksLikeKnownFirstName(second.group(1)!) &&
+              _motDePatronyme(second.group(1)!) &&
+              !_rubriques.contains(second.group(1)!.toLowerCase()) &&
+              _finDeMention.matchAsPrefix(text, fin + second.end) != null) {
+            fin += second.end;
+          }
+        }
+      }
+      // L'entité d'origine reste telle quelle, et le reste part à côté : les
+      // fondre ferait oublier au dossier le patronyme qu'il apprenait.
+      sortie.add(e);
+      for (final (a, b) in [(debut, e.start), (e.end, fin)]) {
+        final reste = _resteANommer.firstMatch(text.substring(a, b));
+        if (reste == null) continue;
+        final mot = reste.group(1)!;
+        final ou = a + reste.start + reste.group(0)!.indexOf(mot);
+        etendu = true;
+        sortie.add(DetectedEntity(
+          type: e.type,
+          start: ou,
+          end: ou + mot.length,
+          value: mot,
+          confidence: _annonceUnPatronyme.hasMatch(mot) ? _confianceReste : 0.8,
+          tier: e.tier,
+          provenance: e.provenance,
+        ));
+      }
+    }
+    // « ESCAFFIT, Rosalba », « — LA ROUSSARIE, Radu » : patronyme en
+    // capitales, virgule, prénom du gazetteer ou de l'INSEE.
+    for (final m in _nomPuisPrenom.allMatches(text)) {
+      final patronyme = m.group(1)!;
+      final prenom = m.group(2)!;
+      final debut = m.end - prenom.length - 2 - patronyme.length;
+      final finPatronyme = debut + patronyme.length;
+      if (!_estPrenomDeCellule(prenom) ||
+          !patronyme
+              .split(' ')
+              .every((mot) => _motDePatronyme(mot, particules: true))) {
+        continue;
+      }
+      for (final (a, b) in [
+        (debut, finPatronyme),
+        (m.end - prenom.length, m.end)
+      ]) {
+        if (sortie.any((e) => e.start < b && e.end > a)) continue;
+        etendu = true;
+        sortie.add(DetectedEntity(
+          type: EntityType.nom,
+          start: a,
+          end: b,
+          value: text.substring(a, b),
+          confidence: 0.8,
+        ));
+      }
+    }
+    // « Salariée : Marjorie de Montrévault » : quand seul le libellé désigne
+    // la personne, aucune entité de ce détecteur n'est à étendre.
+    for (final m in _salarieAParticule.allMatches(text)) {
+      final nom = m.group(1)!;
+      final debut = m.end - nom.length;
+      if (!_motDePatronyme(m.group(2)!) ||
+          sortie.any((e) => e.start <= debut && e.end >= m.end)) {
+        continue;
+      }
+      etendu = true;
+      sortie.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: m.end,
+        value: nom,
+        confidence: 0.8,
+      ));
+    }
+    if (!etendu) return lus;
+    sortie
+        .sort((a, b) => a.start != b.start ? a.start - b.start : b.end - a.end);
+    return sortie;
+  }
+
+  static bool _motDePatronyme(String mot, {bool particules = false}) {
+    final haut = mot.toUpperCase();
+    if (particules && _particulesCapitales.contains(mot)) return true;
+    return mot != mot.toLowerCase() && _motCapitalesPatronyme(haut);
+  }
+
+  static const String _unMot = "[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿĀ-ſ'’-]+";
+  static final RegExp _annonceUnPatronyme =
+      RegExp(r'^(?:MAC|MC|AÏT|AIT|BEN|LA|LE|Mac|Aït)$');
+  static final RegExp _particuleCollee =
+      RegExp(r'(?<![\wÀ-ÿ])(?:MAC|Mac|MC|AÏT|Aït|AIT) $');
+  static final RegExp _nomPuisPrenom = RegExp(r'(?:^|[\n:|(—–]|- )[ \t]*'
+      r"((?:[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ'’-]+ ){0,2}[A-ZÀ-ÖØ-Þ][A-ZÀ-ÖØ-Þ'’-]+)"
+      r", ([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+)"
+      r'(?=[ \t]*(?:$|[\r\n|.,;:)]))');
+  static final RegExp _finDeMention =
+      RegExp(r'[ \t]*(?:$|[\r\n|.,;)»]| [a-zà-ÿ])');
+
+  /// Ce qu'une extension ajoute, sans la particule qui l'introduit.
+  static final RegExp _resteANommer = RegExp(
+      '^[ ,]*(?:de la |de La |de |du |des |d[’\']|D[’\']|van (?:der )?|von )?'
+      r'(\S(?:.*[^ ,])?)[ ,]*$');
+
+  /// Rubriques de fiche qui suivent un nom sans ponctuation.
+  static const Set<String> _rubriques = {
+    'né', 'née', 'nee', 'signature', 'matricule', 'date', 'badge', 'poste', //
+    'fonction', 'grade', 'motif', 'visa', 'objet', 'contrat', 'entretien', //
+    'avertissement', 'manager', 'évaluateur', 'comptabilité', 'arrivée', //
+    'départ', 'embauche', 'ancienneté', 'statut',
+  };
+  static final RegExp _secondOuSuite = RegExp('^ ($_unMot)(?![\\wÀ-ÿ])');
+  static final RegExp _salarieAParticule = RegExp(
+      r'(?<![\wÀ-ÿ])(?:[Ss]alariée?(?:[ \t]+concernée?)?|[Cc]ollaborat(?:eur|rice))'
+      r'[ \t]*:[ \t]*'
+      "($_unMot (?:de la |de La |de |du |des |Des |d[’']|van (?:der )?|von )"
+      '($_unMot))(?![\\wÀ-ÿ])');
+  static final RegExp _particuleEtNom = RegExp(
+      '^ (?:de la |de La |de |du |des |Des |d[’\']|D[’\']|van (?:der )?|von )'
+      '($_unMot)(?![\\wÀ-ÿ])');
 
   /// P2-1133 : métiers et états qu'un écrit de soin met derrière « SON FILS »,
   /// « VEUVE » ou « ÉPOUSE », sans accents. Ils étaient masqués, puis appris par
