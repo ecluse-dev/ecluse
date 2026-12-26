@@ -2943,6 +2943,12 @@ prénom en clé de données)** : `{"nom": "Quenelle", "prenom": "Zorglub"}`, `no
 CSV (« Nom;Prénom;Date de naissance⏎Quenelle;Zorglub;12/03/1950 ») ne sont pas non plus associés à leurs colonnes.
 
 
+**« nom: X » et « nom => X » (P2-1200).** En YAML (clé « nom » en tête de ligne, deux-points collé) et dans un tableau associatif
+(« 'nom' => 'X' »), la valeur est lue, sauf devant un nom de chose d'une liste fermée. **Restent en clair** : une valeur nue en
+minuscules (« nom: quorvaux », écrite comme un identifiant technique) ; « nom: X » au milieu d'une ligne ou dans une
+écriture en ligne (« {nom: X} ») ; un patronyme qui est aussi un nom de logiciel ou de chose de ces listes. À l'inverse, une
+chose à majuscule absente des listes (« nom: Kubernetes ») est masquée.
+
 **Nom d'un correspondant dans un en-tête de courriel (P2-53).** Sonde : « From: Zorglub Quenelle <z@exemple.fr> »,
 « De : Quenelle, Zorglub <…> », « Le 12 mars, Zorglub Quenelle <…> a écrit : » ne masquaient que l'adresse quand
 le prénom n'est pas au gazetteer (11 cas rouges). Deux structures sont maintenant reconnues : une étiquette
