@@ -227,7 +227,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   l'effacement de la table : « Kowalski » seul est masqué après
   « M. Kowalski », « KOWALSKI Paul », « Mr Kowalski », « DR KOWALSKI » ou
   « Mme Martin née Kowalski ». Limites : il reçoit un jeton **distinct** du nom complet ;
-  un mot retenu écrit **en minuscules** reste en clair ; un nom à particule ne
+  un mot retenu écrit **tout en minuscules** est repris aussi depuis P2-1279, sauf
+  s'il se lit aussi comme un mot (§ 5.4) ; un nom à particule ne
   masque que son dernier mot (« de La [NOM_3] ») ; un prénom ou un patronyme
   qui est aussi un mot courant est masqué partout où il s'écrit avec une
   majuscule pendant la session : « Petit déjeuner » après « M. Petit ». **Coût
@@ -2096,10 +2097,9 @@ la commune masquée comme nom échappait au score de ré-identification. Non mes
 ces graphies dans des textes réels. (1) **Aucun avertissement** n'est émis pour ces noms : l'avertissement
 de casse de phrase n'existe qu'en casse de phrase, le texte reste ici « ordinaire » ; le nom est
 masqué, mais l'utilisateur n'est pas informé qu'il aurait pu ne pas l'être. (2) Un patronyme
-établi par `NameDetector` dans le même texte n'amorce pas le détecteur en minuscules : « DUBREUIL
-Thomas ouvre la séance. dubreuil thomas clôt la séance. » masque maintenant le prénom de la
-seconde mention (jeton propre, « thomas » étant suivi d'un verbe), mais « dubreuil » reste en
-clair ; avant, les deux mots l'étaient. (3) « 3M » collé à un mot : la même confusion existe en
+établi par `NameDetector` dans le même texte n'amorçait pas le détecteur en minuscules : « DUBREUIL
+Thomas ouvre la séance. dubreuil thomas clôt la séance. » laissait « dubreuil » en clair ;
+depuis P2-1279 il est repris (voir § 5.4 pour ce qui reste). (3) « 3M » collé à un mot : la même confusion existe en
 casse de phrase, non corrigée ici (« Formation sur syndrome 3M proposée… » masque « proposée »).
 (4) Le gazetteer de prénoms reste la limite : un prénom hors liste n'est pas reconnu. (5) Corpus
 synthétique, un nom par phrase : la fréquence de ces tournures dans des textes réels reste
@@ -3863,6 +3863,23 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   personnes distinctes dans le document, une mention partielle ultérieure
   ne fusionne avec aucune des deux. Elle est masquée, mais reçoit un jeton
   à part — pas de fuite, pas de rattachement non plus.
+- **Un nom déjà masqué, récrit tout en minuscules** (P2-1279) : « quorvaux va
+  mieux » après « Mme Julie Quorvaux » est masqué dans le même texte et dans la
+  session du sas (le `Dossier` le faisait déjà). Mesure : `Ecluse.redact` et
+  `SasSession.redact`, 200 noms inventés et 200 noms de l'Insee, 4 reprises
+  chacun ; avant, 232 et 244 reprises sur 800 en clair dans un même texte, 800
+  et 800 dans le sas ; après, 0 et 14, 0 et 38. Restent en clair :
+  - un nom qui se lit aussi comme un mot (« petit », « blanc », « pierre »)
+    hors civilité et hors des verbes de personne de la liste (« prévenir
+    petit ») ;
+  - un nom connu seulement par un métier, une parenté, une donnée ou un tableau
+    (repris avec sa capitale seulement) ;
+  - un nom récrit sans ses accents (« lefevre » après « Lefèvre »), ou collé à
+    un point ou à un trait d'union.
+  La liste des noms qui sont aussi des mots est fermée et écrite à la main : un
+  mot qui y manque (« lever » y manquait au premier essai) est masqué dans les
+  phrases ordinaires. Le `Dossier` de la bibliothèque, lui, masquait et masque
+  encore « un petit pain » après « Mme Petit ».
 - Un patronyme coïncidant avec un mot du quotidien (au-delà des sigles et
   médicaments déjà exclus) pourrait, en théorie, déclencher un rattrapage à
   tort. Aucune liste ne peut garantir une couverture exhaustive.
