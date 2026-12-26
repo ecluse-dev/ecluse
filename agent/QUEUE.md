@@ -1333,7 +1333,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1264 | code | Secret : clé de sécurité, clé réseau, `psk=`, `value=` (décision 320) | P2-1263 | à faire |
 | P2-1265 | code | Fuite : « On note que X refuse », le nom seul derrière « que », 78 sur 700 en clair (décision 320) | - | à faire |
 | P2-1266 | code | Fuite : signatures et parties d’un écrit d’avocat, « Confraternellement, X », « X c/ Y », « L. X » seul (décision 320) | - | fusionnée |
-| P2-1267 | code | Fuite : « X c/ Y », « X / Y » et « L. X » seul sur sa ligne dans un écrit d’avocat (décision 321) | - | à faire |
+| P2-1267 | code | Fuite : « X c/ Y », « X / Y » et « L. X » seul sur sa ligne dans un écrit d’avocat (décision 321) | - | PR ouverte |
 | P2-1268 | code | Fuite : numéros du médico-social, allocataire CAF, « Réf. MDPH », projet personnalisé (décision 321) | P2-1239 | à faire |
 | P2-1269 | code | Fuite : « Déclarant : NOM Prénom », « Stagiaire : NOM Prénom », prénom rare (décision 321) | - | PR ouverte |
 | P2-1270 | code | Sur-masquage : une date et une heure sur deux lignes lues comme un téléphone (décision 321) | - | à faire |

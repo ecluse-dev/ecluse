@@ -6263,6 +6263,26 @@ final class NameDetector implements EntityDetector {
       multiLine: true,
       unicode: true);
 
+  /// Intertitres d'un plan lettré (« A. Faits », « V. Discussion »).
+  static const Set<String> _intertitres = {
+    'accueil', 'analyse', 'annexe', 'annexes', 'article', 'attente',
+    'autonomie', 'bilan', 'conclusion', 'conclusions',
+    'contexte', 'demandes',
+    'depens', 'discussion', 'dispositif', 'evaluation', 'faits', 'fond',
+    'frais', 'introduction', 'jurisprudence', 'matin', 'motifs', 'moyens',
+    'neant', 'objectifs', 'oui', 'pieces', 'pretentions', 'procedure',
+    'projet', 'rappel', 'recevabilite', 'repas', 'sante', 'signature', 'soir',
+    'synthese', 'titre', 'toilette', 'total', 'travail', //
+  };
+
+  /// P2-1267 : « L. Patronyme » seul sur sa ligne (signature d'avocat), avec
+  /// ou sans « De : ». La ligne entière est l'indice.
+  static final RegExp _signatureInitiale = RegExp(
+      '^$_h*(?:(?:De|DE)$_h*:$_h*)?'
+      '(?<nom>[A-Z]\\.$_h*(?<patronyme>$_motCapital))$_h*(?=\\r?\$)',
+      multiLine: true,
+      unicode: true);
+
   /// Vrai si [mot] peut finir un nom derrière un libellé : ni mot ordinaire,
   /// ni rubrique, ni sigle, ni établissement.
   static bool _patronymePossibleDeLibelle(String mot) {
@@ -6333,6 +6353,18 @@ final class NameDetector implements EntityDetector {
           !communesGrandes.contains(_cleCommune(second))) {
         ajouts.add((p.end - second.length, p.end));
       }
+    }
+    for (final m in _signatureInitiale.allMatches(text)) {
+      final patronyme = m.namedGroup('patronyme')!;
+      if (!_patronymePossibleDeLibelle(patronyme) ||
+          _intertitres.contains(_foldAccents(patronyme.toLowerCase())) ||
+          patronyme.startsWith('Ci-') ||
+          communesGrandes.contains(_cleCommune(patronyme))) {
+        continue;
+      }
+      final nom = m.namedGroup('nom')!;
+      final debut = m.start + m.group(0)!.indexOf(nom);
+      ajouts.add((debut, debut + nom.length));
     }
     for (final m in _nomVirgulePrenom.allMatches(text)) {
       final nom = m.namedGroup('nom')!;
