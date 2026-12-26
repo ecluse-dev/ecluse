@@ -1625,8 +1625,9 @@ final class NomMinusculesDetector implements EntityDetector {
           'bebe dame homme femme fille fils pere mere frere soeur tante oncle '
           // « ben oui », « l'iban », « je félicite » : relevés par les tests.
           'ben iban felicite '
-          // « à saint louis », « la sainte anne » (sonde de P2-1167).
-          'saint sainte')
+          // « à saint louis », « la sainte anne », « aide manuelle » (« aide »
+          // se lit comme un verbe) : sonde de P2-1167.
+          'saint sainte manuelle vitale')
       .split(' ')
       .toSet();
 
@@ -1649,7 +1650,7 @@ final class NomMinusculesDetector implements EntityDetector {
           'midi vie eau air terre gai aide charlotte '
           'max eden sam alarme urbain '
           // Mots du soin et du bureau relevés par la sonde de P2-1167.
-          'vital vitale manuel manuelle barbe serine constance conception '
+          'vital manuel barbe serine constance conception '
           'placide gracieuse franco')
       .split(' ')
       .toSet();
