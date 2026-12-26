@@ -1285,7 +1285,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1216 | code | Fuite : rang plus large que son en-tête, dernière reprise (décision 314) | - | à faire |
 | P2-1217 | code | Sécurité : vider `AdresseDetector._communesLues` en fin d’appel (décision 314) | - | à faire |
 | P2-1218 | code | En capitales, « MME MARTIN A MAL DORMI » devient « [NOM] DORMI » : la phrase est avalée (décision 314) | - | à faire |
-| P2-1219 | mesure | Noms et numéros en clair dans des écrits de cabinet d’avocat (décision 314) | - | à faire |
+| P2-1219 | mesure | Noms et numéros en clair dans des écrits de cabinet d’avocat (décision 314) | - | PR ouverte |
 | P2-1220 | mesure | Noms et numéros en clair dans des écrits de ressources humaines (décision 314) | - | à faire |
 | P2-1221 | doc | Scénario de démo à jour : « Drouvier » n’est plus en clair (décision 314) | - | à faire |
 | P2-1222 | mesure | Plusieurs lignes de rôle font-elles un formulaire ? (décision 314) | - | à faire |
