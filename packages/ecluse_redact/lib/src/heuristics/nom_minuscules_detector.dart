@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
+import '../drapeaux.dart';
 import 'casse.dart';
 import 'communes_par_departement.dart';
 import 'french_first_names.dart';
@@ -1501,8 +1504,31 @@ final class NomMinusculesDetector implements EntityDetector {
       !_qualificatif(mot) &&
       !estVerbeConjugue(mot);
 
+  /// P2-1241 : une même lecture n'est faite qu'une fois par appel à `redact`.
+  /// La clé porte les deux réglages de l'instance ; chaque appel rend des
+  /// entités neuves, la façade posant des notes sur leur identité.
   @override
-  List<DetectedEntity> detect(String original) {
+  List<DetectedEntity> detect(String text) => [
+        for (final e in memoire(
+            'nomsMinuscules:${jsonEncode([
+                  knownSurnames.toList(),
+                  formesVerbales.toList(),
+                ])}',
+            text,
+            () => _lus(text),
+            empreinte: (l) => [for (final e in l) '$e ${e.value}'].join(';')))
+          DetectedEntity(
+            type: e.type,
+            start: e.start,
+            end: e.end,
+            value: e.value,
+            confidence: e.confidence,
+            tier: e.tier,
+            provenance: e.provenance,
+          ),
+      ];
+
+  List<DetectedEntity> _lus(String original) {
     final text = _base(original);
     if (text == null) return const [];
     final casse = casseDuTexte(original);
