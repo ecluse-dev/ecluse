@@ -487,6 +487,53 @@ final class NameDetector implements EntityDetector {
     '($_cap(?:$_h+$_unite)?)',
   );
 
+  /// Titre de fonction entre la civilité et le nom (P2-1238) : « Mme la
+  /// Présidente Quorvaux », « M. le Bâtonnier Stelmont ». [_civility] écarte
+  /// « le » et « la » (P2-77) : le nom partait en clair (187 sur 200 phrases
+  /// inventées). La civilité est exigée ; le titre reste lisible. Même ligne
+  /// seulement : après un saut de ligne vient souvent un intitulé.
+  static final RegExp _civiliteTitreDeFonction = RegExp(
+    r'(?<![\wÀ-ÿ])(?:M\.|Mme\.?|Mlle\.?|Monsieur|Madame|Me|Maître)'
+    '$_h+(?:(?:le|la)$_h+|l[\'’])'
+    r'(?:(?:[Pp]remier|[Pp]remière|[Vv]ice)(?:-|[ \t\u00A0\u202F]+))?'
+    r'(?:[Pp]résidente?|[Bb]âtonni(?:er|ère)|[Pp]rocureure?|[Ss]ubstitut|'
+    r'[Aa]vocate?(?:[ \t\u00A0\u202F]+générale?)?|[Jj]uge|[Cc]onseill(?:er|ère)|'
+    r'[Gg]reffi(?:er|ère)|[Dd]oyen(?:ne)?|[Mm]aire|(?:[Ss]ous-[Pp]|[Pp])réf(?:et|ète)|'
+    r'[Ss]énat(?:eur|rice)|[Dd]éputée?|[Mm]inistre|[Dd]irect(?:eur|rice)|'
+    r'[Cc]ommissaire|[Ee]xperte?|[Mm]édiat(?:eur|rice)|[Cc]onciliat(?:eur|rice)|'
+    r'[Rr]apporteure?|[Ii]nspect(?:eur|rice)|[Pp]roviseure?|[Rr]ect(?:eur|rice)|'
+    r'[Nn]otaire|[Mm]agistrate?)'
+    r'(?:[ \t\u00A0\u202F]+(?:[Rr]apporteure?|[Gg]énérale?))?'
+    '$_h+'
+    '($_unite(?:$_h+$_unite)?)',
+  );
+
+  static final RegExp _complementDeTitre =
+      RegExp('^(?:d[eu]s?[ \\t\\u00A0\\u202F]|d[\'’])');
+
+  /// Mots qui qualifient un titre (« Député Européen ») sans être un nom, en
+  /// plus de ceux que les autres listes écartent. Sans accent.
+  static const Set<String> _suitesDeTitre = {
+    'europeen', 'europeenne', 'delegue', 'deleguee', 'honoraire', 'national',
+    'nationale', 'maritime', 'financier', 'financiere', 'antiterroriste',
+    'referendaire', 'instructeur', 'enqueteur', 'auditeur', 'assesseur',
+    'sortant', 'sortante', 'elu', 'elue', 'actuel', 'actuelle', 'ancien',
+    'ancienne', 'municipal', 'municipale', 'presidente', 'president',
+    'rapporteur', 'rapporteure', 'general', 'generale', 'soins', //
+  };
+
+  /// Vrai si [mot], derrière un titre de fonction, peut être un nom. Les
+  /// communes sont admises : la civilité et le titre désignent une personne.
+  static bool _nomDerriereTitre(String mot) {
+    final cle = _foldAccents(mot.toLowerCase()).replaceAll('’', "'");
+    return !_suitesDeTitre.contains(cle) &&
+        !MetierPatronymeDetector.pasUnNom.contains(cle) &&
+        !MetierPatronymeDetector.motsNonPatronymes.contains(cle) &&
+        !_motsGrammaticaux.contains(cle) &&
+        !_civilitesEtTitres.contains(cle) &&
+        _motDeContexteEstUnNom(mot, exclureCommunes: false);
+  }
+
   /// Étiquette et valeur séparées par une tabulation (cellules d'un tableau Word
   /// ou ODT) : seulement si la ligne n'a que ces deux champs. Dans une rangée
   /// d'en-tête (« Nom⇥Prénom⇥Service »), « Prénom⇥Service » n'est pas une
@@ -6498,6 +6545,39 @@ final class NameDetector implements EntityDetector {
       );
       surnameSources.add(name);
       claimed.add(start, match.end);
+    }
+
+    // Titre de fonction derrière la civilité (P2-1238).
+    for (final match in _civiliteTitreDeFonction.allMatches(text)) {
+      final groupe = match.group(1)!;
+      final debut = match.end - groupe.length;
+      var fin = debut;
+      // « Président Drouvier Vaurelec » : deux mots ; « Président Drouvier
+      // Adjoint » : le second reste lisible.
+      for (final u in _uniteAt.allMatches(groupe)) {
+        // « Président de la Commission » : « de », « du », « des » en
+        // minuscules ouvrent un complément, pas un nom. Un nom à particule
+        // écrit ainsi reste en clair, comme avant.
+        if (_complementDeTitre.hasMatch(u.group(0)!) ||
+            !_nomDerriereTitre(u.group(0)!.split(_blancDansNom).last)) {
+          break;
+        }
+        fin = debut + u.end;
+      }
+      if (fin == debut || claimed.overlaps(debut, fin)) continue;
+      final name = text.substring(debut, fin);
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: debut,
+          end: fin,
+          value: name,
+          // Comme derrière une civilité : le patronyme est appris et repris.
+          confidence: 0.9,
+        ),
+      );
+      surnameSources.add(name);
+      claimed.add(debut, fin);
     }
 
     // « (ex-Garnier) » : nom de naissance entre parenthèses (P2-81).
