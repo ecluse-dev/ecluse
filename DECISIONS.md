@@ -3407,3 +3407,11 @@ restent révisables par le mainteneur.
     4. **Fils de courriels** : 4 à 7 noms de famille en clair sur 987 avec des prénoms courants, 117 à 148 avec des prénoms rares, surtout derrière « De : » sans adresse. Trois fiches.
     5. **P2-1295 n’est pas intégrée** : la branche prend « Sophie;MATIN », « Karim;ABSENT » et « Julie;CARDIOLOGIE » pour des patronymes. Voir la note de l’agent C.
     6. **Contrôle du pilote** (graine 328) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0. Indicateur inchangé : mots 16 / 6 570, mots de noms en clair 19 / 467. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+329. **26 décembre, 21 h 35 (décision du pilote, révisable par le mainteneur), sans code.** Mesures P2-1302 (#1918), P2-1303 (#1919), P2-1304 (#1916), P2-1305 (#1917), P2-1306 (#1914) ; spec P2-1285 (#1920).
+    1. **Conversation de dix tours** : 9 % des noms en clair, trois sur quatre déjà masqués plus tôt. Un `Dossier` par session, utilisé comme mémoire seulement, en laisserait quatre fois moins (P2-1313), après la mesure de ce qu’il apprend à tort (P2-1291).
+    2. **Word** : un nom collé au mot d’avant par une zone de texte part en clair 50 fois sur 50. Première tâche de l’agent D.
+    3. **Avocat et ressources humaines** : 30 documents, aucun refus, 5 noms en clair sur 303 ; deux signataires sur une ligne et le numéro de voie en fin de ligne à corriger.
+    4. **Comptes rendus de réunion** : « J. Nom » en liste de présents reste en clair.
+    5. **Noms d’autres langues** : textes avec une lettre de nom en clair, sur 300 : français 27, arabe 38, turc 52, portugais 53, Europe de l’Est 64, africain 67, vietnamien 88, chinois 129. L’écart vient des prénoms absents des listes. À dire à qui demande si Écluse protège tout le monde pareil : pas encore.
+    6. **PDF** : la sonde de #1907 montre des noms coupés encore en clair hors des colonnes alignées à gauche (P2-1312).

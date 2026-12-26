@@ -1,0 +1,27 @@
+"""Analyse : python3 a1305.py <corpus.jsonl> <spans.jsonl>. En clair : au moins une lettre du nom hors de toute entité."""
+import json, sys
+from collections import Counter
+C = [json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]
+S = [json.loads(l) for l in open(sys.argv[2], encoding="utf-8")]
+for reg in ("defaut", "sans_insee", "demo"):
+    clair, entier, pat, qui = Counter(), Counter(), Counter(), {}
+    for d, s in zip(C, S):
+        couv = set()
+        for _, a, b in s[reg]: couv.update(range(a, b))
+        t = d["text"]
+        tout = [i for a, b, _ in d["noms"] for i in range(a, b) if t[i].isalpha()]
+        libres = [i for i in tout if i not in couv]
+        p = any(t[i].isalpha() and i not in couv for a, b, k in d["noms"] if k == "patronyme" for i in range(a, b))
+        for cle in ((d["famille"], d["phrase"]), (d["famille"], "total"), ("total", d["phrase"]), ("total", "total")):
+            clair[cle] += bool(libres); entier[cle] += len(libres) == len(tout); pat[cle] += p
+        if libres: qui.setdefault((d["famille"], d["phrase"]), []).append(d["fam"] if d["phrase"] != "prénom seul" else d["pre"])
+    fam = list(dict.fromkeys(d["famille"] for d in C)); ph = list(dict.fromkeys(d["phrase"] for d in C))
+    print("===", reg)
+    for titre, c in (("en clair en tout ou en partie", clair), ("nom entier en clair", entier), ("patronyme en clair", pat)):
+        print("--", titre)
+        print("| Phrase | " + " | ".join(fam) + " |"); print("|---" * (len(fam) + 1) + "|")
+        for p in ph + ["total"]:
+            print("| " + p + " | " + " | ".join(str(c[f, p]) for f in fam) + " |")
+    if reg == "defaut":
+        for (f, p), v in qui.items():
+            print("QUI", f, "/", p, len(v), " ".join(v[:12]))
