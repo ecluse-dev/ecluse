@@ -114,6 +114,9 @@ void main() {
       'Numéro de séjour : à renseigner',
       'Numéro d’examen 12',
       'Ordonnance du 12/03/2026',
+      'Numéro d’ordonnance du 12/03/2026',
+      'Numéro de séjour de 2025 à 2026',
+      'Numéro d’examen au 12/03/2026 à 14h30',
     ]) {
       final r = await Ecluse.redact(t);
       expect(r.maskedText, t, reason: t);

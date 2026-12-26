@@ -1329,7 +1329,8 @@ final class IdentifiantDetector implements EntityDetector {
   static List<DetectedEntity> _numerosDeSoignee(String text) {
     final trouves = <DetectedEntity>[];
     for (final match in _numeroDeSoignee.allMatches(text)) {
-      final valeur = match.group(1)!;
+      // « du 12/03/2026 », « de 12345 » : le mot de tête n'est pas un préfixe.
+      final valeur = match.group(1)!.replaceFirst(_motEnTete, '');
       _retenirNumero(text, match.end - valeur.length, valeur, trouves);
     }
     // En tableau, le libellé est une colonne : sa valeur est à la même place
