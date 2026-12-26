@@ -489,6 +489,13 @@ accepte espace, tiret, point et barre oblique.
 un saut de ligne **entre deux groupes de chiffres** est détecté (P2-38), y compris après la lettre d'un
 groupe (« 461K⏎4056 », « 2A⏎073 ») et quand la fin de ligne est bordée d'espaces insécables (P2-152) ;
 une coupure au milieu d'un groupe ne l'est pas.
+Ce recollage collait aussi deux lignes sans rapport : « Secteur 2⏎08h00
+Quorvaux J. : … » laissait le nom en clair. Devant une heure ou un numéro de
+ligne (« 08h00 », « 3. », « 212 : »), le texte est désormais lu **deux fois**,
+lignes recollées puis séparées, et les deux masquages sont réunis (P2-1223) :
+l'identifiant coupé reste masqué. **Coût** : un tel texte prend une lecture de
+plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
+(« 08h00 Quorvaux : … », « 08 h 00 Quorvaux J. »).
 
 ## 2. Identifiants non couverts
 
