@@ -6535,6 +6535,11 @@ en clair (200 cas inventés sur 200) quand aucun des deux n'est lu ailleurs. Der
 repris dans les pièces suivantes, même s'il n'est pas un nom (« Nom : Besançon »), sauf ceux d'une liste fermée. En minuscules, il ne
 l'est pas.
 
+**Prénom derrière un lien de parenté (P2-1154).** « sa fille yvette », « son frère, simone » : le prénom connu écrit en minuscules
+derrière un déterminant et un lien est masqué. Mesuré sur 200 phrases : 189 en clair avant, 8 après ; 200 témoins, 1 masqué avant et
+après. **Restent en clair** : un prénom absent de la table, un prénom qui est aussi un mot courant (« pierre », « claire ») suivi d'un
+mot qui n'est pas un verbe reconnu, un lien absent de la liste (« amie », « voisine »).
+
 **Nom derrière une personne suivie (décision 309).** « La patiente Quorvaux dort », « Résident X », « Usager X », « Bénéficiaire X »,
 « Hébergée X », « Pensionnaire X » : le mot à capitale est masqué, et repris seul dans le texte et dans la pièce suivante. **Coût** : un
 qualificatif écrit avec une capitale (« Résidente Retraitée ») est masqué s'il n'est pas dans une liste fermée ; sur 138 qualificatifs
