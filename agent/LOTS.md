@@ -16,7 +16,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 6. **Deux tâches qui touchent le même fichier** partent chacune de `main` : le pilote résout le conflit. Ne les enchaîne pas l'une sur l'autre.
 
 ## AGENT A
-LOT : P2-1177, P2-1182, P2-1163, P2-1167, P2-410
+LOT : P2-1182, P2-1197, P2-1163, P2-1167, P2-1199, P2-410
+NOTE DU PILOTE (décision 312) : P2-1177 est fusionnée, bien resserrée.
 NOTE DU PILOTE (décision 310) : lot allongé : cinq tâches prenables. Lis les règles communes en tête de fichier.
 NOTE DU PILOTE (décision 309) : #1746 est renvoyée, bonne fermeture mais trop de mots ordinaires masqués : P2-1177 demande un indice, pas une liste plus longue.
 NOTE DU PILOTE (décision 308) : P2-1155 est fusionnée, recommandation retenue : P2-1167. Finis #1746 dans sa branche. #1742 est écartée : P2-1163 n’en garde que les deux voies sûres.
@@ -75,7 +76,8 @@ Notes : après P2-671, faire la veille de mesure et proposer jusqu'à trois tâc
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1162, P2-1183, P2-1184, P2-1178, P2-1164, P2-1160, P2-1165
+LOT : P2-1183, P2-1184, P2-1178, P2-1198, P2-1164, P2-1160, P2-1165
+NOTE DU PILOTE (décision 312) : P2-1162 est fusionnée. P2-1184 décide de la suite de P2-1177 et P2-1153 : fais-la tôt.
 NOTE DU PILOTE (décision 310) : P2-1183 est proche de P2-1162 : si la cause est la même, une seule PR. P2-1184 est ta proposition, elle décidera de P2-1153 et P2-1160. #1752 attend sa sonde.
 NOTE DU PILOTE (décision 309) : P2-1178 est ajoutée. « Patiente », « Résident », « Usager » sont maintenant lus par `metier_patronyme_detector.dart` : pars de `main` à jour.
 NOTE DU PILOTE (décision 308) : #1741 et #1743 sont écartées par leurs sondes ; P2-1164 et P2-1165 disent quoi fermer. Les fuites passent devant.
@@ -135,7 +137,8 @@ Notes : REPRISE EN PREMIER de la PR #1327 (P2-826) sur sa branche (voir note ci-
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1179, P2-1168, P2-1180, P2-1181, P2-484, P2-1169
+LOT : P2-1195, P2-1179, P2-1181, P2-484, P2-1168, P2-1169
+NOTE DU PILOTE (décision 312) : P2-1180 est fusionnée : ton défaut de cache passe devant tout. Finis #1761 dans sa branche.
 NOTE DU PILOTE (décision 310) : `ecluse.dart` est autorisé pour P2-1179. Ton arrêt sur #1745 était juste.
 NOTE DU PILOTE (décision 308) : P2-1144 est fusionnée. La CI de #1745 est rouge sur le premier commit : finis-la dans sa branche.
 NOTE DU PILOTE (décision 307) : P2-1158 est une vraie fuite, trouvée ce matin. #1733 n’est pas intégrée : elle ne contenait que le début du rapport ; finis-la dans sa branche.
@@ -190,7 +193,8 @@ AUTRE LOT (ne pas toucher) : A → P2-684, P2-685 (packages/ecluse_audit/lib/src
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1174, P2-1185, P2-1194, P2-1171, P2-1159, P2-1186, P2-1175, P2-1187, P2-1176, P2-1188
+LOT : P2-1174, P2-1202, P2-1185, P2-1194, P2-1200, P2-1186, P2-1175, P2-1201, P2-1187, P2-1176, P2-1188
+NOTE DU PILOTE (décision 312) : P2-1171 et P2-1159 sont fusionnées. HL7 et FHIR (P2-1202) comptent pour l’hôpital.
 NOTE DU PILOTE (décision 310) : la lecture de PowerPoint est demandée par le mainteneur.
 NOTE DU PILOTE (décision 309) : P2-1161 et P2-1148 sont fusionnées ; ton correctif est appliqué tel quel. Trois fiches viennent de ta mesure.
 NOTE DU PILOTE (décision 308) : P2-1171 est ajoutée.
@@ -245,7 +249,8 @@ Notes : tes trois premières tâches n'écrivent que des rapports, des specs et 
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1146, P2-1154, P2-1166, P2-1172, P2-1189, P2-1173
+LOT : P2-1203, P2-1154, P2-1166, P2-1172, P2-1189, P2-1204, P2-1173
+NOTE DU PILOTE (décision 312) : P2-1146 est fusionnée. P2-1203 est ta proposition.
 NOTE DU PILOTE (décision 310) : P2-1151 est reportée : ne la reprends pas. Tes tâches ne s’attendent plus les unes les autres.
 NOTE DU PILOTE (décision 309) : Ta proposition 1 (« Patiente X ») est corrigée par le pilote ; les deux autres sont P2-1172 et P2-1173. Très bon relevé.
 NOTE DU PILOTE (décision 308) : P2-1145 est fusionnée ; le pilote a corrigé la reprise du premier nom (« mme de marie brelin perrot »). P2-1146 est débloquée.
@@ -305,7 +310,8 @@ Notes : P2-772, P2-783 et P2-803 sont reportées, ne reprends aucune de leurs PR
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1191, P2-1157, P2-1190, P2-1192, P2-1193, P2-948
+LOT : P2-1191, P2-1196, P2-1190, P2-1192, P2-1205, P2-1193, P2-1157, P2-948
+NOTE DU PILOTE (décision 312) : #1758 est renvoyée par sa sonde : P2-1196 dit les quatre voies à fermer.
 NOTE DU PILOTE (décision 310) : le pilote ouvre la PR de ta branche P2-1156. P2-1191 fera gagner du temps à tous.
 NOTE DU PILOTE (décision 308) : P2-1170 est ajoutée, sans dépendance.
 NOTE DU PILOTE (décision 307) : P2-1127 et P2-1141 sont fusionnées. Tes deux fiches sont pour toi, avec la réponse à ta question dans P2-1156.

@@ -29,7 +29,10 @@ Source : Insee. Fichier des noms, noms attribués au moins 30 fois, naissances d
 L'Insee ne cautionne pas cette réutilisation. Détail des vérifications :
 https://github.com/ecluse-dev/ecluse/blob/main/DATA_SOURCES.md
 
-Liste sans source établie
--------------------------
+Liste choisie par le projet
+---------------------------
 
-`french_first_names.dart` (liste `frenchFirstNames`) : provenance non retrouvée.
+`french_first_names.dart` (liste `frenchFirstNames`, 606 prénoms) : sélection du
+projet. Le mainteneur indique qu'elle vient du fichier des prénoms de l'Insee ;
+chaque prénom y figure (paru le 16/07/2026, Licence Ouverte v2.0), et un test le
+vérifie. Le choix des prénoms n'est pas documenté.
