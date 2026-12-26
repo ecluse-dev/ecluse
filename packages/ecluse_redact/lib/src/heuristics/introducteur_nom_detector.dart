@@ -3,6 +3,7 @@ import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
 import 'metier_patronyme_detector.dart';
 import 'communes_par_departement.dart';
+import 'libelle_champ_detector.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
 import 'noms_communs_sujet.dart';
@@ -697,12 +698,81 @@ final class IntroducteurNomDetector implements EntityDetector {
     unicode: true,
   );
 
+  /// P2-1200 : clés d'une donnée qui annoncent un nom de famille.
+  static const String _cleDeNom =
+      '(?:nom(?:_(?:de_)?(?:famille|usage|naissance))?|patronyme)';
+
+  /// La valeur : entre guillemets, ou nue et à majuscule. Une valeur en
+  /// minuscules sans guillemets est d'ordinaire un identifiant technique
+  /// (« nom: nginx »).
+  static const String _valeurDeDonnee = '(?:"([^"\\\\\\r\\n]{1,120})"|'
+      "'([^'\\\\\\r\\n]{1,120})'|"
+      "(\\p{Lu}[\\p{L}\\p{M}'’. -]{0,119}?))";
+
+  /// YAML : la clé en tête de ligne, « : » collé, la valeur seule derrière.
+  static final RegExp _yaml = RegExp(
+    '^$_h*(?:-$_h+)?(["\']?)$_cleDeNom\\1:$_h+$_valeurDeDonnee'
+    '$_h*(?:,$_h*)?(?:#[^\\r\\n]*)?\$',
+    multiLine: true,
+    unicode: true,
+  );
+
+  /// Une ligne « clé: valeur » : deux au moins font un document de données.
+  static final RegExp _ligneDeDonnee = RegExp(
+    '^$_h*(?:-$_h+)?[a-z_][a-z0-9_-]*:(?=$_h|\r?\$)',
+    multiLine: true,
+  );
+
+  /// « nom: Quenelle » seul, sans retrait, sans tiret, sans guillemets et sans
+  /// autre clé, reste ambigu : une ligne de prose, laissée lisible.
+  static bool _enDonnee(String text, RegExpMatch m) =>
+      m.group(4) == null ||
+      !m.group(0)!.startsWith('nom') && !m.group(0)!.startsWith('patronyme') ||
+      _ligneDeDonnee.allMatches(text).take(2).length > 1;
+
+  /// Tableau associatif : « nom => X », « 'nom' => 'X' », « :nom => "X" ».
+  static final RegExp _fleche = RegExp(
+    '(?<![\\p{L}\\p{N}_.\\\$-])(["\']?)$_cleDeNom\\1$_h{0,20}=>$_h{0,20}'
+    '$_valeurDeDonnee(?=$_h*(?:[,;)\\]}#\\r\\n]|\$))',
+    unicode: true,
+  );
+
+  /// Logiciels et services qu'une configuration nomme, absents des listes de
+  /// [LibelleChampDetector].
+  static const Set<String> _logiciels = {
+    'nginx', 'apache', 'postgres', 'postgresql', 'mysql', 'mariadb', 'redis', //
+    'docker', 'excel', 'word', 'outlook', 'teams', 'windows', 'linux', //
+    'firefox', 'chrome', 'slack', 'zoom', 'powerpoint', 'libreoffice', //
+    'mongodb', 'kafka', 'grafana', 'jenkins', 'git', 'gitlab', 'github',
+  };
+
+  /// P2-1200 : le nom d'une donnée YAML ou d'un tableau associatif, jugé comme
+  /// celui d'une donnée `<nom>…</nom>` (liste fermée des noms de choses).
+  static Iterable<DetectedEntity> _derriereCle(String text) sync* {
+    for (final forme in [_yaml, _fleche]) {
+      for (final m in forme.allMatches(text)) {
+        final valeur = m.group(2) ?? m.group(3) ?? m.group(4)!;
+        if (_logiciels.contains(valeur.toLowerCase()) ||
+            forme == _yaml && !_enDonnee(text, m)) {
+          continue;
+        }
+        // La valeur est le dernier texte de la correspondance qui l'égale.
+        final debut = m.start + m.group(0)!.lastIndexOf(valeur);
+        for (final e
+            in const LibelleChampDetector().detect('<nom>$valeur</nom>')) {
+          yield _entite(text, debut + e.start - 5, debut + e.end - 5);
+        }
+      }
+    }
+  }
+
   static bool _capitale(String mot) => mot[0] != mot[0].toLowerCase();
 
   @override
   List<DetectedEntity> detect(String text) {
     final sortie = <DetectedEntity>[
       ..._derriereChambre(text),
+      ..._derriereCle(text),
       ..._prenomDerriereFonction(text),
     ];
     // P2-1041 : un nom complet derrière un rôle, entre deux virgules ou après
