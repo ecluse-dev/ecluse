@@ -13,6 +13,7 @@ import 'dart:async';
 import '../drapeaux.dart';
 import 'french_first_names.dart';
 import 'noms_communs_sujet.dart';
+import 'vocabulaire_courant.dart';
 
 /// Levée quand un tableau à en-tête de noms est ambigu. Le message donne la
 /// ligne et le motif, jamais le contenu d'une cellule.
@@ -1061,6 +1062,9 @@ List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
         _metiersEtEtats.contains(n) ||
         nomsCommunsSujet.contains(n) ||
         _motsGrammaticaux.contains(n) ||
+        // P2-1255 : « Référent : Douleur ». Ces mots sont absents des fichiers de
+        // l'Insee : les rendre lisibles ne montre aucun nom connu.
+        vocabulaireCourant.contains(n) ||
         (proche && _reponsesDeProche.contains(n)) ||
         (suite && _reponsesDeSuite.contains(n));
   }
