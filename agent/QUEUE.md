@@ -1339,7 +1339,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1270 | code | Sur-masquage : une date et une heure sur deux lignes lues comme un téléphone (décision 321) | - | à faire |
 | P2-1271 | code | PDF : colonnes centrées ou à droite, rangée unique ; avertir quand la frontière est douteuse (décision 321) | - | à faire |
 | P2-1272 | code | Deux tableaux de largeurs différentes à la suite : lire chacun au lieu de refuser (décision 321) | - | à faire |
-| P2-1273 | mesure | Noms en clair dans des messages courts, écrits vite, entre collègues (décision 321) | - | à faire |
+| P2-1273 | mesure | Noms en clair dans des messages courts, écrits vite, entre collègues (décision 321) | - | PR ouverte |
 | P2-1274 | code | Sur-masquage : jours, médicaments, logiciels et étiquettes masqués derrière « Salariée : Prénom Nom » (décision 322) | - | à faire |
 | P2-1275 | mesure | « X : » en tête de ligne avec un second indice (décision 322) | - | à faire |
 | P2-1276 | mesure | Noms en clair dans un échange complet : question, réponse de l’IA, relance (décision 322) | - | à faire |
