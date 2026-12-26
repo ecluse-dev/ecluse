@@ -6724,6 +6724,13 @@ derrière un déterminant et un lien est masqué. Mesuré sur 200 phrases : 189 
 après. **Restent en clair** : un prénom absent de la table, un prénom qui est aussi un mot courant (« pierre », « claire ») suivi d'un
 mot qui n'est pas un verbe reconnu, un lien absent de la liste (« amie », « voisine »).
 
+**Patronyme derrière un lien de parenté (P2-1254).** « sa fille quorvaux », « son fils tassvaux » : un mot qui n'est ni un prénom ni
+un mot ordinaire est masqué, établi et repris par le dossier. Mesuré sur 200 lignes à noms inventés (chemin `Ecluse.redact`) : 200
+en clair avant, 0 après. **Coût** : sur 215 qualificatifs écrits derrière un proche, 9 sont masqués (1 avant), surtout des métiers ;
+sur un second jeu de 165 adjectifs et métiers écrit après la liste d'exclusion, **63 le sont** (0 avant), et le mot mal lu est alors
+repris dans les pièces suivantes. Dans un nom écrit avec une capitale, la règle ne fait rien. **Restent en clair** : un patronyme qui est aussi un mot ordinaire, un état ou un rang
+(« cadet », « veuf »), derrière une particule (« sa fille de quorvaux ») ou une élision (« sa fille l’hermitte ») ou un lien absent de la liste.
+
 **Nom derrière une personne suivie (décision 309).** « La patiente Quorvaux dort », « Résident X », « Usager X », « Bénéficiaire X »,
 « Hébergée X », « Pensionnaire X » : le mot à capitale est masqué, et repris seul dans le texte et dans la pièce suivante. **Coût** : un
 qualificatif écrit avec une capitale (« Résidente Retraitée ») est masqué s'il n'est pas dans une liste fermée ; sur 138 qualificatifs
