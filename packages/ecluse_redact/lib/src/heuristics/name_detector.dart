@@ -8085,6 +8085,42 @@ final class NameDetector implements EntityDetector {
     return nom;
   }
 
+  /// P2-1183 : « M. X EST LÀ. » : la mention derrière la civilité avale la
+  /// suite, et X partait en clair dans la pièce suivante. Rend X quand, en
+  /// capitales, il précède un mot de [_apresLeNom] que [_nomAvantVerbe] ne
+  /// tient pas pour un verbe. À reprendre seul et tel quel : appris comme un
+  /// patronyme ordinaire, il emporterait le mot suivant (« X NE DOIT PAS »
+  /// perdrait sa négation).
+  static String? patronymeDevantSuite(String value, double confidence) {
+    if (confidence != 0.9) return null;
+    final mots = sansCivilite(value).split(_blancDansNom);
+    if (mots.length < 2 ||
+        _extractSurname(confidence, mots.join(' ')) != null) {
+      return null;
+    }
+    final nom = mots[0];
+    final suite = mots[1];
+    if (nom != nom.toUpperCase() ||
+        suite != suite.toUpperCase() ||
+        !_apresLeNom
+            .contains(_foldAccents(suite.toLowerCase()).replaceAll('’', "'")) ||
+        _looksLikeKnownFirstName(nom) ||
+        _jamaisAvantVerbe(nom) ||
+        repriseEcartee(nom) ||
+        !_motCapitalesPatronyme(nom)) {
+      return null;
+    }
+    return nom;
+  }
+
+  /// Ce qui s'écrit après un nom sans en faire partie : « EST LÀ », « A BIEN
+  /// DORMI », « ET SA FILLE », « CE MATIN ».
+  static const Set<String> _apresLeNom = {
+    'a', 'ont', 'est', 'sont', 'etait', 'avait', 'sera', 'aura', 'va', //
+    'vient', "s'est", "s'etait", "n'a", "n'est", "m'a", "l'a", //
+    'ce', 'cet', 'cette', 'et', 'hier', 'depuis', //
+  };
+
   /// Clé d'état de dossier d'un nom à particule en capitales : le patronyme que
   /// lit la règle de P2-440 (« FABRE »), suivi de ceux que `main` aurait établis
   /// avec la même mention (« DE » pour « Claire DE FABRE », lu comme « Claire
