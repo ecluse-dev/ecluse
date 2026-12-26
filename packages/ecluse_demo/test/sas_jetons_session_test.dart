@@ -157,12 +157,24 @@ void main() {
       for (final (i, texte) in [
         'Le Nom : Kowalski est là.',
         'Nom : Kowalski est là.',
-        'Patient : Kowalski',
-        'Résident : Kowalski',
         'Salarié : Kowalski',
       ].indexed) {
         expect((await store.redact('l$i', texte)).text, texte);
         expect((await store.redact('l$i', 'contact: Kowalski')).text,
+            'contact: Kowalski');
+      }
+    });
+
+    test(
+        'limite documentée : « Patient : » ou « Résident : » et un nom seul '
+        'sont masqués mais non retenus', () async {
+      // P2-1252 : le nom est masqué ; la session ne le retient pas, comme
+      // pour « Nom : ».
+      for (final (i, texte)
+          in ['Patient : Kowalski', 'Résident : Kowalski'].indexed) {
+        expect((await store.redact('r$i', texte)).text,
+            texte.replaceFirst('Kowalski', '[NOM_1]'));
+        expect((await store.redact('r$i', 'contact: Kowalski')).text,
             'contact: Kowalski');
       }
     });

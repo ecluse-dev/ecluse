@@ -254,8 +254,9 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   ensuite en clair ; « Le Nom : Kowalski est là. », « Nom : Kowalski est là. »,
   « Salarié : » n'est pas détecté, et le nom reste en clair dès le premier
   texte et ensuite (étiquette ambiguë, P2-36, § 5.2.5). « Patient : » et
-  « Résident : » suivis d'une valeur qui remplit le champ sont lus depuis
-  P2-1252 (ci-dessous). Mesure :
+  « Résident : » suivis d'une valeur qui remplit le champ sont masqués depuis
+  P2-1252 (§ 5.2.5), mais, comme « Nom : », la session de la démo ne les
+  retient pas. Mesure :
   `bench/mesure_sas_session.dart`.
 - **Dossier** : sans lui, les jetons changent d'un document à l'autre ; avec
   lui, une mention partielle peut recevoir un nouveau numéro, et un nom écrit
