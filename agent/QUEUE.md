@@ -1237,9 +1237,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-1168 | code | Long document : relire la règle de P2-1119 sous le témoin des colonnes de personnes (décision 308) | - | à faire |
 | P2-1169 | spec | Seconde lecture de P2-1105 : construction à sortie identique (décision 308) | P2-1168 | à faire |
 | P2-1170 | mesure | Numéro de personne perdu d’une pièce à l’autre : « M. QUORVAUX. » puis « QUORVAUX REFUSE TOUT. » (décision 308) | - | fusionnée |
-| P2-1171 | mesure | Noms en clair dans les phrases en capitales (décision 308) | - | à faire |
-| P2-1172 | code | Fuite : « née x », « épouse x », « veuve x » en minuscules (décision 309) | - | à faire |
-| P2-1173 | code | Fuite : « la famille x », « les époux x », « LA FAMILLE X » (décision 309) | - | à faire |
+| P2-1171 | mesure | Noms en clair dans les phrases en capitales (décision 308) | - | PR ouverte |
+| P2-1172 | code | Fuite : « née x », « épouse x », « veuve x » en minuscules (décision 309) | P2-1154 | à faire |
+| P2-1173 | code | Fuite : « la famille x », « les époux x », « LA FAMILLE X » (décision 309) | P2-1172 | à faire |
 | P2-1174 | code | Fuite : numéros d’une personne soignée (séjour, venue, prélèvement, ordonnance…) (décision 309) | - | à faire |
 | P2-1175 | code | Fuite : numéros d’un salarié (agent, badge, candidature, arrêt de travail…) (décision 309) | P2-1174 | à faire |
 | P2-1176 | code | Fuite : numéros d’un dossier judiciaire, social ou fiscal (décision 309) | P2-1175 | à faire |
