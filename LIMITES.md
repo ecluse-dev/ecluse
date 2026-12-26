@@ -3332,15 +3332,21 @@ résolveur de chevauchements (`resolveOverlaps`), traité en P2-66. **Non trait�
 `ignored_parts`), cellules à plusieurs lignes dont le contenu relève d'une seule valeur (les paragraphes d'une cellule sont joints
 par une espace).
 
-**Colonnes d’un PDF (P2-1260).** Un PDF ne dit pas où finit une colonne. L’espace devient une tabulation seulement
-quand le blanc dépasse la hauteur du texte, que la suite commence à la même abscisse qu’une autre suite de grand blanc
-à trois lignes au plus, et que les blancs de la ligne ne sont pas tous égaux (justification). Une cellule vide garde sa
-tabulation. Mesure sur PDF construits (`reportlab`, LibreOffice), noms inventés : 60 noms sur 480 en clair avant,
-0 après ; 0 tabulation dans 300 textes justifiés et 30 pages à deux colonnes. **Restent comme avant, sans
-avertissement** : colonnes centrées ou alignées à droite (116 noms sur 160 en clair), tableau d’une seule rangée (29 sur
-40), colonnes séparées de moins d’une hauteur de texte. **Refus nouveau** : deux tableaux de largeurs différentes à la
-suite, sans titre de section reconnu, sont refusés à l’envoi comme le même contenu collé (60 PDF sur 60 ; ils partaient
-avant, noms en clair). Aucun PDF réel ni produit par Word n’a été essayé.
+**Colonnes d’un PDF (P2-1260, P2-1271).** Un PDF ne dit pas où finit une colonne. L’espace devient une tabulation
+seulement quand le blanc dépasse la hauteur du texte, que la suite commence à la même abscisse qu’une autre suite de
+grand blanc à trois lignes au plus, et que les blancs de la ligne ne sont pas tous égaux (justification). Une cellule
+vide garde sa tabulation. Sur PDF construits (`reportlab`, LibreOffice), noms inventés : 60 noms sur 480 en clair avant
+P2-1260, 0 après. **Restent en clair** : colonnes centrées ou alignées à droite, tableau d’une seule rangée, rangée dont
+les blancs tombent égaux (12 noms sur 250 dans des tableaux alignés à gauche). **Depuis P2-1271 ces documents portent
+l’avertissement `colonnes_douteuses`**, avec les numéros de page : grand blanc resté une espace, ou rangée aux blancs
+égaux très larges ou alignés sur une voisine. L’avertissement ne masque rien : le texte est à relire. Il manque toujours
+pour des colonnes séparées de moins d’une hauteur de texte, pour une rangée unique aux blancs égaux et de moins de trois
+hauteurs, et pour une rangée qui commence et finit exactement comme une ligne de prose voisine. Il paraît aussi à tort, sur un texte justifié qui place
+chaque mot (56 documents sur 600 avec police incorporée, paragraphes très lâches ; 78 sur 300 sans police incorporée) ;
+une partie de ces textes reçoit déjà des tabulations depuis P2-1260 (26 sur 600 et 55 sur 300). Aucun sur 300 textes
+justifiés par `reportlab` ni sur 300 par LibreOffice. Une mise en page en deux blocs (en-tête de courrier, signature)
+peut le déclencher. **Refus** : deux tableaux de largeurs différentes à la suite, sans titre de section reconnu, sont
+refusés à l’envoi comme le même contenu collé. Aucun PDF réel ni produit par Word n’a été essayé.
 
 **Formats texte structurés à l'ingestion (P2-67).** Les fichiers `.csv`, `.tsv`, `.json`, `.html`/`.htm` et `.xml` étaient refusés
 (« Format non traité ») alors que la détection lit désormais leur structure : en-tête CSV (P2-61), clés de données explicites (P2-61), tableaux
