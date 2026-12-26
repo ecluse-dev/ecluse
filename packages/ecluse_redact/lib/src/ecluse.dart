@@ -35,6 +35,7 @@ import 'heuristics/mots_neutres.dart';
 import 'heuristics/nom_minuscules_detector.dart';
 import 'heuristics/organisation_detector.dart';
 import 'heuristics/pays_detector.dart';
+import 'heuristics/positions_fixes_detector.dart';
 import 'heuristics/tableau_csv.dart'
     show
         TableauAmbiguException,
@@ -1120,15 +1121,20 @@ abstract final class Ecluse {
         avecChamps,
         const IntroducteurNomDetector().detect(vue),
         (e) => _auTexte(e, text, positions));
+    // P2-1202 : un nom désigné par sa position (`INSERT` SQL, vCard, HL7,
+    // FHIR), additif lui aussi. Lu sur le texte d'origine : la vue soude des
+    // lignes, ce qui défait un segment HL7.
+    final avecPositions = _avecEtablissementsAjoutes(text, avecIntroducteurs,
+        const PositionsFixesDetector().detect(text), (e) => e);
     // P2-879 : les autres mentions d'un patronyme lu dans une paire « Prénom
     // Nom » de l'INSEE, en tout dernier et additives elles aussi.
     if (!supplementaires
         .any((d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')) {
-      return avecIntroducteurs;
+      return avecPositions;
     }
     return _avecEtablissementsAjoutes(
         text,
-        avecIntroducteurs,
+        avecPositions,
         _mentionsDesPaires(vue, avecChamps),
         (e) => _auTexte(e, text, positions));
   }
