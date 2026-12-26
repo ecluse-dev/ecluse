@@ -1,4 +1,5 @@
-// P2-1173 : « la famille x », « les époux x » en minuscules. Noms inventés.
+// P2-1173 : « la famille x », « LES ÉPOUX X », hors casse ordinaire. Noms
+// inventés.
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
 
@@ -19,9 +20,14 @@ void main() {
       'le couple quorvaux vient.',
       'avec la famille\u00A0quorvaux ce jour.',
       'la famille de quorvaux.',
+      'LA FAMILLE QUORVAUX APPELLE.',
+      'LES ÉPOUX QUORVAUX SONT LÀ.',
+      'LES CONSORTS QUORVAUX REFUSENT.',
+      'LE COUPLE QUORVAUX VIENT.',
     ]) {
       test(texte, () async {
-        expect(await _masque(texte), isNot(contains('quorvaux')));
+        expect(await _masque(texte),
+            isNot(contains(RegExp('quorvaux', caseSensitive: false))));
       });
     }
   });
@@ -45,6 +51,9 @@ void main() {
       'les époux sont présents.',
       'la famille inquiète.',
       'des enfants à charge.',
+      'LA FAMILLE APPELLE.',
+      'LES ENFANTS DORMENT.',
+      'LES CONSORTS SONT ABSENTS.',
     ]) {
       test(texte, () async => expect(await _masque(texte), texte));
     }

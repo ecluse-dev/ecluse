@@ -1790,11 +1790,8 @@ final class NomMinusculesDetector implements EntityDetector {
         ajoute(i + 4, i + 4, 0.5);
       }
     }
-    // P2-1173 : « la famille x », « les époux x », dans un texte tout en
-    // minuscules. Passe à part, qui ne fait qu'ajouter.
-    for (var i = 0;
-        casse == CasseTexte.minuscules && i + 1 < mots.length;
-        i++) {
+    // P2-1173 : « la famille x », « LES ÉPOUX X », hors casse ordinaire. Passe à part, qui ne fait qu'ajouter.
+    for (var i = 0; !ordinaire && i + 1 < mots.length; i++) {
       final n = _nomDeLaFamille(mots, i, contigu);
       if (n == null) continue;
       if (trouves.any(
