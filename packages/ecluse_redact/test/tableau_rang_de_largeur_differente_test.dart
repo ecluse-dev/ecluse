@@ -132,4 +132,70 @@ void main() {
     expect(r.maskedText, isNot(contains('98 41 72')));
     expect(r.maskedText, isNot(contains('Quorvaux')));
   });
+
+  // P2-1216 : un rang tronqué à complément laissait en clair les rangs suivants.
+  for (final rang in [
+    'J. Quorvaux', 'Quorvaux J.', 'Quorvaux (nuit)', 'Quorvaux 12', //
+    '- Quorvaux', 'quorvaux anne', 'de Quorvaux', 'Quorvaux :',
+  ]) {
+    for (final sep in [';', '\t', '|', ',']) {
+      test('refus : rang tronqué « $rang » (${sep.codeUnitAt(0)})', () async {
+        for (final avant in ['', 'Brelard${sep}IDE\n']) {
+          final texte = 'Nom${sep}Poste\n$avant$rang\n'
+              'Drouvier${sep}AS\nZavrillec${sep}ASH';
+          await expectLater(
+              Ecluse.redact(texte), throwsA(isA<TableauAmbiguException>()));
+        }
+      });
+    }
+  }
+
+  const etiquettes = [
+    'Sexe féminin', 'Ville Dole', 'Commune Vesoul', 'Motif chute', //
+    'Contact famille', 'Mobilité réduite', 'Objet transfert',
+    'Sortie autorisée',
+  ];
+  for (final ligne in etiquettes) {
+    test('étiquette seule lisible : $ligne', () async {
+      for (final avant in ['', 'Brelard;IDE\n']) {
+        final r = await Ecluse.redact('Nom;Poste\n$avant$ligne');
+        expect(r.maskedText, endsWith('\n$ligne'));
+      }
+    });
+  }
+
+  for (final sep in [';', '\t', '|', ',']) {
+    test('séparateur final en trop : lu, pas refusé (${sep.codeUnitAt(0)})',
+        () async {
+      final texte = 'Nom${sep}Poste\nQuorvaux${sep}IDE$sep\n'
+          'Drouvier${sep}AS$sep$sep';
+      final r = await Ecluse.redact(texte);
+      expect(r.maskedText, isNot(contains('Quorvaux')));
+      expect(r.maskedText, isNot(contains('Drouvier')));
+      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+    });
+  }
+
+  // La cellule du nom resté seul prenait la place de la lecture des détecteurs
+  // de noms, et le dossier n'apprenait plus le patronyme.
+  for (final piece in [
+    'Nom;Poste\nPaul Malvaux',
+    'Nom\tNote\nAllard\t24\nPaul Malvaux',
+    'Nom;Poste\nMalvaux Anne-Marie',
+    'Nom;Poste\nBrelard;IDE\nM. Malvaux',
+  ]) {
+    test('le dossier apprend le nom resté seul : $piece', () async {
+      final dossier = Dossier();
+      await Ecluse.redact(piece, dossier: dossier);
+      final r = await Ecluse.redact('Vu Malvaux ce matin.', dossier: dossier);
+      expect(r.maskedText, isNot(contains('Malvaux')));
+    });
+  }
+
+  test('le dossier n’apprend pas « Gants » seul sur sa ligne', () async {
+    final dossier = Dossier();
+    await Ecluse.redact('Nom;Poste\nGants', dossier: dossier);
+    final r = await Ecluse.redact('Commander des gants.', dossier: dossier);
+    expect(r.maskedText, 'Commander des gants.');
+  });
 }

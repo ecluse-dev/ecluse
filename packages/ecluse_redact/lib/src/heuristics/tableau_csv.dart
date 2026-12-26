@@ -214,14 +214,34 @@ bool _seulDansSaCellule(String text, int i, int fin, String sep) {
 List<CelluleNom>? _cellulesDeDonnees(
     String text, int debut, int fin, String sep, int nb,
     {required bool Function(List<CelluleNom>? strictes) refuse}) {
-  final strictes = _cellules(text, debut, fin, sep);
+  final strictes =
+      _sansVidesEnTrop(text, _cellules(text, debut, fin, sep), sep, nb);
   if (strictes != null && strictes.length == nb) return strictes;
-  final souples = _cellules(text, debut, fin, sep, seulsLitteraux: true);
+  final souples = _sansVidesEnTrop(
+      text, _cellules(text, debut, fin, sep, seulsLitteraux: true), sep, nb);
   if (souples == null || souples.length != nb) return strictes;
   if (refuse(strictes)) return souples;
   if (drapeau(_cleSansPersonnes) == true) return strictes;
   signale<TemoinPersonnes>(_cleTemoinPersonnes, (t) => t.appliquee = true);
   return souples;
+}
+
+/// Retire les cellules vides au-delà des [nb] colonnes de l'en-tête : un
+/// export termine souvent un rang par un séparateur de trop
+/// (« Quorvaux;IDE; », P2-1216). Une cellule en trop qui porte un caractère
+/// reste un rang d'une autre largeur. Les tableaux HTML ne changent pas.
+List<CelluleNom>? _sansVidesEnTrop(
+    String text, List<CelluleNom>? cellules, String sep, int nb) {
+  if (cellules == null || sep.contains('\u001F')) return cellules;
+  var n = cellules.length;
+  while (n > nb &&
+      text
+          .substring(cellules[n - 1].start, cellules[n - 1].end)
+          .trim()
+          .isEmpty) {
+    n--;
+  }
+  return n == cellules.length ? cellules : cellules.sublist(0, n);
 }
 
 /// Rogne les blancs et les guillemets d'une cellule.
@@ -1709,8 +1729,35 @@ CelluleNom? _nomSeulEnFin(String text, List<CelluleNom> lignes, int j) {
     return null;
   }
   if (!_peutEtreUnRangTronque(ligne) || _ligneOrdinaire(ligne)) return null;
+  // P2-1216 : une civilité ou un prénom connu suffisent aux détecteurs de
+  // noms. La cellule, prioritaire, leur ferait perdre ce que le dossier
+  // apprend (« Paul Malvaux » établit « Malvaux »).
+  final v = ligne.trim();
+  if (_civiliteEnTete.hasMatch(v)) return null;
+  final mots = v.split(_entreMots);
+  if (mots.length > 1) {
+    // « Sexe féminin », « Ville Dole » : une étiquette et sa donnée.
+    if (_etiquettesSeules.contains(_normalise(mots.first)) ||
+        mots.any((m) => !_capitaleOuParticule.hasMatch(m)) ||
+        // « Anne-Marie » : un de ses morceaux suffit.
+        mots.expand((m) => [m, ...m.split('-')]).any((m) =>
+            frenchFirstNames.contains(m.toLowerCase()) ||
+            frenchFirstNames.contains(_normalise(m)))) {
+      return null;
+    }
+  }
   return _interieur(text, l);
 }
+
+/// Premiers mots d'une ligne « étiquette donnée », jamais masquée comme un nom
+/// resté seul (P2-1216). Liste fermée.
+const _etiquettesSeules = {
+  'sexe', 'ville', 'commune', 'motif', 'contact', 'mobilite', 'objet', //
+  'sortie',
+};
+
+final _capitaleOuParticule =
+    RegExp(r'^(?:\p{Lu}|(?:de|du|des|le|la|van|von)$|d[\x27’])', unicode: true);
 
 /// Mots d'une ligne qui n'est pas un nom : formules de courriel, jours, mois,
 /// services, sigles du soin et libellés sans valeur. Liste fermée, donc
@@ -1762,12 +1809,14 @@ bool _courte(String cellule) => cellule.trim().split(_entreMots).length <= 6;
 bool _tableauReprend(
     String text, List<CelluleNom> lignes, int j, String sep, int nb) {
   var k = j;
-  while (k < lignes.length &&
-      _peutEtreUnRangTronque(text.substring(lignes[k].start, lignes[k].end))) {
+  while (k < lignes.length) {
+    final ligne = text.substring(lignes[k].start, lignes[k].end);
+    if (!_peutEtreUnRangTronque(ligne) && !_nomAvecComplement(ligne)) break;
     k++;
   }
   if (k == j || k >= lignes.length) return false;
-  final cellules = _cellules(text, lignes[k].start, lignes[k].end, sep);
+  final cellules = _sansVidesEnTrop(
+      text, _cellules(text, lignes[k].start, lignes[k].end, sep), sep, nb);
   if (cellules == null || cellules.length != nb) return false;
   // « Heure;Tâche » ouvre un autre tableau, « Cadre de santé ; EHPAD » est une
   // signature : ce ne sont pas des rangs qui reprennent (P2-1179).
@@ -1788,6 +1837,36 @@ bool _peutEtreUnRangTronque(String ligne) {
       !_libellesSansPatronyme.contains(n) &&
       !_estUnEntete(v);
 }
+
+/// Vrai si [ligne] est un nom resté seul écrit avec un complément :
+/// « J. Quorvaux », « Quorvaux (nuit) », « Quorvaux 12 », « - Quorvaux »,
+/// « quorvaux anne », « de Quorvaux », « Quorvaux : » (P2-1216). Ne sert qu'à
+/// voir qu'un tableau reprend après elle : sans ce rang juste, rien ne change.
+bool _nomAvecComplement(String ligne) {
+  if (ligne.length > 40) return false;
+  final mots = ligne
+      .trim()
+      .replaceFirst(_civiliteEnTete, '')
+      .replaceAll(_complement, ' ')
+      .split(_entreMots)
+      .where((m) => m.isNotEmpty)
+      .toList();
+  if (mots.isEmpty || mots.length > 3) return false;
+  final v = mots.join(' ');
+  // Trois mots sans capitale en tête font une phrase.
+  if (mots.length > 2 && !_nomResteSeul.hasMatch(v)) return false;
+  if (!mots.every(_motResteSeul.hasMatch) || _ligneOrdinaire(v)) return false;
+  return _peutEtreUnRangTronque(mots.length == 1 ? v : mots.last) &&
+      !_estUnEntete(v);
+}
+
+/// Ce qui entoure un nom sans en faire partie : parenthèse, nombre, initiale,
+/// tiret de liste, ponctuation finale.
+final _complement = RegExp(
+    r'\([^()]*\)|[0-9]+|(?<!\p{L})\p{Lu}\.|^\s*[-–—•*]+|[:.,]+\s*$',
+    unicode: true);
+
+final _motResteSeul = RegExp(r"^[\p{L}\p{M}'’\-]+$", unicode: true);
 
 final _civiliteEnTete =
     RegExp(r'^(?:M\.|Mme|Mlle|Mr\.?|Dr\.?)[ \u00A0\u202F]+');
