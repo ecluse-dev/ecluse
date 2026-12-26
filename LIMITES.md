@@ -6674,6 +6674,8 @@ masqués, en prose, en colonne et en clé JSON. **Restent en clair** : les libel
 
 **« M. JEAN X DORT. » (P2-1207).** En capitales, X est repris, seul, dans le texte et les pièces suivantes quand il suit un prénom connu et précède un verbe ou « EST », « A », « CE »… **Restent en clair** : un patronyme qui est aussi un verbe, un mot courant ou un mot du soin (« M. JEAN CHUTE DORT. »), la reprise en minuscules, « M. JEAN X » suivi d’un second nom de famille, et, aux pièces suivantes, X quand le verbe est suivi d’un « à » (« M. JEAN X DORT À LA CHAMBRE. »). Un mot hors de la liste du soin écrit à cette place (« M. SIMON CAMION EST LÀ. ») est pris pour un nom et masqué aux pièces suivantes.
 
+**« X J. : », puis X seul (P2-1208).** Derrière un nom suivi de son initiale en tête de ligne, X est repris, avec sa capitale ou en capitales, dans le texte et les pièces suivantes. **Restent en clair** : la reprise en minuscules, un prénom connu, un patronyme qui est aussi un mot courant ou un verbe, et la forme « Nom Prénom J. ». **Coût** : un mot ordinaire écrit à cette place (« Budget B. : ») est pris pour un nom et masqué partout ensuite ; sur 226 mots d’un témoin sans donnée écrits ainsi, 104. Les mots qui portent couramment une lettre (« Annexe », « Salle », « Feuille ») sont écartés par une liste fermée, donc incomplète.
+
 **Deux lignes de rôle qui se suivent (P2-1225).** « Tuteur : Malvaux » puis « Médecin : Quorvaux » : les deux noms sont masqués. **Reste en
 clair** : une seule ligne de rôle sans autre preuve de formulaire. **Coût** : une valeur ordinaire à majuscule est masquée (« Responsable :
 Achats »), 91 sur 490 dans `bench/generate_corpus_roles.py --seed 42`.

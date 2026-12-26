@@ -821,6 +821,9 @@ final class IntroducteurNomDetector implements EntityDetector {
     }
   }
 
+  static final RegExp _motEntier =
+      RegExp(r'(?<![\p{L}\p{N}])\p{L}[\p{L}\p{M}-]*', unicode: true);
+
   static bool _capitale(String mot) => mot[0] != mot[0].toLowerCase();
 
   @override
@@ -846,10 +849,27 @@ final class IntroducteurNomDetector implements EntityDetector {
         sortie.add(_entite(text, m.end - valeur.length, m.end));
       }
     }
+    // P2-1208 : le patronyme est aussi repris seul dans le reste du texte, tel
+    // quel ou tout en capitales.
+    final repris = <String>{};
+    final dejaPris = <int>{};
     for (final m in _nomPuisInitiale.allMatches(text)) {
       final valeur = m.group(1)!;
       if (_nomDevantInitiale(valeur)) {
         sortie.add(_entite(text, m.end - valeur.length, m.end));
+        if (NameDetector.patronymeDevantInitiale(valeur) case final nom?) {
+          repris
+            ..add(nom)
+            ..add(nom.toUpperCase());
+          dejaPris.add(m.end - valeur.length);
+        }
+      }
+    }
+    if (repris.isNotEmpty) {
+      for (final m in _motEntier.allMatches(text)) {
+        if (repris.contains(m.group(0)) && !dejaPris.contains(m.start)) {
+          sortie.add(_entite(text, m.start, m.end));
+        }
       }
     }
     for (final intro in _introducteur.allMatches(text)) {
