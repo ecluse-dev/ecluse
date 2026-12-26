@@ -252,9 +252,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   étiquette, deux cas : « Nom : Kowalski » en début de ligne, sans rien après,
   est masqué, mais le nom n'est pas retenu, et « contact: Kowalski » passe
   ensuite en clair ; « Le Nom : Kowalski est là. », « Nom : Kowalski est là. »,
-  « Patient : », « Résident : » et « Salarié : » ne sont pas détectés, et le nom
-  reste en clair dès le premier texte et ensuite (étiquette ambiguë, P2-36,
-  § 5.2.5). Mesure :
+  « Salarié : » n'est pas détecté, et le nom reste en clair dès le premier
+  texte et ensuite (étiquette ambiguë, P2-36, § 5.2.5). « Patient : » et
+  « Résident : » suivis d'une valeur qui remplit le champ sont lus depuis
+  P2-1252 (ci-dessous). Mesure :
   `bench/mesure_sas_session.dart`.
 - **Dossier** : sans lui, les jetons changent d'un document à l'autre ; avec
   lui, une mention partielle peut recevoir un nouveau numéro, et un nom écrit
@@ -3031,6 +3032,18 @@ qui précèdent aussi des organismes (« Contact », « Tuteur », « Représent
 Quenelle ») n'est toujours pas détecté ; 100 000 étiquettes consécutives : 28 s (coût de résolution des pseudonymes
 déjà documenté au-delà de ~50 000 mentions ; 2 s sans cette règle). Pour revenir en arrière : retirer
 `_etiquetteRole` de la boucle de `detect`.
+
+**Un seul nom derrière « Patient : » ou « Résident : » (P2-1252, 26 décembre 2026).** « Patient : Quorvaux » partait
+en clair : 100 noms inventés sur 100 et 92 sur 100 tirés des fréquences de l'Insee (`Ecluse.redact`). La règle de
+P2-55 exigeait deux mots, « Patient : Oui » étant un état. Un mot seul à capitale (particule admise) est maintenant
+masqué s'il remplit le champ et n'est ni du vocabulaire courant, ni un état, ni une chose, ni un verbe, ni un mot
+d'une liste fermée de réponses et de sigles de soin : 0 nom inventé sur 100 et 1 sur 100 de l'Insee restent en clair.
+Le dossier le reprend tel quel, avec sa capitale. **Coût, plus haut que visé** : sur 105 valeurs ordinaires écrites
+après le prototype et sans servir à régler la liste, 31 sont masquées (30 %), surtout des termes médicaux
+(« Tachycardie », « Arthrose ») et des adjectifs (« Sévère », « Discret »). Sur les 397 valeurs de tous les jeux :
+47 (12 %). Le masque est restauré dans la réponse, mais le LLM ne lit pas le mot. **Restent en clair** : un nom en
+minuscules derrière une étiquette à capitale, un patronyme homonyme d'un mot courant (« Rabat »), un nom suivi d'une
+suite de phrase (hors virgule, parenthèse, tiret, chiffre ou « né »), la reprise en minuscules.
 
 #### 5.2.9 Adresses sans code postal, identifiants étiquetés, IBAN, téléphones étrangers
 
