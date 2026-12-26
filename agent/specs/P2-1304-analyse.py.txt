@@ -1,0 +1,41 @@
+"""Analyse : python3 a1304.py <corpus.jsonl> <spans.jsonl>. Nom en clair : au moins une lettre hors de toute entité."""
+import json, re, sys
+from collections import Counter
+C = [json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]
+S = [json.loads(l) for l in open(sys.argv[2], encoding="utf-8")]
+for reg in ("defaut", "sans_insee", "demo"):
+    tot, clair, entier = Counter(), Counter(), Counter()
+    mots, tort, motstort, types = Counter(), Counter(), Counter(), Counter()
+    for d, s in zip(C, S):
+        t = d["text"]; couv = set()
+        for typ, a, b in s[reg]: couv.update(range(a, b))
+        dansnom = set()
+        for a, b, partie, forme, g in d["noms"]:
+            dansnom.update(range(a, b))
+            if forme.startswith("civ"):  # la civilité masquée avec le nom n'est pas comptée à tort
+                dansnom.update(range(max(0, a - 4), a))
+            if forme == "initiale_nom":
+                tot["patronyme", partie] += 1; tot["patronyme", ""] += 1
+                p = sum(i not in couv for i in range(a + 3, b) if t[i].isalpha())
+                for cle in (("patronyme", partie), ("patronyme", "")):
+                    clair[cle] += p > 0; entier[cle] += p == sum(c.isalpha() for c in t[a + 3:b])
+            lettres = [i for i in range(a, b) if t[i].isalpha()]
+            libres = sum(i not in couv for i in lettres)
+            for cle in (("partie", partie), ("forme", forme), ("groupe", g), ("total", ""),
+                        ("partie×forme", partie + " / " + forme),
+                        ("liste", d["style"] if partie in ("présents", "excusés") else "-"),
+                        ("relevé", d["releve"] if partie == "relevé de décisions" else "-")):
+                tot[cle] += 1; clair[cle] += libres > 0; entier[cle] += libres == len(lettres)
+        for m in re.finditer(r"[^\W\d_]+", t):
+            if any(i in dansnom for i in range(*m.span())): continue
+            partie = next((n for a, b, n in d["parties"] if a <= m.start() < b), "autre")
+            mots[partie] += 1
+            if any(i in couv for i in range(*m.span())):
+                tort[partie] += 1; motstort[m.group()] += 1
+                types[next(ty for ty, a, b in s[reg] if a < m.end() and b > m.start())] += 1
+    print("=== ", reg)
+    for cle in sorted(tot):
+        if cle[1] != "-" and (cle[0] != "partie×forme" or reg == "defaut"):
+            print(f"{cle[0]}\t{cle[1]}\t{clair[cle]}/{tot[cle]} en clair\tdont entier {entier[cle]}")
+    print("mots masqués à tort :", sum(tort.values()), "/", sum(mots.values()), {p: f"{tort[p]}/{mots[p]}" for p in mots})
+    print("types :", dict(types)); print("mots :", motstort.most_common(30))

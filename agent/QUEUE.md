@@ -1370,7 +1370,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1301 | mesure | Fils d’e-mails collés : « De : », « À : », « Le lun. 3 mars, X a écrit », réponses citées « > » (décision 327) | - | fusionnée |
 | P2-1302 | mesure | Word : en-têtes, notes, commentaires, modifications suivies, zones de texte, propriétés du fichier (décision 327) | - | à faire |
 | P2-1303 | mesure | Démo : trente documents de cabinet d’avocat et de ressources humaines (décision 327) | - | à faire |
-| P2-1304 | mesure | Comptes rendus de réunion : présents, excusés, ordre du jour, relevé de décisions (décision 327) | - | à faire |
+| P2-1304 | mesure | Comptes rendus de réunion : présents, excusés, ordre du jour, relevé de décisions (décision 327) | - | PR ouverte |
 | P2-1305 | mesure | Noms d’autres langues : arabes, africains, turcs, portugais, vietnamiens, chinois, d’Europe de l’Est (décision 327) | - | à faire |
 | P2-1306 | mesure | Conversation de dix tours dans la démo après P2-1279 (décision 327) | - | PR ouverte |
 | P2-1307 | mesure | Sur-masquage : quatrième corpus de travail à l’aveugle, 300 textes (décision 327) | - | à faire |
