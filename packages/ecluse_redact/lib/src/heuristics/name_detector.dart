@@ -489,6 +489,31 @@ final class NameDetector implements EntityDetector {
     '($_cap(?:$_h+$_unite)?)',
   );
 
+  /// Lien de parenté, puis deux mots à majuscule : « Son fils Priyan Aubvaux »
+  /// (P2-1280). Un prénom absent des listes devant un patronyme inconnu partait
+  /// en entier en clair. Le déterminant est exigé, et chacun des deux mots doit
+  /// pouvoir être un nom ([_peutNommerUnProche]) : « Son fils Très Agité »
+  /// reste lisible. Même ligne seulement.
+  static final RegExp _parentePuisDeuxMots = RegExp(
+    r'(?<![\wÀ-ÿ])(?:[Ss]on|[Ss]a|[Mm]on|[Mm]a|[Tt]on|[Tt]a|[Ll]eur|'
+    r'[Vv]otre|[Nn]otre|[Ll]e|[Ll]a|[Uu]n|[Uu]ne)'
+    '$_h+'
+    r'(?:(?:petite?s?|grande?s?|arrière|beau|belle|demi)[- ])*'
+    r'(?:fils|fille|frère|sœur|soeur|mari|époux|épouse|femme|compagne|'
+    r'compagnon|concubine?|conjointe?|mère|père|neveu|nièce|oncle|tante|'
+    r'cousine?|gendre|bru|maman|papa|filleule?|voisine?|amie?)'
+    '(?:$_h+(?:aînée?|cadette?|jumeau|jumelle))?'
+    '(?:$_h*,)?$_h+'
+    '($_cap)$_h+((?:$_particules){0,3}$_cap)'
+    r'(?![\wÀ-ÿ])',
+  );
+
+  static bool _peutNommerUnProche(String unite) {
+    final mot = unite.split(_blancDansNom).last;
+    return _nomDerriereTitre(mot) &&
+        !estMotCourant(_foldAccents(mot.toLowerCase()), aussiEs: true);
+  }
+
   /// Titre de fonction entre la civilité et le nom (P2-1238) : « Mme la
   /// Présidente Quorvaux », « M. le Bâtonnier Stelmont ». [_civility] écarte
   /// « le » et « la » (P2-77) : le nom partait en clair (187 sur 200 phrases
@@ -7124,6 +7149,37 @@ final class NameDetector implements EntityDetector {
         ),
       );
       surnameSources.add(name);
+      claimed.add(start, match.end);
+    }
+
+    // Parenté, puis prénom rare et patronyme (P2-1280).
+    for (final match in _parentePuisDeuxMots.allMatches(text)) {
+      final premier = match.group(1)!;
+      final second = match.group(2)!;
+      if (!_peutNommerUnProche(premier) || !_peutNommerUnProche(second)) {
+        continue;
+      }
+      // Le prénom est séparé du patronyme par une espace au moins.
+      final start = text.lastIndexOf(
+        premier,
+        match.end - second.length - premier.length - 1,
+      );
+      if (claimed.overlaps(start, match.end)) continue;
+      final name = text.substring(start, match.end);
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: start,
+          end: match.end,
+          value: name,
+          // Le patronyme est appris et repris, comme derrière une civilité.
+          confidence: 0.9,
+        ),
+      );
+      // « AUBVAUX Priyan » : les capitales désignent le patronyme.
+      surnameSources.add(
+        _estEnCapitales(premier) && !_estEnCapitales(second) ? premier : name,
+      );
       claimed.add(start, match.end);
     }
 
