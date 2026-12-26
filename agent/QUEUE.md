@@ -1359,7 +1359,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1290 | mesure | Tableaux sans en-tête ou à en-têtes inconnus (décision 325) | - | fusionnée |
 | P2-1291 | mesure | Ce qu’un `Dossier` apprend à tort (décision 325) | - | à faire |
 | P2-1292 | code | Fuite : « QUORVAUX (Priyan) », « Priyan (Quorvaux) », 50 sur 50 en clair (décision 326) | - | fusionnée |
-| P2-1293 | code | Fuite : nom coupé au milieu dans une colonne étroite de PDF, 63 sur 80 en clair (décision 326) | - | à faire |
+| P2-1293 | code | Fuite : nom coupé au milieu dans une colonne étroite de PDF, 63 sur 80 en clair (décision 326) | - | PR ouverte |
 | P2-1294 | code | Sur-masquage : « Me Martin⏎Avocat », « c/ Martin⏎Réf. », le mot de la ligne suivante pris pour un nom (décision 326) | - | à faire |
 | P2-1295 | code | Fuite : tableau à colonnes de noms sans en-tête reconnu, 50 % en clair (décision 326) | - | à faire |
 | P2-1296 | code | Tableaux : en-têtes abrégés (« NOM_PAT ») ou coupés entre guillemets (décision 326) | P2-1295 | à faire |
