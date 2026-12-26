@@ -580,7 +580,7 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   lu comme la valeur sauf les mots outils et les états courants (« à »,
   « oublié », « voir »…) ; derrière « est » ou un blanc, la valeur doit porter
   un chiffre ou un signe. **Restent en clair** : un mot de passe sans libellé ;
-  un autre libellé (« code », « identifiants », « sésame », « mots de passe »
+  un autre libellé (« code », « sésame », « mots de passe »
   au pluriel, un libellé en anglais autre que ceux de la liste) ; une valeur
   faite de lettres seules sans « : » ni « = » (« le mot de passe est Tulipe »),
   un « ! » ou un « ? » final ne comptant pas comme signe ; une valeur placée à
@@ -596,6 +596,15 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   noms le lit, sans avertissement de secret. **Masqués à tort** : une phrase derrière « : » qui ne
   commence pas par un mot écarté (« Clé wifi : réservée au personnel » masque
   « réservée ») : 8 phrases sur 200 écrites à l'aveugle, sans aucune valeur.
+  **Tournures de conversation** (P2-1263). Derrière un libellé de la liste,
+  « c'est », « temporaire » et « provisoire » sont passés (« Le mot de passe
+  c'est X », « MDP temporaire X ») ; et « identifiant(s) … : compte / X » est
+  lu, six mots au plus avant « : ». X doit porter un chiffre ou un signe.
+  **Restent en clair** : X fait de lettres seules ; « identifiants » sans
+  « / » (« Identifiants : accueil X »), sans « : » ni « = », un compte à
+  blancs ou fait de chiffres seuls, « login : u / X » ; « Passe : X ».
+  **Masqués à tort** : derrière « Identifiants : u / », un code ou un nom à
+  chiffre ou signe (« Identifiants : IDE / AS-2 », « GIR1/GIR2 »).
   **Codes d'accès d'un lieu** (P2-1262). « code » (ou « codes ») suivi de
   « porte », « portail », « entrée », « alarme », « coffre », « coffre-fort »,
   « interphone » ou « boîte à clés », et la boîte à clés elle-même (« La boîte
