@@ -619,6 +619,69 @@ final class IntroducteurNomDetector implements EntityDetector {
     }
   }
 
+  /// P2-1199 : « L'IDE JOSIANE », « L'AIDE-SOIGNANTE MALIKA » : en capitales,
+  /// le prénom derrière une fonction du soin partait en clair. Contrairement
+  /// aux noms, un prénom se reconnaît : seul un prénom de l'Insee est lu.
+  /// « LA FAMILLE » et les fonctions de direction ne sont pas ici.
+  static final RegExp _fonctionEnCapitales = RegExp(
+    '(?<![\\p{L}\\p{N}])(?:IDEC?|AIDE[-–]SOIGNANTE?|INFIRMI(?:ÈRE|ER)|ASH|AMP|AES'
+    '|L[\'’]AS|[ÉE]DUCAT(?:RICE|EUR)|PSYCHOLOGUE)$_h+'
+    "(\\p{Lu}{3,}(?:[-'’]\\p{Lu}{2,})*)(?![\\p{L}\\p{N}'’])",
+    unicode: true,
+  );
+
+  /// Mots courants qui sont aussi des prénoms : derrière une fonction, ils
+  /// restent lisibles (« L'INFIRMIÈRE CLAIRE ET PRÉCISE »). Liste écrite
+  /// d'après la langue, avant la mesure. Un prénom de cette liste reste en
+  /// clair. Sans accent.
+  static final Set<String> _prenomsMotsCourants = ('aime aimee ami amie ange '
+          'aube aurore avril mai juin rose violette iris jasmin lys lilas '
+          'marguerite capucine olive prune pomme cerise clementine fleur '
+          'flore pierre perle opale jade ambre rubis emeraude cristal blanche '
+          'brune claire douce sage bien bon bonne beau belle franc franche '
+          'fort forte grand grande petit petite juste libre noble pure '
+          'parfait parfaite precieuse modeste constant constante prudence '
+          'fidele desire desiree fortune heureux heureuse celeste royal '
+          'reine roi prince princesse dame lune soleil etoile ciel mer marine '
+          'ocean oceane paix joie victoire gloire clemence esperance espoir '
+          'charite foi grace merci amour colombe merlin loup lion harmonie '
+          'melodie garance vanille cannelle jour nuit matin soir midi vie '
+          'france asie inde chine europe noel paques toussaint saint sainte')
+      .split(' ')
+      .toSet();
+
+  /// Effectif minimal : sous ce seuil, la table de l'Insee porte trop de mots
+  /// de la langue pour un texte en capitales.
+  static const int _seuilEnCapitales = 100;
+
+  static final PrenomsInsee _effectifs = PrenomsInsee.integre();
+
+  static final RegExp _minusculeDansLaLigne = RegExp(r'\p{Ll}', unicode: true);
+
+  static Iterable<DetectedEntity> _prenomDerriereFonction(String text) sync* {
+    for (final m in _fonctionEnCapitales.allMatches(text)) {
+      final mot = m.group(1)!;
+      final plat = _sansAccent(mot.toLowerCase());
+      if (_prenomsMotsCourants.contains(plat) ||
+          PrenomInseeDetector.exclus.contains(plat) ||
+          _motDeSoin(mot.toLowerCase()) ||
+          NameDetector.estSigleExclu(mot) ||
+          !mot.split(RegExp("[-'’]")).every((p) =>
+              _effectifs.effectifs.effectif(normName(p)) >=
+              _seuilEnCapitales)) {
+        continue;
+      }
+      final debutLigne = text.lastIndexOf('\n', m.start) + 1;
+      var finLigne = text.indexOf('\n', m.end);
+      if (finLigne < 0) finLigne = text.length;
+      if (_minusculeDansLaLigne
+          .hasMatch(text.substring(debutLigne, finLigne))) {
+        continue;
+      }
+      yield _entite(text, m.end - mot.length, m.end);
+    }
+  }
+
   /// « ECG », « HTA » : sigle connu, écrit en capitales.
   static bool _sigleDeSoin(String mot) =>
       mot == mot.toUpperCase() &&
@@ -638,7 +701,10 @@ final class IntroducteurNomDetector implements EntityDetector {
 
   @override
   List<DetectedEntity> detect(String text) {
-    final sortie = <DetectedEntity>[..._derriereChambre(text)];
+    final sortie = <DetectedEntity>[
+      ..._derriereChambre(text),
+      ..._prenomDerriereFonction(text),
+    ];
     // P2-1041 : un nom complet derrière un rôle, entre deux virgules ou après
     // un horodatage de conversation.
     final champs = [
