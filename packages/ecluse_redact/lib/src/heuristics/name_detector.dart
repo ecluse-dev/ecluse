@@ -6755,6 +6755,24 @@ final class NameDetector implements EntityDetector {
       multiLine: true,
       unicode: true);
 
+  /// P2-1320 : deux signataires « X. Patronyme » ou plus sur une même ligne,
+  /// séparés par un tiret entouré de blancs, « / », « , » ou « ; ». La ligne ne
+  /// porte rien d'autre qu'eux et un libellé de signature facultatif.
+  static const String _initialeEtNom =
+      '[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)?$_h*$_motCapital';
+
+  static final RegExp _ligneDeSignataires = RegExp(
+      '^$_h*(?:(?:Signatures?|SIGNATURES?|Signé|De|DE)$_h*:$_h*)?'
+      '(?<liste>$_initialeEtNom'
+      '(?:(?:$_h+[—–-]$_h+|$_h*[/,;—–]$_h*)$_initialeEtNom)+)'
+      '$_h*(?=\\r?\$)',
+      multiLine: true,
+      unicode: true);
+
+  static final RegExp _unSignataire = RegExp(
+      '[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)?$_h*(?<patronyme>$_motCapital)',
+      unicode: true);
+
   /// Vrai si [mot] peut finir un nom derrière un libellé : ni mot ordinaire,
   /// ni rubrique, ni sigle, ni établissement.
   static bool _patronymePossibleDeLibelle(String mot) {
@@ -6851,17 +6869,24 @@ final class NameDetector implements EntityDetector {
         ajouts.add((debutB + droite.$1, debutB + droite.$2));
       }
     }
+    bool signataire(String patronyme) =>
+        _patronymePossibleDeLibelle(patronyme) &&
+        !_intertitres.contains(_foldAccents(patronyme.toLowerCase())) &&
+        !patronyme.startsWith('Ci-') &&
+        !communesGrandes.contains(_cleCommune(patronyme));
     for (final m in _signatureInitiale.allMatches(text)) {
-      final patronyme = m.namedGroup('patronyme')!;
-      if (!_patronymePossibleDeLibelle(patronyme) ||
-          _intertitres.contains(_foldAccents(patronyme.toLowerCase())) ||
-          patronyme.startsWith('Ci-') ||
-          communesGrandes.contains(_cleCommune(patronyme))) {
-        continue;
-      }
+      if (!signataire(m.namedGroup('patronyme')!)) continue;
       final nom = m.namedGroup('nom')!;
       final debut = m.start + m.group(0)!.indexOf(nom);
       ajouts.add((debut, debut + nom.length));
+    }
+    for (final ligne in _ligneDeSignataires.allMatches(text)) {
+      final liste = ligne.namedGroup('liste')!;
+      final base = ligne.start + ligne.group(0)!.indexOf(liste);
+      for (final m in _unSignataire.allMatches(liste)) {
+        if (!signataire(m.namedGroup('patronyme')!)) continue;
+        ajouts.add((base + m.start, base + m.end));
+      }
     }
     for (final m in _nomVirgulePrenom.allMatches(text)) {
       final nom = m.namedGroup('nom')!;

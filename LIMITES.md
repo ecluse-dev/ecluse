@@ -3679,6 +3679,11 @@ quand le nom est masqué. **Écluse ne promet donc pas que les dates d'événeme
 aujourd'hui** : une option qui masquerait ou généraliserait les dates d'événements n'est ajoutée **que si un client la demande**, avec sa mesure avant/après et son coût en
 lisibilité (un planning sans date n'a plus de sens pour le LLM).
 
+**Deux signataires sur une ligne (P2-1320).** Une ligne faite seulement de « X. Patronyme » séparés par un tiret,
+« / », « , » ou « ; » (libellé « Signatures : » ou « Signé : » facultatif) masque chaque signataire. **Non traité** :
+« et » entre les deux, une qualité « (avocat) », une ville ou une date sur la même ligne. Un intertitre hors du
+vocabulaire (« B. Méthode ») est masqué, comme déjà quand il est seul sur sa ligne.
+
 **Signature avec initiale, nom de naissance « (ex-X) » (P2-81).** Deux fuites sûres signalées par la relecture indépendante (« sage » n° 1), reproduites avant correction : (1) la
 signature « N. Haddad » (ou « Haddad N. ») derrière une formule de clôture laissait le nom en clair, l'initiale empêchant la règle de P2-54 ; (2) « Mme Roux (ex-Garnier) » masquait
 « Roux » et laissait « Garnier », nom de naissance, un identifiant fort. **Maintenant** : la ligne qui suit une formule de clôture accepte de une à deux initiales devant le nom, ou
