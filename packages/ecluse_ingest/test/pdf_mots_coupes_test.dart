@@ -51,7 +51,8 @@ List<(double, double, String)> _grille(List<(double, double, String)> rangee) =>
 void _refuse(List<(double, double, String)> fragments) {
   final r = _lire(fragments);
   expect(r, isA<IngestRefused>());
-  expect((r as IngestRefused).code, 'mots_coupes');
+  expect((r as IngestRefused).code, 'texte_illisible');
+  expect(r.reason, contains('coupe des mots'));
 }
 
 void _lu(List<(double, double, String)> fragments) =>
@@ -118,6 +119,25 @@ void main() {
       (90, 686, 'SERVICE'),
       (250, 700, 'Paul'),
     ]);
+  });
+
+  test('deux patronymes sur deux rangées, chacun avec son prénom : lu', () {
+    _lu(_grille([
+      (90, 686, 'FOURNI'),
+      (144, 686, 'Paul'),
+      (90, 674, 'MARTIN'),
+      (144, 674, 'Julie'),
+    ]));
+  });
+
+  test('une césure à trait d\'union voisine ne cache pas la coupure', () {
+    _refuse(_grille([
+      (90, 686, 'FOURNI'),
+      (90, 674, 'ER'),
+      (144, 686, 'Paul'),
+      (198, 686, 'Aide-'),
+      (198, 674, 'nuit'),
+    ]));
   });
 
   test('bloc d\'adresse sans colonne voisine : lu', () {

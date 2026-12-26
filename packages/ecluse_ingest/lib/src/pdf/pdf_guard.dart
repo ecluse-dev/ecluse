@@ -213,6 +213,19 @@ IngestResult ingestPdf(
 
     if (page.hasDoubtfulColumns) doubtfulPages.add(i + 1);
 
+    if (page.hasSplitWords) {
+      // Mot coupé en deux lignes par une colonne étroite : ses morceaux ne
+      // seraient pas reconnus, et un patronyme partirait en clair (P2-1293).
+      // Même code que le texte illisible : le texte est là, ses mots ne se
+      // lisent pas. Message fixe, aucun mot du document.
+      return _refuse(
+        pdfRefusalUnreadableText,
+        'PDF dont une colonne étroite coupe des mots en deux lignes : un nom '
+        'ainsi coupé ne serait pas reconnu. Élargissez les colonnes, ou '
+        'déposez le fichier d\'origine (tableur ou texte). Document refusé.',
+      );
+    }
+
     if (page.hasZeroSizeText) {
       return _refuse(
         pdfRefusalZeroSizeText,
