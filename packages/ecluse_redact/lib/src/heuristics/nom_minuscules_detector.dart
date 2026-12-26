@@ -757,6 +757,7 @@ final class NomMinusculesDetector implements EntityDetector {
         !estVerbeConjugue(mot) &&
         !formesVerbales.contains(mot) &&
         !_suitesDAnnonce.contains(nu) &&
+        !_verbesApresPronom.contains(nu) &&
         !_annoncesDeNom.contains(mot) &&
         !_motsDeDossier.contains(nu);
   }
