@@ -1508,6 +1508,69 @@ final class IdentifiantDetector implements EntityDetector {
               ),
       ];
 
+  // --- Administration et protection sociale (P2-1297) -------------------------
+
+  /// « numéro », « n° » et au besoin « de », « de ma » : sans ce mot, « fiscal »,
+  /// « pension » ou « MSA » parlent d'argent ou d'un organisme.
+  static const String _numeroDe = '(?:numéro|num\\.?|n[°º]|no\\.)$_h*'
+      '(?:(?:de|d[\'’])$_h*(?:(?:mon|ma|son|sa|la|l[\'’])$_h*)?)?';
+
+  /// Numéro fiscal, INE, étudiant, MSA et pension. « INE », « identifiant
+  /// fiscal » et « identifiant national étudiant » désignent un numéro à eux
+  /// seuls ; les autres mots veulent « numéro » ou « n° ». « Revenu fiscal de
+  /// référence » n'a ni l'un ni l'autre : c'est un revenu. La valeur est le
+  /// groupe 1, en chiffres groupés ou non, lettres de fin comprises.
+  static final RegExp _numeroAdministratif = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:'
+    '$_numeroDe(?:fiscale?|INE|(?:national$_h+d[\'’])?étudiante?'
+    '|MSA|pension)'
+    '|(?:MSA|pension)$_h*(?:numéro|n[°º])'
+    '|INE|identifiant$_h+(?:fiscal|national$_h+étudiant)'
+    ')(?![A-Za-zÀ-ÿ])'
+    '(?:$_h+de$_h+(?:référence|retraite))?'
+    '(?:$_h+est(?:$_h+le)?(?![A-Za-zÀ-ÿ]))?'
+    '["\']?$_h*(?:[:=#\\u001F]$_h*)?'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    // Une date ou un montant derrière un blanc ne prolonge pas le numéro.
+    '([0-9]{1,15}(?:(?:$_h(?!$_pasUnGroupe)|[.\\-])[0-9]{2,8}){0,6}'
+    '(?:[A-Z]{1,2}(?![A-Za-zÀ-ÿ0-9]))?)'
+    '(?![A-Za-z0-9]|[.,/:][0-9]|$_h?(?:%|€|EUR|euros?|h[0-9]))',
+    caseSensitive: false,
+  );
+
+  /// Lettre de fin détachée (« 1234567 K »), en capitale seulement ; « A »
+  /// devant un mot en minuscules est la préposition.
+  static final RegExp _lettreDetachee = RegExp(
+    '$_h(?:A(?!$_h+[a-zà-ÿ])|[B-Z])(?![A-Za-zÀ-ÿ0-9\'’])',
+  );
+
+  /// Cinq chiffres au moins (« pension n° 3 » est un rang), quinze au plus.
+  static List<DetectedEntity> _numerosAdministratifs(String text) {
+    final trouves = <DetectedEntity>[];
+    for (final match in _numeroAdministratif.allMatches(text)) {
+      final numero = match.group(1)!;
+      final chiffres = _chiffres.allMatches(numero).length;
+      if (chiffres < 5 ||
+          chiffres > 15 ||
+          _formeDeDate.hasMatch(numero) ||
+          _desAnnees.hasMatch(numero)) {
+        continue;
+      }
+      final debut = match.end - numero.length;
+      final fin =
+          _lettreDetachee.matchAsPrefix(text, match.end)?.end ?? match.end;
+      trouves.add(DetectedEntity(
+        type: EntityType.identifiant,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        // Comme les pièces : un détecteur plus précis garde son type.
+        confidence: 0.25,
+      ));
+    }
+    return trouves;
+  }
+
   // --- Badge (P2-1240) ---------------------------------------------------------
 
   /// Entre le libellé et la valeur : « n° », « : », une cellule.
@@ -1706,6 +1769,7 @@ final class IdentifiantDetector implements EntityDetector {
     trouves.addAll(_numerosDeProcedure(text));
     trouves.addAll(_badges(text));
     trouves.addAll(_numerosDuMedicoSocial(text));
+    trouves.addAll(_numerosAdministratifs(text));
     _separes(_libelleSepare, text, trouves);
     _separes(_libelleSepareAPrefixe, text, trouves);
     _separes(_libelleSepareDroit, text, trouves);
