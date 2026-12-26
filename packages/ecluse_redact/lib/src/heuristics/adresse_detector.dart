@@ -1520,7 +1520,9 @@ final class AdresseDetector implements EntityDetector {
     '$_numeroCoupe$_finDeLigneApresNumero'
     '(?:${_voiesSansCodePostal.map(_ci).join('|')})\\.?$_h+'
     '(?:$_particuleVoie)*$_motVoie'
-    '(?:[ \\t-]+(?:$_particuleVoie)*$_motVoie){0,4}',
+    '(?:[ \\t-]+(?:$_particuleVoie)*$_motVoie){0,4}'
+    // Jamais la moitié d'un code postal : « 70150 » donnait « [ADRESSE_1]0 ».
+    '(?![\\wÀ-ÿ])',
     multiLine: true,
   );
 

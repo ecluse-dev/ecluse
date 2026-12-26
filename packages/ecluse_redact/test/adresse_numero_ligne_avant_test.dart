@@ -69,4 +69,9 @@ void main() {
         await redige('Tél. 06 39 98 12 34\nrue Pasteur, 39100 Dole.');
     expect(sortie, isNot(matches(r'\d\d')));
   });
+
+  test('un code postal qui suit la voie n’est jamais coupé', () async {
+    final r = await Ecluse.redact('Habite 77\nrue des Lilas 70704\nVesoul');
+    expect(r.maskedText, isNot(contains(']4')));
+  });
 }
