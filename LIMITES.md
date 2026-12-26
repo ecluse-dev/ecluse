@@ -580,7 +580,7 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   lu comme la valeur sauf les mots outils et les états courants (« à »,
   « oublié », « voir »…) ; derrière « est » ou un blanc, la valeur doit porter
   un chiffre ou un signe. **Restent en clair** : un mot de passe sans libellé ;
-  un autre libellé (« code », « identifiants », « sésame », « mots de passe »
+  un autre libellé (« code », « sésame », « mots de passe »
   au pluriel, un libellé en anglais autre que ceux de la liste) ; une valeur
   faite de lettres seules sans « : » ni « = » (« le mot de passe est Tulipe »),
   un « ! » ou un « ? » final ne comptant pas comme signe ; une valeur placée à
@@ -596,6 +596,25 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   noms le lit, sans avertissement de secret. **Masqués à tort** : une phrase derrière « : » qui ne
   commence pas par un mot écarté (« Clé wifi : réservée au personnel » masque
   « réservée ») : 8 phrases sur 200 écrites à l'aveugle, sans aucune valeur.
+  **Tournures de conversation** (P2-1263). Derrière un libellé de la liste,
+  « c'est », « temporaire » et « provisoire » sont passés (« Le mot de passe
+  c'est X », « MDP temporaire X ») ; et « identifiant(s) … : compte / X » est
+  lu, six mots au plus avant « : ». X doit porter un chiffre ou un signe.
+  **Restent en clair** : X fait de lettres seules ; « identifiants » sans
+  « / » (« Identifiants : accueil X »), sans « : » ni « = », un compte à
+  blancs ou fait de chiffres seuls, « login : u / X » ; « Passe : X ».
+  **Masqués à tort** : derrière « Identifiants : u / », un code ou un nom à
+  chiffre ou signe (« Identifiants : IDE / AS-2 », « GIR1/GIR2 »).
+  **Codes d'accès d'un lieu** (P2-1262). « code » (ou « codes ») suivi de
+  « porte », « portail », « entrée », « alarme », « coffre », « coffre-fort »,
+  « interphone » ou « boîte à clés », et la boîte à clés elle-même (« La boîte
+  à clés s'ouvre avec le 4512 »). Valeur : trois à huit chiffres, au plus une
+  lettre. **Restent en clair** : moins de trois chiffres ; « code » sans le
+  lieu (« Le code est 4512 ») ; un autre lieu (garage, cave, local, vestiaire,
+  pharmacie seule) ; le code avant le libellé (« 4512 pour la porte ») ; une
+  valeur à la ligne ou dans la cellule d'un tableau ; des chiffres écrits en
+  lettres. **Masqués à tort** : un nombre de trois à huit chiffres qui suit le
+  libellé sans être un code (« code entrée 2026 » d'un bordereau).
   **Codes de carte et codes PIN** (P2-1049, P2-1071). Libellés, liste fermée :
   « CVV », « CVV2 », « CVC », « CVC2 », « cryptogramme » (et « cryptogramme
   visuel »), « code de sécurité de la (ma, sa, votre, cette) carte », « code
@@ -1291,6 +1310,25 @@ ligne par ligne du tableau. Il ne réécrit jamais le classeur.
 sur 500 dans chacune des sept colonnes d'identité. **Non vérifié** : aucun fichier écrit par Excel ou
 Google Sheets n'a été essayé, seulement des classeurs fabriqués par les tests, `openpyxl` et
 LibreOffice.
+
+### Présentations en option, `.pptx` et `.odp` (P2-1243, P2-1187, P2-1188)
+
+Lues seulement si l'application les demande (`formatsPresentations` ; la démo
+les active). Sont lus : titres, corps, zones de texte, formes groupées,
+tableaux et notes du présentateur.
+
+- **Ordre de lecture** : les diapositives suivent l'ordre de la présentation ;
+  dans une diapositive, le texte sort dans **l'ordre du fichier** (ordre
+  d'empilement), sans tri par position. Un titre peut suivre le corps du texte.
+  Relisez l'aperçu avant l'envoi.
+- **Non lus, signalés** : diapositives, formes et cases masquées (comptées),
+  commentaires, texte des masques et dispositions, pieds de page déclarés d'un
+  `.odp`, texte de remplacement des images, graphiques, SmartArt, objets
+  incorporés ; les images ont leur avertissement.
+- **Refusés** : mot de passe, XML douteux, archive trop dense, présentation
+  sans texte faite d'images ou d'objets ; `.ppt`, `.pptm`, `.ppsx`, `.potx`.
+- **Non vérifié** : aucun fichier écrit par Microsoft PowerPoint n'a été
+  essayé ; en `.odp`, une forme posée sur un calque invisible serait lue.
 
 ### Intégrité des archives `.docx` et `.odt` (P2-27)
 
@@ -3308,15 +3346,21 @@ résolveur de chevauchements (`resolveOverlaps`), traité en P2-66. **Non trait�
 `ignored_parts`), cellules à plusieurs lignes dont le contenu relève d'une seule valeur (les paragraphes d'une cellule sont joints
 par une espace).
 
-**Colonnes d’un PDF (P2-1260).** Un PDF ne dit pas où finit une colonne. L’espace devient une tabulation seulement
-quand le blanc dépasse la hauteur du texte, que la suite commence à la même abscisse qu’une autre suite de grand blanc
-à trois lignes au plus, et que les blancs de la ligne ne sont pas tous égaux (justification). Une cellule vide garde sa
-tabulation. Mesure sur PDF construits (`reportlab`, LibreOffice), noms inventés : 60 noms sur 480 en clair avant,
-0 après ; 0 tabulation dans 300 textes justifiés et 30 pages à deux colonnes. **Restent comme avant, sans
-avertissement** : colonnes centrées ou alignées à droite (116 noms sur 160 en clair), tableau d’une seule rangée (29 sur
-40), colonnes séparées de moins d’une hauteur de texte. **Refus nouveau** : deux tableaux de largeurs différentes à la
-suite, sans titre de section reconnu, sont refusés à l’envoi comme le même contenu collé (60 PDF sur 60 ; ils partaient
-avant, noms en clair). Aucun PDF réel ni produit par Word n’a été essayé.
+**Colonnes d’un PDF (P2-1260, P2-1271).** Un PDF ne dit pas où finit une colonne. L’espace devient une tabulation
+seulement quand le blanc dépasse la hauteur du texte, que la suite commence à la même abscisse qu’une autre suite de
+grand blanc à trois lignes au plus, et que les blancs de la ligne ne sont pas tous égaux (justification). Une cellule
+vide garde sa tabulation. Sur PDF construits (`reportlab`, LibreOffice), noms inventés : 60 noms sur 480 en clair avant
+P2-1260, 0 après. **Restent en clair** : colonnes centrées ou alignées à droite, tableau d’une seule rangée, rangée dont
+les blancs tombent égaux (12 noms sur 250 dans des tableaux alignés à gauche). **Depuis P2-1271 ces documents portent
+l’avertissement `colonnes_douteuses`**, avec les numéros de page : grand blanc resté une espace, ou rangée aux blancs
+égaux très larges ou alignés sur une voisine. L’avertissement ne masque rien : le texte est à relire. Il manque toujours
+pour des colonnes séparées de moins d’une hauteur de texte, pour une rangée unique aux blancs égaux et de moins de trois
+hauteurs, et pour une rangée qui commence et finit exactement comme une ligne de prose voisine. Il paraît aussi à tort, sur un texte justifié qui place
+chaque mot (56 documents sur 600 avec police incorporée, paragraphes très lâches ; 78 sur 300 sans police incorporée) ;
+une partie de ces textes reçoit déjà des tabulations depuis P2-1260 (26 sur 600 et 55 sur 300). Aucun sur 300 textes
+justifiés par `reportlab` ni sur 300 par LibreOffice. Une mise en page en deux blocs (en-tête de courrier, signature)
+peut le déclencher. **Refus** : deux tableaux de largeurs différentes à la suite, sans titre de section reconnu, sont
+refusés à l’envoi comme le même contenu collé. Aucun PDF réel ni produit par Word n’a été essayé.
 
 **Formats texte structurés à l'ingestion (P2-67).** Les fichiers `.csv`, `.tsv`, `.json`, `.html`/`.htm` et `.xml` étaient refusés
 (« Format non traité ») alors que la détection lit désormais leur structure : en-tête CSV (P2-61), clés de données explicites (P2-61), tableaux
@@ -4034,9 +4078,14 @@ règle précédente, 64 → 93 phrases masquées (29 de plus, 3,6 %), dont les s
 ici**). Aucun PDF de Word, d'un navigateur, d'un logiciel métier ou d'un scanner n'a été essayé. NIR et IBAN : aucune
 coupure essayée n'a rien laissé en clair.
 
-**Nom (P2-903, tenue en partie).** Coupure entre le prénom et le patronyme : **toujours ouverte**, 188 / 200 en clair
-à la mesure de #1491 (« Suivi par Julie⏎Quenelle. » → `Suivi par [NOM_1]⏎Quenelle.`). Après le trait d'union d'un
-nom composé : corrigé (0 / 200 à la mesure de #1491).
+**Nom (P2-903, puis P2-1261).** Coupure entre le prénom et le patronyme : **fermée en grande partie** (P2-1261). Sur
+600 phrases construites (graine 1261, chemin `Ecluse.redact`), 471 patronymes en clair avant, 0 après ; la
+population ne tire que des prénoms connus. Après le trait d'union d'un nom composé : corrigé (0 / 200 à la mesure de
+#1491). **Restent en clair** : un patronyme qui est aussi un mot ordinaire ou un mot du soin (« Sommeil »,
+« Marche »), derrière un prénom hors des listes, après une virgule ou une ligne vide, ou écrit en minuscules.
+**Coût** : derrière un prénom en fin de ligne, un mot à capitale absent du vocabulaire courant est masqué (« Vu
+Josiane⏎Pensez à la clé. ») : 241 des 1 815 débuts de phrase des corpus ordinaires, placés là exprès, sont masqués
+en plus.
 
 **Courriel (P2-904), corrigé.** Coupure après le point de la partie locale, avant ou après « @ », après le trait
 d'union du domaine ou avant l'extension : **200 / 200** en clair le 22 décembre ; le 23, un exemple par endroit est
@@ -4094,6 +4143,26 @@ Coût : des patronymes sont aussi des mots de consigne (INSEE : SANS, MARCHE,
 MANGE, BOIT, SUR, PLUS, JAMAIS, TOUS, NE, DOIT, PAS, DORT, RESTE, AU, EST).
 Écrit en second nom et suivi d’un mot de phrase (« MME QUORVAUX MARCHE AVEC »),
 ce second nom reste en clair.
+
+### Noms à position fixe dans un format d'échange (P2-1202, P2-1256)
+
+Aucun libellé ne touche la valeur : la place la désigne. Sont lus : la colonne
+de nom d'un `INSERT` SQL, `N:` d'une vCard ; en HL7, `PID-5`, `PID-6` (nom de
+la mère), `PID-9` (alias, de la forme « Nom^Prénom »), `NK1-2` (proche),
+`NK1-30` (personne à contacter), `PV1-7`, `PV1-8`, `PV1-9` et `PV1-17`
+(médecins) ; en FHIR, JSON ou XML, `family`, `given`, l'extension
+`patient-mothersMaidenName` et, depuis P2-1277, le `display` d'une référence à
+une `Patient`, `Practitioner`, `RelatedPerson` ou `Person` (ou, sans
+référence, d'un `generalPractitioner`, `requester`…). **Restent en clair** : un
+alias de `PID-9` écrit seul, sans « ^ » ; les autres champs HL7 ; en FHIR, le
+`display` d'une référence sans cible sous un autre attribut (`subject`,
+`performer`…), d'un `PractitionerRole`, d'un objet qui contient un autre objet
+avant ou après le `display`, et le `text` d'un nom, sauf si le détecteur de
+noms les lit ; en XML, une balise d'un autre préfixe que `f:`, un nom à entité
+hors d'une ressource de personne ; dans `PV1`, un nom écrit seul, sans « ^ »
+(la norme y met un identifiant : un code de service reste ainsi lisible).
+**Masqué à tort** : un libellé qui n'est pas un nom dans le `display` d'une
+référence à une personne.
 
 ## 6. Hors périmètre v0
 
@@ -6138,7 +6207,7 @@ sont pas des fréquences réelles.
 
 | Forme | Exemple → ce que reçoit le LLM | Taux relevé dans la PR |
 |---|---|---|
-| nom coupé par une fin de ligne entre le prénom et le patronyme (P2-903) | « Suivi par Camille⏎Durand. » → `Suivi par [NOM_1]⏎Durand.` | 188 / 200 |
+| patronyme homonyme d'un mot du soin, passé à la ligne (P2-1261) | « Suivi par Camille⏎Marche. » → `Suivi par [NOM_1]⏎Marche.` | non chiffré |
 | établissement entre guillemets simples ou `<< >>` (P2-950) | « L’Ehpad ‘Les Vasperlacs’ accueille. » → inchangé ; « L’Ehpad << Vasperlac >> accueille. » → inchangé | non chiffré |
 | établissement entre guillemets coupé sur deux lignes, ou derrière un type hors de la liste de P2-950 | « L’Ehpad « Les⏎Vasperlacs » accueille. » → inchangé ; « Le service « Vasperlac » accueille. » → inchangé | non chiffré |
 | « Prénom de NOM » avec un prénom hors des listes écrites (P2-959, en revue au moment d'écrire) | « Tymea de MALVAUX est passée. » → inchangé ; « Yaroslav de QUORVEL est passé. » → inchangé | 200 / 200 (#1507) |
@@ -6680,6 +6749,13 @@ derrière un déterminant et un lien est masqué. Mesuré sur 200 phrases : 189 
 après. **Restent en clair** : un prénom absent de la table, un prénom qui est aussi un mot courant (« pierre », « claire ») suivi d'un
 mot qui n'est pas un verbe reconnu, un lien absent de la liste (« amie », « voisine »).
 
+**Patronyme derrière un lien de parenté (P2-1254).** « sa fille quorvaux », « son fils tassvaux » : un mot qui n'est ni un prénom ni
+un mot ordinaire est masqué, établi et repris par le dossier. Mesuré sur 200 lignes à noms inventés (chemin `Ecluse.redact`) : 200
+en clair avant, 0 après. **Coût** : sur 215 qualificatifs écrits derrière un proche, 9 sont masqués (1 avant), surtout des métiers ;
+sur un second jeu de 165 adjectifs et métiers écrit après la liste d'exclusion, **63 le sont** (0 avant), et le mot mal lu est alors
+repris dans les pièces suivantes. Dans un nom écrit avec une capitale, la règle ne fait rien. **Restent en clair** : un patronyme qui est aussi un mot ordinaire, un état ou un rang
+(« cadet », « veuf »), derrière une particule (« sa fille de quorvaux ») ou une élision (« sa fille l’hermitte ») ou un lien absent de la liste.
+
 **Nom derrière une personne suivie (décision 309).** « La patiente Quorvaux dort », « Résident X », « Usager X », « Bénéficiaire X »,
 « Hébergée X », « Pensionnaire X » : le mot à capitale est masqué, et repris seul dans le texte et dans la pièce suivante. **Coût** : un
 qualificatif écrit avec une capitale (« Résidente Retraitée ») est masqué s'il n'est pas dans une liste fermée ; sur 138 qualificatifs
@@ -6766,6 +6842,7 @@ masqué ; un mot ordinaire à cette place (« Gants ») l'est aussi. **Restent e
 `vocabulaire_courant.dart` reste lisible. Les taux de masquage à tort donnés plus haut pour P2-1172, P2-1173, P2-1204 et P2-1231 datent
 d'avant cette liste. **Reste masqué à tort** : un mot ordinaire qui est aussi un nom de famille (« modeste », « lucide »), ou absent de la
 liste.
+Un accord (« s », « e ») d'un mot de la liste ne rend pas lisible un nom de l'Insee (« Chèze », « Gardère », P2-1251).
 
 **Badge et poste interne (P2-1240).** « Badge : 4512 » est masqué. Un numéro de poste interne (« poste interne 214 ») reste lisible.
 
@@ -6777,3 +6854,18 @@ de Montrévault »).
 
 **« Visa : », « Signature : », « À : », « De : » (P2-1235).** « Visa : A. du Plessac » est masqué. **Reste en clair** : un second libellé sur la même
 ligne. **Masqué à tort** : « De : A. Prévoir un envoi ».
+
+**Patronyme seul derrière « que » ou une virgule (P2-1265).** « On note que Quorvaux refuse » et « Ce matin, Quorvaux dort »
+sont masqués devant une **liste fermée** de verbes de personne. Devant tout autre verbe (« demande », « sonne », « marche »,
+« semble »), le nom reste en clair : sur 200 phrases de soin écrites à l'aveugle, 114 noms restent en clair (171 avant).
+Lire tout verbe conjugué en aurait laissé 29, mais masquait 93 témoins sur 200 (noms de produits, de logiciels) : écarté.
+Un produit absent du vocabulaire courant qui « refuse » ou « chute » est masqué à tort (4 témoins sur 200).
+
+**Numéros de procédure et de dossier (P2-1239, P2-1176).** « RG 24/8394 », « Toque S2389 », « Dossier D40169 », « numéro de tutelle : 445566 » sont
+masqués. **Restent en clair** : une référence de moins de quatre chiffres, « police » sans « n° », « : » ni lettres, un libellé abrégé ou hors
+liste. **Masqué à tort** : un numéro technique écrit ainsi (sinistre ou prêt de matériel, projet).
+
+**Numéros du médico-social (P2-1268).** « Allocataire CAF : 8096244 A », « N° d’allocataire 7174648K », « Réf. MDPH : 286047 », « N° MDPH »,
+« Dossier MDPH n° », « projet personnalisé n° 2026-156-D » sont masqués. **Restent en clair** : moins de trois chiffres, une année seule
+(« Dossier MDPH 2026 »), « MDPH » ou « projet » sans « réf. », « n° », « numéro » ni « dossier », une demande d’ACTP sans libellé
+listé, une valeur à la ligne suivante. **Masqué à tort** : un autre nombre de cinq à neuf chiffres écrit juste derrière « allocataire ».

@@ -2,10 +2,10 @@ import 'package:ecluse_core/ecluse_core.dart';
 
 import 'etablissement_keywords.dart';
 import 'metier_patronyme_detector.dart';
+import 'mot_courant.dart';
 import 'name_detector.dart';
 import 'noms_communs_sujet.dart';
 import 'verbes_conjugues.dart';
-import 'vocabulaire_courant.dart';
 
 /// Nom derrière un libellé de champ (P2-1001, décision 269) :
 /// `{"patronyme": "Quorvaux"}`, `<name>Quorvaux</name>`, `titulaire=Quorvaux;`,
@@ -104,13 +104,7 @@ final class LibelleChampDetector implements EntityDetector {
   static bool _estOrdinaireDerriereRole(String mot) {
     final bas = mot.toLowerCase();
     final cle = _cle(mot);
-    bool courant(String c) =>
-        vocabulaireCourant.contains(c) ||
-        (c.endsWith('s') &&
-            vocabulaireCourant.contains(c.substring(0, c.length - 1))) ||
-        (c.endsWith('e') &&
-            vocabulaireCourant.contains(c.substring(0, c.length - 1)));
-    return courant(cle) ||
+    return estMotCourant(cle) ||
         MetierPatronymeDetector.estOrdinaireDerriereRole(bas) ||
         estVerbeConjugue(bas) ||
         _jamaisEnTete.contains(cle) ||
