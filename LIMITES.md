@@ -6554,3 +6554,10 @@ aussi une commune, seul en fin de ligne (« Ch 7 Roux. ») ; un numéro sans « 
 chiffres en tête de ligne suivis de « : ». **Masqué à tort** : un mot à majuscule qui n'est pas un nom et qui porte le même
 indice (« Ch 34 Pyrexie », « Ch 3 Siphon bouché ») ; en minuscules après le numéro, il reste lisible. La restauration rend le
 texte exact.
+
+**Prénom seul dans un texte tout en minuscules (P2-1167).** Dans un texte sans aucune majuscule, un prénom d'au moins 1 000
+naissances à l'Insee est masqué. Un prénom qui est aussi un mot courant ou une commune (« rose », « marie », « leon ») ne l'est que
+derrière un verbe ou un mot de liaison. **Restent en clair** : les prénoms plus rares, les mois, jours et fêtes (« avril »,
+« noël »), un homographe en tête de phrase (« francois a manqué le transport »). Sur 300 phrases écrites à l'aveugle : 20
+prénoms en clair (218 avant). **Masqué à tort** : un mot courant absent de la liste, homonyme d'un prénom. Le dossier n'apprend
+rien de cette lecture.
