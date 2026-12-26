@@ -75,6 +75,9 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
 - **Nom derrière un rôle** (P2-1041) : masqué après « Rôle : » en tête de ligne, entre virgules après « Nous » ou « notre
   client », et après un horodatage entre crochets, s'il compte au moins deux mots à majuscule. Un mot seul reste en clair ;
   un organisme de deux mots à majuscule derrière un rôle (« Vendeur : Garage de la Gare ») est masqué à tort.
+  En tête de ligne « Rôle : valeur », dans un formulaire (pas dans un tableau), un mot du vocabulaire courant derrière un rôle reste lisible (P2-1255,
+  « Référent : Douleur »). Un mot ordinaire absent de ce vocabulaire est encore masqué (« Nutrition »,
+  « Bientraitance »). Un nom absent des fichiers de l'Insee mais présent dans le vocabulaire courant resterait en clair.
 - **Nom derrière une initiale ou « les »** : derrière « les », en clair ; derrière une initiale, masqué après un mot
   introducteur ou devant certains verbes seulement (P2-900, P2-957). L'étiquette « Nom : » seule
   (P2-899) et le métier devant le nom (P2-901) sont corrigés sur ces mêmes phrases. Depuis P2-1028, « À. » n'est pas lu comme une
@@ -252,9 +255,10 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   étiquette, deux cas : « Nom : Kowalski » en début de ligne, sans rien après,
   est masqué, mais le nom n'est pas retenu, et « contact: Kowalski » passe
   ensuite en clair ; « Le Nom : Kowalski est là. », « Nom : Kowalski est là. »,
-  « Patient : », « Résident : » et « Salarié : » ne sont pas détectés, et le nom
-  reste en clair dès le premier texte et ensuite (étiquette ambiguë, P2-36,
-  § 5.2.5). Mesure :
+  « Salarié : » n'est pas détecté, et le nom reste en clair dès le premier
+  texte et ensuite (étiquette ambiguë, P2-36, § 5.2.5). « Patient : » et
+  « Résident : » suivis d'une valeur qui remplit le champ sont lus depuis
+  P2-1252 (ci-dessous). Mesure :
   `bench/mesure_sas_session.dart`.
 - **Dossier** : sans lui, les jetons changent d'un document à l'autre ; avec
   lui, une mention partielle peut recevoir un nouveau numéro, et un nom écrit
@@ -3032,6 +3036,26 @@ Quenelle ») n'est toujours pas détecté ; 100 000 étiquettes consécutives : 
 déjà documenté au-delà de ~50 000 mentions ; 2 s sans cette règle). Pour revenir en arrière : retirer
 `_etiquetteRole` de la boucle de `detect`.
 
+**Ce que le dossier retient d'une donnée ou d'une adresse (P2-1253, 26 décembre 2026).** Un nom masqué dans un JSON,
+un XML, un `INSERT` SQL, un message HL7, une ressource FHIR ou une adresse `prénom.nom@` est repris dans les pièces
+suivantes, tel quel et avec sa capitale (`Ecluse.redact` avec `Dossier` : 0 nom sur 100 en clair par voie structurée,
+contre 100). **Restent en clair** : une donnée sans rien qui montre une personne (ni prénom, ni segment `PID`, ni
+vCard, ni `resourceType` de personne : sans cela un produit suivrait le dossier) ; les clés `name`, `titulaire`,
+`destinataire` ; une adresse dont la seconde moitié est aussi un prénom ; un nom accentué dont l'adresse a perdu
+l'accent (15 noms inventés sur 100 sur la voie de l'adresse) ; la reprise en minuscules.
+
+**Un seul nom derrière « Patient : » ou « Résident : » (P2-1252, 26 décembre 2026).** « Patient : Quorvaux » partait
+en clair : 100 noms inventés sur 100 et 92 sur 100 tirés des fréquences de l'Insee (`Ecluse.redact`). La règle de
+P2-55 exigeait deux mots, « Patient : Oui » étant un état. Un mot seul à capitale (particule admise) est maintenant
+masqué s'il remplit le champ et n'est ni du vocabulaire courant, ni un état, ni une chose, ni un verbe, ni un mot
+d'une liste fermée de réponses et de sigles de soin : 0 nom inventé sur 100 et 1 sur 100 de l'Insee restent en clair.
+Le dossier le reprend tel quel, avec sa capitale. **Coût, plus haut que visé** : sur 105 valeurs ordinaires écrites
+après le prototype et sans servir à régler la liste, 31 sont masquées (30 %), surtout des termes médicaux
+(« Tachycardie », « Arthrose ») et des adjectifs (« Sévère », « Discret »). Sur les 397 valeurs de tous les jeux :
+47 (12 %). Le masque est restauré dans la réponse, mais le LLM ne lit pas le mot. **Restent en clair** : un nom en
+minuscules derrière une étiquette à capitale, un patronyme homonyme d'un mot courant (« Rabat »), un nom suivi d'une
+suite de phrase (hors virgule, parenthèse, tiret, chiffre ou « né »), la reprise en minuscules.
+
 #### 5.2.9 Adresses sans code postal, identifiants étiquetés, IBAN, téléphones étrangers
 
 **Adresse sans code postal (P2-56).** Sonde de 18 formulations d'adresse : « 12 rue des Lilas », « 27 boulevard
@@ -3275,9 +3299,19 @@ deux champs ne l'est jamais (« Prénom ⇥ Service ⇥ Chambre » n'est pas un 
 masquage de bout en bout, 5 rouges sur 9 pour la tabulation) ; contre-exemples : tableau sans colonne de personne, « Nom ⇥ Aspirine » seul, texte hors
 tableau ; banc inchangé octet pour octet ; ingest 136 tests, redact 1042. Coût : 6 entrées pathologiques de 0,35 à 8,6 Mo en 0,2 à 3,5 s
 (extraction) ; un tableau de 50 000 rangées (8,6 Mo) met 4,3 s d'extraction et 28 s de détection, le reste étant le coût quadratique du
-résolveur de chevauchements (`resolveOverlaps`), traité en P2-66. **Non traité** : tableaux des PDF (hors périmètre), formules de champs et zones de texte flottantes, en-têtes et pieds de page (déjà signalés dans
+résolveur de chevauchements (`resolveOverlaps`), traité en P2-66. **Non traité** : tableaux des PDF (hors périmètre ; voir la frontière des colonnes, P2-1260, ci-dessous), formules de champs et zones de texte flottantes, en-têtes et pieds de page (déjà signalés dans
 `ignored_parts`), cellules à plusieurs lignes dont le contenu relève d'une seule valeur (les paragraphes d'une cellule sont joints
 par une espace).
+
+**Colonnes d’un PDF (P2-1260).** Un PDF ne dit pas où finit une colonne. L’espace devient une tabulation seulement
+quand le blanc dépasse la hauteur du texte, que la suite commence à la même abscisse qu’une autre suite de grand blanc
+à trois lignes au plus, et que les blancs de la ligne ne sont pas tous égaux (justification). Une cellule vide garde sa
+tabulation. Mesure sur PDF construits (`reportlab`, LibreOffice), noms inventés : 60 noms sur 480 en clair avant,
+0 après ; 0 tabulation dans 300 textes justifiés et 30 pages à deux colonnes. **Restent comme avant, sans
+avertissement** : colonnes centrées ou alignées à droite (116 noms sur 160 en clair), tableau d’une seule rangée (29 sur
+40), colonnes séparées de moins d’une hauteur de texte. **Refus nouveau** : deux tableaux de largeurs différentes à la
+suite, sans titre de section reconnu, sont refusés à l’envoi comme le même contenu collé (60 PDF sur 60 ; ils partaient
+avant, noms en clair). Aucun PDF réel ni produit par Word n’a été essayé.
 
 **Formats texte structurés à l'ingestion (P2-67).** Les fichiers `.csv`, `.tsv`, `.json`, `.html`/`.htm` et `.xml` étaient refusés
 (« Format non traité ») alors que la détection lit désormais leur structure : en-tête CSV (P2-61), clés de données explicites (P2-61), tableaux
@@ -6732,10 +6766,6 @@ liste.
 
 **« | Nom | X | » (P2-1236).** Un rang de deux cellules dont la première est « Nom » ou « Manager » est lu. **Masqué à tort** : un titre de colonne
 absent de la liste fermée (« | Nom | Kubernetes | »).
-
-**Tableau d'un PDF (P2-1257).** Les cellules d'un PDF sont lues séparées par une espace, sans frontière de colonne : sur 50 tableaux et
-formulaires inventés, **60 noms sur 255 partent en clair**, et le document n'est pas refusé. Le même contenu en `.docx`, `.xlsx`, `.pptx`
-ou collé avec ses tabulations : aucun. Correction prévue (P2-1260).
 
 **Titre de fonction (P2-1238).** « Mme la Présidente Quorvaux » : le nom est masqué. **Reste en clair** : un nom à particule (« M. le Président
 de Montrévault »).
