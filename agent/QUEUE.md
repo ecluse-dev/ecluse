@@ -1372,7 +1372,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1303 | mesure | Démo : trente documents de cabinet d’avocat et de ressources humaines (décision 327) | - | à faire |
 | P2-1304 | mesure | Comptes rendus de réunion : présents, excusés, ordre du jour, relevé de décisions (décision 327) | - | à faire |
 | P2-1305 | mesure | Noms d’autres langues : arabes, africains, turcs, portugais, vietnamiens, chinois, d’Europe de l’Est (décision 327) | - | à faire |
-| P2-1306 | mesure | Conversation de dix tours dans la démo après P2-1279 (décision 327) | - | à faire |
+| P2-1306 | mesure | Conversation de dix tours dans la démo après P2-1279 (décision 327) | - | PR ouverte |
 | P2-1307 | mesure | Sur-masquage : quatrième corpus de travail à l’aveugle, 300 textes (décision 327) | - | à faire |
 | P2-1308 | code | PDF : un tableau dont une cellule passe à la ligne est refusé, 6 sur 10 (décision 328) | - | à faire |
 | P2-1309 | code | Fuite : « De : ZAVRILLEC Ouandrine », en-tête de courriel sans adresse (décision 328) | - | à faire |
