@@ -33,6 +33,7 @@ void main() {
       'Le client Régulier est reçu.',
       'La cliente Particulière est reçue.',
       'Le stagiaire Alternant est reçu.',
+      'Le stagiaire Infirmier est reçu.',
       'Le salarié dort.',
     ]) {
       expect((await Ecluse.redact(t)).maskedText, t);
@@ -46,7 +47,9 @@ void main() {
       'La cliente Stagiaire Quorvaux est là.',
       'Le client Docteur Quorvaux est là.',
     ]) {
-      expect((await Ecluse.redact(t)).maskedText, isNot(contains('Quorvaux')),
+      final masque = (await Ecluse.redact(t)).maskedText;
+      expect(masque, isNot(contains('Quorvaux')), reason: t);
+      expect(masque.contains('Infirmière'), t.contains('Infirmière'),
           reason: t);
     }
   });

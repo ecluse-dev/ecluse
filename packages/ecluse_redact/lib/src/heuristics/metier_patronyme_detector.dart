@@ -91,7 +91,10 @@ final class MetierPatronymeDetector implements EntityDetector {
           'interim intermittent junior licencie manager mineur modele mystere '
           'occasionnel officier particulier permanent premium privilegie '
           'professionnel prospect redoublant regulier saisonnier satisfait '
-          'senior temporaire vendeur volontaire')
+          'senior temporaire vendeur volontaire '
+          // Métiers : « Le stagiaire Infirmier ».
+          'ergotherapeute infirmier kinesitherapeute medecin orthophoniste '
+          'psychiatre psychologue')
       .split(' ')
       .expand((m) => [m, '${m}e', '${m}s', '${m}es'])
       .followedBy(const [
@@ -192,11 +195,12 @@ final class MetierPatronymeDetector implements EntityDetector {
 
   static final RegExp _apresMetier = _motifApres(_metiers);
 
-  /// Un rôle suivi d'un autre rôle n'est pas lu (« Salarié Stagiaire X ») : la
-  /// recherche reprend au second, qui porte le nom.
+  /// Un rôle suivi d'un autre rôle, ou d'un métier devant une capitale, n'est
+  /// pas lu (« Stagiaire Infirmier X ») : le second mot porte le nom.
   static final RegExp _apresRole = _motifApres(
     _rolesSuivis,
-    sauf: '(?!(?:${_rolesSuivis.map(_motif).join('|')})s?$_h)',
+    sauf: '(?!(?:${_rolesSuivis.map(_motif).join('|')})s?$_h)'
+        '(?!(?:${_metiers.map(_motif).join('|')})s?$_h[$_majuscule])',
   );
 
   static RegExp _motifApres(List<String> mots, {String sauf = ''}) => RegExp(
