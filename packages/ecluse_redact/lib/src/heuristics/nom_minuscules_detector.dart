@@ -534,6 +534,68 @@ final class NomMinusculesDetector implements EntityDetector {
   /// « mr x », « mr. x » : des blancs, un point admis.
   static final RegExp _pointEtBlancs = RegExp(r'^\.?[ \t\u00A0\u202F]+$');
 
+  /// Liens de parenté qu'un prénom peut suivre (P2-1154), formes sans accent.
+  static const Set<String> _liensDeProche = {
+    'fille', 'fils', 'frere', 'soeur', 'sœur', 'mere', 'pere', 'mari', //
+    'epoux', 'epouse', 'femme', 'compagnon', 'compagne', 'conjoint', //
+    'conjointe', 'neveu', 'niece', 'oncle', 'tante', 'cousin', 'cousine', //
+    'petit-fils', 'petite-fille', 'grand-mere', 'grand-pere', 'belle-fille', //
+    'beau-fils', 'belle-soeur', 'belle-sœur', 'beau-frere', 'gendre', //
+    'belle-mere', 'beau-pere', 'maman', 'papa',
+  };
+
+  /// Déterminant exigé devant le lien : « la mère », « sa fille ».
+  static const Set<String> _determinantsDeProche = {
+    'son', 'sa', 'ses', 'mon', 'ma', 'mes', 'ton', 'ta', 'tes', 'notre', //
+    'votre', 'leur', 'leurs', 'le', 'la',
+  };
+
+  static final RegExp _virguleOuBlancs =
+      RegExp(r'^(?:[ \t\u00A0\u202F]*,)?[ \t\u00A0\u202F]+$');
+
+  /// Indice du prénom que le lien de parenté [i] introduit, ou `null`. Un
+  /// prénom qui est aussi un mot courant (« rose », « pierre ») ne compte que
+  /// devant une ponctuation, la fin ou un verbe.
+  int? _prenomDeProche(String text, List<RegExpMatch> mots, int i) {
+    bool blancsAvant(int k) =>
+        _blancs.hasMatch(text.substring(mots[k - 1].end, mots[k].start));
+    if (!_liensDeProche.contains(_plie(mots[i].group(0)!)) || !blancsAvant(i)) {
+      return null;
+    }
+    var d = i - 1;
+    // « sa petite fille yvette ».
+    if (const {'petit', 'petite', 'grand', 'grande'}
+            .contains(mots[d].group(0)) &&
+        d > 0 &&
+        blancsAvant(d)) {
+      d--;
+    }
+    if (!_determinantsDeProche.contains(mots[d].group(0))) return null;
+    var j = i + 1;
+    // « sa fille aînée josiane ».
+    if (const {'aine', 'ainee', 'cadet', 'cadette'}
+            .contains(_plie(mots[j].group(0)!)) &&
+        j + 1 < mots.length &&
+        blancsAvant(j)) {
+      j++;
+    }
+    if (!_virguleOuBlancs
+        .hasMatch(text.substring(mots[j - 1].end, mots[j].start))) {
+      return null;
+    }
+    final prenom = mots[j].group(0)!;
+    if (_outil(prenom) || !_prenom(prenom)) return null;
+    if (_fauxAmis.contains(_plie(prenom)) &&
+        _finDAdresse.matchAsPrefix(text, mots[j].end) == null) {
+      final suite = j + 1 < mots.length ? mots[j + 1].group(0)! : '';
+      if (!const {'a', 'est', 'va', 'et'}.contains(suite) &&
+          !estVerbeConjugue(suite)) {
+        return null;
+      }
+    }
+    return j;
+  }
+
   /// Indice du nom que la civilité [i] introduit sans le blanc attendu, ou
   /// `null` (P2-1146). [entreSignes] : le masque ne prend que le nom, pour ne
   /// pas couper la paire de guillemets.
@@ -1498,6 +1560,18 @@ final class NomMinusculesDetector implements EntityDetector {
         continue;
       }
       ajoute(debut, fin, 0.7, civilite: true);
+    }
+
+    // P2-1154 : « sa fille yvette », « son frère, simone ». Passe à part, qui
+    // ne fait qu'ajouter ; le prénom seul n'établit aucun patronyme.
+    for (var i = 1; i + 1 < mots.length; i++) {
+      final j = _prenomDeProche(text, mots, i);
+      if (j == null) continue;
+      if (trouves
+          .any((e) => e.start <= mots[j].start && e.end >= mots[j].end)) {
+        continue;
+      }
+      ajoute(j, j, 0.5);
     }
     trouves.sort((a, b) => a.start - b.start);
 
