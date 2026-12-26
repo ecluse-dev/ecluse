@@ -1314,10 +1314,10 @@ tâches copiées ici sont prises par l'agent.
 | P2-1245 | mesure | Ce que le dossier oublie d’une pièce à la suivante (décision 317) | - | fusionnée |
 | P2-1246 | code | Fuite : « M. JEAN X DORT À LA CHAMBRE. », X en clair à la pièce suivante, 200 sur 200 (décision 317) | - | fusionnée |
 | P2-1247 | code | Fuite : « 12/03 Quorvaux J. : » et « 08 h 00 Quorvaux J. : », 200 sur 200 en clair (décision 318) | - | fusionnée |
-| P2-1248 | mesure | Ce que coûterait de lire « Quorvaux : » en tête de ligne et « Patient : Quorvaux » (décision 318) | - | à faire |
+| P2-1248 | mesure | Ce que coûterait de lire « Quorvaux : » en tête de ligne et « Patient : Quorvaux » (décision 318) | - | fusionnée |
 | P2-1249 | code | Fuite à moitié : le patronyme qui suit un prénom masqué, derrière un libellé seulement (décision 318) | - | fusionnée |
 | P2-1250 | code | Sur-masquage : intitulés de poste derrière un métier, reprise de P2-1206 (décision 318) | - | à faire |
-| P2-1251 | code | Sur-masquage : le vocabulaire courant pour les autres règles qui masquent le mot suivant (décision 318) | - | à faire |
+| P2-1251 | code | Sur-masquage : le vocabulaire courant pour les autres règles qui masquent le mot suivant (décision 318) | - | PR ouverte |
 | P2-1252 | code | Fuite : « Patient : X », « Résident : X » avec un nom inconnu, 100 sur 100 en clair (décision 319) | - | fusionnée |
 | P2-1253 | code | Fuite : le dossier oublie un nom lu dans un JSON, un SQL, un HL7, un FHIR ou une adresse électronique (décision 319) | - | fusionnée |
 | P2-1254 | code | Fuite : « sa fille x », « son fils x » en minuscules, nom inconnu, 100 sur 100 en clair (décision 319) | - | à faire |
@@ -1340,6 +1340,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-1271 | code | PDF : colonnes centrées ou à droite, rangée unique ; avertir quand la frontière est douteuse (décision 321) | - | à faire |
 | P2-1272 | code | Deux tableaux de largeurs différentes à la suite : lire chacun au lieu de refuser (décision 321) | - | à faire |
 | P2-1273 | mesure | Noms en clair dans des messages courts, écrits vite, entre collègues (décision 321) | - | à faire |
+| P2-1274 | code | Sur-masquage : jours, médicaments, logiciels et étiquettes masqués derrière « Salariée : Prénom Nom » (décision 322) | - | à faire |
+| P2-1275 | mesure | « X : » en tête de ligne avec un second indice (décision 322) | - | à faire |
+| P2-1276 | mesure | Noms en clair dans un échange complet : question, réponse de l’IA, relance (décision 322) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -7808,3 +7811,15 @@ Agent C. Un PDF, un `.docx` ou un texte collé avec deux tableaux qui se suivent
 ### P2-1273 (décision 321)
 
 Agent B. 200 messages inventés par un sous-agent sans accès au dépôt : sans majuscules, abréviations (« tt », « pr », « rdv »), fautes, prénom seul, nom seul, surnoms, sans ponctuation. C’est ce qu’on colle vraiment dans une IA. **Fini quand** : `agent/specs/P2-1273.md`, par forme, noms en clair et mots masqués à tort, trois fiches au plus.
+
+### P2-1274 (décision 322)
+
+Agent E. Sonde de #1842 (P2-1249) : « Lovenox », « Netsoins », « Urgent », « Matr » sont pris pour un second nom. Fichier prévu : `name_detector.dart` (`_patronymePossibleDeLibelle`), un test. Les mots absents des trois fichiers de l’Insee redeviennent lisibles ; ceux qui y figurent (« Lundi ») restent masqués et sont listés dans la PR. **Fini quand** : les témoins de la sonde rejoués, avant et après ; 200 noms de P2-1249 inchangés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1275 (décision 322)
+
+Agent F. Fiche F2 de `agent/specs/P2-1248.md`.
+
+### P2-1276 (décision 322)
+
+Agent A. La réponse d’un modèle revient avec des jetons, puis l’utilisateur la cite et ajoute des noms. 100 échanges inventés de quatre tours, dans une même session de `ecluse_demo`. Un modèle factice répond : il accorde, coupe, traduit ou répète les jetons. Aucun appel réseau. **Fini quand** : `agent/specs/P2-1276.md` donne, par tour, les noms en clair, les jetons mal restaurés et les noms qui changent de jeton ; trois fiches au plus.

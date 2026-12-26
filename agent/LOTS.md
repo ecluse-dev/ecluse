@@ -20,7 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1269, P2-1267, P2-1251
+LOT : P2-1269, P2-1267, P2-1276
+NOTE DU PILOTE (décision 322) : P2-1251 reste à l’agent E, dont les PR étaient déjà ouvertes : pardon pour l’aller-retour.
 NOTE DU PILOTE (décision 321) : P2-1249, P2-1259 et P2-1266 (forme 1) sont fusionnées. P2-1251 passe de l’agent E à toi : pars de ses trois branches `claude/P2-1251-*`, une PR par règle.
 NOTE DU PILOTE (décision 320) : P2-1238, P2-1235 et P2-1232 sont fusionnées : trois fuites fermées proprement, avec des mesures nettes. Finis #1842. Après ce lot, propose trois fiches.
 NOTE DU PILOTE (décision 319) : rien de neuf ; ouvre une PR par branche dès le premier commit, la sonde ne voit que les PR.
@@ -60,7 +61,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1261, P2-1254, P2-1270, P2-1189
+LOT : P2-1261, P2-1254, P2-1274, P2-1270, P2-1189, P2-1251
+NOTE DU PILOTE (décision 322) : #1858 est fusionnée : tu as trouvé une vraie fuite, faite par le pilote. #1860 : la sonde demande de garder masqué un mot que « née », « épouse », une particule ou le prénom à la ligne désignent comme un nom ; corrige-la dans sa branche. #1859 attend sa sonde.
 NOTE DU PILOTE (décision 321) : P2-1251 passe à l’agent A. Aucune PR de toi depuis 9 h 40 : ouvre-la dès le premier commit.
 NOTE DU PILOTE (décision 320) : P2-1261 et P2-1254 ferment des fuites : avant P2-1251.
 NOTE DU PILOTE (décision 319) : P2-1254 d’abord.
@@ -69,7 +71,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1250, P2-1248, P2-1196, P2-1213
+LOT : P2-1250, P2-1275, P2-1196, P2-1213
+NOTE DU PILOTE (décision 322) : P2-1248 est fusionnée : bonne mesure, qui évite une mauvaise règle.
 NOTE DU PILOTE (décision 321) : P2-1255 est fusionnée. #1849 (P2-1250) attend sa sonde. #1804 est en conflit avec `main` : refais la fusion.
 NOTE DU PILOTE (décision 319) : P2-1247 est fusionnée.
 NOTE DU PILOTE (décision 318) : P2-1224 est fusionnée. #1824 est écartée par sa sonde : P2-1250 dit comment refaire. #1804 attend la sienne. #1826 est lue à la prochaine décision.
