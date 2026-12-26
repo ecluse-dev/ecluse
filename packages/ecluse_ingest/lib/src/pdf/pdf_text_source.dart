@@ -11,6 +11,7 @@ final class PdfPageInfo {
     required this.hasInvisibleText,
     this.hasTextOperators = false,
     this.hasZeroSizeText = false,
+    this.hasDoubtfulColumns = false,
   });
 
   /// Texte extrait, tel quel (aucune transformation : les offsets des
@@ -41,6 +42,11 @@ final class PdfPageInfo {
   /// avant toute police : la bibliothèque ne l'extrait pas (P2-587, sonde
   /// de #955). Le texte serait perdu sans trace ; le document est refusé.
   final bool hasZeroSizeText;
+
+  /// Un grand blanc de la page sépare peut-être deux colonnes sans qu'aucune
+  /// tabulation ait été posée (P2-1271) : un nom voisin peut rester lisible.
+  /// Le document est lu, avec un avertissement.
+  final bool hasDoubtfulColumns;
 }
 
 /// Éléments hors du texte de page, que l'ingestion ne lit pas : ils peuvent

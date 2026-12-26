@@ -395,9 +395,9 @@ textes synthétiques, rien de plus.
 **3. Qu'est-ce qu'Écluse ne lit pas ?**
 
 - Sont lus : `.txt`, `.md`, `.csv`, `.tsv`, `.json`, `.html`, `.xml` (texte
-  brut) et `.pdf` à texte natif. Word (`.docx`), Excel (`.xlsx`) et LibreOffice
-  (`.odt`, `.ods`) sont **en option** dans Écluse, refusés par défaut ; cette
-  démo les active (`bin/serve.dart`). Tout autre format est refusé avec un motif.
+  brut) et `.pdf` à texte natif. Word (`.docx`), Excel (`.xlsx`), LibreOffice
+  (`.odt`, `.ods`) et les présentations (`.pptx`, `.odp`) sont **en option**
+  dans Écluse, refusés par défaut ; cette démo les active (`bin/serve.dart`). Tout autre format est refusé avec un motif.
   `LIMITES.md` § 4. Images, scans, PDF-image et manuscrit sont
   **refusés, pas lus à moitié** (résumé de `LIMITES.md`, « Ce qu'Écluse ne
   lit pas »). Les refus journalisés portent un motif fixe, d'une liste fermée :
@@ -409,6 +409,11 @@ textes synthétiques, rien de plus.
   `test/avertissements_ingestion_test.dart`). Avec l'aperçu, ce qui n'est pas
   lu n'y apparaît pas non plus : `LIMITES.md` § 6, puce « Aperçu avec
   validation ».
+- **Présentations** : les diapositives masquées, commentaires, masques,
+  graphiques et objets ne sont **pas lus**, et la page l'écrit. Le texte sort
+  dans l'ordre du fichier, qui n'est pas toujours celui de l'écran
+  (`test/presentations_demo_test.dart` ; `LIMITES.md` § 4, « Présentations en
+  option »).
 - **Tableurs** : les feuilles, lignes, colonnes et cases masquées, les
   commentaires et les formules ne sont **pas lus**, et la page l'écrit. Une
   formule sans résultat enregistré fait refuser le fichier

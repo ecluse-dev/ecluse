@@ -485,6 +485,64 @@ final class SecretDetector implements Detector {
     }
   }
 
+  /// Codes d'accès d'un lieu (P2-1262) : ils ouvrent des portes. « code » doit
+  /// nommer le lieu (porte, portail, entrée, alarme, coffre, interphone) :
+  /// « code » seul reste lisible (diagnostic, postal, produit).
+  static final RegExp _placeCode = RegExp(
+    '(?<![\\p{L}\\p{N}])codes?$_blank+'
+    '(?:(?:de$_blank+la|de$_blank+l[\'’]|du|d[\'’]|des)$_blank*)?'
+    '(?:porte|portail|entr[ée]e|alarme|coffre(?:-fort)?|interphone'
+    '|bo[iî]te$_blank+[àa]$_blank+cl(?:[ée]|ef)s?)(?![\\p{L}\\p{N}])'
+    // « de la pharmacie », « d'entrée », « principale ».
+    '(?:$_blank+(?:(?:de$_blank+la|de$_blank+l[\'’]|du|d[\'’]|des|de)'
+    '$_blank*\\p{L}{2,20}|principale?|arri[èe]re|c[ôo]t[ée]$_blank+\\p{L}{2,20})'
+    '){0,2}'
+    // « Code alarme nuit : » : un mot ou deux, seulement devant « : ».
+    '(?:(?:$_blank+\\p{L}{2,20}){1,2}(?=$_blank*[:=]))?'
+    // « Code porte 214 : 4512 » : le premier nombre est le numéro de la porte.
+    '(?:$_blank+(?:n[°º]$_blank*)?\\d{1,4}(?=$_blank*:))?'
+    '$_blank*(?:,$_blank*(?=c[\'’]est))?'
+    '(?:(?:est|c[\'’]est|:|=)$_blank*){0,2}(?:le$_blank+)?',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// La boîte à clés nommée sans « code » : quelques mots, puis ce qui
+  /// désigne le code (« : », « avec le »). « La boîte à clés de la chambre
+  /// 214 » n'en a pas.
+  static final RegExp _keyBox = RegExp(
+    '(?<![\\p{L}\\p{N}])bo[iî]te$_blank+[àa]$_blank+cl(?:[ée]|ef)s?'
+    '(?![\\p{L}\\p{N}])'
+    '(?:(?:$_blank+[\\p{L}\'’()]{1,20}){0,5}?'
+    '$_blank*(?::|=|(?<![\\p{L}])(?:avec|est|c[\'’]est|code)(?![\\p{L}]))'
+    '$_blank*(?:le$_blank+)?|$_blank+)',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Trois à huit chiffres, au plus une lettre devant ou derrière, les signes
+  /// d'un clavier. Ni une date, ni une heure, ni un montant.
+  static final RegExp _placeDigits = RegExp(
+    '[#*]?(?:[A-Za-z]\\d{3,8}|\\d{3,8}[A-Za-z]?|\\d{2}(?:$_blank\\d{2}){1,3})'
+    '[#*]?(?![\\p{L}\\p{N}]|[/.:,-]\\d|$_blank?[%€])',
+    unicode: true,
+  );
+
+  static void _detectPlaceCodes(
+    String raw,
+    void Function(int start, int end, double confidence) add,
+  ) {
+    for (final pattern in [_placeCode, _keyBox]) {
+      for (final label in pattern.allMatches(raw)) {
+        final start = _openingQuote.matchAsPrefix(raw, label.end)!.end;
+        final code = _placeDigits.matchAsPrefix(raw, start);
+        if (code == null) continue;
+        if (_unit.matchAsPrefix(raw, code.end) != null) continue;
+        add(start, code.end, _labelConfidence);
+      }
+    }
+  }
+
   static final RegExp _passphraseEnd = RegExp(r'[.;,](?=\s|$)|[\r\n|]');
 
   /// Retire la ponctuation de la phrase et les fermants qui ne ferment rien
@@ -637,6 +695,7 @@ final class SecretDetector implements Detector {
 
     _detectLabelled(raw, add);
     _detectCardCodes(raw, add);
+    _detectPlaceCodes(raw, add);
     _detectKeys(raw, add);
 
     // Le PEM tronqué recouvre un PEM complet : garder le plus long, comme
