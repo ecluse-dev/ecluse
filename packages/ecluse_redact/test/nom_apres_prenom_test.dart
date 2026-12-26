@@ -59,7 +59,8 @@ void main() {
   test('la rubrique qui suit un nom reste lisible', () async {
     for (final mot in const [
       'Signature', 'Matricule', 'Né', 'Directeur', 'Lundi', 'Pontarlier', //
-      'Chef', 'Cordialement', 'Psychologue', 'Présent',
+      'Chef', 'Cordialement', 'Psychologue', 'Présent', 'CEDEX', 'Prof', //
+      'Lons-le-Saunier',
     ]) {
       expect(await masque('Jean Dupont $mot le matin.'), contains(mot));
     }

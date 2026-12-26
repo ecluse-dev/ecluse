@@ -3233,6 +3233,9 @@ final class NameDetector implements EntityDetector {
               !_looksLikeKnownFirstName(second.group(1)!) &&
               _motDePatronyme(second.group(1)!) &&
               !_rubriques.contains(second.group(1)!.toLowerCase()) &&
+              // « Lons-le-Saunier » : une commune, pas un second nom.
+              !_commenceParUneCommune(
+                  text, fin + second.end - second.group(1)!.length) &&
               _finDeMention.matchAsPrefix(text, fin + second.end) != null) {
             fin += second.end;
           }
@@ -3348,7 +3351,9 @@ final class NameDetector implements EntityDetector {
     'né', 'née', 'nee', 'signature', 'matricule', 'date', 'badge', 'poste', //
     'fonction', 'grade', 'motif', 'visa', 'objet', 'contrat', 'entretien', //
     'avertissement', 'manager', 'évaluateur', 'comptabilité', 'arrivée', //
-    'départ', 'embauche', 'ancienneté', 'statut',
+    'départ', 'embauche', 'ancienneté', 'statut', 'cedex', //
+    'prof', 'pr', 'dr', 'docteur', 'professeur', 'maître', 'me', 'mme', //
+    'mlle', 'madame', 'monsieur',
   };
   static final RegExp _secondOuSuite = RegExp('^ ($_unMot)(?![\\wÀ-ÿ])');
   static final RegExp _salarieAParticule = RegExp(
