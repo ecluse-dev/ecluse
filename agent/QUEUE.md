@@ -1312,7 +1312,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1243 | code | Lire les présentations `.pptx`, reprise de P2-1186 (décision 317) | - | à faire |
 | P2-1244 | code | Dossier de preuve : lier les pièces par leur empreinte, reprise de P2-1229 (décision 317) | - | à faire |
 | P2-1245 | mesure | Ce que le dossier oublie d’une pièce à la suivante (décision 317) | - | à faire |
-| P2-1246 | code | Fuite : « M. JEAN X DORT À LA CHAMBRE. », X en clair à la pièce suivante, 200 sur 200 (décision 317) | - | à faire |
+| P2-1246 | code | Fuite : « M. JEAN X DORT À LA CHAMBRE. », X en clair à la pièce suivante, 200 sur 200 (décision 317) | - | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
