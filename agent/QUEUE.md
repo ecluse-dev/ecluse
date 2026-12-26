@@ -1327,7 +1327,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1258 | mesure | Secrets dans un message ordinaire : mots de passe, clés, codes d’accès (décision 319) | - | fusionnée |
 | P2-1259 | mesure | Noms et numéros en clair dans des écrits du médico-social (décision 319) | - | fusionnée |
 | P2-1260 | code | Fuite : dans un PDF, les colonnes d’un tableau se perdent et 60 noms sur 480 partent en clair (décision 320) | - | fusionnée |
-| P2-1261 | code | Fuite : prénom en fin de ligne, nom au début de la suivante (décision 320) | - | à faire |
+| P2-1261 | code | Fuite : prénom en fin de ligne, nom au début de la suivante (décision 320) | - | PR ouverte |
 | P2-1262 | code | Secret : codes d’accès d’un lieu, porte, portail, alarme, coffre, boîte à clés (décision 320) | - | à faire |
 | P2-1263 | code | Secret : « le mot de passe c’est X », « MDP temporaire X », « Identifiants : u / X » (décision 320) | P2-1262 | à faire |
 | P2-1264 | code | Secret : clé de sécurité, clé réseau, `psk=`, `value=` (décision 320) | P2-1263 | à faire |

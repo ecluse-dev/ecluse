@@ -4029,9 +4029,14 @@ règle précédente, 64 → 93 phrases masquées (29 de plus, 3,6 %), dont les s
 ici**). Aucun PDF de Word, d'un navigateur, d'un logiciel métier ou d'un scanner n'a été essayé. NIR et IBAN : aucune
 coupure essayée n'a rien laissé en clair.
 
-**Nom (P2-903, tenue en partie).** Coupure entre le prénom et le patronyme : **toujours ouverte**, 188 / 200 en clair
-à la mesure de #1491 (« Suivi par Julie⏎Quenelle. » → `Suivi par [NOM_1]⏎Quenelle.`). Après le trait d'union d'un
-nom composé : corrigé (0 / 200 à la mesure de #1491).
+**Nom (P2-903, puis P2-1261).** Coupure entre le prénom et le patronyme : **fermée en grande partie** (P2-1261). Sur
+600 phrases construites (graine 1261, chemin `Ecluse.redact`), 471 patronymes en clair avant, 0 après ; la
+population ne tire que des prénoms connus. Après le trait d'union d'un nom composé : corrigé (0 / 200 à la mesure de
+#1491). **Restent en clair** : un patronyme qui est aussi un mot ordinaire ou un mot du soin (« Sommeil »,
+« Marche »), derrière un prénom hors des listes, après une virgule ou une ligne vide, ou écrit en minuscules.
+**Coût** : derrière un prénom en fin de ligne, un mot à capitale absent du vocabulaire courant est masqué (« Vu
+Josiane⏎Pensez à la clé. ») : 241 des 1 815 débuts de phrase des corpus ordinaires, placés là exprès, sont masqués
+en plus.
 
 **Courriel (P2-904), corrigé.** Coupure après le point de la partie locale, avant ou après « @ », après le trait
 d'union du domaine ou avant l'extension : **200 / 200** en clair le 22 décembre ; le 23, un exemple par endroit est
@@ -6133,7 +6138,7 @@ sont pas des fréquences réelles.
 
 | Forme | Exemple → ce que reçoit le LLM | Taux relevé dans la PR |
 |---|---|---|
-| nom coupé par une fin de ligne entre le prénom et le patronyme (P2-903) | « Suivi par Camille⏎Durand. » → `Suivi par [NOM_1]⏎Durand.` | 188 / 200 |
+| patronyme homonyme d'un mot du soin, passé à la ligne (P2-1261) | « Suivi par Camille⏎Marche. » → `Suivi par [NOM_1]⏎Marche.` | non chiffré |
 | établissement entre guillemets simples ou `<< >>` (P2-950) | « L’Ehpad ‘Les Vasperlacs’ accueille. » → inchangé ; « L’Ehpad << Vasperlac >> accueille. » → inchangé | non chiffré |
 | établissement entre guillemets coupé sur deux lignes, ou derrière un type hors de la liste de P2-950 | « L’Ehpad « Les⏎Vasperlacs » accueille. » → inchangé ; « Le service « Vasperlac » accueille. » → inchangé | non chiffré |
 | « Prénom de NOM » avec un prénom hors des listes écrites (P2-959, en revue au moment d'écrire) | « Tymea de MALVAUX est passée. » → inchangé ; « Yaroslav de QUORVEL est passé. » → inchangé | 200 / 200 (#1507) |
