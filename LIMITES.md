@@ -6767,10 +6767,6 @@ liste.
 **« | Nom | X | » (P2-1236).** Un rang de deux cellules dont la première est « Nom » ou « Manager » est lu. **Masqué à tort** : un titre de colonne
 absent de la liste fermée (« | Nom | Kubernetes | »).
 
-**Tableau d'un PDF (P2-1257).** Les cellules d'un PDF sont lues séparées par une espace, sans frontière de colonne : sur 50 tableaux et
-formulaires inventés, **60 noms sur 255 partent en clair**, et le document n'est pas refusé. Le même contenu en `.docx`, `.xlsx`, `.pptx`
-ou collé avec ses tabulations : aucun. Correction prévue (P2-1260).
-
 **Titre de fonction (P2-1238).** « Mme la Présidente Quorvaux » : le nom est masqué. **Reste en clair** : un nom à particule (« M. le Président
 de Montrévault »).
 
