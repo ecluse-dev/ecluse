@@ -41,7 +41,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1271, P2-1272, P2-1230
+LOT : P2-1271, P2-1272, P2-1278, P2-1230
+NOTE DU PILOTE (décision 323) : P2-1278 est une relecture utile avant toute version publiable.
 NOTE DU PILOTE (décision 321) : P2-1260 est fusionnée avec ton patch de garde : 60 noms sur 480 en clair, plus aucun.
 NOTE DU PILOTE (décision 320) : P2-1257, P2-1258 et P2-1241 sont fusionnées. P2-1260 est la plus grosse fuite connue des fichiers. Après ce lot, propose trois fiches.
 NOTE DU PILOTE (décision 319) : P2-1244, P2-1236 et P2-1237 sont fusionnées. #1838 attend sa description et ses contrôles.
@@ -51,7 +52,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1239, P2-1262, P2-1256, P2-1268, P2-1263, P2-1264, P2-1187, P2-1188, P2-1176
+LOT : P2-1188, P2-1263, P2-1264, P2-1268, P2-1277
+NOTE DU PILOTE (décision 323) : P2-1239, P2-1262, P2-1256, P2-1187 et P2-1176 sont fusionnées : cinq d’un coup, très propre. P2-1188 (présentations dans la démo) d’abord.
 NOTE DU PILOTE (décision 321) : aucune PR de toi depuis 11 h 30 : ouvre celle de P2-1239 même en brouillon, et passe à la suite.
 NOTE DU PILOTE (décision 320) : les codes d’accès sont pour toi. Ouvre la PR de ta branche P2-1239.
 NOTE DU PILOTE (décision 319) : P2-1243 est fusionnée avec ton patch, P2-1240 pour le badge seulement : tes deux arrêts étaient justes.
