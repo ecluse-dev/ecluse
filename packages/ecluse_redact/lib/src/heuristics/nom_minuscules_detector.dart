@@ -1622,7 +1622,9 @@ final class NomMinusculesDetector implements EntityDetector {
           'afrique israel elle lui eux moi toi soi ces ses mes tes nos vos '
           'mon ton son une des les aux pas plus tres bien mal tout toute rien '
           'oui non merci bonjour bonsoir salut madame monsieur maman papa '
-          'bebe dame homme femme fille fils pere mere frere soeur tante oncle')
+          'bebe dame homme femme fille fils pere mere frere soeur tante oncle '
+          // « ben oui », « l'iban », « je félicite » : relevés par les tests.
+          'ben iban felicite')
       .split(' ')
       .toSet();
 
@@ -1653,7 +1655,7 @@ final class NomMinusculesDetector implements EntityDetector {
 
   /// Mots de liaison derrière lesquels un homographe désigne une personne.
   static const Set<String> _liaisonsDePersonne = {
-    'à', 'a', 'avec', 'chez', 'pour', 'par', 'sans', 'contre', //
+    'à', 'a', 'avec', 'chez', 'pour', 'sans', 'contre', //
     'vers', 'voir', 'vu', 'vue', 'appeler', 'rappeler', 'prévenir', //
     'informer', 'accompagner', 'aider', 'lever', 'coucher', 'doucher',
   };
