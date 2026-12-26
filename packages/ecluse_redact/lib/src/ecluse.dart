@@ -1340,7 +1340,8 @@ abstract final class Ecluse {
           // P2-960 : seulement dans la seconde lecture, additive.
           ...[
           if (Zone.current[_cleLiaisons] == true) p.substring(1)
-        ] else if (!p.startsWith(_marqueMetier))
+        ] else if (!p.startsWith(_marqueMetier) &&
+            !p.startsWith(_marqueArticle))
           p,
     };
     // P2-845 : un nom sous un en-tête « Nom » établit son patronyme pour les
@@ -1370,6 +1371,10 @@ abstract final class Ecluse {
                       ...patronymes,
                       ...marqueurs,
                       ...deTableau.where((m) => !_objetsDeCellule.contains(m)),
+                    },
+                    {
+                      for (final p in _appris(etat.patronymes))
+                        if (p.startsWith(_marqueArticle)) p.substring(1),
                     }),
                 marqueurs));
     // P2-475 : sans date, la liste reste celle de `base`, inchangée.
@@ -1863,6 +1868,11 @@ abstract final class Ecluse {
       for (final e in resolved) ...?_nomsSousCourriel[e],
     ];
     final aApprendre = [...resolved, ...sousCourriel];
+    // P2-1196 : « Le Petit » écrit une seule fois dans une pièce garde « petit »
+    // masqué partout. Seuls les mots de la liste fermée sont retenus.
+    for (final nom in NomMinusculesDetector.motsAArticle(text)) {
+      etat.patronymes.add('$_marqueArticle$nom');
+    }
     for (final entity in aApprendre) {
       if (entity.type != EntityType.nom) continue;
       if (_ajoutsCentraux[entity] ?? false) continue;
@@ -2497,6 +2507,10 @@ const _marqueMetier = '\u0001';
 /// Tête d'un patronyme d'état lu derrière une liaison (P2-960) : il n'amorce
 /// les détecteurs que dans une seconde lecture, unie à la première.
 const _marqueLiaison = '\u0002';
+
+/// P2-1196 : marque un mot courant vu écrit comme un nom à article (« Le
+/// Petit ») : il reste repris partout.
+const _marqueArticle = '\u0003';
 const _cleLiaisons = #ecluseLiaisons;
 
 /// Un mot de cellule qui est un mot courant et non un nom (P2-845) : la liste
@@ -2531,7 +2545,8 @@ const _objetsDeCellule = {
 List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
         [Set<String> fournis = const {},
         Set<String> formesVerbales = const {},
-        Set<String>? enMinuscules]) =>
+        Set<String>? enMinuscules,
+        Set<String> avecArticle = const {}]) =>
     [
       for (final detecteur in Ecluse.defaultDetectors)
         if (detecteur is LegacyDetectorAdapter && detecteur.name == 'nom')
@@ -2549,6 +2564,7 @@ List<Detector> _detecteursAvecPatronymes(Set<String> patronymes,
                 NameDetector.etatsDePatronymes(enMinuscules ?? patronymes).tete,
               ),
               formesVerbales: formesVerbales,
+              avecArticle: avecArticle,
             )),
             DetectorTier.reference,
             name: 'nom_minuscules',
