@@ -6833,3 +6833,8 @@ ligne. **Masqué à tort** : « De : A. Prévoir un envoi ».
 **Numéros de procédure et de dossier (P2-1239, P2-1176).** « RG 24/8394 », « Toque S2389 », « Dossier D40169 », « numéro de tutelle : 445566 » sont
 masqués. **Restent en clair** : une référence de moins de quatre chiffres, « police » sans « n° », « : » ni lettres, un libellé abrégé ou hors
 liste. **Masqué à tort** : un numéro technique écrit ainsi (sinistre ou prêt de matériel, projet).
+
+**Numéros du médico-social (P2-1268).** « Allocataire CAF : 8096244 A », « N° d’allocataire 7174648K », « Réf. MDPH : 286047 », « N° MDPH »,
+« Dossier MDPH n° », « projet personnalisé n° 2026-156-D » sont masqués. **Restent en clair** : moins de trois chiffres, une année seule
+(« Dossier MDPH 2026 »), « MDPH » ou « projet » sans « réf. », « n° », « numéro » ni « dossier », une demande d’ACTP sans libellé
+listé, une valeur à la ligne suivante. **Masqué à tort** : un autre nombre de cinq à neuf chiffres écrit juste derrière « allocataire ».
