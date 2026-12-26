@@ -4,6 +4,7 @@ import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 import 'casse.dart';
 import 'communes_par_departement.dart';
 import 'french_first_names.dart';
+import 'metier_patronyme_detector.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
 import 'prenom_insee_detector.dart';
@@ -688,6 +689,55 @@ final class NomMinusculesDetector implements EntityDetector {
         !ecarte(_motsDeContacterHomonymes) &&
         !ecarte(_motsDeDossier) &&
         !ecarte(_complementsSeuls);
+  }
+
+  /// P2-1231 : rôles d'employeur, d'école et de commerce (formes sans accent).
+  static const Set<String> _rolesDeCasse = {
+    'salarie', 'salariee', 'stagiaire', 'eleve', 'client', 'cliente', //
+  };
+
+  /// Terminaisons d'adjectif qui ne finissent presque jamais un patronyme.
+  static final RegExp _adjectifDeRole =
+      RegExp(r'(?:euses?|ibles?|ables?|iques?|ives?|ifs)$');
+
+  bool _nomApresRole(String mot) =>
+      mot.length >= 3 &&
+      !mot.contains(RegExp("^[dl]['’]h?[aeiouy]")) &&
+      !_outil(mot) &&
+      !estMotNeutre(mot) &&
+      !_civilites.contains(mot) &&
+      !_particulesDeNom.contains(mot) &&
+      !_rolesDeCasse.contains(_plie(mot)) &&
+      !_motDeLaPhrase(mot) &&
+      !_adjectifs.contains(mot) &&
+      !_suffixeParticipe.hasMatch(mot) &&
+      !_adjectifDeRole.hasMatch(mot) &&
+      !estVerbeConjugue(mot) &&
+      !formesVerbales.contains(mot) &&
+      !MetierPatronymeDetector.estOrdinaireDerriereRole(mot);
+
+  /// Bornes du nom qui suit le rôle au mot [i], ou `null` (P2-1231).
+  ({int debut, int fin})? _nomDerriereRole(List<RegExpMatch> mots, int i,
+      bool Function(int, int, {bool pointAdmis}) contigu) {
+    final role = mots[i].group(0)!.replaceFirst(RegExp(r"^l['’]"), '');
+    if (!_rolesDeCasse.contains(_plie(role)) || !contigu(i, i + 1)) return null;
+    var k = i + 1;
+    while (k < i + 3 &&
+        _particulesDeNom.contains(mots[k].group(0)) &&
+        contigu(k, k + 1)) {
+      k++;
+    }
+    final mot = mots[k].group(0)!;
+    // Derrière une particule (« le stagiaire de quorvaux »), la lecture stricte
+    // de « du x » : « le client de la banque » reste lisible.
+    if (!_nomApresRole(mot) || (k > i + 1 && !_nomPossible(mot))) return null;
+    var fin = k;
+    if (_prenom(mot) &&
+        contigu(k, k + 1) &&
+        _nomApresRole(mots[k + 1].group(0)!)) {
+      fin++;
+    }
+    return (debut: i + 1, fin: fin);
   }
 
   /// Indice du nom derrière « du », « des » ou « de la » ouvert au mot [p].
@@ -1725,6 +1775,18 @@ final class NomMinusculesDetector implements EntityDetector {
           _nomPossible(mots[i + 4].group(0)!)) {
         ajoute(i + 4, i + 4, 0.5);
       }
+    }
+    // P2-1231 : « la salariée x », « LE CLIENT X ». Passe à part, qui ne fait
+    // qu'ajouter, hors casse ordinaire : celle-ci est lue par
+    // `MetierPatronymeDetector`.
+    for (var i = 0; !ordinaire && i + 1 < mots.length; i++) {
+      final n = _nomDerriereRole(mots, i, contigu);
+      if (n == null) continue;
+      if (trouves.any(
+          (e) => e.start <= mots[n.debut].start && e.end >= mots[n.fin].end)) {
+        continue;
+      }
+      ajoute(n.debut, n.fin, 0.7, civilite: true);
     }
     trouves.sort((a, b) => a.start - b.start);
 

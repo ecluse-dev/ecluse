@@ -6603,6 +6603,13 @@ règle, 18 ont un mot masqué (8 avant) : qualificatifs hors de la liste fermée
 Connexion »). **Restent en clair** : un nom qui est aussi une commune ou un qualificatif de la liste, un texte tout en capitales, et le
 nom écrit en minuscules.
 
+**Rôle et nom en minuscules ou en capitales (P2-1231).** « la salariée quorvaux », « LE CLIENT QUORVAUX » : dans un texte écrit tout
+en minuscules ou tout en capitales, le mot qui suit le rôle est masqué et repris. **Coût** : le mot ordinaire absent des listes fermées
+est masqué de même : 7 témoins sur 200 écrits avant la règle, mais 39 sur 126 (31 %) sur un vocabulaire qui n'a pas servi à
+l'écrire (« le client lucide »). **Restent en clair** : un texte de casse ordinaire (« La salariée quorvaux ») ; un nom égal à un mot
+des listes ou à une forme conjuguée, ou terminé comme un participe (« -é », « -ant », « -inte ») ou un adjectif (« -euse », « -ible »,
+« -able », « -ique », « -ive », « -if ») ; et un nom en « -aux » n'est pas repris seul plus loin.
+
 **Nom derrière une fonction abrégée (P2-1153).** « IDE benali informée », « vu avec l'AS BRELARD » : le mot est masqué si un indice de personne
 l'entoure, et n'est jamais appris. **Restent en clair** : 112 noms sur 200 lignes écrites à l'aveugle (178 avant). **Masqués à tort** : 11 témoins
 sur 200 (0 avant).
