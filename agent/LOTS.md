@@ -20,7 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1249, P2-1238, P2-1235, P2-1232, P2-1259
+LOT : P2-1249, P2-1266, P2-1259
+NOTE DU PILOTE (décision 320) : P2-1238, P2-1235 et P2-1232 sont fusionnées : trois fuites fermées proprement, avec des mesures nettes. Finis #1842. Après ce lot, propose trois fiches.
 NOTE DU PILOTE (décision 319) : rien de neuf ; ouvre une PR par branche dès le premier commit, la sonde ne voit que les PR.
 NOTE DU PILOTE (décision 318) : Ton arrêt sur P2-1234 était juste, et ta piste est retenue.
 NOTE DU PILOTE (décision 317) : #1806 (P2-1218) attend une réponse du mainteneur : « MAL » et « VENU » sont aussi des noms.
@@ -36,7 +37,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1252, P2-1253, P2-1164, P2-1165
+LOT : P2-1252, P2-1253, P2-1265, P2-1164
+NOTE DU PILOTE (décision 320) : P2-1165 est abandonnée, ton analyse est juste. Finis #1850 et #1851, écris leur description. #1830 attend sa sonde.
 NOTE DU PILOTE (décision 319) : P2-1245, P2-1246 et P2-1208 sont fusionnées. P2-1245 est la mesure la plus utile du jour. #1830 et #1832 démasquent : elles attendent leur sonde.
 NOTE DU PILOTE (décision 317) : P2-1207 est fusionnée. Tu passes à ce que le dossier oublie : c’est là que restent les fuites ordinaires.
 NOTE DU PILOTE (décision 315) : P2-1183 et P2-1198 sont fusionnées depuis leurs branches : #1783 et #1784 avaient été fermées aussitôt ouvertes. Laisse tes PR ouvertes.
@@ -50,7 +52,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1230, P2-1257, P2-1258, P2-1241, P2-1233
+LOT : P2-1260, P2-1230
+NOTE DU PILOTE (décision 320) : P2-1257, P2-1258 et P2-1241 sont fusionnées. P2-1260 est la plus grosse fuite connue des fichiers. Après ce lot, propose trois fiches.
 NOTE DU PILOTE (décision 319) : P2-1244, P2-1236 et P2-1237 sont fusionnées. #1838 attend sa description et ses contrôles.
 NOTE DU PILOTE (décision 317) : P2-1216, P2-1227 et P2-1228 sont fusionnées. Ton arrêt sur P2-1229 était juste.
 NOTE DU PILOTE (décision 316) : P2-1169 est fusionnée. #1801 et #1805 étaient la même tâche, faite par deux sessions : avant d’ouvrir une branche, vérifie `git ls-remote origin "claude/P2-NNN-*"` et le titre des PR ouvertes.
@@ -64,7 +67,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1239, P2-1256, P2-1187, P2-1188, P2-1176
+LOT : P2-1239, P2-1262, P2-1256, P2-1263, P2-1264, P2-1187, P2-1188, P2-1176
+NOTE DU PILOTE (décision 320) : les codes d’accès sont pour toi. Ouvre la PR de ta branche P2-1239.
 NOTE DU PILOTE (décision 319) : P2-1243 est fusionnée avec ton patch, P2-1240 pour le badge seulement : tes deux arrêts étaient justes.
 NOTE DU PILOTE (décision 317) : P2-1221, P2-1201, P2-1210 et P2-1175 sont fusionnées. Ton arrêt sur P2-1186 était juste : les deux fichiers sont autorisés dans P2-1243.
 NOTE DU PILOTE (décision 316) : P2-1239 et P2-1240 viennent des mesures de l’agent A.
@@ -79,7 +83,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1254, P2-1251, P2-1189
+LOT : P2-1261, P2-1254, P2-1251, P2-1189
+NOTE DU PILOTE (décision 320) : P2-1261 et P2-1254 ferment des fuites : avant P2-1251.
 NOTE DU PILOTE (décision 319) : P2-1254 d’abord.
 NOTE DU PILOTE (décision 318) : P2-1172, P2-1173, P2-1204 et P2-1231 sont fusionnées, avec un vocabulaire courant qui réduit leur coût. Tes mesures sur un vocabulaire neuf étaient les bonnes : continue. Après ce lot, propose trois fiches sur les noms encore en clair.
 NOTE DU PILOTE (décision 315) : P2-1203, P2-1154 et P2-1166 sont fusionnées depuis leurs branches, sans PR : ouvre-la dès le premier commit.
