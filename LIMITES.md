@@ -1297,6 +1297,25 @@ sur 500 dans chacune des sept colonnes d'identité. **Non vérifié** : aucun fi
 Google Sheets n'a été essayé, seulement des classeurs fabriqués par les tests, `openpyxl` et
 LibreOffice.
 
+### Présentations en option, `.pptx` et `.odp` (P2-1243, P2-1187, P2-1188)
+
+Lues seulement si l'application les demande (`formatsPresentations` ; la démo
+les active). Sont lus : titres, corps, zones de texte, formes groupées,
+tableaux et notes du présentateur.
+
+- **Ordre de lecture** : les diapositives suivent l'ordre de la présentation ;
+  dans une diapositive, le texte sort dans **l'ordre du fichier** (ordre
+  d'empilement), sans tri par position. Un titre peut suivre le corps du texte.
+  Relisez l'aperçu avant l'envoi.
+- **Non lus, signalés** : diapositives, formes et cases masquées (comptées),
+  commentaires, texte des masques et dispositions, pieds de page déclarés d'un
+  `.odp`, texte de remplacement des images, graphiques, SmartArt, objets
+  incorporés ; les images ont leur avertissement.
+- **Refusés** : mot de passe, XML douteux, archive trop dense, présentation
+  sans texte faite d'images ou d'objets ; `.ppt`, `.pptm`, `.ppsx`, `.potx`.
+- **Non vérifié** : aucun fichier écrit par Microsoft PowerPoint n'a été
+  essayé ; en `.odp`, une forme posée sur un calque invisible serait lue.
+
 ### Intégrité des archives `.docx` et `.odt` (P2-27)
 
 Un `.docx` ou `.odt` dont le contenu ne correspond plus à la somme de contrôle
