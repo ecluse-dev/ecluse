@@ -2,6 +2,7 @@ import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
 import 'metier_patronyme_detector.dart';
+import 'communes_par_departement.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
 import 'noms_communs_sujet.dart';
@@ -20,8 +21,9 @@ import 'verbes_conjugues.dart';
 /// seul un prénom de l'INSEE est accepté (sauf derrière « représenté(e) par »).
 /// Un prénom absent de ce fichier laisse donc le nom en clair, comme avant.
 ///
-/// Troisième règle (P2-1152) : le mot écrit derrière un numéro de chambre ou de
-/// lit, dans les trois casses, sauf s'il est un mot du soin.
+/// Troisième règle (P2-1152, resserrée en P2-1177) : le mot à majuscule écrit
+/// derrière un numéro de chambre ou de lit, sur une ligne en casse ordinaire,
+/// s'il est suivi d'un indice qu'on parle d'une personne.
 ///
 /// Règle qui n'AJOUTE que des entités. La confiance 0.6 fait que le dossier
 /// n'apprend aucun patronyme de ce seul indice.
@@ -431,6 +433,97 @@ final class IntroducteurNomDetector implements EntityDetector {
     ].any(_motsDeChambre.contains);
   }
 
+  /// P2-1177 : ce qui suit le nom. « : », virgule, tiret détaché ou fin de
+  /// ligne ; l'absence d'indice laisse le mot lisible (« Ch 34 Siphon neuf »).
+  static final RegExp _separateurDeNom = RegExp(
+    '$_h*(?:[:,]|[.!?…]*$_h*(?=[\\r\\n]|\$))|$_h+[–—-](?=$_h)',
+  );
+
+  /// Négation, pronom réfléchi ou auxiliaire : un verbe suit.
+  static final RegExp _ouvreUnVerbe = RegExp(
+    '$_h+(?:(?:a|va|est|était|sera|avait|se|ne)(?![\\p{L}\\p{N}\'’-])'
+    '|[sn][\'’](?=\\p{Ll}))',
+    unicode: true,
+  );
+
+  /// Mot en minuscules qui suit, un adverbe sauté (« bien dormi »).
+  static final RegExp _motDApres = RegExp(
+    '$_h+(?:(?:très|bien|mal|toujours|encore|plus|moins)$_h+)?'
+    '(\\p{Ll}[\\p{Ll}\\p{M}]*)(?![\\p{L}\\p{N}\'’-])',
+    unicode: true,
+  );
+
+  /// États usuels que ni les verbes ni la terminaison « -é » ne reconnaissent.
+  static final Set<String> _etats = ('calme stable confus confuse somnolent '
+          'somnolente algique anxieux anxieuse douloureux douloureuse fébrile '
+          'apyrétique mutique asthénique dyspnéique nauséeux nauséeuse triste '
+          'inquiet inquiète agressif agressive opposant opposante absent '
+          'absente présent présente sorti sortie parti partie endormi endormie '
+          'dormi')
+      .split(' ')
+      .toSet();
+
+  static final RegExp _participe = RegExp(r'é(?:e|s|es)?$');
+
+  /// Étiquette de formulaire devant sa donnée (« Tél : 06… », « DDN 12/03 ») :
+  /// le « : » n'annonce pas ici ce qu'on dit d'une personne.
+  static final Set<String> _etiquettes = ('tél tel port portable gsm mail '
+          'courriel e-mail ddn né née ipp iep ins nir prénom nom sexe âge age '
+          'poids taille température tension pouls dextro allergie allergies '
+          'autonomie objectif régime contention transmission')
+      .split(' ')
+      .toSet();
+
+  static final RegExp _donnee = RegExp('$_h*[:\\d]');
+
+  /// « RAS » : le seul état écrit en capitales.
+  static final RegExp _rienASignaler =
+      RegExp('$_h+RAS(?![\\p{L}])', unicode: true);
+
+  static bool _suiviDUnIndice(String text, int fin) {
+    if (_rienASignaler.matchAsPrefix(text, fin) != null ||
+        _separateurDeNom.matchAsPrefix(text, fin) != null ||
+        _ouvreUnVerbe.matchAsPrefix(text, fin) != null) {
+      return true;
+    }
+    final mot = _motDApres.matchAsPrefix(text, fin)?.group(1);
+    if (mot == null) return false;
+    return estVerbeConjugue(mot) ||
+        _etats.contains(mot) ||
+        _participe.hasMatch(mot);
+  }
+
+  static final RegExp _minuscule = RegExp(r'\p{Ll}', unicode: true);
+  static final RegExp _majuscule = RegExp(r'\p{Lu}', unicode: true);
+
+  /// Sur une ligne toute en minuscules ou toute en capitales, la casse ne dit
+  /// plus rien et l'indice seul prendrait « siphon bouché » : rien n'est lu.
+  static bool _casseOrdinaire(String text, int position) {
+    final debut = position == 0 ? 0 : text.lastIndexOf('\n', position) + 1;
+    var fin = text.indexOf('\n', position);
+    if (fin < 0) fin = text.length;
+    final ligne = text.substring(debut, fin);
+    return _minuscule.hasMatch(ligne) && _majuscule.hasMatch(ligne);
+  }
+
+  static final Set<String> _communes = {
+    for (final liste in communesParDepartement.values) ...liste.split('\n'),
+  };
+
+  /// Commune seule en fin de ligne (« Ch 7 Besançon ») : rien ne dit que c'est
+  /// une personne. Avec un autre indice, le patronyme homonyme reste masqué.
+  static bool _communeEnFinDeLigne(String text, String mot, int fin) {
+    if (!_finDeLigne.hasMatch(text.substring(fin))) return false;
+    final cle = _sansAccent(mot.toLowerCase())
+        .toUpperCase()
+        .replaceAll(RegExp('[^A-Z]+'), ' ')
+        .replaceFirst(RegExp(r'^(?:LE|LA|LES|L) '), '')
+        .replaceFirst(RegExp(r'^ST '), 'SAINT ');
+    return _communes.contains(cle.trim());
+  }
+
+  static final RegExp _finDeLigne = RegExp('^$_h*[.!?…]*$_h*(?:\$|[\\r\\n])');
+
   /// P2-1152 : le nom écrit derrière un numéro de chambre, avec le prénom ou le
   /// nom qui le suit.
   static Iterable<DetectedEntity> _derriereChambre(String text) sync* {
@@ -439,8 +532,12 @@ final class IntroducteurNomDetector implements EntityDetector {
       if (m == null) continue;
       final mot = m.group(2)!;
       // « Petit déjeuner », « petit passage » : « Petit » seul est un patronyme.
-      if (_motDeSoin(mot) ||
+      if (!_capitale(mot) && !_capitale(m.group(0)!) ||
+          !_casseOrdinaire(text, m.start) ||
+          _motDeSoin(mot) ||
           _sigleDeSoin(mot) ||
+          _etiquettes.contains(mot.toLowerCase()) &&
+              _donnee.matchAsPrefix(text, m.end) != null ||
           _adjectifDeSoin.matchAsPrefix(text, m.start) != null) {
         continue;
       }
@@ -448,12 +545,13 @@ final class IntroducteurNomDetector implements EntityDetector {
       final suite = _motSuivant.matchAsPrefix(text, fin);
       if (suite != null) {
         final second = suite.group(1)!;
-        final memeCasse = _capitale(second) == _capitale(mot);
-        if (memeCasse &&
-            !_motDeSoin(second) &&
-            (_estPrenom(second) || _estPrenom(mot))) {
+        if (_capitale(second) && !_motDeSoin(second) && !_sigleDeSoin(second)) {
           fin = suite.end;
         }
+      }
+      if (!_suiviDUnIndice(text, fin) ||
+          _communeEnFinDeLigne(text, text.substring(m.start, fin), fin)) {
+        continue;
       }
       yield _entite(text, m.start, fin);
     }
@@ -461,13 +559,15 @@ final class IntroducteurNomDetector implements EntityDetector {
 
   /// « ECG », « HTA » : sigle connu, écrit en capitales.
   static bool _sigleDeSoin(String mot) =>
-      mot == mot.toUpperCase() && NameDetector.estSigleExclu(mot);
+      mot == mot.toUpperCase() &&
+      (mot.length <= 3 || NameDetector.estSigleExclu(mot));
 
   /// Adjectif qui est aussi un patronyme courant, devant un mot du soin.
   static final RegExp _adjectifDeSoin = RegExp(
     '(?:petite?|grande?|grosse?|bon|bonne|forte?|longue?)$_h+'
-    '(?:d[ée]j|passage|malaise|repas|saignement|creux|moment|probl[èe]me|'
-    'souci|mot|appétit|lit|hématome|sieste|selle|toilette|douleur|fièvre)',
+    '(?:d[ée]j(?:eun[eé]r?)?|passage|malaise|repas|saignement|creux|moment|'
+    'probl[èe]me|souci|mot|appétit|lit|hématome|sieste|selle|toilette|'
+    'douleur|fièvre)s?(?![\\p{L}])',
     caseSensitive: false,
     unicode: true,
   );

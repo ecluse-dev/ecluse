@@ -9,28 +9,51 @@ void main() {
       (await Ecluse.redact(texte, dossier: Dossier(regle: RegleNoms.inclusion)))
           .maskedText;
 
-  group('le nom est masqué, trois casses', () {
+  group('casse ordinaire : le nom suivi d\'un indice est masqué', () {
     const cas = [
       ('Ch 7 Chevalier : selles ce matin.', 'Chevalier'),
       ('Ch. 4 Drouvier agité cette nuit.', 'Drouvier'),
       ('Chambre 15 Quorvaux a chuté à 6 h.', 'Quorvaux'),
-      ('ch7 Brelard : pansement refait.', 'Brelard'),
+      ('ch7 Brelard, pansement refait.', 'Brelard'),
       ('lit 4 Vautrelle : tension basse.', 'Vautrelle'),
       ('112 : Marvezin : température 38,2.', 'Marvezin'),
       ('Ch 21 Le Goff - glycémie à contrôler.', 'Goff'),
       ('Chambre 2 Da Silva, appeler la famille.', 'Silva'),
+      ('Ch 3 Kelbrun dort.', 'Kelbrun'),
+      ('Ch 3 Treboux bien dormi.', 'Treboux'),
+      ('Ch 3 Treboux s\'est levé seul.', 'Treboux'),
+      ('Ch 9 Zavrillec', 'Zavrillec'),
+      ('Ch 9 Zavrillec.\nRAS', 'Zavrillec'),
+      ('Ch 8 Petit Mottet : calme.', 'Mottet'),
+      ('Ch 8 Grand Litaudon dort.', 'Litaudon'),
+      ('Ch 8 CHEVALIER : à voir.', 'CHEVALIER'),
+      ('lit 3 Vuillemin RAS', 'Vuillemin'),
     ];
     for (final (texte, nom) in cas) {
-      for (final (casse, t) in [
-        ('ordinaire', texte),
-        ('minuscules', texte.toLowerCase()),
-        ('capitales', texte.toUpperCase()),
-      ]) {
-        test('$casse : $texte', () async {
-          expect((await masque(t)).toLowerCase(),
-              isNot(contains(nom.toLowerCase())));
-        });
-      }
+      test(texte, () async {
+        expect(await masque(texte), isNot(contains(nom)));
+      });
+    }
+  });
+
+  group('sans indice, le mot reste lisible', () {
+    const cas = [
+      'Ch 34 siphon bouché',
+      'Ch 7 BMR isolement',
+      'Ch 2 pyrexie',
+      'lit 13 punaises suspectées',
+      'Ch 34 Siphon neuf posé hier',
+      'Ch 7 Tél 06',
+      'Ch 7 Sexe : F',
+      'Ch 7 DDN : 12/03/1941',
+      'Ch 7 Besançon',
+      'Ch 7 Vesoul.',
+      'Ch 7 petit déjeuner pris',
+    ];
+    for (final texte in cas) {
+      test(texte, () async {
+        expect(await masque(texte), isNot(contains('[NOM_')));
+      });
     }
   });
 
@@ -72,7 +95,7 @@ void main() {
 
     test('nom et prénom en un seul empan', () {
       expect(lus('Ch 7 Chevalier Marcel : selles.'), ['Chevalier Marcel']);
-      expect(lus('ch 7 marcel chevalier agité'), ['marcel chevalier']);
+      expect(lus('ch 7 marcel chevalier agité'), isEmpty);
     });
 
     test('un numéro décimal ou une heure ne sont pas une chambre', () {
