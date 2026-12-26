@@ -217,18 +217,47 @@ final RegExp _formeJetonCrochetFermantPerdu = RegExp(
   '\\[($_libellesConnus)_([0-9]+(?:\\.[0-9]+)?)(?![\\w\\]]|[ \\t]*\\.[ \\t]*[0-9])',
 );
 
+/// Ce qui peut séparer les morceaux d'un jeton coupé ou encodé : tout blanc
+/// Unicode (insécables, tabulation, fin de ligne), les caractères de largeur
+/// nulle, le soulignement et sa forme encodée (`%5F`, `%20`), la barre oblique
+/// inversée, et le `>` d'une citation Markdown en début de ligne.
+const _coupure = r'(?:\r?\n[ \t]*>|[\s\u200B-\u200D\u2060_\\]|%5[Ff]|%20)+';
+
+/// Jeton d'un libellé émis (littéraux compris), coupé ou encodé (`%5B`, `%5D`,
+/// `%5F`) : jamais restauré, mais signalé (P2-1228, mesure P2-1214 : aucune de
+/// ces formes ne donnait de signal). Libellés en capitales seulement, comme
+/// les autres déformations, et numéro borné : un signalement ne recopie jamais
+/// un long nombre écrit dans la réponse.
+final RegExp _formeJetonCoupeOuEncode = RegExp(
+  '(\\[|%5[Bb])[\\s\\u200B-\\u200D\\u2060]*'
+  '(${[
+    for (final t in EntityType.values) entityTypeLabel(t),
+    'LITTERAL',
+  ].map((l) => l.replaceAll('_', _coupure)).join('|')})'
+  '($_coupure)'
+  r'([0-9]{1,6}(?:\.[0-9]{1,6})?)[\s\u200B-\u200D\u2060]*\\?(\]|%5[Dd])',
+);
+
+/// Séparateur d'un jeton que la restauration tolère déjà : entre crochets
+/// ordinaires, il n'est ni coupé ni encodé (`[NOM 99]` reste tel quel).
+final RegExp _separateurOrdinaire = RegExp(r'^[ _\\]+$');
+
+final RegExp _coupureDansLibelle = RegExp(_coupure);
+
 /// Jetons de forme connue présents dans [squelette] (voir
 /// [_restoreCarteEtSquelette]) : jamais le texte restauré.
 List<JetonNonRestaure> _jetonsNonRestaures(String squelette) {
   final trouves = <JetonNonRestaure>[];
-  for (final m in _formeJetonCrochets.allMatches(squelette)) {
-    trouves.add(JetonNonRestaure(m[1]!, m[2]!));
-  }
-  for (final m in _formeJetonSeparateur.allMatches(squelette)) {
-    trouves.add(JetonNonRestaure(m[1]!, m[2]!));
-  }
-  for (final m in _formeJetonCrochetFermantPerdu.allMatches(squelette)) {
-    trouves.add(JetonNonRestaure(m[1]!, m[2]!));
+  final vus = <Match>[];
+  for (final motif in [
+    _formeJetonCrochets,
+    _formeJetonSeparateur,
+    _formeJetonCrochetFermantPerdu,
+  ]) {
+    for (final m in motif.allMatches(squelette)) {
+      trouves.add(JetonNonRestaure(m[1]!, m[2]!));
+      vus.add(m);
+    }
   }
   for (final m in _formeJetonSansCrochets.allMatches(squelette)) {
     final sansCrochets = m[0]!;
@@ -236,6 +265,27 @@ List<JetonNonRestaure> _jetonsNonRestaures(String squelette) {
     trouves.add(JetonNonRestaure(
       sansCrochets.substring(0, coupure),
       sansCrochets.substring(coupure + 1),
+    ));
+    vus.add(m);
+  }
+  // Un jeton coupé ou encodé qu'une forme ci-dessus a déjà vu n'est pas
+  // signalé une seconde fois. Les correspondances sont triées pour un seul
+  // parcours.
+  vus.sort((a, b) => a.start.compareTo(b.start));
+  var i = 0;
+  var finVue = 0;
+  for (final m in _formeJetonCoupeOuEncode.allMatches(squelette)) {
+    while (i < vus.length && vus[i].start < m.end) {
+      if (vus[i].end > finVue) finVue = vus[i].end;
+      i++;
+    }
+    if (finVue > m.start) continue;
+    if (m[1] == '[' && m[5] == ']' && _separateurOrdinaire.hasMatch(m[3]!)) {
+      continue;
+    }
+    trouves.add(JetonNonRestaure(
+      m[2]!.replaceAll(_coupureDansLibelle, '_'),
+      m[4]!,
     ));
   }
   return trouves;

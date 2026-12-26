@@ -29,11 +29,23 @@ final Map<IngestFormat, List<int>> _valides = {
   }),
   IngestFormat.xlsx: classeur(ligne(1, [texte('A1', 'Bonjour')])),
   IngestFormat.ods: classeurOds(ligneOds([texteOds('Bonjour')])),
+  IngestFormat.pptx: buildStoredZip({
+    '_rels/.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/'
+        'package/2006/relationships"><Relationship Id="r1" Type="http://'
+        'schemas.openxmlformats.org/officeDocument/2006/relationships/'
+        'officeDocument" Target="ppt/presentation.xml"/></Relationships>',
+    'ppt/presentation.xml': '<p:presentation xmlns:p="http://schemas.'
+        'openxmlformats.org/presentationml/2006/main"/>',
+  }),
   IngestFormat.pdf:
       File('../../bench/pdf/metadonnees_annotation.pdf').readAsBytesSync(),
 };
 
-const _enOption = {...formatsBureautiques, ...formatsTableurs};
+const _enOption = {
+  ...formatsBureautiques,
+  ...formatsTableurs,
+  ...formatsPresentations,
+};
 
 /// Lève une erreur à tout accès : prouve qu'aucun octet n'est lu.
 final class _OctetsInterdits extends ListBase<int> {

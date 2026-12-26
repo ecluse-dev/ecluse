@@ -59,7 +59,9 @@ final class PartiesArchive {
   /// Refus du lecteur pour une partie absente ou lue deux fois.
   final Never Function() _absente;
 
-  ElementXml xml(String nom, String racine, String espace) {
+  /// [prefixe] et [autresPrefixes] : voir [lisXml].
+  ElementXml xml(String nom, String racine, String espace,
+      {String? prefixe, Map<String, String> autresPrefixes = const {}}) {
     final fichier = _archive.findFile(nom);
     // Une partie lue deux fois (deux feuilles, une seule partie) ferait
     // grossir le texte sans que le fichier grossisse.
@@ -84,13 +86,21 @@ final class PartiesArchive {
       }
     }
     final texte = utf8.decode(contenu);
-    final refus = namespacePrefixRefusal(texte,
-            namespace: espace, expectedPrefix: null, format: format) ??
+    var refus = namespacePrefixRefusal(texte,
+            namespace: espace, expectedPrefix: prefixe, format: format) ??
         unsupportedXmlRefusal(texte, format: format);
+    for (final MapEntry(:key, :value) in autresPrefixes.entries) {
+      refus ??= namespacePrefixRefusal(texte,
+          namespace: value, expectedPrefix: key, format: format);
+    }
     if (refus != null) {
       throw RefusTableur(IngestRefused(refus, code: refusXmlMalforme));
     }
-    return lisXml(texte, racine: racine, espace: espace);
+    return lisXml(texte,
+        racine: racine,
+        espace: espace,
+        prefixe: prefixe,
+        autresPrefixes: autresPrefixes);
   }
 
   Map<String, Relation> relations(String nom) =>
