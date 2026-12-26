@@ -3291,7 +3291,7 @@ restent révisables par le mainteneur.
 314. **26 décembre, 4 h 40 (décision du pilote, révisable par le mainteneur).** Neuf tâches en une PR : P2-1195 (#1778), P2-1202 (#1786), P2-1182 (#1787), P2-1199 (#1788), P2-1167 (#1790), et les rapports P2-1191 (#1780), P2-1197 (#1781), P2-1205 (#1782), P2-1194 (#1785).
     1. **Sécurité** (P2-1195) : après l'appel, plus aucun mot du texte ne reste dans un champ statique. L'agent C a trouvé une seconde rétention, plus grave : la suite de toutes les valeurs masquées, en clair. Coût : + 9 % sur 200 noms à particule.
     2. **« La toilette de josette Brelard »** : prénom et nom masqués (200 lignes sur 200 en clair avant, 11 après). Le pilote a abaissé la confiance de cette lecture : elle remplaçait celle qui apprenait « josette DROUVIER » au dossier.
-    3. **Prénom seul dans un texte tout en minuscules** (« elle réclame colette ») : 218 phrases sur 300 en clair avant, 26 après ; objectif de 5 % non atteint (8,7 %).
+    3. **Prénom seul dans un texte tout en minuscules** (« elle réclame colette ») : 218 phrases sur 300 en clair avant, 26 après ; objectif de 5 % non atteint (8,7 %). La sonde a montré des mots du soin masqués à tort (« pronostic vital », « aide manuelle », « constance ») : le pilote les rend lisibles, sauf derrière un verbe.
     4. **Export** : colonne de nom d'un `INSERT` SQL, vCard, HL7 `PID-5`, FHIR : 11 formes sur 11 en clair avant, aucune après.
     5. **P2-1179 (#1761) n'est pas intégrée** : 5 dossiers sur 12 000 perdaient un nom à la pièce suivante. Reprise : P2-1216.
     6. **Durée des tests** (P2-1191) : découper la CI en trois lots ramènerait `ecluse_redact` à environ dix minutes, calcul non essayé. Cela touche `.github/` : au mainteneur.

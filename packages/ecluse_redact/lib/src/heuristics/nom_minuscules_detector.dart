@@ -1624,7 +1624,9 @@ final class NomMinusculesDetector implements EntityDetector {
           'oui non merci bonjour bonsoir salut madame monsieur maman papa '
           'bebe dame homme femme fille fils pere mere frere soeur tante oncle '
           // « ben oui », « l'iban », « je félicite » : relevés par les tests.
-          'ben iban felicite')
+          'ben iban felicite '
+          // « à saint louis », « la sainte anne » (sonde de P2-1167).
+          'saint sainte')
       .split(' ')
       .toSet();
 
@@ -1645,7 +1647,10 @@ final class NomMinusculesDetector implements EntityDetector {
           'charite foi grace amour ami amie colombe merlin martin loup lion '
           'harmonie melodie garance vanille cannelle jour nuit matin soir '
           'midi vie eau air terre gai aide charlotte '
-          'max eden sam alarme urbain')
+          'max eden sam alarme urbain '
+          // Mots du soin et du bureau relevés par la sonde de P2-1167.
+          'vital vitale manuel manuelle barbe serine constance conception '
+          'placide gracieuse franco')
       .split(' ')
       .toSet();
 
