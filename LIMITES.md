@@ -6761,6 +6761,7 @@ masqué ; un mot ordinaire à cette place (« Gants ») l'est aussi. **Restent e
 `vocabulaire_courant.dart` reste lisible. Les taux de masquage à tort donnés plus haut pour P2-1172, P2-1173, P2-1204 et P2-1231 datent
 d'avant cette liste. **Reste masqué à tort** : un mot ordinaire qui est aussi un nom de famille (« modeste », « lucide »), ou absent de la
 liste.
+Un accord (« s », « e ») d'un mot de la liste ne rend pas lisible un nom de l'Insee (« Chèze », « Gardère », P2-1251).
 
 **Badge et poste interne (P2-1240).** « Badge : 4512 » est masqué. Un numéro de poste interne (« poste interne 214 ») reste lisible.
 
