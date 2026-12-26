@@ -1681,7 +1681,9 @@ final class NameDetector implements EntityDetector {
   static List<String> partiesDeNomDouble(String value, double confidence) => [
         if (confidence > 0.5 && value.contains('-'))
           for (final m in _nomATraitDUnion.allMatches(value))
-            ..._moitiesReprenables(m[0]!),
+            // P2-1157 : « Auto-école X » n'est pas un nom double.
+            if (!_motsDeRaisonSociale.contains(m[0]!.toLowerCase()))
+              ..._moitiesReprenables(m[0]!),
       ];
 
   /// P2-1131 : « Mme Drouvier-Quorvaux est là. Quorvaux rappelle. » — chaque
@@ -7661,6 +7663,36 @@ final class NameDetector implements EntityDetector {
     }
     return _patronymeApresInitialeCentrale(mots,
         sousCivilite: confidence == 0.9);
+  }
+
+  /// Mots de métier ou de forme qui ouvrent une raison sociale (P2-1157).
+  /// Liste fermée : les quarante de la mesure P2-1141, leurs graphies sans
+  /// accent et les formes « Ets », « SARL », « SAS », « EURL ».
+  static const Set<String> _motsDeRaisonSociale = {
+    'menuiserie', 'garage', 'boulangerie', 'pharmacie', 'boucherie', //
+    'ambulances', 'transports', 'entreprise', 'société', 'societe', //
+    'blanchisserie', 'plomberie', 'carrosserie', 'électricité',
+    'electricite', //
+    'peinture', 'maçonnerie', 'maconnerie', 'imprimerie', 'librairie', //
+    'fleuriste', 'traiteur', 'laboratoire', 'cabinet', 'agence', 'maison', //
+    'atelier', 'ferme', 'domaine', 'hôtel', 'hotel', 'restaurant', //
+    'charpente', 'serrurerie', 'toiture', 'paysages', 'jardinerie', //
+    'optique', 'coiffure', 'taxi', 'auto-école', 'auto-ecole', 'scierie', //
+    'fromagerie', 'coopérative', 'cooperative', 'ets', 'établissements', //
+    'etablissements', 'sarl', 'sas', 'eurl',
+  };
+
+  /// P2-1157 : [mot] ouvre la valeur [value] (« Menuiserie Lambert ») et dit un
+  /// métier : le dossier ne doit pas l'apprendre comme patronyme, sinon « la
+  /// menuiserie passe jeudi » est masqué dans la pièce suivante. Derrière une
+  /// civilité (« M. Maison »), le mot n'ouvre pas la valeur : il reste appris.
+  /// Coût : « Maison Lambert » écrit nom d'abord, sans civilité, ne fait plus
+  /// reprendre « Maison ».
+  static bool estMetierDeRaisonSociale(String value, String mot) {
+    final mots = value.trim().split(RegExp(r'\s+'));
+    return mots.length > 1 &&
+        mots.first.toLowerCase() == mot.toLowerCase() &&
+        _motsDeRaisonSociale.contains(mot.toLowerCase());
   }
 
   /// Patronyme (casse d'origine) qu'une entité `nom` déjà détectée établit
