@@ -20,6 +20,7 @@ import 'homonymes_patronymes.dart';
 import 'french_first_names.dart';
 import 'initiale_libelle_detector.dart';
 import 'metier_patronyme_detector.dart';
+import 'mot_courant.dart';
 import 'mots_neutres.dart';
 import 'nom_minuscules_detector.dart';
 import 'noms_communs_sujet.dart';
@@ -6246,6 +6247,31 @@ final class NameDetector implements EntityDetector {
     'SEGPA', 'UNIFAF',
   };
 
+  /// « Stagiaire : CUISINE Collective », « Agent : LUNDI Matin » : un intitulé
+  /// ou un moment, pas « NOM Prénom » (sonde de #1870). Ces lignes étaient
+  /// lisibles avant P2-1269.
+  static bool _intituleOuMoment(String premier, String second) {
+    final a = _foldAccents(premier.toLowerCase());
+    final b = _foldAccents(second.toLowerCase());
+    return _ouvreUnIntitule.contains(a) ||
+        RegExp(r'(?:erie|tion|iture|isme|logie|ment)$').hasMatch(a) ||
+        estMotCourant(b) ||
+        RegExp(r'(?:ive|if|ique|elle|iel|ielle|agere|ale|aux|euse|able|ible)$')
+                .hasMatch(b) &&
+            !_estPrenomDeLibelle(second);
+  }
+
+  static const Set<String> _ouvreUnIntitule = {
+    'cuisine', 'vente', 'horticulture', 'soudure', 'couture', 'coiffure', //
+    'electricite', 'commerce', 'accueil', 'entretien', 'secretariat', //
+    'compta', 'comptabilite', 'logistique', 'mecanique', 'peinture', //
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche', //
+    'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', //
+    'septembre', 'octobre', 'novembre', 'decembre', 'matin', 'midi', 'soir', //
+    'nuit', 'neant', 'refus', 'rappel', 'urgent', 'absent', 'absente', //
+    'aucun', 'aucune', 'merci', 'voir', 'idem', 'inconnu', 'inconnue', //
+  };
+
   /// Le mot qui suit un sigle ou un nom d'enseigne est souvent le lieu
   /// (« LIDL Morteau ») : une commune n'est pas prise pour un prénom rare.
   static final Set<String> _communesDuReferentiel = {
@@ -6270,7 +6296,8 @@ final class NameDetector implements EntityDetector {
     'contexte', 'demandes',
     'depens', 'discussion', 'dispositif', 'evaluation', 'faits', 'fond',
     'frais', 'introduction', 'jurisprudence', 'matin', 'motifs', 'moyens',
-    'neant', 'objectifs', 'oui', 'pieces', 'pretentions', 'procedure',
+    'neant', 'objectifs', 'oui', 'pieces', 'presentation', 'pretentions',
+    'procedure',
     'projet', 'rappel', 'recevabilite', 'repas', 'sante', 'signature', 'soir',
     'synthese', 'titre', 'toilette', 'total', 'travail', //
   };
@@ -6331,6 +6358,7 @@ final class NameDetector implements EntityDetector {
       if (r != null &&
           _patronymePossibleDeLibelle(r.group(1)!) &&
           !_siglesDeFormation.contains(r.group(1)!) &&
+          !_intituleOuMoment(r.group(1)!, r.group(2)!) &&
           _patronymePossibleDeLibelle(r.group(2)!) &&
           !_communesDuReferentiel.contains(_cleCommune(r.group(2)!))) {
         ajouts.add((r.start, r.end));

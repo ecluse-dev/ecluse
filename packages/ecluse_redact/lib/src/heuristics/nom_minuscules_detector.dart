@@ -628,7 +628,17 @@ final class NomMinusculesDetector implements EntityDetector {
               'paysagiste plombier policier polyglotte ponctuel ponctuelle '
               'postier protecteur protectrice schizophrene serveur soudeur '
               'sourde tuteur tutrice uterin vegetarien vegetarienne veterinaire '
-              'veuf veuve viticulteur volubile')
+              'veuf veuve viticulteur volubile '
+              // Relevés par le pilote (décision 324), lisibles avant P2-1254.
+              'maternel maternelle paternel paternelle gendarme boulangere '
+              'courage rit '
+              // Mots-outils : « votre mère dès le mois prochain ».
+              'des apres avant pendant depuis jusque lors vers chez sans sous '
+              'entre contre malgre selon puis ensuite enfin alors ainsi aussi '
+              'encore deja jamais toujours souvent parfois hier demain ici tres '
+              'trop peu assez bien mal quand comme dont mais donc car afin '
+              'actuellement desormais maintenant aujourd loin hors dehors '
+              'dedans dessus dessous partout')
           .split(' ')
           .toSet();
 
@@ -644,6 +654,7 @@ final class NomMinusculesDetector implements EntityDetector {
         !_complementsSeuls.contains(singulier) &&
         !_participes.contains(singulier) &&
         !_etatsDeProche.contains(singulier) &&
+        !_etatsDeProche.contains(nu) &&
         !_prenom(mot);
   }
 
