@@ -6603,6 +6603,12 @@ règle, 18 ont un mot masqué (8 avant) : qualificatifs hors de la liste fermée
 Connexion »). **Restent en clair** : un nom qui est aussi une commune ou un qualificatif de la liste, un texte tout en capitales, et le
 nom écrit en minuscules.
 
+**« La petite X », « La jeune X », « Le couple X » (P2-1204).** En casse ordinaire, le mot à capitale est masqué et repris (« petit » et
+« jeune » derrière un déterminant seulement). **Coût** : un nom commun écrit avec une majuscule et absent des listes fermées est masqué
+aussi (« La petite Pièce ») : 48 témoins masqués sur 83 (3 avant) sur un vocabulaire qui n'a pas servi à écrire la règle. **Restent en
+clair** : la même tournure tout en capitales ou en minuscules, et un nom égal à une commune, à un mot des listes, ou terminé en « -ée »,
+« -euse », « -ible », « -able », « -ique », « -ive ».
+
 **Nom derrière une fonction abrégée (P2-1153).** « IDE benali informée », « vu avec l'AS BRELARD » : le mot est masqué si un indice de personne
 l'entoure, et n'est jamais appris. **Restent en clair** : 112 noms sur 200 lignes écrites à l'aveugle (178 avant). **Masqués à tort** : 11 témoins
 sur 200 (0 avant).
