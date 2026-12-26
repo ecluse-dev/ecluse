@@ -12,6 +12,7 @@ final class PdfPageInfo {
     this.hasTextOperators = false,
     this.hasZeroSizeText = false,
     this.hasDoubtfulColumns = false,
+    this.hasSplitWords = false,
   });
 
   /// Texte extrait, tel quel (aucune transformation : les offsets des
@@ -47,6 +48,10 @@ final class PdfPageInfo {
   /// tabulation ait été posée (P2-1271) : un nom voisin peut rester lisible.
   /// Le document est lu, avec un avertissement.
   final bool hasDoubtfulColumns;
+
+  /// Un mot semble coupé en deux lignes par une colonne étroite (P2-1293) :
+  /// ses morceaux ne seraient pas reconnus. Le document est refusé.
+  final bool hasSplitWords;
 }
 
 /// Éléments hors du texte de page, que l'ingestion ne lit pas : ils peuvent
