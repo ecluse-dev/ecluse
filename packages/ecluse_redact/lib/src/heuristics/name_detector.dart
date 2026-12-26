@@ -6204,6 +6204,19 @@ final class NameDetector implements EntityDetector {
       caseSensitive: false,
       unicode: true);
 
+  /// P2-1274 : ce qui suit souvent « Prénom Nom » sans être un second nom
+  /// (médicament, logiciel, étiquette). Liste fermée de mots absents des trois
+  /// fichiers de l'Insee : « absent de l'Insee » ne suffit pas, un nom rare
+  /// l'est aussi. « Adr » et « Mél » y étaient déjà.
+  static const Set<String> _horsInseeApresNom = {
+    'adr', 'mel', 'matr', 'gsm', 'ddn', 'affectation', //
+    'urgent', 'cordialement', 'accueil', 'cardiologie', //
+    'efferalgan', 'kardegic', 'lovenox', 'tercian', 'loxapac', 'seresta', //
+    'xanax', 'forlax', 'skenan', 'risperdal', 'lasilix', //
+    'octime', 'chorus', 'netsoins', 'teams', 'outlook', 'doctolib', //
+    'pronote', //
+  };
+
   /// Mot écrit avec sa capitale, ou tout en capitales.
   static const String _motCapital =
       r"(?:\p{Lu}\p{Ll}+(?:[-'’]\p{Lu}?\p{Ll}+)*|\p{Lu}{2,}(?:[-'’]\p{Lu}+)*)";
@@ -6376,7 +6389,7 @@ final class NameDetector implements EntityDetector {
       ajouts.add((p.start, finDuPremier));
       if (second != null &&
           _patronymePossibleDeLibelle(second) &&
-          !const {'adr', 'mel'}.contains(_foldAccents(second.toLowerCase())) &&
+          !_horsInseeApresNom.contains(_foldAccents(second.toLowerCase())) &&
           _finDeSecondNom.matchAsPrefix(text, p.end) != null &&
           !communesGrandes.contains(_cleCommune(second))) {
         ajouts.add((p.end - second.length, p.end));
