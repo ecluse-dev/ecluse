@@ -3279,7 +3279,8 @@ final class NameDetector implements EntityDetector {
   static const Symbol cleMotsMasques = #ecluseMotsMasques;
 
   static bool _dejaMasque(String mot) {
-    final masques = Zone.current[cleMotsMasques];
+    // Par [drapeau] : la mémoire des lectures doit connaître ce réglage.
+    final masques = drapeau(cleMotsMasques);
     return masques is Set<String> && masques.contains(_motNu(mot));
   }
 
