@@ -1263,6 +1263,107 @@ final class IdentifiantDetector implements EntityDetector {
     return sortie;
   }
 
+  // --- Numéros d'une personne soignée (P2-1174) ------------------------------
+
+  /// Liste **fermée** de la fiche 1 de P2-1148 : « numéro de X » ne masque que
+  /// si X désigne une personne soignée. Facture, lit ou lot de vaccin désignent
+  /// une chose et restent lisibles. Les accents sont facultatifs et les mots
+  /// se joignent par un blanc, « _ », « - » ou rien : ce sont aussi des clés de
+  /// données (« numero_de_sejour », « numeroSejour »).
+  static const String _libelleDeSoignee =
+      '(?:numéro|numero|num\\.?|n[°ºᵒ]|no\\.)'
+      '$_joint(?:(?:de|du)$_joint|d[\'’_]?$_joint)?(?:(?:l[\'’]|la$_joint))?'
+      '(?:s[ée]jour|venue|admission|hospitalisation'
+      '|passage${_joint}aux${_joint}urgences'
+      '|pr[ée]l[èe]vement|[ée]chantillon|examen|accession'
+      '|anatomo-?pathologie|ordonnance|prescription'
+      '|bracelet(?:$_joint(?:d[\'’_]?$_joint)?identification)?'
+      '|inclusion|anonymat|donneur|receveur|ALD'
+      '|prise${_joint}en${_joint}charge'
+      '|bon${_joint}de${_joint}transport'
+      '|feuille${_joint}de${_joint}soins)(?![A-Za-zÀ-ÿ])';
+
+  /// Groupes de trois chiffres écrits à part (« 123 456 789 »), ou un seul
+  /// tenant, lettres de tête comprises (« AB-123456 », « 2026/41234 »).
+  static const String _valeurDeSoignee =
+      '(?:[0-9]{2,4}(?:$_h[0-9]{3}){1,4}(?![0-9A-Za-z]|[.,/][0-9])'
+      '|(?:[A-Z]{1,3}$_h)?[A-Za-z0-9]+(?:[/._-][A-Za-z0-9]+)*)';
+
+  static final RegExp _numeroDeSoignee = RegExp(
+    '(?<![A-Za-zÀ-ÿ])$_libelleDeSoignee'
+    '["\']?$_h*(?:(?:est$_h|[:=>;|#\\u001F])$_h*)?(?:["\'«“]$_h*)?'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    '($_valeurDeSoignee)',
+    caseSensitive: false,
+  );
+
+  /// Une cellule d'en-tête qui n'est que le libellé.
+  static final RegExp _enTeteDeSoignee = RegExp(
+    '^[ "\'\\u00A0\\u202F]*$_libelleDeSoignee[ "\'\\u00A0\\u202F]*\$',
+    caseSensitive: false,
+  );
+
+  static final RegExp _valeurSeule =
+      RegExp(_valeurDeSoignee, caseSensitive: false);
+
+  static final RegExp _cellule = RegExp(r'[;\t|\u001E\u001F]');
+
+  static void _retenirNumero(
+      String text, int debut, String valeur, List<DetectedEntity> trouves) {
+    if (!_ressembleAUnIdentifiant(valeur) ||
+        _formeDeDate.hasMatch(valeur) ||
+        _nirComplet.hasMatch(valeur) ||
+        _suiteDeMontant.matchAsPrefix(text, debut + valeur.length) != null) {
+      return;
+    }
+    trouves.add(DetectedEntity(
+      type: EntityType.identifiant,
+      start: debut,
+      end: debut + valeur.length,
+      value: valeur,
+      // Comme les pièces : un détecteur plus précis garde son type.
+      confidence: 0.25,
+    ));
+  }
+
+  static List<DetectedEntity> _numerosDeSoignee(String text) {
+    final trouves = <DetectedEntity>[];
+    for (final match in _numeroDeSoignee.allMatches(text)) {
+      final valeur = match.group(1)!;
+      _retenirNumero(text, match.end - valeur.length, valeur, trouves);
+    }
+    // En tableau, le libellé est une colonne : sa valeur est à la même place
+    // sur les lignes suivantes, tant qu'elles ont autant de cellules.
+    var colonnes = const <int>[];
+    var largeur = 0;
+    var position = 0;
+    for (final ligne in text.split('\n')) {
+      final debutDeLigne = position;
+      position += ligne.length + 1;
+      final separateur = _cellule.hasMatch(ligne) ? _cellule : ',';
+      final cellules = ligne.trimRight().split(separateur);
+      if (colonnes.isNotEmpty && cellules.length == largeur) {
+        var debut = debutDeLigne;
+        for (var i = 0; i < cellules.length; i++) {
+          final lu = colonnes.contains(i)
+              ? _valeurSeule.firstMatch(cellules[i])
+              : null;
+          if (lu != null) {
+            _retenirNumero(text, debut + lu.start, lu.group(0)!, trouves);
+          }
+          debut += cellules[i].length + 1;
+        }
+        continue;
+      }
+      largeur = cellules.length;
+      colonnes = [
+        for (var i = 0; i < largeur && largeur > 1; i++)
+          if (_enTeteDeSoignee.hasMatch(cellules[i])) i,
+      ];
+    }
+    return trouves;
+  }
+
   static bool _ressembleAUnIdentifiant(String valeur) {
     final chiffres = RegExp('[0-9]').allMatches(valeur).length;
     final lettres = RegExp('[A-Za-z]').allMatches(valeur).length;
@@ -1429,6 +1530,7 @@ final class IdentifiantDetector implements EntityDetector {
     trouves.addAll(_pieces(text));
     trouves.addAll(_droits(text));
     trouves.addAll(_reseauSansLibelle(text));
+    trouves.addAll(_numerosDeSoignee(text));
     _separes(_libelleSepare, text, trouves);
     _separes(_libelleSepareAPrefixe, text, trouves);
     _separes(_libelleSepareDroit, text, trouves);
