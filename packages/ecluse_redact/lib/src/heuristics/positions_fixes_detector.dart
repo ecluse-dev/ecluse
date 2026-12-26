@@ -4,9 +4,11 @@ import 'libelle_champ_detector.dart';
 
 /// Nom désigné par sa **position** dans un format d'échange (P2-1202, mesure
 /// `agent/specs/P2-1159.md`) : colonne `nom` d'un `INSERT` SQL, propriété `N:`
-/// d'une vCard, champs de personne d'un message HL7 (`PID-5` et `PID-6`,
-/// `NK1-2`, médecins de `PV1`), `family`, `given` et nom de la mère d'une
-/// ressource FHIR en JSON ou en XML (P2-1256). Aucun libellé ne touche la valeur : elle sortait en clair.
+/// d'une vCard, champs de personne d'un message HL7 (`PID-5`, `PID-6` et
+/// `PID-9`, `NK1-2` et `NK1-30`, médecins de `PV1`), `family`, `given` et nom
+/// de la mère d'une ressource FHIR en JSON ou en XML (P2-1256), `display`
+/// d'une référence à une personne (P2-1277). Aucun libellé ne touche la
+/// valeur : elle sortait en clair.
 ///
 /// Dans un segment `PID` ou une vCard, la place dit à elle seule qu'il s'agit
 /// d'une personne : seule la forme de la valeur est jugée, et un patient
@@ -49,12 +51,12 @@ final class PositionsFixesDetector implements EntityDetector {
   static final RegExp _segment =
       RegExp(r'^[ \t\x0B]*(PID|NK1|PV1)\|([^\r\n]*)', multiLine: true);
 
-  /// Numéros des champs qui nomment une personne, par segment : le patient et
-  /// sa mère ; le proche ; les médecins traitant, adressant, consultant et
-  /// admettant.
+  /// Numéros des champs qui nomment une personne, par segment : le patient, sa
+  /// mère et son alias ; le proche et la personne à contacter ; les médecins
+  /// traitant, adressant, consultant et admettant.
   static const Map<String, List<int>> _champsDePersonne = {
-    'PID': [5, 6],
-    'NK1': [2],
+    'PID': [5, 6, 9],
+    'NK1': [2, 30],
     'PV1': [7, 8, 9, 17],
   };
 
@@ -91,6 +93,53 @@ final class PositionsFixesDetector implements EntityDetector {
     unicode: true,
   );
 
+  static final RegExp _display =
+      RegExp(r'"display"\s{0,20}:\s{0,20}"([^"\\\r\n]{1,120})"');
+
+  /// Ce que désigne une référence FHIR : « Practitioner/42 » ou `"type"`.
+  static final RegExp _cible = RegExp(
+    r'"(?:reference"\s{0,20}:\s{0,20}"(?:[^"\r\n]{0,200}/)?([A-Za-z]{3,40})/'
+    r'|type"\s{0,20}:\s{0,20}"([A-Z][A-Za-z]{2,40})")',
+  );
+
+  static const Set<String> _ciblesPersonnes = {
+    'Patient', 'Practitioner', 'RelatedPerson', 'Person', //
+  };
+
+  /// Attributs qui ne désignent guère qu'une personne : sans référence, la
+  /// valeur est jugée comme une donnée.
+  static const Set<String> _rolesSeulsDePersonne = {
+    'generalPractitioner', 'requester', 'practitioner', 'patient', //
+    'informationSource', 'asserter', 'recorder',
+  };
+
+  static final RegExp _role =
+      RegExp(r'"([A-Za-z]{3,40})"\s{0,20}:\s{0,20}(?:\[\s{0,20})?$');
+
+  /// Le même en XML : l'attribut, puis des balises qui se ferment seules, puis
+  /// `<display value="…"/>`.
+  static final RegExp _displayXml = RegExp(
+    r'<(?:f:)?(generalPractitioner|requester|practitioner|patient|recorder'
+    r'|informationSource|asserter|subject|performer|individual|author)'
+    r'\s{0,20}>((?:(?!</)[\s\S]){0,300}?)'
+    r'<(?:f:)?display\s{1,20}value\s{0,20}=\s{0,20}"([^"<\r\n]{1,120})"',
+  );
+
+  static final RegExp _cibleXml = RegExp(
+    r'<(?:f:)?(?:reference\s{1,20}value="(?:[^"\r\n]{0,200}/)?([A-Za-z]{3,40})/'
+    r'|type\s{1,20}value="([A-Z][A-Za-z]{2,40})")',
+  );
+
+  /// Civilité ou titre en tête d'un `display` : le nom commence après.
+  static final RegExp _titre = RegExp(
+    r'^\s{0,5}(?:(?:Dr|Pr|Mr)\.?|Docteur|Professeur|M\.|Mme|Mlle|Monsieur'
+    r'|Madame)\s{1,5}',
+  );
+
+  /// Entités d'un XML : « d&apos;Arc », « &#233; ».
+  static final RegExp _entite =
+      RegExp(r'&(?:apos|#([0-9]{2,5})|#x([0-9A-Fa-f]{2,4}));');
+
   /// Ce qui montre que le JSON décrit une personne.
   static final RegExp _preuveFhir = RegExp(r'"(?:resourceType|given)"\s*:');
 
@@ -125,6 +174,7 @@ final class PositionsFixesDetector implements EntityDetector {
     _hl7(text, empans);
     _fhir(text, empans);
     _fhirXml(text, empans);
+    _displays(text, empans);
     empans.sort((a, b) => a.$1 - b.$1);
     final out = <DetectedEntity>[];
     var fin = 0;
@@ -151,10 +201,76 @@ final class PositionsFixesDetector implements EntityDetector {
       f--;
     }
     if (f - d < 2 || f - d > 120) return;
-    final valeur = text.substring(d, f);
+    final valeur = text.substring(d, f).replaceAllMapped(_entite, _decodee);
     if (!_formeDeNom.hasMatch(valeur)) return;
     if (_vides.contains(valeur.toLowerCase())) return;
     out.add((d, f));
+  }
+
+  static String _decodee(Match m) {
+    final dix = m.group(1);
+    final seize = m.group(2);
+    if (dix != null) return String.fromCharCode(int.parse(dix));
+    if (seize != null) {
+      return String.fromCharCode(int.parse(seize, radix: 16));
+    }
+    return "'";
+  }
+
+  /// Le `display` `[d, f)` d'une référence à une personne : titre et précision
+  /// entre parenthèses écartés, « Nom, Prénom » jugé en deux fois.
+  void _affiche(String text, int d, int f, List<(int, int)> out) {
+    var valeur = text.substring(d, f);
+    final titre = _titre.firstMatch(valeur);
+    if (titre != null) {
+      d += titre.end;
+      valeur = valeur.substring(titre.end);
+    }
+    final parenthese = valeur.indexOf(' (');
+    if (parenthese >= 0) valeur = valeur.substring(0, parenthese);
+    for (final partie in valeur.split(',')) {
+      _personne(text, d, d + partie.length, out);
+      d += partie.length + 1;
+    }
+  }
+
+  /// La cible dit si la référence désigne une personne ; `null` sans cible.
+  static bool? _vers(RegExpMatch? cible) => cible == null
+      ? null
+      : _ciblesPersonnes.contains(cible.group(1) ?? cible.group(2));
+
+  void _displays(String text, List<(int, int)> out) {
+    for (final m in _display.allMatches(text)) {
+      final valeur = m.group(1)!;
+      final d = m.end - 1 - valeur.length;
+      // L'objet qui porte le `display`, lu à 400 caractères au plus.
+      final avant = text.substring(m.start > 400 ? m.start - 400 : 0, m.start);
+      final ouvre = avant.lastIndexOf('{');
+      if (ouvre < 0 || avant.indexOf('}', ouvre) >= 0) continue;
+      var apres = text.substring(
+          m.end, m.end + 400 < text.length ? m.end + 400 : text.length);
+      final ferme = apres.indexOf('}');
+      if (ferme >= 0) apres = apres.substring(0, ferme);
+      final vers = _vers(_cible.firstMatch('${avant.substring(ouvre)}$apres'));
+      if (vers ?? false) {
+        _affiche(text, d, d + valeur.length, out);
+      } else if (vers == null) {
+        final role = _role.firstMatch(avant.substring(0, ouvre))?.group(1);
+        if (_rolesSeulsDePersonne.contains(role)) {
+          _donnee(text, d, d + valeur.length, out);
+        }
+      }
+    }
+    for (final m in _displayXml.allMatches(text)) {
+      final valeur = m.group(3)!;
+      final d = m.end - 1 - valeur.length;
+      final vers = _vers(_cibleXml.firstMatch(m.group(2)!));
+      if (vers ?? false) {
+        _affiche(text, d, d + valeur.length, out);
+      } else if (vers == null && _rolesSeulsDePersonne.contains(m.group(1))) {
+        _donnee(text, d, d + valeur.length, out);
+      }
+    }
   }
 
   /// La position ne suffit pas : la valeur est jugée comme celle d'une donnée
@@ -278,7 +394,10 @@ final class PositionsFixesDetector implements EntityDetector {
       var d = m.end - reste.length;
       for (var n = 1; n <= champs.length; n++) {
         final champ = champs[n - 1];
-        if (_champsDePersonne[segment]!.contains(n)) {
+        // `PID-9` (alias) suit le sexe : un champ mal compté y met autre chose.
+        // Sans « ^ », il reste lisible.
+        final alias = segment == 'PID' && n == 9 && !champ.contains('^');
+        if (!alias && _champsDePersonne[segment]!.contains(n)) {
           // Un médecin (`PV1`) est précédé de son identifiant : un composant
           // de plus. Un identifiant chiffré n'a pas la forme d'un nom.
           _champ(text, champ, d, segment == 'PV1' ? 4 : 3, out);

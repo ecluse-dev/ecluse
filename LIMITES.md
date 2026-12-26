@@ -4138,15 +4138,21 @@ ce second nom reste en clair.
 
 Aucun libellé ne touche la valeur : la place la désigne. Sont lus : la colonne
 de nom d'un `INSERT` SQL, `N:` d'une vCard ; en HL7, `PID-5`, `PID-6` (nom de
-la mère), `NK1-2` (proche), `PV1-7`, `PV1-8`, `PV1-9` et `PV1-17` (médecins) ;
-en FHIR, JSON ou XML, `family`, `given` et l'extension
-`patient-mothersMaidenName`. **Restent en clair** : `PID-9` (alias), `NK1-30`
-et les autres champs HL7 ; en FHIR, le `display` d'une référence
-(`generalPractitioner`, `requester`) et le `text` d'un nom, sauf si le
-détecteur de noms les lit ; en XML, une valeur qui porte une entité
-(`d&apos;Arc`) ou une balise d'un autre préfixe que `f:` ; dans `PV1`, un nom
-écrit seul, sans « ^ » (la norme y met un identifiant : un code de service
-reste ainsi lisible).
+la mère), `PID-9` (alias, de la forme « Nom^Prénom »), `NK1-2` (proche),
+`NK1-30` (personne à contacter), `PV1-7`, `PV1-8`, `PV1-9` et `PV1-17`
+(médecins) ; en FHIR, JSON ou XML, `family`, `given`, l'extension
+`patient-mothersMaidenName` et, depuis P2-1277, le `display` d'une référence à
+une `Patient`, `Practitioner`, `RelatedPerson` ou `Person` (ou, sans
+référence, d'un `generalPractitioner`, `requester`…). **Restent en clair** : un
+alias de `PID-9` écrit seul, sans « ^ » ; les autres champs HL7 ; en FHIR, le
+`display` d'une référence sans cible sous un autre attribut (`subject`,
+`performer`…), d'un `PractitionerRole`, d'un objet qui contient un autre objet
+avant ou après le `display`, et le `text` d'un nom, sauf si le détecteur de
+noms les lit ; en XML, une balise d'un autre préfixe que `f:`, un nom à entité
+hors d'une ressource de personne ; dans `PV1`, un nom écrit seul, sans « ^ »
+(la norme y met un identifiant : un code de service reste ainsi lisible).
+**Masqué à tort** : un libellé qui n'est pas un nom dans le `display` d'une
+référence à une personne.
 
 ## 6. Hors périmètre v0
 
