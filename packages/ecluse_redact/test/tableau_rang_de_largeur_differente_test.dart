@@ -198,4 +198,14 @@ void main() {
     final r = await Ecluse.redact('Commander des gants.', dossier: dossier);
     expect(r.maskedText, 'Commander des gants.');
   });
+
+  for (final titre in [
+    'Version 3', 'Groupe 2', 'Aile B.', 'Bloc 4', '2 personnes', //
+    'Planning 2026', 'Signature :',
+  ]) {
+    test('pas de refus : intertitre « $titre » entre deux tableaux', () async {
+      await expectLater(
+          Ecluse.redact('Nom;Poste\nBrelard;IDE\n$titre\nLever;8h'), completes);
+    });
+  }
 }

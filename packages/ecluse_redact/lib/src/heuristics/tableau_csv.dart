@@ -1856,9 +1856,18 @@ bool _nomAvecComplement(String ligne) {
   // Trois mots sans capitale en tête font une phrase.
   if (mots.length > 2 && !_nomResteSeul.hasMatch(v)) return false;
   if (!mots.every(_motResteSeul.hasMatch) || _ligneOrdinaire(v)) return false;
+  // « Version 3 », « Signature : » : un intertitre, pas un nom.
+  if (mots.any((m) => _motsDIntertitre.contains(_normalise(m)))) return false;
   return _peutEtreUnRangTronque(mots.length == 1 ? v : mots.last) &&
       !_estUnEntete(v);
 }
+
+/// Mots d'un intertitre glissé entre deux tableaux. Liste fermée, propre aux
+/// noms à complément : elle ne change pas ce que [_ligneOrdinaire] écarte.
+const _motsDIntertitre = {
+  'version', 'groupe', 'bloc', 'planning', 'signature', 'personne', //
+  'personnes', 'aile', 'secteur', 'equipe', 'absent', 'absente',
+};
 
 /// Ce qui entoure un nom sans en faire partie : parenthèse, nombre, initiale,
 /// tiret de liste, ponctuation finale.
