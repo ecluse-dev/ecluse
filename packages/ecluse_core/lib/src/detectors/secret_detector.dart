@@ -207,6 +207,16 @@ final class SecretDetector implements Detector {
 
   static final RegExp _afterBlank = RegExp('$_blank+');
 
+  /// « c'est », « temporaire », « provisoire » entre le libellé et la valeur
+  /// (P2-1263) : sans eux, c'est ce mot qui était pris pour la valeur puis
+  /// écarté faute de chiffre. La phrase continue souvent : lecture stricte.
+  static final RegExp _afterTurn = RegExp(
+    '(?:(?:$_blank+(?:temporaire|provisoire))?$_blank*,?$_blank*c[\'’]est'
+    '(?![\\p{L}])|$_blank+(?:temporaire|provisoire)(?:$_blank+est)?)$_blank+',
+    caseSensitive: false,
+    unicode: true,
+  );
+
   static final RegExp _quoted = RegExp(
     '«$_blank*([^»\\r\\n]{1,128}?)$_blank*»|"([^"\\r\\n]{1,128})"'
     "|'([^'\\r\\n]{1,128})'|“([^”\\r\\n]{1,128})”",
@@ -326,7 +336,8 @@ final class SecretDetector implements Detector {
       var separator = _afterPunct.matchAsPrefix(raw, label.end);
       if (separator == null) {
         strict = true;
-        separator = _afterIs.matchAsPrefix(raw, label.end) ??
+        separator = _afterTurn.matchAsPrefix(raw, label.end) ??
+            _afterIs.matchAsPrefix(raw, label.end) ??
             _afterBlank.matchAsPrefix(raw, label.end);
       }
       if (separator == null) continue;
@@ -408,6 +419,56 @@ final class SecretDetector implements Detector {
         final next = _labelPattern.firstMatch(rest);
         if (next != null && next.start < length) length = next.start;
         end = _trimEnd(raw, start, end + length);
+      }
+      add(start, end, _labelConfidence);
+    }
+  }
+
+  /// « Identifiants de la borne : accueil / X » (P2-1263) : le mot de passe
+  /// est la seconde moitié. Six mots au plus entre le libellé et « : », un
+  /// compte sans blanc, puis « / ».
+  static final RegExp _account = RegExp(
+    '(?<![\\p{L}\\p{N}])identifiants?'
+    '(?:$_blank*[/&]?$_blank*[\\p{L}\'’-]{1,20}){0,6}?'
+    '$_blank*[:=]$_blank*(?<compte>[^\\s/:]{1,64})$_blank*/$_blank*',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static void _detectAccounts(
+    String raw,
+    void Function(int start, int end, double confidence) add,
+  ) {
+    for (final label in _account.allMatches(raw)) {
+      // Un compte a une lettre : « 80012345 / 4512873 » sont deux numéros.
+      final account = label.namedGroup('compte')!;
+      if (!_letter.hasMatch(account) ||
+          _notAValue.contains(account.toLowerCase())) {
+        continue;
+      }
+      var start = label.end;
+      int end;
+      final quoted = _quoted.matchAsPrefix(raw, start);
+      if (quoted != null) {
+        final inner = quoted.group(1) ??
+            quoted.group(2) ??
+            quoted.group(3) ??
+            quoted.group(4)!;
+        start += quoted.group(0)!.indexOf(inner);
+        end = start + inner.length;
+      } else {
+        final token = _token.matchAsPrefix(raw, start);
+        if (token == null) continue;
+        end = _trimEnd(raw, start, token.end);
+      }
+      if (end - start < 4) continue;
+      final value = raw.substring(start, end);
+      final body = value.replaceFirst(_sentenceEnd, '');
+      // Comme derrière « c'est » : un chiffre ou un signe, ni date ni heure.
+      if (!_digit.hasMatch(body) && !_sign.hasMatch(body) ||
+          _ordinary.hasMatch(value) ||
+          _placeholder.hasMatch(value)) {
+        continue;
       }
       add(start, end, _labelConfidence);
     }
@@ -694,6 +755,7 @@ final class SecretDetector implements Detector {
     }
 
     _detectLabelled(raw, add);
+    _detectAccounts(raw, add);
     _detectCardCodes(raw, add);
     _detectPlaceCodes(raw, add);
     _detectKeys(raw, add);
