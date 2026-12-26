@@ -592,6 +592,16 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   noms le lit, sans avertissement de secret. **Masqués à tort** : une phrase derrière « : » qui ne
   commence pas par un mot écarté (« Clé wifi : réservée au personnel » masque
   « réservée ») : 8 phrases sur 200 écrites à l'aveugle, sans aucune valeur.
+  **Codes d'accès d'un lieu** (P2-1262). « code » (ou « codes ») suivi de
+  « porte », « portail », « entrée », « alarme », « coffre », « coffre-fort »,
+  « interphone » ou « boîte à clés », et la boîte à clés elle-même (« La boîte
+  à clés s'ouvre avec le 4512 »). Valeur : trois à huit chiffres, au plus une
+  lettre. **Restent en clair** : moins de trois chiffres ; « code » sans le
+  lieu (« Le code est 4512 ») ; un autre lieu (garage, cave, local, vestiaire,
+  pharmacie seule) ; le code avant le libellé (« 4512 pour la porte ») ; une
+  valeur à la ligne ou dans la cellule d'un tableau ; des chiffres écrits en
+  lettres. **Masqués à tort** : un nombre de trois à huit chiffres qui suit le
+  libellé sans être un code (« code entrée 2026 » d'un bordereau).
   **Codes de carte et codes PIN** (P2-1049, P2-1071). Libellés, liste fermée :
   « CVV », « CVV2 », « CVC », « CVC2 », « cryptogramme » (et « cryptogramme
   visuel »), « code de sécurité de la (ma, sa, votre, cette) carte », « code
