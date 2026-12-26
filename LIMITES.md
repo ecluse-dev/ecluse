@@ -580,7 +580,7 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   lu comme la valeur sauf les mots outils et les états courants (« à »,
   « oublié », « voir »…) ; derrière « est » ou un blanc, la valeur doit porter
   un chiffre ou un signe. **Restent en clair** : un mot de passe sans libellé ;
-  un autre libellé (« code », « identifiants », « sésame », « mots de passe »
+  un autre libellé (« code », « sésame », « mots de passe »
   au pluriel, un libellé en anglais autre que ceux de la liste) ; une valeur
   faite de lettres seules sans « : » ni « = » (« le mot de passe est Tulipe »),
   un « ! » ou un « ? » final ne comptant pas comme signe ; une valeur placée à
@@ -596,6 +596,15 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   noms le lit, sans avertissement de secret. **Masqués à tort** : une phrase derrière « : » qui ne
   commence pas par un mot écarté (« Clé wifi : réservée au personnel » masque
   « réservée ») : 8 phrases sur 200 écrites à l'aveugle, sans aucune valeur.
+  **Tournures de conversation** (P2-1263). Derrière un libellé de la liste,
+  « c'est », « temporaire » et « provisoire » sont passés (« Le mot de passe
+  c'est X », « MDP temporaire X ») ; et « identifiant(s) … : compte / X » est
+  lu, six mots au plus avant « : ». X doit porter un chiffre ou un signe.
+  **Restent en clair** : X fait de lettres seules ; « identifiants » sans
+  « / » (« Identifiants : accueil X »), sans « : » ni « = », un compte à
+  blancs ou fait de chiffres seuls, « login : u / X » ; « Passe : X ».
+  **Masqués à tort** : derrière « Identifiants : u / », un code ou un nom à
+  chiffre ou signe (« Identifiants : IDE / AS-2 », « GIR1/GIR2 »).
   **Codes d'accès d'un lieu** (P2-1262). « code » (ou « codes ») suivi de
   « porte », « portail », « entrée », « alarme », « coffre », « coffre-fort »,
   « interphone » ou « boîte à clés », et la boîte à clés elle-même (« La boîte
@@ -4064,9 +4073,14 @@ règle précédente, 64 → 93 phrases masquées (29 de plus, 3,6 %), dont les s
 ici**). Aucun PDF de Word, d'un navigateur, d'un logiciel métier ou d'un scanner n'a été essayé. NIR et IBAN : aucune
 coupure essayée n'a rien laissé en clair.
 
-**Nom (P2-903, tenue en partie).** Coupure entre le prénom et le patronyme : **toujours ouverte**, 188 / 200 en clair
-à la mesure de #1491 (« Suivi par Julie⏎Quenelle. » → `Suivi par [NOM_1]⏎Quenelle.`). Après le trait d'union d'un
-nom composé : corrigé (0 / 200 à la mesure de #1491).
+**Nom (P2-903, puis P2-1261).** Coupure entre le prénom et le patronyme : **fermée en grande partie** (P2-1261). Sur
+600 phrases construites (graine 1261, chemin `Ecluse.redact`), 471 patronymes en clair avant, 0 après ; la
+population ne tire que des prénoms connus. Après le trait d'union d'un nom composé : corrigé (0 / 200 à la mesure de
+#1491). **Restent en clair** : un patronyme qui est aussi un mot ordinaire ou un mot du soin (« Sommeil »,
+« Marche »), derrière un prénom hors des listes, après une virgule ou une ligne vide, ou écrit en minuscules.
+**Coût** : derrière un prénom en fin de ligne, un mot à capitale absent du vocabulaire courant est masqué (« Vu
+Josiane⏎Pensez à la clé. ») : 241 des 1 815 débuts de phrase des corpus ordinaires, placés là exprès, sont masqués
+en plus.
 
 **Courriel (P2-904), corrigé.** Coupure après le point de la partie locale, avant ou après « @ », après le trait
 d'union du domaine ou avant l'extension : **200 / 200** en clair le 22 décembre ; le 23, un exemple par endroit est
@@ -4129,15 +4143,21 @@ ce second nom reste en clair.
 
 Aucun libellé ne touche la valeur : la place la désigne. Sont lus : la colonne
 de nom d'un `INSERT` SQL, `N:` d'une vCard ; en HL7, `PID-5`, `PID-6` (nom de
-la mère), `NK1-2` (proche), `PV1-7`, `PV1-8`, `PV1-9` et `PV1-17` (médecins) ;
-en FHIR, JSON ou XML, `family`, `given` et l'extension
-`patient-mothersMaidenName`. **Restent en clair** : `PID-9` (alias), `NK1-30`
-et les autres champs HL7 ; en FHIR, le `display` d'une référence
-(`generalPractitioner`, `requester`) et le `text` d'un nom, sauf si le
-détecteur de noms les lit ; en XML, une valeur qui porte une entité
-(`d&apos;Arc`) ou une balise d'un autre préfixe que `f:` ; dans `PV1`, un nom
-écrit seul, sans « ^ » (la norme y met un identifiant : un code de service
-reste ainsi lisible).
+la mère), `PID-9` (alias, de la forme « Nom^Prénom »), `NK1-2` (proche),
+`NK1-30` (personne à contacter), `PV1-7`, `PV1-8`, `PV1-9` et `PV1-17`
+(médecins) ; en FHIR, JSON ou XML, `family`, `given`, l'extension
+`patient-mothersMaidenName` et, depuis P2-1277, le `display` d'une référence à
+une `Patient`, `Practitioner`, `RelatedPerson` ou `Person` (ou, sans
+référence, d'un `generalPractitioner`, `requester`…). **Restent en clair** : un
+alias de `PID-9` écrit seul, sans « ^ » ; les autres champs HL7 ; en FHIR, le
+`display` d'une référence sans cible sous un autre attribut (`subject`,
+`performer`…), d'un `PractitionerRole`, d'un objet qui contient un autre objet
+avant ou après le `display`, et le `text` d'un nom, sauf si le détecteur de
+noms les lit ; en XML, une balise d'un autre préfixe que `f:`, un nom à entité
+hors d'une ressource de personne ; dans `PV1`, un nom écrit seul, sans « ^ »
+(la norme y met un identifiant : un code de service reste ainsi lisible).
+**Masqué à tort** : un libellé qui n'est pas un nom dans le `display` d'une
+référence à une personne.
 
 ## 6. Hors périmètre v0
 
@@ -6182,7 +6202,7 @@ sont pas des fréquences réelles.
 
 | Forme | Exemple → ce que reçoit le LLM | Taux relevé dans la PR |
 |---|---|---|
-| nom coupé par une fin de ligne entre le prénom et le patronyme (P2-903) | « Suivi par Camille⏎Durand. » → `Suivi par [NOM_1]⏎Durand.` | 188 / 200 |
+| patronyme homonyme d'un mot du soin, passé à la ligne (P2-1261) | « Suivi par Camille⏎Marche. » → `Suivi par [NOM_1]⏎Marche.` | non chiffré |
 | établissement entre guillemets simples ou `<< >>` (P2-950) | « L’Ehpad ‘Les Vasperlacs’ accueille. » → inchangé ; « L’Ehpad << Vasperlac >> accueille. » → inchangé | non chiffré |
 | établissement entre guillemets coupé sur deux lignes, ou derrière un type hors de la liste de P2-950 | « L’Ehpad « Les⏎Vasperlacs » accueille. » → inchangé ; « Le service « Vasperlac » accueille. » → inchangé | non chiffré |
 | « Prénom de NOM » avec un prénom hors des listes écrites (P2-959, en revue au moment d'écrire) | « Tymea de MALVAUX est passée. » → inchangé ; « Yaroslav de QUORVEL est passé. » → inchangé | 200 / 200 (#1507) |
@@ -6830,6 +6850,17 @@ de Montrévault »).
 **« Visa : », « Signature : », « À : », « De : » (P2-1235).** « Visa : A. du Plessac » est masqué. **Reste en clair** : un second libellé sur la même
 ligne. **Masqué à tort** : « De : A. Prévoir un envoi ».
 
+**Patronyme seul derrière « que » ou une virgule (P2-1265).** « On note que Quorvaux refuse » et « Ce matin, Quorvaux dort »
+sont masqués devant une **liste fermée** de verbes de personne. Devant tout autre verbe (« demande », « sonne », « marche »,
+« semble »), le nom reste en clair : sur 200 phrases de soin écrites à l'aveugle, 114 noms restent en clair (171 avant).
+Lire tout verbe conjugué en aurait laissé 29, mais masquait 93 témoins sur 200 (noms de produits, de logiciels) : écarté.
+Un produit absent du vocabulaire courant qui « refuse » ou « chute » est masqué à tort (4 témoins sur 200).
+
 **Numéros de procédure et de dossier (P2-1239, P2-1176).** « RG 24/8394 », « Toque S2389 », « Dossier D40169 », « numéro de tutelle : 445566 » sont
 masqués. **Restent en clair** : une référence de moins de quatre chiffres, « police » sans « n° », « : » ni lettres, un libellé abrégé ou hors
 liste. **Masqué à tort** : un numéro technique écrit ainsi (sinistre ou prêt de matériel, projet).
+
+**Numéros du médico-social (P2-1268).** « Allocataire CAF : 8096244 A », « N° d’allocataire 7174648K », « Réf. MDPH : 286047 », « N° MDPH »,
+« Dossier MDPH n° », « projet personnalisé n° 2026-156-D » sont masqués. **Restent en clair** : moins de trois chiffres, une année seule
+(« Dossier MDPH 2026 »), « MDPH » ou « projet » sans « réf. », « n° », « numéro » ni « dossier », une demande d’ACTP sans libellé
+listé, une valeur à la ligne suivante. **Masqué à tort** : un autre nombre de cinq à neuf chiffres écrit juste derrière « allocataire ».

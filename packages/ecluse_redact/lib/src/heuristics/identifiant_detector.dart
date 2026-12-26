@@ -1460,6 +1460,54 @@ final class IdentifiantDetector implements EntityDetector {
               ),
       ];
 
+  // --- Numéros du médico-social (P2-1268) -------------------------------------
+
+  /// « Allocataire CAF : 1234567 K », « N° d'allocataire 1234567 ». La lettre
+  /// de fin fait partie du numéro ; « A » devant un mot en minuscules est la
+  /// préposition (« … A compter de mars »).
+  static final RegExp _numeroAllocataire = RegExp(
+    '(?<![A-Za-zÀ-ÿ])(?:(?:[Nn][°º]|[Nn]uméro|NUMÉRO|N[°º])$_h*'
+    '(?:(?:d[\'’]|de$_h+l[\'’])$_h*)?)?'
+    '(?:[Aa]llocataire|ALLOCATAIRE)(?:$_h+CAF)?(?![A-Za-zÀ-ÿ])'
+    '$_liaisonDeProcedure'
+    '([0-9]{5,9}(?:$_h?(?:A(?!$_h+[a-zà-ÿ])|[B-Z])(?![A-Za-zÀ-ÿ0-9]))?)'
+    '(?![A-Za-z0-9]|[.,/:][0-9]|$_h?(?:%|€|EUR|euros?|h[0-9])|$_h[0-9]{3})',
+  );
+
+  /// « Réf. MDPH : 286047 », « N° MDPH », « Dossier MDPH n° », et « projet
+  /// personnalisé n° 2026-156-D ». Le libellé dit un numéro : « MDPH » ou
+  /// « projet » seuls n'annoncent rien.
+  static final RegExp _numeroDeSuivi = RegExp(
+    '(?<![A-Za-zÀ-ÿ])(?:'
+    '(?:[Rr](?:[ée]f\\.?|[ée]férence)|RÉF\\.?|[Nn][°º]|[Nn]uméro|[Dd]ossier)'
+    '$_h*(?:(?:de$_h+la|de|du|la)$_h+)?MDPH(?![A-Za-zÀ-ÿ])'
+    '$_liaisonDeProcedure'
+    '|(?:[Pp]rojet|PROJET)$_h+'
+    '(?:(?:d[\'’]$_h*[Aa]ccompagnement$_h+)?[Pp]ersonnalisé|PERSONNALISÉ)'
+    '$_h*(?:[Nn][°º]|N[°º]|[Nn]o\\.|[Nn]uméro|NUMÉRO)$_h*'
+    '(?:[:=#\\u001F]$_h*)?'
+    ')'
+    '((?:[A-Z]{1,4}[\\-./]?)?[0-9]{2,}(?:[\\-./][A-Z0-9]{1,8}){0,4})'
+    '(?![A-Za-z0-9]|$_h?(?:%|€|EUR|euros?|h[0-9])|$_h[0-9]{3})',
+  );
+
+  /// Trois chiffres au moins : « n° 3 » est un rang, « 2026 » une année.
+  static List<DetectedEntity> _numerosDuMedicoSocial(String text) => [
+        for (final motif in [_numeroAllocataire, _numeroDeSuivi])
+          for (final match in motif.allMatches(text))
+            if (_chiffres.allMatches(match.group(1)!).length >= 3 &&
+                !_annee.hasMatch(match.group(1)!) &&
+                !_formeDeDate.hasMatch(match.group(1)!))
+              DetectedEntity(
+                type: EntityType.identifiant,
+                start: match.end - match.group(1)!.length,
+                end: match.end,
+                value: match.group(1)!,
+                // Comme les pièces : un détecteur plus précis garde son type.
+                confidence: 0.25,
+              ),
+      ];
+
   // --- Badge (P2-1240) ---------------------------------------------------------
 
   /// Entre le libellé et la valeur : « n° », « : », une cellule.
@@ -1657,6 +1705,7 @@ final class IdentifiantDetector implements EntityDetector {
     trouves.addAll(_numerosDeSoignee(text));
     trouves.addAll(_numerosDeProcedure(text));
     trouves.addAll(_badges(text));
+    trouves.addAll(_numerosDuMedicoSocial(text));
     _separes(_libelleSepare, text, trouves);
     _separes(_libelleSepareAPrefixe, text, trouves);
     _separes(_libelleSepareDroit, text, trouves);

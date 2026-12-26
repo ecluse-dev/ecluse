@@ -3374,3 +3374,12 @@ restent révisables par le mainteneur.
     4. **« sa fille quorvaux »** : 200 noms sur 200 en clair avant, aucun après. Le pilote a retiré du masquage les mots-outils (« votre mère dès le mois prochain ») et quelques adjectifs, qui avaient fait monter l’indicateur à 17. Reste un métier ou un adjectif qui est aussi un nom (« son mari marin »).
     5. **« Déclarant : NOM Prénom »** avec un prénom rare ; « CUISINE Collective » et « LUNDI Matin » restent lisibles (sonde de #1870). **« L. X »** seul sur sa ligne.
     6. **Contrôle du pilote** (graine 324) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0. Indicateur inchangé : mots 16 / 6 570, mots de noms en clair 19 / 467. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+325. **26 décembre, 16 h 40 (décision du pilote, révisable par le mainteneur).** P2-1261 (#1869), P2-1267 (#1874), P2-1272 (#1876), P2-1265 (#1879), P2-1281 (#1882), P2-1278 (#1883), P2-1263 (#1884), P2-1268 (#1885), P2-1273 (#1886) et P2-1277 (#1887).
+    1. **Prénom en fin de ligne, nom à la ligne suivante** : le nom est masqué. Une étiquette de formulaire sous une signature (« Tél », « Née le », « Visa », un service, un médicament et sa dose) reste lisible, comme avant (sonde de #1869). Une commune sous un prénom est masquée : le doute profite au masquage.
+    2. **« On note que Quorvaux refuse »** : objectif partiel, 57 % des noms encore en clair à l’aveugle, contre 86 %. P2-1287 mesure la suite.
+    3. **« X c/ Y », « Affaire : X / Y »** : parties masquées. « X contre Y » et « Dossier : X / Y » sans civilité ni prénom restent en clair.
+    4. **Deux tableaux à la suite** : lus quand les deux en-têtes sont sûrs, refusés sinon. Les 37 textes de la sonde qui laissaient partir un nom sont de nouveau refusés ; le pilote a ajouté qu’une colonne « Heure » ou « Date » sans chiffre garde le refus.
+    5. **Secrets et numéros** : « mot de passe temporaire X », « Identifiants : u / X », allocataire CAF, « Réf. MDPH », projet personnalisé, `PID-9`, `NK1-30`, `display` FHIR.
+    6. **Messages courts entre collègues** (P2-1273) : 57 noms en clair sur 188, surtout des surnoms et des noms seuls en minuscules.
+    7. **Contrôle du pilote** (graine 325) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué, 117 textes plus masqués (noms à la ligne) ; témoin de 480 textes : 0. Indicateur inchangé : mots 16 / 6 570, mots de noms en clair 19 / 467. Garde de couverture : résultat dans la PR, lu avant la fusion.
