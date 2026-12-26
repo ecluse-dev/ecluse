@@ -1890,6 +1890,11 @@ abstract final class Ecluse {
         // repris tel quel, avec sa capitale seulement.
         etat.patronymes.add('$_marqueMetier$nom');
       }
+      // P2-1183 : « M. X EST LÀ. » : X seul, tel quel.
+      if (NameDetector.patronymeDevantSuite(valeur, entity.confidence)
+          case final nom?) {
+        etat.patronymes.add('$_marqueMetier$nom');
+      }
       // P2-1131 : chaque moitié d'un nom double est reprise dans la pièce
       // suivante, telle quelle, avec sa capitale seulement.
       for (final partie

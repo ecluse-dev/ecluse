@@ -1466,8 +1466,15 @@ final class AdresseDetector implements EntityDetector {
   /// établissements (P2-942), et les deux lectures sont **unies** : élargir les
   /// classes changerait le verdict des filtres et pourrait démasquer.
   @override
-  List<DetectedEntity> detect(String text) => _sansCodes(
-      text, _avecEtrangeres(text, _avecComplements(text, _lues(text))));
+  List<DetectedEntity> detect(String text) {
+    try {
+      return _sansCodes(
+          text, _avecEtrangeres(text, _avecComplements(text, _lues(text))));
+    } finally {
+      // P2-1217 : les clés disent les départements des adresses lues.
+      _communesLues.clear();
+    }
+  }
 
   /// Cinq chiffres suivis de mots : la forme d'un code postal et sa commune.
   static final RegExp _codeEtMots =
@@ -3321,8 +3328,13 @@ final class AdresseDetector implements EntityDetector {
   }
 
   /// Clés de chaque département, lues dans [communesParDepartement] à la
-  /// première demande : la chaîne d'un département est découpée une fois.
+  /// première demande : la chaîne d'un département est découpée une fois par
+  /// lecture (vidé à la fin de [detect], P2-1217).
   static final Map<String, Set<String>> _communesLues = {};
+
+  /// P2-1217 : vrai si le cache garde encore un département lu. Rend un
+  /// booléen, jamais les valeurs.
+  static bool get retientDuTextePourTest => _communesLues.isNotEmpty;
 
   static final RegExp _horsClef = RegExp(r'[^A-Z0-9]+');
 
