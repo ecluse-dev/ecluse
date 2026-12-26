@@ -1978,8 +1978,8 @@
   // le serveur lit vraiment. `accept` n'est qu'une aide : le serveur reste seul
   // juge. Si /api/etat ne répond pas, le texte écrit dans le HTML (txt, md, pdf)
   // reste, sans mention des formats en option.
-  const FORMATS_CITES = ['txt', 'md', 'docx', 'odt', 'xlsx', 'ods', 'pdf'];
-  const NOMS_FORMATS_OPTION = { docx: 'Word', xlsx: 'Excel', odt: 'LibreOffice', ods: 'LibreOffice' };
+  const FORMATS_CITES = ['txt', 'md', 'docx', 'odt', 'xlsx', 'ods', 'pdf', 'pptx', 'odp'];
+  const NOMS_FORMATS_OPTION = { docx: 'Word', xlsx: 'Excel', pptx: 'PowerPoint', odp: 'LibreOffice', odt: 'LibreOffice', ods: 'LibreOffice' };
 
   function afficheFormatsDepot(etat) {
     if (!Array.isArray(etat.formats) || etat.formats.length === 0) return;
@@ -2343,6 +2343,7 @@
     formulaires_non_lus: 'Les champs de formulaire de ce PDF ne sont pas lus ni masqués.',
     javascript_ignore: 'Ce PDF contient du JavaScript, ignoré et non lu.',
     pages_blanches: 'Certaines pages de ce PDF ne contiennent aucun texte lu.',
+    colonnes_douteuses: 'Des colonnes de ce PDF n\'ont peut-être pas été reconnues : un nom dans un tableau ou un formulaire peut rester en clair. Relisez-le avant tout envoi.',
     contenu_masque_non_lu: 'Ce tableur contient des feuilles, lignes, colonnes ou cases masquées : elles n\'ont pas été lues. Affichez-les dans le tableur, puis redéposez le fichier si vous en avez besoin.',
     formules_non_lues: 'Les formules de ce tableur ne sont pas lues : seul leur dernier résultat enregistré l\'est.',
     formats_non_appliques: 'Certaines valeurs de ce tableur peuvent s\'afficher ici autrement que dans votre fichier : comparez-les avant tout envoi.',
@@ -2352,12 +2353,21 @@
     autre_non_lu: 'Une partie de ce fichier n\'a pas été lue : relisez-le avant tout envoi.',
   };
 
+  // Les mêmes codes, dits avec les mots d'une présentation (P2-1188).
+  const AVERTISSEMENTS_PRESENTATION = {
+    parties_non_lues: 'Des parties de cette présentation ne sont pas lues ni masquées (commentaires, texte des masques, certains pieds de page, texte de remplacement des images, graphiques, SmartArt, objets incorporés) : relisez-les avant tout envoi.',
+    contenu_masque_non_lu: 'Cette présentation contient des diapositives, formes ou cases masquées : elles n\'ont pas été lues. Affichez-les dans le logiciel de présentation, puis redéposez le fichier si vous en avez besoin.',
+  };
+  let formatDepose = '';
+
   function afficheAvertissementsIngestion(codes) {
     const ul = document.getElementById('ingest-avertissements');
     ul.textContent = '';
     for (const code of codes || []) {
       const li = document.createElement('li');
-      li.textContent = AVERTISSEMENTS_INGESTION[code] || AVERTISSEMENTS_INGESTION.autre_non_lu;
+      const presentation = formatDepose === 'pptx' || formatDepose === 'odp';
+      li.textContent = (presentation && AVERTISSEMENTS_PRESENTATION[code]) ||
+        AVERTISSEMENTS_INGESTION[code] || AVERTISSEMENTS_INGESTION.autre_non_lu;
       ul.appendChild(li);
     }
     ul.hidden = ul.children.length === 0;
@@ -2403,6 +2413,7 @@
       document.getElementById('free-text').value = data.text;
       majTexteLong();
       texteDeTableur = data.format === 'xlsx' || data.format === 'ods';
+      formatDepose = data.format;
       ajusteColonnes(document.getElementById('free-text'));
       invalideApercuTexteRemplace();
       document.getElementById('dropzone-filename').textContent =
