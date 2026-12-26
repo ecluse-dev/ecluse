@@ -1,5 +1,6 @@
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
+import 'package:ecluse_redact/src/drapeaux.dart';
 
 /// P2-1196 (décision 312) : un patronyme homonyme d'un mot courant reste
 /// lisible en minuscules dans deux tournures seulement (sujet et verbe,
@@ -117,5 +118,20 @@ void main() {
         isNot(contains('petit')));
     expect(await pieceSuivante('Mme Petit est arrivée.', 'UN PETIT MALAISE.'),
         isNot(contains('PETIT')));
+  });
+
+  test('la mémoire des lectures distingue les mots vus à article', () async {
+    // P2-1241 : une clé sans `avecArticle` rendait la lecture d'un autre réglage.
+    const texte = 'Il a eu un petit malaise ce matin.';
+    List<String> lis(Set<String> avec) => [
+          for (final e in NomMinusculesDetector(
+                  knownSurnames: const {'petit'}, avecArticle: avec)
+              .detect(texte))
+            e.value,
+        ];
+    await avecMemoire(() async {
+      expect(lis(const {}), isEmpty);
+      expect(lis(const {'petit'}), ['petit']);
+    });
   });
 }

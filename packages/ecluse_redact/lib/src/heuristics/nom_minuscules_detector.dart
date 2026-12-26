@@ -1,13 +1,18 @@
+import 'dart:convert';
+
 import 'package:ecluse_core/ecluse_core.dart';
 import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
+import '../drapeaux.dart';
 import 'casse.dart';
 import 'communes_par_departement.dart';
 import 'french_first_names.dart';
+import 'metier_patronyme_detector.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
 import 'prenom_insee_detector.dart';
 import 'verbes_conjugues.dart';
+import 'vocabulaire_courant.dart';
 
 /// Noms de personnes dans un texte **sans aucune majuscule** (P2-119), ou
 /// **sans aucune minuscule** (texte en capitales, P2-123).
@@ -538,6 +543,415 @@ final class NomMinusculesDetector implements EntityDetector {
 
   /// « mr x », « mr. x » : des blancs, un point admis.
   static final RegExp _pointEtBlancs = RegExp(r'^\.?[ \t\u00A0\u202F]+$');
+
+  /// Liens de parenté qu'un prénom peut suivre (P2-1154), formes sans accent.
+  static const Set<String> _liensDeProche = {
+    'fille', 'fils', 'frere', 'soeur', 'sœur', 'mere', 'pere', 'mari', //
+    'epoux', 'epouse', 'femme', 'compagnon', 'compagne', 'conjoint', //
+    'conjointe', 'neveu', 'niece', 'oncle', 'tante', 'cousin', 'cousine', //
+    'petit-fils', 'petite-fille', 'grand-mere', 'grand-pere', 'belle-fille', //
+    'beau-fils', 'belle-soeur', 'belle-sœur', 'beau-frere', 'gendre', //
+    'belle-mere', 'beau-pere', 'maman', 'papa',
+  };
+
+  /// Déterminant exigé devant le lien : « la mère », « sa fille ».
+  static const Set<String> _determinantsDeProche = {
+    'son', 'sa', 'ses', 'mon', 'ma', 'mes', 'ton', 'ta', 'tes', 'notre', //
+    'votre', 'leur', 'leurs', 'le', 'la',
+  };
+
+  static final RegExp _virguleOuBlancs =
+      RegExp(r'^(?:[ \t\u00A0\u202F]*,)?[ \t\u00A0\u202F]+$');
+
+  /// Indice du prénom que le lien de parenté [i] introduit, ou `null`. Un
+  /// prénom qui est aussi un mot courant (« rose », « pierre ») ne compte que
+  /// devant une ponctuation, la fin ou un verbe.
+  int? _prenomDeProche(String text, List<RegExpMatch> mots, int i) {
+    bool blancsAvant(int k) =>
+        _blancs.hasMatch(text.substring(mots[k - 1].end, mots[k].start));
+    if (!_liensDeProche.contains(_plie(mots[i].group(0)!)) || !blancsAvant(i)) {
+      return null;
+    }
+    var d = i - 1;
+    // « sa petite fille yvette ».
+    if (const {'petit', 'petite', 'grand', 'grande'}
+            .contains(mots[d].group(0)) &&
+        d > 0 &&
+        blancsAvant(d)) {
+      d--;
+    }
+    if (!_determinantsDeProche.contains(mots[d].group(0))) return null;
+    var j = i + 1;
+    // « sa fille aînée josiane ».
+    if (const {'aine', 'ainee', 'cadet', 'cadette'}
+            .contains(_plie(mots[j].group(0)!)) &&
+        j + 1 < mots.length &&
+        blancsAvant(j)) {
+      j++;
+    }
+    if (!_virguleOuBlancs
+        .hasMatch(text.substring(mots[j - 1].end, mots[j].start))) {
+      return null;
+    }
+    final prenom = mots[j].group(0)!;
+    if (_outil(prenom) || !_prenom(prenom)) return null;
+    if (_fauxAmis.contains(_plie(prenom)) &&
+        _finDAdresse.matchAsPrefix(text, mots[j].end) == null) {
+      final suite = j + 1 < mots.length ? mots[j + 1].group(0)! : '';
+      if (!const {'a', 'est', 'va', 'et'}.contains(suite) &&
+          !estVerbeConjugue(suite)) {
+        return null;
+      }
+    }
+    return j;
+  }
+
+  /// Ce qui suit « civilité + du, des, de la » dans un texte de soin sans être
+  /// un nom, en plus des listes de [_nomDerriereParticule]. Formes sans accent,
+  /// liste fermée écrite d'après la langue (lieux, services, soins, objets,
+  /// moments). Un patronyme qui y figure reste en clair à cette place.
+  static final Set<String> _motsDeComplement =
+      ('accompagnement accueil admission adulte aide ainee aine alimentation '
+              'animation appartement apres-midi armoire ascenseur assistance '
+              'atelier auxiliaire bague bain bains banque bas bassin batiment '
+              'bibliotheque bilan biberon bloc boite boulangerie bureau cabinet '
+              'cafe cafeteria caisse campagne canne cantine carte cave centre '
+              'chaise chambre chapelle chariot chaussure chirurgie chorale '
+              'chute cite cle clinique cloche coiffeur coiffeuse collation '
+              'comite commode commune comptabilite compte compresse compote '
+              'conseil consultation contention cour couloir coursive courrier '
+              'couverture creche cuisine curatelle deambulateur dentiste dessert '
+              'deuxieme dietetique dietetecienne dieteticienne dieteticien diner '
+              'direction douche douleur ehpad ensemble entree entretien equipe '
+              'escalier esat etablissement etage examen facture fauteuil femme '
+              'fenetre ferme fievre fille fils fond formation foyer froid fruit '
+              'garde gare geriatrie gouter groupe hall hebergement hiver homme '
+              'hopital hospitalisation hote infirmerie infirmier infirmiere '
+              'institut jardin jour journee jus kine laboratoire laverie legume '
+              'legumes lessive lettre linge lingerie lit literie logement long '
+              'lundi mairie maison maternite matin medecine medecin menu '
+              'mercredi mardi jeudi vendredi samedi dimanche mercerie midi '
+              'mme mois montagne montre moyen mutuelle neurologie nouvelle '
+              'nuit office oncologie ordre pain parc parking paroisse passage '
+              'pasa pavillon pediatrie pedicure penderie pension perfusion '
+              'personnel petit petite pharmacie photo piece plateau plan pole '
+              'police poisson porte portage poste prefecture premier premiere '
+              'preparation printemps procedure prothese protection protegee '
+              'psychiatrie psychologue radio radiologie rdc rang reanimation '
+              'refectoire region reeducation regime repas reseau residence '
+              'retraite reunion rez-de-chaussee rue salle salon samu secours '
+              'secretariat securite secteur seiour sejour sel semaine service '
+              'sessad sieste site soin soir soiree sonnette sonde sortie soupe '
+              'sous-sol ssiad ssr standard sucre succession succursale suite '
+              'surveillance table tante tele television temperature tension '
+              'the therapie toilette tresorerie trimestre troisieme tutelle '
+              'uhr unite urgence urgences usld valise veille verre vestiaire '
+              'viande vie vieille village ville voisin voisine voisinage yaourt '
+              'glycemie couches chaussette vetement vetements linges drap draps '
+              'alzheimer psy gastro cardio ortho neuro pneumo addicto dermato '
+              'onco soins centre-ville bourg hameau lotissement immeuble allee '
+              'avenue boulevard chemin route place square impasse quartier '
+              'fondation association entreprise usine magasin ecole college lunette nouveaux '
+              'lycee universite faculte tribunal greffe prison caserne '
+              'court grand grande belle croix nouveaux '
+// Ajout du pilote (décision 315), absents du fichier des noms.
+              'appareil arrivee badge classeur compte-rendu courses '
+              'deambulatoire document eau evier film formulaire groupe-de- '
+              'parole kiosque lavabo lave-linge livre magazine match '
+              'materiel milieu ordinateur pilulier plafond planning '
+              'portable protocole questionnaire rdv rendez-vous spectacle '
+              'tapis telephone transmission week-end')
+          .split(' ')
+          .toSet();
+
+  /// Verbes qui ont la personne pour destinataire et « du x » pour objet.
+  static final RegExp _verbeDAnnonce =
+      RegExp(r'^(?:inform|pr[ée]ven|pr[ée]vien|avis|avert|annonc)');
+
+  /// Terminaisons de noms communs abstraits ou de lieu.
+  static final RegExp _nomCommun = RegExp(
+      r'(?:tion|sion|ment|ité|ance|ence|erie|thèque|logie|ique|oire)s?$');
+
+  /// [mot] peut-il être un patronyme derrière « du, des, de la » ?
+  bool _nomPossible(String mot) {
+    final nu = _plie(mot);
+    final singulier = nu.endsWith('s') ? nu.substring(0, nu.length - 1) : nu;
+    bool ecarte(Set<String> liste) =>
+        liste.contains(nu) || liste.contains(singulier);
+    return nu.length >= 3 &&
+        !nu.contains(RegExp("['’]")) &&
+        !_outil(mot) &&
+        !estMotNeutre(mot) &&
+        !_civilites.contains(mot) &&
+        !_particulesDeNom.contains(mot) &&
+        !_motDeLaPhrase(mot) &&
+        !_adjectifs.contains(mot) &&
+        !_suffixeParticipe.hasMatch(mot) &&
+        !_nomCommun.hasMatch(mot) &&
+        !estVerbeConjugue(mot) &&
+        !formesVerbales.contains(mot) &&
+        !_infinitif(mot) &&
+        !ecarte(_motsDeComplement) &&
+        !ecarte(_motsApresParticule) &&
+        !ecarte(_participes) &&
+        !ecarte(_motsDeContacter) &&
+        !ecarte(_motsDeContacterHomonymes) &&
+        !ecarte(_motsDeDossier) &&
+        !ecarte(_complementsSeuls);
+  }
+
+  /// Mot ordinaire du français, au singulier ou au pluriel, absent des
+  /// fichiers de l'Insee (décision 318). [nu] est en minuscules sans accent.
+  static bool _estCourant(String nu) =>
+      vocabulaireCourant.contains(nu) ||
+      (nu.endsWith('s') &&
+          vocabulaireCourant.contains(nu.substring(0, nu.length - 1))) ||
+      (nu.endsWith('e') &&
+          vocabulaireCourant.contains(nu.substring(0, nu.length - 1)));
+
+  /// P2-1172 : ce qui annonce un nom de naissance ou d'épouse.
+  static const Set<String> _annoncesDeNom = {
+    'née', 'nee', 'épouse', 'epouse', 'veuve', //
+  };
+
+  static const Set<String> _determinantsDAnnonce = {
+    'son', 'sa', 'ses', 'mon', 'ma', 'ton', 'ta', 'une', 'notre', 'votre', //
+    'leur',
+  };
+
+  /// Ce qui suit « née », « épouse » ou « veuve » sans être un nom : état,
+  /// présence, lieu, moment. Formes sans accent, liste fermée. Elle ne reprend
+  /// pas les listes de « du x » en entier : « petit », « maire » ou « grand »
+  /// sont des patronymes courants derrière « née ».
+  static final Set<String> _suitesDAnnonce = ('absente presente hospitalisee '
+          'informee prevenue rassuree epuisee fatiguee inquiete anxieuse '
+          'opposee favorable malade agee seule venue recue souhaite appelle '
+          'apporte gere signale coherente cooperante reticente desemparee '
+          'soulagee triste calme agressive dit passera reste habite vient '
+          'conduit elle-meme actuelle precedente inconsolable isolee joyeuse '
+          'recente ancienne mere retraitee autonome depressive entouree '
+          'aujourd desormais recemment dernierement jeune suivie vivant '
+          'vivante prematuree coiffee aveugle sourde handicapee jumelle '
+          'musicienne hors francaise italienne espagnole portugaise '
+          'algerienne marocaine tunisienne allemande belge suisse polonaise '
+          'quelques deux trois quatre cinq six sept huit neuf dix onze douze '
+          'treize quatorze quinze seize vingt trente premier premiere '
+          'deuxieme enceinte diabetique alitee demente valide dependante '
+          'aidante aidant tutrice curatrice referente contact principale '
+          'principal comprise incluse egalement actuellement toujours '
+          'parfois souvent modele exemplaire courageuse discrete civile '
+          'guerre pension prematurement presque environ officiellement '
+          'juste ainsi alors encore deja ensuite puis enfin parents pere '
+          'fille fils enfant enfants famille mari epoux conjoint lui eux '
+          'elle moi toi soi cela ceci celui celle ici la-bas loin pres '
+          'quelqu chaque plusieurs aucun aucune certains certaines '
+          'decedee decede disparue mourante partie sortie revenue entree '
+          'devenue tenue connue inconnue attendue entendue vue revue '
+          'maintenant tard tot longtemps jamais surtout plutot vraiment '
+          'assez fort peu beaucoup trop tellement si tres fois suite cause '
+          'infirmiere medecin psychologue assistante auxiliaire employee '
+          'noire grise verte bleue rouge jaune blanche claire vive pale '
+          'agricultrice commercante enseignante secretaire ouvriere cadre '
+          'parmi personne')
+      .split(' ')
+      .toSet();
+
+  /// Terminaisons d'adjectif qui ne finissent presque jamais un patronyme.
+  /// Pas « -ent » ni « -ant » (Laurent, Durant).
+  static final RegExp _suffixeDAdjectif =
+      RegExp(r'(?:euses?|ibles?|ables?|iques?|ives?)$');
+
+  bool _nomApresAnnonce(String mot) {
+    final nu = _plie(mot);
+    return nu.length >= 3 &&
+        !nu.contains(RegExp("^[dl]['’]h?[aeiouy]")) &&
+        !_outil(mot) &&
+        !estMotNeutre(mot) &&
+        !_civilites.contains(mot) &&
+        !_particulesDeNom.contains(mot) &&
+        !_motDeLaPhrase(mot) &&
+        !_adjectifs.contains(mot) &&
+        !_suffixeParticipe.hasMatch(mot) &&
+        !_suffixeDAdjectif.hasMatch(mot) &&
+        !estVerbeConjugue(mot) &&
+        !formesVerbales.contains(mot) &&
+        !_estCourant(nu) &&
+        !_suitesDAnnonce.contains(nu) &&
+        !_verbesApresPronom.contains(nu) &&
+        !_annoncesDeNom.contains(mot) &&
+        !_motsDeDossier.contains(nu);
+  }
+
+  /// Bornes du nom qui suit l'annonce au mot [i], ou `null` (P2-1172).
+  ({int debut, int fin})? _nomAnnonce(List<RegExpMatch> mots, int i,
+      bool Function(int, int, {bool pointAdmis}) contigu) {
+    final annonce = mots[i].group(0)!.replaceFirst(RegExp(r"^l['’]"), '');
+    if (!_annoncesDeNom.contains(annonce) || !contigu(i, i + 1)) {
+      return null;
+    }
+    // « son épouse inquiète », « une veuve courageuse » : derrière un possessif
+    // ou « une », « épouse » et « veuve » désignent la personne même, et la
+    // suite la décrit. « née » n'est pas concerné.
+    if (annonce != 'née' &&
+        annonce != 'nee' &&
+        i > 0 &&
+        contigu(i - 1, i) &&
+        _determinantsDAnnonce.contains(mots[i - 1].group(0))) {
+      return null;
+    }
+    var k = i + 1;
+    while (k < i + 3 &&
+        _particulesDeNom.contains(mots[k].group(0)) &&
+        contigu(k, k + 1)) {
+      k++;
+    }
+    final mot = mots[k].group(0)!;
+    // Derrière une particule (« épouse le quorvaux »), la lecture stricte de
+    // « du x » : « née la veille », « épouse le projet » restent lisibles.
+    if (!_nomApresAnnonce(mot) || (k > i + 1 && !_nomPossible(mot))) {
+      return null;
+    }
+    var fin = k;
+    // « veuve josette quorvaux » : le nom suit le prénom.
+    if (_prenom(mot) &&
+        contigu(k, k + 1) &&
+        _nomApresAnnonce(mots[k + 1].group(0)!)) {
+      fin++;
+    }
+    return (debut: i + 1, fin: fin);
+  }
+
+  /// P2-1173 : ce qui annonce le nom d'une famille. « famille » seul, ou
+  /// derrière « les » pour les autres.
+  static const Set<String> _annoncesDeFamille = {
+    'époux', 'epoux', 'enfants', 'consorts', //
+  };
+
+  /// Ce qui suit « la famille », « les époux » ou « les enfants » sans être un
+  /// nom, en plus des listes de « du x ». Écrite d'après la langue, sans
+  /// accent.
+  static final Set<String> _suitesDeFamille = ('proche inquiete inquiet '
+          'presente present absente absent informee informe prevenue prevenu '
+          'rassuree soulagee opposee favorable mecontente mecontent satisfaite '
+          'satisfait cooperante aidante eloignee unie uni desunis divorce '
+          'separe marie retraite age jeune mineur majeur scolarise place adopte '
+          'adulte petit grand autre seul inquiets heberge suivi pris reuni venu '
+          'parti arrive appellent viennent jouent mangent pleurent crient '
+          'courent aiment veulent peuvent doivent sont ont nombreuse recomposee '
+          'monoparentale soudee elargie disponible indisponible joignable '
+          'injoignable concernee principale aujourd toujours souvent parfois '
+          'desormais actuellement recemment deja encore bientot ainsi alors '
+          'ensuite puis enfin vraiment assez peu beaucoup trop seulement '
+          'surtout sinon cependant pourtant quand comme car donc aussi meme '
+          'lui eux elle leur ses ces recue contactee rencontree accompagnee '
+          'associee impliquee entiere origine accueil visite attente charge '
+          'presents absents faim')
+      .split(' ')
+      .toSet();
+
+  bool _nomDeFamille(String mot) {
+    final nu = _plie(mot);
+    final singulier = nu.endsWith('s') ? nu.substring(0, nu.length - 1) : nu;
+    return _nomPossible(mot) &&
+        !RegExp(r'(?:euses?|ibles?|ables?|iques?|ives?|ifs)$').hasMatch(mot) &&
+        !_estCourant(nu) &&
+        !_suitesDeFamille.contains(nu) &&
+        !_suitesDeFamille.contains(singulier) &&
+        !_annoncesDeFamille.contains(mot) &&
+        mot != 'famille' &&
+        mot != 'couple';
+  }
+
+  /// Bornes du nom qui suit l'annonce de famille au mot [i], ou `null`.
+  ({int debut, int fin})? _nomDeLaFamille(List<RegExpMatch> mots, int i,
+      bool Function(int, int, {bool pointAdmis}) contigu) {
+    final annonce = mots[i].group(0)!;
+    final pluriel = i > 0 &&
+        const {'les', 'des', 'aux', 'ces'}.contains(mots[i - 1].group(0)) &&
+        contigu(i - 1, i);
+    if (!(annonce == 'famille' ||
+            annonce == 'couple' ||
+            annonce == 'consorts' ||
+            (pluriel && _annoncesDeFamille.contains(annonce))) ||
+        !contigu(i, i + 1)) {
+      return null;
+    }
+    var k = i + 1;
+    while (k < i + 3 &&
+        _particulesDeNom.contains(mots[k].group(0)) &&
+        contigu(k, k + 1)) {
+      k++;
+    }
+    if (!_nomDeFamille(mots[k].group(0)!)) return null;
+    return (debut: i + 1, fin: k);
+  }
+
+  /// P2-1231 : rôles d'employeur, d'école et de commerce (formes sans accent).
+  static const Set<String> _rolesDeCasse = {
+    'salarie', 'salariee', 'stagiaire', 'eleve', 'client', 'cliente', //
+  };
+
+  /// Terminaisons d'adjectif qui ne finissent presque jamais un patronyme.
+  static final RegExp _adjectifDeRole =
+      RegExp(r'(?:euses?|ibles?|ables?|iques?|ives?|ifs)$');
+
+  bool _nomApresRole(String mot) =>
+      mot.length >= 3 &&
+      !mot.contains(RegExp("^[dl]['’]h?[aeiouy]")) &&
+      !_outil(mot) &&
+      !estMotNeutre(mot) &&
+      !_civilites.contains(mot) &&
+      !_particulesDeNom.contains(mot) &&
+      !_rolesDeCasse.contains(_plie(mot)) &&
+      !_motDeLaPhrase(mot) &&
+      !_adjectifs.contains(mot) &&
+      !_suffixeParticipe.hasMatch(mot) &&
+      !_adjectifDeRole.hasMatch(mot) &&
+      !estVerbeConjugue(mot) &&
+      !formesVerbales.contains(mot) &&
+      !_estCourant(_plie(mot)) &&
+      !MetierPatronymeDetector.estOrdinaireDerriereRole(mot);
+
+  /// Bornes du nom qui suit le rôle au mot [i], ou `null` (P2-1231).
+  ({int debut, int fin})? _nomDerriereRole(List<RegExpMatch> mots, int i,
+      bool Function(int, int, {bool pointAdmis}) contigu) {
+    final role = mots[i].group(0)!.replaceFirst(RegExp(r"^l['’]"), '');
+    if (!_rolesDeCasse.contains(_plie(role)) || !contigu(i, i + 1)) return null;
+    var k = i + 1;
+    while (k < i + 3 &&
+        _particulesDeNom.contains(mots[k].group(0)) &&
+        contigu(k, k + 1)) {
+      k++;
+    }
+    final mot = mots[k].group(0)!;
+    // Derrière une particule (« le stagiaire de quorvaux »), la lecture stricte
+    // de « du x » : « le client de la banque » reste lisible.
+    if (!_nomApresRole(mot) || (k > i + 1 && !_nomPossible(mot))) return null;
+    var fin = k;
+    if (_prenom(mot) &&
+        contigu(k, k + 1) &&
+        _nomApresRole(mots[k + 1].group(0)!)) {
+      fin++;
+    }
+    return (debut: i + 1, fin: fin);
+  }
+
+  /// Indice du nom derrière « du », « des » ou « de la » ouvert au mot [p].
+  int? _nomDerriereDu(List<RegExpMatch> mots, int p,
+      bool Function(int, int, {bool pointAdmis}) contigu) {
+    final particule = mots[p].group(0);
+    var k = p + 1;
+    if (particule == 'de') {
+      if (k >= mots.length || mots[k].group(0) != 'la' || !contigu(p, k)) {
+        return null;
+      }
+      k++;
+    } else if (particule != 'du' && particule != 'des') {
+      return null;
+    }
+    if (!contigu(k - 1, k) || !_nomPossible(mots[k].group(0)!)) return null;
+    return k;
+  }
 
   /// Indice du nom que la civilité [i] introduit sans le blanc attendu, ou
   /// `null` (P2-1146). [entreSignes] : le masque ne prend que le nom, pour ne
@@ -1249,8 +1663,32 @@ final class NomMinusculesDetector implements EntityDetector {
         _etatsFeminins.contains(apres);
   }
 
+  /// P2-1241 : une même lecture n'est faite qu'une fois par appel à `redact`.
+  /// La clé porte les trois réglages de l'instance ; chaque appel rend des
+  /// entités neuves, la façade posant des notes sur leur identité.
   @override
-  List<DetectedEntity> detect(String original) {
+  List<DetectedEntity> detect(String text) => [
+        for (final e in memoire(
+            'nomsMinuscules:${jsonEncode([
+                  knownSurnames.toList(),
+                  formesVerbales.toList(),
+                  avecArticle.toList(),
+                ])}',
+            text,
+            () => _lus(text),
+            empreinte: (l) => [for (final e in l) '$e ${e.value}'].join(';')))
+          DetectedEntity(
+            type: e.type,
+            start: e.start,
+            end: e.end,
+            value: e.value,
+            confidence: e.confidence,
+            tier: e.tier,
+            provenance: e.provenance,
+          ),
+      ];
+
+  List<DetectedEntity> _lus(String original) {
     final text = _base(original);
     if (text == null) return const [];
     final casse = casseDuTexte(original);
@@ -1648,6 +2086,95 @@ final class NomMinusculesDetector implements EntityDetector {
         continue;
       }
       ajoute(debut, fin, 0.7, civilite: true);
+    }
+
+    // P2-1154 : « sa fille yvette », « son frère, simone ». Passe à part, qui
+    // ne fait qu'ajouter ; le prénom seul n'établit aucun patronyme.
+    for (var i = 1; i + 1 < mots.length; i++) {
+      final j = _prenomDeProche(text, mots, i);
+      if (j == null) continue;
+      if (trouves
+          .any((e) => e.start <= mots[j].start && e.end >= mots[j].end)) {
+        continue;
+      }
+      ajoute(j, j, 0.5);
+    }
+
+    // P2-1166 : « mme du x », « mme de la x », et le second nom de « mme de
+    // marie x y ». Passe à part, qui ne fait qu'ajouter : la lecture ci-dessus
+    // et les patronymes qu'elle établit restent tels quels.
+    for (var i = 0; i + 2 < mots.length; i++) {
+      final civilite = mots[i].group(0)!;
+      if (!(_civilites.contains(civilite) || civilite == 'mr') ||
+          civilite == 'me' ||
+          civilite == 'prof' ||
+          !contigu(i, i + 1, pointAdmis: _abregees.contains(civilite)) ||
+          (civilite == 'm' &&
+              RegExp(r'\d[ \t\u00A0\u202F]*$')
+                  .hasMatch(text.substring(0, mots[i].start)))) {
+        continue;
+      }
+      bool couvert(int k) =>
+          trouves.any((e) => e.start <= mots[k].start && e.end >= mots[k].end);
+      // « informer mme du décès », « prévenir à mr du report » : la suite est
+      // l'objet de l'information, laissée comme avant.
+      var v = i - 1;
+      if (v > 0 && mots[v].group(0) == 'à') v--;
+      final informe = v >= 0 && _verbeDAnnonce.hasMatch(mots[v].group(0)!);
+      final k = informe ? null : _nomDerriereDu(mots, i + 1, contigu);
+      if (k != null) {
+        if (!couvert(k)) ajoute(i, k, 0.7, civilite: true);
+        continue;
+      }
+      // Un seul mot, confiance 0.5 : il n'établit aucun patronyme, le premier
+      // nom reste celui qui est repris seul (sonde de #1744).
+      if (mots[i + 1].group(0) == 'de' &&
+          i + 4 < mots.length &&
+          contigu(i + 1, i + 2) &&
+          contigu(i + 2, i + 3) &&
+          contigu(i + 3, i + 4) &&
+          _prenom(mots[i + 2].group(0)!) &&
+          !_prenom(mots[i + 3].group(0)!) &&
+          couvert(i + 3) &&
+          !couvert(i + 4) &&
+          _nomPossible(mots[i + 4].group(0)!)) {
+        ajoute(i + 4, i + 4, 0.5);
+      }
+    }
+    // P2-1172 : « née x », « épouse x », « veuve x ». Passe à part, qui ne
+    // fait qu'ajouter ; le nom est établi et repris seul, ici et au dossier.
+    // Pas dans un texte tout en capitales : « VEUVE APPAREILLÉE » y est lu par
+    // des règles qui gardent ces mots lisibles.
+    for (var i = 0; casse != CasseTexte.capitales && i + 1 < mots.length; i++) {
+      final n = _nomAnnonce(mots, i, contigu);
+      if (n == null) continue;
+      if (trouves.any(
+          (e) => e.start <= mots[n.debut].start && e.end >= mots[n.fin].end)) {
+        continue;
+      }
+      ajoute(n.debut, n.fin, 0.7, civilite: true);
+    }
+    // P2-1173 : « la famille x », « LES ÉPOUX X », hors casse ordinaire. Passe à part, qui ne fait qu'ajouter.
+    for (var i = 0; !ordinaire && i + 1 < mots.length; i++) {
+      final n = _nomDeLaFamille(mots, i, contigu);
+      if (n == null) continue;
+      if (trouves.any(
+          (e) => e.start <= mots[n.debut].start && e.end >= mots[n.fin].end)) {
+        continue;
+      }
+      ajoute(n.debut, n.fin, 0.7, civilite: true);
+    }
+    // P2-1231 : « la salariée x », « LE CLIENT X ». Passe à part, qui ne fait
+    // qu'ajouter, hors casse ordinaire : celle-ci est lue par
+    // `MetierPatronymeDetector`.
+    for (var i = 0; !ordinaire && i + 1 < mots.length; i++) {
+      final n = _nomDerriereRole(mots, i, contigu);
+      if (n == null) continue;
+      if (trouves.any(
+          (e) => e.start <= mots[n.debut].start && e.end >= mots[n.fin].end)) {
+        continue;
+      }
+      ajoute(n.debut, n.fin, 0.7, civilite: true);
     }
     trouves.sort((a, b) => a.start - b.start);
 

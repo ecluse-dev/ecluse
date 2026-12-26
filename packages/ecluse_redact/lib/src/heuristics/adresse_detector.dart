@@ -5,6 +5,8 @@ import 'communes_grandes.dart';
 import 'communes_nom_exact.dart';
 import 'communes_par_departement.dart';
 import 'email_detector.dart';
+import 'initiale_libelle_detector.dart';
+import 'date_naissance_detector.dart';
 import 'etablissement_detector.dart';
 import 'etablissement_keywords.dart';
 import 'french_first_names.dart';
@@ -1466,8 +1468,15 @@ final class AdresseDetector implements EntityDetector {
   /// établissements (P2-942), et les deux lectures sont **unies** : élargir les
   /// classes changerait le verdict des filtres et pourrait démasquer.
   @override
-  List<DetectedEntity> detect(String text) => _sansCodes(
-      text, _avecEtrangeres(text, _avecComplements(text, _lues(text))));
+  List<DetectedEntity> detect(String text) {
+    try {
+      return _sansCodes(
+          text, _avecEtrangeres(text, _avecComplements(text, _lues(text))));
+    } finally {
+      // P2-1217 : les clés disent les départements des adresses lues.
+      _communesLues.clear();
+    }
+  }
 
   /// Cinq chiffres suivis de mots : la forme d'un code postal et sa commune.
   static final RegExp _codeEtMots =
@@ -2372,6 +2381,44 @@ final class AdresseDetector implements EntityDetector {
 
     _ajouteVoiesAAdjectif(text, results, capitales);
 
+    // P2-1232 : une ligne vide entre le code postal et la commune
+    // (« 75579⏎⏎Paris Cedex 03 »). Seule une ligne « commune connue + Cedex »
+    // est lue, comme derrière un mot (P2-409) : deux paragraphes dont le second
+    // commence par un nom de ville restent séparés.
+    claimed.fige();
+    for (final m in _codePostalLigneVide.allMatches(text)) {
+      final cp = m.start + m.group(0)!.indexOf(m.group(1)!);
+      if (claimed.chevauche(cp, cp + 5)) continue;
+      final fin = _finCommuneLigneSuivante(text, m.end,
+          contexteAdresse: false,
+          formeSeule: false,
+          seulementCedex: true,
+          departement: _departementDuCodePostal(m.group(1)!));
+      if (fin == null || claimed.chevauche(cp, fin)) continue;
+      // Entité nouvelle : jamais sur des caractères qu'un autre détecteur
+      // couvre, sans quoi elle lui prendrait le chevauchement.
+      if (_couvert(_couverture(text, cp, fin), cp, fin)) continue;
+      results.add(_adresseDe(text, cp, fin));
+      claimed.add(_Range(cp, fin));
+    }
+
+    // P2-1232 : « 75148 paris cedex 01 » en minuscules dans un texte qui ne
+    // l'est pas tout entier. Même exigence : « Cedex » en fin de ligne,
+    // derrière une grande commune ou une commune du département.
+    claimed.fige();
+    for (final m in _codePostalMinusculeCedex.allMatches(text)) {
+      final ligne = m.group(2)!.trimRight();
+      final cedex = _cedexFinDeLigne.firstMatch(ligne);
+      if (cedex == null) continue;
+      final debutLigne = m.start + m.group(0)!.indexOf(m.group(2)!);
+      final fin = _finSiCommuneCedex(cedex, debutLigne + ligne.length,
+          _departementDuCodePostal(m.group(1)!));
+      if (fin == null || claimed.chevauche(m.start, fin)) continue;
+      if (_couvert(_couverture(text, m.start, fin), m.start, fin)) continue;
+      results.add(_adresseDe(text, m.start, fin));
+      claimed.add(_Range(m.start, fin));
+    }
+
     // Arrondissement de Paris, Lyon ou Marseille (P2-277) : « 69003 Lyon 3e ».
     for (var i = 0; i < results.length; i++) {
       final e = results[i];
@@ -2406,9 +2453,120 @@ final class AdresseDetector implements EntityDetector {
     _ajouteVoiesEnMinuscules(text, results);
     _ajouteLieuxDitsAncres(text, results);
 
+    _ajouteCedexEtSonNumero(text, results);
+
     results.sort((a, b) => a.start - b.start);
     return results;
   }
+
+  /// « Cedex » et son numéro, en **dernière passe** (P2-1232) : « [ADRESSE] 01 »
+  /// derrière « Cédex » ou « Cedex 123 », « Cedex » derrière un arrondissement
+  /// écrit. Elle ne fait qu'étendre une adresse, et seulement sur des
+  /// caractères qu'aucun autre détecteur ni aucune autre adresse ne couvre : ce
+  /// qui était masqué ne peut pas repasser en clair.
+  static void _ajouteCedexEtSonNumero(
+      String text, List<DetectedEntity> results) {
+    for (var i = 0; i < results.length; i++) {
+      final e = results[i];
+      if (e.type != EntityType.adresse) continue;
+      final fin = _finProlongeeParCedex(text, e);
+      if (fin == e.end) continue;
+      if (results.any((r) => r != e && r.start < fin && r.end > e.end)) {
+        continue;
+      }
+      results[i] = _adresseDe(text, e.start, fin, confidence: e.confidence);
+    }
+  }
+
+  static DetectedEntity _adresseDe(String text, int debut, int fin,
+          {double confidence = 0.55}) =>
+      DetectedEntity(
+        type: EntityType.adresse,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: confidence,
+      );
+
+  /// Fin de l'adresse [e] prolongée par « Cedex » et son numéro, ou [e].end.
+  /// Deux cas : l'adresse finit déjà par « Cedex » (le numéro est pris) ; sinon
+  /// « Cedex » la suit, avec son numéro facultatif. Jamais un mot derrière.
+  static int _finProlongeeParCedex(String text, DetectedEntity e) {
+    final fin = e.end;
+    if (fin >= text.length) return fin;
+    // La plupart des adresses s'arrêtent ici, sans appel aux autres détecteurs.
+    final suite = text.codeUnitAt(fin);
+    if (!_estBlancHorizontal(suite) && suite != 0x2C && suite != 0x2D) {
+      return fin;
+    }
+    if (_finitParMotCedex.hasMatch(e.value)) {
+      final n = _numeroCedex.matchAsPrefix(text, fin);
+      if (n == null) return fin;
+      return _couvert(_couverture(text, e.start, n.end), fin, n.end)
+          ? fin
+          : n.end;
+    }
+    final c = _cedexDerriere.matchAsPrefix(text, fin);
+    if (c == null) return fin;
+    final finCedex = fin + c.group(1)!.length;
+    final couverture = _couverture(text, e.start, c.end);
+    if (_couvert(couverture, fin, finCedex)) return fin;
+    return _couvert(couverture, finCedex, c.end) ? finCedex : c.end;
+  }
+
+  static final RegExp _finitParMotCedex =
+      RegExp('(?<![A-Za-zÀ-ÿ0-9])$_cedexAccentue\$');
+
+  /// Numéro de Cedex : un à trois chiffres **isolés**. Ni lettre collée
+  /// (« 9e étage »), ni autre groupe de chiffres derrière (téléphone, date,
+  /// identifiant par groupes, laissés à leur détecteur) ; à trois chiffres,
+  /// aucun mot en minuscules derrière (« Cedex 250 agents »).
+  static const _numeroDeCedex = '(?:\\d{1,2}$_finDuNumero'
+      '|\\d{3}$_finDuNumero(?!$_h+[a-zà-ÿ]))';
+
+  static const _finDuNumero = '(?![\\dA-Za-zÀ-ÿ])(?![/.\\-]\\d)(?!$_h+\\d)';
+
+  static final RegExp _numeroCedex = RegExp('$_h+$_numeroDeCedex');
+
+  /// « Cedex » (groupe 1, séparateur compris) puis son numéro facultatif.
+  static final RegExp _cedexDerriere = RegExp(
+    '((?:,?$_h+|$_h*-$_h*)$_cedexAccentue)'
+    '(?:$_h+$_numeroDeCedex)?',
+  );
+
+  /// Détecteurs dont les entités interdisent d'étendre une adresse (P2-1232).
+  static const List<EntityDetector> _detecteursCouverture = [
+    NameDetector(),
+    NomMinusculesDetector(),
+    InitialeLibelleDetector(),
+    EtablissementDetector(),
+    DateNaissanceDetector(),
+    EmailDetector(),
+    TelephoneDetector(),
+    IdentifiantDetector(),
+    NirDetector(),
+    RppsDetector(),
+    IbanDetector(cleInvalideFr: true, cartes: true),
+    InsDetector(),
+  ];
+
+  /// Étendues couvertes par un autre type autour de `[debut, fin)`, fenêtre
+  /// bornée comme [_entitesVoisines]. Appelée seulement quand une extension est
+  /// possible : le texte ordinaire ne paie rien.
+  static List<({int start, int end})> _couverture(
+      String text, int debut, int fin) {
+    final a = _debutDeLigneBorne(text, debut, _fenetreAvant);
+    final b = _finDeLigneBornee(text, fin, _fenetreApres);
+    final fenetre = text.substring(a, b);
+    return [
+      for (final d in _detecteursCouverture)
+        for (final e in d.detect(fenetre)) (start: e.start + a, end: e.end + a),
+    ];
+  }
+
+  static bool _couvert(
+          List<({int start, int end})> couverture, int debut, int fin) =>
+      couverture.any((c) => c.start < fin && c.end > debut);
 
   /// Lieu-dit, hameau ou bâtiment, avec son nom sur la même ligne (P2-943).
   /// Groupe `nom` : le premier mot à majuscule d'un lieu (absent pour un
@@ -2925,6 +3083,21 @@ final class AdresseDetector implements EntityDetector {
   /// P2-409 : le code postal peut aussi fermer une ligne après un mot
   /// (« Albane Marchetti 75830⏎Paris Cedex 09 ») ; [_finCommuneLigneSuivante]
   /// n'y lit alors qu'une ligne « commune connue + Cedex » (`apresMot`).
+  /// Code postal, une ligne vide, puis la ligne suivante (P2-1232).
+  static final RegExp _codePostalLigneVide = RegExp(
+    '(?:^$_h*|(?<=[^\\s][ \\u00A0\\u202F]))(?<!\\d)(\\d{5})(?!\\d)'
+    '$_h*\\r?\\n$_h*\\r?\\n$_h*',
+    multiLine: true,
+  );
+
+  /// Code postal suivi, sur la même ligne, d'un texte en minuscules (P2-1232) ;
+  /// la ligne, 120 caractères au plus, va jusqu'à sa fin.
+  static final RegExp _codePostalMinusculeCedex = RegExp(
+    '(?<![\\dA-Za-zÀ-ÿ])(\\d{5})$_h+(\\p{Ll}[^\\n\\r]{0,120})(?=\\r?\$)',
+    multiLine: true,
+    unicode: true,
+  );
+
   static final RegExp _codePostalSurSaLigne = RegExp(
     '(?:^$_h*|(?<=[^\\s][ \\u00A0\\u202F]))(?<!\\d)(\\d{5})(?!\\d)'
     '$_h*\\r?\\n$_h*',
@@ -3321,8 +3494,13 @@ final class AdresseDetector implements EntityDetector {
   }
 
   /// Clés de chaque département, lues dans [communesParDepartement] à la
-  /// première demande : la chaîne d'un département est découpée une fois.
+  /// première demande : la chaîne d'un département est découpée une fois par
+  /// lecture (vidé à la fin de [detect], P2-1217).
   static final Map<String, Set<String>> _communesLues = {};
+
+  /// P2-1217 : vrai si le cache garde encore un département lu. Rend un
+  /// booléen, jamais les valeurs.
+  static bool get retientDuTextePourTest => _communesLues.isNotEmpty;
 
   static final RegExp _horsClef = RegExp(r'[^A-Z0-9]+');
 

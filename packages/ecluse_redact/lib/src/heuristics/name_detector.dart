@@ -28,6 +28,7 @@ import 'tableau_csv.dart';
 import 'verbes_conjugues.dart';
 import '../drapeaux.dart';
 import '../prolongation_particule.dart';
+import 'vocabulaire_courant.dart';
 
 /// Clé de zone : la relecture « Œ » → « É » (P2-973) est éteinte dans cette
 /// zone (lecture « sans ma règle »).
@@ -486,6 +487,54 @@ final class NameDetector implements EntityDetector {
     '(?!(?:$_statutsAlt)(?![\\wÀ-ÿ]))'
     '($_cap(?:$_h+$_unite)?)',
   );
+
+  /// Titre de fonction entre la civilité et le nom (P2-1238) : « Mme la
+  /// Présidente Quorvaux », « M. le Bâtonnier Stelmont ». [_civility] écarte
+  /// « le » et « la » (P2-77) : le nom partait en clair (187 sur 200 phrases
+  /// inventées). La civilité est exigée ; le titre reste lisible. Même ligne
+  /// seulement : après un saut de ligne vient souvent un intitulé.
+  static final RegExp _civiliteTitreDeFonction = RegExp(
+    r'(?<![\wÀ-ÿ])(?:M\.|Mme\.?|Mlle\.?|Monsieur|Madame|Me|Maître)'
+    '$_h+(?:(?:le|la)$_h+|l[\'’])'
+    r'(?:(?:[Pp]remier|[Pp]remière|[Vv]ice)(?:-|[ \t\u00A0\u202F]+))?'
+    r'(?:[Pp]résidente?|[Bb]âtonni(?:er|ère)|[Pp]rocureure?|[Ss]ubstitut|'
+    r'[Aa]vocate?(?:[ \t\u00A0\u202F]+générale?)?|[Jj]uge|[Cc]onseill(?:er|ère)|'
+    r'[Gg]reffi(?:er|ère)|[Dd]oyen(?:ne)?|[Mm]aire|(?:[Ss]ous-[Pp]|[Pp])réf(?:et|ète)|'
+    r'[Ss]énat(?:eur|rice)|[Dd]éputée?|[Mm]inistre|[Dd]irect(?:eur|rice)|'
+    r'[Cc]ommissaire|[Ee]xperte?|[Mm]édiat(?:eur|rice)|[Cc]onciliat(?:eur|rice)|'
+    r'[Rr]apporteure?|[Ii]nspect(?:eur|rice)|[Pp]roviseure?|[Rr]ect(?:eur|rice)|'
+    r'[Nn]otaire|[Mm]agistrate?)'
+    r'(?:[ \t\u00A0\u202F]+(?:[Rr]apporteure?|[Gg]énérale?))?'
+    '$_h+'
+    '($_unite(?:$_h+$_unite)?)',
+  );
+
+  static final RegExp _complementDeTitre =
+      RegExp('^(?:d[eu]s?[ \\t\\u00A0\\u202F]|d[\'’])');
+
+  /// Mots qui qualifient un titre (« Député Européen ») sans être un nom, en
+  /// plus de ceux que les autres listes écartent. Sans accent.
+  static const Set<String> _suitesDeTitre = {
+    'europeen', 'europeenne', 'delegue', 'deleguee', 'honoraire', 'national',
+    'nationale', 'maritime', 'financier', 'financiere', 'antiterroriste',
+    'referendaire', 'instructeur', 'enqueteur', 'auditeur', 'assesseur',
+    'sortant', 'sortante', 'elu', 'elue', 'actuel', 'actuelle', 'ancien',
+    'ancienne', 'municipal', 'municipale', 'presidente', 'president',
+    'rapporteur', 'rapporteure', 'general', 'generale', 'soins', //
+  };
+
+  /// Vrai si [mot], derrière un titre de fonction, peut être un nom. Les
+  /// communes sont admises : la civilité et le titre désignent une personne.
+  static bool _nomDerriereTitre(String mot) {
+    final cle = _foldAccents(mot.toLowerCase()).replaceAll('’', "'");
+    return !_suitesDeTitre.contains(cle) &&
+        !vocabulaireCourant.contains(cle) &&
+        !MetierPatronymeDetector.pasUnNom.contains(cle) &&
+        !MetierPatronymeDetector.motsNonPatronymes.contains(cle) &&
+        !_motsGrammaticaux.contains(cle) &&
+        !_civilitesEtTitres.contains(cle) &&
+        _motDeContexteEstUnNom(mot, exclureCommunes: false);
+  }
 
   /// Étiquette et valeur séparées par une tabulation (cellules d'un tableau Word
   /// ou ODT) : seulement si la ligne n'a que ces deux champs. Dans une rangée
@@ -2990,7 +3039,7 @@ final class NameDetector implements EntityDetector {
     _videCachesDeLecture();
     // Des entités neuves à chaque fois : la façade pose des notes dessus, par
     // identité, qui ne doivent pas passer d'une lecture à la suivante.
-    return [
+    final neuves = [
       for (final e in lus)
         DetectedEntity(
           type: e.type,
@@ -3002,7 +3051,161 @@ final class NameDetector implements EntityDetector {
           provenance: e.provenance,
         ),
     ];
+    final initiales = _initialesEnCapitales(text, neuves);
+    if (initiales.isEmpty) return neuves;
+    return [...neuves, ...initiales]..sort((a, b) => a.start - b.start);
   }
+
+  /// P2-1198 : « J. X » et « X P. » en capitales partaient en clair. Le mot et
+  /// une lettre suivie d'un point ne prouvent rien (« VITAMINE D. », « A. ORDRE
+  /// DU JOUR ») : il faut en plus une tournure de personne, devant ou derrière.
+  /// Lecture ajoutée après les autres : elle ne retire ni ne déplace rien.
+  static List<DetectedEntity> _initialesEnCapitales(
+      String text, List<DetectedEntity> lus) {
+    final ajouts = <DetectedEntity>[];
+    // Coût : places prises et casse de ligne lues une seule fois.
+    final pris = _Reserve(text.length);
+    for (final e in lus) {
+      pris.add(e.start, e.end);
+    }
+    var debutLigne = 0;
+    var finLigne = -1;
+    var enCapitales = false;
+    bool ligneEnCapitales(int position) {
+      if (position < debutLigne || position > finLigne) {
+        debutLigne =
+            position == 0 ? 0 : text.lastIndexOf('\n', position - 1) + 1;
+        final f = text.indexOf('\n', position);
+        finLigne = f < 0 ? text.length : f;
+        final ligne = text.substring(debutLigne, finLigne);
+        enCapitales = ligne == ligne.toUpperCase();
+      }
+      return enCapitales;
+    }
+
+    void ajoute(int debut, int fin) {
+      if (pris.overlaps(debut, fin)) return;
+      pris.add(debut, fin);
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: 0.5,
+      ));
+    }
+
+    for (final m in _initialePuisNom.allMatches(text)) {
+      final mot = m.group(1)!;
+      if (!ligneEnCapitales(m.start) || !_nomPresInitiale(mot)) {
+        continue;
+      }
+      final avant = text.substring(m.start > 32 ? m.start - 32 : 0, m.start);
+      if (_personneDevantInitiale.hasMatch(avant) ||
+          _deDevant.hasMatch(avant) ||
+          _predicatSansDeuxPoints(text, m.end) ||
+          _verbeDerriere(text, m.end)) {
+        ajoute(m.start, m.end);
+      }
+    }
+    for (final m in _nomPuisInitiale.allMatches(text)) {
+      final mot = m.group(1)!;
+      if (!ligneEnCapitales(m.start) || !_nomPresInitiale(mot)) {
+        continue;
+      }
+      if (_chosesLettrees.contains(_foldAccents(mot.toLowerCase()))) continue;
+      final avant = text.substring(m.start > 32 ? m.start - 32 : 0, m.start);
+      // « LA CLASSE B. », « EN ZONE P. » : un nom commun a son déterminant.
+      if (_determinantDevant.hasMatch(avant)) continue;
+      // La forme la plus trompeuse : « CARTE B. », « FICHE A. » s'écrivent
+      // derrière « VOIR », « PAR » ou devant « : ». Seuls comptent une
+      // tournure qui nomme quelqu'un et ce qui ne se dit que d'une personne.
+      if (_tournureNommante.hasMatch(avant) ||
+          _predicatSansDeuxPoints(text, m.end)) {
+        ajoute(m.start, m.start + mot.length);
+      }
+    }
+    return ajouts;
+  }
+
+  static final RegExp _deDevant = RegExp("(?<![\\wÀ-ÿ])(?:DE$_h+|D[’'])\$");
+  static final RegExp _motDerriere = RegExp('$_h+([A-ZÀ-ÖØ-Þ]{3,})');
+
+  static bool _verbeDerriere(String text, int fin) {
+    final suite = _motDerriere.matchAsPrefix(text, fin);
+    return suite != null && estVerbeConjugue(suite.group(1)!.toLowerCase());
+  }
+
+  static bool _predicatSansDeuxPoints(String text, int fin) {
+    final m = _personneDerriereNom.matchAsPrefix(text, fin);
+    return m != null && !m.group(0)!.trim().endsWith(':');
+  }
+
+  static bool _nomPresInitiale(String mot) {
+    final titre = mot[0] + mot.substring(1).toLowerCase();
+    return peutSuivreInitialeCentrale(titre) &&
+        !estGrammatical(mot) &&
+        !estVerbeConjugue(mot.toLowerCase()) &&
+        !_isExcludedAcronym(mot);
+  }
+
+  static const String _motCapitales =
+      "([A-ZÀ-ÖØ-ÞŒ]{3,}(?:[-'’][A-ZÀ-ÖØ-ÞŒ]+)*)(?![\\wÀ-ÿŒœ'’-])";
+
+  static final RegExp _initialePuisNom = RegExp(
+      '(?<![\\wÀ-ÿ\'’.-])[A-ZÀ-Þ]\\.(?:-?[A-ZÀ-Þ]\\.)*$_h*$_motCapitales');
+
+  static final RegExp _nomPuisInitiale =
+      RegExp('(?<![\\wÀ-ÿ\'’.-])$_motCapitales$_h+[A-ZÀ-Þ]\\.(?![\\wÀ-ÿ])');
+
+  /// Tournure qui, devant, désigne une personne.
+  static final RegExp _personneDevantInitiale = RegExp(
+    '(?<![\\wÀ-ÿ])(?:AVEC|CHEZ|PAR|POUR|(?:M[ÈE]RE|P[ÈE]RE|S[ŒO]EUR|FR[ÈE]RE|'
+    'FILS|FILLE|FAMILLE|DOSSIER|VISITE|APPEL|DEMANDE|TRANSPORT|SYNTH[ÈE]SE|'
+    'AGITATION|CHUTE|GLYC[ÉE]MIE|ORDONNANCE|SITUATION|ACCOMPAGNEMENT)'
+    '$_h+(?:DE|POUR)|RAPPELER|CONTACTER|APPELER|PR[ÉE]VENIR|INFORMER|REÇU|'
+    'MOBILIS[ÉE]|R[ÉE]DIG[ÉE]$_h+PAR)$_h+\$',
+  );
+
+  /// Devant « X P. » : une tournure qui ne s'écrit que d'une personne.
+  static final RegExp _tournureNommante = RegExp(
+    '(?<![\\wÀ-ÿ])(?:(?:M[ÈE]RE|P[ÈE]RE|S[ŒO]EUR|FR[ÈE]RE|FILS|FILLE|'
+    'FAMILLE|DOSSIER|VISITE|APPEL|TRANSPORT|AGITATION|CHUTE|GLYC[ÉE]MIE|'
+    'REPAS|PANSEMENT|LINGE|CHAMBRE|LIT)$_h+DE|RAPPELER|CONTACTER|APPELER|'
+    'PR[ÉE]VENIR)$_h+\$',
+  );
+
+  /// Ce qui, derrière, ne s'écrit que d'une personne.
+  static final RegExp _personneDerriereNom = RegExp(
+    "$_h*(?::|(?:(?:A|N[’']A)$_h+(?:PAS$_h+)?(?!ÉT[ÉE])(?:[A-ZÀ-Þ]{2,}(?:É|ÉE|I|IS|U)|EU|FAIT|PRIS|REFUS[ÉE]|"
+    'RE[ÇC]U|DEMAND[ÉE]|SIGNAL[ÉE]|BESOIN|MAL|BIEN|MANG[ÉE]|DORMI|CHUT[ÉE]|'
+    'APPEL[ÉE]|RETIR[ÉE]|SOLLICIT[ÉE]|PARTICIP[ÉE]|UNE?)|A$_h+RIEN|'
+    "S[’']EST|SE$_h+(?:PLAINT|SENT|L[ÈE]VE)|NE$_h+[A-ZÀ-Þ]{4,}|"
+    'EST$_h+(?:(?:ARRIV|RETOURN|RENTR|TOMB)[ÉE]E?|'
+    '(?:SORTI|PARTI|VENU|REVENU|ABSENT)E?)|'
+    'SERA$_h+(?:ABSENT|VU|PR[ÉE]SENT)E?|SOUHAITE|DEMANDE|REFUSE|DORT|TOUSSE|'
+    'PLEURE|MARCHE$_h+SEULE?|PARTICIPE|RENTRE|PR[ÉE]SENTE$_h+UNE?|VIENDRA|'
+    r'RE[ÇC]UE?$_h+PAR)(?![\wÀ-ÿ]))',
+  );
+
+  static final RegExp _determinantDevant = RegExp(
+      "(?<![\\wÀ-ÿ])(?:LE|LA|LES|L[’']|UN|UNE|DU|DES|AU|AUX|EN|CE|CET|CETTE|"
+      'SON|SA|SES|LEUR)$_h*\$');
+
+  /// Ce qu'on désigne par une lettre. Sans accent.
+  static const Set<String> _chosesLettrees = {
+    'aile', 'annexe', 'atelier', 'ascenseur', 'batiment', 'bat', 'bloc', //
+    'bureau', 'cadre', 'categorie', 'chambre', 'classe', 'couloir', 'cour', //
+    'entree', 'escalier', 'etage', 'equipe', 'groupe', 'hall', 'hepatite', //
+    'lettre', 'lot', 'module', 'niveau', 'paragraphe', 'parking', //
+    'pavillon', 'plan', 'porte', 'poste', 'salle', 'secteur', 'section', //
+    'service', 'site', 'sortie', 'tableau', 'tranche', 'type', 'unite', //
+    'vitamine', 'zone', 'classeur', 'dossier', 'document', 'article', //
+    'point', 'partie', 'phase', 'volet', 'option', 'formulaire', 'grille', //
+    'centre', 'foyer', 'residence', 'refectoire', 'toxine', 'grippe', //
+    'permis', 'maison', 'atrium', 'aire', 'armoire', 'casier', 'placard', //
+    'tiroir',
+  };
 
   /// Ce qui, hors du texte et des réglages, change la lecture : les patronymes
   /// connus, dans leur ordre et préfixés de leur longueur (deux ensembles
@@ -6346,6 +6549,42 @@ final class NameDetector implements EntityDetector {
       claimed.add(start, match.end);
     }
 
+    // Titre de fonction derrière la civilité (P2-1238).
+    for (final match in _civiliteTitreDeFonction.allMatches(text)) {
+      final groupe = match.group(1)!;
+      final debut = match.end - groupe.length;
+      // « M. le Président Paul Drouvier » est déjà masqué, titre compris : la
+      // lecture d'avant reste, pour ne rien rendre lisible.
+      if (_looksLikeKnownFirstName(groupe.split(_blancDansNom).first)) continue;
+      var fin = debut;
+      // « Président Drouvier Vaurelec » : deux mots ; « Président Drouvier
+      // Adjoint » : le second reste lisible.
+      for (final u in _uniteAt.allMatches(groupe)) {
+        // « Président de la Commission » : « de », « du », « des » en
+        // minuscules ouvrent un complément, pas un nom. Un nom à particule
+        // écrit ainsi reste en clair, comme avant.
+        if (_complementDeTitre.hasMatch(u.group(0)!) ||
+            !_nomDerriereTitre(u.group(0)!.split(_blancDansNom).last)) {
+          break;
+        }
+        fin = debut + u.end;
+      }
+      if (fin == debut || claimed.overlaps(debut, fin)) continue;
+      final name = text.substring(debut, fin);
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: debut,
+          end: fin,
+          value: name,
+          // Comme derrière une civilité : le patronyme est appris et repris.
+          confidence: 0.9,
+        ),
+      );
+      surnameSources.add(name);
+      claimed.add(debut, fin);
+    }
+
     // « (ex-Garnier) » : nom de naissance entre parenthèses (P2-81).
     for (final match in _exNomNaissance.allMatches(text)) {
       final name = match.group(1)!;
@@ -6840,6 +7079,13 @@ final class NameDetector implements EntityDetector {
         }
       }
       final surname = _extractSurname(results[i].confidence, surnameSources[i]);
+      // P2-1207 : repris seul, lui aussi.
+      if (surname == null && results[i].confidence == 0.9) {
+        if (_nomApresPrenom(surnameSources[i].trim().split(_blancDansNom))
+            case final nom?) {
+          enAux.add(nom);
+        }
+      }
       if (surname == null || _isExcludedAcronym(surname)) continue;
       knownSurnames.add(surname.toLowerCase());
     }
@@ -7746,7 +7992,7 @@ final class NameDetector implements EntityDetector {
       // Sans repli sur la liaison que le dossier apprend déjà de ce nom.
       return PrenomInseeDetector.patronymeALiaison(name) == null &&
               patronymeCentral(value, confidence) == null
-          ? avantLeVerbe ?? entier
+          ? avantLeVerbe ?? entier ?? _seulApresPrenom(words)
           : null;
     }
     if (confidence == 0.6) {
@@ -7769,6 +8015,8 @@ final class NameDetector implements EntityDetector {
   /// détecteurs), ou `null`. [start] et [end] situent l'entité dans [text].
   static String? patronymeDeVoie(
       String text, int start, int end, String value) {
+    // P2-1208 : « Quorvaux J. » porte sa preuve dans sa forme.
+    if (patronymeDevantInitiale(value) case final nom?) return nom;
     final nom = sansCivilite(value);
     final mots = nom.split(RegExp(r'[ \t\u00A0\u202F]+'));
     final dernier = mots.last;
@@ -7801,6 +8049,61 @@ final class NameDetector implements EntityDetector {
     }
     return _estSurUneVoie(text, start, end) ? nom : null;
   }
+
+  /// P2-1208 : rend X quand [value] est « X I. » (un seul mot, puis une
+  /// initiale) et que X peut être un patronyme : sans quoi « Quorvaux J. :
+  /// pansement fait. Quorvaux dort. » laissait la seconde mention en clair. Un
+  /// mot courant, un mot de rôle, un verbe, un prénom connu ou une chose qui
+  /// porte une lettre (« Feuille B. ») ne sont jamais repris.
+  static String? patronymeDevantInitiale(String value) {
+    final m = _nomEtInitiale.firstMatch(value);
+    if (m == null) return null;
+    final nom = m[1]!;
+    final bas = nom.toLowerCase();
+    final cle = _foldAccents(bas);
+    if (nom.length < 3 ||
+        !_formeDeNomDeVoie.hasMatch(nom) ||
+        _looksLikeKnownFirstName(nom) ||
+        _jamaisAvantVerbe(nom) ||
+        _motsDeRole.contains(cle) ||
+        _suffixesDeMetier.hasMatch(cle) ||
+        _courantsSurUneVoie.contains(cle) ||
+        _portentUneLettre.contains(cle) ||
+        vocabulaireCourant.contains(cle) ||
+        MetierPatronymeDetector.motsNonPatronymes
+            .contains(cle.replaceAll('’', "'")) ||
+        nomsCommunsSujet.contains(cle) ||
+        estMotNeutre(bas) ||
+        verbesDeConsigne.contains(bas) ||
+        estVerbeConjugue(bas) ||
+        repriseEcartee(nom) ||
+        (nom == nom.toUpperCase() && estSigleExclu(nom))) {
+      return null;
+    }
+    return nom;
+  }
+
+  static final RegExp _nomEtInitiale = RegExp(
+      '^([^\\s.]+)[ \\t\u00A0\u202F]+\\p{Lu}(?:\\.-\\p{Lu})?\\.\$',
+      unicode: true);
+
+  /// Choses qu'un écrit désigne par une lettre (« Feuille B. »).
+  static final Set<String> _portentUneLettre = ('annexe salle lettre courrier '
+          'compartiment feuille planning tableau carnet registre couloir lot '
+          'bon classeur dossier casier porte bureau bloc zone aile box '
+          'vitamine hepatite groupe fiche formulaire article chapitre page '
+          'document note avis fiche bac sac boite carton etagere tiroir '
+          'armoire chariot chambre lit table poste unite service secteur '
+          'batiment pavillon entree sortie escalier ascenseur parking quai '
+          'hall atelier magasin local cabine vestiaire guichet borne prise '
+          'vanne clef cle badge code liste grille rang ligne colonne case '
+          'onglet rubrique section partie volet phase etape niveau type '
+          'categorie classe modele option plan schema photo figure point '
+          'item piece cahier livret notice affiche panneau ecran imprimante '
+          'ordinateur tablette telephone vehicule camion bus navette '
+          'toilette reunion douche repas soin visite sieste gouter')
+      .split(' ')
+      .toSet();
 
   static bool _estSurUneVoie(String text, int start, int end) {
     // Fenêtre bornée (P2-50) : le libellé ou la parenté touche le nom.
@@ -8084,6 +8387,113 @@ final class NameDetector implements EntityDetector {
     }
     return nom;
   }
+
+  /// P2-1207 : « M. JEAN X DORT. » : la civilité lit trois mots en un seul nom,
+  /// dont aucun patronyme n'était tiré, et « X RAPPELLE. » partait en clair.
+  /// Rend X quand, en capitales, il suit un prénom connu et précède un verbe
+  /// ou un mot de [_apresLeNom]. Un mot que la langue connaît comme verbe
+  /// (« CHUTE »), comme nom commun ou comme mot du soin n'est pas retenu :
+  /// « M. MARTIN SELLES CE MATIN. » ne doit pas faire de « SELLES » un nom.
+  static String? _nomApresPrenom(List<String> mots) {
+    if (mots.length < 3) return null;
+    final prenom = mots[0];
+    final nom = mots[1];
+    final suite = mots[2];
+    if (prenom != prenom.toUpperCase() ||
+        suite != suite.toUpperCase() ||
+        !_looksLikeKnownFirstName(prenom) ||
+        _looksLikeKnownFirstName(nom) ||
+        _jamaisAvantVerbe(nom) ||
+        repriseEcartee(nom) ||
+        estVerbeConjugue(nom.toLowerCase()) ||
+        _motsDuSoinApresPrenom
+            .contains(_foldAccents(nom.toLowerCase()).replaceAll('œ', 'oe')) ||
+        !_motCapitalesPatronyme(nom) ||
+        !(estVerbeConjugue(suite.toLowerCase()) ||
+            _apresLeNom.contains(
+                _foldAccents(suite.toLowerCase()).replaceAll('’', "'")) ||
+            // « SE LÈVE », « NE DORT PAS » : derrière un prénom et un nom.
+            suite == 'SE' ||
+            suite == 'NE')) {
+      return null;
+    }
+    return nom;
+  }
+
+  /// [_nomApresPrenom] sous la marque « repris seul, tel quel » du dossier
+  /// (`_marqueMetier`, `ecluse.dart`) : appris comme un patronyme ordinaire, il
+  /// emporterait le mot suivant (« X NE DOIT PAS » perdrait sa négation).
+  static String? _seulApresPrenom(List<String> mots) {
+    final nom = _nomApresPrenom(mots);
+    return nom == null ? null : '$_marqueSeul$nom';
+  }
+
+  /// Même caractère que `_marqueMetier` de `ecluse.dart` (test dédié).
+  static const String _marqueSeul = '\u0001';
+
+  /// Mots du soin qu'un écrit met derrière « M. SIMON », Simon étant alors le
+  /// patronyme. Liste fermée, donc incomplète (voir `LIMITES.md`).
+  static final Set<String> _motsDuSoinApresPrenom = ('agitation alimentation '
+          'angoisse anxiete appareil appetit bain bandage bas bilan biologie '
+          'bouche boisson cannes chambre chimio collation comportement '
+          'constipation coucher crise deambulateur dejeuner delire dextro '
+          'diabete diarrhee diner diurese dose douche douleur douleurs '
+          'dyspnee eau ecg encombrement entretien equilibre escarre etat '
+          'famille fauteuil fievre fils glycemie gouter hematome humeur '
+          'hydratation hygiene injection insuline kine lever lit marche '
+          'matelas medecin memoire morphine nursing oedeme oxygene pansement '
+          'patch perfusion peau pilulier plaie plateau poids pouls prise '
+          'prothese radio rasage refus rendez repas respiration retour '
+          'sang saturation scanner selles sieste soin soins sommeil sonde '
+          'sortie surveillance tensions tension texture toilette toux '
+          'traitement traitements transfert transit transmission '
+          'urines vaccin vertiges visite vomissement')
+      .split(' ')
+      .toSet();
+
+  /// P2-1183 : « M. X EST LÀ. » : la mention derrière la civilité avale la
+  /// suite, et X partait en clair dans la pièce suivante. Rend X quand, en
+  /// capitales, il précède un mot de [_apresLeNom] que [_nomAvantVerbe] ne
+  /// tient pas pour un verbe. À reprendre seul et tel quel : appris comme un
+  /// patronyme ordinaire, il emporterait le mot suivant (« X NE DOIT PAS »
+  /// perdrait sa négation).
+  static String? patronymeDevantSuite(String value, double confidence) {
+    // P2-1246 : « M. JEAN X DORT À LA CHAMBRE. » : la mention, prolongée
+    // jusqu'au verbe, sort à 0,7, et la forme de P2-1207 n'était pas apprise.
+    if (confidence == 0.7) {
+      final reste = sansCivilite(value);
+      return reste == value
+          ? null
+          : _nomApresPrenom(reste.split(_blancDansNom));
+    }
+    if (confidence != 0.9) return null;
+    final mots = sansCivilite(value).split(_blancDansNom);
+    if (mots.length < 2 ||
+        _extractSurname(confidence, mots.join(' ')) != null) {
+      return null;
+    }
+    final nom = mots[0];
+    final suite = mots[1];
+    if (nom != nom.toUpperCase() ||
+        suite != suite.toUpperCase() ||
+        !_apresLeNom
+            .contains(_foldAccents(suite.toLowerCase()).replaceAll('’', "'")) ||
+        _looksLikeKnownFirstName(nom) ||
+        _jamaisAvantVerbe(nom) ||
+        repriseEcartee(nom) ||
+        !_motCapitalesPatronyme(nom)) {
+      return null;
+    }
+    return nom;
+  }
+
+  /// Ce qui s'écrit après un nom sans en faire partie : « EST LÀ », « A BIEN
+  /// DORMI », « ET SA FILLE », « CE MATIN ».
+  static const Set<String> _apresLeNom = {
+    'a', 'ont', 'est', 'sont', 'etait', 'avait', 'sera', 'aura', 'va', //
+    'vient', "s'est", "s'etait", "n'a", "n'est", "m'a", "l'a", //
+    'ce', 'cet', 'cette', 'et', 'hier', 'depuis', //
+  };
 
   /// Clé d'état de dossier d'un nom à particule en capitales : le patronyme que
   /// lit la règle de P2-440 (« FABRE »), suivi de ceux que `main` aurait établis

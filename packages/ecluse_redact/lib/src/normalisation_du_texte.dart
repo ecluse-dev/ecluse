@@ -55,6 +55,16 @@ int _versAscii(int c) {
 /// d'origine de chaque caractère conservé. Sans caractère concerné, le texte
 /// d'origine lui-même (`identical`) : la détection est alors celle d'avant.
 (String, List<int>?) _vueDeDetection(String text) {
+  // P2-1241 : reprise dans un même appel à `redact`. Un texte inchangé rend
+  // [text] lui-même, et non l'égal d'un autre appel : la façade teste
+  // `identical`.
+  final (vue, positions) = memoire('vueDeDetection', text, () => _vueLue(text),
+      empreinte: (v) => '${v.$1}|${v.$2?.join(',')}');
+  return (vue ?? text, positions);
+}
+
+/// Vue de [text], `null` à la place du texte quand rien n'a changé.
+(String?, List<int>?) _vueLue(String text) {
   var vue = text;
   if (_espacesUnicode.hasMatch(vue)) {
     vue = vue.replaceAll(_espacesUnicode, ' ');
@@ -80,7 +90,7 @@ int _versAscii(int c) {
       decorations.isEmpty &&
       balises.isEmpty &&
       !_invisibles.hasMatch(vue)) {
-    return (vue, null);
+    return (identical(vue, text) ? null : vue, null);
   }
   // Les caractères d'une coupure sont retirés comme les invisibles, sauf un
   // espace conservé quand la coupure suit un chiffre.
@@ -240,23 +250,36 @@ final RegExp _coupuresDeLigne = RegExp(r'(?<=[0-9/.\-]|[0-9][A-Z])'
     '[$_blancsDeLigne]*\\r?\\n[$_blancsDeLigne]*'
     r'(?=[0-9]|[A-Z][0-9])');
 
+/// Ce qui ouvre une ligne de transmission ou de liste (P2-1223) : une heure
+/// (« 08h00 », « 8 h », « 14: »), un numéro de ligne (« 3. », « 2) ») ou de
+/// chambre (« 212 : »). Recollée à la ligne d'avant, celle-ci n'était plus lue
+/// en tête de ligne et le nom qu'elle porte partait en clair.
+final RegExp _ouvertureDeLigne =
+    RegExp(r'\d{1,2}(?:[ \t]?h(?![A-Za-zÀ-ÖØ-öø-ÿ])|:|[.)] )|\d{3}[ \t]*:');
+
 /// Les coupures à recoller dans [vue]. Entre deux lignes qui portent le même
 /// séparateur de tableau (P2-1011), « 2⏎14 » n'est pas un numéro coupé mais la
 /// dernière cellule d'une ligne et la première de la suivante : les recoller
 /// faisait disparaître le tableau, noms en clair sans refus. La lecture
 /// ordinaire les recolle toujours et le signale au témoin ; la façade relit
 /// alors le texte sans les recoller et unit les deux lectures.
+///
+/// P2-1223 : même double lecture devant une [_ouvertureDeLigne]. La première
+/// recolle toujours : le dernier groupe d'un identifiant peut s'écrire comme un
+/// numéro de ligne (« …006 084⏎91. »), et ne pas le recoller le laisserait en
+/// clair.
 List<RegExpMatch> _coupuresDetectees(String vue) {
   final coupures = _coupuresDeLigne.allMatches(vue).toList();
-  final separees = Zone.current[_cleLignesSeparees] == true;
-  final temoin = Zone.current[_cleTemoinTableau];
+  final separees = drapeau(_cleLignesSeparees) == true;
+  final temoin = drapeau(_cleTemoinTableau);
   if (!separees && temoin is! _TemoinTableau) return coupures;
   final autres = <RegExpMatch>[];
   for (final m in coupures) {
-    if (!_entreLignesDeTableau(vue, m)) {
+    if (_ouvertureDeLigne.matchAsPrefix(vue, m.end) == null &&
+        !_entreLignesDeTableau(vue, m)) {
       autres.add(m);
     } else if (temoin is _TemoinTableau) {
-      temoin.appliquee = true;
+      signale<_TemoinTableau>(_cleTemoinTableau, (t) => t.appliquee = true);
     }
   }
   return separees ? autres : coupures;

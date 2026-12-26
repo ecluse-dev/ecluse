@@ -10,6 +10,7 @@ import 'mots_neutres.dart';
 import 'noms_communs_sujet.dart';
 import 'prenom_insee_detector.dart';
 import 'verbes_conjugues.dart';
+import 'vocabulaire_courant.dart';
 
 /// Patronyme à capitale derrière un métier, sans civilité (P2-901) :
 /// « L'infirmière Marchetti a fait le pansement. » restait en clair (10 / 10,
@@ -64,9 +65,45 @@ final class MetierPatronymeDetector implements EntityDetector {
     'bénéficiaire', 'hébergée', 'hébergé', 'pensionnaire', //
   ];
 
+  /// P2-1203 : la même personne sous un rôle d'employeur, d'école ou de
+  /// commerce (« La salariée Quorvaux » en clair, 200 noms inventés sur 200).
+  /// Lus par un motif à part ([_apresRole]) : mêlés aux métiers, « Salarié
+  /// Infirmier Quorvaux » consommait « Infirmier » et démasquait le nom.
+  static const List<String> _rolesSuivis = [
+    'salariée', 'salarié', 'stagiaire', 'élève', 'cliente', 'client', //
+  ];
+
   static final RegExp _derrierePersonne = RegExp(
-    '^(?:${_personnesSuivies.map(_motif).join('|')})',
+    '^(?:${[..._personnesSuivies, ..._rolesSuivis].map(_motif).join('|')})',
   );
+
+  static final RegExp _derriereRole =
+      RegExp('^(?:${_rolesSuivis.map(_motif).join('|')})');
+
+  /// Qualificatifs d'un salarié, d'un élève ou d'un client écrits avec une
+  /// capitale (« Le client Régulier »). Lus derrière ces rôles seulement : ils
+  /// ne retirent rien à la lecture des autres mots. Un patronyme homonyme reste
+  /// en clair derrière un rôle, comme avant P2-1203. Sans accent ; féminin et
+  /// pluriel sont formés à la lecture.
+  static final Set<String> _qualitesDeRole = ('abonne acheteur actif '
+          'administratif agricole alternant apprenti boursier cadre commercial '
+          'confirme conducteur debiteur debutant declarant demandeur '
+          'demissionnaire detache expatrie expose fidele greviste important '
+          'interim intermittent junior licencie manager mineur modele mystere '
+          'occasionnel officier particulier permanent premium privilegie '
+          'professionnel prospect redoublant regulier saisonnier satisfait '
+          'senior temporaire vendeur volontaire remunere connexion insatisfait absent mecontent '
+          // Métiers : « Le stagiaire Infirmier ».
+          'ergotherapeute infirmier kinesitherapeute medecin orthophoniste '
+          'psychiatre psychologue')
+      .split(' ')
+      .expand((m) => [m, '${m}e', '${m}s', '${m}es'])
+      .followedBy(const [
+    'reguliere', 'regulieres', 'particuliere', //
+    'particulieres', 'saisonniere', 'saisonnieres', 'boursiere', //
+    'boursieres', 'professionnelle', 'professionnelles', //
+    'occasionnelle', 'occasionnelles', 'vendeuse', 'vendeuses'
+  ]).toSet();
 
   /// États et qualificatifs écrits avec une capitale derrière une personne
   /// suivie (« Résidente Agitée », « Patient Alzheimer »). Un mot porté comme
@@ -139,6 +176,97 @@ final class MetierPatronymeDetector implements EntityDetector {
       .expand((m) => [m, '${m}e', '${m}s', '${m}es'])
       .toSet();
 
+  /// P2-1231 : le mot écrit derrière un rôle, dans un texte tout en minuscules
+  /// ou tout en capitales, est-il un mot ordinaire ? La casse n'y distingue
+  /// plus un nom : seules les listes fermées le font. [mot] est en minuscules.
+  static bool estOrdinaireDerriereRole(String mot) {
+    final cle = _cle(mot).replaceAll('’', "'");
+    bool dans(String c) =>
+        _qualitesDeRole.contains(c) ||
+        _etatsDePersonne.contains(c) ||
+        _suitesDeFonction.contains(c) ||
+        _motsNonAppris.contains(c) ||
+        _suitesDeRole.contains(c) ||
+        pasUnNom.contains(c) ||
+        motsNonPatronymes.contains(c) ||
+        nomsCommunsSujet.contains(c);
+    return dans(cle) ||
+        (cle.endsWith('s') && dans(cle.substring(0, cle.length - 1)));
+  }
+
+  /// Ce qui suit un rôle sans être un nom, en plus des listes du fichier.
+  /// Écrite d'après la langue, sans accent.
+  static final Set<String> _suitesDeRole = ('abord adorable agreable aimable '
+          'ainsi alors ancien annuel anonyme apres assez attentionne aucun '
+          'aussi autre avant avec beaucoup bientot cadre ceci cela celle celui '
+          'certain chaque chez chauffeur comme comptable compte concerne contrat '
+          'correct cuisinier cependant dans debut dernier deja depuis desole '
+          'deux difficile document dont elle eux employe encore enfin ensuite '
+          'envers etant exigeant expert facture fache fachee faute fidele '
+          'gentil grossier habitue heureux ici impatient inconnu ingrat '
+          'jamais joyeux lambda lui magasinier maintenant malgre malheureux '
+          'manutentionnaire meme merci mien moins moi mystere neanmoins notre '
+          'ouvrier parfois partiel patient penible poli pourtant premier presque '
+          'prochain quand quelque rare ravi ravie recent riche sauf selon '
+          'serveur seul si sien sinon soi souvent suivant sympathique tantot '
+          'technicien tellement temps tenu tiers toi toujours tout tres triste '
+          'trop type unique vendeur vis-a-vis vite voici voila votre '
+          'bis badge dossier numero planning preavis salaire senior vip pro '
+          'premium gold junior reference '
+          // « Le client idéal » : témoin d'un test existant, et ses voisins.
+          'ideal loyal general final normal special habituel principal')
+      .split(' ')
+      .toSet();
+
+  /// P2-1204 : « La petite Quorvaux », « La jeune X », « Le couple X »
+  /// restaient en clair (199 noms inventés sur 200). « petit » et « jeune »
+  /// ne sont lus que derrière un déterminant.
+  static final RegExp _apresAgeOuCouple = RegExp(
+    '(?<![\\wÀ-ÿ-])'
+    '(?:(?:[Ll][ae]s?|[Dd]es|[Uu]ne?|[Cc]ette|[Cc]es?)$_h'
+    '(?:(?:[Pp]etit|[Jj]eune)e?s?|(?:PETIT|JEUNE)E?S?)'
+    '|[Cc]ouples?|COUPLE)'
+    '$_h((?:(?:Le|La|De|Du|Van|EL|DA|DI|AL|LE|LA|DE|DU)$_h|[DL][\'’])?'
+    '($_mot))(?![\\wÀ-ÿ])',
+  );
+
+  /// Mots à capitale qui suivent « la petite », « le jeune » ou « le couple »
+  /// sans être un nom, en plus des listes du fichier. Sans accent ; les formes
+  /// en « e » et « s » sont lues aussi.
+  static final Set<String> _apresAgeSansNom = ('adolescent adorable ami '
+          'apprenti bavard bebe blesse calme celibataire cher cherie collation '
+          'copain copine coquet crise cuillere cuilleree difference difficulte '
+          'discret divorce douche faim fete fille forme fringale garcon gene '
+          'generation gentil gorgee gourmand habitude heureux interne '
+          'jeune marie mine nature nouveaute pacse parent pensionne phrase '
+          'plaie poli promenade quantite recrue retraite rougeur sage senior '
+          'soif souriant surprise timide toux fievre triste veuf veuve '
+          // Mots composés et locutions courantes.
+          'nom puce bout brin peu mot creux dejeuner gouter '
+          // Ajoutés après les témoins, qui les masquaient.
+          'autre fois seconde attention astuce balade cousine niece coquette '
+          // « Vie en couple Oui », « En couple Depuis 2019 » (sonde de #1819).
+          'oui non depuis chaperon')
+      .split(' ')
+      .toSet();
+
+  static bool _qualiteDAge(String mot) {
+    final cle = _cle(mot);
+    final formes = [
+      cle,
+      for (final fin in const ['s', 'e', 'es'])
+        if (cle.endsWith(fin)) cle.substring(0, cle.length - fin.length),
+    ];
+    return RegExp(r'(?:euses?|ibles?|ables?|iques?|ives?|ées?)$')
+            .hasMatch(mot.toLowerCase()) ||
+        formes.any((f) =>
+            _apresAgeSansNom.contains(f) ||
+            vocabulaireCourant.contains(f) ||
+            _suitesDeFonction.contains(f) ||
+            _qualitesDeRole.contains(f) ||
+            _etatsDePersonne.contains(f));
+  }
+
   /// Précisions de poste admises entre le métier et le nom.
   static const String _precision =
       r'(?:spécialisée|spécialisé|coordinatrice|coordinateur|coordonnatrice|'
@@ -157,14 +285,24 @@ final class MetierPatronymeDetector implements EntityDetector {
         '${metier.substring(1).replaceAll(' ', _h)}|${metier.toUpperCase()})';
   }
 
-  static final RegExp _apresMetier = RegExp(
-    '(?<![\\wÀ-ÿ-])(?:${_metiers.map(_motif).join('|')})s?'
-    '(?:$_h$_precision){0,2}$_h'
-    // P2-920 : une particule de deux capitales n'est pas un [_mot] ; sans
-    // elle, « EL AMRANI » restait en clair.
-    "((?:(?:Le|La|De|Du|Van|EL|DA|DI|AL|LE|LA|DE|DU)$_h|[DL]['’])?($_mot))"
-    '(?![\\wÀ-ÿ])',
+  static final RegExp _apresMetier = _motifApres(_metiers);
+
+  /// Un rôle suivi d'un autre rôle, ou d'un métier devant une capitale, n'est
+  /// pas lu (« Stagiaire Infirmier X ») : le second mot porte le nom.
+  static final RegExp _apresRole = _motifApres(
+    _rolesSuivis,
+    sauf: '(?!(?:${_rolesSuivis.map(_motif).join('|')})s?$_h)'
+        '(?!(?:${_metiers.map(_motif).join('|')})s?$_h[$_majuscule])',
   );
+
+  static RegExp _motifApres(List<String> mots, {String sauf = ''}) => RegExp(
+        '(?<![\\wÀ-ÿ-])(?:${mots.map(_motif).join('|')})s?'
+        '(?:$_h$_precision){0,2}$_h$sauf'
+        // P2-920 : une particule de deux capitales n'est pas un [_mot] ; sans
+        // elle, « EL AMRANI » restait en clair.
+        "((?:(?:Le|La|De|Du|Van|EL|DA|DI|AL|LE|LA|DE|DU)$_h|[DL]['’])?($_mot))"
+        '(?![\\wÀ-ÿ])',
+      );
 
   /// Mots à capitale qui suivent un métier sans être un nom : temps, poste,
   /// lieu, sigles. Sans accent, en minuscules. Liste fermée écrite d'après la
@@ -577,6 +715,9 @@ final class MetierPatronymeDetector implements EntityDetector {
         _derrierePersonne.hasMatch(m.group(0)!)) {
       return null;
     }
+    if (_qualitesDeRole.contains(cle) && _derriereRole.hasMatch(m.group(0)!)) {
+      return null;
+    }
     if (_particules.contains(cle)) {
       final suite = _suiteDeParticule.matchAsPrefix(text, m.end);
       if (suite != null) {
@@ -753,11 +894,14 @@ final class MetierPatronymeDetector implements EntityDetector {
   static List<DetectedEntity> _lecture(String text, String origine) {
     if (casseDuTexte(text) == CasseTexte.capitales) return const [];
     final noms = <DetectedEntity>[];
-    for (final m in _apresMetier.allMatches(text)) {
-      final fin = _finDuNom(text, m);
-      if (fin == null) continue;
-      noms.add(_nom(origine, m.end - m.group(1)!.length, fin));
+    for (final motif in [_apresMetier, _apresRole, _apresAgeOuCouple]) {
+      for (final m in motif.allMatches(text)) {
+        if (motif == _apresAgeOuCouple && _qualiteDAge(m.group(2)!)) continue;
+        final fin = _finDuNom(text, m);
+        if (fin == null) continue;
+        noms.add(_nom(origine, m.end - m.group(1)!.length, fin));
+      }
     }
-    return noms;
+    return _union(origine, noms);
   }
 }
