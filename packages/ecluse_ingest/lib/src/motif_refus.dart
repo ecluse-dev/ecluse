@@ -24,6 +24,12 @@ const String refusXmlMalforme = 'xml_malforme';
 /// (P2-810, choix D5 de la spec P2-809).
 const String refusValeurFormuleAbsente = 'valeur_formule_absente';
 
+/// Code stable du refus d'une présentation où aucun texte n'est lu alors
+/// qu'elle porte des images, des graphiques ou des objets (P2-1243). Distinct du
+/// `sans_texte` du PDF, que le journal traduit en `pdf_image` : ici il reste
+/// `other`, faute de motif exact dans la liste fermée.
+const String refusPresentationSansTexte = 'sans_texte_presentation';
+
 /// Motif **fermé** d'un refus d'ingestion, pour le journal d'audit (P2-685).
 ///
 /// Pourquoi une liste fermée de valeurs plus `other` : le message
