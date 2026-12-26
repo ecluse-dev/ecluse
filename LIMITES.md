@@ -6818,6 +6818,10 @@ sur un second jeu de 165 adjectifs et métiers écrit après la liste d'exclusio
 repris dans les pièces suivantes. Dans un nom écrit avec une capitale, la règle ne fait rien. **Restent en clair** : un patronyme qui est aussi un mot ordinaire, un état ou un rang
 (« cadet », « veuf »), derrière une particule (« sa fille de quorvaux ») ou une élision (« sa fille l’hermitte ») ou un lien absent de la liste.
 
+**Patronyme égal à un mot d'état (P2-1189).** « Nom : Absent », « Nom : Repas » (seuls sur leur ligne) et « M. Absent est venu. » sont
+masqués. **Restent en clair** : « M. Absent ce matin » et « Mme Absente. » (aucun verbe), les autres mots d'état derrière une civilité
+(« M. Seul est venu », signalés « à vérifier »), « Nom : Sortie » et les autres noms communs derrière « Nom : ». **Coût** : un patronyme ainsi appris est repris, y compris « il est absent », dans le texte et le dossier.
+
 **Nom derrière une personne suivie (décision 309).** « La patiente Quorvaux dort », « Résident X », « Usager X », « Bénéficiaire X »,
 « Hébergée X », « Pensionnaire X » : le mot à capitale est masqué, et repris seul dans le texte et dans la pièce suivante. **Coût** : un
 qualificatif écrit avec une capitale (« Résidente Retraitée ») est masqué s'il n'est pas dans une liste fermée ; sur 138 qualificatifs

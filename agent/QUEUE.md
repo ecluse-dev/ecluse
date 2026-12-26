@@ -1255,7 +1255,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1186 | code | Lire les présentations `.pptx` (décision 310) | P2-1185 | remplacée par P2-1243 |
 | P2-1187 | code | Lire les présentations `.odp` (décision 310) | P2-1243 | fusionnée |
 | P2-1188 | code | Présentations dans la démo et dans `LIMITES.md` (décision 310) | P2-1187 | fusionnée |
-| P2-1189 | code | Fuite : « Nom : Absent », « M. Absent est venu. » (décision 310) | - | à faire |
+| P2-1189 | code | Fuite : « Nom : Absent », « M. Absent est venu. » (décision 310) | - | fusionnée |
 | P2-1190 | code | En capitales, le dossier reprend les mots courants d’un nom homonyme (décision 310) | - | remplacée par P2-1213 |
 | P2-1191 | mesure | Durée des tests et des contrôles : où passent les heures des agents ? (décision 310) | - | fusionnée |
 | P2-1192 | doc | Dire ce que coûte la règle de numéro N1, et compter le numéro au scoreur (décision 310) | - | fusionnée |
@@ -1359,21 +1359,25 @@ tâches copiées ici sont prises par l'agent.
 | P2-1290 | mesure | Tableaux sans en-tête ou à en-têtes inconnus (décision 325) | - | fusionnée |
 | P2-1291 | mesure | Ce qu’un `Dossier` apprend à tort (décision 325) | - | à faire |
 | P2-1292 | code | Fuite : « QUORVAUX (Priyan) », « Priyan (Quorvaux) », 50 sur 50 en clair (décision 326) | - | fusionnée |
-| P2-1293 | code | Fuite : nom coupé au milieu dans une colonne étroite de PDF, 63 sur 80 en clair (décision 326) | - | à faire |
+| P2-1293 | code | Fuite : nom coupé au milieu dans une colonne étroite de PDF, 63 sur 80 en clair (décision 326) | - | fusionnée |
 | P2-1294 | code | Sur-masquage : « Me Martin⏎Avocat », « c/ Martin⏎Réf. », le mot de la ligne suivante pris pour un nom (décision 326) | - | à faire |
 | P2-1295 | code | Fuite : tableau à colonnes de noms sans en-tête reconnu, 50 % en clair (décision 326) | - | à faire |
 | P2-1296 | code | Tableaux : en-têtes abrégés (« NOM_PAT ») ou coupés entre guillemets (décision 326) | P2-1295 | à faire |
 | P2-1297 | code | Fuite : numéros fiscal, INE, étudiant, MSA, pension (décision 326) | - | fusionnée |
 | P2-1298 | code | Fuite : numéros de NDA, ordonnance, accident du travail, « Carte Vitale n° » (décision 326) | - | fusionnée |
 | P2-1299 | code | Fuite : numéros de contrat, bail, locataire, abonné, licence, casier, lecteur (décision 326) | - | fusionnée |
-| P2-1300 | spec | Une option « patronymes de l’Insee » fournie par l’application : ce qu’elle ouvrirait et ce qu’elle coûterait (décision 327) | - | à faire |
-| P2-1301 | mesure | Fils d’e-mails collés : « De : », « À : », « Le lun. 3 mars, X a écrit », réponses citées « > » (décision 327) | - | à faire |
+| P2-1300 | spec | Une option « patronymes de l’Insee » fournie par l’application : ce qu’elle ouvrirait et ce qu’elle coûterait (décision 327) | - | fusionnée |
+| P2-1301 | mesure | Fils d’e-mails collés : « De : », « À : », « Le lun. 3 mars, X a écrit », réponses citées « > » (décision 327) | - | fusionnée |
 | P2-1302 | mesure | Word : en-têtes, notes, commentaires, modifications suivies, zones de texte, propriétés du fichier (décision 327) | - | PR ouverte |
 | P2-1303 | mesure | Démo : trente documents de cabinet d’avocat et de ressources humaines (décision 327) | - | à faire |
 | P2-1304 | mesure | Comptes rendus de réunion : présents, excusés, ordre du jour, relevé de décisions (décision 327) | - | à faire |
 | P2-1305 | mesure | Noms d’autres langues : arabes, africains, turcs, portugais, vietnamiens, chinois, d’Europe de l’Est (décision 327) | - | à faire |
 | P2-1306 | mesure | Conversation de dix tours dans la démo après P2-1279 (décision 327) | - | à faire |
 | P2-1307 | mesure | Sur-masquage : quatrième corpus de travail à l’aveugle, 300 textes (décision 327) | - | à faire |
+| P2-1308 | code | PDF : un tableau dont une cellule passe à la ligne est refusé, 6 sur 10 (décision 328) | - | à faire |
+| P2-1309 | code | Fuite : « De : ZAVRILLEC Ouandrine », en-tête de courriel sans adresse (décision 328) | - | à faire |
+| P2-1310 | code | Fuite : « Le 3 mars, Zavrillec, Ouandrine <…> a écrit » (décision 328) | - | à faire |
+| P2-1311 | code | Sur-masquage : « Cc » lu comme un nom, « Tél » avalé par l’établissement de la ligne d’avant (décision 328) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -7978,3 +7982,19 @@ Agent B. Même méthode que P2-1276, dix messages, réponses qui déforment les 
 ### P2-1307 (décision 327)
 
 Agent E. L’indicateur (16 mots sur 6 570) vient de corpus qui ont servi à régler des règles. 300 textes de travail écrits sans lecture du dépôt, cinq métiers. **Fini quand** : mots masqués à tort et mots de noms en clair, les vingt règles en cause, trois fiches au plus.
+
+### P2-1308 (décision 328)
+
+Agent C, après P2-1295. Contrôle du pilote : tableaux Word de quatre colonnes (Nom, Prénom, Service, Observation) convertis en PDF, observation de deux lignes : 6 documents sur 10 refusés par `TableauAmbiguException`. C’est le tableau le plus ordinaire. Mesurer d’abord sur 60 documents, puis lire la ligne de suite comme la fin de la cellule quand la position le prouve. **Fini quand** : 10 % de refus au plus, 0 nom en clair, les grilles à mots coupés de P2-1293 toujours refusées. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1309 (décision 328)
+
+Agent A. Fiche F1 de `agent/specs/P2-1301.md`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1310 (décision 328)
+
+Agent A. Fiche F2 de `agent/specs/P2-1301.md`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1311 (décision 328)
+
+Agent A. Fiche F3 de `agent/specs/P2-1301.md`. Aucun mot présent aux fichiers de l’Insee ne redevient lisible sans l’accord du mainteneur : dis lesquels. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.

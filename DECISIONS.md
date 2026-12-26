@@ -3399,3 +3399,11 @@ restent révisables par le mainteneur.
     5. **P2-1275, P2-1284, P2-1287** concluent la même chose : seul un patronyme attesté prouve un nom seul. P2-1284 est abandonnée, P2-1300 réunit les mesures.
     6. **P2-1282, P2-1283** attendent le mainteneur : « toi », « veux » et « peux » sont aux fichiers de l’Insee, ils ne redeviennent pas lisibles sans son accord.
     7. **Contrôle du pilote** (graine 327) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0. Indicateur inchangé : mots 16 / 6 570, mots de noms en clair 19 / 467. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+328. **26 décembre, 20 h 45 (décision du pilote, révisable par le mainteneur).** P2-1293 (#1907), P2-1189 (branche de l’agent E), P2-1300 (#1910) et P2-1301 (#1911).
+    1. **Planning en PDF à colonnes étroites** : refusé avec un motif qui dit quoi faire. Contrôle du pilote sur 60 documents Word convertis par LibreOffice : 125 noms en clair sur 224 avant, 30 grilles sur 30 refusées après ; lettres justifiées, texte sur deux colonnes et tableaux de quatre colonnes : aucun refus de plus.
+    2. **P2-1300 contredit l’avis donné jusqu’ici sur la liste des noms de famille de l’Insee.** Sur 300 noms dont un tiers rares et un tiers inventés, aucune voie ne masque la moitié des noms en clair pour 5 % de témoins en plus au plus. « IDE Nom » n’a rien à gagner ; « Ch 7 Nom » : 72 noms gagnés sur 118, 61 témoins de plus sur 300. Le pilote recommande maintenant de ne pas l’activer par défaut.
+    3. **« Nom : Absent », « M. Absent est venu »** masqués. « Mme Absente ce jour » reste lisible.
+    4. **Fils de courriels** : 4 à 7 noms de famille en clair sur 987 avec des prénoms courants, 117 à 148 avec des prénoms rares, surtout derrière « De : » sans adresse. Trois fiches.
+    5. **P2-1295 n’est pas intégrée** : la branche prend « Sophie;MATIN », « Karim;ABSENT » et « Julie;CARDIOLOGIE » pour des patronymes. Voir la note de l’agent C.
+    6. **Contrôle du pilote** (graine 328) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0. Indicateur inchangé : mots 16 / 6 570, mots de noms en clair 19 / 467. Garde de couverture : résultat dans la PR, lu avant la fusion.
