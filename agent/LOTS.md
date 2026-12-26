@@ -20,7 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1218, P2-1219, P2-1220, P2-1232, P2-1163
+LOT : P2-1234, P2-1238, P2-1235, P2-1232
+NOTE DU PILOTE (décision 316) : P2-1219 et P2-1220 sont fusionnées : ce sont les deux marchés suivants. #1806 (P2-1218) attend sa sonde. #1789 est fermée, ne la reprends pas.
 NOTE DU PILOTE (décision 315) : P2-1218 d’abord : c’est ce que voit un visiteur de la démo. #1789 (P2-1163) attend sa sonde et la réponse du mainteneur.
 NOTE DU PILOTE (décision 314) : P2-1182, P2-1199 et P2-1167 sont fusionnées : belle nuit. #1789 (P2-1163) attend sa sonde. P2-1197 attend la réponse du mainteneur sur les patronymes.
 NOTE DU PILOTE (décision 313) : rien de neuf ; le pilote a complété la liste de « Ch 7 » d’après la sonde.
@@ -44,7 +45,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1216, P2-1228, P2-1227, P2-1229, P2-1230, P2-1233, P2-1169
+LOT : P2-1216, P2-1228, P2-1236, P2-1237, P2-1241, P2-1227, P2-1229, P2-1230, P2-1233
+NOTE DU PILOTE (décision 316) : P2-1169 est fusionnée. #1801 et #1805 étaient la même tâche, faite par deux sessions : avant d’ouvrir une branche, vérifie `git ls-remote origin "claude/P2-NNN-*"` et le titre des PR ouvertes.
 NOTE DU PILOTE (décision 315) : P2-1214, P2-1215 et P2-1217 sont fusionnées. Tes quatre propositions sont des fiches. Finis #1795 : écris sa description.
 NOTE DU PILOTE (décision 314) : P2-1195 est fusionnée : la seconde rétention que tu as trouvée était la vraie faille. La branche `claude/P2-484-type3-sans-ressources` est OBSOLÈTE : ne la compte pas.
 NOTE DU PILOTE (décision 313) : P2-1181 est fusionnée. P2-1168 est reportée : ton constat après la sonde est honnête et juste.
@@ -55,7 +57,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1221, P2-1210, P2-1186, P2-1201, P2-1175, P2-1176, P2-1187, P2-1188
+LOT : P2-1221, P2-1210, P2-1239, P2-1186, P2-1201, P2-1175, P2-1240, P2-1176, P2-1187, P2-1188
+NOTE DU PILOTE (décision 316) : P2-1239 et P2-1240 viennent des mesures de l’agent A.
 NOTE DU PILOTE (décision 315) : P2-1185 et P2-1200 sont fusionnées : la lecture de PowerPoint (P2-1186) est débloquée. P2-1221 (scénario de démo) EN PREMIER : le mainteneur l’attend pour chronométrer.
 NOTE DU PILOTE (décision 314) : P2-1202 et P2-1194 sont fusionnées. Le scénario passe devant tout.
 NOTE DU PILOTE (décision 313) : P2-1174 est fusionnée.
