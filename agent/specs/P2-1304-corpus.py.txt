@@ -1,0 +1,163 @@
+"""P2-1304 : 100 comptes rendus de réunion inventés, noms annotés par partie et par forme.
+Usage : python3 g1304.py <sortie.jsonl>   (graine 1304, aucune donnée réelle)."""
+import json, random, sys
+
+FEMMES_RARES = "Gwenaëlle Ludivine Maëva Solène Jocelyne Marie-Claude Anne-Laure".split()
+HOMMES_RARES = "Jean-Pierre Gaël Ilan Gaëtan Yannick Pierre-Yves Fabrice".split()
+COMPOSES = ["Le Gall", "Le Goff", "De Oliveira", "Martin-Dupont", "Da Silva", "Roy-Lambert", "Du Plessis", "Le Bihan"]
+PRENOMS = """Marie Julie Sophie Camille Claire Nathalie Isabelle Céline Aurélie Émilie Sandrine Valérie
+Laura Manon Chloé Léa Sarah Hélène Catherine Patricia Christine Élodie Pauline Audrey Nadia
+Paul Julien Nicolas Thomas Pierre Antoine Maxime Olivier Laurent Sébastien David Karim Mathieu
+Guillaume Hugo Lucas Alexandre Vincent Frédéric Stéphane Philippe Michel Bruno Romain Yann Mehdi""".split()
+FREQUENTS = """Martin Bernard Dubois Thomas Robert Richard Durand Leroy Moreau Simon Laurent Lefebvre
+Michel Garcia David Bertrand Roux Vincent Fournier Morel Girard André Mercier Dupont Lambert Bonnet
+Francois Martinez Legrand Garnier Faure Rousseau Blanc Guerin Muller Henry Roussel Nicolas Perrin
+Morin Mathieu Clement Gauthier Dumont Lopez Fontaine Chevalier Robin""".split()
+MOTS_COURANTS = """Petit Boulanger Marchand Berger Leclerc Masson Charpentier Meunier Leblanc Brun
+Rivière Fleury Colin Picard Lemaire Carpentier Renard Maillard Poulain Baron Roy Sage""".split()
+INVENTES = """Quorvaux Brissolet Valtremont Ombrecourt Delmarec Kervadiou Sarrazac Montivel
+Ferrolac Grisoni Hautecombe Vaudrillet""".split()
+SECTEURS = {
+ "association sportive": ["le planning des entraînements", "la subvention municipale", "le tournoi de printemps", "le renouvellement des licences"],
+ "copropriété": ["le ravalement de la façade", "le contrat d'ascenseur", "les charges de l'exercice", "la porte du parking"],
+ "école": ["la sortie scolaire", "les effectifs de rentrée", "la cantine", "le spectacle de fin d'année"],
+ "mairie": ["la voirie du centre-bourg", "le marché hebdomadaire", "la salle des fêtes", "le budget primitif"],
+ "bâtiment": ["le chantier de la rue des Lilas", "les retards de livraison", "la sécurité sur site", "le devis de toiture"],
+ "cabinet comptable": ["la clôture annuelle", "les relances clients", "la nouvelle facturation", "les congés d'été"],
+ "EHPAD": ["les transmissions de nuit", "le projet d'animation", "les commandes de protections", "le planning des soins"],
+ "hôpital": ["l'organisation des lits", "le protocole d'hygiène", "les gardes du week-end", "le matériel de perfusion"],
+ "cabinet d'avocats": ["les échéances du mois", "l'accueil des clients", "l'archivage", "la permanence téléphonique"],
+ "ressources humaines": ["le plan de formation", "les entretiens annuels", "le recrutement en cours", "le télétravail"],
+ "industrie": ["la maintenance de la ligne 2", "les rebuts", "l'audit qualité", "les équipements de protection"],
+ "restauration": ["la carte d'automne", "les fournisseurs", "l'hygiène en cuisine", "les réservations de groupe"],
+ "informatique": ["la mise en production", "les tickets en retard", "la sauvegarde", "la feuille de route"],
+ "agriculture": ["les semis", "la vente directe", "l'entretien du tracteur", "le stockage du grain"],
+ "culture": ["la programmation de la saison", "la billetterie", "l'accueil des artistes", "la communication"],
+ "transport": ["les tournées", "le carburant", "le contrôle des véhicules", "les réclamations"],
+ "commerce": ["l'inventaire", "la vitrine de Noël", "les horaires d'ouverture", "le stock de saison"],
+ "foyer social": ["les admissions", "le règlement intérieur", "les ateliers du mercredi", "la convention avec le département"],
+ "syndicat": ["la négociation salariale", "les élections professionnelles", "le local syndical", "la newsletter"],
+ "bibliothèque": ["les acquisitions", "l'heure du conte", "les retards de prêt", "le réaménagement"],
+}
+FONCTIONS = ["directrice", "trésorier", "secrétaire", "responsable de site", "chargée de mission",
+             "coordinateur", "infirmière", "comptable", "chef d'équipe", "référent qualité", "stagiaire", "présidente"]
+PHRASES = ["{n} rappelle que le dossier sur {s} est en attente.", "{n} propose de reporter {s} au mois prochain.",
+           "Selon {n}, {s} demande un arbitrage.", "Un point sur {s} est présenté par {n}.",
+           "{n} signale deux difficultés concernant {s}.", "La question de {n} porte sur {s}."]
+ACTIONS = ["envoyer le devis avant vendredi", "préparer le planning", "relancer le prestataire",
+           "réserver la salle", "diffuser le compte rendu", "chiffrer les travaux", "appeler la mairie", "mettre à jour le tableau"]
+
+class Doc:
+    def __init__(s): s.t, s.noms, s.parties = "", [], []
+    def add(s, txt): s.t += txt
+    def nom(s, p, forme, partie):
+        pre, fam, g, civ = p["pre"], p["fam"], p["groupe"], p["civ"]
+        txt = {"civ_nom": f"{civ} {fam}", "civ_prenom_nom": f"{civ} {pre} {fam}", "prenom_nom": f"{pre} {fam}",
+               "prenom_NOM": f"{pre} {fam.upper()}", "NOM_prenom": f"{fam.upper()} {pre}", "initiale_nom": f"{pre[0]}. {fam}",
+               "prenom": pre, "nom": fam}[forme]
+        a = len(s.t) + (len(civ) + 1 if forme.startswith("civ") else 0)
+        s.t += txt
+        s.noms.append([a, len(s.t), partie, forme, g])
+    def partie(s, nom, debut): s.parties.append([debut, len(s.t), nom])
+
+def personnes(r, k):
+    out, vus = [], set()
+    while len(out) < k:
+        g = r.choices(["fréquent", "mot courant", "inventé", "composé ou particule"], [6, 2, 2, 1])[0]
+        fam = r.choice({"fréquent": FREQUENTS, "mot courant": MOTS_COURANTS, "inventé": INVENTES, "composé ou particule": COMPOSES}[g])
+        if r.random() < 0.15:
+            femme = r.random() < 0.5; pre = r.choice(FEMMES_RARES if femme else HOMMES_RARES)
+        else:
+            i = r.randrange(len(PRENOMS)); pre = PRENOMS[i]; femme = i < 25
+        if fam in vus or pre in vus or fam == pre: continue
+        vus |= {fam, pre}
+        out.append({"pre": pre, "fam": fam, "groupe": g, "civ": "Mme" if femme else "M."})
+    return out
+
+def liste(d, r, gens, partie, style, forme):
+    titre = "Présents" if partie == "présents" else r.choice(["Excusés", "Absents excusés"])
+    deb = len(d.t)
+    if style == "ligne":
+        d.add(f"{titre} : ")
+        for i, p in enumerate(gens):
+            if i: d.add(", ")
+            d.nom(p, forme, partie)
+        d.add(r.choice(["", "."]) + "\n")
+    elif style == "puces":
+        d.add(f"{titre} :\n")
+        for p in gens:
+            d.add("- "); d.nom(p, forme, partie); d.add(r.choice([f", {r.choice(FONCTIONS)}", f" ({r.choice(FONCTIONS)})", ""]) + "\n")
+    elif style == "tableau":
+        sep = r.choice(["\t", " | "])
+        d.add(f"{titre}\nNom{sep}Fonction\n")
+        for p in gens:
+            d.nom(p, forme, partie); d.add(f"{sep}{r.choice(FONCTIONS).capitalize()}\n")
+    else:  # fonction d'abord
+        d.add(f"{titre} :\n")
+        for p in gens:
+            d.add(f"{r.choice(FONCTIONS).capitalize()} : "); d.nom(p, forme, partie); d.add("\n")
+    d.partie(partie, deb)
+    d.add("\n")
+
+def compte_rendu(r, i):
+    secteur = list(SECTEURS)[i % len(SECTEURS)]
+    sujets = SECTEURS[secteur]
+    gens = personnes(r, r.randint(5, 8))
+    formes = ["civ_nom", "civ_prenom_nom", "prenom_nom", "prenom_NOM", "NOM_prenom", "initiale_nom", "prenom"]
+    forme = formes[i % len(formes)]
+    style = ["ligne", "puces", "tableau", "fonction"][i % 4]
+    court = {"civ_prenom_nom": "civ_nom", "prenom_nom": "prenom", "prenom_NOM": "prenom", "NOM_prenom": "nom"}.get(forme, forme)
+    d = Doc()
+    deb = len(d.t)
+    d.add(r.choice(["Compte rendu de la réunion", "COMPTE RENDU DE RÉUNION", "Procès-verbal de la réunion", "Relevé de la réunion"]))
+    d.add(f" du {r.randint(1, 28)} {r.choice(['janvier', 'mars', 'mai', 'septembre', 'novembre'])} 2026 – {secteur.capitalize()}\n")
+    d.add(r.choice(["Rédacteur : ", "Secrétaire de séance : ", "Animation : ", "Présidé par "])); d.nom(gens[0], forme, "en-tête"); d.add("\n")
+    d.partie("en-tête", deb); d.add("\n")
+    n_exc = r.randint(1, 2)
+    liste(d, r, gens[:-n_exc], "présents", style, forme)
+    liste(d, r, gens[-n_exc:], "excusés", r.choice(["ligne", "puces"]) if style != "tableau" else "ligne", forme)
+    presents = gens[:-n_exc]
+    deb = len(d.t)
+    d.add("Ordre du jour :\n")
+    for k, s in enumerate(sujets[:3], 1):
+        d.add(f"{k}. {s[0].upper() + s[1:]}")
+        if k == 2:
+            d.add(" (présenté par "); d.nom(r.choice(presents), court, "ordre du jour"); d.add(")")
+        d.add("\n")
+    d.partie("ordre du jour", deb); d.add("\n")
+    deb = len(d.t)
+    for k, s in enumerate(sujets[:3], 1):
+        d.add(f"{k}. {s[0].upper() + s[1:]}\n")
+        for gabarit in r.sample(PHRASES, 2):
+            avant, apres = gabarit.split("{n}")
+            d.add(avant.replace("{s}", s)); d.nom(r.choice(presents), court, "discussion"); d.add(apres.replace("{s}", s) + " ")
+        d.add(r.choice(["Accord de principe.", "Le point sera revu.", "Vote favorable à l'unanimité.", "Aucune objection."]) + "\n\n")
+    d.partie("discussion", deb)
+    deb = len(d.t)
+    st = ["puces", "tableau", "resp", "fleche"][(i // 4) % 4]
+    d.add("Relevé de décisions :\n")
+    if st == "tableau":
+        sep = r.choice(["\t", " | "]); d.add(f"Action{sep}Responsable{sep}Échéance\n")
+    for act in r.sample(ACTIONS, 3):
+        p = r.choice(presents)
+        ech = f"{r.randint(1, 28)}/{r.randint(1, 12):02d}"
+        if st == "puces":
+            d.add("- "); d.nom(p, court, "relevé de décisions"); d.add(f" : {act}.\n")
+        elif st == "tableau":
+            d.add(act.capitalize() + sep); d.nom(p, court, "relevé de décisions"); d.add(f"{sep}{ech}\n")
+        elif st == "resp":
+            d.add(f"- {act.capitalize()}. Responsable : "); d.nom(p, court, "relevé de décisions"); d.add("\n")
+        else:
+            d.add(f"- {act.capitalize()} → "); d.nom(p, court, "relevé de décisions"); d.add(f" (pour le {ech})\n")
+    d.partie("relevé de décisions", deb)
+    deb = len(d.t)
+    d.add(f"\nProchaine réunion : {r.choice(['lundi', 'mardi', 'jeudi'])} {r.randint(1, 28)} à {r.randint(9, 17)} h, salle du premier étage.\n")
+    d.partie("pied", deb)
+    return {"id": i, "text": d.t, "secteur": secteur, "style": style, "releve": st, "forme": forme,
+            "noms": d.noms, "parties": d.parties, "personnes": [[a, b] for a, b, *_ in d.noms]}
+
+if __name__ == "__main__":
+    r = random.Random(1304)
+    with open(sys.argv[1], "w", encoding="utf-8") as f:
+        for i in range(100):
+            f.write(json.dumps(compte_rendu(r, i), ensure_ascii=False) + "\n")
