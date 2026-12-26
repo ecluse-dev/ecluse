@@ -1307,9 +1307,10 @@ tableaux et notes du présentateur.
   dans une diapositive, le texte sort dans **l'ordre du fichier** (ordre
   d'empilement), sans tri par position. Un titre peut suivre le corps du texte.
   Relisez l'aperçu avant l'envoi.
-- **Non lus, signalés** : diapositives masquées (comptées), commentaires,
-  texte des masques et dispositions, texte de remplacement des images,
-  graphiques, SmartArt, objets incorporés ; les images ont leur avertissement.
+- **Non lus, signalés** : diapositives, formes et cases masquées (comptées),
+  commentaires, texte des masques et dispositions, pieds de page déclarés d'un
+  `.odp`, texte de remplacement des images, graphiques, SmartArt, objets
+  incorporés ; les images ont leur avertissement.
 - **Refusés** : mot de passe, XML douteux, archive trop dense, présentation
   sans texte faite d'images ou d'objets ; `.ppt`, `.pptm`, `.ppsx`, `.potx`.
 - **Non vérifié** : aucun fichier écrit par Microsoft PowerPoint n'a été
