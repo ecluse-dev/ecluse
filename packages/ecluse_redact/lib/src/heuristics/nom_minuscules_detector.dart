@@ -4,10 +4,12 @@ import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 import 'casse.dart';
 import 'communes_par_departement.dart';
 import 'french_first_names.dart';
+import 'metier_patronyme_detector.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
 import 'prenom_insee_detector.dart';
 import 'verbes_conjugues.dart';
+import 'vocabulaire_courant.dart';
 
 /// Noms de personnes dans un texte **sans aucune majuscule** (P2-119), ou
 /// **sans aucune minuscule** (texte en capitales, P2-123).
@@ -690,6 +692,15 @@ final class NomMinusculesDetector implements EntityDetector {
         !ecarte(_complementsSeuls);
   }
 
+  /// Mot ordinaire du français, au singulier ou au pluriel, absent des
+  /// fichiers de l'Insee (décision 318). [nu] est en minuscules sans accent.
+  static bool _estCourant(String nu) =>
+      vocabulaireCourant.contains(nu) ||
+      (nu.endsWith('s') &&
+          vocabulaireCourant.contains(nu.substring(0, nu.length - 1))) ||
+      (nu.endsWith('e') &&
+          vocabulaireCourant.contains(nu.substring(0, nu.length - 1)));
+
   /// P2-1172 : ce qui annonce un nom de naissance ou d'épouse.
   static const Set<String> _annoncesDeNom = {
     'née', 'nee', 'épouse', 'epouse', 'veuve', //
@@ -756,6 +767,7 @@ final class NomMinusculesDetector implements EntityDetector {
         !_suffixeDAdjectif.hasMatch(mot) &&
         !estVerbeConjugue(mot) &&
         !formesVerbales.contains(mot) &&
+        !_estCourant(nu) &&
         !_suitesDAnnonce.contains(nu) &&
         !_verbesApresPronom.contains(nu) &&
         !_annoncesDeNom.contains(mot) &&
@@ -796,6 +808,121 @@ final class NomMinusculesDetector implements EntityDetector {
     if (_prenom(mot) &&
         contigu(k, k + 1) &&
         _nomApresAnnonce(mots[k + 1].group(0)!)) {
+      fin++;
+    }
+    return (debut: i + 1, fin: fin);
+  }
+
+  /// P2-1173 : ce qui annonce le nom d'une famille. « famille » seul, ou
+  /// derrière « les » pour les autres.
+  static const Set<String> _annoncesDeFamille = {
+    'époux', 'epoux', 'enfants', 'consorts', //
+  };
+
+  /// Ce qui suit « la famille », « les époux » ou « les enfants » sans être un
+  /// nom, en plus des listes de « du x ». Écrite d'après la langue, sans
+  /// accent.
+  static final Set<String> _suitesDeFamille = ('proche inquiete inquiet '
+          'presente present absente absent informee informe prevenue prevenu '
+          'rassuree soulagee opposee favorable mecontente mecontent satisfaite '
+          'satisfait cooperante aidante eloignee unie uni desunis divorce '
+          'separe marie retraite age jeune mineur majeur scolarise place adopte '
+          'adulte petit grand autre seul inquiets heberge suivi pris reuni venu '
+          'parti arrive appellent viennent jouent mangent pleurent crient '
+          'courent aiment veulent peuvent doivent sont ont nombreuse recomposee '
+          'monoparentale soudee elargie disponible indisponible joignable '
+          'injoignable concernee principale aujourd toujours souvent parfois '
+          'desormais actuellement recemment deja encore bientot ainsi alors '
+          'ensuite puis enfin vraiment assez peu beaucoup trop seulement '
+          'surtout sinon cependant pourtant quand comme car donc aussi meme '
+          'lui eux elle leur ses ces recue contactee rencontree accompagnee '
+          'associee impliquee entiere origine accueil visite attente charge '
+          'presents absents faim')
+      .split(' ')
+      .toSet();
+
+  bool _nomDeFamille(String mot) {
+    final nu = _plie(mot);
+    final singulier = nu.endsWith('s') ? nu.substring(0, nu.length - 1) : nu;
+    return _nomPossible(mot) &&
+        !RegExp(r'(?:euses?|ibles?|ables?|iques?|ives?|ifs)$').hasMatch(mot) &&
+        !_estCourant(nu) &&
+        !_suitesDeFamille.contains(nu) &&
+        !_suitesDeFamille.contains(singulier) &&
+        !_annoncesDeFamille.contains(mot) &&
+        mot != 'famille' &&
+        mot != 'couple';
+  }
+
+  /// Bornes du nom qui suit l'annonce de famille au mot [i], ou `null`.
+  ({int debut, int fin})? _nomDeLaFamille(List<RegExpMatch> mots, int i,
+      bool Function(int, int, {bool pointAdmis}) contigu) {
+    final annonce = mots[i].group(0)!;
+    final pluriel = i > 0 &&
+        const {'les', 'des', 'aux', 'ces'}.contains(mots[i - 1].group(0)) &&
+        contigu(i - 1, i);
+    if (!(annonce == 'famille' ||
+            annonce == 'couple' ||
+            annonce == 'consorts' ||
+            (pluriel && _annoncesDeFamille.contains(annonce))) ||
+        !contigu(i, i + 1)) {
+      return null;
+    }
+    var k = i + 1;
+    while (k < i + 3 &&
+        _particulesDeNom.contains(mots[k].group(0)) &&
+        contigu(k, k + 1)) {
+      k++;
+    }
+    if (!_nomDeFamille(mots[k].group(0)!)) return null;
+    return (debut: i + 1, fin: k);
+  }
+
+  /// P2-1231 : rôles d'employeur, d'école et de commerce (formes sans accent).
+  static const Set<String> _rolesDeCasse = {
+    'salarie', 'salariee', 'stagiaire', 'eleve', 'client', 'cliente', //
+  };
+
+  /// Terminaisons d'adjectif qui ne finissent presque jamais un patronyme.
+  static final RegExp _adjectifDeRole =
+      RegExp(r'(?:euses?|ibles?|ables?|iques?|ives?|ifs)$');
+
+  bool _nomApresRole(String mot) =>
+      mot.length >= 3 &&
+      !mot.contains(RegExp("^[dl]['’]h?[aeiouy]")) &&
+      !_outil(mot) &&
+      !estMotNeutre(mot) &&
+      !_civilites.contains(mot) &&
+      !_particulesDeNom.contains(mot) &&
+      !_rolesDeCasse.contains(_plie(mot)) &&
+      !_motDeLaPhrase(mot) &&
+      !_adjectifs.contains(mot) &&
+      !_suffixeParticipe.hasMatch(mot) &&
+      !_adjectifDeRole.hasMatch(mot) &&
+      !estVerbeConjugue(mot) &&
+      !formesVerbales.contains(mot) &&
+      !_estCourant(_plie(mot)) &&
+      !MetierPatronymeDetector.estOrdinaireDerriereRole(mot);
+
+  /// Bornes du nom qui suit le rôle au mot [i], ou `null` (P2-1231).
+  ({int debut, int fin})? _nomDerriereRole(List<RegExpMatch> mots, int i,
+      bool Function(int, int, {bool pointAdmis}) contigu) {
+    final role = mots[i].group(0)!.replaceFirst(RegExp(r"^l['’]"), '');
+    if (!_rolesDeCasse.contains(_plie(role)) || !contigu(i, i + 1)) return null;
+    var k = i + 1;
+    while (k < i + 3 &&
+        _particulesDeNom.contains(mots[k].group(0)) &&
+        contigu(k, k + 1)) {
+      k++;
+    }
+    final mot = mots[k].group(0)!;
+    // Derrière une particule (« le stagiaire de quorvaux »), la lecture stricte
+    // de « du x » : « le client de la banque » reste lisible.
+    if (!_nomApresRole(mot) || (k > i + 1 && !_nomPossible(mot))) return null;
+    var fin = k;
+    if (_prenom(mot) &&
+        contigu(k, k + 1) &&
+        _nomApresRole(mots[k + 1].group(0)!)) {
       fin++;
     }
     return (debut: i + 1, fin: fin);
@@ -1843,6 +1970,28 @@ final class NomMinusculesDetector implements EntityDetector {
     // des règles qui gardent ces mots lisibles.
     for (var i = 0; casse != CasseTexte.capitales && i + 1 < mots.length; i++) {
       final n = _nomAnnonce(mots, i, contigu);
+      if (n == null) continue;
+      if (trouves.any(
+          (e) => e.start <= mots[n.debut].start && e.end >= mots[n.fin].end)) {
+        continue;
+      }
+      ajoute(n.debut, n.fin, 0.7, civilite: true);
+    }
+    // P2-1173 : « la famille x », « LES ÉPOUX X », hors casse ordinaire. Passe à part, qui ne fait qu'ajouter.
+    for (var i = 0; !ordinaire && i + 1 < mots.length; i++) {
+      final n = _nomDeLaFamille(mots, i, contigu);
+      if (n == null) continue;
+      if (trouves.any(
+          (e) => e.start <= mots[n.debut].start && e.end >= mots[n.fin].end)) {
+        continue;
+      }
+      ajoute(n.debut, n.fin, 0.7, civilite: true);
+    }
+    // P2-1231 : « la salariée x », « LE CLIENT X ». Passe à part, qui ne fait
+    // qu'ajouter, hors casse ordinaire : celle-ci est lue par
+    // `MetierPatronymeDetector`.
+    for (var i = 0; !ordinaire && i + 1 < mots.length; i++) {
+      final n = _nomDerriereRole(mots, i, contigu);
       if (n == null) continue;
       if (trouves.any(
           (e) => e.start <= mots[n.debut].start && e.end >= mots[n.fin].end)) {
