@@ -6535,6 +6535,10 @@ en clair (200 cas inventés sur 200) quand aucun des deux n'est lu ailleurs. Der
 repris dans les pièces suivantes, même s'il n'est pas un nom (« Nom : Besançon »), sauf ceux d'une liste fermée. En minuscules, il ne
 l'est pas.
 
+**Patronyme égal à un mot d'état (P2-1189).** « Nom : Absent », « Nom : Repas » (seuls sur leur ligne) et « M. Absent est venu. » sont
+masqués. **Restent en clair** : « M. Absent ce matin » et « Mme Absente. » (aucun verbe), « Nom : Sortie » et les autres noms communs
+derrière « Nom : ». **Coût** : un patronyme ainsi appris est repris, y compris « il est absent », dans le texte et le dossier.
+
 **Nom derrière une personne suivie (décision 309).** « La patiente Quorvaux dort », « Résident X », « Usager X », « Bénéficiaire X »,
 « Hébergée X », « Pensionnaire X » : le mot à capitale est masqué, et repris seul dans le texte et dans la pièce suivante. **Coût** : un
 qualificatif écrit avec une capitale (« Résidente Retraitée ») est masqué s'il n'est pas dans une liste fermée ; sur 138 qualificatifs

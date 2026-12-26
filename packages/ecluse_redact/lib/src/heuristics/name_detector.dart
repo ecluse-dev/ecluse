@@ -704,6 +704,24 @@ final class NameDetector implements EntityDetector {
 
   static final RegExp _initialeSeule = RegExp(r'^\p{Lu}\.$', unicode: true);
 
+  /// P2-1189 : derrière « Nom : » seul sur sa ligne, un mot d'état ou « Repas »
+  /// écrit avec une majuscule est un patronyme : le champ le dit.
+  static bool _motDeChampNom(String valeur) {
+    final cle = valeur.toLowerCase();
+    return (_estStatut(cle) || cle == 'repas') && valeur[0] != cle[0];
+  }
+
+  /// Civilité, puis un mot de [_statuts] à capitale, puis un verbe dont il est
+  /// le sujet. Sans ce verbe, « Mme Retraitée depuis 2010 » reste lisible
+  /// (P2-77).
+  static final RegExp _civiliteStatutSujet = RegExp(
+    '(?<![\\wÀ-ÿ-])(M\\.|Mme\\.?|Mlle\\.?|Monsieur|Madame|Mademoiselle|MME|MLLE|'
+    'MONSIEUR|MADAME)$_h+'
+    '((?:${_statuts.map((w) => '${w[0].toUpperCase()}${w.substring(1)}|${w.toUpperCase()}').join('|')})s?)'
+    '(?=$_h+(?:a|est|était|sera|avait|vient|va|rappelle|appelle|demande|'
+    'souhaite|refuse|se|s[\'’]|n[\'’])(?![\\wÀ-ÿ]))',
+  );
+
   /// « Nom : » ou « Patronyme : » **seul sur sa ligne**, sans « Prénom » voisin
   /// (P2-899, décision 247) : la forme la plus ordinaire d'un formulaire
   /// sortait en clair. Variante étroite : l'étiquette ouvre la ligne (puce ou
@@ -6286,7 +6304,7 @@ final class NameDetector implements EntityDetector {
           text.substring(match.start > 80 ? match.start - 80 : 0, match.start);
       if (claimed.overlaps(debut, fin) ||
           _titreDeChose.hasMatch(avant) ||
-          !_estNomDePersonne(name)) {
+          !(_estNomDePersonne(name) || _motDeChampNom(name))) {
         continue;
       }
       results.add(
@@ -6300,6 +6318,27 @@ final class NameDetector implements EntityDetector {
       );
       surnameSources.add(name);
       claimed.add(debut, fin);
+    }
+
+    // « M. Absent est venu. » (P2-1189) : un mot d'état écrit comme un nom et
+    // sujet d'un verbe est un nom.
+    for (final match in _civiliteStatutSujet.allMatches(text)) {
+      final name = match.group(2)!;
+      final debutNom = match.start + match.group(0)!.length - name.length;
+      final debut =
+          estCiviliteDeGenre(match.group(1)!) ? match.start : debutNom;
+      if (claimed.overlaps(debut, match.end)) continue;
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: debut,
+          end: match.end,
+          value: text.substring(debut, match.end),
+          confidence: 0.9,
+        ),
+      );
+      surnameSources.add(name);
+      claimed.add(debut, match.end);
     }
 
     // Civilités au pluriel : une entité par nom (P2-69).
