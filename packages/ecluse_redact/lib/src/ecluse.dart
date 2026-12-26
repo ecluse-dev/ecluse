@@ -2775,8 +2775,11 @@ Set<String> _nomsAReprendre(_Etat etat, List<DetectedEntity> entites) {
   }
   for (final e in entites) {
     if (e.type != EntityType.nom) continue;
-    final p = NameDetector.patronymeEtabli(valeurPourEtat(e), e.confidence);
+    final valeur = valeurPourEtat(e);
+    final p = NameDetector.patronymeEtabli(valeur, e.confidence);
     if (p != null) noms.add(p);
+    // « tavimbert rappelle » après « Mme Anne Quorvaux-Tavimbert ».
+    noms.addAll(NameDetector.partiesDeNomDouble(valeur, e.confidence));
   }
   return {
     for (final n in noms)
