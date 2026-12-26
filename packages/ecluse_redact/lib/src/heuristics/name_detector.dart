@@ -7972,14 +7972,15 @@ final class NameDetector implements EntityDetector {
   /// P2-1072 : « MME X APPELLE. » est lu comme un nom de deux mots, et le
   /// dossier apprenait « APPELLE » : « X RAPPELLERA. » partait en clair dans la
   /// pièce suivante. Rend X quand [mots] est un nom en capitales suivi d'un
-  /// verbe conjugué en capitales, puis éventuellement d'un complément.
+  /// verbe conjugué ou d'un mot de [_apresLeNom], puis éventuellement d'autre
+  /// chose.
   static String? _nomAvantVerbe(List<String> mots) {
     if (mots.length < 2) return null;
     final nom = mots[0];
-    final verbe = mots[1];
+    final suite = mots[1];
     if (nom != nom.toUpperCase() ||
-        verbe != verbe.toUpperCase() ||
-        !estVerbeConjugue(verbe.toLowerCase()) ||
+        suite != suite.toUpperCase() ||
+        !_suitLeNom(suite) ||
         _looksLikeKnownFirstName(nom) ||
         _jamaisAvantVerbe(nom) ||
         !_motCapitalesPatronyme(nom)) {
@@ -7987,6 +7988,20 @@ final class NameDetector implements EntityDetector {
     }
     return nom;
   }
+
+  /// P2-1183 : ce qui s'écrit après un nom sans en faire partie : un verbe
+  /// conjugué, ou un des mots de [_apresLeNom] (« EST LÀ », « A BIEN DORMI »,
+  /// « ET SA FILLE », « CE MATIN »), que [estVerbeConjugue] ne connaît pas.
+  static bool _suitLeNom(String mot) =>
+      estVerbeConjugue(mot.toLowerCase()) ||
+      _apresLeNom
+          .contains(_foldAccents(mot.toLowerCase()).replaceAll('’', "'"));
+
+  static const Set<String> _apresLeNom = {
+    'a', 'ont', 'est', 'sont', 'etait', 'avait', 'sera', 'aura', 'va', //
+    'vient', "s'est", "s'etait", "n'a", "n'est", "m'a", "l'a", //
+    'ce', 'cet', 'cette', 'et', 'hier', 'depuis', //
+  };
 
   /// Clé d'état de dossier d'un nom à particule en capitales : le patronyme que
   /// lit la règle de P2-440 (« FABRE »), suivi de ceux que `main` aurait établis
