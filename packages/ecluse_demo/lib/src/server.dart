@@ -914,6 +914,8 @@ const Map<String, String> _codesAvertissementIngestion = {
   'formulaires_non_extraits': 'formulaires_non_lus',
   'javascript_ignore': 'javascript_ignore',
   'pages_blanches': 'pages_blanches',
+  // Colonnes d'un PDF dont la frontière est douteuse (P2-1271).
+  'colonnes_douteuses': 'colonnes_douteuses',
   // Tableurs (P2-817).
   'contenu_masque_non_lu': 'contenu_masque_non_lu',
   'formules_non_extraites': 'formules_non_lues',
@@ -937,6 +939,7 @@ const List<String> codesAvertissementIngestionConnus = [
   'formulaires_non_lus',
   'javascript_ignore',
   'pages_blanches',
+  'colonnes_douteuses',
   'contenu_masque_non_lu',
   'formules_non_lues',
   'formats_non_appliques',

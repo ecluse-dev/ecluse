@@ -13,6 +13,7 @@ import 'dart:async';
 import '../drapeaux.dart';
 import 'french_first_names.dart';
 import 'noms_communs_sujet.dart';
+import 'vocabulaire_courant.dart';
 
 /// Levée quand un tableau à en-tête de noms est ambigu. Le message donne la
 /// ligne et le motif, jamais le contenu d'une cellule.
@@ -1074,13 +1075,20 @@ const _motsGrammaticaux = {
 /// (« Docteur Tymea ») évinçait l'intervalle entier, et le nom qui suit restait
 /// en clair.
 List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
-    {required bool pourApprendre, required bool proche, required bool suite}) {
+    {required bool pourApprendre,
+    required bool proche,
+    required bool suite,
+    bool courant = false}) {
   bool sansNom(String mot) {
     final n = _normalise(mot);
     return _motsSansNom.contains(n) ||
         _metiersEtEtats.contains(n) ||
         nomsCommunsSujet.contains(n) ||
         _motsGrammaticaux.contains(n) ||
+        // P2-1255 : « Référent : Douleur ». Ces mots sont absents des fichiers de
+        // l'Insee : les rendre lisibles ne montre aucun nom connu. Lignes
+        // « Rôle : valeur » seules : les tableaux gardent leur lecture.
+        (courant && vocabulaireCourant.contains(n)) ||
         (proche && _reponsesDeProche.contains(n)) ||
         (suite && _reponsesDeSuite.contains(n));
   }
@@ -1259,6 +1267,12 @@ final _entreMots = RegExp(r'[ \t\u00A0\u202F]+');
     final l = lignes[j];
     if (l.start == l.end || !porte(l)) break;
     final cells = _cellules(text, l.start, l.end, sep);
+    // P2-1272 : le formulaire s'arrête où commence un autre tableau.
+    if (cells != null &&
+        cells.length != 2 &&
+        _ouvreUnAutreTableau(text, lignes, j, sep)) {
+      break;
+    }
     if (cells == null || cells.length != 2) return null;
     final g = _interieur(text, cells[0]);
     final libelle = _normalise(text.substring(g.start, g.end));
@@ -1465,7 +1479,10 @@ List<CelluleNom> _rolesADeuxPoints(String text, {bool pourApprendre = false}) {
         // ordinaires des proches et des soignants sont écartées, quel que soit
         // le libellé.
         sortie.addAll(_nomsDeRole(text, c,
-            pourApprendre: pourApprendre, proche: true, suite: true));
+            pourApprendre: pourApprendre,
+            proche: true,
+            suite: true,
+            courant: true));
       }
     }
     roles.clear();
@@ -1652,6 +1669,16 @@ List<CelluleNom> _cellulesDeColonnes(
         // P2-1237 : « Client : X, né le … » n'est pas un en-tête. Les cellules
         // déjà lues restent masquées.
         if (_toutesDesSaisies(text, lignes, i, j)) break;
+        // P2-1272 : un second tableau, d'une autre largeur, commence ici.
+        // Ce qui précède doit être une liste à en-tête connu, ou un formulaire
+        // dont les valeurs sont lues : « Nom ; Quorvaux » pris pour un en-tête
+        // laisserait le nom partir en clair là où le texte était refusé.
+        if (!html &&
+            (_cellulesDEnTetesSurs(text, lignes[i], sep) != null ||
+                _formulaireEnLettresLatines(text, lignes, i, sep)) &&
+            _ouvreUnAutreTableau(text, lignes, j, sep)) {
+          break;
+        }
         throw TableauAmbiguException(
           j + 1,
           '${cells.length} colonnes au lieu de $nbColonnes',
@@ -1857,6 +1884,97 @@ bool _premiereVirguleEspacee(String ligne) {
 }
 
 bool _courte(String cellule) => cellule.trim().split(_entreMots).length <= 6;
+
+/// Vrai si la ligne [j] est l'en-tête d'un autre tableau (P2-1272). Ce qui
+/// suit était jusque-là refusé : la règle n'accepte que ce qu'elle sait lire.
+/// - Chaque cellule est un en-tête sûr ([_cellulesDEnTetesSurs]).
+/// - Les rangs ont sa largeur, au moins un, jusqu'à une ligne vide, un autre
+///   en-tête sûr ou la fin du texte. Une ligne d'une seule cellule (nom resté
+///   seul, prose) garde le refus.
+/// - Jamais à la virgule : « Merci, Quorvaux » ferait un rang de deux cellules.
+bool _ouvreUnAutreTableau(
+    String text, List<CelluleNom> lignes, int j, String sep) {
+  if (sep.contains(',')) return false;
+  final entetes = _cellulesDEnTetesSurs(text, lignes[j], sep);
+  if (entetes == null) return false;
+  final titres = _cellules(text, lignes[j].start, lignes[j].end, sep)!;
+  var rangs = 0;
+  for (var k = j + 1; k < lignes.length; k++) {
+    final l = lignes[k];
+    if (l.start == l.end) break;
+    final cellules = _sansVidesEnTrop(
+        text, _cellules(text, l.start, l.end, sep), sep, entetes);
+    if (cellules == null) return false;
+    if (cellules.length != entetes) {
+      if (_cellulesDEnTetesSurs(text, l, sep) == null) return false;
+      break;
+    }
+    // Un nom sous « Heure » ou « Date » : les colonnes sont décalées, le nom
+    // partirait en clair (sonde de #1876). Le refus reste.
+    for (var c = 0; c < entetes; c++) {
+      final entete = _interieur(text, titres[c]);
+      final cellule = _interieur(text, cellules[c]);
+      if (cellule.end > cellule.start &&
+          _entetesChiffres
+              .contains(_normalise(text.substring(entete.start, entete.end))) &&
+          !text
+              .substring(cellule.start, cellule.end)
+              .contains(RegExp('[0-9]'))) {
+        return false;
+      }
+    }
+    rangs++;
+  }
+  return rangs > 0;
+}
+
+/// Nombre de cellules de [ligne] si c'est un en-tête sûr : deux cellules au
+/// moins, dont une colonne de personnes que la lecture masque, et pour les
+/// autres un intitulé de la liste [_entetesSansPersonne]. La cellule entière
+/// doit correspondre : « Référent Quorvaux » est une donnée. `null` sinon.
+int? _cellulesDEnTetesSurs(String text, CelluleNom ligne, String sep) {
+  final cellules = _cellules(text, ligne.start, ligne.end, sep);
+  if (cellules == null || cellules.length < 2) return null;
+  var personnes = false;
+  for (final brute in cellules) {
+    final c = _interieur(text, brute);
+    if (c.end <= c.start) return null;
+    final n = _normalise(text.substring(c.start, c.end));
+    if (_colonnesDeNoms.contains(n) || _colonnesDePersonnes.contains(n)) {
+      personnes = true;
+    } else if (!_entetesSansPersonne.contains(n)) {
+      return null;
+    }
+  }
+  return personnes ? cellules.length : null;
+}
+
+/// Colonnes dont chaque valeur porte un chiffre.
+const _entetesChiffres = {
+  'date', 'heure', 'heures', 'horaire', 'horaires', 'age', 'codepostal', //
+  'cp', 'montant', 'total', 'quantite', 'nombre',
+};
+
+/// Intitulés dont la colonne ne désigne personne. Liste fermée : « Référent »,
+/// « Médecin », « Tuteur », « Commentaire » n'y sont pas.
+const _entetesSansPersonne = {
+  'chambre', 'service', 'unite', 'secteur', 'site', 'date', 'heure', //
+  'heures', 'horaire', 'horaires', 'jour', 'statut', 'age', 'sexe', 'ville',
+  'commune', 'codepostal', 'cp', 'pays', 'poste', 'fonction', 'grade',
+  'metier', 'regime', 'observation', 'numero', 'reference', 'matricule',
+  'identifiant', 'id', 'montant', 'total', 'quantite', 'nombre',
+};
+
+/// Vrai si les lignes avant l'autre tableau forment un formulaire dont chaque
+/// valeur qui désigne quelqu'un est en lettres latines, seules lues.
+bool _formulaireEnLettresLatines(
+    String text, List<CelluleNom> lignes, int i, String sep) {
+  final formulaire = _formulaire(text, lignes, i, sep);
+  return formulaire != null &&
+      formulaire.$1.every((r) =>
+          !_designeQuelquUn(r.$1) ||
+          _lettresLatines.hasMatch(text.substring(r.$2.start, r.$2.end)));
+}
 
 /// Vrai si, à partir de la ligne [j], des noms restés seuls sont suivis d'un
 /// rang de [nb] colonnes (P2-1158).

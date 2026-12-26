@@ -6,7 +6,7 @@ import 'package:test/test.dart';
 void main() {
   for (final t in const [
     'Le client Fauteuil est attendu.',
-    'La salariée Bracelet : voir le stock.',
+    'La salariée Bracelet était cassé.',
     'Notre stagiaire Lavabo est cassé.',
   ]) {
     test('reste lisible : $t', () async {

@@ -461,6 +461,10 @@ final class MetierPatronymeDetector implements EntityDetector {
         _communes.contains(cle.replaceFirst(RegExp(r'^(?:LE|LA|LES|L) '), ''));
   }
 
+  /// P2-1265 : les mêmes exclusions (temps, poste, sigles, commune, mot
+  /// d'établissement) servent à `NomDerriereQueDetector`.
+  static bool peutEtreUnNom(String mot) => _estUnNom(mot);
+
   static bool _estUnNom(String mot) {
     final cle = _cle(mot);
     if (pasUnNom.contains(cle) || nomsCommunsSujet.contains(cle)) return false;
@@ -706,7 +710,34 @@ final class MetierPatronymeDetector implements EntityDetector {
   static final PrenomInseeDetector _prenoms =
       PrenomInseeDetector(PrenomsInsee.integre());
 
-  static final RegExp _capitaleApres = RegExp('$_h[$_majuscule]');
+  /// P2-1251 (sonde de #1860) : ce qui seul permet de lire un objet dans « Le
+  /// client Fauteuil est attendu » : le mot collé à son rôle écrit en
+  /// minuscule, puis un verbe d'une liste fermée. « née », « épouse », une
+  /// virgule, un saut de ligne ou un numéro laissent le mot masqué.
+  static final RegExp _roleColleAuMot =
+      RegExp('^(?:${_rolesSuivis.join('|')})[ \\t\\u00A0]+\$', unicode: true);
+
+  static final RegExp _verbeApresObjet = RegExp(
+      '[ \\u00A0]+(?:est|était|sera|serait|paie|paye|rappelle|arrive|appelle'
+      '|vient|attend)(?![\\p{L}\\p{N}\x27’.-])'
+      // Ni « née » ni « épouse » plus loin sur la ligne.
+      '(?![^\\r\\n]*(?<![\\p{L}])(?:[Nn]ée?|[Éé]pouse|[Vv]euve|dite?|alias)'
+      '(?![\\p{L}]))',
+      unicode: true);
+
+  /// Un formulaire qui donne un prénom : le mot derrière le rôle est son nom.
+  static final RegExp _champPrenom = RegExp(
+      '(?<![\\p{L}])pr[ée]nom[ \\t\\u00A0]*:',
+      caseSensitive: false,
+      unicode: true);
+
+  static bool _motCourantSeul(String text, RegExpMatch m, String mot) {
+    final lu = m.group(0)!;
+    return lu.endsWith(mot) &&
+        _roleColleAuMot.hasMatch(lu.substring(0, lu.length - mot.length)) &&
+        _verbeApresObjet.matchAsPrefix(text, m.end) != null &&
+        !_champPrenom.hasMatch(text);
+  }
 
   /// Où finit le nom lu en [m], ou `null` si rien n'est à masquer.
   static int? _finDuNom(String text, RegExpMatch m) {
@@ -720,13 +751,8 @@ final class MetierPatronymeDetector implements EntityDetector {
     if (_qualitesDeRole.contains(cle) && _derriereRole.hasMatch(m.group(0)!)) {
       return null;
     }
-    // P2-1251 : « Le client Fauteuil » reste lisible. Devant un autre mot à
-    // capitale ou une initiale, le mot peut ouvrir un nom : il reste masqué.
-    if (_derriereRole.hasMatch(m.group(0)!) &&
-        estMotCourant(cle) &&
-        _capitaleApres.matchAsPrefix(text, m.end) == null) {
-      return null;
-    }
+    // P2-1251 : « Le client Fauteuil est attendu » reste lisible.
+    if (estMotCourant(cle) && _motCourantSeul(text, m, mot)) return null;
     if (_particules.contains(cle)) {
       final suite = _suiteDeParticule.matchAsPrefix(text, m.end);
       if (suite != null) {

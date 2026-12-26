@@ -583,8 +583,10 @@ final class _Open implements PdfOpenDocument {
     _checkDecodedSize(page);
     _judgedPages.add(index);
     final content = page.contentBytes();
+    final text = _extract(index);
     return PdfPageInfo(
-      text: _extract(index),
+      text: text,
+      hasDoubtfulColumns: _doubtfulPages.contains(index),
       hasContent: content.any((b) => b > 0x20),
       hasImage: _drawsImage(page, content),
       hasInvisibleText: montreTexteInvisible(content),
@@ -605,8 +607,13 @@ final class _Open implements PdfOpenDocument {
       work.pagesExtracted++;
       if (!_judgedPages.contains(index)) work.pagesExtractedBeforeJudgment++;
     }
-    return PdfTextExtractor.extract(_doc, index).text;
+    final lu = avecColonnes(PdfTextExtractor.extract(_doc, index));
+    if (lu.frontiereDouteuse) _doubtfulPages.add(index);
+    return lu.texte;
   }
+
+  /// Pages dont une frontière de colonne est douteuse (P2-1271).
+  final Set<int> _doubtfulPages = {};
 
   /// La page **dessine** une image : un opérateur `Do` dont le nom désigne
   /// un XObject de sous-type `Image`, ou une image en ligne. Un XObject
@@ -4160,4 +4167,225 @@ final class _BoundedChunks extends OutputStream {
       ..add(out);
     return out;
   }
+}
+
+/// Écart, en hauteurs de fragment, au-delà duquel une espace peut séparer deux
+/// colonnes. Une espace ordinaire en vaut environ 0,3.
+const double _ecartDeColonne = 1.0;
+
+/// Blanc, en points, sous lequel deux fragments se touchent.
+const double _blancVisible = 0.5;
+
+/// Différence, en points, sous laquelle les blancs d'une ligne sont égaux.
+const double _ecartDeJustification = 0.2;
+
+/// Blanc, en hauteurs de fragment, qu'aucune justification courante n'atteint.
+const double _ecartSurementColonne = 3.0;
+
+/// Colonnes comptées au plus par ligne pour les cellules vides : borne le
+/// coût d'une ligne faite de milliers de fragments.
+const int _colonnesMax = 64;
+
+/// Nombre de lignes, de part et d'autre, où chercher le même bord : une
+/// cellule sur plusieurs lignes sépare deux rangées.
+const int _voisinage = 3;
+
+/// Texte de [page] où l'espace entre deux colonnes devient une tabulation
+/// (P2-1260). L'extracteur rendait la frontière d'un tableau par une espace :
+/// la détection, qui lit les colonnes à la tabulation, laissait les noms en
+/// clair.
+///
+/// Un grand blanc ne suffit pas : un texte justifié en a de plus larges qu'un
+/// tableau. Il faut aussi que le fragment qui le suit commence à la même
+/// abscisse qu'un autre fragment précédé d'un grand blanc, sur une ligne
+/// voisine, et que les blancs de la ligne ne soient pas tous égaux, comme les
+/// laisse la justification.
+///
+/// Une cellule vide ne dessine rien : sa colonne, connue par les lignes
+/// voisines, reçoit sa tabulation. Sans elle, la rangée a une colonne de moins
+/// que l'en-tête et l'envoi est refusé.
+///
+/// Colonnes centrées ou alignées à droite, rangée unique : rien ne confirme la
+/// frontière, le blanc reste une espace et les noms peuvent rester lisibles.
+/// `frontiereDouteuse` le signale (P2-1271) : un grand blanc d'une ligne non
+/// justifiée qui n'est pas devenu une tabulation, ou une ligne aux blancs
+/// égaux qui ressemble à une rangée.
+({String texte, bool frontiereDouteuse}) avecColonnes(PdfPageText page) {
+  final text = page.text;
+  // Par ligne du texte : position et bord gauche de chaque grand blanc.
+  final lignes = <List<(int, double, double)>>[[]];
+  // Plus petit et plus grand blanc de chaque ligne, et leur nombre.
+  final blancs = <(double, double, int)>[(double.infinity, 0, 0)];
+  // Fin de chaque ligne dans le texte, et bord droit de son dernier fragment.
+  final fins = <int>[0];
+  final droites = <double>[double.infinity];
+  // Position et bord gauche du premier fragment de chaque ligne.
+  final premiers = <(int, double)?>[null];
+  // Lignes qui portent un grand blanc, et un blanc très large.
+  final espacees = <int>{};
+  final larges = <int>{};
+  PdfExtractedRun? avant;
+  var lu = 0;
+  for (final run in page.runs) {
+    final debut = run.startIndex;
+    if (debut < lu || debut > text.length) continue;
+    for (var i = lu; i < debut; i++) {
+      if (text.codeUnitAt(i) == 0x0A) {
+        lignes.add([]);
+        blancs.add((double.infinity, 0, 0));
+        fins.add(i);
+        droites.add(double.infinity);
+        premiers.add(null);
+        avant = null;
+      }
+    }
+    final hauteur = run.bounds.top - run.bounds.bottom;
+    final blanc = avant == null ? 0.0 : run.bounds.left - avant.bounds.right;
+    if (blanc > _blancVisible) {
+      final (petit, grand, n) = blancs.last;
+      blancs.last = (min(petit, blanc), max(grand, blanc), n + 1);
+    }
+    if (avant != null &&
+        debut == avant.startIndex + avant.text.length + 1 &&
+        text.codeUnitAt(debut - 1) == 0x20 &&
+        blanc > _ecartDeColonne * hauteur) {
+      lignes.last.add((debut - 1, run.bounds.left, avant.bounds.right));
+      espacees.add(lignes.length - 1);
+      if (blanc > _ecartSurementColonne * hauteur) {
+        larges.add(lignes.length - 1);
+      }
+    }
+    premiers.last ??= (debut, run.bounds.left);
+    avant = run;
+    lu = debut;
+    fins.last = min(debut + run.text.length, text.length);
+    droites.last = run.bounds.right;
+  }
+  // La justification étire tous les blancs d'une ligne d'autant : des blancs
+  // égaux ne sont pas des colonnes.
+  // Lignes écartées ainsi : une rangée de tableau peut y tomber (P2-1271).
+  final egales = <int, List<(int, double, double)>>{};
+  for (var l = 0; l < lignes.length; l++) {
+    final (petit, grand, n) = blancs[l];
+    if (n > 1 && grand - petit <= _ecartDeJustification) {
+      if (lignes[l].isNotEmpty) egales[l] = lignes[l];
+      lignes[l] = const [];
+    }
+  }
+  // Bords d'une ligne au dixième de point : les cellules d'une colonne alignée
+  // à gauche commencent à la même abscisse, les mots d'un texte justifié
+  // rarement. La recherche ne dépend pas du nombre de blancs d'une ligne.
+  final bords = [
+    for (final ligne in lignes)
+      {for (final (_, bord, _) in ligne) (bord * 10).round()},
+  ];
+  bool memeBord(Set<int> autres, int x) =>
+      autres.contains(x) || autres.contains(x - 1) || autres.contains(x + 1);
+
+  final retenus =
+      List.generate(lignes.length, (_) => <(int, double, double)>[]);
+  for (var l = 0; l < lignes.length; l++) {
+    for (final blanc in lignes[l]) {
+      final x = (blanc.$2 * 10).round();
+      for (var v = max(0, l - _voisinage);
+          v <= min(lignes.length - 1, l + _voisinage);
+          v++) {
+        if (v != l && memeBord(bords[v], x)) {
+          retenus[l].add(blanc);
+          break;
+        }
+      }
+    }
+  }
+  // Voisines du même tableau que la ligne [l] : elles ont toutes ses colonnes.
+  // Deux tableaux proches, de mises en page différentes, ne se comptent pas
+  // leurs colonnes.
+  final colonnesDe = [
+    for (final ligne in retenus)
+      {
+        for (final (_, bord, _) in ligne.take(_colonnesMax)) (bord * 10).round()
+      },
+  ];
+  // Frontière douteuse : un grand blanc resté une espace, ou une ligne aux
+  // blancs égaux, très larges ou alignés sur les colonnes d'une voisine.
+  bool alignee(int l) => egales[l]!.any((blanc) {
+        final x = (blanc.$2 * 10).round();
+        for (var v = max(0, l - _voisinage);
+            v <= min(lignes.length - 1, l + _voisinage);
+            v++) {
+          if (memeBord(colonnesDe[v], x)) return true;
+        }
+        return false;
+      });
+  // Une ligne justifiée lâche a les deux bords d'une ligne de prose voisine,
+  // sans grand blanc : une rangée de tableau n'en a pas.
+  bool justifiee(int l) {
+    for (var v = max(0, l - _voisinage);
+        v <= min(lignes.length - 1, l + _voisinage);
+        v++) {
+      // Une ligne sans fragment n'a pas de bords.
+      if (espacees.contains(v)) continue;
+      final autre = premiers[v];
+      if (autre != null &&
+          (autre.$2 - premiers[l]!.$2).abs() < 1 &&
+          (droites[v] - droites[l]).abs() < 1) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  final douteuse = espacees.any((l) =>
+      !justifiee(l) &&
+      (retenus[l].length < lignes[l].length ||
+          egales.containsKey(l) && (larges.contains(l) || alignee(l))));
+
+  Iterable<int> memeTableau(int l) sync* {
+    for (var v = max(0, l - _voisinage);
+        v <= min(lignes.length - 1, l + _voisinage);
+        v++) {
+      if (colonnesDe[l].every((x) => memeBord(colonnesDe[v], x))) yield v;
+    }
+  }
+
+  // Colonnes de ces voisines comprises strictement entre deux abscisses :
+  // celles qu'une ligne a sautées.
+  int sautees(int l, double apres, double jusqua) {
+    final colonnes = <int>{};
+    for (final v in memeTableau(l)) {
+      for (final (_, bord, _) in retenus[v].take(_colonnesMax)) {
+        if (bord > apres && bord < jusqua - 1) colonnes.add(bord.round());
+      }
+    }
+    return colonnes.length;
+  }
+
+  final sortie = StringBuffer();
+  var copie = 0;
+  for (var l = 0; l < lignes.length; l++) {
+    if (retenus[l].isEmpty) continue;
+    // Première cellule vide : la ligne commence sur une colonne des voisines.
+    if (premiers[l] case (final debut, final bord)?) {
+      final x = (bord * 10).round();
+      if (memeTableau(l).any((v) => memeBord(colonnesDe[v], x))) {
+        sortie
+          ..write(text.substring(copie, debut))
+          ..write('\t' * (1 + sautees(l, double.negativeInfinity, bord)));
+        copie = debut;
+      }
+    }
+    for (final (position, bord, gauche) in retenus[l]) {
+      sortie
+        ..write(text.substring(copie, position))
+        ..write('\t' * (1 + sautees(l, gauche, bord)));
+      copie = position + 1;
+    }
+    sortie
+      ..write(text.substring(copie, fins[l]))
+      ..write('\t' * sautees(l, droites[l], double.infinity));
+    copie = fins[l];
+  }
+  if (copie == 0) return (texte: text, frontiereDouteuse: douteuse);
+  sortie.write(text.substring(copie));
+  return (texte: sortie.toString(), frontiereDouteuse: douteuse);
 }

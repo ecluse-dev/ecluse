@@ -41,6 +41,9 @@ const _permis = <String, String>{
   // Seule exécution de page permise, dans `_extract` seulement : vérifié
   // par `pdf_extraction_apres_jugement_test.dart`.
   'PdfTextExtractor': 'extraction de texte, dans _extract seulement',
+  // P2-1260 : résultat de l'extracteur, lu pour placer les tabulations.
+  'PdfPageText': 'texte et fragments déjà extraits : données, n\'exécute rien',
+  'PdfExtractedRun': 'fragment positionné : données, n\'exécute rien',
 };
 
 void main() {

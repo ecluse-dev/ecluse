@@ -11,6 +11,7 @@ import 'package:ecluse_reid/ecluse_reid.dart' show BirthDate, ReferenceDate;
 import 'drapeaux.dart';
 import 'heuristics/adresse_detector.dart';
 import 'heuristics/commune_detector.dart';
+import 'heuristics/communes_grandes.dart';
 import 'heuristics/communes_par_departement.dart';
 import 'heuristics/date_etendue_detector.dart';
 import 'heuristics/date_naissance_detector.dart';
@@ -26,6 +27,7 @@ import 'heuristics/introducteur_nom_detector.dart';
 import 'heuristics/libelle_champ_detector.dart';
 import 'heuristics/maladie_rare_detector.dart';
 import 'heuristics/metier_patronyme_detector.dart';
+import 'heuristics/nom_derriere_que_detector.dart';
 import 'heuristics/prenom_insee_detector.dart';
 import 'heuristics/name_detector.dart';
 import 'heuristics/noms_communs_sujet.dart';
@@ -50,6 +52,7 @@ import 'heuristics/tableau_csv.dart'
 import 'heuristics/telephone_date_ocr_detector.dart';
 import 'heuristics/telephone_detector.dart';
 import 'heuristics/verbes_conjugues.dart';
+import 'heuristics/vocabulaire_courant.dart';
 import 'heuristics/zero_de_tete_detector.dart';
 import 'coupures_de_nom.dart';
 import 'extension_nom.dart';
@@ -1114,6 +1117,10 @@ abstract final class Ecluse {
           for (final lu in MetierPatronymeDetector.lecturesApprenables(vue))
             for (final nom in MetierPatronymeDetector.nomsDe(lu))
               if (!repriseEcartee(nom)) nom,
+          // P2-1265 : un patronyme seul derrière « que » ou une virgule,
+          // devant un verbe de personne, et ses autres mentions.
+          for (final lu in const NomDerriereQueDetector().detect(vue))
+            for (final nom in MetierPatronymeDetector.nomsDe(lu)) nom,
         }),
         (e) => _auTexte(e, text, positions));
     // P2-1001 : un nom derrière un libellé de champ (« Bénéficiaire : X »,
@@ -1147,6 +1154,99 @@ abstract final class Ecluse {
         avecPositions,
         _mentionsDesPaires(vue, avecChamps),
         (e) => _auTexte(e, text, positions));
+  }
+
+  /// Ce qui montre qu'une donnée décrit une personne : sans cela, la clé « nom »
+  /// désigne aussi un produit ou un article, dont le nom ne doit pas suivre le
+  /// dossier.
+  static final RegExp _preuveDePersonneDeDonnee = RegExp(
+    r'pr[ée]nom|first[_-]?name|given|(?<![A-Z])PID\||BEGIN:VCARD|'
+    r'"resourceType"\s*:\s*"(?:Patient|Person|Practitioner|RelatedPerson)"',
+    caseSensitive: false,
+  );
+
+  /// « odile.compta@ » : abréviations de service, et non un patronyme.
+  static const Set<String> _partiesDeService = {
+    'compta', 'info', 'infos', 'admin', 'pro', 'perso', 'mail', 'rh', //
+  };
+
+  /// « odile.quorvaux@ » : un prénom, un séparateur, le patronyme.
+  static final RegExp _partieLocaleDePersonne =
+      RegExp(r'^(\p{L}{2,})[._](\p{L}{3,})@', unicode: true);
+
+  /// « "commune": {"nom": "Dole"} », « marie.total@ » : une ville, un jour ou un
+  /// libellé ne suit pas le dossier (sonde de #1851).
+  static bool _choseDUneDonnee(String nom) =>
+      communesGrandes.contains(normName(nom)) ||
+      const {
+        'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', //
+        'dimanche', 'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', //
+        'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre', //
+        'total', 'garde', 'nuit', 'jour', 'matin', 'soir', 'service', //
+      }.contains(normName(nom).toLowerCase());
+
+  /// Patronymes lus dans une donnée ([PositionsFixesDetector], clés de
+  /// [LibelleChampDetector]) ou dans une adresse électronique, parmi les
+  /// [entites] masquées. Rien d'une clé ni d'un domaine : seule la valeur
+  /// masquée, ou la seconde moitié de la partie locale quand la première est un
+  /// prénom connu.
+  static Set<String> _patronymesDeDonnees(String text, String vue,
+      List<int>? positions, List<DetectedEntity> entites) {
+    final noms = <String>{};
+    final masques = [
+      for (final e in entites)
+        if (e.type == EntityType.nom) e,
+    ];
+    void retient(String valeur) {
+      for (final m in _motDeCellule.allMatches(valeur)) {
+        var nom = m[0]!;
+        // Un HL7 écrit en capitales ; la reprise part de la forme ordinaire.
+        if (nom == nom.toUpperCase()) {
+          nom = nom.toLowerCase().replaceAllMapped(
+              RegExp(r"(^|['’-])(\p{L})", unicode: true),
+              (p) => '${p[1]}${p[2]!.toUpperCase()}');
+        }
+        final bas = nom.toLowerCase();
+        if (!_objetsDeCellule.contains(bas) &&
+            !vocabulaireCourant.contains(bas) &&
+            !_choseDUneDonnee(nom) &&
+            !_motCourantDeCellule(nom) &&
+            !frenchFirstNames.contains(bas) &&
+            !estMotNeutre(bas) &&
+            !repriseEcartee(nom)) {
+          noms.add(nom);
+        }
+      }
+    }
+
+    if (_preuveDePersonneDeDonnee.hasMatch(text)) {
+      final lus = [
+        ...const PositionsFixesDetector().detect(text),
+        for (final e in const LibelleChampDetector().detectDeDonnee(vue))
+          _auTexte(e, text, positions),
+      ];
+      for (final lu in lus) {
+        if (masques.any((r) => r.start < lu.end && lu.start < r.end)) {
+          retient(lu.value);
+        }
+      }
+    }
+    for (final e in entites) {
+      if (e.type != EntityType.email) continue;
+      final m = _partieLocaleDePersonne.firstMatch(e.value);
+      if (m == null) continue;
+      final prenom = m[1]!.toLowerCase();
+      final nom = m[2]!.toLowerCase();
+      if (!_lecteurDePaires.estPrenom(normName(prenom)) ||
+          _lecteurDePaires.estPrenom(normName(nom)) ||
+          _partiesDeService.contains(nom) ||
+          _motsDUsageDevantAdresse.contains(nom) ||
+          MetierPatronymeDetector.estOrdinaireDerriereRole(nom)) {
+        continue;
+      }
+      retient('${nom[0].toUpperCase()}${nom.substring(1)}');
+    }
+    return noms;
   }
 
   /// Lit les patronymes des paires (voir
@@ -1942,7 +2042,10 @@ abstract final class Ecluse {
     // P2-985 : un nom lu derrière un métier seul est établi lui aussi, s'il est
     // bien masqué ici (l'aperçu a pu le refuser).
     final (vue, positions) = _vueDeDetection(text);
-    for (final lu in MetierPatronymeDetector.lecturesApprenables(vue)) {
+    for (final lu in [
+      ...MetierPatronymeDetector.lecturesApprenables(vue),
+      ...const NomDerriereQueDetector().detect(vue),
+    ]) {
       final e = _auTexte(lu, text, positions);
       if (aApprendre.any((r) =>
           r.type == EntityType.nom && r.start < e.end && e.start < r.end)) {
@@ -1972,6 +2075,12 @@ abstract final class Ecluse {
           }
         }
       }
+    }
+    // P2-1253 : un nom masqué dans un JSON, un SQL, un HL7, un FHIR ou une
+    // adresse électronique partait en clair dans la pièce suivante. Repris seul,
+    // tel quel, s'il est bien masqué ici.
+    for (final nom in _patronymesDeDonnees(text, vue, positions, aApprendre)) {
+      etat.patronymes.add('$_marqueMetier$nom');
     }
     // P2-1040 : le nom entier « Prénom I. Nom », même quand seul un de ses
     // morceaux a été ajouté.

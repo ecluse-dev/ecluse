@@ -207,6 +207,16 @@ final class SecretDetector implements Detector {
 
   static final RegExp _afterBlank = RegExp('$_blank+');
 
+  /// « c'est », « temporaire », « provisoire » entre le libellé et la valeur
+  /// (P2-1263) : sans eux, c'est ce mot qui était pris pour la valeur puis
+  /// écarté faute de chiffre. La phrase continue souvent : lecture stricte.
+  static final RegExp _afterTurn = RegExp(
+    '(?:(?:$_blank+(?:temporaire|provisoire))?$_blank*,?$_blank*c[\'’]est'
+    '(?![\\p{L}])|$_blank+(?:temporaire|provisoire)(?:$_blank+est)?)$_blank+',
+    caseSensitive: false,
+    unicode: true,
+  );
+
   static final RegExp _quoted = RegExp(
     '«$_blank*([^»\\r\\n]{1,128}?)$_blank*»|"([^"\\r\\n]{1,128})"'
     "|'([^'\\r\\n]{1,128})'|“([^”\\r\\n]{1,128})”",
@@ -326,7 +336,8 @@ final class SecretDetector implements Detector {
       var separator = _afterPunct.matchAsPrefix(raw, label.end);
       if (separator == null) {
         strict = true;
-        separator = _afterIs.matchAsPrefix(raw, label.end) ??
+        separator = _afterTurn.matchAsPrefix(raw, label.end) ??
+            _afterIs.matchAsPrefix(raw, label.end) ??
             _afterBlank.matchAsPrefix(raw, label.end);
       }
       if (separator == null) continue;
@@ -413,6 +424,56 @@ final class SecretDetector implements Detector {
     }
   }
 
+  /// « Identifiants de la borne : accueil / X » (P2-1263) : le mot de passe
+  /// est la seconde moitié. Six mots au plus entre le libellé et « : », un
+  /// compte sans blanc, puis « / ».
+  static final RegExp _account = RegExp(
+    '(?<![\\p{L}\\p{N}])identifiants?'
+    '(?:$_blank*[/&]?$_blank*[\\p{L}\'’-]{1,20}){0,6}?'
+    '$_blank*[:=]$_blank*(?<compte>[^\\s/:]{1,64})$_blank*/$_blank*',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static void _detectAccounts(
+    String raw,
+    void Function(int start, int end, double confidence) add,
+  ) {
+    for (final label in _account.allMatches(raw)) {
+      // Un compte a une lettre : « 80012345 / 4512873 » sont deux numéros.
+      final account = label.namedGroup('compte')!;
+      if (!_letter.hasMatch(account) ||
+          _notAValue.contains(account.toLowerCase())) {
+        continue;
+      }
+      var start = label.end;
+      int end;
+      final quoted = _quoted.matchAsPrefix(raw, start);
+      if (quoted != null) {
+        final inner = quoted.group(1) ??
+            quoted.group(2) ??
+            quoted.group(3) ??
+            quoted.group(4)!;
+        start += quoted.group(0)!.indexOf(inner);
+        end = start + inner.length;
+      } else {
+        final token = _token.matchAsPrefix(raw, start);
+        if (token == null) continue;
+        end = _trimEnd(raw, start, token.end);
+      }
+      if (end - start < 4) continue;
+      final value = raw.substring(start, end);
+      final body = value.replaceFirst(_sentenceEnd, '');
+      // Comme derrière « c'est » : un chiffre ou un signe, ni date ni heure.
+      if (!_digit.hasMatch(body) && !_sign.hasMatch(body) ||
+          _ordinary.hasMatch(value) ||
+          _placeholder.hasMatch(value)) {
+        continue;
+      }
+      add(start, end, _labelConfidence);
+    }
+  }
+
   /// Libellés d'un code de carte bancaire ou d'un code PIN (P2-1049,
   /// décision 281). « code de sécurité » seul n'en est pas un (porte,
   /// protocole) : il doit nommer la carte. L'anglais « security code » est
@@ -482,6 +543,64 @@ final class SecretDetector implements Detector {
       if (length > (label.namedGroup('pin') == null ? 4 : 8)) continue;
       if (_unit.matchAsPrefix(raw, digits.end) != null) continue;
       add(start, digits.end, _labelConfidence);
+    }
+  }
+
+  /// Codes d'accès d'un lieu (P2-1262) : ils ouvrent des portes. « code » doit
+  /// nommer le lieu (porte, portail, entrée, alarme, coffre, interphone) :
+  /// « code » seul reste lisible (diagnostic, postal, produit).
+  static final RegExp _placeCode = RegExp(
+    '(?<![\\p{L}\\p{N}])codes?$_blank+'
+    '(?:(?:de$_blank+la|de$_blank+l[\'’]|du|d[\'’]|des)$_blank*)?'
+    '(?:porte|portail|entr[ée]e|alarme|coffre(?:-fort)?|interphone'
+    '|bo[iî]te$_blank+[àa]$_blank+cl(?:[ée]|ef)s?)(?![\\p{L}\\p{N}])'
+    // « de la pharmacie », « d'entrée », « principale ».
+    '(?:$_blank+(?:(?:de$_blank+la|de$_blank+l[\'’]|du|d[\'’]|des|de)'
+    '$_blank*\\p{L}{2,20}|principale?|arri[èe]re|c[ôo]t[ée]$_blank+\\p{L}{2,20})'
+    '){0,2}'
+    // « Code alarme nuit : » : un mot ou deux, seulement devant « : ».
+    '(?:(?:$_blank+\\p{L}{2,20}){1,2}(?=$_blank*[:=]))?'
+    // « Code porte 214 : 4512 » : le premier nombre est le numéro de la porte.
+    '(?:$_blank+(?:n[°º]$_blank*)?\\d{1,4}(?=$_blank*:))?'
+    '$_blank*(?:,$_blank*(?=c[\'’]est))?'
+    '(?:(?:est|c[\'’]est|:|=)$_blank*){0,2}(?:le$_blank+)?',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// La boîte à clés nommée sans « code » : quelques mots, puis ce qui
+  /// désigne le code (« : », « avec le »). « La boîte à clés de la chambre
+  /// 214 » n'en a pas.
+  static final RegExp _keyBox = RegExp(
+    '(?<![\\p{L}\\p{N}])bo[iî]te$_blank+[àa]$_blank+cl(?:[ée]|ef)s?'
+    '(?![\\p{L}\\p{N}])'
+    '(?:(?:$_blank+[\\p{L}\'’()]{1,20}){0,5}?'
+    '$_blank*(?::|=|(?<![\\p{L}])(?:avec|est|c[\'’]est|code)(?![\\p{L}]))'
+    '$_blank*(?:le$_blank+)?|$_blank+)',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Trois à huit chiffres, au plus une lettre devant ou derrière, les signes
+  /// d'un clavier. Ni une date, ni une heure, ni un montant.
+  static final RegExp _placeDigits = RegExp(
+    '[#*]?(?:[A-Za-z]\\d{3,8}|\\d{3,8}[A-Za-z]?|\\d{2}(?:$_blank\\d{2}){1,3})'
+    '[#*]?(?![\\p{L}\\p{N}]|[/.:,-]\\d|$_blank?[%€])',
+    unicode: true,
+  );
+
+  static void _detectPlaceCodes(
+    String raw,
+    void Function(int start, int end, double confidence) add,
+  ) {
+    for (final pattern in [_placeCode, _keyBox]) {
+      for (final label in pattern.allMatches(raw)) {
+        final start = _openingQuote.matchAsPrefix(raw, label.end)!.end;
+        final code = _placeDigits.matchAsPrefix(raw, start);
+        if (code == null) continue;
+        if (_unit.matchAsPrefix(raw, code.end) != null) continue;
+        add(start, code.end, _labelConfidence);
+      }
     }
   }
 
@@ -636,7 +755,9 @@ final class SecretDetector implements Detector {
     }
 
     _detectLabelled(raw, add);
+    _detectAccounts(raw, add);
     _detectCardCodes(raw, add);
+    _detectPlaceCodes(raw, add);
     _detectKeys(raw, add);
 
     // Le PEM tronqué recouvre un PEM complet : garder le plus long, comme

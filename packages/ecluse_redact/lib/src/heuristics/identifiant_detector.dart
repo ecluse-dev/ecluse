@@ -1293,7 +1293,13 @@ final class IdentifiantDetector implements EntityDetector {
       '|de${_joint}cantine)'
       '|bulletin${_joint}de${_joint}paie'
       '|(?:accident|arr[êe]t)$_joint(?:du|de)${_joint}travail'
-      '|sanction${_joint}disciplinaire)(?![A-Za-zÀ-ÿ])';
+      '|sanction${_joint}disciplinaire'
+      // P2-1176 : un dossier judiciaire, social ou fiscal (fiche 3 de
+      // P2-1148).
+      '|affaire|r[ée]pertoire${_joint}g[ée]n[ée]ral|parquet|[ée]crou'
+      '|aide${_joint}juridictionnelle|tutelle|curatelle|fiscal(?:e)?'
+      '|avis$_joint(?:d[\'’_]?$_joint)?imposition|emprunteur|pr[êe]t|sinistre'
+      '|bail)(?![A-Za-zÀ-ÿ])';
 
   /// Groupes de trois chiffres écrits à part (« 123 456 789 »), ou un seul
   /// tenant, lettres de tête comprises (« AB-123456 », « 2026/41234 »).
@@ -1376,6 +1382,131 @@ final class IdentifiantDetector implements EntityDetector {
     }
     return trouves;
   }
+
+  // --- Numéros de procédure (P2-1239) ---------------------------------------
+
+  /// Entre le libellé et la valeur : « n° », « : » ou les deux.
+  static const String _liaisonDeProcedure =
+      '$_h*(?:(?:[Nn][°º]|[Nn]o\\.|[Nn]uméro|NUMÉRO)$_h*)?'
+      '(?:[:=#\\u001F]$_h*)?';
+
+  /// Répertoire général : l'année, une barre, le rang, précédés au besoin de la
+  /// lettre de section (« F 22/00123 »). Cette forme seule : « RG » suivi d'un
+  /// mot reste lisible.
+  static final RegExp _numeroRg = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:[Rr]\\.?[ ]?[Gg]\\.?|[Rr]épertoire$_h+[Gg]énéral)'
+    '(?![A-Za-zÀ-ÿ])$_liaisonDeProcedure'
+    '((?:[A-Z]$_h?)?(?:[0-9]{2}|20[0-9]{2})/[0-9]{3,6})(?![0-9/])',
+  );
+
+  /// Identifiant Portalis : groupes de lettres et de chiffres à traits d'union.
+  static final RegExp _numeroPortalis = RegExp(
+    '(?<![A-Za-zÀ-ÿ])[Pp](?:ortalis|ORTALIS)(?![A-Za-zÀ-ÿ])'
+    '$_liaisonDeProcedure'
+    '([A-Z0-9]{2,6}(?:-[A-Z0-9]{1,6}){2,5})(?![A-Za-z0-9])',
+  );
+
+  /// Case de l'avocat au palais : « S2389 », « B 456 », « 1234 ». Au singulier,
+  /// et jamais devant « % » : « 3 toques », « une toque 100 % coton ».
+  static final RegExp _numeroDeToque = RegExp(
+    '(?<![A-Za-zÀ-ÿ])[Tt](?:oque|OQUE)(?![A-Za-zÀ-ÿ])$_liaisonDeProcedure'
+    '((?:[A-Z]{1,2}$_h?)?[0-9]{2,5})(?![A-Za-z0-9]|[.,/:h][0-9]|$_h?[%€])',
+  );
+
+  /// Numéro de police d'assurance, groupé ou non (« BG 6340 004 »). Il faut
+  /// « n° », « : » ou un préfixe de lettres : « la police au 17 » reste lisible.
+  /// Un groupe suivi d'une devise ou de décimales est un montant.
+  static final RegExp _numeroDePolice = RegExp(
+    '(?<![A-Za-zÀ-ÿ])[Pp](?:olice|OLICE)(?:$_h+d[\'’]assurance)?'
+    '(?![A-Za-zÀ-ÿ])'
+    '(?:$_h*(?:(?:[Nn][°º]|[Nn]o\\.|[Nn]uméro|NUMÉRO)$_h*(?:[:=#\\u001F]$_h*)?'
+    '|[:=#\\u001F]$_h*)|$_h+(?=[A-Z]{1,4}$_h?[0-9]{3}))'
+    '((?:[A-Z]{1,4}[ \\u00A0\\u202F.\\-]?)?[0-9][A-Z0-9]*'
+    '(?:[ \\u00A0\\u202F.\\-/][0-9]{2,}'
+    '(?![0-9A-Za-z]|[.,/][0-9]|$_h?(?:€|EUR|euros?)))*)',
+  );
+
+  /// Référence d'un dossier : « Dossier D40169 », « Dossier n° 24/183 », « N/Réf.
+  /// : LS-24183 ». La valeur porte un préfixe de lettres ou deux parties ;
+  /// jamais un mot suivi d'une année (« dossier APA 2026 »), ni une norme.
+  static final RegExp _referenceDeDossier = RegExp(
+    '(?<![A-Za-zÀ-ÿ])(?:[Dd]ossier|DOSSIER|[NV]/$_h?[Rr][ée]f\\.?'
+    '|[Rr]éférence$_h+(?:de$_h+|du$_h+)?dossier)'
+    '(?![A-Za-zÀ-ÿ])$_liaisonDeProcedure'
+    '((?!(?:ISO|NF|EN|CIM|DSM)(?![A-Za-z]))'
+    '(?![A-Z]{1,4}$_h(?:19|20)[0-9]{2}(?![0-9]))'
+    '[A-Z]{1,4}[ \\u00A0\\u202F\\-./]?[0-9]{4,}(?:[\\-./][A-Z0-9]+)*'
+    '|[0-9]{2}[\\-/](?!(?:19|20)[0-9]{2}(?![0-9]))[0-9]{3,6}'
+    '(?:[\\-./][A-Z0-9]+)*)(?![A-Za-z0-9])',
+  );
+
+  static List<DetectedEntity> _numerosDeProcedure(String text) => [
+        for (final motif in [
+          _numeroRg,
+          _numeroPortalis,
+          _numeroDeToque,
+          _numeroDePolice,
+          _referenceDeDossier,
+        ])
+          for (final match in motif.allMatches(text))
+            if (!_formeDeDate.hasMatch(match.group(1)!))
+              DetectedEntity(
+                type: EntityType.identifiant,
+                start: match.end - match.group(1)!.length,
+                end: match.end,
+                value: match.group(1)!,
+                // Comme les pièces : un détecteur plus précis garde son type.
+                confidence: 0.25,
+              ),
+      ];
+
+  // --- Numéros du médico-social (P2-1268) -------------------------------------
+
+  /// « Allocataire CAF : 1234567 K », « N° d'allocataire 1234567 ». La lettre
+  /// de fin fait partie du numéro ; « A » devant un mot en minuscules est la
+  /// préposition (« … A compter de mars »).
+  static final RegExp _numeroAllocataire = RegExp(
+    '(?<![A-Za-zÀ-ÿ])(?:(?:[Nn][°º]|[Nn]uméro|NUMÉRO|N[°º])$_h*'
+    '(?:(?:d[\'’]|de$_h+l[\'’])$_h*)?)?'
+    '(?:[Aa]llocataire|ALLOCATAIRE)(?:$_h+CAF)?(?![A-Za-zÀ-ÿ])'
+    '$_liaisonDeProcedure'
+    '([0-9]{5,9}(?:$_h?(?:A(?!$_h+[a-zà-ÿ])|[B-Z])(?![A-Za-zÀ-ÿ0-9]))?)'
+    '(?![A-Za-z0-9]|[.,/:][0-9]|$_h?(?:%|€|EUR|euros?|h[0-9])|$_h[0-9]{3})',
+  );
+
+  /// « Réf. MDPH : 286047 », « N° MDPH », « Dossier MDPH n° », et « projet
+  /// personnalisé n° 2026-156-D ». Le libellé dit un numéro : « MDPH » ou
+  /// « projet » seuls n'annoncent rien.
+  static final RegExp _numeroDeSuivi = RegExp(
+    '(?<![A-Za-zÀ-ÿ])(?:'
+    '(?:[Rr](?:[ée]f\\.?|[ée]férence)|RÉF\\.?|[Nn][°º]|[Nn]uméro|[Dd]ossier)'
+    '$_h*(?:(?:de$_h+la|de|du|la)$_h+)?MDPH(?![A-Za-zÀ-ÿ])'
+    '$_liaisonDeProcedure'
+    '|(?:[Pp]rojet|PROJET)$_h+'
+    '(?:(?:d[\'’]$_h*[Aa]ccompagnement$_h+)?[Pp]ersonnalisé|PERSONNALISÉ)'
+    '$_h*(?:[Nn][°º]|N[°º]|[Nn]o\\.|[Nn]uméro|NUMÉRO)$_h*'
+    '(?:[:=#\\u001F]$_h*)?'
+    ')'
+    '((?:[A-Z]{1,4}[\\-./]?)?[0-9]{2,}(?:[\\-./][A-Z0-9]{1,8}){0,4})'
+    '(?![A-Za-z0-9]|$_h?(?:%|€|EUR|euros?|h[0-9])|$_h[0-9]{3})',
+  );
+
+  /// Trois chiffres au moins : « n° 3 » est un rang, « 2026 » une année.
+  static List<DetectedEntity> _numerosDuMedicoSocial(String text) => [
+        for (final motif in [_numeroAllocataire, _numeroDeSuivi])
+          for (final match in motif.allMatches(text))
+            if (_chiffres.allMatches(match.group(1)!).length >= 3 &&
+                !_annee.hasMatch(match.group(1)!) &&
+                !_formeDeDate.hasMatch(match.group(1)!))
+              DetectedEntity(
+                type: EntityType.identifiant,
+                start: match.end - match.group(1)!.length,
+                end: match.end,
+                value: match.group(1)!,
+                // Comme les pièces : un détecteur plus précis garde son type.
+                confidence: 0.25,
+              ),
+      ];
 
   // --- Badge (P2-1240) ---------------------------------------------------------
 
@@ -1572,7 +1703,9 @@ final class IdentifiantDetector implements EntityDetector {
     trouves.addAll(_droits(text));
     trouves.addAll(_reseauSansLibelle(text));
     trouves.addAll(_numerosDeSoignee(text));
+    trouves.addAll(_numerosDeProcedure(text));
     trouves.addAll(_badges(text));
+    trouves.addAll(_numerosDuMedicoSocial(text));
     _separes(_libelleSepare, text, trouves);
     _separes(_libelleSepareAPrefixe, text, trouves);
     _separes(_libelleSepareDroit, text, trouves);
