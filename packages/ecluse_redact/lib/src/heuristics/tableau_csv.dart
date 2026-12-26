@@ -468,12 +468,23 @@ bool _estUnPrenomDeCellule(String valeur) {
 bool _valeurOrdinaire(String valeur) =>
     valeur.split(RegExp("[ '’-]+")).where((mot) => mot.length > 2).every((mot) {
       final n = _normalise(mot);
-      return vocabulaireCourant.contains(n) ||
+      return !RegExp('[aeiouy]').hasMatch(n) ||
+          _siglesDeColonne.contains(n) ||
+          vocabulaireCourant.contains(n) ||
           vocabulaireCourant.contains(n.replaceFirst(RegExp(r's$'), '')) ||
           _moisEtJours.contains(n) ||
           _valeursDeColonne.contains(n) ||
           communesGrandes.contains(n.toUpperCase());
     });
+
+const _siglesDeColonne = {
+  'aipd', 'dpo', 'dsi', 'drh', 'rgpd', 'rdc', 'usld', 'ehpad', 'ssr', 'had', //
+  'samu', 'smur', 'mas', 'fam', 'esat', 'ime', 'sessad', 'uhr', 'pasa', //
+  'dose', 'cadres', 'aucun', 'aucune', 'total', 'acquis', 'net', //
+  'faire', 'sante', 'adjoint', 'adjointe', 'directrice', 'directeur', //
+  'salle', 'bleue', 'pontarlier', 'vesoul', 'belfort', 'dole', 'lure', //
+  'montbeliard', 'colmar', 'epinal', 'nancy', 'metz', 'macon', 'chalon', //
+};
 
 const _valeursDeColonne = {
   'matin', 'matinee', 'midi', 'soir', 'nuit', 'jour', 'garde', 'astreinte', //
@@ -500,6 +511,9 @@ const _valeursDeColonne = {
 bool _estAlphabetique(String valeur) =>
     valeur.length >= 2 && _motsSeuls.hasMatch(valeur);
 
+final _deuxLettresSansChiffre =
+    RegExp(r'^[^0-9]*\p{L}[^0-9]*\p{L}[^0-9]*$', unicode: true);
+
 /// Les cellules de patronymes d'un bloc de lignes de même largeur dont la
 /// première est la ligne [premiere] du texte.
 List<CelluleNom> _patronymesDuBloc(
@@ -508,6 +522,10 @@ List<CelluleNom> _patronymesDuBloc(
       text.substring(bloc[l][c].start, bloc[l][c].end);
   final largeur = bloc.first.length;
   final sortie = <CelluleNom>[];
+  // « Nom;Prénom;UF » : l'en-tête connu dit déjà où sont les noms.
+  for (var c = 0; c < largeur; c++) {
+    if (_estLibelleDePersonne(_normalise(valeur(0, c)))) return sortie;
+  }
   final prises = <int>{};
   for (var p = 0; p < largeur; p++) {
     for (final n in [p - 1, p + 1]) {
@@ -546,7 +564,11 @@ List<CelluleNom> _patronymesDuBloc(
         // Seconde ligne d'un en-tête (« patient » sous « Nom du »).
         if (l < 2 && _estLibelle(_normalise(b))) continue;
         comptees++;
-        if (!_estAlphabetique(b)) continue;
+        if (!_estAlphabetique(b)) {
+          // « MOREL/PETIT », « LOUŸS » : masquées si la colonne l'est.
+          if (_deuxLettresSansChiffre.hasMatch(b)) candidates.add(bloc[l][n]);
+          continue;
+        }
         candidates.add(bloc[l][n]);
         if (b.length >= 3 && b == b.toUpperCase()) {
           capitales++;
@@ -571,6 +593,8 @@ List<CelluleNom> _patronymesDuBloc(
       }
       prises.add(n);
       sortie.addAll(candidates);
+      // Un seul patronyme par prénom.
+      break;
     }
   }
   return sortie;
