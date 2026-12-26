@@ -3269,3 +3269,12 @@ restent révisables par le mainteneur.
     4. **P2-1156 (#1758) attend le mainteneur** : elle rend lisible « vu le petit » après « M. Petit », qui peut désigner la personne.
     5. **Fusions** : le mainteneur autorise le pilote à fusionner sans redemander, sous conditions écrites, jusqu'au 9 janvier 2027.
     6. **Contrôle du pilote** (graine 312) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0 ; grille de 2 808 textes et pièces : aucun mot ne redevient lisible. Indicateur : mots 16 / 6 570, mots de noms en clair 20 / 467, inchangé. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+312. **26 décembre, 2 h 30 (décision du pilote, révisable par le mainteneur).** Six tâches en une PR : P2-1177 (#1760), P2-1146 (#1764), P2-1162 (#1765), P2-1171 (#1762), P2-1159 (#1763), P2-1180 (#1767).
+    1. **« Ch 7 Chevalier : selles ce matin » est masqué** en casse ordinaire : 151 noms sur 200 en clair avant, 14 après. Rien ne change dans une ligne toute en minuscules ou toute en capitales : la suite dépend de P2-1184. Coût accepté : un mot du soin écrit avec une majuscule derrière le numéro (« Ch 7 Pyrexie ») est masqué ; une commune suivie de « : » aussi.
+    2. **« vu mr quorvaux », « M.quorvaux », « mme «quorvaux» »** en minuscules sont masqués ; « mr propre » aussi, coût accepté.
+    3. **En capitales, un nom en « -AUX »** est repris dans le texte et la pièce suivante (200 sur 200 en clair avant, 0 après).
+    4. **Sécurité** (P2-1180) : aucune exception, aucun journal ni export ne porte une valeur du texte, mais un cache de mots survit à `Dossier.fermer()` en mémoire. P2-1195 passe en tête du lot C.
+    5. **Mesures** : en capitales, « MAÎTRE X », « LE DOSSIER X », « J. X » laissent le nom en clair ; dans un export, 13 formes sur 18 aussi, dont HL7 et FHIR. Six fiches, P2-1197 à P2-1202.
+    6. **P2-1156 (#1758) est renvoyée** par sa sonde ; reprise plus étroite en P2-1196.
+    7. **Contrôle du pilote** (graine 312) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0 ; grille de 9 950 textes et pièces : aucun mot ne redevient lisible. Indicateur : mots 16 / 6 570, mots de noms en clair 20 / 467, inchangé. Garde de couverture : résultat dans la PR, lu avant la fusion.
