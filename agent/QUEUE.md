@@ -1230,8 +1230,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-1161 | code | Une date derrière une carte bancaire n’est plus entamée, reprise après la sonde de #1739 (décision 307) | - | fusionnée |
 | P2-1162 | code | Fuite : en capitales, un nom en « -AUX » n’est pas repris (« MME QUORVAUX EST LÀ. QUORVAUX RAPPELLE. ») (décision 308) | - | fusionnée |
 | P2-1163 | code | « boulevard Pasteur », « réside à Nancy » ne sont plus typés NOM, reprise stricte après la sonde de #1742 (décision 308) | - | reportée (sonde bloquante, 37 régressions) |
-| P2-1164 | code | En capitales, le verbe derrière un nom établi reste lisible, reprise après la sonde de #1741 (décision 308) | P2-1162 | à faire |
-| P2-1165 | code | En capitales, les mots ordinaires qui finissent un nom sont rendus, reprise après la sonde de #1743 (décision 308) | P2-1164 | à faire |
+| P2-1164 | code | En capitales, le verbe derrière un nom établi reste lisible, reprise après la sonde de #1741 (décision 308) | P2-1162 | abandonnée (trois essais, 173 régressions) |
+| P2-1165 | code | En capitales, les mots ordinaires qui finissent un nom sont rendus, reprise après la sonde de #1743 (décision 308) | P2-1164 | abandonnée (gain trop faible pour son risque) |
 | P2-1166 | code | Fuite : « mme du quorvaux », « mme de la quorvaux », et le second nom de « mme de marie brelin perrot » en minuscules (décision 308) | - | fusionnée |
 | P2-1167 | code | Fuite : prénom seul dans un texte tout en minuscules, « elle réclame colette depuis ce matin » (décision 308) | - | fusionnée |
 | P2-1168 | code | Long document : relire la règle de P2-1119 sous le témoin des colonnes de personnes (décision 308) | - | reportée (sonde bloquante, décision 313) |
@@ -1298,16 +1298,16 @@ tâches copiées ici sont prises par l'agent.
 | P2-1229 | code | Dossier de preuve : lier les pièces par leur empreinte (décision 315) | - | remplacée par P2-1244 |
 | P2-1230 | code | Dossier de preuve : une commande qui le vérifie (décision 315) | P2-1229 | à faire |
 | P2-1231 | code | Fuite : « la salariée quorvaux », « LE CLIENT X », « l’élève x » hors casse ordinaire (décision 315) | - | fusionnée |
-| P2-1232 | code | Numéro après « Cedex », ligne vide entre code postal et commune, reprise de P2-410 (décision 315) | - | à faire |
-| P2-1233 | code | PDF : sur-refus d’une police Type3 sans `/Resources`, reprise de P2-484 (décision 315) | - | à faire |
+| P2-1232 | code | Numéro après « Cedex », ligne vide entre code postal et commune, reprise de P2-410 (décision 315) | - | fusionnée |
+| P2-1233 | code | PDF : sur-refus d’une police Type3 sans `/Resources`, reprise de P2-484 (décision 315) | - | remplacée par P2-813 (déjà corrigé) |
 | P2-1234 | code | Fuite à moitié : le patronyme qui suit un prénom masqué, « Marjorie de Montrévault », « MAC AULAY Loïc » (décision 316) | - | remplacée par P2-1249 |
-| P2-1235 | code | Fuite : « Visa : A. du Plessac », « Signature : H. X », « À : S. X » (décision 316) | - | à faire |
+| P2-1235 | code | Fuite : « Visa : A. du Plessac », « Signature : H. X », « À : S. X » (décision 316) | - | fusionnée |
 | P2-1236 | code | Fuite : tableau à deux colonnes « / Nom / X / » (décision 316) | - | fusionnée |
 | P2-1237 | code | Un texte en « libellé : valeur » n’est pas un tableau : refus à tort (décision 316) | P2-1216 | fusionnée |
-| P2-1238 | code | Fuite : « Mme la Présidente X », « M. le Bâtonnier X » (décision 316) | - | à faire |
+| P2-1238 | code | Fuite : « Mme la Présidente X », « M. le Bâtonnier X » (décision 316) | - | fusionnée |
 | P2-1239 | code | Fuite : numéros de procédure (RG, Portalis, toque, police, dossier), 125 numéros sur 272 en clair (décision 316) | - | à faire |
 | P2-1240 | code | Fuite : badge et poste interne derrière leur libellé, 39 sur 39 en clair (décision 316) | P2-1175 | fusionnée |
-| P2-1241 | code | Coût : reprendre les calculs identiques de la seconde lecture, 25,8 s → 20,8 s (décision 316) | - | à faire |
+| P2-1241 | code | Coût : reprendre les calculs identiques de la seconde lecture, 25,8 s → 20,8 s (décision 316) | - | fusionnée |
 | P2-1242 | code | Fuite : un nom lu dans un tableau repart en clair dans la pièce suivante (décision 317) | - | fusionnée |
 | P2-1243 | code | Lire les présentations `.pptx`, reprise de P2-1186 (décision 317) | - | fusionnée |
 | P2-1244 | code | Dossier de preuve : lier les pièces par leur empreinte, reprise de P2-1229 (décision 317) | - | fusionnée |
@@ -1315,17 +1315,31 @@ tâches copiées ici sont prises par l'agent.
 | P2-1246 | code | Fuite : « M. JEAN X DORT À LA CHAMBRE. », X en clair à la pièce suivante, 200 sur 200 (décision 317) | - | fusionnée |
 | P2-1247 | code | Fuite : « 12/03 Quorvaux J. : » et « 08 h 00 Quorvaux J. : », 200 sur 200 en clair (décision 318) | - | fusionnée |
 | P2-1248 | mesure | Ce que coûterait de lire « Quorvaux : » en tête de ligne et « Patient : Quorvaux » (décision 318) | - | à faire |
-| P2-1249 | code | Fuite à moitié : le patronyme qui suit un prénom masqué, derrière un libellé seulement (décision 318) | - | à faire |
+| P2-1249 | code | Fuite à moitié : le patronyme qui suit un prénom masqué, derrière un libellé seulement (décision 318) | - | fusionnée |
 | P2-1250 | code | Sur-masquage : intitulés de poste derrière un métier, reprise de P2-1206 (décision 318) | - | PR ouverte |
 | P2-1251 | code | Sur-masquage : le vocabulaire courant pour les autres règles qui masquent le mot suivant (décision 318) | - | à faire |
-| P2-1252 | code | Fuite : « Patient : X », « Résident : X » avec un nom inconnu, 100 sur 100 en clair (décision 319) | - | à faire |
-| P2-1253 | code | Fuite : le dossier oublie un nom lu dans un JSON, un SQL, un HL7, un FHIR ou une adresse électronique (décision 319) | - | à faire |
+| P2-1252 | code | Fuite : « Patient : X », « Résident : X » avec un nom inconnu, 100 sur 100 en clair (décision 319) | - | fusionnée |
+| P2-1253 | code | Fuite : le dossier oublie un nom lu dans un JSON, un SQL, un HL7, un FHIR ou une adresse électronique (décision 319) | - | fusionnée |
 | P2-1254 | code | Fuite : « sa fille x », « son fils x » en minuscules, nom inconnu, 100 sur 100 en clair (décision 319) | - | à faire |
-| P2-1255 | code | Sur-masquage : mots ordinaires derrière un rôle dans un formulaire, reprise de P2-1226 (décision 319) | - | à faire |
+| P2-1255 | code | Sur-masquage : mots ordinaires derrière un rôle dans un formulaire, reprise de P2-1226 (décision 319) | - | fusionnée |
 | P2-1256 | code | Fuite : HL7 `PID-6`, `NK1`, `PV1` et FHIR en XML (décision 319) | - | à faire |
-| P2-1257 | mesure | Le même texte en `.docx`, `.xlsx`, `.pptx`, `.pdf` et collé : quels noms fuient dans un format et pas dans l’autre ? (décision 319) | - | à faire |
-| P2-1258 | mesure | Secrets dans un message ordinaire : mots de passe, clés, codes d’accès (décision 319) | - | à faire |
-| P2-1259 | mesure | Noms et numéros en clair dans des écrits du médico-social (décision 319) | - | à faire |
+| P2-1257 | mesure | Le même texte en `.docx`, `.xlsx`, `.pptx`, `.pdf` et collé : quels noms fuient dans un format et pas dans l’autre ? (décision 319) | - | fusionnée |
+| P2-1258 | mesure | Secrets dans un message ordinaire : mots de passe, clés, codes d’accès (décision 319) | - | fusionnée |
+| P2-1259 | mesure | Noms et numéros en clair dans des écrits du médico-social (décision 319) | - | fusionnée |
+| P2-1260 | code | Fuite : dans un PDF, les colonnes d’un tableau se perdent et 60 noms sur 480 partent en clair (décision 320) | - | fusionnée |
+| P2-1261 | code | Fuite : prénom en fin de ligne, nom au début de la suivante (décision 320) | - | à faire |
+| P2-1262 | code | Secret : codes d’accès d’un lieu, porte, portail, alarme, coffre, boîte à clés (décision 320) | - | à faire |
+| P2-1263 | code | Secret : « le mot de passe c’est X », « MDP temporaire X », « Identifiants : u / X » (décision 320) | P2-1262 | à faire |
+| P2-1264 | code | Secret : clé de sécurité, clé réseau, `psk=`, `value=` (décision 320) | P2-1263 | à faire |
+| P2-1265 | code | Fuite : « On note que X refuse », le nom seul derrière « que », 78 sur 700 en clair (décision 320) | - | à faire |
+| P2-1266 | code | Fuite : signatures et parties d’un écrit d’avocat, « Confraternellement, X », « X c/ Y », « L. X » seul (décision 320) | - | fusionnée |
+| P2-1267 | code | Fuite : « X c/ Y », « X / Y » et « L. X » seul sur sa ligne dans un écrit d’avocat (décision 321) | - | à faire |
+| P2-1268 | code | Fuite : numéros du médico-social, allocataire CAF, « Réf. MDPH », projet personnalisé (décision 321) | P2-1239 | à faire |
+| P2-1269 | code | Fuite : « Déclarant : NOM Prénom », « Stagiaire : NOM Prénom », prénom rare (décision 321) | - | à faire |
+| P2-1270 | code | Sur-masquage : une date et une heure sur deux lignes lues comme un téléphone (décision 321) | - | à faire |
+| P2-1271 | code | PDF : colonnes centrées ou à droite, rangée unique ; avertir quand la frontière est douteuse (décision 321) | - | à faire |
+| P2-1272 | code | Deux tableaux de largeurs différentes à la suite : lire chacun au lieu de refuser (décision 321) | - | à faire |
+| P2-1273 | mesure | Noms en clair dans des messages courts, écrits vite, entre collègues (décision 321) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -7738,3 +7752,59 @@ Agent C. 200 messages inventés (courriel au support, note de service, capture d
 ### P2-1259 (décision 319)
 
 Agent A. Méthode de P2-1219 : projet personnalisé, compte rendu d’atelier, courrier à la MDPH, note d’incident, bilan de stage. **Fini quand** : `agent/specs/P2-1259.md`, trois fiches au plus.
+
+### P2-1260 (décision 320)
+
+Agent C, EN PREMIER. Fiche 1 de `agent/specs/P2-1257.md`, avec ses fichiers, son risque et son « Fini quand ». Si la frontière reste douteuse sur une page, le document est signalé (règle 4 : jamais d’échec silencieux). L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1261 (décision 320)
+
+Agent E. Fiche 2 de `agent/specs/P2-1257.md`. Fichiers prévus : `name_detector.dart`, un test, `LIMITES.md`. Sers-toi de `vocabulaire_courant.dart`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1262 (décision 320)
+
+Agent D. Fiche 1 de `agent/specs/P2-1258.md`, avec ses fichiers et son « Fini quand ». L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1263 (décision 320)
+
+Agent D. Fiche 2 de `agent/specs/P2-1258.md`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1264 (décision 320)
+
+Agent D. Fiche 3 de `agent/specs/P2-1258.md`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1265 (décision 320)
+
+Agent B. Relevé dans `agent/specs/P2-1257.md`, § 4. Un mot à capitale, absent de `vocabulaire_courant.dart`, entre « que / qu’ » ou une virgule et un verbe conjugué de personne (« refuse », « dort », « mange »). **Fini quand** : 200 noms inventés, 5 % en clair au plus ; 200 témoins (« On note que Doliprane suffit », « que Besançon finance »), 5 % masqués au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1266 (décision 320)
+
+Agent A. Reste de `agent/specs/P2-1219.md`, tableau des reproductions. Une forme par PR si les règles diffèrent. **Fini quand** : 200 lignes inventées, 5 % en clair au plus ; « Cordialement, Le secrétariat » et « Besançon c/ Dijon » inchangés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1267 (décision 321)
+
+Agent A. Formes 2 et 3 de P2-1266, même « Fini quand », une PR par forme. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1268 (décision 321)
+
+Agent D. Fiche 1 de `agent/specs/P2-1259.md`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1269 (décision 321)
+
+Agent A. Fiche 2 de `agent/specs/P2-1259.md`. P2-1249 lit déjà ces libellés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1270 (décision 321)
+
+Agent E. Fiche 3 de `agent/specs/P2-1259.md`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1271 (décision 321)
+
+Agent C, EN PREMIER. Restes de P2-1260 : 116 noms sur 160 et 29 sur 40 en clair. `pdf_text_source.dart`, `pdf_guard.dart` et la liste des codes d’avertissement de la démo sont autorisés. **Fini quand** : ces deux formes à 5 % au plus, ou un avertissement sur chacune ; 300 textes justifiés sans tabulation ni avertissement. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1272 (décision 321)
+
+Agent C. Un PDF, un `.docx` ou un texte collé avec deux tableaux qui se suivent est refusé (60 sur 60). Fichier prévu : `tableau_csv.dart`, un test. Le second tableau s’ouvre sur une ligne dont **chaque** cellule est un en-tête connu, ou après une ligne vide. **Fini quand** : 100 paires de tableaux lues, tous les noms masqués ; tout rang tronqué refusé sur `main` l’est encore ; 0 nom démasqué. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1273 (décision 321)
+
+Agent B. 200 messages inventés par un sous-agent sans accès au dépôt : sans majuscules, abréviations (« tt », « pr », « rdv »), fautes, prénom seul, nom seul, surnoms, sans ponctuation. C’est ce qu’on colle vraiment dans une IA. **Fini quand** : `agent/specs/P2-1273.md`, par forme, noms en clair et mots masqués à tort, trois fiches au plus.

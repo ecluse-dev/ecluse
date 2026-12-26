@@ -55,6 +55,16 @@ int _versAscii(int c) {
 /// d'origine de chaque caractère conservé. Sans caractère concerné, le texte
 /// d'origine lui-même (`identical`) : la détection est alors celle d'avant.
 (String, List<int>?) _vueDeDetection(String text) {
+  // P2-1241 : reprise dans un même appel à `redact`. Un texte inchangé rend
+  // [text] lui-même, et non l'égal d'un autre appel : la façade teste
+  // `identical`.
+  final (vue, positions) = memoire('vueDeDetection', text, () => _vueLue(text),
+      empreinte: (v) => '${v.$1}|${v.$2?.join(',')}');
+  return (vue ?? text, positions);
+}
+
+/// Vue de [text], `null` à la place du texte quand rien n'a changé.
+(String?, List<int>?) _vueLue(String text) {
   var vue = text;
   if (_espacesUnicode.hasMatch(vue)) {
     vue = vue.replaceAll(_espacesUnicode, ' ');
@@ -80,7 +90,7 @@ int _versAscii(int c) {
       decorations.isEmpty &&
       balises.isEmpty &&
       !_invisibles.hasMatch(vue)) {
-    return (vue, null);
+    return (identical(vue, text) ? null : vue, null);
   }
   // Les caractères d'une coupure sont retirés comme les invisibles, sauf un
   // espace conservé quand la coupure suit un chiffre.
@@ -260,8 +270,8 @@ final RegExp _ouvertureDeLigne =
 /// clair.
 List<RegExpMatch> _coupuresDetectees(String vue) {
   final coupures = _coupuresDeLigne.allMatches(vue).toList();
-  final separees = Zone.current[_cleLignesSeparees] == true;
-  final temoin = Zone.current[_cleTemoinTableau];
+  final separees = drapeau(_cleLignesSeparees) == true;
+  final temoin = drapeau(_cleTemoinTableau);
   if (!separees && temoin is! _TemoinTableau) return coupures;
   final autres = <RegExpMatch>[];
   for (final m in coupures) {
@@ -269,7 +279,7 @@ List<RegExpMatch> _coupuresDetectees(String vue) {
         !_entreLignesDeTableau(vue, m)) {
       autres.add(m);
     } else if (temoin is _TemoinTableau) {
-      temoin.appliquee = true;
+      signale<_TemoinTableau>(_cleTemoinTableau, (t) => t.appliquee = true);
     }
   }
   return separees ? autres : coupures;
