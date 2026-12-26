@@ -3178,7 +3178,236 @@ final class NameDetector implements EntityDetector {
       _ajouteNomsComposes(
           text,
           _retireMotsElides(
-              text, _rogneSuiteDeCivilite(text, _detectAvecOe(text)))));
+              text,
+              _rendVerbeApresNomEtabli(
+                  text, _rogneSuiteDeCivilite(text, _detectAvecOe(text))))));
+
+  /// P2-1140 : en capitales, la reprise d'un patronyme établi emporte le mot
+  /// qui suit, majuscule comme les autres : « QUORVAUX REFUSE LA TOILETTE »
+  /// devenait « [NOM] LA TOILETTE ». Lecture après coup : elle RETIRE du
+  /// masquage le seul dernier mot, quand ce qui le précède est un nom établi
+  /// ailleurs et qu'il est une négation sûre ou un verbe absent du fichier des
+  /// patronymes. Au moindre doute, rien n'est rogné.
+  List<DetectedEntity> _rendVerbeApresNomEtabli(
+      String text, List<DetectedEntity> lus) {
+    Set<String>? etablis;
+    List<DetectedEntity>? sortie;
+    for (var i = 0; i < lus.length; i++) {
+      final e = lus[i];
+      if (e.type != EntityType.nom) continue;
+      final valeur = text.substring(e.start, e.end);
+      if (valeur.contains('\n') || valeur != valeur.toUpperCase()) continue;
+      final mots = _motSepare.allMatches(valeur).toList();
+      if (mots.length < 2) continue;
+      final dernier = mots.last.group(0)!;
+      final debut = e.start + mots.last.start;
+      final precedent = mots[mots.length - 2].group(0)!;
+      // P2-1164 : jamais derrière un libellé, un titre ou une fonction, et
+      // jamais un mot qu'une pièce précédente du dossier a masqué.
+      if (!_peutFinirUnPatronyme(precedent) ||
+          !_enTeteDePhrase(text, e.start) ||
+          _dejaMasque(dernier)) {
+        continue;
+      }
+      final negation = _negationSure(text, debut) || _pronomSur(text, debut);
+      if (!negation &&
+          !(_uneSeuleFois(text, dernier) &&
+              _verbeSansPorteur(dernier, text, e))) {
+        continue;
+      }
+      etablis ??= _motsDeNomEtablis(text, lus);
+      // Un prénom seul n'est pas un nom établi ; et le verbe écrit comme un nom
+      // ailleurs est peut-être un second nom.
+      if (mots.take(mots.length - 1).any((m) =>
+              !etablis!.contains(_motNu(m.group(0)!)) ||
+              _looksLikeKnownFirstName(m.group(0)!)) ||
+          etablis.contains(_motNu(dernier))) {
+        continue;
+      }
+      final fin = e.start + mots[mots.length - 2].end;
+      (sortie ??= [...lus])[i] = DetectedEntity(
+        type: e.type,
+        start: e.start,
+        end: fin,
+        value: text.substring(e.start, fin),
+        confidence: e.confidence,
+        tier: e.tier,
+        provenance: e.provenance,
+      );
+    }
+    return sortie ?? lus;
+  }
+
+  /// Les mots, en minuscules, des noms lus avec une casse ou une civilité, ou
+  /// d'un seul mot, et des patronymes venus d'ailleurs.
+  Set<String> _motsDeNomEtablis(String text, List<DetectedEntity> lus) {
+    final etablis = <String>{for (final nom in knownSurnames) _motNu(nom)};
+    for (final e in lus) {
+      if (e.type != EntityType.nom) continue;
+      final valeur = text.substring(e.start, e.end);
+      final mots = [for (final m in _motSepare.allMatches(valeur)) m.group(0)!];
+      final sur = mots.length < 2 ||
+          valeur != valeur.toUpperCase() ||
+          _civiliteEntiere.hasMatch(mots.first) ||
+          _civiliteAvant.hasMatch(
+              text.substring(e.start < 16 ? 0 : e.start - 16, e.start));
+      // Le prénom et le patronyme d'un libellé (« : PAUL X ») comptent. Une
+      // suite en capitales qui finit par un verbe n'établit rien : c'est elle
+      // qu'on juge, elle ne peut pas être sa propre preuve.
+      final compte = sur ||
+          !_verbeAbsentDesPatronymes(mots.last) &&
+              !const {'ne', 'se'}.contains(_motNu(mots.last)) &&
+              !_consigneSansSuite.contains(_motNu(mots.last));
+      if (compte) etablis.addAll(mots.map(_motNu));
+    }
+    return etablis;
+  }
+
+  /// « SE PLAINT » : le pronom et son verbe, comme derrière une civilité.
+  static bool _pronomSur(String text, int debut) {
+    final borne = min(debut + 40, text.length);
+    final mots = _motSepare
+        .allMatches(text.substring(debut, borne).split('\n').first)
+        .take(2)
+        .toList();
+    return mots.length == 2 &&
+        _motNu(mots[0].group(0)!) == 'se' &&
+        _pronominaux.contains(_motNu(mots[1].group(0)!));
+  }
+
+  /// Clé de zone : les mots des noms déjà masqués par le dossier.
+  static const Symbol cleMotsMasques = #ecluseMotsMasques;
+
+  static bool _dejaMasque(String mot) {
+    final masques = Zone.current[cleMotsMasques];
+    return masques is Set<String> && masques.contains(_motNu(mot));
+  }
+
+  /// [mot] n'est écrit qu'une fois dans le texte : écrit ailleurs, il a pu y
+  /// être masqué par une autre lecture.
+  static bool _uneSeuleFois(String text, String mot) =>
+      RegExp('(?<![\\p{L}])${RegExp.escape(_motNu(mot))}(?![\\p{L}])',
+              unicode: true, caseSensitive: false)
+          .allMatches(text)
+          .take(2)
+          .length ==
+      1;
+
+  /// La mention ouvre sa ligne (puce ou heure admises) ou suit une fin de
+  /// phrase. Tout libellé, titre, fonction, colonne ou autre mot l'écarte.
+  static bool _enTeteDePhrase(String text, int debut) {
+    final borne = debut < 80 ? 0 : debut - 80;
+    final avant = text.substring(borne, debut);
+    final saut = avant.lastIndexOf('\n');
+    final ligne = avant.substring(saut + 1);
+    if (saut < 0 && borne > 0) return _finDePhraseAvant.hasMatch(ligne);
+    if (_puceOuHeure.hasMatch(ligne)) {
+      // Sous un libellé seul sur sa ligne, la ligne est sa valeur.
+      return saut < 0 || !avant.substring(0, saut).trimRight().endsWith(':');
+    }
+    return _finDePhraseAvant.hasMatch(ligne);
+  }
+
+  static final RegExp _puceOuHeure = RegExp(
+      r'^[ \t\u00A0]*(?:[-•*·–—][ \t]*)?(?:\d{1,2}[hH:]\d{0,2}[ \t]*[:–—-]?[ \t]*)?$');
+
+  /// Quatre lettres au moins devant le point, ou un mot bref qui finit une
+  /// phrase : « DR. », « Pr. » n'en sont pas, ni les abréviations plus longues
+  /// d'un titre ou d'une fonction.
+  static final RegExp _finDePhraseAvant = RegExp(
+      r'(?:(?<![\p{L}])(?:là|ras|va|ok)|(?<![\p{L}])'
+      r'(?!(?:prof|doct|infir|educ|kiné|psyc|psych|dire|resp|sect|secr|chir|anes|card|géri|méde)[.!?])'
+      r'[\p{L}\]]{4,}|\])[.!?][ \t\u00A0]+$',
+      unicode: true,
+      caseSensitive: false);
+
+  /// [mot] est un verbe, et rien ne permet de le lire comme un second nom :
+  /// absent des patronymes, pas un prénom, et terminant la phrase ou suivi d'un
+  /// mot de phrase d'une liste fermée.
+  bool _verbeSansPorteur(String mot, String text, DetectedEntity e) {
+    if (!_verbeAbsentDesPatronymes(mot) || _looksLikeKnownFirstName(mot)) {
+      return false;
+    }
+    final suite =
+        text.substring(e.end, min(e.end + 60, text.length)).split('\n').first;
+    if (_finDeSuite.hasMatch(suite)) return true;
+    final apres = [
+      for (final m in _motSepare.allMatches(suite).take(2)) _motNu(m.group(0)!),
+    ];
+    if (apres.isEmpty) return false;
+    final premier = apres.first;
+    if (_adverbesApresVerbe.contains(premier)) return true;
+    // Derrière un article, « LE GOFF » est un nom : seul un nom commun connu
+    // ou un mot du soin admet la phrase.
+    bool commun(String m) =>
+        nomsCommunsSujet.contains(_foldAccents(m)) ||
+        _motsDuSoinApresPrenom.contains(_foldAccents(m));
+    if (premier.startsWith("l'")) return commun(premier.substring(2));
+    return _articlesApresVerbe.contains(premier) &&
+        apres.length > 1 &&
+        commun(apres[1]);
+  }
+
+  static final RegExp _finDeSuite = RegExp(r'^[ \t]*[.!?](?=\s|$)');
+
+  static const Set<String> _articlesApresVerbe = {
+    'le', 'la', 'les', 'un', 'une', 'des', 'du', 'au', 'aux', 'son', 'sa', //
+    'ses', 'leur', 'leurs',
+  };
+
+  static const Set<String> _adverbesApresVerbe = {
+    'demain', 'hier', 'souvent', 'beaucoup', 'peu', 'mal', 'bien', 'encore', //
+    'toujours', 'trop', 'tard', 'pas', 'plus', 'rien', 'sortir', 'partir', //
+    'rentrer', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', //
+    'dimanche',
+  };
+
+  static bool _verbeAbsentDesPatronymes(String mot) {
+    final plie = _foldAccents(_motNu(mot));
+    return _verbesAbsentsDesPatronymes.contains(plie);
+  }
+
+  static final Set<String> _verbesAbsentsDesPatronymes = {
+    for (final v in _verbesDeSoin) _foldAccents(v),
+    for (final v in verbesConjuguesCourants) _foldAccents(v),
+  }.difference({
+    for (final v in _verbesPortesCommeNom) _foldAccents(v),
+    // Annoncent un nom (« DIT », « ÉPOUSE »).
+    for (final v in _annoncentUnNom) _foldAccents(v),
+    'epouse',
+  });
+
+  /// Verbes des deux listes que le fichier INSEE connaît comme patronymes
+  /// (30 naissances au moins) : « DORT », « MANGE », « MARCHE », « SORT ». Ils
+  /// restent masqués avec le nom. Un test confronte la liste au fichier.
+  static final Set<String> _verbesPortesCommeNom =
+      ('abîme aime ajuste allonge appelle arrache arrive attache baigne '
+              'baisse bloque boit bouge branche brode brosse brûle cache calme '
+              'casse cesse chante choisit choque chérit cite clame cloue compare '
+              'compte conseille contrôle couche coupe court coûte cramponne crie '
+              'crève cuisine danse demande demeure dessine devance devine doit '
+              'donne dort douche doute dresse décolle défend dégage déjeune '
+              'dépasse déplace dépose désigne détaille détruit dîne espère '
+              'esquive estime exile fabrique fait fatigue fausse ferme flatte '
+              'font forme fouille freine fâche fête gagne garde goûte gratte '
+              'guérit gère gêne heurte hurle inquiète jette joue juge jure laisse '
+              'lave loge lèche lève mange manifeste manque marche marque met '
+              'miaule mixe monte montre mouille mène mélange mérite nie nomme '
+              'note nourrit offre oublie ouvre parle part partage passe paye '
+              'peigne penche pense picore plaît pleut pompe porte pose pousse '
+              'pratique prie prononce propose prouve pèse quitte rabat range rate '
+              'ravit redoute refait remonte remâche renoue ressent ressort reste '
+              'retourne retrouve rigole râle règle répond réveille rêve saigne '
+              'sait sauve secoue sent serre sert signe sort souffre souhaite '
+              'soulage soumet sourit subit suffit surveille sème tarde termine '
+              'tire tombe touche tourne tranche travaille tremble trompe trouble '
+              'trouve va valide vaut veille vient vit vivent vole échappe équipe '
+              'étale étame')
+          .split(' ')
+          .toSet();
+
+  /// La liste, pour le test qui la confronte au fichier INSEE.
+  static Set<String> get verbesPortesCommeNomPourTest => _verbesPortesCommeNom;
 
   /// P2-1133 : métiers et états qu'un écrit de soin met derrière « SON FILS »,
   /// « VEUVE » ou « ÉPOUSE », sans accents. Ils étaient masqués, puis appris par

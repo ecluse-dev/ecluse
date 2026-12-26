@@ -126,6 +126,10 @@ final class _Etat {
   /// du dossier : amorcent la détection des documents suivants.
   final Set<String> patronymes = {};
 
+  /// P2-1164 : les mots des noms déjà masqués : aucun ne redevient lisible
+  /// comme verbe dans une pièce suivante.
+  final Set<String> motsDeNom = {};
+
   /// Liste de patronymes fournie par l'application (P2-243) : amorce
   /// `NameDetector` seulement, jamais `NomMinusculesDetector`. Copie propre à
   /// l'état, effacée avec lui ; jamais mêlée à [patronymes] (établis).

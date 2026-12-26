@@ -6674,6 +6674,8 @@ masqués, en prose, en colonne et en clé JSON. **Restent en clair** : les libel
 
 **« M. JEAN X DORT. » (P2-1207).** En capitales, X est repris, seul, dans le texte et les pièces suivantes quand il suit un prénom connu et précède un verbe ou « EST », « A », « CE »… **Restent en clair** : un patronyme qui est aussi un verbe, un mot courant ou un mot du soin (« M. JEAN CHUTE DORT. »), la reprise en minuscules, « M. JEAN X » suivi d’un second nom de famille, et, aux pièces suivantes, X quand le verbe est suivi d’un « à » (« M. JEAN X DORT À LA CHAMBRE. »). Un mot hors de la liste du soin écrit à cette place (« M. SIMON CAMION EST LÀ. ») est pris pour un nom et masqué aux pièces suivantes.
 
+**Le verbe derrière un nom établi, en capitales (P2-1164).** « QUORVAUX REFUSE LA TOILETTE » garde « REFUSE » lisible, seulement si la mention ouvre sa ligne ou suit une phrase finie, si tout le nom est établi (un prénom seul ne l’est pas), si le verbe termine la phrase ou précède un mot d’une liste fermée, s’il n’est écrit qu’une fois dans le texte et si le dossier ne l’a jamais masqué. **Coût** : un second nom écrit comme un verbe, absent du fichier INSEE des patronymes et placé ainsi (« M. QUORVAUX. QUORVAUX TOUSSE. »), part au LLM. **Restent avalés** : les verbes qui sont aussi des patronymes (« DORT », « MARCHE »), ceux absents des listes, « CE MATIN », « DE … », et tout ce qui suit un libellé ou un titre.
+
 **Deux lignes de rôle qui se suivent (P2-1225).** « Tuteur : Malvaux » puis « Médecin : Quorvaux » : les deux noms sont masqués. **Reste en
 clair** : une seule ligne de rôle sans autre preuve de formulaire. **Coût** : une valeur ordinaire à majuscule est masquée (« Responsable :
 Achats »), 91 sur 490 dans `bench/generate_corpus_roles.py --seed 42`.

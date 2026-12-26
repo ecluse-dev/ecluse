@@ -1385,7 +1385,9 @@ abstract final class Ecluse {
             for (final d in [...dates, ...supplementaires])
               d.name == 'nom' ? d : _Memorise(d),
           ]);
-    final entites = (await engine.run(vue)).entities;
+    final entites = (await runZoned(() => engine.run(vue),
+            zoneValues: {NameDetector.cleMotsMasques: etat.motsDeNom}))
+        .entities;
     // Les positions et la valeur sont ramenées au texte d'origine : le texte
     // n'est jamais réécrit, la table garde la valeur exacte (invariant 3).
     // Ramène une entité de la vue au texte d'origine.
@@ -1865,6 +1867,8 @@ abstract final class Ecluse {
     final aApprendre = [...resolved, ...sousCourriel];
     for (final entity in aApprendre) {
       if (entity.type != EntityType.nom) continue;
+      etat.motsDeNom.addAll(
+          entity.value.toLowerCase().replaceAll('’', "'").split(_horsMot));
       if (_ajoutsCentraux[entity] ?? false) continue;
       // En capitales, `NameDetector` peut aussi avoir rendu la mention.
       // N7 (P2-737) : le patronyme se lit sur la valeur d'avant l'extension.
@@ -2498,6 +2502,8 @@ const _marqueMetier = '\u0001';
 /// les détecteurs que dans une seconde lecture, unie à la première.
 const _marqueLiaison = '\u0002';
 const _cleLiaisons = #ecluseLiaisons;
+
+final _horsMot = RegExp(r"[^\p{L}'-]+", unicode: true);
 
 /// Un mot de cellule qui est un mot courant et non un nom (P2-845) : la liste
 /// fermée de `nomsCommunsSujet`, dont aucun mot n'est un patronyme INSEE.
