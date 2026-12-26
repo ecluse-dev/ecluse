@@ -1212,23 +1212,23 @@ tâches copiées ici sont prises par l'agent.
 | P2-1143 | code | « VEUVE AGRICULTEUR ZAVRILLEC », « NÉE BANQUIER, ZAVRILLEC », « SA SŒUR FLEURISTE⏎NÉE ZAVRILLEC » : nom en clair (décision 305) | - | fusionnée |
 | P2-1144 | mesure | Coût : après P2-1129 et P2-1130, où passent les secondes d’un document de 64 000 caractères ? (décision 305) | P2-1130 | fusionnée |
 | P2-1145 | code | Fuite : « Mme le quorvaux », « M. de quorvaux », « Mme van quorvaux » en minuscules : nom en clair (décision 306) | - | fusionnée |
-| P2-1146 | code | Fuite : « Vu Mr quorvaux », « Vu M.quorvaux », « Mme «quorvaux» » en minuscules : nom en clair (décision 306) | P2-1145 | à faire |
+| P2-1146 | code | Fuite : « Vu Mr quorvaux », « Vu M.quorvaux », « Mme «quorvaux» » en minuscules : nom en clair (décision 306) | P2-1145 | fusionnée |
 | P2-1147 | code | Chevauchements : une carte lue en entier ne laisse plus un téléphone ou un RPPS déborder sur la date voisine (décision 306) | - | remplacée par P2-1161 |
 | P2-1148 | mesure | Quels autres numéros restent en clair ? (décision 306) | - | fusionnée |
 | P2-1149 | code | « boulevard Pasteur », « réside à Nancy » : une voie ou une commune masquée comme une personne (décision 306) | P2-1142 | remplacée par P2-1163 |
 | P2-1150 | mesure | Quels noms restent en clair dans une transmission ordinaire ? (décision 306) | P2-1149 | fusionnée |
 | P2-1151 | code | « Mme refuse la toilette » reste lisible, seconde reprise après la sonde de #1716 (décision 307) | - | reportée (deux sondes bloquantes, décision 310) |
 | P2-1152 | code | Fuite : « Ch 7 Chevalier : selles ce matin », nom écrit derrière un numéro de chambre (décision 307) | - | remplacée par P2-1177 |
-| P2-1153 | code | Fuite : « IDE BENALI », « ide benali » : nom d’un soignant derrière sa fonction abrégée (décision 307) | - | à faire |
-| P2-1154 | code | Fuite : « sa fille yvette », « son frère, simone » en minuscules (décision 307) | - | à faire |
+| P2-1153 | code | Fuite : « IDE BENALI », « ide benali » : nom d’un soignant derrière sa fonction abrégée (décision 307) | - | fusionnée |
+| P2-1154 | code | Fuite : « sa fille yvette », « son frère, simone » en minuscules (décision 307) | P2-1146 | à faire |
 | P2-1155 | mesure | Prénom seul dans un texte tout en minuscules : « elle réclame colette depuis ce matin » (décision 307) | P2-1152 | fusionnée |
-| P2-1156 | code | Sur-masquage : « M. Petit est arrivé. Il a eu un petit malaise. » : le mot courant en minuscules est masqué (décision 307) | - | à faire |
-| P2-1157 | code | Ne pas apprendre le mot de métier d’une raison sociale : « Menuiserie Lambert » (décision 307) | - | PR ouverte |
+| P2-1156 | code | Sur-masquage : « M. Petit est arrivé. Il a eu un petit malaise. » : le mot courant en minuscules est masqué (décision 307) | - | remplacée par P2-1196 |
+| P2-1157 | code | Ne pas apprendre le mot de métier d’une raison sociale : « Menuiserie Lambert » (décision 307) | P2-1156 | PR ouverte |
 | P2-1158 | code | Fuite : un rang plus large que son en-tête, « Nom;Poste⏎Quorvaux;Tuteur;Drouvier », laisse les noms en clair au lieu d’être refusé (décision 307) | - | remplacée par P2-1179 |
-| P2-1159 | mesure | Noms en clair dans les formes « champ, valeur » d’un export (décision 307) | P2-1148 | à faire |
-| P2-1160 | code | Fuite : « Référent Zavrillec contacté ce jour », « Structure et Brelard » : nom derrière un rôle en prose (décision 307) | P2-1184 | à faire |
+| P2-1159 | mesure | Noms en clair dans les formes « champ, valeur » d’un export (décision 307) | P2-1148 | fusionnée |
+| P2-1160 | code | Fuite : « Référent Zavrillec contacté ce jour », « Structure et Brelard » : nom derrière un rôle en prose (décision 307) | P2-1153 | à faire |
 | P2-1161 | code | Une date derrière une carte bancaire n’est plus entamée, reprise après la sonde de #1739 (décision 307) | - | fusionnée |
-| P2-1162 | code | Fuite : en capitales, un nom en « -AUX » n’est pas repris (« MME QUORVAUX EST LÀ. QUORVAUX RAPPELLE. ») (décision 308) | - | à faire |
+| P2-1162 | code | Fuite : en capitales, un nom en « -AUX » n’est pas repris (« MME QUORVAUX EST LÀ. QUORVAUX RAPPELLE. ») (décision 308) | - | fusionnée |
 | P2-1163 | code | « boulevard Pasteur », « réside à Nancy » ne sont plus typés NOM, reprise stricte après la sonde de #1742 (décision 308) | - | à faire |
 | P2-1164 | code | En capitales, le verbe derrière un nom établi reste lisible, reprise après la sonde de #1741 (décision 308) | P2-1162 | à faire |
 | P2-1165 | code | En capitales, les mots ordinaires qui finissent un nom sont rendus, reprise après la sonde de #1743 (décision 308) | P2-1164 | à faire |
@@ -1237,16 +1237,16 @@ tâches copiées ici sont prises par l'agent.
 | P2-1168 | code | Long document : relire la règle de P2-1119 sous le témoin des colonnes de personnes (décision 308) | - | à faire |
 | P2-1169 | spec | Seconde lecture de P2-1105 : construction à sortie identique (décision 308) | P2-1168 | à faire |
 | P2-1170 | mesure | Numéro de personne perdu d’une pièce à l’autre : « M. QUORVAUX. » puis « QUORVAUX REFUSE TOUT. » (décision 308) | - | fusionnée |
-| P2-1171 | mesure | Noms en clair dans les phrases en capitales (décision 308) | - | à faire |
-| P2-1172 | code | Fuite : « née x », « épouse x », « veuve x » en minuscules (décision 309) | - | à faire |
-| P2-1173 | code | Fuite : « la famille x », « les époux x », « LA FAMILLE X » (décision 309) | - | à faire |
+| P2-1171 | mesure | Noms en clair dans les phrases en capitales (décision 308) | - | fusionnée |
+| P2-1172 | code | Fuite : « née x », « épouse x », « veuve x » en minuscules (décision 309) | P2-1154 | à faire |
+| P2-1173 | code | Fuite : « la famille x », « les époux x », « LA FAMILLE X » (décision 309) | P2-1172 | à faire |
 | P2-1174 | code | Fuite : numéros d’une personne soignée (séjour, venue, prélèvement, ordonnance…) (décision 309) | - | à faire |
 | P2-1175 | code | Fuite : numéros d’un salarié (agent, badge, candidature, arrêt de travail…) (décision 309) | P2-1174 | à faire |
 | P2-1176 | code | Fuite : numéros d’un dossier judiciaire, social ou fiscal (décision 309) | P2-1175 | à faire |
-| P2-1177 | code | Fuite : « Ch 7 Chevalier : selles ce matin », reprise resserrée après la sonde de #1746 (décision 309) | - | à faire |
+| P2-1177 | code | Fuite : « Ch 7 Chevalier : selles ce matin », reprise resserrée après la sonde de #1746 (décision 309) | - | fusionnée |
 | P2-1178 | code | Fuite : « Quorvaux J. : pansement fait. », nom suivi d’une initiale en tête de ligne (décision 309) | - | à faire |
 | P2-1179 | code | Fuite : un rang plus large que son en-tête, reprise de P2-1158 avec `ecluse.dart` autorisé (décision 310) | - | à faire |
-| P2-1180 | mesure | Relecture des voies de fuite depuis la décision 290 : exceptions, `toString`, journaux, sérialisation du dossier (décision 310) | - | à faire |
+| P2-1180 | mesure | Relecture des voies de fuite depuis la décision 290 : exceptions, `toString`, journaux, sérialisation du dossier (décision 310) | - | fusionnée |
 | P2-1181 | mesure | Coût sur textes hostiles des règles ajoutées depuis la décision 300 (décision 310) | - | à faire |
 | P2-1182 | code | Fuite : prénom en minuscules devant un nom à capitale, « La toilette de josette Brelard » (décision 310) | - | à faire |
 | P2-1183 | code | Fuite : en capitales, « M. X EST LÀ. » puis, à la pièce suivante, « X A BIEN DORMI. » (décision 310) | - | à faire |
@@ -1261,6 +1261,17 @@ tâches copiées ici sont prises par l'agent.
 | P2-1192 | doc | Dire ce que coûte la règle de numéro N1, et compter le numéro au scoreur (décision 310) | - | à faire |
 | P2-1193 | mesure | Sur-masquage : intitulés de poste derrière « Curateur » ou « Mandataire » (décision 310) | - | à faire |
 | P2-1194 | mesure | La démo de dix minutes, rejouée à froid : chaque sortie est-elle celle du scénario ? (décision 310) | - | à faire |
+| P2-1195 | code | Sécurité : un cache de mots du détecteur de noms survit à `Dossier.fermer()` (décision 312) | - | à faire |
+| P2-1196 | code | « Il a eu un petit malaise » reste lisible après « M. Petit », reprise après la sonde de #1758 (décision 312) | - | à faire |
+| P2-1197 | code | Fuite : en capitales, nom derrière « MAÎTRE », « LE DOSSIER », « C/ », « DIRECTRICE », « KINÉ » (décision 312) | - | à faire |
+| P2-1198 | code | Fuite : en capitales, « J. X » et « X P. » (décision 312) | - | à faire |
+| P2-1199 | code | Fuite : en capitales, prénom derrière une fonction, « L’IDE JOSIANE » (décision 312) | P2-1197 | à faire |
+| P2-1200 | code | Fuite : `nom: X` en YAML et `nom => X` (décision 312) | - | à faire |
+| P2-1201 | code | Fuite : paire champ et valeur, `<input name="nom" value="X">`, `{"champ": "nom", "valeur": "X"}` (décision 312) | P2-1200 | à faire |
+| P2-1202 | code | Fuite : positions fixes, SQL `INSERT`, vCard `N:`, HL7 `PID-5`, FHIR `family` (décision 312) | - | à faire |
+| P2-1203 | code | Fuite : « La salariée X », « Le stagiaire X », « L’élève X », « Le client X » (décision 312) | - | à faire |
+| P2-1204 | code | Fuite : « La petite X », « La jeune X », « Le couple X », « LES CONSORTS X » (décision 312) | P2-1203 | à faire |
+| P2-1205 | mesure | Couper un texte en deux pièces d’un dossier ne doit rien démasquer (décision 312) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -7411,3 +7422,47 @@ Agent F. Relevé de l’agent B : 47 et 28 phrases sans personne masquées sur 2
 ### P2-1194 (décision 310)
 
 Agent D. Rejoue `packages/ecluse_demo/SCENARIO-10-MIN.md` sur `main`, étape par étape, et vingt variantes qu’un visiteur taperait. **Fini quand** : `agent/specs/P2-1194.md` liste tout nom resté en clair, tout mot ordinaire masqué, tout écart au scénario, et trois fiches au plus.
+
+### P2-1195 (décision 312)
+
+Agent C, EN PREMIER. Fiche de `agent/specs/P2-1180.md`, avec ses « Fichiers prévus » et son « Fini quand ». Regarde aussi les autres caches statiques qui reçoivent un mot du texte. `ecluse.dart` est autorisé pour l’appel de vidage. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1196 (décision 312)
+
+Agent F. Repars de la branche de #1758 (autorisé), branche neuve. À fermer : (1) « Vu le petit » après « Mme Marie Le Petit » ou « Patient : Marie Le Petit » : l’article vu une fois dans le nom garde le mot masqué partout, texte et dossier ; (2) déterminant qui ne s’accorde pas (« la petit est agitée », « chez les berger ») : le mot reste masqué ; (3) « le », « la », « ce », « son » + mot en fin de proposition ou devant un verbe (« vu le petit. », « son berger est venu ») : masqué, car cela peut être la personne ; (4) derrière « lui » et derrière « est », masqué. Il reste « un petit malaise », « le petit déjeuner », « une porte fermée » : un nom commun suit. **Fini quand** : aucun cas de la sonde de #1758 ; « Fini quand » de P2-1156 ramené à 10 sur 20 au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1197 (décision 312)
+
+Agent A. Fiche 1 de `agent/specs/P2-1171.md`, sans « LA FAMILLE » (P2-1173, agent E). L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1198 (décision 312)
+
+Agent B. Fiche 2 de `agent/specs/P2-1171.md`. À faire avec P2-1178, même forme en casse ordinaire : une seule PR si la règle est la même. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1199 (décision 312)
+
+Agent A. Fiche 3 de `agent/specs/P2-1171.md`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1200 (décision 312)
+
+Agent D. Fiche 1 de `agent/specs/P2-1159.md`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1201 (décision 312)
+
+Agent D. Fiche 2 de `agent/specs/P2-1159.md`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1202 (décision 312)
+
+Agent D. Fiche 3 de `agent/specs/P2-1159.md`. HL7 et FHIR sont les formats d’échange de l’hôpital : fais-les d’abord. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1203 (décision 312)
+
+Agent E, EN PREMIER. Ta proposition 1 du 26 décembre : 200 sur 200 en clair. Même construction que `_personnesSuivies` dans `metier_patronyme_detector.dart` (décision 309). Fichiers prévus : ce détecteur, un test, `LIMITES.md`. **Fini quand** : 200 noms, 5 % en clair au plus ; 200 témoins (« Le salarié Intérimaire », « Le client Régulier »), 10 % masqués au plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1204 (décision 312)
+
+Agent E. Tes propositions 2 et 3 du 26 décembre, avec leurs « Fini quand ». L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1205 (décision 312)
+
+Agent F. Ta proposition 2 du 26 décembre : `agent/specs/P2-1205.md`, trois casses, textes comparés entiers puis en deux pièces, deux fiches au plus.
