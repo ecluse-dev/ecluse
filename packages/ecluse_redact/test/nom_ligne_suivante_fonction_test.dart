@@ -8,6 +8,7 @@ void main() {
     'Cabinet de Me Martin\nAvocat au barreau de Besançon': 'Avocat',
     'Cabinet de Me Martin\nAvocate au Barreau de Lyon': 'Avocate',
     'Me Martin\nAvocat à la Cour': 'Avocat',
+    'ME MARTIN\nAVOCAT AU BARREAU': 'AVOCAT',
     'Julie Martin\nAvocat au barreau de Dole': 'Avocat',
     'Me Martin\nAvocat': 'Avocat',
     'Me Martin\r\nAvocate\r\n': 'Avocate',
@@ -43,6 +44,9 @@ void main() {
     'Me Josiane\nTassvaux': 'Tassvaux',
     'c/ Josiane\nTassvaux': 'Tassvaux',
     'Me Josiane\nBarreau': 'Barreau',
+    // « c/ » désigne une personne quelconque : « Huissier » reste son nom.
+    'Affaire c/ Josiane\nHuissier': 'Huissier',
+    'Affaire c/ Josiane\nNotaire.': 'Notaire',
   };
   for (final MapEntry(key: texte, value: nom) in masques.entries) {
     test('masqué : ${texte.replaceAll('\n', '⏎')}', () async {

@@ -5483,8 +5483,9 @@ final class NameDetector implements EntityDetector {
   /// un prénom, mais il est ici le patronyme : la ligne suivante dit sa
   /// fonction ou le dossier. Ces mots peuvent aussi être des patronymes : ils
   /// ne sont rendus lisibles que sur un second indice, soit « au barreau » ou
-  /// « à la Cour » derrière eux, soit « Me », « Maître » ou « c/ » devant le
-  /// nom **et** un mot qui finit là sa proposition.
+  /// « à la Cour » derrière un avocat, soit « Me » ou « Maître » devant le nom
+  /// **et** un mot qui finit là sa proposition. « c/ » désigne la partie
+  /// adverse, une personne quelconque : il ne vaut que pour « Réf ».
   bool _estFonctionSousUnNom(String text, String mot, int nom, int fin) {
     final nu = _foldAccents(mot.toLowerCase());
     final reference = nu == 'ref';
@@ -5494,7 +5495,8 @@ final class NameDetector implements EntityDetector {
       return true;
     }
     final devant = text.substring(nom < 60 ? 0 : nom - 60, nom);
-    if (!_marqueurDuDroit.hasMatch(devant)) return false;
+    final marqueur = reference ? _marqueurDeDossier : _marqueurDeMaitre;
+    if (!marqueur.hasMatch(devant)) return false;
     return (reference ? _finDeReference : _finDeFonction)
             .matchAsPrefix(text, fin) !=
         null;
@@ -5507,15 +5509,22 @@ final class NameDetector implements EntityDetector {
   static final RegExp _auBarreau = RegExp(
     r'[ \t\u00A0\u202F]+(?:au[ \t\u00A0\u202F]+[Bb]arreau|'
     r'à[ \t\u00A0\u202F]+la[ \t\u00A0\u202F]+[Cc]our)(?![\p{L}\p{M}])',
+    caseSensitive: false,
     unicode: true,
   );
 
-  /// « Me », « Maître » ou « c/ » devant le nom, sur sa ligne.
-  static final RegExp _marqueurDuDroit = RegExp(
-    r'(?<![\p{L}\p{M}\p{N}])(?:Me|Maître|Maitre|[cC]/)[ \t\u00A0\u202F]+'
-    r"(?:\p{Lu}[\p{L}\p{M}'’.-]*[ \t\u00A0\u202F]+){0,3}$",
-    unicode: true,
-  );
+  /// « Me » ou « Maître » devant le nom, sur sa ligne.
+  static final RegExp _marqueurDeMaitre = _devantLeNom('Me|Maître|Maitre');
+
+  /// Les mêmes, ou « c/ » (contre), qui ouvre un intitulé de dossier.
+  static final RegExp _marqueurDeDossier =
+      _devantLeNom('Me|Maître|Maitre|[cC]/');
+
+  static RegExp _devantLeNom(String marqueurs) => RegExp(
+        '(?<![\\p{L}\\p{M}\\p{N}])(?:$marqueurs)[ \\t\\u00A0\\u202F]+'
+        "(?:\\p{Lu}[\\p{L}\\p{M}'’.-]*[ \\t\\u00A0\\u202F]+){0,3}\$",
+        unicode: true,
+      );
 
   /// La fonction finit sa ligne, ou la suite est « associé(e) » ou une virgule.
   static final RegExp _finDeFonction = RegExp(
