@@ -515,6 +515,12 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   identifiant de la forme « 12-03 » y reste donc en clair. **Masqué à tort** :
   un autre nombre d'au moins trois caractères écrit juste derrière le libellé
   (« ID séjour 2026 »).
+- **Contrat, bail, locataire, abonné, licence, casier et lecteur** (P2-1299).
+  Masqués : cinq chiffres au moins (trois pour un casier), derrière « numéro »
+  ou « n° » joint à l'un de ces mots. **Restent en clair** : la valeur sans
+  libellé ou derrière « licence : », « casier : » seuls, et un numéro de moins
+  de cinq chiffres (casier : de moins de trois). **Masqué à tort** : un autre
+  nombre assez long écrit juste derrière (« Contrat n° 75001 salariés »).
 - **Cartes bancaires** (P2-1007). Masqué : un numéro de 13 à 19 chiffres,
   collé ou en groupes (espaces, tirets), à préfixe d'un réseau connu et clé de
   Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »

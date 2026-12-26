@@ -1383,6 +1383,55 @@ final class IdentifiantDetector implements EntityDetector {
     return trouves;
   }
 
+  // --- Contrats et abonnements (P2-1299) --------------------------------------
+
+  static const String _numeroEcrit = '(?:numéro|num\\.?|n[°º]|no\\.)';
+
+  static const String _objetDeContrat = '(?:contrat|bail|locataire|'
+      'abonn[ée]e?|abonnement|licence|casier|lecteur|'
+      'carte$_h+(?:de$_h+lecteur|d[\'’]$_h*abonn[ée]e?))'
+      '(?:$_h+(?:sportive|d[\'’]$_h*assurance))?';
+
+  /// Toujours « numéro » ou « n° », devant ou derrière le mot : « licence 3 »
+  /// ou « contrat de 35 h » ne sont pas un libellé. La valeur est le groupe 1.
+  static final RegExp _numeroDeContrat = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:'
+    '$_numeroEcrit$_h*'
+    '(?:(?:de|du|d[\'’])$_h*(?:(?:mon|ma|son|sa|la|l[\'’])$_h*)?)?'
+    '$_objetDeContrat'
+    '|$_objetDeContrat$_h*$_numeroEcrit'
+    ')(?![A-Za-zÀ-ÿ])'
+    '(?:$_h+est(?:$_h+le)?(?![A-Za-zÀ-ÿ]))?'
+    '["\']?$_h*(?:[:=#\\u001F]$_h*)?'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    // Une date ou un montant derrière un blanc ne prolonge pas le numéro.
+    '((?:[A-Z]{1,4}[\\-./]?)?[0-9]{1,20}'
+    '(?:(?:$_h(?!$_pasUnGroupe)|[.\\-/_])[0-9]{2,20}){0,6})'
+    '(?![A-Za-z0-9]|[.,/:][0-9]|$_h?(?:%|€|EUR|euros?|h[0-9]))',
+    caseSensitive: false,
+  );
+
+  static final RegExp _casier = RegExp('casier', caseSensitive: false);
+
+  /// Cinq chiffres au moins ; trois pour un casier, dont le numéro est court et
+  /// peut avoir l'allure d'une année (« N° de casier 2041 »).
+  static List<DetectedEntity> _numerosDeContrat(String text) => [
+        for (final match in _numeroDeContrat.allMatches(text))
+          if (_chiffres.allMatches(match.group(1)!).length >=
+                  (_casier.hasMatch(match.group(0)!) ? 3 : 5) &&
+              !_formeDeDate.hasMatch(match.group(1)!) &&
+              (_casier.hasMatch(match.group(0)!) ||
+                  !_desAnnees.hasMatch(match.group(1)!)))
+            DetectedEntity(
+              type: EntityType.identifiant,
+              start: match.end - match.group(1)!.length,
+              end: match.end,
+              value: match.group(1)!,
+              // Comme les pièces : un détecteur plus précis garde son type.
+              confidence: 0.25,
+            ),
+      ];
+
   // --- Numéros de procédure (P2-1239) ---------------------------------------
 
   /// Entre le libellé et la valeur : « n° », « : » ou les deux.
@@ -1704,6 +1753,7 @@ final class IdentifiantDetector implements EntityDetector {
     trouves.addAll(_reseauSansLibelle(text));
     trouves.addAll(_numerosDeSoignee(text));
     trouves.addAll(_numerosDeProcedure(text));
+    trouves.addAll(_numerosDeContrat(text));
     trouves.addAll(_badges(text));
     trouves.addAll(_numerosDuMedicoSocial(text));
     _separes(_libelleSepare, text, trouves);
