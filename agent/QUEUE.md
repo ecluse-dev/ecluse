@@ -1241,7 +1241,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1172 | code | Fuite : « née x », « épouse x », « veuve x » en minuscules (décision 309) | P2-1154 | à faire |
 | P2-1173 | code | Fuite : « la famille x », « les époux x », « LA FAMILLE X » (décision 309) | P2-1172 | à faire |
 | P2-1174 | code | Fuite : numéros d’une personne soignée (séjour, venue, prélèvement, ordonnance…) (décision 309) | - | fusionnée |
-| P2-1175 | code | Fuite : numéros d’un salarié (agent, badge, candidature, arrêt de travail…) (décision 309) | P2-1174 | à faire |
+| P2-1175 | code | Fuite : numéros d’un salarié (agent, badge, candidature, arrêt de travail…) (décision 309) | P2-1174 | PR ouverte |
 | P2-1176 | code | Fuite : numéros d’un dossier judiciaire, social ou fiscal (décision 309) | P2-1175 | à faire |
 | P2-1177 | code | Fuite : « Ch 7 Chevalier : selles ce matin », reprise resserrée après la sonde de #1746 (décision 309) | - | fusionnée |
 | P2-1178 | code | Fuite : « Quorvaux J. : pansement fait. », nom suivi d’une initiale en tête de ligne (décision 309) | - | fusionnée |

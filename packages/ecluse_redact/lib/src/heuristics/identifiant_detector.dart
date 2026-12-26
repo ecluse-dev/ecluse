@@ -1285,7 +1285,15 @@ final class IdentifiantDetector implements EntityDetector {
       // P2-1210 : en colonne de tableau, en clé de données et groupé, ces
       // libellés-là restaient en clair.
       '|dossier(?:${_joint}patient(?:e)?)?|patient(?:e)?|adh[ée]rent(?:e)?'
-      '|matricule)(?![A-Za-zÀ-ÿ])';
+      '|matricule'
+      // P2-1175 : les numéros d'un salarié (fiche 2 de P2-1148).
+      '|agent|badge|candidature|stagiaire|int[ée]rimaire|travailleur'
+      '|habilitation'
+      '|carte$_joint(?:professionnelle|(?:d[\'’_]?$_joint)?acc[èe]s'
+      '|de${_joint}cantine)'
+      '|bulletin${_joint}de${_joint}paie'
+      '|(?:accident|arr[êe]t)$_joint(?:du|de)${_joint}travail'
+      '|sanction${_joint}disciplinaire)(?![A-Za-zÀ-ÿ])';
 
   /// Groupes de trois chiffres écrits à part (« 123 456 789 »), ou un seul
   /// tenant, lettres de tête comprises (« AB-123456 », « 2026/41234 »).
