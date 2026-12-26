@@ -3260,6 +3260,13 @@ final class NameDetector implements EntityDetector {
     }
     // « ESCAFFIT, Rosalba », « — LA ROUSSARIE, Radu » : patronyme en
     // capitales, virgule, prénom du gazetteer ou de l'INSEE.
+    // Positions déjà couvertes : un ensemble, pour rester linéaire sur une
+    // longue liste.
+    Set<int>? couvertes;
+    Set<int> couverture() => couvertes ??= {
+          for (final e in sortie)
+            for (var i = e.start; i < e.end; i++) i
+        };
     for (final m in _nomPuisPrenom.allMatches(text)) {
       final patronyme = m.group(1)!;
       final prenom = m.group(2)!;
@@ -3275,7 +3282,10 @@ final class NameDetector implements EntityDetector {
         (debut, finPatronyme),
         (m.end - prenom.length, m.end)
       ]) {
-        if (sortie.any((e) => e.start < b && e.end > a)) continue;
+        if (Iterable<int>.generate(b - a, (i) => a + i)
+            .any(couverture().contains)) {
+          continue;
+        }
         etendu = true;
         sortie.add(DetectedEntity(
           type: EntityType.nom,
@@ -3292,7 +3302,7 @@ final class NameDetector implements EntityDetector {
       final nom = m.group(1)!;
       final debut = m.end - nom.length;
       if (!_motDePatronyme(m.group(2)!) ||
-          sortie.any((e) => e.start <= debut && e.end >= m.end)) {
+          (couverture().contains(debut) && couverture().contains(m.end - 1))) {
         continue;
       }
       etendu = true;
