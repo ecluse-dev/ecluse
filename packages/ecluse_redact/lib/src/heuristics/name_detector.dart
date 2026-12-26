@@ -8316,6 +8316,14 @@ final class NameDetector implements EntityDetector {
   /// patronyme ordinaire, il emporterait le mot suivant (« X NE DOIT PAS »
   /// perdrait sa négation).
   static String? patronymeDevantSuite(String value, double confidence) {
+    // P2-1246 : « M. JEAN X DORT À LA CHAMBRE. » : la mention, prolongée
+    // jusqu'au verbe, sort à 0,7, et la forme de P2-1207 n'était pas apprise.
+    if (confidence == 0.7) {
+      final reste = sansCivilite(value);
+      return reste == value
+          ? null
+          : _nomApresPrenom(reste.split(_blancDansNom));
+    }
     if (confidence != 0.9) return null;
     final mots = sansCivilite(value).split(_blancDansNom);
     if (mots.length < 2 ||
