@@ -240,12 +240,24 @@ final RegExp _coupuresDeLigne = RegExp(r'(?<=[0-9/.\-]|[0-9][A-Z])'
     '[$_blancsDeLigne]*\\r?\\n[$_blancsDeLigne]*'
     r'(?=[0-9]|[A-Z][0-9])');
 
+/// Ce qui ouvre une ligne de transmission ou de liste (P2-1223) : une heure
+/// (« 08h00 », « 8 h », « 14: »), un numéro de ligne (« 3. », « 2) ») ou de
+/// chambre (« 212 : »). Recollée à la ligne d'avant, celle-ci n'était plus lue
+/// en tête de ligne et le nom qu'elle porte partait en clair.
+final RegExp _ouvertureDeLigne =
+    RegExp(r'\d{1,2}(?:[ \t]?h(?![A-Za-zÀ-ÖØ-öø-ÿ])|:|[.)] )|\d{3}[ \t]*:');
+
 /// Les coupures à recoller dans [vue]. Entre deux lignes qui portent le même
 /// séparateur de tableau (P2-1011), « 2⏎14 » n'est pas un numéro coupé mais la
 /// dernière cellule d'une ligne et la première de la suivante : les recoller
 /// faisait disparaître le tableau, noms en clair sans refus. La lecture
 /// ordinaire les recolle toujours et le signale au témoin ; la façade relit
 /// alors le texte sans les recoller et unit les deux lectures.
+///
+/// P2-1223 : même double lecture devant une [_ouvertureDeLigne]. La première
+/// recolle toujours : le dernier groupe d'un identifiant peut s'écrire comme un
+/// numéro de ligne (« …006 084⏎91. »), et ne pas le recoller le laisserait en
+/// clair.
 List<RegExpMatch> _coupuresDetectees(String vue) {
   final coupures = _coupuresDeLigne.allMatches(vue).toList();
   final separees = Zone.current[_cleLignesSeparees] == true;
@@ -253,7 +265,8 @@ List<RegExpMatch> _coupuresDetectees(String vue) {
   if (!separees && temoin is! _TemoinTableau) return coupures;
   final autres = <RegExpMatch>[];
   for (final m in coupures) {
-    if (!_entreLignesDeTableau(vue, m)) {
+    if (_ouvertureDeLigne.matchAsPrefix(vue, m.end) == null &&
+        !_entreLignesDeTableau(vue, m)) {
       autres.add(m);
     } else if (temoin is _TemoinTableau) {
       temoin.appliquee = true;

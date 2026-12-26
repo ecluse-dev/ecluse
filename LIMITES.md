@@ -489,6 +489,13 @@ accepte espace, tiret, point et barre oblique.
 un saut de ligne **entre deux groupes de chiffres** est détecté (P2-38), y compris après la lettre d'un
 groupe (« 461K⏎4056 », « 2A⏎073 ») et quand la fin de ligne est bordée d'espaces insécables (P2-152) ;
 une coupure au milieu d'un groupe ne l'est pas.
+Ce recollage collait aussi deux lignes sans rapport : « Secteur 2⏎08h00
+Quorvaux J. : … » laissait le nom en clair. Devant une heure ou un numéro de
+ligne (« 08h00 », « 3. », « 212 : »), le texte est désormais lu **deux fois**,
+lignes recollées puis séparées, et les deux masquages sont réunis (P2-1223) :
+l'identifiant coupé reste masqué. **Coût** : un tel texte prend une lecture de
+plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
+(« 08h00 Quorvaux : … », « 08 h 00 Quorvaux J. »).
 
 ## 2. Identifiants non couverts
 
@@ -2503,6 +2510,30 @@ après (carte de P2-341).
   « Vu M.quorvaux » n'est pas repris par la pièce suivante d'un dossier.
   **Coût** : « mr » suivi d'un mot quelconque (« mr propre ») est masqué, comme
   « m. » l'était déjà ; un identifiant technique (« pr.title ») peut l'être.
+- **« née », « épouse », « veuve » en minuscules** (P2-1172). Le mot écrit en
+  minuscules qui suit (« née quorvaux », « l'épouse quorvaux », « veuve josette
+  quorvaux ») est masqué et repris dans le texte et le dossier. **Coût fort** :
+  un adjectif ou un nom commun absent de la liste fermée est masqué de même
+  (« épouse accablée » l'est par la terminaison, « épouse lucide. » est
+  masqué) et repris ensuite : sur 240 textes dont le vocabulaire a été écrit
+  après la règle, 144 sont masqués. Une phrase dont seule la première lettre est capitale
+  compte comme « en minuscules » : le coût vaut aussi pour elle. Restent en clair : après « son, sa, mon, ma,
+  ton, ta, ses, une, notre, votre, leur », le nom derrière « épouse » ou
+  « veuve » (« son épouse quorvaux ») ; un nom égal à un mot de la liste, à une
+  forme conjuguée ou terminé comme un participe (« -é », « -ée », « -ant »,
+  « -inte »), comme un adjectif en « -euse », « -ible », « -able », « -ique »,
+  « -ive » ; et « né x ». Un texte
+  tout en capitales n'est pas lu par cette règle.
+
+- **« la famille x » hors casse ordinaire** (P2-1173). Dans un texte tout en
+  minuscules ou tout en capitales, le mot derrière « famille », « couple », « consorts » ou « les
+  époux, les enfants » est masqué et repris. **Coût fort** : un mot ordinaire
+  absent des listes fermées l'est de même (« les enfants lucides ») : 6 témoins
+  sur 200 écrits avant la règle, mais 66 sur 126 (52 %) sur un vocabulaire qui
+  n'a pas servi à l'écrire. Une phrase dont seule la première lettre est capitale
+  compte comme « en minuscules » : le coût vaut aussi pour elle. **Restent en clair** : la casse ordinaire, un nom
+  égal à un mot des listes ou à une forme conjuguée, ou terminé comme un
+  participe, un nom abstrait (« -ence », « -ment ») ou un adjectif.
 
 #### 5.2.5 Variantes d'écriture : noms, dates, civilités, voies, CEDEX
 
@@ -2954,6 +2985,14 @@ minuscules (« nom: quorvaux », écrite comme un identifiant technique) ; « no
 écriture en ligne (« {nom: X} ») ; un patronyme qui est aussi un nom de logiciel ou de chose de ces listes. À l'inverse, une
 chose à majuscule absente des listes (« nom: Kubernetes ») est masquée.
 
+**Paire champ et valeur (P2-1201).** La valeur est lue dans `<input name="nom" value="X">` et dans
+`{"champ": "nom", "valeur": "X"}` (ou `field` / `value`), dans les deux ordres, quand le champ est « nom », « patronyme »,
+`lastname`, `family_name`, `surname` ou leurs variantes, sauf nom de chose ou de logiciel des listes fermées. **Restent en
+clair** : un autre nom de champ (`nom_patient`, `ln`) ou d'attribut (`data-value`) ; la valeur d'un `<select>` ou d'un
+`<textarea>` ; un objet qui en contient un autre ; une balise ou un objet de plus de 500 caractères ; une valeur qui contient
+`<`, `>` ou un guillemet échappé. Une chose absente des listes, sous un champ « nom », est masquée. À part, et avant cette
+lecture : la clé elle-même peut être masquée à tort (`name="service"` donne `name="[NOM_n]"`).
+
 **Nom d'un correspondant dans un en-tête de courriel (P2-53).** Sonde : « From: Zorglub Quenelle <z@exemple.fr> »,
 « De : Quenelle, Zorglub <…> », « Le 12 mars, Zorglub Quenelle <…> a écrit : » ne masquaient que l'adresse quand
 le prénom n'est pas au gazetteer (11 cas rouges). Deux structures sont maintenant reconnues : une étiquette
@@ -3026,6 +3065,17 @@ octets ≤ 255. Tests d'abord (22 rouges) ; 14 contre-exemples intacts ; banc in
 étiquette (une suite de chiffres isolée), SIREN/SIRET (entreprise, hors personne), numéro d'étiquette en minuscules
 sans « n° ». **À arbitrer par le mainteneur** : le choix d'un type dédié (plutôt que des types par catégorie) et le
 libellé du jeton ; retour arrière : retirer `IdentifiantDetector` de `Ecluse.defaultDetectors`.
+
+**« Numéro de dossier » en tableau, en clé de données et groupé (P2-1210).** « Numéro / n° » suivi de dossier, patient,
+adhérent ou matricule est lu comme les numéros d'une personne soignée (P2-1174) : en ligne, derrière « : », en colonne de
+tableau, en clé JSON, la valeur groupée (« 123 456 789 ») comprise. **Restent en clair** : moins de 5 chiffres ; un
+libellé abrégé (« N° doss. ») ou suivi d'un autre qualificatif. À l'inverse, un numéro de dossier technique (projet,
+sinistre matériel) écrit ainsi est masqué.
+
+**Numéros d'un salarié (P2-1175).** « Numéro / n° » suivi d'agent, badge, carte professionnelle, carte d'accès, carte de
+cantine, bulletin de paie, candidature, stagiaire, intérimaire, travailleur, habilitation, accident du travail, arrêt de
+travail ou sanction disciplinaire est lu comme les numéros d'une personne soignée (P2-1174). **Restent en clair** : moins de
+5 chiffres ; un libellé hors de cette liste fermée, abrégé ou au pluriel.
 
 **Ancienne plaque (P2-1117, décision 302).** « 1234 AB 56 » (un à quatre chiffres, une à trois lettres en capitales,
 département) n'est masquée que derrière « immatriculation », « immatriculé(e) » ou « plaque », collés à la valeur
@@ -3710,8 +3760,8 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
     loin : **6,5 à 13,5 %** selon le format, inchangé ;
   - après « Solène Allard est venue. » ou « Josiane Allard est venue. » en prose, le nom
     seul : 27 des 29 documents portant ces deux prénoms (0 des 171 autres), inchangé ;
-  - dans le **document suivant** du même `Dossier` : le patronyme d'un tableau ne sert qu'au
-    document qui le porte (10 noms inventés sur 10 en clair) ;
+  - dans le **document suivant** du même `Dossier`, depuis P2-1242 : seulement le nom écrit
+    tout en minuscules (« malvaux a bien dormi »), ou un mot courant ;
   - « Vasseur » seul après « Dupré-Vasseur » dans le tableau, un nom écrit avec « œ »
     (« Lebœuf ») et un patronyme qui est aussi un mot de document (« Compte »).
 - **Une colonne « Nom » qui ne contient pas des personnes fait masquer ses mots partout**
@@ -6603,6 +6653,20 @@ règle, 18 ont un mot masqué (8 avant) : qualificatifs hors de la liste fermée
 Connexion »). **Restent en clair** : un nom qui est aussi une commune ou un qualificatif de la liste, un texte tout en capitales, et le
 nom écrit en minuscules.
 
+**Rôle et nom en minuscules ou en capitales (P2-1231).** « la salariée quorvaux », « LE CLIENT QUORVAUX » : dans un texte écrit tout
+en minuscules ou tout en capitales, le mot qui suit le rôle est masqué et repris. **Coût** : le mot ordinaire absent des listes fermées
+est masqué de même : 7 témoins sur 200 écrits avant la règle, mais 39 sur 126 (31 %) sur un vocabulaire qui n'a pas servi à
+l'écrire (« le client lucide »). Une phrase dont seule la première lettre est capitale compte comme
+« en minuscules » : « Le client lucide a payé. » est masqué aussi. **Restent en clair** : un texte de casse ordinaire ; un nom égal à un mot
+des listes ou à une forme conjuguée, ou terminé comme un participe (« -é », « -ant », « -inte ») ou un adjectif (« -euse », « -ible »,
+« -able », « -ique », « -ive », « -if ») ; et un nom en « -aux » n'est pas repris seul plus loin.
+
+**« La petite X », « La jeune X », « Le couple X » (P2-1204).** En casse ordinaire, le mot à capitale est masqué et repris (« petit » et
+« jeune » derrière un déterminant seulement). **Coût** : un nom commun écrit avec une majuscule et absent des listes fermées est masqué
+aussi (« La petite Pièce ») : 48 témoins masqués sur 83 (3 avant) sur un vocabulaire qui n'a pas servi à écrire la règle. **Restent en
+clair** : la même tournure tout en capitales ou en minuscules, et un nom égal à une commune, à un mot des listes, ou terminé en « -ée »,
+« -euse », « -ible », « -able », « -ique », « -ive ».
+
 **Nom derrière une fonction abrégée (P2-1153).** « IDE benali informée », « vu avec l'AS BRELARD » : le mot est masqué si un indice de personne
 l'entoure, et n'est jamais appris. **Restent en clair** : 112 noms sur 200 lignes écrites à l'aveugle (178 avant). **Masqués à tort** : 11 témoins
 sur 200 (0 avant).
@@ -6642,6 +6706,29 @@ rien de cette lecture.
 
 **« Nom I. : » en tête de ligne (P2-1178).** « Quorvaux J. : pansement fait » est masqué. **Restent en clair** : sans point (« Quorvaux J : »),
 sans deux-points (« Quorvaux J. refuse »), et le nom repris seul plus loin.
+La date (« 12/03 ») et l’heure espacée (« 08 h 00 ») ouvrent la ligne comme l’heure collée (P2-1247) ; une date derrière un
+chiffre et une espace (« Secteur 2 12/03 ») aussi.
 
 **Numéros d'une personne soignée (P2-1174).** « Numéro de séjour », « n° de venue », « d'ordonnance »… suivis d'au moins cinq chiffres sont
 masqués, en prose, en colonne et en clé JSON. **Restent en clair** : les libellés abrégés (« N° séj. ») ou suivis d'un qualificatif.
+
+**« M. JEAN X DORT. » (P2-1207).** En capitales, X est repris, seul, dans le texte et les pièces suivantes quand il suit un prénom connu et précède un verbe ou « EST », « A », « CE »… **Restent en clair** : un patronyme qui est aussi un verbe, un mot courant ou un mot du soin (« M. JEAN CHUTE DORT. »), la reprise en minuscules et « M. JEAN X » suivi d’un second nom de famille. Depuis P2-1246, X est repris aussi quand le verbe est suivi d’un « à » (« M. JEAN X DORT À LA CHAMBRE. »). Le verbe de ces phrases reste masqué quand il revient dans la pièce suivante (« X DORT. »), comme avant. Un mot hors de la liste du soin écrit à cette place (« M. SIMON CAMION EST LÀ. ») est pris pour un nom et masqué aux pièces suivantes.
+
+**« X J. : », puis X seul (P2-1208).** Derrière un nom suivi de son initiale en tête de ligne, X est repris, avec sa capitale ou en capitales, dans le texte et les pièces suivantes. **Restent en clair** : la reprise en minuscules, un prénom connu, un patronyme qui est aussi un mot courant ou un verbe, et la forme « Nom Prénom J. ». **Coût** : un mot ordinaire écrit à cette place (« Budget B. : ») est pris pour un nom et masqué partout ensuite ; sur 226 mots d’un témoin sans donnée écrits ainsi, 104. Les mots qui portent couramment une lettre (« Annexe », « Salle », « Feuille ») sont écartés par une liste fermée, donc incomplète.
+
+**Deux lignes de rôle qui se suivent (P2-1225).** « Tuteur : Malvaux » puis « Médecin : Quorvaux » : les deux noms sont masqués. **Reste en
+clair** : une seule ligne de rôle sans autre preuve de formulaire. **Coût** : une valeur ordinaire à majuscule est masquée (« Responsable :
+Achats »), 91 sur 490 dans `bench/generate_corpus_roles.py --seed 42`.
+
+**Rang tronqué d'un tableau (P2-1216).** Un nom resté seul sur sa ligne entre deux rangs fait refuser le tableau. À la fin du tableau, il est
+masqué ; un mot ordinaire à cette place (« Gants ») l'est aussi. **Restent en clair** à la toute fin : « J. Quorvaux », « Quorvaux 12 ».
+
+**Vocabulaire courant (décision 318).** Derrière « née », « la famille », « la salariée », « La petite »…, un mot de
+`vocabulaire_courant.dart` reste lisible. Les taux de masquage à tort donnés plus haut pour P2-1172, P2-1173, P2-1204 et P2-1231 datent
+d'avant cette liste. **Reste masqué à tort** : un mot ordinaire qui est aussi un nom de famille (« modeste », « lucide »), ou absent de la
+liste.
+
+**Badge et poste interne (P2-1240).** « Badge : 4512 » est masqué. Un numéro de poste interne (« poste interne 214 ») reste lisible.
+
+**« | Nom | X | » (P2-1236).** Un rang de deux cellules dont la première est « Nom » ou « Manager » est lu. **Masqué à tort** : un titre de colonne
+absent de la liste fermée (« | Nom | Kubernetes | »).
