@@ -4056,6 +4056,19 @@ MANGE, BOIT, SUR, PLUS, JAMAIS, TOUS, NE, DOIT, PAS, DORT, RESTE, AU, EST).
 Écrit en second nom et suivi d’un mot de phrase (« MME QUORVAUX MARCHE AVEC »),
 ce second nom reste en clair.
 
+### Noms à position fixe dans un format d'échange (P2-1202, P2-1256)
+
+Aucun libellé ne touche la valeur : la place la désigne. Sont lus : la colonne
+de nom d'un `INSERT` SQL, `N:` d'une vCard ; en HL7, `PID-5`, `PID-6` (nom de
+la mère), `NK1-2` (proche), `PV1-7`, `PV1-8`, `PV1-9` et `PV1-17` (médecins) ;
+en FHIR, JSON ou XML, `family`, `given` et l'extension
+`patient-mothersMaidenName`. **Restent en clair** : `PID-9` (alias), `NK1-30`
+et les autres champs HL7 ; en FHIR, le `display` d'une référence
+(`generalPractitioner`, `requester`) et le `text` d'un nom, sauf si le
+détecteur de noms les lit ; en XML, une valeur qui porte une entité
+(`d&apos;Arc`) ou une balise d'un autre préfixe que `f:`. **Masqué à tort** :
+un code en lettres seules dans un champ de médecin de `PV1`.
+
 ## 6. Hors périmètre v0
 
 - Généralisation **automatique** du texte envoyé : le moteur ne généralise

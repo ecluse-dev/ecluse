@@ -4,8 +4,9 @@ import 'libelle_champ_detector.dart';
 
 /// Nom désigné par sa **position** dans un format d'échange (P2-1202, mesure
 /// `agent/specs/P2-1159.md`) : colonne `nom` d'un `INSERT` SQL, propriété `N:`
-/// d'une vCard, champ `PID-5` d'un message HL7, clés `family` et `given` d'une
-/// ressource FHIR. Aucun libellé ne touche la valeur : elle sortait en clair.
+/// d'une vCard, champs de personne d'un message HL7 (`PID-5` et `PID-6`,
+/// `NK1-2`, médecins de `PV1`), `family`, `given` et nom de la mère d'une
+/// ressource FHIR en JSON ou en XML (P2-1256). Aucun libellé ne touche la valeur : elle sortait en clair.
 ///
 /// Dans un segment `PID` ou une vCard, la place dit à elle seule qu'il s'agit
 /// d'une personne : seule la forme de la valeur est jugée, et un patient
@@ -45,8 +46,17 @@ final class PositionsFixesDetector implements EntityDetector {
     multiLine: true,
   );
 
-  static final RegExp _pid =
-      RegExp(r'^[ \t\x0B]*PID\|([^\r\n]*)', multiLine: true);
+  static final RegExp _segment =
+      RegExp(r'^[ \t\x0B]*(PID|NK1|PV1)\|([^\r\n]*)', multiLine: true);
+
+  /// Numéros des champs qui nomment une personne, par segment : le patient et
+  /// sa mère ; le proche ; les médecins traitant, adressant, consultant et
+  /// admettant.
+  static const Map<String, List<int>> _champsDePersonne = {
+    'PID': [5, 6],
+    'NK1': [2],
+    'PV1': [7, 8, 9, 17],
+  };
 
   static final RegExp _family =
       RegExp(r'"family"\s{0,20}:\s{0,20}"([^"\\\r\n]{1,120})"');
@@ -56,6 +66,30 @@ final class PositionsFixesDetector implements EntityDetector {
   );
 
   static final RegExp _chaine = RegExp(r'"([^"\\\r\n]{1,120})"');
+
+  /// `<family value="…"/>` et `<given value="…"/>` : FHIR en XML.
+  static final RegExp _baliseDeNom = RegExp(
+    '<(?:f:)?(family|given)\\s{1,20}value\\s{0,20}=\\s{0,20}'
+    '(?:"([^"<\\r\\n]{1,120})"|\'([^\'<\\r\\n]{1,120})\')',
+  );
+
+  /// Ce qui montre qu'un XML décrit une personne.
+  static final RegExp _preuveFhirXml = RegExp(
+    r'<(?:f:)?(?:Patient|Practitioner|RelatedPerson|Person|given)[\s>/]'
+    r'|hl7\.org/fhir',
+  );
+
+  /// Nom de jeune fille de la mère : une extension FHIR, en JSON ou en XML.
+  /// La valeur suit l'adresse de l'extension dans le même objet ou la même
+  /// balise.
+  static final RegExp _nomDeLaMere = RegExp(
+    'patient-mothersMaidenName["\']\\s{0,20}'
+    '(?:,\\s{0,20}"valueString"\\s{0,20}:\\s{0,20}"'
+    '|>\\s{0,200}<(?:f:)?valueString\\s{1,20}value\\s{0,20}=\\s{0,20}["\'])'
+    // « d'Arc » : la valeur finit au premier guillemet non suivi d'une lettre.
+    '([^"<\\\\\\r\\n]{1,120}?)(?=["\'](?!\\p{L}))',
+    unicode: true,
+  );
 
   /// Ce qui montre que le JSON décrit une personne.
   static final RegExp _preuveFhir = RegExp(r'"(?:resourceType|given)"\s*:');
@@ -90,6 +124,7 @@ final class PositionsFixesDetector implements EntityDetector {
     _vcards(text, empans);
     _hl7(text, empans);
     _fhir(text, empans);
+    _fhirXml(text, empans);
     empans.sort((a, b) => a.$1 - b.$1);
     final out = <DetectedEntity>[];
     var fin = 0;
@@ -235,28 +270,61 @@ final class PositionsFixesDetector implements EntityDetector {
   }
 
   void _hl7(String text, List<(int, int)> out) {
-    for (final m in _pid.allMatches(text)) {
-      final reste = m.group(1)!;
-      // `PID|` est le champ 0 : le premier du reste est PID-1.
+    for (final m in _segment.allMatches(text)) {
+      final segment = m.group(1)!;
+      final reste = m.group(2)!;
+      // `PID|` est le champ 0 : le premier du reste est le champ 1.
       final champs = reste.split('|');
-      if (champs.length < 5) continue;
       var d = m.end - reste.length;
-      for (var i = 0; i < 4; i++) {
-        d += champs[i].length + 1;
-      }
-      for (final repetition in champs[4].split('~')) {
-        var c = d;
-        final composants = repetition.split('^');
-        for (var i = 0; i < composants.length && i < 3; i++) {
-          var s = c;
-          for (final sous in composants[i].split('&')) {
-            _personne(text, s, s + sous.length, out);
-            s += sous.length + 1;
-          }
-          c += composants[i].length + 1;
+      for (var n = 1; n <= champs.length; n++) {
+        final champ = champs[n - 1];
+        if (_champsDePersonne[segment]!.contains(n)) {
+          // Un médecin (`PV1`) est précédé de son identifiant : un composant
+          // de plus. Un identifiant chiffré n'a pas la forme d'un nom.
+          _champ(text, champ, d, segment == 'PV1' ? 4 : 3, out);
         }
-        d += repetition.length + 1;
+        d += champ.length + 1;
       }
+    }
+  }
+
+  /// Les [combien] premiers composants de chaque répétition du champ.
+  void _champ(
+    String text,
+    String champ,
+    int d,
+    int combien,
+    List<(int, int)> out,
+  ) {
+    for (final repetition in champ.split('~')) {
+      var c = d;
+      final composants = repetition.split('^');
+      for (var i = 0; i < composants.length && i < combien; i++) {
+        var s = c;
+        for (final sous in composants[i].split('&')) {
+          _personne(text, s, s + sous.length, out);
+          s += sous.length + 1;
+        }
+        c += composants[i].length + 1;
+      }
+      d += repetition.length + 1;
+    }
+  }
+
+  void _fhirXml(String text, List<(int, int)> out) {
+    final preuve = _preuveFhirXml.hasMatch(text);
+    for (final m in _baliseDeNom.allMatches(text)) {
+      final valeur = m.group(2) ?? m.group(3)!;
+      final d = m.end - 1 - valeur.length;
+      if (preuve) {
+        _personne(text, d, d + valeur.length, out);
+      } else if (m.group(1) == 'family' &&
+          !_famillesDeChoses.contains(valeur.toLowerCase())) {
+        _donnee(text, d, d + valeur.length, out);
+      }
+    }
+    for (final m in _nomDeLaMere.allMatches(text)) {
+      _personne(text, m.end - m.group(1)!.length, m.end, out);
     }
   }
 
