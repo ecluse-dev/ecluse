@@ -100,17 +100,25 @@ final class IntroducteurNomDetector implements EntityDetector {
     unicode: true,
   );
 
+  /// P2-1247 : « 12/03 », « 12/03/2026 » (le mois sur deux chiffres : « 1/2 »
+  /// d'une posologie n'en est pas une), « 08h00 », « 08 h 00 ».
+  static const String _dateOuHeure =
+      '(?:\\d{1,2}/\\d{2}(?:/(?:\\d{4}|\\d{2}))?(?!\\d)'
+      '|\\d{1,2}(?:[h:]|$_h+h(?![\\p{L}]))(?:$_h*\\d{2})?)';
+
   /// P2-1178 : « Quorvaux J. : pansement fait. », nom puis initiale en tête de
   /// ligne (liste de service, transmissions). Trois conditions bornent la
-  /// forme : la tête de ligne (une puce ou une heure admise), le point de
-  /// l'initiale (« Vitamine C : » n'en a pas) et, derrière elle, un
+  /// forme : la tête de ligne (une puce, une date ou une heure admises), le
+  /// point de l'initiale (« Vitamine C : » n'en a pas) et, derrière elle, un
   /// deux-points, un tiret ou une parenthèse. Une seule initiale, ou deux liées
   /// par un trait d'union : « B.U. », « E.C.G. » sont des sigles.
   static final RegExp _nomPuisInitiale = RegExp(
     // La vue de détection colle « Matin.\n08h00 » en « Matin.08h00 » : une
-    // heure derrière un point vaut tête de ligne.
-    '(?:^|(?<=[.!?])(?=\\d{1,2}[h:]))'
-    '$_h*(?:(?:[-•*·–—]|\\d{1,2}[h:]\\d{0,2}$_h*[:–—-]?)$_h*){0,2}'
+    // date ou une heure derrière un point vaut tête de ligne. Elle change
+    // aussi en espace le saut de « Secteur 2\n12/03 » : une date derrière un
+    // chiffre et une espace est donc admise.
+    '(?:^|(?<=[.!?])(?=$_dateOuHeure)|(?<=\\d )(?=\\d{1,2}/\\d{2}(?!\\d)))'
+    '$_h*(?:(?:[-•*·–—]|$_dateOuHeure$_h*[:–—-]?)$_h*){0,2}'
     '($_mot(?:$_h+$_mot)?$_h+\\p{Lu}(?:\\.-\\p{Lu})?\\.)'
     '(?=$_h*[:(–—]|$_h+-$_h)',
     multiLine: true,

@@ -6706,6 +6706,8 @@ rien de cette lecture.
 
 **« Nom I. : » en tête de ligne (P2-1178).** « Quorvaux J. : pansement fait » est masqué. **Restent en clair** : sans point (« Quorvaux J : »),
 sans deux-points (« Quorvaux J. refuse »), et le nom repris seul plus loin.
+La date (« 12/03 ») et l’heure espacée (« 08 h 00 ») ouvrent la ligne comme l’heure collée (P2-1247) ; une date derrière un
+chiffre et une espace (« Secteur 2 12/03 ») aussi.
 
 **Numéros d'une personne soignée (P2-1174).** « Numéro de séjour », « n° de venue », « d'ordonnance »… suivis d'au moins cinq chiffres sont
 masqués, en prose, en colonne et en clé JSON. **Restent en clair** : les libellés abrégés (« N° séj. ») ou suivis d'un qualificatif.
