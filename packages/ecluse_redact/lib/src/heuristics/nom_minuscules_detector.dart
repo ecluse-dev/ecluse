@@ -558,10 +558,9 @@ final class NomMinusculesDetector implements EntityDetector {
   static final RegExp _virguleOuBlancs =
       RegExp(r'^(?:[ \t\u00A0\u202F]*,)?[ \t\u00A0\u202F]+$');
 
-  /// Indice du prénom que le lien de parenté [i] introduit, ou `null`. Un
-  /// prénom qui est aussi un mot courant (« rose », « pierre ») ne compte que
-  /// devant une ponctuation, la fin ou un verbe.
-  int? _prenomDeProche(String text, List<RegExpMatch> mots, int i) {
+  /// Indice du mot qui suit le lien de parenté [i] et son déterminant, ou
+  /// `null` : « sa fille x », « sa petite fille aînée, x ».
+  int? _apresLienDeProche(String text, List<RegExpMatch> mots, int i) {
     bool blancsAvant(int k) =>
         _blancs.hasMatch(text.substring(mots[k - 1].end, mots[k].start));
     if (!_liensDeProche.contains(_plie(mots[i].group(0)!)) || !blancsAvant(i)) {
@@ -588,6 +587,15 @@ final class NomMinusculesDetector implements EntityDetector {
         .hasMatch(text.substring(mots[j - 1].end, mots[j].start))) {
       return null;
     }
+    return j;
+  }
+
+  /// Indice du prénom que le lien de parenté [i] introduit, ou `null`. Un
+  /// prénom qui est aussi un mot courant (« rose », « pierre ») ne compte que
+  /// devant une ponctuation, la fin ou un verbe.
+  int? _prenomDeProche(String text, List<RegExpMatch> mots, int i) {
+    final j = _apresLienDeProche(text, mots, i);
+    if (j == null) return null;
     final prenom = mots[j].group(0)!;
     if (_outil(prenom) || !_prenom(prenom)) return null;
     if (_fauxAmis.contains(_plie(prenom)) &&
@@ -598,6 +606,61 @@ final class NomMinusculesDetector implements EntityDetector {
         return null;
       }
     }
+    return j;
+  }
+
+  /// Ce qu'on dit d'un proche sans le nommer (état, rang, métier), sans
+  /// accents. Comme la liste de P2-1133, reprise ici : des mots absents du
+  /// fichier Insee des patronymes. Exceptions, écrites après le lien dans
+  /// presque tous les cas : cadet, veuf, jumeau, tutrice (et leur féminin).
+  static final Set<String> _etatsDeProche =
+      ('agriculteur agricultrice ambulancier analphabete architecte artisan aveugle '
+              'banquier benjamine bijoutier bipolaire cadet cadette caissier '
+              'cantonnier carreleur chauffeur chomeur coiffeur commercant '
+              'concierge conflictuel conflictuelle consanguin consanguine '
+              'cooperant curateur curatrice dentiste '
+              'electricien eleveur enseignant envahissant etudiant facteur '
+              'fleuriste fonctionnaire fraiseur fugueur fusionnel fusionnelle '
+              'horloger indulgent indulgente informaticien ingenieur instituteur '
+              'interimaire invalide jumeau jumelle livreur lointain loquace '
+              'magasinier magistrat malentendant malvoyant manutentionnaire '
+              'mecanicien militaire muette musulman musulmane opposant '
+              'paysagiste plombier policier polyglotte ponctuel ponctuelle '
+              'postier protecteur protectrice schizophrene serveur soudeur '
+              'sourde tuteur tutrice uterin vegetarien vegetarienne veterinaire '
+              'veuf veuve viticulteur volubile')
+          .split(' ')
+          .toSet();
+
+  /// P2-1254 : « sa fille quorvaux » : le patronyme, absent des prénoms,
+  /// partait en clair. Un mot ordinaire du français n'en est pas un.
+  bool _patronymeDeProche(String mot) {
+    final nu = _plie(mot);
+    final singulier = nu.endsWith('s') ? nu.substring(0, nu.length - 1) : nu;
+    return _nomApresRole(mot) &&
+        !_motsDeComplement.contains(singulier) &&
+        !_motsDeComplement.contains(nu) &&
+        !_motsDeDossier.contains(singulier) &&
+        !_complementsSeuls.contains(singulier) &&
+        !_participes.contains(singulier) &&
+        !_etatsDeProche.contains(singulier) &&
+        !_prenom(mot);
+  }
+
+  /// Indice du patronyme que le lien [i] introduit, seul ou derrière un prénom
+  /// (« sa fille yvette quorvaux »), ou `null`.
+  int? _nomDeProche(String text, List<RegExpMatch> mots, int i) {
+    var j = _apresLienDeProche(text, mots, i);
+    if (j == null) return null;
+    if (_prenom(mots[j].group(0)!) &&
+        !_outil(mots[j].group(0)!) &&
+        j + 1 < mots.length &&
+        _blancs.hasMatch(text.substring(mots[j].end, mots[j + 1].start))) {
+      j++;
+    }
+    final mot = mots[j].group(0)!;
+    // Une majuscule est lue ailleurs ; ici, le nom écrit sans elle.
+    if (!_patronymeDeProche(mot)) return null;
     return j;
   }
 
@@ -1947,6 +2010,17 @@ final class NomMinusculesDetector implements EntityDetector {
         continue;
       }
       ajoute(j, j, 0.5);
+    }
+
+    // P2-1254 : « sa fille quorvaux », « son fils tassvaux ». Le patronyme est
+    // établi : il est repris seul, ici et au dossier.
+    for (var i = 1; i + 1 < mots.length; i++) {
+      final j = _nomDeProche(text, mots, i);
+      if (j == null) continue;
+      if (trouves.any((e) => e.start < mots[j].end && e.end > mots[j].start)) {
+        continue;
+      }
+      ajoute(j, j, 0.7, civilite: true);
     }
 
     // P2-1166 : « mme du x », « mme de la x », et le second nom de « mme de
