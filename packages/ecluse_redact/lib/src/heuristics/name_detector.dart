@@ -488,6 +488,54 @@ final class NameDetector implements EntityDetector {
     '($_cap(?:$_h+$_unite)?)',
   );
 
+  /// Titre de fonction entre la civilité et le nom (P2-1238) : « Mme la
+  /// Présidente Quorvaux », « M. le Bâtonnier Stelmont ». [_civility] écarte
+  /// « le » et « la » (P2-77) : le nom partait en clair (187 sur 200 phrases
+  /// inventées). La civilité est exigée ; le titre reste lisible. Même ligne
+  /// seulement : après un saut de ligne vient souvent un intitulé.
+  static final RegExp _civiliteTitreDeFonction = RegExp(
+    r'(?<![\wÀ-ÿ])(?:M\.|Mme\.?|Mlle\.?|Monsieur|Madame|Me|Maître)'
+    '$_h+(?:(?:le|la)$_h+|l[\'’])'
+    r'(?:(?:[Pp]remier|[Pp]remière|[Vv]ice)(?:-|[ \t\u00A0\u202F]+))?'
+    r'(?:[Pp]résidente?|[Bb]âtonni(?:er|ère)|[Pp]rocureure?|[Ss]ubstitut|'
+    r'[Aa]vocate?(?:[ \t\u00A0\u202F]+générale?)?|[Jj]uge|[Cc]onseill(?:er|ère)|'
+    r'[Gg]reffi(?:er|ère)|[Dd]oyen(?:ne)?|[Mm]aire|(?:[Ss]ous-[Pp]|[Pp])réf(?:et|ète)|'
+    r'[Ss]énat(?:eur|rice)|[Dd]éputée?|[Mm]inistre|[Dd]irect(?:eur|rice)|'
+    r'[Cc]ommissaire|[Ee]xperte?|[Mm]édiat(?:eur|rice)|[Cc]onciliat(?:eur|rice)|'
+    r'[Rr]apporteure?|[Ii]nspect(?:eur|rice)|[Pp]roviseure?|[Rr]ect(?:eur|rice)|'
+    r'[Nn]otaire|[Mm]agistrate?)'
+    r'(?:[ \t\u00A0\u202F]+(?:[Rr]apporteure?|[Gg]énérale?))?'
+    '$_h+'
+    '($_unite(?:$_h+$_unite)?)',
+  );
+
+  static final RegExp _complementDeTitre =
+      RegExp('^(?:d[eu]s?[ \\t\\u00A0\\u202F]|d[\'’])');
+
+  /// Mots qui qualifient un titre (« Député Européen ») sans être un nom, en
+  /// plus de ceux que les autres listes écartent. Sans accent.
+  static const Set<String> _suitesDeTitre = {
+    'europeen', 'europeenne', 'delegue', 'deleguee', 'honoraire', 'national',
+    'nationale', 'maritime', 'financier', 'financiere', 'antiterroriste',
+    'referendaire', 'instructeur', 'enqueteur', 'auditeur', 'assesseur',
+    'sortant', 'sortante', 'elu', 'elue', 'actuel', 'actuelle', 'ancien',
+    'ancienne', 'municipal', 'municipale', 'presidente', 'president',
+    'rapporteur', 'rapporteure', 'general', 'generale', 'soins', //
+  };
+
+  /// Vrai si [mot], derrière un titre de fonction, peut être un nom. Les
+  /// communes sont admises : la civilité et le titre désignent une personne.
+  static bool _nomDerriereTitre(String mot) {
+    final cle = _foldAccents(mot.toLowerCase()).replaceAll('’', "'");
+    return !_suitesDeTitre.contains(cle) &&
+        !vocabulaireCourant.contains(cle) &&
+        !MetierPatronymeDetector.pasUnNom.contains(cle) &&
+        !MetierPatronymeDetector.motsNonPatronymes.contains(cle) &&
+        !_motsGrammaticaux.contains(cle) &&
+        !_civilitesEtTitres.contains(cle) &&
+        _motDeContexteEstUnNom(mot, exclureCommunes: false);
+  }
+
   /// Étiquette et valeur séparées par une tabulation (cellules d'un tableau Word
   /// ou ODT) : seulement si la ligne n'a que ces deux champs. Dans une rangée
   /// d'en-tête (« Nom⇥Prénom⇥Service »), « Prénom⇥Service » n'est pas une
@@ -1881,6 +1929,35 @@ final class NameDetector implements EntityDetector {
     "(?![Ll]['\u2019])"
     '(?!(?:${[...etablissementKeywords, ..._motsStructure].join('|')})\\b)'
     // Initiale(s) devant le nom (« N. Haddad ») ou derrière (« Haddad N. ») : P2-81.
+    '((?:$_initiales){0,2}$_unite(?:$_h+$_unite){0,2}'
+    '|$_unite$_h+[A-ZÀ-Þ]\\.)$_h*\\r?\$',
+    multiLine: true,
+  );
+
+  /// Formules d'un écrit d'avocat (P2-1266), absentes de [_formulesCloture].
+  static const String _formulesAvocat =
+      '(?:(?:[Bb]ien )?[Cc]onfraternellement|[Vv]otre (?:bien )?dévouée?)';
+
+  /// P2-1266 : la signature derrière une formule d'avocat (ligne suivante), ou
+  /// sur la même ligne derrière la virgule d'une formule. À part de
+  /// [_signature], pour pouvoir écarter ce qui n'est pas un nom (« Le
+  /// Bâtonnier », « Votre Conseil », « RH ») sans rien démasquer.
+  static final RegExp _signatureSuite = RegExp(
+    '^[ \\t>]*(?:$_formulesAvocat$_h*[,.!]?$_h*\\r?\\n(?:$_h*\\r?\\n)?'
+    '|(?:$_formulesAvocat|${_formulesCloture.map((f) => '[${f[0].toUpperCase()}${f[0]}]${f.substring(1)}').join('|')})$_h*,)$_h*'
+    "(?![Ll]['\u2019])"
+    '(?!(?:Votre|Notre|Merci|Maître|[A-Z]{2,3}$_h*\\r?\$)\\b)'
+    '(?!(?:(?:Le|La|Les)$_h+)?(?:${[
+      ...etablissementKeywords,
+      ..._motsStructure,
+      'Bâtonnier',
+      'Président',
+      'Présidente',
+      'Directeur',
+      'Directrice',
+      'Greffier',
+      'Conseil'
+    ].join('|')})\\b)'
     '((?:$_initiales){0,2}$_unite(?:$_h+$_unite){0,2}'
     '|$_unite$_h+[A-ZÀ-Þ]\\.)$_h*\\r?\$',
     multiLine: true,
@@ -5900,7 +5977,8 @@ final class NameDetector implements EntityDetector {
     try {
       final etats = etatsDePatronymes(knownSurnames);
       if (!etats.compose && !_uneParticuleCapitales.hasMatch(text)) {
-        return _prolongeParticulesCapitales(text, _detectLecture(text));
+        return _patronymeDerriereLibelle(
+            text, _prolongeParticulesCapitales(text, _detectLecture(text)));
       }
       final principale =
           NameDetector(knownSurnames: etats.tete)._detectLecture(text);
@@ -5918,8 +5996,10 @@ final class NameDetector implements EntityDetector {
       } finally {
         Interrupteurs.regleParticule = avant;
       }
-      return _prolongeParticulesCapitales(
-          text, _unionAdditive(text, plancher, principale));
+      return _patronymeDerriereLibelle(
+          text,
+          _prolongeParticulesCapitales(
+              text, _unionAdditive(text, plancher, principale)));
     } finally {
       _videCachesDeLecture();
     }
@@ -6107,6 +6187,177 @@ final class NameDetector implements EntityDetector {
     }
     if (change) signaleProlongation();
     return change ? resultat : entites;
+  }
+
+  /// P2-1249 : blancs, puis civilité facultative, derrière un libellé qui
+  /// annonce une personne (liste fermée). Seul endroit où la règle lit : en
+  /// prose, rien ne dit où finit un nom.
+  static final RegExp _libelleDePersonne = RegExp(
+      '(?<![\\p{L}\\p{N}_])(?:'
+      '(?:(?:salarié|employé|agent|intéressé|patient|résident|référent)e?'
+      '|collaborat(?:eur|rice)|stagiaire|bénéficiaire)'
+      '(?:$_h+concernée?)?$_h*:'
+      '|(?:signalée?|rédigée?|validée?|vu)$_h+par$_h*:?'
+      '|(?:visa|signature(?:$_h+(?:salariée?|employeur))?)$_h*:'
+      ')$_h*(?:(?:M\\.|Mme|Mlle)$_h+)?',
+      caseSensitive: false,
+      unicode: true);
+
+  /// Mot écrit avec sa capitale, ou tout en capitales.
+  static const String _motCapital =
+      r"(?:\p{Lu}\p{Ll}+(?:[-'’]\p{Lu}?\p{Ll}+)*|\p{Lu}{2,}(?:[-'’]\p{Lu}+)*)";
+
+  /// Le nom s'arrête là : ni mot collé, ni adresse électronique, ni autre mot
+  /// à capitale derrière un seul blanc (« … Kervadec Mail », « … Des RH »).
+  static const String _finDeNomDeLibelle =
+      r'(?![\p{L}\p{N}_@\x27’-])(?!\.[\p{L}\p{N}])'
+      r'(?![ \u00A0\u202F][\p{Lu}\p{N}])';
+
+  /// « Prénom [particule] Patronyme [Second] ».
+  static final RegExp _prenomPuisPatronyme = RegExp(
+      '($_motCapital)$_h+'
+      '((?:(?:de$_h+la|de|du|des|le|la|van|von|mac|DE$_h+LA|DE|DU|DES|LE|LA|'
+      "VAN|VON|MAC|Des|De|Le|La|Van|Von|Mac)$_h+|d['’])?)"
+      '($_motCapital)(?:$_h($_motCapital))?$_finDeNomDeLibelle',
+      unicode: true);
+
+  /// Plus strict que [_finDeNomDeLibelle] : un second nom n'est pris que
+  /// devant une ponctuation, une fin de ligne ou une colonne.
+  static final RegExp _finDeSecondNom =
+      RegExp(r'$|[.,;)(|\]\r\n]|[ \t\u00A0]{2}|[ \t]+[—–-][ \t]');
+
+  /// « MAC PATRONYME Prénom » : la particule en capitales restait dehors.
+  static final RegExp _particulePuisNomPuisPrenom = RegExp(
+      '((?:MAC|MC|AÏT|BEN|DE|DU|LE|LA|VAN|VON)$_h+)'
+      "(\\p{Lu}{3,}(?:[-'’]\\p{Lu}+)*)$_h+($_motCapital)$_finDeNomDeLibelle",
+      unicode: true);
+
+  /// « PATRONYME, Prénom » en tête de ligne, derrière un deux-points ou un
+  /// tiret long.
+  static final RegExp _nomVirgulePrenom = RegExp(
+      '(?:^|[:—–])$_h*'
+      '(?<nom>(?:(?:LE|LA|DE|DU|DES|VAN|VON|MAC)$_h+){0,2}$_motCapital)'
+      '$_h*,$_h*(?<prenom>$_motCapital)'
+      r'(?![\p{L}\p{N}_@])(?!\.[\p{L}\p{N}])'
+      '(?=$_h*(?:[.,;)|(\\]]|[\\r\\n]|\$)|[ \\t\\u00A0]{2})',
+      multiLine: true,
+      unicode: true);
+
+  /// Vrai si [mot] peut finir un nom derrière un libellé : ni mot ordinaire,
+  /// ni rubrique, ni sigle, ni établissement.
+  static bool _patronymePossibleDeLibelle(String mot) {
+    final bas = _foldAccents(mot.toLowerCase());
+    final capitales = mot == mot.toUpperCase();
+    if (capitales && (mot.length < 4 || !_voyelle.hasMatch(bas))) return false;
+    return !vocabulaireCourant.contains(bas) &&
+        !MetierPatronymeDetector.motsNonPatronymes.contains(bas) &&
+        !_etiquettesDeFormulaire.contains(bas) &&
+        !_motsNonAbsorbesParProlongation.contains(bas) &&
+        !_motsDUsageApresParticule.contains(bas) &&
+        !_siglesApresParticule.contains(bas) &&
+        !_siglesDeStructure.contains(mot.toUpperCase()) &&
+        !_siglesOrganismes.contains(mot.toUpperCase()) &&
+        !_isExcludedAcronym(mot.toUpperCase()) &&
+        !_estMotDEtablissement(mot) &&
+        !estMotNeutre(mot.toLowerCase());
+  }
+
+  static final RegExp _voyelle = RegExp('[aeiouy]');
+
+  static bool _estPrenomDeLibelle(String mot) =>
+      !vocabulaireCourant.contains(_foldAccents(mot.toLowerCase())) &&
+      (_looksLikeKnownFirstName(mot) ||
+          _prenomsDeReference.estPrenom(normName(mot)));
+
+  /// P2-1249 : le patronyme qui accompagne un prénom, là où la structure dit
+  /// qu'il s'agit d'une personne (libellé, ou « NOM, Prénom »). Additive : la
+  /// façade relit sans elle et garde tout ce qui était masqué. Un second nom
+  /// reste une entité à part, pour que le dossier apprenne toujours le premier.
+  static List<DetectedEntity> _patronymeDerriereLibelle(
+      String text, List<DetectedEntity> entites) {
+    if (Interrupteurs.lectureDesVoisins || prolongationEteinte()) {
+      return entites;
+    }
+    final ajouts = <(int, int)>[];
+    for (final libelle in _libelleDePersonne.allMatches(text)) {
+      final m = _particulePuisNomPuisPrenom.matchAsPrefix(text, libelle.end);
+      if (m != null &&
+          _patronymePossibleDeLibelle(m.group(2)!) &&
+          _estPrenomDeLibelle(m.group(3)!)) {
+        ajouts.add((m.start, m.end));
+        continue;
+      }
+      final p = _prenomPuisPatronyme.matchAsPrefix(text, libelle.end);
+      if (p == null || !_estPrenomDeLibelle(p.group(1)!)) continue;
+      final particule = p.group(2)!;
+      final premier = p.group(3)!;
+      final second = p.group(4);
+      // Un seul blanc sépare les deux patronymes (voir le motif).
+      final finDuPremier = second == null ? p.end : p.end - second.length - 1;
+      if (particule.isEmpty && second == null) continue;
+      if (!_patronymePossibleDeLibelle(premier)) continue;
+      ajouts.add((p.start, finDuPremier));
+      if (second != null &&
+          _patronymePossibleDeLibelle(second) &&
+          !const {'adr', 'mel'}.contains(_foldAccents(second.toLowerCase())) &&
+          _finDeSecondNom.matchAsPrefix(text, p.end) != null &&
+          !communesGrandes.contains(_cleCommune(second))) {
+        ajouts.add((p.end - second.length, p.end));
+      }
+    }
+    for (final m in _nomVirgulePrenom.allMatches(text)) {
+      final nom = m.namedGroup('nom')!;
+      final prenom = m.namedGroup('prenom')!;
+      final dernier = nom.split(RegExp(r'\s+')).last;
+      if (!_estPrenomDeLibelle(prenom) ||
+          !_patronymePossibleDeLibelle(dernier)) {
+        continue;
+      }
+      final debutNom = m.start + m.group(0)!.indexOf(nom);
+      final debutLigne = text.lastIndexOf('\n', debutNom) + 1;
+      final sousLibelle = _libelleDePersonne
+          .allMatches(text.substring(debutLigne, debutNom))
+          .any((l) => l.end == debutNom - debutLigne);
+      // Sans libellé, il faut une particule en capitales (« LA X, Paul ») :
+      // « MERCI, Julie » et « URGENT, Julie » restent lisibles.
+      if (!sousLibelle &&
+          (nom == dernier ||
+              nom != nom.toUpperCase() ||
+              !_motCapitalesPatronyme(dernier) ||
+              communesGrandes.contains(_cleCommune(nom)))) {
+        continue;
+      }
+      ajouts.add((debutNom, debutNom + nom.length));
+      final finPrenom = m.start + m.group(0)!.length;
+      ajouts.add((finPrenom - prenom.length, finPrenom));
+    }
+    if (ajouts.isEmpty) return entites;
+    final resultat = [...entites];
+    var change = false;
+    for (var (debut, fin) in ajouts) {
+      if (resultat.any((e) => e.start <= debut && e.end >= fin)) continue;
+      final touches = [
+        for (final e in resultat)
+          if (e.start < fin && e.end > debut) e,
+      ];
+      if (touches.any((e) => e.type != EntityType.nom)) continue;
+      for (final e in touches) {
+        if (e.start < debut) debut = e.start;
+        if (e.end > fin) fin = e.end;
+        resultat.remove(e);
+      }
+      change = true;
+      resultat.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: 0.6,
+      ));
+    }
+    if (!change) return entites;
+    signaleProlongation();
+    return resultat..sort((a, b) => a.start - b.start);
   }
 
   /// Union de [plancher] (sortie de `main`) et [ajouts] (sortie avec la règle),
@@ -6501,6 +6752,42 @@ final class NameDetector implements EntityDetector {
       claimed.add(start, match.end);
     }
 
+    // Titre de fonction derrière la civilité (P2-1238).
+    for (final match in _civiliteTitreDeFonction.allMatches(text)) {
+      final groupe = match.group(1)!;
+      final debut = match.end - groupe.length;
+      // « M. le Président Paul Drouvier » est déjà masqué, titre compris : la
+      // lecture d'avant reste, pour ne rien rendre lisible.
+      if (_looksLikeKnownFirstName(groupe.split(_blancDansNom).first)) continue;
+      var fin = debut;
+      // « Président Drouvier Vaurelec » : deux mots ; « Président Drouvier
+      // Adjoint » : le second reste lisible.
+      for (final u in _uniteAt.allMatches(groupe)) {
+        // « Président de la Commission » : « de », « du », « des » en
+        // minuscules ouvrent un complément, pas un nom. Un nom à particule
+        // écrit ainsi reste en clair, comme avant.
+        if (_complementDeTitre.hasMatch(u.group(0)!) ||
+            !_nomDerriereTitre(u.group(0)!.split(_blancDansNom).last)) {
+          break;
+        }
+        fin = debut + u.end;
+      }
+      if (fin == debut || claimed.overlaps(debut, fin)) continue;
+      final name = text.substring(debut, fin);
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: debut,
+          end: fin,
+          value: name,
+          // Comme derrière une civilité : le patronyme est appris et repris.
+          confidence: 0.9,
+        ),
+      );
+      surnameSources.add(name);
+      claimed.add(debut, fin);
+    }
+
     // « (ex-Garnier) » : nom de naissance entre parenthèses (P2-81).
     for (final match in _exNomNaissance.allMatches(text)) {
       final name = match.group(1)!;
@@ -6542,6 +6829,7 @@ final class NameDetector implements EntityDetector {
       (_enteteMail, true),
       (_aEcrit, false),
       (_signature, true),
+      (_signatureSuite, true),
       (_etiquetteRole, true),
       (_cleDonneeLax, true),
       (_cleDonneePlain, true)
@@ -6555,7 +6843,7 @@ final class NameDetector implements EntityDetector {
         final name = match.group(1)!;
         // Signature : trois mots tout en majuscules (« POUR LE SERVICE »)
         // sont une mention, non un nom.
-        if (identical(re, _signature) &&
+        if ((identical(re, _signature) || identical(re, _signatureSuite)) &&
             name == name.toUpperCase() &&
             name.split(RegExp(r'\s+')).length > 2) {
           continue;
@@ -8075,9 +8363,11 @@ final class NameDetector implements EntityDetector {
   );
 
   static final RegExp _libelleNomDeVoie = RegExp(
-    r'^[ \t\u00A0\u202F]*(?:[-•*>][ \t]*)?nom'
+    r'^[ \t\u00A0\u202F]*(?:[-•*>][ \t]*)?(?:nom'
     '(?:[ \t]+(?:de naissance|de famille|de jeune fille|d[\'’]usage|marital|'
     'du patient|de la patiente|du résident|de la résidente))?'
+    // P2-1252 : « Patient : X », « Résidente : X ».
+    r'|patient(?:e|\(e\))?|résident(?:e|\(e\))?)'
     r'[ \t\u00A0\u202F]*:[ \t\u00A0\u202F]*$',
     caseSensitive: false,
     unicode: true,
