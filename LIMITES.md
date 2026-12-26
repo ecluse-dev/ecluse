@@ -3037,8 +3037,12 @@ un XML, un `INSERT` SQL, un message HL7, une ressource FHIR ou une adresse `pré
 suivantes, tel quel et avec sa capitale (`Ecluse.redact` avec `Dossier` : 0 nom sur 100 en clair par voie structurée,
 contre 100). **Restent en clair** : une donnée sans rien qui montre une personne (ni prénom, ni segment `PID`, ni
 vCard, ni `resourceType` de personne : sans cela un produit suivrait le dossier) ; les clés `name`, `titulaire`,
-`destinataire` ; une adresse dont la seconde moitié est aussi un prénom ; un nom accentué dont l'adresse a perdu
-l'accent (15 noms inventés sur 100 sur la voie de l'adresse) ; la reprise en minuscules.
+`destinataire`, `surname`, `family_name`, `NomPatient` ; une adresse autre que `prénom.nom@` ou `prénom_nom@`
+(`nom.prénom@`, initiale, tiret, trois parties, chiffre) ou dont la seconde moitié est aussi un prénom ; un nom accentué dont l'adresse a perdu
+l'accent (15 noms inventés sur 100 sur la voie de l'adresse) ; la reprise en minuscules. **Coût** (sonde de #1851) :
+la preuve de personne vaut pour toute la pièce ; dans un export qui mêle des personnes et des objets, la valeur d'une
+clé `nom` d'une commune, d'un jour ou d'un service suit aussi le dossier, de même qu'un mot courant dans une adresse
+`marie.<mot>@`.
 
 #### 5.2.9 Adresses sans code postal, identifiants étiquetés, IBAN, téléphones étrangers
 
