@@ -1297,6 +1297,25 @@ sur 500 dans chacune des sept colonnes d'identité. **Non vérifié** : aucun fi
 Google Sheets n'a été essayé, seulement des classeurs fabriqués par les tests, `openpyxl` et
 LibreOffice.
 
+### Présentations en option, `.pptx` et `.odp` (P2-1243, P2-1187, P2-1188)
+
+Lues seulement si l'application les demande (`formatsPresentations` ; la démo
+les active). Sont lus : titres, corps, zones de texte, formes groupées,
+tableaux et notes du présentateur.
+
+- **Ordre de lecture** : les diapositives suivent l'ordre de la présentation ;
+  dans une diapositive, le texte sort dans **l'ordre du fichier** (ordre
+  d'empilement), sans tri par position. Un titre peut suivre le corps du texte.
+  Relisez l'aperçu avant l'envoi.
+- **Non lus, signalés** : diapositives, formes et cases masquées (comptées),
+  commentaires, texte des masques et dispositions, pieds de page déclarés d'un
+  `.odp`, texte de remplacement des images, graphiques, SmartArt, objets
+  incorporés ; les images ont leur avertissement.
+- **Refusés** : mot de passe, XML douteux, archive trop dense, présentation
+  sans texte faite d'images ou d'objets ; `.ppt`, `.pptm`, `.ppsx`, `.potx`.
+- **Non vérifié** : aucun fichier écrit par Microsoft PowerPoint n'a été
+  essayé ; en `.odp`, une forme posée sur un calque invisible serait lue.
+
 ### Intégrité des archives `.docx` et `.odt` (P2-27)
 
 Un `.docx` ou `.odt` dont le contenu ne correspond plus à la somme de contrôle
@@ -3313,15 +3332,21 @@ résolveur de chevauchements (`resolveOverlaps`), traité en P2-66. **Non trait�
 `ignored_parts`), cellules à plusieurs lignes dont le contenu relève d'une seule valeur (les paragraphes d'une cellule sont joints
 par une espace).
 
-**Colonnes d’un PDF (P2-1260).** Un PDF ne dit pas où finit une colonne. L’espace devient une tabulation seulement
-quand le blanc dépasse la hauteur du texte, que la suite commence à la même abscisse qu’une autre suite de grand blanc
-à trois lignes au plus, et que les blancs de la ligne ne sont pas tous égaux (justification). Une cellule vide garde sa
-tabulation. Mesure sur PDF construits (`reportlab`, LibreOffice), noms inventés : 60 noms sur 480 en clair avant,
-0 après ; 0 tabulation dans 300 textes justifiés et 30 pages à deux colonnes. **Restent comme avant, sans
-avertissement** : colonnes centrées ou alignées à droite (116 noms sur 160 en clair), tableau d’une seule rangée (29 sur
-40), colonnes séparées de moins d’une hauteur de texte. **Refus nouveau** : deux tableaux de largeurs différentes à la
-suite, sans titre de section reconnu, sont refusés à l’envoi comme le même contenu collé (60 PDF sur 60 ; ils partaient
-avant, noms en clair). Aucun PDF réel ni produit par Word n’a été essayé.
+**Colonnes d’un PDF (P2-1260, P2-1271).** Un PDF ne dit pas où finit une colonne. L’espace devient une tabulation
+seulement quand le blanc dépasse la hauteur du texte, que la suite commence à la même abscisse qu’une autre suite de
+grand blanc à trois lignes au plus, et que les blancs de la ligne ne sont pas tous égaux (justification). Une cellule
+vide garde sa tabulation. Sur PDF construits (`reportlab`, LibreOffice), noms inventés : 60 noms sur 480 en clair avant
+P2-1260, 0 après. **Restent en clair** : colonnes centrées ou alignées à droite, tableau d’une seule rangée, rangée dont
+les blancs tombent égaux (12 noms sur 250 dans des tableaux alignés à gauche). **Depuis P2-1271 ces documents portent
+l’avertissement `colonnes_douteuses`**, avec les numéros de page : grand blanc resté une espace, ou rangée aux blancs
+égaux très larges ou alignés sur une voisine. L’avertissement ne masque rien : le texte est à relire. Il manque toujours
+pour des colonnes séparées de moins d’une hauteur de texte, pour une rangée unique aux blancs égaux et de moins de trois
+hauteurs, et pour une rangée qui commence et finit exactement comme une ligne de prose voisine. Il paraît aussi à tort, sur un texte justifié qui place
+chaque mot (56 documents sur 600 avec police incorporée, paragraphes très lâches ; 78 sur 300 sans police incorporée) ;
+une partie de ces textes reçoit déjà des tabulations depuis P2-1260 (26 sur 600 et 55 sur 300). Aucun sur 300 textes
+justifiés par `reportlab` ni sur 300 par LibreOffice. Une mise en page en deux blocs (en-tête de courrier, signature)
+peut le déclencher. **Refus** : deux tableaux de largeurs différentes à la suite, sans titre de section reconnu, sont
+refusés à l’envoi comme le même contenu collé. Aucun PDF réel ni produit par Word n’a été essayé.
 
 **Formats texte structurés à l'ingestion (P2-67).** Les fichiers `.csv`, `.tsv`, `.json`, `.html`/`.htm` et `.xml` étaient refusés
 (« Format non traité ») alors que la détection lit désormais leur structure : en-tête CSV (P2-61), clés de données explicites (P2-61), tableaux
@@ -6698,6 +6723,13 @@ l'est pas.
 derrière un déterminant et un lien est masqué. Mesuré sur 200 phrases : 189 en clair avant, 8 après ; 200 témoins, 1 masqué avant et
 après. **Restent en clair** : un prénom absent de la table, un prénom qui est aussi un mot courant (« pierre », « claire ») suivi d'un
 mot qui n'est pas un verbe reconnu, un lien absent de la liste (« amie », « voisine »).
+
+**Patronyme derrière un lien de parenté (P2-1254).** « sa fille quorvaux », « son fils tassvaux » : un mot qui n'est ni un prénom ni
+un mot ordinaire est masqué, établi et repris par le dossier. Mesuré sur 200 lignes à noms inventés (chemin `Ecluse.redact`) : 200
+en clair avant, 0 après. **Coût** : sur 215 qualificatifs écrits derrière un proche, 9 sont masqués (1 avant), surtout des métiers ;
+sur un second jeu de 165 adjectifs et métiers écrit après la liste d'exclusion, **63 le sont** (0 avant), et le mot mal lu est alors
+repris dans les pièces suivantes. Dans un nom écrit avec une capitale, la règle ne fait rien. **Restent en clair** : un patronyme qui est aussi un mot ordinaire, un état ou un rang
+(« cadet », « veuf »), derrière une particule (« sa fille de quorvaux ») ou une élision (« sa fille l’hermitte ») ou un lien absent de la liste.
 
 **Nom derrière une personne suivie (décision 309).** « La patiente Quorvaux dort », « Résident X », « Usager X », « Bénéficiaire X »,
 « Hébergée X », « Pensionnaire X » : le mot à capitale est masqué, et repris seul dans le texte et dans la pièce suivante. **Coût** : un

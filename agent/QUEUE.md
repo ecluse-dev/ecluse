@@ -1254,7 +1254,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1185 | code | Présentations : budget commun d’octets et de balises entre les parties d’une archive (décision 310) | - | fusionnée |
 | P2-1186 | code | Lire les présentations `.pptx` (décision 310) | P2-1185 | remplacée par P2-1243 |
 | P2-1187 | code | Lire les présentations `.odp` (décision 310) | P2-1243 | fusionnée |
-| P2-1188 | code | Présentations dans la démo et dans `LIMITES.md` (décision 310) | P2-1187 | à faire |
+| P2-1188 | code | Présentations dans la démo et dans `LIMITES.md` (décision 310) | P2-1187 | fusionnée |
 | P2-1189 | code | Fuite : « Nom : Absent », « M. Absent est venu. » (décision 310) | - | à faire |
 | P2-1190 | code | En capitales, le dossier reprend les mots courants d’un nom homonyme (décision 310) | - | remplacée par P2-1213 |
 | P2-1191 | mesure | Durée des tests et des contrôles : où passent les heures des agents ? (décision 310) | - | fusionnée |
@@ -1320,7 +1320,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1251 | code | Sur-masquage : le vocabulaire courant pour les autres règles qui masquent le mot suivant (décision 318) | - | PR ouverte |
 | P2-1252 | code | Fuite : « Patient : X », « Résident : X » avec un nom inconnu, 100 sur 100 en clair (décision 319) | - | fusionnée |
 | P2-1253 | code | Fuite : le dossier oublie un nom lu dans un JSON, un SQL, un HL7, un FHIR ou une adresse électronique (décision 319) | - | fusionnée |
-| P2-1254 | code | Fuite : « sa fille x », « son fils x » en minuscules, nom inconnu, 100 sur 100 en clair (décision 319) | - | à faire |
+| P2-1254 | code | Fuite : « sa fille x », « son fils x » en minuscules, nom inconnu, 100 sur 100 en clair (décision 319) | - | fusionnée |
 | P2-1255 | code | Sur-masquage : mots ordinaires derrière un rôle dans un formulaire, reprise de P2-1226 (décision 319) | - | fusionnée |
 | P2-1256 | code | Fuite : HL7 `PID-6`, `NK1`, `PV1` et FHIR en XML (décision 319) | - | fusionnée |
 | P2-1257 | mesure | Le même texte en `.docx`, `.xlsx`, `.pptx`, `.pdf` et collé : quels noms fuient dans un format et pas dans l’autre ? (décision 319) | - | fusionnée |
@@ -1333,18 +1333,21 @@ tâches copiées ici sont prises par l'agent.
 | P2-1264 | code | Secret : clé de sécurité, clé réseau, `psk=`, `value=` (décision 320) | P2-1263 | à faire |
 | P2-1265 | code | Fuite : « On note que X refuse », le nom seul derrière « que », 78 sur 700 en clair (décision 320) | - | à faire |
 | P2-1266 | code | Fuite : signatures et parties d’un écrit d’avocat, « Confraternellement, X », « X c/ Y », « L. X » seul (décision 320) | - | fusionnée |
-| P2-1267 | code | Fuite : « X c/ Y », « X / Y » et « L. X » seul sur sa ligne dans un écrit d’avocat (décision 321) | - | à faire |
+| P2-1267 | code | Fuite : « X c/ Y », « X / Y » et « L. X » seul sur sa ligne dans un écrit d’avocat (décision 321) | - | PR ouverte |
 | P2-1268 | code | Fuite : numéros du médico-social, allocataire CAF, « Réf. MDPH », projet personnalisé (décision 321) | P2-1239 | à faire |
-| P2-1269 | code | Fuite : « Déclarant : NOM Prénom », « Stagiaire : NOM Prénom », prénom rare (décision 321) | - | à faire |
+| P2-1269 | code | Fuite : « Déclarant : NOM Prénom », « Stagiaire : NOM Prénom », prénom rare (décision 321) | - | fusionnée |
 | P2-1270 | code | Sur-masquage : une date et une heure sur deux lignes lues comme un téléphone (décision 321) | - | à faire |
-| P2-1271 | code | PDF : colonnes centrées ou à droite, rangée unique ; avertir quand la frontière est douteuse (décision 321) | - | à faire |
+| P2-1271 | code | PDF : colonnes centrées ou à droite, rangée unique ; avertir quand la frontière est douteuse (décision 321) | - | fusionnée |
 | P2-1272 | code | Deux tableaux de largeurs différentes à la suite : lire chacun au lieu de refuser (décision 321) | - | PR ouverte |
 | P2-1273 | mesure | Noms en clair dans des messages courts, écrits vite, entre collègues (décision 321) | - | à faire |
 | P2-1274 | code | Sur-masquage : jours, médicaments, logiciels et étiquettes masqués derrière « Salariée : Prénom Nom » (décision 322) | - | à faire |
 | P2-1275 | mesure | « X : » en tête de ligne avec un second indice (décision 322) | - | à faire |
-| P2-1276 | mesure | Noms en clair dans un échange complet : question, réponse de l’IA, relance (décision 322) | - | à faire |
+| P2-1276 | mesure | Noms en clair dans un échange complet : question, réponse de l’IA, relance (décision 322) | - | fusionnée |
 | P2-1277 | code | Fuite : `PID-9`, `NK1-30`, `display` d’une référence FHIR, entités XML (décision 323) | - | à faire |
 | P2-1278 | mesure | Les limites écrites dans `LIMITES.md` sont-elles encore vraies ? (décision 323) | - | à faire |
+| P2-1279 | code | Fuite : un nom déjà masqué dans la session revient en clair écrit en minuscules, 200 sur 200 (décision 324) | - | à faire |
+| P2-1280 | code | Fuite : « Son fils Priyan Aubvaux », prénom rare et nom inconnu derrière un lien de parenté (décision 324) | - | à faire |
+| P2-1281 | mesure | Un seul numéro pour toutes les écritures d’une personne dans la démo (décision 324) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -7833,3 +7836,15 @@ Agent D. Restes de P2-1256, mêmes fichiers. **Fini quand** : 100 noms par champ
 ### P2-1278 (décision 323)
 
 Agent C. Une quarantaine de décisions en trois jours : des phrases « reste en clair » sont périmées. Relève chaque phrase « reste(nt) en clair » ou « masqué à tort » qui cite un exemple, rejoue l’exemple avec `Ecluse.redact` sur `main`. **Fini quand** : `agent/specs/P2-1278.md` donne la liste des phrases fausses, avec la ligne, l’exemple et la sortie d’aujourd’hui ; aucune correction de `LIMITES.md` dans cette tâche.
+
+### P2-1279 (décision 324)
+
+Agent B, EN PREMIER. Fiche 2 de `agent/specs/P2-1276.md` : « quorvaux va mieux » après « Mme Julie Quorvaux ». C’est la façon d’écrire dans une conversation. Fichiers prévus : `ecluse.dart`, `session.dart`, `sas_server.dart`, un test, `LIMITES.md`. Un nom appris est repris en minuscules s’il n’est **ni** dans `vocabulaire_courant.dart` (accords compris), **ni** un mot du français par une autre liste ; s’il l’est (« petit », « blanc »), il n’est repris que devant un verbe de personne ou derrière une civilité. **Fini quand** : 200 noms inventés et 200 noms de l’Insee, reprises en minuscules, avant et après, texte seul, `Dossier` et session de la démo ; mots courants masqués à tort comptés à part ; « il ne faut pas la lever » et « un petit pain blanc » jamais touchés. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1280 (décision 324)
+
+Agent A. Fiche 1 de `agent/specs/P2-1276.md`, avec ses fichiers et son « Fini quand ». L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1281 (décision 324)
+
+Agent A. Fiche 3 de `agent/specs/P2-1276.md`.

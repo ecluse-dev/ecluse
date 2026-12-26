@@ -24,7 +24,7 @@ autre navigateur. À dire si on vous le demande.
 2. Lancer en mode répétition si vous n'avez pas de clé :
    `ECLUSE_DEMO_REPETITION=1 dart run bin/serve.dart` depuis `packages/ecluse_demo`.
    La ligne de démarrage doit dire :
-   « formats lus : texte, PDF ; en option, activés ici : Word (.docx), Excel (.xlsx), LibreOffice (.odt, .ods) ».
+   « formats lus : texte, PDF ; en option, activés ici : Word (.docx), Excel (.xlsx), LibreOffice (.odt, .ods), présentations (.pptx, .odp) ».
 3. Page : « Référence chargée : prénoms INSEE, maladies rares, risque. » (sinon **ne
    pas montrer**) et bandeau « MODE RÉPÉTITION — réponse simulée localement, ce n'est
    pas une IA ».
