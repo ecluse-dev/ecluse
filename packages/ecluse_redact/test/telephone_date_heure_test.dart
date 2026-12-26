@@ -26,6 +26,13 @@ void main() {
     '04.10.20.26.01 heures de visite': '04.10.20.26.01',
     'Joignable au 04 10 20 26 01 hier': '04 10 20 26 01',
     'Appeler le 04/10/2026 01 23': '04/10/2026 01',
+    // Sonde de #1881 : un numéro annoncé, ou écrit avec des espaces.
+    'Tél 04/10/2026 01h à 18h': '04/10/2026 01',
+    'Portable 06 12 2045 18h': '06 12 2045 18',
+    'Appeler le 06.12.2019 15 H': '06.12.2019 15',
+    'Mobile n° 06/12/2019 15h': '06/12/2019 15',
+    'Mme Zavrillec 06 12 2019 15h': '06 12 2019 15',
+    'Décédé le 04/10/1956 08h30 à la maternité.': '04/10/1956 08',
   };
   for (final MapEntry(key: texte, value: numero) in numeros.entries) {
     test('toujours masqué : ${texte.replaceAll('\n', '⏎')}', () async {

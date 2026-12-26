@@ -510,7 +510,9 @@ final class NameDetector implements EntityDetector {
 
   static bool _peutNommerUnProche(String unite) {
     final mot = unite.split(_blancDansNom).last;
+    // « Son père Alzheimer sévère » : une maladie, pas un prénom.
     return _nomDerriereTitre(mot) &&
+        !const {'alzheimer', 'parkinson'}.contains(mot.toLowerCase()) &&
         !estMotCourant(_foldAccents(mot.toLowerCase()), aussiEs: true);
   }
 
@@ -6540,6 +6542,25 @@ final class NameDetector implements EntityDetector {
     'compagnie', 'association', 'fondation', 'groupe', 'assurance',
     'assurances', 'courrier', 'decision', 'arrete', 'employeur', //
     'garde', 'dommages', 'divorce', 'pension', 'succession', 'tutelle', //
+    // Sonde de #1874 (décision 326) : aucun de ces mots n'est aux fichiers de
+    // l'Insee. « Mars », « Toux » ou « Partage » y sont : ils restent masqués.
+    'lutte', 'prevention', 'isolement', 'collyre', 'pommade', 'garage', //
+    'riverains', 'loyers', 'indemnites', 'licenciement', 'malfacons', //
+    'servitude', 'penale', 'civile', 'penal', 'maif', 'macif', 'ratp', //
+    'sncf', 'axa', 'oniam', 'gmf', 'mma', 'matmut', 'intime', 'intimee', //
+    'defendeur', 'demandeur', 'adversaire', 'appelant', 'appelante', //
+    'requerant', 'requerante', 'prevenu', 'avenue', 'dr', 'me', //
+    'reference', 'avocate', 'patientele', 'carrosserie', 'voisinage', //
+    'construction', 'responsabilite', 'chute', 'chutes', 'fugue', //
+    'canicule', 'grippe', 'vaccin', 'vaccination', 'covid', 'traitement', //
+    'antalgique', 'antibiotique', 'protection', 'impayes', 'charges', //
+    'expulsion', 'filiation', 'contentieux', 'consommation', //
+    'surendettement', 'prudhommes', 'urssaf', 'cpam', 'caf', 'mdph', //
+    'ehpad', 'residence', 'copropriete', 'syndic', 'douleur', 'nausees', //
+    'constipation', 'escarres', 'infection', 'risque', 'risques', //
+    'dopage', 'harcelement', 'discrimination', 'violence', 'violences', //
+    'agression', 'vols', 'incendie', 'degats', 'eaux', 'sinistre', //
+    'accident', //
   };
 
   static bool _designeUnePersonne(String partie) {
