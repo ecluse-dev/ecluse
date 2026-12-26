@@ -6596,3 +6596,9 @@ aussi une commune, seul en fin de ligne (« Ch 7 Roux. ») ; un numéro sans « 
 chiffres en tête de ligne suivis de « : ». **Masqué à tort** : un mot à majuscule qui n'est pas un nom et qui porte le même
 indice (« Ch 34 Pyrexie », « Ch 3 Siphon bouché ») ; en minuscules après le numéro, il reste lisible. La restauration rend le
 texte exact.
+
+**« Nom I. : » en tête de ligne (P2-1178).** « Quorvaux J. : pansement fait » est masqué. **Restent en clair** : sans point (« Quorvaux J : »),
+sans deux-points (« Quorvaux J. refuse »), et le nom repris seul plus loin.
+
+**Numéros d'une personne soignée (P2-1174).** « Numéro de séjour », « n° de venue », « d'ordonnance »… suivis d'au moins cinq chiffres sont
+masqués, en prose, en colonne et en clé JSON. **Restent en clair** : les libellés abrégés (« N° séj. ») ou suivis d'un qualificatif.
