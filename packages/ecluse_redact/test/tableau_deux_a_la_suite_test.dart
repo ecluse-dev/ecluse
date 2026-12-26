@@ -11,11 +11,15 @@ void main() {
         'Chambre\tNom\tObservation\n101\tTassvaux\tRAS\n102\tGauvoni\tRAS',
     'liste puis liste plus large': 'Nom;Poste\nPerrquin;IDE\nTassvaux;AS\n'
         'Chambre;Nom;Observation\n101;Gauvoni;RAS',
-    'liste puis liste plus étroite': 'Chambre;Nom;Observation\n101;Perrquin;RAS\n'
-        'Nom;Poste\nTassvaux;AS\nGauvoni;IDE',
+    'liste puis liste plus étroite':
+        'Chambre;Nom;Observation\n101;Perrquin;RAS\n'
+            'Nom;Poste\nTassvaux;AS\nGauvoni;IDE',
     'trois tableaux': 'Nom;Poste\nPerrquin;IDE\n'
         'Chambre;Nom;Observation\n101;Tassvaux;RAS\n'
         'Nom;Poste\nGauvoni;AS',
+    'formulaire à date puis liste':
+        'Nom\tPerrquin\nDate de naissance\t14/07/1941\n'
+            'Chambre\tNom\tObservation\n101\tTassvaux\tRAS',
     'second tableau sans colonne de noms': 'Nom;Poste\nPerrquin;IDE\n'
         'Heure;Service;Observation\n8 h;Accueil;RAS',
   };
@@ -30,6 +34,8 @@ void main() {
   }
 
   const refus = {
+    'premier en-tête inconnu': 'Nom;Zorglub\nPerrquin;x\n'
+        'Chambre;Nom;Observation\n101;Tassvaux;RAS',
     'rang tronqué': 'Chambre;Nom;Observation\n101;Perrquin;RAS\n102;Tassvaux',
     'rang tronqué fait d’en-têtes, des rangs ensuite':
         'Chambre;Nom;Observation\n101;Perrquin;RAS\nService;Poste\n'

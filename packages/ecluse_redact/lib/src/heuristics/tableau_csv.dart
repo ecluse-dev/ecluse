@@ -1267,6 +1267,12 @@ final _entreMots = RegExp(r'[ \t\u00A0\u202F]+');
     final l = lignes[j];
     if (l.start == l.end || !porte(l)) break;
     final cells = _cellules(text, l.start, l.end, sep);
+    // P2-1272 : le formulaire s'arrête où commence un autre tableau.
+    if (cells != null &&
+        cells.length != 2 &&
+        _ouvreUnAutreTableau(text, lignes, j, sep)) {
+      break;
+    }
     if (cells == null || cells.length != 2) return null;
     final g = _interieur(text, cells[0]);
     final libelle = _normalise(text.substring(g.start, g.end));
@@ -1663,6 +1669,16 @@ List<CelluleNom> _cellulesDeColonnes(
         // P2-1237 : « Client : X, né le … » n'est pas un en-tête. Les cellules
         // déjà lues restent masquées.
         if (_toutesDesSaisies(text, lignes, i, j)) break;
+        // P2-1272 : un second tableau, d'une autre largeur, commence ici.
+        // Ce qui précède doit être une liste à en-tête connu, ou un formulaire
+        // dont les valeurs sont lues : « Nom ; Quorvaux » pris pour un en-tête
+        // laisserait le nom partir en clair là où le texte était refusé.
+        if (!html &&
+            (_cellulesDEnTetesConnus(text, lignes[i], sep) != null ||
+                _formulaire(text, lignes, i, sep) != null) &&
+            _ouvreUnAutreTableau(text, lignes, j, sep)) {
+          break;
+        }
         throw TableauAmbiguException(
           j + 1,
           '${cells.length} colonnes au lieu de $nbColonnes',
@@ -1868,6 +1884,46 @@ bool _premiereVirguleEspacee(String ligne) {
 }
 
 bool _courte(String cellule) => cellule.trim().split(_entreMots).length <= 6;
+
+/// Vrai si la ligne [j] est l'en-tête d'un autre tableau : chaque cellule est
+/// un en-tête connu (P2-1272). Les rangs qui le suivent, jusqu'à une ligne
+/// vide, une ligne d'une cellule ou un autre en-tête, doivent avoir sa largeur,
+/// et il en faut au moins un : un rang tronqué fait de libellés (« Service ;
+/// Poste ») arrêterait sinon la lecture, et les noms suivants partiraient en
+/// clair.
+bool _ouvreUnAutreTableau(
+    String text, List<CelluleNom> lignes, int j, String sep) {
+  final entetes = _cellulesDEnTetesConnus(text, lignes[j], sep);
+  if (entetes == null) return false;
+  var rangs = 0;
+  for (var k = j + 1; k < lignes.length; k++) {
+    final l = lignes[k];
+    if (l.start == l.end) break;
+    final cellules = _sansVidesEnTrop(
+        text, _cellules(text, l.start, l.end, sep), sep, entetes);
+    if (cellules == null) return false;
+    if (cellules.length == 1) break;
+    if (cellules.length != entetes) {
+      if (_cellulesDEnTetesConnus(text, l, sep) == null) return false;
+      break;
+    }
+    rangs++;
+  }
+  return rangs > 0;
+}
+
+/// Nombre de cellules de [ligne] si elle en a deux au moins, toutes des
+/// en-têtes connus ; `null` sinon.
+int? _cellulesDEnTetesConnus(String text, CelluleNom ligne, String sep) {
+  final cellules = _cellules(text, ligne.start, ligne.end, sep);
+  if (cellules == null || cellules.length < 2) return null;
+  for (final brute in cellules) {
+    final c = _interieur(text, brute);
+    if (c.end <= c.start || c.end - c.start > 40) return null;
+    if (!_estUnEntete(text.substring(c.start, c.end))) return null;
+  }
+  return cellules.length;
+}
 
 /// Vrai si, à partir de la ligne [j], des noms restés seuls sont suivis d'un
 /// rang de [nb] colonnes (P2-1158).
