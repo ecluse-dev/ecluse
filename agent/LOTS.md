@@ -20,7 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1309, P2-1310, P2-1311, P2-1320
+LOT : P2-1311, P2-1320, P2-1326
+NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
 NOTE DU PILOTE (décision 329) : continue #1921 (P2-1309).
 NOTE DU PILOTE (décision 328) : P2-1300 et P2-1301 sont fusionnées. P2-1300 change l’avis du pilote : c’est à cela que sert une mesure.
 NOTE DU PILOTE (décision 327) : P2-1292 et P2-1287 sont fusionnées. P2-1284 est abandonnée : ton arrêt était juste.
@@ -38,7 +39,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1291, P2-1313, P2-1314
+LOT : P2-1313, P2-1314, P2-1325
+NOTE DU PILOTE (décision 330) : P2-1291 est fusionnée : la voie B n’apprend rien de plus. P2-1313 est la tâche la plus utile à la démonstration.
 NOTE DU PILOTE (décision 329) : P2-1285 et P2-1306 sont fusionnées : la voie B est la bonne. P2-1291 d’abord, elle dit ce que cela coûterait.
 NOTE DU PILOTE (décision 328) : rien de neuf.
 NOTE DU PILOTE (décision 327) : P2-1279 est fusionnée : la plus grosse fuite d’une conversation est fermée. P2-1285 après P2-1306 : dis si un `Dossier` par session sert encore.
@@ -53,7 +55,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1295, P2-1312, P2-1308, P2-1296
+LOT : P2-1312, P2-1308, P2-1296
+NOTE DU PILOTE (décision 330) : P2-1295 est fusionnée, resserrée par le pilote après la sonde.
 NOTE DU PILOTE (décision 329) : #1913 : le pilote corrige lui-même « Sophie;MATIN », « Karim;ABSENT » à la décision suivante ; passe à P2-1312.
 NOTE DU PILOTE (décision 328) : P2-1293 est fusionnée, aucun refus de trop dans mes 60 documents. P2-1295 : dans ta branche, « Sophie;MATIN », « Karim;ABSENT », « Julie;CARDIOLOGIE », « Rose;ROUGE » deviennent des noms, et le dossier les reprend partout. Exige au moins deux capitales **différentes**, et écarte la colonne quand la moitié de ses valeurs sont des mots courants, des moments, des états, des services ou des villes ; ces tableaux entrent dans tes témoins.
 NOTE DU PILOTE (décision 327) : #1907 (P2-1293) : le refus avec motif suffit. C’est la dernière fuite connue de la démonstration.

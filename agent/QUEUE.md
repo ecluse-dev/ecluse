@@ -1357,11 +1357,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-1288 | mesure | Numéros qui désignent une personne et partent en clair : quarante formes (décision 325) | - | fusionnée |
 | P2-1289 | mesure | Démo : trente documents ordinaires déposés l’un après l’autre (décision 325) | - | fusionnée |
 | P2-1290 | mesure | Tableaux sans en-tête ou à en-têtes inconnus (décision 325) | - | fusionnée |
-| P2-1291 | mesure | Ce qu’un `Dossier` apprend à tort (décision 325) | - | PR ouverte |
+| P2-1291 | mesure | Ce qu’un `Dossier` apprend à tort (décision 325) | - | fusionnée |
 | P2-1292 | code | Fuite : « QUORVAUX (Priyan) », « Priyan (Quorvaux) », 50 sur 50 en clair (décision 326) | - | fusionnée |
 | P2-1293 | code | Fuite : nom coupé au milieu dans une colonne étroite de PDF, 63 sur 80 en clair (décision 326) | - | fusionnée |
 | P2-1294 | code | Sur-masquage : « Me Martin⏎Avocat », « c/ Martin⏎Réf. », le mot de la ligne suivante pris pour un nom (décision 326) | - | à faire |
-| P2-1295 | code | Fuite : tableau à colonnes de noms sans en-tête reconnu, 50 % en clair (décision 326) | - | PR ouverte |
+| P2-1295 | code | Fuite : tableau à colonnes de noms sans en-tête reconnu, 50 % en clair (décision 326) | - | fusionnée |
 | P2-1296 | code | Tableaux : en-têtes abrégés (« NOM_PAT ») ou coupés entre guillemets (décision 326) | P2-1295 | à faire |
 | P2-1297 | code | Fuite : numéros fiscal, INE, étudiant, MSA, pension (décision 326) | - | fusionnée |
 | P2-1298 | code | Fuite : numéros de NDA, ordonnance, accident du travail, « Carte Vitale n° » (décision 326) | - | fusionnée |
@@ -1375,8 +1375,8 @@ tâches copiées ici sont prises par l'agent.
 | P2-1306 | mesure | Conversation de dix tours dans la démo après P2-1279 (décision 327) | - | fusionnée |
 | P2-1307 | mesure | Sur-masquage : quatrième corpus de travail à l’aveugle, 300 textes (décision 327) | - | à faire |
 | P2-1308 | code | PDF : un tableau dont une cellule passe à la ligne est refusé, 6 sur 10 (décision 328) | - | à faire |
-| P2-1309 | code | Fuite : « De : ZAVRILLEC Ouandrine », en-tête de courriel sans adresse (décision 328) | - | PR ouverte |
-| P2-1310 | code | Fuite : « Le 3 mars, Zavrillec, Ouandrine <…> a écrit » (décision 328) | - | PR ouverte |
+| P2-1309 | code | Fuite : « De : ZAVRILLEC Ouandrine », en-tête de courriel sans adresse (décision 328) | - | fusionnée |
+| P2-1310 | code | Fuite : « Le 3 mars, Zavrillec, Ouandrine <…> a écrit » (décision 328) | - | fusionnée |
 | P2-1311 | code | Sur-masquage : « Cc » lu comme un nom, « Tél » avalé par l’établissement de la ligne d’avant (décision 328) | - | à faire |
 | P2-1312 | code | PDF : nom coupé en deux dans une colonne centrée, à droite, en dernière place ou sur une seule rangée ; faux refus de Chromium (décision 329) | - | à faire |
 | P2-1313 | code | Démo : le sas détecte avec un `Dossier` par session, voie B (décision 329) | P2-1291 | à faire |
@@ -1390,6 +1390,9 @@ tâches copiées ici sont prises par l'agent.
 | P2-1321 | code | Fuite : « J. Nom » dans un compte rendu de réunion, présents, excusés, « Responsable : », « → » (décision 329) | - | à faire |
 | P2-1322 | code | Sur-masquage : « M. X⇥Infirmière », la fonction avalée par la tabulation (décision 329) | - | à faire |
 | P2-1323 | spec | Prénoms d’autres langues absents des deux listes : chinois, vietnamiens, africains, d’Europe de l’Est (décision 329) | - | à faire |
+| P2-1324 | code | Sur-masquage : « Voyez Julie Quorvaux », le mot de tête avalé par le nom (décision 330) | - | bloquée (réponse du mainteneur attendue) |
+| P2-1325 | mesure | « Salle Victor Hugo », « Résidence Jean Moulin » : ce que le sas retient d’un mot de lieu (décision 330) | - | à faire |
+| P2-1326 | mesure | Signatures de courriel et cartes de visite collées (décision 330) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -8058,3 +8061,15 @@ Agent F. Fiche 2 du § 6 de `agent/specs/P2-1304.md`. Elle démasque : sonde att
 ### P2-1323 (décision 329)
 
 Agent F. Fiche du § 5 de `agent/specs/P2-1305.md`. Aucun fichier téléchargé sans l’accord du mainteneur : proposer la source et la licence.
+
+### P2-1324 (décision 330)
+
+Agent B. Fiche 1 de `agent/specs/P2-1291.md`. « Voir », « Voyez », « Bilan », « Copie » et « Dossier » sont aux fichiers de l’Insee : accord du mainteneur nécessaire. Sonde attendue.
+
+### P2-1325 (décision 330)
+
+Agent B. Fiche 2 de `agent/specs/P2-1291.md`.
+
+### P2-1326 (décision 330)
+
+Agent A. 200 signatures inventées : prénom et nom, fonction, service, établissement, adresse, téléphones, logo en texte, mention de confidentialité. **Fini quand** : par ligne, noms, numéros et adresses en clair, mots masqués à tort ; trois fiches au plus.
