@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:ecluse_ingest/ecluse_ingest.dart';
+import 'package:ecluse_ingest/src/pdf/pdf_mots_coupes.dart';
 import 'package:test/test.dart';
 
 import 'support/pdf_construction.dart';
@@ -138,6 +139,18 @@ void main() {
       (198, 686, 'Aide-'),
       (198, 674, 'nuit'),
     ]));
+  });
+
+  test('fragments empilés par centaines : le travail reste borné', () {
+    final r = _lire([
+      for (var i = 0; i < 300; i++)
+        for (final y in [700.0, 688.0]) ...[
+          (90.0, y, 'abcdefg'),
+          (144.0, y, 'abcdefg'),
+        ],
+    ]);
+    expect(r, isA<IngestResult>());
+    expect(pdfComparaisonsDeMotsCoupes, lessThan(22000000));
   });
 
   test('bloc d\'adresse sans colonne voisine : lu', () {

@@ -64,6 +64,16 @@ class _Morceau {
   bool surLaMemeRangee(_Morceau autre) => autre.bas < haut && autre.haut > bas;
 }
 
+/// Fragments comparés au plus sur une page : au-delà, la vérification n'est pas
+/// menée à bout et la page est refusée (règle 4). Une page de tableau dense en
+/// demande quelques millions ; des fragments empilés par milliers, des
+/// milliards.
+const int _budget = 20000000;
+
+/// Comparaisons faites par le dernier appel à [motsCoupes], pour les tests de
+/// coût (sans horloge). Aucun effet sur la lecture.
+int pdfComparaisonsDeMotsCoupes = 0;
+
 /// Vrai quand [page] porte un mot qu'une cellule de tableau a probablement
 /// coupé : un mot seul, qui remplit sa colonne, suivi juste dessous et aligné
 /// par une suite collée à une lettre, sans l'espace que laisse un retour à la
@@ -102,6 +112,9 @@ bool motsCoupes(PdfPageText page) {
   }
   // Du haut de la page vers le bas.
   morceaux.sort((a, b) => b.bas.compareTo(a.bas));
+  pdfComparaisonsDeMotsCoupes = 0;
+  // Rangée suivante ou non : la réponse vaut pour une paire de lignes.
+  final rangees = <(int, int), bool>{};
 
   for (var i = 0; i < morceaux.length; i++) {
     final a = morceaux[i];
@@ -124,6 +137,7 @@ bool motsCoupes(PdfPageText page) {
       voisins.add(morceaux[j]);
     }
     for (final b in voisins) {
+      if (pdfComparaisonsDeMotsCoupes > _budget) return true;
       final ecart = a.bas - b.haut;
       if (ecart < -0.35 * a.hauteur || ecart > 0.8 * a.hauteur) continue;
       if ((b.hauteur - a.hauteur).abs() > 0.5) continue;
@@ -137,8 +151,9 @@ bool motsCoupes(PdfPageText page) {
       }
       // Largeur moyenne d'un caractère de la suite : ce qui ne tenait pas.
       final lettre = (b.droite - b.gauche) / suite.length;
-      if (_remplitSaColonne(a, b, lettre, voisins) &&
-          !_rangeeSuivante(a, b, text, voisins)) {
+      if (!_remplitSaColonne(a, b, lettre, voisins)) continue;
+      final lignes = ((a.bas * 10).round(), (b.bas * 10).round());
+      if (!(rangees[lignes] ??= _rangeeSuivante(a, b, text, voisins))) {
         return true;
       }
     }
@@ -159,6 +174,9 @@ bool _alignes(_Morceau a, _Morceau b) =>
 bool _rangeeSuivante(
     _Morceau a, _Morceau b, String text, List<_Morceau> voisins) {
   for (final haut in voisins) {
+    // Budget épuisé : pas de témoin, le doute fait refuser.
+    if (pdfComparaisonsDeMotsCoupes > _budget) return false;
+    pdfComparaisonsDeMotsCoupes += voisins.length;
     if (identical(haut, b) ||
         haut.suiviDUneEspace ||
         (haut.bas - a.bas).abs() >= 1 ||
@@ -182,6 +200,8 @@ bool _remplitSaColonne(
     _Morceau a, _Morceau b, double lettre, List<_Morceau> voisins) {
   _Morceau? bord;
   double? aDroite;
+  // Deux parcours des voisins.
+  pdfComparaisonsDeMotsCoupes += 2 * voisins.length;
   final aGauche = <double>[];
   for (final v in voisins) {
     if (identical(v, b)) continue;
