@@ -489,6 +489,13 @@ accepte espace, tiret, point et barre oblique.
 un saut de ligne **entre deux groupes de chiffres** est détecté (P2-38), y compris après la lettre d'un
 groupe (« 461K⏎4056 », « 2A⏎073 ») et quand la fin de ligne est bordée d'espaces insécables (P2-152) ;
 une coupure au milieu d'un groupe ne l'est pas.
+Ce recollage collait aussi deux lignes sans rapport : « Secteur 2⏎08h00
+Quorvaux J. : … » laissait le nom en clair. Devant une heure ou un numéro de
+ligne (« 08h00 », « 3. », « 212 : »), le texte est désormais lu **deux fois**,
+lignes recollées puis séparées, et les deux masquages sont réunis (P2-1223) :
+l'identifiant coupé reste masqué. **Coût** : un tel texte prend une lecture de
+plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
+(« 08h00 Quorvaux : … », « 08 h 00 Quorvaux J. »).
 
 ## 2. Identifiants non couverts
 
@@ -2954,6 +2961,14 @@ minuscules (« nom: quorvaux », écrite comme un identifiant technique) ; « no
 écriture en ligne (« {nom: X} ») ; un patronyme qui est aussi un nom de logiciel ou de chose de ces listes. À l'inverse, une
 chose à majuscule absente des listes (« nom: Kubernetes ») est masquée.
 
+**Paire champ et valeur (P2-1201).** La valeur est lue dans `<input name="nom" value="X">` et dans
+`{"champ": "nom", "valeur": "X"}` (ou `field` / `value`), dans les deux ordres, quand le champ est « nom », « patronyme »,
+`lastname`, `family_name`, `surname` ou leurs variantes, sauf nom de chose ou de logiciel des listes fermées. **Restent en
+clair** : un autre nom de champ (`nom_patient`, `ln`) ou d'attribut (`data-value`) ; la valeur d'un `<select>` ou d'un
+`<textarea>` ; un objet qui en contient un autre ; une balise ou un objet de plus de 500 caractères ; une valeur qui contient
+`<`, `>` ou un guillemet échappé. Une chose absente des listes, sous un champ « nom », est masquée. À part, et avant cette
+lecture : la clé elle-même peut être masquée à tort (`name="service"` donne `name="[NOM_n]"`).
+
 **Nom d'un correspondant dans un en-tête de courriel (P2-53).** Sonde : « From: Zorglub Quenelle <z@exemple.fr> »,
 « De : Quenelle, Zorglub <…> », « Le 12 mars, Zorglub Quenelle <…> a écrit : » ne masquaient que l'adresse quand
 le prénom n'est pas au gazetteer (11 cas rouges). Deux structures sont maintenant reconnues : une étiquette
@@ -3026,6 +3041,17 @@ octets ≤ 255. Tests d'abord (22 rouges) ; 14 contre-exemples intacts ; banc in
 étiquette (une suite de chiffres isolée), SIREN/SIRET (entreprise, hors personne), numéro d'étiquette en minuscules
 sans « n° ». **À arbitrer par le mainteneur** : le choix d'un type dédié (plutôt que des types par catégorie) et le
 libellé du jeton ; retour arrière : retirer `IdentifiantDetector` de `Ecluse.defaultDetectors`.
+
+**« Numéro de dossier » en tableau, en clé de données et groupé (P2-1210).** « Numéro / n° » suivi de dossier, patient,
+adhérent ou matricule est lu comme les numéros d'une personne soignée (P2-1174) : en ligne, derrière « : », en colonne de
+tableau, en clé JSON, la valeur groupée (« 123 456 789 ») comprise. **Restent en clair** : moins de 5 chiffres ; un
+libellé abrégé (« N° doss. ») ou suivi d'un autre qualificatif. À l'inverse, un numéro de dossier technique (projet,
+sinistre matériel) écrit ainsi est masqué.
+
+**Numéros d'un salarié (P2-1175).** « Numéro / n° » suivi d'agent, badge, carte professionnelle, carte d'accès, carte de
+cantine, bulletin de paie, candidature, stagiaire, intérimaire, travailleur, habilitation, accident du travail, arrêt de
+travail ou sanction disciplinaire est lu comme les numéros d'une personne soignée (P2-1174). **Restent en clair** : moins de
+5 chiffres ; un libellé hors de cette liste fermée, abrégé ou au pluriel.
 
 **Ancienne plaque (P2-1117, décision 302).** « 1234 AB 56 » (un à quatre chiffres, une à trois lettres en capitales,
 département) n'est masquée que derrière « immatriculation », « immatriculé(e) » ou « plaque », collés à la valeur
@@ -3710,8 +3736,8 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
     loin : **6,5 à 13,5 %** selon le format, inchangé ;
   - après « Solène Allard est venue. » ou « Josiane Allard est venue. » en prose, le nom
     seul : 27 des 29 documents portant ces deux prénoms (0 des 171 autres), inchangé ;
-  - dans le **document suivant** du même `Dossier` : le patronyme d'un tableau ne sert qu'au
-    document qui le porte (10 noms inventés sur 10 en clair) ;
+  - dans le **document suivant** du même `Dossier`, depuis P2-1242 : seulement le nom écrit
+    tout en minuscules (« malvaux a bien dormi »), ou un mot courant ;
   - « Vasseur » seul après « Dupré-Vasseur » dans le tableau, un nom écrit avec « œ »
     (« Lebœuf ») et un patronyme qui est aussi un mot de document (« Compte »).
 - **Une colonne « Nom » qui ne contient pas des personnes fait masquer ses mots partout**
@@ -6653,3 +6679,12 @@ sans deux-points (« Quorvaux J. refuse »), et le nom repris seul plus loin.
 
 **Numéros d'une personne soignée (P2-1174).** « Numéro de séjour », « n° de venue », « d'ordonnance »… suivis d'au moins cinq chiffres sont
 masqués, en prose, en colonne et en clé JSON. **Restent en clair** : les libellés abrégés (« N° séj. ») ou suivis d'un qualificatif.
+
+**« M. JEAN X DORT. » (P2-1207).** En capitales, X est repris, seul, dans le texte et les pièces suivantes quand il suit un prénom connu et précède un verbe ou « EST », « A », « CE »… **Restent en clair** : un patronyme qui est aussi un verbe, un mot courant ou un mot du soin (« M. JEAN CHUTE DORT. »), la reprise en minuscules, « M. JEAN X » suivi d’un second nom de famille, et, aux pièces suivantes, X quand le verbe est suivi d’un « à » (« M. JEAN X DORT À LA CHAMBRE. »). Un mot hors de la liste du soin écrit à cette place (« M. SIMON CAMION EST LÀ. ») est pris pour un nom et masqué aux pièces suivantes.
+
+**Deux lignes de rôle qui se suivent (P2-1225).** « Tuteur : Malvaux » puis « Médecin : Quorvaux » : les deux noms sont masqués. **Reste en
+clair** : une seule ligne de rôle sans autre preuve de formulaire. **Coût** : une valeur ordinaire à majuscule est masquée (« Responsable :
+Achats »), 91 sur 490 dans `bench/generate_corpus_roles.py --seed 42`.
+
+**Rang tronqué d'un tableau (P2-1216).** Un nom resté seul sur sa ligne entre deux rangs fait refuser le tableau. À la fin du tableau, il est
+masqué ; un mot ordinaire à cette place (« Gants ») l'est aussi. **Restent en clair** à la toute fin : « J. Quorvaux », « Quorvaux 12 ».

@@ -21,6 +21,7 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 
 ## AGENT A
 LOT : P2-1234, P2-1238, P2-1235, P2-1232
+NOTE DU PILOTE (décision 317) : #1806 (P2-1218) attend une réponse du mainteneur : « MAL » et « VENU » sont aussi des noms.
 NOTE DU PILOTE (décision 316) : P2-1219 et P2-1220 sont fusionnées : ce sont les deux marchés suivants. #1806 (P2-1218) attend sa sonde. #1789 est fermée, ne la reprends pas.
 NOTE DU PILOTE (décision 315) : P2-1218 d’abord : c’est ce que voit un visiteur de la démo. #1789 (P2-1163) attend sa sonde et la réponse du mainteneur.
 NOTE DU PILOTE (décision 314) : P2-1182, P2-1199 et P2-1167 sont fusionnées : belle nuit. #1789 (P2-1163) attend sa sonde. P2-1197 attend la réponse du mainteneur sur les patronymes.
@@ -33,7 +34,8 @@ VEILLE : oui
 COMPTE RENDU SUR : #1114
 
 ## AGENT B
-LOT : P2-1207, P2-1208, P2-1164, P2-1165
+LOT : P2-1245, P2-1246, P2-1208, P2-1164, P2-1165
+NOTE DU PILOTE (décision 317) : P2-1207 est fusionnée. Tu passes à ce que le dossier oublie : c’est là que restent les fuites ordinaires.
 NOTE DU PILOTE (décision 315) : P2-1183 et P2-1198 sont fusionnées depuis leurs branches : #1783 et #1784 avaient été fermées aussitôt ouvertes. Laisse tes PR ouvertes.
 NOTE DU PILOTE (décision 314) : `agent/specs/P2-1205.md` chiffre la fuite de P2-1183 : 360 sur 1 600, avec sa grille.
 NOTE DU PILOTE (décision 313) : P2-1178 et P2-1184 sont fusionnées ; la question des patronymes est posée au mainteneur. P2-1160 attend sa réponse.
@@ -45,7 +47,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1216, P2-1228, P2-1236, P2-1237, P2-1241, P2-1227, P2-1229, P2-1230, P2-1233
+LOT : P2-1244, P2-1230, P2-1236, P2-1237, P2-1241, P2-1233
+NOTE DU PILOTE (décision 317) : P2-1216, P2-1227 et P2-1228 sont fusionnées. Ton arrêt sur P2-1229 était juste.
 NOTE DU PILOTE (décision 316) : P2-1169 est fusionnée. #1801 et #1805 étaient la même tâche, faite par deux sessions : avant d’ouvrir une branche, vérifie `git ls-remote origin "claude/P2-NNN-*"` et le titre des PR ouvertes.
 NOTE DU PILOTE (décision 315) : P2-1214, P2-1215 et P2-1217 sont fusionnées. Tes quatre propositions sont des fiches. Finis #1795 : écris sa description.
 NOTE DU PILOTE (décision 314) : P2-1195 est fusionnée : la seconde rétention que tu as trouvée était la vraie faille. La branche `claude/P2-484-type3-sans-ressources` est OBSOLÈTE : ne la compte pas.
@@ -57,7 +60,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1221, P2-1210, P2-1239, P2-1186, P2-1201, P2-1175, P2-1240, P2-1176, P2-1187, P2-1188
+LOT : P2-1243, P2-1239, P2-1176, P2-1240, P2-1187, P2-1188
+NOTE DU PILOTE (décision 317) : P2-1221, P2-1201, P2-1210 et P2-1175 sont fusionnées. Ton arrêt sur P2-1186 était juste : les deux fichiers sont autorisés dans P2-1243.
 NOTE DU PILOTE (décision 316) : P2-1239 et P2-1240 viennent des mesures de l’agent A.
 NOTE DU PILOTE (décision 315) : P2-1185 et P2-1200 sont fusionnées : la lecture de PowerPoint (P2-1186) est débloquée. P2-1221 (scénario de démo) EN PREMIER : le mainteneur l’attend pour chronométrer.
 NOTE DU PILOTE (décision 314) : P2-1202 et P2-1194 sont fusionnées. Le scénario passe devant tout.
@@ -80,7 +84,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT F
-LOT : P2-1223, P2-1225, P2-1196, P2-1206, P2-1211, P2-1224, P2-1226, P2-1213
+LOT : P2-1196, P2-1206, P2-1224, P2-1226, P2-1213
+NOTE DU PILOTE (décision 317) : P2-1223, P2-1225 (ton patch, appliqué par le pilote) et P2-1211 sont fusionnées. Ouvre la PR de ta branche P2-1206 : elle démasque, il lui faut une sonde. #1804 attend la sienne.
 NOTE DU PILOTE (décision 315) : P2-1209 et P2-1222 sont fusionnées : deux fuites de 100 %, tes recommandations sont retenues.
 NOTE DU PILOTE (décision 314) : P2-1191 et P2-1205 sont fusionnées. La fuite en capitales entre deux pièces est chez l’agent B (P2-1183, P2-1207).
 NOTE DU PILOTE (décision 313) : P2-1192, P2-1193 et P2-948 sont fusionnées. #1775 (P2-1157) attend sa sonde.
