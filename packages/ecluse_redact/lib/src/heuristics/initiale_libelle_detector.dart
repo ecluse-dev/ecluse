@@ -74,6 +74,12 @@ final class InitialeLibelleDetector implements EntityDetector {
   static bool _motOutil(String mot) =>
       _outils.contains(mot[0] + mot.substring(1).toLowerCase());
 
+  static const Set<String> _fonctions = {
+    'directeur', 'directrice', 'commission', 'président', 'présidente', //
+    'secrétaire', 'chef', 'cheffe', 'gérant', 'gérante', 'trésorier',
+    'trésorière', 'comptable', 'maire', 'juge', 'greffier', 'cadre', 'médecin',
+  };
+
   @override
   List<DetectedEntity> detect(String text) {
     if (casseDuTexte(text) != CasseTexte.ordinaire) return const [];
@@ -90,6 +96,7 @@ final class InitialeLibelleDetector implements EntityDetector {
         final mots = patronyme.split(_blancOuApostrophe);
         if (mots.length > 1 &&
             (_motOutil(mots.last) ||
+                _fonctions.contains(mots.last.toLowerCase()) ||
                 MetierPatronymeDetector.pasUnNom
                     .contains(mots.last.toLowerCase()))) {
           continue;
