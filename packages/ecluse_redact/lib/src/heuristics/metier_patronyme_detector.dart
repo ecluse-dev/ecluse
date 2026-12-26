@@ -392,7 +392,33 @@ final class MetierPatronymeDetector implements EntityDetector {
           'toutes toxicologue transferer transmettre tresorerie trilingue '
           'trimestre ucc uhcd uhr umg uniquement unv urgemment urgentiste '
           'urologue urps usic usp utep uvp vacataire valider verifier video '
-          'virologue votre vous week-end')
+          'virologue votre vous week-end'
+          // P2-1206 : intitulés de poste, spécialités et publics relevés par la
+          // mesure P2-1193, tous absents du fichier des noms.
+          ' accueil achats addictologie adjoint administratif admissions'
+          ' adolescents adultes agree aidants alternants anesthesie apprentis'
+          ' archives assermente associatif autonome biologie blanchisserie'
+          ' cardiologie certifie chirurgical communication convalescent'
+          ' coordinateur curatelle demandeurs demissionnaire departemental'
+          ' dependant dermatologie detache detenus diabetologie dialogue'
+          ' endocrinologie enfants enqueteur entrant ergotherapie etudiants'
+          ' experimente externes extrahospitalier facturation familles filiere'
+          ' financier formation gastro-enterologie geriatrique gestion gynecologie'
+          ' hematologie hospitalise hygiene imagerie immunologie infectiologie'
+          ' interimaire internes intra-hospitalier invalide isole jeunes'
+          ' kinesitherapie licencie logistique maintenance majeurs medecine'
+          ' medical medico-social mineurs mobilite mute national neonatologie'
+          ' nephrologie neurologie nourrissons nutrition obstetrique oncologie'
+          ' ophtalmologie orthopedie orthophonie paie paramedical patients'
+          ' pediatrie pediatrique penitentiaire personnes pharmacie pneumologie'
+          ' pole prevention principal protection psychiatrique psychologie'
+          ' psychomotricite public qualifie radiologie radiotherapie rapporteur'
+          ' reanimation reclasse recrutement referent regional relations'
+          ' remplacant remuneration residents responsable ressources restauration'
+          ' rhumatologie sanitaire secteur securite seniors service signataire'
+          ' social socio-educatif soins specialise stagiaire sterilisation'
+          ' technique territorial titulaire transport traumatologie tutelle'
+          ' universitaire urologie usagers victimes')
       .split(' ')
       .toSet();
 
