@@ -6652,3 +6652,5 @@ sans deux-points (« Quorvaux J. refuse »), et le nom repris seul plus loin.
 
 **Numéros d'une personne soignée (P2-1174).** « Numéro de séjour », « n° de venue », « d'ordonnance »… suivis d'au moins cinq chiffres sont
 masqués, en prose, en colonne et en clé JSON. **Restent en clair** : les libellés abrégés (« N° séj. ») ou suivis d'un qualificatif.
+
+**« M. JEAN X DORT. » (P2-1207).** En capitales, X est repris, seul, dans le texte et les pièces suivantes quand il suit un prénom connu et précède un verbe ou « EST », « A », « CE »… **Restent en clair** : un patronyme qui est aussi un verbe, un mot courant ou un mot du soin (« M. JEAN CHUTE DORT. »), la reprise en minuscules, « M. JEAN X » suivi d’un second nom de famille, et, aux pièces suivantes, X quand le verbe est suivi d’un « à » (« M. JEAN X DORT À LA CHAMBRE. »). Un mot hors de la liste du soin écrit à cette place (« M. SIMON CAMION EST LÀ. ») est pris pour un nom et masqué aux pièces suivantes.
