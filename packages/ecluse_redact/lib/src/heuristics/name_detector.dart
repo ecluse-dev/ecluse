@@ -5954,7 +5954,8 @@ final class NameDetector implements EntityDetector {
     try {
       final etats = etatsDePatronymes(knownSurnames);
       if (!etats.compose && !_uneParticuleCapitales.hasMatch(text)) {
-        return _prolongeParticulesCapitales(text, _detectLecture(text));
+        return _patronymeDerriereLibelle(
+            text, _prolongeParticulesCapitales(text, _detectLecture(text)));
       }
       final principale =
           NameDetector(knownSurnames: etats.tete)._detectLecture(text);
@@ -5972,8 +5973,10 @@ final class NameDetector implements EntityDetector {
       } finally {
         Interrupteurs.regleParticule = avant;
       }
-      return _prolongeParticulesCapitales(
-          text, _unionAdditive(text, plancher, principale));
+      return _patronymeDerriereLibelle(
+          text,
+          _prolongeParticulesCapitales(
+              text, _unionAdditive(text, plancher, principale)));
     } finally {
       _videCachesDeLecture();
     }
@@ -6161,6 +6164,177 @@ final class NameDetector implements EntityDetector {
     }
     if (change) signaleProlongation();
     return change ? resultat : entites;
+  }
+
+  /// P2-1249 : blancs, puis civilité facultative, derrière un libellé qui
+  /// annonce une personne (liste fermée). Seul endroit où la règle lit : en
+  /// prose, rien ne dit où finit un nom.
+  static final RegExp _libelleDePersonne = RegExp(
+      '(?<![\\p{L}\\p{N}_])(?:'
+      '(?:(?:salarié|employé|agent|intéressé|patient|résident|référent)e?'
+      '|collaborat(?:eur|rice)|stagiaire|bénéficiaire)'
+      '(?:$_h+concernée?)?$_h*:'
+      '|(?:signalée?|rédigée?|validée?|vu)$_h+par$_h*:?'
+      '|(?:visa|signature(?:$_h+(?:salariée?|employeur))?)$_h*:'
+      ')$_h*(?:(?:M\\.|Mme|Mlle)$_h+)?',
+      caseSensitive: false,
+      unicode: true);
+
+  /// Mot écrit avec sa capitale, ou tout en capitales.
+  static const String _motCapital =
+      r"(?:\p{Lu}\p{Ll}+(?:[-'’]\p{Lu}?\p{Ll}+)*|\p{Lu}{2,}(?:[-'’]\p{Lu}+)*)";
+
+  /// Le nom s'arrête là : ni mot collé, ni adresse électronique, ni autre mot
+  /// à capitale derrière un seul blanc (« … Kervadec Mail », « … Des RH »).
+  static const String _finDeNomDeLibelle =
+      r'(?![\p{L}\p{N}_@\x27’-])(?!\.[\p{L}\p{N}])'
+      r'(?![ \u00A0\u202F][\p{Lu}\p{N}])';
+
+  /// « Prénom [particule] Patronyme [Second] ».
+  static final RegExp _prenomPuisPatronyme = RegExp(
+      '($_motCapital)$_h+'
+      '((?:(?:de$_h+la|de|du|des|le|la|van|von|mac|DE$_h+LA|DE|DU|DES|LE|LA|'
+      "VAN|VON|MAC|Des|De|Le|La|Van|Von|Mac)$_h+|d['’])?)"
+      '($_motCapital)(?:$_h($_motCapital))?$_finDeNomDeLibelle',
+      unicode: true);
+
+  /// Plus strict que [_finDeNomDeLibelle] : un second nom n'est pris que
+  /// devant une ponctuation, une fin de ligne ou une colonne.
+  static final RegExp _finDeSecondNom =
+      RegExp(r'$|[.,;)(|\]\r\n]|[ \t\u00A0]{2}|[ \t]+[—–-][ \t]');
+
+  /// « MAC PATRONYME Prénom » : la particule en capitales restait dehors.
+  static final RegExp _particulePuisNomPuisPrenom = RegExp(
+      '((?:MAC|MC|AÏT|BEN|DE|DU|LE|LA|VAN|VON)$_h+)'
+      "(\\p{Lu}{3,}(?:[-'’]\\p{Lu}+)*)$_h+($_motCapital)$_finDeNomDeLibelle",
+      unicode: true);
+
+  /// « PATRONYME, Prénom » en tête de ligne, derrière un deux-points ou un
+  /// tiret long.
+  static final RegExp _nomVirgulePrenom = RegExp(
+      '(?:^|[:—–])$_h*'
+      '(?<nom>(?:(?:LE|LA|DE|DU|DES|VAN|VON|MAC)$_h+){0,2}$_motCapital)'
+      '$_h*,$_h*(?<prenom>$_motCapital)'
+      r'(?![\p{L}\p{N}_@])(?!\.[\p{L}\p{N}])'
+      '(?=$_h*(?:[.,;)|(\\]]|[\\r\\n]|\$)|[ \\t\\u00A0]{2})',
+      multiLine: true,
+      unicode: true);
+
+  /// Vrai si [mot] peut finir un nom derrière un libellé : ni mot ordinaire,
+  /// ni rubrique, ni sigle, ni établissement.
+  static bool _patronymePossibleDeLibelle(String mot) {
+    final bas = _foldAccents(mot.toLowerCase());
+    final capitales = mot == mot.toUpperCase();
+    if (capitales && (mot.length < 4 || !_voyelle.hasMatch(bas))) return false;
+    return !vocabulaireCourant.contains(bas) &&
+        !MetierPatronymeDetector.motsNonPatronymes.contains(bas) &&
+        !_etiquettesDeFormulaire.contains(bas) &&
+        !_motsNonAbsorbesParProlongation.contains(bas) &&
+        !_motsDUsageApresParticule.contains(bas) &&
+        !_siglesApresParticule.contains(bas) &&
+        !_siglesDeStructure.contains(mot.toUpperCase()) &&
+        !_siglesOrganismes.contains(mot.toUpperCase()) &&
+        !_isExcludedAcronym(mot.toUpperCase()) &&
+        !_estMotDEtablissement(mot) &&
+        !estMotNeutre(mot.toLowerCase());
+  }
+
+  static final RegExp _voyelle = RegExp('[aeiouy]');
+
+  static bool _estPrenomDeLibelle(String mot) =>
+      !vocabulaireCourant.contains(_foldAccents(mot.toLowerCase())) &&
+      (_looksLikeKnownFirstName(mot) ||
+          _prenomsDeReference.estPrenom(normName(mot)));
+
+  /// P2-1249 : le patronyme qui accompagne un prénom, là où la structure dit
+  /// qu'il s'agit d'une personne (libellé, ou « NOM, Prénom »). Additive : la
+  /// façade relit sans elle et garde tout ce qui était masqué. Un second nom
+  /// reste une entité à part, pour que le dossier apprenne toujours le premier.
+  static List<DetectedEntity> _patronymeDerriereLibelle(
+      String text, List<DetectedEntity> entites) {
+    if (Interrupteurs.lectureDesVoisins || prolongationEteinte()) {
+      return entites;
+    }
+    final ajouts = <(int, int)>[];
+    for (final libelle in _libelleDePersonne.allMatches(text)) {
+      final m = _particulePuisNomPuisPrenom.matchAsPrefix(text, libelle.end);
+      if (m != null &&
+          _patronymePossibleDeLibelle(m.group(2)!) &&
+          _estPrenomDeLibelle(m.group(3)!)) {
+        ajouts.add((m.start, m.end));
+        continue;
+      }
+      final p = _prenomPuisPatronyme.matchAsPrefix(text, libelle.end);
+      if (p == null || !_estPrenomDeLibelle(p.group(1)!)) continue;
+      final particule = p.group(2)!;
+      final premier = p.group(3)!;
+      final second = p.group(4);
+      // Un seul blanc sépare les deux patronymes (voir le motif).
+      final finDuPremier = second == null ? p.end : p.end - second.length - 1;
+      if (particule.isEmpty && second == null) continue;
+      if (!_patronymePossibleDeLibelle(premier)) continue;
+      ajouts.add((p.start, finDuPremier));
+      if (second != null &&
+          _patronymePossibleDeLibelle(second) &&
+          !const {'adr', 'mel'}.contains(_foldAccents(second.toLowerCase())) &&
+          _finDeSecondNom.matchAsPrefix(text, p.end) != null &&
+          !communesGrandes.contains(_cleCommune(second))) {
+        ajouts.add((p.end - second.length, p.end));
+      }
+    }
+    for (final m in _nomVirgulePrenom.allMatches(text)) {
+      final nom = m.namedGroup('nom')!;
+      final prenom = m.namedGroup('prenom')!;
+      final dernier = nom.split(RegExp(r'\s+')).last;
+      if (!_estPrenomDeLibelle(prenom) ||
+          !_patronymePossibleDeLibelle(dernier)) {
+        continue;
+      }
+      final debutNom = m.start + m.group(0)!.indexOf(nom);
+      final debutLigne = text.lastIndexOf('\n', debutNom) + 1;
+      final sousLibelle = _libelleDePersonne
+          .allMatches(text.substring(debutLigne, debutNom))
+          .any((l) => l.end == debutNom - debutLigne);
+      // Sans libellé, il faut une particule en capitales (« LA X, Paul ») :
+      // « MERCI, Julie » et « URGENT, Julie » restent lisibles.
+      if (!sousLibelle &&
+          (nom == dernier ||
+              nom != nom.toUpperCase() ||
+              !_motCapitalesPatronyme(dernier) ||
+              communesGrandes.contains(_cleCommune(nom)))) {
+        continue;
+      }
+      ajouts.add((debutNom, debutNom + nom.length));
+      final finPrenom = m.start + m.group(0)!.length;
+      ajouts.add((finPrenom - prenom.length, finPrenom));
+    }
+    if (ajouts.isEmpty) return entites;
+    final resultat = [...entites];
+    var change = false;
+    for (var (debut, fin) in ajouts) {
+      if (resultat.any((e) => e.start <= debut && e.end >= fin)) continue;
+      final touches = [
+        for (final e in resultat)
+          if (e.start < fin && e.end > debut) e,
+      ];
+      if (touches.any((e) => e.type != EntityType.nom)) continue;
+      for (final e in touches) {
+        if (e.start < debut) debut = e.start;
+        if (e.end > fin) fin = e.end;
+        resultat.remove(e);
+      }
+      change = true;
+      resultat.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: 0.6,
+      ));
+    }
+    if (!change) return entites;
+    signaleProlongation();
+    return resultat..sort((a, b) => a.start - b.start);
   }
 
   /// Union de [plancher] (sortie de `main`) et [ajouts] (sortie avec la règle),
