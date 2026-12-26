@@ -1233,7 +1233,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1164 | code | En capitales, le verbe derrière un nom établi reste lisible, reprise après la sonde de #1741 (décision 308) | P2-1162 | à faire |
 | P2-1165 | code | En capitales, les mots ordinaires qui finissent un nom sont rendus, reprise après la sonde de #1743 (décision 308) | P2-1164 | à faire |
 | P2-1166 | code | Fuite : « mme du quorvaux », « mme de la quorvaux », et le second nom de « mme de marie brelin perrot » en minuscules (décision 308) | - | à faire |
-| P2-1167 | code | Fuite : prénom seul dans un texte tout en minuscules, « elle réclame colette depuis ce matin » (décision 308) | - | à faire |
+| P2-1167 | code | Fuite : prénom seul dans un texte tout en minuscules, « elle réclame colette depuis ce matin » (décision 308) | - | PR ouverte |
 | P2-1168 | code | Long document : relire la règle de P2-1119 sous le témoin des colonnes de personnes (décision 308) | - | reportée (sonde bloquante, décision 313) |
 | P2-1169 | spec | Seconde lecture de P2-1105 : construction à sortie identique (décision 308) | - | à faire |
 | P2-1170 | mesure | Numéro de personne perdu d’une pièce à l’autre : « M. QUORVAUX. » puis « QUORVAUX REFUSE TOUT. » (décision 308) | - | fusionnée |

@@ -1,10 +1,12 @@
 import 'package:ecluse_core/ecluse_core.dart';
+import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
 import 'casse.dart';
 import 'communes_par_departement.dart';
 import 'french_first_names.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
+import 'prenom_insee_detector.dart';
 import 'verbes_conjugues.dart';
 
 /// Noms de personnes dans un texte **sans aucune majuscule** (P2-119), ou
@@ -1507,7 +1509,9 @@ final class NomMinusculesDetector implements EntityDetector {
       for (final e in trouves)
         if (patronymeEtabli(e.value, e.confidence) case final p?) p,
     };
-    if (connus.isEmpty) return _retenus(trouves, ordinaire);
+    if (connus.isEmpty) {
+      return _retenus(_avecPrenomsSeuls(original, mots, trouves), ordinaire);
+    }
     final pris = [for (final e in trouves) (e.start, e.end)];
     for (var k = 0; k < mots.length; k++) {
       final mot = mots[k].group(0)!;
@@ -1523,8 +1527,153 @@ final class NomMinusculesDetector implements EntityDetector {
       ));
     }
     trouves.sort((a, b) => a.start - b.start);
-    return _retenus(trouves, ordinaire);
+    return _retenus(_avecPrenomsSeuls(original, mots, trouves), ordinaire);
   }
+
+  /// P2-1167 : « elle réclame colette depuis ce matin » : un prénom écrit seul
+  /// dans un texte sans aucune majuscule. Voies A et B de
+  /// `agent/specs/P2-1155.md` § 4, à [_seuilPrenomSeul] naissances : un prénom
+  /// sans homographe est masqué où qu'il soit ; un prénom qui est aussi un mot
+  /// courant ou une commune, seulement derrière un verbe ou un mot de liaison.
+  /// Confiance 0,55 : le dossier n'en apprend rien, sans quoi « rose » pris une
+  /// fois serait masqué dans toutes les pièces.
+  static List<DetectedEntity> _avecPrenomsSeuls(
+      String original, List<RegExpMatch> mots, List<DetectedEntity> trouves) {
+    if (_uneMajuscule.hasMatch(original)) return trouves;
+    final ajouts = <DetectedEntity>[];
+    var i = 0;
+    for (var k = 0; k < mots.length; k++) {
+      var mot = mots[k].group(0)!;
+      var debut = mots[k].start;
+      final fin = mots[k].end;
+      // « d'amandine », « qu'amandine ».
+      final elide = _prenomElide.firstMatch(mot);
+      if (elide != null) {
+        debut += elide.group(1)!.length;
+        mot = mot.substring(elide.group(1)!.length);
+      }
+      if (mot.length < 3 || _colleAAutreChose(original, mots[k])) continue;
+      final plat = _sansAccentPrenom(mot);
+      if (_jamaisSeul.contains(plat) ||
+          _motsOutils.contains(mot) ||
+          estMotNeutre(mot) ||
+          estVerbeConjugue(mot) ||
+          _civilites.contains(mot) ||
+          // « eva » est une échelle, « marié » un statut.
+          _prenomsSigles.contains(mot) ||
+          mot == 'marié' ||
+          mot == 'mariée') {
+        continue;
+      }
+      if (_prenomsSeulsConnus.effectifs.effectif(normName(mot)) <
+          _seuilPrenomSeul) {
+        continue;
+      }
+      if ((_motsEtPrenoms.contains(plat) ||
+              _nomsDeCommunes.contains(normName(mot).replaceAll('-', ' '))) &&
+          !_derriereVerbeOuLiaison(original, mots, k)) {
+        continue;
+      }
+      while (i < trouves.length && trouves[i].end <= debut) {
+        i++;
+      }
+      if (i < trouves.length && trouves[i].start < fin) continue;
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: original.substring(debut, fin),
+        confidence: 0.55,
+      ));
+    }
+    if (ajouts.isEmpty) return trouves;
+    return [...trouves, ...ajouts]..sort((a, b) => a.start - b.start);
+  }
+
+  static const int _seuilPrenomSeul = 1000;
+
+  static final PrenomsInsee _prenomsSeulsConnus = PrenomsInsee.integre();
+
+  static final RegExp _uneMajuscule = RegExp(r'\p{Lu}', unicode: true);
+
+  static final RegExp _prenomElide = RegExp(r"^((?:d|qu)['’])(?=.)");
+
+  /// Adresse de courriel, identifiant, chemin ou nombre collé au mot.
+  static final RegExp _signeColle = RegExp(r'[\p{N}@_./\\:#=]', unicode: true);
+
+  static bool _colleAAutreChose(String text, RegExpMatch m) =>
+      (m.start > 0 && _signeColle.hasMatch(text[m.start - 1])) ||
+      (m.end < text.length &&
+              _signeColle.hasMatch(text[m.end]) &&
+              // Un point de fin de phrase n'est pas un collage.
+              !(text[m.end] == '.' || text[m.end] == ':') ||
+          (m.end + 1 < text.length &&
+              (text[m.end] == '.' || text[m.end] == ':') &&
+              text[m.end + 1].trim().isNotEmpty));
+
+  static const String _mois = 'janvier fevrier mars avril mai juin juillet '
+      'aout septembre octobre novembre decembre';
+
+  /// Jamais lus seuls : mois, jours, fêtes, pays et mots de la langue qui sont
+  /// aussi des prénoms rares. Liste écrite avant tout essai. Sans accent.
+  static final Set<String> _jamaisSeul = ('$_mois lundi mardi mercredi jeudi '
+          'vendredi samedi dimanche noel paques toussaint ascension '
+          'pentecote epiphanie ramadan aid france europe asie inde chine '
+          'afrique israel elle lui eux moi toi soi ces ses mes tes nos vos '
+          'mon ton son une des les aux pas plus tres bien mal tout toute rien '
+          'oui non merci bonjour bonsoir salut madame monsieur maman papa '
+          'bebe dame homme femme fille fils pere mere frere soeur tante oncle '
+          // « ben oui », « l'iban », « je félicite » : relevés par les tests.
+          'ben iban felicite')
+      .split(' ')
+      .toSet();
+
+  /// Prénoms qui sont aussi des mots : fleurs, fruits, pierres, couleurs,
+  /// adjectifs et noms communs. Lus seulement derrière un verbe ou un mot de
+  /// liaison. Liste écrite avant tout essai. Sans accent.
+  static final Set<String> _motsEtPrenoms = ('rose violette iris jasmin lys '
+          'marguerite capucine anemone laurier olivier olive prune pomme '
+          'cerise clementine mandarine fleur flore myrtille framboise '
+          'mirabelle pierre perle opale jade ambre rubis emeraude corail '
+          'blanche blanc brune brun claire clair douce doux sage aime aimee '
+          'bon bonne beau belle franc franche ferme fort forte grand grande '
+          'petit petite juste libre noble pure parfait precieuse modeste '
+          'constant constante clement clemence prudent prudence fidele desire '
+          'desiree fortune heureux celeste royal marie ange aube aurore reine '
+          'roi prince princesse duc comte baron lune soleil etoile ciel mer '
+          'marine ocean oceane paix joie victoire gloire esperance espoir '
+          'charite foi grace amour ami amie colombe merlin martin loup lion '
+          'harmonie melodie garance vanille cannelle jour nuit matin soir '
+          'midi vie eau air terre gai aide charlotte '
+          'max eden sam alarme urbain')
+      .split(' ')
+      .toSet();
+
+  static final Set<String> _nomsDeCommunes = {
+    for (final liste in communesParDepartement.values) ...liste.split('\n'),
+  };
+
+  /// Mots de liaison derrière lesquels un homographe désigne une personne.
+  static const Set<String> _liaisonsDePersonne = {
+    'à', 'a', 'avec', 'chez', 'pour', 'sans', 'contre', //
+    'vers', 'voir', 'vu', 'vue', 'appeler', 'rappeler', 'prévenir', //
+    'informer', 'accompagner', 'aider', 'lever', 'coucher', 'doucher',
+  };
+
+  static bool _derriereVerbeOuLiaison(
+      String text, List<RegExpMatch> mots, int k) {
+    if (mots[k].group(0)!.startsWith('d')) {
+      if (_prenomElide.hasMatch(mots[k].group(0)!)) return true;
+    }
+    if (k == 0 ||
+        !_blancs.hasMatch(text.substring(mots[k - 1].end, mots[k].start))) {
+      return false;
+    }
+    final avant = mots[k - 1].group(0)!;
+    return _liaisonsDePersonne.contains(avant) || estVerbeConjugue(avant);
+  }
+
+  static String _sansAccentPrenom(String mot) => normName(mot).toLowerCase();
 
   /// En casse ordinaire, seuls les noms écrits sans capitale (P2-337), voir
   /// [_enMinuscules] ; sinon tout. Le patronyme repris seul est jugé comme les

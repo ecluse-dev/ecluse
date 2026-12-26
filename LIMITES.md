@@ -6613,6 +6613,13 @@ masqué derrière « IDE », « AIDE-SOIGNANT(E) », « INFIRMIER », « INFIRMI
 rare, « AS » sans article, un prénom derrière une particule (« L'IDE DE MALVAUX JOSIANE ») ou derrière un nom (« L'INFIRMIÈRE
 BRELARD JOSIANE »). Sur 200 lignes fabriquées : 4 prénoms en clair (41 avant). Le prénom lu ainsi n'est pas appris par le dossier.
 
+**Prénom seul dans un texte tout en minuscules (P2-1167).** Dans un texte sans aucune majuscule, un prénom d'au moins 1 000
+naissances à l'Insee est masqué. Un prénom qui est aussi un mot courant ou une commune (« rose », « marie », « leon ») ne l'est que
+derrière un verbe ou un mot de liaison (« de » excepté). **Restent en clair** : les prénoms plus rares, les mois, jours et fêtes (« avril »,
+« noël »), un homographe en tête de phrase (« francois a manqué le transport »). Sur 300 phrases écrites à l'aveugle : 26
+prénoms en clair (218 avant). **Masqué à tort** : un mot courant absent de la liste, homonyme d'un prénom. Le dossier n'apprend
+rien de cette lecture.
+
 **« Nom I. : » en tête de ligne (P2-1178).** « Quorvaux J. : pansement fait » est masqué. **Restent en clair** : sans point (« Quorvaux J : »),
 sans deux-points (« Quorvaux J. refuse »), et le nom repris seul plus loin.
 
