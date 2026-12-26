@@ -1765,15 +1765,15 @@ abstract final class Ecluse {
         text, resolved, etat, options.restoreSecrets, options.riskReference);
   }
 
-  /// Masque [resolved] (entités triées, sans chevauchement) dans [text] et
-  /// met à jour [etat]. Seule étape qui modifie l'état : [_redact] et
-  /// l'aperçu (`Apercu.applique`) passent par ici, pour que « tout accepté »
-  /// reste identique à [redact].
   /// P2-1195 : vrai si le dernier texte relu pour numéroter les jetons est
   /// encore retenu. Rend un booléen, jamais le texte.
   static bool get retientDuTextePourTest =>
       _texteExamine != null || _zoneExaminee.isNotEmpty;
 
+  /// Masque [resolved] (entités triées, sans chevauchement) dans [text] et
+  /// met à jour [etat]. Seule étape qui modifie l'état : [_redact] et
+  /// l'aperçu (`Apercu.applique`) passent par ici, pour que « tout accepté »
+  /// reste identique à [redact].
   static RedactResult _appliquer(
     String text,
     List<DetectedEntity> resolved,

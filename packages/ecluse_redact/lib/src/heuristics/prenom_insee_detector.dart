@@ -877,11 +877,13 @@ final class PrenomInseeDetector implements EntityDetector {
                   NameDetector.estSigleExclu(nom)))) {
         continue;
       }
-      // Confiance 0,55 et non 0,6 : ces entités n'apprennent rien au dossier.
+      // Confiance 0,45 et non 0,6 : ces entités n'apprennent rien au dossier,
+      // et cèdent la place à la lecture à 0,5 qui apprenait déjà le nom
+      // (« josette DROUVIER », contrôle du pilote de la décision 314).
       // Un mot à capitale pris à tort (« sylvie Doliprane ») serait sinon
       // masqué dans toutes les pièces suivantes.
       yield _nom(text, m.start, m.end + m.group(2)!.length + nom.length,
-          confiance: 0.55);
+          confiance: 0.45);
     }
   }
 
