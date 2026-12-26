@@ -175,6 +175,48 @@ final class MetierPatronymeDetector implements EntityDetector {
       .expand((m) => [m, '${m}e', '${m}s', '${m}es'])
       .toSet();
 
+  /// P2-1231 : le mot écrit derrière un rôle, dans un texte tout en minuscules
+  /// ou tout en capitales, est-il un mot ordinaire ? La casse n'y distingue
+  /// plus un nom : seules les listes fermées le font. [mot] est en minuscules.
+  static bool estOrdinaireDerriereRole(String mot) {
+    final cle = _cle(mot).replaceAll('’', "'");
+    bool dans(String c) =>
+        _qualitesDeRole.contains(c) ||
+        _etatsDePersonne.contains(c) ||
+        _suitesDeFonction.contains(c) ||
+        _motsNonAppris.contains(c) ||
+        _suitesDeRole.contains(c) ||
+        pasUnNom.contains(c) ||
+        motsNonPatronymes.contains(c) ||
+        nomsCommunsSujet.contains(c);
+    return dans(cle) ||
+        (cle.endsWith('s') && dans(cle.substring(0, cle.length - 1)));
+  }
+
+  /// Ce qui suit un rôle sans être un nom, en plus des listes du fichier.
+  /// Écrite d'après la langue, sans accent.
+  static final Set<String> _suitesDeRole = ('abord adorable agreable aimable '
+          'ainsi alors ancien annuel anonyme apres assez attentionne aucun '
+          'aussi autre avant avec beaucoup bientot cadre ceci cela celle celui '
+          'certain chaque chez chauffeur comme comptable compte concerne contrat '
+          'correct cuisinier cependant dans debut dernier deja depuis desole '
+          'deux difficile document dont elle eux employe encore enfin ensuite '
+          'envers etant exigeant expert facture fache fachee faute fidele '
+          'gentil grossier habitue heureux ici impatient inconnu ingrat '
+          'jamais joyeux lambda lui magasinier maintenant malgre malheureux '
+          'manutentionnaire meme merci mien moins moi mystere neanmoins notre '
+          'ouvrier parfois partiel patient penible poli pourtant premier presque '
+          'prochain quand quelque rare ravi ravie recent riche sauf selon '
+          'serveur seul si sien sinon soi souvent suivant sympathique tantot '
+          'technicien tellement temps tenu tiers toi toujours tout tres triste '
+          'trop type unique vendeur vis-a-vis vite voici voila votre '
+          'bis badge dossier numero planning preavis salaire senior vip pro '
+          'premium gold junior reference '
+          // « Le client idéal » : témoin d'un test existant, et ses voisins.
+          'ideal loyal general final normal special habituel principal')
+      .split(' ')
+      .toSet();
+
   /// Précisions de poste admises entre le métier et le nom.
   static const String _precision =
       r'(?:spécialisée|spécialisé|coordinatrice|coordinateur|coordonnatrice|'
