@@ -1385,7 +1385,10 @@ abstract final class Ecluse {
             for (final d in [...dates, ...supplementaires])
               d.name == 'nom' ? d : _Memorise(d),
           ]);
-    final entites = (await engine.run(vue)).entities;
+    final entites = (await runZoned(() => engine.run(vue), zoneValues: {
+      NameDetector.cleDossier: etat is _EtatDeDossier,
+    }))
+        .entities;
     // Les positions et la valeur sont ramenées au texte d'origine : le texte
     // n'est jamais réécrit, la table garde la valeur exacte (invariant 3).
     // Ramène une entité de la vue au texte d'origine.

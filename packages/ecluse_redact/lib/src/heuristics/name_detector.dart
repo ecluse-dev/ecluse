@@ -3183,6 +3183,9 @@ final class NameDetector implements EntityDetector {
               _retireMotsElides(
                   text, _rogneSuiteDeCivilite(text, _detectAvecOe(text))))));
 
+  /// Clé de zone : le texte est une pièce d'un dossier.
+  static const Symbol cleDossier = #ecluseDossier;
+
   static final Set<String> _motsOrdinairesEnFin = () {
     final bases = {..._verbesDeSoin, ...verbesConjuguesCourants};
     final formes = <String>{
@@ -3236,6 +3239,10 @@ final class NameDetector implements EntityDetector {
     String text,
     List<DetectedEntity> lus,
   ) {
+    // Dans un dossier, rien n'est rendu : la suite de la mention sert à
+    // apprendre le nom (P2-1183, P2-1207), et la rogner le laissait en clair à
+    // la pièce suivante.
+    if (drapeau(cleDossier) == true) return lus;
     // Lus une seule fois par texte : la recherche par mot serait quadratique.
     Set<String>? nomsAnnonces;
     DetectedEntity rogne(DetectedEntity e) {

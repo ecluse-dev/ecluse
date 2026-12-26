@@ -338,7 +338,7 @@ contient sont couverts par ce renvoi.
    étranger à ces fichiers, et écrit comme un de ces mots, part alors en
    clair** quand il est placé derrière un autre mot du nom. La plupart des
    mots ordinaires avalés restent masqués : beaucoup sont aussi des
-   patronymes (« MARCHE », « SANS », « MAL »). Rien n’est rendu derrière un nom de quatre lettres au plus, ni sur une ligne qui porte une barre « / » (P2-1165).
+   patronymes (« MARCHE », « SANS », « MAL »). Rien n’est rendu derrière un nom de quatre lettres au plus, ni sur une ligne qui porte une barre « / » (P2-1165). Dans un dossier, rien n’est rendu : la suite de la mention y sert à apprendre le nom.
 
 Le détail de chaque point suit.
 

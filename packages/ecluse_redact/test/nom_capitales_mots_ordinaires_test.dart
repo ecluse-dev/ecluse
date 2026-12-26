@@ -74,7 +74,9 @@ void main() {
     final deux =
         await masque('${noms[0]} CONSTIPÉE. Mme ${noms[0]} dort.', d: d);
     expect(deux, isNot(contains(noms[0])));
-    expect(deux, contains('CONSTIPÉE'));
+    // Dans un dossier, rien n'est rendu : la suite de la mention sert à
+    // apprendre le nom.
+    expect(deux, isNot(contains('CONSTIPÉE.')));
   });
 
   test('un mot annoncé comme nom ailleurs dans le texte reste masqué',
