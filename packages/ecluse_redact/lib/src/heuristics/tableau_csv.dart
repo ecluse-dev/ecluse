@@ -10,6 +10,9 @@ library;
 
 import 'dart:async';
 
+import 'package:ecluse_reference/ecluse_reference.dart'
+    show FirstNameFrequencies, normName;
+
 import '../drapeaux.dart';
 import 'french_first_names.dart';
 import 'noms_communs_sujet.dart';
@@ -438,14 +441,25 @@ List<CelluleNom> _cellulesSansEntete(String text) {
   return sortie;
 }
 
+/// Mois et jours que l'INSEE connaît aussi comme prénoms : une colonne
+/// « Janvier, Avril » n'est pas une colonne de personnes.
+const _moisEtJours = {
+  'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', //
+  'septembre', 'octobre', 'novembre', 'decembre', 'lundi', 'mardi', //
+  'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche',
+};
+
+final _prenomsInsee = FirstNameFrequencies.integre();
+
+/// La liste écrite à la main ignore « Solène » ou « Inès » : le fichier des
+/// prénoms de l'INSEE complète, au seuil de la détection en prose.
 bool _estUnPrenomDeCellule(String valeur) {
-  final bas = valeur.toLowerCase();
-  if (frenchFirstNames.contains(bas) ||
-      frenchFirstNames.contains(_normalise(valeur))) {
-    return true;
-  }
-  final parties = bas.split('-');
-  return parties.length > 1 && parties.every(frenchFirstNames.contains);
+  bool connu(String mot) =>
+      !_moisEtJours.contains(_normalise(mot)) &&
+      (frenchFirstNames.contains(mot.toLowerCase()) ||
+          _prenomsInsee.effectif(normName(mot)) >=
+              FirstNameFrequencies.seuilIntegre);
+  return connu(valeur) || valeur.split('-').every(connu);
 }
 
 /// Lettres seules, mots joints par un blanc, un trait ou une apostrophe.
@@ -493,6 +507,8 @@ List<CelluleNom> _patronymesDuBloc(
         }
         final b = valeur(l, n);
         if (b.isEmpty || _codesDeCellule.contains(_normalise(b))) continue;
+        // Seconde ligne d'un en-tête (« patient » sous « Nom du »).
+        if (l < 2 && _estLibelle(_normalise(b))) continue;
         comptees++;
         if (!_estAlphabetique(b)) continue;
         candidates.add(bloc[l][n]);
