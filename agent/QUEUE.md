@@ -1288,7 +1288,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1219 | mesure | Noms et numéros en clair dans des écrits de cabinet d’avocat (décision 314) | - | à faire |
 | P2-1220 | mesure | Noms et numéros en clair dans des écrits de ressources humaines (décision 314) | - | à faire |
 | P2-1221 | doc | Scénario de démo à jour : « Drouvier » n’est plus en clair (décision 314) | - | à faire |
-| P2-1222 | mesure | Plusieurs lignes de rôle font-elles un formulaire ? (décision 314) | - | à faire |
+| P2-1222 | mesure | Plusieurs lignes de rôle font-elles un formulaire ? (décision 314) | - | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
