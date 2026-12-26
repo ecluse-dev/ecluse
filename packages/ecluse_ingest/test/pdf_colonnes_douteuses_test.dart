@@ -83,6 +83,33 @@ void main() {
     expect(lu.warnings, isEmpty);
   });
 
+  test('rangée aux blancs égaux, sous un tableau reconnu', () {
+    // « 102 Gauvvaux RAS » : les deux blancs sont égaux, la règle de
+    // justification l'écarte du tableau et le nom reste lisible.
+    final lu = _lu([
+      [(72, 'Chambre'), (160, 'Nom'), (300, 'Observation')],
+      [(72, '101'), (160, 'Tassvaux'), (300, 'RAS')],
+      [(72, '102'), (160, 'Gauvonielles12'), (300, 'RAS')],
+      [(72, '103'), (160, 'Perrquin'), (300, 'RAS')],
+    ]);
+    // 160 - 90 = 70 et 300 - 244 = 56 : on égalise en déplaçant le numéro.
+    expect(lu.warnings, isEmpty);
+    final egale = _lu([
+      [(72, 'Chambre'), (160, 'Nom'), (270, 'Observation')],
+      [(72, '101'), (160, 'Tassvaux'), (270, 'RAS')],
+      [(68, '102'), (160, 'Gauvvaux1234'), (306, 'RAS')],
+    ]);
+    expect(egale.warnings, [_code]);
+  });
+
+  test('rangée unique aux grands blancs égaux : avertissement', () {
+    expect(
+        _lu([
+          [(72, '101'), (160, 'Tassvaux'), (278, 'RAS')],
+        ]).warnings,
+        [_code]);
+  });
+
   test('blancs égaux, comme en texte justifié : pas d’avertissement', () {
     expect(
         _lu([
