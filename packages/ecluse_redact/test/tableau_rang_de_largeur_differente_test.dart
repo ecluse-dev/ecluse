@@ -75,7 +75,7 @@ void main() {
   // P2-1179 : une ligne ordinaire sous un tableau le finit, sans refus.
   const ordinaires = [
     'Merci', 'Cordialement', 'Mardi', '---', '-----', 'RAS', 'Bonne journée', //
-    'Rien à signaler', 'Voir ci-joint', 'EHPAD', 'Hôpital de jour', //
+    'Rien à signaler', 'Voir ci-joint', 'EHPAD', 'Accueil de jour', //
     'Adresse inconnue', 'Chambre douze', 'Semaine prochaine', 'IDE',
   ];
   for (final ligne in ordinaires) {
