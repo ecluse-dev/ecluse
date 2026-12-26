@@ -3415,3 +3415,9 @@ restent révisables par le mainteneur.
     4. **Comptes rendus de réunion** : « J. Nom » en liste de présents reste en clair.
     5. **Noms d’autres langues** : textes avec une lettre de nom en clair, sur 300 : français 27, arabe 38, turc 52, portugais 53, Europe de l’Est 64, africain 67, vietnamien 88, chinois 129. L’écart vient des prénoms absents des listes. À dire à qui demande si Écluse protège tout le monde pareil : pas encore.
     6. **PDF** : la sonde de #1907 montre des noms coupés encore en clair hors des colonnes alignées à gauche (P2-1312).
+
+330. **26 décembre, 22 h 05 (décision du pilote, révisable par le mainteneur).** P2-1295 (#1913), P2-1309 (#1921), P2-1310 (#1922) et P2-1291 (#1924).
+    1. **Tableau sans en-tête reconnu** (« NOM_PAT », ou aucun en-tête) : le patronyme voisin d’une colonne de prénoms est masqué, 504 sur 1 000 en clair avant, 0 après. La sonde de #1913 montrait que la règle prenait plannings, services et villes pour des noms : le pilote l’a limitée (en-tête connu, colonne dont la moitié des valeurs sont des mots ordinaires, sigles). Une colonne de médicaments en capitales à côté de prénoms reste masquée à tort.
+    2. **Courriels** : « De : ZAVRILLEC Ouandrine » et « Le 3 mars, Zavrillec, Ouandrine <…> a écrit » sont masqués.
+    3. **Ce qu’un `Dossier` apprend à tort** : aucun mot sur 300 dossiers ; la voie B de P2-1313 peut commencer. Le sas, lui, retient « Voyez » ou « Bilan » pris dans « Voyez Julie Quorvaux ».
+    4. **Contrôle du pilote** (graine 330) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0. Indicateur inchangé : mots 16 / 6 570, mots de noms en clair 19 / 467. Garde de couverture : résultat dans la PR, lu avant la fusion.

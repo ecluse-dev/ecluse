@@ -3084,10 +3084,19 @@ citée ou non par `>`) suivie d'un nom de 1 à 3 mots puis de `<` (« Nom, Prén
 devant `<adresse>` suivi de « a écrit », « wrote », « ha scritto » ou « schrieb ». Banc inchangé octet pour octet ;
 coût identique à la base sur 7 entrées pathologiques de 0,5 à 1 Mo. Contre-exemples intacts (5) : « Service
 Qualité <…> » (mot-clé d'établissement), « De : <…> », « Voir la note <…> » (pas d'étiquette), minuscules.
+**« Nom, Prénom <adresse> a écrit » (P2-1310)** est lu quand le nom ouvre la ligne (citée ou non) ou suit une
+virgule. **Non traité** : « Le 3 mars Zavrillec, Ouandrine » sans virgule après la date, ligne « a écrit » coupée en
+deux, adresse absente, et un patronyme qui est aussi un jour, un mois ou un mot courant.
 **Traité depuis** : « Cordialement,⏎Zorglub Quenelle » sort `Cordialement,⏎[NOM_1]`, et les deux destinataires
 de « À : Zorglub Quenelle <a@…>, Yaroslav Quorvaux <b@…> » sont masqués (rejoué le 26 décembre 2026).
-**Non traité** : nom d'affichage sans chevrons (« De : Zorglub
-Quenelle ») ; un nom de service hors liste des mots-clés devant `<…>` après « De : » est masqué à tort.
+**En-tête sans adresse (P2-1309).** « De : ZAVRILLEC Ouandrine » est lu quand la ligne commence par l'étiquette et
+qu'un morceau entre « ; » est fait de deux ou trois mots à majuscule, rien d'autre. Un mot de service, de rôle,
+d'établissement ou du vocabulaire courant écarte le morceau. **Non traité** : « Nom, Prénom » sans adresse, nom tout
+en capitales, nom suivi d'une mention (« , IDE », « (Secrétariat) »), un seul mot, prénom seul repris plus loin.
+**Masqué à tort** : deux mots à majuscule qui sont aussi des noms de l'Insee (« À : Lure Héricourt », « De : Franche
+Comté ») : 5 sur 60 sur une liste de rubriques écrite pour la mesure.
+
+Un nom de service hors liste des mots-clés devant `<…>` après « De : » est masqué à tort.
 
 **Nom de signature sous une formule de clôture (P2-54).** Sonde : « Cordialement,⏎Zorglub Quenelle⏎Infirmier » laissait
 le nom en clair quand le prénom n'est pas au gazetteer (10 cas rouges). Une formule de clôture seule sur sa ligne
@@ -3312,6 +3321,20 @@ octet pour octet ; 962 tests. **Conséquence à connaître** : `Ecluse.redact` e
 silencieux). **Non traité** : cellules sur plusieurs lignes entre guillemets, colonnes dont l'en-tête est une autre langue ou
 une abréviation (`NOM_USUEL`, `patient`), tableaux sans en-tête, colonnes combinées « Nom Prénom » dans la clé nue.
 Un tableau à virgule suivi directement d'une phrase qui contient une virgule est refusé : séparer par une ligne vide.
+
+**Tableau sans en-tête reconnu (P2-1295, décision 326).** « QUORVAUX;Sophie » sous « NOM_PAT;PRE_PAT » ou sans en-tête
+laissait le patronyme en clair une fois sur deux (P2-1290). Désormais : au moins trois lignes de même largeur, une
+colonne faite de prénoms (liste de la détection et fichier de l'Insee, mois et jours exceptés) et, à côté, une colonne
+en capitales : la colonne est masquée. Preuve à moitié là (entre la moitié et les quatre cinquièmes) : l'envoi est
+**refusé** (`TableauAmbiguException`). **Restent en clair** : un patronyme en minuscules (« Quorvaux;Sophie »), une
+colonne de noms qui n'est pas voisine de celle des prénoms, un tableau de moins de trois lignes, une colonne de
+prénoms qui répète le même, un tableau HTML sans en-tête ; et le patronyme ainsi trouvé n'est pas repris plus loin
+dans le texte ni dans le dossier. **Masqué à tort** : un mot en capitales à côté d'une colonne de prénoms qui n'en
+est pas une (couleurs ou fleurs à côté d'articles) ; en tableau à tabulations, le service voisin du prénom est plus
+souvent avalé (mesure P2-1290 : 335 cellules contre 270 sur 3 000). **Mise à jour (décision 330)** : une colonne dont la moitié
+des valeurs sont des mots ordinaires, des états, des services, des sigles ou de grandes villes reste lisible, comme tout
+tableau dont un en-tête de personne est connu. Restent masqués à tort une colonne de médicaments ou de petites communes en
+capitales à côté de prénoms. Le mot ainsi masqué peut être repris dans le dossier.
 
 **Tableaux et blocs HTML (P2-63).** Arbitrage du 27 octobre (question 9). *Mesuré d'abord* : les titres Markdown
 (`## Date de naissance⏎12/03/1950`, `### Né le …`) étaient déjà traités ; `## Nom : Quenelle` reste en clair à cause de la

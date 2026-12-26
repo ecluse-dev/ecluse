@@ -10,7 +10,11 @@ library;
 
 import 'dart:async';
 
+import 'package:ecluse_reference/ecluse_reference.dart'
+    show FirstNameFrequencies, normName;
+
 import '../drapeaux.dart';
+import 'communes_grandes.dart';
 import 'french_first_names.dart';
 import 'noms_communs_sujet.dart';
 import 'vocabulaire_courant.dart';
@@ -290,6 +294,7 @@ List<CelluleNom> _cellulesDeNomsLues(String text) => [
       ..._valeursDeFormulaire(text),
       ..._cellulesDeRoles(text),
       ..._rolesADeuxPoints(text),
+      ..._cellulesSansEntete(text),
     ];
 
 /// Colonnes de rôle ([_libellesDeRole], P2-1093) des tableaux à en-tête qui ont
@@ -369,6 +374,230 @@ List<CelluleNom> _cellulesSoudees(String text, Set<String> colonnes,
     signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
   }
   return cellules;
+}
+
+/// Abréviations et réponses qu'une colonne en capitales porte sans nommer
+/// personne (planning, contrats). Ni comptées, ni masquées.
+const _codesDeCellule = {
+  'oui', 'non', 'ok', 'ras', 'nc', 'na', 'rh', 'ca', 'rtt', 'cp', 'cdi', //
+  'cdd', 'ide', 'ash', 'as', 'aes', 'amp', 'asg', 'ads', 'cds',
+};
+
+final _separateursSeuls = [
+  for (final s in _separateurs)
+    if (s.length == 1) s,
+];
+
+/// Cellules d'un patronyme dans un tableau qu'aucun en-tête ne décrit
+/// (P2-1295) : « QUORVAUX;Sophie » sous « NOM_PAT;PRE_PAT » ou sans en-tête.
+/// Le prénom était masqué, le patronyme restait une fois sur deux, et la sortie
+/// paraissait traitée.
+///
+/// La preuve est la forme : au moins trois lignes de même largeur, une colonne
+/// faite de prénoms et, à côté, une colonne en capitales. Quand la preuve n'est
+/// qu'à moitié là, l'envoi est refusé (règle 4). Sont hors de portée un
+/// patronyme en minuscules et une colonne de noms éloignée de celle des prénoms.
+///
+/// Lecture **ajoutée**, sous le témoin des colonnes de personnes : la façade
+/// l'unit à la lecture sans elle.
+List<CelluleNom> _cellulesSansEntete(String text) {
+  if (drapeau(_cleSansPersonnes) == true) return const [];
+  final lignes = <CelluleNom>[];
+  var debut = 0;
+  for (final ligne in text.split('\n')) {
+    final fin = debut + ligne.length;
+    lignes.add((start: debut, end: ligne.endsWith('\r') ? fin - 1 : fin));
+    debut = fin + 1;
+  }
+  final sortie = <CelluleNom>[];
+  for (final sep in _separateursSeuls) {
+    var bloc = <List<CelluleNom>>[];
+    var premiere = 0;
+    void ferme() {
+      if (bloc.length >= 3) {
+        sortie.addAll(_patronymesDuBloc(text, bloc, premiere));
+      }
+      bloc = [];
+    }
+
+    for (var i = 0; i < lignes.length; i++) {
+      final l = lignes[i];
+      final cellules = text.substring(l.start, l.end).contains(sep) &&
+              !_phraseAVirgules(text.substring(l.start, l.end), sep)
+          ? _cellules(text, l.start, l.end, sep, seulsLitteraux: true)
+          : null;
+      if (cellules == null ||
+          (bloc.isNotEmpty && cellules.length != bloc.first.length)) {
+        ferme();
+      }
+      if (cellules == null) continue;
+      if (bloc.isEmpty) premiere = i;
+      bloc.add([for (final c in cellules) _interieur(text, c)]);
+    }
+    ferme();
+  }
+  if (sortie.isNotEmpty) {
+    signale<TemoinPersonnes>(_cleTemoinPersonnes, (t) => t.appliquee = true);
+  }
+  return sortie;
+}
+
+/// Mois et jours que l'INSEE connaît aussi comme prénoms : une colonne
+/// « Janvier, Avril » n'est pas une colonne de personnes.
+const _moisEtJours = {
+  'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', //
+  'septembre', 'octobre', 'novembre', 'decembre', 'lundi', 'mardi', //
+  'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche',
+};
+
+final _prenomsInsee = FirstNameFrequencies.integre();
+
+/// La liste écrite à la main ignore « Solène » ou « Inès » : le fichier des
+/// prénoms de l'INSEE complète, au seuil de la détection en prose.
+bool _estUnPrenomDeCellule(String valeur) {
+  bool connu(String mot) =>
+      !_moisEtJours.contains(_normalise(mot)) &&
+      (frenchFirstNames.contains(mot.toLowerCase()) ||
+          _prenomsInsee.effectif(normName(mot)) >=
+              FirstNameFrequencies.seuilIntegre);
+  return connu(valeur) || valeur.split('-').every(connu);
+}
+
+/// Une valeur de planning, d'état, de service, de couleur ou de lieu : elle peut
+/// aussi être un patronyme (« PETIT », « BLANC »), d'où un jugement par colonne.
+bool _valeurOrdinaire(String valeur) =>
+    valeur.split(RegExp("[ '’-]+")).where((mot) => mot.length > 2).every((mot) {
+      final n = _normalise(mot);
+      return !RegExp('[aeiouy]').hasMatch(n) ||
+          _siglesDeColonne.contains(n) ||
+          vocabulaireCourant.contains(n) ||
+          vocabulaireCourant.contains(n.replaceFirst(RegExp(r's$'), '')) ||
+          _moisEtJours.contains(n) ||
+          _valeursDeColonne.contains(n) ||
+          communesGrandes.contains(n.toUpperCase());
+    });
+
+const _siglesDeColonne = {
+  'aipd', 'dpo', 'dsi', 'drh', 'rgpd', 'rdc', 'usld', 'ehpad', 'ssr', 'had', //
+  'samu', 'smur', 'mas', 'fam', 'esat', 'ime', 'sessad', 'uhr', 'pasa', //
+  'dose', 'cadres', 'aucun', 'aucune', 'total', 'acquis', 'net', //
+  'faire', 'sante', 'adjoint', 'adjointe', 'directrice', 'directeur', //
+  'salle', 'bleue', 'pontarlier', 'vesoul', 'belfort', 'dole', 'lure', //
+  'montbeliard', 'colmar', 'epinal', 'nancy', 'metz', 'macon', 'chalon', //
+};
+
+const _valeursDeColonne = {
+  'matin', 'matinee', 'midi', 'soir', 'nuit', 'jour', 'garde', 'astreinte', //
+  'repos', 'conge', 'conges', 'maladie', 'present', 'presente', 'absent', //
+  'absente', 'excuse', 'excusee', 'retard', 'formation', 'reunion', 'fait', //
+  'faite', 'cours', 'valide', 'validee', 'refus', 'refuse', 'accord',
+  'actif', //
+  'active', 'inactif', 'inactive', 'titulaire', 'vacant', 'vacante', 'temps', //
+  'plein', 'partiel', 'merci', 'bonjour', 'urgent', 'urgence', 'urgences', //
+  'normal', 'moyen', 'bon', 'bien', 'faible', 'fort', 'haut', 'bas',
+  'gauche', //
+  'droite', 'rouge', 'bleu', 'vert', 'verte', 'jaune', 'noir', 'noire', //
+  'blanc', 'blanche', 'gris', 'grise', 'rose', 'violet', 'orange', 'marron', //
+  'brun', 'beige', 'cadre', 'agent', 'aide', 'chef', 'interne', 'externe', //
+  'medecin', 'infirmier', 'infirmiere', 'stagiaire', 'apprenti', 'cuisine', //
+  'accueil', 'lingerie', 'menage', 'entretien', 'jardin', 'atelier',
+  'bureau', //
+  'direction', 'compta', 'comptabilite', 'commercial', 'technique', 'vente', //
+  'homme', 'femme', 'masculin', 'feminin', 'nord', 'sud', 'est', 'ouest', //
+  'gynecologie', 'maternite', 'pediatrie', 'chirurgie', 'geriatrie', //
+};
+
+/// Lettres seules, mots joints par un blanc, un trait ou une apostrophe.
+bool _estAlphabetique(String valeur) =>
+    valeur.length >= 2 && _motsSeuls.hasMatch(valeur);
+
+final _deuxLettresSansChiffre =
+    RegExp(r'^[^0-9]*\p{L}[^0-9]*\p{L}[^0-9]*$', unicode: true);
+
+/// Les cellules de patronymes d'un bloc de lignes de même largeur dont la
+/// première est la ligne [premiere] du texte.
+List<CelluleNom> _patronymesDuBloc(
+    String text, List<List<CelluleNom>> bloc, int premiere) {
+  String valeur(int l, int c) =>
+      text.substring(bloc[l][c].start, bloc[l][c].end);
+  final largeur = bloc.first.length;
+  final sortie = <CelluleNom>[];
+  // « Nom;Prénom;UF » : l'en-tête connu dit déjà où sont les noms.
+  for (var c = 0; c < largeur; c++) {
+    if (_estLibelleDePersonne(_normalise(valeur(0, c)))) return sortie;
+  }
+  final prises = <int>{};
+  for (var p = 0; p < largeur; p++) {
+    for (final n in [p - 1, p + 1]) {
+      if (n < 0 || n >= largeur || prises.contains(n)) continue;
+      // La première ligne est un en-tête quand elle ne porte pas de prénom et
+      // nomme la colonne ; un en-tête connu décide à la place de la forme.
+      var depart = 0;
+      if (!_estUnPrenomDeCellule(valeur(0, p))) {
+        final titre = _normalise(valeur(0, n));
+        if (_estLibelleDePersonne(titre) ||
+            _estUnEntete(valeur(0, n)) ||
+            _colonnesDeNaissance.contains(titre)) {
+          continue;
+        }
+        if (titre.contains('nom') || titre.contains('name')) depart = 1;
+      }
+      var prenoms = 0;
+      var remplies = 0;
+      final distincts = <String>{};
+      var capitales = 0;
+      final valeurs = <String>{};
+      var ordinaires = 0;
+      var comptees = 0;
+      final candidates = <CelluleNom>[];
+      for (var l = depart; l < bloc.length; l++) {
+        final a = valeur(l, p);
+        if (a.isNotEmpty) {
+          remplies++;
+          if (_estUnPrenomDeCellule(a)) {
+            prenoms++;
+            distincts.add(a.toLowerCase());
+          }
+        }
+        final b = valeur(l, n);
+        if (b.isEmpty || _codesDeCellule.contains(_normalise(b))) continue;
+        // Seconde ligne d'un en-tête (« patient » sous « Nom du »).
+        if (l < 2 && _estLibelle(_normalise(b))) continue;
+        comptees++;
+        if (!_estAlphabetique(b)) {
+          // « MOREL/PETIT », « LOUŸS » : masquées si la colonne l'est.
+          if (_deuxLettresSansChiffre.hasMatch(b)) candidates.add(bloc[l][n]);
+          continue;
+        }
+        candidates.add(bloc[l][n]);
+        if (b.length >= 3 && b == b.toUpperCase()) {
+          capitales++;
+          valeurs.add(b);
+          if (_valeurOrdinaire(b)) ordinaires++;
+        }
+      }
+      // Deux prénoms différents et deux capitales au moins : « Rose » répétée
+      // ou une cellule seule ne font pas un tableau de personnes.
+      if (distincts.length < 2 || valeurs.length < 2) continue;
+      // « Sophie;MATIN », « Karim;ABSENT », « Julie;CARDIOLOGIE » : la moitié
+      // de mots ordinaires suffit, ce n'est pas une colonne de patronymes.
+      if (2 * ordinaires >= capitales) continue;
+      if (2 * prenoms < remplies || 2 * capitales < comptees) continue;
+      if (5 * prenoms < 4 * remplies || 5 * capitales < 4 * comptees) {
+        if (drapeau(_cleSansRefusDeLaFacade) == true) continue;
+        throw TableauAmbiguException(
+          premiere + 1,
+          'colonne de prénoms à côté d\'une colonne en capitales sans en-tête '
+          'reconnu',
+        );
+      }
+      prises.add(n);
+      sortie.addAll(candidates);
+      // Un seul patronyme par prénom.
+      break;
+    }
+  }
+  return sortie;
 }
 
 /// Cellules des colonnes [_colonnesDePersonnes] qui peuvent désigner quelqu'un.
