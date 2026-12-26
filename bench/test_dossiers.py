@@ -225,6 +225,27 @@ class ScoreurTest(unittest.TestCase):
         m = self.mesure(docs, preds)
         self.assertEqual(m["coherence"]["tous"], (0, 1))
 
+    def test_variante_d_un_jeton_coherente_au_numero_seulement(self):
+        # P2-1192 : [NOM_1] puis [NOM_1.2] sont le meme numero pour le LLM.
+        docs = [
+            {"id": i, "dossier": 0, "rang": i, "text": "A",
+             "entities": [{"type": "nom", "start": 0, "end": 1, "identite": "p1"}]}
+            for i in range(2)]
+        preds = preds_parfaits(docs, lambda d, e: ["[NOM_1]", "[NOM_1.2]"][d["id"]])
+        m = self.mesure(docs, preds)
+        self.assertEqual(m["coherence"]["nom"], (0, 1))
+        self.assertEqual(m["coherence_numero"]["nom"], (1, 1))
+        self.assertEqual(m["coherence_numero"]["tous"], (1, 1))
+
+    def test_deux_numeros_incoherents_au_numero_aussi(self):
+        docs = [
+            {"id": i, "dossier": 0, "rang": i, "text": "A",
+             "entities": [{"type": "nom", "start": 0, "end": 1, "identite": "p1"}]}
+            for i in range(2)]
+        preds = preds_parfaits(docs, lambda d, e: f"[NOM_{d['id'] + 1}]")
+        m = self.mesure(docs, preds)
+        self.assertEqual(m["coherence_numero"]["nom"], (0, 1))
+
     def test_mention_non_detectee_exclue_et_comptee(self):
         docs = [{"id": 0, "dossier": 0, "rang": 0, "text": "A A",
                  "entities": [
