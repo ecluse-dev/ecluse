@@ -104,7 +104,7 @@ final class IntroducteurNomDetector implements EntityDetector {
   /// d'une posologie n'en est pas une), « 08h00 », « 08 h 00 ».
   static const String _dateOuHeure =
       '(?:\\d{1,2}/\\d{2}(?:/(?:\\d{4}|\\d{2}))?(?!\\d)'
-      '|\\d{1,2}(?:[h:]|$_h+h(?![\\p{L}]))(?:$_h*\\d{2})?)';
+      '|\\d{1,2}(?:[h:]|$_h+h(?![\\p{L}]))(?:$_h*\\d{2}|\\d)?)';
 
   /// P2-1178 : « Quorvaux J. : pansement fait. », nom puis initiale en tête de
   /// ligne (liste de service, transmissions). Trois conditions bornent la
