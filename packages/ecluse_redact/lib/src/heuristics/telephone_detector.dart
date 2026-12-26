@@ -133,6 +133,19 @@ final class TelephoneDetector implements EntityDetector {
   );
 
   /// Date complète (jour, mois, année pleine) à séparateur tenu.
+  /// P2-1270 : « 04/10/2026⏎01h10 » : la date et l'heure qui la suit (les
+  /// lignes sont relues recollées) faisaient dix chiffres, lus comme un numéro.
+  static final RegExp _dateEtDebutDHeure = RegExp(
+    r'^(?:0?[1-9]|[12][0-9]|3[01])([ .\-/\u00A0\u202F])(?:0[1-9]|1[0-2])\1'
+    r'(?:19|20)[0-9]{2}[ \u00A0\u202F]+(?:[01]?[0-9]|2[0-3])$',
+  );
+
+  /// La suite d'une heure : « h », « h10 », « :10 ».
+  static final RegExp _resteDHeure = RegExp(
+    r'[ \u00A0\u202F]?(?:[hH](?!\p{L})|:[0-5][0-9])',
+    unicode: true,
+  );
+
   static final RegExp _dateComplete = RegExp(
     r'(?<![0-9])[0-9]{1,2}([ .\-/])[0-9]{1,2}\1(?:19|20)[0-9]{2}(?![0-9])',
   );
@@ -541,6 +554,10 @@ final class TelephoneDetector implements EntityDetector {
     final results = <DetectedEntity>[];
     final vus = <(int, int)>{};
     void ajoute(int debut, int fin) {
+      if (_resteDHeure.matchAsPrefix(text, fin) != null &&
+          _dateEtDebutDHeure.hasMatch(text.substring(debut, fin))) {
+        return;
+      }
       if (!vus.add((debut, fin))) return;
       results.add(
         DetectedEntity(
