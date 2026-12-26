@@ -331,7 +331,14 @@ contient sont couverts par ce renvoi.
    (majuscule en début de phrase seulement) : des détecteurs
    dédiés rattrapent noms, adresses et établissements, avec une fiabilité
    moindre qu'en casse ordinaire ; un texte sans majuscule produit un
-   avertissement (§ 5).
+   avertissement (§ 5). En capitales, un mot ordinaire qui finit un nom
+   (« REFUSE », « CONSTIPÉE ») est rendu lisible s'il figure dans une liste
+   fermée de mots absents des fichiers INSEE des patronymes (moins de
+   30 naissances) et des prénoms (P2-1075). **Un nom aussi rare que cela, ou
+   étranger à ces fichiers, et écrit comme un de ces mots, part alors en
+   clair** quand il est placé derrière un autre mot du nom. La plupart des
+   mots ordinaires avalés restent masqués : beaucoup sont aussi des
+   patronymes (« MARCHE », « SANS », « MAL »). Rien n’est rendu derrière un nom de quatre lettres au plus, ni sur une ligne qui porte une barre « / » (P2-1165).
 
 Le détail de chaque point suit.
 
