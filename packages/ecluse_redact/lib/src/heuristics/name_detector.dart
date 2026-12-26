@@ -1910,6 +1910,9 @@ final class NameDetector implements EntityDetector {
     'bonne soirée', 'bonne continuation', 'respectueusement',
     'respectueuses salutations', 'salutations distinguées',
     'sincères salutations', 'amicalement', 'bien amicalement', 'cdt',
+    // P2-1266 : formules d'un écrit d'avocat.
+    'confraternellement', 'bien confraternellement', 'votre bien dévoué',
+    'votre bien dévouée', 'votre dévoué', 'votre dévouée',
     'best regards', 'kind regards', 'regards', 'sincerely', //
   ];
 
@@ -1925,7 +1928,10 @@ final class NameDetector implements EntityDetector {
   /// d'établissement), une ligne vide tolérée entre les deux.
   static final RegExp _signature = RegExp(
     '^[ \\t>]*(?:${_formulesCloture.map((f) => '[${f[0].toUpperCase()}${f[0]}]${f.substring(1)}').join('|')})'
-    '$_h*[,.!]?$_h*\\r?\\n(?:$_h*\\r?\\n)?$_h*'
+    // Sur la ligne suivante, ou sur la même derrière une virgule (P2-1266).
+    '(?:$_h*[,.!]?$_h*\\r?\\n(?:$_h*\\r?\\n)?|$_h*,'
+    '(?!$_h*(?:Le|La|Les)$_h+(?:${_motsStructure.join('|')})\\b))$_h*'
+    '(?!(?:Merci|Maître)\\b)'
     "(?![Ll]['\u2019])"
     '(?!(?:${[...etablissementKeywords, ..._motsStructure].join('|')})\\b)'
     // Initiale(s) devant le nom (« N. Haddad ») ou derrière (« Haddad N. ») : P2-81.
