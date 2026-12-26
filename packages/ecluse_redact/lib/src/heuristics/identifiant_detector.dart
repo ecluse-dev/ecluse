@@ -1293,7 +1293,13 @@ final class IdentifiantDetector implements EntityDetector {
       '|de${_joint}cantine)'
       '|bulletin${_joint}de${_joint}paie'
       '|(?:accident|arr[êe]t)$_joint(?:du|de)${_joint}travail'
-      '|sanction${_joint}disciplinaire)(?![A-Za-zÀ-ÿ])';
+      '|sanction${_joint}disciplinaire'
+      // P2-1176 : un dossier judiciaire, social ou fiscal (fiche 3 de
+      // P2-1148).
+      '|affaire|r[ée]pertoire${_joint}g[ée]n[ée]ral|parquet|[ée]crou'
+      '|aide${_joint}juridictionnelle|tutelle|curatelle|fiscal(?:e)?'
+      '|avis$_joint(?:d[\'’_]?$_joint)?imposition|emprunteur|pr[êe]t|sinistre'
+      '|bail)(?![A-Za-zÀ-ÿ])';
 
   /// Groupes de trois chiffres écrits à part (« 123 456 789 »), ou un seul
   /// tenant, lettres de tête comprises (« AB-123456 », « 2026/41234 »).
