@@ -11,6 +11,7 @@ import 'package:ecluse_reid/ecluse_reid.dart' show BirthDate, ReferenceDate;
 import 'drapeaux.dart';
 import 'heuristics/adresse_detector.dart';
 import 'heuristics/commune_detector.dart';
+import 'heuristics/communes_grandes.dart';
 import 'heuristics/communes_par_departement.dart';
 import 'heuristics/date_etendue_detector.dart';
 import 'heuristics/date_naissance_detector.dart';
@@ -1168,6 +1169,17 @@ abstract final class Ecluse {
   static final RegExp _partieLocaleDePersonne =
       RegExp(r'^(\p{L}{2,})[._](\p{L}{3,})@', unicode: true);
 
+  /// « "commune": {"nom": "Dole"} », « marie.total@ » : une ville, un jour ou un
+  /// libellé ne suit pas le dossier (sonde de #1851).
+  static bool _choseDUneDonnee(String nom) =>
+      communesGrandes.contains(normName(nom)) ||
+      const {
+        'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', //
+        'dimanche', 'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', //
+        'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre', //
+        'total', 'garde', 'nuit', 'jour', 'matin', 'soir', 'service', //
+      }.contains(normName(nom).toLowerCase());
+
   /// Patronymes lus dans une donnée ([PositionsFixesDetector], clés de
   /// [LibelleChampDetector]) ou dans une adresse électronique, parmi les
   /// [entites] masquées. Rien d'une clé ni d'un domaine : seule la valeur
@@ -1192,6 +1204,7 @@ abstract final class Ecluse {
         final bas = nom.toLowerCase();
         if (!_objetsDeCellule.contains(bas) &&
             !vocabulaireCourant.contains(bas) &&
+            !_choseDUneDonnee(nom) &&
             !_motCourantDeCellule(nom) &&
             !frenchFirstNames.contains(bas) &&
             !estMotNeutre(bas) &&
