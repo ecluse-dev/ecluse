@@ -166,7 +166,9 @@ IngestResult ingestDocx(List<int> bytes,
     format: IngestFormat.docx,
     warnings: [
       if (text.trim().isEmpty) 'empty',
-      if (_hasIgnoredText(archive, maxIgnoredPartsBytes)) 'ignored_parts',
+      if (_hasContenuAffiche(xml) ||
+          _hasIgnoredText(archive, maxIgnoredPartsBytes))
+        'ignored_parts',
       if (_hasImage(archive, xml)) 'images_non_traitees',
     ],
   );
@@ -192,19 +194,33 @@ bool _hasImage(Archive archive, String xml) =>
     _imageTag.hasMatch(xml);
 
 /// Parties du `.docx` que l'extracteur ne lit pas (en-têtes, pieds de page,
-/// notes de bas de page et de fin, commentaires). Signalées quand elles
-/// contiennent du texte : leur contenu n'est ni extrait ni masqué.
+/// notes de bas de page et de fin, commentaires, et depuis P2-1316 les données
+/// des SmartArt et les graphiques). Signalées quand elles contiennent du texte :
+/// leur contenu n'est ni extrait ni masqué.
 final RegExp _ignoredPartName = RegExp(
-  r'^word/(?:header\d*|footer\d*|footnotes|endnotes|comments)\.xml$',
+  r'^word/(?:header\d*|footer\d*|footnotes|endnotes|comments'
+  r'|diagrams/data\d*|charts/chart(?:Ex)?\d*)\.xml$',
 );
+
+/// Balises qui portent du texte dans ces parties : Word, dessin (SmartArt,
+/// titres de graphique), valeurs de graphique, ancien et nouveau format.
+const _balisesDeTexte = ['w:t', 'a:t', 'c:v', 'cx:v', 'cx:pt'];
+
+/// Contenu affiché par le corps que l'extracteur ne lit pas (P2-1316) : un
+/// contenu importé (`altChunk`), dont Word affiche la partie jointe, ou le
+/// texte d'une équation (`m:t`).
+bool _hasContenuAffiche(String xml) =>
+    _importe.hasMatch(xml) || _hasNonEmptyRun(xml, 'm:t');
+
+final RegExp _importe = RegExp(r'<w:altChunk[\s/>]');
 
 /// Un caractère autre qu'un blanc (même jeu que `\s` des expressions
 /// régulières de Dart).
 final RegExp _nonBlank = RegExp(r'[^\s]');
 final RegExp _blank = RegExp(r'\s');
 
-/// `true` si [xml] contient un run `<w:t …>texte</w:t>` dont le texte n'est
-/// pas fait que de blancs.
+/// `true` si [xml] contient un élément `<[balise] …>texte</[balise]>` (un run
+/// `<w:t>` pour Word) dont le texte n'est pas fait que de blancs.
 ///
 /// Balayage linéaire (P2-429). L'ancien motif
 /// `<w:t(?:\s[^<>]*)?>[^<]*[^<\s][^<]*</w:t>` revenait en arrière sur
@@ -215,13 +231,13 @@ final RegExp _blank = RegExp(r'\s');
 /// `<` ni `>` ; texte jusqu'au premier `<`, qui doit ouvrir `</w:t>`. Il ne
 /// saute jamais un `<` : chaque début possible est examiné une fois, et la
 /// position du prochain `>` ne recule jamais.
-bool _hasNonEmptyRun(String xml) {
+bool _hasNonEmptyRun(String xml, String balise) {
   var i = 0;
   var gt = -1; // premier `>` connu à partir de la position courante
   while (true) {
-    final open = xml.indexOf('<w:t', i);
+    final open = xml.indexOf('<$balise', i);
     if (open < 0) return false;
-    final after = open + 4;
+    final after = open + 1 + balise.length;
     if (after >= xml.length) return false;
     final c = xml[after];
     if (c != '>' && !_blank.hasMatch(c)) {
@@ -240,7 +256,7 @@ bool _hasNonEmptyRun(String xml) {
     }
     final textEnd = xml.indexOf('<', close + 1);
     if (textEnd < 0) return false;
-    if (xml.startsWith('</w:t>', textEnd) &&
+    if (xml.startsWith('</$balise>', textEnd) &&
         _nonBlank.hasMatch(xml.substring(close + 1, textEnd))) {
       return true;
     }
@@ -259,7 +275,8 @@ bool _hasIgnoredText(Archive archive, int maxBytes) {
       // Octets réellement produits : la taille déclarée peut mentir.
       final octets = decompressBounded(file, reste);
       reste -= octets.length;
-      if (_hasNonEmptyRun(utf8.decode(octets, allowMalformed: true))) {
+      final partie = utf8.decode(octets, allowMalformed: true);
+      if (_balisesDeTexte.any((b) => _hasNonEmptyRun(partie, b))) {
         return true;
       }
     } catch (_) {

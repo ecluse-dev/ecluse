@@ -398,7 +398,8 @@ ligne ou un trait d'union de césure.
 **Fichiers : contenus non lus.** Quand l'application les active (§ 4), `.docx`
 et `.odt` ne sont lus que dans leur corps (`word/document.xml`, `content.xml`).
 Les **en-têtes, pieds de page,
-notes de bas de page et de fin, commentaires** (docx) et les **en-têtes et
+notes de bas de page et de fin, commentaires, SmartArt, graphiques, équations,
+contenu importé** (docx) et les **en-têtes et
 pieds de page** (odt) ne sont ni extraits ni masqués ; quand ils contiennent
 du texte, l'ingestion le signale par l'avertissement `ignored_parts`. Un
 document dont l'espace de noms XML utilise un autre préfixe que `w:` /
@@ -1238,6 +1239,10 @@ Test : `formats_en_option_test.dart`.
   portent du texte, pour les commentaires, et pour un `.odt` qui porte un suivi des modifications
   (même fait de seules insertions). **Un `.docx` n'avertit pas pour le suivi des modifications** :
   le texte supprimé ou déplacé est écarté sans le dire.
+- **SmartArt, graphiques, équations et contenu importé** (`altChunk`) d'un `.docx` : affichés par
+  Word mais non lus, avec l'avertissement `ignored_parts` (P2-1316).
+- **Sans lecture ni avertissement** dans un `.docx` : texte de remplacement d'une forme, propriétés
+  du fichier, auteur d'une modification suivie, code de champ, cible d'un lien.
 
 Tests : `suivi_des_modifications_test.dart`, `contenus_non_lus_test.dart`.
 
