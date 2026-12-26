@@ -11,6 +11,7 @@ import 'noms_communs_sujet.dart';
 import 'prenom_insee_detector.dart';
 import 'verbes_conjugues.dart';
 import 'mot_courant.dart';
+import 'vocabulaire_courant.dart';
 
 /// Patronyme à capitale derrière un métier, sans civilité (P2-901) :
 /// « L'infirmière Marchetti a fait le pansement. » restait en clair (10 / 10,
