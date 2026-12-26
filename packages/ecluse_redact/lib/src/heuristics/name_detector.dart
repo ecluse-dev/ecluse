@@ -2021,6 +2021,39 @@ final class NameDetector implements EntityDetector {
     r'(?:a[ \t]+[ée]crit|wrote|ha[ \t]+scritto|schrieb)',
   );
 
+  /// P2-1310 : « Nom, Prénom `<adresse>` a écrit ». [_aEcrit] ne franchit pas la
+  /// virgule et laissait le nom de famille en clair. Le nom ouvre la ligne
+  /// (citée ou non) ou suit une virgule : « Le 3 mars à Vesoul, Paul » n'est
+  /// pas pris.
+  static final RegExp _aEcritNomVirgule = RegExp(
+    '(?:^[ \\t>]*|(?<=,)$_h*)(?<nom>$_unite(?:$_h+$_unite)?),$_h*'
+    '(?<prenom>$_unite(?:$_h+$_unite)?)$_h*<[^<>\\s]+@[^<>\\s]+>:?$_h*'
+    r'(?:a[ \t]+[ée]crit|wrote|ha[ \t]+scritto|schrieb)',
+    multiLine: true,
+  );
+
+  /// Ce qui précède une virgule dans une ligne « a écrit » sans être un nom :
+  /// salutations, jours, mois, services.
+  static const Set<String> _avantVirguleNonNom = {
+    'bonjour', 'bonsoir', 'salut', 'merci', 'cordialement', 'service', //
+    'secretariat', 'direction', 'equipe', 'lundi', 'mardi', 'mercredi',
+    'jeudi', 'vendredi', 'samedi', 'dimanche', 'monday', 'tuesday',
+    'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'janvier',
+    'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout',
+    'septembre', 'octobre', 'novembre', 'decembre', 'january', 'february',
+    'march', 'april', 'may', 'june', 'july', 'august', 'september',
+    'october', 'november', 'december', 'soir', 'matin',
+  };
+
+  static bool _nomDevantVirgule(String nom) => nom.split(_ecart).every((mot) {
+        final plat = _foldAccents(mot.toLowerCase());
+        return !_avantVirguleNonNom.contains(plat) &&
+            !estMotCourant(plat, aussiEs: true) &&
+            !_estStatut(mot) &&
+            !_estMotDeRole(mot) &&
+            !_estMotDEtablissement(mot);
+      });
+
   /// Formules de clôture d'un courrier (P2-54). Le nom de signature est la
   /// ligne qui suit : la structure, non le prénom, désigne la personne.
   static const List<String> _formulesCloture = [
@@ -7488,6 +7521,30 @@ final class NameDetector implements EntityDetector {
       );
       surnameSources.add(name);
       claimed.add(start, match.end);
+    }
+
+    // « Nom, Prénom <adresse> a écrit » (P2-1310), avant la forme sans virgule.
+    for (final match in _aEcritNomVirgule.allMatches(text)) {
+      final nom = match.namedGroup('nom')!;
+      final prenom = match.namedGroup('prenom')!;
+      if (!_nomDevantVirgule(nom)) continue;
+      final start = match.start + match.group(0)!.indexOf(nom);
+      final end = match.start +
+          match.group(0)!.indexOf(prenom, start - match.start + nom.length) +
+          prenom.length;
+      if (claimed.overlaps(start, end)) continue;
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: start,
+          end: end,
+          value: text.substring(start, end),
+          confidence: 0.6,
+        ),
+      );
+      // Le patronyme en dernier, où `_extractSurname` le lit.
+      surnameSources.add('$prenom $nom');
+      claimed.add(start, end);
     }
 
     // Nom d'un correspondant dans un en-tête de courriel (P2-53).
