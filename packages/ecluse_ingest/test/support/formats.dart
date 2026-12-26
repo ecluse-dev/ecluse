@@ -9,4 +9,5 @@ const Set<IngestFormat> tousLesFormats = {
   ...formatsParDefaut,
   ...formatsBureautiques,
   ...formatsTableurs,
+  ...formatsPresentations,
 };
