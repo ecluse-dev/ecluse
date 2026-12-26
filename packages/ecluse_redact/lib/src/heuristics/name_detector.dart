@@ -6144,6 +6144,11 @@ final class NameDetector implements EntityDetector {
       '($_motCapital)(?:$_h($_motCapital))?$_finDeNomDeLibelle',
       unicode: true);
 
+  /// Plus strict que [_finDeNomDeLibelle] : un second nom n'est pris que
+  /// devant une ponctuation, une fin de ligne ou une colonne.
+  static final RegExp _finDeSecondNom =
+      RegExp(r'$|[.,;)(|\]\r\n]|[ \t\u00A0]{2}|[ \t]+[—–-][ \t]');
+
   /// « MAC PATRONYME Prénom » : la particule en capitales restait dehors.
   static final RegExp _particulePuisNomPuisPrenom = RegExp(
       '((?:MAC|MC|AÏT|BEN|DE|DU|LE|LA|VAN|VON)$_h+)'
@@ -6217,6 +6222,8 @@ final class NameDetector implements EntityDetector {
       ajouts.add((p.start, finDuPremier));
       if (second != null &&
           _patronymePossibleDeLibelle(second) &&
+          !const {'adr', 'mel'}.contains(_foldAccents(second.toLowerCase())) &&
+          _finDeSecondNom.matchAsPrefix(text, p.end) != null &&
           !communesGrandes.contains(_cleCommune(second))) {
         ajouts.add((p.end - second.length, p.end));
       }

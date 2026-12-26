@@ -70,6 +70,8 @@ void main() {
       'Salarié : Julie Kervadec CDI.': 'CDI',
       'Salarié : Julie Kervadec Stagiaire.': 'Stagiaire',
       'Salarié : Julie Kervadec Mail a renvoyer': 'Mail',
+      'Salarié : Julie Kervadec Mél jk@exemple.fr': 'Mél',
+      'Salarié : Julie Kervadec Adr. 12 rue des Lilas': 'Adr.',
       'Salarié : Contrat de Travail': 'Contrat de Travail',
       'Salarié : Arrêt de Travail': 'Arrêt de Travail',
       'Salarié : Temps de Travail': 'Temps de Travail',
