@@ -3086,8 +3086,14 @@ coût identique à la base sur 7 entrées pathologiques de 0,5 à 1 Mo. Contre-e
 Qualité <…> » (mot-clé d'établissement), « De : <…> », « Voir la note <…> » (pas d'étiquette), minuscules.
 **Traité depuis** : « Cordialement,⏎Zorglub Quenelle » sort `Cordialement,⏎[NOM_1]`, et les deux destinataires
 de « À : Zorglub Quenelle <a@…>, Yaroslav Quorvaux <b@…> » sont masqués (rejoué le 26 décembre 2026).
-**Non traité** : nom d'affichage sans chevrons (« De : Zorglub
-Quenelle ») ; un nom de service hors liste des mots-clés devant `<…>` après « De : » est masqué à tort.
+**En-tête sans adresse (P2-1309).** « De : ZAVRILLEC Ouandrine » est lu quand la ligne commence par l'étiquette et
+qu'un morceau entre « ; » est fait de deux ou trois mots à majuscule, rien d'autre. Un mot de service, de rôle,
+d'établissement ou du vocabulaire courant écarte le morceau. **Non traité** : « Nom, Prénom » sans adresse, nom tout
+en capitales, nom suivi d'une mention (« , IDE », « (Secrétariat) »), un seul mot, prénom seul repris plus loin.
+**Masqué à tort** : deux mots à majuscule qui sont aussi des noms de l'Insee (« À : Lure Héricourt », « De : Franche
+Comté ») : 5 sur 60 sur une liste de rubriques écrite pour la mesure.
+
+Un nom de service hors liste des mots-clés devant `<…>` après « De : » est masqué à tort.
 
 **Nom de signature sous une formule de clôture (P2-54).** Sonde : « Cordialement,⏎Zorglub Quenelle⏎Infirmier » laissait
 le nom en clair quand le prénom n'est pas au gazetteer (10 cas rouges). Une formule de clôture seule sur sa ligne
