@@ -1559,7 +1559,7 @@ final class NameDetector implements EntityDetector {
       for (final nom in knownSurnames) nom.toLowerCase(),
       for (final e in base)
         if (e.type == EntityType.nom)
-          if (patronymeEtabli(e.value, e.confidence) ??
+          if (_lisPatronymeEtabli(e.value, e.confidence) ??
                   patronymeCentral(e.value, e.confidence)
               case final nom?)
             nom.toLowerCase(),
@@ -4863,7 +4863,7 @@ final class NameDetector implements EntityDetector {
   /// seule (le « M » de « Mme X M. Y ») n'en est pas un à préserver.
   static Set<String> _appris(Iterable<DetectedEntity> entites) => {
         for (final e in entites)
-          ...?patronymeEtabli(e.value, e.confidence)
+          ...?_lisPatronymeEtabli(e.value, e.confidence)
               ?.toLowerCase()
               .split(_sepEtat)
               .where((p) => p.length > 1),
@@ -8099,7 +8099,7 @@ final class NameDetector implements EntityDetector {
       Interrupteurs.regleParticule = false;
       for (final e in const NameDetector()._detectLecture(value)) {
         if (e.type != EntityType.nom) continue;
-        final a = patronymeEtabli(e.value, e.confidence);
+        final a = _lisPatronymeEtabli(e.value, e.confidence);
         if (a != null) anciens.add(a);
       }
     } finally {
