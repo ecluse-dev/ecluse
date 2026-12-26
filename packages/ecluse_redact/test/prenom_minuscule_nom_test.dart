@@ -41,4 +41,21 @@ void main() {
     const texte = 'On revoit sylvie\nDemain il sort.';
     expect(await rendu(texte), texte);
   });
+
+  test('le patronyme lu ainsi n\'est pas appris par le dossier', () async {
+    final dossier = Dossier();
+    await Ecluse.redact('Merci sylvie Doliprane donné.', dossier: dossier);
+    final suite = await Ecluse.redact('Doliprane à 8 h.', dossier: dossier);
+    expect(suite.maskedText, 'Doliprane à 8 h.');
+  });
+
+  test('un mot qui rouvre la phrase sans point n\'est pas un nom', () async {
+    for (final texte in const [
+      'Fait par sylvie Toilette complète.',
+      'Vu sylvie Elle va bien.',
+      'Repas pris par sylvie Puis sieste.',
+    ]) {
+      expect(await rendu(texte), texte, reason: texte);
+    }
+  });
 }

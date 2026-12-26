@@ -11,6 +11,7 @@ import 'french_first_names.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
 import 'noms_communs_sujet.dart';
+import 'verbes_conjugues.dart';
 
 /// Option `prenomsInsee` de `Ecluse.redact` (P2-149) : les effectifs de
 /// l'INSEE et le seuil au-dessous duquel un mot n'est pas pris pour un prénom.
@@ -823,6 +824,20 @@ final class PrenomInseeDetector implements EntityDetector {
   /// prénoms de la liste écrite à la main passent quel que soit leur effectif.
   static const int _seuilMinuscule = 500;
 
+  /// Mots qui ouvrent une phrase après un prénom quand le point manque
+  /// (P2-1182) : « vu sylvie Elle va bien ». Mots grammaticaux et mots du
+  /// soin ; jamais un patronyme pour ce motif. Minuscules sans accents.
+  static const Set<String> _jamaisNomDerriereMinuscule = {
+    'il', 'elle', 'ils', 'elles', 'on', 'je', 'tu', 'nous', 'vous', 'ce', //
+    'ca', 'cela', 'puis', 'ensuite', 'enfin', 'aussi', 'mais', 'car', //
+    'donc', 'alors', 'depuis', 'apres', 'avant', 'pendant', 'demain', //
+    'hier', 'aujourd', 'merci', 'bonne', 'bon', 'bonjour', 'bonsoir', //
+    'oui', 'non', 'rien', 'ras', 'pas', 'tout', 'toute', 'tres', 'bien', //
+    'toilette', 'douche', 'repas', 'sieste', 'nuit', 'lever', 'coucher', //
+    'soins', 'soin', 'pansement', 'selles', 'urines', 'douleur', //
+    'traitement', 'tension', 'glycemie', 'temperature',
+  };
+
   bool _prenomEnMinuscules(String mot) {
     final plie = _plie(mot);
     if (_homographesMinuscules.contains(plie) || _motCourantSeul(mot)) {
@@ -843,7 +858,10 @@ final class PrenomInseeDetector implements EntityDetector {
       if (!_prenomEnMinuscules(prenom) || !_patronymePlausible(nom)) continue;
       // Un temps, un mot du service, un sigle, une grande commune ou un
       // participe derrière le prénom n'est pas son patronyme.
-      if (_jamaisEtablis.contains(plie) ||
+      if (_jamaisNomDerriereMinuscule.contains(plie) ||
+          nomsCommunsSujet.contains(plie) ||
+          estVerbeConjugue(bas) ||
+          _jamaisEtablis.contains(plie) ||
           _mois.contains(plie) ||
           _joursEtFetes.contains(plie) ||
           _momentsApresArticle.contains(bas) ||
@@ -859,7 +877,11 @@ final class PrenomInseeDetector implements EntityDetector {
                   NameDetector.estSigleExclu(nom)))) {
         continue;
       }
-      yield _nom(text, m.start, m.end + m.group(2)!.length + nom.length);
+      // Confiance 0,55 et non 0,6 : ces entités n'apprennent rien au dossier.
+      // Un mot à capitale pris à tort (« sylvie Doliprane ») serait sinon
+      // masqué dans toutes les pièces suivantes.
+      yield _nom(text, m.start, m.end + m.group(2)!.length + nom.length,
+          confiance: 0.55);
     }
   }
 
@@ -1838,14 +1860,16 @@ final class PrenomInseeDetector implements EntityDetector {
     final sortie = [...paires];
     var i = 0;
     var couvert = 0;
-    void ajoute(int debut, int fin) {
+    void ajoute(int debut, int fin, double confiance) {
       while (debut < fin && _espaces.contains(text[debut])) {
         debut++;
       }
       while (debut < fin && _espaces.contains(text[fin - 1])) {
         fin--;
       }
-      if (debut < fin) sortie.add(_nom(text, debut, fin));
+      if (debut < fin) {
+        sortie.add(_nom(text, debut, fin, confiance: confiance));
+      }
     }
 
     for (final paire in enE) {
@@ -1854,10 +1878,10 @@ final class PrenomInseeDetector implements EntityDetector {
         i++;
       }
       for (var j = i; j < paires.length && paires[j].start < paire.end; j++) {
-        ajoute(debut, paires[j].start);
+        ajoute(debut, paires[j].start, paire.confidence);
         if (paires[j].end > debut) debut = paires[j].end;
       }
-      ajoute(debut, paire.end);
+      ajoute(debut, paire.end, paire.confidence);
       if (paire.end > couvert) couvert = paire.end;
     }
     return sortie..sort((a, b) => a.start - b.start);

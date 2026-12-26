@@ -6558,7 +6558,8 @@ texte exact.
 **Prénom en minuscules devant un nom à capitale (P2-1182).** « La toilette de josette Brelard » : le prénom et le nom sont
 masqués quand le prénom est dans la liste écrite à la main ou compte au moins 500 naissances à l'Insee. **Restent en clair** :
 un prénom qui est aussi un mot courant (« pierre », « violette », « olivier », « claire », « constant »), un prénom plus rare,
-un patronyme qui est aussi une grande commune, un temps ou un sigle, et un nom coupé par une fin de ligne. Sur 200 lignes
+un patronyme qui est aussi une grande commune, un temps ou un sigle, un nom coupé par une fin de ligne. Le patronyme lu ainsi **n'est pas appris** par le dossier :
+repris seul dans une autre pièce, il reste en clair. Sur 200 lignes
 fabriquées (prénoms tirés selon les effectifs de l'Insee) : 11 gardent le prénom ou le nom en clair (200 avant). **Masqué à
-tort** : un mot courant absent de la liste, homonyme d'un prénom, devant un mot à majuscule. La restauration rend le texte
+tort** : un mot courant absent de la liste, homonyme d'un prénom, devant un mot à majuscule ; un mot à majuscule qui suit un prénom sans point (« merci sylvie Doliprane »). La restauration rend le texte
 exact.
