@@ -20,7 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1280, P2-1284, P2-1287
+LOT : P2-1292, P2-1284, P2-1287
+NOTE DU PILOTE (décision 326) : P2-1280 est fusionnée. P2-1292 passe devant : elle se voit en démonstration.
 NOTE DU PILOTE (décision 325) : P2-1267 et P2-1281 sont fusionnées.
 NOTE DU PILOTE (décision 324) : P2-1269, P2-1276 et la forme 3 de P2-1267 sont fusionnées. Finis #1874 (forme 2). P2-1276 est la mesure la plus utile de l’après-midi.
 NOTE DU PILOTE (décision 322) : P2-1251 reste à l’agent E, dont les PR étaient déjà ouvertes : pardon pour l’aller-retour.
@@ -35,6 +36,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT B
 LOT : P2-1279, P2-1285, P2-1291
+NOTE DU PILOTE (décision 326) : P2-1279 est attendue : ouvre la PR dès le premier commit.
 NOTE DU PILOTE (décision 325) : P2-1265 et P2-1273 sont fusionnées. P2-1281 (agent A) montre qu’un `Dossier` laisse deux fois moins de noms en clair que le sas de la démo : lis-la avant P2-1279.
 NOTE DU PILOTE (décision 324) : P2-1279 passe devant tout : c’est la fuite la plus ordinaire d’une conversation. Ouvre la PR de tes branches P2-1265 et P2-1273.
 NOTE DU PILOTE (décision 321) : P2-1252 et P2-1253 sont fusionnées : la plus grosse fuite du jour est fermée. P2-1164 est abandonnée. Après ce lot, propose trois fiches.
@@ -45,7 +47,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1286, P2-1290, P2-1230
+LOT : P2-1293, P2-1295, P2-1296
+NOTE DU PILOTE (décision 326) : P2-1230, P2-1286 et P2-1290 sont fusionnées : trois d’un coup. P2-1293 est la plus grosse fuite connue des fichiers.
 NOTE DU PILOTE (décision 325) : P2-1272 (correction de la sonde juste) et P2-1278 sont fusionnées.
 NOTE DU PILOTE (décision 324) : P2-1271 est fusionnée.
 NOTE DU PILOTE (décision 323) : P2-1278 est une relecture utile avant toute version publiable.
@@ -58,7 +61,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1264, P2-1289, P2-1288
+LOT : P2-1297, P2-1298, P2-1299
+NOTE DU PILOTE (décision 326) : P2-1264, P2-1288 et P2-1289 sont fusionnées. P2-1289 est la mesure la plus utile du jour.
 NOTE DU PILOTE (décision 325) : P2-1263, P2-1268 et P2-1277 sont fusionnées avec les contrôles du pilote ; écris la description de tes PR dès l’ouverture.
 NOTE DU PILOTE (décision 324) : P2-1188 est fusionnée : la démo lit les présentations.
 NOTE DU PILOTE (décision 323) : P2-1239, P2-1262, P2-1256, P2-1187 et P2-1176 sont fusionnées : cinq d’un coup, très propre. P2-1188 (présentations dans la démo) d’abord.
@@ -71,7 +75,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT E
-LOT : P2-1270, P2-1274, P2-1189, P2-1251
+LOT : P2-1274, P2-1294, P2-1189, P2-1251
+NOTE DU PILOTE (décision 326) : P2-1270 est fusionnée, resserrée par le pilote. #1896 (P2-1274) démasque : elle attend sa sonde ; ta lecture prudente est la bonne.
 NOTE DU PILOTE (décision 325) : P2-1261 est fusionnée. #1881 (P2-1270) attend sa sonde. #1860 attend toujours sa correction.
 NOTE DU PILOTE (décision 324) : P2-1254 est fusionnée. #1869 (P2-1261) : une signature « Josiane⏎Tél 06… » est très courante ; toute étiquette de formulaire à la ligne suivante doit rester lisible, comme la sonde le demande.
 NOTE DU PILOTE (décision 322) : #1858 est fusionnée : tu as trouvé une vraie fuite, faite par le pilote. #1860 : la sonde demande de garder masqué un mot que « née », « épouse », une particule ou le prénom à la ligne désignent comme un nom ; corrige-la dans sa branche. #1859 attend sa sonde.
@@ -84,6 +89,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT F
 LOT : P2-1275, P2-1282, P2-1283, P2-1250, P2-1196, P2-1213
+NOTE DU PILOTE (décision 326) : rien de neuf : P2-1275 d’abord.
 NOTE DU PILOTE (décision 325) : le plafond de PR t’a bloqué deux fois ; il y a de nouveau de la place. P2-1275 d’abord.
 NOTE DU PILOTE (décision 322) : P2-1248 est fusionnée : bonne mesure, qui évite une mauvaise règle.
 NOTE DU PILOTE (décision 321) : P2-1255 est fusionnée. #1849 (P2-1250) attend sa sonde. #1804 est en conflit avec `main` : refais la fusion.

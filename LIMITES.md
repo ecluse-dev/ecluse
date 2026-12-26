@@ -83,10 +83,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   (P2-899) et le métier devant le nom (P2-901) sont corrigés sur ces mêmes phrases. Depuis P2-1028, « À. » n'est pas lu comme une
   initiale devant quelques mots courants (« SEMAINE », « BILAN », liste fermée) : une personne qui porterait un de ces
   mots pour nom, écrite « à À. Bilan », reste en clair. Voir les [formes encore en clair](#formes-encore-en-clair-mesurées-le-22-décembre-2026-p2-905).
-- **Prénom absent de la liste écrite d'Écluse** (« Solène », « Josiane ») : « Allard
-  Solène » reste en clair ; « Solène Allard » est masqué, mais « Vu Allard hier. »
-  ne l'est pas ensuite ; « SOLÈNE DUPRÉ » et « solène dupré est venue. » restent en clair
-  (« Solène Dupré est venue. » est masqué, 25 décembre 2026). Voir
+- **Prénom absent de la liste écrite d'Écluse** (« Solène », « Josiane ») : dans « Allard
+  Solène », « Allard » reste en clair (`Allard [NOM_1]`) ; « Solène Allard est venue. Vu Allard hier. » est masqué
+  deux fois (`[NOM_1] est venue. Vu [NOM_1.2] hier.`) ; « SOLÈNE DUPRÉ » reste en clair ; dans « solène dupré est
+  venue. », « dupré » reste en clair (`[NOM_1] dupré est venue.`) ; « Solène Dupré est venue. » est masqué
+  (rejoué le 26 décembre 2026). Voir
   [§ 5.4](#54-portée-du-rattrapage-des-mentions-partielles).
 - **Prénom seul en tête de phrase, ou prénom et patronyme en capitales** : un prénom absent de la liste écrite est
   masqué seul au milieu d'une phrase (P2-1009), mais pas en tête de phrase ou de ligne (« Josiane est à peser »),
@@ -253,11 +254,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   pas retenu : il passe en clair s'il revient seul (« contact: Do »).
   Un mot détecté seul sans ce contexte,
   parfois un faux positif (« Contact » en tête de ligne), n'est pas propagé. Derrière une
-  étiquette, deux cas : « Nom : Kowalski » en début de ligne, sans rien après,
-  est masqué, mais le nom n'est pas retenu, et « contact: Kowalski » passe
-  ensuite en clair ; « Le Nom : Kowalski est là. », « Nom : Kowalski est là. »,
-  « Salarié : » n'est pas détecté, et le nom reste en clair dès le premier
-  texte et ensuite (étiquette ambiguë, P2-36, § 5.2.5). « Patient : » et
+  étiquette, deux cas (rejoué le 26 décembre 2026) : « Nom : Kowalski » en début de ligne, sans rien après,
+  est masqué, et « contact: Kowalski » l'est aussi, dans le même texte sous le même jeton, dans la pièce
+  suivante d'un `Dossier` sous un autre numéro ; « Le Nom : Kowalski est là. », « Nom : Kowalski est là. » et
+  « Salarié : Kowalski » donnés seuls ne sont pas détectés : le nom reste en clair (étiquette ambiguë, P2-36,
+  § 5.2.5), et « contact: Kowalski » dans la pièce suivante d'un `Dossier` aussi. « Patient : » et
   « Résident : » suivis d'une valeur qui remplit le champ sont lus depuis
   P2-1252 (ci-dessous). Mesure :
   `bench/mesure_sas_session.dart`.
@@ -604,6 +605,18 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   **Restent en clair** : X fait de lettres seules ; « identifiants » sans
   « / » (« Identifiants : accueil X »), sans « : » ni « = », un compte à
   blancs ou fait de chiffres seuls, « login : u / X » ; « Passe : X ».
+  **Clés de réseau et configuration** (P2-1264). « clé de sécurité » (avec
+  « réseau » ou « wifi » au besoin), « clé réseau », « clé du wifi », `psk=`,
+  et `value=` placé après un `key` ou un `name` qui finit par `mdp`,
+  `password` ou `pwd`. X compte huit caractères au moins ; derrière les
+  libellés de clé, il porte un chiffre ou un signe, même après « : ».
+  **Restent en clair** : une clé faite de lettres seules (le tiret ne compte
+  pas comme signe) hors `value=` ; une clé écrite en groupes de lettres et de
+  chiffres séparés par des blancs (« 2A4F 9C1B 77DE ») ; « Wi-Fi : réseau /
+  X » ; `psk:` ou « PSK X » sans « = » ; `value` écrit avant `key`, ou séparé
+  de lui par un autre attribut ; `mysql -pX`, `net use … X /user:`.
+  **Masqués à tort** : un modèle d'au moins huit caractères avec un chiffre
+  derrière « clé de sécurité » (« Clé de sécurité : YubiKey5 »).
   **Masqués à tort** : derrière « Identifiants : u / », un code ou un nom à
   chiffre ou signe (« Identifiants : IDE / AS-2 », « GIR1/GIR2 »).
   **Codes d'accès d'un lieu** (P2-1262). « code » (ou « codes ») suivi de
@@ -2058,8 +2071,9 @@ des noms du corpus flou adversarial de 72,3 à 61,2 % et 3 pathologies sur 300 �
 à tort ; cette forme filtrée ne touche pas ce corpus (voir `bench/ETAT.md` pour chaque écart).
 **Coût accepté, mesuré** (`Ecluse.redact`) : voir le tableau de P2-337 dans `bench/ETAT.md`.
 **Ce qui reste ouvert.** (0) **Un prénom en minuscules suivi d'un patronyme capitalisé**
-(« m. julien Chevrier », « julien Chevrier ») reste **en clair**, sur `main` comme après P2-337 :
-le garder entier (essai de P2-337) masquait « habite Saint-Martin » (13 documents sur 400 du
+(« m. julien Chevrier », « julien Chevrier ») restait en clair après P2-337. Ce n'est plus le cas : les
+deux sont masqués (`m. [NOM_1]`, `[NOM_1]`, rejoué le 26 décembre 2026). À la date de P2-337, le garder
+entier (essai de P2-337) masquait « habite Saint-Martin » (13 documents sur 400 du
 corpus QI adversarial) et « Suivi : 51943 a. Rapport » (7 sur 31 200, corpus « mots neutres »), et
 la commune masquée comme nom échappait au score de ré-identification. Non mesuré : la part de
 ces graphies dans des textes réels. (1) **Aucun avertissement** n'est émis pour ces noms : l'avertissement
@@ -2082,9 +2096,10 @@ libellé (« Annexe : A. Introduction ») ne déclenche rien. Corpus adversarial
 fuite des noms 18,3 % → 13,9 %, fuite globale 9,3 % → 7,2 % ; autres corpus et
 témoins inchangés. Le témoin ne contient pas de piège de cette forme : les
 faux positifs ne sont vérifiés que par les tests unitaires.
-**Reste en clair** (mesure P2-89) : un prénom absent de la liste suivi d'un
-patronyme (« Contacter Yaroslav Delaunay »), 572 caractères sur
-l'adversarial.
+À la date de la mesure P2-89, un prénom absent de la liste suivi d'un
+patronyme restait en clair (572 caractères sur l'adversarial, chiffre non
+rejoué). L'exemple « Contacter Yaroslav Delaunay » est aujourd'hui masqué
+(`Contacter [NOM_1]`, rejoué le 26 décembre 2026).
 
 **Patronyme repris seul et casse mixte (P2-144, P2-145).** Un patronyme établi
 par une mention sûre (« mme aurélie hautecoeur », « julien chevrier ») est
@@ -2559,9 +2574,9 @@ après (carte de P2-341).
   (« épouse accablée » l'est par la terminaison, « épouse lucide. » est
   masqué) et repris ensuite : sur 240 textes dont le vocabulaire a été écrit
   après la règle, 144 sont masqués. Une phrase dont seule la première lettre est capitale
-  compte comme « en minuscules » : le coût vaut aussi pour elle. Restent en clair : après « son, sa, mon, ma,
-  ton, ta, ses, une, notre, votre, leur », le nom derrière « épouse » ou
-  « veuve » (« son épouse quorvaux ») ; un nom égal à un mot de la liste, à une
+  compte comme « en minuscules » : le coût vaut aussi pour elle. « son épouse quorvaux » est masqué (`son épouse [NOM_1]`, comme « mon épouse
+  quorvaux »), mais « sa veuve quorvaux » et « ma veuve quorvaux » restent en clair (rejoué le 26 décembre 2026 ; les
+  autres possessifs et « une » n'ont pas été rejoués). Restent aussi en clair : un nom égal à un mot de la liste, à une
   forme conjuguée ou terminé comme un participe (« -é », « -ée », « -ant »,
   « -inte »), comme un adjectif en « -euse », « -ible », « -able », « -ique »,
   « -ive » ; et « né x ». Un texte
@@ -3022,9 +3037,10 @@ CSV (« Nom;Prénom;Date de naissance⏎Quenelle;Zorglub;12/03/1950 ») ne sont 
 
 
 **« nom: X » et « nom => X » (P2-1200).** En YAML (clé « nom » en tête de ligne, deux-points collé) et dans un tableau associatif
-(« 'nom' => 'X' »), la valeur est lue, sauf devant un nom de chose d'une liste fermée. **Restent en clair** : une ligne « nom: Quorvaux » seule, sans retrait, tiret, guillemets ni autre clé ; une valeur nue en
-minuscules (« nom: quorvaux », écrite comme un identifiant technique) ; « nom: X » au milieu d'une ligne ou dans une
-écriture en ligne (« {nom: X} ») ; un patronyme qui est aussi un nom de logiciel ou de chose de ces listes. À l'inverse, une
+(« 'nom' => 'X' »), la valeur est lue, sauf devant un nom de chose d'une liste fermée. **Restent en clair** : une ligne « nom: Quorvaux » seule, sans retrait, tiret, guillemets ni autre clé ; « nom: X » au milieu d'une
+ligne ou dans une écriture en ligne (« {nom: X} ») ; un patronyme qui est aussi un nom de logiciel ou de chose de ces
+listes. La même ligne en minuscules, « nom: quorvaux », est au contraire masquée (`nom: [NOM_1]`, rejoué le 26 décembre
+2026). À l'inverse, une
 chose à majuscule absente des listes (« nom: Kubernetes ») est masquée.
 
 **Paire champ et valeur (P2-1201).** La valeur est lue dans `<input name="nom" value="X">` et dans
@@ -3043,8 +3059,9 @@ citée ou non par `>`) suivie d'un nom de 1 à 3 mots puis de `<` (« Nom, Prén
 devant `<adresse>` suivi de « a écrit », « wrote », « ha scritto » ou « schrieb ». Banc inchangé octet pour octet ;
 coût identique à la base sur 7 entrées pathologiques de 0,5 à 1 Mo. Contre-exemples intacts (5) : « Service
 Qualité <…> » (mot-clé d'établissement), « De : <…> », « Voir la note <…> » (pas d'étiquette), minuscules.
-**Non traité** : nom seul sur une ligne de signature (« Cordialement,⏎Zorglub Quenelle »), second destinataire d'une
-liste (« À : A <a@…>, B <b@…> » : seul le premier est reconnu), nom d'affichage sans chevrons (« De : Zorglub
+**Traité depuis** : « Cordialement,⏎Zorglub Quenelle » sort `Cordialement,⏎[NOM_1]`, et les deux destinataires
+de « À : Zorglub Quenelle <a@…>, Yaroslav Quorvaux <b@…> » sont masqués (rejoué le 26 décembre 2026).
+**Non traité** : nom d'affichage sans chevrons (« De : Zorglub
 Quenelle ») ; un nom de service hors liste des mots-clés devant `<…>` après « De : » est masqué à tort.
 
 **Nom de signature sous une formule de clôture (P2-54).** Sonde : « Cordialement,⏎Zorglub Quenelle⏎Infirmier » laissait
@@ -3147,7 +3164,10 @@ séparée de lui par d'autres mots, écrite en minuscules, ou avec deux séparat
 **Carte d'identité et plaque à distance (P2-1136).** La phrase ci-dessus sur les autres mots et les minuscules ne vaut
 plus telle quelle. Une plaque (ancienne ou SIV, aussi « 2 610 WP 25 » et « AB 123 CD ») est masquée derrière
 « immatriculation » ou « plaque » suivis de quelques mots et de « : » ou « est », ou derrière « immatriculé à Vesoul » ;
-les neuf signes d'une carte d'identité aussi. Restent **en clair** : sans « : » ni « est » (« CNI de Mme X RJHM9T4ZX »),
+les neuf signes d'une carte d'identité aussi. « CNI de Mme Durand RJHM9T4ZX » ne laisse rien
+en clair : le numéro part dans le jeton du nom (`CNI de [NOM_1]`), et non sous un jeton de pièce d'identité.
+Restent **en clair** : sans « : » ni « est », derrière « CNI de ma mère » ou « CNI du patient »
+(rejoué le 26 décembre 2026),
 après un point ou une fin de ligne dans l'intervalle ; en minuscules, derrière « plaque » seul, les lettres qui sont une
 unité (« mm », « mn », « m »…) et, partout, celles qui sont un mot (« de », « le », « an ») : 5 à 7 sur 200 en
 fabrication ; une carte d'identité en minuscules faite de lettres puis d'un chiffre, avec deux voyelles ou plus
@@ -3875,10 +3895,13 @@ P2-879).** La liste écrite à la main ne contient pas, par exemple, « Solène 
 Mesuré par `Ecluse.redact` sur des phrases synthétiques, 300 prénoms de cette
 catégorie (graine 42), un seul patronyme (« Allard »), un seul gabarit de phrase :
 
-- « Solène Allard est venue. » est masqué, mais « Vu Allard hier. » plus loin reste
-  **en clair dans 299 cas sur 300** (0 sur 300 avec un prénom de la liste) ;
-- « Allard Solène » et « ALLARD Solène » restent **en clair dès la première mention,
-  300 sur 300** (0 sur 300 avec un prénom de la liste) ;
+- à la date de P2-847, « Vu Allard hier. » restait en clair après « Solène Allard est
+  venue. » dans 299 cas sur 300. L'exemple est aujourd'hui masqué
+  (`[NOM_1] est venue. Vu [NOM_1.2] hier.`), et « Allard » reste en clair dans **0 cas sur 300** ;
+- « Allard Solène » sort `Allard [NOM_1]` : « Allard » reste **en clair dans 283 cas sur 300**.
+  « ALLARD Solène » est masqué (`[NOM_1]`) ; sur 300 prénoms, « ALLARD » reste en clair **1 fois**
+  (à la date de P2-847, ces deux formes : 300 sur 300). Rejeu du 26 décembre 2026 : 300 prénoms d'effectif
+  d'au moins 20 absents de `french_first_names.dart`, graine 42, ce n'est pas le tirage de P2-847 ;
 - un patronyme en « é » n'est plus pris pour un participe dans les formes essayées :
   « Solène Dupré attend. » et « Josiane Carré attend. » sont masqués (0 en clair sur 40
   phrases, 2 prénoms, 10 patronymes, 2 gabarits, 25 décembre 2026). En capitales ou en
@@ -4134,8 +4157,9 @@ avec sa particule. Restent en clair :
 - les mêmes tournures en casse ordinaire (« Demande son fils Quorvaux »).
 
 Coût connu : un adjectif absent de la liste est masqué à tort (« MME X NÉE
-GAUCHÈRE » ; 26 phrases de ce genre sur 116 écrites pour l'essai, « SA FILLE
-ENCEINTE », « SON MARI LA STIMULE » en fin de phrase), et un mot ainsi lu est
+GAUCHÈRE » ; 26 phrases de ce genre sur 116 écrites pour l'essai, chiffre non
+rejoué ; « SON MARI LA STIMULE » en fin de phrase sort `SON MARI [NOM_1]`, alors que « Il a vu SA FILLE
+ENCEINTE. » n'est plus masqué, rejoué le 26 décembre 2026), et un mot ainsi lu est
 ensuite masqué ailleurs dans le texte.
 
 ### Consigne écrite derrière un nom en capitales (P2-1112)
@@ -5112,8 +5136,8 @@ de titre (« Savs »). La donnée qui suit l'étiquette reste masquée (« Adres
   tout mot d'usage ou type d'établissement absent des listes fermées.
 - Fuite connue, non traitée : 178 patronymes sur 240 du corpus de P2-468 (lignes suivantes et ponctuation)
   restent en clair, sur `main` comme avant P2-467 (mesure de #826, première version).
-- **Nom à particule multiple coupé** : « Mme Anne VAN DER BERG » donne « [NOM_1] BERG » sur `main` (vérifié) : le dernier
-  élément reste en clair derrière une civilité (fiche P2-489, décision 94, à faire).
+- **Nom à particule multiple** : « Mme Anne VAN DER BERG » n'est plus coupé, il sort `[NOM_1]` en entier
+  (rejoué le 26 décembre 2026 ; fiche P2-489, décision 94).
 
 **Fonctions du médico-social : rappel et faux signalements (P2-471, mesures P2-476 #835 et P2-477 #836).** Chemin :
 `Ecluse.redact(riskReference: …)`, rapport lu dans `indicesNonChiffres` ; corpus de 200 puis 231 textes, graine 42, rappel
@@ -6347,7 +6371,8 @@ d'origine : P2-705 (#1143), minuscules, 60 / 60 ; rejouée par P2-731 sur `main`
 contextes « à la demande de » et « entretien avec ».
 
 **Ce qui reste ouvert (mesure de la PR #1220, `Ecluse.redact`, noms inventés ou listés, **non rejouée ici**).**
-- Un conjoint dont le **nom est aussi un prénom** (« ep. gauthier », « ep. martin ») reste en clair : 384 / 384. Le prénom seul n'est jamais avancé
+- Un conjoint dont le **nom est aussi un prénom** pouvait rester en clair (384 / 384 à la date de la PR #1220). « ep. gauthier »
+  est aujourd'hui masqué (`ep. [NOM_1]`), « ep. martin » reste en clair (rejoué le 26 décembre 2026). Le prénom seul n'est jamais avancé
   sans le mot de nom qui le suit (spec P2-735 § 4) ; la PR #1220 note que l'ajouter ne demanderait que quelques lignes ; ce choix n'était pas pris à la date de la PR.
 - Un conjoint dont le nom est un **mot de dossier ou un mois** (« ep. blanc », « épouse mars ») reste en clair : 97 / 108 et 108 / 108 (borne N4).
 - Le lien « née » (« vasseur née perrot ») n'est pas couvert par K2 ; il n'a pas été mesuré.
@@ -6367,24 +6392,25 @@ relecture) avant tout envoi.
 
 ### « Prof. Nom » et « Prof Nom » : le nom reste en clair (P2-761, décision 187)
 
-**Fuite ouverte.** Quand « Prof. » (écrit avec une majuscule) ou « Prof » (avec ou sans majuscule, sans point) précède un
-nom de famille **seul**, `Ecluse.redact` laisse **le nom en clair vers le LLM**, alors que « Dr », « Pr » et « Professeur »
-sont masqués avec leur nom. Constat de la mesure P2-746 (#1191). La correction, P2-752, a été reportée (décision 187) : voir
-plus bas.
+**Fuite ouverte, réduite à la forme en minuscules sans point.** Le titre de cette section date de P2-761. Rejeu du
+26 décembre 2026 : « Prof. Nom » et « Prof Nom » avec une majuscule ou tout en capitales sont masqués ; « prof Nom »
+écrit tout en minuscules, sans point, peut encore laisser **le nom en clair vers le LLM** :
+10 noms sur 12 essayés dans « le prof X passe demain. ».
 
-| Forme (synthétique) | Sortie de `Ecluse.redact(texte)` sans option |
+| Forme (synthétique) | Sortie de `Ecluse.redact(texte)` sans option, 26 décembre 2026 |
 |---|---|
-| « Le Prof. Dubois passe demain. » | `Le Prof. Dubois passe demain.` |
-| « Le Prof Dubois passe demain. » | `Le Prof Dubois passe demain.` |
+| « Le Prof. Dubois passe demain. » | `Le Prof. [NOM_1] passe demain.` |
+| « Le Prof Dubois passe demain. » | `Le Prof [NOM_1] passe demain.` |
 | « le prof dubois passe demain. » | `le prof dubois passe demain.` |
-| « LE PROF DUBOIS PASSE DEMAIN. » | `LE PROF DUBOIS PASSE DEMAIN.` |
-| « Le Prof. Dubois et le Dr Martin passent. » | `Le Prof. Dubois et le Dr [NOM_1] passent.` |
-| « le prof. dubois passe demain. » (**témoin** : point, minuscules) | `le prof. [NOM_1] passe demain.` |
-| « LE PROF. DUBOIS PASSE DEMAIN. » (**témoin** : point, capitales) | `LE PROF. [NOM_1] PASSE DEMAIN.` |
-| « Le Prof. Marie Dubois passe demain. » (**témoin** : prénom + nom) | `Le Prof. [NOM_1] passe demain.` |
+| « LE PROF DUBOIS PASSE DEMAIN. » | `LE PROF [NOM_1].` (le nom est masqué, la suite de la phrase avec lui) |
+| « le prof martin passe demain. » | `le prof [NOM_1] demain.` (masqué, « passe » avec lui) |
+| « Le Prof. Dubois et le Dr Martin passent. » | `Le Prof. [NOM_1] et le Dr [NOM_2] passent.` |
+| « le prof. dubois passe demain. » | `le prof. [NOM_1] passe demain.` |
+| « LE PROF. DUBOIS PASSE DEMAIN. » | `LE PROF. [NOM_1].` |
+| « Le Prof. Marie Dubois passe demain. » | `Le Prof. [NOM_1] passe demain.` |
 | « Le Dr Dubois passe demain. » (**témoin**) | `Le Dr [NOM_1] passe demain.` |
 
-**Taux mesuré.** Chemin mesuré : `Ecluse.redact(texte)` sans option, **ce que reçoit le LLM** ; phrases fabriquées, 8 noms
+**Taux mesuré à la date de P2-761** (périmé pour les formes à majuscule, voir le tableau ci-dessus). Chemin mesuré : `Ecluse.redact(texte)` sans option, **ce que reçoit le LLM** ; phrases fabriquées, 8 noms
 inventés, un modèle de phrase par forme (« Le Prof. X passe demain. »), mesure rejouée par P2-761 sur `main` à `25a3caf`. Un
 cas est « en clair » si le nom reste dans le texte masqué.
 
@@ -6409,10 +6435,9 @@ derrière une civilité, deux personnes sur une ligne, ou un établissement apr�
 masquait. Le mainteneur a reporté la tâche (décision 187) plutôt que d'échanger une fuite contre une autre. **Aucune date de
 correction n'est promise.**
 
-**Ce que cela veut dire pour l'utilisateur.** Un texte qui nomme un professeur par « Prof. Dubois » ou « Prof Dubois » (note
-de service, saisie rapide, dictée) n'a pas ce nom masqué : le titre « Prof » reste en clair par choix du mainteneur
-(§ 5.2.2), mais **le nom qui le suit l'est aussi, par défaut de détection**. Relire l'aperçu (`Ecluse.redact` ne remplace pas la
-relecture) avant tout envoi. Avec un prénom devant le nom, le nom est masqué.
+**Ce que cela veut dire pour l'utilisateur.** Le titre « Prof » reste en clair par choix du mainteneur (§ 5.2.2). Dans un
+texte écrit en minuscules (saisie rapide, dictée), « prof dubois » **laisse aussi le nom en clair**. Relire l'aperçu
+(`Ecluse.redact` ne remplace pas la relecture) avant tout envoi.
 
 **Non mesuré** : « Prof. » devant un nom composé ou à particule ; « Prof. » suivi d'un nom d'établissement ; les textes
 réels (règle 1 : aucun texte réel).
@@ -6720,9 +6745,9 @@ aucun avertissement**. Relire l'aperçu avant tout envoi.
 
 ## Nom d'un seul mot derrière un rôle (P2-1057, reportée)
 
-« Titulaire : Quorvaux », « Émetteur : Ostrom » : un nom **seul** derrière un
-rôle reste le plus souvent en clair (1 544 cas sur 1 800 avec des patronymes
-INSEE). Deux règles ont été mesurées ; toutes deux masquent aussi « Titulaire :
+Un nom **seul** derrière un rôle peut rester en clair : « Émetteur : Ostrom » le reste, « Titulaire : Quorvaux »
+est aujourd'hui masqué (`Titulaire : [NOM_1]`, rejoué le 26 décembre 2026). La mesure de P2-1057 (1 544 cas en clair sur 1 800
+avec des patronymes INSEE) n'a pas été rejouée. Deux règles ont été mesurées ; toutes deux masquent aussi « Titulaire :
 Cadre » ou « Émetteur : Banque », bien au-delà du seuil accepté. Avec un prénom,
 une civilité ou une seconde mention établie, le nom est masqué. Rapport :
 `agent/specs/P2-1057.md`.
@@ -6805,7 +6830,7 @@ majuscule écrit derrière le numéro est masqué s'il est suivi d'un indice («
 (« Ch 7 Chevalier hier soir ») ; un patient homonyme d'un mot du soin ou d'une étiquette de formulaire ; un patronyme qui est
 aussi une commune, seul en fin de ligne (« Ch 7 Roux. ») ; un numéro sans « ch », « chambre » ou « lit » devant, sauf trois
 chiffres en tête de ligne suivis de « : ». **Masqué à tort** : un mot à majuscule qui n'est pas un nom et qui porte le même
-indice (« Ch 34 Pyrexie », « Ch 3 Siphon bouché ») ; en minuscules après le numéro, il reste lisible. La restauration rend le
+indice (« Ch 3 Siphon bouché » sort `Ch 3 [NOM_1] bouché` ; « Ch 34 Pyrexie » n'est plus masqué, rejoué le 26 décembre 2026) ; en minuscules après le numéro, il reste lisible. La restauration rend le
 texte exact.
 
 **Prénom en minuscules devant un nom à capitale (P2-1182).** « La toilette de josette Brelard » : le prénom et le nom sont

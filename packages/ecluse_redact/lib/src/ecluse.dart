@@ -2628,7 +2628,7 @@ final Set<
     String> _motsAussiPatronymes = ('abri age aide aigle aile air alerte allee aller alliance ami amour ane '
         'ange anglais aout appel appetit arbre argent arrive art assis attente '
         'aube avis avocat avril bain balle banc bar barbe barre barreau bas '
-        'base bataille bec bel besoin bien bilan blanc blanche blanchet bloc '
+        'base bataille bec bel besoin berger bien bilan blanc blanche blanchet bloc '
         'blond boire bois boite bon bonjour bonne bonnet bord borne bouche '
         'boucher boulanger boulet bouquet bourg bouton brancard brasseur breton '
         'brin brosse brouillard bruit brun bureau cadet cadre cage caillou '

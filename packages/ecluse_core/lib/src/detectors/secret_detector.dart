@@ -178,10 +178,25 @@ final class SecretDetector implements Detector {
     '|passphrase|code$_blank+pin|code$_blank+wi-?fi|cl[ée]$_blank+wi-?fi'
     '|digicode|code$_blank+d[\'’]acc[èe]s|cvv|pin'
     // P2-1079.
-    '|cl[ée]$_blank+de$_blank+chiffrement)(?![\\p{L}\\p{N}])',
+    '|cl[ée]$_blank+de$_blank+chiffrement'
+    // P2-1264 : la clé d'un réseau (voir [_networkLabel]).
+    '|cl[ée]$_blank+de$_blank+s[ée]curit[ée]'
+    '(?:$_blank+(?:du$_blank+)?(?:r[ée]seau|wi-?fi))?'
+    '|cl[ée]$_blank+(?:du$_blank+)?r[ée]seau(?:$_blank+wi-?fi)?'
+    '|cl[ée]$_blank+du$_blank+wi-?fi|psk)(?![\\p{L}\\p{N}])',
     caseSensitive: false,
     unicode: true,
   );
+
+  /// Libellés d'une clé de réseau (P2-1264). Une « clé de sécurité » est
+  /// aussi un objet : quelle que soit la ponctuation, la valeur doit porter un
+  /// chiffre ou un signe et compter [_networkMinLength] caractères.
+  static final RegExp _networkLabel = RegExp(
+    r'^(?:cl[ée].*(?:s[ée]curit[ée]|r[ée]seau|du\s+wi-?fi)|psk$)',
+    unicode: true,
+  );
+
+  static const int _networkMinLength = 8;
 
   /// `:` ou `=`, précédé au besoin de quelques mots qui précisent le libellé
   /// (« Mot de passe de la session : … »). La liste est fermée : « Mot de
@@ -332,6 +347,12 @@ final class SecretDetector implements Detector {
                   'LE ', label.start - 3 < 0 ? 0 : label.start - 3))) {
         continue;
       }
+      // `psk` se lit dans une configuration : `psk=` et rien d'autre
+      // (« WPA2-PSK : AES-CCMP » nomme un protocole).
+      if (word == 'psk' && _assigns.matchAsPrefix(raw, label.end) == null) {
+        continue;
+      }
+      final network = _networkLabel.hasMatch(word);
       var strict = false;
       var separator = _afterPunct.matchAsPrefix(raw, label.end);
       if (separator == null) {
@@ -404,7 +425,8 @@ final class SecretDetector implements Detector {
               _lowerName.matchAsPrefix(raw, start) != null)) {
         continue;
       }
-      if (strict) {
+      if (network && value.length < _networkMinLength) continue;
+      if (strict || network) {
         final body = value.replaceFirst(_sentenceEnd, '');
         if (!_digit.hasMatch(body) && !_sign.hasMatch(body)) continue;
         // « mot de passe (8 » n'ouvre pas une valeur.
@@ -421,6 +443,36 @@ final class SecretDetector implements Detector {
         end = _trimEnd(raw, start, end + length);
       }
       add(start, end, _labelConfidence);
+    }
+  }
+
+  static final RegExp _assigns = RegExp('$_blank*=');
+
+  /// `<add key="Mdp" value="X" />` (P2-1264) : le nom de la clé **finit** par
+  /// `mdp`, `password` ou `pwd` (« PasswordPolicy » n'en est pas une) et
+  /// `value` porte le mot de passe.
+  static final RegExp _attribute = RegExp(
+    '(?<![\\p{L}\\p{N}])(?:key|name)$_blank*=$_blank*(["\'])'
+    '[\\w.:-]{0,60}(?:mdp|password|pwd)\\1'
+    '\\s{1,20}value$_blank*=$_blank*(?:"(?<double>[^"\\r\\n]{8,128})"'
+    "|'(?<single>[^'\\r\\n]{8,128})')",
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  static void _detectAttributes(
+    String raw,
+    void Function(int start, int end, double confidence) add,
+  ) {
+    for (final m in _attribute.allMatches(raw)) {
+      final value = m.namedGroup('double') ?? m.namedGroup('single')!;
+      if (_placeholder.hasMatch(value) ||
+          _ordinary.hasMatch(value) ||
+          _notAValue.contains(value.toLowerCase())) {
+        continue;
+      }
+      // La valeur ferme la correspondance, avant son guillemet.
+      add(m.end - 1 - value.length, m.end - 1, _labelConfidence);
     }
   }
 
@@ -756,6 +808,7 @@ final class SecretDetector implements Detector {
 
     _detectLabelled(raw, add);
     _detectAccounts(raw, add);
+    _detectAttributes(raw, add);
     _detectCardCodes(raw, add);
     _detectPlaceCodes(raw, add);
     _detectKeys(raw, add);
