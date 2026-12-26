@@ -1282,7 +1282,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1213 | code | En capitales, le dossier reprend les mots courants d’un nom homonyme, reprise de P2-1190 (décision 313) | P2-1196 | à faire |
 | P2-1214 | mesure | Restauration attaquée : une réponse de LLM qui invente, déforme ou déplace des jetons (décision 313) | - | fusionnée |
 | P2-1215 | mesure | Dossier exporté puis altéré : refus avec motif ou perte silencieuse ? (décision 313) | - | fusionnée |
-| P2-1216 | code | Fuite : rang plus large que son en-tête, dernière reprise (décision 314) | - | à faire |
+| P2-1216 | code | Fuite : rang plus large que son en-tête, dernière reprise (décision 314) | - | PR ouverte |
 | P2-1217 | code | Sécurité : vider `AdresseDetector._communesLues` en fin d’appel (décision 314) | - | fusionnée |
 | P2-1218 | code | En capitales, « MME MARTIN A MAL DORMI » devient « [NOM] DORMI » : la phrase est avalée (décision 314) | - | à faire |
 | P2-1219 | mesure | Noms et numéros en clair dans des écrits de cabinet d’avocat (décision 314) | - | fusionnée |
