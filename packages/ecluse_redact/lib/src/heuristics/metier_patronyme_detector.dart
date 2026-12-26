@@ -10,6 +10,7 @@ import 'mots_neutres.dart';
 import 'noms_communs_sujet.dart';
 import 'prenom_insee_detector.dart';
 import 'verbes_conjugues.dart';
+import 'vocabulaire_courant.dart';
 
 /// Patronyme à capitale derrière un métier, sans civilité (P2-901) :
 /// « L'infirmière Marchetti a fait le pansement. » restait en clair (10 / 10,
@@ -217,7 +218,6 @@ final class MetierPatronymeDetector implements EntityDetector {
       .split(' ')
       .toSet();
 
-
   /// P2-1204 : « La petite Quorvaux », « La jeune X », « Le couple X »
   /// restaient en clair (199 noms inventés sur 200). « petit » et « jeune »
   /// ne sont lus que derrière un déterminant.
@@ -244,7 +244,9 @@ final class MetierPatronymeDetector implements EntityDetector {
           // Mots composés et locutions courantes.
           'nom puce bout brin peu mot creux dejeuner gouter '
           // Ajoutés après les témoins, qui les masquaient.
-          'autre fois seconde attention astuce balade cousine niece coquette')
+          'autre fois seconde attention astuce balade cousine niece coquette '
+          // « Vie en couple Oui », « En couple Depuis 2019 » (sonde de #1819).
+          'oui non depuis chaperon')
       .split(' ')
       .toSet();
 
@@ -259,6 +261,7 @@ final class MetierPatronymeDetector implements EntityDetector {
             .hasMatch(mot.toLowerCase()) ||
         formes.any((f) =>
             _apresAgeSansNom.contains(f) ||
+            vocabulaireCourant.contains(f) ||
             _suitesDeFonction.contains(f) ||
             _qualitesDeRole.contains(f) ||
             _etatsDePersonne.contains(f));
