@@ -3035,6 +3035,14 @@ Quenelle ») n'est toujours pas détecté ; 100 000 étiquettes consécutives : 
 déjà documenté au-delà de ~50 000 mentions ; 2 s sans cette règle). Pour revenir en arrière : retirer
 `_etiquetteRole` de la boucle de `detect`.
 
+**Ce que le dossier retient d'une donnée ou d'une adresse (P2-1253, 26 décembre 2026).** Un nom masqué dans un JSON,
+un XML, un `INSERT` SQL, un message HL7, une ressource FHIR ou une adresse `prénom.nom@` est repris dans les pièces
+suivantes, tel quel et avec sa capitale (`Ecluse.redact` avec `Dossier` : 0 nom sur 100 en clair par voie structurée,
+contre 100). **Restent en clair** : une donnée sans rien qui montre une personne (ni prénom, ni segment `PID`, ni
+vCard, ni `resourceType` de personne : sans cela un produit suivrait le dossier) ; les clés `name`, `titulaire`,
+`destinataire` ; une adresse dont la seconde moitié est aussi un prénom ; un nom accentué dont l'adresse a perdu
+l'accent (15 noms inventés sur 100 sur la voie de l'adresse) ; la reprise en minuscules.
+
 #### 5.2.9 Adresses sans code postal, identifiants étiquetés, IBAN, téléphones étrangers
 
 **Adresse sans code postal (P2-56).** Sonde de 18 formulations d'adresse : « 12 rue des Lilas », « 27 boulevard

@@ -228,10 +228,16 @@ final class LibelleChampDetector implements EntityDetector {
   static Set<String> get chosesPourTest => _choses;
 
   @override
-  List<DetectedEntity> detect(String text) {
+  List<DetectedEntity> detect(String text) => _lis(text, donneeSeule: false);
+
+  List<DetectedEntity> _lis(String text, {required bool donneeSeule}) {
     final out = <DetectedEntity>[];
     void lire(int libelle, int debut, String? valeur, {required bool libre}) {
       if (valeur == null) return;
+      if (donneeSeule &&
+          !_cleDePatronyme.hasMatch(text.substring(libelle, debut))) {
+        return;
+      }
       final empan = _empanDeNom(valeur,
           libre: libre,
           client:
@@ -274,6 +280,7 @@ final class LibelleChampDetector implements EntityDetector {
         lire(m.start, debut, v, libre: true);
       }
     }
+    if (donneeSeule) return out;
     for (final m in _deuxPoints.allMatches(text)) {
       final v = m.group(1)!;
       lire(m.start, m.end - v.length, v, libre: false);
@@ -289,6 +296,18 @@ final class LibelleChampDetector implements EntityDetector {
     }
     return out;
   }
+
+  /// Clés d'une donnée qui désignent le patronyme d'une personne (P2-1253) :
+  /// « name », « destinataire » ou « titulaire » désignent aussi des choses.
+  static final RegExp _cleDePatronyme = RegExp(
+      '^["\'<]?(?:nom(?![ _\u00A0-]?(?:(?:du|de)[ _\u00A0-]?)?client)|'
+      'patronyme|last[ _-]?name)',
+      caseSensitive: false);
+
+  /// Les seuls noms lus dans une donnée (JSON, XML, `clé=valeur`) derrière une
+  /// clé de patronyme. Pour l'apprentissage du dossier.
+  List<DetectedEntity> detectDeDonnee(String text) =>
+      _lis(text, donneeSeule: true);
 
   /// Une cellule de nom porte une majuscule, derrière une particule au besoin
   /// (« de Quorvaux ») : « obligatoire » ou « à préciser » n'en sont pas. Un
