@@ -6840,6 +6840,13 @@ final class NameDetector implements EntityDetector {
         }
       }
       final surname = _extractSurname(results[i].confidence, surnameSources[i]);
+      // P2-1207 : repris seul, lui aussi.
+      if (surname == null && results[i].confidence == 0.9) {
+        if (_nomApresPrenom(surnameSources[i].trim().split(_blancDansNom))
+            case final nom?) {
+          enAux.add(nom);
+        }
+      }
       if (surname == null || _isExcludedAcronym(surname)) continue;
       knownSurnames.add(surname.toLowerCase());
     }
@@ -7746,7 +7753,7 @@ final class NameDetector implements EntityDetector {
       // Sans repli sur la liaison que le dossier apprend déjà de ce nom.
       return PrenomInseeDetector.patronymeALiaison(name) == null &&
               patronymeCentral(value, confidence) == null
-          ? avantLeVerbe ?? entier
+          ? avantLeVerbe ?? entier ?? _seulApresPrenom(words)
           : null;
     }
     if (confidence == 0.6) {
@@ -8084,6 +8091,74 @@ final class NameDetector implements EntityDetector {
     }
     return nom;
   }
+
+  /// P2-1207 : « M. JEAN X DORT. » : la civilité lit trois mots en un seul nom,
+  /// dont aucun patronyme n'était tiré, et « X RAPPELLE. » partait en clair.
+  /// Rend X quand, en capitales, il suit un prénom connu et précède un verbe
+  /// ou un mot de [_apresLeNom]. Un mot que la langue connaît comme verbe
+  /// (« CHUTE »), comme nom commun ou comme mot du soin n'est pas retenu :
+  /// « M. MARTIN SELLES CE MATIN. » ne doit pas faire de « SELLES » un nom.
+  static String? _nomApresPrenom(List<String> mots) {
+    if (mots.length < 3) return null;
+    final prenom = mots[0];
+    final nom = mots[1];
+    final suite = mots[2];
+    if (prenom != prenom.toUpperCase() ||
+        suite != suite.toUpperCase() ||
+        !_looksLikeKnownFirstName(prenom) ||
+        _looksLikeKnownFirstName(nom) ||
+        _jamaisAvantVerbe(nom) ||
+        repriseEcartee(nom) ||
+        estVerbeConjugue(nom.toLowerCase()) ||
+        _motsDuSoinApresPrenom
+            .contains(_foldAccents(nom.toLowerCase()).replaceAll('œ', 'oe')) ||
+        !_motCapitalesPatronyme(nom) ||
+        !(estVerbeConjugue(suite.toLowerCase()) ||
+            _apresLeNom.contains(
+                _foldAccents(suite.toLowerCase()).replaceAll('’', "'")))) {
+      return null;
+    }
+    return nom;
+  }
+
+  /// [_nomApresPrenom] sous la marque « repris seul, tel quel » du dossier
+  /// (`_marqueMetier`, `ecluse.dart`) : appris comme un patronyme ordinaire, il
+  /// emporterait le mot suivant (« X NE DOIT PAS » perdrait sa négation).
+  static String? _seulApresPrenom(List<String> mots) {
+    final nom = _nomApresPrenom(mots);
+    return nom == null ? null : '$_marqueSeul$nom';
+  }
+
+  /// Même caractère que `_marqueMetier` de `ecluse.dart` (test dédié).
+  static const String _marqueSeul = '\u0001';
+
+  /// Mots du soin qu'un écrit met derrière « M. SIMON », Simon étant alors le
+  /// patronyme. Liste fermée, donc incomplète (voir `LIMITES.md`).
+  static final Set<String> _motsDuSoinApresPrenom = ('agitation alimentation '
+          'angoisse anxiete appareil appetit bain bandage bas bilan biologie '
+          'bouche boisson cannes chambre chimio collation comportement '
+          'constipation coucher crise deambulateur dejeuner delire dextro '
+          'diabete diarrhee diner diurese dose douche douleur douleurs '
+          'dyspnee eau ecg encombrement entretien equilibre escarre etat '
+          'famille fauteuil fievre fils glycemie gouter hematome humeur '
+          'hydratation hygiene injection insuline kine lever lit marche '
+          'matelas medecin memoire morphine nursing oedeme oxygene pansement '
+          'patch perfusion peau pilulier plaie plateau poids pouls prise '
+          'prothese radio rasage refus rendez repas respiration retour '
+          'sang saturation scanner selles sieste soin soins sommeil sonde '
+          'sortie surveillance tensions tension texture toilette toux '
+          'traitement traitements transfert transit transmission '
+          'urines vaccin vertiges visite vomissement')
+      .split(' ')
+      .toSet();
+
+  /// Ce qui s'écrit après un nom sans en faire partie, et que
+  /// [estVerbeConjugue] ne reconnaît pas toujours.
+  static const Set<String> _apresLeNom = {
+    'a', 'ont', 'est', 'sont', 'etait', 'avait', 'sera', 'aura', 'va', //
+    'vient', 'se', 'ne', "s'est", "s'etait", "n'a", "n'est", "m'a", "l'a", //
+    'ce', 'cet', 'cette', 'et', 'hier', 'depuis', //
+  };
 
   /// Clé d'état de dossier d'un nom à particule en capitales : le patronyme que
   /// lit la règle de P2-440 (« FABRE »), suivi de ceux que `main` aurait établis
