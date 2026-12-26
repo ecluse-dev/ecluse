@@ -26,8 +26,7 @@ void main() {
     }
     expect(connus.length, greaterThan(200000));
     expect(connus.where(estMotCourant), isEmpty);
-    expect(
-        connus.where((n) => estMotCourant(n, const ['s', 'e', 'es'])), isEmpty);
+    expect(connus.where((n) => estMotCourant(n, aussiEs: true)), isEmpty);
   });
 
   test('l’accord d’un mot ordinaire reste courant', () {

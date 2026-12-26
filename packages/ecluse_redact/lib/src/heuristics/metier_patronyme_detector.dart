@@ -259,7 +259,7 @@ final class MetierPatronymeDetector implements EntityDetector {
     ];
     return RegExp(r'(?:euses?|ibles?|ables?|iques?|ives?|ées?)$')
             .hasMatch(mot.toLowerCase()) ||
-        estMotCourant(cle, const ['s', 'e', 'es']) ||
+        estMotCourant(cle, aussiEs: true) ||
         formes.any((f) =>
             _apresAgeSansNom.contains(f) ||
             _suitesDeFonction.contains(f) ||
