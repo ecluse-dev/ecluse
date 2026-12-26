@@ -1356,7 +1356,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1287 | mesure | « On note que X … » avec tout autre verbe : patronyme attesté ou mot inconnu (décision 325) | - | à faire |
 | P2-1288 | mesure | Numéros qui désignent une personne et partent en clair : quarante formes (décision 325) | - | à faire |
 | P2-1289 | mesure | Démo : trente documents ordinaires déposés l’un après l’autre (décision 325) | - | à faire |
-| P2-1290 | mesure | Tableaux sans en-tête ou à en-têtes inconnus (décision 325) | - | à faire |
+| P2-1290 | mesure | Tableaux sans en-tête ou à en-têtes inconnus (décision 325) | - | PR ouverte |
 | P2-1291 | mesure | Ce qu’un `Dossier` apprend à tort (décision 325) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
