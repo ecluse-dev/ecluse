@@ -48,6 +48,7 @@ final class NomMinusculesDetector implements EntityDetector {
   const NomMinusculesDetector({
     this.knownSurnames = const {},
     this.formesVerbales = const {},
+    this.avecArticle = const {},
   });
 
   /// Formes verbales (minuscules, accents conservés) fournies par
@@ -62,6 +63,10 @@ final class NomMinusculesDetector implements EntityDetector {
   /// Patronymes (minuscules) établis ailleurs que dans le texte, par les
   /// documents précédents d'un dossier (P2-14, P2-144).
   final Set<String> knownSurnames;
+
+  /// Mots courants que le dossier a vus écrits comme un nom à article (« Le
+  /// Petit ») : ils sont toujours repris (P2-1196).
+  final Set<String> avecArticle;
 
   /// Patronyme qu'une entité rendue par ce détecteur établit, ou `null`.
   /// Civilité (confiance 0.7) : le dernier mot, s'il n'est ni un prénom ni la
@@ -1099,6 +1104,151 @@ final class NomMinusculesDetector implements EntityDetector {
       !_qualificatif(mot) &&
       !estVerbeConjugue(mot);
 
+  /// Patronymes qui sont d'abord un mot courant (« Petit », « Porte »,
+  /// « Court ») : adjectifs, noms communs et formes verbales d'usage, sans
+  /// accent ni prénom. Liste fermée écrite d'après la langue (P2-1156) : un
+  /// patronyme absent d'ici est repris comme avant.
+  static const Set<String> _motsCourants = {
+    // Adjectifs.
+    'beau', 'blanc', 'blond', 'bon', 'brave', 'brun', 'chaud', 'court', //
+    'doux', 'droit', 'dur', 'faible', 'fier', 'fin', 'fort', 'franc',
+    'frais', //
+    'gai', 'gentil', 'grand', 'gras', 'gris', 'gros', 'haut', 'jeune',
+    'joli', //
+    'juste', 'large', 'leger', 'libre', 'long', 'lourd', 'maigre', 'mince', //
+    'neuf', 'noir', 'pauvre', 'petit', 'plein', 'riche', 'roux', 'rouge', //
+    'sage', 'sain', 'seul', 'simple', 'sourd', 'tendre', 'vert', 'vieux', //
+    'vif', 'calme', 'clair', 'net', 'plat', 'rond', 'sec',
+    // Noms communs : métiers et personnes.
+    'barbier', 'berger', 'boucher', 'boulanger', 'charpentier', 'charron', //
+    'chevalier', 'cordier', 'couturier', 'fermier', 'forestier', 'garde', //
+    'jardinier', 'maire', 'marchand', 'marechal', 'marin', 'meunier', //
+    'moine', 'pasteur', 'pecheur', 'potier', 'prince', 'roi', 'tanneur', //
+    'tisserand', 'vacher', 'vigneron',
+    // Noms communs : lieux, choses, bêtes, plantes.
+    'banc', 'bois', 'bouchon', 'carre', 'chambre', 'champ', 'chat', //
+    'chateau', 'chene', 'clos', 'coq', 'cour', 'croix', 'foin', 'fontaine', //
+    'four', 'fosse', 'gare', 'grange', 'haie', 'jardin', 'lac', //
+    'lait', 'lion', 'loup', 'maison', 'mare', 'merle', 'mont', //
+    'moulin', 'mur', 'noyer', 'pain', 'parc', 'pierre', 'pin', 'pinson', //
+    'place', 'plume', 'poirier', 'pommier', 'pont', 'porte', 'pre', //
+    'pré', 'renard', 'riviere', 'roche', 'rose', 'sable', 'salle', 'sel', //
+    'source', 'table', 'tour', 'val', 'verger', 'vigne', 'ville',
+    // Formes verbales d'usage.
+    'aime', 'chante', 'coupe', 'danse', 'marche', 'monte', 'ferme', 'pense', //
+    'sauve', 'vient', 'bouge', 'casse', 'cache', 'guette', 'sert',
+  };
+
+  /// Mots de [_motsCourants] que [text] écrit avec une majuscule derrière
+  /// « le » ou « la » (« Marie Le Petit », « LE BERGER »).
+  static Iterable<String> motsAArticle(String text) => [
+        for (final m in _nomAArticle.allMatches(text))
+          if (_motsCourants.contains(_plie(m[1]!.toLowerCase())))
+            m[1]!.toLowerCase(),
+      ];
+
+  static final RegExp _nomAArticle = RegExp(
+      '(?<!\\p{L})[Ll][EeAa][ \t\u00A0\u202F-]+(\\p{Lu}\\p{L}+)',
+      unicode: true);
+
+  /// Sujets derrière lesquels une forme de [_formesUsuelles] est un verbe
+  /// (« il porte »). Ni « lui », qui désigne (« lui court »), ni un pluriel.
+  static const Set<String> _sujets = {'il', 'elle', 'on', 'je', 'ne', 'se'};
+
+  static const Set<String> _formesUsuelles = {
+    'aime', 'chante', 'coupe', 'danse', 'marche', 'monte', 'ferme', 'pense', //
+    'porte', 'sauve', 'vient', 'bouge', 'casse', 'cache', 'guette', 'sert',
+  };
+
+  /// Déterminants du masculin singulier. Un pluriel ou un féminin ne
+  /// s'accorde pas avec « petit » : « la petit » désigne une personne.
+  static const Set<String> _masculins = {
+    'un', 'le', 'au', 'ce', 'mon', 'ton', 'son', 'notre', 'votre', 'leur', //
+    'quel', 'chaque', 'aucun', 'quelque',
+  };
+
+  static const Set<String> _feminins = {
+    'une', 'la', 'cette', 'ma', 'ta', 'sa', 'notre', 'votre', 'leur', //
+    'quelle', 'chaque', 'aucune', 'quelque',
+  };
+
+  static const Set<String> _adjectifsAnteposes = {
+    'beau', 'bon', 'court', 'faible', 'gros', 'grand', 'jeune', 'joli', //
+    'juste', 'leger', 'long', 'lourd', 'petit', 'plein', 'simple', 'vieux',
+  };
+
+  /// Noms de choses qui, après un adjectif, disent que celui-ci n'est pas une
+  /// personne (« un petit malaise »). Liste fermée : un suivant inconnu laisse
+  /// le mot masqué. Ni « pas » ni « peu » (« vu le petit, pas levé »).
+  static const Set<String> _chosesMasculines = {
+    'bruit', 'déjeuner', 'dejeuner', 'effort', 'encas', 'lit', 'malaise', //
+    'moment', 'mot', 'problème', 'probleme', 'repas', 'souci', 'verre',
+  };
+
+  static const Set<String> _chosesFeminines = {
+    'chambre',
+    'fontaine',
+    'grange',
+    'maison',
+    'porte',
+    'salle',
+    'table',
+  };
+
+  static const Set<String> _etatsFeminins = {
+    'bloquée', 'cassée', 'claquée', 'entrouverte', 'fermée', 'ouverte', //
+    'verrouillée',
+  };
+
+  /// Paires « article mot » que [text] écrit comme un nom à particule, derrière
+  /// « de », une civilité ou un prénom (« solène de la tour », « paul le
+  /// petit ») : le mot y reste repris partout dans le texte (P2-1156).
+  static Set<String> _paires(String text, List<RegExpMatch> mots) => {
+        for (var k = 2; k < mots.length; k++)
+          if (_blancs.hasMatch(
+                  text.substring(mots[k - 2].end, mots[k - 1].start)) &&
+              _particules.contains(mots[k - 1].group(0)) &&
+              (mots[k - 2].group(0) == 'de' ||
+                  _civilites.contains(mots[k - 2].group(0)) ||
+                  _prenom(mots[k - 2].group(0)!)))
+            mots[k].group(0)!,
+      };
+
+  /// Le mot d'indice [k] est-il un mot courant de la phrase et non un nom
+  /// repris (P2-1196) ? Deux cas seulement : un verbe derrière son sujet, et
+  /// un déterminant accordé suivi d'un nom de chose (ou, au féminin, d'une
+  /// chose suivie de son état). Tout le reste est masqué. Jamais dans un texte
+  /// sans majuscule ou tout en capitales, où la casse ne dit rien.
+  bool _motDeSaTournure(
+      String original, String text, List<RegExpMatch> mots, int k) {
+    if (k == 0) return false;
+    final mot = mots[k].group(0)!;
+    final avant = mots[k - 1].group(0)!;
+    bool colle(int i) =>
+        _blancs.hasMatch(text.substring(mots[i - 1].end, mots[i].start));
+    if (!_motsCourants.contains(_plie(mot)) ||
+        !colle(k) ||
+        !_capitaleDeNom.hasMatch(original) ||
+        casseDuTexte(original) == CasseTexte.capitales ||
+        original.substring(mots[k].start, mots[k].end) != mot) {
+      return false;
+    }
+    if (_sujets.contains(avant)) return _formesUsuelles.contains(mot);
+    if (k + 1 >= mots.length || !colle(k + 1)) return false;
+    final apres = mots[k + 1].group(0)!;
+    if (_masculins.contains(avant)) {
+      if (!_adjectifsAnteposes.contains(_plie(mot)) ||
+          !_chosesMasculines.contains(apres)) {
+        return false;
+      }
+      // « le petit lit le journal » : « lit » y est un verbe.
+      return apres != 'lit' || k + 2 >= mots.length || !colle(k + 2);
+    }
+    return _feminins.contains(avant) &&
+        _chosesFeminines.contains(mot) &&
+        _etatsFeminins.contains(apres);
+  }
+
   @override
   List<DetectedEntity> detect(String original) {
     final text = _base(original);
@@ -1513,11 +1663,21 @@ final class NomMinusculesDetector implements EntityDetector {
       return _retenus(_avecPrenomsSeuls(original, mots, trouves), ordinaire);
     }
     final pris = [for (final e in trouves) (e.start, e.end)];
+    // Un mot vu dans un nom à article ou à particule n'est jamais exempté.
+    final toujoursRepris = {
+      ...avecArticle,
+      ...motsAArticle(original),
+      ..._paires(text, mots),
+    };
     for (var k = 0; k < mots.length; k++) {
       final mot = mots[k].group(0)!;
       if (!connus.contains(mot)) continue;
       final s = mots[k].start, e = mots[k].end;
       if (pris.any((p) => p.$1 < e && p.$2 > s)) continue;
+      if (!toujoursRepris.contains(mot) &&
+          _motDeSaTournure(original, text, mots, k)) {
+        continue;
+      }
       trouves.add(DetectedEntity(
         type: EntityType.nom,
         start: s,
