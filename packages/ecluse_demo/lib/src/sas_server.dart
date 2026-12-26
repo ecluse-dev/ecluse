@@ -121,7 +121,10 @@ final class SasSession {
       String text, DateTime? jour, PatronymesConnus? connus) async {
     final date = jour == null ? null : (jour.year, jour.month, jour.day);
     if (connus == null) return Ecluse.redact(text, dateDeReference: date);
-    final dossier = Dossier(patronymesConnus: connus);
+    final dossier = Dossier(patronymesConnus: connus)
+      // P2-1279 : ces noms ont déjà été masqués dans la session, « quorvaux »
+      // en minuscules compris.
+      ..ajouterNomsDejaMasques(connus);
     try {
       return await Ecluse.redact(text, dossier: dossier, dateDeReference: date);
     } finally {

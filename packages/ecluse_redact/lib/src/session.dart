@@ -131,6 +131,10 @@ final class _Etat {
   /// l'état, effacée avec lui ; jamais mêlée à [patronymes] (établis).
   PatronymesConnus fournis = PatronymesConnus._vide();
 
+  /// Noms qu'une application a déjà fait masquer hors de ce dossier (P2-1279),
+  /// en minuscules : ils ne servent qu'à la reprise écrite en minuscules.
+  final Set<String> nomsDejaMasques = {};
+
   /// Tous les jetons attribués, y compris ceux qui ne sont pas dans la carte
   /// (secrets non restaurables).
   final Set<String> attribues = {};
@@ -179,6 +183,7 @@ final class _Etat {
     c.counterByType.addAll(counterByType);
     c.patronymes.addAll(patronymes);
     c.fournis._noms.addAll(fournis._noms);
+    c.nomsDejaMasques.addAll(nomsDejaMasques);
     c.attribues.addAll(attribues);
     return c;
   }
@@ -196,6 +201,21 @@ final class _Etat {
     zoneEntree = '';
     patronymes.clear();
     fournis.vider();
+    nomsDejaMasques.clear();
     attribues.clear();
+  }
+}
+
+/// Pour une application qui garde elle-même les noms déjà masqués (le sas de la
+/// démo, P2-1279) et masque chaque message avec un dossier neuf.
+extension NomsDejaMasques on Dossier {
+  /// Les noms de [noms] sont aussi repris écrits **tout en minuscules** dans
+  /// les pièces suivantes, ce que la liste fournie par l'application
+  /// (`patronymesConnus`) ne fait pas. Lève [DossierFermeException] si le
+  /// dossier est fermé.
+  void ajouterNomsDejaMasques(PatronymesConnus noms) {
+    final etat = _etat;
+    if (etat == null) throw const DossierFermeException();
+    etat.nomsDejaMasques.addAll([for (final n in noms._noms) n.toLowerCase()]);
   }
 }

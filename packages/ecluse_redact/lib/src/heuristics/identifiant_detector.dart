@@ -1383,6 +1383,55 @@ final class IdentifiantDetector implements EntityDetector {
     return trouves;
   }
 
+  // --- Contrats et abonnements (P2-1299) --------------------------------------
+
+  static const String _numeroEcrit = '(?:numéro|num\\.?|n[°º]|no\\.)';
+
+  static const String _objetDeContrat = '(?:contrat|bail|locataire|'
+      'abonn[ée]e?|abonnement|licence|casier|lecteur|'
+      'carte$_h+(?:de$_h+lecteur|d[\'’]$_h*abonn[ée]e?))'
+      '(?:$_h+(?:sportive|d[\'’]$_h*assurance))?';
+
+  /// Toujours « numéro » ou « n° », devant ou derrière le mot : « licence 3 »
+  /// ou « contrat de 35 h » ne sont pas un libellé. La valeur est le groupe 1.
+  static final RegExp _numeroDeContrat = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:'
+    '$_numeroEcrit$_h*'
+    '(?:(?:de|du|d[\'’])$_h*(?:(?:mon|ma|son|sa|la|l[\'’])$_h*)?)?'
+    '$_objetDeContrat'
+    '|$_objetDeContrat$_h*$_numeroEcrit'
+    ')(?![A-Za-zÀ-ÿ])'
+    '(?:$_h+est(?:$_h+le)?(?![A-Za-zÀ-ÿ]))?'
+    '["\']?$_h*(?:[:=#\\u001F]$_h*)?'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    // Une date ou un montant derrière un blanc ne prolonge pas le numéro.
+    '((?:[A-Z]{1,4}[\\-./]?)?[0-9]{1,20}'
+    '(?:(?:$_h(?!$_pasUnGroupe)|[.\\-/_])[0-9]{2,20}){0,6})'
+    '(?![A-Za-z0-9]|[.,/:][0-9]|$_h?(?:%|€|EUR|euros?|h[0-9]))',
+    caseSensitive: false,
+  );
+
+  static final RegExp _casier = RegExp('casier', caseSensitive: false);
+
+  /// Cinq chiffres au moins ; trois pour un casier, dont le numéro est court et
+  /// peut avoir l'allure d'une année (« N° de casier 2041 »).
+  static List<DetectedEntity> _numerosDeContrat(String text) => [
+        for (final match in _numeroDeContrat.allMatches(text))
+          if (_chiffres.allMatches(match.group(1)!).length >=
+                  (_casier.hasMatch(match.group(0)!) ? 3 : 5) &&
+              !_formeDeDate.hasMatch(match.group(1)!) &&
+              (_casier.hasMatch(match.group(0)!) ||
+                  !_desAnnees.hasMatch(match.group(1)!)))
+            DetectedEntity(
+              type: EntityType.identifiant,
+              start: match.end - match.group(1)!.length,
+              end: match.end,
+              value: match.group(1)!,
+              // Comme les pièces : un détecteur plus précis garde son type.
+              confidence: 0.25,
+            ),
+      ];
+
   // --- Numéros de procédure (P2-1239) ---------------------------------------
 
   /// Entre le libellé et la valeur : « n° », « : » ou les deux.
@@ -1508,6 +1557,69 @@ final class IdentifiantDetector implements EntityDetector {
               ),
       ];
 
+  // --- Administration et protection sociale (P2-1297) -------------------------
+
+  /// « numéro », « n° » et au besoin « de », « de ma » : sans ce mot, « fiscal »,
+  /// « pension » ou « MSA » parlent d'argent ou d'un organisme.
+  static const String _numeroDe = '(?:numéro|num\\.?|n[°º]|no\\.)$_h*'
+      '(?:(?:de|d[\'’])$_h*(?:(?:mon|ma|son|sa|la|l[\'’])$_h*)?)?';
+
+  /// Numéro fiscal, INE, étudiant, MSA et pension. « INE », « identifiant
+  /// fiscal » et « identifiant national étudiant » désignent un numéro à eux
+  /// seuls ; les autres mots veulent « numéro » ou « n° ». « Revenu fiscal de
+  /// référence » n'a ni l'un ni l'autre : c'est un revenu. La valeur est le
+  /// groupe 1, en chiffres groupés ou non, lettres de fin comprises.
+  static final RegExp _numeroAdministratif = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:'
+    '$_numeroDe(?:fiscale?|INE|(?:national$_h+d[\'’])?étudiante?'
+    '|MSA|pension)'
+    '|(?:MSA|pension)$_h*(?:numéro|n[°º])'
+    '|INE|identifiant$_h+(?:fiscal|national$_h+étudiant)'
+    ')(?![A-Za-zÀ-ÿ])'
+    '(?:$_h+de$_h+(?:référence|retraite))?'
+    '(?:$_h+est(?:$_h+le)?(?![A-Za-zÀ-ÿ]))?'
+    '["\']?$_h*(?:[:=#\\u001F]$_h*)?'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    // Une date ou un montant derrière un blanc ne prolonge pas le numéro.
+    '([0-9]{1,15}(?:(?:$_h(?!$_pasUnGroupe)|[.\\-])[0-9]{2,8}){0,6}'
+    '(?:[A-Z]{1,2}(?![A-Za-zÀ-ÿ0-9]))?)'
+    '(?![A-Za-z0-9]|[.,/:][0-9]|$_h?(?:%|€|EUR|euros?|h[0-9]))',
+    caseSensitive: false,
+  );
+
+  /// Lettre de fin détachée (« 1234567 K »), en capitale seulement ; « A »
+  /// devant un mot en minuscules est la préposition.
+  static final RegExp _lettreDetachee = RegExp(
+    '$_h(?:A(?!$_h+[a-zà-ÿ])|[B-Z])(?![A-Za-zÀ-ÿ0-9\'’])',
+  );
+
+  /// Cinq chiffres au moins (« pension n° 3 » est un rang), quinze au plus.
+  static List<DetectedEntity> _numerosAdministratifs(String text) {
+    final trouves = <DetectedEntity>[];
+    for (final match in _numeroAdministratif.allMatches(text)) {
+      final numero = match.group(1)!;
+      final chiffres = _chiffres.allMatches(numero).length;
+      if (chiffres < 5 ||
+          chiffres > 15 ||
+          _formeDeDate.hasMatch(numero) ||
+          _desAnnees.hasMatch(numero)) {
+        continue;
+      }
+      final debut = match.end - numero.length;
+      final fin =
+          _lettreDetachee.matchAsPrefix(text, match.end)?.end ?? match.end;
+      trouves.add(DetectedEntity(
+        type: EntityType.identifiant,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        // Comme les pièces : un détecteur plus précis garde son type.
+        confidence: 0.25,
+      ));
+    }
+    return trouves;
+  }
+
   // --- Badge (P2-1240) ---------------------------------------------------------
 
   /// Entre le libellé et la valeur : « n° », « : », une cellule.
@@ -1534,6 +1646,49 @@ final class IdentifiantDetector implements EntityDetector {
             // Comme les pièces : un détecteur plus précis garde son type.
             confidence: 0.25,
           ),
+      ];
+
+  // --- Numéros de soin (P2-1298) ---------------------------------------------
+
+  static const String _numeroOuN = '(?:numéro|num\\.?|n[°º]|no\\.)';
+
+  /// NDA, ordonnance, accident du travail et carte Vitale. « NDA » désigne un
+  /// numéro à lui seul (suivi de cinq chiffres au moins) ; les autres veulent
+  /// « numéro » ou « n° », devant ou derrière : « AT » ou « ordonnance » seuls
+  /// ne sont pas un libellé. La valeur est le groupe 1.
+  static final RegExp _numeroDeSoin = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:'
+    '$_numeroOuN$_h*(?:(?:de|d[\'’])$_h*(?:(?:la|l[\'’])$_h*)?)?'
+    '(?:NDA|ordonnance|accident$_h+du$_h+travail|AT'
+    '|(?:série$_h+de$_h+(?:la$_h+)?)?carte$_h+vitale'
+    '|séjour$_h*\\($_h*NDA$_h*\\))'
+    '|(?:ordonnance|accident$_h+du$_h+travail|AT|carte$_h+vitale)$_h*$_numeroOuN'
+    '|NDA(?:$_h*$_numeroOuN)?'
+    ')(?![A-Za-zÀ-ÿ])'
+    '(?:$_h+est(?:$_h+le)?(?![A-Za-zÀ-ÿ]))?'
+    '["\']?$_h*(?:[:=#\\u001F]$_h*)?'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    // Une date ou un montant derrière un blanc ne prolonge pas le numéro.
+    '((?:[A-Z]{1,4}[\\-./]?)?[0-9]{1,20}'
+    '(?:(?:$_h(?!$_pasUnGroupe)|[.\\-/_])[0-9]{2,20}){0,6})'
+    '(?![A-Za-z0-9]|[.,/:][0-9]|$_h?(?:%|€|EUR|euros?|h[0-9]))',
+    caseSensitive: false,
+  );
+
+  /// Cinq chiffres au moins : « ordonnance n° 3 » est un rang.
+  static List<DetectedEntity> _numerosDeSoin(String text) => [
+        for (final match in _numeroDeSoin.allMatches(text))
+          if (_chiffres.allMatches(match.group(1)!).length >= 5 &&
+              !_formeDeDate.hasMatch(match.group(1)!) &&
+              !_desAnnees.hasMatch(match.group(1)!))
+            DetectedEntity(
+              type: EntityType.identifiant,
+              start: match.end - match.group(1)!.length,
+              end: match.end,
+              value: match.group(1)!,
+              // Comme les pièces : un détecteur plus précis garde son type.
+              confidence: 0.25,
+            ),
       ];
 
   static bool _ressembleAUnIdentifiant(String valeur) {
@@ -1704,8 +1859,11 @@ final class IdentifiantDetector implements EntityDetector {
     trouves.addAll(_reseauSansLibelle(text));
     trouves.addAll(_numerosDeSoignee(text));
     trouves.addAll(_numerosDeProcedure(text));
+    trouves.addAll(_numerosDeSoin(text));
+    trouves.addAll(_numerosDeContrat(text));
     trouves.addAll(_badges(text));
     trouves.addAll(_numerosDuMedicoSocial(text));
+    trouves.addAll(_numerosAdministratifs(text));
     _separes(_libelleSepare, text, trouves);
     _separes(_libelleSepareAPrefixe, text, trouves);
     _separes(_libelleSepareDroit, text, trouves);

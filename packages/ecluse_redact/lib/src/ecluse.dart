@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'dart:math' show Random;
+import 'dart:math' show Random, max;
 
 import 'package:ecluse_audit/ecluse_audit.dart'
     show AuditChain, FormesAudit, JournalAudit;
@@ -21,12 +21,14 @@ import 'heuristics/french_first_names.dart';
 import 'heuristics/heure_detector.dart';
 import 'heuristics/identifiant_cle_invalide_detector.dart';
 import 'heuristics/identifiant_detector.dart';
+import 'heuristics/homonymes_patronymes.dart';
 import 'heuristics/identifiant_ocr_detector.dart';
 import 'heuristics/initiale_libelle_detector.dart';
 import 'heuristics/introducteur_nom_detector.dart';
 import 'heuristics/libelle_champ_detector.dart';
 import 'heuristics/maladie_rare_detector.dart';
 import 'heuristics/metier_patronyme_detector.dart';
+import 'heuristics/mot_courant.dart';
 import 'heuristics/nom_derriere_que_detector.dart';
 import 'heuristics/prenom_insee_detector.dart';
 import 'heuristics/name_detector.dart';
@@ -527,13 +529,34 @@ abstract final class Ecluse {
     ];
   }
 
+  /// Lecture de [_detecterSansMinuscules], puis les noms déjà masqués repris
+  /// écrits tout en minuscules (P2-1279), en dernier et additifs.
+  static Future<List<DetectedEntity>> _detecter(
+    String text,
+    _Etat etat,
+    List<Detector>? detectors, [
+    List<Detector> supplementaires = const [],
+    Set<String> formesVerbales = const {},
+    ReferenceDate? dateDeReference,
+    _BudgetDictes? budget,
+  ]) async {
+    final entites = await _detecterSansMinuscules(text, etat, detectors,
+        supplementaires, formesVerbales, dateDeReference, budget);
+    if (detectors != null) return entites;
+    final (vue, positions) = _vueDeDetection(text);
+    final reprises = _reprisesEnMinuscules(vue, _nomsAReprendre(etat, entites));
+    if (reprises.isEmpty) return entites;
+    return _avecEtablissementsAjoutes(
+        text, entites, reprises, (e) => _auTexte(e, text, positions));
+  }
+
   /// P2-1105 (décision 298) : un mot grammatical appris comme nom (« Sans »,
   /// « Deux », « Pas » : patronymes attestés) n'est repris qu'avec sa capitale.
   /// Les entités de la lecture ordinaire restent INTACTES, sauf celles que
   /// [ReprisesRefusees] écarte ; une seconde lecture, sans reprise de ces mots,
   /// rend alors ce qui n'en dépendait pas (une première mention, un voisin).
   /// Sans entité écartée, une seule lecture.
-  static Future<List<DetectedEntity>> _detecter(
+  static Future<List<DetectedEntity>> _detecterSansMinuscules(
     String text,
     _Etat etat,
     List<Detector>? detectors, [
@@ -2594,6 +2617,254 @@ abstract final class Ecluse {
         {for (final (jeton, valeur) in table.entrees) jeton: valeur}, replis);
     return (texteRestaure, [...replis, ..._jetonsNonRestaures(squelette)]);
   }
+}
+
+/// Patronymes attestés qui sont aussi des mots du français et que les autres
+/// listes ne donnent pas (P2-1279) : le vocabulaire courant écarte par
+/// construction tout nom de l'Insee. Liste fermée, écrite d'après la langue,
+/// en minuscules sans accent. Un mot en trop n'est repris que devant un verbe
+/// de personne ou derrière une civilité ; un mot qui manque est repris partout.
+final Set<
+    String> _motsAussiPatronymes = ('abri age aide aigle aile air alerte allee aller alliance ami amour ane '
+        'ange anglais aout appel appetit arbre argent arrive art assis attente '
+        'aube avis avocat avril bain balle banc bar barbe barre barreau bas '
+        'base bataille bec bel besoin berger bien bilan blanc blanche blanchet bloc '
+        'blond boire bois boite bon bonjour bonne bonnet bord borne bouche '
+        'boucher boulanger boulet bouquet bourg bouton brancard brasseur breton '
+        'brin brosse brouillard bruit brun bureau cadet cadre cage caillou '
+        'calme cambrai camp canal canard canon carre carreau carton cas cause '
+        'cave cerf cerise chagrin chaine chaise chambre champ chance change '
+        'chanson chapeau chapelle charbonnier charge charpentier chat chateau '
+        'chaud chauve chef chemin chenal cher cheval chevalier chevreuil '
+        'chevrier chien chiffre choix chose chou christ chute ciel cire clair '
+        'claire classe clef clement clocher clos clou coche code coeur coin col '
+        'colin colle colombe compte comte conseil conte copie coq corbeau '
+        'corbeil corde cordier cordonnier corps coste cote coton couche coucher '
+        'coude coudre coulon coup coupe cour courbe courrier cours court courte '
+        'cousin couteau couturier couvreur creux cri crise croix cruche '
+        'cuisinier cuisse cure dame danger date david debout debut defaut '
+        'deleau delor demande demi dent depart dernier desire dessert dessin '
+        'dessus detail dette devant devis digne dimanche dire direct dispute '
+        'doigt don donner dormir dos dose dossier double douche douleur doute '
+        'doux drapeau droit dubois dur durand duree eau ecart ecole egal eglise '
+        'eleve emploi enfant entre envie envoi epine erreur espace espoir essai '
+        'essence etage etat ete etienne etoile etude fabre face facile faible '
+        'faim faire faisant fait faivre famille fauteuil faux femme fenetre fer '
+        'ferme ferrand fete feu feuille fevre fevrier fiche fier fievre figure '
+        'fil file filet fille film fils fin fine flamand fleur foie foin fois '
+        'fond fontaine forestier forge forme fort fortin fosse fou foule four '
+        'fournier frais fraise franc francais frein frere froid fromage front '
+        'fruit fuite fumee gabriel gagne gaillard gain gallois gant garage '
+        'garcon garde gare gars gateau gauche gay gazon gel gendre gene genou '
+        'genre gentil germain gervais geste gibier gilet girard glace gland '
+        'gorge goudron gout goutte grace grain graine grand grange gras grave '
+        'greffe gris gros grosse groupe guerre gueux guichet guide habit haie '
+        'haine hameau hanche haut heraut herbe hermine heure hier hiver homme '
+        'honte hopital horaire hotel huet huile huit humbert humeur idee image '
+        'jacques jamais jambe jambon janvier jardin jardinier jaune jeu jeudi '
+        'jeune joie joint joli joly joue jour juge juillet juin jumeau jupe '
+        'juste labbe lac lache lacroix lafleur laine laisse lait lame lampe '
+        'lamy lance langue lapin lard large lasne laurier lavande lave lebon '
+        'lebrun leclerc lecon lecoq leger lemaire lemaitre lenoir lent leroux '
+        'leroy lettre levant leve levee lever levre liberal libre lien lieu '
+        'lievre ligne linge lion lire lis liste lit litre livre local loge '
+        'loger logis loi loin loisir long longue lors lot loup lourd loyer '
+        'lumiere lundi lune lunette lys macon mai maillard maille main maint '
+        'maire mais maison maitre mal malade male mallet manche mange manger '
+        'manoir manque manteau marais marbre marc marchal marchand marche '
+        'marcher mardi mare marechal marge mari marin marine marque marquis '
+        'mars marteau masse matin mauvais meche medecin meilleur menage mene '
+        'menton menu mer merci mercier mercredi mere merle messager messe '
+        'mesure metayer mettre meuble meunier meurtre midi miel mieux mignon '
+        'milieu mille mine mise mode moelle moindre moine mois moisson moitie '
+        'moment monde monnier mont montant monter montre mordu moreau morel '
+        'morin mort mot mouche mouille moule moulin mousse mouton moyen muet '
+        'mur muret nain nappe nature naud navarre navet neant nee neige nerf '
+        'net neuf neveu nez nid noble noel noeud noir noix nom nombre nord '
+        'normand note nouveau nuage nuit nul numero objet oeil oeuf oeuvre '
+        'offre oiseau olivier ombre ongle or orage orange ordre oreille orge os '
+        'oubli ours outil ouvert page paget paie paille pain paire paix palais '
+        'pale pan panier panne pansement papier papillon paquet parc pardon '
+        'pareil parent parfait pari paris parisot parler paroisse parole part '
+        'parti partie pascal pasquier passage passe passer pate patient patron '
+        'patte paume pause pauvre pave pavillon paye pays paysan peau peche '
+        'pecheur peigne peine peintre pelle pelletier pelote pene pension pente '
+        'perdrix perdu pere perle permis perrin perron perte petit petite peu '
+        'peuple peur phare phrase picard pie piece pied piege pierre pigeon '
+        'pile pilon pilule pin pince pinceau pinson pion pique piquet piste '
+        'pitie place plage plaie plaine plainte plaire plan planche plant '
+        'plante plaque plat plateau plein pleine pleur pli plomb plonge pluie '
+        'plume poche poele poids poignet poil point pointe poire poirier pois '
+        'poisson poitrine poivre poli police pomme pommier pompe pont porc '
+        'porche port porte porter portier pose poser poste pot potier pouce '
+        'poudre poulain poule poulet pouls poumon poupon pourpre pousse pouvoir '
+        'pre prendre preuve prevost prevot prier prieur prime prince printemps '
+        'pris prise prive prix proche profit prompt propre prudent prune puce '
+        'puis puits pull punir pur quai quand quant quart quartier queue quinze '
+        'race racine radio rage raide raie rail raison rame rameau rampe rang '
+        'range rapide rappel rare ras rat rate ravi ravin raymond rayon recu '
+        'recul redit refait refus regard regime regle rein reine reins rejet '
+        'relais releve remis remise rempart renard renaud renault rendre rendu '
+        'renfort rente repas repit repli repos reprise reste rester retard '
+        'retour retrait reve reveil revenu revue riche ride rideau rien rire '
+        'risque rivage rive riviere robe robin robinet roc roche rocher roi '
+        'role rolland romain roman rompu rond ronde rose roseau rossignol rot '
+        'roue rouge rouille roule rousse rousseau route roux roy royal ruban '
+        'ruche rude rue ruelle ruine ruse sable sabot sac sage sain saint '
+        'saison sale salle salon salut samedi sang sangle sante sapin sarrazin '
+        'sauce saut sauvage sauve savant savoir savon scene scie sec seche '
+        'second secours secret seigneur sein seize sel selle selles semaine '
+        'semer sens sent sente sept serein sergent serie serment serre '
+        'serrurier service seuil seul seve sexe siege sien sieste signe silence '
+        'simple singe sire sirop site six soeur soie soif soigne soin soins '
+        'soir sol soldat solde soleil sombre somme sommeil sommet son sonde '
+        'songe sonne sorbier sort sorte sortie sortir sot souche souci soudan '
+        'soude souffle soufre souhait soulier soupe source sourd sourire souris '
+        'soutien stock store stylo sucre sud suisse suite suivant suivre sujet '
+        'sur sursaut survie tabac table tableau tablette tache tact taillandier '
+        'taille tailleur talon talus tambour tamis tampon tandis tanneur tant '
+        'tante tapis tard tarif tarte tas tasse taux taxe teint teinte tel tele '
+        'tellier temoin tempe temps tendre tendu tenir tenon tension tente '
+        'tenue terme terne terrain terre tertre tessier tete texier tiare tige '
+        'tilleul timbre tir tiroir tisane tisserand tissier titre toile '
+        'toilette toit tole tombe tombee tome ton tonne tonnelier toque torche '
+        'tordu toro tort total touche tour tourbe tourneur toussaint toux trace '
+        'tract train trait traite tranche trappe travail travers treille treize '
+        'tremble trente tresor tresse treve tri tribu tricot trier trinquet '
+        'trio triste troc trois trompe tronc trop trot trou trouble troupe '
+        'trousse trouve truc truite tube tuer tuile turc tuteur tuyau type '
+        'urbain usage usine utile vacance vache vacher vague vaillant vain '
+        'vaincu vaisseau val valet valeur valise vallee vallon valoir vanne '
+        'vapeur vase vasseur vaste veau veille veine velo velours vendre '
+        'vendredi venir vent vente ventre venu ver verbe verdier verdure verge '
+        'verger verite verne verni verre verrier verrou vers vert vertu veste '
+        'vetu veuf veuve viande vice vide vie vieil vieux vif vigne vigneron '
+        'vigueur vilain village ville vin vingt violette violon virage vis visa '
+        'visage viser visite vite vitre vivant vivre voeu voici voie voila '
+        'voile voir voisin voisine voiture voix vol volant volet volonte volume '
+        'vote voute voyage voyant vrai vue yeux')
+    .split(' ')
+    .toSet();
+
+/// Vrai si [bas], nom appris écrit en minuscules, se lit aussi comme un mot.
+bool _seLitCommeUnMot(String bas) {
+  const avec = 'àâäéèêëîïôöùûüÿç';
+  const sans = 'aaaeeeeiioouuuyc';
+  final cle = [
+    for (final c in bas.split('')) avec.contains(c) ? sans[avec.indexOf(c)] : c,
+  ].join();
+  return cle.length < 3 ||
+      estMotCourant(cle, aussiEs: true) ||
+      estMotNeutre(bas) ||
+      _motsAussiPatronymes.contains(cle) ||
+      motsHomonymesDePatronymes.contains(cle) ||
+      nomsCommunsSujet.contains(cle) ||
+      verbesConjuguesCourants.contains(cle) ||
+      verbesDeConsigne.contains(cle);
+}
+
+/// Les noms, en minuscules, que ce texte ou les précédents font masquer : les
+/// patronymes établis de [entites], ceux du dossier et ceux d'une session.
+Set<String> _nomsAReprendre(_Etat etat, List<DetectedEntity> entites) {
+  final noms = <String>{...etat.nomsDejaMasques};
+  for (final p in etat.patronymes) {
+    // Un nom d'une voie moins sûre (métier, donnée, tableau) garde sa règle :
+    // repris avec sa capitale seulement. La marque de liaison est retirée.
+    if (p.startsWith(_marqueMetier)) continue;
+    noms.add(p.startsWith(_marqueLiaison) ? p.substring(1) : p);
+  }
+  for (final e in entites) {
+    if (e.type != EntityType.nom) continue;
+    final valeur = valeurPourEtat(e);
+    final p = NameDetector.patronymeEtabli(valeur, e.confidence);
+    if (p != null) noms.add(p);
+    // « tavimbert rappelle » après « Mme Anne Quorvaux-Tavimbert ».
+    noms.addAll(NameDetector.partiesDeNomDouble(valeur, e.confidence));
+  }
+  return {
+    for (final n in noms)
+      if (!NameDetector.estGrammatical(n)) n.toLowerCase(),
+  };
+}
+
+final RegExp _motEcrit =
+    RegExp(r'[\p{L}\p{M}]+(?:-[\p{L}\p{M}]+)*', unicode: true);
+final RegExp _colleAvant =
+    RegExp(r'(?:[\p{L}\p{M}\p{N}_@/\\-]|\p{L}\p{L}\.)$', unicode: true);
+final RegExp _colleApres =
+    RegExp(r'[\p{L}\p{M}\p{N}_@-]|\.\p{L}', unicode: true);
+final RegExp _civiliteDevant = RegExp(
+    r'(?<![\p{L}])(?:mme|madame|mlle|mademoiselle|m\.|mr|monsieur|dr|'
+    r'docteur)[ \t\u00A0\u202F]+$',
+    caseSensitive: false,
+    unicode: true);
+
+/// « le petit dort » parle d'un enfant : derrière un déterminant, un mot reste
+/// un mot, même devant un verbe de personne.
+final RegExp _determinantDevant = RegExp(
+    r"(?<![\p{L}])(?:l['’]|(?:le|la|les|un|une|des|du|de|ce|cet|cette|ces|son|sa|"
+    r'ses|mon|ma|mes|ton|ta|tes|au|aux|leur|leurs|votre|vos|notre|nos|chaque|'
+    r'quel|quelle|aucun|aucune|tout|toute|très|plus|trop|petit|petite|grand|'
+    r'grande)[ \t\u00A0\u202F]+)$',
+    caseSensitive: false,
+    unicode: true);
+
+final RegExp _verbeApresUnNom = RegExp(
+    r"[ \t\u00A0\u202F]+(?:(?:ne|se)[ \t]+|[ns]['’])?(?:va[ \t]+(?:mieux|bien|mal)|"
+    r'a[ \t]+(?:(?:bien|mal|pas|encore)[ \t]+)?(?:chuté|appelé|téléphoné|rappelé|'
+    r'demandé|signalé|refusé|mangé|dormi|pleuré|crié|vomi)|'
+    r'est[ \t]+(?:venue?|passée?|partie?|sortie?|tombée?|rentrée?|arrivée?|'
+    r'hospitalisée?|décédée?)|demande|rappelle|appelle|téléphone|viendra|'
+    r'passera|souhaite|refuse|dort|mange|pleure|crie|plaint)(?![\p{L}])',
+    unicode: true);
+
+/// P2-1279 : « quorvaux va mieux » après « Mme Julie Quorvaux ». Seuls les
+/// mots écrits **tout en minuscules** sont repris ici : les autres casses le
+/// sont déjà. Un nom qui se lit aussi comme un mot (« petit », « blanc ») n'est
+/// repris que derrière une civilité, ou devant un verbe de personne sans
+/// déterminant.
+List<DetectedEntity> _reprisesEnMinuscules(String vue, Set<String> noms) {
+  if (noms.isEmpty) return const [];
+  final trouves = <(int, int)>[];
+  final composes = [
+    for (final n in noms)
+      if (_motEcrit.matchAsPrefix(n)?.end != n.length) n,
+  ];
+  for (final m in _motEcrit.allMatches(vue)) {
+    if (noms.contains(m[0])) trouves.add((m.start, m.end));
+  }
+  for (final n in composes) {
+    for (var i = vue.indexOf(n); i >= 0; i = vue.indexOf(n, i + 1)) {
+      trouves.add((i, i + n.length));
+    }
+  }
+  trouves.sort((a, b) => a.$1 - b.$1);
+  final rendus = <DetectedEntity>[];
+  var fin = 0;
+  for (final (debut, bout) in trouves) {
+    if (debut < fin) continue;
+    final avant = vue.substring(max(0, debut - 16), debut);
+    if (_colleAvant.hasMatch(avant) ||
+        _colleApres.matchAsPrefix(vue, bout) != null) {
+      continue;
+    }
+    final nom = vue.substring(debut, bout);
+    if (_seLitCommeUnMot(nom) &&
+        !_civiliteDevant.hasMatch(avant) &&
+        (_determinantDevant.hasMatch(avant) ||
+            _verbeApresUnNom.matchAsPrefix(vue, bout) == null)) {
+      continue;
+    }
+    fin = bout;
+    rendus.add(DetectedEntity(
+      type: EntityType.nom,
+      start: debut,
+      end: bout,
+      value: nom,
+      confidence: 0.6,
+    ));
+  }
+  return rendus;
 }
 
 /// Tête d'un patronyme d'état lu derrière un métier seul (P2-985) ou sur une
