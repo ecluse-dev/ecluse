@@ -5,7 +5,8 @@
 /// `.csv`, `.tsv`, `.json`, `.html`, `.xml`) et le `.pdf` à texte natif. Word
 /// et LibreOffice ([formatsBureautiques] : `.docx`, `.odt`) sont refusés tant
 /// que l'application ne les active pas (`formats` d'[ingestFile]) ; de même les
-/// tableurs `.xlsx` et `.ods` ([formatsTableurs]). Un PDF image, numérisé, mixte,
+/// tableurs `.xlsx` et `.ods` ([formatsTableurs]) et les présentations `.pptx`
+/// ([formatsPresentations]). Un PDF image, numérisé, mixte,
 /// chiffré, illisible ou malformé est refusé en entier, avec un motif
 /// (`IngestRefused.code`) : voir `LIMITES.md` § 4.
 ///
@@ -19,6 +20,7 @@ export 'src/ingest_file.dart'
         extensionsDe,
         formatsBureautiques,
         formatsParDefaut,
+        formatsPresentations,
         formatsTableurs,
         ingestFile;
 export 'src/ingest_result.dart'

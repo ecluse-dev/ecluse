@@ -1581,7 +1581,8 @@ List<CelluleNom> _cellulesDeColonnes(
           !html &&
           drapeau(_cleSansPersonnes) != true &&
           !(i > 0 && _porte(text, lignes[i - 1], sep))) {
-        if (_premierRangAmbigu(text, lignes, i, sep, premiere, nbColonnes)) {
+        if (_premierRangAmbigu(text, lignes, i, sep, premiere, nbColonnes) &&
+            !_toutesDesSaisies(text, lignes, i, i + 1)) {
           throw TableauAmbiguException(
             i + 2,
             premiere == null
@@ -1648,6 +1649,9 @@ List<CelluleNom> _cellulesDeColonnes(
           }
           break;
         }
+        // P2-1237 : « Client : X, né le … » n'est pas un en-tête. Les cellules
+        // déjà lues restent masquées.
+        if (_toutesDesSaisies(text, lignes, i, j)) break;
         throw TableauAmbiguException(
           j + 1,
           '${cells.length} colonnes au lieu de $nbColonnes',
@@ -1686,6 +1690,25 @@ List<CelluleNom> _cellulesDeColonnes(
     i = j;
   }
   return sortie;
+}
+
+/// Une saisie « libellé : valeur », puce et gras compris : deux-points entouré
+/// d'un blanc à droite, libellé court et sans virgule ni autre séparateur.
+final _saisie = RegExp(
+    r'^[ \t\u00A0\u202F]*(?:[-*•–][ \t\u00A0\u202F]+)?(?:\*\*|__)?'
+    r'\p{L}[^:;|,\t\n]{0,39}:(?:\*\*|__)?[ \t\u00A0\u202F]+\S',
+    unicode: true);
+
+/// Vrai si les lignes [i] à [j] sont toutes des saisies : un texte en
+/// « libellé : valeur », dont les virgules ne font pas des colonnes (P2-1237).
+/// Un seul autre rang, et le refus du tableau reste.
+bool _toutesDesSaisies(String text, List<CelluleNom> lignes, int i, int j) {
+  for (var k = i; k <= j; k++) {
+    if (!_saisie.hasMatch(text.substring(lignes[k].start, lignes[k].end))) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /// Vrai si [ligne] contient [sep].
