@@ -27,6 +27,7 @@ import 'heuristics/introducteur_nom_detector.dart';
 import 'heuristics/libelle_champ_detector.dart';
 import 'heuristics/maladie_rare_detector.dart';
 import 'heuristics/metier_patronyme_detector.dart';
+import 'heuristics/nom_derriere_que_detector.dart';
 import 'heuristics/prenom_insee_detector.dart';
 import 'heuristics/name_detector.dart';
 import 'heuristics/noms_communs_sujet.dart';
@@ -1138,15 +1139,22 @@ abstract final class Ecluse {
     // lignes, ce qui défait un segment HL7.
     final avecPositions = _avecEtablissementsAjoutes(text, avecIntroducteurs,
         const PositionsFixesDetector().detect(text), (e) => e);
+    // P2-1265 : un patronyme seul derrière « que » ou une virgule, devant un
+    // verbe de personne, additif lui aussi.
+    final avecVerbes = _avecEtablissementsAjoutes(
+        text,
+        avecPositions,
+        const NomDerriereQueDetector().detect(vue),
+        (e) => _auTexte(e, text, positions));
     // P2-879 : les autres mentions d'un patronyme lu dans une paire « Prénom
     // Nom » de l'INSEE, en tout dernier et additives elles aussi.
     if (!supplementaires
         .any((d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')) {
-      return avecPositions;
+      return avecVerbes;
     }
     return _avecEtablissementsAjoutes(
         text,
-        avecPositions,
+        avecVerbes,
         _mentionsDesPaires(vue, avecChamps),
         (e) => _auTexte(e, text, positions));
   }

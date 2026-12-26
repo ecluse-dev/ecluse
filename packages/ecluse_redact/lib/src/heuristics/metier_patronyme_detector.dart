@@ -461,6 +461,10 @@ final class MetierPatronymeDetector implements EntityDetector {
         _communes.contains(cle.replaceFirst(RegExp(r'^(?:LE|LA|LES|L) '), ''));
   }
 
+  /// P2-1265 : les mêmes exclusions (temps, poste, sigles, commune, mot
+  /// d'établissement) servent à `NomDerriereQueDetector`.
+  static bool peutEtreUnNom(String mot) => _estUnNom(mot);
+
   static bool _estUnNom(String mot) {
     final cle = _cle(mot);
     if (pasUnNom.contains(cle) || nomsCommunsSujet.contains(cle)) return false;
