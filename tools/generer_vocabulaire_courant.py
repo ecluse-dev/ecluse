@@ -60,7 +60,7 @@ sournois stable stressé studieux surexcité surmené susceptible taciturne
 taquin téméraire tenace terrifié têtu tolérant tonique tourmenté traumatisé
 travailleur tremblant turbulent vexé vigilant vigoureux violent volontaire
 voûté vulnérable aisé recomposé désuni endetté expatrié nombreux soudé uni
-voisin amie marraine parrain tutrice belle-mère nièce locataire acheteur
+voisin amie marraine parrain tutrice nièce locataire acheteur
 assuré consommateur abonné adhérent redevable solvable fidélisé démarché
 livré remboursé facturé relancé prospecté régulier occasionnel fenêtre
 armoire assiette balcon bassine bouteille brosse canapé casquette ceinture
