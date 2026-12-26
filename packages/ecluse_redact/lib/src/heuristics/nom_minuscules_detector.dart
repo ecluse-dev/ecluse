@@ -596,6 +596,110 @@ final class NomMinusculesDetector implements EntityDetector {
     return j;
   }
 
+  /// Ce qui suit « civilité + du, des, de la » dans un texte de soin sans être
+  /// un nom, en plus des listes de [_nomDerriereParticule]. Formes sans accent,
+  /// liste fermée écrite d'après la langue (lieux, services, soins, objets,
+  /// moments). Un patronyme qui y figure reste en clair à cette place.
+  static final Set<String> _motsDeComplement =
+      ('accompagnement accueil admission adulte aide ainee aine alimentation '
+              'animation appartement apres-midi armoire ascenseur assistance '
+              'atelier auxiliaire bague bain bains banque bas bassin batiment '
+              'bibliotheque bilan biberon bloc boite boulangerie bureau cabinet '
+              'cafe cafeteria caisse campagne canne cantine carte cave centre '
+              'chaise chambre chapelle chariot chaussure chirurgie chorale '
+              'chute cite cle clinique cloche coiffeur coiffeuse collation '
+              'comite commode commune comptabilite compte compresse compote '
+              'conseil consultation contention cour couloir coursive courrier '
+              'couverture creche cuisine curatelle deambulateur dentiste dessert '
+              'deuxieme dietetique dietetecienne dieteticienne dieteticien diner '
+              'direction douche douleur ehpad ensemble entree entretien equipe '
+              'escalier esat etablissement etage examen facture fauteuil femme '
+              'fenetre ferme fievre fille fils fond formation foyer froid fruit '
+              'garde gare geriatrie gouter groupe hall hebergement hiver homme '
+              'hopital hospitalisation hote infirmerie infirmier infirmiere '
+              'institut jardin jour journee jus kine laboratoire laverie legume '
+              'legumes lessive lettre linge lingerie lit literie logement long '
+              'lundi mairie maison maternite matin medecine medecin menu '
+              'mercredi mardi jeudi vendredi samedi dimanche mercerie midi '
+              'mme mois montagne montre moyen mutuelle neurologie nouvelle '
+              'nuit office oncologie ordre pain parc parking paroisse passage '
+              'pasa pavillon pediatrie pedicure penderie pension perfusion '
+              'personnel petit petite pharmacie photo piece plateau plan pole '
+              'police poisson porte portage poste prefecture premier premiere '
+              'preparation printemps procedure prothese protection protegee '
+              'psychiatrie psychologue radio radiologie rdc rang reanimation '
+              'refectoire region reeducation regime repas reseau residence '
+              'retraite reunion rez-de-chaussee rue salle salon samu secours '
+              'secretariat securite secteur seiour sejour sel semaine service '
+              'sessad sieste site soin soir soiree sonnette sonde sortie soupe '
+              'sous-sol ssiad ssr standard sucre succession succursale suite '
+              'surveillance table tante tele television temperature tension '
+              'the therapie toilette tresorerie trimestre troisieme tutelle '
+              'uhr unite urgence urgences usld valise veille verre vestiaire '
+              'viande vie vieille village ville voisin voisine voisinage yaourt '
+              'glycemie couches chaussette vetement vetements linges drap draps '
+              'alzheimer psy gastro cardio ortho neuro pneumo addicto dermato '
+              'onco soins centre-ville bourg hameau lotissement immeuble allee '
+              'avenue boulevard chemin route place square impasse quartier '
+              'fondation association entreprise usine magasin ecole college lunette nouveaux '
+              'lycee universite faculte tribunal greffe prison caserne '
+              'court grand grande belle croix nouveaux')
+          .split(' ')
+          .toSet();
+
+  /// Verbes qui ont la personne pour destinataire et « du x » pour objet.
+  static final RegExp _verbeDAnnonce =
+      RegExp(r'^(?:inform|pr[ée]ven|pr[ée]vien|avis|avert|annonc)');
+
+  /// Terminaisons de noms communs abstraits ou de lieu.
+  static final RegExp _nomCommun = RegExp(
+      r'(?:tion|sion|ment|ité|ance|ence|erie|thèque|logie|ique|oire)s?$');
+
+  /// [mot] peut-il être un patronyme derrière « du, des, de la » ?
+  bool _nomPossible(String mot) {
+    final nu = _plie(mot);
+    final singulier = nu.endsWith('s') ? nu.substring(0, nu.length - 1) : nu;
+    bool ecarte(Set<String> liste) =>
+        liste.contains(nu) || liste.contains(singulier);
+    return nu.length >= 3 &&
+        !nu.contains(RegExp("['’]")) &&
+        !_outil(mot) &&
+        !estMotNeutre(mot) &&
+        !_civilites.contains(mot) &&
+        !_particulesDeNom.contains(mot) &&
+        !_motDeLaPhrase(mot) &&
+        !_adjectifs.contains(mot) &&
+        !_suffixeParticipe.hasMatch(mot) &&
+        !_nomCommun.hasMatch(mot) &&
+        !estVerbeConjugue(mot) &&
+        !formesVerbales.contains(mot) &&
+        !_infinitif(mot) &&
+        !ecarte(_motsDeComplement) &&
+        !ecarte(_motsApresParticule) &&
+        !ecarte(_participes) &&
+        !ecarte(_motsDeContacter) &&
+        !ecarte(_motsDeContacterHomonymes) &&
+        !ecarte(_motsDeDossier) &&
+        !ecarte(_complementsSeuls);
+  }
+
+  /// Indice du nom derrière « du », « des » ou « de la » ouvert au mot [p].
+  int? _nomDerriereDu(List<RegExpMatch> mots, int p,
+      bool Function(int, int, {bool pointAdmis}) contigu) {
+    final particule = mots[p].group(0);
+    var k = p + 1;
+    if (particule == 'de') {
+      if (k >= mots.length || mots[k].group(0) != 'la' || !contigu(p, k)) {
+        return null;
+      }
+      k++;
+    } else if (particule != 'du' && particule != 'des') {
+      return null;
+    }
+    if (!contigu(k - 1, k) || !_nomPossible(mots[k].group(0)!)) return null;
+    return k;
+  }
+
   /// Indice du nom que la civilité [i] introduit sans le blanc attendu, ou
   /// `null` (P2-1146). [entreSignes] : le masque ne prend que le nom, pour ne
   /// pas couper la paire de guillemets.
@@ -1572,6 +1676,48 @@ final class NomMinusculesDetector implements EntityDetector {
         continue;
       }
       ajoute(j, j, 0.5);
+    }
+
+    // P2-1166 : « mme du x », « mme de la x », et le second nom de « mme de
+    // marie x y ». Passe à part, qui ne fait qu'ajouter : la lecture ci-dessus
+    // et les patronymes qu'elle établit restent tels quels.
+    for (var i = 0; i + 2 < mots.length; i++) {
+      final civilite = mots[i].group(0)!;
+      if (!(_civilites.contains(civilite) || civilite == 'mr') ||
+          civilite == 'me' ||
+          civilite == 'prof' ||
+          !contigu(i, i + 1, pointAdmis: _abregees.contains(civilite)) ||
+          (civilite == 'm' &&
+              RegExp(r'\d[ \t\u00A0\u202F]*$')
+                  .hasMatch(text.substring(0, mots[i].start)))) {
+        continue;
+      }
+      bool couvert(int k) =>
+          trouves.any((e) => e.start <= mots[k].start && e.end >= mots[k].end);
+      // « informer mme du décès », « prévenir à mr du report » : la suite est
+      // l'objet de l'information, laissée comme avant.
+      var v = i - 1;
+      if (v > 0 && mots[v].group(0) == 'à') v--;
+      final informe = v >= 0 && _verbeDAnnonce.hasMatch(mots[v].group(0)!);
+      final k = informe ? null : _nomDerriereDu(mots, i + 1, contigu);
+      if (k != null) {
+        if (!couvert(k)) ajoute(i, k, 0.7, civilite: true);
+        continue;
+      }
+      // Un seul mot, confiance 0.5 : il n'établit aucun patronyme, le premier
+      // nom reste celui qui est repris seul (sonde de #1744).
+      if (mots[i + 1].group(0) == 'de' &&
+          i + 4 < mots.length &&
+          contigu(i + 1, i + 2) &&
+          contigu(i + 2, i + 3) &&
+          contigu(i + 3, i + 4) &&
+          _prenom(mots[i + 2].group(0)!) &&
+          !_prenom(mots[i + 3].group(0)!) &&
+          couvert(i + 3) &&
+          !couvert(i + 4) &&
+          _nomPossible(mots[i + 4].group(0)!)) {
+        ajoute(i + 4, i + 4, 0.5);
+      }
     }
     trouves.sort((a, b) => a.start - b.start);
 
