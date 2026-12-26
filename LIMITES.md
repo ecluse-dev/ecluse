@@ -2510,6 +2510,30 @@ après (carte de P2-341).
   « Vu M.quorvaux » n'est pas repris par la pièce suivante d'un dossier.
   **Coût** : « mr » suivi d'un mot quelconque (« mr propre ») est masqué, comme
   « m. » l'était déjà ; un identifiant technique (« pr.title ») peut l'être.
+- **« née », « épouse », « veuve » en minuscules** (P2-1172). Le mot écrit en
+  minuscules qui suit (« née quorvaux », « l'épouse quorvaux », « veuve josette
+  quorvaux ») est masqué et repris dans le texte et le dossier. **Coût fort** :
+  un adjectif ou un nom commun absent de la liste fermée est masqué de même
+  (« épouse accablée » l'est par la terminaison, « épouse lucide. » est
+  masqué) et repris ensuite : sur 240 textes dont le vocabulaire a été écrit
+  après la règle, 144 sont masqués. Une phrase dont seule la première lettre est capitale
+  compte comme « en minuscules » : le coût vaut aussi pour elle. Restent en clair : après « son, sa, mon, ma,
+  ton, ta, ses, une, notre, votre, leur », le nom derrière « épouse » ou
+  « veuve » (« son épouse quorvaux ») ; un nom égal à un mot de la liste, à une
+  forme conjuguée ou terminé comme un participe (« -é », « -ée », « -ant »,
+  « -inte »), comme un adjectif en « -euse », « -ible », « -able », « -ique »,
+  « -ive » ; et « né x ». Un texte
+  tout en capitales n'est pas lu par cette règle.
+
+- **« la famille x » hors casse ordinaire** (P2-1173). Dans un texte tout en
+  minuscules ou tout en capitales, le mot derrière « famille », « couple », « consorts » ou « les
+  époux, les enfants » est masqué et repris. **Coût fort** : un mot ordinaire
+  absent des listes fermées l'est de même (« les enfants lucides ») : 6 témoins
+  sur 200 écrits avant la règle, mais 66 sur 126 (52 %) sur un vocabulaire qui
+  n'a pas servi à l'écrire. Une phrase dont seule la première lettre est capitale
+  compte comme « en minuscules » : le coût vaut aussi pour elle. **Restent en clair** : la casse ordinaire, un nom
+  égal à un mot des listes ou à une forme conjuguée, ou terminé comme un
+  participe, un nom abstrait (« -ence », « -ment ») ou un adjectif.
 
 #### 5.2.5 Variantes d'écriture : noms, dates, civilités, voies, CEDEX
 
@@ -6629,6 +6653,20 @@ règle, 18 ont un mot masqué (8 avant) : qualificatifs hors de la liste fermée
 Connexion »). **Restent en clair** : un nom qui est aussi une commune ou un qualificatif de la liste, un texte tout en capitales, et le
 nom écrit en minuscules.
 
+**Rôle et nom en minuscules ou en capitales (P2-1231).** « la salariée quorvaux », « LE CLIENT QUORVAUX » : dans un texte écrit tout
+en minuscules ou tout en capitales, le mot qui suit le rôle est masqué et repris. **Coût** : le mot ordinaire absent des listes fermées
+est masqué de même : 7 témoins sur 200 écrits avant la règle, mais 39 sur 126 (31 %) sur un vocabulaire qui n'a pas servi à
+l'écrire (« le client lucide »). Une phrase dont seule la première lettre est capitale compte comme
+« en minuscules » : « Le client lucide a payé. » est masqué aussi. **Restent en clair** : un texte de casse ordinaire ; un nom égal à un mot
+des listes ou à une forme conjuguée, ou terminé comme un participe (« -é », « -ant », « -inte ») ou un adjectif (« -euse », « -ible »,
+« -able », « -ique », « -ive », « -if ») ; et un nom en « -aux » n'est pas repris seul plus loin.
+
+**« La petite X », « La jeune X », « Le couple X » (P2-1204).** En casse ordinaire, le mot à capitale est masqué et repris (« petit » et
+« jeune » derrière un déterminant seulement). **Coût** : un nom commun écrit avec une majuscule et absent des listes fermées est masqué
+aussi (« La petite Pièce ») : 48 témoins masqués sur 83 (3 avant) sur un vocabulaire qui n'a pas servi à écrire la règle. **Restent en
+clair** : la même tournure tout en capitales ou en minuscules, et un nom égal à une commune, à un mot des listes, ou terminé en « -ée »,
+« -euse », « -ible », « -able », « -ique », « -ive ».
+
 **Nom derrière une fonction abrégée (P2-1153).** « IDE benali informée », « vu avec l'AS BRELARD » : le mot est masqué si un indice de personne
 l'entoure, et n'est jamais appris. **Restent en clair** : 112 noms sur 200 lignes écrites à l'aveugle (178 avant). **Masqués à tort** : 11 témoins
 sur 200 (0 avant).
@@ -6680,3 +6718,8 @@ Achats »), 91 sur 490 dans `bench/generate_corpus_roles.py --seed 42`.
 
 **Rang tronqué d'un tableau (P2-1216).** Un nom resté seul sur sa ligne entre deux rangs fait refuser le tableau. À la fin du tableau, il est
 masqué ; un mot ordinaire à cette place (« Gants ») l'est aussi. **Restent en clair** à la toute fin : « J. Quorvaux », « Quorvaux 12 ».
+
+**Vocabulaire courant (décision 318).** Derrière « née », « la famille », « la salariée », « La petite »…, un mot de
+`vocabulaire_courant.dart` reste lisible. Les taux de masquage à tort donnés plus haut pour P2-1172, P2-1173, P2-1204 et P2-1231 datent
+d'avant cette liste. **Reste masqué à tort** : un mot ordinaire qui est aussi un nom de famille (« modeste », « lucide »), ou absent de la
+liste.
