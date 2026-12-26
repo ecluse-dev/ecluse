@@ -6532,6 +6532,11 @@ qualificatif écrit avec une capitale (« Résidente Retraitée ») est masqué 
 écrits après la liste, 87 l'étaient (ajoutés depuis) ; en minuscules (« résidente agitée »), aucun ne l'est. **Restent en clair** : un nom qui est aussi une
 commune ou un de ces qualificatifs, et le second nom de « Résidentes Quorvaux et Drouvier ».
 
+**Nom derrière une fonction abrégée (P2-1153).** « IDE benali informée », « vu avec l'AS BRELARD » : le mot est masqué si un indice de personne
+l'entoure, et n'est jamais appris. **Restent en clair** : 112 noms sur 200 lignes écrites à l'aveugle (178 avant). **Masqués à tort** : 11 témoins
+sur 200 (0 avant).
+Une commune derrière « transmis à IDE » est masquée comme un nom.
+
 **Nom derrière un numéro de chambre ou de lit (P2-1177).** « Ch 7 Chevalier : selles », « lit 4 Drouvier agité » : le mot à
 majuscule écrit derrière le numéro est masqué s'il est suivi d'un indice (« : », virgule, tiret détaché, fin de ligne, verbe,
 état, « RAS »). **Restent en clair** : toute ligne écrite tout en minuscules ou tout en capitales ; un nom suivi d'autre chose
