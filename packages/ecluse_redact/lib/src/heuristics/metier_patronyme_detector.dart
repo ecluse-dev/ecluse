@@ -1,4 +1,5 @@
 import 'package:ecluse_core/ecluse_core.dart';
+import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 
 import 'casse.dart';
 import 'communes_grandes.dart';
@@ -7,6 +8,7 @@ import 'etablissement_keywords.dart';
 import 'name_detector.dart';
 import 'mots_neutres.dart';
 import 'noms_communs_sujet.dart';
+import 'prenom_insee_detector.dart';
 import 'verbes_conjugues.dart';
 
 /// Patronyme à capitale derrière un métier, sans civilité (P2-901) :
@@ -331,6 +333,233 @@ final class MetierPatronymeDetector implements EntityDetector {
     return !(capitales && NameDetector.estSigleExclu(mot));
   }
 
+  /// P2-1153 : « IDE BENALI », « ide benali », « AS Brelard » : la forme la plus
+  /// courante d'une transmission, que [_apresMetier] ne lit pas (capitales,
+  /// minuscules, « AS » et « psy » hors liste). Seuls les métiers abrégés, plus
+  /// « kiné » et « psy ». La civilité de soin « l'AS » est admise.
+  static final RegExp _apresAbreviationDeMetier = RegExp(
+    '(?<![\\wÀ-ÿŒœ-])(IDEC|IDE|ASH|AMP|AES|AS|[Kk]in[ée]|KIN[ÉE]|[Pp]sy|PSY|'
+    'idec|ide|ash|amp|aes|as)$_h',
+  );
+
+  /// Particules d'un nom, écrites comme le nom. « de », « du », « des » ne sont
+  /// pas lues : « IDE de nuit » est de loin le cas courant.
+  static final RegExp _particuleSoignant = RegExp(
+    '(?:(?:da|di|dos|del|el|al|ben|van|von|le|la|DA|DI|DOS|DEL|EL|AL|BEN|VAN|'
+    "VON|LE|LA|Da|Di|El|Ben|Van|Le|La)$_h|[dlDL]['’])",
+  );
+
+  /// Un mot d'une seule casse : minuscules, capitales, ou capitale initiale.
+  static final RegExp _motSoignant = RegExp(
+    '((?:[a-zà-öø-ÿœ]{3,}|[A-ZÀ-ÖØ-ÞŒ]{3,}|[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿœ]{2,})'
+    "(?:[-'’](?:[a-zà-öø-ÿœ]+|[A-ZÀ-ÖØ-ÞŒ]+|[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿœ]+))*)"
+    "(?![\\wÀ-ÿŒœ@'’-])",
+  );
+
+  /// Ce qui, derrière le nom, ne s'écrit que d'une personne : « informée »,
+  /// « a refait », « passe ». Sans cette preuve (ni [_personneAvant]), rien
+  /// n'est lu : derrière « AS » ou « IDE » vient le plus souvent un mot
+  /// ordinaire (« as rasage accepté »), et aucune liste ne les nomme tous.
+  static final RegExp _predicatDePersonne = RegExp(
+    '$_h(?:(?:inform|pr[ée]ven|avert|absent|pr[ée]sent)(?:ée?|ue?|ie?|e)?|'
+    'a$_h(?:refait|fait|vu|pris|signal[ée]|not[ée]|appel[ée]|constat[ée]|'
+    'pr[ée]venu|inform[ée]|transmis|administr[ée]|dit)|'
+    '(?:re)?passe(?:ra)?|assure(?:ra)?|prend(?:ra)?|fera|reviendra|revient|'
+    'remplace|s[’\']occupe|signale|confirme|pr[ée]cise|au$_h(?:courant|poste)|'
+    'en$_h(?:renfort|repos|cong[ée]|arr[êe]t|poste|formation|pause))'
+    r'(?![\wÀ-ÿ])',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Tournure qui, devant la fonction, désigne une personne : « vu avec l'AS »,
+  /// « transmis à », « relais pris par ».
+  static final RegExp _personneAvant = RegExp(
+    r'(?<![\wÀ-ÿ])(?:avec|par|chez|voir|à|auprès de|appel de|demande de|'
+    'signé|signature|merci|appeler|rappeler|selon|pour|dixit|cf|retour|'
+    'info|binôme|c[\'’]est)$_h'
+    r"(?:(?:l['’]|la |le |notre |une |un ))?$",
+    caseSensitive: false,
+  );
+
+  static final RegExp _signature = RegExp('[.!?]$_h\$');
+  static final RegExp _finDeLigne = RegExp('(?:$_h)?\\.?(?:$_h)?(?=\r?\n|\$)');
+
+  /// Fin de la proposition derrière le nom, ou complément de temps ou de but
+  /// (« ce soir », « à 14 h », « pour le linge ») : admis seulement après
+  /// [_personneAvant].
+  static final RegExp _finDeProposition = RegExp(
+    '(?:$_h)?(?:\$|[\\r\\n.,;:!?()\\[\\]/|«»"+&–—-])'
+    '|$_h(?:à|ce|cet|cette|pour|demain|hier|vers)(?![\\wÀ-ÿ])',
+    caseSensitive: false,
+    unicode: true,
+  );
+
+  /// Mots ordinaires d'une transmission qui suivent une fonction abrégée, en
+  /// plus des listes du fichier. Liste fermée écrite d'après la langue du soin,
+  /// sans accent. Un patronyme homonyme (« Lever ») reste en clair ici, comme
+  /// avant P2-1153.
+  static final Set<String> _suitesDeFonction = ('absence accueil activite '
+          'admission adulte aide aides alimentation alite amende ampoule '
+          'annuel apres-midi appel arret atelier autonome avis bain barriere '
+          'bas bavard bebe besoin bilan biberon bientot blouse bon bonne '
+          'bonjour bonsoir bouche boisson bras brancard bureau calme cassee '
+          'cesse chambre change changement chariot chaque chez chute chutes '
+          'cible clinique collation collegue commande complet consigne '
+          'constantes contention coucher couches cours crise dans dejeuner '
+          'demain dernier deux diner dispo disponible dix dose dossier douche '
+          'douleur drap eau effectif enceinte encore enfant enfin entree '
+          'entretien equilibre escarre etage fait faite femme fiche fin '
+          'fini finie foyer frais gauche geriatrie gouter grand gros groupe '
+          'hebdo heure heures homme hopital hydratation hygiene ici info '
+          'injection intervention jamais jeun jeune jour journee lever libre '
+          'linge lit liste long mal malade manque matelas matin medecin mere '
+          'mesure midi mieux mobilite moins mois mot motrice moyen nouveau '
+          'nouvelle nuit office ordre oral orange oublie pansement parti '
+          'partie patient patiente pause perdu perfusion personne petit petite '
+          'peur piece plaie plan plus pluie poche poids pole poste pour pouls '
+          'premier premiere pres pret prete prise probleme projet promis '
+          'protection quart quatre rappel rdv refait relais releve remis '
+          'remise repas repos reprise reste retard retour reunion rien ronde '
+          'salle samedi sang secteur seul seule seulement semaine service '
+          'signe soin soins soir soiree sol somnifere sonde sortie sous soupe '
+          'stage suite suivi surveillance table tard temps tension tete tisane '
+          'toilette tot tour tous tout toute transfert transmission travail '
+          'tres trois trop unite urgent urine vacances verre veste vide visite '
+          'vite vraiment vue week-end yeux zone '
+          // Qualificatifs et états sans terminaison reconnue.
+          'actuel agee agite ancien ancienne anxieux attentif bien blesse '
+          'bref calin chaud confus content contente coquet correct court '
+          'debout demandeur dispose doux douce droit droite epuise ferme fier '
+          'froid gentil gentille grave haut lent lente leger legere lourd '
+          'lourde mobile net nette nul nulle occupe ouvert plein propre '
+          'quotidien raide rapide sain sale sec seche souple sourd sur surpris '
+          'tendu vif vive '
+          // Personnes, rôles et lieux du soin.
+          'agent ainee apprenant apprentie bain benevole cadre chef couloir '
+          'dame docteur doyen eleve famille fille fils frere interne kine '
+          'madame maman mari monsieur papa psy pied main dos jambe main '
+          'ortho neuro gastro cardio pneumo dermato geronto addicto pedo '
+          'liaison secretaire soeur stagiaire tuteur voisin voisine '
+          // Verbes au futur, au passé ou à l'infinitif courants.
+          'aller aura avoir bien boire dire dois doit donner dort eu etre '
+          'faire faut lieu mettre mis pris pu recu su venir venu venue voir '
+          'voit vu vue peux peut veux veut vais viens vient '
+          // Postes, horaires et services relevés à l'aveugle.
+          'doublure binome matinale nocturne ergonome junior senior pivot '
+          'sentinelle dialyse diabeto psychogeriatrie mefiante mefiant '
+          // Participes irréguliers et mots outils.
+          'mais aussi avertie averti surprise surpris reunie reunies reuni '
+          'reunis partie sortie endormie assise assis prise remise mise admise '
+          'admis permis transmis soumis inscrit ecrit dit fait refait instruit '
+          'conduit reduit produit servi servie suivie fini finie parti revenu '
+          'revenue venue vetu vetue recu recue prevenu prevenue vu vue apercu '
+          'entendu entendue attendu attendue tenu tenue rendu rendue perdu '
+          'perdue descendu descendue etendu etendue repondu '
+          // Soin, échelles, traitements et animations.
+          'nursing morphine insuline paracetamol doliprane antalgique '
+          'antibiotique sedation oxygene scope perf perfusion aerosol lavement '
+          'glycemie dextro selles lingerie diurese transit hgt eva gir imc mms nrs algoplus doloplus braden '
+          'norton tinetti loto chant musique jeux jeu lecture gym cuisine '
+          'peinture jardin promenade sieste animation massage toucher '
+          'relaxation marche verticalisation transferts appareillage prothese '
+          'lunettes appareil auditif dentier stimule incite aide installe '
+          'accompagne propose rassure sollicite encourage surveille remplace '
+          'signale constate note rapporte observe informe alerte refuse '
+          // Sigles et étiquettes.
+          'ddn dob nir ipp ins nda rpps insee matricule contact fax tel port '
+          'portable mail code postal etage bat appt appartement batiment mdt '
+          'pap bmi uhr pasa unaf orl admr asv aspa dnr avs tisf caf cpam mdph '
+          'ehpad ssiad had chu chs usld ssr cmp hdj')
+      .split(' ')
+      .toSet();
+
+  /// Terminaisons d'adjectifs, de participes et de noms d'action. Un
+  /// patronyme qui les porte (« Lemaire ») reste en clair ici, comme avant.
+  static final RegExp _terminaisonOrdinaire = RegExp(
+    r'(?:ée?s?|[ée]es?|ique|iques|ible|ibles|able|ables|tion|tions|sion|sions|'
+    r'ment|ité|ive|ives|if|ifs|euse|euses|ante|antes|ente|entes|çant|aire|'
+    r'aires|iste|istes|ance|ence|eur|eurs|trice|trices|ienne|iennes|'
+    r'logie|logies|pathie|pathies|graphie|algie|algies|rgie|rgies|ose|ite|ites|oire|oires)$',
+  );
+
+  /// [mot] peut-il être le nom d'un soignant derrière sa fonction abrégée ?
+  static bool _nomDeSoignant(String mot) {
+    final bas = mot.toLowerCase();
+    final cle = _cle(bas).replaceAll('’', "'");
+    final sansElision = cle.replaceFirst(RegExp("^(?:c|j|m|n|s|t|qu)'"), '');
+    return sansElision == cle &&
+        !_terminaisonOrdinaire.hasMatch(bas) &&
+        !_suitesDeFonction.contains(cle) &&
+        !(cle.endsWith('s') &&
+            _suitesDeFonction.contains(cle.substring(0, cle.length - 1))) &&
+        !_motsNonAppris.contains(cle.replaceAll("'", '')) &&
+        !estMotNeutre(bas) &&
+        !verbesDeConsigne.contains(bas) &&
+        !estVerbeConjugue(bas) &&
+        !_particules.contains(cle) &&
+        // Pas [_estUnNom] : son filtre des communes rendait « Roux », « Blanc »,
+        // « Bernard » (communes elles aussi), qui sont des noms très courants.
+        !pasUnNom.contains(cle) &&
+        !nomsCommunsSujet.contains(cle) &&
+        !motsNonPatronymes.contains(cle) &&
+        !_motsDEtablissement.contains(bas);
+  }
+
+  /// Le nom en [debut]..[fin] est-il prouvé, la fonction ouvrant en
+  /// [fonction] ?
+  static bool _preuveDePersonne(String text, int fonction, int fin) {
+    if (_predicatDePersonne.matchAsPrefix(text, fin) != null) return true;
+    final avant = text.substring(fonction > 24 ? fonction - 24 : 0, fonction);
+    // « RAS cette nuit. AS Brelard » : signature en fin de ligne.
+    if (_signature.hasMatch(avant) &&
+        _finDeLigne.matchAsPrefix(text, fin) != null) {
+      return true;
+    }
+    return _personneAvant.hasMatch(avant) &&
+        _finDeProposition.matchAsPrefix(text, fin) != null;
+  }
+
+  /// « tu as », « tu n'as » : le verbe avoir, pas l'aide-soignant.
+  static final RegExp _sujetDAvoir =
+      RegExp(r'(?<![\wÀ-ÿ])[Tt][Uu][ \t](?:[^\r\n.,;:!?]{0,8})$');
+
+  static List<DetectedEntity> _apresFonctionAbregee(String text) {
+    final noms = <DetectedEntity>[];
+    for (final m in _apresAbreviationDeMetier.allMatches(text)) {
+      if (m.group(1)!.toLowerCase() == 'as' &&
+          _sujetDAvoir.hasMatch(
+              text.substring(m.start > 16 ? m.start - 16 : 0, m.start))) {
+        continue;
+      }
+      final debut = m.end;
+      final particule = _particuleSoignant.matchAsPrefix(text, debut);
+      var mot = particule == null
+          ? null
+          : _motSoignant.matchAsPrefix(text, particule.end);
+      mot ??= _motSoignant.matchAsPrefix(text, debut);
+      if (mot == null || !_nomDeSoignant(mot.group(1)!)) continue;
+      var fin = mot.end;
+      // « ide sophie benali » : un prénom de l'INSEE puis le nom.
+      if (_prenoms.estPrenom(normName(mot.group(1)!))) {
+        final blanc = _blancs.matchAsPrefix(text, fin);
+        final suite =
+            blanc == null ? null : _motSoignant.matchAsPrefix(text, blanc.end);
+        if (suite != null && _nomDeSoignant(suite.group(1)!)) {
+          fin = suite.end;
+        }
+      }
+      if (!_preuveDePersonne(text, m.start, fin)) continue;
+      noms.add(_nom(text, debut, fin));
+    }
+    return noms;
+  }
+
+  static final RegExp _blancs = RegExp(_h);
+
+  static final PrenomInseeDetector _prenoms =
+      PrenomInseeDetector(PrenomsInsee.integre());
+
   /// Où finit le nom lu en [m], ou `null` si rien n'est à masquer.
   static int? _finDuNom(String text, RegExpMatch m) {
     final mot = m.group(2)!;
@@ -425,8 +654,11 @@ final class MetierPatronymeDetector implements EntityDetector {
   /// de derrière le métier (suite du texte, pièces suivantes du dossier).
   /// L'entité couvre le nom lu, particule comprise ; les mots courants de
   /// [_motsNonAppris] et les verbes sont écartés.
+  ///
+  /// P2-1153 : les noms lus derrière une fonction abrégée ne sont pas repris
+  /// (la preuve est trop faible pour masquer le mot partout).
   static List<DetectedEntity> lecturesApprenables(String text) => [
-        for (final e in const MetierPatronymeDetector().detect(text))
+        for (final e in const MetierPatronymeDetector()._derriereUnMetier(text))
           if (_apprenable(dernierMot(e.value))) e,
       ];
 
@@ -470,6 +702,13 @@ final class MetierPatronymeDetector implements EntityDetector {
   /// classe changerait le verdict des filtres et pourrait démasquer.
   @override
   List<DetectedEntity> detect(String text) {
+    final lus = _derriereUnMetier(text);
+    final abreges = _apresFonctionAbregee(text);
+    if (abreges.isEmpty) return lus;
+    return _union(text, [...lus, ...abreges]);
+  }
+
+  List<DetectedEntity> _derriereUnMetier(String text) {
     final lus = _lecture(text, text);
     if (!text.contains('œ') && !text.contains('Œ')) return lus;
     final relus =
