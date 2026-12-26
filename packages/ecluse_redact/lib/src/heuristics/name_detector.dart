@@ -3507,6 +3507,18 @@ final class NameDetector implements EntityDetector {
         // masqué, c'est peut-être un nom.
         return (fin, _premierMotInconnu(text, debut, e.end));
       }
+      // P2-1218 : « A MAL DORMI », « EST SORTIE » derrière le nom.
+      final apresParticipe = _peutFinirUnPatronyme(mots[i - 1].group(0)!)
+          ? _finDeTempsCompose(text, debut)
+          : null;
+      if (apresParticipe != null) {
+        return (
+          fin,
+          apresParticipe < e.end
+              ? _premierMotInconnu(text, apresParticipe, e.end)
+              : null
+        );
+      }
       if (!_finDeNom(text, debut, prenomsSeuls)) continue;
       if (_queueSansNom(text, debut, e.end)) return (fin, null);
       // P2-1039 : « DEMANDE LE GOFF » a la forme de « DEMANDE LE KINÉ ». Le
@@ -3521,6 +3533,49 @@ final class NameDetector implements EntityDetector {
     }
     return null;
   }
+
+  /// P2-1218 : la position qui suit le participe quand le mot à [debut] ouvre
+  /// « A », « N'A » ou « EST » + participe (« MAL » ou « BIEN » entre les
+  /// deux), sinon `null`. L'auxiliaire est écrit nu : « A. » est une initiale.
+  /// « A ANDRÉ », « A RENÉ » restent masqués : un prénom n'est pas un
+  /// participe. Vrai même derrière un prénom seul : « A » n'est pas le
+  /// patronyme de « MME ROSE A CHUTÉ ».
+  static int? _finDeTempsCompose(String text, int debut) {
+    final borne = debut + 60 > text.length ? text.length : debut + 60;
+    final mots = _motSepare
+        .allMatches(text.substring(debut, borne).split('\n').first)
+        .take(3)
+        .toList();
+    String bas(int i) => mots[i].group(0)!.toLowerCase().replaceAll('’', "'");
+    if (mots.length < 2 || !const {'a', "n'a", 'est'}.contains(bas(0))) {
+      return null;
+    }
+    var i = 1;
+    if (mots.length > 2 && (bas(1) == 'mal' || bas(1) == 'bien')) i = 2;
+    final participe = _sansPonctuation(bas(i));
+    if (!_estParticipe(participe)) return null;
+    return debut + mots[i].end;
+  }
+
+  /// Un irrégulier (« dormi », « sorties »), ou une forme en « -é » d'un verbe
+  /// connu. La terminaison seule ne suffit pas : « DUPRÉ », « CARRÉ » sont des
+  /// patronymes, et un prénom (« ANDRÉ », « RENÉ ») reste masqué.
+  static bool _estParticipe(String mot) {
+    if (!_participeEntier.hasMatch(mot) || _looksLikeKnownFirstName(mot)) {
+      return false;
+    }
+    final base = mot.replaceFirst(RegExp(r'(?<=é)e?s?$'), '');
+    if (!base.endsWith('é')) return true;
+    final present = '${base.substring(0, base.length - 1)}e';
+    return base == 'été' ||
+        _participes.contains(base) ||
+        _participeEtreEntier.hasMatch(mot) ||
+        verbesConjuguesCourants.contains(present) ||
+        _verbesDeSoin.contains(present);
+  }
+
+  static final RegExp _participeEntier = RegExp('^$_participe\$');
+  static final RegExp _participeEtreEntier = RegExp('^$_participeEtre\$');
 
   /// « M. MARTIN NE DOIT PAS SORTIR », « MME ROSE N'A RIEN MANGÉ » : beaucoup de
   /// patronymes courants sont aussi des prénoms. Derrière eux, seuls ne
