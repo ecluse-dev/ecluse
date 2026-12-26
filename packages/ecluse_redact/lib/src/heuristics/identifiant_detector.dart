@@ -1377,6 +1377,48 @@ final class IdentifiantDetector implements EntityDetector {
     return trouves;
   }
 
+  // --- Badge et poste interne (P2-1240) -------------------------------------
+
+  /// Entre le libellé et la valeur : « n° », « : », une cellule.
+  static const String _liaisonDeBadge = '$_h*(?:(?:[Nn][°º]|[Nn]uméro)$_h*)?'
+      '(?:[:=|#\\u001F]$_h*)?';
+
+  /// Ce qui fait du nombre une heure, une durée, un montant ou une quantité :
+  /// « poste à 8 h », « Poste : 2 100 € », « 250 badges ».
+  static const String _pasUneMesure = r'(?![A-Za-z0-9]|[.,/:\-][0-9]'
+      '|$_h?(?:h(?![A-Za-zÀ-ÿ])|%|€|EUR|euros?|heures?)|$_h[0-9]{3})';
+
+  static final RegExp _numeroDeBadge = RegExp(
+    '(?<![A-Za-zÀ-ÿ])[Bb](?:adge|ADGE)(?![A-Za-zÀ-ÿ])$_liaisonDeBadge'
+    '((?:[A-Z]{1,3}[ \\u00A0\\u202F\\-]?)?[0-9]{3,10})$_pasUneMesure',
+  );
+
+  /// Poste téléphonique. Sans « interne », « n° » ni « : », un nombre en forme
+  /// d'année est laissé (« fiche de poste 2026 ») ; « la poste » est le
+  /// courrier.
+  static final RegExp _posteInterne = RegExp(
+    '(?<![A-Za-zÀ-ÿ])(?<![Ll]a[ \\u00A0])[Pp](?:oste|OSTE)'
+    '(?:'
+    '(?:$_h+(?:interne|téléphonique|INTERNE)$_liaisonDeBadge'
+    '|$_h*(?:(?:[Nn][°º]|[Nn]uméro)$_h*(?:[:=|#\\u001F]$_h*)?'
+    '|[:=|#\\u001F]$_h*))'
+    '|$_h+(?!(?:19|20)[0-9]{2}(?![0-9])))'
+    '([0-9]{3,5})$_pasUneMesure',
+  );
+
+  static List<DetectedEntity> _badgesEtPostes(String text) => [
+        for (final motif in [_numeroDeBadge, _posteInterne])
+          for (final match in motif.allMatches(text))
+            DetectedEntity(
+              type: EntityType.identifiant,
+              start: match.end - match.group(1)!.length,
+              end: match.end,
+              value: match.group(1)!,
+              // Comme les pièces : un détecteur plus précis garde son type.
+              confidence: 0.25,
+            ),
+      ];
+
   static bool _ressembleAUnIdentifiant(String valeur) {
     final chiffres = RegExp('[0-9]').allMatches(valeur).length;
     final lettres = RegExp('[A-Za-z]').allMatches(valeur).length;
@@ -1544,6 +1586,7 @@ final class IdentifiantDetector implements EntityDetector {
     trouves.addAll(_droits(text));
     trouves.addAll(_reseauSansLibelle(text));
     trouves.addAll(_numerosDeSoignee(text));
+    trouves.addAll(_badgesEtPostes(text));
     _separes(_libelleSepare, text, trouves);
     _separes(_libelleSepareAPrefixe, text, trouves);
     _separes(_libelleSepareDroit, text, trouves);
