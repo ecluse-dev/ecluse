@@ -217,6 +217,53 @@ final class MetierPatronymeDetector implements EntityDetector {
       .split(' ')
       .toSet();
 
+
+  /// P2-1204 : « La petite Quorvaux », « La jeune X », « Le couple X »
+  /// restaient en clair (199 noms inventés sur 200). « petit » et « jeune »
+  /// ne sont lus que derrière un déterminant.
+  static final RegExp _apresAgeOuCouple = RegExp(
+    '(?<![\\wÀ-ÿ-])'
+    '(?:(?:[Ll][ae]s?|[Dd]es|[Uu]ne?|[Cc]ette|[Cc]es?)$_h'
+    '(?:(?:[Pp]etit|[Jj]eune)e?s?|(?:PETIT|JEUNE)E?S?)'
+    '|[Cc]ouples?|COUPLE)'
+    '$_h((?:(?:Le|La|De|Du|Van|EL|DA|DI|AL|LE|LA|DE|DU)$_h|[DL][\'’])?'
+    '($_mot))(?![\\wÀ-ÿ])',
+  );
+
+  /// Mots à capitale qui suivent « la petite », « le jeune » ou « le couple »
+  /// sans être un nom, en plus des listes du fichier. Sans accent ; les formes
+  /// en « e » et « s » sont lues aussi.
+  static final Set<String> _apresAgeSansNom = ('adolescent adorable ami '
+          'apprenti bavard bebe blesse calme celibataire cher cherie collation '
+          'copain copine coquet crise cuillere cuilleree difference difficulte '
+          'discret divorce douche faim fete fille forme fringale garcon gene '
+          'generation gentil gorgee gourmand habitude heureux interne '
+          'jeune marie mine nature nouveaute pacse parent pensionne phrase '
+          'plaie poli promenade quantite recrue retraite rougeur sage senior '
+          'soif souriant surprise timide toux fievre triste veuf veuve '
+          // Mots composés et locutions courantes.
+          'nom puce bout brin peu mot creux dejeuner gouter '
+          // Ajoutés après les témoins, qui les masquaient.
+          'autre fois seconde attention astuce balade cousine niece coquette')
+      .split(' ')
+      .toSet();
+
+  static bool _qualiteDAge(String mot) {
+    final cle = _cle(mot);
+    final formes = [
+      cle,
+      for (final fin in const ['s', 'e', 'es'])
+        if (cle.endsWith(fin)) cle.substring(0, cle.length - fin.length),
+    ];
+    return RegExp(r'(?:euses?|ibles?|ables?|iques?|ives?|ées?)$')
+            .hasMatch(mot.toLowerCase()) ||
+        formes.any((f) =>
+            _apresAgeSansNom.contains(f) ||
+            _suitesDeFonction.contains(f) ||
+            _qualitesDeRole.contains(f) ||
+            _etatsDePersonne.contains(f));
+  }
+
   /// Précisions de poste admises entre le métier et le nom.
   static const String _precision =
       r'(?:spécialisée|spécialisé|coordinatrice|coordinateur|coordonnatrice|'
@@ -844,8 +891,9 @@ final class MetierPatronymeDetector implements EntityDetector {
   static List<DetectedEntity> _lecture(String text, String origine) {
     if (casseDuTexte(text) == CasseTexte.capitales) return const [];
     final noms = <DetectedEntity>[];
-    for (final motif in [_apresMetier, _apresRole]) {
+    for (final motif in [_apresMetier, _apresRole, _apresAgeOuCouple]) {
       for (final m in motif.allMatches(text)) {
+        if (motif == _apresAgeOuCouple && _qualiteDAge(m.group(2)!)) continue;
         final fin = _finDuNom(text, m);
         if (fin == null) continue;
         noms.add(_nom(origine, m.end - m.group(1)!.length, fin));

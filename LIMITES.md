@@ -6661,6 +6661,12 @@ l'écrire (« le client lucide »). Une phrase dont seule la première lettre es
 des listes ou à une forme conjuguée, ou terminé comme un participe (« -é », « -ant », « -inte ») ou un adjectif (« -euse », « -ible »,
 « -able », « -ique », « -ive », « -if ») ; et un nom en « -aux » n'est pas repris seul plus loin.
 
+**« La petite X », « La jeune X », « Le couple X » (P2-1204).** En casse ordinaire, le mot à capitale est masqué et repris (« petit » et
+« jeune » derrière un déterminant seulement). **Coût** : un nom commun écrit avec une majuscule et absent des listes fermées est masqué
+aussi (« La petite Pièce ») : 48 témoins masqués sur 83 (3 avant) sur un vocabulaire qui n'a pas servi à écrire la règle. **Restent en
+clair** : la même tournure tout en capitales ou en minuscules, et un nom égal à une commune, à un mot des listes, ou terminé en « -ée »,
+« -euse », « -ible », « -able », « -ique », « -ive ».
+
 **Nom derrière une fonction abrégée (P2-1153).** « IDE benali informée », « vu avec l'AS BRELARD » : le mot est masqué si un indice de personne
 l'entoure, et n'est jamais appris. **Restent en clair** : 112 noms sur 200 lignes écrites à l'aveugle (178 avant). **Masqués à tort** : 11 témoins
 sur 200 (0 avant).
