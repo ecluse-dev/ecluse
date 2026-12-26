@@ -690,6 +690,70 @@ final class NomMinusculesDetector implements EntityDetector {
         !ecarte(_complementsSeuls);
   }
 
+  /// P2-1173 : ce qui annonce le nom d'une famille. « famille » seul, ou
+  /// derrière « les » pour les autres.
+  static const Set<String> _annoncesDeFamille = {
+    'époux', 'epoux', 'enfants', 'consorts', //
+  };
+
+  /// Ce qui suit « la famille », « les époux » ou « les enfants » sans être un
+  /// nom, en plus des listes de « du x ». Écrite d'après la langue, sans
+  /// accent.
+  static final Set<String> _suitesDeFamille = ('proche inquiete inquiet '
+          'presente present absente absent informee informe prevenue prevenu '
+          'rassuree soulagee opposee favorable mecontente mecontent satisfaite '
+          'satisfait cooperante aidante eloignee unie uni desunis divorce '
+          'separe marie retraite age jeune mineur majeur scolarise place adopte '
+          'adulte petit grand autre seul inquiets heberge suivi pris reuni venu '
+          'parti arrive appellent viennent jouent mangent pleurent crient '
+          'courent aiment veulent peuvent doivent sont ont nombreuse recomposee '
+          'monoparentale soudee elargie disponible indisponible joignable '
+          'injoignable concernee principale aujourd toujours souvent parfois '
+          'desormais actuellement recemment deja encore bientot ainsi alors '
+          'ensuite puis enfin vraiment assez peu beaucoup trop seulement '
+          'surtout sinon cependant pourtant quand comme car donc aussi meme '
+          'lui eux elle leur ses ces recue contactee rencontree accompagnee '
+          'associee impliquee entiere origine accueil visite attente charge '
+          'presents absents faim')
+      .split(' ')
+      .toSet();
+
+  bool _nomDeFamille(String mot) {
+    final nu = _plie(mot);
+    final singulier = nu.endsWith('s') ? nu.substring(0, nu.length - 1) : nu;
+    return _nomPossible(mot) &&
+        !RegExp(r'(?:euses?|ibles?|ables?|iques?|ives?|ifs)$').hasMatch(mot) &&
+        !_suitesDeFamille.contains(nu) &&
+        !_suitesDeFamille.contains(singulier) &&
+        !_annoncesDeFamille.contains(mot) &&
+        mot != 'famille' &&
+        mot != 'couple';
+  }
+
+  /// Bornes du nom qui suit l'annonce de famille au mot [i], ou `null`.
+  ({int debut, int fin})? _nomDeLaFamille(List<RegExpMatch> mots, int i,
+      bool Function(int, int, {bool pointAdmis}) contigu) {
+    final annonce = mots[i].group(0)!;
+    final pluriel = i > 0 &&
+        const {'les', 'des', 'aux', 'ces'}.contains(mots[i - 1].group(0)) &&
+        contigu(i - 1, i);
+    if (!(annonce == 'famille' ||
+            annonce == 'couple' ||
+            annonce == 'consorts' ||
+            (pluriel && _annoncesDeFamille.contains(annonce))) ||
+        !contigu(i, i + 1)) {
+      return null;
+    }
+    var k = i + 1;
+    while (k < i + 3 &&
+        _particulesDeNom.contains(mots[k].group(0)) &&
+        contigu(k, k + 1)) {
+      k++;
+    }
+    if (!_nomDeFamille(mots[k].group(0)!)) return null;
+    return (debut: i + 1, fin: k);
+  }
+
   /// Indice du nom derrière « du », « des » ou « de la » ouvert au mot [p].
   int? _nomDerriereDu(List<RegExpMatch> mots, int p,
       bool Function(int, int, {bool pointAdmis}) contigu) {
@@ -1725,6 +1789,19 @@ final class NomMinusculesDetector implements EntityDetector {
           _nomPossible(mots[i + 4].group(0)!)) {
         ajoute(i + 4, i + 4, 0.5);
       }
+    }
+    // P2-1173 : « la famille x », « les époux x », dans un texte tout en
+    // minuscules. Passe à part, qui ne fait qu'ajouter.
+    for (var i = 0;
+        casse == CasseTexte.minuscules && i + 1 < mots.length;
+        i++) {
+      final n = _nomDeLaFamille(mots, i, contigu);
+      if (n == null) continue;
+      if (trouves.any(
+          (e) => e.start <= mots[n.debut].start && e.end >= mots[n.fin].end)) {
+        continue;
+      }
+      ajoute(n.debut, n.fin, 0.7, civilite: true);
     }
     trouves.sort((a, b) => a.start - b.start);
 

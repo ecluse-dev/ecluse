@@ -2503,6 +2503,14 @@ après (carte de P2-341).
   « Vu M.quorvaux » n'est pas repris par la pièce suivante d'un dossier.
   **Coût** : « mr » suivi d'un mot quelconque (« mr propre ») est masqué, comme
   « m. » l'était déjà ; un identifiant technique (« pr.title ») peut l'être.
+- **« la famille x » en minuscules** (P2-1173). Dans un texte tout en
+  minuscules, le mot derrière « famille », « couple », « consorts » ou « les
+  époux, les enfants » est masqué et repris. **Coût fort** : un mot ordinaire
+  absent des listes fermées l'est de même (« les enfants lucides ») : 6 témoins
+  sur 200 écrits avant la règle, mais 66 sur 126 (52 %) sur un vocabulaire qui
+  n'a pas servi à l'écrire. **Restent en clair** : la casse ordinaire, un nom
+  égal à un mot des listes ou à une forme conjuguée, ou terminé comme un
+  participe, un nom abstrait (« -ence », « -ment ») ou un adjectif.
 
 #### 5.2.5 Variantes d'écriture : noms, dates, civilités, voies, CEDEX
 
