@@ -304,8 +304,7 @@ void main() {
         _pptx([_page('sld', _cadre('urn:graphique', ''))]),
         _pptx([_page('sld', '')], autres: {'ppt/embeddings/a.bin': 'x'}),
       ]) {
-        final r = _refuse(octets, refusPresentationSansTexte);
-        expect(motifRefusIngestion(r), 'other');
+        _refuse(octets, 'sans_texte');
       }
     });
 

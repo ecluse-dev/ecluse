@@ -5,7 +5,7 @@ import 'ingest_result.dart';
 import 'magic_bytes.dart';
 import 'motif_refus.dart';
 import 'parties_archive.dart';
-import 'pdf/pdf_guard.dart' show pdfRefusalEncrypted;
+import 'pdf/pdf_guard.dart' show pdfRefusalEncrypted, pdfRefusalNoText;
 import 'pptx_xml.dart';
 import 'refus_archive.dart';
 import 'xlsx_xml.dart'
@@ -190,7 +190,9 @@ final class _Lecture {
       return const IngestRefused(
         'Fichier .pptx refusé : aucun texte lisible, la présentation ne porte '
         'que des images, des graphiques ou des objets, qui ne sont pas lus.',
-        code: refusPresentationSansTexte,
+        // Code de la spec, partagé avec le PDF : le journal le traduit en
+        // `pdf_image`, faute de motif propre aux présentations.
+        code: pdfRefusalNoText,
       );
     }
     masquees += _contexte.masques;
