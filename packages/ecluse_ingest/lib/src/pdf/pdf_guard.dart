@@ -132,6 +132,7 @@ IngestResult ingestPdf(
   final texts = <String>[];
   final pagesWithoutText = <int>[]; // numéros de page, à partir de 1
   final imageOnTextPages = <int>[];
+  final doubtfulPages = <int>[];
   var blankPages = 0;
 
   for (var i = 0; i < pageCount; i++) {
@@ -209,6 +210,8 @@ IngestResult ingestPdf(
         'de caractères : Écluse ne traite pas les scans. Document refusé.',
       );
     }
+
+    if (page.hasDoubtfulColumns) doubtfulPages.add(i + 1);
 
     if (page.hasZeroSizeText) {
       return _refuse(
@@ -293,6 +296,8 @@ IngestResult ingestPdf(
     warnings: [
       if (imageOnTextPages.isNotEmpty)
         'images_non_traitees:${imageOnTextPages.join(',')}',
+      if (doubtfulPages.isNotEmpty)
+        'colonnes_douteuses:${doubtfulPages.join(',')}',
       if (extras.hasMetadata) 'metadonnees_non_extraites',
       if (extras.hasAnnotations) 'annotations_non_extraites',
       if (extras.hasForms) 'formulaires_non_extraits',

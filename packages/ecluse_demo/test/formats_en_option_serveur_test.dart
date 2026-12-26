@@ -90,7 +90,8 @@ void main() {
     expect(demo['formatsEnOption'], ['docx', 'odt']);
   });
 
-  test('bin/serve.dart active Word, Excel et LibreOffice et le dit', () async {
+  test('bin/serve.dart active Word, Excel, LibreOffice et les présentations',
+      () async {
     // Le vrai programme, en répétition (aucun appel réseau), port libre choisi
     // par le système : sans ce test, retirer le réglage de `serve.dart`
     // priverait la démo de Word sans qu'aucun test ne le voie.
@@ -123,10 +124,12 @@ void main() {
         .getUrl(Uri.parse('http://127.0.0.1:${await port.future}/api/etat'));
     final reponse = await requete.close();
     final corps = jsonDecode(await utf8.decodeStream(reponse)) as Map;
-    expect(corps['formatsEnOption'], ['docx', 'odt', 'xlsx', 'ods']);
+    expect(corps['formatsEnOption'],
+        ['docx', 'odt', 'xlsx', 'ods', 'pptx', 'odp']);
     expect(
         sortie.toString(),
         contains('formats lus : texte, PDF ; en option, activés ici : '
-            'Word (.docx), Excel (.xlsx), LibreOffice (.odt, .ods)'));
+            'Word (.docx), Excel (.xlsx), LibreOffice (.odt, .ods), '
+            'présentations (.pptx, .odp)'));
   }, timeout: const Timeout(Duration(minutes: 2)));
 }

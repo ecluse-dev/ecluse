@@ -3359,3 +3359,18 @@ restent révisables par le mainteneur.
     2. **P2-1248** : lire tout mot seul devant « : » masquerait 368 rubriques sur 546. Non retenu.
     3. #1859 et #1860 (P2-1251) attendent : la sonde de #1860 est bloquante, #1859 n’en a pas encore.
     4. **Contrôle du pilote** (graine 322) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+323. **26 décembre, 14 h 40 (décision du pilote, révisable par le mainteneur).** Cinq tâches de l’agent D : P2-1239 (#1863), P2-1262 (#1864), P2-1256 (#1865), P2-1187 (#1866), P2-1176 (#1867).
+    1. **Numéros de procédure** : RG, Portalis, toque, police d’assurance, référence de dossier ; 96 sur 100 en clair avant, aucun après. **Dossiers judiciaires, sociaux et fiscaux** : 257 sur 260 avant, aucun après.
+    2. **Codes d’accès d’un lieu** (porte, portail, alarme, coffre, boîte à clés) : 200 sur 200 en clair avant, aucun après, sur les formes de la fiche. C’est un secret : il n’est pas restauré dans la réponse, et le mode strict refuse l’envoi. Un code sans le mot « code » (« porte 4512 ») reste en clair.
+    3. **HL7 et FHIR** : mère, proche et médecins (`PID-6`, `NK1`, `PV1`), FHIR en XML. Aucun message d’un vrai logiciel n’a été essayé.
+    4. **LibreOffice Impress** : `.odp` lu sur activation, patch de l’agent appliqué sur deux fichiers.
+    5. **Contrôle du pilote** (graine 323) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0 ; aucun mot de la grille ne redevient lisible. Indicateur inchangé : mots 16 / 6 570, mots de noms en clair 19 / 467. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+324. **26 décembre, 15 h 35 (décision du pilote, révisable par le mainteneur).** P2-1276 (#1877), P2-1188 (#1878), P2-1271 (#1871), P2-1254 (#1872), P2-1269 (#1870), et P2-1267 forme 3 (#1875).
+    1. **P2-1276, échange de quatre tours** : un nom déjà masqué revient en clair 200 fois sur 200 quand il est récrit en minuscules. C’est la première tâche de l’agent B (P2-1279).
+    2. **Démo** : elle lit les `.pptx` et les `.odp`. Aucun fichier de PowerPoint n’a été essayé, la page n’a pas été regardée dans un navigateur.
+    3. **PDF** : un avertissement signale une page dont la frontière des colonnes est douteuse (colonnes centrées ou à droite, rangée unique).
+    4. **« sa fille quorvaux »** : 200 noms sur 200 en clair avant, aucun après. Le pilote a retiré du masquage les mots-outils (« votre mère dès le mois prochain ») et quelques adjectifs, qui avaient fait monter l’indicateur à 17. Reste un métier ou un adjectif qui est aussi un nom (« son mari marin »).
+    5. **« Déclarant : NOM Prénom »** avec un prénom rare ; « CUISINE Collective » et « LUNDI Matin » restent lisibles (sonde de #1870). **« L. X »** seul sur sa ligne.
+    6. **Contrôle du pilote** (graine 324) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0. Indicateur inchangé : mots 16 / 6 570, mots de noms en clair 19 / 467. Garde de couverture : résultat dans la PR, lu avant la fusion.
