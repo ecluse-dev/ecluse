@@ -3310,3 +3310,13 @@ restent révisables par le mainteneur.
     1. **Écrits d’avocat** (200 textes inventés) : 35 noms sur 421 en clair, 125 numéros sur 272 (RG, Portalis, toque, police). **Écrits de ressources humaines** : 52 noms sur 570, 57 numéros sur 163 (badge, poste). Le plus grave : le prénom masqué et le patronyme envoyé (« [NOM_1] de Montrévault »).
     2. Huit fiches, P2-1234 à P2-1241.
     3. **P2-1163 (#1789) n’est pas intégrée** : la sonde donne 37 régressions (« mise en demeure à X »). La ville de résidence reste masquée comme un nom : sur-masquage accepté.
+
+317. **26 décembre, 8 h 30 (décision du pilote, révisable par le mainteneur).** P2-1216 (#1795), P2-1221 (#1808), P2-1227 (#1812), P2-1223 (#1814), P2-1207 (#1816), P2-1228 (#1811), P2-1201 (#1810), les branches P2-1210, P2-1211 et P2-1175, et deux corrections appliquées par le pilote : P2-1242, P2-1225 (patch de #1815).
+    1. **P2-1242, fuite trouvée en contrôlant #1795** : après un tableau « Nom;Poste », le nom repartait en clair dans la pièce suivante du même dossier (« Vu Malvaux ce matin. »). `LIMITES.md` l’écrivait comme une limite. Le dossier l’apprend, avec sa capitale seulement. Coût : une colonne « Nom » qui liste des choses fait masquer ces mots dans les pièces suivantes, hors mots courants. P2-1245 cherche les autres voies.
+    2. **P2-1216** : un tableau dont un rang est tronqué est refusé au lieu de laisser les rangs suivants en clair. La régression relevée par la sonde (« Paul Malvaux;IDE; ») est fermée par P2-1242. Coût : un mot seul sous un tableau (« Gants ») est masqué.
+    3. **P2-1225** : deux lignes de rôle qui se suivent valent un formulaire ; 513 noms sur 513 en clair avant, aucun après. Coût : 91 valeurs ordinaires à majuscule sur 490 (« Responsable : Achats »).
+    4. **P2-1223** : devant une heure ou un numéro de ligne, lecture double plutôt que non-recollage. **P2-1201**, **P2-1211** : `name="nom" value="X"`, « Nom client : Menuiserie X ». **P2-1210**, **P2-1175** : numéros de dossier, de badge, d’agent. **P2-1207** : « M. JEAN X DORT. »
+    5. **P2-1221** : le scénario de démo est à jour, rejoué par l’agent D.
+    6. **P2-1227** : le choix sur les liens revient au mainteneur.
+    7. **P2-1218 (#1806) attend** : « A MAL DORMI » redeviendrait lisible, mais « MAL », « VENU » sont aussi des noms.
+    8. **Contrôle du pilote** (graine 317) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué, 49 dossiers masqués en plus, 29 tableaux refusés de plus (rang tronqué) ; témoin de 480 textes : 0 ; grille de 850 textes et pièces : 0 mot redevenu lisible hors refus. Indicateur : mots 16 / 6 570, mots de noms en clair 20 / 467, inchangé. Garde de couverture : résultat dans la PR, lu avant la fusion.

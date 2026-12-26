@@ -3736,8 +3736,8 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
     loin : **6,5 à 13,5 %** selon le format, inchangé ;
   - après « Solène Allard est venue. » ou « Josiane Allard est venue. » en prose, le nom
     seul : 27 des 29 documents portant ces deux prénoms (0 des 171 autres), inchangé ;
-  - dans le **document suivant** du même `Dossier` : le patronyme d'un tableau ne sert qu'au
-    document qui le porte (10 noms inventés sur 10 en clair) ;
+  - dans le **document suivant** du même `Dossier`, depuis P2-1242 : seulement le nom écrit
+    tout en minuscules (« malvaux a bien dormi »), ou un mot courant ;
   - « Vasseur » seul après « Dupré-Vasseur » dans le tableau, un nom écrit avec « œ »
     (« Lebœuf ») et un patronyme qui est aussi un mot de document (« Compte »).
 - **Une colonne « Nom » qui ne contient pas des personnes fait masquer ses mots partout**
@@ -6673,3 +6673,10 @@ sans deux-points (« Quorvaux J. refuse »), et le nom repris seul plus loin.
 masqués, en prose, en colonne et en clé JSON. **Restent en clair** : les libellés abrégés (« N° séj. ») ou suivis d'un qualificatif.
 
 **« M. JEAN X DORT. » (P2-1207).** En capitales, X est repris, seul, dans le texte et les pièces suivantes quand il suit un prénom connu et précède un verbe ou « EST », « A », « CE »… **Restent en clair** : un patronyme qui est aussi un verbe, un mot courant ou un mot du soin (« M. JEAN CHUTE DORT. »), la reprise en minuscules, « M. JEAN X » suivi d’un second nom de famille, et, aux pièces suivantes, X quand le verbe est suivi d’un « à » (« M. JEAN X DORT À LA CHAMBRE. »). Un mot hors de la liste du soin écrit à cette place (« M. SIMON CAMION EST LÀ. ») est pris pour un nom et masqué aux pièces suivantes.
+
+**Deux lignes de rôle qui se suivent (P2-1225).** « Tuteur : Malvaux » puis « Médecin : Quorvaux » : les deux noms sont masqués. **Reste en
+clair** : une seule ligne de rôle sans autre preuve de formulaire. **Coût** : une valeur ordinaire à majuscule est masquée (« Responsable :
+Achats »), 91 sur 490 dans `bench/generate_corpus_roles.py --seed 42`.
+
+**Rang tronqué d'un tableau (P2-1216).** Un nom resté seul sur sa ligne entre deux rangs fait refuser le tableau. À la fin du tableau, il est
+masqué ; un mot ordinaire à cette place (« Gants ») l'est aussi. **Restent en clair** à la toute fin : « J. Quorvaux », « Quorvaux 12 ».
