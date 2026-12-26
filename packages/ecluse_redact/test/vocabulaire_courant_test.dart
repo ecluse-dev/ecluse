@@ -14,6 +14,7 @@ void main() {
     for (final fichier in const [
       'patronymes_effectifs.tsv.gz',
       'first_names_effectifs.tsv.gz',
+      'first_names.txt.gz',
     ]) {
       final f = File('../ecluse_reference/assets/$fichier');
       final texte = utf8.decode(gzip.decode(f.readAsBytesSync()));

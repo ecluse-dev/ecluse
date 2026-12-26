@@ -85,6 +85,7 @@ def colonne(fichier):
 def main():
     noms = colonne('patronymes_effectifs.tsv.gz')
     noms |= colonne('first_names_effectifs.tsv.gz')
+    noms |= colonne('first_names.txt.gz')
     bas = collections.Counter()
     haut = collections.Counter()
     fichiers = collections.defaultdict(set)
