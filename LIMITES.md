@@ -515,6 +515,15 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   identifiant de la forme « 12-03 » y reste donc en clair. **Masqué à tort** :
   un autre nombre d'au moins trois caractères écrit juste derrière le libellé
   (« ID séjour 2026 »).
+- **Numéro fiscal, INE, étudiant, MSA et pension** (P2-1297). Masqués : cinq à
+  quinze chiffres, groupés ou non, lettres de fin comprises, derrière « numéro »
+  ou « n° » suivi de « fiscal », « INE », « étudiant », « MSA » ou « pension »,
+  et derrière « INE », « identifiant fiscal » ou « identifiant national
+  étudiant ». **Restent en clair** : la valeur sans libellé ou derrière « MSA : »
+  ou « pension : » seuls, et une tournure où un autre mot sépare le libellé du
+  numéro. **Masqué à tort** : un autre nombre d'au moins cinq chiffres écrit
+  juste derrière (« Numéro étudiant 75001 »). Les longueurs réelles n'ont pas
+  été vérifiées auprès des émetteurs.
 - **Cartes bancaires** (P2-1007). Masqué : un numéro de 13 à 19 chiffres,
   collé ou en groupes (espaces, tirets), à préfixe d'un réseau connu et clé de
   Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »
