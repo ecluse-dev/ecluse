@@ -160,4 +160,27 @@ void main() {
     expect(memoires.map((m) => m.entrees), everyElement(0));
     expect(memoires.map((m) => m.reprises), contains(greaterThan(0)));
   });
+
+  // P2-1241 : quatre calculs refaits à l'identique par la seconde lecture.
+  test('vue, cellules, patronymes et minuscules repris sans écart', () async {
+    const textes = [
+      'Nom;Prénom\nQuorvaux;Anne\nDrouvier;Paul\n',
+      'mme quorvaux anne est passée.\nM. Paul DROUVIER, né le 12/03/1950, '
+          'au 06 39 98 12\n34.\u200B Voir mme quorvaux anne.',
+      'Mme Claire MAS a appelé. M. Paul VAN DER BERG, Née QUORVEL.',
+    ];
+    for (final t in textes) {
+      final memoires = <Memoire>[];
+      final sans = _image(await Ecluse.redact(t));
+      final avec = await observeMemoire(() {
+        final m = Memoire(verifie: true);
+        memoires.add(m);
+        return m;
+      }, () => Ecluse.redact(t));
+      expect(_image(avec), sans);
+      expect(memoires.map((m) => m.divergences), everyElement(0));
+      expect(memoires.fold(0, (n, m) => n + m.reprises), greaterThan(0));
+      expect(memoires.map((m) => m.entrees), everyElement(0));
+    }
+  });
 }
