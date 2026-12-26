@@ -1015,7 +1015,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-945 | code | Tests de coût instables : deux CI rouges le 23 décembre sans défaut du code (`cout_helper_test.dart`) (décision 256) | — | fusionnée |
 | P2-946 | code | Prénom après une salutation et suivi d’un mot (« bonjour julien pour info ») : 20 / 20 en clair par forme (décision 256) | P2-934 | fusionnée |
 | P2-947 | doc | `LIMITES.md` : masquages à tort acceptés par la décision 256 et formes restant en clair (décision 256) | P2-931 | fusionnée |
-| P2-948 | doc | Index des rapports de `agent/specs/` : un titre et une phrase par fichier (agent gratuit) (décision 256) | — | à faire |
+| P2-948 | doc | Index des rapports de `agent/specs/` : un titre et une phrase par fichier (agent gratuit) (décision 256) | — | PR ouverte |
 | P2-949 | code | Téléphone juste après un NIR à clé 01 à 09 : ses deux derniers chiffres restent en clair, 200 / 200 (décision 257) | P2-941 | fusionnée |
 | P2-950 | code | Établissement entre guillemets (« Ehpad « Les X » ») : 200 / 200 en clair par type (décision 257) | P2-937 | fusionnée |
 | P2-951 | mesure | Masquages à tort de « type d’établissement + article + nom commun » sur des textes de travail (décision 257) | — | fusionnée |
