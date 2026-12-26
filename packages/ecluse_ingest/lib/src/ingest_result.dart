@@ -12,7 +12,8 @@ enum IngestFormat {
   xml,
   xlsx,
   ods,
-  pptx
+  pptx,
+  odp
 }
 
 /// Résultat d'une tentative d'ingestion de fichier.
