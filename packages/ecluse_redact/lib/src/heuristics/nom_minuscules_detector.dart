@@ -690,6 +690,115 @@ final class NomMinusculesDetector implements EntityDetector {
         !ecarte(_complementsSeuls);
   }
 
+  /// P2-1172 : ce qui annonce un nom de naissance ou d'épouse.
+  static const Set<String> _annoncesDeNom = {
+    'née', 'nee', 'épouse', 'epouse', 'veuve', //
+  };
+
+  static const Set<String> _determinantsDAnnonce = {
+    'son', 'sa', 'ses', 'mon', 'ma', 'ton', 'ta', 'une', 'notre', 'votre', //
+    'leur',
+  };
+
+  /// Ce qui suit « née », « épouse » ou « veuve » sans être un nom : état,
+  /// présence, lieu, moment. Formes sans accent, liste fermée. Elle ne reprend
+  /// pas les listes de « du x » en entier : « petit », « maire » ou « grand »
+  /// sont des patronymes courants derrière « née ».
+  static final Set<String> _suitesDAnnonce = ('absente presente hospitalisee '
+          'informee prevenue rassuree epuisee fatiguee inquiete anxieuse '
+          'opposee favorable malade agee seule venue recue souhaite appelle '
+          'apporte gere signale coherente cooperante reticente desemparee '
+          'soulagee triste calme agressive dit passera reste habite vient '
+          'conduit elle-meme actuelle precedente inconsolable isolee joyeuse '
+          'recente ancienne mere retraitee autonome depressive entouree '
+          'aujourd desormais recemment dernierement jeune suivie vivant '
+          'vivante prematuree coiffee aveugle sourde handicapee jumelle '
+          'musicienne hors francaise italienne espagnole portugaise '
+          'algerienne marocaine tunisienne allemande belge suisse polonaise '
+          'quelques deux trois quatre cinq six sept huit neuf dix onze douze '
+          'treize quatorze quinze seize vingt trente premier premiere '
+          'deuxieme enceinte diabetique alitee demente valide dependante '
+          'aidante aidant tutrice curatrice referente contact principale '
+          'principal comprise incluse egalement actuellement toujours '
+          'parfois souvent modele exemplaire courageuse discrete civile '
+          'guerre pension prematurement presque environ officiellement '
+          'juste ainsi alors encore deja ensuite puis enfin parents pere '
+          'fille fils enfant enfants famille mari epoux conjoint lui eux '
+          'elle moi toi soi cela ceci celui celle ici la-bas loin pres '
+          'quelqu chaque plusieurs aucun aucune certains certaines '
+          'decedee decede disparue mourante partie sortie revenue entree '
+          'devenue tenue connue inconnue attendue entendue vue revue '
+          'maintenant tard tot longtemps jamais surtout plutot vraiment '
+          'assez fort peu beaucoup trop tellement si tres fois suite cause '
+          'infirmiere medecin psychologue assistante auxiliaire employee '
+          'agricultrice commercante enseignante secretaire ouvriere cadre '
+          'parmi personne')
+      .split(' ')
+      .toSet();
+
+  /// Terminaisons d'adjectif qui ne finissent presque jamais un patronyme.
+  /// Pas « -ent » ni « -ant » (Laurent, Durant).
+  static final RegExp _suffixeDAdjectif =
+      RegExp(r'(?:euses?|ibles?|ables?|iques?|ives?)$');
+
+  bool _nomApresAnnonce(String mot) {
+    final nu = _plie(mot);
+    return nu.length >= 3 &&
+        !nu.contains(RegExp("^[dl]['’]h?[aeiouy]")) &&
+        !_outil(mot) &&
+        !estMotNeutre(mot) &&
+        !_civilites.contains(mot) &&
+        !_particulesDeNom.contains(mot) &&
+        !_motDeLaPhrase(mot) &&
+        !_adjectifs.contains(mot) &&
+        !_suffixeParticipe.hasMatch(mot) &&
+        !_suffixeDAdjectif.hasMatch(mot) &&
+        !estVerbeConjugue(mot) &&
+        !formesVerbales.contains(mot) &&
+        !_suitesDAnnonce.contains(nu) &&
+        !_annoncesDeNom.contains(mot) &&
+        !_motsDeDossier.contains(nu);
+  }
+
+  /// Bornes du nom qui suit l'annonce au mot [i], ou `null` (P2-1172).
+  ({int debut, int fin})? _nomAnnonce(List<RegExpMatch> mots, int i,
+      bool Function(int, int, {bool pointAdmis}) contigu) {
+    final annonce = mots[i].group(0)!.replaceFirst(RegExp(r"^l['’]"), '');
+    if (!_annoncesDeNom.contains(annonce) || !contigu(i, i + 1)) {
+      return null;
+    }
+    // « son épouse inquiète », « une veuve courageuse » : derrière un possessif
+    // ou « une », « épouse » et « veuve » désignent la personne même, et la
+    // suite la décrit. « née » n'est pas concerné.
+    if (annonce != 'née' &&
+        annonce != 'nee' &&
+        i > 0 &&
+        contigu(i - 1, i) &&
+        _determinantsDAnnonce.contains(mots[i - 1].group(0))) {
+      return null;
+    }
+    var k = i + 1;
+    while (k < i + 3 &&
+        _particulesDeNom.contains(mots[k].group(0)) &&
+        contigu(k, k + 1)) {
+      k++;
+    }
+    final mot = mots[k].group(0)!;
+    // Derrière une particule (« épouse le quorvaux »), la lecture stricte de
+    // « du x » : « née la veille », « épouse le projet » restent lisibles.
+    if (!_nomApresAnnonce(mot) || (k > i + 1 && !_nomPossible(mot))) {
+      return null;
+    }
+    var fin = k;
+    // « veuve josette quorvaux » : le nom suit le prénom.
+    if (_prenom(mot) &&
+        contigu(k, k + 1) &&
+        _nomApresAnnonce(mots[k + 1].group(0)!)) {
+      fin++;
+    }
+    return (debut: i + 1, fin: fin);
+  }
+
   /// Indice du nom derrière « du », « des » ou « de la » ouvert au mot [p].
   int? _nomDerriereDu(List<RegExpMatch> mots, int p,
       bool Function(int, int, {bool pointAdmis}) contigu) {
@@ -1725,6 +1834,17 @@ final class NomMinusculesDetector implements EntityDetector {
           _nomPossible(mots[i + 4].group(0)!)) {
         ajoute(i + 4, i + 4, 0.5);
       }
+    }
+    // P2-1172 : « née x », « épouse x », « veuve x ». Passe à part, qui ne
+    // fait qu'ajouter ; le nom est établi et repris seul, ici et au dossier.
+    for (var i = 0; i + 1 < mots.length; i++) {
+      final n = _nomAnnonce(mots, i, contigu);
+      if (n == null) continue;
+      if (trouves.any(
+          (e) => e.start <= mots[n.debut].start && e.end >= mots[n.fin].end)) {
+        continue;
+      }
+      ajoute(n.debut, n.fin, 0.7, civilite: true);
     }
     trouves.sort((a, b) => a.start - b.start);
 
