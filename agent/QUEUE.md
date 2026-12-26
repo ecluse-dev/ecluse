@@ -1302,7 +1302,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1233 | code | PDF : sur-refus d’une police Type3 sans `/Resources`, reprise de P2-484 (décision 315) | - | à faire |
 | P2-1234 | code | Fuite à moitié : le patronyme qui suit un prénom masqué, « Marjorie de Montrévault », « MAC AULAY Loïc » (décision 316) | - | remplacée par P2-1249 |
 | P2-1235 | code | Fuite : « Visa : A. du Plessac », « Signature : H. X », « À : S. X » (décision 316) | - | à faire |
-| P2-1236 | code | Fuite : tableau à deux colonnes « / Nom / X / » (décision 316) | - | à faire |
+| P2-1236 | code | Fuite : tableau à deux colonnes « / Nom / X / » (décision 316) | - | PR ouverte |
 | P2-1237 | code | Un texte en « libellé : valeur » n’est pas un tableau : refus à tort (décision 316) | P2-1216 | à faire |
 | P2-1238 | code | Fuite : « Mme la Présidente X », « M. le Bâtonnier X » (décision 316) | - | à faire |
 | P2-1239 | code | Fuite : numéros de procédure (RG, Portalis, toque, police, dossier), 125 numéros sur 272 en clair (décision 316) | - | à faire |
