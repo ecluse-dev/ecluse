@@ -1325,7 +1325,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1256 | code | Fuite : HL7 `PID-6`, `NK1`, `PV1` et FHIR en XML (décision 319) | - | à faire |
 | P2-1257 | mesure | Le même texte en `.docx`, `.xlsx`, `.pptx`, `.pdf` et collé : quels noms fuient dans un format et pas dans l’autre ? (décision 319) | - | fusionnée |
 | P2-1258 | mesure | Secrets dans un message ordinaire : mots de passe, clés, codes d’accès (décision 319) | - | fusionnée |
-| P2-1259 | mesure | Noms et numéros en clair dans des écrits du médico-social (décision 319) | - | à faire |
+| P2-1259 | mesure | Noms et numéros en clair dans des écrits du médico-social (décision 319) | - | PR ouverte |
 | P2-1260 | code | Fuite : dans un PDF, les colonnes d’un tableau se perdent et 60 noms sur 480 partent en clair (décision 320) | - | à faire |
 | P2-1261 | code | Fuite : prénom en fin de ligne, nom au début de la suivante (décision 320) | - | à faire |
 | P2-1262 | code | Secret : codes d’accès d’un lieu, porte, portail, alarme, coffre, boîte à clés (décision 320) | - | à faire |
