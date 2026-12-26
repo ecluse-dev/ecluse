@@ -3285,7 +3285,9 @@ quand le blanc dépasse la hauteur du texte, que la suite commence à la même a
 tabulation. Mesure sur PDF construits (`reportlab`, LibreOffice), noms inventés : 60 noms sur 480 en clair avant,
 0 après ; 0 tabulation dans 300 textes justifiés et 30 pages à deux colonnes. **Restent comme avant, sans
 avertissement** : colonnes centrées ou alignées à droite (116 noms sur 160 en clair), tableau d’une seule rangée (29 sur
-40), colonnes séparées de moins d’une hauteur de texte. Aucun PDF réel ni produit par Word n’a été essayé.
+40), colonnes séparées de moins d’une hauteur de texte. **Refus nouveau** : deux tableaux de largeurs différentes à la
+suite, sans titre de section reconnu, sont refusés à l’envoi comme le même contenu collé (60 PDF sur 60 ; ils partaient
+avant, noms en clair). Aucun PDF réel ni produit par Word n’a été essayé.
 
 **Formats texte structurés à l'ingestion (P2-67).** Les fichiers `.csv`, `.tsv`, `.json`, `.html`/`.htm` et `.xml` étaient refusés
 (« Format non traité ») alors que la détection lit désormais leur structure : en-tête CSV (P2-61), clés de données explicites (P2-61), tableaux

@@ -85,6 +85,18 @@ void main() {
         'Chambre\tNom\tObservation\n\tGauvoni\tRAS\n103\tTassvaux\tRAS');
   });
 
+  test('deux tableaux proches : aucun ne compte les colonnes de l’autre', () {
+    expect(
+        _lu([
+          [(72, 'Nom'), (200, 'Perrquin')],
+          [(72, 'Service'), (200, 'Accueil')],
+          [(72, 'Chambre'), (140, 'Nom'), (300, 'Observation')],
+          [(72, '101'), (140, 'Tassvaux'), (300, 'RAS')],
+        ]),
+        'Nom\tPerrquin\nService\tAccueil\n'
+        'Chambre\tNom\tObservation\n101\tTassvaux\tRAS');
+  });
+
   test('blancs tous égaux, comme en texte justifié : des espaces', () {
     // Deux lignes dont les blancs sont égaux, le second bord aligné.
     expect(

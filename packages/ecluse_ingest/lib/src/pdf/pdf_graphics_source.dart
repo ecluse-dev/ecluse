@@ -4269,13 +4269,28 @@ String avecColonnes(PdfPageText page) {
       }
     }
   }
-  // Colonnes des lignes voisines comprises strictement entre deux abscisses :
-  // celles qu'une ligne a sautées.
-  int sautees(int l, double apres, double jusqua) {
-    final colonnes = <int>{};
+  // Voisines du même tableau que la ligne [l] : elles ont toutes ses colonnes.
+  // Deux tableaux proches, de mises en page différentes, ne se comptent pas
+  // leurs colonnes.
+  final colonnesDe = [
+    for (final ligne in retenus)
+      {
+        for (final (_, bord, _) in ligne.take(_colonnesMax)) (bord * 10).round()
+      },
+  ];
+  Iterable<int> memeTableau(int l) sync* {
     for (var v = max(0, l - _voisinage);
         v <= min(lignes.length - 1, l + _voisinage);
         v++) {
+      if (colonnesDe[l].every((x) => memeBord(colonnesDe[v], x))) yield v;
+    }
+  }
+
+  // Colonnes de ces voisines comprises strictement entre deux abscisses :
+  // celles qu'une ligne a sautées.
+  int sautees(int l, double apres, double jusqua) {
+    final colonnes = <int>{};
+    for (final v in memeTableau(l)) {
       for (final (_, bord, _) in retenus[v].take(_colonnesMax)) {
         if (bord > apres && bord < jusqua - 1) colonnes.add(bord.round());
       }
@@ -4289,14 +4304,8 @@ String avecColonnes(PdfPageText page) {
     if (retenus[l].isEmpty) continue;
     // Première cellule vide : la ligne commence sur une colonne des voisines.
     if (premiers[l] case (final debut, final bord)?) {
-      var colonne = false;
-      for (var v = max(0, l - _voisinage);
-          !colonne && v <= min(lignes.length - 1, l + _voisinage);
-          v++) {
-        colonne =
-            retenus[v].take(_colonnesMax).any((c) => (c.$2 - bord).abs() < 0.2);
-      }
-      if (colonne) {
+      final x = (bord * 10).round();
+      if (memeTableau(l).any((v) => memeBord(colonnesDe[v], x))) {
         sortie
           ..write(text.substring(copie, debut))
           ..write('\t' * (1 + sautees(l, double.negativeInfinity, bord)));
