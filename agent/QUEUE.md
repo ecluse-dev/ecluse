@@ -1345,7 +1345,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1276 | mesure | Noms en clair dans un échange complet : question, réponse de l’IA, relance (décision 322) | - | fusionnée |
 | P2-1277 | code | Fuite : `PID-9`, `NK1-30`, `display` d’une référence FHIR, entités XML (décision 323) | - | fusionnée |
 | P2-1278 | mesure | Les limites écrites dans `LIMITES.md` sont-elles encore vraies ? (décision 323) | - | fusionnée |
-| P2-1279 | code | Fuite : un nom déjà masqué dans la session revient en clair écrit en minuscules, 200 sur 200 (décision 324) | - | à faire |
+| P2-1279 | code | Fuite : un nom déjà masqué dans la session revient en clair écrit en minuscules, 200 sur 200 (décision 324) | - | PR ouverte |
 | P2-1280 | code | Fuite : « Son fils Priyan Aubvaux », prénom rare et nom inconnu derrière un lien de parenté (décision 324) | - | à faire |
 | P2-1281 | mesure | Un seul numéro pour toutes les écritures d’une personne dans la démo (décision 324) | - | fusionnée |
 | P2-1282 | code | Sur-masquage : « ok pr toi », « pr » en minuscules lu comme le titre « Pr » (décision 325) | - | à faire |
