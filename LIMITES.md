@@ -3331,7 +3331,10 @@ colonne de noms qui n'est pas voisine de celle des prénoms, un tableau de moins
 prénoms qui répète le même, un tableau HTML sans en-tête ; et le patronyme ainsi trouvé n'est pas repris plus loin
 dans le texte ni dans le dossier. **Masqué à tort** : un mot en capitales à côté d'une colonne de prénoms qui n'en
 est pas une (couleurs ou fleurs à côté d'articles) ; en tableau à tabulations, le service voisin du prénom est plus
-souvent avalé (mesure P2-1290 : 335 cellules contre 270 sur 3 000).
+souvent avalé (mesure P2-1290 : 335 cellules contre 270 sur 3 000). **Mise à jour (décision 330)** : une colonne dont la moitié
+des valeurs sont des mots ordinaires, des états, des services, des sigles ou de grandes villes reste lisible, comme tout
+tableau dont un en-tête de personne est connu. Restent masqués à tort une colonne de médicaments ou de petites communes en
+capitales à côté de prénoms. Le mot ainsi masqué peut être repris dans le dossier.
 
 **Tableaux et blocs HTML (P2-63).** Arbitrage du 27 octobre (question 9). *Mesuré d'abord* : les titres Markdown
 (`## Date de naissance⏎12/03/1950`, `### Né le …`) étaient déjà traités ; `## Nom : Quenelle` reste en clair à cause de la
