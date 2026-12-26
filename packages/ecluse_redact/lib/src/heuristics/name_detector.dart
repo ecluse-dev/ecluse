@@ -5352,7 +5352,7 @@ final class NameDetector implements EntityDetector {
   /// (« Tél : 03… », « IBAN FR76… ») et non un patronyme.
   static const Set<String> _etiquettesDeDonnee = {
     'rpps', 'iban', 'nir', 'ins', 'siret', 'finess', 'bic', 'ipp', 'tel', //
-    'port', 'mob', 'gsm', 'fax', 'mail', 'poste', 'bip',
+    'port', 'mob', 'gsm', 'fax', 'mail', 'poste', 'bip', 'ref',
   };
 
   static final RegExp _donneeDerriere = RegExp(
@@ -5414,7 +5414,10 @@ final class NameDetector implements EntityDetector {
       if (rang < noms.length && noms[rang].start < fin) continue;
       final mot = m[2]!;
       if (dernier != null && dernier.end > debut) continue;
-      if (!_peutOuvrirLaLigne(text, mot, fin - mot.length)) continue;
+      if (!_peutOuvrirLaLigne(text, mot, fin - mot.length) ||
+          _estFonctionSousUnNom(text, mot, prenom.start, fin)) {
+        continue;
+      }
       ajouts.add(DetectedEntity(
         type: EntityType.nom,
         start: debut,
@@ -5475,6 +5478,58 @@ final class NameDetector implements EntityDetector {
     if (civilite != null && civilite.end >= fin) return false;
     return !_estOrganisme(text, debut, fin);
   }
+
+  /// P2-1294 : « Me Martin⏎Avocat », « c/ Martin⏎Réf. ». « Martin » est aussi
+  /// un prénom, mais il est ici le patronyme : la ligne suivante dit sa
+  /// fonction ou le dossier. Ces mots peuvent aussi être des patronymes : ils
+  /// ne sont rendus lisibles que sur un second indice, soit « au barreau » ou
+  /// « à la Cour » derrière eux, soit « Me », « Maître » ou « c/ » devant le
+  /// nom **et** un mot qui finit là sa proposition.
+  bool _estFonctionSousUnNom(String text, String mot, int nom, int fin) {
+    final nu = _foldAccents(mot.toLowerCase());
+    final reference = nu == 'ref';
+    if (!reference && !_fonctionsDuDroit.contains(nu)) return false;
+    if ((nu == 'avocat' || nu == 'avocate') &&
+        _auBarreau.matchAsPrefix(text, fin) != null) {
+      return true;
+    }
+    final devant = text.substring(nom < 60 ? 0 : nom - 60, nom);
+    if (!_marqueurDuDroit.hasMatch(devant)) return false;
+    return (reference ? _finDeReference : _finDeFonction)
+            .matchAsPrefix(text, fin) !=
+        null;
+  }
+
+  static const Set<String> _fonctionsDuDroit = {
+    'avocat', 'avocate', 'notaire', 'huissier', 'juriste', //
+  };
+
+  static final RegExp _auBarreau = RegExp(
+    r'[ \t\u00A0\u202F]+(?:au[ \t\u00A0\u202F]+[Bb]arreau|'
+    r'à[ \t\u00A0\u202F]+la[ \t\u00A0\u202F]+[Cc]our)(?![\p{L}\p{M}])',
+    unicode: true,
+  );
+
+  /// « Me », « Maître » ou « c/ » devant le nom, sur sa ligne.
+  static final RegExp _marqueurDuDroit = RegExp(
+    r'(?<![\p{L}\p{M}\p{N}])(?:Me|Maître|Maitre|[cC]/)[ \t\u00A0\u202F]+'
+    r"(?:\p{Lu}[\p{L}\p{M}'’.-]*[ \t\u00A0\u202F]+){0,3}$",
+    unicode: true,
+  );
+
+  /// La fonction finit sa ligne, ou la suite est « associé(e) » ou une virgule.
+  static final RegExp _finDeFonction = RegExp(
+    r'(?=\.?[ \t\u00A0\u202F]*(?:\r|\n|,|$)|'
+    r'[ \t\u00A0\u202F]+associée?(?![\p{L}\p{M}]))',
+    unicode: true,
+  );
+
+  /// « Réf. » seule sur sa fin de ligne, ou « Réf dossier : ». Les formes à
+  /// deux-points ou à numéro sont lues par [_etiquettesDeDonnee].
+  static final RegExp _finDeReference = RegExp(
+    r'(?=\.?[ \t\u00A0\u202F]*(?:\r|\n|$)|'
+    r'\.?[ \t\u00A0\u202F]+dossier[ \t\u00A0\u202F]*:)',
+  );
 
   /// « ⏎CEDEX 8 », « ⏎Vu le 12/03 » : la suite d'une adresse ou d'un visa.
   static const Set<String> _ouvreUneAutreLigne = {
