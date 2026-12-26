@@ -64,4 +64,19 @@ void main() {
       expect(await masque(t), t);
     }
   });
+
+  test('nom en trois parties : la suite reste masquée (sonde de #1889)',
+      () async {
+    for (final t in [
+      'Son fils Priyan Martin Stelmont est venu.',
+      'Sa fille Aubvaux Jean Priyan est venue.',
+      'Le père Priyan Martin de la Quorvaux appelle.',
+      'Sa mère Aubvaux Jean Le Gall appelle.',
+      'Son fils Priyan Aubvaux Quorvaux appelle.',
+    ]) {
+      expect(await masque(t),
+          matches(r'^\S+ \S+ \[NOM_1\] (?:est venue?|appelle)\.$'),
+          reason: t);
+    }
+  });
 }

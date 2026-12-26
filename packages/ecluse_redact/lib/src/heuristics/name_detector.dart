@@ -508,6 +508,11 @@ final class NameDetector implements EntityDetector {
     r'(?![\wÀ-ÿ])',
   );
 
+  static final RegExp _nomSuivantDeProche =
+      RegExp('$_h+((?:$_particules){0,3}$_cap)(?![\\wÀ-ÿ])');
+
+  static final RegExp _deuxPointsDerriere = RegExp('$_h*:');
+
   static bool _peutNommerUnProche(String unite) {
     final mot = unite.split(_blancDansNom).last;
     // « Son père Alzheimer sévère » : une maladie, pas un prénom.
@@ -7173,37 +7178,6 @@ final class NameDetector implements EntityDetector {
       claimed.add(start, match.end);
     }
 
-    // Parenté, puis prénom rare et patronyme (P2-1280).
-    for (final match in _parentePuisDeuxMots.allMatches(text)) {
-      final premier = match.group(1)!;
-      final second = match.group(2)!;
-      if (!_peutNommerUnProche(premier) || !_peutNommerUnProche(second)) {
-        continue;
-      }
-      // Le prénom est séparé du patronyme par une espace au moins.
-      final start = text.lastIndexOf(
-        premier,
-        match.end - second.length - premier.length - 1,
-      );
-      if (claimed.overlaps(start, match.end)) continue;
-      final name = text.substring(start, match.end);
-      results.add(
-        DetectedEntity(
-          type: EntityType.nom,
-          start: start,
-          end: match.end,
-          value: name,
-          // Le patronyme est appris et repris, comme derrière une civilité.
-          confidence: 0.9,
-        ),
-      );
-      // « AUBVAUX Priyan » : les capitales désignent le patronyme.
-      surnameSources.add(
-        _estEnCapitales(premier) && !_estEnCapitales(second) ? premier : name,
-      );
-      claimed.add(start, match.end);
-    }
-
     // Titre de fonction derrière la civilité (P2-1238).
     for (final match in _civiliteTitreDeFonction.allMatches(text)) {
       final groupe = match.group(1)!;
@@ -7516,6 +7490,55 @@ final class NameDetector implements EntityDetector {
           claimed.add(debutPatro, patro.end);
         }
       }
+    }
+
+    // Parenté, puis prénom rare et patronyme (P2-1280).
+    // Après les règles sur les prénoms connus : posée avant, elle réservait deux
+    // mots et rendait lisible la suite d'un nom déjà masqué en entier (« Son
+    // fils Priyan Martin Stelmont », sonde de #1889).
+    for (final match in _parentePuisDeuxMots.allMatches(text)) {
+      final premier = match.group(1)!;
+      final second = match.group(2)!;
+      if (!_peutNommerUnProche(premier) || !_peutNommerUnProche(second)) {
+        continue;
+      }
+      // Le prénom est séparé du patronyme par une espace au moins.
+      final start = text.lastIndexOf(
+        premier,
+        match.end - second.length - premier.length - 1,
+      );
+      // « Le fils Carte Vitale : absente » : une étiquette, pas une personne.
+      if (claimed.overlaps(start, match.end) ||
+          _deuxPointsDerriere.matchAsPrefix(text, match.end) != null) {
+        continue;
+      }
+      var fin = match.end;
+      // Troisième et quatrième noms.
+      for (var n = 0; n < 2; n++) {
+        final suite = _nomSuivantDeProche.matchAsPrefix(text, fin);
+        if (suite == null ||
+            !_peutNommerUnProche(suite.group(1)!) ||
+            claimed.overlaps(fin, suite.end)) {
+          break;
+        }
+        fin = suite.end;
+      }
+      final name = text.substring(start, fin);
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: start,
+          end: fin,
+          value: name,
+          // Le patronyme est appris et repris, comme derrière une civilité.
+          confidence: 0.9,
+        ),
+      );
+      // « AUBVAUX Priyan » : les capitales désignent le patronyme.
+      surnameSources.add(
+        _estEnCapitales(premier) && !_estEnCapitales(second) ? premier : name,
+      );
+      claimed.add(start, fin);
     }
 
     // Patronyme seul derrière une tournure de personne (P2-220). Après les
