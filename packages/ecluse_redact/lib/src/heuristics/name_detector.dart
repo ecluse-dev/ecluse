@@ -6252,9 +6252,11 @@ final class NameDetector implements EntityDetector {
   /// « Dossier », il faut en plus une civilité ou un prénom d'un côté
   /// (« Dossier : Santé / Travail » est un classement).
   static final RegExp _contre = RegExp(
-      '(?<![\\p{L}\\p{N}_])(?<a>$_partie)$_h+[cC]/$_h*(?<b>$_partie)'
-      r'(?![\p{L}\p{N}_@])',
-      unicode: true);
+      // Jamais au milieu d'un mot composé : repartir de chaque segment de
+      // « Aa-Aa-Aa… » coûtait un temps quadratique. « d’Artigues » reste lu.
+      '(?<![\\p{L}\\p{N}_]|\\p{L}-|\\p{L}\\p{L}[\'’])'
+      '(?<a>$_partie)$_h+[cC]/$_h*(?<b>$_partie)'
+      r'(?![\p{L}\p{N}_@])', unicode: true);
   static final RegExp _affaireBarre = RegExp(
       '(?<libelle>[Aa]ffaire|AFFAIRE|[Dd]ossier|DOSSIER)$_h*:$_h*'
       '(?<a>$_partie)$_h+/$_h+(?<b>$_partie)'
