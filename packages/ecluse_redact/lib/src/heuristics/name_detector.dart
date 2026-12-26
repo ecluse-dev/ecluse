@@ -28,6 +28,7 @@ import 'tableau_csv.dart';
 import 'verbes_conjugues.dart';
 import '../drapeaux.dart';
 import '../prolongation_particule.dart';
+import 'vocabulaire_courant.dart';
 
 /// Clé de zone : la relecture « Œ » → « É » (P2-973) est éteinte dans cette
 /// zone (lecture « sans ma règle »).
@@ -7984,6 +7985,7 @@ final class NameDetector implements EntityDetector {
         _suffixesDeMetier.hasMatch(cle) ||
         _courantsSurUneVoie.contains(cle) ||
         _portentUneLettre.contains(cle) ||
+        vocabulaireCourant.contains(cle) ||
         MetierPatronymeDetector.motsNonPatronymes
             .contains(cle.replaceAll('’', "'")) ||
         nomsCommunsSujet.contains(cle) ||
@@ -8014,7 +8016,8 @@ final class NameDetector implements EntityDetector {
           'onglet rubrique section partie volet phase etape niveau type '
           'categorie classe modele option plan schema photo figure point '
           'item piece cahier livret notice affiche panneau ecran imprimante '
-          'ordinateur tablette telephone vehicule camion bus navette')
+          'ordinateur tablette telephone vehicule camion bus navette '
+          'toilette reunion douche repas soin visite sieste gouter')
       .split(' ')
       .toSet();
 
