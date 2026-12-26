@@ -69,8 +69,10 @@ bool repriseEcartee(String mot) {
   while (i < mot.length && mot.codeUnitAt(i) < 0x20) {
     i++;
   }
-  return NameDetector.estGrammatical(mot.substring(i)) &&
-      repriseGrammaticaleEteinte;
+  if (!repriseGrammaticaleEteinte) return false;
+  final nu = mot.substring(i);
+  // P2-1190 : en capitales, un mot courant non plus.
+  return NameDetector.estGrammatical(nu) || ReprisesRefusees.estMotCourant(nu);
 }
 
 /// Détecteur heuristique de noms de personnes — **v0 de démonstration**.
@@ -8727,6 +8729,112 @@ final class ReprisesRefusees {
       }
     }
     return bas;
+  }
+
+  /// P2-1190 : tout en capitales, « UN PETIT MALAISE » ne se distingue pas
+  /// d'un nom par sa casse ; le déterminant, le pronom ou l'auxiliaire le dit.
+  late final bool _capitales = casseDuTexte(_text) == CasseTexte.capitales;
+
+  static bool estMotCourant(String mot) =>
+      _motsCourants.contains(NameDetector._foldAccents(mot.toLowerCase()));
+
+  /// Patronymes qui sont d'abord un mot courant : adjectifs, noms communs et
+  /// formes verbales d'usage. Liste fermée, sans accent (celle de P2-1156) : un
+  /// patronyme absent d'ici est repris comme avant.
+  static const Set<String> _motsCourants = {
+    // Adjectifs.
+    'beau', 'blanc', 'blond', 'bon', 'brave', 'brun', 'chaud', 'court', //
+    'doux', 'droit', 'dur', 'faible', 'fier', 'fin', 'fort', 'franc', //
+    'frais', 'gai', 'gentil', 'grand', 'gras', 'gris', 'gros', 'haut', //
+    'jeune', 'joli', 'juste', 'large', 'leger', 'libre', 'long', 'lourd', //
+    'maigre', 'mince', 'neuf', 'noir', 'pauvre', 'petit', 'plein', 'riche', //
+    'roux', 'rouge', 'sage', 'sain', 'seul', 'simple', 'sourd', 'tendre', //
+    'vert', 'vieux', 'vif', 'calme', 'clair', 'net', 'plat', 'rond', 'sec', //
+    // Noms communs : métiers et personnes.
+    'barbier', 'berger', 'boucher', 'boulanger', 'charpentier', 'charron', //
+    'chevalier', 'cordier', 'couturier', 'fermier', 'forestier', 'garde', //
+    'jardinier', 'maire', 'marchand', 'marechal', 'marin', 'meunier', //
+    'moine', 'pasteur', 'pecheur', 'potier', 'prince', 'roi', 'tanneur', //
+    'tisserand', 'vacher', 'vigneron', //
+    // Noms communs : lieux, choses, bêtes, plantes.
+    'banc', 'bois', 'bouchon', 'carre', 'chambre', 'champ', 'chat', //
+    'chateau', 'chene', 'clos', 'coq', 'cour', 'croix', 'foin', 'fontaine', //
+    'four', 'fosse', 'gare', 'grange', 'haie', 'jardin', 'lac', 'lait', //
+    'lion', 'loup', 'maison', 'mare', 'merle', 'mont', 'moulin', 'mur', //
+    'noyer', 'pain', 'parc', 'pierre', 'pin', 'pinson', 'place', 'plume', //
+    'poirier', 'pommier', 'pont', 'porte', 'pre', 'renard', 'riviere', //
+    'roche', 'rose', 'sable', 'salle', 'sel', 'source', 'table', 'tour', //
+    'val', 'verger', 'vigne', 'ville', //
+    // Formes verbales d'usage.
+    'aime', 'chante', 'coupe', 'danse', 'marche', 'monte', 'ferme', 'pense', //
+    'sauve', 'vient', 'bouge', 'casse', 'cache', 'guette', 'sert',
+  };
+
+  /// Déterminants, pronoms et formes d'« être » et « avoir » (ceux de P2-1156).
+  /// Ni « de » ni « à », ni « du » et « des », particules de nom.
+  static const Set<String> _avantMotCourant = {
+    'un', 'une', 'le', 'la', 'les', 'au', 'aux', 'ce', 'cet', 'cette', //
+    'ces', 'mon', 'ma', 'mes', 'ton', 'ta', 'tes', 'son', 'sa', 'ses', //
+    'notre', 'votre', 'nos', 'vos', 'leur', 'leurs', 'quel', 'quelle', //
+    'chaque', 'quelque', 'quelques', 'aucun', 'aucune', //
+    'il', 'elle', 'ils', 'elles', 'on', 'je', 'tu', 'nous', 'vous', 'se', //
+    'qui', 'lui', 'ne', //
+    'est', 'sont', 'était', 'étaient', 'sera', 'seront', 'serait', //
+    'seraient', 'soit', 'été', 'fut', 'ont', 'avait', 'avaient', 'aura', //
+    'auront', 'aurait',
+  };
+
+  static final RegExp _premierMot =
+      RegExp(r'(\p{L}[\p{L}\p{M}]*)([ \t\u00A0\u202F]+|$)', unicode: true);
+
+  /// « LE MARCHAND » en tête d'un empan : l'article puis le mot.
+  static final RegExp _articleDeTete =
+      RegExp(r'^(le|la)[ \t\u00A0\u202F]+', caseSensitive: false);
+
+  /// P2-1190 : noms à article que [valeurs] (noms masqués) écrivent, au format
+  /// « le marchand » : « M. LE MARCHAND » protège « VU LE MARCHAND ».
+  static Set<String> nomsAArticle(Iterable<String> valeurs) => {
+        for (final valeur in valeurs)
+          for (final m in _paireArticle.allMatches(valeur))
+            '${m[1]!.toLowerCase()} ${m[2]!.toLowerCase()}',
+      };
+
+  static final RegExp _paireArticle = RegExp(
+      r'(?<![\p{L}\p{M}])(le|la)[ \t\u00A0\u202F]+(\p{L}[\p{L}\p{M}]*)',
+      caseSensitive: false,
+      unicode: true);
+
+  /// P2-1190 : l'empan s'ouvre-t-il, en capitales, sur un mot courant placé
+  /// derrière un de [_avantMotCourant] (l'article « LE », « LA » pouvant être
+  /// lu dans l'empan) ? Rend alors la position qui suit ce mot (la fin de
+  /// l'empan s'il est seul), sinon `null`. Le reste de l'empan reste un nom.
+  /// Gardent le mot : un nom à article déjà écrit ([articles], voir
+  /// [nomsAArticle]), « PETIT-JARDIN », et « SOLÈNE DE LA TOUR », « MME LA
+  /// PORTE » (derrière « de », une civilité ou un prénom).
+  int? apresMotDeSaTournure(int start, int end, Set<String> articles) {
+    if (!_capitales) return null;
+    final empan = _text.substring(start, end);
+    final dedans = _articleDeTete.firstMatch(empan)?.end ?? 0;
+    final mot = start + dedans;
+    final premier = _premierMot.matchAsPrefix(empan.substring(dedans));
+    if (premier == null || !estMotCourant(premier[1]!)) return null;
+    final devant = _text.substring(mot > 80 ? mot - 80 : 0, mot);
+    final determinant = _motAvant.firstMatch(devant);
+    if (determinant == null) return null;
+    final det = determinant[1]!.toLowerCase();
+    if (!_avantMotCourant.contains(det) ||
+        articles.contains('$det ${premier[1]!.toLowerCase()}')) {
+      return null;
+    }
+    final plusHaut = devant.substring(0, determinant.start);
+    if (_civiliteAvant.hasMatch(plusHaut)) return null;
+    final avant = _motAvant.firstMatch(plusHaut)?[1];
+    if (avant != null &&
+        (avant.toLowerCase() == 'de' ||
+            NameDetector._looksLikeKnownFirstName(avant))) {
+      return null;
+    }
+    return mot + premier.end;
   }
 
   /// Vrai si l'empan contient un mot grammatical et qu'aucun de ceux qu'il

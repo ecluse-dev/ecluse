@@ -1256,7 +1256,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1187 | code | Lire les présentations `.odp` (décision 310) | P2-1186 | à faire |
 | P2-1188 | code | Présentations dans la démo et dans `LIMITES.md` (décision 310) | P2-1187 | à faire |
 | P2-1189 | code | Fuite : « Nom : Absent », « M. Absent est venu. » (décision 310) | - | à faire |
-| P2-1190 | code | En capitales, le dossier reprend les mots courants d’un nom homonyme (décision 310) | - | à faire |
+| P2-1190 | code | En capitales, le dossier reprend les mots courants d’un nom homonyme (décision 310) | - | PR ouverte |
 | P2-1191 | mesure | Durée des tests et des contrôles : où passent les heures des agents ? (décision 310) | - | à faire |
 | P2-1192 | doc | Dire ce que coûte la règle de numéro N1, et compter le numéro au scoreur (décision 310) | - | à faire |
 | P2-1193 | mesure | Sur-masquage : intitulés de poste derrière « Curateur » ou « Mandataire » (décision 310) | - | à faire |

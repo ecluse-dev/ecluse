@@ -541,9 +541,23 @@ abstract final class Ecluse {
         supplementaires, formesVerbales, dateDeReference, budget);
     if (detectors != null) return tete;
     final reprises = ReprisesRefusees(text);
+    // P2-1190 : les noms à article que le dossier ou ce texte écrivent ; une
+    // mention « LE MARCHAND » qui ne serait qu'une reprise n'en est pas une
+    // preuve, d'où la condition sur la civilité ou la casse ordinaire.
+    final articles = ReprisesRefusees.nomsAArticle([
+      ...etat.mapping.values,
+      for (final e in tete)
+        if (e.type == EntityType.nom &&
+            reprises.apresMotDeSaTournure(e.start, e.end, const {}) == null)
+          e.value,
+    ]);
+    int? tournure(DetectedEntity e) =>
+        reprises.apresMotDeSaTournure(e.start, e.end, articles);
     final ecartees = {
       for (final e in tete)
-        if (e.type == EntityType.nom && reprises.refuse(e.start, e.end)) e,
+        if (e.type == EntityType.nom &&
+            (reprises.refuse(e.start, e.end) || tournure(e) != null))
+          e,
     };
     if (ecartees.isEmpty) return tete;
     final sans = await sansRepriseGrammaticale(() => _detecterToutesMentions(
@@ -569,6 +583,21 @@ abstract final class Ecluse {
         i++;
       }
       if (i < rendus.length && rendus[i].start < e.end) ajouts.add(e);
+    }
+    // P2-1190 : d'une reprise « PETIT MALAISE » derrière « UN », seul le mot
+    // courant redevient lisible.
+    for (final e in rendus) {
+      final debut = tournure(e);
+      if (debut == null || debut >= e.end) continue;
+      ajouts.add(DetectedEntity(
+        type: e.type,
+        start: debut,
+        end: e.end,
+        value: text.substring(debut, e.end),
+        confidence: e.confidence,
+        tier: e.tier,
+        provenance: e.provenance,
+      ));
     }
     return _avecEtablissementsAjoutes(
         text,
