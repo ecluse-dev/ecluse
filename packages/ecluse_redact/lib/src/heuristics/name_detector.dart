@@ -711,13 +711,13 @@ final class NameDetector implements EntityDetector {
     return (_estStatut(cle) || cle == 'repas') && valeur[0] != cle[0];
   }
 
-  /// Civilité, puis un mot de [_statuts] à capitale, puis un verbe dont il est
-  /// le sujet. Sans ce verbe, « Mme Retraitée depuis 2010 » reste lisible
-  /// (P2-77).
+  /// Civilité, puis « Absent » ou « Absente » à capitale, puis un verbe dont il
+  /// est le sujet. Sans ce verbe, « Mme Absente ce jour » reste lisible. Les
+  /// autres mots de [_statuts] restent signalés sans être masqués (P2-310).
   static final RegExp _civiliteStatutSujet = RegExp(
     '(?<![\\wÀ-ÿ-])(M\\.|Mme\\.?|Mlle\\.?|Monsieur|Madame|Mademoiselle|MME|MLLE|'
     'MONSIEUR|MADAME)$_h+'
-    '((?:${_statuts.map((w) => '${w[0].toUpperCase()}${w.substring(1)}|${w.toUpperCase()}').join('|')})s?)'
+    '(Absente?|ABSENTE?)'
     '(?=$_h+(?:a|est|était|sera|avait|vient|va|rappelle|appelle|demande|'
     'souhaite|refuse|se|s[\'’]|n[\'’])(?![\\wÀ-ÿ]))',
   );
