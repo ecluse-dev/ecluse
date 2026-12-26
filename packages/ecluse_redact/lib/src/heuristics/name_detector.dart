@@ -7993,10 +7993,6 @@ final class NameDetector implements EntityDetector {
     'un', 'une', 'vers', 'veuve', 'voisine', 'vos', 'vous', 'vraiment', //
   };
 
-  /// P2-1072 : « MME X APPELLE. » est lu comme un nom de deux mots, et le
-  /// dossier apprenait « APPELLE » : « X RAPPELLERA. » partait en clair dans la
-  /// pièce suivante. Rend X quand [mots] est un nom en capitales suivi d'un
-  /// verbe conjugué en capitales, puis éventuellement d'un complément.
   /// P2-1162 : « MME QUORVAUX EST LÀ » : la civilité désigne QUORVAUX, mais la
   /// mention a avalé la suite, et la terminaison « -aux » écarte ce mot de
   /// l'apprentissage en minuscules (`NomMinusculesDetector`, « -aux » d'un
@@ -8049,6 +8045,10 @@ final class NameDetector implements EntityDetector {
       .split(' ')
       .toSet();
 
+  /// P2-1072 : « MME X APPELLE. » est lu comme un nom de deux mots, et le
+  /// dossier apprenait « APPELLE » : « X RAPPELLERA. » partait en clair dans la
+  /// pièce suivante. Rend X quand [mots] est un nom en capitales suivi d'un
+  /// verbe conjugué en capitales, puis éventuellement d'un complément.
   static String? _nomAvantVerbe(List<String> mots) {
     if (mots.length < 2) return null;
     final nom = mots[0];
