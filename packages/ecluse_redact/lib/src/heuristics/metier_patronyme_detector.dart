@@ -314,7 +314,8 @@ final class MetierPatronymeDetector implements EntityDetector {
     for (final lot in communesParDepartement.values) ...lot.split('\n'),
   };
 
-  static bool _estUneCommune(String mot) {
+  /// Vrai si [mot] est une commune du référentiel.
+  static bool estUneCommune(String mot) {
     var cle = _cle(mot).toUpperCase().replaceAll(RegExp('[^A-Z0-9]+'), ' ');
     cle = cle.replaceFirst(RegExp(r'^ST(E?) '), r'SAINT ');
     return _communes.contains(cle) ||
@@ -326,7 +327,7 @@ final class MetierPatronymeDetector implements EntityDetector {
     if (pasUnNom.contains(cle) || nomsCommunsSujet.contains(cle)) return false;
     if (motsNonPatronymes.contains(cle.replaceAll('’', "'"))) return false;
     if (_motsDEtablissement.contains(mot.toLowerCase())) return false;
-    if (_estUneCommune(mot)) return false;
+    if (estUneCommune(mot)) return false;
     final capitales = mot == mot.toUpperCase();
     return !(capitales && NameDetector.estSigleExclu(mot));
   }

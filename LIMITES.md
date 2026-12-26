@@ -6531,3 +6531,15 @@ l'est pas.
 qualificatif écrit avec une capitale (« Résidente Retraitée ») est masqué s'il n'est pas dans une liste fermée ; sur 138 qualificatifs
 écrits après la liste, 87 l'étaient (ajoutés depuis) ; en minuscules (« résidente agitée »), aucun ne l'est. **Restent en clair** : un nom qui est aussi une
 commune ou un de ces qualificatifs, et le second nom de « Résidentes Quorvaux et Drouvier ».
+
+**Nom derrière un numéro de chambre ou de lit (P2-1152, P2-1177).** « Ch 7 Chevalier : selles », « lit 4 Drouvier agité »,
+« 112 : Marvezin » : le mot écrit derrière le numéro est masqué **s'il porte un indice**. En casse ordinaire : une capitale, et
+derrière lui « : », une virgule, un tiret détaché, un verbe conjugué, un état (« agité », « calme ») ou la fin de la ligne. Sur une
+ligne toute en minuscules ou toute en capitales, il doit en plus être un patronyme d'au moins 100 naissances au fichier de l'Insee.
+**Restent en clair** : « Ch 7 Chevalier selles ce matin » (aucun indice) ; en minuscules et en capitales, un nom rare ou inventé
+(87 à 95 % de 100 noms inventés, environ 20 % de 100 patronymes tirés selon leur fréquence) ; un mot de la liste du soin
+(« Baume », « Grave ») ou fini comme un participe ; une commune qui est aussi un patronyme de moins de 5 000 naissances ; en
+minuscules et en capitales, « petit dort » (adjectif courant suivi d'un verbe) ; le second patient d'une ligne sans numéro ; le nom
+repris seul plus loin ; un numéro sans « ch », « chambre » ou « lit », sauf trois chiffres en tête de ligne suivis de « : ».
+**Masqué à tort** : un mot à capitale suivi d'un indice et absent de la liste (« lit 8 : Redon retiré ») ; en minuscules, un mot
+qui est aussi un patronyme (« ch 7 bonjour », « lit 5 barrière cassée »).
