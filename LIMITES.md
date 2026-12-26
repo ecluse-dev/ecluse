@@ -2480,8 +2480,11 @@ après (carte de P2-341).
 
 - **Civilité, particule, nom en minuscules** (P2-1145). « mme le quorvaux »,
   « m. de quorvaux », « mme van quorvaux » sont masqués. Restent en clair :
-  « mme du quorvaux », « mme des quorvaux », « mme de la quorvaux »
-  (ces formes introduisent presque toujours un complément), ainsi qu'un patronyme égal à une fonction, un lieu ou un
+  « mme de l'quorvaux » et, derrière « informer, prévenir, aviser, annoncer »,
+  « mme du quorvaux » ; depuis P2-1166, « mme du quorvaux », « mme des quorvaux » et « mme de la quorvaux » sont masqués
+  et le nom repris, sauf s'il figure dans une liste fermée de lieux, de services et de soins. **Coût** : tout autre mot derrière
+  ces formes est masqué et repris ensuite (« mme du tableau ») : 63 textes sur 176 (avant l'ajout de 35 mots, décision 315) composés à partir des mots qui suivent « du,
+  des, de la » dans les corpus de travail et témoin. Restent aussi en clair un patronyme égal à une fonction, un lieu ou un
   complément courant (« le maire », « de garde ») ou, derrière « le, la, les »,
   à un verbe conjugué. **Coût** : un mot ordinaire absent des listes fermées
   est masqué à tort (« m. le plaignant », « mme de corvée », « mme le
@@ -2490,7 +2493,7 @@ après (carte de P2-341).
   synthétiques construits pour cela avec des mots absents des listes,
   `Ecluse.redact` en masque 360 (0 avant).
   Une commune aussi (« mme de besançon appelle »). Quand deux noms suivent un
-  prénom (« mme de marie brelin perrot »), le second reste en clair.
+  prénom (« mme de marie brelin perrot »), le second est masqué (P2-1166), sans être repris seul plus loin.
 - **Civilité collée, « Mr », nom entre guillemets** (P2-1146). En minuscules,
   « vu mr quorvaux », « m.quorvaux » et « mme «quorvaux» » sont masqués (entre
   guillemets, le nom seul). Restent en clair : « mme (quorvaux) », « mme
@@ -2944,6 +2947,12 @@ prénom en clé de données)** : `{"nom": "Quenelle", "prenom": "Zorglub"}`, `no
 (`"nom": "Aspirine"`) ; la règle P2-36 (« Nom : » + « Prénom » proche) ne couvre que la prose. Les en-têtes d'un
 CSV (« Nom;Prénom;Date de naissance⏎Quenelle;Zorglub;12/03/1950 ») ne sont pas non plus associés à leurs colonnes.
 
+
+**« nom: X » et « nom => X » (P2-1200).** En YAML (clé « nom » en tête de ligne, deux-points collé) et dans un tableau associatif
+(« 'nom' => 'X' »), la valeur est lue, sauf devant un nom de chose d'une liste fermée. **Restent en clair** : une ligne « nom: Quorvaux » seule, sans retrait, tiret, guillemets ni autre clé ; une valeur nue en
+minuscules (« nom: quorvaux », écrite comme un identifiant technique) ; « nom: X » au milieu d'une ligne ou dans une
+écriture en ligne (« {nom: X} ») ; un patronyme qui est aussi un nom de logiciel ou de chose de ces listes. À l'inverse, une
+chose à majuscule absente des listes (« nom: Kubernetes ») est masquée.
 
 **Nom d'un correspondant dans un en-tête de courriel (P2-53).** Sonde : « From: Zorglub Quenelle <z@exemple.fr> »,
 « De : Quenelle, Zorglub <…> », « Le 12 mars, Zorglub Quenelle <…> a écrit : » ne masquaient que l'adresse quand
@@ -6577,11 +6586,22 @@ en clair (200 cas inventés sur 200) quand aucun des deux n'est lu ailleurs. Der
 repris dans les pièces suivantes, même s'il n'est pas un nom (« Nom : Besançon »), sauf ceux d'une liste fermée. En minuscules, il ne
 l'est pas.
 
+**Prénom derrière un lien de parenté (P2-1154).** « sa fille yvette », « son frère, simone » : le prénom connu écrit en minuscules
+derrière un déterminant et un lien est masqué. Mesuré sur 200 phrases : 189 en clair avant, 8 après ; 200 témoins, 1 masqué avant et
+après. **Restent en clair** : un prénom absent de la table, un prénom qui est aussi un mot courant (« pierre », « claire ») suivi d'un
+mot qui n'est pas un verbe reconnu, un lien absent de la liste (« amie », « voisine »).
+
 **Nom derrière une personne suivie (décision 309).** « La patiente Quorvaux dort », « Résident X », « Usager X », « Bénéficiaire X »,
 « Hébergée X », « Pensionnaire X » : le mot à capitale est masqué, et repris seul dans le texte et dans la pièce suivante. **Coût** : un
 qualificatif écrit avec une capitale (« Résidente Retraitée ») est masqué s'il n'est pas dans une liste fermée ; sur 138 qualificatifs
 écrits après la liste, 87 l'étaient (ajoutés depuis) ; en minuscules (« résidente agitée »), aucun ne l'est. **Restent en clair** : un nom qui est aussi une
 commune ou un de ces qualificatifs, et le second nom de « Résidentes Quorvaux et Drouvier ».
+
+**Nom derrière un rôle d'employeur, d'école ou de commerce (P2-1203).** « La salariée Quorvaux », « Le stagiaire X », « L'élève X »,
+« Le client X » : le mot à capitale est masqué et repris, comme derrière une personne suivie. **Coût** : sur 200 témoins écrits avant la
+règle, 18 ont un mot masqué (8 avant) : qualificatifs hors de la liste fermée et intitulés en capitales initiales (« Espace Salarié
+Connexion »). **Restent en clair** : un nom qui est aussi une commune ou un qualificatif de la liste, un texte tout en capitales, et le
+nom écrit en minuscules.
 
 **Nom derrière une fonction abrégée (P2-1153).** « IDE benali informée », « vu avec l'AS BRELARD » : le mot est masqué si un indice de personne
 l'entoure, et n'est jamais appris. **Restent en clair** : 112 noms sur 200 lignes écrites à l'aveugle (178 avant). **Masqués à tort** : 11 témoins
