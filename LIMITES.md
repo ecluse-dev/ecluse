@@ -2478,8 +2478,11 @@ après (carte de P2-341).
 
 - **Civilité, particule, nom en minuscules** (P2-1145). « mme le quorvaux »,
   « m. de quorvaux », « mme van quorvaux » sont masqués. Restent en clair :
-  « mme du quorvaux », « mme des quorvaux », « mme de la quorvaux »
-  (ces formes introduisent presque toujours un complément), ainsi qu'un patronyme égal à une fonction, un lieu ou un
+  « mme de l'quorvaux » et, derrière « informer, prévenir, aviser, annoncer »,
+  « mme du quorvaux » ; depuis P2-1166, « mme du quorvaux », « mme des quorvaux » et « mme de la quorvaux » sont masqués
+  et le nom repris, sauf s'il figure dans une liste fermée de lieux, de services et de soins. **Coût** : tout autre mot derrière
+  ces formes est masqué et repris ensuite (« mme du tableau ») : 63 textes sur 176 composés à partir des mots qui suivent « du,
+  des, de la » dans les corpus de travail et témoin. Restent aussi en clair un patronyme égal à une fonction, un lieu ou un
   complément courant (« le maire », « de garde ») ou, derrière « le, la, les »,
   à un verbe conjugué. **Coût** : un mot ordinaire absent des listes fermées
   est masqué à tort (« m. le plaignant », « mme de corvée », « mme le
@@ -2488,7 +2491,7 @@ après (carte de P2-341).
   synthétiques construits pour cela avec des mots absents des listes,
   `Ecluse.redact` en masque 360 (0 avant).
   Une commune aussi (« mme de besançon appelle »). Quand deux noms suivent un
-  prénom (« mme de marie brelin perrot »), le second reste en clair.
+  prénom (« mme de marie brelin perrot »), le second est masqué (P2-1166), sans être repris seul plus loin.
 - **Civilité collée, « Mr », nom entre guillemets** (P2-1146). En minuscules,
   « vu mr quorvaux », « m.quorvaux » et « mme «quorvaux» » sont masqués (entre
   guillemets, le nom seul). Restent en clair : « mme (quorvaux) », « mme
