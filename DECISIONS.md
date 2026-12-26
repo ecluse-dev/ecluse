@@ -3282,7 +3282,7 @@ restent révisables par le mainteneur.
 313. **26 décembre, 3 h 15 (décision du pilote, révisable par le mainteneur).** Sept tâches en une PR : P2-1178 (#1772), P2-1174 (#1776), P2-1192 (#1768), P2-1193 (#1769), P2-948 (#1770), P2-1181 (#1773), P2-1184 (#1774).
     1. **« Quorvaux J. : pansement fait. »** en tête de ligne est masqué (200 sur 200 en clair avant, 0 après). La seconde mention reste en clair : P2-1208.
     2. **Numéros d'une personne soignée** (séjour, venue, prélèvement, ordonnance…) masqués dans six formes ; 200 témoins « chose » inchangés.
-    3. **Derrière « Ch 7 »**, les échelles et mots d'usage relevés par la sonde de #1760 redeviennent lisibles (« Braden », « Merci », « Pyrexie »), sauf ceux que porte un patronyme de 100 naissances ou plus (« Katz », « Néant »), qui restent masqués.
+    3. **Derrière « Ch 7 »**, les échelles et mots d'usage relevés par la sonde de #1760 redeviennent lisibles (« Braden », « Pyrexie », « HTA »), sauf ceux qui figurent au fichier des noms de l'Insee (« Merci », « Glasgow », « Katz »), qui restent masqués.
     4. **P2-1184, patronymes de l'Insee comme preuve de nom** : la question est posée au mainteneur. Rien n'est livré.
     5. **P2-1168 (#1766) est reportée** : 40 % plus rapide, mais sa sonde montre un nom qui repart en clair. **P2-1190 (#1777)** s'est arrêtée à raison : reprise en P2-1213.
     6. **Agent gratuit** : aucun résultat depuis le 22 décembre, ses essais s'arrêtant à 20 minutes. Une seule fiche minuscule (P2-1212) comme dernier essai.

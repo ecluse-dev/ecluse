@@ -441,16 +441,16 @@ final class IntroducteurNomDetector implements EntityDetector {
           'visage visite visiteur vitre vivre voie voir voisine voix volet vomi '
           'vomissement vomissements vsl vu vue wc week-end xanax xarelto yaourt '
           'yeux zona zyprexa '
-// Relevés par la sonde de #1760 : échelles, usage, matériel. Un mot porté
-          // par 100 naissances ou plus (« Katz », « Néant ») reste masqué.
-          'merci bonsoir pareil voila cantine bmr bhre hta avc bladder gir '
-          'pyrexie siphon apyrexie oligurie nebuliseur ridelles urticaire '
-          'neon leve-personne succes erreur methane methodes braden waterlow '
-          'glasgow tinetti algoplus doloplus karnofsky mms mmse anurie '
-          'polyurie bradycardie tachycardie hypoxie sepsie oedeme erytheme '
-          'prurit melena encombre extincteur interrupteur ampoule store evier '
-          'lavabo douchette moisissure plinthe poignee charniere sonnerie '
-          'appel-malade potence surmatelas urinal bassine drap taie oreiller '
+// Relevés par la sonde de #1760 : échelles, usage, matériel. Un mot
+          // présent au fichier des noms de l'Insee (« Merci », « Glasgow »,
+          // « Katz ») reste masqué.
+          'voila cantine bmr bhre hta avc bladder pyrexie apyrexie oligurie '
+          'nebuliseur ridelles urticaire leve-personne succes erreur methane '
+          'methodes braden waterlow tinetti algoplus doloplus karnofsky mms '
+          'mmse anurie polyurie bradycardie tachycardie hypoxie sepsie oedeme '
+          'erytheme prurit melena encombre extincteur interrupteur ampoule '
+          'store evier lavabo douchette moisissure plinthe poignee charniere '
+          'sonnerie appel-malade potence surmatelas urinal bassine taie '
           'couverture halloween epiphanie ascension')
       .split(' ')
       .toSet();
