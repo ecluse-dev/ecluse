@@ -127,7 +127,25 @@ const _libellesSansPatronyme = {
   'personnedeconfiance', 'personneaprevenir',
 };
 
+/// Libellés d'une fiche « libellé | valeur » (P2-1318) : sous « Salarié |
+/// NOM », la première colonne les porte et ils étaient masqués comme des noms.
+/// « Poste » (154 naissances), « Grade » (65) et « Salaire » (31) sont aussi des
+/// patronymes du fichier de l'Insee : ils ne sont rendus lisibles que dans une
+/// colonne faite **uniquement** de libellés, deux différents au moins, sous un
+/// en-tête dont la droite est une valeur. Liste fermée, donc incomplète.
+const _libellesDeFiche = {
+  'matricule', 'poste', 'service', 'fonction', 'telephone', 'adresse', //
+  'anciennete', 'statut', 'courriel', 'email', 'datedenaissance', //
+  'ndesecuritesociale', 'numerodesecuritesociale', 'datedembauche', //
+  'datedentree', 'contrat', 'typedecontrat', 'emploi', 'qualification', //
+  'grade', 'echelon', 'coefficient', 'salaire', 'remuneration', //
+  'affectation',
+};
+
 final _lettresLatines = RegExp(r"^[A-Za-zÀ-ÿ\s'’().:*/-]+$");
+
+/// Comme [_lettresLatines], « ° » en plus (« N° de sécurité sociale »).
+final _lettresDeLibelle = RegExp(r"^[A-Za-zÀ-ÿ\s'’().:*/°º-]+$");
 
 const _sansValeur = {
   'null', 'none', 'nan', 'inconnu', 'inconnue', 'vide', 'na', 'nc', 'nr', //
@@ -1635,6 +1653,9 @@ List<CelluleNom> _cellulesDeColonnes(
       libellesSeuls = !_estUnEntete(text.substring(droite.start, droite.end));
     }
     final aRendre = <CelluleNom>[];
+    // P2-1318 : les libellés de fiche, rendus s'il y en a deux différents.
+    final deFiche = <CelluleNom>[];
+    final libellesVus = <String>{};
     var j = i + 1;
     for (; j < lignes.length; j++) {
       final l = lignes[j];
@@ -1702,7 +1723,13 @@ List<CelluleNom> _cellulesDeColonnes(
         if (libellesSeuls) {
           libellesSeuls = _estLibelle(n) ||
               _designeQuelquUn(n) ||
-              _libellesSansPatronyme.contains(n);
+              _libellesSansPatronyme.contains(n) ||
+              _libellesDeFiche.contains(n);
+          if (_libellesDeFiche.contains(n) &&
+              _lettresDeLibelle.hasMatch(valeur)) {
+            deFiche.add(c);
+            libellesVus.add(n);
+          }
           // « Référent 王伟 » se normalise en « referent » : le nom resterait
           // en clair (sonde de #1734).
           if (_libellesSansPatronyme.contains(n) &&
@@ -1713,7 +1740,10 @@ List<CelluleNom> _cellulesDeColonnes(
         sortie.add(c);
       }
     }
-    if (libellesSeuls) aRendre.forEach(sortie.remove);
+    if (libellesSeuls) {
+      aRendre.forEach(sortie.remove);
+      if (libellesVus.length >= 2) deFiche.forEach(sortie.remove);
+    }
     i = j;
   }
   return sortie;
