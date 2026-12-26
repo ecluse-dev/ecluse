@@ -2514,7 +2514,8 @@ après (carte de P2-341).
   « veuve » (« son épouse quorvaux ») ; un nom égal à un mot de la liste, à une
   forme conjuguée ou terminé comme un participe (« -é », « -ée », « -ant »,
   « -inte »), comme un adjectif en « -euse », « -ible », « -able », « -ique »,
-  « -ive » ; et « né x ».
+  « -ive » ; et « né x ». Un texte
+  tout en capitales n'est pas lu par cette règle.
 
 #### 5.2.5 Variantes d'écriture : noms, dates, civilités, voies, CEDEX
 

@@ -1839,7 +1839,9 @@ final class NomMinusculesDetector implements EntityDetector {
     }
     // P2-1172 : « née x », « épouse x », « veuve x ». Passe à part, qui ne
     // fait qu'ajouter ; le nom est établi et repris seul, ici et au dossier.
-    for (var i = 0; i + 1 < mots.length; i++) {
+    // Pas dans un texte tout en capitales : « VEUVE APPAREILLÉE » y est lu par
+    // des règles qui gardent ces mots lisibles.
+    for (var i = 0; casse != CasseTexte.capitales && i + 1 < mots.length; i++) {
       final n = _nomAnnonce(mots, i, contigu);
       if (n == null) continue;
       if (trouves.any(
