@@ -2961,6 +2961,14 @@ minuscules (« nom: quorvaux », écrite comme un identifiant technique) ; « no
 écriture en ligne (« {nom: X} ») ; un patronyme qui est aussi un nom de logiciel ou de chose de ces listes. À l'inverse, une
 chose à majuscule absente des listes (« nom: Kubernetes ») est masquée.
 
+**Paire champ et valeur (P2-1201).** La valeur est lue dans `<input name="nom" value="X">` et dans
+`{"champ": "nom", "valeur": "X"}` (ou `field` / `value`), dans les deux ordres, quand le champ est « nom », « patronyme »,
+`lastname`, `family_name`, `surname` ou leurs variantes, sauf nom de chose ou de logiciel des listes fermées. **Restent en
+clair** : un autre nom de champ (`nom_patient`, `ln`) ou d'attribut (`data-value`) ; la valeur d'un `<select>` ou d'un
+`<textarea>` ; un objet qui en contient un autre ; une balise ou un objet de plus de 500 caractères ; une valeur qui contient
+`<`, `>` ou un guillemet échappé. Une chose absente des listes, sous un champ « nom », est masquée. À part, et avant cette
+lecture : la clé elle-même peut être masquée à tort (`name="service"` donne `name="[NOM_n]"`).
+
 **Nom d'un correspondant dans un en-tête de courriel (P2-53).** Sonde : « From: Zorglub Quenelle <z@exemple.fr> »,
 « De : Quenelle, Zorglub <…> », « Le 12 mars, Zorglub Quenelle <…> a écrit : » ne masquaient que l'adresse quand
 le prénom n'est pas au gazetteer (11 cas rouges). Deux structures sont maintenant reconnues : une étiquette
