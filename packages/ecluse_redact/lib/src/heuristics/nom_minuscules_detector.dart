@@ -643,7 +643,14 @@ final class NomMinusculesDetector implements EntityDetector {
               'avenue boulevard chemin route place square impasse quartier '
               'fondation association entreprise usine magasin ecole college lunette nouveaux '
               'lycee universite faculte tribunal greffe prison caserne '
-              'court grand grande belle croix nouveaux')
+              'court grand grande belle croix nouveaux '
+// Ajout du pilote (décision 315), absents du fichier des noms.
+              'appareil arrivee badge classeur compte-rendu courses '
+              'deambulatoire document eau evier film formulaire groupe-de- '
+              'parole kiosque lavabo lave-linge livre magazine match '
+              'materiel milieu ordinateur pilulier plafond planning '
+              'portable protocole questionnaire rdv rendez-vous spectacle '
+              'tapis telephone transmission week-end')
           .split(' ')
           .toSet();
 

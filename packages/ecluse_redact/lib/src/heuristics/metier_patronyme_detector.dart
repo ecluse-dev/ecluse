@@ -91,7 +91,7 @@ final class MetierPatronymeDetector implements EntityDetector {
           'interim intermittent junior licencie manager mineur modele mystere '
           'occasionnel officier particulier permanent premium privilegie '
           'professionnel prospect redoublant regulier saisonnier satisfait '
-          'senior temporaire vendeur volontaire '
+          'senior temporaire vendeur volontaire remunere connexion insatisfait absent mecontent '
           // Métiers : « Le stagiaire Infirmier ».
           'ergotherapeute infirmier kinesitherapeute medecin orthophoniste '
           'psychiatre psychologue')
