@@ -6724,3 +6724,5 @@ masqué ; un mot ordinaire à cette place (« Gants ») l'est aussi. **Restent e
 d'avant cette liste. **Reste masqué à tort** : un mot ordinaire qui est aussi un nom de famille (« modeste », « lucide »), ou absent de la
 liste.
 Un accord (« s », « e ») d'un mot de la liste ne rend pas lisible un nom de l'Insee (« Chèze », « Gardère », P2-1251).
+Derrière « client », « salarié », « élève », « stagiaire » à capitale (« Le client Fauteuil »), un mot de la liste reste
+lisible, sauf devant un autre mot à capitale. « Le client Fauteuil est venu » reste masqué par la lecture « X est venu ».

@@ -706,6 +706,8 @@ final class MetierPatronymeDetector implements EntityDetector {
   static final PrenomInseeDetector _prenoms =
       PrenomInseeDetector(PrenomsInsee.integre());
 
+  static final RegExp _capitaleApres = RegExp('$_h[$_majuscule]');
+
   /// Où finit le nom lu en [m], ou `null` si rien n'est à masquer.
   static int? _finDuNom(String text, RegExpMatch m) {
     final mot = m.group(2)!;
@@ -716,6 +718,13 @@ final class MetierPatronymeDetector implements EntityDetector {
       return null;
     }
     if (_qualitesDeRole.contains(cle) && _derriereRole.hasMatch(m.group(0)!)) {
+      return null;
+    }
+    // P2-1251 : « Le client Fauteuil » reste lisible. Devant un autre mot à
+    // capitale ou une initiale, le mot peut ouvrir un nom : il reste masqué.
+    if (_derriereRole.hasMatch(m.group(0)!) &&
+        estMotCourant(cle) &&
+        _capitaleApres.matchAsPrefix(text, m.end) == null) {
       return null;
     }
     if (_particules.contains(cle)) {
