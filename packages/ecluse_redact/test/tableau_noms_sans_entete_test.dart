@@ -92,4 +92,24 @@ void main() {
       }
     });
   }
+
+  test('une colonne de planning, d’état, de service ou de ville reste lisible',
+      () async {
+    for (final colonne in [
+      ['MATIN', 'SOIR', 'NUIT'],
+      ['PRESENT', 'ABSENT', 'PRESENT'],
+      ['CARDIOLOGIE', 'URGENCES', 'GERIATRIE'],
+      ['RENAULT', 'RENAULT', 'RENAULT'],
+      ['LYON', 'NANTES', 'PARIS'],
+    ]) {
+      final r = await Ecluse.redact(
+          'Sophie;${colonne[0]}\nKarim;${colonne[1]}\nJulie;${colonne[2]}');
+      for (final mot in colonne) {
+        expect(r.maskedText, contains(mot));
+      }
+    }
+    final noms =
+        await Ecluse.redact('Sophie;PETIT\nKarim;QUORVAUX\nJulie;BRELARD');
+    expect(noms.maskedText, isNot(matches('PETIT|QUORVAUX|BRELARD')));
+  });
 }

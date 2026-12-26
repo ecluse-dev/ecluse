@@ -14,6 +14,7 @@ import 'package:ecluse_reference/ecluse_reference.dart'
     show FirstNameFrequencies, normName;
 
 import '../drapeaux.dart';
+import 'communes_grandes.dart';
 import 'french_first_names.dart';
 import 'noms_communs_sujet.dart';
 import 'vocabulaire_courant.dart';
@@ -462,6 +463,39 @@ bool _estUnPrenomDeCellule(String valeur) {
   return connu(valeur) || valeur.split('-').every(connu);
 }
 
+/// Une valeur de planning, d'état, de service, de couleur ou de lieu : elle peut
+/// aussi être un patronyme (« PETIT », « BLANC »), d'où un jugement par colonne.
+bool _valeurOrdinaire(String valeur) =>
+    valeur.split(RegExp("[ '’-]+")).where((mot) => mot.length > 2).every((mot) {
+      final n = _normalise(mot);
+      return vocabulaireCourant.contains(n) ||
+          vocabulaireCourant.contains(n.replaceFirst(RegExp(r's$'), '')) ||
+          _moisEtJours.contains(n) ||
+          _valeursDeColonne.contains(n) ||
+          communesGrandes.contains(n.toUpperCase());
+    });
+
+const _valeursDeColonne = {
+  'matin', 'matinee', 'midi', 'soir', 'nuit', 'jour', 'garde', 'astreinte', //
+  'repos', 'conge', 'conges', 'maladie', 'present', 'presente', 'absent', //
+  'absente', 'excuse', 'excusee', 'retard', 'formation', 'reunion', 'fait', //
+  'faite', 'cours', 'valide', 'validee', 'refus', 'refuse', 'accord',
+  'actif', //
+  'active', 'inactif', 'inactive', 'titulaire', 'vacant', 'vacante', 'temps', //
+  'plein', 'partiel', 'merci', 'bonjour', 'urgent', 'urgence', 'urgences', //
+  'normal', 'moyen', 'bon', 'bien', 'faible', 'fort', 'haut', 'bas',
+  'gauche', //
+  'droite', 'rouge', 'bleu', 'vert', 'verte', 'jaune', 'noir', 'noire', //
+  'blanc', 'blanche', 'gris', 'grise', 'rose', 'violet', 'orange', 'marron', //
+  'brun', 'beige', 'cadre', 'agent', 'aide', 'chef', 'interne', 'externe', //
+  'medecin', 'infirmier', 'infirmiere', 'stagiaire', 'apprenti', 'cuisine', //
+  'accueil', 'lingerie', 'menage', 'entretien', 'jardin', 'atelier',
+  'bureau', //
+  'direction', 'compta', 'comptabilite', 'commercial', 'technique', 'vente', //
+  'homme', 'femme', 'masculin', 'feminin', 'nord', 'sud', 'est', 'ouest', //
+  'gynecologie', 'maternite', 'pediatrie', 'chirurgie', 'geriatrie', //
+};
+
 /// Lettres seules, mots joints par un blanc, un trait ou une apostrophe.
 bool _estAlphabetique(String valeur) =>
     valeur.length >= 2 && _motsSeuls.hasMatch(valeur);
@@ -494,6 +528,8 @@ List<CelluleNom> _patronymesDuBloc(
       var remplies = 0;
       final distincts = <String>{};
       var capitales = 0;
+      final valeurs = <String>{};
+      var ordinaires = 0;
       var comptees = 0;
       final candidates = <CelluleNom>[];
       for (var l = depart; l < bloc.length; l++) {
@@ -512,11 +548,18 @@ List<CelluleNom> _patronymesDuBloc(
         comptees++;
         if (!_estAlphabetique(b)) continue;
         candidates.add(bloc[l][n]);
-        if (b.length >= 3 && b == b.toUpperCase()) capitales++;
+        if (b.length >= 3 && b == b.toUpperCase()) {
+          capitales++;
+          valeurs.add(b);
+          if (_valeurOrdinaire(b)) ordinaires++;
+        }
       }
       // Deux prénoms différents et deux capitales au moins : « Rose » répétée
       // ou une cellule seule ne font pas un tableau de personnes.
-      if (distincts.length < 2 || capitales < 2) continue;
+      if (distincts.length < 2 || valeurs.length < 2) continue;
+      // « Sophie;MATIN », « Karim;ABSENT », « Julie;CARDIOLOGIE » : la moitié
+      // de mots ordinaires suffit, ce n'est pas une colonne de patronymes.
+      if (2 * ordinaires >= capitales) continue;
       if (2 * prenoms < remplies || 2 * capitales < comptees) continue;
       if (5 * prenoms < 4 * remplies || 5 * capitales < 4 * comptees) {
         if (drapeau(_cleSansRefusDeLaFacade) == true) continue;
