@@ -32,6 +32,11 @@ void main() {
     }
   });
 
+  test('un tableau garde sa lecture', () async {
+    const texte = 'Code postal;25000\nContact;Douleur\nStatut;actif';
+    expect(await masque(texte), isNot(contains('Douleur')));
+  });
+
   test('un nom à côté d’un mot ordinaire reste masqué', () async {
     for (final v in const [
       'Douleur Quorvaux', 'Quorvaux Douleur', 'Quorvaux, chutes', //

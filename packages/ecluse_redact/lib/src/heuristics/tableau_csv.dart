@@ -1055,7 +1055,10 @@ const _motsGrammaticaux = {
 /// (« Docteur Tymea ») évinçait l'intervalle entier, et le nom qui suit restait
 /// en clair.
 List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
-    {required bool pourApprendre, required bool proche, required bool suite}) {
+    {required bool pourApprendre,
+    required bool proche,
+    required bool suite,
+    bool courant = false}) {
   bool sansNom(String mot) {
     final n = _normalise(mot);
     return _motsSansNom.contains(n) ||
@@ -1063,8 +1066,9 @@ List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
         nomsCommunsSujet.contains(n) ||
         _motsGrammaticaux.contains(n) ||
         // P2-1255 : « Référent : Douleur ». Ces mots sont absents des fichiers de
-        // l'Insee : les rendre lisibles ne montre aucun nom connu.
-        vocabulaireCourant.contains(n) ||
+        // l'Insee : les rendre lisibles ne montre aucun nom connu. Lignes
+        // « Rôle : valeur » seules : les tableaux gardent leur lecture.
+        (courant && vocabulaireCourant.contains(n)) ||
         (proche && _reponsesDeProche.contains(n)) ||
         (suite && _reponsesDeSuite.contains(n));
   }
@@ -1449,7 +1453,10 @@ List<CelluleNom> _rolesADeuxPoints(String text, {bool pourApprendre = false}) {
         // ordinaires des proches et des soignants sont écartées, quel que soit
         // le libellé.
         sortie.addAll(_nomsDeRole(text, c,
-            pourApprendre: pourApprendre, proche: true, suite: true));
+            pourApprendre: pourApprendre,
+            proche: true,
+            suite: true,
+            courant: true));
       }
     }
     roles.clear();
