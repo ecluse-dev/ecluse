@@ -115,14 +115,24 @@ final class SessionAudit {
   /// qui ne compte que des types. Le nombre d'entrées est écrit dans le
   /// `LISEZ-MOI.txt` : un dossier tiré avant tout envoi dit qu'il est vide
   /// au lieu de passer pour un constat « rien à signaler ».
-  Uint8List dossierDePreuve() => ecritZipStocke({
-        'LISEZ-MOI.txt': utf8.encode(_lisezMoi()),
-        'rapport-dpo.html': utf8.encode(rapportDpoLisibleHtml()),
-        'export-aipd-imprimable.html': utf8.encode(aipdImprimableHtml()),
-        'journal-audit.jsonl': utf8.encode(journalJsonl()),
-      });
+  ///
+  /// Le `LISEZ-MOI.txt` porte l'empreinte SHA-256 des trois pièces et le
+  /// dernier hachage du journal (P2-1244) : sans cela, une page d'une autre
+  /// session se glissait dans l'archive sans qu'aucun contrôle puisse le voir
+  /// (`agent/specs/P2-1215.md`). Les octets hachés sont ceux qui sont écrits.
+  Uint8List dossierDePreuve() {
+    final pieces = {
+      'rapport-dpo.html': utf8.encode(rapportDpoLisibleHtml()),
+      'export-aipd-imprimable.html': utf8.encode(aipdImprimableHtml()),
+      'journal-audit.jsonl': utf8.encode(journalJsonl()),
+    };
+    return ecritZipStocke({
+      'LISEZ-MOI.txt': utf8.encode(_lisezMoi(pieces)),
+      ...pieces,
+    });
+  }
 
-  String _lisezMoi() => [
+  String _lisezMoi(Map<String, List<int>> pieces) => [
         'DOSSIER DE PREUVE — session de démonstration d\'Écluse',
         '',
         ...bandeau,
@@ -145,6 +155,15 @@ final class SessionAudit {
             'traités : seulement des comptes par type. Il ne remplace ni un '
             'registre, ni une analyse d\'impact, ni une attestation. Le '
             'journal n\'est pas une signature (LIMITES.md, § 8).',
+        '',
+        'Empreintes SHA-256 des pièces, à comparer avec celles des fichiers '
+            'reçus :',
+        for (final p in pieces.entries) '${empreinteSha256(p.value)}  ${p.key}',
+        'Dernier hachage du journal : ${journal.derniere?.hash ?? 'aucun'}.',
+        '',
+        'Ces empreintes ne sont pas une signature : qui réécrit une pièce peut '
+            'réécrire ce fichier. Elles montrent une pièce changée seule, ou '
+            'venue d\'une autre session.',
         '',
       ].join('\n');
 }
