@@ -786,6 +786,24 @@ final class NameDetector implements EntityDetector {
 
   static final RegExp _initialeSeule = RegExp(r'^\p{Lu}\.$', unicode: true);
 
+  /// P2-1189 : derrière « Nom : » seul sur sa ligne, un mot d'état ou « Repas »
+  /// écrit avec une majuscule est un patronyme : le champ le dit.
+  static bool _motDeChampNom(String valeur) {
+    final cle = valeur.toLowerCase();
+    return (_estStatut(cle) || cle == 'repas') && valeur[0] != cle[0];
+  }
+
+  /// Civilité, puis « Absent » ou « Absente » à capitale, puis un verbe dont il
+  /// est le sujet. Sans ce verbe, « Mme Absente ce jour » reste lisible. Les
+  /// autres mots de [_statuts] restent signalés sans être masqués (P2-310).
+  static final RegExp _civiliteStatutSujet = RegExp(
+    '(?<![\\wÀ-ÿ-])(M\\.|Mme\\.?|Mlle\\.?|Monsieur|Madame|Mademoiselle|MME|MLLE|'
+    'MONSIEUR|MADAME)$_h+'
+    '(Absente?|ABSENTE?)'
+    '(?=$_h+(?:a|est|était|sera|avait|vient|va|rappelle|appelle|demande|'
+    'souhaite|refuse|se|s[\'’]|n[\'’])(?![\\wÀ-ÿ]))',
+  );
+
   /// « Nom : » ou « Patronyme : » **seul sur sa ligne**, sans « Prénom » voisin
   /// (P2-899, décision 247) : la forme la plus ordinaire d'un formulaire
   /// sortait en clair. Variante étroite : l'étiquette ouvre la ligne (puce ou
@@ -6496,6 +6514,19 @@ final class NameDetector implements EntityDetector {
       caseSensitive: false,
       unicode: true);
 
+  /// P2-1274 : ce qui suit souvent « Prénom Nom » sans être un second nom
+  /// (médicament, logiciel, étiquette). Liste fermée de mots absents des trois
+  /// fichiers de l'Insee : « absent de l'Insee » ne suffit pas, un nom rare
+  /// l'est aussi. « Adr » et « Mél » y étaient déjà.
+  static const Set<String> _horsInseeApresNom = {
+    'adr', 'mel', 'matr', 'gsm', 'ddn', 'affectation', //
+    'urgent', 'cordialement', 'accueil', 'cardiologie', //
+    'efferalgan', 'kardegic', 'lovenox', 'tercian', 'loxapac', 'seresta', //
+    'xanax', 'forlax', 'skenan', 'risperdal', 'lasilix', //
+    'octime', 'chorus', 'netsoins', 'teams', 'outlook', 'doctolib', //
+    'pronote', //
+  };
+
   /// Mot écrit avec sa capitale, ou tout en capitales.
   static const String _motCapital =
       r"(?:\p{Lu}\p{Ll}+(?:[-'’]\p{Lu}?\p{Ll}+)*|\p{Lu}{2,}(?:[-'’]\p{Lu}+)*)";
@@ -6753,7 +6784,7 @@ final class NameDetector implements EntityDetector {
       ajouts.add((p.start, finDuPremier));
       if (second != null &&
           _patronymePossibleDeLibelle(second) &&
-          !const {'adr', 'mel'}.contains(_foldAccents(second.toLowerCase())) &&
+          !_horsInseeApresNom.contains(_foldAccents(second.toLowerCase())) &&
           _finDeSecondNom.matchAsPrefix(text, p.end) != null &&
           !communesGrandes.contains(_cleCommune(second))) {
         ajouts.add((p.end - second.length, p.end));
@@ -7031,6 +7062,126 @@ final class NameDetector implements EntityDetector {
     return [...resultats, ...slugs]..sort((a, b) => a.start - b.start);
   }
 
+  /// Des mots à majuscule, puis d'autres entre parenthèses : « Quorvaux
+  /// (Karim) », « Karim (Quorvaux) ».
+  static final RegExp _motsPuisParentheses = RegExp(
+    '(?<![\\wÀ-ÿ\'’-])'
+    '((?:(?:$_particules){0,3}$_cap$_h+){0,2}(?:$_particules){0,3}$_cap)'
+    '$_h*\\($_h*'
+    '((?:$_particules){0,3}$_cap(?:$_h+(?:$_particules){0,3}$_cap){0,2})'
+    '$_h*\\)',
+  );
+
+  /// Ce qui fait d'une grande commune devant « (Prénom) » un lieu : « Site de
+  /// Besançon (Karim) ».
+  static final RegExp _prepositionDeLieu =
+      RegExp('(?<![\\wÀ-ÿ])(?:[àÀ]|[Dd]e|[Ss]ur|[Ee]n|[Vv]ers)$_h+\$');
+
+  /// [mot], à côté d'un prénom entre parenthèses ou devant elles, peut-il être
+  /// son patronyme ? Un mot du vocabulaire courant, un sigle, une chose nommée
+  /// ou un mot de métier reste lisible : « Atelier (Rose) », « Karim (RDC) ».
+  static bool _patronymeDeParenthese(String mot) {
+    final majuscules = mot == mot.toUpperCase();
+    // Trois capitales au plus font un sigle.
+    if (mot.length < 2 || majuscules && mot.length < 4) return false;
+    if (majuscules && _isExcludedAcronym(mot)) return false;
+    final nu = _foldAccents(mot.toLowerCase());
+    return !_ouvreUneAutreLigne.contains(nu) &&
+        !_joursPourIntroducteur.contains(nu) &&
+        !_moisPourTete.contains(mot.toLowerCase()) &&
+        !nu.split(_separateurDeMorceaux).every(_estOrdinaire) &&
+        _estNomDePersonne(mot) &&
+        _peutNommerUnProche(mot);
+  }
+
+  static void _nomsEntreParentheses(String text, List<DetectedEntity> results,
+      List<String> surnameSources, _Reserve claimed) {
+    void ajoute(int debut, int fin, {bool appris = true}) {
+      final valeur = text.substring(debut, fin);
+      results.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: valeur,
+        // Le patronyme est appris et repris, comme derrière une civilité.
+        confidence: appris ? 0.9 : 0.5,
+      ));
+      surnameSources.add(appris ? valeur : '');
+      claimed.add(debut, fin);
+    }
+
+    bool estPrenom(String mot) =>
+        _estUnPrenom(mot) && !_estMotEcarte(mot) && !_estStatut(mot);
+
+    for (final m in _motsPuisParentheses.allMatches(text)) {
+      final avant = m.group(1)!;
+      final dedans = m.group(2)!;
+      final debutDedans = m.start + m.group(0)!.lastIndexOf(dedans);
+      final finDedans = debutDedans + dedans.length;
+      final mots = _uniteAt.allMatches(avant).toList();
+      if (mots.isEmpty) continue;
+      final finAvant = m.start + mots.last.end;
+      final dernier = mots.last.group(0)!.split(_blancDansNom).last;
+      final debutDernier = finAvant - dernier.length;
+
+      // « NOM (Prénom) ».
+      if (!dedans.contains(_blancDansNom) && estPrenom(dedans)) {
+        if (claimed.overlaps(m.start + mots.last.start, finAvant) ||
+            !_patronymeDeParenthese(dernier) ||
+            communesGrandes.contains(_cleCommune(dernier)) &&
+                _prepositionDeLieu.hasMatch(text.substring(
+                    debutDernier > 12 ? debutDernier - 12 : 0, debutDernier))) {
+          continue;
+        }
+        var premier = mots.length - 1;
+        // « Stelmont Quorvaux (Karim) » : deux patronymes.
+        while (premier > 0) {
+          final precedent = mots[premier - 1];
+          final mot = precedent.group(0)!.split(_blancDansNom).last;
+          if (!_patronymeDeParenthese(mot) ||
+              claimed.overlaps(
+                  m.start + precedent.start, m.start + precedent.end)) {
+            break;
+          }
+          premier--;
+        }
+        final debut = m.start + mots[premier].start;
+        if (_estOrganisme(text, debut, finAvant)) continue;
+        ajoute(debut, finAvant);
+        if (!claimed.overlaps(debutDedans, finDedans)) {
+          ajoute(debutDedans, finDedans, appris: false);
+        }
+        continue;
+      }
+
+      // « Prénom (NOM) » : le prénom seul. « Sophie Martin (Cuisine) » et
+      // « Quorvaux Karim (Cuisine) » portent déjà leur patronyme.
+      if (!estPrenom(dernier) || claimed.overlaps(debutDedans, finDedans)) {
+        continue;
+      }
+      if (mots.length > 1) {
+        final precedent =
+            mots[mots.length - 2].group(0)!.split(_blancDansNom).last;
+        if (estPrenom(precedent) || _patronymeDeParenthese(precedent)) {
+          continue;
+        }
+      }
+      final noms = dedans
+          .split(_blancDansNom)
+          .where((mot) => !RegExp('^(?:$_particules)\$').hasMatch('$mot '));
+      if (noms.isEmpty ||
+          !noms.every(_patronymeDeParenthese) ||
+          communesGrandes.contains(_cleCommune(dedans)) ||
+          _estOrganisme(text, debutDedans, finDedans)) {
+        continue;
+      }
+      ajoute(debutDedans, finDedans);
+      if (!claimed.overlaps(debutDernier, finAvant)) {
+        ajoute(debutDernier, finAvant, appris: false);
+      }
+    }
+  }
+
   List<DetectedEntity> _detecter(String text) {
     final results = <DetectedEntity>[];
     // Parallèle à `results` (même index) : le nom seul, sans le titre
@@ -7185,7 +7336,7 @@ final class NameDetector implements EntityDetector {
           text.substring(match.start > 80 ? match.start - 80 : 0, match.start);
       if (claimed.overlaps(debut, fin) ||
           _titreDeChose.hasMatch(avant) ||
-          !_estNomDePersonne(name)) {
+          !(_estNomDePersonne(name) || _motDeChampNom(name))) {
         continue;
       }
       results.add(
@@ -7199,6 +7350,27 @@ final class NameDetector implements EntityDetector {
       );
       surnameSources.add(name);
       claimed.add(debut, fin);
+    }
+
+    // « M. Absent est venu. » (P2-1189) : un mot d'état écrit comme un nom et
+    // sujet d'un verbe est un nom.
+    for (final match in _civiliteStatutSujet.allMatches(text)) {
+      final name = match.group(2)!;
+      final debutNom = match.start + match.group(0)!.length - name.length;
+      final debut =
+          estCiviliteDeGenre(match.group(1)!) ? match.start : debutNom;
+      if (claimed.overlaps(debut, match.end)) continue;
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: debut,
+          end: match.end,
+          value: text.substring(debut, match.end),
+          confidence: 0.9,
+        ),
+      );
+      surnameSources.add(name);
+      claimed.add(debut, match.end);
     }
 
     // Civilités au pluriel : une entité par nom (P2-69).
@@ -7603,6 +7775,14 @@ final class NameDetector implements EntityDetector {
         _estEnCapitales(premier) && !_estEnCapitales(second) ? premier : name,
       );
       claimed.add(start, fin);
+    }
+
+    // « NOM (Prénom) » et « Prénom (NOM) » (P2-1292). La parenthèse sépare les
+    // deux mots, la règle prénom + patronyme ne les rapprochait pas, et le
+    // patronyme partait en clair. Un prénom connu est exigé d'un côté :
+    // « Doliprane (Sanofi) » a la même forme.
+    if (text.contains('(')) {
+      _nomsEntreParentheses(text, results, surnameSources, claimed);
     }
 
     // Patronyme seul derrière une tournure de personne (P2-220). Après les
