@@ -22,6 +22,10 @@
 /// - `<text:tab/>` : tabulation -> `\t`.
 /// - `<text:line-break/>` : saut de ligne -> `\n`.
 ///
+/// - Paragraphe ou tableau ouvert à l'intérieur d'un paragraphe (zone de
+///   texte, forme, note) : séparé de ce qui précède (P2-1315), sinon un nom
+///   collé au mot d'avant (« SignatureMme X ») part en clair.
+///
 /// - Tableaux (P2-65) : `</table:table-cell>` -> tabulation entre cellules,
 ///   `</table:table-row>` -> `\n` ; dans une cellule, paragraphes, tabulations et
 ///   sauts de ligne deviennent des espaces ; une cellule couverte
@@ -77,6 +81,9 @@ String extractOdtPlainText(String contentXml,
   var repetition = 1;
   var tabsEnAttente = 0;
   var nonLuDepth = 0;
+  // Paragraphes et titres ouverts : au-delà de zéro, un nouveau paragraphe est
+  // celui d'une zone de texte, d'une forme ou d'une note (P2-1315).
+  var paragraphes = 0;
 
   for (final match in balisesXml(contentXml)) {
     if (captureDepth > 0 && nonLuDepth == 0) {
@@ -101,6 +108,16 @@ String extractOdtPlainText(String contentXml,
       continue;
     }
     final saut = celluleDepth > 0 ? ' ' : '\n';
+    if (_paragraphEndTags.contains(name)) {
+      if (_isClosingTag(tag)) {
+        if (paragraphes > 0) paragraphes--;
+      } else {
+        if (paragraphes > 0) {
+          (celluleDepth > 0 ? cellule : buffer).write(saut);
+        }
+        if (_isOpeningTag(tag)) paragraphes++;
+      }
+    }
     if (_captureTags.contains(name)) {
       if (_isOpeningTag(tag)) {
         captureDepth++;
@@ -121,6 +138,9 @@ String extractOdtPlainText(String contentXml,
       if (!tag.startsWith('</')) {
         final vide = tag.endsWith('/>');
         if (celluleDepth == 0) {
+          // Tableau d'une zone de texte : la cellule est nettoyée de ses
+          // blancs, la séparation se pose avant elle.
+          if (paragraphes > 0) buffer.write('\n');
           buffer.write('\t' * tabsEnAttente);
           tabsEnAttente = 0;
           cellule.clear();
