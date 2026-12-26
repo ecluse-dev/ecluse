@@ -733,6 +733,54 @@ final class PrenomInseeDetector implements EntityDetector {
         _estParticipe(bas);
   }
 
+  static const String _es = '[ \\t\u00A0\u202F]';
+
+  /// Verbe de résidence ou de naissance : après lui, « à » ouvre un lieu.
+  /// « résident » n'y est pas : c'est le plus souvent la personne.
+  static final RegExp _residenceA = RegExp('(?<![\\w$_minuscule$_majuscule])'
+      '(?:[Hh]abit(?:e|es|ent|ait|ant)|[Rr]éside|[Rr]ésidait|[Rr]ésidant|'
+      '[Dd]emeur(?:e|ait|ant)|[Vv](?:it|ivait|ivant)|[Nn]ée?s?|'
+      '[Dd]omiciliée?s?)$_es+à$_es+\$');
+
+  static const String _moisDuLieu =
+      '(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|'
+      'octobre|novembre|décembre)';
+
+  /// Ce qui doit suivre la commune : une ponctuation, une fin de ligne ou une
+  /// date. « Il vit à Lucy sa montre » : « Lucy » y est une personne.
+  static final RegExp _apresCommune = RegExp(
+      '$_es*(?:\$|[.,;:!?)\\r\\n])|'
+      '$_es+(?:(?:depuis|en|le|du)$_es+)?(?:le$_es+)?'
+      '(?:\\d{1,2}(?:er)?$_es+$_moisDuLieu|\\d{1,2}[/.]\\d{1,2}|'
+      '(?:19|20)\\d\\d|$_moisDuLieu)(?![\\p{L}\\d])',
+      unicode: true);
+
+  /// « 12 boulevard Pasteur » : un numéro en chiffres **et** un type de voie.
+  static final RegExp _numeroEtVoie =
+      RegExp('(?<![\\w$_minuscule$_majuscule])\\d{1,4}$_es*(?:bis|ter|,)?$_es+'
+          '(?:[Rr]ue|[Bb]oulevard|[Bb]d\\.?|[Aa]venue|[Ii]mpasse|[Aa]llée|'
+          '[Cc]hemin|[Pp]lace|[Cc]ours|[Qq]uai|[Ss]quare|[Rr]oute)$_es+\$');
+
+  /// Ce qui peut suivre le nom d'une voie sans qu'il soit le sujet d'un verbe.
+  static final RegExp _finDeVoie =
+      RegExp('$_es*(?:\$|[.,;:!?()\\r\\n])', unicode: true);
+
+  /// Le mot nomme la commune de résidence ou de naissance (« réside à
+  /// Nancy. ») ou la voie d'une adresse numérotée : ce n'est pas une personne
+  /// (P2-1163). Deux voies seulement, chacune fermée des deux côtés ; tout le
+  /// reste demeure un nom, car un « à » nu ou une voie sans numéro désignent
+  /// aussi bien une personne.
+  static bool _nommeUnLieu(String text, int debut, int fin) {
+    final avant = text.substring(debut > 48 ? debut - 48 : 0, debut);
+    if (_residenceA.hasMatch(avant)) {
+      return _apresCommune.matchAsPrefix(text, fin) != null &&
+          _communes.contains(
+              normName(text.substring(debut, fin)).replaceAll('-', ' '));
+    }
+    return _numeroEtVoie.hasMatch(avant) &&
+        _finDeVoie.matchAsPrefix(text, fin) != null;
+  }
+
   /// Prénom de la table INSEE écrit seul, avec sa majuscule, au milieu d'une
   /// phrase (P2-1009, règle P2 de `agent/specs/P2-993.md`) : « Nous avons reçu
   /// Souleymane » partait en clair. Les prénoms de la liste écrite à la main
@@ -740,7 +788,8 @@ final class PrenomInseeDetector implements EntityDetector {
   /// majuscule ne dit rien.
   ///
   /// Coût accepté (décision 270) : un nom de salle, de produit, de logiciel ou
-  /// de commune qui est aussi un prénom est masqué. Un mot seul n'établit aucun
+  /// de commune qui est aussi un prénom est masqué, sauf derrière un verbe de
+  /// résidence ou un numéro de voie ([_nommeUnLieu]). Un mot seul n'établit aucun
   /// patronyme : il n'est pas repris ailleurs dans le dossier.
   Iterable<DetectedEntity> _prenomsSeuls(String text) sync* {
     for (final m in _motifSeul.allMatches(text)) {
@@ -751,6 +800,7 @@ final class PrenomInseeDetector implements EntityDetector {
               text.substring(m.start > 12 ? m.start - 12 : 0, m.start)) ||
           _motCourantSeul(mot) ||
           _ecarteParLeVoisinage(text, m.start, m.end) ||
+          _nommeUnLieu(text, m.start, m.end) ||
           _paireExclueAutour(text, m.start, m.end)) {
         continue;
       }

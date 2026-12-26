@@ -6554,3 +6554,9 @@ aussi une commune, seul en fin de ligne (« Ch 7 Roux. ») ; un numéro sans « 
 chiffres en tête de ligne suivis de « : ». **Masqué à tort** : un mot à majuscule qui n'est pas un nom et qui porte le même
 indice (« Ch 34 Pyrexie », « Ch 3 Siphon bouché ») ; en minuscules après le numéro, il reste lisible. La restauration rend le
 texte exact.
+
+**Voie et commune de résidence typées NOM (P2-1163).** Deux formes seulement restent lisibles : un verbe de résidence ou de
+naissance suivi de « à » et d'une commune, elle-même suivie d'une ponctuation, d'une fin de ligne ou d'une date ; un numéro en
+chiffres, un type de voie et le nom. **Toujours typés NOM** (à tort quand c'est un lieu) : « infirmière à Lucy », « en pleine rue
+Yaroslav », « habite à Nancy chez sa fille », une voie sans numéro, une adresse dictée en toutes lettres. **Reste en clair** :
+une personne nommée comme une commune derrière ces deux formes (« née à Lucy. » au sens « donnée à Lucy »).
