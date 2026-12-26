@@ -3296,3 +3296,12 @@ restent révisables par le mainteneur.
     5. **P2-1179 (#1761) n'est pas intégrée** : 5 dossiers sur 12 000 perdaient un nom à la pièce suivante. Reprise : P2-1216.
     6. **Durée des tests** (P2-1191) : découper la CI en trois lots ramènerait `ecluse_redact` à environ dix minutes, calcul non essayé. Cela touche `.github/` : au mainteneur.
     7. **Contrôle du pilote** (graine 314) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué, 342 textes masqués en plus ; témoin de 480 textes : 0 ; grille de 3 504 textes et pièces : aucun mot ne redevient lisible. Indicateur : mots 16 / 6 570, mots de noms en clair 20 / 467, inchangé. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+315. **26 décembre, 6 h 15 (décision du pilote, révisable par le mainteneur).** Douze tâches en une PR : P2-1185 (#1791), P2-1214 (#1792), P2-1215 (#1793), P2-1217 (#1796), P2-1200 (#1797), P2-1209 (#1798), P2-1222 (#1799), et cinq branches poussées sans PR ouverte : P2-1203, P2-1154, P2-1166 (agent E), P2-1183 (#1783) et P2-1198 (#1784).
+    1. **« La salariée X », « Le stagiaire X », « L’élève X », « Le client X »** (P2-1203) : nom masqué et repris. Coût : 18 témoins sur 200 ont un mot masqué, 8 avant ; le pilote rend « rémunéré », « connexion », « insatisfait ».
+    2. **En minuscules** : « sa fille yvette » (P2-1154), 189 prénoms sur 200 en clair avant, 8 après ; « mme du quorvaux », « mme de la quorvaux » (P2-1166). Un mot ordinaire à cette place serait masqué et repris : le pilote a ajouté 35 mots courants absents du fichier des noms (« planning », « téléphone »).
+    3. **En capitales** : « M. X EST LÀ. » puis « X A BIEN DORMI. » (P2-1183) ; « J. X » et « X P. » (P2-1198), objectif partiel : « X P. » reste en clair 63 à 70 fois sur 100.
+    4. **YAML et tableau associatif** (P2-1200) : « nom: X », « nom => X ».
+    5. **Sécurité** : le cache des communes lues est vidé (P2-1217). Une réponse de LLM malveillante peut ranger toute la table dans une adresse d’image, sans signal (P2-1214) : P2-1227 prépare le choix.
+    6. **Lots** : les notes d’avant la décision 308 sont retirées de `agent/LOTS.md` (elles restent dans l’historique), leurs consignes durables passent dans les règles communes.
+    7. **Contrôle du pilote** (graine 315) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0 ; grille de 1 674 textes et pièces : aucun mot ne redevient lisible. Indicateur : mots 16 / 6 570, mots de noms en clair 20 / 467, inchangé. Garde de couverture : résultat dans la PR, lu avant la fusion.

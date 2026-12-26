@@ -2483,7 +2483,7 @@ après (carte de P2-341).
   « mme de l'quorvaux » et, derrière « informer, prévenir, aviser, annoncer »,
   « mme du quorvaux » ; depuis P2-1166, « mme du quorvaux », « mme des quorvaux » et « mme de la quorvaux » sont masqués
   et le nom repris, sauf s'il figure dans une liste fermée de lieux, de services et de soins. **Coût** : tout autre mot derrière
-  ces formes est masqué et repris ensuite (« mme du tableau ») : 63 textes sur 176 composés à partir des mots qui suivent « du,
+  ces formes est masqué et repris ensuite (« mme du tableau ») : 63 textes sur 176 (avant l'ajout de 35 mots, décision 315) composés à partir des mots qui suivent « du,
   des, de la » dans les corpus de travail et témoin. Restent aussi en clair un patronyme égal à une fonction, un lieu ou un
   complément courant (« le maire », « de garde ») ou, derrière « le, la, les »,
   à un verbe conjugué. **Coût** : un mot ordinaire absent des listes fermées
