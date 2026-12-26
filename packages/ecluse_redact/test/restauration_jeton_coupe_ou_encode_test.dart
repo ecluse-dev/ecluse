@@ -28,6 +28,7 @@ void main() {
     'soulignement encodé': 'https://exemple.invalid/r?q=[NOM%5F1]',
     'tout encodé': '?q=%5BNOM%5F1%5D',
     'espace encodée': '?q=%5BNOM%201%5D',
+    'crochets échappés et tabulation': '\\[NOM\t1\\]',
   };
 
   for (final MapEntry(key: nom, value: forme) in signales.entries) {
@@ -72,6 +73,7 @@ void main() {
       'NOM\n1',
       '[\nNOM_1\n]',
       '[ NOM 1 ]',
+      '\\[NOM 99\\]',
       '[NOM_1]',
       '[LITTERAL_1]',
     ]) {

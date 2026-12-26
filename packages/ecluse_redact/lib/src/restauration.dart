@@ -235,7 +235,7 @@ final RegExp _formeJetonCoupeOuEncode = RegExp(
     'LITTERAL',
   ].map((l) => l.replaceAll('_', _coupure)).join('|')})'
   '($_coupure)'
-  r'([0-9]{1,6}(?:\.[0-9]{1,6})?)[\s\u200B-\u200D\u2060]*(\]|%5[Dd])',
+  r'([0-9]{1,6}(?:\.[0-9]{1,6})?)[\s\u200B-\u200D\u2060]*\\?(\]|%5[Dd])',
 );
 
 /// Séparateur d'un jeton que la restauration tolère déjà : entre crochets
