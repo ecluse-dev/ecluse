@@ -1,0 +1,83 @@
+import 'dart:math';
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+// P2-1245 : lancer depuis la racine avec
+// dart --packages=$PWD/.dart_tool/package_config.json <ce fichier>
+
+/// 100 patronymes inventés, graine 1245.
+List<String> noms() {
+  final r = Random(1245);
+  const a = ['Zav', 'Quor', 'Brel', 'Kel', 'Droz', 'Marv', 'Plou', 'Trég', 'Gwen', 'Vauq', 'Orl', 'Sarz', 'Fenv', 'Hulm', 'Jask'];
+  const m = ['ri', 've', 'bru', 'lo', 'da', 'mi', 'zo', 'ne'];
+  const f = ['llec', 'nard', 'vic', 'quet', 'ssin', 'land', 'mel', 'raud', 'zec', 'lin'];
+  final s = <String>{};
+  while (s.length < 100) {
+    s.add('${a[r.nextInt(a.length)]}${m[r.nextInt(m.length)]}${f[r.nextInt(f.length)]}');
+  }
+  return s.toList();
+}
+
+final voies = <String, String? Function(String)>{
+  'sans pièce 1 (témoin)': (x) => null,
+  'civilité « M. X est venu. »': (x) => 'M. $x est venu.',
+  'formulaire « Nom : X »': (x) => 'Nom : $x\nPrénom : Odile',
+  'formulaire « NOM : X » capitales': (x) => 'NOM : ${x.toUpperCase()}\nPRÉNOM : ODILE',
+  'colonne de rôle (markdown)': (x) => '| Résident | Chambre |\n|---|---|\n| $x | 12 |',
+  'colonne de rôle (CSV « ; »)': (x) => 'Patient;Chambre\n$x;12',
+  'tableau HTML': (x) => '<table><tr><th>Nom</th><th>Chambre</th></tr><tr><td>$x</td><td>12</td></tr></table>',
+  'JSON': (x) => '{"nom": "$x", "prenom": "Odile", "chambre": 12}',
+  'YAML': (x) => 'patient:\n  nom: $x\n  prenom: Odile\n  chambre: 12',
+  'SQL': (x) => "INSERT INTO patients (nom, prenom, chambre) VALUES ('$x', 'Odile', 12);",
+  'vCard': (x) => 'BEGIN:VCARD\nVERSION:3.0\nN:$x;Odile;;;\nFN:Odile $x\nEND:VCARD',
+  'HL7': (x) => 'MSH|^~\\&|APP|FAC|||202612260800||ADT^A01|1|P|2.5\nPID|1||12345||${x.toUpperCase()}^ODILE',
+  'FHIR': (x) => '{"resourceType": "Patient", "name": [{"family": "$x", "given": ["Odile"]}]}',
+  'courriel (en-tête)': (x) => 'De : Odile $x <odile@example.org>\nObjet : visite',
+  'courriel (adresse seule)': (x) => 'Écrire à odile.${x.toLowerCase().replaceAll('é', 'e')}@example.org pour la visite.',
+  'adresse postale': (x) => 'Odile $x\n12 rue des Lilas\n25000 Besançon',
+  '« La salariée X »': (x) => 'La salariée $x est absente.',
+  '« mme du x »': (x) => 'mme du ${x.toLowerCase()} est venue.',
+  '« sa fille x »': (x) => 'sa fille ${x.toLowerCase()} est venue.',
+  '« Sa fille X »': (x) => 'Sa fille $x est venue.',
+  '« Patient : X » seul': (x) => 'Patient : $x',
+  '« Résident : X » seul': (x) => 'Résident : $x',
+  'deux lignes de rôle': (x) => 'Résident : $x\nInfirmière : Odile Kervadec',
+};
+
+final reprises = <String, String Function(String)>{
+  'Vu X ce matin.': (x) => 'Vu $x ce matin.',
+  'X DORT.': (x) => '${x.toUpperCase()} DORT.',
+  'x a bien dormi': (x) => '${x.toLowerCase()} a bien dormi',
+};
+
+bool visible(String t, String x) => RegExp(
+        '(?<![\\p{L}])${RegExp.escape(x.toLowerCase())}(?![\\p{L}])',
+        unicode: true)
+    .hasMatch(t.toLowerCase());
+
+Future<void> main(List<String> args) async {
+  final ns = noms();
+  print('| Voie (pièce 1) | visible en pièce 1 | ${reprises.keys.map((k) => '« $k »').join(' | ')} |');
+  print('|---|---:|${'---:|' * reprises.length}');
+  for (final v in voies.entries) {
+    var p1 = 0;
+    final c = List.filled(reprises.length, 0);
+    String? ex;
+    for (final x in ns) {
+      var i = 0;
+      for (final rep in reprises.values) {
+        final d = Dossier();
+        final t = v.value(x);
+        if (t != null) {
+          final a = await Ecluse.redact(t, dossier: d);
+          if (i == 0 && visible(a.maskedText, x)) p1++;
+          if (i == 0) ex ??= a.maskedText;
+        }
+        final b = await Ecluse.redact(rep(x), dossier: d);
+        if (visible(b.maskedText, x)) c[i]++;
+        i++;
+      }
+    }
+    print('| ${v.key} | ${v.value(ns[0]) == null ? '—' : p1} | ${c.join(' | ')} |');
+    if (args.isNotEmpty && ex != null) print('    ex : ${ex.replaceAll('\n', '⏎')}');
+  }
+}
