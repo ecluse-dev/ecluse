@@ -2008,8 +2008,9 @@ des noms du corpus flou adversarial de 72,3 à 61,2 % et 3 pathologies sur 300 �
 à tort ; cette forme filtrée ne touche pas ce corpus (voir `bench/ETAT.md` pour chaque écart).
 **Coût accepté, mesuré** (`Ecluse.redact`) : voir le tableau de P2-337 dans `bench/ETAT.md`.
 **Ce qui reste ouvert.** (0) **Un prénom en minuscules suivi d'un patronyme capitalisé**
-(« m. julien Chevrier », « julien Chevrier ») reste **en clair**, sur `main` comme après P2-337 :
-le garder entier (essai de P2-337) masquait « habite Saint-Martin » (13 documents sur 400 du
+(« m. julien Chevrier ») est masqué depuis P2-1182, aux conditions dites à son paragraphe (prénom courant, hors homographes).
+Hors de ces conditions, il reste **en clair** : le garder entier dans le détecteur des noms en minuscules (essai de P2-337)
+masquait « habite Saint-Martin » (13 documents sur 400 du
 corpus QI adversarial) et « Suivi : 51943 a. Rapport » (7 sur 31 200, corpus « mots neutres »), et
 la commune masquée comme nom échappait au score de ré-identification. Non mesuré : la part de
 ces graphies dans des textes réels. (1) **Aucun avertissement** n'est émis pour ces noms : l'avertissement
