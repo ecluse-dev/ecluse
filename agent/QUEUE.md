@@ -1264,7 +1264,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1195 | code | Sécurité : un cache de mots du détecteur de noms survit à `Dossier.fermer()` (décision 312) | - | fusionnée |
 | P2-1196 | code | « Il a eu un petit malaise » reste lisible après « M. Petit », reprise après la sonde de #1758 (décision 312) | - | à faire |
 | P2-1197 | code | Fuite : en capitales, nom derrière « MAÎTRE », « LE DOSSIER », « C/ », « DIRECTRICE », « KINÉ » (décision 312) | - | reportée (attend le mainteneur, P2-1184) |
-| P2-1198 | code | Fuite : en capitales, « J. X » et « X P. » (décision 312) | - | à faire |
+| P2-1198 | code | Fuite : en capitales, « J. X » et « X P. » (décision 312) | - | PR ouverte |
 | P2-1199 | code | Fuite : en capitales, prénom derrière une fonction, « L’IDE JOSIANE » (décision 312) | P2-1197 | fusionnée |
 | P2-1200 | code | Fuite : `nom: X` en YAML et `nom => X` (décision 312) | - | PR ouverte |
 | P2-1201 | code | Fuite : paire champ et valeur, `<input name="nom" value="X">`, `{"champ": "nom", "valeur": "X"}` (décision 312) | P2-1200 | à faire |
