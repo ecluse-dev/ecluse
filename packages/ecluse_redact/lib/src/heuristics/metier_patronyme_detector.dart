@@ -211,7 +211,9 @@ final class MetierPatronymeDetector implements EntityDetector {
           'technicien tellement temps tenu tiers toi toujours tout tres triste '
           'trop type unique vendeur vis-a-vis vite voici voila votre '
           'bis badge dossier numero planning preavis salaire senior vip pro '
-          'premium gold junior reference')
+          'premium gold junior reference '
+          // « Le client idéal » : témoin d'un test existant, et ses voisins.
+          'ideal loyal general final normal special habituel principal')
       .split(' ')
       .toSet();
 
