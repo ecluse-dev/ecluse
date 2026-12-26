@@ -3253,3 +3253,11 @@ restent révisables par le mainteneur.
     3. **P2-1148** : presque tous les numéros d'une personne derrière un libellé rare restent en clair (1 932 à 1 966 sur 1 980 selon la forme). Trois fiches : P2-1174 à P2-1176.
     4. **P2-1152 (#1746) est renvoyée** : la fuite est fermée, mais les témoins de la sonde sont masqués à 41 à 63 % dans cinq familles. P2-1177 demande un indice au lieu d'une liste plus longue.
     5. **Contrôle du pilote** (graine 309) contre `main`, décision 308 comprise : 25 000 textes et 12 000 dossiers, aucun mot démasqué, 53 textes masqués en plus ; témoin de 480 textes : 0 ; grille de 3 694 textes et pièces : aucun mot ne redevient lisible. Indicateur : phrases masquées à tort 13 / 655, mots 16 / 6 570, mots de noms en clair 20 / 467, inchangé. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+310. **26 décembre, 1 h 15 (décision du pilote, révisable par le mainteneur ; à sa demande : les agents sont trop au repos).** P2-1138 (#1755) et P2-1170 (#1756), deux mesures ; seize fiches ; lots allongés. Aucun code.
+    1. **Pourquoi les agents attendaient** : une fusion bloquée neuf heures le 25 décembre ; le plafond de 16 PR atteint à 22 h 50 ; des lots courts dont chaque tâche attendait la précédente ; la suite de tests entière (28 à 40 minutes) relancée sur `main` à chaque départ ; et une garde de 45 minutes qui bloquait l'agent après une session pourtant finie.
+    2. **Règles communes** écrites en tête de `agent/LOTS.md` : la CI verte de `main` vaut passage des tests au départ ; pendant un contrôle long, la tâche suivante commence ; une session qui a publié son compte rendu est finie.
+    3. **Chaque lot a au moins quatre tâches prenables sans attendre une fusion.** Plusieurs dépendances sont levées : le pilote résout les conflits.
+    4. **P2-1151 est reportée** : deux sondes (#1716, #1754) montrent des noms qui repartent en clair pour rendre un mot lisible. P2-1158 est reprise en P2-1179.
+    5. **Le mainteneur demande la lecture de PowerPoint** : P2-1185 à P2-1188, d'après `agent/specs/P2-982.md`, choix D1 à D4 acceptés.
+    6. **Règle de numéro N1 gardée** (P2-1170) : un numéro de trop vaut mieux que deux patients réunis.
