@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:ecluse_redact/src/heuristics/libelle_champ_detector.dart';
 
 import 'package:ecluse_redact/ecluse_redact.dart';
 import 'package:test/test.dart';
@@ -50,6 +51,15 @@ void main() {
     }
   });
 
+  test('la civilité reste lisible et n’est pas apprise comme un nom', () async {
+    for (final civilite in ['Dr', 'Me', 'Docteur']) {
+      final sortie = await masque(
+          '| Nom | $civilite Quorvaux |\nLe $civilite Brelard passe.');
+      expect(sortie, startsWith('| Nom | $civilite [NOM_1] |'));
+      expect(sortie, contains('Le $civilite ['));
+    }
+  });
+
   test('un en-tête, une chose ou une réponse d’attente restent lisibles',
       () async {
     for (final t in [
@@ -61,6 +71,7 @@ void main() {
       '| Nom | Adresse |',
       '| Nom | Affectation |',
       '| Nom | Valeur |',
+      '| Nom | Surnom |',
       '| Manager | Directrice adjointe |',
       '| Manager | Chef de service |',
       '| Manager | Responsable |',
@@ -74,5 +85,15 @@ void main() {
     ]) {
       expect(await masque(t), t);
     }
+  });
+
+  test('de longs blancs ne coûtent pas leur carré', () {
+    final blancs = ' ' * 200000;
+    final chrono = Stopwatch()..start();
+    const detecteur = LibelleChampDetector();
+    for (final t in ['| Nom$blancs', '| Nom |$blancs', '| Nom | Q$blancs']) {
+      expect(detecteur.detect(t), isEmpty);
+    }
+    expect(chrono.elapsed, lessThan(const Duration(seconds: 2)));
   });
 }
