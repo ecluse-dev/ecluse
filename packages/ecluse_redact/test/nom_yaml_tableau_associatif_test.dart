@@ -65,6 +65,23 @@ void main() {
     }
   });
 
+  test('la valeur de la clé est masquée, pas sa copie en commentaire',
+      () async {
+    for (final nom in [..._noms, 'Li']) {
+      final texte = 'id: 4\n  nom: $nom  # dossier $nom';
+      final masque = (await Ecluse.redact(texte)).maskedText;
+      expect(masque, 'id: 4\n  nom: [NOM_1]  # dossier $nom');
+    }
+  });
+
+  test('« prénom: » et « âge: » comptent comme autres clés', () async {
+    for (final nom in _noms) {
+      for (final texte in ['prénom: Marie\nnom: $nom', 'nom: $nom\nâge: 80']) {
+        expect((await Ecluse.redact(texte)).maskedText, isNot(contains(nom)));
+      }
+    }
+  });
+
   test('200 témoins : 5 % masqués au plus', () async {
     final touches = <String>[];
     for (final texte in _temoins) {

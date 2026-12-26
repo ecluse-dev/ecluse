@@ -719,8 +719,9 @@ final class IntroducteurNomDetector implements EntityDetector {
 
   /// Une ligne « clé: valeur » : deux au moins font un document de données.
   static final RegExp _ligneDeDonnee = RegExp(
-    '^$_h*(?:-$_h+)?[a-z_][a-z0-9_-]*:(?=$_h|\r?\$)',
+    '^$_h*(?:-$_h+)?[\\p{Ll}_][\\p{Ll}0-9_-]*:(?=$_h|\r?\$)',
     multiLine: true,
+    unicode: true,
   );
 
   /// « nom: Quenelle » seul, sans retrait, sans tiret, sans guillemets et sans
@@ -756,8 +757,10 @@ final class IntroducteurNomDetector implements EntityDetector {
             forme == _yaml && !_enDonnee(text, m)) {
           continue;
         }
-        // La valeur est le dernier texte de la correspondance qui l'égale.
-        final debut = m.start + m.group(0)!.lastIndexOf(valeur);
+        // La valeur suit la clé : sa copie en commentaire n'est pas elle.
+        final ligne = m.group(0)!;
+        final apresCle = ligne.indexOf(forme == _yaml ? ':' : '=>');
+        final debut = m.start + ligne.indexOf(valeur, apresCle + 1);
         for (final e
             in const LibelleChampDetector().detect('<nom>$valeur</nom>')) {
           yield _entite(text, debut + e.start - 5, debut + e.end - 5);
