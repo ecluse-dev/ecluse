@@ -515,6 +515,14 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   identifiant de la forme « 12-03 » y reste donc en clair. **Masqué à tort** :
   un autre nombre d'au moins trois caractères écrit juste derrière le libellé
   (« ID séjour 2026 »).
+- **NDA, ordonnance, accident du travail et carte Vitale** (P2-1298). Masqués :
+  cinq chiffres au moins, derrière « NDA », ou derrière « numéro » ou « n° »
+  joint à « ordonnance », « accident du travail », « AT » ou « carte Vitale »
+  (« Carte Vitale n° »). **Restent en clair** : la valeur sans libellé, derrière
+  « ordonnance : » ou « AT : » seuls, et une tournure où un autre mot sépare le
+  libellé du numéro. **Masqué à tort** : un autre nombre d'au moins cinq
+  chiffres écrit juste derrière (« NDA 75001 »). Les formats réels n'ont pas été
+  vérifiés.
 - **Cartes bancaires** (P2-1007). Masqué : un numéro de 13 à 19 chiffres,
   collé ou en groupes (espaces, tirets), à préfixe d'un réseau connu et clé de
   Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »

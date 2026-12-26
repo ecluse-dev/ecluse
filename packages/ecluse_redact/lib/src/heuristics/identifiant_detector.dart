@@ -1536,6 +1536,49 @@ final class IdentifiantDetector implements EntityDetector {
           ),
       ];
 
+  // --- Numéros de soin (P2-1298) ---------------------------------------------
+
+  static const String _numeroOuN = '(?:numéro|num\\.?|n[°º]|no\\.)';
+
+  /// NDA, ordonnance, accident du travail et carte Vitale. « NDA » désigne un
+  /// numéro à lui seul (suivi de cinq chiffres au moins) ; les autres veulent
+  /// « numéro » ou « n° », devant ou derrière : « AT » ou « ordonnance » seuls
+  /// ne sont pas un libellé. La valeur est le groupe 1.
+  static final RegExp _numeroDeSoin = RegExp(
+    '(?<![A-Za-zÀ-ÿ0-9])(?:'
+    '$_numeroOuN$_h*(?:(?:de|d[\'’])$_h*(?:(?:la|l[\'’])$_h*)?)?'
+    '(?:NDA|ordonnance|accident$_h+du$_h+travail|AT'
+    '|(?:série$_h+de$_h+(?:la$_h+)?)?carte$_h+vitale'
+    '|séjour$_h*\\($_h*NDA$_h*\\))'
+    '|(?:ordonnance|accident$_h+du$_h+travail|AT|carte$_h+vitale)$_h*$_numeroOuN'
+    '|NDA(?:$_h*$_numeroOuN)?'
+    ')(?![A-Za-zÀ-ÿ])'
+    '(?:$_h+est(?:$_h+le)?(?![A-Za-zÀ-ÿ]))?'
+    '["\']?$_h*(?:[:=#\\u001F]$_h*)?'
+    '(?:(?:n[°º]|no\\.|numéro)$_h*:?$_h*)?'
+    // Une date ou un montant derrière un blanc ne prolonge pas le numéro.
+    '((?:[A-Z]{1,4}[\\-./]?)?[0-9]{1,20}'
+    '(?:(?:$_h(?!$_pasUnGroupe)|[.\\-/_])[0-9]{2,20}){0,6})'
+    '(?![A-Za-z0-9]|[.,/:][0-9]|$_h?(?:%|€|EUR|euros?|h[0-9]))',
+    caseSensitive: false,
+  );
+
+  /// Cinq chiffres au moins : « ordonnance n° 3 » est un rang.
+  static List<DetectedEntity> _numerosDeSoin(String text) => [
+        for (final match in _numeroDeSoin.allMatches(text))
+          if (_chiffres.allMatches(match.group(1)!).length >= 5 &&
+              !_formeDeDate.hasMatch(match.group(1)!) &&
+              !_desAnnees.hasMatch(match.group(1)!))
+            DetectedEntity(
+              type: EntityType.identifiant,
+              start: match.end - match.group(1)!.length,
+              end: match.end,
+              value: match.group(1)!,
+              // Comme les pièces : un détecteur plus précis garde son type.
+              confidence: 0.25,
+            ),
+      ];
+
   static bool _ressembleAUnIdentifiant(String valeur) {
     final chiffres = RegExp('[0-9]').allMatches(valeur).length;
     final lettres = RegExp('[A-Za-z]').allMatches(valeur).length;
@@ -1704,6 +1747,7 @@ final class IdentifiantDetector implements EntityDetector {
     trouves.addAll(_reseauSansLibelle(text));
     trouves.addAll(_numerosDeSoignee(text));
     trouves.addAll(_numerosDeProcedure(text));
+    trouves.addAll(_numerosDeSoin(text));
     trouves.addAll(_badges(text));
     trouves.addAll(_numerosDuMedicoSocial(text));
     _separes(_libelleSepare, text, trouves);
