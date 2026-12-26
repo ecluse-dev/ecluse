@@ -72,4 +72,46 @@ void main() {
       }
     }
   });
+
+  // P2-1246 : avec « À … » derrière le verbe, la mention est de confiance 0,7
+  // et le patronyme n'était pas appris.
+  test('200 noms devant « DORT À … » : repris seul à la pièce suivante',
+      () async {
+    const suites = [
+      'M. JEAN {} DORT À LA CHAMBRE.',
+      'MME ODILE {} DORT À L’EHPAD.',
+      'M. PAUL {} MANGE À LA CANTINE.',
+      'MME ROSE {} RESTE À LA MAISON.',
+    ];
+    for (var i = 0; i < noms.length; i++) {
+      final nom = noms[i];
+      final phrase = suites[i % suites.length].replaceAll('{}', nom);
+      final casse = '${nom[0]}${nom.substring(1).toLowerCase()}';
+      expect(await suite(phrase, 'Vu $casse ce matin.'),
+          allOf(isNot(contains(casse)), endsWith(' ce matin.')),
+          reason: 'cas $i');
+      expect(await suite(phrase, '$nom SANS GLUTEN.'),
+          allOf(isNot(contains(nom)), endsWith(' SANS GLUTEN.')),
+          reason: 'cas $i');
+      // Ni « NE », ni « SE », ni « À » ne partent avec le nom.
+      expect(
+          await suite(phrase, '$nom NE DOIT PAS SE LEVER À JEUN.'),
+          allOf(
+              isNot(contains(nom)), endsWith(' NE DOIT PAS SE LEVER À JEUN.')),
+          reason: 'cas $i');
+      // Le verbe de la première pièce est déjà masqué sur `main` quand il
+      // revient (voir `LIMITES.md`) : seul le nom est vérifié ici.
+      expect(await suite(phrase, '$nom DORT.'), isNot(contains(nom)),
+          reason: 'cas $i');
+    }
+  });
+
+  test('« À … » derrière un mot du soin n’apprend rien', () async {
+    for (final mot in ['CHUTE', 'SELLES', 'TENSION', 'REPAS', 'DOULEUR']) {
+      expect(
+          await suite('M. PAUL $mot DORT À LA CHAMBRE.', '$mot SANS GRAVITÉ.'),
+          '$mot SANS GRAVITÉ.',
+          reason: mot);
+    }
+  });
 }

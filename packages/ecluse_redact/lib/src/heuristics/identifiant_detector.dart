@@ -1454,6 +1454,34 @@ final class IdentifiantDetector implements EntityDetector {
               ),
       ];
 
+  // --- Badge (P2-1240) ---------------------------------------------------------
+
+  /// Entre le libellé et la valeur : « n° », « : », une cellule.
+  static const String _liaisonDeBadge = '$_h*(?:(?:[Nn][°º]|[Nn]uméro)$_h*)?'
+      '(?:[:=|#\\u001F]$_h*)?';
+
+  /// Ce qui fait du nombre une heure, une durée, un montant ou une quantité :
+  /// « poste à 8 h », « Poste : 2 100 € », « 250 badges ».
+  static const String _pasUneMesure = r'(?![A-Za-z0-9]|[.,/:\-][0-9]'
+      '|$_h?(?:h(?![A-Za-zÀ-ÿ])|%|€|EUR|euros?|heures?)|$_h[0-9]{3})';
+
+  static final RegExp _numeroDeBadge = RegExp(
+    '(?<![A-Za-zÀ-ÿ])[Bb](?:adge|ADGE)(?![A-Za-zÀ-ÿ])$_liaisonDeBadge'
+    '((?:[A-Z]{1,3}[ \\u00A0\\u202F\\-]?)?[0-9]{3,10})$_pasUneMesure',
+  );
+
+  static List<DetectedEntity> _badges(String text) => [
+        for (final match in _numeroDeBadge.allMatches(text))
+          DetectedEntity(
+            type: EntityType.identifiant,
+            start: match.end - match.group(1)!.length,
+            end: match.end,
+            value: match.group(1)!,
+            // Comme les pièces : un détecteur plus précis garde son type.
+            confidence: 0.25,
+          ),
+      ];
+
   static bool _ressembleAUnIdentifiant(String valeur) {
     final chiffres = RegExp('[0-9]').allMatches(valeur).length;
     final lettres = RegExp('[A-Za-z]').allMatches(valeur).length;
@@ -1622,6 +1650,7 @@ final class IdentifiantDetector implements EntityDetector {
     trouves.addAll(_reseauSansLibelle(text));
     trouves.addAll(_numerosDeSoignee(text));
     trouves.addAll(_numerosDeProcedure(text));
+    trouves.addAll(_badges(text));
     _separes(_libelleSepare, text, trouves);
     _separes(_libelleSepareAPrefixe, text, trouves);
     _separes(_libelleSepareDroit, text, trouves);

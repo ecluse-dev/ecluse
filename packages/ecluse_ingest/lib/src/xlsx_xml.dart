@@ -80,8 +80,22 @@ final class ElementXml {
 /// Analyse [xml] en une passe. Lève une [FormatException] sans contenu si une
 /// balise est coupée ou mal emboîtée, si une entité est inconnue, ou si
 /// l'élément racine n'est pas [racine] dans l'espace de noms [espace].
+///
+/// [prefixe] nul : [espace] est l'espace de noms par défaut (`.xlsx`). Sinon la
+/// racine doit déclarer `xmlns:prefixe` (`.pptx`). Ni ce préfixe ni ceux
+/// d'[autresPrefixes] ne peuvent être redéfinis vers un autre espace de noms :
+/// le sens des balises changerait et leur texte serait lu de travers.
 ElementXml lisXml(String xml,
-    {required String racine, required String espace}) {
+    {required String racine,
+    required String espace,
+    String? prefixe,
+    Map<String, String> autresPrefixes = const {}}) {
+  final attendus = {
+    if (prefixe != null) 'xmlns:$prefixe': espace,
+    for (final MapEntry(:key, :value) in autresPrefixes.entries)
+      'xmlns:$key': value,
+  };
+  final declaration = prefixe == null ? 'xmlns' : 'xmlns:$prefixe';
   final document = ElementXml('', '');
   final pile = <ElementXml>[document];
   var i = 0;
@@ -117,9 +131,12 @@ ElementXml lisXml(String xml,
       final parent = pile.last;
       // Un espace de noms par défaut redéfini change le sens des balises.
       if (e._attributs.contains('xmlns') || pile.length == 1) {
-        final declare = e.attributs['xmlns'];
+        final declare = e.attributs[declaration];
         if (declare != espace && (declare != null || pile.length == 1)) {
           _illisible();
+        }
+        for (final MapEntry(:key, :value) in attendus.entries) {
+          if ((e.attributs[key] ?? value) != value) _illisible();
         }
       }
       if (parent.enfants.isEmpty) parent.enfants = [];

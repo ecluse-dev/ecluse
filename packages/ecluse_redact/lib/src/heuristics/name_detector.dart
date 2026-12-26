@@ -28,6 +28,7 @@ import 'tableau_csv.dart';
 import 'verbes_conjugues.dart';
 import '../drapeaux.dart';
 import '../prolongation_particule.dart';
+import 'vocabulaire_courant.dart';
 
 /// Clé de zone : la relecture « Œ » → « É » (P2-973) est éteinte dans cette
 /// zone (lecture « sans ma règle »).
@@ -7930,6 +7931,8 @@ final class NameDetector implements EntityDetector {
   /// détecteurs), ou `null`. [start] et [end] situent l'entité dans [text].
   static String? patronymeDeVoie(
       String text, int start, int end, String value) {
+    // P2-1208 : « Quorvaux J. » porte sa preuve dans sa forme.
+    if (patronymeDevantInitiale(value) case final nom?) return nom;
     final nom = sansCivilite(value);
     final mots = nom.split(RegExp(r'[ \t\u00A0\u202F]+'));
     final dernier = mots.last;
@@ -7962,6 +7965,61 @@ final class NameDetector implements EntityDetector {
     }
     return _estSurUneVoie(text, start, end) ? nom : null;
   }
+
+  /// P2-1208 : rend X quand [value] est « X I. » (un seul mot, puis une
+  /// initiale) et que X peut être un patronyme : sans quoi « Quorvaux J. :
+  /// pansement fait. Quorvaux dort. » laissait la seconde mention en clair. Un
+  /// mot courant, un mot de rôle, un verbe, un prénom connu ou une chose qui
+  /// porte une lettre (« Feuille B. ») ne sont jamais repris.
+  static String? patronymeDevantInitiale(String value) {
+    final m = _nomEtInitiale.firstMatch(value);
+    if (m == null) return null;
+    final nom = m[1]!;
+    final bas = nom.toLowerCase();
+    final cle = _foldAccents(bas);
+    if (nom.length < 3 ||
+        !_formeDeNomDeVoie.hasMatch(nom) ||
+        _looksLikeKnownFirstName(nom) ||
+        _jamaisAvantVerbe(nom) ||
+        _motsDeRole.contains(cle) ||
+        _suffixesDeMetier.hasMatch(cle) ||
+        _courantsSurUneVoie.contains(cle) ||
+        _portentUneLettre.contains(cle) ||
+        vocabulaireCourant.contains(cle) ||
+        MetierPatronymeDetector.motsNonPatronymes
+            .contains(cle.replaceAll('’', "'")) ||
+        nomsCommunsSujet.contains(cle) ||
+        estMotNeutre(bas) ||
+        verbesDeConsigne.contains(bas) ||
+        estVerbeConjugue(bas) ||
+        repriseEcartee(nom) ||
+        (nom == nom.toUpperCase() && estSigleExclu(nom))) {
+      return null;
+    }
+    return nom;
+  }
+
+  static final RegExp _nomEtInitiale = RegExp(
+      '^([^\\s.]+)[ \\t\u00A0\u202F]+\\p{Lu}(?:\\.-\\p{Lu})?\\.\$',
+      unicode: true);
+
+  /// Choses qu'un écrit désigne par une lettre (« Feuille B. »).
+  static final Set<String> _portentUneLettre = ('annexe salle lettre courrier '
+          'compartiment feuille planning tableau carnet registre couloir lot '
+          'bon classeur dossier casier porte bureau bloc zone aile box '
+          'vitamine hepatite groupe fiche formulaire article chapitre page '
+          'document note avis fiche bac sac boite carton etagere tiroir '
+          'armoire chariot chambre lit table poste unite service secteur '
+          'batiment pavillon entree sortie escalier ascenseur parking quai '
+          'hall atelier magasin local cabine vestiaire guichet borne prise '
+          'vanne clef cle badge code liste grille rang ligne colonne case '
+          'onglet rubrique section partie volet phase etape niveau type '
+          'categorie classe modele option plan schema photo figure point '
+          'item piece cahier livret notice affiche panneau ecran imprimante '
+          'ordinateur tablette telephone vehicule camion bus navette '
+          'toilette reunion douche repas soin visite sieste gouter')
+      .split(' ')
+      .toSet();
 
   static bool _estSurUneVoie(String text, int start, int end) {
     // Fenêtre bornée (P2-50) : le libellé ou la parenté touche le nom.
@@ -8316,6 +8374,14 @@ final class NameDetector implements EntityDetector {
   /// patronyme ordinaire, il emporterait le mot suivant (« X NE DOIT PAS »
   /// perdrait sa négation).
   static String? patronymeDevantSuite(String value, double confidence) {
+    // P2-1246 : « M. JEAN X DORT À LA CHAMBRE. » : la mention, prolongée
+    // jusqu'au verbe, sort à 0,7, et la forme de P2-1207 n'était pas apprise.
+    if (confidence == 0.7) {
+      final reste = sansCivilite(value);
+      return reste == value
+          ? null
+          : _nomApresPrenom(reste.split(_blancDansNom));
+    }
     if (confidence != 0.9) return null;
     final mots = sansCivilite(value).split(_blancDansNom);
     if (mots.length < 2 ||
