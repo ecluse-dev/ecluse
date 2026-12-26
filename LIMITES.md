@@ -3313,6 +3313,17 @@ silencieux). **Non traité** : cellules sur plusieurs lignes entre guillemets, c
 une abréviation (`NOM_USUEL`, `patient`), tableaux sans en-tête, colonnes combinées « Nom Prénom » dans la clé nue.
 Un tableau à virgule suivi directement d'une phrase qui contient une virgule est refusé : séparer par une ligne vide.
 
+**Tableau sans en-tête reconnu (P2-1295, décision 326).** « QUORVAUX;Sophie » sous « NOM_PAT;PRE_PAT » ou sans en-tête
+laissait le patronyme en clair une fois sur deux (P2-1290). Désormais : au moins trois lignes de même largeur, une
+colonne faite de prénoms (liste de la détection et fichier de l'Insee, mois et jours exceptés) et, à côté, une colonne
+en capitales : la colonne est masquée. Preuve à moitié là (entre la moitié et les quatre cinquièmes) : l'envoi est
+**refusé** (`TableauAmbiguException`). **Restent en clair** : un patronyme en minuscules (« Quorvaux;Sophie »), une
+colonne de noms qui n'est pas voisine de celle des prénoms, un tableau de moins de trois lignes, une colonne de
+prénoms qui répète le même, un tableau HTML sans en-tête ; et le patronyme ainsi trouvé n'est pas repris plus loin
+dans le texte ni dans le dossier. **Masqué à tort** : un mot en capitales à côté d'une colonne de prénoms qui n'en
+est pas une (couleurs ou fleurs à côté d'articles) ; en tableau à tabulations, le service voisin du prénom est plus
+souvent avalé (mesure P2-1290 : 335 cellules contre 270 sur 3 000).
+
 **Tableaux et blocs HTML (P2-63).** Arbitrage du 27 octobre (question 9). *Mesuré d'abord* : les titres Markdown
 (`## Date de naissance⏎12/03/1950`, `### Né le …`) étaient déjà traités ; `## Nom : Quenelle` reste en clair à cause de la
 règle « Nom » seul (une fiche d'identité exige « Prénom » à proximité, P2-36), pas à cause du titre. Les fuites étaient les
