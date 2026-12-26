@@ -1340,32 +1340,40 @@ tâches copiées ici sont prises par l'agent.
 | P2-1271 | code | PDF : colonnes centrées ou à droite, rangée unique ; avertir quand la frontière est douteuse (décision 321) | - | fusionnée |
 | P2-1272 | code | Deux tableaux de largeurs différentes à la suite : lire chacun au lieu de refuser (décision 321) | - | fusionnée |
 | P2-1273 | mesure | Noms en clair dans des messages courts, écrits vite, entre collègues (décision 321) | - | fusionnée |
-| P2-1274 | code | Sur-masquage : jours, médicaments, logiciels et étiquettes masqués derrière « Salariée : Prénom Nom » (décision 322) | - | PR ouverte |
-| P2-1275 | mesure | « X : » en tête de ligne avec un second indice (décision 322) | - | PR ouverte |
+| P2-1274 | code | Sur-masquage : jours, médicaments, logiciels et étiquettes masqués derrière « Salariée : Prénom Nom » (décision 322) | - | fusionnée |
+| P2-1275 | mesure | « X : » en tête de ligne avec un second indice (décision 322) | - | fusionnée |
 | P2-1276 | mesure | Noms en clair dans un échange complet : question, réponse de l’IA, relance (décision 322) | - | fusionnée |
 | P2-1277 | code | Fuite : `PID-9`, `NK1-30`, `display` d’une référence FHIR, entités XML (décision 323) | - | fusionnée |
 | P2-1278 | mesure | Les limites écrites dans `LIMITES.md` sont-elles encore vraies ? (décision 323) | - | fusionnée |
-| P2-1279 | code | Fuite : un nom déjà masqué dans la session revient en clair écrit en minuscules, 200 sur 200 (décision 324) | - | PR ouverte |
+| P2-1279 | code | Fuite : un nom déjà masqué dans la session revient en clair écrit en minuscules, 200 sur 200 (décision 324) | - | fusionnée |
 | P2-1280 | code | Fuite : « Son fils Priyan Aubvaux », prénom rare et nom inconnu derrière un lien de parenté (décision 324) | - | fusionnée |
 | P2-1281 | mesure | Un seul numéro pour toutes les écritures d’une personne dans la démo (décision 324) | - | fusionnée |
-| P2-1282 | code | Sur-masquage : « ok pr toi », « pr » en minuscules lu comme le titre « Pr » (décision 325) | - | PR ouverte |
-| P2-1283 | code | Sur-masquage : « gauthier veux sortir », le verbe écrit comme on parle entre dans le nom (décision 325) | - | PR ouverte |
-| P2-1284 | code | Fuite : « perrin sort demain », nom seul en minuscules en tête de message (décision 325) | - | PR ouverte |
+| P2-1282 | code | Sur-masquage : « ok pr toi », « pr » en minuscules lu comme le titre « Pr » (décision 325) | - | bloquée (réponse du mainteneur attendue) |
+| P2-1283 | code | Sur-masquage : « gauthier veux sortir », le verbe écrit comme on parle entre dans le nom (décision 325) | - | bloquée (réponse du mainteneur attendue) |
+| P2-1284 | code | Fuite : « perrin sort demain », nom seul en minuscules en tête de message (décision 325) | - | abandonnée (décision 327) |
 | P2-1285 | spec | Démo : un `Dossier` par session dans le sas (décision 325) | - | à faire |
 | P2-1286 | doc | `LIMITES.md` : corriger les seize phrases devenues fausses (décision 325) | - | fusionnée |
-| P2-1287 | mesure | « On note que X … » avec tout autre verbe : patronyme attesté ou mot inconnu (décision 325) | - | PR ouverte |
+| P2-1287 | mesure | « On note que X … » avec tout autre verbe : patronyme attesté ou mot inconnu (décision 325) | - | fusionnée |
 | P2-1288 | mesure | Numéros qui désignent une personne et partent en clair : quarante formes (décision 325) | - | fusionnée |
 | P2-1289 | mesure | Démo : trente documents ordinaires déposés l’un après l’autre (décision 325) | - | fusionnée |
 | P2-1290 | mesure | Tableaux sans en-tête ou à en-têtes inconnus (décision 325) | - | fusionnée |
 | P2-1291 | mesure | Ce qu’un `Dossier` apprend à tort (décision 325) | - | à faire |
-| P2-1292 | code | Fuite : « QUORVAUX (Priyan) », « Priyan (Quorvaux) », 50 sur 50 en clair (décision 326) | - | PR ouverte |
+| P2-1292 | code | Fuite : « QUORVAUX (Priyan) », « Priyan (Quorvaux) », 50 sur 50 en clair (décision 326) | - | fusionnée |
 | P2-1293 | code | Fuite : nom coupé au milieu dans une colonne étroite de PDF, 63 sur 80 en clair (décision 326) | - | à faire |
 | P2-1294 | code | Sur-masquage : « Me Martin⏎Avocat », « c/ Martin⏎Réf. », le mot de la ligne suivante pris pour un nom (décision 326) | - | à faire |
 | P2-1295 | code | Fuite : tableau à colonnes de noms sans en-tête reconnu, 50 % en clair (décision 326) | - | à faire |
 | P2-1296 | code | Tableaux : en-têtes abrégés (« NOM_PAT ») ou coupés entre guillemets (décision 326) | P2-1295 | à faire |
-| P2-1297 | code | Fuite : numéros fiscal, INE, étudiant, MSA, pension (décision 326) | - | PR ouverte |
-| P2-1298 | code | Fuite : numéros de NDA, ordonnance, accident du travail, « Carte Vitale n° » (décision 326) | - | PR ouverte |
-| P2-1299 | code | Fuite : numéros de contrat, bail, locataire, abonné, licence, casier, lecteur (décision 326) | - | PR ouverte |
+| P2-1297 | code | Fuite : numéros fiscal, INE, étudiant, MSA, pension (décision 326) | - | fusionnée |
+| P2-1298 | code | Fuite : numéros de NDA, ordonnance, accident du travail, « Carte Vitale n° » (décision 326) | - | fusionnée |
+| P2-1299 | code | Fuite : numéros de contrat, bail, locataire, abonné, licence, casier, lecteur (décision 326) | - | fusionnée |
+| P2-1300 | spec | Une option « patronymes de l’Insee » fournie par l’application : ce qu’elle ouvrirait et ce qu’elle coûterait (décision 327) | - | à faire |
+| P2-1301 | mesure | Fils d’e-mails collés : « De : », « À : », « Le lun. 3 mars, X a écrit », réponses citées « > » (décision 327) | - | à faire |
+| P2-1302 | mesure | Word : en-têtes, notes, commentaires, modifications suivies, zones de texte, propriétés du fichier (décision 327) | - | à faire |
+| P2-1303 | mesure | Démo : trente documents de cabinet d’avocat et de ressources humaines (décision 327) | - | à faire |
+| P2-1304 | mesure | Comptes rendus de réunion : présents, excusés, ordre du jour, relevé de décisions (décision 327) | - | à faire |
+| P2-1305 | mesure | Noms d’autres langues : arabes, africains, turcs, portugais, vietnamiens, chinois, d’Europe de l’Est (décision 327) | - | à faire |
+| P2-1306 | mesure | Conversation de dix tours dans la démo après P2-1279 (décision 327) | - | à faire |
+| P2-1307 | mesure | Sur-masquage : quatrième corpus de travail à l’aveugle, 300 textes (décision 327) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -7938,3 +7946,35 @@ Agent D. Fiche 2 du § 5 de `agent/specs/P2-1288.md`. L’indicateur (`bench/gen
 ### P2-1299 (décision 326)
 
 Agent D. Fiche 3 du § 5 de `agent/specs/P2-1288.md`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1300 (décision 327)
+
+Agent A. P2-1275, P2-1284 et P2-1287 concluent pareil : sans patronyme attesté, rien à gagner. Réunir leurs mesures et celles de P2-1160 et P2-1197 : pour chaque voie (« IDE X », « Ch 7 X », « X : », « que X », X en tête de message), noms gagnés, témoins masqués à tort, sur les mêmes 300 noms et 300 témoins. Dire comment l’application la charge (`ecluse_reference` porte déjà le fichier), le poids, le temps, le réglage de la démo. **Fini quand** : une page, un tableau, une recommandation par voie, et les tâches `code` découpées.
+
+### P2-1301 (décision 327)
+
+Agent A. 100 fils inventés de trois messages. Lire d’abord ce que les mesures passées couvrent déjà et le dire. **Fini quand** : noms en clair et mots masqués à tort par emplacement (en-tête, citation, signature) ; trois fiches au plus.
+
+### P2-1302 (décision 327)
+
+Agent D. Fichiers `.docx` fabriqués par script, un nom inventé à chaque emplacement. **Fini quand** : par emplacement, le nom est lu et masqué, ignoré avec un avertissement, ou perdu en silence (règle 4) ; trois fiches au plus.
+
+### P2-1303 (décision 327)
+
+Agent D. Même méthode que P2-1289, autres métiers : assignation, conclusions, contrat de travail, avenant, entretien annuel, solde de tout compte. **Fini quand** : noms et numéros en clair, mots courants masqués à tort, refus et temps ; les documents à ne pas montrer ; trois fiches au plus.
+
+### P2-1304 (décision 327)
+
+Agent F. 100 comptes rendus inventés, tous secteurs. **Fini quand** : noms en clair et mots masqués à tort par partie du document ; trois fiches au plus.
+
+### P2-1305 (décision 327)
+
+Agent F. 30 noms inventés ou très courants par famille, dans dix phrases de travail (civilité, tableau, signature, minuscules). **Fini quand** : par famille et par phrase, noms en clair en tout ou en partie, comparés à 30 noms français ; trois fiches au plus.
+
+### P2-1306 (décision 327)
+
+Agent B. Même méthode que P2-1276, dix messages, réponses qui déforment les jetons. **Fini quand** : noms en clair par tour, numéros par personne, erreurs de restauration, temps par message ; trois fiches au plus.
+
+### P2-1307 (décision 327)
+
+Agent E. L’indicateur (16 mots sur 6 570) vient de corpus qui ont servi à régler des règles. 300 textes de travail écrits sans lecture du dépôt, cinq métiers. **Fini quand** : mots masqués à tort et mots de noms en clair, les vingt règles en cause, trois fiches au plus.

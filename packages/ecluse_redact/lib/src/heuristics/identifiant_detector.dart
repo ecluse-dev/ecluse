@@ -1860,7 +1860,6 @@ final class IdentifiantDetector implements EntityDetector {
     trouves.addAll(_numerosDeSoignee(text));
     trouves.addAll(_numerosDeProcedure(text));
     trouves.addAll(_numerosDeSoin(text));
-
     trouves.addAll(_numerosDeContrat(text));
     trouves.addAll(_badges(text));
     trouves.addAll(_numerosDuMedicoSocial(text));
