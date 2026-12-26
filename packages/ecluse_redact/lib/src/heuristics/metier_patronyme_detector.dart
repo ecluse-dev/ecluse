@@ -64,9 +64,42 @@ final class MetierPatronymeDetector implements EntityDetector {
     'bénéficiaire', 'hébergée', 'hébergé', 'pensionnaire', //
   ];
 
+  /// P2-1203 : la même personne sous un rôle d'employeur, d'école ou de
+  /// commerce (« La salariée Quorvaux » en clair, 200 noms inventés sur 200).
+  /// Lus par un motif à part ([_apresRole]) : mêlés aux métiers, « Salarié
+  /// Infirmier Quorvaux » consommait « Infirmier » et démasquait le nom.
+  static const List<String> _rolesSuivis = [
+    'salariée', 'salarié', 'stagiaire', 'élève', 'cliente', 'client', //
+  ];
+
   static final RegExp _derrierePersonne = RegExp(
-    '^(?:${_personnesSuivies.map(_motif).join('|')})',
+    '^(?:${[..._personnesSuivies, ..._rolesSuivis].map(_motif).join('|')})',
   );
+
+  static final RegExp _derriereRole =
+      RegExp('^(?:${_rolesSuivis.map(_motif).join('|')})');
+
+  /// Qualificatifs d'un salarié, d'un élève ou d'un client écrits avec une
+  /// capitale (« Le client Régulier »). Lus derrière ces rôles seulement : ils
+  /// ne retirent rien à la lecture des autres mots. Un patronyme homonyme reste
+  /// en clair derrière un rôle, comme avant P2-1203. Sans accent ; féminin et
+  /// pluriel sont formés à la lecture.
+  static final Set<String> _qualitesDeRole = ('abonne acheteur actif '
+          'administratif agricole alternant apprenti boursier cadre commercial '
+          'confirme conducteur debiteur debutant declarant demandeur '
+          'demissionnaire detache expatrie expose fidele greviste important '
+          'interim intermittent junior licencie manager mineur modele mystere '
+          'occasionnel officier particulier permanent premium privilegie '
+          'professionnel prospect redoublant regulier saisonnier satisfait '
+          'senior temporaire vendeur volontaire')
+      .split(' ')
+      .expand((m) => [m, '${m}e', '${m}s', '${m}es'])
+      .followedBy(const [
+    'reguliere', 'regulieres', 'particuliere', //
+    'particulieres', 'saisonniere', 'saisonnieres', 'boursiere', //
+    'boursieres', 'professionnelle', 'professionnelles', //
+    'occasionnelle', 'occasionnelles', 'vendeuse', 'vendeuses'
+  ]).toSet();
 
   /// États et qualificatifs écrits avec une capitale derrière une personne
   /// suivie (« Résidente Agitée », « Patient Alzheimer »). Un mot porté comme
@@ -157,14 +190,23 @@ final class MetierPatronymeDetector implements EntityDetector {
         '${metier.substring(1).replaceAll(' ', _h)}|${metier.toUpperCase()})';
   }
 
-  static final RegExp _apresMetier = RegExp(
-    '(?<![\\wÀ-ÿ-])(?:${_metiers.map(_motif).join('|')})s?'
-    '(?:$_h$_precision){0,2}$_h'
-    // P2-920 : une particule de deux capitales n'est pas un [_mot] ; sans
-    // elle, « EL AMRANI » restait en clair.
-    "((?:(?:Le|La|De|Du|Van|EL|DA|DI|AL|LE|LA|DE|DU)$_h|[DL]['’])?($_mot))"
-    '(?![\\wÀ-ÿ])',
+  static final RegExp _apresMetier = _motifApres(_metiers);
+
+  /// Un rôle suivi d'un autre rôle n'est pas lu (« Salarié Stagiaire X ») : la
+  /// recherche reprend au second, qui porte le nom.
+  static final RegExp _apresRole = _motifApres(
+    _rolesSuivis,
+    sauf: '(?!(?:${_rolesSuivis.map(_motif).join('|')})s?$_h)',
   );
+
+  static RegExp _motifApres(List<String> mots, {String sauf = ''}) => RegExp(
+        '(?<![\\wÀ-ÿ-])(?:${mots.map(_motif).join('|')})s?'
+        '(?:$_h$_precision){0,2}$_h$sauf'
+        // P2-920 : une particule de deux capitales n'est pas un [_mot] ; sans
+        // elle, « EL AMRANI » restait en clair.
+        "((?:(?:Le|La|De|Du|Van|EL|DA|DI|AL|LE|LA|DE|DU)$_h|[DL]['’])?($_mot))"
+        '(?![\\wÀ-ÿ])',
+      );
 
   /// Mots à capitale qui suivent un métier sans être un nom : temps, poste,
   /// lieu, sigles. Sans accent, en minuscules. Liste fermée écrite d'après la
@@ -577,6 +619,9 @@ final class MetierPatronymeDetector implements EntityDetector {
         _derrierePersonne.hasMatch(m.group(0)!)) {
       return null;
     }
+    if (_qualitesDeRole.contains(cle) && _derriereRole.hasMatch(m.group(0)!)) {
+      return null;
+    }
     if (_particules.contains(cle)) {
       final suite = _suiteDeParticule.matchAsPrefix(text, m.end);
       if (suite != null) {
@@ -753,11 +798,13 @@ final class MetierPatronymeDetector implements EntityDetector {
   static List<DetectedEntity> _lecture(String text, String origine) {
     if (casseDuTexte(text) == CasseTexte.capitales) return const [];
     final noms = <DetectedEntity>[];
-    for (final m in _apresMetier.allMatches(text)) {
-      final fin = _finDuNom(text, m);
-      if (fin == null) continue;
-      noms.add(_nom(origine, m.end - m.group(1)!.length, fin));
+    for (final motif in [_apresMetier, _apresRole]) {
+      for (final m in motif.allMatches(text)) {
+        final fin = _finDuNom(text, m);
+        if (fin == null) continue;
+        noms.add(_nom(origine, m.end - m.group(1)!.length, fin));
+      }
     }
-    return noms;
+    return _union(origine, noms);
   }
 }
