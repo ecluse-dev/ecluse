@@ -108,15 +108,13 @@ void main() {
       });
     }
 
-    test('mot à capitale sur le 2e mot : laissé à NameDetector, pas masqué ici',
+    test('mot à capitale sur le 2e mot : masqué avec le prénom (P2-1182)',
         () async {
-      // « julien Chevrier » (prénom en minuscules, patronyme capitalisé) reste
-      // en clair, sur `main` aussi : limite connue (`LIMITES.md` § 5.2.4). La
-      // garder entière masquait des communes (« habite Saint-Martin ») et des
-      // débuts de phrase (« Suivi : 51943 a. Rapport »).
+      // « julien Chevrier » restait en clair jusqu'à P2-1182.
       const t = 'Retour de m. julien Chevrier à Dijon lundi.';
       final r = await Ecluse.redact(t);
-      expect(r.entities.where((e) => e.type == EntityType.nom), isEmpty);
+      expect(r.maskedText, isNot(contains('julien')));
+      expect(r.maskedText, isNot(contains('Chevrier')));
     });
   });
 

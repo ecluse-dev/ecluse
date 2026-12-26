@@ -6603,6 +6603,29 @@ chiffres en tête de ligne suivis de « : ». **Masqué à tort** : un mot à ma
 indice (« Ch 34 Pyrexie », « Ch 3 Siphon bouché ») ; en minuscules après le numéro, il reste lisible. La restauration rend le
 texte exact.
 
+**Prénom en minuscules devant un nom à capitale (P2-1182).** « La toilette de josette Brelard » : le prénom et le nom sont
+masqués quand le prénom est dans la liste écrite à la main ou compte au moins 500 naissances à l'Insee. **Restent en clair** :
+un prénom qui est aussi un mot courant (« pierre », « violette », « olivier », « claire », « constant »), un prénom plus rare,
+un patronyme qui est aussi une grande commune, un temps ou un sigle, un nom coupé par une fin de ligne. Le patronyme lu ainsi **n'est pas appris** par le dossier :
+repris seul dans une autre pièce, il reste en clair. Sur 200 lignes
+fabriquées (prénoms tirés selon les effectifs de l'Insee) : 11 gardent le prénom ou le nom en clair (200 avant). **Masqué à
+tort** : un mot courant absent de la liste, homonyme d'un prénom, devant un mot à majuscule ; un mot à majuscule qui suit un prénom sans point (« merci sylvie Doliprane »). La restauration rend le texte
+exact.
+
+**Prénom en capitales derrière une fonction du soin (P2-1199).** « L'IDE JOSIANE », « LA PSYCHOLOGUE DANIELLE » : le prénom est
+masqué derrière « IDE », « AIDE-SOIGNANT(E) », « INFIRMIER », « INFIRMIÈRE », « L'AS », « ASH », « AMP », « AES »,
+« ÉDUCATEUR », « ÉDUCATRICE », « PSYCHOLOGUE », s'il compte au moins 100 naissances à l'Insee, sur une ligne tout en capitales.
+**Restent en clair** : un prénom qui est aussi un mot courant (« ROSE », « CLAIRE », « REINE », « PRUDENCE »), un prénom plus
+rare, « AS » sans article, un prénom derrière une particule (« L'IDE DE MALVAUX JOSIANE ») ou derrière un nom (« L'INFIRMIÈRE
+BRELARD JOSIANE »). Sur 200 lignes fabriquées : 4 prénoms en clair (41 avant). Le prénom lu ainsi n'est pas appris par le dossier.
+
+**Prénom seul dans un texte tout en minuscules (P2-1167).** Dans un texte sans aucune majuscule, un prénom d'au moins 1 000
+naissances à l'Insee est masqué. Un prénom qui est aussi un mot courant ou une commune (« rose », « marie », « leon ») ne l'est que
+derrière un verbe ou un mot de liaison (« de » excepté). **Restent en clair** : les prénoms plus rares, les mois, jours et fêtes (« avril »,
+« noël »), un homographe en tête de phrase (« francois a manqué le transport »). Sur 300 phrases écrites à l'aveugle : 26
+prénoms en clair (218 avant). **Masqué à tort** : un mot courant absent de la liste, homonyme d'un prénom. Le dossier n'apprend
+rien de cette lecture.
+
 **« Nom I. : » en tête de ligne (P2-1178).** « Quorvaux J. : pansement fait » est masqué. **Restent en clair** : sans point (« Quorvaux J : »),
 sans deux-points (« Quorvaux J. refuse »), et le nom repris seul plus loin.
 
