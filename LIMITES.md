@@ -227,7 +227,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   l'effacement de la table : « Kowalski » seul est masqué après
   « M. Kowalski », « KOWALSKI Paul », « Mr Kowalski », « DR KOWALSKI » ou
   « Mme Martin née Kowalski ». Limites : il reçoit un jeton **distinct** du nom complet ;
-  un mot retenu écrit **en minuscules** reste en clair ; un nom à particule ne
+  un mot retenu écrit **tout en minuscules** est repris aussi depuis P2-1279, sauf
+  s'il se lit aussi comme un mot (§ 5.4) ; un nom à particule ne
   masque que son dernier mot (« de La [NOM_3] ») ; un prénom ou un patronyme
   qui est aussi un mot courant est masqué partout où il s'écrit avec une
   majuscule pendant la session : « Petit déjeuner » après « M. Petit ». **Coût
@@ -515,6 +516,31 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   identifiant de la forme « 12-03 » y reste donc en clair. **Masqué à tort** :
   un autre nombre d'au moins trois caractères écrit juste derrière le libellé
   (« ID séjour 2026 »).
+- **Numéro fiscal, INE, étudiant, MSA et pension** (P2-1297). Masqués : cinq à
+  quinze chiffres, groupés ou non, lettres de fin comprises, derrière « numéro »
+  ou « n° » suivi de « fiscal », « INE », « étudiant », « MSA » ou « pension »,
+  et derrière « INE », « identifiant fiscal » ou « identifiant national
+  étudiant ». **Restent en clair** : la valeur sans libellé ou derrière « MSA : »
+  ou « pension : » seuls, et une tournure où un autre mot sépare le libellé du
+  numéro. **Masqué à tort** : un autre nombre d'au moins cinq chiffres écrit
+  juste derrière (« Numéro étudiant 75001 »). Les longueurs réelles n'ont pas
+  été vérifiées auprès des émetteurs.
+
+- **NDA, ordonnance, accident du travail et carte Vitale** (P2-1298). Masqués :
+  cinq chiffres au moins, derrière « NDA », ou derrière « numéro » ou « n° »
+  joint à « ordonnance », « accident du travail », « AT » ou « carte Vitale »
+  (« Carte Vitale n° »). **Restent en clair** : la valeur sans libellé, derrière
+  « ordonnance : » ou « AT : » seuls, et une tournure où un autre mot sépare le
+  libellé du numéro. **Masqué à tort** : un autre nombre d'au moins cinq
+  chiffres écrit juste derrière (« NDA 75001 »). Les formats réels n'ont pas été
+  vérifiés.
+
+- **Contrat, bail, locataire, abonné, licence, casier et lecteur** (P2-1299).
+  Masqués : cinq chiffres au moins (trois pour un casier), derrière « numéro »
+  ou « n° » joint à l'un de ces mots. **Restent en clair** : la valeur sans
+  libellé ou derrière « licence : », « casier : » seuls, et un numéro de moins
+  de cinq chiffres (casier : de moins de trois). **Masqué à tort** : un autre
+  nombre assez long écrit juste derrière (« Contrat n° 75001 salariés »).
 - **Cartes bancaires** (P2-1007). Masqué : un numéro de 13 à 19 chiffres,
   collé ou en groupes (espaces, tirets), à préfixe d'un réseau connu et clé de
   Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »
@@ -2078,10 +2104,9 @@ la commune masquée comme nom échappait au score de ré-identification. Non mes
 ces graphies dans des textes réels. (1) **Aucun avertissement** n'est émis pour ces noms : l'avertissement
 de casse de phrase n'existe qu'en casse de phrase, le texte reste ici « ordinaire » ; le nom est
 masqué, mais l'utilisateur n'est pas informé qu'il aurait pu ne pas l'être. (2) Un patronyme
-établi par `NameDetector` dans le même texte n'amorce pas le détecteur en minuscules : « DUBREUIL
-Thomas ouvre la séance. dubreuil thomas clôt la séance. » masque maintenant le prénom de la
-seconde mention (jeton propre, « thomas » étant suivi d'un verbe), mais « dubreuil » reste en
-clair ; avant, les deux mots l'étaient. (3) « 3M » collé à un mot : la même confusion existe en
+établi par `NameDetector` dans le même texte n'amorçait pas le détecteur en minuscules : « DUBREUIL
+Thomas ouvre la séance. dubreuil thomas clôt la séance. » laissait « dubreuil » en clair ;
+depuis P2-1279 il est repris (voir § 5.4 pour ce qui reste). (3) « 3M » collé à un mot : la même confusion existe en
 casse de phrase, non corrigée ici (« Formation sur syndrome 3M proposée… » masque « proposée »).
 (4) Le gazetteer de prénoms reste la limite : un prénom hors liste n'est pas reconnu. (5) Corpus
 synthétique, un nom par phrase : la fréquence de ces tournures dans des textes réels reste
@@ -3845,6 +3870,23 @@ d'apprentissage ; seule exception, la liste que l'application donne elle-même a
   personnes distinctes dans le document, une mention partielle ultérieure
   ne fusionne avec aucune des deux. Elle est masquée, mais reçoit un jeton
   à part — pas de fuite, pas de rattachement non plus.
+- **Un nom déjà masqué, récrit tout en minuscules** (P2-1279) : « quorvaux va
+  mieux » après « Mme Julie Quorvaux » est masqué dans le même texte et dans la
+  session du sas (le `Dossier` le faisait déjà). Mesure : `Ecluse.redact` et
+  `SasSession.redact`, 200 noms inventés et 200 noms de l'Insee, 4 reprises
+  chacun ; avant, 232 et 244 reprises sur 800 en clair dans un même texte, 800
+  et 800 dans le sas ; après, 0 et 14, 0 et 38. Restent en clair :
+  - un nom qui se lit aussi comme un mot (« petit », « blanc », « pierre »)
+    hors civilité et hors des verbes de personne de la liste (« prévenir
+    petit ») ;
+  - un nom connu seulement par un métier, une parenté, une donnée ou un tableau
+    (repris avec sa capitale seulement) ;
+  - un nom récrit sans ses accents (« lefevre » après « Lefèvre »), ou collé à
+    un point ou à un trait d'union.
+  La liste des noms qui sont aussi des mots est fermée et écrite à la main : un
+  mot qui y manque (« lever » y manquait au premier essai) est masqué dans les
+  phrases ordinaires. Le `Dossier` de la bibliothèque, lui, masquait et masque
+  encore « un petit pain » après « Mme Petit ».
 - Un patronyme coïncidant avec un mot du quotidien (au-delà des sigles et
   médicaments déjà exclus) pourrait, en théorie, déclencher un rattrapage à
   tort. Aucune liste ne peut garantir une couverture exhaustive.
@@ -6880,6 +6922,14 @@ sont masqués devant une **liste fermée** de verbes de personne. Devant tout au
 « semble »), le nom reste en clair : sur 200 phrases de soin écrites à l'aveugle, 114 noms restent en clair (171 avant).
 Lire tout verbe conjugué en aurait laissé 29, mais masquait 93 témoins sur 200 (noms de produits, de logiciels) : écarté.
 Un produit absent du vocabulaire courant qui « refuse » ou « chute » est masqué à tort (4 témoins sur 200).
+
+**« NOM (Prénom) » et « Prénom (NOM) » (P2-1292).** « Quorvaux (Karim) » et « Karim (Quorvaux) » sont masqués, et le
+patronyme est repris seul dans le même texte et le dossier. Un **prénom connu** (listes d'Écluse ou de l'Insee) est exigé
+d'un côté : « Quorvaux (Priyan) », prénom absent des listes, **reste en clair**. Restent aussi en clair : un patronyme qui
+est un mot du vocabulaire courant, trois capitales au plus (« LUC (Karim) »), derrière « Prénom » un patronyme qui est une
+grande commune (« Karim (Besançon) »), une parenthèse qui porte autre chose (« Quorvaux (Karim, IDE) »). **Masqué à tort** :
+une chose dont le nom n'est ni du vocabulaire courant ni une chose connue, devant un prénom (« Salle (Karim) »,
+« Seresta (Teva) » quand le laboratoire se lit comme un prénom) — 2 témoins sur 200 en fabrication.
 
 **Numéros de procédure et de dossier (P2-1239, P2-1176).** « RG 24/8394 », « Toque S2389 », « Dossier D40169 », « numéro de tutelle : 445566 » sont
 masqués. **Restent en clair** : une référence de moins de quatre chiffres, « police » sans « n° », « : » ni lettres, un libellé abrégé ou hors
