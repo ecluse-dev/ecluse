@@ -1837,11 +1837,13 @@ abstract final class Ecluse {
       if (patronyme != null) {
         // P2-1044 : « Service Dupré-andré@… » : la lecture sous l'adresse prend
         // « Service » pour le patronyme.
-        if (!(sousCourriel.contains(entity) &&
-            _motDUsageSousCourriel(
-                // Le titre (« Dr ») peut rester hors de la valeur.
-                '${text.substring(entity.start > 24 ? entity.start - 24 : 0, entity.start)}$valeur',
-                patronyme))) {
+        // P2-1157 : « Menuiserie Lambert » n'établit pas « Menuiserie ».
+        if (!NameDetector.estMetierDeRaisonSociale(valeur, patronyme) &&
+            !(sousCourriel.contains(entity) &&
+                _motDUsageSousCourriel(
+                    // Le titre (« Dr ») peut rester hors de la valeur.
+                    '${text.substring(entity.start > 24 ? entity.start - 24 : 0, entity.start)}$valeur',
+                    patronyme))) {
           etat.patronymes.add(patronyme.toLowerCase());
         }
       } else if (NameDetector.patronymeDeVoie(
