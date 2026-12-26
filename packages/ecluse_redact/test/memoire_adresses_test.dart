@@ -3,7 +3,6 @@
 library;
 
 import 'package:ecluse_redact/ecluse_redact.dart';
-import 'package:ecluse_redact/src/heuristics/adresse_detector.dart';
 import 'package:test/test.dart';
 
 const _texte = 'Courrier à envoyer :\n12 rue des Lilas\n25000 Besançon\n'
