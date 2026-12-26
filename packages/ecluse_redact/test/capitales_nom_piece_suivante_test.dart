@@ -69,4 +69,19 @@ void main() {
       expect(r.maskedText, suivante);
     });
   }
+
+  // Le nom est repris seul : le mot qui le suit, négation comprise, reste.
+  for (final (suivante, attendu) in [
+    ('ZAVRILLEC NE DOIT PAS SE LEVER.', ' NE DOIT PAS SE LEVER.'),
+    ('ZAVRILLEC PAS DE SEL.', ' PAS DE SEL.'),
+    ('ZAVRILLEC SANS GLUTEN.', ' SANS GLUTEN.'),
+  ]) {
+    test('après « M. X EST LÀ. », « $suivante » garde sa suite', () async {
+      final dossier = Dossier();
+      await Ecluse.redact('M. ZAVRILLEC EST LÀ.', dossier: dossier);
+      final r = await Ecluse.redact(suivante, dossier: dossier);
+      expect(r.maskedText, endsWith(attendu));
+      expect(r.maskedText, isNot(contains('ZAVRILLEC')));
+    });
+  }
 }
