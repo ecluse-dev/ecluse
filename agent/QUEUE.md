@@ -1385,7 +1385,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1316 | code | Word : avertir du texte non lu dans SmartArt, graphique, `altChunk` et équation (décision 329) | P2-1315 | à faire |
 | P2-1317 | mesure | `.pptx`, `.odt`, `.odp` : les mêmes emplacements que P2-1302 (décision 329) | - | PR ouverte |
 | P2-1318 | code | Sur-masquage : tableau « libellé | valeur », les libellés pris pour des noms, 20 sur 20 (décision 329) | - | à faire |
-| P2-1319 | code | Fuite : numéro de voie en fin de ligne, « 12⏎rue des Lilas » (décision 329) | - | à faire |
+| P2-1319 | code | Fuite : numéro de voie en fin de ligne, « 12⏎rue des Lilas » (décision 329) | - | PR ouverte |
 | P2-1320 | code | Fuite : deux signataires « X. Nom » sur une même ligne, 31 à 50 sur 50 (décision 329) | - | à faire |
 | P2-1321 | code | Fuite : « J. Nom » dans un compte rendu de réunion, présents, excusés, « Responsable : », « → » (décision 329) | - | à faire |
 | P2-1322 | code | Sur-masquage : « M. X⇥Infirmière », la fonction avalée par la tabulation (décision 329) | - | à faire |
