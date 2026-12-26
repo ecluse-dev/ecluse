@@ -69,4 +69,16 @@ void main() {
       expect(r.entities.where((e) => e.type == EntityType.nom), isEmpty);
     });
   }
+
+  test('une énumération dans l’ordre de l’alphabet reste lisible', () async {
+    for (final t in [
+      'A. Lundi, B. Mardi',
+      'C. Méthode / D. Résultats',
+      'A. Rouge, B. Vert, C. Orange',
+    ]) {
+      expect((await Ecluse.redact(t)).maskedText, t);
+    }
+    final signe = await Ecluse.redact('Signatures : A. Quorvaux — B. Zelgof');
+    expect(signe.maskedText, 'Signatures : [NOM_1] — [NOM_2]');
+  });
 }

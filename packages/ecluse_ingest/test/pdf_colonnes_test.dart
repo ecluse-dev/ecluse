@@ -88,7 +88,9 @@ void main() {
           enTete,
           [(72, 'Tassvaux'), (160, 'Cuisine'), (300, 'Visite')],
           [(72, 'perrquin')],
-          [(72, 'Gauvoni'), (160, 'Accueil'), (300, 'RAS')],
+          // Plus large que « Tassvaux » : la ligne du dessous n'est pas la suite
+          // d'un mot coupé (P2-1312), ce qui ferait refuser le document.
+          [(72, 'Gauvonnier'), (160, 'Accueil'), (300, 'RAS')],
         ]),
         contains('Visite\nperrquin\n'));
   });

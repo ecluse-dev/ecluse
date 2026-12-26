@@ -1373,26 +1373,33 @@ tâches copiées ici sont prises par l'agent.
 | P2-1304 | mesure | Comptes rendus de réunion : présents, excusés, ordre du jour, relevé de décisions (décision 327) | - | fusionnée |
 | P2-1305 | mesure | Noms d’autres langues : arabes, africains, turcs, portugais, vietnamiens, chinois, d’Europe de l’Est (décision 327) | - | fusionnée |
 | P2-1306 | mesure | Conversation de dix tours dans la démo après P2-1279 (décision 327) | - | fusionnée |
-| P2-1307 | mesure | Sur-masquage : quatrième corpus de travail à l’aveugle, 300 textes (décision 327) | - | PR ouverte |
-| P2-1308 | code | PDF : un tableau dont une cellule passe à la ligne est refusé, 6 sur 10 (décision 328) | - | PR ouverte |
+| P2-1307 | mesure | Sur-masquage : quatrième corpus de travail à l’aveugle, 300 textes (décision 327) | - | fusionnée |
+| P2-1308 | code | PDF : un tableau dont une cellule passe à la ligne est refusé, 6 sur 10 (décision 328) | - | fusionnée |
 | P2-1309 | code | Fuite : « De : ZAVRILLEC Ouandrine », en-tête de courriel sans adresse (décision 328) | - | fusionnée |
 | P2-1310 | code | Fuite : « Le 3 mars, Zavrillec, Ouandrine <…> a écrit » (décision 328) | - | fusionnée |
 | P2-1311 | code | Sur-masquage : « Cc » lu comme un nom, « Tél » avalé par l’établissement de la ligne d’avant (décision 328) | - | à faire |
-| P2-1312 | code | PDF : nom coupé en deux dans une colonne centrée, à droite, en dernière place ou sur une seule rangée ; faux refus de Chromium (décision 329) | - | PR ouverte |
-| P2-1313 | code | Démo : le sas détecte avec un `Dossier` par session, voie B (décision 329) | P2-1291 | PR ouverte |
-| P2-1314 | mesure | « Il dit que Soanig DURAND était là » : prénom absent des listes devant un NOM en capitales (décision 329) | - | PR ouverte |
-| P2-1315 | code | Fuite : dans un `.docx` ou un `.odt`, un nom collé au mot d’avant par une zone de texte ou `w:ptab`, 50 sur 50 (décision 329) | - | PR ouverte |
-| P2-1316 | code | Word : avertir du texte non lu dans SmartArt, graphique, `altChunk` et équation (décision 329) | P2-1315 | PR ouverte |
-| P2-1317 | mesure | `.pptx`, `.odt`, `.odp` : les mêmes emplacements que P2-1302 (décision 329) | - | PR ouverte |
+| P2-1312 | code | PDF : nom coupé en deux dans une colonne centrée, à droite, en dernière place ou sur une seule rangée ; faux refus de Chromium (décision 329) | - | fusionnée |
+| P2-1313 | code | Démo : le sas détecte avec un `Dossier` par session, voie B (décision 329) | P2-1291 | fusionnée |
+| P2-1314 | mesure | « Il dit que Soanig DURAND était là » : prénom absent des listes devant un NOM en capitales (décision 329) | - | fusionnée |
+| P2-1315 | code | Fuite : dans un `.docx` ou un `.odt`, un nom collé au mot d’avant par une zone de texte ou `w:ptab`, 50 sur 50 (décision 329) | - | fusionnée |
+| P2-1316 | code | Word : avertir du texte non lu dans SmartArt, graphique, `altChunk` et équation (décision 329) | P2-1315 | fusionnée |
+| P2-1317 | mesure | `.pptx`, `.odt`, `.odp` : les mêmes emplacements que P2-1302 (décision 329) | - | fusionnée |
 | P2-1318 | code | Sur-masquage : tableau « libellé | valeur », les libellés pris pour des noms, 20 sur 20 (décision 329) | - | à faire |
-| P2-1319 | code | Fuite : numéro de voie en fin de ligne, « 12⏎rue des Lilas » (décision 329) | - | PR ouverte |
-| P2-1320 | code | Fuite : deux signataires « X. Nom » sur une même ligne, 31 à 50 sur 50 (décision 329) | - | PR ouverte |
+| P2-1319 | code | Fuite : numéro de voie en fin de ligne, « 12⏎rue des Lilas » (décision 329) | - | fusionnée |
+| P2-1320 | code | Fuite : deux signataires « X. Nom » sur une même ligne, 31 à 50 sur 50 (décision 329) | - | fusionnée |
 | P2-1321 | code | Fuite : « J. Nom » dans un compte rendu de réunion, présents, excusés, « Responsable : », « → » (décision 329) | - | à faire |
 | P2-1322 | code | Sur-masquage : « M. X⇥Infirmière », la fonction avalée par la tabulation (décision 329) | - | à faire |
 | P2-1323 | spec | Prénoms d’autres langues absents des deux listes : chinois, vietnamiens, africains, d’Europe de l’Est (décision 329) | - | à faire |
 | P2-1324 | code | Sur-masquage : « Voyez Julie Quorvaux », le mot de tête avalé par le nom (décision 330) | - | bloquée (réponse du mainteneur attendue) |
 | P2-1325 | mesure | « Salle Victor Hugo », « Résidence Jean Moulin » : ce que le sas retient d’un mot de lieu (décision 330) | - | à faire |
-| P2-1326 | mesure | Signatures de courriel et cartes de visite collées (décision 330) | - | PR ouverte |
+| P2-1326 | mesure | Signatures de courriel et cartes de visite collées (décision 330) | - | fusionnée |
+| P2-1327 | code | Fuite : « l’arrêt maladie de Prénom Nom », second nom en clair 98 sur 100 (décision 331) | - | à faire |
+| P2-1328 | code | Fuite : « AYANT POUR AVOCAT ME X. », 100 sur 100 (décision 331) | - | à faire |
+| P2-1329 | code | Fuite : « Il dit que Soanig DURAND était là », prénom inconnu devant un NOM en capitales, 166 sur 200 (décision 331) | - | à faire |
+| P2-1330 | code | Signatures de courriel : fiches F1 à F3 de P2-1326, une PR par fiche (décision 331) | - | à faire |
+| P2-1331 | code | `.odt` et `.pptx` : graphique et équation non lus, `text:s` (décision 331) | - | à faire |
+| P2-1332 | mesure | La démo rejouée après la décision 331 : les soixante documents de P2-1289 et P2-1303 (décision 331) | - | à faire |
+| P2-1333 | mesure | PDF : une seule colonne de noms coupés, coupure après un trait d’union ou une apostrophe (décision 331) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -8073,3 +8080,31 @@ Agent B. Fiche 2 de `agent/specs/P2-1291.md`.
 ### P2-1326 (décision 330)
 
 Agent A. 200 signatures inventées : prénom et nom, fonction, service, établissement, adresse, téléphones, logo en texte, mention de confidentialité. **Fini quand** : par ligne, noms, numéros et adresses en clair, mots masqués à tort ; trois fiches au plus.
+
+### P2-1327 (décision 331)
+
+Agent E, EN PREMIER. `agent/specs/P2-1307.md`, première fuite. « maladie de Crohn », « maladie de Charcot » et quarante éponymes restent lisibles. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1328 (décision 331)
+
+Agent E. `agent/specs/P2-1307.md`, seconde fuite. « ME » pronom (« IL ME DIT ») ne masque rien de plus. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1329 (décision 331)
+
+Agent B. Règle R5 de `agent/specs/P2-1314.md`, avec « Unité », « Pôle », « Résidence », « Bâtiment » et les mots de lieu écartés. **Fini quand** : 5 % en clair au plus sur 200, 5 % de témoins masqués en plus au plus sur 200 témoins écrits avant la règle. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1330 (décision 331)
+
+Agent A. `agent/specs/P2-1326.md`. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1331 (décision 331)
+
+Agent D. Les trois fiches du § 4 de `agent/specs/P2-1317.md`, une seule PR si les fichiers ne se touchent pas. L’indicateur (`bench/generate_corpus_travail.py --compte`) est donné avant et après, avec `bench/generate_corpus_temoin_sans_pii.py --n 480 --seed 42` (0 texte masqué à tort sur `main`) ; 0 nom démasqué, texte seul et dossiers.
+
+### P2-1332 (décision 331)
+
+Agent D. Mêmes générateurs si tu les as gardés, sinon les décrire et refaire. **Fini quand** : noms et numéros en clair, mots masqués à tort, refus, avant et après ; la liste des documents à ne pas montrer, à jour ; trois fiches au plus.
+
+### P2-1333 (décision 331)
+
+Agent C. Restes de P2-1312, sur 60 documents ; dire si un refus de plus se justifie. Une fiche au plus.
