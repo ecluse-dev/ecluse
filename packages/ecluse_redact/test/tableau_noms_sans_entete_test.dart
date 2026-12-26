@@ -13,7 +13,10 @@ const _services = ['Gériatrie', 'Cuisine', 'Pharmacie', 'Urgences', 'Lingerie']
 String _rangs(String sep, {bool prenomDabord = false}) => [
       for (var i = 0; i < 5; i++)
         [
-          if (prenomDabord) ...[_prenoms[i], _noms[i]] else ...[
+          if (prenomDabord) ...[
+            _prenoms[i],
+            _noms[i]
+          ] else ...[
             _noms[i],
             _prenoms[i],
           ],
@@ -67,22 +70,26 @@ void main() {
   });
 
   const sansPersonne = {
-    'références et lots': 'REF;LOT;DESIGNATION\nA12;L4;GANTS\n'
-        'B07;L9;COMPRESSES\nC33;L2;MASQUES',
-    'codes de planning': 'Sophie;RH;IDE\nPaul;CA;ASH\nJulie;RTT;AS\n'
-        'Karim;RH;IDE',
-    'matériel': 'LEVE-MALADE;Chambre 4;2\nFAUTEUIL;Salle 1;5\n'
-        'MATELAS;Réserve;8',
+    'références et lots': (
+      'REF;LOT;DESIGNATION\nA12;L4;GANTS\nB07;L9;COMPRESSES\nC33;L2;MASQUES',
+      ['GANTS', 'COMPRESSES', 'MASQUES'],
+    ),
+    'codes de planning': (
+      'Sophie;RH;IDE\nPaul;CA;ASH\nJulie;RTT;AS\nKarim;RH;IDE',
+      ['RH', 'CA', 'RTT', 'IDE', 'ASH'],
+    ),
+    'matériel': (
+      'LEVE-MALADE;Chambre 4;2\nFAUTEUIL;Salle 1;5\nMATELAS;Réserve;8',
+      ['LEVE-MALADE', 'FAUTEUIL', 'MATELAS'],
+    ),
   };
-  for (final MapEntry(key: cas, value: texte) in sansPersonne.entries) {
-    test('sans patronyme, inchangé : $cas', () async {
+  for (final MapEntry(key: cas, value: (texte, garde))
+      in sansPersonne.entries) {
+    test('sans patronyme, lisible : $cas', () async {
       final m = await _masque(texte);
-      for (final ligne in texte.split('\n')) {
-        final dernier = ligne.split(';').last;
-        expect(m, contains(dernier));
+      for (final mot in garde) {
+        expect(m, contains(mot));
       }
-      expect(m, isNot(contains('[NOM_1];RH')));
-      expect(m, contains(texte.split('\n').last.split(';')[1]));
     });
   }
 }

@@ -290,6 +290,7 @@ List<CelluleNom> _cellulesDeNomsLues(String text) => [
       ..._valeursDeFormulaire(text),
       ..._cellulesDeRoles(text),
       ..._rolesADeuxPoints(text),
+      ..._cellulesSansEntete(text),
     ];
 
 /// Colonnes de rôle ([_libellesDeRole], P2-1093) des tableaux à en-tête qui ont
@@ -369,6 +370,151 @@ List<CelluleNom> _cellulesSoudees(String text, Set<String> colonnes,
     signale<TemoinPersonnes>(_cleTemoinSoudees, (t) => t.appliquee = true);
   }
   return cellules;
+}
+
+/// Abréviations et réponses qu'une colonne en capitales porte sans nommer
+/// personne (planning, contrats). Ni comptées, ni masquées.
+const _codesDeCellule = {
+  'oui', 'non', 'ok', 'ras', 'nc', 'na', 'rh', 'ca', 'rtt', 'cp', 'cdi', //
+  'cdd', 'ide', 'ash', 'as', 'aes', 'amp', 'asg', 'ads', 'cds',
+};
+
+final _separateursSeuls = [
+  for (final s in _separateurs)
+    if (s.length == 1) s,
+];
+
+/// Cellules d'un patronyme dans un tableau qu'aucun en-tête ne décrit
+/// (P2-1295) : « QUORVAUX;Sophie » sous « NOM_PAT;PRE_PAT » ou sans en-tête.
+/// Le prénom était masqué, le patronyme restait une fois sur deux, et la sortie
+/// paraissait traitée.
+///
+/// La preuve est la forme : au moins trois lignes de même largeur, une colonne
+/// faite de prénoms et, à côté, une colonne en capitales. Quand la preuve n'est
+/// qu'à moitié là, l'envoi est refusé (règle 4). Sont hors de portée un
+/// patronyme en minuscules et une colonne de noms éloignée de celle des prénoms.
+///
+/// Lecture **ajoutée**, sous le témoin des colonnes de personnes : la façade
+/// l'unit à la lecture sans elle.
+List<CelluleNom> _cellulesSansEntete(String text) {
+  if (drapeau(_cleSansPersonnes) == true) return const [];
+  final lignes = <CelluleNom>[];
+  var debut = 0;
+  for (final ligne in text.split('\n')) {
+    final fin = debut + ligne.length;
+    lignes.add((start: debut, end: ligne.endsWith('\r') ? fin - 1 : fin));
+    debut = fin + 1;
+  }
+  final sortie = <CelluleNom>[];
+  for (final sep in _separateursSeuls) {
+    var bloc = <List<CelluleNom>>[];
+    var premiere = 0;
+    void ferme() {
+      if (bloc.length >= 3) {
+        sortie.addAll(_patronymesDuBloc(text, bloc, premiere));
+      }
+      bloc = [];
+    }
+
+    for (var i = 0; i < lignes.length; i++) {
+      final l = lignes[i];
+      final cellules = text.substring(l.start, l.end).contains(sep) &&
+              !_phraseAVirgules(text.substring(l.start, l.end), sep)
+          ? _cellules(text, l.start, l.end, sep, seulsLitteraux: true)
+          : null;
+      if (cellules == null ||
+          (bloc.isNotEmpty && cellules.length != bloc.first.length)) {
+        ferme();
+      }
+      if (cellules == null) continue;
+      if (bloc.isEmpty) premiere = i;
+      bloc.add([for (final c in cellules) _interieur(text, c)]);
+    }
+    ferme();
+  }
+  if (sortie.isNotEmpty) {
+    signale<TemoinPersonnes>(_cleTemoinPersonnes, (t) => t.appliquee = true);
+  }
+  return sortie;
+}
+
+bool _estUnPrenomDeCellule(String valeur) {
+  final bas = valeur.toLowerCase();
+  if (frenchFirstNames.contains(bas) ||
+      frenchFirstNames.contains(_normalise(valeur))) {
+    return true;
+  }
+  final parties = bas.split('-');
+  return parties.length > 1 && parties.every(frenchFirstNames.contains);
+}
+
+/// Lettres seules, mots joints par un blanc, un trait ou une apostrophe.
+bool _estAlphabetique(String valeur) =>
+    valeur.length >= 2 && _motsSeuls.hasMatch(valeur);
+
+/// Les cellules de patronymes d'un bloc de lignes de même largeur dont la
+/// première est la ligne [premiere] du texte.
+List<CelluleNom> _patronymesDuBloc(
+    String text, List<List<CelluleNom>> bloc, int premiere) {
+  String valeur(int l, int c) =>
+      text.substring(bloc[l][c].start, bloc[l][c].end);
+  final largeur = bloc.first.length;
+  final sortie = <CelluleNom>[];
+  final prises = <int>{};
+  for (var p = 0; p < largeur; p++) {
+    for (final n in [p - 1, p + 1]) {
+      if (n < 0 || n >= largeur || prises.contains(n)) continue;
+      // La première ligne est un en-tête quand elle ne porte pas de prénom et
+      // nomme la colonne ; un en-tête connu décide à la place de la forme.
+      var depart = 0;
+      if (!_estUnPrenomDeCellule(valeur(0, p))) {
+        final titre = _normalise(valeur(0, n));
+        if (_estLibelleDePersonne(titre) ||
+            _estUnEntete(valeur(0, n)) ||
+            _colonnesDeNaissance.contains(titre)) {
+          continue;
+        }
+        if (titre.contains('nom') || titre.contains('name')) depart = 1;
+      }
+      var prenoms = 0;
+      var remplies = 0;
+      final distincts = <String>{};
+      var capitales = 0;
+      var comptees = 0;
+      final candidates = <CelluleNom>[];
+      for (var l = depart; l < bloc.length; l++) {
+        final a = valeur(l, p);
+        if (a.isNotEmpty) {
+          remplies++;
+          if (_estUnPrenomDeCellule(a)) {
+            prenoms++;
+            distincts.add(a.toLowerCase());
+          }
+        }
+        final b = valeur(l, n);
+        if (b.isEmpty || _codesDeCellule.contains(_normalise(b))) continue;
+        comptees++;
+        if (!_estAlphabetique(b)) continue;
+        candidates.add(bloc[l][n]);
+        if (b.length >= 3 && b == b.toUpperCase()) capitales++;
+      }
+      // Deux prénoms différents et deux capitales au moins : « Rose » répétée
+      // ou une cellule seule ne font pas un tableau de personnes.
+      if (distincts.length < 2 || capitales < 2) continue;
+      if (2 * prenoms < remplies || 2 * capitales < comptees) continue;
+      if (5 * prenoms < 4 * remplies || 5 * capitales < 4 * comptees) {
+        if (drapeau(_cleSansRefusDeLaFacade) == true) continue;
+        throw TableauAmbiguException(
+          premiere + 1,
+          'colonne de prénoms à côté d\'une colonne en capitales sans en-tête '
+          'reconnu',
+        );
+      }
+      prises.add(n);
+      sortie.addAll(candidates);
+    }
+  }
+  return sortie;
 }
 
 /// Cellules des colonnes [_colonnesDePersonnes] qui peuvent désigner quelqu'un.
