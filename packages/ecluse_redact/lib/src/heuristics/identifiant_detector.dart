@@ -1281,7 +1281,11 @@ final class IdentifiantDetector implements EntityDetector {
       '|inclusion|anonymat|donneur|receveur|ALD'
       '|prise${_joint}en${_joint}charge'
       '|bon${_joint}de${_joint}transport'
-      '|feuille${_joint}de${_joint}soins)(?![A-Za-zÀ-ÿ])';
+      '|feuille${_joint}de${_joint}soins'
+      // P2-1210 : en colonne de tableau, en clé de données et groupé, ces
+      // libellés-là restaient en clair.
+      '|dossier(?:${_joint}patient(?:e)?)?|patient(?:e)?|adh[ée]rent(?:e)?'
+      '|matricule)(?![A-Za-zÀ-ÿ])';
 
   /// Groupes de trois chiffres écrits à part (« 123 456 789 »), ou un seul
   /// tenant, lettres de tête comprises (« AB-123456 », « 2026/41234 »).

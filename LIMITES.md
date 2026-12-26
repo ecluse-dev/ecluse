@@ -3018,6 +3018,12 @@ octets ≤ 255. Tests d'abord (22 rouges) ; 14 contre-exemples intacts ; banc in
 sans « n° ». **À arbitrer par le mainteneur** : le choix d'un type dédié (plutôt que des types par catégorie) et le
 libellé du jeton ; retour arrière : retirer `IdentifiantDetector` de `Ecluse.defaultDetectors`.
 
+**« Numéro de dossier » en tableau, en clé de données et groupé (P2-1210).** « Numéro / n° » suivi de dossier, patient,
+adhérent ou matricule est lu comme les numéros d'une personne soignée (P2-1174) : en ligne, derrière « : », en colonne de
+tableau, en clé JSON, la valeur groupée (« 123 456 789 ») comprise. **Restent en clair** : moins de 5 chiffres ; un
+libellé abrégé (« N° doss. ») ou suivi d'un autre qualificatif. À l'inverse, un numéro de dossier technique (projet,
+sinistre matériel) écrit ainsi est masqué.
+
 **Ancienne plaque (P2-1117, décision 302).** « 1234 AB 56 » (un à quatre chiffres, une à trois lettres en capitales,
 département) n'est masquée que derrière « immatriculation », « immatriculé(e) » ou « plaque », collés à la valeur
 (« : », « est », « sous le numéro », « n° » admis entre les deux). Restent **en clair** : la même plaque sans libellé,
