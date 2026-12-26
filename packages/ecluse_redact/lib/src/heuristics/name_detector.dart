@@ -6195,7 +6195,7 @@ final class NameDetector implements EntityDetector {
   static final RegExp _libelleDePersonne = RegExp(
       '(?<![\\p{L}\\p{N}_])(?:'
       '(?:(?:salarié|employé|agent|intéressé|patient|résident|référent)e?'
-      '|collaborat(?:eur|rice)|stagiaire|bénéficiaire)'
+      '|collaborat(?:eur|rice)|stagiaire|bénéficiaire|déclarante?)'
       '(?:$_h+concernée?)?$_h*:'
       '|(?:signalée?|rédigée?|validée?|vu)$_h+par$_h*:?'
       '|(?:visa|signature(?:$_h+(?:salariée?|employeur))?)$_h*:'
@@ -6231,6 +6231,26 @@ final class NameDetector implements EntityDetector {
       '((?:MAC|MC|AÏT|BEN|DE|DU|LE|LA|VAN|VON)$_h+)'
       "(\\p{Lu}{3,}(?:[-'’]\\p{Lu}+)*)$_h+($_motCapital)$_finDeNomDeLibelle",
       unicode: true);
+
+  /// « NOM Prénom » sans particule (P2-1269) : le patronyme en capitales
+  /// suffit à dire l'ordre, même si le prénom est absent des listes.
+  static final RegExp _nomPuisPrenomRare = RegExp(
+      "(\\p{Lu}{3,}(?:[-'’]\\p{Lu}+)*)$_h+"
+      "(\\p{Lu}\\p{Ll}+(?:[-'’]\\p{Lu}?\\p{Ll}+)*)$_finDeNomDeLibelle",
+      unicode: true);
+
+  /// Sigles qui ouvrent un intitulé de stage (« Stagiaire : CAPA
+  /// Horticulture »), pas un patronyme.
+  static const Set<String> _siglesDeFormation = {
+    'AFPA', 'BAFA', 'BAFD', 'BEPA', 'CAPA', 'CERFA', 'DEUST', 'LEGTA', //
+    'SEGPA', 'UNIFAF',
+  };
+
+  /// Le mot qui suit un sigle ou un nom d'enseigne est souvent le lieu
+  /// (« LIDL Morteau ») : une commune n'est pas prise pour un prénom rare.
+  static final Set<String> _communesDuReferentiel = {
+    for (final liste in communesParDepartement.values) ...liste.split('\n'),
+  };
 
   /// « PATRONYME, Prénom » en tête de ligne, derrière un deux-points ou un
   /// tiret long.
@@ -6285,6 +6305,15 @@ final class NameDetector implements EntityDetector {
           _patronymePossibleDeLibelle(m.group(2)!) &&
           _estPrenomDeLibelle(m.group(3)!)) {
         ajouts.add((m.start, m.end));
+        continue;
+      }
+      final r = _nomPuisPrenomRare.matchAsPrefix(text, libelle.end);
+      if (r != null &&
+          _patronymePossibleDeLibelle(r.group(1)!) &&
+          !_siglesDeFormation.contains(r.group(1)!) &&
+          _patronymePossibleDeLibelle(r.group(2)!) &&
+          !_communesDuReferentiel.contains(_cleCommune(r.group(2)!))) {
+        ajouts.add((r.start, r.end));
         continue;
       }
       final p = _prenomPuisPatronyme.matchAsPrefix(text, libelle.end);
