@@ -1,0 +1,96 @@
+// P2-1325 : « Salle Victor Hugo » dans le sas. Noms inventés ou tirés au hasard.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_demo/ecluse_demo.dart';
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+Future<void> main(List<String> a) async {
+  final lignes = utf8
+      .decode(gzip.decode(File(
+              'packages/ecluse_reference/assets/patronymes_effectifs.tsv.gz')
+          .readAsBytesSync()))
+      .split('\n');
+  final r = Random(1325);
+  final noms = [
+    for (final l in lignes.skip(1))
+      if (l.contains('\t') &&
+          RegExp(r'^[A-Z]{4,10}$').hasMatch(l.split('\t').first) &&
+          int.parse(l.split('\t')[1].trim()) >= 500)
+        l.split('\t').first
+  ]..shuffle(r);
+  const prenoms = [
+    'Victor', 'Jean', 'Louis', 'Marie', 'Jules', 'Paul', 'Anne', 'Pierre', //
+    'Claire', 'Henri'
+  ];
+  String titre(String n) => n[0] + n.substring(1).toLowerCase();
+  final personnes = [
+    for (var i = 0; i < 50; i++) '${prenoms[i % 10]} ${titre(noms[i])}'
+  ];
+  const mots = [
+    'Salle', 'Bâtiment', 'Résidence', 'Place', //
+    'Pavillon', 'Foyer', 'Aile', 'Espace', 'Centre', 'Unité', 'Pôle', 'Villa'
+  ];
+  // {m} : mot de lieu, {n} : « Prénom Nom » ou « Nom ».
+  const premiers = [
+    '{m} {n} réservée.',
+    'Rendez-vous demain, {m} {n}.',
+    '{m} {n}\n12 rue des Lilas',
+    'Le repas a lieu {min} {n}.',
+    'Il habite {m} {n} depuis mai.',
+  ];
+  const suites = [
+    '{m} : Tilleul.',
+    'La {min} est fermée.',
+    '{m} B, deuxième étage.',
+  ];
+  String rempli(String g, String m, String n) => g
+      .replaceAll('{m}', m)
+      .replaceAll('{min}', m.toLowerCase())
+      .replaceAll('{n}', n);
+  bool masque(String sortie, String mot) =>
+      !sortie.toLowerCase().contains(mot.toLowerCase());
+  for (final forme in ['Prénom Nom', 'Nom seul']) {
+    stdout.writeln('== $forme');
+    for (final m in mots) {
+      var total = 0, absSas = 0, absDir = 0, nomClair = 0;
+      var suitesVues = 0, ret = 0, retSeul = 0, echanges = 0;
+      final parPhrase = List.filled(premiers.length, 0);
+      final parSuite = List.filled(suites.length, 0);
+      for (var i = 0; i < personnes.length; i++) {
+        final n = forme == 'Nom seul' ? personnes[i].split(' ').last : personnes[i];
+        for (var p = 0; p < premiers.length; p++) {
+          final t = rempli(premiers[p], m, n);
+          final sas = SasStore();
+          final un = await sas.redact('s', t);
+          final direct = (await Ecluse.redact(t)).maskedText;
+          total++;
+          if (masque(un.text, m)) {
+            absSas++;
+            parPhrase[p]++;
+          }
+          if (masque(direct, m)) absDir++;
+          if (un.text.contains(n.split(' ').last)) nomClair++;
+          var repris = false;
+          for (var s = 0; s < suites.length; s++) {
+            final t2 = rempli(suites[s], m, n);
+            final deux = await sas.redact('s', t2);
+            final seul = (await Ecluse.redact(t2)).maskedText;
+            suitesVues++;
+            if (masque(seul, m)) retSeul++;
+            if (masque(deux.text, m) && !masque(seul, m)) {
+              ret++;
+              parSuite[s]++;
+              repris = true;
+            }
+          }
+          if (repris) echanges++;
+        }
+      }
+      stdout.writeln('$m | absorbé sas $absSas/$total (redact $absDir) '
+          'par phrase $parPhrase | repris $ret/$suitesVues par suite $parSuite, '
+          'échanges $echanges/$total | masqué seul $retSeul | nom en clair $nomClair');
+    }
+  }
+}
