@@ -299,7 +299,10 @@ final class PositionsFixesDetector implements EntityDetector {
     for (final repetition in champ.split('~')) {
       var c = d;
       final composants = repetition.split('^');
-      for (var i = 0; i < composants.length && i < combien; i++) {
+      // Un médecin (`PV1`, quatre composants) sans « ^ » n'est qu'un
+      // identifiant : un code de service écrit là reste lisible.
+      final seul = combien == 4 && composants.length == 1;
+      for (var i = 0; !seul && i < composants.length && i < combien; i++) {
         var s = c;
         for (final sous in composants[i].split('&')) {
           _personne(text, s, s + sous.length, out);

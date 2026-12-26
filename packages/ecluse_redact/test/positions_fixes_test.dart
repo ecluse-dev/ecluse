@@ -139,6 +139,10 @@ const _temoinsDePosition = [
   '{"resourceType": "Condition", "code": {"coding": '
       '[{"code": "185349003", "display": "Consultation"}]}}',
   '${_msh}PV1|1|I|MED^12^1||||10001234|||CHIR',
+  // Un code seul, sans « ^ », est un identifiant : le dossier ne doit pas
+  // l'apprendre comme un nom (P2-1253).
+  '${_msh}PV1|1|I|MED^12^1||||10001234||CHIR',
+  '${_msh}PV1|1|I||||LEVER',
   '${_msh}NK1|1||SPO^Conjoint',
   '${_msh}PID|1||77||||19500312|F',
   '<font><family value="Arial"/></font>',

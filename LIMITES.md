@@ -4066,8 +4066,9 @@ en FHIR, JSON ou XML, `family`, `given` et l'extension
 et les autres champs HL7 ; en FHIR, le `display` d'une référence
 (`generalPractitioner`, `requester`) et le `text` d'un nom, sauf si le
 détecteur de noms les lit ; en XML, une valeur qui porte une entité
-(`d&apos;Arc`) ou une balise d'un autre préfixe que `f:`. **Masqué à tort** :
-un code en lettres seules dans un champ de médecin de `PV1`.
+(`d&apos;Arc`) ou une balise d'un autre préfixe que `f:` ; dans `PV1`, un nom
+écrit seul, sans « ^ » (la norme y met un identifiant : un code de service
+reste ainsi lisible).
 
 ## 6. Hors périmètre v0
 
