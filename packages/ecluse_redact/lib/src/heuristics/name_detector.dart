@@ -1559,7 +1559,7 @@ final class NameDetector implements EntityDetector {
       for (final nom in knownSurnames) nom.toLowerCase(),
       for (final e in base)
         if (e.type == EntityType.nom)
-          if (patronymeEtabli(e.value, e.confidence) ??
+          if (_lisPatronymeEtabli(e.value, e.confidence) ??
                   patronymeCentral(e.value, e.confidence)
               case final nom?)
             nom.toLowerCase(),
@@ -3112,6 +3112,9 @@ final class NameDetector implements EntityDetector {
     _empansVoisinsTexte = null;
     _communeTexte = null;
     _communeMemo.clear();
+    // P2-1195 : les clés sont des mots du texte, des noms compris ; aucun ne
+    // reste après la lecture.
+    _motsPatronymes.clear();
   }
 
   /// Mots qui, derrière un mot élidé repris avec eux, ne nomment personne.
@@ -4860,7 +4863,7 @@ final class NameDetector implements EntityDetector {
   /// seule (le « M » de « Mme X M. Y ») n'en est pas un à préserver.
   static Set<String> _appris(Iterable<DetectedEntity> entites) => {
         for (final e in entites)
-          ...?patronymeEtabli(e.value, e.confidence)
+          ...?_lisPatronymeEtabli(e.value, e.confidence)
               ?.toLowerCase()
               .split(_sepEtat)
               .where((p) => p.length > 1),
@@ -7105,7 +7108,8 @@ final class NameDetector implements EntityDetector {
   static bool _motCapitalesPatronyme(String mot,
       {bool tolereHomonyme = false}) {
     // Fonction pure d'un mot : mémorisée (mémoire bornée) car chaque nom à
-    // particule la rappelle (3e reprise de #793, coût).
+    // particule la rappelle (3e reprise de #793, coût), le temps d'une lecture
+    // seulement (P2-1195).
     final cle = tolereHomonyme ? '$mot\u0000' : mot;
     final connu = _motsPatronymes[cle];
     if (connu != null) return connu;
@@ -7115,6 +7119,14 @@ final class NameDetector implements EntityDetector {
   }
 
   static final Map<String, bool> _motsPatronymes = {};
+
+  /// P2-1195 : vrai si un cache de ce détecteur garde encore un mot ou le
+  /// texte d'une lecture. Rend un booléen, jamais les valeurs.
+  static bool get retientDuTextePourTest =>
+      _motsPatronymes.isNotEmpty ||
+      _communeTexte != null ||
+      _communeMemo.isNotEmpty ||
+      _empansVoisinsTexte != null;
 
   /// P2-457 : mots de [_lieuxEtServicesApresParticule] qui sont aussi des
   /// patronymes (« DU VAL », « DES ROSIERS », « DES CHENES »), lus comme noms
@@ -7694,6 +7706,15 @@ final class NameDetector implements EntityDetector {
   /// connu (confiance 0.6). Un prénom seul, un mot isolé ou un couple dont
   /// aucun ou les deux mots sont des prénoms n'établissent rien.
   static String? patronymeEtabli(String value, double confidence) {
+    try {
+      return _lisPatronymeEtabli(value, confidence);
+    } finally {
+      // P2-1195 : appelé aussi hors d'une lecture (apprentissage du dossier).
+      _motsPatronymes.clear();
+    }
+  }
+
+  static String? _lisPatronymeEtabli(String value, double confidence) {
     var words = value.trim().split(RegExp(r'\s+'));
     if (words.length > 1 &&
         (estCiviliteDeGenre(words.first) ||
@@ -8078,7 +8099,7 @@ final class NameDetector implements EntityDetector {
       Interrupteurs.regleParticule = false;
       for (final e in const NameDetector()._detectLecture(value)) {
         if (e.type != EntityType.nom) continue;
-        final a = patronymeEtabli(e.value, e.confidence);
+        final a = _lisPatronymeEtabli(e.value, e.confidence);
         if (a != null) anciens.add(a);
       }
     } finally {
