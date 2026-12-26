@@ -5284,11 +5284,149 @@ final class NameDetector implements EntityDetector {
     final apresListe = regleListeActive
         ? _ajouteNomApresListe(text, apresEtiquette)
         : apresEtiquette;
-    return _ajouteNomCoupe(
+    return _ajouteNomLigneSuivante(
         text,
-        _ajouteNomApresDeuxPrenoms(
-            text, _ajoutePrenomsEnTeteDeListe(text, apresListe)));
+        _ajouteNomCoupe(
+            text,
+            _ajouteNomApresDeuxPrenoms(
+                text, _ajoutePrenomsEnTeteDeListe(text, apresListe))));
   }
+
+  /// Un mot à capitale qui finit sa ligne : le prénom possible.
+  static final RegExp _motFinDeLigne = RegExp(
+    '(?<![\\wÀ-ÿ\'’-])'
+    '([$_majuscules](?:[a-zà-öø-ÿ]+|[$_majuscules]+)'
+    '(?:-[$_majuscules](?:[a-zà-öø-ÿ]+|[$_majuscules]+))*)'
+    '(?=$_h*\\r?\\n)',
+  );
+
+  /// Le mot qui ouvre la ligne suivante : **un seul** saut de ligne, des
+  /// blancs, une particule éventuelle, un mot à capitale (composé compris).
+  static final RegExp _motLigneSuivante = RegExp(
+    '$_h*\\r?\\n$_h*'
+    '((?:(?:de$_h+(?:la$_h+)?|du$_h+|des$_h+|van$_h+|von$_h+|d[\'’])?)'
+    '([$_majuscules](?:[a-zà-öø-ÿ]+|[$_majuscules]+)'
+    "(?:[-'’](?:[$_majuscules]?[a-zà-öø-ÿ]+|[$_majuscules]+))*"
+    "|[DLOM][’'][$_majuscules](?:[a-zà-öø-ÿ]+|[$_majuscules]+)))"
+    r'(?![\wÀ-ÿ])',
+  );
+
+  static final RegExp _debutDePhraseSeul =
+      RegExp('^(?:$_debutsDePhrase)\$', caseSensitive: false);
+
+  static final RegExp _blancsDeNom = RegExp('$_h+');
+
+  /// Règle additive de P2-1261 : un prénom finit sa ligne, le patronyme ouvre
+  /// la suivante (« Vu Josiane⏎Fontaine »), et partait en clair.
+  ///
+  /// P2-903 avait écarté cette règle : rien dans la structure ne distingue un
+  /// patronyme d'une rubrique de soin. Le vocabulaire courant (décision 318),
+  /// qui ne contient aucun nom de l'Insee, le permet : un mot qui n'y est pas
+  /// est lu comme le patronyme. Une grande commune n'est pas écartée
+  /// (« Fontaine » en est une) : le doute profite au masquage.
+  ///
+  /// Le prénom seul est masqué plus loin, par la façade : la règle le relit au
+  /// lieu de partir des entités. Si le nom déjà lu à cette place porte autre
+  /// chose qu'un prénom, le patronyme est là et rien n'est ajouté.
+  ///
+  /// Additive : ne retire rien, ne prolonge aucune entité.
+  List<DetectedEntity> _ajouteNomLigneSuivante(
+      String text, List<DetectedEntity> base) {
+    if (!text.contains('\n')) return base;
+    final noms = [
+      for (final e in base)
+        if (e.type == EntityType.nom) e
+    ]..sort((a, b) => a.start - b.start);
+    final ajouts = <DetectedEntity>[];
+    // Les prénoms vont dans l'ordre du texte : un seul parcours des noms.
+    var rang = 0;
+    DetectedEntity? dernier; // le nom lu qui finit le plus loin
+    for (final prenom in _motFinDeLigne.allMatches(text)) {
+      final m = _motLigneSuivante.matchAsPrefix(text, prenom.end);
+      if (m == null || !prenom[1]!.split('-').any(_estUnPrenom)) continue;
+      final fin = m.end;
+      final debut = fin - m[1]!.length;
+      while (rang < noms.length && noms[rang].start < prenom.end) {
+        if (dernier == null || noms[rang].end > dernier.end) {
+          dernier = noms[rang];
+        }
+        rang++;
+      }
+      if (dernier != null &&
+          dernier.end > prenom.start &&
+          !_prenomsSeuls(dernier.value)) {
+        continue;
+      }
+      if (rang < noms.length && noms[rang].start < fin) continue;
+      final mot = m[2]!;
+      if (dernier != null && dernier.end > debut) continue;
+      if (!_peutOuvrirLaLigne(text, mot, fin - mot.length)) continue;
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: debut,
+        end: fin,
+        value: text.substring(debut, fin),
+        confidence: 0.5,
+      ));
+    }
+    if (ajouts.isEmpty) return base;
+    return [...base, ...ajouts]..sort((a, b) => a.start - b.start);
+  }
+
+  static bool _estUnPrenom(String mot) =>
+      _isKnownFirstName(mot) || _prenomsDeReference.estPrenom(normName(mot));
+
+  /// Hors civilité, [valeur] ne porte que des prénoms et des mots ordinaires
+  /// (« Vu Jean-Marc ») : le patronyme manque encore.
+  static bool _prenomsSeuls(String valeur) =>
+      sansCivilite(valeur).split(_blancsDeNom).every((mot) =>
+          mot.split('-').any(_estUnPrenom) ||
+          // « Vu » est aussi un nom : il n'est pas dans le vocabulaire.
+          mot == 'Vu' ||
+          _estMotEcarte(mot) ||
+          _estOrdinaire(_foldAccents(mot.toLowerCase())));
+
+  /// [mot] peut-il être un patronyme passé à la ligne ?
+  bool _peutOuvrirLaLigne(String text, String mot, int debut) {
+    final fin = debut + mot.length;
+    final bas = mot.toLowerCase();
+    // « Aide-soignante » : tous ses morceaux sont ordinaires. Les mots du soin
+    // qui sont aussi des noms (« Sommeil », « Marche ») sont des rubriques.
+    final nu = _foldAccents(bas);
+    // « Pensez-vous », « Dis-moi » : un verbe et son pronom.
+    if (_pronomPostpose.hasMatch(nu) ||
+        _rubriquesDeSoin.contains(nu) ||
+        _motsDuSoinApresPrenom.contains(nu) ||
+        nu.split(_separateurDeMorceaux).every(_estOrdinaire)) {
+      return false;
+    }
+    if (_debutDePhraseSeul.hasMatch(mot) ||
+        _estStatut(mot) ||
+        _moisPourTete.contains(bas) ||
+        _joursPourIntroducteur.contains(_foldAccents(bas)) ||
+        _estMotEcarte(mot) ||
+        estMotNeutre(bas) ||
+        _isExcludedAcronym(mot.toUpperCase()) ||
+        _estMotDEtablissement(mot)) {
+      return false;
+    }
+    final civilite = _civility.matchAsPrefix(text, debut);
+    if (civilite != null && civilite.end >= fin) return false;
+    return !_estOrganisme(text, debut, fin);
+  }
+
+  static final RegExp _pronomPostpose =
+      RegExp(r'-(?:je|tu|il|elle|on|nous|vous|ils|elles|moi|toi)$');
+
+  static const Set<String> _rubriquesDeSoin = {'autonomie', 'mobilite'};
+
+  static final RegExp _separateurDeMorceaux = RegExp("[-'’]");
+
+  static bool _estOrdinaire(String sansAccent) =>
+      vocabulaireCourant.contains(sansAccent) ||
+      sansAccent.endsWith('s') &&
+          vocabulaireCourant
+              .contains(sansAccent.substring(0, sansAccent.length - 1));
 
   /// Ce qui précède un prénom en tête de liste : début de texte, de ligne ou
   /// de phrase, puce éventuelle. Ailleurs, les règles d'avant le lisent déjà.

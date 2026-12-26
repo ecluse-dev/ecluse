@@ -31,6 +31,52 @@ void main() {
     });
   }
 
+  // P2-1261 : un prénom finit sa ligne, le patronyme ouvre la suivante. Le
+  // patronyme reçoit son propre jeton ; « Mme Marie⏎Dupont » était jusque-là
+  // une limite écrite.
+  const passesALaLigne = {
+    'Mme Marie\nDupont arrive demain.': ['Dupont'],
+    'Vu Josiane\nTassvaux au petit déjeuner': ['Josiane', 'Tassvaux'],
+    'Vu Josiane\r\nTassvaux au petit déjeuner': ['Tassvaux'],
+    'Vu Josiane \n  Tassvaux au petit déjeuner': ['Tassvaux'],
+    'Vu Josiane\nFontaine au petit déjeuner': ['Fontaine'],
+    'Visite de Paulette\nBRELARD ce matin.': ['BRELARD'],
+    'Vu Jean-Marc\nQuorvaux ce soir.': ['Quorvaux'],
+    'Vu Josiane\nde Montrévault au salon.': ['Montrévault'],
+    'Vu Josiane\nTassvaux-Nervaux au salon.': ['Tassvaux', 'Nervaux'],
+    'Vu Josiane\nL’Hermitte au salon.': ['Hermitte'],
+  };
+  for (final MapEntry(key: texte, value: restes) in passesALaLigne.entries) {
+    test('passé à la ligne : ${texte.replaceAll('\n', '⏎')}', () async {
+      final r = await Ecluse.redact(texte);
+      for (final v in restes) {
+        expect(r.maskedText, isNot(contains(v)), reason: r.maskedText);
+      }
+      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+    });
+  }
+
+  const sansPatronyme = [
+    'Appel de Josiane\nHumeur stable.',
+    'Cordialement,\nJosiane\nInfirmière',
+    'Cordialement,\nJosiane\nAide-soignante de nuit',
+    'Vu Josiane\n\nTassvaux au salon.',
+    'Courses avec Josiane,\nTassvaux demain',
+    'Vu Josiane\nElle va bien.',
+    'Vu Josiane\nLundi matin.',
+    'Vu Josiane\nIDE de nuit informée.',
+    'Vu Josiane\nRepas pris en entier.',
+    'Vu Josiane\n- Toilette faite.',
+  ];
+  for (final texte in sansPatronyme) {
+    test('seconde ligne intacte : ${texte.replaceAll('\n', '⏎')}', () async {
+      final r = await Ecluse.redact(texte);
+      final seconde = texte.substring(texte.lastIndexOf('\n'));
+      expect(r.maskedText, endsWith(seconde), reason: r.maskedText);
+      expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+    });
+  }
+
   const intacts = {
     'Merci à Mme\nLe rapport est prêt.': 'rapport',
     'Voir M.\nIl viendra demain.': 'Il viendra',
@@ -39,11 +85,6 @@ void main() {
     'Nom :\nAspirine\nDose : 100 mg': 'Aspirine',
     'Mme Dupont\nLe lendemain': 'Le lendemain',
     'Dr Martin\nSecretaire de séance.': 'Secretaire',
-    // Un nom n'est jamais prolongé au-delà de la fin de sa ligne : « Mme Marie⏎Dupont »
-    // masque « Marie » (limite documentée, voir LIMITES.md).
-    // P2-619 : « Dupont est venue » est désormais lu (« est » + verbe d'état
-    // avec « être ») ; le cas reste en clair avec un présent, non lu.
-    'Mme Marie\nDupont arrive demain.': 'Dupont',
     'Dr\nDans le service': 'Dans le service',
     'Prénom :\nNom :': 'Nom',
   };
