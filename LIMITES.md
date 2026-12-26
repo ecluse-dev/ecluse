@@ -6589,6 +6589,12 @@ qualificatif écrit avec une capitale (« Résidente Retraitée ») est masqué 
 écrits après la liste, 87 l'étaient (ajoutés depuis) ; en minuscules (« résidente agitée »), aucun ne l'est. **Restent en clair** : un nom qui est aussi une
 commune ou un de ces qualificatifs, et le second nom de « Résidentes Quorvaux et Drouvier ».
 
+**Nom derrière un rôle d'employeur, d'école ou de commerce (P2-1203).** « La salariée Quorvaux », « Le stagiaire X », « L'élève X »,
+« Le client X » : le mot à capitale est masqué et repris, comme derrière une personne suivie. **Coût** : sur 200 témoins écrits avant la
+règle, 18 ont un mot masqué (8 avant) : qualificatifs hors de la liste fermée et intitulés en capitales initiales (« Espace Salarié
+Connexion »). **Restent en clair** : un nom qui est aussi une commune ou un qualificatif de la liste, un texte tout en capitales, et le
+nom écrit en minuscules.
+
 **Nom derrière une fonction abrégée (P2-1153).** « IDE benali informée », « vu avec l'AS BRELARD » : le mot est masqué si un indice de personne
 l'entoure, et n'est jamais appris. **Restent en clair** : 112 noms sur 200 lignes écrites à l'aveugle (178 avant). **Masqués à tort** : 11 témoins
 sur 200 (0 avant).
