@@ -489,6 +489,38 @@ final class NameDetector implements EntityDetector {
     '($_cap(?:$_h+$_unite)?)',
   );
 
+  /// Lien de parenté, puis deux mots à majuscule : « Son fils Priyan Aubvaux »
+  /// (P2-1280). Un prénom absent des listes devant un patronyme inconnu partait
+  /// en entier en clair. Le déterminant est exigé, et chacun des deux mots doit
+  /// pouvoir être un nom ([_peutNommerUnProche]) : « Son fils Très Agité »
+  /// reste lisible. Même ligne seulement.
+  static final RegExp _parentePuisDeuxMots = RegExp(
+    r'(?<![\wÀ-ÿ])(?:[Ss]on|[Ss]a|[Mm]on|[Mm]a|[Tt]on|[Tt]a|[Ll]eur|'
+    r'[Vv]otre|[Nn]otre|[Ll]e|[Ll]a|[Uu]n|[Uu]ne)'
+    '$_h+'
+    r'(?:(?:petite?s?|grande?s?|arrière|beau|belle|demi)[- ])*'
+    r'(?:fils|fille|frère|sœur|soeur|mari|époux|épouse|femme|compagne|'
+    r'compagnon|concubine?|conjointe?|mère|père|neveu|nièce|oncle|tante|'
+    r'cousine?|gendre|bru|maman|papa|filleule?|voisine?|amie?)'
+    '(?:$_h+(?:aînée?|cadette?|jumeau|jumelle))?'
+    '(?:$_h*,)?$_h+'
+    '($_cap)$_h+((?:$_particules){0,3}$_cap)'
+    r'(?![\wÀ-ÿ])',
+  );
+
+  static final RegExp _nomSuivantDeProche =
+      RegExp('$_h+((?:$_particules){0,3}$_cap)(?![\\wÀ-ÿ])');
+
+  static final RegExp _deuxPointsDerriere = RegExp('$_h*:');
+
+  static bool _peutNommerUnProche(String unite) {
+    final mot = unite.split(_blancDansNom).last;
+    // « Son père Alzheimer sévère » : une maladie, pas un prénom.
+    return _nomDerriereTitre(mot) &&
+        !const {'alzheimer', 'parkinson'}.contains(mot.toLowerCase()) &&
+        !estMotCourant(_foldAccents(mot.toLowerCase()), aussiEs: true);
+  }
+
   /// Titre de fonction entre la civilité et le nom (P2-1238) : « Mme la
   /// Présidente Quorvaux », « M. le Bâtonnier Stelmont ». [_civility] écarte
   /// « le » et « la » (P2-77) : le nom partait en clair (187 sur 200 phrases
@@ -6515,6 +6547,25 @@ final class NameDetector implements EntityDetector {
     'compagnie', 'association', 'fondation', 'groupe', 'assurance',
     'assurances', 'courrier', 'decision', 'arrete', 'employeur', //
     'garde', 'dommages', 'divorce', 'pension', 'succession', 'tutelle', //
+    // Sonde de #1874 (décision 326) : aucun de ces mots n'est aux fichiers de
+    // l'Insee. « Mars », « Toux » ou « Partage » y sont : ils restent masqués.
+    'lutte', 'prevention', 'isolement', 'collyre', 'pommade', 'garage', //
+    'riverains', 'loyers', 'indemnites', 'licenciement', 'malfacons', //
+    'servitude', 'penale', 'civile', 'penal', 'maif', 'macif', 'ratp', //
+    'sncf', 'axa', 'oniam', 'gmf', 'mma', 'matmut', 'intime', 'intimee', //
+    'defendeur', 'demandeur', 'adversaire', 'appelant', 'appelante', //
+    'requerant', 'requerante', 'prevenu', 'avenue', 'dr', 'me', //
+    'reference', 'avocate', 'patientele', 'carrosserie', 'voisinage', //
+    'construction', 'responsabilite', 'chute', 'chutes', 'fugue', //
+    'canicule', 'grippe', 'vaccin', 'vaccination', 'covid', 'traitement', //
+    'antalgique', 'antibiotique', 'protection', 'impayes', 'charges', //
+    'expulsion', 'filiation', 'contentieux', 'consommation', //
+    'surendettement', 'prudhommes', 'urssaf', 'cpam', 'caf', 'mdph', //
+    'ehpad', 'residence', 'copropriete', 'syndic', 'douleur', 'nausees', //
+    'constipation', 'escarres', 'infection', 'risque', 'risques', //
+    'dopage', 'harcelement', 'discrimination', 'violence', 'violences', //
+    'agression', 'vols', 'incendie', 'degats', 'eaux', 'sinistre', //
+    'accident', //
   };
 
   static bool _designeUnePersonne(String partie) {
@@ -7439,6 +7490,55 @@ final class NameDetector implements EntityDetector {
           claimed.add(debutPatro, patro.end);
         }
       }
+    }
+
+    // Parenté, puis prénom rare et patronyme (P2-1280).
+    // Après les règles sur les prénoms connus : posée avant, elle réservait deux
+    // mots et rendait lisible la suite d'un nom déjà masqué en entier (« Son
+    // fils Priyan Martin Stelmont », sonde de #1889).
+    for (final match in _parentePuisDeuxMots.allMatches(text)) {
+      final premier = match.group(1)!;
+      final second = match.group(2)!;
+      if (!_peutNommerUnProche(premier) || !_peutNommerUnProche(second)) {
+        continue;
+      }
+      // Le prénom est séparé du patronyme par une espace au moins.
+      final start = text.lastIndexOf(
+        premier,
+        match.end - second.length - premier.length - 1,
+      );
+      // « Le fils Carte Vitale : absente » : une étiquette, pas une personne.
+      if (claimed.overlaps(start, match.end) ||
+          _deuxPointsDerriere.matchAsPrefix(text, match.end) != null) {
+        continue;
+      }
+      var fin = match.end;
+      // Troisième et quatrième noms.
+      for (var n = 0; n < 2; n++) {
+        final suite = _nomSuivantDeProche.matchAsPrefix(text, fin);
+        if (suite == null ||
+            !_peutNommerUnProche(suite.group(1)!) ||
+            claimed.overlaps(fin, suite.end)) {
+          break;
+        }
+        fin = suite.end;
+      }
+      final name = text.substring(start, fin);
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: start,
+          end: fin,
+          value: name,
+          // Le patronyme est appris et repris, comme derrière une civilité.
+          confidence: 0.9,
+        ),
+      );
+      // « AUBVAUX Priyan » : les capitales désignent le patronyme.
+      surnameSources.add(
+        _estEnCapitales(premier) && !_estEnCapitales(second) ? premier : name,
+      );
+      claimed.add(start, fin);
     }
 
     // Patronyme seul derrière une tournure de personne (P2-220). Après les
