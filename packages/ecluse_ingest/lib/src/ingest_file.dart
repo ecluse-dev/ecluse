@@ -1,6 +1,7 @@
 import 'docx_extractor.dart';
 import 'ingest_result.dart';
 import 'motif_refus.dart';
+import 'odp_extractor.dart';
 import 'ods_extractor.dart';
 import 'odt_extractor.dart';
 import 'pdf/pdf_guard.dart';
@@ -38,6 +39,7 @@ const Set<IngestFormat> formatsTableurs = {
 /// [formatsBureautiques] pour la même raison que [formatsTableurs].
 const Set<IngestFormat> formatsPresentations = {
   IngestFormat.pptx,
+  IngestFormat.odp,
 };
 
 /// Extensions connues et leur format, dans l'ordre fixe des messages. Liste
@@ -58,6 +60,7 @@ const Map<String, IngestFormat> _formatParExtension = {
   'xlsx': IngestFormat.xlsx,
   'ods': IngestFormat.ods,
   'pptx': IngestFormat.pptx,
+  'odp': IngestFormat.odp,
 };
 
 /// Extensions (sans point, ordre fixe) des [formats] donnés ; `html` rend
@@ -143,6 +146,7 @@ IngestResult _ingest(
     IngestFormat.xlsx => ingestXlsx(bytes),
     IngestFormat.ods => ingestOds(bytes),
     IngestFormat.pptx => ingestPptx(bytes),
+    IngestFormat.odp => ingestOdp(bytes),
     // Formats texte structurés (P2-67) : lus comme du texte brut, mêmes
     // garde-fous (UTF-8 strict, pas de binaire déguisé, pas de NUL). La structure
     // (en-tête CSV, clés de données, tableaux HTML) est lue par la détection.
@@ -168,7 +172,7 @@ String _listeLisible(Set<IngestFormat> formats) => formats.isEmpty
 /// rien recopier de propre au fichier (P2-696). Toute autre extension donne
 /// un message fixe.
 const Set<String> _extensionsCitables = {
-  'doc', 'xls', 'ppt', 'rtf', 'odp', 'pages', //
+  'doc', 'xls', 'ppt', 'rtf', 'pages', //
   'png', 'jpg', 'jpeg', 'gif', 'bmp', 'tif', 'tiff', 'webp', 'heic', 'heif',
   'zip', 'eml', 'msg',
 };
