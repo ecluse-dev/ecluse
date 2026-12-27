@@ -1014,10 +1014,11 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   est chiffré.
 
 **Guillemet échappé dans une valeur citée (P2-1503).** `Mot de passe : "Ab\"<1;x"` est masqué en entier, avec les
-guillemets droits et simples, et derrière un libellé de clé. **Restent** : entre accents inverses, à travers
-`Ecluse.redact`, une valeur qui porte un blanc reste en partie en clair, échappée ou non (le sas retire les accents
-inverses comme marques Markdown avant la détection ; le détecteur seul la lit) ; une valeur citée de plus de 512
-caractères s'arrête au premier guillemet. Une valeur qui finit vraiment par `\`, suivie d'une autre valeur citée,
+guillemets droits et simples, et derrière un libellé de clé. Depuis P2-1517, le même mot de
+passe entre accents inverses, blancs compris, est masqué en entier à travers `Ecluse.redact`. **Restent** : un bloc
+``` sur plusieurs lignes ; un code qui porte un blanc et que suit « : » ou « = » (lu comme un libellé) ; une valeur
+citée de plus de 512 caractères s'arrête au premier guillemet. **Masqué plus largement** : derrière un libellé, tout le
+code est pris, y compris une phrase (« Mot de passe : `dans le coffre` »). Une valeur qui finit vraiment par `\`, suivie d'une autre valeur citée,
 est masquée jusqu'à celle-ci.
 
 ### Identifiants lus avec des lettres d'OCR (P2-268)
