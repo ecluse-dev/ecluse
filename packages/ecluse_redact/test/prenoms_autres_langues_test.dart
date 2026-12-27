@@ -1,5 +1,4 @@
 import 'package:ecluse_redact/ecluse_redact.dart';
-import 'package:ecluse_redact/src/heuristics/mot_courant.dart';
 import 'package:ecluse_redact/src/heuristics/prenoms_autres_langues.dart';
 import 'package:ecluse_reference/ecluse_reference.dart';
 import 'package:test/test.dart';
