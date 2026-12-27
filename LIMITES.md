@@ -7424,3 +7424,12 @@ en entier, un objet ou un tableau JSON valide et ne l'est plus est signalée par
 champ `reponseJsonInvalide`). **Ne sont pas signalés** : un JSON entouré d'un bloc ``` ou de prose, un CSV ou un HTML
 cassés, et un JSON resté valide mais dont la valeur est altérée (`\n` lu comme un saut de ligne). Le mod `ecluse-sas`
 ne lit pas encore ce champ.
+
+**NIR épelé ou par paires (P2-1541).** Derrière « NIR », « sécurité sociale »,
+« N° SS » ou « n° d'assuré », quinze caractères de NIR découpés n'importe où
+sont masqués, clé juste ou fausse. Sans libellé, seuls restent masqués un NIR
+par paires ou chiffre par chiffre **à clé juste** (corses compris) : à clé
+fausse il part en clair, car il ne se distingue pas d'une suite de numéros de
+téléphone. Dans une colonne « NIR » d'un tableau, un NIR à clé fausse ainsi
+écrit part aussi en clair.
+
