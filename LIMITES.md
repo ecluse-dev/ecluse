@@ -583,7 +583,8 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   de cinq chiffres (casier : de moins de trois). **Masqué à tort** : un autre
   nombre assez long écrit juste derrière (« Contrat n° 75001 salariés »).
 - **Passeport écrit par groupes** (P2-1408). Masqué : deux chiffres, deux
-  lettres, cinq chiffres, séparés au plus par un blanc ou un trait d'union,
+  lettres, cinq chiffres, collés, ou séparés par deux blancs ou deux traits
+  d'union (un seul séparateur, ou deux différents : forme générale, comme avant),
   derrière « passeport », « passport » ou un autre libellé de pièce. **La forme
   est supposée.** **Restent en clair** : la même forme sans étiquette, écrite
   avec des points entre les trois parties, ou groupée autrement. **Masqué à

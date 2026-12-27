@@ -46,10 +46,14 @@ void main() {
         final r = await Ecluse.redact(texte);
         expect(r.maskedText, isNot(contains('58317')));
         expect(
-            r.maskedText,
-            isNot(contains(
-                RegExp(r'(?<![A-Za-z])rt(?![A-Za-z])', caseSensitive: false))),
-            reason: r.maskedText);
+          r.maskedText,
+          isNot(
+            contains(
+              RegExp(r'(?<![A-Za-z])rt(?![A-Za-z])', caseSensitive: false),
+            ),
+          ),
+          reason: r.maskedText,
+        );
         expect(r.entities.single.type, EntityType.pieceIdentite);
         expect(Ecluse.restore(r.maskedText, r.mapping), texte);
       });
@@ -87,15 +91,19 @@ void main() {
       final texte = '$etiquette $valeur.';
       test('carte masquée : $texte', () async {
         final r = await Ecluse.redact(texte);
-        expect(r.maskedText, isNot(contains(RegExp(r'\d{3}'))),
-            reason: r.maskedText);
+        expect(
+          r.maskedText,
+          isNot(contains(RegExp(r'\d{3}'))),
+          reason: r.maskedText,
+        );
         // À clé fausse derrière « numéro de carte », le numéro était déjà lu
         // comme un identifiant étiqueté : il le reste.
         expect(
-            r.entities.single.type,
-            valeur == fausse && etiquette.contains(RegExp('um[ée]ro'))
-                ? anyOf(EntityType.carteBancaire, EntityType.identifiant)
-                : EntityType.carteBancaire);
+          r.entities.single.type,
+          valeur == fausse && etiquette.contains(RegExp('um[ée]ro'))
+              ? anyOf(EntityType.carteBancaire, EntityType.identifiant)
+              : EntityType.carteBancaire,
+        );
         expect(Ecluse.restore(r.maskedText, r.mapping), texte);
       });
     }
@@ -130,6 +138,14 @@ void main() {
       });
     }
   }
+
+  test(
+    'séparateurs mêlés : aucun fragment masqué avant n’est relâché',
+    () async {
+      final r = await Ecluse.redact('SSN : 38_NY-46092 , Julie Quorvaux');
+      expect(r.maskedText, isNot(contains('46092')));
+    },
+  );
 
   for (final temoin in [
     'Passeport 12 de 450 pages à relire',

@@ -162,8 +162,9 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
-  static final RegExp _motOutil =
-      RegExp(r'^(?![A-Z]{2}[ \u00A0\u202F])[A-Za-z]{2}[ \u00A0\u202F]');
+  static final RegExp _motOutil = RegExp(
+    r'^(?![A-Z]{2}[ \u00A0\u202F])[A-Za-z]{2}[ \u00A0\u202F]',
+  );
   static final RegExp _codePays = RegExp(r'^[A-Za-z]{2}[ \u00A0\u202F]');
 
   /// Après un blanc, ce qui n'est pas la suite d'un numéro de compte : une
@@ -201,11 +202,13 @@ final class IdentifiantDetector implements EntityDetector {
     '$_h+(?:19|20)[0-9]{2}(?![0-9]|[.,/\\-][0-9])',
   );
 
-  static final RegExp _anneeEnQueue =
-      RegExp(r'[ \u00A0\u202F](?:19|20)[0-9]{2}$');
+  static final RegExp _anneeEnQueue = RegExp(
+    r'[ \u00A0\u202F](?:19|20)[0-9]{2}$',
+  );
 
-  static final RegExp _plageDAnnees =
-      RegExp(r'^(?:19|20)[0-9]{2}[/\-](?:19|20)[0-9]{2}$');
+  static final RegExp _plageDAnnees = RegExp(
+    r'^(?:19|20)[0-9]{2}[/\-](?:19|20)[0-9]{2}$',
+  );
 
   static bool _estUnMontant(String text, int debut, String valeur) {
     if (_plageDAnnees.hasMatch(valeur)) return true;
@@ -275,8 +278,10 @@ final class IdentifiantDetector implements EntityDetector {
       'personne(?:$_h+|_|-)?accompagn[ée]e)';
 
   /// Vrai si le libellé porte un mot de [_qualiteDeSoin].
-  static final RegExp _libelleDeSoin =
-      RegExp(_qualiteDeSoin, caseSensitive: false);
+  static final RegExp _libelleDeSoin = RegExp(
+    _qualiteDeSoin,
+    caseSensitive: false,
+  );
 
   /// Ce qui suit « ID du séjour » est souvent une date, une heure ou un rang :
   /// la donnée garde alors son type (ou reste lisible). Écarté derrière les
@@ -370,8 +375,9 @@ final class IdentifiantDetector implements EntityDetector {
     r'(?<![A-Za-z0-9.:])[A-Za-z0-9.]*:[A-Za-z0-9.:]*',
   );
   static final RegExp _groupeHexa = RegExp(r'^[0-9A-Fa-f]{1,4}$');
-  static final RegExp _quatreOctets =
-      RegExp(r'^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$');
+  static final RegExp _quatreOctets = RegExp(
+    r'^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$',
+  );
 
   /// Vrai si [valeur] est une adresse IPv6 complète (huit groupes) ou abrégée
   /// (un seul « :: », au moins deux groupes écrits et un chiffre ; sans « IP »
@@ -505,8 +511,10 @@ final class IdentifiantDetector implements EntityDetector {
   /// derrière (sinon « Taux 1.0856, 1.2745 » passait, P2-1030).
   static bool _ditUnLieu(String text, RegExpMatch match) {
     if (_pointCardinal.hasMatch(match.group(0)!)) return true;
-    final avant =
-        text.substring(match.start > 60 ? match.start - 60 : 0, match.start);
+    final avant = text.substring(
+      match.start > 60 ? match.start - 60 : 0,
+      match.start,
+    );
     if (_libelleDeLieu.hasMatch(avant)) return true;
     int decimales(String v) => v.length - v.indexOf(RegExp('[.,]')) - 1;
     return decimales(match.group(1)!) >= 5 &&
@@ -526,13 +534,15 @@ final class IdentifiantDetector implements EntityDetector {
   /// Adresses IP sans libellé et coordonnées GPS (P2-1012).
   static List<DetectedEntity> _reseauSansLibelle(String text) {
     final trouves = <DetectedEntity>[];
-    void retenir(int debut, int fin) => trouves.add(DetectedEntity(
-          type: EntityType.reseau,
-          start: debut,
-          end: fin,
-          value: text.substring(debut, fin),
-          confidence: 0.7,
-        ));
+    void retenir(int debut, int fin) => trouves.add(
+          DetectedEntity(
+            type: EntityType.reseau,
+            start: debut,
+            end: fin,
+            value: text.substring(debut, fin),
+            confidence: 0.7,
+          ),
+        );
     for (final match in _ipNue.allMatches(text)) {
       final valeur = match.group(0)!;
       if (valeur.split('.').any((o) => int.parse(o) > 255)) continue;
@@ -540,10 +550,14 @@ final class IdentifiantDetector implements EntityDetector {
       retenir(match.start, match.end);
     }
     for (final match in _suiteADeuxPoints.allMatches(text)) {
-      final avant =
-          text.substring(match.start > 20 ? match.start - 20 : 0, match.start);
-      final bornes =
-          _ipv6Dans(match.group(0)!, annoncee: _motIp.hasMatch(avant));
+      final avant = text.substring(
+        match.start > 20 ? match.start - 20 : 0,
+        match.start,
+      );
+      final bornes = _ipv6Dans(
+        match.group(0)!,
+        annoncee: _motIp.hasMatch(avant),
+      );
       if (bornes == null) continue;
       retenir(match.start + bornes.$1, match.start + bornes.$2);
     }
@@ -568,8 +582,10 @@ final class IdentifiantDetector implements EntityDetector {
     'passeport|CNI|permis|identité|(?:titre|carte)$_h+de$_h+s[ée]jour',
     caseSensitive: false,
   );
-  static final RegExp _etiquetteVehicule =
-      RegExp('immatriculation|plaque', caseSensitive: false);
+  static final RegExp _etiquetteVehicule = RegExp(
+    'immatriculation|plaque',
+    caseSensitive: false,
+  );
 
   static EntityType _categorie(String etiquette) {
     if (_etiquettePiece.hasMatch(etiquette)) return EntityType.pieceIdentite;
@@ -605,10 +621,12 @@ final class IdentifiantDetector implements EntityDetector {
       '[A-Za-z]{2}(?:(?:$_h|-)?[0-9]{2}){3}(?:$_h|-)?[A-Za-z](?![A-Za-zÀ-ÿ0-9])'
       // P2-1408 : passeport écrit par groupes, « 24 RT 58317 ». Aucune paire
       // de lettres n'est écartée : « LA » ou « DE » sont aussi des séries. Les
-      // deux séparateurs sont exigés : collée d'un côté (« 12 AB34567 8901 »),
-      // la forme générale plus bas masque plus loin, et elle doit passer. Le
-      // complément collé au numéro (« -8901 », « /12 ») part avec lui.
-      '|[0-9]{2}(?:$_h|-)[A-Za-z]{2}(?:$_h|-)[0-9]{5}(?![A-Za-zÀ-ÿ0-9])'
+      // deux séparateurs sont exigés, et de même nature : collée d'un côté
+      // (« 12 AB34567 8901 »), la forme générale plus bas masque plus loin, et
+      // elle doit passer ; mêlée (« 38_NY-46092 », lue « 38 NY-46092 » par une
+      // vue sans « _ »), elle retirerait au nom un fragment sans le masquer.
+      // Le complément collé au numéro (« -8901 », « /12 ») part avec lui.
+      '|[0-9]{2}(?:$_h[A-Za-z]{2}$_h|-[A-Za-z]{2}-)[0-9]{5}(?![A-Za-zÀ-ÿ0-9])'
       '(?:[.\\-/](?=[A-Za-z]{0,2}[0-9])[A-Za-z0-9]{1,20}){0,8}'
       // Autres : des lettres de tête, puis des groupes qui portent des chiffres.
       '|(?:[A-Za-z]{1,3}$_h)?[A-Za-z0-9]{0,20}[0-9][A-Za-z0-9]{0,20}'
@@ -658,8 +676,9 @@ final class IdentifiantDetector implements EntityDetector {
 
   /// Lettres minuscules de tête ou de queue prises pour un code : « de 12345 »,
   /// « … 04 51 a ».
-  static final RegExp _motEnTete =
-      RegExp(r'^(?![A-Z]{1,3}[ \u00A0\u202F])[A-Za-z]{1,3}[ \u00A0\u202F]');
+  static final RegExp _motEnTete = RegExp(
+    r'^(?![A-Z]{1,3}[ \u00A0\u202F])[A-Za-z]{1,3}[ \u00A0\u202F]',
+  );
 
   /// P2-1115 : numéros de droits et de comptes (permis, mutuelle, CAF, AME,
   /// France Travail, CESU, URSSAF). Liste fermée : le nom de l'organisme seul
@@ -691,12 +710,18 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
-  static final RegExp _debutDeVirement =
-      RegExp('^virement', caseSensitive: false);
+  static final RegExp _debutDeVirement = RegExp(
+    '^virement',
+    caseSensitive: false,
+  );
 
   /// La valeur lue derrière [libelle] est-elle un numéro de droit ?
   static bool _estUnDroit(
-          String text, String libelle, int debut, String valeur) =>
+    String text,
+    String libelle,
+    int debut,
+    String valeur,
+  ) =>
       _estUnePiece(text, debut, valeur) &&
       (!_debutDeVirement.hasMatch(libelle) ||
           _chiffres.allMatches(valeur).length >= 7);
@@ -709,14 +734,16 @@ final class IdentifiantDetector implements EntityDetector {
       final debut = match.end - valeur.length;
       final libelle = text.substring(match.start, match.end - brut.length);
       if (!_estUnDroit(text, libelle, debut, valeur)) continue;
-      trouves.add(DetectedEntity(
-        type: _categorie(libelle),
-        start: debut,
-        end: match.end,
-        value: valeur,
-        // Comme les pièces : tout détecteur plus précis garde son type.
-        confidence: 0.25,
-      ));
+      trouves.add(
+        DetectedEntity(
+          type: _categorie(libelle),
+          start: debut,
+          end: match.end,
+          value: valeur,
+          // Comme les pièces : tout détecteur plus précis garde son type.
+          confidence: 0.25,
+        ),
+      );
     }
     return trouves;
   }
@@ -744,11 +771,15 @@ final class IdentifiantDetector implements EntityDetector {
   /// « demande2 » : un mot suivi d'un rang, pas un numéro.
   static final RegExp _motEtRang = RegExp(r'^[a-z]+[0-9]+$');
 
-  static final RegExp _immatriculation =
-      RegExp('^immatricul', caseSensitive: false);
+  static final RegExp _immatriculation = RegExp(
+    '^immatricul',
+    caseSensitive: false,
+  );
 
-  static final RegExp _deuxVoyelles =
-      RegExp('[aeiouy][^0-9]*[aeiouy]', caseSensitive: false);
+  static final RegExp _deuxVoyelles = RegExp(
+    '[aeiouy][^0-9]*[aeiouy]',
+    caseSensitive: false,
+  );
 
   /// P2-1136 : la casse mêlée est un mot ; tout en minuscules, un numéro n'est
   /// écarté que s'il a la forme d'un mot suivi d'un rang ou d'une année.
@@ -816,9 +847,10 @@ final class IdentifiantDetector implements EntityDetector {
 
   /// « Plaque d'eczéma : 12 mm 30 », « plaque de cuisson : … » (décision 306).
   static final RegExp _plaqueSansVehicule = RegExp(
-      'eczéma|psoriasis|dentaire|athérome|érythém|cutané|urticaire|lésion'
-      '|cuisson|chauffante|induction|four(?![a-z])|tôle|plâtre|polystyrène',
-      caseSensitive: false);
+    'eczéma|psoriasis|dentaire|athérome|érythém|cutané|urticaire|lésion'
+    '|cuisson|chauffante|induction|four(?![a-z])|tôle|plâtre|polystyrène',
+    caseSensitive: false,
+  );
 
   /// « COVID2019 » : un mot suivi de son année, pas un numéro.
   static final RegExp _motEtAnnee = RegExp(r'^[A-Z]+(?:19|20)[0-9]{2}$');
@@ -828,39 +860,45 @@ final class IdentifiantDetector implements EntityDetector {
     for (final match in _cni.allMatches(text)) {
       final valeur = match.group(1)!;
       if (!_estUnNumeroDeCni(valeur)) continue;
-      trouves.add(DetectedEntity(
-        type: EntityType.pieceIdentite,
-        start: match.end - valeur.length,
-        end: match.end,
-        value: valeur,
-        confidence: 0.25,
-      ));
+      trouves.add(
+        DetectedEntity(
+          type: EntityType.pieceIdentite,
+          start: match.end - valeur.length,
+          end: match.end,
+          value: valeur,
+          confidence: 0.25,
+        ),
+      );
     }
     for (final match in _cniEloignee.allMatches(text)) {
       final valeur = match.group(1)!;
       if (!_estUnNumeroDeCni(valeur)) continue;
-      trouves.add(DetectedEntity(
-        type: EntityType.pieceIdentite,
-        start: match.end - valeur.length,
-        end: match.end,
-        value: valeur,
-        confidence: 0.25,
-      ));
+      trouves.add(
+        DetectedEntity(
+          type: EntityType.pieceIdentite,
+          start: match.end - valeur.length,
+          end: match.end,
+          value: valeur,
+          confidence: 0.25,
+        ),
+      );
     }
     for (final match in _pieceEtrangere.allMatches(text)) {
       final brut = match.group(1)!;
       final valeur = brut.replaceFirst(_motEnTete, '');
       final debut = match.end - brut.length + (brut.length - valeur.length);
       if (!_estUnePiece(text, debut, valeur)) continue;
-      trouves.add(DetectedEntity(
-        type: EntityType.pieceIdentite,
-        start: debut,
-        end: match.end,
-        value: valeur,
-        // Sous 0,3 : à étendue égale, un NIR (même à clé fausse), un
-        // téléphone ou un motif plus précis garde son type.
-        confidence: 0.25,
-      ));
+      trouves.add(
+        DetectedEntity(
+          type: EntityType.pieceIdentite,
+          start: debut,
+          end: match.end,
+          value: valeur,
+          // Sous 0,3 : à étendue égale, un NIR (même à clé fausse), un
+          // téléphone ou un motif plus précis garde son type.
+          confidence: 0.25,
+        ),
+      );
     }
     return trouves;
   }
@@ -942,8 +980,11 @@ final class IdentifiantDetector implements EntityDetector {
   );
 
   /// Un libellé, l'intervalle, puis la position d'une valeur de forme [valeur].
-  static RegExp _separe(String libelles, String valeur,
-          [String intervalle = _intervalle]) =>
+  static RegExp _separe(
+    String libelles,
+    String valeur, [
+    String intervalle = _intervalle,
+  ]) =>
       RegExp(
         '(?<![A-Za-zÀ-ÿ0-9])(?:$libelles)(?![A-Za-zÀ-ÿ])'
         '$intervalle'
@@ -1054,8 +1095,9 @@ final class IdentifiantDetector implements EntityDetector {
   static final RegExp _pieceIci = RegExp(_valeurPiece, caseSensitive: false);
   static final RegExp _compteIci = RegExp(_valeurCompte, caseSensitive: false);
   static final RegExp _numeroIci = RegExp('[A-Za-z0-9][A-Za-z0-9/._-]{2,24}');
-  static final RegExp _idIci =
-      RegExp('[A-Za-z0-9À-ÖØ-öø-ÿ][A-Za-z0-9À-ÖØ-öø-ÿ._@\\\\/-]{2,39}');
+  static final RegExp _idIci = RegExp(
+    '[A-Za-z0-9À-ÖØ-öø-ÿ][A-Za-z0-9À-ÖØ-öø-ÿ._@\\\\/-]{2,39}',
+  );
 
   /// Ce nombre-là est un montant : « le compte bancaire affiche un solde de : ».
   static final RegExp _motDeMontant = RegExp(
@@ -1087,8 +1129,11 @@ final class IdentifiantDetector implements EntityDetector {
   /// Ajoute aux [trouves] les valeurs que quelques mots séparent de leur
   /// libellé, sans rien retirer : ce qui est déjà couvert garde son type.
   static void _separes(
-      RegExp libelle, String text, List<DetectedEntity> trouves,
-      {bool horsQuantites = false}) {
+    RegExp libelle,
+    String text,
+    List<DetectedEntity> trouves, {
+    bool horsQuantites = false,
+  }) {
     // La lecture reprend au signe suivant le début d'un libellé, pas à sa fin :
     // « un solde au compte bancaire, le matricule est 882134 » écarte le premier
     // libellé, et le second, pris dans l'intervalle, doit encore être lu.
@@ -1161,14 +1206,16 @@ final class IdentifiantDetector implements EntityDetector {
           trouves.any((e) => e.start <= debut && e.end >= fin)) {
         continue;
       }
-      trouves.add(DetectedEntity(
-        type: type,
-        start: debut,
-        end: fin,
-        value: valeur,
-        // Comme les pièces : tout détecteur plus précis garde son type.
-        confidence: 0.25,
-      ));
+      trouves.add(
+        DetectedEntity(
+          type: type,
+          start: debut,
+          end: fin,
+          value: valeur,
+          // Comme les pièces : tout détecteur plus précis garde son type.
+          confidence: 0.25,
+        ),
+      );
     }
   }
 
@@ -1176,11 +1223,14 @@ final class IdentifiantDetector implements EntityDetector {
 
   /// « et », « ou », une virgule ou « / », puis la position d'une valeur. La
   /// virgule veut un blanc derrière elle : « 4458123,50 » est une décimale.
-  static final RegExp _lienDeValeurs =
-      RegExp('(?:$_h+(?:et|ou)$_h+|$_h*,$_h+|$_h*/$_h*)', caseSensitive: false);
+  static final RegExp _lienDeValeurs = RegExp(
+    '(?:$_h+(?:et|ou)$_h+|$_h*,$_h+|$_h*/$_h*)',
+    caseSensitive: false,
+  );
 
-  static final RegExp _valeurJointe =
-      RegExp(r'[A-Za-z0-9]+(?:[._@\\/-][A-Za-z0-9]+)*');
+  static final RegExp _valeurJointe = RegExp(
+    r'[A-Za-z0-9]+(?:[._@\\/-][A-Za-z0-9]+)*',
+  );
 
   /// Derrière un nombre : un code postal et sa commune, ou un compte de
   /// choses (« 450000 personnes »), jamais une seconde valeur.
@@ -1209,7 +1259,11 @@ final class IdentifiantDetector implements EntityDetector {
   /// nombre nu a aussi la même longueur, à un chiffre près, et ne dit ni un
   /// montant, ni une année, ni un code postal, ni un compte de choses.
   static bool _deMemeForme(
-      String text, String premiere, String valeur, int fin) {
+    String text,
+    String premiere,
+    String valeur,
+    int fin,
+  ) {
     if (_forme(premiere) != _forme(valeur) ||
         _chiffres.allMatches(valeur).length < 3 ||
         _formeDeDate.hasMatch(valeur) ||
@@ -1258,14 +1312,16 @@ final class IdentifiantDetector implements EntityDetector {
         precedente = m[0]!;
         position = m.end;
         if (!sortie.any((e) => e.start < m.end && m.start < e.end)) {
-          sortie.add(DetectedEntity(
-            type: lue.type,
-            start: m.start,
-            end: m.end,
-            value: m[0]!,
-            // Comme la lecture à distance : un détecteur plus précis l'emporte.
-            confidence: 0.25,
-          ));
+          sortie.add(
+            DetectedEntity(
+              type: lue.type,
+              start: m.start,
+              end: m.end,
+              value: m[0]!,
+              // Comme la lecture à distance : un détecteur plus précis l'emporte.
+              confidence: 0.25,
+            ),
+          );
         }
       }
     }
@@ -1331,27 +1387,35 @@ final class IdentifiantDetector implements EntityDetector {
     caseSensitive: false,
   );
 
-  static final RegExp _valeurSeule =
-      RegExp(_valeurDeSoignee, caseSensitive: false);
+  static final RegExp _valeurSeule = RegExp(
+    _valeurDeSoignee,
+    caseSensitive: false,
+  );
 
   static final RegExp _cellule = RegExp(r'[;\t|\u001E\u001F]');
 
   static void _retenirNumero(
-      String text, int debut, String valeur, List<DetectedEntity> trouves) {
+    String text,
+    int debut,
+    String valeur,
+    List<DetectedEntity> trouves,
+  ) {
     if (!_ressembleAUnIdentifiant(valeur) ||
         _formeDeDate.hasMatch(valeur) ||
         _nirComplet.hasMatch(valeur) ||
         _suiteDeMontant.matchAsPrefix(text, debut + valeur.length) != null) {
       return;
     }
-    trouves.add(DetectedEntity(
-      type: EntityType.identifiant,
-      start: debut,
-      end: debut + valeur.length,
-      value: valeur,
-      // Comme les pièces : un détecteur plus précis garde son type.
-      confidence: 0.25,
-    ));
+    trouves.add(
+      DetectedEntity(
+        type: EntityType.identifiant,
+        start: debut,
+        end: debut + valeur.length,
+        value: valeur,
+        // Comme les pièces : un détecteur plus précis garde son type.
+        confidence: 0.25,
+      ),
+    );
   }
 
   static List<DetectedEntity> _numerosDeSoignee(String text) {
@@ -1618,14 +1682,16 @@ final class IdentifiantDetector implements EntityDetector {
       final debut = match.end - numero.length;
       final fin =
           _lettreDetachee.matchAsPrefix(text, match.end)?.end ?? match.end;
-      trouves.add(DetectedEntity(
-        type: EntityType.identifiant,
-        start: debut,
-        end: fin,
-        value: text.substring(debut, fin),
-        // Comme les pièces : un détecteur plus précis garde son type.
-        confidence: 0.25,
-      ));
+      trouves.add(
+        DetectedEntity(
+          type: EntityType.identifiant,
+          start: debut,
+          end: fin,
+          value: text.substring(debut, fin),
+          // Comme les pièces : un détecteur plus précis garde son type.
+          confidence: 0.25,
+        ),
+      );
     }
     return trouves;
   }
@@ -1717,26 +1783,30 @@ final class IdentifiantDetector implements EntityDetector {
       valeur = valeur.replaceFirst(RegExp(r'[./_-]+$'), '');
       if (!_ressembleAUnIdentifiant(valeur)) continue;
       final debut = match.start + match.group(0)!.lastIndexOf(match.group(1)!);
-      trouves.add(DetectedEntity(
-        type: _categorie(text.substring(match.start, debut)),
-        start: debut,
-        end: debut + valeur.length,
-        value: valeur,
-        confidence: 0.7,
-      ));
+      trouves.add(
+        DetectedEntity(
+          type: _categorie(text.substring(match.start, debut)),
+          start: debut,
+          end: debut + valeur.length,
+          value: valeur,
+          confidence: 0.7,
+        ),
+      );
     }
     for (final match in _dossierNu.allMatches(text)) {
       final valeur = match.group(1)!.replaceFirst(RegExp(r'[./_-]+$'), '');
       if (_formeDeDate.hasMatch(valeur)) continue;
       if (RegExp('[0-9]').allMatches(valeur).length < 6) continue;
       final debut = match.start + match.group(0)!.lastIndexOf(match.group(1)!);
-      trouves.add(DetectedEntity(
-        type: EntityType.identifiant,
-        start: debut,
-        end: debut + valeur.length,
-        value: valeur,
-        confidence: 0.7,
-      ));
+      trouves.add(
+        DetectedEntity(
+          type: EntityType.identifiant,
+          start: debut,
+          end: debut + valeur.length,
+          value: valeur,
+          confidence: 0.7,
+        ),
+      );
     }
     // Une valeur écartée peut être le libellé suivant (« ID patient : Matricule :
     // 88213 ») : la lecture reprend à son début, pas à sa fin (décision 284).
@@ -1761,75 +1831,89 @@ final class IdentifiantDetector implements EntityDetector {
         continue;
       }
       reprise = match.end;
-      trouves.add(DetectedEntity(
-        type: EntityType.identifiant,
-        start: debut,
-        end: debut + valeur.length,
-        value: valeur,
-        // Sous les autres motifs : à étendue égale, ils l'emportent.
-        confidence: 0.6,
-      ));
+      trouves.add(
+        DetectedEntity(
+          type: EntityType.identifiant,
+          start: debut,
+          end: debut + valeur.length,
+          value: valeur,
+          // Sous les autres motifs : à étendue égale, ils l'emportent.
+          confidence: 0.6,
+        ),
+      );
     }
     for (final match in _compteBancaire.allMatches(text)) {
       final compte = _compteLu(text, match.group(1)!, match.end);
       if (compte == null) continue;
       final (debut, valeur) = compte;
-      trouves.add(DetectedEntity(
-        type: EntityType.identifiant,
-        start: debut,
-        end: debut + valeur.length,
-        value: valeur,
-        confidence: 0.6,
-      ));
+      trouves.add(
+        DetectedEntity(
+          type: EntityType.identifiant,
+          start: debut,
+          end: debut + valeur.length,
+          value: valeur,
+          confidence: 0.6,
+        ),
+      );
     }
     for (final match in _ibanTronque.allMatches(text)) {
       final valeur = match.group(1)!;
       if (_alnum.allMatches(valeur).length == 27) continue;
-      trouves.add(DetectedEntity(
-        // Pas `iban` : ce détecteur est écarté par le filtre des nombres
-        // dictés, il ne produit aucun type validant.
-        type: EntityType.identifiant,
-        start: match.end - valeur.length,
-        end: match.end,
-        value: valeur,
-        confidence: 0.6,
-      ));
+      trouves.add(
+        DetectedEntity(
+          // Pas `iban` : ce détecteur est écarté par le filtre des nombres
+          // dictés, il ne produit aucun type validant.
+          type: EntityType.identifiant,
+          start: match.end - valeur.length,
+          end: match.end,
+          value: valeur,
+          confidence: 0.6,
+        ),
+      );
     }
     for (final match in _ip.allMatches(text)) {
       final valeur = match.group(1)!;
       if (valeur.split('.').any((o) => int.parse(o) > 255)) continue;
       final debut = match.start + match.group(0)!.lastIndexOf(valeur);
-      trouves.add(DetectedEntity(
-        type: EntityType.reseau,
-        start: debut,
-        end: debut + valeur.length,
-        value: valeur,
-        confidence: 0.7,
-      ));
+      trouves.add(
+        DetectedEntity(
+          type: EntityType.reseau,
+          start: debut,
+          end: debut + valeur.length,
+          value: valeur,
+          confidence: 0.7,
+        ),
+      );
     }
     for (final match in _plaque.allMatches(text)) {
       // Numéro de lot, de série ou de référence au format d'une plaque (P2-77).
-      final avant =
-          text.substring(match.start > 30 ? match.start - 30 : 0, match.start);
+      final avant = text.substring(
+        match.start > 30 ? match.start - 30 : 0,
+        match.start,
+      );
       if (_contexteDeLot.hasMatch(avant)) continue;
-      trouves.add(DetectedEntity(
-        type: EntityType.vehicule,
-        start: match.start,
-        end: match.end,
-        value: match.group(0)!,
-        confidence: 0.7,
-      ));
+      trouves.add(
+        DetectedEntity(
+          type: EntityType.vehicule,
+          start: match.start,
+          end: match.end,
+          value: match.group(0)!,
+          confidence: 0.7,
+        ),
+      );
     }
     for (final match in _anciennePlaque.allMatches(text)) {
       final valeur = match.group(1)!;
       if (_uneMinuscule.hasMatch(valeur)) continue;
-      trouves.add(DetectedEntity(
-        type: EntityType.vehicule,
-        start: match.end - valeur.length,
-        end: match.end,
-        value: valeur,
-        confidence: 0.7,
-      ));
+      trouves.add(
+        DetectedEntity(
+          type: EntityType.vehicule,
+          start: match.end - valeur.length,
+          end: match.end,
+          value: valeur,
+          confidence: 0.7,
+        ),
+      );
     }
     for (final match in _plaqueEloignee.allMatches(text)) {
       final valeur = match.group(1)!;
@@ -1840,10 +1924,7 @@ final class IdentifiantDetector implements EntityDetector {
           ? [lettres]
           : valeur.contains('-')
               ? const <String>[]
-              : [
-                  valeur.substring(0, 2),
-                  valeur.substring(valeur.length - 2),
-                ];
+              : [valeur.substring(0, 2), valeur.substring(valeur.length - 2)];
       final immatriculation = _immatriculation.hasMatch(match.group(0)!);
       if (suites.any((suite) {
         final bas = suite.toLowerCase();
@@ -1855,14 +1936,16 @@ final class IdentifiantDetector implements EntityDetector {
       if (!immatriculation && _plaqueSansVehicule.hasMatch(match.group(0)!)) {
         continue;
       }
-      trouves.add(DetectedEntity(
-        type: EntityType.vehicule,
-        start: match.end - valeur.length,
-        end: match.end,
-        value: valeur,
-        // Sous les lectures directes : à étendue égale, elles l'emportent.
-        confidence: 0.6,
-      ));
+      trouves.add(
+        DetectedEntity(
+          type: EntityType.vehicule,
+          start: match.end - valeur.length,
+          end: match.end,
+          value: valeur,
+          // Sous les lectures directes : à étendue égale, elles l'emportent.
+          confidence: 0.6,
+        ),
+      );
     }
     trouves.addAll(_pieces(text));
     trouves.addAll(_droits(text));
@@ -1881,24 +1964,35 @@ final class IdentifiantDetector implements EntityDetector {
       final valeur = match.group(1)!.replaceFirst(RegExp(r'[./_\\-]+$'), '');
       if (!_ressembleAUnIdentifiant(valeur)) continue;
       final debut = match.end - match.group(1)!.length;
-      trouves.add(DetectedEntity(
-        type: EntityType.identifiant,
-        start: debut,
-        end: debut + valeur.length,
-        value: valeur,
-        confidence: 0.25,
-      ));
+      trouves.add(
+        DetectedEntity(
+          type: EntityType.identifiant,
+          start: debut,
+          end: debut + valeur.length,
+          value: valeur,
+          confidence: 0.25,
+        ),
+      );
     }
     _separes(_libelleSepareDeDossier, text, trouves, horsQuantites: true);
-    _separes(_libelleSepareDeDossierAPrefixe, text, trouves,
-        horsQuantites: true);
-    _separes(_libelleSepareDeCompteAPrefixe, text, trouves,
-        horsQuantites: true);
+    _separes(
+      _libelleSepareDeDossierAPrefixe,
+      text,
+      trouves,
+      horsQuantites: true,
+    );
+    _separes(
+      _libelleSepareDeCompteAPrefixe,
+      text,
+      trouves,
+      horsQuantites: true,
+    );
     _separes(_libelleAParenthese, text, trouves, horsQuantites: true);
     // Une plaque ou une adresse IP étiquetée est trouvée par les deux motifs :
     // on garde un seul intervalle par position.
-    trouves
-        .sort((a, b) => a.start != b.start ? a.start - b.start : b.end - a.end);
+    trouves.sort(
+      (a, b) => a.start != b.start ? a.start - b.start : b.end - a.end,
+    );
     final sortie = <DetectedEntity>[];
     for (final e in trouves) {
       if (sortie.isNotEmpty && e.start < sortie.last.end) {
@@ -1906,13 +2000,15 @@ final class IdentifiantDetector implements EntityDetector {
         // reste masqué.
         final fin = sortie.last.end;
         if (e.end > fin) {
-          sortie.add(DetectedEntity(
-            type: e.type,
-            start: fin,
-            end: e.end,
-            value: text.substring(fin, e.end),
-            confidence: e.confidence,
-          ));
+          sortie.add(
+            DetectedEntity(
+              type: e.type,
+              start: fin,
+              end: e.end,
+              value: text.substring(fin, e.end),
+              confidence: e.confidence,
+            ),
+          );
         }
         continue;
       }
