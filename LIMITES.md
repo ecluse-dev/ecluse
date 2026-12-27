@@ -39,8 +39,8 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   [Tableurs en option](#tableurs-en-option-xlsx-et-ods-p2-810-p2-816-p2-817).
 - **En-têtes, pieds de page et commentaires** de `.docx` et `.odt` activés, et **notes** d'un
   `.docx` : non lus, signalés par `ignored_parts`. Les notes d'un `.odt` sont lues avec le
-  corps. Le texte supprimé ou déplacé en suivi des modifications d'un `.docx` est écarté
-  sans avertissement. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance) et
+  corps. Le texte supprimé ou déplacé en suivi des modifications d'un `.docx` est écarté,
+  et signalé par `ignored_parts`. Voir [§ 1](#1-deux-familles-de-détecteurs-deux-niveaux-de-confiance) et
   [§ 4](#4-fichiers-pris-en-charge-ecluse_ingest).
 - **Dictée vocale** : absente. Voir [§ 6](#6-hors-périmètre-v0) et les chiffres de la mesure sur texte dicté synthétique : [Texte dicté, P2-768](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194). Une adresse dictée en toutes lettres est laissée en clair, sans avertissement (0 / 60 couvertes sur la mesure synthétique) : dicter les numéros en chiffres ou relire avant envoi. Une date de naissance dictée en toutes lettres aussi (0 / 60) : voir « Date de naissance dictée en toutes lettres » dans [Texte dicté](#texte-dicté--ce-que-la-mesure-p2-768-chiffre-p2-770-décision-194).
 
@@ -93,6 +93,22 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   écrite en minuscules derrière son prénom dans une de ces positions (« paul veux. »), reste donc en clair.
   Partout ailleurs, et toujours derrière une civilité, le mot reste pris avec le prénom : « paul veux » seul
   en fin de texte reste masqué, verbe compris. « sest » n'est pas concerné.
+
+- **Fonction derrière une tabulation (P2-1322)** : « M. X⇥Infirmière » laisse la fonction lisible pour une liste fermée de
+  fonctions absentes des fichiers de l'Insee. « Trésorier », « Président », « Cadre », « Médecin », « Moniteur », « Chef »,
+  « Cuisinier », « Veilleur » et « Jardinier » sont aussi des noms et restent masqués avec le nom.
+
+- **Liste derrière un libellé précédé d'autres mots (P2-1429)** : « Élus
+  présents : F. Zelgof, S. Quorvaux ». Masqué : trois mots au plus devant
+  « présents », « excusés », « absents », « participants » ou « destinataires »,
+  en tête de ligne, deux-points, puis des « initiale, nom » séparés par une
+  virgule, un point-virgule ou « et », parenthèses admises entre deux. **Restent
+  en clair** : ce libellé au milieu d'une ligne, sans deux-points, la liste
+  renvoyée à la ligne, les noms après un autre séparateur, une liste qui
+  commence par autre chose qu'une initiale (« L’EHPAD, J. Zelgof »), et un texte écrit
+  en majuscules ou en minuscules (lu par d'autres règles). **Masqué à tort** :
+  une initiale suivie d'un mot à majuscule dans une telle liste (« Symptômes
+  absents : T. Fièvre ») ; « Germes », « Bactéries », « Souches », « Levures », « Parasites », « Vaccins » et « Vitamines » en tête de ligne sont écartés.
 - **« J. Nom » dans un compte rendu (P2-1321)** : dans un texte qui porte un titre de compte rendu, « J. Nom » est
   masqué en puce, en ligne ou en cellule sous « Présents », « Excusés » ou « Relevé de décisions », derrière un rôle
   d'une liste fermée (« Trésorier : »), « Responsable : » ou « → ». Restent comme avant : la discussion (« Selon
@@ -588,6 +604,16 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   libellé ou derrière « licence : », « casier : » seuls, et un numéro de moins
   de cinq chiffres (casier : de moins de trois). **Masqué à tort** : un autre
   nombre assez long écrit juste derrière (« Contrat n° 75001 salariés »).
+- **Passeport écrit par groupes** (P2-1408). Masqué : deux chiffres, deux
+  lettres, cinq chiffres, collés, ou séparés par deux blancs ou deux traits
+  d'union (un seul séparateur, ou deux différents : forme générale, comme avant),
+  derrière « passeport », « passport » ou un autre libellé de pièce. **La forme
+  est supposée.** **Restent en clair** : la même forme sans étiquette, écrite
+  avec des points entre les trois parties, ou groupée autrement. **Masqué à
+  tort** : derrière ces libellés, « nombre à deux chiffres, mot de deux lettres,
+  nombre à cinq chiffres » (« 12 ou 13000 », « 25 BP 10000 ») ; derrière
+  « carte » ou « CB », des nombres pointés en groupes de quatre
+  (« carte 2023.2024.2025.2026 »).
 - **Titre et carte de séjour** (P2-1409). Masqués (`[PIECE_IDENTITE_n]`) : un
   numéro de six signes au moins derrière « titre de séjour » ou « carte de
   séjour ». **Le format est supposé** (dix chiffres, ou deux lettres et sept
@@ -600,7 +626,9 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »
   (avertissement « à vérifier ») ; la date d'expiration et le cryptogramme qui
   suivent une carte masquée, à 90 caractères au plus. **Restent en clair** : un
-  numéro coupé par une fin de ligne, écrit avec des points ou des barres, ou
+  numéro coupé par une fin de ligne, écrit avec des barres, avec des points
+  ailleurs que collé à son étiquette (P2-1408 : « carte », « CB », « Visa »… puis
+  au besoin « n° », « : », « est le »), ou
   dicté ; un réseau non listé ; un numéro à clé fausse sans libellé ; un
   numéro sans libellé précédé d'un autre nombre et d'un blanc (pris pour la
   fin d'une suite) ; quatorze chiffres collés commençant par 3 qui ont la
@@ -893,6 +921,12 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   jamais acceptée », pour ne pas masquer « Chambre 12 clé 38 »). Un libellé
   sans forme d'identifiant à sa suite (« NIR : non communiqué », « IBAN :
   voir pièce jointe », un montant, une date) n'est jamais masqué.
+  **Colonne « RPPS » (P2-1380).** Sous un en-tête « RPPS », « N° RPPS » ou
+  « Numéro RPPS » d'un tableau à barres, tabulations, points-virgules ou
+  virgules, une cellule qui n'est qu'un nombre à la forme d'un RPPS est masquée,
+  clé fausse comprise. **Restent en clair** : sous un autre en-tête (« Identifiant
+  national », « ADELI/RPPS »), dans un tableau d'une seule colonne, ou quand la
+  cellule porte autre chose que le numéro.
   **Blancs (P2-1379).** Pour le NIR, le RPPS et l'ADELI, les groupes de
   chiffres peuvent être séparés par des blancs en nombre quelconque
   (insécables, fines, tabulations, espaces doublées), un point ou un trait
@@ -1308,8 +1342,9 @@ Test : `formats_en_option_test.dart`.
   établissement ou une date de naissance placés au début d'une note peuvent rester en clair.
 - **Avertissement** (`ignored_parts`) : levé pour les en-têtes, pieds de page et notes non lus qui
   portent du texte, pour les commentaires, et pour un `.odt` qui porte un suivi des modifications
-  (même fait de seules insertions). **Un `.docx` n'avertit pas pour le suivi des modifications** :
-  le texte supprimé ou déplacé est écarté sans le dire.
+  (même fait de seules insertions). Pour un `.docx`, il est levé quand du texte **supprimé** ou
+  **déplacé** du corps a été écarté (P2-1442), mais pas pour de seules insertions, ni pour une
+  suppression de mise en forme, de tabulation ou de blancs.
 - **SmartArt, graphiques, équations et contenu importé** (`altChunk`) d'un `.docx` : affichés par
   Word mais non lus, avec l'avertissement `ignored_parts` (P2-1316).
 - **Graphiques, équations et autres objets incorporés** d'un `.odt` : non lus, avec
@@ -7192,3 +7227,10 @@ lignes, 600 noms inventés, quatre formes) : 535 en clair avant, 0 après ; 200 
 « Appelante : » ou « Rédigé par : ». **Restent en clair** : au milieu d'une phrase (« Bonne journée. J. Nom »), derrière un
 tiret sans métier (« — J. Nom »), suivi d'un métier absent de la liste, et un patronyme qui est aussi un mot courant ou
 une grande commune. **Masqué à tort** : un sigle inconnu des listes, précédé d'une initiale et suivi d'un métier.
+
+### « Réf. » sous « c/ Nom » (P2-1375, décision 337)
+
+« REF » est au fichier des prénoms de l'Insee : « Réf. » au début d'une ligne était masqué comme un nom. Il reste lisible
+dans un seul cas, accordé par le mainteneur : écrit avec son accent et son point, au début de la ligne qui suit
+immédiatement « c/ Nom », un chiffre venant juste après le point (espaces permises). **Restent masqués** : « Réf » sans
+point, « Ref. », « RÉF. », « Réf. : 24 », « Réf. n° 45 », « Réf. » suivi d'un mot, « Réf. » sous « M. Nom » ou ailleurs.

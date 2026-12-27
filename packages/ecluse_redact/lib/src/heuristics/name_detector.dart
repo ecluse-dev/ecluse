@@ -17,6 +17,7 @@ import 'telephone_detector.dart';
 import 'etablissement_detector.dart';
 import 'etablissement_keywords.dart';
 import 'homonymes_patronymes.dart';
+import 'fonction_apres_tabulation.dart';
 import 'french_first_names.dart';
 import 'initiale_libelle_detector.dart';
 import 'metier_patronyme_detector.dart';
@@ -3463,9 +3464,11 @@ final class NameDetector implements EntityDetector {
         ),
     ];
     final initiales = _initialesEnCapitales(text, neuves);
+    // P2-1322 : la fonction d'un tableau tabulé ne fait pas partie du nom.
+    final rendues = [for (final e in neuves) sansFonctionApresTabulation(e)];
     final lues = initiales.isEmpty
-        ? neuves
-        : ([...neuves, ...initiales]..sort((a, b) => a.start - b.start));
+        ? rendues
+        : ([...rendues, ...initiales]..sort((a, b) => a.start - b.start));
     final prouves = _nomsProuvesParCourriel(text, lues);
     final avecProuves = prouves.isEmpty
         ? lues
@@ -3487,8 +3490,13 @@ final class NameDetector implements EntityDetector {
         ? avecInconnus
         : ([...avecInconnus, ...maitres]..sort((a, b) => a.start - b.start));
     final troisiemes = _troisiemesMotsEnCapitales(text, avecMaitres);
-    if (troisiemes.isEmpty) return avecMaitres;
-    return [...avecMaitres, ...troisiemes]..sort((a, b) => a.start - b.start);
+    final tout = troisiemes.isEmpty
+        ? avecMaitres
+        : ([...avecMaitres, ...troisiemes]..sort((a, b) => a.start - b.start));
+    return [
+      for (final e in tout)
+        if (!_etiquetteRefSousUnePartie(text, e)) e,
+    ];
   }
 
   /// P2-1376 (F1 de P2-1372) : « PRÉNOM NOM NOM » seul sur sa ligne, dont les
@@ -3603,6 +3611,28 @@ final class NameDetector implements EntityDetector {
   static final RegExp _troisMotsEnCapitales = RegExp(
       r"^(\p{Lu}[\p{Lu}'’-]+)[ \t\u00A0]+(\p{Lu}[\p{Lu}'’-]+)[ \t\u00A0]+"
       r"(\p{Lu}[\p{Lu}'’-]+)$",
+      unicode: true);
+
+  /// P2-1375 : « Réf. » au début de la ligne qui suit « c/ Nom » est
+  /// l'étiquette du numéro de dossier, pas un nom, bien que « REF » soit au
+  /// fichier des prénoms (accord du mainteneur, décision 337). Exigés tous
+  /// ensemble : l'accent et le point, le début de ligne, un chiffre juste
+  /// après, et « c/ Nom » à la fin de la ligne précédente. Tout le reste
+  /// (« Ref. », « RÉF. », « Réf » sans point, ailleurs) est inchangé.
+  static bool _etiquetteRefSousUnePartie(String text, DetectedEntity e) {
+    if (e.type != EntityType.nom || e.value != 'Réf') return false;
+    if (_numeroApresRef.matchAsPrefix(text, e.end) == null) return false;
+    var i = e.start - 1;
+    if (i < 0 || text[i] != '\n') return false;
+    if (i > 0 && text[i - 1] == '\r') i--;
+    final debut = i == 0 ? 0 : text.lastIndexOf('\n', i - 1) + 1;
+    return _finContrePartie.hasMatch(text.substring(debut, i));
+  }
+
+  static final RegExp _numeroApresRef = RegExp('\\.$_h*[0-9]');
+
+  static final RegExp _finContrePartie = RegExp(
+      '(?<![\\p{L}\\p{N}_])[cC]/$_h*(?:(?:Me|Dr)$_h+)?$_partie$_h*\$',
       unicode: true);
 
   /// Un mot à capitale initiale, puis un NOM en capitales (particules et second
