@@ -10,6 +10,7 @@ import 'french_first_names.dart';
 import 'metier_patronyme_detector.dart';
 import 'mots_neutres.dart';
 import 'name_detector.dart';
+import 'fonction_apres_tabulation.dart';
 import 'prenom_insee_detector.dart';
 import 'verbes_conjugues.dart';
 import 'mot_courant.dart';
@@ -1591,7 +1592,8 @@ final class NomMinusculesDetector implements EntityDetector {
             text,
             () => _lus(text),
             empreinte: (l) => [for (final e in l) '$e ${e.value}'].join(';')))
-          DetectedEntity(
+          // P2-1322.
+          sansFonctionApresTabulation(DetectedEntity(
             type: e.type,
             start: e.start,
             end: e.end,
@@ -1599,7 +1601,7 @@ final class NomMinusculesDetector implements EntityDetector {
             confidence: e.confidence,
             tier: e.tier,
             provenance: e.provenance,
-          ),
+          )),
       ];
 
   List<DetectedEntity> _lus(String original) {

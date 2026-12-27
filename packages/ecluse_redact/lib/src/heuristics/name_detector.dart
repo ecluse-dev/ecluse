@@ -17,6 +17,7 @@ import 'telephone_detector.dart';
 import 'etablissement_detector.dart';
 import 'etablissement_keywords.dart';
 import 'homonymes_patronymes.dart';
+import 'fonction_apres_tabulation.dart';
 import 'french_first_names.dart';
 import 'initiale_libelle_detector.dart';
 import 'metier_patronyme_detector.dart';
@@ -3251,8 +3252,10 @@ final class NameDetector implements EntityDetector {
         ),
     ];
     final initiales = _initialesEnCapitales(text, neuves);
-    if (initiales.isEmpty) return neuves;
-    return [...neuves, ...initiales]..sort((a, b) => a.start - b.start);
+    // P2-1322 : la fonction d'un tableau tabulé ne fait pas partie du nom.
+    final rendues = [for (final e in neuves) sansFonctionApresTabulation(e)];
+    if (initiales.isEmpty) return rendues;
+    return [...rendues, ...initiales]..sort((a, b) => a.start - b.start);
   }
 
   /// P2-1198 : « J. X » et « X P. » en capitales partaient en clair. Le mot et
