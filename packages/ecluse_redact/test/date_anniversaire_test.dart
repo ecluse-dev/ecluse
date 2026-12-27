@@ -65,6 +65,31 @@ void main() {
     }
   });
 
+  test('la date ne prend pas le nombre qui la suit', () async {
+    const suites = [
+      ' - 12 personnes invitées.',
+      ' - 39 100 Dole',
+      '. 15 h au salon.',
+      ' - 90 000 Belfort',
+    ];
+    for (final s in suites) {
+      final res = await _lire('Mme Quorvaux fêtera ses 83 ans le 14/03$s');
+      expect(res.maskedText, endsWith('[DATE_NAISSANCE_1]$s'), reason: s);
+    }
+    for (final d in ['14/03/27', '14 / 03 / 2027', '14-03-2027']) {
+      final res = await _lire('Mme Quorvaux fêtera ses 83 ans le $d.');
+      expect(res.maskedText, endsWith('le [DATE_NAISSANCE_1].'), reason: d);
+    }
+  });
+
+  test('des choses au pluriel, puis « elles » : rien', () async {
+    for (final s in ['Les associations', 'Les services', 'Les résidences']) {
+      final t = '$s grandissent. Elles souffleront. Il fêtera ses 30 ans le '
+          '3 mai.';
+      expect((await _lire(t)).maskedText, contains('3 mai'), reason: t);
+    }
+  });
+
   test('cent anniversaires de chose : aucun masqué', () async {
     const sujets = [
       "L'association", 'La société Zorglub', "L'EHPAD des Tilleuls", //

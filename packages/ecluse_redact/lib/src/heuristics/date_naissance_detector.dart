@@ -554,10 +554,13 @@ final class DateNaissanceDetector implements EntityDetector {
     '$_b+(?:(?:bient[ôo]t|aussi)$_b+)?(?:(?:ses|les)$_b+)?'
     '(?:\\d{1,3}|$_ageLettres)$_b*(?:ans|bougies)'
     '(?:$_b*,)?$_bl(?:le|ce)$_bl(?:$_jours)?'
-    '(\\d{1,2}$_b*[/.\\-]$_b*\\d{1,2}(?:$_b*[/.\\-]$_b*(?:\\d{4}|\\d{2}))?'
+    // L'année garde le séparateur du jour et, derrière des blancs, a quatre
+    // chiffres : « le 14/03 - 12 personnes » ne prend pas le 12.
+    '(\\d{1,2}$_b*([/.\\-])$_b*\\d{1,2}'
+    '(?:\\2(?:\\d{4}|\\d{2})(?!\\d)|$_b*\\2$_b*(?:19|20)\\d\\d(?!\\d))?'
     '(?![\\d/\\-]|\\.\\d)'
     '|\\d{1,2}(?:er|ᵉʳ)?$_bl(?:${_moisFrancais.join('|')})'
-    '(?:$_bl\\d{4})?(?![\\wÀ-ÿ]))',
+    '(?:$_bl(?:19|20)\\d\\d)?(?![\\wÀ-ÿ]))',
     caseSensitive: false,
   );
 
@@ -584,7 +587,7 @@ final class DateNaissanceDetector implements EntityDetector {
       'contrat|bail|mariage|couple|maison|institut|fondation|mairie';
 
   static final RegExp _chose = RegExp(
-    '(?<![\\wÀ-ÿ])(?:$_choses)(?![\\wÀ-ÿ])',
+    '(?<![\\wÀ-ÿ])(?:$_choses)s?(?![\\wÀ-ÿ])',
     caseSensitive: false,
   );
 
