@@ -1199,13 +1199,16 @@ abstract final class Ecluse {
             for (final nom in MetierPatronymeDetector.nomsDe(lu)) nom,
         }),
         (e) => _auTexte(e, text, positions));
+    // P2-1547 : « Lefévre » appris reprend « Lefevre », et l'inverse.
+    final sansAccent = _avecEtablissementsAjoutes(text, avecReprises,
+        _reprisesSansAccent(vue, etat), (e) => _auTexte(e, text, positions));
     // P2-1001 : un nom derrière un libellé de champ (« Bénéficiaire : X »,
     // `{"patronyme": "X"}`), additif lui aussi. Pas dans [defaultDetectors] :
     // la description du moteur tient tout juste dans ses 200 caractères, un nom
     // de plus la réduirait à un nombre dans le journal d'audit.
     final avecChamps = _avecEtablissementsAjoutes(
         text,
-        avecReprises,
+        sansAccent,
         const LibelleChampDetector().detect(vue),
         (e) => _auTexte(e, text, positions));
     // P2-1027 : un nom inconnu derrière un introducteur fort, additif lui aussi.
@@ -1219,15 +1222,18 @@ abstract final class Ecluse {
     // lignes, ce qui défait un segment HL7.
     final avecPositions = _avecEtablissementsAjoutes(text, avecIntroducteurs,
         const PositionsFixesDetector().detect(text), (e) => e);
+    // P2-1548 : « D’X » en capitales, « X » appris par le dossier.
+    final avecElisions = _avecEtablissementsAjoutes(text, avecPositions,
+        _elisionsEnCapitales(vue, etat), (e) => _auTexte(e, text, positions));
     // P2-879 : les autres mentions d'un patronyme lu dans une paire « Prénom
     // Nom » de l'INSEE, en tout dernier et additives elles aussi.
     if (!supplementaires
         .any((d) => d is LegacyDetectorAdapter && d.name == 'prenom_insee')) {
-      return avecPositions;
+      return avecElisions;
     }
     return _avecEtablissementsAjoutes(
         text,
-        avecPositions,
+        avecElisions,
         _mentionsDesPaires(vue, avecChamps),
         (e) => _auTexte(e, text, positions));
   }
@@ -1954,7 +1960,8 @@ abstract final class Ecluse {
     await journal?.enregistrerMasquage(
         moteur: moteur, comptes: AuditChain.countsOf(resolved));
     return _appliquer(
-        text, resolved, etat, options.restoreSecrets, options.riskReference);
+        text, resolved, etat, options.restoreSecrets, options.riskReference,
+        dateDeReference: dateDeReference);
   }
 
   /// P2-1195 : vrai si le dernier texte relu pour numéroter les jetons est
@@ -1971,11 +1978,13 @@ abstract final class Ecluse {
     List<DetectedEntity> resolved,
     _Etat etat,
     bool restoreSecrets,
-    EcluseReference? riskReference,
-  ) {
+    EcluseReference? riskReference, {
+    ReferenceDate? dateDeReference,
+  }) {
     try {
-      return _appliquerEtRetenir(
-          text, resolved, etat, restoreSecrets, riskReference);
+      // La date du dossier vaut aussi pour l'aperçu, qui ne passe que l'état.
+      return _appliquerEtRetenir(text, resolved, etat, restoreSecrets,
+          riskReference, dateDeReference ?? _dateDuDossier(etat));
     } finally {
       // P2-1195 : la numérotation des jetons garde le dernier texte relu, ici
       // toutes les valeurs masquées en clair : rien ne reste après l'appel.
@@ -1990,6 +1999,7 @@ abstract final class Ecluse {
     _Etat etat,
     bool restoreSecrets,
     EcluseReference? riskReference,
+    ReferenceDate? dateDeReference,
   ) {
     _verifieMargeDeNumerotation(resolved, etat);
     final secretCount =
@@ -2071,6 +2081,10 @@ abstract final class Ecluse {
         // P2-1106 : « Nom : X », « Sa fille X », « née X », signature. Marqué :
         // repris tel quel, avec sa capitale seulement.
         etat.patronymes.add('$_marqueMetier$nom');
+      }
+      // P2-1548 : « Julie de X » établit « X », comme « M. de X ».
+      if (_nomApresPrenomEtDe(valeur) case final nom?) {
+        etat.patronymes.add(nom);
       }
       // P2-1183 : « M. X EST LÀ. » : X seul, tel quel.
       if (NameDetector.patronymeDevantSuite(valeur, entity.confidence)
@@ -2268,7 +2282,8 @@ abstract final class Ecluse {
       ],
       risque: riskReference == null
           ? null
-          : evaluerRisque(riskReference, maskedText),
+          : evaluerRisque(riskReference, maskedText,
+              dateDeReference: dateDeReference),
     );
   }
 
@@ -2866,6 +2881,127 @@ bool _seLitCommeUnMot(String bas) {
       nomsCommunsSujet.contains(cle) ||
       verbesConjuguesCourants.contains(cle) ||
       verbesDeConsigne.contains(cle);
+}
+
+/// [mot] en minuscules, « é », « è » et « ë » écrits « e ». Les autres accents
+/// restent : « pêcheur » n'est pas « pécheur ».
+String _sansAccentSurE(String mot) =>
+    mot.toLowerCase().replaceAll(RegExp('[éèë]'), 'e');
+
+/// P2-1547 : les noms du dossier écrits avec un accent de plus ou de moins.
+/// Seule l'écriture **différente** est ajoutée : la même reste aux reprises
+/// existantes et à leurs gardes. Un mot du vocabulaire courant, une fois sans
+/// accent, n'est jamais repris. Un nom d'une
+/// voie prudente ([_marqueMetier], [_marqueLiaison]) n'est repris qu'avec sa
+/// capitale, comme à écriture égale.
+List<DetectedEntity> _reprisesSansAccent(String vue, _Etat etat) {
+  if (etat.patronymes.isEmpty) return const [];
+  final ecrits = <String>{};
+  final forts = <String>{};
+  final prudents = <String>{};
+  for (final p in etat.patronymes) {
+    var i = 0;
+    while (i < p.length && p.codeUnitAt(i) < 0x20) {
+      i++;
+    }
+    final nom = p.substring(i).toLowerCase();
+    if (nom.length < 3 || repriseEcartee(p)) continue;
+    ecrits.add(nom);
+    (i == 0 ? forts : prudents).add(_sansAccentSurE(nom));
+  }
+  return [
+    for (final m in _motEcrit.allMatches(vue))
+      if (_estRepriseSansAccent(m[0]!, ecrits, forts, prudents) &&
+          !_determinantAvantVariante.hasMatch(
+              vue.substring(m.start > 12 ? m.start - 12 : 0, m.start)))
+        DetectedEntity(
+          type: EntityType.nom,
+          start: m.start,
+          end: m.end,
+          value: m[0]!,
+          confidence: 0.6,
+        ),
+  ];
+}
+
+/// « le passe » après un nom « Passé » : derrière un déterminant, la variante
+/// reste lisible.
+final RegExp _determinantAvantVariante = RegExp(
+    r'(?<![\p{L}])(?:le|la|les|un|une|des|ce|cet|cette|ces|mon|ton|son|ma|ta|'
+    r'sa|mes|tes|ses|notre|votre|leur)[ \t\u00A0\u202F]+$',
+    caseSensitive: false,
+    unicode: true);
+
+bool _estRepriseSansAccent(
+    String mot, Set<String> ecrits, Set<String> forts, Set<String> prudents) {
+  if (mot.length < 3) return false;
+  final bas = mot.toLowerCase();
+  if (ecrits.contains(bas)) return false;
+  final cle = _sansAccentSurE(mot);
+  final minuscule = mot.codeUnitAt(0) == bas.codeUnitAt(0);
+  if (!forts.contains(cle) && (minuscule || !prudents.contains(cle))) {
+    return false;
+  }
+  return !estMotCourant(cle) &&
+      !verbesConjuguesCourants.contains(cle) &&
+      !verbesDeConsigne.contains(cle) &&
+      !estMotNeutre(bas) &&
+      !_motCourantDeCellule(mot) &&
+      !NameDetector.estGrammatical(mot);
+}
+
+final RegExp _prenomDeNom = RegExp(
+    r"^(\p{Lu}[\p{L}\p{M}-]+) +(?:(?:de|De|DE) +|[dD]['’])"
+    r'(\p{Lu}[\p{L}\p{M}-]{2,})$',
+    unicode: true);
+
+/// « X » de « Julie de X », en minuscules, ou `null`. Les gardes sont celles
+/// de « Julie de X » en capitales (P2-960) : ni commune, ni mot courant, ni
+/// temps ni lieu.
+String? _nomApresPrenomEtDe(String valeur) {
+  final m = _prenomDeNom.firstMatch(valeur.trim());
+  if (m == null || !frenchFirstNames.contains(m[1]!.toLowerCase())) return null;
+  final nom = m[2]!;
+  final bas = nom.toLowerCase();
+  if (frenchFirstNames.contains(bas) ||
+      estMotCourant(bas) ||
+      estMotNeutre(bas)) {
+    return null;
+  }
+  return PrenomInseeDetector.patronymeALiaison(
+              '${m[1]} de ${nom.toUpperCase()}') ==
+          null
+      ? null
+      : bas;
+}
+
+/// « D’ » ou « d’ » devant un mot écrit tout en capitales.
+final RegExp _elisionEnCapitales = RegExp(
+    r"(?<![\p{L}\p{M}])[dD]['’](\p{Lu}{3,}(?:-\p{Lu}+)*)(?![\p{L}\p{M}])",
+    unicode: true);
+
+/// P2-1548 : un nom établi par le dossier, derrière « D’ » en capitales
+/// (« LE SAC D’ARVELIN »). « D’ » reste lisible. « D’ACCORD » n'est pas un nom
+/// établi : inchangé.
+List<DetectedEntity> _elisionsEnCapitales(String vue, _Etat etat) {
+  if (etat.patronymes.isEmpty) return const [];
+  final noms = {
+    for (final p in etat.patronymes)
+      if (p.isNotEmpty && p.codeUnitAt(0) >= 0x20) p.toLowerCase(),
+  };
+  return [
+    for (final m in _elisionEnCapitales.allMatches(vue))
+      if (noms.contains(m[1]!.toLowerCase()) &&
+          !estMotCourant(m[1]!.toLowerCase()) &&
+          !NameDetector.estGrammatical(m[1]!))
+        DetectedEntity(
+          type: EntityType.nom,
+          start: m.end - m[1]!.length,
+          end: m.end,
+          value: m[1]!,
+          confidence: 0.6,
+        ),
+  ];
 }
 
 /// Les noms, en minuscules, que ce texte ou les précédents font masquer : les
