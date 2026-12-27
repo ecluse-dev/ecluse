@@ -848,6 +848,7 @@
     background: transparent !important; color: inherit;
     border-bottom: 2px dashed #b3261e;
   }
+  .apercu .occurrences p { margin: 0.3rem 0; font-size: 0.9rem; }
   .apercu ul { list-style: none; padding: 0; margin: 0.4rem 0; }
   .apercu li { padding: 0.15rem 0; font-size: 0.9rem; }
   .apercu li.fixe { color: var(--muted); }
@@ -1038,6 +1039,7 @@
     <h3 id="apercu-consigne-titre">Consigne envoyée à l'IA</h3>
     <div class="apercu-texte" id="apercu-consigne" aria-labelledby="apercu-consigne-titre"></div>
     <ul id="apercu-liste"></ul>
+    <div class="occurrences" id="apercu-occurrences" role="status"></div>
     <div class="actions">
       <label for="ajout-type">Masquer la sélection comme</label>
       <select id="ajout-type">
@@ -2029,6 +2031,7 @@
     document.getElementById('apercu-texte').replaceChildren();
     document.getElementById('apercu-consigne').replaceChildren();
     document.getElementById('apercu-liste').replaceChildren();
+    document.getElementById('apercu-occurrences').replaceChildren();
     document.getElementById('apercu').hidden = true;
   }
 
@@ -2122,6 +2125,117 @@
       !apercu.ajoutsConsigne.some((a) => a.start <= e.start && e.end <= a.end));
   }
 
+  // Autres occurrences d'un nom ajouté ou refusé (P2-1397) : la page les
+  // propose, et rien ne change sans un clic (deux personnes peuvent porter le
+  // même patronyme). Recherche par mot entier, sans tenir compte de la casse,
+  // dans le texte et dans la consigne.
+  function positionsDuMot(texte, mot) {
+    const echappe = mot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const motif = new RegExp('(?<![\\p{L}\\p{N}_])' + echappe + '(?![\\p{L}\\p{N}_])', 'giu');
+    return [...texte.matchAll(motif)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+  }
+
+  // Pour chaque mot ajouté à la main : les passages qui partiraient en clair.
+  // Un passage déjà refusé par l'utilisateur n'est pas reproposé.
+  function propositionsAjout(a) {
+    const zones = [
+      { texte: a.texte, entites: a.entites, ajouts: a.ajouts },
+      { texte: a.consigne, entites: a.entitesConsigne, ajouts: a.ajoutsConsigne },
+    ];
+    const mots = new Map();
+    for (const z of zones) {
+      for (const x of z.ajouts) {
+        const mot = z.texte.slice(x.start, x.end).trim();
+        if (mot.length > 1 && !mots.has(mot.toLowerCase())) mots.set(mot.toLowerCase(), { mot, type: x.type });
+      }
+    }
+    const coupe = (p, q) => p.start < q.end && q.start < p.end;
+    return [...mots.values()].map(({ mot, type }) => {
+      const passages = [];
+      for (const z of zones) {
+        for (const p of positionsDuMot(z.texte, mot)) {
+          const pris = z.ajouts.some((x) => coupe(p, x)) || z.entites.some((e) => coupe(p, e) &&
+            // Une détection plus courte, gardée, est recouverte par l'ajout.
+            (a.decochees.has(e.id) || !(p.start <= e.start && e.end <= p.end && e.end - e.start < p.end - p.start)));
+          if (!pris) passages.push({ ajouts: z.ajouts, start: p.start, end: p.end });
+        }
+      }
+      return { mot, type, passages };
+    }).filter((p) => p.passages.length > 0);
+  }
+
+  // Pour chaque nom refusé : les occurrences du même nom qui restent masquées,
+  // celles qu'on peut décocher et celles de la consigne.
+  function propositionsRefus(a) {
+    const contient = (grand, petit) => positionsDuMot(grand, petit).length > 0;
+    const memeNom = (r, e) => r.type === e.type && (contient(r.value, e.value) || contient(e.value, r.value));
+    // Les refus d'un même nom (« Mme X », « X ») font une seule ligne.
+    let groupes = [];
+    for (const r of a.entites.filter((e) => a.decochees.has(e.id))) {
+      const lies = groupes.filter((g) => g.some((x) => memeNom(x, r)));
+      groupes = groupes.filter((g) => !lies.includes(g)).concat([lies.flat().concat(r)]);
+    }
+    const sorties = [];
+    for (const g of groupes) {
+      const lie = (e) => g.some((r) => memeNom(r, e));
+      const ids = a.entites.filter((e) => !a.decochees.has(e.id) && e.refusable && lie(e) &&
+        !a.ajouts.some((x) => x.start <= e.start && e.end <= x.end)).map((e) => e.id);
+      const consigne = a.entitesConsigne.filter(lie).length;
+      if (ids.length + consigne > 0) sorties.push({ mot: g[0].value, ids, consigne });
+    }
+    return sorties;
+  }
+
+  function ligneProposition(phrase, action, agir) {
+    const p = document.createElement('p');
+    p.textContent = phrase + ' ';
+    if (action) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = action;
+      b.addEventListener('click', agir);
+      p.appendChild(b);
+    }
+    return p;
+  }
+
+  function renderOccurrences() {
+    const lignes = propositionsAjout(apercu).map((p) => ligneProposition(
+      '« ' + p.mot + ' » apparaît encore ' + p.passages.length + ' fois sans masque.',
+      'Masquer aussi', () => masquerPassages(p.type, p.passages)));
+    for (const p of propositionsRefus(apercu)) {
+      const total = p.ids.length + p.consigne;
+      lignes.push(ligneProposition(
+        '« ' + p.mot + ' » : ' + total + ' autre(s) occurrence(s) du même nom reste(nt) masquée(s)' +
+          (p.consigne ? ', dont ' + p.consigne + ' dans la consigne (toujours masquée).' : '.'),
+        p.ids.length ? 'Envoyer en clair aussi (' + p.ids.length + ')' : null,
+        () => decocherTout(p.ids)));
+    }
+    document.getElementById('apercu-occurrences').replaceChildren(...lignes);
+  }
+
+  async function masquerPassages(type, passages) {
+    const poses = passages.map((p) => {
+      const ajout = { start: p.start, end: p.end, type };
+      p.ajouts.push(ajout);
+      return { liste: p.ajouts, ajout };
+    });
+    renderApercu();
+    if (!(await recalculerRisque())) {
+      poses.forEach((x) => x.liste.splice(x.liste.indexOf(x.ajout), 1));
+      renderApercu();
+    }
+  }
+
+  async function decocherTout(ids) {
+    ids.forEach((id) => apercu.decochees.add(id));
+    renderApercu();
+    if (!(await recalculerRisque())) {
+      ids.forEach((id) => apercu.decochees.delete(id));
+      renderApercu();
+    }
+  }
+
   function renderApercu() {
     dessineZone('apercu-texte', apercu.texte, segmentsApercu(apercu.entites, apercu.ajouts));
     ajusteColonnes(document.getElementById('apercu-texte'));
@@ -2177,6 +2291,7 @@
     const proteges = masquees.concat(apercu.ajouts, consigneGardee(), apercu.ajoutsConsigne);
     document.getElementById('apercu-resume').textContent =
       proteges.length > 0 ? countsSentence(proteges) : 'Rien ne sera masqué.';
+    renderOccurrences();
     document.getElementById('apercu').hidden = false;
     renderAvertissement();
   }
