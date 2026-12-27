@@ -1430,6 +1430,18 @@ formulaire n'est pas détecté** : il peut contenir un identifiant.
 
 Limites propres au PDF :
 
+- **Tableau sur plusieurs pages** (P2-1491). Les pages sont jointes sans ligne
+  vide, pour que l'en-tête vaille jusqu'au bout, seulement quand la dernière
+  ligne d'une page et la première de la suivante ont autant de colonnes et
+  portent, dans une même colonne, une date en chiffres ou un numéro d'au
+  moins huit chiffres. **Restent séparées**, avec la perte de l'en-tête à
+  partir de la deuxième page : un tableau sans date ni long numéro (noms et
+  services seuls), une page qui finit par un numéro de page ou un pied de
+  page, une dernière page d'une seule rangée. Un second tableau dont
+  l'en-tête porte lui-même des dates aux mêmes places (un planning) serait,
+  à l'inverse, lu sous le premier en-tête. Mesuré sur 357 rangées produites
+  par LibreOffice (données inventées, trois graines) : 60 à 61 dates de
+  naissance en clair avant, 0 après.
 - **Ordre de lecture** (colonnes, tableaux) et **coupures de ligne** : un
   identifiant coupé par une fin de ligne entre deux groupes de chiffres est
   détecté depuis P2-38 ; une césure au milieu d'un groupe, ou une coupure

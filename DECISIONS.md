@@ -3597,3 +3597,18 @@ restent révisables par le mainteneur.
     1. **Longs documents** (P2-1439) : l’aperçu d’une prose de 48 000 caractères prend quatre minutes (P2-1490), et un tableau PDF de plusieurs pages laisse 67 dates de naissance en clair sur 357 (P2-1491). Les deux passent devant tout.
     2. **Démo** : un seul déroulé de dix minutes, `SCENARIO-10-MIN.md` (P2-1473) ; un fichier de plus de 15 Mio est refusé sans être lu (P2-1463) ; l’aperçu et l’envoi comptent la même chose (P2-1472).
     3. **Réponse venue d’un autre dossier** (P2-1465) : les exemples activent la numérotation décalée tout de suite (P2-1492). La basculer par défaut casserait 83 tests et attend l’essai avec un vrai modèle (P2-636) et l’accord du mainteneur.
+
+357. **27 décembre, 18 h 50 (décision du pilote, révisable par le mainteneur).** Sans code : huit mesures, une spec, seize fiches, quatre PR mises de côté.
+    1. **La plus grande fuite connue des textes** (P2-1475) : un patronyme seul, sans civilité ni prénom, n’est jamais masqué. P2-1499 dit ce que coûterait de le masquer ; rien n’est codé avant.
+    2. **Voies de fuite** (P2-1489) : aucune nouvelle trouvée depuis P2-1278 sur les chemins exécutés.
+    3. **Restauration dans un format** (P2-1488) : une valeur à guillemet casse un JSON sans le dire (P2-1504) ; un mot de passe à guillemet échappé part en partie en clair (P2-1503).
+    4. **« Mme appelle Zorbavel »** (P2-1476) : le nom part en clair pour 95 mots sur 100, P2-1497.
+    5. **P2-1412 et P2-1386 sont abandonnées** : une seconde sonde les bloque, et leur gain est petit. P2-1404 et P2-1434 sont reprises plus étroites (P2-1495, P2-1496).
+    6. **Pistes écartées** : restreindre la règle de P2-1344 par les fichiers de l’Insee (P2-1487) et exiger un mot de ces fichiers dans une signature (P2-1483, 27 signataires étrangers perdus sur 100).
+
+358. **27 décembre, 19 h (décision du pilote, révisable par le mainteneur).** La fuite des tableaux PDF fermée, l’aperçu accéléré, la démo lisible en sombre.
+    1. **P2-1491** : un tableau PDF de plusieurs pages garde son en-tête ; 61 dates de naissance sur 357 en clair avant, 0 après. Un tableau sans date ni long numéro perd encore son en-tête (`LIMITES.md`).
+    2. **P2-1490** : l’aperçu d’une longue prose lit avec la même mémoire que l’envoi, 28 secondes avant, 6 après sur le même texte ; 9 373 entités identiques.
+    3. **P2-1478** : un jeton écrit avec une espace insécable est restauré ; un « [NOM 1] » écrit par l’utilisateur revient tel quel dans les quatre écritures.
+    4. **Démo** : thème sombre lisible (P2-1484), refus et résultat annoncés à un lecteur d’écran (P2-1485), page déclarée en français (P2-1486).
+    5. **P2-1492** : les exemples activent la numérotation décalée.

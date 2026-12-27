@@ -14,8 +14,6 @@ const _table = {
 
 void main() {
   const signales = {
-    'insécable à la place du soulignement': '[NOM\u00A01]',
-    'insécable fine': '[NOM\u202F1]',
     'tabulation': '[NOM\t1]',
     'largeur nulle après le soulignement': '[NOM_\u200B1]',
     'largeur nulle à la place': '[NOM\u200B1]',
@@ -30,6 +28,17 @@ void main() {
     'espace encodée': '?q=%5BNOM%201%5D',
     'crochets échappés et tabulation': '\\[NOM\t1\\]',
   };
+
+  // P2-1478 : une espace insécable ou fine tient lieu de soulignement, comme
+  // l'espace ordinaire. Le jeton est restauré, sans signalement.
+  for (final blanc in ['\u00A0', '\u202F', '\u2009']) {
+    final code = blanc.codeUnitAt(0).toRadixString(16);
+    test('U+$code à la place du soulignement : restauré', () {
+      final (texte, rapport) = _restaurer('Voici : [NOM${blanc}1] fin.');
+      expect(texte, 'Voici : Zorbec fin.');
+      expect(rapport, isEmpty);
+    });
+  }
 
   for (final MapEntry(key: nom, value: forme) in signales.entries) {
     test('$nom : signalé une fois, texte inchangé', () {

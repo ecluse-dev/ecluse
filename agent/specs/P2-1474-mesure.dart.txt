@@ -1,0 +1,104 @@
+// Mesure P2-1474 : « Vesoul, 12/03/2016. », une commune ou un sigle en tête de
+// ligne devant une date. Aucune correction. Chemin : `Ecluse.redact(texte)` seul
+// (ce que recevrait le LLM). Graine 1474, aucun réseau.
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1474-mesure.dart.txt /tmp/p2-1474.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1474.dart
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_reference/ecluse_reference.dart' show normName;
+
+const sigles = 'ARS CAF CPAM MSA MDPH CCAS CIAS EHPAD ESAT IME ITEP SESSAD '
+    'SAMSAH SAVS SSIAD SAAD CMP CMPP CAMSP CHU CHRU CHS SSR USLD UHR UMA '
+    'PASA HAD CLIC MAIA DAC PTA APA PCH AAH AEEH RSA ASH ASPA CNSA CNAM '
+    'CARSAT URSSAF DGCS DREES HAS ANAP ANESM ORS IREPS UDAF APF APEI ADAPEI '
+    'UNAFAM ADMR CCAM CNIL RGPD DPO CSE CHSCT CVS COPIL CODIR DUERP PPI PPR '
+    'PSI SSI ERP CPOM EPRD ERRD GIR AGGIR PATHOS PMP GMP MCO PMSI GHT GCS '
+    'ESMS ESSMS SAMU SMUR SDIS CODIS UNESCO ONU OMS INSEE CNRS INSERM CROUS '
+    'DRAC DREAL DDT DDETS SNCF RATP ENEDIS GRDF';
+const places = <(String, String)>[
+  ('tête, virgule', ', '),
+  ('tête, tiret', ' - '),
+  ('tête, deux-points', ' : '),
+];
+
+Future<void> main() async {
+  String lit(String f) => utf8.decode(gzip.decode(
+      File('packages/ecluse_reference/assets/$f').readAsBytesSync()));
+  final patronymes = <String, int>{
+    for (final l in const LineSplitter().convert(lit('patronymes_effectifs.tsv.gz')))
+      if (!l.startsWith('#'))
+        normName(l.split('\t').first): int.parse(l.split('\t')[1]),
+  };
+  final lignes = const LineSplitter().convert(lit('geo_communes.csv.gz')).skip(1);
+  final regionales = <String>{}, toutes = <String>{};
+  for (final l in lignes) {
+    final c = l.split(';');
+    toutes.add(c[5]);
+    if (c[1] == '25' || c[1] == '70') regionales.add(c[5]);
+  }
+  final tri = regionales.toList()..sort();
+  tri.shuffle(Random(1474));
+  final communes = tri.take(200).toList();
+  final listeSigles = sigles.split(' ').toSet().toList();
+  if (listeSigles.length < 100) throw StateError('moins de 100 sigles');
+
+  Future<bool> masque(String mot, String sep) async {
+    final r = await Ecluse.redact('$mot${sep}12/03/2016.');
+    return r.entities.any((e) => e.start < mot.length);
+  }
+
+  print('| Famille | ${places.map((p) => p.$1).join(' | ')} | aussi patronymes | dont masqués (virgule) |');
+  print('|---|---:|---:|---:|---:|---:|');
+  for (final (nom, mots) in [
+    ('communes 25 et 70, telles qu’écrites', communes),
+    ('communes 25 et 70, en capitales', [for (final c in communes) c.toUpperCase()]),
+    ('sigles', listeSigles.take(100).toList()),
+  ]) {
+    final n = List.filled(places.length, 0);
+    var patro = 0, patroMasques = 0;
+    for (final mot in mots) {
+      final p = patronymes.containsKey(normName(mot));
+      if (p) patro++;
+      for (var i = 0; i < places.length; i++) {
+        if (await masque(mot, places[i].$2)) {
+          n[i]++;
+          if (p && i == 0) patroMasques++;
+        }
+      }
+    }
+    print('| $nom (${mots.length}) | ${n.join(' | ')} | $patro | $patroMasques |');
+  }
+
+  // Ce que perdrait une règle : les patronymes homonymes d'un mot rendu
+  // lisible, écrits « Nom, date », repartiraient en clair.
+  final total = patronymes.length;
+  final porteurs = patronymes.values.fold(0, (a, b) => a + b);
+  print('\n| Règle | patronymes touchés (sur $total) | part des porteurs | mots de l’échantillon rendus lisibles |');
+  print('|---|---:|---:|---:|');
+  for (final (nom, liste) in [
+    ('toutes les communes du référentiel', toutes),
+    ('communes du Doubs et de la Haute-Saône', regionales),
+    ('les 100 sigles', listeSigles.take(100).toSet()),
+  ]) {
+    final cles = {for (final c in liste) normName(c)};
+    var k = 0, w = 0;
+    for (final e in patronymes.entries) {
+      if (cles.contains(e.key)) {
+        k++;
+        w += e.value;
+      }
+    }
+    final echantillon =
+        nom.contains('sigles') ? listeSigles.take(100) : communes;
+    var gagnes = 0;
+    for (final c in echantillon) {
+      if (cles.contains(normName(c)) && await masque(c, ', ')) gagnes++;
+    }
+    print('| $nom | $k | ${(100 * w / porteurs).toStringAsFixed(1)} % | $gagnes / ${echantillon.length} |');
+  }
+  print('\nCommunes dans les deux départements : ${regionales.length} ; référentiel : ${toutes.length}.');
+}

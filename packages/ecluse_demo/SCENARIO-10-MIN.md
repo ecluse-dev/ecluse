@@ -101,8 +101,6 @@ pendant qu'on colle d'autres textes. Ils concernent le fichier d'avant.
 
 - **Aucun vrai document**, même proposé par la personne en face ; aucune photo réelle.
 - **Aucun nom de prospect**, d'établissement ou de personne rencontrée.
-- **Pas de long texte avec « Vérifier avant d'envoyer »** : sur 48 000 caractères de
-  prose, l'aperçu a pris 4 minutes, contre 39 secondes sans lui (mesure P2-1439).
 - **Pas de tableau en PDF de plusieurs pages** : des dates de naissance y sont restées
   en clair dès la deuxième page (mesure P2-1439).
 - Ne pas ouvrir d'onglet ni de terminal qui montre une clé ou un fichier `.env`.
