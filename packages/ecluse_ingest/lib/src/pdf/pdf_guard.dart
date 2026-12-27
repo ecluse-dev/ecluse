@@ -130,6 +130,7 @@ IngestResult ingestPdf(
   }
 
   final texts = <String>[];
+  final textPages = <int>[]; // numéro de page de chaque élément de [texts]
   final pagesWithoutText = <int>[]; // numéros de page, à partir de 1
   final imageOnTextPages = <int>[];
   final doubtfulPages = <int>[];
@@ -242,12 +243,14 @@ IngestResult ingestPdf(
       }
       if (page.hasImage) imageOnTextPages.add(i + 1);
       texts.add(page.text);
+      textPages.add(i);
     } else if (!page.hasContent) {
       blankPages++; // page blanche : ni texte, ni image, ni tracé
     } else if (page.text.trim().isNotEmpty && !page.hasImage && quality) {
       // Page courte mais entièrement textuelle (« Fin », numéro de page) :
       // rien n'y est resté non lu.
       texts.add(page.text);
+      textPages.add(i);
     } else if (page.text.trim().isNotEmpty && !quality) {
       // Quelques caractères, mais parasites (U+FFFD, zone privée).
       return _unreadable();
@@ -296,7 +299,7 @@ IngestResult ingestPdf(
     return _tooSlow(limits);
   }
   return IngestedText(
-    text: texts.join('\n\n'),
+    text: _joinPages(texts, textPages),
     format: IngestFormat.pdf,
     warnings: [
       if (imageOnTextPages.isNotEmpty)
@@ -311,6 +314,53 @@ IngestResult ingestPdf(
     ],
   );
 }
+
+/// Texte du document : les pages séparées par une ligne vide, sauf quand un
+/// tableau continue d'une page à la suivante (P2-1491). La détection referme
+/// un tableau sur une ligne vide : les pages 2 et suivantes perdaient leur
+/// en-tête, et des dates de naissance restaient en clair.
+String _joinPages(List<String> texts, List<int> pages) {
+  final out = StringBuffer();
+  for (var i = 0; i < texts.length; i++) {
+    if (i > 0) {
+      final continues =
+          pages[i] == pages[i - 1] + 1 && _tableGoesOn(texts[i - 1], texts[i]);
+      out.write(continues ? '\n' : '\n\n');
+    }
+    out.write(texts[i]);
+  }
+  return out.toString();
+}
+
+/// La dernière ligne de [before] et la première de [after] sont-elles deux
+/// rangées d'un même tableau ? Il faut la preuve : autant de colonnes, au
+/// moins une colonne où les deux portent une date complète ou un long numéro
+/// (un en-tête n'en porte pas), et aucune colonne qui passe de chiffres à du
+/// texte sans chiffre. Dans le doute : non.
+bool _tableGoesOn(String before, String after) {
+  final last = before.substring(before.lastIndexOf('\n') + 1).split('\t');
+  final end = after.indexOf('\n');
+  final first = after.substring(0, end < 0 ? after.length : end).split('\t');
+  if (last.length < 2 || last.length != first.length) return false;
+  var proof = false;
+  for (var c = 0; c < last.length; c++) {
+    final a = last[c].trim();
+    final b = first[c].trim();
+    if (a.isEmpty || b.isEmpty) continue;
+    if (_digit.hasMatch(a) != _digit.hasMatch(b)) return false;
+    proof = proof || (_isDataValue(a) && _isDataValue(b));
+  }
+  return proof;
+}
+
+final RegExp _digit = RegExp(r'[0-9]');
+final RegExp _fullDate =
+    RegExp(r'^[0-9]{1,2}[/.-][0-9]{1,2}[/.-](?:[0-9]{2}){1,2}$');
+final RegExp _numberOnly = RegExp(r'^\+?[0-9 .\u00a0\u202f]+$');
+
+bool _isDataValue(String cell) =>
+    _fullDate.hasMatch(cell) ||
+    _numberOnly.hasMatch(cell) && _digit.allMatches(cell).length >= 8;
 
 IngestRefused _tooSlow(PdfLimits limits) => _refuse(
       pdfRefusalTooSlow,
