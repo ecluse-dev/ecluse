@@ -1505,6 +1505,14 @@ Limites propres au PDF :
   naissance sur 75, 150 matricules et 23 noms en clair avant ; 0 date, 19
   matricules et 1 nom après, tous dans des documents qui portent
   `colonnes_douteuses` ; **16 documents sur 30 refusés** (9 avant).
+
+- **Nom de famille replié** (P2-1543). « Nom⏎Prénom⏎reste de la rangée » est
+  masqué quand le nom est seul sur sa ligne, le prénom connu, et la rangée
+  reprend par un matricule ou une cellule vide devant une tabulation. Restent
+  en clair : un prénom hors des listes, une rangée qui reprend par un mot
+  (« Matin⇥Soir »), un nom coupé sur deux lignes. Mesuré sur 100 plannings
+  étroits inventés (graine 1535) : sur les 34 PDF lus, 60 noms repliés sur 86
+  en clair avant, 0 après ; 66 refusés, inchangé.
 - **Ordre de lecture** (colonnes, tableaux) et **coupures de ligne** : un
   identifiant coupé par une fin de ligne entre deux groupes de chiffres est
   détecté depuis P2-38 ; une césure au milieu d'un groupe, ou une coupure
