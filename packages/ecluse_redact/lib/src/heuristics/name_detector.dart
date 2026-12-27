@@ -280,6 +280,89 @@ final class NameDetector implements EntityDetector {
         text.substring(avant.end, prenom.start).contains('\t');
   }
 
+  /// « Voyez Julie Quorvaux » (P2-1401) : mots de consigne qui sont aussi des
+  /// noms de l'INSEE, accordés par le mainteneur (décision 332). Écrits ainsi
+  /// seulement : en capitales, ils restent masqués.
+  static const Set<String> _consignesAccordees = {
+    'Voyez', 'Voir', 'Bilan', 'Dossier', 'Copie', //
+  };
+
+  /// Étiquettes et mots d'usage qui suivent un prénom sans être un nom : le mot
+  /// de tête est alors peut-être le patronyme (« Bilan Julie Née »). Clés sans
+  /// accent, en minuscules.
+  static const Set<String> _pasUnNomApresPrenom = {
+    'age', 'bonjour', 'bonsoir', 'cadre', 'cdd', 'cdi', 'chambre', //
+    'cordialement', 'ddn', 'demain', 'ide', 'ipp', 'kine', 'mail', 'merci', //
+    'nee', 'nir', 'ras', 'rdv', 'signe', 'tel', 'urgent', //
+    'alzheimer', 'annuel', 'ehpad', 'est', 'fait', 'midi', 'noel', //
+    'nord', 'nouveau', 'ouest', 'paques', 'parkinson', 'presente', //
+    'refus', 'retour', 'semaine', 'sommeil', 'stable', 'sud', 'valide', //
+  };
+
+  static final RegExp _formeDeNomAccorde = RegExp(
+      r'^(?:\p{Lu}\p{Ll}{2,}(?:-\p{Lu}\p{Ll}+)*|\p{Lu}{4,}(?:-\p{Lu}{2,})*)$',
+      unicode: true);
+
+  static final RegExp _blancsSeuls = RegExp(r'^[ \u00A0\u202F]+$');
+
+  /// Un numéro derrière le mot le désigne comme une étiquette (« Tél 06… »).
+  static final RegExp _puisUnNombre =
+      RegExp(r'[ \t\u00A0\u202F]*(?:[:°º.#(\-][ \t\u00A0\u202F]*)*\d');
+
+  /// Début de texte, de ligne, de phrase ou de puce.
+  static final RegExp _ouvreUnePhrase = RegExp(
+      r'(?:^|[\n.!?…(•*]|(?:^|\n)[ \t\u00A0\u202F]*[-–—])[ \t\u00A0\u202F]*$');
+
+  /// Le point d'un titre ou d'une initiale ne finit pas une phrase.
+  static final RegExp _abregeAvant = RegExp(
+      r'(?<![\p{L}])(?:Me|St|Ste|\p{Lu})\.[ \t\u00A0\u202F]*$',
+      unicode: true);
+
+  /// Vrai si [avant] est un mot accordé qui ouvre une phrase devant le prénom
+  /// [prenom] **et un nom**. Dans le doute, faux : le mot reste masqué.
+  static bool _consigneDevantPersonne(
+      String text, _WordSpan avant, Match prenom) {
+    if (!_consignesAccordees.contains(text.substring(avant.start, avant.end))) {
+      return false;
+    }
+    if (!_blancsSeuls.hasMatch(text.substring(avant.end, prenom.start))) {
+      return false;
+    }
+    final suite = _matchNextCapitalizedWord(text, prenom.end);
+    if (suite == null ||
+        !_blancsSeuls.hasMatch(text.substring(prenom.end, suite.start))) {
+      return false;
+    }
+    final nom = text.substring(suite.start, suite.end);
+    if (!_formeDeNomAccorde.hasMatch(nom) ||
+        _puisUnNombre.matchAsPrefix(text, suite.end) != null) {
+      return false;
+    }
+    final bas = nom.toLowerCase();
+    final cle = _foldAccents(bas);
+    if (estPrenomConnu(nom) ||
+        _estPrenomDeCellule(nom) ||
+        _pasUnNomApresPrenom.contains(cle) ||
+        _motsVoisinsNeutres.contains(bas) ||
+        _civilitesEtTitres.contains(cle) ||
+        _communesDuReferentiel.contains(_cleCommune(nom)) ||
+        _isExcludedAcronym(nom) ||
+        _estStatut(nom) ||
+        _estMotDeRole(nom) ||
+        estMotNeutre(bas) ||
+        _estMotDEtablissement(nom) ||
+        motsOrdinairesAussiNoms.contains(cle) ||
+        vocabulaireCourant.contains(cle) ||
+        cle.split('-').any(estMotCourant)) {
+      return false;
+    }
+    // Fenêtre bornée, comme [_matchPrevCapitalizedWord].
+    final borne = avant.start > 8 ? avant.start - 8 : 0;
+    final devant = '${borne == 0 ? '' : 'x'}'
+        '${text.substring(borne, avant.start)}';
+    return !_abregeAvant.hasMatch(devant) && _ouvreUnePhrase.hasMatch(devant);
+  }
+
   /// Ce qui, devant « Noël », dit la fête et non la personne.
   static final RegExp _devantUneFete = RegExp(
     r'(?<![\wÀ-ÿ])(?:(?:[Mm]arché|MARCHÉ|[Ff]êtes?|FÊTES?|[Cc]ongés?|CONGÉS?|'
@@ -8993,7 +9076,8 @@ final class NameDetector implements EntityDetector {
           // silencieux, seul le verbe est rendu.
           !verbesDeConsigne.contains(
               text.substring(before.start, before.end).toLowerCase()) &&
-          !_voisinHorsDuNom(text, before, match);
+          !_voisinHorsDuNom(text, before, match) &&
+          !_consigneDevantPersonne(text, before, match);
       // « marché de Noël » : la fête seule n'est pas une personne (P2-990).
       if (_estUneFete(text, match)) continue;
 

@@ -7110,3 +7110,11 @@ clair avant, 5 après.
   famille (« M. Durand »).
 - Masqués à tort (restaurables) : un sigle qui a les lettres d'une personne nommée (« C.V. » dans le
   CV de « Claire Vidal », « R.H. » à côté de « Rachid Hamel »).
+
+**Mot de consigne devant « Prénom Nom » (P2-1401).** « Voyez », « Voir », « Bilan », « Dossier » et
+« Copie » sont aussi des noms de l'Insee. Ils restent lisibles, sur accord du mainteneur, quand ils ouvrent
+une phrase devant un prénom connu **et** un nom. Ils restent masqués en capitales, et quand le mot qui suit
+le prénom est un autre prénom, une commune, une étiquette, un sigle, un mot du vocabulaire ou est suivi d'un
+nombre. **Limite** : un mot qui n'est pas un nom et qu'aucune de ces listes ne connaît (« Bilan Julie
+Tribunal », « Bilan Julie Psy ») rend le mot de tête lisible : une personne nommée « Bilan » y passerait en
+clair. Un nom qui est aussi un prénom ou un mot courant (« Voyez Julie Martin ») laisse le mot de tête masqué.
