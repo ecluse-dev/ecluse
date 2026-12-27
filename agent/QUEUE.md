@@ -1548,7 +1548,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1480 | code | Fuite : « Prénom Nom - Métier » à prénom rare (décision 354) | P2-1466 | à faire |
 | P2-1481 | code | Fuite : « Prénom Nom et Prénom Nom » à prénoms rares (décision 354) | P2-1466 | à faire |
 | P2-1482 | code | Fuite : signature à prénom rare au-dessus d’un courriel seul (décision 354) | P2-1466 | à faire |
-| P2-1483 | mesure | Fins de message ordinaires, en capitales et en minuscules (décision 354) | - | à faire |
+| P2-1483 | mesure | Fins de message ordinaires, en capitales et en minuscules (décision 354) | - | PR ouverte |
 | P2-1484 | code | Démo, thème sombre : compte, refus et survol lisibles (décision 354) | - | à faire |
 | P2-1485 | code | Démo : annoncer le refus, l’attente et le résultat (décision 354) | - | à faire |
 | P2-1486 | code | Démo : page déclarée en français, en mode standard (décision 354) | - | à faire |
