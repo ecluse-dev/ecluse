@@ -1,3 +1,5 @@
+<!doctype html>
+<html lang="fr">
 <title>Écluse — démo</title>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -19,7 +21,7 @@
     --bg: var(--c-gris);
     --panel-bg: var(--c-blanc);
     --text: var(--c-marine);
-    --muted: color-mix(in srgb, var(--c-marine) 62%, var(--c-blanc) 38%);
+    --muted: color-mix(in srgb, var(--c-marine) 72%, var(--c-blanc) 28%);
     --border: var(--c-gris);
 
     --navy: var(--c-marine);
@@ -30,7 +32,7 @@
     --teal-light: color-mix(in srgb, var(--c-teal) 14%, var(--c-blanc) 86%);
 
     --vert: var(--c-vert);
-    --vert-dark: color-mix(in srgb, var(--c-vert) 78%, var(--c-marine) 22%);
+    --vert-dark: color-mix(in srgb, var(--c-vert) 68%, var(--c-marine) 32%);
     --vert-light: color-mix(in srgb, var(--c-vert) 14%, var(--c-blanc) 86%);
 
     --counter-fg: var(--c-marine);
@@ -65,7 +67,7 @@
       --bg: var(--c-marine);
       --panel-bg: color-mix(in srgb, var(--c-marine) 88%, var(--c-blanc) 12%);
       --text: var(--c-blanc);
-      --muted: color-mix(in srgb, var(--c-blanc) 62%, var(--c-marine) 38%);
+      --muted: color-mix(in srgb, var(--c-blanc) 68%, var(--c-marine) 32%);
       --border: color-mix(in srgb, var(--c-blanc) 20%, var(--c-marine) 80%);
 
       --teal-light: color-mix(in srgb, var(--c-teal) 22%, var(--c-marine) 78%);
@@ -138,7 +140,8 @@
 
   .tagline {
     margin: 0 0 0.6rem;
-    color: var(--c-teal);
+    /* P2-1486 : sur le marine de l'en-tête, le teal seul reste sous 4,5. */
+    color: color-mix(in srgb, var(--c-teal) 60%, var(--c-blanc) 40%);
     font-weight: 700;
     font-size: 0.95rem;
     letter-spacing: 0.01em;
@@ -218,6 +221,8 @@
   textarea:focus, input[type=text]:focus, select:focus {
     border-color: var(--teal);
   }
+
+  textarea::placeholder, input::placeholder { color: var(--muted); }
 
   #free-text { min-height: 8rem; }
 
@@ -652,7 +657,7 @@
     flex: 0 0 auto;
     font-size: 0.7rem;
     font-weight: 700;
-    color: var(--vert-dark);
+    color: var(--text);
     background: var(--vert-light);
     border: 1px solid var(--vert);
     padding: 0.15rem 0.55rem;
@@ -2787,3 +2792,4 @@
   loadSamples();
   loadLlms(false);
 </script>
+</html>
