@@ -1199,13 +1199,16 @@ abstract final class Ecluse {
             for (final nom in MetierPatronymeDetector.nomsDe(lu)) nom,
         }),
         (e) => _auTexte(e, text, positions));
+    // P2-1547 : « Lefévre » appris reprend « Lefevre », et l'inverse.
+    final sansAccent = _avecEtablissementsAjoutes(text, avecReprises,
+        _reprisesSansAccent(vue, etat), (e) => _auTexte(e, text, positions));
     // P2-1001 : un nom derrière un libellé de champ (« Bénéficiaire : X »,
     // `{"patronyme": "X"}`), additif lui aussi. Pas dans [defaultDetectors] :
     // la description du moteur tient tout juste dans ses 200 caractères, un nom
     // de plus la réduirait à un nombre dans le journal d'audit.
     final avecChamps = _avecEtablissementsAjoutes(
         text,
-        avecReprises,
+        sansAccent,
         const LibelleChampDetector().detect(vue),
         (e) => _auTexte(e, text, positions));
     // P2-1027 : un nom inconnu derrière un introducteur fort, additif lui aussi.
@@ -2866,6 +2869,73 @@ bool _seLitCommeUnMot(String bas) {
       nomsCommunsSujet.contains(cle) ||
       verbesConjuguesCourants.contains(cle) ||
       verbesDeConsigne.contains(cle);
+}
+
+/// [mot] en minuscules, « é », « è » et « ë » écrits « e ». Les autres accents
+/// restent : « pêcheur » n'est pas « pécheur ».
+String _sansAccentSurE(String mot) =>
+    mot.toLowerCase().replaceAll(RegExp('[éèë]'), 'e');
+
+/// P2-1547 : les noms du dossier écrits avec un accent de plus ou de moins.
+/// Seule l'écriture **différente** est ajoutée : la même reste aux reprises
+/// existantes et à leurs gardes. Un mot du vocabulaire courant, une fois sans
+/// accent, n'est jamais repris. Un nom d'une
+/// voie prudente ([_marqueMetier], [_marqueLiaison]) n'est repris qu'avec sa
+/// capitale, comme à écriture égale.
+List<DetectedEntity> _reprisesSansAccent(String vue, _Etat etat) {
+  if (etat.patronymes.isEmpty) return const [];
+  final ecrits = <String>{};
+  final forts = <String>{};
+  final prudents = <String>{};
+  for (final p in etat.patronymes) {
+    var i = 0;
+    while (i < p.length && p.codeUnitAt(i) < 0x20) {
+      i++;
+    }
+    final nom = p.substring(i).toLowerCase();
+    if (nom.length < 3 || repriseEcartee(p)) continue;
+    ecrits.add(nom);
+    (i == 0 ? forts : prudents).add(_sansAccentSurE(nom));
+  }
+  return [
+    for (final m in _motEcrit.allMatches(vue))
+      if (_estRepriseSansAccent(m[0]!, ecrits, forts, prudents) &&
+          !_determinantAvantVariante.hasMatch(
+              vue.substring(m.start > 12 ? m.start - 12 : 0, m.start)))
+        DetectedEntity(
+          type: EntityType.nom,
+          start: m.start,
+          end: m.end,
+          value: m[0]!,
+          confidence: 0.6,
+        ),
+  ];
+}
+
+/// « le passe » après un nom « Passé » : derrière un déterminant, la variante
+/// reste lisible.
+final RegExp _determinantAvantVariante = RegExp(
+    r'(?<![\p{L}])(?:le|la|les|un|une|des|ce|cet|cette|ces|mon|ton|son|ma|ta|'
+    r'sa|mes|tes|ses|notre|votre|leur)[ \t\u00A0\u202F]+$',
+    caseSensitive: false,
+    unicode: true);
+
+bool _estRepriseSansAccent(
+    String mot, Set<String> ecrits, Set<String> forts, Set<String> prudents) {
+  if (mot.length < 3) return false;
+  final bas = mot.toLowerCase();
+  if (ecrits.contains(bas)) return false;
+  final cle = _sansAccentSurE(mot);
+  final minuscule = mot.codeUnitAt(0) == bas.codeUnitAt(0);
+  if (!forts.contains(cle) && (minuscule || !prudents.contains(cle))) {
+    return false;
+  }
+  return !estMotCourant(cle) &&
+      !verbesConjuguesCourants.contains(cle) &&
+      !verbesDeConsigne.contains(cle) &&
+      !estMotNeutre(bas) &&
+      !_motCourantDeCellule(mot) &&
+      !NameDetector.estGrammatical(mot);
 }
 
 /// Les noms, en minuscules, que ce texte ou les précédents font masquer : les
