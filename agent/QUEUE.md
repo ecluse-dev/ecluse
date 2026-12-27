@@ -1438,7 +1438,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1370 | mesure | Export AIPD : ses limites et ses chiffres sont-ils encore ceux de `main` ? (décision 336) | - | PR ouverte |
 | P2-1371 | mesure | Les 16 mots ordinaires encore masqués à tort, un par un (décision 336) | - | fusionnée |
 | P2-1372 | mesure | Noms en trois mots en capitales, seuls sur une ligne (décision 336) | - | fusionnée |
-| P2-1373 | spec | Aperçu et validation : ce qu’il reste à faire pour fermer la ligne de la feuille de route (décision 336) | - | à faire |
+| P2-1373 | spec | Aperçu et validation : ce qu’il reste à faire pour fermer la ligne de la feuille de route (décision 336) | - | PR ouverte |
 | P2-1374 | mesure | Prénoms d’autres langues tirés de Wikidata (CC0) : gain et coût, avant toute liste livrée (décision 337) | - | à faire |
 | P2-1375 | code | Sur-masquage : « c/ Nom⏎Réf. 24/0153 », l’étiquette avalée avec le nom (décision 337) | - | à faire |
 | P2-1376 | code | Fuite : le troisième mot d’un nom en capitales déjà lu à moitié (décision 337) | - | à faire |
