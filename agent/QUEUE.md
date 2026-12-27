@@ -1555,7 +1555,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1487 | mesure | P2-1344 : ce que l’Insee dit du second mot (décision 354) | - | à faire |
 | P2-1488 | mesure | Restauration dans du JSON, du CSV et du HTML : la valeur casse-t-elle le format ? (décision 354) | - | à faire |
 | P2-1489 | mesure | Voies de fuite : relecture de ce qui a changé depuis P2-1278 (décision 354) | - | à faire |
-| P2-1490 | code | Aperçu : quatre minutes sur une longue prose, la même mémoire de lecture que l’envoi (décision 356) | - | à faire |
+| P2-1490 | code | Aperçu : quatre minutes sur une longue prose, la même mémoire de lecture que l’envoi (décision 356) | - | PR ouverte |
 | P2-1491 | code | Fuite : dates de naissance d’un tableau PDF de plusieurs pages (décision 356) | - | à faire |
 | P2-1492 | code | Exemples et README : la numérotation décalée activée (décision 356) | - | à faire |
 | P2-1493 | mesure | La même prose passe en Word et est refusée en PDF (décision 356) | - | à faire |
