@@ -3583,3 +3583,8 @@ restent révisables par le mainteneur.
     3. **Signatures** (P2-1471) : rien en clair à prénom connu ; à prénom rare, quatre formes fuient presque toujours. P2-1480 à P2-1482.
     4. **P2-1458** : l’agent s’est arrêté à raison, un jeton écrit par l’utilisateur aurait été remplacé par une vraie valeur. Reprise en P2-1478.
     5. **#2022 fermée après sa sonde** (« Merci. Cdlt DURAND ») : reprise en P2-1479.
+
+356. **27 décembre, 17 h 50 (décision du pilote, révisable par le mainteneur).** La démo sans surprise, et deux défauts trouvés sur les longs documents.
+    1. **Longs documents** (P2-1439) : l’aperçu d’une prose de 48 000 caractères prend quatre minutes (P2-1490), et un tableau PDF de plusieurs pages laisse 67 dates de naissance en clair sur 357 (P2-1491). Les deux passent devant tout.
+    2. **Démo** : un seul déroulé de dix minutes, `SCENARIO-10-MIN.md` (P2-1473) ; un fichier de plus de 15 Mio est refusé sans être lu (P2-1463) ; l’aperçu et l’envoi comptent la même chose (P2-1472).
+    3. **Réponse venue d’un autre dossier** (P2-1465) : les exemples activent la numérotation décalée tout de suite (P2-1492). La basculer par défaut casserait 83 tests et attend l’essai avec un vrai modèle (P2-636) et l’accord du mainteneur.

@@ -49,8 +49,8 @@ moments et le refus.
 |---|---|---|---|---|
 | 0:00 | Page vide | Montrer le bandeau et l'encart « Ce qu'Écluse ne fait pas » | quatre limites : fuite résiduelle, communes et lieux isolés, images, restauration non mesurée avec un vrai modèle | « Écluse réduit le risque, il ne l'annule pas. Je commence par ce qu'il ne fait pas. » |
 | 0:45 | **1. Coller** | Coller le courrier (ci-dessous), remplacer la consigne, cocher « Vérifier avant d'envoyer » | le bouton devient « Vérifier, puis envoyer » | « Un courrier de suivi, entièrement inventé. » |
-| 1:45 | **2. Aperçu** | « Vérifier, puis envoyer » | « 8 éléments protégés : 4 noms, 1 adresse, 1 NIR, 1 téléphone, 1 email » ; « Risque de ré-identification : aucun indice repéré (ce n'est pas une garantie). » ; NIR grisé, « clé de contrôle valide : toujours masqué » ; « consigne : nom « Madame Quorvaux » (toujours masqué) » | « Rien n'est encore parti. Le surligné ne partira pas tel quel. Lisons ce qui n'est **pas** surligné. » |
-| 3:15 | **3. Corriger** | Montrer « Tassvaux » non surligné ; « Mot à masquer (au clavier) » : `Tassvaux`, puis « Masquer ce mot » | « ajout manuel : nom « Tassvaux » » avec « Retirer » ; « 9 éléments protégés : 5 noms… » | « Voilà un raté : un nom sans civilité ni prénom. C'est pour cela qu'on relit. » |
+| 1:45 | **2. Aperçu** | « Vérifier, puis envoyer » | « 7 éléments protégés : 3 noms, 1 adresse, 1 NIR, 1 téléphone, 1 email. Consigne, comptée à part : 1 nom. » ; « Risque de ré-identification : aucun indice repéré (ce n'est pas une garantie). » ; NIR grisé, « clé de contrôle valide : toujours masqué » ; « consigne : nom « Madame Quorvaux » (toujours masqué) » | « Rien n'est encore parti. Le surligné ne partira pas tel quel. Lisons ce qui n'est **pas** surligné. » |
+| 3:15 | **3. Corriger** | Montrer « Tassvaux » non surligné ; « Mot à masquer (au clavier) » : `Tassvaux`, puis « Masquer ce mot » | « ajout manuel : nom « Tassvaux » » avec « Retirer » ; « 8 éléments protégés : 4 noms… » | « Voilà un raté : un nom sans civilité ni prénom. C'est pour cela qu'on relit. » |
 | 4:15 | **4. Envoyer** | « Envoyer à l'IA avec ces choix » | « Ce qui part vers l'IA » : `[NOM_n]`, `[ADRESSE_n]`, `[NIR_n]`… et « Votre voisine [NOM_n] » ; compteur « 8 éléments protégés : 4 noms… » | « L'IA reçoit ce texte-là. Ce qui n'a été ni reconnu ni ajouté partirait tel quel. » |
 | 5:00 | **5. Réponse restaurée** | Lire « Réponse simulée » puis « Résultat final restauré » | des lignes « Le document mentionne [NOM_n]. », puis les mêmes avec les valeurs, dont « Tassvaux » | « Les vraies valeurs reviennent ici, sur cette machine. La réponse est simulée : je ne la commente pas. » |
 | 5:45 | Dépôt de fichier | **Décocher « Vérifier avant d'envoyer »**, remettre la consigne « Fais une synthèse claire de ce texte. », « Parcourir… », `classeur_exemple.xlsx`, « Envoyer » | « Fichier chargé » ; **trois messages** sous la zone de dépôt (§ 3) ; 10 éléments protégés : 4 noms, 2 dates de naissance, 2 NIR, 2 téléphones ; « Feuille 1 » à la place du nom d'onglet | « La page vous dit ce qui n'a pas été lu : ici, une feuille masquée. » |
@@ -90,8 +90,8 @@ Résume ce courrier pour Madame Quorvaux et prépare la réponse.
 Mme Lucie Martin, 78 ans, habite à Nantes, ancienne infirmière, suivie pour une maladie de Parkinson et un diabète. Son médecin traitant est le Dr Paul Giraud.
 ```
 
-**« 9 » à l'aperçu, « 8 » après l'envoi** : ce n'est pas une perte. L'aperçu compte
-aussi le nom écrit dans la consigne ; le compteur d'après ne compte que le courrier.
+**« Consigne, comptée à part : 1 nom »** : le nom écrit dans la consigne est masqué lui
+aussi. Il n'entre pas dans le compte du courrier, le même à l'aperçu et après l'envoi.
 
 **Ce qui reste affiché d'un fichier précédent** : après le tableur ou un PDF,
 « Fichier chargé : … » et les avertissements du fichier restent sous la zone de dépôt

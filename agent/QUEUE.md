@@ -1504,7 +1504,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1436 | code | Fuite : l’initiale collée au nom dans une signature (décision 345) | - | fusionnée |
 | P2-1437 | code | Fuite : le prénom rare au-dessus ou au-dessous d’un nom déjà masqué (décision 345) | - | fusionnée |
 | P2-1438 | code | Démo au téléphone : cases, boutons et liens à 44 points (décision 345) | - | fusionnée |
-| P2-1439 | mesure | Démo : temps d’attente sur des documents longs et variés (décision 345) | - | PR ouverte |
+| P2-1439 | mesure | Démo : temps d’attente sur des documents longs et variés (décision 345) | - | fusionnée |
 | P2-1440 | mesure | Démo : mémoire du serveur sous gros fichiers (décision 345) | - | fusionnée |
 | P2-1441 | mesure | Réponses hostiles : ce que la restauration accepte (décision 345) | - | fusionnée |
 | P2-1442 | code | Texte supprimé ou déplacé d’un `.docx` : le dire (décision 345) | - | fusionnée |
@@ -1528,17 +1528,17 @@ tâches copiées ici sont prises par l'agent.
 | P2-1460 | code | Secrets : `glpat-`, `SG.` et jeton à trois parties nu (décision 349) | - | à faire |
 | P2-1461 | code | Secrets : `DB_PASS=` et `Authorization: Basic` (décision 349) | - | à faire |
 | P2-1462 | mesure | Des chiffres au milieu d’une empreinte pris pour une adresse, un RPPS ou un FINESS (décision 349) | - | à faire |
-| P2-1463 | code | Démo : refuser un fichier trop gros avant de le lire (décision 349) | - | PR ouverte |
+| P2-1463 | code | Démo : refuser un fichier trop gros avant de le lire (décision 349) | - | fusionnée |
 | P2-1464 | mesure | Mots de tête : après deux-points, tiret, retour à la ligne, et devant un nom seul (décision 349) | - | fusionnée |
-| P2-1465 | spec | Restauration : numéroter décalé par défaut dans la bibliothèque (décision 349) | - | PR ouverte |
+| P2-1465 | spec | Restauration : numéroter décalé par défaut dans la bibliothèque (décision 349) | - | fusionnée |
 | P2-1466 | code | Fuite : prénoms d’effectif 5 à 19 de l’Insee dans une signature (décision 352) | - | à faire |
 | P2-1467 | mesure | Fins de message ordinaires déjà masquées en casse de titre (décision 352) | - | fusionnée |
 | P2-1468 | mesure | P2-1344 : ce que les fichiers de l’Insee disent du premier mot (décision 352) | - | fusionnée |
 | P2-1469 | code | Fiche « libellé | valeur » : la cellule entière, fichiers élargis (décision 352) | - | à faire |
 | P2-1470 | code | Vocabulaire courant : les mots français devant une marque (décision 352) | P2-1404 | à faire |
 | P2-1471 | mesure | Signatures : deux personnes, prénom et nom sur deux lignes, métier au bout, courriel seul (décision 352) | - | fusionnée |
-| P2-1472 | code | Démo : le même nombre d’éléments à l’aperçu et après l’envoi (décision 352) | - | PR ouverte |
-| P2-1473 | doc | Un seul déroulé de démonstration (décision 352) | - | PR ouverte |
+| P2-1472 | code | Démo : le même nombre d’éléments à l’aperçu et après l’envoi (décision 352) | - | fusionnée |
+| P2-1473 | doc | Un seul déroulé de démonstration (décision 352) | - | fusionnée |
 | P2-1474 | mesure | « Vesoul, 12/03/2016. » : une commune ou un sigle devant une date, lus comme un nom (décision 353) | - | à faire |
 | P2-1475 | mesure | Un nom seul, sans civilité ni prénom : ce qui part en clair (décision 353) | - | à faire |
 | P2-1476 | mesure | Les cent mots de tête derrière une civilité (décision 353) | - | à faire |
@@ -1555,6 +1555,11 @@ tâches copiées ici sont prises par l'agent.
 | P2-1487 | mesure | P2-1344 : ce que l’Insee dit du second mot (décision 354) | - | à faire |
 | P2-1488 | mesure | Restauration dans du JSON, du CSV et du HTML : la valeur casse-t-elle le format ? (décision 354) | - | à faire |
 | P2-1489 | mesure | Voies de fuite : relecture de ce qui a changé depuis P2-1278 (décision 354) | - | à faire |
+| P2-1490 | code | Aperçu : quatre minutes sur une longue prose, la même mémoire de lecture que l’envoi (décision 356) | - | à faire |
+| P2-1491 | code | Fuite : dates de naissance d’un tableau PDF de plusieurs pages (décision 356) | - | à faire |
+| P2-1492 | code | Exemples et README : la numérotation décalée activée (décision 356) | - | à faire |
+| P2-1493 | mesure | La même prose passe en Word et est refusée en PDF (décision 356) | - | à faire |
+| P2-1494 | spec | Démo : annuler une analyse longue sans bloquer le serveur (décision 356) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
@@ -8883,3 +8888,23 @@ Agent C. Laissé de côté par P2-1441. 200 réponses structurées où la valeur
 ### P2-1489 (décision 354)
 
 Agent C. Exceptions, `toString`, journaux, réponses HTTP, export AIPD et journal d’audit de tous les paquets modifiés depuis cette relecture. **Fini quand** : chaque chemin nouveau est exécuté avec une valeur inventée ; ce qui sort est cité, fichier et ligne. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1490 (décision 356)
+
+Agent D. P2-1439 : l’aperçu de 48 000 caractères de prose prend 242 secondes, contre 39 pour l’envoi, parce que `Apercu.propose` détecte sans `avecMemoire` (P2-1082). Mesuré sur une copie : 251 → 39 secondes. Fichiers prévus : `packages/ecluse_redact/lib/src/apercu.dart`, un test sans horloge. **Fini quand** : l’aperçu prend au plus 1,2 fois l’envoi direct ; mêmes entités (type, début, fin) avant et après sur les corpus de non-régression et 200 textes aléatoires.
+
+### P2-1491 (décision 356)
+
+Agent C. P2-1439 : 67 dates de naissance sur 357 en clair, 0 pour le même tableau en Word ou Excel. La ligne vide d’un changement de page ferme le tableau ; les pages suivantes n’ont plus d’en-tête. Fichiers prévus : le lecteur PDF de `packages/ecluse_ingest`, ses tests, `LIMITES.md`. Ne pas écrire de ligne vide quand la dernière rangée d’une page et la première de la suivante ont la même forme de colonnes ; dans le doute, garder la ligne vide. **Fini quand** : 0 date en clair sur ce tableau ; un en-tête répété à chaque page est lu ; deux tableaux différents sur deux pages ne sont pas réunis ; texte extrait identique sur les PDF de test sans tableau.
+
+### P2-1492 (décision 356)
+
+Agent C. Tâche 1 de P2-1465. Fichiers prévus : `packages/ecluse_redact/example/main.dart`, `packages/ecluse_redact/README.md`, la documentation de `Dossier` (`dossier.dart`). **Fini quand** : chaque exemple à `Dossier` passe `numerotationDecalee: Random.secure()` et dit pourquoi ; la limite de 999 et l’exception sont dites ; les exemples s’exécutent.
+
+### P2-1493 (décision 356)
+
+Agent C. P2-1439 : 48 000 caractères de prose refusés « tableau ambigu » en PDF seulement. **Fini quand** : les lignes en cause et la règle qui refuse, sur 40 PDF de prose inventés de 1 à 20 pages ; la part refusée ; ce que coûterait une règle plus juste. Ne rien corriger. Chaque chiffre dit quel chemin il mesure, avec la commande et la graine. Trois fiches proposées au plus.
+
+### P2-1494 (décision 356)
+
+Agent D. P2-1439 : pendant une analyse longue, le serveur ne répond plus à personne. Fichier prévu : `agent/specs/P2-1494.md`. **Fini quand** : comment l’analyse sort du fil du serveur, ce que la page propose pendant l’attente, le coût, deux tâches au plus. Aucun code, aucune dépendance.
