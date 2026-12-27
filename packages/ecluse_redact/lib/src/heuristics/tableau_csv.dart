@@ -805,7 +805,7 @@ const _marqueursDeSurnom = {'dit', 'dite', 'alias'};
 /// phrases sans cette liste). Sans accent, minuscules. Liste fermée, écrite
 /// d'après la langue, pas tirée d'un corpus de mesure ; le coût est un vrai
 /// patronyme identique à l'un d'eux, non rattrapé plus loin (comme sur `main`).
-const _motsDeDocument = {
+const motsDeDocument = {
   'bilan', 'courrier', 'compte', 'dossier', 'fiche', 'liste', 'plan', //
   'version', 'note', 'notes', 'rapport', 'projet', 'rendu', 'ordonnance', //
   'certificat', 'copie', 'final', 'planning', 'index', 'profil', 'scan', //
@@ -880,7 +880,7 @@ Set<String> _patronymesDirects(
     for (final mot in noms) {
       final bas = mot.toLowerCase();
       final cle = _normalise(bas);
-      if (_particulesDeNom.contains(cle) || _motsDeDocument.contains(cle)) {
+      if (_particulesDeNom.contains(cle) || motsDeDocument.contains(cle)) {
         continue;
       }
       if ((_civilitesAbregees.contains(cle) && noms.length > 1) ||
