@@ -3475,3 +3475,26 @@ restent révisables par le mainteneur.
     4. **Trois PR fermées après leur sonde** : #1915 (P2-1294, abandonnée), #1934 (P2-1318, reprise en P2-1385), #1953 (P2-1330 F3, reprise en P2-1386). P2-1213 est abandonnée : la règle dont elle dépend l’est.
     5. Mesures versées : P2-1353 (RPPS), P2-1354 (`etat.sh` : aucun écart sans explication), P2-1355 (heures), P2-1357 (conversation), P2-1371 (les 16 mots), P2-1372 (noms en trois mots). P2-1350 : le résumé de `LIMITES.md` suit de nouveau le corps du fichier.
     6. **P2-1353 montre une fuite** : un RPPS à clé fausse, derrière son libellé, reste en clair quand ses blancs sont insécables ou doublés. P2-1379 passe en tête du lot de l’agent E.
+
+338. **27 décembre, 7 h 15 (décision du pilote, révisable par le mainteneur).** Cinq fuites fermées, un sur-masquage levé.
+    1. **P2-1344** : « Soanig DURAND », prénom inconnu devant un nom en capitales, est masqué. **Coût** : un mot ordinaire absent du vocabulaire, devant une marque en capitales, l’est aussi (« Imprimante LEXMARK ») ; 36 couples sur 588 dans l’essai du pilote, tous dus à trois mots. Mesure en P2-1388.
+    2. **P2-1345** : « AVOCAT ME NOM » en capitales est masqué ; les étiquettes et les champs vides restent lisibles après la correction demandée par la sonde. « ME » pronom devant un verbe rare peut encore être pris pour « Maître ».
+    3. **P2-1356** : les en-têtes anglais d’une colonne de personnes sont lus. **P2-1361** : un nom à particule seul sur sa ligne est masqué quand une naissance ou des coordonnées le prouvent.
+    4. **P2-1360** : les initiales d’une personne nommée sont masquées. Corrigé par le pilote après la sonde : « Mme Rousseau Mme Hamel » ne fait plus une personne « R.H. ». Un sigle qui a les lettres d’une personne nommée reste masqué, coût accepté.
+    5. **P2-1334** : « A MAL DORMI » est lisible devant un participe absent des fichiers de l’Insee (accord du mainteneur). La sonde ne trouve aucun nom démasqué ; les homonymes repris dans un dossier se comportent comme sur `main` après « MME PORTE. ».
+
+339. **27 décembre, 7 h 35 (décision du pilote, révisable par le mainteneur).** Sans code : sept mesures et specs, quinze fiches.
+    1. **Démo** (P2-1366, P2-1367, P2-1373) : 0 nom en clair sur 591. Trois défauts d’usage deviennent des fiches : plus de 999 personnes (P2-1389), la consigne absente de l’aperçu (P2-1390), les refus qui ne disent pas quoi faire (P2-1396).
+    2. **Fuite trouvée** : une date de naissance sous un en-tête coupé sur deux lignes, 200 sur 200 en clair (P2-1391). La correction du téléphone qui avale la date voisine (P2-1392) vient après.
+    3. **Cinquième corpus à l’aveugle** (P2-1358) : 37 mots de noms en clair sur 539 (6,9 %), 14 mots ordinaires masqués à tort sur 3 704 (0,4 %). Il ne sert à régler aucune règle.
+    4. **Longs textes** (P2-1352) : P2-1223 a doublé le temps de la prose. P2-1394 le corrige, P2-1395 empêche que cela repasse inaperçu.
+    5. **Export AIPD** (P2-1370) : des phrases périmées ou trop rassurantes, corrigées par P2-1393.
+    6. **Un nom seul derrière « Dossier suivi par : »** (P2-1364) est signalé, pas masqué (P2-1403).
+    7. **P2-1374** attend un fichier fourni par le mainteneur : Wikidata est injoignable depuis les sessions. **P2-1324** est mise de côté après sa sonde (reprise en P2-1401).
+
+340. **27 décembre, 9 h (décision du pilote, révisable par le mainteneur).** Sans code : six mesures, onze fiches.
+    1. **Texte hostile** (P2-1369) : « 12 rue » suivi de 2 000 espaces bloque la lecture 53 secondes. P2-1405 passe en tête du lot de l’agent C.
+    2. **Le coût de P2-1344 était sous-estimé** : la décision 338 l’avait essayé sur 42 mots ; sur 483 (P2-1388), un mot ordinaire sur deux devant des capitales est pris pour un prénom inconnu. P2-1404 passe en tête du lot de l’agent B.
+    3. **Couverture élargie** (P2-1351) : 42 % des 2 200 numéros inventés de cartes, comptes et pièces d’identité restent en clair, dans des formes choisies pour être variées. P2-1407 à P2-1409.
+    4. **Voies de fuite hors du texte** (P2-1368) : 122 essayées, aucune ne laisse sortir un nom.
+    5. **Deux PR fermées après leur sonde** : #1956 (P2-1341, abandonnée : c’est la seconde tentative) et #2006 (P2-1384, reprise en P2-1413). P2-1378 est reprise en P2-1412, avec le bon fichier.

@@ -1,0 +1,101 @@
+// Mesure P2-1383 : mots de tête avalés dans un nom. Aucune correction. Chemin :
+// `Ecluse.redact(texte)` seul (ce que recevrait le LLM). Noms inventés, liste
+// écrite à la main, aucune graine (aucun tirage), aucun réseau.
+// Usage (racine du dépôt, après `melos bootstrap`) :
+//   cp agent/specs/P2-1383-mesure.dart.txt /tmp/p2-1383.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1383.dart
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_reference/ecluse_reference.dart' show normName;
+
+const mots = {
+  'impératif': 'Ajoute Appelle Contacte Préviens Vois Informe Relance Note '
+      'Inscris Retire Invite Rappelle Prévois Envoie Transmets Demande Joins '
+      'Accompagne Reçois Oriente Signale Vérifie Ajoutez Appelez Contactez '
+      'Prévenez Voyez Notez Merci Confirme Planifie Convoque Raye Mets Cite',
+  'préposition ou conjonction': 'Pour Avec Sans Chez Vers Selon Après Avant '
+      'Depuis Pendant Entre Contre Sous Sur Par Envers Malgré Parmi Devant '
+      'Derrière Comme Puis Et Ou Mais Car Donc Si Quand Lorsque',
+  'adverbe ou locution': 'Aussi Ensuite Enfin Demain Hier Aujourd’hui Ainsi '
+      'Alors Encore Déjà Bientôt Toujours Jamais Souvent Parfois Surtout '
+      'Seulement Seul Même Ici Là Peut-être Vraiment Également Notamment '
+      'Exceptionnellement Désormais Maintenant Autrement Cependant Pourtant '
+      'Finalement Vite Bien Voici',
+};
+
+const prenoms = ['Julie', 'Karim', 'Sophie'];
+const noms = ['Zorbavel', 'Quimerlo', 'Vaudrissel'];
+
+Future<void> main() async {
+  Map<String, int> effectifs(String fichier) {
+    final t = utf8.decode(gzip.decode(
+        File('packages/ecluse_reference/assets/$fichier').readAsBytesSync()));
+    return {
+      for (final l in const LineSplitter().convert(t))
+        normName(l.split('\t').first):
+            int.tryParse(l.split('\t').elementAtOrNull(1) ?? '') ?? 0,
+    };
+  }
+
+  final patronymes = effectifs('patronymes_effectifs.tsv.gz');
+  final prenomsInsee = effectifs('first_names_effectifs.tsv.gz');
+  final liste = effectifs('first_names.txt.gz');
+
+  String insee(String mot) {
+    final k = normName(mot);
+    return [
+      if (patronymes.containsKey(k)) 'nom ${patronymes[k]}',
+      if (prenomsInsee.containsKey(k)) 'prénom ${prenomsInsee[k]}',
+      if (liste.containsKey(k)) 'liste des prénoms',
+    ].join(', ');
+  }
+
+  final absents = <String>[], presents = <String>[];
+  final compte = <String, List<int>>{};
+  var total = 0;
+  final lignes = <String>[];
+  for (final famille in mots.entries) {
+    for (final mot in famille.value.split(' ')) {
+      total++;
+      var seul = 0, complet = 0;
+      for (var i = 0; i < 3; i++) {
+        for (final (nom, deux) in [
+          (prenoms[i], false),
+          ('${prenoms[i]} ${noms[i]}', true),
+        ]) {
+          final r = await Ecluse.redact('$mot $nom, à la réunion.');
+          if (!r.maskedText.startsWith('$mot ')) deux ? complet++ : seul++;
+        }
+      }
+      final c = compte.putIfAbsent(famille.key, () => [0, 0, 0]);
+      c[0]++;
+      if (seul > 0) c[1]++;
+      if (complet > 0) c[2]++;
+      final fichiers = insee(mot);
+      lignes.add('| $mot | ${famille.key} | $seul / 3 | $complet / 3 | '
+          '${fichiers.isEmpty ? 'absent' : fichiers} |');
+      if (seul + complet > 0) {
+        (fichiers.isEmpty ? absents : presents)
+            .add(fichiers.isEmpty ? mot : '$mot ($fichiers)');
+      }
+    }
+  }
+  print('Mots mesurés : $total\n');
+  print('| Famille | Mots | Avalés devant un prénom | Avalés devant prénom et nom |');
+  print('|---|---:|---:|---:|');
+  for (final e in compte.entries) {
+    print('| ${e.key} | ${e.value[0]} | ${e.value[1]} | ${e.value[2]} |');
+  }
+  print('\n### Avalés et absents des trois fichiers (${absents.length})\n');
+  print(absents.join(', '));
+  print('\n### Avalés et présents : à soumettre au mainteneur (${presents.length})\n');
+  for (final p in presents) {
+    print('- $p');
+  }
+  print('\n### Tous les mots\n');
+  print('| Mot | Famille | Devant un prénom | Devant prénom et nom | Insee |');
+  print('|---|---|---:|---:|---|');
+  lignes.forEach(print);
+}
