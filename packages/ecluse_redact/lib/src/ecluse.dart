@@ -48,6 +48,7 @@ import 'heuristics/tableau_csv.dart'
         avecTemoinPersonnes,
         avecTemoinSoudees,
         patronymesDeTableau,
+        cellulesDeNoms,
         cellulesDIdentifiants,
         sansColonnesDePersonnes,
         sansColonnesSoudees,
@@ -2238,6 +2239,7 @@ abstract final class Ecluse {
         ..._avertissementsSiretTva(text, resolved),
         ..._avertissementsDevantDate(text, resolved),
         ..._avertissementHomonymesEcartes(text, resolved),
+        ..._avertissementNomSeul(text, resolved),
         ..._avertissementIbanEcarte(text, resolved),
         ..._avertissementsSuiteAbimee(text, resolved),
         ..._avertissementNirCoupures(text, resolved),
@@ -2453,6 +2455,51 @@ abstract final class Ecluse {
     return [
       'mot pris pour un nom commun derrière un prénom, une civilité ou « le '
           'dossier de », non masqué : à vérifier '
+          '($n occurrence${n > 1 ? "s" : ""}, position${n > 1 ? "s" : ""} '
+          '${positions.take(5).join(", ")}${n > 5 ? ", …" : ""}).'
+    ];
+  }
+
+  /// Libellés de suivi, en tête de ligne, et le mot à majuscule qui les suit,
+  /// seul jusqu'à la fin de ligne ou à un séparateur.
+  static final RegExp _libelleDeSuivi = RegExp(
+      r'^[ \t]*(?:[-*•][ \t]*)?'
+      r'(?:[Dd]ossier suivi par|DOSSIER SUIVI PAR|[Aa]ffaire suivie par|'
+      r'AFFAIRE SUIVIE PAR|[Ss]uivi par|SUIVI PAR|[Rr]éférente?|RÉFÉRENTE?|'
+      r'[Cc]ontact|CONTACT|(?:[Vv]otre )?[Ii]nterlocut(?:eur|rice)|'
+      r'INTERLOCUT(?:EUR|RICE)|(?:[Vv]otre )?[Cc]orrespondante?|'
+      r'CORRESPONDANTE?)'
+      r'[ \t\u00A0\u202F]*:[ \t\u00A0\u202F]*'
+      r'(\p{Lu}[\p{L}\p{M}]+(?:[-\u0027’]\p{L}+)*)'
+      r'(?=[ \t\u00A0\u202F]*(?:\r?$|[—–|,;(/.]|-[ \t]))',
+      multiLine: true,
+      unicode: true);
+
+  /// P2-1403 (spec P2-1364, décision A) : un nom seul derrière un libellé de
+  /// suivi reste en clair quand rien ne prouve le formulaire, parce que le
+  /// masquer d'office emporterait aussi les services et les métiers. Il est
+  /// signalé « à vérifier » (compte et positions, **jamais la valeur**) ; aucun
+  /// masquage ne change.
+  ///
+  /// Les réponses ordinaires sont écartées par la voie des formulaires
+  /// (P2-1093) : le mot n'est signalé que s'il serait masqué sous « Référent »
+  /// dans un formulaire prouvé. Ses listes fermées servent ainsi sans copie.
+  static List<String> _avertissementNomSeul(
+      String text, List<DetectedEntity> resolved) {
+    final positions = <int>[];
+    for (final m in _libelleDeSuivi.allMatches(text)) {
+      final mot = m.group(1)!;
+      final debut = m.end - mot.length;
+      if (resolved.any((r) => r.start < m.end && r.end > debut)) continue;
+      final prouve = 'Référent : $mot\nTéléphone : 03 00 00 00 00';
+      if (cellulesDeNoms(prouve).isEmpty) continue;
+      positions.add(debut);
+    }
+    if (positions.isEmpty) return const [];
+    final n = positions.length;
+    return [
+      'mot seul derrière un libellé de suivi ou de contact, peut-être un nom, '
+          'non masqué : à vérifier '
           '($n occurrence${n > 1 ? "s" : ""}, position${n > 1 ? "s" : ""} '
           '${positions.take(5).join(", ")}${n > 5 ? ", …" : ""}).'
     ];

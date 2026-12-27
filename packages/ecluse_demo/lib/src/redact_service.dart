@@ -87,11 +87,15 @@ final class ApercuPropose {
   const ApercuPropose({
     required this.apercuId,
     required this.proposition,
+    required this.consigne,
     required this.expireDansSecondes,
   });
 
   final String apercuId;
   final Proposition proposition;
+
+  /// Ce qui serait masqué dans la consigne, qui part elle aussi (P2-1390).
+  final Proposition consigne;
   final int expireDansSecondes;
 }
 
@@ -261,15 +265,19 @@ final class RedactService {
     String instruction,
     RedactResult redacted,
     LlmClient? llm,
-    Set<FamilleEtendue> etendu,
-  ) async {
+    Set<FamilleEtendue> etendu, {
+    List<AjoutManuel> ajoutsConsigne = const [],
+  }) async {
     final client = llm ?? _llmClient;
-    final consigne = await Ecluse.redact(instruction,
-        dossier: dossier,
-        journal: audit?.journal,
-        maladiesRares: _rares,
-        prenomsInsee: _prenoms,
-        etendu: etendu);
+    final consigne = ajoutsConsigne.isEmpty
+        ? await Ecluse.redact(instruction,
+            dossier: dossier,
+            journal: audit?.journal,
+            maladiesRares: _rares,
+            prenomsInsee: _prenoms,
+            etendu: etendu)
+        : await _masqueConsigneAvecAjouts(
+            dossier, instruction, ajoutsConsigne, etendu);
     final maskedText = redacted.maskedText;
     final maskedInstruction = consigne.maskedText;
 
@@ -297,8 +305,44 @@ final class RedactService {
     );
   }
 
+  /// Consigne complétée à la main dans l'aperçu (P2-1390) : détectée dans le
+  /// dossier du texte déjà masqué, puis masquée avec les ajouts. Aucune de ses
+  /// détections ne se refuse.
+  Future<RedactResult> _masqueConsigneAvecAjouts(
+    Dossier dossier,
+    String instruction,
+    List<AjoutManuel> ajouts,
+    Set<FamilleEtendue> etendu,
+  ) async {
+    final proposition = await Apercu.propose(instruction,
+        dossier: dossier,
+        maladiesRares: _rares,
+        prenomsInsee: _prenoms,
+        etendu: etendu);
+    final r = await Apercu.applique(proposition, DecisionApercu(ajouts: ajouts),
+        texteAEnvoyer: instruction, dossier: dossier);
+    await audit?.journal.enregistrerMasquage(
+        moteur: _moteur(), comptes: AuditChain.countsOf(r.entities));
+    return r;
+  }
+
+  /// Vrai si [instruction] reprend un mot d'une valeur détectée dans le texte :
+  /// à l'envoi, le dossier la reconnaîtra, l'aperçu doit le savoir aussi.
+  static bool _citeUneValeur(String instruction, Proposition texte) {
+    Iterable<String> mots(String s) =>
+        RegExp(r'[\p{L}\p{N}]{2,}', unicode: true)
+            .allMatches(s.toLowerCase())
+            .map((m) => m[0]!);
+    final consigne = mots(instruction).toSet();
+    return texte.entites.any((e) => mots(e.valeur).any(consigne.contains));
+  }
+
   /// Premier temps du mode « Vérifier avant d'envoyer » : détecte sans rien
   /// masquer ni appeler le LLM, et garde le dossier pour le second temps.
+  ///
+  /// La consigne part avec le texte : ses détections sont proposées aussi
+  /// (P2-1390), dans un dossier à part. Quand elle reprend un mot détecté dans
+  /// le texte, ce dossier relit d'abord le texte, comme le fera l'envoi.
   /// [datesDeduites] et [etendu] se choisissent ici : le second temps reprend
   /// le dossier et le choix porté par la proposition.
   Future<ApercuPropose> propose(
@@ -309,6 +353,7 @@ final class RedactService {
   }) async {
     await _refuseNul(text, instruction);
     final dossier = _nouveauDossier(datesDeduites: datesDeduites);
+    final dossierConsigne = _nouveauDossier(datesDeduites: datesDeduites);
     try {
       final proposition = await Apercu.propose(text,
           dossier: dossier,
@@ -316,14 +361,29 @@ final class RedactService {
           maladiesRares: _rares,
           prenomsInsee: _prenoms,
           etendu: etendu);
-      final id = apercus.ajoute(proposition, dossier);
+      if (_citeUneValeur(instruction, proposition)) {
+        await Ecluse.redact(text,
+            dossier: dossierConsigne,
+            maladiesRares: _rares,
+            prenomsInsee: _prenoms,
+            etendu: etendu);
+      }
+      final consigne = await Apercu.propose(instruction,
+          dossier: dossierConsigne,
+          maladiesRares: _rares,
+          prenomsInsee: _prenoms,
+          etendu: etendu);
+      final id = apercus.ajoute(proposition, dossier,
+          consigne: consigne, dossierConsigne: dossierConsigne);
       return ApercuPropose(
         apercuId: id,
         proposition: proposition,
+        consigne: consigne,
         expireDansSecondes: apercus.duree.inSeconds,
       );
     } catch (_) {
       dossier.fermer();
+      dossierConsigne.fermer();
       rethrow;
     }
   }
@@ -332,13 +392,22 @@ final class RedactService {
   /// modifier. `null` sans référence.
   Future<RiskReport?> risqueApercu(
     String apercuId,
-    DecisionApercu decision,
-  ) async {
+    DecisionApercu decision, {
+    List<AjoutManuel> ajoutsConsigne = const [],
+  }) async {
     final ref = reference;
     final e = apercus.consulte(apercuId);
     if (e == null) throw const ApercuException(_apercuInconnu);
     _verifieDecision(e.proposition, decision);
     if (ref == null) return null;
+    // Le risque porte sur le texte seul ; la consigne n'est simulée que pour
+    // refuser un ajout invalide tout de suite, et non à l'envoi.
+    if (ajoutsConsigne.isNotEmpty) {
+      await Apercu.risque(e.consigne,
+          decision: DecisionApercu(ajouts: ajoutsConsigne),
+          riskReference: ref,
+          dossier: e.dossierConsigne);
+    }
     return Apercu.risque(e.proposition,
         decision: decision, riskReference: ref, dossier: e.dossier);
   }
@@ -397,6 +466,7 @@ final class RedactService {
     required String text,
     required String instruction,
     LlmClient? llm,
+    List<AjoutManuel> ajoutsConsigne = const [],
   }) async {
     final e = apercus.prend(apercuId);
     if (e == null) {
@@ -407,6 +477,11 @@ final class RedactService {
     try {
       await _refuseNul(text, instruction);
       _verifieDecision(e.proposition, decision);
+      // Les positions des ajouts ne valent que pour la consigne montrée.
+      if (ajoutsConsigne.isNotEmpty && instruction != e.consigne.texte) {
+        throw const ApercuException(
+            'la consigne diffère de celle de l\'aperçu : refaire l\'aperçu');
+      }
       // Avec `journal:`, un refus laisse une entrée `apercu_refus` (type et
       // compte, jamais la valeur) écrite avant le masquage (P2-679) : une
       // valeur laissée en clair par l'utilisateur ne doit pas manquer au
@@ -422,9 +497,11 @@ final class RedactService {
       await audit?.journal.enregistrerMasquage(
           moteur: _moteur(), comptes: AuditChain.countsOf(redacted.entities));
       return await _suite(
-          dossier, text, instruction, redacted, llm, e.proposition.etendu);
+          dossier, text, instruction, redacted, llm, e.proposition.etendu,
+          ajoutsConsigne: ajoutsConsigne);
     } finally {
       dossier.fermer();
+      e.dossierConsigne.fermer();
     }
   }
 }

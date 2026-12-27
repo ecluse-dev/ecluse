@@ -1077,6 +1077,72 @@ List<CelluleNom> cellulesDeNaissance(String text) => _cellulesDeColonnes(
       filtrerNoms: false,
     );
 
+/// En-tête « Date de naissance » coupé sur deux lignes (P2-1391) : ce qu'il
+/// reste dans la cellule de la première, et ce que porte la suivante.
+const _entetesDeNaissanceCoupes = {
+  'datede': 'naissance',
+  'date': 'denaissance'
+};
+
+/// Cellules des colonnes dont l'en-tête « Date de naissance » passe à la ligne
+/// (P2-1391). Une liste en PDF dont la colonne est étroite donne « Date de »
+/// en cellule de l'en-tête, « naissance » seul à la ligne suivante, puis les
+/// autres intitulés : aucune de ces lignes n'est un en-tête au sens de
+/// [_entete], et toutes les dates restaient en clair.
+///
+/// La preuve est double : « Date de » (ou « Date ») occupe une cellule entière,
+/// et la ligne suivante porte une cellule entière « naissance » (ou « de
+/// naissance »). Une colonne « Date » nue ne dit rien. Toutes les cellules de
+/// ce rang sont rendues jusqu'à la ligne vide ou à la première ligne sans le
+/// séparateur ; l'appelant ne garde que celles qui sont une date entière. Un
+/// bloc lu n'est pas relu : le coût reste linéaire.
+List<CelluleNom> cellulesDeNaissanceAEnteteCoupe(String text) {
+  final lignes = _lignes(text);
+  final sortie = <CelluleNom>[];
+  List<String> mots(CelluleNom l, String sep) => [
+        for (final c
+            in _cellules(text, l.start, l.end, sep, seulsLitteraux: true) ??
+                const <CelluleNom>[])
+          _normalise(text.substring(c.start, c.end)),
+      ];
+  var i = 0;
+  while (i + 1 < lignes.length) {
+    final tete = lignes[i];
+    var suite = i + 1;
+    for (final sep in const [';', '\t', '|', ',']) {
+      if (tete.end - tete.start > 400 ||
+          !text.substring(tete.start, tete.end).contains(sep)) {
+        continue;
+      }
+      final titres = mots(tete, sep);
+      final rang = titres.indexWhere(_entetesDeNaissanceCoupes.containsKey);
+      if (rang < 0) continue;
+      final dessous = lignes[i + 1];
+      if (dessous.end - dessous.start > 400 ||
+          !mots(dessous, sep)
+              .contains(_entetesDeNaissanceCoupes[titres[rang]])) {
+        continue;
+      }
+      var j = i + 2;
+      for (; j < lignes.length; j++) {
+        final l = lignes[j];
+        if (l.start == l.end) break;
+        final cellules =
+            _cellules(text, l.start, l.end, sep, seulsLitteraux: true);
+        if (cellules == null || cellules.length < 2) break;
+        if (cellules.length > rang) {
+          final c = _interieur(text, cellules[rang]);
+          if (c.end > c.start) sortie.add(c);
+        }
+      }
+      suite = j;
+      break;
+    }
+    i = suite;
+  }
+  return sortie;
+}
+
 /// Cellules des colonnes de téléphone des tableaux à en-tête de [text]
 /// (P2-818) : le contexte est l'en-tête de la colonne.
 List<CelluleNom> cellulesDeTelephone(String text) => _cellulesDeColonnes(

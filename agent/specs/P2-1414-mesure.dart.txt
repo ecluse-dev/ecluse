@@ -1,0 +1,158 @@
+// P2-1414 : signature sans téléphone, à prénom absent de la liste courte.
+// Aucune correction. Chemin : `Ecluse.redact` seul (texte seul, sans dossier).
+// Données inventées, graine 1414. Usage, racine du dépôt après `melos bootstrap` :
+//   cp agent/specs/P2-1414-mesure.dart.txt /tmp/p2-1414.dart
+//   dart --packages=.dart_tool/package_config.json /tmp/p2-1414.dart
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:ecluse_redact/src/heuristics/name_detector.dart';
+
+String plat(String m) {
+  const avec = 'àâäéèêëîïôöùûüÿç';
+  const sans = 'aaaeeeeiioouuuyc';
+  return [
+    for (final c in m.toLowerCase().split(''))
+      avec.contains(c) ? sans[avec.indexOf(c)] : c
+  ].join();
+}
+
+String titre(String m) => m[0].toUpperCase() + m.substring(1).toLowerCase();
+
+const syl = ['ba', 'vel', 'zor', 'qui', 'nau', 'dri', 'fas', 'gue', 'lom', 'tra'];
+const courants = ['martin', 'petit', 'blanc', 'roux', 'marchand', 'boyer',
+    'lemaire', 'fontaine', 'chevalier', 'masson'];
+
+final places = <String, String Function(String)>{
+  'après une formule': (t) => 'Voici le document demandé.\n\nCordialement,\n\n$t',
+  'après un tiret': (t) => 'Voici le document demandé.\n\n— $t',
+  'en fin de texte': (t) => 'Voici le document demandé.\n\n$t',
+};
+
+const tetes = 'BILAN FICHE PLAN SUIVI PROTOCOLE CONTRAT AVIS MANDAT CLAUSE '
+    'ENTRETIEN CONGÉ BULLETIN NOTE GRILLE REGISTRE LIVRET CAHIER CHARTE '
+    'BARÈME ANNEXE';
+const complements = 'MENSUEL ANNUEL INTERNE COLLECTIF INDIVIDUEL PROVISOIRE '
+    'FINAL GÉNÉRAL QUALITÉ ACCUEIL';
+
+Future<bool> enClair(String texte, String valeur) async {
+  final r = await Ecluse.redact(texte);
+  final d = texte.lastIndexOf(valeur);
+  for (var i = d; i < d + valeur.length; i++) {
+    if (texte[i] == ' ') continue;
+    if (!r.entities.any((e) => e.start <= i && i < e.end)) return true;
+  }
+  return false;
+}
+
+Future<void> main() async {
+  final insee = <String>{};
+  final lignes = utf8.decode(gzip.decode(File(
+          'packages/ecluse_reference/assets/first_names_effectifs.tsv.gz')
+      .readAsBytesSync()));
+  for (final l in lignes.split('\n')) {
+    if (l.startsWith('#') || l.isEmpty) continue;
+    insee.add(plat(l.split('\t').first));
+  }
+  final hasard = Random(1414);
+  String invente() => List.generate(3, (_) => syl[hasard.nextInt(10)]).join();
+  final liste = ['julie', 'paul', 'camille', 'hugo', 'sarah', 'louis', 'nadia',
+      'marc', 'claire', 'emma', 'bruno', 'pierre', 'sophie', 'lucas', 'manon',
+      'julien', 'laura', 'thomas', 'alain', 'martine']
+    ..retainWhere(NameDetector.estPrenomConnu);
+  final rares = insee
+      .where((p) => RegExp(r'^[a-z]{4,}$').hasMatch(p) &&
+          !NameDetector.estPrenomConnu(p))
+      .toList()
+    ..sort()
+    ..shuffle(hasard);
+  final inconnus = <String>[];
+  while (inconnus.length < 200) {
+    final p = invente() + 'ix';
+    if (!insee.contains(p) && !NameDetector.estPrenomConnu(p)) inconnus.add(p);
+  }
+  final noms = [for (var i = 0; i < 200; i++) i < 100 ? courants[i % 10] : invente()];
+  final sources = {
+    'liste': [for (var i = 0; i < 200; i++) liste[i % liste.length]],
+    'Insee hors liste': rares.sublist(0, 200),
+    'inconnu': inconnus,
+  };
+
+  stdout.writeln('## Signatures en clair (au moins une lettre), sur 200');
+  final clairs = <String, int>{};
+  for (final casse in ['PRÉNOM NOM', 'Prénom Nom']) {
+    for (final s in sources.entries) {
+      final ligne = <String>[];
+      for (final p in places.entries) {
+        var n = 0, total = 0;
+        for (var i = 0; i < 200; i++) {
+          final v = casse == 'PRÉNOM NOM'
+              ? '${s.value[i].toUpperCase()} ${noms[i].toUpperCase()}'
+              : '${titre(s.value[i])} ${titre(noms[i])}';
+          if (await enClair(p.value(v), v)) n++;
+          total++;
+        }
+        ligne.add('${p.key} $n / $total');
+      }
+      clairs['$casse|${s.key}'] = 0;
+      stdout.writeln('$casse | ${s.key} | ${ligne.join(' | ')}');
+    }
+  }
+
+  final titres = [
+    for (final a in tetes.split(' '))
+      for (final b in complements.split(' ')) (a, b)
+  ];
+  stdout.writeln('\n## Titres (${titres.length}) : déjà masqués, et masqués en '
+      'plus par chaque règle candidate');
+  final regles = <String, bool Function(String)>{
+    'R1 : premier mot au fichier des prénoms': (a) => insee.contains(plat(a)),
+    'R2 : deux mots à majuscule seuls à cette place': (a) => true,
+  };
+  for (final casse in ['PRÉNOM NOM', 'Prénom Nom']) {
+    for (final p in places.entries) {
+      var deja = 0;
+      final en = {for (final r in regles.keys) r: 0};
+      for (final (a, b) in titres) {
+        final v = casse == 'PRÉNOM NOM' ? '$a $b' : '${titre(a)} ${titre(b)}';
+        final r = await Ecluse.redact(p.value(v));
+        if (r.entities.isNotEmpty) {
+          deja++;
+          continue;
+        }
+        for (final regle in regles.entries) {
+          if (regle.value(a)) en[regle.key] = en[regle.key]! + 1;
+        }
+      }
+      stdout.writeln('$casse | ${p.key} | déjà $deja | ${en.entries.map((e) => '${e.key.split(' ').first} +${e.value}').join(' | ')}');
+    }
+  }
+  // Quarante fins de message ordinaires de deux mots, écrites à part.
+  const fins = 'Bonne Journée;Bonne Soirée;Merci Beaucoup;Très Cordialement;'
+      'Bien Cordialement;Bon Courage;Belle Fin;Grand Merci;Pour Information;'
+      'Sans Faute;Bonne Réception;Sincères Salutations;Belle Journée;Bon Weekend;'
+      'Joyeuses Fêtes;Merci Encore;Douce Soirée;Haute Considération;Restant Disponible;'
+      'Rendez Vous;Noël Approche;Rose Trémière;Clément Accueil;Juste Retour;'
+      'Parfait Accord;Fête Annuelle;Avril Chargé;Mars Complet;Prudence Requise;'
+      'Aimé Césaire;Victoire Collective;Espérance Vive;Constant Progrès;'
+      'Ange Gardien;Fidèle Poste;Modeste Contribution;Désiré Changement;'
+      'Reine Claude;Marine Nationale;Océane Bleue';
+  for (final casse in ['PRÉNOM NOM', 'Prénom Nom']) {
+    var deja = 0, r1 = 0;
+    final total = fins.split(';').length;
+    for (final f in fins.split(';')) {
+      final v = casse == 'PRÉNOM NOM' ? f.toUpperCase() : f;
+      final r = await Ecluse.redact(places['en fin de texte']!(v));
+      if (r.entities.isNotEmpty) {
+        deja++;
+      } else if (insee.contains(plat(f.split(' ').first))) {
+        r1++;
+      }
+    }
+    stdout.writeln('$casse | $total fins de message | déjà $deja | R1 +$r1');
+  }
+  stdout.writeln('\nTêtes au fichier des prénoms : ${tetes.split(' ').where((a) => insee.contains(plat(a))).toList()}');
+  stdout.writeln('Gain maximal de R1 : les signatures en clair de « liste » et « Insee hors liste » ; de R2 : toutes.');
+}
