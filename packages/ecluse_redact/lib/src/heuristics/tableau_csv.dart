@@ -1539,6 +1539,11 @@ List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
     required bool proche,
     required bool suite,
     bool courant = false}) {
+  if (courant &&
+      _servicesEnEntier.contains(_normalise(text.substring(c.start, c.end)))) {
+    return const [];
+  }
+
   bool sansNom(String mot) {
     final n = _normalise(mot);
     return _motsSansNom.contains(n) ||
@@ -1549,6 +1554,7 @@ List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
         // l'Insee : les rendre lisibles ne montre aucun nom connu. Lignes
         // « Rôle : valeur » seules : les tableaux gardent leur lecture.
         (courant && vocabulaireCourant.contains(n)) ||
+        (courant && _motsDeService.contains(n)) ||
         (proche && _reponsesDeProche.contains(n)) ||
         (suite && _reponsesDeSuite.contains(n));
   }
@@ -1610,6 +1616,25 @@ List<CelluleNom> _nomsDeRole(String text, CelluleNom c,
   }
   return sortie;
 }
+
+/// P2-1417 : mots de service encore masqués derrière un rôle (« Référent :
+/// Contentieux »). Aucun n'est dans les trois fichiers de l'Insee : les rendre
+/// lisibles ne montre aucun nom connu.
+const _motsDeService = {
+  'pediatrie', 'contentieux', 'sinistres', 'achats', 'admissions', //
+  'kinesitherapie', 'ergotherapie', 'podologue', 'conseiller', 'syndic',
+  'delegation', 'regionale', 'plateforme', 'territoriale', 'relations',
+  'usagers', 'laccueil',
+};
+
+/// Services et organismes faits de mots qui sont aussi des patronymes
+/// (« Croix », « Rouge ») : lisibles seulement quand la valeur entière est
+/// l'expression. « Référent : Rouge » ou « Croix Paul » restent masqués.
+const _servicesEnEntier = {
+  'guichetunique', 'numerovert', 'croixrouge', 'secourspopulaire', //
+  'comitededirection', 'mutualitefrancaise', 'poleautonomie',
+  'unitealzheimer', 'batimentb',
+};
 
 /// Fin de segment d'une valeur de rôle : « Quorvaux, sa fille (tél. …) ».
 final _finDeSegment =

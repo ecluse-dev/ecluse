@@ -1482,7 +1482,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1414 | mesure | Signature sans téléphone, à prénom absent de la liste courte (décision 340) | - | à faire |
 | P2-1415 | code | Fuite : « Référent : X » au-dessus de « Tél. : », « Portable : » ou « Mail : » (décision 343) | - | à faire |
 | P2-1416 | code | Longs textes : rendre à la prose son temps d’avant P2-1223, reprise de P2-1394 (décision 343) | - | à faire |
-| P2-1417 | code | Sur-masquage : « Contentieux », « Guichet Unique » sous un formulaire prouvé (décision 343) | - | à faire |
+| P2-1417 | code | Sur-masquage : « Contentieux », « Guichet Unique » sous un formulaire prouvé (décision 343) | - | PR ouverte |
 | P2-1418 | spec | Score de ré-identification : ce qu’il reste à faire pour fermer la ligne de la feuille de route (décision 343) | - | à faire |
 | P2-1419 | spec | Date de naissance déduite d’un âge : ce qu’il reste à faire (décision 343) | - | à faire |
 | P2-1420 | mesure | Trois formes de fuite du cinquième corpus : relève, prénom seul, liste derrière une semaine (décision 343) | - | à faire |
