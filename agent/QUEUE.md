@@ -1423,7 +1423,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1354 | mesure | Rejouer `bench/etat.sh` en entier et lister les écarts avec `bench/ETAT.md` (décision 335) | - | à faire |
 | P2-1355 | mesure | Heures (masquage étendu) : 6,0 % de faux positifs pour un budget de 3 % (décision 335) | - | à faire |
 | P2-1356 | code | Fuite : en-têtes « Patient Name », « Job Title », « Full Name » d’un tableau (décision 335) | - | à faire |
-| P2-1357 | mesure | Conversation de dix tours : noms en clair au fil des tours, après P2-1313 (décision 335) | - | à faire |
+| P2-1357 | mesure | Conversation de dix tours : noms en clair au fil des tours, après P2-1313 (décision 335) | - | PR ouverte |
 | P2-1358 | mesure | Cinquième corpus à l’aveugle : 200 documents écrits sans voir le dépôt (décision 335) | - | à faire |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
