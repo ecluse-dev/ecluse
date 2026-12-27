@@ -269,7 +269,10 @@ final RegExp _ouvertureDeLigne =
 /// numéro de ligne (« …006 084⏎91. »), et ne pas le recoller le laisserait en
 /// clair.
 List<RegExpMatch> _coupuresDetectees(String vue) {
-  final coupures = _coupuresDeLigne.allMatches(vue).toList();
+  final coupures = [
+    for (final m in _coupuresDeLigne.allMatches(vue))
+      if (!_rienARecoller(vue, m)) m
+  ];
   final separees = drapeau(_cleLignesSeparees) == true;
   final temoin = drapeau(_cleTemoinTableau);
   if (!separees && temoin is! _TemoinTableau) return coupures;
@@ -284,6 +287,25 @@ List<RegExpMatch> _coupuresDetectees(String vue) {
   }
   return separees ? autres : coupures;
 }
+
+/// P2-1394 : une seule coupure devant une [_ouvertureDeLigne] faisait relire
+/// tout le document, et la prose longue mettait deux fois plus de temps. Rien à
+/// recoller, dans aucune des deux lectures, quand la ligne d'avant est de la
+/// prose (une minuscule ou « : ») qui porte au plus deux chiffres : « DÉPART :
+/// 9H⏎1. » ou « calme.⏎14h » ne coupent aucun identifiant. Une ligne faite de
+/// chiffres, de capitales et de séparateurs peut être le milieu d'un numéro :
+/// elle reste lue deux fois.
+bool _rienARecoller(String vue, RegExpMatch coupure) {
+  if (_ouvertureDeLigne.matchAsPrefix(vue, coupure.end) == null) return false;
+  // [coupure] commence aux blancs qui précèdent le saut de ligne.
+  final debut =
+      coupure.start == 0 ? 0 : vue.lastIndexOf('\n', coupure.start - 1) + 1;
+  final ligne = vue.substring(debut, coupure.start);
+  return _motDeProse.hasMatch(ligne) && _chiffre.allMatches(ligne).length <= 2;
+}
+
+final RegExp _motDeProse = RegExp('[a-zà-öø-ÿ:]');
+final RegExp _chiffre = RegExp('[0-9]');
 
 /// Vrai si la ligne que [coupure] termine et la suivante portent un même
 /// séparateur de tableau.
