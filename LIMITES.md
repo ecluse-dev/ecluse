@@ -4559,6 +4559,13 @@ de durée reste à la charge de l'application qui expose Écluse à des textes n
   sans accent, et une variante derrière un déterminant (« le Lefevre »). Une
   variante qui est un mot absent de ces listes (« mare » après « Maré ») est
   masquée. Sans `Dossier`, rien ne change.
+
+- « Julie de X » dans un dossier (P2-1548) : « X » est appris si « Julie » est un
+  prénom connu et « X » écrit avec sa majuscule. **Non appris** : une commune, un
+  mot courant, un prénom, et « julie de x » en minuscules (que la première pièce
+  ne masque d'ailleurs pas en entier). Une personne nommée comme une commune
+  repart en clair. « D’X » en capitales est repris pour un nom appris, « D’ » reste
+  lisible.
 - Aperçu avec validation (`Apercu`, P2-18) : composant de bibliothèque, sans
   interface ni test avec des utilisateurs. **Refuser une détection envoie la
   valeur en clair au tiers** : c'est un acte de l'utilisateur, pas une
