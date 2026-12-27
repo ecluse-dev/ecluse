@@ -601,10 +601,9 @@ final class IdentifiantDetector implements EntityDetector {
   static const String
       _valeurPiece = // Assurance nationale britannique, lettre finale comprise.
       '[A-Za-z]{2}(?:(?:$_h|-)?[0-9]{2}){3}(?:$_h|-)?[A-Za-z](?![A-Za-zÀ-ÿ0-9])'
-      // P2-1408 : passeport écrit par groupes, « 24 RT 58317 ». Les deux
-      // lettres ne sont pas un mot de la phrase (« 12 de 45000 »).
-      '|[0-9]{2}(?:$_h|-)?(?!(?:de|du|au|en|et|ou|le|la|an)(?![A-Za-z]))'
-      '[A-Za-z]{2}(?:$_h|-)?[0-9]{5}(?![A-Za-zÀ-ÿ0-9])'
+      // P2-1408 : passeport écrit par groupes, « 24 RT 58317 ». Aucune paire
+      // de lettres n'est écartée : « LA » ou « DE » sont aussi des séries.
+      '|[0-9]{2}(?:$_h|-)?[A-Za-z]{2}(?:$_h|-)?[0-9]{5}(?![A-Za-zÀ-ÿ0-9])'
       // Autres : des lettres de tête, puis des groupes qui portent des chiffres.
       '|(?:[A-Za-z]{1,3}$_h)?[A-Za-z0-9]{0,20}[0-9][A-Za-z0-9]{0,20}'
       // Un blanc ne prolonge pas un numéro déjà complet : ni neuf signes d'un

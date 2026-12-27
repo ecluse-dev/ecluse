@@ -56,6 +56,13 @@ void main() {
     }
   }
 
+  for (final serie in ['LA', 'DE', 'DU', 'EN', 'ET', 'AN']) {
+    test('passeport masqué, série « $serie »', () async {
+      final r = await Ecluse.redact('Passeport n° 24 $serie 58317.');
+      expect(r.maskedText, 'Passeport n° [PIECE_IDENTITE_1].');
+    });
+  }
+
   final visa = _groupes(_luhn('427183650942716'), [4, 4, 4, 4]);
   final amex = _groupes(_luhn('37194620583174'), [4, 6, 5]);
   const fausse = '4271.8365.0942.7160';
