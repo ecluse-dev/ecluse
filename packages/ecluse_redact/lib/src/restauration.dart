@@ -217,6 +217,37 @@ final RegExp _formeJetonCrochetFermantPerdu = RegExp(
   '\\[($_libellesConnus)_([0-9]+(?:\\.[0-9]+)?)(?![\\w\\]]|[ \\t]*\\.[ \\t]*[0-9])',
 );
 
+/// Libellés d'un jeton, littéraux compris.
+final String _libellesEtLitteral = '$_libellesConnus|LITTERAL';
+
+/// Numéro écrit derrière un séparateur que rien ne tolère : `.`, `n°`, tiret
+/// long ou demi-long, `/`, virgule (`[NOM.1]`, `[NOM n°1]`). Signalé, jamais
+/// restauré (P2-1459, mesure P2-1441).
+final RegExp _formeJetonAutreSeparateur = RegExp(
+  '\\[($_libellesEtLitteral)'
+  '(?:\\.|[ \\t\\u00a0\\u202f_]*n[°º][ \\t\\u00a0\\u202f]*|[–—/]'
+  '|,[ \\t\\u00a0\\u202f]*)'
+  '([0-9]{1,6}(?:\\.[0-9]{1,6})?)\\]',
+);
+
+/// Jeton dont le numéro est perdu (P2-1459) : `[NOM_]`, `[NOM…]`, ou coupé
+/// net (`[NOM_`, `[NOM`). `[NOM]` seul, gabarit courant d'un courrier, n'est
+/// pas signalé. Coupé net : rien ne doit refermer le crochet sur la ligne, ni
+/// prolonger le libellé (« [NOM de famille] », « [NOM, ville »), ni un numéro
+/// suivre (les formes ci-dessus le signalent déjà).
+final RegExp _formeJetonSansNumero = RegExp(
+  '\\[($_libellesEtLitteral)'
+  // Fermé : « _ » ou des points de suspension à la place du numéro.
+  '(?:(?:_|_?(?:…|\\.\\.\\.))\\]'
+  // Coupé après « _ ».
+  '|(?:_(?![\\p{L}\\p{N}_\\]…]|[\\s\\u200B-\\u200D\\u2060_>\\\\]*[0-9%])'
+  // Coupé après le libellé.
+  '|(?![\\p{L}\\p{N}_\\]…]|[ \\t]+[\\p{L}\\p{N}(/,:\'-]|[.:,/–—-]'
+  '|[\\s\\u200B-\\u200D\\u2060>\\\\]*[0-9%_]))'
+  '(?![^\\[\\]\\r\\n]{0,80}\\]))',
+  unicode: true,
+);
+
 /// Ce qui peut séparer les morceaux d'un jeton coupé ou encodé : tout blanc
 /// Unicode (insécables, tabulation, fin de ligne), les caractères de largeur
 /// nulle, le soulignement et sa forme encodée (`%5F`, `%20`), la barre oblique
@@ -253,11 +284,16 @@ List<JetonNonRestaure> _jetonsNonRestaures(String squelette) {
     _formeJetonCrochets,
     _formeJetonSeparateur,
     _formeJetonCrochetFermantPerdu,
+    _formeJetonAutreSeparateur,
   ]) {
     for (final m in motif.allMatches(squelette)) {
       trouves.add(JetonNonRestaure(m[1]!, m[2]!));
       vus.add(m);
     }
+  }
+  for (final m in _formeJetonSansNumero.allMatches(squelette)) {
+    trouves.add(JetonNonRestaure(m[1]!, ''));
+    vus.add(m);
   }
   for (final m in _formeJetonSansCrochets.allMatches(squelette)) {
     final sansCrochets = m[0]!;

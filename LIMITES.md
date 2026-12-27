@@ -210,6 +210,11 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
 - **Jeton déformé par le LLM** : seules certaines déformations sont restaurées.
   Voir [§ 5.3](#53-cohérence-des-pseudonymes-et-fidélité-de-la-restauration).
+  Sont aussi **signalés sans être restaurés** (P2-1459) : `[NOM.1]`, `[NOM n°1]`,
+  `[NOM–1]`, `[NOM/1]`, `[NOM, 1]`, `[NOM_]`, `[NOM…]` et un jeton coupé net
+  (`[NOM_`, `[NOM`), libellés en capitales seulement. **Pas signalés** : un
+  jeton coupé après le libellé puis suivi d'un mot, d'un chiffre ou d'une
+  ponctuation (« [NOM a dit ») ; un crochet refermé plus loin sur la même ligne.
 - **Jeton recopié d'un autre dossier** (mesure P2-635 : 658 cas sur 680
   restaurés avec la valeur d'une autre personne, sans signal). Option
   `Dossier(numerotationDecalee: Random)` (P2-652) : les jetons d'un dossier
