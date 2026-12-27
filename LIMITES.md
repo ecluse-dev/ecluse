@@ -2858,6 +2858,17 @@ naissance quand, à la fois :
 - aucune étiquette de durée, de contrat ou d'âge d'une chose ne précède l'âge (« ancienneté »,
   « durée », « garantie », « terme », « délai », « bail », « anniversaire », « âge du »…).
 
+**Anniversaire (P2-1455, même option).** « Mme X fêtera ses 83 ans le 14/03/2027 » donnait la date
+de naissance entière (jour, mois, et l'année par soustraction). Le jour et le mois (avec l'année si
+elle est écrite) sont masqués quand le verbe (« fêtera », « a fêté », « soufflera », « aura »,
+« a eu », « atteindra »), suivi de l'âge et de « ans » ou « bougies », puis de « le » ou « ce », a
+pour sujet une personne désignée juste devant, « il » / « elle », « le résident » ou « la patiente ».
+Une association, un établissement ou un contrat n'est pas lu. **Restent en clair** : les tournures
+sans ces verbes (« les 83 ans de Mme X, le 14 mars », « son anniversaire le 14 mars »), « sa mère
+fêtera », une date écrite avant le verbe, et une personne inconnue du détecteur de noms. **Masqués à
+tort** : « Le chien de Mme X fêtera ses 10 ans le 3 mai » ; « elle » qui désigne un bâtiment nommé
+sans les mots connus (« La caserne… Elle fêtera ses 100 ans le 14 juillet »). L'âge reste en clair.
+
 Avec la référence injectée, la naissance implicite de P2-470 reste en clair dans **50 %** des cas
 (100 sur 200, contre 143 par défaut) avant P2-509. Les deux gabarits qui restaient étaient « Le résident (D) a N ans »
 (nom commun) et « Quenelle Zorglub - D - N ans » (deux mots inconnus du détecteur de noms). **P2-509**
