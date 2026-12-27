@@ -36,7 +36,12 @@ const _variablesAdmises = {
   // Zone des crochets du dernier texte examiné (P2-64).
   'lib/src/identites_de_noms.dart': {'_texteExamine', '_zoneExaminee'},
   // Notes posées sur les entités, perdues avec elles.
-  'lib/src/ecluse.dart': {'_ajoutsCentraux', '_nomsSousCourriel'},
+  'lib/src/ecluse.dart': {
+    '_ajoutsCentraux',
+    '_nomsSousCourriel',
+    // P2-1469 : libellés rendus lisibles, encore à apprendre au dossier.
+    '_libellesRendus',
+  },
   'lib/src/extension_nom.dart': {'_empanAvant'},
 };
 

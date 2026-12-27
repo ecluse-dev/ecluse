@@ -2018,6 +2018,124 @@ List<CelluleNom> _lignes(String text) {
   return lignes;
 }
 
+/// P2-1469 : libellés d'une fiche « libellé | valeur » qui peuvent rester
+/// lisibles sous « Salarié | Julie X ». Écrits comme dans la fiche, accents et
+/// blancs compris : la cellule est comparée **brute**. Normalisée, elle perdait
+/// les lettres hors du français, et « Poste 王伟 » passait pour « Poste ».
+const _libellesDeFiche = {
+  'matricule', 'poste', 'service', 'fonction', 'téléphone', 'adresse', //
+  'ancienneté', 'statut', 'courriel', 'email', 'date de naissance', //
+  'n° de sécurité sociale', 'numéro de sécurité sociale', //
+  "date d'embauche", 'date d’embauche', "date d'entrée", 'date d’entrée', //
+  'contrat', 'type de contrat', 'emploi', 'qualification', 'grade', //
+  'échelon', 'coefficient', 'salaire', 'rémunération', 'affectation',
+};
+
+/// Ceux que les fichiers de l'Insee connaissent comme patronymes : à eux seuls,
+/// ils ne prouvent pas une fiche (un tableau de personnes leur ressemble).
+const _libellesAussiPatronymes = {'poste', 'grade', 'salaire'};
+
+final _motDeTexte = RegExp(r'\p{L}+', unicode: true);
+final _personneDeFiche = RegExp(
+    r"^(?:(?:M\.|Mme|Mlle|Monsieur|Madame) +)?\p{Lu}[\p{L}'’-]*(?: +\p{Lu}[\p{L}'’-]*)+$",
+    unicode: true);
+
+/// Les cellules de la colonne des libellés d'une fiche à laisser lisibles
+/// (P2-1469), ou aucune. Lecture pure ; elle ne masque et ne refuse rien, la
+/// façade retire ces positions de ce qu'elle masque.
+///
+/// Il faut : deux colonnes ; à droite de l'en-tête, une personne en
+/// « Prénom NOM » (prénom connu) ; à gauche, des libellés seulement, dont deux
+/// différents de [_libellesDeFiche] et au moins un qui n'est pas un patronyme ;
+/// et qu'aucun mot d'un libellé ne figure ailleurs dans le texte, sans quoi
+/// c'est peut-être le nom de la personne (« Julie POSTE »). Un texte à
+/// guillemets n'est pas concerné : il peut n'être lu que par blocs (P2-1296),
+/// où « ailleurs » ne serait pas vu en entier.
+List<CelluleNom> libellesLisibles(String text) {
+  if (text.contains('"')) return const [];
+  final lignes = _lignes(text);
+  String brute(CelluleNom c) => text.substring(c.start, c.end).trim();
+  final sortie = <CelluleNom>{};
+  for (final sep in _separateurs) {
+    for (var i = 0; i + 1 < lignes.length; i++) {
+      final entete = _cellules(text, lignes[i].start, lignes[i].end, sep);
+      if (entete == null || entete.length != 2) continue;
+      if (!_estLibelleDePersonne(_normalise(brute(entete.first)))) continue;
+      final personne = brute(entete.last);
+      if (!_personneDeFiche.hasMatch(personne) ||
+          !_motDeTexte.allMatches(personne).any((m) =>
+              frenchFirstNames.contains(m[0]!.toLowerCase()) ||
+              frenchFirstNames.contains(_normalise(m[0]!)))) {
+        continue;
+      }
+      final connus = <CelluleNom>[];
+      var fiche = true;
+      // P2-1536 : un prénom à droite d'une ligne à libellé, et « Poste »,
+      // « Grade », « Salaire » peuvent être les patronymes d'une liste.
+      var prenomADroite = false;
+      var j = i + 1;
+      for (; j < lignes.length && fiche; j++) {
+        final l = lignes[j];
+        if (l.start == l.end) break;
+        final cases = _cellules(text, l.start, l.end, sep);
+        if (cases == null || cases.length != 2) {
+          // Une ligne sans séparateur est le texte qui suit la fiche.
+          fiche = cases != null && cases.length == 1;
+          break;
+        }
+        prenomADroite |= _motDeTexte.allMatches(brute(cases.last)).any((m) =>
+            frenchFirstNames.contains(m[0]!.toLowerCase()) ||
+            frenchFirstNames.contains(_normalise(m[0]!)));
+        final gauche = _interieur(text, cases.first);
+        if (gauche.end <= gauche.start) continue;
+        final n = _normalise(text.substring(gauche.start, gauche.end));
+        final connu = _libellesDeFiche.contains(brute(gauche).toLowerCase());
+        fiche = connu ||
+            _estLibelle(n) ||
+            _designeQuelquUn(n) ||
+            _libellesSansPatronyme.contains(n);
+        if (connu) connus.add(gauche);
+      }
+      // Les lignes lues ne sont pas relues comme des en-têtes : coût linéaire.
+      i = j - 1;
+      if (!fiche) continue;
+      final differents = {for (final c in connus) brute(c).toLowerCase()};
+      if (differents.length < 2 ||
+          differents.every(_libellesAussiPatronymes.contains)) {
+        continue;
+      }
+      sortie.addAll([
+        for (final c in connus)
+          if (!prenomADroite ||
+              !_libellesAussiPatronymes.contains(brute(c).toLowerCase()))
+            c,
+      ]);
+    }
+  }
+  if (sortie.isEmpty) return const [];
+  // Une seule passe sur le texte : un mot d'un libellé vu hors des libellés
+  // garde masquées toutes les cellules qui le portent.
+  final mots = <String, List<CelluleNom>>{};
+  final places = <int>{};
+  for (final c in sortie) {
+    for (final m in _motDeTexte.allMatches(text.substring(c.start, c.end))) {
+      places.add(c.start + m.start);
+      if (m[0]!.length < 3 || m[0] == 'des') continue;
+      mots.putIfAbsent(_normalise(m[0]!), () => []).add(c);
+    }
+  }
+  final gardees = <CelluleNom>{};
+  for (final m in _motDeTexte.allMatches(text)) {
+    if (places.contains(m.start)) continue;
+    // « remove » : les cellules d'un mot ne sont gardées qu'une fois.
+    gardees.addAll(mots.remove(_normalise(m[0]!)) ?? const []);
+  }
+  return [
+    for (final c in sortie)
+      if (!gardees.contains(c)) c
+  ];
+}
+
 List<CelluleNom> _cellulesDeColonnes(
   String text,
   bool Function(String) estColonne, {

@@ -3632,6 +3632,18 @@ rangées en 0,8 / 1,2 / 2,3 / 4,3 s (avant : 1,5 / 4,7 / 18 s pour 10 000 / 20 0
 et ×200 000 (2,2 Mo) en 5,9 s ; 80 000 noms distincts en 4,4 s. Banc inchangé octet pour octet ; core 215 tests, tous les paquets verts.
 `ecluse_core` reste pur (la bibliothèque standard `dart:collection` seule, aucune dépendance ajoutée).
 
+**Fiche « libellé | valeur » (P2-1469).** Sous « Salarié | Julie Zanbraec », les libellés « Matricule », « Poste », « Service »,
+« Grade », « Salaire »… de la colonne de gauche restent lisibles, seulement si : la fiche a deux colonnes, et à gauche des libellés
+seulement ; au moins deux libellés différents, dont un qui n'est pas aussi un patronyme ; la case à droite de l'en-tête est une personne
+écrite « Prénom NOM » avec un prénom connu ; le mot du libellé ne figure nulle part ailleurs dans le texte ; le texte n'a aucun
+guillemet droit ; la cellule est écrite exactement comme dans la liste (accents compris, casse indifférente). Sinon le libellé reste
+masqué. Le `Dossier` apprend ces mots comme avant : « Signature : Poste » dans la pièce suivante reste masqué. Depuis P2-1536,
+« Poste », « Grade » et « Salaire » restent masqués dès qu'une case de droite porte un prénom connu (hors la ligne d'en-tête) ;
+une fiche ordinaire dont une valeur contient un prénom garde donc ces trois libellés masqués. **Ce qui reste** : un tableau de
+personnes nommées « Poste » ou « Grade » dont les autres cases ne portent aucun prénom connu (noms de famille seuls, initiales,
+prénom absent de la liste), placé sous un en-tête « Nom | Julie Martin » avec une ligne « Service » ou « Matricule », les laisse
+en clair.
+
 **Tableaux Word et ODT (P2-65).** Sonde d'ingestion (1ᵉʳ novembre 2026), faite sur des fichiers `.docx` et `.odt` générés : les
 cellules d'un tableau étaient aplaties en **un paragraphe chacune** (« Nom⏎Quenelle⏎Prénom⏎Zorglub »), sans lien entre l'étiquette et sa
 valeur, ni entre l'en-tête d'un tableau et ses colonnes. Les noms d'un tableau étiquette / valeur et d'un tableau à en-tête
