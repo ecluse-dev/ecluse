@@ -20,8 +20,8 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 10. **Fichiers** : scripts temporaires hors du dépôt ; n'écrase ni n'efface jamais un fichier versionné que la fiche ne nomme pas. `bench/generate_corpus_decision_ner.py` et le troisième corpus à l'aveugle ne servent à régler aucune règle.
 
 ## AGENT A
-LOT : P2-1466, P2-1467, P2-1471, P2-1468
-NOTE DU PILOTE (décision 353) : P2-1436 et P2-1437 sont fusionnées avec les contrôles du pilote, P2-1421 aussi après sa sonde.
+LOT : P2-1479, P2-1483, P2-1487, P2-1480, P2-1481, P2-1482
+NOTE DU PILOTE (décision 354) : P2-1467, P2-1468 et P2-1471 sont fusionnées. #2087 (P2-1466) passe à la prochaine décision avec code ; P2-1480 à P2-1482 en dépendent. #2022 est fermée après sa sonde.
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -61,8 +61,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT C
-LOT : P2-1460, P2-1459, P2-1458, P2-1461, P2-1465, P2-1462
-NOTE DU PILOTE (décision 349) : P2-1440, P2-1441 et P2-1445 sont fusionnées : trois mesures nettes en une heure. #2062 (P2-1442) passe à la prochaine décision avec code.
+LOT : P2-1478, P2-1488, P2-1489, P2-1465, P2-1462
+NOTE DU PILOTE (décision 354) : ton arrêt sur P2-1458 était juste : le correctif de #2094 est autorisé en P2-1478. P2-1459, P2-1460 et P2-1461 passent à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1308 et P2-1312 sont fusionnées : mes 60 documents passent tous.
 NOTE DU PILOTE (décision 330) : P2-1295 est fusionnée, resserrée par le pilote après la sonde.
 NOTE DU PILOTE (décision 329) : #1913 : le pilote corrige lui-même « Sophie;MATIN », « Karim;ABSENT » à la décision suivante ; passe à P2-1312.
@@ -81,8 +81,8 @@ VEILLE : non
 COMPTE RENDU SUR : #1114
 
 ## AGENT D
-LOT : P2-1473, P2-1463, P2-1472, P2-1439, P2-1443
-NOTE DU PILOTE (décision 352) : #2068 passe à la prochaine décision avec code. #2077 : le chemin demandé par le pilote était mauvais, P2-1473 reprend ton texte.
+LOT : P2-1484, P2-1485, P2-1473, P2-1463, P2-1472, P2-1486, P2-1439
+NOTE DU PILOTE (décision 354) : P2-1438 et P2-1443 sont fusionnées : le thème sombre d’abord, il se voit en rendez-vous.
 NOTE DU PILOTE (décision 332) : #1934 (P2-1318) a l’accord du mainteneur pour « Poste », « Grade » et « Salaire », dans la colonne des libellés seulement ; elle attend sa sonde.
 NOTE DU PILOTE (décision 331) : P2-1315, P2-1316, P2-1317 et P2-1319 sont fusionnées : quatre d’un coup. #1934 (P2-1318) démasque « Poste », « Grade », « Salaire » : elle attend sa sonde et l’accord du mainteneur.
 NOTE DU PILOTE (décision 329) : P2-1302 et P2-1303 sont fusionnées : deux mesures très utiles.
