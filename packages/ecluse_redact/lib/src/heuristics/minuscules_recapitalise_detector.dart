@@ -170,6 +170,18 @@ final class MinusculesRecapitaliseDetector implements EntityDetector {
     'l’',
   };
 
+  /// Un type, un nombre et une unité de temps : « ESAT trois semaines »
+  /// (P2-1412). La lecture n'est écartée que si elle ne dépasse pas la durée :
+  /// un nom lu à sa suite garde le tout masqué. Lue dans le texte **d'origine** : le texte d'ombre
+  /// capitalise la durée et ne la distingue plus d'un nom. Une majuscule
+  /// (« ESAT Trois Semaines ») ou un mot de plus gardent le masquage.
+  static final RegExp _typePuisDuree = RegExp(
+      r'(?:centre hospitalier|[\p{L}’\x27]+)[ \t\u00A0\u202F]+'
+      r'(?:\d+|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|'
+      r'quinze|vingt|trente)[ \t\u00A0\u202F]+'
+      r'(?:heures?|jours?|nuits?|semaines?|mois|ans?|années?)(?![\p{L}-])',
+      unicode: true);
+
   /// Étendue de [valeur] (un établissement lu dans le texte d'ombre) une fois
   /// rognés, à la fin, les mots qui ne peuvent pas faire partie d'un nom :
   /// « depuis », un jour ou un mois (avec son article ou sa préposition). Rend
@@ -259,6 +271,10 @@ final class MinusculesRecapitaliseDetector implements EntityDetector {
         final garde = borneEtablissement(text.substring(e.start, fin));
         if (garde == 0) continue;
         fin = e.start + garde;
+      }
+      if (interne is EtablissementDetector) {
+        final duree = _typePuisDuree.matchAsPrefix(text, e.start);
+        if (duree != null && fin <= duree.end) continue;
       }
       rendu.add(DetectedEntity(
         type: e.type,

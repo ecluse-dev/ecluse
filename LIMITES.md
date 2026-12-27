@@ -7110,3 +7110,8 @@ clair avant, 5 après.
   famille (« M. Durand »).
 - Masqués à tort (restaurables) : un sigle qui a les lettres d'une personne nommée (« C.V. » dans le
   CV de « Claire Vidal », « R.H. » à côté de « Rachid Hamel »).
+
+**Type suivi d'une durée (P2-1412).** « Il reste à l'ESAT trois semaines » reste lisible : le type, un
+nombre et une unité de temps écrits en minuscules ne sont pas lus comme un nom d'établissement. Un
+établissement dont le nom serait exactement un nombre et une unité, tapé sans aucune majuscule
+(« ehpad trois mois »), passe en clair. Les nombres composés (« vingt-cinq jours ») ne sont pas traités.

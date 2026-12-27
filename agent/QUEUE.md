@@ -1477,7 +1477,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1409 | code | Fuite : titre et carte de séjour derrière leur étiquette (décision 340) | - | à faire |
 | P2-1410 | code | Sur-masquage : 54 mots de tête absents des fichiers de noms, avalés devant un prénom (décision 340) | - | à faire |
 | P2-1411 | code | Sur-masquage : un titre de document après « Cordialement » (décision 340) | - | à faire |
-| P2-1412 | code | Sur-masquage : « l’ESAT trois semaines », reprise de P2-1378 (décision 340) | - | à faire |
+| P2-1412 | code | Sur-masquage : « l’ESAT trois semaines », reprise de P2-1378 (décision 340) | - | PR ouverte |
 | P2-1413 | code | Heures (masquage étendu) : posologies lisibles, reprise de P2-1384 (décision 340) | - | à faire |
 | P2-1414 | mesure | Signature sans téléphone, à prénom absent de la liste courte (décision 340) | - | à faire |
 
