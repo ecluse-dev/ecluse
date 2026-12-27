@@ -1,5 +1,7 @@
 import 'package:ecluse_core/ecluse_core.dart';
 
+import 'tableau_csv.dart';
+
 /// Identifiant à clé de contrôle invalide, mais **annoncé par un libellé
 /// fort** (P2-188) : « NIR », « N° de sécurité sociale », « numéro SS »
 /// pour un NIR, « IBAN » pour un IBAN FR, « RPPS » pour un RPPS.
@@ -339,6 +341,27 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     }
   }
 
+  /// P2-1380 : un RPPS à clé fausse sous une colonne « RPPS ». La cellule
+  /// entière doit avoir la forme d'un RPPS ; à clé juste et de forme
+  /// ordinaire, elle reste au détecteur strict.
+  static void _detecteColonneRpps(String text, List<DetectedEntity> resultats) {
+    for (final c in cellulesDeRpps(text)) {
+      final m = _candidatRpps.matchAsPrefix(text, c.start);
+      if (m == null || m.end != c.end) continue;
+      final normalise = _chiffres(m.group(0)!.replaceAll(_separators, ''));
+      if (normalise.length != 11) continue;
+      resultats.add(
+        DetectedEntity(
+          type: EntityType.rpps,
+          start: c.start,
+          end: c.end,
+          value: text.substring(c.start, c.end),
+          confidence: 0.3,
+        ),
+      );
+    }
+  }
+
   @override
   List<DetectedEntity> detect(String text) {
     final resultats = <DetectedEntity>[];
@@ -354,6 +377,7 @@ final class IdentifiantCleInvalideDetector implements EntityDetector {
     _detecteType(text, _etiquetteAdeli, _candidatAdeli, 9, _cleAdeliValide,
         EntityType.adeli, resultats,
         iban: false);
+    _detecteColonneRpps(text, resultats);
     _detecteIbanTronque(text, resultats);
     resultats.sort((a, b) => a.start - b.start);
     return resultats;
