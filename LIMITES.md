@@ -1637,6 +1637,19 @@ de cette protection la coupe avec `prenomsInsee: PrenomsInsee.desactive` (la sor
 une liste `detectors` fournie par l'appelant n'est jamais complétée à son insu. Test : `prenoms_insee_defaut_test.dart`.
 Mesures : `agent/specs/P2-148.md` § 6 ; mesure de P2-615 au § 5.2.
 
+**Mot de tête devant « Prénom Nom » (P2-1324).** « Voyez », « Voir », « Bilan », « Dossier »,
+« Copie », « Revoir », « Attendre », « Accompagner », « Voyons », « Orienter », « Entretien »,
+« Visite », « Reçu », « Absence », « Formation », « Astreinte » et « Signalement » restent
+lisibles quand ils ouvrent une phrase devant un prénom connu et un nom, qui restent masqués.
+Les cinq premiers sont aussi des noms de l'INSEE (accord du mainteneur, décision 332 ;
+« Bilan » est aussi un prénom) : une personne appelée ainsi **devant un prénom et un second
+nom** (« Copie Julie Quorvaux ») voit ce premier mot partir en clair. « Depuis »,
+« Courrier », « Vu » et « Congés », noms de l'INSEE sans accord, restent masqués avec le nom.
+Le mot reste aussi masqué devant un prénom seul, derrière un deux-points, au milieu d'une
+phrase, derrière une initiale, ou quand le mot qui suit le prénom est un mot du vocabulaire
+courant (« Bilan Julie Ensemble »). Ce vocabulaire est partiel : « Bilan Julie Urgent »
+rend « Bilan » lisible. Test : `nom_mot_de_tete_consigne_test.dart`.
+
 Le détecteur d'établissement peut, lui, absorber un mot capitalisé isolé
 qui suit immédiatement un nom d'établissement, sans ponctuation ni mot
 minuscule pour l'arrêter (« Hôpital Saint-Louis Réunion » où « Réunion »

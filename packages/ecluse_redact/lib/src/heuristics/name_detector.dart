@@ -279,6 +279,46 @@ final class NameDetector implements EntityDetector {
         text.substring(avant.end, prenom.start).contains('\t');
   }
 
+  /// Mots de consigne ou de rubrique qui ouvrent une phrase devant « Prénom
+  /// Nom » (P2-1324 : « Voyez Julie Quorvaux » partait en un seul jeton). Liste
+  /// fermée. « voyez », « voir », « bilan », « dossier » et « copie » sont aussi
+  /// des noms de l'INSEE : accord du mainteneur (décision 332). Les autres sont
+  /// absents des fichiers de l'INSEE ; un mot qui y figure demande un accord.
+  static const Set<String> _motsDeTeteDeConsigne = {
+    'voyez', 'voir', 'bilan', 'dossier', 'copie', //
+    'revoir', 'attendre', 'accompagner', 'voyons', 'orienter', 'entretien', //
+    'visite', 'reçu', 'absence', 'formation', 'astreinte', 'signalement',
+  };
+
+  /// Devant un tel mot : rien, ou une fin de phrase ou une puce. Un deux-points
+  /// (« Nom : Copie … ») ou un autre mot (« la famille Bilan … ») le laisse dans
+  /// le nom.
+  static final RegExp _ouvreUnePhrase = RegExp(
+    '(?:^|[\\n.!?…(•*]|(?:^|\\n)$_h*[-–—])$_h*\$',
+  );
+
+  /// Le mot [avant] le prénom [prenom] ouvre la phrase et un nom suit le prénom
+  /// (P2-1324) : sans ce nom, le mot peut être le patronyme (« Bilan Julie »).
+  static bool _motDeTeteDeConsigne(String text, _WordSpan avant, Match prenom) {
+    final mot = text.substring(avant.start, avant.end).toLowerCase();
+    if (!_motsDeTeteDeConsigne.contains(mot)) return false;
+    final suite = _matchNextCapitalizedWord(text, prenom.end);
+    if (suite == null) return false;
+    // Un mot ordinaire derrière le prénom n'est pas un nom : « Bilan Julie
+    // Ensemble » garde « Bilan », qui est peut-être le patronyme.
+    final nom = suite.group(0)!.split(_blancDansNom).last;
+    if (estMotCourant(_foldAccents(nom.toLowerCase()))) return false;
+    // Fenêtre bornée, comme [_matchPrevCapitalizedWord].
+    final borne = avant.start > 8 ? avant.start - 8 : 0;
+    final devant = text.substring(borne, avant.start);
+    // « J. Bilan Julie » : derrière une initiale, le mot est un patronyme.
+    if (_initialeAvantConsigne.hasMatch(devant)) return false;
+    return _ouvreUnePhrase.hasMatch(borne == 0 ? devant : 'x$devant');
+  }
+
+  static final RegExp _initialeAvantConsigne =
+      RegExp('(?<![\\p{L}])\\p{Lu}\\.$_h*\$', unicode: true);
+
   /// Ce qui, devant « Noël », dit la fête et non la personne.
   static final RegExp _devantUneFete = RegExp(
     r'(?<![\wÀ-ÿ])(?:(?:[Mm]arché|MARCHÉ|[Ff]êtes?|FÊTES?|[Cc]ongés?|CONGÉS?|'
@@ -7971,7 +8011,8 @@ final class NameDetector implements EntityDetector {
           // silencieux, seul le verbe est rendu.
           !verbesDeConsigne.contains(
               text.substring(before.start, before.end).toLowerCase()) &&
-          !_voisinHorsDuNom(text, before, match);
+          !_voisinHorsDuNom(text, before, match) &&
+          !_motDeTeteDeConsigne(text, before, match);
       // « marché de Noël » : la fête seule n'est pas une personne (P2-990).
       if (_estUneFete(text, match)) continue;
 
