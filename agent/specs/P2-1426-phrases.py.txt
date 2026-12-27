@@ -1,0 +1,70 @@
+# P2-1426 : 200 phrases neuves, écrites sans ouvrir le vocabulaire du dépôt. Données inventées.
+# 100 phrases avec une personne (prénom inventé, NOM inventé en capitales), 100 sans personne
+# (un mot ordinaire devant un mot en capitales : marque, logiciel, lieu ou sigle inventés).
+# Usage : python3 phrases.py sortie.jsonl   (graine 1426)
+import json
+import random
+import sys
+
+rng = random.Random(1426)
+
+SYL_P = ['soa', 'ael', 'ilo', 'wen', 'yael', 'naï', 'tiu', 'oan', 'eli', 'maïa', 'zio', 'kaï', 'lio', 'nou', 'sey']
+FIN_P = ['nig', 'vel', 'rine', 'dan', 'lou', 'mir', 'wenn', 'zia', 'tho', 'rya']
+SYL_N = ['KER', 'VAL', 'BRO', 'MON', 'TAL', 'GUE', 'PEN', 'ROC', 'LAN', 'DUV']
+FIN_N = ['VADEC', 'OUARNE', 'IGNAN', 'ELLEC', 'AUDRIN', 'OMBART', 'ISSOU', 'ARVEL']
+
+GABARITS_P = [
+    'Il dit que {p} {n} était là hier.',
+    'La réunion avec {p} {n} est reportée.',
+    '{p} {n} a appelé ce matin.',
+    'Compte rendu de la visite de {p} {n}.',
+    '- {p} {n} : présent',
+    'Merci de rappeler {p} {n} avant midi.',
+    'Le dossier de {p} {n} est complet.',
+    'Nous avons reçu {p} {n} à l’accueil.',
+    'Transmettre le bilan à {p} {n}.',
+    'Absence signalée pour {p} {n}.',
+]
+
+# (mot ordinaire, mot en capitales) : aucune personne.
+ORDINAIRES = '''imprimante logiciel pansement fauteuil matelas classeur chariot badge formulaire planning
+tableau écran clavier souris armoire lampe téléphone tablette casque micro
+gant masque compresse perfusion attelle déambulateur thermomètre tensiomètre balance brancard
+navette fourgonnette minibus vélo trottinette ascenseur portail portillon interphone alarme
+contrat avenant courrier registre carnet livret guide protocole règlement barème
+facture relevé quittance mandat bulletin certificat diplôme récépissé ticket coupon
+atelier salle bâtiment pavillon aile étage couloir parking cantine vestiaire
+menu plateau repas goûter boisson bouteille carafe gobelet assiette couvert
+serviette drap couverture pyjama chaussette chausson peignoir gilet bonnet écharpe
+module serveur sauvegarde messagerie application portail extranet modem borne lecteur'''.split()
+MARQUES = ['ZORVIAL', 'KEMPRA', 'ULTAVIS', 'BORNEX', 'SYNAPTO', 'VELUDA', 'QUARTEL', 'NOVARK', 'PHILOXA', 'DRAVENE']
+# Le mot ordinaire porte toujours sa capitale : la règle ne lit que cette forme.
+GABARITS_O = [
+    'Nous avons reçu {T} {M} ce matin.',
+    '{T} {M} à commander.',
+    '- {T} {M} : à vérifier',
+    'Merci. {T} {M} ne répond plus.',
+    'Point suivant : {T} {M} est arrivé.',
+]
+
+
+def main(sortie):
+    docs = []
+    for i in range(100):
+        p = (rng.choice(SYL_P) + rng.choice(FIN_P)).capitalize()
+        n = rng.choice(SYL_N) + rng.choice(FIN_N)
+        texte = GABARITS_P[i % 10].format(p=p, n=n)
+        a = texte.index(p)
+        docs.append({'id': f'personne-{i:03d}', 'text': texte,
+                     'noms': [[a, a + len(p) + 1 + len(n)]]})
+    for i, m in enumerate(ORDINAIRES[:100]):
+        texte = GABARITS_O[i % 5].format(T=m.capitalize(), M=MARQUES[i % 10])
+        docs.append({'id': f'ordinaire-{i:03d}', 'text': texte, 'noms': []})
+    with open(sortie, 'w', encoding='utf-8') as f:
+        for d in docs:
+            f.write(json.dumps(d, ensure_ascii=False) + '\n')
+    print(f'{len(docs)} phrases, {len(ORDINAIRES)} mots ordinaires listés')
+
+
+if __name__ == '__main__':
+    main(sys.argv[1])
