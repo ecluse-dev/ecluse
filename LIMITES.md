@@ -7323,3 +7323,8 @@ une grande commune. **Masqué à tort** : un sigle inconnu des listes, précéd�
 dans un seul cas, accordé par le mainteneur : écrit avec son accent et son point, au début de la ligne qui suit
 immédiatement « c/ Nom », un chiffre venant juste après le point (espaces permises). **Restent masqués** : « Réf » sans
 point, « Ref. », « RÉF. », « Réf. : 24 », « Réf. n° 45 », « Réf. » suivi d'un mot, « Réf. » sous « M. Nom » ou ailleurs.
+
+**Empreintes (P2-1501).** Des chiffres au milieu d'une suite d'au moins 32 chiffres hexadécimaux portant une lettre
+(MD5, SHA-1, SHA-256, SHA-512) ne sont plus lus comme un RPPS ou un FINESS. **Contrepartie** : un numéro collé, sans
+aucun séparateur, à au moins autant de lettres de « a » à « f » et de chiffres qu'il en faut pour atteindre 32 reste en
+clair.

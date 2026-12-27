@@ -3,6 +3,42 @@ import '../digit_compaction.dart';
 import '../entity.dart';
 import '../luhn.dart';
 
+/// Vrai si les chiffres de [start, end) sont au milieu d'une empreinte
+/// (P2-1501) : une suite d'au moins 32 chiffres hexadécimaux qui porte une
+/// lettre (MD5, SHA…). Ni un RPPS ni un FINESS.
+///
+/// La suite n'est lue qu'à [_rayonDempreinte] caractères de chaque côté : un
+/// SHA-512 y tient, et le coût ne dépend pas de la longueur du texte.
+bool dansUneEmpreinte(String text, int start, int end) {
+  var lettre = false;
+  var longueur = end - start;
+  // Code d'un chiffre hexadécimal ; note au passage la lettre rencontrée.
+  bool hexa(int i) {
+    final c = text.codeUnitAt(i);
+    if (c >= 0x30 && c <= 0x39) return true;
+    final bas = c | 0x20;
+    if (bas < 0x61 || bas > 0x66) return false;
+    return lettre = true;
+  }
+
+  for (var i = start; i < end; i++) {
+    if (!hexa(i)) return false;
+  }
+  for (var i = start - 1;
+      i >= 0 && start - i <= _rayonDempreinte && hexa(i);
+      i--) {
+    longueur++;
+  }
+  for (var i = end;
+      i < text.length && i - end < _rayonDempreinte && hexa(i);
+      i++) {
+    longueur++;
+  }
+  return lettre && longueur >= 32;
+}
+
+const int _rayonDempreinte = 128;
+
 /// Détecteur de numéros RPPS — Répertoire Partagé des Professionnels de
 /// Santé, l'identifiant national unique des professionnels de santé
 /// français (médecins, pharmaciens, infirmiers, etc.).
@@ -156,6 +192,7 @@ final class RppsDetector implements EntityDetector {
         ),
       );
     }
+    results.removeWhere((e) => dansUneEmpreinte(text, e.start, e.end));
     results.sort((a, b) => a.start - b.start);
     return results;
   }

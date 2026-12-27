@@ -4,6 +4,7 @@ import '../detection/normalized_text.dart';
 import '../digit_compaction.dart';
 import '../entity.dart';
 import '../luhn.dart';
+import 'rpps_detector.dart' show dansUneEmpreinte;
 
 /// Détecteur de numéros FINESS — identifiant national d'établissement de
 /// santé français (Fichier National des Établissements Sanitaires et
@@ -415,6 +416,10 @@ final class FinessDetector implements Detector {
         ),
       );
     }
+    // P2-1501 : des chiffres au milieu d'une empreinte ne sont pas un FINESS.
+    // Un SIREN nommé, lui, reste lu.
+    results.removeWhere((e) =>
+        e.type == EntityType.finess && dansUneEmpreinte(raw, e.start, e.end));
     return results;
   }
 
