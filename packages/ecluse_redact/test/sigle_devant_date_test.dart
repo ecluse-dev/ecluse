@@ -5,7 +5,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:ecluse_redact/ecluse_redact.dart';
-import 'package:ecluse_redact/src/heuristics/name_detector.dart';
 import 'package:ecluse_reference/ecluse_reference.dart' show normName;
 import 'package:test/test.dart';
 
