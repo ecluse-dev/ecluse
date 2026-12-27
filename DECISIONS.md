@@ -3605,3 +3605,10 @@ restent révisables par le mainteneur.
     4. **« Mme appelle Zorbavel »** (P2-1476) : le nom part en clair pour 95 mots sur 100, P2-1497.
     5. **P2-1412 et P2-1386 sont abandonnées** : une seconde sonde les bloque, et leur gain est petit. P2-1404 et P2-1434 sont reprises plus étroites (P2-1495, P2-1496).
     6. **Pistes écartées** : restreindre la règle de P2-1344 par les fichiers de l’Insee (P2-1487) et exiger un mot de ces fichiers dans une signature (P2-1483, 27 signataires étrangers perdus sur 100).
+
+358. **27 décembre, 19 h (décision du pilote, révisable par le mainteneur).** La fuite des tableaux PDF fermée, l’aperçu accéléré, la démo lisible en sombre.
+    1. **P2-1491** : un tableau PDF de plusieurs pages garde son en-tête ; 61 dates de naissance sur 357 en clair avant, 0 après. Un tableau sans date ni long numéro perd encore son en-tête (`LIMITES.md`).
+    2. **P2-1490** : l’aperçu d’une longue prose lit avec la même mémoire que l’envoi, 28 secondes avant, 6 après sur le même texte ; 9 373 entités identiques.
+    3. **P2-1478** : un jeton écrit avec une espace insécable est restauré ; un « [NOM 1] » écrit par l’utilisateur revient tel quel dans les quatre écritures.
+    4. **Démo** : thème sombre lisible (P2-1484), refus et résultat annoncés à un lecteur d’écran (P2-1485), page déclarée en français (P2-1486).
+    5. **P2-1492** : les exemples activent la numérotation décalée.

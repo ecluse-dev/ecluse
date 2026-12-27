@@ -1,3 +1,5 @@
+<!doctype html>
+<html lang="fr">
 <title>Écluse — démo</title>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -19,7 +21,7 @@
     --bg: var(--c-gris);
     --panel-bg: var(--c-blanc);
     --text: var(--c-marine);
-    --muted: color-mix(in srgb, var(--c-marine) 62%, var(--c-blanc) 38%);
+    --muted: color-mix(in srgb, var(--c-marine) 72%, var(--c-blanc) 28%);
     --border: var(--c-gris);
 
     --navy: var(--c-marine);
@@ -30,7 +32,7 @@
     --teal-light: color-mix(in srgb, var(--c-teal) 14%, var(--c-blanc) 86%);
 
     --vert: var(--c-vert);
-    --vert-dark: color-mix(in srgb, var(--c-vert) 78%, var(--c-marine) 22%);
+    --vert-dark: color-mix(in srgb, var(--c-vert) 68%, var(--c-marine) 32%);
     --vert-light: color-mix(in srgb, var(--c-vert) 14%, var(--c-blanc) 86%);
 
     --counter-fg: var(--c-marine);
@@ -65,9 +67,13 @@
       --bg: var(--c-marine);
       --panel-bg: color-mix(in srgb, var(--c-marine) 88%, var(--c-blanc) 12%);
       --text: var(--c-blanc);
-      --muted: color-mix(in srgb, var(--c-blanc) 62%, var(--c-marine) 38%);
+      --muted: color-mix(in srgb, var(--c-blanc) 68%, var(--c-marine) 32%);
       --border: color-mix(in srgb, var(--c-blanc) 20%, var(--c-marine) 80%);
 
+      /* P2-1484 : sans ces deux valeurs, le compte, le refus de dépôt et les
+         boutons survolés gardaient leur encre foncée sur fond foncé. */
+      --teal-dark: color-mix(in srgb, var(--c-teal) 45%, var(--c-blanc) 55%);
+      --counter-fg: var(--c-blanc);
       --teal-light: color-mix(in srgb, var(--c-teal) 22%, var(--c-marine) 78%);
       --vert-light: color-mix(in srgb, var(--c-vert) 22%, var(--c-marine) 78%);
 
@@ -138,7 +144,8 @@
 
   .tagline {
     margin: 0 0 0.6rem;
-    color: var(--c-teal);
+    /* P2-1486 : sur le marine de l'en-tête, le teal seul reste sous 4,5. */
+    color: color-mix(in srgb, var(--c-teal) 60%, var(--c-blanc) 40%);
     font-weight: 700;
     font-size: 0.95rem;
     letter-spacing: 0.01em;
@@ -218,6 +225,8 @@
   textarea:focus, input[type=text]:focus, select:focus {
     border-color: var(--teal);
   }
+
+  textarea::placeholder, input::placeholder { color: var(--muted); }
 
   #free-text { min-height: 8rem; }
 
@@ -328,6 +337,8 @@
     color: var(--accent-contrast);
     border-color: var(--accent);
   }
+
+  .dial-stop.active:hover:not(:disabled) { color: var(--accent-contrast); }
 
   .dial-stop .dot {
     display: inline-block;
@@ -652,7 +663,7 @@
     flex: 0 0 auto;
     font-size: 0.7rem;
     font-weight: 700;
-    color: var(--vert-dark);
+    color: var(--text);
     background: var(--vert-light);
     border: 1px solid var(--vert);
     padding: 0.15rem 0.55rem;
@@ -1048,13 +1059,13 @@
     </span>
   </div>
 
-  <div id="status"></div>
+  <div id="status" role="status"></div>
   <div id="duree" role="timer"></div>
 
   <section class="apercu" id="apercu" aria-labelledby="apercu-titre" hidden>
     <h2 id="apercu-titre" tabindex="-1">Vérifier avant d'envoyer</h2>
     <p class="apercu-alerte">Décocher, c'est envoyer ce passage en clair à l'IA.</p>
-    <div class="counter" id="apercu-resume"></div>
+    <div class="counter" id="apercu-resume" role="status"></div>
     <div class="warnings" id="apercu-risque" role="status" hidden></div>
     <div class="apercu-texte" id="apercu-texte"></div>
     <h3 id="apercu-consigne-titre">Consigne envoyée à l'IA</h3>
@@ -1114,7 +1125,7 @@
           <path d="M6 10V7a6 6 0 1112 0v3" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
           <rect x="4" y="10" width="16" height="10" rx="2" stroke="currentColor" stroke-width="2" />
         </svg>
-        <div class="counter" id="counter"></div>
+        <div class="counter" id="counter" role="status"></div>
       </div>
       <div class="warnings" id="warnings" role="status" hidden></div>
       <div class="warnings" id="risque" role="status" hidden></div>
@@ -1142,7 +1153,7 @@
     <section class="panel panel-restored">
       <div class="panel-head">
         <span class="step-badge step-badge--done">4</span>
-        <h2>Résultat final restauré</h2>
+        <h2 id="titre-resultat" tabindex="-1">Résultat final restauré</h2>
         <span class="restored-tag">Réversible</span>
       </div>
       <div class="panel-content empty" id="panel-restored">
@@ -1857,6 +1868,13 @@
     renderRisque(data.risque);
     if (data.simule) {
       document.getElementById('titre-llm').textContent = 'Réponse simulée (ce n\'est pas une IA)';
+    }
+    // Le bouton désactivé pendant l'attente a rendu le focus à la page
+    // (P2-1485) : on le pose sur le titre du résultat, sans faire défiler. Un
+    // champ repris pendant l'attente le garde.
+    const actif = document.activeElement;
+    if (!actif || actif.tagName === 'BODY' || actif.tagName === 'BUTTON') {
+      document.getElementById('titre-resultat').focus({ preventScroll: true });
     }
   }
 
@@ -2787,3 +2805,4 @@
   loadSamples();
   loadLlms(false);
 </script>
+</html>

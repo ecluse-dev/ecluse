@@ -99,8 +99,26 @@ $ecouteur
     // `role="timer"` vaut `aria-live="off"` : lisible à la demande, jamais
     // annoncé à chaque seconde.
     expect(html, contains('<div id="duree" role="timer"></div>'));
-    expect(RegExp(r'<div id="status"[^>]*>').stringMatch(html),
-        '<div id="status">');
+    // L'état, lui, est annoncé (P2-1485) : le compteur reste son voisin.
+    expect(
+        RegExp(r'<div id="status"[^>]*></div>\s*<div id="duree"')
+            .hasMatch(html),
+        isTrue);
+  });
+
+  // Un lecteur d'écran apprend le refus, l'attente et le résultat (P2-1485).
+  // La mesure sur la page rendue est celle de `agent/specs/P2-1443.md`.
+  for (final id in ['status', 'apercu-resume', 'counter']) {
+    test('#$id est une région annoncée dès le chargement', () {
+      expect(RegExp('<div[^>]* id="$id" role="status"[^>]*>').hasMatch(html),
+          isTrue);
+    });
+  }
+
+  test('après l\'envoi, le focus va au titre du résultat', () {
+    expect(html, contains('<h2 id="titre-resultat" tabindex="-1">'));
+    expect(fonction('renderResult'),
+        contains("getElementById('titre-resultat').focus({ preventScroll:"));
   });
 
   test('deux traitements à la fois : le premier fini n\'arrête pas l\'autre',
