@@ -4,9 +4,9 @@ import 'package:test/test.dart';
 /// P2-1435 : « Prénom Nom » à prénom absent du fichier compilé (effectif < 20),
 /// seul sur sa ligne au-dessus d'un téléphone. Données inventées.
 void main() {
-  bool couvert(dynamic r, int debut, int fin) {
+  bool couvert(Iterable<(int, int)> empans, int debut, int fin) {
     for (var i = debut; i < fin; i++) {
-      if (!(r.entities as List).any((e) => e.start <= i && i < (e.end as int))) return false;
+      if (!empans.any((e) => e.$1 <= i && i < e.$2)) return false;
     }
     return true;
   }
@@ -17,8 +17,9 @@ void main() {
           '06 39 98 34 21';
       final r = await Ecluse.redact(texte);
       final debut = avant.length;
-      expect(couvert(r, debut, debut + 'Zorvaline'.length), isTrue);
-      expect(couvert(r, debut + 10, debut + 18), isTrue);
+      final empans = [for (final e in r.entities) (e.start, e.end)];
+      expect(couvert(empans, debut, debut + 'Zorvaline'.length), isTrue);
+      expect(couvert(empans, debut + 10, debut + 18), isTrue);
       expect(r.maskedText, contains('Orthophoniste'));
       expect(Ecluse.restore(r.maskedText, r.mapping), texte);
     }
