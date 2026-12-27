@@ -579,12 +579,19 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   libellé ou derrière « licence : », « casier : » seuls, et un numéro de moins
   de cinq chiffres (casier : de moins de trois). **Masqué à tort** : un autre
   nombre assez long écrit juste derrière (« Contrat n° 75001 salariés »).
+- **Passeport écrit par groupes** (P2-1408). Masqué : deux chiffres, deux
+  lettres, cinq chiffres, séparés au plus par un blanc ou un trait d'union,
+  derrière « passeport » ou « passport ». **La forme est supposée.** **Restent en
+  clair** : la même forme sans étiquette, écrite avec des points, ou groupée
+  autrement.
 - **Cartes bancaires** (P2-1007). Masqué : un numéro de 13 à 19 chiffres,
   collé ou en groupes (espaces, tirets), à préfixe d'un réseau connu et clé de
   Luhn juste ; à clé fausse, derrière « carte », « carte bancaire » ou « CB »
   (avertissement « à vérifier ») ; la date d'expiration et le cryptogramme qui
   suivent une carte masquée, à 90 caractères au plus. **Restent en clair** : un
-  numéro coupé par une fin de ligne, écrit avec des points ou des barres, ou
+  numéro coupé par une fin de ligne, écrit avec des barres, avec des points
+  ailleurs que collé à son étiquette (P2-1408 : « carte », « CB », « Visa »… puis
+  au besoin « n° », « : », « est le »), ou
   dicté ; un réseau non listé ; un numéro à clé fausse sans libellé ; un
   numéro sans libellé précédé d'un autre nombre et d'un blanc (pris pour la
   fin d'une suite) ; quatorze chiffres collés commençant par 3 qui ont la

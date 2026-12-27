@@ -1,0 +1,102 @@
+import 'package:ecluse_core/ecluse_core.dart';
+import 'package:ecluse_redact/ecluse_redact.dart';
+import 'package:test/test.dart';
+
+/// P2-1408 : passeport écrit avec des blancs, carte bancaire écrite avec des
+/// points, derrière leur étiquette. Valeurs inventées ; la forme du passeport
+/// (deux chiffres, deux lettres, cinq chiffres) est supposée. Les cartes à
+/// clé juste sont calculées.
+String _luhn(String tete) {
+  var somme = 0;
+  for (var i = 0; i < tete.length; i++) {
+    var c = int.parse(tete[tete.length - 1 - i]) * (i.isEven ? 2 : 1);
+    if (c > 9) c -= 9;
+    somme += c;
+  }
+  return '$tete${(10 - somme % 10) % 10}';
+}
+
+String _groupes(String v, List<int> tailles) {
+  final sortie = <String>[];
+  var i = 0;
+  for (final n in tailles) {
+    sortie.add(v.substring(i, i + n));
+    i += n;
+  }
+  return sortie.join('.');
+}
+
+void main() {
+  for (final etiquette in [
+    'Passeport',
+    'passeport n°',
+    'N° de passeport :',
+    'PASSEPORT :',
+    'Son passeport est le',
+  ]) {
+    for (final valeur in [
+      '24 RT 58317',
+      '24\u00A0RT\u00A058317',
+      '24\u202FRT 58317',
+      '24-RT-58317',
+      '24 rt 58317',
+    ]) {
+      final texte = '$etiquette $valeur.';
+      test('passeport masqué : $texte', () async {
+        final r = await Ecluse.redact(texte);
+        expect(r.maskedText, isNot(contains('58317')));
+        expect(
+            r.maskedText,
+            isNot(contains(
+                RegExp(r'(?<![A-Za-z])rt(?![A-Za-z])', caseSensitive: false))),
+            reason: r.maskedText);
+        expect(r.entities.single.type, EntityType.pieceIdentite);
+        expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+      });
+    }
+  }
+
+  final visa = _groupes(_luhn('427183650942716'), [4, 4, 4, 4]);
+  final amex = _groupes(_luhn('37194620583174'), [4, 6, 5]);
+  const fausse = '4271.8365.0942.7160';
+  for (final etiquette in [
+    'carte',
+    'Carte bancaire :',
+    'CB',
+    'Numéro de carte',
+    'carte n°',
+    'Numéro de carte : ',
+    'Son numéro de carte est le',
+    'Merci de noter : carte n°',
+  ]) {
+    for (final valeur in [visa, amex, fausse]) {
+      final texte = '$etiquette $valeur.';
+      test('carte masquée : $texte', () async {
+        final r = await Ecluse.redact(texte);
+        expect(r.maskedText, isNot(contains(RegExp(r'\d{3}'))),
+            reason: r.maskedText);
+        // À clé fausse derrière « numéro de carte », le numéro était déjà lu
+        // comme un identifiant étiqueté : il le reste.
+        expect(
+            r.entities.single.type,
+            valeur == fausse && etiquette.contains(RegExp('um[ée]ro'))
+                ? anyOf(EntityType.carteBancaire, EntityType.identifiant)
+                : EntityType.carteBancaire);
+        expect(Ecluse.restore(r.maskedText, r.mapping), texte);
+      });
+    }
+  }
+
+  for (final temoin in [
+    'Passeport 12 de 450 pages à relire',
+    'Passeport : 12 au 15 du mois',
+    'Voir le § 1.2.3.4 du protocole, carte des repas.',
+    'Carte des repas : 2026.2027.2028 couverts',
+    'Carte 1234.567 en stock',
+    'La carte 2.4.1 du logiciel est installée.',
+  ]) {
+    test('lisible : $temoin', () async {
+      expect((await Ecluse.redact(temoin)).maskedText, temoin);
+    });
+  }
+}
