@@ -44,6 +44,7 @@ import 'heuristics/positions_fixes_detector.dart';
 import 'heuristics/tableau_csv.dart'
     show
         TableauAmbiguException,
+        libellesLisibles,
         TemoinPersonnes,
         avecTemoinPersonnes,
         avecTemoinSoudees,
@@ -550,12 +551,49 @@ abstract final class Ecluse {
         initialesDePersonne(text, _ecrituresDeNoms(etat, text, entites));
     final complet =
         _avecEtablissementsAjoutes(text, entites, initiales, (e) => e);
-    if (identical(complet, entites)) return entites;
-    final avant = {...entites};
-    for (final ajout in complet) {
-      if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
+    if (!identical(complet, entites)) {
+      final avant = {...entites};
+      for (final ajout in complet) {
+        if (!avant.contains(ajout)) _ajoutsCentraux[ajout] = true;
+      }
     }
-    return complet;
+    return _sansLibellesDeFiche(text, etat, complet);
+  }
+
+  /// Les libellés rendus lisibles (P2-1469), accrochés aux entités gardées : le
+  /// dossier les apprend comme avant, et « Signature : Poste » dans la pièce
+  /// suivante reste masqué.
+  static final Expando<List<DetectedEntity>> _libellesRendus = Expando();
+
+  /// Retire de [entites] les noms lus dans la colonne des libellés d'une fiche
+  /// ([libellesLisibles]), et là seulement. Un nom que l'application a fourni
+  /// ou déjà fait masquer reste masqué.
+  static List<DetectedEntity> _sansLibellesDeFiche(
+      String text, _Etat etat, List<DetectedEntity> entites) {
+    final libelles = libellesLisibles(text);
+    if (libelles.isEmpty) return entites;
+    final fournis = {
+      for (final nom in [...etat.fournis._noms, ...etat.nomsDejaMasques])
+        ...nom.toLowerCase().split(' '),
+    };
+    bool rendu(DetectedEntity e) =>
+        e.type == EntityType.nom &&
+        !fournis.contains(e.value.toLowerCase()) &&
+        libelles.any((c) => c.start <= e.start && e.end <= c.end);
+    final rendus = [
+      for (final e in entites)
+        if (rendu(e)) e,
+    ];
+    final gardees = [
+      for (final e in entites)
+        if (!rendu(e)) e,
+    ];
+    // Sans entité où les accrocher, le dossier ne les apprendrait plus.
+    if (rendus.isEmpty || gardees.isEmpty) return entites;
+    for (final e in gardees) {
+      _libellesRendus[e] = rendus;
+    }
+    return gardees;
   }
 
   /// Noms entiers déjà lus : ceux du dossier, et ceux du texte, deux noms
@@ -2037,7 +2075,12 @@ abstract final class Ecluse {
     final sousCourriel = [
       for (final e in resolved) ...?_nomsSousCourriel[e],
     ];
-    final aApprendre = [...resolved, ...sousCourriel];
+    final aApprendre = [
+      ...resolved,
+      ...sousCourriel,
+      // P2-1469 : lisibles ici, appris comme avant.
+      ...{for (final e in resolved) ...?_libellesRendus[e]},
+    ];
     for (final entity in aApprendre) {
       if (entity.type != EntityType.nom) continue;
       if (_ajoutsCentraux[entity] ?? false) continue;
