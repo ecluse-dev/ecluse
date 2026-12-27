@@ -7314,6 +7314,13 @@ clair avant, 5 après.
 - Masqués à tort (restaurables) : un sigle qui a les lettres d'une personne nommée (« C.V. » dans le
   CV de « Claire Vidal », « R.H. » à côté de « Rachid Hamel »).
 
+**Mot de tête devant un prénom (P2-1432).** Cinquante et un mots qui ne sont ni une clé des fichiers de
+l'Insee ni une partie d'une clé (« Ajoute », « Contacte », « Aussi », « Parmi »…) restent lisibles devant un
+prénom. La liste est fermée : un autre verbe ou adverbe est encore masqué avec le nom. Les 33 mots de la
+mesure P2-1383 qui sont aussi des noms de l'Insee (« Pour », « Appelle », « Note »…) restent masqués, de
+même que « Si », « Mets » et « Et », qui composent des noms (« Si Ahmed », « De Mets »). Une personne dont
+le nom serait un de ces 51 mots, absent de l'Insee, et écrit devant son prénom, garderait ce nom en clair.
+
 ### « P. Nom » sous un en-tête de rôle d'un tableau sans colonne « Nom » (P2-1399, décision 339)
 
 Sous « Juriste », « Avocat », « Gestionnaire », « Collaborateur », « Référent », « Responsable », « Rédacteur », « Chargé de
