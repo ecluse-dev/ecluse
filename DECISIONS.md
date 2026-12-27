@@ -3430,3 +3430,9 @@ restent révisables par le mainteneur.
     5. **« De : Microsoft Teams »** redevient lisible, marques et services absents des fichiers de l’Insee seulement ; « Croix Rouge » reste masqué.
     6. **Quatrième corpus à l’aveugle** (300 textes) : 17 mots masqués à tort sur 5 877, comme l’indicateur ; 20 mots de noms sur 212 en clair, contre 19 sur 467. Le chiffre à citer est le plus prudent.
     7. **Contrôle du pilote** (graine 331) contre `main` : 25 000 textes et 12 000 dossiers, 0 démasqué ; témoin de 480 textes : 0. Indicateur inchangé : mots 16 / 6 570, mots de noms en clair 19 / 467. Garde de couverture : résultat dans la PR, lu avant la fusion.
+
+332. **27 décembre, 0 h 55 (réponses du mainteneur, 0 h 46), sans code.**
+    1. **Liste des noms de famille de l’Insee : laissée de côté.** P2-1160 et P2-1197 sont abandonnées. P2-1300 garde les mesures.
+    2. **Mots que le mainteneur accepte de voir redevenir lisibles**, dans ces cas précis, même s’ils sont aussi des noms de famille : « A MAL » devant un verbe dans un texte en capitales (P2-1334 ; « VENU » et les mots du même genre restent masqués) ; « toi » et « moi » derrière « pr » en minuscules (P2-1335) ; « veux » et « peux » derrière un prénom (P2-1336) ; « Voyez », « Voir », « Bilan », « Dossier » et « Copie » devant un prénom et un nom (P2-1324) ; « Poste », « Grade » et « Salaire » dans la colonne des libellés d’une fiche (P2-1318, #1934).
+    3. **Aucune n’est fusionnée sans une sonde sans défaut bloquant.** Tout autre mot présent aux fichiers de l’Insee demande un nouvel accord.
+    4. **La première sonde prend maintenant les PR des six agents**, la plus ancienne d’abord.
