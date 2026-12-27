@@ -78,8 +78,8 @@ prévoie explicitement. S'il en faut une, il s'arrête et le signale.
    commence par `claude/`. En session cloud, `gh pr` est indisponible ;
    utiliser l'API REST :
    `gh api 'repos/ecluse-dev/ecluse/pulls?state=open&per_page=100' --jq '[.[] | select(.head.ref | startswith("claude/"))] | length'`.
-   S'il y en a **16 ou plus**, ne rien faire d'autre : terminer la session
-   en une phrase (« 6 PR en attente de revue, arrêt »). S'il est impossible
+   S'il y en a **22 ou plus**, ne rien faire d'autre : terminer la session
+   en une phrase (« plafond de PR atteint, arrêt »). S'il est impossible
    de compter les PR ouvertes, s'arrêter aussi.
 2. **Choisir une seule tâche** dans `agent/QUEUE.md` : la première ligne au
    statut `à faire` dont toutes les dépendances sont `fusionnée`, qui

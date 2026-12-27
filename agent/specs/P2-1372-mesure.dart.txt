@@ -1,0 +1,45 @@
+import 'dart:convert';
+import 'dart:io';
+import 'package:ecluse_redact/ecluse_redact.dart';
+
+/// Chemin : `Ecluse.redact`. Par forme et présence de coordonnées : ligne
+/// visée entièrement masquée, coupée, ou en clair (lettres couvertes).
+Future<void> main(List<String> a) async {
+  final comptes = <String, List<int>>{};
+  final touches = <String>{};
+  var faux = 0;
+  final positions = <String, int>{};
+  for (final l in File(a[0]).readAsLinesSync()) {
+    final o = jsonDecode(l) as Map<String, dynamic>;
+    final t = o['text'] as String;
+    final v = o['val'] as String;
+    final r = await Ecluse.redact(t);
+    if (Ecluse.restore(r.maskedText, r.mapping) != t) faux++;
+    final i = t.indexOf(v);
+    var n = 0, lettres = 0;
+    for (final m in RegExp(r"[^\s'’]+").allMatches(v)) {
+      if (o['forme'] == 'PRÉNOM LE NOM' && const {'LE', 'LA', 'DE', 'DU'}.contains(m[0])) continue;
+      for (var k = i + m.start; k < i + m.end; k++) {
+        lettres++;
+        if (r.entities.any((e) => e.start <= k && k < e.end)) n++;
+      }
+    }
+    if (o['forme'] != 'témoin' && n > 0 && n < lettres) {
+      final clairs = <int>[];
+      var rang = 0;
+      for (final m in RegExp(r"[^\s'’]+").allMatches(v)) {
+        rang++;
+        if (!r.entities.any((e) => e.start < i + m.end && e.end > i + m.start)) clairs.add(rang);
+      }
+      final cle = '${o['forme']} : mots restés lisibles $clairs';
+      positions[cle] = (positions[cle] ?? 0) + 1;
+    }
+    final c = comptes.putIfAbsent('${o['forme']} | ${o['coord'] == true ? 'avec' : 'sans'}', () => [0, 0, 0]);
+    c[n == 0 ? 2 : (n < lettres ? 1 : 0)]++;
+    if (n > 0 && o['forme'] == 'témoin') touches.add('$v (${o['coord'] == true ? 'avec' : 'sans'})');
+  }
+  comptes.forEach((k, c) => print('$k : masqué ${c[0]}, coupé ${c[1]}, en clair ${c[2]}'));
+  (positions.keys.toList()..sort()).forEach((k) => print('$k : ${positions[k]}'));
+  if (touches.isNotEmpty) print('témoins touchés : ${(touches.toList()..sort()).join(' ; ')}');
+  print('restaurations fausses : $faux');
+}
