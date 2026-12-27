@@ -1603,7 +1603,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1535 | mesure | PDF : le nom de famille seul sur sa ligne après une cellule repliée (décision 361) | - | à faire |
 | P2-1536 | code | Fiche « libellé | valeur » : un prénom seul à droite garde le libellé masqué (décision 361) | - | à faire |
 | P2-1537 | spec | Dossier : « Mme Julie Zorbel » et « Julie Zorbel » sont la même personne (décision 361) | - | à faire |
-| P2-1538 | mesure | Démo : ce que gagnerait un dossier entre deux envois (décision 361) | - | à faire |
+| P2-1538 | mesure | Démo : ce que gagnerait un dossier entre deux envois (décision 361) | - | PR ouverte |
 
 La phase 3 sera découpée ici quand la phase 2 sera fusionnée.
 
