@@ -21,7 +21,7 @@ Elles précisent le texte de lancement sur l'emploi du temps ; `CLAUDE.md` et le
 
 ## AGENT A
 LOT : P2-1539, P2-1532, P2-1531, P2-1542, P2-1549, P2-1540, P2-1541
-NOTE DU PILOTE (décision 363) : **P2-1539 d’abord** : le NIR est la donnée la plus sensible. P2-1520, P2-1521 et P2-1522 sont fusionnées. #2156 (P2-1518) et #2160 (P2-1519) passent à la décision 364 : pars de `main` une fois qu’elles y sont pour P2-1540 et P2-1541.
+NOTE DU PILOTE (décision 363) : **P2-1539 d’abord** : le NIR est la donnée la plus sensible. P2-1520, P2-1521 et P2-1522 sont fusionnées. P2-1518 et P2-1519 aussi (décision 364).
 NOTE DU PILOTE (décision 332) : #1925 (P2-1311) : sonde « rien de bloquant », fusionnée à la prochaine décision avec code.
 NOTE DU PILOTE (décision 331) : P2-1320 et P2-1326 sont fusionnées.
 NOTE DU PILOTE (décision 330) : P2-1309 et P2-1310 sont fusionnées. #1925 (P2-1311) démasque : elle attend sa sonde.
@@ -62,7 +62,7 @@ COMPTE RENDU SUR : #1114
 
 ## AGENT C
 LOT : P2-1533, P2-1543, P2-1544
-NOTE DU PILOTE (décision 363) : P2-1535 et P2-1512 sont fusionnées. #2155 (P2-1511), #2159 (P2-1516) et #2165 (P2-1517) passent à la décision 364 ; P2-1533 et P2-1543 sont prenables dès qu’elle y est. D’ici là, P2-1544. #2142 (P2-1502) est abandonnée après sa sonde.
+NOTE DU PILOTE (décision 363) : P2-1535 et P2-1512 sont fusionnées. P2-1511, P2-1516 et P2-1517 aussi (décision 364). **P2-1533 d’abord** : le pilote a rejoué les trente plannings de P2-1523 après P2-1511, rien n’y change ; la cause est l’en-tête fondu ou replié. #2142 (P2-1502) est abandonnée après sa sonde.
 NOTE DU PILOTE (décision 356) : P2-1491 d’abord : c’est la plus grosse fuite connue des fichiers. P2-1465 est fusionnée ; P2-1459, P2-1460 et P2-1461 le seront avec la décision 355, ne les reprends pas.
 NOTE DU PILOTE (décision 331) : P2-1308 et P2-1312 sont fusionnées : mes 60 documents passent tous.
 NOTE DU PILOTE (décision 330) : P2-1295 est fusionnée, resserrée par le pilote après la sonde.

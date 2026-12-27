@@ -410,8 +410,11 @@ final class SasSession {
     restaure,
     [
       for (final j in rapport)
-        JetonNonRestaure(_libelleEmis(j.type) ?? j.type, j.numero,
-            parRepli: j.parRepli),
+        if (j == JetonNonRestaure.reponseJsonInvalide)
+          j
+        else
+          JetonNonRestaure(_libelleEmis(j.type) ?? j.type, j.numero,
+              parRepli: j.parRepli),
       for (final motif in [_jetonDeforme, _jetonEchappeSansCrochets])
         for (final m in motif.allMatches(squelette))
           if (Ecluse.restoreAvecRapport(m[0]!, vide).$2.isEmpty)
@@ -685,7 +688,9 @@ const int maxSasBodyBytes = 8 << 20;
 /// - `POST /v1/restore` `{session, text}` → `{text, nonRestaures}`, où
 ///   `nonRestaures` liste `{type, numero}` des jetons de forme connue ou
 ///   déformés restés dans le texte (P2-192) ; le champ `text` est inchangé
-///   pour les clients existants.
+///   pour les clients existants. `reponseJsonInvalide: true` s'ajoute quand la
+///   réponse était un JSON valide que la restauration a rendu invalide
+///   (P2-1516).
 ///
 /// Toute anomalie renvoie un code d'erreur HTTP : le mod bloque alors
 /// l'envoi du prompt. La table de correspondance ne sort jamais du
@@ -767,8 +772,13 @@ Handler buildSasHandler({SasStore? store}) {
     final known = sessions.existing(session);
     // Session inconnue : rien n'est restauré, et tout jeton de forme connue
     // du texte est signalé comme tel.
-    final (restaure, nonRestaures) =
+    final (restaure, rapport) =
         known == null ? _restaure(text, const {}) : known.restore(text);
+    // Le JSON rendu invalide (P2-1516) n'est pas un jeton resté : champ à part.
+    final nonRestaures = [
+      for (final j in rapport)
+        if (j != JetonNonRestaure.reponseJsonInvalide) j,
+    ];
     // Compteurs seulement : ni texte, ni type, ni numéro dans la sortie.
     stdout.writeln('Écluse sas : réponse restaurée '
         '(${nonRestaures.length} jeton(s) non restauré(s)).');
@@ -777,6 +787,7 @@ Handler buildSasHandler({SasStore? store}) {
       'nonRestaures': [
         for (final j in nonRestaures) {'type': j.type, 'numero': j.numero},
       ],
+      if (nonRestaures.length < rapport.length) 'reponseJsonInvalide': true,
     });
   };
 }

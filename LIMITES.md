@@ -969,6 +969,24 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   **FINESS à clé fausse derrière son libellé reste en clair quelle que soit
   l'écriture** (200 sur 200, même collé) ; un RPPS à clé fausse sous une
   colonne « RPPS » (P2-1380).
+  **Autres écritures du RPPS (P2-1518).** Derrière son libellé, un RPPS à clé
+  fausse est aussi masqué quand le libellé est à la ligne précédente, quand le
+  numéro est collé (« RPPS10… »), entre parenthèses, ou coupé par un retour à la
+  ligne (trois chiffres au moins de chaque côté) : de 200 en clair sur 200 à 0
+  (`Ecluse.redact`, graine 1509). **Restent en clair** : un libellé deux lignes
+  plus haut, ou dans une ligne d'en-tête de tableau à plusieurs colonnes ; sous
+  une colonne « RPPS », un numéro coupé ou entre parenthèses ; une coupure qui
+  laisse moins de trois chiffres d'un côté ; une coupure ou un espace qui laisse
+  un dernier groupe de cinq chiffres suivi d'un mot (lu comme « code postal +
+  nom » : le nom reste masqué, le début du numéro non). **Sur-masquage possible** : onze
+  chiffres d'un autre objet placés juste sous une ligne qui finit par « RPPS ».
+
+  **Barres (P2-1519).** Un RPPS écrit « 100/012/345/67 » est masqué derrière
+  « RPPS » (même ligne, ligne précédente, collé, parenthèse ouvrante) et sous une
+  colonne « RPPS », clé juste ou fausse. **Reste en clair** : sans libellé ; avec
+  des barres mêlées à d'autres séparateurs ; coupé à la ligne ; un dernier groupe
+  de cinq chiffres suivi d'un mot (lu « code postal + nom »). **Sur-masquage
+  possible** : une référence à barres de onze chiffres placée derrière « RPPS ».
   **Lecture par OCR (P2-191).** Derrière le même libellé fort, et là
   seulement, sont aussi acceptés : la lettre O ou o pour 0 et l ou I pour 1
   (corps d'un NIR ou d'un RPPS, clé d'un IBAN : « FRO2… » ; le corps d'un IBAN
@@ -996,10 +1014,11 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   est chiffré.
 
 **Guillemet échappé dans une valeur citée (P2-1503).** `Mot de passe : "Ab\"<1;x"` est masqué en entier, avec les
-guillemets droits et simples, et derrière un libellé de clé. **Restent** : entre accents inverses, à travers
-`Ecluse.redact`, une valeur qui porte un blanc reste en partie en clair, échappée ou non (le sas retire les accents
-inverses comme marques Markdown avant la détection ; le détecteur seul la lit) ; une valeur citée de plus de 512
-caractères s'arrête au premier guillemet. Une valeur qui finit vraiment par `\`, suivie d'une autre valeur citée,
+guillemets droits et simples, et derrière un libellé de clé. Depuis P2-1517, le même mot de
+passe entre accents inverses, blancs compris, est masqué en entier à travers `Ecluse.redact`. **Restent** : un bloc
+``` sur plusieurs lignes ; un code qui porte un blanc et que suit « : » ou « = » (lu comme un libellé) ; une valeur
+citée de plus de 512 caractères s'arrête au premier guillemet. **Masqué plus largement** : derrière un libellé, tout le
+code est pris, y compris une phrase (« Mot de passe : `dans le coffre` »). Une valeur qui finit vraiment par `\`, suivie d'une autre valeur citée,
 est masquée jusqu'à celle-ci.
 
 ### Identifiants lus avec des lettres d'OCR (P2-268)
@@ -3652,8 +3671,8 @@ résolveur de chevauchements (`resolveOverlaps`), traité en P2-66. **Non trait�
 `ignored_parts`), cellules à plusieurs lignes dont le contenu relève d'une seule valeur (les paragraphes d'une cellule sont joints
 par une espace).
 
-**Colonnes d’un PDF (P2-1260, P2-1271).** Un PDF ne dit pas où finit une colonne. L’espace devient une tabulation
-seulement quand le blanc dépasse la hauteur du texte, que la suite commence à la même abscisse qu’une autre suite de
+**Colonnes d’un PDF (P2-1260, P2-1271).** Un PDF ne dit pas où finit une colonne. Hors des listes prouvées par
+l’alignement (P2-1511, plus bas), l’espace devient une tabulation seulement quand le blanc dépasse la hauteur du texte, que la suite commence à la même abscisse qu’une autre suite de
 grand blanc à trois lignes au plus, et que les blancs de la ligne ne sont pas tous égaux (justification). Une cellule
 vide garde sa tabulation. Sur PDF construits (`reportlab`, LibreOffice), noms inventés : 60 noms sur 480 en clair avant
 P2-1260, 0 après. **Restent en clair** : colonnes centrées ou alignées à droite, tableau d’une seule rangée, rangée dont
@@ -7397,3 +7416,25 @@ Un sigle seul en tête de ligne devant une date (« UNESCO, 12/03/2016 ») reste
 masqués à tort** : les sigles hors de la liste, ceux qui sont aussi un patronyme ou un prénom (« HAS », « SAMU »,
 « UMA »…), un sigle en casse de titre ou accompagné d'un autre mot, et les communes. **Limite** : une personne absente
 des fichiers de l'Insee qui porterait un de ces sigles comme nom, écrit « SIGLE, date », passerait en clair.
+
+**Liste à tabulations exportée en PDF (P2-1493, P2-1511).** La valeur commence à un taquet, souvent à moins d'une
+hauteur de texte du nom. Depuis P2-1511 la colonne se prouve aussi par **l'alignement** : au moins trois lignes d'une même
+liste reprennent à la même abscisse, derrière des blancs inégaux dont un d'au moins 0,7 hauteur, avec au plus quatre
+valeurs par ligne. Sur 40 documents inventés « Nom, tabulation, Heures », 224 noms sur 240 étaient en clair, 0 après
+(216 puis 0 à une autre graine). Sur 120 documents d'autres formes (une à dix rangées, deux ou trois colonnes, valeurs en
+mots) : **68 noms restent en clair** (315 avant), tous dans des documents qui portent `colonnes_douteuses`. **Ne sont pas
+prouvées** : une liste de deux lignes, une liste sans aucun blanc net, une rangée aux espaces doublées, une ligne de plus
+de quatre valeurs. Un document de ce genre peut ne porter aucun avertissement. Mesuré avec LibreOffice seulement ; aucun
+PDF produit par Word n'a été essayé.
+
+**Planning exporté en PDF (P2-1523).** P2-1511 ne ferme que la liste simple. Sur trente plannings inventés (matricule,
+date de naissance, une colonne par jour), rejoués après elle : 9 refusés ; dans les 21 lus, 75 dates de naissance sur 75,
+150 matricules sur 445 et 23 noms sur 895 restent **en clair**, trois documents sans avertissement. Les mêmes en Word,
+Excel et CSV n'en laissent aucun. En attendant P2-1533 : envoyer le fichier d'origine plutôt que son export. Mesuré avec
+LibreOffice seulement.
+
+**Réponse structurée (P2-1516).** La restauration remplace du texte brut : elle n'échappe rien. Une réponse qui était,
+en entier, un objet ou un tableau JSON valide et ne l'est plus est signalée par `restoreAvecRapport` (démo et sas :
+champ `reponseJsonInvalide`). **Ne sont pas signalés** : un JSON entouré d'un bloc ``` ou de prose, un CSV ou un HTML
+cassés, et un JSON resté valide mais dont la valeur est altérée (`\n` lu comme un saut de ligne). Le mod `ecluse-sas`
+ne lit pas encore ce champ.

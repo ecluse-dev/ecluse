@@ -24,6 +24,7 @@ final class ProcessResult {
     required this.llmResponse,
     required this.restoredText,
     this.nonRestaures = const [],
+    this.reponseJsonInvalide = false,
     this.warnings = const [],
     this.risque,
     this.simule = false,
@@ -43,6 +44,10 @@ final class ProcessResult {
   /// inventé ou traduit par le LLM) : type et numéro seulement, jamais de
   /// valeur (P2-192).
   final List<JetonNonRestaure> nonRestaures;
+
+  /// La réponse était un JSON valide et une valeur restaurée l'a rendue
+  /// invalide (P2-1516). Ce n'est pas un jeton resté : il est compté à part.
+  final bool reponseJsonInvalide;
 
   /// Avertissements du moteur (secret masqué, texte sans majuscule…), à
   /// montrer à l'utilisateur : ils disent ce que le masquage n'a pas pu
@@ -316,8 +321,12 @@ final class RedactService {
       instruction: maskedInstruction,
     );
 
-    final (restoredText, nonRestaures) =
+    final (restoredText, rapport) =
         await fil.demande(OrdreRestaure(llmResponse));
+    final nonRestaures = [
+      for (final j in rapport)
+        if (j != JetonNonRestaure.reponseJsonInvalide) j,
+    ];
     audit?.compteNonRestaures(nonRestaures);
     final warnings = {...redacted.warnings, ...consigne.warnings}.toList();
 
@@ -329,6 +338,7 @@ final class RedactService {
       llmResponse: llmResponse,
       restoredText: restoredText,
       nonRestaures: nonRestaures,
+      reponseJsonInvalide: nonRestaures.length < rapport.length,
       warnings: warnings,
       risque: redacted.risque,
       simule: client is ClientSimule,
