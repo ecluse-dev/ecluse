@@ -44,18 +44,21 @@ String _rels(String id, String type, String cible) =>
     'relationships"><Relationship Id="$id" Type="$_r/$type" Target="$cible"/>'
     '</Relationships>';
 
-IngestedText _pptx(String formes) => ingestFile(
-    buildStoredZip({
-      '_rels/.rels': _rels('rId1', 'officeDocument', 'ppt/presentation.xml'),
-      'ppt/presentation.xml': '<p:presentation $_pptxNs><p:sldIdLst>'
-          '<p:sldId id="256" r:id="rId2"/></p:sldIdLst></p:presentation>',
-      'ppt/_rels/presentation.xml.rels':
-          _rels('rId2', 'slide', 'slides/slide1.xml'),
-      'ppt/slides/slide1.xml': '<p:sld $_pptxNs><p:cSld><p:spTree>'
-          '<p:nvGrpSpPr/><p:grpSpPr/>$formes</p:spTree></p:cSld></p:sld>',
-    }),
-    filename: 'a.pptx',
-    formats: formatsPresentations) as IngestedText;
+IngestedText _pptx(String formes, [Map<String, String> autres = const {}]) =>
+    ingestFile(
+        buildStoredZip({
+          '_rels/.rels':
+              _rels('rId1', 'officeDocument', 'ppt/presentation.xml'),
+          'ppt/presentation.xml': '<p:presentation $_pptxNs><p:sldIdLst>'
+              '<p:sldId id="256" r:id="rId2"/></p:sldIdLst></p:presentation>',
+          'ppt/_rels/presentation.xml.rels':
+              _rels('rId2', 'slide', 'slides/slide1.xml'),
+          'ppt/slides/slide1.xml': '<p:sld $_pptxNs><p:cSld><p:spTree>'
+              '<p:nvGrpSpPr/><p:grpSpPr/>$formes</p:spTree></p:cSld></p:sld>',
+          ...autres,
+        }),
+        filename: 'a.pptx',
+        formats: formatsPresentations) as IngestedText;
 
 String _forme(String paragraphe) =>
     '<p:sp><p:nvSpPr><p:cNvPr id="1" name="n"/><p:cNvSpPr/><p:nvPr/>'
@@ -130,6 +133,15 @@ void main() {
       final r = _pptx('${_forme('<a:r><a:t>Corps</a:t></a:r>')}'
           '<mc:AlternateContent><mc:Choice Requires="a14">${_forme(_omml)}'
           '</mc:Choice></mc:AlternateContent>');
+      expect(r.warnings, contains('ignored_parts'));
+    });
+
+    test('sur un masque -> signalée', () {
+      final r = _pptx(_forme('<a:r><a:t>Corps</a:t></a:r>'), {
+        'ppt/slideMasters/slideMaster1.xml':
+            '<p:sldMaster $_pptxNs><p:cSld><p:spTree>${_forme(_omml)}'
+                '</p:spTree></p:cSld></p:sldMaster>',
+      });
       expect(r.warnings, contains('ignored_parts'));
     });
 
