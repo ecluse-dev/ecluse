@@ -36,7 +36,7 @@ void main() {
       ]) {
         test('masqué : ${texte.replaceAll('\n', '⏎')}', () async {
           final r = await Ecluse.redact(texte);
-          expect(r.maskedText, isNot(contains(groupes.last + ')')));
+          expect(r.maskedText, isNot(contains('${groupes.last})')));
           expect(r.maskedText, isNot(contains(x)), reason: r.maskedText);
         });
       }
