@@ -3583,3 +3583,12 @@ restent révisables par le mainteneur.
     3. **Signatures** (P2-1471) : rien en clair à prénom connu ; à prénom rare, quatre formes fuient presque toujours. P2-1480 à P2-1482.
     4. **P2-1458** : l’agent s’est arrêté à raison, un jeton écrit par l’utilisateur aurait été remplacé par une vraie valeur. Reprise en P2-1478.
     5. **#2022 fermée après sa sonde** (« Merci. Cdlt DURAND ») : reprise en P2-1479.
+
+355. **27 décembre, 17 h 40 (décision du pilote, révisable par le mainteneur).** Cinq fuites fermées, une promesse trop forte retirée.
+    1. **Secrets** (P2-1460, P2-1461) : clés `glpat-` et `SG.`, jeton à trois parties, `DB_PASS=` et `Authorization: Basic` sont masqués. Le jeton n’est reconnu que si ses deux premières parties se décodent en JSON.
+    2. **Permis et carte d’identité** (P2-1433) : 58 numéros étiquetés sur 202 partaient en clair, plus aucun. « La réforme a permis 150000 visites » reste lisible.
+    3. **Prénoms rares** (P2-1466) : une signature dont le prénom compte 5 à 19 naissances est masquée au-dessus d’un téléphone, derrière un tiret ou en fin de texte (76 en clair sur 200, plus aucune). La table des prénoms grossit de 147 Ko.
+    4. **Score** (P2-1452) : il ne dit plus « faible » quand un code postal, un lieu-dit, une année de naissance, un métier ou une maladie visible n’est pas compté.
+    5. **Option des dates** (P2-1455) : « fêtera ses 83 ans le 14/03/2027 » est masqué. L’option reste éteinte par défaut.
+    6. **Restauration** (P2-1459) : un jeton déformé resté dans la réponse est signalé, jamais restauré.
+    7. **P2-1413 est abandonnée** : deux reprises, deux sondes bloquantes, pour une option que personne n’a demandée. #2047 est fermée.

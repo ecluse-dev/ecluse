@@ -1478,7 +1478,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1410 | code | Sur-masquage : 54 mots de tête absents des fichiers de noms, avalés devant un prénom (décision 340) | - | reportée (sonde bloquante, reprise en P2-1432) |
 | P2-1411 | code | Sur-masquage : un titre de document après « Cordialement » (décision 340) | - | à faire |
 | P2-1412 | code | Sur-masquage : « l’ESAT trois semaines », reprise de P2-1378 (décision 340) | - | à faire |
-| P2-1413 | code | Heures (masquage étendu) : posologies lisibles, reprise de P2-1384 (décision 340) | - | à faire |
+| P2-1413 | code | Heures (masquage étendu) : posologies lisibles, reprise de P2-1384 (décision 340) | - | abandonnée (décision 355) |
 | P2-1414 | mesure | Signature sans téléphone, à prénom absent de la liste courte (décision 340) | - | fusionnée |
 | P2-1415 | code | Fuite : « Référent : X » au-dessus de « Tél. : », « Portable : » ou « Mail : » (décision 343) | - | à faire |
 | P2-1416 | code | Longs textes : rendre à la prose son temps d’avant P2-1223, reprise de P2-1394 (décision 343) | - | à faire |
@@ -1498,7 +1498,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1430 | mesure | Démo sur un écran de téléphone : ce qui déborde ou ne se touche pas (décision 344) | - | fusionnée |
 | P2-1431 | code | « gauthier veux sortir », reprise étroite de P2-1336 (décision 345) | - | reportée (sonde bloquante, reprise en P2-1477) |
 | P2-1432 | code | « Ajoute Julie » lisible, reprise de P2-1410 (décision 345) | - | à faire |
-| P2-1433 | code | Fuite : permis de conduire et CNI derrière leur étiquette (décision 345) | - | PR ouverte |
+| P2-1433 | code | Fuite : permis de conduire et CNI derrière leur étiquette (décision 345) | - | fusionnée |
 | P2-1434 | code | Fuite : BIC et numéro de compte derrière leur étiquette, « est le » compris (décision 345) | - | à faire |
 | P2-1435 | code | Fuite : signature à prénom rare entre une formule de clôture et un téléphone (décision 345) | - | reportée (coût sur les enseignes, reprise en P2-1466) |
 | P2-1436 | code | Fuite : l’initiale collée au nom dans une signature (décision 345) | - | fusionnée |
@@ -1517,21 +1517,21 @@ tâches copiées ici sont prises par l'agent.
 | P2-1449 | code | Vocabulaire courant : mots de soin, de planning et épithètes de dossier (décision 347) | - | à faire |
 | P2-1450 | code | Fuite : patronyme seul après « relève … : » et « Transmission : » (décision 347) | P2-1449 | à faire |
 | P2-1451 | code | Fuite : patronyme derrière « affaire », « succession », « divorce » (décision 347) | - | à faire |
-| P2-1452 | code | Score : jamais « faible » quand un indice visible n’est pas compté (décision 347) | - | PR ouverte |
+| P2-1452 | code | Score : jamais « faible » quand un indice visible n’est pas compté (décision 347) | - | fusionnée |
 | P2-1453 | code | Score : code postal et année de naissance comptés (décision 347) | P2-1452 | à faire |
 | P2-1454 | code | Score : deux personnes dans le même texte, « non évaluable » (décision 347) | P2-1452 | à faire |
-| P2-1455 | code | Fuite, avec l’option des dates : « fêtera ses 83 ans le 14/03/2027 » (décision 347) | - | PR ouverte |
+| P2-1455 | code | Fuite, avec l’option des dates : « fêtera ses 83 ans le 14/03/2027 » (décision 347) | - | fusionnée |
 | P2-1456 | mesure | Dates : les sept familles de témoins de l’option, remesurées (décision 347) | - | fusionnée |
 | P2-1457 | mesure | Un corpus où prénoms rares et marques en capitales se côtoient (décision 347) | - | fusionnée |
 | P2-1458 | code | Restauration : un jeton écrit avec une espace insécable (décision 349) | - | reportée (fichiers à élargir, reprise en P2-1478) |
-| P2-1459 | code | Restauration : signaler les jetons déformés passés sous silence (décision 349) | - | PR ouverte |
-| P2-1460 | code | Secrets : `glpat-`, `SG.` et jeton à trois parties nu (décision 349) | - | PR ouverte |
-| P2-1461 | code | Secrets : `DB_PASS=` et `Authorization: Basic` (décision 349) | - | PR ouverte |
+| P2-1459 | code | Restauration : signaler les jetons déformés passés sous silence (décision 349) | - | fusionnée |
+| P2-1460 | code | Secrets : `glpat-`, `SG.` et jeton à trois parties nu (décision 349) | - | fusionnée |
+| P2-1461 | code | Secrets : `DB_PASS=` et `Authorization: Basic` (décision 349) | - | fusionnée |
 | P2-1462 | mesure | Des chiffres au milieu d’une empreinte pris pour une adresse, un RPPS ou un FINESS (décision 349) | - | à faire |
 | P2-1463 | code | Démo : refuser un fichier trop gros avant de le lire (décision 349) | - | à faire |
 | P2-1464 | mesure | Mots de tête : après deux-points, tiret, retour à la ligne, et devant un nom seul (décision 349) | - | fusionnée |
 | P2-1465 | spec | Restauration : numéroter décalé par défaut dans la bibliothèque (décision 349) | - | à faire |
-| P2-1466 | code | Fuite : prénoms d’effectif 5 à 19 de l’Insee dans une signature (décision 352) | - | PR ouverte |
+| P2-1466 | code | Fuite : prénoms d’effectif 5 à 19 de l’Insee dans une signature (décision 352) | - | fusionnée |
 | P2-1467 | mesure | Fins de message ordinaires déjà masquées en casse de titre (décision 352) | - | fusionnée |
 | P2-1468 | mesure | P2-1344 : ce que les fichiers de l’Insee disent du premier mot (décision 352) | - | fusionnée |
 | P2-1469 | code | Fiche « libellé | valeur » : la cellule entière, fichiers élargis (décision 352) | - | à faire |

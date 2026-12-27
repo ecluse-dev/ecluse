@@ -52,9 +52,10 @@ import 'nir_detector.dart';
 ///   préfixe `SG.` et découpage 22 + 43 **non confirmés** ;
 /// - jeton à trois parties (JWT, RFC 7519, non relu) : reconnu à ses deux
 ///   premières parties, qui se décodent en objets JSON.
-
+///
 /// P2-1461 : `Authorization: Basic` (RFC 7617, non relue) et les variables
 /// `*_PASS`.
+///
 /// Les expressions ci-dessous sont **réécrites par nous** : la licence de
 /// gitleaks n'a pas été lue sur le dépôt, aucun motif n'est recopié.
 ///
