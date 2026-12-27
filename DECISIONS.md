@@ -3597,3 +3597,10 @@ restent révisables par le mainteneur.
     1. **Longs documents** (P2-1439) : l’aperçu d’une prose de 48 000 caractères prend quatre minutes (P2-1490), et un tableau PDF de plusieurs pages laisse 67 dates de naissance en clair sur 357 (P2-1491). Les deux passent devant tout.
     2. **Démo** : un seul déroulé de dix minutes, `SCENARIO-10-MIN.md` (P2-1473) ; un fichier de plus de 15 Mio est refusé sans être lu (P2-1463) ; l’aperçu et l’envoi comptent la même chose (P2-1472).
     3. **Réponse venue d’un autre dossier** (P2-1465) : les exemples activent la numérotation décalée tout de suite (P2-1492). La basculer par défaut casserait 83 tests et attend l’essai avec un vrai modèle (P2-636) et l’accord du mainteneur.
+
+358. **27 décembre, 19 h (décision du pilote, révisable par le mainteneur).** La fuite des tableaux PDF fermée, l’aperçu accéléré, la démo lisible en sombre.
+    1. **P2-1491** : un tableau PDF de plusieurs pages garde son en-tête ; 61 dates de naissance sur 357 en clair avant, 0 après. Un tableau sans date ni long numéro perd encore son en-tête (`LIMITES.md`).
+    2. **P2-1490** : l’aperçu d’une longue prose lit avec la même mémoire que l’envoi, 28 secondes avant, 6 après sur le même texte ; 9 373 entités identiques.
+    3. **P2-1478** : un jeton écrit avec une espace insécable est restauré ; un « [NOM 1] » écrit par l’utilisateur revient tel quel dans les quatre écritures.
+    4. **Démo** : thème sombre lisible (P2-1484), refus et résultat annoncés à un lecteur d’écran (P2-1485), page déclarée en français (P2-1486).
+    5. **P2-1492** : les exemples activent la numérotation décalée.

@@ -1543,21 +1543,21 @@ tâches copiées ici sont prises par l'agent.
 | P2-1475 | mesure | Un nom seul, sans civilité ni prénom : ce qui part en clair (décision 353) | - | à faire |
 | P2-1476 | mesure | Les cent mots de tête derrière une civilité (décision 353) | - | à faire |
 | P2-1477 | code | « gauthier veux sortir » : le prénom en tout début de ligne (décision 353) | - | à faire |
-| P2-1478 | code | Restauration : un jeton à espace insécable, fichiers élargis (décision 354) | - | PR ouverte |
+| P2-1478 | code | Restauration : un jeton à espace insécable, fichiers élargis (décision 354) | - | fusionnée |
 | P2-1479 | code | « Cdlt, Julie » : la formule seule sur sa ligne (décision 354) | - | à faire |
 | P2-1480 | code | Fuite : « Prénom Nom - Métier » à prénom rare (décision 354) | P2-1466 | à faire |
 | P2-1481 | code | Fuite : « Prénom Nom et Prénom Nom » à prénoms rares (décision 354) | P2-1466 | à faire |
 | P2-1482 | code | Fuite : signature à prénom rare au-dessus d’un courriel seul (décision 354) | P2-1466 | à faire |
 | P2-1483 | mesure | Fins de message ordinaires, en capitales et en minuscules (décision 354) | - | à faire |
-| P2-1484 | code | Démo, thème sombre : compte, refus et survol lisibles (décision 354) | - | PR ouverte |
-| P2-1485 | code | Démo : annoncer le refus, l’attente et le résultat (décision 354) | - | PR ouverte |
-| P2-1486 | code | Démo : page déclarée en français, en mode standard (décision 354) | - | PR ouverte |
+| P2-1484 | code | Démo, thème sombre : compte, refus et survol lisibles (décision 354) | - | fusionnée |
+| P2-1485 | code | Démo : annoncer le refus, l’attente et le résultat (décision 354) | - | fusionnée |
+| P2-1486 | code | Démo : page déclarée en français, en mode standard (décision 354) | - | fusionnée |
 | P2-1487 | mesure | P2-1344 : ce que l’Insee dit du second mot (décision 354) | - | à faire |
 | P2-1488 | mesure | Restauration dans du JSON, du CSV et du HTML : la valeur casse-t-elle le format ? (décision 354) | - | à faire |
 | P2-1489 | mesure | Voies de fuite : relecture de ce qui a changé depuis P2-1278 (décision 354) | - | à faire |
-| P2-1490 | code | Aperçu : quatre minutes sur une longue prose, la même mémoire de lecture que l’envoi (décision 356) | - | PR ouverte |
-| P2-1491 | code | Fuite : dates de naissance d’un tableau PDF de plusieurs pages (décision 356) | - | PR ouverte |
-| P2-1492 | code | Exemples et README : la numérotation décalée activée (décision 356) | - | PR ouverte |
+| P2-1490 | code | Aperçu : quatre minutes sur une longue prose, la même mémoire de lecture que l’envoi (décision 356) | - | fusionnée |
+| P2-1491 | code | Fuite : dates de naissance d’un tableau PDF de plusieurs pages (décision 356) | - | fusionnée |
+| P2-1492 | code | Exemples et README : la numérotation décalée activée (décision 356) | - | fusionnée |
 | P2-1493 | mesure | La même prose passe en Word et est refusée en PDF (décision 356) | - | à faire |
 | P2-1494 | spec | Démo : annuler une analyse longue sans bloquer le serveur (décision 356) | - | à faire |
 
