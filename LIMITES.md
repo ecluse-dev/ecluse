@@ -7323,3 +7323,11 @@ une grande commune. **Masqué à tort** : un sigle inconnu des listes, précéd�
 dans un seul cas, accordé par le mainteneur : écrit avec son accent et son point, au début de la ligne qui suit
 immédiatement « c/ Nom », un chiffre venant juste après le point (espaces permises). **Restent masqués** : « Réf » sans
 point, « Ref. », « RÉF. », « Réf. : 24 », « Réf. n° 45 », « Réf. » suivi d'un mot, « Réf. » sous « M. Nom » ou ailleurs.
+
+### Civilité, mot de tête en minuscules, puis le nom (P2-1497)
+
+« Mme appelle Zorbavel » masque maintenant le nom, en plus du mot (déjà masqué pour 75 des 100 mots mesurés). La liste
+des cent mots de tête est **fermée** (P2-1476) : un autre mot en minuscules entre la civilité et le nom (« Mme téléphonera
+Zorbavel ») laisse toujours le nom en clair, comme une civilité en minuscules (« mme appelle Zorbavel »), « Me », et un
+nom à la ligne suivante. Un nom qui est aussi un mot courant de l'application reste en clair. **Masqué à tort** : un mot à
+majuscule qui ne nomme personne derrière cette forme (« Mme envoie Doliprane »).

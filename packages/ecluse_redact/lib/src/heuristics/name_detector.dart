@@ -3498,13 +3498,103 @@ final class NameDetector implements EntityDetector {
         ? avecCollees
         : ([...avecCollees, ...maitres]..sort((a, b) => a.start - b.start));
     final troisiemes = _troisiemesMotsEnCapitales(text, avecMaitres);
-    final tout = troisiemes.isEmpty
+    final avecTroisiemes = troisiemes.isEmpty
         ? avecMaitres
         : ([...avecMaitres, ...troisiemes]..sort((a, b) => a.start - b.start));
+    final derriere = _nomsDerriereMotDeTete(text, avecTroisiemes);
+    final tout = derriere.isEmpty
+        ? avecTroisiemes
+        : ([...avecTroisiemes, ...derriere]..sort((a, b) => a.start - b.start));
     return [
       for (final e in tout)
         if (!_etiquetteRefSousUnePartie(text, e)) e,
     ];
+  }
+
+  /// Les mots de tête de la mesure P2-1476 (impératifs, prépositions,
+  /// conjonctions, adverbes). Liste **fermée** : derrière une civilité, un mot
+  /// en minuscules quelconque (« Madame la Directrice ») n'ouvre rien.
+  static const String _motsDeTete =
+      'ajoute|appelle|contacte|préviens|vois|informe|relance|note|inscris|'
+      'retire|invite|rappelle|prévois|envoie|transmets|demande|joins|'
+      'accompagne|reçois|oriente|signale|vérifie|ajoutez|appelez|contactez|'
+      'prévenez|voyez|notez|merci|confirme|planifie|convoque|raye|mets|cite|'
+      'pour|avec|sans|chez|vers|selon|après|avant|depuis|pendant|entre|contre|'
+      'sous|sur|par|envers|malgré|parmi|devant|derrière|comme|puis|et|ou|mais|'
+      'car|donc|si|quand|lorsque|aussi|ensuite|enfin|demain|hier|'
+      'aujourd[\'’]hui|ainsi|alors|encore|déjà|bientôt|toujours|jamais|'
+      'souvent|parfois|surtout|seulement|seul|même|ici|là|peut-être|vraiment|'
+      'également|notamment|exceptionnellement|désormais|maintenant|autrement|'
+      'cependant|pourtant|finalement|vite|bien|voici';
+
+  /// « Mme appelle Zorbavel » (P2-1497) : civilité, mot de tête en minuscules,
+  /// puis le nom à majuscule. La civilité a sa majuscule, le mot non ; tout sur
+  /// la même ligne. Le second mot du nom est facultatif.
+  static final RegExp _civilitePuisMotDeTete = RegExp(
+    r'(?<![\wÀ-ÿ-])(?:M\.|Mr\.?|Mme\.?|Mlle\.?|Madame|Monsieur|Mademoiselle|'
+    r'Dre?\.?|Docteure?|Pr\.?|Professeure?)'
+    '$_h+(?:$_motsDeTete)$_h+'
+    '($_unite)(?:$_h+($_unite))?'
+    r"(?![\wÀ-ÿ'’-])",
+  );
+
+  /// Vrai si [unite], derrière un mot de tête, peut être un nom : ni jour, ni
+  /// mois, ni civilité, ni mot grammatical ou courant, ni sigle, ni
+  /// établissement.
+  static bool _nomDerriereMotDeTete(String unite) {
+    final mot = unite.split(_blancDansNom).last;
+    final cle = _foldAccents(mot.toLowerCase()).replaceAll('’', "'");
+    return !_joursEtMoisPlats.contains(cle) &&
+        !_civilitesEtTitres.contains(cle) &&
+        !_motsGrammaticaux.contains(cle) &&
+        !vocabulaireCourant.contains(cle) &&
+        !_excludedAcronyms.contains(mot) &&
+        !_siglesOrganismes.contains(mot) &&
+        !_estMotDEtablissement(mot);
+  }
+
+  static const Set<String> _joursEtMoisPlats = {
+    'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche',
+    'janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout',
+    'septembre', 'octobre', 'novembre', 'decembre', //
+  };
+
+  /// P2-1497 : le mot de tête était lu comme le nom et masqué à sa place, le
+  /// nom partait en clair. Cette lecture **ajoute** le nom ; elle ne retire rien.
+  static List<DetectedEntity> _nomsDerriereMotDeTete(
+      String text, List<DetectedEntity> lus) {
+    final ajouts = <DetectedEntity>[];
+    var suivante = 0;
+    var finPrise = 0;
+    for (final m in _civilitePuisMotDeTete.allMatches(text)) {
+      final premier = m.group(1)!;
+      if (!_nomDerriereMotDeTete(premier)) continue;
+      final second = m.group(2);
+      final debut = second == null
+          ? m.end - premier.length
+          : text.lastIndexOf(premier, m.end - second.length - 1);
+      final fin = second != null && _nomDerriereMotDeTete(second)
+          ? m.end
+          : debut + premier.length;
+      // Entités et lectures viennent dans l'ordre du texte : un seul passage.
+      while (suivante < lus.length && lus[suivante].start <= debut) {
+        if (lus[suivante].type == EntityType.nom) {
+          finPrise = max(finPrise, lus[suivante].end);
+        }
+        suivante++;
+      }
+      final debutNom = max(debut, finPrise);
+      if (debutNom >= fin) continue;
+      final valeur = text.substring(debutNom, fin).trimLeft();
+      ajouts.add(DetectedEntity(
+        type: EntityType.nom,
+        start: fin - valeur.length,
+        end: fin,
+        value: valeur,
+        confidence: 0.6,
+      ));
+    }
+    return ajouts;
   }
 
   /// P2-1376 (F1 de P2-1372) : « PRÉNOM NOM NOM » seul sur sa ligne, dont les
