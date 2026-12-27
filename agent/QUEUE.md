@@ -1394,7 +1394,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1325 | mesure | « Salle Victor Hugo », « Résidence Jean Moulin » : ce que le sas retient d’un mot de lieu (décision 330) | - | PR ouverte |
 | P2-1326 | mesure | Signatures de courriel et cartes de visite collées (décision 330) | - | fusionnée |
 | P2-1327 | code | Fuite : « l’arrêt maladie de Prénom Nom », second nom en clair 98 sur 100 (décision 331) | - | PR ouverte |
-| P2-1328 | code | Fuite : « AYANT POUR AVOCAT ME X. », 100 sur 100 (décision 331) | - | à faire |
+| P2-1328 | code | Fuite : « AYANT POUR AVOCAT ME X. », 100 sur 100 (décision 331) | - | PR ouverte |
 | P2-1329 | code | Fuite : « Il dit que Soanig DURAND était là », prénom inconnu devant un NOM en capitales, 166 sur 200 (décision 331) | - | PR ouverte |
 | P2-1330 | code | Signatures de courriel : fiches F1 à F3 de P2-1326, une PR par fiche (décision 331) | - | à faire |
 | P2-1331 | code | `.odt` et `.pptx` : graphique et équation non lus, `text:s` (décision 331) | - | à faire |

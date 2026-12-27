@@ -573,6 +573,64 @@ final class NameDetector implements EntityDetector {
     '($_unite(?:$_h+$_unite)?)',
   );
 
+  /// « ME » en capitales puis un ou deux mots (P2-1328) : « AYANT POUR AVOCAT
+  /// ME QUORVAUX » partait en entier en clair, [_civility] ne lisant que « Me ».
+  /// « ME » est aussi le pronom (« IL ME DIT ») : [_meEstMaitre] exige un
+  /// contexte.
+  static final RegExp _meEnCapitales = RegExp(
+    '(?<![\\wÀ-ÿ])ME$_h+'
+    '($_unite)(?:$_h+(?!(?:AU|AUX|ET|CONTRE|AVOCATE?S?|NOTAIRES?|BARREAU|'
+    'CONSEIL|DU$_h+BARREAU)(?![\\wÀ-ÿ]))($_unite))?',
+  );
+
+  /// Ce qui, devant « ME », annonce un avocat ou un notaire.
+  static final RegExp _avantMeProbable = RegExp(
+    '(?<![\\wÀ-ÿ])(?:(?:par|avec|chez)$_h+|'
+    '(?:avocate?s?|notaires?|bâtonnier|conseils?)(?:$_h*[:,])?$_h*|'
+    '(?:assistée?s?|cabinet|étude)$_h+de$_h+)\$',
+    caseSensitive: false,
+  );
+
+  static final RegExp _apresMeProbable = RegExp(
+    '$_h*,?$_h*(?:avocate?|notaire|(?:au|du)$_h+barreau)(?![\\wÀ-ÿ])',
+    caseSensitive: false,
+  );
+
+  /// Ce qui suit le pronom « me » et qui est aussi un nom de l'Insee, donc
+  /// absent de [vocabulaireCourant]. Sans accent.
+  static const Set<String> _apresPronomMe = {
+    'a', 'appelle', 'rappelle', 'dit', 'fait', 'demande', 'conseille', //
+    'confirme', 'explique', 'indique', 'informe', 'annonce', 'assure',
+    'signale', 'precise', 'propose', 'repond', 'ecrit', 'envoie', 'parle',
+    'donne', 'remet', 'laisse', 'semble', 'parait', 'plait', 'convient',
+    'reste', 'faut', 'manque', 'suffit', 'revient', 'tient', 'rend', 'voit',
+    'doit', 'veut', 'peut', 'va', 'vient', 'dira', 'fera', 'le', 'la', 'les',
+    'l', 'en', 'y',
+    // Infinitifs : « IL FINIT PAR ME DIRE ».
+    'dire', 'faire', 'communiquer', 'adresser', 'fournir', 'indiquer',
+    'preciser',
+  };
+
+  /// Vrai si le « ME » de [m] est « Maître ». [apresUnMaitre] : la position qui
+  /// suit le « ME Nom » précédent, pour « PAR ME X ET ME Y ».
+  static bool _meEstMaitre(String text, Match m, int apresUnMaitre) {
+    final mot = m.group(1)!.split(_blancDansNom).first;
+    final cle = _foldAccents(mot.toLowerCase());
+    // Le pronom (« PAR ME RAPPELER », « AVOCAT ME DIT ») d'abord.
+    if (_apresPronomMe.contains(cle) || estMotCourant(cle, aussiEs: true)) {
+      return false;
+    }
+    if (apresUnMaitre >= 0 &&
+        apresUnMaitre < m.start &&
+        const {'et', 'ET'}
+            .contains(text.substring(apresUnMaitre, m.start).trim())) {
+      return true;
+    }
+    final devant = text.substring(m.start > 40 ? m.start - 40 : 0, m.start);
+    return _avantMeProbable.hasMatch(devant) ||
+        _apresMeProbable.matchAsPrefix(text, m.end) != null;
+  }
+
   static final RegExp _complementDeTitre =
       RegExp('^(?:d[eu]s?[ \\t\\u00A0\\u202F]|d[\'’])');
 
@@ -7908,6 +7966,37 @@ final class NameDetector implements EntityDetector {
           claimed.add(debutPatro, patro.end);
         }
       }
+    }
+
+    // « PAR ME QUORVAUX » : « Me » écrit en capitales (P2-1328). Après la
+    // lecture des prénoms : ce qu'elle masque déjà reste masqué à l'identique.
+    var apresUnMaitre = -1;
+    for (final match in _meEnCapitales.allMatches(text)) {
+      if (!_meEstMaitre(text, match, apresUnMaitre)) continue;
+      // « ME QUORVAUX DEMAIN » : un mot ordinaire ne suit pas dans le nom.
+      final second = match.group(2);
+      final end = second != null &&
+              estMotCourant(
+                  _foldAccents(second.split(_blancDansNom).last.toLowerCase()))
+          ? match.start +
+              match.group(0)!.indexOf(match.group(1)!, 2) +
+              match.group(1)!.length
+          : match.end;
+      apresUnMaitre = end;
+      final start = match.start + match.group(0)!.indexOf(match.group(1)!, 2);
+      if (claimed.overlaps(start, end)) continue;
+      final name = text.substring(start, end);
+      results.add(
+        DetectedEntity(
+          type: EntityType.nom,
+          start: start,
+          end: end,
+          value: name,
+          confidence: 0.9,
+        ),
+      );
+      surnameSources.add(name);
+      claimed.add(start, end);
     }
 
     // Parenté, puis prénom rare et patronyme (P2-1280).
