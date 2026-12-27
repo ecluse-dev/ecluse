@@ -4201,6 +4201,11 @@ const double _inegaliteDeTabulation = 1.0;
 /// alignement.
 const int _rangeesAlignees = 3;
 
+/// Valeurs au plus sur une rangée prouvée par le seul alignement. Une ligne
+/// justifiée, écrite mot à mot, en a bien davantage : des mots s'y alignent
+/// par hasard, derrière des blancs étirés.
+const int _valeursAlignees = 4;
+
 /// Colonnes comptées au plus par ligne pour les cellules vides : borne le
 /// coût d'une ligne faite de milliers de fragments.
 const int _colonnesMax = 64;
@@ -4406,6 +4411,8 @@ bool _courrielCoupe(
   final larges = <int>{};
   // Toute espace entre deux fragments disjoints (P2-1511).
   final espaces = <_Espace>[];
+  // Lignes qui portent aussi plusieurs espaces de suite, écrites par l'auteur.
+  final doublees = <int>{};
   PdfExtractedRun? avant;
   var lu = 0;
   for (final run in page.runs) {
@@ -4432,6 +4439,9 @@ bool _courrielCoupe(
         debut == avant.startIndex + avant.text.length + 1 &&
         text.codeUnitAt(debut - 1) == 0x20 &&
         blanc > _blancVisible) {
+      if (debut > 1 && text.codeUnitAt(debut - 2) == 0x20) {
+        doublees.add(lignes.length - 1);
+      }
       espaces.add((
         ligne: lignes.length - 1,
         position: debut - 1,
@@ -4489,7 +4499,16 @@ bool _courrielCoupe(
   final alignes = <int>{};
   // Positions sans espace à remplacer : la tabulation s'ajoute.
   final collees = <int>{};
-  for (final e in _tabulationsAlignees(espaces, premiers)) {
+  final parLigne = List.filled(lignes.length, 0);
+  for (final e in espaces) {
+    parLigne[e.ligne]++;
+  }
+  final candidats = [
+    for (final e in espaces)
+      if (parLigne[e.ligne] <= _valeursAlignees && !doublees.contains(e.ligne))
+        e,
+  ];
+  for (final e in _tabulationsAlignees(candidats, premiers)) {
     final (petit, grand, n) = blancs[e.ligne];
     if (n > 1 && grand - petit <= _ecartDeJustification) continue;
     alignes.add(e.position);
