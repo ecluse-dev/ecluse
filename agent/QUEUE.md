@@ -1530,7 +1530,7 @@ tâches copiées ici sont prises par l'agent.
 | P2-1462 | mesure | Des chiffres au milieu d’une empreinte pris pour une adresse, un RPPS ou un FINESS (décision 349) | - | à faire |
 | P2-1463 | code | Démo : refuser un fichier trop gros avant de le lire (décision 349) | - | à faire |
 | P2-1464 | mesure | Mots de tête : après deux-points, tiret, retour à la ligne, et devant un nom seul (décision 349) | - | fusionnée |
-| P2-1465 | spec | Restauration : numéroter décalé par défaut dans la bibliothèque (décision 349) | - | à faire |
+| P2-1465 | spec | Restauration : numéroter décalé par défaut dans la bibliothèque (décision 349) | - | PR ouverte |
 | P2-1466 | code | Fuite : prénoms d’effectif 5 à 19 de l’Insee dans une signature (décision 352) | - | à faire |
 | P2-1467 | mesure | Fins de message ordinaires déjà masquées en casse de titre (décision 352) | - | fusionnée |
 | P2-1468 | mesure | P2-1344 : ce que les fichiers de l’Insee disent du premier mot (décision 352) | - | fusionnée |
