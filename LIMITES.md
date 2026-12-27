@@ -88,6 +88,12 @@ En une phrase : **Écluse réduit le risque, il ne l'annule pas.**
   « prendre », « info », « repas », « famille » et « rdv » restent lisibles. Une personne appelée « Toi » ou « Moi »,
   écrite « pr toi » tout en minuscules, reste donc en clair. Tout autre mot est masqué comme avant (« pr lundi »).
 
+- **« veux », « peux » derrière un prénom (P2-1477)** : en minuscules, après un prénom qui est le **premier mot de sa
+  ligne**, et suivis d'un infinitif connu, d'une négation (« pas », « plus », « rien », « jamais ») ou d'une ponctuation
+  de fin de phrase, ils restent lisibles et un `Dossier` ne les apprend pas. Une personne nommée « Veux » ou « Peux »,
+  écrite ainsi (« paul veux. » en début de ligne), reste donc en clair, y compris ses reprises avec capitale. Précédé
+  d'un autre mot ou d'une puce, ou sous une civilité, le mot reste pris avec le prénom. « sest » n'est pas concerné.
+
 - **Fonction derrière une tabulation (P2-1322)** : « M. X⇥Infirmière » laisse la fonction lisible pour une liste fermée de
   fonctions absentes des fichiers de l'Insee. « Trésorier », « Président », « Cadre », « Médecin », « Moniteur », « Chef »,
   « Cuisinier », « Veilleur » et « Jardinier » sont aussi des noms et restent masqués avec le nom.
@@ -989,6 +995,13 @@ plus. **Reste en clair** : les formes que la ligne seule laisse déjà passer
   `identifiant_cle_invalide_ocr_test.dart` (13 cas positifs, 12 négatifs)
   est chiffré.
 
+**Guillemet échappé dans une valeur citée (P2-1503).** `Mot de passe : "Ab\"<1;x"` est masqué en entier, avec les
+guillemets droits et simples, et derrière un libellé de clé. **Restent** : entre accents inverses, à travers
+`Ecluse.redact`, une valeur qui porte un blanc reste en partie en clair, échappée ou non (le sas retire les accents
+inverses comme marques Markdown avant la détection ; le détecteur seul la lit) ; une valeur citée de plus de 512
+caractères s'arrête au premier guillemet. Une valeur qui finit vraiment par `\`, suivie d'une autre valeur citée,
+est masquée jusqu'à celle-ci.
+
 ### Identifiants lus avec des lettres d'OCR (P2-268)
 
 `Ecluse.redact` relit les lettres d'OCR (« O » ou « o » pour 0, « l » ou « I »
@@ -1435,6 +1448,18 @@ formulaire n'est pas détecté** : il peut contenir un identifiant.
 
 Limites propres au PDF :
 
+- **Tableau sur plusieurs pages** (P2-1491). Les pages sont jointes sans ligne
+  vide, pour que l'en-tête vaille jusqu'au bout, seulement quand la dernière
+  ligne d'une page et la première de la suivante ont autant de colonnes et
+  portent, dans une même colonne, une date en chiffres ou un numéro d'au
+  moins huit chiffres. **Restent séparées**, avec la perte de l'en-tête à
+  partir de la deuxième page : un tableau sans date ni long numéro (noms et
+  services seuls), une page qui finit par un numéro de page ou un pied de
+  page, une dernière page d'une seule rangée. Un second tableau dont
+  l'en-tête porte lui-même des dates aux mêmes places (un planning) serait,
+  à l'inverse, lu sous le premier en-tête. Mesuré sur 357 rangées produites
+  par LibreOffice (données inventées, trois graines) : 60 à 61 dates de
+  naissance en clair avant, 0 après.
 - **Ordre de lecture** (colonnes, tableaux) et **coupures de ligne** : un
   identifiant coupé par une fin de ligne entre deux groupes de chiffres est
   détecté depuis P2-38 ; une césure au milieu d'un groupe, ou une coupure
@@ -7316,3 +7341,44 @@ une grande commune. **Masqué à tort** : un sigle inconnu des listes, précéd�
 dans un seul cas, accordé par le mainteneur : écrit avec son accent et son point, au début de la ligne qui suit
 immédiatement « c/ Nom », un chiffre venant juste après le point (espaces permises). **Restent masqués** : « Réf » sans
 point, « Ref. », « RÉF. », « Réf. : 24 », « Réf. n° 45 », « Réf. » suivi d'un mot, « Réf. » sous « M. Nom » ou ailleurs.
+
+## « Prénom Nom - Métier » à prénom rare (P2-1480)
+
+Aux places de P2-1466 (au-dessus d'un téléphone, derrière un tiret, en fin de texte), la ligne « Prénom Nom - Métier »
+est lue et seul le nom est masqué. Le métier vient d'une **liste fermée** (soin, social, encadrement) : « Famata
+Drizorba - Chargée de mission » reste en clair. Sur les 200 fins de message de P2-1446 suivies d'un métier (dont une
+partie commence exprès par un mot qui est aussi un prénom rare), 8 de plus sont masquées (63 → 71).
+
+## « Prénom Nom et Prénom Nom » à prénoms rares (P2-1481)
+
+Aux places de P2-1466, les deux noms sont lus quand les **deux** prénoms sont au fichier des prénoms. Si l'un d'eux n'y
+est pas, la ligne n'est pas lue et le prénom rare de l'autre part en clair. Trois personnes sur une ligne, « & » et « / »
+ne sont pas lus.
+
+## Courriel seul sous un prénom rare (P2-1482)
+
+Un courriel dans les quatre lignes du bloc prouve un « Prénom Nom » à prénom rare, comme un téléphone. Une adresse
+postale ne suffit pas pour un prénom rare. Sur les 200 fins de message de P2-1446 placées au-dessus d'un courriel
+(dont une partie commence exprès par un mot qui est aussi un prénom rare), 9 de plus sont masquées (63 → 72).
+
+## Signature en minuscules après « Cordialement, » (P2-1508)
+
+La ligne de deux mots en minuscules qui suit « Cordialement », « Bien cordialement » ou « Très cordialement » et
+**termine le message** est lue comme un nom si aucun des deux mots n'est courant et si le second peut être un nom. Sur les
+200 signataires inventés et étrangers de P2-1483, 18 restent en clair (tous inventés : le second mot ressemble à un
+verbe ou à un participe). Sur les 200 fins ordinaires, 18 sont masquées (« roman policier », « bon courage »). Ne sont
+pas lus : une autre formule (« Bien à vous »), des coordonnées sous la signature, un seul mot, trois mots.
+
+### Civilité, mot de tête en minuscules, puis le nom (P2-1497)
+
+« Mme appelle Zorbavel » masque maintenant le nom, en plus du mot (déjà masqué pour 75 des 100 mots mesurés). La liste
+des cent mots de tête est **fermée** (P2-1476) : un autre mot en minuscules entre la civilité et le nom (« Mme téléphonera
+Zorbavel ») laisse toujours le nom en clair, comme une civilité en minuscules (« mme appelle Zorbavel »), « Me », et un
+nom à la ligne suivante. Un nom qui est aussi un mot courant de l'application reste en clair. **Masqué à tort** : un mot à
+majuscule qui ne nomme personne derrière cette forme (« Mme envoie Doliprane »).
+
+**Liste à tabulations exportée en PDF (P2-1493).** Une liste « Nom, tabulation, Heures » tapée dans un traitement de
+texte puis exportée en PDF perd souvent ses colonnes : sur 40 documents inventés, 224 noms sur 240 sont restés **en
+clair**, dont 14 documents sans avertissement. Les noms y étaient absents des listes, le cas le plus défavorable. Le même
+document en `.docx`, et un tableau à cellules en PDF, n'en laissent aucun. En attendant P2-1511 : envoyer le fichier
+d'origine plutôt que son export. Mesuré avec LibreOffice seulement.

@@ -3605,3 +3605,27 @@ restent révisables par le mainteneur.
     4. **« Mme appelle Zorbavel »** (P2-1476) : le nom part en clair pour 95 mots sur 100, P2-1497.
     5. **P2-1412 et P2-1386 sont abandonnées** : une seconde sonde les bloque, et leur gain est petit. P2-1404 et P2-1434 sont reprises plus étroites (P2-1495, P2-1496).
     6. **Pistes écartées** : restreindre la règle de P2-1344 par les fichiers de l’Insee (P2-1487) et exiger un mot de ces fichiers dans une signature (P2-1483, 27 signataires étrangers perdus sur 100).
+
+358. **27 décembre, 19 h (décision du pilote, révisable par le mainteneur).** La fuite des tableaux PDF fermée, l’aperçu accéléré, la démo lisible en sombre.
+    1. **P2-1491** : un tableau PDF de plusieurs pages garde son en-tête ; 61 dates de naissance sur 357 en clair avant, 0 après. Un tableau sans date ni long numéro perd encore son en-tête (`LIMITES.md`).
+    2. **P2-1490** : l’aperçu d’une longue prose lit avec la même mémoire que l’envoi, 28 secondes avant, 6 après sur le même texte ; 9 373 entités identiques.
+    3. **P2-1478** : un jeton écrit avec une espace insécable est restauré ; un « [NOM 1] » écrit par l’utilisateur revient tel quel dans les quatre écritures.
+    4. **Démo** : thème sombre lisible (P2-1484), refus et résultat annoncés à un lecteur d’écran (P2-1485), page déclarée en français (P2-1486).
+    5. **P2-1492** : les exemples activent la numérotation décalée.
+
+359. **27 décembre, 20 h (décision du pilote, révisable par le mainteneur).** Sans code : trois mesures, quinze fiches, quatre tâches mises de côté.
+    1. **Une fuite nouvelle, sur la cible même du projet** (P2-1493) : une liste « Nom, tabulation, Heures » exportée en PDF laisse 224 noms sur 240 en clair ; 0 depuis le Word, 0 pour un tableau à cellules. P2-1511 passe devant tout ; la limite est écrite dès maintenant dans `LIMITES.md`.
+    2. **Prénoms d’autres langues** (P2-1374) : la liste entière de Wikidata masque à tort 195 témoins sur 480 ; filtrée, elle fait moins bien que la courte liste écrite. **Wikidata n’est pas livrée**, la liste écrite l’est (P2-1513).
+    3. **RPPS** (P2-1509) : à clé juste, seule l’écriture à barres fuit ; à clé fausse, le libellé à la ligne précédente ou collé ne protège pas (P2-1518, P2-1519).
+    4. **P2-1401 est abandonnée** : sa sonde trouve trente régressions, et c’est la seconde tentative après P2-1324. L’accord du mainteneur sur « Voyez », « Voir », « Bilan », « Dossier » et « Copie » reste valable si une autre voie apparaît.
+    5. **Trois tâches bloquées par des fichiers prévus incomplets** (P2-1449, P2-1453, P2-1504), erreur du pilote : reprises en P2-1515, P2-1514 et P2-1516. Le vocabulaire courant n’est **pas** régénéré : cela rendrait lisibles des mots sans rapport.
+
+360. **27 décembre, 21 h (décision du pilote, révisable par le mainteneur ; points 1 à 3 : réponses du mainteneur de 19 h 59).** Signatures à prénom rare, « Mme appelle Nom », mots de passe à guillemet échappé.
+    1. **Souhaits lisibles** : « Bonne journée », « Bonne soirée », « Belle soirée », « Bonne année » et « Bon courage » peuvent redevenir lisibles, seulement quand les deux mots se suivent (P2-1526, sonde exigée). « Dossier suivi par », « Affaire suivie par » et « Suivi par » : non pour l’instant.
+    2. **Numérotation décalée par défaut** : oui sur le principe, avant la première version publiée, après P2-636 seulement (P2-1527).
+    3. **Sondes au tableau de bord** : chacune y écrit son départ, son arrêt et son verdict.
+    4. **Signatures** (P2-1480, P2-1481, P2-1482, P2-1508) : prénom rare suivi d’un métier, deux personnes sur une ligne, courriel seul dessous, nom en minuscules après « Cordialement, » ; chacune de 100 % à moins de 10 % en clair sur ses 200 cas. « bon courage » et « bon weekend » restent lisibles, le métier peut être au pluriel (ajouts du pilote).
+    5. **P2-1497** : « Mme appelle Zorbavel », le nom est masqué. **P2-1503** : un mot de passe cité avec un guillemet échappé est masqué en entier ; entre accents inverses, P2-1517.
+    6. **P2-1477** : « gauthier veux sortir » rend « veux » et « peux » lisibles derrière un prénom qui ouvre sa ligne, accord du mainteneur du 27 décembre, sonde sans défaut bloquant.
+    7. **P2-1451 est retirée avant fusion** : la sonde montre qu’elle démasquait un troisième nom devant « c/ ». La garde de couverture ne le voyait pas. Reprise en P2-1528.
+    8. **Patronyme seul** (P2-1499, P2-1500) : le masquer d’office toucherait 35 % des témoins à capitale initiale au seuil le plus haut ; dans un dossier où il a été présenté une fois, il est déjà masqué (5 essais en clair sur 9 000). Voie retenue : le **signaler** (P2-1529). P2-1470 est abandonnée, ses mots sûrs sont dans P2-1495.
