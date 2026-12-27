@@ -1366,6 +1366,11 @@ ligne par ligne du tableau. Il ne réécrit jamais le classeur.
   « PRENPAT », « PAT_NOM » et une cellule d'en-tête passée à la ligne sont lus, par listes fermées.
   Un tableau mal formé sous un tel en-tête n'est pas refusé. Une colonne unique (« NOM_PAT » puis des
   noms) reste en clair. « Patient Name » et « Job Title » en en-tête restent masqués à tort.
+- **En-têtes anglais** (P2-1356). « Full Name », « Patient Name », « Resident Name », « Client Name »,
+  « Customer Name », « Employee », « Employee Name », « Staff Name », « Contact Name », « Tenant Name »,
+  « Guardian Name », « Beneficiary Name », « Legal Name » et « Maiden Name » désignent une colonne de
+  personnes. Liste fermée : sous « Name » seul, « Display Name », « Manager » ou « Next of Kin », un
+  patronyme que rien d'autre ne reconnaît reste en clair.
 - **Une valeur cachée par le format `"";"";"";""` dans un `.xlsx`.** Elle est lue comme une valeur
   visible, sans le signalement des cases masquées (essai du 20 décembre 2026). Celle que cache le
   format `;;;` ne l'est pas. LibreOffice écrit la première forme quand il convertit la seconde. Le

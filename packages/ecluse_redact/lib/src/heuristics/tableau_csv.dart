@@ -56,6 +56,12 @@ const _colonnesDeNoms = {
 const _colonnesDePersonnes = {
   'patient', 'patiente', 'resident', 'residente', 'agent', 'agente', //
   'salarie', 'salariee', 'nomusuel', 'beneficiaire',
+  // P2-1356 : en-têtes d'un export en anglais, forme normalisée (« Full
+  // Name », « patient_name »). Liste fermée : « Product Name », « File Name »
+  // désignent des choses, et « Name » seul est trop large pour y entrer.
+  'fullname', 'patientname', 'residentname', 'clientname', 'customername',
+  'employee', 'employeename', 'staffname', 'contactname', 'tenantname',
+  'guardianname', 'beneficiaryname', 'legalname', 'maidenname',
 };
 
 /// Mots de personne qu'un en-tête soude à « nom » ou « prénom » (P2-1045) :
@@ -756,7 +762,7 @@ bool _peutEtreUnePersonne(String valeur) {
   if (_reponsesDeCellule.contains(_normalise(valeur))) return false;
   final mots = [
     for (final m in _motDeCellule.allMatches(valeur))
-      if (!_colonnesDePersonnes.contains(_normalise(m[0]!))) m[0]!,
+      if (!_repeteUnEnTete(m[0]!)) m[0]!,
   ];
   if (mots.isEmpty) return false;
   if (mots.length == 1) return true;
@@ -769,6 +775,15 @@ bool _peutEtreUnePersonne(String valeur) {
       mots.any((m) =>
           frenchFirstNames.contains(m.toLowerCase()) ||
           frenchFirstNames.contains(_normalise(m)));
+}
+
+/// Vrai si [mot] répète un en-tête de personne (« Patient 3 »). « Employée »,
+/// en français, se normalise comme l'en-tête anglais « Employee » : accentué,
+/// il reste un mot ordinaire de la cellule (P2-1356).
+bool _repeteUnEnTete(String mot) {
+  final n = _normalise(mot);
+  return _colonnesDePersonnes.contains(n) &&
+      (n != 'employee' || mot.toLowerCase() == n);
 }
 
 /// Colonnes « prénom » : elles désignent une personne mais n'établissent pas de
